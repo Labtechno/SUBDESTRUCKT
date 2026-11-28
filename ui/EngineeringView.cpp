@@ -423,9 +423,12 @@ class WaveEditor : public juce::Component {
   }
   void paint(juce::Graphics& g) override {
     const auto a = area_.toFloat();
-    // monture Cybernetic HUD R1 à géométrie conservée (DB2-05) : verre et encadrement ; tracé et édition inchangés
-    sbd::r2::draw::hudFrame(g, a.expanded(4.0f), sbd::r2::domainColour(sbd::r2::Domain::Wt), false);
+    // DB2-12 option B (clause A-4, approuvée d'avance) : cadre 0.4.1 plat de l'éditeur de banque pleine page (ENG-3),
+    // jusqu'à R2-E, à la place de la monture HUD R1 ; tracé et édition inchangés
+    g.setColour(tok::glass);
+    g.fillRoundedRectangle(a, tok::radius);
     g.setColour(tok::glassEdge);
+    g.drawRoundedRectangle(a.reduced(0.5f), tok::radius, 1.0f);
     g.drawHorizontalLine(static_cast<int>(a.getCentreY()), a.getX(), a.getRight());
     if (!orig_.empty()) {
       juce::Path p;
@@ -646,6 +649,10 @@ class EngineeringView : public SpaceView {
     learnCancel_.onClick = [this] { ctx_.proc.setMidiLearnTarget(-1); };
     styled(learnInfo_, 10.5f);
     learnVp_.setViewedComponent(&learnList_, false);
+    // DB2-12 option B (clause A-4 : hausse mémoire attribuée aux grandes montures, run 17) : cadre 0.4.1 plat des panneaux
+    // pleine page ENG-0 (réseau) et ENG-8 (diagnostics), jusqu'à R2-E ; ENG-3 : WaveEditor::paint
+    net_.setFlatMount(true);
+    diagHud_.setFlatMount(true);
     // diagnostics, captures
     styled(diag_, 10.5f);
     styled(caps_, 10.5f);

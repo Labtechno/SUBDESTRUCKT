@@ -50,6 +50,7 @@ struct HudView {
   Domain domain;
   const DisplayData& data;
   juce::Rectangle<int> local;  // bornes locales du composant
+  bool flat = false;           // DB2-12 option B : cadre 0.4.1 plat (panneaux pleine page ENG-0, ENG-3, ENG-8, jusqu'à R2-E)
 };
 
 void paintHud(juce::Graphics& g, const HudView& v);
@@ -62,6 +63,7 @@ struct HudMount {
   std::vector<HudNature> natures;
   bool demo = false;
   bool primary = false;
+  bool flat = false;  // DB2-12 option B : cadre 0.4.1 plat (panneaux pleine page ENG-0, ENG-3, ENG-8, jusqu'à R2-E)
 };
 // monture complète (en-tête, rails, pied SRC) ; renvoie la zone de contenu (mêmes marges que les variantes du peintre)
 juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m);

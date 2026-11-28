@@ -152,7 +152,8 @@ void paintHud(juce::Graphics& g, const HudView& hv) {
   const auto accent = domainColour(hv.domain);
   auto r = hv.local.toFloat().reduced(1.0f);
   const bool primary = hv.variant == HudVariant::Scope || hv.variant == HudVariant::Meter || hv.variant == HudVariant::Wavetable || hv.variant == HudVariant::Numeric;
-  draw::hudFrame(g, r, accent, primary);
+  if (hv.flat) draw::hudFrameFlat(g, r);
+  else draw::hudFrame(g, r, accent, primary);
   auto in = r.reduced(4.0f).reduced(11.0f, 8.0f);
   if (hv.variant == HudVariant::Numeric && r.getHeight() < 70.0f) {  // afficheur de barre : titre, valeur, nature, DEMO DATA sur une ligne
     const auto f = draw::hudTitleFont(9.5f);
@@ -595,7 +596,8 @@ void r1Rows(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
 
 juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m) {
   auto r = local.toFloat().reduced(1.0f);
-  draw::hudFrame(g, r, domainColour(m.domain), m.primary);
+  if (m.flat) draw::hudFrameFlat(g, r);
+  else draw::hudFrame(g, r, domainColour(m.domain), m.primary);
   std::vector<Chip> chips;
   for (auto n : m.natures) chips.push_back(chipOf(n, m.domain));
   return mountChrome(g, r.reduced(4.0f).reduced(11.0f, 8.0f), m.domain, m.title, m.source, chips, m.demo);
@@ -603,7 +605,8 @@ juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> loc
 
 void paintHudBezel(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m) {
   auto r = local.toFloat().reduced(1.0f);
-  draw::hudFrame(g, r, domainColour(m.domain), m.primary);
+  if (m.flat) draw::hudFrameFlat(g, r);
+  else draw::hudFrame(g, r, domainColour(m.domain), m.primary);
   // bande d'en-tête 0.4.1 (r réduite de 8 x 2, 14 px) : onglet du domaine, titre, natures, source à droite
   auto head = r.reduced(8.0f, 2.0f).removeFromTop(14.0f).translated(0.0f, 2.0f);
   juce::Path tabP;

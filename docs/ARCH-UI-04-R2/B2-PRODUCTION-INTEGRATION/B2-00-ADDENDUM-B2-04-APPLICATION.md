@@ -139,3 +139,23 @@ Arrêt anticipé seulement en cas de :
 - nom Z qui ne tient pas (§4.1).
 
 R2-C, R2-D, R2-E, R2-F, ARCH-UI-05 et ARCH-UI-06 restent non autorisés.
+
+## 7. Exécution de la clause A-4 (2026-11-28)
+
+Le diagnostic mémoire enregistré avant mesure ([GC01/README.md](GC01/README.md) §13.1) donne **ATTRIBUÉE** au run 17
+(§13.2 : écart 43,5 MiB sans ENG-0, ENG-3 et ENG-8, contrôle 0,6 MiB). DB2-12 bascule donc sur **l'option B**, sans
+nouvel arbitrage.
+
+| Point | Sous l'option B |
+|---|---|
+| Rendu | Cadre 0.4.1 plat (verre fumé uni, liseré) à la place de la monture HUD R1 sur les trois panneaux pleine page : réseau FM / CROSS d'ENG-0, éditeur de banque d'ENG-3, afficheur Diagnostic d'ENG-8. Contenu, chrome HUD (titre, natures, source), données et gestes inchangés. Le moniteur Réseau de la PERFORMANCE garde la monture R1 |
+| DB2-05 | Exception temporaire limitée à ces trois panneaux, jusqu'à R2-E |
+| A-1 et A-2 | La réserve GS-01 devient sans objet si la campagne de vérification confirme GS-01 dans le seuil. GS-01-ABS reste enregistré et sera mesuré en B2-07, à titre d'information sur ces vues |
+| A-3 | Le mandat de R2-E devient : rétablir la monture R1 de ces panneaux avec une surface bornée (gabarits HUD), GS-01 et GS-05 dans leurs seuils. L'exception prend fin à R2-E |
+| EC-26 | Ouvert jusqu'à la vérification ; ensuite suivi comme exception DB2-05 temporaire |
+
+Les panneaux ne choisissent pas le cadre par un plafond de surface, contrairement à l'idée du dossier DB2-12 : un relevé
+des surfaces de production (quatre tailles, trois zooms) montre que le réseau d'ENG-0 aux petites tailles est plus petit
+que l'oscilloscope de la PERFORMANCE aux grandes tailles. La désignation explicite des trois panneaux correspond
+exactement à la portée décidée.
+

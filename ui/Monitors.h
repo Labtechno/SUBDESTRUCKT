@@ -54,11 +54,19 @@ class NetworkView : public juce::Component {
   explicit NetworkView(SubdestrucktProcessor& p) : proc_(p) {}
   void refresh();
   void paint(juce::Graphics&) override;
+  // DB2-12 option B (clause A-4, approuvée d'avance) : cadre 0.4.1 plat pour le panneau pleine page de l'ENGINEERING
+  // (ENG-0), jusqu'à R2-E ; le moniteur de la PERFORMANCE garde la monture R1
+  void setFlatMount(bool f) {
+    flat_ = f;
+    repaint();
+  }
+  bool flatMount() const { return flat_; }
 
  private:
   SubdestrucktProcessor& proc_;
   std::vector<Route> routes_;
   std::array<float, kMaxRoutes> depth_{}, gain_{};
+  bool flat_ = false;
 };
 
 // Moniteur commutable Scope / Spectre / XY / Réseau.

@@ -428,12 +428,21 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient {
   void setData(sbd::r2::DisplayData d);
   const sbd::r2::DisplayData& data() const { return data_; }
   sbd::r2::HudVariant variant() const { return variant_; }
-  void paint(juce::Graphics& g) override { sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds()}); }
+  // DB2-12 option B (clause A-4, approuvée d'avance) : cadre 0.4.1 plat pour un panneau pleine page (ENG-8), jusqu'à R2-E
+  void setFlatMount(bool f) {
+    if (f != flat_) {
+      flat_ = f;
+      repaint();
+    }
+  }
+  bool flatMount() const { return flat_; }
+  void paint(juce::Graphics& g) override { sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds(), flat_}); }
 
  private:
   sbd::r2::HudVariant variant_;
   sbd::r2::Domain domain_;
   sbd::r2::DisplayData data_;
+  bool flat_ = false;
 };
 
 class OpticalDisplay : public juce::Component {

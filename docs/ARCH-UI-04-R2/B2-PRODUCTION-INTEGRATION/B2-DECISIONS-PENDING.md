@@ -153,7 +153,7 @@ tiendraient sans l'icône. Les autres gardent le rendu 0.4.1 (titane 0.4.1).
 **Recommandation : (A)**, réexaminée après B2-04. L'option B affaiblit une distinction de fonction (action ou bascule)
 pour un gain esthétique.
 
-## DB2-12 — Coût des montures HUD pleine page et seuil GS-01 : **VALIDÉ, option A avec quatre clauses** (2026-11-28)
+## DB2-12 — Coût des montures HUD pleine page et seuil GS-01 : **VALIDÉ, option A avec quatre clauses** (2026-11-28), **basculé sur l'option B par la clause A-4** (run 17, même jour)
 
 Décision du propriétaire (« GO pour toutes les recommandations » de la contre-expertise) : réserve acceptée sur ENG-0,
 ENG-3 et ENG-8, rendu à froid seulement ; borne GS-01-ABS ≤ 33 ms sur M3 (B2-07) ; sortie à R2-E ; bascule sur B

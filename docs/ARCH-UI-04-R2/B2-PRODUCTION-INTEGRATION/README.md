@@ -4,8 +4,8 @@ Transfert du Design System R1 (gelé par la décision AR-15 PASS du 2026-11-28) 
 production. C'est une mission d'intégration, de robustesse, de conformité et de non-régression. Ce n'est ni une mission
 artistique ni une réorganisation spatiale.
 
-**État : R2-B2 en exécution.** B2-03 : **GO technique avec réserves** (DB2-12 = A) ; B2-04 : validation groupée
-obtenue, application en cours ([B2-00-ADDENDUM-B2-04-APPLICATION.md](B2-00-ADDENDUM-B2-04-APPLICATION.md)). Arbitrages
+**État : R2-B2 en exécution.** B2-03 : **GO technique avec réserves** (DB2-12 : A, puis B par la clause A-4) ;
+B2-04 : validation groupée obtenue, étape 1 (P1) appliquée, suite en cours ([B2-00-ADDENDUM-B2-04-APPLICATION.md](B2-00-ADDENDUM-B2-04-APPLICATION.md)). Arbitrages
 DB2-01 à DB2-12 et amendements CE-B2-01 à CE-B2-12 validés. État détaillé et prochaine action :
 [tracker §6](../../V1-ARCH-G4-TRACKER.md).
 

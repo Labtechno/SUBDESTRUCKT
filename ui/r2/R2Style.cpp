@@ -292,6 +292,13 @@ void trackSelector(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour mar
 
 juce::Font hudTitleFont(float h) { return labelFont(h, true).withExtraKerningFactor(0.12f); }
 
+void hudFrameFlat(juce::Graphics& g, juce::Rectangle<float> r) {
+  g.setColour(t::glass);
+  g.fillRoundedRectangle(r, t::radius);
+  g.setColour(t::glassEdge);
+  g.drawRoundedRectangle(r.reduced(0.5f), t::radius, 1.2f);
+}
+
 void hudFrame(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour accent, bool primary) {
   // monture en titane usiné (chanfrein), joint carbone, verre profond (cœur plus clair), reflet haut, vignettage
   juce::ColourGradient bez(tok2::bevelLight, r.getX(), r.getY(), tok2::bevelDark, r.getX(), r.getBottom(), false);

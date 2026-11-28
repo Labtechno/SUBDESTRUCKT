@@ -307,3 +307,29 @@ binaire**, alternées trois fois sur la même VM, s'arrêtent après le relevé 
 
 La hausse à expliquer est de 18 à 20 Mo. Le seuil de 10 MiB en représente plus de la moitié. Le contrôle écarte l'effet
 du simple fait de peindre trois vues de moins.
+
+### 13.2 Résultat du diagnostic (run 17, `83447d0`) et bascule sur B
+
+Preuves : [macos/run17-83447d0/gc01-diag-memoire.txt](macos/run17-83447d0/gc01-diag-memoire.txt) et les résumés
+`gc01-summary-diag-*.csv` du même dossier (GP-05, surcoût mémoire de l'éditeur, MiB).
+
+| Variante (trois alternances) | Surcoût mémoire de l'éditeur (MiB) | Médiane |
+|---|---|---|
+| Témoin complet | 115,80 ; 110,61 ; 111,48 | 111,48 |
+| Sans ENG-0, ENG-3 et ENG-8 | 68,02 ; 70,89 ; 64,36 | 68,02 |
+| Contrôle : sans ENG-4, ENG-5 et ENG-6 | 108,33 ; 110,89 ; 112,36 | 110,89 |
+
+Écart sans 0/3/8 : **43,47 MiB** ; écart du contrôle : 0,59 MiB. Verdict du critère enregistré : **ATTRIBUÉE**.
+DB2-12 bascule sur l'option B, approuvée d'avance (clause A-4).
+
+Limites de lecture :
+
+- Le diagnostic mesure la mémoire retenue après le rendu de ces trois vues dans le code intégré. Il n'isole pas la
+  monture du contenu des vues. L'écart (43 MiB) dépasse la hausse à expliquer (18 à 20 Mo par rapport à la référence) :
+  ces vues coûtaient déjà de la mémoire en 0.4.1.
+- Le mécanisme (par exemple une image intermédiaire des dégradés radiaux sur une grande surface) n'est pas établi.
+
+Vérification de la bascule (commit de bascule, marqueur `[gc01-campagne]`, cinq alternances) : GS-01 dans le seuil sur
+ENG-0, ENG-3 et ENG-8, et baisse du surcoût mémoire GS-05. Sinon, l'attribution est réfutée et le dossier revient au
+propriétaire.
+

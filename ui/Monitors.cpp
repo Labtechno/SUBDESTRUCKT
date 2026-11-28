@@ -141,6 +141,7 @@ void NetworkView::paint(juce::Graphics& g) {
   mt.title = juce::String::fromUTF8("RÉSEAU FM / CROSS");
   mt.source = juce::String::fromUTF8("graphe compilé réel ; plein = Immediate, tirets = Delayed (T2)");
   mt.natures = {sbd::r2::HudNature::Eff, sbd::r2::HudNature::State};
+  mt.flat = flat_;
   auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt);
   auto a = r.reduced(16.0f);
   // WT à gauche, BUS à droite, OP1..OP4 en colonne centrale (CROSS au centre de la lecture)

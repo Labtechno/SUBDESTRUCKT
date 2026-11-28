@@ -363,7 +363,8 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-28 | Session d'exécution : campagne ciblée (run 14), verdicts v3, index des preuves ; CI finale, HUD macOS, GC-01 runs 15 et 16 | b01723c, 080364b | documentaire ; dossier DB2-12 soumis |
 | 2026-11-28 | Décisions du propriétaire : écrivain unique, **DB2-12 = A** (quatre clauses), **B2-03 GO technique avec réserves**, validation groupée B2-04 avec trois amendements ; critères GS-01-ABS, P1-APPLY, B204-APPLY, Z-NAMES, M1-APPLY enregistrés avant mesure | 9943da0 | documentaire, `B2-00-ADDENDUM-B2-04-APPLICATION.md` |
 | 2026-11-28 | Workflow de preuves : verdict de barrière après versement (échec du job si refus) ; diagnostic mémoire de la clause A-4 (banc `SBD_GC01_DIAG_SKIP`, `tools/gc01_diag_memoire.py`, critère GC01 §13.1). Run 17 : **ATTRIBUÉE** (écart 43,5 MiB sans ENG-0/3/8, contrôle 0,6 MiB) | 83447d0, preuves c9c2483 | CI de production 75 SUCCESS, preuves 17 SUCCESS ; bascule DB2-12 sur B au commit suivant P1 |
-| 2026-11-28 | **B2-04 étape 1 (P1)** : 317 occurrences P1 appliquées sur 324, 7 sans élément de production (EC-27) ; critère P1-APPLY ; recouvrements P1 / M-1 et précisions d'application (`B2-04-P1-APPLICATION-REPORT.md`) | (ce commit) | Linux local : P1-APPLY PASS, barrière PASS (AUT-02 connu) ; CI à suivre |
+| 2026-11-28 | **B2-04 étape 1 (P1)** : 317 occurrences P1 appliquées sur 324, 7 sans élément de production (EC-27) ; critère P1-APPLY ; recouvrements P1 / M-1 et précisions d'application (`B2-04-P1-APPLICATION-REPORT.md`) | aac1d8a | Linux local : P1-APPLY PASS, barrière PASS (AUT-02 connu) ; laboratoire 18 SUCCESS |
+| 2026-11-28 | **DB2-12 basculé sur B** (clause A-4, approuvée d'avance) : cadre 0.4.1 plat des panneaux pleine page ENG-0, ENG-3 et ENG-8 jusqu'à R2-E ; résultat du diagnostic consigné (GC01 §13.2, addendum §7) | (ce commit) | Linux local : barrière PASS, HUD-CTX et HUD-REPAINT-PANELS PASS ; campagne GC-01 macOS de vérification |
 
 ## 6. État de reprise et prochaine action
 Seule synthèse opérationnelle à jour (2026-11-28, étape P1 de B2-04). Les paragraphes antérieurs de ce suivi sont
@@ -386,12 +387,10 @@ s'est arrêtée à `080364b`, dépôt propre. Avant chaque écriture : HEAD dist
 | R2-B2-05 à 08 | Accessibilité, télémétrie, performances (dont M3), validation finale ; selon mission |
 | R2-C, R2-D, R2-E, R2-F, ARCH-UI-05, ARCH-UI-06 | **Non autorisés** |
 
-**DB2-12 = A** (réserve acceptée, quatre clauses) :
-
-- GS-01 reste ÉCHEC sur ENG-0, ENG-3 et ENG-8, pour le seul rendu à froid ;
-- borne **GS-01-ABS ≤ 33 ms** sur M3 (B2-07) ;
-- sortie à R2-E ;
-- bascule sur B approuvée d'avance si la hausse mémoire est attribuée aux grandes montures.
+**DB2-12 : option B** depuis la clause A-4 (diagnostic mémoire du run 17 : ATTRIBUÉE). Les panneaux pleine page
+d'ENG-0, ENG-3 et ENG-8 ont le cadre 0.4.1 plat jusqu'à R2-E (exception temporaire à DB2-05), contenu inchangé. R2-E
+rétablit la monture R1 avec une surface bornée. Vérification en cours : campagne GC-01 du commit de bascule (GS-01 dans
+le seuil sur ces vues, GS-05 en baisse). Texte : addendum B2-04 §7.
 
 Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (HUD-REPAINT-PANELS).
 
@@ -401,7 +400,7 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 - GS-02, GS-03 et GS-05 : PASS.
 - GS-05 à ×1,245 pour une limite de ×1,25 : environ 111 Mo stables depuis le jalon HUD, contre 89 à 94 Mo de référence.
   Origine mesurée au run 17 (clause A-4) : **ATTRIBUÉE** aux trois vues à grande monture (écart 43,5 MiB, contrôle
-  0,6 MiB). DB2-12 bascule sur B (approuvée d'avance) au commit suivant P1.
+  0,6 MiB). DB2-12 basculé sur B ; baisse attendue à la campagne de vérification.
 - GS-06 : NON CONCLUANT. Le redimensionnement 1080 × 700, à ×1,49–1,51, entre dans la mesure M3.
 - GS-04 et GS-07 : NON CONCLUANTS sur VM. Les verdicts GS-07 des outils v1 et v2 ne sont pas valables (v3 corrige).
 
@@ -409,7 +408,7 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 
 1. Fait : workflow de preuves (échec du job quand la barrière est refusée) ; mesure de l'origine mémoire (A-4 :
    ATTRIBUÉE) ; B2-04 étape 1 (P1).
-2. DB2-12 option B : rendu 0.4.1 des panneaux ENG-0, ENG-3 et ENG-8 jusqu'à R2-E, puis mesure GC-01 (GS-01, GS-05).
+2. DB2-12 option B appliquée : lire la campagne GC-01 de vérification (GS-01 sur ENG-0, ENG-3 et ENG-8, GS-05).
 3. B2-04 étape 2 : P2/P3 avec les noms Z complets et `WT→FM` / `FM→WT` ; étape 3 : microcopie M-1 avec « every 2nd
    sample » et « Dropped events », sans les lignes couvertes par P1. Un commit atomique par étape, CI à chaque étape.
 4. Mesure exhaustive CE-B2-09 et registre définitif des blocages résiduels.

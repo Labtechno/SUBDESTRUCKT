@@ -153,3 +153,14 @@ Rapport : [B2-04/B2-04-P1-APPLICATION-REPORT.md](B2-04/B2-04-P1-APPLICATION-REPO
 |---|---|
 | **EC-27** | **Nouveau (nomenclature)** : 7 occurrences P1 sans élément de production. Cinq groupes de navigation ENGINEERING (DA-A10 : `eng.group.network`, `.modulation`, `.banklab`, `.state`, `.tools`) et la bascule NEURAL / TABLE des réseaux (`eng.view.neural`, `.table`). La production a dix onglets et des vues tabulaires seules. Libellés validés en attente de leur élément : refonte R2-E. Liste fermée vérifiée par P1-APPLY. Ouvert. |
 | EC-24 | Libellés P1 d'options appliqués (6 occurrences) ; réévaluation à la mesure CE-B2-09 |
+
+## Mise à jour DB2-12 : bascule sur B (clause A-4, 2026-11-28)
+
+Texte normatif : [B2-00-ADDENDUM-B2-04-APPLICATION.md](B2-00-ADDENDUM-B2-04-APPLICATION.md) §7 ; mesure :
+[GC01/README.md](GC01/README.md) §13.2.
+
+| Écart | État |
+|---|---|
+| **EC-26** | **Option B appliquée** : cadre 0.4.1 plat sur les panneaux pleine page d'ENG-0, ENG-3 et ENG-8 (exception temporaire à DB2-05, jusqu'à R2-E). Régression visuelle temporaire acceptée par la décision. GS-01 attendu dans le seuil et GS-05 en baisse : vérification par la campagne du commit de bascule. Ouvert jusqu'à cette vérification |
+| GS-05 | Hausse attribuée aux trois vues à grande monture (run 17, ATTRIBUÉE) ; baisse attendue après la bascule |
+
