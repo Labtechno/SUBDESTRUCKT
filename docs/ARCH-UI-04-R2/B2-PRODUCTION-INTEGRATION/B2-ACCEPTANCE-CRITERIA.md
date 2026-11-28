@@ -112,3 +112,10 @@ EC19-DEC est **satisfait** par DB2-09 = B.
 | HUD-DATA | PEAK, Autonomy et Diagnostic conformes à la télémétrie publiée | O | AUTO |
 | HUD-REPAINT | Aucune invalidation sans changement de données | O | AUTO |
 | MON-SEL | Sélecteur du moniteur en segments, sans écriture | O | AUTO |
+
+## Addendum B2-03.6 PANIC (2026-11-28, enregistré avant mesure)
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| PANIC-CON | Contraste du libellé carbone ≥ 4,5:1 sur la surface rendue de la touche de production : états normal, survol, pression et focus ; échelles 0,75 à 2 | O | AUTO |
+| PANIC-SAFE | Un clic = un Panic ; aucune activation par survol, molette ou appui relâché hors de la touche ; touche identifiable | O | AUTO |

@@ -105,3 +105,9 @@ Aucun n'est corrigé en R2-B2-00. Chaque écart a un traitement prévu et, lorsq
 | EC-02 | **Corrigé** : spectre INDICATIVE, bande et repliement indiqués |
 | EC-03 | **Corrigé** : canal OUT GAIN sans mesure ; afficheur PEAK (MEAS) adjacent |
 | **EC-25** | **Nouveau (blocage documenté)** : la crête de la barre globale garde le texte 0.4.1 (le HUD compact R1 exige ≥ 44 px de haut, la barre en offre 24 ; aucune réorganisation) |
+
+## Mise à jour B2-03.6 PANIC (2026-11-28)
+
+| Point | État |
+|---|---|
+| PANIC | Touche de sûreté R1 (LAB-A07.1) en production ; contraste du libellé carbone 4,76:1 sur la surface rendue (≥ 4,5) ; variante blanche non réintroduite ; comportement et sûreté du moteur inchangés |

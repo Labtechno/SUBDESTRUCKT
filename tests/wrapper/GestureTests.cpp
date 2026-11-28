@@ -1311,6 +1311,44 @@ void runTrackContract() {
   tk::result("TRK-TABS", okTabs, "barres d'onglets R1 : %d clics, onglet active different de l'onglet clique %d", tabChecks, tabFails);
 }
 
+
+// PANIC-SAFE (B2-03.6) : comportement fonctionnel historique, aucune activation parasite (dispatch JUCE réel) : un clic
+// déclenche exactement un Panic ; un appui relâché hors de la touche, un survol et une molette n'en déclenchent aucun ;
+// la touche reste identifiable (libellé PANIC, rendu de sûreté R1).
+void runPanicSafety() {
+  const char* id = "PANIC-SAFE";
+  gJournal.scenario = id;
+  Rig r;
+  if (!r.ok()) return blocked(id, "pair de test indisponible");
+  auto* pb = dynamic_cast<ActionCell*>(&r.m->panicButton());
+  if (pb == nullptr) return blocked(id, "bouton PANIC introuvable");
+  juce::AudioBuffer<float> buf(2, 256);
+  juce::MidiBuffer midi;
+  const auto panics = [&] {
+    r.p->processBlock(buf, midi);
+    return static_cast<int>(r.p->telemetry().panics.load());
+  };
+  const int p0 = panics();
+  const auto c = pb->getLocalBounds().toFloat().getCentre();
+  r.move(*pb, c);  // survol
+  r.wheel(*pb, c, 0.3f);  // molette
+  const int afterHover = panics();
+  r.down(*pb, c);  // appui puis relâchement hors de la touche
+  r.drag(*pb, {c.x, c.y + 80.0f});
+  r.up(*pb, {c.x, c.y + 80.0f});
+  r.pause();
+  const int afterDragOff = panics();
+  r.move(*pb, c);
+  r.down(*pb, c);  // clic franc
+  r.up(*pb, c);
+  r.pause();
+  const int afterClick = panics();
+  const bool identifiable = pb->getButtonText() == "PANIC" && pb->danger() && pb->r1();
+  const bool ok = afterHover == p0 && afterDragOff == p0 && afterClick == p0 + 1 && identifiable;
+  tk::result(id, ok, "PANIC : survol et molette %d, appui relache hors touche %d, clic %d (attendu : 0, 0, 1) ; libelle PANIC et rendu de surete R1 %d",
+             afterHover - p0, afterDragOff - p0, afterClick - p0, identifiable);
+}
+
 juce::Point<float> labelTop(juce::Component& c) { return {c.getWidth() * 0.5f, 4.0f}; }
 juce::Point<float> labelLeft(juce::Component& c) { return {c.getWidth() * 0.12f, c.getHeight() * 0.5f}; }
 juce::Point<float> valueRight(juce::Component& c) { return {c.getWidth() * 0.86f, c.getHeight() * 0.5f}; }
@@ -1360,6 +1398,7 @@ void testGestureReproduction() {
   runPlasmaZones();
   runPlasmaDoubleClickContract();
   runTrackContract();
+  runPanicSafety();
   juce::ModifierKeys::currentModifiers = juce::ModifierKeys();  // aucun état clavier simulé laissé aux tests suivants
   writeJournal();
 }

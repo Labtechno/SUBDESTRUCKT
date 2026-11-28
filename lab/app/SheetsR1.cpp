@@ -764,6 +764,7 @@ std::unique_ptr<Sheet> sheetMaterials() {
 std::unique_ptr<Sheet> makeR1Sheet(const juce::String& id) {
   if (id == "01") return buildBoard();
   if (id == "06a") return sheetPlasmaSC();
+  if (id == "07") return sheetPanic();
   if (id == "09") return zoomCluster();
   if (id == "11") return sheetMaterials();
   return nullptr;

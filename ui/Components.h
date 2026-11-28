@@ -314,7 +314,8 @@ class ActionCell : public juce::TextButton {
     icon_ = i;
     repaint();
   }
-  // NEURAL CELL R1 (B2-03.3) : action = touche Action, bascule = Toggle ; PANIC (danger) : B2-03.6
+  // NEURAL CELL R1 (B2-03.3) : action = touche Action, bascule = Toggle ; PANIC (danger) = touche de sûreté (B2-03.6)
+  bool danger() const { return danger_; }
   bool r1() const;
   juce::String r1BlockReason() const;
   bool textFits() const;

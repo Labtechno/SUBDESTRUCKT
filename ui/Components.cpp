@@ -1235,7 +1235,12 @@ ActionCell::ActionCell(const juce::String& text, juce::Colour accent, bool dange
 }
 
 juce::String ActionCell::r1BlockReason() const {
-  if (danger_) return "PANIC : B2-03.6";
+  if (danger_) {  // PANIC (B2-03.6) : touche de sûreté R1, libellé carbone centré au corps critique + 1
+    if (getHeight() < 24) return "hauteur " + juce::String(getHeight()) + " < 24";
+    const float lw = sbd::r2::draw::textWidth(sbd::r2::labelFont(sbd::r2::tok2::fontCritical + 1.0f, true), getButtonText());
+    if (lw > static_cast<float>(getWidth()) - 6.0f - 8.0f) return juce::String::fromUTF8("libellé de sûreté > face R1");
+    return {};
+  }
   const auto kind = getClickingTogglesState() ? sbd::r2::CellKind::Toggle : sbd::r2::CellKind::Action;
   const float w = r1CellLabelWidth(getWidth(), kind, kind == sbd::r2::CellKind::Action && icon_ != Icon::None);
   const float lw = sbd::r2::draw::textWidth(sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true), getButtonText());
@@ -1256,12 +1261,12 @@ void ActionCell::paintButton(juce::Graphics& g, bool over, bool down) {
   if (r1()) {  // NEURAL CELL R1 : action momentanée = touche Action ; bascule = Toggle (témoin et ON / OFF)
     sbd::r2::CellView v;
     const bool toggle = getClickingTogglesState();
-    v.kind = toggle ? sbd::r2::CellKind::Toggle : sbd::r2::CellKind::Action;
-    v.domain = r2DomainOfColour(accent_);
+    v.kind = danger_ ? sbd::r2::CellKind::Safety : (toggle ? sbd::r2::CellKind::Toggle : sbd::r2::CellKind::Action);
+    v.domain = danger_ ? sbd::r2::Domain::Alert : r2DomainOfColour(accent_);
     v.label = getButtonText();
     v.on = getToggleState();
     v.stateText = toggle ? (getToggleState() ? "ON" : "OFF") : juce::String();
-    v.icon = toggle ? sbd::r2::CellIcon::None
+    v.icon = (toggle || danger_) ? sbd::r2::CellIcon::None
                     : (icon_ == Icon::Capture ? sbd::r2::CellIcon::Capture
                                               : (icon_ == Icon::Authorize ? sbd::r2::CellIcon::Authorize
                                                                           : (icon_ == Icon::Pulse ? sbd::r2::CellIcon::Pulse : sbd::r2::CellIcon::None)));

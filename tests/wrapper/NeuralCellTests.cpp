@@ -7,6 +7,7 @@
 //            OFF, ON, ARMÉ, ACTIF, REFUS, indisponible ; survol, pression, focus ; action, bascule, armement.
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <cmath>
 #include <map>
 #include <set>
 
@@ -60,6 +61,66 @@ int differing(const juce::Image& a, const juce::Image& b) {
 }
 
 }  // namespace
+
+namespace {
+double luminanceOf(juce::Colour c) {
+  auto lin = [](float v) { return v <= 0.03928f ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+  return 0.2126 * lin(c.getFloatRed()) + 0.7152 * lin(c.getFloatGreen()) + 0.0722 * lin(c.getFloatBlue());
+}
+double contrastOf(juce::Colour a, juce::Colour b) {
+  const double la = luminanceOf(a), lb = luminanceOf(b);
+  return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+}  // namespace
+
+// PANIC-CON (B2-03.6, LAB-A07.1) : contraste du libellé carbone mesuré sur la SURFACE RENDUE de la touche de production
+// (peintre R1 avec la vue de production, touche dessinée sans libellé), dans la zone du libellé, pixel par pixel ; états
+// normal, survol, pression, focus ; échelles 0,75, 1, 1,5 et 2 ; aux bornes réelles du bouton PANIC de l'éditeur ; seuil 4,5:1.
+void testPanicContrast() {
+  SubdestrucktProcessor proc;
+  std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditorIfNeeded());
+  auto* m = dynamic_cast<ui::MainEditor*>(ed.get());
+  m->setSize(1440, 900);
+  auto* panic = dynamic_cast<ui::ActionCell*>(&m->panicButton());
+  const bool isR1 = panic != nullptr && panic->danger() && panic->r1();
+  const auto b = panic != nullptr ? panic->getLocalBounds() : juce::Rectangle<int>(0, 0, 90, 30);
+  double worst = 1.0e9;
+  int pixels = 0, configs = 0;
+  for (int st = 0; st < 4; ++st)
+    for (float sc : {0.75f, 1.0f, 1.5f, 2.0f}) {
+      ++configs;
+      sbd::r2::CellView v;
+      v.kind = sbd::r2::CellKind::Safety;
+      v.domain = sbd::r2::Domain::Alert;
+      v.label = {};  // touche sans libellé : on mesure le fond réellement rendu sous le libellé
+      v.hover = st == 1;
+      v.pressed = st == 2;
+      v.focus = st == 3;
+      juce::Image img(juce::Image::ARGB, juce::roundToInt(static_cast<float>(b.getWidth()) * sc), juce::roundToInt(static_cast<float>(b.getHeight()) * sc), true,
+                      juce::SoftwareImageType());
+      {
+        juce::Graphics g(img);
+        g.fillAll(ui::tok::chassis);
+        g.addTransform(juce::AffineTransform::scale(sc));
+        sbd::r2::paintCell(g, b, v);
+      }
+      const auto font = sbd::r2::labelFont(sbd::r2::tok2::fontCritical + 1.0f, true);
+      const float w = sbd::r2::draw::textWidth(font, panic != nullptr ? panic->getButtonText() : juce::String("PANIC")) + 2.0f, h = font.getAscent();
+      const auto face = b.toFloat().reduced(3.0f, 4.0f).translated(0.0f, v.pressed ? 1.0f : 0.0f);
+      const auto box = juce::Rectangle<float>(0.0f, 0.0f, w, h).withCentre(face.getCentre()) * sc;
+      for (int y = juce::jmax(0, static_cast<int>(box.getY())); y < juce::jmin(img.getHeight(), static_cast<int>(box.getBottom())); ++y)
+        for (int x = juce::jmax(0, static_cast<int>(box.getX())); x < juce::jmin(img.getWidth(), static_cast<int>(box.getRight())); ++x) {
+          worst = std::min(worst, contrastOf(img.getPixelAt(x, y), sbd::ui::tok::carbon));
+          ++pixels;
+        }
+    }
+  if (ed) proc.editorBeingDeleted(ed.get());
+  const bool ok = isR1 && pixels > 0 && worst >= 4.5;
+  TK_CHECK(ok);
+  tk::result("PANIC-CON", ok, "PANIC R1 de production (%dx%d) : contraste minimal du libelle carbone sur la surface rendue %.2f:1 (seuil 4,5), %d configurations "
+             "(normal, survol, pression, focus x 0,75 / 1 / 1,5 / 2), %d pixels mesures ; rendu R1 %d",
+             b.getWidth(), b.getHeight(), worst, configs, pixels, isR1);
+}
 
 void testNeuralCellIntegration() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-B2-03 (3) : NEURAL CELL R1 de production]\n");
@@ -182,4 +243,5 @@ void testNeuralCellIntegration() {
     tk::result("NC-STATES", ok, "etats NEURAL CELL distincts au rendu R1 : %d paires comparees, identiques %d%s%s ; quatre cellules en R1 : %d", pairs, same,
                firstSame.empty() ? "" : " : ", firstSame.c_str(), allR1);
   }
+  testPanicContrast();
 }

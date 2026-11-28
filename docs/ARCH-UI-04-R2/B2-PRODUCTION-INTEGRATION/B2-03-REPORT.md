@@ -521,3 +521,61 @@ production n'en affiche jamais (CE-B2-03 : aucune comparaison quand les données
 aux références historiques est prouvée par l'étape 1. La production utilise ce même peintre avec ses données réelles.
 
 **Étape 3** : [`CAPTURES/windows/b2-03-5-hud/`](CAPTURES/windows/b2-03-5-hud).
+
+## 7. B2-03.6 — PANIC et commandes de sûreté
+
+### 7.1 Intégration
+
+Le bouton PANIC de la barre (`ActionCell` danger) est rendu par le peintre partagé, en touche de sûreté **Safety**
+(LAB-A07.1) :
+
+- rouge de sûreté et chanfrein rouge sombre ;
+- libellé carbone au corps critique + 1 ;
+- états survolé, pressé (course d'un pixel) et focus.
+
+La variante historique blanche, au contraste insuffisant (3,84:1), n'est pas réintroduite. Le comportement est
+inchangé : un clic appelle `requestPanic()`, qui coupe le son (All Sound Off), désarme le Drone et révoque
+l'autorisation. Les mécanismes de sûreté du moteur ne sont pas modifiés.
+
+L'autre commande de sûreté, **Autoriser**, est une action R1 avec l'icône d'autorisation (B2-03.3). Le Drone garde le
+rendu 0.4.1 (EC-23 : libellé trop long pour la cellule de la barre).
+
+### 7.2 Tests
+
+| Test | Résultat (Windows) |
+|---|---|
+| **PANIC-CON** | **PASS**. Contraste minimal du libellé carbone **4,76:1** (seuil 4,5:1), mesuré pixel par pixel sur la surface rendue, aux bornes réelles (90 × 32). États normal, survol, pression et focus ; échelles 0,75, 1, 1,5 et 2 ; 13 847 pixels. |
+| **PANIC-SAFE** | **PASS** (dispatch réel). Survol et molette : 0 Panic ; appui relâché hors de la touche : 0 ; clic : 1 ; libellé PANIC et rendu de sûreté. |
+| UI04-PANIC | PASS : visible et entier dans 12 configurations ; un clic compte un Panic et révoque l'autorisation |
+| Suite complète | Barrière **PASS** (98 critères, AUT-02 connu) |
+
+Un PANIC désactivé n'existe pas en production : la touche est toujours active.
+
+### 7.3 Conformité visuelle
+
+**VIS-01** : 3 cas PANIC (planches 12, 11 et 07 en état normal), **identiques au pixel près**.
+
+Bilan total : 72 cas.
+
+| Statut | Cas |
+|---|---|
+| IDENTIQUE | 24 |
+| TEXTE | 44 |
+| ÉTAT DU RENDU | 1 |
+| DONNÉE NON ÉQUIVALENTE | 3 |
+| **DIFFÉRENTE** | **0** |
+
+Contrôles **8/8**.
+
+**Étape 3** : [`CAPTURES/windows/b2-03-6-panic/`](CAPTURES/windows/b2-03-6-panic).
+
+## 8. Synthèse B2-03
+
+| Famille | Rendu R1 en production | Corrections | Tests propres | VIS-01 (Windows) |
+|---|---|---|---|---|
+| NEXUS | Toutes les instances | PB-01e | NX-CC, NX-ROUTES, NX-GEOM, PB-01e, PB-01f | 41 cas : structure R1 identique ; seule la donnée affichée diffère |
+| PLASMA | Z du Core ; OUT GAIN et BALANCE bloqués (EC-22) | EC-17 (DB2-08), EC-19 (DB2-09) | PLAS-Z (99), EC19-FIX (118), PLAS-G, PB-J1 à J4, PB-01b, PB-01c | 6 cas : structure identique |
+| NEURAL CELL | 240/540 cellules, 1 000/4 128 actions (EC-23, DB2-11) | « INACTIF » rétabli | NC-G, NC-STATES | 12 cas : 9 identiques, 3 texte d'état |
+| SYNAPTIC | 936/1 008 pistes, 876/876 onglets (EC-24) | — | TRK-G, TRK-MAP (342 segments), TRK-TABS | 9 cas identiques |
+| HUD | Scope, Spectre, PEAK, Autonomy, Diagnostic ; montures DB2-05 ; barre bloquée (EC-25) | EC-01, EC-02, EC-03 | HUD-SRC, EC01-EC02-FIX, EC03-FIX, HUD-DATA, HUD-REPAINT, MON-SEL | Non applicable (DEMO DATA) ; peintre prouvé à l'étape 1 |
+| PANIC | Oui | — | PANIC-CON (4,76:1), PANIC-SAFE | 3 cas identiques |

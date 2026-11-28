@@ -91,7 +91,7 @@ std::vector<NexusCase> nexusCases() {
 struct CellCase {
   const char* sheet;
   juce::Rectangle<int> r;
-  int type;              // 1 : NeuralCell liée à un paramètre ; 2 : ActionCell ; 3 : NeuralCell hors registre
+  int type;              // 1 : NeuralCell liée à un paramètre ; 2 : ActionCell ; 3 : NeuralCell hors registre ; 4 : PANIC
   ParamId id;            // type 1
   const char* label;     // libellé de la référence
   int state;             // état de production imposé (CellState) après lecture du processeur ; -1 : lu du processeur
@@ -118,6 +118,11 @@ std::vector<CellCase> cellCases() {
   v.push_back({"11", {254, 380, 180, 42}, 2, ParamId::Count, "APPLY WAVE", -1, 0, ui::tok::text});
   v.push_back({"11", {254, 436, 180, 42}, 3, ParamId::Count, "SYNC", static_cast<int>(CS::Active), 0, ui::tok::wt, true});
   v.push_back({"11", {254, 492, 180, 42}, 1, ParamId::DstWt1Arm, "ARM", static_cast<int>(CS::Armed), 0, {}});
+  // PANIC (B2-03.6, LAB-A07.1) : planches 12, 11 et 07 (état normal ; survol, pression et focus forcés ne sont pas
+  // reproductibles hors écran sur un bouton de production : NC-STATES et PANIC-CON les couvrent)
+  v.push_back({"12", {984, 700, 112, 40}, 4, ParamId::Count, "PANIC", -1, 0, ui::tok::alert});
+  v.push_back({"11", {1130, 380, 116, 42}, 4, ParamId::Count, "PANIC", -1, 0, ui::tok::alert});
+  v.push_back({"07", {40, 112, 116, 42}, 4, ParamId::Count, "PANIC", -1, 0, ui::tok::alert});
   return v;
 }
 
@@ -351,6 +356,11 @@ std::vector<CellSub> substituteCells(juce::Component& sheet, ui::UiContext& ctx,
       if (!n->r1()) s.error = "NeuralCell de production bloquee : " + n->r1BlockReason();
       s.prodText = n->stateText();
       comp = std::move(n);
+    } else if (k.type == 4) {
+      auto a = std::make_unique<ui::ActionCell>(juce::String::fromUTF8(k.label), k.accent, true);
+      a->setBounds(k.r);
+      if (!a->r1()) s.error = "PANIC de production bloque : " + a->r1BlockReason();
+      comp = std::move(a);
     } else {
       auto a = std::make_unique<ui::ActionCell>(juce::String::fromUTF8(k.label), k.accent);
       if (k.icon != 0) a->setIcon(k.icon == 1 ? ui::ActionCell::Icon::Capture : ui::ActionCell::Icon::Authorize);  // sinon : impulsion (défaut)
@@ -360,7 +370,7 @@ std::vector<CellSub> substituteCells(juce::Component& sheet, ui::UiContext& ctx,
     }
     // zone du texte d'état du peintre : r = bornes réduites (3, 4), in = r réduite (10, 0), texte aligné à droite
     const float w = static_cast<float>(k.r.getWidth()), h = static_cast<float>(k.r.getHeight());
-    if (k.type != 2) s.textZone = {w - 13.0f - 50.0f, 4.0f, 50.0f, h - 8.0f};
+    if (k.type == 1 || k.type == 3) s.textZone = {w - 13.0f - 50.0f, 4.0f, 50.0f, h - 8.0f};
     sheet.addAndMakeVisible(*comp, sheet.getIndexOfChildComponent(lab));
     s.c = comp.get();
     owned.push_back(std::move(comp));
@@ -383,8 +393,9 @@ int runVis01(const juce::File& outDir, const juce::String& onlySheet, const juce
     for (const auto& s : subs) {
       rows.add(juce::String("NEURAL CELL,") + s.k.sheet + "," + sheetId + "," + png + "," + juce::String(ox) + "," + juce::String(oy) + "," + juce::String(scale, 2) +
                "," + csvField(juce::String::fromUTF8(s.k.label)) + "," +
-               (s.k.type == 1 ? juce::String(paramSpec(s.k.id).stableId) : juce::String(s.k.type == 2 ? "action" : "etat-hors-registre")) + "," +
-               (s.k.type == 2 ? "ActionCell" : "NeuralCell") + "," + juce::String(s.k.r.getX()) + "," + juce::String(s.k.r.getY()) + "," +
+               (s.k.type == 1 ? juce::String(paramSpec(s.k.id).stableId)
+                              : juce::String(s.k.type == 2 ? "action" : (s.k.type == 4 ? "panic" : "etat-hors-registre"))) + "," +
+               (s.k.type == 2 || s.k.type == 4 ? "ActionCell" : "NeuralCell") + "," + juce::String(s.k.r.getX()) + "," + juce::String(s.k.r.getY()) + "," +
                juce::String(s.k.r.getWidth()) + "," + juce::String(s.k.r.getHeight()) + "," + juce::String(s.textZone.getX(), 2) + "," +
                juce::String(s.textZone.getY(), 2) + "," + juce::String(s.textZone.getWidth(), 2) + "," + juce::String(s.textZone.getHeight(), 2) + "," +
                csvField(s.refText) + "," + csvField(s.prodText) + ",,,0," + csvField(s.error));
@@ -452,12 +463,15 @@ int runVis01(const juce::File& outDir, const juce::String& onlySheet, const juce
     emitTracks("12-compare-041-r2.png", "vis01-12.png", 0, 0, 2.0f, tsubs);
     owned.clear();
   }
-  for (const char* id : {"01", "06a", "11"}) {
+  for (const char* id : {"01", "06a", "07", "11"}) {
     if (!wanted(id)) continue;
     SubdestrucktProcessor proc;
     ui::UiContext ctx{proc, nullptr, RandomOptions{}, {}, {}, {}, {}, ParamId::WtX, {}};
     ctx.learnCc.fill(-1);
-    const juce::String refName = juce::String(id) == "01" ? "01-final-board.png" : (juce::String(id) == "06a" ? "06a-plasma-standard-compact.png" : "11-materials-palette.png");
+    const juce::String refName = juce::String(id) == "01"    ? "01-final-board.png"
+                                 : juce::String(id) == "06a" ? "06a-plasma-standard-compact.png"
+                                 : juce::String(id) == "07"  ? "07-panic-final.png"
+                                                             : "11-materials-palette.png";
     if (juce::String(id) != "01") {
       // la référence a été rendue après les planches précédentes du même processus : même historique du moteur graphique
       juce::StringArray lg;

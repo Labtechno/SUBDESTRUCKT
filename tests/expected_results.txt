@@ -255,6 +255,7 @@ wrapper EC19-FIX
 wrapper TRK-G
 wrapper TRK-MAP
 wrapper TRK-TABS
+wrapper PANIC-SAFE
 wrapper PB-02a
 wrapper PB-02b
 wrapper PB-02c
@@ -277,6 +278,7 @@ wrapper NX-CC-PLACE
 wrapper PLAS-G
 wrapper NC-G
 wrapper NC-STATES
+wrapper PANIC-CON
 wrapper HUD-SRC
 wrapper EC01-EC02-FIX
 wrapper EC03-FIX
