@@ -14,27 +14,31 @@ acquise.
 | 2. P2/P3 | `38f1c76` | Validation groupée : 2 186 occurrences appliquées sur 2 214 ; 18 options Z en arrêt ciblé (DB2-13) ; 10 sans élément de production (EC-27) | B204-APPLY, LBL-TABLE |
 | 2 bis. Formats D-5 | `c52b97b` | Formats de valeur de la nomenclature §6 (couche d'affichage, `formatValue` inchangé) | Tests de chaîne mis à jour |
 | 3. M-1 | `098c4b9` | 211 lignes de microcopie ; complément d'inventaire de 79 littéraux, à confirmer | M1-APPLY |
-| Correction de l'audit M-1 | commit précédent | Trois littéraux français manqués, traduits ; liste de mots élargie ; complément porté à 80 | M1-APPLY |
-| Mesure CE-B2-09 | ce commit | Instrument COV-R1, NC-G hors PANIC, PLAS-Z sur le rendu observé ; dossier DB2-14 | COV-R1 |
+| Correction de l'audit M-1 | `880df7b` | Trois littéraux français manqués, traduits ; liste de mots élargie ; complément porté à 80 | M1-APPLY |
+| Mesure CE-B2-09 | `7fc7d6d` | Instrument COV-R1, NC-G hors PANIC, PLAS-Z sur le rendu observé ; dossier DB2-14 ; campagne GC-01 en cinq alternances (run 24) | COV-R1 |
 
 ## 2. Critères
 
-| Critère | macOS (run 22, `098c4b9`) | Linux (code de ce commit) |
+| Critère | macOS (run 24, `7fc7d6d`) | Linux (même code) |
 |---|---|---|
 | P1-APPLY, B204-APPLY, LBL-TABLE | PASS | PASS |
-| M1-APPLY | PASS (79 / 79 ; audit incomplet, corrigé ensuite) | PASS (80 / 80 ; 1 147 littéraux, 0 français affiché) |
-| COV-R1 | Versé par la CI de ce commit | PASS (dénominateurs publiés, 0 occurrence sans motif) |
+| M1-APPLY | PASS (80 / 80 ; 1 147 littéraux, 0 français affiché) | PASS (idem) |
+| COV-R1 | PASS : 7 638 / 10 816, dénominateurs identiques à Linux | PASS : 7 638 / 10 816 |
 | UI04-CLIP, NC-G, TRK-G, PLAS-G, HUD-* | PASS | PASS |
-| Barrière | PASS (103 critères, AUT-02 connu) | PASS (104 critères, AUT-02 connu) |
+| Barrière | PASS (104 critères, AUT-02 connu) | PASS (104 critères, AUT-02 connu) |
+| VIS-01 (laboratoire, run 23, `880df7b`) | 84 cas : 59 identiques (27 au run 18), 10 écarts de texte de valeur (formats D-5), 12 structures identiques (HUD), 3 données non équivalentes, **0 différente** | — |
 
-GC-01 sur la VM macOS, comparatif et non certifiant ([GC01/README.md](../GC01/README.md) §13.3) :
+CI : production 80 à 82, preuves 22 à 24 et laboratoire 22 et 23, tous SUCCESS.
 
-- GS-05 : PASS (×1,01 au run 22) ;
-- GS-01 : ÉCHEC sur ENG-8 (DB2-14) ;
-- GS-03 : PASS ;
-- GS-02 et GS-06 : ÉCHEC au run 22 seulement. La mesure locale A/B ne montre aucun coût ajouté par B2-04 ; la campagne
-  en cinq alternances de ce commit les réexamine (§13.3) ;
-- GS-04 et GS-07 : NON CONCLUANTS (VM).
+GC-01 sur la VM macOS, comparatif et non certifiant ([GC01/README.md](../GC01/README.md) §13.3 et §13.4 ; campagne en
+cinq alternances du run 24) :
+
+- GS-05 : PASS (×1,04).
+- GS-01 : ÉCHEC selon l'outil v3, sur ENG-8 à 100 % (×1,83 ; garanti ×1,44 à l'appariement). Arbitrage : DB2-14.
+- GS-02 : ÉCHEC v3 (×1,52), NON CONCLUANT à l'appariement. La limite est frôlée depuis B2-03 (×1,29 à ×1,61) et l'A/B
+  local ne montre aucun coût ajouté par B2-04. Point de vigilance pour B2-07.
+- GS-06 : NON CONCLUANT (×1,87 sur le redimensionnement 1080 × 700). Même vigilance.
+- GS-03 : PASS. GS-04 et GS-07 : NON CONCLUANTS (VM).
 
 Verrous respectés : `git diff d2d08ac -- source/` vide, `plugin/` inchangé, `tests/known_failures.txt` inchangé.
 
@@ -79,6 +83,6 @@ Hors du périmètre de Claude (rappel) : sessions d'écoute R-29 et R-30 ; accè
 
 ## 6. Limites
 
-- La couverture est mesurée sous Linux. Les comptes R1 macOS diffèrent de ±24 occurrences selon la famille (métriques de
-  police) ; COV-R1 sous macOS est versé par la CI.
+- La couverture avant B2-04 n'est mesurée que sous Linux. Après, Linux et macOS donnent le même total ; la répartition
+  diffère de ±24 occurrences selon la famille (métriques de police).
 - Les seuils GC-01 sont comparatifs sur une VM. Le jugement absolu revient à B2-07, sur M3 physique.

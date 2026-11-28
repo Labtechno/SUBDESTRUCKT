@@ -201,3 +201,5 @@ Rapports : [B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md](B2-04/B2-04-CE-B2-09-COVERA
 | Mesure NC-G | **Correction de mesure** : de `2717e32` à `098c4b9`, NC-G comptait PANIC parmi les actions « hors PANIC » (4 404 = 4 128 + 276). Exclusion par identité ; dénominateur 4 128 |
 | Audit M-1 | **Correction** : l'audit de `098c4b9` avait manqué trois littéraux français affichés (« inactif », « entier exact » × 2). Ils sont traduits, la liste de mots est élargie, et le contrôle du contrôle est fait |
 | Complément M-1 | 80 littéraux (79 + « entier exact »), **à confirmer par le propriétaire** |
+| GS-02, GS-06 | **Point de vigilance** : rapports oscillant autour de ×1,5 sur la VM depuis B2-03. GS-02 : ×1,08 à ×1,61, ÉCHEC v3 aux runs 22 et 24. GS-06 : ×1,19 à ×1,95. Aucun dépassement reproductible dans les campagnes en cinq alternances (runs 19 et 24) ; l'A/B local ne montre aucun coût ajouté par B2-04. À trancher sur M3 physique (B2-07), relatif et absolu ; arbitrage soumis si le dépassement est confirmé |
+| COV-R1 macOS | PASS (run 24) : 7 638 / 10 816, dénominateurs identiques à Linux |

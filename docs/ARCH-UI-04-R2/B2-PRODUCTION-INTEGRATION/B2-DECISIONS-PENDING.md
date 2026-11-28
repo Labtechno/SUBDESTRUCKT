@@ -250,7 +250,7 @@ choisir un autre nom pour l'indice 3 (C) ?
 
 | Vue | Option A (runs 16 et 18) | Option B (runs 19, 21 et 22) |
 |---|---|---|
-| ENG-8 DIAGNOSTICS, 100 % | ×6,25 à ×7,34 (49 à 53 ms) | ×1,74 à ×1,88 (12,6 à 12,8 ms), reproductible aux runs 21 et 22 |
+| ENG-8 DIAGNOSTICS, 100 % | ×6,25 à ×7,34 (49 à 53 ms) | ×1,74 à ×1,88 dans quatre runs sur cinq (runs 19 à 24 ; 10,7 à 12,8 ms), reproductible aux runs 21 et 22 ; campagne du run 24 : ×1,83, garanti ×1,44 |
 | ENG-3 BANK LAB | ×2,1 à ×3,2 | ×0,95 à ×1,39 : dans le seuil ou non concluant |
 | ENG-0 FM NETWORK | ×1,4 à ×2,3 | ×1,01 à ×1,74 : reproductible à 150 % au run 22 seulement |
 

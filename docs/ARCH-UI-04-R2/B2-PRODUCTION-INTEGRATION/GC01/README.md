@@ -395,3 +395,43 @@ environ 0,3 ms de plus au p95, sans cause isolée, ce qui reste loin du seuil. C
 run 22 restent publiés tels quels. La campagne en cinq alternances du commit de mesure CE-B2-09 (marqueur
 `[gc01-campagne]`) les réexamine sur le code final de B2-04.
 
+### 13.4 Campagne sur le code final de B2-04 (run 24, cinq alternances) et suivi des runs 19 à 24
+
+Campagne du commit de mesure CE-B2-09 (`7fc7d6d`, marqueur `[gc01-campagne]`) ; même code de production que `880df7b`.
+Fichiers : `macos/run24-7fc7d6d/`.
+
+| Seuil | Outil v3 (CI) | Analyse d'appariement (5 + 5 exécutions) |
+|---|---|---|
+| GS-01 | ÉCHEC (ENG-8 à 100 % ×1,83) | NON CONCLUANT : aucun dépassement reproductible ; ENG-8 à 100 % ×1,83, garanti ×1,44 |
+| GS-02 (comparatif) | ÉCHEC (×1,52) | NON CONCLUANT (garanti ×1,18) |
+| GS-05 | PASS (×1,04) | Dans le seuil |
+| GS-06 (comparatif) | NON CONCLUANT (redimensionnement 1080 × 700 ×1,87) | NON CONCLUANT : aucun dépassement reproductible |
+| GS-03 | PASS | — |
+| GS-04, GS-07 | NON CONCLUANT (VM) | — |
+
+Suivi sous l'option B (outil v3 ; rapport des médianes) :
+
+| Run | Code | GS-01 (ENG-8 à 100 %) | GS-02 | GS-05 | GS-06 |
+|---|---|---|---|---|---|
+| 19 (5 alt.) | `9b635eb`, bascule | NC (×1,74) | NC ×1,54 | PASS ×1,06 | NC ×1,83 |
+| 21 | `c52b97b`, D-5 | **ÉCHEC** (×1,88) | PASS ×1,36 | PASS ×1,05 | NC ×1,47 |
+| 22 | `098c4b9`, M-1 | **ÉCHEC** (×1,83) | **ÉCHEC** ×1,61 | PASS ×1,01 | **ÉCHEC** ×1,95 |
+| 23 | `880df7b`, correction de l'audit | NC (×1,10) | NC ×1,08 | PASS ×1,03 | **ÉCHEC** ×1,63 (glisser NEXUS) |
+| 24 (5 alt.) | `7fc7d6d`, même code | **ÉCHEC** (×1,83) | **ÉCHEC** ×1,52 | PASS ×1,04 | NC ×1,87 |
+
+Sous l'option A (runs 14 à 18), pour comparaison : GS-01 ×6,2 à ×7,7 ; GS-02 ×1,29 à ×1,47 ; GS-05 ×1,19 à ×1,245 ;
+GS-06 ×1,43 à ×1,86.
+
+Lecture :
+
+- **GS-01** : le résidu d'ENG-8 se confirme, ×1,74 à ×1,88 dans quatre runs sur cinq (×1,10 au run 23, aux références
+  lentes), soit 10,7 à 12,8 ms contre environ 6 à 7 ms en 0.4.1. Il est reproductible dans deux runs sur cinq. DB2-14 est
+  maintenue.
+- **GS-02** (rafraîchissement dynamique de PERFORMANCE) oscille autour de la limite, de ×1,08 à ×1,61. Il est en ÉCHEC v3
+  aux runs 22 et 24, sans dépassement reproductible dans aucune campagne. Il était déjà de ×1,29 à ×1,47 sous B2-03.
+  L'A/B local ne montre aucun coût ajouté par B2-04 (×0,81). Point de vigilance : la mesure sur M3 physique (B2-07),
+  relative et absolue (CE-B2-10 : exigences indépendantes), tranchera. Si elle confirme le dépassement relatif, un
+  arbitrage sera soumis.
+- **GS-06** : redimensionnement 1080 × 700 de ×1,19 à ×1,95, glisser NEXUS de ×1,16 à ×1,83. Un seul dépassement
+  reproductible (run 22, deux alternances). Même traitement que GS-02.
+- **GS-05** reste bas : ×1,01 à ×1,06.

@@ -13,7 +13,7 @@ Date : 2026-11-29. Norme : [B2-00-ADDENDUM-B2-04.md](../B2-00-ADDENDUM-B2-04.md)
   monture plate à interroger).
 - **Après** : code du commit qui introduit COV-R1. Il contient P1, P2/P3, les formats D-5, M-1 et la correction de l'audit.
 - **Plateforme** : Linux sous Xvfb, des deux côtés. Les comptes R1 dépendent des métriques de police : les totaux macOS
-  publiés servent de contre-mesure (§6). La mesure COV-R1 sous macOS est versée par la CI (`PB/runs/macos/`).
+  publiés servent de contre-mesure, et COV-R1 a aussi tourné sous macOS pour l'après (§6).
 - **Fichiers** :
   - avant : [coverage/linux-b5552a5/](coverage/linux-b5552a5/) ;
   - après : [coverage/linux-ce-b2-09/](coverage/linux-ce-b2-09/) ;
@@ -121,7 +121,22 @@ Totaux publiés par la CI (runs 16, code final B2-03, et 22, après M-1) :
 - ActionCell : macOS couvre 24 occurrences de plus que Linux (1 562 contre 1 538). COMMIT (40,8 px) et DEFAULT
   (44,0 px) y restent bloqués.
 
-La synthèse COV-R1 macOS complète est versée par la CI du commit de mesure.
+**COV-R1 sous macOS** (CI du commit de mesure `7fc7d6d` : production 82 et preuves 24, fichiers
+[`PB/runs/macos/run24-7fc7d6d/`](../PB/runs/macos/run24-7fc7d6d/)) : **PASS**. Les dénominateurs sont identiques à
+ceux de Linux pour les huit familles.
+
+| Famille | Linux | macOS |
+|---|---|---|
+| NEXUS, PLASMA, PANIC, onglets | Toutes en R1 | Toutes en R1 |
+| NEURAL CELL | 264 / 540 | 264 / 540 |
+| ActionCell | 1 538 / 4 128 | 1 562 / 4 128 |
+| SYNAPTIC TRACK | 1 020 / 1 020 | 996 / 1 020 |
+| Cybernetic HUD | 120 / 432 | 120 / 432 |
+| **Total** | **7 638 / 10 816** | **7 638 / 10 816** |
+
+Les totaux coïncident : sous macOS, ActionCell gagne 24 occurrences (CLEAR WT1 et CLEAR WT2 tiennent) et SYNAPTIC en
+perd 24 (PH QUANT). Lots sous macOS : R2-C (barre) 2 208, R2-E (ENGINEERING) 726, R2-E (Inspector) 184, R2-E (DB2-12 B)
+36, R2-D (SOUND DESIGN) 24.
 
 ## 7. Registre définitif des blocages résiduels (après B2-04, Linux)
 
@@ -155,9 +170,9 @@ l'acceptation explicite de son repli.
 
 ## 9. Limites
 
-- Mesure sur Linux. Les comptes R1 dépendent des polices : sous macOS, ±24 occurrences selon la famille (§6). Les
-  dénominateurs sont identiques sur les deux plateformes pour NC-G, TRK-G et PLAS-G ; COV-R1 le vérifie sous macOS à
-  chaque exécution de la CI.
+- L'avant n'est mesuré que sous Linux. Les comptes R1 dépendent des polices : sous macOS, ±24 occurrences selon la
+  famille (§6). Les dénominateurs sont identiques sur les deux plateformes ; COV-R1 le vérifie sous macOS à chaque
+  exécution de la CI.
 - Une occurrence est un état d'affichage, pas une commande : une cellule de barre compte 276 fois.
 - L'éditeur de banque (classe locale d'`EngineeringView.cpp`) est reconnu par son nom de type. Son état plat est fixé
   par le code (DB2-12 B), il n'est pas interrogé.

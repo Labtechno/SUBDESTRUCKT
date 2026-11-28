@@ -368,8 +368,9 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-28 | **B2-04 étape 2 (P2/P3)** : validation groupée dans le générateur (23 amendements, arrêts ciblés), 1 872 occurrences P2/P3 appliquées, textes hors registre, valeurs sans `pos`/`lin`/`bip` ; arrêt ciblé Z-NAMES (DB2-13 soumise, EC-28) ; critère B204-APPLY | 38f1c76 | Linux local : B204-APPLY et P1-APPLY PASS, barrière PASS (AUT-02 connu) |
 | 2026-11-28 | **B2-04 étape 2 bis (D-5)** : formats de valeur de la nomenclature §6 par une couche d'affichage (dB, Hz/kHz, ms/s, rad, st/ct, lin/pos/bip, ratio) ; domaine conservé dans l'Inspector (NAM-11) | c52b97b | Linux local : barrière PASS ; BALANCE et OUT GAIN en gabarit R1 |
 | 2026-11-28 | **B2-04 étape 3 (M-1)** : 211 lignes (183 appliquées, 8 identiques, 20 couvertes par P1/P2/P3), harmonisations « every 2nd sample » et « Dropped events », complément d'inventaire de 79 littéraux (à confirmer), mesures dBFS au format §6 ; critère M1-APPLY ; EC-29 | 098c4b9 | CI de production 80 SUCCESS ; preuves 22 : M1-APPLY PASS sous macOS (audit incomplet, corrigé par 880df7b), barrière PASS ; laboratoire 22 SUCCESS ; GC-01 run 22 : GS-01 ÉCHEC (ENG-8 ×1,83 ; ENG-0 à 150 % ×1,74), GS-05 ×1,01 |
-| 2026-11-29 | **Correction de l'audit M-1** : trois littéraux français affichés que l'audit avait manqués (« inactif » → INACTIVE du référentiel ; « entier exact » → exact integer, complément porté à 80) ; liste de mots élargie, contrôle du contrôle sur le code de 098c4b9 | 880df7b | Linux local : M1-APPLY PASS (1 147 littéraux, 0 français affiché), barrière PASS |
-| 2026-11-29 | **Mesure CE-B2-09** : critère COV-R1 (couverture R1 par famille, espace, zone, zoom et configuration ; dénominateurs publiés), avant `b5552a5` / après B2-04 : 7 136 → 7 638 occurrences R1 sur 10 816 (Linux) ; EC-22 et EC-24 levés, EC-30 ouvert ; NC-G hors PANIC par identité ; PLAS-Z sur le rendu observé. **Vérification de la bascule DB2-12 B : critère non atteint** (GS-01 ENG-8 ×1,83–1,88 reproductible ; GS-05 ×1,01–1,06) → **DB2-14 soumise**. A/B local B2-03 / B2-04 : aucun coût ajouté (rafraîchissement ×0,81). Rapport de clôture B2-04 (quatre décisions attendues). Campagne GC-01 en cinq alternances | (ce commit) | Linux local : COV-R1 PASS, 104 critères, AUT-02 seul échec connu, barrière PASS |
+| 2026-11-29 | **Correction de l'audit M-1** : trois littéraux français affichés que l'audit avait manqués (« inactif » → INACTIVE du référentiel ; « entier exact » → exact integer, complément porté à 80) ; liste de mots élargie, contrôle du contrôle sur le code de 098c4b9 | 880df7b | CI de production 81 SUCCESS ; preuves 23 : M1-APPLY PASS sous macOS (80 / 80, 0 français affiché), barrière PASS ; laboratoire 23 : VIS-01 59 identiques, 0 différente ; GC-01 run 23 : GS-01 NON CONCLUANT, GS-05 ×1,03 |
+| 2026-11-29 | **Mesure CE-B2-09** : critère COV-R1 (couverture R1 par famille, espace, zone, zoom et configuration ; dénominateurs publiés), avant `b5552a5` / après B2-04 : 7 136 → 7 638 occurrences R1 sur 10 816 (Linux) ; EC-22 et EC-24 levés, EC-30 ouvert ; NC-G hors PANIC par identité ; PLAS-Z sur le rendu observé. **Vérification de la bascule DB2-12 B : critère non atteint** (GS-01 ENG-8 ×1,83–1,88 reproductible ; GS-05 ×1,01–1,06) → **DB2-14 soumise**. A/B local B2-03 / B2-04 : aucun coût ajouté (rafraîchissement ×0,81). Rapport de clôture B2-04 (quatre décisions attendues). Campagne GC-01 en cinq alternances | 7fc7d6d | CI de production 82 SUCCESS ; preuves 24 : COV-R1 PASS sous macOS (7 638 / 10 816, dénominateurs identiques à Linux), barrière PASS (104 critères) ; campagne : GS-01 ÉCHEC v3 (ENG-8 ×1,83, garanti ×1,44), GS-02 ÉCHEC v3 ×1,52 (appariement non concluant), GS-05 ×1,04 |
+| 2026-11-29 | Consignation : COV-R1 macOS (rapport de couverture §6), campagne du run 24 et suivi des runs 19 à 24 (GC01 §13.4 ; GS-02 et GS-06 en point de vigilance), VIS-01, rapport de clôture et dossier DB2-14 complétés | (ce commit) | documentaire |
 
 ## 6. État de reprise et prochaine action
 Seule synthèse opérationnelle à jour (2026-11-29, B2-04 appliqué, clôture en attente de quatre décisions). Les paragraphes antérieurs de ce suivi sont
@@ -406,16 +407,17 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
   (×1,74, run 22) ; sous A, c'était ×6 à ×7 sur ENG-8 (DB2-14).
 - GS-05 : PASS, ×1,01–1,06 depuis la bascule (95 à 98 MiB contre 111).
 - GS-03 : PASS.
-- GS-02 et GS-06 (comparatifs) : ÉCHEC au run 22 seulement (×1,61 ; redimensionnement 1080 × 700 ×1,95). Les valeurs
-  intégrées restent dans leur plage ; l'A/B local ne montre aucun coût ajouté par B2-04. Réexamen par la campagne en cinq
-  alternances du commit de mesure CE-B2-09.
+- GS-02 et GS-06 (comparatifs) : **point de vigilance**. Les rapports oscillent autour de ×1,5 sur la VM depuis B2-03 :
+  GS-02 de ×1,08 à ×1,61, en ÉCHEC v3 aux runs 22 et 24 ; GS-06 de ×1,19 à ×1,95. Aucun dépassement reproductible dans
+  les campagnes en cinq alternances (runs 19 et 24), et l'A/B local ne montre aucun coût ajouté par B2-04. À trancher sur
+  M3 physique (B2-07), en relatif et en absolu (GC01 §13.4).
 - GS-04 et GS-07 : NON CONCLUANTS sur VM. Les verdicts GS-07 des outils v1 et v2 ne sont pas valables (v3 corrige).
 
 **Prochaines actions**, dans l'ordre :
 
 1. Fait : B2-04 étapes 1 à 3, correction de l'audit M-1, mesure CE-B2-09 (COV-R1), registre définitif des blocages
    résiduels, rapport de clôture ; vérification de la bascule DB2-12 B (critère non atteint).
-2. Lire la CI du commit de mesure : COV-R1 sous macOS et campagne GC-01 en cinq alternances (GS-01, GS-02, GS-06).
+2. Fait : CI du commit de mesure (COV-R1 PASS sous macOS ; campagne du run 24 consignée, GC01 §13.4).
 3. **Décisions du propriétaire attendues pour clore B2-04** :
    - DB2-13 (noms Z ; recommandation : listes Z élargies à 180 px) ;
    - DB2-14 (résidu GS-01 ; recommandation : option B maintenue, réserve sur ENG-8 et ENG-0) ;
