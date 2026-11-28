@@ -4,11 +4,13 @@ Transfert du Design System R1 (gelé par la décision AR-15 PASS du 2026-11-28) 
 production. C'est une mission d'intégration, de robustesse, de conformité et de non-régression. Ce n'est ni une mission
 artistique ni une réorganisation spatiale.
 
-**État : R2-B2-00 GO (addendum [B2-00-ADDENDUM.md](B2-00-ADDENDUM.md)) ; exécution de R2-B2 autorisée.** Arbitrages
-DB2-01 à DB2-07 et amendements CE-B2-01 à CE-B2-05 consignés.
+**État : R2-B2 en exécution.** B2-03 : six familles intégrées, clôture technique sous conditions ; B2-04 : préparation
+documentaire autorisée ([B2-00-ADDENDUM-B2-04.md](B2-00-ADDENDUM-B2-04.md)). Arbitrages DB2-01 à DB2-11 et amendements
+CE-B2-01 à CE-B2-12 validés. État détaillé et prochaine action : [tracker §6](../../V1-ARCH-G4-TRACKER.md).
 
 | Document | Contenu |
 |---|---|
+| [B2-00-ADDENDUM-B2-04.md](B2-00-ADDENDUM-B2-04.md) | **Addendum normatif le plus récent** : DB2-10 = A, DB2-11 = A, CE-B2-09 à 12, critères de clôture B2-03 (CL-01 à CL-09), cadre B2-04 |
 | [B2-00-ADDENDUM-B2-03.md](B2-00-ADDENDUM-B2-03.md) | **Addendum normatif B2-03** : DB2-09 = B, CE-B2-06 à 08, contrat NEXUS / PLASMA définitif, critères EC-19 |
 | [B2-00-ADDENDUM.md](B2-00-ADDENDUM.md) | **Addendum normatif** : GO, DB2-01 à DB2-07, CE-B2-01 à CE-B2-05, seuils GS définitifs, PL-06 amendé (prime sur le dossier) |
 | [B2-00-DOSSIER.md](B2-00-DOSSIER.md) | Dossier d'exécution : état du dépôt, stratégie, dépendances, risques, PB-01 et PB-02, performances, fichiers, décisions, verdict |
@@ -17,9 +19,11 @@ DB2-01 à DB2-07 et amendements CE-B2-01 à CE-B2-05 consignés.
 | [B2-ACCEPTANCE-CRITERIA.md](B2-ACCEPTANCE-CRITERIA.md) | Critères INT-01 à INT-21 (enregistrés avant mesure) |
 | [B2-TEST-PLAN.md](B2-TEST-PLAN.md) | Plan de tests, reproductions PB-01 et PB-02, migrations OD-01 |
 | [B2-GRAPHICS-PERFORMANCE-PROTOCOL.md](B2-GRAPHICS-PERFORMANCE-PROTOCOL.md) | Protocole GC-01 comparatif 0.4.1 / intégré |
-| [B2-DEVIATIONS-REGISTER.md](B2-DEVIATIONS-REGISTER.md) | Registre des écarts (EC-01 à EC-20) |
-| [B2-DECISIONS-PENDING.md](B2-DECISIONS-PENDING.md) | Décisions soumises au propriétaire (STOP ciblés) : DB2-08, DB2-09 (validées), **DB2-10 à arbitrer** |
+| [B2-DEVIATIONS-REGISTER.md](B2-DEVIATIONS-REGISTER.md) | Registre des écarts (EC-01 à EC-25) |
+| [B2-DECISIONS-PENDING.md](B2-DECISIONS-PENDING.md) | Décisions soumises au propriétaire (STOP ciblés) : DB2-08 à DB2-11 (validées) |
+| [B2-02-REPORT.md](B2-02-REPORT.md) | **B2-02** : fondation (module partagé `ui/r2/`, identifiants, habillage R1), verdict GO technique avec réserves GC-01 |
 | [B2-03-REPORT.md](B2-03-REPORT.md) | **B2-03** : intégration des familles (NEXUS, puis PLASMA, NEURAL CELL, SYNAPTIC, HUD, PANIC) |
+| [EVIDENCE-INDEX.md](EVIDENCE-INDEX.md) | Index des campagnes de preuves (CE-B2-12) : workflow, run, SHA testé, plateforme, résultat |
 | [PB/](PB/README.md) | **B2-01** : reproductions PB-01, PB-02, PB-N, PB-J (journaux Windows et macOS) |
 | [GC01/](GC01/README.md) | **GC-01** : banc, référence figée `0517426`, mesures comparatives |
 | [VIS/](VIS/README.md) | **Conformité visuelle** (CE-B2-03) : chaîne référence R1 → laboratoire → production |

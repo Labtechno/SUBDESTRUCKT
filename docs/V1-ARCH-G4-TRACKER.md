@@ -7,12 +7,20 @@ réussi) · FAIL · BLOCKED (décision produit manquante). Un PASS local (MSVC W
 jamais rapporté comme résultat : la CI macOS arm64 fait foi (colonne « CI »).
 
 ## 1. Reprise rapide
-- Dernier lot : voir §5 (journal). Prochaine action concrète : §6.
+- Constitution stratégique (vision, rôles, autonomie, arbitrages, validation, proportionnalité, invariants, hiérarchie
+  des sources, règles de reprise) : [`PROJECT-GOVERNANCE.md`](PROJECT-GOVERNANCE.md). Elle prime sur ce suivi pour la
+  gouvernance ; ce suivi reste la synthèse opérationnelle.
+- Dernier lot : voir §5 (journal). État courant et prochaine action concrète : §6 (seule synthèse opérationnelle à jour ;
+  les §2 à §5 sont historiques).
 - Build local (dev) : `cmake -S . -B build-local -G Ninja -DSUBDESTRUCKT_BUILD_PLUGIN=OFF` (MSVC 14.38) puis
   `build-local/subdestruckt_core_tests.exe` depuis la racine. JUCE 9.0.6 épinglé cloné hors dépôt pour la compilation
   locale du wrapper.
 - Registre : `python tools/gen_params.py` régénère `source/core/ParamTable.inc` et `docs/generated/PARAMETERS.md`.
   Append-only ; `tests/core/expected_param_ids.txt` et `tests/host/expected_vst3_param_ids.txt` à compléter en fin.
+  **Instruction historique (ARCH-G4), suspendue par le DSP FINAL LOCK 0.4.1** : ne pas exécuter le générateur, qui
+  réécrit `source/core/ParamTable.inc` (périmètre verrouillé) ; la liste des 703 StableID et les deux fichiers
+  `expected_*_ids.txt` sont figés (`docs/V1-DSP-FINAL-LOCK.md` §1, §5 et §7). Toute extension du registre exige une
+  autorisation distincte.
 
 ## 2. Décisions techniques (réversibles, consignées)
 | ID | Décision | Justification |
@@ -206,7 +214,8 @@ La validation artistique ne vaut ni validation fonctionnelle du plugin intégré
 R2-B2-00 : critères **INT-01 à INT-21** enregistrés avant mesure (`B2-PRODUCTION-INTEGRATION/B2-ACCEPTANCE-CRITERIA.md`),
 protocole GC-01 et seuils candidats GS-01 à GS-07 (à confirmer avant mesure, DB2-07), écarts EC-01 à EC-16, décisions
 DB2-01 à DB2-07. Contradiction normative relevée et soumise (non tranchée) : matériel minimum M1 (mission) / M3 de base
-(`V1-PLATFORM-REQUIREMENTS.md`, révision validée du 2026-11-25).
+(`V1-PLATFORM-REQUIREMENTS.md`, révision validée du 2026-11-25). *Tranchée depuis : DB2-01 = C, M3 de base minimum
+officiel (§3terdecies, `R2-DECISION-REGISTER.md` §3 quinquies).*
 
 ## 4. Matrice d'exigences P0/P1
 Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED = 0, sur les **50** exigences (BLOCKED compris). L'ancienne pondération ARCH-G4 (sur les lignes non bloquées) est conservée au rapport ARCH-G4.
@@ -342,36 +351,86 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-28 | ARCH-UI-04-R2-B2-03.5 : **Cybernetic HUD** (Scope MEAS, Spectre INDICATIVE, PEAK MEAS, Autonomy, Diagnostic ; montures DB2-05 ; sélecteur M21) ; **EC-01, EC-02, EC-03 corrigés** ; repeint conditionnel | 1b77a3e | barrière PASS (96 critères) ; HUD-SRC, HUD-DATA, HUD-REPAINT, MON-SEL PASS |
 | 2026-11-28 | ARCH-UI-04-R2-B2-03.6 : **PANIC** en touche de sûreté R1 (contraste 4,76:1 sur la surface rendue) ; PANIC-CON, PANIC-SAFE ; synthèse B2-03 | 2717e32 | barrière PASS (98 critères) ; VIS-01 0 DIFFÉRENTE / 72 |
 | 2026-11-28 | ARCH-UI-04-R2-B2 : consignation **DB2-10 = A**, **DB2-11 = A**, **CE-B2-09 à CE-B2-12** ; critères de clôture B2-03 ; cadre B2-04 | (ce commit) | documentaire |
+| 2026-11-28 | Passation stratégique (rôle de ChatGPT repris par Claude) : constitution [`PROJECT-GOVERNANCE.md`](PROJECT-GOVERNANCE.md) ; résumés de reprise corrigés (§1, §6, backlog, B-05), registre des décisions §5, index B2 | (ce commit) | documentaire ; `git diff d2d08ac -- source/` vide et `plugin/` inchangé au HEAD `269c045` |
 
-## 6. Prochaine action
-ARCH-UI-04-R1 clôturé (GO technique avec réserves, 0.4.1, SHA `d2d08ac`). ARCH-UI-04-R2-A validé sur le plan
-documentaire. ARCH-UI-04-R2-B1 : GO technique (preuves finales `786c6ad`). ARCH-UI-04-R2-B1-R1 : **GO FINAL** (AR-15 PASS,
-décision du propriétaire du 2026-11-28 ; Design System R1 gelé). ARCH-UI-04-R2-B2 autorisé : **R2-B2-00** (audit et
-contractualisation) publié dans `docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/`. En attente : contre-expertise de
-ChatGPT sur R2-B2-00 : **obtenue** ; R2-B2-00 **GO**, DB2-01 à DB2-07 et CE-B2-01 à CE-B2-05 validés
-(`B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM.md`). R2-B2 en exécution. **DB2-08 validé** (zone active PLASMA, B2-03 (2)) ; **DB2-09** (EC-19) à arbitrer avant clôture ;
-PB-02a/d **défauts fonctionnels majeurs**, corrections R2-C / R2-D obligatoires avant pré-BETA. **B2-01** : PB-01 (double-clic) NON REPRODUIT ;
-PB-01e (molette puis clic) REPRODUIT, correction en B2-03 (1) ; PB-02a/d REPRODUITS (Undo de session bloqué), corrections
-R2-C / R2-D ; nouveau défaut PLASMA (saut au clic hors canal) soumis : **DB2-08** (STOP ciblé, B2-03 (2) seulement).
-Suite : B2-02 (ligne de base GC-01, fondation).
-R2-C, R2-D, R2-E, ARCH-UI-05 et ARCH-UI-06 non autorisés.
-Recette humaine ARCH-UI-04 (`docs/V1-ARCH-UI-04-RECETTE.md`, H-09) toujours ouverte.
+## 6. État de reprise et prochaine action
+Seule synthèse opérationnelle à jour (2026-11-28, HEAD distant `269c045`). Les paragraphes antérieurs de ce suivi sont
+historiques. Gouvernance : [`PROJECT-GOVERNANCE.md`](PROJECT-GOVERNANCE.md). Norme du lot en cours :
+[`B2-00-ADDENDUM-B2-04.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04.md), qui complète les addenda
+B2-00 et B2-03.
 
-### Indicateurs d'avancement (2026-11-28)
-- Exigences P0/P1 (pondération §4, automatique) : 47 PASS, 3 IMPLEMENTED (R19, R45, R50), 0 FAIL/BLOCKED → **97 %**
-  (48,5/50). Ce taux mesure la couverture automatique, pas la recette physique.
-- Couverture physique (Mac Studio M4 Max, Reason 14) : R-26 GO (0.3.3) ; R-28 PASS dans le périmètre exécuté (0.4.1) ;
-  contrôles physiques d'interface partiels (automation WT X, isolation de deux instances, éditeur pendant
-  l'enregistrement, PANIC en lecture). Non exécutés : R-29, R-30, PANIC et sauvegarde pendant un export, recette
-  humaine et validation artistique ARCH-UI-04. Ableton Live : non certifié. M3 : non certifié.
+**Écrivain de la branche : arbitrage demandé.** Le 2026-11-28 à partir de 20 h 30 (Paris), deux sessions Claude ont écrit
+sur la branche : la session de passation (ce commit) et la session d'exécution R2-B2 (`4fcde66`, campagne GC-01 en
+cours). C'est contraire à la règle « un agent, une branche » (`R2-EXECUTION-PLAN.md`, `PROJECT-GOVERNANCE.md` §1). Le
+propriétaire doit désigner l'écrivain unique. D'ici là, aucune écriture concurrente sur les mêmes fichiers.
+
+| Lot | État |
+|---|---|
+| DSP FINAL LOCK 0.4.1 (`d2d08ac`) | Validé ; `git diff d2d08ac -- source/` vide, `plugin/` inchangé (vérifié au HEAD `269c045`) |
+| ARCH-UI-04-R1 | GO technique avec réserves |
+| R2-A | Référentiel documentaire validé |
+| R2-B1 / R2-B1-R1 | GO technique / **GO FINAL** (AR-15 PASS) ; Design System R1 gelé |
+| R2-B2-00 / B2-01 / B2-02 | GO / GO technique / GO technique avec réserves GC-01 |
+| **R2-B2-03** | Six familles intégrées (`2717e32` : CI de production 71 SUCCESS ; barrière macOS PASS, 98 critères, AUT-02 connu ; VIS-01 macOS 0 DIFFÉRENTE sur 72 cas). **Clôture non prononcée** : CL-08 non satisfait (GS-01, ci-dessous) ; CL-05 incomplet (preuve structurelle HUD, CE-B2-11) |
+| R2-B2-04 | Préparation documentaire autorisée. Application P1 (324 occurrences validées) après la barrière B2-03. Les 1 890 autres occurrences ne sont jamais appliquées sans validation groupée |
+| R2-B2-05 à 08 | Selon mission ; B2-08 = validation finale |
+| R2-C, R2-D, R2-E, R2-F, ARCH-UI-05, ARCH-UI-06 | **Non autorisés** |
+
+**GC-01 sur l'état final B2-03** (preuves macOS runs 12 `1b77a3e` et 13 `2717e32`, VM non certifiante ;
+[`GC01/README.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/README.md) §10) :
+
+- **GS-01 : ÉCHEC reproductible** depuis le jalon HUD (absent au run 11). ENG-8 DIAGNOSTICS ×6,1 à ×8,1 ; ENG-3 BANK LAB
+  ×2,8 ; ENG-0 FM NETWORK ×2,1 à ×2,6. Cause établie par la session d'exécution : monture HUD (`draw::hudFrame`) peinte sur
+  des panneaux pleine page. Arbitrage **DB2-12** en préparation.
+- GS-06 : PASS au run 13 (outil v2 ; pire cas GP-06, redimensionnement, ×1,49 pour une limite de ×1,5).
+- GS-02, GS-03, GS-05 : PASS au run 13. GS-05 est à ×1,22 pour une limite de ×1,25 (+18 à 20 Mo depuis le jalon HUD, cause
+  non établie) : à surveiller.
+- GS-04 : NON CONCLUANT (VM).
+- **GS-07 : NON CONCLUANT.** Le « PASS » du run 13 publié par `tools/gc01_compare.py` (v1 et v2) est calculé sur la série
+  d'information `editeur-ferme-apres-ouverture-retard-reveil-info`. C'est le retard de réveil, « pour information
+  seulement » (README GC-01 §1 bis), pas le temps par bloc éditeur fermé qu'exige GS-07. L'outil doit exclure les séries
+  `-info` de GS-07. GS-04 et GS-07 restent soumis à la mesure physique M3 (CE-B2-06, CE-B2-10).
+- Campagne ciblée CE-B2-10 : lancée par `4fcde66` (preuves macOS run 14), résultats attendus.
+
+**Prochaines actions**, dans l'ordre :
+
+1. Désigner l'écrivain unique de la branche (propriétaire).
+2. Résultats de la campagne ciblée GC-01, puis instruction et soumission de DB2-12.
+3. Preuve structurelle des HUD (CE-B2-11, HUD-STRUCT), quatre dimensions.
+4. Vérification de CL-01 à CL-09 et verdict B2-03.
+5. Préparation B2-04 en parallèle : inventaire exhaustif P2/P3 et microcopie, revue groupée.
+6. Application P1 après la barrière B2-03, puis mesure intermédiaire de couverture (CE-B2-09).
+7. Prochain arrêt humain planifié : validation groupée P2/P3 et microcopie (DB2-03), sauf blocage réel (DB2-12).
+
+**Réserves majeures** :
+
+- PB-02a (SYMBIOTIC CORE) et PB-02d (éditeur d'enveloppe) : défauts fonctionnels majeurs reproduits (geste hôte resté
+  ouvert, Undo de la session bloqué). Corrections obligatoires en R2-C et R2-D avant la pré-BETA. Un mécanisme générique
+  de gestion des gestes ne vaut pas correction.
+- Recette humaine ARCH-UI-04 ouverte (`docs/V1-ARCH-UI-04-RECETTE.md`, H-09).
+- R-29 et R-30 non exécutés, risques acceptés, aucun PASS. PANIC et sauvegarde pendant un export non exécutés
+  physiquement.
+- M3 non certifié, Ableton Live non certifié. Une VM n'est pas un M3 physique ; le M4 Max n'est pas le minimum M3.
+- OD-16 ouverte. Licence JUCE (B-04) non résolue. Échecs historiques inchangés (`tests/known_failures.txt`, dix
+  entrées).
+
+### Indicateurs d'avancement (dimensions distinctes, aucun pourcentage global)
+| Dimension | État au 2026-11-28 |
+|---|---|
+| Exigences P0/P1 couvertes automatiquement | 50 exigences : 47 PASS, 3 IMPLEMENTED (R19, R45, R50), 0 FAIL / BLOCKED (pondération §4 : 48,5/50). Mesure la couverture automatique du moteur et du plugin, pas l'avancement du produit |
+| Validation physique | Mac Studio M4 Max, Reason 14 : R-26 GO (0.3.3) ; R-28 PASS dans le périmètre exécuté (0.4.1) ; contrôles d'interface partiels (automation WT X, isolation de deux instances, éditeur pendant l'enregistrement, PANIC en lecture). Non exécutés : R-29, R-30, PANIC et sauvegarde pendant un export, recette humaine ARCH-UI-04 |
+| Validation artistique | Component Lab R1 : AR-15 PASS. Intégration en production : non validée artistiquement |
+| Couverture graphique R1 | Référence B2-03 (CE-B2-09) : NEXUS toutes instances ; PLASMA seulement Z du Core ; NEURAL CELL 240/540 ; ActionCell 1 000/4 128 ; SYNAPTIC 936/1 008 ; onglets 876/876 ; HUD partiel ; PANIC intégré. Occurrences comptées sur plusieurs configurations, pas des commandes uniques. Mesure exhaustive après B2-04 |
+| Performances | GC-01 sur VM : comparatif non certifiant (ci-dessus). M3 physique : non mesuré |
+| Livraison | 0.4.1 en chantier ; 0.5.0 sur autorisation finale (DB2-04) ; aucune diffusion (B-04) |
 
 ### Backlog pré-BETA
 - **PB-02a / PB-02d (EC-18) : défauts fonctionnels majeurs** — fermeture de l'éditeur pendant un glisser du Core ou d'une poignée d'enveloppe : geste hôte laissé ouvert, Undo de la session bloqué. Correction obligatoire en R2-C (Core) et R2-D (enveloppe) avant toute validation pré-BETA ; preuves `docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/`.
 
 | ID | Observation | Origine | État |
 |---|---|---|---|
-| PB-01 | Double-clic sur un NEXUS : deux gestes hôte imbriqués possibles (début, début, fin, fin) | audit statique H-04 (ARCH-UI-04-R1 §8) | sans impact démontré ; non corrigé |
-| PB-02 | SYMBIOTIC CORE et éditeur d'enveloppe : geste non refermé si l'éditeur est détruit pendant un glisser | audit statique H-04 ; non démontré physiquement | sans impact démontré ; non corrigé |
+| PB-01 | Double-clic sur un NEXUS : deux gestes hôte imbriqués possibles (début, début, fin, fin) | audit statique H-04 (ARCH-UI-04-R1 §8) ; banc B2-01 | Scénario initial **NON REPRODUIT** (B2-01), non corrigé faute de preuve. Variantes PB-01e (molette puis clic) et PB-01f (molette puis touche) reproduites puis **corrigées** en B2-03.1 (`f22bf8c`, tests permanents) |
+| PB-02 | SYMBIOTIC CORE et éditeur d'enveloppe : geste non refermé si l'éditeur est détruit pendant un glisser | audit statique H-04 ; **reproduit en B2-01** (PB-02a, PB-02d) | **PB-02a et PB-02d : défauts fonctionnels majeurs** (Undo de la session bloqué), corrections obligatoires en R2-C et R2-D avant la pré-BETA. PB-02b, c, e : non reproduits (PB-02c : perte de capture par l'OS à vérifier en recette physique) ; détail : `ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/README.md` |
 
 ## 7. Blocages et arbitrages à grouper
 | ID | Décision manquante | Effet |
@@ -379,5 +438,5 @@ Recette humaine ARCH-UI-04 (`docs/V1-ARCH-UI-04-RECETTE.md`, H-09) toujours ouve
 | B-01 | Catalogue Z | LEVÉ (G4.3) : catalogue de huit transformations validé par le propriétaire, cinq implémentées ; arbitrages A-G43-01 (niveau de Tilt) et A-G43-02 (progressivité de Shift) |
 | B-02 | Sémantique WT/FM balance (AUD-A05) | Levé par ARCH-G4.1 : balance audio post-Amp, centre = 0.2.0 (BAL-01) ; conflit éventuel avec Cross Audio Crossfade documenté |
 | B-03 | Règles de retrigger/loop/sync tempo des enveloppes | Implémenté provisoirement (Voice/Note/Gate, Sync en noires) ; à confirmer |
-| B-05 | (proposition SPEC-HR-01 en attente) Plages de gain des étages (Out filtres/destruction jusqu'à +24 dB, makeup Y1 +36 dB) : en cumul extrême, la garde +30 dBFS se déclenche (G-15 étendu, DST-09 FAIL, rapportés) | Décider : conserver les plages (garde = comportement voulu) ou les réduire (ex. +12 dB) |
+| B-05 | (proposition SPEC-HR-01, adoptée en ARCH-G4.3) Plages de gain des étages (Out filtres/destruction jusqu'à +24 dB, makeup Y1 +36 dB) : en cumul extrême, la garde +30 dBFS se déclenche (G-15 étendu, DST-09 FAIL, rapportés) | LEVÉ (ARCH-G4.3) : SPEC-HR-01 adoptée (`docs/V1-ARCH-G4.3-SPEC.md` §1 et §4) ; G-15 et DST-09 PASS non conditionnels ; FAIL historiques (c741fb8) conservés |
 | B-04 | Licence JUCE 9 (AGPLv3/commerciale), canal de diffusion conforme, Developer ID/notarisation | Aucune publication binaire ; paquets construits et testés en CI sans publication |

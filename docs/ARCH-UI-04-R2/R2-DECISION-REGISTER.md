@@ -161,5 +161,5 @@ autorisée. Les onze arbitrages DB2 et les douze amendements CE-B2 sont validés
 | Autorisation de rendu temporaire et ressynchronisation | `../V1-AUTONOMY-CONTRACT.md` §2 bis |
 | Restriction d'ordre inter-domaines des transformations Z, **non validée** et à représenter fidèlement | `../V1-Z-TRANSFORMS-CONTRACT.md` §3 ter |
 | Balance audio post-Amp, avant les chaînes (B-02) | tracker §7 |
-| Backlog PB-01 / PB-02, non corrigé | tracker, Backlog pré-BETA |
+| Backlog PB-01 / PB-02 (état au 2026-11-28 : PB-01 initial non reproduit ; PB-01e et PB-01f corrigés en B2-03.1 ; PB-02a et PB-02d défauts fonctionnels majeurs, corrections R2-C et R2-D avant la pré-BETA, §3 sexies) | tracker, Backlog pré-BETA |
 | Note descriptive Codex 6,7/10 et contre-expertise 5,7/10 : constats, pas critères | `../ARCH-UI-04-DA/SCORECARD.md` |
