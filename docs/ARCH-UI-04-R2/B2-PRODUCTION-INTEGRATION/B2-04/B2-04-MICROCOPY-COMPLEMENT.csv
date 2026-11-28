@@ -78,3 +78,4 @@ ui/SoundDesignView.cpp,Commun,Common,titre de groupe,"appliqué, à confirmer (l
 ui/SoundDesignView.cpp,Caractère,Character,titre de groupe,"appliqué, à confirmer (lacune de l'inventaire M-1)"
 ui/SoundDesignView.cpp,Temps,Time,titre de groupe,"appliqué, à confirmer (lacune de l'inventaire M-1)"
 ui/MainEditor.cpp,\nchemin     ,\npath       ,Inspector : champ du chemin (groupe) du paramètre,"appliqué, à confirmer (lacune de l'inventaire M-1)"
+ui/EngineeringView.cpp,entier exact,exact integer,diagnostics : retard T2 entier (ligne T2 (D)),"appliqué, à confirmer (lacune de l'inventaire M-1, relevée après 098c4b9)"

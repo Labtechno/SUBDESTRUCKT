@@ -459,7 +459,18 @@ bool frenchLiteral(const std::string& s) {
                                            "hauteur", "cellule", "piste", "largeur", "suivant", "absente", "oui", "commun", "matrice", "niveau",
                                            "enveloppe", "sortie", "verrou", "verrous", "graine", "trames", "profil", "voix", "temps", "axe",
                                            "moniteur", "garde", "borne", "limiteur", "journal", "perdus", "liens", "usine", "accordage", "chemin",
-                                           "neuve", "ajoutee", "ajoutée", "retiree", "retirée", "mesure"};
+                                           "neuve", "ajoutee", "ajoutée", "retiree", "retirée", "mesure",
+                                           // élargissement après contre-vérification lexicale (fréquences fr / en) : « inactif » et « entier exact »
+                                           // avaient échappé à la liste initiale
+                                           "entier", "inactif", "actif", "refus", "hors", "registre", "titre", "retirer", "ajouter", "filtrer", "ou",
+                                           "appliquer", "reprendre", "enregistrer", "favori", "restaurer", "projet", "apprendre", "annuler",
+                                           "apprentissage", "capturer", "maintenant", "effacer", "topologie", "virgules", "saisie", "plage", "globale",
+                                           "ouvrir", "autoriser", "reseau", "rendu", "statique", "provisoire", "suspendu", "suspendue", "armements",
+                                           "ordre", "effectif", "filtre", "suiveurs", "chaine", "caractere", "aleatoire", "defaut", "epingler",
+                                           "separes", "revoquee", "autorisee", "accordee", "parametre", "echantillon", "echantillons", "donnee",
+                                           "donnees", "fermer", "supprimer", "charger", "sauvegarder", "sauvegarde", "nouveau", "nouvelle",
+                                           "precedent", "precedente", "suivante", "fichier", "dossier", "erreur", "attente", "desactivee", "activee",
+                                           "liaison", "liaisons", "aucunes", "seulement", "toujours", "entre", "apres", "avant"};
   std::string tok;
   for (size_t i = 0; i <= s.size(); ++i) {
     char c = i < s.size() ? s[i] : ' ';

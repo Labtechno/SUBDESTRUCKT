@@ -849,7 +849,7 @@ class EngineeringView : public SpaceView {
     juce::String t = juce::String::fromUTF8("MIDI Learn: GLOBAL per-user mapping, never stored in a preset; reserved CCs excluded; autonomous armings cannot be learned.\n");
     t << juce::String::fromUTF8("Inspector : ") << paramSpec(ctx_.inspected).name << " (" << paramSpec(ctx_.inspected).stableId << ")"
       << (MidiLearnMap::learnableParam(idx(ctx_.inspected)) ? "" : juce::String::fromUTF8("  — not learnable")) << "\n";
-    t << "Learning: " << (tgt >= 0 ? juce::String::fromUTF8("waiting for a CC for ") + paramSpec(tgt).stableId : juce::String("inactif")) << "\n"
+    t << "Learning: " << (tgt >= 0 ? juce::String::fromUTF8("waiting for a CC for ") + paramSpec(tgt).stableId : nomenclatureText("state.inactive", nomen::kState, "INACTIF")) << "\n"
       << static_cast<int>(ccs.size()) << juce::String::fromUTF8(" assignment(s)");
     learnInfo_.setText(t, juce::dontSendNotification);
     learnSel_.setEnabled(MidiLearnMap::learnableParam(idx(ctx_.inspected)));
@@ -861,7 +861,7 @@ class EngineeringView : public SpaceView {
     d << "build " << SUBDESTRUCKT_BUILD_ID << "  commit " << juce::String(SUBDESTRUCKT_COMMIT).substring(0, 12) << "\n\n";
     d << juce::String::fromUTF8("host Fs        ") << juce::String(t.hostRate.load(), 0) << " Hz\nQuality        " << qualityName(static_cast<Quality>(t.quality.load()))
       << "\nK              " << t.oversampling.load() << "\nengine Fs      " << juce::String(t.engineRate.load(), 0) << " Hz\nT2 (D)         " << juce::String(t.delaySamples.load(), 4)
-      << juce::String::fromUTF8(" engine samples  ") << (t.delayInteger.load() ? juce::String("entier exact") : "Thiran1 a=" + juce::String(t.thiranCoefficient.load(), 6))
+      << juce::String::fromUTF8(" engine samples  ") << (t.delayInteger.load() ? juce::String("exact integer") : "Thiran1 a=" + juce::String(t.thiranCoefficient.load(), 6))
       << juce::String::fromUTF8("\nhost latency   ") << ctx_.proc.getLatencySamples() << juce::String::fromUTF8(" samples (decimation ") << st.decimatorLatency << ")\nCPU load       "
       << juce::String(100.0 * t.cpuLoad.load(), 1) << " % of block (last block, this machine)\n\n";
     d << juce::String::fromUTF8("SAFETY\nnon-finite     ") << static_cast<int>(t.nonFiniteResets.load()) << "\nguard +30 dBFS " << static_cast<int>(t.outputClampHits.load()) << "\nPM bound       "
@@ -890,7 +890,7 @@ class EngineeringView : public SpaceView {
     row(juce::String::fromUTF8("host / engine Fs"), juce::String(t.hostRate.load(), 0) + " Hz / " + juce::String(t.engineRate.load(), 0) + " Hz  (K " +
                                                         juce::String(t.oversampling.load()) + ", " + qualityName(static_cast<Quality>(t.quality.load())) + ")");
     row("T2 (D)", juce::String(t.delaySamples.load(), 4) + juce::String::fromUTF8(" engine samples  ") +
-                      (t.delayInteger.load() ? juce::String("entier exact") : "Thiran1 a=" + juce::String(t.thiranCoefficient.load(), 6)));
+                      (t.delayInteger.load() ? juce::String("exact integer") : "Thiran1 a=" + juce::String(t.thiranCoefficient.load(), 6)));
     row(juce::String::fromUTF8("Host latency"), juce::String(ctx_.proc.getLatencySamples()) + juce::String::fromUTF8(" samples (decimation ") +
                                                     juce::String(st.decimatorLatency) + ")");
     row("CPU", juce::String(100.0 * t.cpuLoad.load(), 1) + juce::String::fromUTF8(" % of block (last block, this machine)"));

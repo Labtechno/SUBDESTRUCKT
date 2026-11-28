@@ -36,7 +36,7 @@ Recouvrements :
 
 L'outil d'inventaire avait classé en anglais **79 littéraux français affichés**, surtout des chaînes courtes ou sans
 accent : « cellule », « Hauteur », « Forme », « Commun », « LECTURE », « Preset suivant », « MONITEUR »… Ils n'étaient donc
-pas dans la liste M-1 validée.
+pas dans la liste M-1 validée. Un 80ᵉ (« entier exact ») a été relevé après `098c4b9` (§3.1).
 
 - Le critère M1-APPLY exige qu'aucun littéral français ne reste affiché.
 - Les 79 littéraux sont traduits, en cohérence avec le glossaire validé, par exemple :
@@ -57,9 +57,39 @@ recherche de `nomenclatureText` et hors constantes de famille.
 
 - Un littéral est signalé s'il contient une lettre française (é, è, à, ç, « »…) ou un mot français courant.
 - Les symboles employés en anglais (→, ›, ·, …, “ ”, −, ±, ≤, ≠, —) ne sont pas signalés.
-- Résultat : 1 146 littéraux examinés, **0 littéral français affiché restant**.
+- Résultat publié avec `098c4b9` : 1 146 littéraux examinés, 0 littéral français affiché restant. **Ce résultat était
+  faux** (correction ci-dessous).
 
 Exception documentée : `DiagnosticEditor` (éditeur de diagnostic hors produit, jamais créé par le plugin).
+
+### 3.1 Correction de l'audit (commit suivant `098c4b9`)
+
+Une contre-vérification indépendante a comparé, pour chaque mot des littéraux de `ui/`, sa fréquence en français et en
+anglais (bibliothèque `wordfreq`, hors dépôt, une seule fois). Elle a trouvé **trois littéraux français affichés** que la
+liste de mots de l'audit ne contenait pas :
+
+| Fichier | Littéral | Affichage | Correction |
+|---|---|---|---|
+| `ui/EngineeringView.cpp` (MIDI LEARN) | « inactif » | ligne « Learning: » de l'onglet MIDI LEARN | libellé du référentiel `state.inactive` par `nomenclatureText` : **INACTIVE** (P2 validé). La ligne de l'inventaire était classée « identifiant ou comparaison (non affiché) », groupe « Référentiel » : elle n'était donc ni dans M-1 ni tracée. |
+| `ui/EngineeringView.cpp` (DIAGNOSTICS, deux occurrences : HUD et texte d'accessibilité) | « entier exact » | ligne T2 (D) | **exact integer**, ajouté au complément (« appliqué, à confirmer ») : l'inventaire l'avait classé en anglais |
+
+Les autres signalements de la contre-vérification sont des clés de recherche de `nomenclatureText` (jamais affichées),
+les constantes de famille et `DiagnosticEditor`.
+
+Mesures prises :
+
+- la liste de mots de l'audit est élargie (mots relevés par la contre-vérification, et mots d'interface courants) ;
+- contrôle du contrôle : sur le code de `098c4b9`, l'audit élargi signale exactement les trois littéraux (M1-APPLY ÉCHEC,
+  « français affichés restants 3 ») ; après correction, il n'en signale aucun ;
+- résultat corrigé : **1 147 littéraux examinés, 0 français affiché restant** ; complément **80 / 80** appliqué (à
+  confirmer).
+
+Limite : l'audit reste une liste de mots. Un mot français absent de la liste et sans accent peut encore lui échapper.
+La contre-vérification par fréquences lexicales ne laisse pas d'autre cas dans le code actuel.
+
+Observation hors critère : une dizaine de chaînes anglaises gardent l'espace française avant le deux-points (« Undo : »,
+« Inspector : », « MIDI Learn : CC »…). Ce ne sont pas des littéraux français. Harmonisation proposée en B2-05, avec la
+microcopie.
 
 **EC-29 (nouveau).** Les textes produits par le moteur et le processeur restent en français, parce que `source/` et
 `plugin/` sont sous le verrou DSP FINAL LOCK. Ce ne sont pas des littéraux de l'interface, mais ils s'affichent :
@@ -99,7 +129,8 @@ Nouveau critère : **M1-APPLY** (`tests/wrapper/B204Tests.cpp`), inscrit à l'in
 
 ## 6. Résultat
 
-Mesure locale (Linux, Xvfb) : 103 critères, seul échec AUT-02 (connu), barrière PASS.
+Mesure locale (Linux, Xvfb) : 103 critères, seul échec AUT-02 (connu), barrière PASS (même résultat après la correction
+de §3.1).
 
 - M1-APPLY : PASS.
 - B204-APPLY, P1-APPLY, UI04-*, NC-G et HUD-* : PASS.
