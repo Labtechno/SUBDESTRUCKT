@@ -152,3 +152,55 @@ tiendraient sans l'icône. Les autres gardent le rendu 0.4.1 (titane 0.4.1).
 
 **Recommandation : (A)**, réexaminée après B2-04. L'option B affaiblit une distinction de fonction (action ou bascule)
 pour un gain esthétique.
+
+## DB2-12 — Coût des montures HUD pleine page et seuil GS-01 : **À ARBITRER** (bloque la clôture B2-03, CL-08)
+
+**Constat.** Depuis le jalon HUD (`1b77a3e`), GS-01 est en **dépassement reproductible** sur trois vues ENGINEERING,
+aux trois zooms. Chaque exécution intégrée dépasse chaque exécution de référence (runs 12 et 13 ; campagne ciblée :
+[GC01/README.md](GC01/README.md) §10 et §11).
+
+| Vue | Rapport des médianes (run 13, 100 %) | Rendu complet sur VM : 0.4.1 → intégré |
+|---|---|---|
+| ENG-8 DIAGNOSTICS | ×8,1 | 6,4–7,0 → 53–55 ms |
+| ENG-3 BANK LAB | ×2,9 | 10,2–10,6 → 29–30 ms |
+| ENG-0 FM NETWORK | ×2,3 | 13,8–15,6 → 34–35 ms |
+
+Cause identifiée : la monture HUD R1 (verre à dégradé radial, chanfrein, rails) peinte sur des panneaux pleine page.
+Son coût croît avec la surface ; sans la monture, ENG-8 revient de 48 à 11 ms en local. Aucune optimisation au pixel
+près ne suffit (§10 de GC01/README) :
+
+- l'exclusion exacte des remplissages masqués gagne 14 % et dérange l'étape 1 sous Windows ;
+- un cache d'image ne réduit pas le rendu à froid, cas visé par GS-01, et coûte 10 à 17 Mo par panneau.
+
+**Enjeu.**
+
+- Musicien : un à deux images perdues sur la VM au changement d'onglet ou de zoom, dans trois vues techniques
+  d'ENGINEERING. Sous Windows, le rendu passe par Direct2D (GPU) et le coût est probablement imperceptible. Sur M3
+  physique : à mesurer (B2-07).
+- Produit : cohérence R1 de l'espace ENGINEERING.
+- Développement : GS-01 est une exigence relative, indépendante de l'absolu (CE-B2-10) ; sans arbitrage, B2-03 ne peut
+  pas clore et P1 attend.
+
+| Option | Description | Effet sur GS-01 | Effet visuel et couverture | Réversibilité |
+|---|---|---|---|---|
+| **A. Réserve acceptée, affectée à R2-E** | Montures R1 conservées. Dépassement GS-01 accepté pour ENG-0, ENG-3 et ENG-8 seulement, jusqu'à R2-E (poste ENGINEERING), qui dimensionne ces panneaux selon les gabarits HUD. Mesure absolue sur M3 en B2-07. | Reste ÉCHEC (réserve acceptée, pas un PASS) | R1 intégral | Totale |
+| **B. Repli 0.4.1 des montures pleine page jusqu'à R2-E** | Exception à DB2-05 pour ces trois panneaux : cadre 0.4.1 plat au-delà d'une surface plafond, contenu inchangé | PASS attendu (état du run 11 pour ces vues) | Trois panneaux techniques reviennent au style 0.4.1 ; couverture HUD réduite | Totale |
+| C. Verre simplifié sur les grandes montures | Verre uni, sans cœur radial (et sans reflet si nécessaire) | Insuffisant seul : ENG-8 ×1,84 en local avec un verre uni | Simplification artistique du Design System gelé | Totale |
+
+**Analyse.**
+
+- A respecte le principe validé : le Design System R1 reste stable, les espaces s'y adaptent. Il ne coûte rien
+  aujourd'hui et confie le problème au lot qui possède la disposition d'ENGINEERING. Limite : un seuil reste en échec
+  accepté jusqu'à R2-E.
+- B garde GS-01 vert immédiatement, au prix d'une régression visuelle temporaire, contraire à DB2-05, sur trois
+  panneaux.
+- C modifie le Design System gelé sans atteindre le seuil.
+
+Le cache d'image est écarté (§10 de GC01/README).
+
+**Recommandation : A.** Le dépassement est structurel (la surface des panneaux), pas un défaut de primitive. Il se
+concentre sur trois vues techniques peu fréquentées. R2-E le traite à sa source. B reste une alternative si le
+propriétaire préfère un GS-01 vert dès B2-03.
+
+**Décision attendue.** Accepter la réserve GS-01 sur ENG-0, ENG-3 et ENG-8 jusqu'à R2-E (A), ou imposer le repli
+0.4.1 de ces trois panneaux jusqu'à R2-E (B) ?

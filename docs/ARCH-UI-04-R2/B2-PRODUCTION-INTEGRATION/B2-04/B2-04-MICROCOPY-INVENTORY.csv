@@ -1,0 +1,750 @@
+fichier,ligne,nature_probable,langue,dans_referentiel,texte
+ui/Components.cpp,35,texte affiche,EN,oui,wt
+ui/Components.cpp,36,texte affiche,EN,non,op
+ui/Components.cpp,36,texte affiche,EN,non,fm
+ui/Components.cpp,37,texte affiche,EN,non,cross
+ui/Components.cpp,37,texte affiche,EN,non,perf
+ui/Components.cpp,38,texte affiche,EN,non,env
+ui/Components.cpp,38,texte affiche,EN,non,lfo
+ui/Components.cpp,38,texte affiche,EN,oui,random
+ui/Components.cpp,38,texte affiche,EN,non,follower
+ui/Components.cpp,38,texte affiche,EN,non,macro
+ui/Components.cpp,44,texte affiche,EN,non,Amp
+ui/Components.cpp,44,texte affiche,EN,non,ENV
+ui/Components.cpp,44,texte affiche,EN,oui,WT
+ui/Components.cpp,44,texte affiche,EN,non,FM
+ui/Components.cpp,44,texte affiche,EN,non,AUX1
+ui/Components.cpp,44,texte affiche,EN,non,AUX2
+ui/Components.cpp,44,texte affiche,EN,non,CROSS
+ui/Components.cpp,44,texte affiche,EN,non,FLT
+ui/Components.cpp,44,texte affiche,EN,non,GLOBAL
+ui/Components.cpp,44,texte affiche,EN,non,DST
+ui/Components.cpp,44,texte affiche,EN,non,WT1
+ui/Components.cpp,44,texte affiche,EN,non,WT2
+ui/Components.cpp,45,texte affiche,EN,non,FM1
+ui/Components.cpp,45,texte affiche,EN,non,FM2
+ui/Components.cpp,45,texte affiche,EN,non,GL1
+ui/Components.cpp,45,texte affiche,EN,non,GL2
+ui/Components.cpp,45,texte affiche,EN,non,N1
+ui/Components.cpp,45,texte affiche,EN,non,D1
+ui/Components.cpp,45,texte affiche,EN,non,Y1
+ui/Components.cpp,45,texte affiche,EN,non,S1
+ui/Components.cpp,45,texte affiche,EN,non,N2
+ui/Components.cpp,45,texte affiche,EN,non,D2
+ui/Components.cpp,45,texte affiche,EN,non,Y2
+ui/Components.cpp,45,texte affiche,EN,non,S2
+ui/Components.cpp,45,texte affiche,EN,oui,OP1
+ui/Components.cpp,45,texte affiche,EN,oui,OP2
+ui/Components.cpp,46,texte affiche,EN,oui,OP3
+ui/Components.cpp,46,texte affiche,EN,oui,OP4
+ui/Components.cpp,46,texte affiche,EN,non,LFO1
+ui/Components.cpp,46,texte affiche,EN,non,LFO2
+ui/Components.cpp,46,texte affiche,EN,non,LFO3
+ui/Components.cpp,46,texte affiche,EN,non,LFO4
+ui/Components.cpp,46,texte affiche,EN,non,Follower1
+ui/Components.cpp,46,texte affiche,EN,non,Follower2
+ui/Components.cpp,46,texte affiche,EN,non,Follower3
+ui/Components.cpp,77,texte affiche,EN,oui,on
+ui/Components.cpp,78,texte affiche,EN,oui,off
+ui/Components.cpp,86,identifiant ou comparaison (non affiche),EN,non,ms
+ui/Components.cpp,87,texte affiche,EN,non,ms
+ui/Components.cpp,205,texte affiche,FR,non,"  |  glisser : réglage, Maj : fin, double-clic : défaut, Entrée : saisie"
+ui/Components.cpp,207,texte affiche,FR,non,"  |  clic ou glisser dans le canal : réglage, Maj : fin, Alt+clic, Suppr ou menu : défaut, "
+ui/Components.cpp,208,texte affiche,FR,non,double-clic sur la valeur ou Entrée : saisie
+ui/Components.cpp,221,identifiant ou comparaison (non affiche),FR,non,INACTIF : 
+ui/Components.cpp,228,infobulle,EN,non,MIDI Learn : CC
+ui/Components.cpp,245,texte affiche,EN,non,CC
+ui/Components.cpp,314,texte affiche,EN,non,cellule 
+ui/Components.cpp,314,texte affiche,EN,non, : ni STANDARD 64 x 180 ni COMPACT 48 x 150
+ui/Components.cpp,321,texte affiche,EN,non,cellule de hauteur 
+ui/Components.cpp,342,texte affiche,EN,non,COMPACT 48 x 150
+ui/Components.cpp,342,texte affiche,EN,non,STANDARD 64 x 180
+ui/Components.cpp,342,texte affiche,EN,non,horizontal h44
+ui/Components.cpp,346,texte affiche,FR,non, : valeur « 
+ui/Components.cpp,347,texte affiche,FR,non, px) > fenêtre de valeur (
+ui/Components.cpp,347,texte affiche,EN,non, px)
+ui/Components.cpp,353,texte affiche,FR,non, : libellé « 
+ui/Components.cpp,353,texte affiche,FR,non, » > sérigraphie du gabarit
+ui/Components.cpp,364,texte affiche,EN,oui,WT
+ui/Components.cpp,364,texte affiche,EN,non,FM
+ui/Components.cpp,371,identifiant ou comparaison (non affiche),EN,non,\xe2\x88\x92
+ui/Components.cpp,494,texte affiche,FR,oui,INACTIF
+ui/Components.cpp,508,texte affiche,EN,non,CC
+ui/Components.cpp,531,texte affiche,EN,non,CC
+ui/Components.cpp,532,texte affiche,FR,oui,INACTIF
+ui/Components.cpp,532,texte affiche,FR,oui, INACTIF
+ui/Components.cpp,804,identifiant ou comparaison (non affiche),FR,non,Saisie : 
+ui/Components.cpp,832,texte affiche,FR,non,Saisir une valeur...
+ui/Components.cpp,833,texte affiche,FR,non,Réinitialiser (défaut 
+ui/Components.cpp,834,texte affiche,EN,oui,MIDI Learn
+ui/Components.cpp,835,texte affiche,EN,non,Inspecter / moduler
+ui/Components.cpp,881,identifiant ou comparaison (non affiche),FR,non,  |  structurel : non automatisable
+ui/Components.cpp,913,texte affiche,FR,non,libellé « 
+ui/Components.cpp,913,texte affiche,FR,non, » > ligne du gabarit
+ui/Components.cpp,915,texte affiche,EN,non,hauteur de piste 
+ui/Components.cpp,919,texte affiche,EN,non,segment « 
+ui/Components.cpp,919,texte affiche,EN,non, » > largeur R1
+ui/Components.cpp,923,texte affiche,EN,non,option « 
+ui/Components.cpp,923,texte affiche,EN,non, » > champ R1
+ui/Components.cpp,1075,texte affiche,FR,non,  |  armement autonome : la mise en marche par clic vaut autorisation explicite
+ui/Components.cpp,1158,identifiant ou comparaison (non affiche),EN,oui,OFF
+ui/Components.cpp,1159,identifiant ou comparaison (non affiche),FR,oui,ARMÉ
+ui/Components.cpp,1160,identifiant ou comparaison (non affiche),FR,oui,REFUS
+ui/Components.cpp,1161,identifiant ou comparaison (non affiche),EN,non,\xe2\x80\x94
+ui/Components.cpp,1164,texte affiche,FR,oui,ACTIF
+ui/Components.cpp,1164,texte affiche,EN,oui,ON
+ui/Components.cpp,1173,texte affiche,EN,non,hauteur 
+ui/Components.cpp,1174,texte affiche,FR,non,libellé « 
+ui/Components.cpp,1174,texte affiche,EN,non, px) > zone R1 (
+ui/Components.cpp,1174,texte affiche,EN,non, px)
+ui/Components.cpp,1218,identifiant ou comparaison (non affiche),EN,oui,OFF
+ui/Components.cpp,1218,identifiant ou comparaison (non affiche),FR,oui,ARMÉ
+ui/Components.cpp,1218,identifiant ou comparaison (non affiche),FR,oui,REFUS
+ui/Components.cpp,1218,identifiant ou comparaison (non affiche),FR,oui,ACTIF
+ui/Components.cpp,1219,identifiant ou comparaison (non affiche),EN,oui,ON
+ui/Components.cpp,1239,texte affiche,EN,non,hauteur 
+ui/Components.cpp,1241,texte affiche,FR,non,libellé de sûreté > face R1
+ui/Components.cpp,1248,texte affiche,EN,non,hauteur 
+ui/Components.cpp,1249,texte affiche,FR,non,libellé « 
+ui/Components.cpp,1249,texte affiche,EN,non, px) > zone R1 (
+ui/Components.cpp,1249,texte affiche,EN,non, px)
+ui/Components.cpp,1268,texte affiche,EN,oui,ON
+ui/Components.cpp,1268,texte affiche,EN,oui,OFF
+ui/CurveEditors.cpp,18,accessibilite,FR,non,Editeur d'enveloppe
+ui/CurveEditors.cpp,19,infobulle,FR,non,"Glisser les poignées : Attack, Decay/Sustain, Release, Delay, Hold (gestes hôte, Undo par geste)"
+ui/CurveEditors.cpp,45,texte affiche,EN,non,AMP
+ui/CurveEditors.cpp,45,texte affiche,EN,oui,WT
+ui/CurveEditors.cpp,45,texte affiche,EN,non,FM
+ui/CurveEditors.cpp,45,texte affiche,EN,non,AUX1
+ui/CurveEditors.cpp,45,texte affiche,EN,non,AUX2
+ui/CurveEditors.cpp,49,titre,FR,non,ENVELOPPE 
+ui/CurveEditors.cpp,50,source HUD,FR,non,DAHDSR (positions = plage du paramètre)
+ui/CurveEditors.cpp,67,texte affiche,EN,non,D/S
+ui/CurveEditors.cpp,122,infobulle,FR,non,Glisser un point ; double-clic : ajouter (vide) ou retirer (sur un point) ; validé au relâchement (Undo)
+ui/CurveEditors.cpp,144,source HUD,EN,non, points
+ui/DiagnosticEditor.cpp,40,texte affiche,EN,non,FM
+ui/DiagnosticEditor.cpp,40,texte affiche,EN,non,CROSS WT>FM
+ui/DiagnosticEditor.cpp,40,texte affiche,EN,non,CROSS FM>WT
+ui/DiagnosticEditor.cpp,130,texte affiche,EN,non,id 
+ui/DiagnosticEditor.cpp,130,texte affiche,EN,non,  classe 
+ui/DiagnosticEditor.cpp,134,texte affiche,EN,non,absente
+ui/DiagnosticEditor.cpp,140,texte affiche,EN,non,\nnextRouteId 
+ui/DiagnosticEditor.cpp,162,texte affiche,EN,non,Fs hote 
+ui/DiagnosticEditor.cpp,162,texte affiche,EN,non, Hz   K 
+ui/DiagnosticEditor.cpp,162,texte affiche,FR,non,   Fs moteur 
+ui/DiagnosticEditor.cpp,162,texte affiche,EN,non, Hz
+ui/DiagnosticEditor.cpp,163,texte affiche,FR,non,   [FREQUENCE NON SUPPORTEE : silence]
+ui/DiagnosticEditor.cpp,164,texte affiche,EN,non,Retard T2 (aretes D) : D = 
+ui/DiagnosticEditor.cpp,164,texte affiche,FR,non, ech. moteur = 
+ui/DiagnosticEditor.cpp,164,texte affiche,EN,non, us   lecteur 
+ui/DiagnosticEditor.cpp,165,texte affiche,EN,non,entier exact
+ui/DiagnosticEditor.cpp,165,texte affiche,EN,non,Thiran1 a=
+ui/DiagnosticEditor.cpp,166,texte affiche,EN,non,Latence declaree (PDC) : 
+ui/DiagnosticEditor.cpp,166,texte affiche,EN,non, ech. (
+ui/DiagnosticEditor.cpp,166,texte affiche,EN,non, ms)\n
+ui/DiagnosticEditor.cpp,167,texte affiche,EN,non,Transition : 
+ui/DiagnosticEditor.cpp,167,texte affiche,EN,non,repos
+ui/DiagnosticEditor.cpp,167,texte affiche,FR,non,fondu de sortie
+ui/DiagnosticEditor.cpp,167,texte affiche,EN,non,fondu d'entree
+ui/DiagnosticEditor.cpp,168,texte affiche,FR,non,   topologie active #
+ui/DiagnosticEditor.cpp,173,texte affiche,EN,non,Eff 
+ui/DiagnosticEditor.cpp,173,texte affiche,EN,non, rad  g 
+ui/DiagnosticEditor.cpp,176,texte affiche,EN,oui, dBFS
+ui/DiagnosticEditor.cpp,176,texte affiche,EN,non,-inf
+ui/DiagnosticEditor.cpp,178,texte affiche,FR,non,Voix : note 
+ui/DiagnosticEditor.cpp,178,texte affiche,EN,oui,   gate 
+ui/DiagnosticEditor.cpp,178,texte affiche,EN,oui,on
+ui/DiagnosticEditor.cpp,178,texte affiche,EN,oui,off
+ui/DiagnosticEditor.cpp,178,texte affiche,FR,non,   enveloppe 
+ui/DiagnosticEditor.cpp,180,texte affiche,EN,non,Crete L 
+ui/DiagnosticEditor.cpp,181,texte affiche,FR,non,Surete : reinit. non finies 
+ui/DiagnosticEditor.cpp,181,texte affiche,FR,non,   garde sortie 
+ui/DiagnosticEditor.cpp,182,texte affiche,EN,non,   borne PM 
+ui/DiagnosticEditor.cpp,182,texte affiche,EN,non,   evts perdus 
+ui/DiagnosticEditor.cpp,182,texte affiche,EN,oui,   Panic 
+ui/DiagnosticEditor.h,46,texte affiche,EN,oui,Panic
+ui/DiagnosticEditor.h,46,texte affiche,EN,non,Preset init
+ui/EngineeringView.cpp,33,texte affiche,EN,oui,self
+ui/EngineeringView.cpp,51,texte affiche,EN,non,D (T2)
+ui/EngineeringView.cpp,51,texte affiche,EN,non,  id 
+ui/EngineeringView.cpp,51,texte affiche,EN,non,\neff 
+ui/EngineeringView.cpp,52,texte affiche,EN,non,absente\najout : 
+ui/EngineeringView.cpp,52,texte affiche,EN,non,D (T2)
+ui/EngineeringView.cpp,57,texte affiche,EN,oui,− route
+ui/EngineeringView.cpp,57,texte affiche,EN,oui,+ route
+ui/EngineeringView.cpp,58,infobulle,FR,non,"Retirer la route (transaction validée, Undo)"
+ui/EngineeringView.cpp,58,infobulle,FR,non,"Ajouter la route (classe causale B-T2 calculée, Undo)"
+ui/EngineeringView.cpp,59,texte affiche,FR,non,route absente : profondeur conservée sans effet
+ui/EngineeringView.cpp,130,texte affiche,EN,oui,Retirer
+ui/EngineeringView.cpp,130,texte affiche,FR,oui,Courbe
+ui/EngineeringView.cpp,132,texte affiche,FR,non,(aucun)
+ui/EngineeringView.cpp,135,texte affiche,EN,non,Control
+ui/EngineeringView.cpp,136,texte affiche,EN,non,Audio
+ui/EngineeringView.cpp,142,texte affiche,FR,oui,actif
+ui/EngineeringView.cpp,143,accessibilite,FR,non,Source
+ui/EngineeringView.cpp,144,accessibilite,EN,non,Via
+ui/EngineeringView.cpp,145,accessibilite,FR,oui,Courbe
+ui/EngineeringView.cpp,146,accessibilite,FR,non,Cadence
+ui/EngineeringView.cpp,147,accessibilite,EN,non,Profondeur
+ui/EngineeringView.cpp,179,identifiant ou comparaison (non affiche),FR,non, — ouvrir dans l'Inspector
+ui/EngineeringView.cpp,229,texte affiche,EN,oui,Ajouter
+ui/EngineeringView.cpp,229,texte affiche,EN,oui,= Inspector
+ui/EngineeringView.cpp,229,texte affiche,FR,non,COURBE CUSTOM DE LA ROUTE
+ui/EngineeringView.cpp,235,texte affiche,EN,non,Control
+ui/EngineeringView.cpp,236,texte affiche,EN,non,Audio
+ui/EngineeringView.cpp,242,source HUD,FR,oui,filtrer (source ou destination)
+ui/EngineeringView.cpp,300,texte affiche,EN,non,MATRICE GLOBALE  
+ui/EngineeringView.cpp,300,texte affiche,EN,non,/64 liens (macros comprises)  ·  audio-rate actifs 
+ui/EngineeringView.cpp,301,texte affiche,FR,non,/16  ·  routes spécialisées FM/CROSS : FM Network / Cross Network (distinctes)
+ui/EngineeringView.cpp,344,texte affiche,FR,oui,Appliquer la forme
+ui/EngineeringView.cpp,344,texte affiche,EN,oui,Reprendre
+ui/EngineeringView.cpp,344,texte affiche,FR,oui,Générer
+ui/EngineeringView.cpp,345,texte affiche,FR,oui,Enregistrer .sdwt
+ui/EngineeringView.cpp,345,texte affiche,FR,oui,Charger
+ui/EngineeringView.cpp,349,accessibilite,EN,non,Forme
+ui/EngineeringView.cpp,351,infobulle,FR,non,"Remplace la forme sélectionnée dans une copie de la banque (nouvelle banque, annulable)"
+ui/EngineeringView.cpp,360,texte affiche,EN,non,16 x 1
+ui/EngineeringView.cpp,361,texte affiche,EN,non,16 x 4
+ui/EngineeringView.cpp,362,texte affiche,EN,non,64 x 16
+ui/EngineeringView.cpp,369,accessibilite,EN,non,Graine
+ui/EngineeringView.cpp,372,accessibilite,FR,non,Intensité
+ui/EngineeringView.cpp,378,texte affiche,FR,non,nom de la banque
+ui/EngineeringView.cpp,412,texte affiche,FR,non,  |  bibliothèque : 
+ui/EngineeringView.cpp,412,texte affiche,FR,non, fichier(s)
+ui/EngineeringView.cpp,441,texte affiche,FR,non,dessiner à la souris  (forme 
+ui/EngineeringView.cpp,523,texte affiche,FR,oui,Importer WAV...
+ui/EngineeringView.cpp,524,texte affiche,FR,oui,Exporter WAV...
+ui/EngineeringView.cpp,525,texte affiche,FR,oui,Charger
+ui/EngineeringView.cpp,526,texte affiche,EN,oui,Favori
+ui/EngineeringView.cpp,527,texte affiche,FR,oui,Enregistrer
+ui/EngineeringView.cpp,528,texte affiche,FR,oui,Restaurer la configuration du Drone à l'ouverture du projet
+ui/EngineeringView.cpp,529,texte affiche,EN,oui,RANDOMIZE
+ui/EngineeringView.cpp,530,texte affiche,EN,oui,MUTATE
+ui/EngineeringView.cpp,531,texte affiche,EN,oui,Evolve start
+ui/EngineeringView.cpp,532,texte affiche,EN,oui,Stop
+ui/EngineeringView.cpp,533,texte affiche,EN,oui,Reset
+ui/EngineeringView.cpp,534,texte affiche,EN,oui,Commit
+ui/EngineeringView.cpp,535,texte affiche,FR,oui,Lever les verrous
+ui/EngineeringView.cpp,536,texte affiche,FR,oui,Apprendre : paramètre de l'Inspector
+ui/EngineeringView.cpp,537,texte affiche,EN,oui,Annuler l'apprentissage
+ui/EngineeringView.cpp,538,texte affiche,EN,oui,Capturer maintenant
+ui/EngineeringView.cpp,539,texte affiche,EN,non,FM NETWORK
+ui/EngineeringView.cpp,539,texte affiche,EN,non,CROSS NETWORK
+ui/EngineeringView.cpp,539,texte affiche,FR,oui,MODULATION
+ui/EngineeringView.cpp,539,texte affiche,EN,oui,BANK LAB
+ui/EngineeringView.cpp,539,texte affiche,EN,non,VOICE / TUNING
+ui/EngineeringView.cpp,539,texte affiche,EN,non,PRESETS / STATE
+ui/EngineeringView.cpp,539,texte affiche,EN,oui,RANDOMIZE
+ui/EngineeringView.cpp,539,texte affiche,EN,oui,MIDI LEARN
+ui/EngineeringView.cpp,539,texte affiche,EN,non,DIAGNOSTICS
+ui/EngineeringView.cpp,539,texte affiche,FR,non,CAPTURES / ASSETS
+ui/EngineeringView.cpp,544,texte affiche,FR,oui,Topologie FM préréglée…
+ui/EngineeringView.cpp,545,accessibilite,FR,non,Topologie FM préréglée
+ui/EngineeringView.cpp,551,texte affiche,FR,non,"Classe causale B-T2 sticky (lecture seule) : I = Immediate, D = Delayed (T2). Création/retrait = transaction validée hors RT (Undo). "
+ui/EngineeringView.cpp,552,texte affiche,FR,non,"Une profondeur de route absente est conservée, sans effet."
+ui/EngineeringView.cpp,559,texte affiche,EN,non,cycle 
+ui/EngineeringView.cpp,561,accessibilite,FR,non,Longueur de cycle à l'import
+ui/EngineeringView.cpp,563,texte affiche,FR,non,Importer une banque WAV
+ui/EngineeringView.cpp,563,texte affiche,EN,non,*.wav
+ui/EngineeringView.cpp,569,texte affiche,FR,non,Exporter la banque active
+ui/EngineeringView.cpp,569,texte affiche,EN,non,*.wav
+ui/EngineeringView.cpp,571,texte affiche,EN,non,wav
+ui/EngineeringView.cpp,576,texte affiche,EN,non,Voix
+ui/EngineeringView.cpp,576,texte affiche,EN,non,Accordage
+ui/EngineeringView.cpp,577,texte affiche,EN,non,"Micro-accordage (classes de hauteur, ct)"
+ui/EngineeringView.cpp,579,accessibilite,EN,non,Presets
+ui/EngineeringView.cpp,591,texte affiche,FR,non,nom du preset
+ui/EngineeringView.cpp,592,texte affiche,FR,oui,tags (séparés par des virgules)
+ui/EngineeringView.cpp,602,infobulle,FR,non,"Préférence d'instance : restaure la CONFIGURATION du Drone, jamais son exécution (autorisation requise)"
+ui/EngineeringView.cpp,607,accessibilite,EN,non,Profil
+ui/EngineeringView.cpp,612,accessibilite,FR,non,Intensité
+ui/EngineeringView.cpp,619,texte affiche,EN,non,Anchored
+ui/EngineeringView.cpp,620,texte affiche,EN,non,Drift
+ui/EngineeringView.cpp,626,accessibilite,FR,non,Cadence Evolve (Hz)
+ui/EngineeringView.cpp,649,texte affiche,EN,non,WT1
+ui/EngineeringView.cpp,649,texte affiche,EN,non,WT2
+ui/EngineeringView.cpp,649,texte affiche,EN,non,FM1
+ui/EngineeringView.cpp,649,texte affiche,EN,non,FM2
+ui/EngineeringView.cpp,649,texte affiche,EN,non,GL1
+ui/EngineeringView.cpp,649,texte affiche,EN,non,GL2
+ui/EngineeringView.cpp,650,texte affiche,EN,non,Effacer 
+ui/EngineeringView.cpp,670,texte affiche,EN,non,FM NETWORK
+ui/EngineeringView.cpp,670,texte affiche,EN,non,CROSS NETWORK
+ui/EngineeringView.cpp,670,texte affiche,FR,oui,MODULATION
+ui/EngineeringView.cpp,670,texte affiche,EN,oui,BANK LAB
+ui/EngineeringView.cpp,670,texte affiche,EN,non,VOICE / TUNING
+ui/EngineeringView.cpp,670,texte affiche,EN,non,PRESETS / STATE
+ui/EngineeringView.cpp,670,texte affiche,EN,oui,RANDOMIZE
+ui/EngineeringView.cpp,670,texte affiche,EN,oui,MIDI LEARN
+ui/EngineeringView.cpp,670,texte affiche,EN,non,DIAGNOSTICS
+ui/EngineeringView.cpp,670,texte affiche,FR,non,CAPTURES / ASSETS
+ui/EngineeringView.cpp,708,texte affiche,EN,non,  [usine]
+ui/EngineeringView.cpp,739,texte affiche,FR,non,"BANQUES (immuables, partagées, Copy-on-Write)\n\n"
+ui/EngineeringView.cpp,746,texte affiche,EN,non, Kio
+ui/EngineeringView.cpp,746,texte affiche,FR,non,"  (double, réf. b5)"
+ui/EngineeringView.cpp,748,texte affiche,FR,non,"\nImport : cycles de N échantillons, jusqu'à 64 x 16 formes, identifiant SHA-256 ;\nla banque est intégrée à l'état du projet et aux presets."
+ui/EngineeringView.cpp,755,texte affiche,EN,non,preset   
+ui/EngineeringView.cpp,755,texte affiche,FR,non,  (modifié)
+ui/EngineeringView.cpp,756,texte affiche,EN,non,graine   
+ui/EngineeringView.cpp,757,texte affiche,EN,non,compteurs Randomize/Mutate/Evolve  
+ui/EngineeringView.cpp,759,texte affiche,EN,oui,Undo  
+ui/EngineeringView.cpp,759,texte affiche,EN,non,\nRedo  
+ui/EngineeringView.cpp,760,texte affiche,FR,non,répertoire  
+ui/EngineeringView.cpp,761,texte affiche,FR,non,"Format d'état : version 4 (inchangé) ; préférences d'interface (espace, zoom, Inspector) non sauvegardées dans l'état sonore."
+ui/EngineeringView.cpp,768,texte affiche,EN,non,verrous : 
+ui/EngineeringView.cpp,768,texte affiche,FR,non, paramètre(s) (Inspector › Verrou Randomize)
+ui/EngineeringView.cpp,772,texte affiche,EN,non,\nEvolve : 
+ui/EngineeringView.cpp,772,texte affiche,FR,non,"EN COURS (couche temporaire, Base inchangée)"
+ui/EngineeringView.cpp,772,texte affiche,FR,non,arrêté
+ui/EngineeringView.cpp,782,texte affiche,EN,non,WT1
+ui/EngineeringView.cpp,782,texte affiche,EN,non,WT2
+ui/EngineeringView.cpp,782,texte affiche,EN,non,FM1
+ui/EngineeringView.cpp,782,texte affiche,EN,non,FM2
+ui/EngineeringView.cpp,782,texte affiche,EN,non,GL1
+ui/EngineeringView.cpp,782,texte affiche,EN,non,GL2
+ui/EngineeringView.cpp,783,texte affiche,FR,non,"CAPTURES R2 (contenu créatif, sauvegardé avec le preset et le projet ; appliquées seulement si l'emplacement est armé ET autorisé)\n\n"
+ui/EngineeringView.cpp,785,texte affiche,FR,non,  aucune capture\n
+ui/EngineeringView.cpp,787,texte affiche,EN,non,D2 audio  
+ui/EngineeringView.cpp,787,texte affiche,EN,non,S2 spectre
+ui/EngineeringView.cpp,787,texte affiche,EN,non, Hz  
+ui/EngineeringView.cpp,788,texte affiche,EN,non, trames
+ui/EngineeringView.cpp,788,texte affiche,EN,non, bins
+ui/EngineeringView.cpp,788,texte affiche,EN,non, Kio\n
+ui/EngineeringView.cpp,789,texte affiche,FR,non,\nACTIFS\n  banque active  
+ui/EngineeringView.cpp,789,texte affiche,EN,non,\n  banques utilisateur  
+ui/EngineeringView.cpp,790,texte affiche,FR,non,\n  bibliothèque .sdwt  
+ui/EngineeringView.cpp,790,texte affiche,FR,non, fichier(s)
+ui/EngineeringView.cpp,804,identifiant ou comparaison (non affiche),EN,non,CC
+ui/EngineeringView.cpp,805,identifiant ou comparaison (non affiche),EN,non,)   — retirer
+ui/EngineeringView.cpp,816,texte affiche,FR,non,"MIDI Learn : correspondance GLOBALE propre à l'utilisateur, jamais dans un preset ; CC réservés exclus ; armements autonomes non apprenables.\n"
+ui/EngineeringView.cpp,817,identifiant ou comparaison (non affiche),EN,non,Inspector : 
+ui/EngineeringView.cpp,818,texte affiche,FR,non,  — non apprenable
+ui/EngineeringView.cpp,819,identifiant ou comparaison (non affiche),EN,non,Apprentissage : 
+ui/EngineeringView.cpp,819,identifiant ou comparaison (non affiche),FR,non,en attente d'un CC pour 
+ui/EngineeringView.cpp,819,identifiant ou comparaison (non affiche),FR,oui,inactif
+ui/EngineeringView.cpp,820,texte affiche,EN,non, affectation(s)
+ui/EngineeringView.cpp,828,texte affiche,EN,non,build 
+ui/EngineeringView.cpp,828,texte affiche,EN,oui,  commit 
+ui/EngineeringView.cpp,829,texte affiche,FR,non,Fs hôte        
+ui/EngineeringView.cpp,829,texte affiche,EN,non, Hz\nQuality        
+ui/EngineeringView.cpp,830,texte affiche,EN,non,\nK              
+ui/EngineeringView.cpp,830,texte affiche,FR,non,\nFs moteur      
+ui/EngineeringView.cpp,830,texte affiche,EN,non, Hz\nT2 (D)         
+ui/EngineeringView.cpp,831,texte affiche,FR,non, éch. moteur  
+ui/EngineeringView.cpp,831,texte affiche,EN,non,entier exact
+ui/EngineeringView.cpp,831,texte affiche,EN,non,Thiran1 a=
+ui/EngineeringView.cpp,832,texte affiche,FR,non,\nlatence hôte   
+ui/EngineeringView.cpp,832,texte affiche,FR,non, éch. (décimation 
+ui/EngineeringView.cpp,832,texte affiche,EN,non,)\ncharge CPU     
+ui/EngineeringView.cpp,833,texte affiche,FR,non," % du bloc (dernier bloc, machine courante)\n\n"
+ui/EngineeringView.cpp,834,texte affiche,FR,non,SÛRETÉ\nnon-finis      
+ui/EngineeringView.cpp,834,texte affiche,EN,non,\ngarde +30 dBFS 
+ui/EngineeringView.cpp,834,texte affiche,EN,non,\nborne PM       
+ui/EngineeringView.cpp,835,texte affiche,EN,non,\nlimiteur       
+ui/EngineeringView.cpp,835,texte affiche,EN,non,\nELP +24 dBFS   
+ui/EngineeringView.cpp,836,texte affiche,FR,non,\névénements perdus 
+ui/EngineeringView.cpp,836,texte affiche,EN,non,\nPanic          
+ui/EngineeringView.cpp,836,texte affiche,EN,non,\n\nmessage : 
+ui/EngineeringView.cpp,837,texte affiche,FR,non,jamais observé
+ui/EngineeringView.cpp,837,texte affiche,FR,non,ARRÊT
+ui/EngineeringView.cpp,837,texte affiche,EN,oui,LECTURE
+ui/EngineeringView.cpp,839,source HUD,FR,non,\n\nAUTORISATION   
+ui/EngineeringView.cpp,839,source HUD,FR,non,accordée
+ui/EngineeringView.cpp,839,source HUD,FR,non,retirée
+ui/EngineeringView.cpp,839,source HUD,FR,non, (source 
+ui/EngineeringView.cpp,840,source HUD,EN,non,  verrou Panic
+ui/EngineeringView.cpp,840,source HUD,EN,non,\ntransport      
+ui/EngineeringView.cpp,841,texte affiche,FR,non,  hors temps réel
+ui/EngineeringView.cpp,841,texte affiche,EN,non,\nautorisations  
+ui/EngineeringView.cpp,841,texte affiche,FR,non,  révocations 
+ui/EngineeringView.cpp,842,texte affiche,FR,non,  génération 
+ui/EngineeringView.cpp,842,texte affiche,EN,non,  journal perdu 
+ui/EngineeringView.cpp,843,texte affiche,FR,non,\njournal fichier : 
+ui/EngineeringView.cpp,843,texte affiche,FR,non, (présent = actif)
+ui/EngineeringView.cpp,848,titre,EN,non,DIAGNOSTICS
+ui/EngineeringView.cpp,849,source HUD,FR,non,"télémétrie du moteur (compteurs cumulés, dernier bloc), configuration de l'instance"
+ui/EngineeringView.cpp,852,texte affiche,EN,non,Build
+ui/EngineeringView.cpp,852,texte affiche,EN,oui,  commit 
+ui/EngineeringView.cpp,853,texte affiche,FR,non,Fs hôte / moteur
+ui/EngineeringView.cpp,853,texte affiche,EN,non, Hz / 
+ui/EngineeringView.cpp,853,texte affiche,EN,non, Hz  (K 
+ui/EngineeringView.cpp,855,texte affiche,EN,non,T2 (D)
+ui/EngineeringView.cpp,855,texte affiche,FR,non, éch. moteur  
+ui/EngineeringView.cpp,856,texte affiche,EN,non,entier exact
+ui/EngineeringView.cpp,856,texte affiche,EN,non,Thiran1 a=
+ui/EngineeringView.cpp,857,texte affiche,FR,non,Latence hôte
+ui/EngineeringView.cpp,857,texte affiche,FR,non, éch. (décimation 
+ui/EngineeringView.cpp,859,texte affiche,EN,non,CPU
+ui/EngineeringView.cpp,859,texte affiche,FR,non," % du bloc (dernier bloc, machine courante)"
+ui/EngineeringView.cpp,860,texte affiche,FR,non,Non-finis
+ui/EngineeringView.cpp,861,texte affiche,EN,non,Garde +30 dBFS
+ui/EngineeringView.cpp,862,texte affiche,EN,non,Borne PM
+ui/EngineeringView.cpp,863,texte affiche,EN,non,Limiteur
+ui/EngineeringView.cpp,864,texte affiche,EN,non,ELP +24 dBFS
+ui/EngineeringView.cpp,865,texte affiche,FR,non,Événements perdus
+ui/EngineeringView.cpp,866,texte affiche,EN,oui,Panic
+ui/EngineeringView.cpp,867,source HUD,FR,non,Autorisation
+ui/EngineeringView.cpp,867,source HUD,FR,non,accordée
+ui/EngineeringView.cpp,867,source HUD,FR,non,retirée
+ui/EngineeringView.cpp,867,source HUD,FR,non, (source 
+ui/EngineeringView.cpp,868,source HUD,EN,non,  verrou Panic
+ui/EngineeringView.cpp,870,texte affiche,EN,oui,Transport
+ui/EngineeringView.cpp,870,texte affiche,FR,non,  hors temps réel
+ui/EngineeringView.cpp,871,texte affiche,EN,non,Journal TA
+ui/EngineeringView.cpp,871,texte affiche,EN,non," autorisations, "
+ui/EngineeringView.cpp,872,texte affiche,FR,non," révocations, génération "
+ui/EngineeringView.cpp,872,texte affiche,EN,non,", perdus "
+ui/EngineeringView.cpp,874,texte affiche,EN,non,Message
+ui/EngineeringView.cpp,875,texte affiche,FR,non,événement
+ui/MainEditor.cpp,24,texte affiche,FR,oui,Épingler
+ui/MainEditor.cpp,24,texte affiche,EN,oui,Verrou Randomize
+ui/MainEditor.cpp,24,texte affiche,FR,oui,Défaut
+ui/MainEditor.cpp,24,texte affiche,EN,oui,MIDI Learn
+ui/MainEditor.cpp,24,texte affiche,FR,oui,Saisie
+ui/MainEditor.cpp,24,texte affiche,FR,oui,+ Modulation
+ui/MainEditor.cpp,40,texte affiche,FR,oui,Épingler
+ui/MainEditor.cpp,41,texte affiche,FR,oui,Défaut
+ui/MainEditor.cpp,50,infobulle,FR,non,Épinglé : la sélection d'une autre commande ne remplace pas ce contexte
+ui/MainEditor.cpp,56,infobulle,FR,non,"Remet la valeur Base au défaut du registre (geste hôte, Undo)"
+ui/MainEditor.cpp,66,accessibilite,FR,non,Source de modulation
+ui/MainEditor.cpp,67,texte affiche,EN,non,Control
+ui/MainEditor.cpp,68,texte affiche,EN,non,Audio
+ui/MainEditor.cpp,70,accessibilite,FR,non,Cadence
+ui/MainEditor.cpp,75,accessibilite,EN,non,Profondeur
+ui/MainEditor.cpp,87,accessibilite,EN,non,Destination Inspector
+ui/MainEditor.cpp,123,identifiant ou comparaison (non affiche),EN,oui,StableID   
+ui/MainEditor.cpp,123,identifiant ou comparaison (non affiche),EN,non,\nchemin     
+ui/MainEditor.cpp,123,identifiant ou comparaison (non affiche),FR,non,\nunité      
+ui/MainEditor.cpp,123,identifiant ou comparaison (non affiche),FR,non,\nplage      
+ui/MainEditor.cpp,124,texte affiche,FR,non,\ndéfaut     
+ui/MainEditor.cpp,124,texte affiche,EN,non,\nBase       
+ui/MainEditor.cpp,127,texte affiche,EN,non,\nEffective  
+ui/MainEditor.cpp,127,texte affiche,FR,non,"  (moteur, échantillon décimé)"
+ui/MainEditor.cpp,129,texte affiche,FR,non,\nEffective  = Base (non modulé)
+ui/MainEditor.cpp,132,texte affiche,FR,non,\nmesure     crête 
+ui/MainEditor.cpp,132,texte affiche,EN,non,-inf
+ui/MainEditor.cpp,132,texte affiche,FR,non, dBFS (sortie)
+ui/MainEditor.cpp,134,texte affiche,FR,non,\ncadences   
+ui/MainEditor.cpp,134,texte affiche,EN,non,\nautomation 
+ui/MainEditor.cpp,135,texte affiche,FR,non,oui
+ui/MainEditor.cpp,135,texte affiche,FR,non,non (structurel)
+ui/MainEditor.cpp,136,texte affiche,FR,non,\nARMEMENT AUTONOME : jamais modulable ; le clic de mise en marche vaut autorisation
+ui/MainEditor.cpp,139,texte affiche,EN,non,\nMIDI       CC
+ui/MainEditor.cpp,140,texte affiche,FR,non,\nMIDI       en attente d'un CC...
+ui/MainEditor.cpp,151,source HUD,EN,non,  audio
+ui/MainEditor.cpp,151,source HUD,EN,non,  control
+ui/MainEditor.cpp,152,source HUD,EN,non,  via 
+ui/MainEditor.cpp,155,texte affiche,FR,non,Paramètre structurel / discret : jamais destination continue (C25).
+ui/MainEditor.cpp,156,texte affiche,FR,oui,Aucune modulation globale.
+ui/MainEditor.cpp,162,texte affiche,EN,non,Retirer #
+ui/MainEditor.cpp,215,texte affiche,EN,oui,Drone
+ui/MainEditor.cpp,221,texte affiche,EN,oui,PERFORMANCE
+ui/MainEditor.cpp,221,texte affiche,EN,oui,SOUND DESIGN
+ui/MainEditor.cpp,221,texte affiche,EN,oui,ENGINEERING
+ui/MainEditor.cpp,225,infobulle,FR,non,Preset courant (* = modifié)
+ui/MainEditor.cpp,230,accessibilite,FR,non,Preset précédent
+ui/MainEditor.cpp,231,accessibilite,EN,non,Preset suivant
+ui/MainEditor.cpp,244,infobulle,FR,non,Bibliothèque de presets (Engineering › Presets / State)
+ui/MainEditor.cpp,245,infobulle,FR,non,Enregistrer un preset (Engineering › Presets / State)
+ui/MainEditor.cpp,250,infobulle,FR,non,"PANIC : All Sound Off, désarme le Drone et révoque l'autorisation des états autonomes"
+ui/MainEditor.cpp,255,texte affiche,EN,non,Quality 
+ui/MainEditor.cpp,257,accessibilite,EN,non,Quality
+ui/MainEditor.cpp,258,infobulle,FR,non,"Quality : préférence d'instance/projet (suréchantillonnage), distincte de Clean/Raw"
+ui/MainEditor.cpp,262,accessibilite,FR,non,Zoom
+ui/MainEditor.cpp,269,infobulle,FR,non,Drone : maintient le gate. Clic = configuration + autorisation explicite ; Panic désarme
+ui/MainEditor.cpp,270,infobulle,FR,non,"États autonomes suspendus (armements ou captures restaurés par le projet, la duplication, un preset ou le Panic) : "
+ui/MainEditor.cpp,271,texte affiche,FR,non,cliquer pour autoriser leur activation dans cette instance
+ui/MainEditor.cpp,272,accessibilite,FR,non,Autoriser les états autonomes
+ui/MainEditor.cpp,322,texte affiche,EN,oui,PERFORMANCE
+ui/MainEditor.cpp,322,texte affiche,EN,oui,SOUND DESIGN
+ui/MainEditor.cpp,322,texte affiche,EN,oui,ENGINEERING
+ui/MainEditor.cpp,458,infobulle,EN,non,Undo : 
+ui/MainEditor.cpp,459,infobulle,EN,non,Redo : 
+ui/MainEditor.cpp,473,texte affiche,EN,oui,OUT 
+ui/MainEditor.cpp,473,texte affiche,EN,non,-inf
+ui/MainEditor.cpp,473,texte affiche,EN,oui, dBFS
+ui/MainEditor.cpp,473,texte affiche,EN,non,  ELP 
+ui/MainEditor.h,64,texte affiche,FR,oui,Ouvrir
+ui/MainEditor.h,65,texte affiche,FR,oui,Enregistrer
+ui/MainEditor.h,65,texte affiche,EN,oui,Undo
+ui/MainEditor.h,65,texte affiche,EN,oui,Redo
+ui/MainEditor.h,65,texte affiche,FR,oui,Autoriser
+ui/MainEditor.h,65,texte affiche,EN,oui,Inspector
+ui/MainEditor.h,66,texte affiche,EN,oui,PANIC
+ui/Monitors.cpp,13,infobulle,FR,non,"Prélèvement : sortie finale du plugin (après gain de sortie, limiteur et rampe PANIC), somme mono (L+R)/2, "
+ui/Monitors.cpp,14,texte affiche,FR,non,"une valeur sur deux sans filtre (fs/2). Spectre : FFT côté interface de cette capture, bande 20 Hz – fs/4, "
+ui/Monitors.cpp,15,texte affiche,FR,non,repliement possible : INDICATIF.
+ui/Monitors.cpp,58,titre,EN,oui,SCOPE
+ui/Monitors.cpp,59,source HUD,FR,non,"sortie finale, mono (L+R)/2, 1 éch. sur 2, ±1 = 0 dBFS"
+ui/Monitors.cpp,62,titre,EN,oui,SPECTRE
+ui/Monitors.cpp,63,source HUD,FR,non,"FFT interface, sortie finale décimée, 20 Hz – "
+ui/Monitors.cpp,63,source HUD,EN,non, kHz
+ui/Monitors.cpp,87,titre,EN,oui,XY
+ui/Monitors.cpp,88,source HUD,EN,non,banque 
+ui/Monitors.cpp,88,source HUD,FR,non,  ○ Base (registre)  ● Effective (moteur)  |  Z
+ui/Monitors.cpp,134,titre,FR,non,RÉSEAU FM / CROSS
+ui/Monitors.cpp,135,source HUD,FR,non,"graphe compilé réel ; plein = Immediate, tirets = Delayed (T2)"
+ui/Monitors.cpp,184,accessibilite,EN,non,Moniteur : mode d'affichage
+ui/Monitors.cpp,190,texte affiche,EN,oui,SCOPE
+ui/Monitors.cpp,190,texte affiche,EN,oui,SPECTRE
+ui/Monitors.cpp,190,texte affiche,EN,oui,XY
+ui/Monitors.cpp,190,texte affiche,FR,non,RÉSEAU
+ui/PerformanceView.cpp,22,texte affiche,EN,oui,Z  Master
+ui/PerformanceView.cpp,23,texte affiche,EN,oui,X  WT>FM
+ui/PerformanceView.cpp,24,texte affiche,EN,oui,Y  FM>WT
+ui/PerformanceView.cpp,25,texte affiche,EN,oui,Z  Master
+ui/PerformanceView.cpp,27,accessibilite,EN,non,"Symbiotic Core : X = cross.fwd, Y = cross.rev"
+ui/PerformanceView.cpp,28,accessibilite,FR,non,Commande directe X/Y du CROSS ; Z = CROSS Master (canal vertical et saisie numérique)
+ui/PerformanceView.cpp,30,infobulle,EN,non,"SYMBIOTIC CORE — commande directe : X = CROSS WT>FM (cross.fwd), Y = CROSS FM>WT (cross.rev), Z = CROSS Master.\n"
+ui/PerformanceView.cpp,31,texte affiche,FR,non,Glisser : X et Y en un geste ; Maj : fin ; double-clic : défauts ; flèches : pas de 1 %.\n
+ui/PerformanceView.cpp,32,texte affiche,FR,non,"Rendu statique provisoire, illustratif : la forme ne mesure pas l'activité des routes."
+ui/PerformanceView.cpp,75,texte affiche,EN,non,SYMBIOTIC CORE
+ui/PerformanceView.cpp,78,texte affiche,FR,oui,RENDU STATIQUE PROVISOIRE · illustratif · moteur 3D : ARCH-UI-05
+ui/PerformanceView.cpp,116,texte affiche,EN,oui,X  cross.fwd  WT>FM
+ui/PerformanceView.cpp,117,texte affiche,EN,oui,Y  cross.rev  FM>WT
+ui/PerformanceView.cpp,137,texte affiche,FR,non,"Master = 0 : contributions continues annulées (sync, Cross Audio et queues non concernés)"
+ui/PerformanceView.cpp,210,texte affiche,EN,non,CROSS
+ui/PerformanceView.cpp,211,texte affiche,EN,non,MONITEUR
+ui/PerformanceView.cpp,212,texte affiche,FR,non,ÉTATS AUTONOMES
+ui/PerformanceView.cpp,213,texte affiche,EN,non,MACROS  M1 - M4
+ui/PerformanceView.cpp,215,texte affiche,FR,non,SORTIE
+ui/PerformanceView.cpp,223,texte affiche,FR,oui,Autoriser
+ui/PerformanceView.cpp,224,texte affiche,EN,oui,X  position
+ui/PerformanceView.cpp,225,texte affiche,EN,oui,Y  position
+ui/PerformanceView.cpp,226,texte affiche,EN,oui,Z  Master
+ui/PerformanceView.cpp,236,infobulle,FR,non,Nom de la macro (double-clic pour renommer ; sauvegardé avec le preset)
+ui/PerformanceView.cpp,237,accessibilite,FR,non,Nom de la macro 
+ui/PerformanceView.cpp,241,texte affiche,EN,oui,WT ‹ › FM
+ui/PerformanceView.cpp,242,texte affiche,EN,oui,Output Gain
+ui/PerformanceView.cpp,245,infobulle,FR,non,"Crête échantillon de la sortie finale (L et R), par bloc ; maintien 1,5 s calculé par l'interface. "
+ui/PerformanceView.cpp,246,texte affiche,FR,non,"Rouge au-delà de 0 dBFS. Mesure, distincte du paramètre Output Gain."
+ui/PerformanceView.cpp,247,infobulle,FR,non,"États publiés par le moteur : Drone, armements, autorisation d'exécution, transport."
+ui/PerformanceView.cpp,266,texte affiche,FR,non,"Balance audio post-Amp, avant les chaînes ;\nCross Audio (post-chaînes) : Sound Design."
+ui/PerformanceView.cpp,270,infobulle,FR,non,États autonomes suspendus : autoriser leur exécution dans cette instance (action explicite)
+ui/PerformanceView.cpp,277,texte affiche,EN,oui,PERFORMANCE
+ui/PerformanceView.cpp,315,texte affiche,EN,oui,FM INDEX
+ui/PerformanceView.cpp,320,texte affiche,EN,oui,FM FEEDBACK
+ui/PerformanceView.cpp,323,texte affiche,EN,non,INDEX    -> 
+ui/PerformanceView.cpp,324,identifiant ou comparaison (non affiche),FR,non,aucune route FM interne (Engineering › FM Network)
+ui/PerformanceView.cpp,325,identifiant ou comparaison (non affiche),EN,non,\nFEEDBACK -> 
+ui/PerformanceView.cpp,325,identifiant ou comparaison (non affiche),FR,non,pas d'auto-boucle sur la porteuse
+ui/PerformanceView.cpp,344,texte affiche,EN,non,FLT WT
+ui/PerformanceView.cpp,344,texte affiche,EN,non,FLT FM
+ui/PerformanceView.cpp,344,texte affiche,EN,non,FLT GL
+ui/PerformanceView.cpp,345,texte affiche,EN,non,DST WT1
+ui/PerformanceView.cpp,345,texte affiche,EN,non,DST WT2
+ui/PerformanceView.cpp,345,texte affiche,EN,non,DST FM1
+ui/PerformanceView.cpp,346,texte affiche,EN,non,DST FM2
+ui/PerformanceView.cpp,346,texte affiche,EN,non,DST GL1
+ui/PerformanceView.cpp,346,texte affiche,EN,non,DST GL2
+ui/PerformanceView.cpp,353,texte affiche,EN,oui,Drone        
+ui/PerformanceView.cpp,353,texte affiche,FR,oui,ACTIF
+ui/PerformanceView.cpp,353,texte affiche,FR,oui,CONFIGURÉ · SUSPENDU
+ui/PerformanceView.cpp,353,texte affiche,EN,oui,OFF
+ui/PerformanceView.cpp,354,texte affiche,EN,oui,Armements    
+ui/PerformanceView.cpp,355,texte affiche,FR,oui,Exécution    
+ui/PerformanceView.cpp,356,texte affiche,FR,non,autorisée
+ui/PerformanceView.cpp,356,texte affiche,FR,oui,révoquée (Panic)
+ui/PerformanceView.cpp,356,texte affiche,EN,oui,suspendue
+ui/PerformanceView.cpp,357,source HUD,FR,non,  (source 
+ui/PerformanceView.cpp,358,texte affiche,FR,non,jamais observé
+ui/PerformanceView.cpp,358,texte affiche,FR,non,ARRÊT
+ui/PerformanceView.cpp,358,texte affiche,EN,oui,LECTURE
+ui/PerformanceView.cpp,359,texte affiche,EN,oui,Transport    
+ui/PerformanceView.cpp,359,texte affiche,FR,non,  hors temps réel
+ui/PerformanceView.cpp,364,titre,FR,non,ÉTATS AUTONOMES
+ui/PerformanceView.cpp,365,source HUD,FR,non,télémétrie du moteur et registre (états publiés)
+ui/PerformanceView.cpp,367,texte affiche,EN,oui,Drone
+ui/PerformanceView.cpp,367,texte affiche,FR,oui,ACTIF
+ui/PerformanceView.cpp,367,texte affiche,FR,oui,CONFIGURÉ · SUSPENDU
+ui/PerformanceView.cpp,367,texte affiche,EN,oui,OFF
+ui/PerformanceView.cpp,368,texte affiche,EN,oui,Armements
+ui/PerformanceView.cpp,369,texte affiche,EN,non,Modules
+ui/PerformanceView.cpp,370,infobulle,FR,non,"États publiés par le moteur : Drone, armements, autorisation d'exécution, transport."
+ui/PerformanceView.cpp,371,texte affiche,FR,non,\nModules armés : 
+ui/PerformanceView.cpp,372,texte affiche,FR,oui,Exécution
+ui/PerformanceView.cpp,373,texte affiche,FR,non,autorisée
+ui/PerformanceView.cpp,373,texte affiche,FR,oui,révoquée (Panic)
+ui/PerformanceView.cpp,373,texte affiche,EN,oui,suspendue
+ui/PerformanceView.cpp,375,source HUD,FR,non,Source
+ui/PerformanceView.cpp,376,texte affiche,EN,oui,Transport
+ui/PerformanceView.cpp,376,texte affiche,FR,non,  hors temps réel
+ui/PerformanceView.cpp,393,titre,EN,oui,PEAK
+ui/PerformanceView.cpp,396,texte affiche,EN,non,-inf
+ui/PerformanceView.cpp,397,texte affiche,EN,oui,dBFS
+ui/PerformanceView.cpp,399,source HUD,FR,non,sortie finale
+ui/PerformanceView.cpp,406,texte affiche,EN,non,ELP 
+ui/PerformanceView.cpp,406,texte affiche,EN,non,  garde 
+ui/PerformanceView.cpp,406,texte affiche,EN,non,  lim. 
+ui/r2/R2Hud.cpp,13,texte affiche,EN,non,\xe2\x88\x92
+ui/r2/R2Hud.cpp,15,texte affiche,EN,non,-inf
+ui/r2/R2Hud.cpp,93,texte affiche,EN,oui,BASE
+ui/r2/R2Hud.cpp,94,texte affiche,EN,non,EFF
+ui/r2/R2Hud.cpp,95,texte affiche,EN,non,MEAS
+ui/r2/R2Hud.cpp,96,texte affiche,EN,non,INDICATIVE
+ui/r2/R2Hud.cpp,97,identifiant ou comparaison (non affiche),EN,non,STATE
+ui/r2/R2Hud.cpp,100,texte affiche,EN,non,LVL
+ui/r2/R2Hud.cpp,117,texte affiche,EN,non,DEMO DATA
+ui/r2/R2Hud.cpp,123,texte affiche,EN,non,DEMO DATA
+ui/r2/R2Hud.cpp,123,texte affiche,EN,non,DEMO
+ui/r2/R2Hud.cpp,143,texte affiche,EN,non,SRC
+ui/r2/R2Hud.cpp,164,texte affiche,EN,non,DEMO
+ui/r2/R2Hud.cpp,169,texte affiche,EN,non,MEAS
+ui/r2/R2Hud.cpp,169,texte affiche,EN,oui,BASE
+ui/r2/R2Hud.cpp,185,texte affiche,EN,non,MEAS
+ui/r2/R2Hud.cpp,186,texte affiche,EN,oui,BASE
+ui/r2/R2Hud.cpp,186,texte affiche,EN,non,EFF
+ui/r2/R2Hud.cpp,188,texte affiche,EN,oui,BASE
+ui/r2/R2Hud.cpp,188,texte affiche,EN,non,EFF
+ui/r2/R2Hud.cpp,190,texte affiche,EN,non,MEAS
+ui/r2/R2Hud.cpp,191,texte affiche,EN,non,INDICATIVE
+ui/r2/R2Hud.cpp,192,texte affiche,EN,oui,BASE
+ui/r2/R2Hud.cpp,192,texte affiche,EN,non,EFF
+ui/r2/R2Hud.cpp,193,texte affiche,EN,oui,BASE
+ui/r2/R2Hud.cpp,193,texte affiche,EN,non,LVL
+ui/r2/R2Hud.cpp,195,texte affiche,EN,non,STATE
+ui/r2/R2Hud.cpp,268,texte affiche,EN,oui,BASE 
+ui/r2/R2Hud.cpp,273,texte affiche,EN,non,EFF 
+ui/r2/R2Hud.cpp,423,texte affiche,EN,non,IN
+ui/r2/R2Hud.cpp,424,texte affiche,EN,oui,OUT
+ui/r2/R2Hud.cpp,499,texte affiche,EN,non,DLY
+ui/r2/R2Hud.cpp,499,texte affiche,EN,non,ATK
+ui/r2/R2Hud.cpp,499,texte affiche,EN,oui,HOLD
+ui/r2/R2Hud.cpp,499,texte affiche,EN,non,DEC
+ui/r2/R2Hud.cpp,499,texte affiche,EN,non,SUS
+ui/r2/R2Hud.cpp,499,texte affiche,EN,non,REL
+ui/r2/R2Hud.cpp,567,texte affiche,EN,oui,PEAK
+ui/r2/R2Hud.cpp,573,texte affiche,EN,oui,dBFS
+ui/r2/R2Hud.cpp,618,texte affiche,EN,non,DEMO
+ui/r2/R2Painters.cpp,161,texte affiche,EN,non,\xe2\x80\x94
+ui/r2/R2Painters.cpp,204,texte affiche,EN,non,\xe2\x80\x94
+ui/r2/R2Style.cpp,28,texte affiche,EN,oui,WT
+ui/r2/R2Style.cpp,29,texte affiche,EN,non,FM
+ui/r2/R2Style.cpp,30,texte affiche,EN,non,CROSS
+ui/r2/R2Style.cpp,31,texte affiche,EN,non,MOD
+ui/r2/R2Style.cpp,32,texte affiche,EN,non,ALERT
+ui/r2/R2Style.cpp,35,texte affiche,EN,non,NEUTRAL
+ui/SoundDesignView.cpp,146,texte affiche,FR,oui,ORDRE EFFECTIF DES TRANSFORMATIONS Z
+ui/SoundDesignView.cpp,146,texte affiche,FR,non,moteur DSP 0.3.3 (verrouillé)
+ui/SoundDesignView.cpp,167,texte affiche,EN,non,spectral [
+ui/SoundDesignView.cpp,167,texte affiche,EN,non,]  ›  phase [
+ui/SoundDesignView.cpp,168,texte affiche,EN,non,]  ›  lecture  ›  forme [
+ui/SoundDesignView.cpp,171,texte affiche,FR,non,A et B dans des domaines différents : l'ordre A>B / B>A est SANS EFFET (ordre fixe du moteur). 
+ui/SoundDesignView.cpp,172,texte affiche,FR,non,Restriction NON arbitrée (Z-CONTRACT §3 ter).
+ui/SoundDesignView.cpp,174,texte affiche,FR,non,Même domaine : l'ordre 
+ui/SoundDesignView.cpp,174,texte affiche,EN,oui,A>B
+ui/SoundDesignView.cpp,174,texte affiche,EN,oui,B>A
+ui/SoundDesignView.cpp,174,texte affiche,FR,non, est appliqué.
+ui/SoundDesignView.cpp,176,texte affiche,FR,non,Un seul emplacement actif : l'ordre A/B est sans objet.
+ui/SoundDesignView.cpp,177,texte affiche,FR,non,  Spectral : resynthèse ≤ 1/128 éch. moteur (modulation audio atténuée).
+ui/SoundDesignView.cpp,193,identifiant ou comparaison (non affiche),FR,non,SANS EFFET
+ui/SoundDesignView.cpp,214,texte affiche,FR,oui,CHAÎNE WT
+ui/SoundDesignView.cpp,214,texte affiche,FR,oui,CHAÎNE FM
+ui/SoundDesignView.cpp,214,texte affiche,FR,oui,CHAÎNE GLOBALE
+ui/SoundDesignView.cpp,215,texte affiche,FR,oui,FILTRE
+ui/SoundDesignView.cpp,215,texte affiche,FR,non,DESTRUCTION 1
+ui/SoundDesignView.cpp,215,texte affiche,FR,non,DESTRUCTION 2
+ui/SoundDesignView.cpp,216,accessibilite,FR,oui,CHAÎNE WT
+ui/SoundDesignView.cpp,216,accessibilite,FR,oui,CHAÎNE FM
+ui/SoundDesignView.cpp,216,accessibilite,FR,oui,CHAÎNE GLOBALE
+ui/SoundDesignView.cpp,217,texte affiche,FR,non,après Cross Audio
+ui/SoundDesignView.cpp,217,texte affiche,EN,non,avant Cross Audio
+ui/SoundDesignView.cpp,244,accessibilite,FR,oui,FILTRE
+ui/SoundDesignView.cpp,244,accessibilite,EN,oui,Off
+ui/SoundDesignView.cpp,244,accessibilite,EN,oui,Post
+ui/SoundDesignView.cpp,244,accessibilite,EN,oui,Pre
+ui/SoundDesignView.cpp,245,accessibilite,FR,non,DESTRUCTION 1
+ui/SoundDesignView.cpp,246,accessibilite,FR,non,DESTRUCTION 2
+ui/SoundDesignView.cpp,299,texte affiche,EN,non,Hauteur
+ui/SoundDesignView.cpp,300,texte affiche,EN,non,Forme
+ui/SoundDesignView.cpp,301,texte affiche,FR,non,Niveau audio  (≠ modulation)
+ui/SoundDesignView.cpp,302,texte affiche,FR,oui,Modulation
+ui/SoundDesignView.cpp,310,texte affiche,EN,oui,WAVETABLE
+ui/SoundDesignView.cpp,310,texte affiche,EN,non,XYZ
+ui/SoundDesignView.cpp,310,texte affiche,EN,oui,LECTURE
+ui/SoundDesignView.cpp,310,texte affiche,EN,oui,PHASE / SYNC
+ui/SoundDesignView.cpp,310,texte affiche,FR,oui,CARACTÈRE
+ui/SoundDesignView.cpp,312,texte affiche,EN,non,FM / PM
+ui/SoundDesignView.cpp,312,texte affiche,EN,oui,OP1
+ui/SoundDesignView.cpp,312,texte affiche,EN,oui,OP2
+ui/SoundDesignView.cpp,312,texte affiche,EN,oui,OP3
+ui/SoundDesignView.cpp,312,texte affiche,EN,oui,OP4
+ui/SoundDesignView.cpp,312,texte affiche,EN,non,MATRICE
+ui/SoundDesignView.cpp,312,texte affiche,EN,non,COMMUN
+ui/SoundDesignView.cpp,317,texte affiche,FR,oui,ENVELOPPES
+ui/SoundDesignView.cpp,317,texte affiche,EN,non,AMP
+ui/SoundDesignView.cpp,317,texte affiche,EN,oui,WT
+ui/SoundDesignView.cpp,317,texte affiche,EN,non,FM
+ui/SoundDesignView.cpp,317,texte affiche,EN,non,AUX1
+ui/SoundDesignView.cpp,317,texte affiche,EN,non,AUX2
+ui/SoundDesignView.cpp,318,texte affiche,EN,non,LFO
+ui/SoundDesignView.cpp,318,texte affiche,EN,non,LFO1
+ui/SoundDesignView.cpp,318,texte affiche,EN,non,LFO2
+ui/SoundDesignView.cpp,318,texte affiche,EN,non,LFO3
+ui/SoundDesignView.cpp,318,texte affiche,EN,non,LFO4
+ui/SoundDesignView.cpp,319,texte affiche,FR,oui,ALÉATOIRE · CHAOS · SUIVEURS
+ui/SoundDesignView.cpp,321,texte affiche,FR,non,FORME CUSTOM DU LFO
+ui/SoundDesignView.cpp,322,texte affiche,EN,oui,Cross Reset
+ui/SoundDesignView.cpp,323,texte affiche,EN,oui,Excitation
+ui/SoundDesignView.cpp,324,texte affiche,EN,oui,Capturer gels
+ui/SoundDesignView.cpp,325,texte affiche,EN,oui,MOTEURS
+ui/SoundDesignView.cpp,325,texte affiche,FR,oui,TRAITEMENTS
+ui/SoundDesignView.cpp,325,texte affiche,FR,oui,MODULATION
+ui/SoundDesignView.cpp,330,accessibilite,EN,non,Banque wavetable
+ui/SoundDesignView.cpp,331,infobulle,FR,non,Banque active (immuable ; édition : Engineering › Bank Laboratory)
+ui/SoundDesignView.cpp,343,texte affiche,FR,non,"Shape ignoré par Fold, Warp, Mutation"
+ui/SoundDesignView.cpp,347,infobulle,FR,non,"Cross Reset : phases conservées, historiques CROSS purgés (action momentanée)"
+ui/SoundDesignView.cpp,359,texte affiche,FR,non,route absente du réseau (Engineering › Cross Network)
+ui/SoundDesignView.cpp,361,texte affiche,EN,non,direction CROSS exclue (cross.dir)
+ui/SoundDesignView.cpp,365,texte affiche,FR,oui,Topologie FM préréglée…
+ui/SoundDesignView.cpp,366,accessibilite,FR,non,Topologie FM préréglée
+ui/SoundDesignView.cpp,367,infobulle,FR,non,"Applique une topologie FM préréglée (transaction validée, annulable)"
+ui/SoundDesignView.cpp,379,texte affiche,EN,oui,self
+ui/SoundDesignView.cpp,382,texte affiche,EN,non,route absente (Engineering › FM Network)
+ui/SoundDesignView.cpp,386,texte affiche,FR,non,ordre réel du moteur
+ui/SoundDesignView.cpp,387,infobulle,FR,non,Excitation manuelle des filtres F4 (action momentanée)
+ui/SoundDesignView.cpp,389,infobulle,FR,non,Capture le contenu Glitch D2 et le spectre Freeze S2 des emplacements actifs (sauvegarde preset/projet)
+ui/SoundDesignView.cpp,420,texte affiche,EN,oui,MOTEURS
+ui/SoundDesignView.cpp,420,texte affiche,FR,oui,TRAITEMENTS
+ui/SoundDesignView.cpp,420,texte affiche,FR,oui,MODULATION
+ui/SoundDesignView.cpp,448,texte affiche,EN,oui,WT 
+ui/SoundDesignView.cpp,448,texte affiche,EN,non, | CROSS 
+ui/SoundDesignView.cpp,448,texte affiche,EN,non, | FM 
+ui/SoundDesignView.cpp,449,texte affiche,EN,non,ENV 
+ui/SoundDesignView.cpp,460,texte affiche,EN,non, [user]
+ui/SoundDesignView.cpp,474,texte affiche,FR,non,( WT › balance › [chaîne WT] )  +  ( FM › balance › [chaîne FM] )  ›  Cross Audio (
+ui/SoundDesignView.cpp,476,texte affiche,FR,non,)  ›  [chaîne globale]  ›  sortie\nbalance WT/FM post-Amp avant les chaînes  ·  latence déclarée à l'hôte 
+ui/SoundDesignView.cpp,477,texte affiche,FR,non, éch.
+ui/SoundDesignView.cpp,493,texte affiche,EN,non,Capturer gels (
+ui/SoundDesignView.cpp,493,texte affiche,EN,oui,Capturer gels
+ui/SoundDesignView.cpp,554,texte affiche,EN,oui,Position
+ui/SoundDesignView.cpp,554,texte affiche,FR,non,Niveau et hauteur
+ui/SoundDesignView.cpp,555,texte affiche,EN,oui,Lecture
+ui/SoundDesignView.cpp,555,texte affiche,EN,non,Axe X
+ui/SoundDesignView.cpp,555,texte affiche,EN,non,Axe Y
+ui/SoundDesignView.cpp,561,texte affiche,EN,oui,Phase
+ui/SoundDesignView.cpp,561,texte affiche,EN,non,Synchronisation
+ui/SoundDesignView.cpp,570,texte affiche,EN,oui,Emplacement A
+ui/SoundDesignView.cpp,571,texte affiche,EN,oui,Emplacement B
+ui/SoundDesignView.cpp,572,texte affiche,EN,non,Commun
+ui/SoundDesignView.cpp,574,texte affiche,FR,oui,Caractère
+ui/SoundDesignView.cpp,578,texte affiche,EN,oui,Direct
+ui/SoundDesignView.cpp,579,texte affiche,FR,non,WT › opérateurs (phase)
+ui/SoundDesignView.cpp,586,texte affiche,EN,non, › WT
+ui/SoundDesignView.cpp,592,texte affiche,FR,non,Bus (somme des opérateurs)
+ui/SoundDesignView.cpp,593,texte affiche,FR,non,Fréquence WT
+ui/SoundDesignView.cpp,594,texte affiche,FR,non,Cross Audio  (post-chaînes)
+ui/SoundDesignView.cpp,603,texte affiche,EN,non,OP
+ui/SoundDesignView.cpp,603,texte affiche,EN,non, › (rad)
+ui/SoundDesignView.cpp,607,texte affiche,EN,non,Commun
+ui/SoundDesignView.cpp,613,texte affiche,EN,non,DAHDSR
+ui/SoundDesignView.cpp,613,texte affiche,FR,non,Forme et déclenchement
+ui/SoundDesignView.cpp,617,texte affiche,EN,non,DAHDSR
+ui/SoundDesignView.cpp,618,texte affiche,FR,non,Forme et déclenchement
+ui/SoundDesignView.cpp,626,texte affiche,EN,non,Forme
+ui/SoundDesignView.cpp,626,texte affiche,EN,non,Temps
+ui/SoundDesignView.cpp,626,texte affiche,EN,oui,Phase
+ui/SoundDesignView.cpp,629,texte affiche,FR,non,Aléatoire
+ui/SoundDesignView.cpp,630,texte affiche,EN,non,Chaos
+ui/SoundDesignView.cpp,631,texte affiche,FR,non,Suiveurs d'enveloppe
+ui/SoundDesignView.cpp,649,texte affiche,FR,oui,FLUX DU SIGNAL

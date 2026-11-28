@@ -124,3 +124,12 @@ Aucun n'est corrigé en R2-B2-00. Chaque écart a un traitement prévu et, lorsq
 | Réserves GC-01 | Maintenues (CE-B2-10) : GS-01 et GS-06 réexaminés sur l'état final B2-03 ; GS-04 et GS-07 ouverts ; parties absolues sur M3 physique. |
 
 Aucun de ces écarts n'est clos par simple transfert à un autre lot.
+
+## Mise à jour consolidation B2-03 (2026-11-28)
+
+| Écart | État |
+|---|---|
+| **EC-26** | **Nouveau (performance, GC-01)** : GS-01 en dépassement reproductible sur ENG-0, ENG-3 et ENG-8 depuis le jalon HUD (monture R1 pleine page) ; cause identifiée ; aucune optimisation au pixel près suffisante ; **soumis à DB2-12**. Ouvert. |
+| GS-06 | Outil de verdict v2 (GP-06 et GP-07). Run 13 : PASS (v2) ; analyse d'appariement : redimensionnement 1080 × 700 non concluant. Pas de dépassement reproductible. |
+| GS-05 | PASS (×1,22 pour une limite de ×1,25), en hausse de 18 à 20 Mo depuis le jalon HUD ; cause non établie (non reproduite sous Windows). À surveiller. |
+| VIS-01 | Compteurs réconciliés par famille et par plateforme (B2-03-REPORT §9.4). Correction : la synthèse §8 annonçait « NEXUS 41 cas » ; il y a **42** cas NEXUS (3 identiques, 35 texte de valeur sous Windows et 36 sous macOS, 1 état du rendu sous Windows, 3 exclus pour données non équivalentes). |

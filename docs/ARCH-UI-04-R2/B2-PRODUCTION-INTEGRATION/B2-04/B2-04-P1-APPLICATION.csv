@@ -1,0 +1,325 @@
+reference,occurrence,famille_graphique,emplacement,libelle_production_actuel,libelle_valide_R1,nom_complet,changement_requis,statut_geometrique_macos,statut_lexical
+out.gain,Paramètre (canonique),PLASMA V,PERFORMANCE / PERFORMANCE,Output Gain,OUT GAIN,Output Gain,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP1>WT,PM,CROSS OP1>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP2>WT,PM,CROSS OP2>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.master,Paramètre (canonique),PLASMA V,PERFORMANCE / PERFORMANCE,Z  Master,CROSS LVL,CROSS Master (CROSS level),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.fwd,Paramètre (canonique),NEXUS S,PERFORMANCE / PERFORMANCE,X  WT>FM,WT→FM,CROSS WT>FM (forward),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.rev,Paramètre (canonique),NEXUS S,PERFORMANCE / PERFORMANCE,Y  FM>WT,FM→WT,CROSS FM>WT (reverse),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.x,Paramètre (canonique),NEXUS S,PERFORMANCE / PERFORMANCE,X,X,WT X,non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.y,Paramètre (canonique),NEXUS S,PERFORMANCE / PERFORMANCE,Y,Y,WT Y,non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.z,Paramètre (canonique),NEXUS S,PERFORMANCE / PERFORMANCE,Z Master,WT Z,WT Z Master (Z transform depth),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.za.type,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,ZA Transform,A TYPE,WT ZA Transform,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.za.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4 ; wt.za.type=Harmonic Fold,ZA Depth,A DEPTH,WT ZA Depth,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.za.curve,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4 ; wt.za.type=Harmonic Fold,ZA Curve,A CURVE,WT ZA Curve,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.zb.type,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,ZB Transform,B TYPE,WT ZB Transform,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.zb.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4 ; wt.zb.type=Harmonic Fold,ZB Depth,B DEPTH,WT ZB Depth,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.zb.curve,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4 ; wt.zb.type=Harmonic Fold,ZB Curve,B CURVE,WT ZB Curve,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.z_order,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,Z Order,ORDER,WT Z Order,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.z_fund,Paramètre (canonique),NEURAL,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,Z Keep Fundamental,KEEP FUND,WT Z Keep Fundamental,oui,PASS,"Lexique validé (LAB-A08), libellé modifié ou ajouté ; géométrie : voir PT-02 R1"
+wt.z_gain,Paramètre (canonique),NEURAL,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,Z Gain Compensation,GAIN COMP,WT Z Gain Compensation,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op1.mute,Paramètre (canonique),NEURAL,SOUND DESIGN / MOTEURS / WT XYZ / CROSS DIRECT / FM OP1,Mute,MUTE,OP1 Mute,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op1.enable,Paramètre (canonique),NEURAL,SOUND DESIGN / MOTEURS / WT XYZ / CROSS DIRECT / FM OP1,Enable,ON,OP1 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op2.mute,Paramètre (canonique),NEURAL,SOUND DESIGN / MOTEURS / WT LECTURE / CROSS WT › FM / FM OP2,Mute,MUTE,OP2 Mute,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op2.enable,Paramètre (canonique),NEURAL,SOUND DESIGN / MOTEURS / WT LECTURE / CROSS WT › FM / FM OP2,Enable,ON,OP2 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op3.mute,Paramètre (canonique),NEURAL,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,Mute,MUTE,OP3 Mute,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op3.enable,Paramètre (canonique),NEURAL,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,Enable,ON,OP3 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op4.mute,Paramètre (canonique),NEURAL,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,Mute,MUTE,OP4 Mute,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op4.enable,Paramètre (canonique),NEURAL,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,Enable,ON,OP4 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+fm.fb_mode,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / MOTEURS / WT CARACTÈRE / CROSS BUS / AUDIO / FM COMMUN,Feedback Reset,FB RESET,FM Feedback Reset,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP3>WT,PM,CROSS OP3>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP4>WT,PM,CROSS OP4>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,BUS>WT,PM,CROSS BUS>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_freq.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP1>WT Freq,FREQ,CROSS OP1>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_x.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP1>WT X,X,CROSS OP1>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_y.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP1>WT Y,Y,CROSS OP1>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_z.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP1>WT Z,Z,CROSS OP1>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_level.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP1>WT Level,LVL,CROSS OP1>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_char.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP1>WT Char,CHAR,CROSS OP1>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_freq.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP2>WT Freq,FREQ,CROSS OP2>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_x.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP2>WT X,X,CROSS OP2>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_y.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP2>WT Y,Y,CROSS OP2>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_z.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP2>WT Z,Z,CROSS OP2>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_level.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP2>WT Level,LVL,CROSS OP2>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_char.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP2>WT Char,CHAR,CROSS OP2>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_freq.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP3>WT Freq,FREQ,CROSS OP3>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_x.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP3>WT X,X,CROSS OP3>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_y.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP3>WT Y,Y,CROSS OP3>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_z.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP3>WT Z,Z,CROSS OP3>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_level.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP3>WT Level,LVL,CROSS OP3>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_char.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP3>WT Char,CHAR,CROSS OP3>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_freq.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP4>WT Freq,FREQ,CROSS OP4>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_x.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP4>WT X,X,CROSS OP4>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_y.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP4>WT Y,Y,CROSS OP4>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_z.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP4>WT Z,Z,CROSS OP4>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_level.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP4>WT Level,LVL,CROSS OP4>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_char.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,OP4>WT Char,CHAR,CROSS OP4>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_freq.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,BUS>WT Freq,FREQ,CROSS BUS>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_x.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,BUS>WT X,X,CROSS BUS>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_y.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,BUS>WT Y,Y,CROSS BUS>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_z.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,BUS>WT Z,Z,CROSS BUS>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_level.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,BUS>WT Level,LVL,CROSS BUS>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_char.depth,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC / CROSS FM › WT / FM OP3,BUS>WT Char,CHAR,CROSS BUS>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.dir,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / MOTEURS / WT XYZ / CROSS DIRECT / FM OP1,Direction,DIR,CROSS Direction,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.audio.mode,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,Cross Audio Mode,MODE,Cross Audio Mode (post-chain),oui,PASS,"Lexique validé (LAB-A08), libellé modifié ou ajouté ; géométrie : voir PT-02 R1"
+cross.audio.amount,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,Cross Audio Amount,AMOUNT,Cross Audio Amount (post-chain),oui,PASS,"Lexique validé (LAB-A08), libellé modifié ou ajouté ; géométrie : voir PT-02 R1"
+cross.audio.am_dir,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4 ; cross.audio.mode=AM,Cross AM Direction,AM DIR,Cross AM Direction,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.wt.pos,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / TRAITEMENTS ; flt.wt.type=F1 Multimode,Position,PRE/POST,FLT WT Position,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.wt.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; flt.wt.type=F4 Modal,Modal Freeze,FREEZE,FLT WT Modal Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.wt.arm,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; flt.wt.type=F1 Multimode,Autonomous Armed,ARM,FLT WT Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.fm.pos,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / TRAITEMENTS ; flt.fm.type=F1 Multimode,Position,PRE/POST,FLT FM Position,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.fm.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; flt.fm.type=F4 Modal,Modal Freeze,FREEZE,FLT FM Modal Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.fm.arm,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; flt.fm.type=F1 Multimode,Autonomous Armed,ARM,FLT FM Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.gl.pos,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / TRAITEMENTS ; flt.gl.type=F1 Multimode,Position,PRE/POST,FLT GLOBAL Position,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.gl.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; flt.gl.type=F4 Modal,Modal Freeze,FREEZE,FLT GLOBAL Modal Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.gl.arm,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; flt.gl.type=F1 Multimode,Autonomous Armed,ARM,FLT GLOBAL Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt1.arm,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.wt1.type=N2 Feedback Waveshaper,Autonomous Armed,ARM,DST WT1 Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt1.d2.speed,Paramètre (canonique),NEXUS S,SOUND DESIGN / TRAITEMENTS ; dst.wt1.type=D2 Glitch Buffer,Playback,SPEED,DST WT1 D2 Playback,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt1.d2.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.wt1.type=D2 Glitch Buffer,Freeze,FREEZE,DST WT1 D2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt1.s2.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.wt1.type=S2 Spectral Freeze,Freeze,FREEZE,DST WT1 S2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt2.arm,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.wt2.type=N2 Feedback Waveshaper,Autonomous Armed,ARM,DST WT2 Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt2.d2.speed,Paramètre (canonique),NEXUS S,SOUND DESIGN / TRAITEMENTS ; dst.wt2.type=D2 Glitch Buffer,Playback,SPEED,DST WT2 D2 Playback,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt2.d2.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.wt2.type=D2 Glitch Buffer,Freeze,FREEZE,DST WT2 D2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt2.s2.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.wt2.type=S2 Spectral Freeze,Freeze,FREEZE,DST WT2 S2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm1.arm,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.fm1.type=N2 Feedback Waveshaper,Autonomous Armed,ARM,DST FM1 Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm1.d2.speed,Paramètre (canonique),NEXUS S,SOUND DESIGN / TRAITEMENTS ; dst.fm1.type=D2 Glitch Buffer,Playback,SPEED,DST FM1 D2 Playback,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm1.d2.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.fm1.type=D2 Glitch Buffer,Freeze,FREEZE,DST FM1 D2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm1.s2.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.fm1.type=S2 Spectral Freeze,Freeze,FREEZE,DST FM1 S2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm2.arm,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.fm2.type=N2 Feedback Waveshaper,Autonomous Armed,ARM,DST FM2 Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm2.d2.speed,Paramètre (canonique),NEXUS S,SOUND DESIGN / TRAITEMENTS ; dst.fm2.type=D2 Glitch Buffer,Playback,SPEED,DST FM2 D2 Playback,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm2.d2.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.fm2.type=D2 Glitch Buffer,Freeze,FREEZE,DST FM2 D2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm2.s2.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.fm2.type=S2 Spectral Freeze,Freeze,FREEZE,DST FM2 S2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl1.arm,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.gl1.type=N2 Feedback Waveshaper,Autonomous Armed,ARM,DST GL1 Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl1.d2.speed,Paramètre (canonique),NEXUS S,SOUND DESIGN / TRAITEMENTS ; dst.gl1.type=D2 Glitch Buffer,Playback,SPEED,DST GL1 D2 Playback,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl1.d2.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.gl1.type=D2 Glitch Buffer,Freeze,FREEZE,DST GL1 D2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl1.s2.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.gl1.type=S2 Spectral Freeze,Freeze,FREEZE,DST GL1 S2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl2.arm,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.gl2.type=N2 Feedback Waveshaper,Autonomous Armed,ARM,DST GL2 Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl2.d2.speed,Paramètre (canonique),NEXUS S,SOUND DESIGN / TRAITEMENTS ; dst.gl2.type=D2 Glitch Buffer,Playback,SPEED,DST GL2 D2 Playback,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl2.d2.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.gl2.type=D2 Glitch Buffer,Freeze,FREEZE,DST GL2 D2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl2.s2.freeze,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS ; dst.gl2.type=S2 Spectral Freeze,Freeze,FREEZE,DST GL2 S2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+macro1,Paramètre (canonique),NEXUS S,PERFORMANCE / PERFORMANCE,M1,M1,Macro 1,non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+macro2,Paramètre (canonique),NEXUS S,PERFORMANCE / PERFORMANCE,M2,M2,Macro 2,non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+macro3,Paramètre (canonique),NEXUS S,PERFORMANCE / PERFORMANCE,M3,M3,Macro 3,non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+macro4,Paramètre (canonique),NEXUS S,PERFORMANCE / PERFORMANCE,M4,M4,Macro 4,non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+out.limiter,Paramètre (canonique),NEURAL,SOUND DESIGN / TRAITEMENTS,Musical Limiter,LIMITER,Musical Limiter,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+out.ceiling,Paramètre (canonique),NEXUS S,SOUND DESIGN / TRAITEMENTS ; out.limiter=On,Limiter Ceiling,CEILING,Limiter Ceiling,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+perf.balance,Paramètre (canonique),PLASMA H,PERFORMANCE / PERFORMANCE,WT ‹ › FM,BALANCE,"WT/FM Balance (audio, pre-chain)",oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt1.d2.fb_mode,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / TRAITEMENTS ; dst.wt1.type=D2 Glitch Buffer,Feedback Mode,FB MODE,DST WT1 D2 Feedback Mode,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt2.d2.fb_mode,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / TRAITEMENTS ; dst.wt2.type=D2 Glitch Buffer,Feedback Mode,FB MODE,DST WT2 D2 Feedback Mode,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm1.d2.fb_mode,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / TRAITEMENTS ; dst.fm1.type=D2 Glitch Buffer,Feedback Mode,FB MODE,DST FM1 D2 Feedback Mode,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm2.d2.fb_mode,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / TRAITEMENTS ; dst.fm2.type=D2 Glitch Buffer,Feedback Mode,FB MODE,DST FM2 D2 Feedback Mode,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl1.d2.fb_mode,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / TRAITEMENTS ; dst.gl1.type=D2 Glitch Buffer,Feedback Mode,FB MODE,DST GL1 D2 Feedback Mode,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl2.d2.fb_mode,Paramètre (canonique),SYNAPTIC,SOUND DESIGN / TRAITEMENTS ; dst.gl2.type=D2 Glitch Buffer,Feedback Mode,FB MODE,DST GL2 D2 Feedback Mode,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.za.shape,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4 ; wt.za.type=Harmonic Fold,ZA Shape,A SHAPE,WT ZA Shape,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.zb.shape,Paramètre (canonique),NEXUS S,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4 ; wt.zb.type=Harmonic Fold,ZB Shape,B SHAPE,WT ZB Shape,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.x,Variante d'emplacement,NEXUS XL,PERFORMANCE / PERFORMANCE,X  position,X,WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.x,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT XYZ | CROSS DIRECT | FM OP1,X,X,WT X,non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.y,Variante d'emplacement,NEXUS XL,PERFORMANCE / PERFORMANCE,Y  position,Y,WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.y,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT XYZ | CROSS DIRECT | FM OP1,Y,Y,WT Y,non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.z,Variante d'emplacement,NEXUS XL,PERFORMANCE / PERFORMANCE,Z  Master,WT Z,WT Z Master (Z transform depth),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.z,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT XYZ | CROSS DIRECT | FM OP1,Z Master,WT Z,WT Z Master (Z transform depth),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.master,Variante d'emplacement,PLASMA V,PERFORMANCE / PERFORMANCE,Z  Master,Z · CROSS LVL,CROSS Master (CROSS level),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.master,Variante d'emplacement,NEXUS S,PERFORMANCE / PERFORMANCE,Z  Master,CROSS LVL,CROSS Master (CROSS level),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.master,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT XYZ | CROSS DIRECT | FM OP1,Master,CROSS LVL,CROSS Master (CROSS level),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.fwd,Variante d'emplacement,NEXUS S,PERFORMANCE / PERFORMANCE,X  WT>FM,X · WT→FM,CROSS WT>FM (forward),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.fwd,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT XYZ | CROSS DIRECT | FM OP1,WT>FM,WT→FM,CROSS WT>FM (forward),non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.rev,Variante d'emplacement,NEXUS S,PERFORMANCE / PERFORMANCE,Y  FM>WT,Y · FM→WT,CROSS FM>WT (reverse),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.rev,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT XYZ | CROSS DIRECT | FM OP1,FM>WT,FM→WT,CROSS FM>WT (reverse),non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+perf.balance,Variante d'emplacement,PLASMA H,PERFORMANCE / PERFORMANCE,WT ‹ › FM,BALANCE,"WT/FM Balance (audio, pre-chain)",oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+out.gain,Variante d'emplacement,PLASMA V,PERFORMANCE / PERFORMANCE,Output Gain,OUT GAIN,Output Gain,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+macro1,Variante d'emplacement,NEXUS S,PERFORMANCE / PERFORMANCE,M1,M1,Macro 1,non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+macro2,Variante d'emplacement,NEXUS S,PERFORMANCE / PERFORMANCE,M2,M2,Macro 2,non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+macro3,Variante d'emplacement,NEXUS S,PERFORMANCE / PERFORMANCE,M3,M3,Macro 3,non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+macro4,Variante d'emplacement,NEXUS S,PERFORMANCE / PERFORMANCE,M4,M4,Macro 4,non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.dir,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT XYZ | CROSS DIRECT | FM OP1,Direction,DIR,CROSS Direction,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op1.mute,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT XYZ | CROSS DIRECT | FM OP1,Mute,MUTE,OP1 Mute,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op1.enable,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT XYZ | CROSS DIRECT | FM OP1,Enable,ON,OP1 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op1.enable,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT LECTURE | CROSS WT › FM | FM OP2,Enable,ON,OP1 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op2.mute,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT LECTURE | CROSS WT › FM | FM OP2,Mute,MUTE,OP2 Mute,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op2.enable,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT LECTURE | CROSS WT › FM | FM OP2,Enable,ON,OP2 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op2.enable,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,Enable,ON,OP2 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP1>WT,PM,CROSS OP1>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP1›WT,DEPTH,CROSS OP1>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_freq.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP1>WT Freq,FREQ,CROSS OP1>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_freq.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP1›WT.FREQ,DEPTH,CROSS OP1>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_x.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP1>WT X,X,CROSS OP1>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_x.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP1›WT.X,DEPTH,CROSS OP1>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_y.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP1>WT Y,Y,CROSS OP1>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_y.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP1›WT.Y,DEPTH,CROSS OP1>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_z.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP1>WT Z,Z,CROSS OP1>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_z.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP1›WT.Z,DEPTH,CROSS OP1>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_level.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP1>WT Level,LVL,CROSS OP1>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_level.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP1›WT.LEVEL,DEPTH,CROSS OP1>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_char.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP1>WT Char,CHAR,CROSS OP1>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op1_wt_char.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP1›WT.CHAR,DEPTH,CROSS OP1>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP2>WT,PM,CROSS OP2>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP2›WT,DEPTH,CROSS OP2>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_freq.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP2>WT Freq,FREQ,CROSS OP2>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_freq.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP2›WT.FREQ,DEPTH,CROSS OP2>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_x.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP2>WT X,X,CROSS OP2>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_x.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP2›WT.X,DEPTH,CROSS OP2>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_y.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP2>WT Y,Y,CROSS OP2>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_y.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP2›WT.Y,DEPTH,CROSS OP2>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_z.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP2>WT Z,Z,CROSS OP2>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_z.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP2›WT.Z,DEPTH,CROSS OP2>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_level.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP2>WT Level,LVL,CROSS OP2>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_level.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP2›WT.LEVEL,DEPTH,CROSS OP2>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_char.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP2>WT Char,CHAR,CROSS OP2>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op2_wt_char.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP2›WT.CHAR,DEPTH,CROSS OP2>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP3>WT,PM,CROSS OP3>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP3›WT,DEPTH,CROSS OP3>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_freq.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP3>WT Freq,FREQ,CROSS OP3>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_freq.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP3›WT.FREQ,DEPTH,CROSS OP3>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_x.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP3>WT X,X,CROSS OP3>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_x.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP3›WT.X,DEPTH,CROSS OP3>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_y.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP3>WT Y,Y,CROSS OP3>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_y.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP3›WT.Y,DEPTH,CROSS OP3>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_z.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP3>WT Z,Z,CROSS OP3>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_z.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP3›WT.Z,DEPTH,CROSS OP3>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_level.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP3>WT Level,LVL,CROSS OP3>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_level.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP3›WT.LEVEL,DEPTH,CROSS OP3>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_char.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP3>WT Char,CHAR,CROSS OP3>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op3_wt_char.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP3›WT.CHAR,DEPTH,CROSS OP3>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP4>WT,PM,CROSS OP4>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP4›WT,DEPTH,CROSS OP4>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_freq.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP4>WT Freq,FREQ,CROSS OP4>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_freq.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP4›WT.FREQ,DEPTH,CROSS OP4>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_x.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP4>WT X,X,CROSS OP4>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_x.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP4›WT.X,DEPTH,CROSS OP4>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_y.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP4>WT Y,Y,CROSS OP4>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_y.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP4›WT.Y,DEPTH,CROSS OP4>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_z.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP4>WT Z,Z,CROSS OP4>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_z.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP4›WT.Z,DEPTH,CROSS OP4>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_level.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP4>WT Level,LVL,CROSS OP4>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_level.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP4›WT.LEVEL,DEPTH,CROSS OP4>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_char.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,OP4>WT Char,CHAR,CROSS OP4>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.op4_wt_char.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,OP4›WT.CHAR,DEPTH,CROSS OP4>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,BUS>WT,PM,CROSS BUS>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,BUS›WT,DEPTH,CROSS BUS>WT,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_freq.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,BUS>WT Freq,FREQ,CROSS BUS>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_freq.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,BUS›self,DEPTH,CROSS BUS>WT Freq,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_x.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,BUS>WT X,X,CROSS BUS>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_x.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,BUS›WT.X,DEPTH,CROSS BUS>WT X,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_y.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,BUS>WT Y,Y,CROSS BUS>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_y.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,BUS›WT.Y,DEPTH,CROSS BUS>WT Y,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_z.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,BUS>WT Z,Z,CROSS BUS>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_z.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,BUS›WT.Z,DEPTH,CROSS BUS>WT Z,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_level.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,BUS>WT Level,LVL,CROSS BUS>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_level.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,BUS›WT.LEVEL,DEPTH,CROSS BUS>WT Level,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_char.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,BUS>WT Char,CHAR,CROSS BUS>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.bus_wt_char.depth,Variante d'emplacement,NEXUS Micro,ENGINEERING / CROSS NETWORK,BUS›WT.CHAR,DEPTH,CROSS BUS>WT Char,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op3.mute,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,Mute,MUTE,OP3 Mute,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op3.enable,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT PHASE / SYNC | CROSS FM › WT | FM OP3,Enable,ON,OP3 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op3.enable,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,Enable,ON,OP3 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.za.type,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,ZA Transform,A TYPE,WT ZA Transform,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.zb.type,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,ZB Transform,B TYPE,WT ZB Transform,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.z_order,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,Z Order,ORDER,WT Z Order,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.z_fund,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,Z Keep Fundamental,KEEP FUND,WT Z Keep Fundamental,oui,PASS,"Lexique validé (LAB-A08), libellé modifié ou ajouté ; géométrie : voir PT-02 R1"
+wt.z_gain,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,Z Gain Compensation,GAIN COMP,WT Z Gain Compensation,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op4.mute,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,Mute,MUTE,OP4 Mute,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op4.enable,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,Enable,ON,OP4 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op4.enable,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT CARACTÈRE | CROSS BUS / AUDIO | FM MATRICE,Enable,ON,OP4 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op4.enable,Variante d'emplacement,NEURAL,SOUND DESIGN / MOTEURS / WT CARACTÈRE | CROSS BUS / AUDIO | FM COMMUN,Enable,ON,OP4 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+op4.enable,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Enable,ON,OP4 Enable,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.audio.mode,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,Cross Audio Mode,MODE,Cross Audio Mode (post-chain),oui,PASS,"Lexique validé (LAB-A08), libellé modifié ou ajouté ; géométrie : voir PT-02 R1"
+cross.audio.mode,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT CARACTÈRE | CROSS BUS / AUDIO | FM MATRICE,Cross Audio Mode,MODE,Cross Audio Mode (post-chain),oui,PASS,"Lexique validé (LAB-A08), libellé modifié ou ajouté ; géométrie : voir PT-02 R1"
+cross.audio.mode,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT CARACTÈRE | CROSS BUS / AUDIO | FM COMMUN,Cross Audio Mode,MODE,Cross Audio Mode (post-chain),oui,PASS,"Lexique validé (LAB-A08), libellé modifié ou ajouté ; géométrie : voir PT-02 R1"
+cross.audio.amount,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,Cross Audio Amount,AMOUNT,Cross Audio Amount (post-chain),oui,PASS,"Lexique validé (LAB-A08), libellé modifié ou ajouté ; géométrie : voir PT-02 R1"
+cross.audio.amount,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT CARACTÈRE | CROSS BUS / AUDIO | FM MATRICE,Cross Audio Amount,AMOUNT,Cross Audio Amount (post-chain),oui,PASS,"Lexique validé (LAB-A08), libellé modifié ou ajouté ; géométrie : voir PT-02 R1"
+cross.audio.amount,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT CARACTÈRE | CROSS BUS / AUDIO | FM COMMUN,Cross Audio Amount,AMOUNT,Cross Audio Amount (post-chain),oui,PASS,"Lexique validé (LAB-A08), libellé modifié ou ajouté ; géométrie : voir PT-02 R1"
+wt.za.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,ZA Depth,A DEPTH,WT ZA Depth,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.za.curve,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,ZA Curve,A CURVE,WT ZA Curve,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.za.shape,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,ZA Shape,A SHAPE,WT ZA Shape,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.zb.depth,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,ZB Depth,B DEPTH,WT ZB Depth,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.zb.curve,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,ZB Curve,B CURVE,WT ZB Curve,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.zb.shape,Variante d'emplacement,NEXUS S,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,ZB Shape,B SHAPE,WT ZB Shape,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.audio.am_dir,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT Z | CROSS BUS / AUDIO | FM OP4,Cross AM Direction,AM DIR,Cross AM Direction,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.audio.am_dir,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT CARACTÈRE | CROSS BUS / AUDIO | FM MATRICE,Cross AM Direction,AM DIR,Cross AM Direction,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.audio.am_dir,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT CARACTÈRE | CROSS BUS / AUDIO | FM COMMUN,Cross AM Direction,AM DIR,Cross AM Direction,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+fm.fb_mode,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / MOTEURS / WT CARACTÈRE | CROSS BUS / AUDIO | FM COMMUN,Feedback Reset,FB RESET,FM Feedback Reset,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+out.limiter,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Musical Limiter,LIMITER,Musical Limiter,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+out.limiter,Variante d'emplacement,NEURAL,SOUND DESIGN / MODULATION / ENV AMP | LFO1,Musical Limiter,LIMITER,Musical Limiter,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.wt.pos,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / TRAITEMENTS,Position,PRE/POST,FLT WT Position,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.wt.arm,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Autonomous Armed,ARM,FLT WT Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.wt.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Modal Freeze,FREEZE,FLT WT Modal Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.fm.pos,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / TRAITEMENTS,Position,PRE/POST,FLT FM Position,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.fm.arm,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Autonomous Armed,ARM,FLT FM Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.fm.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Modal Freeze,FREEZE,FLT FM Modal Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.gl.pos,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / TRAITEMENTS,Position,PRE/POST,FLT GLOBAL Position,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.gl.arm,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Autonomous Armed,ARM,FLT GLOBAL Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+flt.gl.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Modal Freeze,FREEZE,FLT GLOBAL Modal Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt1.arm,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Autonomous Armed,ARM,DST WT1 Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt1.d2.speed,Variante d'emplacement,NEXUS S,SOUND DESIGN / TRAITEMENTS,Playback,SPEED,DST WT1 D2 Playback,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt1.d2.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Freeze,FREEZE,DST WT1 D2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt1.d2.fb_mode,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / TRAITEMENTS,Feedback Mode,FB MODE,DST WT1 D2 Feedback Mode,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt1.s2.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Freeze,FREEZE,DST WT1 S2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt2.arm,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Autonomous Armed,ARM,DST WT2 Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt2.d2.speed,Variante d'emplacement,NEXUS S,SOUND DESIGN / TRAITEMENTS,Playback,SPEED,DST WT2 D2 Playback,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt2.d2.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Freeze,FREEZE,DST WT2 D2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt2.d2.fb_mode,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / TRAITEMENTS,Feedback Mode,FB MODE,DST WT2 D2 Feedback Mode,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.wt2.s2.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Freeze,FREEZE,DST WT2 S2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm1.arm,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Autonomous Armed,ARM,DST FM1 Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm1.d2.speed,Variante d'emplacement,NEXUS S,SOUND DESIGN / TRAITEMENTS,Playback,SPEED,DST FM1 D2 Playback,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm1.d2.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Freeze,FREEZE,DST FM1 D2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm1.d2.fb_mode,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / TRAITEMENTS,Feedback Mode,FB MODE,DST FM1 D2 Feedback Mode,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm1.s2.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Freeze,FREEZE,DST FM1 S2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm2.arm,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Autonomous Armed,ARM,DST FM2 Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm2.d2.speed,Variante d'emplacement,NEXUS S,SOUND DESIGN / TRAITEMENTS,Playback,SPEED,DST FM2 D2 Playback,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm2.d2.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Freeze,FREEZE,DST FM2 D2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm2.d2.fb_mode,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / TRAITEMENTS,Feedback Mode,FB MODE,DST FM2 D2 Feedback Mode,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.fm2.s2.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Freeze,FREEZE,DST FM2 S2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl1.arm,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Autonomous Armed,ARM,DST GL1 Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl1.d2.speed,Variante d'emplacement,NEXUS S,SOUND DESIGN / TRAITEMENTS,Playback,SPEED,DST GL1 D2 Playback,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl1.d2.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Freeze,FREEZE,DST GL1 D2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl1.d2.fb_mode,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / TRAITEMENTS,Feedback Mode,FB MODE,DST GL1 D2 Feedback Mode,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl1.s2.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Freeze,FREEZE,DST GL1 S2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl2.arm,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Autonomous Armed,ARM,DST GL2 Autonomous Armed,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl2.d2.speed,Variante d'emplacement,NEXUS S,SOUND DESIGN / TRAITEMENTS,Playback,SPEED,DST GL2 D2 Playback,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl2.d2.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Freeze,FREEZE,DST GL2 D2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl2.d2.fb_mode,Variante d'emplacement,SYNAPTIC,SOUND DESIGN / TRAITEMENTS,Feedback Mode,FB MODE,DST GL2 D2 Feedback Mode,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+dst.gl2.s2.freeze,Variante d'emplacement,NEURAL,SOUND DESIGN / TRAITEMENTS,Freeze,FREEZE,DST GL2 S2 Freeze,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+out.ceiling,Variante d'emplacement,NEXUS S,SOUND DESIGN / TRAITEMENTS,Limiter Ceiling,CEILING,Limiter Ceiling,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.z_order#0,Option de liste (segments),SYNAPTIC TRACK,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,A>B,A>B,A>B (indice 0 inchangé),non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+wt.z_order#1,Option de liste (segments),SYNAPTIC TRACK,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,B>A,B>A,B>A (indice 1 inchangé),non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.audio.mode#0,Option de liste (liste),SYNAPTIC TRACK,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,Mix,MIX,Mix (indice 0 inchangé),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.audio.mode#1,Option de liste (liste),SYNAPTIC TRACK,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,Crossfade,XFADE,Crossfade (indice 1 inchangé),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.audio.mode#2,Option de liste (liste),SYNAPTIC TRACK,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,Ring,RING,Ring (indice 2 inchangé),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+cross.audio.mode#3,Option de liste (liste),SYNAPTIC TRACK,SOUND DESIGN / MOTEURS / WT Z / CROSS BUS / AUDIO / FM OP4,AM,AM,AM (indice 3 inchangé),non,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+bar.peak,Hors registre,Hors registre,Barre globale,OUT,PEAK,"Output Peak (dBFS, block peak at plugin output)",oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+bar.authorize,Hors registre,Hors registre,Barre globale,Autoriser,AUTHORIZE,Authorize autonomous states (this instance),oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+bar.panic,Hors registre,Hors registre,Barre globale,PANIC,PANIC,"Panic (All Sound Off, revoke)",non,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+bar.drone,Hors registre,Hors registre,Barre globale,Drone,DRONE,Drone (hold gate),oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+perf.core.status,Hors registre,Hors registre,Performance / Core,RENDU STATIQUE PROVISOIRE · illustratif · moteur 3D : ARCH-UI-05,STATIC PREVIEW,"Static preview (illustrative, not measured)",oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+perf.core.x-axis,Hors registre,Hors registre,Performance / Core,X  cross.fwd  WT>FM,X · WT→FM,X axis: CROSS WT>FM (cross.fwd),oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+perf.core.y-axis,Hors registre,Hors registre,Performance / Core,Y  cross.rev  FM>WT,Y · FM→WT,Y axis: CROSS FM>WT (cross.rev),oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+perf.auth.armed,Hors registre,Hors registre,Performance / Autonomy,Armements,ARMED,Armed modules (configured),oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+perf.auth.exec,Hors registre,Hors registre,Performance / Autonomy,Exécution,AUTONOMY,Autonomous execution (authorized / suspended / revoked / render),oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+perf.balance.note,Hors registre,Hors registre,Performance / Balance,Balance audio post-Amp…,PRE-CHAIN,Audio balance before WT/FM chains,oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+sound.cross.tab.forward,Titre,Titre,Sound Design / CROSS,WT › FM,WT→FM,CROSS forward routes,oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+sound.cross.tab.reverse,Titre,Titre,Sound Design / CROSS,FM › WT,FM→WT,CROSS reverse routes,oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+sound.wtz.slot-a,Titre,Titre,Sound Design / WT Z,Emplacement A,SLOT A,Z slot A,oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+sound.wtz.slot-b,Titre,Titre,Sound Design / WT Z,Emplacement B,SLOT B,Z slot B,oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+sound.wtz.order,Hors registre,Hors registre,Sound Design / WT Z,ORDRE EFFECTIF DES TRANSFORMATIONS Z,EFFECTIVE Z ORDER,Effective Z order (engine),oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+sound.chain.capture,Hors registre,Hors registre,Sound Design / Process,Capturer gels,CAPTURE,Capture frozen D2/S2 content (saved with preset/project),oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+eng.group.network,Titre,Titre,Engineering / Groupes (DA-A10),FM NETWORK · CROSS NETWORK,NETWORK,"Network: FM, CROSS",oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+eng.group.modulation,Titre,Titre,Engineering / Groupes (DA-A10),MODULATION · MIDI LEARN,MODULATION,"Modulation: Mod Matrix, MIDI Learn",oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+eng.group.banklab,Titre,Titre,Engineering / Groupes (DA-A10),BANK LAB,BANK LAB,Bank Lab,non,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+eng.group.state,Titre,Titre,Engineering / Groupes (DA-A10),VOICE / TUNING · PRESETS / STATE · CAPTURES / ASSETS,STATE,"State: Voice/Tuning, Presets, Captures/Assets",oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+eng.group.tools,Titre,Titre,Engineering / Groupes (DA-A10),RANDOMIZE · DIAGNOSTICS,TOOLS,"Tools: Randomize, Diagnostics",oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+eng.view.neural,Titre,Titre,Engineering / Réseaux,—,NEURAL,Neural network view,oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+eng.view.table,Titre,Titre,Engineering / Réseaux,—,TABLE,Table view,oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+eng.matrix.port,Hors registre,Hors registre,Engineering / CROSS,› WT.FREQ,WT FREQ,Destination port WT frequency,oui,PASS,Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+eng.state.drone,Hors registre,Hors registre,Engineering / State,Restaurer la configuration du Drone à l'ouverture du projet,RESTORE DRONE,Restore Drone configuration on project load (never its execution),oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+eng.captures.now,Hors registre,Hors registre,Engineering / State,Capturer maintenant,CAPTURE,Capture frozen D2/S2 content now,oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+inspector.base,Champ,Champ,Inspector,Base,BASE,Base value,oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+inspector.effective,Champ,Champ,Inspector,Effective,EFFECTIVE,"Effective value (engine, decimated)",oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+state.off,État,État,États NEURAL CELL,OFF,OFF,Off,non,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+state.on,État,État,États NEURAL CELL,ON,ON,On,non,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+state.armed,État,État,États NEURAL CELL,ARMÉ,ARMED,"Armed, execution suspended (authorization required)",oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+state.active,État,État,États NEURAL CELL,ACTIF,ACTIVE,Armed and authorized,oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+state.render,État,État,États autonomie,hors temps réel (transport),RENDER,Temporary render authorization (0.4.1),oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+state.configured,État,État,États autonomie,CONFIGURÉ · SUSPENDU,SUSPENDED,"Drone configured, execution suspended (authorization required)",oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+state.suspended,État,État,États autonomie,suspendue,SUSPENDED,Autonomous execution suspended,oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+state.authorized,État,État,États autonomie,autorisée / accordée,AUTHORIZED,Autonomous execution authorized,oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+state.revoked,État,État,États autonomie,révoquée (Panic),REVOKED,Revoked by Panic (latched),oui,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+units.peak,Unité,Unité,Valeurs,dBFS,dBFS,Peak level,non,INDÉTERMINÉ (gabarit futur),Lexique validé (LAB-A08) ; géométrie : voir PT-02 R1
+sound.cross.section.audio,Titre,Titre,Sound Design / CROSS / BUS / AUDIO,—,CROSS AUDIO,Cross Audio section (post-chain),oui,INDÉTERMINÉ (gabarit futur),"Lexique validé (LAB-A08), libellé modifié ou ajouté ; géométrie : voir PT-02 R1"

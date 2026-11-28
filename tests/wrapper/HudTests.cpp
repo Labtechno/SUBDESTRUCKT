@@ -211,6 +211,71 @@ void testHudIntegration() {
   tk::result("HUD-REPAINT", rpOk, "HudDisplay : invalidations sans changement %d, avec changement %d ; oscilloscope sans donnee neuve : %d", noChangeRepaints, changeRepaints,
              scopeIdle);
 
+  // ---- HUD-REPAINT-PANELS (CE-B2-06) : panneaux pleine page rafraîchis à 30 Hz. (a) NetworkView : aucune invalidation
+  // tant que le graphe et ses grandeurs ne changent pas ; (b) afficheur Diagnostic pleine page : une ligne modifiée
+  // n'invalide que sa bande ; (c) le repeint partiel donne exactement l'image d'un repeint complet.
+  {
+    int netIdle = -1, dirtyH = -1, panelH = 0, partialDiff = -1;
+    sbd::testsupport::TestHost host;
+    host.setBounds(0, 0, 1200, 800);
+    host.setVisible(true);
+    host.addToDesktop(0);
+    if (auto* peer = dynamic_cast<sbd::testsupport::TestPeer*>(host.getPeer())) {
+      ui::NetworkView net(fx->p);
+      net.setBounds(0, 0, 1100, 700);
+      host.addAndMakeVisible(net);
+      net.refresh();
+      const int r0 = peer->repaintCalls;
+      for (int k = 0; k < 3; ++k) net.refresh();
+      netIdle = peer->repaintCalls - r0;
+      host.removeChildComponent(&net);
+      ui::HudDisplay diag(sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral);
+      diag.setBounds(0, 0, 1100, 700);
+      panelH = diag.getHeight();
+      host.addAndMakeVisible(diag);
+      sbd::r2::DisplayData a;
+      a.title = "DIAGNOSTICS";
+      a.source = "telemetry";
+      for (int k = 0; k < 8; ++k) a.rows.push_back({"KEY " + juce::String(k), "value " + juce::String(k), k % 2, -1, {}});
+      diag.setData(a);
+      const auto renderAll = [&](const juce::Rectangle<int>* clip, juce::Image* onto) {
+        juce::Image img = onto != nullptr ? onto->createCopy() : juce::Image(juce::Image::ARGB, diag.getWidth(), diag.getHeight(), true, juce::SoftwareImageType());
+        {
+          juce::Graphics g(img);
+          if (clip != nullptr) {
+            g.reduceClipRegion(*clip);
+            g.setColour(juce::Colours::transparentBlack);  // zone repeinte : fond transparent comme une image neuve
+            g.getInternalContext().fillRect(*clip, true);
+          }
+          diag.paintEntireComponent(g, true);
+        }
+        return img;
+      };
+      auto before = renderAll(nullptr, nullptr);
+      peer->dirty.clear();
+      auto b = a;
+      b.rows[3].value = "changed 3.14";
+      diag.setData(b);
+      const auto db = peer->dirty.getBounds();
+      dirtyH = db.getHeight();
+      auto full = renderAll(nullptr, nullptr);
+      juce::Image partial = before;
+      for (const auto& r : peer->dirty) partial = renderAll(&r, &partial);
+      partialDiff = 0;
+      for (int y = 0; y < full.getHeight(); ++y)
+        for (int x = 0; x < full.getWidth(); ++x) partialDiff += full.getPixelAt(x, y).getARGB() != partial.getPixelAt(x, y).getARGB() ? 1 : 0;
+      host.removeChildComponent(&diag);
+    }
+    host.removeAllChildren();
+    host.removeFromDesktop();
+    const bool ok = netIdle == 0 && dirtyH > 0 && dirtyH <= 26 && partialDiff == 0;
+    TK_CHECK(ok);
+    tk::result("HUD-REPAINT-PANELS", ok,
+               "panneaux pleine page : NetworkView au repos, invalidations %d ; Diagnostic 1100x700, une ligne modifiee : bande invalidee %d px sur %d ; "
+               "repeint partiel = repeint complet, pixels differents %d",
+               netIdle, dirtyH, panelH, partialDiff);
+  }
+
   // ---- MON-SEL
   m.showSubContext(0, 0, 0);
   m.refreshLayout();

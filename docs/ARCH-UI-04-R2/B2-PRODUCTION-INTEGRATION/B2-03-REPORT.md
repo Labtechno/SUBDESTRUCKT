@@ -579,3 +579,79 @@ Contrôles **8/8**.
 | SYNAPTIC | 936/1 008 pistes, 876/876 onglets (EC-24) | — | TRK-G, TRK-MAP (342 segments), TRK-TABS | 9 cas identiques |
 | HUD | Scope, Spectre, PEAK, Autonomy, Diagnostic ; montures DB2-05 ; barre bloquée (EC-25) | EC-01, EC-02, EC-03 | HUD-SRC, EC01-EC02-FIX, EC03-FIX, HUD-DATA, HUD-REPAINT, MON-SEL | Non applicable (DEMO DATA) ; peintre prouvé à l'étape 1 |
 | PANIC | Oui | — | PANIC-CON (4,76:1), PANIC-SAFE | 3 cas identiques |
+
+## 9. Consolidation (CE-B2-09 à CE-B2-12, 2026-11-28)
+
+### 9.1 CI de production
+
+| Run | SHA | Résultat | Couverture |
+|---|---|---|---|
+| 69 | `03ae5fd` | Succès | SYNAPTIC |
+| 71 | `2717e32` | Succès | **État final des six familles** |
+| 72 | `4fcde66` | Succès | Même code de production que `2717e32` (seuls `docs/`, `tools/` et `.github/` changent) |
+
+Les runs 67 et 70, annulés par le push suivant, sont couverts par les runs 68 et 71
+([EVIDENCE-INDEX.md](EVIDENCE-INDEX.md)).
+
+### 9.2 Preuves macOS par famille
+
+| Famille | Preuves macOS (barrière, captures) | Laboratoire (VIS-01) |
+|---|---|---|
+| NEXUS | run 8 (`f22bf8c`) : barrière PASS, 28 captures | Couvert par les runs 12 à 15 |
+| PLASMA | run 9 (`28024df`) : barrière PASS, 28 captures | Idem |
+| NEURAL CELL | run 10 (`dce72ab`) : barrière PASS, 28 captures | Idem |
+| SYNAPTIC | run 11 (`03ae5fd`, code de 82c92b8 + commentaire) : barrière PASS, 28 captures | Run 12 |
+| HUD | run 12 (`1b77a3e`) : barrière PASS (96), 28 captures | Run 13 |
+| PANIC | run 13 (`2717e32`) : barrière PASS (98), 28 captures | Runs 14 et 15 : 72 cas, 0 DIFFÉRENTE, contrôles 8/8 ; étape 1 à 15/15 |
+
+### 9.3 Corrections fonctionnelles sur l'état final (`2717e32`, Windows et macOS run 13)
+
+PB-01e, PB-01f, EC-17 (PB-J1 à J3, PB-01c, PLAS-Z), EC-19 (PB-01b, EC19-FIX), EC-01 et EC-02 (EC01-EC02-FIX), EC-03
+(EC03-FIX), PANIC-CON et PANIC-SAFE : **PASS**. AUT-02 : échec historique connu (`known_failures` inchangé). PB-02a et
+PB-02d restent affectés à R2-C et R2-D.
+
+### 9.4 Compteurs VIS-01 réconciliés (72 cas par plateforme, état final)
+
+| Famille | Cas | Identique (Win / mac) | Texte de valeur | État du rendu | Donnée non équivalente (exclus) | Différente |
+|---|---|---|---|---|---|---|
+| NEXUS | 42 | 3 / 3 | 35 / 36 | 1 / 0 | 3 / 3 | 0 |
+| PLASMA | 6 | 0 / 0 | 6 / 6 | 0 | 0 | 0 |
+| NEURAL CELL (dont 3 PANIC) | 15 | 12 / 12 | 3 / 3 | 0 | 0 | 0 |
+| SYNAPTIC | 9 | 9 / 9 | 0 | 0 | 0 | 0 |
+| **Total** | **72** | **24 / 24** | **44 / 45** | **1 / 0** | **3 / 3** | **0** |
+
+Notes :
+
+- Le cas « état du rendu » sous Windows est `dst.wt1.d2.fb` (planche 01) : 1 pixel d'écart 2, reproduit par le composant
+  du laboratoire lui-même (contrôle différentiel, historique Direct2D). Sous macOS, il est classé texte de valeur.
+- Les 3 cas exclus (`op3.ratio`, `op4.ratio`, `lfo1.rate`) ne sont pas comparés : la valeur du laboratoire n'est pas
+  représentable par le paramètre de production. Ils ne sont **pas** comptés comme identiques.
+
+**Correction** : la synthèse §8 annonçait « NEXUS 41 cas, structure R1 identique ». Le compte exact est celui du tableau
+ci-dessus.
+
+### 9.5 HUD (CE-B2-11)
+
+Voir [VIS/README.md](VIS/README.md), « CE-B2-11 : résultats ».
+
+| Dimension | Résultat |
+|---|---|
+| Peintre | Identique aux références (étape 1) |
+| Composant de production | 12 cas STRUCTURE IDENTIQUE (rangée de pastilles seule masquée) |
+| Contexte réel | HUD-CTX : 0 écart sur 4,6 millions de pixels, 3 zooms |
+| Donnée | HUD-SRC, HUD-DATA, EC01-EC02-FIX, EC03-FIX |
+
+### 9.6 Couverture R1 initiale (CE-B2-09)
+
+Référence : [B2-00-ADDENDUM-B2-04.md](B2-00-ADDENDUM-B2-04.md) §4. Motifs des blocages NEURAL CELL et ActionCell
+(NC-G, 3 428 occurrences sur 12 configurations) :
+
+- 660 sont bloquées par la hauteur (22 < 24 px) ;
+- 2 768 par le libellé, dont environ 2 200 cellules de barre à zone R1 de 5 à 41 px.
+
+Lots proposés : [B2-04/B2-04-PREPARATION.md](B2-04/B2-04-PREPARATION.md) §6.
+
+### 9.7 Performances
+
+Voir [GC01/README.md](GC01/README.md) §10 et §11 : GS-01 en dépassement reproductible (EC-26, **DB2-12**) ; GS-02, GS-03
+et GS-05 PASS ; GS-06 sans dépassement reproductible ; GS-04 et GS-07 non concluants sur VM (M3 physique).

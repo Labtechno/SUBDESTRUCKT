@@ -294,7 +294,11 @@ void runDoubleClick(const char* id, ParamId pid, float start) {
   const bool atDefault = near(v, s.defaultValue, s.maxValue - s.minValue);
   const int ui = gJournal.uiEvents(id), maxd = pr.maxD(), open = pr.open();
   const auto w = writesOf(id, s.stableId);  // écritures de la phase utilisateur (avant les Undo du comptage)
+  // forme lue AVANT la destruction de l'éditeur : le composant appartient à l'éditeur (correctif : lecture après
+  // destruction, comportement indéfini, échec intermittent de PB-01a au run macOS 14)
+  const bool rotary = c->form() == Form::Rotary;
   r.destroyEditor();
+  c = nullptr;
   const int undo = r.countUndo();
   if (ui == 0) return blocked(id, "aucun evenement recu par le composant");
   const bool nested = maxd > 1;
@@ -303,7 +307,7 @@ void runDoubleClick(const char* id, ParamId pid, float start) {
                              (atDefault ? "= defaut" : "!= defaut");
   summarize(id, &pr, status, detail, undo, v, s.defaultValue);
   const bool be = !nested && open == 0 && Probe::total(pr.outside) == 0 && Probe::total(pr.begins) == Probe::total(pr.ends);
-  if (c->form() == Form::Rotary) {  // NEXUS : double-clic = défaut (contrat inchangé)
+  if (rotary) {  // NEXUS : double-clic = défaut (contrat inchangé)
     tk::result(id, be && atDefault,
                "[PERMANENT, dispatch JUCE reel] %s ; double-clic hors valeur sur %s (depart %.3f) : %d evenements ui, begin %d / end %d, "
                "profondeur max %d, residuel %d, hors geste %d, transactions Undo %d, valeur finale = defaut : %d",

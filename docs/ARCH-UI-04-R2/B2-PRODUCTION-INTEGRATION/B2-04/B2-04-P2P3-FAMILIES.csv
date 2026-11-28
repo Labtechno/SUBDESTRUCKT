@@ -1,0 +1,374 @@
+categorie,libelle_actuel,libelle_propose,occurrences,references,emplacements,signaux,exemples
+1 Traduction évidente,Charger,LOAD,2,2,2,,"eng.bank.load, eng.state.load"
+1 Traduction évidente,ALÉATOIRE · CHAOS · SUIVEURS,RANDOM · CHAOS · FOLLOW,1,1,1,,sound.mod.rnd
+1 Traduction évidente,Apprendre : paramètre de l'Inspector,LEARN TARGET,1,1,1,,eng.learn.selected
+1 Traduction évidente,Aucune modulation globale.,NO MODULATION,1,1,1,,inspector.mods
+1 Traduction évidente,CARACTÈRE,CHAR,1,1,1,,sound.wt.tab.char
+1 Traduction évidente,CHAÎNE FM,FM CHAIN,1,1,1,,sound.chain.fm
+1 Traduction évidente,CHAÎNE GLOBALE,GLOBAL CHAIN,1,1,1,,sound.chain.gl
+1 Traduction évidente,CHAÎNE WT,WT CHAIN,1,1,1,,sound.chain.wt
+1 Traduction évidente,Courbe,CURVE,1,1,1,,eng.mod.curve
+1 Traduction évidente,Défaut,DEFAULT,1,1,1,,inspector.reset
+1 Traduction évidente,ENVELOPPES,ENVELOPES,1,1,1,,sound.mod.env
+1 Traduction évidente,Enregistrer,SAVE,1,1,1,,eng.state.save
+1 Traduction évidente,Enregistrer .sdwt,SAVE .SDWT,1,1,1,,eng.bank.save
+1 Traduction évidente,Exporter WAV...,EXPORT WAV…,1,1,1,,eng.bank.export
+1 Traduction évidente,FILTRE,FILTER,1,1,1,,sound.chain.filter
+1 Traduction évidente,FLUX DU SIGNAL,SIGNAL FLOW,1,1,1,,sound.flow
+1 Traduction évidente,Générer,GENERATE,1,1,1,,eng.bank.generate
+1 Traduction évidente,INACTIF,INACTIVE,1,1,1,,state.inactive
+1 Traduction évidente,Importer WAV...,IMPORT WAV…,1,1,1,,eng.bank.import
+1 Traduction évidente,MOTEURS,ENGINES,1,1,1,,sound.tab.engines
+1 Traduction évidente,SORTIE // sûreté,OUTPUT SAFETY,1,1,1,,sound.chain.output
+1 Traduction évidente,TRAITEMENTS,PROCESS,1,1,1,,sound.tab.process
+1 Traduction évidente,Topologie FM préréglée…,TOPOLOGY…,1,1,1,,eng.fm.topology
+1 Traduction évidente,actif,ON,1,1,1,,eng.mod.active
+1 Traduction évidente,tags (séparés par des virgules),"Tags, comma separated",1,1,1,,eng.state.tags
+1 Traduction évidente,Épingler,PIN,1,1,1,,inspector.pin
+2 Harmonisation (casse R1),Hold,HOLD,34,17,23,ambiguïté moyen,"amp.hold, dst.fm1.d1.hold, dst.fm1.y2.hold, dst.fm2.d1.hold, dst.fm2.y2.hold, dst.gl1.d1.hold"
+2 Harmonisation (casse R1),Bias,BIAS,30,15,16,ambiguïté moyen,"dst.fm1.n1.bias, dst.fm1.n2.bias, dst.fm2.n1.bias, dst.fm2.n2.bias, dst.gl1.n1.bias, dst.gl1.n2.bias"
+2 Harmonisation (casse R1),Shift,SHIFT,30,18,13,ambiguïté moyen,"dst.fm1.s1.mode, dst.fm1.s1.shift, dst.fm1.s2.shift, dst.fm2.s1.mode, dst.fm2.s1.shift, dst.fm2.s2.shift"
+2 Harmonisation (casse R1),Mode,MODE,24,12,13,ambiguïté moyen,"dst.fm1.d1.mode, dst.fm1.s1.mode, dst.fm2.d1.mode, dst.fm2.s1.mode, dst.gl1.d1.mode, dst.gl1.s1.mode"
+2 Harmonisation (casse R1),Ratio,RATIO,24,14,15,ambiguïté moyen,"dst.fm1.y1.ratio, dst.fm2.y1.ratio, dst.gl1.y1.ratio, dst.gl2.y1.ratio, dst.wt1.y1.ratio, dst.wt2.y1.ratio"
+2 Harmonisation (casse R1),Off,OFF,23,23,12,,"dst.fm1.type, dst.fm2.type, dst.gl1.type, dst.gl2.type, dst.wt1.type, dst.wt2.type"
+2 Harmonisation (casse R1),Curve,CURVE,22,11,17,ambiguïté moyen,"amp.curve, dst.fm1.y2.curve, dst.fm2.y2.curve, dst.gl1.y2.curve, dst.gl2.y2.curve, dst.wt1.y2.curve"
+2 Harmonisation (casse R1),Phase,PHASE,21,10,16,ambiguïté moyen,"dst.fm1.s1.phase, dst.fm2.s1.phase, dst.gl1.s1.phase, dst.gl2.s1.phase, dst.wt1.s1.phase, dst.wt2.s1.phase"
+2 Harmonisation (casse R1),Drive,DRIVE,18,9,10,ambiguïté moyen,"dst.fm1.n1.drive, dst.fm2.n1.drive, dst.gl1.n1.drive, dst.gl2.n1.drive, dst.wt1.n1.drive, dst.wt2.n1.drive"
+2 Harmonisation (casse R1),Type,TYPE,18,9,1,ambiguïté moyen,"dst.fm1.type, dst.fm2.type, dst.gl1.type, dst.gl2.type, dst.wt1.type, dst.wt2.type"
+2 Harmonisation (casse R1),Gate,GATE,17,11,12,ambiguïté moyen,"amp.trigger, dst.fm1.y1.gate, dst.fm2.y1.gate, dst.gl1.y1.gate, dst.gl2.y1.gate, dst.wt1.y1.gate"
+2 Harmonisation (casse R1),Sine,SINE,14,14,14,,"dst.fm1.s1.carrier, dst.fm2.s1.carrier, dst.gl1.s1.carrier, dst.gl2.s1.carrier, dst.wt1.s1.carrier, dst.wt2.s1.carrier"
+2 Harmonisation (casse R1),Fixed,FIXED,13,9,12,,"op1.fixed, op1.tune, op2.fixed, op2.tune, op3.fixed, op3.tune"
+2 Harmonisation (casse R1),Bits,BITS,12,6,7,ambiguïté moyen,"dst.fm1.d1.bits, dst.fm2.d1.bits, dst.gl1.d1.bits, dst.gl2.d1.bits, dst.wt1.d1.bits, dst.wt2.d1.bits"
+2 Harmonisation (casse R1),Blur,BLUR,12,6,7,ambiguïté moyen,"dst.fm1.s2.blur, dst.fm2.s2.blur, dst.gl1.s2.blur, dst.gl2.s2.blur, dst.wt1.s2.blur, dst.wt2.s2.blur"
+2 Harmonisation (casse R1),Carrier,CARRIER,12,6,7,ambiguïté moyen,"dst.fm1.s1.carrier, dst.fm2.s1.carrier, dst.gl1.s1.carrier, dst.gl2.s1.carrier, dst.wt1.s1.carrier, dst.wt2.s1.carrier"
+2 Harmonisation (casse R1),Depth,DEPTH,12,6,7,ambiguïté moyen,"dst.fm1.y2.depth, dst.fm2.y2.depth, dst.gl1.y2.depth, dst.gl2.y2.depth, dst.wt1.y2.depth, dst.wt2.y2.depth"
+2 Harmonisation (casse R1),Fold,FOLD,12,6,7,ambiguïté moyen,"dst.fm1.n1.fold, dst.fm2.n1.fold, dst.gl1.n1.fold, dst.gl2.n1.fold, dst.wt1.n1.fold, dst.wt2.n1.fold"
+2 Harmonisation (casse R1),Jitter,JITTER,12,6,7,ambiguïté moyen,"dst.fm1.d1.jitter, dst.fm2.d1.jitter, dst.gl1.d1.jitter, dst.gl2.d1.jitter, dst.wt1.d1.jitter, dst.wt2.d1.jitter"
+2 Harmonisation (casse R1),Knee,KNEE,12,6,7,ambiguïté moyen,"dst.fm1.y1.knee, dst.fm2.y1.knee, dst.gl1.y1.knee, dst.gl2.y1.knee, dst.wt1.y1.knee, dst.wt2.y1.knee"
+2 Harmonisation (casse R1),Loop,LOOP,12,4,8,,"env.aux1.loop, env.aux2.loop, env.fm.loop, env.wt.loop"
+2 Harmonisation (casse R1),Makeup,MAKEUP,12,6,7,ambiguïté moyen,"dst.fm1.y1.makeup, dst.fm2.y1.makeup, dst.gl1.y1.makeup, dst.gl2.y1.makeup, dst.wt1.y1.makeup, dst.wt2.y1.makeup"
+2 Harmonisation (casse R1),Note,NOTE,12,12,8,,"amp.trigger, env.aux1.trigger, env.aux2.trigger, env.fm.trigger, env.wt.trigger, flt.fm.exc"
+2 Harmonisation (casse R1),Repeat,REPEAT,12,6,7,ambiguïté moyen,"dst.fm1.d2.repeat, dst.fm2.d2.repeat, dst.gl1.d2.repeat, dst.gl2.d2.repeat, dst.wt1.d2.repeat, dst.wt2.d2.repeat"
+2 Harmonisation (casse R1),Size,SIZE,12,6,7,ambiguïté moyen,"dst.fm1.d2.size, dst.fm2.d2.size, dst.gl1.d2.size, dst.gl2.d2.size, dst.wt1.d2.size, dst.wt2.d2.size"
+2 Harmonisation (casse R1),Stages,STAGES,12,6,7,ambiguïté moyen,"dst.fm1.n1.stages, dst.fm2.n1.stages, dst.gl1.n1.stages, dst.gl2.n1.stages, dst.wt1.n1.stages, dst.wt2.n1.stages"
+2 Harmonisation (casse R1),Tilt,TILT,12,6,7,ambiguïté moyen,"dst.fm1.s2.tilt, dst.fm2.s2.tilt, dst.gl1.s2.tilt, dst.gl2.s2.tilt, dst.wt1.s2.tilt, dst.wt2.s2.tilt"
+2 Harmonisation (casse R1),Tone,TONE,12,6,7,ambiguïté moyen,"dst.fm1.n1.tone, dst.fm2.n1.tone, dst.gl1.n1.tone, dst.gl2.n1.tone, dst.wt1.n1.tone, dst.wt2.n1.tone"
+2 Harmonisation (casse R1),Coarse,COARSE,10,5,8,ambiguïté moyen,"op1.coarse, op2.coarse, op3.coarse, op4.coarse, wt.coarse"
+2 Harmonisation (casse R1),Fine,FINE,10,5,8,ambiguïté moyen,"op1.fine, op2.fine, op3.fine, op4.fine, wt.fine"
+2 Harmonisation (casse R1),Sync,SYNC,10,5,8,ambiguïté moyen,"op1.sync, op2.sync, op3.sync, op4.sync, wt.sync"
+2 Harmonisation (casse R1),Free,FREE,9,9,8,,"lfo1.retrig, lfo2.retrig, lfo3.retrig, lfo4.retrig, op1.phase_mode, op2.phase_mode"
+2 Harmonisation (casse R1),Rate,RATE,9,4,9,,"lfo1.rate, lfo2.rate, lfo3.rate, lfo4.rate"
+2 Harmonisation (casse R1),Shape,SHAPE,9,4,9,,"lfo1.shape, lfo2.shape, lfo3.shape, lfo4.shape"
+2 Harmonisation (casse R1),Offset,OFFSET,8,4,8,,"op1.offset, op2.offset, op3.offset, op4.offset"
+2 Harmonisation (casse R1),Pan,PAN,8,4,8,,"op1.pan, op2.pan, op3.pan, op4.pan"
+2 Harmonisation (casse R1),Raw,RAW,8,8,8,,"cross.bus.mode, dst.fm1.d1.mode, dst.fm2.d1.mode, dst.gl1.d1.mode, dst.gl2.d1.mode, dst.wt1.d1.mode"
+2 Harmonisation (casse R1),Tuning,TUNING,8,4,8,,"op1.tune, op2.tune, op3.tune, op4.tune"
+2 Harmonisation (casse R1),Chaos Rate,CHAOS RATE,6,1,6,,chaos.rate
+2 Harmonisation (casse R1),Cutoff,CUTOFF,6,3,4,ambiguïté moyen,"flt.fm.cutoff, flt.gl.cutoff, flt.wt.cutoff"
+2 Harmonisation (casse R1),Decay,DECAY,6,3,4,ambiguïté moyen,"flt.fm.decay, flt.gl.decay, flt.wt.decay"
+2 Harmonisation (casse R1),Detune,DETUNE,6,3,4,ambiguïté moyen,"flt.fm.detune, flt.gl.detune, flt.wt.detune"
+2 Harmonisation (casse R1),Legacy,LEGACY,6,6,6,,"dst.fm1.d2.fb_mode, dst.fm2.d2.fb_mode, dst.gl1.d2.fb_mode, dst.gl2.d2.fb_mode, dst.wt1.d2.fb_mode, dst.wt2.d2.fb_mode"
+2 Harmonisation (casse R1),Modes,MODES,6,3,4,ambiguïté moyen,"flt.fm.modes, flt.gl.modes, flt.wt.modes"
+2 Harmonisation (casse R1),Peak,PEAK,6,6,6,,"dst.fm1.y2.detect, dst.fm2.y2.detect, dst.gl1.y2.detect, dst.gl2.y2.detect, dst.wt1.y2.detect, dst.wt2.y2.detect"
+2 Harmonisation (casse R1),Ring,RING,6,6,6,,"dst.fm1.s1.mode, dst.fm2.s1.mode, dst.gl1.s1.mode, dst.gl2.s1.mode, dst.wt1.s1.mode, dst.wt2.s1.mode"
+2 Harmonisation (casse R1),Smooth,SMOOTH,6,6,6,,"dst.fm1.d1.hold, dst.fm2.d1.hold, dst.gl1.d1.hold, dst.gl2.d1.hold, dst.wt1.d1.hold, dst.wt2.d1.hold"
+2 Harmonisation (casse R1),Step,STEP,6,6,6,,"dst.fm1.d1.hold, dst.fm2.d1.hold, dst.gl1.d1.hold, dst.gl2.d1.hold, dst.wt1.d1.hold, dst.wt2.d1.hold"
+2 Harmonisation (casse R1),Stereo,STEREO,6,3,4,ambiguïté moyen,"flt.fm.stereo, flt.gl.stereo, flt.wt.stereo"
+2 Harmonisation (casse R1),Custom,CUSTOM,5,5,5,,"lfo1.shape, lfo2.shape, lfo3.shape, lfo4.shape, tune.scale"
+2 Harmonisation (casse R1),Voice,VOICE,5,5,5,,"amp.trigger, env.aux1.trigger, env.aux2.trigger, env.fm.trigger, env.wt.trigger"
+2 Harmonisation (casse R1),Bus Mode,BUS MODE,4,1,4,,cross.bus.mode
+2 Harmonisation (casse R1),Freq Mode,FREQ MODE,4,1,4,,cross.wt_fmode
+2 Harmonisation (casse R1),Pulse,PULSE,4,4,4,,"op1.wave, op2.wave, op3.wave, op4.wave"
+2 Harmonisation (casse R1),Saw,SAW,4,4,4,,"op1.wave, op2.wave, op3.wave, op4.wave"
+2 Harmonisation (casse R1),Saw Up,SAW UP,4,4,4,,"lfo1.shape, lfo2.shape, lfo3.shape, lfo4.shape"
+2 Harmonisation (casse R1),F2 Comb,F2 COMB,3,3,1,,"flt.fm.type, flt.gl.type, flt.wt.type"
+2 Harmonisation (casse R1),F4 Modal,F4 MODAL,3,3,1,,"flt.fm.type, flt.gl.type, flt.wt.type"
+2 Harmonisation (casse R1),Manual,MANUAL,3,3,3,,"flt.fm.exc, flt.gl.exc, flt.wt.exc"
+2 Harmonisation (casse R1),Membrane,MEMBRANE,3,3,3,,"flt.fm.modal, flt.gl.modal, flt.wt.modal"
+2 Harmonisation (casse R1),Metal,METAL,3,3,3,,"flt.fm.modal, flt.gl.modal, flt.wt.modal"
+2 Harmonisation (casse R1),Notch,NOTCH,3,3,3,,"flt.fm.f1_mode, flt.gl.f1_mode, flt.wt.f1_mode"
+2 Harmonisation (casse R1),Post,POST,3,3,3,,"flt.fm.pos, flt.gl.pos, flt.wt.pos"
+2 Harmonisation (casse R1),Pre,PRE,3,3,3,,"flt.fm.pos, flt.gl.pos, flt.wt.pos"
+2 Harmonisation (casse R1),Bend Up,BEND UP,2,1,1,,voice.bend_up
+2 Harmonisation (casse R1),Clamp,CLAMP,2,2,1,,"wt.x_bound, wt.y_bound"
+2 Harmonisation (casse R1),Logarithmic,LOGARITHMIC,2,2,2,,"wt.za.curve, wt.zb.curve"
+2 Harmonisation (casse R1),Mirror,MIRROR,2,2,1,,"wt.x_bound, wt.y_bound"
+2 Harmonisation (casse R1),Phase Mode,PHASE MODE,2,1,2,,wt.phase_mode
+2 Harmonisation (casse R1),S-Curve,S-CURVE,2,2,2,,"wt.za.curve, wt.zb.curve"
+2 Harmonisation (casse R1),Scale,SCALE,2,1,1,,tune.scale
+2 Harmonisation (casse R1),Spectral,SPECTRAL,2,2,1,,"wt.x_morph, wt.y_morph"
+2 Harmonisation (casse R1),Start Phase,START PHASE,2,1,2,,wt.phase
+2 Harmonisation (casse R1),Wrap,WRAP,2,2,1,,"wt.x_bound, wt.y_bound"
+2 Harmonisation (casse R1),X Morph,X MORPH,2,1,2,,wt.x_morph
+2 Harmonisation (casse R1),Y Morph,Y MORPH,2,1,2,,wt.y_morph
+2 Harmonisation (casse R1),+ route,+ ROUTE,1,1,1,,eng.matrix.add
+2 Harmonisation (casse R1),Both,BOTH,1,1,1,,cross.dir
+2 Harmonisation (casse R1),Clean,CLEAN,1,1,1,,wt.render
+2 Harmonisation (casse R1),Commit,COMMIT,1,1,1,,eng.rnd.commit
+2 Harmonisation (casse R1),Continuous,CONTINUOUS,1,1,1,,fm.fb_mode
+2 Harmonisation (casse R1),Cross Reset,CROSS RESET,1,1,1,,sound.cross.reset
+2 Harmonisation (casse R1),Cubic,CUBIC,1,1,1,,wt.interp
+2 Harmonisation (casse R1),Equal,EQUAL,1,1,1,,tune.scale
+2 Harmonisation (casse R1),Hard,HARD,1,1,1,,wt.sync
+2 Harmonisation (casse R1),High,HIGH,1,1,1,,voice.priority
+2 Harmonisation (casse R1),Inspector,INSPECTOR,1,1,1,,bar.inspector
+2 Harmonisation (casse R1),Last,LAST,1,1,1,,voice.priority
+2 Harmonisation (casse R1),Legato,LEGATO,1,1,1,,voice.mode
+2 Harmonisation (casse R1),Low,LOW,1,1,1,,voice.priority
+2 Harmonisation (casse R1),Mono,MONO,1,1,1,,voice.mode
+2 Harmonisation (casse R1),Note Reset,NOTE RESET,1,1,1,,fm.fb_mode
+2 Harmonisation (casse R1),Redo,REDO,1,1,1,,bar.redo
+2 Harmonisation (casse R1),Reset,RESET,1,1,1,,eng.rnd.reset
+2 Harmonisation (casse R1),Soft,SOFT,1,1,1,,wt.sync
+2 Harmonisation (casse R1),Stop,STOP,1,1,1,,eng.rnd.stop
+2 Harmonisation (casse R1),Transport,TRANSPORT,1,1,1,,perf.auth.transport
+2 Harmonisation (casse R1),Undo,UNDO,1,1,1,,bar.undo
+2 Harmonisation (casse R1),− route,− ROUTE,1,1,1,,eng.matrix.remove
+2 Harmonisation (synonyme ou retrait de préfixe),Dry/Wet,MIX,18,9,10,ambiguïté moyen,"dst.fm1.mix, dst.fm2.mix, dst.gl1.mix, dst.gl2.mix, dst.wt1.mix, dst.wt2.mix"
+2 Harmonisation (synonyme ou retrait de préfixe),Output,GAIN,18,9,10,ambiguïté moyen,"dst.fm1.out, dst.fm2.out, dst.gl1.out, dst.gl2.out, dst.wt1.out, dst.wt2.out"
+2 Harmonisation (synonyme ou retrait de préfixe),Crossfade,XFADE,12,6,7,ambiguïté moyen,"dst.fm1.d2.xfade, dst.fm2.d2.xfade, dst.gl1.d2.xfade, dst.gl2.d2.xfade, dst.wt1.d2.xfade, dst.wt2.d2.xfade"
+2 Harmonisation (synonyme ou retrait de préfixe),Mod Mode,MOD TYPE,8,4,8,,"op1.mode, op2.mode, op3.mode, op4.mode"
+2 Harmonisation (synonyme ou retrait de préfixe),Excitation,EXCITE,7,4,5,ambiguïté moyen,"flt.fm.exc, flt.gl.exc, flt.wt.exc, sound.chain.excite"
+2 Harmonisation (synonyme ou retrait de préfixe),N1 Asymmetric Wavefolder,N1 FOLD,6,6,1,,"dst.fm1.type, dst.fm2.type, dst.gl1.type, dst.gl2.type, dst.wt1.type, dst.wt2.type"
+2 Harmonisation (synonyme ou retrait de préfixe),N2 Feedback Waveshaper,N2 FB SHAPER,6,6,1,,"dst.fm1.type, dst.fm2.type, dst.gl1.type, dst.gl2.type, dst.wt1.type, dst.wt2.type"
+2 Harmonisation (synonyme ou retrait de préfixe),Random Hold Rate,S&H RATE,6,1,6,,rnd.hold.rate
+2 Harmonisation (synonyme ou retrait de préfixe),Through-Zero FM,TZFM,5,5,4,,"cross.wt_fmode, op1.mode, op2.mode, op3.mode, op4.mode"
+2 Harmonisation (synonyme ou retrait de préfixe),Random Hold,S&H,4,4,4,,"lfo1.shape, lfo2.shape, lfo3.shape, lfo4.shape"
+2 Harmonisation (synonyme ou retrait de préfixe),Character Profile,CHAR MODE,3,1,3,,wt.char_mode
+2 Harmonisation (synonyme ou retrait de préfixe),F3 Nonlinear,F3 DRIVE,3,3,1,,"flt.fm.type, flt.gl.type, flt.wt.type"
+2 Harmonisation (synonyme ou retrait de préfixe),Clean/Raw,RENDER,2,1,2,,wt.render
+2 Harmonisation (synonyme ou retrait de préfixe),Reference A4,A4 REF,2,1,1,,tune.a4
+2 Harmonisation (synonyme ou retrait de préfixe),Spectral Mutation,MUTATE,2,2,1,,"wt.za.type, wt.zb.type"
+2 Harmonisation (synonyme ou retrait de préfixe),X Boundary,X EDGE,2,1,2,,wt.x_bound
+2 Harmonisation (synonyme ou retrait de préfixe),Y Boundary,Y EDGE,2,1,2,,wt.y_bound
+2 Harmonisation (synonyme ou retrait de préfixe),= Inspector,← INSPECTOR,1,1,1,,eng.mod.from
+2 Harmonisation (synonyme ou retrait de préfixe),Ajouter,+ LINK,1,1,1,,eng.mod.add
+2 Harmonisation (synonyme ou retrait de préfixe),Annuler l'apprentissage,CANCEL,1,1,1,,eng.learn.cancel
+2 Harmonisation (synonyme ou retrait de préfixe),Appliquer la forme,APPLY WAVE,1,1,1,,eng.bank.apply
+2 Harmonisation (synonyme ou retrait de préfixe),BUS / AUDIO,BUS / CROSS AUDIO,1,1,1,,sound.cross.tab.bus
+2 Harmonisation (synonyme ou retrait de préfixe),Effacer WT1,CLEAR WT1,1,1,1,,eng.captures.clear
+2 Harmonisation (synonyme ou retrait de préfixe),Favori,FAVORITE,1,1,1,,eng.state.fav
+2 Harmonisation (synonyme ou retrait de préfixe),LECTURE,READ,1,1,1,,sound.wt.tab.read
+2 Harmonisation (synonyme ou retrait de préfixe),Lever les verrous,CLEAR LOCKS,1,1,1,,eng.rnd.locks
+2 Harmonisation (synonyme ou retrait de préfixe),OP1>OP2,DEPTH,1,1,1,ambiguïté moyen,fm.op1_op2.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP1>OP3,DEPTH,1,1,1,ambiguïté moyen,fm.op1_op3.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP1>OP4,DEPTH,1,1,1,ambiguïté moyen,fm.op1_op4.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP1>self,DEPTH,1,1,1,ambiguïté moyen,fm.op1_op1.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP2>OP1,DEPTH,1,1,1,ambiguïté moyen,fm.op2_op1.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP2>OP3,DEPTH,1,1,1,ambiguïté moyen,fm.op2_op3.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP2>OP4,DEPTH,1,1,1,ambiguïté moyen,fm.op2_op4.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP2>self,DEPTH,1,1,1,ambiguïté moyen,fm.op2_op2.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP3>OP1,DEPTH,1,1,1,ambiguïté moyen,fm.op3_op1.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP3>OP2,DEPTH,1,1,1,ambiguïté moyen,fm.op3_op2.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP3>OP4,DEPTH,1,1,1,ambiguïté moyen,fm.op3_op4.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP3>self,DEPTH,1,1,1,ambiguïté moyen,fm.op3_op3.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP4>OP1,DEPTH,1,1,1,ambiguïté moyen,fm.op4_op1.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP4>OP2,DEPTH,1,1,1,ambiguïté moyen,fm.op4_op2.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP4>OP3,DEPTH,1,1,1,ambiguïté moyen,fm.op4_op3.depth
+2 Harmonisation (synonyme ou retrait de préfixe),OP4>self,DEPTH,1,1,1,ambiguïté moyen,fm.op4_op4.depth
+2 Harmonisation (synonyme ou retrait de préfixe),RESEAU,NETWORK,1,1,1,,perf.monitor.net
+2 Harmonisation (synonyme ou retrait de préfixe),Reprendre,REVERT,1,1,1,,eng.bank.revert
+2 Harmonisation (synonyme ou retrait de préfixe),Retirer,REMOVE,1,1,1,,eng.mod.remove
+2 Harmonisation (synonyme ou retrait de préfixe),SPECTRE,SPECTRUM,1,1,1,,perf.monitor.spectrum
+2 Harmonisation (synonyme ou retrait de préfixe),Saisie,ENTER,1,1,1,,inspector.entry
+2 Harmonisation (synonyme ou retrait de préfixe),Sample Hold,S&H,1,1,1,,wt.char_mode
+2 Harmonisation (synonyme ou retrait de préfixe),Verrou Randomize,LOCK,1,1,1,,inspector.lock
+2 Harmonisation (synonyme ou retrait de préfixe),WT>OP1,DEPTH,1,1,1,ambiguïté moyen,cross.wt_op1.depth
+2 Harmonisation (synonyme ou retrait de préfixe),WT>OP2,DEPTH,1,1,1,ambiguïté moyen,cross.wt_op2.depth
+2 Harmonisation (synonyme ou retrait de préfixe),WT>OP3,DEPTH,1,1,1,ambiguïté moyen,cross.wt_op3.depth
+2 Harmonisation (synonyme ou retrait de préfixe),WT>OP4,DEPTH,1,1,1,ambiguïté moyen,cross.wt_op4.depth
+2 Harmonisation (synonyme ou retrait de préfixe),self,FB,1,1,1,,eng.matrix.self
+3 Format numérique ou unité,1024,1024,6,6,6,,"dst.fm1.s2.fft, dst.fm2.s2.fft, dst.gl1.s2.fft, dst.gl2.s2.fft, dst.wt1.s2.fft, dst.wt2.s2.fft"
+3 Format numérique ou unité,2048,2048,6,6,6,,"dst.fm1.s2.fft, dst.fm2.s2.fft, dst.gl1.s2.fft, dst.gl2.s2.fft, dst.wt1.s2.fft, dst.wt2.s2.fft"
+3 Format numérique ou unité,4096,4096,6,6,6,,"dst.fm1.s2.fft, dst.fm2.s2.fft, dst.gl1.s2.fft, dst.gl2.s2.fft, dst.wt1.s2.fft, dst.wt2.s2.fft"
+3 Format numérique ou unité,512,512,6,6,6,,"dst.fm1.s2.fft, dst.fm2.s2.fft, dst.gl1.s2.fft, dst.gl2.s2.fft, dst.wt1.s2.fft, dst.wt2.s2.fft"
+3 Format numérique ou unité,1/1,1/1,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,1/16,1/16,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,1/16D,1/16D,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,1/16T,1/16T,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,1/2,1/2,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,1/32,1/32,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,1/4,1/4,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,1/4D,1/4D,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,1/4T,1/4T,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,1/8,1/8,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,1/8D,1/8D,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,1/8T,1/8T,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,2/1,2/1,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,4/1,4/1,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+3 Format numérique ou unité,8/1,8/1,4,4,4,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+4 Abréviation,Attack,ATK,52,20,23,ambiguïté moyen,"amp.attack, dst.fm1.y1.attack, dst.fm1.y2.attack, dst.fm2.y1.attack, dst.fm2.y2.attack, dst.gl1.y1.attack"
+4 Abréviation,Release,REL,52,20,23,ambiguïté moyen,"amp.release, dst.fm1.y1.release, dst.fm1.y2.release, dst.fm2.y1.release, dst.fm2.y2.release, dst.gl1.y1.release"
+4 Abréviation,Tempo Sync,SYNC,35,9,22,ambiguïté moyen,"amp.sync, env.aux1.sync, env.aux2.sync, env.fm.sync, env.wt.sync, lfo1.sync"
+4 Abréviation,Feedback,FDBK,24,12,13,ambiguïté moyen,"dst.fm1.d2.fb, dst.fm1.n2.fb, dst.fm2.d2.fb, dst.fm2.n2.fb, dst.gl1.d2.fb, dst.gl1.n2.fb"
+4 Abréviation,Decay,DEC,22,11,17,ambiguïté moyen,"amp.decay, dst.fm1.s2.decay, dst.fm2.s2.decay, dst.gl1.s2.decay, dst.gl2.s2.decay, dst.wt1.s2.decay"
+4 Abréviation,Delay,DLY,22,11,17,ambiguïté moyen,"amp.delay, dst.fm1.n2.delay, dst.fm2.n2.delay, dst.gl1.n2.delay, dst.gl2.n2.delay, dst.wt1.n2.delay"
+4 Abréviation,Damping,DAMP,18,9,10,ambiguïté moyen,"dst.fm1.n2.damp, dst.fm2.n2.damp, dst.gl1.n2.damp, dst.gl2.n2.damp, dst.wt1.n2.damp, dst.wt2.n2.damp"
+4 Abréviation,Resonance,RES,18,9,10,ambiguïté moyen,"dst.fm1.n2.res, dst.fm2.n2.res, dst.gl1.n2.res, dst.gl2.n2.res, dst.wt1.n2.res, dst.wt2.n2.res"
+4 Abréviation,Character,CHAR,17,8,15,ambiguïté moyen,"flt.fm.char, flt.gl.char, flt.wt.char, op1.char, op2.char, op3.char"
+4 Abréviation,Retrigger,RETRIG,14,9,13,,"lfo1.retrig, lfo2.retrig, lfo3.retrig, lfo4.retrig, op1.phase_mode, op2.phase_mode"
+4 Abréviation,Triangle,TRI,14,14,14,,"dst.fm1.s1.carrier, dst.fm2.s1.carrier, dst.gl1.s1.carrier, dst.gl2.s1.carrier, dst.wt1.s1.carrier, dst.wt2.s1.carrier"
+4 Abréviation,Detector,DETECT,12,6,7,ambiguïté moyen,"dst.fm1.y2.detect, dst.fm2.y2.detect, dst.gl1.y2.detect, dst.gl2.y2.detect, dst.wt1.y2.detect, dst.wt2.y2.detect"
+4 Abréviation,FFT Size,FFT,12,6,7,ambiguïté moyen,"dst.fm1.s2.fft, dst.fm2.s2.fft, dst.gl1.s2.fft, dst.gl2.s2.fft, dst.wt1.s2.fft, dst.wt2.s2.fft"
+4 Abréviation,Frequency,FREQ,12,6,7,ambiguïté moyen,"dst.fm1.s1.freq, dst.fm2.s1.freq, dst.gl1.s1.freq, dst.gl2.s1.freq, dst.wt1.s1.freq, dst.wt2.s1.freq"
+4 Abréviation,Phase Drift,DRIFT,12,6,7,ambiguïté moyen,"dst.fm1.s2.drift, dst.fm2.s2.drift, dst.gl1.s2.drift, dst.gl2.s2.drift, dst.wt1.s2.drift, dst.wt2.s2.drift"
+4 Abréviation,Position,POS,12,6,7,ambiguïté moyen,"dst.fm1.d2.pos, dst.fm2.d2.pos, dst.gl1.d2.pos, dst.gl2.d2.pos, dst.wt1.d2.pos, dst.wt2.d2.pos"
+4 Abréviation,Rate Ratio,RATE,12,6,7,ambiguïté moyen,"dst.fm1.d1.rate, dst.fm2.d1.rate, dst.gl1.d1.rate, dst.gl2.d1.rate, dst.wt1.d1.rate, dst.wt2.d1.rate"
+4 Abréviation,Self-Oscillation,SELF OSC,12,6,7,ambiguïté moyen,"dst.fm1.n2.selfosc, dst.fm2.n2.selfosc, dst.gl1.n2.selfosc, dst.gl2.n2.selfosc, dst.wt1.n2.selfosc, dst.wt2.n2.selfosc"
+4 Abréviation,Sensitivity,SENS,12,6,7,ambiguïté moyen,"dst.fm1.y2.sens, dst.fm2.y2.sens, dst.gl1.y2.sens, dst.gl2.y2.sens, dst.wt1.y2.sens, dst.wt2.y2.sens"
+4 Abréviation,Stereo Phase,ST PHASE,12,6,7,ambiguïté moyen,"dst.fm1.s1.stereo, dst.fm2.s1.stereo, dst.gl1.s1.stereo, dst.gl2.s1.stereo, dst.wt1.s1.stereo, dst.wt2.s1.stereo"
+4 Abréviation,Symmetry,SYM,12,6,7,ambiguïté moyen,"dst.fm1.n1.sym, dst.fm2.n1.sym, dst.gl1.n1.sym, dst.gl2.n1.sym, dst.wt1.n1.sym, dst.wt2.n1.sym"
+4 Abréviation,Threshold,THRESH,12,6,7,ambiguïté moyen,"dst.fm1.y1.thresh, dst.fm2.y1.thresh, dst.gl1.y1.thresh, dst.gl2.y1.thresh, dst.wt1.y1.thresh, dst.wt2.y1.thresh"
+4 Abréviation,Transient,TRANS,12,6,7,ambiguïté moyen,"dst.fm1.y1.transient, dst.fm2.y1.transient, dst.gl1.y1.transient, dst.gl2.y1.transient, dst.wt1.y1.transient, dst.wt2.y1.transient"
+4 Abréviation,Level,LVL,10,5,8,ambiguïté moyen,"op1.level, op2.level, op3.level, op4.level, wt.level"
+4 Abréviation,Linear,LIN,10,10,8,,"amp.curve, env.aux1.curve, env.aux2.curve, env.fm.curve, env.wt.curve, wt.interp"
+4 Abréviation,Square,SQR,10,10,10,,"dst.fm1.s1.carrier, dst.fm2.s1.carrier, dst.gl1.s1.carrier, dst.gl2.s1.carrier, dst.wt1.s1.carrier, dst.wt2.s1.carrier"
+4 Abréviation,Sustain,SUS,10,5,10,,"amp.sustain, env.aux1.sustain, env.aux2.sustain, env.fm.sustain, env.wt.sustain"
+4 Abréviation,Trigger,TRIG,10,5,10,,"amp.trigger, env.aux1.trigger, env.aux2.trigger, env.fm.trigger, env.wt.trigger"
+4 Abréviation,Division,DIV,9,4,9,,"lfo1.div, lfo2.div, lfo3.div, lfo4.div"
+4 Abréviation,Mod Coupling,COUPLING,8,4,8,,"op1.ac, op2.ac, op3.ac, op4.ac"
+4 Abréviation,Phase Mode,PH MODE,8,4,8,,"op1.phase_mode, op2.phase_mode, op3.phase_mode, op4.phase_mode"
+4 Abréviation,Waveform,WAVE,8,4,8,,"op1.wave, op2.wave, op3.wave, op4.wave"
+4 Abréviation,Exponential,EXP,7,7,7,,"amp.curve, env.aux1.curve, env.aux2.curve, env.fm.curve, env.wt.curve, wt.za.curve"
+4 Abréviation,Harmonic,HARM,7,7,7,,"flt.fm.modal, flt.gl.modal, flt.wt.modal, op1.wave, op2.wave, op3.wave"
+4 Abréviation,Brightness,BRIGHT,6,3,4,ambiguïté moyen,"flt.fm.bright, flt.gl.bright, flt.wt.bright"
+4 Abréviation,Comb Damping,DAMP,6,3,4,ambiguïté moyen,"flt.fm.comb_damp, flt.gl.comb_damp, flt.wt.comb_damp"
+4 Abréviation,Comb Feedback,FDBK,6,3,4,ambiguïté moyen,"flt.fm.comb_fb, flt.gl.comb_fb, flt.wt.comb_fb"
+4 Abréviation,Controlled,CTRL,6,6,6,,"dst.fm1.d1.mode, dst.fm2.d1.mode, dst.gl1.d1.mode, dst.gl2.d1.mode, dst.wt1.d1.mode, dst.wt2.d1.mode"
+4 Abréviation,D1 Variable Rate Crusher,D1 CRUSH,6,6,1,,"dst.fm1.type, dst.fm2.type, dst.gl1.type, dst.gl2.type, dst.wt1.type, dst.wt2.type"
+4 Abréviation,D2 Glitch Buffer,D2 GLITCH,6,6,1,,"dst.fm1.type, dst.fm2.type, dst.gl1.type, dst.gl2.type, dst.wt1.type, dst.wt2.type"
+4 Abréviation,Excitation Level,EXC LVL,6,3,4,ambiguïté moyen,"flt.fm.exc_level, flt.gl.exc_level, flt.wt.exc_level"
+4 Abréviation,F1 Mode,MODE,6,3,4,ambiguïté moyen,"flt.fm.f1_mode, flt.gl.f1_mode, flt.wt.f1_mode"
+4 Abréviation,F3 Mode,MODE,6,3,4,ambiguïté moyen,"flt.fm.f3_mode, flt.gl.f3_mode, flt.wt.f3_mode"
+4 Abréviation,Inharmonicity,INHARM,6,3,4,ambiguïté moyen,"flt.fm.inharm, flt.gl.inharm, flt.wt.inharm"
+4 Abréviation,Keytrack,KEY,6,3,4,ambiguïté moyen,"flt.fm.key, flt.gl.key, flt.wt.key"
+4 Abréviation,Modal Model,MODEL,6,3,4,ambiguïté moyen,"flt.fm.modal, flt.gl.modal, flt.wt.modal"
+4 Abréviation,Random Smooth Rate,SMOOTH RATE,6,1,6,,rnd.smooth.rate
+4 Abréviation,Regenerative,REGEN,6,6,6,,"dst.fm1.d2.fb_mode, dst.fm2.d2.fb_mode, dst.gl1.d2.fb_mode, dst.gl2.d2.fb_mode, dst.wt1.d2.fb_mode, dst.wt2.d2.fb_mode"
+4 Abréviation,S1 Ring/Frequency Shifter,S1 RING/SHIFT,6,6,1,,"dst.fm1.type, dst.fm2.type, dst.gl1.type, dst.gl2.type, dst.wt1.type, dst.wt2.type"
+4 Abréviation,S2 Spectral Freeze,S2 SPECTRAL,6,6,1,,"dst.fm1.type, dst.fm2.type, dst.gl1.type, dst.gl2.type, dst.wt1.type, dst.wt2.type"
+4 Abréviation,Stereo Spread,SPREAD,6,3,4,ambiguïté moyen,"flt.fm.spread, flt.gl.spread, flt.wt.spread"
+4 Abréviation,Y1 Transient Destroyer,Y1 TRANSIENT,6,6,1,,"dst.fm1.type, dst.fm2.type, dst.gl1.type, dst.gl2.type, dst.wt1.type, dst.wt2.type"
+4 Abréviation,Y2 Envelope Shaper,Y2 ENV SHAPER,6,6,1,,"dst.fm1.type, dst.fm2.type, dst.gl1.type, dst.gl2.type, dst.wt1.type, dst.wt2.type"
+4 Abréviation,Exponential FM,EXP FM,5,5,4,,"cross.wt_fmode, op1.mode, op2.mode, op3.mode, op4.mode"
+4 Abréviation,Linear FM,LIN FM,5,5,4,,"cross.wt_fmode, op1.mode, op2.mode, op3.mode, op4.mode"
+4 Abréviation,Random,RAND,5,5,4,,"op1.phase_mode, op2.phase_mode, op3.phase_mode, op4.phase_mode, wt.phase_mode"
+4 Abréviation,Asymmetric,ASYM,4,4,4,,"op1.wave, op2.wave, op3.wave, op4.wave"
+4 Abréviation,Bus OP1,OP1,4,1,4,,cross.bus.w1
+4 Abréviation,Bus OP2,OP2,4,1,4,,cross.bus.w2
+4 Abréviation,Bus OP3,OP3,4,1,4,,cross.bus.w3
+4 Abréviation,Bus OP4,OP4,4,1,4,,cross.bus.w4
+4 Abréviation,Folded Sine,FOLD SINE,4,4,4,,"op1.wave, op2.wave, op3.wave, op4.wave"
+4 Abréviation,Phase Distorted,PHASE DIST,4,4,4,,"op1.wave, op2.wave, op3.wave, op4.wave"
+4 Abréviation,Random Smooth,SMOOTH,4,4,4,,"lfo1.shape, lfo2.shape, lfo3.shape, lfo4.shape"
+4 Abréviation,Saw Down,SAW DN,4,4,4,,"lfo1.shape, lfo2.shape, lfo3.shape, lfo4.shape"
+4 Abréviation,Dual Mono,DUAL,3,3,3,,"flt.fm.stereo, flt.gl.stereo, flt.wt.stereo"
+4 Abréviation,F1 Multimode,F1 MULTI,3,3,1,,"flt.fm.type, flt.gl.type, flt.wt.type"
+4 Abréviation,Inharmonic,INHARM,3,3,3,,"flt.fm.modal, flt.gl.modal, flt.wt.modal"
+4 Abréviation,Linked,LINK,3,3,3,,"flt.fm.stereo, flt.gl.stereo, flt.wt.stereo"
+4 Abréviation,Bend Down,BEND DN,2,1,1,,voice.bend_down
+4 Abréviation,Harmonic Focus,FOCUS,2,2,1,,"wt.za.type, wt.zb.type"
+4 Abréviation,Harmonic Fold,FOLD,2,2,1,,"wt.za.type, wt.zb.type"
+4 Abréviation,Harmonic Mask,MASK,2,2,1,,"wt.za.type, wt.zb.type"
+4 Abréviation,Harmonic Shift,SHIFT,2,2,1,,"wt.za.type, wt.zb.type"
+4 Abréviation,Harmonic Tilt,TILT,2,2,1,,"wt.za.type, wt.zb.type"
+4 Abréviation,Interpolation,INTERP,2,1,2,,wt.interp
+4 Abréviation,Note Priority,PRIORITY,2,1,1,,voice.priority
+4 Abréviation,Phase Scatter,SCATTER,2,2,1,,"wt.za.type, wt.zb.type"
+4 Abréviation,Phase Warp,WARP,2,2,1,,"wt.za.type, wt.zb.type"
+4 Abréviation,Stepped,STEP,2,2,1,,"wt.x_morph, wt.y_morph"
+4 Abréviation,Sync Source,SYNC SRC,2,1,2,,wt.sync_src
+4 Abréviation,Tune A,A,2,1,1,,tune.pc9
+4 Abréviation,Tune A#,A#,2,1,1,,tune.pc10
+4 Abréviation,Tune B,B,2,1,1,,tune.pc11
+4 Abréviation,Tune C,C,2,1,1,,tune.pc0
+4 Abréviation,Tune C#,C#,2,1,1,,tune.pc1
+4 Abréviation,Tune D,D,2,1,1,,tune.pc2
+4 Abréviation,Tune D#,D#,2,1,1,,tune.pc3
+4 Abréviation,Tune E,E,2,1,1,,tune.pc4
+4 Abréviation,Tune F,F,2,1,1,,tune.pc5
+4 Abréviation,Tune F#,F#,2,1,1,,tune.pc6
+4 Abréviation,Tune G,G,2,1,1,,tune.pc7
+4 Abréviation,Tune G#,G#,2,1,1,,tune.pc8
+4 Abréviation,Velocity,VEL,2,1,2,,amp.velocity
+4 Abréviation,Voice Mode,MODE,2,1,1,,voice.mode
+4 Abréviation,(nom saisi par utilisateur),(nom utilisateur),1,1,1,,perf.macro.name
+4 Abréviation,+ Modulation,+ MOD,1,1,1,,inspector.add
+4 Abréviation,100 %,100%,1,1,1,P3,bar.zoom
+4 Abréviation,Bit Reduce,BIT RED,1,1,1,,wt.char_mode
+4 Abréviation,DESTRUCTION 1 / DESTRUCTION 2,DESTRUCT 1 / 2,1,1,1,,sound.chain.dst
+4 Abréviation,Evolve start,EVOLVE,1,1,1,,eng.rnd.start
+4 Abréviation,FM FEEDBACK,FM FDBK,1,1,1,,perf.fm.feedback
+4 Abréviation,Forward,FWD,1,1,1,,cross.dir
+4 Abréviation,Internal,INT,1,1,1,,wt.sync_src
+4 Abréviation,MIDI Learn,LEARN,1,1,1,,inspector.learn
+4 Abréviation,Normalized,NORM,1,1,1,,cross.bus.mode
+4 Abréviation,PHASE / SYNC,PHASE/SYNC,1,1,1,P3,sound.wt.tab.phase
+4 Abréviation,Phase Quantize,PH QUANT,1,1,1,,wt.char_mode
+4 Abréviation,Quality Normal,QUALITY,1,1,1,,bar.quality
+4 Abréviation,Reverse,REV,1,1,1,,cross.dir
+4 Abréviation,filtrer (source ou destination),Filter source / dest…,1,1,1,,eng.mod.filter
+5 Terme propre à l'architecture,X,WT X,8,4,8,,"op1.wt_x, op2.wt_x, op3.wt_x, op4.wt_x"
+5 Terme propre à l'architecture,Y,WT Y,8,4,8,,"op1.wt_y, op2.wt_y, op3.wt_y, op4.wt_y"
+5 Terme propre à l'architecture,Wavetable,WT,4,4,4,,"op1.wave, op2.wave, op3.wave, op4.wave"
+5 Terme propre à l'architecture,Character Master,FM CHAR,2,1,2,,fm.char_master
+5 Terme propre à l'architecture,OP1 > OP2,OP1>OP2,2,1,2,ambiguïté moyen,fm.op1_op2.depth
+5 Terme propre à l'architecture,OP1 > OP3,OP1>OP3,2,1,2,ambiguïté moyen,fm.op1_op3.depth
+5 Terme propre à l'architecture,OP1 > OP4,OP1>OP4,2,1,2,ambiguïté moyen,fm.op1_op4.depth
+5 Terme propre à l'architecture,OP1 > self,OP1 FB,2,1,2,ambiguïté moyen,fm.op1_op1.depth
+5 Terme propre à l'architecture,OP2 > OP1,OP2>OP1,2,1,2,ambiguïté moyen,fm.op2_op1.depth
+5 Terme propre à l'architecture,OP2 > OP3,OP2>OP3,2,1,2,ambiguïté moyen,fm.op2_op3.depth
+5 Terme propre à l'architecture,OP2 > OP4,OP2>OP4,2,1,2,ambiguïté moyen,fm.op2_op4.depth
+5 Terme propre à l'architecture,OP2 > self,OP2 FB,2,1,2,ambiguïté moyen,fm.op2_op2.depth
+5 Terme propre à l'architecture,OP3 > OP1,OP3>OP1,2,1,2,ambiguïté moyen,fm.op3_op1.depth
+5 Terme propre à l'architecture,OP3 > OP2,OP3>OP2,2,1,2,ambiguïté moyen,fm.op3_op2.depth
+5 Terme propre à l'architecture,OP3 > OP4,OP3>OP4,2,1,2,ambiguïté moyen,fm.op3_op4.depth
+5 Terme propre à l'architecture,OP3 > self,OP3 FB,2,1,2,ambiguïté moyen,fm.op3_op3.depth
+5 Terme propre à l'architecture,OP4 > OP1,OP4>OP1,2,1,2,ambiguïté moyen,fm.op4_op1.depth
+5 Terme propre à l'architecture,OP4 > OP2,OP4>OP2,2,1,2,ambiguïté moyen,fm.op4_op2.depth
+5 Terme propre à l'architecture,OP4 > OP3,OP4>OP3,2,1,2,ambiguïté moyen,fm.op4_op3.depth
+5 Terme propre à l'architecture,OP4 > self,OP4 FB,2,1,2,ambiguïté moyen,fm.op4_op4.depth
+5 Terme propre à l'architecture,WT>OP1,>OP1,2,1,2,ambiguïté moyen,cross.wt_op1.depth
+5 Terme propre à l'architecture,WT>OP2,>OP2,2,1,2,ambiguïté moyen,cross.wt_op2.depth
+5 Terme propre à l'architecture,WT>OP3,>OP3,2,1,2,ambiguïté moyen,cross.wt_op3.depth
+5 Terme propre à l'architecture,WT>OP4,>OP4,2,1,2,ambiguïté moyen,cross.wt_op4.depth
+6 Décision fonctionnelle,Enregistrer,SAVE…,1,1,1,,bar.save
+6 Décision fonctionnelle,MODULATION,MOD,1,1,1,,sound.tab.mod
+6 Décision fonctionnelle,Ouvrir,PRESETS,1,1,1,,bar.open
+6 Décision fonctionnelle,REFUS,DENIED,1,1,1,,state.refused
+6 Décision fonctionnelle,StableID,ID,1,1,1,P3,inspector.stableid
+6 Décision fonctionnelle,absente / ajout : D (T2),OFF · ADD: D,1,1,1,,eng.matrix.preview
+6 Décision fonctionnelle,bip,(aucune) −1…+1,1,1,1,,units.bip
+6 Décision fonctionnelle,cadences C A,"RATES: CONTROL, AUDIO",1,1,1,,inspector.cadence
+6 Décision fonctionnelle,lin,(aucune) 0–1,1,1,1,,units.lin
+6 Décision fonctionnelle,plage … / défaut …,RANGE · UNIT · DEFAULT,1,1,1,,inspector.range
+6 Décision fonctionnelle,pos,(aucune) 0–1,1,1,1,,units.pos
+7 Exception (inchangé),RMS,RMS,6,6,6,,"dst.fm1.y2.detect, dst.fm2.y2.detect, dst.gl1.y2.detect, dst.gl2.y2.detect, dst.wt1.y2.detect, dst.wt2.y2.detect"
+7 Exception (inchangé),AC,AC,4,4,4,,"op1.ac, op2.ac, op3.ac, op4.ac"
+7 Exception (inchangé),DC,DC,4,4,4,,"op1.ac, op2.ac, op3.ac, op4.ac"
+7 Exception (inchangé),PM,PM,4,4,4,,"op1.mode, op2.mode, op3.mode, op4.mode"
+7 Exception (inchangé),WT,WT,4,4,4,,"op1.sync, op2.sync, op3.sync, op4.sync"
+7 Exception (inchangé),BP,BP,3,3,3,,"flt.fm.f3_mode, flt.gl.f3_mode, flt.wt.f3_mode"
+7 Exception (inchangé),BP12,BP12,3,3,3,,"flt.fm.f1_mode, flt.gl.f1_mode, flt.wt.f1_mode"
+7 Exception (inchangé),BP24,BP24,3,3,3,,"flt.fm.f1_mode, flt.gl.f1_mode, flt.wt.f1_mode"
+7 Exception (inchangé),HP,HP,3,3,3,,"flt.fm.f3_mode, flt.gl.f3_mode, flt.wt.f3_mode"
+7 Exception (inchangé),HP12,HP12,3,3,3,,"flt.fm.f1_mode, flt.gl.f1_mode, flt.wt.f1_mode"
+7 Exception (inchangé),HP24,HP24,3,3,3,,"flt.fm.f1_mode, flt.gl.f1_mode, flt.wt.f1_mode"
+7 Exception (inchangé),LP,LP,3,3,3,,"flt.fm.f3_mode, flt.gl.f3_mode, flt.wt.f3_mode"
+7 Exception (inchangé),LP12,LP12,3,3,3,,"flt.fm.f1_mode, flt.gl.f1_mode, flt.wt.f1_mode"
+7 Exception (inchangé),LP24,LP24,3,3,3,,"flt.fm.f1_mode, flt.gl.f1_mode, flt.wt.f1_mode"
+7 Exception (inchangé),FM INDEX,FM INDEX,2,2,2,,"fm.op2_op1.depth, perf.fm.index"
+7 Exception (inchangé),DIRECT,DIRECT,1,1,1,,sound.cross.tab.direct
+7 Exception (inchangé),ENGINEERING,ENGINEERING,1,1,1,P3,space.engineering
+7 Exception (inchangé),FM>WT,FM>WT,1,1,1,,cross.audio.am_dir
+7 Exception (inchangé),MUTATE,MUTATE,1,1,1,,eng.rnd.mutate
+7 Exception (inchangé),OP1,OP1,1,1,1,,wt.sync_src
+7 Exception (inchangé),OP2,OP2,1,1,1,,wt.sync_src
+7 Exception (inchangé),OP3,OP3,1,1,1,,wt.sync_src
+7 Exception (inchangé),OP4,OP4,1,1,1,,wt.sync_src
+7 Exception (inchangé),PERFORMANCE,PERFORMANCE,1,1,1,P3,space.performance
+7 Exception (inchangé),RANDOMIZE,RANDOMIZE,1,1,1,,eng.rnd.random
+7 Exception (inchangé),SCOPE,SCOPE,1,1,1,,perf.monitor.scope
+7 Exception (inchangé),SOUND DESIGN,SOUND DESIGN,1,1,1,P3,space.sound
+7 Exception (inchangé),WT>FM,WT>FM,1,1,1,,cross.audio.am_dir
+7 Exception (inchangé),XY,XY,1,1,1,,perf.monitor.xy

@@ -1,0 +1,7 @@
+workflow      : aucun (campagne locale, poste de developpement)
+sha teste     : 11c4a0a (arbre de travail identique au contenu de ce commit au moment de l'execution ; code de production ui/ identique a 2717e32)
+plateforme    : Windows 11, Direct2D (VIS-01, echelle 2) ; rendu logiciel JUCE pour les comparaisons HUD-CTX
+configuration : Release, Ninja, MSVC 2022, JUCE 9.0.6
+references    : captures R1 historiques B1-R1-FINAL-ARTISTIC-REFINEMENT/CAPTURES/windows (bandeau 50cc8aa) ; tests/expected_results.txt et known_failures.txt
+date          : 2026-11-28
+resultat      : VIS-01 84 cas (IDENTIQUE 24, TEXTE DE VALEUR 44, STRUCTURE IDENTIQUE 12, ETAT DU RENDU 1, DONNEE NON EQUIVALENTE 3, DIFFERENTE 0), controles 10/10 ; barriere PASS (99 criteres, AUT-02 connu), HUD-CTX PASS

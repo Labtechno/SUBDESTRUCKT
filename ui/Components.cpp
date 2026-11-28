@@ -1450,13 +1450,35 @@ bool sameRows(const std::vector<sbd::r2::DisplayData::Row>& a, const std::vector
     if (a[i].key != b[i].key || a[i].value != b[i].value || a[i].level != b[i].level || a[i].led != b[i].led || a[i].colour != b[i].colour) return false;
   return true;
 }
+bool sameRow(const sbd::r2::DisplayData::Row& a, const sbd::r2::DisplayData::Row& b) {
+  return a.key == b.key && a.value == b.value && a.level == b.level && a.led == b.led && a.colour == b.colour;
+}
 }  // namespace
 
 void HudDisplay::setData(sbd::r2::DisplayData d) {
   d.demo = false;  // production : jamais DEMO DATA
-  const bool same = d.title == data_.title && d.source == data_.source && d.value == data_.value && d.unit == data_.unit && d.measure == data_.measure &&
-                    d.alert == data_.alert && d.peakL == data_.peakL && d.peakR == data_.peakR && d.holdL == data_.holdL && d.holdR == data_.holdR &&
-                    d.samples == data_.samples && d.spectrumDb == data_.spectrumDb && sameRows(d.rows, data_.rows);
+  const bool sameHead = d.title == data_.title && d.source == data_.source && d.value == data_.value && d.unit == data_.unit &&
+                        d.measure == data_.measure && d.alert == data_.alert && d.peakL == data_.peakL && d.peakR == data_.peakR &&
+                        d.holdL == data_.holdL && d.holdR == data_.holdR && d.samples == data_.samples && d.spectrumDb == data_.spectrumDb;
+  const bool same = sameHead && sameRows(d.rows, data_.rows);
+  const bool rowsOnly = sameHead && !same && d.rows.size() == data_.rows.size() &&
+                        (variant_ == sbd::r2::HudVariant::Diagnostic || variant_ == sbd::r2::HudVariant::Autonomy);
+  if (rowsOnly) {
+    // CE-B2-06 : seules les lignes modifiées sont invalidées (un panneau pleine page n'est pas repeint en entier à 30 Hz
+    // quand une seule mesure change). Géométrie des lignes = celle du peintre (paintHud > mountChrome > r1Rows) ; la
+    // bande invalidée couvre la ligne, son filet et l'anticrénelage : rendu identique à un repeint complet.
+    const auto in = getLocalBounds().toFloat().reduced(1.0f).reduced(4.0f).reduced(11.0f, 8.0f).withTrimmedTop(26.0f).withTrimmedBottom(18.0f);
+    const float rh = std::max(15.0f, std::min(20.0f, in.getHeight() / static_cast<float>(std::max<size_t>(1, d.rows.size()))));
+    juce::RectangleList<int> dirty;
+    for (size_t i = 0; i < d.rows.size(); ++i)
+      if (!sameRow(d.rows[i], data_.rows[i])) {
+        const float y = in.getY() + rh * static_cast<float>(i);
+        dirty.add(juce::Rectangle<int>(0, static_cast<int>(std::floor(y)) - 2, getWidth(), static_cast<int>(std::ceil(rh)) + 5));
+      }
+    data_ = std::move(d);
+    for (const auto& r : dirty) repaint(r);
+    return;
+  }
   data_ = std::move(d);
   if (!same) repaint();  // aucune invalidation quand les données publiées n'ont pas changé
 }

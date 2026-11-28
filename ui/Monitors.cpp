@@ -118,12 +118,19 @@ void XYView::paint(juce::Graphics& g) {
 
 void NetworkView::refresh() {
   if (!isVisible()) return;
-  routes_ = proc_.currentRoutes();
+  auto routes = proc_.currentRoutes();
   auto& t = proc_.telemetry();
+  std::array<float, kMaxRoutes> depth{}, gain{};
   for (int s = 0; s < kMaxRoutes; ++s) {
-    depth_[static_cast<size_t>(s)] = t.effectiveDepth[static_cast<size_t>(s)].load();
-    gain_[static_cast<size_t>(s)] = t.edgeGain[static_cast<size_t>(s)].load();
+    depth[static_cast<size_t>(s)] = t.effectiveDepth[static_cast<size_t>(s)].load();
+    gain[static_cast<size_t>(s)] = t.edgeGain[static_cast<size_t>(s)].load();
   }
+  // repeint conditionnel (CE-B2-06, GS-03) : le panneau pleine page n'est invalidé que si le graphe ou une grandeur affichée
+  // change (paint ne lit que routes_, depth_ et gain_) ; rendu identique, aucun repeint à 30 Hz au repos
+  if (routes == routes_ && depth == depth_ && gain == gain_) return;
+  routes_ = std::move(routes);
+  depth_ = depth;
+  gain_ = gain;
   repaint();
 }
 

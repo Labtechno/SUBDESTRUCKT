@@ -284,5 +284,6 @@ wrapper EC01-EC02-FIX
 wrapper EC03-FIX
 wrapper HUD-DATA
 wrapper HUD-REPAINT
+wrapper HUD-REPAINT-PANELS
 wrapper MON-SEL
 wrapper HUD-CTX

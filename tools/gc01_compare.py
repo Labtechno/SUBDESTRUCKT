@@ -10,10 +10,13 @@ NON CONCLUANT (bruit VM) : ni PASS ni ÉCHEC, mesure physique requise.
 
 Version 2 (2026-11-28) : GS-06 couvre GP-06 (redimensionnement) ET GP-07 (glisser d'un NEXUS), comme le protocole
 (B2-GRAPHICS-PERFORMANCE-PROTOCOL.md §5 : « GP-06 et GP-07 ») ; la version 1 (verdicts des runs 7 à 13) ne jugeait que GP-07.
+Version 3 (2026-11-28) : GS-07 est jugé sur le temps par bloc éditeur fermé (`editeur-ferme-apres-ouverture-bloc`, p99) ;
+les versions 1 et 2 retenaient la pire série `editeur-ferme*`, dont la série d'information `...-retard-reveil-info`
+(retard de réveil, information seulement, README GC-01 §1 bis) : leurs verdicts GS-07 ne sont pas valables.
 
 Usage : py -3.11 tools/gc01_compare.py <dossier du run> [<csv de sortie>] [--aa=<dossier A/A>]
 """
-VERSION = 'gc01_compare v2 (GS-06 = GP-06 + GP-07)'
+VERSION = 'gc01_compare v3 (GS-06 = GP-06 + GP-07 ; GS-07 = temps par bloc editeur ferme, series -info exclues)'
 import csv, glob, pathlib, statistics, sys
 
 aa_dir = next((pathlib.Path(a.split('=', 1)[1]) for a in sys.argv[1:] if a.startswith('--aa=')), None)
@@ -72,7 +75,7 @@ verdicts.append(('GS-05', 'surcout memoire editeur <= 1,25 x ref ; croissance se
                  bool(sur) and sur[0][5] is not None and sur[0][5] <= 1.25 and bool(half) and half[0][4] <= half[0][3] + 1.0))
 w = max([x for x in (worst('GP-07', 'p95'), worst('GP-06', 'p95', lambda s: not s.endswith('-info'))) if x], key=lambda x: x[5], default=None)
 verdicts.append(('GS-06 (comparatif)', 'GP-06 et GP-07 p95 interaction <= 1,5 x ref ; objectif 16,7 ms : M3 physique', w, w and w[5] <= 1.5))
-w2 = worst('GP-04', 'p99', lambda s: s.startswith('editeur-ferme'))
+w2 = worst('GP-04', 'p99', lambda s: s.startswith('editeur-ferme') and s.endswith('-bloc'))
 verdicts.append(('GS-07', 'editeur ferme : p99 bloc <= 1,05 x ref', w2, w2 and w2[5] <= 1.05))
 
 LIMITS = {'GS-01': 1.5, 'GS-02 (comparatif)': 1.5, 'GS-04': 1.05, 'GS-05': 1.25, 'GS-06 (comparatif)': 1.5, 'GS-07': 1.05}
