@@ -133,3 +133,14 @@ Aucun de ces écarts n'est clos par simple transfert à un autre lot.
 | GS-06 | Outil de verdict v2 (GP-06 et GP-07). Run 13 : PASS (v2) ; analyse d'appariement : redimensionnement 1080 × 700 non concluant. Pas de dépassement reproductible. |
 | GS-05 | PASS (×1,22 pour une limite de ×1,25), en hausse de 18 à 20 Mo depuis le jalon HUD ; cause non établie (non reproduite sous Windows). À surveiller. |
 | VIS-01 | Compteurs réconciliés par famille et par plateforme (B2-03-REPORT §9.4). Correction : la synthèse §8 annonçait « NEXUS 41 cas » ; il y a **42** cas NEXUS (3 identiques, 35 texte de valeur sous Windows et 36 sous macOS, 1 état du rendu sous Windows, 3 exclus pour données non équivalentes). |
+
+## Mise à jour DB2-12 et validation B2-04 (2026-11-28, 21 h 49)
+
+Texte normatif : [B2-00-ADDENDUM-B2-04-APPLICATION.md](B2-00-ADDENDUM-B2-04-APPLICATION.md).
+
+| Écart | État |
+|---|---|
+| **EC-26** | **Arbitré (DB2-12 = A)** : réserve acceptée sur ENG-0, ENG-3 et ENG-8, rendu à froid seulement ; GS-01 reste ÉCHEC (risque accepté, pas un PASS). Borne GS-01-ABS ≤ 33 ms sur M3 (B2-07). Sortie à R2-E : surface des montures bornée ou GS-01 PASS, sinon nouvel arbitrage. Bascule sur B si la hausse mémoire est attribuée aux montures. Ouvert jusqu'à sa clôture en R2-E |
+| GS-05 | Origine de la hausse de 18 à 20 Mo à établir sur macOS (clause A-4) |
+| EC-21, EC-23, EC-24, EC-22 | Réévalués après l'application de B2-04 (nouvelle mesure CE-B2-09) |
+| EC-25 | Inchangé : contrainte structurelle de la barre (R2-C) |

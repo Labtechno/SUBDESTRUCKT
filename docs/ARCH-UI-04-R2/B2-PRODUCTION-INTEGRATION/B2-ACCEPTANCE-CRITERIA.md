@@ -140,3 +140,13 @@ NX-CC, NC-G et NC-STATES sont des tests permanents (DB2-10, DB2-11).
 |---|---|---|---|
 | HUD-STRUCT | VIS-01, planches historiques 05a et 05b : chaque variante HUD intégrée (Numeric, Scope, Spectrum, Meter, Autonomy, Diagnostic), rendue par le composant de production avec les mêmes données de démonstration (banc isolé), est identique au pixel près à la référence R1 hors de la seule rangée de pastilles de l'en-tête (DEMO DATA, jamais affichée en production) | O | AUTO |
 | HUD-CTX | Chaque afficheur HUD de production visible, rendu dans l'éditeur réel aux zooms 75, 100 et 150 %, est identique pixel pour pixel à son rendu propre sur toute sa surface opaque, et entièrement dans la fenêtre | O | AUTO |
+
+## Addendum DB2-12 et application B2-04 (2026-11-28, enregistré avant mesure)
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| GS-01-ABS | Sur M3 physique : rendu complet de ENG-0, ENG-3 et ENG-8 à 75, 100 et 150 %, méthode GP-01 (banc v3, échelle 2), médiane ≤ 33 ms (DB2-12, clause A-2) | O | PHYS (B2-07) |
+| P1-APPLY | Chaque occurrence P1 (324) affiche son libellé validé ; aucune occurrence P2/P3 ne change à cette étape ; noms hôtes, StableID, valeurs et indices d'options inchangés | O | AUTO |
+| B204-APPLY | Après application : chaque occurrence affiche le libellé validé par D-1 à D-8, avec les amendements de l'addendum (§4) ; table générée ↔ composants en bijection (NAM-03) ; aucun libellé tronqué (UI04-CLIP, NAM-08) | O | AUTO |
+| Z-NAMES | Les 16 options de type Z affichent leur nom complet (HARMONIC FOLD… PHASE SCATTER), mesuré dans le gabarit de production ; sinon arrêt ciblé, sans abréviation ni réduction | O | AUTO |
+| M1-APPLY | Les 211 littéraux de M-1 sont remplacés par leur proposition validée, avec les deux harmonisations ; aucun littéral français affiché hors exceptions documentées ; les tests qui vérifient une chaîne sont mis à jour sans changement de critère | O | AUTO + AUDIT |

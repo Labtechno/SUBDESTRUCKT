@@ -657,3 +657,9 @@ Lots proposés : [B2-04/B2-04-PREPARATION.md](B2-04/B2-04-PREPARATION.md) §6.
 
 Voir [GC01/README.md](GC01/README.md) §10 et §11 : GS-01 en dépassement reproductible (EC-26, **DB2-12**) ; GS-02, GS-03
 et GS-05 PASS ; GS-06 sans dépassement reproductible ; GS-04 et GS-07 non concluants sur VM (M3 physique).
+
+## 10. Verdict (2026-11-28, 21 h 49)
+
+**B2-03 : GO technique avec réserves.** DB2-12 = A (réserve GS-01 acceptée sur ENG-0, ENG-3 et ENG-8, rendu à froid) ;
+CL-01 à CL-09 satisfaits, CL-08 par l'arbitrage. Tableau des critères, preuves et limites du verdict :
+[B2-00-ADDENDUM-B2-04-APPLICATION.md](B2-00-ADDENDUM-B2-04-APPLICATION.md) §2 et §3.

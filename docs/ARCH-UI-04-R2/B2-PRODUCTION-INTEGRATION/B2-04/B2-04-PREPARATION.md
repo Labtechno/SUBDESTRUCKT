@@ -1,5 +1,10 @@
 # ARCH-UI-04-R2-B2-04 — nomenclature et typographie : préparation (validation groupée P2/P3 et microcopie)
 
+> **Validé le 2026-11-28 (21 h 49), avec trois amendements** : noms complets des 16 options de type Z, `WT→FM` /
+> `FM→WT`, harmonisations M-1. Texte normatif :
+> [B2-00-ADDENDUM-B2-04-APPLICATION.md](../B2-00-ADDENDUM-B2-04-APPLICATION.md) §4. Le présent document reste la
+> préparation soumise ; ses recommandations s'appliquent sauf amendement.
+
 Date : 2026-11-28. Cadre : [B2-00-ADDENDUM-B2-04.md](../B2-00-ADDENDUM-B2-04.md) §9. Document de **préparation** :
 
 - aucune proposition P2/P3 ni aucune microcopie n'est appliquée ;

@@ -153,7 +153,12 @@ tiendraient sans l'icône. Les autres gardent le rendu 0.4.1 (titane 0.4.1).
 **Recommandation : (A)**, réexaminée après B2-04. L'option B affaiblit une distinction de fonction (action ou bascule)
 pour un gain esthétique.
 
-## DB2-12 — Coût des montures HUD pleine page et seuil GS-01 : **À ARBITRER** (bloque la clôture B2-03, CL-08)
+## DB2-12 — Coût des montures HUD pleine page et seuil GS-01 : **VALIDÉ, option A avec quatre clauses** (2026-11-28)
+
+Décision du propriétaire (« GO pour toutes les recommandations » de la contre-expertise) : réserve acceptée sur ENG-0,
+ENG-3 et ENG-8, rendu à froid seulement ; borne GS-01-ABS ≤ 33 ms sur M3 (B2-07) ; sortie à R2-E ; bascule sur B
+approuvée d'avance si la hausse mémoire est attribuée aux grandes montures. Texte normatif :
+[B2-00-ADDENDUM-B2-04-APPLICATION.md](B2-00-ADDENDUM-B2-04-APPLICATION.md) §2. Le dossier soumis est conservé ci-dessous.
 
 **Constat.** Depuis le jalon HUD (`1b77a3e`), GS-01 est en **dépassement reproductible** sur trois vues ENGINEERING,
 aux trois zooms. Chaque exécution intégrée dépasse chaque exécution de référence (runs 12 et 13 ; campagne ciblée :

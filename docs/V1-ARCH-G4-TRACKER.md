@@ -217,6 +217,11 @@ DB2-01 à DB2-07. Contradiction normative relevée et soumise (non tranchée) : 
 (`V1-PLATFORM-REQUIREMENTS.md`, révision validée du 2026-11-25). *Tranchée depuis : DB2-01 = C, M3 de base minimum
 officiel (§3terdecies, `R2-DECISION-REGISTER.md` §3 quinquies).*
 
+### 3quattuordecies. R2-B2-03 et R2-B2-04 (2026-11-28, avant toute mesure)
+Critères des jalons B2-03 (PLAS-Z, NX-CC, NC-G, TRK-*, HUD-*, PANIC-*), de clôture (CL-01 à CL-09) et de l'application
+B2-04 (P1-APPLY, B204-APPLY, Z-NAMES, M1-APPLY), ainsi que la borne **GS-01-ABS ≤ 33 ms** sur M3 (DB2-12) : addenda de
+`B2-PRODUCTION-INTEGRATION/B2-ACCEPTANCE-CRITERIA.md`. Seuils GS-01 à GS-07 inchangés.
+
 ## 4. Matrice d'exigences P0/P1
 Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED = 0, sur les **50** exigences (BLOCKED compris). L'ancienne pondération ARCH-G4 (sur les lignes non bloquées) est conservée au rapport ARCH-G4.
 | # | Exigence | Lot | Statut | CI |
@@ -352,75 +357,74 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-28 | ARCH-UI-04-R2-B2-03.6 : **PANIC** en touche de sûreté R1 (contraste 4,76:1 sur la surface rendue) ; PANIC-CON, PANIC-SAFE ; synthèse B2-03 | 2717e32 | barrière PASS (98 critères) ; VIS-01 0 DIFFÉRENTE / 72 |
 | 2026-11-28 | ARCH-UI-04-R2-B2 : consignation **DB2-10 = A**, **DB2-11 = A**, **CE-B2-09 à CE-B2-12** ; critères de clôture B2-03 ; cadre B2-04 | (ce commit) | documentaire |
 | 2026-11-28 | Passation stratégique (rôle de ChatGPT repris par Claude) : constitution [`PROJECT-GOVERNANCE.md`](PROJECT-GOVERNANCE.md) ; résumés de reprise corrigés (§1, §6, backlog, B-05), registre des décisions §5, index B2 | (ce commit) | documentaire ; `git diff d2d08ac -- source/` vide et `plugin/` inchangé au HEAD `269c045` |
+| 2026-11-28 | Session d'exécution : intégrité des preuves (CE-B2-12), campagne GC-01 ciblée (CE-B2-10), verdicts runs 12 et 13 | 4fcde66 | CI de production 72 SUCCESS ; GS-01 en dépassement reproductible depuis le jalon HUD (EC-26) |
+| 2026-11-28 | Session d'exécution : preuves structurelles HUD (CE-B2-11), HUD-STRUCT et HUD-CTX | 11c4a0a | CI de production 73 SUCCESS |
+| 2026-11-28 | Session d'exécution : repeint conditionnel des panneaux HUD pleine page, PB-01a déterministe, GC-01 v3 (GS-07 sur le temps par bloc) ; commit non atomique, il contient aussi la préparation B2-04 et la consolidation B2-03 | b5552a5 | **Code final B2-03** : CI de production 74, preuves 16, laboratoire 17 SUCCESS ; barrière 100 critères |
+| 2026-11-28 | Session d'exécution : campagne ciblée (run 14), verdicts v3, index des preuves ; CI finale, HUD macOS, GC-01 runs 15 et 16 | b01723c, 080364b | documentaire ; dossier DB2-12 soumis |
+| 2026-11-28 | Décisions du propriétaire : écrivain unique, **DB2-12 = A** (quatre clauses), **B2-03 GO technique avec réserves**, validation groupée B2-04 avec trois amendements ; critères GS-01-ABS, P1-APPLY, B204-APPLY, Z-NAMES, M1-APPLY enregistrés avant mesure | (ce commit) | documentaire, `B2-00-ADDENDUM-B2-04-APPLICATION.md` |
 
 ## 6. État de reprise et prochaine action
-Seule synthèse opérationnelle à jour (2026-11-28, HEAD distant `269c045`). Les paragraphes antérieurs de ce suivi sont
+Seule synthèse opérationnelle à jour (2026-11-28, après `080364b`). Les paragraphes antérieurs de ce suivi sont
 historiques. Gouvernance : [`PROJECT-GOVERNANCE.md`](PROJECT-GOVERNANCE.md). Norme du lot en cours :
-[`B2-00-ADDENDUM-B2-04.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04.md), qui complète les addenda
-B2-00 et B2-03.
+[`B2-00-ADDENDUM-B2-04-APPLICATION.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04-APPLICATION.md),
+qui complète les addenda B2-00, B2-03 et B2-04.
 
-**Écrivain de la branche : arbitrage demandé.** Le 2026-11-28 à partir de 20 h 30 (Paris), deux sessions Claude ont écrit
-sur la branche : la session de passation (ce commit) et la session d'exécution R2-B2 (`4fcde66`, campagne GC-01 en
-cours). C'est contraire à la règle « un agent, une branche » (`R2-EXECUTION-PLAN.md`, `PROJECT-GOVERNANCE.md` §1). Le
-propriétaire doit désigner l'écrivain unique. D'ici là, aucune écriture concurrente sur les mêmes fichiers.
+**Écrivain unique** (décision du propriétaire, 2026-11-28, 21 h 49) : la session de passation. La session d'exécution
+s'est arrêtée à `080364b`, dépôt propre. Avant chaque écriture : HEAD distant et workflows en cours vérifiés.
 
 | Lot | État |
 |---|---|
-| DSP FINAL LOCK 0.4.1 (`d2d08ac`) | Validé ; `git diff d2d08ac -- source/` vide, `plugin/` inchangé (vérifié au HEAD `269c045`) |
+| DSP FINAL LOCK 0.4.1 (`d2d08ac`) | Validé ; `git diff d2d08ac -- source/` vide, `plugin/` inchangé (vérifié au HEAD `080364b`) |
 | ARCH-UI-04-R1 | GO technique avec réserves |
 | R2-A | Référentiel documentaire validé |
 | R2-B1 / R2-B1-R1 | GO technique / **GO FINAL** (AR-15 PASS) ; Design System R1 gelé |
 | R2-B2-00 / B2-01 / B2-02 | GO / GO technique / GO technique avec réserves GC-01 |
-| **R2-B2-03** | Six familles intégrées (`2717e32` : CI de production 71 SUCCESS ; barrière macOS PASS, 98 critères, AUT-02 connu ; VIS-01 macOS 0 DIFFÉRENTE sur 72 cas). **Clôture non prononcée** : CL-08 non satisfait (GS-01, ci-dessous) ; CL-05 incomplet (preuve structurelle HUD, CE-B2-11) |
-| R2-B2-04 | Préparation documentaire autorisée. Application P1 (324 occurrences validées) après la barrière B2-03. Les 1 890 autres occurrences ne sont jamais appliquées sans validation groupée |
-| R2-B2-05 à 08 | Selon mission ; B2-08 = validation finale |
+| **R2-B2-03** | **GO technique avec réserves** (2026-11-28). Code final `b5552a5` : CI de production 74 SUCCESS ; barrière macOS PASS, 100 critères, AUT-02 connu ; VIS-01 macOS 0 DIFFÉRENTE sur 84 cas, dont 12 HUD « structure identique ». CL-01 à CL-09 satisfaits, CL-08 par DB2-12 |
+| **R2-B2-04** | Validation groupée obtenue (D-1 à D-8, M-1, trois amendements). **Application en cours** : P1, puis P2/P3, puis M-1, puis mesure CE-B2-09 |
+| R2-B2-05 à 08 | Accessibilité, télémétrie, performances (dont M3), validation finale ; selon mission |
 | R2-C, R2-D, R2-E, R2-F, ARCH-UI-05, ARCH-UI-06 | **Non autorisés** |
 
-**GC-01 sur l'état final B2-03** (preuves macOS runs 12 `1b77a3e` et 13 `2717e32`, VM non certifiante ;
-[`GC01/README.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/README.md) §10) :
+**DB2-12 = A** (réserve acceptée, quatre clauses) :
 
-- **GS-01 : ÉCHEC reproductible** depuis le jalon HUD (absent au run 11). ENG-8 DIAGNOSTICS ×6,1 à ×8,1 ; ENG-3 BANK LAB
-  ×2,8 ; ENG-0 FM NETWORK ×2,1 à ×2,6. Cause établie par la session d'exécution : monture HUD (`draw::hudFrame`) peinte sur
-  des panneaux pleine page. Arbitrage **DB2-12** en préparation.
-- GS-06 : PASS au run 13 (outil v2 ; pire cas GP-06, redimensionnement, ×1,49 pour une limite de ×1,5).
-- GS-02, GS-03, GS-05 : PASS au run 13. GS-05 est à ×1,22 pour une limite de ×1,25 (+18 à 20 Mo depuis le jalon HUD, cause
-  non établie) : à surveiller.
-- GS-04 : NON CONCLUANT (VM).
-- **GS-07 : NON CONCLUANT.** Le « PASS » du run 13 publié par `tools/gc01_compare.py` (v1 et v2) est calculé sur la série
-  d'information `editeur-ferme-apres-ouverture-retard-reveil-info`. C'est le retard de réveil, « pour information
-  seulement » (README GC-01 §1 bis), pas le temps par bloc éditeur fermé qu'exige GS-07. L'outil doit exclure les séries
-  `-info` de GS-07. GS-04 et GS-07 restent soumis à la mesure physique M3 (CE-B2-06, CE-B2-10).
-- Campagne ciblée CE-B2-10 : lancée par `4fcde66` (preuves macOS run 14), résultats attendus.
-- **Risque non couvert par GC-01** (analyse statique de la passation, non mesuré). GP-02 ne mesure que le rafraîchissement
-  de PERFORMANCE. Or deux panneaux pleine page sont repeints au rythme de l'éditeur (30 Hz) :
-  - `NetworkView::refresh()` (ENG-0 et moniteur Réseau) invalide tout le panneau à chaque tick, même sans changement de
-    donnée. C'était déjà le cas en 0.4.1, mais la peinture était presque gratuite avant la monture R1 ;
-  - le HUD DIAGNOSTICS (ENG-8) est repeint en entier dès qu'une ligne change. La charge CPU du dernier bloc change
-    presque à chaque tick quand l'audio tourne.
+- GS-01 reste ÉCHEC sur ENG-0, ENG-3 et ENG-8, pour le seul rendu à froid ;
+- borne **GS-01-ABS ≤ 33 ms** sur M3 (B2-07) ;
+- sortie à R2-E ;
+- bascule sur B approuvée d'avance si la hausse mémoire est attribuée aux grandes montures.
 
-  Sur la VM, une peinture complète d'ENG-8 (environ 50 ms) dépasse la période de 33 ms. Le fil de messages, qui est le
-  fil principal de l'hôte sous macOS, saturerait donc tant que ces onglets sont affichés. Correctifs techniques
-  identiques au pixel près, sans arbitrage : repeint conditionnel du réseau et invalidation limitée aux lignes modifiées.
-  Ils sont à prouver par test (extension de HUD-REPAINT), indépendamment de DB2-12.
+Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (HUD-REPAINT-PANELS).
+
+**GC-01** (outil v3 ; [`GC01/README.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/README.md) §10 à §13) :
+
+- GS-01 : ÉCHEC reproductible limité aux trois vues de la réserve (campagne ciblée du run 14 : 8 séries).
+- GS-02, GS-03 et GS-05 : PASS.
+- GS-05 à ×1,245 pour une limite de ×1,25 : environ 111 Mo stables depuis le jalon HUD, contre 89 à 94 Mo de référence.
+  Origine à établir (clause A-4).
+- GS-06 : NON CONCLUANT. Le redimensionnement 1080 × 700, à ×1,49–1,51, entre dans la mesure M3.
+- GS-04 et GS-07 : NON CONCLUANTS sur VM. Les verdicts GS-07 des outils v1 et v2 ne sont pas valables (v3 corrige).
 
 **Prochaines actions**, dans l'ordre :
 
-1. Désigner l'écrivain unique de la branche (propriétaire).
-2. Résultats de la campagne ciblée GC-01, puis instruction et soumission de DB2-12.
-3. Preuve structurelle des HUD (CE-B2-11, HUD-STRUCT), quatre dimensions.
-4. Vérification de CL-01 à CL-09 et verdict B2-03.
-5. Préparation B2-04 en parallèle : inventaire exhaustif P2/P3 et microcopie, revue groupée.
-6. Application P1 après la barrière B2-03, puis mesure intermédiaire de couverture (CE-B2-09).
-7. Prochain arrêt humain planifié : validation groupée P2/P3 et microcopie (DB2-03), sauf blocage réel (DB2-12).
+1. Workflow de preuves : échec du job quand la barrière est refusée.
+2. Mesure de l'origine de la hausse mémoire (clause A-4).
+3. Application de B2-04 : P1 ; P2/P3 avec les noms Z complets et `WT→FM` / `FM→WT` ; microcopie M-1 avec « every 2nd
+   sample » et « Dropped events ». Un commit atomique par étape, CI à chaque étape.
+4. Mesure exhaustive CE-B2-09 et registre définitif des blocages résiduels.
+5. B2-05, puis B2-06 et B2-07.
+
+**Actions du propriétaire** (suggestions, sans urgence) :
+
+- sessions d'écoute R-29 et R-30, avec confirmation des règles d'enveloppe (B-03) ;
+- accès à un M3 de base physique (GS-01-ABS, GS-02 et GS-06 absolus, GS-04, GS-07).
 
 **Réserves majeures** :
 
 - PB-02a (SYMBIOTIC CORE) et PB-02d (éditeur d'enveloppe) : défauts fonctionnels majeurs reproduits (geste hôte resté
   ouvert, Undo de la session bloqué). Corrections obligatoires en R2-C et R2-D avant la pré-BETA. Un mécanisme générique
   de gestion des gestes ne vaut pas correction.
+- EC-26 (réserve GS-01, DB2-12) ouverte jusqu'à R2-E.
 - Recette humaine ARCH-UI-04 ouverte (`docs/V1-ARCH-UI-04-RECETTE.md`, H-09).
 - R-29 et R-30 non exécutés, risques acceptés, aucun PASS. PANIC et sauvegarde pendant un export non exécutés
-  physiquement.
+  physiquement. INT-11 et INT-13 : partie physique en B2-07.
 - M3 non certifié, Ableton Live non certifié. Une VM n'est pas un M3 physique ; le M4 Max n'est pas le minimum M3.
 - OD-16 ouverte. Licence JUCE (B-04) non résolue. Échecs historiques inchangés (`tests/known_failures.txt`, dix
   entrées).

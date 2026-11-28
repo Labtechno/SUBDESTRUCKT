@@ -277,3 +277,11 @@ pas établie. L'hypothèse des tampons CoreGraphics des grands dégradés n'est 
 et sa cause n'est pas établie : risque de bascule en ÉCHEC sur une prochaine mesure. Hypothèse, non mesurée : tampons
 CoreGraphics des grands dégradés. Elle sera traitée avec DB2-12 : un essai de diagnostic sur macOS, sans la monture des
 panneaux pleine page, départagera.
+
+## 13. DB2-12 (2026-11-28, 21 h 49)
+
+Option A retenue avec quatre clauses ([addendum](../B2-00-ADDENDUM-B2-04-APPLICATION.md) §2) : réserve GS-01 limitée à
+ENG-0, ENG-3 et ENG-8 (rendu à froid), GS-01 restant ÉCHEC ; borne **GS-01-ABS ≤ 33 ms** sur M3 physique, enregistrée
+avant mesure (B2-07) ; sortie à R2-E. La série de redimensionnement GP-06 (×1,49 à ×1,51 aux runs 13, 14 et 16, non
+concluante) entre dans la mesure M3. **Clause A-4** : l'origine de la hausse de 18 à 20 Mo du surcoût mémoire est à
+établir sur macOS ; si elle est attribuée aux grandes montures, DB2-12 bascule sur l'option B.

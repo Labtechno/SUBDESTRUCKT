@@ -147,6 +147,17 @@ B2-03 : intégration des six familles réalisée, clôture technique sous condit
 autorisée. Les onze arbitrages DB2 et les douze amendements CE-B2 sont validés. Texte :
 `B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04.md`.
 
+## 3 nonies. DB2-12, validation groupée B2-04 et écrivain unique (2026-11-28, 21 h 49)
+
+| ID | Option | Décision |
+|---|---|---|
+| DB2-12 | A | Réserve GS-01 acceptée sur ENG-0, ENG-3 et ENG-8 (rendu à froid seulement), avec quatre clauses : portée limitée ; borne absolue **GS-01-ABS ≤ 33 ms** sur M3 (B2-07), enregistrée avant mesure ; sortie à R2-E (surface des montures bornée ou GS-01 PASS, sinon nouvel arbitrage) ; **bascule sur B approuvée d'avance** si la hausse mémoire de 18 à 20 Mo (GS-05) est attribuée aux grandes montures |
+| B2-04 (DB2-03) | — | D-1 à D-8 et M-1 validés, avec trois amendements : noms complets des 16 options de type Z ; `WT→FM` et `FM→WT` (DE-03) ; harmonisations M-1 (« every 2nd sample », « Dropped events ») |
+| Écrivain unique | — | La session de passation écrit seule sur la branche ; la session d'exécution est fermée |
+| B2-03 | — | **GO technique avec réserves** (CL-01 à CL-09 satisfaits, CL-08 par DB2-12) |
+
+Texte normatif : `B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04-APPLICATION.md`.
+
 ## 4. Orientation rejetée
 
 | ID | Orientation | Motif |
