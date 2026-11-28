@@ -13,6 +13,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <cmath>
+#include <typeinfo>
 
 #include "TestKit.h"
 #include "core/Parameters.h"
@@ -229,4 +230,74 @@ void testHudIntegration() {
   const bool selOk = selChecks == 4 && selBad == 0;
   TK_CHECK(selOk);
   tk::result("MON-SEL", selOk, "selecteur du moniteur (SYNAPTIC segments) : %d segments, mode different du segment clique %d", selChecks, selBad);
+
+  // ---- HUD-CTX (CE-B2-11, dimension 3 : conformité en contexte réel) : chaque afficheur HUD de production visible,
+  // rendu dans l'éditeur réel (parents, voisins, superpositions), est identique pixel pour pixel à son rendu propre (peintre
+  // partagé avec ses données publiées), sur toute sa surface opaque, et entièrement visible ; zooms 75, 100 et 150 %.
+  {
+    int seen = 0, diffPx = 0, comparedPx = 0, hidden = 0, sizeMismatch = 0;
+    juce::String worst;
+    for (int z : {75, 100, 150}) {
+      // à 150 %, fenêtre agrandie d'autant (2160 x 1350) : même disposition logique qu'à 100 %, sans défilement
+      m.setSize(z == 150 ? 2160 : 1440, z == 150 ? 1350 : 900);
+      m.setZoomPercent(z);
+      for (const auto& st : {std::pair<int, int>{0, 0}, std::pair<int, int>{2, 8}}) {
+        m.showSubTab(st.first, st.second);
+        m.refreshLayout();
+        for (int k = 0; k < 2; ++k) m.refreshNow();
+        std::vector<juce::Component*> huds;
+        for (auto* h : findAll<ui::HudDisplay>(m)) huds.push_back(h);
+        for (auto* sv : findAll<ui::ScopeView>(m)) huds.push_back(sv);
+        for (auto* c : huds) {
+          bool shown = c->getWidth() > 0 && c->getHeight() > 0;  // visible dans l'éditeur (éditeur hors bureau : pas de isShowing)
+          for (auto* p = c; shown && p != nullptr && p != &m; p = p->getParentComponent()) shown = p->isVisible();
+          if (!shown) continue;
+          ++seen;
+          const auto area = m.getLocalArea(c, c->getLocalBounds());
+          // transformation de l'afficheur vers l'éditeur (zoom : mise à l'échelle d'un conteneur), appliquée au rendu propre
+          const auto o = m.getLocalPoint(c, juce::Point<float>(0.0f, 0.0f));
+          const auto ex = m.getLocalPoint(c, juce::Point<float>(1.0f, 0.0f)) - o, ey = m.getLocalPoint(c, juce::Point<float>(0.0f, 1.0f)) - o;
+          const juce::AffineTransform toEditor(ex.x, ey.x, o.x, ex.y, ey.y, o.y);
+          if (std::abs(ex.y) > 1e-6f || std::abs(ey.x) > 1e-6f) {  // rotation ou cisaillement : hors périmètre
+            ++sizeMismatch;
+            continue;
+          }
+          // entièrement dans la fenêtre ; un rognage par une vue défilante ou un voisin qui recouvre l'afficheur est détecté par
+          // la comparaison pixel à pixel ci-dessous
+          if (!m.getLocalBounds().contains(area)) ++hidden;
+          juce::Image inCtx(juce::Image::ARGB, area.getWidth(), area.getHeight(), true, juce::SoftwareImageType());
+          {
+            juce::Graphics g(inCtx);
+            g.addTransform(juce::AffineTransform::translation(static_cast<float>(-area.getX()), static_cast<float>(-area.getY())));
+            m.paintEntireComponent(g, true);
+          }
+          juce::Image alone(juce::Image::ARGB, area.getWidth(), area.getHeight(), true, juce::SoftwareImageType());
+          {
+            juce::Graphics g(alone);
+            g.addTransform(juce::AffineTransform::translation(static_cast<float>(-area.getX()), static_cast<float>(-area.getY())));
+            g.addTransform(toEditor);
+            c->paintEntireComponent(g, true);
+          }
+          int d = 0;
+          for (int y = 0; y < alone.getHeight(); ++y)
+            for (int x = 0; x < alone.getWidth(); ++x) {
+              const auto a = alone.getPixelAt(x, y);
+              if (a.getAlpha() != 255) continue;  // anneau anticrénelé des angles : le fond du parent y transparaît
+              ++comparedPx;
+              d += a.getARGB() != inCtx.getPixelAt(x, y).getARGB() ? 1 : 0;
+            }
+          if (d > 0 && worst.isEmpty()) worst = juce::String(typeid(*c).name()) + " @" + juce::String(z) + " : " + juce::String(d) + " px";
+          diffPx += d;
+        }
+      }
+    }
+    m.setSize(1440, 900);
+    m.setZoomPercent(100);
+    m.showSubTab(0, 0);
+    m.refreshLayout();
+    const bool ok = seen >= 12 && diffPx == 0 && hidden == 0 && sizeMismatch == 0 && comparedPx > 0;
+    TK_CHECK(ok);
+    tk::result("HUD-CTX", ok, "HUD en contexte reel (3 zooms) : %d afficheurs, %d px opaques compares, ecarts %d%s%s, partiellement caches %d, transformation hors perimetre %d",
+               seen, comparedPx, diffPx, worst.isEmpty() ? "" : " : ", worst.toRawUTF8(), hidden, sizeMismatch);
+  }
 }

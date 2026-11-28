@@ -15,6 +15,8 @@
 #include <iostream>
 
 #include "app/CompareScene.h"
+#include "app/DemoData.h"
+#include "r2/R2CyberDisplay.h"
 
 namespace sbd::lab {
 
@@ -381,6 +383,92 @@ std::vector<CellSub> substituteCells(juce::Component& sheet, ui::UiContext& ctx,
 
 }  // namespace
 
+// ---------------------------------------------------------------- Cybernetic HUD (CE-B2-11) : planches 05a et 05b (colonne R1)
+// Le composant de PRODUCTION (ui::HudDisplay) remplace l'afficheur du laboratoire aux mêmes bornes et au même rang, avec
+// les mêmes données de démonstration (banc isolé : jamais en production). La production n'affiche jamais DEMO DATA ; les
+// pastilles étant alignées à droite, la rangée de pastilles de l'en-tête est la seule zone masquée (documentée) ; les
+// pastilles elles-mêmes sont vérifiées par leur liste (nature de la donnée) et par l'étape 1 (peintre).
+struct HudCase {
+  const char* sheet;
+  juce::Rectangle<int> r;
+  sbd::r2::HudVariant v;
+  sbd::r2::Domain d;
+  const char* name;
+};
+
+std::vector<HudCase> hudCases() {
+  using DV = sbd::r2::HudVariant;
+  using D = sbd::r2::Domain;
+  const DV vs[9] = {DV::Numeric, DV::Scope, DV::Spectrum, DV::Wavetable, DV::ModCurve, DV::Envelope, DV::Meter, DV::Autonomy, DV::Diagnostic};
+  const D ds[9] = {D::Neutral, D::Fm, D::Fm, D::Wt, D::Mod, D::Mod, D::Neutral, D::Neutral, D::Neutral};
+  const char* names[9] = {"Numeric", "Scope", "Spectrum", "Wavetable", "ModCurve", "Envelope", "Meter", "Autonomy", "Diagnostic"};
+  // variantes réellement intégrées (B2-03.5) : Numeric et Meter (PEAK), Scope et Spectrum (moniteur), Autonomy, Diagnostic ;
+  // Wavetable, ModCurve et Envelope n'ont pas d'afficheur de production (montures DB2-05 seules)
+  const bool integrated[9] = {true, true, true, false, false, false, true, true, true};
+  std::vector<HudCase> c;
+  for (int k = 0; k < 9; ++k) {
+    if (!integrated[k]) continue;
+    c.push_back({"05a", {16 + (k % 3) * 440, 80 + (k / 3) * 248, 428, 236}, vs[k], ds[k], names[k]});
+    c.push_back({"05b", {620, 96 + k * 222, 440, 210}, vs[k], ds[k], names[k]});
+  }
+  return c;
+}
+
+struct HudSub {
+  HudCase k;
+  juce::Rectangle<float> mask;  // rangée de pastilles de l'en-tête (coordonnées locales)
+  juce::String refChips, prodChips, error;
+};
+
+juce::String chipList(sbd::r2::HudVariant v, bool demo) {
+  using DV = sbd::r2::HudVariant;
+  juce::String c;
+  switch (v) {
+    case DV::Numeric: c = "BASE EFF"; break;  // données de démonstration : valeur de paramètre (BASE, EFF)
+    case DV::Scope:
+    case DV::Meter: c = "MEAS"; break;
+    case DV::Spectrum: c = "INDICATIVE"; break;
+    case DV::Autonomy:
+    case DV::Diagnostic: c = "STATE"; break;
+    default: c = "?"; break;
+  }
+  return demo ? c + " DEMO DATA" : c;
+}
+
+std::vector<HudSub> substituteHud(juce::Component& sheet, const std::vector<HudCase>& cases, std::vector<std::unique_ptr<juce::Component>>& owned) {
+  std::vector<HudSub> out;
+  const auto keep = juce::SystemStats::getEnvironmentVariable("SBD_VIS01_KEEP", "");
+  for (const auto& k : cases) {
+    HudSub hs{k, {}, {}, {}, {}};
+    juce::Component* lab = nullptr;
+    for (auto* ch : sheet.getChildren())
+      if (dynamic_cast<sbd::r2::CyberDisplay*>(ch) != nullptr && ch->getBounds() == k.r && ch->isVisible()) lab = ch;
+    if (lab == nullptr) {
+      hs.error = "afficheur du laboratoire introuvable";
+      out.push_back(hs);
+      continue;
+    }
+    auto data = demoDisplay(k.v, 0.7f);
+    const auto in = k.r.toFloat().withZeroOrigin().reduced(1.0f).reduced(4.0f).reduced(11.0f, 8.0f);
+    const float x0 = in.getX() + 12.0f + sbd::r2::draw::textWidth(sbd::r2::draw::hudTitleFont(10.5f), data.title) + 4.0f;
+    hs.mask = {x0, in.getY(), in.getRight() - x0, 16.0f};
+    hs.refChips = chipList(k.v, data.demo);
+    auto prod = std::make_unique<ui::HudDisplay>(k.v, k.d);
+    prod->setData(data);  // la production force demo = false
+    hs.prodChips = chipList(k.v, prod->data().demo);
+    if (keep == juce::String(k.r.getX()) + ":" + juce::String(k.r.getY())) {  // contrôle différentiel : composant du laboratoire gardé
+      out.push_back(hs);
+      continue;
+    }
+    prod->setBounds(k.r);
+    sheet.addAndMakeVisible(*prod, sheet.getIndexOfChildComponent(lab));
+    lab->setVisible(false);
+    owned.push_back(std::move(prod));
+    out.push_back(hs);
+  }
+  return out;
+}
+
 int runVis01(const juce::File& outDir, const juce::String& onlySheet, const juce::File& b1Dir) {
   outDir.createDirectory();
   const auto wanted = [&](const char* id) { return onlySheet.isEmpty() || onlySheet == id; };
@@ -424,6 +512,15 @@ int runVis01(const juce::File& outDir, const juce::String& onlySheet, const juce
       ok = ok && s.error.isEmpty();
     }
   };
+  const auto emitHud = [&](const juce::String& sheetId, const juce::String& png, const std::vector<HudSub>& subs) {
+    for (const auto& h : subs) {
+      rows.add(juce::String("HUD,") + h.k.sheet + "," + sheetId + "," + png + ",0,0,2.00," + h.k.name + ",demo-" + h.k.name + ",HudDisplay," +
+               juce::String(h.k.r.getX()) + "," + juce::String(h.k.r.getY()) + "," + juce::String(h.k.r.getWidth()) + "," + juce::String(h.k.r.getHeight()) + "," +
+               juce::String(h.mask.getX(), 2) + "," + juce::String(h.mask.getY(), 2) + "," + juce::String(h.mask.getWidth(), 2) + "," +
+               juce::String(h.mask.getHeight(), 2) + "," + csvField(h.refChips) + "," + csvField(h.prodChips) + ",,,0," + csvField(h.error));
+      ok = ok && h.error.isEmpty();
+    }
+  };
   const auto save = [&](const juce::Image& img, const juce::String& name) {
     const bool w = writePng(img, outDir.getChildFile(name));
     std::cout << "vis01 " << name << " " << img.getWidth() << "x" << img.getHeight() << (w ? "" : " WRITE FAILED") << std::endl;
@@ -463,12 +560,21 @@ int runVis01(const juce::File& outDir, const juce::String& onlySheet, const juce
     emitTracks("12-compare-041-r2.png", "vis01-12.png", 0, 0, 2.0f, tsubs);
     owned.clear();
   }
-  for (const char* id : {"01", "06a", "07", "11"}) {
+  const auto huds = hudCases();
+  const auto onlyHud = [&](const char* sheet) {
+    std::vector<HudCase> v;
+    for (const auto& k : huds)
+      if (juce::String(k.sheet) == sheet) v.push_back(k);
+    return v;
+  };
+  for (const char* id : {"01", "05a", "05b", "06a", "07", "11"}) {
     if (!wanted(id)) continue;
     SubdestrucktProcessor proc;
     ui::UiContext ctx{proc, nullptr, RandomOptions{}, {}, {}, {}, {}, ParamId::WtX, {}};
     ctx.learnCc.fill(-1);
     const juce::String refName = juce::String(id) == "01"    ? "01-final-board.png"
+                                 : juce::String(id) == "05a" ? "05a-cybernetic-hud.png"
+                                 : juce::String(id) == "05b" ? "05b-cybernetic-hud-before-after.png"
                                  : juce::String(id) == "06a" ? "06a-plasma-standard-compact.png"
                                  : juce::String(id) == "07"  ? "07-panic-final.png"
                                                              : "11-materials-palette.png";
@@ -485,11 +591,13 @@ int runVis01(const juce::File& outDir, const juce::String& onlySheet, const juce
     const auto subs = substitute(*sheet, ctx, only(id), owned);
     const auto csubs = substituteCells(*sheet, ctx, onlyCells(id), owned);
     const auto tsubs = substituteTracks(*sheet, ctx, onlyTracks(id), owned);
+    const auto hsubs = substituteHud(*sheet, onlyHud(id), owned);
     const juce::String png = juce::String("vis01-") + id + ".png";
     save(sheet->createComponentSnapshot(sheet->getLocalBounds(), true, 2.0f), png);
     emit(refName, png, 0, 0, 2.0f, subs);
     emitCells(refName, png, 0, 0, 2.0f, csubs);
     emitTracks(refName, png, 0, 0, 2.0f, tsubs);
+    emitHud(refName, png, hsubs);
     owned.clear();
   }
   if (wanted("09")) {  // planche 09 : chaque zoom est une image à part, incrustée dans la référence à x = 40 + ..., y = 126 (composeZoom)

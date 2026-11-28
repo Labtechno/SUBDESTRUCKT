@@ -132,6 +132,11 @@ for image, cs in by_image.items():
             status = 'IDENTIQUE'
         elif norms_differ:
             status = 'DONNEE NON EQUIVALENTE'
+        elif c['famille'] == 'HUD' and n_rest == 0:
+            # CE-B2-11 : seule la rangée de pastilles de l'en-tête diffère (DEMO DATA absente en production) ; tout le reste
+            # (monture, verre, rails, marges, zones de données, typographie, couleurs, titre, source) est identique au pixel
+            status = 'STRUCTURE IDENTIQUE'
+            note = f'rangee de pastilles masquee : {n_val} px ; pastilles reference [{c["texte_reference"]}], production [{c["texte_production"]}]'
         elif n_rest == 0 and texts_differ:
             status = 'TEXTE DE VALEUR'
         elif 'outil' in opts:
@@ -170,7 +175,7 @@ with open(out / 'vis01-controle.csv', 'w', encoding='utf-8', newline='') as f:
     w.writerow(['image', 'planche', 'controle', 'pixels_differents_hors_substitution', 'pixels_controles'])
     w.writerows(controls)
 lines = [f'VIS-01 {platform} : {len(results)} cas, {len(controls)} images']
-for st in ('IDENTIQUE', 'TEXTE DE VALEUR', 'ETAT DU RENDU', 'DONNEE NON EQUIVALENTE', 'DIFFERENTE', 'ERREUR'):
+for st in ('IDENTIQUE', 'TEXTE DE VALEUR', 'STRUCTURE IDENTIQUE', 'ETAT DU RENDU', 'DONNEE NON EQUIVALENTE', 'DIFFERENTE', 'ERREUR'):
     lines.append(f'  {st:16s} {sum(r[17] == st for r in results)}')
 lines.append(f"  controles valides {sum(c[2] == 'IDENTIQUE' for c in controls)}/{len(controls)}")
 for r in results:

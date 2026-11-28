@@ -133,3 +133,10 @@ EC19-DEC est **satisfait** par DB2-09 = B.
 | CL-01 à CL-09 | Critères de clôture B2-03 ([B2-00-ADDENDUM-B2-04.md](B2-00-ADDENDUM-B2-04.md) §8) | O | DOC |
 
 NX-CC, NC-G et NC-STATES sont des tests permanents (DB2-10, DB2-11).
+
+## Addendum CE-B2-11 : preuves structurelles HUD (2026-11-28, enregistré avant mesure)
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| HUD-STRUCT | VIS-01, planches historiques 05a et 05b : chaque variante HUD intégrée (Numeric, Scope, Spectrum, Meter, Autonomy, Diagnostic), rendue par le composant de production avec les mêmes données de démonstration (banc isolé), est identique au pixel près à la référence R1 hors de la seule rangée de pastilles de l'en-tête (DEMO DATA, jamais affichée en production) | O | AUTO |
+| HUD-CTX | Chaque afficheur HUD de production visible, rendu dans l'éditeur réel aux zooms 75, 100 et 150 %, est identique pixel pour pixel à son rendu propre sur toute sa surface opaque, et entièrement dans la fenêtre | O | AUTO |
