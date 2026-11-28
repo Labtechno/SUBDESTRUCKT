@@ -796,12 +796,12 @@ void testUi04Operations() {
   TK_CHECK(deco);
   tk::result("UI04-DECO", deco, "%d boutons visibles (tous contextes) : non relies %d%s%s ; %d entrees d'etat (cases lues par une action) ; %d listes (%d parametres d'action lus par leur bouton)", buttons,
              unwired, firstUnwired.empty() ? "" : " premier ", firstUnwired.c_str(), stateInputs, combos, combosUnwired);
-  // B2-04 (P1) : DRONE, AUTHORIZE, RESTORE DRONE ; les deux captures partagent le libellé CAPTURE et sont identifiées par
-  // leur identifiant de composant (OD-01)
-  const char* ops[] = {"Ouvrir", "Enregistrer", "Undo", "Redo", "PANIC", "DRONE", "AUTHORIZE", "Inspector", "Cross Reset", "Excitation", "action:sound.chain.capture", "Importer WAV...",
-                       "Exporter WAV...", "Appliquer la forme", "Reprendre", "Enregistrer .sdwt", "Charger", "Favori", "+ route", "Ajouter", "RANDOMIZE", "MUTATE", "Evolve start",
-                       "Stop", "Reset", "Commit", "Lever les verrous", "Annuler l'apprentissage", "action:eng.captures.now", "Effacer WT1", "Effacer GL2", "Verrou Randomize",
-                       "MIDI Learn", "Saisie", "+ Modulation", "Quality", "Zoom", "Banque wavetable", "Cadence Evolve (Hz)", "Profil", "Courbe",
+  // B2-04 : libellés validés (P1, puis P2 / P3) ; les deux captures partagent le libellé CAPTURE et sont identifiées par
+  // leur identifiant de composant (OD-01) ; titres accessibles inchangés jusqu'à M-1 (Quality, Zoom, Banque wavetable...)
+  const char* ops[] = {"PRESETS", "SAVE…", "UNDO", "REDO", "PANIC", "DRONE", "AUTHORIZE", "INSPECTOR", "CROSS RESET", "EXCITE", "action:sound.chain.capture",
+                       "IMPORT WAV…", "EXPORT WAV…", "APPLY WAVE", "REVERT", "SAVE .SDWT", "LOAD", "FAVORITE", "+ ROUTE", "+ LINK", "RANDOMIZE", "MUTATE", "EVOLVE",
+                       "STOP", "RESET", "COMMIT", "CLEAR LOCKS", "CANCEL", "action:eng.captures.now", "CLEAR WT1", "CLEAR GL2", "LOCK",
+                       "LEARN", "ENTER", "+ MOD", "Quality", "Zoom", "Banque wavetable", "Cadence Evolve (Hz)", "Profil", "CURVE",
                        "RESTORE DRONE"};
   int missing = 0;
   std::string first;
@@ -813,7 +813,7 @@ void testUi04Operations() {
       if (first.empty()) first = o;
     }
   }
-  for (const char* o : {"Générer", "Épingler", "Défaut", "Topologie FM préréglée", "Apprendre : paramètre de l'Inspector", "FORME CUSTOM DU LFO", "COURBE CUSTOM DE LA ROUTE",
+  for (const char* o : {"GENERATE", "PIN", "DEFAULT", "Topologie FM préréglée", "LEARN TARGET", "FORME CUSTOM DU LFO", "COURBE CUSTOM DE LA ROUTE",
                         "Symbiotic Core : X = cross.fwd, Y = cross.rev", "Editeur d'enveloppe", "Destination Inspector"}) {
     const std::string u = juce::String::fromUTF8(o).toStdString();
     bool f = false;

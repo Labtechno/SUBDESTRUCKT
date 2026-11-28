@@ -210,12 +210,26 @@ class SlotPlate : public Plate {
   ParamPanel panel;
 };
 
+// titres validés des chaînes de traitement (sound.chain.*, B2-04) : CHAÎNE WT / FM / GLOBALE, FILTRE, DESTRUCTION k
+juce::String chainTitle(int location) {
+  return location == 0 ? nomenclatureText("sound.chain.wt", nomen::kTitle, juce::String::fromUTF8("CHAÎNE WT"))
+                       : location == 1 ? nomenclatureText("sound.chain.fm", nomen::kTitle, juce::String::fromUTF8("CHAÎNE FM"))
+                                       : nomenclatureText("sound.chain.gl", nomen::kTitle, juce::String::fromUTF8("CHAÎNE GLOBALE"));
+}
+juce::String filterTitle() { return nomenclatureText("sound.chain.filter", nomen::kTitle, "FILTRE"); }
+// « DESTRUCT 1 / 2 » désigne les deux emplacements : DESTRUCT 1, DESTRUCT 2
+juce::String dstTitle(int k) {
+  const auto both = nomenclatureText("sound.chain.dst", nomen::kTitle, "DESTRUCTION 1 / DESTRUCTION 2");
+  return both.upToFirstOccurrenceOf("1", false, false).trimEnd() + " " + juce::String(k);
+}
+
 class ChainColumn : public Plate {
  public:
   ChainColumn(UiContext& c, int location)
-      : Plate(location == 0 ? juce::String::fromUTF8("CHAÎNE WT") : location == 1 ? juce::String::fromUTF8("CHAÎNE FM") : juce::String::fromUTF8("CHAÎNE GLOBALE"), location == 0 ? tok::wt : location == 1 ? tok::fm : tok::text),
-        ctx_(c), loc_(location), filter_(c, "FILTRE"), d1_(c, "DESTRUCTION 1"), d2_(c, "DESTRUCTION 2"), out_(c, juce::String::fromUTF8("SORTIE  //  sûreté")) {
-    setTitle2(loc_ == 0 ? juce::String::fromUTF8("CHAÎNE WT") : loc_ == 1 ? juce::String::fromUTF8("CHAÎNE FM") : juce::String::fromUTF8("CHAÎNE GLOBALE"),
+      : Plate(chainTitle(location), location == 0 ? tok::wt : location == 1 ? tok::fm : tok::text),
+        ctx_(c), loc_(location), filter_(c, filterTitle()), d1_(c, dstTitle(1)), d2_(c, dstTitle(2)),
+        out_(c, nomenclatureText("sound.chain.output", nomen::kTitle, juce::String::fromUTF8("SORTIE // sûreté"))) {
+    setTitle2(chainTitle(loc_),
               loc_ == 2 ? juce::String::fromUTF8("après Cross Audio") : juce::String::fromUTF8("avant Cross Audio"));
     static constexpr ParamId kF[3] = {ParamId::FltWtType, ParamId::FltFmType, ParamId::FltGlType};
     static constexpr ParamId kD[3][2] = {{ParamId::DstWt1Type, ParamId::DstWt2Type}, {ParamId::DstFm1Type, ParamId::DstFm2Type}, {ParamId::DstGl1Type, ParamId::DstGl2Type}};
@@ -243,9 +257,9 @@ class ChainColumn : public Plate {
     filter_.panel.setParams(filterParamsFor(fBase_, tf));
     d1_.panel.setParams(destructionParamsFor(dBase_[0], t1));
     d2_.panel.setParams(destructionParamsFor(dBase_[1], t2));
-    filter_.setTitle2("FILTRE", tf == 0 ? juce::String("Off") : juce::String(post ? "Post" : "Pre") + juce::String::fromUTF8("  ·  ") + juce::String(choiceLabel(fBase_, tf)));
-    d1_.setTitle2("DESTRUCTION 1", juce::String(choiceLabel(dBase_[0], t1)));
-    d2_.setTitle2("DESTRUCTION 2", juce::String(choiceLabel(dBase_[1], t2)));
+    filter_.setTitle2(filterTitle(), tf == 0 ? juce::String("Off") : juce::String(post ? "Post" : "Pre") + juce::String::fromUTF8("  ·  ") + juce::String(choiceLabel(fBase_, tf)));
+    d1_.setTitle2(dstTitle(1), juce::String(choiceLabel(dBase_[0], t1)));
+    d2_.setTitle2(dstTitle(2), juce::String(choiceLabel(dBase_[1], t2)));
     for (auto* p : {&d1_, &d2_}) p->setAccent(tok::textDim);
     filter_.setAccent(accentOf(loc_ == 0 ? Domain3::Wt : loc_ == 1 ? Domain3::Fm : Domain3::Neutral));
     if (loc_ == 2) out_.panel.setParams(lim ? std::vector<ParamId>{ParamId::OutLimiter, ParamId::OutCeiling} : std::vector<ParamId>{ParamId::OutLimiter});
@@ -309,25 +323,28 @@ class SoundDesignView : public SpaceView {
   explicit SoundDesignView(UiContext& c)
       : SpaceView(c),
         tabs_(tok::cross),
-        wt_(c, "WAVETABLE", tok::wt, {"XYZ", "LECTURE", "PHASE / SYNC", "Z", juce::String::fromUTF8("CARACTÈRE")}, wtGroups),
+        wt_(c, "WAVETABLE", tok::wt,
+            {"XYZ", nomenclatureText("sound.wt.tab.read", nomen::kTitle, "LECTURE"), nomenclatureText("sound.wt.tab.phase", nomen::kTitle, "PHASE / SYNC"), "Z",
+             nomenclatureText("sound.wt.tab.char", nomen::kTitle, juce::String::fromUTF8("CARACTÈRE"))},
+            wtGroups),
         cross_(c, "CROSS  //  interaction des moteurs", tok::cross,
-               {"DIRECT", nomenclatureText("sound.cross.tab.forward", nomen::kTitle, juce::String::fromUTF8("WT › FM")),
-                nomenclatureText("sound.cross.tab.reverse", nomen::kTitle, juce::String::fromUTF8("FM › WT")), "BUS / AUDIO"},
+               {nomenclatureText("sound.cross.tab.direct", nomen::kTitle, "DIRECT"), nomenclatureText("sound.cross.tab.forward", nomen::kTitle, juce::String::fromUTF8("WT › FM")),
+                nomenclatureText("sound.cross.tab.reverse", nomen::kTitle, juce::String::fromUTF8("FM › WT")), nomenclatureText("sound.cross.tab.bus", nomen::kTitle, "BUS / AUDIO")},
                crossGroups),
         fm_(c, "FM / PM", tok::fm, {"OP1", "OP2", "OP3", "OP4", "MATRICE", "COMMUN"}, fmGroups),
         zDisp_(c),
         wtChain_(c, 0),
         fmChain_(c, 1),
         glChain_(c, 2),
-        env_(c, "ENVELOPPES", tok::mod, {"AMP", "WT", "FM", "AUX1", "AUX2"}, envGroups),
+        env_(c, nomenclatureText("sound.mod.env", nomen::kTitle, "ENVELOPPES"), tok::mod, {"AMP", "WT", "FM", "AUX1", "AUX2"}, envGroups),
         lfo_(c, "LFO", tok::mod, {"LFO1", "LFO2", "LFO3", "LFO4"}, lfoGroups),
-        rnd_(c, juce::String::fromUTF8("ALÉATOIRE · CHAOS · SUIVEURS"), tok::mod, {""}, rndGroups),
+        rnd_(c, nomenclatureText("sound.mod.rnd", nomen::kTitle, juce::String::fromUTF8("ALÉATOIRE · CHAOS · SUIVEURS")), tok::mod, {""}, rndGroups),
         envEd_(c),
         lfoEd_("FORME CUSTOM DU LFO", tok::mod, true),
-        crossReset_("Cross Reset", tok::cross),
-        excite_("Excitation", tok::text),
+        crossReset_(nomenclatureText("sound.cross.reset", nomen::kOut, "Cross Reset"), tok::cross),
+        excite_(nomenclatureText("sound.chain.excite", nomen::kOut, "Excitation"), tok::text),
         capture_(nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels"), tok::warn) {
-    tabs_.setTabs({"MOTEURS", "TRAITEMENTS", "MODULATION"});
+    tabs_.setTabs({tabName(0), tabName(1), tabName(2)});
     tabs_.onChange = [this](int k) { showTab(k); };
     addAndMakeVisible(tabs_);
     // MOTEURS
@@ -367,7 +384,7 @@ class SoundDesignView : public SpaceView {
       else cc->setInactive(false);
     });
     for (int k = 0; k < kNumFmTopologies; ++k) topo_.addItem(fmTopologyName(k), k + 1);
-    topo_.setTextWhenNothingSelected(juce::String::fromUTF8("Topologie FM préréglée…"));
+    topo_.setTextWhenNothingSelected(nomenclatureText("eng.fm.topology", nomen::kOut, juce::String::fromUTF8("Topologie FM préréglée…")));
     topo_.setTitle(juce::String::fromUTF8("Topologie FM préréglée"));
     topo_.setTooltip(juce::String::fromUTF8("Applique une topologie FM préréglée (transaction validée, annulable)"));
     topo_.onChange = [this] {
@@ -424,7 +441,10 @@ class SoundDesignView : public SpaceView {
   }
 
   int numTabs() const override { return 3; }
-  juce::String tabName(int k) const override { return k == 0 ? "MOTEURS" : k == 1 ? "TRAITEMENTS" : "MODULATION"; }
+  juce::String tabName(int k) const override {
+    return k == 0 ? nomenclatureText("sound.tab.engines", nomen::kTitle, "MOTEURS")
+                  : k == 1 ? nomenclatureText("sound.tab.process", nomen::kTitle, "TRAITEMENTS") : nomenclatureText("sound.tab.mod", nomen::kTitle, "MODULATION");
+  }
   int currentTab() const override { return tab_; }
   void showTab(int k) override {
     tab_ = juce::jlimit(0, 2, k);
@@ -654,7 +674,7 @@ class SoundDesignView : public SpaceView {
   juce::ComboBox bank_, topo_;
   std::vector<std::string> bankIds_;
   std::vector<Route> routes_;
-  OpticalDisplay flow_{juce::String::fromUTF8("FLUX DU SIGNAL"), {}};
+  OpticalDisplay flow_{nomenclatureText("sound.flow", nomen::kTitle, "FLUX DU SIGNAL"), {}};
   juce::String flowText_;
   ChainColumn wtChain_, fmChain_, glChain_;
   ContextColumn env_, lfo_, rnd_;

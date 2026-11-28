@@ -375,8 +375,9 @@ void runLinearHValueDoubleClick() {
   UiLog log("perf.balance");
   c->addMouseListener(&log, false);
   Probe pr(*r.p);
-  // zone de valeur d'un PLASMA horizontal : tiers droit de la commande (ContinuousControl::valueArea)
-  r.doubleClick(*c, {c->getWidth() * 0.86f, c->getHeight() * 0.5f});
+  // zone de valeur du PLASMA horizontal (ContinuousControl::valueArea) : centre de la fenêtre de valeur réellement peinte
+  // (B2-04 : sans l'unité « bip », la valeur tient dans le gabarit R1, dont la fenêtre n'est plus au tiers droit)
+  r.doubleClick(*c, c->valueBox().getCentre());
   c->removeMouseListener(&log);
   const double v = r.base(ParamId::PerfBalance);
   bool entry = false;

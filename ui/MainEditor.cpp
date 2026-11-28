@@ -17,12 +17,19 @@ bool visibleIn(const juce::Component* c, const juce::Component* root) {
   }
   return false;
 }
-juce::String fmtV(ParamId id, float v) { return juce::String(formatValue(id, v)); }
+juce::String fmtV(ParamId id, float v) { return displayValue(id, v); }
 }  // namespace
 
 // ================================================================ Destination Inspector
 struct InspectorPanel::Impl {
-  explicit Impl(UiContext& c) : pin(juce::String::fromUTF8("Épingler"), tok::mod), lock("Verrou Randomize", tok::mod), reset(juce::String::fromUTF8("Défaut"), tok::text), learn("MIDI Learn", tok::mod), entry("Saisie", tok::text), add("+ Modulation", tok::mod) {
+  // libellés validés du référentiel (inspector.*, B2-04 P2 / P3)
+  explicit Impl(UiContext& c)
+      : pin(nomenclatureText("inspector.pin", nomen::kOut, juce::String::fromUTF8("Épingler")), tok::mod),
+        lock(nomenclatureText("inspector.lock", nomen::kOut, "Verrou Randomize"), tok::mod),
+        reset(nomenclatureText("inspector.reset", nomen::kOut, juce::String::fromUTF8("Défaut")), tok::text),
+        learn(nomenclatureText("inspector.learn", nomen::kOut, "MIDI Learn"), tok::mod),
+        entry(nomenclatureText("inspector.entry", nomen::kOut, "Saisie"), tok::text),
+        add(nomenclatureText("inspector.add", nomen::kOut, "+ Modulation"), tok::mod) {
     juce::ignoreUnused(c);
   }
   juce::Label title, info, mods;
@@ -38,8 +45,8 @@ struct InspectorPanel::Impl {
 
 InspectorPanel::InspectorPanel(UiContext& c) : impl_(std::make_unique<Impl>(c)), ctx_(c) {
   auto& m = *impl_;
-  m.pin.setButtonText(juce::String::fromUTF8("Épingler"));
-  m.reset.setButtonText(juce::String::fromUTF8("Défaut"));
+  m.pin.setButtonText(nomenclatureText("inspector.pin", nomen::kOut, juce::String::fromUTF8("Épingler")));
+  m.reset.setButtonText(nomenclatureText("inspector.reset", nomen::kOut, juce::String::fromUTF8("Défaut")));
   m.title.setFont(uiFont(tok::fontHead, true));
   m.title.setColour(juce::Label::textColourId, tok::text);
   for (auto* l : {&m.info, &m.mods}) {
@@ -121,8 +128,16 @@ void InspectorPanel::refresh() {
   m.title.setText(s.name, juce::dontSendNotification);
   const float base = ctx_.proc.parameters().base(idx(id_));
   juce::String t;
-  t << "StableID   " << s.stableId << "\nchemin     " << s.group << juce::String::fromUTF8("\nunité      ") << (s.unit[0] ? s.unit : "-") << "\nplage      " << fmtV(id_, s.minValue)
-    << " .. " << fmtV(id_, s.maxValue) << juce::String::fromUTF8("\ndéfaut     ") << fmtV(id_, s.defaultValue) << "\n" << nomenclatureText("inspector.base", nomen::kField, "Base").paddedRight(' ', 11)
+  // champs validés (inspector.stableid, inspector.range : RANGE · UNIT · DEFAULT, un champ par ligne ; B2-04) ; « chemin »
+  // suit M-1
+  juce::StringArray rud;
+  rud.addTokens(nomenclatureText("inspector.range", nomen::kField, juce::String::fromUTF8("plage … / défaut …")), juce::String::fromUTF8("·"), "");
+  rud.trim();
+  const juce::String fRange = rud.size() == 3 ? rud[0] : juce::String("RANGE"), fUnit = rud.size() == 3 ? rud[1] : juce::String("UNIT"),
+                     fDefault = rud.size() == 3 ? rud[2] : juce::String("DEFAULT");
+  t << nomenclatureText("inspector.stableid", nomen::kField, "StableID").paddedRight(' ', 11) << s.stableId << "\nchemin     " << s.group << "\n" << fUnit.paddedRight(' ', 11)
+    << (displayUnit(s.unit).isNotEmpty() ? displayUnit(s.unit) : juce::String("-")) << "\n" << fRange.paddedRight(' ', 11) << fmtV(id_, s.minValue) << " .. " << fmtV(id_, s.maxValue) << "\n"
+    << fDefault.paddedRight(' ', 11) << fmtV(id_, s.defaultValue) << "\n" << nomenclatureText("inspector.base", nomen::kField, "Base").paddedRight(' ', 11)
     << fmtV(id_, base);
   auto& tel = ctx_.proc.telemetry();
   if (tel.modulated[static_cast<size_t>(idx(id_))].load())
@@ -135,7 +150,15 @@ void InspectorPanel::refresh() {
     const float pk = std::max(tel.peakL.load(), tel.peakR.load());
     t << juce::String::fromUTF8("\nmesure     crête ") << (pk > 1e-6f ? juce::String(20.0f * std::log10(pk), 1) : juce::String("-inf")) << " dBFS (sortie)";
   }
-  t << "\ncadences   " << ((s.rates & kRateEvent) ? "E " : "") << ((s.rates & kRateControl) ? "C " : "") << ((s.rates & kRateAudio) ? "A" : "") << "\nautomation "
+  {  // inspector.cadence (validé : « RATES: CONTROL, AUDIO ») : une cadence par mot, dans l'ordre E, C, A
+    juce::StringArray rates;
+    if (s.rates & kRateEvent) rates.add("EVENT");
+    if (s.rates & kRateControl) rates.add("CONTROL");
+    if (s.rates & kRateAudio) rates.add("AUDIO");
+    const auto head = nomenclatureText("inspector.cadence", nomen::kField, "cadences C A").upToFirstOccurrenceOf(":", true, false);
+    t << "\n" << head << " " << rates.joinIntoString(", ");
+  }
+  t << "\nautomation "
     << (s.automatable ? "oui" : juce::String::fromUTF8("non (structurel)"));
   if (isAutonomyArm(id_)) t << juce::String::fromUTF8("\nARMEMENT AUTONOME : jamais modulable ; le clic de mise en marche vaut autorisation");
   const auto ml = ctx_.proc.midiLearn();
@@ -157,7 +180,7 @@ void InspectorPanel::refresh() {
     txt << "\n   " << modInactiveText(st[k]) << "\n";
   }
   if (!paramModulatable(id_)) txt = juce::String::fromUTF8("Paramètre structurel / discret : jamais destination continue (C25).");
-  else if (ids.empty()) txt = "Aucune modulation globale.";
+  else if (ids.empty()) txt = nomenclatureText("inspector.mods", nomen::kField, juce::String::fromUTF8("Aucune modulation globale."));
   m.mods.setText(txt, juce::dontSendNotification);
   if (ids != m.removeIds) {
     m.removeIds = ids;
@@ -222,7 +245,8 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   ctx_.select = [this](ParamId id) { selectParam(id); };
   ctx_.requestLearn = [this](ParamId id) { proc_.setMidiLearnTarget(idx(id)); };
   ctx_.navigate = [this](int s, int t) { showSubTab(s, t); };
-  spaces_.setTabs({"PERFORMANCE", "SOUND DESIGN", "ENGINEERING"});
+  spaces_.setTabs({nomenclatureText("space.performance", nomen::kTitle, "PERFORMANCE"), nomenclatureText("space.sound", nomen::kTitle, "SOUND DESIGN"),
+                   nomenclatureText("space.engineering", nomen::kTitle, "ENGINEERING")});
   spaces_.onChange = [this](int k) { showSpace(k); };
   preset_.setFont(uiFont(tok::fontTitle, true));
   preset_.setColour(juce::Label::textColourId, tok::text);
@@ -256,12 +280,14 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   inspectorBtn_.setClickingTogglesState(true);
   inspectorBtn_.setToggleState(true, juce::dontSendNotification);
   inspectorBtn_.onClick = [this] { setInspectorOpen(inspectorBtn_.getToggleState()); };
-  for (int q = 0; q < 3; ++q) quality_.addItem(juce::String("Quality ") + qualityName(static_cast<Quality>(q)), q + 1);
+  // bar.quality (validé : QUALITY) : libellé suivi de la valeur (nom de qualité inchangé)
+  for (int q = 0; q < 3; ++q) quality_.addItem(nomenclatureText("bar.quality", nomen::kOut, "Quality Normal") + " " + qualityName(static_cast<Quality>(q)), q + 1);
   quality_.setSelectedId(static_cast<int>(proc_.quality()) + 1, juce::dontSendNotification);
   quality_.setTitle("Quality");
   quality_.setTooltip(juce::String::fromUTF8("Quality : préférence d'instance/projet (suréchantillonnage), distincte de Clean/Raw"));
   quality_.onChange = [this] { proc_.setQuality(static_cast<Quality>(quality_.getSelectedId() - 1)); };
-  for (int z : {75, 100, 125, 150}) zoom_.addItem(juce::String(z) + " %", z);
+  // bar.zoom (validé : « 100% ») : format appliqué aux quatre crans
+  for (int z : {75, 100, 125, 150}) zoom_.addItem(z == 100 ? nomenclatureText("bar.zoom", nomen::kOut, "100 %") : juce::String(z) + "%", z);
   zoom_.setSelectedId(100, juce::dontSendNotification);
   zoom_.setTitle("Zoom");
   zoom_.onChange = [this] { setZoomPercent(zoom_.getSelectedId()); };

@@ -53,7 +53,7 @@ std::string shortLabel(ParamId id) {
 
 juce::String nomenclatureCaption(ParamId id, const char* family, const juce::String& current, int option) {
   if (idx(id) < 0 || idx(id) >= kNumParams) return current;  // cellule hors registre (NeuralCell sans paramètre)
-  return juce::String::fromUTF8(labels::display(paramSpec(id).stableId, family, option, current.toStdString()).c_str());
+  return juce::String::fromUTF8(labels::display(paramSpec(id).stableId, family, option, current.toStdString(), false).c_str());
 }
 
 namespace {
@@ -66,6 +66,24 @@ juce::String nomenclatureText(const char* ref, const char* family, const juce::S
   const auto shown = labels::display(ref, family, -1, current.toStdString());
   if (gNomenclatureTrace != nullptr) gNomenclatureTrace->insert(std::string(ref) + '\x1f' + shown);  // référence, texte rendu
   return juce::String::fromUTF8(shown.c_str());
+}
+
+juce::String displayUnit(const char* unit) {
+  const juce::String u(unit);
+  if (u == "pos") return nomenclatureText("units.pos", nomen::kUnit, "pos");
+  if (u == "lin") return nomenclatureText("units.lin", nomen::kUnit, "lin");
+  if (u == "bip") return nomenclatureText("units.bip", nomen::kUnit, "bip");
+  return u;
+}
+
+juce::String displayValue(ParamId id, float value) {
+  juce::String t(formatValue(id, value));
+  const juce::String u(paramSpec(id).unit);
+  if (u.isNotEmpty() && t.endsWith(" " + u)) {
+    const auto shown = displayUnit(paramSpec(id).unit);
+    t = t.dropLastCharacters(u.length() + 1) + (shown.isEmpty() ? juce::String() : " " + shown);
+  }
+  return t;
 }
 
 namespace {
@@ -359,7 +377,7 @@ void ContinuousControl::layoutPlasma() {
   juce::String worstText;
   for (int k = -3; k <= 400; ++k) {  // bornes, défaut, puis 401 valeurs régulières : toutes les formes d'affichage
     const float v = k == -3 ? s.minValue : (k == -2 ? s.maxValue : (k == -1 ? s.defaultValue : link_.fromNorm(static_cast<float>(k) / 400.0f)));
-    const juce::String t(formatValue(id_, v));
+    const juce::String t(displayValue(id_, v));
     const float w = sbd::r2::draw::textWidth(vf, t);
     if (w > worst) {
       worst = w;
@@ -458,7 +476,7 @@ float ContinuousControl::nexusLabelPx() const {
 
 bool ContinuousControl::textFits() const {
   if (plasma_.r1) {  // PLASMA R1 : libellé et valeurs vérifiés au choix du gabarit ; valeur courante revérifiée
-    return sbd::r2::draw::textWidth(sbd::r2::valueFont(10.0f), juce::String(formatValue(id_, shown_))) <= valueArea().getWidth();
+    return sbd::r2::draw::textWidth(sbd::r2::valueFont(10.0f), displayValue(id_, shown_)) <= valueArea().getWidth();
   }
   if (form_ == Form::Rotary) {  // NEXUS R1 : sérigraphie sur deux lignes au plus, au-dessus du plancher ; valeurs extrêmes dans la fenêtre
     const auto size = nexusSize(density_);
@@ -469,7 +487,7 @@ bool ContinuousControl::textFits() const {
     const auto f = sbd::r2::valueFont(sbd::r2::nexusValuePx(size));
     const float vw = valueArea().getWidth();
     for (float v : {s.minValue, s.maxValue, s.defaultValue, shown_})
-      if (sbd::r2::draw::textWidth(f, juce::String(formatValue(id_, v))) > vw) return false;
+      if (sbd::r2::draw::textWidth(f, displayValue(id_, v)) > vw) return false;
     return true;
   }
   juce::StringArray lines;
@@ -480,7 +498,7 @@ bool ContinuousControl::textFits() const {
   const auto f = numFont(valueFont(density_));
   const float vw = valueArea().getWidth();
   for (float v : {s.minValue, s.maxValue, s.defaultValue, shown_})
-    if (juce::GlyphArrangement::getStringWidth(f, juce::String(formatValue(id_, v))) > vw) return false;
+    if (juce::GlyphArrangement::getStringWidth(f, displayValue(id_, v)) > vw) return false;
   return true;
 }
 
@@ -496,7 +514,7 @@ void ContinuousControl::paint(juce::Graphics& g) {
     if (effNorm_ >= 0.0f) v.effective = effNorm_;
     v.bipolar = bipolar(id_);
     v.zeroNorm = v.bipolar ? link_.toNorm(0.0f) : 0.0f;
-    v.valueText = juce::String(formatValue(id_, shown_));
+    v.valueText = displayValue(id_, shown_);
     v.disabled = !isEnabled();
     v.hover = isMouseOverOrDragging();
     v.focus = hasKeyboardFocus(false);
@@ -518,9 +536,9 @@ void ContinuousControl::paint(juce::Graphics& g) {
     v.zeroNorm = v.bipolar ? link_.toNorm(0.0f) : 0.0f;
     const auto& spec = paramSpec(id_);
     for (float off : routeOffsets_) v.routeDepths.push_back(link_.toNorm(juce::jlimit(spec.minValue, spec.maxValue, shown_ + off)) - v.norm);
-    v.valueText = juce::String(formatValue(id_, shown_));
+    v.valueText = displayValue(id_, shown_);
     v.inactive = inactive_;
-    v.inactiveText = "INACTIF";  // texte 0.4.1 : INACTIVE est une proposition P2 non validée (state.inactive, B2-04)
+    v.inactiveText = nomenclatureText("state.inactive", nomen::kState, "INACTIF");  // validé : INACTIVE (B2-04)
     v.entry = false;  // la saisie numérique est un champ de texte posé sur la fenêtre de valeur
     v.disabled = !isEnabled();
     v.hover = isMouseOverOrDragging();
@@ -552,13 +570,16 @@ void ContinuousControl::paint(juce::Graphics& g) {
   g.drawRoundedRectangle(va.reduced(0.5f), tok::radiusSmall, hasKeyboardFocus(false) ? 1.4f : 1.0f);
   g.setColour(on ? tok::text : tok::textMute);
   g.setFont(numFont(valueFont(density_)));
-  g.drawText(juce::String(formatValue(id_, shown_)), va, juce::Justification::centred, false);
+  g.drawText(displayValue(id_, shown_), va, juce::Justification::centred, false);
   // marqueurs : modulations globales, MIDI Learn (texte, jamais seulement la couleur)
   const auto i = static_cast<size_t>(idx(id_));
   juce::String tag;
   if (ctx_.modCount[i] > 0) tag << "M" << static_cast<int>(ctx_.modCount[i]);
   if (ctx_.learnCc[i] >= 0) tag << (tag.isEmpty() ? "" : " ") << "CC" << ctx_.learnCc[i];
-  if (inactive_) tag = tag.isEmpty() ? juce::String("INACTIF") : tag + " INACTIF";
+  if (inactive_) {
+    const auto word = nomenclatureText("state.inactive", nomen::kState, "INACTIF");  // validé : INACTIVE (B2-04)
+    tag = tag.isEmpty() ? word : tag + " " + word;
+  }
   if (tag.isNotEmpty() && (density_ != Density::Micro || inactive_)) {
     g.setFont(uiFont(9.5f, true));
     g.setColour(inactive_ ? tok::textDim : tok::mod);
@@ -859,7 +880,7 @@ void ContinuousControl::showMenu() {
   juce::PopupMenu m;
   m.addSectionHeader(juce::String(s.name) + "  (" + s.stableId + ")");
   m.addItem(1, "Saisir une valeur...");
-  m.addItem(2, juce::String::fromUTF8("Réinitialiser (défaut ") + juce::String(formatValue(id_, s.defaultValue)) + ")");
+  m.addItem(2, juce::String::fromUTF8("Réinitialiser (défaut ") + displayValue(id_, s.defaultValue) + ")");
   if (MidiLearnMap::learnableParam(idx(id_))) m.addItem(3, "MIDI Learn");
   m.addItem(4, "Inspecter / moduler");
   juce::Component::SafePointer<ContinuousControl> safe(this);
@@ -883,7 +904,7 @@ class TrackAccessibleValue : public juce::AccessibilityTextValueInterface {
  public:
   TrackAccessibleValue(SynapticTrack& t, ParamId id) : t_(t), id_(id) {}
   bool isReadOnly() const override { return false; }
-  juce::String getCurrentValueAsString() const override { return juce::String(formatValue(id_, t_.shownBase())); }
+  juce::String getCurrentValueAsString() const override { return displayValue(id_, t_.shownBase()); }
   void setValueAsString(const juce::String& s) override {
     float v = 0.0f;
     if (parseValueText(id_, s, v)) t_.userSet(v);
@@ -1182,12 +1203,11 @@ float r1CellLabelWidth(int w, sbd::r2::CellKind k, bool icon) {
   }
 }
 juce::String cellStateText(CellState s, bool autonomyArm) {
-  // texte d'état : libellés P1 du référentiel (state.off, state.armed, state.active, state.on ; B2-04) ; REFUS
-  // (state.refused, P2) suit l'étape P2 / P3
+  // texte d'état : libellés validés du référentiel (state.off, state.armed, state.active, state.on, state.refused ; B2-04)
   switch (s) {
     case CellState::Off: return nomenclatureText("state.off", nomen::kState, "OFF");
     case CellState::Armed: return nomenclatureText("state.armed", nomen::kState, juce::String::fromUTF8("ARMÉ"));
-    case CellState::Refused: return "REFUS";
+    case CellState::Refused: return nomenclatureText("state.refused", nomen::kState, "REFUS");
     case CellState::Disabled: return juce::String::fromUTF8("\xe2\x80\x94");
     case CellState::Active: break;
   }
@@ -1245,12 +1265,12 @@ void NeuralCell::paintButton(juce::Graphics& g, bool over, bool down) {
   if (state_ == CellState::Armed) g.drawEllipse(led, 1.6f);  // ARMÉ : anneau ; ACTIF : disque plein
   else g.fillEllipse(led);
   auto text = cellTextArea(getLocalBounds());
-  const char* st = state_ == CellState::Off ? "OFF" : state_ == CellState::Armed ? "ARMÉ" : state_ == CellState::Refused ? "REFUS" : state_ == CellState::Disabled ? "—" : "ACTIF";
-  if (id_ != ParamId::Count && !isAutonomyArm(id_) && state_ == CellState::Active) st = "ON";
+  // même vocabulaire que le rendu R1 (libellés validés, B2-04) ; un état hors registre actif (Drone) reste ACTIVE comme en 0.4.1
+  const auto st = cellStateText(state_, id_ == ParamId::Count || isAutonomyArm(id_));
   const float sw = 40.0f;
   g.setFont(numFont(9.5f, true));
   g.setColour(lit ? tok::text : tok::textDim);
-  g.drawText(juce::String::fromUTF8(st), juce::Rectangle<float>(text.getRight(), text.getY(), sw, text.getHeight()), juce::Justification::centredRight, false);
+  g.drawText(st, juce::Rectangle<float>(text.getRight(), text.getY(), sw, text.getHeight()), juce::Justification::centredRight, false);
   drawLabel(g, caption_, text, 2, tok::fontLabel, isEnabled() ? tok::text : tok::textMute, juce::Justification::centredLeft);
   if (hasKeyboardFocus(false)) {
     g.setColour(tok::focus);

@@ -1,14 +1,19 @@
 """ARCH-UI-04-R2-B2 — générateur reproductible du registre d'identifiants de composants et de la table des libellés.
 
-Entrée (versionnée, lecture seule) : docs/ARCH-UI-04-R2/R2-CONTROL-LABELS-R1.csv (nomenclature R1, LAB-A08).
+Entrées (versionnées, lecture seule) : docs/ARCH-UI-04-R2/R2-CONTROL-LABELS-R1.csv (nomenclature R1 figée, LAB-A08) et
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-AMENDMENTS.csv (amendements de la validation groupée B2-04).
+Validation (« validé » = 1) : lexique P1 (LAB-A08) et propositions P2 / P3 validées en bloc le 2026-11-28 (DB2-03,
+B2-00-ADDENDUM-B2-04-APPLICATION.md §4 : D-1 à D-8, avec les amendements du fichier ci-dessus, qui remplacent le libellé
+proposé de leurs références). Chaque amendement doit désigner au moins une occurrence (--check et écriture le vérifient).
+Arrêts ciblés : B2-04-HOLDS.csv liste les occurrences validées dont l'application est suspendue jusqu'à l'arbitrage du
+propriétaire (validé = 0 dans la table générée : le libellé de production est conservé).
 Sorties :
   ui/r2/ComponentIds.inc  identifiants stables non paramétriques (OD-01, règles ID-01..ID-08) : action:<réf>, state:<réf>,
                           nav:<réf>. Les identifiants param:<StableID> se déduisent du registre (703) et ne sont pas listés.
                           Registre en AJOUT SEUL : un identifiant publié n'est jamais retiré ni renommé (--check le vérifie).
   ui/r2/Labels.inc        alias d'affichage : une entrée par occurrence du CSV (référence, occurrence, emplacement, libellé
                           court, nom complet, priorité, validé, famille graphique, libellé de production actuel ; B2-04 : la
-                          famille et le libellé actuel identifient l'occurrence à laquelle l'alias validé s'applique). « validé » = lexique validé (P1, LAB-A08) ; les P2 / P3 restent
-                          des propositions (DB2-03) et ne sont jamais appliquées sans validation groupée.
+                          famille et le libellé actuel identifient l'occurrence à laquelle l'alias validé s'applique).
 Chaînes : octets non ASCII en échappements octaux (aucune dépendance à l'encodage du compilateur).
 
 Usage : py -3.11 tools/gen_ui_labels.py           (réécrit les deux fichiers)
@@ -18,6 +23,8 @@ import csv, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CSV = ROOT / 'docs/ARCH-UI-04-R2/R2-CONTROL-LABELS-R1.csv'
+AMEND = ROOT / 'docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-AMENDMENTS.csv'
+HOLDS = ROOT / 'docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-HOLDS.csv'
 IDS = ROOT / 'ui/r2/ComponentIds.inc'
 LAB = ROOT / 'ui/r2/Labels.inc'
 CHECK = '--check' in sys.argv
@@ -37,6 +44,12 @@ def c_str(s):
 
 rows = list(csv.DictReader(open(CSV, encoding='utf-8-sig')))
 REF = next(k for k in rows[0] if k.lstrip('﻿').startswith('R'))
+amend = {a['reference']: a['libelle_valide'] for a in csv.DictReader(open(AMEND, encoding='utf-8-sig'))}
+unused = sorted(set(amend) - {r[REF] for r in rows})
+assert not unused, f'amendements sans occurrence : {unused}'
+holds = {h['reference'] for h in csv.DictReader(open(HOLDS, encoding='utf-8-sig'))}
+unused = sorted(holds - {r[REF] for r in rows})
+assert not unused, f'arrets cibles sans occurrence : {unused}'
 
 # Classification explicite des éléments hors registre (ID-02) : un identifiant n'est attribué qu'à un composant que l'on
 # teste ou que l'on navigue. Les afficheurs sont des indicateurs (state:) ; les libellés statiques (intitulés d'axe ou de
@@ -91,10 +104,14 @@ for r in rows:
         variant_rank[base] = variant_rank.get(base, 1) + 1
         occ = variant_rank[base]  # >= 2 : la variante prime sur l'entrée canonique à clé égale (Labels.h)
     opt = int(suffix) if is_option else -1
-    validated = 1 if r['Priorité'] == 'P1' and r['Statut'].startswith('Lexique validé') else 0
+    # P1 : lexique validé (LAB-A08) ; P2 / P3 : validation groupée B2-04 (DB2-03, addendum §4)
+    validated = 1 if (r['Priorité'] == 'P1' and r['Statut'].startswith('Lexique validé')) or r['Priorité'] in ('P2', 'P3') else 0
+    if ref in holds:
+        validated = 0  # arrêt ciblé : application suspendue (B2-04-HOLDS.csv)
     n_valid += validated
+    label = amend.get(ref, r['Libellé court proposé'])
     lab_txt += 'SBD_UI_LABEL({}, {}, {}, {}, {}, {}, {}, {}, {}, {})\n'.format(c_str(base), occ, opt, c_str(r['Emplacement']),
-                                                                               c_str(r['Libellé court proposé']), c_str(r['Nom complet (Inspector, infobulle)']),
+                                                                               c_str(label), c_str(r['Nom complet (Inspector, infobulle)']),
                                                                                c_str(r['Priorité']), validated, c_str(r['Famille graphique']),
                                                                                c_str(r['Libellé actuel']))
 
@@ -115,4 +132,4 @@ if CHECK:
 IDS.write_text(ids_txt, encoding='utf-8', newline='\n')
 LAB.write_text(lab_txt, encoding='utf-8', newline='\n')
 print(f'{len(ids)} identifiants ({sum(i.startswith("action:") for i in ids)} action, {sum(i.startswith("state:") for i in ids)} state, '
-      f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles ({n_valid} valides)')
+      f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles ({n_valid} valides, {len(amend)} amendements, {len(holds)} arrets cibles)')

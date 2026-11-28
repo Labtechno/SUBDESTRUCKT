@@ -315,12 +315,12 @@ class PerformanceView : public SpaceView {
       fmFb_.reset();
       if (index != ParamId::Count) {
         fmIndex_ = std::make_unique<ContinuousControl>(ctx_, index, Form::Rotary, Density::XL);
-        fmIndex_->setCaption("FM INDEX");
+        fmIndex_->setCaption(nomenclatureText("perf.fm.index", nomen::kOut, "FM INDEX"));
         fmPlate_.addAndMakeVisible(*fmIndex_);
       }
       if (feedback != ParamId::Count) {
         fmFb_ = std::make_unique<ContinuousControl>(ctx_, feedback, Form::Rotary, Density::XL);
-        fmFb_->setCaption("FM FEEDBACK");
+        fmFb_->setCaption(nomenclatureText("perf.fm.feedback", nomen::kOut, "FM FEEDBACK"));
         fmPlate_.addAndMakeVisible(*fmFb_);
       }
       juce::String t = "INDEX    -> ";
@@ -367,7 +367,8 @@ class PerformanceView : public SpaceView {
     s << armedKey.paddedRight(' ', 13) << na << (na ? "  (" + armed + ")" : juce::String()) << "\n";
     s << execKey.paddedRight(' ', 13) << execState << "  (source " << authSourceName(static_cast<AuthSource>(t.autonomySource.load())) << ")\n";
     static const char* tn[] = {"jamais observé", "ARRÊT", "LECTURE"};
-    s << "Transport    " << juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) << renderState;
+    const juce::String transportKey = nomenclatureText("perf.auth.transport", nomen::kOut, "Transport");
+    s << transportKey.paddedRight(' ', 13) << juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) << renderState;
     autoInfo_.setText(s, juce::dontSendNotification);  // texte conservé pour l'accessibilité (afficheur masqué)
     authorize_.setVisible(ctx_.proc.autonomySuspended());
     {  // Cybernetic HUD Autonomy (STATE) : mêmes données publiées que le texte 0.4.1, lignes séparées (TEL-05)
@@ -382,7 +383,7 @@ class PerformanceView : public SpaceView {
                        (na > 0 ? juce::String::fromUTF8("\nModules armés : ") + armed : juce::String()));
       a.rows.push_back({execKey, execState, 0, auth ? 2 : 0, auth ? tok::warn : tok::textDim});
       a.rows.push_back({"Source", juce::String(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))), 1, -1, {}});
-      a.rows.push_back({"Transport", juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) + renderState, 1, -1, {}});
+      a.rows.push_back({transportKey, juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) + renderState, 1, -1, {}});
       auto_.setData(std::move(a));
     }
     {  // Cybernetic HUD Meter (MEAS) : crête échantillon de la sortie finale ; maintien côté interface (CD-05)

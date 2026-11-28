@@ -164,3 +164,13 @@ Texte normatif : [B2-00-ADDENDUM-B2-04-APPLICATION.md](B2-00-ADDENDUM-B2-04-APPL
 | **EC-26** | **Option B appliquée** : cadre 0.4.1 plat sur les panneaux pleine page d'ENG-0, ENG-3 et ENG-8 (exception temporaire à DB2-05, jusqu'à R2-E). Régression visuelle temporaire acceptée par la décision. GS-01 attendu dans le seuil et GS-05 en baisse : vérification par la campagne du commit de bascule. Ouvert jusqu'à cette vérification |
 | GS-05 | Hausse attribuée aux trois vues à grande monture (run 17, ATTRIBUÉE) ; baisse attendue après la bascule |
 
+## Mise à jour B2-04 étape 2 (P2/P3, 2026-11-28)
+
+Rapport : [B2-04/B2-04-P2P3-APPLICATION-REPORT.md](B2-04/B2-04-P2P3-APPLICATION-REPORT.md).
+
+| Écart | État |
+|---|---|
+| **EC-27** | Étendu à 10 occurrences : les 7 P1, plus trois P2 sans élément distinct (nom de macro saisi par l'utilisateur, jeton « self » des routes, état DENIED jamais atteint). Liste fermée vérifiée par B204-APPLY |
+| **EC-28** | **Nouveau (arrêt ciblé Z-NAMES)** : SPECTRAL MUTATION (104,3 px) dépasse le champ R1 de 98 px des listes de type Z. Les 18 options gardent leur libellé de production et le gabarit R1. Soumis : DB2-13. Ouvert |
+| EC-22 | La BALANCE (PLASMA H) passe en gabarit R1 sans l'unité « bip » ; OUT GAIN à mesurer. Réévaluation à la mesure CE-B2-09 |
+

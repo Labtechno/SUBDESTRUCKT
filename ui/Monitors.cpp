@@ -3,6 +3,7 @@
 #include <cmath>
 #include <complex>
 
+#include "Components.h"
 #include "DesignTokens.h"
 #include "core/WtAssets.h"
 #include "dsp/Fft.h"
@@ -55,11 +56,11 @@ sbd::r2::DisplayData ScopeView::hudData() const {
         break;
       }
     d.samples.assign(buf_.begin() + start, buf_.begin() + start + 1024);
-    d.title = "SCOPE";
+    d.title = nomenclatureText("perf.monitor.scope", nomen::kOut, "SCOPE");
     d.source = juce::String::fromUTF8("sortie finale, mono (L+R)/2, 1 éch. sur 2, ±1 = 0 dBFS");
   } else {
     d.spectrumDb = mag_;
-    d.title = "SPECTRE";
+    d.title = nomenclatureText("perf.monitor.spectrum", nomen::kOut, "SPECTRE");
     d.source = juce::String::fromUTF8("FFT interface, sortie finale décimée, 20 Hz – ") + juce::String(fsDec / 2000.0, 1) + " kHz";
   }
   return d;
@@ -84,7 +85,7 @@ void XYView::paint(juce::Graphics& g) {
   // monture Cybernetic HUD R1 (DB2-05) ; contenu XY 0.4.1 conservé dans la zone de contenu
   sbd::r2::HudMount mt;
   mt.domain = sbd::r2::Domain::Wt;
-  mt.title = "XY";
+  mt.title = nomenclatureText("perf.monitor.xy", nomen::kOut, "XY");
   mt.source = "banque " + juce::String(nx_) + "x" + juce::String(ny_) + juce::String::fromUTF8("  ○ Base (registre)  ● Effective (moteur)  |  Z");
   mt.natures = {sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
   auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt);
@@ -195,7 +196,8 @@ sbd::r2::TrackView ModeSelector::view() const {
   sbd::r2::TrackView v;
   v.mode = sbd::r2::TrackMode::Segments;
   v.domain = sbd::r2::Domain::Neutral;
-  v.options = {"SCOPE", "SPECTRE", "XY", juce::String::fromUTF8("RÉSEAU")};
+  v.options = {nomenclatureText("perf.monitor.scope", nomen::kOut, "SCOPE"), nomenclatureText("perf.monitor.spectrum", nomen::kOut, "SPECTRE"),
+               nomenclatureText("perf.monitor.xy", nomen::kOut, "XY"), nomenclatureText("perf.monitor.net", nomen::kOut, "RESEAU")};
   v.index = index_;
   v.hover = hover_;
   v.focus = hasKeyboardFocus(false);

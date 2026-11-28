@@ -209,3 +209,34 @@ propriétaire préfère un GS-01 vert dès B2-03.
 
 **Décision attendue.** Accepter la réserve GS-01 sur ENG-0, ENG-3 et ENG-8 jusqu'à R2-E (A), ou imposer le repli
 0.4.1 de ces trois panneaux jusqu'à R2-E (B) ?
+
+## DB2-13 — Noms Z complets : SPECTRAL MUTATION ne tient pas dans la liste R1 (arrêt ciblé Z-NAMES) : **SOUMIS** (2026-11-28)
+
+**Constat.** Mesure à l'application (addendum B2-04 §4.1, NAM-08) : le champ R1 d'une liste SYNAPTIC TRACK de 168 px
+laisse 98 px au nom. SPECTRAL MUTATION mesure 104,3 px (Linux). Les sept autres noms complets et OFF tiennent ; le plus
+large, HARMONIC FOCUS, mesure 90,8 px. Mesures : [B2-04/B2-04-P2P3-APPLICATION-REPORT.md](B2-04/B2-04-P2P3-APPLICATION-REPORT.md)
+§4.
+
+**Mesure prise.** Arrêt ciblé, comme le prévoit l'addendum : les 18 options des listes `wt.za.type` et `wt.zb.type`
+gardent leur libellé de production (Off, Harmonic Fold…) et le gabarit R1 ; aucune abréviation, aucune réduction de corps.
+Le reste de B2-04 continue.
+
+**Enjeu.**
+
+- Musicien : nom complet du domaine de la transformation, pour lire l'ordre fixe inter-domaines (motif 2 de §4.1).
+- Produit : listes Z en R1, cohérence de casse avec les autres listes, déjà en capitales.
+- Développement : B204-APPLY et Z-NAMES ne peuvent pas clore tant que l'arrêt n'est pas levé.
+
+| Option | Description | Effet | Réversibilité |
+|---|---|---|---|
+| **A. Élargir les deux listes de type Z à 180 px** (onglet Z) | Ajustement local de disposition : champ R1 de 110 px, soit 5,7 px de marge pour SPECTRAL MUTATION sous Linux ; à vérifier sous macOS par la CI | Noms complets en gabarit R1 ; Z-NAMES mesurable | Totale |
+| B. Rendu 0.4.1 des deux listes avec les noms complets | Le repli 0.4.1 affiche les noms sans troncature, au corps nominal | Noms complets, mais deux listes hors gabarit R1 (couverture SYNAPTIC en baisse) jusqu'à un gabarit plus large | Totale |
+| C. Autre nom pour l'indice 3 | Par exemple SPECTRAL MUTATE | Contraire au motif « nom complet » de §4.1 ; nouvelle validation lexicale | Totale |
+
+**Recommandation : A.** C'est le seul choix qui garde à la fois le nom complet et le gabarit R1. La largeur suffit avec
+marge sous Linux ; la CI macOS confirme avant clôture. Une cellule de liste de 180 px reste dans la grille de l'onglet Z,
+qui a de la place à 1 440 × 900.
+
+**Décision attendue.** Élargir les deux listes de type Z à 180 px (A), les rendre en 0.4.1 avec les noms complets (B), ou
+choisir un autre nom pour l'indice 3 (C) ?
+

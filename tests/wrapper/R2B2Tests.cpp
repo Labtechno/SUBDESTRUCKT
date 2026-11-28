@@ -3,8 +3,11 @@
 //  ID-UNIQ    registre des identifiants de composants (OD-01) : 703 identifiants param:<StableID> et registre généré
 //             action: / state: / nav: (ajout seul) uniques, bien formés (ASCII, schéma ID-02), sans collision d'espèce
 //  LBL-TABLE  table des alias d'affichage générée depuis la nomenclature R1 : 2 214 occurrences (dont 537 options de liste
-//             indexées 0..n-1), 324 validées (P1, LAB-A08),
-//             aucune entrée validée hors P1, libellés non vides, chaque référence paramétrique désigne un StableID du registre
+//             indexées 0..n-1), chaque référence paramétrique désigne un StableID du registre. Validation : 324 P1 (LAB-A08)
+//             jusqu'à B2-04 ; depuis la validation groupée B2-04 (DB2-03, addendum B2-04 §4, étape 2), les 2 214 occurrences
+//             sont validées, dont 23 amendées (B2-04-AMENDMENTS.csv), sauf les 18 options de type Z en arrêt ciblé (Z-NAMES,
+//             B2-04-HOLDS.csv : application suspendue jusqu'à l'arbitrage) ; libellés non vides, sauf les trois unités validées
+//             sans affichage (units.pos, units.lin, units.bip ; D-7, NAM-11)
 #include <juce_core/juce_core.h>
 
 #include <set>
@@ -46,12 +49,21 @@ void testR2B2Foundation() {
   {
     std::set<std::string> stable;
     for (int i = 0; i < kNumParams; ++i) stable.insert(paramSpec(static_cast<ParamId>(i)).stableId);
-    int n = 0, validated = 0, validatedNotP1 = 0, empty = 0, paramRefs = 0, unknownParam = 0, options = 0;
+    int n = 0, validated = 0, validatedP1 = 0, validatedP2P3 = 0, empty = 0, emptyUnits = 0, paramRefs = 0, unknownParam = 0, options = 0, held = 0, heldOther = 0;
     for (const auto& e : ui::labels::table()) {
       ++n;
       validated += e.validated ? 1 : 0;
-      validatedNotP1 += (e.validated && std::string(e.priority) != "P1") ? 1 : 0;
-      empty += (juce::String::fromUTF8(e.shortLabel).isEmpty() || e.occurrence < 1 || e.option < -1) ? 1 : 0;
+      validatedP1 += (e.validated && std::string(e.priority) == "P1") ? 1 : 0;
+      validatedP2P3 += (e.validated && std::string(e.priority) != "P1") ? 1 : 0;
+      const std::string ref0(e.ref);
+      if (!e.validated) {  // arrêt ciblé : les seules occurrences non validées sont les options de type Z
+        ++held;
+        heldOther += ((ref0 == "wt.za.type" || ref0 == "wt.zb.type") && e.option >= 0) ? 0 : 1;
+      }
+      const bool unitWithoutDisplay = ref0 == "units.pos" || ref0 == "units.lin" || ref0 == "units.bip";
+      const bool emptyLabel = juce::String::fromUTF8(e.shortLabel).isEmpty();
+      emptyUnits += (emptyLabel && unitWithoutDisplay) ? 1 : 0;
+      empty += ((emptyLabel && !unitWithoutDisplay) || e.occurrence < 1 || e.option < -1) ? 1 : 0;
       options += e.option >= 0 ? 1 : 0;
       const std::string ref(e.ref);
       const bool looksParam = stable.count(ref) > 0;
@@ -65,9 +77,11 @@ void testR2B2Foundation() {
                           ? 1
                           : 0;
     }
-    const bool ok = n == 2214 && validated == 324 && validatedNotP1 == 0 && empty == 0 && paramRefs > 0 && options == 537;
+    const bool ok = n == 2214 && validated == 2196 && validatedP1 == 324 && validatedP2P3 == 1872 && held == 18 && heldOther == 0 && empty == 0 && emptyUnits == 3 &&
+                    paramRefs > 0 && options == 537;
     TK_CHECK(ok);
-    tk::result("LBL-TABLE", ok, "table des libelles : %d occurrences dont %d options de liste, %d validees (P1), validees hors P1 %d, vides ou mal indexees %d, references parametriques %d, references non resolues (information) %d",
-               n, options, validated, validatedNotP1, empty, paramRefs, unknownParam);
+    tk::result("LBL-TABLE", ok, "table des libelles : %d occurrences dont %d options de liste, %d validees (P1 %d, P2/P3 %d, validation groupee B2-04), en arret cible %d "
+               "(options de type Z ; autres %d), vides ou mal indexees %d, unites validees sans affichage %d, references parametriques %d, references non resolues (information) %d",
+               n, options, validated, validatedP1, validatedP2P3, held, heldOther, empty, emptyUnits, paramRefs, unknownParam);
   }
 }

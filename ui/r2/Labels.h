@@ -67,9 +67,10 @@ inline const Index& index() {
 // nomenclature, indice d'option (-1 : libellé de commande) et libellé de production actuel. Appariement exact sur le
 // libellé actuel ; à défaut, entrée unique de la référence dans cette famille et pour cette option. Renvoie nullptr si
 // l'occurrence n'est pas validée : le libellé actuel est alors conservé (aucune application silencieuse).
-inline const char* validatedAlias(const std::string& ref, const std::string& family, int option, const std::string& current) {
+inline const char* validatedAlias(const std::string& ref, const std::string& family, int option, const std::string& current, bool uniqueFallback = true) {
   const auto& ix = detail::index();
   if (auto it = ix.exact.find(detail::key(ref, family, option, current)); it != ix.exact.end()) return it->second->shortLabel;
+  if (!uniqueFallback) return nullptr;
   if (auto it = ix.unique.find(detail::keyRef(ref, family, option)); it != ix.unique.end()) return it->second->shortLabel;
   return nullptr;
 }
@@ -84,8 +85,8 @@ inline const char* fullName(const std::string& ref, const std::string& family) {
 }
 
 // Texte affiché : alias validé, sinon le libellé actuel inchangé.
-inline std::string display(const std::string& ref, const std::string& family, int option, const std::string& current) {
-  const char* a = validatedAlias(ref, family, option, current);
+inline std::string display(const std::string& ref, const std::string& family, int option, const std::string& current, bool uniqueFallback = true) {
+  const char* a = validatedAlias(ref, family, option, current, uniqueFallback);
   return a != nullptr ? std::string(a) : current;
 }
 

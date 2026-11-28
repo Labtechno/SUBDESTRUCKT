@@ -1,7 +1,11 @@
 // SUBDESTRUCKT — ARCH-UI-04-R2-B2-04 : application de la nomenclature R1, exécutés par subdestruckt_wrapper_tests.
 // Critère (enregistré avant mesure : B2-ACCEPTANCE-CRITERIA.md, addendum B2-04 ; B2-00-ADDENDUM-B2-04-APPLICATION.md §4.3) :
-//  P1-APPLY  chaque occurrence P1 (324) affiche son libellé validé ; aucune occurrence P2/P3 ne change à cette étape ; noms
-//            hôtes, StableID, valeurs et indices d'options inchangés.
+//  P1-APPLY  chaque occurrence P1 (324) affiche son libellé validé ; noms hôtes, StableID, valeurs et indices d'options
+//            inchangés (« aucune occurrence P2/P3 ne change » valait pour l'étape 1, vérifiée au commit aac1d8a).
+//  B204-APPLY après application : chaque occurrence affiche le libellé validé par D-1 à D-8, avec les amendements de
+//            l'addendum (§4) ; table générée ↔ composants en bijection (NAM-03) ; aucun libellé tronqué (UI04-CLIP, NAM-08).
+//  Z-NAMES   (arrêt ciblé, non exécuté) SPECTRAL MUTATION dépasse le champ R1 de la liste : les 18 options de type Z gardent
+//            leur libellé de production jusqu'à l'arbitrage (B2-04-HOLDS.csv) ; B204-APPLY vérifie cet état.
 // Mesure, sur l'éditeur réel :
 //  - commandes liées : tous les contextes de l'éditeur (espaces, onglets, sous-contextes) ; libellé et libellés d'option tels
 //    qu'ils sont peints, comparés à la table générée (référence, famille graphique, option) ;
@@ -47,6 +51,20 @@ const std::set<std::string>& deferredP1() {
   return s;
 }
 
+// Toutes étapes (B204-APPLY) : les occurrences P1 ci-dessus, plus trois occurrences P2 sans élément distinct en production :
+// le nom de macro (contenu saisi par l'utilisateur, jamais un libellé), le jeton « self » des routes (remplacé par les
+// libellés validés des commandes de route : DEPTH, OPk FB) et l'état DENIED (aucune commande n'atteint l'état refusé).
+const std::set<std::string>& deferredAll() {
+  static const std::set<std::string> s = [] {
+    auto d = deferredP1();
+    d.insert("perf.macro.name");
+    d.insert("eng.matrix.self");
+    d.insert("state.refused");  // état DENIED : vocabulaire validé, jamais atteint par une commande de production
+    return d;
+  }();
+  return s;
+}
+
 std::string k2(const std::string& a, const std::string& b) { return a + '\x1f' + b; }
 
 void collectAll(juce::Component& c, std::vector<juce::Component*>& out) {
@@ -78,6 +96,19 @@ void testB204Application() {
   auto pHeap = std::make_unique<SubdestrucktProcessor>();  // processeur complet : sur le tas
   auto& p = *pHeap;
   p.prepareToPlay(48000.0, 256);
+  // éléments contextuels présents : une liaison de modulation globale (lignes de la matrice : REMOVE, CURVE, ON) et une
+  // auto-boucle sur la porteuse de la route FM principale (commande FM FEEDBACK de la PERFORMANCE)
+  {
+    ModRoute route;
+    route.source = ModSource::Lfo2;
+    route.dest = ParamId::WtY;
+    route.depth = 0.2f;
+    p.modAdd(route);
+    int carrier = -1;
+    for (const auto& r : p.currentRoutes())
+      if (r.src >= kNodeOP1 && r.src <= kNodeOP4 && r.dst >= kNodeOP1 && r.dst <= kNodeOP4 && r.src != r.dst && carrier < 0) carrier = r.dst;
+    if (carrier >= 0) p.applyTopology({RouteTable::Op::add(carrier, carrier)});
+  }
   std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
   auto* m = dynamic_cast<MainEditor*>(ed.get());
   std::map<std::string, std::set<std::string>> shown;     // (référence, famille) -> libellés peints
@@ -86,9 +117,18 @@ void testB204Application() {
   std::string firstButtonBad;
   // boutons hors registre renommés en P1 (identifiants OD-01) : libellé tenu dans la géométrie de production
   const std::set<std::string> renamedIds{"action:bar.drone", "action:bar.authorize", "action:sound.chain.capture", "action:eng.captures.now", "action:eng.state.drone"};
+  int zSeen = 0, zR1 = 0, zFitsBad = 0;  // listes de type Z (wt.za.type, wt.zb.type) relevées : gabarit R1, troncature
+  std::map<std::string, int> zBlock;      // raisons de repli 0.4.1 des listes de type Z (information)
   auto record = [&](BoundControl* b) {
     ++controls;
     const std::string ref = paramSpec(b->boundId()).stableId;
+    if (b->boundId() == ParamId::WtZAType || b->boundId() == ParamId::WtZBType)
+      if (auto* st = dynamic_cast<SynapticTrack*>(&b->asComponent())) {
+        ++zSeen;
+        zR1 += st->r1() ? 1 : 0;
+        zFitsBad += st->textFits() ? 0 : 1;
+        if (!st->r1()) ++zBlock[st->r1BlockReason().toStdString() + " (" + std::to_string(st->getWidth()) + " px)"];
+      }
     shown[k2(ref, b->labelFamily())].insert(b->labelShown().toStdString());
     const auto opts = b->optionsShown();
     if (!opts.isEmpty()) {
@@ -143,7 +183,7 @@ void testB204Application() {
       for (int t = 0; t < m->numTabs(s); ++t)
         for (int k = 0; k < m->numSubContexts(s, t); ++k) {
           const auto name = m->contextName(s, t, k);
-          if (!all && !(name.startsWith("PERFORMANCE") || name.contains("TRAITEMENTS") || name.contains("DIAGNOSTICS"))) continue;
+          if (!all && !(name.startsWith("PERFORMANCE") || (s == 1 && t == 1) || name.contains("DIAGNOSTICS"))) continue;  // Performance, Traitements, Diagnostics
           m->showSubContext(s, t, k);
           m->refreshLayout();
           for (int r = 0; r < 6; ++r) m->refreshNow();  // cadences des vues (disposition, diagnostics, états)
@@ -205,89 +245,109 @@ void testB204Application() {
   nomenclatureTrace(nullptr);
 
   // ---- confrontation à la table générée
-  int p1 = 0, appliedCtl = 0, appliedVariant = 0, appliedOpt = 0, appliedOut = 0, deferred = 0, missing = 0, notApplied = 0, leaks = 0;
-  std::string firstMissing, firstNotApplied, firstLeak;
-  auto report = [](const char* what, const std::string& item) { tk::info("P1-APPLY : %s %s", what, item.c_str()); };
   // libellés validés de chaque (référence, famille, option, libellé actuel), pour les clés partagées par plusieurs occurrences
-  std::map<std::string, std::set<std::string>> validatedOfKey;
+  std::map<std::string, std::set<std::string>> validatedOfKey, validatedOfRef;
   for (const auto& e : labels::table())
-    if (e.validated) validatedOfKey[k2(k2(e.ref, e.family), k2(std::to_string(e.option), e.current))].insert(e.shortLabel);
-  std::set<std::string> deferredSeen;
+    if (e.validated) {
+      validatedOfKey[k2(k2(e.ref, e.family), k2(std::to_string(e.option), e.current))].insert(e.shortLabel);
+      validatedOfRef[e.option >= 0 ? k2(e.ref, std::to_string(e.option)) : k2(e.ref, e.family)].insert(e.shortLabel);
+    } else {  // arrêt ciblé : le libellé de production reste celui de la table (libellé actuel)
+      validatedOfRef[e.option >= 0 ? k2(e.ref, std::to_string(e.option)) : k2(e.ref, e.family)].insert(e.current);
+    }
+  struct Eval {
+    int total = 0, appliedCtl = 0, appliedVariant = 0, appliedOpt = 0, appliedOut = 0, deferred = 0, missing = 0, notApplied = 0;
+    std::string firstMissing, firstNotApplied;
+    std::set<std::string> deferredSeen;
+  };
+  // p1Only : occurrences P1 seulement (P1-APPLY) ; sinon toutes les occurrences validées (B204-APPLY)
+  auto evaluate = [&](bool p1Only, const std::set<std::string>& deferredSet, const char* tag) {
+    Eval ev;
+    auto report = [&](const char* what, const std::string& item) { tk::info("%s : %s %s", tag, what, item.c_str()); };
+    for (const auto& e : labels::table()) {
+      if (!e.validated || (p1Only && std::string(e.priority) != "P1")) continue;
+      ++ev.total;
+      const std::string ref(e.ref), fam(e.family), lab(e.shortLabel), cur(e.current);
+      if (outOfRegistry(fam)) {
+        if (deferredSet.count(ref) > 0) {
+          ++ev.deferred;
+          ev.deferredSeen.insert(ref);
+          continue;
+        }
+        if (trace.count(k2(ref, lab)) > 0) {
+          ++ev.appliedOut;
+          continue;
+        }
+        bool requested = false;
+        for (const auto& tr : trace) requested = requested || tr.rfind(ref + '\x1f', 0) == 0;
+        ++(requested ? ev.notApplied : ev.missing);
+        auto& first = requested ? ev.firstNotApplied : ev.firstMissing;
+        if (first.empty()) first = ref + " (" + lab + ")";
+        report(requested ? "non appliquee" : "absente", ref + " (" + lab + ")");
+        continue;
+      }
+      if (e.option >= 0) {
+        auto it = optShown.find(k2(ref, std::to_string(e.option)));
+        if (it != optShown.end() && it->second.count(lab) > 0) {
+          ++ev.appliedOpt;
+          continue;
+        }
+        ++(it == optShown.end() ? ev.missing : ev.notApplied);
+        auto& first = it == optShown.end() ? ev.firstMissing : ev.firstNotApplied;
+        if (first.empty()) first = ref + "#" + std::to_string(e.option) + " (" + lab + ")";
+        report(it == optShown.end() ? "absente" : "non appliquee", ref + "#" + std::to_string(e.option) + " (" + lab + ")");
+        continue;
+      }
+      auto it = shown.find(k2(ref, fam));
+      if (it != shown.end() && it->second.count(lab) > 0) {
+        ++ev.appliedCtl;
+        continue;
+      }
+      // occurrence canonique confondue avec sa variante d'emplacement (même commande, même libellé actuel) : la variante prime
+      bool viaVariant = false;
+      if (it != shown.end() && e.occurrence == 1)
+        for (const auto& other : validatedOfKey[k2(k2(ref, fam), k2(std::to_string(e.option), cur))])
+          viaVariant = viaVariant || (other != lab && it->second.count(other) > 0);
+      if (viaVariant) {
+        ++ev.appliedVariant;
+        continue;
+      }
+      ++(it == shown.end() ? ev.missing : ev.notApplied);
+      auto& first = it == shown.end() ? ev.firstMissing : ev.firstNotApplied;
+      if (first.empty()) first = ref + " [" + fam + "] (" + lab + ")";
+      std::string seen;
+      if (it != shown.end())
+        for (const auto& x : it->second) seen += (seen.empty() ? "" : " | ") + x;
+      report(it == shown.end() ? "absente" : "non appliquee", ref + " [" + fam + "] (" + lab + ")" + (seen.empty() ? "" : " ; peint : " + seen));
+    }
+    return ev;
+  };
+  const auto p1 = evaluate(true, deferredP1(), "P1-APPLY");
+  const auto all = evaluate(false, deferredAll(), "B204-APPLY");
+  // bijection (NAM-03) : tout libellé peint d'une commande liée ou d'une option provient de la table (libellé validé de sa
+  // référence, ou texte hors registre validé effectivement rendu, ex. FM INDEX sur une commande de route)
+  std::set<std::string> outTexts;
+  for (const auto& tr : trace) outTexts.insert(tr.substr(tr.find('\x1f') + 1));
+  int outsideTable = 0;
+  std::string firstOutside;
+  for (const auto* pool : {&shown, &optShown})
+    for (const auto& [key, labs] : *pool)
+      for (const auto& l : labs) {
+        auto v = validatedOfRef.find(key);
+        if ((v != validatedOfRef.end() && v->second.count(l) > 0) || outTexts.count(l) > 0) continue;
+        ++outsideTable;
+        if (firstOutside.empty()) firstOutside = key.substr(0, key.find('\x1f')) + " (" + l + ")";
+        tk::info("B204-APPLY : libelle peint hors table %s (%s)", key.substr(0, key.find('\x1f')).c_str(), l.c_str());
+      }
+  // arrêt ciblé Z-NAMES (addendum §4.1, B2-04-HOLDS.csv) : les 18 options de type Z gardent leur libellé de production
+  // (aucune option non validée ailleurs) ; état des listes : gabarit R1 et troncature (information pour l'arbitrage)
+  int held = 0, heldOther = 0, heldShownBad = 0;
   for (const auto& e : labels::table()) {
-    if (!e.validated) continue;
-    ++p1;
-    const std::string ref(e.ref), fam(e.family), lab(e.shortLabel), cur(e.current);
-    if (outOfRegistry(fam)) {
-      if (deferredP1().count(ref) > 0) {
-        ++deferred;
-        deferredSeen.insert(ref);
-        continue;
-      }
-      if (trace.count(k2(ref, lab)) > 0) {
-        ++appliedOut;
-        continue;
-      }
-      bool requested = false;
-      for (const auto& tr : trace) requested = requested || tr.rfind(ref + '\x1f', 0) == 0;
-      ++(requested ? notApplied : missing);
-      auto& first = requested ? firstNotApplied : firstMissing;
-      if (first.empty()) first = ref + " (" + lab + ")";
-      report(requested ? "non appliquee" : "absente", ref + " (" + lab + ")");
-      continue;
-    }
-    if (e.option >= 0) {
-      auto it = optShown.find(k2(ref, std::to_string(e.option)));
-      if (it != optShown.end() && it->second.count(lab) > 0) {
-        ++appliedOpt;
-        continue;
-      }
-      ++(it == optShown.end() ? missing : notApplied);
-      auto& first = it == optShown.end() ? firstMissing : firstNotApplied;
-      if (first.empty()) first = ref + "#" + std::to_string(e.option) + " (" + lab + ")";
-      report(it == optShown.end() ? "absente" : "non appliquee", ref + "#" + std::to_string(e.option) + " (" + lab + ")");
-      continue;
-    }
-    auto it = shown.find(k2(ref, fam));
-    if (it != shown.end() && it->second.count(lab) > 0) {
-      ++appliedCtl;
-      continue;
-    }
-    // occurrence canonique confondue avec sa variante d'emplacement (même commande, même libellé actuel) : la variante prime
-    bool viaVariant = false;
-    if (it != shown.end() && e.occurrence == 1)
-      for (const auto& other : validatedOfKey[k2(k2(ref, fam), k2(std::to_string(e.option), cur))])
-        viaVariant = viaVariant || (other != lab && it->second.count(other) > 0);
-    if (viaVariant) {
-      ++appliedVariant;
-      continue;
-    }
-    ++(it == shown.end() ? missing : notApplied);
-    auto& first = it == shown.end() ? firstMissing : firstNotApplied;
-    if (first.empty()) first = ref + " [" + fam + "] (" + lab + ")";
-    std::string seen;
-    if (it != shown.end())
-      for (const auto& x : it->second) seen += (seen.empty() ? "" : " | ") + x;
-    report(it == shown.end() ? "absente" : "non appliquee", ref + " [" + fam + "] (" + lab + ")" + (seen.empty() ? "" : " ; peint : " + seen));
-  }
-  // fuite : un libellé peint égal à une proposition non validée de la même référence, sans être un libellé validé ni le
-  // libellé actuel de cette occurrence
-  for (const auto& e : labels::table()) {
-    if (e.validated || outOfRegistry(e.family)) continue;
-    const std::string lab(e.shortLabel), cur(e.current);
-    if (lab == cur) continue;
-    const auto& pool = e.option >= 0 ? optShown : shown;
-    auto it = pool.find(e.option >= 0 ? k2(e.ref, std::to_string(e.option)) : k2(e.ref, e.family));
-    if (it == pool.end() || it->second.count(lab) == 0) continue;
-    bool isValidated = false;
-    for (const auto& v : labels::table())
-      isValidated = isValidated || (v.validated && std::string(v.ref) == e.ref && std::string(v.family) == e.family && v.option == e.option && lab == v.shortLabel);
-    bool isCurrent = false;
-    for (const auto& v : labels::table())
-      isCurrent = isCurrent || (std::string(v.ref) == e.ref && std::string(v.family) == e.family && v.option == e.option && lab == v.current);
-    if (!isValidated && !isCurrent) {
-      ++leaks;
-      if (firstLeak.empty()) firstLeak = std::string(e.ref) + " (" + lab + ")";
-    }
+    if (e.validated) continue;
+    ++held;
+    const std::string ref(e.ref);
+    heldOther += ((ref == "wt.za.type" || ref == "wt.zb.type") && e.option >= 0) ? 0 : 1;
+    auto it = optShown.find(k2(ref, std::to_string(e.option)));
+    heldShownBad += (it != optShown.end() && it->second.size() == 1 && it->second.count(e.current) == 1) ? 0 : 1;
   }
   // noms hôtes et StableID inchangés (le libellé est un alias d'affichage)
   int hostBad = 0;
@@ -299,16 +359,35 @@ void testB204Application() {
   }
   if (ed) p.editorBeingDeleted(ed.get());
   ed.reset();
-  const int applied = appliedCtl + appliedVariant + appliedOpt + appliedOut;
-  const bool deferredClosed = deferredSeen == deferredP1();
-  const bool ok = m != nullptr && p1 == 324 && applied + deferred == p1 && missing == 0 && notApplied == 0 && leaks == 0 && deferredClosed && optionCountBad == 0 &&
-                  hostBad == 0 && params.size() == kNumParams && buttonsBad == 0 && buttonsChecked > 0;
-  TK_CHECK(ok);
-  tk::result("P1-APPLY", ok,
-             "%d occurrences P1 : appliquees %d (commandes %d dont %d par leur variante d'emplacement, options %d, textes hors registre %d), sans element de production %d "
-             "(liste fermee %d), absentes %d%s%s, non appliquees %d%s%s ; propositions P2/P3 affichees %d%s%s ; %d contextes, %d etats explores, %d rendus, %d commandes ; noms hotes ou StableID "
-             "modifies %d / %d, nombre d'options modifie %d ; boutons renommes hors gabarit %d / %d%s%s",
-             p1, applied, appliedCtl + appliedVariant, appliedVariant, appliedOpt, appliedOut, deferred, deferredClosed ? 1 : 0, missing, firstMissing.empty() ? "" : " premiere ",
-             firstMissing.c_str(), notApplied, firstNotApplied.empty() ? "" : " premiere ", firstNotApplied.c_str(), leaks, firstLeak.empty() ? "" : " premiere ", firstLeak.c_str(),
-             contexts, states, renders, controls, hostBad, params.size(), optionCountBad, buttonsBad, buttonsChecked, firstButtonBad.empty() ? "" : " premier ", firstButtonBad.c_str());
+  const bool invariants = m != nullptr && hostBad == 0 && params.size() == kNumParams && optionCountBad == 0 && buttonsBad == 0 && buttonsChecked > 0;
+  {
+    const int applied = p1.appliedCtl + p1.appliedVariant + p1.appliedOpt + p1.appliedOut;
+    const bool closed = p1.deferredSeen == deferredP1();
+    const bool ok = invariants && p1.total == 324 && applied + p1.deferred == p1.total && p1.missing == 0 && p1.notApplied == 0 && closed;
+    TK_CHECK(ok);
+    tk::result("P1-APPLY", ok,
+               "%d occurrences P1 : appliquees %d (commandes %d dont %d par leur variante d'emplacement, options %d, textes hors registre %d), sans element de production %d "
+               "(liste fermee %d), absentes %d%s%s, non appliquees %d%s%s ; %d contextes, %d etats explores, %d rendus, %d commandes ; noms hotes ou StableID "
+               "modifies %d / %d, nombre d'options modifie %d ; boutons renommes hors gabarit %d / %d%s%s",
+               p1.total, applied, p1.appliedCtl + p1.appliedVariant, p1.appliedVariant, p1.appliedOpt, p1.appliedOut, p1.deferred, closed ? 1 : 0, p1.missing,
+               p1.firstMissing.empty() ? "" : " premiere ", p1.firstMissing.c_str(), p1.notApplied, p1.firstNotApplied.empty() ? "" : " premiere ", p1.firstNotApplied.c_str(),
+               contexts, states, renders, controls, hostBad, params.size(), optionCountBad, buttonsBad, buttonsChecked, firstButtonBad.empty() ? "" : " premier ",
+               firstButtonBad.c_str());
+  }
+  {
+    const int applied = all.appliedCtl + all.appliedVariant + all.appliedOpt + all.appliedOut;
+    const bool closed = all.deferredSeen == deferredAll();
+    const bool ok = invariants && all.total == 2196 && applied + all.deferred == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+                    held == 18 && heldOther == 0 && heldShownBad == 0 && zFitsBad == 0;
+    TK_CHECK(ok);
+    for (const auto& [why, n] : zBlock) tk::info("B204-APPLY : liste de type Z en rendu 0.4.1 (%d releves) : %s", n, why.c_str());
+    tk::result("B204-APPLY", ok,
+               "%d occurrences validees (D-1 a D-8, amendements) : appliquees %d (commandes %d dont %d par leur variante, options %d, textes hors registre %d), "
+               "sans element de production %d (liste fermee %d), absentes %d%s%s, non appliquees %d%s%s ; libelles peints hors table %d%s%s ; arret cible Z-NAMES : "
+               "%d options de type Z au libelle de production (autres %d, ecarts %d), listes Z relevees %d dont gabarit R1 %d, troncatures %d",
+               all.total, applied, all.appliedCtl + all.appliedVariant, all.appliedVariant, all.appliedOpt, all.appliedOut, all.deferred, closed ? 1 : 0, all.missing,
+               all.firstMissing.empty() ? "" : " premiere ", all.firstMissing.c_str(), all.notApplied, all.firstNotApplied.empty() ? "" : " premiere ",
+               all.firstNotApplied.c_str(), outsideTable, firstOutside.empty() ? "" : " premier ", firstOutside.c_str(), held, heldOther, heldShownBad, zSeen, zR1,
+               zFitsBad);
+  }
 }

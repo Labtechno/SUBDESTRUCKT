@@ -26,6 +26,12 @@ bool classifyPreview(const std::vector<Route>& routes, int src, int dst) {
   return t.classify(src, dst) == CausalClass::Delayed;
 }
 
+// aperçu d'une route absente (eng.matrix.preview, validé : « OFF · ADD: D ») : classe causale si la route est ajoutée
+juce::String previewText(bool delayed) {
+  const auto l = nomenclatureText("eng.matrix.preview", nomen::kOut, "absente / ajout : D (T2)");
+  return delayed ? l : l.upToLastOccurrenceOf(" ", true, false) + "I";
+}
+
 // ================================================================ cellule de réseau (route spécialisée)
 class NetCell : public juce::Component {
  public:
@@ -50,12 +56,12 @@ class NetCell : public juce::Component {
     const auto& t = ctx_.proc.telemetry();
     juce::String s;
     if (f) s << (f->cls == CausalClass::Delayed ? "D (T2)" : "I") << "  id " << static_cast<int>(f->id) << "\neff " << juce::String(t.effectiveDepth[static_cast<size_t>(slot_)].load(), 2);
-    else s << "absente\najout : " << (classifyPreview(routes, info.src, info.dst) ? "D (T2)" : "I");
+    else s << previewText(classifyPreview(routes, info.src, info.dst));
     if (s != text_) {
       text_ = s;
       repaint();
     }
-    toggle_.setButtonText(found_ ? juce::String::fromUTF8("− route") : "+ route");
+    toggle_.setButtonText(found_ ? nomenclatureText("eng.matrix.remove", nomen::kOut, juce::String::fromUTF8("− route")) : nomenclatureText("eng.matrix.add", nomen::kOut, "+ route"));
     toggle_.setTooltip(found_ ? juce::String::fromUTF8("Retirer la route (transaction validée, Undo)") : juce::String::fromUTF8("Ajouter la route (classe causale B-T2 calculée, Undo)"));
     depth_.setInactive(!found_, juce::String::fromUTF8("route absente : profondeur conservée sans effet"));
   }
@@ -136,7 +142,8 @@ class NetGrid : public juce::Component {
 // ================================================================ matrice de modulation globale (64 liens)
 class ModRow : public juce::Component {
  public:
-  ModRow(UiContext& c, std::uint32_t id) : ctx_(c), id_(id), remove_(juce::String::fromUTF8("Retirer"), tok::alert), sel_("Courbe", tok::mod) {
+  ModRow(UiContext& c, std::uint32_t id)
+      : ctx_(c), id_(id), remove_(nomenclatureText("eng.mod.remove", nomen::kOut, "Retirer"), tok::alert), sel_(nomenclatureText("eng.mod.curve", nomen::kOut, "Courbe"), tok::mod) {
     for (int s = 1; s < kNumModSources; ++s) src_.addItem(modSourceLabel(static_cast<ModSource>(s)), s);
     via_.addItem("(aucun)", 1);
     for (int s = 1; s < kNumModSources; ++s) via_.addItem(modSourceLabel(static_cast<ModSource>(s)), s + 1);
@@ -148,7 +155,7 @@ class ModRow : public juce::Component {
     depth_.setTextBoxStyle(juce::Slider::TextBoxRight, false, 50, 18);
     depth_.setDoubleClickReturnValue(true, 0.0);
     depth_.setColour(juce::Slider::trackColourId, tok::mod);
-    on_.setButtonText("actif");
+    on_.setButtonText(nomenclatureText("eng.mod.active", nomen::kOut, "actif"));
     src_.setTitle("Source");
     via_.setTitle("Via");
     curve_.setTitle("Courbe");
@@ -235,7 +242,9 @@ class ModRow : public juce::Component {
 
 class ModMatrixPage : public juce::Component {
  public:
-  explicit ModMatrixPage(UiContext& c) : ctx_(c), add_("Ajouter", tok::mod), fromInspector_(juce::String::fromUTF8("= Inspector"), tok::mod), curveEd_("COURBE CUSTOM DE LA ROUTE", tok::mod, false) {
+  explicit ModMatrixPage(UiContext& c)
+      : ctx_(c), add_(nomenclatureText("eng.mod.add", nomen::kOut, "Ajouter"), tok::mod), fromInspector_(nomenclatureText("eng.mod.from", nomen::kOut, "= Inspector"), tok::mod),
+        curveEd_("COURBE CUSTOM DE LA ROUTE", tok::mod, false) {
     for (int s = 1; s < kNumModSources; ++s) src_.addItem(modSourceLabel(static_cast<ModSource>(s)), s);
     src_.setSelectedId(static_cast<int>(ModSource::Lfo1));
     for (int i = 0; i < kNumParams; ++i)
@@ -248,7 +257,7 @@ class ModMatrixPage : public juce::Component {
     depth_.setRange(-1.0, 1.0, 0.001);
     depth_.setValue(0.3);
     depth_.setTextBoxStyle(juce::Slider::TextBoxRight, false, 50, 18);
-    filter_.setTextToShowWhenEmpty("filtrer (source ou destination)", tok::textMute);
+    filter_.setTextToShowWhenEmpty(nomenclatureText("eng.mod.filter", nomen::kOut, "filtrer (source ou destination)"), tok::textMute);
     filter_.onTextChange = [this] { rebuild(true); };
     fromInspector_.onClick = [this] { dst_.setSelectedId(idx(ctx_.inspected) + 1); };
     add_.onClick = [this] {
@@ -350,8 +359,10 @@ class ModMatrixPage : public juce::Component {
 class WaveEditor : public juce::Component {
  public:
   static constexpr int kPoints = 64;
-  explicit WaveEditor(UiContext& c) : ctx_(c), apply_("Appliquer la forme", tok::wt), revert_("Reprendre", tok::text), gen_(juce::String::fromUTF8("Générer"), tok::wt),
-                                      saveLib_("Enregistrer .sdwt", tok::wt), loadLib_("Charger", tok::wt) {
+  explicit WaveEditor(UiContext& c)
+      : ctx_(c), apply_(nomenclatureText("eng.bank.apply", nomen::kOut, "Appliquer la forme"), tok::wt), revert_(nomenclatureText("eng.bank.revert", nomen::kOut, "Reprendre"), tok::text),
+        gen_(nomenclatureText("eng.bank.generate", nomen::kOut, juce::String::fromUTF8("Générer")), tok::wt),
+        saveLib_(nomenclatureText("eng.bank.save", nomen::kOut, "Enregistrer .sdwt"), tok::wt), loadLib_(nomenclatureText("eng.bank.load", nomen::kOut, "Charger"), tok::wt) {
     styled(info_, 10.5f, true, tok::textDim);
     wave_.setSliderStyle(juce::Slider::LinearHorizontal);
     wave_.setTextBoxStyle(juce::Slider::TextBoxLeft, false, 48, 18);
@@ -532,28 +543,28 @@ class EngineeringView : public SpaceView {
         modPage_(c),
         waveEd_(c),
         voice_(c, Density::S),
-        import_("Importer WAV...", tok::wt),
-        export_("Exporter WAV...", tok::wt),
-        load_("Charger", tok::text),
-        fav_("Favori", tok::warn),
-        save_("Enregistrer", tok::text),
+        import_(nomenclatureText("eng.bank.import", nomen::kOut, "Importer WAV..."), tok::wt),
+        export_(nomenclatureText("eng.bank.export", nomen::kOut, "Exporter WAV..."), tok::wt),
+        load_(nomenclatureText("eng.state.load", nomen::kOut, "Charger"), tok::text),
+        fav_(nomenclatureText("eng.state.fav", nomen::kOut, "Favori"), tok::warn),
+        save_(nomenclatureText("eng.state.save", nomen::kOut, "Enregistrer"), tok::text),
         restore_(c, nomenclatureText("eng.state.drone", nomen::kOut, juce::String::fromUTF8("Restaurer la configuration du Drone à l'ouverture du projet")), tok::warn),
-        rnd_("RANDOMIZE", tok::mod),
-        mut_("MUTATE", tok::mod),
-        evoStart_("Evolve start", tok::mod),
-        evoStop_("Stop", tok::text),
-        evoReset_("Reset", tok::text),
-        evoCommit_("Commit", tok::mod),
-        clearLocks_("Lever les verrous", tok::text),
-        learnSel_(juce::String::fromUTF8("Apprendre : paramètre de l'Inspector"), tok::mod),
-        learnCancel_("Annuler l'apprentissage", tok::text),
+        rnd_(nomenclatureText("eng.rnd.random", nomen::kOut, "RANDOMIZE"), tok::mod),
+        mut_(nomenclatureText("eng.rnd.mutate", nomen::kOut, "MUTATE"), tok::mod),
+        evoStart_(nomenclatureText("eng.rnd.start", nomen::kOut, "Evolve start"), tok::mod),
+        evoStop_(nomenclatureText("eng.rnd.stop", nomen::kOut, "Stop"), tok::text),
+        evoReset_(nomenclatureText("eng.rnd.reset", nomen::kOut, "Reset"), tok::text),
+        evoCommit_(nomenclatureText("eng.rnd.commit", nomen::kOut, "Commit"), tok::mod),
+        clearLocks_(nomenclatureText("eng.rnd.locks", nomen::kOut, "Lever les verrous"), tok::text),
+        learnSel_(nomenclatureText("eng.learn.selected", nomen::kOut, juce::String::fromUTF8("Apprendre : paramètre de l'Inspector")), tok::mod),
+        learnCancel_(nomenclatureText("eng.learn.cancel", nomen::kOut, "Annuler l'apprentissage"), tok::text),
         capNow_(nomenclatureText("eng.captures.now", nomen::kOut, "Capturer maintenant"), tok::warn) {
     tabs_.setTabs({"FM NETWORK", "CROSS NETWORK", "MODULATION", "BANK LAB", "VOICE / TUNING", "PRESETS / STATE", "RANDOMIZE", "MIDI LEARN", "DIAGNOSTICS", "CAPTURES / ASSETS"});
     tabs_.onChange = [this](int k) { showTab(k); };
     addAndMakeVisible(tabs_);
     // réseaux
     for (int k = 0; k < kNumFmTopologies; ++k) topo_.addItem(fmTopologyName(k), k + 1);
-    topo_.setTextWhenNothingSelected(juce::String::fromUTF8("Topologie FM préréglée…"));
+    topo_.setTextWhenNothingSelected(nomenclatureText("eng.fm.topology", nomen::kOut, juce::String::fromUTF8("Topologie FM préréglée…")));
     topo_.setTitle(juce::String::fromUTF8("Topologie FM préréglée"));
     topo_.onChange = [this] {
       if (topo_.getSelectedId() > 0) ctx_.proc.applyFmTopology(topo_.getSelectedId() - 1);
@@ -601,7 +612,7 @@ class EngineeringView : public SpaceView {
       refreshPresets();
     };
     saveName_.setTextToShowWhenEmpty("nom du preset", tok::textMute);
-    saveTags_.setTextToShowWhenEmpty(juce::String::fromUTF8("tags (séparés par des virgules)"), tok::textMute);
+    saveTags_.setTextToShowWhenEmpty(nomenclatureText("eng.state.tags", nomen::kOut, juce::String::fromUTF8("tags (séparés par des virgules)")), tok::textMute);
     save_.onClick = [this] {
       std::vector<std::string> tags;
       juce::StringArray a;
@@ -667,7 +678,9 @@ class EngineeringView : public SpaceView {
     };
     for (int k = 0; k < 6; ++k) {
       static const char* sn[6] = {"WT1", "WT2", "FM1", "FM2", "GL1", "GL2"};
-      capClear_[k] = std::make_unique<ActionCell>(juce::String::fromUTF8("Effacer ") + sn[k], tok::text);
+      // eng.captures.clear (validé : « CLEAR WT1 », … GL2) : libellé suivi de l'emplacement
+      const auto clear = nomenclatureText("eng.captures.clear", nomen::kOut, "Effacer WT1").upToLastOccurrenceOf(" ", false, false);
+      capClear_[k] = std::make_unique<ActionCell>(clear + " " + sn[k], tok::text);
       capClear_[k]->onClick = [this, k] { ctx_.proc.clearCapture(k); };
     }
     std::vector<juce::Component*> all{&topo_, &netInfo_, &fmVp_, &net_, &crossVp_, &modPage_, &waveEd_, &cycle_, &import_, &export_, &banks_, &voice_, &presets_, &load_, &fav_,

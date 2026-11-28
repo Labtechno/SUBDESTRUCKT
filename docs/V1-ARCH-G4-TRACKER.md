@@ -363,11 +363,12 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-28 | Session d'exécution : campagne ciblée (run 14), verdicts v3, index des preuves ; CI finale, HUD macOS, GC-01 runs 15 et 16 | b01723c, 080364b | documentaire ; dossier DB2-12 soumis |
 | 2026-11-28 | Décisions du propriétaire : écrivain unique, **DB2-12 = A** (quatre clauses), **B2-03 GO technique avec réserves**, validation groupée B2-04 avec trois amendements ; critères GS-01-ABS, P1-APPLY, B204-APPLY, Z-NAMES, M1-APPLY enregistrés avant mesure | 9943da0 | documentaire, `B2-00-ADDENDUM-B2-04-APPLICATION.md` |
 | 2026-11-28 | Workflow de preuves : verdict de barrière après versement (échec du job si refus) ; diagnostic mémoire de la clause A-4 (banc `SBD_GC01_DIAG_SKIP`, `tools/gc01_diag_memoire.py`, critère GC01 §13.1). Run 17 : **ATTRIBUÉE** (écart 43,5 MiB sans ENG-0/3/8, contrôle 0,6 MiB) | 83447d0, preuves c9c2483 | CI de production 75 SUCCESS, preuves 17 SUCCESS ; bascule DB2-12 sur B au commit suivant P1 |
-| 2026-11-28 | **B2-04 étape 1 (P1)** : 317 occurrences P1 appliquées sur 324, 7 sans élément de production (EC-27) ; critère P1-APPLY ; recouvrements P1 / M-1 et précisions d'application (`B2-04-P1-APPLICATION-REPORT.md`) | aac1d8a | Linux local : P1-APPLY PASS, barrière PASS (AUT-02 connu) ; laboratoire 18 SUCCESS |
-| 2026-11-28 | **DB2-12 basculé sur B** (clause A-4, approuvée d'avance) : cadre 0.4.1 plat des panneaux pleine page ENG-0, ENG-3 et ENG-8 jusqu'à R2-E ; résultat du diagnostic consigné (GC01 §13.2, addendum §7) | (ce commit) | Linux local : barrière PASS, HUD-CTX et HUD-REPAINT-PANELS PASS ; campagne GC-01 macOS de vérification |
+| 2026-11-28 | **B2-04 étape 1 (P1)** : 317 occurrences P1 appliquées sur 324, 7 sans élément de production (EC-27) ; critère P1-APPLY ; recouvrements P1 / M-1 et précisions d'application (`B2-04-P1-APPLICATION-REPORT.md`) | aac1d8a | CI de production 76 SUCCESS ; preuves 18 : P1-APPLY PASS sous macOS, barrière PASS ; laboratoire 18 : VIS-01 27 identiques (24 avant), 0 différente |
+| 2026-11-28 | **DB2-12 basculé sur B** (clause A-4, approuvée d'avance) : cadre 0.4.1 plat des panneaux pleine page ENG-0, ENG-3 et ENG-8 jusqu'à R2-E ; résultat du diagnostic consigné (GC01 §13.2, addendum §7) | 9b635eb | Linux local : barrière PASS, HUD-CTX et HUD-REPAINT-PANELS PASS ; laboratoire 19 SUCCESS ; campagne GC-01 macOS de vérification (run 19) |
+| 2026-11-28 | **B2-04 étape 2 (P2/P3)** : validation groupée dans le générateur (23 amendements, arrêts ciblés), 1 872 occurrences P2/P3 appliquées, textes hors registre, valeurs sans `pos`/`lin`/`bip` ; arrêt ciblé Z-NAMES (DB2-13 soumise, EC-28) ; critère B204-APPLY | (ce commit) | Linux local : B204-APPLY et P1-APPLY PASS, barrière PASS (AUT-02 connu) ; CI à suivre |
 
 ## 6. État de reprise et prochaine action
-Seule synthèse opérationnelle à jour (2026-11-28, étape P1 de B2-04). Les paragraphes antérieurs de ce suivi sont
+Seule synthèse opérationnelle à jour (2026-11-28, étape 2 de B2-04). Les paragraphes antérieurs de ce suivi sont
 historiques. Gouvernance : [`PROJECT-GOVERNANCE.md`](PROJECT-GOVERNANCE.md). Norme du lot en cours :
 [`B2-00-ADDENDUM-B2-04-APPLICATION.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04-APPLICATION.md),
 qui complète les addenda B2-00, B2-03 et B2-04.
@@ -377,13 +378,13 @@ s'est arrêtée à `080364b`, dépôt propre. Avant chaque écriture : HEAD dist
 
 | Lot | État |
 |---|---|
-| DSP FINAL LOCK 0.4.1 (`d2d08ac`) | Validé ; `git diff d2d08ac -- source/` vide, `plugin/` inchangé (vérifié à l'étape P1 de B2-04) |
+| DSP FINAL LOCK 0.4.1 (`d2d08ac`) | Validé ; `git diff d2d08ac -- source/` vide, `plugin/` inchangé (vérifié à l'étape 2 de B2-04) |
 | ARCH-UI-04-R1 | GO technique avec réserves |
 | R2-A | Référentiel documentaire validé |
 | R2-B1 / R2-B1-R1 | GO technique / **GO FINAL** (AR-15 PASS) ; Design System R1 gelé |
 | R2-B2-00 / B2-01 / B2-02 | GO / GO technique / GO technique avec réserves GC-01 |
 | **R2-B2-03** | **GO technique avec réserves** (2026-11-28). Code final `b5552a5` : CI de production 74 SUCCESS ; barrière macOS PASS, 100 critères, AUT-02 connu ; VIS-01 macOS 0 DIFFÉRENTE sur 84 cas, dont 12 HUD « structure identique ». CL-01 à CL-09 satisfaits, CL-08 par DB2-12 |
-| **R2-B2-04** | Validation groupée obtenue (D-1 à D-8, M-1, trois amendements). **Étape 1 (P1) appliquée** : 317/324, 7 sans élément de production (EC-27, R2-E) ; [rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-P1-APPLICATION-REPORT.md). Ensuite P2/P3, M-1, mesure CE-B2-09 |
+| **R2-B2-04** | Validation groupée obtenue (D-1 à D-8, M-1, trois amendements). **Étapes 1 (P1) et 2 (P2/P3) appliquées** : 2 186 occurrences sur 2 214, 10 sans élément de production (EC-27), 18 en **arrêt ciblé Z-NAMES** (DB2-13 soumise) ; rapports [P1](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-P1-APPLICATION-REPORT.md), [P2/P3](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-P2P3-APPLICATION-REPORT.md). Ensuite formats de valeur D-5, M-1, mesure CE-B2-09 |
 | R2-B2-05 à 08 | Accessibilité, télémétrie, performances (dont M3), validation finale ; selon mission |
 | R2-C, R2-D, R2-E, R2-F, ARCH-UI-05, ARCH-UI-06 | **Non autorisés** |
 
@@ -409,8 +410,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 1. Fait : workflow de preuves (échec du job quand la barrière est refusée) ; mesure de l'origine mémoire (A-4 :
    ATTRIBUÉE) ; B2-04 étape 1 (P1).
 2. DB2-12 option B appliquée : lire la campagne GC-01 de vérification (GS-01 sur ENG-0, ENG-3 et ENG-8, GS-05).
-3. B2-04 étape 2 : P2/P3 avec les noms Z complets et `WT→FM` / `FM→WT` ; étape 3 : microcopie M-1 avec « every 2nd
-   sample » et « Dropped events », sans les lignes couvertes par P1. Un commit atomique par étape, CI à chaque étape.
+3. B2-04 : formats de valeur D-5 ; étape 3 : microcopie M-1 avec « every 2nd sample » et « Dropped events », sans les
+   lignes couvertes par P1 et P2/P3, et audit des littéraux. Un commit atomique par étape, CI à chaque étape.
+   Arbitrage du propriétaire attendu : **DB2-13** (noms Z ; recommandation : listes Z élargies à 180 px).
 4. Mesure exhaustive CE-B2-09 et registre définitif des blocages résiduels.
 5. B2-05, puis B2-06 et B2-07.
 

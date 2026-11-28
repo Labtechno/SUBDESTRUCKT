@@ -74,6 +74,10 @@ inline constexpr const char* kUnit = "Unit\xc3\xa9";  // « Unité »
 // Trace des textes hors registre effectivement demandés par l'affichage (test P1-APPLY ; fil de message) : chaque appel de
 // nomenclatureText y inscrit « référence \x1f texte rendu » ; nullptr hors test, aucun effet sur le rendu.
 void nomenclatureTrace(std::set<std::string>* sink);
+// Unité affichée (B2-04 : D-5 et D-7, NAM-11) : pos, lin et bip sans unité (units.*), autres unités inchangées.
+juce::String displayUnit(const char* unit);
+// Valeur affichée : texte du registre (formatValue, inchangé) avec l'unité affichée de displayUnit.
+juce::String displayValue(ParamId id, float value);
 std::vector<ParamId> range(ParamId first, ParamId last);  // [first, last] inclus, ordre du registre
 std::vector<ParamId> filterOffsets(ParamId base, const std::vector<int>& offsets);
 // Analyse d'une saisie numérique (unité facultative, virgule décimale, suffixe k) ; false si illisible.
@@ -157,7 +161,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   // CE-B2-08 : zone de l'indicateur MIDI Learn dans la sérigraphie (vide si aucun CC appris, en Micro, ou si la place
   // n'est pas libre à côté du libellé : l'indicateur ne recouvre jamais un élément du composant R1)
   juce::Rectangle<float> ccTagBox() const;
-  juce::String valueText() const { return juce::String(formatValue(id_, shown_)); }
+  juce::String valueText() const { return displayValue(id_, shown_); }
   float shownNorm() const { return link_.toNorm(shown_); }
   void tick() override;
   bool textFits() const override;
