@@ -124,7 +124,7 @@ EC19-DEC est **satisfait** par DB2-09 = B.
 
 | ID | Critère | Nature | Vérif. |
 |---|---|---|---|
-| COV-R1 | Couverture R1 mesurée selon les six dimensions de CE-B2-09, avant / après B2-04, par famille, espace, zoom et configuration ; dénominateurs inchangés sauf justification | O | AUTO + DOC |
+| COV-R1 | Couverture R1 mesurée selon les six dimensions de CE-B2-09, avant / après B2-04, par famille, espace, zoom et configuration ; dénominateurs inchangés sauf justification (mesure : `tests/wrapper/CoverageTests.cpp` ; dénominateurs publiés : `B2-04/B2-04-COVERAGE-DENOMINATORS.csv`) | O | AUTO + DOC |
 | MIDI-COV | Couverture MIDI Learn XL / S / Micro après B2-04 : paramètres compatibles, associés, occurrences affichables, chemins secondaires seuls | O | AUTO |
 | NC-COV | Couverture NeuralCell et ActionCell après B2-04, blocages par libellé, hauteur, largeur et autres contraintes | O | AUTO |
 | HUD-STRUCT | Conformité structurelle de chaque variante HUD intégrée aux références R1 (CE-B2-11), quatre dimensions rapportées séparément | O | AUTO + DOC |

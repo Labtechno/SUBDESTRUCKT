@@ -1,0 +1,9 @@
+famille;avant;apres;justification;reference_publiee_B2-03;note
+NEXUS;3508;3508;;toutes les instances;occurrences visibles, 12 configurations × 23 contextes (COV-R1)
+PLASMA;36;36;;Z du Core seulement;out.gain, cross.master, perf.balance × 12 configurations
+NEURAL CELL;540;540;;540;dont la cellule DRONE de la barre (276)
+ActionCell;4128;4128;;4128;hors PANIC ; NC-G comptait PANIC de 2717e32 à 098c4b9 (4 404 = 4 128 + 276), corrigé avec COV-R1
+PANIC;276;276;;intégré;une touche par contexte et par configuration
+SYNAPTIC TRACK;1020;1020;;1008;COV-R1 compte aussi le sélecteur du moniteur (ModeSelector, peintre SYNAPTIC, M21) : +12 par rapport à TRK-G
+Onglets;876;876;;876;barres d'onglets (TRK-G)
+Cybernetic HUD;432;432;;couverture partielle documentée;dont la crête de la barre (276, texte 0.4.1 sans peintre R1, EC-25) : 156 occurrences éligibles

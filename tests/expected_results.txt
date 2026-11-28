@@ -290,3 +290,4 @@ wrapper HUD-CTX
 wrapper P1-APPLY
 wrapper B204-APPLY
 wrapper M1-APPLY
+wrapper COV-R1

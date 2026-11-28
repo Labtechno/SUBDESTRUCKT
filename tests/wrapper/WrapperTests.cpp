@@ -1049,6 +1049,7 @@ void testHudIntegration();
 // ARCH-UI-04-R2-B2-04 (tests/wrapper/B204Tests.cpp) : application de la nomenclature R1
 void testB204Application();
 void testB204Microcopy();
+void testCoverageR1();
 
 int main(int argc, char** argv) {
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)
@@ -1091,6 +1092,7 @@ int main(int argc, char** argv) {
   testHudIntegration();
   testB204Application();
   testB204Microcopy();
+  testCoverageR1();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

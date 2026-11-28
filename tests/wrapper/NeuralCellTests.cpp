@@ -153,7 +153,10 @@ void testNeuralCellIntegration() {
                   }
                   clipped += n->textFits() ? 0 : 1;
                 } else if (auto* a = dynamic_cast<ui::ActionCell*>(c)) {
-                  if (a->r1BlockReason().startsWith("PANIC")) continue;
+                  // PANIC exclu par identité (B2-03.6, mesuré par PANIC-CON et COV-R1). L'ancien filtre sur le motif
+                  // (« PANIC… ») ne l'excluait plus depuis que PANIC est rendu en R1 (motif vide) : de `2717e32` à
+                  // `098c4b9`, NC-G comptait PANIC parmi les actions (4 404 = 4 128 + 276)
+                  if (c == &m.panicButton()) continue;
                   ++seenActions;
                   if (a->r1()) ++r1Actions;
                   else {

@@ -1,0 +1,328 @@
+// SUBDESTRUCKT — ARCH-UI-04-R2-B2-04 : mesure CE-B2-09 de la couverture R1 réelle du Design System (subdestruckt_wrapper_tests).
+// Critère COV-R1 (B2-ACCEPTANCE-CRITERIA.md ; B2-00-ADDENDUM-B2-04.md §4), enregistré avant mesure :
+//   couverture R1 mesurée selon les six dimensions de CE-B2-09, par famille, espace, zone (barre, vue, Inspector), zoom et
+//   configuration ; même balayage que NC-G, TRK-G et PLAS-G (12 configurations d'UI04-CLIP, tous les contextes) ;
+//   PASS si : chaque famille est vue ; chaque occurrence qui garde le rendu 0.4.1 a un motif publié et un lot prévu ;
+//   chaque dénominateur mesuré (occurrences visibles par famille) est égal à la valeur publiée dans
+//   B2-04-COVERAGE-DENOMINATORS.csv, et tout écart avec la référence de B2-03 y porte une justification.
+//
+// Six dimensions (addendum §4) : (1) famille intégrée dans le code ; (2) composant éligible au rendu R1 (un peintre R1 existe
+// pour ce type de composant) ; (3) occurrence rendue en R1 ; (4) occurrence qui garde le rendu 0.4.1 ; (5) motif ; (6) lot.
+// Lot prévu : règle de responsabilité de B2-04-PREPARATION.md §6 (barre et PERFORMANCE : R2-C ; SOUND DESIGN : R2-D ;
+// ENGINEERING et Inspector : R2-E ; montures repliées par DB2-12 B : R2-E).
+//
+// Familles (classes de production) : NEXUS (ContinuousControl rotatif, toujours R1), PLASMA (ContinuousControl linéaire),
+// NEURAL CELL, ActionCell (hors PANIC), PANIC, SYNAPTIC TRACK (SynapticTrack et sélecteur du moniteur), onglets (TabStrip),
+// Cybernetic HUD (afficheurs et montures : HudDisplay, ScopeView, XYView, NetworkView, éditeurs d'enveloppe et de courbe,
+// OpticalDisplay, éditeur de banque ; crête de la barre, texte 0.4.1 sans peintre R1, EC-25).
+//
+// SBD_COV_BEFORE (définition de compilation) : mesure du code de B2-03 (`b5552a5`), sans les montures plates de DB2-12 B.
+// Sorties (si SBD_B2_OUT désigne un dossier) : cov-r1-synthese.csv (comptes par famille, espace, zone, configuration, zoom,
+// rendu et motif) et cov-r1-composants.csv (occurrences par composant).
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <map>
+#include <set>
+#include <string>
+#include <tuple>
+#include <typeinfo>
+
+#include "TestKit.h"
+#include "core/Parameters.h"
+#include "ui/Components.h"
+#include "ui/CurveEditors.h"
+#include "ui/MainEditor.h"
+#include "ui/Monitors.h"
+#include "ui/Views.h"
+
+using namespace sbd;
+
+namespace {
+
+enum class Fam { Nexus, Plasma, NeuralCell, ActionCell, Panic, Synaptic, Tabs, Hud, Count };
+const char* famName(Fam f) {
+  static const char* n[] = {"NEXUS", "PLASMA", "NEURAL CELL", "ActionCell", "PANIC", "SYNAPTIC TRACK", "Onglets", "Cybernetic HUD"};
+  return n[static_cast<int>(f)];
+}
+
+struct Occ {
+  Fam fam = Fam::Count;
+  bool eligible = true, r1 = false;
+  std::string why, key;
+};
+
+std::string idOrText(const juce::Component& c, const juce::String& text) {
+  return c.getComponentID().isNotEmpty() ? c.getComponentID().toStdString() : text.toStdString();
+}
+
+std::string boundKey(const ui::BoundControl& b, const juce::Component& c, const juce::String& text) {
+  const auto id = b.boundId();
+  if (id != ParamId::Count) return paramSpec(id).stableId;
+  return idOrText(c, text);
+}
+
+const char* hudVariantName(sbd::r2::HudVariant v) {
+  static const char* n[] = {"Numeric", "Scope", "Spectrum", "Wavetable", "ModCurve", "Envelope", "Meter", "Autonomy", "Diagnostic"};
+  return n[static_cast<int>(v)];
+}
+
+const std::string kFlat = "DB2-12 option B : cadre 0.4.1 plat jusqu'\xc3\xa0 R2-E (GS-01)";
+
+bool classify(ui::MainEditor& m, juce::Component* c, Occ& o) {
+  o = {};
+  if (c == &m.panicButton()) {
+    auto* a = dynamic_cast<ui::ActionCell*>(c);
+    o.fam = Fam::Panic;
+    o.r1 = a != nullptr && a->r1();
+    o.why = o.r1 ? "" : (a != nullptr ? a->r1BlockReason().toStdString() : "PANIC hors ActionCell");
+    o.key = "bar.panic";
+    return true;
+  }
+  if (auto* cc = dynamic_cast<ui::ContinuousControl*>(c)) {
+    o.key = boundKey(*cc, *c, {});
+    if (cc->form() == ui::Form::Rotary) {
+      o.fam = Fam::Nexus;
+      o.r1 = true;  // NEXUS : toujours R1 (B2-03.1)
+    } else {
+      o.fam = Fam::Plasma;
+      o.r1 = cc->plasmaR1();
+      if (!o.r1) o.why = cc->plasmaBlockReason().toStdString();
+    }
+    return true;
+  }
+  if (auto* n = dynamic_cast<ui::NeuralCell*>(c)) {
+    o.fam = Fam::NeuralCell;
+    o.key = boundKey(*n, *c, n->getButtonText());
+    o.r1 = n->r1();
+    if (!o.r1) o.why = n->r1BlockReason().toStdString();
+    return true;
+  }
+  if (auto* a = dynamic_cast<ui::ActionCell*>(c)) {
+    o.fam = Fam::ActionCell;
+    o.key = idOrText(*c, a->getButtonText());
+    o.r1 = a->r1();
+    if (!o.r1) o.why = a->r1BlockReason().toStdString();
+    return true;
+  }
+  if (auto* t = dynamic_cast<ui::SynapticTrack*>(c)) {
+    o.fam = Fam::Synaptic;
+    o.key = boundKey(*t, *c, {});
+    o.r1 = t->r1();
+    if (!o.r1) o.why = t->r1BlockReason().toStdString();
+    return true;
+  }
+  if (dynamic_cast<ui::ModeSelector*>(c) != nullptr) {  // sélecteur du moniteur (M21) : peintre SYNAPTIC en segments
+    o.fam = Fam::Synaptic;
+    o.key = "monitor.mode";
+    o.r1 = true;
+    return true;
+  }
+  if (auto* t = dynamic_cast<ui::TabStrip*>(c)) {
+    o.fam = Fam::Tabs;
+    o.key = "tabs:" + (t->count() > 0 ? t->name(0).toStdString() : std::string("?")) + "+" + std::to_string(t->count());
+    o.r1 = t->r1();
+    if (!o.r1) o.why = "gabarit d'onglets non tenu";
+    return true;
+  }
+  // ---- Cybernetic HUD
+  o.fam = Fam::Hud;
+  if (auto* h = dynamic_cast<ui::HudDisplay*>(c)) {
+    o.key = std::string("hud:") + hudVariantName(h->variant());
+#ifndef SBD_COV_BEFORE
+    o.r1 = !h->flatMount();
+#else
+    o.r1 = true;
+#endif
+    if (!o.r1) o.why = kFlat;
+    return true;
+  }
+  if (auto* nv = dynamic_cast<ui::NetworkView*>(c)) {
+    o.key = "hud:network";
+#ifndef SBD_COV_BEFORE
+    o.r1 = !nv->flatMount();
+#else
+    juce::ignoreUnused(nv);
+    o.r1 = true;
+#endif
+    if (!o.r1) o.why = kFlat;
+    return true;
+  }
+  const auto mountR1 = [&o](const char* key) {  // afficheur ou monture R1 sans repli possible dans le code mesuré
+    o.key = key;
+    o.r1 = true;
+    return true;
+  };
+  if (dynamic_cast<ui::ScopeView*>(c) != nullptr) return mountR1("hud:scope");
+  if (dynamic_cast<ui::XYView*>(c) != nullptr) return mountR1("hud:xy");
+  if (dynamic_cast<ui::EnvelopeEditor*>(c) != nullptr) return mountR1("hud:envelope-editor");
+  if (dynamic_cast<ui::PointCurveEditor*>(c) != nullptr) return mountR1("hud:curve-editor");
+  if (dynamic_cast<ui::OpticalDisplay*>(c) != nullptr) return mountR1("hud:optical");
+  if (std::string(typeid(*c).name()).find("WaveEditor") != std::string::npos) {  // classe locale d'EngineeringView.cpp
+    o.key = "hud:bank-editor";
+#ifndef SBD_COV_BEFORE
+    o.r1 = false;  // WaveEditor::paint : cadre 0.4.1 plat (DB2-12 B), état fixé par le code
+    o.why = kFlat;
+#else
+    o.r1 = true;
+#endif
+    return true;
+  }
+  if (auto* l = dynamic_cast<juce::Label*>(c); l != nullptr && m.barComponent().isParentOf(c) && l->getText().contains("dB")) {
+    o.key = "bar.peak";
+    o.eligible = false;  // texte 0.4.1, aucun peintre R1 branché (EC-25)
+    o.r1 = false;
+    o.why = "EC-25 : hauteur de barre 24 < 44 px (HUD compact R1)";
+    return true;
+  }
+  return false;
+}
+
+std::string lotFor(const Occ& o, const std::string& zone, int space) {
+  if (o.why.rfind("DB2-12", 0) == 0) return "R2-E (DB2-12 B)";
+  if (zone == "barre") return "R2-C (barre)";
+  if (zone == "Inspector") return "R2-E (Inspector)";
+  if (space == 0) return "R2-C (PERFORMANCE)";
+  if (space == 1) return "R2-D (SOUND DESIGN)";
+  return "R2-E (ENGINEERING)";
+}
+
+void collectAll(juce::Component& c, std::vector<juce::Component*>& out) {
+  for (auto* ch : c.getChildren()) {
+    out.push_back(ch);
+    collectAll(*ch, out);
+  }
+}
+
+std::vector<std::vector<std::string>> readSemicolonCsv(const std::string& path) {
+  std::vector<std::vector<std::string>> rows;
+  const juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(path));
+  if (!f.existsAsFile()) return rows;
+  juce::StringArray lines;
+  lines.addLines(f.loadFileAsString());
+  for (const auto& l : lines) {
+    if (l.trim().isEmpty()) continue;
+    juce::StringArray cells;
+    cells.addTokens(l, ";", "\"");
+    std::vector<std::string> r;
+    for (const auto& c : cells) r.push_back(c.unquoted().trim().toStdString());
+    rows.push_back(r);
+  }
+  return rows;
+}
+
+}  // namespace
+
+void testCoverageR1() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-B2-04 : couverture R1 CE-B2-09 (COV-R1)]\n");
+  SubdestrucktProcessor p;
+  p.prepareToPlay(48000.0, 256);
+  std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
+  auto* mp = dynamic_cast<ui::MainEditor*>(ed.get());
+  if (mp == nullptr) {
+    tk::result("COV-R1", false, "editeur principal indisponible");
+    return;
+  }
+  auto& m = *mp;
+  static const char* spaceNames[] = {"PERFORMANCE", "SOUND DESIGN", "ENGINEERING"};
+  // synthèse : famille, espace, zone, configuration, zoom, rendu, motif -> occurrences
+  std::map<std::tuple<int, int, std::string, std::string, int, int, std::string>, int> synth;
+  std::map<std::tuple<int, std::string, std::string>, std::pair<int, int>> perComponent;  // famille, zone, clé -> (vues, R1)
+  const int nf = static_cast<int>(Fam::Count);
+  std::vector<int> seen(nf, 0), eligible(nf, 0), r1(nf, 0);
+  int noReason = 0, contexts = 0, configs = 0;
+  std::map<std::string, int> lots;
+  for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
+    for (int z : {75, 100, 125, 150}) {
+      ++configs;
+      m.setSize(sz.first, sz.second);
+      m.setZoomPercent(z);
+      m.setInspectorOpen(sz.first >= 1200);
+      const std::string cfg = std::to_string(sz.first) + "x" + std::to_string(sz.second);
+      for (int s = 0; s < 3; ++s)
+        for (int t = 0; t < m.numTabs(s); ++t)
+          for (int k = 0; k < m.numSubContexts(s, t); ++k) {
+            m.showSubContext(s, t, k);
+            m.refreshLayout();
+            ++contexts;
+            std::vector<juce::Component*> all;
+            collectAll(m, all);
+            for (auto* c : all) {
+              if (!m.isVisibleInEditor(c)) continue;
+              Occ o;
+              if (!classify(m, c, o)) continue;
+              const std::string zone = m.barComponent().isParentOf(c) || c == &m.barComponent() ? "barre"
+                                       : m.inspector().isParentOf(c)                              ? "Inspector"
+                                                                                                  : "vue";
+              const int f = static_cast<int>(o.fam);
+              ++seen[f];
+              eligible[f] += o.eligible ? 1 : 0;
+              r1[f] += o.r1 ? 1 : 0;
+              if (!o.r1 && o.why.empty()) ++noReason;
+              if (!o.r1) ++lots[lotFor(o, zone, s)];
+              ++synth[{f, s, zone, cfg, z, o.r1 ? 1 : 0, o.why}];
+              auto& pc = perComponent[{f, zone, o.key}];
+              ++pc.first;
+              pc.second += o.r1 ? 1 : 0;
+            }
+          }
+    }
+  // dénominateurs publiés (avant / après B2-04, justification de tout écart)
+  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-COVERAGE-DENOMINATORS.csv");
+  int denMismatch = 0, denUnjustified = 0, denRows = 0;
+  std::string firstDen;
+#ifndef SBD_COV_BEFORE
+  for (int f = 0; f < nf; ++f) {
+    bool found = false;
+    for (size_t i = 1; i < den.size(); ++i) {
+      const auto& r = den[i];
+      if (r.size() < 3 || r[0] != famName(static_cast<Fam>(f))) continue;
+      found = true;
+      ++denRows;
+      const int before = std::atoi(r[1].c_str()), after = std::atoi(r[2].c_str());
+      if (after != seen[f]) {
+        ++denMismatch;
+        if (firstDen.empty()) firstDen = std::string(famName(static_cast<Fam>(f))) + " mesure " + std::to_string(seen[f]) + " publie " + std::to_string(after);
+      }
+      if (before != after && (r.size() < 4 || r[3].empty())) ++denUnjustified;
+    }
+    if (!found) {
+      ++denMismatch;
+      if (firstDen.empty()) firstDen = std::string(famName(static_cast<Fam>(f))) + " absent du fichier";
+    }
+  }
+#endif
+  bool allSeen = true;
+  for (int f = 0; f < nf; ++f) allSeen = allSeen && seen[f] > 0;
+  const auto dir = juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {});
+  if (dir.isNotEmpty()) {
+    juce::StringArray rows{"famille;espace;zone;configuration;zoom;rendu;motif;lot;occurrences"};
+    for (const auto& [k, n] : synth) {
+      const auto& [f, s, zone, cfg, z, isR1, why] = k;
+      Occ o;
+      o.why = why;
+      rows.add(juce::String(famName(static_cast<Fam>(f))) + ";" + spaceNames[s] + ";" + juce::String(zone) + ";" + juce::String(cfg) + ";" + juce::String(z) + ";" +
+               (isR1 ? "R1" : "0.4.1") + ";" + juce::String::fromUTF8(why.c_str()) + ";" + (isR1 ? juce::String() : juce::String(lotFor(o, zone, s))) + ";" + juce::String(n));
+    }
+    juce::File(dir).getChildFile("cov-r1-synthese.csv").replaceWithText(rows.joinIntoString("\n") + "\n", false, false, "\n");
+    juce::StringArray comp{"famille;zone;composant;occurrences;R1"};
+    for (const auto& [k, v] : perComponent)
+      comp.add(juce::String(famName(static_cast<Fam>(std::get<0>(k)))) + ";" + juce::String(std::get<1>(k)) + ";" + juce::String::fromUTF8(std::get<2>(k).c_str()) + ";" +
+               juce::String(v.first) + ";" + juce::String(v.second));
+    juce::File(dir).getChildFile("cov-r1-composants.csv").replaceWithText(comp.joinIntoString("\n") + "\n", false, false, "\n");
+  }
+  juce::String fams, lotText;
+  for (int f = 0; f < nf; ++f)
+    fams << famName(static_cast<Fam>(f)) << " " << r1[f] << "/" << seen[f] << (eligible[f] != seen[f] ? " (eligibles " + juce::String(eligible[f]) + ")" : juce::String()) << " ; ";
+  for (const auto& [lot, n] : lots) lotText << juce::String::fromUTF8(lot.c_str()) << " x" << n << " ; ";
+#ifdef SBD_COV_BEFORE
+  const bool ok = allSeen && noReason == 0;
+#else
+  const bool ok = allSeen && noReason == 0 && denMismatch == 0 && denUnjustified == 0 && denRows == nf;
+#endif
+  TK_CHECK(ok);
+  tk::result("COV-R1", ok,
+             "CE-B2-09 : %d configurations, %d contextes ; R1 / visibles par famille : %snon R1 sans motif %d ; lots prevus : %sdenominateurs : %d familles publiees, "
+             "ecarts mesure / publication %d%s%s, ecarts avant / apres sans justification %d",
+             configs, contexts, fams.toRawUTF8(), noReason, lotText.toRawUTF8(), denRows, denMismatch, firstDen.empty() ? "" : " premier ", firstDen.c_str(),
+             denUnjustified);
+}

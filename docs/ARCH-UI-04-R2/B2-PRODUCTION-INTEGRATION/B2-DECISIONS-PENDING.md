@@ -153,7 +153,7 @@ tiendraient sans l'icône. Les autres gardent le rendu 0.4.1 (titane 0.4.1).
 **Recommandation : (A)**, réexaminée après B2-04. L'option B affaiblit une distinction de fonction (action ou bascule)
 pour un gain esthétique.
 
-## DB2-12 — Coût des montures HUD pleine page et seuil GS-01 : **VALIDÉ, option A avec quatre clauses** (2026-11-28), **basculé sur l'option B par la clause A-4** (run 17, même jour)
+## DB2-12 — Coût des montures HUD pleine page et seuil GS-01 : **VALIDÉ, option A avec quatre clauses** (2026-11-28), **basculé sur l'option B par la clause A-4** (run 17, même jour) ; vérification de la bascule : **critère non atteint**, dossier revenu au propriétaire (**DB2-14**, 2026-11-29)
 
 Décision du propriétaire (« GO pour toutes les recommandations » de la contre-expertise) : réserve acceptée sur ENG-0,
 ENG-3 et ENG-8, rendu à froid seulement ; borne GS-01-ABS ≤ 33 ms sur M3 (B2-07) ; sortie à R2-E ; bascule sur B
@@ -240,3 +240,48 @@ qui a de la place à 1 440 × 900.
 **Décision attendue.** Élargir les deux listes de type Z à 180 px (A), les rendre en 0.4.1 avec les noms complets (B), ou
 choisir un autre nom pour l'indice 3 (C) ?
 
+## DB2-14 — Résidu GS-01 après la bascule sur B (ENG-8, ENG-0 intermittent) : **SOUMIS** (2026-11-29)
+
+**Constat.** Le critère de vérification de la bascule, enregistré avant mesure, n'est pas atteint
+([GC01/README.md](GC01/README.md) §13.3) :
+
+- La condition mémoire est remplie : GS-05 passe de ×1,24 à ×1,01–1,06 (95 à 98 MiB au lieu de 111).
+- La condition GS-01 ne l'est pas. Le dépassement a beaucoup baissé, mais il reste reproductible sur ENG-8 à 100 %.
+
+| Vue | Option A (runs 16 et 18) | Option B (runs 19, 21 et 22) |
+|---|---|---|
+| ENG-8 DIAGNOSTICS, 100 % | ×6,25 à ×7,34 (49 à 53 ms) | ×1,74 à ×1,88 (12,6 à 12,8 ms), reproductible aux runs 21 et 22 |
+| ENG-3 BANK LAB | ×2,1 à ×3,2 | ×0,95 à ×1,39 : dans le seuil ou non concluant |
+| ENG-0 FM NETWORK | ×1,4 à ×2,3 | ×1,01 à ×1,74 : reproductible à 150 % au run 22 seulement |
+
+Cause du résidu ENG-8 (sondage local) : ce n'est pas la monture, c'est le HUD Diagnostic lui-même. En 0.4.1, ENG-8
+affichait un texte simple. Le HUD (cadre, en-tête, lignes à témoins) coûte environ 3 ms de plus, sans primitive dominante.
+L'option B attendait « PASS, état du run 11 » ; au run 11, ENG-8 était encore le texte 0.4.1.
+
+**Enjeu.**
+
+- Musicien : vue de diagnostic d'ENGINEERING, environ 12,6 ms de rendu à froid sur la VM, au changement d'onglet ou de
+  zoom (6,7 ms en 0.4.1). Une image dure 16,7 ms à 60 Hz. Sur M3 physique : à mesurer (B2-07).
+- Produit : le HUD Diagnostic est un livrable de B2-03.5 (HUD-DATA).
+- Développement : GS-01, exigence relative, reste en ÉCHEC ; B2-04 ne peut pas clore sans arbitrage.
+
+| Option | Description | Effet sur GS-01 | Effet visuel et couverture | Réversibilité |
+|---|---|---|---|---|
+| **A. Option B maintenue, réserve GS-01 sur ENG-8 et ENG-0** | Mêmes termes que DB2-12 A : rendu à froid seulement ; borne GS-01-ABS ≤ 33 ms sur M3 (B2-07) ; sortie à R2-E. ENG-3 sort de la réserve. | Reste ÉCHEC (réserve acceptée, pas un PASS) ; GS-05 au plus bas | Inchangé (cadres plats de DB2-12 B) | Totale |
+| B. Texte 0.4.1 pour ENG-8 jusqu'à R2-E | Le HUD Diagnostic disparaît d'ENG-8 ; le texte d'accessibilité devient l'affichage | ENG-8 attendu dans le seuil (×1,15 au run 11) ; ENG-0 inchangé | Régression de B2-03.5 ; HUD-DATA à réviser | Totale |
+| C. Allègement du HUD Diagnostic | Témoins sans dégradé, une seule police… | Incertain : pas de primitive dominante | Modifie le Design System gelé | Totale |
+| D. Retour à DB2-12 A | Montures R1 pleine page | ×6 à ×7 sur ENG-8 ; GS-05 ×1,24 | R1 intégral | Totale |
+
+**Analyse.**
+
+- A garde le gain de B et traite le résidu comme DB2-12 A traitait le dépassement : un risque accepté, borné en absolu
+  et confié à R2-E, qui dimensionne ces panneaux.
+- B obtient probablement un GS-01 vert pour ENG-8 en retirant un livrable validé. ENG-0, intermittent, n'est pas réglé.
+- C touche au Design System sans gain démontré.
+- D est dominée sur les deux mesures.
+
+**Recommandation : A.** Le résidu est faible en absolu (environ 6 ms de plus sur la VM), localisé dans une vue technique,
+et la borne absolue de B2-07 le contrôle.
+
+**Décision attendue.** Maintenir l'option B avec une réserve GS-01 sur ENG-8 et ENG-0 jusqu'à R2-E (A), rendre ENG-8 en
+texte 0.4.1 (B), ou alléger le HUD Diagnostic (C) ?

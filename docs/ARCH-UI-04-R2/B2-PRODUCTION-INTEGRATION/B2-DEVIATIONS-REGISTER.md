@@ -183,3 +183,21 @@ Rapport : [B2-04/B2-04-M1-APPLICATION-REPORT.md](B2-04/B2-04-M1-APPLICATION-REPO
 | **EC-29** | **Nouveau (microcopie hors interface)** : textes produits par le moteur et le processeur, affichés en français (source d'autorisation, état des liaisons de modulation, messages d'état de la barre) ; `source/` et `plugin/` sous DSP FINAL LOCK. Options : table de traduction dans l'interface (recommandée, B2-05), traduction après levée du verrou, ou acceptation jusqu'à 0.5.x. Ouvert |
 | Complément M-1 | 79 littéraux français classés en anglais par l'outil d'inventaire, traduits selon le glossaire validé ; **à confirmer par le propriétaire** (B2-04-MICROCOPY-COMPLEMENT.csv) |
 
+## Mise à jour CE-B2-09, vérification de la bascule et correction de l'audit M-1 (2026-11-29)
+
+Rapports : [B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md](B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md),
+[GC01/README.md](GC01/README.md) §13.3, [B2-04/B2-04-M1-APPLICATION-REPORT.md](B2-04/B2-04-M1-APPLICATION-REPORT.md) §3.1.
+
+| Écart | État |
+|---|---|
+| **EC-26** | **Vérification de la bascule : critère non atteint.** GS-01 reste en dépassement reproductible sur ENG-8 à 100 % (×1,83 à ×1,88, runs 21 et 22), et une fois sur ENG-0 à 150 % (×1,74). Cause : le HUD Diagnostic (contenu), pas la monture. **Dossier revenu au propriétaire : DB2-14.** Option B en place. Ouvert |
+| GS-05 | Baisse confirmée : ×1,24 → ×1,01–1,06 (111 → 95–98 MiB). L'attribution aux grandes montures est confirmée pour la mémoire |
+| EC-21 | Indicateur MIDI Learn sur NEXUS S : 195 / 501 (macOS ; 90 avant B2-04), XL 458. Repli DB2-10 maintenu. Ouvert |
+| EC-22 | **Levé** : les trois PLASMA en R1 (36 / 36, Linux et macOS ; 12 / 36 avant) |
+| EC-23 | NEURAL CELL 264 / 540 ; ActionCell 1 538 / 4 128 (Linux), 1 562 (macOS). Blocages restants au registre CE-B2-09 (§7) : barre (R2-C), hauteur 22 px et libellés (R2-E). Ouvert |
+| EC-24 | **Levé** : option « N1 Asymmetric Wavefolder » en R1 (72 occurrences). Nouveau blocage, sous macOS seulement : segment PH QUANT (24 occurrences, R2-D) |
+| EC-25 | Inchangé (barre, R2-C) |
+| **EC-30** | **Nouveau (couverture, B2-04)** : des libellés anglais validés dépassent de peu leur zone R1, sans troncature. DEFAULT dans l'Inspector (44,7 px pour 43 ; 184 occurrences) ; CLEAR WT1, CLEAR WT2, COMMIT, FAVORITE et RESET dans ENGINEERING (60). Rendu 0.4.1 ; lot R2-E. Ouvert |
+| Mesure NC-G | **Correction de mesure** : de `2717e32` à `098c4b9`, NC-G comptait PANIC parmi les actions « hors PANIC » (4 404 = 4 128 + 276). Exclusion par identité ; dénominateur 4 128 |
+| Audit M-1 | **Correction** : l'audit de `098c4b9` avait manqué trois littéraux français affichés (« inactif », « entier exact » × 2). Ils sont traduits, la liste de mots est élargie, et le contrôle du contrôle est fait |
+| Complément M-1 | 80 littéraux (79 + « entier exact »), **à confirmer par le propriétaire** |

@@ -333,3 +333,65 @@ Vérification de la bascule (commit de bascule, marqueur `[gc01-campagne]`, cinq
 ENG-0, ENG-3 et ENG-8, et baisse du surcoût mémoire GS-05. Sinon, l'attribution est réfutée et le dossier revient au
 propriétaire.
 
+### 13.3 Vérification de la bascule : critère non atteint, dossier au propriétaire (2026-11-29)
+
+Mesures : campagne du commit de bascule (run 19, `9b635eb`, cinq alternances), puis runs 21 (`c52b97b`) et 22
+(`098c4b9`), deux alternances chacun. Comparaison avec l'option A : runs 16 (`b5552a5`) et 18 (`aac1d8a`). Rapport des
+médianes ; DR = dépassement reproductible, NC = non concluant, S = dans le seuil.
+
+| Série | Option A (runs 16 et 18) | Run 19 | Run 21 | Run 22 |
+|---|---|---|---|---|
+| ENG-8 à 100 % | ×6,25 et ×7,34 DR (49 à 53 ms) | ×1,74 NC (12,8 ms) | **×1,88 DR** (12,6 ms) | **×1,83 DR** (12,6 ms) |
+| ENG-8 à 75 et 150 % | ×5,5 à ×6,5 DR | ×1,45 et ×1,46 NC | ×1,43 et ×1,50 NC | ×1,43 et ×1,64 NC |
+| ENG-3, trois zooms | ×2,1 à ×3,2 DR | ×1,06 à ×1,26 NC | ×0,95 à ×1,39, S ou NC | ×0,97 à ×1,34 S |
+| ENG-0, trois zooms | ×1,4 à ×2,3, DR à 75 et 100 % | ×1,38 à ×1,40 NC | ×1,01 à ×1,58, S ou NC | ×1,16 à ×1,74, **DR à 150 %** |
+| GS-05, surcoût de l'éditeur | ×1,19 et ×1,24 (111 MiB) | ×1,06 (98,4 MiB) | ×1,05 (97,3 MiB) | ×1,01 (95,1 MiB) |
+| Verdict GS-01 | ÉCHEC | NON CONCLUANT | ÉCHEC (une série) | ÉCHEC (deux séries) |
+
+**Verdict du critère enregistré : non atteint.**
+
+- La condition mémoire est remplie : GS-05 passe de ×1,24 à ×1,01–1,06.
+- La condition GS-01 ne l'est pas : ENG-8 à 100 % reste en dépassement reproductible (×1,83 à ×1,88, runs 21 et 22) ;
+  ENG-0 à 150 % l'est au run 22 (×1,74).
+
+**Conséquence appliquée** : le dossier revient au propriétaire ([DB2-14](../B2-DECISIONS-PENDING.md)). Le critère n'est pas
+requalifié après coup. Il ne prévoyait pas un résultat mixte, et sa formule « l'attribution est réfutée » ne décrit pas
+la partie mémoire, où la baisse est nette. L'option B reste en place jusqu'à la décision : c'est l'état approuvé, et le
+retour à A dégraderait les deux mesures.
+
+**Origine du résidu ENG-8** (sondage local sous Linux, mode complet, 30 répétitions, code non versé) :
+
+- En 0.4.1, ENG-8 affichait un simple texte (`juce::Label`), sans panneau. En intégré, c'est le HUD Diagnostic pleine page.
+- Retirer le cadre plat seul ne change rien (10,1 et 10,6 ms à 100 %). Retirer les lignes fait gagner 1 à 3 ms. Retirer
+  cadre, en-tête et lignes ramène ENG-8 à 7,5–7,8 ms, le niveau d'ENG-2.
+- Le résidu vient donc du contenu du HUD Diagnostic dans son ensemble, sans primitive dominante, et non de la monture.
+- L'hypothèse de l'option B (« PASS attendu, état du run 11 pour ces vues ») ne valait pas pour ENG-8 : au run 11, avant
+  le jalon HUD, ENG-8 était encore le texte 0.4.1.
+
+ENG-0 à 150 % est intermittent (×1,10 au run 21, ×1,38 au run 19, ×1,74 au run 22). Sa cause n'est pas isolée.
+
+**Autres seuils du run 22.** Ce sont des seuils comparatifs :
+
+- GS-02 : ÉCHEC selon l'outil v3 (×1,61) ; la campagne le classe NON CONCLUANT (garanti ×1,45).
+- GS-06 : ÉCHEC, redimensionnement 1080 × 700 à ×1,95, reproductible sur 2 + 2 exécutions.
+
+Les valeurs intégrées restent dans la plage des runs 16 à 21 : 32,4 ms pour le rafraîchissement dynamique (27 à 36 ms) et
+40,1 ms pour le redimensionnement (30,6 à 41,9 ms). Les références du run 22 sont au bas de leur plage : 20,1 ms (20 à
+23 ms) et 20,5 ms (21 à 29 ms).
+
+**Coût propre de B2-04 (mesure locale).** Banc v3, mode complet, trois alternances sous Linux (rendu logiciel). Code final
+de B2-03 (`b5552a5`) contre code de B2-04 (étapes 1 à 3, correction de l'audit) ; dossier
+[linux-ab-b2-04/](linux-ab-b2-04/) :
+
+| Série | Rapport des médianes | Classe |
+|---|---|---|
+| Rafraîchissement dynamique de PERFORMANCE (p95) | ×0,81 | Dans le seuil |
+| Redimensionnements 1080 × 700 à 2560 × 1440 (p95) | ×0,90 à ×0,99 | Dans le seuil ou non concluant |
+| Glisser d'un NEXUS (p95) | ×1,23 (1,3 → 1,6 ms) | Non concluant |
+| Rendu complet, 42 vues × zooms | Aucun dépassement reproductible ; 37 dans le seuil | — |
+
+B2-04 n'ajoute donc pas de coût mesurable au rafraîchissement ni au redimensionnement. Le glisser d'un NEXUS coûte
+environ 0,3 ms de plus au p95, sans cause isolée, ce qui reste loin du seuil. Cette mesure ne remplace pas la VM macOS : les ÉCHEC GS-02 et GS-06 du
+run 22 restent publiés tels quels. La campagne en cinq alternances du commit de mesure CE-B2-09 (marqueur
+`[gc01-campagne]`) les réexamine sur le code final de B2-04.
+

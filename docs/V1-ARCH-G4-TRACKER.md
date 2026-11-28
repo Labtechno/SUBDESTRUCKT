@@ -367,10 +367,12 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-28 | **DB2-12 basculé sur B** (clause A-4, approuvée d'avance) : cadre 0.4.1 plat des panneaux pleine page ENG-0, ENG-3 et ENG-8 jusqu'à R2-E ; résultat du diagnostic consigné (GC01 §13.2, addendum §7) | 9b635eb | Linux local : barrière PASS, HUD-CTX et HUD-REPAINT-PANELS PASS ; laboratoire 19 SUCCESS ; campagne GC-01 macOS de vérification (run 19) |
 | 2026-11-28 | **B2-04 étape 2 (P2/P3)** : validation groupée dans le générateur (23 amendements, arrêts ciblés), 1 872 occurrences P2/P3 appliquées, textes hors registre, valeurs sans `pos`/`lin`/`bip` ; arrêt ciblé Z-NAMES (DB2-13 soumise, EC-28) ; critère B204-APPLY | 38f1c76 | Linux local : B204-APPLY et P1-APPLY PASS, barrière PASS (AUT-02 connu) |
 | 2026-11-28 | **B2-04 étape 2 bis (D-5)** : formats de valeur de la nomenclature §6 par une couche d'affichage (dB, Hz/kHz, ms/s, rad, st/ct, lin/pos/bip, ratio) ; domaine conservé dans l'Inspector (NAM-11) | c52b97b | Linux local : barrière PASS ; BALANCE et OUT GAIN en gabarit R1 |
-| 2026-11-28 | **B2-04 étape 3 (M-1)** : 211 lignes (183 appliquées, 8 identiques, 20 couvertes par P1/P2/P3), harmonisations « every 2nd sample » et « Dropped events », complément d'inventaire de 79 littéraux (à confirmer), mesures dBFS au format §6 ; critère M1-APPLY ; EC-29 | (ce commit) | Linux local : M1-APPLY PASS (audit : 0 littéral français affiché), barrière PASS |
+| 2026-11-28 | **B2-04 étape 3 (M-1)** : 211 lignes (183 appliquées, 8 identiques, 20 couvertes par P1/P2/P3), harmonisations « every 2nd sample » et « Dropped events », complément d'inventaire de 79 littéraux (à confirmer), mesures dBFS au format §6 ; critère M1-APPLY ; EC-29 | 098c4b9 | CI de production 80 SUCCESS ; preuves 22 : M1-APPLY PASS sous macOS (audit incomplet, corrigé par 880df7b), barrière PASS ; laboratoire 22 SUCCESS ; GC-01 run 22 : GS-01 ÉCHEC (ENG-8 ×1,83 ; ENG-0 à 150 % ×1,74), GS-05 ×1,01 |
+| 2026-11-29 | **Correction de l'audit M-1** : trois littéraux français affichés que l'audit avait manqués (« inactif » → INACTIVE du référentiel ; « entier exact » → exact integer, complément porté à 80) ; liste de mots élargie, contrôle du contrôle sur le code de 098c4b9 | 880df7b | Linux local : M1-APPLY PASS (1 147 littéraux, 0 français affiché), barrière PASS |
+| 2026-11-29 | **Mesure CE-B2-09** : critère COV-R1 (couverture R1 par famille, espace, zone, zoom et configuration ; dénominateurs publiés), avant `b5552a5` / après B2-04 : 7 136 → 7 638 occurrences R1 sur 10 816 (Linux) ; EC-22 et EC-24 levés, EC-30 ouvert ; NC-G hors PANIC par identité ; PLAS-Z sur le rendu observé. **Vérification de la bascule DB2-12 B : critère non atteint** (GS-01 ENG-8 ×1,83–1,88 reproductible ; GS-05 ×1,01–1,06) → **DB2-14 soumise**. A/B local B2-03 / B2-04 : aucun coût ajouté (rafraîchissement ×0,81). Rapport de clôture B2-04 (quatre décisions attendues). Campagne GC-01 en cinq alternances | (ce commit) | Linux local : COV-R1 PASS, 104 critères, AUT-02 seul échec connu, barrière PASS |
 
 ## 6. État de reprise et prochaine action
-Seule synthèse opérationnelle à jour (2026-11-28, étape 3 de B2-04). Les paragraphes antérieurs de ce suivi sont
+Seule synthèse opérationnelle à jour (2026-11-29, B2-04 appliqué, clôture en attente de quatre décisions). Les paragraphes antérieurs de ce suivi sont
 historiques. Gouvernance : [`PROJECT-GOVERNANCE.md`](PROJECT-GOVERNANCE.md). Norme du lot en cours :
 [`B2-00-ADDENDUM-B2-04-APPLICATION.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04-APPLICATION.md),
 qui complète les addenda B2-00, B2-03 et B2-04.
@@ -386,35 +388,40 @@ s'est arrêtée à `080364b`, dépôt propre. Avant chaque écriture : HEAD dist
 | R2-B1 / R2-B1-R1 | GO technique / **GO FINAL** (AR-15 PASS) ; Design System R1 gelé |
 | R2-B2-00 / B2-01 / B2-02 | GO / GO technique / GO technique avec réserves GC-01 |
 | **R2-B2-03** | **GO technique avec réserves** (2026-11-28). Code final `b5552a5` : CI de production 74 SUCCESS ; barrière macOS PASS, 100 critères, AUT-02 connu ; VIS-01 macOS 0 DIFFÉRENTE sur 84 cas, dont 12 HUD « structure identique ». CL-01 à CL-09 satisfaits, CL-08 par DB2-12 |
-| **R2-B2-04** | Validation groupée obtenue (D-1 à D-8, M-1, trois amendements). **Étapes 1 (P1) et 2 (P2/P3) appliquées** : 2 186 occurrences sur 2 214, 10 sans élément de production (EC-27), 18 en **arrêt ciblé Z-NAMES** (DB2-13 soumise) ; rapports [P1](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-P1-APPLICATION-REPORT.md), [P2/P3](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-P2P3-APPLICATION-REPORT.md). Formats de valeur D-5 appliqués (rapport P2/P3 §8). **Étape 3 (M-1) appliquée** : 211 lignes, plus un complément d'inventaire de 79 littéraux à confirmer ; [rapport M-1](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-M1-APPLICATION-REPORT.md) ; EC-29 (textes du moteur). Ensuite mesure CE-B2-09 |
+| **R2-B2-04** | **Application terminée, clôture suspendue à quatre décisions** ([rapport de clôture](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-CLOSURE-REPORT.md)). Étapes : P1 (`aac1d8a`), P2/P3 (`38f1c76`, 2 186 occurrences sur 2 214 ; 10 sans élément, EC-27 ; 18 en arrêt ciblé Z-NAMES, DB2-13), formats D-5 (`c52b97b`), M-1 (`098c4b9`, corrigé par `880df7b` ; complément de 80 littéraux à confirmer ; EC-29). Mesure CE-B2-09 : 7 638 occurrences R1 sur 10 816 (7 136 avant), dénominateurs inchangés ([rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md)) |
 | R2-B2-05 à 08 | Accessibilité, télémétrie, performances (dont M3), validation finale ; selon mission |
 | R2-C, R2-D, R2-E, R2-F, ARCH-UI-05, ARCH-UI-06 | **Non autorisés** |
 
 **DB2-12 : option B** depuis la clause A-4 (diagnostic mémoire du run 17 : ATTRIBUÉE). Les panneaux pleine page
 d'ENG-0, ENG-3 et ENG-8 ont le cadre 0.4.1 plat jusqu'à R2-E (exception temporaire à DB2-05), contenu inchangé. R2-E
-rétablit la monture R1 avec une surface bornée. Vérification en cours : campagne GC-01 du commit de bascule (GS-01 dans
-le seuil sur ces vues, GS-05 en baisse). Texte : addendum B2-04 §7.
+rétablit la monture R1 avec une surface bornée. **Vérification : critère non atteint** (GC01 §13.3, addendum §7.1) :
+GS-05 baisse (×1,24 → ×1,01–1,06), mais GS-01 reste en dépassement reproductible sur ENG-8 à 100 % (×1,83–1,88). La cause
+est le HUD Diagnostic, pas la monture. Dossier revenu au propriétaire : **DB2-14** ; option B en place jusqu'à la décision.
 
 Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (HUD-REPAINT-PANELS).
 
 **GC-01** (outil v3 ; [`GC01/README.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/README.md) §10 à §13) :
 
-- GS-01 : ÉCHEC reproductible limité aux trois vues de la réserve (campagne ciblée du run 14 : 8 séries).
-- GS-02, GS-03 et GS-05 : PASS.
-- GS-05 à ×1,245 pour une limite de ×1,25 : environ 111 Mo stables depuis le jalon HUD, contre 89 à 94 Mo de référence.
-  Origine mesurée au run 17 (clause A-4) : **ATTRIBUÉE** aux trois vues à grande monture (écart 43,5 MiB, contrôle
-  0,6 MiB). DB2-12 basculé sur B ; baisse attendue à la campagne de vérification.
-- GS-06 : NON CONCLUANT. Le redimensionnement 1080 × 700, à ×1,49–1,51, entre dans la mesure M3.
+- GS-01 : ÉCHEC. Sous l'option B, il reste sur ENG-8 à 100 % (×1,83–1,88, runs 21 et 22) et, une fois, sur ENG-0 à 150 %
+  (×1,74, run 22) ; sous A, c'était ×6 à ×7 sur ENG-8 (DB2-14).
+- GS-05 : PASS, ×1,01–1,06 depuis la bascule (95 à 98 MiB contre 111).
+- GS-03 : PASS.
+- GS-02 et GS-06 (comparatifs) : ÉCHEC au run 22 seulement (×1,61 ; redimensionnement 1080 × 700 ×1,95). Les valeurs
+  intégrées restent dans leur plage ; l'A/B local ne montre aucun coût ajouté par B2-04. Réexamen par la campagne en cinq
+  alternances du commit de mesure CE-B2-09.
 - GS-04 et GS-07 : NON CONCLUANTS sur VM. Les verdicts GS-07 des outils v1 et v2 ne sont pas valables (v3 corrige).
 
 **Prochaines actions**, dans l'ordre :
 
-1. Fait : workflow de preuves (échec du job quand la barrière est refusée) ; mesure de l'origine mémoire (A-4 :
-   ATTRIBUÉE) ; B2-04 étape 1 (P1).
-2. DB2-12 option B appliquée : lire la campagne GC-01 de vérification (GS-01 sur ENG-0, ENG-3 et ENG-8, GS-05).
-3. B2-04 : mesure exhaustive CE-B2-09 avant / après et registre définitif des blocages résiduels, puis rapport de clôture.
-   Arbitrage du propriétaire attendu : **DB2-13** (noms Z ; recommandation : listes Z élargies à 180 px).
-4. B2-05 (dont, recommandé, la traduction des textes du moteur côté interface : EC-29), puis B2-06 et B2-07.
+1. Fait : B2-04 étapes 1 à 3, correction de l'audit M-1, mesure CE-B2-09 (COV-R1), registre définitif des blocages
+   résiduels, rapport de clôture ; vérification de la bascule DB2-12 B (critère non atteint).
+2. Lire la CI du commit de mesure : COV-R1 sous macOS et campagne GC-01 en cinq alternances (GS-01, GS-02, GS-06).
+3. **Décisions du propriétaire attendues pour clore B2-04** :
+   - DB2-13 (noms Z ; recommandation : listes Z élargies à 180 px) ;
+   - DB2-14 (résidu GS-01 ; recommandation : option B maintenue, réserve sur ENG-8 et ENG-0) ;
+   - confirmation du complément M-1 (80 littéraux) ;
+   - EC-29 (recommandation : table de traduction dans l'interface, en B2-05).
+4. Ensuite, application de DB2-13 et clôture de B2-04, puis B2-05, B2-06 et B2-07.
 
 **Actions du propriétaire** (suggestions, sans urgence) :
 
@@ -426,7 +433,7 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 - PB-02a (SYMBIOTIC CORE) et PB-02d (éditeur d'enveloppe) : défauts fonctionnels majeurs reproduits (geste hôte resté
   ouvert, Undo de la session bloqué). Corrections obligatoires en R2-C et R2-D avant la pré-BETA. Un mécanisme générique
   de gestion des gestes ne vaut pas correction.
-- EC-26 (réserve GS-01, DB2-12) ouverte jusqu'à R2-E.
+- EC-26 (GS-01 : option B en place, résidu sur ENG-8 soumis en DB2-14) ouvert jusqu'à R2-E.
 - Recette humaine ARCH-UI-04 ouverte (`docs/V1-ARCH-UI-04-RECETTE.md`, H-09).
 - R-29 et R-30 non exécutés, risques acceptés, aucun PASS. PANIC et sauvegarde pendant un export non exécutés
   physiquement. INT-11 et INT-13 : partie physique en B2-07.
@@ -440,7 +447,7 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 | Exigences P0/P1 couvertes automatiquement | 50 exigences : 47 PASS, 3 IMPLEMENTED (R19, R45, R50), 0 FAIL / BLOCKED (pondération §4 : 48,5/50). Mesure la couverture automatique du moteur et du plugin, pas l'avancement du produit |
 | Validation physique | Mac Studio M4 Max, Reason 14 : R-26 GO (0.3.3) ; R-28 PASS dans le périmètre exécuté (0.4.1) ; contrôles d'interface partiels (automation WT X, isolation de deux instances, éditeur pendant l'enregistrement, PANIC en lecture). Non exécutés : R-29, R-30, PANIC et sauvegarde pendant un export, recette humaine ARCH-UI-04 |
 | Validation artistique | Component Lab R1 : AR-15 PASS. Intégration en production : non validée artistiquement |
-| Couverture graphique R1 | Référence B2-03 (CE-B2-09) : NEXUS toutes instances ; PLASMA seulement Z du Core ; NEURAL CELL 240/540 ; ActionCell 1 000/4 128 ; SYNAPTIC 936/1 008 ; onglets 876/876 ; HUD partiel ; PANIC intégré. Occurrences comptées sur plusieurs configurations, pas des commandes uniques. Mesure exhaustive après B2-04 |
+| Couverture graphique R1 | Mesure CE-B2-09 (COV-R1, Linux) : 7 638 occurrences R1 sur 10 816 après B2-04 (7 136 au code final de B2-03). NEXUS 3 508/3 508 ; PLASMA 36/36 ; NEURAL CELL 264/540 ; ActionCell 1 538/4 128 (macOS 1 562) ; PANIC 276/276 ; SYNAPTIC 1 020/1 020 (macOS : 24 segments PH QUANT bloqués) ; onglets 876/876 ; HUD 120/432 (156 éligibles ; −36 par DB2-12 B). Occurrences comptées sur 12 configurations × 23 contextes, pas des commandes uniques |
 | Performances | GC-01 sur VM : comparatif non certifiant (ci-dessus). M3 physique : non mesuré |
 | Livraison | 0.4.1 en chantier ; 0.5.0 sur autorisation finale (DB2-04) ; aucune diffusion (B-04) |
 

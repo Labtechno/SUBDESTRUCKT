@@ -159,3 +159,17 @@ des surfaces de production (quatre tailles, trois zooms) montre que le réseau d
 que l'oscilloscope de la PERFORMANCE aux grandes tailles. La désignation explicite des trois panneaux correspond
 exactement à la portée décidée.
 
+### 7.1 Vérification de la bascule (2026-11-29)
+
+Le critère de vérification n'est pas atteint ([GC01/README.md](GC01/README.md) §13.3) :
+
+- GS-05 baisse comme prévu : ×1,01–1,06 au lieu de ×1,24.
+- GS-01 reste en dépassement reproductible sur ENG-8 à 100 % (×1,83 à ×1,88). ENG-0 à 150 % l'est une fois (×1,74).
+
+Cause : le HUD Diagnostic lui-même, qui a remplacé le texte 0.4.1 d'ENG-8, et non la monture.
+
+Conformément au critère, le dossier revient au propriétaire : **DB2-14**. Jusqu'à sa décision :
+
+- l'option B reste en place ;
+- la ligne A-1 et A-2 ci-dessus ne s'applique pas, puisque GS-01 n'est pas confirmé dans le seuil ;
+- EC-26 reste ouvert.

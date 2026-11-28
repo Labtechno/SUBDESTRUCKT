@@ -1,0 +1,10 @@
+etiquette : cur-ceb209-1
+code : x
+os : Linux
+cpu : Intel(R) Xeon(R) Processor @ 2.10GHz (2 coeurs physiques, 2 logiques)
+memoire : 8023 Mio
+juce : JUCE v9.0.6
+audio : 48000 Hz, blocs de 256
+rendu : image logiciel JUCE (Direct2D ecarte), echelle 2, rendu force (lecture d'un pixel)
+repetitions : 30 (+ 5 de chauffe)
+mode : complet

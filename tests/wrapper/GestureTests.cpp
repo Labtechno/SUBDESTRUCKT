@@ -26,6 +26,7 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -848,8 +849,9 @@ void runJump(const char* id, ParamId pid, float start, const char* where, juce::
 
 // ================================================================ B2-03.2 : contrat PLASMA (DB2-02, DB2-08, DB2-09)
 // Critères enregistrés avant mesure : PLAS-Z (B2-ACCEPTANCE-CRITERIA.md) et EC19-FIX (B2-00-ADDENDUM-B2-03.md §4).
-// Les trois PLASMA de production : out.gain (vertical, rendu 0.4.1 : gabarit R1 bloqué, CE-B2-02), cross.master (Z du Core,
-// vertical, R1 STANDARD), perf.balance (horizontal, rendu 0.4.1 : bloqué). Le contrat d'interaction est le même pour tous.
+// Les trois PLASMA de production : out.gain (vertical), cross.master (Z du Core, vertical), perf.balance (horizontal). Rendu
+// R1 ou 0.4.1 selon le gabarit (CE-B2-02) ; le rendu observé à chaque zoom est publié dans le résultat (B2-03 : out.gain et
+// perf.balance en 0.4.1 ; B2-04 : les trois en R1). Le contrat d'interaction est le même pour tous.
 
 ContinuousControl* findPlasma(MainEditor& m, ParamId id) {
   for (auto* b : m.visibleControls())
@@ -887,6 +889,7 @@ void runPlasmaZones() {
   gJournal.scenario = id;
   int checks = 0, fails = 0;
   std::string first;
+  std::map<std::string, std::set<std::string>> rendered;  // StableID -> rendus observés aux trois zooms
   const auto fail = [&](bool ok, const std::string& what) {
     ++checks;
     if (!ok) {
@@ -904,6 +907,8 @@ void runPlasmaZones() {
       auto* c = findPlasma(*r.m, pc.id);
       const std::string tag = std::string(paramSpec(pc.id).stableId) + " @" + std::to_string(z) + "%";
       if (c == nullptr) return blocked(id, "PLASMA introuvable : " + tag);
+      rendered[paramSpec(pc.id).stableId].insert(c->plasmaR1() ? std::string("R1 ") + (c->form() == Form::LinearH ? "HORIZONTAL" : c->plasmaCompact() ? "COMPACT" : "STANDARD")
+                                                               : std::string("0.4.1, bloque"));
       const bool V = c->form() == Form::LinearV;
       r.hostSet(pc.id, pc.start);
       const float n0 = normOf(r, pc.id);
@@ -982,9 +987,15 @@ void runPlasmaZones() {
       pr.userPhase = false;
       fail(pr.open() == 0 && pr.maxD() <= 1 && Probe::total(pr.begins) == Probe::total(pr.ends) && Probe::total(pr.outside) == 0, tag + " gestes apparies");
     }
-  tk::result(id, fails == 0, "DB2-08 : out.gain (0.4.1, bloque), cross.master (R1 STANDARD), perf.balance (0.4.1, bloque) x zooms 75/100/150 : %d verifications "
+  std::string seen;
+  for (const auto& pc : kPl) {
+    std::string modes;
+    for (const auto& md : rendered[paramSpec(pc.id).stableId]) modes += (modes.empty() ? "" : " / ") + md;
+    seen += (seen.empty() ? "" : ", ") + std::string(paramSpec(pc.id).stableId) + " (" + modes + ")";
+  }
+  tk::result(id, fails == 0, "DB2-08 : %s x zooms 75/100/150 (rendu observe) : %d verifications "
              "(libelle, valeur, hors canal, glisser depuis le libelle, bordure, extremites, prise en main, suivi, focus, appariement) ; echecs %d%s%s",
-             checks, fails, first.empty() ? "" : " : ", first.c_str());
+             seen.c_str(), checks, fails, first.empty() ? "" : " : ", first.c_str());
 }
 
 // EC19-FIX : DB2-09 (B), liste de B2-00-ADDENDUM-B2-03.md §4

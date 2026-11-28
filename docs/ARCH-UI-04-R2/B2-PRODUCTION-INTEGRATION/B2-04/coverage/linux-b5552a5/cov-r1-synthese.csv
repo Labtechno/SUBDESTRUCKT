@@ -1,0 +1,805 @@
+famille;espace;zone;configuration;zoom;rendu;motif;lot;occurrences
+NEXUS;PERFORMANCE;Inspector;1440x900;75;R1;;;1
+NEXUS;PERFORMANCE;Inspector;1440x900;100;R1;;;1
+NEXUS;PERFORMANCE;Inspector;1440x900;125;R1;;;1
+NEXUS;PERFORMANCE;Inspector;1440x900;150;R1;;;1
+NEXUS;PERFORMANCE;Inspector;1920x1200;75;R1;;;1
+NEXUS;PERFORMANCE;Inspector;1920x1200;100;R1;;;1
+NEXUS;PERFORMANCE;Inspector;1920x1200;125;R1;;;1
+NEXUS;PERFORMANCE;Inspector;1920x1200;150;R1;;;1
+NEXUS;PERFORMANCE;vue;1440x900;75;R1;;;11
+NEXUS;PERFORMANCE;vue;1440x900;100;R1;;;11
+NEXUS;PERFORMANCE;vue;1440x900;125;R1;;;11
+NEXUS;PERFORMANCE;vue;1440x900;150;R1;;;11
+NEXUS;PERFORMANCE;vue;1920x1200;75;R1;;;11
+NEXUS;PERFORMANCE;vue;1920x1200;100;R1;;;11
+NEXUS;PERFORMANCE;vue;1920x1200;125;R1;;;11
+NEXUS;PERFORMANCE;vue;1920x1200;150;R1;;;11
+NEXUS;PERFORMANCE;vue;960x640;75;R1;;;11
+NEXUS;PERFORMANCE;vue;960x640;100;R1;;;11
+NEXUS;PERFORMANCE;vue;960x640;125;R1;;;11
+NEXUS;PERFORMANCE;vue;960x640;150;R1;;;11
+NEXUS;SOUND DESIGN;Inspector;1440x900;75;R1;;;12
+NEXUS;SOUND DESIGN;Inspector;1440x900;100;R1;;;12
+NEXUS;SOUND DESIGN;Inspector;1440x900;125;R1;;;12
+NEXUS;SOUND DESIGN;Inspector;1440x900;150;R1;;;12
+NEXUS;SOUND DESIGN;Inspector;1920x1200;75;R1;;;12
+NEXUS;SOUND DESIGN;Inspector;1920x1200;100;R1;;;12
+NEXUS;SOUND DESIGN;Inspector;1920x1200;125;R1;;;12
+NEXUS;SOUND DESIGN;Inspector;1920x1200;150;R1;;;12
+NEXUS;SOUND DESIGN;vue;1440x900;75;R1;;;196
+NEXUS;SOUND DESIGN;vue;1440x900;100;R1;;;196
+NEXUS;SOUND DESIGN;vue;1440x900;125;R1;;;196
+NEXUS;SOUND DESIGN;vue;1440x900;150;R1;;;196
+NEXUS;SOUND DESIGN;vue;1920x1200;75;R1;;;196
+NEXUS;SOUND DESIGN;vue;1920x1200;100;R1;;;196
+NEXUS;SOUND DESIGN;vue;1920x1200;125;R1;;;196
+NEXUS;SOUND DESIGN;vue;1920x1200;150;R1;;;196
+NEXUS;SOUND DESIGN;vue;960x640;75;R1;;;196
+NEXUS;SOUND DESIGN;vue;960x640;100;R1;;;196
+NEXUS;SOUND DESIGN;vue;960x640;125;R1;;;196
+NEXUS;SOUND DESIGN;vue;960x640;150;R1;;;196
+NEXUS;ENGINEERING;Inspector;1440x900;75;R1;;;10
+NEXUS;ENGINEERING;Inspector;1440x900;100;R1;;;10
+NEXUS;ENGINEERING;Inspector;1440x900;125;R1;;;10
+NEXUS;ENGINEERING;Inspector;1440x900;150;R1;;;10
+NEXUS;ENGINEERING;Inspector;1920x1200;75;R1;;;10
+NEXUS;ENGINEERING;Inspector;1920x1200;100;R1;;;10
+NEXUS;ENGINEERING;Inspector;1920x1200;125;R1;;;10
+NEXUS;ENGINEERING;Inspector;1920x1200;150;R1;;;10
+NEXUS;ENGINEERING;vue;1440x900;75;R1;;;70
+NEXUS;ENGINEERING;vue;1440x900;100;R1;;;70
+NEXUS;ENGINEERING;vue;1440x900;125;R1;;;70
+NEXUS;ENGINEERING;vue;1440x900;150;R1;;;70
+NEXUS;ENGINEERING;vue;1920x1200;75;R1;;;70
+NEXUS;ENGINEERING;vue;1920x1200;100;R1;;;70
+NEXUS;ENGINEERING;vue;1920x1200;125;R1;;;70
+NEXUS;ENGINEERING;vue;1920x1200;150;R1;;;70
+NEXUS;ENGINEERING;vue;960x640;75;R1;;;70
+NEXUS;ENGINEERING;vue;960x640;100;R1;;;70
+NEXUS;ENGINEERING;vue;960x640;125;R1;;;70
+NEXUS;ENGINEERING;vue;960x640;150;R1;;;70
+PLASMA;PERFORMANCE;vue;1440x900;75;0.4.1;COMPACT 48 x 150 : valeur « -48.00 dB » (46.5 px) > fenêtre de valeur (44.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1440x900;75;0.4.1;horizontal h44 : valeur « -0.995 bip » (51.7 px) > fenêtre de valeur (50.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1440x900;75;R1;;;1
+PLASMA;PERFORMANCE;vue;1440x900;100;0.4.1;COMPACT 48 x 150 : valeur « -48.00 dB » (46.5 px) > fenêtre de valeur (44.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1440x900;100;0.4.1;horizontal h44 : valeur « -0.995 bip » (51.7 px) > fenêtre de valeur (50.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1440x900;100;R1;;;1
+PLASMA;PERFORMANCE;vue;1440x900;125;0.4.1;COMPACT 48 x 150 : valeur « -48.00 dB » (46.5 px) > fenêtre de valeur (44.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1440x900;125;0.4.1;horizontal h44 : valeur « -0.995 bip » (51.7 px) > fenêtre de valeur (50.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1440x900;125;R1;;;1
+PLASMA;PERFORMANCE;vue;1440x900;150;0.4.1;COMPACT 48 x 150 : valeur « -48.00 dB » (46.5 px) > fenêtre de valeur (44.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1440x900;150;0.4.1;horizontal h44 : valeur « -0.995 bip » (51.7 px) > fenêtre de valeur (50.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1440x900;150;R1;;;1
+PLASMA;PERFORMANCE;vue;1920x1200;75;0.4.1;COMPACT 48 x 150 : valeur « -48.00 dB » (46.5 px) > fenêtre de valeur (44.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1920x1200;75;0.4.1;horizontal h44 : valeur « -0.995 bip » (51.7 px) > fenêtre de valeur (50.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1920x1200;75;R1;;;1
+PLASMA;PERFORMANCE;vue;1920x1200;100;0.4.1;COMPACT 48 x 150 : valeur « -48.00 dB » (46.5 px) > fenêtre de valeur (44.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1920x1200;100;0.4.1;horizontal h44 : valeur « -0.995 bip » (51.7 px) > fenêtre de valeur (50.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1920x1200;100;R1;;;1
+PLASMA;PERFORMANCE;vue;1920x1200;125;0.4.1;COMPACT 48 x 150 : valeur « -48.00 dB » (46.5 px) > fenêtre de valeur (44.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1920x1200;125;0.4.1;horizontal h44 : valeur « -0.995 bip » (51.7 px) > fenêtre de valeur (50.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1920x1200;125;R1;;;1
+PLASMA;PERFORMANCE;vue;1920x1200;150;0.4.1;COMPACT 48 x 150 : valeur « -48.00 dB » (46.5 px) > fenêtre de valeur (44.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1920x1200;150;0.4.1;horizontal h44 : valeur « -0.995 bip » (51.7 px) > fenêtre de valeur (50.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;1920x1200;150;R1;;;1
+PLASMA;PERFORMANCE;vue;960x640;75;0.4.1;COMPACT 48 x 150 : valeur « -48.00 dB » (46.5 px) > fenêtre de valeur (44.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;960x640;75;0.4.1;horizontal h44 : valeur « -0.995 bip » (51.7 px) > fenêtre de valeur (50.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;960x640;75;R1;;;1
+PLASMA;PERFORMANCE;vue;960x640;100;0.4.1;COMPACT 48 x 150 : valeur « -48.00 dB » (46.5 px) > fenêtre de valeur (44.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;960x640;100;0.4.1;horizontal h44 : valeur « -0.995 bip » (51.7 px) > fenêtre de valeur (50.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;960x640;100;R1;;;1
+PLASMA;PERFORMANCE;vue;960x640;125;0.4.1;COMPACT 48 x 150 : valeur « -48.00 dB » (46.5 px) > fenêtre de valeur (44.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;960x640;125;0.4.1;horizontal h44 : valeur « -0.995 bip » (51.7 px) > fenêtre de valeur (50.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;960x640;125;R1;;;1
+PLASMA;PERFORMANCE;vue;960x640;150;0.4.1;COMPACT 48 x 150 : valeur « -48.00 dB » (46.5 px) > fenêtre de valeur (44.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;960x640;150;0.4.1;horizontal h44 : valeur « -0.995 bip » (51.7 px) > fenêtre de valeur (50.0 px);R2-C (PERFORMANCE);1
+PLASMA;PERFORMANCE;vue;960x640;150;R1;;;1
+NEURAL CELL;PERFORMANCE;barre;1440x900;75;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);1
+NEURAL CELL;PERFORMANCE;barre;1440x900;100;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);1
+NEURAL CELL;PERFORMANCE;barre;1440x900;125;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);1
+NEURAL CELL;PERFORMANCE;barre;1440x900;150;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);1
+NEURAL CELL;PERFORMANCE;barre;1920x1200;75;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);1
+NEURAL CELL;PERFORMANCE;barre;1920x1200;100;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);1
+NEURAL CELL;PERFORMANCE;barre;1920x1200;125;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);1
+NEURAL CELL;PERFORMANCE;barre;1920x1200;150;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);1
+NEURAL CELL;PERFORMANCE;barre;960x640;75;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);1
+NEURAL CELL;PERFORMANCE;barre;960x640;100;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);1
+NEURAL CELL;PERFORMANCE;barre;960x640;125;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);1
+NEURAL CELL;PERFORMANCE;barre;960x640;150;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);1
+NEURAL CELL;SOUND DESIGN;barre;1440x900;75;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);12
+NEURAL CELL;SOUND DESIGN;barre;1440x900;100;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);12
+NEURAL CELL;SOUND DESIGN;barre;1440x900;125;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);12
+NEURAL CELL;SOUND DESIGN;barre;1440x900;150;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);12
+NEURAL CELL;SOUND DESIGN;barre;1920x1200;75;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);12
+NEURAL CELL;SOUND DESIGN;barre;1920x1200;100;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);12
+NEURAL CELL;SOUND DESIGN;barre;1920x1200;125;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);12
+NEURAL CELL;SOUND DESIGN;barre;1920x1200;150;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);12
+NEURAL CELL;SOUND DESIGN;barre;960x640;75;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);12
+NEURAL CELL;SOUND DESIGN;barre;960x640;100;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);12
+NEURAL CELL;SOUND DESIGN;barre;960x640;125;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);12
+NEURAL CELL;SOUND DESIGN;barre;960x640;150;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);12
+NEURAL CELL;SOUND DESIGN;vue;1440x900;75;0.4.1;libellé « Z Gain Compensation » (101.7 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1440x900;75;0.4.1;libellé « Z Keep Fundamental » (96.8 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1440x900;75;R1;;;19
+NEURAL CELL;SOUND DESIGN;vue;1440x900;100;0.4.1;libellé « Z Gain Compensation » (101.7 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1440x900;100;0.4.1;libellé « Z Keep Fundamental » (96.8 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1440x900;100;R1;;;19
+NEURAL CELL;SOUND DESIGN;vue;1440x900;125;0.4.1;libellé « Z Gain Compensation » (101.7 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1440x900;125;0.4.1;libellé « Z Keep Fundamental » (96.8 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1440x900;125;R1;;;19
+NEURAL CELL;SOUND DESIGN;vue;1440x900;150;0.4.1;libellé « Z Gain Compensation » (101.7 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1440x900;150;0.4.1;libellé « Z Keep Fundamental » (96.8 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1440x900;150;R1;;;19
+NEURAL CELL;SOUND DESIGN;vue;1920x1200;75;0.4.1;libellé « Z Gain Compensation » (101.7 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1920x1200;75;0.4.1;libellé « Z Keep Fundamental » (96.8 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1920x1200;75;R1;;;19
+NEURAL CELL;SOUND DESIGN;vue;1920x1200;100;0.4.1;libellé « Z Gain Compensation » (101.7 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1920x1200;100;0.4.1;libellé « Z Keep Fundamental » (96.8 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1920x1200;100;R1;;;19
+NEURAL CELL;SOUND DESIGN;vue;1920x1200;125;0.4.1;libellé « Z Gain Compensation » (101.7 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1920x1200;125;0.4.1;libellé « Z Keep Fundamental » (96.8 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1920x1200;125;R1;;;19
+NEURAL CELL;SOUND DESIGN;vue;1920x1200;150;0.4.1;libellé « Z Gain Compensation » (101.7 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1920x1200;150;0.4.1;libellé « Z Keep Fundamental » (96.8 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;1920x1200;150;R1;;;19
+NEURAL CELL;SOUND DESIGN;vue;960x640;75;0.4.1;libellé « Z Gain Compensation » (101.7 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;960x640;75;0.4.1;libellé « Z Keep Fundamental » (96.8 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;960x640;75;R1;;;19
+NEURAL CELL;SOUND DESIGN;vue;960x640;100;0.4.1;libellé « Z Gain Compensation » (101.7 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;960x640;100;0.4.1;libellé « Z Keep Fundamental » (96.8 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;960x640;100;R1;;;19
+NEURAL CELL;SOUND DESIGN;vue;960x640;125;0.4.1;libellé « Z Gain Compensation » (101.7 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;960x640;125;0.4.1;libellé « Z Keep Fundamental » (96.8 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;960x640;125;R1;;;19
+NEURAL CELL;SOUND DESIGN;vue;960x640;150;0.4.1;libellé « Z Gain Compensation » (101.7 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;960x640;150;0.4.1;libellé « Z Keep Fundamental » (96.8 px) > zone R1 (93.0 px);R2-D (SOUND DESIGN);1
+NEURAL CELL;SOUND DESIGN;vue;960x640;150;R1;;;19
+NEURAL CELL;ENGINEERING;barre;1440x900;75;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);10
+NEURAL CELL;ENGINEERING;barre;1440x900;100;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);10
+NEURAL CELL;ENGINEERING;barre;1440x900;125;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);10
+NEURAL CELL;ENGINEERING;barre;1440x900;150;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);10
+NEURAL CELL;ENGINEERING;barre;1920x1200;75;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);10
+NEURAL CELL;ENGINEERING;barre;1920x1200;100;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);10
+NEURAL CELL;ENGINEERING;barre;1920x1200;125;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);10
+NEURAL CELL;ENGINEERING;barre;1920x1200;150;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);10
+NEURAL CELL;ENGINEERING;barre;960x640;75;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);10
+NEURAL CELL;ENGINEERING;barre;960x640;100;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);10
+NEURAL CELL;ENGINEERING;barre;960x640;125;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);10
+NEURAL CELL;ENGINEERING;barre;960x640;150;0.4.1;libellé « Drone » (28.4 px) > zone R1 (19.0 px);R2-C (barre);10
+NEURAL CELL;ENGINEERING;vue;1440x900;75;R1;;;1
+NEURAL CELL;ENGINEERING;vue;1440x900;100;R1;;;1
+NEURAL CELL;ENGINEERING;vue;1440x900;125;R1;;;1
+NEURAL CELL;ENGINEERING;vue;1440x900;150;R1;;;1
+NEURAL CELL;ENGINEERING;vue;1920x1200;75;R1;;;1
+NEURAL CELL;ENGINEERING;vue;1920x1200;100;R1;;;1
+NEURAL CELL;ENGINEERING;vue;1920x1200;125;R1;;;1
+NEURAL CELL;ENGINEERING;vue;1920x1200;150;R1;;;1
+NEURAL CELL;ENGINEERING;vue;960x640;75;R1;;;1
+NEURAL CELL;ENGINEERING;vue;960x640;100;R1;;;1
+NEURAL CELL;ENGINEERING;vue;960x640;125;R1;;;1
+NEURAL CELL;ENGINEERING;vue;960x640;150;R1;;;1
+ActionCell;PERFORMANCE;Inspector;1440x900;75;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1440x900;75;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1440x900;75;R1;;;4
+ActionCell;PERFORMANCE;Inspector;1440x900;100;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1440x900;100;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1440x900;100;R1;;;4
+ActionCell;PERFORMANCE;Inspector;1440x900;125;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1440x900;125;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1440x900;125;R1;;;4
+ActionCell;PERFORMANCE;Inspector;1440x900;150;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1440x900;150;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1440x900;150;R1;;;4
+ActionCell;PERFORMANCE;Inspector;1920x1200;75;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1920x1200;75;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1920x1200;75;R1;;;4
+ActionCell;PERFORMANCE;Inspector;1920x1200;100;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1920x1200;100;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1920x1200;100;R1;;;4
+ActionCell;PERFORMANCE;Inspector;1920x1200;125;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1920x1200;125;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1920x1200;125;R1;;;4
+ActionCell;PERFORMANCE;Inspector;1920x1200;150;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1920x1200;150;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);1
+ActionCell;PERFORMANCE;Inspector;1920x1200;150;R1;;;4
+ActionCell;PERFORMANCE;barre;1440x900;75;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;75;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;75;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;75;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;75;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;75;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;75;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;100;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;100;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;100;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;100;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;100;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;100;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;100;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;125;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;125;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;125;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;125;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;125;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;125;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;125;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;150;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;150;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;150;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;150;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;150;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;150;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1440x900;150;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;75;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;75;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;75;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;75;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;75;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;75;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;75;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;100;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;100;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;100;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;100;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;100;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;100;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;100;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;125;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;125;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;125;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;125;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;125;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;125;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;125;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;150;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;150;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;150;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;150;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;150;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;150;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;1920x1200;150;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;75;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;75;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;75;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;75;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;75;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;75;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;75;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;100;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;100;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;100;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;100;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;100;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;100;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;100;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;125;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;125;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;125;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;125;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;125;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;125;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;125;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;150;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;150;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;150;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;150;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;150;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;150;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;PERFORMANCE;barre;960x640;150;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);1
+ActionCell;SOUND DESIGN;Inspector;1440x900;75;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1440x900;75;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1440x900;75;R1;;;48
+ActionCell;SOUND DESIGN;Inspector;1440x900;100;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1440x900;100;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1440x900;100;R1;;;48
+ActionCell;SOUND DESIGN;Inspector;1440x900;125;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1440x900;125;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1440x900;125;R1;;;48
+ActionCell;SOUND DESIGN;Inspector;1440x900;150;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1440x900;150;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1440x900;150;R1;;;48
+ActionCell;SOUND DESIGN;Inspector;1920x1200;75;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1920x1200;75;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1920x1200;75;R1;;;48
+ActionCell;SOUND DESIGN;Inspector;1920x1200;100;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1920x1200;100;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1920x1200;100;R1;;;48
+ActionCell;SOUND DESIGN;Inspector;1920x1200;125;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1920x1200;125;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1920x1200;125;R1;;;48
+ActionCell;SOUND DESIGN;Inspector;1920x1200;150;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1920x1200;150;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);12
+ActionCell;SOUND DESIGN;Inspector;1920x1200;150;R1;;;48
+ActionCell;SOUND DESIGN;barre;1440x900;75;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;75;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;75;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;75;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;75;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;75;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;75;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;100;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;100;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;100;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;100;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;100;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;100;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;100;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;125;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;125;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;125;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;125;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;125;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;125;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;125;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;150;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;150;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;150;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;150;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;150;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;150;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1440x900;150;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;75;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;75;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;75;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;75;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;75;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;75;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;75;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;100;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;100;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;100;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;100;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;100;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;100;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;100;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;125;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;125;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;125;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;125;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;125;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;125;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;125;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;150;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;150;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;150;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;150;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;150;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;150;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;1920x1200;150;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;75;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;75;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;75;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;75;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;75;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;75;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;75;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;100;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;100;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;100;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;100;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;100;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;100;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;100;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;125;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;125;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;125;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;125;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;125;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;125;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;125;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;150;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;150;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;150;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;150;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;150;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;150;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;barre;960x640;150;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);12
+ActionCell;SOUND DESIGN;vue;1440x900;75;R1;;;8
+ActionCell;SOUND DESIGN;vue;1440x900;100;R1;;;8
+ActionCell;SOUND DESIGN;vue;1440x900;125;R1;;;8
+ActionCell;SOUND DESIGN;vue;1440x900;150;R1;;;8
+ActionCell;SOUND DESIGN;vue;1920x1200;75;R1;;;8
+ActionCell;SOUND DESIGN;vue;1920x1200;100;R1;;;8
+ActionCell;SOUND DESIGN;vue;1920x1200;125;R1;;;8
+ActionCell;SOUND DESIGN;vue;1920x1200;150;R1;;;8
+ActionCell;SOUND DESIGN;vue;960x640;75;R1;;;8
+ActionCell;SOUND DESIGN;vue;960x640;100;R1;;;8
+ActionCell;SOUND DESIGN;vue;960x640;125;R1;;;8
+ActionCell;SOUND DESIGN;vue;960x640;150;R1;;;8
+ActionCell;ENGINEERING;Inspector;1440x900;75;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1440x900;75;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1440x900;75;R1;;;40
+ActionCell;ENGINEERING;Inspector;1440x900;100;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1440x900;100;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1440x900;100;R1;;;40
+ActionCell;ENGINEERING;Inspector;1440x900;125;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1440x900;125;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1440x900;125;R1;;;40
+ActionCell;ENGINEERING;Inspector;1440x900;150;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1440x900;150;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1440x900;150;R1;;;40
+ActionCell;ENGINEERING;Inspector;1920x1200;75;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1920x1200;75;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1920x1200;75;R1;;;40
+ActionCell;ENGINEERING;Inspector;1920x1200;100;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1920x1200;100;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1920x1200;100;R1;;;40
+ActionCell;ENGINEERING;Inspector;1920x1200;125;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1920x1200;125;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1920x1200;125;R1;;;40
+ActionCell;ENGINEERING;Inspector;1920x1200;150;0.4.1;libellé « MIDI Learn » (50.3 px) > zone R1 (45.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1920x1200;150;0.4.1;libellé « Verrou Randomize » (86.4 px) > zone R1 (65.0 px);R2-E (Inspector);10
+ActionCell;ENGINEERING;Inspector;1920x1200;150;R1;;;40
+ActionCell;ENGINEERING;barre;1440x900;75;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;75;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;75;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;75;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;75;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;75;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;75;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;100;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;100;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;100;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;100;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;100;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;100;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;100;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;125;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;125;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;125;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;125;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;125;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;125;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;125;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;150;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;150;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;150;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;150;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;150;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;150;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1440x900;150;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;75;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;75;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;75;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;75;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;75;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;75;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;75;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;100;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;100;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;100;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;100;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;100;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;100;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;100;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;125;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;125;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;125;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;125;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;125;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;125;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;125;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;150;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;150;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;150;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;150;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;150;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;150;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;1920x1200;150;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;75;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;75;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;75;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;75;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;75;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;75;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;75;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;100;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;100;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;100;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;100;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;100;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;100;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;100;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;125;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;125;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;125;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;125;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;125;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;125;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;125;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;150;0.4.1;libellé « Enregistrer » (52.5 px) > zone R1 (41.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;150;0.4.1;libellé « Inspector » (44.3 px) > zone R1 (7.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;150;0.4.1;libellé « Ouvrir » (29.5 px) > zone R1 (19.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;150;0.4.1;libellé « Redo » (24.6 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;150;0.4.1;libellé « Undo » (25.2 px) > zone R1 (5.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;150;0.4.1;libellé « ‹ » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;barre;960x640;150;0.4.1;libellé « › » (3.3 px) > zone R1 (-25.0 px);R2-C (barre);10
+ActionCell;ENGINEERING;vue;1440x900;75;0.4.1;hauteur 22 < 24;R2-E (ENGINEERING);55
+ActionCell;ENGINEERING;vue;1440x900;75;0.4.1;libellé « = Inspector » (52.8 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;75;0.4.1;libellé « Charger » (37.8 px) > zone R1 (37.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;75;0.4.1;libellé « Générer » (37.8 px) > zone R1 (37.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;75;0.4.1;libellé « Reprendre » (49.2 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;75;R1;;;24
+ActionCell;ENGINEERING;vue;1440x900;100;0.4.1;hauteur 22 < 24;R2-E (ENGINEERING);55
+ActionCell;ENGINEERING;vue;1440x900;100;0.4.1;libellé « = Inspector » (52.8 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;100;0.4.1;libellé « Charger » (37.8 px) > zone R1 (37.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;100;0.4.1;libellé « Générer » (37.8 px) > zone R1 (37.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;100;0.4.1;libellé « Reprendre » (49.2 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;100;R1;;;24
+ActionCell;ENGINEERING;vue;1440x900;125;0.4.1;hauteur 22 < 24;R2-E (ENGINEERING);55
+ActionCell;ENGINEERING;vue;1440x900;125;0.4.1;libellé « = Inspector » (52.8 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;125;0.4.1;libellé « Charger » (37.8 px) > zone R1 (20.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;125;0.4.1;libellé « Générer » (37.8 px) > zone R1 (20.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;125;0.4.1;libellé « Reprendre » (49.2 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;125;R1;;;24
+ActionCell;ENGINEERING;vue;1440x900;150;0.4.1;hauteur 22 < 24;R2-E (ENGINEERING);55
+ActionCell;ENGINEERING;vue;1440x900;150;0.4.1;libellé « = Inspector » (52.8 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;150;0.4.1;libellé « Charger » (37.8 px) > zone R1 (20.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;150;0.4.1;libellé « Générer » (37.8 px) > zone R1 (20.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;150;0.4.1;libellé « Reprendre » (49.2 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1440x900;150;R1;;;24
+ActionCell;ENGINEERING;vue;1920x1200;75;0.4.1;hauteur 22 < 24;R2-E (ENGINEERING);55
+ActionCell;ENGINEERING;vue;1920x1200;75;0.4.1;libellé « = Inspector » (52.8 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;75;0.4.1;libellé « Charger » (37.8 px) > zone R1 (37.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;75;0.4.1;libellé « Générer » (37.8 px) > zone R1 (37.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;75;0.4.1;libellé « Reprendre » (49.2 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;75;R1;;;24
+ActionCell;ENGINEERING;vue;1920x1200;100;0.4.1;hauteur 22 < 24;R2-E (ENGINEERING);55
+ActionCell;ENGINEERING;vue;1920x1200;100;0.4.1;libellé « = Inspector » (52.8 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;100;0.4.1;libellé « Charger » (37.8 px) > zone R1 (37.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;100;0.4.1;libellé « Générer » (37.8 px) > zone R1 (37.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;100;0.4.1;libellé « Reprendre » (49.2 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;100;R1;;;24
+ActionCell;ENGINEERING;vue;1920x1200;125;0.4.1;hauteur 22 < 24;R2-E (ENGINEERING);55
+ActionCell;ENGINEERING;vue;1920x1200;125;0.4.1;libellé « = Inspector » (52.8 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;125;0.4.1;libellé « Charger » (37.8 px) > zone R1 (37.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;125;0.4.1;libellé « Générer » (37.8 px) > zone R1 (37.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;125;0.4.1;libellé « Reprendre » (49.2 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;125;R1;;;24
+ActionCell;ENGINEERING;vue;1920x1200;150;0.4.1;hauteur 22 < 24;R2-E (ENGINEERING);55
+ActionCell;ENGINEERING;vue;1920x1200;150;0.4.1;libellé « = Inspector » (52.8 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;150;0.4.1;libellé « Charger » (37.8 px) > zone R1 (20.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;150;0.4.1;libellé « Générer » (37.8 px) > zone R1 (20.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;150;0.4.1;libellé « Reprendre » (49.2 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;1920x1200;150;R1;;;24
+ActionCell;ENGINEERING;vue;960x640;75;0.4.1;hauteur 22 < 24;R2-E (ENGINEERING);55
+ActionCell;ENGINEERING;vue;960x640;75;0.4.1;libellé « = Inspector » (52.8 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;75;0.4.1;libellé « Charger » (37.8 px) > zone R1 (37.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;75;0.4.1;libellé « Générer » (37.8 px) > zone R1 (37.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;75;0.4.1;libellé « Reprendre » (49.2 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;75;R1;;;24
+ActionCell;ENGINEERING;vue;960x640;100;0.4.1;hauteur 22 < 24;R2-E (ENGINEERING);55
+ActionCell;ENGINEERING;vue;960x640;100;0.4.1;libellé « = Inspector » (52.8 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;100;0.4.1;libellé « Charger » (37.8 px) > zone R1 (20.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;100;0.4.1;libellé « Générer » (37.8 px) > zone R1 (20.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;100;0.4.1;libellé « Reprendre » (49.2 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;100;R1;;;24
+ActionCell;ENGINEERING;vue;960x640;125;0.4.1;hauteur 22 < 24;R2-E (ENGINEERING);55
+ActionCell;ENGINEERING;vue;960x640;125;0.4.1;libellé « = Inspector » (52.8 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;125;0.4.1;libellé « Charger » (37.8 px) > zone R1 (20.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;125;0.4.1;libellé « Générer » (37.8 px) > zone R1 (20.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;125;0.4.1;libellé « Reprendre » (49.2 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;125;R1;;;24
+ActionCell;ENGINEERING;vue;960x640;150;0.4.1;hauteur 22 < 24;R2-E (ENGINEERING);55
+ActionCell;ENGINEERING;vue;960x640;150;0.4.1;libellé « = Inspector » (52.8 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;150;0.4.1;libellé « Charger » (37.8 px) > zone R1 (20.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;150;0.4.1;libellé « Générer » (37.8 px) > zone R1 (20.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;150;0.4.1;libellé « Reprendre » (49.2 px) > zone R1 (47.0 px);R2-E (ENGINEERING);1
+ActionCell;ENGINEERING;vue;960x640;150;R1;;;24
+PANIC;PERFORMANCE;barre;1440x900;75;R1;;;1
+PANIC;PERFORMANCE;barre;1440x900;100;R1;;;1
+PANIC;PERFORMANCE;barre;1440x900;125;R1;;;1
+PANIC;PERFORMANCE;barre;1440x900;150;R1;;;1
+PANIC;PERFORMANCE;barre;1920x1200;75;R1;;;1
+PANIC;PERFORMANCE;barre;1920x1200;100;R1;;;1
+PANIC;PERFORMANCE;barre;1920x1200;125;R1;;;1
+PANIC;PERFORMANCE;barre;1920x1200;150;R1;;;1
+PANIC;PERFORMANCE;barre;960x640;75;R1;;;1
+PANIC;PERFORMANCE;barre;960x640;100;R1;;;1
+PANIC;PERFORMANCE;barre;960x640;125;R1;;;1
+PANIC;PERFORMANCE;barre;960x640;150;R1;;;1
+PANIC;SOUND DESIGN;barre;1440x900;75;R1;;;12
+PANIC;SOUND DESIGN;barre;1440x900;100;R1;;;12
+PANIC;SOUND DESIGN;barre;1440x900;125;R1;;;12
+PANIC;SOUND DESIGN;barre;1440x900;150;R1;;;12
+PANIC;SOUND DESIGN;barre;1920x1200;75;R1;;;12
+PANIC;SOUND DESIGN;barre;1920x1200;100;R1;;;12
+PANIC;SOUND DESIGN;barre;1920x1200;125;R1;;;12
+PANIC;SOUND DESIGN;barre;1920x1200;150;R1;;;12
+PANIC;SOUND DESIGN;barre;960x640;75;R1;;;12
+PANIC;SOUND DESIGN;barre;960x640;100;R1;;;12
+PANIC;SOUND DESIGN;barre;960x640;125;R1;;;12
+PANIC;SOUND DESIGN;barre;960x640;150;R1;;;12
+PANIC;ENGINEERING;barre;1440x900;75;R1;;;10
+PANIC;ENGINEERING;barre;1440x900;100;R1;;;10
+PANIC;ENGINEERING;barre;1440x900;125;R1;;;10
+PANIC;ENGINEERING;barre;1440x900;150;R1;;;10
+PANIC;ENGINEERING;barre;1920x1200;75;R1;;;10
+PANIC;ENGINEERING;barre;1920x1200;100;R1;;;10
+PANIC;ENGINEERING;barre;1920x1200;125;R1;;;10
+PANIC;ENGINEERING;barre;1920x1200;150;R1;;;10
+PANIC;ENGINEERING;barre;960x640;75;R1;;;10
+PANIC;ENGINEERING;barre;960x640;100;R1;;;10
+PANIC;ENGINEERING;barre;960x640;125;R1;;;10
+PANIC;ENGINEERING;barre;960x640;150;R1;;;10
+SYNAPTIC TRACK;PERFORMANCE;vue;1440x900;75;R1;;;1
+SYNAPTIC TRACK;PERFORMANCE;vue;1440x900;100;R1;;;1
+SYNAPTIC TRACK;PERFORMANCE;vue;1440x900;125;R1;;;1
+SYNAPTIC TRACK;PERFORMANCE;vue;1440x900;150;R1;;;1
+SYNAPTIC TRACK;PERFORMANCE;vue;1920x1200;75;R1;;;1
+SYNAPTIC TRACK;PERFORMANCE;vue;1920x1200;100;R1;;;1
+SYNAPTIC TRACK;PERFORMANCE;vue;1920x1200;125;R1;;;1
+SYNAPTIC TRACK;PERFORMANCE;vue;1920x1200;150;R1;;;1
+SYNAPTIC TRACK;PERFORMANCE;vue;960x640;75;R1;;;1
+SYNAPTIC TRACK;PERFORMANCE;vue;960x640;100;R1;;;1
+SYNAPTIC TRACK;PERFORMANCE;vue;960x640;125;R1;;;1
+SYNAPTIC TRACK;PERFORMANCE;vue;960x640;150;R1;;;1
+SYNAPTIC TRACK;SOUND DESIGN;vue;1440x900;75;0.4.1;option « N1 Asymmetric Wavefolder » > champ R1;R2-D (SOUND DESIGN);6
+SYNAPTIC TRACK;SOUND DESIGN;vue;1440x900;75;R1;;;75
+SYNAPTIC TRACK;SOUND DESIGN;vue;1440x900;100;0.4.1;option « N1 Asymmetric Wavefolder » > champ R1;R2-D (SOUND DESIGN);6
+SYNAPTIC TRACK;SOUND DESIGN;vue;1440x900;100;R1;;;75
+SYNAPTIC TRACK;SOUND DESIGN;vue;1440x900;125;0.4.1;option « N1 Asymmetric Wavefolder » > champ R1;R2-D (SOUND DESIGN);6
+SYNAPTIC TRACK;SOUND DESIGN;vue;1440x900;125;R1;;;75
+SYNAPTIC TRACK;SOUND DESIGN;vue;1440x900;150;0.4.1;option « N1 Asymmetric Wavefolder » > champ R1;R2-D (SOUND DESIGN);6
+SYNAPTIC TRACK;SOUND DESIGN;vue;1440x900;150;R1;;;75
+SYNAPTIC TRACK;SOUND DESIGN;vue;1920x1200;75;0.4.1;option « N1 Asymmetric Wavefolder » > champ R1;R2-D (SOUND DESIGN);6
+SYNAPTIC TRACK;SOUND DESIGN;vue;1920x1200;75;R1;;;75
+SYNAPTIC TRACK;SOUND DESIGN;vue;1920x1200;100;0.4.1;option « N1 Asymmetric Wavefolder » > champ R1;R2-D (SOUND DESIGN);6
+SYNAPTIC TRACK;SOUND DESIGN;vue;1920x1200;100;R1;;;75
+SYNAPTIC TRACK;SOUND DESIGN;vue;1920x1200;125;0.4.1;option « N1 Asymmetric Wavefolder » > champ R1;R2-D (SOUND DESIGN);6
+SYNAPTIC TRACK;SOUND DESIGN;vue;1920x1200;125;R1;;;75
+SYNAPTIC TRACK;SOUND DESIGN;vue;1920x1200;150;0.4.1;option « N1 Asymmetric Wavefolder » > champ R1;R2-D (SOUND DESIGN);6
+SYNAPTIC TRACK;SOUND DESIGN;vue;1920x1200;150;R1;;;75
+SYNAPTIC TRACK;SOUND DESIGN;vue;960x640;75;0.4.1;option « N1 Asymmetric Wavefolder » > champ R1;R2-D (SOUND DESIGN);6
+SYNAPTIC TRACK;SOUND DESIGN;vue;960x640;75;R1;;;75
+SYNAPTIC TRACK;SOUND DESIGN;vue;960x640;100;0.4.1;option « N1 Asymmetric Wavefolder » > champ R1;R2-D (SOUND DESIGN);6
+SYNAPTIC TRACK;SOUND DESIGN;vue;960x640;100;R1;;;75
+SYNAPTIC TRACK;SOUND DESIGN;vue;960x640;125;0.4.1;option « N1 Asymmetric Wavefolder » > champ R1;R2-D (SOUND DESIGN);6
+SYNAPTIC TRACK;SOUND DESIGN;vue;960x640;125;R1;;;75
+SYNAPTIC TRACK;SOUND DESIGN;vue;960x640;150;0.4.1;option « N1 Asymmetric Wavefolder » > champ R1;R2-D (SOUND DESIGN);6
+SYNAPTIC TRACK;SOUND DESIGN;vue;960x640;150;R1;;;75
+SYNAPTIC TRACK;ENGINEERING;vue;1440x900;75;R1;;;3
+SYNAPTIC TRACK;ENGINEERING;vue;1440x900;100;R1;;;3
+SYNAPTIC TRACK;ENGINEERING;vue;1440x900;125;R1;;;3
+SYNAPTIC TRACK;ENGINEERING;vue;1440x900;150;R1;;;3
+SYNAPTIC TRACK;ENGINEERING;vue;1920x1200;75;R1;;;3
+SYNAPTIC TRACK;ENGINEERING;vue;1920x1200;100;R1;;;3
+SYNAPTIC TRACK;ENGINEERING;vue;1920x1200;125;R1;;;3
+SYNAPTIC TRACK;ENGINEERING;vue;1920x1200;150;R1;;;3
+SYNAPTIC TRACK;ENGINEERING;vue;960x640;75;R1;;;3
+SYNAPTIC TRACK;ENGINEERING;vue;960x640;100;R1;;;3
+SYNAPTIC TRACK;ENGINEERING;vue;960x640;125;R1;;;3
+SYNAPTIC TRACK;ENGINEERING;vue;960x640;150;R1;;;3
+Onglets;PERFORMANCE;barre;1440x900;75;R1;;;1
+Onglets;PERFORMANCE;barre;1440x900;100;R1;;;1
+Onglets;PERFORMANCE;barre;1440x900;125;R1;;;1
+Onglets;PERFORMANCE;barre;1440x900;150;R1;;;1
+Onglets;PERFORMANCE;barre;1920x1200;75;R1;;;1
+Onglets;PERFORMANCE;barre;1920x1200;100;R1;;;1
+Onglets;PERFORMANCE;barre;1920x1200;125;R1;;;1
+Onglets;PERFORMANCE;barre;1920x1200;150;R1;;;1
+Onglets;PERFORMANCE;barre;960x640;75;R1;;;1
+Onglets;PERFORMANCE;barre;960x640;100;R1;;;1
+Onglets;PERFORMANCE;barre;960x640;125;R1;;;1
+Onglets;PERFORMANCE;barre;960x640;150;R1;;;1
+Onglets;SOUND DESIGN;barre;1440x900;75;R1;;;12
+Onglets;SOUND DESIGN;barre;1440x900;100;R1;;;12
+Onglets;SOUND DESIGN;barre;1440x900;125;R1;;;12
+Onglets;SOUND DESIGN;barre;1440x900;150;R1;;;12
+Onglets;SOUND DESIGN;barre;1920x1200;75;R1;;;12
+Onglets;SOUND DESIGN;barre;1920x1200;100;R1;;;12
+Onglets;SOUND DESIGN;barre;1920x1200;125;R1;;;12
+Onglets;SOUND DESIGN;barre;1920x1200;150;R1;;;12
+Onglets;SOUND DESIGN;barre;960x640;75;R1;;;12
+Onglets;SOUND DESIGN;barre;960x640;100;R1;;;12
+Onglets;SOUND DESIGN;barre;960x640;125;R1;;;12
+Onglets;SOUND DESIGN;barre;960x640;150;R1;;;12
+Onglets;SOUND DESIGN;vue;1440x900;75;R1;;;40
+Onglets;SOUND DESIGN;vue;1440x900;100;R1;;;40
+Onglets;SOUND DESIGN;vue;1440x900;125;R1;;;40
+Onglets;SOUND DESIGN;vue;1440x900;150;R1;;;40
+Onglets;SOUND DESIGN;vue;1920x1200;75;R1;;;40
+Onglets;SOUND DESIGN;vue;1920x1200;100;R1;;;40
+Onglets;SOUND DESIGN;vue;1920x1200;125;R1;;;40
+Onglets;SOUND DESIGN;vue;1920x1200;150;R1;;;40
+Onglets;SOUND DESIGN;vue;960x640;75;R1;;;40
+Onglets;SOUND DESIGN;vue;960x640;100;R1;;;40
+Onglets;SOUND DESIGN;vue;960x640;125;R1;;;40
+Onglets;SOUND DESIGN;vue;960x640;150;R1;;;40
+Onglets;ENGINEERING;barre;1440x900;75;R1;;;10
+Onglets;ENGINEERING;barre;1440x900;100;R1;;;10
+Onglets;ENGINEERING;barre;1440x900;125;R1;;;10
+Onglets;ENGINEERING;barre;1440x900;150;R1;;;10
+Onglets;ENGINEERING;barre;1920x1200;75;R1;;;10
+Onglets;ENGINEERING;barre;1920x1200;100;R1;;;10
+Onglets;ENGINEERING;barre;1920x1200;125;R1;;;10
+Onglets;ENGINEERING;barre;1920x1200;150;R1;;;10
+Onglets;ENGINEERING;barre;960x640;75;R1;;;10
+Onglets;ENGINEERING;barre;960x640;100;R1;;;10
+Onglets;ENGINEERING;barre;960x640;125;R1;;;10
+Onglets;ENGINEERING;barre;960x640;150;R1;;;10
+Onglets;ENGINEERING;vue;1440x900;75;R1;;;10
+Onglets;ENGINEERING;vue;1440x900;100;R1;;;10
+Onglets;ENGINEERING;vue;1440x900;125;R1;;;10
+Onglets;ENGINEERING;vue;1440x900;150;R1;;;10
+Onglets;ENGINEERING;vue;1920x1200;75;R1;;;10
+Onglets;ENGINEERING;vue;1920x1200;100;R1;;;10
+Onglets;ENGINEERING;vue;1920x1200;125;R1;;;10
+Onglets;ENGINEERING;vue;1920x1200;150;R1;;;10
+Onglets;ENGINEERING;vue;960x640;75;R1;;;10
+Onglets;ENGINEERING;vue;960x640;100;R1;;;10
+Onglets;ENGINEERING;vue;960x640;125;R1;;;10
+Onglets;ENGINEERING;vue;960x640;150;R1;;;10
+Cybernetic HUD;PERFORMANCE;barre;1440x900;75;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);1
+Cybernetic HUD;PERFORMANCE;barre;1440x900;100;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);1
+Cybernetic HUD;PERFORMANCE;barre;1440x900;125;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);1
+Cybernetic HUD;PERFORMANCE;barre;1440x900;150;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);1
+Cybernetic HUD;PERFORMANCE;barre;1920x1200;75;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);1
+Cybernetic HUD;PERFORMANCE;barre;1920x1200;100;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);1
+Cybernetic HUD;PERFORMANCE;barre;1920x1200;125;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);1
+Cybernetic HUD;PERFORMANCE;barre;1920x1200;150;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);1
+Cybernetic HUD;PERFORMANCE;barre;960x640;75;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);1
+Cybernetic HUD;PERFORMANCE;barre;960x640;100;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);1
+Cybernetic HUD;PERFORMANCE;barre;960x640;125;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);1
+Cybernetic HUD;PERFORMANCE;barre;960x640;150;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);1
+Cybernetic HUD;PERFORMANCE;vue;1440x900;75;R1;;;3
+Cybernetic HUD;PERFORMANCE;vue;1440x900;100;R1;;;3
+Cybernetic HUD;PERFORMANCE;vue;1440x900;125;R1;;;3
+Cybernetic HUD;PERFORMANCE;vue;1440x900;150;R1;;;3
+Cybernetic HUD;PERFORMANCE;vue;1920x1200;75;R1;;;3
+Cybernetic HUD;PERFORMANCE;vue;1920x1200;100;R1;;;3
+Cybernetic HUD;PERFORMANCE;vue;1920x1200;125;R1;;;3
+Cybernetic HUD;PERFORMANCE;vue;1920x1200;150;R1;;;3
+Cybernetic HUD;PERFORMANCE;vue;960x640;75;R1;;;3
+Cybernetic HUD;PERFORMANCE;vue;960x640;100;R1;;;3
+Cybernetic HUD;PERFORMANCE;vue;960x640;125;R1;;;3
+Cybernetic HUD;PERFORMANCE;vue;960x640;150;R1;;;3
+Cybernetic HUD;SOUND DESIGN;barre;1440x900;75;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);12
+Cybernetic HUD;SOUND DESIGN;barre;1440x900;100;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);12
+Cybernetic HUD;SOUND DESIGN;barre;1440x900;125;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);12
+Cybernetic HUD;SOUND DESIGN;barre;1440x900;150;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);12
+Cybernetic HUD;SOUND DESIGN;barre;1920x1200;75;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);12
+Cybernetic HUD;SOUND DESIGN;barre;1920x1200;100;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);12
+Cybernetic HUD;SOUND DESIGN;barre;1920x1200;125;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);12
+Cybernetic HUD;SOUND DESIGN;barre;1920x1200;150;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);12
+Cybernetic HUD;SOUND DESIGN;barre;960x640;75;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);12
+Cybernetic HUD;SOUND DESIGN;barre;960x640;100;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);12
+Cybernetic HUD;SOUND DESIGN;barre;960x640;125;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);12
+Cybernetic HUD;SOUND DESIGN;barre;960x640;150;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);12
+Cybernetic HUD;SOUND DESIGN;vue;1440x900;75;R1;;;7
+Cybernetic HUD;SOUND DESIGN;vue;1440x900;100;R1;;;7
+Cybernetic HUD;SOUND DESIGN;vue;1440x900;125;R1;;;7
+Cybernetic HUD;SOUND DESIGN;vue;1440x900;150;R1;;;7
+Cybernetic HUD;SOUND DESIGN;vue;1920x1200;75;R1;;;7
+Cybernetic HUD;SOUND DESIGN;vue;1920x1200;100;R1;;;7
+Cybernetic HUD;SOUND DESIGN;vue;1920x1200;125;R1;;;7
+Cybernetic HUD;SOUND DESIGN;vue;1920x1200;150;R1;;;7
+Cybernetic HUD;SOUND DESIGN;vue;960x640;75;R1;;;7
+Cybernetic HUD;SOUND DESIGN;vue;960x640;100;R1;;;7
+Cybernetic HUD;SOUND DESIGN;vue;960x640;125;R1;;;7
+Cybernetic HUD;SOUND DESIGN;vue;960x640;150;R1;;;7
+Cybernetic HUD;ENGINEERING;barre;1440x900;75;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);10
+Cybernetic HUD;ENGINEERING;barre;1440x900;100;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);10
+Cybernetic HUD;ENGINEERING;barre;1440x900;125;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);10
+Cybernetic HUD;ENGINEERING;barre;1440x900;150;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);10
+Cybernetic HUD;ENGINEERING;barre;1920x1200;75;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);10
+Cybernetic HUD;ENGINEERING;barre;1920x1200;100;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);10
+Cybernetic HUD;ENGINEERING;barre;1920x1200;125;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);10
+Cybernetic HUD;ENGINEERING;barre;1920x1200;150;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);10
+Cybernetic HUD;ENGINEERING;barre;960x640;75;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);10
+Cybernetic HUD;ENGINEERING;barre;960x640;100;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);10
+Cybernetic HUD;ENGINEERING;barre;960x640;125;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);10
+Cybernetic HUD;ENGINEERING;barre;960x640;150;0.4.1;EC-25 : hauteur de barre 24 < 44 px (HUD compact R1);R2-C (barre);10
+Cybernetic HUD;ENGINEERING;vue;1440x900;75;R1;;;3
+Cybernetic HUD;ENGINEERING;vue;1440x900;100;R1;;;3
+Cybernetic HUD;ENGINEERING;vue;1440x900;125;R1;;;3
+Cybernetic HUD;ENGINEERING;vue;1440x900;150;R1;;;3
+Cybernetic HUD;ENGINEERING;vue;1920x1200;75;R1;;;3
+Cybernetic HUD;ENGINEERING;vue;1920x1200;100;R1;;;3
+Cybernetic HUD;ENGINEERING;vue;1920x1200;125;R1;;;3
+Cybernetic HUD;ENGINEERING;vue;1920x1200;150;R1;;;3
+Cybernetic HUD;ENGINEERING;vue;960x640;75;R1;;;3
+Cybernetic HUD;ENGINEERING;vue;960x640;100;R1;;;3
+Cybernetic HUD;ENGINEERING;vue;960x640;125;R1;;;3
+Cybernetic HUD;ENGINEERING;vue;960x640;150;R1;;;3
