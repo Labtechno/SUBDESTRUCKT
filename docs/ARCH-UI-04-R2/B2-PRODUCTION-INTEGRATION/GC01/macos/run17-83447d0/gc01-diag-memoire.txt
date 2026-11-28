@@ -1,0 +1,6 @@
+GC-01 diagnostic memoire (DB2-12, clause A-4) : run17-83447d0
+  temoin complet   surcout editeur (MiB) : 115.80 110.61 111.48
+  sans ENG-0/3/8   surcout editeur (MiB) : 68.02 70.89 64.36
+  sans ENG-4/5/6   surcout editeur (MiB) : 108.33 110.89 112.36
+  ecart sans ENG-0/3/8 : 43.47 MiB ; ecart sans ENG-4/5/6 (controle) : 0.59 MiB
+verdict : ATTRIBUEE aux grandes montures (DB2-12 bascule sur B)
