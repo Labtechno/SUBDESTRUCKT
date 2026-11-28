@@ -391,6 +391,17 @@ propriétaire doit désigner l'écrivain unique. D'ici là, aucune écriture con
   seulement » (README GC-01 §1 bis), pas le temps par bloc éditeur fermé qu'exige GS-07. L'outil doit exclure les séries
   `-info` de GS-07. GS-04 et GS-07 restent soumis à la mesure physique M3 (CE-B2-06, CE-B2-10).
 - Campagne ciblée CE-B2-10 : lancée par `4fcde66` (preuves macOS run 14), résultats attendus.
+- **Risque non couvert par GC-01** (analyse statique de la passation, non mesuré). GP-02 ne mesure que le rafraîchissement
+  de PERFORMANCE. Or deux panneaux pleine page sont repeints au rythme de l'éditeur (30 Hz) :
+  - `NetworkView::refresh()` (ENG-0 et moniteur Réseau) invalide tout le panneau à chaque tick, même sans changement de
+    donnée. C'était déjà le cas en 0.4.1, mais la peinture était presque gratuite avant la monture R1 ;
+  - le HUD DIAGNOSTICS (ENG-8) est repeint en entier dès qu'une ligne change. La charge CPU du dernier bloc change
+    presque à chaque tick quand l'audio tourne.
+
+  Sur la VM, une peinture complète d'ENG-8 (environ 50 ms) dépasse la période de 33 ms. Le fil de messages, qui est le
+  fil principal de l'hôte sous macOS, saturerait donc tant que ces onglets sont affichés. Correctifs techniques
+  identiques au pixel près, sans arbitrage : repeint conditionnel du réseau et invalidation limitée aux lignes modifiées.
+  Ils sont à prouver par test (extension de HUD-REPAINT), indépendamment de DB2-12.
 
 **Prochaines actions**, dans l'ordre :
 
