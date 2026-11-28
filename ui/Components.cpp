@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "core/StateCodec.h"
+#include "ui/r2/Labels.h"
 #include "ui/r2/R2Painters.h"
 
 namespace sbd::ui {
@@ -49,6 +50,32 @@ std::string shortLabel(ParamId id) {
   while (t.size() > 1 && prefixes.count(t[0].toStdString()) > 0) t.remove(0);
   return t.joinIntoString(" ").toStdString();
 }
+
+juce::String nomenclatureCaption(ParamId id, const char* family, const juce::String& current, int option) {
+  if (idx(id) < 0 || idx(id) >= kNumParams) return current;  // cellule hors registre (NeuralCell sans paramètre)
+  return juce::String::fromUTF8(labels::display(paramSpec(id).stableId, family, option, current.toStdString()).c_str());
+}
+
+namespace {
+std::set<std::string>* gNomenclatureTrace = nullptr;
+}
+
+void nomenclatureTrace(std::set<std::string>* sink) { gNomenclatureTrace = sink; }
+
+juce::String nomenclatureText(const char* ref, const char* family, const juce::String& current) {
+  const auto shown = labels::display(ref, family, -1, current.toStdString());
+  if (gNomenclatureTrace != nullptr) gNomenclatureTrace->insert(std::string(ref) + '\x1f' + shown);  // référence, texte rendu
+  return juce::String::fromUTF8(shown.c_str());
+}
+
+namespace {
+// famille graphique de la nomenclature R1 d'une commande continue
+const char* continuousFamily(Form f, Density d) {
+  if (f == Form::LinearV) return "PLASMA V";
+  if (f == Form::LinearH) return "PLASMA H";
+  return d == Density::XL ? "NEXUS XL" : (d == Density::Micro ? "NEXUS Micro" : "NEXUS S");
+}
+}  // namespace
 
 std::vector<ParamId> range(ParamId first, ParamId last) {
   std::vector<ParamId> v;
@@ -194,7 +221,7 @@ ContinuousControl::ContinuousControl(UiContext& ctx, ParamId id, Form form, Dens
         repaint();
       }) {
   const auto& s = paramSpec(id);
-  caption_ = shortLabel(id);
+  caption_ = nomenclatureCaption(id, continuousFamily(form, d), juce::String(shortLabel(id)));
   shown_ = link_.base();
   setTitle(s.name);
   setHelpText(s.stableId);
@@ -248,8 +275,10 @@ juce::Rectangle<float> ContinuousControl::ccTagBox() const {
   return {2.0f, 0.0f, tw, knobArea().getY()};
 }
 
+const char* ContinuousControl::labelFamily() const { return continuousFamily(form_, density_); }
+
 void ContinuousControl::setCaption(const juce::String& c) {
-  caption_ = c;
+  caption_ = nomenclatureCaption(id_, continuousFamily(form_, density_), c);
   if (form_ != Form::Rotary) layoutPlasma();
   else layoutNexus();
   repaint();
@@ -872,8 +901,8 @@ SynapticTrack::SynapticTrack(UiContext& ctx, ParamId id) : BoundControl(ctx), id
 }) {
   const auto& s = paramSpec(id);
   count_ = std::max(1, choiceCount(id));
-  for (int k = 0; k < count_; ++k) labels_.add(juce::String(choiceLabel(id, k)));
-  caption_ = shortLabel(id);
+  for (int k = 0; k < count_; ++k) labels_.add(nomenclatureCaption(id, "SYNAPTIC TRACK", juce::String(choiceLabel(id, k)), k));
+  caption_ = nomenclatureCaption(id, "SYNAPTIC", juce::String(shortLabel(id)));
   index_ = static_cast<int>(link_.base() + 0.5f);
   setTitle(s.name);
   setHelpText(s.stableId);
@@ -1059,7 +1088,7 @@ std::unique_ptr<juce::AccessibilityHandler> SynapticTrack::createAccessibilityHa
 // ================================================================ NEURAL CELL
 NeuralCell::NeuralCell(UiContext& ctx, ParamId id) : juce::ToggleButton(paramSpec(id).name), BoundControl(ctx), id_(id) {
   const auto& s = paramSpec(id);
-  caption_ = shortLabel(id);
+  caption_ = nomenclatureCaption(id, "NEURAL", juce::String(shortLabel(id)));
   accent_ = isAutonomyArm(id) ? tok::warn : accentOf(domainOf(id));
   link_ = std::make_unique<ParamLink>(ctx.proc, id, [this] {
     updating_ = true;
@@ -1153,15 +1182,16 @@ float r1CellLabelWidth(int w, sbd::r2::CellKind k, bool icon) {
   }
 }
 juce::String cellStateText(CellState s, bool autonomyArm) {
-  // texte d'état de production (0.4.1) : les termes R1 ARMED / ACTIVE sont des libellés P1 appliqués en B2-04
+  // texte d'état : libellés P1 du référentiel (state.off, state.armed, state.active, state.on ; B2-04) ; REFUS
+  // (state.refused, P2) suit l'étape P2 / P3
   switch (s) {
-    case CellState::Off: return "OFF";
-    case CellState::Armed: return juce::String::fromUTF8("ARMÉ");
+    case CellState::Off: return nomenclatureText("state.off", nomen::kState, "OFF");
+    case CellState::Armed: return nomenclatureText("state.armed", nomen::kState, juce::String::fromUTF8("ARMÉ"));
     case CellState::Refused: return "REFUS";
     case CellState::Disabled: return juce::String::fromUTF8("\xe2\x80\x94");
     case CellState::Active: break;
   }
-  return autonomyArm ? "ACTIF" : "ON";
+  return autonomyArm ? nomenclatureText("state.active", nomen::kState, "ACTIF") : nomenclatureText("state.on", nomen::kState, "ON");
 }
 }  // namespace
 

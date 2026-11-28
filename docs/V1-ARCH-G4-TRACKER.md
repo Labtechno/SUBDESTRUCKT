@@ -361,10 +361,12 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-28 | Session d'exécution : preuves structurelles HUD (CE-B2-11), HUD-STRUCT et HUD-CTX | 11c4a0a | CI de production 73 SUCCESS |
 | 2026-11-28 | Session d'exécution : repeint conditionnel des panneaux HUD pleine page, PB-01a déterministe, GC-01 v3 (GS-07 sur le temps par bloc) ; commit non atomique, il contient aussi la préparation B2-04 et la consolidation B2-03 | b5552a5 | **Code final B2-03** : CI de production 74, preuves 16, laboratoire 17 SUCCESS ; barrière 100 critères |
 | 2026-11-28 | Session d'exécution : campagne ciblée (run 14), verdicts v3, index des preuves ; CI finale, HUD macOS, GC-01 runs 15 et 16 | b01723c, 080364b | documentaire ; dossier DB2-12 soumis |
-| 2026-11-28 | Décisions du propriétaire : écrivain unique, **DB2-12 = A** (quatre clauses), **B2-03 GO technique avec réserves**, validation groupée B2-04 avec trois amendements ; critères GS-01-ABS, P1-APPLY, B204-APPLY, Z-NAMES, M1-APPLY enregistrés avant mesure | (ce commit) | documentaire, `B2-00-ADDENDUM-B2-04-APPLICATION.md` |
+| 2026-11-28 | Décisions du propriétaire : écrivain unique, **DB2-12 = A** (quatre clauses), **B2-03 GO technique avec réserves**, validation groupée B2-04 avec trois amendements ; critères GS-01-ABS, P1-APPLY, B204-APPLY, Z-NAMES, M1-APPLY enregistrés avant mesure | 9943da0 | documentaire, `B2-00-ADDENDUM-B2-04-APPLICATION.md` |
+| 2026-11-28 | Workflow de preuves : verdict de barrière après versement (échec du job si refus) ; diagnostic mémoire de la clause A-4 (banc `SBD_GC01_DIAG_SKIP`, `tools/gc01_diag_memoire.py`, critère GC01 §13.1). Run 17 : **ATTRIBUÉE** (écart 43,5 MiB sans ENG-0/3/8, contrôle 0,6 MiB) | 83447d0, preuves c9c2483 | CI de production 75 SUCCESS, preuves 17 SUCCESS ; bascule DB2-12 sur B au commit suivant P1 |
+| 2026-11-28 | **B2-04 étape 1 (P1)** : 317 occurrences P1 appliquées sur 324, 7 sans élément de production (EC-27) ; critère P1-APPLY ; recouvrements P1 / M-1 et précisions d'application (`B2-04-P1-APPLICATION-REPORT.md`) | (ce commit) | Linux local : P1-APPLY PASS, barrière PASS (AUT-02 connu) ; CI à suivre |
 
 ## 6. État de reprise et prochaine action
-Seule synthèse opérationnelle à jour (2026-11-28, après `080364b`). Les paragraphes antérieurs de ce suivi sont
+Seule synthèse opérationnelle à jour (2026-11-28, étape P1 de B2-04). Les paragraphes antérieurs de ce suivi sont
 historiques. Gouvernance : [`PROJECT-GOVERNANCE.md`](PROJECT-GOVERNANCE.md). Norme du lot en cours :
 [`B2-00-ADDENDUM-B2-04-APPLICATION.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04-APPLICATION.md),
 qui complète les addenda B2-00, B2-03 et B2-04.
@@ -374,13 +376,13 @@ s'est arrêtée à `080364b`, dépôt propre. Avant chaque écriture : HEAD dist
 
 | Lot | État |
 |---|---|
-| DSP FINAL LOCK 0.4.1 (`d2d08ac`) | Validé ; `git diff d2d08ac -- source/` vide, `plugin/` inchangé (vérifié au HEAD `080364b`) |
+| DSP FINAL LOCK 0.4.1 (`d2d08ac`) | Validé ; `git diff d2d08ac -- source/` vide, `plugin/` inchangé (vérifié à l'étape P1 de B2-04) |
 | ARCH-UI-04-R1 | GO technique avec réserves |
 | R2-A | Référentiel documentaire validé |
 | R2-B1 / R2-B1-R1 | GO technique / **GO FINAL** (AR-15 PASS) ; Design System R1 gelé |
 | R2-B2-00 / B2-01 / B2-02 | GO / GO technique / GO technique avec réserves GC-01 |
 | **R2-B2-03** | **GO technique avec réserves** (2026-11-28). Code final `b5552a5` : CI de production 74 SUCCESS ; barrière macOS PASS, 100 critères, AUT-02 connu ; VIS-01 macOS 0 DIFFÉRENTE sur 84 cas, dont 12 HUD « structure identique ». CL-01 à CL-09 satisfaits, CL-08 par DB2-12 |
-| **R2-B2-04** | Validation groupée obtenue (D-1 à D-8, M-1, trois amendements). **Application en cours** : P1, puis P2/P3, puis M-1, puis mesure CE-B2-09 |
+| **R2-B2-04** | Validation groupée obtenue (D-1 à D-8, M-1, trois amendements). **Étape 1 (P1) appliquée** : 317/324, 7 sans élément de production (EC-27, R2-E) ; [rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-P1-APPLICATION-REPORT.md). Ensuite P2/P3, M-1, mesure CE-B2-09 |
 | R2-B2-05 à 08 | Accessibilité, télémétrie, performances (dont M3), validation finale ; selon mission |
 | R2-C, R2-D, R2-E, R2-F, ARCH-UI-05, ARCH-UI-06 | **Non autorisés** |
 
@@ -398,16 +400,18 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 - GS-01 : ÉCHEC reproductible limité aux trois vues de la réserve (campagne ciblée du run 14 : 8 séries).
 - GS-02, GS-03 et GS-05 : PASS.
 - GS-05 à ×1,245 pour une limite de ×1,25 : environ 111 Mo stables depuis le jalon HUD, contre 89 à 94 Mo de référence.
-  Origine à établir (clause A-4).
+  Origine mesurée au run 17 (clause A-4) : **ATTRIBUÉE** aux trois vues à grande monture (écart 43,5 MiB, contrôle
+  0,6 MiB). DB2-12 bascule sur B (approuvée d'avance) au commit suivant P1.
 - GS-06 : NON CONCLUANT. Le redimensionnement 1080 × 700, à ×1,49–1,51, entre dans la mesure M3.
 - GS-04 et GS-07 : NON CONCLUANTS sur VM. Les verdicts GS-07 des outils v1 et v2 ne sont pas valables (v3 corrige).
 
 **Prochaines actions**, dans l'ordre :
 
-1. Workflow de preuves : échec du job quand la barrière est refusée.
-2. Mesure de l'origine de la hausse mémoire (clause A-4).
-3. Application de B2-04 : P1 ; P2/P3 avec les noms Z complets et `WT→FM` / `FM→WT` ; microcopie M-1 avec « every 2nd
-   sample » et « Dropped events ». Un commit atomique par étape, CI à chaque étape.
+1. Fait : workflow de preuves (échec du job quand la barrière est refusée) ; mesure de l'origine mémoire (A-4 :
+   ATTRIBUÉE) ; B2-04 étape 1 (P1).
+2. DB2-12 option B : rendu 0.4.1 des panneaux ENG-0, ENG-3 et ENG-8 jusqu'à R2-E, puis mesure GC-01 (GS-01, GS-05).
+3. B2-04 étape 2 : P2/P3 avec les noms Z complets et `WT→FM` / `FM→WT` ; étape 3 : microcopie M-1 avec « every 2nd
+   sample » et « Dropped events », sans les lignes couvertes par P1. Un commit atomique par étape, CI à chaque étape.
 4. Mesure exhaustive CE-B2-09 et registre définitif des blocages résiduels.
 5. B2-05, puis B2-06 et B2-07.
 

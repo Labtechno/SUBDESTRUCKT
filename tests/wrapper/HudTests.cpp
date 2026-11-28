@@ -134,7 +134,7 @@ void testHudIntegration() {
     const bool auth = t.autonomyAuthorized.load();
     bool exec = false;
     for (const auto& r : rows)
-      if (r.key == juce::String::fromUTF8("Exécution")) exec = r.value == (auth ? juce::String::fromUTF8("autorisée") : r.value);
+      if (r.key == "AUTONOMY") exec = r.value == (auth ? juce::String("AUTHORIZED") : r.value);  // libellés P1 (B2-04)
     autoOk = rows.size() >= 5 && rows[0].key == "Drone" && exec;
   }
   m.showSubContext(2, 8, 0);  // ENGINEERING > Diagnostics

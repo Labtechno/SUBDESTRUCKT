@@ -4,6 +4,7 @@
 // Diagnostics, Captures/Assets. Aucune action autonome déclenchée par la navigation.
 #include "BuildInfo.h"
 #include "Views.h"
+#include "ui/r2/Labels.h"
 
 namespace sbd::ui {
 
@@ -85,6 +86,14 @@ class NetCell : public juce::Component {
   juce::String text_;
 };
 
+// en-tête de colonne R1 (eng.matrix.port, P1 : « › WT.FREQ » -> « WT FREQ ») : format appliqué à toute la rangée des ports
+// (nom du port sans chevron, point -> espace), l'entrée du référentiel désignant l'en-tête de colonne
+juce::String portHeader(int port) {
+  const juce::String name(portName(port));
+  if (name == "WT.FREQ") return nomenclatureText("eng.matrix.port", nomen::kOut, juce::String::fromUTF8("› WT.FREQ"));
+  return name.replaceCharacter('.', ' ');
+}
+
 class NetGrid : public juce::Component {
  public:
   // lignes = sources ; colonnes = ports destination ; cellule vide si la paire n'est pas un slot autorisé
@@ -114,7 +123,7 @@ class NetGrid : public juce::Component {
     g.setFont(uiFont(tok::fontLabel, true));
     g.setColour(tok::textDim);
     for (size_t j = 0; j < ports_.size(); ++j)
-      g.drawText(juce::String::fromUTF8("› ") + portName(ports_[j]), 58 + static_cast<int>(j) * (cellW() + 4), 0, cellW(), 18, juce::Justification::centred, false);
+      g.drawText(portHeader(ports_[j]), 58 + static_cast<int>(j) * (cellW() + 4), 0, cellW(), 18, juce::Justification::centred, false);
     for (size_t i = 0; i < srcs_.size(); ++i)
       g.drawText(nodeName(srcs_[i]), 0, 20 + static_cast<int>(i) * (cellH() + 4), 54, cellH(), juce::Justification::centredLeft, false);
   }
@@ -525,7 +534,7 @@ class EngineeringView : public SpaceView {
         load_("Charger", tok::text),
         fav_("Favori", tok::warn),
         save_("Enregistrer", tok::text),
-        restore_(c, juce::String::fromUTF8("Restaurer la configuration du Drone à l'ouverture du projet"), tok::warn),
+        restore_(c, nomenclatureText("eng.state.drone", nomen::kOut, juce::String::fromUTF8("Restaurer la configuration du Drone à l'ouverture du projet")), tok::warn),
         rnd_("RANDOMIZE", tok::mod),
         mut_("MUTATE", tok::mod),
         evoStart_("Evolve start", tok::mod),
@@ -535,7 +544,7 @@ class EngineeringView : public SpaceView {
         clearLocks_("Lever les verrous", tok::text),
         learnSel_(juce::String::fromUTF8("Apprendre : paramètre de l'Inspector"), tok::mod),
         learnCancel_("Annuler l'apprentissage", tok::text),
-        capNow_("Capturer maintenant", tok::warn) {
+        capNow_(nomenclatureText("eng.captures.now", nomen::kOut, "Capturer maintenant"), tok::warn) {
     tabs_.setTabs({"FM NETWORK", "CROSS NETWORK", "MODULATION", "BANK LAB", "VOICE / TUNING", "PRESETS / STATE", "RANDOMIZE", "MIDI LEARN", "DIAGNOSTICS", "CAPTURES / ASSETS"});
     tabs_.onChange = [this](int k) { showTab(k); };
     addAndMakeVisible(tabs_);
@@ -641,6 +650,10 @@ class EngineeringView : public SpaceView {
     styled(diag_, 10.5f);
     styled(caps_, 10.5f);
     capNow_.setIcon(ActionCell::Icon::Capture);  // icône R1 (LAB-A02)
+    capNow_.setComponentID("action:eng.captures.now");  // identifiant R1 indépendant du texte visible (OD-01, ID-01)
+    capNow_.setTitle(juce::String::fromUTF8(labels::fullName("eng.captures.now", nomen::kOut)));  // nom accessible : nom complet validé
+    restore_.setComponentID("action:eng.state.drone");
+    restore_.setTitle(juce::String::fromUTF8(labels::fullName("eng.state.drone", nomen::kOut)));
     capNow_.onClick = [this] {
       for (int k = 0; k < 6; ++k) ctx_.proc.requestCapture(k);
       capPending_ = 20;
@@ -836,9 +849,13 @@ class EngineeringView : public SpaceView {
       << juce::String::fromUTF8("\névénements perdus ") << static_cast<int>(t.droppedEvents.load()) << "\nPanic          " << static_cast<int>(t.panics.load()) << "\n\nmessage : " << ctx_.proc.lastMessage();
     static const char* tn[] = {"jamais observé", "ARRÊT", "LECTURE"};
     const int ts = juce::jlimit(0, 2, t.transportState.load());
-    d << "\n\nAUTORISATION   " << (t.autonomyAuthorized.load() ? juce::String::fromUTF8("accordée") : juce::String::fromUTF8("retirée")) << " (source "
+    // états P1 du référentiel (state.authorized : « autorisée / accordée », state.render : « hors temps réel ») ; le reste
+    // de la ligne suit M-1
+    const juce::String granted = nomenclatureText("state.authorized", nomen::kState, juce::String::fromUTF8("accordée"));
+    const juce::String render = t.offline.load() ? "  " + nomenclatureText("state.render", nomen::kState, juce::String::fromUTF8("hors temps réel (transport)")) : juce::String();
+    d << "\n\nAUTORISATION   " << (t.autonomyAuthorized.load() ? granted : juce::String::fromUTF8("retirée")) << " (source "
       << authSourceName(static_cast<AuthSource>(t.autonomySource.load())) << ")" << (t.autonomyLatched.load() ? "  verrou Panic" : "") << "\ntransport      " << juce::String::fromUTF8(tn[ts])
-      << (t.offline.load() ? juce::String::fromUTF8("  hors temps réel") : juce::String()) << "\nautorisations  " << static_cast<int>(t.authGrants.load()) << juce::String::fromUTF8("  révocations ")
+      << render << "\nautorisations  " << static_cast<int>(t.authGrants.load()) << juce::String::fromUTF8("  révocations ")
       << static_cast<int>(t.authRevocations.load()) << juce::String::fromUTF8("  génération ") << static_cast<int>(t.authGeneration.load()) << "  journal perdu " << static_cast<int>(t.taDropped.load())
       << "\njournal fichier : " << juce::String(SubdestrucktProcessor::taFlagPath()) << juce::String::fromUTF8(" (présent = actif)");
     const auto ev = ctx_.proc.taRecentEvents();
@@ -864,10 +881,10 @@ class EngineeringView : public SpaceView {
     counter("ELP +24 dBFS", static_cast<int>(t.elpHits.load()));
     counter(juce::String::fromUTF8("Événements perdus"), static_cast<int>(t.droppedEvents.load()));
     counter("Panic", static_cast<int>(t.panics.load()));
-    row("Autorisation", (t.autonomyAuthorized.load() ? juce::String::fromUTF8("accordée") : juce::String::fromUTF8("retirée")) + " (source " +
+    row("Autorisation", (t.autonomyAuthorized.load() ? granted : juce::String::fromUTF8("retirée")) + " (source " +
                             authSourceName(static_cast<AuthSource>(t.autonomySource.load())) + ")" + (t.autonomyLatched.load() ? "  verrou Panic" : ""),
         0, t.autonomyAuthorized.load() ? 2 : 0, tok::warn);
-    row("Transport", juce::String::fromUTF8(tn[ts]) + (t.offline.load() ? juce::String::fromUTF8("  hors temps réel") : juce::String()));
+    row("Transport", juce::String::fromUTF8(tn[ts]) + render);
     row("Journal TA", juce::String(static_cast<int>(t.authGrants.load())) + juce::String::fromUTF8(" autorisations, ") + juce::String(static_cast<int>(t.authRevocations.load())) +
                           juce::String::fromUTF8(" révocations, génération ") + juce::String(static_cast<int>(t.authGeneration.load())) + ", perdus " +
                           juce::String(static_cast<int>(t.taDropped.load())));

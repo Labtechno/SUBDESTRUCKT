@@ -3,6 +3,7 @@
 // aucun morphing, aucun mapping multiparamétrique persistant, aucun nouveau paramètre — ARCH-UI-05).
 #include "core/StateCodec.h"
 #include "Views.h"
+#include "ui/r2/Labels.h"
 
 namespace sbd::ui {
 
@@ -75,7 +76,8 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     g.drawText("SYMBIOTIC CORE", head.removeFromTop(16.0f), juce::Justification::centredLeft, false);
     g.setFont(uiFont(10.0f));
     g.setColour(tok::warn);
-    g.drawText(juce::String::fromUTF8("RENDU STATIQUE PROVISOIRE · illustratif · moteur 3D : ARCH-UI-05"), head, juce::Justification::centredLeft, false);
+    g.drawText(nomenclatureText("perf.core.status", nomen::kOut, juce::String::fromUTF8("RENDU STATIQUE PROVISOIRE · illustratif · moteur 3D : ARCH-UI-05")), head,
+               juce::Justification::centredLeft, false);
     // verre optique
     g.setColour(tok::glass);
     g.fillRoundedRectangle(pad_, tok::radius);
@@ -113,8 +115,8 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     }
     g.setFont(numFont(9.5f));
     g.setColour(tok::textDim);
-    g.drawText("X  cross.fwd  WT>FM", pad_.reduced(8.0f).removeFromBottom(14.0f), juce::Justification::centredRight, false);
-    g.drawText("Y  cross.rev  FM>WT", pad_.reduced(8.0f).removeFromTop(14.0f), juce::Justification::centredLeft, false);
+    g.drawText(nomenclatureText("perf.core.x-axis", nomen::kOut, "X  cross.fwd  WT>FM"), pad_.reduced(8.0f).removeFromBottom(14.0f), juce::Justification::centredRight, false);
+    g.drawText(nomenclatureText("perf.core.y-axis", nomen::kOut, "Y  cross.rev  FM>WT"), pad_.reduced(8.0f).removeFromTop(14.0f), juce::Justification::centredLeft, false);
     // Effective (télémétrie réelle agrégée) : distinct de la Base
     if (effX_ >= 0.0f) {
       const auto e = toScreen(effX_, effY_);
@@ -220,7 +222,7 @@ class PerformanceView : public SpaceView {
         monitor_(c.proc),
         bal_(c, ParamId::PerfBalance, Form::LinearH, Density::S),
         out_(c, ParamId::OutGain, Form::LinearV, Density::S),
-        authorize_("Autoriser", tok::warn) {
+        authorize_(nomenclatureText("bar.authorize", nomen::kOut, "Autoriser"), tok::warn) {  // même action que la barre (référentiel : bar.authorize)
     wx_.setCaption("X  position");
     wy_.setCaption("Y  position");
     wz_.setCaption("Z  Master");
@@ -263,8 +265,9 @@ class PerformanceView : public SpaceView {
     autoPlate_.addAndMakeVisible(autoInfo_);
     outPlate_.addAndMakeVisible(outInfo_);
     balPlate_.addAndMakeVisible(balInfo_);
-    balInfo_.setText(juce::String::fromUTF8("Balance audio post-Amp, avant les chaînes ;\nCross Audio (post-chaînes) : Sound Design."),
-                     juce::dontSendNotification);
+    // perf.balance.note (P1) : PRE-CHAIN ; le nom complet validé du référentiel passe dans l'infobulle
+    balInfo_.setText(nomenclatureText("perf.balance.note", nomen::kOut, juce::String::fromUTF8("Balance audio post-Amp…")), juce::dontSendNotification);
+    balInfo_.setTooltip(juce::String::fromUTF8(labels::fullName("perf.balance.note", nomen::kOut)));
     authorize_.onClick = [this] { ctx_.proc.authorizeAutonomy(); };
     authorize_.setIcon(ActionCell::Icon::Authorize);  // icône R1 (LAB-A02)
     authorize_.setTooltip(juce::String::fromUTF8("États autonomes suspendus : autoriser leur exécution dans cette instance (action explicite)"));
@@ -349,14 +352,22 @@ class PerformanceView : public SpaceView {
     for (const auto& a : arms)
       if (pv.flag(a.id)) armed << (na++ ? ", " : "") << a.name;
     const bool auth = t.autonomyAuthorized.load();
+    // libellés et états P1 du référentiel (perf.auth.*, state.* ; B2-04) ; Drone, Source, Transport et les états du
+    // transport suivent les étapes P2 / P3 et M-1
+    const juce::String droneState = ctx_.proc.drone() ? (auth ? nomenclatureText("state.active", nomen::kState, "ACTIF")
+                                                             : nomenclatureText("state.configured", nomen::kState, juce::String::fromUTF8("CONFIGURÉ · SUSPENDU")))
+                                                      : nomenclatureText("state.off", nomen::kState, "OFF");
+    const juce::String execState = auth ? nomenclatureText("state.authorized", nomen::kState, juce::String::fromUTF8("autorisée"))
+                                        : (t.autonomyLatched.load() ? nomenclatureText("state.revoked", nomen::kState, juce::String::fromUTF8("révoquée (Panic)"))
+                                                                    : nomenclatureText("state.suspended", nomen::kState, "suspendue"));
+    const juce::String renderState = t.offline.load() ? "  " + nomenclatureText("state.render", nomen::kState, juce::String::fromUTF8("hors temps réel (transport)")) : juce::String();
+    const juce::String armedKey = nomenclatureText("perf.auth.armed", nomen::kOut, "Armements"), execKey = nomenclatureText("perf.auth.exec", nomen::kOut, juce::String::fromUTF8("Exécution"));
     juce::String s;
-    s << "Drone        " << (ctx_.proc.drone() ? (auth ? "ACTIF" : juce::String::fromUTF8("CONFIGURÉ · SUSPENDU")) : "OFF") << "\n";
-    s << juce::String::fromUTF8("Armements    ") << na << (na ? "  (" + armed + ")" : juce::String()) << "\n";
-    s << juce::String::fromUTF8("Exécution    ")
-      << (auth ? juce::String::fromUTF8("autorisée") : (t.autonomyLatched.load() ? juce::String::fromUTF8("révoquée (Panic)") : juce::String("suspendue")))
-      << "  (source " << authSourceName(static_cast<AuthSource>(t.autonomySource.load())) << ")\n";
+    s << "Drone        " << droneState << "\n";
+    s << armedKey.paddedRight(' ', 13) << na << (na ? "  (" + armed + ")" : juce::String()) << "\n";
+    s << execKey.paddedRight(' ', 13) << execState << "  (source " << authSourceName(static_cast<AuthSource>(t.autonomySource.load())) << ")\n";
     static const char* tn[] = {"jamais observé", "ARRÊT", "LECTURE"};
-    s << "Transport    " << juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) << (t.offline.load() ? juce::String::fromUTF8("  hors temps réel") : "");
+    s << "Transport    " << juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) << renderState;
     autoInfo_.setText(s, juce::dontSendNotification);  // texte conservé pour l'accessibilité (afficheur masqué)
     authorize_.setVisible(ctx_.proc.autonomySuspended());
     {  // Cybernetic HUD Autonomy (STATE) : mêmes données publiées que le texte 0.4.1, lignes séparées (TEL-05)
@@ -364,17 +375,14 @@ class PerformanceView : public SpaceView {
       a.title = juce::String::fromUTF8("ÉTATS AUTONOMES");
       a.source = juce::String::fromUTF8("télémétrie du moteur et registre (états publiés)");
       const bool drone = ctx_.proc.drone();
-      a.rows.push_back({"Drone", drone ? (auth ? "ACTIF" : juce::String::fromUTF8("CONFIGURÉ · SUSPENDU")) : juce::String("OFF"), 0, drone ? (auth ? 2 : 1) : 0, tok::warn});
-      a.rows.push_back({"Armements", juce::String(na), 0, na > 0 ? (auth ? 2 : 1) : 0, tok::warn});
+      a.rows.push_back({"Drone", droneState, 0, drone ? (auth ? 2 : 1) : 0, tok::warn});
+      a.rows.push_back({armedKey, juce::String(na), 0, na > 0 ? (auth ? 2 : 1) : 0, tok::warn});
       if (na > 0) a.rows.push_back({"Modules", armed, 1, -1, {}});
       auto_.setTooltip(juce::String::fromUTF8("États publiés par le moteur : Drone, armements, autorisation d'exécution, transport.") +
                        (na > 0 ? juce::String::fromUTF8("\nModules armés : ") + armed : juce::String()));
-      a.rows.push_back({juce::String::fromUTF8("Exécution"),
-                        auth ? juce::String::fromUTF8("autorisée") : (t.autonomyLatched.load() ? juce::String::fromUTF8("révoquée (Panic)") : juce::String("suspendue")),
-                        0, auth ? 2 : 0, auth ? tok::warn : tok::textDim});
+      a.rows.push_back({execKey, execState, 0, auth ? 2 : 0, auth ? tok::warn : tok::textDim});
       a.rows.push_back({"Source", juce::String(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))), 1, -1, {}});
-      a.rows.push_back({"Transport", juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) + (t.offline.load() ? juce::String::fromUTF8("  hors temps réel") : ""),
-                        1, -1, {}});
+      a.rows.push_back({"Transport", juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) + renderState, 1, -1, {}});
       auto_.setData(std::move(a));
     }
     {  // Cybernetic HUD Meter (MEAS) : crête échantillon de la sortie finale ; maintien côté interface (CD-05)

@@ -788,6 +788,7 @@ void testUi04Operations() {
         combosUnwired += !cb->onChange;
       }
       texts.insert(x->getTitle().toStdString());
+      if (x->getComponentID().isNotEmpty()) texts.insert(x->getComponentID().toStdString());  // opérations au libellé R1 partagé (CAPTURE)
     }
   }
   // les listes sans onChange sont des paramètres d'action (source, cadence...) lues par le bouton associé
@@ -795,11 +796,13 @@ void testUi04Operations() {
   TK_CHECK(deco);
   tk::result("UI04-DECO", deco, "%d boutons visibles (tous contextes) : non relies %d%s%s ; %d entrees d'etat (cases lues par une action) ; %d listes (%d parametres d'action lus par leur bouton)", buttons,
              unwired, firstUnwired.empty() ? "" : " premier ", firstUnwired.c_str(), stateInputs, combos, combosUnwired);
-  const char* ops[] = {"Ouvrir", "Enregistrer", "Undo", "Redo", "PANIC", "Drone", "Autoriser", "Inspector", "Cross Reset", "Excitation", "Capturer gels", "Importer WAV...",
+  // B2-04 (P1) : DRONE, AUTHORIZE, RESTORE DRONE ; les deux captures partagent le libellé CAPTURE et sont identifiées par
+  // leur identifiant de composant (OD-01)
+  const char* ops[] = {"Ouvrir", "Enregistrer", "Undo", "Redo", "PANIC", "DRONE", "AUTHORIZE", "Inspector", "Cross Reset", "Excitation", "action:sound.chain.capture", "Importer WAV...",
                        "Exporter WAV...", "Appliquer la forme", "Reprendre", "Enregistrer .sdwt", "Charger", "Favori", "+ route", "Ajouter", "RANDOMIZE", "MUTATE", "Evolve start",
-                       "Stop", "Reset", "Commit", "Lever les verrous", "Annuler l'apprentissage", "Capturer maintenant", "Effacer WT1", "Effacer GL2", "Verrou Randomize",
+                       "Stop", "Reset", "Commit", "Lever les verrous", "Annuler l'apprentissage", "action:eng.captures.now", "Effacer WT1", "Effacer GL2", "Verrou Randomize",
                        "MIDI Learn", "Saisie", "+ Modulation", "Quality", "Zoom", "Banque wavetable", "Cadence Evolve (Hz)", "Profil", "Courbe",
-                       "Restaurer la configuration du Drone"};
+                       "RESTORE DRONE"};
   int missing = 0;
   std::string first;
   for (const char* o : ops) {

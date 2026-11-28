@@ -683,7 +683,7 @@ void testAutonomyWrapper() {
     collectComponents(*m2, all);
     for (auto* comp : all)
       if (auto* tb = dynamic_cast<juce::TextButton*>(comp))
-        if (tb->getButtonText() == "Autoriser") shown = tb->isVisible();
+        if (tb->getButtonText() == "AUTHORIZE") shown = tb->isVisible();  // libellé P1 (B2-04)
     stillSusp = s2.autonomySuspended() && !s2.autonomyAuthorized();
   }
   const bool a8 = m2 && shown && stillSusp;
@@ -990,7 +990,7 @@ void testTransportWrapper() {
     }
     for (auto* c : all)
       if (auto* b = dynamic_cast<juce::ToggleButton*>(c))
-        if (b->getButtonText() == "Drone" && !droneClick) {
+        if (b->getButtonText() == "DRONE" && !droneClick) {  // libellé P1 (B2-04)
           b->setToggleState(true, juce::sendNotification);  // clic de l'utilisateur
           runPh(*u, 1);
           droneClick = u->autonomyAuthorized() && u->drone();
@@ -1046,6 +1046,8 @@ void testB2NexusIntegration();
 void testPlasmaGeometry();
 void testNeuralCellIntegration();
 void testHudIntegration();
+// ARCH-UI-04-R2-B2-04 (tests/wrapper/B204Tests.cpp) : application de la nomenclature R1
+void testB204Application();
 
 int main(int argc, char** argv) {
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)
@@ -1086,6 +1088,7 @@ int main(int argc, char** argv) {
   testPlasmaGeometry();
   testNeuralCellIntegration();
   testHudIntegration();
+  testB204Application();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

@@ -287,3 +287,4 @@ wrapper HUD-REPAINT
 wrapper HUD-REPAINT-PANELS
 wrapper MON-SEL
 wrapper HUD-CTX
+wrapper P1-APPLY

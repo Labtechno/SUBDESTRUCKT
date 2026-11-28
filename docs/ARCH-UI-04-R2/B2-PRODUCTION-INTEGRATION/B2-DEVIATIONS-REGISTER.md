@@ -144,3 +144,12 @@ Texte normatif : [B2-00-ADDENDUM-B2-04-APPLICATION.md](B2-00-ADDENDUM-B2-04-APPL
 | GS-05 | Origine de la hausse de 18 à 20 Mo à établir sur macOS (clause A-4) |
 | EC-21, EC-23, EC-24, EC-22 | Réévalués après l'application de B2-04 (nouvelle mesure CE-B2-09) |
 | EC-25 | Inchangé : contrainte structurelle de la barre (R2-C) |
+
+## Mise à jour B2-04 étape 1 (P1, 2026-11-28)
+
+Rapport : [B2-04/B2-04-P1-APPLICATION-REPORT.md](B2-04/B2-04-P1-APPLICATION-REPORT.md).
+
+| Écart | État |
+|---|---|
+| **EC-27** | **Nouveau (nomenclature)** : 7 occurrences P1 sans élément de production. Cinq groupes de navigation ENGINEERING (DA-A10 : `eng.group.network`, `.modulation`, `.banklab`, `.state`, `.tools`) et la bascule NEURAL / TABLE des réseaux (`eng.view.neural`, `.table`). La production a dix onglets et des vues tabulaires seules. Libellés validés en attente de leur élément : refonte R2-E. Liste fermée vérifiée par P1-APPLY. Ouvert. |
+| EC-24 | Libellés P1 d'options appliqués (6 occurrences) ; réévaluation à la mesure CE-B2-09 |

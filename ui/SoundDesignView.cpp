@@ -4,6 +4,7 @@
 #include "dsp/Destruction.h"
 #include "dsp/Filters.h"
 #include "Views.h"
+#include "ui/r2/Labels.h"
 
 namespace sbd::ui {
 
@@ -143,7 +144,8 @@ int zDomain(int type) { return type == 0 ? -1 : type == 1 ? 3 : (type == 2 || ty
 
 class ZOrderDisplay : public OpticalDisplay {
  public:
-  explicit ZOrderDisplay(UiContext& c) : OpticalDisplay("ORDRE EFFECTIF DES TRANSFORMATIONS Z", juce::String::fromUTF8("moteur DSP 0.3.3 (verrouillé)")), ctx_(c) {
+  explicit ZOrderDisplay(UiContext& c)
+      : OpticalDisplay(nomenclatureText("sound.wtz.order", nomen::kOut, "ORDRE EFFECTIF DES TRANSFORMATIONS Z"), juce::String::fromUTF8("moteur DSP 0.3.3 (verrouillé)")), ctx_(c) {
     setHud(sbd::r2::Domain::Wt, {sbd::r2::HudNature::State});  // ordre réel du moteur (T-28) ; restriction OD-16 signalée non arbitrée
   }
   void refresh() {
@@ -308,7 +310,10 @@ class SoundDesignView : public SpaceView {
       : SpaceView(c),
         tabs_(tok::cross),
         wt_(c, "WAVETABLE", tok::wt, {"XYZ", "LECTURE", "PHASE / SYNC", "Z", juce::String::fromUTF8("CARACTÈRE")}, wtGroups),
-        cross_(c, "CROSS  //  interaction des moteurs", tok::cross, {"DIRECT", juce::String::fromUTF8("WT › FM"), juce::String::fromUTF8("FM › WT"), "BUS / AUDIO"}, crossGroups),
+        cross_(c, "CROSS  //  interaction des moteurs", tok::cross,
+               {"DIRECT", nomenclatureText("sound.cross.tab.forward", nomen::kTitle, juce::String::fromUTF8("WT › FM")),
+                nomenclatureText("sound.cross.tab.reverse", nomen::kTitle, juce::String::fromUTF8("FM › WT")), "BUS / AUDIO"},
+               crossGroups),
         fm_(c, "FM / PM", tok::fm, {"OP1", "OP2", "OP3", "OP4", "MATRICE", "COMMUN"}, fmGroups),
         zDisp_(c),
         wtChain_(c, 0),
@@ -321,7 +326,7 @@ class SoundDesignView : public SpaceView {
         lfoEd_("FORME CUSTOM DU LFO", tok::mod, true),
         crossReset_("Cross Reset", tok::cross),
         excite_("Excitation", tok::text),
-        capture_("Capturer gels", tok::warn) {
+        capture_(nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels"), tok::warn) {
     tabs_.setTabs({"MOTEURS", "TRAITEMENTS", "MODULATION"});
     tabs_.onChange = [this](int k) { showTab(k); };
     addAndMakeVisible(tabs_);
@@ -388,6 +393,8 @@ class SoundDesignView : public SpaceView {
     excite_.onClick = [this] { ctx_.proc.requestManualExcite(); };
     capture_.setTooltip(juce::String::fromUTF8("Capture le contenu Glitch D2 et le spectre Freeze S2 des emplacements actifs (sauvegarde preset/projet)"));
     capture_.setIcon(ActionCell::Icon::Capture);  // icône R1 (LAB-A02)
+    capture_.setComponentID("action:sound.chain.capture");  // identifiant R1 indépendant du texte visible (OD-01, ID-01)
+    capture_.setTitle(juce::String::fromUTF8(labels::fullName("sound.chain.capture", nomen::kOut)));  // nom accessible : nom complet validé
     capture_.onClick = [this] {
       for (int k = 0; k < 6; ++k) ctx_.proc.requestCapture(k);
       capturePending_ = 20;  // collecte aux rafraîchissements suivants (un bloc audio est requis)
@@ -490,7 +497,8 @@ class SoundDesignView : public SpaceView {
       --capturePending_;
       ctx_.proc.collectCaptures(0x3Fu);
       const int n = static_cast<int>(ctx_.proc.captures().size());
-      capture_.setButtonText(n > 0 ? "Capturer gels (" + juce::String(n) + ")" : "Capturer gels");
+      const auto label = nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels");
+      capture_.setButtonText(n > 0 ? label + " (" + juce::String(n) + ")" : label);
     }
     if (++n_ % 6 == 0) refreshState();  // disposition contextuelle (algorithme changé par l'hôte, preset, Undo)
     if (tab_ == 2) envEd_.refresh();
@@ -567,8 +575,8 @@ class SoundDesignView : public SpaceView {
           if (t != 0) v.push_back(depth), v.push_back(curve), v.push_back(shape);
           return v;
         };
-        return {{"Emplacement A", slot(ParamId::WtZAType, ParamId::WtZADepth, ParamId::WtZACurve, ParamId::WtZAShape)},
-                {"Emplacement B", slot(ParamId::WtZBType, ParamId::WtZBDepth, ParamId::WtZBCurve, ParamId::WtZBShape)},
+        return {{nomenclatureText("sound.wtz.slot-a", nomen::kTitle, "Emplacement A"), slot(ParamId::WtZAType, ParamId::WtZADepth, ParamId::WtZACurve, ParamId::WtZAShape)},
+                {nomenclatureText("sound.wtz.slot-b", nomen::kTitle, "Emplacement B"), slot(ParamId::WtZBType, ParamId::WtZBDepth, ParamId::WtZBCurve, ParamId::WtZBShape)},
                 {"Commun", {ParamId::WtZOrder, ParamId::WtZFund, ParamId::WtZGain}}};
       }
       default: return {{juce::String::fromUTF8("Caractère"), {ParamId::WtCharMode, ParamId::WtChar}}};
@@ -591,7 +599,7 @@ class SoundDesignView : public SpaceView {
     if (pv.choice(ParamId::CrossAudioMode) == 3) audio.push_back(ParamId::CrossAmDir);  // direction : mode AM
     return {{juce::String::fromUTF8("Bus (somme des opérateurs)"), {ParamId::CrossBusMode, ParamId::CrossBusW1, ParamId::CrossBusW2, ParamId::CrossBusW3, ParamId::CrossBusW4}},
             {juce::String::fromUTF8("Fréquence WT"), {ParamId::CrossWtFreqMode}},
-            {juce::String::fromUTF8("Cross Audio  (post-chaînes)"), audio}};
+            {nomenclatureText("sound.cross.section.audio", nomen::kTitle, juce::String::fromUTF8("Cross Audio  (post-chaînes)")), audio}};  // P1 : CROSS AUDIO
   }
   static Groups fmGroups(int tab, const ParamValues& pv) {
     if (tab < 4) return opGroups(tab, pv);

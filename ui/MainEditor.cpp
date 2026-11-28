@@ -1,4 +1,5 @@
 #include "MainEditor.h"
+#include "ui/r2/Labels.h"
 
 #include <map>
 
@@ -121,12 +122,15 @@ void InspectorPanel::refresh() {
   const float base = ctx_.proc.parameters().base(idx(id_));
   juce::String t;
   t << "StableID   " << s.stableId << "\nchemin     " << s.group << juce::String::fromUTF8("\nunité      ") << (s.unit[0] ? s.unit : "-") << "\nplage      " << fmtV(id_, s.minValue)
-    << " .. " << fmtV(id_, s.maxValue) << juce::String::fromUTF8("\ndéfaut     ") << fmtV(id_, s.defaultValue) << "\nBase       " << fmtV(id_, base);
+    << " .. " << fmtV(id_, s.maxValue) << juce::String::fromUTF8("\ndéfaut     ") << fmtV(id_, s.defaultValue) << "\n" << nomenclatureText("inspector.base", nomen::kField, "Base").paddedRight(' ', 11)
+    << fmtV(id_, base);
   auto& tel = ctx_.proc.telemetry();
   if (tel.modulated[static_cast<size_t>(idx(id_))].load())
-    t << "\nEffective  " << fmtV(id_, tel.effective[static_cast<size_t>(idx(id_))].load()) << juce::String::fromUTF8("  (moteur, échantillon décimé)");
+    t << "\n" << nomenclatureText("inspector.effective", nomen::kField, "Effective").paddedRight(' ', 11) << fmtV(id_, tel.effective[static_cast<size_t>(idx(id_))].load())
+      << juce::String::fromUTF8("  (moteur, échantillon décimé)");
   else
-    t << juce::String::fromUTF8("\nEffective  = Base (non modulé)");
+    t << "\n" << nomenclatureText("inspector.effective", nomen::kField, "Effective").paddedRight(' ', 11) << "= "
+      << nomenclatureText("inspector.base", nomen::kField, "Base") << juce::String::fromUTF8(" (non modulé)");
   if (id_ == ParamId::OutGain) {
     const float pk = std::max(tel.peakL.load(), tel.peakR.load());
     t << juce::String::fromUTF8("\nmesure     crête ") << (pk > 1e-6f ? juce::String(20.0f * std::log10(pk), 1) : juce::String("-inf")) << " dBFS (sortie)";
@@ -212,7 +216,7 @@ void InspectorPanel::paint(juce::Graphics& g) {
 
 // ================================================================ éditeur principal
 MainEditor::MainEditor(SubdestrucktProcessor& p)
-    : juce::AudioProcessorEditor(p), proc_(p), ctx_{p, nullptr, RandomOptions{}, {}, {}, {}, {}, ParamId::WtX, {}}, drone_(ctx_, "Drone", tok::warn) {
+    : juce::AudioProcessorEditor(p), proc_(p), ctx_{p, nullptr, RandomOptions{}, {}, {}, {}, {}, ParamId::WtX, {}}, drone_(ctx_, nomenclatureText("bar.drone", nomen::kOut, "Drone"), tok::warn) {
   setLookAndFeel(&look_);
   ctx_.learnCc.fill(-1);
   ctx_.select = [this](ParamId id) { selectParam(id); };
@@ -267,6 +271,9 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
     if (on) proc_.authorizeAutonomy();
   };
   drone_.setTooltip(juce::String::fromUTF8("Drone : maintient le gate. Clic = configuration + autorisation explicite ; Panic désarme"));
+  drone_.setComponentID("action:bar.drone");  // identifiant R1 indépendant du texte visible (OD-01, ID-01)
+  drone_.setTitle(juce::String::fromUTF8(labels::fullName("bar.drone", nomen::kOut)));  // nom accessible : nom complet validé
+  authorize_.setComponentID("action:bar.authorize");
   authorize_.setTooltip(juce::String::fromUTF8("États autonomes suspendus (armements ou captures restaurés par le projet, la duplication, un preset ou le Panic) : "
                                                "cliquer pour autoriser leur activation dans cette instance"));
   authorize_.setTitle(juce::String::fromUTF8("Autoriser les états autonomes"));
@@ -387,7 +394,10 @@ void MainEditor::paint(juce::Graphics& g) {
 void MainEditor::layoutBar() {
   // largeur préférée d'une rangée unique ; sinon deux rangées (Panic toujours visible, jamais masqué)
   const int wLeft = 24 + 180 + 24 + 70 + 92 + 56 + 56 + 8;
-  const int wRight = 130 + 96 + 88 + 82 + 84 + 92 + (authorize_.isVisible() ? 92 : 0);
+  // Drone : emplacement tenant son libellé (DRONE, P1) au corps nominal dans le rendu de la barre (zone de texte de la cellule
+  // = largeur − 69 px ; barre hors gabarit R1 : hauteur 22 px)
+  const int droneW = std::max(96, static_cast<int>(std::ceil(juce::GlyphArrangement::getStringWidth(uiFont(tok::fontLabel), drone_.getButtonText()))) + 69 + 6);
+  const int wRight = 130 + droneW + 88 + 82 + 84 + 92 + (authorize_.isVisible() ? 92 : 0);
   const int wSpaces = spaces_.preferredWidth() + 8;
   const bool twoRows = getWidth() < wLeft + wSpaces + wRight + 160;
   barH_ = twoRows ? 2 * tok::barH - 6 : tok::barH;
@@ -401,7 +411,7 @@ void MainEditor::layoutBar() {
   inspectorBtn_.setBounds(row2.removeFromRight(84).reduced(1));
   zoom_.setBounds(row2.removeFromRight(82).reduced(2, 4));
   if (authorize_.isVisible()) authorize_.setBounds(row2.removeFromRight(92).reduced(1));
-  drone_.setBounds(row2.removeFromRight(96).reduced(1));
+  drone_.setBounds(row2.removeFromRight(droneW).reduced(1));
   quality_.setBounds(row2.removeFromRight(130).reduced(2, 4));
   if (twoRows) spaces_.setBounds(row2.removeFromLeft(std::min(row2.getWidth(), wSpaces)).reduced(0, 1));
   prev_.setBounds(row1.removeFromLeft(24).reduced(0, 2));
@@ -470,7 +480,8 @@ void MainEditor::refreshBar() {
   const float pk = std::max(t.peakL.load(), t.peakR.load());
   const float db = pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f;
   const auto elp = t.elpHits.load();
-  meter_.setText("OUT " + (db > -119.0f ? juce::String(db, 1) : juce::String("-inf")) + " dBFS" + (db > 0.0f ? " >0" : "") + (elp > 0 ? "  ELP " + juce::String(static_cast<int>(elp)) : juce::String()),
+  meter_.setText(nomenclatureText("bar.peak", nomen::kOut, "OUT") + " " + (db > -119.0f ? juce::String(db, 1) : juce::String("-inf")) + " " +
+                     nomenclatureText("units.peak", nomen::kUnit, "dBFS") + (db > 0.0f ? " >0" : "") + (elp > 0 ? "  ELP " + juce::String(static_cast<int>(elp)) : juce::String()),
                  juce::dontSendNotification);
   meter_.setColour(juce::Label::textColourId, (db > 0.0f || elp > 0) ? tok::alert : tok::textDim);
   status_.setText(proc_.lastMessage(), juce::dontSendNotification);

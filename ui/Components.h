@@ -57,6 +57,23 @@ struct UiContext {
 // ---------------------------------------------------------------- utilitaires du registre
 Domain3 domainOf(ParamId id);
 std::string shortLabel(ParamId id);   // libellé contextuel (préfixes de groupe retirés), jamais tronqué
+// Nomenclature R1 (B2-04) : alias d'affichage validé de l'occurrence (table générée ui/r2/Labels.inc), sinon le libellé
+// actuel inchangé. famille = colonne « Famille graphique » du référentiel (NEXUS S, NEXUS XL, NEXUS Micro, PLASMA V,
+// PLASMA H, NEURAL, SYNAPTIC) ; option = indice d'option (-1 : libellé de la commande). Le nom hôte ne change jamais.
+juce::String nomenclatureCaption(ParamId id, const char* family, const juce::String& current, int option = -1);
+// Texte hors registre (barre, titres, états, champs, unités) : référence du référentiel et libellé actuel. Pour un texte
+// composé, passer le libellé actuel exact du référentiel puis composer (repli sur l'entrée unique de la référence).
+juce::String nomenclatureText(const char* ref, const char* family, const juce::String& current);
+namespace nomen {  // familles hors registre du référentiel (colonne « Famille graphique », UTF-8)
+inline constexpr const char* kOut = "Hors registre";
+inline constexpr const char* kTitle = "Titre";
+inline constexpr const char* kField = "Champ";
+inline constexpr const char* kState = "\xc3\x89tat";  // « État »
+inline constexpr const char* kUnit = "Unit\xc3\xa9";  // « Unité »
+}  // namespace nomen
+// Trace des textes hors registre effectivement demandés par l'affichage (test P1-APPLY ; fil de message) : chaque appel de
+// nomenclatureText y inscrit « référence \x1f texte rendu » ; nullptr hors test, aucun effet sur le rendu.
+void nomenclatureTrace(std::set<std::string>* sink);
 std::vector<ParamId> range(ParamId first, ParamId last);  // [first, last] inclus, ordre du registre
 std::vector<ParamId> filterOffsets(ParamId base, const std::vector<int>& offsets);
 // Analyse d'une saisie numérique (unité facultative, virgule décimale, suffixe k) ; false si illisible.
@@ -80,6 +97,11 @@ class BoundControl {
   virtual float shownBase() const = 0;  // valeur Base actuellement affichée par la commande
   virtual void tick() {}                // télémétrie (cadence de l'éditeur), uniquement si visible
   virtual bool textFits() const { return true; }  // libellés et valeurs extrêmes sans troncature
+  // Nomenclature R1 affichée (B2-04, test P1-APPLY) : famille graphique du référentiel, libellé et libellés d'option tels
+  // qu'ils sont peints (alias validé ou libellé actuel)
+  virtual const char* labelFamily() const { return ""; }
+  virtual juce::String labelShown() const { return {}; }
+  virtual juce::StringArray optionsShown() const { return {}; }
 
  protected:
   UiContext& ctx_;
@@ -140,6 +162,8 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   void tick() override;
   bool textFits() const override;
   void setCaption(const juce::String& c);  // libellé contextuel imposé (ex. « FM INDEX »)
+  const char* labelFamily() const override;
+  juce::String labelShown() const override { return caption_; }
   void setMeter(std::function<float()> dbfs) { meter_ = std::move(dbfs); }  // mesure réelle (PLASMA de sortie)
   bool hasMeter() const { return static_cast<bool>(meter_); }  // EC-03 : aucune mesure dans un canal de paramètre
   Density density() const { return density_; }
@@ -228,15 +252,21 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
   float shownBase() const override { return static_cast<float>(index_); }
   bool textFits() const override;
   void setCaption(const juce::String& c) {
-    caption_ = c;
+    caption_ = nomenclatureCaption(id_, "SYNAPTIC", c);
     repaint();
   }
   // libellés d'affichage des options (alias de nomenclature ; B2-04), même nombre d'options que le registre ; la valeur
   // transmise à l'hôte reste l'index
   void setOptionLabels(const juce::StringArray& labels) {
-    if (labels.size() == count_) labels_ = labels;
+    if (labels.size() == count_) {
+      labels_ = labels;
+      for (int k = 0; k < count_; ++k) labels_.set(k, nomenclatureCaption(id_, "SYNAPTIC TRACK", labels_[k], k));
+    }
     repaint();
   }
+  const char* labelFamily() const override { return "SYNAPTIC"; }  // options : famille « SYNAPTIC TRACK »
+  juce::String labelShown() const override { return caption_; }
+  juce::StringArray optionsShown() const override { return labels_; }
   bool segmented() const;
   // SYNAPTIC TRACK R1 (B2-03.4) : même mode que 0.4.1 (segments ou liste), rendu par le peintre partagé si tous les
   // textes tiennent sans troncature dans le gabarit R1 ; sinon rendu 0.4.1 conservé (raison publiée)
@@ -283,9 +313,11 @@ class NeuralCell : public juce::ToggleButton, public BoundControl {
   void setCellState(CellState s);
   CellState cellState() const { return state_; }
   void setCaption(const juce::String& c) {
-    caption_ = c;
+    caption_ = nomenclatureCaption(id_, "NEURAL", c);
     repaint();
   }
+  const char* labelFamily() const override { return "NEURAL"; }
+  juce::String labelShown() const override { return caption_; }
   void paintButton(juce::Graphics&, bool over, bool down) override;
   std::function<void(bool)> onUserToggle;  // état hors registre
   // NEURAL CELL R1 (B2-03.3) : rendu par le peintre partagé si le libellé tient sur la ligne du gabarit R1, sinon rendu

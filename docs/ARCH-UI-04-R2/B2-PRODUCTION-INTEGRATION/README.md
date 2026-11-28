@@ -26,6 +26,7 @@ DB2-01 à DB2-12 et amendements CE-B2-01 à CE-B2-12 validés. État détaillé 
 | [B2-02-REPORT.md](B2-02-REPORT.md) | **B2-02** : fondation (module partagé `ui/r2/`, identifiants, habillage R1), verdict GO technique avec réserves GC-01 |
 | [B2-03-REPORT.md](B2-03-REPORT.md) | **B2-03** : intégration des familles (NEXUS, puis PLASMA, NEURAL CELL, SYNAPTIC, HUD, PANIC) |
 | [B2-04/B2-04-PREPARATION.md](B2-04/B2-04-PREPARATION.md) | **B2-04** : préparation validée (familles P2/P3, microcopie, plan P1, pré-registre des blocages) |
+| [B2-04/B2-04-P1-APPLICATION-REPORT.md](B2-04/B2-04-P1-APPLICATION-REPORT.md) | **B2-04 étape 1** : 317 occurrences P1 appliquées sur 324, 7 sans élément de production (EC-27), recouvrements P1 / M-1, précisions d'application |
 | [EVIDENCE-INDEX.md](EVIDENCE-INDEX.md) | Index des campagnes de preuves (CE-B2-12) : workflow, run, SHA testé, plateforme, résultat |
 | [PB/](PB/README.md) | **B2-01** : reproductions PB-01, PB-02, PB-N, PB-J (journaux Windows et macOS) |
 | [GC01/](GC01/README.md) | **GC-01** : banc, référence figée `0517426`, mesures comparatives |

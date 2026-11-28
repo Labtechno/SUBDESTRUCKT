@@ -62,8 +62,8 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   // barre globale
   juce::Component bar_;
   ActionCell prev_{juce::String::fromUTF8("‹"), tok::text}, next_{juce::String::fromUTF8("›"), tok::text}, open_{"Ouvrir", tok::text},
-      save_{"Enregistrer", tok::text}, undo_{"Undo", tok::text}, redo_{"Redo", tok::text}, authorize_{"Autoriser", tok::warn}, inspectorBtn_{"Inspector", tok::mod},
-      panic_{"PANIC", tok::alert, true};
+      save_{"Enregistrer", tok::text}, undo_{"Undo", tok::text}, redo_{"Redo", tok::text}, authorize_{nomenclatureText("bar.authorize", nomen::kOut, "Autoriser"), tok::warn}, inspectorBtn_{"Inspector", tok::mod},
+      panic_{nomenclatureText("bar.panic", nomen::kOut, "PANIC"), tok::alert, true};
   juce::Label preset_, status_, meter_;
   TabStrip spaces_{tok::cross};
   juce::ComboBox quality_, zoom_;

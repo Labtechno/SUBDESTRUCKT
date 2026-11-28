@@ -6,7 +6,8 @@ Sorties :
                           nav:<réf>. Les identifiants param:<StableID> se déduisent du registre (703) et ne sont pas listés.
                           Registre en AJOUT SEUL : un identifiant publié n'est jamais retiré ni renommé (--check le vérifie).
   ui/r2/Labels.inc        alias d'affichage : une entrée par occurrence du CSV (référence, occurrence, emplacement, libellé
-                          court, nom complet, priorité, validé). « validé » = lexique validé (P1, LAB-A08) ; les P2 / P3 restent
+                          court, nom complet, priorité, validé, famille graphique, libellé de production actuel ; B2-04 : la
+                          famille et le libellé actuel identifient l'occurrence à laquelle l'alias validé s'applique). « validé » = lexique validé (P1, LAB-A08) ; les P2 / P3 restent
                           des propositions (DB2-03) et ne sont jamais appliquées sans validation groupée.
 Chaînes : octets non ASCII en échappements octaux (aucune dépendance à l'encodage du compilateur).
 
@@ -74,18 +75,28 @@ head = ('// GÉNÉRÉ par tools/gen_ui_labels.py depuis docs/ARCH-UI-04-R2/R2-CO
 ids_txt = head + ''.join(f'SBD_UI_COMPONENT_ID({c_str(i)})\n' for i in ids)
 
 lab_txt = ('// GÉNÉRÉ par tools/gen_ui_labels.py depuis docs/ARCH-UI-04-R2/R2-CONTROL-LABELS-R1.csv — ne pas modifier à la main.\n'
-           '// SBD_UI_LABEL(référence, occurrence, option, emplacement, libellé court, nom complet, priorité, validé)\n'
-           '// Suffixe #k du CSV : indice d\'option (0..n-1) pour les options de liste (famille SYNAPTIC TRACK), rang d\'occurrence\n'
-           '// (>= 2) pour les variantes d\'emplacement. option = -1 : libellé de commande.\n')
+           '// SBD_UI_LABEL(référence, occurrence, option, emplacement, libellé court, nom complet, priorité, validé, famille graphique,\n'
+           '//              libellé de production actuel)\n'
+           '// Suffixe #k du CSV : indice d\'option (0..n-1) pour les options de liste (famille SYNAPTIC TRACK). occurrence : 1 pour\n'
+           '// l\'entrée canonique et les textes hors registre, rang (>= 2) pour les variantes d\'emplacement (colonne « Occurrence »).\n'
+           '// option = -1 : libellé de commande.\n')
+n_valid = 0
+variant_rank = {}  # rang des variantes d'emplacement d'une même référence (colonne « Occurrence »), dans l'ordre du CSV
 for r in rows:
     ref = r[REF]
     base, suffix = (ref.split('#') + [''])[:2]
     is_option = r['Famille graphique'] == 'SYNAPTIC TRACK' and suffix != ''
     occ = 1 if (is_option or suffix == '') else int(suffix)
+    if not is_option and r['Occurrence'] == "Variante d'emplacement":
+        variant_rank[base] = variant_rank.get(base, 1) + 1
+        occ = variant_rank[base]  # >= 2 : la variante prime sur l'entrée canonique à clé égale (Labels.h)
     opt = int(suffix) if is_option else -1
     validated = 1 if r['Priorité'] == 'P1' and r['Statut'].startswith('Lexique validé') else 0
-    lab_txt += 'SBD_UI_LABEL({}, {}, {}, {}, {}, {}, {}, {})\n'.format(c_str(base), occ, opt, c_str(r['Emplacement']), c_str(r['Libellé court proposé']),
-                                                                       c_str(r['Nom complet (Inspector, infobulle)']), c_str(r['Priorité']), validated)
+    n_valid += validated
+    lab_txt += 'SBD_UI_LABEL({}, {}, {}, {}, {}, {}, {}, {}, {}, {})\n'.format(c_str(base), occ, opt, c_str(r['Emplacement']),
+                                                                               c_str(r['Libellé court proposé']), c_str(r['Nom complet (Inspector, infobulle)']),
+                                                                               c_str(r['Priorité']), validated, c_str(r['Famille graphique']),
+                                                                               c_str(r['Libellé actuel']))
 
 if CHECK:
     ok = True
@@ -104,4 +115,4 @@ if CHECK:
 IDS.write_text(ids_txt, encoding='utf-8', newline='\n')
 LAB.write_text(lab_txt, encoding='utf-8', newline='\n')
 print(f'{len(ids)} identifiants ({sum(i.startswith("action:") for i in ids)} action, {sum(i.startswith("state:") for i in ids)} state, '
-      f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles ({lab_txt.count(", 1)")} valides)')
+      f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles ({n_valid} valides)')
