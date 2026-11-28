@@ -111,3 +111,16 @@ Aucun n'est corrigé en R2-B2-00. Chaque écart a un traitement prévu et, lorsq
 | Point | État |
 |---|---|
 | PANIC | Touche de sûreté R1 (LAB-A07.1) en production ; contraste du libellé carbone 4,76:1 sur la surface rendue (≥ 4,5) ; variante blanche non réintroduite ; comportement et sûreté du moteur inchangés |
+
+## Mise à jour DB2-10, DB2-11 et CE-B2-09 (2026-11-28)
+
+| Écart | État |
+|---|---|
+| EC-21 | **DB2-10 = A** : repli validé (sérigraphie quand la place est libre, infobulle, menu contextuel, page MIDI Learn). Ce n'est pas une couverture graphique complète : nouvelle mesure XL / S / Micro après B2-04. Reste traçable (CE-B2-09). |
+| EC-22 | Traçable (CE-B2-09). Géométrie PLASMA : non levé par le vocabulaire seul. |
+| EC-23 | **DB2-11 = A** : icône d'impulsion conservée. Nouvelle mesure après B2-04 (libellé, hauteur, largeur, autres) ; blocages résiduels affectés aux lots de réorganisation. |
+| EC-24 | Traçable. Levée attendue par les libellés P1 d'options (B2-04). |
+| EC-25 | Traçable. Contrainte structurelle (hauteur de la barre). |
+| Réserves GC-01 | Maintenues (CE-B2-10) : GS-01 et GS-06 réexaminés sur l'état final B2-03 ; GS-04 et GS-07 ouverts ; parties absolues sur M3 physique. |
+
+Aucun de ces écarts n'est clos par simple transfert à un autre lot.

@@ -161,3 +161,16 @@ Contrôles 7/7.
 
 Versement macOS : depuis le correctif du workflow, un dossier par run, `b2-03/macos/run<N>-<sha>/`. Le dossier
 `b2-03/macos/` racine garde les runs 9 et 10, antérieurs à la règle « donnée non équivalente ».
+
+## CE-B2-11 : preuves structurelles du HUD (2026-11-28)
+
+Pour chaque variante HUD intégrée, la comparaison aux références R1 historiques porte sur l'encadrement, le verre, les
+rails, les marges, les zones de données, la typographie, les couleurs fonctionnelles, les titres, les pastilles, les
+positions des sources et la géométrie générale. Les masques sont documentés et limités aux zones de données ; un élément
+structurel n'est jamais masqué parce qu'il diffère. Les résultats sont rapportés selon quatre dimensions : peintre
+partagé, composant de production, contexte réel, intégrité de la donnée.
+
+## Réconciliation des compteurs VIS-01 (2026-11-28)
+
+Les compteurs sont publiés par statut, par famille et par plateforme. Un cas exclu (DONNÉE NON ÉQUIVALENTE) n'est jamais
+compté comme identique ; un écart inexpliqué n'est jamais compté comme conforme.

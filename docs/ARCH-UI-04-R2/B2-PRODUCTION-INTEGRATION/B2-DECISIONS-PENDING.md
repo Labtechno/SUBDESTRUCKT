@@ -97,7 +97,9 @@ Options soumises :
 
 Recommandation : (A). Analyse complète dans l'historique de ce fichier (commit `b1502c8`).
 
-## DB2-10 — Indicateur MIDI Learn sur les NEXUS S (CE-B2-08, EC-21) : **À ARBITRER** (ne bloque que l'indicateur)
+## DB2-10 — Indicateur MIDI Learn sur les NEXUS S (CE-B2-08, EC-21) : **VALIDÉ, option A** (2026-11-28)
+
+Contrat définitif : [B2-00-ADDENDUM-B2-04.md](B2-00-ADDENDUM-B2-04.md) §2. Le texte soumis est conservé ci-dessous.
 
 CE-B2-08 autorise la conservation de l'indicateur CC, sans masquer de valeur ni d'indicateur, et demande un arbitrage
 ciblé si aucune implantation satisfaisante n'est possible sans modifier significativement le composant R1.
@@ -134,7 +136,9 @@ Couverture : XL 457 et **S 68** sur 501 paramètres continus. NX-CC prouve qu'au
 la lecture directe partout où la place existe. L'information reste disponible ailleurs dans tous les cas : infobulle,
 page MIDI Learn, menu contextuel.
 
-## DB2-11 — Couverture R1 des actions NEURAL CELL (non bloquant ; proposé le 2026-11-28)
+## DB2-11 — Couverture R1 des actions NEURAL CELL : **VALIDÉ, option A** (2026-11-28)
+
+Contrat définitif : [B2-00-ADDENDUM-B2-04.md](B2-00-ADDENDUM-B2-04.md) §3. Le texte soumis est conservé ci-dessous.
 
 Le peintre R1 place le libellé d'une action sur une ligne, après l'**icône d'impulsion**, repère R1 du geste momentané
 (défaut du laboratoire, LAB-A02). Mesure NC-G, 12 configurations : **1 000 actions sur 4 128** tiennent en R1 ; 2 456

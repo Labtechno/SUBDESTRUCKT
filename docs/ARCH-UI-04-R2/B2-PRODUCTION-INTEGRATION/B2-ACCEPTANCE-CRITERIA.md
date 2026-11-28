@@ -119,3 +119,17 @@ EC19-DEC est **satisfait** par DB2-09 = B.
 |---|---|---|---|
 | PANIC-CON | Contraste du libellé carbone ≥ 4,5:1 sur la surface rendue de la touche de production : états normal, survol, pression et focus ; échelles 0,75 à 2 | O | AUTO |
 | PANIC-SAFE | Un clic = un Panic ; aucune activation par survol, molette ou appui relâché hors de la touche ; touche identifiable | O | AUTO |
+
+## Addendum consolidation B2-03 et préparation B2-04 (2026-11-28, enregistré avant mesure)
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| COV-R1 | Couverture R1 mesurée selon les six dimensions de CE-B2-09, avant / après B2-04, par famille, espace, zoom et configuration ; dénominateurs inchangés sauf justification | O | AUTO + DOC |
+| MIDI-COV | Couverture MIDI Learn XL / S / Micro après B2-04 : paramètres compatibles, associés, occurrences affichables, chemins secondaires seuls | O | AUTO |
+| NC-COV | Couverture NeuralCell et ActionCell après B2-04, blocages par libellé, hauteur, largeur et autres contraintes | O | AUTO |
+| HUD-STRUCT | Conformité structurelle de chaque variante HUD intégrée aux références R1 (CE-B2-11), quatre dimensions rapportées séparément | O | AUTO + DOC |
+| EVID-RUN | Un dossier par campagne, identification complète ; aucun workflow ne réécrit un dossier existant | O | AUTO (workflows) |
+| GC-STAT | Statuts PASS, ÉCHEC, NON CONCLUANT, NON EXÉCUTÉ ; parties relative et absolue évaluées indépendamment | O | DOC |
+| CL-01 à CL-09 | Critères de clôture B2-03 ([B2-00-ADDENDUM-B2-04.md](B2-00-ADDENDUM-B2-04.md) §8) | O | DOC |
+
+NX-CC, NC-G et NC-STATES sont des tests permanents (DB2-10, DB2-11).

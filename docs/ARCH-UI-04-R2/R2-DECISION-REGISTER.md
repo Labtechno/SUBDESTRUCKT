@@ -132,6 +132,21 @@ en R2-C et R2-D avant toute validation pré-BETA. **DB2-09** (EC-19) est ouvert.
 
 B2-02 : GO technique avec réserves GC-01. B2-03 : exécution autorisée. Texte : `B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-03.md`.
 
+## 3 octies. DB2-10, DB2-11 et CE-B2-09 à CE-B2-12 (2026-11-28)
+
+| ID | Option | Décision |
+|---|---|---|
+| DB2-10 | A | Indicateur MIDI Learn dans la sérigraphie quand la place est libre, sans recouvrement ; sinon infobulle, menu contextuel et page MIDI Learn ; NX-CC permanent |
+| DB2-11 | A | Icône d'impulsion conservée sur les actions ; rendu R1 seulement si le libellé tient ; NC-G et NC-STATES permanents |
+| CE-B2-09 | — | Couverture réelle du Design System R1 suivie selon six dimensions, avant / après B2-04 |
+| CE-B2-10 | — | Seuils GC-01 relatifs et absolus indépendants ; statuts PASS, ÉCHEC, NON CONCLUANT, NON EXÉCUTÉ ; campagne ciblée si insuffisant |
+| CE-B2-11 | — | Preuves structurelles du HUD ; quatre dimensions de conformité distinctes |
+| CE-B2-12 | — | Un dossier de preuves par campagne, identification complète, aucun écrasement |
+
+B2-03 : intégration des six familles réalisée, clôture technique sous conditions. B2-04 : préparation documentaire
+autorisée. Les onze arbitrages DB2 et les douze amendements CE-B2 sont validés. Texte :
+`B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04.md`.
+
 ## 4. Orientation rejetée
 
 | ID | Orientation | Motif |

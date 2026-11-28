@@ -340,7 +340,8 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-28 | ARCH-UI-04-R2-B2-03.3 : **NEURAL CELL** (Toggle, Arm, Action avec icône d'impulsion, bascules) ; couverture R1 limitée par les libellés de production (EC-23, DB2-11 proposé) ; « INACTIF » rétabli sur les NEXUS (P2 non validé) | dce72ab, 435e6d5 | barrière PASS (87 critères) ; NC-G, NC-STATES PASS ; VIS-01 0 DIFFÉRENTE / 60 |
 | 2026-11-28 | ARCH-UI-04-R2-B2-03.4 : **SYNAPTIC TRACK** (segments, liste, onglets ; mode historique conservé ; survol R1) ; TRK-G, TRK-MAP (342 segments), TRK-TABS ; GC-01 run 9 : régression GS-01 résorbée ; versement du laboratoire par run | 82c92b8, 03ae5fd | barrière PASS (90 critères) ; VIS-01 0 DIFFÉRENTE / 69 |
 | 2026-11-28 | ARCH-UI-04-R2-B2-03.5 : **Cybernetic HUD** (Scope MEAS, Spectre INDICATIVE, PEAK MEAS, Autonomy, Diagnostic ; montures DB2-05 ; sélecteur M21) ; **EC-01, EC-02, EC-03 corrigés** ; repeint conditionnel | 1b77a3e | barrière PASS (96 critères) ; HUD-SRC, HUD-DATA, HUD-REPAINT, MON-SEL PASS |
-| 2026-11-28 | ARCH-UI-04-R2-B2-03.6 : **PANIC** en touche de sûreté R1 (contraste 4,76:1 sur la surface rendue) ; PANIC-CON, PANIC-SAFE ; synthèse B2-03 | (ce commit) | barrière PASS (98 critères) ; VIS-01 0 DIFFÉRENTE / 72 |
+| 2026-11-28 | ARCH-UI-04-R2-B2-03.6 : **PANIC** en touche de sûreté R1 (contraste 4,76:1 sur la surface rendue) ; PANIC-CON, PANIC-SAFE ; synthèse B2-03 | 2717e32 | barrière PASS (98 critères) ; VIS-01 0 DIFFÉRENTE / 72 |
+| 2026-11-28 | ARCH-UI-04-R2-B2 : consignation **DB2-10 = A**, **DB2-11 = A**, **CE-B2-09 à CE-B2-12** ; critères de clôture B2-03 ; cadre B2-04 | (ce commit) | documentaire |
 
 ## 6. Prochaine action
 ARCH-UI-04-R1 clôturé (GO technique avec réserves, 0.4.1, SHA `d2d08ac`). ARCH-UI-04-R2-A validé sur le plan

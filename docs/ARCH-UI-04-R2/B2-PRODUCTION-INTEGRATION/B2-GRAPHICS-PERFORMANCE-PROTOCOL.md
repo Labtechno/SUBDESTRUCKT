@@ -89,3 +89,15 @@ En cas de dépassement :
 Seuils GS définitifs (DB2-07) et exigences de robustesse CE-B2-04 : voir [B2-00-ADDENDUM.md](B2-00-ADDENDUM.md), qui prime sur ce document pour les points qu'il traite.
 
 Les seuils du §5 sont remplacés par l'addendum §4. GS-02 est mesuré sur M3 de base physique pour sa partie absolue (DB2-01).
+
+## Addendum CE-B2-10 (2026-11-28)
+
+- Les parties relatives et absolues d'un seuil sont évaluées séparément ; l'une ne neutralise jamais l'autre.
+- Statuts : PASS, ÉCHEC, NON CONCLUANT, NON EXÉCUTÉ. Aucun reclassement en PASS au motif de la VM.
+- **Campagne comparative ciblée**, si GS-01 ou GS-06 reste insuffisant sur l'état final : même banc, même
+  méthodologie, alternance répétée référence / intégré (au moins cinq passages de chaque côté), mesures individuelles et
+  dispersion publiées, comparaison au bruit A/A, scénarios responsables identifiés. Une régression est dite
+  **reproductible** quand chaque passage intégré dépasse chaque passage de référence sur le même scénario, au-delà du
+  bruit.
+- Aucune optimisation sans cause identifiée ; optimisations sans changement visuel seulement (§ « En cas de
+  dépassement ») ; seuils inchangés.

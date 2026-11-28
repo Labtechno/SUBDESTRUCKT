@@ -173,3 +173,8 @@ CONCLUANT au run 11. Piste d'optimisation sans dérive artistique : mise en cach
 propriétaire (dépassement persistant). Seuils inchangés.
 
 Verdicts : `macos/run10-dce72ab/gc01-verdicts.txt`, `macos/run11-03ae5fd/gc01-verdicts.txt`.
+
+## 9. CE-B2-10 (2026-11-28)
+
+Les seuils relatifs et absolus sont indépendants ; statuts PASS, ÉCHEC, NON CONCLUANT, NON EXÉCUTÉ. Procédure de la
+campagne ciblée : [protocole, addendum CE-B2-10](../B2-GRAPHICS-PERFORMANCE-PROTOCOL.md).
