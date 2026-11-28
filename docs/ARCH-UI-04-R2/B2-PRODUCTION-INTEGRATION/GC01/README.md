@@ -147,3 +147,29 @@ GS-01 est remesuré avec B2-03.2. Les seuils ne sont pas modifiés.
 Régression GS-01 du run 8 résorbée : ENG-1 à 75 % ×1,15 (au lieu de ×1,62) ; aucune vue au-dessus de ×1,5. GS-01 reste
 NON CONCLUANT au sens de l'outil, car le bruit interne de ce run (104 % sur le pire cas) dépasse la marge. Les seuils
 GS sont inchangés. GS-03, GS-05 et GS-06 : PASS.
+
+## 8. Runs 10 (`dce72ab`, NEURAL CELL) et 11 (`03ae5fd`, SYNAPTIC)
+
+| Seuil | Run 10 | Run 11 |
+|---|---|---|
+| GS-01 | NON CONCLUANT (×1,63 ENG-1 à 100 %, bruit 0,57) | **PASS** (×1,39) |
+| GS-02 (comparatif) | PASS (×1,11) | NON CONCLUANT (bruit 0,65) |
+| GS-03 | PASS | PASS |
+| GS-04, GS-07 | NON CONCLUANT | NON CONCLUANT |
+| GS-05 | PASS | PASS |
+| **GS-06 (comparatif)** | **ÉCHEC** : p95 du glisser NEXUS 2,75 → 4,65 ms (×1,69, bruit 0,15) | NON CONCLUANT (×1,31, bruit 1,41) |
+
+**GS-06, réserve ouverte.** Médiane du glisser du NEXUS XL « X » de la vue PERFORMANCE, référence → courant :
+
+- run 9 : 1,39 / 1,32 → 1,70 / 1,65 ms ;
+- run 10 : 1,36 / 1,32 → 1,96 / 2,26 ms ;
+- run 11 : 1,19 / 1,30 → 2,36 / 1,70 ms.
+
+Le coût du rendu R1 du NEXUS XL est plus élevé (moletage de 56 stries, arcs lumineux en trois passes, bouton à dégradé
+radial). En absolu, la mesure reste de l'ordre de 4,6 ms au p95, sous les 16,7 ms de l'objectif M3, qui reste à mesurer
+sur machine physique. Le dépassement comparatif n'est pas établi comme persistant : PASS au run 9, ÉCHEC au run 10, NON
+CONCLUANT au run 11. Piste d'optimisation sans dérive artistique : mise en cache des couches statiques du NEXUS
+(piste, graduations, corps), à valider au pixel près par VIS-01. Si le dépassement se confirme, arbitrage du
+propriétaire (dépassement persistant). Seuils inchangés.
+
+Verdicts : `macos/run10-dce72ab/gc01-verdicts.txt`, `macos/run11-03ae5fd/gc01-verdicts.txt`.
