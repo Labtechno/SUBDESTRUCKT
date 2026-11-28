@@ -78,6 +78,8 @@ void nomenclatureTrace(std::set<std::string>* sink);
 juce::String displayUnit(const char* unit);
 // Valeur affichée : texte du registre (formatValue, inchangé) avec l'unité affichée de displayUnit.
 juce::String displayValue(ParamId id, float value);
+// Mesure en dBFS (nomenclature §6 : une décimale, signe moins typographique, « −inf » sous −119 dBFS).
+juce::String displayDbfs(float db);
 std::vector<ParamId> range(ParamId first, ParamId last);  // [first, last] inclus, ordre du registre
 std::vector<ParamId> filterOffsets(ParamId base, const std::vector<int>& offsets);
 // Analyse d'une saisie numérique (unité facultative, virgule décimale, suffixe k) ; false si illisible.

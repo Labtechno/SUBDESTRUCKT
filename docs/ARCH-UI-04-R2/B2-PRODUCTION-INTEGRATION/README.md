@@ -5,8 +5,8 @@ production. C'est une mission d'intégration, de robustesse, de conformité et d
 artistique ni une réorganisation spatiale.
 
 **État : R2-B2 en exécution.** B2-03 : **GO technique avec réserves** (DB2-12 : A, puis B par la clause A-4) ;
-B2-04 : validation groupée obtenue, étapes 1 (P1) et 2 (P2/P3) appliquées ; arrêt ciblé
-Z-NAMES soumis (DB2-13) ([B2-00-ADDENDUM-B2-04-APPLICATION.md](B2-00-ADDENDUM-B2-04-APPLICATION.md)). Arbitrages
+B2-04 : validation groupée obtenue, étapes 1 (P1), 2 (P2/P3, D-5) et 3 (M-1) appliquées ;
+arrêt ciblé Z-NAMES soumis (DB2-13) ; mesure CE-B2-09 à faire ([B2-00-ADDENDUM-B2-04-APPLICATION.md](B2-00-ADDENDUM-B2-04-APPLICATION.md)). Arbitrages
 DB2-01 à DB2-12 et amendements CE-B2-01 à CE-B2-12 validés. État détaillé et prochaine action :
 [tracker §6](../../V1-ARCH-G4-TRACKER.md).
 
@@ -29,6 +29,7 @@ DB2-01 à DB2-12 et amendements CE-B2-01 à CE-B2-12 validés. État détaillé 
 | [B2-04/B2-04-PREPARATION.md](B2-04/B2-04-PREPARATION.md) | **B2-04** : préparation validée (familles P2/P3, microcopie, plan P1, pré-registre des blocages) |
 | [B2-04/B2-04-P1-APPLICATION-REPORT.md](B2-04/B2-04-P1-APPLICATION-REPORT.md) | **B2-04 étape 1** : 317 occurrences P1 appliquées sur 324, 7 sans élément de production (EC-27), recouvrements P1 / M-1, précisions d'application |
 | [B2-04/B2-04-P2P3-APPLICATION-REPORT.md](B2-04/B2-04-P2P3-APPLICATION-REPORT.md) | **B2-04 étape 2** : 1 872 occurrences P2/P3 appliquées, amendements, arrêt ciblé Z-NAMES (DB2-13), précisions d'application |
+| [B2-04/B2-04-M1-APPLICATION-REPORT.md](B2-04/B2-04-M1-APPLICATION-REPORT.md) | **B2-04 étape 3** : microcopie M-1 (211 lignes), complément d'inventaire à confirmer (79), audit des littéraux, EC-29 |
 | [EVIDENCE-INDEX.md](EVIDENCE-INDEX.md) | Index des campagnes de preuves (CE-B2-12) : workflow, run, SHA testé, plateforme, résultat |
 | [PB/](PB/README.md) | **B2-01** : reproductions PB-01, PB-02, PB-N, PB-J (journaux Windows et macOS) |
 | [GC01/](GC01/README.md) | **GC-01** : banc, référence figée `0517426`, mesures comparatives |

@@ -366,10 +366,11 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-28 | **B2-04 étape 1 (P1)** : 317 occurrences P1 appliquées sur 324, 7 sans élément de production (EC-27) ; critère P1-APPLY ; recouvrements P1 / M-1 et précisions d'application (`B2-04-P1-APPLICATION-REPORT.md`) | aac1d8a | CI de production 76 SUCCESS ; preuves 18 : P1-APPLY PASS sous macOS, barrière PASS ; laboratoire 18 : VIS-01 27 identiques (24 avant), 0 différente |
 | 2026-11-28 | **DB2-12 basculé sur B** (clause A-4, approuvée d'avance) : cadre 0.4.1 plat des panneaux pleine page ENG-0, ENG-3 et ENG-8 jusqu'à R2-E ; résultat du diagnostic consigné (GC01 §13.2, addendum §7) | 9b635eb | Linux local : barrière PASS, HUD-CTX et HUD-REPAINT-PANELS PASS ; laboratoire 19 SUCCESS ; campagne GC-01 macOS de vérification (run 19) |
 | 2026-11-28 | **B2-04 étape 2 (P2/P3)** : validation groupée dans le générateur (23 amendements, arrêts ciblés), 1 872 occurrences P2/P3 appliquées, textes hors registre, valeurs sans `pos`/`lin`/`bip` ; arrêt ciblé Z-NAMES (DB2-13 soumise, EC-28) ; critère B204-APPLY | 38f1c76 | Linux local : B204-APPLY et P1-APPLY PASS, barrière PASS (AUT-02 connu) |
-| 2026-11-28 | **B2-04 étape 2 bis (D-5)** : formats de valeur de la nomenclature §6 par une couche d'affichage (dB, Hz/kHz, ms/s, rad, st/ct, lin/pos/bip, ratio) ; domaine conservé dans l'Inspector (NAM-11) | (ce commit) | Linux local : barrière PASS ; BALANCE et OUT GAIN en gabarit R1 |
+| 2026-11-28 | **B2-04 étape 2 bis (D-5)** : formats de valeur de la nomenclature §6 par une couche d'affichage (dB, Hz/kHz, ms/s, rad, st/ct, lin/pos/bip, ratio) ; domaine conservé dans l'Inspector (NAM-11) | c52b97b | Linux local : barrière PASS ; BALANCE et OUT GAIN en gabarit R1 |
+| 2026-11-28 | **B2-04 étape 3 (M-1)** : 211 lignes (183 appliquées, 8 identiques, 20 couvertes par P1/P2/P3), harmonisations « every 2nd sample » et « Dropped events », complément d'inventaire de 79 littéraux (à confirmer), mesures dBFS au format §6 ; critère M1-APPLY ; EC-29 | (ce commit) | Linux local : M1-APPLY PASS (audit : 0 littéral français affiché), barrière PASS |
 
 ## 6. État de reprise et prochaine action
-Seule synthèse opérationnelle à jour (2026-11-28, étape 2 de B2-04). Les paragraphes antérieurs de ce suivi sont
+Seule synthèse opérationnelle à jour (2026-11-28, étape 3 de B2-04). Les paragraphes antérieurs de ce suivi sont
 historiques. Gouvernance : [`PROJECT-GOVERNANCE.md`](PROJECT-GOVERNANCE.md). Norme du lot en cours :
 [`B2-00-ADDENDUM-B2-04-APPLICATION.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04-APPLICATION.md),
 qui complète les addenda B2-00, B2-03 et B2-04.
@@ -379,13 +380,13 @@ s'est arrêtée à `080364b`, dépôt propre. Avant chaque écriture : HEAD dist
 
 | Lot | État |
 |---|---|
-| DSP FINAL LOCK 0.4.1 (`d2d08ac`) | Validé ; `git diff d2d08ac -- source/` vide, `plugin/` inchangé (vérifié à l'étape 2 de B2-04) |
+| DSP FINAL LOCK 0.4.1 (`d2d08ac`) | Validé ; `git diff d2d08ac -- source/` vide, `plugin/` inchangé (vérifié à l'étape 3 de B2-04) |
 | ARCH-UI-04-R1 | GO technique avec réserves |
 | R2-A | Référentiel documentaire validé |
 | R2-B1 / R2-B1-R1 | GO technique / **GO FINAL** (AR-15 PASS) ; Design System R1 gelé |
 | R2-B2-00 / B2-01 / B2-02 | GO / GO technique / GO technique avec réserves GC-01 |
 | **R2-B2-03** | **GO technique avec réserves** (2026-11-28). Code final `b5552a5` : CI de production 74 SUCCESS ; barrière macOS PASS, 100 critères, AUT-02 connu ; VIS-01 macOS 0 DIFFÉRENTE sur 84 cas, dont 12 HUD « structure identique ». CL-01 à CL-09 satisfaits, CL-08 par DB2-12 |
-| **R2-B2-04** | Validation groupée obtenue (D-1 à D-8, M-1, trois amendements). **Étapes 1 (P1) et 2 (P2/P3) appliquées** : 2 186 occurrences sur 2 214, 10 sans élément de production (EC-27), 18 en **arrêt ciblé Z-NAMES** (DB2-13 soumise) ; rapports [P1](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-P1-APPLICATION-REPORT.md), [P2/P3](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-P2P3-APPLICATION-REPORT.md). Formats de valeur D-5 appliqués (rapport P2/P3 §8). Ensuite M-1, mesure CE-B2-09 |
+| **R2-B2-04** | Validation groupée obtenue (D-1 à D-8, M-1, trois amendements). **Étapes 1 (P1) et 2 (P2/P3) appliquées** : 2 186 occurrences sur 2 214, 10 sans élément de production (EC-27), 18 en **arrêt ciblé Z-NAMES** (DB2-13 soumise) ; rapports [P1](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-P1-APPLICATION-REPORT.md), [P2/P3](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-P2P3-APPLICATION-REPORT.md). Formats de valeur D-5 appliqués (rapport P2/P3 §8). **Étape 3 (M-1) appliquée** : 211 lignes, plus un complément d'inventaire de 79 littéraux à confirmer ; [rapport M-1](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-M1-APPLICATION-REPORT.md) ; EC-29 (textes du moteur). Ensuite mesure CE-B2-09 |
 | R2-B2-05 à 08 | Accessibilité, télémétrie, performances (dont M3), validation finale ; selon mission |
 | R2-C, R2-D, R2-E, R2-F, ARCH-UI-05, ARCH-UI-06 | **Non autorisés** |
 
@@ -411,11 +412,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 1. Fait : workflow de preuves (échec du job quand la barrière est refusée) ; mesure de l'origine mémoire (A-4 :
    ATTRIBUÉE) ; B2-04 étape 1 (P1).
 2. DB2-12 option B appliquée : lire la campagne GC-01 de vérification (GS-01 sur ENG-0, ENG-3 et ENG-8, GS-05).
-3. B2-04 étape 3 : microcopie M-1 avec « every 2nd sample » et « Dropped events », sans les lignes couvertes par P1 et
-   P2/P3, mesures dBFS, audit des littéraux. Un commit atomique par étape, CI à chaque étape.
+3. B2-04 : mesure exhaustive CE-B2-09 avant / après et registre définitif des blocages résiduels, puis rapport de clôture.
    Arbitrage du propriétaire attendu : **DB2-13** (noms Z ; recommandation : listes Z élargies à 180 px).
-4. Mesure exhaustive CE-B2-09 et registre définitif des blocages résiduels.
-5. B2-05, puis B2-06 et B2-07.
+4. B2-05 (dont, recommandé, la traduction des textes du moteur côté interface : EC-29), puis B2-06 et B2-07.
 
 **Actions du propriétaire** (suggestions, sans urgence) :
 

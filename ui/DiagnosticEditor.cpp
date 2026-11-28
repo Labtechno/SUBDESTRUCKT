@@ -159,13 +159,13 @@ void DiagnosticEditor::timerCallback() {
   const double fs = t.hostRate.load(), fsE = t.engineRate.load(), D = t.delaySamples.load();
   const int K = t.oversampling.load(), lat = t.latencySamples.load();
   juce::String rt;
-  rt << "Fs hote " << fmt(fs, 0) << " Hz   K " << K << "   Fs moteur " << fmt(fsE, 0) << " Hz"
-     << (t.supported.load() ? "" : "   [FREQUENCE NON SUPPORTEE : silence]") << "\n";
-  rt << "Retard T2 (aretes D) : D = " << fmt(D, 4) << " ech. moteur = " << fmt(fsE > 0 ? D / fsE * 1e6 : 0.0, 3) << " us   lecteur "
+  rt << "Fs hote " << fmt(fs, 0) << " Hz   K " << K << "   engine Fs " << fmt(fsE, 0) << " Hz"
+     << (t.supported.load() ? "" : "   [UNSUPPORTED SAMPLE RATE: silence]") << "\n";
+  rt << "Retard T2 (aretes D) : D = " << fmt(D, 4) << " engine samples = " << fmt(fsE > 0 ? D / fsE * 1e6 : 0.0, 3) << " us   lecteur "
      << (t.delayInteger.load() ? juce::String("entier exact") : "Thiran1 a=" + fmt(t.thiranCoefficient.load(), 5)) << "\n";
   rt << "Latence declaree (PDC) : " << lat << " ech. (" << fmt(fs > 0 ? lat / fs * 1000.0 : 0.0, 3) << " ms)\n";
-  rt << "Transition : " << (t.transitionPhase.load() == 0 ? "repos" : t.transitionPhase.load() == 1 ? "fondu de sortie" : "fondu d'entree")
-     << "   topologie active #" << juce::String(static_cast<juce::int64>(t.activeSerial.load()));
+  rt << "Transition : " << (t.transitionPhase.load() == 0 ? "repos" : t.transitionPhase.load() == 1 ? "output fade" : "fondu d'entree")
+     << "   active topology #" << juce::String(static_cast<juce::int64>(t.activeSerial.load()));
   runtime_.setText(rt, juce::dontSendNotification);
 
   for (int s = 0; s < kNumV1Routes; ++s)
@@ -175,10 +175,10 @@ void DiagnosticEditor::timerCallback() {
 
   auto db = [](float v) { return v > 0.0f ? fmt(20.0 * std::log10(v), 1) + " dBFS" : juce::String("-inf"); };
   juce::String te;
-  te << "Voix : note " << t.currentNote.load() << "   gate " << (t.gate.load() ? "on" : "off") << "   enveloppe "
+  te << "Voice: note " << t.currentNote.load() << "   gate " << (t.gate.load() ? "on" : "off") << "   envelope "
      << fmt(t.envelope.load(), 3) << "\n";
   te << "Crete L " << db(t.peakL.load()) << "   R " << db(t.peakR.load()) << "\n";
-  te << "Surete : reinit. non finies " << (int) t.nonFiniteResets.load() << "   garde sortie " << (int) t.outputClampHits.load()
+  te << "Safety: non-finite resets " << (int) t.nonFiniteResets.load() << "   output guard " << (int) t.outputClampHits.load()
      << "   borne PM " << (int) t.pmClampHits.load() << "   evts perdus " << (int) t.droppedEvents.load() << "   Panic "
      << (int) t.panics.load();
   telemetry_.setText(te, juce::dontSendNotification);

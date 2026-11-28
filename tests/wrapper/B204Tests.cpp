@@ -20,11 +20,13 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <functional>
 #include <map>
 #include <memory>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -390,4 +392,226 @@ void testB204Application() {
                all.firstNotApplied.c_str(), outsideTable, firstOutside.empty() ? "" : " premier ", firstOutside.c_str(), held, heldOther, heldShownBad, zSeen, zR1,
                zFitsBad);
   }
+}
+
+// ======================================================================= M1-APPLY (B2-04 étape 3, AUTO + AUDIT)
+// Critère (enregistré avant mesure, B2-ACCEPTANCE-CRITERIA.md) : les 211 littéraux de M-1 sont remplacés par leur
+// proposition validée, avec les deux harmonisations (addendum §4.2) ; aucun littéral français affiché hors exceptions
+// documentées ; les tests qui vérifient une chaîne sont mis à jour sans changement de critère. Mesure sur les sources de
+// production (répertoire courant = racine du dépôt, comme UI04-INV) :
+//  - chaque ligne M-1 : littéral d'origine absent, proposition présente ; lignes couvertes par P1/P2/P3 listées
+//    (B2-04-MICROCOPY-COVERED.csv : le libellé validé du référentiel prime) ;
+//  - complément d'inventaire (B2-04-MICROCOPY-COMPLEMENT.csv, à confirmer) : même contrôle ;
+//  - harmonisations : « every 2nd sample », « Dropped events » ; aucune forme écartée ;
+//  - audit : littéraux de ui/ (hors commentaires, hors clés de recherche de nomenclatureText et constantes de famille)
+//    contenant une lettre française ou un mot français courant ; exception documentée : DiagnosticEditor (hors produit).
+namespace {
+
+std::vector<std::vector<std::string>> readCsv(const std::string& path) {
+  std::vector<std::vector<std::string>> rows;
+  juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(path));
+  if (!f.existsAsFile()) return rows;
+  const std::string s = f.loadFileAsString().toStdString();
+  std::vector<std::string> row;
+  std::string field;
+  bool quoted = false;
+  for (size_t i = 0; i < s.size(); ++i) {
+    const char c = s[i];
+    if (quoted) {
+      if (c == '"' && i + 1 < s.size() && s[i + 1] == '"') field += '"', ++i;
+      else if (c == '"') quoted = false;
+      else field += c;
+    } else if (c == '"') quoted = true;
+    else if (c == ',') row.push_back(field), field.clear();
+    else if (c == '\n' || c == '\r') {
+      if (c == '\r' && i + 1 < s.size() && s[i + 1] == '\n') ++i;
+      row.push_back(field), field.clear();
+      rows.push_back(row), row.clear();
+    } else field += c;
+  }
+  if (!field.empty() || !row.empty()) row.push_back(field), rows.push_back(row);
+  if (!rows.empty() && !rows[0].empty() && rows[0][0].rfind("\xef\xbb\xbf", 0) == 0) rows[0][0] = rows[0][0].substr(3);  // BOM
+  return rows;
+}
+
+std::string sourceOf(const std::string& file) {
+  juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(file));
+  return f.existsAsFile() ? f.loadFileAsString().toStdString() : std::string();
+}
+
+std::string harmonized(std::string p) {  // addendum B2-04 §4.2
+  const std::pair<std::string, std::string> h[] = {{"every second sample", "every 2nd sample"}, {"1 of 2 samples", "every 2nd sample"},
+                                                    {"Lost events", "Dropped events"}, {"\\nlost events      ", "\\ndropped events   "}};
+  for (const auto& [a, b] : h)
+    for (size_t k = p.find(a); k != std::string::npos; k = p.find(a, k + b.size())) p.replace(k, a.size(), b);
+  return p;
+}
+
+bool frenchLiteral(const std::string& s) {
+  // lettres françaises (hors symboles employés en anglais : → ‹ › · … “ ” − ± ≤ ≠ — – ○ ● × °)
+  static const char* letters[] = {"\xc3\xa0", "\xc3\xa2", "\xc3\xa7", "\xc3\xa8", "\xc3\xa9", "\xc3\xaa", "\xc3\xab", "\xc3\xae", "\xc3\xaf", "\xc3\xb4",
+                                  "\xc3\xb9", "\xc3\xbb", "\xc3\xbc", "\xc5\x93", "\xc3\x80", "\xc3\x87", "\xc3\x88", "\xc3\x89", "\xc3\x8a", "\xc3\x94",
+                                  "\xc2\xab", "\xc2\xbb"};
+  for (const char* l : letters)
+    if (s.find(l) != std::string::npos) return true;
+  static const std::set<std::string> words{"de", "du", "des", "la", "le", "les", "et", "une", "sans", "avec", "pour", "par", "sur", "dans", "aucun",
+                                           "aucune", "jamais", "valeur", "valeurs", "moteur", "moteurs", "banque", "forme", "courbe", "lecture",
+                                           "hauteur", "cellule", "piste", "largeur", "suivant", "absente", "oui", "commun", "matrice", "niveau",
+                                           "enveloppe", "sortie", "verrou", "verrous", "graine", "trames", "profil", "voix", "temps", "axe",
+                                           "moniteur", "garde", "borne", "limiteur", "journal", "perdus", "liens", "usine", "accordage", "chemin",
+                                           "neuve", "ajoutee", "ajoutée", "retiree", "retirée", "mesure"};
+  std::string tok;
+  for (size_t i = 0; i <= s.size(); ++i) {
+    char c = i < s.size() ? s[i] : ' ';
+    if (c == '\\' && i + 1 < s.size()) {  // séquence d'échappement (\n, \t...) : séparateur
+      c = ' ';
+      ++i;
+    }
+    if (std::isalpha(static_cast<unsigned char>(c))) tok += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    else {
+      if (!tok.empty() && words.count(tok) > 0) return true;
+      tok.clear();
+    }
+  }
+  return false;
+}
+
+// clé de recherche de nomenclatureText (libellé actuel du référentiel, jamais affiché) ou constante de famille
+bool lookupKeyBefore(std::string pre) {
+  while (!pre.empty() && pre.back() == ' ') pre.pop_back();
+  const std::string utf = "juce::String::fromUTF8(";
+  if (pre.size() >= utf.size() && pre.compare(pre.size() - utf.size(), utf.size(), utf) == 0) pre.resize(pre.size() - utf.size());
+  while (!pre.empty() && pre.back() == ' ') pre.pop_back();
+  if (pre.empty()) return false;
+  if (pre.back() == '=') {  // inline constexpr const char* kField = "Champ"
+    const auto k = pre.rfind(" k");
+    return k != std::string::npos && pre.find("constexpr") != std::string::npos;
+  }
+  if (pre.back() != ',') return false;
+  pre.pop_back();
+  const auto k = pre.rfind("nomen::k");
+  return k != std::string::npos && pre.find("nomenclatureText(") != std::string::npos && k > pre.find("nomenclatureText(");
+}
+
+// occurrences d'un littéral hors clés de recherche de nomenclatureText (affichables)
+int displayedOccurrences(const std::string& content, const std::string& literal) {
+  int n = 0;
+  for (size_t k = content.find(literal); k != std::string::npos; k = content.find(literal, k + literal.size())) {
+    const size_t lineStart = content.rfind('\n', k);
+    n += lookupKeyBefore(content.substr(lineStart == std::string::npos ? 0 : lineStart + 1, k - (lineStart == std::string::npos ? 0 : lineStart + 1))) ? 0 : 1;
+  }
+  return n;
+}
+
+}  // namespace
+
+void testB204Microcopy() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-B2-04 : microcopie M-1]\n");
+  const std::string dir = "docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/";
+  const auto m1 = readCsv(dir + "B2-04-MICROCOPY.csv");
+  const auto covered = readCsv(dir + "B2-04-MICROCOPY-COVERED.csv");
+  const auto complement = readCsv(dir + "B2-04-MICROCOPY-COMPLEMENT.csv");
+  std::set<std::string> coveredKeys;
+  for (size_t i = 1; i < covered.size(); ++i)
+    if (covered[i].size() >= 2) coveredKeys.insert(covered[i][0] + '\x1f' + covered[i][1]);
+  std::map<std::string, std::string> src;
+  auto text = [&](const std::string& f) -> const std::string& {
+    if (src.count(f) == 0) src[f] = sourceOf(f);
+    return src[f];
+  };
+  int rowsM1 = 0, applied = 0, identical = 0, coveredRows = 0, residual = 0, missingProposal = 0;
+  std::string firstResidual, firstMissing;
+  for (size_t i = 1; i < m1.size(); ++i) {
+    const auto& r = m1[i];
+    if (r.size() < 6 || r[5] == "R\xc3\xa9" "f\xc3\xa9rentiel") continue;  // groupe « Référentiel » : libellés P1 / P2 / P3
+    ++rowsM1;
+    const std::string& file = r[0];
+    const std::string cur = '"' + r[3] + '"', prop = '"' + harmonized(r[4]) + '"';
+    const auto& s = text(file);
+    if (coveredKeys.count(file + '\x1f' + r[3]) > 0) {
+      ++coveredRows;
+      continue;
+    }
+    if (r[3] == harmonized(r[4])) {
+      ++identical;
+      continue;
+    }
+    const bool curGone = displayedOccurrences(s, cur) == 0, propHere = s.find(prop) != std::string::npos;
+    if (!curGone) {
+      ++residual;
+      if (firstResidual.empty()) firstResidual = file + " : " + r[3];
+      tk::info("M1-APPLY : litteral M-1 restant %s : %s", file.c_str(), r[3].c_str());
+    } else if (!propHere) {
+      ++missingProposal;
+      if (firstMissing.empty()) firstMissing = file + " : " + harmonized(r[4]);
+      tk::info("M1-APPLY : proposition absente %s : %s", file.c_str(), harmonized(r[4]).c_str());
+    } else ++applied;
+  }
+  int compRows = 0, compApplied = 0, compBad = 0;
+  for (size_t i = 1; i < complement.size(); ++i) {
+    const auto& r = complement[i];
+    if (r.size() < 3) continue;
+    ++compRows;
+    const auto& s = text(r[0]);
+    const bool ok = displayedOccurrences(s, '"' + r[1] + '"') == 0 && s.find('"' + r[2] + '"') != std::string::npos;
+    ++(ok ? compApplied : compBad);
+    if (!ok) tk::info("M1-APPLY : complement non applique %s : %s", r[0].c_str(), r[1].c_str());
+  }
+  // harmonisations : aucune forme écartée dans les sources de l'interface ; audit des littéraux français
+  int rejectedForms = 0, frenchLeft = 0, scanned = 0;
+  std::string firstFrench;
+  juce::Array<juce::File> files;
+  for (const char* d : {"ui", "ui/r2"})
+    for (const char* pat : {"*.cpp", "*.h"}) files.addArray(juce::File::getCurrentWorkingDirectory().getChildFile(d).findChildFiles(juce::File::findFiles, false, pat));
+  for (const auto& f : files) {
+    const auto name = f.getFileName();
+    if (name.startsWith("DiagnosticEditor")) continue;  // éditeur de diagnostic hors produit (jamais créé par le plugin)
+    const std::string content = f.loadFileAsString().toStdString();
+    for (const char* bad : {"every second sample", "1 of 2 samples", "Lost events", "lost events"}) rejectedForms += content.find(bad) != std::string::npos ? 1 : 0;
+    std::istringstream in(content);
+    std::string line;
+    int ln = 0;
+    bool block = false;
+    while (std::getline(in, line)) {
+      ++ln;
+      std::string code;
+      bool q = false;
+      for (size_t i = 0; i < line.size(); ++i) {  // retire les commentaires hors littéraux
+        if (block) {
+          if (line.compare(i, 2, "*/") == 0) block = false, ++i;
+          continue;
+        }
+        if (line[i] == '"' && (i == 0 || line[i - 1] != '\\')) q = !q;
+        if (!q && line.compare(i, 2, "//") == 0) break;
+        if (!q && line.compare(i, 2, "/*") == 0) {
+          block = true;
+          ++i;
+          continue;
+        }
+        code += line[i];
+      }
+      for (size_t a = code.find('"'); a != std::string::npos;) {
+        size_t b = a + 1;
+        while (b < code.size() && !(code[b] == '"' && code[b - 1] != '\\')) ++b;
+        if (b >= code.size()) break;
+        const std::string lit = code.substr(a + 1, b - a - 1);
+        ++scanned;
+        if (lit.size() >= 2 && !lookupKeyBefore(code.substr(0, a)) && frenchLiteral(lit)) {
+          ++frenchLeft;
+          if (firstFrench.empty()) firstFrench = name.toStdString() + ":" + std::to_string(ln) + " " + lit;
+          tk::info("M1-APPLY : litteral francais %s:%d %s", name.toRawUTF8(), ln, lit.c_str());
+        }
+        a = code.find('"', b + 1);
+      }
+    }
+  }
+  const bool ok = rowsM1 == 211 && residual == 0 && missingProposal == 0 && applied + identical + coveredRows == rowsM1 && compBad == 0 && compRows > 0 &&
+                  rejectedForms == 0 && frenchLeft == 0 && scanned > 0;
+  TK_CHECK(ok);
+  tk::result("M1-APPLY", ok,
+             "%d lignes M-1 : appliquees %d, identiques %d, couvertes par P1/P2/P3 %d, litteraux restants %d%s%s, propositions absentes %d%s%s ; complement "
+             "d'inventaire %d / %d applique (a confirmer) ; formes ecartees presentes %d ; audit : %d litteraux, francais affiches restants %d%s%s",
+             rowsM1, applied, identical, coveredRows, residual, firstResidual.empty() ? "" : " premier ", firstResidual.c_str(), missingProposal,
+             firstMissing.empty() ? "" : " premiere ", firstMissing.c_str(), compApplied, compRows, rejectedForms, scanned, frenchLeft,
+             firstFrench.empty() ? "" : " premier ", firstFrench.c_str());
 }

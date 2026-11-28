@@ -1,0 +1,15 @@
+fichier,texte_actuel,couvert_par
+ui/EngineeringView.cpp,  hors temps réel,P1 state.render (RENDER)
+ui/MainEditor.cpp,\nunité      ,P2 inspector.range (UNIT)
+ui/MainEditor.cpp,\nplage      ,P2 inspector.range (RANGE)
+ui/MainEditor.cpp,\ndéfaut     ,P2 inspector.range (DEFAULT)
+ui/MainEditor.cpp,\nEffective  = Base (non modulé),P1 inspector.effective / inspector.base ; « (not modulated) » appliqué
+ui/MainEditor.cpp,\ncadences   ,P2 inspector.cadence (RATES:)
+ui/Monitors.cpp,RÉSEAU,P2 perf.monitor.net (NETWORK)
+ui/PerformanceView.cpp,"Balance audio post-Amp, avant les chaînes ;\nCross Audio (post-chaînes) : Sound Design.",P1 perf.balance.note (PRE-CHAIN)
+ui/PerformanceView.cpp,  hors temps réel,P1 state.render (RENDER)
+ui/SoundDesignView.cpp,DESTRUCTION 1,P2 sound.chain.dst (DESTRUCT 1)
+ui/SoundDesignView.cpp,DESTRUCTION 2,P2 sound.chain.dst (DESTRUCT 2)
+ui/PerformanceView.cpp,autorisée,P1 state.authorized (AUTHORIZED) ; littéral conservé comme clé de recherche
+ui/EngineeringView.cpp,accordée,P1 state.authorized (AUTHORIZED) ; littéral conservé comme clé de recherche
+ui/SoundDesignView.cpp,Cross Audio  (post-chaînes),P1 sound.cross.section.audio (CROSS AUDIO) ; littéral conservé comme clé de recherche

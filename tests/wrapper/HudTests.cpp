@@ -89,10 +89,12 @@ void testHudIntegration() {
       srcBad += (d.title.isEmpty() || d.source.isEmpty()) ? 1 : 0;
       demoBad += d.demo ? 1 : 0;
       if (!spec) {
-        ec01 = d.source.contains("sortie finale") && !d.source.containsIgnoreCase("avant gain") && sv->getTooltip().contains("sortie finale");
+        // B2-04 M-1 : chaînes traduites (critère inchangé : sortie finale, aucune mention « avant gain »)
+        ec01 = d.source.contains("final output") && !d.source.containsIgnoreCase("before gain") && !d.source.containsIgnoreCase("avant gain") &&
+               sv->getTooltip().contains("final plugin output");
         scopeMeas = true;  // variante Scope : pastille MEAS (peintre)
       } else {
-        ec02 = d.source.contains("20 Hz") && d.source.contains("kHz") && sv->getTooltip().contains("INDICATIF");
+        ec02 = d.source.contains("20 Hz") && d.source.contains("kHz") && sv->getTooltip().contains("INDICATIVE");
       }
     }
     sv->setSpectrum(false);
@@ -125,7 +127,7 @@ void testHudIntegration() {
     const float held = std::max(d.holdL, d.holdR);
     peakOk = d.measure && std::abs(d.peakL - toDb(t.peakL.load())) < 0.05f && std::abs(d.peakR - toDb(t.peakR.load())) < 0.05f && d.holdL >= d.peakL - 1e-3f &&
              d.holdR >= d.peakR - 1e-3f && d.unit == "dBFS" && d.alert == (held > 0.0f) &&
-             (held > -119.0f ? d.value == juce::String(held, 1) : d.value == "-inf");
+             d.value == ui::displayDbfs(held);  // B2-04 : format §6 (une décimale, signe moins typographique), critère inchangé
   }
   // ---- HUD-DATA : Autonomy et Diagnostic
   bool autoOk = false;
@@ -148,7 +150,7 @@ void testHudIntegration() {
       const auto& rows = h->data().rows;
       int found = 0;
       for (const auto& r : rows) {
-        if (r.key == "Limiteur") found += r.value == juce::String(static_cast<int>(t.limiterHits.load())) ? 1 : 0;
+        if (r.key == "Limiter") found += r.value == juce::String(static_cast<int>(t.limiterHits.load())) ? 1 : 0;  // B2-04 M-1 (Limiteur)
         if (r.key == "Panic") found += r.value == juce::String(static_cast<int>(t.panics.load())) ? 1 : 0;
         if (r.key == "ELP +24 dBFS") found += r.value == juce::String(static_cast<int>(t.elpHits.load())) ? 1 : 0;
       }

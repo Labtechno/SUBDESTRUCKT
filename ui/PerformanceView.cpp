@@ -26,11 +26,11 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     nz_.setCaption("Z  Master");
     for (auto* k : {&z_, &nx_, &ny_, &nz_}) addAndMakeVisible(*k);
     setTitle("Symbiotic Core : X = cross.fwd, Y = cross.rev");
-    setDescription(juce::String::fromUTF8("Commande directe X/Y du CROSS ; Z = CROSS Master (canal vertical et saisie numérique)"));
+    setDescription(juce::String::fromUTF8("Direct X/Y control of CROSS; Z = CROSS Master (vertical channel and numeric entry)"));
     setWantsKeyboardFocus(true);
-    setTooltip(juce::String::fromUTF8("SYMBIOTIC CORE — commande directe : X = CROSS WT>FM (cross.fwd), Y = CROSS FM>WT (cross.rev), Z = CROSS Master.\n"
-               "Glisser : X et Y en un geste ; Maj : fin ; double-clic : défauts ; flèches : pas de 1 %.\n"
-               "Rendu statique provisoire, illustratif : la forme ne mesure pas l'activité des routes."));
+    setTooltip(juce::String::fromUTF8("SYMBIOTIC CORE — direct control: X = CROSS WT>FM (cross.fwd), Y = CROSS FM>WT (cross.rev), Z = CROSS Master.\n"
+               "Drag: X and Y in one gesture; Shift: fine; double-click: defaults; arrow keys: 1 % steps.\n"
+               "Provisional static rendering, illustrative: the shape does not measure route activity."));
   }
   float shownX() const override { return fwd_.base(); }
   float shownY() const override { return rev_.base(); }
@@ -136,7 +136,7 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     if (z <= 0.0f) {
       g.setColour(tok::textDim);
       g.setFont(uiFont(tok::fontLabel));
-      g.drawText(juce::String::fromUTF8("Master = 0 : contributions continues annulées (sync, Cross Audio et queues non concernés)"),
+      g.drawText(juce::String::fromUTF8("Master = 0: continuous contributions cancelled (sync, Cross Audio and tails unaffected)"),
                  pad_.reduced(10.0f).removeFromBottom(34.0f), juce::Justification::centredLeft, false);
     }
   }
@@ -208,13 +208,13 @@ class PerformanceView : public SpaceView {
   explicit PerformanceView(UiContext& c)
       : SpaceView(c),
         wtPlate_("WAVETABLE  //  X Y Z", tok::wt),
-        fmPlate_("FM  //  commandes contextuelles", tok::fm),
+        fmPlate_("FM  //  contextual controls", tok::fm),
         corePlate_("CROSS", tok::cross),
-        monitorPlate_("MONITEUR", tok::textDim),
-        autoPlate_(juce::String::fromUTF8("ÉTATS AUTONOMES"), tok::warn),
+        monitorPlate_("MONITOR", tok::textDim),
+        autoPlate_(juce::String::fromUTF8("AUTONOMOUS STATES"), tok::warn),
         macroPlate_("MACROS  M1 - M4", tok::mod),
-        balPlate_(juce::String::fromUTF8("BALANCE  //  pré-chaînes"), tok::cross),
-        outPlate_("SORTIE", tok::text),
+        balPlate_(juce::String::fromUTF8("BALANCE  //  pre-chain"), tok::cross),
+        outPlate_("OUTPUT", tok::text),
         wx_(c, ParamId::WtX, Form::Rotary, Density::XL),
         wy_(c, ParamId::WtY, Form::Rotary, Density::XL),
         wz_(c, ParamId::WtZ, Form::Rotary, Density::XL),
@@ -235,8 +235,8 @@ class PerformanceView : public SpaceView {
       names_[k].setJustificationType(juce::Justification::centred);
       names_[k].setColour(juce::Label::textColourId, tok::mod);
       names_[k].setColour(juce::Label::backgroundColourId, tok::carbon);
-      names_[k].setTooltip(juce::String::fromUTF8("Nom de la macro (double-clic pour renommer ; sauvegardé avec le preset)"));
-      names_[k].setTitle("Nom de la macro " + juce::String(k + 1));
+      names_[k].setTooltip(juce::String::fromUTF8("Macro name (double-click to rename; saved with the preset)"));
+      names_[k].setTitle("Macro name " + juce::String(k + 1));
       names_[k].onTextChange = [this, k] { ctx_.proc.setMacroName(k, names_[k].getText().toStdString()); };
       macroPlate_.addAndMakeVisible(names_[k]);
     }
@@ -244,9 +244,9 @@ class PerformanceView : public SpaceView {
     out_.setCaption("Output Gain");
     // EC-03 (CE-B2-05) : la mesure de crête n'est plus dessinée dans le canal du paramètre OUT GAIN ; elle est affichée
     // par l'afficheur PEAK (MEAS) adjacent, dans la même plaque (aucune réorganisation)
-    peak_.setTooltip(juce::String::fromUTF8("Crête échantillon de la sortie finale (L et R), par bloc ; maintien 1,5 s calculé par l'interface. "
-                                            "Rouge au-delà de 0 dBFS. Mesure, distincte du paramètre Output Gain."));
-    auto_.setTooltip(juce::String::fromUTF8("États publiés par le moteur : Drone, armements, autorisation d'exécution, transport."));
+    peak_.setTooltip(juce::String::fromUTF8("Sample peak of the final output (L and R), per block; 1.5 s hold computed by the interface. "
+                                            "Red above 0 dBFS. A measurement, distinct from the Output Gain parameter."));
+    auto_.setTooltip(juce::String::fromUTF8("States published by the engine: Drone, armings, execution authorization, transport."));
     wtPlate_.addAndMakeVisible(wx_);
     wtPlate_.addAndMakeVisible(wy_);
     wtPlate_.addAndMakeVisible(wz_);
@@ -270,7 +270,7 @@ class PerformanceView : public SpaceView {
     balInfo_.setTooltip(juce::String::fromUTF8(labels::fullName("perf.balance.note", nomen::kOut)));
     authorize_.onClick = [this] { ctx_.proc.authorizeAutonomy(); };
     authorize_.setIcon(ActionCell::Icon::Authorize);  // icône R1 (LAB-A02)
-    authorize_.setTooltip(juce::String::fromUTF8("États autonomes suspendus : autoriser leur exécution dans cette instance (action explicite)"));
+    authorize_.setTooltip(juce::String::fromUTF8("Autonomous states suspended: authorize their execution in this instance (explicit action)"));
     autoPlate_.addChildComponent(authorize_);
     for (auto* p : std::initializer_list<juce::Component*>{&wtPlate_, &fmPlate_, &corePlate_, &monitorPlate_, &autoPlate_, &macroPlate_, &balPlate_, &outPlate_})
       addAndMakeVisible(*p);
@@ -324,8 +324,8 @@ class PerformanceView : public SpaceView {
         fmPlate_.addAndMakeVisible(*fmFb_);
       }
       juce::String t = "INDEX    -> ";
-      t << (index != ParamId::Count ? juce::String(paramSpec(index).stableId) : juce::String::fromUTF8("aucune route FM interne (Engineering › FM Network)"));
-      t << "\nFEEDBACK -> " << (feedback != ParamId::Count ? juce::String(paramSpec(feedback).stableId) : juce::String::fromUTF8("pas d'auto-boucle sur la porteuse"));
+      t << (index != ParamId::Count ? juce::String(paramSpec(index).stableId) : juce::String::fromUTF8("no internal FM route (Engineering › FM Network)"));
+      t << "\nFEEDBACK -> " << (feedback != ParamId::Count ? juce::String(paramSpec(feedback).stableId) : juce::String::fromUTF8("no self-loop on the carrier"));
       fmInfo_.setText(t, juce::dontSendNotification);
       resized();
     }
@@ -366,21 +366,21 @@ class PerformanceView : public SpaceView {
     s << "Drone        " << droneState << "\n";
     s << armedKey.paddedRight(' ', 13) << na << (na ? "  (" + armed + ")" : juce::String()) << "\n";
     s << execKey.paddedRight(' ', 13) << execState << "  (source " << authSourceName(static_cast<AuthSource>(t.autonomySource.load())) << ")\n";
-    static const char* tn[] = {"jamais observé", "ARRÊT", "LECTURE"};
+    static const char* tn[] = {"never observed", "STOPPED", "PLAYING"};
     const juce::String transportKey = nomenclatureText("perf.auth.transport", nomen::kOut, "Transport");
     s << transportKey.paddedRight(' ', 13) << juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) << renderState;
     autoInfo_.setText(s, juce::dontSendNotification);  // texte conservé pour l'accessibilité (afficheur masqué)
     authorize_.setVisible(ctx_.proc.autonomySuspended());
     {  // Cybernetic HUD Autonomy (STATE) : mêmes données publiées que le texte 0.4.1, lignes séparées (TEL-05)
       sbd::r2::DisplayData a;
-      a.title = juce::String::fromUTF8("ÉTATS AUTONOMES");
-      a.source = juce::String::fromUTF8("télémétrie du moteur et registre (états publiés)");
+      a.title = juce::String::fromUTF8("AUTONOMOUS STATES");
+      a.source = juce::String::fromUTF8("engine telemetry and registry (published states)");
       const bool drone = ctx_.proc.drone();
       a.rows.push_back({"Drone", droneState, 0, drone ? (auth ? 2 : 1) : 0, tok::warn});
       a.rows.push_back({armedKey, juce::String(na), 0, na > 0 ? (auth ? 2 : 1) : 0, tok::warn});
       if (na > 0) a.rows.push_back({"Modules", armed, 1, -1, {}});
-      auto_.setTooltip(juce::String::fromUTF8("États publiés par le moteur : Drone, armements, autorisation d'exécution, transport.") +
-                       (na > 0 ? juce::String::fromUTF8("\nModules armés : ") + armed : juce::String()));
+      auto_.setTooltip(juce::String::fromUTF8("States published by the engine: Drone, armings, execution authorization, transport.") +
+                       (na > 0 ? juce::String::fromUTF8("\nArmed modules: ") + armed : juce::String()));
       a.rows.push_back({execKey, execState, 0, auth ? 2 : 0, auth ? tok::warn : tok::textDim});
       a.rows.push_back({"Source", juce::String(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))), 1, -1, {}});
       a.rows.push_back({transportKey, juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) + renderState, 1, -1, {}});
@@ -402,17 +402,17 @@ class PerformanceView : public SpaceView {
       p.title = "PEAK";
       p.measure = true;
       const float held = std::max(hold_[0], hold_[1]);  // afficheur compact : crête maintenue (CD-05), rouge au-delà de 0 dBFS
-      p.value = held > -119.0f ? juce::String(held, 1) : juce::String("-inf");
+      p.value = displayDbfs(held);  // nomenclature §6 : dBFS (mesure)
       p.unit = "dBFS";
       p.alert = held > 0.0f;
-      p.source = "sortie finale";  // détail dans l'infobulle
+      p.source = "final output";  // détail dans l'infobulle
       p.peakL = dl;
       p.peakR = dr;
       p.holdL = hold_[0];
       p.holdR = hold_[1];
       peak_.setData(std::move(p));
       juce::String o;  // compteurs de sûreté (mêmes données que 0.4.1)
-      o << "ELP " << static_cast<int>(t.elpHits.load()) << "  garde " << static_cast<int>(t.outputClampHits.load()) << "  lim. " << static_cast<int>(t.limiterHits.load());
+      o << "ELP " << static_cast<int>(t.elpHits.load()) << "  guard " << static_cast<int>(t.outputClampHits.load()) << "  lim. " << static_cast<int>(t.limiterHits.load());
       outInfo_.setText(o, juce::dontSendNotification);
       outInfo_.setColour(juce::Label::textColourId, t.elpHits.load() > 0 ? tok::alert : tok::textDim);
     }

@@ -174,3 +174,12 @@ Rapport : [B2-04/B2-04-P2P3-APPLICATION-REPORT.md](B2-04/B2-04-P2P3-APPLICATION-
 | **EC-28** | **Nouveau (arrêt ciblé Z-NAMES)** : SPECTRAL MUTATION (104,3 px) dépasse le champ R1 de 98 px des listes de type Z. Les 18 options gardent leur libellé de production et le gabarit R1. Soumis : DB2-13. Ouvert |
 | EC-22 | La BALANCE (PLASMA H) passe en gabarit R1 sans l'unité « bip » ; OUT GAIN à mesurer. Réévaluation à la mesure CE-B2-09 |
 
+## Mise à jour B2-04 étape 3 (M-1, 2026-11-28)
+
+Rapport : [B2-04/B2-04-M1-APPLICATION-REPORT.md](B2-04/B2-04-M1-APPLICATION-REPORT.md).
+
+| Écart | État |
+|---|---|
+| **EC-29** | **Nouveau (microcopie hors interface)** : textes produits par le moteur et le processeur, affichés en français (source d'autorisation, état des liaisons de modulation, messages d'état de la barre) ; `source/` et `plugin/` sous DSP FINAL LOCK. Options : table de traduction dans l'interface (recommandée, B2-05), traduction après levée du verrou, ou acceptation jusqu'à 0.5.x. Ouvert |
+| Complément M-1 | 79 littéraux français classés en anglais par l'outil d'inventaire, traduits selon le glossaire validé ; **à confirmer par le propriétaire** (B2-04-MICROCOPY-COMPLEMENT.csv) |
+

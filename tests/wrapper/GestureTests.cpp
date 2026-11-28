@@ -1146,7 +1146,8 @@ void runPlasmaDoubleClickContract() {
         Rig r(40, winW(z), winH(z));
         auto* c = setup(r);
         const auto t = c->getTooltip();
-        fail(t.contains(juce::String::fromUTF8("Alt+clic, Suppr ou menu : défaut")) && !t.contains(juce::String::fromUTF8("double-clic : défaut")), tag + " infobulle");
+        // B2-04 M-1 : infobulle traduite (critère inchangé : défaut par Alt+clic, Suppr ou menu ; jamais par double-clic)
+        fail(t.contains("Alt+click, Delete or menu: default") && !t.contains("double-click: default"), tag + " infobulle");
       }
     }
   // (7) instances multiples : un double-clic dans chaque instance, sondes indépendantes, aucune interférence

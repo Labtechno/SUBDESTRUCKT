@@ -62,8 +62,8 @@ class NetCell : public juce::Component {
       repaint();
     }
     toggle_.setButtonText(found_ ? nomenclatureText("eng.matrix.remove", nomen::kOut, juce::String::fromUTF8("− route")) : nomenclatureText("eng.matrix.add", nomen::kOut, "+ route"));
-    toggle_.setTooltip(found_ ? juce::String::fromUTF8("Retirer la route (transaction validée, Undo)") : juce::String::fromUTF8("Ajouter la route (classe causale B-T2 calculée, Undo)"));
-    depth_.setInactive(!found_, juce::String::fromUTF8("route absente : profondeur conservée sans effet"));
+    toggle_.setTooltip(found_ ? juce::String::fromUTF8("Remove the route (committed transaction, Undo)") : juce::String::fromUTF8("Add the route (B-T2 causal class computed, Undo)"));
+    depth_.setInactive(!found_, juce::String::fromUTF8("no route: depth kept, no effect"));
   }
   void resized() override {
     auto r = getLocalBounds();
@@ -145,7 +145,7 @@ class ModRow : public juce::Component {
   ModRow(UiContext& c, std::uint32_t id)
       : ctx_(c), id_(id), remove_(nomenclatureText("eng.mod.remove", nomen::kOut, "Retirer"), tok::alert), sel_(nomenclatureText("eng.mod.curve", nomen::kOut, "Courbe"), tok::mod) {
     for (int s = 1; s < kNumModSources; ++s) src_.addItem(modSourceLabel(static_cast<ModSource>(s)), s);
-    via_.addItem("(aucun)", 1);
+    via_.addItem("(none)", 1);
     for (int s = 1; s < kNumModSources; ++s) via_.addItem(modSourceLabel(static_cast<ModSource>(s)), s + 1);
     for (int k = 0; k < static_cast<int>(ModCurve::Count); ++k) curve_.addItem(modCurveName(static_cast<ModCurve>(k)), k + 1);
     rate_.addItem("Control", 1);
@@ -158,9 +158,9 @@ class ModRow : public juce::Component {
     on_.setButtonText(nomenclatureText("eng.mod.active", nomen::kOut, "actif"));
     src_.setTitle("Source");
     via_.setTitle("Via");
-    curve_.setTitle("Courbe");
-    rate_.setTitle("Cadence");
-    depth_.setTitle("Profondeur");
+    curve_.setTitle("Curve");
+    rate_.setTitle("Rate");
+    depth_.setTitle("Depth");
     auto commit = [this] { push(); };
     src_.onChange = commit;
     via_.onChange = commit;
@@ -192,7 +192,7 @@ class ModRow : public juce::Component {
     if (!depth_.isMouseButtonDown()) depth_.setValue(r.depth, juce::dontSendNotification);
     on_.setToggleState(r.enabled, juce::dontSendNotification);
     dest_.setButtonText(juce::String::fromUTF8("› ") + paramSpec(r.dest).name);
-    dest_.setTooltip(juce::String(paramSpec(r.dest).stableId) + juce::String::fromUTF8(" — ouvrir dans l'Inspector"));
+    dest_.setTooltip(juce::String(paramSpec(r.dest).stableId) + juce::String::fromUTF8(" — open in the Inspector"));
     status_.setText("#" + juce::String(static_cast<int>(r.id)) + "  " + modInactiveText(st), juce::dontSendNotification);
     status_.setColour(juce::Label::textColourId, st == ModInactive::Active ? tok::textDim : tok::warn);
     updating_ = false;
@@ -244,7 +244,7 @@ class ModMatrixPage : public juce::Component {
  public:
   explicit ModMatrixPage(UiContext& c)
       : ctx_(c), add_(nomenclatureText("eng.mod.add", nomen::kOut, "Ajouter"), tok::mod), fromInspector_(nomenclatureText("eng.mod.from", nomen::kOut, "= Inspector"), tok::mod),
-        curveEd_("COURBE CUSTOM DE LA ROUTE", tok::mod, false) {
+        curveEd_("ROUTE CUSTOM CURVE", tok::mod, false) {
     for (int s = 1; s < kNumModSources; ++s) src_.addItem(modSourceLabel(static_cast<ModSource>(s)), s);
     src_.setSelectedId(static_cast<int>(ModSource::Lfo1));
     for (int i = 0; i < kNumParams; ++i)
@@ -315,8 +315,8 @@ class ModMatrixPage : public juce::Component {
         if (row->id() == m.routes[k].id) row->set(m.routes[k], st[k]);
       if (m.routes[k].id == curveRoute_) curveEd_.setPoints(m.routes[k].numPoints, m.routes[k].px.data(), m.routes[k].py.data());
     }
-    summary_.setText(juce::String::fromUTF8("MATRICE GLOBALE  ") + juce::String(static_cast<int>(m.routes.size())) + juce::String::fromUTF8("/64 liens (macros comprises)  ·  audio-rate actifs ") +
-                         juce::String(audio) + juce::String::fromUTF8("/16  ·  routes spécialisées FM/CROSS : FM Network / Cross Network (distinctes)"),
+    summary_.setText(juce::String::fromUTF8("GLOBAL MATRIX  ") + juce::String(static_cast<int>(m.routes.size())) + juce::String::fromUTF8("/64 links (macros included)  ·  active audio-rate ") +
+                         juce::String(audio) + juce::String::fromUTF8("/16  ·  specialised FM/CROSS routes: FM Network / Cross Network (separate)"),
                      juce::dontSendNotification);
   }
   void layoutRows() {
@@ -366,9 +366,9 @@ class WaveEditor : public juce::Component {
     styled(info_, 10.5f, true, tok::textDim);
     wave_.setSliderStyle(juce::Slider::LinearHorizontal);
     wave_.setTextBoxStyle(juce::Slider::TextBoxLeft, false, 48, 18);
-    wave_.setTitle("Forme");
+    wave_.setTitle("Shape");
     wave_.onValueChange = [this] { loadWave(); };
-    apply_.setTooltip(juce::String::fromUTF8("Remplace la forme sélectionnée dans une copie de la banque (nouvelle banque, annulable)"));
+    apply_.setTooltip(juce::String::fromUTF8("Replaces the selected shape in a copy of the bank (new bank, undoable)"));
     apply_.onClick = [this] {
       std::vector<std::pair<double, double>> pts;
       for (int i = 0; i < kPoints; ++i) pts.emplace_back(static_cast<double>(i) / kPoints, pts_[static_cast<size_t>(i)]);
@@ -386,16 +386,16 @@ class WaveEditor : public juce::Component {
       s->setTextBoxStyle(juce::Slider::TextBoxRight, false, 48, 18);
     }
     seed_.setRange(0, 999, 1);
-    seed_.setTitle("Graine");
+    seed_.setTitle("Seed");
     amount_.setRange(0.0, 1.0, 0.01);
     amount_.setValue(0.6);
-    amount_.setTitle(juce::String::fromUTF8("Intensité"));
+    amount_.setTitle(juce::String::fromUTF8("Intensity"));
     gen_.onClick = [this] {
       const int g = grid_.getSelectedId();
       const int nx = g == 3 ? 64 : 16, ny = g == 1 ? 1 : (g == 2 ? 4 : 16);
       ctx_.proc.generateBank(static_cast<WtProcedure>(proc_.getSelectedId() - 1), nx, ny, static_cast<std::uint64_t>(seed_.getValue()), amount_.getValue());
     };
-    name_.setTextToShowWhenEmpty("nom de la banque", tok::textMute);
+    name_.setTextToShowWhenEmpty("bank name", tok::textMute);
     saveLib_.onClick = [this] {
       ctx_.proc.saveBankToLibrary(name_.getText().toStdString());
       libCount_ = -1;
@@ -429,7 +429,7 @@ class WaveEditor : public juce::Component {
     }
     if (bank_)
       info_.setText(juce::String(bank_->name()) + "  " + juce::String(bank_->nx()) + " x " + juce::String(bank_->ny()) + "  |  " + juce::String(bankId_) +
-                        juce::String::fromUTF8("  |  bibliothèque : ") + juce::String(libCount_) + " fichier(s)",
+                        juce::String::fromUTF8("  |  library: ") + juce::String(libCount_) + " file(s)",
                     juce::dontSendNotification);
   }
   void paint(juce::Graphics& g) override {
@@ -461,7 +461,7 @@ class WaveEditor : public juce::Component {
     g.strokePath(q, juce::PathStrokeType(2.0f));
     g.setColour(tok::textDim);
     g.setFont(uiFont(10.0f));
-    g.drawText(juce::String::fromUTF8("dessiner à la souris  (forme ") + juce::String(static_cast<int>(wave_.getValue())) + ")", a.reduced(8.0f).toNearestInt(), juce::Justification::topLeft);
+    g.drawText(juce::String::fromUTF8("draw with the mouse  (shape ") + juce::String(static_cast<int>(wave_.getValue())) + ")", a.reduced(8.0f).toNearestInt(), juce::Justification::topLeft);
   }
   void mouseDown(const juce::MouseEvent& e) override {
     last_ = -1;
@@ -565,14 +565,14 @@ class EngineeringView : public SpaceView {
     // réseaux
     for (int k = 0; k < kNumFmTopologies; ++k) topo_.addItem(fmTopologyName(k), k + 1);
     topo_.setTextWhenNothingSelected(nomenclatureText("eng.fm.topology", nomen::kOut, juce::String::fromUTF8("Topologie FM préréglée…")));
-    topo_.setTitle(juce::String::fromUTF8("Topologie FM préréglée"));
+    topo_.setTitle(juce::String::fromUTF8("Preset FM topology"));
     topo_.onChange = [this] {
       if (topo_.getSelectedId() > 0) ctx_.proc.applyFmTopology(topo_.getSelectedId() - 1);
       topo_.setSelectedId(0, juce::dontSendNotification);
     };
     styled(netInfo_, 10.0f, false, tok::textDim);
-    netInfo_.setText(juce::String::fromUTF8("Classe causale B-T2 sticky (lecture seule) : I = Immediate, D = Delayed (T2). Création/retrait = transaction validée hors RT (Undo). "
-                                            "Une profondeur de route absente est conservée, sans effet."),
+    netInfo_.setText(juce::String::fromUTF8("Sticky B-T2 causal class (read-only): I = Immediate, D = Delayed (T2). Add/remove = committed transaction outside RT (Undo). "
+                                            "A depth without a route is kept, with no effect."),
                      juce::dontSendNotification);
     fmVp_.setViewedComponent(&fmGrid_, false);
     crossContent_.addAndMakeVisible(crossFwd_);
@@ -581,23 +581,23 @@ class EngineeringView : public SpaceView {
     // banques
     for (int cl : {256, 512, 1024, 2048, 4096}) cycle_.addItem("cycle " + juce::String(cl), cl);
     cycle_.setSelectedId(2048);
-    cycle_.setTitle(juce::String::fromUTF8("Longueur de cycle à l'import"));
+    cycle_.setTitle(juce::String::fromUTF8("Cycle length on import"));
     import_.onClick = [this] {
-      chooser_ = std::make_unique<juce::FileChooser>("Importer une banque WAV", juce::File(), "*.wav");
+      chooser_ = std::make_unique<juce::FileChooser>("Import a WAV bank", juce::File(), "*.wav");
       chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fc) {
         if (fc.getResult() != juce::File()) ctx_.proc.importBankWav(fc.getResult().getFullPathName().toStdString(), cycle_.getSelectedId());
       });
     };
     export_.onClick = [this] {
-      chooser_ = std::make_unique<juce::FileChooser>("Exporter la banque active", juce::File(), "*.wav");
+      chooser_ = std::make_unique<juce::FileChooser>("Export the active bank", juce::File(), "*.wav");
       chooser_->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles, [this](const juce::FileChooser& fc) {
         if (fc.getResult() != juce::File()) ctx_.proc.exportBankWav(fc.getResult().withFileExtension("wav").getFullPathName().toStdString());
       });
     };
     styled(banks_, 10.5f);
     // voix / accordage
-    voice_.panel.setGroups({{"Voix", range(ParamId::VoiceMode, ParamId::BendDown)}, {"Accordage", {ParamId::TuneA4, ParamId::TuneScale}},
-                            {juce::String::fromUTF8("Micro-accordage (classes de hauteur, ct)"), range(ParamId::TunePc0, ParamId::TunePc11)}});
+    voice_.panel.setGroups({{"Voice", range(ParamId::VoiceMode, ParamId::BendDown)}, {"Tuning", {ParamId::TuneA4, ParamId::TuneScale}},
+                            {juce::String::fromUTF8("Micro-tuning (pitch classes, ct)"), range(ParamId::TunePc0, ParamId::TunePc11)}});
     // presets / état
     presets_.setTitle("Presets");
     load_.onClick = [this] {
@@ -611,7 +611,7 @@ class EngineeringView : public SpaceView {
       if (k >= 0 && k < static_cast<int>(list.size())) ctx_.proc.setPresetFavorite(list[static_cast<size_t>(k)], !list[static_cast<size_t>(k)].favorite);
       refreshPresets();
     };
-    saveName_.setTextToShowWhenEmpty("nom du preset", tok::textMute);
+    saveName_.setTextToShowWhenEmpty("preset name", tok::textMute);
     saveTags_.setTextToShowWhenEmpty(nomenclatureText("eng.state.tags", nomen::kOut, juce::String::fromUTF8("tags (séparés par des virgules)")), tok::textMute);
     save_.onClick = [this] {
       std::vector<std::string> tags;
@@ -622,17 +622,17 @@ class EngineeringView : public SpaceView {
       refreshPresets();
     };
     restore_.onUserToggle = [this](bool on) { ctx_.proc.setDroneRestore(on); };
-    restore_.setTooltip(juce::String::fromUTF8("Préférence d'instance : restaure la CONFIGURATION du Drone, jamais son exécution (autorisation requise)"));
+    restore_.setTooltip(juce::String::fromUTF8("Instance preference: restores the Drone CONFIGURATION, never its execution (authorization required)"));
     styled(state_, 10.5f);
     // randomizer
     for (int p = 0; p < 4; ++p) profile_.addItem(randomProfileName(static_cast<RandomProfile>(p)), p + 1);
     profile_.setSelectedId(2);
-    profile_.setTitle("Profil");
+    profile_.setTitle("Profile");
     intensity_.setSliderStyle(juce::Slider::LinearHorizontal);
     intensity_.setRange(0.0, 1.0, 0.01);
     intensity_.setValue(0.5);
     intensity_.setTextBoxStyle(juce::Slider::TextBoxRight, false, 50, 18);
-    intensity_.setTitle(juce::String::fromUTF8("Intensité"));
+    intensity_.setTitle(juce::String::fromUTF8("Intensity"));
     for (int f = 0; f < static_cast<int>(RandomFamily::Count); ++f) {
       fam_[f].setButtonText(randomFamilyName(static_cast<RandomFamily>(f)));
       fam_[f].setToggleState(ctx_.random.families[static_cast<size_t>(f)], juce::dontSendNotification);
@@ -646,7 +646,7 @@ class EngineeringView : public SpaceView {
     evoRate_.setRange(0.01, 2.0, 0.01);
     evoRate_.setValue(0.2);
     evoRate_.setTextBoxStyle(juce::Slider::TextBoxRight, false, 50, 18);
-    evoRate_.setTitle("Cadence Evolve (Hz)");
+    evoRate_.setTitle("Evolve rate (Hz)");
     evoStart_.onClick = [this] {
       ctx_.proc.evolveStart(options(), evoMode_.getSelectedId() == 2 ? EvolveMode::Drift : EvolveMode::Anchored, static_cast<float>(evoRate_.getValue()));
     };
@@ -738,7 +738,7 @@ class EngineeringView : public SpaceView {
     int k = 1;
     for (const auto& p : ctx_.proc.presets()) {
       juce::String n = p.name;
-      if (p.factory) n << juce::String::fromUTF8("  [usine]");
+      if (p.factory) n << juce::String::fromUTF8("  [factory]");
       if (p.favorite) n << juce::String::fromUTF8("  *");
       if (!p.tags.empty()) {
         juce::StringArray t;
@@ -769,40 +769,40 @@ class EngineeringView : public SpaceView {
     }
     if (tab_ == 2) modPage_.rebuild(false);
     if (tab_ == 3) {
-      juce::String t = juce::String::fromUTF8("BANQUES (immuables, partagées, Copy-on-Write)\n\n");
+      juce::String t = juce::String::fromUTF8("BANKS (immutable, shared, copy-on-write)\n\n");
       const auto cur = ctx_.proc.currentBank();
       std::vector<std::string> all = FactoryBanks::ids();
       for (const auto& u : UserBanks::ids()) all.push_back(u);
       for (const auto& id : all) {
         auto b = resolveBank(id);
         t << (id == cur ? "> " : "  ") << juce::String(id).substring(0, 22).paddedRight(' ', 23) << juce::String(b->name()).substring(0, 16).paddedRight(' ', 17) << juce::String(b->nx())
-          << "x" << juce::String(b->ny()) << "  " << juce::String(b->memoryBytes() / 1024) << " Kio" << (b->precise() ? juce::String::fromUTF8("  (double, réf. b5)") : juce::String()) << "\n";
+          << "x" << juce::String(b->ny()) << "  " << juce::String(b->memoryBytes() / 1024) << " KiB" << (b->precise() ? juce::String::fromUTF8("  (double, ref. b5)") : juce::String()) << "\n";
       }
-      t << juce::String::fromUTF8("\nImport : cycles de N échantillons, jusqu'à 64 x 16 formes, identifiant SHA-256 ;\nla banque est intégrée à l'état du projet et aux presets.");
+      t << juce::String::fromUTF8("\nImport: cycles of N samples, up to 64 x 16 shapes, SHA-256 identifier;\nthe bank is embedded in the project state and in presets.");
       banks_.setText(t, juce::dontSendNotification);
       waveEd_.refresh();
     }
     if (tab_ == 5) {
       const auto s = ctx_.proc.snapshotState();
       juce::String t;
-      t << "preset   " << ctx_.proc.presetName() << (ctx_.proc.dirty() ? juce::String::fromUTF8("  (modifié)") : juce::String()) << "\n";
-      t << juce::String::fromUTF8("graine   ") << juce::String::toHexString(static_cast<juce::int64>(s.seed)) << "\n";
-      t << "compteurs Randomize/Mutate/Evolve  " << juce::String(static_cast<juce::int64>(s.streamCounters[0])) << " / " << juce::String(static_cast<juce::int64>(s.streamCounters[1])) << " / "
+      t << "preset   " << ctx_.proc.presetName() << (ctx_.proc.dirty() ? juce::String::fromUTF8("  (modified)") : juce::String()) << "\n";
+      t << juce::String::fromUTF8("seed     ") << juce::String::toHexString(static_cast<juce::int64>(s.seed)) << "\n";
+      t << "Randomize/Mutate/Evolve counters  " << juce::String(static_cast<juce::int64>(s.streamCounters[0])) << " / " << juce::String(static_cast<juce::int64>(s.streamCounters[1])) << " / "
         << juce::String(static_cast<juce::int64>(s.streamCounters[2])) << "\n";
       t << "Undo  " << (ctx_.proc.canUndo() ? juce::String(ctx_.proc.undoLabel()) : juce::String("-")) << "\nRedo  " << (ctx_.proc.canRedo() ? juce::String(ctx_.proc.redoLabel()) : juce::String("-")) << "\n";
-      t << juce::String::fromUTF8("répertoire  ") << ctx_.proc.presetDirectory() << "\n";
-      t << juce::String::fromUTF8("Format d'état : version 4 (inchangé) ; préférences d'interface (espace, zoom, Inspector) non sauvegardées dans l'état sonore.");
+      t << juce::String::fromUTF8("folder  ") << ctx_.proc.presetDirectory() << "\n";
+      t << juce::String::fromUTF8("State format: version 4 (unchanged); interface preferences (space, zoom, Inspector) are not saved in the sound state.");
       state_.setText(t, juce::dontSendNotification);
       restore_.setToggleState(ctx_.proc.droneRestore(), juce::dontSendNotification);
       restore_.setCellState(ctx_.proc.droneRestore() ? CellState::Active : CellState::Off);
     }
     if (tab_ == 6) {
       juce::String t;
-      t << "verrous : " << static_cast<int>(ctx_.random.locks.size()) << juce::String::fromUTF8(" paramètre(s) (Inspector › Verrou Randomize)");
+      t << "locks: " << static_cast<int>(ctx_.random.locks.size()) << juce::String::fromUTF8(" parameter(s) (Inspector › Randomize lock)");
       int n = 0;
       for (auto id : ctx_.random.locks)
         if (n++ < 12) t << "\n  " << paramSpec(id).stableId;
-      t << "\nEvolve : " << (ctx_.proc.evolveRunning() ? juce::String::fromUTF8("EN COURS (couche temporaire, Base inchangée)") : juce::String::fromUTF8("arrêté"));
+      t << "\nEvolve: " << (ctx_.proc.evolveRunning() ? juce::String::fromUTF8("RUNNING (temporary layer, Base unchanged)") : juce::String::fromUTF8("stopped"));
       rndInfo_.setText(t, juce::dontSendNotification);
     }
     if (tab_ == 7) refreshLearn();
@@ -813,14 +813,14 @@ class EngineeringView : public SpaceView {
         ctx_.proc.collectCaptures(0x3Fu);
       }
       static const char* sn[6] = {"WT1", "WT2", "FM1", "FM2", "GL1", "GL2"};
-      juce::String t = juce::String::fromUTF8("CAPTURES R2 (contenu créatif, sauvegardé avec le preset et le projet ; appliquées seulement si l'emplacement est armé ET autorisé)\n\n");
+      juce::String t = juce::String::fromUTF8("R2 CAPTURES (creative content, saved with the preset and the project; applied only if the slot is armed AND authorized)\n\n");
       const auto caps = ctx_.proc.captures();
-      if (caps.empty()) t << juce::String::fromUTF8("  aucune capture\n");
+      if (caps.empty()) t << juce::String::fromUTF8("  no capture\n");
       for (const auto& c : caps)
-        t << "  " << sn[juce::jlimit(0, 5, c.slot)] << "  " << (c.kind == 0 ? "D2 audio  " : "S2 spectre") << "  " << juce::String(c.sampleRate, 0) << " Hz  " << c.frames
-          << (c.kind == 0 ? " trames" : " bins") << "  " << juce::String(static_cast<int>(c.data.size() * sizeof(float) / 1024)) << " Kio\n";
-      t << juce::String::fromUTF8("\nACTIFS\n  banque active  ") << ctx_.proc.currentBank() << "\n  banques utilisateur  " << static_cast<int>(UserBanks::ids().size())
-        << juce::String::fromUTF8("\n  bibliothèque .sdwt  ") << static_cast<int>(ctx_.proc.bankLibrary().size()) << " fichier(s)";
+        t << "  " << sn[juce::jlimit(0, 5, c.slot)] << "  " << (c.kind == 0 ? "D2 audio  " : "S2 spectrum") << "  " << juce::String(c.sampleRate, 0) << " Hz  " << c.frames
+          << (c.kind == 0 ? " frames" : " bins") << "  " << juce::String(static_cast<int>(c.data.size() * sizeof(float) / 1024)) << " KiB\n";
+      t << juce::String::fromUTF8("\nASSETS\n  active bank  ") << ctx_.proc.currentBank() << "\n  user banks  " << static_cast<int>(UserBanks::ids().size())
+        << juce::String::fromUTF8("\n  .sdwt library  ") << static_cast<int>(ctx_.proc.bankLibrary().size()) << " file(s)";
       caps_.setText(t, juce::dontSendNotification);
     }
   }
@@ -835,7 +835,7 @@ class EngineeringView : public SpaceView {
       int y = 0;
       for (int cc : ccs) {
         auto row = std::make_unique<ActionCell>("CC" + juce::String(cc) + juce::String::fromUTF8("  ›  ") + paramSpec(ml.ccToParam[static_cast<size_t>(cc)]).name +
-                                                    "  (" + paramSpec(ml.ccToParam[static_cast<size_t>(cc)]).stableId + juce::String::fromUTF8(")   — retirer"),
+                                                    "  (" + paramSpec(ml.ccToParam[static_cast<size_t>(cc)]).stableId + juce::String::fromUTF8(")   — remove"),
                                                 tok::mod);
         row->onClick = [this, cc] { ctx_.proc.clearMidiLearn(cc); };
         row->setBounds(0, y, 620, 28);
@@ -846,11 +846,11 @@ class EngineeringView : public SpaceView {
       learnList_.setSize(640, std::max(40, y));
     }
     const int tgt = ctx_.proc.midiLearnTarget();
-    juce::String t = juce::String::fromUTF8("MIDI Learn : correspondance GLOBALE propre à l'utilisateur, jamais dans un preset ; CC réservés exclus ; armements autonomes non apprenables.\n");
+    juce::String t = juce::String::fromUTF8("MIDI Learn: GLOBAL per-user mapping, never stored in a preset; reserved CCs excluded; autonomous armings cannot be learned.\n");
     t << juce::String::fromUTF8("Inspector : ") << paramSpec(ctx_.inspected).name << " (" << paramSpec(ctx_.inspected).stableId << ")"
-      << (MidiLearnMap::learnableParam(idx(ctx_.inspected)) ? "" : juce::String::fromUTF8("  — non apprenable")) << "\n";
-    t << "Apprentissage : " << (tgt >= 0 ? juce::String::fromUTF8("en attente d'un CC pour ") + paramSpec(tgt).stableId : juce::String("inactif")) << "\n"
-      << static_cast<int>(ccs.size()) << juce::String::fromUTF8(" affectation(s)");
+      << (MidiLearnMap::learnableParam(idx(ctx_.inspected)) ? "" : juce::String::fromUTF8("  — not learnable")) << "\n";
+    t << "Learning: " << (tgt >= 0 ? juce::String::fromUTF8("waiting for a CC for ") + paramSpec(tgt).stableId : juce::String("inactif")) << "\n"
+      << static_cast<int>(ccs.size()) << juce::String::fromUTF8(" assignment(s)");
     learnInfo_.setText(t, juce::dontSendNotification);
     learnSel_.setEnabled(MidiLearnMap::learnableParam(idx(ctx_.inspected)));
   }
@@ -859,57 +859,57 @@ class EngineeringView : public SpaceView {
     const auto& st = ctx_.proc.engine().setup();
     juce::String d;
     d << "build " << SUBDESTRUCKT_BUILD_ID << "  commit " << juce::String(SUBDESTRUCKT_COMMIT).substring(0, 12) << "\n\n";
-    d << juce::String::fromUTF8("Fs hôte        ") << juce::String(t.hostRate.load(), 0) << " Hz\nQuality        " << qualityName(static_cast<Quality>(t.quality.load()))
-      << "\nK              " << t.oversampling.load() << "\nFs moteur      " << juce::String(t.engineRate.load(), 0) << " Hz\nT2 (D)         " << juce::String(t.delaySamples.load(), 4)
-      << juce::String::fromUTF8(" éch. moteur  ") << (t.delayInteger.load() ? juce::String("entier exact") : "Thiran1 a=" + juce::String(t.thiranCoefficient.load(), 6))
-      << juce::String::fromUTF8("\nlatence hôte   ") << ctx_.proc.getLatencySamples() << juce::String::fromUTF8(" éch. (décimation ") << st.decimatorLatency << ")\ncharge CPU     "
-      << juce::String(100.0 * t.cpuLoad.load(), 1) << " % du bloc (dernier bloc, machine courante)\n\n";
-    d << juce::String::fromUTF8("SÛRETÉ\nnon-finis      ") << static_cast<int>(t.nonFiniteResets.load()) << "\ngarde +30 dBFS " << static_cast<int>(t.outputClampHits.load()) << "\nborne PM       "
-      << static_cast<int>(t.pmClampHits.load()) << "\nlimiteur       " << static_cast<int>(t.limiterHits.load()) << "\nELP +24 dBFS   " << static_cast<int>(t.elpHits.load())
-      << juce::String::fromUTF8("\névénements perdus ") << static_cast<int>(t.droppedEvents.load()) << "\nPanic          " << static_cast<int>(t.panics.load()) << "\n\nmessage : " << ctx_.proc.lastMessage();
-    static const char* tn[] = {"jamais observé", "ARRÊT", "LECTURE"};
+    d << juce::String::fromUTF8("host Fs        ") << juce::String(t.hostRate.load(), 0) << " Hz\nQuality        " << qualityName(static_cast<Quality>(t.quality.load()))
+      << "\nK              " << t.oversampling.load() << "\nengine Fs      " << juce::String(t.engineRate.load(), 0) << " Hz\nT2 (D)         " << juce::String(t.delaySamples.load(), 4)
+      << juce::String::fromUTF8(" engine samples  ") << (t.delayInteger.load() ? juce::String("entier exact") : "Thiran1 a=" + juce::String(t.thiranCoefficient.load(), 6))
+      << juce::String::fromUTF8("\nhost latency   ") << ctx_.proc.getLatencySamples() << juce::String::fromUTF8(" samples (decimation ") << st.decimatorLatency << ")\nCPU load       "
+      << juce::String(100.0 * t.cpuLoad.load(), 1) << " % of block (last block, this machine)\n\n";
+    d << juce::String::fromUTF8("SAFETY\nnon-finite     ") << static_cast<int>(t.nonFiniteResets.load()) << "\nguard +30 dBFS " << static_cast<int>(t.outputClampHits.load()) << "\nPM bound       "
+      << static_cast<int>(t.pmClampHits.load()) << "\nlimiter        " << static_cast<int>(t.limiterHits.load()) << "\nELP +24 dBFS   " << static_cast<int>(t.elpHits.load())
+      << juce::String::fromUTF8("\ndropped events   ") << static_cast<int>(t.droppedEvents.load()) << "\nPanic          " << static_cast<int>(t.panics.load()) << "\n\nmessage: " << ctx_.proc.lastMessage();
+    static const char* tn[] = {"never observed", "STOPPED", "PLAYING"};
     const int ts = juce::jlimit(0, 2, t.transportState.load());
     // états P1 du référentiel (state.authorized : « autorisée / accordée », state.render : « hors temps réel ») ; le reste
     // de la ligne suit M-1
     const juce::String granted = nomenclatureText("state.authorized", nomen::kState, juce::String::fromUTF8("accordée"));
     const juce::String render = t.offline.load() ? "  " + nomenclatureText("state.render", nomen::kState, juce::String::fromUTF8("hors temps réel (transport)")) : juce::String();
-    d << "\n\nAUTORISATION   " << (t.autonomyAuthorized.load() ? granted : juce::String::fromUTF8("retirée")) << " (source "
-      << authSourceName(static_cast<AuthSource>(t.autonomySource.load())) << ")" << (t.autonomyLatched.load() ? "  verrou Panic" : "") << "\ntransport      " << juce::String::fromUTF8(tn[ts])
-      << render << "\nautorisations  " << static_cast<int>(t.authGrants.load()) << juce::String::fromUTF8("  révocations ")
-      << static_cast<int>(t.authRevocations.load()) << juce::String::fromUTF8("  génération ") << static_cast<int>(t.authGeneration.load()) << "  journal perdu " << static_cast<int>(t.taDropped.load())
-      << "\njournal fichier : " << juce::String(SubdestrucktProcessor::taFlagPath()) << juce::String::fromUTF8(" (présent = actif)");
+    d << "\n\nAUTHORIZATION  " << (t.autonomyAuthorized.load() ? granted : juce::String::fromUTF8("withdrawn")) << " (source "
+      << authSourceName(static_cast<AuthSource>(t.autonomySource.load())) << ")" << (t.autonomyLatched.load() ? "  Panic latch" : "") << "\ntransport      " << juce::String::fromUTF8(tn[ts])
+      << render << "\nauthorizations " << static_cast<int>(t.authGrants.load()) << juce::String::fromUTF8("  revocations ")
+      << static_cast<int>(t.authRevocations.load()) << juce::String::fromUTF8("  generation ") << static_cast<int>(t.authGeneration.load()) << "  log dropped " << static_cast<int>(t.taDropped.load())
+      << "\nfile log: " << juce::String(SubdestrucktProcessor::taFlagPath()) << juce::String::fromUTF8(" (present = active)");
     const auto ev = ctx_.proc.taRecentEvents();
     for (size_t i = ev.size() > 8 ? ev.size() - 8 : 0; i < ev.size(); ++i) d << "\n  " << juce::String(ev[i]);
     diag_.setText(d, juce::dontSendNotification);  // texte conservé (accessibilité, copie) ; affichage : HUD Diagnostic
     sbd::r2::DisplayData h;
     h.title = "DIAGNOSTICS";
-    h.source = juce::String::fromUTF8("télémétrie du moteur (compteurs cumulés, dernier bloc), configuration de l'instance");
+    h.source = juce::String::fromUTF8("engine telemetry (cumulative counters, last block), instance configuration");
     const auto row = [&h](const juce::String& k, const juce::String& v, int level = 0, int led = -1, juce::Colour c = {}) { h.rows.push_back({k, v, level, led, c}); };
     const auto counter = [&](const juce::String& k, int v) { row(k, juce::String(v), 0, v > 0 ? 2 : 0, v > 0 ? tok::alert : tok::textDim); };
     row("Build", juce::String(SUBDESTRUCKT_BUILD_ID) + "  commit " + juce::String(SUBDESTRUCKT_COMMIT).substring(0, 12));
-    row(juce::String::fromUTF8("Fs hôte / moteur"), juce::String(t.hostRate.load(), 0) + " Hz / " + juce::String(t.engineRate.load(), 0) + " Hz  (K " +
+    row(juce::String::fromUTF8("host / engine Fs"), juce::String(t.hostRate.load(), 0) + " Hz / " + juce::String(t.engineRate.load(), 0) + " Hz  (K " +
                                                         juce::String(t.oversampling.load()) + ", " + qualityName(static_cast<Quality>(t.quality.load())) + ")");
-    row("T2 (D)", juce::String(t.delaySamples.load(), 4) + juce::String::fromUTF8(" éch. moteur  ") +
+    row("T2 (D)", juce::String(t.delaySamples.load(), 4) + juce::String::fromUTF8(" engine samples  ") +
                       (t.delayInteger.load() ? juce::String("entier exact") : "Thiran1 a=" + juce::String(t.thiranCoefficient.load(), 6)));
-    row(juce::String::fromUTF8("Latence hôte"), juce::String(ctx_.proc.getLatencySamples()) + juce::String::fromUTF8(" éch. (décimation ") +
+    row(juce::String::fromUTF8("Host latency"), juce::String(ctx_.proc.getLatencySamples()) + juce::String::fromUTF8(" samples (decimation ") +
                                                     juce::String(st.decimatorLatency) + ")");
-    row("CPU", juce::String(100.0 * t.cpuLoad.load(), 1) + juce::String::fromUTF8(" % du bloc (dernier bloc, machine courante)"));
-    counter("Non-finis", static_cast<int>(t.nonFiniteResets.load()));
-    counter("Garde +30 dBFS", static_cast<int>(t.outputClampHits.load()));
-    counter("Borne PM", static_cast<int>(t.pmClampHits.load()));
-    counter("Limiteur", static_cast<int>(t.limiterHits.load()));
+    row("CPU", juce::String(100.0 * t.cpuLoad.load(), 1) + juce::String::fromUTF8(" % of block (last block, this machine)"));
+    counter("Non-finite", static_cast<int>(t.nonFiniteResets.load()));
+    counter("Guard +30 dBFS", static_cast<int>(t.outputClampHits.load()));
+    counter("PM bound", static_cast<int>(t.pmClampHits.load()));
+    counter("Limiter", static_cast<int>(t.limiterHits.load()));
     counter("ELP +24 dBFS", static_cast<int>(t.elpHits.load()));
-    counter(juce::String::fromUTF8("Événements perdus"), static_cast<int>(t.droppedEvents.load()));
+    counter(juce::String::fromUTF8("Dropped events"), static_cast<int>(t.droppedEvents.load()));
     counter("Panic", static_cast<int>(t.panics.load()));
-    row("Autorisation", (t.autonomyAuthorized.load() ? granted : juce::String::fromUTF8("retirée")) + " (source " +
-                            authSourceName(static_cast<AuthSource>(t.autonomySource.load())) + ")" + (t.autonomyLatched.load() ? "  verrou Panic" : ""),
+    row("Authorization", (t.autonomyAuthorized.load() ? granted : juce::String::fromUTF8("withdrawn")) + " (source " +
+                            authSourceName(static_cast<AuthSource>(t.autonomySource.load())) + ")" + (t.autonomyLatched.load() ? "  Panic latch" : ""),
         0, t.autonomyAuthorized.load() ? 2 : 0, tok::warn);
     row("Transport", juce::String::fromUTF8(tn[ts]) + render);
-    row("Journal TA", juce::String(static_cast<int>(t.authGrants.load())) + juce::String::fromUTF8(" autorisations, ") + juce::String(static_cast<int>(t.authRevocations.load())) +
-                          juce::String::fromUTF8(" révocations, génération ") + juce::String(static_cast<int>(t.authGeneration.load())) + ", perdus " +
+    row("TA log", juce::String(static_cast<int>(t.authGrants.load())) + juce::String::fromUTF8(" authorizations, ") + juce::String(static_cast<int>(t.authRevocations.load())) +
+                          juce::String::fromUTF8(" revocations, generation ") + juce::String(static_cast<int>(t.authGeneration.load())) + ", dropped " +
                           juce::String(static_cast<int>(t.taDropped.load())));
     row("Message", ctx_.proc.lastMessage(), 1);
-    for (size_t i = ev.size() > 6 ? ev.size() - 6 : 0; i < ev.size(); ++i) row(juce::String::fromUTF8("événement"), juce::String(ev[i]), 1);
+    for (size_t i = ev.size() > 6 ? ev.size() - 6 : 0; i < ev.size(); ++i) row(juce::String::fromUTF8("event"), juce::String(ev[i]), 1);
     diagHud_.setData(std::move(h));
   }
   void resized() override {

@@ -11,9 +11,9 @@
 namespace sbd::ui {
 
 ScopeView::ScopeView(SubdestrucktProcessor& p) : proc_(p) {
-  setTooltip(juce::String::fromUTF8("Prélèvement : sortie finale du plugin (après gain de sortie, limiteur et rampe PANIC), somme mono (L+R)/2, "
-                                    "une valeur sur deux sans filtre (fs/2). Spectre : FFT côté interface de cette capture, bande 20 Hz – fs/4, "
-                                    "repliement possible : INDICATIF."));
+  setTooltip(juce::String::fromUTF8("Tap: final plugin output (after output gain, limiter and PANIC ramp), mono sum (L+R)/2, "
+                                    "every 2nd sample, unfiltered (fs/2). Spectrum: interface-side FFT of this capture, band 20 Hz – fs/4, "
+                                    "aliasing possible: INDICATIVE."));
 }
 
 void ScopeView::refresh() {
@@ -57,11 +57,11 @@ sbd::r2::DisplayData ScopeView::hudData() const {
       }
     d.samples.assign(buf_.begin() + start, buf_.begin() + start + 1024);
     d.title = nomenclatureText("perf.monitor.scope", nomen::kOut, "SCOPE");
-    d.source = juce::String::fromUTF8("sortie finale, mono (L+R)/2, 1 éch. sur 2, ±1 = 0 dBFS");
+    d.source = juce::String::fromUTF8("final output, mono (L+R)/2, every 2nd sample, ±1 = 0 dBFS");
   } else {
     d.spectrumDb = mag_;
     d.title = nomenclatureText("perf.monitor.spectrum", nomen::kOut, "SPECTRE");
-    d.source = juce::String::fromUTF8("FFT interface, sortie finale décimée, 20 Hz – ") + juce::String(fsDec / 2000.0, 1) + " kHz";
+    d.source = juce::String::fromUTF8("interface FFT, decimated final output, 20 Hz – ") + juce::String(fsDec / 2000.0, 1) + " kHz";
   }
   return d;
 }
@@ -86,7 +86,7 @@ void XYView::paint(juce::Graphics& g) {
   sbd::r2::HudMount mt;
   mt.domain = sbd::r2::Domain::Wt;
   mt.title = nomenclatureText("perf.monitor.xy", nomen::kOut, "XY");
-  mt.source = "banque " + juce::String(nx_) + "x" + juce::String(ny_) + juce::String::fromUTF8("  ○ Base (registre)  ● Effective (moteur)  |  Z");
+  mt.source = "bank " + juce::String(nx_) + "x" + juce::String(ny_) + juce::String::fromUTF8("  ○ Base (registry)  ● Effective (engine)  |  Z");
   mt.natures = {sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
   auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt);
   auto a = r.reduced(6.0f).withTrimmedRight(22.0f);
@@ -139,8 +139,8 @@ void NetworkView::paint(juce::Graphics& g) {
   // monture Cybernetic HUD R1 (DB2-05) ; graphe 0.4.1 conservé dans la zone de contenu
   sbd::r2::HudMount mt;
   mt.domain = sbd::r2::Domain::Cross;
-  mt.title = juce::String::fromUTF8("RÉSEAU FM / CROSS");
-  mt.source = juce::String::fromUTF8("graphe compilé réel ; plein = Immediate, tirets = Delayed (T2)");
+  mt.title = juce::String::fromUTF8("FM / CROSS NETWORK");
+  mt.source = juce::String::fromUTF8("actual compiled graph; solid = Immediate, dashed = Delayed (T2)");
   mt.natures = {sbd::r2::HudNature::Eff, sbd::r2::HudNature::State};
   mt.flat = flat_;
   auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt);
@@ -190,7 +190,7 @@ void NetworkView::paint(juce::Graphics& g) {
 // ================================================================ sélecteur de mode (SYNAPTIC TRACK, segments)
 ModeSelector::ModeSelector() {
   setWantsKeyboardFocus(true);
-  setTitle(juce::String::fromUTF8("Moniteur : mode d'affichage"));
+  setTitle(juce::String::fromUTF8("Monitor: display mode"));
 }
 sbd::r2::TrackView ModeSelector::view() const {
   sbd::r2::TrackView v;

@@ -55,13 +55,13 @@ InspectorPanel::InspectorPanel(UiContext& c) : impl_(std::make_unique<Impl>(c)),
     l->setJustificationType(juce::Justification::topLeft);
   }
   m.pin.setClickingTogglesState(true);
-  m.pin.setTooltip(juce::String::fromUTF8("Épinglé : la sélection d'une autre commande ne remplace pas ce contexte"));
+  m.pin.setTooltip(juce::String::fromUTF8("Pinned: selecting another control does not replace this context"));
   m.lock.setClickingTogglesState(true);
   m.lock.onClick = [this] {
     if (impl_->lock.getToggleState()) ctx_.random.locks.insert(id_);
     else ctx_.random.locks.erase(id_);
   };
-  m.reset.setTooltip(juce::String::fromUTF8("Remet la valeur Base au défaut du registre (geste hôte, Undo)"));
+  m.reset.setTooltip(juce::String::fromUTF8("Resets the Base value to the registry default (host gesture, Undo)"));
   m.reset.onClick = [this] {
     if (auto* b = asBound(impl_->alias)) b->userSet(paramSpec(id_).defaultValue);
   };
@@ -71,16 +71,16 @@ InspectorPanel::InspectorPanel(UiContext& c) : impl_(std::make_unique<Impl>(c)),
   m.learn.onClick = [this] { ctx_.proc.setMidiLearnTarget(idx(id_)); };
   for (int s = 1; s < kNumModSources; ++s) m.src.addItem(modSourceLabel(static_cast<ModSource>(s)), s);
   m.src.setSelectedId(static_cast<int>(ModSource::Lfo1));
-  m.src.setTitle("Source de modulation");
+  m.src.setTitle("Modulation source");
   m.rate.addItem("Control", 1);
   m.rate.addItem("Audio", 2);
   m.rate.setSelectedId(1);
-  m.rate.setTitle("Cadence");
+  m.rate.setTitle("Rate");
   m.depth.setSliderStyle(juce::Slider::LinearHorizontal);
   m.depth.setRange(-1.0, 1.0, 0.001);
   m.depth.setValue(0.25);
   m.depth.setTextBoxStyle(juce::Slider::TextBoxRight, false, 50, 18);
-  m.depth.setTitle("Profondeur");
+  m.depth.setTitle("Depth");
   m.add.onClick = [this] {
     ModRoute r;
     r.source = static_cast<ModSource>(impl_->src.getSelectedId());
@@ -128,27 +128,27 @@ void InspectorPanel::refresh() {
   m.title.setText(s.name, juce::dontSendNotification);
   const float base = ctx_.proc.parameters().base(idx(id_));
   juce::String t;
-  // champs validés (inspector.stableid, inspector.range : RANGE · UNIT · DEFAULT, un champ par ligne ; B2-04) ; « chemin »
-  // suit M-1 ; NAM-11 : le domaine (pos, lin, bip) reste lisible dans le champ UNIT de l'Inspector
+  // champs validés (inspector.stableid, inspector.range : RANGE · UNIT · DEFAULT, un champ par ligne ; B2-04) ; « path » :
+  // complément M-1 ; NAM-11 : le domaine (pos, lin, bip) reste lisible dans le champ UNIT de l'Inspector
   juce::StringArray rud;
   rud.addTokens(nomenclatureText("inspector.range", nomen::kField, juce::String::fromUTF8("plage … / défaut …")), juce::String::fromUTF8("·"), "");
   rud.trim();
   const juce::String fRange = rud.size() == 3 ? rud[0] : juce::String("RANGE"), fUnit = rud.size() == 3 ? rud[1] : juce::String("UNIT"),
                      fDefault = rud.size() == 3 ? rud[2] : juce::String("DEFAULT");
-  t << nomenclatureText("inspector.stableid", nomen::kField, "StableID").paddedRight(' ', 11) << s.stableId << "\nchemin     " << s.group << "\n" << fUnit.paddedRight(' ', 11)
+  t << nomenclatureText("inspector.stableid", nomen::kField, "StableID").paddedRight(' ', 11) << s.stableId << "\npath       " << s.group << "\n" << fUnit.paddedRight(' ', 11)
     << (s.unit[0] ? juce::String(s.unit) : juce::String("-")) << "\n" << fRange.paddedRight(' ', 11) << fmtV(id_, s.minValue) << " .. " << fmtV(id_, s.maxValue) << "\n"
     << fDefault.paddedRight(' ', 11) << fmtV(id_, s.defaultValue) << "\n" << nomenclatureText("inspector.base", nomen::kField, "Base").paddedRight(' ', 11)
     << fmtV(id_, base);
   auto& tel = ctx_.proc.telemetry();
   if (tel.modulated[static_cast<size_t>(idx(id_))].load())
     t << "\n" << nomenclatureText("inspector.effective", nomen::kField, "Effective").paddedRight(' ', 11) << fmtV(id_, tel.effective[static_cast<size_t>(idx(id_))].load())
-      << juce::String::fromUTF8("  (moteur, échantillon décimé)");
+      << juce::String::fromUTF8("  (engine, decimated sample)");
   else
     t << "\n" << nomenclatureText("inspector.effective", nomen::kField, "Effective").paddedRight(' ', 11) << "= "
-      << nomenclatureText("inspector.base", nomen::kField, "Base") << juce::String::fromUTF8(" (non modulé)");
+      << nomenclatureText("inspector.base", nomen::kField, "Base") << " (not modulated)";  // M-1 (MainEditor.cpp 129)
   if (id_ == ParamId::OutGain) {
     const float pk = std::max(tel.peakL.load(), tel.peakR.load());
-    t << juce::String::fromUTF8("\nmesure     crête ") << (pk > 1e-6f ? juce::String(20.0f * std::log10(pk), 1) : juce::String("-inf")) << " dBFS (sortie)";
+    t << juce::String::fromUTF8("\nmeasure    peak ") << displayDbfs(pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f) << " dBFS (output)";
   }
   {  // inspector.cadence (validé : « RATES: CONTROL, AUDIO ») : une cadence par mot, dans l'ordre E, C, A
     juce::StringArray rates;
@@ -159,12 +159,12 @@ void InspectorPanel::refresh() {
     t << "\n" << head << " " << rates.joinIntoString(", ");
   }
   t << "\nautomation "
-    << (s.automatable ? "oui" : juce::String::fromUTF8("non (structurel)"));
-  if (isAutonomyArm(id_)) t << juce::String::fromUTF8("\nARMEMENT AUTONOME : jamais modulable ; le clic de mise en marche vaut autorisation");
+    << (s.automatable ? "yes" : juce::String::fromUTF8("no (structural)"));
+  if (isAutonomyArm(id_)) t << juce::String::fromUTF8("\nAUTONOMOUS ARMING: never modulatable; the switch-on click counts as authorization");
   const auto ml = ctx_.proc.midiLearn();
   for (int cc = 0; cc < 128; ++cc)
     if (ml.ccToParam[static_cast<size_t>(cc)] == idx(id_)) t << "\nMIDI       CC" << cc;
-  if (ctx_.proc.midiLearnTarget() == idx(id_)) t << "\nMIDI       en attente d'un CC...";
+  if (ctx_.proc.midiLearnTarget() == idx(id_)) t << juce::String::fromUTF8("\nMIDI       waiting for a CC…");
   m.info.setText(t, juce::dontSendNotification);
   // modulations globales de cette destination (retrait par route)
   const auto mm = ctx_.proc.currentMod();
@@ -179,14 +179,14 @@ void InspectorPanel::refresh() {
     if (r.via != ModSource::None) txt << "  via " << modSourceLabel(r.via);
     txt << "\n   " << modInactiveText(st[k]) << "\n";
   }
-  if (!paramModulatable(id_)) txt = juce::String::fromUTF8("Paramètre structurel / discret : jamais destination continue (C25).");
+  if (!paramModulatable(id_)) txt = juce::String::fromUTF8("Structural / discrete parameter: never a continuous destination (C25).");
   else if (ids.empty()) txt = nomenclatureText("inspector.mods", nomen::kField, juce::String::fromUTF8("Aucune modulation globale."));
   m.mods.setText(txt, juce::dontSendNotification);
   if (ids != m.removeIds) {
     m.removeIds = ids;
     m.removes.clear();
     for (auto rid : ids) {
-      auto b = std::make_unique<ActionCell>(juce::String::fromUTF8("Retirer #") + juce::String(static_cast<int>(rid)), tok::alert);
+      auto b = std::make_unique<ActionCell>(juce::String::fromUTF8("REMOVE #") + juce::String(static_cast<int>(rid)), tok::alert);
       b->onClick = [this, rid] { ctx_.proc.modRemove(rid); };
       addAndMakeVisible(*b);
       m.removes.push_back(std::move(b));
@@ -250,13 +250,13 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   spaces_.onChange = [this](int k) { showSpace(k); };
   preset_.setFont(uiFont(tok::fontTitle, true));
   preset_.setColour(juce::Label::textColourId, tok::text);
-  preset_.setTooltip(juce::String::fromUTF8("Preset courant (* = modifié)"));
+  preset_.setTooltip(juce::String::fromUTF8("Current preset (* = modified)"));
   status_.setFont(uiFont(10.5f));
   status_.setColour(juce::Label::textColourId, tok::textDim);
   meter_.setFont(numFont(10.5f));
   meter_.setJustificationType(juce::Justification::centredRight);
-  prev_.setTitle(juce::String::fromUTF8("Preset précédent"));
-  next_.setTitle("Preset suivant");
+  prev_.setTitle(juce::String::fromUTF8("Previous preset"));
+  next_.setTitle("Next preset");
   prev_.onClick = [this] {
     const auto list = proc_.presets();
     if (list.empty()) return;
@@ -269,13 +269,13 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
     presetIndex_ = (presetIndex_ + 1) % static_cast<int>(list.size());
     proc_.loadPreset(list[static_cast<size_t>(presetIndex_)]);
   };
-  open_.setTooltip(juce::String::fromUTF8("Bibliothèque de presets (Engineering › Presets / State)"));
-  save_.setTooltip(juce::String::fromUTF8("Enregistrer un preset (Engineering › Presets / State)"));
+  open_.setTooltip(juce::String::fromUTF8("Preset library (Engineering › Presets / State)"));
+  save_.setTooltip(juce::String::fromUTF8("Save a preset (Engineering › Presets / State)"));
   open_.onClick = [this] { showSubTab(2, 5); };
   save_.onClick = [this] { showSubTab(2, 5); };
   undo_.onClick = [this] { proc_.undo(); };
   redo_.onClick = [this] { proc_.redo(); };
-  panic_.setTooltip(juce::String::fromUTF8("PANIC : All Sound Off, désarme le Drone et révoque l'autorisation des états autonomes"));
+  panic_.setTooltip(juce::String::fromUTF8("PANIC: All Sound Off, disarms the Drone and revokes the authorization of autonomous states"));
   panic_.onClick = [this] { proc_.requestPanic(); };
   inspectorBtn_.setClickingTogglesState(true);
   inspectorBtn_.setToggleState(true, juce::dontSendNotification);
@@ -284,7 +284,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   for (int q = 0; q < 3; ++q) quality_.addItem(nomenclatureText("bar.quality", nomen::kOut, "Quality Normal") + " " + qualityName(static_cast<Quality>(q)), q + 1);
   quality_.setSelectedId(static_cast<int>(proc_.quality()) + 1, juce::dontSendNotification);
   quality_.setTitle("Quality");
-  quality_.setTooltip(juce::String::fromUTF8("Quality : préférence d'instance/projet (suréchantillonnage), distincte de Clean/Raw"));
+  quality_.setTooltip(juce::String::fromUTF8("Quality: instance/project preference (oversampling), distinct from Clean/Raw"));
   quality_.onChange = [this] { proc_.setQuality(static_cast<Quality>(quality_.getSelectedId() - 1)); };
   // bar.zoom (validé : « 100% ») : format appliqué aux quatre crans
   for (int z : {75, 100, 125, 150}) zoom_.addItem(z == 100 ? nomenclatureText("bar.zoom", nomen::kOut, "100 %") : juce::String(z) + "%", z);
@@ -296,13 +296,13 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
     proc_.setDrone(on);
     if (on) proc_.authorizeAutonomy();
   };
-  drone_.setTooltip(juce::String::fromUTF8("Drone : maintient le gate. Clic = configuration + autorisation explicite ; Panic désarme"));
+  drone_.setTooltip(juce::String::fromUTF8("Drone: holds the gate. Click = configuration + explicit authorization; Panic disarms"));
   drone_.setComponentID("action:bar.drone");  // identifiant R1 indépendant du texte visible (OD-01, ID-01)
   drone_.setTitle(juce::String::fromUTF8(labels::fullName("bar.drone", nomen::kOut)));  // nom accessible : nom complet validé
   authorize_.setComponentID("action:bar.authorize");
-  authorize_.setTooltip(juce::String::fromUTF8("États autonomes suspendus (armements ou captures restaurés par le projet, la duplication, un preset ou le Panic) : "
-                                               "cliquer pour autoriser leur activation dans cette instance"));
-  authorize_.setTitle(juce::String::fromUTF8("Autoriser les états autonomes"));
+  authorize_.setTooltip(juce::String::fromUTF8("Autonomous states suspended (armings or captures restored by the project, duplication, a preset or Panic): "
+                                               "click to authorize their activation in this instance"));
+  authorize_.setTitle(juce::String::fromUTF8("Authorize autonomous states"));
   authorize_.onClick = [this] { proc_.authorizeAutonomy(); };
   authorize_.setIcon(ActionCell::Icon::Authorize);  // icône R1 (LAB-A02)
   for (auto* c : std::initializer_list<juce::Component*>{&prev_, &preset_, &next_, &open_, &save_, &undo_, &redo_, &spaces_, &status_, &meter_, &quality_, &drone_, &zoom_,
@@ -506,7 +506,7 @@ void MainEditor::refreshBar() {
   const float pk = std::max(t.peakL.load(), t.peakR.load());
   const float db = pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f;
   const auto elp = t.elpHits.load();
-  meter_.setText(nomenclatureText("bar.peak", nomen::kOut, "OUT") + " " + (db > -119.0f ? juce::String(db, 1) : juce::String("-inf")) + " " +
+  meter_.setText(nomenclatureText("bar.peak", nomen::kOut, "OUT") + " " + displayDbfs(db) + " " +
                      nomenclatureText("units.peak", nomen::kUnit, "dBFS") + (db > 0.0f ? " >0" : "") + (elp > 0 ? "  ELP " + juce::String(static_cast<int>(elp)) : juce::String()),
                  juce::dontSendNotification);
   meter_.setColour(juce::Label::textColourId, (db > 0.0f || elp > 0) ? tok::alert : tok::textDim);

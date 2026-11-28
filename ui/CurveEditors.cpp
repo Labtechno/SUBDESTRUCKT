@@ -15,8 +15,8 @@ std::vector<ParamId> EnvelopeEditor::paramsOf(int env) {
 
 EnvelopeEditor::EnvelopeEditor(UiContext& ctx) : ctx_(ctx) {
   setEnvelope(0);
-  setTitle("Editeur d'enveloppe");
-  setTooltip(juce::String::fromUTF8("Glisser les poignées : Attack, Decay/Sustain, Release, Delay, Hold (gestes hôte, Undo par geste)"));
+  setTitle("Envelope editor");
+  setTooltip(juce::String::fromUTF8("Drag the handles: Attack, Decay/Sustain, Release, Delay, Hold (host gestures, one Undo per gesture)"));
 }
 
 void EnvelopeEditor::setEnvelope(int k) {
@@ -46,8 +46,8 @@ void EnvelopeEditor::paint(juce::Graphics& g) {
   {  // monture Cybernetic HUD R1 à géométrie conservée (DB2-05) : poignées, gestes et zone d'édition inchangés
     sbd::r2::HudMount m;
     m.domain = sbd::r2::Domain::Mod;
-    m.title = juce::String("ENVELOPPE ") + names[env_];
-    m.source = juce::String::fromUTF8("DAHDSR (positions = plage du paramètre)");
+    m.title = juce::String("ENVELOPE ") + names[env_];
+    m.source = juce::String::fromUTF8("DAHDSR (positions = parameter range)");
     m.natures = {sbd::r2::HudNature::Base};
     sbd::r2::paintHudBezel(g, getLocalBounds(), m);
   }
@@ -119,7 +119,7 @@ void EnvelopeEditor::mouseUp(const juce::MouseEvent&) {
 // ================================================================ PointCurveEditor
 PointCurveEditor::PointCurveEditor(juce::String title, juce::Colour accent, bool bipolarY) : title_(std::move(title)), accent_(accent), bipolar_(bipolarY) {
   setTitle(title_);
-  setTooltip(juce::String::fromUTF8("Glisser un point ; double-clic : ajouter (vide) ou retirer (sur un point) ; validé au relâchement (Undo)"));
+  setTooltip(juce::String::fromUTF8("Drag a point; double-click: add (empty area) or remove (on a point); committed on release (Undo)"));
 }
 
 void PointCurveEditor::setPoints(int n, const float* x, const float* y) {

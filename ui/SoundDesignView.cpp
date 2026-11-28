@@ -145,7 +145,7 @@ int zDomain(int type) { return type == 0 ? -1 : type == 1 ? 3 : (type == 2 || ty
 class ZOrderDisplay : public OpticalDisplay {
  public:
   explicit ZOrderDisplay(UiContext& c)
-      : OpticalDisplay(nomenclatureText("sound.wtz.order", nomen::kOut, "ORDRE EFFECTIF DES TRANSFORMATIONS Z"), juce::String::fromUTF8("moteur DSP 0.3.3 (verrouillé)")), ctx_(c) {
+      : OpticalDisplay(nomenclatureText("sound.wtz.order", nomen::kOut, "ORDRE EFFECTIF DES TRANSFORMATIONS Z"), juce::String::fromUTF8("DSP engine 0.3.3 (locked)")), ctx_(c) {
     setHud(sbd::r2::Domain::Wt, {sbd::r2::HudNature::State});  // ordre réel du moteur (T-28) ; restriction OD-16 signalée non arbitrée
   }
   void refresh() {
@@ -167,16 +167,16 @@ class ZOrderDisplay : public OpticalDisplay {
       put(db, "B " + nb);
     }
     juce::String t = juce::String::fromUTF8("spectral [") + stages[0].joinIntoString(" > ") + juce::String::fromUTF8("]  ›  phase [") +
-                     stages[1].joinIntoString(" > ") + juce::String::fromUTF8("]  ›  lecture  ›  forme [") + stages[3].joinIntoString(" > ") + "]";
+                     stages[1].joinIntoString(" > ") + juce::String::fromUTF8("]  ›  read  ›  shape [") + stages[3].joinIntoString(" > ") + "]";
     juce::String note;
     if (da >= 0 && db >= 0 && da != db)
-      note = juce::String::fromUTF8("A et B dans des domaines différents : l'ordre A>B / B>A est SANS EFFET (ordre fixe du moteur). "
-                                    "Restriction NON arbitrée (Z-CONTRACT §3 ter).");
+      note = juce::String::fromUTF8("A and B in different domains: the A>B / B>A order has NO EFFECT (fixed engine order). "
+                                    "Restriction NOT arbitrated (Z-CONTRACT §3 ter).");
     else if (da >= 0 && db >= 0)
-      note = juce::String::fromUTF8("Même domaine : l'ordre ") + (ord == 0 ? "A>B" : "B>A") + juce::String::fromUTF8(" est appliqué.");
+      note = juce::String::fromUTF8("Same domain: the order ") + (ord == 0 ? "A>B" : "B>A") + juce::String::fromUTF8(" is applied.");
     else
-      note = juce::String::fromUTF8("Un seul emplacement actif : l'ordre A/B est sans objet.");
-    note << juce::String::fromUTF8("  Spectral : resynthèse ≤ 1/128 éch. moteur (modulation audio atténuée).");
+      note = juce::String::fromUTF8("Only one active slot: the A/B order does not apply.");
+    note << juce::String::fromUTF8("  Spectral: resynthesis ≤ 1/128 engine samples (audio-rate modulation attenuated).");
     if (t != text_ || note != note_) {
       text_ = t;
       note_ = note;
@@ -192,7 +192,7 @@ class ZOrderDisplay : public OpticalDisplay {
     g.setColour(tok::wt);
     g.drawFittedText(text_, r.removeFromTop(16.0f).toNearestInt(), juce::Justification::centredLeft, 1, 0.85f);
     g.setFont(uiFont(10.0f));
-    g.setColour(note_.contains("SANS EFFET") ? tok::warn : tok::textDim);
+    g.setColour(note_.contains("NO EFFECT") ? tok::warn : tok::textDim);
     g.drawFittedText(note_, r.toNearestInt(), juce::Justification::topLeft, 3, 1.0f);
   }
 
@@ -230,7 +230,7 @@ class ChainColumn : public Plate {
         ctx_(c), loc_(location), filter_(c, filterTitle()), d1_(c, dstTitle(1)), d2_(c, dstTitle(2)),
         out_(c, nomenclatureText("sound.chain.output", nomen::kTitle, juce::String::fromUTF8("SORTIE // sûreté"))) {
     setTitle2(chainTitle(loc_),
-              loc_ == 2 ? juce::String::fromUTF8("après Cross Audio") : juce::String::fromUTF8("avant Cross Audio"));
+              loc_ == 2 ? juce::String::fromUTF8("after Cross Audio") : juce::String::fromUTF8("before Cross Audio"));
     static constexpr ParamId kF[3] = {ParamId::FltWtType, ParamId::FltFmType, ParamId::FltGlType};
     static constexpr ParamId kD[3][2] = {{ParamId::DstWt1Type, ParamId::DstWt2Type}, {ParamId::DstFm1Type, ParamId::DstFm2Type}, {ParamId::DstGl1Type, ParamId::DstGl2Type}};
     fBase_ = kF[location];
@@ -312,9 +312,9 @@ Groups opGroups(int k, const ParamValues& pv) {
   for (int i : {5, 6, 4}) pitch.push_back(p(i));
   std::vector<ParamId> wave{p(7)};
   if (wtWave) wave.push_back(p(8)), wave.push_back(p(9));
-  return {{"Hauteur", pitch},
-          {"Forme", wave},
-          {juce::String::fromUTF8("Niveau audio  (≠ modulation)"), {p(0), p(10), p(11), p(12)}},
+  return {{"Pitch", pitch},
+          {"Shape", wave},
+          {juce::String::fromUTF8("Audio level  (≠ modulation)"), {p(0), p(10), p(11), p(12)}},
           {"Modulation", {p(16), p(15), p(13), p(14), p(17)}}};
 }
 
@@ -327,11 +327,11 @@ class SoundDesignView : public SpaceView {
             {"XYZ", nomenclatureText("sound.wt.tab.read", nomen::kTitle, "LECTURE"), nomenclatureText("sound.wt.tab.phase", nomen::kTitle, "PHASE / SYNC"), "Z",
              nomenclatureText("sound.wt.tab.char", nomen::kTitle, juce::String::fromUTF8("CARACTÈRE"))},
             wtGroups),
-        cross_(c, "CROSS  //  interaction des moteurs", tok::cross,
+        cross_(c, "CROSS  //  engine interaction", tok::cross,
                {nomenclatureText("sound.cross.tab.direct", nomen::kTitle, "DIRECT"), nomenclatureText("sound.cross.tab.forward", nomen::kTitle, juce::String::fromUTF8("WT › FM")),
                 nomenclatureText("sound.cross.tab.reverse", nomen::kTitle, juce::String::fromUTF8("FM › WT")), nomenclatureText("sound.cross.tab.bus", nomen::kTitle, "BUS / AUDIO")},
                crossGroups),
-        fm_(c, "FM / PM", tok::fm, {"OP1", "OP2", "OP3", "OP4", "MATRICE", "COMMUN"}, fmGroups),
+        fm_(c, "FM / PM", tok::fm, {"OP1", "OP2", "OP3", "OP4", "MATRIX", "COMMON"}, fmGroups),
         zDisp_(c),
         wtChain_(c, 0),
         fmChain_(c, 1),
@@ -340,7 +340,7 @@ class SoundDesignView : public SpaceView {
         lfo_(c, "LFO", tok::mod, {"LFO1", "LFO2", "LFO3", "LFO4"}, lfoGroups),
         rnd_(c, nomenclatureText("sound.mod.rnd", nomen::kTitle, juce::String::fromUTF8("ALÉATOIRE · CHAOS · SUIVEURS")), tok::mod, {""}, rndGroups),
         envEd_(c),
-        lfoEd_("FORME CUSTOM DU LFO", tok::mod, true),
+        lfoEd_("LFO CUSTOM SHAPE", tok::mod, true),
         crossReset_(nomenclatureText("sound.cross.reset", nomen::kOut, "Cross Reset"), tok::cross),
         excite_(nomenclatureText("sound.chain.excite", nomen::kOut, "Excitation"), tok::text),
         capture_(nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels"), tok::warn) {
@@ -349,8 +349,8 @@ class SoundDesignView : public SpaceView {
     addAndMakeVisible(tabs_);
     // MOTEURS
     for (const auto& id : FactoryBanks::ids()) bankIds_.push_back(id), bank_.addItem(FactoryBanks::displayName(id), static_cast<int>(bankIds_.size()));
-    bank_.setTitle("Banque wavetable");
-    bank_.setTooltip(juce::String::fromUTF8("Banque active (immuable ; édition : Engineering › Bank Laboratory)"));
+    bank_.setTitle("Wavetable bank");
+    bank_.setTooltip(juce::String::fromUTF8("Active bank (immutable; editing: Engineering › Bank Laboratory)"));
     bank_.onChange = [this] {
       const int k = bank_.getSelectedId() - 1;
       if (k >= 0 && k < static_cast<int>(bankIds_.size()) && bankIds_[static_cast<size_t>(k)] != ctx_.proc.currentBank()) ctx_.proc.setBank(bankIds_[static_cast<size_t>(k)]);
@@ -362,11 +362,11 @@ class SoundDesignView : public SpaceView {
         const auto id = cc->boundId();
         if (id == ParamId::WtZAShape || id == ParamId::WtZBShape) {
           const int t = pv.choice(id == ParamId::WtZAShape ? ParamId::WtZAType : ParamId::WtZBType);
-          cc->setInactive(t >= 1 && t <= 3, juce::String::fromUTF8("Shape ignoré par Fold, Warp, Mutation"));
+          cc->setInactive(t >= 1 && t <= 3, juce::String::fromUTF8("Shape ignored by Fold, Warp, Mutation"));
         }
       }
     });
-    crossReset_.setTooltip(juce::String::fromUTF8("Cross Reset : phases conservées, historiques CROSS purgés (action momentanée)"));
+    crossReset_.setTooltip(juce::String::fromUTF8("Cross Reset: phases kept, CROSS history cleared (momentary action)"));
     crossReset_.onClick = [this] { ctx_.proc.requestCrossReset(); };
     cross_.setHeader(&crossReset_, 30);
     cross_.setDecorate([this](juce::Component& comp, const ParamValues& pv) {
@@ -378,15 +378,15 @@ class SoundDesignView : public SpaceView {
       const int dir = pv.choice(ParamId::CrossDir);
       bool present = false;
       for (const auto& r : routes_) present = present || (r.src == info.src && r.dst == info.dst);
-      if (!present) cc->setInactive(true, juce::String::fromUTF8("route absente du réseau (Engineering › Cross Network)"));
+      if (!present) cc->setInactive(true, juce::String::fromUTF8("route not in the network (Engineering › Cross Network)"));
       else if ((dir == 2 && info.kind == RouteKind::CrossForward) || (dir == 1 && info.kind == RouteKind::CrossReverse))
-        cc->setInactive(true, juce::String::fromUTF8("direction CROSS exclue (cross.dir)"));
+        cc->setInactive(true, juce::String::fromUTF8("CROSS direction excluded (cross.dir)"));
       else cc->setInactive(false);
     });
     for (int k = 0; k < kNumFmTopologies; ++k) topo_.addItem(fmTopologyName(k), k + 1);
     topo_.setTextWhenNothingSelected(nomenclatureText("eng.fm.topology", nomen::kOut, juce::String::fromUTF8("Topologie FM préréglée…")));
-    topo_.setTitle(juce::String::fromUTF8("Topologie FM préréglée"));
-    topo_.setTooltip(juce::String::fromUTF8("Applique une topologie FM préréglée (transaction validée, annulable)"));
+    topo_.setTitle(juce::String::fromUTF8("Preset FM topology"));
+    topo_.setTooltip(juce::String::fromUTF8("Applies a preset FM topology (committed transaction, undoable)"));
     topo_.onChange = [this] {
       if (topo_.getSelectedId() > 0) ctx_.proc.applyFmTopology(topo_.getSelectedId() - 1);
       topo_.setSelectedId(0, juce::dontSendNotification);
@@ -401,14 +401,14 @@ class SoundDesignView : public SpaceView {
       cc->setCaption(juce::String(nodeName(info.src)) + juce::String::fromUTF8(" › ") + (info.src == info.dst ? juce::String("self") : juce::String(portName(info.dst))));
       bool present = false;
       for (const auto& r : routes_) present = present || (r.src == info.src && r.dst == info.dst);
-      cc->setInactive(!present, juce::String::fromUTF8("route absente (Engineering › FM Network)"));
+      cc->setInactive(!present, juce::String::fromUTF8("route absent (Engineering › FM Network)"));
     });
     for (auto* x : std::initializer_list<juce::Component*>{&wt_, &cross_, &fm_}) addAndMakeVisible(*x);
     // TRAITEMENTS
-    flow_.setTap(juce::String::fromUTF8("ordre réel du moteur"));
-    excite_.setTooltip(juce::String::fromUTF8("Excitation manuelle des filtres F4 (action momentanée)"));
+    flow_.setTap(juce::String::fromUTF8("actual engine order"));
+    excite_.setTooltip(juce::String::fromUTF8("Manual excitation of the F4 filters (momentary action)"));
     excite_.onClick = [this] { ctx_.proc.requestManualExcite(); };
-    capture_.setTooltip(juce::String::fromUTF8("Capture le contenu Glitch D2 et le spectre Freeze S2 des emplacements actifs (sauvegarde preset/projet)"));
+    capture_.setTooltip(juce::String::fromUTF8("Captures the Glitch D2 content and the Freeze S2 spectrum of active slots (saved with preset/project)"));
     capture_.setIcon(ActionCell::Icon::Capture);  // icône R1 (LAB-A02)
     capture_.setComponentID("action:sound.chain.capture");  // identifiant R1 indépendant du texte visible (OD-01, ID-01)
     capture_.setTitle(juce::String::fromUTF8(labels::fullName("sound.chain.capture", nomen::kOut)));  // nom accessible : nom complet validé
@@ -498,10 +498,10 @@ class SoundDesignView : public SpaceView {
       const bool a = wtChain_.refresh(), b = fmChain_.refresh(), c = glChain_.refresh();
       juce::ignoreUnused(a, b, c);
       const auto pv = ctx_.proc.parameters().values();
-      flowText_ = juce::String::fromUTF8("( WT › balance › [chaîne WT] )  +  ( FM › balance › [chaîne FM] )  ›  Cross Audio (") +
+      flowText_ = juce::String::fromUTF8("( WT › balance › [WT chain] )  +  ( FM › balance › [FM chain] )  ›  Cross Audio (") +
                   juce::String(choiceLabel(ParamId::CrossAudioMode, pv.choice(ParamId::CrossAudioMode))) +
-                  juce::String::fromUTF8(")  ›  [chaîne globale]  ›  sortie\nbalance WT/FM post-Amp avant les chaînes  ·  latence déclarée à l'hôte ") +
-                  juce::String(ctx_.proc.getLatencySamples()) + juce::String::fromUTF8(" éch.");
+                  juce::String::fromUTF8(")  ›  [global chain]  ›  output\nWT/FM balance post-Amp before the chains  ·  latency reported to the host ") +
+                  juce::String(ctx_.proc.getLatencySamples()) + juce::String::fromUTF8(" samples");
       flow_.repaint();
     }
     if (tab_ == 2) {
@@ -579,14 +579,14 @@ class SoundDesignView : public SpaceView {
   }
   static Groups wtGroups(int tab, const ParamValues& pv) {
     switch (tab) {
-      case 0: return {{"Position", {ParamId::WtX, ParamId::WtY, ParamId::WtZ}}, {"Niveau et hauteur", {ParamId::WtLevel, ParamId::WtCoarse, ParamId::WtFine}}};
-      case 1: return {{"Lecture", {ParamId::WtRender, ParamId::WtInterp}}, {"Axe X", {ParamId::WtXBound, ParamId::WtXMorph}}, {"Axe Y", {ParamId::WtYBound, ParamId::WtYMorph}}};
+      case 0: return {{"Position", {ParamId::WtX, ParamId::WtY, ParamId::WtZ}}, {"Level and pitch", {ParamId::WtLevel, ParamId::WtCoarse, ParamId::WtFine}}};
+      case 1: return {{"Read", {ParamId::WtRender, ParamId::WtInterp}}, {"X axis", {ParamId::WtXBound, ParamId::WtXMorph}}, {"Y axis", {ParamId::WtYBound, ParamId::WtYMorph}}};
       case 2: {
         std::vector<ParamId> sync{ParamId::WtSync};
         if (pv.choice(ParamId::WtSync) != 0) sync.push_back(ParamId::WtSyncSrc);
         std::vector<ParamId> ph{ParamId::WtPhaseMode};
         if (pv.choice(ParamId::WtPhaseMode) == 2) ph.push_back(ParamId::WtPhase);  // phase de départ : mode Fixed
-        return {{"Phase", ph}, {"Synchronisation", sync}};
+        return {{"Phase", ph}, {"Sync", sync}};
       }
       case 3: {
         auto slot = [&](ParamId type, ParamId depth, ParamId curve, ParamId shape) {
@@ -597,14 +597,14 @@ class SoundDesignView : public SpaceView {
         };
         return {{nomenclatureText("sound.wtz.slot-a", nomen::kTitle, "Emplacement A"), slot(ParamId::WtZAType, ParamId::WtZADepth, ParamId::WtZACurve, ParamId::WtZAShape)},
                 {nomenclatureText("sound.wtz.slot-b", nomen::kTitle, "Emplacement B"), slot(ParamId::WtZBType, ParamId::WtZBDepth, ParamId::WtZBCurve, ParamId::WtZBShape)},
-                {"Commun", {ParamId::WtZOrder, ParamId::WtZFund, ParamId::WtZGain}}};
+                {"Common", {ParamId::WtZOrder, ParamId::WtZFund, ParamId::WtZGain}}};
       }
-      default: return {{juce::String::fromUTF8("Caractère"), {ParamId::WtCharMode, ParamId::WtChar}}};
+      default: return {{juce::String::fromUTF8("Character"), {ParamId::WtCharMode, ParamId::WtChar}}};
     }
   }
   static Groups crossGroups(int tab, const ParamValues& pv) {
     if (tab == 0) return {{"Direct", {ParamId::CrossMaster, ParamId::CrossFwd, ParamId::CrossRev, ParamId::CrossDir}}};
-    if (tab == 1) return {{juce::String::fromUTF8("WT › opérateurs (phase)"), {ParamId::DepthWtOp1, ParamId::DepthWtOp2, ParamId::DepthWtOp3, ParamId::DepthWtOp4}}};
+    if (tab == 1) return {{juce::String::fromUTF8("WT › operators (phase)"), {ParamId::DepthWtOp1, ParamId::DepthWtOp2, ParamId::DepthWtOp3, ParamId::DepthWtOp4}}};
     if (tab == 2) {
       Groups g;
       for (int src : {kNodeOP1, kNodeOP2, kNodeOP3, kNodeOP4, kNodeBUS}) {
@@ -617,8 +617,8 @@ class SoundDesignView : public SpaceView {
     }
     std::vector<ParamId> audio{ParamId::CrossAudioMode, ParamId::CrossAudioAmount};
     if (pv.choice(ParamId::CrossAudioMode) == 3) audio.push_back(ParamId::CrossAmDir);  // direction : mode AM
-    return {{juce::String::fromUTF8("Bus (somme des opérateurs)"), {ParamId::CrossBusMode, ParamId::CrossBusW1, ParamId::CrossBusW2, ParamId::CrossBusW3, ParamId::CrossBusW4}},
-            {juce::String::fromUTF8("Fréquence WT"), {ParamId::CrossWtFreqMode}},
+    return {{juce::String::fromUTF8("Bus (sum of operators)"), {ParamId::CrossBusMode, ParamId::CrossBusW1, ParamId::CrossBusW2, ParamId::CrossBusW3, ParamId::CrossBusW4}},
+            {juce::String::fromUTF8("WT frequency"), {ParamId::CrossWtFreqMode}},
             {nomenclatureText("sound.cross.section.audio", nomen::kTitle, juce::String::fromUTF8("Cross Audio  (post-chaînes)")), audio}};  // P1 : CROSS AUDIO
   }
   static Groups fmGroups(int tab, const ParamValues& pv) {
@@ -632,18 +632,18 @@ class SoundDesignView : public SpaceView {
       }
       return g;
     }
-    return {{"Commun", {ParamId::FmCharMaster, ParamId::FmFbMode}}};
+    return {{"Common", {ParamId::FmCharMaster, ParamId::FmFbMode}}};
   }
   static Groups envGroups(int tab, const ParamValues&) {
     std::vector<ParamId> v = EnvelopeEditor::paramsOf(tab);
     if (tab == 0) {
       v.push_back(ParamId::AmpVelocity);
-      return {{"DAHDSR", v}, {juce::String::fromUTF8("Forme et déclenchement"), {ParamId::AmpCurve, ParamId::AmpTrigger, ParamId::AmpSync}}};
+      return {{"DAHDSR", v}, {juce::String::fromUTF8("Shape and trigger"), {ParamId::AmpCurve, ParamId::AmpTrigger, ParamId::AmpSync}}};
     }
     const int base = idx(v.front());
     const int tr = idx(ParamId::EnvWtTrigger) + (tab - 1) * 2;
     return {{"DAHDSR", v},
-            {juce::String::fromUTF8("Forme et déclenchement"),
+            {juce::String::fromUTF8("Shape and trigger"),
              {static_cast<ParamId>(base + 6), static_cast<ParamId>(base + 7), static_cast<ParamId>(tr), static_cast<ParamId>(tr + 1)}}};
   }
   static Groups lfoGroups(int tab, const ParamValues& pv) {
@@ -651,12 +651,12 @@ class SoundDesignView : public SpaceView {
     auto p = [b](int o) { return static_cast<ParamId>(b + o); };
     std::vector<ParamId> time{p(2)};
     time.push_back(pv.flag(p(2)) ? p(3) : p(1));  // Division (sync tempo) ou Rate (libre) : l'autre est conservé
-    return {{"Forme", {p(0)}}, {"Temps", time}, {"Phase", {p(4), p(5)}}};
+    return {{"Shape", {p(0)}}, {"Time", time}, {"Phase", {p(4), p(5)}}};
   }
   static Groups rndGroups(int, const ParamValues&) {
-    return {{juce::String::fromUTF8("Aléatoire"), {ParamId::RndHoldRate, ParamId::RndSmoothRate}},
+    return {{juce::String::fromUTF8("Random"), {ParamId::RndHoldRate, ParamId::RndSmoothRate}},
             {"Chaos", {ParamId::ChaosRate}},
-            {"Suiveurs d'enveloppe", range(ParamId::Fol1Attack, ParamId::Fol3Release)}};
+            {"Envelope followers", range(ParamId::Fol1Attack, ParamId::Fol3Release)}};
   }
   void syncLfoCurve() {
     const auto pv = ctx_.proc.parameters().values();

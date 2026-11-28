@@ -92,6 +92,8 @@ juce::String fmtSig3(double x) {
 }
 }  // namespace
 
+juce::String displayDbfs(float db) { return db > -119.0f ? fmtNum(db, 1, false) : juce::String::fromUTF8("\xe2\x88\x92inf"); }
+
 juce::String displayValue(ParamId id, float value) {
   // formats de valeur de la nomenclature §6 (D-5, validation groupée B2-04) : affichage seulement, la valeur transmise à
   // l'hôte et formatValue du registre (DSP FINAL LOCK) sont inchangés ; unités sans format §6 : texte du registre
@@ -141,7 +143,8 @@ std::vector<ParamId> filterOffsets(ParamId base, const std::vector<int>& offsets
 
 bool parseValueText(ParamId id, const juce::String& text, float& out) {
   const auto& s = paramSpec(id);
-  juce::String t = text.trim().replaceCharacter(',', '.');
+  // signe moins typographique des valeurs affichées (nomenclature §6, B2-04) accepté comme « - »
+  juce::String t = text.trim().replaceCharacter(',', '.').replace(juce::String::fromUTF8("\xe2\x88\x92"), "-");
   if (t.isEmpty()) return false;
   if (s.type == ParamType::Choice) {
     for (int k = 0; k < choiceCount(id); ++k)
@@ -279,10 +282,10 @@ ContinuousControl::ContinuousControl(UiContext& ctx, ParamId id, Form form, Dens
   setWantsKeyboardFocus(true);
   setRepaintsOnMouseActivity(true);
   baseTooltip_ = juce::String(s.name) + "\n" + s.stableId +
-                 (form == Form::Rotary ? juce::String::fromUTF8("  |  glisser : réglage, Maj : fin, double-clic : défaut, Entrée : saisie")
+                 (form == Form::Rotary ? juce::String::fromUTF8("  |  drag: adjust, Shift: fine, double-click: default, Enter: type a value")
                                        // PLASMA (DB2-08, DB2-09) : interactions réellement disponibles
-                                       : juce::String::fromUTF8("  |  clic ou glisser dans le canal : réglage, Maj : fin, Alt+clic, Suppr ou menu : défaut, "
-                                                                "double-clic sur la valeur ou Entrée : saisie"));
+                                       : juce::String::fromUTF8("  |  click or drag in the channel: adjust, Shift: fine, Alt+click, Delete or menu: default, "
+                                                                "double-click the value or press Enter: type a value"));
   setTooltip(baseTooltip_);
 }
 
@@ -295,7 +298,7 @@ void ContinuousControl::setInactive(bool inactive, const juce::String& why) {
   inactive_ = inactive;
   const auto& s = paramSpec(id_);
   const juce::String nl = juce::newLine;
-  baseTooltip_ = juce::String(s.name) + nl + s.stableId + (inactive ? nl + "INACTIF : " + why : juce::String());
+  baseTooltip_ = juce::String(s.name) + nl + s.stableId + (inactive ? nl + "INACTIVE: " + why : juce::String());
   refreshTooltip();
   repaint();
 }
@@ -390,14 +393,14 @@ void ContinuousControl::layoutPlasma() {
     const bool standard = lb.getWidth() >= 64 && lb.getHeight() >= 180;
     const bool compact = !standard && lb.getWidth() >= 48 && lb.getHeight() >= 150;
     if (!standard && !compact) {
-      plasma_.why = "cellule " + juce::String(lb.getWidth()) + " x " + juce::String(lb.getHeight()) + " : ni STANDARD 64 x 180 ni COMPACT 48 x 150";
+      plasma_.why = "cell " + juce::String(lb.getWidth()) + " x " + juce::String(lb.getHeight()) + ": neither STANDARD 64 x 180 nor COMPACT 48 x 150";
       return;
     }
     plasma_.compact = compact;
     plasma_.tpl = lb.withSizeKeepingCentre(compact ? 48 : 64, compact ? 150 : 180);
   } else {
     if (lb.getHeight() < 44) {
-      plasma_.why = "cellule de hauteur " + juce::String(lb.getHeight()) + " < 44";
+      plasma_.why = "cell height " + juce::String(lb.getHeight()) + " < 44";
       return;
     }
     plasma_.tpl = lb.withSizeKeepingCentre(lb.getWidth(), 44);
@@ -422,14 +425,14 @@ void ContinuousControl::layoutPlasma() {
   if (worst > vw) {
     plasma_.tpl = {};
     plasma_.compact = false;
-    plasma_.why = tplName + juce::String::fromUTF8(" : valeur « ") + worstText + juce::String::fromUTF8(" » (") + juce::String(worst, 1) +
-                  juce::String::fromUTF8(" px) > fenêtre de valeur (") + juce::String(vw, 1) + " px)";
+    plasma_.why = tplName + juce::String::fromUTF8(": value “") + worstText + juce::String::fromUTF8("” (") + juce::String(worst, 1) +
+                  juce::String::fromUTF8(" px) > value window (") + juce::String(vw, 1) + " px)";
     return;
   }
   if (!sbd::r2::draw::fitsText(lf, caption_, lw, true)) {
     plasma_.tpl = {};
     plasma_.compact = false;
-    plasma_.why = tplName + juce::String::fromUTF8(" : libellé « ") + caption_ + juce::String::fromUTF8(" » > sérigraphie du gabarit");
+    plasma_.why = tplName + juce::String::fromUTF8(": label “") + caption_ + juce::String::fromUTF8("” > template legend");
     return;
   }
   plasma_.r1 = true;
@@ -883,7 +886,7 @@ void ContinuousControl::beginNumericEntry() {
                                     : (plasma_.r1 ? sbd::r2::valueFont(10.0f) : numFont(valueFont(density_))));
   ed->setJustification(juce::Justification::centred);
   ed->setText(juce::String(formatValue(id_, shown_)).upToFirstOccurrenceOf(" ", false, false), false);
-  ed->setTitle(juce::String("Saisie : ") + paramSpec(id_).name);
+  ed->setTitle(juce::String("Entry: ") + paramSpec(id_).name);
   addAndMakeVisible(*ed);
   auto va = valueArea().toNearestInt();
   if (form_ == Form::LinearH && !plasma_.r1) va = va.withLeft(static_cast<int>(knobArea().getX()));
@@ -911,10 +914,10 @@ void ContinuousControl::showMenu() {
   const auto& s = paramSpec(id_);
   juce::PopupMenu m;
   m.addSectionHeader(juce::String(s.name) + "  (" + s.stableId + ")");
-  m.addItem(1, "Saisir une valeur...");
-  m.addItem(2, juce::String::fromUTF8("Réinitialiser (défaut ") + displayValue(id_, s.defaultValue) + ")");
+  m.addItem(1, juce::String::fromUTF8("Type a value…"));
+  m.addItem(2, juce::String::fromUTF8("Reset (default ") + displayValue(id_, s.defaultValue) + ")");
   if (MidiLearnMap::learnableParam(idx(id_))) m.addItem(3, "MIDI Learn");
-  m.addItem(4, "Inspecter / moduler");
+  m.addItem(4, "Inspect / modulate");
   juce::Component::SafePointer<ContinuousControl> safe(this);
   m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [safe](int r) {
     if (safe == nullptr) return;
@@ -960,7 +963,7 @@ SynapticTrack::SynapticTrack(UiContext& ctx, ParamId id) : BoundControl(ctx), id
   setTitle(s.name);
   setHelpText(s.stableId);
   setWantsKeyboardFocus(true);
-  setTooltip(juce::String(s.name) + "\n" + s.stableId + (s.automatable ? "" : "  |  structurel : non automatisable"));
+  setTooltip(juce::String(s.name) + "\n" + s.stableId + (s.automatable ? "" : "  |  structural: not automatable"));
 }
 SynapticTrack::~SynapticTrack() = default;
 
@@ -992,17 +995,17 @@ juce::String SynapticTrack::r1BlockReason() const {
   const auto v = r1View();
   const auto plain = sbd::r2::labelFont(sbd::r2::tok2::fontLabel), bold = sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true);
   if (sbd::r2::draw::textWidth(plain, caption_) > static_cast<float>(getWidth()) - 6.0f)
-    return juce::String::fromUTF8("libellé « ") + caption_ + juce::String::fromUTF8(" » > ligne du gabarit");
+    return juce::String::fromUTF8("label “") + caption_ + juce::String::fromUTF8("” > template line");
   const auto tr = sbd::r2::trackArea(getLocalBounds(), v.mode, caption_.isNotEmpty());
-  if (tr.getHeight() < 18.0f) return "hauteur de piste " + juce::String(tr.getHeight(), 1) + " < 18";
+  if (tr.getHeight() < 18.0f) return "track height " + juce::String(tr.getHeight(), 1) + " < 18";
   if (v.mode == sbd::r2::TrackMode::Segments) {
     for (int k = 0; k < count_; ++k)  // segment : texte centré, réduit de 3 px de chaque côté ; sélection en gras
       if (sbd::r2::draw::textWidth(bold, labels_[k]) > sbd::r2::trackSegment(getLocalBounds(), v, k).getWidth() - 6.0f)
-        return juce::String::fromUTF8("segment « ") + labels_[k] + juce::String::fromUTF8(" » > largeur R1");
+        return juce::String::fromUTF8("segment “") + labels_[k] + juce::String::fromUTF8("” > R1 width");
   } else {
     const float w = tr.getWidth() - 20.0f - 12.0f - 6.0f - 30.0f;  // champ : marges, chevron, cran, index k/n
     for (const auto& l : labels_)
-      if (sbd::r2::draw::textWidth(plain, l) > w) return juce::String::fromUTF8("option « ") + l + juce::String::fromUTF8(" » > champ R1");
+      if (sbd::r2::draw::textWidth(plain, l) > w) return juce::String::fromUTF8("option “") + l + juce::String::fromUTF8("” > R1 field");
   }
   return {};
 }
@@ -1154,7 +1157,7 @@ NeuralCell::NeuralCell(UiContext& ctx, ParamId id) : juce::ToggleButton(paramSpe
   setHelpText(s.stableId);
   setWantsKeyboardFocus(true);
   setTooltip(juce::String(s.name) + "\n" + s.stableId +
-             (isAutonomyArm(id) ? "  |  armement autonome : la mise en marche par clic vaut autorisation explicite" : ""));
+             (isAutonomyArm(id) ? "  |  autonomous arming: switching on by click counts as explicit authorization" : ""));
   onClick = [this] {
     if (updating_) return;
     if (ctx_.select) ctx_.select(id_);
@@ -1252,8 +1255,8 @@ juce::String NeuralCell::r1BlockReason() const {
   const float w = r1CellLabelWidth(getWidth(), arm ? sbd::r2::CellKind::Arm : sbd::r2::CellKind::Toggle, false);
   const float lw = sbd::r2::draw::textWidth(sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true), caption_);
   // même règle que les actions ; le témoin encastré (rayon 4) tient dans la face
-  if (getHeight() < 24) return "hauteur " + juce::String(getHeight()) + " < 24";
-  if (lw > w) return juce::String::fromUTF8("libellé « ") + caption_ + juce::String::fromUTF8(" » (") + juce::String(lw, 1) + " px) > zone R1 (" + juce::String(w, 1) + " px)";
+  if (getHeight() < 24) return "height " + juce::String(getHeight()) + " < 24";
+  if (lw > w) return juce::String::fromUTF8("label “") + caption_ + juce::String::fromUTF8("” (") + juce::String(lw, 1) + " px) > R1 zone (" + juce::String(w, 1) + " px)";
   return {};
 }
 bool NeuralCell::r1() const { return r1BlockReason().isEmpty(); }
@@ -1318,17 +1321,17 @@ ActionCell::ActionCell(const juce::String& text, juce::Colour accent, bool dange
 
 juce::String ActionCell::r1BlockReason() const {
   if (danger_) {  // PANIC (B2-03.6) : touche de sûreté R1, libellé carbone centré au corps critique + 1
-    if (getHeight() < 24) return "hauteur " + juce::String(getHeight()) + " < 24";
+    if (getHeight() < 24) return "height " + juce::String(getHeight()) + " < 24";
     const float lw = sbd::r2::draw::textWidth(sbd::r2::labelFont(sbd::r2::tok2::fontCritical + 1.0f, true), getButtonText());
-    if (lw > static_cast<float>(getWidth()) - 6.0f - 8.0f) return juce::String::fromUTF8("libellé de sûreté > face R1");
+    if (lw > static_cast<float>(getWidth()) - 6.0f - 8.0f) return juce::String::fromUTF8("safety label > R1 key face");
     return {};
   }
   const auto kind = getClickingTogglesState() ? sbd::r2::CellKind::Toggle : sbd::r2::CellKind::Action;
   const float w = r1CellLabelWidth(getWidth(), kind, kind == sbd::r2::CellKind::Action && icon_ != Icon::None);
   const float lw = sbd::r2::draw::textWidth(sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true), getButtonText());
   // face du gabarit (hauteur − 8) au moins égale à une ligne du libellé (11 gras × 1,2) + 2 : hauteur >= 24
-  if (getHeight() < 24) return "hauteur " + juce::String(getHeight()) + " < 24";
-  if (lw > w) return juce::String::fromUTF8("libellé « ") + getButtonText() + juce::String::fromUTF8(" » (") + juce::String(lw, 1) + " px) > zone R1 (" + juce::String(w, 1) + " px)";
+  if (getHeight() < 24) return "height " + juce::String(getHeight()) + " < 24";
+  if (lw > w) return juce::String::fromUTF8("label “") + getButtonText() + juce::String::fromUTF8("” (") + juce::String(lw, 1) + " px) > R1 zone (" + juce::String(w, 1) + " px)";
   return {};
 }
 bool ActionCell::r1() const { return r1BlockReason().isEmpty(); }
