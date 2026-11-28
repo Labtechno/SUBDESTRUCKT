@@ -13,6 +13,11 @@
 # laboratoire visé est remplacé par le composant de PRODUCTION lié au paramètre réel ; lab/tools/vis01_compare.py compare
 # le résultat aux références historiques (contrôle hors substitution, contrôle différentiel). Résultats versés dans
 # docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/VIS/b2-03/macos/. Le verdict VIS-01 est appliqué APRÈS le versement.
+#
+# CE-B2-12 (depuis le run 15) : un dossier par campagne pour l'étape 1 (VIS/lab/macos/run<N>-<SHA>/) comme pour VIS-01
+# (VIS/b2-03/macos/run<N>-<SHA>/), fiche campaign.txt dans chacun, refus de réécrire un dossier existant ; plus aucune
+# résolution de conflit en faveur du run courant (-X theirs retiré). Les fichiers à la racine de VIS/lab/macos/ sont ceux
+# du run 14 (2717e32), conservés tels quels.
 name: R2-B1 Component Lab (macos-15, non-production)
 
 on:
@@ -48,6 +53,19 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v5
+
+      - name: Identification de la campagne (CE-B2-12)
+        run: |
+          set -euo pipefail
+          # un dossier par campagne : run<N>-<SHA> (run<N>.<tentative>-<SHA> pour une relance) ; aucun dossier existant n'est
+          # jamais réécrit (reproductions PB historiques, captures R1, mesures GC-01 de référence, résultats d'un autre run)
+          tag="run${{ github.run_number }}-${GITHUB_SHA::7}"
+          if [ "${{ github.run_attempt }}" != "1" ]; then tag="run${{ github.run_number }}.${{ github.run_attempt }}-${GITHUB_SHA::7}"; fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+          for d in "$DEST/$tag" "$DEST_VIS/$tag"; do
+            if [ -e "$d" ]; then echo "::error::dossier de preuves deja present : $d (CE-B2-12)"; exit 1; fi
+          done
 
       - name: JUCE 9.0.6 (commit épinglé)
         run: |
@@ -112,14 +130,32 @@ jobs:
       - name: Versement des résultats macOS (commit [skip ci])
         run: |
           set -euo pipefail
-          mkdir -p "$DEST"
-          cp out/compare-r1.txt out/compare-r1-hors-bandeau.csv out/compare-r1-images-entieres.csv "$DEST/"
-          cp out/typography-measurements.csv out/glyphs.csv out/contrast.csv out/panic-contrast.csv out/lab-run.log out/machine.txt "$DEST/"
+          for d in "$DEST/$TAG" "$DEST_VIS/$TAG"; do
+            if [ -e "$d" ]; then echo "::error::dossier de preuves deja present : $d (CE-B2-12)"; exit 1; fi
+          done
+          {
+            echo "workflow      : ${{ github.workflow }} (.github/workflows/component-lab.yml)"
+            echo "run           : numero ${{ github.run_number }}, tentative ${{ github.run_attempt }}, identifiant ${{ github.run_id }}"
+            echo "url           : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "sha teste     : $GITHUB_SHA"
+            echo "plateforme    : $(sw_vers -productName) $(sw_vers -productVersion) ($(sw_vers -buildVersion)), $(uname -m), VM GitHub (rendu natif CoreGraphics, echelle 2)"
+            echo "configuration : Release, Ninja, JUCE $JUCE_TAG ($JUCE_SHA)"
+            echo "references    : captures R1 historiques B1-R1-FINAL-ARTISTIC-REFINEMENT/CAPTURES/macos (bandeau $R1_REF_SHA) ; B1-COMPONENT-LAB/CAPTURES/macos"
+            echo "debut (UTC)   : $STARTED"
+            echo "fin (UTC)     : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "etape 1       : $(tail -1 out/compare-r1.txt)"
+            echo "VIS-01        : code $(cat out/vis01-rc.txt 2>/dev/null || echo '?') ; $(head -1 out/vis01/cmp/vis01-bilan.txt 2>/dev/null || echo 'bilan absent')"
+          } > out/campaign.txt
+          cat out/campaign.txt
+          # étape 1 : un dossier par run (les fichiers à la racine de $DEST sont ceux du run 14, conservés)
+          mkdir -p "$DEST/$TAG"
+          cp out/compare-r1.txt out/compare-r1-hors-bandeau.csv out/compare-r1-images-entieres.csv "$DEST/$TAG/"
+          cp out/typography-measurements.csv out/glyphs.csv out/contrast.csv out/panic-contrast.csv out/lab-run.log out/machine.txt out/campaign.txt "$DEST/$TAG/"
           # un dossier par run : deux runs concurrents ne réécrivent jamais les mêmes fichiers
-          run_dir="$DEST_VIS/run${{ github.run_number }}-${GITHUB_SHA::7}"
+          run_dir="$DEST_VIS/$TAG"
           mkdir -p "$run_dir"
           if [ -d out/vis01/cmp ]; then cp -r out/vis01/cmp/. "$run_dir/"; fi
-          for f in out/vis01/vis01-cases.csv out/vis01-render.txt out/vis01.txt out/vis01-rc.txt out/machine.txt; do
+          for f in out/vis01/vis01-cases.csv out/vis01-render.txt out/vis01.txt out/vis01-rc.txt out/machine.txt out/campaign.txt; do
             if [ -f "$f" ]; then cp "$f" "$run_dir/"; fi
           done
           git add "$DEST_VIS"
@@ -129,8 +165,8 @@ jobs:
           if git diff --cached --quiet; then echo "aucun changement"; exit 0; fi
           git commit -q -m "docs(ARCH-UI-04-R2-B2): comparaison du Component Lab aux references R1 macOS (run ${{ github.run_number }}) [skip ci]"
           for i in 1 2 3; do
-            # conflit sur les résultats de la comparaison d'étape 1 (même dossier pour tous les runs) : version de ce run
-            git pull --rebase -X theirs -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            # chaque run écrit dans ses propres dossiers : un conflit signale une anomalie, jamais résolue en faveur de ce run
+            git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
             sleep 5
           done
           exit 1

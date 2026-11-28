@@ -7,7 +7,11 @@
 #     GC01_REF_SHA est vide, l'arbre courant EST la référence (ligne de base : deux exécutions pour la dispersion) ;
 #  3. verse les journaux bruts dans docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/{PB,GC01}/macos/ par un commit [skip ci] ;
 #  4. sur les jalons dont le message de commit contient [captures], verse les captures de PRODUCTION (MainEditor réel, rendu
-#     hors écran, distinctes des planches du laboratoire) dans .../CAPTURES/macos/<run>-<sha>/.
+#     hors écran, distinctes des planches du laboratoire) dans .../CAPTURES/macos/<run>-<sha>/ ;
+#  5. sur les commits dont le message contient [gc01-campagne], exécute la campagne comparative ciblée de CE-B2-10 : cinq
+#     alternances référence / courant au lieu de deux (même banc, même méthodologie), analysée par tools/gc01_campaign.py.
+# CE-B2-12 : un dossier par campagne (run<N>-<SHA>), fiche d'identification campaign.txt dans chaque dossier versé, refus de
+# réécrire un dossier existant.
 # Aucun binaire n'est publié. La CI de production (arch-g4.yml, inchangée) reste le juge du verdict des tests.
 name: R2-B2 preuves macOS (macos-15, wrapper et GC-01)
 
@@ -51,6 +55,23 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Identification de la campagne (CE-B2-12)
+        run: |
+          set -euo pipefail
+          # un dossier par campagne : run<N>-<SHA> (run<N>.<tentative>-<SHA> pour une relance) ; aucun dossier existant n'est
+          # jamais réécrit (reproductions PB historiques, captures R1, mesures GC-01 de référence, résultats d'un autre run)
+          tag="run${{ github.run_number }}-${GITHUB_SHA::7}"
+          if [ "${{ github.run_attempt }}" != "1" ]; then tag="run${{ github.run_number }}.${{ github.run_attempt }}-${GITHUB_SHA::7}"; fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+          alt=2
+          if git log -1 --format=%B | grep -qF '[gc01-campagne]'; then alt=5; fi
+          echo "GC01_ALT=$alt" >> "$GITHUB_ENV"
+          for d in "$DEST_PB/$tag" "$DEST_GC/$tag" "$DEST_CAP/$tag"; do
+            if [ -e "$d" ]; then echo "::error::dossier de preuves deja present : $d (CE-B2-12)"; exit 1; fi
+          done
+          echo "campagne $tag ; GC-01 : $alt alternances"
+
       - name: JUCE 9.0.6 (commit épinglé)
         run: |
           set -euo pipefail
@@ -90,16 +111,21 @@ jobs:
       - name: Banc GC-01 (alternance référence / courant)
         run: |
           set -euo pipefail
-          tag="run${{ github.run_number }}-${GITHUB_SHA::7}"
+          tag="$TAG"
           mkdir -p "out/gc01/$tag"
           cp out/pb/machine.txt "out/gc01/$tag/machine.txt"
           cur=./build/subdestruckt_gc01_bench_artefacts/Release/subdestruckt_gc01_bench
           if [ -x build-ref/subdestruckt_gc01_bench_artefacts/Release/subdestruckt_gc01_bench ]; then
             ref=./build-ref/subdestruckt_gc01_bench_artefacts/Release/subdestruckt_gc01_bench
-            for i in 1 2; do
+            for i in $(seq 1 "$GC01_ALT"); do
               "$ref" "out/gc01/$tag" "ref-${GC01_REF_SHA::7}-$i" "$GC01_REF_SHA" | tee -a "out/gc01/$tag/bench.log"
               "$cur" "out/gc01/$tag" "cur-${GITHUB_SHA::7}-$i" "$GITHUB_SHA" | tee -a "out/gc01/$tag/bench.log"
             done
+            # verdicts calculés à la source (outils versionnés, bibliothèque standard seule) ; plancher de bruit A/A : run 5
+            aa=docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos/run5-0d576ed
+            python3 tools/gc01_compare.py "out/gc01/$tag" "out/gc01/$tag/gc01-compare.csv" --aa="$aa" > "out/gc01/$tag/gc01-verdicts.txt" || true
+            python3 tools/gc01_campaign.py "out/gc01/$tag" "out/gc01/$tag/gc01-campagne.csv" --aa="$aa" > "out/gc01/$tag/gc01-campagne.txt" || true
+            cat "out/gc01/$tag/gc01-verdicts.txt" "out/gc01/$tag/gc01-campagne.txt" || true
           else
             for i in 1 2; do
               "$cur" "out/gc01/$tag" "ref041-${GITHUB_SHA::7}-$i" "$GITHUB_SHA" | tee -a "out/gc01/$tag/bench.log"
@@ -109,13 +135,34 @@ jobs:
       - name: Versement des résultats macOS (commit [skip ci])
         run: |
           set -euo pipefail
-          run_tag="run${{ github.run_number }}-${GITHUB_SHA::7}"
-          mkdir -p "$DEST_PB/$run_tag" "$DEST_GC"
+          run_tag="$TAG"
+          for d in "$DEST_PB/$run_tag" "$DEST_GC/$run_tag" "$DEST_CAP/$run_tag"; do
+            if [ -e "$d" ]; then echo "::error::dossier de preuves deja present : $d (CE-B2-12)"; exit 1; fi
+          done
+          {
+            echo "workflow      : ${{ github.workflow }} (.github/workflows/r2b2-evidence.yml)"
+            echo "run           : numero ${{ github.run_number }}, tentative ${{ github.run_attempt }}, identifiant ${{ github.run_id }}"
+            echo "url           : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "sha teste     : $GITHUB_SHA"
+            echo "plateforme    : $(sw_vers -productName) $(sw_vers -productVersion) ($(sw_vers -buildVersion)), $(uname -m), VM GitHub (comparatif, non certifiant)"
+            echo "configuration : Release, Ninja, JUCE $JUCE_TAG ($JUCE_SHA), echelle 2"
+            echo "banc GC-01    : tests/perf/Gc01Bench.cpp blob $(git hash-object tests/perf/Gc01Bench.cpp) ; reference : blob $(git rev-parse "$GC01_REF_SHA:tests/perf/Gc01Bench.cpp" 2>/dev/null || echo '?')"
+            echo "GC-01         : $GC01_ALT alternances reference / courant, mode complet"
+            echo "references    : GC-01 $GC01_REF_SHA ; bruit A/A run5-0d576ed ; barriere tests/expected_results.txt et tests/known_failures.txt"
+            echo "debut (UTC)   : $STARTED"
+            echo "fin (UTC)     : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "resultat      : $(tail -1 out/pb/barrier.txt)"
+            echo "GC-01         : voir gc01-verdicts.txt et gc01-campagne.txt du dossier GC01"
+          } > out/campaign.txt
+          cat out/campaign.txt
+          mkdir -p "$DEST_PB/$run_tag" "$DEST_GC/$run_tag"
           cp out/pb/* "$DEST_PB/$run_tag/"
-          cp -R out/gc01/* "$DEST_GC/"
+          cp out/campaign.txt "$DEST_PB/$run_tag/"
+          cp -R "out/gc01/$run_tag/." "$DEST_GC/$run_tag/"
+          cp out/campaign.txt "$DEST_GC/$run_tag/"
           # captures de production (MainEditor reel, rendu hors ecran) : seulement sur les jalons marques [captures]
           if git log -1 --format=%B | grep -qF '[captures]'; then
-            tag="run${{ github.run_number }}-${GITHUB_SHA::7}"
+            tag="$TAG"
             shopt -s nullglob
             caps=(out/prod/*.png)
             echo "captures de production produites : ${#caps[@]}"
@@ -123,6 +170,7 @@ jobs:
               mkdir -p "$DEST_CAP/$tag"
               cp "${caps[@]}" "$DEST_CAP/$tag/"
               cp out/pb/machine.txt "$DEST_CAP/$tag/machine.txt"
+              cp out/campaign.txt "$DEST_CAP/$tag/campaign.txt"
               git add "$DEST_CAP"
             else
               echo "::warning::AUCUNE CAPTURE DE PRODUCTION PRODUITE"

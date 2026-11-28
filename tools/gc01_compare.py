@@ -8,8 +8,12 @@ Plancher de bruit (CE-B2-04) : --aa=<dossier d'un run A/A> (référence et coura
 l'écart relatif observé en A/A sur la même série atteint la marge du seuil (ex. 5 % pour GS-04), le verdict est
 NON CONCLUANT (bruit VM) : ni PASS ni ÉCHEC, mesure physique requise.
 
+Version 2 (2026-11-28) : GS-06 couvre GP-06 (redimensionnement) ET GP-07 (glisser d'un NEXUS), comme le protocole
+(B2-GRAPHICS-PERFORMANCE-PROTOCOL.md §5 : « GP-06 et GP-07 ») ; la version 1 (verdicts des runs 7 à 13) ne jugeait que GP-07.
+
 Usage : py -3.11 tools/gc01_compare.py <dossier du run> [<csv de sortie>] [--aa=<dossier A/A>]
 """
+VERSION = 'gc01_compare v2 (GS-06 = GP-06 + GP-07)'
 import csv, glob, pathlib, statistics, sys
 
 aa_dir = next((pathlib.Path(a.split('=', 1)[1]) for a in sys.argv[1:] if a.startswith('--aa=')), None)
@@ -66,8 +70,8 @@ sur = [x for x in rows if x[0] == 'GP-05' and x[1] == 'surcout-editeur' and x[2]
 half = [x for x in rows if x[0] == 'GP-05' and x[1] == 'croissance-seconde-moitie' and x[2] == 'median']
 verdicts.append(('GS-05', 'surcout memoire editeur <= 1,25 x ref ; croissance seconde moitie non superieure a la ref + 1 MiB', sur[0] if sur else None,
                  bool(sur) and sur[0][5] is not None and sur[0][5] <= 1.25 and bool(half) and half[0][4] <= half[0][3] + 1.0))
-w = worst('GP-07', 'p95')
-verdicts.append(('GS-06 (comparatif)', 'GP-07 p95 interaction <= 1,5 x ref ; objectif 16,7 ms : M3 physique', w, w and w[5] <= 1.5))
+w = max([x for x in (worst('GP-07', 'p95'), worst('GP-06', 'p95', lambda s: not s.endswith('-info'))) if x], key=lambda x: x[5], default=None)
+verdicts.append(('GS-06 (comparatif)', 'GP-06 et GP-07 p95 interaction <= 1,5 x ref ; objectif 16,7 ms : M3 physique', w, w and w[5] <= 1.5))
 w2 = worst('GP-04', 'p99', lambda s: s.startswith('editeur-ferme'))
 verdicts.append(('GS-07', 'editeur ferme : p99 bloc <= 1,05 x ref', w2, w2 and w2[5] <= 1.05))
 
@@ -100,6 +104,7 @@ def aa_noise(x):  # écart relatif A/A : même série si elle existe, sinon fami
     return max(devs) if devs else None
 
 
+print(VERSION)
 print("Plancher de bruit = max(ecart A/A de la meme serie, dispersion interne des executions d'un meme binaire) (CE-B2-04)")
 print(f'GC-01 run alterne {d.name} : {len(ref)} execution(s) reference, {len(cur)} execution(s) courant ; VM : comparatif, NON certifiant'
       + (f' ; plancher de bruit A/A : {aa_dir.name}' if aa_dir else ''))

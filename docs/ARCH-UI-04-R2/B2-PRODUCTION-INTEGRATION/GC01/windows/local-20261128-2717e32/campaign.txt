@@ -1,0 +1,13 @@
+workflow      : aucun (campagne locale de DIAGNOSTIC, CE-B2-10 : identification de la cause ; ne produit aucun verdict GS)
+sha teste     : 2717e32 (variante base) ; reference 0517426 (git archive, meme banc v3) ; variantes de diagnostic E1 et B non publiees dans ui/
+plateforme    : Windows 11 (poste de developpement), rendu logiciel JUCE (Direct2D ecarte pour les mesures de temps), echelle 2
+configuration : Release, Ninja, MSVC 2022, JUCE 9.0.6
+banc          : tests/perf/Gc01Bench.cpp (identique a 0517426 : git diff 0517426 HEAD -- tests/perf/ vide), mode rapide (8 repetitions + 2 de chauffe, non probant)
+ordre         : ref, base, E1, B, repete trois fois (etiquettes <variante>-<passage>)
+variantes     : ref  = 0.4.1 (0517426)
+                base = 2717e32 (etat final B2-03)
+                E1   = 2717e32 + exclusion de l'interieur du verre des remplissages chanfrein / corps / joint de draw::hudFrame (exact par construction ; abandonne : 1 pixel d'ecart 2 sur la planche 01 Windows, effet d'historique Direct2D)
+                B    = E1 + verre uni (hudGlassDeep) sur les montures de plus de 120 000 px2 logiques (simplification artistique : estimation seulement, soumise a arbitrage)
+date          : 2026-11-28
+resultat      : GP-01 ENG-8@100 mediane ref 8.6 / base 48.0 / E1 41.2 / B 15.8 ms ; ENG-3@100 10.2 / 29.3 / 26.1 / 14.6 ; ENG-0@100 14.7 / 30.6 / 28.5 / 19.8
+                monture HUD absente (essai separe, meme poste) : ENG-8@100 10.6 ms

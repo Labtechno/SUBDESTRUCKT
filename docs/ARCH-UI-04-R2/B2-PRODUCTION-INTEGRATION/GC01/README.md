@@ -178,3 +178,58 @@ Verdicts : `macos/run10-dce72ab/gc01-verdicts.txt`, `macos/run11-03ae5fd/gc01-ve
 
 Les seuils relatifs et absolus sont indépendants ; statuts PASS, ÉCHEC, NON CONCLUANT, NON EXÉCUTÉ. Procédure de la
 campagne ciblée : [protocole, addendum CE-B2-10](../B2-GRAPHICS-PERFORMANCE-PROTOCOL.md).
+
+## 10. État final B2-03 : runs 12 (`1b77a3e`) et 13 (`2717e32`) ; outil de verdict v2
+
+**Correction de l'outil** : `tools/gc01_compare.py` v1 ne jugeait GS-06 que sur GP-07 (glisser d'un NEXUS). Le protocole
+(§5) range aussi GP-06 (redimensionnement) sous GS-06. La v2 juge les deux. Les fichiers `gc01-verdicts.txt` publiés
+restent ceux de la v1 ; chaque run reçoit en plus `gc01-verdicts-v2.txt` et l'analyse d'appariement
+`gc01-campagne.txt` (`tools/gc01_campaign.py`).
+
+| Run | GS-01 | GS-02 | GS-03 | GS-04 | GS-05 | GS-06 (v2) | GS-07 |
+|---|---|---|---|---|---|---|---|
+| 7 (`42a605e`) | PASS | PASS | PASS | NON CONCLUANT | PASS | PASS | NON CONCLUANT |
+| 8 (`f22bf8c`) | ÉCHEC | PASS | PASS | NON CONCLUANT | PASS | NON CONCLUANT | NON CONCLUANT |
+| 9 (`28024df`) | NON CONCLUANT | NON CONCLUANT | PASS | NON CONCLUANT | PASS | NON CONCLUANT | NON CONCLUANT |
+| 10 (`dce72ab`) | NON CONCLUANT | PASS | PASS | NON CONCLUANT | PASS | ÉCHEC | NON CONCLUANT |
+| 11 (`03ae5fd`) | PASS | NON CONCLUANT | PASS | NON CONCLUANT | PASS | NON CONCLUANT | NON CONCLUANT |
+| 12 (`1b77a3e`) | **ÉCHEC** | NON CONCLUANT | PASS | NON CONCLUANT | PASS | NON CONCLUANT | NON CONCLUANT |
+| 13 (`2717e32`) | **ÉCHEC** | PASS | PASS | NON CONCLUANT | PASS (×1,22) | PASS | PASS |
+
+**GS-01 : dépassement reproductible depuis le jalon HUD** (absent au run 11). Chaque exécution intégrée dépasse chaque
+exécution de référence, aux trois zooms (run 13, rapport des médianes / rapport garanti) :
+
+| Vue | 75 % | 100 % | 150 % |
+|---|---|---|---|
+| ENG-8 DIAGNOSTICS | ×6,29 / ×6,10 | ×8,08 / ×7,59 | ×6,12 / ×4,97 |
+| ENG-3 BANK LAB | ×2,82 / ×2,71 | ×2,87 / ×2,77 | ×2,75 / ×2,38 |
+| ENG-0 FM NETWORK | ×2,58 / ×2,54 | ×2,34 / ×2,18 | ×2,10 / ×1,76 |
+
+En absolu sur la VM : ENG-8 passe de 6 à 11 ms (0.4.1) à environ 53 ms par rendu complet.
+
+**Cause identifiée** (diagnostic local, [`windows/local-20261128-2717e32/`](windows/local-20261128-2717e32)) : la monture
+HUD R1 (`draw::hudFrame`) peinte sur des panneaux pleine page (afficheur Diagnostic, éditeur de banque, NetworkView).
+Son coût est proportionnel à la surface :
+
+- dégradé radial du verre : environ 55 % du coût de la monture sur ENG-8 ;
+- dégradé du chanfrein, corps et joint peints sous le verre.
+
+Sans la monture : ENG-8 passe de 48 à 11 ms en local (référence 8,6 ms).
+
+**Optimisations évaluées** :
+
+| Piste | Effet local (ENG-8 à 100 %) | Décision |
+|---|---|---|
+| E1 : intérieur du verre exclu des remplissages masqués (exact par construction) | 48,0 → 41,2 ms (×5,6 → ×4,8) | **Non retenue** : sous Windows (Direct2D), elle modifie 1 pixel (écart 2) d'une autre commande de la planche 01 (effet d'historique du moteur) ; l'étape 1 passe à 14/15. Gain insuffisant. |
+| Cache d'image des couches statiques | Rendu répété moins cher | **Non retenue comme solution** : le rendu à froid (changement d'espace ou de zoom, cas visé par GS-01) reste inchangé ; +10 à 17 Mo par grand panneau à l'échelle 2, alors que GS-05 est déjà à ×1,22 pour une limite de ×1,25 |
+| B : verre uni sur les grandes montures (diagnostic seulement) | 48,0 → 15,8 ms (×1,84) | Simplification artistique : arbitrage. Reste au-dessus de ×1,5. |
+
+Le dépassement est persistant et sa résolution exige un arbitrage (seuil, simplification artistique ou exception
+DB2-05). Il est soumis au propriétaire : **DB2-12**.
+
+**GS-05** : PASS (×1,22), mais le surcoût de l'éditeur ouvert a augmenté de 18 à 20 Mo depuis le jalon HUD (runs 12 et
+13). Le poste Windows ne le reproduit pas (rendu logiciel) ; cause non établie. À surveiller.
+
+**Campagne ciblée CE-B2-10** : déclenchée par le commit qui publie cette section (marqueur `[gc01-campagne]`, cinq
+alternances). Les résultats arrivent dans `macos/run<N>-<SHA>/` (`gc01-campagne.txt`).
+
