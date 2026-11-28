@@ -1,0 +1,4 @@
+echec connu (documente) : wrapper:AUT-02
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT PB-01a FAIL [PERMANENT DB2-09, dispatch JUCE reel] NON REPRODUIT ; double-clic dans le canal de wt.x (depart 0.800) : 5 evenements ui, begin 3 / end 3, profondeur max 1, residuel 0, hors geste 0, ecritures 1, defaut ecrit 1, transactions Undo 1 (attendu : 1 ecriture, 0, 1)
+wrapper : 98 criteres (2 FAIL), synthese 'wrapper_tests : 80 controles, 3 echecs, 98 criteres rapportes', code 1
+BARRIERE : REFUS
