@@ -31,6 +31,7 @@
 #include "DesignTokens.h"
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
+#include "ui/r2/R2Hud.h"
 #include "ui/r2/R2Painters.h"
 
 namespace sbd::ui {
@@ -140,6 +141,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   bool textFits() const override;
   void setCaption(const juce::String& c);  // libellé contextuel imposé (ex. « FM INDEX »)
   void setMeter(std::function<float()> dbfs) { meter_ = std::move(dbfs); }  // mesure réelle (PLASMA de sortie)
+  bool hasMeter() const { return static_cast<bool>(meter_); }  // EC-03 : aucune mesure dans un canal de paramètre
   Density density() const { return density_; }
   Form form() const { return form_; }
   // valeur conservée mais sans effet dans le contexte courant (ex. route absente) : reste éditable, marquée INACTIF
@@ -379,19 +381,48 @@ class Plate : public juce::Component {
 };
 
 // Verre optique fumé : données réelles uniquement ; le point de prélèvement est nommé.
+// Cybernetic HUD R1 (B2-03.5) : données publiées seulement (jamais DEMO DATA), nature et source affichées ; repeint
+// seulement quand les données changent
+class HudDisplay : public juce::Component, public juce::SettableTooltipClient {
+ public:
+  HudDisplay(sbd::r2::HudVariant v, sbd::r2::Domain d) : variant_(v), domain_(d) { data_.demo = false; }
+  void setVariant(sbd::r2::HudVariant v) {
+    if (v != variant_) {
+      variant_ = v;
+      repaint();
+    }
+  }
+  void setData(sbd::r2::DisplayData d);
+  const sbd::r2::DisplayData& data() const { return data_; }
+  sbd::r2::HudVariant variant() const { return variant_; }
+  void paint(juce::Graphics& g) override { sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds()}); }
+
+ private:
+  sbd::r2::HudVariant variant_;
+  sbd::r2::Domain domain_;
+  sbd::r2::DisplayData data_;
+};
+
 class OpticalDisplay : public juce::Component {
  public:
   OpticalDisplay(juce::String title, juce::String tap) : title_(std::move(title)), tap_(std::move(tap)) {}
+  // monture HUD R1 à géométrie conservée (DB2-05) : domaine de l'onglet et nature des données
+  void setHud(sbd::r2::Domain d, std::vector<sbd::r2::HudNature> n) {
+    hudDomain_ = d;
+    hudNatures_ = std::move(n);
+    repaint();
+  }
   void setTap(juce::String t) {
     tap_ = std::move(t);
     repaint();
   }
   juce::Rectangle<int> content() const { return getLocalBounds().reduced(6).withTrimmedTop(16); }
   void paint(juce::Graphics&) override;
-  void paintOverChildren(juce::Graphics&) override;
 
  private:
   juce::String title_, tap_;
+  sbd::r2::Domain hudDomain_ = sbd::r2::Domain::Neutral;
+  std::vector<sbd::r2::HudNature> hudNatures_{sbd::r2::HudNature::State};
 };
 
 // ---------------------------------------------------------------- disposition

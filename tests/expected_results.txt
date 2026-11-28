@@ -277,3 +277,9 @@ wrapper NX-CC-PLACE
 wrapper PLAS-G
 wrapper NC-G
 wrapper NC-STATES
+wrapper HUD-SRC
+wrapper EC01-EC02-FIX
+wrapper EC03-FIX
+wrapper HUD-DATA
+wrapper HUD-REPAINT
+wrapper MON-SEL

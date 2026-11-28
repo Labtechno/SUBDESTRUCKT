@@ -9,10 +9,18 @@
 
 namespace sbd::ui {
 
+ScopeView::ScopeView(SubdestrucktProcessor& p) : proc_(p) {
+  setTooltip(juce::String::fromUTF8("Prélèvement : sortie finale du plugin (après gain de sortie, limiteur et rampe PANIC), somme mono (L+R)/2, "
+                                    "une valeur sur deux sans filtre (fs/2). Spectre : FFT côté interface de cette capture, bande 20 Hz – fs/4, "
+                                    "repliement possible : INDICATIF."));
+}
+
 void ScopeView::refresh() {
   if (!isVisible()) return;
   auto& ring = proc_.telemetry().scope;
   const std::uint32_t w = ring.write.load(std::memory_order_acquire);
+  if (w == lastWrite_) return;  // aucune donnée neuve : aucune invalidation (repos sans audio)
+  lastWrite_ = w;
   const int n = static_cast<int>(buf_.size());
   for (int i = 0; i < n; ++i) buf_[static_cast<size_t>(i)] = ring.data[(w - static_cast<std::uint32_t>(n) + static_cast<std::uint32_t>(i)) % ScopeRing::kSize].load(std::memory_order_relaxed);
   if (spectrum_) {
@@ -29,45 +37,32 @@ void ScopeView::refresh() {
 }
 
 void ScopeView::paint(juce::Graphics& g) {
-  auto r = getLocalBounds().toFloat();
-  g.setColour(col::display);
-  g.fillRoundedRectangle(r, 3.0f);
-  g.setColour(col::control.withAlpha(0.6f));
-  for (int k = 1; k < 4; ++k) g.drawHorizontalLine(static_cast<int>(r.getY() + r.getHeight() * k / 4), r.getX(), r.getRight());
+  // Cybernetic HUD R1 : Scope (MEAS) ou Spectrum (INDICATIVE) ; données publiées seulement
+  sbd::r2::paintHud(g, {spectrum_ ? sbd::r2::HudVariant::Spectrum : sbd::r2::HudVariant::Scope, sbd::r2::Domain::Neutral, hudData(), getLocalBounds()});
+}
+
+sbd::r2::DisplayData ScopeView::hudData() const {
+  sbd::r2::DisplayData d;
+  d.demo = false;
   const double fsHost = proc_.telemetry().hostRate.load();
-  juce::Path p;
+  const double fsDec = fsHost > 0 ? fsHost / 2.0 : 24000.0;
+  d.decimatedRate = static_cast<float>(fsDec);
   if (!spectrum_) {
-    // déclenchement sur front montant pour une image stable
-    int start = 0;
+    int start = 0;  // déclenchement sur front montant pour une image stable
     for (int i = 1; i < 1024; ++i)
       if (buf_[static_cast<size_t>(i - 1)] < 0.0f && buf_[static_cast<size_t>(i)] >= 0.0f) {
         start = i;
         break;
       }
-    for (int i = 0; i < 1024; ++i) {
-      const float x = r.getX() + r.getWidth() * i / 1023.0f;
-      const float y = r.getCentreY() - juce::jlimit(-1.0f, 1.0f, buf_[static_cast<size_t>(start + i)]) * r.getHeight() * 0.45f;
-      if (i == 0) p.startNewSubPath(x, y); else p.lineTo(x, y);
-    }
-    g.setColour(col::wt);
-    g.strokePath(p, juce::PathStrokeType(1.3f));
-    g.setColour(col::dim);
-    g.setFont(mono(10.0f));
-    g.drawText("SCOPE  sortie moteur (avant gain), +-1 = 0 dBFS", r.reduced(4.0f), juce::Justification::topLeft);
+    d.samples.assign(buf_.begin() + start, buf_.begin() + start + 1024);
+    d.title = "SCOPE";
+    d.source = juce::String::fromUTF8("sortie finale, mono (L+R)/2, 1 éch. sur 2, ±1 = 0 dBFS");
   } else {
-    const double fs = fsHost > 0 ? fsHost / 2.0 : 24000.0;  // capture décimée par 2
-    for (int k = 1; k < 1024; ++k) {
-      const double f = k * fs / 2048.0;
-      const float x = r.getX() + r.getWidth() * static_cast<float>(std::log(f / 20.0) / std::log(fs / 2.0 / 20.0));
-      const float y = r.getY() + r.getHeight() * juce::jlimit(0.0f, 1.0f, -mag_[static_cast<size_t>(k)] / 100.0f);
-      if (k == 1) p.startNewSubPath(x, y); else p.lineTo(x, y);
-    }
-    g.setColour(col::fm);
-    g.strokePath(p, juce::PathStrokeType(1.3f));
-    g.setColour(col::dim);
-    g.setFont(mono(10.0f));
-    g.drawText("SPECTRE  sortie moteur, 20 Hz - " + juce::String(fs / 2000.0, 1) + " kHz, 0 a -100 dB", r.reduced(4.0f), juce::Justification::topLeft);
+    d.spectrumDb = mag_;
+    d.title = "SPECTRE";
+    d.source = juce::String::fromUTF8("FFT interface, sortie finale décimée, 20 Hz – ") + juce::String(fsDec / 2000.0, 1) + " kHz";
   }
+  return d;
 }
 
 void XYView::refresh() {
@@ -86,10 +81,14 @@ void XYView::refresh() {
 }
 
 void XYView::paint(juce::Graphics& g) {
-  auto r = getLocalBounds().toFloat();
-  g.setColour(col::display);
-  g.fillRoundedRectangle(r, 3.0f);
-  auto a = r.reduced(14.0f).withTrimmedRight(22.0f);
+  // monture Cybernetic HUD R1 (DB2-05) ; contenu XY 0.4.1 conservé dans la zone de contenu
+  sbd::r2::HudMount mt;
+  mt.domain = sbd::r2::Domain::Wt;
+  mt.title = "XY";
+  mt.source = "banque " + juce::String(nx_) + "x" + juce::String(ny_) + juce::String::fromUTF8("  ○ Base (registre)  ● Effective (moteur)  |  Z");
+  mt.natures = {sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
+  auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt);
+  auto a = r.reduced(6.0f).withTrimmedRight(22.0f);
   g.setColour(col::control);
   for (int i = 0; i < nx_; ++i) {
     const float x = a.getX() + (nx_ > 1 ? a.getWidth() * i / (nx_ - 1.0f) : a.getWidth() * 0.5f);
@@ -115,9 +114,6 @@ void XYView::paint(juce::Graphics& g) {
   g.fillRect(zb);
   g.setColour(col::cross);
   g.fillRect(zb.withTrimmedTop(zb.getHeight() * (1.0f - juce::jlimit(0.0f, 1.0f, z_))));
-  g.setColour(col::dim);
-  g.setFont(mono(10.0f));
-  g.drawText("XY  banque " + juce::String(nx_) + "x" + juce::String(ny_) + "  o Base  * Effective  |  Z", r.reduced(4.0f), juce::Justification::topLeft);
 }
 
 void NetworkView::refresh() {
@@ -132,10 +128,14 @@ void NetworkView::refresh() {
 }
 
 void NetworkView::paint(juce::Graphics& g) {
-  auto r = getLocalBounds().toFloat();
-  g.setColour(col::display);
-  g.fillRoundedRectangle(r, 3.0f);
-  auto a = r.reduced(26.0f);
+  // monture Cybernetic HUD R1 (DB2-05) ; graphe 0.4.1 conservé dans la zone de contenu
+  sbd::r2::HudMount mt;
+  mt.domain = sbd::r2::Domain::Cross;
+  mt.title = juce::String::fromUTF8("RÉSEAU FM / CROSS");
+  mt.source = juce::String::fromUTF8("graphe compilé réel ; plein = Immediate, tirets = Delayed (T2)");
+  mt.natures = {sbd::r2::HudNature::Eff, sbd::r2::HudNature::State};
+  auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt);
+  auto a = r.reduced(16.0f);
   // WT à gauche, BUS à droite, OP1..OP4 en colonne centrale (CROSS au centre de la lecture)
   std::array<juce::Point<float>, kNumNodes> P;
   P[kNodeWT] = {a.getX(), a.getCentreY()};
@@ -176,19 +176,66 @@ void NetworkView::paint(juce::Graphics& g) {
     g.setFont(sans(10.0f, true));
     g.drawText(nodeName(n), juce::Rectangle<float>(p.x - 13, p.y - 7, 26, 14), juce::Justification::centred);
   }
-  g.setColour(col::dim);
-  g.setFont(mono(10.0f));
-  g.drawText("RESEAU FM/CROSS reel  trait plein = Immediate, tirets = Delayed (T2)", r.reduced(4.0f), juce::Justification::topLeft);
+}
+
+// ================================================================ sélecteur de mode (SYNAPTIC TRACK, segments)
+ModeSelector::ModeSelector() {
+  setWantsKeyboardFocus(true);
+  setTitle(juce::String::fromUTF8("Moniteur : mode d'affichage"));
+}
+sbd::r2::TrackView ModeSelector::view() const {
+  sbd::r2::TrackView v;
+  v.mode = sbd::r2::TrackMode::Segments;
+  v.domain = sbd::r2::Domain::Neutral;
+  v.options = {"SCOPE", "SPECTRE", "XY", juce::String::fromUTF8("RÉSEAU")};
+  v.index = index_;
+  v.hover = hover_;
+  v.focus = hasKeyboardFocus(false);
+  return v;
+}
+void ModeSelector::setIndex(int k) {
+  if (k != index_) {
+    index_ = k;
+    repaint();
+  }
+}
+juce::Rectangle<float> ModeSelector::segmentBox(int k) const { return sbd::r2::trackSegment(getLocalBounds(), view(), k); }
+void ModeSelector::paint(juce::Graphics& g) { sbd::r2::paintTrack(g, getLocalBounds(), view()); }
+void ModeSelector::mouseDown(const juce::MouseEvent& e) {
+  for (int k = 0; k < 4; ++k)
+    if (segmentBox(k).contains(e.position)) {
+      setIndex(k);
+      if (onChange) onChange(k);
+    }
+}
+void ModeSelector::mouseMove(const juce::MouseEvent& e) {
+  int h = -1;
+  for (int k = 0; k < 4; ++k)
+    if (segmentBox(k).contains(e.position)) h = k;
+  if (h != hover_) {
+    hover_ = h;
+    repaint();
+  }
+}
+void ModeSelector::mouseExit(const juce::MouseEvent&) {
+  if (hover_ != -1) {
+    hover_ = -1;
+    repaint();
+  }
+}
+bool ModeSelector::keyPressed(const juce::KeyPress& k) {
+  int d = 0;
+  if (k.getKeyCode() == juce::KeyPress::rightKey) d = 1;
+  if (k.getKeyCode() == juce::KeyPress::leftKey) d = -1;
+  if (d == 0) return false;
+  setIndex((index_ + d + 4) % 4);
+  if (onChange) onChange(index_);
+  return true;
 }
 
 MonitorPanel::MonitorPanel(SubdestrucktProcessor& p) : scope_(p), xy_(p), net_(p) {
-  const char* names[4] = {"SCOPE", "SPECTRE", "XY", "RESEAU"};
-  for (int k = 0; k < 4; ++k) {
-    b_[k].setButtonText(names[k]);
-    b_[k].setClickingTogglesState(false);
-    b_[k].onClick = [this, k] { show(k); };
-    addAndMakeVisible(b_[k]);
-  }
+  modes_.onChange = [this](int k) { show(k); };
+  addAndMakeVisible(modes_);
   addAndMakeVisible(scope_);
   addChildComponent(xy_);
   addChildComponent(net_);
@@ -197,7 +244,7 @@ MonitorPanel::MonitorPanel(SubdestrucktProcessor& p) : scope_(p), xy_(p), net_(p
 
 void MonitorPanel::show(int k) {
   mode_ = k;
-  for (int i = 0; i < 4; ++i) b_[i].setToggleState(i == k, juce::dontSendNotification);
+  modes_.setIndex(k);
   scope_.setVisible(k <= 1);
   scope_.setSpectrum(k == 1);
   xy_.setVisible(k == 2);
@@ -212,8 +259,7 @@ void MonitorPanel::refresh() {
 
 void MonitorPanel::resized() {
   auto r = getLocalBounds().reduced(4);
-  auto top = r.removeFromTop(24);
-  for (int k = 0; k < 4; ++k) b_[k].setBounds(top.removeFromLeft(top.getWidth() / (4 - k)).reduced(2, 0));
+  modes_.setBounds(r.removeFromTop(26));
   r.removeFromTop(4);
   scope_.setBounds(r);
   xy_.setBounds(r);

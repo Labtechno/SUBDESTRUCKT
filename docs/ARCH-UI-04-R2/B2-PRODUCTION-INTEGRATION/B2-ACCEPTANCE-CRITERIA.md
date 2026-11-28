@@ -101,3 +101,14 @@ EC19-DEC est **satisfait** par DB2-09 = B.
 | TRK-G | SYNAPTIC TRACK et onglets en R1 dans leur mode historique si aucun texte n'est tronqué ; sinon rendu 0.4.1 avec raison publiée | O | AUTO |
 | TRK-MAP | Segment cliqué (dispatch réel) = index hôte = index affiché, pour tous les segments, extrémités comprises, aux zooms 75, 100 et 150 % ; Origine et Fin ; gestes appariés | O | AUTO |
 | TRK-TABS | Onglet cliqué = onglet activé | O | AUTO |
+
+## Addendum B2-03.5 HUD (2026-11-28, enregistré avant mesure)
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| HUD-SRC | Afficheurs HUD de production : données publiées (jamais DEMO DATA), titre et source présents, nature par variante | O | AUTO |
+| EC01-EC02-FIX | Source de l'oscilloscope = sortie finale ; spectre INDICATIVE avec bande indiquée | O | AUTO |
+| EC03-FIX | Canal OUT GAIN sans mesure ; PEAK (MEAS) dans la même plaque, égal à la télémétrie | O | AUTO |
+| HUD-DATA | PEAK, Autonomy et Diagnostic conformes à la télémétrie publiée | O | AUTO |
+| HUD-REPAINT | Aucune invalidation sans changement de données | O | AUTO |
+| MON-SEL | Sélecteur du moniteur en segments, sans écriture | O | AUTO |

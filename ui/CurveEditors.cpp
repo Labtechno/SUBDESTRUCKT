@@ -1,5 +1,7 @@
 #include "CurveEditors.h"
 
+#include "ui/r2/R2Hud.h"
+
 namespace sbd::ui {
 
 // ================================================================ EnvelopeEditor
@@ -40,15 +42,15 @@ void EnvelopeEditor::geometry(std::array<juce::Point<float>, 6>& p) const {
 
 void EnvelopeEditor::paint(juce::Graphics& g) {
   auto r = getLocalBounds().toFloat().reduced(1.0f);
-  g.setColour(tok::glass);
-  g.fillRoundedRectangle(r, tok::radius);
-  g.setColour(tok::glassEdge);
-  g.drawRoundedRectangle(r.reduced(0.5f), tok::radius, 1.0f);
   static const char* names[5] = {"AMP", "WT", "FM", "AUX1", "AUX2"};
-  g.setFont(uiFont(10.0f, true));
-  g.setColour(tok::textDim);
-  g.drawText(juce::String("ENVELOPPE ") + names[env_] + juce::String::fromUTF8("  //  DAHDSR (positions = plage du paramètre)"), r.reduced(8.0f, 2.0f).removeFromTop(14.0f),
-             juce::Justification::centredLeft, false);
+  {  // monture Cybernetic HUD R1 à géométrie conservée (DB2-05) : poignées, gestes et zone d'édition inchangés
+    sbd::r2::HudMount m;
+    m.domain = sbd::r2::Domain::Mod;
+    m.title = juce::String("ENVELOPPE ") + names[env_];
+    m.source = juce::String::fromUTF8("DAHDSR (positions = plage du paramètre)");
+    m.natures = {sbd::r2::HudNature::Base};
+    sbd::r2::paintHudBezel(g, getLocalBounds(), m);
+  }
   std::array<juce::Point<float>, 6> p;
   geometry(p);
   auto a = getLocalBounds().toFloat().reduced(10.0f).withTrimmedTop(14.0f);
@@ -135,13 +137,14 @@ juce::Point<float> PointCurveEditor::toScreen(float x, float y) const {
 
 void PointCurveEditor::paint(juce::Graphics& g) {
   auto r = getLocalBounds().toFloat().reduced(1.0f);
-  g.setColour(tok::glass);
-  g.fillRoundedRectangle(r, tok::radius);
-  g.setColour(tok::glassEdge);
-  g.drawRoundedRectangle(r.reduced(0.5f), tok::radius, 1.0f);
-  g.setFont(uiFont(10.0f, true));
-  g.setColour(tok::textDim);
-  g.drawText(title_ + "  (" + juce::String(n_) + " points)", r.reduced(8.0f, 2.0f).removeFromTop(14.0f), juce::Justification::centredLeft, false);
+  {  // monture Cybernetic HUD R1 à géométrie conservée (DB2-05) : points, gestes et zone d'édition inchangés
+    sbd::r2::HudMount m;
+    m.domain = sbd::r2::Domain::Mod;
+    m.title = title_;
+    m.source = juce::String(n_) + " points";
+    m.natures = {sbd::r2::HudNature::Base};
+    sbd::r2::paintHudBezel(g, getLocalBounds(), m);
+  }
   const auto a = area();
   g.setColour(tok::glassEdge);
   if (bipolar_) g.drawHorizontalLine(static_cast<int>(a.getCentreY()), a.getX(), a.getRight());

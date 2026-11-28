@@ -1,7 +1,8 @@
 // SUBDESTRUCKT — UI — moniteurs (V1-UI-UX-DESIGN §5) : données réelles uniquement, mesure et dessin hors thread
 // audio, cadence de l'éditeur (30 Hz), désactivés quand masqués.
-//  - Scope / Spectre : point de prélèvement = sortie du moteur (après décimation, avant gain de sortie), capture
-//    décimée par 2 (télémétrie ScopeRing).
+//  - Scope / Spectre (EC-01) : point de prélèvement = SORTIE FINALE du plugin (après gain de sortie, limiteur et rampe
+//    PANIC ; Engine.cpp), somme mono (L+R)/2, une valeur sur deux sans filtre (fs/2) ; spectre INDICATIVE (EC-02 :
+//    FFT côté UI de la capture décimée, bande 20 Hz - fs/4, repliement possible). Cybernetic HUD R1 (B2-03.5).
 //  - XY : grille de la banque active, positions Base et Effective (Z n'est pas une dimension : barre séparée).
 //  - Réseau FM/CROSS : graphe compilé réel (nœuds, arêtes, classes I/D, profondeur Effective, gain de transition).
 #pragma once
@@ -11,24 +12,29 @@
 #include <vector>
 
 #include "plugin/PluginProcessor.h"
+#include "ui/r2/R2Hud.h"
+#include "ui/r2/R2Painters.h"
 
 namespace sbd::ui {
 
-class ScopeView : public juce::Component {
+class ScopeView : public juce::Component, public juce::SettableTooltipClient {
  public:
-  explicit ScopeView(SubdestrucktProcessor& p) : proc_(p) {}
+  explicit ScopeView(SubdestrucktProcessor& p);
   void refresh();
   void paint(juce::Graphics&) override;
   void setSpectrum(bool s) {
     spectrum_ = s;
     repaint();
   }
+  bool spectrum() const { return spectrum_; }
+  sbd::r2::DisplayData hudData() const;  // données publiées affichées par le HUD (tests HUD-SRC)
 
  private:
   SubdestrucktProcessor& proc_;
   std::vector<float> buf_ = std::vector<float>(2048, 0.0f);
   std::vector<float> mag_ = std::vector<float>(1024, -120.0f);
   bool spectrum_ = false;
+  std::uint32_t lastWrite_ = ~0u;  // index d'écriture lu au dernier rafraîchissement (repeint seulement sur données neuves)
 };
 
 class XYView : public juce::Component {
@@ -56,16 +62,38 @@ class NetworkView : public juce::Component {
 };
 
 // Moniteur commutable Scope / Spectre / XY / Réseau.
+// Sélecteur de mode (M21) : SYNAPTIC TRACK en segments (une sélection, pas une action) ; navigation sans écriture
+class ModeSelector : public juce::Component {
+ public:
+  ModeSelector();
+  std::function<void(int)> onChange;
+  void setIndex(int k);
+  int index() const { return index_; }
+  juce::Rectangle<float> segmentBox(int k) const;
+  void paint(juce::Graphics&) override;
+  void mouseDown(const juce::MouseEvent&) override;
+  void mouseMove(const juce::MouseEvent&) override;
+  void mouseExit(const juce::MouseEvent&) override;
+  bool keyPressed(const juce::KeyPress&) override;
+  void focusGained(FocusChangeType) override { repaint(); }
+  void focusLost(FocusChangeType) override { repaint(); }
+
+ private:
+  sbd::r2::TrackView view() const;
+  int index_ = 0, hover_ = -1;
+};
+
 class MonitorPanel : public juce::Component {
  public:
   explicit MonitorPanel(SubdestrucktProcessor& p);
   void refresh();
   void resized() override;
   void paint(juce::Graphics&) override;
+  ModeSelector& selector() { return modes_; }
 
  private:
   void show(int k);
-  juce::TextButton b_[4];
+  ModeSelector modes_;
   ScopeView scope_;
   XYView xy_;
   NetworkView net_;

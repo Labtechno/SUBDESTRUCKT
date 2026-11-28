@@ -14,6 +14,7 @@ namespace sbd::r2 {
 struct DisplayData {
   bool demo = true;
   bool measure = false;  // la valeur numérique est une MESURE (ex. crête) et non un paramètre BASE / EFF
+  bool alert = false;    // lecture compacte d'une mesure au-delà de 0 dBFS (CD-05 : rouge seulement dans ce cas)
   juce::String title, source;  // titre (principal) et source de la donnée (secondaire, obligatoire)
   // valeur numérique (R1 : échelle instrumentale avec repères BASE et EFF)
   juce::String value, unit, secondary, effText, minText, maxText;
@@ -52,5 +53,20 @@ struct HudView {
 };
 
 void paintHud(juce::Graphics& g, const HudView& v);
+
+// ---- monture commune (DB2-05) : verre, encadrement, onglet du domaine, titre, nature des données, rails, source
+enum class HudNature { Base, Eff, Meas, Indicative, State, Lvl };
+struct HudMount {
+  Domain domain = Domain::Neutral;
+  juce::String title, source;
+  std::vector<HudNature> natures;
+  bool demo = false;
+  bool primary = false;
+};
+// monture complète (en-tête, rails, pied SRC) ; renvoie la zone de contenu (mêmes marges que les variantes du peintre)
+juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m);
+// monture à géométrie conservée, pour les éditeurs et afficheurs existants : verre et encadrement, titre et nature dans la
+// bande d'en-tête de 14 px du contenu 0.4.1, source alignée à droite ; aucune zone de contenu réduite
+void paintHudBezel(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m);
 
 }  // namespace sbd::r2

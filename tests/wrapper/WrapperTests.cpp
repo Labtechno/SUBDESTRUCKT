@@ -1045,6 +1045,7 @@ void testR2B2Foundation();
 void testB2NexusIntegration();
 void testPlasmaGeometry();
 void testNeuralCellIntegration();
+void testHudIntegration();
 
 int main(int argc, char** argv) {
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)
@@ -1084,6 +1085,7 @@ int main(int argc, char** argv) {
   testB2NexusIntegration();
   testPlasmaGeometry();
   testNeuralCellIntegration();
+  testHudIntegration();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

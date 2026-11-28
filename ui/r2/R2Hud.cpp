@@ -88,6 +88,66 @@ void r1Envelope(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r);
 void r1Meter(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r);
 void r1Rows(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r);
 
+Chip chipOf(HudNature n, Domain d) {
+  switch (n) {
+    case HudNature::Base: return {"BASE", baseColour(d), 0};
+    case HudNature::Eff: return {"EFF", tok2::effective, 1};
+    case HudNature::Meas: return {"MEAS", tok2::measure, 2};
+    case HudNature::Indicative: return {"INDICATIVE", t::warn, 3};
+    case HudNature::State: return {"STATE", t::textDim, 4};
+    case HudNature::Lvl: break;
+  }
+  return {"LVL", tok2::measure, 4};
+}
+
+// en-tête (onglet, titre, pastilles), rail, pied SRC : r = zone du verre réduite (in) ; renvoie la zone de contenu
+juce::Rectangle<float> mountChrome(juce::Graphics& g, juce::Rectangle<float> in, Domain domain, const juce::String& title, const juce::String& source,
+                                   std::vector<Chip> chips, bool demo) {
+  const auto accent = domainColour(domain);
+  // en-tête : onglet du domaine, titre en capitales techniques, pastilles de nature de donnée, DEMO DATA
+  auto head = in.removeFromTop(16.0f);
+  juce::Path tabP;
+  tabP.addQuadrilateral(head.getX(), head.getY() + 3.0f, head.getX() + 7.0f, head.getY() + 3.0f, head.getX() + 4.0f, head.getBottom() - 3.0f,
+                        head.getX() - 3.0f, head.getBottom() - 3.0f);
+  g.setColour(accent);
+  g.fillPath(tabP);
+  g.setFont(draw::hudTitleFont(10.5f));
+  g.setColour(t::text);
+  g.drawText(title, head.withTrimmedLeft(12.0f), juce::Justification::centredLeft, false);
+  if (demo) chips.push_back({"DEMO DATA", t::warn, 3});
+  // place insuffisante : pastilles de nature réduites à leur forme, DEMO DATA abrégé (jamais supprimé)
+  {
+    float need = draw::textWidth(draw::hudTitleFont(10.5f), title) + 20.0f;
+    for (const auto& c : chips) need += chipWidth(c) + 4.0f;
+    if (need > head.getWidth())
+      for (auto& c : chips) c.text = c.text == "DEMO DATA" ? juce::String("DEMO") : (c.shape == 3 ? c.text : juce::String());
+  }
+  float x = head.getRight();
+  for (auto it = chips.rbegin(); it != chips.rend(); ++it) {
+    x -= chipWidth(*it);
+    draw::hudChip(g, x, head.getY() + 2.0f, it->text, it->colour, it->shape);
+    x -= 4.0f;
+  }
+  // rail sous l'en-tête
+  in.removeFromTop(4.0f);
+  g.setColour(tok2::hudRail);
+  g.drawHorizontalLine(juce::roundToInt(in.getY()), in.getX(), in.getRight());
+  g.fillRect(in.getX(), in.getY() - 1.0f, 18.0f, 2.0f);
+  in.removeFromTop(6.0f);
+  // pied : source (secondaire, obligatoire)
+  auto foot = in.removeFromBottom(12.0f);
+  g.setColour(tok2::hudRail);
+  g.drawHorizontalLine(juce::roundToInt(foot.getY() - 3.0f), foot.getX(), foot.getRight());
+  g.setFont(valueFont(8.5f, true));
+  g.setColour(t::textMute);
+  g.drawText("SRC", foot.withWidth(24.0f), juce::Justification::centredLeft, false);
+  g.setFont(labelFont(9.0f));
+  g.setColour(t::textDim);
+  g.drawText(source, foot.withTrimmedLeft(26.0f), juce::Justification::centredLeft, true);
+  in.removeFromBottom(6.0f);
+  return in;
+}
+
 void paintHud(juce::Graphics& g, const HudView& hv) {
   const auto accent = domainColour(hv.domain);
   auto r = hv.local.toFloat().reduced(1.0f);
@@ -114,21 +174,11 @@ void paintHud(juce::Graphics& g, const HudView& hv) {
     g.setColour(t::textDim);
     g.drawText(hv.data.unit, v.removeFromRight(30.0f), juce::Justification::centredLeft, false);
     g.setFont(valueFont(17.0f, true));
-    g.setColour(hv.data.measure ? tok2::measure : t::text);
+    g.setColour(hv.data.alert ? t::alert : (hv.data.measure ? tok2::measure : t::text));
     g.drawText(hv.data.value, v, juce::Justification::centredRight, false);
     return;
   }
 
-  // en-tête : onglet du domaine, titre en capitales techniques, pastilles de nature de donnée, DEMO DATA
-  auto head = in.removeFromTop(16.0f);
-  juce::Path tabP;
-  tabP.addQuadrilateral(head.getX(), head.getY() + 3.0f, head.getX() + 7.0f, head.getY() + 3.0f, head.getX() + 4.0f, head.getBottom() - 3.0f,
-                        head.getX() - 3.0f, head.getBottom() - 3.0f);
-  g.setColour(accent);
-  g.fillPath(tabP);
-  g.setFont(draw::hudTitleFont(10.5f));
-  g.setColour(t::text);
-  g.drawText(hv.data.title, head.withTrimmedLeft(12.0f), juce::Justification::centredLeft, false);
   std::vector<Chip> chips;
   switch (hv.variant) {
     case HudVariant::Numeric:
@@ -144,37 +194,7 @@ void paintHud(juce::Graphics& g, const HudView& hv) {
     case HudVariant::Autonomy:
     case HudVariant::Diagnostic: chips = {{"STATE", t::textDim, 4}}; break;
   }
-  if (hv.data.demo) chips.push_back({"DEMO DATA", t::warn, 3});
-  // place insuffisante : pastilles de nature réduites à leur forme, DEMO DATA abrégé (jamais supprimé)
-  {
-    float need = draw::textWidth(draw::hudTitleFont(10.5f), hv.data.title) + 20.0f;
-    for (const auto& c : chips) need += chipWidth(c) + 4.0f;
-    if (need > head.getWidth())
-      for (auto& c : chips) c.text = c.text == "DEMO DATA" ? juce::String("DEMO") : (c.shape == 3 ? c.text : juce::String());
-  }
-  float x = head.getRight();
-  for (auto it = chips.rbegin(); it != chips.rend(); ++it) {
-    x -= chipWidth(*it);
-    draw::hudChip(g, x, head.getY() + 2.0f, it->text, it->colour, it->shape);
-    x -= 4.0f;
-  }
-  // rail sous l'en-tête
-  in.removeFromTop(4.0f);
-  g.setColour(tok2::hudRail);
-  g.drawHorizontalLine(juce::roundToInt(in.getY()), in.getX(), in.getRight());
-  g.fillRect(in.getX(), in.getY() - 1.0f, 18.0f, 2.0f);
-  in.removeFromTop(6.0f);
-  // pied : source (secondaire, obligatoire)
-  auto foot = in.removeFromBottom(12.0f);
-  g.setColour(tok2::hudRail);
-  g.drawHorizontalLine(juce::roundToInt(foot.getY() - 3.0f), foot.getX(), foot.getRight());
-  g.setFont(valueFont(8.5f, true));
-  g.setColour(t::textMute);
-  g.drawText("SRC", foot.withWidth(24.0f), juce::Justification::centredLeft, false);
-  g.setFont(labelFont(9.0f));
-  g.setColour(t::textDim);
-  g.drawText(hv.data.source, foot.withTrimmedLeft(26.0f), juce::Justification::centredLeft, true);
-  in.removeFromBottom(6.0f);
+  in = mountChrome(g, in, hv.domain, hv.data.title, hv.data.source, chips, hv.data.demo);
   switch (hv.variant) {
     case HudVariant::Numeric: r1Numeric(g, hv, in); break;
     case HudVariant::Scope: r1Scope(g, hv, in); break;
@@ -196,7 +216,7 @@ void r1Numeric(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
   const float vw = draw::textWidth(vf, hv.data.value);
   if (compact) {
     g.setFont(vf);
-    g.setColour(tok2::measure);
+    g.setColour(hv.data.alert ? t::alert : tok2::measure);
     g.drawText(hv.data.value, r.withTrimmedRight(34.0f), juce::Justification::centredRight, false);
     g.setFont(labelFont(10.0f));
     g.setColour(t::textDim);
@@ -571,6 +591,47 @@ void r1Rows(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
     g.setColour(tok2::hudRail.withAlpha(0.7f));
     g.drawHorizontalLine(juce::roundToInt(line.getBottom()), r.getX(), r.getRight());
   }
+}
+
+juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m) {
+  auto r = local.toFloat().reduced(1.0f);
+  draw::hudFrame(g, r, domainColour(m.domain), m.primary);
+  std::vector<Chip> chips;
+  for (auto n : m.natures) chips.push_back(chipOf(n, m.domain));
+  return mountChrome(g, r.reduced(4.0f).reduced(11.0f, 8.0f), m.domain, m.title, m.source, chips, m.demo);
+}
+
+void paintHudBezel(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m) {
+  auto r = local.toFloat().reduced(1.0f);
+  draw::hudFrame(g, r, domainColour(m.domain), m.primary);
+  // bande d'en-tête 0.4.1 (r réduite de 8 x 2, 14 px) : onglet du domaine, titre, natures, source à droite
+  auto head = r.reduced(8.0f, 2.0f).removeFromTop(14.0f).translated(0.0f, 2.0f);
+  juce::Path tabP;
+  tabP.addQuadrilateral(head.getX(), head.getY() + 3.0f, head.getX() + 6.0f, head.getY() + 3.0f, head.getX() + 3.5f, head.getBottom() - 3.0f,
+                        head.getX() - 2.5f, head.getBottom() - 3.0f);
+  g.setColour(domainColour(m.domain));
+  g.fillPath(tabP);
+  head.removeFromLeft(10.0f);
+  const auto tf = draw::hudTitleFont(10.0f);
+  std::vector<Chip> chips;
+  for (auto n : m.natures) chips.push_back(chipOf(n, m.domain));
+  if (m.demo) chips.push_back({"DEMO", t::warn, 3});
+  float need = draw::textWidth(tf, m.title) + 8.0f + draw::textWidth(valueFont(9.0f), m.source) + 8.0f;
+  for (const auto& c : chips) need += chipWidth(c) + 4.0f;
+  if (need > head.getWidth())
+    for (auto& c : chips) c.text = c.shape == 3 ? c.text : juce::String();
+  g.setFont(tf);
+  g.setColour(t::textDim);
+  const float tw = draw::textWidth(tf, m.title);
+  g.drawText(m.title, head.withWidth(tw + 2.0f), juce::Justification::centredLeft, false);
+  float x = head.getX() + tw + 8.0f;
+  for (const auto& c : chips) {
+    draw::hudChip(g, x, head.getY() + 1.0f, c.text, c.colour, c.shape);
+    x += chipWidth(c) + 4.0f;
+  }
+  g.setFont(valueFont(9.0f));
+  g.setColour(t::textMute);
+  g.drawText(m.source, head.withTrimmedLeft(x - head.getX()), juce::Justification::centredRight, true);
 }
 
 }  // namespace sbd::r2

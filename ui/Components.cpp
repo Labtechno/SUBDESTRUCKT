@@ -1427,23 +1427,33 @@ void Plate::paint(juce::Graphics& g) {
 }
 
 void OpticalDisplay::paint(juce::Graphics& g) {
-  auto r = getLocalBounds().toFloat().reduced(1.0f);
-  g.setColour(tok::glass);
-  g.fillRoundedRectangle(r, tok::radius);
-  g.setColour(tok::glassEdge);
-  g.drawRoundedRectangle(r.reduced(0.5f), tok::radius, 1.2f);
-  g.setFont(uiFont(10.0f, true));
-  g.setColour(tok::textDim);
-  g.drawText(title_, r.reduced(8.0f, 2.0f).removeFromTop(14.0f), juce::Justification::centredLeft, false);
-  g.setFont(numFont(9.5f));
-  g.drawText(tap_, r.reduced(8.0f, 2.0f).removeFromTop(14.0f), juce::Justification::centredRight, false);
+  // monture Cybernetic HUD R1 à géométrie conservée (DB2-05) : verre, encadrement, titre, nature, source (prise) ;
+  // le reflet du verre est dans la monture (aucune trame CRT)
+  sbd::r2::HudMount m;
+  m.domain = hudDomain_;
+  m.title = title_;
+  m.source = tap_;
+  m.natures = hudNatures_;
+  sbd::r2::paintHudBezel(g, getLocalBounds(), m);
 }
-void OpticalDisplay::paintOverChildren(juce::Graphics& g) {
-  // reflet du verre fumé : dégradé discret, aucune trame CRT
-  auto r = getLocalBounds().toFloat().reduced(2.0f);
-  juce::ColourGradient sheen(juce::Colours::white.withAlpha(0.035f), r.getX(), r.getY(), juce::Colours::transparentWhite, r.getX(), r.getY() + r.getHeight() * 0.45f, false);
-  g.setGradientFill(sheen);
-  g.fillRoundedRectangle(r, tok::radius);
+
+// ================================================================ HudDisplay
+namespace {
+bool sameRows(const std::vector<sbd::r2::DisplayData::Row>& a, const std::vector<sbd::r2::DisplayData::Row>& b) {
+  if (a.size() != b.size()) return false;
+  for (size_t i = 0; i < a.size(); ++i)
+    if (a[i].key != b[i].key || a[i].value != b[i].value || a[i].level != b[i].level || a[i].led != b[i].led || a[i].colour != b[i].colour) return false;
+  return true;
+}
+}  // namespace
+
+void HudDisplay::setData(sbd::r2::DisplayData d) {
+  d.demo = false;  // production : jamais DEMO DATA
+  const bool same = d.title == data_.title && d.source == data_.source && d.value == data_.value && d.unit == data_.unit && d.measure == data_.measure &&
+                    d.alert == data_.alert && d.peakL == data_.peakL && d.peakR == data_.peakR && d.holdL == data_.holdL && d.holdR == data_.holdR &&
+                    d.samples == data_.samples && d.spectrumDb == data_.spectrumDb && sameRows(d.rows, data_.rows);
+  data_ = std::move(d);
+  if (!same) repaint();  // aucune invalidation quand les données publiées n'ont pas changé
 }
 
 // ================================================================ fabrique et disposition

@@ -240,11 +240,11 @@ class PerformanceView : public SpaceView {
     }
     bal_.setCaption(juce::String::fromUTF8("WT ‹ › FM"));
     out_.setCaption("Output Gain");
-    out_.setMeter([this] {
-      auto& t = ctx_.proc.telemetry();
-      const float pk = std::max(t.peakL.load(), t.peakR.load());
-      return pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f;
-    });
+    // EC-03 (CE-B2-05) : la mesure de crête n'est plus dessinée dans le canal du paramètre OUT GAIN ; elle est affichée
+    // par l'afficheur PEAK (MEAS) adjacent, dans la même plaque (aucune réorganisation)
+    peak_.setTooltip(juce::String::fromUTF8("Crête échantillon de la sortie finale (L et R), par bloc ; maintien 1,5 s calculé par l'interface. "
+                                            "Rouge au-delà de 0 dBFS. Mesure, distincte du paramètre Output Gain."));
+    auto_.setTooltip(juce::String::fromUTF8("États publiés par le moteur : Drone, armements, autorisation d'exécution, transport."));
     wtPlate_.addAndMakeVisible(wx_);
     wtPlate_.addAndMakeVisible(wy_);
     wtPlate_.addAndMakeVisible(wz_);
@@ -252,6 +252,8 @@ class PerformanceView : public SpaceView {
     monitorPlate_.addAndMakeVisible(monitor_);
     balPlate_.addAndMakeVisible(bal_);
     outPlate_.addAndMakeVisible(out_);
+    outPlate_.addAndMakeVisible(peak_);
+    autoPlate_.addAndMakeVisible(auto_);
     for (auto* l : {&fmInfo_, &autoInfo_, &outInfo_, &balInfo_}) {
       l->setFont(numFont(10.0f));
       l->setColour(juce::Label::textColourId, tok::textDim);
@@ -355,16 +357,56 @@ class PerformanceView : public SpaceView {
       << "  (source " << authSourceName(static_cast<AuthSource>(t.autonomySource.load())) << ")\n";
     static const char* tn[] = {"jamais observé", "ARRÊT", "LECTURE"};
     s << "Transport    " << juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) << (t.offline.load() ? juce::String::fromUTF8("  hors temps réel") : "");
-    autoInfo_.setText(s, juce::dontSendNotification);
-    autoInfo_.setColour(juce::Label::textColourId, (ctx_.proc.drone() || na) ? tok::text : tok::textDim);
+    autoInfo_.setText(s, juce::dontSendNotification);  // texte conservé pour l'accessibilité (afficheur masqué)
     authorize_.setVisible(ctx_.proc.autonomySuspended());
-    const float l = t.peakL.load(), r = t.peakR.load();
-    auto db = [](float v) { return v > 1e-6f ? juce::String(20.0f * std::log10(v), 1) : juce::String("-inf"); };
-    juce::String o;
-    o << juce::String::fromUTF8("crête L ") << db(l) << "  R " << db(r) << " dBFS\n";
-    o << "ELP " << static_cast<int>(t.elpHits.load()) << "  garde " << static_cast<int>(t.outputClampHits.load()) << "  lim. " << static_cast<int>(t.limiterHits.load());
-    outInfo_.setText(o, juce::dontSendNotification);
-    outInfo_.setColour(juce::Label::textColourId, (std::max(l, r) > 1.0f || t.elpHits.load() > 0) ? tok::alert : tok::textDim);
+    {  // Cybernetic HUD Autonomy (STATE) : mêmes données publiées que le texte 0.4.1, lignes séparées (TEL-05)
+      sbd::r2::DisplayData a;
+      a.title = juce::String::fromUTF8("ÉTATS AUTONOMES");
+      a.source = juce::String::fromUTF8("télémétrie du moteur et registre (états publiés)");
+      const bool drone = ctx_.proc.drone();
+      a.rows.push_back({"Drone", drone ? (auth ? "ACTIF" : juce::String::fromUTF8("CONFIGURÉ · SUSPENDU")) : juce::String("OFF"), 0, drone ? (auth ? 2 : 1) : 0, tok::warn});
+      a.rows.push_back({"Armements", juce::String(na), 0, na > 0 ? (auth ? 2 : 1) : 0, tok::warn});
+      if (na > 0) a.rows.push_back({"Modules", armed, 1, -1, {}});
+      auto_.setTooltip(juce::String::fromUTF8("États publiés par le moteur : Drone, armements, autorisation d'exécution, transport.") +
+                       (na > 0 ? juce::String::fromUTF8("\nModules armés : ") + armed : juce::String()));
+      a.rows.push_back({juce::String::fromUTF8("Exécution"),
+                        auth ? juce::String::fromUTF8("autorisée") : (t.autonomyLatched.load() ? juce::String::fromUTF8("révoquée (Panic)") : juce::String("suspendue")),
+                        0, auth ? 2 : 0, auth ? tok::warn : tok::textDim});
+      a.rows.push_back({"Source", juce::String(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))), 1, -1, {}});
+      a.rows.push_back({"Transport", juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) + (t.offline.load() ? juce::String::fromUTF8("  hors temps réel") : ""),
+                        1, -1, {}});
+      auto_.setData(std::move(a));
+    }
+    {  // Cybernetic HUD Meter (MEAS) : crête échantillon de la sortie finale ; maintien côté interface (CD-05)
+      const float l = t.peakL.load(), r = t.peakR.load();
+      auto toDb = [](float v) { return v > 1e-6f ? 20.0f * std::log10(v) : -120.0f; };
+      const float dl = toDb(l), dr = toDb(r);
+      const auto now = juce::Time::getMillisecondCounter();
+      for (int k = 0; k < 2; ++k) {
+        const float d = k == 0 ? dl : dr;
+        if (d >= hold_[k] || now - holdAt_[k] > 1500u) {
+          hold_[k] = d;
+          holdAt_[k] = now;
+        }
+      }
+      sbd::r2::DisplayData p;
+      p.title = "PEAK";
+      p.measure = true;
+      const float held = std::max(hold_[0], hold_[1]);  // afficheur compact : crête maintenue (CD-05), rouge au-delà de 0 dBFS
+      p.value = held > -119.0f ? juce::String(held, 1) : juce::String("-inf");
+      p.unit = "dBFS";
+      p.alert = held > 0.0f;
+      p.source = "sortie finale";  // détail dans l'infobulle
+      p.peakL = dl;
+      p.peakR = dr;
+      p.holdL = hold_[0];
+      p.holdR = hold_[1];
+      peak_.setData(std::move(p));
+      juce::String o;  // compteurs de sûreté (mêmes données que 0.4.1)
+      o << "ELP " << static_cast<int>(t.elpHits.load()) << "  garde " << static_cast<int>(t.outputClampHits.load()) << "  lim. " << static_cast<int>(t.limiterHits.load());
+      outInfo_.setText(o, juce::dontSendNotification);
+      outInfo_.setColour(juce::Label::textColourId, t.elpHits.load() > 0 ? tok::alert : tok::textDim);
+    }
   }
 
   void resized() override {
@@ -404,6 +446,8 @@ class PerformanceView : public SpaceView {
       auto c = autoPlate_.content();
       authorize_.setBounds(c.removeFromBottom(30).removeFromLeft(130));
       autoInfo_.setBounds(c);
+      auto_.setBounds(c);
+      autoInfo_.setVisible(false);  // remplacé à l'écran par l'afficheur Autonomy (même texte pour l'accessibilité)
     }
     // bandeau : macros, balance, sortie
     macroPlate_.setBounds(strip.removeFromLeft(4 * (tok::nexusS.w + 26) + 2 * tok::pad));
@@ -421,7 +465,13 @@ class PerformanceView : public SpaceView {
     {
       auto c = outPlate_.content();
       out_.setBounds(c.removeFromLeft(96));
-      outInfo_.setBounds(c.reduced(4, 0));
+      // gabarit par surface utile : variante Meter R1 (barres L / R, échelle) si la hauteur le permet ; sinon variante
+      // Numeric R1 en lecture compacte (même nature MEAS, crête maintenue) : l'échelle Meter se chevauche sous 194 px et
+      // l'afficheur de barre exige plus de largeur
+      const bool full = c.getHeight() >= 194;
+      peak_.setVariant(full ? sbd::r2::HudVariant::Meter : sbd::r2::HudVariant::Numeric);
+      peak_.setBounds(full ? c.withTrimmedBottom(14).reduced(2, 0) : c.removeFromTop(90).reduced(2, 0));
+      outInfo_.setBounds((full ? c.removeFromBottom(14) : c.removeFromTop(16)).reduced(6, 0));
     }
     strip.removeFromRight(tok::gap);
     balPlate_.setBounds(strip);
@@ -440,6 +490,9 @@ class PerformanceView : public SpaceView {
   MonitorPanel monitor_;
   ContinuousControl bal_, out_;
   juce::Label names_[4], fmInfo_, autoInfo_, outInfo_, balInfo_;
+  HudDisplay peak_{sbd::r2::HudVariant::Meter, sbd::r2::Domain::Neutral}, auto_{sbd::r2::HudVariant::Autonomy, sbd::r2::Domain::Neutral};
+  float hold_[2] = {-120.0f, -120.0f};
+  juce::uint32 holdAt_[2] = {0, 0};
   ActionCell authorize_;
   ParamId idxTarget_ = ParamId::Count, fbTarget_ = ParamId::Count;
   int n_ = 0;

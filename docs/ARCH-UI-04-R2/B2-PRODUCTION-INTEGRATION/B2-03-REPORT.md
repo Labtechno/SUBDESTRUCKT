@@ -458,3 +458,66 @@ Dans les deux runs, l'unique cas DIFFÉRENTE est `lfo1.rate` (norme non équival
 équivalente » (`435e6d5`) le classe hors comparaison. Le run 11 l'appliquait, mais son versement a échoué : conflit avec
 le versement concurrent du run 10, dans le même dossier. Le versement est désormais fait par run
 (`VIS/b2-03/macos/run<N>-<sha>/`) ; la première application macOS de la règle est donc attendue au run suivant.
+
+## 6. B2-03.5 — Cybernetic HUD
+
+### 6.1 Afficheurs : source, unité, cadence, nature, limites, disponibilité
+
+Toutes les données sont publiées : jamais de DEMO DATA en production (`HudDisplay` force `demo = false`). La nature est
+affichée par une pastille. La source est affichée au pied et détaillée dans l'infobulle. Aucun point de prélèvement DSP
+n'est déplacé.
+
+| Afficheur | Variante R1 | Source réelle | Unité | Cadence | Nature | Limites | Disponibilité |
+|---|---|---|---|---|---|---|---|
+| SCOPE (moniteur) | Scope | `telemetry().scope` : **sortie finale du plugin** (après gain de sortie, limiteur et rampe PANIC), somme mono (L+R)/2, une valeur sur deux | ±1 = 0 dBFS | Éditeur 30 Hz, repeint seulement sur données neuves | **MEAS** | Mono ; décimation sans filtre ; 1 024 points affichés, déclenchés sur front montant | Audio en marche ; figé sinon |
+| SPECTRE (moniteur) | Spectrum | FFT 2048 (Hann) **côté interface** de la même capture, lissage 0,7 / 0,3 | dB (0 à −100), 20 Hz – fs/4 | 30 Hz | **INDICATIVE** | Repliement possible (décimation sans filtre), lissage temporel, mono | Idem |
+| PEAK (plaque SORTIE) | Numeric, lecture compacte (Meter si la plaque fait ≥ 194 px) | `telemetry().peakL/R` : crête échantillon \|x\| de la sortie finale, par bloc ; maintien de 1,5 s côté interface (CD-05) | dBFS | 30 Hz | **MEAS** | Crête échantillon, pas true peak ; rouge seulement au-delà de 0 dBFS | Audio |
+| ÉTATS AUTONOMES | Autonomy | Registre (Drone, armements) ; télémétrie (autorisation, source, verrou Panic, transport) | — | 30 Hz | **STATE** | États publiés, aucun état déduit ; modules armés listés en ligne secondaire et dans l'infobulle | Toujours |
+| DIAGNOSTICS (ENGINEERING) | Diagnostic | Télémétrie : compteurs cumulés de sûreté, CPU du dernier bloc, Fs, K, T2, latence ; journal TA (6 derniers événements) | Hz, %, éch., compteurs | 30 Hz quand l'onglet est visible | **STATE** | CPU du dernier bloc, pas une moyenne ; compteurs cumulés depuis le chargement ; texte complet conservé pour l'accessibilité | Toujours |
+| XY (moniteur) | Monture (DB2-05) | Base wt.x / wt.y (registre), Effective (télémétrie), banque active | 0..1 | 30 Hz | BASE, EFF | Z en barre séparée | — |
+| RÉSEAU (moniteur) | Monture (DB2-05) | Routes compilées, profondeur effective, gain de transition | — | 30 Hz | EFF, STATE | — | — |
+| ORDRE Z (SOUND DESIGN) | Monture, géométrie conservée | Registre (types A / B, ordre) et contrat du moteur | — | Sur changement d'état | STATE | Restriction inter-domaines signalée **non arbitrée** (OD-16, CD-08), texte inchangé | — |
+| FLUX DU SIGNAL | Monture, géométrie conservée | Ordre réel du moteur (texte) | — | Statique | STATE | — | — |
+| Éditeurs d'enveloppe et de courbe, éditeur de banque | Monture, géométrie conservée | Paramètres du registre, courbes, banque | — | — | BASE | Poignées, gestes et zone d'édition inchangés ; aucun curseur d'étape (CD-07) | — |
+| Crête de la barre globale | **0.4.1 conservé** | `peakL/R`, ELP | dBFS | 30 Hz | Mesure (texte) | Le HUD compact R1 exige ≥ 44 px de haut, la barre en offre 24 (**EC-25**) | — |
+
+**Variantes non appliquées** : Wavetable, Mod Curve, Envelope. La production n'a pas d'afficheur passif de ces
+contenus : les éditeurs interactifs reçoivent la seule monture (DB2-05).
+
+### 6.2 Corrections CE-B2-05
+
+- **EC-01** : le texte « sortie moteur (avant gain) » était faux. La source nomme maintenant la sortie finale, après
+  gain, limiteur et rampe PANIC (code moteur lu, non modifié).
+- **EC-02** : le spectre est marqué **INDICATIVE**, avec la bande 20 Hz – fs/4 et le risque de repliement dans
+  l'infobulle.
+- **EC-03** : le canal OUT GAIN ne porte plus de colonne de mesure ; la crête est affichée par l'afficheur PEAK (MEAS)
+  de la même plaque. La sémantique du paramètre et la mesure existante sont conservées.
+
+### 6.3 Autres changements
+
+- Sélecteur du moniteur (**M21**) : les quatre boutons d'action sont remplacés par une piste SYNAPTIC en segments
+  (sélection, pas action), en navigation seule.
+- **Repeint conditionnel** : un afficheur HUD n'est invalidé que si ses données changent. L'oscilloscope n'est repeint
+  que si de nouveaux échantillons sont arrivés (CE-B2-06 ; GS-03).
+- **Peintre** : la monture est extraite (`paintHudMount`, `paintHudBezel`) et la lecture compacte reçoit l'état
+  d'alerte (CD-05). Laboratoire inchangé : étape 1 à 15/15 identiques, images entières.
+
+### 6.4 Tests
+
+| Test | Résultat (Windows) |
+|---|---|
+| **HUD-SRC** | PASS : 5 afficheurs, source et titre présents, aucune DEMO DATA |
+| **EC01-EC02-FIX** | PASS |
+| **EC03-FIX** | PASS : canal OUT GAIN sans mesure ; PEAK dans la même plaque ; crête L / R égale à la télémétrie, maintien ≥ crête |
+| **HUD-DATA** | PASS : PEAK (valeur, unité, alerte), Autonomy (lignes, autorisation), Diagnostic (compteurs = télémétrie) |
+| **HUD-REPAINT** | PASS : 0 invalidation sans changement, 1 avec changement ; oscilloscope sans donnée neuve : 0 |
+| **MON-SEL** | PASS : chaque segment sélectionne son mode, sans écriture |
+| Suite complète | Barrière **PASS** (96 critères, AUT-02 connu) ; UI04-NAV, UI04-CLIP, UI04-DECO (470 boutons reliés) PASS |
+
+### 6.5 Conformité visuelle
+
+**Étape 2** : non applicable au pixel près. Toutes les planches HUD de référence portent des DEMO DATA, alors que la
+production n'en affiche jamais (CE-B2-03 : aucune comparaison quand les données diffèrent). La conformité du peintre HUD
+aux références historiques est prouvée par l'étape 1. La production utilise ce même peintre avec ses données réelles.
+
+**Étape 3** : [`CAPTURES/windows/b2-03-5-hud/`](CAPTURES/windows/b2-03-5-hud).

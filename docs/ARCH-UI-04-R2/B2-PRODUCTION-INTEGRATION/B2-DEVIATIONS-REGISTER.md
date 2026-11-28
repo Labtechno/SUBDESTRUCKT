@@ -96,3 +96,12 @@ Aucun n'est corrigé en R2-B2-00. Chaque écart a un traitement prévu et, lorsq
 |---|---|
 | **EC-24** | **Nouveau (blocage documenté)** : liste DST dont l'option « N1 Asymmetric Wavefolder » dépasse le champ R1 (72 occurrences sur 12 configurations) : rendu 0.4.1 conservé. Levée : libellés P1 d'options (B2-04 ; LBL-TABLE : « N1 FOLD »). |
 | GC-01 | Régression GS-01 du run 8 résorbée (run 9 : ENG-1 à 75 % ×1,15 ; pire vue ×1,37) |
+
+## Mise à jour B2-03.5 HUD (2026-11-28)
+
+| Écart | État |
+|---|---|
+| EC-01 | **Corrigé** : la source de l'oscilloscope nomme la sortie finale |
+| EC-02 | **Corrigé** : spectre INDICATIVE, bande et repliement indiqués |
+| EC-03 | **Corrigé** : canal OUT GAIN sans mesure ; afficheur PEAK (MEAS) adjacent |
+| **EC-25** | **Nouveau (blocage documenté)** : la crête de la barre globale garde le texte 0.4.1 (le HUD compact R1 exige ≥ 44 px de haut, la barre en offre 24 ; aucune réorganisation) |

@@ -414,10 +414,9 @@ class WaveEditor : public juce::Component {
   }
   void paint(juce::Graphics& g) override {
     const auto a = area_.toFloat();
-    g.setColour(tok::glass);
-    g.fillRoundedRectangle(a, tok::radius);
+    // monture Cybernetic HUD R1 à géométrie conservée (DB2-05) : verre et encadrement ; tracé et édition inchangés
+    sbd::r2::draw::hudFrame(g, a.expanded(4.0f), sbd::r2::domainColour(sbd::r2::Domain::Wt), false);
     g.setColour(tok::glassEdge);
-    g.drawRoundedRectangle(a.reduced(0.5f), tok::radius, 1.0f);
     g.drawHorizontalLine(static_cast<int>(a.getCentreY()), a.getX(), a.getRight());
     if (!orig_.empty()) {
       juce::Path p;
@@ -653,7 +652,7 @@ class EngineeringView : public SpaceView {
     }
     std::vector<juce::Component*> all{&topo_, &netInfo_, &fmVp_, &net_, &crossVp_, &modPage_, &waveEd_, &cycle_, &import_, &export_, &banks_, &voice_, &presets_, &load_, &fav_,
                                       &saveName_, &saveTags_, &save_, &restore_, &state_, &profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_,
-                                      &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_, &learnSel_, &learnCancel_, &learnInfo_, &learnVp_, &diag_, &caps_, &capNow_};
+                                      &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_, &learnSel_, &learnCancel_, &learnInfo_, &learnVp_, &diag_, &diagHud_, &caps_, &capNow_};
     for (auto& f : fam_) all.push_back(&f);
     for (auto& cc : capClear_) all.push_back(cc.get());
     for (auto* x : all) addChildComponent(*x);
@@ -688,7 +687,8 @@ class EngineeringView : public SpaceView {
     vis({&profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_}, tab_ == 6);
     for (auto& f : fam_) f.setVisible(tab_ == 6);
     vis({&learnSel_, &learnCancel_, &learnInfo_, &learnVp_}, tab_ == 7);
-    vis({&diag_}, tab_ == 8);
+    vis({&diagHud_}, tab_ == 8);
+    diag_.setVisible(false);  // texte conservé hors écran (accessibilité) ; affichage : HUD Diagnostic
     vis({&caps_, &capNow_}, tab_ == 9);
     for (auto& cc : capClear_) cc->setVisible(tab_ == 9);
     if (tab_ == 5) refreshPresets();
@@ -843,7 +843,37 @@ class EngineeringView : public SpaceView {
       << "\njournal fichier : " << juce::String(SubdestrucktProcessor::taFlagPath()) << juce::String::fromUTF8(" (présent = actif)");
     const auto ev = ctx_.proc.taRecentEvents();
     for (size_t i = ev.size() > 8 ? ev.size() - 8 : 0; i < ev.size(); ++i) d << "\n  " << juce::String(ev[i]);
-    diag_.setText(d, juce::dontSendNotification);
+    diag_.setText(d, juce::dontSendNotification);  // texte conservé (accessibilité, copie) ; affichage : HUD Diagnostic
+    sbd::r2::DisplayData h;
+    h.title = "DIAGNOSTICS";
+    h.source = juce::String::fromUTF8("télémétrie du moteur (compteurs cumulés, dernier bloc), configuration de l'instance");
+    const auto row = [&h](const juce::String& k, const juce::String& v, int level = 0, int led = -1, juce::Colour c = {}) { h.rows.push_back({k, v, level, led, c}); };
+    const auto counter = [&](const juce::String& k, int v) { row(k, juce::String(v), 0, v > 0 ? 2 : 0, v > 0 ? tok::alert : tok::textDim); };
+    row("Build", juce::String(SUBDESTRUCKT_BUILD_ID) + "  commit " + juce::String(SUBDESTRUCKT_COMMIT).substring(0, 12));
+    row(juce::String::fromUTF8("Fs hôte / moteur"), juce::String(t.hostRate.load(), 0) + " Hz / " + juce::String(t.engineRate.load(), 0) + " Hz  (K " +
+                                                        juce::String(t.oversampling.load()) + ", " + qualityName(static_cast<Quality>(t.quality.load())) + ")");
+    row("T2 (D)", juce::String(t.delaySamples.load(), 4) + juce::String::fromUTF8(" éch. moteur  ") +
+                      (t.delayInteger.load() ? juce::String("entier exact") : "Thiran1 a=" + juce::String(t.thiranCoefficient.load(), 6)));
+    row(juce::String::fromUTF8("Latence hôte"), juce::String(ctx_.proc.getLatencySamples()) + juce::String::fromUTF8(" éch. (décimation ") +
+                                                    juce::String(st.decimatorLatency) + ")");
+    row("CPU", juce::String(100.0 * t.cpuLoad.load(), 1) + juce::String::fromUTF8(" % du bloc (dernier bloc, machine courante)"));
+    counter("Non-finis", static_cast<int>(t.nonFiniteResets.load()));
+    counter("Garde +30 dBFS", static_cast<int>(t.outputClampHits.load()));
+    counter("Borne PM", static_cast<int>(t.pmClampHits.load()));
+    counter("Limiteur", static_cast<int>(t.limiterHits.load()));
+    counter("ELP +24 dBFS", static_cast<int>(t.elpHits.load()));
+    counter(juce::String::fromUTF8("Événements perdus"), static_cast<int>(t.droppedEvents.load()));
+    counter("Panic", static_cast<int>(t.panics.load()));
+    row("Autorisation", (t.autonomyAuthorized.load() ? juce::String::fromUTF8("accordée") : juce::String::fromUTF8("retirée")) + " (source " +
+                            authSourceName(static_cast<AuthSource>(t.autonomySource.load())) + ")" + (t.autonomyLatched.load() ? "  verrou Panic" : ""),
+        0, t.autonomyAuthorized.load() ? 2 : 0, tok::warn);
+    row("Transport", juce::String::fromUTF8(tn[ts]) + (t.offline.load() ? juce::String::fromUTF8("  hors temps réel") : juce::String()));
+    row("Journal TA", juce::String(static_cast<int>(t.authGrants.load())) + juce::String::fromUTF8(" autorisations, ") + juce::String(static_cast<int>(t.authRevocations.load())) +
+                          juce::String::fromUTF8(" révocations, génération ") + juce::String(static_cast<int>(t.authGeneration.load())) + ", perdus " +
+                          juce::String(static_cast<int>(t.taDropped.load())));
+    row("Message", ctx_.proc.lastMessage(), 1);
+    for (size_t i = ev.size() > 6 ? ev.size() - 6 : 0; i < ev.size(); ++i) row(juce::String::fromUTF8("événement"), juce::String(ev[i]), 1);
+    diagHud_.setData(std::move(h));
   }
   void resized() override {
     auto r = getLocalBounds().reduced(tok::gap);
@@ -924,6 +954,7 @@ class EngineeringView : public SpaceView {
       learnVp_.setBounds(a);
     }
     diag_.setBounds(r);
+    diagHud_.setBounds(r);
     {  // captures
       auto a = r;
       auto l1 = a.removeFromTop(32);
@@ -964,6 +995,7 @@ class EngineeringView : public SpaceView {
   std::vector<std::unique_ptr<ActionCell>> learnRows_;
   std::vector<int> learnCcs_;
   juce::Label diag_, caps_;
+  HudDisplay diagHud_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
   ActionCell capNow_;
   std::unique_ptr<ActionCell> capClear_[6];
   std::unique_ptr<juce::FileChooser> chooser_;
