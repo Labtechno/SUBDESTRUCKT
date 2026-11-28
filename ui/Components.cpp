@@ -76,14 +76,46 @@ juce::String displayUnit(const char* unit) {
   return u;
 }
 
+namespace {
+// nombre à « dec » décimales, signe moins typographique (U+2212), « + » explicite pour les formats signés ; zéro sans signe
+juce::String fmtNum(double x, int dec, bool plusSign) {
+  const juce::String mag(std::fabs(x), dec);
+  if (mag.getDoubleValue() == 0.0) return mag;
+  if (x < 0.0) return juce::String::fromUTF8("\xe2\x88\x92") + mag;
+  return plusSign ? "+" + mag : mag;
+}
+// trois chiffres significatifs (Hz, kHz)
+juce::String fmtSig3(double x) {
+  const double a = std::fabs(x);
+  const int dec = a >= 100.0 ? 0 : a >= 10.0 ? 1 : a >= 1.0 ? 2 : a > 0.0 ? juce::jlimit(2, 6, 2 - static_cast<int>(std::floor(std::log10(a)))) : 2;
+  return fmtNum(x, dec, false);
+}
+}  // namespace
+
 juce::String displayValue(ParamId id, float value) {
-  juce::String t(formatValue(id, value));
-  const juce::String u(paramSpec(id).unit);
-  if (u.isNotEmpty() && t.endsWith(" " + u)) {
-    const auto shown = displayUnit(paramSpec(id).unit);
-    t = t.dropLastCharacters(u.length() + 1) + (shown.isEmpty() ? juce::String() : " " + shown);
+  // formats de valeur de la nomenclature §6 (D-5, validation groupée B2-04) : affichage seulement, la valeur transmise à
+  // l'hôte et formatValue du registre (DSP FINAL LOCK) sont inchangés ; unités sans format §6 : texte du registre
+  const auto& s = paramSpec(id);
+  if (s.type != ParamType::Float) return juce::String(formatValue(id, value));
+  const juce::String u(s.unit);
+  const double v = value;
+  if (u == "dB") return v < -120.0 ? juce::String::fromUTF8("\xe2\x88\x92inf dB") : fmtNum(v, 1, false) + " dB";
+  if (u == "Hz") {
+    const double r = fmtSig3(v).replace(juce::String::fromUTF8("\xe2\x88\x92"), "-").getDoubleValue();  // arrondi à 3 chiffres
+    return std::fabs(r) >= 1000.0 ? fmtSig3(v / 1000.0) + " kHz" : fmtSig3(v) + " Hz";
   }
-  return t;
+  if (u == "ms" || u == "s") {
+    const double ms = u == "s" ? v * 1000.0 : v;
+    return std::fabs(std::round(ms)) < 1000.0 ? fmtNum(std::round(ms), 0, false) + " ms" : fmtNum(ms / 1000.0, 2, false) + " s";
+  }
+  if (u == "rad") return fmtNum(v, 2, false) + " rad";
+  if (u == "st" || u == "ct") return fmtNum(std::round(v), 0, true) + " " + u;
+  if (u == "lin" || u == "pos" || u == "bip") {  // NAM-11 : sans unité en façade (units.*), domaine et plage dans l'Inspector
+    const auto shown = displayUnit(s.unit);
+    return fmtNum(v, 2, u == "bip") + (shown.isEmpty() ? juce::String() : " " + shown);
+  }
+  if (u == ":1") return fmtNum(v, 2, false) + " : 1";
+  return juce::String(formatValue(id, value));
 }
 
 namespace {

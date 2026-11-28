@@ -129,14 +129,14 @@ void InspectorPanel::refresh() {
   const float base = ctx_.proc.parameters().base(idx(id_));
   juce::String t;
   // champs validés (inspector.stableid, inspector.range : RANGE · UNIT · DEFAULT, un champ par ligne ; B2-04) ; « chemin »
-  // suit M-1
+  // suit M-1 ; NAM-11 : le domaine (pos, lin, bip) reste lisible dans le champ UNIT de l'Inspector
   juce::StringArray rud;
   rud.addTokens(nomenclatureText("inspector.range", nomen::kField, juce::String::fromUTF8("plage … / défaut …")), juce::String::fromUTF8("·"), "");
   rud.trim();
   const juce::String fRange = rud.size() == 3 ? rud[0] : juce::String("RANGE"), fUnit = rud.size() == 3 ? rud[1] : juce::String("UNIT"),
                      fDefault = rud.size() == 3 ? rud[2] : juce::String("DEFAULT");
   t << nomenclatureText("inspector.stableid", nomen::kField, "StableID").paddedRight(' ', 11) << s.stableId << "\nchemin     " << s.group << "\n" << fUnit.paddedRight(' ', 11)
-    << (displayUnit(s.unit).isNotEmpty() ? displayUnit(s.unit) : juce::String("-")) << "\n" << fRange.paddedRight(' ', 11) << fmtV(id_, s.minValue) << " .. " << fmtV(id_, s.maxValue) << "\n"
+    << (s.unit[0] ? juce::String(s.unit) : juce::String("-")) << "\n" << fRange.paddedRight(' ', 11) << fmtV(id_, s.minValue) << " .. " << fmtV(id_, s.maxValue) << "\n"
     << fDefault.paddedRight(' ', 11) << fmtV(id_, s.defaultValue) << "\n" << nomenclatureText("inspector.base", nomen::kField, "Base").paddedRight(' ', 11)
     << fmtV(id_, base);
   auto& tel = ctx_.proc.telemetry();

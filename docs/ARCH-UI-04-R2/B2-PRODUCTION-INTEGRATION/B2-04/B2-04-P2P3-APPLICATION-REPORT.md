@@ -114,9 +114,35 @@ des littéraux prévu par M1-APPLY (AUTO + AUDIT) couvrira aussi les libellés d
 
 Nouveau critère : **B204-APPLY** (`tests/wrapper/B204Tests.cpp`), inscrit à l'inventaire.
 
-## 8. Suite
+## 8. Étape 2 bis : formats de valeur D-5 (nomenclature §6)
 
-- Étape D-5 : formats de valeur de la nomenclature §6 (dB à une décimale avec `−`, Hz/kHz, ms/s, demi-tons et cents
-  signés, ratio « : 1 »).
-- Étape 3 : microcopie M-1, sans les lignes couvertes par P1 (rapport P1 §4) ni par P2/P3. Audit des littéraux.
+Les valeurs des paramètres affichées (fenêtres NEXUS et PLASMA, Inspector, menu de la commande, valeur accessible)
+suivent les formats validés de [R2-CONTROL-NAMING-SPEC.md](../../R2-CONTROL-NAMING-SPEC.md) §6. Ces formats sont appliqués
+par une couche d'affichage (`displayValue`). La valeur transmise à l'hôte, `formatValue` du registre (DSP FINAL LOCK) et
+le texte de départ de la saisie numérique sont inchangés.
+
+| Grandeur | Format appliqué | Exemples relevés |
+|---|---|---|
+| dB | 1 décimale, signe moins typographique, « −inf dB » sous −120 | 0.0 dB, −6.0 dB |
+| Hz / kHz | 3 chiffres significatifs, kHz à partir de 1 000 Hz | 1.00 kHz |
+| ms / s | entier en ms sous 1 s, 2 décimales en s au-delà | 250 ms, 5 ms, 1.00 s |
+| rad | 2 décimales | 1.00 rad |
+| st / ct | entier signé | +7 st, −12 ct |
+| `lin`, `pos` | 2 décimales, sans unité | 0.00, 0.50 |
+| `bip` | 2 décimales signées, sans unité | −0.25, 0.00 |
+| ratio `:1` | 2 décimales et « : 1 » | 4.00 : 1 |
+| Autres unités (`x`, `x f0`, `bit`, `cyc`, `dB/oct`) | texte du registre, inchangé (§6 ne les fixe pas) | 1.00 x |
+
+- L'Inspector garde le domaine dans le champ UNIT (pos, lin, bip), comme le prévoit NAM-11 : « le domaine et la plage
+  sont dans l'Inspector ».
+- Les mesures (crête dBFS de la barre et de l'afficheur PEAK) gardent leur format. Elles relèvent de §6 « dBFS
+  (mesure) » et seront traitées avec la microcopie (signe moins typographique), avec mise à jour de HUD-DATA.
+- Effet constaté : les valeurs de la BALANCE (0.00) et d'OUT GAIN (−6.0 dB) tiennent dans les fenêtres des gabarits R1.
+  Les deux PLASMA de la PERFORMANCE passent en R1. EC-22 est probablement levé, à confirmer par la mesure CE-B2-09.
+- Contrôles : UI04-CLIP (valeurs extrêmes comprises), NC-G, NX-*, PLAS-*, B204-APPLY et P1-APPLY PASS ; barrière PASS.
+
+## 9. Suite
+
+- Étape 3 : microcopie M-1, sans les lignes couvertes par P1 (rapport P1 §4) ni par P2/P3, avec les mesures dBFS. Audit
+  des littéraux.
 - Clôture : mesure CE-B2-09 et arbitrage DB2-13.
