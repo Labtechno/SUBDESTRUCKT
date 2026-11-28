@@ -233,3 +233,32 @@ DB2-05). Il est soumis au propriétaire : **DB2-12**.
 **Campagne ciblée CE-B2-10** : déclenchée par le commit qui publie cette section (marqueur `[gc01-campagne]`, cinq
 alternances). Les résultats arrivent dans `macos/run<N>-<SHA>/` (`gc01-campagne.txt`).
 
+## 11. Campagne ciblée CE-B2-10 (run 14, `4fcde66` = code de `2717e32`) et outil v3
+
+**Campagne** : 5 alternances référence / intégré, même banc (blob `0909165` des deux côtés), mode complet ; bruit A/A
+du run 5. Fichiers : `macos/run14-4fcde66/` (`campaign.txt`, `gc01-campagne.txt` et `.csv` avec les mesures
+individuelles, `gc01-verdicts.txt` calculé dans la CI, `gc01-verdicts-v3.txt`).
+
+| Seuil | Verdict (v3) | Analyse d'appariement (5 + 5 exécutions) |
+|---|---|---|
+| **GS-01** | **ÉCHEC** | **Dépassement reproductible** sur 8 séries. ENG-8 aux trois zooms : ×6,7 à ×7,5, garanti ×4,0 à ×6,0. ENG-3 aux trois zooms : ×3,1 à ×3,4, garanti ×2,0 à ×2,4. ENG-0 à 75 et 100 % : ×2,4 à ×2,6, garanti ×1,8 à ×2,0. 25 séries non concluantes, 9 dans le seuil. Scénarios responsables : ENG-0, ENG-3, ENG-8 (EC-26, DB2-12). |
+| GS-02 (comparatif) | NON CONCLUANT | PERFORMANCE dynamique p95 ×1,47 ; appariements de ×0,84 à ×1,86 |
+| GS-03 | PASS | Aucune zone invalidée au repos |
+| GS-04 | NON CONCLUANT | VM |
+| GS-05 | PASS (×1,22) | Hausse reproductible : intégré 111 Mo à chaque exécution, référence de 89 à 94 Mo ; limite ×1,25 |
+| **GS-06** (comparatif) | **NON CONCLUANT** | Glisser NEXUS p95 : médianes ×1,86 ; référence 1,30 à 3,84 ms, intégré 2,11 à 4,05 ms (dispersion ×2,95). Aucun dépassement reproductible. Les exécutions intégrées sont toutes dans le haut de la plage : hausse probable, non établie sur VM. En absolu, environ 4 ms pour 16,7 ms (M3 physique en B2-07). Redimensionnement 1080 × 700 : ×1,49, non concluant. |
+| GS-07 | NON CONCLUANT | VM |
+
+**Outil v3** : GS-07 est désormais jugé sur le temps par bloc éditeur fermé. Les versions 1 et 2 retenaient la série
+d'information `...-retard-reveil-info` ; leurs « PASS » GS-07 ne sont pas valables (relevé de la session de passation,
+vérifié). Avec la v3, GS-07 est NON CONCLUANT aux runs 7 à 14 (`gc01-verdicts-v3.txt`, publiés à côté des fichiers v1 et
+v2, conservés).
+
+**Barrière du run 14 : REFUS**, sans régression du produit. PB-01a lisait la forme du composant après la destruction de
+l'éditeur (comportement indéfini). Les journaux d'événements des runs 13 et 14 sont identiques : double-clic, NEXUS
+remis au défaut, une écriture, une transaction. Seule la branche d'assertion, lue dans une mémoire libérée, différait.
+Correctif du test : `b5552a5`.
+
+**Gestion GS-05** : la hausse de 20 Mo depuis le jalon HUD est reproductible, mais reste dans le seuil. Sa cause n'est
+pas établie. L'hypothèse des tampons CoreGraphics des grands dégradés n'est pas mesurée : elle sera examinée avec DB2-12.
+

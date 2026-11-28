@@ -116,3 +116,19 @@ diffère que par un commentaire d'en-tête de `ui/Components.h` (`git diff 82c92
 | Production 67 et 70 | Annulés par le push suivant | Code couvert par les runs 68 et 71 |
 | `PB/macos/` runs 2 à 8 | Réécriture par erreur des reproductions B2-01 | Historique git ; restauration 28024df |
 
+## 8. Campagnes postérieures à l'index initial (2026-11-28)
+
+| Workflow | Run | SHA testé | Résultat | Dossiers | Note |
+|---|---|---|---|---|---|
+| Production | 72 | `4fcde66` | succès | — | Code de production de `2717e32` |
+| Production | 73, 74 | `11c4a0a`, `b5552a5` | voir le rapport | — | `b5552a5` : repeint conditionnel des panneaux HUD |
+| Component Lab | 15 | `4fcde66` | succès | `VIS/lab/macos/run15-4fcde66/`, `VIS/b2-03/macos/run15-4fcde66/` | Premiers dossiers par run de l'étape 1 et fiches `campaign.txt` (CE-B2-12) |
+| Component Lab | 16 | `11c4a0a` | succès | `VIS/lab/macos/run16-11c4a0a/`, `VIS/b2-03/macos/run16-11c4a0a/` | HUD-STRUCT macOS : 12 cas STRUCTURE IDENTIQUE ; 84 cas, 0 DIFFÉRENTE |
+| Preuves macOS | 14 | `4fcde66` | barrière **REFUS** (défaut de test PB-01a, corrigé par `b5552a5`) | `PB/runs/macos/run14-4fcde66/`, `GC01/macos/run14-4fcde66/` | **Campagne ciblée CE-B2-10** (5 alternances) |
+| Preuves macOS | 15, 16 | `11c4a0a`, `b5552a5` | voir le rapport | `…/run15-11c4a0a/`, `…/run16-b5552a5/` | — |
+| Local Windows | — | `11c4a0a` | VIS-01 84 cas, 0 DIFFÉRENTE ; barrière PASS (99) | `VIS/b2-03/windows/local-20261128-11c4a0a/`, `PB/runs/windows/local-20261128-11c4a0a/` | — |
+| Local Windows | — | `2717e32` (+ variantes de diagnostic) | diagnostic de la cause de GS-01, aucun verdict | `GC01/windows/local-20261128-2717e32/` | — |
+
+`b5552a5` contient, outre le correctif annoncé, la préparation B2-04 et la consolidation documentaire de B2-03 (index
+resté préparé lors d'une mise à jour locale) : commit non atomique, contenu entièrement voulu.
+
