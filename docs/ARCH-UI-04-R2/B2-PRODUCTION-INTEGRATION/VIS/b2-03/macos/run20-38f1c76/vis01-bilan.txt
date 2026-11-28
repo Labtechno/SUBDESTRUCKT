@@ -1,0 +1,103 @@
+VIS-01 macos : 84 cas, 10 images
+  IDENTIQUE        30
+  TEXTE DE VALEUR  39
+  STRUCTURE IDENTIQUE 12
+  ETAT DU RENDU    0
+  DONNEE NON EQUIVALENTE 3
+  DIFFERENTE       0
+  ERREUR           0
+  controles valides 10/10
+  NEXUS    12-compare-041-r2.png        x2.00 wt.x                       XL    IDENTIQUE        hors valeur      0  fenetre     0  [0.486] -> [0.486]
+  NEXUS    12-compare-041-r2.png        x2.00 wt.fine                    XL    IDENTIQUE        hors valeur      0  fenetre     0  [-32.00 ct] -> [-32.00 ct]
+  NEXUS    12-compare-041-r2.png        x2.00 cross.audio.amount         S     IDENTIQUE        hors valeur      0  fenetre     0  [0.500] -> [0.500]
+  NEXUS    12-compare-041-r2.png        x2.00 fm.op2_op1.depth           Micro IDENTIQUE        hors valeur      0  fenetre     0  [3.20 rad] -> [3.20 rad]
+  PLASMA   12-compare-041-r2.png        x2.00 cross.master               S     IDENTIQUE        hors valeur      0  fenetre     0  [0.640] -> [0.640]
+  NEURAL CELL 12-compare-041-r2.png        x2.00 dst.wt1.d2.freeze          NeuralCell IDENTIQUE        hors valeur      0  fenetre     0  [ON] -> [ON]
+  NEURAL CELL 12-compare-041-r2.png        x2.00 dst.wt1.arm                NeuralCell IDENTIQUE        hors valeur      0  fenetre     0  [ACTIVE] -> [ACTIVE]
+  NEURAL CELL 12-compare-041-r2.png        x2.00 action                     ActionCell IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  NEURAL CELL 12-compare-041-r2.png        x2.00 action                     ActionCell IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  NEURAL CELL 12-compare-041-r2.png        x2.00 panic                      ActionCell IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  SYNAPTIC 12-compare-041-r2.png        x2.00 dst.wt1.d2.fb_mode         SynapticTrack IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  SYNAPTIC 12-compare-041-r2.png        x2.00 dst.wt1.type               SynapticTrack IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  NEXUS    01-final-board.png           x2.00 wt.x                       XL    TEXTE DE VALEUR  hors valeur      0  fenetre   895  [0.49] -> [0.486]
+  NEXUS    01-final-board.png           x2.00 wt.y                       XL    TEXTE DE VALEUR  hors valeur      0  fenetre   941  [0.22] -> [0.220]
+  NEXUS    01-final-board.png           x2.00 wt.z                       XL    TEXTE DE VALEUR  hors valeur      0  fenetre   967  [0.35] -> [0.350]
+  NEXUS    01-final-board.png           x2.00 wt.level                   Micro TEXTE DE VALEUR  hors valeur      0  fenetre   549  [0.80] -> [0.800]
+  NEXUS    01-final-board.png           x2.00 cross.fwd                  S     TEXTE DE VALEUR  hors valeur      0  fenetre   604  [0.72] -> [0.720]
+  NEXUS    01-final-board.png           x2.00 cross.rev                  S     TEXTE DE VALEUR  hors valeur      0  fenetre   618  [0.40] -> [0.400]
+  NEXUS    01-final-board.png           x2.00 cross.audio.amount         S     TEXTE DE VALEUR  hors valeur      0  fenetre   648  [0.50] -> [0.500]
+  NEXUS    01-final-board.png           x2.00 op1.ratio                  S     TEXTE DE VALEUR  hors valeur      0  fenetre   947  [1.00 x] -> [0.758 x f0]
+  NEXUS    01-final-board.png           x2.00 op1.level                  Micro TEXTE DE VALEUR  hors valeur      0  fenetre   548  [0.90] -> [0.900]
+  NEXUS    01-final-board.png           x2.00 op2.ratio                  S     TEXTE DE VALEUR  hors valeur      0  fenetre   877  [2.00 x] -> [1.77 x f0]
+  NEXUS    01-final-board.png           x2.00 op2.level                  Micro TEXTE DE VALEUR  hors valeur      0  fenetre   508  [0.70] -> [0.700]
+  NEXUS    01-final-board.png           x2.00 op3.ratio                  S     DONNEE NON EQUIVALENTE hors valeur      0  fenetre   965  [3.00 x] -> [0.298 x f0]
+  NEXUS    01-final-board.png           x2.00 op3.level                  Micro TEXTE DE VALEUR  hors valeur      0  fenetre   535  [0.50] -> [0.500]
+  NEXUS    01-final-board.png           x2.00 op4.ratio                  S     DONNEE NON EQUIVALENTE hors valeur      0  fenetre  1022  [4.00 x] -> [0.391 x f0]
+  NEXUS    01-final-board.png           x2.00 op4.level                  Micro TEXTE DE VALEUR  hors valeur      0  fenetre   535  [0.30] -> [0.300]
+  NEXUS    01-final-board.png           x2.00 fm.op2_op1.depth           XL    IDENTIQUE        hors valeur      0  fenetre     0  [2.40 rad] -> [2.40 rad]
+  NEXUS    01-final-board.png           x2.00 dst.wt1.d2.repeat          S     TEXTE DE VALEUR  hors valeur      0  fenetre   634  [0.32] -> [0.320]
+  NEXUS    01-final-board.png           x2.00 dst.wt1.d2.pos             S     TEXTE DE VALEUR  hors valeur      0  fenetre   607  [0.44] -> [0.440]
+  NEXUS    01-final-board.png           x2.00 dst.wt1.d2.fb              S     TEXTE DE VALEUR  hors valeur      0  fenetre   644  [0.56] -> [0.560]
+  NEXUS    01-final-board.png           x2.00 dst.wt1.d2.xfade           S     TEXTE DE VALEUR  hors valeur      0  fenetre   877  [0.68] -> [34.00 ms]
+  NEXUS    01-final-board.png           x2.00 dst.wt1.mix                S     TEXTE DE VALEUR  hors valeur      0  fenetre   648  [0.80] -> [0.800]
+  NEXUS    01-final-board.png           x2.00 dst.wt1.out                S     TEXTE DE VALEUR  hors valeur      0  fenetre   868  [0.0 dB] -> [0.000 dB]
+  NEXUS    01-final-board.png           x2.00 amp.attack                 S     TEXTE DE VALEUR  hors valeur      0  fenetre   735  [0.15 s] -> [0.751 s]
+  NEXUS    01-final-board.png           x2.00 amp.decay                  S     TEXTE DE VALEUR  hors valeur      0  fenetre   238  [0.35 s] -> [1.75 s]
+  NEXUS    01-final-board.png           x2.00 amp.sustain                S     TEXTE DE VALEUR  hors valeur      0  fenetre   650  [0.55] -> [0.550]
+  NEXUS    01-final-board.png           x2.00 amp.release                S     TEXTE DE VALEUR  hors valeur      0  fenetre   365  [0.75 s] -> [7.50 s]
+  NEXUS    01-final-board.png           x2.00 lfo1.rate                  S     DONNEE NON EQUIVALENTE hors valeur      9  fenetre   911  [4.20 Hz] -> [0.010 Hz]
+  NEXUS    01-final-board.png           x2.00 out.ceiling                S     TEXTE DE VALEUR  hors valeur      0  fenetre  1017  [−0.3 dB] -> [-0.300 dB]
+  PLASMA   01-final-board.png           x2.00 cross.master               S     TEXTE DE VALEUR  hors valeur      0  fenetre   541  [0.64] -> [0.640]
+  NEURAL CELL 01-final-board.png           x2.00 dst.wt1.d2.freeze          NeuralCell IDENTIQUE        hors valeur      0  fenetre     0  [ON] -> [ON]
+  NEURAL CELL 01-final-board.png           x2.00 dst.wt1.arm                NeuralCell IDENTIQUE        hors valeur      0  fenetre     0  [ARMED] -> [ARMED]
+  NEURAL CELL 01-final-board.png           x2.00 action                     ActionCell IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  NEURAL CELL 01-final-board.png           x2.00 action                     ActionCell IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  NEURAL CELL 01-final-board.png           x2.00 action                     ActionCell IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  SYNAPTIC 01-final-board.png           x2.00 dst.wt1.type               SynapticTrack IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  SYNAPTIC 01-final-board.png           x2.00 dst.wt1.d2.fb_mode         SynapticTrack IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  SYNAPTIC 01-final-board.png           x2.00 onglets                    TabStrip IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  HUD      05a-cybernetic-hud.png       x2.00 demo-Numeric               HudDisplay STRUCTURE IDENTIQUE hors valeur      0  fenetre  4888  [BASE EFF DEMO DATA] -> [BASE EFF]  rangee de pastilles masquee : 4888 px ; pastilles reference [BASE EFF DEMO DATA], production [BASE EFF]
+  HUD      05a-cybernetic-hud.png       x2.00 demo-Scope                 HudDisplay STRUCTURE IDENTIQUE hors valeur      0  fenetre  3831  [MEAS DEMO DATA] -> [MEAS]  rangee de pastilles masquee : 3831 px ; pastilles reference [MEAS DEMO DATA], production [MEAS]
+  HUD      05a-cybernetic-hud.png       x2.00 demo-Spectrum              HudDisplay STRUCTURE IDENTIQUE hors valeur      0  fenetre  3760  [INDICATIVE DEMO DATA] -> [INDICATIVE]  rangee de pastilles masquee : 3760 px ; pastilles reference [INDICATIVE DEMO DATA], production [INDICATIVE]
+  HUD      05a-cybernetic-hud.png       x2.00 demo-Meter                 HudDisplay STRUCTURE IDENTIQUE hors valeur      0  fenetre  3831  [MEAS DEMO DATA] -> [MEAS]  rangee de pastilles masquee : 3831 px ; pastilles reference [MEAS DEMO DATA], production [MEAS]
+  HUD      05a-cybernetic-hud.png       x2.00 demo-Autonomy              HudDisplay STRUCTURE IDENTIQUE hors valeur      0  fenetre  3880  [STATE DEMO DATA] -> [STATE]  rangee de pastilles masquee : 3880 px ; pastilles reference [STATE DEMO DATA], production [STATE]
+  HUD      05a-cybernetic-hud.png       x2.00 demo-Diagnostic            HudDisplay STRUCTURE IDENTIQUE hors valeur      0  fenetre  3880  [STATE DEMO DATA] -> [STATE]  rangee de pastilles masquee : 3880 px ; pastilles reference [STATE DEMO DATA], production [STATE]
+  HUD      05b-cybernetic-hud-before-after.png x2.00 demo-Numeric               HudDisplay STRUCTURE IDENTIQUE hors valeur      0  fenetre  4888  [BASE EFF DEMO DATA] -> [BASE EFF]  rangee de pastilles masquee : 4888 px ; pastilles reference [BASE EFF DEMO DATA], production [BASE EFF]
+  HUD      05b-cybernetic-hud-before-after.png x2.00 demo-Scope                 HudDisplay STRUCTURE IDENTIQUE hors valeur      0  fenetre  3831  [MEAS DEMO DATA] -> [MEAS]  rangee de pastilles masquee : 3831 px ; pastilles reference [MEAS DEMO DATA], production [MEAS]
+  HUD      05b-cybernetic-hud-before-after.png x2.00 demo-Spectrum              HudDisplay STRUCTURE IDENTIQUE hors valeur      0  fenetre  3760  [INDICATIVE DEMO DATA] -> [INDICATIVE]  rangee de pastilles masquee : 3760 px ; pastilles reference [INDICATIVE DEMO DATA], production [INDICATIVE]
+  HUD      05b-cybernetic-hud-before-after.png x2.00 demo-Meter                 HudDisplay STRUCTURE IDENTIQUE hors valeur      0  fenetre  3831  [MEAS DEMO DATA] -> [MEAS]  rangee de pastilles masquee : 3831 px ; pastilles reference [MEAS DEMO DATA], production [MEAS]
+  HUD      05b-cybernetic-hud-before-after.png x2.00 demo-Autonomy              HudDisplay STRUCTURE IDENTIQUE hors valeur      0  fenetre  3880  [STATE DEMO DATA] -> [STATE]  rangee de pastilles masquee : 3880 px ; pastilles reference [STATE DEMO DATA], production [STATE]
+  HUD      05b-cybernetic-hud-before-after.png x2.00 demo-Diagnostic            HudDisplay STRUCTURE IDENTIQUE hors valeur      0  fenetre  3880  [STATE DEMO DATA] -> [STATE]  rangee de pastilles masquee : 3880 px ; pastilles reference [STATE DEMO DATA], production [STATE]
+  PLASMA   06a-plasma-standard-compact.png x2.00 cross.master               S     TEXTE DE VALEUR  hors valeur      0  fenetre   541  [0.64] -> [0.640]
+  NEURAL CELL 07-panic-final.png           x2.00 panic                      ActionCell IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  NEXUS    11-materials-palette.png     x2.00 wt.x                       XL    TEXTE DE VALEUR  hors valeur      0  fenetre   972  [0.62] -> [0.620]
+  NEURAL CELL 11-materials-palette.png     x2.00 action                     ActionCell IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  NEURAL CELL 11-materials-palette.png     x2.00 etat-hors-registre         NeuralCell IDENTIQUE        hors valeur      0  fenetre     0  [ON] -> [ON]
+  NEURAL CELL 11-materials-palette.png     x2.00 dst.wt1.arm                NeuralCell IDENTIQUE        hors valeur      0  fenetre     0  [ARMED] -> [ARMED]
+  NEURAL CELL 11-materials-palette.png     x2.00 panic                      ActionCell IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  SYNAPTIC 11-materials-palette.png     x2.00 cross.dir                  SynapticTrack IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  NEXUS    09-zoom-75-100-150.png       x0.75 wt.z                       XL    TEXTE DE VALEUR  hors valeur      0  fenetre   184  [0.35] -> [0.350]
+  NEXUS    09-zoom-75-100-150.png       x0.75 cross.audio.amount         S     TEXTE DE VALEUR  hors valeur      0  fenetre   126  [0.50] -> [0.500]
+  NEXUS    09-zoom-75-100-150.png       x0.75 cross.op1_wt_x.depth       Micro TEXTE DE VALEUR  hors valeur      0  fenetre   104  [−0.30] -> [-0.300]
+  PLASMA   09-zoom-75-100-150.png       x0.75 cross.master               S     TEXTE DE VALEUR  hors valeur      0  fenetre   104  [0.64] -> [0.640]
+  SYNAPTIC 09-zoom-75-100-150.png       x0.75 dst.wt1.d2.fb_mode         SynapticTrack IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  NEXUS    09-zoom-75-100-150.png       x1.00 wt.z                       XL    TEXTE DE VALEUR  hors valeur      0  fenetre   306  [0.35] -> [0.350]
+  NEXUS    09-zoom-75-100-150.png       x1.00 cross.audio.amount         S     TEXTE DE VALEUR  hors valeur      0  fenetre   216  [0.50] -> [0.500]
+  NEXUS    09-zoom-75-100-150.png       x1.00 cross.op1_wt_x.depth       Micro TEXTE DE VALEUR  hors valeur      0  fenetre   176  [−0.30] -> [-0.300]
+  PLASMA   09-zoom-75-100-150.png       x1.00 cross.master               S     TEXTE DE VALEUR  hors valeur      0  fenetre   172  [0.64] -> [0.640]
+  SYNAPTIC 09-zoom-75-100-150.png       x1.00 dst.wt1.d2.fb_mode         SynapticTrack IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  NEXUS    09-zoom-75-100-150.png       x1.50 wt.z                       XL    TEXTE DE VALEUR  hors valeur      0  fenetre   584  [0.35] -> [0.350]
+  NEXUS    09-zoom-75-100-150.png       x1.50 cross.audio.amount         S     TEXTE DE VALEUR  hors valeur      0  fenetre   399  [0.50] -> [0.500]
+  NEXUS    09-zoom-75-100-150.png       x1.50 cross.op1_wt_x.depth       Micro TEXTE DE VALEUR  hors valeur      0  fenetre   336  [−0.30] -> [-0.300]
+  PLASMA   09-zoom-75-100-150.png       x1.50 cross.master               S     TEXTE DE VALEUR  hors valeur      0  fenetre   331  [0.64] -> [0.640]
+  SYNAPTIC 09-zoom-75-100-150.png       x1.50 dst.wt1.d2.fb_mode         SynapticTrack IDENTIQUE        hors valeur      0  fenetre     0  [] -> []
+  controle vis01-12.png           IDENTIQUE (0 px hors substitution)
+  controle vis01-01.png           IDENTIQUE (0 px hors substitution)
+  controle vis01-05a.png          IDENTIQUE (0 px hors substitution)
+  controle vis01-05b.png          IDENTIQUE (0 px hors substitution)
+  controle vis01-06a.png          IDENTIQUE (0 px hors substitution)
+  controle vis01-07.png           IDENTIQUE (0 px hors substitution)
+  controle vis01-11.png           IDENTIQUE (0 px hors substitution)
+  controle vis01-09-75.png        IDENTIQUE (0 px hors substitution)
+  controle vis01-09-100.png       IDENTIQUE (0 px hors substitution)
+  controle vis01-09-150.png       IDENTIQUE (0 px hors substitution)
