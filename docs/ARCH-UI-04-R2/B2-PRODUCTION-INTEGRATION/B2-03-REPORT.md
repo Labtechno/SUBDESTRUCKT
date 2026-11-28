@@ -589,6 +589,8 @@ Contrôles **8/8**.
 | 69 | `03ae5fd` | Succès | SYNAPTIC |
 | 71 | `2717e32` | Succès | **État final des six familles** |
 | 72 | `4fcde66` | Succès | Même code de production que `2717e32` (seuls `docs/`, `tools/` et `.github/` changent) |
+| 73 | `11c4a0a` | Succès | Preuves structurelles HUD (tests et laboratoire seulement) |
+| 74 | `b5552a5` | Succès | **Code final** : repeint conditionnel des panneaux HUD pleine page |
 
 Les runs 67 et 70, annulés par le push suivant, sont couverts par les runs 68 et 71
 ([EVIDENCE-INDEX.md](EVIDENCE-INDEX.md)).

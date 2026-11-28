@@ -180,8 +180,8 @@ compté comme identique ; un écart inexpliqué n'est jamais compté comme confo
 | Dimension | Preuve | Résultat |
 |---|---|---|
 | 1. Peintre partagé | Étape 1 : planches 05a et 05b (neuf variantes, deux tailles), images entières face aux références R1 | Identiques au pixel (Windows et macOS) |
-| 2. Composant de production | VIS-01, cas HUD : `ui::HudDisplay` substitué aux afficheurs du laboratoire des planches 05a et 05b, mêmes bornes, même rang, mêmes données de démonstration (banc isolé) ; masque limité à la rangée de pastilles de l'en-tête | Windows : 12 cas (6 variantes intégrées × 2 tailles) **STRUCTURE IDENTIQUE** : 0 pixel différent hors de la rangée de pastilles ; contrôles 10/10. Pastilles : liste de production = liste R1 sans DEMO DATA |
-| 3. Contexte réel | HUD-CTX : chaque afficheur visible, rendu dans l'éditeur réel (parents, voisins, défilement), comparé à son rendu propre, zooms 75, 100, 150 % | Windows : 12 afficheurs, 4 613 405 px opaques comparés, 0 écart, aucun afficheur rogné |
+| 2. Composant de production | VIS-01, cas HUD : `ui::HudDisplay` substitué aux afficheurs du laboratoire des planches 05a et 05b, mêmes bornes, même rang, mêmes données de démonstration (banc isolé) ; masque limité à la rangée de pastilles de l'en-tête | 12 cas (6 variantes intégrées × 2 tailles) **STRUCTURE IDENTIQUE** sous Windows (`local-20261128-11c4a0a`) et sous macOS (laboratoire runs 16 et 17) : 0 pixel différent hors de la rangée de pastilles ; contrôles 10/10. Pastilles : liste de production = liste R1 sans DEMO DATA |
+| 3. Contexte réel | HUD-CTX : chaque afficheur visible, rendu dans l'éditeur réel (parents, voisins, défilement), comparé à son rendu propre, zooms 75, 100, 150 % | Windows et macOS (preuves run 15) : 12 afficheurs, 4 613 405 px opaques comparés, 0 écart, aucun afficheur rogné |
 | 4. Intégrité de la donnée | HUD-SRC, HUD-DATA, EC01-EC02-FIX, EC03-FIX | PASS (Windows et macOS) |
 
 Le masque ne couvre que la rangée de pastilles de l'en-tête. La production n'affiche jamais DEMO DATA, et les pastilles,

@@ -262,3 +262,18 @@ Correctif du test : `b5552a5`.
 **Gestion GS-05** : la hausse de 20 Mo depuis le jalon HUD est reproductible, mais reste dans le seuil. Sa cause n'est
 pas établie. L'hypothèse des tampons CoreGraphics des grands dégradés n'est pas mesurée : elle sera examinée avec DB2-12.
 
+## 12. Runs 15 (`11c4a0a`) et 16 (`b5552a5`, code final)
+
+| Seuil | Run 15 (outil v2, calculé dans la CI) | Run 16 (outil v3) |
+|---|---|---|
+| GS-01 | ÉCHEC (×7,65, ENG-8 à 100 %) | ÉCHEC (×6,25, ENG-8 à 100 %) |
+| GS-02 (comparatif) | PASS (×1,41) | PASS (×1,33) |
+| GS-03 | PASS | PASS |
+| GS-04, GS-07 | NON CONCLUANT | NON CONCLUANT |
+| **GS-05** | PASS (×1,20) | **PASS (×1,245, limite ×1,25)** |
+| GS-06 (comparatif) | NON CONCLUANT | NON CONCLUANT (redimensionnement 1080 × 700 ×1,51, bruit 0,62) |
+
+**GS-05 : marge de 0,4 % au run 16**, intégré 111 Mo pour une référence de 89 Mo. La hausse de 20 Mo date du jalon HUD
+et sa cause n'est pas établie : risque de bascule en ÉCHEC sur une prochaine mesure. Hypothèse, non mesurée : tampons
+CoreGraphics des grands dégradés. Elle sera traitée avec DB2-12 : un essai de diagnostic sur macOS, sans la monture des
+panneaux pleine page, départagera.
