@@ -27,7 +27,9 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <cstdlib>
 #include <map>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -243,6 +245,8 @@ int main(int argc, char** argv) {
       << " logiques)\nmemoire : " << juce::SystemStats::getMemorySizeInMegabytes() << " Mio\njuce : " << juce::SystemStats::getJUCEVersion()
       << "\naudio : 48000 Hz, blocs de 256\nrendu : image " << benchImageTypeName() << ", echelle " << scale << ", rendu force (lecture d'un pixel)\nrepetitions : "
       << reps << " (+ " << warm << " de chauffe)\nmode : " << (quick ? "rapide (non probant)" : "complet") << "\n";
+    if (const char* e = std::getenv("SBD_GC01_DIAG_SKIP"))
+      c << "diagnostic memoire (DB2-12, clause A-4) : vues omises du rendu GP-01 = " << e << " ; arret apres le releve de l'editeur ouvert\n";
   }
   std::printf("GC-01 %s (%s) : %s\n", label.c_str(), sha.c_str(), juce::SystemStats::getOperatingSystemName().toRawUTF8());
 
@@ -252,9 +256,20 @@ int main(int argc, char** argv) {
   const double memBefore = rssMiB();
   r.openEditor();
   const auto vs = views(*r.m);
+  // Mode diagnostique (DB2-12, clause A-4), inactif par défaut : SBD_GC01_DIAG_SKIP="ENG-0,ENG-3,ENG-8" omet ces vues du
+  // rendu GP-01, puis le banc s'arrête après le relevé mémoire de l'éditeur ouvert. Sans la variable, le banc v3 est
+  // inchangé (mêmes séries, même ordre). Une valeur qui ne désigne aucune vue (« aucune ») donne le témoin complet.
+  std::set<std::string> diagSkip;
+  const bool diag = std::getenv("SBD_GC01_DIAG_SKIP") != nullptr;
+  if (diag) {
+    juce::StringArray a;
+    a.addTokens(juce::String(std::getenv("SBD_GC01_DIAG_SKIP")), ",", "");
+    for (const auto& t : a) diagSkip.insert(t.trim().toStdString());
+  }
   for (int z : {75, 100, 150}) {
     r.m->setZoomPercent(z);
     for (const auto& v : vs) {
+      if (diagSkip.count(v.name) > 0) continue;
       r.m->showSubTab(v.space, v.tab);
       r.m->refreshLayout();
       std::vector<double> t;
@@ -273,6 +288,17 @@ int main(int argc, char** argv) {
   r.m->refreshLayout();
   renderArea(r.host, r.host.getLocalBounds(), scale);
   const double memOpen = rssMiB();
+  if (diag) {
+    rec.stats("GP-05", "diag-rss-avant-editeur", {memBefore}, "MiB");
+    rec.stats("GP-05", "diag-rss-editeur-ouvert", {memOpen}, "MiB");
+    rec.stats("GP-05", "diag-surcout-editeur", {memOpen - memBefore}, "MiB");
+    std::ofstream su(dir.getChildFile("gc01-summary-" + juce::String(label) + ".csv").getFullPathName().toStdString(), std::ios::binary);
+    su << "label;metric;scenario;unit;n;median;p95;p99;mad;min;max;outliers_gt_med_plus_5mad\n";
+    for (auto& l : rec.summary) su << l << "\n";
+    r.closeEditor();
+    std::printf("GC-01 diagnostic memoire termine : surcout %.2f MiB\n", memOpen - memBefore);
+    return 0;
+  }
 
   // ---------------------------------------------------------------- GP-03 statique : repos stabilisé (aucune donnée ne change)
   {

@@ -132,6 +132,22 @@ jobs:
             done
           fi
 
+      - name: Diagnostic mémoire GC-01 (DB2-12, clause A-4 ; marqueur [gc01-diag-memoire])
+        run: |
+          set -euo pipefail
+          if ! git log -1 --format=%B | grep -qF '[gc01-diag-memoire]'; then echo "aucun diagnostic demande"; exit 0; fi
+          cur=./build/subdestruckt_gc01_bench_artefacts/Release/subdestruckt_gc01_bench
+          d="out/gc01/$TAG"
+          # trois variantes alternees, meme binaire : temoin complet, sans les grandes montures (ENG-0, ENG-3, ENG-8),
+          # controle sans trois autres vues ENGINEERING (ENG-4, ENG-5, ENG-6) ; le banc s'arrete apres le releve memoire
+          for i in 1 2 3; do
+            SBD_GC01_DIAG_SKIP="aucune" "$cur" "$d" "diag-complet-${GITHUB_SHA::7}-$i" "$GITHUB_SHA" | tee -a "$d/bench.log"
+            SBD_GC01_DIAG_SKIP="ENG-0,ENG-3,ENG-8" "$cur" "$d" "diag-sans-eng038-${GITHUB_SHA::7}-$i" "$GITHUB_SHA" | tee -a "$d/bench.log"
+            SBD_GC01_DIAG_SKIP="ENG-4,ENG-5,ENG-6" "$cur" "$d" "diag-sans-eng456-${GITHUB_SHA::7}-$i" "$GITHUB_SHA" | tee -a "$d/bench.log"
+          done
+          python3 tools/gc01_diag_memoire.py "$d" > "$d/gc01-diag-memoire.txt" || true
+          cat "$d/gc01-diag-memoire.txt"
+
       - name: Versement des résultats macOS (commit [skip ci])
         run: |
           set -euo pipefail
@@ -189,6 +205,14 @@ jobs:
             sleep $((5 * i))
           done
           exit 1
+
+      - name: Verdict de la barrière (après le versement des preuves)
+        run: |
+          set -euo pipefail
+          last="$(tail -1 out/pb/barrier.txt)"
+          echo "$last"
+          # les preuves sont deja versees : un refus de la barriere fait echouer le job (au run 14, il etait reste vert)
+          test "$last" = "BARRIERE : PASS" || { echo "::error::barriere refusee (out/pb/barrier.txt)"; exit 1; }
 
       - name: Artefact (journaux)
         if: always()

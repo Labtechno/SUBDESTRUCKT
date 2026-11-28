@@ -285,3 +285,25 @@ ENG-0, ENG-3 et ENG-8 (rendu à froid), GS-01 restant ÉCHEC ; borne **GS-01-ABS
 avant mesure (B2-07) ; sortie à R2-E. La série de redimensionnement GP-06 (×1,49 à ×1,51 aux runs 13, 14 et 16, non
 concluante) entre dans la mesure M3. **Clause A-4** : l'origine de la hausse de 18 à 20 Mo du surcoût mémoire est à
 établir sur macOS ; si elle est attribuée aux grandes montures, DB2-12 bascule sur l'option B.
+
+### 13.1 Diagnostic mémoire de la clause A-4 (critère enregistré avant mesure)
+
+Méthode : banc v3 avec un mode diagnostique optionnel (`SBD_GC01_DIAG_SKIP`), sans effet sur les séries par défaut. Il
+est déclenché par le marqueur de commit `[gc01-diag-memoire]` dans `r2b2-evidence.yml`. Trois variantes du **même
+binaire**, alternées trois fois sur la même VM, s'arrêtent après le relevé mémoire de l'éditeur ouvert :
+
+- **témoin complet** : toutes les vues ;
+- **sans ENG-0, ENG-3 et ENG-8** : les grandes montures ne sont jamais peintes ;
+- **contrôle** : sans ENG-4, ENG-5 et ENG-6, trois autres vues ENGINEERING sans grande monture.
+
+Écart = médiane du témoin − médiane de la variante (surcoût mémoire de l'éditeur, MiB). Outil :
+`tools/gc01_diag_memoire.py`.
+
+| Verdict | Condition | Effet |
+|---|---|---|
+| **ATTRIBUÉE** | écart sans 0/3/8 ≥ 10 MiB **et** (écart sans 0/3/8 − écart du contrôle) ≥ 8 MiB | DB2-12 bascule sur l'option B (approuvée d'avance) |
+| **NON ATTRIBUÉE** | écart sans 0/3/8 < 5 MiB | DB2-12 = A maintenu ; cause recherchée ailleurs, GS-05 suivi |
+| **PARTIELLE** | autres cas | A maintenu provisoirement ; rapport au propriétaire |
+
+La hausse à expliquer est de 18 à 20 Mo. Le seuil de 10 MiB en représente plus de la moitié. Le contrôle écarte l'effet
+du simple fait de peindre trois vues de moins.
