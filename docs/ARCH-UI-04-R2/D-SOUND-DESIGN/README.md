@@ -11,8 +11,9 @@ macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé)
 | D-00 | Ce plan ; critères de D-01 enregistrés avant mesure | — | Fait |
 | D-01 | **PB-02d** (défaut majeur, EC-18) : gestes de l'éditeur d'enveloppe toujours refermés | ENV-11, PB-02d | **Fait** (`3b82ff2`) : ENV-11 PASS, PB-02d NON REPRODUIT, Linux et macOS (run 47) |
 | D-02 | État des lieux mesuré de SOUND DESIGN face à WS-S01 à WS-S10, sans changer le rendu ; pièces pour les décisions du propriétaire | constat (SD-INV) | **Fait sous Linux** : constat ci-dessous ; décisions du propriétaire demandées |
-| — | Décisions du propriétaire d'après D-02 (répartition par contexte, seuils candidats WS-S08) | — | À venir |
-| D-03 et suivantes | Définies après D-02 et les décisions (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
+| — | Décisions du propriétaire d'après D-02 (répartition par contexte, WS-S08) | — | **Fait** (2026-11-29, ci-dessous) |
+| D-03 | Prototype géométrique de la répartition adaptative (fonction pure, mesurée sans changer le rendu) et maquette pour validation avant tout code de production | à enregistrer avant mesure | À faire |
+| D-04 et suivantes | Définies après D-03 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
 
 Hors périmètre : modes de l'Inspector (R2-E), moteur 3D du Core (ARCH-UI-05).
 
@@ -90,3 +91,13 @@ montre que 10 commandes ; avec des algorithmes actifs les colonnes s'allongent) 
 (confirmation macOS avec le prochain run).
 
 D-01, macOS (run 47, `3b82ff2`) : barrière PASS ; ENV-11 PASS (25 cas) ; PB-02d NON REPRODUIT ; GC-01 : aucun dépassement reproductible.
+
+## Décisions du propriétaire (2026-11-29, cases à cocher, sur captures Linux de l'écran hérité)
+
+| Question | Réponse |
+|---|---|
+| Petite fenêtre : l'écran est coupé à droite, défilement gauche-droite | « Tout tenir en largeur » : plus de défilement horizontal ; défilement vertical seul admis (WS-S08 devient une exigence du lot) |
+| Trois colonnes égales, WT et CROSS à moitié vides, FM pleine | « La colonne en cours s'agrandit » : le moteur en cours d'édition prend plus de place, les deux autres restent visibles en plus étroit ; jamais de redistribution pendant un geste (WS-S02), changement de contexte par action explicite seulement (WS-S01) |
+
+Ces réponses fixent une direction, pas un rendu : la maquette de D-03 sera soumise au propriétaire sur capture macOS
+avant le code de production.
