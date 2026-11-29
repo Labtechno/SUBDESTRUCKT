@@ -15,7 +15,9 @@
 #include "TestKit.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/Components.h"
+#include "ui/DesignTokens.h"
 #include "ui/MainEditor.h"
+#include "ui/SoundLayout.h"
 #include "ui/Views.h"
 
 using namespace sbd;
@@ -192,4 +194,102 @@ void testR2DInventory() {
   tk::result("SD-INV", ok, "[CONSTAT, aucun seuil juge] etat des lieux de SOUND DESIGN : %d mesures de zones defilantes (3 fenetres x Inspector x onglets x sous-contextes) ; zones qui defilent %d ; "
                            "defilement horizontal dans une zone %d ; vue entiere plus large que la fenetre : %d cas sur %d, plus haute : %d (d02-sd-inventaire.csv, d02-sd-synthese.csv)",
              rows, totalScrolling, totalH, viewH, static_cast<int>(sums.size()), viewV);
+}
+
+// ================================================================ D-03 : prototype géométrique de la répartition (SD-PT01)
+void testR2DPrototype() {
+  // ---- invariants de la fonction pure
+  {
+    int bad = 0, cases = 0;
+    for (int w = 500; w <= 2600; w += 7)
+      for (SoundRule r : {SoundRule::Equal, SoundRule::Focus50, SoundRule::Focus60})
+        for (int f = 0; f < 3; ++f) {
+          ++cases;
+          const auto c = computeSoundColumns(w, tok::gap, f, r);
+          const bool sum = c.w[0] + c.w[1] + c.w[2] + 2 * tok::gap == w;
+          const bool minOk = w < 3 * kSoundRailMin + 2 * tok::gap || (c.w[0] >= kSoundRailMin && c.w[1] >= kSoundRailMin && c.w[2] >= kSoundRailMin);
+          // EQ = production actuelle : tiers à gauche et à droite, reste au centre
+          const int third = (w - 2 * tok::gap) / 3;
+          const bool eq = r != SoundRule::Equal || (c.w[0] == third && c.w[2] == third && c.w[1] == w - 2 * tok::gap - 2 * third);
+          const bool focusWidest = r == SoundRule::Equal || c.fellBack || (c.w[static_cast<size_t>(f)] >= c.w[(static_cast<size_t>(f) + 1) % 3]);
+          bad += (sum && minOk && eq && focusWidest) ? 0 : 1;
+        }
+    const bool ok = bad == 0;
+    TK_CHECK(ok);
+    tk::result("SD-PT01-INV", ok, "computeSoundColumns : %d cas (largeurs 500 a 2600, 3 regles, 3 colonnes en cours) ; somme != largeur, colonne sous 204 px, EQ different de la production ou colonne en cours non la plus large : %d",
+               cases, bad);
+  }
+  SdRig rig;
+  auto* probeHost = rig.m;
+  if (probeHost == nullptr) {
+    tk::result("SD-PT01", false, "editeur indisponible");
+    return;
+  }
+  static const char* kTab[] = {"ENGINES", "PROCESS", "MODULATION"};
+  static const char* kRule[] = {"EQ", "F50", "F60"};
+  struct Sum {
+    int cases = 0, focusScroll = 0, railScroll = 0, anyScroll = 0, worst = 0, tabsBad = 0, fellBack = 0;
+    long total = 0;
+  };
+  std::map<std::string, Sum> sums;
+  std::string csv = "onglet,sous_contexte,fenetre,inspector,regle,colonne_en_cours,colonne,largeur,hauteur_dispo,hauteur_necessaire,depassement_px,onglets_locaux_px,onglets_tiennent\n";
+  int rows = 0;
+  const juce::Point<int> sizes[] = {{1440, 900}, {1180, 760}, {960, 640}};
+  rig.configure(1440, 900, false);
+  for (int tab = 0; tab < rig.m->numTabs(1); ++tab)
+    for (int sub = 0; sub < rig.m->numSubContexts(1, tab); ++sub) {
+      rig.m->showSubTab(1, tab);
+      rig.m->showSubContext(1, tab, sub);
+      rig.m->refreshLayout();
+      rig.m->refreshNow();
+      auto* probe = dynamic_cast<SoundProbe*>(rig.m->currentView());
+      if (probe == nullptr) continue;
+      const auto cols = probe->soundColumns();
+      if (cols.size() != 3) continue;
+      for (const auto sz : sizes)
+        for (bool insp : {false, true}) {
+          const int lw = sz.x - (insp ? tok::inspectorW : 0), lh = sz.y - rig.m->barHeight();
+          const int availW = lw - 2 * tok::gap, availH = lh - probe->soundColumnsTop() - tok::gap;
+          for (int r = 0; r < 3; ++r)
+            for (int f = 0; f < (r == 0 ? 1 : 3); ++f) {
+              const auto c = computeSoundColumns(availW, tok::gap, f, static_cast<SoundRule>(r));
+              auto& S = sums[std::string(kRule[r]) + " " + std::to_string(sz.x) + "x" + std::to_string(sz.y) + (insp ? " Inspector" : " sans Inspector")];
+              ++S.cases;
+              S.fellBack += c.fellBack ? 1 : 0;
+              bool any = false, rail = false, foc = false;
+              for (size_t k = 0; k < 3; ++k) {
+                const int need = cols[k].neededHeight(c.w[k]);
+                const int over = std::max(0, need - availH);
+                const bool tabsOk = cols[k].tabsWidth <= c.w[k];
+                csv += std::string(kTab[std::min(tab, 2)]) + "," + std::to_string(sub) + "," + std::to_string(sz.x) + "x" + std::to_string(sz.y) + "," + (insp ? "oui" : "non") + "," + kRule[r] + "," +
+                       (r == 0 ? "-" : std::to_string(f)) + "," + std::to_string(k) + "," + std::to_string(c.w[k]) + "," + std::to_string(availH) + "," + std::to_string(need) + "," +
+                       std::to_string(over) + "," + std::to_string(cols[k].tabsWidth) + "," + (tabsOk ? "oui" : "non") + "\n";
+                ++rows;
+                any = any || over > 0;
+                if (r != 0 && static_cast<int>(k) == f) foc = foc || over > 0;
+                else rail = rail || over > 0;
+                S.worst = std::max(S.worst, over);
+                S.total += over;
+                S.tabsBad += tabsOk ? 0 : 1;
+              }
+              S.anyScroll += any ? 1 : 0;
+              S.focusScroll += foc ? 1 : 0;
+              S.railScroll += rail ? 1 : 0;
+            }
+        }
+    }
+  std::string syn = "regle_fenetre,cas,cas_avec_defilement,colonne_en_cours_defile,autre_colonne_defile,pire_depassement_px,depassement_cumule_px,onglets_locaux_trop_larges,repli_sur_EQ\n";
+  for (const auto& [k, S] : sums)
+    syn += k + "," + std::to_string(S.cases) + "," + std::to_string(S.anyScroll) + "," + std::to_string(S.focusScroll) + "," + std::to_string(S.railScroll) + "," + std::to_string(S.worst) + "," +
+           std::to_string(S.total) + "," + std::to_string(S.tabsBad) + "," + std::to_string(S.fellBack) + "\n";
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) {
+    const juce::File d(juce::String::fromUTF8(dir));
+    d.createDirectory();
+    d.getChildFile("d03-sd-pt01.csv").replaceWithText(juce::String::fromUTF8(csv.c_str()));
+    d.getChildFile("d03-sd-pt01-synthese.csv").replaceWithText(juce::String::fromUTF8(syn.c_str()));
+  }
+  rig.m->showSpace(0);
+  const bool ok = rows > 0;
+  TK_CHECK(ok);
+  tk::result("SD-PT01", ok, "[CONSTAT, aucun seuil juge] prototype de repartition : %d mesures de colonnes (3 fenetres x Inspector x onglets x sous-contextes x regles EQ, F50, F60 x colonne en cours) (d03-sd-pt01.csv, d03-sd-pt01-synthese.csv)", rows);
 }

@@ -127,3 +127,20 @@ de 168 px, marges et barre de défilement comprises) ; si la largeur ne le perme
 
 Aucun seuil n'est jugé sur SD-PT01 : la règle retenue et les seuils du lot seront décidés par le propriétaire d'après
 ces mesures et une maquette.
+
+### D-03 — première mesure (Linux) et règle ajoutée avant sa mesure
+
+Constat brut (`d03/linux/`, 1 512 mesures) : **F50 et F60 font pire que la répartition héritée.** La colonne en cours ne
+défile presque plus, mais les deux colonnes étroites défilent beaucoup plus (leurs commandes passent sur plus de
+lignes). À 1 440 × 900 sans Inspector : EQ, 1 cas sur 12 avec défilement ; F50, 11 cas sur 36 ; F60, 13 sur 36.
+À 960 × 640 : EQ 11 sur 12 ; F50 et F60 33 sur 36. Les onglets locaux d'une colonne étroite ne tiennent plus (jusqu'à
+79 cas). Une part fixe donnée à la colonne en cours n'est donc pas la bonne règle.
+
+Règle candidate ajoutée, **enregistrée ici avant d'être mesurée** :
+
+| Règle | Principe |
+|---|---|
+| NEED | Chaque colonne reçoit d'abord la plus petite largeur qui lui évite de défiler (au moins 204 px, et au moins la largeur de ses onglets locaux quand c'est possible). S'il reste de la place, elle va à la colonne en cours. S'il en manque, la colonne en cours est servie la première et les deux autres se partagent le reste (elles défilent). Les largeurs ne changent que sur action explicite (changement de colonne en cours, d'onglet, de type), jamais pendant un geste |
+
+Mêmes mesures et même synthèse que pour EQ, F50 et F60 (SD-PT01) ; invariant ajouté à SD-PT01-INV : somme des largeurs
++ écarts = largeur disponible, aucune colonne sous 204 px quand la largeur le permet.

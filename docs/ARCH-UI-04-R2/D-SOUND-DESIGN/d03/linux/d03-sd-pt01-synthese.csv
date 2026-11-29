@@ -1,0 +1,19 @@
+regle_fenetre,cas,cas_avec_defilement,colonne_en_cours_defile,autre_colonne_defile,pire_depassement_px,depassement_cumule_px,onglets_locaux_trop_larges,repli_sur_EQ
+EQ 1180x760 Inspector,12,10,0,10,1594,4136,12,0
+EQ 1180x760 sans Inspector,12,4,0,4,594,1242,0,0
+EQ 1440x900 Inspector,12,5,0,5,954,1270,0,0
+EQ 1440x900 sans Inspector,12,1,0,1,454,454,0,0
+EQ 960x640 Inspector,12,11,0,11,1714,6364,23,0
+EQ 960x640 sans Inspector,12,11,0,11,1214,4124,12,0
+F50 1180x760 Inspector,36,24,5,21,1594,9514,46,0
+F50 1180x760 sans Inspector,36,21,1,21,1094,6066,24,0
+F50 1440x900 Inspector,36,13,1,13,1454,5646,24,0
+F50 1440x900 sans Inspector,36,11,0,11,954,3292,0,0
+F50 960x640 Inspector,36,33,20,31,1714,19092,79,0
+F50 960x640 sans Inspector,36,33,19,31,1714,14850,36,0
+F60 1180x760 Inspector,36,24,5,21,1594,9514,56,0
+F60 1180x760 sans Inspector,36,21,1,21,1594,8366,46,0
+F60 1440x900 Inspector,36,13,0,13,1454,5192,46,0
+F60 1440x900 sans Inspector,36,13,0,13,1454,5192,24,0
+F60 960x640 Inspector,36,33,20,31,1714,19092,79,0
+F60 960x640 sans Inspector,36,33,19,31,1714,14850,56,0

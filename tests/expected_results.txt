@@ -343,3 +343,5 @@ wrapper MOUNT-REL
 wrapper INT-08
 wrapper INT-08-R
 wrapper SD-INV
+wrapper SD-PT01-INV
+wrapper SD-PT01

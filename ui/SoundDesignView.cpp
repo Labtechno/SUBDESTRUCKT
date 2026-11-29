@@ -127,6 +127,16 @@ class ContextColumn : public Plate {
     }
   }
   TabStrip& tabStrip() { return tabs_; }
+  // D-03 : hauteur de plaque nécessaire à une largeur donnée (même calcul que resized, sans rien déplacer)
+  int neededHeight(int plateW) const {
+    int h = 2 * tok::pad + tok::sectionHead;
+    if (header_) h += headerH_;
+    if (tabs_.count() > 1) h += tok::tabH + 4;
+    if (banner_ && banner_->isVisible()) h += bannerH_ + 4;
+    const int t = juce::jlimit(0, static_cast<int>(panels_.size()) - 1, tabs_.current());
+    return h + panels_[static_cast<size_t>(t)]->panel.preferredHeight(std::max(60, plateW - 2 * tok::pad - 10));
+  }
+  int tabsWidth() const { return tabs_.count() > 1 ? tabs_.preferredWidth() + 2 * tok::pad : 0; }
 
  private:
   UiContext& ctx_;
@@ -281,6 +291,14 @@ class ChainColumn : public Plate {
     }
     content_.setSize(w, std::max(y, vp_.getHeight()));
   }
+  // D-03 : hauteur de plaque nécessaire à une largeur donnée (même calcul que resized)
+  int neededHeight(int plateW) const {
+    const int w = std::max(200, plateW - 2 * tok::pad - 10);
+    int y = 0;
+    for (const auto* p : {&filter_, &d1_, &d2_}) y += p->preferredHeight(w) + tok::gap / 2;
+    if (loc_ == 2) y += out_.preferredHeight(w) + tok::gap / 2;
+    return 2 * tok::pad + tok::sectionHead + y;
+  }
 
  private:
   UiContext& ctx_;
@@ -319,7 +337,7 @@ Groups opGroups(int k, const ParamValues& pv) {
           {"Modulation", {p(16), p(15), p(13), p(14), p(17)}}};
 }
 
-class SoundDesignView : public SpaceView {
+class SoundDesignView : public SpaceView, public SoundProbe {
  public:
   explicit SoundDesignView(UiContext& c)
       : SpaceView(c),
@@ -447,6 +465,14 @@ class SoundDesignView : public SpaceView {
                   : k == 1 ? nomenclatureText("sound.tab.process", nomen::kTitle, "TRAITEMENTS") : nomenclatureText("sound.tab.mod", nomen::kTitle, "MODULATION");
   }
   int currentTab() const override { return tab_; }
+  std::vector<SoundProbe::Column> soundColumns() override {
+    const auto cc = [](ContextColumn& c) { return SoundProbe::Column{c.title(), [&c](int w) { return c.neededHeight(w); }, c.tabsWidth()}; };
+    const auto ch = [](ChainColumn& c) { return SoundProbe::Column{c.title(), [&c](int w) { return c.neededHeight(w); }, 0}; };
+    if (tab_ == 0) return {cc(wt_), cc(cross_), cc(fm_)};
+    if (tab_ == 1) return {ch(wtChain_), ch(fmChain_), ch(glChain_)};
+    return {cc(env_), cc(lfo_), cc(rnd_)};
+  }
+  int soundColumnsTop() const override { return tok::gap + tok::tabH + tok::gap + (tab_ == 1 ? 64 + tok::gap : 0); }
   void cancelGestures() override { envEd_.closeGesture(); }  // ENV-11 (PB-02d) : masquage de l'espace = geste refermé
   void showTab(int k) override {
     envEd_.closeGesture();  // ENV-11 : changement de sous-onglet pendant un glisser
