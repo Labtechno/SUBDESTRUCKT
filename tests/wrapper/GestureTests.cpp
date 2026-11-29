@@ -589,6 +589,14 @@ juce::Point<float> padCentre(juce::Component& core) {
 
 enum class Cut { Destroy, HideSpace, Modal, Resize };
 
+// R2-C (CORE-11) : après la correction de PB-02a, la reproduction devient une assertion. Résultats des quatre coupures,
+// agrégés par le critère CORE-11.
+struct CoreCut {
+  bool ran = false;
+  int began = 0, openAfterCut = -1, openAfterRelease = -1, openAfterDestroy = -1, undoNext = -1, ends = 0, writesAfterCut = 0;
+};
+std::map<std::string, CoreCut> gCoreCuts;
+
 void runCore(const char* id, Cut cut) {
   gJournal.scenario = id;
   Rig r;
@@ -607,8 +615,9 @@ void runCore(const char* id, Cut cut) {
   r.drag(*core, pc + juce::Point<float>(12.0f, -8.0f));
   const int began = Probe::total(pr.begins);
   std::string what;
-  int openAfterCut = 0, openAfterRelease = -1;
+  int openAfterCut = 0, openAfterRelease = -1, writesAtCut = 0, writesLate = 0;
   std::unique_ptr<juce::Component> dlg;
+  const auto writesNow = [&pr] { return Probe::total(pr.writes); };
   switch (cut) {
     case Cut::Destroy:
       what = "destruction de l'editeur sans relachement";
@@ -621,7 +630,9 @@ void runCore(const char* id, Cut cut) {
       r.m->showSpace(1);
       r.m->refreshLayout();
       openAfterCut = pr.open();
+      writesAtCut = writesNow();
       r.at(releasePeer, juce::ModifierKeys());
+      writesLate = writesNow() - writesAtCut;  // un relâchement tardif, vue masquée, n'écrit rien
       openAfterRelease = pr.open();
       core->removeMouseListener(&log);
       break;
@@ -650,18 +661,34 @@ void runCore(const char* id, Cut cut) {
   }
   r.destroyEditor();
   const int openAfterDestroy = pr.open();
+  const int endsAtDestroy = Probe::total(pr.ends);  // avant l'édition de contrôle (undoAfterReopen ouvre ses propres gestes)
   pr.userPhase = false;
   const int ui = gJournal.uiEvents(id);
   const int undo = r.countUndo();
   const int undoNext = undoAfterReopen(*r.p);  // conséquence sur l'historique de la session
   if (ui == 0 || began == 0) return blocked(id, "glisser non recu par le Core");
+  {
+    CoreCut c;
+    c.ran = true;
+    c.began = began;
+    c.openAfterCut = openAfterCut;
+    c.openAfterRelease = openAfterRelease;
+    c.openAfterDestroy = openAfterDestroy;
+    c.undoNext = undoNext;
+    c.ends = endsAtDestroy;
+    c.writesAfterCut = writesLate;
+    gCoreCuts[id] = c;
+  }
   // défaut PB-02 : un geste reste ouvert côté hôte après la coupure, et n'est refermé ni par le relâchement ni par la fin de vie
   const bool defect = (cut == Cut::Destroy) ? openAfterCut > 0 : (openAfterRelease > 0 || openAfterDestroy > 0);
   const std::string status = defect ? "REPRODUIT" : "NON REPRODUIT";
   const std::string detail = what + " : begin au glisser " + std::to_string(began) + ", ouverts apres coupure " + std::to_string(openAfterCut) +
                              ", apres relachement " + std::to_string(openAfterRelease) + ", apres destruction finale " + std::to_string(openAfterDestroy);
-  summarize(id, &pr, status, detail + " ; edition suivante (nouvel editeur) : " + std::to_string(undoNext) + " transaction(s) Undo (1 attendue) ; correction reservee a R2-C", undo, 0, 0);
-  tk::result(id, true, "[REPRODUCTION, dispatch JUCE reel] %s ; Core (cross.fwd, cross.rev), %s ; edition suivante : %d transaction(s) Undo (1 attendue) (correction : R2-C)",
+  summarize(id, &pr, status, detail + " ; edition suivante (nouvel editeur) : " + std::to_string(undoNext) + " transaction(s) Undo (1 attendue) ; corrige en R2-C (CORE-11)", undo, 0, 0);
+  // R2-C : assertion (PB-02a corrigé) : aucun geste ouvert, et l'historique de la session n'est pas bloqué
+  const bool pass = !defect && undoNext == 1;
+  TK_CHECK(pass);
+  tk::result(id, pass, "[ASSERTION apres correction R2-C, dispatch JUCE reel] %s ; Core (cross.fwd, cross.rev), %s ; edition suivante : %d transaction(s) Undo (1 attendue)",
              status.c_str(), detail.c_str(), undoNext);
 }
 
@@ -1459,6 +1486,22 @@ void testGestureReproduction() {
   runCore("PB-02c", Cut::Modal);
   runEnvelope();
   runCore("PB-02e", Cut::Resize);
+  {  // CORE-11 : fermeture garantie des gestes du Core (destruction, masquage ; modal et redimensionnement : au relâchement)
+    const auto& a = gCoreCuts["PB-02a"];
+    const auto& b = gCoreCuts["PB-02b"];
+    const auto& c = gCoreCuts["PB-02c"];
+    const auto& e = gCoreCuts["PB-02e"];
+    const bool destroyOk = a.ran && a.began == 2 && a.ends == 2 && a.openAfterCut == 0 && a.undoNext == 1;
+    const bool hideOk = b.ran && b.began == 2 && b.openAfterCut == 0 && b.openAfterRelease == 0 && b.writesAfterCut == 0 && b.undoNext == 1;
+    const bool keepOk = c.ran && e.ran && c.openAfterCut == 2 && e.openAfterCut == 2 && c.openAfterRelease == 0 && e.openAfterRelease == 0 && c.undoNext == 1 && e.undoNext == 1;
+    const bool ok = destroyOk && hideOk && keepOk;
+    TK_CHECK(ok);
+    tk::result("CORE-11", ok,
+               "destruction pendant un glisser : debuts %d, fins %d, ouverts %d, Undo suivant %d ; masquage : ouverts au masquage %d, ecritures au relachement tardif %d, "
+               "Undo suivant %d ; modal et redimensionnement : geste poursuivi (ouverts %d et %d), referme au relachement (%d et %d), Undo suivant %d et %d",
+               a.began, a.ends, a.openAfterCut, a.undoNext, b.openAfterCut, b.writesAfterCut, b.undoNext, c.openAfterCut, e.openAfterCut, c.openAfterRelease, e.openAfterRelease,
+               c.undoNext, e.undoNext);
+  }
   runNexusCut("PB-N1", 1);
   runNexusCut("PB-N2", 2);
   runNexusCut("PB-N3", 3);

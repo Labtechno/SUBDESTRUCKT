@@ -364,7 +364,9 @@ juce::String MainEditor::contextName(int s, int t, int sub) const {
 }
 
 void MainEditor::showSpace(int k) {
-  space_ = juce::jlimit(0, 2, k);
+  const int next = juce::jlimit(0, 2, k);
+  if (next != space_ && views_[space_] != nullptr) views_[space_]->cancelGestures();  // CORE-11 : masquage = geste refermé
+  space_ = next;
   spaces_.setCurrent(space_);
   for (int i = 0; i < 3; ++i) vps_[i].setVisible(i == space_);
   views_[space_]->refreshState();

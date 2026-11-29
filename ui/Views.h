@@ -33,6 +33,7 @@ class SpaceView : public juce::Component {
   virtual juce::String subContextName(int tab, int sub) const { juce::ignoreUnused(tab, sub); return {}; }
   virtual void refreshState() {}   // changement d'état non-hôte ou d'algorithme (disposition contextuelle)
   virtual void tick() {}           // télémétrie et textes (cadence éditeur), vue visible seulement
+  virtual void cancelGestures() {}  // R2-C (CORE-11) : referme tout geste hôte ouvert quand la vue est masquée
   virtual juce::Point<int> minimumSize() const { return {1080, 700}; }
 
  protected:

@@ -33,6 +33,15 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
                "Drag: X and Y in one gesture; Shift: fine; double-click: defaults; arrow keys: 1 % steps.\n"
                "Provisional static rendering, illustrative: the shape does not measure route activity."));
   }
+  // CORE-11 (PB-02a) : un glisser du pad ouvre deux gestes hôte ; ils sont refermés au relâchement, au masquage de la vue
+  // et à la destruction de l'éditeur (sinon l'hôte garde deux gestes ouverts et l'Undo de la session se bloque)
+  ~SymbioticCore() override { closeGesture(); }
+  void closeGesture() {
+    if (!dragging_) return;
+    dragging_ = false;
+    fwd_.end();
+    rev_.end();
+  }
   float shownX() const override { return fwd_.base(); }
   float shownY() const override { return rev_.base(); }
   // geste utilisateur simulé (tests) : même chemin que le glisser
@@ -166,12 +175,7 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     fwd_.during(nx);
     rev_.during(ny);
   }
-  void mouseUp(const juce::MouseEvent&) override {
-    if (!dragging_) return;
-    dragging_ = false;
-    fwd_.end();
-    rev_.end();
-  }
+  void mouseUp(const juce::MouseEvent&) override { closeGesture(); }
   void mouseDoubleClick(const juce::MouseEvent& e) override {
     if (!pad_.contains(e.position)) return;
     userMove(paramSpec(ParamId::CrossFwd).defaultValue, paramSpec(ParamId::CrossRev).defaultValue);
@@ -282,6 +286,7 @@ class PerformanceView : public SpaceView {
   int numTabs() const override { return 1; }
   juce::String tabName(int) const override { return "PERFORMANCE"; }
   void showTab(int) override {}
+  void cancelGestures() override { core_.closeGesture(); }
   int currentTab() const override { return 0; }
   juce::Point<int> minimumSize() const override { return {1080, 812}; }  // colonne WT/FM : deux NEXUS XL + FM contextuel
 

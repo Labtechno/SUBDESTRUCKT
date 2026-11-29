@@ -261,6 +261,7 @@ wrapper PB-02b
 wrapper PB-02c
 wrapper PB-02d
 wrapper PB-02e
+wrapper CORE-11
 wrapper PB-N1
 wrapper PB-N2
 wrapper PB-N3
