@@ -16,7 +16,7 @@ macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé)
 | D-04 | Répartition de production : NEED-T en trois colonnes à partir de 1 080 px, SOLO en dessous, colonne en cours choisie par clic, changement différé après le geste | SD-PT02, SD-LAY, WS-S05, S07, S08, SD-FOCUS, SD-SOLO-NAV, SD-RESIZE | **Fait** (`1dcded5`) : macOS PASS (run 50), validé par le propriétaire sur captures macOS (2026-11-29) |
 | D-05 | Changements de type et de mode : commandes conservées, aucune recomposition pendant un geste | SD-TYPE (constat), SD-TYPE-K (WS-S05), SD-TYPE-GEST (WS-S02) | **Fait** (`c747b70`) : Linux et macOS (run 51) PASS |
 | D-06 | Paramètres conditionnels (WS-S04) : constat, décision du propriétaire | SD-COND (constat) | **Fait** : WS-S04 amendé par le propriétaire (2026-11-29) |
-| D-07 | WS-S01, WS-S03 : état mesuré, puis corrections ; EC-24 (segment PH QUANT), EC-31 (équivalent clavier des éditeurs à points) ; onglets locaux non R1 (COV-R1 : 100) | à enregistrer avant mesure | À faire |
+| D-07 | **EC-42 : coût de rendu de SOUND DESIGN à 150 %** ; WS-S01, WS-S03 : état mesuré, puis corrections ; EC-24 (segment PH QUANT), EC-31 (équivalent clavier des éditeurs à points) ; onglets locaux non R1 (COV-R1 : 100) | à enregistrer avant mesure | À faire |
 | D-08 et suivantes | Définies après D-07 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
 
 Hors périmètre : modes de l'Inspector (R2-E), moteur 3D du Core (ARCH-UI-05).
@@ -454,3 +454,12 @@ sur 42 non concluantes (VM bruyante ce jour-là). SOUND DESIGN : SD-2@150 rappor
 1,44 (garanti 0,96), SD-2@100 1,31 (dans le seuil). La hausse à 150 % est donc probable sans être établie ; EC-42 reste
 en vigilance. Mesure prise à la suite : les largeurs NEED-T ne sont plus calculées que pour l'onglet affiché (elles
 l'étaient pour les trois à chaque mise en page), ce qui divise ce calcul par trois ; effet à lire au prochain run.
+
+### EC-42 — run 52 (`b63474c`, deux alternances) après l'allègement
+
+Barrière macOS PASS (172 critères). **L'allègement n'a pas corrigé SD-2@150** : rapport médian 1,56, garanti 1,49,
+dispersion 0,07 (runs 50, 51, 52 : 1,59 ; 1,46 ; 1,56). SD-2@100 × 1,13 et SD-2@75 × 1,20, dans le seuil. Le
+ralentissement à 150 % est donc **très probablement réel**, même si le protocole ne le classe pas « reproductible »
+(garanti juste sous le seuil). Hypothèse non vérifiée : à 150 % la vue est en SOLO et la colonne affichée occupe toute
+la largeur, donc une surface peinte plus grande. À instruire en D-07 (banc local, puis macOS) ; critère à enregistrer
+avant mesure.
