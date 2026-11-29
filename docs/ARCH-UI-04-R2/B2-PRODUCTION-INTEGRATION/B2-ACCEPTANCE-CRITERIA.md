@@ -150,3 +150,21 @@ NX-CC, NC-G et NC-STATES sont des tests permanents (DB2-10, DB2-11).
 | B204-APPLY | Après application : chaque occurrence affiche le libellé validé par D-1 à D-8, avec les amendements de l'addendum (§4) ; table générée ↔ composants en bijection (NAM-03) ; aucun libellé tronqué (UI04-CLIP, NAM-08) | O | AUTO |
 | Z-NAMES | Les 16 options de type Z affichent leur nom complet (HARMONIC FOLD… PHASE SCATTER), mesuré dans le gabarit de production ; sinon arrêt ciblé, sans abréviation ni réduction | O | AUTO |
 | M1-APPLY | Les 211 littéraux de M-1 sont remplacés par leur proposition validée, avec les deux harmonisations ; aucun littéral français affiché hors exceptions documentées ; les tests qui vérifient une chaîne sont mis à jour sans changement de critère | O | AUTO + AUDIT |
+
+## Addendum B2-05 : interactions, accessibilité et textes du moteur (2026-11-29, enregistré avant mesure)
+
+Périmètre : [B2-00-DOSSIER.md](B2-00-DOSSIER.md) (B2-05 : AX-01, AX-03, focus, clavier, menus, automation, fermeture et
+redimensionnement pendant un geste), EC-11, EC-29 = A (addendum B2-04-APPLICATION §8), harmonisation des deux-points
+(rapport M-1 §3.1). Hors périmètre : PB-02a (Core, R2-C) et PB-02d (enveloppe, R2-D), réorganisation des écrans, AX-02
+(lots C et E).
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| AX-01 | Pour 703 / 703 StableID, une commande liée visible (exploration d'UI04-COV) expose un gestionnaire d'accessibilité non ignoré : titre = nom du registre ; rôle slider (continu), comboBox (liste) ou toggleButton (booléen) ; valeur : continu et liste → `getCurrentValueAsString()` égale au texte affiché (format D-5 avec unité, ou libellé d'option peint), non vide ; booléen → état cochable conforme à la valeur Base | O | AUTO (+ PHYS : VoiceOver, recette) |
+| AX-03 | Équivalent clavier pour les actions des familles intégrées : chaque occurrence visible de NEXUS, PLASMA, SYNAPTIC, NEURAL CELL, ActionCell, PANIC, onglets et sélecteur du moniteur accepte le focus clavier, et l'effet de sa touche est vérifié sur chaque famille (flèches, Début / Fin, Suppr = défaut, Entrée = saisie ou liste, Espace / Entrée = action). Surfaces au pointeur seul (Core, éditeurs d'enveloppe et de courbe, réseaux, éditeur de banque) : alternative clavier recensée, ou blocage publié avec son lot | O | AUTO + DOC |
+| AX-MENU | Le menu contextuel des NEXUS, PLASMA et SYNAPTIC s'ouvre au clavier (Maj + F10), avec les mêmes entrées qu'au clic droit | O | AUTO |
+| NX-08 | Focus clavier visible : pour chaque famille focalisable, le rendu avec focus diffère du rendu sans focus (zooms 100 et 150 %) | O | AUTO + SUBJ |
+| RS-01 | Fermeture de l'éditeur et redimensionnement pendant un glisser NEXUS et PLASMA : gestes hôte appariés (aucun geste ouvert), édition suivante = une transaction Undo, aucun plantage | O | AUTO |
+| ENG-TEXT | EC-29 = A : chaque littéral des fichiers du moteur et du processeur qui alimentent l'interface (messages d'état, erreurs, sources d'autorisation, journal TA, états des liaisons) est inventorié (`B2-05-ENGINE-TEXT.csv`) ; affiché par l'interface, il est traduit (aucun mot français selon l'audit M1-APPLY) ; aucun fichier de `source/` ni de `plugin/` modifié | O | AUTO |
+| MICRO-COLON | Aucun littéral anglais de `ui/` ne garde l'espace française avant le deux-points (hors clés de recherche et `DiagnosticEditor`) | O | AUTO |
+| UI04-AUTO, UI04-KEY, UI04-BIND, INT-13 | Sans régression | O | AUTO |
