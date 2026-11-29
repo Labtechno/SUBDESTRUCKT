@@ -176,6 +176,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   bool hasMeter() const { return static_cast<bool>(meter_); }  // EC-03 : aucune mesure dans un canal de paramètre
   Density density() const { return density_; }
   Form form() const { return form_; }
+  bool inGesture() const { return dragging_ || wheelGesture_; }  // geste hôte ouvert (R2-C : changement de disposition différé)
   // valeur conservée mais sans effet dans le contexte courant (ex. route absente) : reste éditable, marquée INACTIF
   void setInactive(bool inactive, const juce::String& why = {});
   bool inactive() const { return inactive_; }
@@ -419,6 +420,9 @@ class ValueField : public juce::Component, public juce::SettableTooltipClient, p
   void tick() override;
   bool textFits() const override;
   juce::String labelShown() const override { return caption_; }
+  // occurrence du référentiel de nomenclature dont ce champ porte le libellé validé (EC-37 : « NEXUS S » pour le Core)
+  void setReferentialFamily(const char* family) { family_ = family; }
+  const char* labelFamily() const override { return family_; }
   juce::String valueText() const { return displayValue(id_, shown_); }
   juce::Rectangle<float> valueBox() const { return sbd::r2::fieldValueArea(getLocalBounds()); }
   bool inGesture() const { return dragging_; }
@@ -434,6 +438,7 @@ class ValueField : public juce::Component, public juce::SettableTooltipClient, p
   bool keyPressed(const juce::KeyPress&) override;
   void focusGained(FocusChangeType) override { repaint(); }
   void focusLost(FocusChangeType) override { repaint(); }
+  void resized() override;  // la saisie numérique en cours suit la fenêtre de valeur
   std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
 
  private:
@@ -445,6 +450,7 @@ class ValueField : public juce::Component, public juce::SettableTooltipClient, p
   ParamLink link_;
   juce::String caption_;
   sbd::r2::Domain domain_;
+  const char* family_ = "";
   float shown_ = 0.0f, startNorm_ = 0.0f;
   int startY_ = 0;
   bool dragging_ = false, hover_ = false, modulated_ = false;
@@ -496,6 +502,13 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient {
   }
   bool flatMount() const { return flat_; }
   void paint(juce::Graphics& g) override { sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds(), flat_}); }
+  // R2-C (WS-P04) : lignes d'état masquées faute de hauteur (indicateur « +N » du peintre) ; accès en un clic par onClick
+  int hiddenRows() const { return sbd::r2::hudRowsLayout(getLocalBounds(), data_).hidden; }
+  bool compactRows() const { return sbd::r2::hudRowsLayout(getLocalBounds(), data_).compact; }  // lecture compacte : lignes seules
+  std::function<void()> onClick;
+  void mouseUp(const juce::MouseEvent& e) override {
+    if (onClick && e.mouseWasClicked()) onClick();
+  }
 
  private:
   sbd::r2::HudVariant variant_;

@@ -1,0 +1,10 @@
+famille;avant;apres;justification;reference;note
+NEXUS;3508;3484;C-03 : -36 (X, Y, Z du Core : 3 NEXUS S x 12 configurations deviennent des VALUE FIELD) ; +12 (BALANCE et OUT GAIN en NEXUS S dans les 6 configurations en disposition COMPACT);B2-04-COVERAGE-DENOMINATORS.csv (cloture R2-B2);occurrences visibles, 12 configurations × 23 contextes (COV-R1)
+PLASMA;36;24;C-03 : -12 (BALANCE et OUT GAIN quittent PLASMA H / PLASMA V pour NEXUS S dans les 6 configurations en disposition COMPACT) ; restent le Z du Core x 12 et BALANCE, OUT GAIN x 6;B2-04-COVERAGE-DENOMINATORS.csv (cloture R2-B2);cross.master × 12 ; out.gain, perf.balance × 6 (WIDE, STANDARD)
+NEURAL CELL;540;540;;B2-04-COVERAGE-DENOMINATORS.csv (cloture R2-B2);dont la cellule DRONE de la barre (276)
+ActionCell;4128;4128;;B2-04-COVERAGE-DENOMINATORS.csv (cloture R2-B2);hors PANIC
+PANIC;276;276;;B2-04-COVERAGE-DENOMINATORS.csv (cloture R2-B2);une touche par contexte et par configuration
+SYNAPTIC TRACK;1020;1020;;B2-04-COVERAGE-DENOMINATORS.csv (cloture R2-B2);dont le sélecteur du moniteur (ModeSelector)
+Onglets;876;876;;B2-04-COVERAGE-DENOMINATORS.csv (cloture R2-B2);barres d'onglets (TRK-G)
+Cybernetic HUD;432;444;C-03 : +12 (afficheurs WT POSITION et FM NETWORK des plaques WT et FM, visibles dans les 6 configurations en disposition WIDE ou STANDARD ; absents en COMPACT, hauteur insuffisante);B2-04-COVERAGE-DENOMINATORS.csv (cloture R2-B2);dont la crête de la barre (276, texte 0.4.1 sans peintre R1, EC-25) : 168 occurrences éligibles
+VALUE FIELD;0;36;C-03 : famille creee par R2-C (C-03a, validee par le proprietaire sur capture macOS, run 36) : X, Y, Z du Core x 12 configurations;nouvelle famille (R2-C);cases de valeur du Core (ValueField, peintre R1 paintField)

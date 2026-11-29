@@ -13,10 +13,12 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <memory>
+#include <vector>
 
 #include "Components.h"
 #include "CurveEditors.h"
 #include "Monitors.h"
+#include "PerformanceLayout.h"
 
 namespace sbd::ui {
 
@@ -46,6 +48,22 @@ struct CorePad {
   virtual void userMove(float x, float y) = 0;
   virtual float shownX() const = 0;
   virtual float shownY() const = 0;
+  virtual juce::Rectangle<float> padBox() const = 0;  // plan XY en coordonnées locales du Core (R2-C)
+};
+
+// PERFORMANCE (R2-C, C-03) : accès de test à la disposition réellement appliquée (LAY-GEOM, WS-P04 à WS-P06, WS-P09).
+struct PerfProbe {
+  struct Part {
+    const char* name;      // nom de la plaque ou de la cellule (ceux de PT-01)
+    juce::Component* comp;  // composant visible qui l'occupe dans la disposition courante
+  };
+  virtual ~PerfProbe() = default;
+  virtual const PerfLayout& perfLayout() const = 0;
+  virtual bool perfLayoutPending() const = 0;  // changement de disposition différé par un geste en cours (WS-P05)
+  virtual std::vector<Part> perfParts() = 0;
+  virtual juce::Component& perfCore() = 0;  // SYMBIOTIC CORE (CorePad)
+  virtual int perfStatesHidden() const = 0;         // lignes d'état masquées par l'afficheur de la plaque (indicateur « +N »)
+  virtual juce::Component* perfStatesPanel() = 0;   // panneau complet des états ouvert en un clic (nullptr : fermé)
 };
 
 std::unique_ptr<SpaceView> makePerformanceView(UiContext& c);

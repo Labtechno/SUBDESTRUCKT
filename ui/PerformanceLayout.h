@@ -172,11 +172,11 @@ inline PerfLayout perfLayoutFor(PerfDisposition d, int vw, int vh) {
       L.xLabel = c.removeFromBottom(kXLabel);
       L.yLabel = c.removeFromLeft(kYLabel);
     }
-    L.zChannel = c.removeFromRight(kZCol).withTrimmedLeft(26);
+    L.zChannel = c.removeFromRight(kZCol).withTrimmedBottom(4);  // cellule du PLASMA V (canal et sérigraphie : 74 px, contrat Core §3.1)
     c = c.withTrimmedBottom(4).withTrimmedRight(kP);
     L.padSide = std::max(0, std::min(c.getWidth(), c.getHeight()));
     L.pad = c.withSizeKeepingCentre(L.padSide, L.padSide);
-    if (!compact) L.xLabel = L.xLabel.withX(L.pad.getX()).withWidth(L.padSide);
+    if (!compact) L.xLabel = L.xLabel.withX(L.pad.getX()).withWidth(L.padSide).withY(L.pad.getBottom() + 2);  // contre l'axe (CORE-03)
   }
 
   // ---- bandeau : macros, BALANCE, OUTPUT
@@ -203,7 +203,7 @@ inline PerfLayout perfLayoutFor(PerfDisposition d, int vw, int vh) {
       L.output = strip.removeFromRight(250);
       strip.removeFromRight(kG);
       L.balance = strip;
-      L.balanceControl = content(L.balance).removeFromTop(48).withSizeKeepingCentre(std::min(tok::plasmaH.w, content(L.balance).getWidth()), tok::plasmaH.h);
+      L.balanceControl = content(L.balance).removeFromTop(48);  // PLASMA H R1 : hauteur 44 au moins, largeur de la cellule
       auto o = content(L.output);
       L.outGain = o.removeFromLeft(96).withSizeKeepingCentre(tok::plasmaV.w, std::min(o.getHeight(), tok::plasmaV.h));
       L.peak = o;

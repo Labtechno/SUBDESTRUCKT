@@ -152,3 +152,70 @@ le plus long (`Z · CROSS LVL`) : 146 px pour 176 disponibles. Limites déclaré
 
 **Capture macOS validée par le propriétaire le 2026-11-29** (« Oui, je valide ») : le VALUE FIELD entre dans le jeu de
 composants pour la ligne numérique du Core ; intégration en C-03.
+
+## C-03 — composition en miroir câblée : résultats (Linux, 2026-11-29)
+
+`PerformanceView` applique la géométrie de `ui/PerformanceLayout.h` (seuils OD-04). Les commandes qui changent de gabarit
+selon la disposition existent en deux exemplaires créés ensemble (NEXUS XL et NEXUS S pour WT X, WT Y, WT Z, FM INDEX,
+FM FDBK ; PLASMA et NEXUS S pour BALANCE et OUT GAIN) : la disposition ne détruit aucun composant, elle affiche l'un ou
+l'autre et lui transmet le focus clavier. L'intérieur du Core suit la disposition : plan XY carré, canal Z, libellés d'axe
+contre le plan, trois VALUE FIELD (bandeau CROSS en WIDE et STANDARD, ligne numérique en COMPACT).
+
+| Critère | Résultat | Mesure |
+|---|---|---|
+| LAY-GEOM | PASS | 36 configurations × 2 états du réseau FM (sans et avec auto-boucle : FM FDBK absent puis présent) ; 2 204 plaques et cellules mesurées sur les composants : 0 écart avec `computePerfLayout`, 0 chevauchement, 0 sous le gabarit R1, 0 libellé tronqué |
+| WS-P01, WS-P02 | PASS | 1 440 × 900 : WIDE, vue = canvas 1 440 × 818 ; 960 × 640 : COMPACT, vue = canvas 960 × 558 ; aucun défilement |
+| CORE-04 | PASS | plan XY mesuré sur le composant : 306 px au minimum en WIDE, STANDARD et COMPACT |
+| WS-P05, CORE-07 | PASS | glisser du Core puis Inspector ancré, fenêtre 960 × 640 et zoom 150 % : disposition conservée, appliquée au relâchement ; 1 début et 1 fin de geste hôte par axe ; même résultat pour un NEXUS XL (WT X) |
+| WS-P06 | PASS | 9 commandes focalisées : focus et paramètre inspecté conservés de WIDE à STANDARD, COMPACT et retour |
+| WS-P04 | PASS | voir « Éléments repliés » ci-dessous |
+| WS-P09 | PASS | 45 vérifications clavier (rangs 4 à 9) dans les trois dispositions |
+| CORE-10 | PASS | 9 saisies numériques (trois axes × trois dispositions), titre accessible = nom hôte |
+| Non-régression | PASS | barrière : 135 critères, seul échec AUT-02 (connu). UI04-NAV : 0 composant détruit par la navigation. GC-01 : mesuré par l'intégration continue macOS |
+
+Preuves : [c03/linux/](c03/linux/) (résultats, captures des trois dispositions, couverture).
+
+### Éléments repliés (WS-P04)
+
+- **Plaques.** Aucun canvas (793 821 balayés) ne replie la plaque MONITOR ou AUTONOMOUS STATES à partir du seuil COMPACT ;
+  en dessous, la vue défile (CONSTRAINED).
+- **Lignes d'état en COMPACT.** PT-01 avait prévu 110 px pour la plaque des états ; l'afficheur R1 complet (en-tête, pied,
+  sept lignes) en demande davantage (EC-38). En dessous de 112 px de haut, l'afficheur passe en **lecture compacte** :
+  lignes seules (le titre est celui de la plaque, la source est dans l'infobulle). Si toutes les lignes ne tiennent pas,
+  les lignes secondaires cèdent d'abord et un indicateur **« +N »** le signale. **Un clic ouvre le panneau complet**
+  au-dessus de la composition ; un clic le referme. Mesure à 960 × 640 : 6 lignes sur 6 dans l'état initial ; 4 sur 7 et
+  « +3 » avec un module armé, le Drone configuré et l'exécution suspendue (bouton AUTHORIZE affiché).
+- **Sélecteur du moniteur.** La colonne HUD de 268 px ne laisse pas toujours « SPECTRUM » tenir dans un segment de
+  largeur égale. Règle : segments égaux s'ils tiennent tous (rendu R1 inchangé) ; sinon segments proportionnels au
+  libellé ; sinon liste R1 (COMPACT). Linux : segments proportionnels dans 20 configurations, liste dans 16, aucun libellé
+  tronqué. Le résultat dépend de la police de la plate-forme : à relever sur macOS.
+
+### Ajouts soumis au propriétaire (proposés, à valider sur capture macOS)
+
+| Ajout | Nature | Fichier |
+|---|---|---|
+| BALANCE et OUT GAIN en NEXUS S en COMPACT | 2 occurrences ajoutées au référentiel R1, qui reste figé : même paramètre, même libellé validé (BALANCE, OUT GAIN), forme nouvelle | [C-LABEL-ADDITIONS.csv](C-LABEL-ADDITIONS.csv), `tools/gen_ui_labels.py` (2 214 + 2 = 2 216 occurrences ; P1 : 324 + 2) |
+| Lecture compacte des lignes d'état, indicateur « +N », panneau complet en un clic | extension du peintre Cybernetic HUD (variantes Autonomy et Diagnostic). Quand toutes les lignes tiennent dans le gabarit R1, le rendu est inchangé | `ui/r2/R2Hud.cpp` (`hudRowsLayout`) |
+| Segments proportionnels du sélecteur du moniteur | option du peintre SYNAPTIC (`TrackView::fitted`), inactive par défaut | `ui/r2/R2Painters.cpp` |
+
+Tant que le propriétaire ne les a pas validés, ces trois points restent **proposés**.
+
+### Couverture R1 (COV-R1)
+
+Dénominateurs republiés dans [C-COVERAGE-DENOMINATORS.csv](C-COVERAGE-DENOMINATORS.csv), chaque écart justifié : NEXUS
+3 508 → 3 484, PLASMA 36 → 24, Cybernetic HUD 432 → 444, nouvelle famille VALUE FIELD 36 (toutes R1). La mesure compte
+désormais neuf familles.
+
+### Limites déclarées de C-03
+
+- LAY-GEOM vérifie les bornes, les recouvrements et le gabarit des commandes ; il ne juge pas la lisibilité des afficheurs
+  HUD. Le défaut des lignes d'état en COMPACT (EC-38) a été trouvé à la lecture des captures, pas par un test ; WS-P04 le
+  couvre désormais.
+- En lecture compacte, une valeur secondaire trop longue est abrégée par des points de suspension (« never observ… ») ;
+  le texte entier est dans le panneau complet.
+- Le panneau complet des états s'ouvre à l'échelle du zoom, dans la vue ; il se ferme par un clic, au changement de
+  disposition et au changement d'espace. Pas de fermeture par Échap.
+- EC-37 : les trois occurrences « NEXUS S » du Core dans le référentiel sont portées par des VALUE FIELD ; la troisième
+  affiche son libellé validé `CROSS LVL` (le canal Z garde `Z · CROSS LVL`).
+- Barre, tiroir de l'Inspector, ordre de tabulation et afficheurs détaillés : C-04 à C-06.
+

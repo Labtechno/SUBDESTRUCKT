@@ -113,6 +113,9 @@ struct TrackView {
   int index = 0;
   int hover = -1;  // segment survolé (-1 : aucun)
   bool disabled = false, focus = false;
+  // R2-C (C-03, proposé) : segments de largeur proportionnelle au libellé (la place restante est répartie à parts égales),
+  // pour une piste étroite où un libellé long ne tient pas dans un segment de largeur égale. false : segments égaux (R1).
+  bool fitted = false;
 };
 
 juce::Rectangle<float> trackArea(juce::Rectangle<int> localBounds, TrackMode mode, bool hasLabel);

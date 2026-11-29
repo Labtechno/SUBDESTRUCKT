@@ -93,7 +93,7 @@ void r1Wavetable(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r)
 void r1Curve(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r);
 void r1Envelope(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r);
 void r1Meter(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r);
-void r1Rows(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r);
+void r1Rows(juce::Graphics& g, const HudView& hv, const HudRowsLayout& rl);
 
 Chip chipOf(HudNature n, Domain d) {
   switch (n) {
@@ -162,6 +162,11 @@ void paintHud(juce::Graphics& g, const HudView& hv) {
   if (hv.flat) draw::hudFrameFlat(g, r);
   else draw::hudFrame(g, r, accent, primary);
   auto in = r.reduced(4.0f).reduced(11.0f, 8.0f);
+  const bool rowsVariant = hv.variant == HudVariant::Autonomy || hv.variant == HudVariant::Diagnostic;
+  if (rowsVariant && r.getHeight() < kHudRowsCompactH) {  // R2-C : lignes seules (titre porté par la plaque, source en infobulle)
+    r1Rows(g, hv, hudRowsLayout(hv.local, hv.data));
+    return;
+  }
   if (hv.variant == HudVariant::Numeric && r.getHeight() < 70.0f) {  // afficheur de barre : titre, valeur, nature, DEMO DATA sur une ligne
     const auto f = draw::hudTitleFont(9.5f);
     g.setFont(f);
@@ -212,8 +217,37 @@ void paintHud(juce::Graphics& g, const HudView& hv) {
     case HudVariant::Envelope: r1Envelope(g, hv, in); break;
     case HudVariant::Meter: r1Meter(g, hv, in); break;
     case HudVariant::Autonomy:
-    case HudVariant::Diagnostic: r1Rows(g, hv, in); break;
+    case HudVariant::Diagnostic: r1Rows(g, hv, hudRowsLayout(hv.local, hv.data)); break;
   }
+}
+
+HudRowsLayout hudRowsLayout(juce::Rectangle<int> local, const DisplayData& d) {
+  HudRowsLayout L;
+  const auto r = local.toFloat().reduced(1.0f);
+  const size_t n = d.rows.size();
+  L.compact = r.getHeight() < kHudRowsCompactH;
+  float slack = 0.0f;
+  if (L.compact) {
+    L.area = r.reduced(4.0f).reduced(8.0f, 2.0f);
+    L.rowH = 13.0f;
+  } else {  // zone de contenu de mountChrome (en-tête 16 + 4 + 6, pied 12 + 6)
+    L.area = r.reduced(4.0f).reduced(11.0f, 8.0f).withTrimmedTop(26.0f).withTrimmedBottom(18.0f);
+    L.rowH = std::max(15.0f, std::min(20.0f, L.area.getHeight() / static_cast<float>(std::max<size_t>(1, n))));
+    slack = 6.0f;  // espace libre au-dessus du pied
+  }
+  const size_t cap = static_cast<size_t>(std::max(0.0f, std::floor((L.area.getHeight() + slack + 0.5f) / L.rowH)));
+  std::vector<bool> keep(n, true);
+  size_t count = n;
+  for (int level = 1; level >= 0 && count > cap; --level)  // les lignes secondaires cèdent d'abord, depuis la fin
+    for (size_t i = n; i-- > 0 && count > cap;)
+      if (keep[i] && (d.rows[i].level != 0) == (level == 1)) {
+        keep[i] = false;
+        --count;
+      }
+  for (size_t i = 0; i < n; ++i)
+    if (keep[i]) L.shown.push_back(i);
+  L.hidden = static_cast<int>(n - L.shown.size());
+  return L;
 }
 
 // 1. valeur numérique : lecture principale, échelle instrumentale, repères BASE (triangle) et EFF (losange)
@@ -598,12 +632,26 @@ void r1Meter(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
 }
 
 // 8 et 9. autonomie et diagnostic : matrice d'états (clé, témoin, valeur) ; STOP, SUSPENDED et signal sur des lignes séparées
-void r1Rows(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
-  const float rh = std::max(15.0f, std::min(20.0f, r.getHeight() / static_cast<float>(std::max<size_t>(1, hv.data.rows.size()))));
-  for (const auto& row : hv.data.rows) {
+void r1Rows(juce::Graphics& g, const HudView& hv, const HudRowsLayout& rl) {
+  auto r = rl.area;
+  const float rh = rl.rowH;
+  // colonne des clés : 40 % (R1) ; en lecture compacte, largeur de la clé la plus longue (aucune clé tronquée)
+  float keyW = r.getWidth() * 0.40f;
+  if (rl.compact) {
+    keyW = 0.0f;
+    for (size_t i : rl.shown) keyW = std::max(keyW, draw::textWidth(hv.data.rows[i].level == 0 ? draw::hudTitleFont(9.5f) : labelFont(9.5f), hv.data.rows[i].key));
+    keyW = std::min(keyW + 22.0f, r.getWidth() * 0.60f);
+  }
+  for (size_t n = 0; n < rl.shown.size(); ++n) {
+    const auto& row = hv.data.rows[rl.shown[n]];
     auto line = r.removeFromTop(rh);
     const bool primary = row.level == 0;
-    auto key = line.removeFromLeft(line.getWidth() * 0.40f);
+    if (rl.hidden > 0 && n + 1 == rl.shown.size()) {  // indicateur des lignes masquées, à droite de la dernière ligne
+      g.setFont(valueFont(9.5f, true));
+      g.setColour(t::text);
+      g.drawText("+" + juce::String(rl.hidden), line.removeFromRight(24.0f), juce::Justification::centredRight, false);
+    }
+    auto key = line.removeFromLeft(keyW);
     if (row.led >= 0) draw::recessedLed(g, {key.getX() + 5.0f, key.getCentreY()}, 3.0f, row.led, row.colour);
     key.removeFromLeft(16.0f);
     g.setFont(primary ? draw::hudTitleFont(9.5f) : labelFont(9.5f));
@@ -612,8 +660,10 @@ void r1Rows(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
     g.setFont(valueFont(primary ? 11.0f : 10.0f, primary));
     g.setColour(primary ? (row.colour.isTransparent() ? t::text : row.colour) : t::textDim);
     g.drawText(row.value, line, juce::Justification::centredLeft, true);
-    g.setColour(tok2::hudRail.withAlpha(0.7f));
-    g.drawHorizontalLine(juce::roundToInt(line.getBottom()), r.getX(), r.getRight());
+    if (!rl.compact || n + 1 < rl.shown.size()) {
+      g.setColour(tok2::hudRail.withAlpha(0.7f));
+      g.drawHorizontalLine(juce::roundToInt(line.getBottom()), r.getX(), r.getRight());
+    }
   }
 }
 

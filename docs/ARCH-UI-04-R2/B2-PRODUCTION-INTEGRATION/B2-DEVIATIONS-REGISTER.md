@@ -281,3 +281,13 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 | **EC-15** | **Clos** : passage à 0.5.0 autorisé par le propriétaire et appliqué (`f4bd475`, DB2-04) |
 | EC-18, EC-35, EC-36, INT-12, EC-26, EC-21, EC-23, EC-25, EC-27, EC-30, EC-13, EC-31 | Réserves acceptées par le propriétaire à la clôture, affectées aux lots (rapport B2-08 §7) |
 | R2-B2 | **Clos : GO technique avec réserves** |
+
+## R2-C — C-03 (2026-11-29)
+
+| Écart | État |
+|---|---|
+| **EC-37** | **Nouveau (nomenclature)** : les trois occurrences « NEXUS S » du Core dans le référentiel R1 (`cross.fwd`, `cross.rev`, `cross.master`) sont portées par des VALUE FIELD (composant validé par le propriétaire, run 36), plus par des NEXUS S. Libellés validés inchangés ; le troisième champ affiche `CROSS LVL`. Référentiel non modifié. Ouvert (information) |
+| **EC-38** | **Nouveau (géométrie), corrigé, à valider** : PT-01 réservait 110 px à la plaque des états en COMPACT ; l'afficheur R1 complet en demande davantage et dessinait ses lignes les unes sur les autres. Correction : lecture compacte du peintre (lignes seules, « +N », panneau complet en un clic, WS-P04). Extension du Design System **proposée**, à valider par le propriétaire sur capture macOS |
+| **EC-39** | **Nouveau (géométrie), corrigé, à valider** : dans la colonne HUD de 268 px, un libellé du sélecteur du moniteur (SPECTRUM) ne tient pas toujours dans un segment de largeur égale. Correction : segments proportionnels au libellé, puis liste R1 en COMPACT ; option de peintre **proposée**, à valider sur capture macOS |
+| Référentiel R1 | 2 occurrences **ajoutées** (BALANCE et OUT GAIN en NEXUS S, disposition COMPACT ; `C-PERFORMANCE/C-LABEL-ADDITIONS.csv`). R1 figé non modifié. Forme à confirmer par le propriétaire |
+

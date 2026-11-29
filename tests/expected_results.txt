@@ -312,3 +312,13 @@ wrapper FIELD-01
 wrapper FIELD-AX
 wrapper FIELD-FIT
 wrapper FIELD-CAP
+wrapper LAY-GEOM
+wrapper CORE-04
+wrapper WS-P01
+wrapper WS-P02
+wrapper WS-P05
+wrapper CORE-07
+wrapper WS-P06
+wrapper WS-P04
+wrapper WS-P09
+wrapper CORE-10

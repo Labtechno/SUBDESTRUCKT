@@ -535,6 +535,19 @@ juce::Rectangle<float> trackSegment(juce::Rectangle<int> lb, const TrackView& v,
     }
     return {};
   }
+  if (v.fitted && v.mode == TrackMode::Segments && v.options.size() > 0) {  // largeur du libellé plus une part égale du reste
+    const auto f = labelFont(tok2::fontLabel, true);
+    float total = 0.0f;
+    for (auto& s : v.options) total += draw::textWidth(f, s);
+    const float share = (r.getWidth() - total) / static_cast<float>(v.options.size());
+    float x = r.getX();
+    for (int i = 0; i < v.options.size(); ++i) {
+      const float w = draw::textWidth(f, v.options[i]) + share;
+      if (i == k) return {x, r.getY(), w, r.getHeight()};
+      x += w;
+    }
+    return {};
+  }
   const float w = r.getWidth() / static_cast<float>(std::max(1, v.options.size()));
   return {r.getX() + w * static_cast<float>(k), r.getY(), w, r.getHeight()};
 }

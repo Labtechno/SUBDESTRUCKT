@@ -50,8 +50,12 @@ void testR2B2Foundation() {
     std::set<std::string> stable;
     for (int i = 0; i < kNumParams; ++i) stable.insert(paramSpec(static_cast<ParamId>(i)).stableId);
     int n = 0, validated = 0, validatedP1 = 0, validatedP2P3 = 0, empty = 0, emptyUnits = 0, paramRefs = 0, unknownParam = 0, options = 0, held = 0, heldOther = 0;
+    // R2-C : 2 occurrences ajoutées au référentiel R1 figé (C-PERFORMANCE/C-LABEL-ADDITIONS.csv : BALANCE et OUT GAIN en
+    // NEXUS S, disposition COMPACT). Elles reprennent une référence et un libellé P1 déjà validés ; le générateur le vérifie.
+    int addsR2C = 0;
     for (const auto& e : ui::labels::table()) {
       ++n;
+      addsR2C += std::string(e.location).find("(COMPACT)") != std::string::npos ? 1 : 0;
       validated += e.validated ? 1 : 0;
       validatedP1 += (e.validated && std::string(e.priority) == "P1") ? 1 : 0;
       validatedP2P3 += (e.validated && std::string(e.priority) != "P1") ? 1 : 0;
@@ -77,11 +81,11 @@ void testR2B2Foundation() {
                           ? 1
                           : 0;
     }
-    const bool ok = n == 2214 && validated == 2214 && validatedP1 == 324 && validatedP2P3 == 1890 && held == 0 && heldOther == 0 && empty == 0 && emptyUnits == 3 &&
+    const bool ok = n == 2214 + 2 && addsR2C == 2 && validated == n && validatedP1 == 324 + 2 && validatedP2P3 == 1890 && held == 0 && heldOther == 0 && empty == 0 && emptyUnits == 3 &&
                     paramRefs > 0 && options == 537;
     TK_CHECK(ok);
-    tk::result("LBL-TABLE", ok, "table des libelles : %d occurrences dont %d options de liste, %d validees (P1 %d, P2/P3 %d, validation groupee B2-04), en arret cible %d "
+    tk::result("LBL-TABLE", ok, "table des libelles : %d occurrences (R1 2214 + ajouts R2-C %d) dont %d options de liste, %d validees (P1 %d, P2/P3 %d, validation groupee B2-04), en arret cible %d "
                "(options de type Z ; autres %d), vides ou mal indexees %d, unites validees sans affichage %d, references parametriques %d, references non resolues (information) %d",
-               n, options, validated, validatedP1, validatedP2P3, held, heldOther, empty, emptyUnits, paramRefs, unknownParam);
+               n, addsR2C, options, validated, validatedP1, validatedP2P3, held, heldOther, empty, emptyUnits, paramRefs, unknownParam);
   }
 }

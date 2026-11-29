@@ -5,6 +5,10 @@ docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-AMENDMENTS.csv (amendem
 Validation (« validé » = 1) : lexique P1 (LAB-A08) et propositions P2 / P3 validées en bloc le 2026-11-28 (DB2-03,
 B2-00-ADDENDUM-B2-04-APPLICATION.md §4 : D-1 à D-8, avec les amendements du fichier ci-dessus, qui remplacent le libellé
 proposé de leurs références). Chaque amendement doit désigner au moins une occurrence (--check et écriture le vérifient).
+Ajouts (R2-C) : docs/ARCH-UI-04-R2/C-PERFORMANCE/C-LABEL-ADDITIONS.csv ajoute des occurrences au référentiel R1, qui reste
+figé (aucune ligne de R1 n'est modifiée ni retirée). Un ajout ne crée pas de vocabulaire : sa référence et son libellé
+court doivent déjà exister, validés, dans R1 ; seuls la famille graphique et l'emplacement sont nouveaux, et la clé
+(référence, famille, libellé actuel) ne doit pas déjà exister. Les ajouts sont émis après les occurrences de R1.
 Arrêts ciblés : B2-04-HOLDS.csv liste les occurrences validées dont l'application est suspendue jusqu'à l'arbitrage du
 propriétaire (validé = 0 dans la table générée : le libellé de production est conservé).
 Sorties :
@@ -25,6 +29,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CSV = ROOT / 'docs/ARCH-UI-04-R2/R2-CONTROL-LABELS-R1.csv'
 AMEND = ROOT / 'docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-AMENDMENTS.csv'
 HOLDS = ROOT / 'docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-HOLDS.csv'
+ADDS = ROOT / 'docs/ARCH-UI-04-R2/C-PERFORMANCE/C-LABEL-ADDITIONS.csv'
 IDS = ROOT / 'ui/r2/ComponentIds.inc'
 LAB = ROOT / 'ui/r2/Labels.inc'
 CHECK = '--check' in sys.argv
@@ -45,6 +50,18 @@ def c_str(s):
 rows = list(csv.DictReader(open(CSV, encoding='utf-8-sig')))
 REF = next(k for k in rows[0] if k.lstrip('﻿').startswith('R'))
 amend = {a['reference']: a['libelle_valide'] for a in csv.DictReader(open(AMEND, encoding='utf-8-sig'))}
+n_r1 = len(rows)
+adds = list(csv.DictReader(open(ADDS, encoding='utf-8-sig')))
+for a in adds:  # un ajout reprend une référence et un libellé déjà validés dans R1 : il n'ajoute qu'une forme et un emplacement
+    same = [r for r in rows[:n_r1] if r[REF] == a['Référence']]
+    assert same, f"ajout sans reference dans R1 : {a['Référence']}"
+    assert a['Occurrence'] == "Variante d'emplacement" and '#' not in a['Référence'], f"ajout : variante de commande attendue ({a['Référence']})"
+    assert any(r['Libellé court proposé'] == a['Libellé court proposé'] and r['Priorité'] == a['Priorité'] and r['Statut'].startswith('Lexique validé')
+               for r in same), f"ajout : libelle non valide dans R1 ({a['Référence']} / {a['Libellé court proposé']})"
+    assert a['Statut'].startswith('Lexique validé'), a['Statut']
+    assert not any(r[REF] == a['Référence'] and r['Famille graphique'] == a['Famille graphique'] and r['Libellé actuel'] == a['Libellé actuel']
+                   for r in rows), f"ajout : occurrence deja presente ({a['Référence']} / {a['Famille graphique']})"
+    rows.append({**{k: '' for k in rows[0]}, REF: a['Référence'], **{k: v for k, v in a.items() if k != 'Référence' and k in rows[0]}})
 unused = sorted(set(amend) - {r[REF] for r in rows})
 assert not unused, f'amendements sans occurrence : {unused}'
 holds = {h['reference'] for h in csv.DictReader(open(HOLDS, encoding='utf-8-sig'))}
@@ -132,4 +149,5 @@ if CHECK:
 IDS.write_text(ids_txt, encoding='utf-8', newline='\n')
 LAB.write_text(lab_txt, encoding='utf-8', newline='\n')
 print(f'{len(ids)} identifiants ({sum(i.startswith("action:") for i in ids)} action, {sum(i.startswith("state:") for i in ids)} state, '
-      f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles ({n_valid} valides, {len(amend)} amendements, {len(holds)} arrets cibles)')
+      f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles dont {len(adds)} ajouts R2-C ({n_valid} valides, {len(amend)} amendements, '
+      f'{len(holds)} arrets cibles)')

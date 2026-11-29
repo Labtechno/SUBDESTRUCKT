@@ -56,6 +56,21 @@ struct HudView {
 
 void paintHud(juce::Graphics& g, const HudView& v);
 
+// ---- lignes d'état et de diagnostic (variantes Autonomy et Diagnostic) : géométrie partagée par le peintre et par les
+// composants (invalidation ligne par ligne, indicateur de lignes masquées). R2-C (C-03, proposé) : sous kHudRowsCompactH de
+// haut, l'afficheur n'a ni en-tête ni pied (le titre est porté par la plaque, la source par l'infobulle) ; dans tous les
+// cas, seules les lignes qui tiennent sont dessinées : les lignes secondaires (niveau 1) cèdent d'abord la place, et un
+// indicateur « +N » signale les lignes masquées. Quand toutes les lignes tiennent, le rendu R1 est inchangé.
+inline constexpr float kHudRowsCompactH = 112.0f;
+struct HudRowsLayout {
+  juce::Rectangle<float> area;  // zone des lignes
+  float rowH = 15.0f;
+  std::vector<size_t> shown;    // indices des lignes dessinées, dans l'ordre
+  int hidden = 0;               // lignes masquées faute de hauteur
+  bool compact = false;         // sans en-tête ni pied
+};
+HudRowsLayout hudRowsLayout(juce::Rectangle<int> local, const DisplayData& d);
+
 // ---- monture commune (DB2-05) : verre, encadrement, onglet du domaine, titre, nature des données, rails, source
 enum class HudNature { Base, Eff, Meas, Indicative, State, Lvl };
 struct HudMount {

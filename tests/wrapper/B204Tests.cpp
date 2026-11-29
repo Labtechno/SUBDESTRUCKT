@@ -1,6 +1,6 @@
 // SUBDESTRUCKT — ARCH-UI-04-R2-B2-04 : application de la nomenclature R1, exécutés par subdestruckt_wrapper_tests.
 // Critère (enregistré avant mesure : B2-ACCEPTANCE-CRITERIA.md, addendum B2-04 ; B2-00-ADDENDUM-B2-04-APPLICATION.md §4.3) :
-//  P1-APPLY  chaque occurrence P1 (324) affiche son libellé validé ; noms hôtes, StableID, valeurs et indices d'options
+//  P1-APPLY  chaque occurrence P1 (324 de R1, plus 2 ajouts R2-C : C-LABEL-ADDITIONS.csv) affiche son libellé validé ; noms hôtes, StableID, valeurs et indices d'options
 //            inchangés (« aucune occurrence P2/P3 ne change » valait pour l'étape 1, vérifiée au commit aac1d8a).
 //  B204-APPLY après application : chaque occurrence affiche le libellé validé par D-1 à D-8, avec les amendements de
 //            l'addendum (§4) ; table générée ↔ composants en bijection (NAM-03) ; aucun libellé tronqué (UI04-CLIP, NAM-08).
@@ -181,11 +181,12 @@ void testB204Application() {
   };
   // collect : relevé des commandes (exploration) et des boutons ; all : tous les contextes (sinon Performance, Traitements,
   // Diagnostics)
-  auto visit = [&](bool collect, bool all) {
+  auto visit = [&](bool collect, bool all, bool perfOnly = false) {
     for (int s = 0; s < 3; ++s)
       for (int t = 0; t < m->numTabs(s); ++t)
         for (int k = 0; k < m->numSubContexts(s, t); ++k) {
           const auto name = m->contextName(s, t, k);
+          if (perfOnly && !name.startsWith("PERFORMANCE")) continue;
           if (!all && !(name.startsWith("PERFORMANCE") || (s == 1 && t == 1) || name.contains("DIAGNOSTICS"))) continue;  // Performance, Traitements, Diagnostics
           m->showSubContext(s, t, k);
           m->refreshLayout();
@@ -217,7 +218,15 @@ void testB204Application() {
     m->setInspectorOpen(true);
     m->selectParam(ParamId::WtX);  // Inspector : champs BASE / EFFECTIVE
     runBlocks(p, 4);
-    visit(true, true);  // état initial
+    visit(true, true);  // état initial (PERFORMANCE : disposition STANDARD, Inspector ancré)
+    // R2-C : les trois dispositions de PERFORMANCE portent des occurrences distinctes du référentiel (WIDE : NEXUS XL ;
+    // STANDARD : NEXUS S ; COMPACT : BALANCE et OUT GAIN en NEXUS S). Chacune est explorée.
+    m->setInspectorOpen(false);
+    visit(true, true, true);  // WIDE
+    m->setSize(960, 640);
+    visit(true, true, true);  // COMPACT
+    m->setSize(1440, 900);
+    m->setInspectorOpen(true);
     // projet restauré avec un armement (filtre WT F1 armé) et le Drone configuré : exécution suspendue (ARMED, SUSPENDED,
     // Drone CONFIGURÉ · SUSPENDU)
     setParam(p, ParamId::FltWtType, 1.0f);
@@ -370,7 +379,7 @@ void testB204Application() {
   {
     const int applied = p1.appliedCtl + p1.appliedVariant + p1.appliedOpt + p1.appliedOut;
     const bool closed = p1.deferredSeen == deferredP1();
-    const bool ok = invariants && p1.total == 324 && applied + p1.deferred == p1.total && p1.missing == 0 && p1.notApplied == 0 && closed;
+    const bool ok = invariants && p1.total == 324 + 2 && applied + p1.deferred == p1.total && p1.missing == 0 && p1.notApplied == 0 && closed;
     TK_CHECK(ok);
     tk::result("P1-APPLY", ok,
                "%d occurrences P1 : appliquees %d (commandes %d dont %d par leur variante d'emplacement, options %d, textes hors registre %d), sans element de production %d "
@@ -384,7 +393,7 @@ void testB204Application() {
   {
     const int applied = all.appliedCtl + all.appliedVariant + all.appliedOpt + all.appliedOut;
     const bool closed = all.deferredSeen == deferredAll();
-    const bool ok = invariants && all.total == 2214 && applied + all.deferred == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+    const bool ok = invariants && all.total == 2214 + 2 && applied + all.deferred == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
                     held == 0;
     TK_CHECK(ok);
     tk::result("B204-APPLY", ok,

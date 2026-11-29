@@ -2218,3 +2218,5 @@ SBD_UI_LABEL("space.performance", 1, -1, "Barre / Espaces", "PERFORMANCE", "Perf
 SBD_UI_LABEL("space.sound", 1, -1, "Barre / Espaces", "SOUND DESIGN", "Sound Design", "P3", 1, "Titre", "SOUND DESIGN")
 SBD_UI_LABEL("space.engineering", 1, -1, "Barre / Espaces", "ENGINEERING", "Engineering", "P3", 1, "Titre", "ENGINEERING")
 SBD_UI_LABEL("sound.cross.section.audio", 1, -1, "Sound Design / CROSS / BUS / AUDIO", "CROSS AUDIO", "Cross Audio section (post-chain)", "P1", 1, "Titre", "\342\200\224")
+SBD_UI_LABEL("perf.balance", 3, -1, "PERFORMANCE / PERFORMANCE (COMPACT)", "BALANCE", "WT/FM Balance (audio, pre-chain)", "P1", 1, "NEXUS S", "WT \342\200\271 \342\200\272 FM")
+SBD_UI_LABEL("out.gain", 3, -1, "PERFORMANCE / PERFORMANCE (COMPACT)", "OUT GAIN", "Output Gain", "P1", 1, "NEXUS S", "Output Gain")

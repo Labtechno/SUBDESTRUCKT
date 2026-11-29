@@ -580,11 +580,10 @@ juce::Component* findCore(MainEditor& m) {
     if (dynamic_cast<CorePad*>(c) != nullptr && c->isShowing()) return c;
   return nullptr;
 }
-// centre du pavé : au-dessus de la rangée numérique (NEXUS S + 4), sous la marge de 30 px, à gauche du canal Z (ui/PerformanceView.cpp)
+// centre du pavé : géométrie publiée par le Core (R2-C : la disposition de PERFORMANCE fixe le plan XY, CorePad::padBox)
 juce::Point<float> padCentre(juce::Component& core) {
-  const float h = static_cast<float>(core.getHeight()) - 30.0f - static_cast<float>(tok::nexusS.h + 4);
-  const float w = static_cast<float>(core.getWidth()) - static_cast<float>(tok::plasmaV.w + 26);
-  return {w * 0.5f, 30.0f + h * 0.5f};
+  if (auto* cp = dynamic_cast<CorePad*>(&core)) return cp->padBox().getCentre();
+  return core.getLocalBounds().toFloat().getCentre();
 }
 
 enum class Cut { Destroy, HideSpace, Modal, Resize };

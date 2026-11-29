@@ -53,6 +53,7 @@ class XYView : public juce::Component {
   SubdestrucktProcessor& proc_;
   float bx_ = 0, by_ = 0, ex_ = 0, ey_ = 0, z_ = 0;
   int nx_ = 1, ny_ = 1;
+  bool fresh_ = false;  // au moins un rafraîchissement fait (premier rendu toujours invalidé)
 };
 
 class NetworkView : public juce::Component {
@@ -84,6 +85,8 @@ class ModeSelector : public juce::Component {
   std::function<void(int)> onChange;
   void setIndex(int k);
   int index() const { return index_; }
+  bool listMode() const;    // R2-C : liste R1 quand les libellés ne tiennent pas, même en segments proportionnels
+  bool fittedMode() const;  // R2-C : segments proportionnels au libellé
   juce::Rectangle<float> segmentBox(int k) const;
   void paint(juce::Graphics&) override;
   void mouseDown(const juce::MouseEvent&) override;

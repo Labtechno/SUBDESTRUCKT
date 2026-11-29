@@ -79,15 +79,23 @@ sbd::r2::DisplayData ScopeView::hudData() const {
 void XYView::refresh() {
   if (!isVisible()) return;
   auto& t = proc_.telemetry();
-  bx_ = proc_.parameters().base(idx(ParamId::WtX));
-  by_ = proc_.parameters().base(idx(ParamId::WtY));
-  ex_ = t.wtX.load();
-  ey_ = t.wtY.load();
-  z_ = t.wtZ.load();
+  const float bx = proc_.parameters().base(idx(ParamId::WtX)), by = proc_.parameters().base(idx(ParamId::WtY));
+  const float ex = t.wtX.load(), ey = t.wtY.load(), z = t.wtZ.load();
+  int nx = nx_, ny = ny_;
   if (auto b = resolveBank(proc_.currentBank())) {
-    nx_ = b->nx();
-    ny_ = b->ny();
+    nx = b->nx();
+    ny = b->ny();
   }
+  // R2-C : repeint seulement si une grandeur affichée change (la vue est permanente dans la plaque WT ; GS-03)
+  if (fresh_ && bx == bx_ && by == by_ && ex == ex_ && ey == ey_ && z == z_ && nx == nx_ && ny == ny_) return;
+  fresh_ = true;
+  bx_ = bx;
+  by_ = by;
+  ex_ = ex;
+  ey_ = ey;
+  z_ = z;
+  nx_ = nx;
+  ny_ = ny;
   repaint();
 }
 
@@ -158,6 +166,9 @@ void NetworkView::paint(juce::Graphics& g) {
   sbd::r2::HudMount mt;
   mt.domain = sbd::r2::Domain::Cross;
   mt.title = juce::String::fromUTF8("FM / CROSS NETWORK");
+  // R2-C : dans une colonne étroite (plaque FM de PERFORMANCE en STANDARD), le titre complet serait tronqué : libellé validé
+  // du même afficheur dans le moniteur (perf.monitor.net)
+  if (getWidth() < 230) mt.title = nomenclatureText("perf.monitor.net", nomen::kOut, "RESEAU");
   mt.source = sourceText();
   mt.natures = {sbd::r2::HudNature::Eff, sbd::r2::HudNature::State};
   mt.flat = flat_;
@@ -219,6 +230,23 @@ sbd::r2::TrackView ModeSelector::view() const {
   v.index = index_;
   v.hover = hover_;
   v.focus = hasKeyboardFocus(false);
+  // R2-C : aucun libellé tronqué. Segments égaux (R1) s'ils tiennent tous ; sinon segments proportionnels au libellé si
+  // la piste est assez large (colonne HUD de 268 px) ; sinon liste R1 (mode affiché et rang ; clic : menu ; flèches
+  // inchangées), en COMPACT.
+  const auto f = sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true);
+  const auto fits = [&] {
+    for (int k = 0; k < v.options.size(); ++k)
+      if (juce::GlyphArrangement::getStringWidth(f, v.options[k]) > sbd::r2::trackSegment(getLocalBounds(), v, k).getWidth() - 6.0f) return false;
+    return true;
+  };
+  if (!fits()) {
+    v.fitted = true;
+    if (!fits()) {
+      v.fitted = false;
+      v.mode = sbd::r2::TrackMode::List;
+      v.hover = hover_ >= 0 ? 0 : -1;
+    }
+  }
   return v;
 }
 void ModeSelector::setIndex(int k) {
@@ -227,9 +255,23 @@ void ModeSelector::setIndex(int k) {
     repaint();
   }
 }
+bool ModeSelector::listMode() const { return view().mode == sbd::r2::TrackMode::List; }
+bool ModeSelector::fittedMode() const { return view().fitted; }
 juce::Rectangle<float> ModeSelector::segmentBox(int k) const { return sbd::r2::trackSegment(getLocalBounds(), view(), k); }
 void ModeSelector::paint(juce::Graphics& g) { sbd::r2::paintTrack(g, getLocalBounds(), view()); }
 void ModeSelector::mouseDown(const juce::MouseEvent& e) {
+  if (view().mode == sbd::r2::TrackMode::List) {
+    juce::PopupMenu menu;
+    const auto v = view();
+    for (int k = 0; k < v.options.size(); ++k) menu.addItem(k + 1, v.options[k], true, k == index_);
+    juce::Component::SafePointer<ModeSelector> safe(this);
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMinimumWidth(getWidth()), [safe](int r) {
+      if (safe == nullptr || r <= 0) return;
+      safe->setIndex(r - 1);
+      if (safe->onChange) safe->onChange(r - 1);
+    });
+    return;
+  }
   for (int k = 0; k < 4; ++k)
     if (segmentBox(k).contains(e.position)) {
       setIndex(k);
@@ -238,8 +280,10 @@ void ModeSelector::mouseDown(const juce::MouseEvent& e) {
 }
 void ModeSelector::mouseMove(const juce::MouseEvent& e) {
   int h = -1;
-  for (int k = 0; k < 4; ++k)
-    if (segmentBox(k).contains(e.position)) h = k;
+  if (view().mode == sbd::r2::TrackMode::List) h = 0;
+  else
+    for (int k = 0; k < 4; ++k)
+      if (segmentBox(k).contains(e.position)) h = k;
   if (h != hover_) {
     hover_ = h;
     repaint();

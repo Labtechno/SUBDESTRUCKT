@@ -1,6 +1,7 @@
 // SUBDESTRUCKT — UI — espace PERFORMANCE (ARCH-UI-04) et SYMBIOTIC CORE (périmètre ARCH-UI-04 uniquement : commande
 // directe X = cross.fwd, Y = cross.rev, Z = cross.master ; rendu statique provisoire identifié ; aucun renderer 3D,
 // aucun morphing, aucun mapping multiparamétrique persistant, aucun nouveau paramètre — ARCH-UI-05).
+#include "PerformanceLayout.h"
 #include "core/StateCodec.h"
 #include "Views.h"
 #include "ui/EngineText.h"
@@ -18,19 +19,23 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
         fwd_(c.proc, ParamId::CrossFwd, [this] { repaint(); }),
         rev_(c.proc, ParamId::CrossRev, [this] { repaint(); }),
         z_(c, ParamId::CrossMaster, Form::LinearV, Density::S),
-        nx_(c, ParamId::CrossFwd, Form::Rotary, Density::S),
-        ny_(c, ParamId::CrossRev, Form::Rotary, Density::S),
-        nz_(c, ParamId::CrossMaster, Form::Rotary, Density::S) {
+        // ligne numérique (R2-C, VALUE FIELD validé) : les trois occurrences « NEXUS S » du référentiel pour le Core gardent
+        // leur libellé validé (EC-37 : portées par un VALUE FIELD)
+        nx_(c, ParamId::CrossFwd, nomenclatureCaption(ParamId::CrossFwd, "NEXUS S", "X  WT>FM"), sbd::r2::Domain::Cross),
+        ny_(c, ParamId::CrossRev, nomenclatureCaption(ParamId::CrossRev, "NEXUS S", "Y  FM>WT"), sbd::r2::Domain::Cross),
+        nz_(c, ParamId::CrossMaster, nomenclatureCaption(ParamId::CrossMaster, "NEXUS S", "Z  Master"), sbd::r2::Domain::Cross) {
     z_.setCaption("Z  Master");
-    nx_.setCaption("X  WT>FM");
-    ny_.setCaption("Y  FM>WT");
-    nz_.setCaption("Z  Master");
-    for (auto* k : {&z_, &nx_, &ny_, &nz_}) addAndMakeVisible(*k);
+    nx_.setReferentialFamily("NEXUS S");
+    ny_.setReferentialFamily("NEXUS S");
+    nz_.setReferentialFamily("NEXUS S");
+    addAndMakeVisible(z_);
+    for (auto* k : {&nx_, &ny_, &nz_}) addAndMakeVisible(*k);
     setTitle("Symbiotic Core: X = cross.fwd, Y = cross.rev");
     setDescription(juce::String::fromUTF8("Direct X/Y control of CROSS; Z = CROSS Master (vertical channel and numeric entry)"));
     setWantsKeyboardFocus(true);
     setTooltip(juce::String::fromUTF8("SYMBIOTIC CORE — direct control: X = CROSS WT>FM (cross.fwd), Y = CROSS FM>WT (cross.rev), Z = CROSS Master.\n"
                "Drag: X and Y in one gesture; Shift: fine; double-click: defaults; arrow keys: 1 % steps.\n"
+               "Page Up / Page Down: Z in 10 % steps.\n"
                "Provisional static rendering, illustrative: the shape does not measure route activity."));
   }
   // CORE-11 (PB-02a) : un glisser du pad ouvre deux gestes hôte ; ils sont refermés au relâchement, au masquage de la vue
@@ -64,30 +69,43 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
       repaint();
     }
   }
-  void resized() override {
-    auto r = getLocalBounds();
-    auto num = r.removeFromBottom(tok::nexusS.h + 4);
-    const int w = std::min(tok::nexusS.w, num.getWidth() / 3);
-    const int x0 = num.getCentreX() - (3 * w) / 2;
-    nx_.setBounds(x0, num.getY(), w, tok::nexusS.h);
-    ny_.setBounds(x0 + w, num.getY(), w, tok::nexusS.h);
-    nz_.setBounds(x0 + 2 * w, num.getY(), w, tok::nexusS.h);
-    r.removeFromTop(30);
-    z_.setBounds(r.removeFromRight(tok::plasmaV.w + 26).withTrimmedBottom(4));
-    pad_ = r.reduced(6).toFloat();
-    const float s = std::min(pad_.getWidth(), pad_.getHeight());
-    pad_ = pad_.withSizeKeepingCentre(s, s);
+  // R2-C (C-03) : géométrie fixée par la disposition de PERFORMANCE (ui/PerformanceLayout.h), en coordonnées locales.
+  // Le titre et le statut STATIC PREVIEW sont portés par la plaque (statut secondaire, à droite : WS-P12).
+  void setGeometry(juce::Rectangle<int> pad, juce::Rectangle<int> zCell, juce::Rectangle<int> xLabel, juce::Rectangle<int> yLabel, juce::Rectangle<int> strip, bool compact) {
+    pad_ = pad.toFloat();
+    xLabel_ = xLabel;
+    yLabel_ = yLabel;
+    strip_ = strip;
+    compact_ = compact;
+    z_.setBounds(zCell);
+    const int w = strip.getWidth() / 3;
+    nx_.setBounds(strip.getX(), strip.getY(), w, strip.getHeight());
+    ny_.setBounds(strip.getX() + w, strip.getY(), w, strip.getHeight());
+    nz_.setBounds(strip.getX() + 2 * w, strip.getY(), w, strip.getHeight());
+    repaint();
   }
+  juce::Rectangle<float> padBox() const override { return pad_; }
+  ContinuousControl& zControl() { return z_; }
+  ValueField& field(int axis) { return axis == 0 ? nx_ : (axis == 1 ? ny_ : nz_); }
+  bool inGesture() const { return dragging_ || nx_.inGesture() || ny_.inGesture() || nz_.inGesture() || z_.inGesture(); }
   void paint(juce::Graphics& g) override {
-    // en-tête : identification explicite du rendu provisoire
-    auto head = getLocalBounds().removeFromTop(28).toFloat();
-    g.setFont(uiFont(tok::fontHead, true));
-    g.setColour(tok::text);
-    g.drawText("SYMBIOTIC CORE", head.removeFromTop(16.0f), juce::Justification::centredLeft, false);
-    g.setFont(uiFont(10.0f));
-    g.setColour(tok::warn);
-    g.drawText(nomenclatureText("perf.core.status", nomen::kOut, juce::String::fromUTF8("RENDU STATIQUE PROVISOIRE · illustratif · moteur 3D : ARCH-UI-05")), head,
-               juce::Justification::centredLeft, false);
+    // libellés d'axe à côté de l'axe (CORE-03), hors de la zone de rendu ; en COMPACT ils sont portés par la ligne numérique
+    if (!compact_) {
+      g.setFont(uiFont(tok::fontLabel, true));
+      g.setColour(tok::text);
+      g.drawText(nomenclatureText("perf.core.x-axis", nomen::kOut, "X  cross.fwd  WT>FM"), xLabel_, juce::Justification::centred, false);
+      juce::Graphics::ScopedSaveState save(g);
+      g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, static_cast<float>(yLabel_.getCentreX()), static_cast<float>(yLabel_.getCentreY())));
+      g.drawText(nomenclatureText("perf.core.y-axis", nomen::kOut, "Y  cross.rev  FM>WT"),
+                 juce::Rectangle<int>(0, 0, yLabel_.getHeight(), yLabel_.getWidth()).withCentre(yLabel_.getCentre()), juce::Justification::centred, false);
+    }
+    // bandeau CROSS : liaison du Core vers ses trois valeurs (couleur du domaine, sans donnée)
+    if (!strip_.isEmpty()) {
+      g.setColour(tok::cross.withAlpha(0.07f));
+      g.fillRoundedRectangle(strip_.toFloat().expanded(2.0f, 1.0f), tok::radiusSmall);
+      g.setColour(tok::cross.withAlpha(0.30f));
+      g.drawRoundedRectangle(strip_.toFloat().expanded(2.0f, 1.0f).reduced(0.5f), tok::radiusSmall, 1.0f);
+    }
     // verre optique
     g.setColour(tok::glass);
     g.fillRoundedRectangle(pad_, tok::radius);
@@ -123,10 +141,6 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
       g.drawVerticalLine(static_cast<int>(gx), pad_.getY() + 4.0f, pad_.getBottom() - 4.0f);
       g.drawHorizontalLine(static_cast<int>(gy), pad_.getX() + 4.0f, pad_.getRight() - 4.0f);
     }
-    g.setFont(numFont(9.5f));
-    g.setColour(tok::textDim);
-    g.drawText(nomenclatureText("perf.core.x-axis", nomen::kOut, "X  cross.fwd  WT>FM"), pad_.reduced(8.0f).removeFromBottom(14.0f), juce::Justification::centredRight, false);
-    g.drawText(nomenclatureText("perf.core.y-axis", nomen::kOut, "Y  cross.rev  FM>WT"), pad_.reduced(8.0f).removeFromTop(14.0f), juce::Justification::centredLeft, false);
     // Effective (télémétrie réelle agrégée) : distinct de la Base
     if (effX_ >= 0.0f) {
       const auto e = toScreen(effX_, effY_);
@@ -168,7 +182,7 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     }
   }
   void mouseDrag(const juce::MouseEvent& e) override {
-    if (!dragging_) return;
+    if (!dragging_ || pad_.getWidth() < 1.0f || pad_.getHeight() < 1.0f) return;  // plan vide (fenêtre réduite pendant le geste) : aucune écriture
     const float f = e.mods.isShiftDown() ? 0.1f : 1.0f;
     const float nx = juce::jlimit(0.0f, 1.0f, sx_ + (e.position.x - start_.x) / pad_.getWidth() * f);
     const float ny = juce::jlimit(0.0f, 1.0f, sy_ - (e.position.y - start_.y) / pad_.getHeight() * f);
@@ -187,7 +201,11 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     else if (k.getKeyCode() == juce::KeyPress::rightKey) dx = s;
     else if (k.getKeyCode() == juce::KeyPress::upKey) dy = s;
     else if (k.getKeyCode() == juce::KeyPress::downKey) dy = -s;
-    else return false;
+    else if (k.getKeyCode() == juce::KeyPress::pageUpKey || k.getKeyCode() == juce::KeyPress::pageDownKey) {  // CORE-09 : Z par pas de 10 %
+      const float z = ctx_.proc.parameters().base(idx(ParamId::CrossMaster));
+      z_.userSet(juce::jlimit(0.0f, 1.0f, z + (k.getKeyCode() == juce::KeyPress::pageUpKey ? 0.1f : -0.1f)));
+      return true;
+    } else return false;
     if (dx != 0.0f) fwd_.complete(juce::jlimit(0.0f, 1.0f, fwd_.base() + dx));
     if (dy != 0.0f) rev_.complete(juce::jlimit(0.0f, 1.0f, rev_.base() + dy));
     return true;
@@ -200,21 +218,24 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
   }
   UiContext& ctx_;
   ParamLink fwd_, rev_;
-  ContinuousControl z_, nx_, ny_, nz_;
+  ContinuousControl z_;
+  ValueField nx_, ny_, nz_;
   juce::Rectangle<float> pad_;
+  juce::Rectangle<int> xLabel_, yLabel_, strip_;
+  bool compact_ = false;
   bool dragging_ = false;
   juce::Point<float> start_;
   float sx_ = 0.0f, sy_ = 0.0f, effX_ = -1.0f, effY_ = -1.0f;
 };
 
 // ================================================================ PERFORMANCE
-class PerformanceView : public SpaceView {
+class PerformanceView : public SpaceView, public PerfProbe {
  public:
   explicit PerformanceView(UiContext& c)
       : SpaceView(c),
         wtPlate_("WAVETABLE  //  X Y Z", tok::wt),
         fmPlate_("FM  //  contextual controls", tok::fm),
-        corePlate_("CROSS", tok::cross),
+        corePlate_("SYMBIOTIC CORE", tok::cross),
         monitorPlate_("MONITOR", tok::textDim),
         autoPlate_(juce::String::fromUTF8("AUTONOMOUS STATES"), tok::warn),
         macroPlate_("MACROS  M1 - M4", tok::mod),
@@ -227,10 +248,24 @@ class PerformanceView : public SpaceView {
         monitor_(c.proc),
         bal_(c, ParamId::PerfBalance, Form::LinearH, Density::S),
         out_(c, ParamId::OutGain, Form::LinearV, Density::S),
+        wxS_(c, ParamId::WtX, Form::Rotary, Density::S),
+        wyS_(c, ParamId::WtY, Form::Rotary, Density::S),
+        wzS_(c, ParamId::WtZ, Form::Rotary, Density::S),
+        balS_(c, ParamId::PerfBalance, Form::Rotary, Density::S),
+        outS_(c, ParamId::OutGain, Form::Rotary, Density::S),
+        wtPos_(c.proc),
+        fmNet_(c.proc),
         authorize_(nomenclatureText("bar.authorize", nomen::kOut, "Autoriser"), tok::warn) {  // même action que la barre (référentiel : bar.authorize)
     wx_.setCaption("X  position");
     wy_.setCaption("Y  position");
     wz_.setCaption("Z  Master");
+    wxS_.setCaption("X");  // occurrences « NEXUS S » de PERFORMANCE dans le référentiel (libellé actuel : X, Y, Z Master)
+    wyS_.setCaption("Y");
+    wzS_.setCaption("Z Master");
+    balS_.setCaption(juce::String::fromUTF8("WT ‹ › FM"));
+    outS_.setCaption("Output Gain");
+    // statut du rendu provisoire : secondaire, à droite du titre de la plaque (WS-P12)
+    corePlate_.setTitle2("SYMBIOTIC CORE", nomenclatureText("perf.core.status", nomen::kOut, juce::String::fromUTF8("RENDU STATIQUE PROVISOIRE · illustratif · moteur 3D : ARCH-UI-05")));
     for (int k = 0; k < 4; ++k) {
       macro_[k] = std::make_unique<ContinuousControl>(c, static_cast<ParamId>(idx(ParamId::Macro1) + k), Form::Rotary, Density::S);
       macro_[k]->setCaption("M" + juce::String(k + 1));
@@ -257,6 +292,11 @@ class PerformanceView : public SpaceView {
     wtPlate_.addAndMakeVisible(wx_);
     wtPlate_.addAndMakeVisible(wy_);
     wtPlate_.addAndMakeVisible(wz_);
+    for (auto* k : {&wxS_, &wyS_, &wzS_}) wtPlate_.addChildComponent(*k);
+    wtPlate_.addChildComponent(wtPos_);
+    fmPlate_.addChildComponent(fmNet_);
+    balPlate_.addChildComponent(balS_);
+    outPlate_.addChildComponent(outS_);
     corePlate_.addAndMakeVisible(core_);
     monitorPlate_.addAndMakeVisible(monitor_);
     balPlate_.addAndMakeVisible(bal_);
@@ -276,6 +316,14 @@ class PerformanceView : public SpaceView {
     balInfo_.setText(nomenclatureText("perf.balance.note", nomen::kOut, juce::String::fromUTF8("Balance audio post-Amp…")), juce::dontSendNotification);
     balInfo_.setTooltip(juce::String::fromUTF8(labels::fullName("perf.balance.note", nomen::kOut)));
     authorize_.onClick = [this] { ctx_.proc.authorizeAutonomy(); };
+    // WS-P04 : quand l'afficheur de la plaque masque des lignes (« +N »), un clic ouvre le panneau complet au-dessus de la
+    // composition ; un clic sur le panneau le referme
+    auto_.onClick = [this] {
+      if (statesPanel_.isVisible() || auto_.hiddenRows() > 0 || auto_.compactRows()) showStatesPanel(!statesPanel_.isVisible());
+    };
+    statesPanel_.onClick = [this] { showStatesPanel(false); };
+    statesPanel_.setTooltip("All autonomous states. Click to close.");
+    addChildComponent(statesPanel_);
     authorize_.setIcon(ActionCell::Icon::Authorize);  // icône R1 (LAB-A02)
     authorize_.setTooltip(juce::String::fromUTF8("Autonomous states suspended: authorize their execution in this instance (explicit action)"));
     autoPlate_.addChildComponent(authorize_);
@@ -286,9 +334,52 @@ class PerformanceView : public SpaceView {
   int numTabs() const override { return 1; }
   juce::String tabName(int) const override { return "PERFORMANCE"; }
   void showTab(int) override {}
-  void cancelGestures() override { core_.closeGesture(); }
+  void cancelGestures() override {
+    core_.closeGesture();
+    showStatesPanel(false);
+  }
+  void showStatesPanel(bool show) {
+    if (show) {
+      const auto& L = layout_;
+      const int w = std::min(300, std::max(1, getWidth() - 16)), h = std::min(212, std::max(1, getHeight() - 16));
+      auto r = juce::Rectangle<int>(L.states.getX(), L.states.getBottom() - h, w, h);
+      statesPanel_.setBounds(r.constrainedWithin(getLocalBounds().reduced(8)));
+      statesPanel_.setData(auto_.data());
+      statesPanel_.toFront(false);
+    }
+    statesPanel_.setVisible(show);
+  }
   int currentTab() const override { return 0; }
-  juce::Point<int> minimumSize() const override { return {1080, 812}; }  // colonne WT/FM : deux NEXUS XL + FM contextuel
+  // OD-04 : sous le plus petit canvas de la disposition COMPACT, la vue garde cette taille et défile (CONSTRAINED)
+  juce::Point<int> minimumSize() const override { return {kPerfThresholdsMirror.compactW, kPerfThresholdsMirror.compactH}; }
+  const PerfLayout& perfLayout() const override { return layout_; }
+  bool perfLayoutPending() const override { return pendingLayout_; }
+  juce::Component& perfCore() override { return core_; }
+  int perfStatesHidden() const override { return auto_.hiddenRows(); }
+  juce::Component* perfStatesPanel() override { return statesPanel_.isVisible() ? &statesPanel_ : nullptr; }
+  std::vector<Part> perfParts() override {
+    const bool compact = !layout_.hudColumn, xl = layout_.xl;
+    std::vector<Part> v = {{"WT", &wtPlate_},          {"FM", &fmPlate_},           {"Core", &corePlate_},        {"Monitor", &monitorPlate_},
+                           {"States", &autoPlate_},    {"Macros", &macroPlate_},    {"Balance", &balPlate_},      {"Output", &outPlate_},
+                           {"WT X", xl ? &wx_ : &wxS_}, {"WT Y", xl ? &wy_ : &wyS_}, {"WT Z", xl ? &wz_ : &wzS_},  {"Z CROSS LVL", &core_.zControl()},
+                           {"X field", &core_.field(0)}, {"Y field", &core_.field(1)}, {"Z field", &core_.field(2)}, {"M1", macro_[0].get()},
+                           {"M2", macro_[1].get()},    {"M3", macro_[2].get()},     {"M4", macro_[3].get()},      {"BALANCE", compact ? &balS_ : &bal_},
+                           {"OUT GAIN", compact ? &outS_ : &out_}, {"PEAK", &peak_}, {"Monitor panel", &monitor_}, {"States display", &auto_}};
+    if (fmIndex_) v.push_back({"FM INDEX", xl ? fmIndex_.get() : fmIndexS_.get()});
+    if (fmFb_) v.push_back({"FM FDBK", xl ? fmFb_.get() : fmFbS_.get()});
+    for (auto& n : names_) v.push_back({"macro name", &n});
+    if (wtPos_.isVisible()) v.push_back({"WT display", &wtPos_});
+    if (fmNet_.isVisible()) v.push_back({"FM display", &fmNet_});
+    return v;
+  }
+  bool gestureActive() const {
+    if (core_.inGesture()) return true;
+    for (const auto* k : {&wx_, &wy_, &wz_, &wxS_, &wyS_, &wzS_, &bal_, &out_, &balS_, &outS_})
+      if (k->inGesture()) return true;
+    for (const auto* k : {fmIndex_.get(), fmFb_.get(), fmIndexS_.get(), fmFbS_.get(), macro_[0].get(), macro_[1].get(), macro_[2].get(), macro_[3].get()})
+      if (k != nullptr && k->inGesture()) return true;
+    return false;
+  }
 
   // Deux commandes FM contextuelles : profondeur de la route interne principale vers une porteuse (« FM INDEX ») et
   // auto-boucle de cette porteuse (« FM FEEDBACK »). Paramètres existants uniquement (arbitrage UI 1C) ; libellés
@@ -319,33 +410,47 @@ class PerformanceView : public SpaceView {
     if (index != idxTarget_ || feedback != fbTarget_) {
       idxTarget_ = index;
       fbTarget_ = feedback;
+      fmIndexS_.reset();
+      fmFbS_.reset();
       fmIndex_.reset();
       fmFb_.reset();
       if (index != ParamId::Count) {
         fmIndex_ = std::make_unique<ContinuousControl>(ctx_, index, Form::Rotary, Density::XL);
-        fmIndex_->setCaption(nomenclatureText("perf.fm.index", nomen::kOut, "FM INDEX"));
-        fmPlate_.addAndMakeVisible(*fmIndex_);
+        fmIndexS_ = std::make_unique<ContinuousControl>(ctx_, index, Form::Rotary, Density::S);
+        for (auto* k : {fmIndex_.get(), fmIndexS_.get()}) {
+          k->setCaption(nomenclatureText("perf.fm.index", nomen::kOut, "FM INDEX"));
+          fmPlate_.addChildComponent(*k);
+        }
       }
       if (feedback != ParamId::Count) {
         fmFb_ = std::make_unique<ContinuousControl>(ctx_, feedback, Form::Rotary, Density::XL);
-        fmFb_->setCaption(nomenclatureText("perf.fm.feedback", nomen::kOut, "FM FEEDBACK"));
-        fmPlate_.addAndMakeVisible(*fmFb_);
+        fmFbS_ = std::make_unique<ContinuousControl>(ctx_, feedback, Form::Rotary, Density::S);
+        for (auto* k : {fmFb_.get(), fmFbS_.get()}) {
+          k->setCaption(nomenclatureText("perf.fm.feedback", nomen::kOut, "FM FEEDBACK"));
+          fmPlate_.addChildComponent(*k);
+        }
       }
       juce::String t = "INDEX    -> ";
       t << (index != ParamId::Count ? juce::String(paramSpec(index).stableId) : juce::String::fromUTF8("no internal FM route (Engineering › FM Network)"));
       t << "\nFEEDBACK -> " << (feedback != ParamId::Count ? juce::String(paramSpec(feedback).stableId) : juce::String::fromUTF8("no self-loop on the carrier"));
       fmInfo_.setText(t, juce::dontSendNotification);
-      resized();
+      applyLayout();
     }
-    authorize_.setVisible(ctx_.proc.autonomySuspended());  // état courant dès la construction / restauration
+    if (const bool susp = ctx_.proc.autonomySuspended(); susp != authorize_.isVisible()) {  // état courant dès la construction / restauration
+      authorize_.setVisible(susp);
+      applyLayout();
+    }
     const auto names = ctx_.proc.macroNames();
     for (int k = 0; k < 4; ++k)
       if (!names_[k].isBeingEdited()) names_[k].setText(names[static_cast<size_t>(k)], juce::dontSendNotification);
   }
 
   void tick() override {
+    if (pendingLayout_ && !gestureActive()) resized();  // WS-P05 : disposition appliquée à la fin du geste
     core_.tick();
     monitor_.refresh();
+    if (wtPos_.isVisible()) wtPos_.refresh();
+    if (fmNet_.isVisible()) fmNet_.refresh();
     if (++n_ % 15 == 0) refreshState();
     const auto pv = ctx_.proc.parameters().values();
     auto& t = ctx_.proc.telemetry();
@@ -378,7 +483,10 @@ class PerformanceView : public SpaceView {
     const juce::String transportKey = nomenclatureText("perf.auth.transport", nomen::kOut, "Transport");
     s << transportKey.paddedRight(' ', 13) << juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) << renderState;
     autoInfo_.setText(s, juce::dontSendNotification);  // texte conservé pour l'accessibilité (afficheur masqué)
-    authorize_.setVisible(ctx_.proc.autonomySuspended());
+    if (const bool susp = ctx_.proc.autonomySuspended(); susp != authorize_.isVisible()) {
+      authorize_.setVisible(susp);
+      applyLayout();  // la place du bouton n'est réservée que lorsqu'il est affiché
+    }
     {  // Cybernetic HUD Autonomy (STATE) : mêmes données publiées que le texte 0.4.1, lignes séparées (TEL-05)
       sbd::r2::DisplayData a;
       a.title = juce::String::fromUTF8("AUTONOMOUS STATES");
@@ -395,7 +503,12 @@ class PerformanceView : public SpaceView {
       // TEL-05 (B2-06) : la sortie est une troisième ligne, déduite de la seule crête mesurée (jamais du transport ni de
       // l'autorisation) ; sans bloc traité : indisponible (libellés validés, DB2-15 = A)
       a.rows.push_back({"Output", outputState(), 0, -1, {}});
+      if (statesPanel_.isVisible()) statesPanel_.setData(a);
       auto_.setData(std::move(a));
+      if (const int hidden = auto_.hiddenRows(); hidden > 0)
+        auto_.setTooltip(auto_.getTooltip() + "\n" + juce::String(hidden) + " more line(s): click to show all states.");
+      else if (auto_.compactRows()) auto_.setTooltip(auto_.getTooltip() + "\nSource: engine telemetry and registry (published states). Click to show the full panel.");
+      else if (statesPanel_.isVisible()) showStatesPanel(false);  // tout est de nouveau visible dans la plaque
     }
     if (!ctx_.watch.live()) {  // B2-06 (INT-10) : aucune mesure courante, état d'indisponibilité explicite
       hold_[0] = hold_[1] = -120.0f;
@@ -442,76 +555,98 @@ class PerformanceView : public SpaceView {
     }
   }
 
+  // R2-C (C-03) : composition en miroir PT-06, géométrie de ui/PerformanceLayout.h (seuils OD-04).
   void resized() override {
-    auto r = getLocalBounds().reduced(tok::gap);
-    auto strip = r.removeFromBottom(196);
-    r.removeFromBottom(tok::gap);
-    // colonne gauche : WT XYZ + FM contextuel
-    auto left = r.removeFromLeft(300);
-    r.removeFromLeft(tok::gap);
-    auto right = r.removeFromRight(330);
-    r.removeFromRight(tok::gap);
-    wtPlate_.setBounds(left.removeFromTop(tok::sectionHead + 2 * tok::nexusXL.h + 2 * tok::pad));
-    {
-      auto c = wtPlate_.content();
-      auto row = c.removeFromTop(tok::nexusXL.h);
-      wx_.setBounds(row.removeFromLeft(c.getWidth() / 2).withSizeKeepingCentre(tok::nexusXL.w, tok::nexusXL.h));
-      wy_.setBounds(row.withSizeKeepingCentre(tok::nexusXL.w, tok::nexusXL.h));
-      wz_.setBounds(c.removeFromTop(tok::nexusXL.h).withSizeKeepingCentre(tok::nexusXL.w, tok::nexusXL.h));
+    const auto d = perfDisposition(getWidth(), getHeight(), kPerfThresholdsMirror);
+    // WS-P05, CORE-07 : pendant un geste, la disposition ne change pas ; elle est appliquée à la fin du geste (tick)
+    const bool known = !layout_.view.isEmpty();
+    if (known && d != layout_.disposition && gestureActive()) {
+      pendingLayout_ = true;
+      layout_ = perfLayoutFor(layout_.disposition, getWidth(), getHeight());
+    } else {
+      pendingLayout_ = false;
+      if (known && d != layout_.disposition) showStatesPanel(false);
+      layout_ = perfLayoutFor(d, getWidth(), getHeight());
     }
-    left.removeFromTop(tok::gap);
-    fmPlate_.setBounds(left);
+    applyLayout();
+  }
+  void applyLayout() {
+    const auto& L = layout_;
+    if (L.view.isEmpty()) return;
+    const bool compact = !L.hudColumn;
+    const auto in = [](const Plate& plate, juce::Rectangle<int> r) { return r - plate.getPosition(); };
+    // WS-P06 : la variante de gabarit affichée reprend le focus clavier de celle qu'elle remplace (même paramètre)
+    const auto swap = [](juce::Component* show, juce::Component* hide, juce::Rectangle<int> bounds) {
+      const bool focus = hide != nullptr && hide->isVisible() && hide->hasKeyboardFocus(true);
+      if (hide != nullptr) hide->setVisible(false);
+      if (show == nullptr) return;
+      show->setBounds(bounds);
+      show->setVisible(true);
+      if (focus) show->grabKeyboardFocus();
+    };
+    wtPlate_.setBounds(L.wt);
+    fmPlate_.setBounds(L.fm);
+    corePlate_.setBounds(L.core);
+    monitorPlate_.setBounds(L.monitor);
+    autoPlate_.setBounds(L.states);
+    macroPlate_.setBounds(L.macros);
+    balPlate_.setBounds(L.balance);
+    outPlate_.setBounds(L.output);
+    // WT : X, Y, WT Z au gabarit de la disposition ; afficheur de position au-dessus
+    ContinuousControl* big[3] = {&wx_, &wy_, &wz_};
+    ContinuousControl* small[3] = {&wxS_, &wyS_, &wzS_};
+    for (int k = 0; k < 3; ++k) swap(L.xl ? big[k] : small[k], L.xl ? small[k] : big[k], in(wtPlate_, L.wtKnobs[static_cast<size_t>(k)]));
+    wtPos_.setVisible(!L.wtDisplay.isEmpty());
+    if (!L.wtDisplay.isEmpty()) wtPos_.setBounds(in(wtPlate_, L.wtDisplay));
+    // FM : graphe compilé, FM INDEX et FM FDBK, texte contextuel
+    fmNet_.setVisible(!L.fmDisplay.isEmpty());
+    if (!L.fmDisplay.isEmpty()) fmNet_.setBounds(in(fmPlate_, L.fmDisplay));
+    swap(L.xl ? fmIndex_.get() : fmIndexS_.get(), L.xl ? fmIndexS_.get() : fmIndex_.get(), in(fmPlate_, L.fmKnobs[0]));
+    swap(L.xl ? fmFb_.get() : fmFbS_.get(), L.xl ? fmFbS_.get() : fmFb_.get(), in(fmPlate_, L.fmKnobs[1]));
     {
       auto c = fmPlate_.content();
-      auto row = c.removeFromTop(tok::nexusXL.h);
-      if (fmIndex_) fmIndex_->setBounds(row.removeFromLeft(c.getWidth() / 2).withSizeKeepingCentre(tok::nexusXL.w, tok::nexusXL.h));
-      else row.removeFromLeft(c.getWidth() / 2);
-      if (fmFb_) fmFb_->setBounds(row.withSizeKeepingCentre(tok::nexusXL.w, tok::nexusXL.h));
-      fmInfo_.setBounds(c.withTrimmedTop(4));
+      c.setTop(in(fmPlate_, L.fmKnobs[0]).getBottom() + 4);
+      fmInfo_.setBounds(c);
+      fmInfo_.setVisible(c.getHeight() >= 24);
     }
-    corePlate_.setBounds(r);
+    // Core : le composant occupe la plaque sous son titre ; géométrie interne en coordonnées locales
     core_.setBounds(corePlate_.content());
-    monitorPlate_.setBounds(right.removeFromTop(right.getHeight() * 58 / 100));
+    {
+      const auto o = L.core.getPosition() + core_.getPosition();
+      core_.setGeometry(L.pad - o, L.zChannel - o, L.xLabel - o, L.yLabel - o, L.crossStrip - o, compact);
+    }
     monitor_.setBounds(monitorPlate_.content());
-    right.removeFromTop(tok::gap);
-    autoPlate_.setBounds(right);
     {
       auto c = autoPlate_.content();
-      authorize_.setBounds(c.removeFromBottom(30).removeFromLeft(130));
+      if (authorize_.isVisible()) {
+        if (c.getHeight() >= 150) authorize_.setBounds(c.removeFromBottom(30).removeFromLeft(130));
+        else authorize_.setBounds(c.removeFromBottom(22).removeFromLeft(110));
+      }
       autoInfo_.setBounds(c);
       auto_.setBounds(c);
       autoInfo_.setVisible(false);  // remplacé à l'écran par l'afficheur Autonomy (même texte pour l'accessibilité)
     }
     // bandeau : macros, balance, sortie
-    macroPlate_.setBounds(strip.removeFromLeft(4 * (tok::nexusS.w + 26) + 2 * tok::pad));
-    {
-      auto c = macroPlate_.content();
-      const int w = c.getWidth() / 4;
-      for (int k = 0; k < 4; ++k) {
-        auto cell = c.removeFromLeft(w);
-        names_[k].setBounds(cell.removeFromBottom(22).reduced(4, 1));
-        macro_[k]->setBounds(cell.withSizeKeepingCentre(tok::nexusS.w + 16, std::min(cell.getHeight(), tok::nexusS.h + 30)));
-      }
+    for (int k = 0; k < 4; ++k) {
+      names_[k].setBounds(in(macroPlate_, L.macroNames[static_cast<size_t>(k)]));
+      macro_[k]->setBounds(in(macroPlate_, L.macroKnobs[static_cast<size_t>(k)]));
     }
-    strip.removeFromLeft(tok::gap);
-    outPlate_.setBounds(strip.removeFromRight(250));
-    {
-      auto c = outPlate_.content();
-      out_.setBounds(c.removeFromLeft(96));
-      // gabarit par surface utile : variante Meter R1 (barres L / R, échelle) si la hauteur le permet ; sinon variante
-      // Numeric R1 en lecture compacte (même nature MEAS, crête maintenue) : l'échelle Meter se chevauche sous 194 px et
-      // l'afficheur de barre exige plus de largeur
-      const bool full = c.getHeight() >= 194;
-      peak_.setVariant(full ? sbd::r2::HudVariant::Meter : sbd::r2::HudVariant::Numeric);
-      peak_.setBounds(full ? c.withTrimmedBottom(14).reduced(2, 0) : c.removeFromTop(90).reduced(2, 0));
-      outInfo_.setBounds((full ? c.removeFromBottom(14) : c.removeFromTop(16)).reduced(6, 0));
-    }
-    strip.removeFromRight(tok::gap);
-    balPlate_.setBounds(strip);
+    swap(compact ? &balS_ : &bal_, compact ? &bal_ : &balS_, in(balPlate_, L.balanceControl));
     {
       auto c = balPlate_.content();
-      bal_.setBounds(c.removeFromTop(48));
-      balInfo_.setBounds(c.withTrimmedTop(6));
+      c.setTop(in(balPlate_, L.balanceControl).getBottom() + 6);
+      balInfo_.setBounds(c);
+      balInfo_.setVisible(!compact && c.getHeight() >= 12);
+    }
+    swap(compact ? &outS_ : &out_, compact ? &out_ : &outS_, in(outPlate_, L.outGain));
+    {
+      // gabarit par surface utile : variante Meter R1 (barres L / R, échelle) si la hauteur le permet ; sinon variante
+      // Numeric R1 en lecture compacte (même nature MEAS, crête maintenue)
+      auto c = in(outPlate_, L.peak);
+      const bool full = c.getHeight() >= 194;  // l'échelle Meter se chevauche sous 194 px
+      peak_.setVariant(full ? sbd::r2::HudVariant::Meter : sbd::r2::HudVariant::Numeric);
+      peak_.setBounds(full ? c.withTrimmedBottom(14).reduced(2, 0) : c.removeFromTop(std::min(90, c.getHeight())).reduced(2, 0));
+      outInfo_.setBounds((full ? c.removeFromBottom(14) : c.removeFromTop(16)).reduced(6, 0));
     }
   }
 
@@ -519,11 +654,20 @@ class PerformanceView : public SpaceView {
   Plate wtPlate_, fmPlate_, corePlate_, monitorPlate_, autoPlate_, macroPlate_, balPlate_, outPlate_;
   ContinuousControl wx_, wy_, wz_;
   std::unique_ptr<ContinuousControl> fmIndex_, fmFb_, macro_[4];
+  std::unique_ptr<ContinuousControl> fmIndexS_, fmFbS_;  // variantes NEXUS S (STANDARD, COMPACT) : créées avec les XL, jamais détruites par la disposition
   SymbioticCore core_;
   MonitorPanel monitor_;
   ContinuousControl bal_, out_;
+  // R2-C (C-03) : variantes de gabarit selon la disposition (NEXUS S pour WT en STANDARD / COMPACT ; BALANCE et OUT GAIN en
+  // NEXUS S en COMPACT) et afficheurs ajoutés par PT-06 (position WT X / Y, graphe FM compilé), sur données publiées
+  ContinuousControl wxS_, wyS_, wzS_, balS_, outS_;
+  XYView wtPos_;
+  NetworkView fmNet_;
+  PerfLayout layout_;
+  bool pendingLayout_ = false;
   juce::Label names_[4], fmInfo_, autoInfo_, outInfo_, balInfo_;
   HudDisplay peak_{sbd::r2::HudVariant::Meter, sbd::r2::Domain::Neutral}, auto_{sbd::r2::HudVariant::Autonomy, sbd::r2::Domain::Neutral};
+  HudDisplay statesPanel_{sbd::r2::HudVariant::Autonomy, sbd::r2::Domain::Neutral};  // panneau complet des états (WS-P04)
   // TEL-05 : état de la sortie déduit de la seule crête mesurée du dernier bloc (−120 dBFS : seuil d'affichage « −inf »)
   juce::String outputState() const {
     if (!ctx_.watch.live()) return kTelNoData;  // motif : infobulle de la barre et texte de l'oscilloscope (aucune troncature)

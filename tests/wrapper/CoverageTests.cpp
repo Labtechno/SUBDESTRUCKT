@@ -5,6 +5,8 @@
 //   PASS si : chaque famille est vue ; chaque occurrence qui garde le rendu 0.4.1 a un motif publié et un lot prévu ;
 //   chaque dénominateur mesuré (occurrences visibles par famille) est égal à la valeur publiée dans
 //   B2-04-COVERAGE-DENOMINATORS.csv, et tout écart avec la référence de B2-03 y porte une justification.
+//   R2-C (C-03, enregistré avant mesure dans C-PERFORMANCE/README.md) : dénominateurs republiés dans
+//   C-PERFORMANCE/C-COVERAGE-DENOMINATORS.csv ; tout écart avec la valeur publiée à la clôture de R2-B2 y est justifié.
 //
 // Six dimensions (addendum §4) : (1) famille intégrée dans le code ; (2) composant éligible au rendu R1 (un peintre R1 existe
 // pour ce type de composant) ; (3) occurrence rendue en R1 ; (4) occurrence qui garde le rendu 0.4.1 ; (5) motif ; (6) lot.
@@ -14,7 +16,8 @@
 // Familles (classes de production) : NEXUS (ContinuousControl rotatif, toujours R1), PLASMA (ContinuousControl linéaire),
 // NEURAL CELL, ActionCell (hors PANIC), PANIC, SYNAPTIC TRACK (SynapticTrack et sélecteur du moniteur), onglets (TabStrip),
 // Cybernetic HUD (afficheurs et montures : HudDisplay, ScopeView, XYView, NetworkView, éditeurs d'enveloppe et de courbe,
-// OpticalDisplay, éditeur de banque ; crête de la barre, texte 0.4.1 sans peintre R1, EC-25).
+// OpticalDisplay, éditeur de banque ; crête de la barre, texte 0.4.1 sans peintre R1, EC-25), VALUE FIELD (R2-C : cases de
+// valeur du Core, ValueField).
 //
 // SBD_COV_BEFORE (définition de compilation) : mesure du code de B2-03 (`b5552a5`), sans les montures plates de DB2-12 B.
 // Sorties (si SBD_B2_OUT désigne un dossier) : cov-r1-synthese.csv (comptes par famille, espace, zone, configuration, zoom,
@@ -39,9 +42,9 @@ using namespace sbd;
 
 namespace {
 
-enum class Fam { Nexus, Plasma, NeuralCell, ActionCell, Panic, Synaptic, Tabs, Hud, Count };
+enum class Fam { Nexus, Plasma, NeuralCell, ActionCell, Panic, Synaptic, Tabs, Hud, Field, Count };
 const char* famName(Fam f) {
-  static const char* n[] = {"NEXUS", "PLASMA", "NEURAL CELL", "ActionCell", "PANIC", "SYNAPTIC TRACK", "Onglets", "Cybernetic HUD"};
+  static const char* n[] = {"NEXUS", "PLASMA", "NEURAL CELL", "ActionCell", "PANIC", "SYNAPTIC TRACK", "Onglets", "Cybernetic HUD", "VALUE FIELD"};
   return n[static_cast<int>(f)];
 }
 
@@ -88,6 +91,12 @@ bool classify(ui::MainEditor& m, juce::Component* c, Occ& o) {
       o.r1 = cc->plasmaR1();
       if (!o.r1) o.why = cc->plasmaBlockReason().toStdString();
     }
+    return true;
+  }
+  if (auto* vf = dynamic_cast<ui::ValueField*>(c)) {  // R2-C : case de valeur du Core (fenêtre de valeur NEXUS seule, peintre R1 paintField)
+    o.fam = Fam::Field;
+    o.key = boundKey(*vf, *c, {});
+    o.r1 = true;
     return true;
   }
   if (auto* n = dynamic_cast<ui::NeuralCell*>(c)) {
@@ -267,7 +276,9 @@ void testCoverageR1() {
           }
     }
   // dénominateurs publiés (avant / après B2-04, justification de tout écart)
-  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-COVERAGE-DENOMINATORS.csv");
+  // R2-C (C-03) : la composition miroir de PERFORMANCE déplace des occurrences entre familles ; les dénominateurs sont
+  // republiés dans C-COVERAGE-DENOMINATORS.csv (avant = valeur publiée à la clôture de R2-B2, B2-04-COVERAGE-DENOMINATORS.csv)
+  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/C-PERFORMANCE/C-COVERAGE-DENOMINATORS.csv");
   int denMismatch = 0, denUnjustified = 0, denRows = 0;
   std::string firstDen;
 #ifndef SBD_COV_BEFORE

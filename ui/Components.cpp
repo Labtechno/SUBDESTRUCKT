@@ -1720,6 +1720,10 @@ void ValueField::beginNumericEntry() {
   ed->onFocusLost = [finish] { finish(true); };
 }
 
+void ValueField::resized() {
+  if (entry_ != nullptr) entry_->setBounds(valueBox().toNearestInt().expanded(0, 1));
+}
+
 std::unique_ptr<juce::AccessibilityHandler> ValueField::createAccessibilityHandler() {
   return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
                                                       juce::AccessibilityHandler::Interfaces{std::make_unique<FieldAccessibleValue>(*this)});
@@ -1751,13 +1755,17 @@ void HudDisplay::setData(sbd::r2::DisplayData d) {
     // CE-B2-06 : seules les lignes modifiées sont invalidées (un panneau pleine page n'est pas repeint en entier à 30 Hz
     // quand une seule mesure change). Géométrie des lignes = celle du peintre (paintHud > mountChrome > r1Rows) ; la
     // bande invalidée couvre la ligne, son filet et l'anticrénelage : rendu identique à un repeint complet.
-    const auto in = getLocalBounds().toFloat().reduced(1.0f).reduced(4.0f).reduced(11.0f, 8.0f).withTrimmedTop(26.0f).withTrimmedBottom(18.0f);
-    const float rh = std::max(15.0f, std::min(20.0f, in.getHeight() / static_cast<float>(std::max<size_t>(1, d.rows.size()))));
+    const auto was = sbd::r2::hudRowsLayout(getLocalBounds(), data_), now = sbd::r2::hudRowsLayout(getLocalBounds(), d);
+    if (was.shown != now.shown || was.rowH != now.rowH) {  // lignes affichées différentes (lignes masquées, « +N ») : repeint complet
+      data_ = std::move(d);
+      repaint();
+      return;
+    }
     juce::RectangleList<int> dirty;
-    for (size_t i = 0; i < d.rows.size(); ++i)
-      if (!sameRow(d.rows[i], data_.rows[i])) {
-        const float y = in.getY() + rh * static_cast<float>(i);
-        dirty.add(juce::Rectangle<int>(0, static_cast<int>(std::floor(y)) - 2, getWidth(), static_cast<int>(std::ceil(rh)) + 5));
+    for (size_t n = 0; n < now.shown.size(); ++n)
+      if (!sameRow(d.rows[now.shown[n]], data_.rows[now.shown[n]])) {
+        const float y = now.area.getY() + now.rowH * static_cast<float>(n);
+        dirty.add(juce::Rectangle<int>(0, static_cast<int>(std::floor(y)) - 2, getWidth(), static_cast<int>(std::ceil(now.rowH)) + 5));
       }
     data_ = std::move(d);
     for (const auto& r : dirty) repaint(r);
