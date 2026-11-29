@@ -22,8 +22,10 @@ modifié ; aucune validation du propriétaire supposée.
 |---|---|---|---|
 | E-00 | Ce plan ; protocole de E-01 enregistré avant mesure | — | Fait |
 | E-01 | État des lieux mesuré d'ENGINEERING et de l'Inspector, sans changer le rendu ; pièces pour les décisions du propriétaire | ENG-INV, INS-INV (constats) | **Fait sous Linux** : constat ci-dessous ; macOS à confirmer |
-| — | Décisions du propriétaire d'après E-01 (navigation à deux niveaux, modes de l'Inspector) | — | À venir |
-| E-02 et suivantes | Définies après E-01 : navigation groupe / outil (WS-E01 à E03, E07, E08), Inspector (WS-I01 à I10), éléments non R1, rendu (DB2-14), clavier (EC-31) | à enregistrer avant mesure | À définir |
+| — | Décisions du propriétaire d'après E-01 | — | **Fait** (2026-11-30, ci-dessous) |
+| E-02 | Inspector : hiérarchie §5.1 (WS-I01, WS-I02, WS-I09) ; deux maquettes pour la petite fenêtre (bande basse, panneau étroit), à soumettre au propriétaire | à enregistrer avant mesure | À faire |
+| E-03 | ENGINEERING sans défilement horizontal (même règle que SOUND DESIGN) ; navigation groupe / outil (WS-E01 à E03, E07, E08) | à enregistrer avant mesure | À faire |
+| E-04 et suivantes | Éléments non R1, outils presque vides (WS-E05), rendu (DB2-14), clavier (EC-31) | à enregistrer avant mesure | À définir |
 
 Hors périmètre : vues NEURAL / TABLE des réseaux (R2-F), moteur 3D du Core (ARCH-UI-05), `plugin/` et `source/`.
 
@@ -66,3 +68,12 @@ Rappels déjà mesurés (sans nouvelle mesure) : 750 occurrences non R1 (COV-R1)
 
 Limites déclarées : préréglage initial seulement ; un seul paramètre inspecté (`wt.x`, sans modulation) ; l'indice de
 remplissage additionne les surfaces des composants feuilles (un afficheur pleine page compte pour sa surface entière).
+
+## Décisions du propriétaire (2026-11-30, cases à cocher, sur deux captures Linux de l'écran hérité)
+
+| Question | Réponse |
+|---|---|
+| ENGINEERING coupé à droite en petite fenêtre : même règle que SOUND DESIGN ? | « Oui, tout tenir en largeur » : plus de défilement horizontal ; défilement vertical seul admis |
+| Inspector à près d'un tiers de la largeur en petite fenêtre | « Deux maquettes, je choisis sur image » : bande basse compacte et panneau étroit réduit à l'essentiel, à composants réels, à soumettre sur capture macOS |
+
+Ces réponses fixent une direction, pas un rendu.
