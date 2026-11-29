@@ -445,3 +445,67 @@ void testR2EInspectorOrder() {
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);
 }
+
+// ================================================================ E-02b : maquettes de l'Inspector en petite fenêtre (INS-PT, constat)
+void testR2EInspectorPrototype() {
+  EngRig rig;
+  if (rig.m == nullptr) {
+    tk::result("INS-PT", false, "editeur indisponible");
+    return;
+  }
+  static const char* kForm[] = {"DOCKED 300", "BAND", "NARROW 204"};
+  std::string csv = "forme,fenetre,espace,vue_l,vue_h,sound_solo,rang4_visible,actions_dans_les_bornes,actions_tronquees\n";
+  int rows = 0;
+  auto& in = rig.m->inspector();
+  const juce::File out = [] {
+    if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) return juce::File(juce::String::fromUTF8(dir));
+    return juce::File();
+  }();
+  if (out != juce::File()) out.createDirectory();
+  for (const auto sz : {juce::Point<int>(960, 640), juce::Point<int>(1180, 760)})
+    for (int form = 0; form < 3; ++form)
+      for (int space : {1, 2}) {
+        rig.m->setInspectorPrototype(form);
+        rig.configure(sz.x, sz.y, true);
+        rig.m->showSubTab(space, space == 2 ? 4 : 0);
+        rig.m->refreshLayout();
+        in.show(ParamId::WtX);
+        rig.settle();
+        auto* view = rig.m->currentView();
+        auto* host = view != nullptr ? view->getParentComponent() : nullptr;
+        auto* sp = dynamic_cast<SoundProbe*>(view);
+        int inside = 0, truncated = 0;
+        bool rank4 = false;
+        walkE(in, [&](juce::Component& c) {
+          if (!c.isShowing()) return;
+          const auto r = in.getLocalArea(&c, c.getLocalBounds());
+          if (auto* a = dynamic_cast<ActionCell*>(&c)) {
+            for (const char* k : {"PIN", "LOCK", "DEFAULT", "ENTER", "LEARN", "+ MOD"})
+              if (a->getButtonText().containsIgnoreCase(k)) {
+                inside += in.getLocalBounds().contains(r) && !r.isEmpty() ? 1 : 0;
+                truncated += a->textFits() ? 0 : 1;
+              }
+          }
+          if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && l->getText().contains("EFFECTIVE")) {
+            const int lines = juce::StringArray::fromLines(l->getText()).size();
+            rank4 = in.getLocalBounds().contains(r) && r.getHeight() >= lines * 13;
+          }
+        });
+        csv += std::string(kForm[form]) + "," + std::to_string(sz.x) + "x" + std::to_string(sz.y) + "," + (space == 1 ? "SOUND DESIGN" : "ENGINEERING") + "," + std::to_string(host != nullptr ? host->getWidth() : -1) + "," +
+               std::to_string(host != nullptr ? host->getHeight() : -1) + "," + (sp != nullptr ? (sp->soundSolo() ? "un moteur" : "trois colonnes") : "-") + "," + (rank4 ? "oui" : "non") + "," +
+               std::to_string(inside) + "," + std::to_string(truncated) + "\n";
+        ++rows;
+        if (out != juce::File())
+          savePng(out.getChildFile("e02b-ins-" + juce::String(form == 0 ? "docked" : form == 1 ? "band" : "narrow") + "-" + juce::String(space == 1 ? "sound" : "eng") + "-" + juce::String(sz.x) + "x" +
+                                   juce::String(sz.y) + ".png"),
+                  rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+      }
+  rig.m->setInspectorPrototype(0);
+  if (out != juce::File()) out.getChildFile("e02b-ins-pt.csv").replaceWithText(juce::String::fromUTF8(csv.c_str()));
+  rig.configure(1440, 900, true);
+  rig.m->showSpace(0);
+  const bool ok = rows == 12 && in.prototypeForm() == 0;
+  TK_CHECK(ok);
+  tk::result("INS-PT", ok, "[CONSTAT, aucun seuil juge] maquettes de l'Inspector : %d mesures (2 fenetres x 3 formes x SOUND DESIGN, ENGINEERING) ; mode prototype remis a 0 (%d) (e02b-ins-pt.csv)", rows,
+             in.prototypeForm());
+}

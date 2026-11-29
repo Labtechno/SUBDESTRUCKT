@@ -212,9 +212,81 @@ void InspectorPanel::refresh() {
   }
 }
 
+void InspectorPanel::setPrototypeForm(int form) {
+  form_ = juce::jlimit(0, 2, form);
+  resized();
+  repaint();
+}
+
 void InspectorPanel::resized() {
   auto& m = *impl_;
   auto r = getLocalBounds().reduced(tok::pad);
+  if (form_ == 1) {  // MAQUETTE E-02b : bande basse (96 px) — nom, PIN, LOCK | commande | lignes | actions | modulation
+    r = getLocalBounds().reduced(tok::pad, 4);
+    auto c1 = r.removeFromLeft(150);
+    m.title.setBounds(c1.removeFromTop(24));
+    c1.removeFromTop(2);
+    m.pin.setBounds(c1.removeFromTop(28).reduced(1));
+    m.lock.setBounds(c1.removeFromTop(28).reduced(1));
+    r.removeFromLeft(tok::gap);
+    if (m.alias) {
+      auto cell = preferredCell(id_, Density::S);
+      const int w = std::min(std::max(cell.getWidth(), 96), 180);
+      m.alias->setBounds(r.removeFromLeft(w).withSizeKeepingCentre(w, std::min(cell.getHeight(), r.getHeight())));
+    }
+    r.removeFromLeft(tok::gap);
+    m.info.setBounds(r.removeFromLeft(std::min(250, std::max(170, r.getWidth() / 3))));
+    r.removeFromLeft(tok::gap);
+    auto c4 = r.removeFromLeft(104);
+    m.reset.setBounds(c4.removeFromTop(29).reduced(1));
+    m.entry.setBounds(c4.removeFromTop(29).reduced(1));
+    m.learn.setBounds(c4.removeFromTop(29).reduced(1));
+    r.removeFromLeft(tok::gap);
+    auto c5 = r.removeFromLeft(std::min(r.getWidth(), 230));
+    m.src.setBounds(c5.removeFromTop(28).reduced(0, 2));
+    auto r2 = c5.removeFromTop(28);
+    m.rate.setBounds(r2.removeFromLeft(90).reduced(0, 2));
+    m.depth.setBounds(r2.reduced(4, 2));
+    m.add.setBounds(c5.removeFromTop(30).reduced(0, 2));
+    r.removeFromLeft(tok::gap);
+    m.mods.setBounds(r);
+    m.mods.setVisible(r.getWidth() >= 120);
+    m.tech.setVisible(false);
+    for (auto& b : m.removes) b->setVisible(false);
+    return;
+  }
+  m.mods.setVisible(true);
+  m.tech.setVisible(form_ == 0);
+  if (form_ == 2) {  // MAQUETTE E-02b : panneau étroit (204 px), boutons sur deux rangées, sans bloc technique
+    m.title.setBounds(r.removeFromTop(24));
+    auto row = r.removeFromTop(30);
+    m.pin.setBounds(row.removeFromLeft(row.getWidth() / 2).reduced(1));
+    m.lock.setBounds(row.reduced(1));
+    r.removeFromTop(4);
+    if (m.alias) {
+      auto cell = preferredCell(id_, Density::S);
+      m.alias->setBounds(r.removeFromTop(cell.getHeight()).withSizeKeepingCentre(std::min(r.getWidth(), std::max(cell.getWidth(), 120)), cell.getHeight()));
+    }
+    auto row2 = r.removeFromTop(30);
+    m.reset.setBounds(row2.removeFromLeft(row2.getWidth() / 2).reduced(1));
+    m.entry.setBounds(row2.reduced(1));
+    m.learn.setBounds(r.removeFromTop(30).reduced(1));
+    r.removeFromTop(4);
+    m.info.setBounds(r.removeFromTop(m.infoLines * 14 + 6));
+    m.src.setBounds(r.removeFromTop(28).reduced(0, 2));
+    auto r2 = r.removeFromTop(28);
+    m.rate.setBounds(r2.removeFromLeft(80).reduced(0, 2));
+    m.depth.setBounds(r2.reduced(4, 2));
+    m.add.setBounds(r.removeFromTop(30).reduced(0, 2));
+    r.removeFromTop(4);
+    auto rem = r.removeFromBottom(std::min(static_cast<int>(m.removes.size()), 4) * 28);
+    for (size_t k = 0; k < m.removes.size(); ++k) {
+      if (k < 4) m.removes[k]->setBounds(rem.removeFromTop(28).reduced(0, 2));
+      m.removes[k]->setVisible(k < 4);
+    }
+    m.mods.setBounds(r);
+    return;
+  }
   m.title.setBounds(r.removeFromTop(24));
   auto row = r.removeFromTop(30);
   m.pin.setBounds(row.removeFromLeft(row.getWidth() / 2).reduced(1));
@@ -249,6 +321,13 @@ void InspectorPanel::resized() {
 void InspectorPanel::paint(juce::Graphics& g) {
   g.setColour(tok::panel);
   g.fillRect(getLocalBounds());
+  if (form_ == 1) {  // MAQUETTE E-02b : bande basse, filet en haut
+    g.setColour(tok::mod.withAlpha(0.6f));
+    g.fillRect(0, 0, getWidth(), 2);
+    g.setColour(tok::panelEdge);
+    g.drawHorizontalLine(2, 0.0f, static_cast<float>(getWidth()));
+    return;
+  }
   g.setColour(tok::mod.withAlpha(0.6f));
   g.fillRect(0, 0, 2, getHeight());
   g.setColour(tok::panelEdge);
@@ -436,6 +515,11 @@ void MainEditor::setZoomPercent(int pct) {
   layoutContent();
 }
 
+void MainEditor::setInspectorPrototype(int form) {
+  inspector_->setPrototypeForm(form);
+  resized();
+}
+
 void MainEditor::setInspectorOpen(bool open) {
   inspectorOpen_ = open;
   inspectorBtn_.setToggleState(open, juce::dontSendNotification);
@@ -559,7 +643,10 @@ void MainEditor::layoutBar() {
 
 void MainEditor::layoutContent() {
   auto r = getLocalBounds().withTrimmedTop(barH_);
-  if (inspectorOpen_) inspector_->setBounds(r.removeFromRight(tok::inspectorW));
+  if (inspectorOpen_) {  // MAQUETTE E-02b : bande basse de 96 px ou panneau étroit de 204 px (production : ancré 300 px)
+    const int form = inspector_->prototypeForm();
+    inspector_->setBounds(form == 1 ? r.removeFromBottom(96) : r.removeFromRight(form == 2 ? 204 : tok::inspectorW));
+  }
   inspector_->setVisible(inspectorOpen_);
   // zoom : le contenu est disposé à la taille logique puis mis à l'échelle ; défilement local si la taille logique est
   // inférieure au minimum de l'espace (aucun chevauchement, aucune commande inaccessible)

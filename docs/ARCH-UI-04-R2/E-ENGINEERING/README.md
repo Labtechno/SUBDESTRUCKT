@@ -129,3 +129,18 @@ production** (valeur par défaut : ancré 300 px, rendu inchangé) :
 | INS-PT-OFF | Mode prototype inactif : INS-ORD, WS-I02, WS-I07, WS-I09 et toute la barrière inchangés, PASS | O | AUTO |
 
 Aucun seuil jugé : la forme retenue est décidée par le propriétaire sur captures macOS.
+
+## E-02b — maquettes de l'Inspector, mesures Linux (`e02b/linux/`)
+
+| Forme | Vue à 960 × 640 | Vue à 1 180 × 760 | SOUND DESIGN à 1 180 × 760 |
+|---|---|---|---|
+| Ancré 300 px (actuel) | 660 × 558 | 880 × 678 | un moteur à la fois |
+| BAND (bande basse 96 px) | 960 × 462 | 1 180 × 582 | **trois colonnes** |
+| NARROW (ancré 204 px) | 756 × 558 | 976 × 678 | un moteur à la fois |
+
+Dans les trois formes : rang 4 visible, six actions dans les bornes, aucun libellé d'action tronqué. Défauts des
+maquettes relevés à la lecture des captures (non mesurés par le test) : la ligne EFFECTIVE passe sur deux lignes dans
+BAND et NARROW ; en NARROW le curseur de profondeur de modulation est réduit à une vingtaine de pixels, inutilisable tel
+quel ; en BAND la liste des modulations et le bloc technique ne sont pas affichés.
+
+INS-PT-OFF : barrière Linux PASS (185 critères) avec le mode prototype à 0.

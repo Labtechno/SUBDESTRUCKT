@@ -112,6 +112,9 @@ class InspectorPanel : public juce::Component {
   void refresh();
   ParamId current() const { return id_; }
   bool pinned() const;
+  // MAQUETTE E-02b (hors production : 0 par défaut) : 0 ancré 300 px, 1 bande basse (BAND), 2 panneau étroit (NARROW)
+  void setPrototypeForm(int form);
+  int prototypeForm() const { return form_; }
   void resized() override;
   void paint(juce::Graphics&) override;
 
@@ -120,6 +123,7 @@ class InspectorPanel : public juce::Component {
   std::unique_ptr<Impl> impl_;
   UiContext& ctx_;
   ParamId id_ = ParamId::WtX;
+  int form_ = 0;
 };
 
 // Paramètres d'un emplacement de destruction présentés pour son algorithme (exposé pour les tests de couverture).
