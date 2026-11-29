@@ -136,7 +136,7 @@ struct Fx {
   }
   juce::String inspectorText() {
     for (auto* l : findAll<juce::Label>(m->inspector()))
-      if (l->getText().contains("\npath")) return l->getText();
+      if (l->getText().contains("EFFECTIVE")) return l->getText();  // R2-E (E-02) : bloc principal de l'Inspector (repérage seul, critère inchangé)
     return {};
   }
   juce::String diagCpu() {

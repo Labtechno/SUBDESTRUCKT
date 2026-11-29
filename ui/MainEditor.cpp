@@ -34,7 +34,8 @@ struct InspectorPanel::Impl {
         add(nomenclatureText("inspector.add", nomen::kOut, "+ Modulation"), tok::mod) {
     juce::ignoreUnused(c);
   }
-  juce::Label title, info, mods;
+  juce::Label title, info, mods, tech;  // tech : rangs 6 à 8 (automation, MIDI, cadences, chemin, STABLE ID), en bas (E-02)
+  int infoLines = 6, techLines = 4;
   ActionCell pin, lock, reset, learn, entry, add;
   juce::ComboBox src, rate;
   juce::Slider depth;
@@ -51,7 +52,7 @@ InspectorPanel::InspectorPanel(UiContext& c) : impl_(std::make_unique<Impl>(c)),
   m.reset.setButtonText(nomenclatureText("inspector.reset", nomen::kOut, juce::String::fromUTF8("Défaut")));
   m.title.setFont(uiFont(tok::fontHead, true));
   m.title.setColour(juce::Label::textColourId, tok::text);
-  for (auto* l : {&m.info, &m.mods}) {
+  for (auto* l : {&m.info, &m.mods, &m.tech}) {
     l->setFont(numFont(10.5f));
     l->setColour(juce::Label::textColourId, tok::text);
     l->setJustificationType(juce::Justification::topLeft);
@@ -92,7 +93,7 @@ InspectorPanel::InspectorPanel(UiContext& c) : impl_(std::make_unique<Impl>(c)),
     ctx_.proc.modAdd(r);
     refresh();
   };
-  for (auto* x : std::initializer_list<juce::Component*>{&m.title, &m.info, &m.mods, &m.pin, &m.lock, &m.reset, &m.learn, &m.entry, &m.add, &m.src, &m.rate, &m.depth})
+  for (auto* x : std::initializer_list<juce::Component*>{&m.title, &m.info, &m.mods, &m.tech, &m.pin, &m.lock, &m.reset, &m.learn, &m.entry, &m.add, &m.src, &m.rate, &m.depth})
     addAndMakeVisible(*x);
   setTitle("Destination Inspector");
   show(ParamId::WtX);
@@ -129,7 +130,7 @@ void InspectorPanel::refresh() {
   const auto& s = paramSpec(id_);
   m.title.setText(s.name, juce::dontSendNotification);
   const float base = ctx_.proc.parameters().base(idx(id_));
-  juce::String t;
+  juce::String t, t2;  // t : rangs 2 à 4 (sous la commande) ; t2 : rangs 6 à 8 (en bas), STABLE ID en dernier (WS-I01)
   // champs validés (inspector.stableid, inspector.range : RANGE · UNIT · DEFAULT, un champ par ligne ; B2-04) ; « path » :
   // complément M-1 ; NAM-11 : le domaine (pos, lin, bip) reste lisible dans le champ UNIT de l'Inspector
   juce::StringArray rud;
@@ -137,10 +138,7 @@ void InspectorPanel::refresh() {
   rud.trim();
   const juce::String fRange = rud.size() == 3 ? rud[0] : juce::String("RANGE"), fUnit = rud.size() == 3 ? rud[1] : juce::String("UNIT"),
                      fDefault = rud.size() == 3 ? rud[2] : juce::String("DEFAULT");
-  t << nomenclatureText("inspector.stableid", nomen::kField, "StableID").paddedRight(' ', 11) << s.stableId << "\npath       " << s.group << "\n" << fUnit.paddedRight(' ', 11)
-    << (s.unit[0] ? juce::String(s.unit) : juce::String("-")) << "\n" << fRange.paddedRight(' ', 11) << fmtV(id_, s.minValue) << " .. " << fmtV(id_, s.maxValue) << "\n"
-    << fDefault.paddedRight(' ', 11) << fmtV(id_, s.defaultValue) << "\n" << nomenclatureText("inspector.base", nomen::kField, "Base").paddedRight(' ', 11)
-    << fmtV(id_, base);
+  t << nomenclatureText("inspector.base", nomen::kField, "Base").paddedRight(' ', 11) << fmtV(id_, base);
   auto& tel = ctx_.proc.telemetry();
   if (!ctx_.watch.published())  // B2-06 : aucun bloc publié, l'état « non modulé » serait une déduction sans donnée
     t << "\n" << nomenclatureText("inspector.effective", nomen::kField, "Effective").paddedRight(' ', 11) << kTelNoData << " (" << kTelNoBlock << ")";
@@ -155,21 +153,35 @@ void InspectorPanel::refresh() {
     if (ctx_.watch.live()) t << juce::String::fromUTF8("\nmeasure    peak ") << displayDbfs(pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f) << " dBFS (output)";
     else t << juce::String::fromUTF8("\nmeasure    peak ") << kTelNoData << " (" << availReason(ctx_.watch.state()) << ")";
   }
-  {  // inspector.cadence (validé : « RATES: CONTROL, AUDIO ») : une cadence par mot, dans l'ordre E, C, A
+  t << "\n" << fRange.paddedRight(' ', 11) << fmtV(id_, s.minValue) << " .. " << fmtV(id_, s.maxValue) << "\n" << fUnit.paddedRight(' ', 11)
+    << (s.unit[0] ? juce::String(s.unit) : juce::String("-")) << "\n" << fDefault.paddedRight(' ', 11) << fmtV(id_, s.defaultValue);
+  // rang 6 : automation et MIDI
+  t2 << "automation " << (s.automatable ? "yes" : juce::String::fromUTF8("no (structural)"));
+  if (isAutonomyArm(id_)) t2 << juce::String::fromUTF8("\nAUTONOMOUS ARMING: never modulatable; the switch-on click counts as authorization");
+  const auto ml = ctx_.proc.midiLearn();
+  for (int cc = 0; cc < 128; ++cc)
+    if (ml.ccToParam[static_cast<size_t>(cc)] == idx(id_)) t2 << "\nMIDI       CC" << cc;
+  if (ctx_.proc.midiLearnTarget() == idx(id_)) t2 << juce::String::fromUTF8("\nMIDI       waiting for a CC…");
+  {  // rang 7 : inspector.cadence (validé : « RATES: CONTROL, AUDIO ») : une cadence par mot, dans l'ordre E, C, A ; chemin
     juce::StringArray rates;
     if (s.rates & kRateEvent) rates.add("EVENT");
     if (s.rates & kRateControl) rates.add("CONTROL");
     if (s.rates & kRateAudio) rates.add("AUDIO");
     const auto head = nomenclatureText("inspector.cadence", nomen::kField, "cadences C A").upToFirstOccurrenceOf(":", true, false);
-    t << "\n" << head << " " << rates.joinIntoString(", ");
+    t2 << "\n" << head << " " << rates.joinIntoString(", ");
   }
-  t << "\nautomation "
-    << (s.automatable ? "yes" : juce::String::fromUTF8("no (structural)"));
-  if (isAutonomyArm(id_)) t << juce::String::fromUTF8("\nAUTONOMOUS ARMING: never modulatable; the switch-on click counts as authorization");
-  const auto ml = ctx_.proc.midiLearn();
-  for (int cc = 0; cc < 128; ++cc)
-    if (ml.ccToParam[static_cast<size_t>(cc)] == idx(id_)) t << "\nMIDI       CC" << cc;
-  if (ctx_.proc.midiLearnTarget() == idx(id_)) t << juce::String::fromUTF8("\nMIDI       waiting for a CC…");
+  t2 << "\npath       " << s.group;
+  // rang 8 : STABLE ID, dernière ligne
+  t2 << "\n" << nomenclatureText("inspector.stableid", nomen::kField, "StableID").paddedRight(' ', 11) << s.stableId;
+  m.tech.setText(t2, juce::dontSendNotification);
+  {
+    const int il = juce::StringArray::fromLines(t).size(), tl = juce::StringArray::fromLines(t2).size();
+    if (il != m.infoLines || tl != m.techLines) {
+      m.infoLines = il;
+      m.techLines = tl;
+      resized();
+    }
+  }
   m.info.setText(t, juce::dontSendNotification);
   // modulations globales de cette destination (retrait par route)
   const auto mm = ctx_.proc.currentMod();
@@ -218,7 +230,8 @@ void InspectorPanel::resized() {
   m.entry.setBounds(row2.removeFromLeft(w3).reduced(1));
   m.learn.setBounds(row2.reduced(1));
   r.removeFromTop(4);
-  m.info.setBounds(r.removeFromTop(196));
+  m.info.setBounds(r.removeFromTop(m.infoLines * 14 + 6));
+  m.tech.setBounds(r.removeFromBottom(m.techLines * 14 + 6));  // rangs 6 à 8, en bas
   m.src.setBounds(r.removeFromTop(28).reduced(0, 2));
   auto r2 = r.removeFromTop(28);
   m.rate.setBounds(r2.removeFromLeft(90).reduced(0, 2));

@@ -23,7 +23,8 @@ modifié ; aucune validation du propriétaire supposée.
 | E-00 | Ce plan ; protocole de E-01 enregistré avant mesure | — | Fait |
 | E-01 | État des lieux mesuré d'ENGINEERING et de l'Inspector, sans changer le rendu ; pièces pour les décisions du propriétaire | ENG-INV, INS-INV (constats) | **Fait sous Linux** : constat ci-dessous ; macOS à confirmer |
 | — | Décisions du propriétaire d'après E-01 | — | **Fait** (2026-11-30, ci-dessous) |
-| E-02 | Inspector : hiérarchie §5.1 (WS-I01, WS-I02, WS-I09) ; deux maquettes pour la petite fenêtre (bande basse, panneau étroit), à soumettre au propriétaire | à enregistrer avant mesure | À faire |
+| E-02 | Inspector : hiérarchie §5.1 | INS-ORD (WS-I01), WS-I02, WS-I07, WS-I09 | **Fait sous Linux** ; macOS et validation du propriétaire à venir |
+| E-02b | Deux maquettes de l'Inspector en petite fenêtre (bande basse, panneau étroit), à composants réels, à soumettre au propriétaire | à enregistrer avant mesure | À faire |
 | E-03 | ENGINEERING sans défilement horizontal (même règle que SOUND DESIGN) ; navigation groupe / outil (WS-E01 à E03, E07, E08) | à enregistrer avant mesure | À faire |
 | E-04 et suivantes | Éléments non R1, outils presque vides (WS-E05), rendu (DB2-14), clavier (EC-31) | à enregistrer avant mesure | À définir |
 
@@ -92,3 +93,22 @@ Les modes compacts (bande, panneau étroit) viennent ensuite, sur maquettes.
 | WS-I07 | Mêmes configurations : PIN, LOCK, DEFAULT, ENTER, LEARN, + MOD visibles, activables et dans les bornes de l'Inspector (inchangé par rapport au constat) | O | AUTO |
 | WS-I09 | Pour un paramètre de chaque unité du registre : les valeurs des lignes BASE, RANGE et DEFAULT sont exactement celles du format de la nomenclature (`displayValue`, unité comprise) ; EFFECTIVE aussi quand le moteur publie une valeur modulée ; sans bloc audio publié, EFFECTIVE affiche NO DATA et jamais une valeur déduite (INV-11) | O | AUTO |
 | — | M1-APPLY, LBL-TABLE, TEL-*, UI04-CLIP et toute la barrière : inchangés, PASS | O | AUTO |
+
+## E-02 — hiérarchie de l'Inspector, résultats Linux
+
+Code : `ui/MainEditor.cpp` (bloc principal : BASE, EFFECTIVE, RANGE, UNIT, DEFAULT ; bloc technique en bas : automation,
+MIDI, cadences, chemin, STABLE ID en dernier). Aucun texte validé modifié (M1-APPLY et LBL-TABLE PASS).
+
+| ID | Résultat |
+|---|---|
+| INS-ORD (WS-I01) | **PASS** : 36 cas, 0 écart |
+| WS-I02 | **PASS** : fin du rang 4 dans la hauteur visible, 36 cas dont 960 × 640 au zoom de 150 % |
+| WS-I07 | **PASS** : six actions visibles et dans les bornes, 36 cas |
+| WS-I09 | **PASS** : 19 paramètres (un par unité et par type) ; EFFECTIVE = NO DATA sans bloc audio 19 / 19 ; EFFECTIVE publié par le moteur lu au format de la nomenclature |
+
+Barrière Linux PASS (184 critères, seul échec AUT-02 connu). Captures : `e02/linux/`.
+
+Écarts déclarés : TEL-AVAIL repérait le texte de l'Inspector par la ligne « path », passée dans le bloc technique ; le
+repérage se fait maintenant par la ligne EFFECTIVE (critère inchangé, règle OD-01). WS-I01 ne vérifie pas les rangs
+« repliables » (6 à 8) en mode compact : ces modes n'existent pas encore (E-02b). Les colonnes du texte ne sont pas
+alignées (police proportionnelle) : état antérieur, non traité ici.

@@ -1078,6 +1078,7 @@ void testR2DContextAndOrder();
 void testR2DCurveKeyboard();
 void testR2DMountTab();
 void testR2EInventory();
+void testR2EInspectorOrder();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1145,6 +1146,7 @@ int main(int argc, char** argv) {
   testR2DContextAndOrder();
   testR2DCurveKeyboard();
   testR2EInventory();
+  testR2EInspectorOrder();
   testR2DMountTab();
   testR2DTypeChange();
   if (argc > 2) {

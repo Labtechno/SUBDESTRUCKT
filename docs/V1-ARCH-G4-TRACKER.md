@@ -481,7 +481,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    partagée 2 : 1 : 1). **R2-D CLOS par le propriétaire le 2026-11-30** (`D-SOUND-DESIGN/R2-D-CLOSURE-REPORT.md`).
    **R2-E ouvert le 2026-11-30** (`E-ENGINEERING/README.md`) : E-01 fait sous Linux (constats ENG-INV et INS-INV : vue
    plus large que la fenêtre en petite taille, quatre outils presque vides, Inspector à 31 % de la largeur à 960 px et
-   ordre contraire à WS-I01 ; barrière : 180 critères). Suite : décisions du propriétaire, puis E-02. Anciennement : C-06 (ordre de
+   ordre contraire à WS-I01 ; barrière : 180 critères). Décisions du propriétaire prises (largeur tenue dans ENGINEERING ; deux maquettes d'Inspector). **E-02
+   fait sous Linux** (hiérarchie de l'Inspector : INS-ORD, WS-I02, WS-I07, WS-I09 PASS ; barrière : 184 critères). Suite :
+   macOS, maquettes de l'Inspector en petite fenêtre (E-02b), puis E-03. Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).

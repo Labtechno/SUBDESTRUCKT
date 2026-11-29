@@ -367,3 +367,7 @@ wrapper MOUNT-TAB
 wrapper SD-SHARE
 wrapper ENG-INV
 wrapper INS-INV
+wrapper INS-ORD
+wrapper WS-I02
+wrapper WS-I07
+wrapper WS-I09

@@ -14,6 +14,7 @@
 #include "TestKit.h"
 #include "plugin/PluginProcessor.h"
 #include "core/Parameters.h"
+#include "core/ModMatrix.h"
 #include "ui/Components.h"
 #include "ui/DesignTokens.h"
 #include "ui/MainEditor.h"
@@ -239,6 +240,207 @@ void testR2EInventory() {
     tk::result("INS-INV", ok, "[CONSTAT, aucun seuil juge] Inspector, wt.x selectionne : %d configurations (3 fenetres x 3 espaces), %d elements releves ; Inspector au-dela de 25 %% de la largeur de fenetre : %d ; "
                               "actions PIN, LOCK, DEFAULT, ENTER, LEARN, + MOD non trouvees ou non atteignables (cumul) : %d (e01-ins-inventaire.csv)",
                configs, rows, over25, actionsMissing);
+  }
+  rig.configure(1440, 900, true);
+  rig.m->showSpace(0);
+}
+
+// ================================================================ E-02 : hiérarchie de l'Inspector (INS-ORD, WS-I02, WS-I07, WS-I09)
+void testR2EInspectorOrder() {
+  EngRig rig;
+  if (rig.m == nullptr) {
+    for (const char* id : {"INS-ORD", "WS-I02", "WS-I07", "WS-I09"}) tk::result(id, false, "editeur indisponible");
+    return;
+  }
+  auto& in = rig.m->inspector();
+  struct Parts {
+    juce::Label *title = nullptr, *info = nullptr, *tech = nullptr, *mods = nullptr;
+    juce::Component *alias = nullptr, *add = nullptr;
+    std::vector<juce::Label*> labels;
+    std::map<std::string, juce::Component*> actions;
+  };
+  const auto parts = [&in] {
+    Parts p;
+    walkE(in, [&](juce::Component& c) {
+      if (&c == &in || !c.isShowing()) return;
+      if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && c.getParentComponent() == &in) {
+        p.labels.push_back(l);
+        const auto t = l->getText();
+        if (t.contains("EFFECTIVE")) p.info = l;
+        else if (t.contains("STABLE ID")) p.tech = l;
+        else if (t.contains("MODULATION") || t.contains("#") || t.contains("Structural")) p.mods = l;
+        else if (p.title == nullptr) p.title = l;
+      }
+      if (dynamic_cast<BoundControl*>(&c) != nullptr && p.alias == nullptr) p.alias = &c;
+      if (auto* b = dynamic_cast<juce::Button*>(&c)) {
+        for (const char* a : {"PIN", "LOCK", "DEFAULT", "ENTER", "LEARN", "+ MOD"})
+          if (b->getButtonText().containsIgnoreCase(a)) p.actions[a] = b;
+        if (b->getButtonText().containsIgnoreCase("+ MOD")) p.add = b;
+      }
+    });
+    return p;
+  };
+  const auto lineIndex = [](const juce::String& text, const char* key) {
+    const auto lines = juce::StringArray::fromLines(text);
+    for (int i = 0; i < lines.size(); ++i)
+      if (lines[i].startsWithIgnoreCase(key)) return i;
+    return -1;
+  };
+  const auto yOf = [&in](juce::Component* c) { return in.getLocalArea(c, c->getLocalBounds()); };
+  // un lien de modulation global vers wt.x, posé une fois
+  const auto addRoute = [&rig] {
+    ModRoute r;
+    r.source = ModSource::Lfo1;
+    r.dest = ParamId::WtX;
+    r.depth = 0.25f;
+    return rig.p->modAdd(r).ok;
+  };
+  int cases = 0, badOrd = 0, bad2 = 0, bad7 = 0;
+  std::string firstOrd, first2, first7;
+  struct Cfg {
+    int w, h, zoom;
+  };
+  const Cfg cfgs[] = {{1440, 900, 100}, {1180, 760, 100}, {960, 640, 100}, {960, 640, 150}};
+  for (int pass = 0; pass < 3; ++pass) {  // 0 : wt.x sans modulation ; 1 : wt.x avec un lien ; 2 : out.gain
+    if (pass == 1 && !addRoute()) {
+      ++badOrd;
+      firstOrd = "lien de modulation non cree";
+    }
+    const ParamId pid = pass == 2 ? ParamId::OutGain : ParamId::WtX;
+    for (const auto& cf : cfgs)
+      for (int space : {0, 1, 2}) {
+        rig.configure(cf.w, cf.h, true, cf.zoom);
+        rig.m->showSpace(space);
+        rig.m->refreshLayout();
+        in.show(pid);
+        rig.settle();
+        const auto p = parts();
+        ++cases;
+        const std::string where = std::to_string(cf.w) + "x" + std::to_string(cf.h) + " zoom " + std::to_string(cf.zoom) + " espace " + std::to_string(space) + " passe " + std::to_string(pass);
+        std::string why;
+        if (p.title == nullptr || p.info == nullptr || p.tech == nullptr || p.mods == nullptr || p.alias == nullptr || p.add == nullptr) why = "element introuvable";
+        else {
+          const auto it = p.info->getText(), tt = p.tech->getText();
+          const int b = lineIndex(it, "BASE"), e = lineIndex(it, "EFFECTIVE"), rg = lineIndex(it, "RANGE"), un = lineIndex(it, "UNIT"), df = lineIndex(it, "DEFAULT");
+          const int au = lineIndex(tt, "automation"), ra = lineIndex(tt, "RATES"), pa = lineIndex(tt, "path"), sid = lineIndex(tt, "STABLE ID");
+          const int lastTech = juce::StringArray::fromLines(tt).size() - 1;
+          if (!(yOf(p.title).getBottom() <= yOf(p.alias).getY() && yOf(p.alias).getBottom() <= yOf(p.info).getY())) why = "nom, commande, bloc principal";
+          else if (!(b == 0 && e == 1 && rg > e && un == rg + 1 && df == un + 1 && df == juce::StringArray::fromLines(it).size() - 1)) why = "lignes BASE, EFFECTIVE, RANGE, UNIT, DEFAULT";
+          else if (!(yOf(p.info).getBottom() <= yOf(p.add).getY() + 60 && yOf(p.info).getBottom() <= yOf(p.mods).getY() && yOf(p.add).getBottom() <= yOf(p.mods).getY())) why = "bloc des modulations";
+          else if (!(yOf(p.mods).getBottom() <= yOf(p.tech).getY())) why = "bloc technique sous les modulations";
+          else if (!(au == 0 && ra > au && pa == ra + 1 && sid == pa + 1 && sid == lastTech)) why = "lignes automation, RATES, path, STABLE ID";
+          else {
+            for (auto* l : p.labels)
+              if (l != p.tech && yOf(l).getY() > yOf(p.tech).getY()) why = "texte sous STABLE ID";
+          }
+          if (cf.zoom == 100 && !why.empty()) {
+            ++badOrd;
+            if (firstOrd.empty()) firstOrd = why + " (" + where + ")";
+          }
+          // WS-I02 : fin du rang 4 dans la hauteur visible
+          const int line = 14, end4 = yOf(p.info).getY() + (df + 1) * line + 6;
+          if (end4 > in.getHeight() || yOf(p.info).getBottom() > in.getHeight()) {
+            ++bad2;
+            if (first2.empty()) first2 = where + " : fin du rang 4 a " + std::to_string(end4) + " px pour " + std::to_string(in.getHeight());
+          }
+          // WS-I07
+          for (const char* a : {"PIN", "LOCK", "DEFAULT", "ENTER", "LEARN", "+ MOD"}) {
+            auto f = p.actions.find(a);
+            if (f == p.actions.end() || !f->second->isShowing() || !in.getLocalBounds().contains(yOf(f->second)) || yOf(f->second).isEmpty()) {
+              ++bad7;
+              if (first7.empty()) first7 = std::string(a) + " (" + where + ")";
+            }
+          }
+        }
+        if (cf.zoom == 100 && why == "element introuvable") {
+          ++badOrd;
+          if (firstOrd.empty()) firstOrd = why + " (" + where + ")";
+        }
+      }
+  }
+  {
+    const bool ok = cases == 36 && badOrd == 0;
+    TK_CHECK(ok);
+    tk::result("INS-ORD", ok, "Inspector ancre, %d cas (3 fenetres + zoom 150 x 3 espaces x wt.x sans modulation, wt.x avec un lien, out.gain) : ordre nom, commande, BASE, EFFECTIVE, RANGE, UNIT, DEFAULT, "
+                              "modulations, automation, RATES, path, STABLE ID en dernier ; ecarts (zoom 100) %d%s%s",
+               cases, badOrd, firstOrd.empty() ? "" : " ; premier : ", firstOrd.c_str());
+    const bool ok2 = cases == 36 && bad2 == 0;
+    TK_CHECK(ok2);
+    tk::result("WS-I02", ok2, "fin du rang 4 (ligne DEFAULT) dans la hauteur visible de l'Inspector, %d cas dont 960x640 au zoom 150 : ecarts %d%s%s", cases, bad2, first2.empty() ? "" : " ; premier : ",
+               first2.c_str());
+    const bool ok7 = cases == 36 && bad7 == 0;
+    TK_CHECK(ok7);
+    tk::result("WS-I07", ok7, "PIN, LOCK, DEFAULT, ENTER, LEARN, + MOD visibles et dans les bornes de l'Inspector, %d cas : ecarts %d%s%s", cases, bad7, first7.empty() ? "" : " ; premier : ", first7.c_str());
+  }
+  // ---- WS-I09 : formats de valeur
+  {
+    rig.configure(1440, 900, true);
+    rig.m->showSpace(1);
+    std::map<std::string, ParamId> perUnit;
+    for (int i = 0; i < kNumParams; ++i) {
+      const auto& sp = paramSpec(static_cast<ParamId>(i));
+      perUnit.emplace(std::string(sp.unit) + "|" + std::to_string(static_cast<int>(sp.type)), static_cast<ParamId>(i));
+    }
+    int checked = 0, bad = 0, noData = 0;
+    std::string first;
+    const auto value = [&](const juce::String& text, const char* key) {
+      for (const auto& l : juce::StringArray::fromLines(text))
+        if (l.startsWithIgnoreCase(key)) return l.substring(11).trim();
+      return juce::String("?");
+    };
+    for (const auto& [u, pid] : perUnit) {
+      in.show(pid);
+      rig.settle();
+      const auto p = parts();
+      if (p.info == nullptr) {
+        ++bad;
+        continue;
+      }
+      const auto& sp = paramSpec(pid);
+      const auto it = p.info->getText();
+      const float base = rig.p->parameters().base(idx(pid));
+      const bool okB = value(it, "BASE") == juce::String(displayValue(pid, base));
+      const bool okR = value(it, "RANGE") == juce::String(displayValue(pid, sp.minValue)) + " .. " + juce::String(displayValue(pid, sp.maxValue));
+      const bool okD = value(it, "DEFAULT") == juce::String(displayValue(pid, sp.defaultValue));
+      const bool okE = value(it, "EFFECTIVE").startsWith("NO DATA");  // aucun bloc audio publié : jamais de valeur déduite
+      noData += okE ? 1 : 0;
+      ++checked;
+      if (!(okB && okR && okD && okE)) {
+        ++bad;
+        if (first.empty()) first = std::string(sp.stableId) + (okB ? "" : " BASE") + (okR ? "" : " RANGE") + (okD ? "" : " DEFAULT") + (okE ? "" : " EFFECTIVE sans bloc");
+      }
+    }
+    // EFFECTIVE publié par le moteur : wt.x modulé par LFO1 (lien posé plus haut), après des blocs audio
+    in.show(ParamId::WtX);
+    {
+      juce::AudioBuffer<float> buf(2, 256);
+      juce::MidiBuffer midi;
+      for (int i = 0; i < 40; ++i) {
+        buf.clear();
+        rig.p->processBlock(buf, midi);
+      }
+    }
+    rig.settle(10);
+    bool effOk = false, effSeen = false;
+    if (const auto p = parts(); p.info != nullptr) {
+      auto& tel = rig.p->telemetry();
+      const auto shown = value(p.info->getText(), "EFFECTIVE");
+      if (tel.modulated[static_cast<size_t>(idx(ParamId::WtX))].load()) {
+        effSeen = true;
+        // la valeur affichée est au format de la nomenclature : elle se relit par displayValue d'une valeur de la plage
+        const auto v = shown.upToFirstOccurrenceOf("  (", false, false).trim();
+        bool match = false;
+        for (int k = 0; k <= 1000 && !match; ++k) match = v == juce::String(displayValue(ParamId::WtX, static_cast<float>(k) / 1000.0f));
+        effOk = match && shown.contains("engine");
+      }
+    }
+    const bool ok = checked > 0 && bad == 0 && effSeen && effOk;
+    TK_CHECK(ok);
+    tk::result("WS-I09", ok, "formats de valeur de l'Inspector : %d parametres (un par unite et par type du registre) ; BASE, RANGE, DEFAULT differents du format de la nomenclature ou EFFECTIVE deduit sans bloc : %d%s%s ; "
+                             "EFFECTIVE = NO DATA sans bloc audio %d / %d ; EFFECTIVE publie par le moteur (wt.x module) : vu %d, au format %d",
+               checked, bad, first.empty() ? "" : " premier ", first.c_str(), noData, checked, effSeen, effOk);
+  }
+  while (rig.p->undo()) {
   }
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);
