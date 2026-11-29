@@ -12,8 +12,8 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | Étape | Contenu | Critères | État |
 |---|---|---|---|
 | C-00 | Ce plan ; critères de C-01 et C-02 enregistrés avant mesure | — | Fait |
-| C-01 | **PB-02a** : fermeture garantie des gestes du Core (destruction, masquage) | CORE-11 | En cours |
-| C-02 | **PT-01** : prototype géométrique des dispositions (composition PT-06), mesuré sans changer le rendu | PT-01 ; prépare OD-04, CORE-04, CORE-05 | À faire |
+| C-01 | **PB-02a** : fermeture garantie des gestes du Core (destruction, masquage) | CORE-11 | **Fait** (`03a4cc3`) : CORE-11 PASS, PB-02a NON REPRODUIT |
+| C-02 | **PT-01** : prototype géométrique des dispositions (composition PT-06), mesuré sans changer le rendu | PT-01 ; prépare OD-04, CORE-04, CORE-05 | **Fait** : mesures ci-dessous |
 | — | **Décision du propriétaire** : seuils de disposition (OD-04) et seuils candidats du lot, d'après PT-01 | Règle de lot « critères avant mesure » | Après C-02 |
 | C-03 | Composition en miroir dans `PerformanceView`, dispositions par seuils, changement différé pendant un geste | WS-P01 à P06, P08, P09, CORE-04, 05, 07 | — |
 | C-04 | Barre : crête en HUD compact, état d'autonomie, une rangée à 1 440 px | WS-P07, P13, P15 ; EC-25, EC-23 (barre) | — |
@@ -33,3 +33,58 @@ réactivité (R2-G).
 | PB-02b, c, e ; PB-02d | PB-02b, c, e : NON REPRODUIT, sans régression ; PB-02d (enveloppe) : inchangé, REPRODUIT, réservé à R2-D | O | AUTO |
 | UI04-CORE, UI04-UNDO, RS-01, ROB-CONC, AX-03 | Sans régression | O | AUTO |
 | **PT-01** | Prototype géométrique : une fonction pure donne, pour un canvas logique, la disposition (WIDE, STANDARD, COMPACT, CONSTRAINED, seuils candidats du §2.4) et les rectangles de la composition PT-06 (WT, Core et CROSS, FM, HUD, macros, BALANCE, OUTPUT). Mesures publiées pour 960 × 640, 1 080 × 700, 1 280 × 812, 1 440 × 900, 1 920 × 1 200 et 2 560 × 1 600, à 75, 100 et 150 %, Inspector fermé et ancré : côté du pad (px logiques et px écran), gabarit des NEXUS (XL ou S), rangs 4 à 9 présents, aucun chevauchement, aucune cellule sous son gabarit R1, défilement nécessaire ou non. Le prototype ne change aucun rendu de production. **Aucun seuil n'est jugé à cette étape** : les mesures servent à la décision OD-04 | O | AUTO |
+
+## C-01 — PB-02a corrigé (CORE-11)
+
+Un glisser du pad ouvre deux gestes hôte (`cross.fwd`, `cross.rev`). Avant : détruire l'éditeur pendant le glisser les
+laissait ouverts et bloquait l'historique Undo de la session. Maintenant : le destructeur du Core et le changement
+d'espace (`SpaceView::cancelGestures`) les referment. Mesure (Linux) : destruction : 2 débuts, 2 fins, 0 ouvert, édition
+suivante = 1 transaction Undo ; masquage : 0 ouvert dès le masquage, relâchement tardif sans écriture ; modal et
+redimensionnement : geste poursuivi, refermé au relâchement. PB-02a à PB-02e (Core) sont devenus des assertions. PB-02d
+(enveloppe) reste REPRODUIT, réservé à R2-D. `source/` et `plugin/` inchangés.
+
+## C-02 — PT-01 : prototype géométrique (mesures, aucun seuil jugé)
+
+Fonction pure `ui/PerformanceLayout.h` (non câblée : aucun rendu de production ne change). Canvas logique lu sur
+l'éditeur réel (barre de production : deux rangées sous 1 572 px de large, soit 82 px). Mesures complètes :
+[pt01/linux/pt01-dispositions.csv](pt01/linux/pt01-dispositions.csv) (36 configurations × 2 jeux de seuils).
+
+**Plus petit canvas de chaque disposition pour un pad ≥ 300 px** (balayage,
+[pt01-minimums.csv](pt01/linux/pt01-minimums.csv)) :
+
+| Disposition | Contenu | Canvas minimal |
+|---|---|---|
+| WIDE | NEXUS XL, colonne HUD, afficheurs WT et FM | 1 300 × 662 |
+| STANDARD | NEXUS S, colonne HUD, afficheurs WT et FM | 1 108 × 626 |
+| COMPACT | NEXUS S, états sous WT et moniteur sous FM (visibles), libellés d'axe dans la ligne numérique | 814 × 552 |
+| CONSTRAINED | COMPACT à 814 × 552, défilement | en dessous |
+
+**Points de repère** (seuils PT-01, Inspector fermé sauf mention) :
+
+| Fenêtre, zoom | Canvas | Disposition | Pad (px logiques) | Défilement |
+|---|---|---|---|---|
+| 960 × 640, 100 % | 960 × 558 | COMPACT | 306 | non |
+| 1 280 × 812, 100 % | 1 280 × 730 | STANDARD | 404 | non |
+| 1 440 × 900, 100 % | 1 440 × 818 | WIDE | 440 (418 en 0.4.1) | non |
+| 1 440 × 900, 100 %, Inspector ancré | 1 140 × 818 | STANDARD | 332 (376 en 0.4.1) | non |
+| 1 440 × 900, 150 % | 960 × 545 | CONSTRAINED | 300 | oui, 7 px (disparaît si la barre tient sur une rangée : canvas 960 × 570, étape C-04) |
+| 960 × 640, 100 %, Inspector ancré | 660 × 558 | CONSTRAINED | 300 | oui |
+| 1 920 × 1 200, 100 % | 1 920 × 1 156 | WIDE | 830 | non |
+
+Constats :
+
+1. **WS-P02 paraît tenable** : à 960 × 640, tout tient sans défilement, pad de 306 px, moniteur et états visibles (pas
+   seulement repliés). C'est une géométrie calculée, pas encore un rendu : PASS seulement après C-03.
+2. **Les seuils du §2.4 ne conviennent pas à la composition en miroir** : ils ont été calculés pour la disposition
+   0.4.1 (hauteur 812). Avec eux, presque tout tombe en COMPACT (canvas de 818 px de haut à 1 440 × 900, 730 à
+   1 280 × 812). Les seuils PT-01 sont les minimums balayés ci-dessus.
+3. **En COMPACT, le pad n'atteint 300 px que si les libellés d'axe passent dans la ligne numérique** (306 px) ; avec
+   une ligne de libellé séparée, il fait 292 px.
+4. **Inspector ancré sous 1 114 px de canvas** (fenêtre de moins de 1 414 px de large) : COMPACT, puis défilement sous
+   1 114 px de fenêtre. C'est le cas que le tiroir de l'Inspector (OD-05) doit résoudre.
+5. Sur très grand canvas, le pad devient très grand (1 230 px à 2 560 × 1 600) : un plafond du pad est à décider en C-03.
+6. Dans tous les cas mesurés : aucune plaque ni cellule ne se chevauche, aucune cellule sous son gabarit R1, pad ≥ 230 px
+   écran.
+
+Décisions demandées au propriétaire avant C-03 : seuils de disposition (OD-04), libellés d'axe en COMPACT, seuils
+candidats du lot (CORE-04, CORE-05, WS-P07, WS-P13, CORE-09), Inspector en tiroir en PERFORMANCE (OD-05).
