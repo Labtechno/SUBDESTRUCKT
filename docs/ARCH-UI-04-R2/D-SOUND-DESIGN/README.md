@@ -498,3 +498,22 @@ des `HudMountOwner` (image rendue quand l'espace est masqué).
 | MOUNT-REL | Inchangé, étendu de fait aux trois nouveaux porteurs d'image : aucun afficheur d'un espace masqué ne garde d'image ; rendu identique au retour | O | AUTO |
 | EC42-LOCAL | Banc local, cinq alternances, même référence : rapport de SD-2 aux trois zooms après correction, comparé à l'état avant | Constat | AUTO |
 | EC-42 (macOS) | Campagne GC-01 de cinq alternances : SD-2@150 dans le seuil du protocole ; GS-05 (mémoire) sous le seuil de 1,25 | O | AUTO (VM comparative) |
+
+### D-07 — correction d'EC-42 et résultats Linux
+
+Correction (`ui/r2/R2Hud.*`, `ui/CurveEditors.*`, `ui/Components.*`, `ui/SoundDesignView.cpp`) : `paintHudBezel` garde la
+monture en image (même mécanisme que `paintHudMount`) ; l'éditeur d'enveloppe, l'éditeur de courbe à points et
+`OpticalDisplay` rendent leur image quand l'espace est masqué ; la bannière d'une colonne a une largeur paire.
+
+| ID | Résultat (Linux) |
+|---|---|
+| BEZEL-ID | **PASS** : 72 comparaisons, 0 différente aux échelles 1 et 2 ; écart 0 à l'échelle 1,5 |
+| MOUNT-REL | PASS, inchangé. **Limite : ce test ne mesure que l'espace PERFORMANCE** ; pour les trois nouveaux porteurs d'image (dans SOUND DESIGN), la libération passe par le même code mais n'a pas d'essai propre. Le texte « étendu de fait » enregistré plus haut était trop affirmatif |
+| EC42-LOCAL | Sept alternances, même référence (`d07/ec42-local-linux-apres.csv`) : SD-2 × 0,87 à 75 %, × 0,90 à 100 %, × 0,58 à 150 % (avant : × 1,26 ; × 1,23 ; × 1,12) |
+
+Étape intermédiaire consignée : avec l'image gardée seule, SD-2 restait à × 1,31 au zoom de 75 % (dix alternances).
+Cause : à 75 % sur écran Retina, un pixel logique vaut 1,5 pixel physique ; une monture de largeur impaire ne tombe pas
+sur un nombre entier de pixels et l'image gardée est refusée (règle de netteté de C-07). D'où la largeur paire de la
+bannière. Limite : sur un écran non Retina au zoom de 75 %, l'image gardée reste le plus souvent inutilisable.
+
+Barrière Linux PASS (173 critères, seul échec AUT-02 connu). Reste : campagne macOS de cinq alternances (critère EC-42).

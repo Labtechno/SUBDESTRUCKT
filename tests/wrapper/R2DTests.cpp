@@ -21,6 +21,7 @@
 #include "ui/MainEditor.h"
 #include "ui/SoundLayout.h"
 #include "ui/Views.h"
+#include "ui/r2/R2Hud.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -855,4 +856,71 @@ void testR2DConditional() {
   tk::result("SD-COND", ok, "[CONSTAT, aucun seuil juge] %d contextes de SOUND DESIGN, prereglage initial : %d parametres conditionnels distincts masques (visibles seulement apres un changement de type ou de mode), "
                             "dans %d contextes ; pire contexte : %d (%s) ; commandes visibles cumulees %d (d06-sd-cond.csv)",
              contexts, static_cast<int>(hiddenAll.size()), contextsWithHidden, worst, worstCtx.c_str(), visibleTotal);
+}
+
+// ================================================================ D-07 (EC-42) : monture d'éditeur gardée en image (BEZEL-ID)
+void testR2DBezelCache() {
+  const auto render = [](float scale, juce::Rectangle<int> local, const std::function<void(juce::Graphics&)>& paint) {
+    juce::Image img(juce::Image::ARGB, juce::roundToInt(local.getWidth() * scale) + 2, juce::roundToInt(local.getHeight() * scale) + 2, true);
+    juce::Graphics g(img);
+    g.addTransform(juce::AffineTransform::scale(scale));
+    paint(g);
+    return img;
+  };
+  const auto maxDiff = [](const juce::Image& a, const juce::Image& b, int& pixels) {
+    int worst = 0;
+    for (int y = 0; y < a.getHeight(); ++y)
+      for (int x = 0; x < a.getWidth(); ++x) {
+        const auto p = a.getPixelAt(x, y), q = b.getPixelAt(x, y);
+        const int d = std::max({std::abs(p.getRed() - q.getRed()), std::abs(p.getGreen() - q.getGreen()), std::abs(p.getBlue() - q.getBlue()), std::abs(p.getAlpha() - q.getAlpha())});
+        if (d > 0) ++pixels;
+        worst = std::max(worst, d);
+      }
+    return worst;
+  };
+  struct Kind {
+    const char* name;
+    sbd::r2::Domain domain;
+    const char* title;
+    const char* source;
+    sbd::r2::HudNature nature;
+    juce::Rectangle<int> size;
+  };
+  const Kind kinds[] = {{"enveloppe", sbd::r2::Domain::Mod, "ENVELOPE AMP", "DAHDSR (positions = parameter range)", sbd::r2::HudNature::Base, {0, 0, 720, 150}},
+                        {"courbe", sbd::r2::Domain::Mod, "LFO CUSTOM SHAPE", "4 points", sbd::r2::HudNature::Base, {0, 0, 330, 150}},
+                        {"optical", sbd::r2::Domain::Wt, "Z ORDER", "parameters", sbd::r2::HudNature::State, {0, 0, 250, 78}}};
+  int cases = 0, exactBad = 0, exactPixels = 0, fracWorst = 0, hits = 0;
+  std::string first;
+  for (float scale : {1.0f, 2.0f, 1.5f})
+    for (const auto& k : kinds) {
+      sbd::r2::HudMountCache cache;  // un cache par composant, gardé d'une étape à l'autre
+      for (int step = 0; step < 4; ++step) {  // données initiales, titre changé, source changée, taille changée
+        sbd::r2::HudMount m;
+        m.domain = k.domain;
+        m.title = step >= 1 ? juce::String(k.title) + " B" : juce::String(k.title);
+        m.source = step >= 2 ? juce::String("5 points") : juce::String(k.source);
+        m.natures = {k.nature};
+        const auto local = step >= 3 ? k.size.withWidth(k.size.getWidth() - 37).withHeight(k.size.getHeight() - 11) : k.size;
+        const auto direct = render(scale, local, [&](juce::Graphics& g) { sbd::r2::paintHudBezel(g, local, m); });
+        const auto cached1 = render(scale, local, [&](juce::Graphics& g) { sbd::r2::paintHudBezel(g, local, m, &cache); });
+        const auto cached2 = render(scale, local, [&](juce::Graphics& g) { sbd::r2::paintHudBezel(g, local, m, &cache); });  // second rendu : image réutilisée
+        hits += cache.holdsImage() ? 1 : 0;
+        for (const auto* img : {&cached1, &cached2}) {
+          int px = 0;
+          const int worst = maxDiff(direct, *img, px);
+          ++cases;
+          if (scale == 1.5f) fracWorst = std::max(fracWorst, worst);
+          else if (worst != 0) {
+            ++exactBad;
+            exactPixels += px;
+            if (first.empty()) first = std::string(k.name) + " echelle " + std::to_string(static_cast<int>(scale)) + " etape " + std::to_string(step);
+          }
+        }
+      }
+    }
+  const bool ok = cases == 72 && exactBad == 0 && hits > 0;
+  TK_CHECK(ok);
+  tk::result("BEZEL-ID", ok, "monture d'editeur gardee en image contre rendu direct (paintHudBezel) : %d comparaisons (3 montures x 4 etapes x 2 rendus x echelles 1, 2 et 1,5) ; echelles 1 et 2 : "
+                             "comparaisons differentes %d (%d pixels)%s%s ; image effectivement gardee %d fois ; echelle 1,5 (information) : ecart maximal par canal %d sur 255",
+             cases, exactBad, exactPixels, first.empty() ? "" : " premiere ", first.c_str(), hits, fracWorst);
 }

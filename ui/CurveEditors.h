@@ -13,8 +13,10 @@
 
 namespace sbd::ui {
 
-class EnvelopeEditor : public juce::Component, public juce::SettableTooltipClient {
+class EnvelopeEditor : public juce::Component, public juce::SettableTooltipClient, public sbd::r2::HudMountOwner {
  public:
+  void releaseMountCache() override { mount_.release(); }
+  bool holdsMountCache() const override { return mount_.holdsImage(); }
   explicit EnvelopeEditor(UiContext& ctx);
   // ENV-11 (PB-02d) : un glisser ouvre un ou deux gestes hôte ; ils sont refermés au relâchement, à la destruction, au
   // masquage et au changement d'enveloppe (sinon l'hôte garde un geste ouvert et l'Undo de la session se bloque)
@@ -43,12 +45,15 @@ class EnvelopeEditor : public juce::Component, public juce::SettableTooltipClien
   int env_ = 0;
   std::array<std::unique_ptr<ParamLink>, 6> links_;
   int drag_ = -1;
+  sbd::r2::HudMountCache mount_;  // D-07 (EC-42) : monture gardée en image
   juce::Point<float> start_;
   float startNx_ = 0.0f, startNy_ = 0.0f;
 };
 
-class PointCurveEditor : public juce::Component, public juce::SettableTooltipClient {
+class PointCurveEditor : public juce::Component, public juce::SettableTooltipClient, public sbd::r2::HudMountOwner {
  public:
+  void releaseMountCache() override { mount_.release(); }
+  bool holdsMountCache() const override { return mount_.holdsImage(); }
   PointCurveEditor(juce::String title, juce::Colour accent, bool bipolarY);
   void setPoints(int n, const float* x, const float* y);  // sans notification
   std::function<void(int n, const float* x, const float* y)> onCommit;
@@ -66,6 +71,7 @@ class PointCurveEditor : public juce::Component, public juce::SettableTooltipCli
   juce::Colour accent_;
   bool bipolar_;
   int n_ = 2, drag_ = -1;
+  sbd::r2::HudMountCache mount_;  // D-07 (EC-42)
   std::array<float, 8> x_{0.0f, 1.0f}, y_{0.0f, 1.0f};
 };
 

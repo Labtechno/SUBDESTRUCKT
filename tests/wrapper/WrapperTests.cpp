@@ -1073,6 +1073,7 @@ void testR2DPrototype();
 void testR2DThreshold();
 void testR2DLayout();
 void testR2DConditional();
+void testR2DBezelCache();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1136,6 +1137,7 @@ int main(int argc, char** argv) {
   testR2DThreshold();
   testR2DLayout();
   testR2DConditional();
+  testR2DBezelCache();
   testR2DTypeChange();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");

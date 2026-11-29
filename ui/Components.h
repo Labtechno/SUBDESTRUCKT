@@ -547,8 +547,10 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient, p
   bool flat_ = false;
 };
 
-class OpticalDisplay : public juce::Component {
+class OpticalDisplay : public juce::Component, public sbd::r2::HudMountOwner {
  public:
+  void releaseMountCache() override { mount_.release(); }
+  bool holdsMountCache() const override { return mount_.holdsImage(); }
   OpticalDisplay(juce::String title, juce::String tap) : title_(std::move(title)), tap_(std::move(tap)) {}
   // monture HUD R1 à géométrie conservée (DB2-05) : domaine de l'onglet et nature des données
   void setHud(sbd::r2::Domain d, std::vector<sbd::r2::HudNature> n) {
@@ -569,6 +571,7 @@ class OpticalDisplay : public juce::Component {
   juce::String title_, tap_;
   sbd::r2::Domain hudDomain_ = sbd::r2::Domain::Neutral;
   std::vector<sbd::r2::HudNature> hudNatures_{sbd::r2::HudNature::State};
+  sbd::r2::HudMountCache mount_;  // D-07 (EC-42) : monture gardée en image
 };
 
 // ---------------------------------------------------------------- disposition

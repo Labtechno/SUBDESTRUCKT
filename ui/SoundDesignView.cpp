@@ -122,7 +122,10 @@ class ContextColumn : public Plate {
       r.removeFromTop(4);
     }
     if (banner_ && banner_->isVisible()) {
-      banner_->setBounds(r.removeFromTop(bannerH_));
+      // largeur paire : au zoom de 75 % sur écran Retina (1,5 pixel physique par pixel logique), la monture de l'éditeur
+      // tombe sur un nombre entier de pixels et son image gardée peut servir (D-07, EC-42)
+      const auto b = r.removeFromTop(bannerH_);
+      banner_->setBounds(b.withWidth(b.getWidth() & ~1));
       r.removeFromTop(4);
     }
     for (auto& p : panels_) {

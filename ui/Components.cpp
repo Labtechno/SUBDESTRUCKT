@@ -1603,7 +1603,7 @@ void OpticalDisplay::paint(juce::Graphics& g) {
   m.title = title_;
   m.source = tap_;
   m.natures = hudNatures_;
-  sbd::r2::paintHudBezel(g, getLocalBounds(), m);
+  sbd::r2::paintHudBezel(g, getLocalBounds(), m, &mount_);
 }
 
 // ================================================================ ValueField (R2-C, proposé)

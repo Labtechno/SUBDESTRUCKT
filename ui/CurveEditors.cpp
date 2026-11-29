@@ -66,7 +66,7 @@ void EnvelopeEditor::paint(juce::Graphics& g) {
     m.title = juce::String("ENVELOPE ") + names[env_];
     m.source = juce::String::fromUTF8("DAHDSR (positions = parameter range)");
     m.natures = {sbd::r2::HudNature::Base};
-    sbd::r2::paintHudBezel(g, getLocalBounds(), m);
+    sbd::r2::paintHudBezel(g, getLocalBounds(), m, &mount_);
   }
   std::array<juce::Point<float>, 6> p;
   geometry(p);
@@ -153,7 +153,7 @@ void PointCurveEditor::paint(juce::Graphics& g) {
     m.title = title_;
     m.source = juce::String(n_) + " points";
     m.natures = {sbd::r2::HudNature::Base};
-    sbd::r2::paintHudBezel(g, getLocalBounds(), m);
+    sbd::r2::paintHudBezel(g, getLocalBounds(), m, &mount_);
   }
   const auto a = area();
   g.setColour(tok::glassEdge);

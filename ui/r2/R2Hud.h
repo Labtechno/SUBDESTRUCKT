@@ -121,6 +121,7 @@ struct HudMount {
 juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m, HudMountCache* mount = nullptr);
 // monture à géométrie conservée, pour les éditeurs et afficheurs existants : verre et encadrement, titre et nature dans la
 // bande d'en-tête de 14 px du contenu 0.4.1, source alignée à droite ; aucune zone de contenu réduite
-void paintHudBezel(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m);
+// R2-D (D-07, EC-42) : même image gardée que paintHudMount (cadre plat : toujours peint directement)
+void paintHudBezel(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m, HudMountCache* mount = nullptr);
 
 }  // namespace sbd::r2

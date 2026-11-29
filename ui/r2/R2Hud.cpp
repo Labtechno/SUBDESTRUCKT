@@ -741,7 +741,20 @@ juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> loc
   return mount->paint(g, local, key, draw);
 }
 
-void paintHudBezel(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m) {
+namespace {
+void bezelDirect(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m);
+}
+void paintHudBezel(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m, HudMountCache* mount) {
+  if (mount == nullptr || m.flat) return bezelDirect(g, local, m);
+  juce::String key = juce::String("bezel|") + juce::String(static_cast<int>(m.domain)) + (m.demo ? "|d|" : "|-|") + (m.primary ? "p|" : "s|") + m.title + "|" + m.source;
+  for (auto n : m.natures) key << "|" << static_cast<int>(n);
+  mount->paint(g, local, key, [&](juce::Graphics& gg) {
+    bezelDirect(gg, local, m);
+    return local.toFloat();
+  });
+}
+namespace {
+void bezelDirect(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m) {
   auto r = local.toFloat().reduced(1.0f);
   if (m.flat) draw::hudFrameFlat(g, r);
   else draw::hudFrame(g, r, domainColour(m.domain), m.primary);
@@ -774,5 +787,6 @@ void paintHudBezel(juce::Graphics& g, juce::Rectangle<int> local, const HudMount
   g.setColour(t::textMute);
   g.drawText(m.source, head.withTrimmedLeft(x - head.getX()), juce::Justification::centredRight, true);
 }
+}  // namespace
 
 }  // namespace sbd::r2
