@@ -13,7 +13,7 @@ les lots de développement R2-B à R2-H, puis ARCH-UI-05 (Core 3D) et ARCH-UI-06
 | Élément | Valeur |
 |---|---|
 | Branche | `feature/arch-g4-full-development` |
-| Version fonctionnelle de référence | 0.4.1 |
+| Version fonctionnelle de référence | 0.4.1 (DSP verrouillé) ; version du produit 0.5.0 depuis la clôture de R2-B2 (`f4bd475`) |
 | Révision DSP verrouillée | `d2d08ac1bb6ed09ee3ea1b5e5d5d409c41b586af` (invariant : `git diff d2d08ac -- source/` vide) |
 | Build macOS audité physiquement | 0.4.1-b263320802 (Reason 14.1d100, Mac Studio M4 Max) |
 | Revue indépendante Codex | `dbc21c8cb29c28a7d8ab7aea049d72e0ccec28fe`, dossier [`../ARCH-UI-04-DA/`](../ARCH-UI-04-DA/README.md) |

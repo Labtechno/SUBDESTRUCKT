@@ -4,11 +4,11 @@ Transfert du Design System R1 (gelé par la décision AR-15 PASS du 2026-11-28) 
 production. C'est une mission d'intégration, de robustesse, de conformité et de non-régression. Ce n'est ni une mission
 artistique ni une réorganisation spatiale.
 
-**État : R2-B2 en exécution.** B2-03 : **GO technique avec réserves** (DB2-12 : A, puis B par la clause A-4) ;
+**État : R2-B2 clos (GO technique avec réserves, 2026-11-29), version 0.5.0.** B2-03 : **GO technique avec réserves** (DB2-12 : A, puis B par la clause A-4) ;
 B2-04 : **clos, GO technique avec réserves** (2026-11-29 ; [rapport de clôture](B2-04/B2-04-CLOSURE-REPORT.md),
 [mesure CE-B2-09](B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md)). Arbitrages DB2-01 à DB2-16 et amendements CE-B2-01 à
 CE-B2-12 validés (DB2-13 = A, DB2-14 = A ; addendum B2-04-APPLICATION §8). B2-05 (accessibilité, clavier, textes du
-moteur) : **clos, GO technique avec réserves** ([rapport](B2-05/B2-05-REPORT.md)). B2-06 (télémétrie) : **clos, GO technique avec réserves** (DB2-15 = A ; [rapport](B2-06/B2-06-REPORT.md)). B2-07 (performances) : **clos avec réserves** (DB2-16 : pas de M3 accessible ; [rapport](B2-07/B2-07-REPORT.md)). B2-08 (validation finale) : **GO technique avec réserves proposé** pour R2-B2 ([rapport de clôture](B2-08/B2-08-CLOSURE-REPORT.md)), en attente du propriétaire. État détaillé et prochaine action :
+moteur) : **clos, GO technique avec réserves** ([rapport](B2-05/B2-05-REPORT.md)). B2-06 (télémétrie) : **clos, GO technique avec réserves** (DB2-15 = A ; [rapport](B2-06/B2-06-REPORT.md)). B2-07 (performances) : **clos avec réserves** (DB2-16 : pas de M3 accessible ; [rapport](B2-07/B2-07-REPORT.md)). B2-08 (validation finale) : **R2-B2 clos, GO technique avec réserves** (2026-11-29 ; [rapport de clôture](B2-08/B2-08-CLOSURE-REPORT.md)) ; version **0.5.0** (`f4bd475`). État détaillé et prochaine action :
 [tracker §6](../../V1-ARCH-G4-TRACKER.md).
 
 | Document | Contenu |

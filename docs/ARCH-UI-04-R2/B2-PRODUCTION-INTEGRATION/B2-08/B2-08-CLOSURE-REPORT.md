@@ -121,7 +121,8 @@ captures, diagnostics, accord des voix). Les mesures y sont courantes (un bloc a
 ## 8. Version (FIN-VER, DB2-04)
 
 DB2-04 = A : 0.4.1 conservée pendant l'intégration ; le passage à 0.5.0 (OD-17 = A : « première livraison intégrée
-R2-B : 0.5.0 ») est **préparé, pas appliqué**. Il demande l'autorisation du propriétaire.
+R2-B : 0.5.0 ») a été préparé, puis **autorisé par le propriétaire le 2026-11-29 (10 h 48) et appliqué** au commit
+`f4bd475` (deux lignes : `CMakeLists.txt` et `arch-g4.yml`). CI de production 105 SUCCESS : paquet `v0.5.0-b105` construit et vérifié (non publié), découverte VST3 G-20a, pluginval rigueur 10, barrière PASS.
 
 | Fichier | Changement | Effet |
 |---|---|---|
@@ -133,13 +134,10 @@ R2-B : 0.5.0 ») est **préparé, pas appliqué**. Il demande l'autorisation du 
 
 Rien de tout cela n'est une release : aucun tag, aucun paquet publié, aucun merge vers `main`.
 
-## 9. Verdict proposé
+## 9. Verdict (2026-11-29, 10 h 48, « go » du propriétaire)
 
-**R2-B2 : GO technique avec réserves proposé.** La campagne ciblée (run 32) ne confirme pas EC-36 : aucun nouvel
-arbitrage n'est nécessaire. Restent deux décisions du propriétaire :
-
-1. acceptation des réserves du §7, en particulier EC-18 (avant la pré-BETA), EC-35 et la recette physique (avant toute
-   distribution) ;
-2. autorisation, ou non, du passage à 0.5.0 (§8).
+**R2-B2 clos : GO technique avec réserves.** Le propriétaire accepte les réserves du §7, en particulier EC-18 (à corriger
+avant la pré-BETA), EC-35 et la recette physique (avant toute distribution), et autorise le passage à 0.5.0 (§8). La
+campagne ciblée (run 32) ne confirme pas EC-36 : aucun nouvel arbitrage.
 
 Ce verdict n'est ni une validation artistique, ni une certification des performances, ni une autorisation de release.

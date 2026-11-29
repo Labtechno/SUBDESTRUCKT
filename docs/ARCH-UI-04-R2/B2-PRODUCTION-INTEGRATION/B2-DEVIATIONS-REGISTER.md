@@ -273,3 +273,11 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 | EC-26 | Run 31 : ENG-8 en dépassement reproductible (×1,68 à ×1,90), dans la portée de la réserve DB2-14 (clause A-1) |
 | EC-09 | UI-01w inchangé ; tous les onglets sont parcourus par COV-R1 et AX-03 (énumération par le registre de navigation, 276 contextes). Clos |
 | **EC-36** | **Non confirmé** : campagne ciblée run 32 (cinq alternances) : GS-06 NON CONCLUANT, aucun dépassement reproductible (glisser NEXUS ×1,11) ; pas d'arbitrage (clause A-1). Vigilance : mesure physique avant distribution. Ouvert (vigilance) |
+
+## Mise à jour clôture R2-B2 (2026-11-29)
+
+| Écart | État |
+|---|---|
+| **EC-15** | **Clos** : passage à 0.5.0 autorisé par le propriétaire et appliqué (`f4bd475`, DB2-04) |
+| EC-18, EC-35, EC-36, INT-12, EC-26, EC-21, EC-23, EC-25, EC-27, EC-30, EC-13, EC-31 | Réserves acceptées par le propriétaire à la clôture, affectées aux lots (rapport B2-08 §7) |
+| R2-B2 | **Clos : GO technique avec réserves** |
