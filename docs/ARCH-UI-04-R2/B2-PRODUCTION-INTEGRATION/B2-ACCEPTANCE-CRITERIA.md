@@ -168,3 +168,29 @@ redimensionnement pendant un geste), EC-11, EC-29 = A (addendum B2-04-APPLICATIO
 | ENG-TEXT | EC-29 = A : chaque littéral des fichiers du moteur et du processeur qui alimentent l'interface (messages d'état, erreurs, sources d'autorisation, journal TA, états des liaisons) est inventorié (`B2-05-ENGINE-TEXT.csv`) ; affiché par l'interface, il est traduit (aucun mot français selon l'audit M1-APPLY) ; aucun fichier de `source/` ni de `plugin/` modifié | O | AUTO |
 | MICRO-COLON | Aucun littéral anglais de `ui/` ne garde l'espace française avant le deux-points (hors clés de recherche et `DiagnosticEditor`) | O | AUTO |
 | UI04-AUTO, UI04-KEY, UI04-BIND, INT-13 | Sans régression | O | AUTO |
+
+## Addendum B2-06 : intégrité de la télémétrie (2026-11-29, enregistré avant mesure)
+
+Périmètre : [B2-00-DOSSIER.md](B2-00-DOSSIER.md) (B2-06 : EC-01, EC-02, inventaire INV-11, TEL-05), INT-10, CD-01 à
+CD-08, TEL-01, TEL-03, TEL-05, TEL-06 ([R2-TELEMETRY-FEASIBILITY.md](../R2-TELEMETRY-FEASIBILITY.md)). Aucune
+modification de `source/` ni de `plugin/` : toute dérivation est faite côté interface (classe B). Hors périmètre :
+Reactive Signal Flow et modes OFF / REACTIVE / IMMERSIVE (R2-G, OD-07), TEL-04 et TEL-07 à TEL-09 (R2-G), éditeur de
+diagnostic hors produit (`DiagnosticEditor`, jamais créé par le plugin).
+
+Distinction retenue : une **mesure** (crête, oscilloscope, spectre, charge CPU) décrit le signal du dernier bloc ; un
+**état** (valeurs Effective, autorisation, transport, compteurs cumulés) décrit le moteur. Quand aucun bloc audio n'est
+traité, une mesure n'est plus courante et n'est pas montrée comme telle ; un état reste la dernière valeur publiée,
+qui est l'état réel du moteur.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| TEL-INV | INV-11, CD-01, TEL-01, TEL-03 : chaque lecture d'un champ de `Telemetry` dans `ui/` (relevé automatique des fichiers de production) figure dans `B2-06/B2-06-TELEMETRY-INVENTORY.csv` avec sa donnée T-xx, sa classe, son afficheur et la source affichée ; aucune ligne de l'inventaire sans lecture (aucune entrée orpheline dans les deux sens) ; classes A ou B seulement ; aucun accès de l'interface à une donnée C ou D (`testEnvStage`, phase des LFO, `autonomousActive`, `frozen`, accesseurs `test*` du moteur) | O | AUTO + AUDIT |
+| TEL-SRC | CD-01, CD-02, TEL-06 : chaque afficheur de production qui montre une donnée du moteur (HUD PEAK, Autonomy, Diagnostic, oscilloscope, spectre, XY, réseau, ordre Z, barre) affiche une source non vide ; l'oscilloscope, le spectre, l'afficheur PEAK et la crête de la barre nomment le point de prélèvement (sortie finale) ; la source correspond à l'inventaire | O | AUTO |
+| TEL-AVAIL | INT-10 : avant tout bloc audio, et après au moins 1 s sans bloc traité (30 lectures à 30 Hz), la crête (barre et PEAK), l'oscilloscope, le spectre et la charge CPU affichent un état d'indisponibilité explicite, sans valeur numérique, sans trace et sans fréquence d'échantillonnage inventée ; l'Inspector n'affiche pas « non modulé » quand aucun bloc n'a été publié ; dès qu'un bloc est traité, les valeurs reviennent égales à la télémétrie | O | AUTO |
+| TEL-STATES | TEL-05 : transport arrêté, autonomie suspendue et silence en sortie sont affichés sur trois lignes distinctes de l'afficheur Autonomy ; pour les 8 combinaisons (transport arrêté ou non, exécution autorisée ou non, crête nulle ou non), chaque ligne ne dépend que de sa propre donnée (transport : `transportState` ; exécution : autorisation ; sortie : crête mesurée) ; un signal transport arrêté est affiché comme signal | O | AUTO + SUBJ |
+| TEL-PEAK | CD-05 : maintien de crête calculé par l'interface ; la lecture de crête (barre et PEAK) n'est rouge qu'au-delà de 0 dBFS, quel que soit l'état des compteurs de sûreté (ELP compris) | O | AUTO |
+| TEL-CD | CD-03 : aucune primitive de trame, balayage, grain ou rémanence dans les peintres HUD (audit du code ; jugement visuel : propriétaire) ; CD-04 : le Core porte la mention STATIC PREVIEW et l'inventaire ne contient aucune donnée B approximative (aucune mention ESTIMATE requise en B2) ; CD-06 : spectre INDICATIVE avec sa bande, aucune bande affichée quand la fréquence hôte est inconnue ; CD-07 : aucun curseur ni niveau d'étape d'enveloppe dans l'interface ; CD-08 : l'ordre Z signale la restriction inter-domaines non arbitrée quand A et B sont de domaines différents | O | AUTO + AUDIT (+ SUBJ CD-03) |
+| HUD-SRC, HUD-DATA, HUD-REPAINT, EC01-EC02-FIX, EC03-FIX, GC-01 | Sans régression ; aucune invalidation périodique ajoutée par les états d'indisponibilité (repeint seulement au changement d'état) | O | AUTO |
+
+Libellés nouveaux (états d'indisponibilité et de sortie) : hors du référentiel validé ; proposés en B2-06 et soumis à la
+validation du propriétaire, sans être présentés comme validés.
