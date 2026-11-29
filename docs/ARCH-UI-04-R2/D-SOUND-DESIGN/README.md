@@ -463,3 +463,11 @@ ralentissement à 150 % est donc **très probablement réel**, même si le proto
 (garanti juste sous le seuil). Hypothèse non vérifiée : à 150 % la vue est en SOLO et la colonne affichée occupe toute
 la largeur, donc une surface peinte plus grande. À instruire en D-07 (banc local, puis macOS) ; critère à enregistrer
 avant mesure.
+
+## D-07 — EC-42, coût de rendu de SOUND DESIGN à 150 % — protocole de diagnostic enregistré avant mesure
+
+| ID | Mesure | Nature |
+|---|---|---|
+| EC42-DIAG | Banc GC-01 local (Linux, bac à sable bruyant, **non certifiant**), mode rapide, cinq alternances référence (`ff5892a`, avant D-04) / courant : séries GP-01 SD-0, SD-1, SD-2 aux zooms 75, 100, 150 % ; médiane des médianes et rapport. Décomposition de SD-2@150 dans les deux versions : disposition, nombre de commandes visibles dans la fenêtre, surface des afficheurs et de l'éditeur d'enveloppe. But : dire si le surcoût vient d'un contenu plus riche à l'écran (la vue tient désormais dans la fenêtre au lieu de défiler) ou d'un défaut de rendu à corriger | Constat, AUTO + lecture |
+
+Aucun seuil jugé. Si un défaut de rendu est trouvé, son critère de correction sera enregistré avant la mesure suivante.
