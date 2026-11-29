@@ -80,11 +80,16 @@ Constats :
    1 280 × 812). Les seuils PT-01 sont les minimums balayés ci-dessus.
 3. **En COMPACT, le pad n'atteint 300 px que si les libellés d'axe passent dans la ligne numérique** (306 px) ; avec
    une ligne de libellé séparée, il fait 292 px.
-4. **Inspector ancré sous 1 114 px de canvas** (fenêtre de moins de 1 414 px de large) : COMPACT, puis défilement sous
-   1 114 px de fenêtre. C'est le cas que le tiroir de l'Inspector (OD-05) doit résoudre.
+4. **Inspector ancré** (il prend 300 px) : COMPACT sous 1 408 px de largeur de fenêtre, défilement sous 1 114 px. C'est
+   le cas que le tiroir de l'Inspector (OD-05) doit résoudre.
 5. Sur très grand canvas, le pad devient très grand (1 230 px à 2 560 × 1 600) : un plafond du pad est à décider en C-03.
 6. Dans tous les cas mesurés : aucune plaque ni cellule ne se chevauche, aucune cellule sous son gabarit R1, pad ≥ 230 px
    écran.
+
+macOS (preuves run 34, `ffedce2`) : CORE-11 PASS, PB-02a NON REPRODUIT, PT-01 PASS avec des mesures identiques à Linux
+(36 configurations, mêmes minimums) ; barrière PASS, 121 critères, seul échec AUT-02 (connu). GC-01 (deux alternances,
+information) : GS-02, GS-03, GS-05, GS-06 PASS ; GS-01 ÉCHEC v3 sur ENG-1@100, vue que R2-C ne modifie pas (bruit de VM
+déjà constaté, EC-35).
 
 Décisions demandées au propriétaire avant C-03 : seuils de disposition (OD-04), libellés d'axe en COMPACT, seuils
 candidats du lot (CORE-04, CORE-05, WS-P07, WS-P13, CORE-09), Inspector en tiroir en PERFORMANCE (OD-05).
