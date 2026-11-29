@@ -1,0 +1,19 @@
+gc01_absolute v1 ; 1 execution(s) courante(s) ; portee : ESSAI (pas un Mac)
+GS-01-ABS     PASS         GP-01 ENG-0@75                         median mediane des executions 17.259 ms (limite 33.0 ms) [17.26]
+GS-01-ABS     PASS         GP-01 ENG-0@100                        median mediane des executions 18.885 ms (limite 33.0 ms) [18.89]
+GS-01-ABS     PASS         GP-01 ENG-0@150                        median mediane des executions 26.028 ms (limite 33.0 ms) [26.03]
+GS-01-ABS     PASS         GP-01 ENG-3@75                         median mediane des executions 10.918 ms (limite 33.0 ms) [10.92]
+GS-01-ABS     PASS         GP-01 ENG-3@100                        median mediane des executions 12.183 ms (limite 33.0 ms) [12.18]
+GS-01-ABS     PASS         GP-01 ENG-3@150                        median mediane des executions 11.444 ms (limite 33.0 ms) [11.44]
+GS-01-ABS     PASS         GP-01 ENG-8@75                         median mediane des executions 10.362 ms (limite 33.0 ms) [10.36]
+GS-01-ABS     PASS         GP-01 ENG-8@100                        median mediane des executions 10.519 ms (limite 33.0 ms) [10.52]
+GS-01-ABS     PASS         GP-01 ENG-8@150                        median mediane des executions 10.008 ms (limite 33.0 ms) [10.01]
+GS-02         ECHEC        GP-02 PERF-dynamique-total             p95    mediane des executions 15.637 ms (limite 11.1 ms) [15.64]
+GS-06         PASS         GP-07 NEXUS-glisser-traitement+rendu   p95    mediane des executions 1.407 ms (limite 16.7 ms) [1.41]
+GS-06 (info)  INFORMATION  GP-06 1080x700                         p95    mediane des executions 25.052 ms (limite 16.7 ms) [25.05]
+GS-06 (info)  INFORMATION  GP-06 1440x900                         p95    mediane des executions 36.758 ms (limite 16.7 ms) [36.76]
+GS-06 (info)  INFORMATION  GP-06 1920x1200                        p95    mediane des executions 69.273 ms (limite 16.7 ms) [69.27]
+GS-06 (info)  INFORMATION  GP-06 2560x1440                        p95    mediane des executions 78.366 ms (limite 16.7 ms) [78.37]
+SYNTHESE GS-01-ABS : PASS (ESSAI (pas un Mac))
+SYNTHESE GS-02 : ECHEC (ESSAI (pas un Mac))
+SYNTHESE GS-06 : PASS (ESSAI (pas un Mac))

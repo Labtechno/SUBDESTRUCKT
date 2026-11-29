@@ -1057,6 +1057,7 @@ void testCoverageR1();
 void testB205Microcopy();
 void testB205Accessibility();
 void testB206Telemetry();
+void testB207Robustness();
 
 int main(int argc, char** argv) {
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)
@@ -1103,6 +1104,7 @@ int main(int argc, char** argv) {
   testB205Microcopy();
   testB205Accessibility();
   testB206Telemetry();
+  testB207Robustness();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);
