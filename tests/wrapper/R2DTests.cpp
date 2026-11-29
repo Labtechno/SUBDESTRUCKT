@@ -662,8 +662,10 @@ void testR2DTypeChange() {
       });
     return v;
   };
-  std::string csv = "onglet,sous_contexte,parametre,valeur_essayee,commandes_avant,commandes_detruites,commande_modifiee_detruite,focus_clavier_conserve,position_inchangee\n";
+  std::string csv = "onglet,sous_contexte,parametre,valeur_essayee,commandes_avant,commandes_detruites_ou_creees,commande_modifiee_detruite,focus_clavier_conserve,position_inchangee\n";
   int tested = 0, restructuring = 0, selfDestroyed = 0, focusLost = 0, moved = 0, maxDestroyed = 0;
+  int recreated = 0, movedInPanel = 0, focusUnchecked = 0;  // SD-TYPE-K
+  std::string firstK;
   std::string worst;
   for (int tab = 0; tab < rig.m->numTabs(1); ++tab)
     for (int sub = 0; sub < rig.m->numSubContexts(1, tab); ++sub) {
@@ -681,7 +683,7 @@ void testR2DTypeChange() {
       for (ParamId pid : ids) {
         const auto& sp = paramSpec(pid);
         const float orig = rig.p->parameters().base(idx(pid));
-        int worstDestroyed = -1, selfD = 0, focusKept = 1, same = 1, before = 0;
+        int worstDestroyed = -1, selfD = 0, focusKept = 1, same = 1, before = 0, recreatedHere = 0, sameInPanel = 1;
         float tried = orig;
         for (float v = sp.minValue; v <= sp.maxValue + 0.5f; v += 1.0f) {
           if (std::abs(v - orig) < 0.5f) continue;
@@ -696,6 +698,8 @@ void testR2DTypeChange() {
           if (target == nullptr) break;
           auto* view = rig.m->currentView();
           const auto pos0 = view->getLocalArea(tc, tc->getLocalBounds());
+          const auto inPanel0 = tc->getBounds();
+          juce::Component* const parent0 = tc->getParentComponent();
           tc->grabKeyboardFocus();
           const bool hadFocus = juce::Component::getCurrentlyFocusedComponent() == tc;
           target->userSet(v);
@@ -703,6 +707,7 @@ void testR2DTypeChange() {
           const auto c1 = controls();
           int destroyed = 0;
           for (const auto& [c, id] : c0) destroyed += c1.count(c) == 0 ? 1 : 0;
+          for (const auto& [c, id] : c1) destroyed += c0.count(c) == 0 ? 1 : 0;  // D-05 : créées aussi (composition changée)
           juce::Component* tc1 = nullptr;
           for (const auto& [c, id] : c1)
             if (id == idx(pid)) tc1 = c;
@@ -715,6 +720,17 @@ void testR2DTypeChange() {
             auto* fb = dynamic_cast<BoundControl*>(fc);
             focusKept = !hadFocus ? -1 : ((fb != nullptr && fb->boundId() == pid) ? 1 : 0);
             same = (tc1 != nullptr && view->getLocalArea(tc1, tc1->getLocalBounds()) == pos0) ? 1 : 0;
+            sameInPanel = (tc1 != nullptr && tc1->getParentComponent() == parent0 && tc1->getBounds() == inPanel0) ? 1 : 0;
+            // commandes dont le paramètre reste visible mais dont le composant a changé : recréées à tort
+            recreatedHere = 0;
+            for (const auto& [c, id2] : c0) {
+              if (c1.count(c) != 0) continue;
+              for (const auto& [d2, id3] : c1)
+                if (id3 == id2) {
+                  ++recreatedHere;
+                  break;
+                }
+            }
           }
           // retour à la valeur d'origine par le même chemin
           for (const auto& [c, id] : c1)
@@ -732,6 +748,10 @@ void testR2DTypeChange() {
         if (worstDestroyed > 0) {
           ++restructuring;
           selfDestroyed += selfD;
+          recreated += recreatedHere;
+          movedInPanel += sameInPanel ? 0 : 1;
+          focusUnchecked += focusKept < 0 ? 1 : 0;
+          if (firstK.empty() && (selfD != 0 || focusKept == 0 || recreatedHere != 0 || !sameInPanel)) firstK = sp.stableId;
           focusLost += focusKept == 0 ? 1 : 0;
           moved += same ? 0 : 1;
           if (worstDestroyed > maxDestroyed) {
@@ -752,6 +772,11 @@ void testR2DTypeChange() {
   const bool ok = tested > 0;
   TK_CHECK(ok);
   tk::result("SD-TYPE", ok, "[CONSTAT, aucun seuil juge] %d commandes de choix ou d'interrupteur essayees ; changent la composition d'un panneau : %d ; parmi elles : commande modifiee elle-meme detruite %d, "
-                            "focus clavier perdu %d, position changee %d ; pire cas : %d commandes detruites (%s) (d05-sd-type.csv)",
+                            "focus clavier perdu %d, position changee %d ; pire cas : %d commandes detruites ou creees (%s) (d05-sd-type.csv)",
              tested, restructuring, selfDestroyed, focusLost, moved, maxDestroyed, worst.c_str());
+  const bool okK = restructuring > 0 && selfDestroyed == 0 && focusLost == 0 && recreated == 0 && movedInPanel == 0 && focusUnchecked == 0;
+  TK_CHECK(okK);
+  tk::result("SD-TYPE-K", okK, "%d commandes qui changent la composition de leur panneau : commande modifiee detruite %d, focus clavier perdu %d (non verifiable %d), position dans le panneau changee %d, "
+                              "commandes recreees alors que leur parametre reste %d%s%s",
+             restructuring, selfDestroyed, focusLost, focusUnchecked, movedInPanel, recreated, firstK.empty() ? "" : " ; premier : ", firstK.c_str());
 }

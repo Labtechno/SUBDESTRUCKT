@@ -471,7 +471,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    fenêtre ; macOS run 49 ; maquettes validées par le propriétaire ; barrière : 159 critères) ; **D-04 fait sous Linux** (seuil 1 080 px décidé par le propriétaire ; NEED-T en
    trois colonnes, SOLO en dessous ; SD-LAY, WS-S05, S07, S08, SD-FOCUS, SD-SOLO-NAV, SD-RESIZE PASS ; barrière : 168
    critères) ; macOS PASS (run 50), **validé par le propriétaire sur captures macOS** ; EC-42 en vigilance (SD-2@150).
-   Suite : D-05 (WS-S02 pour les changements de type, WS-S03, WS-S04, CD-07, CD-08). Anciennement : C-06 (ordre de
+   **D-05 fait sous Linux** (changements de type : commandes conservées, focus clavier gardé, aucune recomposition
+   pendant un geste ; SD-TYPE-K et SD-TYPE-GEST PASS ; barrière : 171 critères). Suite : macOS, puis D-06 (WS-S01, S03,
+   S04, S09, CD-07, CD-08, EC-24, EC-31). Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).

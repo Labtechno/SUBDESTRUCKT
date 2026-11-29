@@ -14,8 +14,9 @@ macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé)
 | — | Décisions du propriétaire d'après D-02 (répartition par contexte, WS-S08) | — | **Fait** (2026-11-29, ci-dessous) |
 | D-03 | Prototype géométrique de la répartition adaptative (fonction pure, mesurée sans changer le rendu) et maquette pour validation avant tout code de production | SD-PT01, SD-PT01-INV, SD-PT01-NEED | **Fait** (`ff5892a`) : Linux et macOS (run 49) identiques ; maquettes validées par le propriétaire (2026-11-29) |
 | D-04 | Répartition de production : NEED-T en trois colonnes à partir de 1 080 px, SOLO en dessous, colonne en cours choisie par clic, changement différé après le geste | SD-PT02, SD-LAY, WS-S05, S07, S08, SD-FOCUS, SD-SOLO-NAV, SD-RESIZE | **Fait** (`1dcded5`) : macOS PASS (run 50), validé par le propriétaire sur captures macOS (2026-11-29) |
-| D-05 | WS-S02 pour les changements de type et de mode, WS-S03, WS-S04, CD-07, CD-08 : état mesuré, puis corrections | à enregistrer avant mesure | À faire |
-| D-06 et suivantes | Définies après D-05 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
+| D-05 | Changements de type et de mode : commandes conservées, aucune recomposition pendant un geste | SD-TYPE (constat), SD-TYPE-K (WS-S05), SD-TYPE-GEST (WS-S02) | **Fait sous Linux** ; macOS à confirmer |
+| D-06 | WS-S01, WS-S03, WS-S04, WS-S09, CD-07, CD-08 : état mesuré, puis corrections ; EC-24, EC-31 | à enregistrer avant mesure | À faire |
+| D-07 et suivantes | Définies après D-06 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
 
 Hors périmètre : modes de l'Inspector (R2-E), moteur 3D du Core (ARCH-UI-05).
 
@@ -367,3 +368,23 @@ est coupé** (une fin émise pendant le glisser, la suite du mouvement n'écrit 
 (débuts 1, fins 1) et l'Undo reste correct (1 transaction) : ce n'est pas un blocage de l'historique comme PB-02, mais
 une interruption du geste de l'utilisateur, contraire à WS-S02. Le test compare désormais les composants par pointeur
 sûr (une adresse mémoire réutilisée faisait passer à tort une commande recréée pour la même).
+
+### D-05 — correction et résultats Linux
+
+Correction (`ui/Components.*`, `ui/SoundDesignView.cpp`) : `ParamPanel::setGroups` réutilise les commandes dont le
+paramètre reste dans le panneau (même composant, même place, focus conservé) ; il refuse de recomposer tant qu'une
+commande du panneau est en geste (bouton de souris enfoncé ou geste hôte ouvert, molette comprise) et l'appelant
+redemande au rafraîchissement suivant. Une chaîne de traitement (filtre, destructions, sortie) n'est ni recomposée ni
+réordonnée (Pre / Post) pendant un geste sur une de ses commandes. `source/` et `plugin/` inchangés.
+
+| ID | Avant | Après (Linux) |
+|---|---|---|
+| SD-TYPE-K (WS-S05) | 29 commandes sur 29 détruites elles-mêmes, focus clavier perdu 29 fois | **PASS** : 30 commandes qui changent la composition de leur panneau (créations comptées) ; 0 détruite, 0 focus perdu, 0 déplacée dans son panneau, 0 commande recréée alors que son paramètre reste |
+| SD-TYPE-GEST (WS-S02) | geste coupé, panneau recomposé pendant le glisser (2 variantes sur 2) | **PASS** : même composant, composition inchangée pendant le geste, geste poursuivi, recomposition après le relâchement, débuts = fins = 1, 1 transaction Undo (2 variantes) |
+
+Barrière Linux PASS (171 critères, seul échec AUT-02 connu). Pièces : `d05/linux/d05-sd-type-avant.csv`,
+`d05-sd-type-apres.csv`.
+
+Limites déclarées : SD-TYPE-GEST couvre le filtre de la chaîne WT (automation du type pendant un glisser) ; les autres
+panneaux passent par le même code mais n'ont pas chacun leur essai de geste. Après la recomposition, la largeur des
+colonnes peut être recalculée (D-04), toujours hors geste et après le délai.

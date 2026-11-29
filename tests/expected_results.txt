@@ -356,4 +356,5 @@ wrapper WS-S05
 wrapper SD-FOCUS
 wrapper SD-RESIZE
 wrapper SD-TYPE
+wrapper SD-TYPE-K
 wrapper SD-TYPE-GEST

@@ -1881,20 +1881,43 @@ std::unique_ptr<juce::Component> makeControl(UiContext& ctx, ParamId id, Density
   return std::make_unique<ContinuousControl>(ctx, id, Form::Rotary, d);
 }
 
-void ParamPanel::setParams(const std::vector<ParamId>& ids) { setGroups({{juce::String(), ids}}); }
+bool ParamPanel::setParams(const std::vector<ParamId>& ids) { return setGroups({{juce::String(), ids}}); }
 
-void ParamPanel::setGroups(const std::vector<std::pair<juce::String, std::vector<ParamId>>>& groups) {
+bool ParamPanel::inGesture() const {
+  if (isMouseButtonDown(true)) return true;
+  for (const auto& c : controls_)
+    if (auto* cc = dynamic_cast<ContinuousControl*>(c.get()); cc != nullptr && cc->inGesture()) return true;
+  return false;
+}
+
+bool ParamPanel::setGroups(const std::vector<std::pair<juce::String, std::vector<ParamId>>>& groups) {
   bool same = groups.size() == groups_.size();
   for (size_t k = 0; same && k < groups.size(); ++k) same = groups[k].first == groups_[k].first && groups[k].second == groups_[k].second;
-  if (same) return;
+  if (same) return true;
+  if (inGesture()) return false;  // WS-S02 : aucune recomposition pendant un geste
   groups_ = groups;
+  // WS-S05 : les commandes dont le paramètre reste sont réutilisées (même composant) ; seules celles qui quittent le
+  // panneau sont détruites, seules celles qui arrivent sont créées
+  auto old = std::move(controls_);
   controls_.clear();
   for (const auto& gr : groups_)
     for (auto id : gr.second) {
-      controls_.push_back(makeControl(ctx_, id, density_));
-      addAndMakeVisible(*controls_.back());
+      std::unique_ptr<juce::Component> c;
+      for (auto& o : old)
+        if (o != nullptr)
+          if (auto* b = asBound(o.get()); b != nullptr && b->boundId() == id) {
+            c = std::move(o);
+            break;
+          }
+      if (c == nullptr) {
+        c = makeControl(ctx_, id, density_);
+        addAndMakeVisible(*c);
+      }
+      controls_.push_back(std::move(c));
     }
+  old.clear();
   resized();
+  return true;
 }
 
 int ParamPanel::layout(int width, bool apply) {

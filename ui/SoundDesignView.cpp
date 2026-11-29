@@ -95,9 +95,8 @@ class ContextColumn : public Plate {
     const int t = juce::jlimit(0, static_cast<int>(panels_.size()) - 1, tabs_.current());
     const auto g = fn_(t, pv);
     auto& panel = panels_[static_cast<size_t>(t)]->panel;
-    if (g != last_[static_cast<size_t>(t)]) {
+    if (g != last_[static_cast<size_t>(t)] && panel.setGroups(g)) {  // différée tant qu'une commande du panneau est en geste (WS-S02)
       last_[static_cast<size_t>(t)] = g;
-      panel.setGroups(g);
       relayout = true;
     }
     for (size_t k = 0; k < panels_.size(); ++k) {
@@ -269,6 +268,8 @@ class ChainColumn : public Plate {
     const bool post = pv.flag(static_cast<ParamId>(idx(fBase_) + static_cast<int>(FltOff::Pos)));
     const bool lim = pv.flag(ParamId::OutLimiter);
     if (tf == tf_ && t1 == t1_ && t2 == t2_ && post == post_ && lim == lim_) return false;
+    // WS-S02 : aucune recomposition de la chaîne (ni changement d'ordre Pre / Post) pendant un geste sur une de ses commandes
+    if (filter_.panel.inGesture() || d1_.panel.inGesture() || d2_.panel.inGesture() || out_.panel.inGesture()) return false;
     tf_ = tf, t1_ = t1, t2_ = t2, post_ = post, lim_ = lim;
     filter_.panel.setParams(filterParamsFor(fBase_, tf));
     d1_.panel.setParams(destructionParamsFor(dBase_[0], t1));

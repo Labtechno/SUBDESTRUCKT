@@ -582,8 +582,12 @@ juce::Rectangle<int> preferredCell(ParamId id, Density d);
 class ParamPanel : public juce::Component {
  public:
   ParamPanel(UiContext& ctx, Density d = Density::S) : ctx_(ctx), density_(d) {}
-  void setParams(const std::vector<ParamId>& ids);                 // un groupe sans titre
-  void setGroups(const std::vector<std::pair<juce::String, std::vector<ParamId>>>& groups);
+  // R2-D (D-05, WS-S02, WS-S05) : la recomposition réutilise les commandes dont le paramètre reste (même composant, focus
+  // et position conservés) et elle est refusée tant qu'une commande du panneau est en geste ; retour : vrai si la
+  // composition demandée est en place, faux si elle est différée (l'appelant redemande au rafraîchissement suivant)
+  bool setParams(const std::vector<ParamId>& ids);                 // un groupe sans titre
+  bool setGroups(const std::vector<std::pair<juce::String, std::vector<ParamId>>>& groups);
+  bool inGesture() const;  // bouton de souris enfoncé sur une commande du panneau, ou geste hôte ouvert (molette comprise)
   int preferredHeight(int width) const;
   void resized() override;
   void paint(juce::Graphics&) override;
