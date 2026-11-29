@@ -148,5 +148,7 @@ seul ; aucun écran de production ne l'utilise tant que la capture n'est pas val
 FIELD-01, FIELD-AX, FIELD-FIT et FIELD-CAP PASS ; barrière PASS (125 critères, seul échec AUT-02 connu). Planche :
 [value-field/value-field-proposed-linux.png](value-field/value-field-proposed-linux.png). Largeur minimale LINE du libellé
 le plus long (`Z · CROSS LVL`) : 146 px pour 176 disponibles. Limites déclarées : pas de molette, pas de menu contextuel
-(MIDI Learn et Inspect restent sur le pad, le canal Z et l'Inspector). **Intégration suspendue à la validation de la
-capture par le propriétaire.**
+(MIDI Learn et Inspect restent sur le pad, le canal Z et l'Inspector). macOS (preuves run 36, `2f5bbc7`) : mêmes résultats, barrière PASS.
+
+**Capture macOS validée par le propriétaire le 2026-11-29** (« Oui, je valide ») : le VALUE FIELD entre dans le jeu de
+composants pour la ligne numérique du Core ; intégration en C-03.
