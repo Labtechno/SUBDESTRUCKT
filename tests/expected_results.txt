@@ -328,3 +328,4 @@ wrapper BAR-R1
 wrapper WS-P13
 wrapper WS-P15
 wrapper BAR-AUTO
+wrapper INS-DOCK

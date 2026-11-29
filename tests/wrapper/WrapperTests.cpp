@@ -1062,6 +1062,7 @@ void testR2CPerformanceLayout();
 void testR2CValueField();
 void testR2CPerformanceView();
 void testR2CBar();
+void testR2CInspectorDock();
 
 int main(int argc, char** argv) {
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)
@@ -1113,6 +1114,7 @@ int main(int argc, char** argv) {
   testR2CValueField();
   testR2CPerformanceView();
   testR2CBar();
+  testR2CInspectorDock();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

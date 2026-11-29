@@ -295,7 +295,9 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 
 | Écart | État |
 |---|---|
-| **EC-25** | **Levé (Linux)** : la crête de la barre est un afficheur Cybernetic HUD Numeric compact de 44 px (barre sur deux rangées, décision du propriétaire). À confirmer sur macOS et sur capture |
-| **EC-23 (barre)** | **Levé (Linux)** : toutes les cellules de la barre sont en R1 (ActionCell 1 932 / 1 932, DRONE 276 / 276). Restent : ENGINEERING et Inspector (R2-E) |
+| **EC-25** | **Clos** : la crête de la barre est un afficheur Cybernetic HUD Numeric compact de 44 px (barre sur deux rangées, décision du propriétaire) ; macOS PASS (runs 39 et 40) ; validé sur capture le 2026-11-29 |
+| **EC-40** | **Nouveau (performance, GC-01), corrigé, en vigilance** : la barre en R1 a fait apparaître au run 39 des dépassements reproductibles (GS-02 × 2,10 ; GS-06 1 080 × 700 × 1,77 ; ENG-1@75 et ENG-2@75 × 1,6). Correction `c00144e` (rendu de la barre gardé en image, invalidation de la seule lecture de la crête). Campagne run 40 (cinq alternances) : aucun dépassement reproductible, plusieurs séries non concluantes (GS-02 médian × 1,75). Mesure physique requise avant distribution (EC-35) |
+| OD-05 (PERFORMANCE) | Tiroir de l'Inspector **retiré** par le propriétaire (2026-11-29) : Inspector ancré (INS-DOCK) ; mini-Inspector pour les fenêtres de moins de 1 114 px : R2-E |
+| **EC-23 (barre)** | **Levé (Linux et macOS)** : toutes les cellules de la barre sont en R1 (ActionCell 1 932 / 1 932, DRONE 276 / 276). Restent : ENGINEERING et Inspector (R2-E) |
 | WS-P07 | Retiré par le propriétaire (barre sur deux rangées) |
 

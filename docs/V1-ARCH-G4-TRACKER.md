@@ -457,8 +457,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    au référentiel), lecture compacte des états avec « +N » et panneau complet (EC-38), sélecteur du moniteur en liste en
    petite fenêtre (EC-39). **C-03 clos.** **C-04 (barre) fait sous Linux** : décision du propriétaire « deux rangées » (WS-P07 retiré), barre
    entièrement en R1, crête en HUD compact (EC-25), état d'autonomie (rang 3) ; BAR-01, BAR-R1, EC-25, WS-P13, WS-P15,
-   BAR-AUTO PASS, barrière PASS (141 critères) ; macOS et validation sur capture en attente. Suite : C-04b (tiroir de
-   l'Inspector). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
+   BAR-AUTO PASS ; macOS PASS (runs 39 et 40) ; **validé par le propriétaire sur captures** ; EC-40 (coût de rendu de la
+   barre) corrigé, en vigilance. **C-04b** : tiroir de l'Inspector retiré par le propriétaire, Inspector ancré vérifié
+   (INS-DOCK), mini-Inspector en R2-E. Barrière : 142 critères. Suite : C-05 (enveloppe 2D du Core). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).
 

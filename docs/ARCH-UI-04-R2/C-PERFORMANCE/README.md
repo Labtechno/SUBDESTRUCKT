@@ -16,7 +16,8 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | C-02 | **PT-01** : prototype géométrique des dispositions (composition PT-06), mesuré sans changer le rendu | PT-01 ; prépare OD-04, CORE-04, CORE-05 | **Fait** : mesures ci-dessous |
 | — | **Décision du propriétaire** : seuils de disposition (OD-04) et seuils candidats du lot, d'après PT-01 | Règle de lot « critères avant mesure » | **Fait** (2026-11-29, ci-dessous) |
 | C-03 | Composition en miroir dans `PerformanceView`, dispositions par seuils, changement différé pendant un geste | WS-P01 à P06, P08, P09, CORE-04, 05, 07 | **Fait** (`21014e5`, `ea0e354`) : validé par le propriétaire sur captures macOS (run 38) |
-| C-04 | Barre sur deux rangées (décision du 2026-11-29) : cellules R1, crête en HUD compact, état d'autonomie | BAR-01, BAR-R1, BAR-AUTO, WS-P13, P15 ; EC-25, EC-23 (barre) ; WS-P07 retiré | Fait (Linux) ; macOS et validation du propriétaire en attente |
+| C-04 | Barre sur deux rangées (décision du 2026-11-29) : cellules R1, crête en HUD compact, état d'autonomie | BAR-01, BAR-R1, BAR-AUTO, WS-P13, P15 ; EC-25, EC-23 (barre) ; WS-P07 retiré | **Fait** (`06bc547`, `c00144e`) : macOS PASS (runs 39 et 40), validé par le propriétaire sur captures |
+| C-04b | Inspector en PERFORMANCE : tiroir retiré (décision du 2026-11-29), Inspector ancré vérifié ; mini-Inspector en R2-E | INS-DOCK (WS-I06) | Fait (Linux) |
 | C-05 | Enveloppe 2D du Core : axes, statut secondaire, Z au clavier, ligne numérique COMPACT, bandeau CROSS | CORE-01 à 14, WS-P12 ; EC-13 | — |
 | C-06 | Afficheurs ajoutés par PT-06 (position wavetable, réseau FM), ordre de tabulation | AX-02, INV-11, GC-01 | — |
 | C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 | — |
@@ -318,6 +319,12 @@ invalidée ; EC-25 vérifie que ce rendu partiel donne les mêmes pixels qu'un r
 différent). Limite déclarée : après le premier rendu, GP-01 mesure pour la barre le coût d'une copie d'image ; le premier
 rendu complet garde son coût réel. Campagne GC-01 de cinq alternances lancée sur la correction.
 
+**Campagne run 40 (`c00144e`, cinq alternances, VM comparative)** : barrière macOS PASS ; **aucun dépassement
+reproductible** (GS-01 : 0 sur 42 séries, 20 non concluantes ; GS-06 : 0 sur 5 ; GS-02 : non concluant). Ce n'est pas un
+PASS de performance : plusieurs séries restent non concluantes, dont le rafraîchissement dynamique de PERFORMANCE (GS-02,
+rapport médian 1,75, garanti 1,21 ; il était déjà à 1,86 au run 36, avant R2-C) et ENG-1@75 (rapport médian 1,50). Ces
+points restent en vigilance jusqu'à une mesure sur machine physique (EC-35, EC-36).
+
 ### C-04 — validations du propriétaire (2026-11-29, captures macOS du run 39)
 
 Cases à cocher, image des quatre situations de la barre (1 440 px et 960 px, état initial et exécution suspendue) :
@@ -347,6 +354,10 @@ Critère enregistré avant mesure :
 | ID | Critère | Nature | Vérif. |
 |---|---|---|---|
 | INS-DOCK (WS-I06) | PERFORMANCE, Inspector ancré, 100 % : pour une fenêtre de 1 114 à 1 407 px de large et de 640 px de haut ou plus, aucun défilement ; WT X, Y, Z, FM INDEX, FM FDBK, plan XY, canal Z, M1 à M4, BALANCE, OUT GAIN, moniteur et états entiers dans la zone visible ; l'Inspector ne recouvre pas la vue | O | AUTO |
+
+**INS-DOCK : PASS (Linux)** : 24 fenêtres de 1 114 à 1 407 px de large et de 640 à 900 px de haut, Inspector ancré :
+0 défilement, 0 commande hors de la zone visible, 0 recouvrement ; canvas minimal 814 px ; à 1 113 px la vue défile ;
+1 280 × 812 : pad de 466 px Inspector ancré, 404 px Inspector fermé.
 
 ### C-04 — points proposés (détail)
 

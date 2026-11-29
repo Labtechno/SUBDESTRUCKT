@@ -1456,3 +1456,73 @@ void testR2CBar() {
   }
 }
 
+// ================================================================ C-04b : Inspector ancré en PERFORMANCE (INS-DOCK, WS-I06)
+// Critère enregistré avant mesure (C-PERFORMANCE/README.md, « C-04b »). Le tiroir est retiré (décision du 2026-11-29).
+void testR2CInspectorDock() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-04b, Inspector ancre en PERFORMANCE]\n");
+  PerfRig rig;
+  if (!rig.ok()) {
+    tk::result("INS-DOCK", false, "editeur indisponible");
+    return;
+  }
+  auto* m = rig.m;
+  rig.addCarrierSelfLoop();
+  int configs = 0, scroll = 0, hidden = 0, cover = 0, notDocked = 0, minCanvas = 100000;
+  std::string first;
+  for (int w : {1114, 1160, 1200, 1280, 1360, 1407})
+    for (int h : {640, 700, 812, 900}) {
+      rig.configure(w, h, 100, true);
+      ++configs;
+      const std::string cfg = std::to_string(w) + "x" + std::to_string(h);
+      auto& insp = m->inspector();
+      auto& vp = m->viewport();
+      const auto cv = m->logicalCanvas();
+      minCanvas = std::min(minCanvas, cv.x);
+      if (!(insp.isShowing() && insp.getWidth() == tok::inspectorW && cv.x == w - tok::inspectorW)) {
+        ++notDocked;
+        if (first.empty()) first = cfg + " Inspector non ancre";
+      }
+      if (vp.canScrollVertically() || vp.canScrollHorizontally() || rig.probe->perfLayout().disposition == PerfDisposition::Constrained) {
+        ++scroll;
+        if (first.empty()) first = cfg + " defilement";
+      }
+      // zone visible de la vue (canvas logique) et zone de l'Inspector, en coordonnées de l'éditeur
+      const auto visible = juce::Rectangle<int>(0, 0, cv.x, cv.y);
+      const auto inspInEditor = m->getLocalArea(&insp, insp.getLocalBounds());
+      for (const auto& q : rig.probe->perfParts()) {
+        const std::string name(q.name);
+        static const char* wanted[] = {"WT X", "WT Y", "WT Z", "FM INDEX", "FM FDBK", "Z CROSS LVL", "M1", "M2", "M3", "M4", "BALANCE", "OUT GAIN", "Monitor panel", "States display"};
+        bool want = false;
+        for (const char* n : wanted) want = want || name == n;
+        if (!want) continue;
+        if (q.comp == nullptr || !q.comp->isShowing() || !visible.contains(rig.inView(*q.comp))) {
+          ++hidden;
+          if (first.empty()) first = cfg + " hors zone visible : " + name;
+        } else if (m->getLocalArea(q.comp, q.comp->getLocalBounds()).intersects(inspInEditor)) {
+          ++cover;
+          if (first.empty()) first = cfg + " recouvert par l'Inspector : " + name;
+        }
+      }
+      auto& core = rig.probe->perfCore();
+      const auto pad = rig.view->getLocalArea(&core, dynamic_cast<CorePad&>(core).padBox().toNearestInt());
+      if (!visible.contains(pad) || pad.getWidth() < 300) {
+        ++hidden;
+        if (first.empty()) first = cfg + " plan XY";
+      }
+    }
+  // information : juste sous la borne, la vue défile (mini-Inspector prévu en R2-E)
+  rig.configure(1113, 640, 100, true);
+  const bool below = m->viewport().canScrollHorizontally() || m->viewport().canScrollVertically();
+  rig.configure(1280, 812, 100, true);
+  const int padDocked = static_cast<int>(dynamic_cast<CorePad&>(rig.probe->perfCore()).padBox().getWidth() + 0.5f);
+  rig.configure(1280, 812, 100, false);
+  const int padOpen = static_cast<int>(dynamic_cast<CorePad&>(rig.probe->perfCore()).padBox().getWidth() + 0.5f);
+  const bool ok = configs == 24 && scroll == 0 && hidden == 0 && cover == 0 && notDocked == 0 && minCanvas == kPerfThresholdsMirror.compactW;
+  TK_CHECK(ok);
+  tk::result("INS-DOCK", ok,
+             "PERFORMANCE, Inspector ancre, 100 %% : %d fenetres (1114 a 1407 px x 640 a 900 px) : non ancre %d, defilement %d, commandes des rangs 4 a 9, moniteur ou etats hors zone visible "
+             "%d, recouverts par l'Inspector %d%s%s ; canvas minimal %d px ; information : a 1113 px la vue defile %d ; 1280 x 812 : pad %d px Inspector ancre, %d px Inspector ferme",
+             configs, notDocked, scroll, hidden, cover, first.empty() ? "" : " ; premier : ", first.c_str(), minCanvas, below ? 1 : 0, padDocked, padOpen);
+  rig.configure(1440, 900, 100, true);
+}
+
