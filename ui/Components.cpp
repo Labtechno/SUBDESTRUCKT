@@ -378,7 +378,7 @@ void ContinuousControl::layoutNexus() {
   nexus_.bounds = getLocalBounds();
   nexus_.caption = caption_;
   const auto size = nexusSize(density_);
-  const float family = sbd::r2::nexusFamilyLabelPx(size);
+  const float family = critical_ ? std::max(sbd::r2::nexusFamilyLabelPx(size), sbd::r2::tok2::fontCritical) : sbd::r2::nexusFamilyLabelPx(size);
   const float w = static_cast<float>(getWidth()) - 4.0f;
   nexus_.px = tok::fontMicro;
   for (float px = family; px >= tok::fontMicro - 1.0e-3f; px -= 0.5f)
@@ -426,7 +426,7 @@ void ContinuousControl::layoutPlasma() {
       worstText = t;
     }
   }
-  const auto lf = sbd::r2::labelFont(tok::fontLabel);
+  const auto lf = sbd::r2::labelFont(labelSize());
   const float lw = form_ == Form::LinearV ? static_cast<float>(plasma_.tpl.getWidth()) - 2.0f : std::round(static_cast<float>(plasma_.tpl.getWidth()) * 0.30f) - 6.0f;
   const juce::String tplName = plasma_.compact ? "COMPACT 48 x 150" : (form_ == Form::LinearV ? "STANDARD 64 x 180" : "horizontal h44");
   if (worst > vw) {
@@ -463,7 +463,25 @@ juce::StringArray ContinuousControl::plasmaGraduations() const {
   }
   return g;
 }
-float ContinuousControl::labelSize() const { return density_ == Density::XL ? tok::fontTitle : (density_ == Density::Micro ? 10.0f : tok::fontLabel); }
+float ContinuousControl::labelSize() const {
+  const float family = density_ == Density::XL ? tok::fontTitle : (density_ == Density::Micro ? 10.0f : tok::fontLabel);
+  return critical_ ? std::max(family, sbd::r2::tok2::fontCritical) : family;
+}
+void ContinuousControl::setCritical(bool critical) {
+  if (critical_ == critical) return;
+  critical_ = critical;
+  nexus_.bounds = {};  // mise en page à refaire
+  resized();
+  repaint();
+}
+float ContinuousControl::labelPxRequested() const {
+  if (form_ == Form::Rotary) {
+    const float family = sbd::r2::nexusFamilyLabelPx(nexusSize(density_));
+    return critical_ ? std::max(family, sbd::r2::tok2::fontCritical) : family;
+  }
+  return labelSize();
+}
+float ContinuousControl::labelPxUsed() const { return form_ == Form::Rotary ? nexusLabelPx() : labelSize(); }
 
 juce::Rectangle<float> ContinuousControl::labelArea() const {
   if (form_ == Form::Rotary) return getLocalBounds().toFloat().withBottom(knobArea().getY());
@@ -550,6 +568,7 @@ void ContinuousControl::paint(juce::Graphics& g) {
     v.orientation = form_ == Form::LinearV ? sbd::r2::PlasmaOrientation::Vertical : sbd::r2::PlasmaOrientation::Horizontal;
     v.domain = r2Domain(domainOf(id_));
     v.label = caption_;
+    v.labelPx = labelSize();
     v.graduations = plasmaGraduations();
     v.compact = plasma_.compact;
     v.norm = link_.toNorm(shown_);
@@ -1654,13 +1673,15 @@ bool ValueField::textFits() const {
   const auto& s = paramSpec(id_);
   const auto vf = sbd::r2::valueFont(sbd::r2::tok2::fontLabel);
   const float vw = std::max(juce::GlyphArrangement::getStringWidth(vf, displayValue(id_, s.minValue)), juce::GlyphArrangement::getStringWidth(vf, displayValue(id_, s.maxValue)));
-  return juce::GlyphArrangement::getStringWidth(sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true), caption_) <= la.getWidth() && vw <= va.getWidth() - 8.0f;
+  return juce::GlyphArrangement::getStringWidth(sbd::r2::labelFont(labelPx(), true), caption_) <= la.getWidth() && vw <= va.getWidth() - 8.0f;
 }
+float ValueField::labelPx() const { return critical_ ? sbd::r2::tok2::fontCritical : sbd::r2::tok2::fontLabel; }
 
 sbd::r2::FieldView ValueField::view() const {
   sbd::r2::FieldView v;
   v.domain = domain_;
   v.label = caption_;
+  v.labelPx = labelPx();
   v.valueText = valueText();
   v.modulated = modulated_;
   v.entry = entry_ != nullptr;

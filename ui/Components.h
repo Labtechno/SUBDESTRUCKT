@@ -194,6 +194,10 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
   void beginNumericEntry();     // saisie numérique (Entrée, double-clic sur la valeur, menu)
   void resetToDefault();        // reset explicite (double-clic, Alt-clic, Suppr, menu)
+  // repère critique (OD-06, INT-08) : sérigraphie au corps critique (12 px logiques, soit 9 px écran à 75 %)
+  void setCritical(bool critical);
+  float labelPxRequested() const;  // corps demandé pour la sérigraphie
+  float labelPxUsed() const;       // corps réellement transmis au peintre (après la règle d'ajustement)
 
  private:
   friend class NexusAccessibleValue;
@@ -233,6 +237,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   ParamId id_;
   Form form_;
   Density density_;
+  bool critical_ = false;
   ParamLink link_;
   juce::String caption_;
   float shown_ = 0.0f;
@@ -426,6 +431,11 @@ class ValueField : public juce::Component, public juce::SettableTooltipClient, p
   void setReferentialFamily(const char* family) { family_ = family; }
   const char* labelFamily() const override { return family_; }
   juce::String valueText() const { return displayValue(id_, shown_); }
+  void setCritical(bool critical) {  // repère critique (OD-06, INT-08)
+    critical_ = critical;
+    repaint();
+  }
+  float labelPx() const;  // corps transmis au peintre
   juce::Rectangle<float> valueBox() const { return sbd::r2::fieldValueArea(getLocalBounds()); }
   bool inGesture() const { return dragging_; }
   sbd::r2::FieldView view() const;
@@ -453,6 +463,7 @@ class ValueField : public juce::Component, public juce::SettableTooltipClient, p
   juce::String caption_;
   sbd::r2::Domain domain_;
   const char* family_ = "";
+  bool critical_ = false;
   float shown_ = 0.0f, startNorm_ = 0.0f;
   int startY_ = 0;
   bool dragging_ = false, hover_ = false, modulated_ = false;

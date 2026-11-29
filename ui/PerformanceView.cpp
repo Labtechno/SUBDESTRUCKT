@@ -25,6 +25,9 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
         ny_(c, ParamId::CrossRev, nomenclatureCaption(ParamId::CrossRev, "NEXUS S", "Y  FM>WT"), sbd::r2::Domain::Cross),
         nz_(c, ParamId::CrossMaster, nomenclatureCaption(ParamId::CrossMaster, "NEXUS S", "Z  Master"), sbd::r2::Domain::Cross) {
     z_.setCaption("Z  Master");
+    // repères critiques (OD-06, INT-08) : libellés des axes et du niveau CROSS au corps critique
+    for (auto* f : {&nx_, &ny_, &nz_}) f->setCritical(true);
+    z_.setCritical(true);
     nx_.setReferentialFamily("NEXUS S");
     ny_.setReferentialFamily("NEXUS S");
     nz_.setReferentialFamily("NEXUS S");
@@ -84,9 +87,9 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     z_.setBounds(zCell);
     ValueField* f[3] = {&nx_, &ny_, &nz_};
     if (compact) {  // ligne numérique : largeur du libellé de chaque axe plus une part égale du reste (aucun libellé tronqué)
-      const auto font = sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true);
       float lw[3], total = 0.0f;
-      for (int k = 0; k < 3; ++k) total += lw[k] = std::ceil(juce::GlyphArrangement::getStringWidth(font, f[k]->labelShown()));
+      for (int k = 0; k < 3; ++k)
+        total += lw[k] = std::ceil(juce::GlyphArrangement::getStringWidth(sbd::r2::labelFont(f[k]->labelPx(), true), f[k]->labelShown()));
       const float share = (static_cast<float>(strip.getWidth()) - total) / 3.0f;
       float x = static_cast<float>(strip.getX());
       for (int k = 0; k < 3; ++k) {
@@ -314,6 +317,7 @@ class PerformanceView : public SpaceView, public PerfProbe {
     for (int k = 0; k < 4; ++k) {
       macro_[k] = std::make_unique<ContinuousControl>(c, static_cast<ParamId>(idx(ParamId::Macro1) + k), Form::Rotary, Density::S);
       macro_[k]->setCaption("M" + juce::String(k + 1));
+      macro_[k]->setCritical(true);  // repère critique (OD-06, INT-08)
       macroPlate_.addAndMakeVisible(*macro_[k]);
       names_[k].setEditable(false, true);
       names_[k].setFont(uiFont(tok::fontLabel, true));
@@ -337,7 +341,10 @@ class PerformanceView : public SpaceView, public PerfProbe {
     wtPlate_.addAndMakeVisible(wx_);
     wtPlate_.addAndMakeVisible(wy_);
     wtPlate_.addAndMakeVisible(wz_);
-    for (auto* k : {&wxS_, &wyS_, &wzS_}) wtPlate_.addChildComponent(*k);
+    for (auto* k : {&wxS_, &wyS_, &wzS_}) {
+      k->setCritical(true);  // repère critique (OD-06, INT-08)
+      wtPlate_.addChildComponent(*k);
+    }
     wtPlate_.addChildComponent(wtPos_);
     fmPlate_.addChildComponent(fmNet_);
     balPlate_.addChildComponent(balS_);
@@ -409,6 +416,24 @@ class PerformanceView : public SpaceView, public PerfProbe {
   }
   int perfStatesHidden() const override { return auto_.hiddenRows(); }
   juce::Component* perfStatesPanel() override { return statesPanel_.isVisible() ? &statesPanel_ : nullptr; }
+  std::vector<CriticalMark> perfCriticalMarks() override {  // INT-08 : corps lus sur les composants visibles
+    const bool compact = !layout_.hudColumn, xl = layout_.xl;
+    std::vector<CriticalMark> v;
+    const auto cc = [&v](const char* name, const ContinuousControl& c) { v.push_back({name, c.labelPxUsed(), c.labelPxRequested(), true}); };
+    cc("WT X", xl ? wx_ : wxS_);
+    cc("WT Y", xl ? wy_ : wyS_);
+    cc("WT Z", xl ? wz_ : wzS_);
+    cc("Z CROSS LVL", core_.zControl());
+    for (int k = 0; k < 4; ++k) cc(k == 0 ? "M1" : (k == 1 ? "M2" : (k == 2 ? "M3" : "M4")), *macro_[k]);
+    if (compact) {  // libellés d'axe portés par la ligne numérique
+      v.push_back({"Core axis X", core_.field(0).labelPx(), sbd::r2::tok2::fontCritical, true});
+      v.push_back({"Core axis Y", core_.field(1).labelPx(), sbd::r2::tok2::fontCritical, true});
+    } else {
+      v.push_back({"Core axis X", core_.axisFontHeight(), sbd::r2::tok2::fontCritical, true});
+      v.push_back({"Core axis Y", core_.axisFontHeight(), sbd::r2::tok2::fontCritical, true});
+    }
+    return v;
+  }
   std::vector<Part> perfParts() override {
     const bool compact = !layout_.hudColumn, xl = layout_.xl;
     std::vector<Part> v = {{"WT", &wtPlate_},          {"FM", &fmPlate_},           {"Core", &corePlate_},        {"Monitor", &monitorPlate_},

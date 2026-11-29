@@ -671,7 +671,7 @@ void testR2CPerformanceView() {
     // plate-forme : information pour la comparaison Linux / macOS)
     float lw[3] = {0.0f, 0.0f, 0.0f}, margin = 0.0f;
     {
-      const auto f = sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true);
+      const auto f = sbd::r2::labelFont(sbd::r2::tok2::fontCritical, true);
       const char* names[3] = {"X field", "Y field", "Z field"};
       float total = 0.0f;
       for (int k = 0; k < 3; ++k)
@@ -1630,9 +1630,9 @@ void testR2CCore() {
     const bool ok3 = dispBad == 0 && axisBad == 0;
     TK_CHECK(ok3);
     tk::result("CORE-03", ok3,
-               "libelles d'axe : corps %.0f px en WIDE, %.0f px en STANDARD (corps critique 12), entiers et hors du plan ; COMPACT : portes par la ligne numerique au corps %.0f px "
-               "(ecart consigne pour INT-08, non juge) ; ecarts %d",
-               axisH[0], axisH[1], sbd::r2::tok2::fontLabel, axisBad);
+               "libelles d'axe : corps %.0f px en WIDE, %.0f px en STANDARD (corps critique 12), entiers et hors du plan ; COMPACT : portes par la ligne numerique "
+               "(corps mesure par INT-08) ; ecarts %d",
+               axisH[0], axisH[1], axisBad);
     const bool ok12 = effBad == 0;
     TK_CHECK(ok12);
     tk::result("CORE-12", ok12, "point Effective peint seulement si publie, deplace avec la valeur publiee ; cases X et Y a la Base : ecarts %d / 3 dispositions", effBad);
@@ -1974,3 +1974,80 @@ void testR2CMountRelease() {
   rig.configure(1440, 900, 100, true);
 }
 
+
+// ================================================================ C-07 : repères critiques dans la disposition de production (INT-08)
+void testR2CCriticalMarks() {
+  PerfRig rig;
+  if (!rig.ok()) {
+    tk::result("INT-08", false, "editeur indisponible");
+    tk::result("INT-08-R", false, "editeur indisponible");
+    return;
+  }
+  struct Row {
+    std::string name;
+    int disp = 0;
+    float px = 1.0e9f, requested = 0.0f;
+    bool zoomed = true;
+  };
+  std::vector<Row> rows;
+  const auto note = [&rows](const CriticalMark& m, int disp) {
+    for (auto& r : rows)
+      if (r.name == m.name.toStdString() && r.disp == disp) {
+        if (m.px < r.px) {
+          r.px = m.px;
+          r.requested = m.requested;
+        }
+        return;
+      }
+    rows.push_back({m.name.toStdString(), disp, m.px, m.requested, m.zoomed});
+  };
+  int configs = 0;
+  bool seen[3] = {false, false, false};
+  const juce::Point<int> sizes[] = {{2560, 1440}, {1920, 1080}, {1440, 900}, {1280, 800}, {1180, 760}, {1080, 700}, {960, 640}};
+  for (const auto sz : sizes)
+    for (int z : {75, 100, 150})
+      for (bool insp : {false, true}) {
+        rig.configure(sz.x, sz.y, z, insp);
+        const int disp = static_cast<int>(rig.probe->perfLayout().disposition);
+        if (disp > 2) continue;  // CONSTRAINED : défilement, hors critère
+        seen[disp] = true;
+        ++configs;
+        for (const auto& m : rig.probe->perfCriticalMarks()) note(m, disp);
+        for (const auto& m : rig.m->barCriticalMarks()) note(m, disp);
+      }
+  rig.configure(1440, 900, 100, false);
+  static const char* kDisp[] = {"WIDE", "STANDARD", "COMPACT"};
+  int under = 0, reduced = 0;
+  std::string firstUnder, firstReduced, csv = "repere,disposition,corps_px_log,zoome,px_ecran_75,corps_demande,verdict\n";
+  for (const auto& r : rows) {
+    const float screen = r.zoomed ? r.px * 0.75f : r.px;
+    const bool ok = screen >= 9.0f - 1.0e-3f;
+    const bool red = r.px < r.requested - 1.0e-3f;
+    if (!ok) {
+      ++under;
+      if (firstUnder.empty()) firstUnder = r.name + " " + kDisp[r.disp] + " " + juce::String(screen, 2).toStdString() + " px";
+    }
+    if (red) {
+      ++reduced;
+      if (firstReduced.empty()) firstReduced = r.name + " " + kDisp[r.disp];
+    }
+    csv += r.name + "," + kDisp[r.disp] + "," + juce::String(r.px, 2).toStdString() + "," + (r.zoomed ? "oui" : "non") + "," + juce::String(screen, 2).toStdString() + "," +
+           juce::String(r.requested, 2).toStdString() + "," + (ok ? (red ? "PASS (reduit)" : "PASS") : "SOUS 9 PX") + "\n";
+  }
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) {
+    const juce::File d(juce::String::fromUTF8(dir));
+    d.createDirectory();
+    d.getChildFile("c07-int08.csv").replaceWithText(juce::String(csv));
+  }
+  const bool all = seen[0] && seen[1] && seen[2];
+  const bool ok = all && !rows.empty() && under == 0;
+  TK_CHECK(ok);
+  tk::result("INT-08", ok,
+             "reperes critiques mesures dans l'editeur de production : %d configurations (7 tailles x zooms 75, 100, 150 x Inspector), dispositions vues WIDE %d STANDARD %d COMPACT %d ; "
+             "%d mesures (repere x disposition) ; sous 9 px ecran a 75 %% : %d%s%s (c07-int08.csv)",
+             configs, seen[0], seen[1], seen[2], static_cast<int>(rows.size()), under, firstUnder.empty() ? "" : " ; premier : ", firstUnder.c_str());
+  const bool okR = all && reduced == 0;
+  TK_CHECK(okR);
+  tk::result("INT-08-R", okR, "reperes critiques reduits sous le corps demande par la regle d'ajustement : %d%s%s", reduced, firstReduced.empty() ? "" : " ; premier : ",
+             firstReduced.c_str());
+}

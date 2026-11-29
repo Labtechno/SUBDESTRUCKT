@@ -339,3 +339,5 @@ wrapper CORE-13
 wrapper CORE-05
 wrapper MOUNT-ID
 wrapper MOUNT-REL
+wrapper INT-08
+wrapper INT-08-R

@@ -40,6 +40,7 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   bool inspectorOpen() const { return inspectorOpen_; }
   UiContext& context() { return ctx_; }
   juce::Component& panicButton() { return panic_; }
+  std::vector<CriticalMark> barCriticalMarks() const;  // INT-08 : repères critiques visibles de la barre (non zoomée)
   juce::Component& barComponent() { return bar_; }
   HudDisplay& peakDisplay() { return peak_; }          // crête de la barre : Cybernetic HUD Numeric compact (C-04, EC-25)
   HudDisplay& autonomyDisplay() { return autoHud_; }  // état d'autonomie de la barre (C-04, rang 3)

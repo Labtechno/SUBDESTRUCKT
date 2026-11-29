@@ -644,6 +644,24 @@ void MainEditor::refreshBar() {
   }
 }
 
+std::vector<CriticalMark> MainEditor::barCriticalMarks() const {
+  // corps utilisés par les peintres R1 (constantes partagées avec eux) ; la barre n'est pas zoomée
+  namespace r = sbd::r2;
+  std::vector<CriticalMark> v;
+  const auto add = [&v](const char* name, float px, const juce::Component& c) {
+    if (c.isVisible()) v.push_back({name, px, px, false});
+  };
+  add("PANIC", r::kCellDangerLabelPx, panic_);
+  add("PEAK title", r::kHudBarTitlePx, peak_);
+  add("PEAK value", r::kHudBarValuePx, peak_);
+  add("AUTONOMY key", r::kHudRowKeyPx, autoHud_);
+  add("AUTONOMY value", r::kHudRowPrimaryValuePx, autoHud_);
+  add("AUTHORIZE", r::kCellLabelPx, authorize_);
+  add("DRONE", r::kCellLabelPx, drone_);
+  add("DRONE state", r::kCellStatePx, drone_);
+  return v;
+}
+
 void MainEditor::refreshAutonomyDisplay() {
   sbd::r2::DisplayData a;
   a.title = "AUTONOMY";

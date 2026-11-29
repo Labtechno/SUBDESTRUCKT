@@ -183,8 +183,8 @@ juce::Rectangle<float> fieldLabelArea(juce::Rectangle<int> lb) {
   if (fieldStacked(lb)) return {r.getX(), r.getY(), r.getWidth(), va.getY() - r.getY() - 2.0f};
   return {r.getX(), r.getY(), va.getX() - kFieldGap - r.getX(), r.getHeight()};
 }
-float fieldMinWidth(const juce::String& label, bool stacked) {
-  const float lw = std::ceil(draw::textWidth(labelFont(tok2::fontLabel, true), label)) + 4.0f;
+float fieldMinWidth(const juce::String& label, bool stacked, float labelPx) {
+  const float lw = std::ceil(draw::textWidth(labelFont(labelPx > 0.0f ? labelPx : tok2::fontLabel, true), label)) + 4.0f;
   return stacked ? std::max(lw, kFieldWinW + 12.0f) : lw + kFieldGap + kFieldWinW + 1.0f;
 }
 void paintField(juce::Graphics& g, juce::Rectangle<int> lb, const FieldView& v) {
@@ -192,7 +192,7 @@ void paintField(juce::Graphics& g, juce::Rectangle<int> lb, const FieldView& v) 
   const bool stacked = fieldStacked(lb);
   const auto la = fieldLabelArea(lb), va = fieldValueArea(lb);
   // sérigraphie : même corps que le NEXUS S ; jamais d'ellipse
-  draw::fittedText(g, v.label, la, labelFont(tok2::fontLabel, true), v.disabled ? t::textMute : t::text,
+  draw::fittedText(g, v.label, la, labelFont(v.labelPx > 0.0f ? v.labelPx : tok2::fontLabel, true), v.disabled ? t::textMute : t::text,
                    stacked ? juce::Justification::centred : juce::Justification::centredRight, false);
   // fenêtre optique (identique à celle du NEXUS) : carbone, monture, valeur Base ; filet du domaine à gauche
   g.setColour(t::carbon);
@@ -243,7 +243,7 @@ void paintPlasma(juce::Graphics& g, juce::Rectangle<int> lb, const PlasmaView& v
   auto all = lb.toFloat();
 
   // sérigraphie et valeur
-  const auto lf = labelFont(tok2::fontLabel);
+  const auto lf = labelFont(v.labelPx > 0.0f ? v.labelPx : tok2::fontLabel);
   if (V) draw::fittedText(g, v.label, all.withHeight(30.0f).reduced(1.0f, 0.0f), lf, disabled ? t::textMute : t::text, juce::Justification::centred, true);
   else draw::fittedText(g, v.label, all.withWidth(std::round(all.getWidth() * 0.30f)).reduced(3.0f, 0.0f), lf, disabled ? t::textMute : t::text,
                         juce::Justification::centredLeft, true);
@@ -377,8 +377,8 @@ void paintCell(juce::Graphics& g, juce::Rectangle<int> lb, const CellView& v) {
   const auto accent = domainColour(v.domain);
   auto r = lb.toFloat().reduced(3.0f, 4.0f);
   const float travel = pressed ? 1.0f : 0.0f;  // course physique : la face s'enfonce d'un pixel à l'appui
-  const auto lfont = labelFont(tok2::fontLabel, true);
-  const auto sfont = labelFont(9.5f, true);
+  const auto lfont = labelFont(kCellLabelPx, true);
+  const auto sfont = labelFont(kCellStatePx, true);
   const auto label = v.label;
 
   if (disabled) {  // commande indisponible : touche à plat, matière éteinte, hachures, aucun témoin
@@ -500,7 +500,7 @@ void paintCell(juce::Graphics& g, juce::Rectangle<int> lb, const CellView& v) {
       g.drawRoundedRectangle(f.reduced(1.2f), rad - 1.5f, 0.9f);
       g.setColour(juce::Colours::white.withAlpha(pressed ? 0.08f : 0.22f));
       g.drawLine(f.getX() + rad, f.getY() + 0.5f, f.getRight() - rad, f.getY() + 0.5f, 1.0f);
-      g.setFont(labelFont(tok2::fontCritical + 1.0f, true));
+      g.setFont(labelFont(kCellDangerLabelPx, true));
       g.setColour(t::carbon);
       g.drawText(label, key.translated(0.0f, 0.2f), juce::Justification::centred, false);
       break;

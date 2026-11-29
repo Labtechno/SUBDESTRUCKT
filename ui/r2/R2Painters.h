@@ -52,22 +52,27 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> localBounds, const Nexus
 struct FieldView {
   Domain domain = Domain::Neutral;
   juce::String label, valueText;
+  float labelPx = 0.0f;  // 0 = corps des libellés ; repère critique : tok2::fontCritical (OD-06)
   bool modulated = false;
   bool entry = false, disabled = false, hover = false, focus = false, pressed = false;
 };
 bool fieldStacked(juce::Rectangle<int> localBounds);
 juce::Rectangle<float> fieldValueArea(juce::Rectangle<int> localBounds);
 juce::Rectangle<float> fieldLabelArea(juce::Rectangle<int> localBounds);
-float fieldMinWidth(const juce::String& label, bool stacked);  // largeur sans troncature du libellé
+float fieldMinWidth(const juce::String& label, bool stacked, float labelPx = 0.0f);  // largeur sans troncature du libellé
 void paintField(juce::Graphics& g, juce::Rectangle<int> localBounds, const FieldView& v);
 
 // ---------------------------------------------------------------- PLASMA CHANNEL (LAB-A05, LAB-A07.2)
 enum class PlasmaOrientation { Vertical, Horizontal };
 
+// corps des libellés de la NEURAL CELL (valeurs utilisées par le peintre ; INT-08)
+constexpr float kCellLabelPx = tok2::fontLabel, kCellStatePx = 9.5f, kCellDangerLabelPx = tok2::fontCritical + 1.0f;
+
 struct PlasmaView {
   PlasmaOrientation orientation = PlasmaOrientation::Vertical;
   Domain domain = Domain::Neutral;
   juce::String label;
+  float labelPx = 0.0f;  // 0 = corps des libellés ; repère critique : tok2::fontCritical (OD-06)
   juce::StringArray graduations;  // du minimum au maximum, réparties régulièrement
   bool compact = false;           // gabarit vertical COMPACT (choisi par le consommateur, CE-B2-02)
   float norm = 0.0f;

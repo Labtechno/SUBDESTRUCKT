@@ -207,7 +207,7 @@ void paintHud(juce::Graphics& g, const HudView& hv, HudMountCache* mount) {
     return;
   }
   if (hv.variant == HudVariant::Numeric && r.getHeight() < 70.0f) {  // afficheur de barre : titre, valeur, nature, DEMO DATA sur une ligne
-    const auto f = draw::hudTitleFont(9.5f);
+    const auto f = draw::hudTitleFont(kHudBarTitlePx);
     g.setFont(f);
     g.setColour(t::textDim);
     g.drawText(hv.data.title, in.withWidth(48.0f), juce::Justification::centredLeft, false);
@@ -225,7 +225,7 @@ void paintHud(juce::Graphics& g, const HudView& hv, HudMountCache* mount) {
     g.setFont(labelFont(10.0f));
     g.setColour(t::textDim);
     if (hv.data.unit.isNotEmpty()) g.drawText(hv.data.unit, v.removeFromRight(30.0f), juce::Justification::centredLeft, false);  // sans unité (NO DATA) : la valeur prend la place
-    g.setFont(valueFont(17.0f, true));
+    g.setFont(valueFont(kHudBarValuePx, true));
     // B2-06 : une mesure indisponible est un état, pas une mesure (même règle que r1Numeric)
     g.setColour(hv.data.unavailable.isNotEmpty() ? t::textDim : (hv.data.alert ? t::alert : (hv.data.measure ? tok2::measure : t::text)));
     g.drawText(hv.data.value, v, juce::Justification::centredRight, false);
@@ -698,7 +698,7 @@ void r1Rows(juce::Graphics& g, const HudView& hv, const HudRowsLayout& rl) {
   float keyW = r.getWidth() * 0.40f;
   if (rl.compact) {
     keyW = 0.0f;
-    for (size_t i : rl.shown) keyW = std::max(keyW, draw::textWidth(hv.data.rows[i].level == 0 ? draw::hudTitleFont(9.5f) : labelFont(9.5f), hv.data.rows[i].key));
+    for (size_t i : rl.shown) keyW = std::max(keyW, draw::textWidth(hv.data.rows[i].level == 0 ? draw::hudTitleFont(kHudRowKeyPx) : labelFont(9.5f), hv.data.rows[i].key));
     keyW = std::min(keyW + 22.0f, r.getWidth() * 0.60f);
   }
   for (size_t n = 0; n < rl.shown.size(); ++n) {
@@ -713,10 +713,10 @@ void r1Rows(juce::Graphics& g, const HudView& hv, const HudRowsLayout& rl) {
     auto key = line.removeFromLeft(keyW);
     if (row.led >= 0) draw::recessedLed(g, {key.getX() + 5.0f, key.getCentreY()}, 3.0f, row.led, row.colour);
     key.removeFromLeft(16.0f);
-    g.setFont(primary ? draw::hudTitleFont(9.5f) : labelFont(9.5f));
+    g.setFont(primary ? draw::hudTitleFont(kHudRowKeyPx) : labelFont(9.5f));
     g.setColour(primary ? t::textDim : t::textMute);
     g.drawText(row.key, key, juce::Justification::centredLeft, false);
-    g.setFont(valueFont(primary ? 11.0f : 10.0f, primary));
+    g.setFont(valueFont(primary ? kHudRowPrimaryValuePx : 10.0f, primary));
     g.setColour(primary ? (row.colour.isTransparent() ? t::text : row.colour) : t::textDim);
     g.drawText(row.value, line, juce::Justification::centredLeft, true);
     if (!rl.compact || n + 1 < rl.shown.size()) {

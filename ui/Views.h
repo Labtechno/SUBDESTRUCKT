@@ -52,6 +52,13 @@ struct CorePad {
 };
 
 // PERFORMANCE (R2-C, C-03) : accès de test à la disposition réellement appliquée (LAY-GEOM, WS-P04 à WS-P06, WS-P09).
+// repère critique mesuré dans l'éditeur (INT-08, OD-06) : corps transmis au peintre, corps demandé, zoomé ou non
+struct CriticalMark {
+  juce::String name;
+  float px = 0.0f, requested = 0.0f;
+  bool zoomed = true;  // vrai : dans la vue (corps écran = corps x zoom) ; faux : dans la barre (non zoomée)
+};
+
 struct PerfProbe {
   struct Part {
     const char* name;      // nom de la plaque ou de la cellule (ceux de PT-01)
@@ -66,6 +73,7 @@ struct PerfProbe {
   virtual bool perfAxisLabelsFit() const = 0;       // libellés d'axe entiers, hors du plan XY
   virtual int perfTitlesTruncated() const = 0;      // titres de plaque qui ne tiennent pas dans leur bandeau
   virtual int perfStatesHidden() const = 0;         // lignes d'état masquées par l'afficheur de la plaque (indicateur « +N »)
+  virtual std::vector<CriticalMark> perfCriticalMarks() = 0;  // repères critiques visibles dans la disposition courante
   virtual juce::Component* perfStatesPanel() = 0;   // panneau complet des états ouvert en un clic (nullptr : fermé)
 };
 

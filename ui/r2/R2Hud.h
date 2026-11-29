@@ -87,6 +87,9 @@ class HudMountCache {
 void paintHud(juce::Graphics& g, const HudView& v, HudMountCache* mount = nullptr);
 // Afficheur de barre (variante Numeric de moins de 70 px de haut) : largeur de la zone de la valeur, celle du peintre
 // (R2-C, C-04 : vérification que les lectures extrêmes tiennent)
+// corps des repères critiques portés par les afficheurs de barre (OD-06, INT-08) : valeurs utilisées par le peintre
+constexpr float kHudBarTitlePx = 9.5f, kHudBarValuePx = 17.0f;        // afficheur Numeric de barre (PEAK)
+constexpr float kHudRowKeyPx = 9.5f, kHudRowPrimaryValuePx = 11.0f;   // ligne principale d'un afficheur à lignes (état d'autonomie)
 float hudBarValueWidth(juce::Rectangle<int> local, const DisplayData& d);
 
 // ---- lignes d'état et de diagnostic (variantes Autonomy et Diagnostic) : géométrie partagée par le peintre et par les
