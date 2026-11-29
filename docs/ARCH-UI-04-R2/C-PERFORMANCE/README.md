@@ -14,7 +14,7 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | C-00 | Ce plan ; critères de C-01 et C-02 enregistrés avant mesure | — | Fait |
 | C-01 | **PB-02a** : fermeture garantie des gestes du Core (destruction, masquage) | CORE-11 | **Fait** (`03a4cc3`) : CORE-11 PASS, PB-02a NON REPRODUIT |
 | C-02 | **PT-01** : prototype géométrique des dispositions (composition PT-06), mesuré sans changer le rendu | PT-01 ; prépare OD-04, CORE-04, CORE-05 | **Fait** : mesures ci-dessous |
-| — | **Décision du propriétaire** : seuils de disposition (OD-04) et seuils candidats du lot, d'après PT-01 | Règle de lot « critères avant mesure » | Après C-02 |
+| — | **Décision du propriétaire** : seuils de disposition (OD-04) et seuils candidats du lot, d'après PT-01 | Règle de lot « critères avant mesure » | **Fait** (2026-11-29, ci-dessous) |
 | C-03 | Composition en miroir dans `PerformanceView`, dispositions par seuils, changement différé pendant un geste | WS-P01 à P06, P08, P09, CORE-04, 05, 07 | — |
 | C-04 | Barre : crête en HUD compact, état d'autonomie, une rangée à 1 440 px | WS-P07, P13, P15 ; EC-25, EC-23 (barre) | — |
 | C-05 | Enveloppe 2D du Core : axes, statut secondaire, Z au clavier, ligne numérique COMPACT, bandeau CROSS | CORE-01 à 14, WS-P12 ; EC-13 | — |
@@ -96,3 +96,32 @@ lancée** ; si le dépassement est reproductible, il ouvre un écart et un arbit
 
 Décisions demandées au propriétaire avant C-03 : seuils de disposition (OD-04), libellés d'axe en COMPACT, seuils
 candidats du lot (CORE-04, CORE-05, WS-P07, WS-P13, CORE-09), Inspector en tiroir en PERFORMANCE (OD-05).
+
+## Décisions du propriétaire (2026-11-29, après PT-01)
+
+| Sujet | Décision |
+|---|---|
+| Seuils de disposition (OD-04) | **Seuils mesurés par PT-01** : WIDE ≥ 1 300 × 662, STANDARD ≥ 1 108 × 626, COMPACT ≥ 814 × 552 (canvas logique) ; CONSTRAINED en dessous |
+| Libellés d'axe du Core en COMPACT | **À côté des valeurs, dans la ligne numérique sous le pad** (pad de 306 px à 960 × 640) ; WIDE et STANDARD gardent une ligne de libellé |
+| Inspector ouvert sur petite fenêtre (OD-05, PERFORMANCE) | **Tiroir au-dessus du moniteur** : les commandes de jeu restent visibles (WS-I06) |
+| Règles du lot | **Validées** : pad ≥ 300 px en WIDE, STANDARD et COMPACT (CORE-04) ; barre sur une rangée à 1 440 px (WS-P07) ; UNDO et REDO ≥ 50 px (WS-P13) ; Page Haut / Page Bas pour Z (CORE-09) |
+
+CORE-05 (pad ≥ 220 px écran à tout zoom) n'a pas été soumis : il reste un seuil candidat ; mesure PT-01 : 230 px au
+minimum.
+
+## Critères de C-03 (enregistrés avant mesure, 2026-11-29)
+
+C-03 câble la géométrie de PT-01 dans `PerformanceView` (plaques, colonnes, bandeau, gabarit XL ou S, moniteur et états)
+et l'intérieur du Core qui en dépend (pad, canal Z, ligne de libellé, bandeau CROSS ou ligne numérique). Le tiroir de
+l'Inspector, la barre et les afficheurs ajoutés suivent en C-04 à C-06.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| LAY-GEOM | Pour les 36 configurations de PT-01, les bornes réelles des plaques et des commandes de `PerformanceView` sont celles de `computePerfLayout` (seuils OD-04) ; aucun chevauchement ; chaque commande à son gabarit R1 | O | AUTO |
+| WS-P01, WS-P02 | Aucun défilement à 1 440 × 900 et à 960 × 640, 100 %, Inspector fermé (éditeur réel) | O | AUTO |
+| CORE-04 | Pad ≥ 300 px logiques en WIDE, STANDARD et COMPACT, mesuré sur le composant | O | AUTO |
+| WS-P05, CORE-07 | Un redimensionnement ou un zoom pendant un glisser (Core, NEXUS) ne change pas la disposition avant la fin du geste ; elle est appliquée au relâchement | O | AUTO |
+| WS-P06 | Paramètre inspecté et focus clavier conservés au changement de disposition | O | AUTO |
+| WS-P04 | Moniteur ou états repliés : indicateur visible, accès en un clic | O | AUTO |
+| WS-P09, CORE-10 | Rangs 4 à 9 pilotables au clavier dans chaque disposition ; saisie numérique des trois axes du Core, titre accessible = nom hôte | O | AUTO |
+| Non-régression | UI04-COV 703 / 703, UI04-CLIP, UI04-CORE, UI04-UNDO, AX-01, AX-03, NX-08, CORE-11, TEL-*, HUD-* ; COV-R1 : dénominateurs republiés et écarts justifiés (les commandes changent de gabarit selon la disposition) ; GC-01 mesuré, seuils inchangés | O | AUTO |

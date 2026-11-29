@@ -62,8 +62,10 @@
 | OD-11 | B | Unicode vérifié avec repli ASCII | `B1-COMPONENT-LAB/GLYPH-VALIDATION.md` |
 | OD-17 | A | Version 0.5.x par lot livré | Pour les livraisons fonctionnelles seulement ; le Component Lab n'est pas une version ; première livraison intégrée R2-B : 0.5.0 |
 | OD-18 | A | Nomenclature intégrée à R2-B | Application en R2-B2 |
+| OD-04 | Valeurs issues de PT-01 | Seuils de disposition de PERFORMANCE sur le canvas logique : WIDE ≥ 1 300 × 662, STANDARD ≥ 1 108 × 626, COMPACT ≥ 814 × 552, CONSTRAINED en dessous (propriétaire, 2026-11-29) | Composition en miroir PT-06 ; mesures : `C-PERFORMANCE/README.md` ; remplace le §2.4 de la spécification des espaces |
+| OD-05 (PERFORMANCE) | DOCKED + DRAWER | En PERFORMANCE, l'Inspector passe en tiroir au-dessus du moniteur quand la place manque (propriétaire, 2026-11-29) | Les modes des autres espaces (BAND) restent ouverts jusqu'à R2-E |
 
-Restent ouvertes : OD-03, OD-04, OD-05, OD-07, OD-08, OD-09, OD-12 à OD-16 et OD-19.
+Restent ouvertes : OD-03, OD-05 (hors PERFORMANCE), OD-07, OD-08, OD-09, OD-12 à OD-16 et OD-19.
 
 ## 2 ter. Points tranchés par les arbitrages LAB (R2-B1-R1)
 

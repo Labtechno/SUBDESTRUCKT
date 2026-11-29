@@ -390,7 +390,10 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-29 | **Version 0.5.0** (DB2-04, autorisée par le propriétaire) : `CMakeLists.txt`, `arch-g4.yml` | f4bd475 | CI de production 105 SUCCESS (paquet v0.5.0-b105 non publié, G-20a, pluginval 10, barrière PASS) |
 | 2026-11-29 | **R2-B2 clos : GO technique avec réserves** (« go » du propriétaire, réserves acceptées) | 6fbb470 | documentaire |
 | 2026-11-29 | Maquette PT-06 de PERFORMANCE validée par le propriétaire (composition en miroir, PANIC dans la barre, HUD à droite) | 2aedacf | documentaire |
-| 2026-11-29 | **R2-C ouvert** (« go » du propriétaire) : plan, critères CORE-11 et PT-01 enregistrés avant mesure | (ce commit) | documentaire |
+| 2026-11-29 | **R2-C ouvert** (« go » du propriétaire) : plan, critères CORE-11 et PT-01 enregistrés avant mesure | 6fc8468 | documentaire |
+| 2026-11-29 | **R2-C C-01** : PB-02a corrigé (gestes du Core refermés à la destruction et au masquage, CORE-11) | 03a4cc3 | preuves 34 : CORE-11 PASS, PB-02a NON REPRODUIT |
+| 2026-11-29 | **R2-C C-02** : PT-01, prototype géométrique des dispositions (non câblé) ; 960 × 640 : COMPACT sans défilement, pad 306 px | ffedce2 | preuves 34 : PT-01 PASS, mesures macOS = Linux ; barrière PASS (121 critères) |
+| 2026-11-29 | Décisions du propriétaire : **OD-04** (seuils PT-01), libellés d'axe en COMPACT, **OD-05** en PERFORMANCE (tiroir), CORE-04, WS-P07, WS-P13, CORE-09 ; critères de C-03 enregistrés | (ce commit) | documentaire |
 
 ## 6. État de reprise et prochaine action
 Seule synthèse opérationnelle à jour (2026-11-29, B2-05 clos ; B2-06 en cours). Les paragraphes antérieurs de ce suivi sont
@@ -443,8 +446,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 2. Fait : B2-07, partie automatique (campagne finale VM, kit M3, ROB-CONC).
 3. Fait : B2-07 clos avec réserves (DB2-16 : pas de M3).
 4. Fait : B2-08 ; **R2-B2 clos** (GO technique avec réserves) ; version 0.5.0.
-5. **R2-C (PERFORMANCE) en cours** ([plan](ARCH-UI-04-R2/C-PERFORMANCE/README.md)) : C-01 (PB-02a), C-02 (PT-01), puis
-   décision du propriétaire sur les seuils (OD-04). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
+5. **R2-C (PERFORMANCE) en cours** ([plan](ARCH-UI-04-R2/C-PERFORMANCE/README.md)) : C-01 (PB-02a) et C-02 (PT-01) faits,
+   décisions du propriétaire prises (OD-04, OD-05 en PERFORMANCE). **Prochaine étape : C-03** (composition en miroir
+   câblée dans `PerformanceView`, critères enregistrés). À suivre : campagne GC-01 sur ENG-1 (run 35). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).
 
