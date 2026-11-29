@@ -46,8 +46,8 @@ Contrôles du contrôle :
 - **Exemple.** « Etat refuse : etat ecrit par une version plus recente (format 99) : refuse, aucune lecture des formats
   futurs » devient « State rejected: state written by a newer version (format 99): rejected, future formats are never
   read ».
-- **Statut.** Les 164 traductions sont **« appliqué, à confirmer »** par le propriétaire, comme le complément M-1. Chaque
-  ligne est réversible séparément.
+- **Statut.** Les 164 traductions sont **confirmées par le propriétaire** (2026-11-29). Chaque ligne reste réversible
+  séparément.
 - **Limite.** Un nom saisi par l'utilisateur qui contiendrait un fragment français connu (par exemple un preset nommé
   « banque ») serait traduit à l'affichage. La donnée elle-même n'est jamais modifiée.
 
@@ -71,10 +71,10 @@ Contrôles du contrôle :
 - RS-01 couvre NEXUS et PLASMA. Pour le Core et l'enveloppe, PB-02a et PB-02d restent des défauts majeurs, corrigés en
   R2-C et R2-D.
 
-## 6. Proposition de verdict
+## 6. Verdict (2026-11-29, « go » du propriétaire)
 
-**B2-05 : GO technique avec réserves.** La CI macOS confirme tous les critères (production 89, preuves 27, laboratoire 28). Réserves :
+**B2-05 clos : GO technique avec réserves.** La CI macOS confirme tous les critères (production 89, preuves 27, laboratoire 28). Réserves :
 
 - recette VoiceOver ;
 - EC-31 (éditeurs de courbe et de banque sans équivalent clavier) ;
-- confirmation des 164 traductions du moteur par le propriétaire.
+- (levée) traductions du moteur : confirmées par le propriétaire.

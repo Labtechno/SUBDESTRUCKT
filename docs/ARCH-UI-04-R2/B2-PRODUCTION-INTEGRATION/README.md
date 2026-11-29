@@ -8,7 +8,7 @@ artistique ni une réorganisation spatiale.
 B2-04 : **clos, GO technique avec réserves** (2026-11-29 ; [rapport de clôture](B2-04/B2-04-CLOSURE-REPORT.md),
 [mesure CE-B2-09](B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md)). Arbitrages DB2-01 à DB2-14 et amendements CE-B2-01 à
 CE-B2-12 validés (DB2-13 = A, DB2-14 = A ; addendum B2-04-APPLICATION §8). B2-05 (accessibilité, clavier, textes du
-moteur) : critères PASS en local, [rapport](B2-05/B2-05-REPORT.md) ; verdict proposé : GO technique avec réserves. État détaillé et prochaine action :
+moteur) : **clos, GO technique avec réserves** ([rapport](B2-05/B2-05-REPORT.md)). Lot en cours : B2-06 (télémétrie). État détaillé et prochaine action :
 [tracker §6](../../V1-ARCH-G4-TRACKER.md).
 
 | Document | Contenu |

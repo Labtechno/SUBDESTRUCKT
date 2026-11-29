@@ -225,3 +225,11 @@ Rapport : [B2-05/B2-05-REPORT.md](B2-05/B2-05-REPORT.md).
 | **EC-11** | **Levé** : la valeur accessible des NEXUS et PLASMA est le texte de la fenêtre de valeur (format D-5, avec unité) ; AX-01 PASS (703 / 703). Lecture VoiceOver physique : recette |
 | **EC-29** | **Appliqué (A)** : 164 fragments traduits à l'affichage (ENG-TEXT PASS) ; traductions **à confirmer par le propriétaire** ; `source/` et `plugin/` inchangés |
 | **EC-31** | **Nouveau (accessibilité)** : l'éditeur de courbe à points (forme Custom des LFO, courbe des routes) et le dessin de l'éditeur de banque n'ont pas d'équivalent clavier ; les points et la forme ne sont pas des paramètres. Lots : R2-D (LFO), R2-E (routes, banque). Ouvert |
+
+## Mise à jour clôture B2-05 (2026-11-29)
+
+| Écart | État |
+|---|---|
+| **EC-29** | **Clos** : 164 traductions confirmées par le propriétaire ; ENG-TEXT PASS sous macOS |
+| EC-31 | Ouvert (R2-D, R2-E) |
+| B2-05 | **Clos : GO technique avec réserves** (VoiceOver en recette, EC-31) |

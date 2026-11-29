@@ -375,9 +375,10 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-29 | B2-05 : critères enregistrés avant mesure (AX-01, AX-03, AX-MENU, NX-08, RS-01, ENG-TEXT, MICRO-COLON) | e4369df | documentaire |
 | 2026-11-29 | **B2-05 étape 1** : textes du moteur traduits côté interface (EC-29 = A, 164 fragments, `ui/EngineText`), deux-points | accd493 | CI de production 86 SUCCESS ; preuves 26 SUCCESS |
 | 2026-11-29 | **B2-05 étape 2** : valeurs accessibles formatées (EC-11), Maj + F10, Espace / Entrée sur les cellules ; critères AX-01 (703 / 703), AX-03, AX-MENU, NX-08, RS-01 ; rapport B2-05, EC-31 | 14ea274, 593eba9, 1566faa | CI de production 89 SUCCESS (macOS : AX-01, AX-03, AX-MENU, NX-08, RS-01, ENG-TEXT, MICRO-COLON PASS ; 112 critères, barrière PASS) ; preuves 27 SUCCESS ; laboratoire 28 SUCCESS (le run 26 échouait à l'édition de liens : `ui/EngineText.cpp` absent de `lab/CMakeLists.txt`, corrigé par 593eba9 ; fins de ligne CRLF rétablies par 1566faa) |
+| 2026-11-29 | **B2-05 clos : GO technique avec réserves** (« go » du propriétaire) ; 164 traductions du moteur confirmées (EC-29 clos) | (ce commit) | documentaire |
 
 ## 6. État de reprise et prochaine action
-Seule synthèse opérationnelle à jour (2026-11-29, B2-04 clos ; B2-05 mesuré, verdict proposé). Les paragraphes antérieurs de ce suivi sont
+Seule synthèse opérationnelle à jour (2026-11-29, B2-05 clos ; B2-06 en cours). Les paragraphes antérieurs de ce suivi sont
 historiques. Gouvernance : [`PROJECT-GOVERNANCE.md`](PROJECT-GOVERNANCE.md). Norme du lot en cours :
 [`B2-00-ADDENDUM-B2-04-APPLICATION.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04-APPLICATION.md),
 qui complète les addenda B2-00, B2-03 et B2-04.
@@ -394,7 +395,8 @@ s'est arrêtée à `080364b`, dépôt propre. Avant chaque écriture : HEAD dist
 | R2-B2-00 / B2-01 / B2-02 | GO / GO technique / GO technique avec réserves GC-01 |
 | **R2-B2-03** | **GO technique avec réserves** (2026-11-28). Code final `b5552a5` : CI de production 74 SUCCESS ; barrière macOS PASS, 100 critères, AUT-02 connu ; VIS-01 macOS 0 DIFFÉRENTE sur 84 cas, dont 12 HUD « structure identique ». CL-01 à CL-09 satisfaits, CL-08 par DB2-12 |
 | **R2-B2-04** | **Clos : GO technique avec réserves** (2026-11-29 ; [rapport de clôture](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-CLOSURE-REPORT.md)). Étapes : P1 (`aac1d8a`), P2/P3 (`38f1c76`), formats D-5 (`c52b97b`), M-1 (`098c4b9`, corrigé par `880df7b`, complément de 80 littéraux confirmé), mesure CE-B2-09 (`7fc7d6d`), DB2-13 = A (listes Z à 180 px). 2 204 occurrences appliquées sur 2 214 (10 sans élément, EC-27) ; couverture R1 7 638 / 10 816 ([rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md)). Réserves : GS-01 (DB2-14 = A), GS-02 et GS-06 (vigilance, M3), EC-29 (B2-05), EC-30 et blocages résiduels (R2-C à R2-E) |
-| R2-B2-05 à 08 | Accessibilité, télémétrie, performances (dont M3), validation finale ; selon mission |
+| **R2-B2-05** | **Clos : GO technique avec réserves** (2026-11-29 ; [rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-05/B2-05-REPORT.md)) : AX-01 (703 / 703), AX-03, AX-MENU, NX-08, RS-01, ENG-TEXT, MICRO-COLON PASS sous macOS ; réserves : VoiceOver en recette, EC-31 |
+| R2-B2-06 à 08 | Télémétrie (en cours), performances (dont M3), validation finale |
 | R2-C, R2-D, R2-E, R2-F, ARCH-UI-05, ARCH-UI-06 | **Non autorisés** |
 
 **DB2-12 : option B** depuis la clause A-4 (diagnostic mémoire du run 17 : ATTRIBUÉE). Les panneaux pleine page
@@ -420,11 +422,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 
 **Prochaines actions**, dans l'ordre :
 
-1. Fait : B2-04 clos ; B2-05 mesuré (AX-01, AX-03, AX-MENU, NX-08, RS-01, ENG-TEXT, MICRO-COLON PASS en local ;
-   [rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-05/B2-05-REPORT.md)).
-2. Fait : CI macOS de B2-05 (tous les critères PASS). Verdict proposé : **GO technique avec réserves** (VoiceOver en recette, EC-31, traductions du moteur à confirmer).
-3. Attendu du propriétaire : confirmation des 164 traductions des textes du moteur (B2-05-ENGINE-TEXT.csv).
-4. Ensuite B2-06 (télémétrie), puis B2-07 (performances, dont M3 : GS-01-ABS, GS-02, GS-06) et B2-08.
+1. Fait : B2-04 et B2-05 clos (GO technique avec réserves).
+2. B2-06 : télémétrie (fidélité des afficheurs aux données disponibles, INT-10), critères enregistrés avant mesure.
+3. Ensuite B2-07 (performances, dont M3 : GS-01-ABS, GS-02, GS-06) et B2-08 (validation finale).
 
 **Actions du propriétaire** (suggestions, sans urgence) :
 

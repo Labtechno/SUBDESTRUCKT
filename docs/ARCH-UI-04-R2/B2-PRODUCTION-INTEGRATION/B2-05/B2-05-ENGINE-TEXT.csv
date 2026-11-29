@@ -1,169 +1,169 @@
 francais;anglais;statut;origine
-Etat refuse : ;State rejected: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-" ; etats autonomes suspendus jusqu'a la lecture (ou Autoriser)";"; autonomous states suspended until playback (or AUTHORIZE)";appliqué, à confirmer;plugin/PluginProcessor.cpp
-Etat v;State v;appliqué, à confirmer;plugin/PluginProcessor.cpp
- migre et charge; migrated and loaded;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Etat charge;State loaded;appliqué, à confirmer;plugin/PluginProcessor.cpp
-" ; banque absente : ";"; bank missing: ";appliqué, à confirmer;plugin/PluginProcessor.cpp
- (reference conservee, lecture Saw); (reference kept, playing Saw);appliqué, à confirmer;plugin/PluginProcessor.cpp
- refuse : ; rejected: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-geste;gesture;appliqué, à confirmer;plugin/PluginProcessor.cpp
-" ; armements du preset ignores (a rearmer manuellement)";"; preset armings ignored (re-arm manually)";appliqué, à confirmer;plugin/PluginProcessor.cpp
-Sauvegarde refusee : ;Save rejected: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Preset sauvegarde : ;Preset saved: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Transaction appliquee;Transaction applied;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Transaction refusee : ;Transaction rejected: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-topologie;topology;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Modulation ajoutee;Modulation added;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Modulation refusee : ;Modulation rejected: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-matrice : ajout;matrix: add;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Modulation modifiee;Modulation edited;appliqué, à confirmer;plugin/PluginProcessor.cpp
-matrice : modification;matrix: edit;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Modulation retiree;Modulation removed;appliqué, à confirmer;plugin/PluginProcessor.cpp
-matrice : retrait;matrix: removal;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Banque inconnue : ;Unknown bank: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Banque : ;Bank: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-banque absente;bank missing;appliqué, à confirmer;plugin/PluginProcessor.cpp
-banque;bank;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Edition de forme;Shape edit;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Banque enregistree : ;Bank saved: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Enregistrement refuse : ;Save rejected: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Chargement de banque;Bank loading;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Banque exportee : ;Bank exported: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-nom de macro;macro name;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Courbe refusee : ;Curve rejected: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Quality : ;Quality: ;appliqué, à confirmer;plugin/PluginProcessor.cpp
-Capture refusee : etats autonomes suspendus (Autoriser d'abord);Capture rejected: autonomous states suspended (AUTHORIZE first);appliqué, à confirmer;plugin/PluginProcessor.cpp
-Etats autonomes autorises;Autonomous states authorized;appliqué, à confirmer;plugin/PluginProcessor.cpp
-MIDI Learn : CC;MIDI Learn: CC;appliqué, à confirmer;plugin/PluginProcessor.cpp
- supprimee; removed;appliqué, à confirmer;plugin/PluginProcessor.cpp
- n'est pas apprenable (non automatisable ou armement autonome : action explicite); cannot be learned (not automatable, or autonomous arming: explicit action);appliqué, à confirmer;plugin/PluginProcessor.cpp
- (cette CC reste aussi une source de modulation); (this CC also remains a modulation source);appliqué, à confirmer;plugin/PluginProcessor.cpp
+Etat refuse : ;State rejected: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+" ; etats autonomes suspendus jusqu'a la lecture (ou Autoriser)";"; autonomous states suspended until playback (or AUTHORIZE)";appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Etat v;State v;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+ migre et charge; migrated and loaded;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Etat charge;State loaded;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+" ; banque absente : ";"; bank missing: ";appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+ (reference conservee, lecture Saw); (reference kept, playing Saw);appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+ refuse : ; rejected: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+geste;gesture;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+" ; armements du preset ignores (a rearmer manuellement)";"; preset armings ignored (re-arm manually)";appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Sauvegarde refusee : ;Save rejected: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Preset sauvegarde : ;Preset saved: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Transaction appliquee;Transaction applied;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Transaction refusee : ;Transaction rejected: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+topologie;topology;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Modulation ajoutee;Modulation added;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Modulation refusee : ;Modulation rejected: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+matrice : ajout;matrix: add;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Modulation modifiee;Modulation edited;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+matrice : modification;matrix: edit;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Modulation retiree;Modulation removed;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+matrice : retrait;matrix: removal;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Banque inconnue : ;Unknown bank: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Banque : ;Bank: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+banque absente;bank missing;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+banque;bank;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Edition de forme;Shape edit;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Banque enregistree : ;Bank saved: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Enregistrement refuse : ;Save rejected: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Chargement de banque;Bank loading;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Banque exportee : ;Bank exported: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+nom de macro;macro name;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Courbe refusee : ;Curve rejected: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Quality : ;Quality: ;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Capture refusee : etats autonomes suspendus (Autoriser d'abord);Capture rejected: autonomous states suspended (AUTHORIZE first);appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+Etats autonomes autorises;Autonomous states authorized;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+MIDI Learn : CC;MIDI Learn: CC;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+ supprimee; removed;appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+ n'est pas apprenable (non automatisable ou armement autonome : action explicite); cannot be learned (not automatable, or autonomous arming: explicit action);appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
+ (cette CC reste aussi une source de modulation); (this CC also remains a modulation source);appliqué, confirmé le 2026-11-29;plugin/PluginProcessor.cpp
 # SUBDESTRUCKT MIDI Learn (global, hors presets) : <cc> <StableID>\n;;non affiché (en-tête du fichier midi_learn.txt);plugin/PluginProcessor.cpp
-aucune;none;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-instance neuve;new instance;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-explicite;explicit;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-enregistrement;recording;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-rendu hors temps reel;offline render;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-transport inconnu;transport unknown;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-transport arret;transport stopped;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-transport lecture;transport playing;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-debut d'enregistrement;recording start;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-hors temps reel;offline;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-temps reel;real time;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-autorisation;authorization;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-capture appliquee;capture applied;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-commande perimee;stale command;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-autorisation bloquee par Panic;authorization blocked by Panic;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-fin de l'autorisation de rendu;end of render authorization;appliqué, à confirmer;source/engine/AutonomyGate.cpp
-desactivee;disabled;appliqué, à confirmer;source/core/ModMatrix.cpp
-aucune source;no source;appliqué, à confirmer;source/core/ModMatrix.cpp
-destination non modulable;destination not modulatable;appliqué, à confirmer;source/core/ModMatrix.cpp
-audio-rate non supporte par la destination;audio rate not supported by the destination;appliqué, à confirmer;source/core/ModMatrix.cpp
-budget audio-rate (16) atteint;audio-rate budget (16) reached;appliqué, à confirmer;source/core/ModMatrix.cpp
-suiveur : destination en amont du point mesure (cycle audio);follower: destination upstream of the measured point (audio cycle);appliqué, à confirmer;source/core/ModMatrix.cpp
-matrice : plus de 64 connexions;matrix: more than 64 connections;appliqué, à confirmer;source/core/ModMatrix.cpp
-matrice : identifiant hors plage;matrix: ID out of range;appliqué, à confirmer;source/core/ModMatrix.cpp
-matrice : identifiant duplique;matrix: duplicate ID;appliqué, à confirmer;source/core/ModMatrix.cpp
-matrice : source, via ou courbe invalide;matrix: invalid source, via or curve;appliqué, à confirmer;source/core/ModMatrix.cpp
-matrice : destination invalide;matrix: invalid destination;appliqué, à confirmer;source/core/ModMatrix.cpp
-matrice : valeur hors plage ou non finie;matrix: value out of range or not finite;appliqué, à confirmer;source/core/ModMatrix.cpp
-matrice : courbe Custom (2 a 8 points);matrix: Custom curve (2 to 8 points);appliqué, à confirmer;source/core/ModMatrix.cpp
-matrice : points de courbe invalides;matrix: invalid curve points;appliqué, à confirmer;source/core/ModMatrix.cpp
-matrice : cycle entre macros refuse;matrix: cycle between macros rejected;appliqué, à confirmer;source/core/ModMatrix.cpp
-matrice : identifiant inconnu;matrix: unknown ID;appliqué, à confirmer;source/core/ModMatrix.cpp
-valeur hors plage ou non finie pour ;value out of range or not finite for ;appliqué, à confirmer;source/core/StateCodec.cpp
-valeur non entiere pour ;non-integer value for ;appliqué, à confirmer;source/core/StateCodec.cpp
-identifiant de banque invalide;invalid bank ID;appliqué, à confirmer;source/core/StateCodec.cpp
-banque integree : dimensions invalides;embedded bank: invalid dimensions;appliqué, à confirmer;source/core/StateCodec.cpp
-banque integree : echantillon invalide;embedded bank: invalid sample;appliqué, à confirmer;source/core/StateCodec.cpp
-banque integree : integrite (SHA-256) non verifiee;embedded bank: integrity (SHA-256) not verified;appliqué, à confirmer;source/core/StateCodec.cpp
-capture invalide;invalid capture;appliqué, à confirmer;source/core/StateCodec.cpp
-capture dupliquee pour un emplacement;duplicate capture for a slot;appliqué, à confirmer;source/core/StateCodec.cpp
-capture : valeur invalide;capture: invalid value;appliqué, à confirmer;source/core/StateCodec.cpp
-courbe LFO invalide;invalid LFO curve;appliqué, à confirmer;source/core/StateCodec.cpp
-nom de macro trop long;macro name too long;appliqué, à confirmer;source/core/StateCodec.cpp
-etat vide;empty state;appliqué, à confirmer;source/core/StateCodec.cpp
-en-tete d'etat invalide;invalid state header;appliqué, à confirmer;source/core/StateCodec.cpp
-etat ecrit par une version plus recente (format ;state written by a newer version (format ;appliqué, à confirmer;source/core/StateCodec.cpp
-) : refuse, aucune lecture des formats futurs;): rejected, future formats are never read;appliqué, à confirmer;source/core/StateCodec.cpp
-contenu apres 'end';content after 'end';appliqué, à confirmer;source/core/StateCodec.cpp
-ligne param invalide;invalid param line;appliqué, à confirmer;source/core/StateCodec.cpp
-parametre inconnu : ;unknown parameter: ;appliqué, à confirmer;source/core/StateCodec.cpp
-parametre duplique : ;duplicate parameter: ;appliqué, à confirmer;source/core/StateCodec.cpp
-parametre ;parameter ;appliqué, à confirmer;source/core/StateCodec.cpp
- absent du format ; missing from format ;appliqué, à confirmer;source/core/StateCodec.cpp
-valeur invalide pour ;invalid value for ;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne scope invalide;invalid scope line;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne topology invalide;invalid topology line;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne route invalide;invalid route line;appliqué, à confirmer;source/core/StateCodec.cpp
-identifiant de route invalide;invalid route ID;appliqué, à confirmer;source/core/StateCodec.cpp
-noeud inconnu du format 1;node unknown in format 1;appliqué, à confirmer;source/core/StateCodec.cpp
-classe causale invalide;invalid causal class;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne bank invalide;invalid bank line;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne bankdata invalide;invalid bankdata line;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne capture invalide;invalid capture line;appliqué, à confirmer;source/core/StateCodec.cpp
-capture : integrite (SHA-256) non verifiee;capture: integrity (SHA-256) not verified;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne modnext invalide;invalid modnext line;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne mod invalide (profondeur/courbe);invalid mod line (depth/curve);appliqué, à confirmer;source/core/StateCodec.cpp
-ligne mod invalide (valeurs);invalid mod line (values);appliqué, à confirmer;source/core/StateCodec.cpp
-ligne mod invalide;invalid mod line;appliqué, à confirmer;source/core/StateCodec.cpp
-identifiant de modulation invalide;invalid modulation ID;appliqué, à confirmer;source/core/StateCodec.cpp
-source de modulation inconnue;unknown modulation source;appliqué, à confirmer;source/core/StateCodec.cpp
-destination de modulation inconnue : ;unknown modulation destination: ;appliqué, à confirmer;source/core/StateCodec.cpp
-polarite invalide;invalid polarity;appliqué, à confirmer;source/core/StateCodec.cpp
-inversion invalide;invalid inversion;appliqué, à confirmer;source/core/StateCodec.cpp
-rate invalide;invalid rate;appliqué, à confirmer;source/core/StateCodec.cpp
-drapeaux invalides;invalid flags;appliqué, à confirmer;source/core/StateCodec.cpp
-points de courbe invalides;invalid curve points;appliqué, à confirmer;source/core/StateCodec.cpp
-point invalide;invalid point;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne macroname invalide;invalid macroname line;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne lfocurve invalide;invalid lfocurve line;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne seed invalide;invalid seed line;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne instance invalide;invalid instance line;appliqué, à confirmer;source/core/StateCodec.cpp
-qualite invalide;invalid quality;appliqué, à confirmer;source/core/StateCodec.cpp
-drone_restore invalide;invalid drone_restore;appliqué, à confirmer;source/core/StateCodec.cpp
-drone invalide;invalid drone;appliqué, à confirmer;source/core/StateCodec.cpp
-ligne inconnue : ;unknown line: ;appliqué, à confirmer;source/core/StateCodec.cpp
-etat incomplet (scope/modnext);incomplete state (scope/modnext);appliqué, à confirmer;source/core/StateCodec.cpp
-etat incomplet;incomplete state;appliqué, à confirmer;source/core/StateCodec.cpp
-section instance incoherente avec le scope;instance section inconsistent with the scope;appliqué, à confirmer;source/core/StateCodec.cpp
-parametre manquant : ;missing parameter: ;appliqué, à confirmer;source/core/StateCodec.cpp
-noeud ou port invalide;invalid node or port;appliqué, à confirmer;source/core/Topology.cpp
-paire non autorisee ;pair not allowed ;appliqué, à confirmer;source/core/Topology.cpp
-identifiant de route hors plage (0 < id < nextRouteId);route ID out of range (0 < id < nextRouteId);appliqué, à confirmer;source/core/Topology.cpp
-auto-boucle de classe Immediate refusee;Immediate-class self-loop rejected;appliqué, à confirmer;source/core/Topology.cpp
-identifiant de route duplique;duplicate route ID;appliqué, à confirmer;source/core/Topology.cpp
-paire (src,dst) dupliquee;duplicate (src,dst) pair;appliqué, à confirmer;source/core/Topology.cpp
-sous-graphe Immediate cyclique : etat refuse;cyclic Immediate subgraph: state rejected;appliqué, à confirmer;source/core/Topology.cpp
-ajout refuse : paire non autorisee;add rejected: pair not allowed;appliqué, à confirmer;source/core/Topology.cpp
-ajout refuse : route deja presente ;add rejected: route already present ;appliqué, à confirmer;source/core/Topology.cpp
-retrait refuse : identifiant inconnu;removal rejected: unknown ID;appliqué, à confirmer;source/core/Topology.cpp
-transaction invalide : ;invalid transaction: ;appliqué, à confirmer;source/core/Topology.cpp
-fichier WAV invalide (RIFF/WAVE);invalid WAV file (RIFF/WAVE);appliqué, à confirmer;source/core/WtAssets.cpp
-format WAV non supporte (PCM 16/24/32 ou float32, 1..8 canaux);unsupported WAV format (PCM 16/24/32 or float32, 1..8 channels);appliqué, à confirmer;source/core/WtAssets.cpp
-echantillon non fini ou hors bornes;non-finite or out-of-bounds sample;appliqué, à confirmer;source/dsp/WtBank.cpp
-echantillon non fini;non-finite sample;appliqué, à confirmer;source/core/WtAssets.cpp
-fichier introuvable;file not found;appliqué, à confirmer;source/core/WtAssets.cpp
-fichier trop volumineux (> 64 Mio);file too large (> 64 MiB);appliqué, à confirmer;source/core/WtAssets.cpp
-fichier trop volumineux;file too large;appliqué, à confirmer;source/core/PresetOps.cpp
-ecriture impossible;write failed;appliqué, à confirmer;source/core/WtAssets.cpp
-ecriture interrompue;write interrupted;appliqué, à confirmer;source/core/WtAssets.cpp
-longueur de cycle hors limites (16..65536);cycle length out of bounds (16..65536);appliqué, à confirmer;source/core/WtAssets.cpp
-signal plus court qu'un cycle;signal shorter than one cycle;appliqué, à confirmer;source/core/WtAssets.cpp
-edition de forme : dimensions invalides;shape edit: invalid dimensions;appliqué, à confirmer;source/core/WtLibrary.cpp
-edition de forme : valeur non finie;shape edit: non-finite value;appliqué, à confirmer;source/core/WtLibrary.cpp
-banque : en-tete ou version non pris en charge;bank: unsupported header or version;appliqué, à confirmer;source/core/WtLibrary.cpp
-banque : nom invalide;bank: invalid name;appliqué, à confirmer;source/core/WtLibrary.cpp
-banque : fichier incomplet ou dimensions invalides;bank: incomplete file or invalid dimensions;appliqué, à confirmer;source/core/WtLibrary.cpp
-banque : integrite (SHA-256) non verifiee;bank: integrity (SHA-256) not verified;appliqué, à confirmer;source/core/WtLibrary.cpp
-banque : valeur hors bornes;bank: value out of bounds;appliqué, à confirmer;source/core/WtLibrary.cpp
-banque : ecriture impossible;bank: write failed;appliqué, à confirmer;source/core/WtLibrary.cpp
-banque : fichier absent ou trop grand;bank: file missing or too large;appliqué, à confirmer;source/core/WtLibrary.cpp
-preset usine inconnu;unknown factory preset;appliqué, à confirmer;source/core/PresetOps.cpp
-preset usine : favori non persistant;factory preset: favorite not persistent;appliqué, à confirmer;source/core/PresetOps.cpp
-dimensions de banque hors limites (1..64 x 1..16);bank dimensions out of bounds (1..64 x 1..16);appliqué, à confirmer;source/dsp/WtBank.cpp
-taille des donnees de banque incoherente;inconsistent bank data size;appliqué, à confirmer;source/dsp/WtBank.cpp
+aucune;none;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+instance neuve;new instance;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+explicite;explicit;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+enregistrement;recording;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+rendu hors temps reel;offline render;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+transport inconnu;transport unknown;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+transport arret;transport stopped;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+transport lecture;transport playing;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+debut d'enregistrement;recording start;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+hors temps reel;offline;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+temps reel;real time;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+autorisation;authorization;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+capture appliquee;capture applied;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+commande perimee;stale command;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+autorisation bloquee par Panic;authorization blocked by Panic;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+fin de l'autorisation de rendu;end of render authorization;appliqué, confirmé le 2026-11-29;source/engine/AutonomyGate.cpp
+desactivee;disabled;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+aucune source;no source;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+destination non modulable;destination not modulatable;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+audio-rate non supporte par la destination;audio rate not supported by the destination;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+budget audio-rate (16) atteint;audio-rate budget (16) reached;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+suiveur : destination en amont du point mesure (cycle audio);follower: destination upstream of the measured point (audio cycle);appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+matrice : plus de 64 connexions;matrix: more than 64 connections;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+matrice : identifiant hors plage;matrix: ID out of range;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+matrice : identifiant duplique;matrix: duplicate ID;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+matrice : source, via ou courbe invalide;matrix: invalid source, via or curve;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+matrice : destination invalide;matrix: invalid destination;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+matrice : valeur hors plage ou non finie;matrix: value out of range or not finite;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+matrice : courbe Custom (2 a 8 points);matrix: Custom curve (2 to 8 points);appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+matrice : points de courbe invalides;matrix: invalid curve points;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+matrice : cycle entre macros refuse;matrix: cycle between macros rejected;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+matrice : identifiant inconnu;matrix: unknown ID;appliqué, confirmé le 2026-11-29;source/core/ModMatrix.cpp
+valeur hors plage ou non finie pour ;value out of range or not finite for ;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+valeur non entiere pour ;non-integer value for ;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+identifiant de banque invalide;invalid bank ID;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+banque integree : dimensions invalides;embedded bank: invalid dimensions;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+banque integree : echantillon invalide;embedded bank: invalid sample;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+banque integree : integrite (SHA-256) non verifiee;embedded bank: integrity (SHA-256) not verified;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+capture invalide;invalid capture;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+capture dupliquee pour un emplacement;duplicate capture for a slot;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+capture : valeur invalide;capture: invalid value;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+courbe LFO invalide;invalid LFO curve;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+nom de macro trop long;macro name too long;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+etat vide;empty state;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+en-tete d'etat invalide;invalid state header;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+etat ecrit par une version plus recente (format ;state written by a newer version (format ;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+) : refuse, aucune lecture des formats futurs;): rejected, future formats are never read;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+contenu apres 'end';content after 'end';appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne param invalide;invalid param line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+parametre inconnu : ;unknown parameter: ;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+parametre duplique : ;duplicate parameter: ;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+parametre ;parameter ;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ absent du format ; missing from format ;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+valeur invalide pour ;invalid value for ;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne scope invalide;invalid scope line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne topology invalide;invalid topology line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne route invalide;invalid route line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+identifiant de route invalide;invalid route ID;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+noeud inconnu du format 1;node unknown in format 1;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+classe causale invalide;invalid causal class;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne bank invalide;invalid bank line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne bankdata invalide;invalid bankdata line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne capture invalide;invalid capture line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+capture : integrite (SHA-256) non verifiee;capture: integrity (SHA-256) not verified;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne modnext invalide;invalid modnext line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne mod invalide (profondeur/courbe);invalid mod line (depth/curve);appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne mod invalide (valeurs);invalid mod line (values);appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne mod invalide;invalid mod line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+identifiant de modulation invalide;invalid modulation ID;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+source de modulation inconnue;unknown modulation source;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+destination de modulation inconnue : ;unknown modulation destination: ;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+polarite invalide;invalid polarity;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+inversion invalide;invalid inversion;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+rate invalide;invalid rate;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+drapeaux invalides;invalid flags;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+points de courbe invalides;invalid curve points;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+point invalide;invalid point;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne macroname invalide;invalid macroname line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne lfocurve invalide;invalid lfocurve line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne seed invalide;invalid seed line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne instance invalide;invalid instance line;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+qualite invalide;invalid quality;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+drone_restore invalide;invalid drone_restore;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+drone invalide;invalid drone;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+ligne inconnue : ;unknown line: ;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+etat incomplet (scope/modnext);incomplete state (scope/modnext);appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+etat incomplet;incomplete state;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+section instance incoherente avec le scope;instance section inconsistent with the scope;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+parametre manquant : ;missing parameter: ;appliqué, confirmé le 2026-11-29;source/core/StateCodec.cpp
+noeud ou port invalide;invalid node or port;appliqué, confirmé le 2026-11-29;source/core/Topology.cpp
+paire non autorisee ;pair not allowed ;appliqué, confirmé le 2026-11-29;source/core/Topology.cpp
+identifiant de route hors plage (0 < id < nextRouteId);route ID out of range (0 < id < nextRouteId);appliqué, confirmé le 2026-11-29;source/core/Topology.cpp
+auto-boucle de classe Immediate refusee;Immediate-class self-loop rejected;appliqué, confirmé le 2026-11-29;source/core/Topology.cpp
+identifiant de route duplique;duplicate route ID;appliqué, confirmé le 2026-11-29;source/core/Topology.cpp
+paire (src,dst) dupliquee;duplicate (src,dst) pair;appliqué, confirmé le 2026-11-29;source/core/Topology.cpp
+sous-graphe Immediate cyclique : etat refuse;cyclic Immediate subgraph: state rejected;appliqué, confirmé le 2026-11-29;source/core/Topology.cpp
+ajout refuse : paire non autorisee;add rejected: pair not allowed;appliqué, confirmé le 2026-11-29;source/core/Topology.cpp
+ajout refuse : route deja presente ;add rejected: route already present ;appliqué, confirmé le 2026-11-29;source/core/Topology.cpp
+retrait refuse : identifiant inconnu;removal rejected: unknown ID;appliqué, confirmé le 2026-11-29;source/core/Topology.cpp
+transaction invalide : ;invalid transaction: ;appliqué, confirmé le 2026-11-29;source/core/Topology.cpp
+fichier WAV invalide (RIFF/WAVE);invalid WAV file (RIFF/WAVE);appliqué, confirmé le 2026-11-29;source/core/WtAssets.cpp
+format WAV non supporte (PCM 16/24/32 ou float32, 1..8 canaux);unsupported WAV format (PCM 16/24/32 or float32, 1..8 channels);appliqué, confirmé le 2026-11-29;source/core/WtAssets.cpp
+echantillon non fini ou hors bornes;non-finite or out-of-bounds sample;appliqué, confirmé le 2026-11-29;source/dsp/WtBank.cpp
+echantillon non fini;non-finite sample;appliqué, confirmé le 2026-11-29;source/core/WtAssets.cpp
+fichier introuvable;file not found;appliqué, confirmé le 2026-11-29;source/core/WtAssets.cpp
+fichier trop volumineux (> 64 Mio);file too large (> 64 MiB);appliqué, confirmé le 2026-11-29;source/core/WtAssets.cpp
+fichier trop volumineux;file too large;appliqué, confirmé le 2026-11-29;source/core/PresetOps.cpp
+ecriture impossible;write failed;appliqué, confirmé le 2026-11-29;source/core/WtAssets.cpp
+ecriture interrompue;write interrupted;appliqué, confirmé le 2026-11-29;source/core/WtAssets.cpp
+longueur de cycle hors limites (16..65536);cycle length out of bounds (16..65536);appliqué, confirmé le 2026-11-29;source/core/WtAssets.cpp
+signal plus court qu'un cycle;signal shorter than one cycle;appliqué, confirmé le 2026-11-29;source/core/WtAssets.cpp
+edition de forme : dimensions invalides;shape edit: invalid dimensions;appliqué, confirmé le 2026-11-29;source/core/WtLibrary.cpp
+edition de forme : valeur non finie;shape edit: non-finite value;appliqué, confirmé le 2026-11-29;source/core/WtLibrary.cpp
+banque : en-tete ou version non pris en charge;bank: unsupported header or version;appliqué, confirmé le 2026-11-29;source/core/WtLibrary.cpp
+banque : nom invalide;bank: invalid name;appliqué, confirmé le 2026-11-29;source/core/WtLibrary.cpp
+banque : fichier incomplet ou dimensions invalides;bank: incomplete file or invalid dimensions;appliqué, confirmé le 2026-11-29;source/core/WtLibrary.cpp
+banque : integrite (SHA-256) non verifiee;bank: integrity (SHA-256) not verified;appliqué, confirmé le 2026-11-29;source/core/WtLibrary.cpp
+banque : valeur hors bornes;bank: value out of bounds;appliqué, confirmé le 2026-11-29;source/core/WtLibrary.cpp
+banque : ecriture impossible;bank: write failed;appliqué, confirmé le 2026-11-29;source/core/WtLibrary.cpp
+banque : fichier absent ou trop grand;bank: file missing or too large;appliqué, confirmé le 2026-11-29;source/core/WtLibrary.cpp
+preset usine inconnu;unknown factory preset;appliqué, confirmé le 2026-11-29;source/core/PresetOps.cpp
+preset usine : favori non persistant;factory preset: favorite not persistent;appliqué, confirmé le 2026-11-29;source/core/PresetOps.cpp
+dimensions de banque hors limites (1..64 x 1..16);bank dimensions out of bounds (1..64 x 1..16);appliqué, confirmé le 2026-11-29;source/dsp/WtBank.cpp
+taille des donnees de banque incoherente;inconsistent bank data size;appliqué, confirmé le 2026-11-29;source/dsp/WtBank.cpp
 disposition operateur;;non affiché (message de static_assert, compilation);source/engine/Engine.cpp
 disposition LFO;;non affiché (message de static_assert, compilation);source/engine/Engine.cpp
 disposition ENV;;non affiché (message de static_assert, compilation);source/engine/Engine.cpp
