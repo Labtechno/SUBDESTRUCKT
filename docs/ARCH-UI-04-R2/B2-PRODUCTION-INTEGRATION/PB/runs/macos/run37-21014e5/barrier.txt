@@ -1,0 +1,5 @@
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT UI04-CLIP FAIL 12 configurations (1440x900, 960x640, 1920x1200 ; zoom 75-150 %), 4804 commandes visibles verifiees : troncatures 3 (cross.rev @ PERFORMANCE / PERFORMANCE), hors parent 0, chevauchements 0, onglets tronques 0
+echec connu (documente) : wrapper:AUT-02
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT LAY-GEOM FAIL 72 mesures = 36 configurations x 2 etats du reseau FM (FM FDBK absent 36 / 36 sans auto-boucle, present 36 / 36 avec) ; WIDE 32, STANDARD 8, COMPACT 12, CONSTRAINED 20 ; 2204 plaques et cellules mesurees sur les composants : disposition differente 0, taille de vue differente 0, bornes differentes de computePerfLayout 0, chevauchements ou hors vue 0, sous le gabarit R1 0, masqu
+wrapper : 135 criteres (3 FAIL), synthese 'wrapper_tests : 119 controles, 6 echecs, 135 criteres rapportes', code 1
+BARRIERE : REFUS
