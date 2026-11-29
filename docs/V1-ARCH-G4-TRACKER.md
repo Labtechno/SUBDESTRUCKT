@@ -461,7 +461,8 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    barre) corrigé, en vigilance. **C-04b** : tiroir de l'Inspector retiré par le propriétaire, Inspector ancré vérifié
    (INS-DOCK), mini-Inspector en R2-E. **C-05 fait sous Linux** (rendu du Core rogné au plan, libellés d'axe au corps critique, clavier, Effective,
    automation ; EC-13 clos, EC-41 ouvert) ; barrière : 149 critères ; macOS PASS (run 42) ; GS-02 toujours au-dessus du seuil comparatif (déjà avant R2-C),
-   à traiter en C-07. Suite : C-06 (ordre de
+   à traiter en C-07. **C-06 fait sous Linux** (AX-02 : ordre de tabulation de la barre et de PERFORMANCE ; barrière :
+   150 critères ; macOS en attente). Suite : C-07 (mesures GC-01, repères critiques INT-08, rapport). Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).

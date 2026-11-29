@@ -19,7 +19,7 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | C-04 | Barre sur deux rangées (décision du 2026-11-29) : cellules R1, crête en HUD compact, état d'autonomie | BAR-01, BAR-R1, BAR-AUTO, WS-P13, P15 ; EC-25, EC-23 (barre) ; WS-P07 retiré | **Fait** (`06bc547`, `c00144e`) : macOS PASS (runs 39 et 40), validé par le propriétaire sur captures |
 | C-04b | Inspector en PERFORMANCE : tiroir retiré (décision du 2026-11-29), Inspector ancré vérifié ; mini-Inspector en R2-E | INS-DOCK (WS-I06) | Fait (Linux) |
 | C-05 | Enveloppe 2D du Core : rendu rogné au plan, libellés d'axe au corps critique, Base et Effective, automation, clavier | CORE-03, 05, 06, 09, 12, 13 ; EC-13 | **Fait** (`b0b90cf`) : macOS PASS (run 42) |
-| C-06 | Ordre de tabulation de la barre et de PERFORMANCE ; afficheurs ajoutés par PT-06 (déjà en place depuis C-03) | AX-02 ; INV-11 et GC-01 : constat | En cours |
+| C-06 | Ordre de tabulation de la barre et de PERFORMANCE ; afficheurs ajoutés par PT-06 (déjà en place depuis C-03) | AX-02 ; INV-11 et GC-01 : constat | Fait (Linux) ; macOS en attente |
 | C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 | — |
 
 Hors périmètre : rendu volumétrique du Core (ARCH-UI-05), PB-02d (R2-D), modes de l'Inspector hors PERFORMANCE (R2-E),
@@ -429,4 +429,15 @@ l'inventaire B2-06 (TEL-INV PASS, aucune lecture ajoutée : INV-11) ; au repos i
 | ID | Critère | Nature | Vérif. |
 |---|---|---|---|
 | AX-02 | Barre et PERFORMANCE, en WIDE, STANDARD et COMPACT, Inspector fermé : la touche Tab parcourt chaque commande visible, active et focalisable une fois et une seule, dans l'ordre visuel : barre (rangée 1 de gauche à droite, puis rangée 2), puis WT X, WT Y, WT Z, plan XY du Core, canal Z, cases X, Y, Z, FM INDEX, FM FDBK, sélecteur du moniteur, M1 à M4, BALANCE, OUT GAIN ; Maj + Tab parcourt l'ordre inverse. Inspector ouvert : ses commandes viennent après celles de la vue. Le focus conservé au changement de disposition est déjà vérifié par WS-P06 | O | AUTO |
+
+### C-06 — résultats (Linux, 2026-11-29)
+
+Première mesure : dans PERFORMANCE, l'ordre de tabulation suivait déjà l'ordre visuel ; dans la barre, il sautait de REDO
+à DRONE (rangée 2) avant PANIC. Correction : la barre fixe son ordre de tabulation d'après la position de ses commandes
+(rangée 1 de gauche à droite, puis rangée 2), à chaque disposition. **AX-02 PASS** : quatre situations (WIDE, STANDARD,
+COMPACT, Inspector ouvert), Tab et Maj + Tab, 224 commandes parcourues dans l'ordre visuel, 0 écart ; avec l'Inspector
+ouvert, ses commandes viennent après celles de la vue. Barrière : 150 critères, seul échec AUT-02 (connu).
+
+Limite déclarée : AX-02 couvre la barre et PERFORMANCE ; SOUND DESIGN, ENGINEERING et l'intérieur de l'Inspector
+relèvent de R2-D et R2-E.
 

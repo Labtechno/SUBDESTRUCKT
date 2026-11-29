@@ -11,6 +11,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <cstdlib>
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -1732,6 +1733,107 @@ void testR2CCore() {
     tk::result("CORE-05", true, "[INFORMATION] cote du plan XY en px ecran, 36 configurations : minimum %d px (%s) ; hors CONSTRAINED : %d px ; seuil candidat 220 px non soumis", minAll,
                where.c_str(), minJudged);
   }
+  rig.configure(1440, 900, 100, true);
+}
+
+// ================================================================ C-06 : ordre de tabulation (AX-02)
+// Critère enregistré avant mesure (C-PERFORMANCE/README.md, « C-06 »).
+void testR2CTabOrder() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-06, ordre de tabulation]\n");
+  PerfRig rig;
+  if (!rig.ok()) {
+    tk::result("AX-02", false, "editeur indisponible");
+    return;
+  }
+  auto* m = rig.m;
+  rig.addCarrierSelfLoop();
+  rig.setParam(ParamId::WtX, 0.2f);  // une édition : UNDO actif
+  const struct {
+    int w, h;
+    bool insp;
+    const char* name;
+  } disps[] = {{1440, 900, false, "WIDE"}, {1280, 812, false, "STANDARD"}, {960, 640, false, "COMPACT"}, {1440, 900, true, "STANDARD + Inspector"}};
+  int bad = 0, visited = 0;
+  std::string first;
+  const auto label = [&](juce::Component* c) -> std::string {
+    if (c == nullptr) return "(aucun)";
+    if (auto* b = dynamic_cast<juce::Button*>(c)) return ("bouton " + b->getButtonText()).toStdString();
+    if (auto* bc = dynamic_cast<BoundControl*>(c); bc != nullptr && bc->boundId() != ParamId::Count) return paramSpec(bc->boundId()).stableId;
+    return (juce::String(typeid(*c).name()) + " " + c->getTitle()).toStdString();
+  };
+  for (const auto& d : disps) {
+    rig.configure(d.w, d.h, 100, d.insp);
+    // ordre visuel attendu
+    std::vector<juce::Component*> want;
+    {
+      auto bar = barParts(*m);
+      std::stable_sort(bar.begin(), bar.end(), [](juce::Component* a, juce::Component* b) {
+        const bool ra = a->getBottom() <= 47, rb = b->getBottom() <= 47;  // rangée 1 avant rangée 2, puis de gauche à droite
+        return ra != rb ? ra : a->getX() < b->getX();
+      });
+      for (auto* c : bar) want.push_back(c);
+      for (const char* n : {"WT X", "WT Y", "WT Z"}) want.push_back(rig.part(n));
+      want.push_back(&rig.probe->perfCore());
+      for (const char* n : {"Z CROSS LVL", "X field", "Y field", "Z field", "FM INDEX", "FM FDBK"}) want.push_back(rig.part(n));
+      if (auto* mon = rig.part("Monitor panel"))
+        for (auto* ch : mon->getChildren())
+          if (dynamic_cast<ModeSelector*>(ch) != nullptr) want.push_back(ch);
+      for (const char* n : {"M1", "M2", "M3", "M4", "BALANCE", "OUT GAIN"}) want.push_back(rig.part(n));
+    }
+    want.erase(std::remove_if(want.begin(), want.end(), [](juce::Component* c) { return c == nullptr || !c->isShowing() || !c->isEnabled() || !c->getWantsKeyboardFocus(); }),
+               want.end());
+    if (want.size() < 20) {
+      ++bad;
+      if (first.empty()) first = std::string(d.name) + " : ordre attendu trop court";
+      continue;
+    }
+    for (const bool forward : {true, false}) {
+      // parcours réel : Tab (ou Maj + Tab) depuis la première commande, jusqu'au retour au départ
+      std::vector<juce::Component*> got;
+      auto* start = forward ? want.front() : want.back();
+      start->grabKeyboardFocus();
+      auto* cur = juce::Component::getCurrentlyFocusedComponent();
+      for (int k = 0; k < 400 && cur != nullptr; ++k) {
+        got.push_back(cur);
+        cur->moveKeyboardFocusToSibling(forward);
+        auto* next = juce::Component::getCurrentlyFocusedComponent();
+        if (next == cur || next == start) break;
+        cur = next;
+      }
+      auto expect = want;
+      if (!forward) std::reverse(expect.begin(), expect.end());
+      // les commandes attendues, dans l'ordre où le parcours les rencontre
+      std::vector<juce::Component*> seq;
+      for (auto* c : got)
+        if (std::find(expect.begin(), expect.end(), c) != expect.end()) seq.push_back(c);
+      visited += static_cast<int>(seq.size());
+      if (seq != expect) {
+        ++bad;
+        size_t k = 0;
+        while (k < seq.size() && k < expect.size() && seq[k] == expect[k]) ++k;
+        const std::string msg = std::string(d.name) + (forward ? " Tab" : " Maj+Tab") + " rang " + std::to_string(k + 1) + " : obtenu " + label(k < seq.size() ? seq[k] : nullptr) +
+                                ", attendu " + label(k < expect.size() ? expect[k] : nullptr) + " (" + std::to_string(seq.size()) + " / " + std::to_string(expect.size()) + ")";
+        tk::info("AX-02 : %s", msg.c_str());
+        if (first.empty()) first = msg;
+      }
+      // Inspector ouvert : ses commandes après celles de la vue (parcours avant)
+      if (forward && d.insp) {
+        int lastView = -1, firstInsp = -1;
+        for (int k = 0; k < static_cast<int>(got.size()); ++k) {
+          if (rig.view->isParentOf(got[static_cast<size_t>(k)])) lastView = k;
+          if (m->inspector().isParentOf(got[static_cast<size_t>(k)]) && firstInsp < 0) firstInsp = k;
+        }
+        if (!(firstInsp > lastView && lastView >= 0)) {
+          ++bad;
+          if (first.empty()) first = std::string(d.name) + " : Inspector avant la fin de la vue";
+        }
+      }
+    }
+  }
+  const bool ok = bad == 0 && visited > 0;
+  TK_CHECK(ok);
+  tk::result("AX-02", ok, "barre et PERFORMANCE, 4 situations (WIDE, STANDARD, COMPACT, Inspector ouvert) x Tab et Maj + Tab : %d commandes parcourues dans l'ordre visuel ; ecarts %d%s%s",
+             visited, bad, first.empty() ? "" : " ; premier : ", first.c_str());
   rig.configure(1440, 900, 100, true);
 }
 

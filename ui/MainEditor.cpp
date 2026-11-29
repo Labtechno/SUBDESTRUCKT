@@ -2,6 +2,7 @@
 #include "ui/EngineText.h"
 #include "ui/r2/Labels.h"
 
+#include <algorithm>
 #include <map>
 
 #include "BuildInfo.h"
@@ -520,6 +521,18 @@ void MainEditor::layoutBar() {
   autoHud_.setVisible(autoShown);
   if (autoShown) autoHud_.setBounds(row2.removeFromRight(autoFullShown_ ? wAutoFull : wAutoShort));
   refreshAutonomyDisplay();
+  // AX-02 (C-06) : ordre de tabulation = ordre visuel de la barre (rangée 1 de gauche à droite, puis rangée 2), avant les vues
+  {
+    std::vector<juce::Component*> order;
+    for (auto* c : bar_.getChildren())
+      if (c->isVisible()) order.push_back(c);
+    std::stable_sort(order.begin(), order.end(), [](const juce::Component* a, const juce::Component* b) {
+      const bool ra = a->getBottom() <= 47, rb = b->getBottom() <= 47;
+      return ra != rb ? ra : a->getX() < b->getX();
+    });
+    int k = 1;
+    for (auto* c : order) c->setExplicitFocusOrder(k++);
+  }
   repaint(0, 0, getWidth(), barH_);  // marque
 }
 
