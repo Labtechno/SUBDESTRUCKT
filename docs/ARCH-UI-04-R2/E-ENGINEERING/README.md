@@ -1,0 +1,38 @@
+# ARCH-UI-04-R2-E — ENGINEERING Workbench (DA-A10) et Adaptive Inspector (DA-A11)
+
+Lot ouvert le 2026-11-30 sur ordre du propriétaire (« Go », après la clôture de R2-D). Règles du lot : critères et
+protocoles enregistrés et versés avant mesure ; ajouts au Design System « proposés » jusqu'à validation du propriétaire
+sur capture macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé) ; `known_failures` non
+modifié ; aucune validation du propriétaire supposée.
+
+## Reçu des lots précédents
+
+| Réf. | Sujet |
+|---|---|
+| DB2-14 | Rendu d'ENGINEERING : ENG-0, ENG-3, ENG-8 (ENG-8 × 1,45 à × 1,71 selon les runs), ENG-1@75 en vigilance |
+| DB2-12 B | 36 afficheurs à cadre plat (non R1 par décision) |
+| COV-R1 | 750 occurrences non R1 dans ENGINEERING (dont « + ROUTE » × 624 : hauteur 22 < 24) ; 184 dans l'Inspector (libellé DEFAULT : 44 px pour 43) |
+| OD-05 | Modes de l'Inspector hors PERFORMANCE (BAND) ; mini-Inspector en petite fenêtre (décision du 2026-11-29) |
+| EC-31 | Équivalent clavier : courbe des routes (vérification), dessin de l'éditeur de banque |
+| EC-43, EC-44, EC-35 | Courbe LFO hors Undo (verrou `plugin/`) ; mémoire à 1,18 ; pas de mesure physique |
+
+## Plan
+
+| Étape | Contenu | Critères | État |
+|---|---|---|---|
+| E-00 | Ce plan ; protocole de E-01 enregistré avant mesure | — | Fait |
+| E-01 | État des lieux mesuré d'ENGINEERING et de l'Inspector, sans changer le rendu ; pièces pour les décisions du propriétaire | ENG-INV, INS-INV (constats) | À faire |
+| — | Décisions du propriétaire d'après E-01 (navigation à deux niveaux, modes de l'Inspector) | — | À venir |
+| E-02 et suivantes | Définies après E-01 : navigation groupe / outil (WS-E01 à E03, E07, E08), Inspector (WS-I01 à I10), éléments non R1, rendu (DB2-14), clavier (EC-31) | à enregistrer avant mesure | À définir |
+
+Hors périmètre : vues NEURAL / TABLE des réseaux (R2-F), moteur 3D du Core (ARCH-UI-05), `plugin/` et `source/`.
+
+## E-01 — protocole de constat enregistré avant mesure
+
+| ID | Mesure | Nature |
+|---|---|---|
+| ENG-INV | Pour chacun des dix outils d'ENGINEERING × fenêtres 1 440 × 900, 1 180 × 760 et 960 × 640 × Inspector ouvert et fermé, zoom 100 % : dépassement de la vue sur sa fenêtre défilante (largeur, hauteur) ; pour chaque zone défilante interne : défilement nécessaire et vide sous le contenu ; nombre de commandes liées visibles ; part de la surface de la vue occupée par des composants visibles feuilles (indice de remplissage). Table : `e01/eng-inventaire-<plateforme>.csv` | Constat, AUTO |
+| INS-INV | Inspector, paramètre `wt.x` sélectionné, mêmes fenêtres : largeur de l'Inspector et part de la largeur de fenêtre (WS-I10) ; ordre vertical des éléments affichés (rapproché de la hiérarchie §5.1 à la lecture) ; hauteur du contenu contre hauteur visible ; présence et atteignabilité en un clic de PIN, LOCK, DEFAULT, ENTER, LEARN, + MOD (WS-I07) ; largeur logique laissée à la vue (WS-I04). Table : `e01/ins-inventaire-<plateforme>.csv` | Constat, AUTO |
+| — | Captures des dix outils à 1 440 × 900 et de trois outils à 960 × 640 (`e01-eng-*.png`) | Pièces pour le propriétaire |
+
+Aucun seuil jugé. Rappels chiffrés déjà disponibles (COV-R1, GC-01) : repris dans l'analyse sans nouvelle mesure.
