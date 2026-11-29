@@ -19,7 +19,7 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | C-04 | Barre sur deux rangées (décision du 2026-11-29) : cellules R1, crête en HUD compact, état d'autonomie | BAR-01, BAR-R1, BAR-AUTO, WS-P13, P15 ; EC-25, EC-23 (barre) ; WS-P07 retiré | **Fait** (`06bc547`, `c00144e`) : macOS PASS (runs 39 et 40), validé par le propriétaire sur captures |
 | C-04b | Inspector en PERFORMANCE : tiroir retiré (décision du 2026-11-29), Inspector ancré vérifié ; mini-Inspector en R2-E | INS-DOCK (WS-I06) | Fait (Linux) |
 | C-05 | Enveloppe 2D du Core : rendu rogné au plan, libellés d'axe au corps critique, Base et Effective, automation, clavier | CORE-03, 05, 06, 09, 12, 13 ; EC-13 | **Fait** (`b0b90cf`) : macOS PASS (run 42) |
-| C-06 | Afficheurs ajoutés par PT-06 (position wavetable, réseau FM), ordre de tabulation | AX-02, INV-11, GC-01 | — |
+| C-06 | Ordre de tabulation de la barre et de PERFORMANCE ; afficheurs ajoutés par PT-06 (déjà en place depuis C-03) | AX-02 ; INV-11 et GC-01 : constat | En cours |
 | C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 | — |
 
 Hors périmètre : rendu volumétrique du Core (ARCH-UI-05), PB-02d (R2-D), modes de l'Inspector hors PERFORMANCE (R2-E),
@@ -418,4 +418,15 @@ Deux changements du Core :
 
 Écart consigné (EC-41) : en COMPACT, les libellés d'axe sont au corps de 11 px (8,25 px écran à 75 %), sous le corps
 critique de 12 px ; à traiter avec INT-08 en C-07.
+
+## C-06 — ordre de tabulation : critère enregistré avant mesure (2026-11-29)
+
+Les deux afficheurs ajoutés par PT-06 (position WT, réseau FM) sont en place depuis C-03. Constat, sans nouveau critère :
+ils réutilisent les vues du moniteur (`XYView`, `NetworkView`), dont les lectures de télémétrie figurent déjà à
+l'inventaire B2-06 (TEL-INV PASS, aucune lecture ajoutée : INV-11) ; au repos ils n'invalident rien (GS-03 PASS aux runs
+38 à 42).
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| AX-02 | Barre et PERFORMANCE, en WIDE, STANDARD et COMPACT, Inspector fermé : la touche Tab parcourt chaque commande visible, active et focalisable une fois et une seule, dans l'ordre visuel : barre (rangée 1 de gauche à droite, puis rangée 2), puis WT X, WT Y, WT Z, plan XY du Core, canal Z, cases X, Y, Z, FM INDEX, FM FDBK, sélecteur du moniteur, M1 à M4, BALANCE, OUT GAIN ; Maj + Tab parcourt l'ordre inverse. Inspector ouvert : ses commandes viennent après celles de la vue. Le focus conservé au changement de disposition est déjà vérifié par WS-P06 | O | AUTO |
 
