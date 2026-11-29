@@ -366,9 +366,10 @@ void testR2DThreshold() {
     if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
   };
   struct Acc {
-    int cases = 0, needFocus = 0, needAny = 0, solo = 0, tabsBad = 0;
+    int cases = 0, needFocus = 0, needAny = 0, solo = 0, tabsBad = 0, tFocus = 0, tAny = 0, tTabsBad = 0;
   };
   std::map<std::pair<int, int>, Acc> acc[2];  // [état du préréglage] (hauteur, largeur)
+  int invCases = 0, invBad = 0;
   rig.configure(1440, 900, false);
   for (int state = 0; state < 2; ++state) {
     if (state == 1) {  // préréglage « chargé »
@@ -404,6 +405,25 @@ void testR2DThreshold() {
                 A.tabsBad += cols[k].tabsWidth > c.w[k] ? 1 : 0;
               }
               A.needAny += any ? 1 : 0;
+              {  // NEED-T
+                const auto t = computeSoundColumnsNeedT(availW, tok::gap, f, availH, need);
+                bool anyT = false;
+                int floors = 0;
+                bool under = false;
+                for (size_t k = 0; k < 3; ++k) {
+                  const bool over = cols[k].neededHeight(t.w[k]) > availH;
+                  anyT = anyT || over;
+                  if (static_cast<int>(k) == f && over) ++A.tFocus;
+                  A.tTabsBad += cols[k].tabsWidth > t.w[k] ? 1 : 0;
+                  const int fl = std::max(kSoundRailMin, cols[k].tabsWidth);
+                  floors += fl;
+                  under = under || t.w[k] < fl;
+                }
+                A.tAny += anyT ? 1 : 0;
+                ++invCases;
+                const bool sum = t.w[0] + t.w[1] + t.w[2] + 2 * tok::gap == availW;
+                invBad += (sum && (floors > availW - 2 * tok::gap || !under)) ? 0 : 1;
+              }
               A.solo += cols[static_cast<size_t>(f)].neededHeight(availW) > availH ? 1 : 0;
             }
           }
@@ -413,12 +433,13 @@ void testR2DThreshold() {
   for (ParamId id : {ParamId::FltWtType, ParamId::FltFmType, ParamId::FltGlType, ParamId::DstWt1Type, ParamId::DstFm1Type, ParamId::DstGl1Type, ParamId::WtZAType, ParamId::WtSync,
                      ParamId::DstWt2Type, ParamId::DstFm2Type, ParamId::DstGl2Type, ParamId::WtZBType, ParamId::OutLimiter})
     set(id, paramSpec(id).defaultValue);
-  std::string csv = "prereglage,hauteur_vue,largeur_vue,cas,need_colonne_en_cours_defile,need_une_colonne_defile,solo_defile,need_onglets_locaux_trop_larges\n";
+  std::string csv = "prereglage,hauteur_vue,largeur_vue,cas,need_colonne_en_cours_defile,need_une_colonne_defile,solo_defile,need_onglets_locaux_trop_larges,needt_colonne_en_cours_defile,needt_une_colonne_defile,needt_onglets_locaux_trop_larges\n";
   int rows = 0;
   for (int state = 0; state < 2; ++state)
     for (const auto& [k, A] : acc[state]) {
       csv += std::string(state == 0 ? "initial" : "charge") + "," + std::to_string(k.first) + "," + std::to_string(k.second) + "," + std::to_string(A.cases) + "," + std::to_string(A.needFocus) + "," +
-             std::to_string(A.needAny) + "," + std::to_string(A.solo) + "," + std::to_string(A.tabsBad) + "\n";
+             std::to_string(A.needAny) + "," + std::to_string(A.solo) + "," + std::to_string(A.tabsBad) + "," + std::to_string(A.tFocus) + "," + std::to_string(A.tAny) + "," +
+             std::to_string(A.tTabsBad) + "\n";
       ++rows;
     }
   if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) {
@@ -430,4 +451,7 @@ void testR2DThreshold() {
   const bool ok = rows == 2 * 3 * 43;
   TK_CHECK(ok);
   tk::result("SD-PT02", ok, "[CONSTAT, aucun seuil juge] balayage NEED / SOLO : %d lignes (2 etats du prereglage x 3 hauteurs x 43 largeurs de 660 a 1500 px) (d04-sd-pt02.csv)", rows);
+  const bool okI = invCases > 0 && invBad == 0;
+  TK_CHECK(okI);
+  tk::result("SD-PT02-INV", okI, "regle NEED-T sur les panneaux reels : %d cas ; somme != largeur ou colonne sous son plancher (onglets locaux, 204 px) : %d", invCases, invBad);
 }

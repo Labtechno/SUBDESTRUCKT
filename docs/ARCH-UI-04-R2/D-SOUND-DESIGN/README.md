@@ -224,3 +224,26 @@ la largeur de leurs onglets (272, 318 et 310 px en ENGINES : 916 px avec les éc
 Mesure : mêmes colonnes que SD-PT02, pour NEED-T, dans le même balayage (`d04-sd-pt02.csv`). Invariant ajouté
 (SD-PT02-INV, O, AUTO) : en NEED-T, somme des largeurs + écarts = largeur disponible, et aucune colonne sous son
 plancher quand la somme des planchers tient.
+
+### D-04 — SD-PT02 avec NEED-T (Linux, `d04/linux/d04-sd-pt02.csv`)
+
+SD-PT02-INV PASS (9 288 cas). Avec NEED-T, **plus aucun onglet local trop large à partir d'une vue de 960 px**.
+Cas où la colonne en cours défile (NEED-T / SOLO, sur 36), et cas où une colonne quelconque défile en NEED-T :
+
+| Largeur de la vue | Initial, h 818 | Initial, h 678 | Chargé, h 818 | Chargé, h 678 |
+|---|---|---|---|---|
+| 1 020 px | 5 / 0 ; 12 | 5 / 1 ; 12 | 9 / 1 ; 15 | 9 / 4 ; 15 |
+| 1 080 à 1 140 px | 1 / 0 ; 3 | 5 / 1 ; 12 | 4 / 1 ; 9 | 9 / 4 ; 15 |
+| 1 200 px | 1 / 0 ; 3 | 1 / 1 ; 3 | 4 / 1 ; 6 | 5 / 4 ; 9 |
+| 1 260 à 1 380 px | 0 / 0 ; 3 | 1 / 1 ; 3 | 3 / 1 ; 6 | 4 / 4 ; 9 |
+| 1 440 px | 0 / 0 ; 0 | 1 / 1 ; 3 | 1 / 1 ; 3 | 4 / 4 ; 9 |
+
+Deux seuils candidats, à trancher par le propriétaire :
+
+- **1 080 px** : trois colonnes dès qu'une fenêtre de 1 440 × 900 a l'Inspector ouvert (vue de 1 140 px). La colonne en
+  cours y défile un peu plus souvent qu'en SOLO (1 cas sur 36 contre 0 ; préréglage chargé : 4 contre 1).
+- **1 200 px** : la colonne en cours ne défile presque pas plus souvent qu'en SOLO, mais l'ouverture de l'Inspector à
+  1 440 × 900 fait passer l'écran à un seul moteur à la fois.
+
+La lecture stricte du critère enregistré (jamais plus souvent qu'en SOLO, dans les deux états) donnerait 1 440 px ; elle
+est signalée et non retenue comme proposition, car elle supprimerait les trois colonnes dans presque toutes les fenêtres.

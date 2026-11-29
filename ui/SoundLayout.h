@@ -89,4 +89,36 @@ inline SoundColumns computeSoundColumnsByNeed(int availW, int gap, int focus, in
   return c;
 }
 
+// NEED-T (D-04) : NEED avec un plancher par colonne égal à la largeur de ses onglets locaux (au moins kSoundRailMin), tant
+// que la somme des trois planchers tient dans la largeur ; sinon NEED simple.
+inline SoundColumns computeSoundColumnsNeedT(int availW, int gap, int focus, int availH, const std::array<SoundNeed, 3>& need) {
+  const int inner = availW - 2 * gap;
+  std::array<int, 3> floor{};
+  int floors = 0;
+  for (size_t k = 0; k < 3; ++k) floors += floor[k] = std::max(kSoundRailMin, need[k].tabsWidth);
+  if (floors > inner || focus < 0 || focus > 2) return computeSoundColumnsByNeed(availW, gap, focus, availH, need);
+  SoundColumns c;
+  std::array<int, 3> want{};
+  for (size_t k = 0; k < 3; ++k) {
+    const int maxW = inner - (floors - floor[k]);
+    int w = floor[k];
+    while (w < maxW && need[k].neededHeight(w) > availH) w += 2;
+    want[k] = need[k].neededHeight(w) > availH ? floor[k] : w;
+  }
+  const size_t f = static_cast<size_t>(focus), a = (f + 1) % 3, b = (f + 2) % 3;
+  const int sum = want[0] + want[1] + want[2];
+  if (sum <= inner) {
+    c.w = want;
+    c.w[f] += inner - sum;
+    return c;
+  }
+  c.w[f] = std::min(want[f], inner - floor[a] - floor[b]);
+  const int extra = inner - c.w[f] - floor[a] - floor[b];  // >= 0
+  const int wa = want[a] - floor[a], wb = want[b] - floor[b];
+  const int ea = (wa + wb) > 0 ? extra * wa / (wa + wb) : extra / 2;
+  c.w[a] = floor[a] + ea;
+  c.w[b] = inner - c.w[f] - c.w[a];
+  return c;
+}
+
 }  // namespace sbd::ui
