@@ -573,3 +573,31 @@ Suppr ou Retour arrière : retire le point sélectionné (extrémités non retir
 | EC31-KB | (a) L'éditeur prend le focus clavier et figure dans l'ordre de tabulation ; point sélectionné distinct à l'écran quand il a le focus (rendu avec et sans focus différents). (b) Chaque touche ci-dessus produit l'effet décrit sur les points (valeurs vérifiées) ; les bornes sont tenues (x croissants, écart ≥ 0,01, y dans la plage, 2 à 8 points). (c) Chaque touche qui change la courbe émet exactement une validation (`onCommit`) ; une touche sans effet (borne atteinte, extrémité) n'en émet aucune. (d) Dans l'éditeur réel, LFO en forme Custom : une touche = une transaction Undo, et Undo rétablit la courbe. (e) Nom accessible, aide listant les touches, et description du point sélectionné (rang, position, valeur) mise à jour | O | AUTO |
 
 Rendu du point sélectionné : « proposé » jusqu'à validation du propriétaire. Recette VoiceOver : propriétaire.
+
+### D-07 (suite) — EC31-KB : défaut antérieur trouvé (EC-43), décision du propriétaire, critère amendé
+
+Première mesure : EC31-KB **FAIL** sur (d) — « une touche = une transaction Undo ». Cause : `setLfoCurve`
+(`plugin/PluginProcessor.cpp`) applique la courbe sans l'inscrire dans l'historique. **Les modifications de la courbe
+Custom d'un LFO ne s'annulent donc pas, à la souris comme au clavier**, alors que l'infobulle de l'éditeur annonçait
+« (Undo) ». Défaut antérieur au lot (EC-43). La correction propre est dans `plugin/`, que la consigne interdit de
+modifier ; la voie de contournement par l'interface (`transact`) réapplique tout l'état à chaque touche, avec un effet
+sur l'audio non mesuré : écartée.
+
+Décision du propriétaire (2026-11-29, case à cocher) : **« Garder le verrou, noter le défaut »**.
+
+Conséquences, déclarées comme un amendement d'un critère déjà enregistré et déjà mesuré :
+
+- EC31-KB (d) devient : « une touche = une validation appliquée au processeur (courbe relue identique) ». Le nombre de
+  transactions Undo après une touche est publié pour information (0 attendu tant qu'EC-43 est ouvert).
+- L'infobulle de l'éditeur ne promet plus l'annulation (« not recorded in Undo »).
+- EC-43 est inscrit au registre, à corriger quand `plugin/` sera rouvert.
+
+### D-07 (suite) — EC31-KB, résultat Linux après amendement
+
+EC31-KB **PASS** : 25 vérifications (sélection, valeur, position, ajout, retrait, bornes, validations ; dans l'éditeur
+réel : focus pris et visible, ordre de tabulation, une touche = une validation appliquée au processeur) ; information
+EC-43 : 0 transaction Undo après une touche. Le remplacement de l'infobulle est inscrit dans
+`B2-06/B2-06-M1-SUPERSEDED.csv` (M1-APPLY PASS, 2 remplacements). Barrière Linux PASS (176 critères).
+
+EC-31 : partie R2-D (forme Custom des LFO) traitée ; restent à R2-E la vérification de la courbe des routes et le dessin
+de l'éditeur de banque. Recette VoiceOver : propriétaire.

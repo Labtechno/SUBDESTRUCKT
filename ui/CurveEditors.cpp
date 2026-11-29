@@ -129,13 +129,90 @@ void EnvelopeEditor::mouseUp(const juce::MouseEvent&) { closeGesture(); }
 // ================================================================ PointCurveEditor
 PointCurveEditor::PointCurveEditor(juce::String title, juce::Colour accent, bool bipolarY) : title_(std::move(title)), accent_(accent), bipolar_(bipolarY) {
   setTitle(title_);
-  setTooltip(juce::String::fromUTF8("Drag a point; double-click: add (empty area) or remove (on a point); committed on release (Undo)"));
+  setTooltip(juce::String::fromUTF8("Drag a point; double-click: add (empty area) or remove (on a point); committed on release (not recorded in Undo)"));
+  // R2-D (D-07, EC-31) : équivalent clavier
+  setWantsKeyboardFocus(true);
+  setHelpText(juce::String::fromUTF8("Left / Right: select a point. Up / Down: value, 1 % steps (Shift: 10 %). Cmd or Ctrl + Left / Right: position, 1 % steps. "
+                                     "Insert or +: add a point after the selected one. Delete or Backspace: remove the selected point."));
+  describeSelection();
+}
+
+void PointCurveEditor::describeSelection() {
+  sel_ = juce::jlimit(0, n_ - 1, sel_);
+  setDescription("Point " + juce::String(sel_ + 1) + " of " + juce::String(n_) + ": position " + juce::String(x_[static_cast<size_t>(sel_)], 2) + ", value " +
+                 juce::String(y_[static_cast<size_t>(sel_)], 2));
+}
+
+void PointCurveEditor::commit() {
+  describeSelection();
+  if (onCommit) onCommit(n_, x_.data(), y_.data());
+  repaint();
+}
+
+bool PointCurveEditor::keyPressed(const juce::KeyPress& key) {
+  if (drag_ >= 0) return false;
+  sel_ = juce::jlimit(0, n_ - 1, sel_);
+  const auto s = static_cast<size_t>(sel_);
+  const bool cmd = key.getModifiers().isCommandDown() || key.getModifiers().isCtrlDown();
+  const int code = key.getKeyCode();
+  if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey) {
+    const int dir = code == juce::KeyPress::leftKey ? -1 : 1;
+    if (!cmd) {  // sélection du point précédent / suivant
+      const int to = juce::jlimit(0, n_ - 1, sel_ + dir);
+      if (to != sel_) {
+        sel_ = to;
+        describeSelection();
+        repaint();
+      }
+      return true;
+    }
+    if (sel_ == 0 || sel_ == n_ - 1) return true;  // extrémités fixes en x
+    const float x = juce::jlimit(x_[s - 1] + 0.01f, x_[s + 1] - 0.01f, x_[s] + 0.01f * static_cast<float>(dir));
+    if (std::abs(x - x_[s]) > 1.0e-6f) {
+      x_[s] = x;
+      commit();
+    }
+    return true;
+  }
+  if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey) {
+    const float span = bipolar_ ? 2.0f : 1.0f, lo = bipolar_ ? -1.0f : 0.0f;
+    const float step = span * (key.getModifiers().isShiftDown() ? 0.10f : 0.01f) * (code == juce::KeyPress::upKey ? 1.0f : -1.0f);
+    const float y = juce::jlimit(lo, 1.0f, y_[s] + step);
+    if (std::abs(y - y_[s]) > 1.0e-6f) {
+      y_[s] = y;
+      commit();
+    }
+    return true;
+  }
+  if (code == juce::KeyPress::insertKey || key.getTextCharacter() == '+') {
+    if (n_ >= 8) return true;
+    const int a = sel_ < n_ - 1 ? sel_ : sel_ - 1;  // nouveau point entre a et a + 1
+    const auto ia = static_cast<size_t>(a);
+    if (x_[ia + 1] - x_[ia] < 0.02f) return true;  // pas la place (écart minimal de 0,01 de chaque côté)
+    const float nx = 0.5f * (x_[ia] + x_[ia + 1]), ny = 0.5f * (y_[ia] + y_[ia + 1]);
+    for (int k = n_; k > a + 1; --k) x_[static_cast<size_t>(k)] = x_[static_cast<size_t>(k - 1)], y_[static_cast<size_t>(k)] = y_[static_cast<size_t>(k - 1)];
+    x_[ia + 1] = nx;
+    y_[ia + 1] = ny;
+    ++n_;
+    sel_ = a + 1;
+    commit();
+    return true;
+  }
+  if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) {
+    if (sel_ == 0 || sel_ == n_ - 1 || n_ <= 2) return true;  // extrémités non retirables
+    for (int k = sel_; k < n_ - 1; ++k) x_[static_cast<size_t>(k)] = x_[static_cast<size_t>(k + 1)], y_[static_cast<size_t>(k)] = y_[static_cast<size_t>(k + 1)];
+    --n_;
+    commit();
+    return true;
+  }
+  return false;
 }
 
 void PointCurveEditor::setPoints(int n, const float* x, const float* y) {
   if (drag_ >= 0) return;
   n_ = juce::jlimit(2, 8, n);
   for (int i = 0; i < n_; ++i) x_[static_cast<size_t>(i)] = x[i], y_[static_cast<size_t>(i)] = y[i];
+  describeSelection();
   repaint();
 }
 
@@ -169,6 +246,14 @@ void PointCurveEditor::paint(juce::Graphics& g) {
     const auto q = toScreen(x_[static_cast<size_t>(i)], y_[static_cast<size_t>(i)]);
     g.setColour(i == drag_ ? tok::text : accent_);
     g.fillEllipse(q.x - 4.0f, q.y - 4.0f, 8.0f, 8.0f);
+    if (hasKeyboardFocus(false) && i == sel_) {  // point sélectionné au clavier (EC-31, proposé)
+      g.setColour(tok::focus);
+      g.drawEllipse(q.x - 6.5f, q.y - 6.5f, 13.0f, 13.0f, 1.5f);
+    }
+  }
+  if (hasKeyboardFocus(false)) {
+    g.setColour(tok::focus);
+    g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1.5f), tok::radiusSmall, 1.0f);
   }
 }
 
@@ -178,6 +263,10 @@ void PointCurveEditor::mouseDown(const juce::MouseEvent& e) {
   for (int i = 0; i < n_; ++i) {
     const float d = toScreen(x_[static_cast<size_t>(i)], y_[static_cast<size_t>(i)]).getDistanceFrom(e.position);
     if (d < best) best = d, drag_ = i;
+  }
+  if (drag_ >= 0) {
+    sel_ = drag_;
+    describeSelection();
   }
 }
 
@@ -200,6 +289,7 @@ void PointCurveEditor::mouseDrag(const juce::MouseEvent& e) {
 void PointCurveEditor::mouseUp(const juce::MouseEvent&) {
   if (drag_ < 0) return;
   drag_ = -1;
+  describeSelection();
   if (onCommit) onCommit(n_, x_.data(), y_.data());
   repaint();
 }

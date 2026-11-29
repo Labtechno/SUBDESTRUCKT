@@ -17,6 +17,7 @@
 #include "plugin/PluginProcessor.h"
 #include "core/Parameters.h"
 #include "ui/Components.h"
+#include "ui/CurveEditors.h"
 #include "ui/DesignTokens.h"
 #include "ui/MainEditor.h"
 #include "ui/SoundLayout.h"
@@ -1117,4 +1118,112 @@ void testR2DContextAndOrder() {
   }
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);
+}
+
+// ================================================================ D-07 (EC-31) : clavier de l'éditeur de courbe à points (EC31-KB)
+void testR2DCurveKeyboard() {
+  int bad = 0, checks = 0, undoAfterKey = 0;
+  std::string first;
+  const auto expect = [&](bool cond, const char* what) {
+    ++checks;
+    if (!cond) {
+      ++bad;
+      if (first.empty()) first = what;
+    }
+  };
+  const auto near = [](float a, float b) { return std::abs(a - b) < 1.0e-4f; };
+  using KP = juce::KeyPress;
+  // ---- composant seul : effets, bornes, validations
+  {
+    PointCurveEditor ed("LFO CUSTOM SHAPE", tok::mod, true);
+    ed.setBounds(0, 0, 330, 150);
+    int commits = 0;
+    ed.onCommit = [&commits](int, const float*, const float*) { ++commits; };
+    const float x0[3] = {0.0f, 0.5f, 1.0f}, y0[3] = {-1.0f, 0.0f, 1.0f};
+    ed.setPoints(3, x0, y0);
+    const auto key = [&ed](int code, juce::ModifierKeys m = {}) { return ed.keyPressed(KP(code, m, 0)); };
+    expect(ed.getWantsKeyboardFocus(), "focus clavier accepte");
+    expect(ed.selectedPoint() == 0, "selection initiale");
+    expect(key(KP::rightKey) && ed.selectedPoint() == 1 && commits == 0, "fleche droite : point suivant sans validation");
+    expect(key(KP::upKey) && near(ed.pointY(1), 0.02f) && commits == 1, "haut : +1 % (plage bipolaire)");
+    expect(key(KP::downKey, juce::ModifierKeys::shiftModifier) && near(ed.pointY(1), -0.18f) && commits == 2, "Maj + bas : -10 %");
+    expect(key(KP::rightKey, juce::ModifierKeys::commandModifier) && near(ed.pointX(1), 0.51f) && commits == 3, "Cmd + droite : position +1 %");
+    expect(key(KP::leftKey, juce::ModifierKeys::ctrlModifier) && near(ed.pointX(1), 0.50f) && commits == 4, "Ctrl + gauche : position -1 %");
+    expect(key(KP::insertKey) && ed.numPoints() == 4 && ed.selectedPoint() == 2 && near(ed.pointX(2), 0.75f) && commits == 5, "Inser : point au milieu du segment suivant");
+    expect(ed.keyPressed(KP('+', juce::ModifierKeys(), '+')) && ed.numPoints() == 5 && commits == 6, "+ : nouveau point");
+    expect(key(KP::deleteKey) && ed.numPoints() == 4 && commits == 7, "Suppr : point retire");
+    expect(ed.getDescription().contains("of 4"), "description du point a jour");
+    // bornes : extrémités
+    while (ed.selectedPoint() > 0) key(KP::leftKey);
+    const int c0 = commits;
+    expect(key(KP::leftKey) && ed.selectedPoint() == 0 && commits == c0, "gauche a la premiere extremite : rien");
+    expect(key(KP::rightKey, juce::ModifierKeys::commandModifier) && near(ed.pointX(0), 0.0f) && commits == c0, "extremite fixe en position");
+    expect(key(KP::deleteKey) && ed.numPoints() == 4 && commits == c0, "extremite non retirable");
+    expect(key(KP::downKey) && near(ed.pointY(0), -1.0f) && commits == c0, "valeur deja au minimum : aucune validation");
+    // 8 points au plus
+    for (int i = 0; i < 12; ++i) key(KP::insertKey);
+    expect(ed.numPoints() == 8, "8 points au plus");
+    bool ordered = true;
+    for (int i = 1; i < ed.numPoints(); ++i) ordered = ordered && ed.pointX(i) - ed.pointX(i - 1) >= 0.01f - 1.0e-5f;
+    expect(ordered, "positions croissantes, ecart >= 0,01");
+    const int c1 = commits;
+    expect(key(KP::insertKey) && commits == c1, "Inser a 8 points : aucune validation");
+    // position bornée par les voisins
+    while (ed.selectedPoint() != 1) key(ed.selectedPoint() > 1 ? KP::leftKey : KP::rightKey);
+    for (int i = 0; i < 200; ++i) key(KP::rightKey, juce::ModifierKeys::commandModifier);
+    expect(ed.pointX(2) - ed.pointX(1) >= 0.01f - 1.0e-5f, "position bornee par le voisin");
+    expect(ed.getTitle().isNotEmpty() && ed.getHelpText().contains("Insert"), "nom accessible et aide");
+  }
+  // ---- éditeur réel : LFO en forme Custom, une touche = une transaction Undo
+  {
+    SdRig rig;
+    if (rig.m == nullptr) expect(false, "editeur indisponible");
+    else {
+      rig.configure(1440, 900, false);
+      if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(ParamId::Lfo1Shape)])) hp->setValueNotifyingHost(hp->convertTo0to1(7.0f));
+      rig.m->showSubTab(1, 2);
+      rig.m->showSubContext(1, 2, 0);
+      rig.m->refreshLayout();
+      for (int i = 0; i < 8; ++i) rig.m->refreshNow();
+      PointCurveEditor* ed = nullptr;
+      if (auto* view = rig.m->currentView())
+        walk(*view, [&](juce::Component& c) {
+          if (auto* e = dynamic_cast<PointCurveEditor*>(&c); ed == nullptr && e != nullptr && e->isShowing()) ed = e;
+        });
+      expect(ed != nullptr, "editeur de courbe visible en forme Custom");
+      if (ed != nullptr) {
+        while (rig.p->undo()) {
+        }
+        const float y0 = ed->pointY(0);
+        // rendu avec et sans focus
+        const auto shot = [&] { return ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f); };
+        const auto a = shot();
+        ed->grabKeyboardFocus();
+        const bool focused = juce::Component::getCurrentlyFocusedComponent() == ed;
+        const auto b = shot();
+        int diff = 0;
+        for (int y = 0; y < a.getHeight(); ++y)
+          for (int x = 0; x < a.getWidth(); ++x) diff += a.getPixelAt(x, y) != b.getPixelAt(x, y) ? 1 : 0;
+        expect(focused && diff > 0, "focus pris et visible (rendu different)");
+        // ordre de tabulation : l'éditeur est atteint par le parcours du focus
+        bool inOrder = false;
+        if (auto trav = rig.m->createKeyboardFocusTraverser())
+          for (auto* c : trav->getAllComponents(rig.m)) inOrder = inOrder || c == ed;
+        expect(inOrder, "editeur dans l'ordre de tabulation");
+        ed->keyPressed(KP(KP::upKey, juce::ModifierKeys(), 0));
+        for (int i = 0; i < 4; ++i) rig.m->refreshNow();
+        const float y1 = ed->pointY(0);
+        const float inProc = rig.p->lfoCurves()[0].y[0];
+        expect(!near(y1, y0), "touche : courbe modifiee dans l'editeur reel");
+        expect(near(inProc, y1), "touche : courbe appliquee au processeur");
+        // EC-43 (défaut antérieur, verrou plugin/ maintenu par le propriétaire) : la courbe n'entre pas dans l'historique
+        while (undoAfterKey < 50 && rig.p->undo()) ++undoAfterKey;
+      }
+    }
+  }
+  const bool ok = checks > 0 && bad == 0;
+  TK_CHECK(ok);
+  tk::result("EC31-KB", ok, "clavier de l'editeur de courbe a points : %d verifications (composant seul : selection, valeur, position, ajout, retrait, bornes, validations ; editeur reel : focus visible, "
+                            "ordre de tabulation, une touche = une validation appliquee au processeur) ; ecarts %d%s%s ; information EC-43 : transactions Undo apres une touche %d (la courbe n'entre pas dans l'historique)",
+             checks, bad, first.empty() ? "" : " ; premier : ", first.c_str(), undoAfterKey);
 }

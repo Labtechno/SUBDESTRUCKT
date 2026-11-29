@@ -62,6 +62,13 @@ class PointCurveEditor : public juce::Component, public juce::SettableTooltipCli
   void mouseDrag(const juce::MouseEvent&) override;
   void mouseUp(const juce::MouseEvent&) override;
   void mouseDoubleClick(const juce::MouseEvent&) override;
+  // R2-D (D-07, EC-31) : équivalent clavier ; chaque touche qui change la courbe émet une validation (onCommit)
+  bool keyPressed(const juce::KeyPress&) override;
+  void focusGained(FocusChangeType) override { repaint(); }
+  void focusLost(FocusChangeType) override { repaint(); }
+  int selectedPoint() const { return sel_; }
+  float pointX(int i) const { return x_[static_cast<size_t>(juce::jlimit(0, n_ - 1, i))]; }
+  float pointY(int i) const { return y_[static_cast<size_t>(juce::jlimit(0, n_ - 1, i))]; }
   int numPoints() const { return n_; }
 
  private:
@@ -70,7 +77,9 @@ class PointCurveEditor : public juce::Component, public juce::SettableTooltipCli
   juce::String title_;
   juce::Colour accent_;
   bool bipolar_;
-  int n_ = 2, drag_ = -1;
+  int n_ = 2, drag_ = -1, sel_ = 0;
+  void describeSelection();
+  void commit();
   sbd::r2::HudMountCache mount_;  // D-07 (EC-42)
   std::array<float, 8> x_{0.0f, 1.0f}, y_{0.0f, 1.0f};
 };

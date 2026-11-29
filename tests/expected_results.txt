@@ -362,3 +362,4 @@ wrapper SD-COND
 wrapper BEZEL-ID
 wrapper WS-S01
 wrapper WS-S03
+wrapper EC31-KB
