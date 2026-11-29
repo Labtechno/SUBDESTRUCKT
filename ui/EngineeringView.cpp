@@ -4,6 +4,7 @@
 // Diagnostics, Captures/Assets. Aucune action autonome déclenchée par la navigation.
 #include "BuildInfo.h"
 #include "Views.h"
+#include "ui/EngineText.h"
 #include "ui/r2/Labels.h"
 
 namespace sbd::ui {
@@ -193,7 +194,7 @@ class ModRow : public juce::Component {
     on_.setToggleState(r.enabled, juce::dontSendNotification);
     dest_.setButtonText(juce::String::fromUTF8("› ") + paramSpec(r.dest).name);
     dest_.setTooltip(juce::String(paramSpec(r.dest).stableId) + juce::String::fromUTF8(" — open in the Inspector"));
-    status_.setText("#" + juce::String(static_cast<int>(r.id)) + "  " + modInactiveText(st), juce::dontSendNotification);
+    status_.setText("#" + juce::String(static_cast<int>(r.id)) + "  " + engineText(modInactiveText(st)), juce::dontSendNotification);
     status_.setColour(juce::Label::textColourId, st == ModInactive::Active ? tok::textDim : tok::warn);
     updating_ = false;
   }
@@ -847,7 +848,7 @@ class EngineeringView : public SpaceView {
     }
     const int tgt = ctx_.proc.midiLearnTarget();
     juce::String t = juce::String::fromUTF8("MIDI Learn: GLOBAL per-user mapping, never stored in a preset; reserved CCs excluded; autonomous armings cannot be learned.\n");
-    t << juce::String::fromUTF8("Inspector : ") << paramSpec(ctx_.inspected).name << " (" << paramSpec(ctx_.inspected).stableId << ")"
+    t << juce::String::fromUTF8("Inspector: ") << paramSpec(ctx_.inspected).name << " (" << paramSpec(ctx_.inspected).stableId << ")"
       << (MidiLearnMap::learnableParam(idx(ctx_.inspected)) ? "" : juce::String::fromUTF8("  — not learnable")) << "\n";
     t << "Learning: " << (tgt >= 0 ? juce::String::fromUTF8("waiting for a CC for ") + paramSpec(tgt).stableId : nomenclatureText("state.inactive", nomen::kState, "INACTIF")) << "\n"
       << static_cast<int>(ccs.size()) << juce::String::fromUTF8(" assignment(s)");
@@ -866,7 +867,7 @@ class EngineeringView : public SpaceView {
       << juce::String(100.0 * t.cpuLoad.load(), 1) << " % of block (last block, this machine)\n\n";
     d << juce::String::fromUTF8("SAFETY\nnon-finite     ") << static_cast<int>(t.nonFiniteResets.load()) << "\nguard +30 dBFS " << static_cast<int>(t.outputClampHits.load()) << "\nPM bound       "
       << static_cast<int>(t.pmClampHits.load()) << "\nlimiter        " << static_cast<int>(t.limiterHits.load()) << "\nELP +24 dBFS   " << static_cast<int>(t.elpHits.load())
-      << juce::String::fromUTF8("\ndropped events   ") << static_cast<int>(t.droppedEvents.load()) << "\nPanic          " << static_cast<int>(t.panics.load()) << "\n\nmessage: " << ctx_.proc.lastMessage();
+      << juce::String::fromUTF8("\ndropped events   ") << static_cast<int>(t.droppedEvents.load()) << "\nPanic          " << static_cast<int>(t.panics.load()) << "\n\nmessage: " << engineMessage(ctx_.proc.lastMessage());
     static const char* tn[] = {"never observed", "STOPPED", "PLAYING"};
     const int ts = juce::jlimit(0, 2, t.transportState.load());
     // états P1 du référentiel (state.authorized : « autorisée / accordée », state.render : « hors temps réel ») ; le reste
@@ -874,12 +875,12 @@ class EngineeringView : public SpaceView {
     const juce::String granted = nomenclatureText("state.authorized", nomen::kState, juce::String::fromUTF8("accordée"));
     const juce::String render = t.offline.load() ? "  " + nomenclatureText("state.render", nomen::kState, juce::String::fromUTF8("hors temps réel (transport)")) : juce::String();
     d << "\n\nAUTHORIZATION  " << (t.autonomyAuthorized.load() ? granted : juce::String::fromUTF8("withdrawn")) << " (source "
-      << authSourceName(static_cast<AuthSource>(t.autonomySource.load())) << ")" << (t.autonomyLatched.load() ? "  Panic latch" : "") << "\ntransport      " << juce::String::fromUTF8(tn[ts])
+      << engineText(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))) << ")" << (t.autonomyLatched.load() ? "  Panic latch" : "") << "\ntransport      " << juce::String::fromUTF8(tn[ts])
       << render << "\nauthorizations " << static_cast<int>(t.authGrants.load()) << juce::String::fromUTF8("  revocations ")
       << static_cast<int>(t.authRevocations.load()) << juce::String::fromUTF8("  generation ") << static_cast<int>(t.authGeneration.load()) << "  log dropped " << static_cast<int>(t.taDropped.load())
       << "\nfile log: " << juce::String(SubdestrucktProcessor::taFlagPath()) << juce::String::fromUTF8(" (present = active)");
     const auto ev = ctx_.proc.taRecentEvents();
-    for (size_t i = ev.size() > 8 ? ev.size() - 8 : 0; i < ev.size(); ++i) d << "\n  " << juce::String(ev[i]);
+    for (size_t i = ev.size() > 8 ? ev.size() - 8 : 0; i < ev.size(); ++i) d << "\n  " << engineText(ev[i]);
     diag_.setText(d, juce::dontSendNotification);  // texte conservé (accessibilité, copie) ; affichage : HUD Diagnostic
     sbd::r2::DisplayData h;
     h.title = "DIAGNOSTICS";
@@ -902,14 +903,14 @@ class EngineeringView : public SpaceView {
     counter(juce::String::fromUTF8("Dropped events"), static_cast<int>(t.droppedEvents.load()));
     counter("Panic", static_cast<int>(t.panics.load()));
     row("Authorization", (t.autonomyAuthorized.load() ? granted : juce::String::fromUTF8("withdrawn")) + " (source " +
-                            authSourceName(static_cast<AuthSource>(t.autonomySource.load())) + ")" + (t.autonomyLatched.load() ? "  Panic latch" : ""),
+                            engineText(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))) + ")" + (t.autonomyLatched.load() ? "  Panic latch" : ""),
         0, t.autonomyAuthorized.load() ? 2 : 0, tok::warn);
     row("Transport", juce::String::fromUTF8(tn[ts]) + render);
     row("TA log", juce::String(static_cast<int>(t.authGrants.load())) + juce::String::fromUTF8(" authorizations, ") + juce::String(static_cast<int>(t.authRevocations.load())) +
                           juce::String::fromUTF8(" revocations, generation ") + juce::String(static_cast<int>(t.authGeneration.load())) + ", dropped " +
                           juce::String(static_cast<int>(t.taDropped.load())));
-    row("Message", ctx_.proc.lastMessage(), 1);
-    for (size_t i = ev.size() > 6 ? ev.size() - 6 : 0; i < ev.size(); ++i) row(juce::String::fromUTF8("event"), juce::String(ev[i]), 1);
+    row("Message", engineMessage(ctx_.proc.lastMessage()), 1);
+    for (size_t i = ev.size() > 6 ? ev.size() - 6 : 0; i < ev.size(); ++i) row(juce::String::fromUTF8("event"), engineText(ev[i]), 1);
     diagHud_.setData(std::move(h));
   }
   void resized() override {

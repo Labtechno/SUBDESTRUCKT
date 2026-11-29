@@ -814,7 +814,7 @@ void testUi04Operations() {
     }
   }
   for (const char* o : {"GENERATE", "PIN", "DEFAULT", "Preset FM topology", "LEARN TARGET", "LFO CUSTOM SHAPE", "ROUTE CUSTOM CURVE",
-                        "Symbiotic Core : X = cross.fwd, Y = cross.rev", "Envelope editor", "Destination Inspector"}) {
+                        "Symbiotic Core: X = cross.fwd, Y = cross.rev", "Envelope editor", "Destination Inspector"}) {
     const std::string u = juce::String::fromUTF8(o).toStdString();
     bool f = false;
     for (const auto& t : texts) f = f || t.rfind(u, 0) == 0;

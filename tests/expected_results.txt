@@ -292,3 +292,5 @@ wrapper B204-APPLY
 wrapper M1-APPLY
 wrapper COV-R1
 wrapper Z-NAMES
+wrapper MICRO-COLON
+wrapper ENG-TEXT

@@ -1,4 +1,5 @@
 #include "MainEditor.h"
+#include "ui/EngineText.h"
 #include "ui/r2/Labels.h"
 
 #include <map>
@@ -177,7 +178,7 @@ void InspectorPanel::refresh() {
     ids.push_back(r.id);
     txt << "#" << static_cast<int>(r.id) << " " << modSourceLabel(r.source) << "  " << juce::String(r.depth, 3) << "  " << modCurveName(r.curve) << (r.rate == ModRate::Audio ? "  audio" : "  control");
     if (r.via != ModSource::None) txt << "  via " << modSourceLabel(r.via);
-    txt << "\n   " << modInactiveText(st[k]) << "\n";
+    txt << "\n   " << engineText(modInactiveText(st[k])) << "\n";
   }
   if (!paramModulatable(id_)) txt = juce::String::fromUTF8("Structural / discrete parameter: never a continuous destination (C25).");
   else if (ids.empty()) txt = nomenclatureText("inspector.mods", nomen::kField, juce::String::fromUTF8("Aucune modulation globale."));
@@ -491,8 +492,8 @@ void MainEditor::refreshBar() {
   preset_.setText(juce::String(proc_.presetName()) + (proc_.dirty() ? " *" : ""), juce::dontSendNotification);
   undo_.setEnabled(proc_.canUndo());
   redo_.setEnabled(proc_.canRedo());
-  undo_.setTooltip("Undo : " + juce::String(proc_.undoLabel()));
-  redo_.setTooltip("Redo : " + juce::String(proc_.redoLabel()));
+  undo_.setTooltip("Undo: " + engineText(proc_.undoLabel()));  // EC-29 = A : texte du moteur traduit
+  redo_.setTooltip("Redo: " + engineText(proc_.redoLabel()));
   const bool drone = proc_.drone();
   drone_.setToggleState(drone, juce::dontSendNotification);
   drone_.setCellState(!drone ? CellState::Off : (proc_.autonomyAuthorized() ? CellState::Active : CellState::Armed));
@@ -510,7 +511,7 @@ void MainEditor::refreshBar() {
                      nomenclatureText("units.peak", nomen::kUnit, "dBFS") + (db > 0.0f ? " >0" : "") + (elp > 0 ? "  ELP " + juce::String(static_cast<int>(elp)) : juce::String()),
                  juce::dontSendNotification);
   meter_.setColour(juce::Label::textColourId, (db > 0.0f || elp > 0) ? tok::alert : tok::textDim);
-  status_.setText(proc_.lastMessage(), juce::dontSendNotification);
+  status_.setText(engineMessage(proc_.lastMessage()), juce::dontSendNotification);
 }
 
 void MainEditor::timerCallback() {

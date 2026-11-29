@@ -3,6 +3,7 @@
 // aucun morphing, aucun mapping multiparamétrique persistant, aucun nouveau paramètre — ARCH-UI-05).
 #include "core/StateCodec.h"
 #include "Views.h"
+#include "ui/EngineText.h"
 #include "ui/r2/Labels.h"
 
 namespace sbd::ui {
@@ -25,7 +26,7 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     ny_.setCaption("Y  FM>WT");
     nz_.setCaption("Z  Master");
     for (auto* k : {&z_, &nx_, &ny_, &nz_}) addAndMakeVisible(*k);
-    setTitle("Symbiotic Core : X = cross.fwd, Y = cross.rev");
+    setTitle("Symbiotic Core: X = cross.fwd, Y = cross.rev");
     setDescription(juce::String::fromUTF8("Direct X/Y control of CROSS; Z = CROSS Master (vertical channel and numeric entry)"));
     setWantsKeyboardFocus(true);
     setTooltip(juce::String::fromUTF8("SYMBIOTIC CORE — direct control: X = CROSS WT>FM (cross.fwd), Y = CROSS FM>WT (cross.rev), Z = CROSS Master.\n"
@@ -365,7 +366,7 @@ class PerformanceView : public SpaceView {
     juce::String s;
     s << "Drone        " << droneState << "\n";
     s << armedKey.paddedRight(' ', 13) << na << (na ? "  (" + armed + ")" : juce::String()) << "\n";
-    s << execKey.paddedRight(' ', 13) << execState << "  (source " << authSourceName(static_cast<AuthSource>(t.autonomySource.load())) << ")\n";
+    s << execKey.paddedRight(' ', 13) << execState << "  (source " << engineText(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))) << ")\n";
     static const char* tn[] = {"never observed", "STOPPED", "PLAYING"};
     const juce::String transportKey = nomenclatureText("perf.auth.transport", nomen::kOut, "Transport");
     s << transportKey.paddedRight(' ', 13) << juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) << renderState;
@@ -382,7 +383,7 @@ class PerformanceView : public SpaceView {
       auto_.setTooltip(juce::String::fromUTF8("States published by the engine: Drone, armings, execution authorization, transport.") +
                        (na > 0 ? juce::String::fromUTF8("\nArmed modules: ") + armed : juce::String()));
       a.rows.push_back({execKey, execState, 0, auth ? 2 : 0, auth ? tok::warn : tok::textDim});
-      a.rows.push_back({"Source", juce::String(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))), 1, -1, {}});
+      a.rows.push_back({"Source", engineText(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))), 1, -1, {}});
       a.rows.push_back({transportKey, juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) + renderState, 1, -1, {}});
       auto_.setData(std::move(a));
     }

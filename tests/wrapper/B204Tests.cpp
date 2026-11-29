@@ -481,7 +481,22 @@ bool frenchLiteral(const std::string& s) {
                                            "separes", "revoquee", "autorisee", "accordee", "parametre", "echantillon", "echantillons", "donnee",
                                            "donnees", "fermer", "supprimer", "charger", "sauvegarder", "sauvegarde", "nouveau", "nouvelle",
                                            "precedent", "precedente", "suivante", "fichier", "dossier", "erreur", "attente", "desactivee", "activee",
-                                           "liaison", "liaisons", "aucunes", "seulement", "toujours", "entre", "apres", "avant"};
+                                           "liaison", "liaisons", "aucunes", "seulement", "toujours", "entre", "apres", "avant",
+                                           // B2-05 (ENG-TEXT) : mots des messages du moteur, en ASCII sans accent ; les homographes
+                                           // anglais (long, plus, fin, charge, grand, court, source, rate, point, capture…) sont exclus
+                                           "etat", "etats", "refuse", "refusee", "migre", "conservee", "ignores", "rearmer", "manuellement",
+                                           "sauvegarde", "sauvegardee", "appliquee", "ajoutee", "modifiee", "retiree", "inconnue", "inconnu",
+                                           "enregistree", "exportee", "supprimee", "apprenable", "automatisable", "armement", "autonome",
+                                           "autonomes", "suspendus", "jusqu", "cette", "reste", "aussi", "neuve", "explicite", "enregistrement",
+                                           "reel", "arret", "debut", "autorisation", "autorises", "bloquee", "perimee", "commande",
+                                           "modulable", "supporte", "atteint", "suiveur", "amont", "matrice", "connexions", "identifiant",
+                                           "duplique", "dupliquee", "invalide", "finie", "entiere", "integree", "echantillon", "integrite",
+                                           "verifiee", "emplacement", "trop", "vide", "tete", "ecrit", "recente", "futurs", "contenu", "ligne",
+                                           "noeud", "classe", "causale", "profondeur", "polarite", "drapeaux", "qualite", "incomplet",
+                                           "incoherente", "manquant", "paire", "autorisee", "boucle", "graphe", "cyclique", "ajout", "deja",
+                                           "presente", "canaux", "fini", "introuvable", "volumineux", "ecriture", "interrompue", "longueur",
+                                           "limites", "edition", "pris", "usine", "persistant", "taille", "donnees", "bornes", "geste",
+                                           "topologie", "chargement", "banque", "courbe", "retrait", "lecture", "rendu", "hors", "temps"};
   std::string tok;
   for (size_t i = 0; i <= s.size(); ++i) {
     char c = i < s.size() ? s[i] : ' ';
@@ -526,6 +541,10 @@ int displayedOccurrences(const std::string& content, const std::string& literal)
 }
 
 }  // namespace
+
+// audit partagé avec B2-05 (ENG-TEXT, MICRO-COLON)
+bool b2FrenchLiteral(const std::string& s) { return frenchLiteral(s); }
+bool b2LookupKeyBefore(const std::string& pre) { return lookupKeyBefore(pre); }
 
 void testB204Microcopy() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-B2-04 : microcopie M-1]\n");

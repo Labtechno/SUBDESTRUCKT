@@ -148,7 +148,7 @@ void testNexusCc() {
         f.ctx.learnCc[i] = 127;
         c.tick();
         const auto tag = c.ccTagBox();
-        tooltipMissing += c.getTooltip().contains("MIDI Learn : CC127") ? 0 : 1;
+        tooltipMissing += c.getTooltip().contains("MIDI Learn: CC127") ? 0 : 1;
         f.ctx.learnCc[i] = -1;
         c.tick();
         tooltipMissing += c.getTooltip().contains("MIDI Learn") ? 1 : 0;  // retiré quand le CC est oublié

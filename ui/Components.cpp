@@ -305,7 +305,7 @@ void ContinuousControl::setInactive(bool inactive, const juce::String& why) {
 
 void ContinuousControl::refreshTooltip() {
   // CE-B2-08 : le CC appris (donnée MIDI Learn de 0.4.1) est toujours lisible dans l'infobulle, quel que soit le gabarit
-  setTooltip(learnShown_ >= 0 ? baseTooltip_ + juce::newLine + "MIDI Learn : CC" + juce::String(learnShown_) : baseTooltip_);
+  setTooltip(learnShown_ >= 0 ? baseTooltip_ + juce::newLine + "MIDI Learn: CC" + juce::String(learnShown_) : baseTooltip_);
 }
 
 juce::Rectangle<float> ContinuousControl::ccTagBox() const {
