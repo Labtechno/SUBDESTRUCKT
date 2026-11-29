@@ -1,0 +1,18 @@
+vis01 vis01-12.png 2480x1960
+vis01 12 cas, OK
+vis01 vis01-01.png 3680x2300
+vis01 37 cas, OK
+vis01 vis01-05a.png 2680x1660
+vis01 6 cas, OK
+vis01 vis01-05b.png 2240x4180
+vis01 6 cas, OK
+vis01 vis01-06a.png 2680x1280
+vis01 1 cas, OK
+vis01 vis01-07.png 2680x1200
+vis01 1 cas, OK
+vis01 vis01-11.png 2680x1520
+vis01 6 cas, OK
+vis01 vis01-09-75.png 480x255
+vis01 vis01-09-100.png 640x340
+vis01 vis01-09-150.png 960x510
+vis01 15 cas, OK
