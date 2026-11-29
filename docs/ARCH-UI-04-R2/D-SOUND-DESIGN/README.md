@@ -535,3 +535,18 @@ Barrière Linux PASS (173 critères, seul échec AUT-02 connu). Reste : campagne
 Aucune correction nécessaire : l'écran tenait déjà ces deux exigences ; elles sont maintenant vérifiées en permanence.
 Barrière Linux PASS (175 critères). Limite : WS-S01 n'essaie pas le chargement d'un préréglage ni le changement de
 banque.
+
+## D-07 (suite) — derniers éléments non R1 de SOUND DESIGN (EC-24, onglets locaux) — critères enregistrés avant mesure
+
+État de départ (macOS, run 52, COV-R1 et TRK-G) : 124 occurrences non R1 affectées à R2-D — 100 barres d'onglets locaux
+trop étroites pour leur largeur R1 (colonnes étroites), et 24 occurrences de la piste `wt.char_mode` dont le segment
+« PH QUANT » dépasse la largeur R1 sous macOS seulement (EC-24). Dans les deux cas le rendu 0.4.1 est conservé en repli.
+
+Corrections prévues : (1) le plancher de largeur d'une colonne devient la largeur **R1** de ses onglets locaux (libellé
++ 24 px par onglet, marges de la piste), au lieu de la largeur 0.4.1 ; (2) une piste de choix n'est en segments que si
+chaque libellé tient aussi dans le segment R1 (texte en gras) ; sinon elle passe en liste R1 (composant existant).
+Conséquence déclarée : `wt.char_mode` est en segments sous Linux et en liste sous macOS.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| SD-R1 | COV-R1 et TRK-G : plus aucune occurrence non R1 affectée à R2-D (SOUND DESIGN) — barres d'onglets 851 / 851, pistes SYNAPTIC toutes R1 dans SOUND DESIGN — sous Linux **et** sous macOS ; dénominateurs inchangés ; UI04-CLIP inchangé (0 troncature) ; SD-LAY, SD-PT02-INV inchangés PASS avec les nouveaux planchers | O | AUTO |
