@@ -411,7 +411,8 @@ Deux changements du Core :
 
 - **Rendu rogné au plan (CORE-06).** Avant, les membranes et le réticule débordaient du plan aux valeurs extrêmes (dont les
   valeurs par défaut X = Y = 1) et passaient sur le canal Z et l'en-tête.
-- **Zone utile du plan réduite de 8 px (proposé).** Pour que le réticule reste entier aux valeurs extrêmes malgré le
+- **Zone utile du plan réduite de 8 px (validé par le propriétaire le 2026-11-29 sur capture macOS avant / après, runs 38
+  et 42 : « Oui, je valide »).** Pour que le réticule reste entier aux valeurs extrêmes malgré le
   rognage, le tracé et le clic utilisent le plan réduit de 8 px ; un clic dans la marge donne 0 ou 1. Conséquence : la
   course du glisser est plus courte de 16 px (3,6 % à 1 440 × 900, 5,2 % à 960 × 640). Les gestes ne changent pas.
 
