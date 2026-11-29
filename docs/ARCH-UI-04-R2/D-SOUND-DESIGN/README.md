@@ -207,3 +207,20 @@ Reste à fixer avant D-04 : le seuil de largeur entre NEED et SOLO (critère à 
 
 Lecture prévue : le seuil proposé est la plus petite largeur à partir de laquelle, en NEED, la colonne en cours ne
 défile pas plus souvent qu'en SOLO et aucun onglet local n'est trop large. Le seuil est décidé par le propriétaire.
+
+### D-04 — première lecture de SD-PT02 (Linux) et variante NEED-T enregistrée avant sa mesure
+
+Constat (`d04/linux/d04-sd-pt02-need.csv`) : en NEED, la colonne en cours ne défile pas plus souvent qu'en SOLO à partir
+d'une vue de 1 020 à 1 080 px de large selon la hauteur. Mais des onglets locaux restent trop larges pour leur colonne
+jusqu'à 1 440 px (préréglage initial) ou 1 500 px (chargé) : 2 à 17 colonnes sur 108. Lu strictement, le critère
+enregistré donnerait un seuil de 1 440 à 1 500 px, donc un seul moteur à la fois dès que l'Inspector est ouvert à
+1 440 × 900. Cause : quand la place manque, NEED partage le reste entre les deux colonnes étroites sans tenir compte de
+la largeur de leurs onglets (272, 318 et 310 px en ENGINES : 916 px avec les écarts).
+
+| Règle | Principe |
+|---|---|
+| NEED-T | NEED, avec un plancher par colonne égal à la largeur de ses onglets locaux (au moins 204 px), dans tous les cas où la somme des trois planchers tient dans la largeur. La colonne en cours reçoit ce qui reste après les planchers des deux autres, plafonné à son besoin ; le surplus éventuel revient aux deux autres selon leur besoin |
+
+Mesure : mêmes colonnes que SD-PT02, pour NEED-T, dans le même balayage (`d04-sd-pt02.csv`). Invariant ajouté
+(SD-PT02-INV, O, AUTO) : en NEED-T, somme des largeurs + écarts = largeur disponible, et aucune colonne sous son
+plancher quand la somme des planchers tient.

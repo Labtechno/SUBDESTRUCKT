@@ -15,6 +15,7 @@
 
 #include "TestKit.h"
 #include "plugin/PluginProcessor.h"
+#include "core/Parameters.h"
 #include "ui/Components.h"
 #include "ui/DesignTokens.h"
 #include "ui/MainEditor.h"
@@ -352,4 +353,81 @@ void testR2DPrototype() {
   const bool okN = needCases > 0 && needBad == 0;
   TK_CHECK(okN);
   tk::result("SD-PT01-NEED", okN, "regle NEED sur les panneaux reels : %d cas ; somme != largeur ou colonne sous 204 px : %d", needCases, needBad);
+}
+
+// ================================================================ D-04 : balayage du seuil NEED / SOLO (SD-PT02)
+void testR2DThreshold() {
+  SdRig rig;
+  if (rig.m == nullptr) {
+    tk::result("SD-PT02", false, "editeur indisponible");
+    return;
+  }
+  const auto set = [&rig](ParamId id, float v) {
+    if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+  };
+  struct Acc {
+    int cases = 0, needFocus = 0, needAny = 0, solo = 0, tabsBad = 0;
+  };
+  std::map<std::pair<int, int>, Acc> acc[2];  // [état du préréglage] (hauteur, largeur)
+  rig.configure(1440, 900, false);
+  for (int state = 0; state < 2; ++state) {
+    if (state == 1) {  // préréglage « chargé »
+      for (ParamId id : {ParamId::FltWtType, ParamId::FltFmType, ParamId::FltGlType, ParamId::DstWt1Type, ParamId::DstFm1Type, ParamId::DstGl1Type, ParamId::WtZAType, ParamId::WtSync}) set(id, 1.0f);
+      for (ParamId id : {ParamId::DstWt2Type, ParamId::DstFm2Type, ParamId::DstGl2Type, ParamId::WtZBType}) set(id, 2.0f);
+      set(ParamId::OutLimiter, 1.0f);
+      rig.m->refreshNow();
+    }
+    for (int tab = 0; tab < rig.m->numTabs(1); ++tab)
+      for (int sub = 0; sub < rig.m->numSubContexts(1, tab); ++sub) {
+        rig.m->showSubTab(1, tab);
+        rig.m->showSubContext(1, tab, sub);
+        rig.m->refreshLayout();
+        rig.m->refreshNow();
+        auto* probe = dynamic_cast<SoundProbe*>(rig.m->currentView());
+        if (probe == nullptr) continue;
+        const auto cols = probe->soundColumns();
+        if (cols.size() != 3) continue;
+        const std::array<SoundNeed, 3> need{SoundNeed{cols[0].neededHeight, cols[0].tabsWidth}, SoundNeed{cols[1].neededHeight, cols[1].tabsWidth},
+                                            SoundNeed{cols[2].neededHeight, cols[2].tabsWidth}};
+        for (int vh : {558, 678, 818})
+          for (int vw = 660; vw <= 1500; vw += 20) {
+            const int availW = vw - 2 * tok::gap, availH = vh - probe->soundColumnsTop() - tok::gap;
+            for (int f = 0; f < 3; ++f) {
+              auto& A = acc[state][{vh, vw}];
+              ++A.cases;
+              const auto c = computeSoundColumnsByNeed(availW, tok::gap, f, availH, need);
+              bool any = false;
+              for (size_t k = 0; k < 3; ++k) {
+                const bool over = cols[k].neededHeight(c.w[k]) > availH;
+                any = any || over;
+                if (static_cast<int>(k) == f && over) ++A.needFocus;
+                A.tabsBad += cols[k].tabsWidth > c.w[k] ? 1 : 0;
+              }
+              A.needAny += any ? 1 : 0;
+              A.solo += cols[static_cast<size_t>(f)].neededHeight(availW) > availH ? 1 : 0;
+            }
+          }
+      }
+  }
+  // retour au préréglage initial (valeurs par défaut)
+  for (ParamId id : {ParamId::FltWtType, ParamId::FltFmType, ParamId::FltGlType, ParamId::DstWt1Type, ParamId::DstFm1Type, ParamId::DstGl1Type, ParamId::WtZAType, ParamId::WtSync,
+                     ParamId::DstWt2Type, ParamId::DstFm2Type, ParamId::DstGl2Type, ParamId::WtZBType, ParamId::OutLimiter})
+    set(id, paramSpec(id).defaultValue);
+  std::string csv = "prereglage,hauteur_vue,largeur_vue,cas,need_colonne_en_cours_defile,need_une_colonne_defile,solo_defile,need_onglets_locaux_trop_larges\n";
+  int rows = 0;
+  for (int state = 0; state < 2; ++state)
+    for (const auto& [k, A] : acc[state]) {
+      csv += std::string(state == 0 ? "initial" : "charge") + "," + std::to_string(k.first) + "," + std::to_string(k.second) + "," + std::to_string(A.cases) + "," + std::to_string(A.needFocus) + "," +
+             std::to_string(A.needAny) + "," + std::to_string(A.solo) + "," + std::to_string(A.tabsBad) + "\n";
+      ++rows;
+    }
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) {
+    const juce::File d(juce::String::fromUTF8(dir));
+    d.createDirectory();
+    d.getChildFile("d04-sd-pt02.csv").replaceWithText(juce::String::fromUTF8(csv.c_str()));
+  }
+  rig.m->showSpace(0);
+  const bool ok = rows == 2 * 3 * 43;
+  TK_CHECK(ok);
+  tk::result("SD-PT02", ok, "[CONSTAT, aucun seuil juge] balayage NEED / SOLO : %d lignes (2 etats du prereglage x 3 hauteurs x 43 largeurs de 660 a 1500 px) (d04-sd-pt02.csv)", rows);
 }
