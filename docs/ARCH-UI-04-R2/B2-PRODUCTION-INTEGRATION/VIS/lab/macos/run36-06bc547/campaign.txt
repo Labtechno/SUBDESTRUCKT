@@ -1,0 +1,11 @@
+workflow      : R2-B1 Component Lab (macos-15, non-production) (.github/workflows/component-lab.yml)
+run           : numero 36, tentative 1, identifiant 46270021962
+url           : https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/46270021962
+sha teste     : 06bc547529b803ca465d19a5049091b32258eee4
+plateforme    : macOS 15.8.2 (24H232), arm64, VM GitHub (rendu natif CoreGraphics, echelle 2)
+configuration : Release, Ninja, JUCE 9.0.6 (654bdbc7a9db0dae90849b44abe91f339e9f0768)
+references    : captures R1 historiques B1-R1-FINAL-ARTISTIC-REFINEMENT/CAPTURES/macos (bandeau 7cbfa43) ; B1-COMPONENT-LAB/CAPTURES/macos
+debut (UTC)   : 2026-11-29T13:55:51Z
+fin (UTC)     : 2026-11-29T14:00:06Z
+etape 1       : BILAN macos : 15/15 planches identiques aux references R1 historiques (images entieres)
+VIS-01        : code 0 ; VIS-01 macos : 84 cas, 10 images
