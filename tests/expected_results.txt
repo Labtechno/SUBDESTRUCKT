@@ -365,3 +365,5 @@ wrapper WS-S03
 wrapper EC31-KB
 wrapper MOUNT-TAB
 wrapper SD-SHARE
+wrapper ENG-INV
+wrapper INS-INV

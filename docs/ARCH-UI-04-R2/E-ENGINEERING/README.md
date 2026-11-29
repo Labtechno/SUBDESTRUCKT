@@ -21,7 +21,7 @@ modifié ; aucune validation du propriétaire supposée.
 | Étape | Contenu | Critères | État |
 |---|---|---|---|
 | E-00 | Ce plan ; protocole de E-01 enregistré avant mesure | — | Fait |
-| E-01 | État des lieux mesuré d'ENGINEERING et de l'Inspector, sans changer le rendu ; pièces pour les décisions du propriétaire | ENG-INV, INS-INV (constats) | À faire |
+| E-01 | État des lieux mesuré d'ENGINEERING et de l'Inspector, sans changer le rendu ; pièces pour les décisions du propriétaire | ENG-INV, INS-INV (constats) | **Fait sous Linux** : constat ci-dessous ; macOS à confirmer |
 | — | Décisions du propriétaire d'après E-01 (navigation à deux niveaux, modes de l'Inspector) | — | À venir |
 | E-02 et suivantes | Définies après E-01 : navigation groupe / outil (WS-E01 à E03, E07, E08), Inspector (WS-I01 à I10), éléments non R1, rendu (DB2-14), clavier (EC-31) | à enregistrer avant mesure | À définir |
 
@@ -36,3 +36,33 @@ Hors périmètre : vues NEURAL / TABLE des réseaux (R2-F), moteur 3D du Core (A
 | — | Captures des dix outils à 1 440 × 900 et de trois outils à 960 × 640 (`e01-eng-*.png`) | Pièces pour le propriétaire |
 
 Aucun seuil jugé. Rappels chiffrés déjà disponibles (COV-R1, GC-01) : repris dans l'analyse sans nouvelle mesure.
+
+## E-01 — constat (Linux, préréglage initial, zoom 100 %)
+
+Pièces : `e01/linux/e01-eng-inventaire.csv` (60 mesures), `e01-ins-inventaire.csv` (117 éléments), 16 captures.
+
+### ENGINEERING
+
+| Constat | Mesure |
+|---|---|
+| Petite fenêtre | À 960 × 640 comme à 1 180 × 760, la vue garde son minimum hérité de 1 080 × 700 : elle dépasse la fenêtre dans 30 mesures sur 60 en largeur (130 px à 960 × 640 sans Inspector) et 40 sur 60 en hauteur. Même défaut que celui corrigé en SOUND DESIGN (WS-S08) |
+| Onglets | Dix onglets à plat ; à 960 px avec l'Inspector ils ne tiennent plus dans la largeur (« RANDOMIZE » coupé sur la capture) |
+| Outils presque vides | Vide sous le contenu à 1 440 × 900 : MODULATION 682 px (matrice vide dans l'état initial), MIDI LEARN 672 px, RANDOMIZE 464 px, VOICE / TUNING 410 px (WS-E05) |
+| Outils pleins | DIAGNOSTICS (96 % de la surface) et CAPTURES / ASSETS (92 %) : un afficheur de texte pleine page |
+| Zones défilantes | CROSS NETWORK seul : 68 px à 1 440 × 900, 186 px à 960 × 640 |
+
+Rappels déjà mesurés (sans nouvelle mesure) : 750 occurrences non R1 (COV-R1), dont « + ROUTE » × 624 et « − ROUTE » × 36
+(hauteur 22 < 24), 36 afficheurs à cadre plat (DB2-12 B) ; rendu : ENG-8 en réserve (DB2-14).
+
+### Inspector (paramètre `wt.x`)
+
+| Constat | Mesure |
+|---|---|
+| Largeur | 300 px fixes : 20,8 % de la fenêtre à 1 440 px, **25,4 % à 1 180 px, 31,2 % à 960 px** (WS-I10 : 25 % au plus) ; la vue ne garde que 880 px puis 650 px logiques |
+| Ordre affiché | nom ; PIN, LOCK ; commande (BASE) ; DEFAULT, ENTER, LEARN ; puis un bloc de texte qui commence par **STABLE ID** et contient chemin, unité, plage, défaut, BASE, EFFECTIVE, cadences, automation ; puis l'ajout de modulation et la liste des modulations |
+| Écart à la hiérarchie §5.1 (WS-I01) | Le StableID vient en tête du bloc (rang 8 attendu) ; EFFECTIVE (rang 3) est noyé en septième ligne du bloc ; plage, unité, défaut (rang 4) ne sont pas sur une ligne |
+| Actions (WS-I07) | PIN, LOCK, DEFAULT, ENTER, LEARN, + MOD présentes et atteignables dans les 9 configurations |
+| Hauteur | Le contenu tient dans la hauteur dans les 9 configurations (aucun défilement) |
+
+Limites déclarées : préréglage initial seulement ; un seul paramètre inspecté (`wt.x`, sans modulation) ; l'indice de
+remplissage additionne les surfaces des composants feuilles (un afficheur pleine page compte pour sa surface entière).

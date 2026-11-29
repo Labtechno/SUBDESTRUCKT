@@ -1077,6 +1077,7 @@ void testR2DBezelCache();
 void testR2DContextAndOrder();
 void testR2DCurveKeyboard();
 void testR2DMountTab();
+void testR2EInventory();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1143,6 +1144,7 @@ int main(int argc, char** argv) {
   testR2DBezelCache();
   testR2DContextAndOrder();
   testR2DCurveKeyboard();
+  testR2EInventory();
   testR2DMountTab();
   testR2DTypeChange();
   if (argc > 2) {
