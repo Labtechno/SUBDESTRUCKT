@@ -16,8 +16,8 @@ macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé)
 | D-04 | Répartition de production : NEED-T en trois colonnes à partir de 1 080 px, SOLO en dessous, colonne en cours choisie par clic, changement différé après le geste | SD-PT02, SD-LAY, WS-S05, S07, S08, SD-FOCUS, SD-SOLO-NAV, SD-RESIZE | **Fait** (`1dcded5`) : macOS PASS (run 50), validé par le propriétaire sur captures macOS (2026-11-29) |
 | D-05 | Changements de type et de mode : commandes conservées, aucune recomposition pendant un geste | SD-TYPE (constat), SD-TYPE-K (WS-S05), SD-TYPE-GEST (WS-S02) | **Fait** (`c747b70`) : Linux et macOS (run 51) PASS |
 | D-06 | Paramètres conditionnels (WS-S04) : constat, décision du propriétaire | SD-COND (constat) | **Fait** : WS-S04 amendé par le propriétaire (2026-11-29) |
-| D-07 | **EC-42 : coût de rendu de SOUND DESIGN à 150 %** ; WS-S01, WS-S03 : état mesuré, puis corrections ; EC-24 (segment PH QUANT), EC-31 (équivalent clavier des éditeurs à points) ; onglets locaux non R1 (COV-R1 : 100) | à enregistrer avant mesure | À faire |
-| D-08 et suivantes | Définies après D-07 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
+| D-07 | EC-42 (coût de rendu), WS-S01, WS-S03, EC-24, EC-31 (partie LFO), onglets locaux en R1, partage de la place en trop | BEZEL-ID, MOUNT-TAB, WS-S01, WS-S03, SD-R1, EC31-KB, SD-SHARE | **Fait** : macOS PASS (runs 53 à 55) ; **lot clos par le propriétaire le 2026-11-30** |
+| — | Sans objet (lot clos) (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
 
 Hors périmètre : modes de l'Inspector (R2-E), moteur 3D du Core (ARCH-UI-05).
 
@@ -674,3 +674,9 @@ parts pour la colonne en cours, une part pour chacune des deux autres). Sans pla
 SD-SHARE **PASS** : 9 288 cas dont 6 696 avec de la place en trop ; 0 écart sur la somme, le besoin tenu et les parts ;
 0 largeur sur 258 où une colonne défile davantage qu'avec la règle précédente. SD-LAY, WS-S07, WS-S08, SD-FOCUS,
 SD-PT02-INV : PASS. Barrière Linux PASS (178 critères). Table : `d04/linux/d04-sd-pt02-partage.csv`.
+
+### Clôture de R2-D (2026-11-30)
+
+macOS run 55 (`a2ca2d3`) : barrière PASS (178 critères) ; SD-SHARE PASS (9 288 cas, 0 écart) ; GC-01 sans dépassement
+reproductible ; GS-05 à 1,18. Le propriétaire a validé le rendu de PROCESS et MODULATION avec la place partagée, WS-S06
+et WS-S10, et **clos le lot** (rapport : `R2-D-CLOSURE-REPORT.md`). Captures de référence : `reference/macos/` (run 55).

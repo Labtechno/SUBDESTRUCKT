@@ -477,7 +477,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    des éditeurs gardée en image ; macOS run 53 : SD-2@150 à 1,02), mémoire à relire (GS-05 à 1,19 au run 53, correction
    faite) ; WS-S01 et WS-S03 PASS ; onglets locaux et piste PH QUANT en R1 (SD-R1, EC-24 à confirmer sur macOS) ; clavier
    de l'éditeur de courbe (EC31-KB) ; EC-43 inscrit (courbe LFO hors Undo, verrou plugin/ maintenu par le propriétaire) ;
-   barrière : 177 critères. Suite : confirmation macOS, puis clôture de R2-D. Anciennement : C-06 (ordre de
+   barrière : 177 critères. macOS confirmé (runs 53 à 55 ; EC-24 et EC-42 clos, EC-44 mémoire en vigilance, place en trop
+   partagée 2 : 1 : 1). **R2-D CLOS par le propriétaire le 2026-11-30** (`D-SOUND-DESIGN/R2-D-CLOSURE-REPORT.md`).
+   Lot suivant : R2-E (ENGINEERING, Inspector), sur ordre du propriétaire. Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).

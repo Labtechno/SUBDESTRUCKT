@@ -1,7 +1,7 @@
 # ARCH-UI-04-R2-D — SOUND DESIGN — rapport de clôture
 
-Date : 2026-11-29. Branche : `feature/arch-g4-full-development`. Statut : **soumis au propriétaire**. Aucune validation
-n'est supposée ici ; celles déjà données sont datées au §3. Le détail des critères, des mesures et des états « avant »
+Dates : 2026-11-29 et 2026-11-30. Branche : `feature/arch-g4-full-development`. Code du lot arrêté à `a2ca2d3` (macOS :
+run 55). Statut : **LOT CLOS par le propriétaire le 2026-11-30** (cases à cocher, §3). Les validations sont datées au §3. Le détail des critères, des mesures et des états « avant »
 est dans `README.md` (même dossier).
 
 ## 1. Ce que le lot a livré
@@ -25,10 +25,10 @@ est dans `README.md` (même dossier).
 | WS-S03 ordre du moteur | PASS (AUTO) ; ordre Z et restriction inter-domaines : TEL-CD (CD-08) |
 | WS-S04 paramètres conditionnels | **Amendé par le propriétaire** : laissés masqués, atteints par le choix du type |
 | WS-S05 panneaux persistants | PASS : WS-S05, SD-TYPE-K |
-| WS-S06 réglages liés rapprochés | Subjectif : propriétaire |
+| WS-S06 réglages liés rapprochés | Validé par le propriétaire (2026-11-30) |
 | WS-S07, WS-S08 défilement horizontal | PASS : 0 dans 792 cas dès 640 px logiques |
 | WS-S09 trois moteurs atteignables | PASS : SD-LAY, SD-SOLO-NAV |
-| WS-S10 répartition par contexte | Règle mesurée (SD-PT01, SD-PT02, SD-SHARE) ; appréciation : propriétaire |
+| WS-S10 répartition par contexte | Règle mesurée (SD-PT01, SD-PT02, SD-SHARE) ; validé par le propriétaire (2026-11-30) |
 | CD-07, CD-08 | PASS (TEL-CD, inchangé) |
 
 ## 3. Décisions et validations du propriétaire (2026-11-29, cases à cocher)
@@ -37,6 +37,14 @@ Largeur tenue en petite fenêtre ; colonne en cours agrandie ; règle NEED et SO
 par clic ; trois moteurs gardés avec l'Inspector (seuil 1 080 px) ; rendu de production ENGINES (grande fenêtre, avec
 Inspector, petite fenêtre) et contour de la colonne en cours, sur captures macOS du run 50 ; paramètres conditionnels
 laissés masqués (après recommandation demandée) ; verrou `plugin/` maintenu pour EC-43 ; place en trop partagée.
+
+Clôture (2026-11-30, sur captures macOS du run 55) : rendu de PROCESS et MODULATION avec la place partagée — « Oui, je
+valide » ; regroupement des réglages et répartition de l'écran (WS-S06, WS-S10) — « Oui, ça me convient » ; clôture,
+avec EC-43 et EC-44 nommés dans la question — « Oui, on clôt ».
+
+État macOS à la clôture (run 55, `a2ca2d3`) : barrière PASS (178 critères, seul échec AUT-02 connu, `known_failures`
+non modifié) ; SD-SHARE, SD-LAY, WS-S08, SD-FOCUS PASS ; GC-01 : aucun dépassement reproductible, GS-05 à 1,18.
+DSP FINAL LOCK : `git diff d2d08ac -- source/` vide ; `plugin/` inchangé.
 
 ## 4. Réserves portées après la clôture
 
