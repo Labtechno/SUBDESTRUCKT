@@ -74,6 +74,7 @@ target_sources(sbd_lab_compare PRIVATE
   ${SBD_ROOT}/plugin/PluginProcessor.cpp
   ${SBD_ROOT}/ui/DiagnosticEditor.cpp
   ${SBD_ROOT}/ui/Components.cpp
+  ${SBD_ROOT}/ui/EngineText.cpp
   ${SBD_ROOT}/ui/SymbioticLook.cpp
   ${SBD_ROOT}/ui/CurveEditors.cpp
   ${SBD_ROOT}/ui/Monitors.cpp
