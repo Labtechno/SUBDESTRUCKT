@@ -358,3 +358,12 @@ recomposition d'un panneau est différée tant qu'une de ses commandes est en ge
 | SD-TYPE-GEST (WS-S02) | Distribution JUCE réelle. (a) Glisser d'une commande dont le paramètre reste, pendant que l'hôte change le type du panneau : même composant, geste poursuivi (aucune fin pendant le glisser), composition du panneau inchangée pendant le geste, recomposition faite après le relâchement ; débuts = fins = 1, 1 transaction Undo. (b) Même essai avec une commande dont le paramètre quitte le panneau : elle reste jusqu'au relâchement, puis le panneau est recomposé ; débuts = fins = 1 | O | AUTO |
 
 État avant correction de SD-TYPE-GEST : mesuré par le même test, avant le correctif, et consigné tel quel.
+
+### D-05 — SD-TYPE-GEST avant correction (Linux)
+
+Mesuré par le test, avant tout correctif : automation du type de filtre WT (1 → 2) pendant un glisser. Dans les deux
+variantes (paramètre qui reste, paramètre qui quitte le panneau) : **le panneau est recomposé pendant le geste, le geste
+est coupé** (une fin émise pendant le glisser, la suite du mouvement n'écrit plus rien). Aucun geste ne reste ouvert
+(débuts 1, fins 1) et l'Undo reste correct (1 transaction) : ce n'est pas un blocage de l'historique comme PB-02, mais
+une interruption du geste de l'utilisateur, contraire à WS-S02. Le test compare désormais les composants par pointeur
+sûr (une adresse mémoire réutilisée faisait passer à tort une commande recréée pour la même).

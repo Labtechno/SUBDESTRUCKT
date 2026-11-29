@@ -979,6 +979,70 @@ void runSoundResize() {
              soloNow, begins, ends, open, moved, undo);
 }
 
+// R2-D (D-05) : SD-TYPE-GEST — l'hôte change le type d'un panneau pendant le glisser d'une de ses commandes (WS-S02).
+void runSoundTypeGesture() {
+  const char* id = "SD-TYPE-GEST";
+  gJournal.scenario = id;
+  int bad = 0;
+  std::string first, detail;
+  for (int variant = 0; variant < 2; ++variant) {  // 0 : paramètre qui reste (Cutoff) ; 1 : paramètre qui quitte le panneau (Res)
+    Rig r;
+    if (!r.ok()) return blocked(id, "pair de test indisponible");
+    r.m->setInspectorOpen(false);
+    r.hostSet(ParamId::FltWtType, 1.0f);
+    r.m->showSubTab(1, 1);
+    r.m->refreshLayout();
+    for (int i = 0; i < 8; ++i) r.m->refreshNow();
+    const auto target = static_cast<ParamId>(idx(ParamId::FltWtType) + static_cast<int>(variant == 0 ? FltOff::Cutoff : FltOff::Res));
+    const auto ids = [&r] {
+      std::vector<int> v;
+      for (auto* b : r.m->visibleControls()) v.push_back(idx(b->boundId()));
+      std::sort(v.begin(), v.end());
+      return v;
+    };
+    juce::Component* knob = nullptr;
+    for (auto* b : r.m->visibleControls())
+      if (b->boundId() == target) knob = &b->asComponent();
+    if (knob == nullptr) return blocked(id, "commande du filtre WT introuvable");
+    const juce::Component::SafePointer<juce::Component> safe(knob);  // une adresse réutilisée ne passe pas pour le même composant
+    const auto alive = [&safe] { return safe.getComponent() != nullptr; };
+    Probe pb(*r.p);
+    const auto pc = centre(*knob);
+    const auto p1 = r.toPeer(*knob, pc + juce::Point<float>(0.0f, -10.0f)), p2 = r.toPeer(*knob, pc + juce::Point<float>(0.0f, -30.0f));
+    const auto down = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier);
+    r.move(*knob, pc);
+    r.down(*knob, pc);
+    r.at(p1, down);
+    const auto ids0 = ids();
+    const float v1 = r.base(target);
+    const int ends0 = Probe::total(pb.ends);
+    r.hostSet(ParamId::FltWtType, 2.0f);  // automation de l'hôte : aucune transaction Undo
+    for (int i = 0; i < 8; ++i) r.m->refreshNow();
+    const bool survived = alive();
+    const bool sameDuring = ids() == ids0;
+    const int endsDuring = Probe::total(pb.ends) - ends0;
+    r.at(p2, down);
+    const bool continued = r.base(target) != v1;
+    r.at(p2, juce::ModifierKeys());
+    for (int i = 0; i < 8; ++i) r.m->refreshNow();
+    const bool recomposed = ids() != ids0;
+    const int begins = Probe::total(pb.begins), ends = Probe::total(pb.ends), open = pb.open();
+    pb.userPhase = false;
+    const int undo = r.countUndo();
+    const bool ok = survived && sameDuring && endsDuring == 0 && continued && recomposed && begins == 1 && ends == 1 && open == 0 && undo == 1;
+    detail += std::string(variant == 0 ? "parametre qui reste : " : " ; parametre qui quitte le panneau : ") + "meme composant " + std::to_string(survived) + ", composition inchangee pendant le geste " +
+              std::to_string(sameDuring) + ", fins pendant le geste " + std::to_string(endsDuring) + ", geste poursuivi " + std::to_string(continued) + ", recomposition apres relachement " +
+              std::to_string(recomposed) + ", debuts " + std::to_string(begins) + ", fins " + std::to_string(ends) + ", Undo " + std::to_string(undo);
+    if (!ok) {
+      ++bad;
+      if (first.empty()) first = variant == 0 ? "parametre qui reste" : "parametre qui quitte le panneau";
+    }
+  }
+  const bool pass = bad == 0;
+  TK_CHECK(pass);
+  tk::result(id, pass, "automation du type de filtre WT (1 -> 2) pendant un glisser, dispatch JUCE reel : %s ; ecarts %d", detail.c_str(), bad);
+}
+
 // ---------------------------------------------------------------- PB-N : NEXUS pendant un glisser
 // RS-01 (B2-05, enregistré avant mesure) : fermeture de l'éditeur et redimensionnement pendant un glisser NEXUS et PLASMA ;
 // gestes hôte appariés (aucun geste ouvert), édition suivante = une transaction Undo, aucun plantage. Glisser commencé au
@@ -1747,6 +1811,7 @@ void testGestureReproduction() {
   runResizeCloseDuringGesture();
   runSoundFocus();
   runSoundResize();
+  runSoundTypeGesture();
   juce::ModifierKeys::currentModifiers = juce::ModifierKeys();  // aucun état clavier simulé laissé aux tests suivants
   writeJournal();
 }
