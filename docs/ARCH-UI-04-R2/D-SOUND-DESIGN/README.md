@@ -1,0 +1,27 @@
+# ARCH-UI-04-R2-D — SOUND DESIGN (Adaptive Engine Workspace, DA-A09)
+
+Lot ouvert le 2026-11-29 sur ordre du propriétaire (« Continue », après la clôture de R2-C). Règles du lot : critères
+enregistrés et versés avant mesure ; ajouts au Design System « proposés » jusqu'à validation du propriétaire sur capture
+macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé) ; `known_failures` non modifié.
+
+## Plan
+
+| Étape | Contenu | Critères | État |
+|---|---|---|---|
+| D-00 | Ce plan ; critères de D-01 enregistrés avant mesure | — | Fait |
+| D-01 | **PB-02d** (défaut majeur, EC-18) : gestes de l'éditeur d'enveloppe toujours refermés | ENV-11, PB-02d | À faire |
+| D-02 | État des lieux mesuré de SOUND DESIGN face à WS-S01 à WS-S10, sans changer le rendu ; pièces pour les décisions du propriétaire | constat | À faire |
+| — | Décisions du propriétaire d'après D-02 (répartition par contexte, seuils candidats WS-S08) | — | À venir |
+| D-03 et suivantes | Définies après D-02 et les décisions (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
+
+Hors périmètre : modes de l'Inspector (R2-E), moteur 3D du Core (ARCH-UI-05).
+
+## D-01 — critères enregistrés avant mesure
+
+État de départ : PB-02d REPRODUIT (B2-01, et à chaque run depuis) : la destruction de l'éditeur pendant le glisser
+d'une poignée d'enveloppe laisse un geste hôte ouvert ; l'Undo de la session se bloque.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| **ENV-11** | Gestes de l'éditeur d'enveloppe toujours refermés, pour les cinq poignées (dont la poignée decay/sustain, qui ouvre deux gestes). (a) Destruction de l'éditeur pendant un glisser : 0 geste hôte ouvert, débuts = fins, et l'édition suivante dans un nouvel éditeur fait **1 transaction Undo**. (b) Masquage pendant un glisser (changement d'espace ou de sous-onglet) : 0 geste ouvert dès le masquage ; le relâchement tardif n'émet aucune fin en double. (c) Changement d'enveloppe affichée (`setEnvelope`) pendant un glisser : gestes de l'ancienne enveloppe refermés, aucun geste ouvert sur la nouvelle. (d) Glisser normal : débuts = fins, 1 transaction Undo par geste (inchangé) | O | AUTO |
+| PB-02d | Le test de reproduction devient une assertion : NON REPRODUIT exigé | O | AUTO |
