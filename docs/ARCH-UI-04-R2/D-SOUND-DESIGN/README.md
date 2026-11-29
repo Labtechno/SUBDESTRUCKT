@@ -557,3 +557,19 @@ COV-R1 : barres d'onglets **851 / 851** (751 avant), SYNAPTIC TRACK 765 / 765 ; 
 TRK-G : 753 pistes R1 sur 753, 851 barres d'onglets R1 sur 851, aucune raison de repli. Barrière Linux PASS (175
 critères) ; SD-LAY, SD-PT02-INV et UI04-CLIP PASS avec les nouveaux planchers. La levée d'EC-24 (segment « PH QUANT »)
 ne peut être constatée que sous macOS : à confirmer au prochain run.
+
+## D-07 (suite) — EC-31, équivalent clavier de l'éditeur de courbe à points — critères enregistrés avant mesure
+
+Périmètre de R2-D : la forme Custom des LFO. Le composant (`PointCurveEditor`) sert aussi à la courbe des routes
+(ENGINEERING) : il y gagne le clavier, mais sa vérification dans cet espace reste à R2-E, comme le dessin de banque.
+
+Touches proposées : flèches gauche / droite : point précédent / suivant ; flèches haut / bas : valeur du point ± 1 % de
+la hauteur (Maj : ± 10 %) ; Cmd ou Ctrl + flèches gauche / droite : position du point ± 1 % (extrémités fixes, points
+intérieurs entre leurs voisins) ; Inser ou « + » : nouveau point entre le point sélectionné et le suivant (8 au plus) ;
+Suppr ou Retour arrière : retire le point sélectionné (extrémités non retirables, 2 points au moins).
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| EC31-KB | (a) L'éditeur prend le focus clavier et figure dans l'ordre de tabulation ; point sélectionné distinct à l'écran quand il a le focus (rendu avec et sans focus différents). (b) Chaque touche ci-dessus produit l'effet décrit sur les points (valeurs vérifiées) ; les bornes sont tenues (x croissants, écart ≥ 0,01, y dans la plage, 2 à 8 points). (c) Chaque touche qui change la courbe émet exactement une validation (`onCommit`) ; une touche sans effet (borne atteinte, extrémité) n'en émet aucune. (d) Dans l'éditeur réel, LFO en forme Custom : une touche = une transaction Undo, et Undo rétablit la courbe. (e) Nom accessible, aide listant les touches, et description du point sélectionné (rang, position, valeur) mise à jour | O | AUTO |
+
+Rendu du point sélectionné : « proposé » jusqu'à validation du propriétaire. Recette VoiceOver : propriétaire.
