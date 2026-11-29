@@ -1,0 +1,332 @@
+famille;zone;composant;occurrences;R1
+NEXUS;Inspector;wt.x;184;184
+NEXUS;vue;amp.attack;12;12
+NEXUS;vue;amp.decay;12;12
+NEXUS;vue;amp.delay;12;12
+NEXUS;vue;amp.hold;12;12
+NEXUS;vue;amp.release;12;12
+NEXUS;vue;amp.sustain;12;12
+NEXUS;vue;amp.velocity;12;12
+NEXUS;vue;chaos.rate;60;60
+NEXUS;vue;cross.audio.amount;36;36
+NEXUS;vue;cross.bus.w1;36;36
+NEXUS;vue;cross.bus.w2;36;36
+NEXUS;vue;cross.bus.w3;36;36
+NEXUS;vue;cross.bus.w4;36;36
+NEXUS;vue;cross.bus_wt.depth;24;24
+NEXUS;vue;cross.bus_wt_char.depth;24;24
+NEXUS;vue;cross.bus_wt_freq.depth;24;24
+NEXUS;vue;cross.bus_wt_level.depth;24;24
+NEXUS;vue;cross.bus_wt_x.depth;24;24
+NEXUS;vue;cross.bus_wt_y.depth;24;24
+NEXUS;vue;cross.bus_wt_z.depth;24;24
+NEXUS;vue;cross.fwd;24;24
+NEXUS;vue;cross.master;24;24
+NEXUS;vue;cross.op1_wt.depth;24;24
+NEXUS;vue;cross.op1_wt_char.depth;24;24
+NEXUS;vue;cross.op1_wt_freq.depth;24;24
+NEXUS;vue;cross.op1_wt_level.depth;24;24
+NEXUS;vue;cross.op1_wt_x.depth;24;24
+NEXUS;vue;cross.op1_wt_y.depth;24;24
+NEXUS;vue;cross.op1_wt_z.depth;24;24
+NEXUS;vue;cross.op2_wt.depth;24;24
+NEXUS;vue;cross.op2_wt_char.depth;24;24
+NEXUS;vue;cross.op2_wt_freq.depth;24;24
+NEXUS;vue;cross.op2_wt_level.depth;24;24
+NEXUS;vue;cross.op2_wt_x.depth;24;24
+NEXUS;vue;cross.op2_wt_y.depth;24;24
+NEXUS;vue;cross.op2_wt_z.depth;24;24
+NEXUS;vue;cross.op3_wt.depth;24;24
+NEXUS;vue;cross.op3_wt_char.depth;24;24
+NEXUS;vue;cross.op3_wt_freq.depth;24;24
+NEXUS;vue;cross.op3_wt_level.depth;24;24
+NEXUS;vue;cross.op3_wt_x.depth;24;24
+NEXUS;vue;cross.op3_wt_y.depth;24;24
+NEXUS;vue;cross.op3_wt_z.depth;24;24
+NEXUS;vue;cross.op4_wt.depth;24;24
+NEXUS;vue;cross.op4_wt_char.depth;24;24
+NEXUS;vue;cross.op4_wt_freq.depth;24;24
+NEXUS;vue;cross.op4_wt_level.depth;24;24
+NEXUS;vue;cross.op4_wt_x.depth;24;24
+NEXUS;vue;cross.op4_wt_y.depth;24;24
+NEXUS;vue;cross.op4_wt_z.depth;24;24
+NEXUS;vue;cross.rev;24;24
+NEXUS;vue;cross.wt_op1.depth;24;24
+NEXUS;vue;cross.wt_op2.depth;24;24
+NEXUS;vue;cross.wt_op3.depth;24;24
+NEXUS;vue;cross.wt_op4.depth;24;24
+NEXUS;vue;env.aux1.attack;12;12
+NEXUS;vue;env.aux1.decay;12;12
+NEXUS;vue;env.aux1.delay;12;12
+NEXUS;vue;env.aux1.hold;12;12
+NEXUS;vue;env.aux1.release;12;12
+NEXUS;vue;env.aux1.sustain;12;12
+NEXUS;vue;env.aux2.attack;12;12
+NEXUS;vue;env.aux2.decay;12;12
+NEXUS;vue;env.aux2.delay;12;12
+NEXUS;vue;env.aux2.hold;12;12
+NEXUS;vue;env.aux2.release;12;12
+NEXUS;vue;env.aux2.sustain;12;12
+NEXUS;vue;env.fm.attack;12;12
+NEXUS;vue;env.fm.decay;12;12
+NEXUS;vue;env.fm.delay;12;12
+NEXUS;vue;env.fm.hold;12;12
+NEXUS;vue;env.fm.release;12;12
+NEXUS;vue;env.fm.sustain;12;12
+NEXUS;vue;env.wt.attack;12;12
+NEXUS;vue;env.wt.decay;12;12
+NEXUS;vue;env.wt.delay;12;12
+NEXUS;vue;env.wt.hold;12;12
+NEXUS;vue;env.wt.release;12;12
+NEXUS;vue;env.wt.sustain;12;12
+NEXUS;vue;fm.char_master;12;12
+NEXUS;vue;fm.op1_op1.depth;24;24
+NEXUS;vue;fm.op1_op2.depth;24;24
+NEXUS;vue;fm.op1_op3.depth;24;24
+NEXUS;vue;fm.op1_op4.depth;24;24
+NEXUS;vue;fm.op2_op1.depth;36;36
+NEXUS;vue;fm.op2_op2.depth;24;24
+NEXUS;vue;fm.op2_op3.depth;24;24
+NEXUS;vue;fm.op2_op4.depth;24;24
+NEXUS;vue;fm.op3_op1.depth;24;24
+NEXUS;vue;fm.op3_op2.depth;24;24
+NEXUS;vue;fm.op3_op3.depth;24;24
+NEXUS;vue;fm.op3_op4.depth;24;24
+NEXUS;vue;fm.op4_op1.depth;24;24
+NEXUS;vue;fm.op4_op2.depth;24;24
+NEXUS;vue;fm.op4_op3.depth;24;24
+NEXUS;vue;fm.op4_op4.depth;24;24
+NEXUS;vue;fol1.attack;60;60
+NEXUS;vue;fol1.release;60;60
+NEXUS;vue;fol2.attack;60;60
+NEXUS;vue;fol2.release;60;60
+NEXUS;vue;fol3.attack;60;60
+NEXUS;vue;fol3.release;60;60
+NEXUS;vue;lfo1.phase;12;12
+NEXUS;vue;lfo1.rate;12;12
+NEXUS;vue;lfo2.phase;12;12
+NEXUS;vue;lfo2.rate;12;12
+NEXUS;vue;lfo3.phase;12;12
+NEXUS;vue;lfo3.rate;12;12
+NEXUS;vue;lfo4.phase;24;24
+NEXUS;vue;lfo4.rate;24;24
+NEXUS;vue;macro1;12;12
+NEXUS;vue;macro2;12;12
+NEXUS;vue;macro3;12;12
+NEXUS;vue;macro4;12;12
+NEXUS;vue;op1.char;12;12
+NEXUS;vue;op1.coarse;12;12
+NEXUS;vue;op1.fine;12;12
+NEXUS;vue;op1.level;12;12
+NEXUS;vue;op1.offset;12;12
+NEXUS;vue;op1.pan;12;12
+NEXUS;vue;op1.ratio;12;12
+NEXUS;vue;op2.char;12;12
+NEXUS;vue;op2.coarse;12;12
+NEXUS;vue;op2.fine;12;12
+NEXUS;vue;op2.level;12;12
+NEXUS;vue;op2.offset;12;12
+NEXUS;vue;op2.pan;12;12
+NEXUS;vue;op2.ratio;12;12
+NEXUS;vue;op3.char;12;12
+NEXUS;vue;op3.coarse;12;12
+NEXUS;vue;op3.fine;12;12
+NEXUS;vue;op3.level;12;12
+NEXUS;vue;op3.offset;12;12
+NEXUS;vue;op3.pan;12;12
+NEXUS;vue;op3.ratio;12;12
+NEXUS;vue;op4.char;12;12
+NEXUS;vue;op4.coarse;12;12
+NEXUS;vue;op4.fine;12;12
+NEXUS;vue;op4.level;12;12
+NEXUS;vue;op4.offset;12;12
+NEXUS;vue;op4.pan;12;12
+NEXUS;vue;op4.ratio;12;12
+NEXUS;vue;rnd.hold.rate;60;60
+NEXUS;vue;rnd.smooth.rate;60;60
+NEXUS;vue;tune.a4;12;12
+NEXUS;vue;tune.pc0;12;12
+NEXUS;vue;tune.pc1;12;12
+NEXUS;vue;tune.pc10;12;12
+NEXUS;vue;tune.pc11;12;12
+NEXUS;vue;tune.pc2;12;12
+NEXUS;vue;tune.pc3;12;12
+NEXUS;vue;tune.pc4;12;12
+NEXUS;vue;tune.pc5;12;12
+NEXUS;vue;tune.pc6;12;12
+NEXUS;vue;tune.pc7;12;12
+NEXUS;vue;tune.pc8;12;12
+NEXUS;vue;tune.pc9;12;12
+NEXUS;vue;voice.bend_down;12;12
+NEXUS;vue;voice.bend_up;12;12
+NEXUS;vue;wt.char;24;24
+NEXUS;vue;wt.coarse;12;12
+NEXUS;vue;wt.fine;12;12
+NEXUS;vue;wt.level;12;12
+NEXUS;vue;wt.x;24;24
+NEXUS;vue;wt.y;24;24
+NEXUS;vue;wt.z;24;24
+PLASMA;vue;cross.master;12;12
+PLASMA;vue;out.gain;12;12
+PLASMA;vue;perf.balance;12;12
+NEURAL CELL;barre;action:bar.drone;276;0
+NEURAL CELL;vue;action:eng.state.drone;12;12
+NEURAL CELL;vue;amp.sync;12;12
+NEURAL CELL;vue;env.aux1.sync;12;12
+NEURAL CELL;vue;env.aux2.sync;12;12
+NEURAL CELL;vue;env.fm.sync;12;12
+NEURAL CELL;vue;env.wt.sync;12;12
+NEURAL CELL;vue;lfo1.sync;12;12
+NEURAL CELL;vue;lfo2.sync;12;12
+NEURAL CELL;vue;lfo3.sync;12;12
+NEURAL CELL;vue;lfo4.sync;24;24
+NEURAL CELL;vue;op1.enable;12;12
+NEURAL CELL;vue;op1.mute;12;12
+NEURAL CELL;vue;op2.enable;12;12
+NEURAL CELL;vue;op2.mute;12;12
+NEURAL CELL;vue;op3.enable;12;12
+NEURAL CELL;vue;op3.mute;12;12
+NEURAL CELL;vue;op4.enable;12;12
+NEURAL CELL;vue;op4.mute;12;12
+NEURAL CELL;vue;out.limiter;12;12
+NEURAL CELL;vue;wt.z_fund;12;12
+NEURAL CELL;vue;wt.z_gain;12;12
+ActionCell;Inspector;+ MOD;184;184
+ActionCell;Inspector;DEFAULT;184;0
+ActionCell;Inspector;ENTER;184;184
+ActionCell;Inspector;LEARN;184;184
+ActionCell;Inspector;LOCK;184;184
+ActionCell;Inspector;PIN;184;184
+ActionCell;barre;INSPECTOR;276;0
+ActionCell;barre;PRESETS;276;0
+ActionCell;barre;REDO;276;0
+ActionCell;barre;SAVE…;276;276
+ActionCell;barre;UNDO;276;0
+ActionCell;barre;‹;276;0
+ActionCell;barre;›;276;0
+ActionCell;vue;+ LINK;12;12
+ActionCell;vue;+ ROUTE;624;0
+ActionCell;vue;APPLY WAVE;12;12
+ActionCell;vue;CANCEL;12;12
+ActionCell;vue;CLEAR FM1;12;12
+ActionCell;vue;CLEAR FM2;12;12
+ActionCell;vue;CLEAR GL1;12;12
+ActionCell;vue;CLEAR GL2;12;12
+ActionCell;vue;CLEAR LOCKS;12;12
+ActionCell;vue;CLEAR WT1;12;12
+ActionCell;vue;CLEAR WT2;12;12
+ActionCell;vue;COMMIT;12;0
+ActionCell;vue;CROSS RESET;72;72
+ActionCell;vue;EVOLVE;12;12
+ActionCell;vue;EXCITE;12;12
+ActionCell;vue;EXPORT WAV…;12;12
+ActionCell;vue;FAVORITE;12;0
+ActionCell;vue;GENERATE;12;0
+ActionCell;vue;IMPORT WAV…;12;12
+ActionCell;vue;LEARN TARGET;12;12
+ActionCell;vue;LOAD;24;18
+ActionCell;vue;MUTATE;12;12
+ActionCell;vue;RANDOMIZE;12;12
+ActionCell;vue;RESET;12;0
+ActionCell;vue;REVERT;12;12
+ActionCell;vue;SAVE;12;12
+ActionCell;vue;SAVE .SDWT;12;12
+ActionCell;vue;STOP;12;12
+ActionCell;vue;action:eng.captures.now;12;12
+ActionCell;vue;action:sound.chain.capture;12;12
+ActionCell;vue;← INSPECTOR;12;0
+ActionCell;vue;− ROUTE;36;0
+PANIC;barre;bar.panic;276;276
+SYNAPTIC TRACK;vue;amp.curve;12;12
+SYNAPTIC TRACK;vue;amp.trigger;12;12
+SYNAPTIC TRACK;vue;cross.audio.mode;36;36
+SYNAPTIC TRACK;vue;cross.bus.mode;36;36
+SYNAPTIC TRACK;vue;cross.dir;12;12
+SYNAPTIC TRACK;vue;cross.wt_fmode;36;36
+SYNAPTIC TRACK;vue;dst.fm1.type;12;12
+SYNAPTIC TRACK;vue;dst.fm2.type;12;12
+SYNAPTIC TRACK;vue;dst.gl1.type;12;12
+SYNAPTIC TRACK;vue;dst.gl2.type;12;12
+SYNAPTIC TRACK;vue;dst.wt1.type;12;12
+SYNAPTIC TRACK;vue;dst.wt2.type;12;12
+SYNAPTIC TRACK;vue;env.aux1.curve;12;12
+SYNAPTIC TRACK;vue;env.aux1.loop;12;12
+SYNAPTIC TRACK;vue;env.aux1.trigger;12;12
+SYNAPTIC TRACK;vue;env.aux2.curve;12;12
+SYNAPTIC TRACK;vue;env.aux2.loop;12;12
+SYNAPTIC TRACK;vue;env.aux2.trigger;12;12
+SYNAPTIC TRACK;vue;env.fm.curve;12;12
+SYNAPTIC TRACK;vue;env.fm.loop;12;12
+SYNAPTIC TRACK;vue;env.fm.trigger;12;12
+SYNAPTIC TRACK;vue;env.wt.curve;12;12
+SYNAPTIC TRACK;vue;env.wt.loop;12;12
+SYNAPTIC TRACK;vue;env.wt.trigger;12;12
+SYNAPTIC TRACK;vue;flt.fm.type;12;12
+SYNAPTIC TRACK;vue;flt.gl.type;12;12
+SYNAPTIC TRACK;vue;flt.wt.type;12;12
+SYNAPTIC TRACK;vue;fm.fb_mode;12;12
+SYNAPTIC TRACK;vue;lfo1.retrig;12;12
+SYNAPTIC TRACK;vue;lfo1.shape;12;12
+SYNAPTIC TRACK;vue;lfo2.retrig;12;12
+SYNAPTIC TRACK;vue;lfo2.shape;12;12
+SYNAPTIC TRACK;vue;lfo3.retrig;12;12
+SYNAPTIC TRACK;vue;lfo3.shape;12;12
+SYNAPTIC TRACK;vue;lfo4.retrig;24;24
+SYNAPTIC TRACK;vue;lfo4.shape;24;24
+SYNAPTIC TRACK;vue;monitor.mode;12;12
+SYNAPTIC TRACK;vue;op1.ac;12;12
+SYNAPTIC TRACK;vue;op1.mode;12;12
+SYNAPTIC TRACK;vue;op1.phase_mode;12;12
+SYNAPTIC TRACK;vue;op1.sync;12;12
+SYNAPTIC TRACK;vue;op1.tune;12;12
+SYNAPTIC TRACK;vue;op1.wave;12;12
+SYNAPTIC TRACK;vue;op2.ac;12;12
+SYNAPTIC TRACK;vue;op2.mode;12;12
+SYNAPTIC TRACK;vue;op2.phase_mode;12;12
+SYNAPTIC TRACK;vue;op2.sync;12;12
+SYNAPTIC TRACK;vue;op2.tune;12;12
+SYNAPTIC TRACK;vue;op2.wave;12;12
+SYNAPTIC TRACK;vue;op3.ac;12;12
+SYNAPTIC TRACK;vue;op3.mode;12;12
+SYNAPTIC TRACK;vue;op3.phase_mode;12;12
+SYNAPTIC TRACK;vue;op3.sync;12;12
+SYNAPTIC TRACK;vue;op3.tune;12;12
+SYNAPTIC TRACK;vue;op3.wave;12;12
+SYNAPTIC TRACK;vue;op4.ac;12;12
+SYNAPTIC TRACK;vue;op4.mode;12;12
+SYNAPTIC TRACK;vue;op4.phase_mode;12;12
+SYNAPTIC TRACK;vue;op4.sync;12;12
+SYNAPTIC TRACK;vue;op4.tune;12;12
+SYNAPTIC TRACK;vue;op4.wave;12;12
+SYNAPTIC TRACK;vue;tune.scale;12;12
+SYNAPTIC TRACK;vue;voice.mode;12;12
+SYNAPTIC TRACK;vue;voice.priority;12;12
+SYNAPTIC TRACK;vue;wt.char_mode;24;0
+SYNAPTIC TRACK;vue;wt.interp;12;12
+SYNAPTIC TRACK;vue;wt.phase_mode;12;12
+SYNAPTIC TRACK;vue;wt.render;12;12
+SYNAPTIC TRACK;vue;wt.sync;12;12
+SYNAPTIC TRACK;vue;wt.x_bound;12;12
+SYNAPTIC TRACK;vue;wt.x_morph;12;12
+SYNAPTIC TRACK;vue;wt.y_bound;12;12
+SYNAPTIC TRACK;vue;wt.y_morph;12;12
+SYNAPTIC TRACK;vue;wt.z_order;12;12
+SYNAPTIC TRACK;vue;wt.za.type;12;12
+SYNAPTIC TRACK;vue;wt.zb.type;12;12
+Onglets;barre;tabs:PERFORMANCE+3;276;276
+Onglets;vue;tabs:AMP+5;60;60
+Onglets;vue;tabs:DIRECT+4;72;72
+Onglets;vue;tabs:ENGINES+3;144;144
+Onglets;vue;tabs:FM NETWORK+10;120;120
+Onglets;vue;tabs:LFO1+4;60;60
+Onglets;vue;tabs:OP1+6;72;72
+Onglets;vue;tabs:XYZ+5;72;72
+Cybernetic HUD;barre;bar.peak;276;0
+Cybernetic HUD;vue;hud:Autonomy;12;12
+Cybernetic HUD;vue;hud:Diagnostic;12;0
+Cybernetic HUD;vue;hud:Numeric;12;12
+Cybernetic HUD;vue;hud:bank-editor;12;0
+Cybernetic HUD;vue;hud:envelope-editor;60;60
+Cybernetic HUD;vue;hud:network;12;0
+Cybernetic HUD;vue;hud:optical;24;24
+Cybernetic HUD;vue;hud:scope;12;12
