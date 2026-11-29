@@ -536,7 +536,7 @@ void testR2CPerformanceView() {
   // ---- LAY-GEOM, CORE-04 : 36 configurations de PT-01, bornes réelles des plaques et des commandes
   {
     int configs = 0, dispBad = 0, sizeBad = 0, boundsBad = 0, overlap = 0, underR1 = 0, hidden = 0, textBad = 0, padUnder = 0, judged = 0, minPad = 100000, parts = 0;
-    int seen[4] = {0, 0, 0, 0}, fdbk[2] = {0, 0};
+    int seen[4] = {0, 0, 0, 0}, fdbk[2] = {0, 0}, titleBad = 0;
     std::string first;
     const auto note = [&first](const std::string& s) {
       if (first.empty()) first = s;
@@ -629,6 +629,10 @@ void testR2CPerformanceView() {
               note(cfg + " libelle tronque " + name);
             }
           }
+          if (const int cut = rig.probe->perfTitlesTruncated(); cut > 0) {
+            titleBad += cut;
+            note(cfg + " titre de plaque tronque");
+          }
           if (wtDisp != !E.wtDisplay.isEmpty() || fmDisp != !E.fmDisplay.isEmpty()) {
             ++boundsBad;
             note(cfg + " afficheurs WT / FM");
@@ -661,14 +665,27 @@ void testR2CPerformanceView() {
           }
         }
     }
+    // largeur mesurée des trois libellés d'axe et marge de la ligne numérique au plus petit canvas COMPACT (police de la
+    // plate-forme : information pour la comparaison Linux / macOS)
+    float lw[3] = {0.0f, 0.0f, 0.0f}, margin = 0.0f;
+    {
+      const auto f = sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true);
+      const char* names[3] = {"X field", "Y field", "Z field"};
+      float total = 0.0f;
+      for (int k = 0; k < 3; ++k)
+        if (auto* b = dynamic_cast<BoundControl*>(rig.part(names[k]))) total += lw[k] = juce::GlyphArrangement::getStringWidth(f, b->labelShown());
+      const auto Lmin = computePerfLayout(kPerfThresholdsMirror.compactW, kPerfThresholdsMirror.compactH);
+      margin = static_cast<float>(Lmin.crossStrip.getWidth()) - total - 3.0f * 71.0f;  // 71 px : fenêtre de valeur (64), écart (6), bord (1)
+    }
     const bool allSeen = seen[0] > 0 && seen[1] > 0 && seen[2] > 0 && seen[3] > 0 && fdbk[0] == 0 && fdbk[1] == 36;
-    const bool ok = configs == 72 && allSeen && dispBad == 0 && sizeBad == 0 && boundsBad == 0 && overlap == 0 && underR1 == 0 && hidden == 0 && textBad == 0;
+    const bool ok = configs == 72 && allSeen && dispBad == 0 && sizeBad == 0 && boundsBad == 0 && overlap == 0 && underR1 == 0 && hidden == 0 && textBad == 0 && titleBad == 0;
     TK_CHECK(ok);
     tk::result("LAY-GEOM", ok,
                "%d mesures = 36 configurations x 2 etats du reseau FM (FM FDBK absent %d / 36 sans auto-boucle, present %d / 36 avec) ; WIDE %d, STANDARD %d, COMPACT %d, "
                "CONSTRAINED %d ; %d plaques et cellules mesurees sur les composants : disposition differente %d, taille de vue "
-               "differente %d, bornes differentes de computePerfLayout %d, chevauchements ou hors vue %d, sous le gabarit R1 %d, masquees %d, libelles tronques %d%s%s",
-               configs, 36 - fdbk[0], fdbk[1], seen[0], seen[1], seen[2], seen[3], parts, dispBad, sizeBad, boundsBad, overlap, underR1, hidden, textBad, first.empty() ? "" : " ; premier : ", first.c_str());
+               "differente %d, bornes differentes de computePerfLayout %d, chevauchements ou hors vue %d, sous le gabarit R1 %d, masquees %d, libelles tronques %d, titres de plaque tronques %d ; libelles d'axe %.1f / %.1f / %.1f px, marge de la ligne numerique au plus petit "
+               "canvas COMPACT %.1f px%s%s",
+               configs, 36 - fdbk[0], fdbk[1], seen[0], seen[1], seen[2], seen[3], parts, dispBad, sizeBad, boundsBad, overlap, underR1, hidden, textBad, titleBad, lw[0], lw[1], lw[2], margin, first.empty() ? "" : " ; premier : ", first.c_str());
     const bool padOk = judged > 0 && padUnder == 0;
     TK_CHECK(padOk);
     tk::result("CORE-04", padOk, "plan XY mesure sur le composant, %d mesures en WIDE, STANDARD ou COMPACT (36 configurations x 2 etats du reseau FM) : sous 300 px logiques %d, minimum %d px", judged, padUnder, minPad);

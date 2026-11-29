@@ -167,6 +167,9 @@ inline PerfLayout perfLayoutFor(PerfDisposition d, int vw, int vh) {
   {
     auto c = content(L.core);
     L.crossStrip = c.removeFromBottom(compact ? kNumericLine : kCrossStrip);
+    // COMPACT : la ligne numérique prend la largeur de la plaque (marge de 2 px) ; au plus petit canvas, les trois libellés
+    // d'axe validés et leurs fenêtres de valeur ont besoin de cette largeur (mesure macOS, run 37)
+    if (compact) L.crossStrip = L.crossStrip.expanded(kP - 2, 0);
     c.removeFromBottom(6);
     if (!compact) {
       L.xLabel = c.removeFromBottom(kXLabel);

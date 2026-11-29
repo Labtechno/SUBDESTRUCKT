@@ -78,10 +78,23 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     strip_ = strip;
     compact_ = compact;
     z_.setBounds(zCell);
-    const int w = strip.getWidth() / 3;
-    nx_.setBounds(strip.getX(), strip.getY(), w, strip.getHeight());
-    ny_.setBounds(strip.getX() + w, strip.getY(), w, strip.getHeight());
-    nz_.setBounds(strip.getX() + 2 * w, strip.getY(), w, strip.getHeight());
+    ValueField* f[3] = {&nx_, &ny_, &nz_};
+    if (compact) {  // ligne numérique : largeur du libellé de chaque axe plus une part égale du reste (aucun libellé tronqué)
+      const auto font = sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true);
+      float lw[3], total = 0.0f;
+      for (int k = 0; k < 3; ++k) total += lw[k] = std::ceil(juce::GlyphArrangement::getStringWidth(font, f[k]->labelShown()));
+      const float share = (static_cast<float>(strip.getWidth()) - total) / 3.0f;
+      float x = static_cast<float>(strip.getX());
+      for (int k = 0; k < 3; ++k) {
+        const float w = lw[k] + share;
+        const int x0 = juce::roundToInt(x), x1 = k == 2 ? strip.getRight() : juce::roundToInt(x + w);
+        f[k]->setBounds(x0, strip.getY(), x1 - x0, strip.getHeight());
+        x += w;
+      }
+    } else {
+      const int w = strip.getWidth() / 3;
+      for (int k = 0; k < 3; ++k) f[k]->setBounds(strip.getX() + k * w, strip.getY(), w, strip.getHeight());
+    }
     repaint();
   }
   juce::Rectangle<float> padBox() const override { return pad_; }
@@ -256,6 +269,9 @@ class PerformanceView : public SpaceView, public PerfProbe {
         wtPos_(c.proc),
         fmNet_(c.proc),
         authorize_(nomenclatureText("bar.authorize", nomen::kOut, "Autoriser"), tok::warn) {  // même action que la barre (référentiel : bar.authorize)
+    wtTitle_ = wtPlate_.title();  // titres complets (ceux de la construction), pour l'ajustement à la largeur
+    fmTitle_ = fmPlate_.title();
+    balTitle_ = balPlate_.title();
     wx_.setCaption("X  position");
     wy_.setCaption("Y  position");
     wz_.setCaption("Z  Master");
@@ -355,6 +371,11 @@ class PerformanceView : public SpaceView, public PerfProbe {
   const PerfLayout& perfLayout() const override { return layout_; }
   bool perfLayoutPending() const override { return pendingLayout_; }
   juce::Component& perfCore() override { return core_; }
+  int perfTitlesTruncated() const override {
+    int n = 0;
+    for (const auto* p : {&wtPlate_, &fmPlate_, &corePlate_, &monitorPlate_, &autoPlate_, &macroPlate_, &balPlate_, &outPlate_}) n += p->titleFits() ? 0 : 1;
+    return n;
+  }
   int perfStatesHidden() const override { return auto_.hiddenRows(); }
   juce::Component* perfStatesPanel() override { return statesPanel_.isVisible() ? &statesPanel_ : nullptr; }
   std::vector<Part> perfParts() override {
@@ -592,6 +613,10 @@ class PerformanceView : public SpaceView, public PerfProbe {
     macroPlate_.setBounds(L.macros);
     balPlate_.setBounds(L.balance);
     outPlate_.setBounds(L.output);
+    // titres : complets s'ils tiennent, sinon leur partie avant « // » (plaques étroites en COMPACT)
+    wtPlate_.setTitleFitted(wtTitle_);
+    fmPlate_.setTitleFitted(fmTitle_);
+    balPlate_.setTitleFitted(balTitle_);
     // WT : X, Y, WT Z au gabarit de la disposition ; afficheur de position au-dessus
     ContinuousControl* big[3] = {&wx_, &wy_, &wz_};
     ContinuousControl* small[3] = {&wxS_, &wyS_, &wzS_};
@@ -610,7 +635,7 @@ class PerformanceView : public SpaceView, public PerfProbe {
       fmInfo_.setVisible(c.getHeight() >= 24);
     }
     // Core : le composant occupe la plaque sous son titre ; géométrie interne en coordonnées locales
-    core_.setBounds(corePlate_.content());
+    core_.setBounds(corePlate_.content().expanded(perfgeo::kP - 2, 0));  // la ligne numérique COMPACT prend la largeur de la plaque
     {
       const auto o = L.core.getPosition() + core_.getPosition();
       core_.setGeometry(L.pad - o, L.zChannel - o, L.xLabel - o, L.yLabel - o, L.crossStrip - o, compact);
@@ -665,6 +690,7 @@ class PerformanceView : public SpaceView, public PerfProbe {
   NetworkView fmNet_;
   PerfLayout layout_;
   bool pendingLayout_ = false;
+  juce::String wtTitle_, fmTitle_, balTitle_;
   juce::Label names_[4], fmInfo_, autoInfo_, outInfo_, balInfo_;
   HudDisplay peak_{sbd::r2::HudVariant::Meter, sbd::r2::Domain::Neutral}, auto_{sbd::r2::HudVariant::Autonomy, sbd::r2::Domain::Neutral};
   HudDisplay statesPanel_{sbd::r2::HudVariant::Autonomy, sbd::r2::Domain::Neutral};  // panneau complet des états (WS-P04)

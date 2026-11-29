@@ -1522,6 +1522,25 @@ bool TabStrip::keyPressed(const juce::KeyPress& k) {
 }
 
 // ================================================================ plaques / afficheurs
+namespace {
+float plateHeadWidth(const Plate& p) { return static_cast<float>(p.getWidth()) - 2.0f - 34.0f; }  // bandeau de titre de Plate::paint
+}  // namespace
+
+void Plate::setTitleFitted(const juce::String& full) {
+  const bool fits = juce::GlyphArrangement::getStringWidth(uiFont(tok::fontTitle, true), full) <= plateHeadWidth(*this);
+  const auto t = fits ? full : full.upToFirstOccurrenceOf("//", false, false).trimEnd();
+  if (t != title_) {
+    title_ = t;
+    repaint();
+  }
+}
+
+bool Plate::titleFits() const {
+  float w = juce::GlyphArrangement::getStringWidth(uiFont(tok::fontTitle, true), title_);
+  if (note_.isNotEmpty()) w += juce::GlyphArrangement::getStringWidth(uiFont(tok::fontLabel), note_) + 8.0f;
+  return w <= plateHeadWidth(*this);
+}
+
 void Plate::paint(juce::Graphics& g) {
   auto r = getLocalBounds().toFloat().reduced(1.0f);
   juce::ColourGradient grad(tok::panel.brighter(0.04f), r.getX(), r.getY(), tok::panel.darker(0.12f), r.getX(), r.getBottom(), false);

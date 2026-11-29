@@ -190,6 +190,16 @@ Preuves : [c03/linux/](c03/linux/) (résultats, captures des trois dispositions,
   libellé ; sinon liste R1 (COMPACT). Linux : segments proportionnels dans 20 configurations, liste dans 16, aucun libellé
   tronqué. Le résultat dépend de la police de la plate-forme : à relever sur macOS.
 
+### Première mesure macOS (run 37, `21014e5`) : deux défauts, corrigés
+
+La barrière macOS a refusé `21014e5` : UI04-CLIP et LAY-GEOM signalaient le libellé `Y · FM→WT` de la ligne numérique
+trop large de quelques pixels au plus petit canvas COMPACT (champ de 127 px ; la police de macOS est un peu plus large que
+celle de Linux, où le test passait). La capture macOS montrait aussi le titre de la plaque BALANCE coupé en COMPACT.
+Corrections : la ligne numérique COMPACT prend la largeur de la plaque (+ 12 px) et répartit la place selon la largeur de
+chaque libellé ; un titre de plaque qui ne tient pas est réduit à sa partie avant « // » ; LAY-GEOM vérifie désormais les
+titres de plaque et publie la largeur mesurée des libellés d'axe et la marge restante (Linux : 54,7 / 54,5 / 55,6 px, marge
+16,2 px). Les seuils OD-04 ne changent pas.
+
 ### Ajouts soumis au propriétaire (proposés, à valider sur capture macOS)
 
 | Ajout | Nature | Fichier |

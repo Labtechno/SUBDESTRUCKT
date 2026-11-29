@@ -472,6 +472,9 @@ class Plate : public juce::Component {
   juce::Rectangle<int> content() const { return getLocalBounds().reduced(tok::pad).withTrimmedTop(tok::sectionHead); }
   void paint(juce::Graphics&) override;
   const juce::String& title() const { return title_; }
+  // R2-C : titre complet s'il tient dans le bandeau à la largeur courante, sinon sa partie avant « // » (plaque étroite)
+  void setTitleFitted(const juce::String& full);
+  bool titleFits() const;  // titre (et note) sans troncature à la largeur courante
 
  private:
   juce::String title_, note_;
