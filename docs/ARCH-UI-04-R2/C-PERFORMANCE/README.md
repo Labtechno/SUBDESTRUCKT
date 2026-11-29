@@ -15,8 +15,8 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | C-01 | **PB-02a** : fermeture garantie des gestes du Core (destruction, masquage) | CORE-11 | **Fait** (`03a4cc3`) : CORE-11 PASS, PB-02a NON REPRODUIT |
 | C-02 | **PT-01** : prototype géométrique des dispositions (composition PT-06), mesuré sans changer le rendu | PT-01 ; prépare OD-04, CORE-04, CORE-05 | **Fait** : mesures ci-dessous |
 | — | **Décision du propriétaire** : seuils de disposition (OD-04) et seuils candidats du lot, d'après PT-01 | Règle de lot « critères avant mesure » | **Fait** (2026-11-29, ci-dessous) |
-| C-03 | Composition en miroir dans `PerformanceView`, dispositions par seuils, changement différé pendant un geste | WS-P01 à P06, P08, P09, CORE-04, 05, 07 | — |
-| C-04 | Barre : crête en HUD compact, état d'autonomie, une rangée à 1 440 px | WS-P07, P13, P15 ; EC-25, EC-23 (barre) | — |
+| C-03 | Composition en miroir dans `PerformanceView`, dispositions par seuils, changement différé pendant un geste | WS-P01 à P06, P08, P09, CORE-04, 05, 07 | **Fait** (`21014e5`, `ea0e354`) : validé par le propriétaire sur captures macOS (run 38) |
+| C-04 | Barre sur deux rangées (décision du 2026-11-29) : cellules R1, crête en HUD compact, état d'autonomie | BAR-01, BAR-R1, BAR-AUTO, WS-P13, P15 ; EC-25, EC-23 (barre) ; WS-P07 retiré | En cours |
 | C-05 | Enveloppe 2D du Core : axes, statut secondaire, Z au clavier, ligne numérique COMPACT, bandeau CROSS | CORE-01 à 14, WS-P12 ; EC-13 | — |
 | C-06 | Afficheurs ajoutés par PT-06 (position wavetable, réseau FM), ordre de tabulation | AX-02, INV-11, GC-01 | — |
 | C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 | — |
@@ -251,4 +251,28 @@ désormais neuf familles.
 - EC-37 : les trois occurrences « NEXUS S » du Core dans le référentiel sont portées par des VALUE FIELD ; la troisième
   affiche son libellé validé `CROSS LVL` (le canal Z garde `Z · CROSS LVL`).
 - Barre, tiroir de l'Inspector, ordre de tabulation et afficheurs détaillés : C-04 à C-06.
+
+## C-04 — barre globale : décision et critères enregistrés avant mesure (2026-11-29)
+
+**Décision du propriétaire (2026-11-29, case à cocher, croquis à l'échelle) : barre sur deux rangées, comme la maquette
+PT-06.** La règle WS-P07 (une rangée à 1 440 px), validée plus tôt le même jour, est **retirée** : avec les cellules au
+gabarit R1 (icône d'impulsion conservée, DB2-11), il manque environ 190 px à 1 440 px pour tout tenir sur une rangée.
+Conséquence : la barre garde 82 px de haut à toutes les largeurs ; les fenêtres de 1 572 px et plus, qui avaient une
+barre d'une rangée (44 px), perdent 38 px de canvas (mesures PT-01 republiées).
+
+Composition visée (maquette PT-06) : rangée 1 : marque (si la place le permet), préréglage (‹ nom ›), PRESETS, SAVE…,
+UNDO, REDO, message d'état, crête PEAK, PANIC ; rangée 2 : espaces, état d'autonomie, QUALITY, DRONE, AUTHORIZE (si
+l'exécution est suspendue), zoom, INSPECTOR.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| BAR-01 | Barre sur deux rangées et 82 px de haut à toutes les largeurs (960 à 2 560 px) et à tous les zooms ; canvas logique inchangé à 1 440 × 900 (1 440 × 818) et à 960 × 640 (960 × 558) | O | AUTO |
+| BAR-R1 (EC-23, barre) | À 960, 1 440 et 1 920 px de large, dans l'état initial et dans l'état suspendu (AUTHORIZE affiché) : toutes les cellules de la barre (‹, ›, PRESETS, SAVE…, UNDO, REDO, DRONE, AUTHORIZE, INSPECTOR, PANIC) sont rendues en R1 ; aucun libellé tronqué, aucun chevauchement, tout dans la barre | O | AUTO |
+| EC-25 | La crête de la barre est un afficheur Cybernetic HUD Numeric compact (MEAS) d'au moins 44 px de haut ; NO DATA sans bloc audio ; rouge seulement au-dessus de 0 dBFS ; les lectures extrêmes (−120.0, +6.0, −inf, NO DATA) tiennent sans troncature | O | AUTO |
+| WS-P13 | UNDO et REDO : au moins 50 px de large | O | AUTO |
+| WS-P15 | PANIC et la crête entiers et visibles dans les 12 configurations d'UI04-CLIP, dans les trois espaces, états initial et suspendu ; barre non zoomée (mêmes bornes à 75, 100 et 150 %) | O | AUTO |
+| BAR-AUTO (rang 3) | État d'autonomie dans la barre, lu sur la télémétrie publiée, identique dans les trois espaces : indicateur AUTONOMY (AUTHORIZED, SUSPENDED, REVOKED ; RENDER en rendu hors temps réel ; ARMED n quand la largeur le permet) ; AUTHORIZE affiché si et seulement si l'exécution est suspendue. À 1 440 px : indicateur et AUTHORIZE visibles ensemble. À 960 px, exécution suspendue : le bouton AUTHORIZE (affiché seulement dans cet état) peut tenir lieu d'indicateur (limite déclarée) | O | AUTO |
+| Non-régression | UI04-PANIC, UI04-CLIP, TEL-PEAK et TEL-* (l'afficheur remplace le texte), AX-01, AX-03, COV-R1 (barre en R1 ; dénominateurs et motifs republiés), PT-01 et LAY-GEOM (canvas des fenêtres larges), GC-01 mesuré, seuils inchangés | O | AUTO |
+
+Le tiroir de l'Inspector (OD-05, WS-I06) suit en C-04b, avec ses critères.
 
