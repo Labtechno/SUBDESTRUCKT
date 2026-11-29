@@ -450,8 +450,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 4. Fait : B2-08 ; **R2-B2 clos** (GO technique avec réserves) ; version 0.5.0.
 5. **R2-C (PERFORMANCE) en cours** ([plan](ARCH-UI-04-R2/C-PERFORMANCE/README.md)) : C-01 (PB-02a) et C-02 (PT-01) faits,
    décisions du propriétaire prises (OD-04, OD-05 en PERFORMANCE), VALUE FIELD validé sur capture macOS (run 36).
-   **C-03 fait (Linux)** : composition en miroir câblée dans `PerformanceView`, 10 critères PASS (LAY-GEOM, WS-P01, WS-P02,
-   CORE-04, WS-P05, CORE-07, WS-P06, WS-P04, WS-P09, CORE-10), barrière PASS (135 critères). **En attente du propriétaire,
+   **C-03 fait (Linux et macOS, run 38, `ea0e354`)** : composition en miroir câblée dans `PerformanceView`, 10 critères PASS
+   (LAY-GEOM, WS-P01, WS-P02, CORE-04, WS-P05, CORE-07, WS-P06, WS-P04, WS-P09, CORE-10), barrière PASS (135 critères) ; le
+   run 37 (`21014e5`) avait été refusé sur macOS (libellé d'axe trop large de quelques pixels en COMPACT), corrigé. **En attente du propriétaire,
    sur capture macOS** : BALANCE et OUT GAIN en NEXUS S en COMPACT (2 occurrences ajoutées au référentiel), lecture compacte
    des états avec « +N » et panneau complet (EC-38), segments proportionnels du sélecteur du moniteur (EC-39). Ensuite C-04
    (barre, tiroir de l'Inspector). Rappel du cadrage : En ouverture : PT-06 (maquette globale de

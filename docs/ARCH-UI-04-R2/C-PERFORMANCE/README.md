@@ -200,6 +200,20 @@ chaque libellé ; un titre de plaque qui ne tient pas est réduit à sa partie a
 titres de plaque et publie la largeur mesurée des libellés d'axe et la marge restante (Linux : 54,7 / 54,5 / 55,6 px, marge
 16,2 px). Les seuils OD-04 ne changent pas.
 
+### Résultats macOS (run 38, `ea0e354`)
+
+Barrière **PASS** (135 critères, seul échec AUT-02 connu) ; les dix critères de C-03 PASS ; UI04-CLIP PASS. Mêmes mesures
+que sous Linux, à trois différences près, dues à la police de la plate-forme : libellés d'axe 56,4 / 56,6 / 51,9 px (marge
+de la ligne numérique au plus petit canvas COMPACT : 16,1 px) ; sélecteur du moniteur en **segments égaux** dans 20
+configurations (les segments proportionnels ne servent pas sur macOS) et en liste R1 dans 16 ; COV-R1 : ActionCell et
+SYNAPTIC TRACK rendus R1 comme au run 36. GC-01 (deux alternances, VM comparative) : aucun dépassement reproductible ;
+GS-01 NON CONCLUANT sur ENG-8 (réserve DB2-14 inchangée). Preuves :
+`B2-PRODUCTION-INTEGRATION/PB/runs/macos/run38-ea0e354/` (captures `c03-performance-*.png`) et
+`B2-PRODUCTION-INTEGRATION/GC01/macos/run38-ea0e354/`. Component Lab : comparaison aux références R1 inchangée (run 35).
+
+Relevé pour C-04 : à 960 × 640, quand le bouton AUTHORIZE de la barre est affiché, la crête PEAK de la barre n'a plus de
+place (rang 2 : toujours visible).
+
 ### Ajouts soumis au propriétaire (proposés, à valider sur capture macOS)
 
 | Ajout | Nature | Fichier |
