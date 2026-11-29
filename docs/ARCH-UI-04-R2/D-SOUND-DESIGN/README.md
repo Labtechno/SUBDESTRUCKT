@@ -15,8 +15,9 @@ macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé)
 | D-03 | Prototype géométrique de la répartition adaptative (fonction pure, mesurée sans changer le rendu) et maquette pour validation avant tout code de production | SD-PT01, SD-PT01-INV, SD-PT01-NEED | **Fait** (`ff5892a`) : Linux et macOS (run 49) identiques ; maquettes validées par le propriétaire (2026-11-29) |
 | D-04 | Répartition de production : NEED-T en trois colonnes à partir de 1 080 px, SOLO en dessous, colonne en cours choisie par clic, changement différé après le geste | SD-PT02, SD-LAY, WS-S05, S07, S08, SD-FOCUS, SD-SOLO-NAV, SD-RESIZE | **Fait** (`1dcded5`) : macOS PASS (run 50), validé par le propriétaire sur captures macOS (2026-11-29) |
 | D-05 | Changements de type et de mode : commandes conservées, aucune recomposition pendant un geste | SD-TYPE (constat), SD-TYPE-K (WS-S05), SD-TYPE-GEST (WS-S02) | **Fait sous Linux** ; macOS à confirmer |
-| D-06 | WS-S01, WS-S03, WS-S04, WS-S09, CD-07, CD-08 : état mesuré, puis corrections ; EC-24, EC-31 | à enregistrer avant mesure | À faire |
-| D-07 et suivantes | Définies après D-06 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
+| D-06 | Paramètres conditionnels (WS-S04) : constat, décision du propriétaire | SD-COND (constat) | **Fait** : WS-S04 amendé par le propriétaire (2026-11-29) |
+| D-07 | WS-S01, WS-S03 : état mesuré, puis corrections ; EC-24 (segment PH QUANT), EC-31 (équivalent clavier des éditeurs à points) ; onglets locaux non R1 (COV-R1 : 100) | à enregistrer avant mesure | À faire |
+| D-08 et suivantes | Définies après D-07 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
 
 Hors périmètre : modes de l'Inspector (R2-E), moteur 3D du Core (ARCH-UI-05).
 
@@ -425,3 +426,21 @@ propriétaire.
 Rapprochement des autres exigences (sans nouvelle mesure) : WS-S09 est couvert par SD-LAY et SD-SOLO-NAV (les trois
 moteurs restent atteignables sans quitter SOUND DESIGN, onglet local conservé) ; CD-07 et CD-08 sont tenus par TEL-CD
 (PASS depuis R2-B2, inchangé) ; WS-S01 et WS-S03 restent à mesurer (D-07).
+
+### D-06 — décision du propriétaire sur WS-S04 (2026-11-29, case à cocher, après recommandation demandée)
+
+Le propriétaire a d'abord répondu « Je souhaite une recommandation avant de choisir ». Recommandation donnée : laisser
+masqué (usage rare, 440 commandes grisées de plus dont 415 dans PROCESS, chaque paramètre atteint en un geste par le
+choix du type, Undo disponible, automation de l'hôte inchangée ; perte assumée : voir un paramètre d'un type inactif
+sans changer le son). Réponse : **« Laisser caché »**.
+
+Conséquences :
+
+- **WS-S04 est amendé** : un paramètre conditionnel d'un type non sélectionné est atteignable par le choix du type (une
+  action explicite) ; la section « ALL PARAMETERS » n'est pas réalisée. La mention INACTIVE avec sa raison reste exigée
+  pour les paramètres affichés mais sans effet (NX-07, inchangé).
+- **DA-A09 est modifié sur ce point** par le propriétaire : « rendre inaccessible un paramètre conditionnel » s'entend
+  désormais comme « le rendre inatteignable par une action explicite de l'interface ». INV-07 (UI04-COV : 703 / 703
+  StableID atteints, états explorés) reste la vérification.
+- SD-COND reste un constat publié (440 paramètres masqués dans l'état initial), pour mémoire si le volet est demandé
+  plus tard.
