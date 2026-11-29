@@ -334,3 +334,21 @@ l'interface à partir des paramètres (T-28, classe B), et le moteur est 0.4.1.
 
 **Décision attendue.** Valider les textes et la correction de l'ordre Z (A), proposer d'autres mots (B), ou revenir au texte
 M-1 pour l'ordre Z (C) ?
+
+## DB2-16 — Mesure M3 physique et suite de B2-07 : **EN ATTENTE**
+
+**Constat.** La partie automatique de B2-07 est faite ([B2-07/B2-07-REPORT.md](B2-07/B2-07-REPORT.md)) : campagne finale
+VM en cinq alternances sans dépassement reproductible (GS-01, GS-06), robustesse face au thread audio (ROB-CONC), kit M3
+prêt et essayé. Sur VM, GS-01 reste en ÉCHEC v3 et GS-04, GS-06, GS-07 NON CONCLUANTS ; les limites absolues
+(GS-01-ABS ≤ 33 ms, GS-02 ≤ 11,1 ms, GS-06 ≤ 16,7 ms) ne se mesurent que sur un M3 de base physique (DB2-01).
+
+| Option | Description | Effet |
+|---|---|---|
+| **A. Mesure M3 et recette maintenant** | Le propriétaire lance `tools/m3/run_m3_gc01.sh` (environ une heure) et remplit [B2-07-RECETTE-PHYSIQUE.md](B2-07/B2-07-RECETTE-PHYSIQUE.md) | B2-07 se clôt sur des chiffres certifiants ; un dépassement éventuel est analysé avant B2-08 |
+| B. Passer à B2-08 avec réserves | PERF-M3 et RECETTE-PHYS restent des réserves ouvertes, à lever avant toute distribution | B2-08 avance ; le risque de performance reste non mesuré sur la machine cible |
+| C. Mesure sur un autre Mac | Le kit tourne sur n'importe quel Mac Apple Silicon ; résultat publié comme complémentaire (DB2-01) | Information utile, sans certification |
+
+**Recommandation : A** si un M3 de base est accessible ; sinon **B**, complétée par C si un autre Mac Apple Silicon est
+disponible.
+
+**Décision attendue.** Mesure M3 maintenant (A), B2-08 avec réserves (B), ou mesure complémentaire sur un autre Mac (C) ?
