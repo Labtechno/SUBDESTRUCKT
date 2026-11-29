@@ -75,7 +75,14 @@ DB2-14, DB2-16).
 lents qu'en 0.4.1, aux deux passages. Le temps absolu reste minuscule (2 ms, pour un objectif de 16,7 ms), mais le seuil
 GS-06 est relatif (×1,5). La campagne en cinq alternances du run 30 donnait ×1,30, NON CONCLUANT, et l'historique varie
 de ×0,90 à ×2,24 (runs 24 à 31). Un run à deux alternances ne suffit pas à conclure au sens de CE-B2-10 (cinq passages
-de chaque côté) : une campagne ciblée est lancée (run 32) pour trancher avant la décision de clôture.
+de chaque côté) : une campagne ciblée a été faite (run 32, `3c8c9ae`, cinq alternances).
+
+**Campagne ciblée (run 32).** GS-06 : **NON CONCLUANT**, aucun dépassement reproductible sur les 5 séries ; glisser d'un
+NEXUS ×1,11 en médiane (référence 1,15 à 3,39 ms, courant 1,97 à 2,33 ms). GS-01 : NON CONCLUANT, aucun dépassement
+reproductible sur 42 séries (ENG-8@100 ×1,60, garanti ×1,05). EC-36 n'est pas confirmé : il ne demande pas d'arbitrage
+(clause A-1). Vigilance conservée : sur machine calme, le courant se tient vers 2 ms quand la référence descend à 1,2 ms ;
+l'écart absolu reste négligeable devant l'objectif de 16,7 ms. Données :
+[GC01/macos/run32-3c8c9ae](../GC01/macos/run32-3c8c9ae).
 
 ## 5. Périmètre (FIN-SCOPE, INT-16)
 
@@ -109,6 +116,7 @@ captures, diagnostics, accord des voix). Les mesures y sont courantes (un bloc a
 | INT-08 | Repères critiques mesurés par équivalence, pas dans la disposition de production | R2-C (disposition PERFORMANCE) |
 | PERF-ROB | Rappels asynchrones : audit seulement | Prochain lot qui touche l'éditeur |
 | EC-06 | `DiagnosticEditor` compilé mais jamais créé | Hors périmètre, documenté |
+| EC-36 | Glisser d'un NEXUS : ×1,69 dans un run, non confirmé en campagne (×1,11) ; 2 ms | Vigilance ; mesure physique avant distribution |
 
 ## 8. Version (FIN-VER, DB2-04)
 
@@ -127,12 +135,11 @@ Rien de tout cela n'est une release : aucun tag, aucun paquet publié, aucun mer
 
 ## 9. Verdict proposé
 
-**R2-B2 : GO technique avec réserves proposé**, sous trois conditions du propriétaire :
+**R2-B2 : GO technique avec réserves proposé.** La campagne ciblée (run 32) ne confirme pas EC-36 : aucun nouvel
+arbitrage n'est nécessaire. Restent deux décisions du propriétaire :
 
-1. résultat de la campagne ciblée GS-06 (EC-36) : si le dépassement est reproductible sur cinq passages, il demande un
-   arbitrage (clause A-1 de DB2-12 : tout nouveau dépassement reproductible ouvre un nouvel arbitrage) ;
-2. acceptation des réserves du §7, en particulier EC-18 (avant la pré-BETA), EC-35 et la recette physique (avant toute
+1. acceptation des réserves du §7, en particulier EC-18 (avant la pré-BETA), EC-35 et la recette physique (avant toute
    distribution) ;
-3. autorisation, ou non, du passage à 0.5.0 (§8).
+2. autorisation, ou non, du passage à 0.5.0 (§8).
 
 Ce verdict n'est ni une validation artistique, ni une certification des performances, ni une autorisation de release.

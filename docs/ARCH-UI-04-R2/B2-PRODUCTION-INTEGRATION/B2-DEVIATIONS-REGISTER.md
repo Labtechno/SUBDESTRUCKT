@@ -272,3 +272,4 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 | **EC-36** | **Nouveau (performance, GC-01)** : GS-06, glisser d'un NEXUS (traitement et rendu local) ×1,69 au run 31 (deux alternances, dispersion 0,01) ; ×1,30 NON CONCLUANT au run 30 (cinq alternances) ; historique ×0,90 à ×2,24. Absolu : 1,97 ms (objectif 16,7 ms). Campagne ciblée lancée (run 32). Ouvert |
 | EC-26 | Run 31 : ENG-8 en dépassement reproductible (×1,68 à ×1,90), dans la portée de la réserve DB2-14 (clause A-1) |
 | EC-09 | UI-01w inchangé ; tous les onglets sont parcourus par COV-R1 et AX-03 (énumération par le registre de navigation, 276 contextes). Clos |
+| **EC-36** | **Non confirmé** : campagne ciblée run 32 (cinq alternances) : GS-06 NON CONCLUANT, aucun dépassement reproductible (glisser NEXUS ×1,11) ; pas d'arbitrage (clause A-1). Vigilance : mesure physique avant distribution. Ouvert (vigilance) |
