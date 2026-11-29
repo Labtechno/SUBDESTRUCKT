@@ -12,8 +12,9 @@ macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé)
 | D-01 | **PB-02d** (défaut majeur, EC-18) : gestes de l'éditeur d'enveloppe toujours refermés | ENV-11, PB-02d | **Fait** (`3b82ff2`) : ENV-11 PASS, PB-02d NON REPRODUIT, Linux et macOS (run 47) |
 | D-02 | État des lieux mesuré de SOUND DESIGN face à WS-S01 à WS-S10, sans changer le rendu ; pièces pour les décisions du propriétaire | constat (SD-INV) | **Fait sous Linux** : constat ci-dessous ; décisions du propriétaire demandées |
 | — | Décisions du propriétaire d'après D-02 (répartition par contexte, WS-S08) | — | **Fait** (2026-11-29, ci-dessous) |
-| D-03 | Prototype géométrique de la répartition adaptative (fonction pure, mesurée sans changer le rendu) et maquette pour validation avant tout code de production | à enregistrer avant mesure | À faire |
-| D-04 et suivantes | Définies après D-03 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
+| D-03 | Prototype géométrique de la répartition adaptative (fonction pure, mesurée sans changer le rendu) et maquette pour validation avant tout code de production | SD-PT01, SD-PT01-INV, SD-PT01-NEED | **Fait** (`ff5892a`) : Linux et macOS (run 49) identiques ; maquettes validées par le propriétaire (2026-11-29) |
+| D-04 | Répartition de production : NEED en trois colonnes, SOLO sous le seuil de largeur, colonne en cours choisie par clic, changement différé à la fin du geste | à enregistrer avant mesure | À faire |
+| D-05 et suivantes | Définies après D-04 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
 
 Hors périmètre : modes de l'Inspector (R2-E), moteur 3D du Core (ARCH-UI-05).
 
@@ -153,7 +154,7 @@ Mêmes mesures et même synthèse que pour EQ, F50 et F60 (SD-PT01) ; invariant 
 
 Même synthèse que les autres règles (SD-PT01).
 
-### D-03 — résultats Linux (2 808 mesures, `d03/linux/`)
+### D-03 — résultats Linux (2 376 mesures, `d03/linux/`)
 
 Cas où au moins une colonne défile (préréglage initial, zoom 100 %) :
 
@@ -183,3 +184,17 @@ Maquettes : la vue réelle porte un mode prototype (`setSoundPrototype`), **inac
 défaut 0 : répartition héritée inchangée, tous les critères existants passent). Sept captures à composants réels :
 `d03-maquette-*.png`. Limites des maquettes : aucune mise en évidence de la colonne en cours ; le changement de colonne
 en cours par clic n'est pas encore câblé en NEED ; les onglets locaux des colonnes étroites sont serrés.
+
+### D-03 — macOS (run 49, `ff5892a`) et décisions du propriétaire (2026-11-29, cases à cocher, sur maquettes macOS)
+
+Barrière macOS PASS ; SD-PT01-INV et SD-PT01-NEED PASS ; synthèse SD-PT01 identique à Linux (mêmes nombres de cas pour
+EQ, NEED et SOLO). Maquettes macOS : `d03/macos/`.
+
+| Question | Réponse |
+|---|---|
+| Grande fenêtre : le moteur en cours prend la place qu'il lui faut, les deux autres gardent ce qui leur évite de défiler (NEED) | « Oui, on part là-dessus » |
+| Petite fenêtre : un seul moteur à la fois, trois boutons en haut pour passer de l'un à l'autre (SOLO) | « Oui, un moteur à la fois » |
+| Désigner le moteur en cours en grande fenêtre | « En cliquant dans sa colonne » : la colonne s'élargit une fois le geste terminé |
+
+Ces réponses valident un principe sur maquette. Le rendu de production (D-04) sera soumis à nouveau sur capture macOS.
+Reste à fixer avant D-04 : le seuil de largeur entre NEED et SOLO (critère à enregistrer avant mesure).
