@@ -20,6 +20,7 @@ Lorsqu'une exigence se contredit entre deux sources, la plus haute l'emporte. La
 | 4 | Ce référentiel R2 | Traduction mesurable des rangs 1 à 3 |
 | 5 | Contrats d'interface antérieurs (`../V1-UI-UX-DESIGN.md`, `../V1-ARCH-UI-03-SPEC.md`, `../V1-ARCH-UI-04-DESIGN-SYSTEM.md`) | Restent en vigueur sauf points remplacés listés au §7 |
 | 6 | Revue Codex (`../ARCH-UI-04-DA/`) | Constats et mesures. Ses propositions ne sont pas normatives. |
+| 7 | Références artistiques complémentaires ([ART-DIRECTION/](ART-DIRECTION/README.md)) | Ambition visuelle de la version définitive. Non normatives : elles n'autorisent aucune fonctionnalité et cèdent devant les rangs 1 à 6 et le Design System R1. |
 
 ## 3. Invariants
 
