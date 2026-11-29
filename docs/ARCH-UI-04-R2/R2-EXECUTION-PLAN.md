@@ -48,7 +48,7 @@ R2-A ─► R2-B ─► R2-C ─► R2-D ─► R2-E ─► R2-F ─► R2-G ─
 | PT-02 | Mesure JUCE des 2 213 libellés proposés | **exécuté en R2-B1** (macOS 15 VM, Windows 11) | `B1-COMPONENT-LAB/TYPOGRAPHY-MEASUREMENTS.csv` | NAM-08 : 0 dépassement ; budgets des éléments hors registre à fixer en R2-C |
 | PT-03 | Coût de rendu des réseaux à densité maximale | début de R2-F | ms par image, machine de recette | NN-25, repli éventuel |
 | PT-04 | Coût de la réactivité | début de R2-G | ms par image | TEL-08 |
-| PT-06 | Maquette globale de PERFORMANCE conciliant la référence artistique [ART-DIRECTION concept 01](ART-DIRECTION/README.md), les composants R1 validés et les contraintes réelles (registre, télémétrie publiée, palette fonctionnelle, dispositions COMPACT à LARGE, GC-01) | avant l'exécution de R2-C, avec PT-01 | Maquette commentée, écarts à la référence justifiés | Validation du propriétaire avant tout code de R2-C |
+| PT-06 | Maquette globale de PERFORMANCE conciliant la référence artistique [ART-DIRECTION concept 01](ART-DIRECTION/README.md), les composants R1 validés et les contraintes réelles (registre, télémétrie publiée, palette fonctionnelle, dispositions COMPACT à LARGE, GC-01) | avant l'exécution de R2-C, avec PT-01 | Maquette commentée, écarts à la référence justifiés | **Validée le 2026-11-29** ([ART-DIRECTION/PT-06-PERFORMANCE](ART-DIRECTION/PT-06-PERFORMANCE/README.md)) |
 | PT-05 | Disponibilité des glyphes `→ · … −` dans les polices de l'interface | **exécuté en R2-B1** | `B1-COMPONENT-LAB/GLYPH-VALIDATION.md` | OD-11 arbitré (B) : macOS 16/16 natifs ; Windows : → substitué dans Verdana |
 
 ## 4. Ordonnancement recommandé

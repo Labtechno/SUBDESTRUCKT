@@ -53,7 +53,7 @@ de direction artistique complémentaire.
 
 | Lot | Ce que la référence apporte |
 |---|---|
-| R2-C PERFORMANCE | Composition bilatérale WT / Core / FM, CROSS sous le Core, macros en bandeau, HUD en colonne, PANIC isolé ; **maquette globale de PERFORMANCE à proposer avant l'exécution** (PT-06, [R2-EXECUTION-PLAN.md](../R2-EXECUTION-PLAN.md)) |
+| R2-C PERFORMANCE | Composition bilatérale WT / Core / FM, CROSS sous le Core, macros en bandeau, HUD en colonne ; PANIC dans la barre ; **maquette PT-06 validée** ([PT-06-PERFORMANCE/](PT-06-PERFORMANCE/README.md)) |
 | R2-D SOUND DESIGN | Surface de wavetable en perspective (variante HUD Wavetable), schéma d'opérateurs réel, enveloppes en PLASMA |
 | R2-E ENGINEERING | Même châssis et mêmes plaques, sans alourdir le rendu à froid (DB2-14) |
 | R2-F Neural Network | Vocabulaire de liaisons organiques pour les routes, sans signal inventé |

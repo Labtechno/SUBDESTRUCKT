@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SUBDESTRUCKT PERFORMANCE</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0a0d10}
+.pl{position:relative;box-sizing:border-box;background:linear-gradient(180deg,#252b31 0%,#1c2125 40%,#191d21 100%);border:1px solid #2a3137;border-radius:6px;box-shadow:inset 0 1px 0 rgba(86,97,106,.55),inset 0 -1px 0 #07090b,0 3px 10px rgba(0,0,0,.6)}
+.sc{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#6b7680,#2c343a 60%,#0b0f12);box-shadow:0 0 0 1px #0b0f12}
+.gl{box-sizing:border-box;background:radial-gradient(ellipse at 50% 40%,#0e161b,#070b0e 90%);border:1px solid #26303a;border-radius:4px;box-shadow:inset 0 0 18px rgba(0,0,0,.9)}
+.hd{display:flex;align-items:center;gap:8px;font:700 11px/1 -apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:.14em;color:#dce4e9}
+.cap{font:700 10px/1 -apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:.1em;color:#dce4e9;text-align:center}
+.val{font:600 11px/1 "SF Mono",Menlo,Consolas,monospace;color:#dce4e9;background:#0b0f12;border:1px solid #26303a;border-radius:3px;padding:4px 8px;text-align:center}
+.btn{font:700 10px/1 -apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:.1em;color:#dce4e9;background:linear-gradient(180deg,#3a434b,#2c343a);border:1px solid #0b0f12;border-radius:4px;box-shadow:inset 0 1px 0 #56616a;padding:7px 11px;cursor:pointer}
+.src{font:9px/1.2 "SF Mono",Menlo,monospace;color:#98a5ae}
+.chip{font:700 8px/1 "SF Mono",Menlo,monospace;letter-spacing:.08em;border:1px solid currentColor;border-radius:3px;padding:2px 4px}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;position:relative;overflow:hidden;font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;background:repeating-linear-gradient(45deg,#14181b 0 2px,#161a1d 2px 4px);">
+
+<!-- ===== BARRE (rangs 1 à 3 : PANIC, crête, autonomie) ===== -->
+<div style="height:80px;box-sizing:border-box;padding:6px 14px;background:linear-gradient(180deg,#2a3137,#1c2125 55%,#161a1d);border-bottom:1px solid #07090b;box-shadow:0 2px 0 #2a3137,0 6px 14px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:6px">
+  <div style="display:flex;align-items:center;gap:10px;height:32px">
+    <div style="display:flex;align-items:center;gap:10px;width:268px">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 2 L26 9 L22 24 L15 28 L8 24 L4 9 Z" fill="none" stroke="#98a5ae" stroke-width="1.6"/><path d="M15 8 L20 12 L15 22 L10 12 Z" fill="#b095ff" opacity=".85"/><circle cx="15" cy="14" r="2" fill="#0a0d10"/></svg>
+      <div><div style="font:800 17px/1 -apple-system,'Helvetica Neue',Arial,sans-serif;letter-spacing:.2em;color:#dce4e9">SUBDESTRUCKT</div><div style="font:600 7.5px/1.6 -apple-system,'Helvetica Neue',Arial,sans-serif;letter-spacing:.32em;color:#7d8a93">SYMBIOTIC HYBRID SYNTHESIZER</div></div>
+    </div>
+    <button class="btn" aria-label="Previous preset">‹</button>
+    <div class="val" style="width:200px;text-align:left;font-size:12px">Industrial Bloom</div>
+    <button class="btn" aria-label="Next preset">›</button>
+    <button class="btn">PRESETS</button>
+    <button class="btn">SAVE…</button>
+    <button class="btn" style="width:62px">UNDO</button>
+    <button class="btn" style="width:62px">REDO</button>
+    <div style="flex:1"></div>
+    <div class="gl" style="display:flex;align-items:center;gap:8px;height:30px;padding:0 10px">
+      <span style="font:700 9px/1 -apple-system,sans-serif;letter-spacing:.12em;color:#98a5ae">PEAK</span>
+      <span style="font:700 13px/1 'SF Mono',Menlo,monospace;color:#f4f8fa">−9.8</span>
+      <span style="font:9px/1 -apple-system,sans-serif;color:#98a5ae">dBFS</span>
+      <span class="chip" style="color:#98a5ae">MEAS</span>
+    </div>
+    <button style="height:32px;padding:0 20px;font:800 12px/1 -apple-system,'Helvetica Neue',Arial,sans-serif;letter-spacing:.18em;color:#140606;background:linear-gradient(180deg,#f0675e,#c9443d);border:1px solid #5a1612;border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 2px #0b0f12;cursor:pointer">PANIC</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;height:30px">
+    <div style="display:flex;gap:4px;margin-left:278px">
+      <button class="btn" style="padding:8px 16px;background:linear-gradient(180deg,#3a434b,#2c343a);box-shadow:inset 0 1px 0 #56616a,inset 0 -2px 0 #dce4e9">PERFORMANCE</button>
+      <button class="btn" style="padding:8px 16px;background:#1c2125;color:#98a5ae;box-shadow:none">SOUND DESIGN</button>
+      <button class="btn" style="padding:8px 16px;background:#1c2125;color:#98a5ae;box-shadow:none">ENGINEERING</button>
+    </div>
+    <div style="flex:1"></div>
+    <div style="display:flex;align-items:center;gap:6px;font:700 9px/1 -apple-system,sans-serif;letter-spacing:.1em;color:#98a5ae">
+      <span style="width:8px;height:8px;border-radius:50%;background:#e6c35a;box-shadow:0 0 6px rgba(230,195,90,.35)"></span>AUTONOMY <span style="color:#e6c35a">AUTHORIZED</span><span style="color:#7d8a93;margin-left:6px">ARMED 0</span>
+    </div>
+    <button class="btn" style="margin-left:10px">QUALITY Normal ▾</button>
+    <button class="btn">DRONE <span style="color:#7d8a93">OFF</span></button>
+    <button class="btn">100% ▾</button>
+    <button class="btn">INSPECTOR</button>
+  </div>
+</div>
+
+<!-- ===== CORPS ===== -->
+<div style="position:absolute;left:6px;top:90px;width:1428px;height:800px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;gap:12px;height:560px">
+
+  <!-- WAVETABLE -->
+  <div class="pl" style="width:288px;padding:12px 14px;display:flex;flex-direction:column;gap:12px">
+    <span class="sc" style="left:6px;top:6px"></span><span class="sc" style="right:6px;top:6px"></span><span class="sc" style="left:6px;bottom:6px"></span><span class="sc" style="right:6px;bottom:6px"></span>
+    <div class="hd" style="padding-left:6px"><span style="width:3px;height:14px;background:#5ce2cb"></span>WAVETABLE <span style="color:#7d8a93">//</span> X Y Z</div>
+    <div class="gl" style="height:166px;position:relative;padding:6px 8px">
+      <div style="display:flex;justify-content:space-between"><span style="font:700 9px/1 -apple-system,sans-serif;letter-spacing:.12em;color:#dce4e9">WAVE POSITION</span><span class="chip" style="color:#5ce2cb">BASE</span></div>
+      <svg width="254" height="118" viewBox="0 0 254 118" aria-hidden="true" style="display:block">
+        <sc-for list="{{frames}}" as="f" hint-placeholder-count="8"><polyline points="{{f.pts}}" fill="none" stroke="#5ce2cb" stroke-width="{{f.w}}" opacity="{{f.op}}"/></sc-for>
+        <line x1="10" y1="110" x2="244" y2="110" stroke="#22313b" stroke-width="2"/>
+        <path d="{{railBase}}" fill="#dce4e9"/>
+        <path d="{{railEff}}" fill="#7fa9e8"/>
+      </svg>
+      <div class="src">SRC bank frames · ▲ Base ◆ Effective (engine)</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px;justify-items:center">
+      <sc-for list="{{wtKnobs}}" as="k" hint-placeholder-count="3">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:5px;grid-column:{{k.col}}">
+          <div class="cap">{{k.label}}</div>
+          <svg width="{{k.size}}" height="{{k.size}}" viewBox="{{k.vb}}" aria-hidden="true">
+            <circle cx="{{k.c}}" cy="{{k.c}}" r="{{k.rBody}}" fill="url(#ti)" stroke="#0b0f12" stroke-width="2"/>
+            <circle cx="{{k.c}}" cy="{{k.c}}" r="{{k.rKnurl}}" fill="none" stroke="#56616a" stroke-width="3" stroke-dasharray="1.5 2.5" opacity=".7"/>
+            <path d="{{k.track}}" fill="none" stroke="#10151a" stroke-width="5" stroke-linecap="round"/>
+            <path d="{{k.arc}}" fill="none" stroke="{{k.color}}" stroke-width="5" stroke-linecap="round"/>
+            <line x1="{{k.c}}" y1="{{k.c}}" x2="{{k.px}}" y2="{{k.py}}" stroke="#f4f8fa" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="{{k.eff}}" fill="#7fa9e8"/>
+          </svg>
+          <div class="val" style="min-width:58px">{{k.val}}</div>
+          <div class="src" style="height:10px">{{k.effText}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- SYMBIOTIC CORE + CROSS -->
+  <div class="pl" style="width:548px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(180deg,#22252d 0%,#1c2026 50%,#171a1f 100%)">
+    <span class="sc" style="left:6px;top:6px"></span><span class="sc" style="right:6px;top:6px"></span><span class="sc" style="left:6px;bottom:6px"></span><span class="sc" style="right:6px;bottom:6px"></span>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;padding:0 6px">
+      <div class="hd" style="font-size:13px;letter-spacing:.24em"><span style="width:3px;height:14px;background:#b095ff"></span>SYMBIOTIC CORE</div>
+      <div style="font:600 9px/1 -apple-system,sans-serif;letter-spacing:.12em;color:#98a5ae">STATIC PREVIEW</div>
+    </div>
+    <div style="display:flex;gap:10px;height:396px">
+      <div style="width:22px;display:flex;align-items:center;justify-content:center"><div style="transform:rotate(-90deg);white-space:nowrap;font:700 10px/1 -apple-system,sans-serif;letter-spacing:.12em;color:#dce4e9">Y · FM→WT</div></div>
+      <div style="position:relative;width:396px;height:396px">
+        <svg width="396" height="396" viewBox="0 0 396 396" role="img" aria-label="CROSS XY pad: X WT to FM, Y FM to WT">
+          <defs>
+            <radialGradient id="pg" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#151a22"/><stop offset="1" stop-color="#06080b"/></radialGradient>
+            <radialGradient id="org" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#b095ff" stop-opacity=".30"/><stop offset=".6" stop-color="#b095ff" stop-opacity=".08"/><stop offset="1" stop-color="#b095ff" stop-opacity="0"/></radialGradient>
+            <linearGradient id="ti" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a545c"/><stop offset=".5" stop-color="#2c343a"/><stop offset="1" stop-color="#161a1d"/></linearGradient>
+          </defs>
+          <rect x="1" y="1" width="394" height="394" rx="8" fill="url(#pg)" stroke="#26303a" stroke-width="2"/>
+          <sc-for list="{{grid}}" as="g" hint-placeholder-count="9"><line x1="{{g.x1}}" y1="{{g.y1}}" x2="{{g.x2}}" y2="{{g.y2}}" stroke="#1d2a33" stroke-width="1"/></sc-for>
+          <sc-for list="{{cables}}" as="c" hint-placeholder-count="6"><path d="{{c.d}}" fill="none" stroke="#3a434b" stroke-width="{{c.w}}" stroke-linecap="round" opacity=".9"/><path d="{{c.d}}" fill="none" stroke="#b095ff" stroke-width="1" opacity=".22"/></sc-for>
+          <circle cx="198" cy="198" r="150" fill="none" stroke="#2c343a" stroke-width="10"/>
+          <circle cx="198" cy="198" r="150" fill="none" stroke="#56616a" stroke-width="1.5" stroke-dasharray="3 9"/>
+          <sc-for list="{{claws}}" as="w" hint-placeholder-count="8"><path d="{{w.d}}" fill="url(#ti)" stroke="#0b0f12" stroke-width="1"/></sc-for>
+          <circle cx="{{core.mx}}" cy="{{core.my}}" r="120" fill="url(#org)"/>
+          <sc-for list="{{membranes}}" as="m" hint-placeholder-count="6"><path d="{{m.d}}" fill="none" stroke="#b095ff" stroke-width="1" opacity="{{m.op}}"/></sc-for>
+          <line x1="{{core.bx}}" y1="20" x2="{{core.bx}}" y2="376" stroke="#dce4e9" stroke-width=".8" opacity=".35"/>
+          <line x1="20" y1="{{core.by}}" x2="376" y2="{{core.by}}" stroke="#dce4e9" stroke-width=".8" opacity=".35"/>
+          <circle cx="{{core.bx}}" cy="{{core.by}}" r="11" fill="none" stroke="#f4f8fa" stroke-width="2"/>
+          <circle cx="{{core.bx}}" cy="{{core.by}}" r="2.5" fill="#f4f8fa"/>
+          <path d="{{core.eff}}" fill="#7fa9e8" stroke="#0a0d10" stroke-width="1"/>
+          <text x="384" y="388" text-anchor="end" font-family="SF Mono,Menlo,monospace" font-size="9" fill="#98a5ae">○ Base   ◆ Effective</text>
+        </svg>
+      </div>
+      <div style="width:76px;display:flex;flex-direction:column;align-items:center;gap:6px">
+        <div class="cap" style="color:#dce4e9;line-height:1.3">Z · CROSS<br>LVL</div>
+        <div style="position:relative;width:30px;height:300px;background:#0b0f12;border:1px solid #26303a;border-radius:4px;box-shadow:inset 0 0 8px #000">
+          <div style="position:absolute;left:11px;right:11px;bottom:4px;height:213px;background:linear-gradient(0deg,#6d58c4,#b095ff);border-radius:2px;box-shadow:0 0 8px rgba(176,149,255,.30)"></div>
+          <div style="position:absolute;left:-7px;width:42px;height:10px;bottom:212px;background:linear-gradient(180deg,#56616a,#2c343a);border:1px solid #0b0f12;border-radius:2px;box-shadow:inset 0 1px 0 #7d8a93"></div>
+        </div>
+        <div class="val" style="width:56px">0.73</div>
+      </div>
+    </div>
+    <div style="text-align:center;font:700 10px/1 -apple-system,sans-serif;letter-spacing:.12em;color:#dce4e9;margin-left:-60px">X · WT→FM</div>
+    <div style="position:relative;margin-top:2px;padding:8px 10px;border-radius:5px;background:linear-gradient(180deg,rgba(176,149,255,.10),rgba(176,149,255,.02));border:1px solid rgba(176,149,255,.35);display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr));align-items:center;gap:8px">
+      <div style="position:absolute;left:50%;top:-12px;width:2px;height:12px;background:linear-gradient(180deg,rgba(176,149,255,0),#b095ff)"></div>
+      <div class="hd" style="color:#b095ff">CROSS</div>
+      <sc-for list="{{crossVals}}" as="x" hint-placeholder-count="3">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:5px">
+          <span style="font:700 9px/1 -apple-system,sans-serif;letter-spacing:.1em;color:#dce4e9">{{x.label}}</span>
+          <span class="val" style="min-width:52px;border-color:rgba(176,149,255,.45)">{{x.val}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- FM -->
+  <div class="pl" style="width:288px;padding:12px 14px;display:flex;flex-direction:column;gap:12px">
+    <span class="sc" style="left:6px;top:6px"></span><span class="sc" style="right:6px;top:6px"></span><span class="sc" style="left:6px;bottom:6px"></span><span class="sc" style="right:6px;bottom:6px"></span>
+    <div class="hd" style="padding-left:6px"><span style="width:3px;height:14px;background:#f2a05e"></span>FM <span style="color:#7d8a93">//</span> CONTEXTUAL</div>
+    <div class="gl" style="height:166px;padding:6px 8px">
+      <div style="display:flex;justify-content:space-between"><span style="font:700 9px/1 -apple-system,sans-serif;letter-spacing:.12em;color:#dce4e9">FM NETWORK</span><span class="chip" style="color:#f2a05e">STATE</span></div>
+      <svg width="254" height="118" viewBox="0 0 254 118" aria-hidden="true" style="display:block">
+        <path d="M44 59 C 80 20, 100 20, 127 24" fill="none" stroke="#b095ff" stroke-width="1.6" opacity=".8"/>
+        <path d="M127 24 L127 50 M127 68 L127 94" stroke="#f2a05e" stroke-width="2.4"/>
+        <path d="M127 94 C 170 100, 190 80, 210 59" fill="none" stroke="#f2a05e" stroke-width="1.8"/>
+        <path d="M140 18 a 10 10 0 1 1 0 12" fill="none" stroke="#f2a05e" stroke-width="1.4" stroke-dasharray="3 2"/>
+        <sc-for list="{{fmNodes}}" as="n" hint-placeholder-count="6"><circle cx="{{n.x}}" cy="{{n.y}}" r="11" fill="{{n.fill}}" stroke="#0b0f12" stroke-width="1.5"/><text x="{{n.x}}" y="{{n.ty}}" text-anchor="middle" font-family="-apple-system,Helvetica Neue,Arial" font-weight="700" font-size="7.5" fill="#0a0d10">{{n.t}}</text></sc-for>
+      </svg>
+      <div class="src">SRC actual compiled graph · I = immediate</div>
+    </div>
+    <div style="display:flex;justify-content:space-around">
+      <sc-for list="{{fmKnobs}}" as="k" hint-placeholder-count="2">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:5px">
+          <div class="cap">{{k.label}}</div>
+          <svg width="{{k.size}}" height="{{k.size}}" viewBox="{{k.vb}}" aria-hidden="true">
+            <circle cx="{{k.c}}" cy="{{k.c}}" r="{{k.rBody}}" fill="url(#ti)" stroke="#0b0f12" stroke-width="2"/>
+            <circle cx="{{k.c}}" cy="{{k.c}}" r="{{k.rKnurl}}" fill="none" stroke="#56616a" stroke-width="3" stroke-dasharray="1.5 2.5" opacity=".7"/>
+            <path d="{{k.track}}" fill="none" stroke="#10151a" stroke-width="5" stroke-linecap="round"/>
+            <path d="{{k.arc}}" fill="none" stroke="{{k.color}}" stroke-width="5" stroke-linecap="round"/>
+            <line x1="{{k.c}}" y1="{{k.c}}" x2="{{k.px}}" y2="{{k.py}}" stroke="#f4f8fa" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <div class="val" style="min-width:66px">{{k.val}}</div>
+          <div class="src">{{k.effText}}</div>
+        </div>
+      </sc-for>
+    </div>
+    <div class="src" style="padding:0 4px;line-height:1.5">INDEX → OP2 › OP1 depth<br>FDBK → OP1 self-loop</div>
+  </div>
+
+  <!-- HUD -->
+  <div style="width:268px;display:flex;flex-direction:column;gap:12px">
+    <div class="pl" style="padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+      <div class="hd"><span style="width:3px;height:14px;background:#98a5ae"></span>MONITOR</div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:#0b0f12;border:1px solid #26303a;border-radius:4px;padding:2px">
+        <button class="btn" style="padding:6px 0;font-size:8.5px">SCOPE</button>
+        <button class="btn" style="padding:6px 0;font-size:8.5px;background:transparent;box-shadow:none;border-color:transparent;color:#98a5ae">SPECTRUM</button>
+        <button class="btn" style="padding:6px 0;font-size:8.5px;background:transparent;box-shadow:none;border-color:transparent;color:#98a5ae">XY</button>
+        <button class="btn" style="padding:6px 0;font-size:8.5px;background:transparent;box-shadow:none;border-color:transparent;color:#98a5ae">NETWORK</button>
+      </div>
+      <div class="gl" style="height:176px;padding:6px 8px">
+        <div style="display:flex;justify-content:space-between"><span style="font:700 9px/1 -apple-system,sans-serif;letter-spacing:.12em;color:#dce4e9">SCOPE</span><span class="chip" style="color:#f4f8fa">MEAS</span></div>
+        <svg width="226" height="132" viewBox="0 0 226 132" aria-hidden="true" style="display:block">
+          <sc-for list="{{scopeGrid}}" as="g" hint-placeholder-count="12"><line x1="{{g.x1}}" y1="{{g.y1}}" x2="{{g.x2}}" y2="{{g.y2}}" stroke="#1d2a33" stroke-width="1"/></sc-for>
+          <polyline points="{{scope}}" fill="none" stroke="#eef3f6" stroke-width="1.4"/>
+        </svg>
+        <div class="src">SRC final output, mono (L+R)/2</div>
+      </div>
+    </div>
+    <div class="pl" style="flex:1;padding:10px 12px;display:flex;flex-direction:column;gap:6px">
+      <div class="hd"><span style="width:3px;height:14px;background:#e6c35a"></span>AUTONOMOUS STATES</div>
+      <div class="gl" style="flex:1;padding:6px 10px;display:flex;flex-direction:column;justify-content:space-around">
+        <sc-for list="{{states}}" as="s" hint-placeholder-count="6">
+          <div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #16212a;padding:4px 0">
+            <span style="width:7px;height:7px;border-radius:50%;background:{{s.led}};box-shadow:0 0 0 1px #2c343a"></span>
+            <span style="flex:1;font:700 9px/1 -apple-system,sans-serif;letter-spacing:.1em;color:{{s.kc}}">{{s.k}}</span>
+            <span style="font:600 10px/1 'SF Mono',Menlo,monospace;color:{{s.vc}}">{{s.v}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div class="src">SRC engine telemetry (published states)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== BANDEAU BAS ===== -->
+<div style="display:flex;gap:12px;height:228px">
+  <div class="pl" style="width:640px;padding:12px 16px;display:flex;flex-direction:column;gap:8px">
+    <span class="sc" style="left:6px;top:6px"></span><span class="sc" style="right:6px;top:6px"></span><span class="sc" style="left:6px;bottom:6px"></span><span class="sc" style="right:6px;bottom:6px"></span>
+    <div class="hd"><span style="width:3px;height:14px;background:#7fa9e8"></span>MACROS <span style="color:#7d8a93">M1 – M4</span></div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;margin-top:4px">
+      <sc-for list="{{macros}}" as="k" hint-placeholder-count="4">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+          <div class="cap">{{k.label}}</div>
+          <svg width="{{k.size}}" height="{{k.size}}" viewBox="{{k.vb}}" aria-hidden="true">
+            <circle cx="{{k.c}}" cy="{{k.c}}" r="{{k.rBody}}" fill="url(#ti)" stroke="#0b0f12" stroke-width="2"/>
+            <circle cx="{{k.c}}" cy="{{k.c}}" r="{{k.rKnurl}}" fill="none" stroke="#56616a" stroke-width="3" stroke-dasharray="1.5 2.5" opacity=".7"/>
+            <path d="{{k.track}}" fill="none" stroke="#10151a" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="{{k.arc}}" fill="none" stroke="{{k.color}}" stroke-width="4.5" stroke-linecap="round"/>
+            <line x1="{{k.c}}" y1="{{k.c}}" x2="{{k.px}}" y2="{{k.py}}" stroke="#f4f8fa" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <div class="val" style="min-width:52px">{{k.val}}</div>
+          <label style="display:flex"><span style="position:absolute;width:1px;height:1px;overflow:hidden">Macro name</span><input value="{{k.name}}" style="width:116px;box-sizing:border-box;font:700 10px/1 -apple-system,sans-serif;letter-spacing:.1em;text-align:center;color:#dce4e9;background:#10151a;border:1px solid #26303a;border-radius:3px;padding:5px 4px"></label>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div class="pl" style="width:340px;padding:12px 16px;display:flex;flex-direction:column;gap:10px">
+    <span class="sc" style="left:6px;top:6px"></span><span class="sc" style="right:6px;top:6px"></span><span class="sc" style="left:6px;bottom:6px"></span><span class="sc" style="right:6px;bottom:6px"></span>
+    <div class="hd"><span style="width:3px;height:14px;background:#98a5ae"></span>BALANCE <span style="color:#7d8a93">// PRE-CHAIN</span></div>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px">
+      <div style="display:flex;justify-content:space-between;font:700 10px/1 -apple-system,sans-serif;letter-spacing:.12em"><span style="color:#5ce2cb">WT</span><span style="color:#98a5ae">BALANCE</span><span style="color:#f2a05e">FM</span></div>
+      <div style="position:relative;height:28px;background:#0b0f12;border:1px solid #26303a;border-radius:4px;box-shadow:inset 0 0 8px #000">
+        <div style="position:absolute;top:12px;height:4px;left:50%;width:9%;background:linear-gradient(90deg,#dce4e9,#f2a05e);border-radius:2px"></div>
+        <div style="position:absolute;left:50%;top:3px;width:1px;height:22px;background:#56616a"></div>
+        <div style="position:absolute;top:-4px;left:calc(59% - 6px);width:12px;height:34px;background:linear-gradient(90deg,#56616a,#2c343a);border:1px solid #0b0f12;border-radius:2px;box-shadow:inset 1px 0 0 #7d8a93"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between" class="src"><span>WT</span><span>0</span><span>FM</span></div>
+      <div style="display:flex;justify-content:center"><div class="val" style="width:70px">+0.18</div></div>
+      <div class="src" style="text-align:center">audio balance before the WT / FM chains</div>
+    </div>
+  </div>
+
+  <div class="pl" style="flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:8px">
+    <span class="sc" style="left:6px;top:6px"></span><span class="sc" style="right:6px;top:6px"></span><span class="sc" style="left:6px;bottom:6px"></span><span class="sc" style="right:6px;bottom:6px"></span>
+    <div class="hd"><span style="width:3px;height:14px;background:#dce4e9"></span>OUTPUT</div>
+    <div style="flex:1;display:flex;gap:18px;align-items:stretch">
+      <div style="width:70px;display:flex;flex-direction:column;align-items:center;gap:5px">
+        <div class="cap">OUT GAIN</div>
+        <div style="position:relative;width:26px;flex:1;background:#0b0f12;border:1px solid #26303a;border-radius:4px">
+          <div style="position:absolute;left:10px;right:10px;bottom:4px;height:62%;background:linear-gradient(0deg,#7d8a93,#dce4e9);border-radius:2px"></div>
+          <div style="position:absolute;left:-7px;width:38px;height:9px;bottom:61%;background:linear-gradient(180deg,#56616a,#2c343a);border:1px solid #0b0f12;border-radius:2px"></div>
+        </div>
+        <div class="val" style="width:62px">−6.0 dB</div>
+      </div>
+      <div class="gl" style="flex:1;padding:8px 10px;display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between"><span style="font:700 9px/1 -apple-system,sans-serif;letter-spacing:.12em;color:#dce4e9">PEAK</span><span class="chip" style="color:#f4f8fa">MEAS</span></div>
+        <div style="flex:1;display:flex;gap:10px;align-items:stretch">
+          <div class="src" style="display:flex;flex-direction:column;justify-content:space-between;text-align:right;width:20px"><span>+6</span><span>0</span><span>−12</span><span>−24</span><span>−48</span></div>
+          <sc-for list="{{meters}}" as="mt" hint-placeholder-count="2">
+            <div style="position:relative;width:18px;background:#0b0f12;border:1px solid #16212a;border-radius:2px">
+              <div style="position:absolute;left:2px;right:2px;bottom:2px;height:{{mt.h}};background:repeating-linear-gradient(0deg,#e8eef2 0 2px,transparent 2px 3px)"></div>
+              <div style="position:absolute;left:1px;right:1px;height:2px;bottom:{{mt.hold}};background:#f4f8fa"></div>
+            </div>
+          </sc-for>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:4px">
+            <div style="font:700 22px/1 'SF Mono',Menlo,monospace;color:#f4f8fa">−9.8<span style="font:10px -apple-system,sans-serif;color:#98a5ae"> dBFS</span></div>
+            <div class="src">SRC final output · hold 1.5 s</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="src" style="color:#98a5ae">ELP 0 · guard 0 · lim. 0</div>
+  </div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  knob(label, v, color, size, val, eff) {
+    const c = size / 2, r = c - 6, a0 = 135, sweep = 270;
+    const p = (a, rr) => { const t = a * Math.PI / 180; return [(c + rr * Math.cos(t)).toFixed(1), (c + rr * Math.sin(t)).toFixed(1)]; };
+    const arc = (a1, a2) => { const s = p(a1, r), e = p(a2, r); return 'M' + s[0] + ' ' + s[1] + ' A' + r + ' ' + r + ' 0 ' + (a2 - a1 > 180 ? 1 : 0) + ' 1 ' + e[0] + ' ' + e[1]; };
+    const av = a0 + sweep * v, pt = p(av, r - 13);
+    let effD = '';
+    if (eff !== undefined) { const e = p(a0 + sweep * eff, r); const x = +e[0], y = +e[1]; effD = 'M' + x + ' ' + (y - 5) + ' L' + (x + 5) + ' ' + y + ' L' + x + ' ' + (y + 5) + ' L' + (x - 5) + ' ' + y + ' Z'; }
+    return { label, color, size, val, vb: '0 0 ' + size + ' ' + size, c, rBody: r - 9, rKnurl: r - 7, track: arc(a0, a0 + sweep), arc: arc(a0, Math.max(av, a0 + 0.5)), px: pt[0], py: pt[1], eff: effD, effText: eff !== undefined ? '◆ EFF ' + eff.toFixed(2) : '' };
+  }
+  renderVals() {
+    const frames = [];
+    for (let f = 7; f >= 0; f--) {
+      const pts = [];
+      for (let i = 0; i <= 60; i++) {
+        const t = i / 60, ph = t * Math.PI * 2;
+        const y = Math.sin(ph) * 0.6 + Math.sin(ph * (2 + f * 0.4)) * 0.25 * (f / 7) + Math.sin(ph * 5) * 0.12 * (1 - f / 7);
+        pts.push((14 + f * 10 + t * 150).toFixed(1) + ',' + (84 - f * 8 - y * 20).toFixed(1));
+      }
+      frames.push({ pts: pts.join(' '), w: f === 2 ? 2 : 1, op: f === 2 ? 1 : 0.28 + (7 - f) * 0.04 });
+    }
+    const tri = (x) => 'M' + x + ' 104 L' + (x + 5) + ' 114 L' + (x - 5) + ' 114 Z';
+    const dia = (x) => 'M' + x + ' 104 L' + (x + 5) + ' 110 L' + x + ' 116 L' + (x - 5) + ' 110 Z';
+    const bx = 20 + 356 * 0.68, by = 376 - 356 * 0.42, ex = 20 + 356 * 0.74, ey = 376 - 356 * 0.49;
+    const grid = [];
+    for (let k = 1; k < 4; k++) { const q = 20 + 89 * k; grid.push({ x1: q, y1: 20, x2: q, y2: 376 }, { x1: 20, y1: q, x2: 376, y2: q }); }
+    const cables = [
+      { d: 'M2 60 C 60 70, 70 120, 64 170', w: 5 }, { d: 'M2 330 C 50 320, 80 280, 72 236', w: 4 },
+      { d: 'M394 70 C 340 80, 330 130, 334 168', w: 5 }, { d: 'M394 320 C 350 330, 320 290, 326 238', w: 4 },
+      { d: 'M150 394 C 160 360, 175 350, 182 342', w: 3 }, { d: 'M246 2 C 236 30, 222 44, 214 54', w: 3 }];
+    const claws = [];
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4 + Math.PI / 8, ca = Math.cos(a), sa = Math.sin(a), na = Math.cos(a + Math.PI / 2), nb = Math.sin(a + Math.PI / 2);
+      const P = (r, o) => (198 + ca * r + na * o).toFixed(1) + ' ' + (198 + sa * r + nb * o).toFixed(1);
+      claws.push({ d: 'M' + P(162, -9) + ' L' + P(162, 9) + ' L' + P(138, 5) + ' L' + P(132, 0) + ' L' + P(138, -5) + ' Z' });
+    }
+    const membranes = [];
+    for (let k = 1; k <= 6; k++) {
+      let d = '';
+      const rr = 20 * k + 6;
+      for (let a = 0; a <= 72; a++) {
+        const th = a / 72 * Math.PI * 2, wob = 1 + 0.07 * Math.sin(3 * th + k) + 0.04 * Math.sin(5 * th - 0.7 * k);
+        const cx = 198 + (bx - 198) * (1 - k / 7), cy = 198 + (by - 198) * (1 - k / 7);
+        d += (a ? ' L' : 'M') + (cx + rr * wob * Math.cos(th)).toFixed(1) + ' ' + (cy + rr * wob * Math.sin(th)).toFixed(1);
+      }
+      membranes.push({ d: d + ' Z', op: (0.55 - k * 0.06).toFixed(2) });
+    }
+    const scope = [];
+    for (let i = 0; i <= 113; i++) { const t = i / 113 * Math.PI * 6; scope.push((i * 2).toFixed(1) + ',' + (66 - (Math.sin(t) * 0.55 + Math.sin(t * 3.1) * 0.18) * 54).toFixed(1)); }
+    const scopeGrid = [];
+    for (let k = 0; k <= 8; k++) scopeGrid.push({ x1: k * 28.25, y1: 0, x2: k * 28.25, y2: 132 });
+    for (let k = 0; k <= 4; k++) scopeGrid.push({ x1: 0, y1: k * 33, x2: 226, y2: k * 33 });
+    const wtA = this.knob('X', 0.27, '#5ce2cb', 96, '0.27', 0.36), wtB = this.knob('Y', 0.64, '#5ce2cb', 96, '0.64'), wtC = this.knob('WT Z', 0.38, '#5ce2cb', 96, '0.38');
+    wtA.col = '1'; wtB.col = '2'; wtC.col = '1 / span 2';
+    return {
+      frames, railBase: tri(10 + 234 * 0.27), railEff: dia(10 + 234 * 0.36),
+      wtKnobs: [wtA, wtB, wtC],
+      fmKnobs: [this.knob('FM INDEX', 0.5, '#f2a05e', 104, '1.00 rad'), this.knob('FM FDBK', 0.28, '#f2a05e', 104, '0.28')],
+      macros: [this.knob('M1', 0.71, '#7fa9e8', 74, '0.71'), this.knob('M2', 0.36, '#7fa9e8', 74, '0.36'), this.knob('M3', 0.58, '#7fa9e8', 74, '0.58'), this.knob('M4', 0.84, '#7fa9e8', 74, '0.84')].map((k, i) => Object.assign(k, { name: ['TEXTURE', 'RUPTURE', 'MOTION', 'SPACE'][i] })),
+      grid, cables, claws, membranes,
+      core: { bx: bx.toFixed(1), by: by.toFixed(1), mx: bx.toFixed(1), my: by.toFixed(1), eff: 'M' + ex.toFixed(1) + ' ' + (ey - 6).toFixed(1) + ' L' + (ex + 6).toFixed(1) + ' ' + ey.toFixed(1) + ' L' + ex.toFixed(1) + ' ' + (ey + 6).toFixed(1) + ' L' + (ex - 6).toFixed(1) + ' ' + ey.toFixed(1) + ' Z' },
+      crossVals: [{ label: 'X · WT→FM', val: '0.68' }, { label: 'Y · FM→WT', val: '0.42' }, { label: 'Z · CROSS LVL', val: '0.73' }],
+      fmNodes: [{ x: 30, y: 59, t: 'WT', fill: '#5ce2cb' }, { x: 127, y: 14, t: 'OP1', fill: '#f2a05e' }, { x: 127, y: 46, t: 'OP2', fill: '#f2a05e' }, { x: 127, y: 72, t: 'OP3', fill: '#f2a05e' }, { x: 127, y: 104, t: 'OP4', fill: '#f2a05e' }, { x: 224, y: 59, t: 'BUS', fill: '#b095ff' }].map(n => Object.assign(n, { ty: n.y + 2.5 })),
+      scope, scopeGrid,
+      states: [
+        { k: 'DRONE', v: 'OFF', led: '#10151a', kc: '#dce4e9', vc: '#98a5ae' },
+        { k: 'ARMED', v: '0', led: '#10151a', kc: '#dce4e9', vc: '#98a5ae' },
+        { k: 'AUTONOMY', v: 'AUTHORIZED', led: '#e6c35a', kc: '#dce4e9', vc: '#e6c35a' },
+        { k: 'Source', v: 'new instance', led: 'transparent', kc: '#98a5ae', vc: '#98a5ae' },
+        { k: 'TRANSPORT', v: 'STOPPED', led: 'transparent', kc: '#98a5ae', vc: '#dce4e9' },
+        { k: 'Output', v: 'SIGNAL', led: '#f4f8fa', kc: '#dce4e9', vc: '#f4f8fa' }],
+      meters: [{ h: '58%', hold: '63%' }, { h: '55%', hold: '61%' }]
+    };
+  }
+}
+</script>
+</body>
+</html>
