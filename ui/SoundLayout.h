@@ -14,6 +14,8 @@ constexpr int kSoundRailMin = 204;  // colonne étroite : deux NEXUS S (84) ou u
 
 struct SoundColumns {
   std::array<int, 3> w{0, 0, 0};
+  std::array<int, 3> need{0, 0, 0};  // NEED-T : plus petite largeur sans défilement de chaque colonne (plancher sinon)
+  int surplus = 0;                    // NEED-T : place restante une fois les trois besoins servis (0 : aucune)
   bool fellBack = false;  // la règle demandée ne tenait pas (colonne étroite sous le minimum) : EQ appliquée
 };
 
@@ -107,9 +109,15 @@ inline SoundColumns computeSoundColumnsNeedT(int availW, int gap, int focus, int
   }
   const size_t f = static_cast<size_t>(focus), a = (f + 1) % 3, b = (f + 2) % 3;
   const int sum = want[0] + want[1] + want[2];
+  c.need = want;
   if (sum <= inner) {
+    // place en trop partagée 2 : 1 : 1 (décision du propriétaire du 2026-11-29) : deux parts pour la colonne en cours
+    c.surplus = inner - sum;
+    const int part = c.surplus / 4;
     c.w = want;
-    c.w[f] += inner - sum;
+    c.w[a] += part;
+    c.w[b] += part;
+    c.w[f] += c.surplus - 2 * part;
     return c;
   }
   c.w[f] = std::min(want[f], inner - floor[a] - floor[b]);

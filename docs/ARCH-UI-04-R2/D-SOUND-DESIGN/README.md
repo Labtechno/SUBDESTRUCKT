@@ -668,3 +668,9 @@ parts pour la colonne en cours, une part pour chacune des deux autres). Sans pla
 | ID | Critère | Nature | Vérif. |
 |---|---|---|---|
 | SD-SHARE | Sur le balayage SD-PT02 (toutes largeurs, hauteurs, onglets, sous-contextes, colonnes en cours, deux états du préréglage) : somme des largeurs + écarts = largeur disponible ; chaque colonne ≥ son besoin quand il y a de la place en trop ; la part en trop de la colonne en cours est ≥ à celle de chacune des deux autres, et l'écart entre les parts des deux autres est ≤ 1 px ; aucun cas ne défile davantage qu'avec la règle précédente (nombre de cas où une colonne défile : inférieur ou égal, largeur par largeur). SD-LAY, WS-S07, WS-S08, SD-FOCUS inchangés PASS | O | AUTO |
+
+### D-04 (amendement) — partage de la place en trop, résultats Linux
+
+SD-SHARE **PASS** : 9 288 cas dont 6 696 avec de la place en trop ; 0 écart sur la somme, le besoin tenu et les parts ;
+0 largeur sur 258 où une colonne défile davantage qu'avec la règle précédente. SD-LAY, WS-S07, WS-S08, SD-FOCUS,
+SD-PT02-INV : PASS. Barrière Linux PASS (178 critères). Table : `d04/linux/d04-sd-pt02-partage.csv`.

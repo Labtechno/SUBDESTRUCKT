@@ -337,10 +337,10 @@ void testR2DThreshold() {
     if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
   };
   struct Acc {
-    int cases = 0, needFocus = 0, needAny = 0, solo = 0, tabsBad = 0, tFocus = 0, tAny = 0, tTabsBad = 0;
+    int cases = 0, needFocus = 0, needAny = 0, solo = 0, tabsBad = 0, tFocus = 0, tAny = 0, tTabsBad = 0, tAnyNoShare = 0;
   };
   std::map<std::pair<int, int>, Acc> acc[2];  // [état du préréglage] (hauteur, largeur)
-  int invCases = 0, invBad = 0;
+  int invCases = 0, invBad = 0, shareCases = 0, shareWithSurplus = 0, shareBad = 0;
   rig.configure(1440, 900, false);
   for (int state = 0; state < 2; ++state) {
     if (state == 1) {  // préréglage « chargé »
@@ -391,9 +391,28 @@ void testR2DThreshold() {
                   under = under || t.w[k] < fl;
                 }
                 A.tAny += anyT ? 1 : 0;
+                {  // règle précédente : toute la place en trop à la colonne en cours
+                  auto prev = t.need;
+                  if (t.surplus > 0) prev[static_cast<size_t>(f)] += t.surplus;
+                  else prev = t.w;
+                  bool anyP = false;
+                  for (size_t k = 0; k < 3; ++k) anyP = anyP || cols[k].neededHeight(prev[k]) > availH;
+                  A.tAnyNoShare += anyP ? 1 : 0;
+                }
                 ++invCases;
                 const bool sum = t.w[0] + t.w[1] + t.w[2] + 2 * tok::gap == availW;
                 invBad += (sum && (floors > availW - 2 * tok::gap || !under)) ? 0 : 1;
+                {  // SD-SHARE : partage de la place en trop
+                  ++shareCases;
+                  const size_t ff = static_cast<size_t>(f), aa = (ff + 1) % 3, bb = (ff + 2) % 3;
+                  bool okS = sum;
+                  if (t.surplus > 0) {
+                    ++shareWithSurplus;
+                    const int gf = t.w[ff] - t.need[ff], ga = t.w[aa] - t.need[aa], gb = t.w[bb] - t.need[bb];
+                    okS = okS && gf >= 0 && ga >= 0 && gb >= 0 && gf >= ga && gf >= gb && std::abs(ga - gb) <= 1 && gf + ga + gb == t.surplus;
+                  }
+                  shareBad += okS ? 0 : 1;
+                }
               }
               A.solo += cols[static_cast<size_t>(f)].neededHeight(availW) > availH ? 1 : 0;
             }
@@ -424,6 +443,17 @@ void testR2DThreshold() {
   tk::result("SD-PT02", ok, "[CONSTAT, aucun seuil juge] balayage NEED / SOLO : %d lignes (2 etats du prereglage x 3 hauteurs x 43 largeurs de 660 a 1500 px) (d04-sd-pt02.csv)", rows);
   const bool okI = invCases > 0 && invBad == 0;
   TK_CHECK(okI);
+  // SD-SHARE : aucun cas ne défile davantage qu'avec la règle précédente (table de référence : besoin seul, sans partage)
+  int worse = 0, widths = 0;
+  for (int state = 0; state < 2; ++state)
+    for (const auto& [k, A] : acc[state]) {
+      ++widths;
+      worse += A.tAny > A.tAnyNoShare ? 1 : 0;
+    }
+  const bool okS = shareCases > 0 && shareBad == 0 && shareWithSurplus > 0 && worse == 0;
+  TK_CHECK(okS);
+  tk::result("SD-SHARE", okS, "partage 2 : 1 : 1 de la place en trop : %d cas dont %d avec place en trop ; somme, besoin tenu ou parts incorrectes : %d ; largeurs ou une colonne defile davantage qu'avec "
+                              "le besoin seul : %d sur %d", shareCases, shareWithSurplus, shareBad, worse, widths);
   tk::result("SD-PT02-INV", okI, "regle NEED-T sur les panneaux reels : %d cas ; somme != largeur ou colonne sous son plancher (onglets locaux, 204 px) : %d", invCases, invBad);
 }
 

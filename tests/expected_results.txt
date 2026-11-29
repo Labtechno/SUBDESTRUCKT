@@ -364,3 +364,4 @@ wrapper WS-S01
 wrapper WS-S03
 wrapper EC31-KB
 wrapper MOUNT-TAB
+wrapper SD-SHARE
