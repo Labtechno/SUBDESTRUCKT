@@ -101,3 +101,29 @@ D-01, macOS (run 47, `3b82ff2`) : barrière PASS ; ENV-11 PASS (25 cas) ; PB-02d
 
 Ces réponses fixent une direction, pas un rendu : la maquette de D-03 sera soumise au propriétaire sur capture macOS
 avant le code de production.
+
+## D-03 — prototype géométrique de la répartition adaptative — protocole enregistré avant mesure
+
+But : choisir sur mesures la règle de largeur des trois colonnes, **sans changer le rendu de production**. Fonction
+pure `computeSoundColumns` (`ui/SoundLayout.h`) : largeur disponible, colonne en cours, règle → trois largeurs. Les
+hauteurs nécessaires sont lues sur les panneaux réels (`preferredHeight` à la largeur candidate), dans l'éditeur réel.
+
+Règles comparées (la somme des largeurs et des écarts vaut toujours la largeur disponible : **aucun défilement
+horizontal par construction**, décision du 2026-11-29) :
+
+| Règle | Colonne en cours | Deux autres colonnes |
+|---|---|---|
+| EQ (héritée, référence) | un tiers | un tiers chacune |
+| F50 | 50 % | 25 % chacune |
+| F60 | 60 % | 20 % chacune |
+
+Garde-fou commun à F50 et F60 : une colonne étroite ne descend pas sous 204 px (deux NEXUS S côte à côte ou une liste
+de 168 px, marges et barre de défilement comprises) ; si la largeur ne le permet pas, la règle retombe sur EQ.
+
+| ID | Mesure | Nature |
+|---|---|---|
+| SD-PT01 | Pour 1 440 × 900, 1 180 × 760 et 960 × 640 × Inspector ouvert et fermé (zoom 100 %, largeur logique réelle, sans minimum de vue) × onglets × sous-contextes × chaque colonne prise comme colonne en cours × chaque règle : dépassement vertical de chaque colonne (px), onglets locaux qui ne tiennent pas dans la largeur de la colonne. Synthèse par règle et fenêtre : cas où la colonne en cours défile, cas où une colonne étroite défile, pire dépassement, onglets locaux trop larges. Tables : `d03/sd-pt01-<plateforme>.csv`, `sd-pt01-synthese-<plateforme>.csv` | Constat, AUTO |
+| SD-PT01-INV | Invariants de la fonction pure, toutes règles : somme des largeurs + écarts = largeur disponible ; aucune largeur sous 204 px quand la largeur disponible le permet (≥ 3 × 204 + écarts) ; EQ identique à la répartition de production actuelle | O | AUTO |
+
+Aucun seuil n'est jugé sur SD-PT01 : la règle retenue et les seuils du lot seront décidés par le propriétaire d'après
+ces mesures et une maquette.
