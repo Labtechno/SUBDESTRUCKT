@@ -233,3 +233,14 @@ Rapport : [B2-05/B2-05-REPORT.md](B2-05/B2-05-REPORT.md).
 | **EC-29** | **Clos** : 164 traductions confirmées par le propriétaire ; ENG-TEXT PASS sous macOS |
 | EC-31 | Ouvert (R2-D, R2-E) |
 | B2-05 | **Clos : GO technique avec réserves** (VoiceOver en recette, EC-31) |
+
+## Mise à jour B2-06 (2026-11-29)
+
+Rapport : [B2-06/B2-06-REPORT.md](B2-06/B2-06-REPORT.md).
+
+| Écart | État |
+|---|---|
+| **EC-01, EC-02** | Corrigés en B2-03 ; **revérifiés** (TEL-SRC, TEL-CD) ; le repli inventé de la bande du spectre (24 kHz quand la fréquence est inconnue) est supprimé |
+| **EC-32** | **Nouveau (PRE), corrigé** : la crête de la barre devenait rouge dès qu'un engagement ELP avait eu lieu, même sous 0 dBFS, et le restait (compteur cumulé). Contraire à CD-05. La couleur ne dépend plus que de la crête ; le compteur ELP reste affiché. Clos |
+| **EC-33** | **Nouveau (PRE), corrigé, à confirmer** : la source de l'ordre Z affichait « DSP engine 0.3.3 (locked) ». La donnée est calculée par l'interface à partir des paramètres (T-28, classe B) et le moteur est 0.4.1. Nouvelle source : « computed from parameters: engine composition order (Z-CONTRACT §3) ». Modifie une traduction M-1 validée ([B2-06-M1-SUPERSEDED.csv](B2-06/B2-06-M1-SUPERSEDED.csv)) : DB2-15 |
+| **EC-34** | **Nouveau (PRE), corrigé** : sans bloc audio, la crête, l'oscilloscope, le spectre et la charge CPU restaient figés sur la dernière valeur, présentée comme courante ; avant tout bloc, l'Inspector affichait « not modulated » sans donnée. INT-10 : NO DATA explicite. Clos (libellés : DB2-15) |

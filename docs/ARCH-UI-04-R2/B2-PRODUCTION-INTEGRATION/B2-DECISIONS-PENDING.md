@@ -293,3 +293,39 @@ et la borne absolue de B2-07 le contrôle.
 
 **Décision attendue.** Maintenir l'option B avec une réserve GS-01 sur ENG-8 et ENG-0 jusqu'à R2-E (A), rendre ENG-8 en
 texte 0.4.1 (B), ou alléger le HUD Diagnostic (C) ?
+
+## DB2-15 — Libellés des états de télémétrie et correction de la source de l'ordre Z (B2-06) : **EN ATTENTE**
+
+**Constat.** B2-06 affiche des états qui n'existaient pas : une mesure indisponible et l'état de la sortie (TEL-05).
+Leurs textes ne sont pas dans le référentiel validé. Ils sont appliqués comme propositions, sans être présentés comme
+validés. Rapport : [B2-06/B2-06-REPORT.md](B2-06/B2-06-REPORT.md) §3 et §6.
+
+| Élément | Texte proposé | Où |
+|---|---|---|
+| Mesure indisponible | `NO DATA` | Barre (`PEAK NO DATA`), PEAK, oscilloscope, spectre, Inspector, CPU (Diagnostics), ligne Output |
+| Motif : aucun bloc depuis l'ouverture | `no audio block processed` | Oscilloscope, spectre, infobulle de la barre, Inspector, CPU |
+| Motif : traitement arrêté depuis 1 s | `audio processing stopped` | idem |
+| Ligne de sortie (Autonomy) | clé `Output`, valeurs `SIGNAL` et `SILENCE` | PERFORMANCE › AUTONOMOUS STATES |
+| Seuil d'arrêt | 1 s sans bloc (30 lectures à 30 Hz) | Toutes les mesures |
+| Source de l'ordre Z (EC-33) | `computed from parameters: engine composition order (Z-CONTRACT §3)` au lieu de `DSP engine 0.3.3 (locked)` (traduction M-1 validée, contenu faux) | SOUND DESIGN › WT › Z |
+
+**Enjeu.**
+
+- Musicien : savoir si l'écran montre le son du moment, un son passé ou rien ; ne pas confondre transport arrêté et
+  silence.
+- Produit : vocabulaire des états cohérent avec les états P1 (ACTIVE, SUSPENDED…), en capitales.
+- Développement : les textes sont en un seul endroit (`ui/TelemetryWatch.h`, ligne Output de `PerformanceView.cpp`) ;
+  un changement de mot est local.
+
+| Option | Description | Effet | Réversibilité |
+|---|---|---|---|
+| **A. Valider les textes proposés et la correction EC-33** | Entrée au référentiel (états) | Aucun changement de rendu | Totale |
+| B. Autres mots | Par exemple `NO SIGNAL DATA`, `IDLE`, `OUT` au lieu de `Output` | Mise à jour des textes et des tests TEL-* | Totale |
+| C. Garder `DSP engine 0.3.3 (locked)` pour l'ordre Z | Retour au texte M-1 | INV-11 : la source affichée resterait inexacte (EC-33 rouvert) | Totale |
+
+**Recommandation : A.** Les mots sont courts (aucune troncature mesurée), déjà en anglais comme le reste de l'interface,
+et distinguent les trois cas sans ambiguïté. La correction de l'ordre Z rend la source exacte : la donnée est calculée par
+l'interface à partir des paramètres (T-28, classe B), et le moteur est 0.4.1.
+
+**Décision attendue.** Valider les textes et la correction de l'ordre Z (A), proposer d'autres mots (B), ou revenir au texte
+M-1 pour l'ordre Z (C) ?
