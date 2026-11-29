@@ -16,6 +16,15 @@ namespace sbd::ui {
 class EnvelopeEditor : public juce::Component, public juce::SettableTooltipClient {
  public:
   explicit EnvelopeEditor(UiContext& ctx);
+  // ENV-11 (PB-02d) : un glisser ouvre un ou deux gestes hôte ; ils sont refermés au relâchement, à la destruction, au
+  // masquage et au changement d'enveloppe (sinon l'hôte garde un geste ouvert et l'Undo de la session se bloque)
+  ~EnvelopeEditor() override { closeGesture(); }
+  void closeGesture();
+  bool inGesture() const { return drag_ >= 0; }
+  juce::Point<float> handlePosition(int handle) const;  // position locale d'une poignée (0 delay, 1 attack, 2 hold, 3 decay/sustain, 5 release) : tests
+  void visibilityChanged() override {
+    if (!isVisible()) closeGesture();
+  }
   void setEnvelope(int k);  // 0 AMP, 1 WT, 2 FM, 3 AUX1, 4 AUX2
   int envelope() const { return env_; }
   void paint(juce::Graphics&) override;

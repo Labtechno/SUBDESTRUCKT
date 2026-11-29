@@ -19,11 +19,28 @@ EnvelopeEditor::EnvelopeEditor(UiContext& ctx) : ctx_(ctx) {
   setTooltip(juce::String::fromUTF8("Drag the handles: Attack, Decay/Sustain, Release, Delay, Hold (host gestures, one Undo per gesture)"));
 }
 
+void EnvelopeEditor::closeGesture() {
+  if (drag_ < 0) return;
+  const int lx = drag_ == 0 ? 0 : drag_ == 1 ? 1 : drag_ == 2 ? 2 : drag_ == 3 ? 3 : 5;
+  const bool both = drag_ == 3;
+  drag_ = -1;  // avant les fins : une fin ne doit pas pouvoir rouvrir ce chemin
+  links_[static_cast<size_t>(lx)]->end();
+  if (both) links_[4]->end();
+  repaint();
+}
+
 void EnvelopeEditor::setEnvelope(int k) {
+  closeGesture();  // ENV-11 : les liens de l'ancienne enveloppe sont remplacés ci-dessous
   env_ = juce::jlimit(0, 4, k);
   const auto ids = paramsOf(env_);
   for (size_t i = 0; i < 6; ++i) links_[i] = std::make_unique<ParamLink>(ctx_.proc, ids[i], [this] { repaint(); });
   repaint();
+}
+
+juce::Point<float> EnvelopeEditor::handlePosition(int handle) const {
+  std::array<juce::Point<float>, 6> p;
+  geometry(p);
+  return p[static_cast<size_t>(juce::jlimit(0, 5, handle))];
 }
 
 void EnvelopeEditor::geometry(std::array<juce::Point<float>, 6>& p) const {
@@ -107,14 +124,7 @@ void EnvelopeEditor::mouseDrag(const juce::MouseEvent& e) {
   if (drag_ == 3) links_[4]->during(links_[4]->fromNorm(startNy_ - (e.position.y - start_.y) / a.getHeight() * fine));
 }
 
-void EnvelopeEditor::mouseUp(const juce::MouseEvent&) {
-  if (drag_ < 0) return;
-  const int lx = drag_ == 0 ? 0 : drag_ == 1 ? 1 : drag_ == 2 ? 2 : drag_ == 3 ? 3 : 5;
-  links_[static_cast<size_t>(lx)]->end();
-  if (drag_ == 3) links_[4]->end();
-  drag_ = -1;
-  repaint();
-}
+void EnvelopeEditor::mouseUp(const juce::MouseEvent&) { closeGesture(); }
 
 // ================================================================ PointCurveEditor
 PointCurveEditor::PointCurveEditor(juce::String title, juce::Colour accent, bool bipolarY) : title_(std::move(title)), accent_(accent), bipolar_(bipolarY) {

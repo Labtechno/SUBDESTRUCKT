@@ -9,7 +9,7 @@ macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé)
 | Étape | Contenu | Critères | État |
 |---|---|---|---|
 | D-00 | Ce plan ; critères de D-01 enregistrés avant mesure | — | Fait |
-| D-01 | **PB-02d** (défaut majeur, EC-18) : gestes de l'éditeur d'enveloppe toujours refermés | ENV-11, PB-02d | À faire |
+| D-01 | **PB-02d** (défaut majeur, EC-18) : gestes de l'éditeur d'enveloppe toujours refermés | ENV-11, PB-02d | **Fait sous Linux** : ENV-11 PASS, PB-02d NON REPRODUIT ; macOS à confirmer |
 | D-02 | État des lieux mesuré de SOUND DESIGN face à WS-S01 à WS-S10, sans changer le rendu ; pièces pour les décisions du propriétaire | constat | À faire |
 | — | Décisions du propriétaire d'après D-02 (répartition par contexte, seuils candidats WS-S08) | — | À venir |
 | D-03 et suivantes | Définies après D-02 et les décisions (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
@@ -25,3 +25,22 @@ d'une poignée d'enveloppe laisse un geste hôte ouvert ; l'Undo de la session s
 |---|---|---|---|
 | **ENV-11** | Gestes de l'éditeur d'enveloppe toujours refermés, pour les cinq poignées (dont la poignée decay/sustain, qui ouvre deux gestes). (a) Destruction de l'éditeur pendant un glisser : 0 geste hôte ouvert, débuts = fins, et l'édition suivante dans un nouvel éditeur fait **1 transaction Undo**. (b) Masquage pendant un glisser (changement d'espace ou de sous-onglet) : 0 geste ouvert dès le masquage ; le relâchement tardif n'émet aucune fin en double. (c) Changement d'enveloppe affichée (`setEnvelope`) pendant un glisser : gestes de l'ancienne enveloppe refermés, aucun geste ouvert sur la nouvelle. (d) Glisser normal : débuts = fins, 1 transaction Undo par geste (inchangé) | O | AUTO |
 | PB-02d | Le test de reproduction devient une assertion : NON REPRODUIT exigé | O | AUTO |
+
+## D-01 — PB-02d corrigé (ENV-11) — résultats Linux
+
+Cause : l'éditeur d'enveloppe ne refermait ses gestes hôte qu'au relâchement de la souris. Correction
+(`ui/CurveEditors.*`, `ui/SoundDesignView.cpp`) : fermeture unique (`closeGesture`) appelée au relâchement, à la
+destruction, au masquage de l'espace (`cancelGestures`), au changement de sous-onglet et au changement d'enveloppe.
+`source/` et `plugin/` inchangés.
+
+| ID | Résultat |
+|---|---|
+| ENV-11 | **PASS** : 25 cas (5 poignées × destruction, changement d'espace, de sous-onglet, d'enveloppe, glisser normal), 5 cas à deux gestes (decay/sustain) ; 0 geste ouvert, 0 fin en double, débuts = fins, 1 transaction Undo par geste |
+| PB-02d | **PASS** (assertion) : NON REPRODUIT ; édition suivante : 1 transaction Undo |
+
+Contre-épreuve : correction retirée pour le masquage et le changement d'enveloppe, le test échoue (15 cas sur 25 :
+geste ouvert à la coupure, fin tardive). Le test détecte donc bien le défaut. Barrière Linux PASS (155 critères, seul
+échec AUT-02 connu).
+
+Non couvert : l'éditeur de courbe à points n'ouvre aucun geste hôte (validation au relâchement) ; une destruction
+pendant son glisser abandonne la modification en cours, sans geste ouvert.

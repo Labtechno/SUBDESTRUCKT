@@ -447,7 +447,9 @@ class SoundDesignView : public SpaceView {
                   : k == 1 ? nomenclatureText("sound.tab.process", nomen::kTitle, "TRAITEMENTS") : nomenclatureText("sound.tab.mod", nomen::kTitle, "MODULATION");
   }
   int currentTab() const override { return tab_; }
+  void cancelGestures() override { envEd_.closeGesture(); }  // ENV-11 (PB-02d) : masquage de l'espace = geste refermé
   void showTab(int k) override {
+    envEd_.closeGesture();  // ENV-11 : changement de sous-onglet pendant un glisser
     tab_ = juce::jlimit(0, 2, k);
     tabs_.setCurrent(tab_);
     for (auto* x : std::initializer_list<juce::Component*>{&wt_, &cross_, &fm_}) x->setVisible(tab_ == 0);

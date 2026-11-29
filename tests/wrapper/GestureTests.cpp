@@ -742,10 +742,101 @@ void runEnvelope() {
   const std::string status = open > 0 ? "REPRODUIT" : "NON REPRODUIT";
   summarize(id, &pr, status, "poignee (" + std::to_string(handle.x) + ", " + std::to_string(handle.y) + ") glissee puis destruction de l'editeur : begin " +
                                  std::to_string(began) + ", gestes ouverts " + std::to_string(open) + " ; edition suivante (nouvel editeur) : " +
-                                 std::to_string(undoNext) + " transaction(s) Undo (1 attendue) ; correction reservee a R2-D",
+                                 std::to_string(undoNext) + " transaction(s) Undo (1 attendue) ; corrige en R2-D (ENV-11)",
             undo, 0, 0);
-  tk::result(id, true, "[REPRODUCTION, dispatch JUCE reel] %s ; editeur d'enveloppe : begin %d, gestes ouverts apres destruction %d ; edition suivante : %d transaction(s) Undo (1 attendue) (correction : R2-D)",
+  // R2-D : assertion (PB-02d corrigé)
+  const bool pass = open == 0 && undoNext == 1;
+  TK_CHECK(pass);
+  tk::result(id, pass, "[ASSERTION apres correction R2-D, dispatch JUCE reel] %s ; editeur d'enveloppe : begin %d, gestes ouverts apres destruction %d ; edition suivante : %d transaction(s) Undo (1 attendue)",
              status.c_str(), began, open, undoNext);
+}
+
+// R2-D (ENV-11) : fermeture garantie des gestes de l'éditeur d'enveloppe, pour les cinq poignées et quatre coupures.
+void runEnvelopeClose() {
+  const char* id = "ENV-11";
+  gJournal.scenario = id;
+  enum class C { Destroy, HideSpace, HideTab, SetEnvelope, Normal };
+  static const char* kC[] = {"destruction", "changement d'espace", "changement de sous-onglet", "changement d'enveloppe", "glisser normal"};
+  int cases = 0, bad = 0, twoGesture = 0, blockedCases = 0;
+  std::set<int> picked;
+  std::string first;
+  for (int handle : {0, 1, 2, 3, 5})
+    for (C cut : {C::Destroy, C::HideSpace, C::HideTab, C::SetEnvelope, C::Normal}) {
+      Rig r;
+      if (!r.ok()) return blocked(id, "pair de test indisponible");
+      // valeurs de départ posées par l'hôte, hors geste : poignées séparées (delay et hold non nuls)
+      for (ParamId pid : EnvelopeEditor::paramsOf(0))
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*>(r.p->getParameters()[idx(pid)])) rp->setValueNotifyingHost(0.4f);
+      r.m->refreshNow();
+      r.m->showSubTab(1, 2);
+      r.m->refreshLayout();
+      auto* env = findShowing<EnvelopeEditor>(*r.m);
+      if (env == nullptr) return blocked(id, "EnvelopeEditor introuvable");
+      env->setEnvelope(0);
+      const auto h = env->handlePosition(handle);
+      const auto to = h + juce::Point<float>(6.0f, handle == 3 ? 5.0f : 0.0f);
+      const auto releasePeer = r.toPeer(*env, to);
+      Probe pr(*r.p);
+      r.move(*env, h);
+      r.down(*env, h);
+      r.drag(*env, to);
+      const int began = Probe::total(pr.begins);
+      if (began == 0 || !env->inGesture()) {
+        ++blockedCases;
+        continue;
+      }
+      ++cases;
+      twoGesture += began == 2 ? 1 : 0;
+      picked.insert(handle);
+      int openAtCut = 0, openEnd = 0, endsLate = 0, undoNext = 1, undoOwn = 1;
+      const auto endsNow = [&pr] { return Probe::total(pr.ends); };
+      switch (cut) {
+        case C::Destroy:
+          r.destroyEditor();
+          openAtCut = openEnd = pr.open();
+          pr.userPhase = false;
+          r.countUndo();
+          undoNext = undoAfterReopen(*r.p);
+          break;
+        case C::HideSpace:
+        case C::HideTab:
+        case C::SetEnvelope: {
+          if (cut == C::HideSpace) r.m->showSpace(0);
+          else if (cut == C::HideTab) r.m->showSubTab(1, 0);
+          else env->setEnvelope(1);
+          r.m->refreshLayout();
+          openAtCut = pr.open();
+          const int e0 = endsNow();
+          r.at(releasePeer, juce::ModifierKeys());  // relâchement tardif : aucune fin en double
+          endsLate = endsNow() - e0;
+          openEnd = pr.open();
+          pr.userPhase = false;
+          undoOwn = r.countUndo();
+          break;
+        }
+        case C::Normal:
+          r.up(*env, to);
+          openAtCut = openEnd = pr.open();
+          pr.userPhase = false;
+          undoOwn = r.countUndo();
+          break;
+      }
+      const bool paired = Probe::total(pr.begins) == Probe::total(pr.ends) && pr.maxD() <= 1;
+      const bool ok = openAtCut == 0 && openEnd == 0 && endsLate == 0 && paired && undoNext == 1 && undoOwn == 1;
+      if (!ok) {
+        ++bad;
+        if (first.empty())
+          first = std::string("poignee ") + std::to_string(handle) + ", " + kC[static_cast<int>(cut)] + " : debuts " + std::to_string(began) + ", ouverts a la coupure " +
+                  std::to_string(openAtCut) + ", a la fin " + std::to_string(openEnd) + ", fins tardives " + std::to_string(endsLate) + ", Undo du geste " +
+                  std::to_string(undoOwn) + ", Undo suivant " + std::to_string(undoNext);
+      }
+    }
+  const bool ok = cases == 25 && bad == 0 && blockedCases == 0 && twoGesture == 5 && picked.size() == 5;
+  TK_CHECK(ok);
+  tk::result(id, ok,
+             "editeur d'enveloppe, dispatch JUCE reel : %d cas (5 poignees x destruction, changement d'espace, de sous-onglet, d'enveloppe, glisser normal), non recus %d, "
+             "cas a deux gestes (decay/sustain) %d ; gestes ouverts, fins en double, debuts != fins ou Undo incorrect : %d%s%s",
+             cases, blockedCases, twoGesture, bad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
 // ---------------------------------------------------------------- PB-N : NEXUS pendant un glisser
@@ -1484,6 +1575,7 @@ void testGestureReproduction() {
   runCore("PB-02b", Cut::HideSpace);
   runCore("PB-02c", Cut::Modal);
   runEnvelope();
+  runEnvelopeClose();
   runCore("PB-02e", Cut::Resize);
   {  // CORE-11 : fermeture garantie des gestes du Core (destruction, masquage ; modal et redimensionnement : au relâchement)
     const auto& a = gCoreCuts["PB-02a"];
