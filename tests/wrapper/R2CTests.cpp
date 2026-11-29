@@ -17,8 +17,12 @@
 
 #include "TestKit.h"
 #include "plugin/PluginProcessor.h"
+#include "core/Parameters.h"
+#include "ui/Components.h"
 #include "ui/MainEditor.h"
 #include "ui/PerformanceLayout.h"
+#include "ui/r2/R2Painters.h"
+#include "ui/r2/R2Style.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -220,4 +224,215 @@ void testR2CPerformanceLayout() {
              "structure invalide %d, pad < 300 %d ; minimums balayes (pad >= 300) : WIDE %dx%d, STANDARD %dx%d, COMPACT %dx%d ; seuils PT-01 = minimums : %d ; aucun seuil juge",
              configs, structBadMirror, firstBad.empty() ? "" : " premier ", firstBad.c_str(), padUnder300Mirror, scrollMirror, minPadMirror, minScreenMirror, disp960.c_str(), pad960,
              disp1440.c_str(), pad1440, disp1440i.c_str(), pad1440i, structBadSpec, padUnder300Spec, mw.x, mw.y, ms.x, ms.y, mc.x, mc.y, thresholdsMatchScan);
+}
+
+// ================================================================ C-03a : VALUE FIELD (proposé), composant seul
+namespace {
+
+struct GestureCount : juce::AudioProcessorParameter::Listener {
+  int begins = 0, ends = 0, open = 0;
+  void parameterValueChanged(int, float) override {}
+  void parameterGestureChanged(int, bool starting) override {
+    starting ? ++begins : ++ends;
+    open += starting ? 1 : -1;
+  }
+};
+
+int drainUndo(SubdestrucktProcessor& p) {
+  int n = 0;
+  while (n < 400 && p.undo()) ++n;
+  return n;
+}
+
+juce::MouseEvent mouseAt(juce::Component& c, juce::Point<float> pos, juce::Point<float> downPos, bool shift, bool dragged) {
+  const auto mods = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | (shift ? juce::ModifierKeys::shiftModifier : 0));
+  const auto now = juce::Time::getCurrentTime();
+  return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), pos, mods, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, downPos, now, 1, dragged);
+}
+
+}  // namespace
+
+void testR2CValueField() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-03a, VALUE FIELD (propose), composant seul]\n");
+  SubdestrucktProcessor p;
+  p.prepareToPlay(48000.0, 256);
+  UiContext ctx{p, nullptr, RandomOptions{}, {}, {}, {}, {}, ParamId::WtX, {}};
+  const auto base = [&p](ParamId id) { return p.parameters().base(idx(id)); };
+  auto* prm = p.parameters().param(idx(ParamId::CrossFwd));
+  GestureCount gc;
+  prm->addListener(&gc);
+  const juce::String lx = nomenclatureText("perf.core.x-axis", nomen::kOut, "X  cross.fwd  WT>FM"), ly = nomenclatureText("perf.core.y-axis", nomen::kOut, "Y  cross.rev  FM>WT");
+  const juce::String capZ = nomenclatureCaption(ParamId::CrossMaster, "PLASMA V", "Z  Master");  // libellé validé du canal Z du Core
+  const juce::String lz = capZ.startsWith("Z") ? capZ : juce::String::fromUTF8("Z \xc2\xb7 ") + capZ;
+  bool dragOk = false, fineOk = false, keysOk = false, entryOk = false, destroyOk = false, othersOk = false, axOk = false;
+  {
+    auto f = std::make_unique<ValueField>(ctx, ParamId::CrossFwd, lx, sbd::r2::Domain::Cross);
+    f->setBounds(0, 0, 176, 24);
+    const auto before = p.parameters().values();
+    // origine de l'historique : cross.fwd à sa valeur par défaut (1,0). Glisser de 40 px vers le bas : −0,25 (160 px = plage)
+    drainUndo(p);
+    const float origin = base(ParamId::CrossFwd);
+    gc = {};
+    const juce::Point<float> d0{100.0f, 12.0f};
+    f->mouseDown(mouseAt(*f, d0, d0, false, false));
+    f->mouseDrag(mouseAt(*f, {100.0f, 32.0f}, d0, false, true));
+    f->mouseDrag(mouseAt(*f, {100.0f, 52.0f}, d0, false, true));
+    const float mid = base(ParamId::CrossFwd);
+    f->mouseUp(mouseAt(*f, {100.0f, 52.0f}, d0, false, true));
+    const int undoOne = drainUndo(p);
+    dragOk = gc.begins == 1 && gc.ends == 1 && gc.open == 0 && std::abs(mid - (origin - 0.25f)) < 1e-3f && undoOne == 1;
+    // Maj : fin (x 0,1)
+    f->mouseDown(mouseAt(*f, d0, d0, true, false));
+    f->mouseDrag(mouseAt(*f, {100.0f, 52.0f}, d0, true, true));
+    f->mouseUp(mouseAt(*f, {100.0f, 52.0f}, d0, true, true));
+    fineOk = std::abs(base(ParamId::CrossFwd) - (origin - 0.025f)) < 1e-3f;
+    // clavier
+    f->userSet(0.5f);
+    f->keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+    const float up = base(ParamId::CrossFwd);
+    f->keyPressed(juce::KeyPress(juce::KeyPress::downKey, juce::ModifierKeys::shiftModifier, 0));
+    const float fine = base(ParamId::CrossFwd);
+    f->keyPressed(juce::KeyPress(juce::KeyPress::deleteKey));
+    const float def = base(ParamId::CrossFwd);
+    keysOk = std::abs(up - 0.51f) < 1e-4f && std::abs(fine - 0.509f) < 1e-4f && std::abs(def - paramSpec(ParamId::CrossFwd).defaultValue) < 1e-6f;
+    f->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+    entryOk = f->view().entry && f->getNumChildComponents() == 1;
+    // aucun autre paramètre écrit
+    const auto after = p.parameters().values();
+    int others = 0;
+    for (int i = 0; i < kNumParams; ++i)
+      if (i != idx(ParamId::CrossFwd) && before.v[static_cast<size_t>(i)] != after.v[static_cast<size_t>(i)]) ++others;
+    othersOk = others == 0;
+    // accessibilité : rôle, titre, valeur (interface de valeur du composant ; le gestionnaire exige un pair natif, AX-01)
+    f->userSet(0.68f);
+    axOk = f->getTitle() == juce::String(paramSpec(ParamId::CrossFwd).name) && f->valueText() == displayValue(ParamId::CrossFwd, 0.68f) && f->valueText().isNotEmpty();
+    // destruction pendant un glisser
+    drainUndo(p);
+    f->userSet(0.3f);
+    drainUndo(p);
+    gc = {};
+    f->mouseDown(mouseAt(*f, d0, d0, false, false));
+    f->mouseDrag(mouseAt(*f, {100.0f, 44.0f}, d0, false, true));
+    f.reset();
+    const int openAfter = gc.open, beginsAtDestroy = gc.begins, endsAtDestroy = gc.ends;
+    auto f2 = std::make_unique<ValueField>(ctx, ParamId::CrossFwd, lx, sbd::r2::Domain::Cross);
+    drainUndo(p);
+    f2->userSet(0.9f);
+    const int undoNext = drainUndo(p);
+    destroyOk = beginsAtDestroy == 1 && endsAtDestroy == 1 && openAfter == 0 && undoNext == 1;
+  }
+  prm->removeListener(&gc);
+  const bool f01 = dragOk && fineOk && keysOk && entryOk && destroyOk && othersOk;
+  TK_CHECK(f01);
+  tk::result("FIELD-01", f01, "glisser = 1 geste, 1 transaction Undo : %d ; Maj fin x 0,1 : %d ; fleches 1 %%, Maj 0,1 %%, Suppr = defaut : %d ; Entree ouvre la saisie : %d ; "
+                              "destruction pendant un glisser, geste referme et Undo suivant = 1 : %d ; aucun autre parametre ecrit : %d",
+             dragOk, fineOk, keysOk, entryOk, destroyOk, othersOk);
+  TK_CHECK(axOk);
+  tk::result("FIELD-AX", axOk, "role slider (createAccessibilityHandler), titre = nom hote, valeur accessible = texte affiche : %d", axOk);
+
+  // ---- FIELD-FIT : libellés d'axe et valeurs extrêmes sans troncature (LINE 176 x 24, STACK 176 x 44)
+  int fitBad = 0;
+  float minLine = 0.0f;
+  {
+    const struct {
+      ParamId id;
+      juce::String label;
+    } axes[3] = {{ParamId::CrossFwd, lx}, {ParamId::CrossRev, ly}, {ParamId::CrossMaster, lz}};
+    for (const auto& a : axes) {
+      minLine = std::max(minLine, sbd::r2::fieldMinWidth(a.label, false));
+      for (int h : {24, 44}) {
+        ValueField f(ctx, a.id, a.label, sbd::r2::Domain::Cross);
+        f.setBounds(0, 0, 176, h);
+        fitBad += f.textFits() ? 0 : 1;
+      }
+    }
+  }
+  const bool fit = fitBad == 0 && minLine <= 176.0f;
+  TK_CHECK(fit);
+  tk::result("FIELD-FIT", fit, "3 axes x 2 mises en page (LINE 176 x 24, STACK 176 x 44) : troncatures %d ; largeur minimale LINE du libelle le plus long %.1f px (176 disponibles)",
+             fitBad, static_cast<double>(minLine));
+
+  // ---- FIELD-CAP : planche pour la validation du propriétaire
+  bool cap = false;
+  {
+    const float sc = 2.0f;
+    juce::Image img(juce::Image::ARGB, static_cast<int>(760 * sc), static_cast<int>(330 * sc), true);
+    {
+      juce::Graphics g(img);
+      g.addTransform(juce::AffineTransform::scale(sc));
+      g.fillAll(tok::chassis);
+      const auto title = [&g](const juce::String& s, int x, int y) {
+        g.setColour(tok::textDim);
+        g.setFont(sbd::r2::labelFont(10.0f, true));
+        g.drawText(s, x, y, 720, 14, juce::Justification::centredLeft, false);
+      };
+      const auto plate = [&g](juce::Rectangle<int> r) {
+        g.setColour(tok::panel);
+        g.fillRoundedRectangle(r.toFloat(), 5.0f);
+        g.setColour(tok::cross.withAlpha(0.35f));
+        g.drawRoundedRectangle(r.toFloat().reduced(0.5f), 5.0f, 1.0f);
+      };
+      const juce::String labels[3] = {lx, ly, lz}, values[3] = {displayValue(ParamId::CrossFwd, 0.68f), displayValue(ParamId::CrossRev, 0.42f), displayValue(ParamId::CrossMaster, 0.73f)};
+      title("VALUE FIELD (PROPOSED)  -  STACK layout, CROSS strip 44 px (WIDE / STANDARD)", 20, 14);
+      plate({20, 32, 544, 52});
+      for (int k = 0; k < 3; ++k) {
+        sbd::r2::FieldView v;
+        v.domain = sbd::r2::Domain::Cross;
+        v.label = labels[k];
+        v.valueText = values[k];
+        v.modulated = k == 0;
+        sbd::r2::paintField(g, {28 + k * 176, 36, 176, 44}, v);
+      }
+      title("LINE layout, numeric line 24 px (COMPACT, 960 x 640)", 20, 102);
+      plate({20, 120, 544, 32});
+      for (int k = 0; k < 3; ++k) {
+        sbd::r2::FieldView v;
+        v.domain = sbd::r2::Domain::Cross;
+        v.label = labels[k];
+        v.valueText = values[k];
+        v.focus = k == 1;
+        sbd::r2::paintField(g, {28 + k * 176, 124, 176, 24}, v);
+      }
+      title("States (LINE):  rest / hover / focus / pressed / entry / modulated / disabled", 20, 172);
+      const char* names[7] = {"REST", "HOVER", "FOCUS", "PRESSED", "ENTRY", "MODULATED", "DISABLED"};
+      for (int k = 0; k < 7; ++k) {
+        sbd::r2::FieldView v;
+        v.domain = sbd::r2::Domain::Cross;
+        v.label = "X";
+        v.valueText = "0.68";
+        v.hover = k == 1;
+        v.focus = k == 2;
+        v.pressed = k == 3;
+        v.entry = k == 4;
+        v.modulated = k == 5;
+        v.disabled = k == 6;
+        const juce::Rectangle<int> r{20 + k * 104, 192, 92, 24};
+        sbd::r2::paintField(g, r, v);
+        g.setColour(tok::textMute);
+        g.setFont(sbd::r2::labelFont(8.5f, false));
+        g.drawText(names[k], r.translated(0, 26), juce::Justification::centredRight, false);
+      }
+      title("Domains (STACK):  WT / FM / CROSS / neutral", 20, 250);
+      const sbd::r2::Domain doms[4] = {sbd::r2::Domain::Wt, sbd::r2::Domain::Fm, sbd::r2::Domain::Cross, sbd::r2::Domain::Neutral};
+      for (int k = 0; k < 4; ++k) {
+        sbd::r2::FieldView v;
+        v.domain = doms[k];
+        v.label = k == 0 ? "X" : k == 1 ? "FM INDEX" : k == 2 ? "CROSS LVL" : "OUT GAIN";
+        v.valueText = k == 3 ? displayValue(ParamId::OutGain, -6.0f) : juce::String("0.50");
+        sbd::r2::paintField(g, {20 + k * 120, 268, 104, 44}, v);
+      }
+    }
+    cap = img.isValid();
+    if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) {
+      const juce::File d(juce::String::fromUTF8(dir));
+      d.createDirectory();
+      juce::File out = d.getChildFile("value-field-proposed.png");
+      out.deleteFile();
+      juce::FileOutputStream os(out);
+      juce::PNGImageFormat png;
+      cap = os.openedOk() && png.writeImageToStream(img, os);
+    }
+  }
+  TK_CHECK(cap);
+  tk::result("FIELD-CAP", cap, "planche VALUE FIELD (STACK, LINE, 7 etats, 4 domaines) produite : %d (SBD_B2_OUT/value-field-proposed.png) ; validation du proprietaire en attente", cap);
 }

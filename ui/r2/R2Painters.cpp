@@ -163,6 +163,59 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
   if (focus) draw::focusRing(g, ka.withSizeKeepingCentre(knobR * 2.0f + 2.0f * G.ring + 6.0f, knobR * 2.0f + 2.0f * G.ring + 6.0f), 6.0f);
 }
 
+// ================================================================ VALUE FIELD (R2-C, proposé)
+namespace {
+constexpr float kFieldWinH = 20.0f, kFieldWinW = 64.0f, kFieldStackMinH = 38.0f, kFieldGap = 6.0f;
+}
+bool fieldStacked(juce::Rectangle<int> lb) { return static_cast<float>(lb.getHeight()) >= kFieldStackMinH; }
+juce::Rectangle<float> fieldValueArea(juce::Rectangle<int> lb) {
+  const auto r = lb.toFloat();
+  if (fieldStacked(lb)) {
+    const float w = std::min(r.getWidth() - 4.0f, kFieldWinW + 8.0f);
+    return {r.getCentreX() - w * 0.5f, r.getBottom() - kFieldWinH - 2.0f, w, kFieldWinH};
+  }
+  const float h = std::min(r.getHeight() - 2.0f, kFieldWinH), w = std::min(kFieldWinW, r.getWidth() * 0.5f);
+  return {r.getRight() - w - 1.0f, r.getCentreY() - h * 0.5f, w, h};
+}
+juce::Rectangle<float> fieldLabelArea(juce::Rectangle<int> lb) {
+  const auto r = lb.toFloat();
+  const auto va = fieldValueArea(lb);
+  if (fieldStacked(lb)) return {r.getX(), r.getY(), r.getWidth(), va.getY() - r.getY() - 2.0f};
+  return {r.getX(), r.getY(), va.getX() - kFieldGap - r.getX(), r.getHeight()};
+}
+float fieldMinWidth(const juce::String& label, bool stacked) {
+  const float lw = std::ceil(draw::textWidth(labelFont(tok2::fontLabel, true), label)) + 4.0f;
+  return stacked ? std::max(lw, kFieldWinW + 12.0f) : lw + kFieldGap + kFieldWinW + 1.0f;
+}
+void paintField(juce::Graphics& g, juce::Rectangle<int> lb, const FieldView& v) {
+  const auto accent = domainColour(v.domain);
+  const bool stacked = fieldStacked(lb);
+  const auto la = fieldLabelArea(lb), va = fieldValueArea(lb);
+  // sérigraphie : même corps que le NEXUS S ; jamais d'ellipse
+  draw::fittedText(g, v.label, la, labelFont(tok2::fontLabel, true), v.disabled ? t::textMute : t::text,
+                   stacked ? juce::Justification::centred : juce::Justification::centredRight, false);
+  // fenêtre optique (identique à celle du NEXUS) : carbone, monture, valeur Base ; filet du domaine à gauche
+  g.setColour(t::carbon);
+  g.fillRoundedRectangle(va, 2.5f);
+  g.setColour(v.pressed && !v.disabled ? accent.withAlpha(0.8f) : (v.hover && !v.disabled ? tok2::bevelLight : t::glassEdge));
+  g.drawRoundedRectangle(va.reduced(0.5f), 2.5f, v.pressed ? 1.2f : 0.8f);
+  if (!v.disabled) {
+    g.setColour(accent.withAlpha(0.85f));
+    g.fillRect(va.getX() + 1.5f, va.getY() + 3.0f, 2.0f, va.getHeight() - 6.0f);
+  }
+  g.setFont(valueFont(tok2::fontLabel));
+  g.setColour(v.disabled ? t::textMute : (v.pressed ? t::text.brighter(0.2f) : t::text));
+  g.drawText(v.disabled ? juce::String::fromUTF8("\xe2\x80\x94") : (v.entry ? v.valueText + "_" : v.valueText), va.withTrimmedLeft(4.0f), juce::Justification::centred, false);
+  if (v.modulated && !v.disabled) {  // repère Effective : la destination est modulée (la valeur affichée reste la Base)
+    const juce::Point<float> c{va.getRight() - 5.0f, va.getY() + 5.0f};
+    juce::Path d;
+    d.addQuadrilateral(c.x, c.y - 3.0f, c.x + 3.0f, c.y, c.x, c.y + 3.0f, c.x - 3.0f, c.y);
+    g.setColour(tok2::effective);
+    g.fillPath(d);
+  }
+  if (v.focus) draw::focusRing(g, va.expanded(2.0f), 4.0f);
+}
+
 // ================================================================ PLASMA CHANNEL (LAB-A05, LAB-A07.2)
 juce::Rectangle<float> plasmaSlot(juce::Rectangle<int> lb, PlasmaOrientation o, bool compact) {
   auto r = lb.toFloat();

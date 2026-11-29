@@ -45,6 +45,22 @@ juce::Rectangle<float> nexusKnobAreaLines(juce::Rectangle<int> localBounds, Nexu
 void nexusLabelLayout(juce::Rectangle<int> localBounds, NexusSize size, const juce::String& label, float labelPx, int& lines, int& split);
 void paintNexus(juce::Graphics& g, juce::Rectangle<int> localBounds, const NexusView& v);
 
+// ---------------------------------------------------------------- VALUE FIELD (R2-C, PROPOSÉ : validation du propriétaire sur capture avant intégration). Fenêtre de valeur du NEXUS
+// seule, avec son libellé : saisie compacte d'un paramètre continu là où un NEXUS ne tient pas (ligne numérique du Core,
+// contrat Core §3.1). Deux mises en page selon la hauteur : LINE (< 38 px : libellé à gauche, fenêtre à droite) et STACK
+// (libellé au-dessus). Base seulement ; un losange Effective signale une destination modulée.
+struct FieldView {
+  Domain domain = Domain::Neutral;
+  juce::String label, valueText;
+  bool modulated = false;
+  bool entry = false, disabled = false, hover = false, focus = false, pressed = false;
+};
+bool fieldStacked(juce::Rectangle<int> localBounds);
+juce::Rectangle<float> fieldValueArea(juce::Rectangle<int> localBounds);
+juce::Rectangle<float> fieldLabelArea(juce::Rectangle<int> localBounds);
+float fieldMinWidth(const juce::String& label, bool stacked);  // largeur sans troncature du libellé
+void paintField(juce::Graphics& g, juce::Rectangle<int> localBounds, const FieldView& v);
+
 // ---------------------------------------------------------------- PLASMA CHANNEL (LAB-A05, LAB-A07.2)
 enum class PlasmaOrientation { Vertical, Horizontal };
 

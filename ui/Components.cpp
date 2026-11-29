@@ -1556,6 +1556,175 @@ void OpticalDisplay::paint(juce::Graphics& g) {
   sbd::r2::paintHudBezel(g, getLocalBounds(), m);
 }
 
+// ================================================================ ValueField (R2-C, proposé)
+class FieldAccessibleValue : public juce::AccessibilityValueInterface {
+ public:
+  explicit FieldAccessibleValue(ValueField& f) : f_(f) {}
+  bool isReadOnly() const override { return false; }
+  double getCurrentValue() const override { return f_.shown_; }
+  juce::String getCurrentValueAsString() const override { return f_.valueText(); }
+  void setValue(double v) override { f_.userSet(static_cast<float>(v)); }
+  void setValueAsString(const juce::String& s) override {
+    float v = 0.0f;
+    if (parseValueText(f_.id_, s, v)) f_.userSet(v);
+  }
+  AccessibleValueRange getRange() const override {
+    const auto& s = paramSpec(f_.id_);
+    return {{s.minValue, s.maxValue}, (s.maxValue - s.minValue) * tok::keyStep};
+  }
+
+ private:
+  ValueField& f_;
+};
+
+ValueField::ValueField(UiContext& ctx, ParamId id, juce::String caption, sbd::r2::Domain domain)
+    : BoundControl(ctx), ctx_(ctx), id_(id), link_(ctx.proc, id, [this] {
+        shown_ = link_.base();
+        repaint();
+      }),
+      caption_(std::move(caption)), domain_(domain) {
+  const auto& s = paramSpec(id);
+  shown_ = link_.base();
+  setTitle(s.name);
+  setHelpText(s.stableId);
+  setDescription(juce::String(s.name) + " (" + s.stableId + ")");
+  setWantsKeyboardFocus(true);
+  setTooltip(juce::String(s.name) + " (" + s.stableId + juce::String::fromUTF8(") — drag up/down, Shift: fine; double-click or Enter: type a value; Delete: default"));
+}
+
+ValueField::~ValueField() { closeGesture(); }
+
+void ValueField::closeGesture() {
+  if (!dragging_) return;
+  dragging_ = false;
+  link_.end();
+  repaint();
+}
+
+void ValueField::userSet(float base) {
+  closeGesture();
+  link_.complete(sanitize(id_, base));
+}
+
+void ValueField::stepNorm(double delta) { userSet(link_.fromNorm(juce::jlimit(0.0f, 1.0f, link_.norm() + static_cast<float>(delta)))); }
+
+void ValueField::tick() {
+  const bool m = ctx_.proc.telemetry().modulated[static_cast<size_t>(idx(id_))].load(std::memory_order_relaxed) != 0 && ctx_.watch.published();
+  if (m != modulated_) {
+    modulated_ = m;
+    repaint();
+  }
+}
+
+bool ValueField::textFits() const {
+  const auto lb = getLocalBounds();
+  if (lb.isEmpty()) return true;
+  const auto la = sbd::r2::fieldLabelArea(lb), va = sbd::r2::fieldValueArea(lb);
+  const auto& s = paramSpec(id_);
+  const auto vf = sbd::r2::valueFont(sbd::r2::tok2::fontLabel);
+  const float vw = std::max(juce::GlyphArrangement::getStringWidth(vf, displayValue(id_, s.minValue)), juce::GlyphArrangement::getStringWidth(vf, displayValue(id_, s.maxValue)));
+  return juce::GlyphArrangement::getStringWidth(sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true), caption_) <= la.getWidth() && vw <= va.getWidth() - 8.0f;
+}
+
+sbd::r2::FieldView ValueField::view() const {
+  sbd::r2::FieldView v;
+  v.domain = domain_;
+  v.label = caption_;
+  v.valueText = valueText();
+  v.modulated = modulated_;
+  v.entry = entry_ != nullptr;
+  v.disabled = !isEnabled();
+  v.hover = hover_;
+  v.focus = hasKeyboardFocus(false);
+  v.pressed = dragging_;
+  return v;
+}
+
+void ValueField::paint(juce::Graphics& g) { sbd::r2::paintField(g, getLocalBounds(), view()); }
+
+void ValueField::mouseDown(const juce::MouseEvent& e) {
+  if (!isEnabled() || e.mods.isPopupMenu()) return;
+  if (ctx_.select) ctx_.select(id_);
+  dragging_ = true;
+  startY_ = e.y;
+  startNorm_ = link_.norm();
+  link_.begin();
+  repaint();
+}
+
+void ValueField::mouseDrag(const juce::MouseEvent& e) {
+  if (!dragging_) return;
+  const float f = e.mods.isShiftDown() ? static_cast<float>(tok::fineFactor) : 1.0f;
+  link_.during(sanitize(id_, link_.fromNorm(juce::jlimit(0.0f, 1.0f, startNorm_ + static_cast<float>(startY_ - e.y) / 160.0f * f))));
+}
+
+void ValueField::mouseUp(const juce::MouseEvent&) { closeGesture(); }
+
+void ValueField::mouseDoubleClick(const juce::MouseEvent&) {
+  if (isEnabled()) beginNumericEntry();
+}
+
+void ValueField::mouseEnter(const juce::MouseEvent&) {
+  hover_ = true;
+  repaint();
+}
+void ValueField::mouseExit(const juce::MouseEvent&) {
+  hover_ = false;
+  repaint();
+}
+
+bool ValueField::keyPressed(const juce::KeyPress& k) {
+  const double f = k.getModifiers().isShiftDown() ? tok::fineFactor : 1.0;
+  const int code = k.getKeyCode();
+  if (code == juce::KeyPress::upKey || code == juce::KeyPress::rightKey) return stepNorm(tok::keyStep * f), true;
+  if (code == juce::KeyPress::downKey || code == juce::KeyPress::leftKey) return stepNorm(-tok::keyStep * f), true;
+  if (code == juce::KeyPress::pageUpKey) return stepNorm(tok::pageStep), true;
+  if (code == juce::KeyPress::pageDownKey) return stepNorm(-tok::pageStep), true;
+  if (code == juce::KeyPress::homeKey) return userSet(paramSpec(id_).minValue), true;
+  if (code == juce::KeyPress::endKey) return userSet(paramSpec(id_).maxValue), true;
+  if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) return userSet(paramSpec(id_).defaultValue), true;
+  if (code == juce::KeyPress::returnKey) {
+    if (ctx_.select) ctx_.select(id_);
+    beginNumericEntry();
+    return true;
+  }
+  return false;
+}
+
+void ValueField::beginNumericEntry() {
+  closeGesture();
+  entry_ = std::make_unique<juce::TextEditor>();
+  auto* ed = entry_.get();
+  ed->setFont(sbd::r2::valueFont(sbd::r2::tok2::fontLabel));
+  ed->setJustification(juce::Justification::centred);
+  ed->setText(juce::String(formatValue(id_, shown_)).upToFirstOccurrenceOf(" ", false, false), false);
+  ed->setTitle(juce::String("Entry: ") + paramSpec(id_).name);
+  addAndMakeVisible(*ed);
+  ed->setBounds(valueBox().toNearestInt().expanded(0, 1));
+  ed->selectAll();
+  ed->grabKeyboardFocus();
+  juce::Component::SafePointer<ValueField> safe(this);
+  auto finish = [safe](bool commit) {
+    if (safe == nullptr || safe->entry_ == nullptr) return;
+    float v = 0.0f;
+    if (commit && parseValueText(safe->id_, safe->entry_->getText(), v)) safe->userSet(v);
+    juce::MessageManager::callAsync([safe] {
+      if (safe != nullptr) {
+        safe->entry_.reset();
+        safe->grabKeyboardFocus();
+      }
+    });
+  };
+  ed->onReturnKey = [finish] { finish(true); };
+  ed->onEscapeKey = [finish] { finish(false); };
+  ed->onFocusLost = [finish] { finish(true); };
+}
+
+std::unique_ptr<juce::AccessibilityHandler> ValueField::createAccessibilityHandler() {
+  return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
+                                                      juce::AccessibilityHandler::Interfaces{std::make_unique<FieldAccessibleValue>(*this)});
+}
+
 // ================================================================ HudDisplay
 namespace {
 bool sameRows(const std::vector<sbd::r2::DisplayData::Row>& a, const std::vector<sbd::r2::DisplayData::Row>& b) {

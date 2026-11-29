@@ -125,3 +125,16 @@ l'Inspector, la barre et les afficheurs ajoutés suivent en C-04 à C-06.
 | WS-P04 | Moniteur ou états repliés : indicateur visible, accès en un clic | O | AUTO |
 | WS-P09, CORE-10 | Rangs 4 à 9 pilotables au clavier dans chaque disposition ; saisie numérique des trois axes du Core, titre accessible = nom hôte | O | AUTO |
 | Non-régression | UI04-COV 703 / 703, UI04-CLIP, UI04-CORE, UI04-UNDO, AX-01, AX-03, NX-08, CORE-11, TEL-*, HUD-* ; COV-R1 : dénominateurs republiés et écarts justifiés (les commandes changent de gabarit selon la disposition) ; GC-01 mesuré, seuils inchangés | O | AUTO |
+
+## C-03a — VALUE FIELD (proposé) : critères enregistrés avant mesure (2026-11-29)
+
+Décision du propriétaire (2026-11-29) : pour la ligne numérique du Core, **créer une petite case de valeur** (fenêtre de
+valeur du NEXUS seule, avec son libellé), **montrée sur capture avant intégration**. Le composant est écrit et testé
+seul ; aucun écran de production ne l'utilise tant que la capture n'est pas validée.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| FIELD-01 | Composant seul, sur le vrai processeur (`cross.fwd`) : un glisser vertical = 1 début et 1 fin de geste hôte et 1 transaction Undo ; Maj = réglage fin (× 0,1) ; flèches = ± 1 % ; Suppr = valeur par défaut ; Entrée ouvre la saisie ; destruction pendant un glisser : geste refermé, édition suivante = 1 transaction ; aucune écriture sur un autre paramètre | O | AUTO |
+| FIELD-AX | Rôle slider, titre accessible = nom hôte du registre, valeur accessible = texte affiché (format D-5) | O | AUTO |
+| FIELD-FIT | Les trois libellés d'axe validés (`X · WT→FM`, `Y · FM→WT`, `Z · CROSS LVL`) et les valeurs extrêmes tiennent sans troncature dans la ligne numérique COMPACT (tiers de 528 px, 24 px de haut) et dans le bandeau CROSS (44 px) | O | AUTO |
+| FIELD-CAP | Planche de capture produite (états : repos, survol, focus, appui, saisie, modulé, désactivé ; mises en page LINE et STACK) pour la validation du propriétaire | O | AUTO + SUBJ |

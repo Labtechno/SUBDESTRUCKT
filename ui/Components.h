@@ -403,6 +403,54 @@ class TabStrip : public juce::Component {
 };
 
 // ---------------------------------------------------------------- plaques et afficheurs
+// ---------------------------------------------------------------- VALUE FIELD (R2-C, proposé)
+// Saisie compacte d'un paramètre continu : fenêtre de valeur du NEXUS seule, avec son libellé (ligne numérique du Core,
+// contrat Core §3.1 et CORE-10). Même contrat que les NEXUS : glisser vertical = un geste hôte (Maj : fin), double-clic ou
+// Entrée = saisie, flèches / Page / Début / Fin, Suppr = défaut ; titre accessible = nom hôte, valeur = texte affiché.
+// Tout geste ouvert est refermé à la destruction (leçon de PB-02a). Pas de molette (aucun minuteur de fin de geste).
+class ValueField : public juce::Component, public juce::SettableTooltipClient, public BoundControl {
+ public:
+  ValueField(UiContext& ctx, ParamId id, juce::String caption, sbd::r2::Domain domain);
+  ~ValueField() override;
+  ParamId boundId() const override { return id_; }
+  juce::Component& asComponent() override { return *this; }
+  void userSet(float base) override;
+  float shownBase() const override { return shown_; }
+  void tick() override;
+  bool textFits() const override;
+  juce::String labelShown() const override { return caption_; }
+  juce::String valueText() const { return displayValue(id_, shown_); }
+  juce::Rectangle<float> valueBox() const { return sbd::r2::fieldValueArea(getLocalBounds()); }
+  bool inGesture() const { return dragging_; }
+  sbd::r2::FieldView view() const;
+  void beginNumericEntry();
+  void paint(juce::Graphics&) override;
+  void mouseDown(const juce::MouseEvent&) override;
+  void mouseDrag(const juce::MouseEvent&) override;
+  void mouseUp(const juce::MouseEvent&) override;
+  void mouseDoubleClick(const juce::MouseEvent&) override;
+  void mouseEnter(const juce::MouseEvent&) override;
+  void mouseExit(const juce::MouseEvent&) override;
+  bool keyPressed(const juce::KeyPress&) override;
+  void focusGained(FocusChangeType) override { repaint(); }
+  void focusLost(FocusChangeType) override { repaint(); }
+  std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
+ private:
+  friend class FieldAccessibleValue;
+  void closeGesture();
+  void stepNorm(double delta);
+  UiContext& ctx_;
+  ParamId id_;
+  ParamLink link_;
+  juce::String caption_;
+  sbd::r2::Domain domain_;
+  float shown_ = 0.0f, startNorm_ = 0.0f;
+  int startY_ = 0;
+  bool dragging_ = false, hover_ = false, modulated_ = false;
+  std::unique_ptr<juce::TextEditor> entry_;
+};
+
 class Plate : public juce::Component {
  public:
   Plate(juce::String title, juce::Colour accent) : title_(std::move(title)), accent_(accent) {}
