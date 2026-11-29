@@ -262,3 +262,13 @@ Rapport : [B2-07/B2-07-REPORT.md](B2-07/B2-07-REPORT.md).
 | **EC-35** | **Nouveau (risque de validation)** : la machine minimale officielle (DB2-01 : M3 de base) ne sera pas mesurée ; décision du propriétaire (DB2-16). Les seuils absolus GS-01-ABS, GS-02 et GS-06 et la réserve DB2-14 (A-2) restent sans mesure physique. À reprendre en B2-08 (formulation du minimum) et avant toute distribution. Ouvert |
 | EC-26 | Inchangé (DB2-14 = A) : GS-01-ABS non mesuré (EC-35) ; sortie de la réserve à R2-E inchangée |
 | B2-07 | **Clos avec réserves** (DB2-16) |
+
+## Mise à jour B2-08 (2026-11-29)
+
+Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
+
+| Écart | État |
+|---|---|
+| **EC-36** | **Nouveau (performance, GC-01)** : GS-06, glisser d'un NEXUS (traitement et rendu local) ×1,69 au run 31 (deux alternances, dispersion 0,01) ; ×1,30 NON CONCLUANT au run 30 (cinq alternances) ; historique ×0,90 à ×2,24. Absolu : 1,97 ms (objectif 16,7 ms). Campagne ciblée lancée (run 32). Ouvert |
+| EC-26 | Run 31 : ENG-8 en dépassement reproductible (×1,68 à ×1,90), dans la portée de la réserve DB2-14 (clause A-1) |
+| EC-09 | UI-01w inchangé ; tous les onglets sont parcourus par COV-R1 et AX-03 (énumération par le registre de navigation, 276 contextes). Clos |
