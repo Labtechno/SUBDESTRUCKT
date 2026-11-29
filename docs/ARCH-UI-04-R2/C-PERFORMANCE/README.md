@@ -505,3 +505,19 @@ dépassement reproductible, ENG-8@100 (× 1,71), couvert par la réserve DB2-14 
 
 Reste de C-07 : repères critiques dans la disposition (INT-08, EC-41), captures de référence du lot, rapport de clôture.
 
+
+### C-07 (seconde partie) — repères critiques dans la disposition de production (INT-08, EC-41) — critère enregistré avant mesure
+
+INT-08 a été levé à la clôture de R2-B2 « par équivalence » (mesure du Component Lab). La mesure directe se fait ici,
+dans l'éditeur réel. Règle (OD-06, `R2-DESIGN-SYSTEM-SPEC.md` §3) : un repère critique fait au moins 9 px à l'écran au
+zoom de 75 %. La vue est zoomée (corps logique × 0,75 : il faut 12 px logiques) ; la barre ne l'est pas (corps logique
+= corps écran : il faut 9 px).
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| INT-08 | Dans l'éditeur de production, en WIDE, STANDARD et COMPACT, le corps réellement utilisé pour peindre chaque repère critique visible — barre : PANIC, PEAK (titre et valeur), état d'autonomie (clé et valeur), AUTHORIZE, DRONE ; vue : libellés d'axe X et Y du Core, WT X, WT Y, WT Z, Z · CROSS LVL, M1 à M4 — donne au moins 9 px écran au zoom de 75 %, sans troncature ni chevauchement (UI04-CLIP et LAY-GEOM inchangés). Le corps est lu sur le composant (celui que le peintre reçoit), pas recalculé par le test | O | AUTO |
+| INT-08-R | Aucun repère critique n'est réduit sous le corps critique par la règle d'ajustement (libellé trop large) : corps obtenu = corps demandé | O | AUTO |
+
+Le test publie la table mesurée (`c07/int08-<plateforme>.csv`) : repère, disposition, corps logique, zoomé ou non, px
+écran à 75 %, verdict. État avant correction consigné tel que mesuré. Toute correction qui relève un corps est une
+application d'OD-06 (déjà décidé), mais son rendu reste « proposé » jusqu'à validation du propriétaire sur capture macOS.
