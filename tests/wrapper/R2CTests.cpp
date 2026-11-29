@@ -11,6 +11,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <cstdlib>
+#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <functional>
@@ -1141,6 +1142,27 @@ void testR2CBar() {
     const bool red = pk.data().alert;
     setPeak(1.0f);
     const bool zero = !pk.data().alert;  // 0 dBFS exactement : pas rouge
+    // invalidation partielle (seule la zone de la lecture) et rendu gardé en image : mêmes pixels qu'un repeint complet
+    int partialDiff = 0, partialSteps = 0;
+    for (const float v : {0.5f, 1.5f, 0.000002f, 0.25f, 1.0f, 0.03f}) {
+      setPeak(v);
+      const auto a = pk.createComponentSnapshot(pk.getLocalBounds(), true, 2.0f);
+      pk.repaint();
+      const auto b = pk.createComponentSnapshot(pk.getLocalBounds(), true, 2.0f);
+      ++partialSteps;
+      for (int y = 0; y < a.getHeight(); ++y)
+        for (int x = 0; x < a.getWidth(); ++x) partialDiff += a.getPixelAt(x, y) != b.getPixelAt(x, y) ? 1 : 0;
+    }
+    for (int k = 0; k < TelemetryWatch::kStalePolls + 2; ++k) m->refreshNow();  // traitement arrêté : retour à NO DATA
+    {
+      const auto a = pk.createComponentSnapshot(pk.getLocalBounds(), true, 2.0f);
+      pk.repaint();
+      const auto b = pk.createComponentSnapshot(pk.getLocalBounds(), true, 2.0f);
+      ++partialSteps;
+      for (int y = 0; y < a.getHeight(); ++y)
+        for (int x = 0; x < a.getWidth(); ++x) partialDiff += a.getPixelAt(x, y) != b.getPixelAt(x, y) ? 1 : 0;
+    }
+    const bool naBack = pk.data().unavailable.isNotEmpty();
     // lectures extrêmes dans la zone de valeur du peintre, aux trois largeurs de référence
     int fitChecks = 0, fitBad = 0, minW = 100000;
     for (const auto& sz : {juce::Point<int>{960, 640}, juce::Point<int>{1440, 900}, juce::Point<int>{1920, 1200}}) {
@@ -1158,12 +1180,13 @@ void testR2CBar() {
           fitBad += sbd::r2::draw::textWidth(font, text) > sbd::r2::hudBarValueWidth(pk.getLocalBounds(), d) ? 1 : 0;
         }
     }
-    const bool ok = hud && na0 && live && red && zero && fitBad == 0 && fitChecks == 15;
+    const bool ok = hud && na0 && live && red && zero && fitBad == 0 && fitChecks == 15 && partialDiff == 0 && naBack;
     TK_CHECK(ok);
     tk::result("EC-25", ok,
                "crete de la barre : afficheur HUD Numeric compact R1 d'au moins 44 px %d ; NO DATA avant tout bloc %d ; mesure courante avec unite %d ; rouge au-dessus de 0 dBFS %d, "
-               "pas rouge a 0 dBFS %d ; lectures extremes dans la zone de valeur a 960, 1440 et 1920 px : %d verifications, troncatures %d ; largeur minimale %d px",
-               hud ? 1 : 0, na0 ? 1 : 0, live ? 1 : 0, red ? 1 : 0, zero ? 1 : 0, fitChecks, fitBad, minW);
+               "pas rouge a 0 dBFS %d ; lectures extremes dans la zone de valeur a 960, 1440 et 1920 px : %d verifications, troncatures %d ; largeur minimale %d px ; invalidation "
+               "de la seule lecture, rendu garde en image : %d changements (retour a NO DATA %d), pixels differents d'un repeint complet %d",
+               hud ? 1 : 0, na0 ? 1 : 0, live ? 1 : 0, red ? 1 : 0, zero ? 1 : 0, fitChecks, fitBad, minW, partialSteps, naBack ? 1 : 0, partialDiff);
   }
 
   PerfRig rig;

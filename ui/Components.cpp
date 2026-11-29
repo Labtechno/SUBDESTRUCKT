@@ -1822,6 +1822,19 @@ void HudDisplay::setData(sbd::r2::DisplayData d) {
     for (const auto& r : dirty) repaint(r);
     return;
   }
+  // C-04 (GC-01) : afficheur de barre (Numeric de moins de 70 px) dont seule la lecture change (valeur, unité, alerte,
+  // indisponibilité) : seule la zone de la valeur est invalidée, pas la monture ni le titre ni la pastille de nature
+  const bool barReading = !same && variant_ == sbd::r2::HudVariant::Numeric && getHeight() < 70 && d.title == data_.title && d.source == data_.source &&
+                          d.measure == data_.measure && d.demo == data_.demo && sameRows(d.rows, data_.rows);
+  if (barReading) {
+    const auto in = getLocalBounds().toFloat().reduced(1.0f).reduced(4.0f).reduced(11.0f, 8.0f);
+    sbd::r2::DisplayData withUnit = d;
+    withUnit.unit = "dBFS";  // zone la plus large : valeur et unité
+    const float w = sbd::r2::hudBarValueWidth(getLocalBounds(), withUnit) + 30.0f;
+    data_ = std::move(d);
+    repaint(juce::Rectangle<float>(in.getX() + 46.0f, 0.0f, w + 6.0f, static_cast<float>(getHeight())).getSmallestIntegerContainer());
+    return;
+  }
   data_ = std::move(d);
   if (!same) repaint();  // aucune invalidation quand les données publiées n'ont pas changé
 }

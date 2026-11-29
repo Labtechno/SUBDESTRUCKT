@@ -303,6 +303,21 @@ Ce qui change dans la barre :
 
 Preuves : [c04/linux/](c04/linux/).
 
+### C-04 — première mesure macOS (run 39, `06bc547`) : fonctionnel PASS, coût de rendu en hausse, corrigé
+
+Barrière macOS PASS, les six critères de C-04 PASS. **GC-01 (deux alternances, VM comparative) : dépassements
+reproductibles** que le run 38 ne montrait pas : GS-02 (rafraîchissement dynamique de PERFORMANCE) × 2,10 ; GS-06
+(redimensionnement 1 080 × 700) × 1,77 ; GS-01 sur ENG-8@100 (× 2,04, réserve DB2-14), ENG-1@75 (× 1,60) et ENG-2@75
+(× 1,57). Lecture : la médiane des rapports ENG passe de 1,21 (run 38) à 1,40 ; chaque rendu complet coûte 2 à 4 ms de
+plus. Cause mesurée sous Linux : la barre en R1 (dégradés, biseaux, deux montures HUD) coûte 3,4 ms par rendu complet, et
+la crête redessinait sa monture entière 30 fois par seconde.
+
+Corrections : (1) les cellules, les onglets et les afficheurs de la barre gardent leur rendu en image tant qu'ils ne
+changent pas (0,66 ms au lieu de 3,4 ms sous Linux) ; (2) quand seule la lecture de la crête change, seule sa zone est
+invalidée ; EC-25 vérifie que ce rendu partiel donne les mêmes pixels qu'un repeint complet (7 changements, 0 pixel
+différent). Limite déclarée : après le premier rendu, GP-01 mesure pour la barre le coût d'une copie d'image ; le premier
+rendu complet garde son coût réel. Campagne GC-01 de cinq alternances lancée sur la correction.
+
 ### C-04 — points soumis au propriétaire (proposés, à valider sur capture macOS)
 
 1. `‹` et `›` sans l'icône d'impulsion (DB2-11 la conservait sur les actions) : le glyphe sert d'icône ; avec elle, chaque

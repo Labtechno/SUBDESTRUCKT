@@ -317,6 +317,10 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
                                                          &zoom_, &inspectorBtn_, &panic_})
     bar_.addAndMakeVisible(*c);
   bar_.addChildComponent(authorize_);
+  // C-04 (GC-01) : les cellules, les onglets et les afficheurs de la barre gardent leur rendu en image tant qu'ils ne
+  // changent pas (matière R1 : dégradés, biseaux, monture) ; la barre est présente dans chaque rendu de l'éditeur
+  for (auto* c : std::initializer_list<juce::Component*>{&prev_, &next_, &open_, &save_, &undo_, &redo_, &spaces_, &peak_, &autoHud_, &drone_, &inspectorBtn_, &panic_, &authorize_})
+    c->setBufferedToImage(true);
   addAndMakeVisible(bar_);
   views_[0] = makePerformanceView(ctx_);
   views_[1] = makeSoundDesignView(ctx_);
