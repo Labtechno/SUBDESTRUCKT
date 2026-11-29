@@ -62,6 +62,8 @@ struct PerfProbe {
   virtual bool perfLayoutPending() const = 0;  // changement de disposition différé par un geste en cours (WS-P05)
   virtual std::vector<Part> perfParts() = 0;
   virtual juce::Component& perfCore() = 0;  // SYMBIOTIC CORE (CorePad)
+  virtual float perfAxisFontHeight() const = 0;     // corps des libellés d'axe peints par le Core (0 : portés par la ligne numérique, COMPACT)
+  virtual bool perfAxisLabelsFit() const = 0;       // libellés d'axe entiers, hors du plan XY
   virtual int perfTitlesTruncated() const = 0;      // titres de plaque qui ne tiennent pas dans leur bandeau
   virtual int perfStatesHidden() const = 0;         // lignes d'état masquées par l'afficheur de la plaque (indicateur « +N »)
   virtual juce::Component* perfStatesPanel() = 0;   // panneau complet des états ouvert en un clic (nullptr : fermé)

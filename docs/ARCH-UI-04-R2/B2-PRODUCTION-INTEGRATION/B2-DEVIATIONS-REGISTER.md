@@ -301,3 +301,10 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 | **EC-23 (barre)** | **Levé (Linux et macOS)** : toutes les cellules de la barre sont en R1 (ActionCell 1 932 / 1 932, DRONE 276 / 276). Restent : ENGINEERING et Inspector (R2-E) |
 | WS-P07 | Retiré par le propriétaire (barre sur deux rangées) |
 
+## R2-C — C-05 (2026-11-29)
+
+| Écart | État |
+|---|---|
+| **EC-13** | **Clos (Linux)** : `Z · CROSS LVL` tient le gabarit PLASMA V R1 sans troncature dans les trois dispositions de production. À confirmer sur macOS |
+| **EC-41** | **Nouveau (lisibilité)** : en COMPACT, les libellés d'axe du Core sont dans la ligne numérique au corps de 11 px (8,25 px écran à 75 %), sous le corps critique de 12 px (OD-06). Décision du propriétaire sur l'emplacement ; corps à traiter avec INT-08 (C-07). Ouvert |
+

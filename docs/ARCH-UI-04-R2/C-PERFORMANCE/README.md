@@ -18,7 +18,7 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | C-03 | Composition en miroir dans `PerformanceView`, dispositions par seuils, changement différé pendant un geste | WS-P01 à P06, P08, P09, CORE-04, 05, 07 | **Fait** (`21014e5`, `ea0e354`) : validé par le propriétaire sur captures macOS (run 38) |
 | C-04 | Barre sur deux rangées (décision du 2026-11-29) : cellules R1, crête en HUD compact, état d'autonomie | BAR-01, BAR-R1, BAR-AUTO, WS-P13, P15 ; EC-25, EC-23 (barre) ; WS-P07 retiré | **Fait** (`06bc547`, `c00144e`) : macOS PASS (runs 39 et 40), validé par le propriétaire sur captures |
 | C-04b | Inspector en PERFORMANCE : tiroir retiré (décision du 2026-11-29), Inspector ancré vérifié ; mini-Inspector en R2-E | INS-DOCK (WS-I06) | Fait (Linux) |
-| C-05 | Enveloppe 2D du Core : rendu rogné au plan, libellés d'axe au corps critique, Base et Effective, automation, clavier | CORE-03, 05, 06, 09, 12, 13 ; EC-13 | En cours |
+| C-05 | Enveloppe 2D du Core : rendu rogné au plan, libellés d'axe au corps critique, Base et Effective, automation, clavier | CORE-03, 05, 06, 09, 12, 13 ; EC-13 | Fait (Linux) ; macOS en attente |
 | C-06 | Afficheurs ajoutés par PT-06 (position wavetable, réseau FM), ordre de tabulation | AX-02, INV-11, GC-01 | — |
 | C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 | — |
 
@@ -386,4 +386,29 @@ validé par le propriétaire en C-03). CORE-14 : le rendu 2D est le seul rendu j
 | CORE-13 | Une écriture hôte hors geste (automation) déplace le réticule au rafraîchissement suivant ; le Core n'ouvre aucun geste et n'écrit rien en retour (valeur hôte inchangée après 30 rafraîchissements) | O | AUTO |
 | EC-13 | Libellé `Z · CROSS LVL` du canal Z dans la disposition de production : gabarit PLASMA V R1 tenu, aucune troncature, dans les trois dispositions | O | AUTO |
 | CORE-05 | Information (seuil candidat non soumis) : plus petit côté du plan en px écran sur les 36 configurations | — | AUTO |
+
+### C-05 — résultats (Linux, 2026-11-29)
+
+| Critère | Résultat | Mesure |
+|---|---|---|
+| CORE-06 | PASS | peinture propre du Core, trois dispositions, trois états : 0 pixel différent hors du plan XY |
+| CORE-03 | PASS | libellés d'axe à 12 px en WIDE et STANDARD, entiers, hors du plan. COMPACT : 11 px dans la ligne numérique (écart consigné, non jugé) |
+| CORE-09 | PASS | 12 frappes : valeurs exactes, bornes respectées, une transaction Undo par frappe |
+| CORE-12 | PASS | point Effective seulement si publié, déplacé avec la valeur publiée ; cases à la Base |
+| CORE-13 | PASS | 4 écritures hôte hors geste : réticule suivi, aucune écriture en retour, aucun geste ouvert |
+| EC-13 | PASS | `Z · CROSS LVL` : PLASMA V R1, sans troncature, dans les trois dispositions |
+| CORE-05 | information | plus petit plan : 230 px écran (1 280 × 812, 75 %, Inspector ancré) ; seuil candidat de 220 px non soumis |
+
+Barrière : 149 critères, seul échec AUT-02 (connu). Preuves : [c05/linux/](c05/linux/).
+
+Deux changements du Core :
+
+- **Rendu rogné au plan (CORE-06).** Avant, les membranes et le réticule débordaient du plan aux valeurs extrêmes (dont les
+  valeurs par défaut X = Y = 1) et passaient sur le canal Z et l'en-tête.
+- **Zone utile du plan réduite de 8 px (proposé).** Pour que le réticule reste entier aux valeurs extrêmes malgré le
+  rognage, le tracé et le clic utilisent le plan réduit de 8 px ; un clic dans la marge donne 0 ou 1. Conséquence : la
+  course du glisser est plus courte de 16 px (3,6 % à 1 440 × 900, 5,2 % à 960 × 640). Les gestes ne changent pas.
+
+Écart consigné (EC-41) : en COMPACT, les libellés d'axe sont au corps de 11 px (8,25 px écran à 75 %), sous le corps
+critique de 12 px ; à traiter avec INT-08 en C-07.
 

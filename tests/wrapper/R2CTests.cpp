@@ -1526,3 +1526,212 @@ void testR2CInspectorDock() {
   rig.configure(1440, 900, 100, true);
 }
 
+// ================================================================ C-05 : enveloppe 2D du Core
+// Critères enregistrés avant mesure (C-PERFORMANCE/README.md, « C-05 ») : CORE-06, CORE-03, CORE-09, CORE-12, CORE-13, EC-13,
+// CORE-05 (information).
+void testR2CCore() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-05, enveloppe 2D du Core]\n");
+  PerfRig rig;
+  if (!rig.ok()) {
+    for (const char* id : {"CORE-06", "CORE-03", "CORE-09", "CORE-12", "CORE-13", "EC-13", "CORE-05"}) tk::result(id, false, "editeur indisponible");
+    return;
+  }
+  auto* m = rig.m;
+  auto& t = rig.p->telemetry();
+  const struct {
+    int w, h;
+    bool insp;
+    PerfDisposition d;
+  } disps[] = {{1440, 900, false, PerfDisposition::Wide}, {1440, 900, true, PerfDisposition::Standard}, {960, 640, false, PerfDisposition::Compact}};
+  const size_t ix = static_cast<size_t>(idx(ParamId::CrossFwd)), iy = static_cast<size_t>(idx(ParamId::CrossRev));
+  // peinture propre du Core (enfants exclus), à l'échelle 2
+  const auto paintCore = [&](juce::Component& core) {
+    juce::Image img(juce::Image::ARGB, core.getWidth() * 2, core.getHeight() * 2, true);
+    juce::Graphics g(img);
+    g.addTransform(juce::AffineTransform::scale(2.0f));
+    core.paint(g);
+    return img;
+  };
+  const auto setXYZ = [&](float x, float y, float z) {
+    for (const auto& [id, v] : {std::pair<ParamId, float>{ParamId::CrossFwd, x}, {ParamId::CrossRev, y}, {ParamId::CrossMaster, z}}) rig.setParam(id, v);
+    rig.ticks(2);
+  };
+  const auto setEffective = [&](bool on, float ex, float ey) {  // télémétrie publiée (aucun bloc audio entre-temps)
+    t.modulated[ix].store(on);
+    t.modulated[iy].store(on);
+    t.effective[ix].store(ex);
+    t.effective[iy].store(ey);
+    rig.ticks(2);
+  };
+
+  int outsideDiff = 0, insideDiff = 0, dispBad = 0, axisBad = 0, zBad = 0, effBad = 0;
+  float axisH[3] = {0.0f, 0.0f, 0.0f};
+  std::string zLabel;
+  for (int k = 0; k < 3; ++k) {
+    rig.configure(disps[k].w, disps[k].h, 100, disps[k].insp);
+    dispBad += rig.probe->perfLayout().disposition == disps[k].d ? 0 : 1;
+    auto& core = rig.probe->perfCore();
+    const auto pad = dynamic_cast<CorePad&>(core).padBox();
+    // CORE-06 : positions extrêmes et point Effective, Master nul compris
+    setEffective(false, 0.0f, 0.0f);
+    setXYZ(1.0f, 1.0f, 1.0f);
+    const auto a = paintCore(core);
+    setXYZ(0.0f, 0.0f, 0.0f);  // Master = 0 : message dans le plan
+    const auto b = paintCore(core);
+    setXYZ(0.31f, 0.72f, 0.45f);
+    setEffective(true, 0.98f, 0.02f);
+    const auto c = paintCore(core);
+    const auto padPx = (pad * 2.0f).getSmallestIntegerContainer();
+    for (const auto* other : {&b, &c})
+      for (int y = 0; y < a.getHeight(); ++y)
+        for (int x = 0; x < a.getWidth(); ++x)
+          if (a.getPixelAt(x, y) != other->getPixelAt(x, y)) ++(padPx.contains(x, y) ? insideDiff : outsideDiff);
+    // CORE-12 : point Effective seulement si publié ; les cases gardent la Base
+    setEffective(false, 0.98f, 0.02f);
+    const auto noEff = paintCore(core);
+    setEffective(true, 0.98f, 0.02f);
+    const auto withEff = paintCore(core);
+    setEffective(true, 0.50f, 0.50f);
+    const auto moved = paintCore(core);
+    int dEff = 0, dMove = 0;
+    for (int y = 0; y < noEff.getHeight(); ++y)
+      for (int x = 0; x < noEff.getWidth(); ++x) {
+        dEff += noEff.getPixelAt(x, y) != withEff.getPixelAt(x, y) ? 1 : 0;
+        dMove += withEff.getPixelAt(x, y) != moved.getPixelAt(x, y) ? 1 : 0;
+      }
+    auto* fx = dynamic_cast<ValueField*>(rig.part("X field"));
+    auto* fy = dynamic_cast<ValueField*>(rig.part("Y field"));
+    const bool baseShown = fx != nullptr && fy != nullptr && fx->valueText() == displayValue(ParamId::CrossFwd, 0.31f) && fy->valueText() == displayValue(ParamId::CrossRev, 0.72f) &&
+                           std::abs(rig.base(ParamId::CrossFwd) - 0.31f) < 1e-6f;
+    effBad += (dEff > 0 && dMove > 0 && baseShown) ? 0 : 1;
+    setEffective(false, 0.0f, 0.0f);
+    // CORE-03 : libellés d'axe
+    axisH[k] = rig.probe->perfAxisFontHeight();
+    const bool compact = disps[k].d == PerfDisposition::Compact;
+    axisBad += (rig.probe->perfAxisLabelsFit() && (compact ? axisH[k] == 0.0f : axisH[k] >= sbd::r2::tok2::fontCritical)) ? 0 : 1;
+    if (compact) {  // libellés portés par la ligne numérique : présents et entiers
+      for (const char* n : {"X field", "Y field", "Z field"}) {
+        auto* f = dynamic_cast<ValueField*>(rig.part(n));
+        axisBad += (f != nullptr && f->isShowing() && f->textFits() && f->labelShown().isNotEmpty()) ? 0 : 1;
+      }
+    }
+    // EC-13 : libellé du canal Z
+    auto* z = dynamic_cast<ContinuousControl*>(rig.part("Z CROSS LVL"));
+    zBad += (z != nullptr && z->isShowing() && z->form() == Form::LinearV && z->plasmaR1() && z->textFits()) ? 0 : 1;
+    if (z != nullptr) zLabel = z->labelShown().toStdString();
+    setXYZ(1.0f, 1.0f, 1.0f);
+  }
+  {
+    const bool ok = dispBad == 0 && outsideDiff == 0 && insideDiff > 0;
+    TK_CHECK(ok);
+    tk::result("CORE-06", ok, "peinture propre du Core, WIDE, STANDARD et COMPACT, 3 etats (extremes, Master nul, Effective) : pixels differents hors du plan XY %d (dans le plan %d)",
+               outsideDiff, insideDiff);
+    const bool ok3 = dispBad == 0 && axisBad == 0;
+    TK_CHECK(ok3);
+    tk::result("CORE-03", ok3,
+               "libelles d'axe : corps %.0f px en WIDE, %.0f px en STANDARD (corps critique 12), entiers et hors du plan ; COMPACT : portes par la ligne numerique au corps %.0f px "
+               "(ecart consigne pour INT-08, non juge) ; ecarts %d",
+               axisH[0], axisH[1], sbd::r2::tok2::fontLabel, axisBad);
+    const bool ok12 = effBad == 0;
+    TK_CHECK(ok12);
+    tk::result("CORE-12", ok12, "point Effective peint seulement si publie, deplace avec la valeur publiee ; cases X et Y a la Base : ecarts %d / 3 dispositions", effBad);
+    const bool ok13 = zBad == 0;
+    TK_CHECK(ok13);
+    tk::result("EC-13", ok13, "libelle du canal Z (%s) : PLASMA V R1, sans troncature ; ecarts %d / 3 dispositions", zLabel.c_str(), zBad);
+  }
+
+  // ---- CORE-09 : clavier, valeurs exactes
+  {
+    rig.configure(1440, 900, 100, false);
+    auto& core = rig.probe->perfCore();
+    int bad = 0, steps = 0;
+    const auto press = [&](int code, bool shift, ParamId id, float from, float want) {
+      rig.setParam(id, from);
+      rig.ticks(1);
+      drainUndo(*rig.p);
+      rig.setParam(id, from);
+      drainUndo(*rig.p);
+      const bool handled = core.keyPressed(juce::KeyPress(code, shift ? juce::ModifierKeys::shiftModifier : juce::ModifierKeys(), 0));
+      const float got = rig.base(id);
+      const int undo = drainUndo(*rig.p);
+      rig.setParam(id, got);  // l'Undo de mesure a remis la valeur de départ
+      ++steps;
+      const bool unchanged = std::abs(want - from) < 1e-7f;
+      if (!(handled && std::abs(got - want) < 1e-4f && undo == (unchanged ? 0 : 1))) {
+        ++bad;
+        tk::info("CORE-09 : touche %d maj %d : %.4f -> %.4f (attendu %.4f), transactions %d", code, shift ? 1 : 0, from, got, want, undo);
+      }
+    };
+    press(juce::KeyPress::rightKey, false, ParamId::CrossFwd, 0.50f, 0.51f);
+    press(juce::KeyPress::leftKey, false, ParamId::CrossFwd, 0.50f, 0.49f);
+    press(juce::KeyPress::rightKey, true, ParamId::CrossFwd, 0.50f, 0.501f);
+    press(juce::KeyPress::upKey, false, ParamId::CrossRev, 0.50f, 0.51f);
+    press(juce::KeyPress::downKey, false, ParamId::CrossRev, 0.50f, 0.49f);
+    press(juce::KeyPress::downKey, true, ParamId::CrossRev, 0.50f, 0.499f);
+    press(juce::KeyPress::pageUpKey, false, ParamId::CrossMaster, 0.50f, 0.60f);
+    press(juce::KeyPress::pageDownKey, false, ParamId::CrossMaster, 0.50f, 0.40f);
+    press(juce::KeyPress::rightKey, false, ParamId::CrossFwd, 1.00f, 1.00f);       // bornes
+    press(juce::KeyPress::downKey, false, ParamId::CrossRev, 0.00f, 0.00f);
+    press(juce::KeyPress::pageUpKey, false, ParamId::CrossMaster, 0.95f, 1.00f);
+    press(juce::KeyPress::pageDownKey, false, ParamId::CrossMaster, 0.05f, 0.00f);
+    const bool ok = bad == 0 && steps == 12;
+    TK_CHECK(ok);
+    tk::result("CORE-09", ok, "clavier du Core : %d frappes (fleches 1 %%, Maj 0,1 %%, Page Haut / Bas 10 %%, bornes) : valeur exacte et une transaction Undo par frappe ; ecarts %d", steps, bad);
+    for (ParamId id : {ParamId::CrossFwd, ParamId::CrossRev, ParamId::CrossMaster}) rig.setParam(id, 1.0f);
+  }
+
+  // ---- CORE-13 : automation hôte hors geste
+  {
+    rig.configure(1440, 900, 100, false);
+    auto& core = rig.probe->perfCore();
+    auto& pad = dynamic_cast<CorePad&>(core);
+    GestureCount gx, gy;
+    auto* px = rig.p->parameters().param(idx(ParamId::CrossFwd));
+    auto* py = rig.p->parameters().param(idx(ParamId::CrossRev));
+    px->addListener(&gx);
+    py->addListener(&gy);
+    int bad = 0, moves = 0;
+    for (const auto& v : {std::pair<float, float>{0.20f, 0.80f}, {0.65f, 0.10f}, {0.00f, 1.00f}, {0.42f, 0.42f}}) {
+      px->setValueNotifyingHost(px->convertTo0to1(v.first));  // écriture hôte, sans geste
+      py->setValueNotifyingHost(py->convertTo0to1(v.second));
+      m->refreshNow();
+      ++moves;
+      const bool followed = std::abs(pad.shownX() - v.first) < 1e-5f && std::abs(pad.shownY() - v.second) < 1e-5f;
+      for (int k = 0; k < 30; ++k) m->refreshNow();
+      const bool stable = std::abs(rig.base(ParamId::CrossFwd) - v.first) < 1e-6f && std::abs(rig.base(ParamId::CrossRev) - v.second) < 1e-6f;
+      bad += (followed && stable) ? 0 : 1;
+    }
+    px->removeListener(&gx);
+    py->removeListener(&gy);
+    const bool ok = bad == 0 && gx.begins == 0 && gy.begins == 0 && gx.ends == 0 && gy.ends == 0;
+    TK_CHECK(ok);
+    tk::result("CORE-13", ok, "automation hote hors geste : %d ecritures, reticule suivi au rafraichissement suivant et valeur hote inchangee apres 30 rafraichissements : ecarts %d ; "
+               "gestes ouverts par le Core %d",
+               moves, bad, gx.begins + gy.begins);
+    for (ParamId id : {ParamId::CrossFwd, ParamId::CrossRev}) rig.setParam(id, 1.0f);
+  }
+
+  // ---- CORE-05 (information) : plus petit côté du plan en px écran
+  {
+    const juce::Point<int> sizes[] = {{960, 640}, {1080, 700}, {1280, 812}, {1440, 900}, {1920, 1200}, {2560, 1600}};
+    int minAll = 100000, minJudged = 100000;
+    std::string where;
+    for (const auto& sz : sizes)
+      for (int z : {75, 100, 150})
+        for (bool insp : {false, true}) {
+          rig.configure(sz.x, sz.y, z, insp);
+          const int screen = static_cast<int>(dynamic_cast<CorePad&>(rig.probe->perfCore()).padBox().getWidth() * z / 100.0f + 0.5f);
+          const auto cv = m->logicalCanvas();
+          const bool constrained = computePerfLayout(cv.x, cv.y).disposition == PerfDisposition::Constrained;
+          if (screen < minAll) {
+            minAll = screen;
+            where = std::to_string(sz.x) + "x" + std::to_string(sz.y) + "@" + std::to_string(z) + (insp ? "+I" : "");
+          }
+          if (!constrained) minJudged = std::min(minJudged, screen);
+        }
+    tk::result("CORE-05", true, "[INFORMATION] cote du plan XY en px ecran, 36 configurations : minimum %d px (%s) ; hors CONSTRAINED : %d px ; seuil candidat 220 px non soumis", minAll,
+               where.c_str(), minJudged);
+  }
+  rig.configure(1440, 900, 100, true);
+}
+

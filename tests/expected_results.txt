@@ -329,3 +329,10 @@ wrapper WS-P13
 wrapper WS-P15
 wrapper BAR-AUTO
 wrapper INS-DOCK
+wrapper CORE-06
+wrapper CORE-03
+wrapper CORE-12
+wrapper EC-13
+wrapper CORE-09
+wrapper CORE-13
+wrapper CORE-05

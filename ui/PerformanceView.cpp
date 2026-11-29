@@ -99,12 +99,22 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
   }
   juce::Rectangle<float> padBox() const override { return pad_; }
   ContinuousControl& zControl() { return z_; }
+  static juce::Font axisFont() { return uiFont(sbd::r2::tok2::fontCritical, true); }
+  float axisFontHeight() const { return compact_ ? 0.0f : sbd::r2::tok2::fontCritical; }  // COMPACT : libellés portés par la ligne numérique
+  bool axisLabelsFit() const {
+    if (compact_) return true;
+    const auto f = axisFont();
+    return juce::GlyphArrangement::getStringWidth(f, nomenclatureText("perf.core.x-axis", nomen::kOut, "X  cross.fwd  WT>FM")) <= static_cast<float>(xLabel_.getWidth()) &&
+           juce::GlyphArrangement::getStringWidth(f, nomenclatureText("perf.core.y-axis", nomen::kOut, "Y  cross.rev  FM>WT")) <= static_cast<float>(yLabel_.getHeight()) &&
+           f.getHeight() <= static_cast<float>(xLabel_.getHeight()) + 2.0f && f.getHeight() <= static_cast<float>(yLabel_.getWidth()) + 0.5f &&
+           !xLabel_.toFloat().intersects(pad_) && !yLabel_.toFloat().intersects(pad_);
+  }
   ValueField& field(int axis) { return axis == 0 ? nx_ : (axis == 1 ? ny_ : nz_); }
   bool inGesture() const { return dragging_ || nx_.inGesture() || ny_.inGesture() || nz_.inGesture() || z_.inGesture(); }
   void paint(juce::Graphics& g) override {
     // libellés d'axe à côté de l'axe (CORE-03), hors de la zone de rendu ; en COMPACT ils sont portés par la ligne numérique
     if (!compact_) {
-      g.setFont(uiFont(tok::fontLabel, true));
+      g.setFont(axisFont());  // CORE-03 : corps critique (OD-06)
       g.setColour(tok::text);
       g.drawText(nomenclatureText("perf.core.x-axis", nomen::kOut, "X  cross.fwd  WT>FM"), xLabel_, juce::Justification::centred, false);
       juce::Graphics::ScopedSaveState save(g);
@@ -124,6 +134,14 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     g.fillRoundedRectangle(pad_, tok::radius);
     g.setColour(tok::glassEdge);
     g.drawRoundedRectangle(pad_.reduced(0.5f), tok::radius, 1.2f);
+    // CORE-06 : le plan XY est la seule zone de rendu ; tout ce qui dépend des valeurs est rogné à son carré
+    juce::Graphics::ScopedSaveState renderClip(g);
+    const bool focusRing = hasKeyboardFocus(false);
+    if (focusRing) {  // cadre de focus : hors du rendu, autour du plan (peint avant le rognage)
+      g.setColour(tok::focus);
+      g.drawRoundedRectangle(pad_.expanded(2.0f), tok::radius, 1.0f);
+    }
+    g.reduceClipRegion(pad_.getSmallestIntegerContainer());
     const float x = fwd_.base(), y = rev_.base();
     const float z = ctx_.proc.parameters().base(idx(ParamId::CrossMaster));
     const auto p = toScreen(x, y);
@@ -166,10 +184,6 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     g.drawLine(p.x - 10.0f, p.y, p.x + 10.0f, p.y, 1.4f);
     g.drawLine(p.x, p.y - 10.0f, p.x, p.y + 10.0f, 1.4f);
     g.fillEllipse(p.x - 3.5f, p.y - 3.5f, 7.0f, 7.0f);
-    if (hasKeyboardFocus(false)) {
-      g.setColour(tok::focus);
-      g.drawRoundedRectangle(pad_.expanded(2.0f), tok::radius, 1.0f);
-    }
     if (z <= 0.0f) {
       g.setColour(tok::textDim);
       g.setFont(uiFont(tok::fontLabel));
@@ -197,8 +211,9 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
   void mouseDrag(const juce::MouseEvent& e) override {
     if (!dragging_ || pad_.getWidth() < 1.0f || pad_.getHeight() < 1.0f) return;  // plan vide (fenêtre réduite pendant le geste) : aucune écriture
     const float f = e.mods.isShiftDown() ? 0.1f : 1.0f;
-    const float nx = juce::jlimit(0.0f, 1.0f, sx_ + (e.position.x - start_.x) / pad_.getWidth() * f);
-    const float ny = juce::jlimit(0.0f, 1.0f, sy_ - (e.position.y - start_.y) / pad_.getHeight() * f);
+    const auto a = plot();
+    const float nx = juce::jlimit(0.0f, 1.0f, sx_ + (e.position.x - start_.x) / a.getWidth() * f);
+    const float ny = juce::jlimit(0.0f, 1.0f, sy_ - (e.position.y - start_.y) / a.getHeight() * f);
     fwd_.during(nx);
     rev_.during(ny);
   }
@@ -225,9 +240,16 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
   }
 
  private:
-  juce::Point<float> toScreen(float x, float y) const { return {pad_.getX() + x * pad_.getWidth(), pad_.getBottom() - y * pad_.getHeight()}; }
+  // Zone utile du plan (C-05) : le plan réduit de 8 px, pour que le réticule Base reste entier aux valeurs extrêmes alors
+  // que le rendu est rogné au plan (CORE-06). Le clic et le tracé utilisent la même zone ; un clic dans la marge donne 0 ou 1.
+  juce::Rectangle<float> plot() const { return pad_.reduced(std::min(8.0f, pad_.getWidth() * 0.25f)); }
+  juce::Point<float> toScreen(float x, float y) const {
+    const auto a = plot();
+    return {a.getX() + x * a.getWidth(), a.getBottom() - y * a.getHeight()};
+  }
   juce::Point<float> fromScreen(juce::Point<float> p) const {
-    return {juce::jlimit(0.0f, 1.0f, (p.x - pad_.getX()) / pad_.getWidth()), juce::jlimit(0.0f, 1.0f, (pad_.getBottom() - p.y) / pad_.getHeight())};
+    const auto a = plot();
+    return {juce::jlimit(0.0f, 1.0f, (p.x - a.getX()) / a.getWidth()), juce::jlimit(0.0f, 1.0f, (a.getBottom() - p.y) / a.getHeight())};
   }
   UiContext& ctx_;
   ParamLink fwd_, rev_;
@@ -371,6 +393,8 @@ class PerformanceView : public SpaceView, public PerfProbe {
   const PerfLayout& perfLayout() const override { return layout_; }
   bool perfLayoutPending() const override { return pendingLayout_; }
   juce::Component& perfCore() override { return core_; }
+  float perfAxisFontHeight() const override { return core_.axisFontHeight(); }
+  bool perfAxisLabelsFit() const override { return core_.axisLabelsFit(); }
   int perfTitlesTruncated() const override {
     int n = 0;
     for (const auto* p : {&wtPlate_, &fmPlate_, &corePlate_, &monitorPlate_, &autoPlate_, &macroPlate_, &balPlate_, &outPlate_}) n += p->titleFits() ? 0 : 1;
