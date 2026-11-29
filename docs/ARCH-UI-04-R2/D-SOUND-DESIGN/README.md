@@ -247,3 +247,27 @@ Deux seuils candidats, à trancher par le propriétaire :
 
 La lecture stricte du critère enregistré (jamais plus souvent qu'en SOLO, dans les deux états) donnerait 1 440 px ; elle
 est signalée et non retenue comme proposition, car elle supprimerait les trois colonnes dans presque toutes les fenêtres.
+
+## D-04 — répartition de production — décision et critères enregistrés avant mesure
+
+Décision du propriétaire (2026-11-29, case à cocher) : à 1 440 × 900 avec l'Inspector ouvert, « Garder les 3 moteurs
+visibles ». **Seuil retenu : trois colonnes (NEED-T) quand la vue fait au moins 1 080 px logiques de large ; un moteur
+à la fois (SOLO) en dessous.** Minimum de la vue : 640 × 420 px logiques (au lieu de 1 080 × 700).
+
+Colonne en cours : une par onglet (ENGINES, PROCESS, MODULATION), désignée par un clic dans la colonne ou par l'arrivée
+du focus clavier dans la colonne. Le changement de largeur est appliqué **600 ms après la fin du dernier geste**, jamais
+pendant un geste, pour qu'un double-clic (retour à la valeur par défaut) tombe deux fois sur la même commande.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| SD-LAY | Fenêtres 1 920 × 1 200, 1 440 × 900, 1 180 × 760, 960 × 640 × Inspector ouvert et fermé × zooms 75, 100, 150 % × onglets × sous-contextes × chaque colonne en cours : disposition = trois colonnes si et seulement si la largeur logique de la vue ≥ 1 080 px ; en trois colonnes, bornes des colonnes mesurées sur les composants = `computeSoundColumnsNeedT`, aucune colonne sous son plancher (onglets locaux, 204 px), aucun chevauchement ; en SOLO, une seule colonne visible sur toute la largeur, sélecteur à trois positions visible, position courante = colonne en cours | O | AUTO |
+| WS-S07, WS-S08 | Dans toutes ces configurations où la largeur logique de la vue est ≥ 640 px : la vue n'est jamais plus large que sa fenêtre défilante (0 px de défilement horizontal) ; aucune zone interne ne défile horizontalement | O | AUTO |
+| SD-FOCUS | Trois colonnes, distribution JUCE réelle. (a) Clic puis glisser sur une commande d'une colonne étroite : bornes des trois colonnes inchangées pendant le glisser et juste après le relâchement (WS-S02). (b) Double-clic sur une commande d'une colonne étroite : la commande revient à sa valeur par défaut (le second clic tombe sur la même commande). (c) Après le délai : la colonne cliquée est la colonne en cours, bornes = NEED-T pour elle. (d) Focus clavier amené dans une autre colonne : même effet après le délai. (e) Changement d'onglet et retour : colonne en cours de chaque onglet conservée | O | AUTO |
+| SD-SOLO-NAV (WS-S09) | SOLO : les trois colonnes sont atteignables par le sélecteur, au clic et au clavier ; l'onglet local de chaque colonne est conservé après un aller-retour ; nom accessible du sélecteur présent | O | AUTO |
+| WS-S05 | Changement de colonne en cours, passage trois colonnes ↔ SOLO (redimensionnement) et retour : aucune commande détruite ni recréée (mêmes composants avant et après) | O | AUTO |
+| SD-RESIZE | Redimensionnement qui franchit le seuil pendant un glisser : geste poursuivi, refermé au relâchement (débuts = fins), 1 transaction Undo, aucun plantage | O | AUTO |
+| — | UI04-CLIP, UI04-COV, COV-R1, LBL-TABLE, AX-02 et toute la barrière : inchangés, PASS | O | AUTO |
+
+Ajouts proposés au Design System (jusqu'à validation sur capture macOS) : marque de la colonne en cours (filet d'accent
+sur la plaque) ; sélecteur SOLO (SYNAPTIC TRACK, onglets, composant existant). Le mode prototype de D-03
+(`setSoundPrototype`) est retiré.
