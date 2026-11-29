@@ -19,8 +19,8 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | C-04 | Barre sur deux rangées (décision du 2026-11-29) : cellules R1, crête en HUD compact, état d'autonomie | BAR-01, BAR-R1, BAR-AUTO, WS-P13, P15 ; EC-25, EC-23 (barre) ; WS-P07 retiré | **Fait** (`06bc547`, `c00144e`) : macOS PASS (runs 39 et 40), validé par le propriétaire sur captures |
 | C-04b | Inspector en PERFORMANCE : tiroir retiré (décision du 2026-11-29), Inspector ancré vérifié ; mini-Inspector en R2-E | INS-DOCK (WS-I06) | Fait (Linux) |
 | C-05 | Enveloppe 2D du Core : rendu rogné au plan, libellés d'axe au corps critique, Base et Effective, automation, clavier | CORE-03, 05, 06, 09, 12, 13 ; EC-13 | **Fait** (`b0b90cf`) : macOS PASS (run 42) |
-| C-06 | Ordre de tabulation de la barre et de PERFORMANCE ; afficheurs ajoutés par PT-06 (déjà en place depuis C-03) | AX-02 ; INV-11 et GC-01 : constat | Fait (Linux) ; macOS en attente |
-| C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 | — |
+| C-06 | Ordre de tabulation de la barre et de PERFORMANCE ; afficheurs ajoutés par PT-06 (déjà en place depuis C-03) | AX-02 ; INV-11 et GC-01 : constat | **Fait** (`88db25d`) : macOS PASS (run 43) |
+| C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 ; MOUNT-ID, MOUNT-REL | Première partie faite (coût de rendu : `9df6968`, `0e18735`, runs 44 et 45) ; reste INT-08, captures, rapport |
 
 Hors périmètre : rendu volumétrique du Core (ARCH-UI-05), PB-02d (R2-D), modes de l'Inspector hors PERFORMANCE (R2-E),
 réactivité (R2-G).
@@ -495,4 +495,13 @@ les espaces visités. Correction : les afficheurs d'un espace masqué rendent le
 |---|---|---|---|
 | MOUNT-REL | Après un changement d'espace, aucun afficheur de l'espace masqué ne garde d'image de monture ; au retour, le rendu de l'espace est identique, pixel pour pixel, à celui d'avant | O | AUTO |
 | GS-05 | macOS : surcoût mémoire de l'éditeur revenu sous 1,15 fois la référence (seuil du protocole inchangé : 1,25) | O | AUTO (VM comparative) |
+
+### C-07 (première partie) — résultats macOS après la correction mémoire (run 45, `0e18735`, deux alternances)
+
+Barrière PASS (152 critères, seul échec AUT-02 connu) ; MOUNT-REL PASS ; AX-02 PASS (run 43). GS-02 : rapport 0,93,
+**dans le seuil** ; GS-05 : **1,12** (critère « sous 1,15 » tenu) ; GS-06 : aucun dépassement reproductible. GS-01 : un
+dépassement reproductible, ENG-8@100 (× 1,71), couvert par la réserve DB2-14 jusqu'à R2-E ; ENG-1@75 non concluant à
+× 1,48 (ENGINEERING, hors du périmètre de R2-C : vigilance pour R2-E).
+
+Reste de C-07 : repères critiques dans la disposition (INT-08, EC-41), captures de référence du lot, rapport de clôture.
 

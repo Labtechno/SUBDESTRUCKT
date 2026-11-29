@@ -305,6 +305,7 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 
 | Écart | État |
 |---|---|
+| **EC-40** (suite) | Cause principale trouvée en C-07 : les montures des afficheurs HUD, redessinées à chaque rafraîchissement. Correction `9df6968` (montures gardées en image, MOUNT-ID) et `0e18735` (mémoire rendue par l'espace masqué, MOUNT-REL). macOS : GS-02 à 0,98 (run 44, cinq alternances) puis 0,93 dans le seuil (run 45) ; GS-05 à 1,12. Reste en vigilance jusqu'à la mesure physique (EC-35) |
 | **EC-13** | **Clos (Linux)** : `Z · CROSS LVL` tient le gabarit PLASMA V R1 sans troncature dans les trois dispositions de production ; macOS PASS (run 42) |
 | **EC-41** | **Nouveau (lisibilité)** : en COMPACT, les libellés d'axe du Core sont dans la ligne numérique au corps de 11 px (8,25 px écran à 75 %), sous le corps critique de 12 px (OD-06). Décision du propriétaire sur l'emplacement ; corps à traiter avec INT-08 (C-07). Ouvert |
 
