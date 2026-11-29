@@ -601,3 +601,18 @@ EC-43 : 0 transaction Undo après une touche. Le remplacement de l'infobulle est
 
 EC-31 : partie R2-D (forme Custom des LFO) traitée ; restent à R2-E la vérification de la courbe des routes et le dessin
 de l'éditeur de banque. Recette VoiceOver : propriétaire.
+
+### D-07 — EC-42, macOS : campagne de cinq alternances (run 53, `6529e7e`)
+
+Barrière macOS PASS ; BEZEL-ID PASS (0 comparaison différente). **Rendu : EC-42 corrigé** — SD-2@150 rapport médian
+1,02 (1,56 au run 52), SD-2@100 1,13, SD-2@75 1,12, tous dans le seuil ; aucun dépassement reproductible.
+
+**Contrepartie relevée : mémoire.** Le surcoût mémoire de l'éditeur (GS-05) passe de 1,09 – 1,12 à **1,19** (garanti
+1,13, extrême 1,26 ; seuil 1,25 ; classé non concluant) : environ 18 Mo au lieu de 9. Hypothèse **à vérifier avant de
+corriger** : les images de monture ne sont rendues qu'au changement d'espace ; à l'intérieur d'un espace, les afficheurs
+d'un onglet quitté gardent la leur, et le banc visite tous les onglets.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| MOUNT-TAB | Dans SOUND DESIGN puis dans ENGINEERING : après la visite de tous les onglets de l'espace, puis 60 rafraîchissements sur le dernier, aucun porteur d'image **non affiché** ne garde d'image ; au retour sur le premier onglet, le rendu est identique, pixel pour pixel, à celui d'avant la visite. État avant correction mesuré par le même test et consigné | O | AUTO |
+| GS-05 (macOS) | Surcoût mémoire de l'éditeur : rapport médian revenu sous 1,15 (seuil du protocole inchangé : 1,25) | O | AUTO (VM comparative) |
