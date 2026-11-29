@@ -388,7 +388,9 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-29 | **B2-08** : rapport de clôture de R2-B2 (INT-01 à INT-21, réserves consolidées, 0.5.0 préparée non appliquée) ; EC-36 (GS-06, glisser NEXUS) | 3c8c9ae | preuves 32 SUCCESS : campagne ciblée, GS-01 et GS-06 sans dépassement reproductible (EC-36 non confirmé) |
 | 2026-11-29 | Référence artistique complémentaire non normative (concept 01, `ART-DIRECTION/`) ; PT-06 (maquette globale de PERFORMANCE) avant R2-C | f14a307 | documentaire |
 | 2026-11-29 | **Version 0.5.0** (DB2-04, autorisée par le propriétaire) : `CMakeLists.txt`, `arch-g4.yml` | f4bd475 | CI de production 105 SUCCESS (paquet v0.5.0-b105 non publié, G-20a, pluginval 10, barrière PASS) |
-| 2026-11-29 | **R2-B2 clos : GO technique avec réserves** (« go » du propriétaire, réserves acceptées) | (ce commit) | documentaire |
+| 2026-11-29 | **R2-B2 clos : GO technique avec réserves** (« go » du propriétaire, réserves acceptées) | 6fbb470 | documentaire |
+| 2026-11-29 | Maquette PT-06 de PERFORMANCE validée par le propriétaire (composition en miroir, PANIC dans la barre, HUD à droite) | 2aedacf | documentaire |
+| 2026-11-29 | **R2-C ouvert** (« go » du propriétaire) : plan, critères CORE-11 et PT-01 enregistrés avant mesure | (ce commit) | documentaire |
 
 ## 6. État de reprise et prochaine action
 Seule synthèse opérationnelle à jour (2026-11-29, B2-05 clos ; B2-06 en cours). Les paragraphes antérieurs de ce suivi sont
@@ -441,7 +443,8 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 2. Fait : B2-07, partie automatique (campagne finale VM, kit M3, ROB-CONC).
 3. Fait : B2-07 clos avec réserves (DB2-16 : pas de M3).
 4. Fait : B2-08 ; **R2-B2 clos** (GO technique avec réserves) ; version 0.5.0.
-5. Prochain lot : **R2-C (PERFORMANCE)**, sur autorisation du propriétaire. En ouverture : PT-06 (maquette globale de
+5. **R2-C (PERFORMANCE) en cours** ([plan](ARCH-UI-04-R2/C-PERFORMANCE/README.md)) : C-01 (PB-02a), C-02 (PT-01), puis
+   décision du propriétaire sur les seuils (OD-04). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).
 
