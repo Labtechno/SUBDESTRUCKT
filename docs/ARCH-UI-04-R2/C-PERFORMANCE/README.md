@@ -441,3 +441,19 @@ ouvert, ses commandes viennent après celles de la vue. Barrière : 150 critère
 Limite déclarée : AX-02 couvre la barre et PERFORMANCE ; SOUND DESIGN, ENGINEERING et l'intérieur de l'Inspector
 relèvent de R2-D et R2-E.
 
+## C-07 (première partie) — coût de rendu de PERFORMANCE : critère enregistré avant mesure (2026-11-29)
+
+Constat (banc local Linux, mesure du temps par composant à 1 440 × 900) : les montures des afficheurs Cybernetic HUD
+(verre, encadrement, en-tête, pied) coûtent 3 à 5 ms chacune par rendu (moniteur 4,7 ms, états 2,9 ms, position WT
+3,3 ms, réseau FM 3,5 ms) contre 0,5 ms pour un NEXUS XL ; les deux afficheurs ajoutés par PT-06 se redessinent à chaque
+rafraîchissement quand WT ou FM est modulé. C'est la part dominante du dépassement GS-02.
+
+Correction prévue : la monture d'un afficheur, qui ne dépend pas des données, est gardée en image et n'est recalculée que
+si sa description, sa taille ou l'échelle changent (cadres plats exclus : peu coûteux et souvent pleine page) ; le Core
+n'invalide que son plan.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| MOUNT-ID | Pour les variantes Scope, Spectrum, Numeric, Meter, Autonomy et la monture commune (afficheurs XY et réseau), aux échelles 1 et 2 : le rendu avec monture gardée en image est identique, pixel pour pixel, au rendu direct, y compris après un changement de données, de titre et de taille. À l'échelle 1,5 : écart maximal par canal publié (information) | O | AUTO |
+| GC-01 | Campagne de cinq alternances sur macOS : aucun dépassement reproductible sur GS-01, GS-02 et GS-06 ; seuils inchangés | O | AUTO (VM comparative) |
+
