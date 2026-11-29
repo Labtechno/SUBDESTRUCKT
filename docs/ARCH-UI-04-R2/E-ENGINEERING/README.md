@@ -77,3 +77,18 @@ remplissage additionne les surfaces des composants feuilles (un afficheur pleine
 | Inspector à près d'un tiers de la largeur en petite fenêtre | « Deux maquettes, je choisis sur image » : bande basse compacte et panneau étroit réduit à l'essentiel, à composants réels, à soumettre sur capture macOS |
 
 Ces réponses fixent une direction, pas un rendu.
+
+## E-02 — Inspector : hiérarchie §5.1 — critères enregistrés avant mesure
+
+Changement prévu : le bloc de texte unique est scindé en deux. Sous la commande d'édition : BASE, EFFECTIVE, puis RANGE,
+UNIT, DEFAULT (rangs 2 à 4). Puis les modulations (rang 5). En bas : automation et MIDI (rang 6), cadences et chemin
+(rang 7), **STABLE ID en dernier** (rang 8). Aucun texte validé n'est modifié : seules les lignes changent de place.
+Les modes compacts (bande, panneau étroit) viennent ensuite, sur maquettes.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| INS-ORD (WS-I01) | Inspector ancré, fenêtres 1 440 × 900, 1 180 × 760, 960 × 640 × trois espaces × trois paramètres (`wt.x` sans modulation, `wt.x` avec un lien de modulation global, `out.gain`) : ordre vertical strict — nom ; commande d'édition (BASE) ; ligne BASE ; ligne EFFECTIVE ; lignes RANGE, UNIT, DEFAULT ; ajout de modulation ; liste des modulations ; ligne automation ; ligne des cadences ; ligne du chemin ; ligne STABLE ID, qui est la dernière ligne de texte de l'Inspector | O | AUTO |
+| WS-I02 | Mêmes configurations, plus le zoom de 150 % à 960 × 640 : le bas de la ligne DEFAULT (fin du rang 4) est dans la hauteur visible de l'Inspector, sans défilement | O | AUTO |
+| WS-I07 | Mêmes configurations : PIN, LOCK, DEFAULT, ENTER, LEARN, + MOD visibles, activables et dans les bornes de l'Inspector (inchangé par rapport au constat) | O | AUTO |
+| WS-I09 | Pour un paramètre de chaque unité du registre : les valeurs des lignes BASE, RANGE et DEFAULT sont exactement celles du format de la nomenclature (`displayValue`, unité comprise) ; EFFECTIVE aussi quand le moteur publie une valeur modulée ; sans bloc audio publié, EFFECTIVE affiche NO DATA et jamais une valeur déduite (INV-11) | O | AUTO |
+| — | M1-APPLY, LBL-TABLE, TEL-*, UI04-CLIP et toute la barrière : inchangés, PASS | O | AUTO |
