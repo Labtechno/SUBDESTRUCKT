@@ -471,3 +471,30 @@ avant mesure.
 | EC42-DIAG | Banc GC-01 local (Linux, bac à sable bruyant, **non certifiant**), mode rapide, cinq alternances référence (`ff5892a`, avant D-04) / courant : séries GP-01 SD-0, SD-1, SD-2 aux zooms 75, 100, 150 % ; médiane des médianes et rapport. Décomposition de SD-2@150 dans les deux versions : disposition, nombre de commandes visibles dans la fenêtre, surface des afficheurs et de l'éditeur d'enveloppe. But : dire si le surcoût vient d'un contenu plus riche à l'écran (la vue tient désormais dans la fenêtre au lieu de défiler) ou d'un défaut de rendu à corriger | Constat, AUTO + lecture |
 
 Aucun seuil jugé. Si un défaut de rendu est trouvé, son critère de correction sera enregistré avant la mesure suivante.
+
+### D-07 — EC42-DIAG (Linux, `d07/ec42-diag-linux-avant.csv`) et critères de correction enregistrés avant mesure
+
+Cinq alternances locales, référence `ff5892a` contre courant `b63474c` (bac à sable, non certifiant) :
+
+| Série | 75 % | 100 % | 150 % |
+|---|---|---|---|
+| SD-0 (ENGINES) | × 1,06 | × 1,00 | × 0,70 |
+| SD-1 (PROCESS) | × 1,03 | × 1,07 | × 0,89 |
+| **SD-2 (MODULATION)** | **× 1,26** | **× 1,23** | **× 1,12** |
+
+Le surcoût ne touche que l'onglet MODULATION, à tous les zooms, y compris en trois colonnes. **L'hypothèse du passage en
+SOLO était donc incomplète.** Cause trouvée à la lecture du code : la monture HUD de l'éditeur d'enveloppe, de l'éditeur
+de courbe à points et des afficheurs `OpticalDisplay` est repeinte entièrement à chaque rendu (`paintHudBezel`, sans
+image gardée), alors que les montures des autres afficheurs sont gardées en image depuis C-07 (MOUNT-ID). Avec D-04, la
+colonne ENVELOPES est la colonne en cours par défaut : l'éditeur d'enveloppe est plus large, sa monture coûte plus cher.
+Le défaut de fond est antérieur à D-04 ; D-04 l'a rendu visible.
+
+Correction prévue : `paintHudBezel` accepte la même image gardée que `paintHudMount` ; les trois composants deviennent
+des `HudMountOwner` (image rendue quand l'espace est masqué).
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| BEZEL-ID | Monture gardée en image contre rendu direct, pour `paintHudBezel` : identiques pixel pour pixel aux échelles 1 et 2, sur quatre étapes (données initiales, titre changé, source changée, taille changée), pour une monture d'éditeur d'enveloppe, d'éditeur de courbe et d'`OpticalDisplay` ; échelle 1,5 : information | O | AUTO |
+| MOUNT-REL | Inchangé, étendu de fait aux trois nouveaux porteurs d'image : aucun afficheur d'un espace masqué ne garde d'image ; rendu identique au retour | O | AUTO |
+| EC42-LOCAL | Banc local, cinq alternances, même référence : rapport de SD-2 aux trois zooms après correction, comparé à l'état avant | Constat | AUTO |
+| EC-42 (macOS) | Campagne GC-01 de cinq alternances : SD-2@150 dans le seuil du protocole ; GS-05 (mémoire) sous le seuil de 1,25 | O | AUTO (VM comparative) |
