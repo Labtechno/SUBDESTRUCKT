@@ -452,10 +452,10 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    décisions du propriétaire prises (OD-04, OD-05 en PERFORMANCE), VALUE FIELD validé sur capture macOS (run 36).
    **C-03 fait (Linux et macOS, run 38, `ea0e354`)** : composition en miroir câblée dans `PerformanceView`, 10 critères PASS
    (LAY-GEOM, WS-P01, WS-P02, CORE-04, WS-P05, CORE-07, WS-P06, WS-P04, WS-P09, CORE-10), barrière PASS (135 critères) ; le
-   run 37 (`21014e5`) avait été refusé sur macOS (libellé d'axe trop large de quelques pixels en COMPACT), corrigé. **En attente du propriétaire,
-   sur capture macOS** : BALANCE et OUT GAIN en NEXUS S en COMPACT (2 occurrences ajoutées au référentiel), lecture compacte
-   des états avec « +N » et panneau complet (EC-38), segments proportionnels du sélecteur du moniteur (EC-39). Ensuite C-04
-   (barre, tiroir de l'Inspector). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
+   run 37 (`21014e5`) avait été refusé sur macOS (libellé d'axe trop large de quelques pixels en COMPACT), corrigé. **Validé par le propriétaire le
+   2026-11-29 sur captures macOS (run 38)** : écran entier, BALANCE et OUT GAIN en NEXUS S en COMPACT (2 occurrences ajoutées
+   au référentiel), lecture compacte des états avec « +N » et panneau complet (EC-38), sélecteur du moniteur en liste en
+   petite fenêtre (EC-39). **C-03 clos.** Suite : C-04 (barre, tiroir de l'Inspector). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).
 

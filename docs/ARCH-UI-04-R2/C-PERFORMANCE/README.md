@@ -214,7 +214,15 @@ GS-01 NON CONCLUANT sur ENG-8 (réserve DB2-14 inchangée). Preuves :
 Relevé pour C-04 : à 960 × 640, quand le bouton AUTHORIZE de la barre est affiché, la crête PEAK de la barre n'a plus de
 place (rang 2 : toujours visible).
 
-### Ajouts soumis au propriétaire (proposés, à valider sur capture macOS)
+### Ajouts soumis au propriétaire : validés le 2026-11-29 sur captures macOS (run 38)
+
+Réponses du propriétaire (cases à cocher, captures `c03-performance-*.png` du run 38) : BALANCE et OUT GAIN en petits
+boutons ronds en petite fenêtre : **« Oui, d'accord »** ; liste des états raccourcie avec « +3 » et liste entière en un
+clic : **« Oui, d'accord »** ; choix du moniteur en liste déroulante en petite fenêtre, inchangé en grande fenêtre :
+**« Oui, d'accord »** ; écran entier (images WIDE et STANDARD) : **« Oui, je valide »**.
+
+Non présenté : les segments proportionnels du sélecteur du moniteur. Ils n'apparaissent pas sur macOS (segments égaux
+dans les 20 configurations larges) ; ils restent un repli technique pour une police plus large, sans validation propre.
 
 | Ajout | Nature | Fichier |
 |---|---|---|
@@ -222,7 +230,8 @@ place (rang 2 : toujours visible).
 | Lecture compacte des lignes d'état, indicateur « +N », panneau complet en un clic | extension du peintre Cybernetic HUD (variantes Autonomy et Diagnostic). Quand toutes les lignes tiennent dans le gabarit R1, le rendu est inchangé | `ui/r2/R2Hud.cpp` (`hudRowsLayout`) |
 | Segments proportionnels du sélecteur du moniteur | option du peintre SYNAPTIC (`TrackView::fitted`), inactive par défaut | `ui/r2/R2Painters.cpp` |
 
-Tant que le propriétaire ne les a pas validés, ces trois points restent **proposés**.
+Les deux premiers points sont **validés** ; pour le troisième, seule la liste en petite fenêtre a été présentée et
+validée.
 
 ### Couverture R1 (COV-R1)
 
