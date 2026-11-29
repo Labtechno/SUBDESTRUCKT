@@ -143,7 +143,8 @@ class ContextColumn : public Plate {
     const int t = juce::jlimit(0, static_cast<int>(panels_.size()) - 1, tabs_.current());
     return h + panels_[static_cast<size_t>(t)]->panel.preferredHeight(std::max(60, plateW - 2 * tok::pad - 10));
   }
-  int tabsWidth() const { return tabs_.count() > 1 ? tabs_.preferredWidth() + 2 * tok::pad : 0; }
+  // plancher de largeur de la colonne : ses onglets locaux au rendu R1 (D-07, SD-R1)
+  int tabsWidth() const { return tabs_.count() > 1 ? std::max(tabs_.preferredWidth(), tabs_.r1Width()) + 2 * tok::pad : 0; }
 
  private:
   UiContext& ctx_;

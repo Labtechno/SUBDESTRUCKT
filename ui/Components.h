@@ -397,6 +397,7 @@ class TabStrip : public juce::Component {
   void mouseExit(const juce::MouseEvent&) override;
   bool keyPressed(const juce::KeyPress&) override;
   int preferredWidth() const;
+  int r1Width() const;  // R2-D (D-07) : plus petite largeur qui garde le rendu R1
   bool textFits() const;
   // SYNAPTIC TRACK R1, onglets (B2-03.4) : si les onglets tiennent à leur largeur R1 (libellé + 24), sinon rendu 0.4.1
   bool r1() const;

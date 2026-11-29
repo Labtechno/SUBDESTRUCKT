@@ -1000,6 +1000,15 @@ bool SynapticTrack::segmented() const {
   const float w = bodyArea().getWidth() / static_cast<float>(count_);
   for (const auto& l : labels_)
     if (juce::GlyphArrangement::getStringWidth(f, l) > w - 6.0f) return false;
+  // R2-D (D-07, EC-24) : en segments seulement si chaque libellé tient aussi dans le segment R1 (texte en gras) ; sinon
+  // liste R1, au lieu d'un repli sur le rendu 0.4.1
+  sbd::r2::TrackView v;
+  v.mode = sbd::r2::TrackMode::Segments;
+  v.label = caption_;
+  v.options = labels_;
+  const auto bold = sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true);
+  for (int k = 0; k < count_; ++k)
+    if (sbd::r2::draw::textWidth(bold, labels_[k]) > sbd::r2::trackSegment(getLocalBounds(), v, k).getWidth() - 6.0f) return false;
   return true;
 }
 
@@ -1492,6 +1501,14 @@ void TabStrip::mouseExit(const juce::MouseEvent&) {
   }
 }
 
+int TabStrip::r1Width() const {
+  // plus petite largeur du composant qui garde le rendu R1 (même calcul que r1 : libellé gras + 24 par onglet, marges de la piste)
+  float total = 0.0f;
+  for (const auto& n : names_) total += sbd::r2::draw::textWidth(sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true), n) + 24.0f;
+  const juce::Rectangle<int> probe(0, 0, 400, tok::tabH);
+  const float margin = 400.0f - sbd::r2::trackArea(probe, sbd::r2::TrackMode::Tabs, false).getWidth();
+  return static_cast<int>(std::ceil(total + margin)) + 1;
+}
 int TabStrip::preferredWidth() const {
   float w = 0.0f;
   for (const auto& n : names_) w += juce::GlyphArrangement::getStringWidth(uiFont(tok::fontLabel, true), n) + 22.0f;

@@ -550,3 +550,10 @@ Conséquence déclarée : `wt.char_mode` est en segments sous Linux et en liste 
 | ID | Critère | Nature | Vérif. |
 |---|---|---|---|
 | SD-R1 | COV-R1 et TRK-G : plus aucune occurrence non R1 affectée à R2-D (SOUND DESIGN) — barres d'onglets 851 / 851, pistes SYNAPTIC toutes R1 dans SOUND DESIGN — sous Linux **et** sous macOS ; dénominateurs inchangés ; UI04-CLIP inchangé (0 troncature) ; SD-LAY, SD-PT02-INV inchangés PASS avec les nouveaux planchers | O | AUTO |
+
+### D-07 (suite) — SD-R1, résultats Linux
+
+COV-R1 : barres d'onglets **851 / 851** (751 avant), SYNAPTIC TRACK 765 / 765 ; plus aucune occurrence affectée à R2-D.
+TRK-G : 753 pistes R1 sur 753, 851 barres d'onglets R1 sur 851, aucune raison de repli. Barrière Linux PASS (175
+critères) ; SD-LAY, SD-PT02-INV et UI04-CLIP PASS avec les nouveaux planchers. La levée d'EC-24 (segment « PH QUANT »)
+ne peut être constatée que sous macOS : à confirmer au prochain run.
