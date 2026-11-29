@@ -1,0 +1,10 @@
+etiquette : cur-cd14e35-2
+code : cd14e359397d00dded09bc4c31980eaabd596a85
+os : Mac OSX 15.8.2
+cpu : Apple M1 (Virtual) (3 coeurs physiques, 3 logiques)
+memoire : 7168 Mio
+juce : JUCE v9.0.6
+audio : 48000 Hz, blocs de 256
+rendu : image natif CoreGraphics, echelle 2, rendu force (lecture d'un pixel)
+repetitions : 30 (+ 5 de chauffe)
+mode : complet
