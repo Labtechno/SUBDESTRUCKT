@@ -479,3 +479,20 @@ Limites déclarées : sous un zoom qui place l'afficheur à cheval sur deux pixe
 le plus proche (décalage d'un demi-pixel au plus par rapport au rendu direct) ; mémoire : une image par afficheur R1
 visible (272 × 252 px à l'échelle 2 : 1,1 Mo). La mesure macOS (campagne de cinq alternances) fait foi.
 
+### C-07 (première partie) — campagne macOS run 44 (`9df6968`) et critère mémoire enregistré avant mesure
+
+Barrière macOS PASS ; MOUNT-ID PASS (0 pixel différent). Campagne de cinq alternances (VM comparative) : **aucun
+dépassement reproductible**. Rapports médians : rafraîchissement dynamique de PERFORMANCE (GS-02) **0,98** (1,75 au
+run 40) ; rendu complet de PERFORMANCE 0,91 à 1,05 (1,37 à 1,39 au run 40). Les verdicts restent « non concluant » pour
+la plupart des séries (dispersion de la VM), dont le redimensionnement 1 080 × 700 (rapport médian 1,74, garanti 0,98) et
+ENG-8 (1,65, réserve DB2-14) : pas de PASS de performance sans mesure physique (EC-35).
+
+**Contrepartie relevée : mémoire.** Le surcoût mémoire de l'éditeur (GS-05) passe de 1,02 à 1,10 fois la référence
+(runs 38 à 40) à **1,17** (seuil 1,25 ; une alternance à 1,25) : environ 15 Mo d'images de montures, gardées pour tous
+les espaces visités. Correction : les afficheurs d'un espace masqué rendent leur image.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| MOUNT-REL | Après un changement d'espace, aucun afficheur de l'espace masqué ne garde d'image de monture ; au retour, le rendu de l'espace est identique, pixel pour pixel, à celui d'avant | O | AUTO |
+| GS-05 | macOS : surcoût mémoire de l'éditeur revenu sous 1,15 fois la référence (seuil du protocole inchangé : 1,25) | O | AUTO (VM comparative) |
+
