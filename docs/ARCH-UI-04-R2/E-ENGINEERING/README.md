@@ -112,3 +112,20 @@ Barrière Linux PASS (184 critères, seul échec AUT-02 connu). Captures : `e02/
 repérage se fait maintenant par la ligne EFFECTIVE (critère inchangé, règle OD-01). WS-I01 ne vérifie pas les rangs
 « repliables » (6 à 8) en mode compact : ces modes n'existent pas encore (E-02b). Les colonnes du texte ne sont pas
 alignées (police proportionnelle) : état antérieur, non traité ici.
+
+## E-02b — maquettes de l'Inspector en petite fenêtre — protocole enregistré avant mesure
+
+Deux formes à comparer à l'Inspector ancré actuel (300 px), à composants réels, par un mode prototype **inactif en
+production** (valeur par défaut : ancré 300 px, rendu inchangé) :
+
+| Forme | Principe |
+|---|---|
+| BAND | Bande horizontale de 96 px en bas de l'éditeur, sur toute la largeur : nom, PIN, LOCK ; commande d'édition ; BASE, EFFECTIVE, RANGE, UNIT, DEFAULT ; DEFAULT, ENTER, LEARN ; source, cadence, profondeur, + MOD. Liste des modulations et bloc technique (rangs 5 détaillé, 6 à 8) non affichés dans cette forme |
+| NARROW | Panneau ancré à droite de 204 px : mêmes éléments que l'ancré, boutons sur deux rangées ; bloc technique non affiché |
+
+| ID | Mesure | Nature |
+|---|---|---|
+| INS-PT | À 960 × 640 et 1 180 × 760, zoom 100 %, dans SOUND DESIGN et ENGINEERING, pour les trois formes : largeur et hauteur logiques laissées à la vue ; disposition de SOUND DESIGN obtenue (trois colonnes ou un moteur à la fois) ; rangs 1 à 4 visibles ; six actions présentes et dans les bornes ; libellés d'action tronqués. Table : `e02b/ins-pt-<plateforme>.csv` ; captures `e02b-ins-*.png` | Constat, AUTO |
+| INS-PT-OFF | Mode prototype inactif : INS-ORD, WS-I02, WS-I07, WS-I09 et toute la barrière inchangés, PASS | O | AUTO |
+
+Aucun seuil jugé : la forme retenue est décidée par le propriétaire sur captures macOS.
