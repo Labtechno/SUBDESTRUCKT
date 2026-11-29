@@ -18,7 +18,7 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | C-03 | Composition en miroir dans `PerformanceView`, dispositions par seuils, changement différé pendant un geste | WS-P01 à P06, P08, P09, CORE-04, 05, 07 | **Fait** (`21014e5`, `ea0e354`) : validé par le propriétaire sur captures macOS (run 38) |
 | C-04 | Barre sur deux rangées (décision du 2026-11-29) : cellules R1, crête en HUD compact, état d'autonomie | BAR-01, BAR-R1, BAR-AUTO, WS-P13, P15 ; EC-25, EC-23 (barre) ; WS-P07 retiré | **Fait** (`06bc547`, `c00144e`) : macOS PASS (runs 39 et 40), validé par le propriétaire sur captures |
 | C-04b | Inspector en PERFORMANCE : tiroir retiré (décision du 2026-11-29), Inspector ancré vérifié ; mini-Inspector en R2-E | INS-DOCK (WS-I06) | Fait (Linux) |
-| C-05 | Enveloppe 2D du Core : rendu rogné au plan, libellés d'axe au corps critique, Base et Effective, automation, clavier | CORE-03, 05, 06, 09, 12, 13 ; EC-13 | Fait (Linux) ; macOS en attente |
+| C-05 | Enveloppe 2D du Core : rendu rogné au plan, libellés d'axe au corps critique, Base et Effective, automation, clavier | CORE-03, 05, 06, 09, 12, 13 ; EC-13 | **Fait** (`b0b90cf`) : macOS PASS (run 42) |
 | C-06 | Afficheurs ajoutés par PT-06 (position wavetable, réseau FM), ordre de tabulation | AX-02, INV-11, GC-01 | — |
 | C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 | — |
 
@@ -400,6 +400,12 @@ validé par le propriétaire en C-03). CORE-14 : le rendu 2D est le seul rendu j
 | CORE-05 | information | plus petit plan : 230 px écran (1 280 × 812, 75 %, Inspector ancré) ; seuil candidat de 220 px non soumis |
 
 Barrière : 149 critères, seul échec AUT-02 (connu). Preuves : [c05/linux/](c05/linux/).
+
+**macOS (run 42, `b0b90cf`)** : barrière PASS, les sept résultats de C-05 identiques. GC-01 (deux alternances, VM
+comparative) : GS-01 et GS-06 sans dépassement reproductible ; GS-02 (rafraîchissement dynamique de PERFORMANCE)
+reproductible à × 1,70. Ce dépassement n'est pas apparu avec C-05 : il était à × 1,86 au run 36, avant R2-C (× 1,46,
+× 2,10, × 1,75 aux runs 38, 39 et 40). Il reste à traiter en C-07 (mesures GC-01 du lot) et à mesurer sur machine
+physique (EC-35).
 
 Deux changements du Core :
 
