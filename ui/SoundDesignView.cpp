@@ -665,6 +665,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
         }
         return;
       }
+      if (tab != tab_) return;  // largeurs calculées pour l'onglet affiché seulement (showTab relance la mise en page) : EC-42
       const auto cols = columnsOf(tab);
       const std::array<SoundNeed, 3> need{SoundNeed{cols[0].neededHeight, cols[0].tabsWidth}, SoundNeed{cols[1].neededHeight, cols[1].tabsWidth},
                                           SoundNeed{cols[2].neededHeight, cols[2].tabsWidth}};

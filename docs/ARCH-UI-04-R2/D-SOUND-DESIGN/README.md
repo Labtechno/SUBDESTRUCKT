@@ -14,7 +14,7 @@ macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé)
 | — | Décisions du propriétaire d'après D-02 (répartition par contexte, WS-S08) | — | **Fait** (2026-11-29, ci-dessous) |
 | D-03 | Prototype géométrique de la répartition adaptative (fonction pure, mesurée sans changer le rendu) et maquette pour validation avant tout code de production | SD-PT01, SD-PT01-INV, SD-PT01-NEED | **Fait** (`ff5892a`) : Linux et macOS (run 49) identiques ; maquettes validées par le propriétaire (2026-11-29) |
 | D-04 | Répartition de production : NEED-T en trois colonnes à partir de 1 080 px, SOLO en dessous, colonne en cours choisie par clic, changement différé après le geste | SD-PT02, SD-LAY, WS-S05, S07, S08, SD-FOCUS, SD-SOLO-NAV, SD-RESIZE | **Fait** (`1dcded5`) : macOS PASS (run 50), validé par le propriétaire sur captures macOS (2026-11-29) |
-| D-05 | Changements de type et de mode : commandes conservées, aucune recomposition pendant un geste | SD-TYPE (constat), SD-TYPE-K (WS-S05), SD-TYPE-GEST (WS-S02) | **Fait sous Linux** ; macOS à confirmer |
+| D-05 | Changements de type et de mode : commandes conservées, aucune recomposition pendant un geste | SD-TYPE (constat), SD-TYPE-K (WS-S05), SD-TYPE-GEST (WS-S02) | **Fait** (`c747b70`) : Linux et macOS (run 51) PASS |
 | D-06 | Paramètres conditionnels (WS-S04) : constat, décision du propriétaire | SD-COND (constat) | **Fait** : WS-S04 amendé par le propriétaire (2026-11-29) |
 | D-07 | WS-S01, WS-S03 : état mesuré, puis corrections ; EC-24 (segment PH QUANT), EC-31 (équivalent clavier des éditeurs à points) ; onglets locaux non R1 (COV-R1 : 100) | à enregistrer avant mesure | À faire |
 | D-08 et suivantes | Définies après D-07 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
@@ -444,3 +444,13 @@ Conséquences :
   StableID atteints, états explorés) reste la vérification.
 - SD-COND reste un constat publié (440 paramètres masqués dans l'état initial), pour mémoire si le volet est demandé
   plus tard.
+
+### D-05 — macOS (run 51, `c747b70`) et campagne GC-01 de cinq alternances (EC-42)
+
+Barrière macOS PASS (171 critères, seul échec AUT-02 connu) ; SD-TYPE-K et SD-TYPE-GEST PASS, mêmes nombres que Linux.
+
+Campagne ciblée (cinq alternances, VM comparative, non certifiante) : **aucun dépassement reproductible**, mais 17 séries
+sur 42 non concluantes (VM bruyante ce jour-là). SOUND DESIGN : SD-2@150 rapport médian 1,46 (garanti 1,36), SD-2@75
+1,44 (garanti 0,96), SD-2@100 1,31 (dans le seuil). La hausse à 150 % est donc probable sans être établie ; EC-42 reste
+en vigilance. Mesure prise à la suite : les largeurs NEED-T ne sont plus calculées que pour l'onglet affiché (elles
+l'étaient pour les trois à chaque mise en page), ce qui divise ce calcul par trois ; effet à lire au prochain run.
