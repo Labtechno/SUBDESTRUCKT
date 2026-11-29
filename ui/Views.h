@@ -69,6 +69,7 @@ struct SoundProbe {
   virtual bool soundPending() const = 0;              // changement de colonne en cours ou de largeurs en attente (geste, délai)
   virtual juce::Component* soundColumn(int k) = 0;    // colonne k de l'onglet courant
   virtual juce::Component* soundSelector() = 0;       // sélecteur SOLO
+  virtual juce::String soundFlowText() const = 0;     // texte du flux de signal affiché dans PROCESS (WS-S03)
   virtual void setSoundFocus(int k) = 0;              // navigation explicite (même chemin que le sélecteur SOLO) : immédiate
 };
 

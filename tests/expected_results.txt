@@ -360,3 +360,5 @@ wrapper SD-TYPE-K
 wrapper SD-TYPE-GEST
 wrapper SD-COND
 wrapper BEZEL-ID
+wrapper WS-S01
+wrapper WS-S03

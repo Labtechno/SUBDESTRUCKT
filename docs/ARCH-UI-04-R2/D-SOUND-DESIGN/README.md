@@ -524,3 +524,14 @@ Barrière Linux PASS (173 critères, seul échec AUT-02 connu). Reste : campagne
 |---|---|---|---|
 | WS-S01 | Le contexte de SOUND DESIGN (onglet, onglet local de chaque colonne, colonne en cours de chaque onglet) ne change que par une action explicite. Essai : contexte relevé dans chaque onglet, puis sans aucune action de l'interface : 200 rafraîchissements, automation par l'hôte de tous les paramètres de choix et d'interrupteur visibles (chaque valeur), Undo et Redo ; contexte identique après chaque étape. Contre-épreuve : un clic sur un onglet local le change bien | O | AUTO |
 | WS-S03 | Ordre affiché = ordre du moteur. (a) Trois colonnes de PROCESS de gauche à droite : chaîne WT, chaîne FM, chaîne globale ; même ordre dans le sélecteur SOLO ; mentions « before Cross Audio » sur WT et FM, « after Cross Audio » sur la globale. (b) Dans chaque chaîne, de haut en bas : filtre puis destructions 1 et 2 quand le filtre est en Pre, destructions 1 et 2 puis filtre quand il est en Post (chaque chaîne, les deux positions) ; la sortie (sûreté) est la dernière plaque de la chaîne globale. (c) Le texte du flux nomme les étages dans le même ordre. L'ordre Z effectif et le signalement de la restriction inter-domaines restent vérifiés par TEL-CD (CD-08) | O | AUTO |
+
+### D-07 (suite) — WS-S01 et WS-S03, résultats Linux
+
+| ID | Résultat |
+|---|---|
+| WS-S01 | **PASS** : 143 vérifications dans les trois onglets (200 rafraîchissements, 134 automations de choix ou d'interrupteur par l'hôte, Undo, Redo) ; 0 changement de contexte sans action ; contre-épreuve positive (un clic sur un onglet local change le contexte) |
+| WS-S03 | **PASS** : 11 vérifications (ordre des colonnes et mentions, plaques de chaque chaîne en Pre et en Post, sortie en dernier, texte du flux, sélecteur SOLO) ; 0 écart |
+
+Aucune correction nécessaire : l'écran tenait déjà ces deux exigences ; elles sont maintenant vérifiées en permanence.
+Barrière Linux PASS (175 critères). Limite : WS-S01 n'essaie pas le chargement d'un préréglage ni le changement de
+banque.

@@ -506,6 +506,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
   bool soundPending() const override { return want_[tab_] != focus_[tab_] || widthsDirty_; }
   juce::Component* soundColumn(int k) override { return col(tab_, k); }
   juce::Component* soundSelector() override { return &solo_; }
+  juce::String soundFlowText() const override { return flowText_; }
   void setSoundFocus(int k) override {
     focus_[tab_] = want_[tab_] = juce::jlimit(0, 2, k);
     resized();

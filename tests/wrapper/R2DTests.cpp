@@ -924,3 +924,197 @@ void testR2DBezelCache() {
                              "comparaisons differentes %d (%d pixels)%s%s ; image effectivement gardee %d fois ; echelle 1,5 (information) : ecart maximal par canal %d sur 255",
              cases, exactBad, exactPixels, first.empty() ? "" : " premiere ", first.c_str(), hits, fracWorst);
 }
+
+// ================================================================ D-07 : contexte stable (WS-S01) et ordre du moteur (WS-S03)
+void testR2DContextAndOrder() {
+  SdRig rig;
+  if (rig.m == nullptr) {
+    tk::result("WS-S01", false, "editeur indisponible");
+    tk::result("WS-S03", false, "editeur indisponible");
+    return;
+  }
+  rig.configure(1440, 900, false);
+  const auto settle = [&rig](int n = 8) {
+    for (int i = 0; i < n; ++i) rig.m->refreshNow();
+  };
+  const auto probeOf = [&rig] { return dynamic_cast<SoundProbe*>(rig.m->currentView()); };
+  const auto hostSet = [&rig](ParamId id, float v) {
+    if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+  };
+  // ---- WS-S01
+  {
+    const auto context = [&] {  // onglet, colonne en cours, onglet local de chaque colonne
+      std::vector<int> c;
+      auto* sv = dynamic_cast<SpaceView*>(rig.m->currentView());
+      auto* pr = probeOf();
+      c.push_back(sv != nullptr ? sv->currentTab() : -1);
+      c.push_back(pr != nullptr ? pr->soundFocus() : -1);
+      c.push_back(pr != nullptr && pr->soundSolo() ? 1 : 0);
+      if (pr != nullptr)
+        for (int k = 0; k < 3; ++k)
+          walk(*pr->soundColumn(k), [&](juce::Component& x) {
+            if (auto* t = dynamic_cast<TabStrip*>(&x)) c.push_back(t->current());
+          });
+      return c;
+    };
+    int steps = 0, bad = 0, automated = 0;
+    std::string first;
+    for (int tab = 0; tab < rig.m->numTabs(1); ++tab) {
+      rig.m->showSubTab(1, tab);
+      rig.m->showSubContext(1, tab, tab == 1 ? 0 : 1);  // un onglet local autre que le premier
+      if (auto* pr = probeOf()) pr->setSoundFocus(1);
+      rig.m->refreshLayout();
+      settle();
+      const auto c0 = context();
+      const auto check = [&](const char* what) {
+        ++steps;
+        if (context() != c0) {
+          ++bad;
+          if (first.empty()) first = std::string(what) + " (onglet " + std::to_string(tab) + ")";
+        }
+      };
+      settle(200);
+      check("200 rafraichissements");
+      std::vector<ParamId> ids;
+      if (auto* view = rig.m->currentView())
+        walk(*view, [&](juce::Component& x) {
+          if (auto* b = dynamic_cast<BoundControl*>(&x); b != nullptr && x.isShowing()) {
+            const auto& sp = paramSpec(b->boundId());
+            if (sp.type == ParamType::Choice || sp.type == ParamType::Bool) ids.push_back(b->boundId());
+          }
+        });
+      std::sort(ids.begin(), ids.end());
+      ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+      for (ParamId id : ids) {
+        const auto& sp = paramSpec(id);
+        const float orig = rig.p->parameters().base(idx(id));
+        for (float v = sp.minValue; v <= sp.maxValue + 0.5f; v += 1.0f) {
+          hostSet(id, v);
+          settle();
+          ++automated;
+          check((std::string("automation ") + sp.stableId).c_str());
+        }
+        hostSet(id, orig);
+        settle();
+      }
+      // édition par l'utilisateur puis Undo et Redo
+      for (ParamId id : ids) {
+        BoundControl* bc = nullptr;
+        if (auto* view = rig.m->currentView())
+          walk(*view, [&](juce::Component& x) {
+            if (auto* b = dynamic_cast<BoundControl*>(&x); bc == nullptr && b != nullptr && x.isShowing() && b->boundId() == id) bc = b;
+          });
+        if (bc == nullptr) continue;
+        const auto& sp = paramSpec(id);
+        const float orig = rig.p->parameters().base(idx(id));
+        bc->userSet(orig < sp.maxValue - 0.5f ? orig + 1.0f : orig - 1.0f);
+        settle();
+        rig.p->undo();
+        settle();
+        check("Undo");
+        rig.p->redo();
+        settle();
+        check("Redo");
+        rig.p->undo();
+        settle();
+        break;  // une commande par onglet suffit
+      }
+    }
+    // contre-épreuve : un clic sur un onglet local change bien le contexte
+    rig.m->showSubTab(1, 0);
+    rig.m->showSubContext(1, 0, 0);
+    settle();
+    bool counter = false;
+    if (auto* pr = probeOf()) {
+      TabStrip* local = nullptr;
+      walk(*pr->soundColumn(0), [&](juce::Component& x) {
+        if (auto* t = dynamic_cast<TabStrip*>(&x); local == nullptr && t != nullptr && t->isVisible() && t->count() > 1) local = t;
+      });
+      if (local != nullptr) {
+        const int before = local->current();
+        local->setCurrent(before == 0 ? 1 : 0);
+        if (local->onChange) local->onChange(local->current());
+        counter = local->current() != before;
+      }
+    }
+    while (rig.p->undo()) {
+    }
+    const bool ok = steps > 0 && bad == 0 && counter;
+    TK_CHECK(ok);
+    tk::result("WS-S01", ok, "contexte (onglet, colonne en cours, onglets locaux) releve dans 3 onglets : %d verifications apres 200 rafraichissements, %d automations de choix ou d'interrupteur par l'hote, Undo et Redo ; "
+                             "changements de contexte sans action %d%s%s ; contre-epreuve (clic sur un onglet local) %d",
+               steps, automated, bad, first.empty() ? "" : " ; premier : ", first.c_str(), counter);
+  }
+  // ---- WS-S03
+  {
+    int bad = 0, checks = 0;
+    std::string first;
+    const auto fail = [&](const std::string& w) {
+      ++bad;
+      if (first.empty()) first = w;
+    };
+    rig.configure(1440, 900, false);
+    rig.m->showSubTab(1, 1);
+    rig.m->refreshLayout();
+    settle();
+    auto* pr = probeOf();
+    if (pr == nullptr || pr->soundSolo()) fail("trois colonnes attendues");
+    else {
+      // (a) colonnes de gauche à droite et mentions
+      Plate* col[3] = {dynamic_cast<Plate*>(pr->soundColumn(0)), dynamic_cast<Plate*>(pr->soundColumn(1)), dynamic_cast<Plate*>(pr->soundColumn(2))};
+      const char* want[3] = {"WT CHAIN", "FM CHAIN", "GLOBAL CHAIN"};
+      const char* note[3] = {"before Cross Audio", "before Cross Audio", "after Cross Audio"};
+      for (int k = 0; k < 3; ++k) {
+        ++checks;
+        if (col[k] == nullptr || col[k]->title() != want[k] || col[k]->note() != note[k]) fail(std::string("colonne ") + std::to_string(k));
+        if (k > 0 && col[k] != nullptr && col[k - 1] != nullptr && col[k]->getX() <= col[k - 1]->getX()) fail("ordre des colonnes");
+      }
+      // (b) ordre des plaques dans chaque chaîne, filtre en Pre puis en Post
+      static constexpr ParamId kF[3] = {ParamId::FltWtType, ParamId::FltFmType, ParamId::FltGlType};
+      for (int k = 0; k < 3 && col[k] != nullptr; ++k) {
+        const auto posId = static_cast<ParamId>(idx(kF[k]) + static_cast<int>(FltOff::Pos));
+        for (int post = 0; post < 2; ++post) {
+          hostSet(posId, static_cast<float>(post));
+          settle();
+          std::vector<std::pair<int, std::string>> plates;  // (y dans la colonne, titre)
+          walk(*col[k], [&](juce::Component& x) {
+            if (auto* p = dynamic_cast<Plate*>(&x); p != nullptr && p != col[k] && p->isShowing()) plates.push_back({col[k]->getLocalArea(p, p->getLocalBounds()).getY(), p->title().toStdString()});
+          });
+          std::sort(plates.begin(), plates.end());
+          std::vector<std::string> got;
+          for (const auto& p : plates) got.push_back(p.second);
+          std::vector<std::string> exp = post == 1 ? std::vector<std::string>{"DESTRUCT 1", "DESTRUCT 2", "FILTER"} : std::vector<std::string>{"FILTER", "DESTRUCT 1", "DESTRUCT 2"};
+          if (k == 2) exp.push_back("OUTPUT SAFETY");
+          ++checks;
+          if (got != exp) {
+            std::string g;
+            for (const auto& t : got) g += t + " | ";
+            fail(std::string(want[k]) + (post ? " Post : " : " Pre : ") + g);
+          }
+        }
+        hostSet(posId, paramSpec(posId).defaultValue);
+        settle();
+      }
+      // (c) texte du flux
+      const auto flow = pr->soundFlowText();
+      const int a = flow.indexOf("[WT chain]"), b = flow.indexOf("[FM chain]"), c = flow.indexOf("Cross Audio"), d = flow.indexOf("[global chain]"), e = flow.indexOf("output");
+      ++checks;
+      if (!(a >= 0 && a < b && b < c && c < d && d < e)) fail("texte du flux");
+      // sélecteur SOLO : même ordre
+      rig.configure(960, 640, false);
+      rig.m->showSubTab(1, 1);
+      rig.m->refreshLayout();
+      settle();
+      auto* sel = dynamic_cast<TabStrip*>(probeOf()->soundSelector());
+      ++checks;
+      if (sel == nullptr || !sel->isShowing() || sel->count() != 3 || sel->name(0) != "WT CHAIN" || sel->name(1) != "FM CHAIN" || sel->name(2) != "GLOBAL CHAIN") fail("selecteur SOLO");
+    }
+    const bool ok = checks > 0 && bad == 0;
+    TK_CHECK(ok);
+    tk::result("WS-S03", ok, "ordre du moteur : colonnes WT, FM, globale et mentions before / after Cross Audio ; plaques de chaque chaine en Pre et en Post, sortie en dernier ; texte du flux ; selecteur SOLO : "
+                             "%d verifications, ecarts %d%s%s",
+               checks, bad, first.empty() ? "" : " ; premier : ", first.c_str());
+  }
+  rig.configure(1440, 900, true);
+  rig.m->showSpace(0);
+}
