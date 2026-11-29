@@ -2,7 +2,9 @@
 // Fonction pure : largeur disponible, colonne en cours, règle -> trois largeurs. Aucun composant, aucun rendu.
 // La somme des largeurs et des deux écarts vaut toujours la largeur disponible (aucun défilement horizontal).
 #pragma once
+#include <algorithm>
 #include <array>
+#include <functional>
 
 namespace sbd::ui {
 
@@ -41,6 +43,49 @@ inline SoundColumns computeSoundColumns(int availW, int gap, int focus, SoundRul
   }
   c.w = {rail, rail, rail};
   c.w[static_cast<size_t>(focus)] = inner - 2 * rail;
+  return c;
+}
+
+// NEED : chaque colonne reçoit d'abord la plus petite largeur qui lui évite de défiler (au moins kSoundRailMin, et au moins
+// la largeur de ses onglets locaux quand c'est possible) ; le reste va à la colonne en cours ; s'il manque de la place, la
+// colonne en cours est servie la première et les deux autres se partagent le reste.
+struct SoundNeed {
+  std::function<int(int plateWidth)> neededHeight;
+  int tabsWidth = 0;
+};
+inline SoundColumns computeSoundColumnsByNeed(int availW, int gap, int focus, int availH, const std::array<SoundNeed, 3>& need) {
+  SoundColumns c;
+  const int inner = availW - 2 * gap;
+  if (inner < 3 * kSoundRailMin || focus < 0 || focus > 2) {
+    const int w = inner / 3;
+    c.w = {w, inner - 2 * w, w};
+    c.fellBack = true;
+    return c;
+  }
+  const int maxW = inner - 2 * kSoundRailMin;
+  std::array<int, 3> want{};
+  for (size_t k = 0; k < 3; ++k) {
+    const int lo = std::min(maxW, std::max(kSoundRailMin, need[k].tabsWidth));
+    int w = lo;
+    while (w < maxW && need[k].neededHeight(w) > availH) w += 2;
+    // aucune largeur n'évite le défilement : la colonne se contente de son minimum (elle défilera de toute façon)
+    want[k] = need[k].neededHeight(w) > availH ? lo : w;
+  }
+  const size_t f = static_cast<size_t>(focus), a = (f + 1) % 3, b = (f + 2) % 3;
+  const int sum = want[0] + want[1] + want[2];
+  if (sum <= inner) {
+    c.w = want;
+    c.w[f] += inner - sum;
+    return c;
+  }
+  // manque de place : la colonne en cours d'abord, sans descendre les deux autres sous le minimum
+  c.w[f] = std::min(want[f], maxW);
+  const int rest = inner - c.w[f];
+  const int extra = rest - 2 * kSoundRailMin;  // >= 0
+  const int wa = want[a] - kSoundRailMin, wb = want[b] - kSoundRailMin;
+  const int ea = (wa + wb) > 0 ? extra * wa / (wa + wb) : extra / 2;
+  c.w[a] = kSoundRailMin + ea;
+  c.w[b] = rest - c.w[a];
   return c;
 }
 

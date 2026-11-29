@@ -6,6 +6,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <functional>
 #include <map>
@@ -226,14 +227,14 @@ void testR2DPrototype() {
     return;
   }
   static const char* kTab[] = {"ENGINES", "PROCESS", "MODULATION"};
-  static const char* kRule[] = {"EQ", "F50", "F60"};
+  static const char* kRule[] = {"EQ", "F50", "F60", "NEED"};
   struct Sum {
     int cases = 0, focusScroll = 0, railScroll = 0, anyScroll = 0, worst = 0, tabsBad = 0, fellBack = 0;
     long total = 0;
   };
   std::map<std::string, Sum> sums;
   std::string csv = "onglet,sous_contexte,fenetre,inspector,regle,colonne_en_cours,colonne,largeur,hauteur_dispo,hauteur_necessaire,depassement_px,onglets_locaux_px,onglets_tiennent\n";
-  int rows = 0;
+  int rows = 0, needCases = 0, needBad = 0;
   const juce::Point<int> sizes[] = {{1440, 900}, {1180, 760}, {960, 640}};
   rig.configure(1440, 900, false);
   for (int tab = 0; tab < rig.m->numTabs(1); ++tab)
@@ -250,9 +251,17 @@ void testR2DPrototype() {
         for (bool insp : {false, true}) {
           const int lw = sz.x - (insp ? tok::inspectorW : 0), lh = sz.y - rig.m->barHeight();
           const int availW = lw - 2 * tok::gap, availH = lh - probe->soundColumnsTop() - tok::gap;
-          for (int r = 0; r < 3; ++r)
+          const std::array<SoundNeed, 3> need{SoundNeed{cols[0].neededHeight, cols[0].tabsWidth}, SoundNeed{cols[1].neededHeight, cols[1].tabsWidth},
+                                              SoundNeed{cols[2].neededHeight, cols[2].tabsWidth}};
+          for (int r = 0; r < 4; ++r)
             for (int f = 0; f < (r == 0 ? 1 : 3); ++f) {
-              const auto c = computeSoundColumns(availW, tok::gap, f, static_cast<SoundRule>(r));
+              const auto c = r == 3 ? computeSoundColumnsByNeed(availW, tok::gap, f, availH, need) : computeSoundColumns(availW, tok::gap, f, static_cast<SoundRule>(r));
+              if (r == 3) {  // invariants de NEED, sur les mesures réelles
+                ++needCases;
+                const bool sum = c.w[0] + c.w[1] + c.w[2] + 2 * tok::gap == availW;
+                const bool minOk = availW - 2 * tok::gap < 3 * kSoundRailMin || (c.w[0] >= kSoundRailMin && c.w[1] >= kSoundRailMin && c.w[2] >= kSoundRailMin);
+                needBad += (sum && minOk) ? 0 : 1;
+              }
               auto& S = sums[std::string(kRule[r]) + " " + std::to_string(sz.x) + "x" + std::to_string(sz.y) + (insp ? " Inspector" : " sans Inspector")];
               ++S.cases;
               S.fellBack += c.fellBack ? 1 : 0;
@@ -291,5 +300,8 @@ void testR2DPrototype() {
   rig.m->showSpace(0);
   const bool ok = rows > 0;
   TK_CHECK(ok);
-  tk::result("SD-PT01", ok, "[CONSTAT, aucun seuil juge] prototype de repartition : %d mesures de colonnes (3 fenetres x Inspector x onglets x sous-contextes x regles EQ, F50, F60 x colonne en cours) (d03-sd-pt01.csv, d03-sd-pt01-synthese.csv)", rows);
+  tk::result("SD-PT01", ok, "[CONSTAT, aucun seuil juge] prototype de repartition : %d mesures de colonnes (3 fenetres x Inspector x onglets x sous-contextes x regles EQ, F50, F60, NEED x colonne en cours) (d03-sd-pt01.csv, d03-sd-pt01-synthese.csv)", rows);
+  const bool okN = needCases > 0 && needBad == 0;
+  TK_CHECK(okN);
+  tk::result("SD-PT01-NEED", okN, "regle NEED sur les panneaux reels : %d cas ; somme != largeur ou colonne sous 204 px : %d", needCases, needBad);
 }

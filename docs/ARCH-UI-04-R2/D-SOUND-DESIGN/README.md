@@ -144,3 +144,11 @@ Règle candidate ajoutée, **enregistrée ici avant d'être mesurée** :
 
 Mêmes mesures et même synthèse que pour EQ, F50 et F60 (SD-PT01) ; invariant ajouté à SD-PT01-INV : somme des largeurs
 + écarts = largeur disponible, aucune colonne sous 204 px quand la largeur le permet.
+
+### D-03 — règle SOLO pour les petites fenêtres, enregistrée avant sa mesure
+
+| Règle | Principe |
+|---|---|
+| SOLO | Une seule colonne affichée sur toute la largeur (la colonne en cours) ; les deux autres restent atteignables par un sélecteur à trois positions en tête d'écran (WS-S09 : atteignables sans quitter SOUND DESIGN). Mesure : dépassement vertical de la colonne en cours à pleine largeur |
+
+Même synthèse que les autres règles (SD-PT01).
