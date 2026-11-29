@@ -20,7 +20,7 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | C-04b | Inspector en PERFORMANCE : tiroir retiré (décision du 2026-11-29), Inspector ancré vérifié ; mini-Inspector en R2-E | INS-DOCK (WS-I06) | Fait (Linux) |
 | C-05 | Enveloppe 2D du Core : rendu rogné au plan, libellés d'axe au corps critique, Base et Effective, automation, clavier | CORE-03, 05, 06, 09, 12, 13 ; EC-13 | **Fait** (`b0b90cf`) : macOS PASS (run 42) |
 | C-06 | Ordre de tabulation de la barre et de PERFORMANCE ; afficheurs ajoutés par PT-06 (déjà en place depuis C-03) | AX-02 ; INV-11 et GC-01 : constat | **Fait** (`88db25d`) : macOS PASS (run 43) |
-| C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 ; MOUNT-ID, MOUNT-REL | Première partie faite (coût de rendu : `9df6968`, `0e18735`, runs 44 et 45) ; reste INT-08, captures, rapport |
+| C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 ; MOUNT-ID, MOUNT-REL | **Fait** (coût de rendu : `9df6968`, `0e18735` ; repères critiques : `3be7dbc`, macOS PASS run 46) ; rapport : `R2-C-CLOSURE-REPORT.md` ; validation du propriétaire demandée |
 
 Hors périmètre : rendu volumétrique du Core (ARCH-UI-05), PB-02d (R2-D), modes de l'Inspector hors PERFORMANCE (R2-E),
 réactivité (R2-G).
@@ -521,3 +521,29 @@ zoom de 75 %. La vue est zoomée (corps logique × 0,75 : il faut 12 px logiques
 Le test publie la table mesurée (`c07/int08-<plateforme>.csv`) : repère, disposition, corps logique, zoomé ou non, px
 écran à 75 %, verdict. État avant correction consigné tel que mesuré. Toute correction qui relève un corps est une
 application d'OD-06 (déjà décidé), mais son rendu reste « proposé » jusqu'à validation du propriétaire sur capture macOS.
+
+### C-07 (seconde partie) — résultats (Linux, puis macOS run 46, `3be7dbc`)
+
+État avant correction, tel que mesuré (`c07/int08-linux-avant.csv`) : **23 mesures sur 51 sous 9 px écran à 75 %**
+(8,25 px) — WT X, Y, Z en STANDARD et COMPACT (NEXUS S), Z · CROSS LVL et M1 à M4 dans les trois dispositions, libellés
+d'axe du Core en COMPACT. La levée « par équivalence » d'INT-08 à la clôture de R2-B2 ne tenait donc pas en production.
+Tous les repères de la barre étaient conformes (barre non zoomée : 9,5 à 17 px écran).
+
+Correction (application d'OD-06) : ces libellés passent au corps critique de 12 px logiques (`setCritical` sur les
+commandes concernées ; les peintres gardent leur corps par défaut, le Component Lab est inchangé — comparaison R1
+macOS run 42 : succès).
+
+| ID | Linux | macOS (run 46) |
+|---|---|---|
+| INT-08 | PASS : 51 mesures, 0 sous 9 px | PASS : 51 mesures, 0 sous 9 px (`c07/int08-macos.csv`) |
+| INT-08-R | PASS : 0 repère réduit | PASS : 0 repère réduit |
+| UI04-CLIP, LAY-GEOM | PASS (0 troncature, 0 chevauchement) | PASS ; marge de la ligne numérique au plus petit canvas COMPACT : **1,1 px** (16,1 px avant) |
+
+Barrière macOS PASS (154 critères, seul échec AUT-02 connu). GC-01 run 46 (deux alternances, VM comparative) : aucun
+dépassement reproductible ; GS-06 PASS ; GS-02 0,87 ; GS-05 1,09 ; ENG-8@100 et @150 non concluants (× 1,45 et × 1,71,
+réserve DB2-14).
+
+Limite déclarée : au plus petit canvas COMPACT, la ligne numérique du Core n'a plus que 1,1 px de marge sur macOS. Tout
+allongement d'un libellé d'axe ou changement de police demandera de revoir cette ligne (LAY-GEOM le détectera).
+
+Captures de référence du lot : `reference/macos/` (run 46, 10 captures, empreintes dans `SHA256SUMS`).

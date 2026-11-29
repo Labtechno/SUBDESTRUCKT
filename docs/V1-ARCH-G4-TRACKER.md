@@ -463,8 +463,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    automation ; EC-13 clos, EC-41 ouvert) ; barrière : 149 critères ; macOS PASS (run 42) ; GS-02 toujours au-dessus du seuil comparatif (déjà avant R2-C),
    à traiter en C-07. **C-06 fait sous Linux** (AX-02 : ordre de tabulation de la barre et de PERFORMANCE ; barrière :
    150 critères ; macOS PASS, run 43). **C-07, première partie faite** : montures HUD gardées en image (GS-02 revenu à
-   0,93 sur macOS, run 45 ; GS-05 à 1,12) ; barrière : 152 critères. Suite : fin de C-07 (repères critiques INT-08 et
-   EC-41, captures, rapport de clôture de R2-C). Anciennement : C-06 (ordre de
+   0,93 sur macOS, run 45 ; GS-05 à 1,12) ; barrière : 152 critères. **C-07 terminé** : INT-08 mesuré en production (23 mesures sur 51 étaient à 8,25 px écran à 75 % ; libellés
+   critiques passés à 12 px ; INT-08 PASS, macOS run 46, barrière : 154 critères) ; captures de référence et rapport
+   `C-PERFORMANCE/R2-C-CLOSURE-REPORT.md` ; **clôture de R2-C soumise au propriétaire**. Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).
