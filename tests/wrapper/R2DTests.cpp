@@ -780,3 +780,79 @@ void testR2DTypeChange() {
                               "commandes recreees alors que leur parametre reste %d%s%s",
              restructuring, selfDestroyed, focusLost, focusUnchecked, movedInPanel, recreated, firstK.empty() ? "" : " ; premier : ", firstK.c_str());
 }
+
+// ================================================================ D-06 : paramètres conditionnels masqués (SD-COND, constat)
+void testR2DConditional() {
+  SdRig rig;
+  if (rig.m == nullptr) {
+    tk::result("SD-COND", false, "editeur indisponible");
+    return;
+  }
+  rig.configure(1440, 900, false);
+  const auto settle = [&rig] {
+    for (int i = 0; i < 8; ++i) rig.m->refreshNow();
+  };
+  const auto visible = [&rig] {
+    std::map<int, BoundControl*> v;  // paramètre -> commande visible
+    if (auto* view = rig.m->currentView())
+      walk(*view, [&](juce::Component& c) {
+        if (auto* b = dynamic_cast<BoundControl*>(&c); b != nullptr && c.isShowing()) v[idx(b->boundId())] = b;
+      });
+    return v;
+  };
+  std::string csv = "onglet,sous_contexte,parametre_masque,apparait_avec,valeur\n";
+  std::map<int, int> hiddenAll;  // paramètre masqué -> nombre de contextes
+  int contexts = 0, contextsWithHidden = 0, worst = 0, visibleTotal = 0;
+  std::string worstCtx;
+  for (int tab = 0; tab < rig.m->numTabs(1); ++tab)
+    for (int sub = 0; sub < rig.m->numSubContexts(1, tab); ++sub) {
+      rig.m->showSubTab(1, tab);
+      rig.m->showSubContext(1, tab, sub);
+      rig.m->refreshLayout();
+      settle();
+      ++contexts;
+      const auto v0 = visible();
+      visibleTotal += static_cast<int>(v0.size());
+      std::map<int, std::pair<int, int>> hidden;  // masqué -> (commande, valeur)
+      for (const auto& [pid, b0] : v0) {
+        const auto& sp = paramSpec(static_cast<ParamId>(pid));
+        if (sp.type != ParamType::Choice && sp.type != ParamType::Bool) continue;
+        const float orig = rig.p->parameters().base(pid);
+        for (float val = sp.minValue; val <= sp.maxValue + 0.5f; val += 1.0f) {
+          if (std::abs(val - orig) < 0.5f) continue;
+          auto cur = visible();
+          if (cur.count(pid) == 0) break;
+          cur[pid]->userSet(val);
+          settle();
+          for (const auto& [p2, b2] : visible())
+            if (v0.count(p2) == 0 && hidden.count(p2) == 0) hidden[p2] = {pid, static_cast<int>(val)};
+          auto back = visible();
+          if (back.count(pid) != 0) back[pid]->userSet(orig);
+          settle();
+        }
+      }
+      const std::string ctx = std::string(tab == 0 ? "ENGINES" : tab == 1 ? "PROCESS" : "MODULATION") + "," + std::to_string(sub);
+      for (const auto& [p2, how] : hidden) {
+        csv += ctx + "," + paramSpec(static_cast<ParamId>(p2)).stableId + "," + paramSpec(static_cast<ParamId>(how.first)).stableId + "," + std::to_string(how.second) + "\n";
+        ++hiddenAll[p2];
+      }
+      contextsWithHidden += hidden.empty() ? 0 : 1;
+      if (static_cast<int>(hidden.size()) > worst) {
+        worst = static_cast<int>(hidden.size());
+        worstCtx = ctx;
+      }
+    }
+  while (rig.p->undo()) {
+  }
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) {
+    const juce::File d(juce::String::fromUTF8(dir));
+    d.createDirectory();
+    d.getChildFile("d06-sd-cond.csv").replaceWithText(juce::String::fromUTF8(csv.c_str()));
+  }
+  rig.m->showSpace(0);
+  const bool ok = contexts > 0;
+  TK_CHECK(ok);
+  tk::result("SD-COND", ok, "[CONSTAT, aucun seuil juge] %d contextes de SOUND DESIGN, prereglage initial : %d parametres conditionnels distincts masques (visibles seulement apres un changement de type ou de mode), "
+                            "dans %d contextes ; pire contexte : %d (%s) ; commandes visibles cumulees %d (d06-sd-cond.csv)",
+             contexts, static_cast<int>(hiddenAll.size()), contextsWithHidden, worst, worstCtx.c_str(), visibleTotal);
+}

@@ -401,3 +401,27 @@ changer le type, avec la mention INACTIVE et sa raison.
 
 Aucun seuil jugé : la forme de la correction (section « ALL PARAMETERS », Inspector, ou autre) est une décision du
 propriétaire, prise sur ce constat et sur maquette.
+
+### D-06 — constat SD-COND (Linux, `d06/linux/d06-sd-cond.csv`)
+
+Préréglage initial, 12 contextes de SOUND DESIGN, 298 commandes visibles cumulées : **440 paramètres conditionnels
+distincts sont masqués** (sur 703 StableID). Ils n'apparaissent qu'après un changement de type ou de mode, donc après
+avoir changé le son.
+
+| Famille | Paramètres masqués | Apparaissent quand |
+|---|---|---|
+| Destructions (6 emplacements) | 336 | on choisit un type de destruction (8 types par emplacement) |
+| Filtres (3 chaînes) | 78 | on choisit un type de filtre |
+| Wavetable | 8 | type Z A ou Z B, SYNC, PHASE MODE |
+| Opérateurs FM | 12 | TUNING fixe, forme d'onde |
+| CROSS, sortie, LFO | 6 | mode CROSS AUDIO, limiteur, SYNC des LFO |
+
+415 des 440 sont dans l'onglet PROCESS. Autre chemin d'accès dans l'état courant : aucun trouvé **à la lecture du
+code** (l'Inspector n'affiche que le paramètre d'une commande visible sélectionnée ; aucune liste de paramètres dans
+SOUND DESIGN). Ce point du protocole n'est pas mesuré par le test : écart déclaré. **WS-S04 n'est pas tenu** par l'écran hérité, et l'arbitrage DA-A09
+interdit de « rendre inaccessible un paramètre conditionnel ». La forme de la correction est à décider par le
+propriétaire.
+
+Rapprochement des autres exigences (sans nouvelle mesure) : WS-S09 est couvert par SD-LAY et SD-SOLO-NAV (les trois
+moteurs restent atteignables sans quitter SOUND DESIGN, onglet local conservé) ; CD-07 et CD-08 sont tenus par TEL-CD
+(PASS depuis R2-B2, inchangé) ; WS-S01 et WS-S03 restent à mesurer (D-07).
