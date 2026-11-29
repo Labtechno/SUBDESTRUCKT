@@ -517,3 +517,10 @@ sur un nombre entier de pixels et l'image gardée est refusée (règle de nettet
 bannière. Limite : sur un écran non Retina au zoom de 75 %, l'image gardée reste le plus souvent inutilisable.
 
 Barrière Linux PASS (173 critères, seul échec AUT-02 connu). Reste : campagne macOS de cinq alternances (critère EC-42).
+
+## D-07 (suite) — WS-S01 et WS-S03 — critères enregistrés avant mesure
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| WS-S01 | Le contexte de SOUND DESIGN (onglet, onglet local de chaque colonne, colonne en cours de chaque onglet) ne change que par une action explicite. Essai : contexte relevé dans chaque onglet, puis sans aucune action de l'interface : 200 rafraîchissements, automation par l'hôte de tous les paramètres de choix et d'interrupteur visibles (chaque valeur), Undo et Redo ; contexte identique après chaque étape. Contre-épreuve : un clic sur un onglet local le change bien | O | AUTO |
+| WS-S03 | Ordre affiché = ordre du moteur. (a) Trois colonnes de PROCESS de gauche à droite : chaîne WT, chaîne FM, chaîne globale ; même ordre dans le sélecteur SOLO ; mentions « before Cross Audio » sur WT et FM, « after Cross Audio » sur la globale. (b) Dans chaque chaîne, de haut en bas : filtre puis destructions 1 et 2 quand le filtre est en Pre, destructions 1 et 2 puis filtre quand il est en Post (chaque chaîne, les deux positions) ; la sortie (sûreté) est la dernière plaque de la chaîne globale. (c) Le texte du flux nomme les étages dans le même ordre. L'ordre Z effectif et le signalement de la restriction inter-domaines restent vérifiés par TEL-CD (CD-08) | O | AUTO |
