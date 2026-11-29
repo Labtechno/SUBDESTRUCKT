@@ -8,7 +8,7 @@ artistique ni une réorganisation spatiale.
 B2-04 : **clos, GO technique avec réserves** (2026-11-29 ; [rapport de clôture](B2-04/B2-04-CLOSURE-REPORT.md),
 [mesure CE-B2-09](B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md)). Arbitrages DB2-01 à DB2-16 et amendements CE-B2-01 à
 CE-B2-12 validés (DB2-13 = A, DB2-14 = A ; addendum B2-04-APPLICATION §8). B2-05 (accessibilité, clavier, textes du
-moteur) : **clos, GO technique avec réserves** ([rapport](B2-05/B2-05-REPORT.md)). B2-06 (télémétrie) : **clos, GO technique avec réserves** (DB2-15 = A ; [rapport](B2-06/B2-06-REPORT.md)). B2-07 (performances) : **clos avec réserves** (DB2-16 : pas de M3 accessible ; [rapport](B2-07/B2-07-REPORT.md)). Lot en cours : B2-08 (validation finale). État détaillé et prochaine action :
+moteur) : **clos, GO technique avec réserves** ([rapport](B2-05/B2-05-REPORT.md)). B2-06 (télémétrie) : **clos, GO technique avec réserves** (DB2-15 = A ; [rapport](B2-06/B2-06-REPORT.md)). B2-07 (performances) : **clos avec réserves** (DB2-16 : pas de M3 accessible ; [rapport](B2-07/B2-07-REPORT.md)). B2-08 (validation finale) : **GO technique avec réserves proposé** pour R2-B2 ([rapport de clôture](B2-08/B2-08-CLOSURE-REPORT.md)), en attente de la campagne EC-36 et du propriétaire. État détaillé et prochaine action :
 [tracker §6](../../V1-ARCH-G4-TRACKER.md).
 
 | Document | Contenu |
@@ -36,6 +36,7 @@ moteur) : **clos, GO technique avec réserves** ([rapport](B2-05/B2-05-REPORT.md
 | [B2-05/B2-05-REPORT.md](B2-05/B2-05-REPORT.md) | **B2-05** : AX-01, AX-03, AX-MENU, NX-08, RS-01, ENG-TEXT (textes du moteur, [inventaire](B2-05/B2-05-ENGINE-TEXT.csv)), MICRO-COLON ; surfaces au pointeur seul (EC-31) |
 | [B2-06/B2-06-REPORT.md](B2-06/B2-06-REPORT.md) | **B2-06** : TEL-INV ([inventaire](B2-06/B2-06-TELEMETRY-INVENTORY.csv)), TEL-AVAIL (NO DATA), TEL-SRC, TEL-STATES (TEL-05), TEL-PEAK (CD-05), TEL-CD ; EC-32 à EC-34 ; DB2-15 |
 | [B2-07/B2-07-REPORT.md](B2-07/B2-07-REPORT.md) | **B2-07** : campagne finale VM (PERF-FINAL), kit M3 ([tools/m3](../../../tools/m3/README.md)), ROB-CONC, [recette physique](B2-07/B2-07-RECETTE-PHYSIQUE.md) ; DB2-16 |
+| [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md) | **B2-08** : critères INT-01 à INT-21, non-régression, périmètre ([fichiers modifiés](B2-08/B2-08-MODIFIED-FILES.csv)), captures finales, réserves consolidées, préparation de 0.5.0 |
 | [EVIDENCE-INDEX.md](EVIDENCE-INDEX.md) | Index des campagnes de preuves (CE-B2-12) : workflow, run, SHA testé, plateforme, résultat |
 | [PB/](PB/README.md) | **B2-01** : reproductions PB-01, PB-02, PB-N, PB-J (journaux Windows et macOS) |
 | [GC01/](GC01/README.md) | **GC-01** : banc, référence figée `0517426`, mesures comparatives |

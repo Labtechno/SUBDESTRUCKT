@@ -383,7 +383,9 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-29 | B2-07 : critères enregistrés avant mesure (PERF-FINAL, PERF-KIT, PERF-M3, PERF-ROB, RECETTE-PHYS) | f17ef69 | documentaire |
 | 2026-11-29 | **B2-07** : kit M3 (`tools/m3/`, essai à blanc Linux), ROB-CONC, liste de recette physique ; campagne finale VM en cinq alternances (run 30 : 0 dépassement reproductible GS-01 et GS-06 ; GS-02 ×1,49, GS-05 ×1,03) | 5cc24fc | CI de production 97 SUCCESS ; preuves 30 SUCCESS (119 critères) |
 | 2026-11-29 | B2-07 : rapport (partie automatique faite), DB2-16 soumise (mesure M3) | 7295faf | documentaire |
-| 2026-11-29 | **B2-07 clos avec réserves** : DB2-16 (pas de M3 accessible, mesure abandonnée par le propriétaire) ; EC-35 (minimum M3 non mesuré) | (ce commit) | documentaire |
+| 2026-11-29 | **B2-07 clos avec réserves** : DB2-16 (pas de M3 accessible, mesure abandonnée par le propriétaire) ; EC-35 (minimum M3 non mesuré) | 7f89bb7 | CI de production 99 SUCCESS |
+| 2026-11-29 | B2-08 : critères de la validation finale enregistrés avant mesure ; captures de production finales | 43800e4 | CI de production 100 SUCCESS (pluginval 10, RTSan) ; preuves 31 SUCCESS (28 captures) |
+| 2026-11-29 | **B2-08** : rapport de clôture de R2-B2 (INT-01 à INT-21, réserves consolidées, 0.5.0 préparée non appliquée) ; EC-36 (GS-06, glisser NEXUS) ; campagne ciblée lancée | 3c8c9ae | preuves 32 (campagne) |
 
 ## 6. État de reprise et prochaine action
 Seule synthèse opérationnelle à jour (2026-11-29, B2-05 clos ; B2-06 en cours). Les paragraphes antérieurs de ce suivi sont
@@ -406,7 +408,7 @@ s'est arrêtée à `080364b`, dépôt propre. Avant chaque écriture : HEAD dist
 | **R2-B2-05** | **Clos : GO technique avec réserves** (2026-11-29 ; [rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-05/B2-05-REPORT.md)) : AX-01 (703 / 703), AX-03, AX-MENU, NX-08, RS-01, ENG-TEXT, MICRO-COLON PASS sous macOS ; réserves : VoiceOver en recette, EC-31 |
 | **R2-B2-06** | **Clos : GO technique avec réserves** (2026-11-29 ; DB2-15 = A ; [rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-06/B2-06-REPORT.md)) : TEL-INV, TEL-AVAIL, TEL-SRC, TEL-STATES, TEL-PEAK, TEL-CD PASS sous macOS ; réserve : GS-01 ENG-5@150 (non reproductible, vigilance B2-07) |
 | **R2-B2-07** | **Clos avec réserves** (DB2-16 ; [rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-07/B2-07-REPORT.md)) : PERF-FINAL, PERF-KIT, PERF-ROB ; mesure M3 abandonnée (EC-35), recette physique non faite (INT-18) |
-| R2-B2-08 | Validation finale |
+| **R2-B2-08** | **GO technique avec réserves proposé** pour R2-B2 ([rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-08/B2-08-CLOSURE-REPORT.md)) ; en attente : campagne EC-36, acceptation des réserves, autorisation 0.5.0 |
 | R2-C, R2-D, R2-E, R2-F, ARCH-UI-05, ARCH-UI-06 | **Non autorisés** |
 
 **DB2-12 : option B** depuis la clause A-4 (diagnostic mémoire du run 17 : ATTRIBUÉE). Les panneaux pleine page
@@ -435,7 +437,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 1. Fait : B2-04, B2-05 et B2-06 clos (GO technique avec réserves).
 2. Fait : B2-07, partie automatique (campagne finale VM, kit M3, ROB-CONC).
 3. Fait : B2-07 clos avec réserves (DB2-16 : pas de M3).
-4. B2-08 (validation finale, captures, non-régression, préparation de 0.5.0 selon DB2-04, rapport de clôture R2-B2).
+4. Fait : B2-08 (rapport de clôture proposé).
+5. Propriétaire : « go » de clôture de R2-B2 (après la campagne EC-36), acceptation des réserves, autorisation ou non
+   de 0.5.0 (DB2-04).
 
 **Actions du propriétaire** (suggestions, sans urgence) :
 
