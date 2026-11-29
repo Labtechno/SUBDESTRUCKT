@@ -211,3 +211,18 @@ B2-07 (la VM ne certifie pas, la mesure qui certifie est celle du M3).
 | PERF-M3 | Exécution du kit sur un M3 de base physique (DB2-01) : GS-01 à GS-07 relatifs et parties absolues | O | PHYS (NON EXÉCUTÉ tant que l'archive n'est pas fournie) |
 | PERF-ROB | CE-B2-06 : chaque point (contention entre threads, timers résiduels, rappels asynchrones, ressources graphiques persistantes, synchronisations, allocations, destruction de l'éditeur, instances multiples, réouvertures répétées) est relié à une preuve automatique existante ou nouvelle ; un point sans preuve est déclaré NON CONCLUANT | O | AUTO + AUDIT |
 | RECETTE-PHYS | Liste de recette physique fournie (Reason 14 : charge CPU éditeur ouvert puis fermé, fluidité perçue, Retina 75 / 100 / 150 %, PANIC et sauvegarde / restauration pour INT-11 et INT-13, VoiceOver pour EC-11) | O | PHYS |
+
+## Addendum B2-08 : validation finale et clôture de R2-B2 (2026-11-29, enregistré avant mesure)
+
+Périmètre : [B2-00-DOSSIER.md](B2-00-DOSSIER.md) (B2-08 : validation finale, captures de production, non-régression,
+clôture ; version selon DB2-04), critères INT-01 à INT-21 (tableau ci-dessus), DB2-16 (mesure M3 abandonnée). Point de
+départ de R2-B2 : `73b633b` (audit R2-B2-00). Aucun changement de code prévu ; tout écart trouvé est enregistré.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| FIN-INT | Chaque critère INT-01 à INT-21 a un statut (PASS, PASS avec réserve, NON EXÉCUTÉ, réserve acceptée) et une preuve datée sur l'état final (runs de CI cités) ; aucun ÉCHEC sans décision du propriétaire | O | AUDIT |
+| FIN-CAP | Captures de production de l'état final versées par la CI macOS (MainEditor réel : PERFORMANCE, SOUND DESIGN, outils ENGINEERING) | O | AUTO |
+| FIN-NR | Sur l'état final : CI de production SUCCESS (build, cœur sous RTSan, wrapper, hôte, pluginval rigueur 10, paquets) ; barrière de preuves macOS PASS ; `tests/known_failures.txt` inchangé depuis `73b633b` ; `tests/expected_results.txt` : ajouts seulement | O | AUTO |
+| FIN-SCOPE | INT-16 : liste complète des fichiers modifiés depuis `73b633b` publiée ; aucun dans `source/`, `plugin/`, `tests/core/`, listes d'identifiants, `packaging/`, `manual/`, `arch-g4.yml`, `arch-g3.yml` | O | AUTO + AUDIT |
+| FIN-RES | Registre consolidé des réserves ouvertes, chacune affectée à un lot (R2-C à R2-H, ARCH-UI-05) ou à « avant toute distribution » | O | DOC |
+| FIN-VER | DB2-04 : passage à 0.5.0 préparé (fichiers concernés et effets listés), **non appliqué** ; autorisation demandée au propriétaire | O | DOC |
