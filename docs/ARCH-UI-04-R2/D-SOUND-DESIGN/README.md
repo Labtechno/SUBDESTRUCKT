@@ -325,3 +325,17 @@ Validation du propriétaire (2026-11-29, cases à cocher, sur trois captures mac
 
 La marque de plaque en cours et le sélecteur SOLO ne sont plus « proposés » : validés. Non montrés au propriétaire :
 onglets PROCESS et MODULATION (captures disponibles), sélecteur sur une seconde rangée quand la largeur manque.
+
+## D-05 — changements de type et de mode (WS-S02, WS-S05) — protocole de constat enregistré avant mesure
+
+Lecture du code avant mesure : `ParamPanel::setGroups` détruit et recrée **toutes** les commandes d'un panneau dès que
+sa liste de paramètres change (changement de type de filtre, de destruction, de transformation Z, de mode). À mesurer,
+sans rien corriger :
+
+| ID | Mesure | Nature |
+|---|---|---|
+| SD-TYPE | Trois colonnes, 1 440 × 900. Pour chaque commande de choix ou d'interrupteur visible dans chaque onglet et sous-contexte de SOUND DESIGN, changement de valeur par le chemin utilisateur (`userSet`), puis retour : nombre de commandes détruites, la commande modifiée est-elle elle-même détruite, le focus clavier posé sur elle est-il conservé, sa position change-t-elle. Table : `d05/sd-type-<plateforme>.csv` | Constat, AUTO |
+| SD-TYPE-GEST | Distribution JUCE réelle : glisser d'une commande rotative d'un panneau pendant que l'hôte change le type de ce panneau (automation) : la commande survit-elle, le geste est-il poursuivi ou coupé, la disposition change-t-elle pendant le geste | Constat, AUTO |
+
+Exigences visées ensuite (critères à enregistrer avant correction) : WS-S02 (aucune redistribution pendant un geste,
+commande sous le pointeur en place), WS-S05 (panneaux persistants, pas de recréation pendant l'interaction).
