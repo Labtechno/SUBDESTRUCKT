@@ -85,27 +85,26 @@ figurent pas dans l'inventaire de télémétrie ; leur source est vérifiée par
 ## 6. Libellés nouveaux (proposés, non validés)
 
 `NO DATA`, `SIGNAL`, `SILENCE`, la clé `Output` et les motifs `no audio block processed` / `audio processing stopped`
-ne sont pas dans le référentiel validé. Ils sont soumis au propriétaire : [DB2-15](../B2-DECISIONS-PENDING.md).
+ne figuraient pas dans le référentiel. **Validés par le propriétaire le 2026-11-29** ([DB2-15](../B2-DECISIONS-PENDING.md) = A),
+avec le seuil de 1 s et la correction EC-33.
 
 ## 7. Limites et réserves
 
 - **Crête échantillonnée** : la crête publiée est le maximum du dernier bloc, lu 30 fois par seconde ; la crête d'un bloc
   tombé entre deux lectures n'est pas vue (limite du moteur 0.4.1, classe A). L'infobulle de PEAK le dit.
 - **Seuil de 1 s** : un hôte qui enverrait des blocs à moins de 1 par seconde serait vu comme arrêté. Aucun cas connu ;
-  le seuil fait partie de DB2-15.
-- **Jugement visuel** : CD-03 (aucun effet CRT) et la lisibilité des trois états (TEL-05) restent à juger par le
-  propriétaire sur les captures `tel-1-before-first-block.png`, `tel-2-live.png` et `tel-3-processing-stopped.png`
-  (évidence macOS, dossier PB du run).
+  seuil validé (DB2-15 = A).
+- **Jugement visuel** : CD-03 (aucun effet CRT) et la lisibilité des trois états (TEL-05), jugés par le propriétaire sur
+  les captures `tel-1-before-first-block.png`, `tel-2-live.png` et `tel-3-processing-stopped.png` du run 28 : acceptés.
 - **EC-33** : le texte de source de l'ordre Z modifie une traduction M-1 validée ; la correction porte sur le contenu (la
-  donnée est calculée par l'interface, le moteur est 0.4.1), pas sur la traduction. À confirmer par le propriétaire.
+  donnée est calculée par l'interface, le moteur est 0.4.1), pas sur la traduction. Confirmée (DB2-15 = A).
 
-## 8. Verdict proposé
+## 8. Verdict (2026-11-29, « go » du propriétaire)
 
-**GO technique avec réserves**, sous décision du propriétaire :
+**B2-06 clos : GO technique avec réserves.**
 
-- DB2-15 : libellés des états (NO DATA, SIGNAL, SILENCE, Output, motifs), seuil de 1 s, correction EC-33 ;
-- jugement visuel de CD-03 et de la lisibilité des trois états sur les captures du run 28
-  ([PB/runs/macos/run28-50176d8](../PB/runs/macos/run28-50176d8)) ;
-- GS-01 : vigilance B2-07 (non reproductible sur VM).
-
-B2-06 n'est pas clos tant que le propriétaire n'a pas donné son « go ».
+- DB2-15 = A : libellés des états, seuil de 1 s et correction EC-33 validés ;
+- captures du run 28 acceptées ([PB/runs/macos/run28-50176d8](../PB/runs/macos/run28-50176d8)) : CD-03 et lisibilité
+  des trois états (TEL-05) ;
+- réserve : GS-01 (ENG-5@150, non reproductible sur VM), vigilance en B2-07 sur M3 ; limite de la crête échantillonnée
+  (§7), propre au moteur 0.4.1.

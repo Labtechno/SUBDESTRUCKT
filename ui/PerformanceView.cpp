@@ -388,7 +388,7 @@ class PerformanceView : public SpaceView {
       a.rows.push_back({"Source", engineText(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))), 1, -1, {}});
       a.rows.push_back({transportKey, juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) + renderState, 1, -1, {}});
       // TEL-05 (B2-06) : la sortie est une troisième ligne, déduite de la seule crête mesurée (jamais du transport ni de
-      // l'autorisation) ; sans bloc traité : indisponible (libellés proposés, DB2-15)
+      // l'autorisation) ; sans bloc traité : indisponible (libellés validés, DB2-15 = A)
       a.rows.push_back({"Output", outputState(), 0, -1, {}});
       auto_.setData(std::move(a));
     }

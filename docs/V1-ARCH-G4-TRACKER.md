@@ -378,7 +378,8 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-29 | **B2-05 clos : GO technique avec réserves** (« go » du propriétaire) ; 164 traductions du moteur confirmées (EC-29 clos) | 7786a26 | documentaire |
 | 2026-11-29 | B2-06 : critères d'acceptation enregistrés avant mesure (TEL-INV, TEL-AVAIL, TEL-SRC, TEL-STATES, TEL-PEAK, TEL-CD) | 819c042 | CI de production 92 SUCCESS |
 | 2026-11-29 | **B2-06** : NO DATA explicite pour les mesures sans bloc audio (`TelemetryWatch`), ligne Output (TEL-05), crête de la barre rouge seulement au-delà de 0 dBFS (EC-32), source de l'ordre Z (EC-33), inventaire de 52 lectures (INV-11) | 50176d8 | CI de production 93 SUCCESS ; preuves 28 SUCCESS (118 critères, TEL-* PASS) ; laboratoire 29 SUCCESS |
-| 2026-11-29 | B2-06 : rapport, registre (EC-32 à EC-34), DB2-15 soumise ; GO technique avec réserves proposé | (ce commit) | documentaire |
+| 2026-11-29 | B2-06 : rapport, registre (EC-32 à EC-34), DB2-15 soumise ; GO technique avec réserves proposé | 44544f1 | CI de production 94 SUCCESS |
+| 2026-11-29 | **B2-06 clos : GO technique avec réserves** (« go » du propriétaire) ; DB2-15 = A (libellés NO DATA, SIGNAL, SILENCE, Output ; seuil 1 s ; EC-33) | (ce commit) | documentaire et commentaires du code |
 
 ## 6. État de reprise et prochaine action
 Seule synthèse opérationnelle à jour (2026-11-29, B2-05 clos ; B2-06 en cours). Les paragraphes antérieurs de ce suivi sont
@@ -399,7 +400,7 @@ s'est arrêtée à `080364b`, dépôt propre. Avant chaque écriture : HEAD dist
 | **R2-B2-03** | **GO technique avec réserves** (2026-11-28). Code final `b5552a5` : CI de production 74 SUCCESS ; barrière macOS PASS, 100 critères, AUT-02 connu ; VIS-01 macOS 0 DIFFÉRENTE sur 84 cas, dont 12 HUD « structure identique ». CL-01 à CL-09 satisfaits, CL-08 par DB2-12 |
 | **R2-B2-04** | **Clos : GO technique avec réserves** (2026-11-29 ; [rapport de clôture](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-CLOSURE-REPORT.md)). Étapes : P1 (`aac1d8a`), P2/P3 (`38f1c76`), formats D-5 (`c52b97b`), M-1 (`098c4b9`, corrigé par `880df7b`, complément de 80 littéraux confirmé), mesure CE-B2-09 (`7fc7d6d`), DB2-13 = A (listes Z à 180 px). 2 204 occurrences appliquées sur 2 214 (10 sans élément, EC-27) ; couverture R1 7 638 / 10 816 ([rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md)). Réserves : GS-01 (DB2-14 = A), GS-02 et GS-06 (vigilance, M3), EC-29 (B2-05), EC-30 et blocages résiduels (R2-C à R2-E) |
 | **R2-B2-05** | **Clos : GO technique avec réserves** (2026-11-29 ; [rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-05/B2-05-REPORT.md)) : AX-01 (703 / 703), AX-03, AX-MENU, NX-08, RS-01, ENG-TEXT, MICRO-COLON PASS sous macOS ; réserves : VoiceOver en recette, EC-31 |
-| **R2-B2-06** | **GO technique avec réserves proposé**, en attente du propriétaire ([rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-06/B2-06-REPORT.md)) : TEL-INV, TEL-AVAIL, TEL-SRC, TEL-STATES, TEL-PEAK, TEL-CD PASS sous macOS ; DB2-15 (libellés des états, EC-33) ; jugement visuel CD-03 / TEL-05 |
+| **R2-B2-06** | **Clos : GO technique avec réserves** (2026-11-29 ; DB2-15 = A ; [rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-06/B2-06-REPORT.md)) : TEL-INV, TEL-AVAIL, TEL-SRC, TEL-STATES, TEL-PEAK, TEL-CD PASS sous macOS ; réserve : GS-01 ENG-5@150 (non reproductible, vigilance B2-07) |
 | R2-B2-07 à 08 | Performances (dont M3), validation finale |
 | R2-C, R2-D, R2-E, R2-F, ARCH-UI-05, ARCH-UI-06 | **Non autorisés** |
 
@@ -426,10 +427,8 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 
 **Prochaines actions**, dans l'ordre :
 
-1. Fait : B2-04 et B2-05 clos (GO technique avec réserves) ; B2-06 réalisé, CI macOS verte.
-2. Propriétaire : DB2-15 (libellés NO DATA, SIGNAL, SILENCE, Output ; seuil de 1 s ; correction EC-33) et « go » de
-   clôture de B2-06 (captures du run 28).
-3. Ensuite B2-07 (performances, dont M3 : GS-01-ABS, GS-02, GS-06 ; vigilance GS-01 ENG-5@150, run 28) et B2-08
+1. Fait : B2-04, B2-05 et B2-06 clos (GO technique avec réserves).
+2. B2-07 (performances, dont M3 : GS-01-ABS, GS-02, GS-06 ; vigilance GS-01 ENG-5@150, run 28) et B2-08
    (validation finale).
 
 **Actions du propriétaire** (suggestions, sans urgence) :

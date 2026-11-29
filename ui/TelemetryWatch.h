@@ -48,7 +48,7 @@ class TelemetryWatch {
   int idle_ = -1;  // -1 : jamais publié ; sinon lectures consécutives sans bloc
 };
 
-// textes d'état (B2-06) : PROPOSÉS, hors référentiel validé (validation du propriétaire en attente, DB2-15)
+// textes d'état (B2-06) : validés par le propriétaire (DB2-15 = A, 2026-11-29), hors table générée du référentiel
 inline const char* kTelNoData = "NO DATA";
 inline const char* kTelNoBlock = "no audio block processed";
 inline const char* kTelStopped = "audio processing stopped";

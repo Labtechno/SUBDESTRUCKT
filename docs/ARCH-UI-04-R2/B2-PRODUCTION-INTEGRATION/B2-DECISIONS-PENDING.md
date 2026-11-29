@@ -294,7 +294,12 @@ et la borne absolue de B2-07 le contrôle.
 **Décision attendue.** Maintenir l'option B avec une réserve GS-01 sur ENG-8 et ENG-0 jusqu'à R2-E (A), rendre ENG-8 en
 texte 0.4.1 (B), ou alléger le HUD Diagnostic (C) ?
 
-## DB2-15 — Libellés des états de télémétrie et correction de la source de l'ordre Z (B2-06) : **EN ATTENTE**
+## DB2-15 — Libellés des états de télémétrie et correction de la source de l'ordre Z (B2-06) : **VALIDÉ, option A** (2026-11-29)
+
+Décision du propriétaire (« go », 2026-11-29, 07 h 25) : les textes proposés, le seuil de 1 s et la correction EC-33 sont
+validés ; les captures du run 28 sont acceptées (CD-03, TEL-05). B2-06 est clos. Les textes restent définis dans le code
+(`ui/TelemetryWatch.h`, ligne Output de `ui/PerformanceView.cpp`), hors table générée du référentiel. Le dossier soumis
+est conservé ci-dessous.
 
 **Constat.** B2-06 affiche des états qui n'existaient pas : une mesure indisponible et l'état de la sortie (TEL-05).
 Leurs textes ne sont pas dans le référentiel validé. Ils sont appliqués comme propositions, sans être présentés comme
