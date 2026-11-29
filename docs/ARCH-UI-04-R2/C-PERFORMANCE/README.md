@@ -91,8 +91,12 @@ macOS (preuves run 34, `ffedce2`) : CORE-11 PASS, PB-02a NON REPRODUIT, PT-01 PA
 information) : GS-02, GS-03, GS-05, GS-06 PASS ; GS-01 ÉCHEC v3 sur **ENG-1@100 : ×1,88 aux deux alternances (garanti ×1,65)**, ainsi que
 ENG-8@100 (×1,71, couvert par DB2-14). ENG-1 (matrice de modulation) n'est pas modifiée par R2-C et n'est pas couverte
 par la réserve DB2-14 ; elle revient en tête depuis B2-05 (×1,94 au run 26, ×1,66 non concluant en cinq alternances au
-run 30, ×1,53 au run 31). Deux alternances ne suffisent pas à conclure (CE-B2-10) : **campagne en cinq alternances
-lancée** ; si le dépassement est reproductible, il ouvre un écart et un arbitrage (DB2-12, clause A-1).
+run 30, ×1,53 au run 31). Deux alternances ne suffisent pas à conclure (CE-B2-10).
+
+**Campagne en cinq alternances (run 35, `3e065c0`)** : GS-01 **NON CONCLUANT**, aucun dépassement reproductible sur 42
+séries. ENG-1 : ×1,48 à 75 % (garanti ×1,22), ×1,38 à 150 % ; ENG-8@100 ×1,65 (garanti ×1,16, réserve DB2-14). GS-06 :
+NON CONCLUANT également (redimensionnement 1 080 × 700 ×1,55, garanti ×1,08 ; glisser d'un NEXUS ×1,55, garanti ×0,79). Pas de nouvel écart ni d'arbitrage. Constat conservé : ENG-1 est durablement 1,2 à 1,5 fois plus lente que la
+référence, près du seuil ; à surveiller en R2-E (matrice de modulation) et à mesurer sur machine physique (EC-35).
 
 Décisions demandées au propriétaire avant C-03 : seuils de disposition (OD-04), libellés d'axe en COMPACT, seuils
 candidats du lot (CORE-04, CORE-05, WS-P07, WS-P13, CORE-09), Inspector en tiroir en PERFORMANCE (OD-05).
@@ -138,3 +142,11 @@ seul ; aucun écran de production ne l'utilise tant que la capture n'est pas val
 | FIELD-AX | Rôle slider, titre accessible = nom hôte du registre, valeur accessible = texte affiché (format D-5) | O | AUTO |
 | FIELD-FIT | Les trois libellés d'axe validés (`X · WT→FM`, `Y · FM→WT`, `Z · CROSS LVL`) et les valeurs extrêmes tiennent sans troncature dans la ligne numérique COMPACT (tiers de 528 px, 24 px de haut) et dans le bandeau CROSS (44 px) | O | AUTO |
 | FIELD-CAP | Planche de capture produite (états : repos, survol, focus, appui, saisie, modulé, désactivé ; mises en page LINE et STACK) pour la validation du propriétaire | O | AUTO + SUBJ |
+
+### C-03a — résultats (Linux)
+
+FIELD-01, FIELD-AX, FIELD-FIT et FIELD-CAP PASS ; barrière PASS (125 critères, seul échec AUT-02 connu). Planche :
+[value-field/value-field-proposed-linux.png](value-field/value-field-proposed-linux.png). Largeur minimale LINE du libellé
+le plus long (`Z · CROSS LVL`) : 146 px pour 176 disponibles. Limites déclarées : pas de molette, pas de menu contextuel
+(MIDI Learn et Inspect restent sur le pad, le canal Z et l'Inspector). **Intégration suspendue à la validation de la
+capture par le propriétaire.**

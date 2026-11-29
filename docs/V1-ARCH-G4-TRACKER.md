@@ -393,7 +393,9 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-29 | **R2-C ouvert** (« go » du propriétaire) : plan, critères CORE-11 et PT-01 enregistrés avant mesure | 6fc8468 | documentaire |
 | 2026-11-29 | **R2-C C-01** : PB-02a corrigé (gestes du Core refermés à la destruction et au masquage, CORE-11) | 03a4cc3 | preuves 34 : CORE-11 PASS, PB-02a NON REPRODUIT |
 | 2026-11-29 | **R2-C C-02** : PT-01, prototype géométrique des dispositions (non câblé) ; 960 × 640 : COMPACT sans défilement, pad 306 px | ffedce2 | preuves 34 : PT-01 PASS, mesures macOS = Linux ; barrière PASS (121 critères) |
-| 2026-11-29 | Décisions du propriétaire : **OD-04** (seuils PT-01), libellés d'axe en COMPACT, **OD-05** en PERFORMANCE (tiroir), CORE-04, WS-P07, WS-P13, CORE-09 ; critères de C-03 enregistrés | (ce commit) | documentaire |
+| 2026-11-29 | Décisions du propriétaire : **OD-04** (seuils PT-01), libellés d'axe en COMPACT, **OD-05** en PERFORMANCE (tiroir), CORE-04, WS-P07, WS-P13, CORE-09 ; critères de C-03 enregistrés | 24c74dc | documentaire |
+| 2026-11-29 | Campagne GC-01 en cinq alternances (ENG-1) : GS-01 et GS-06 NON CONCLUANTS, aucun dépassement reproductible | 3e065c0 | preuves 35 SUCCESS |
+| 2026-11-29 | **R2-C C-03a** : VALUE FIELD proposé (case de valeur pour la ligne numérique du Core), composant seul, non intégré ; décision du propriétaire : le créer et le montrer sur capture | 2f5bbc7 | local : FIELD-01, FIELD-AX, FIELD-FIT, FIELD-CAP PASS |
 
 ## 6. État de reprise et prochaine action
 Seule synthèse opérationnelle à jour (2026-11-29, B2-05 clos ; B2-06 en cours). Les paragraphes antérieurs de ce suivi sont
@@ -447,8 +449,8 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 3. Fait : B2-07 clos avec réserves (DB2-16 : pas de M3).
 4. Fait : B2-08 ; **R2-B2 clos** (GO technique avec réserves) ; version 0.5.0.
 5. **R2-C (PERFORMANCE) en cours** ([plan](ARCH-UI-04-R2/C-PERFORMANCE/README.md)) : C-01 (PB-02a) et C-02 (PT-01) faits,
-   décisions du propriétaire prises (OD-04, OD-05 en PERFORMANCE). **Prochaine étape : C-03** (composition en miroir
-   câblée dans `PerformanceView`, critères enregistrés). À suivre : campagne GC-01 sur ENG-1 (run 35). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
+   décisions du propriétaire prises (OD-04, OD-05 en PERFORMANCE). **En attente du propriétaire : validation de la capture du VALUE FIELD**
+   (`C-PERFORMANCE/value-field/`). Ensuite C-03 (composition en miroir câblée dans `PerformanceView`, critères enregistrés). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).
 
