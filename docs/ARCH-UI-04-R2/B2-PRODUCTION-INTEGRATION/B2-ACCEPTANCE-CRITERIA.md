@@ -194,3 +194,20 @@ qui est l'état réel du moteur.
 
 Libellés nouveaux (états d'indisponibilité et de sortie) : hors du référentiel validé ; proposés en B2-06 et soumis à la
 validation du propriétaire, sans être présentés comme validés.
+
+## Addendum B2-07 : performances (2026-11-29, enregistré avant mesure)
+
+Périmètre : [B2-00-DOSSIER.md](B2-00-DOSSIER.md) (B2-07 : mesures GC-01 au point 4 du protocole, rapport de
+performances), seuils définitifs GS-01 à GS-07 ([B2-00-ADDENDUM.md](B2-00-ADDENDUM.md) §4), CE-B2-06, CE-B2-07,
+CE-B2-10, clause A-2 de DB2-12 (GS-01-ABS), DB2-14, INT-11 et INT-13 (partie physique). Seuils inchangés. Le banc reste
+la version v3 (`tests/perf/Gc01Bench.cpp`) et la référence logicielle `0517426` reste figée : CE-B2-07 autorise un
+thread audio temps réel, mais tout changement de banc impose une nouvelle méthodologie complète ; il n'est pas fait en
+B2-07 (la VM ne certifie pas, la mesure qui certifie est celle du M3).
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| PERF-FINAL | Campagne VM de l'état final (code de B2-06, banc v3) en cinq alternances (CE-B2-10) : statuts GS-01 à GS-07 publiés, verdicts v3 et appariement ; aucun dépassement **reproductible** de GS-01 hors réserve DB2-14 (ENG-0, ENG-3, ENG-8), ni de GS-06 ; sinon analyse par famille et décision du propriétaire. Les statuts VM restent comparatifs (aucun reclassement en PASS au motif de la VM) | O | AUTO (VM) |
+| PERF-KIT | Kit M3 fourni (`tools/m3/`) : un script reproduit sur la machine du propriétaire la méthode de la CI (même banc, référence `0517426`, contrôle A/A sur la machine, cinq alternances, outils v3) et évalue les parties absolues : GS-01-ABS (ENG-0, ENG-3, ENG-8 à 75, 100 et 150 %, médiane ≤ 33 ms), GS-02 (p95 ≤ 11,1 ms), GS-06 (p95 ≤ 16,7 ms) ; il produit une archive unique ; essai à blanc réussi sous Linux | O | AUTO (essai) |
+| PERF-M3 | Exécution du kit sur un M3 de base physique (DB2-01) : GS-01 à GS-07 relatifs et parties absolues | O | PHYS (NON EXÉCUTÉ tant que l'archive n'est pas fournie) |
+| PERF-ROB | CE-B2-06 : chaque point (contention entre threads, timers résiduels, rappels asynchrones, ressources graphiques persistantes, synchronisations, allocations, destruction de l'éditeur, instances multiples, réouvertures répétées) est relié à une preuve automatique existante ou nouvelle ; un point sans preuve est déclaré NON CONCLUANT | O | AUTO + AUDIT |
+| RECETTE-PHYS | Liste de recette physique fournie (Reason 14 : charge CPU éditeur ouvert puis fermé, fluidité perçue, Retina 75 / 100 / 150 %, PANIC et sauvegarde / restauration pour INT-11 et INT-13, VoiceOver pour EC-11) | O | PHYS |
