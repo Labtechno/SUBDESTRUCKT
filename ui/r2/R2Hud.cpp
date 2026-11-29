@@ -185,9 +185,10 @@ void paintHud(juce::Graphics& g, const HudView& hv) {
     auto v = juce::Rectangle<float>(in.getX() + 48.0f, in.getY(), x - in.getX() - 52.0f, in.getHeight());
     g.setFont(labelFont(10.0f));
     g.setColour(t::textDim);
-    g.drawText(hv.data.unit, v.removeFromRight(30.0f), juce::Justification::centredLeft, false);
+    if (hv.data.unit.isNotEmpty()) g.drawText(hv.data.unit, v.removeFromRight(30.0f), juce::Justification::centredLeft, false);  // sans unité (NO DATA) : la valeur prend la place
     g.setFont(valueFont(17.0f, true));
-    g.setColour(hv.data.alert ? t::alert : (hv.data.measure ? tok2::measure : t::text));
+    // B2-06 : une mesure indisponible est un état, pas une mesure (même règle que r1Numeric)
+    g.setColour(hv.data.unavailable.isNotEmpty() ? t::textDim : (hv.data.alert ? t::alert : (hv.data.measure ? tok2::measure : t::text)));
     g.drawText(hv.data.value, v, juce::Justification::centredRight, false);
     return;
   }
@@ -219,6 +220,15 @@ void paintHud(juce::Graphics& g, const HudView& hv) {
     case HudVariant::Autonomy:
     case HudVariant::Diagnostic: r1Rows(g, hv, hudRowsLayout(hv.local, hv.data)); break;
   }
+}
+
+float hudBarValueWidth(juce::Rectangle<int> local, const DisplayData& d) {
+  // même calcul que la branche « afficheur de barre » de paintHud : titre 48, pastilles à droite, unité 30
+  const auto in = local.toFloat().reduced(1.0f).reduced(4.0f).reduced(11.0f, 8.0f);
+  float x = in.getRight();
+  if (d.demo) x -= chipWidth({"DEMO", t::warn, 3}) + 4.0f;
+  x -= chipWidth(d.measure ? Chip{"MEAS", tok2::measure, 2} : Chip{"BASE", t::text, 0});
+  return x - in.getX() - 52.0f - (d.unit.isNotEmpty() ? 30.0f : 0.0f);
 }
 
 HudRowsLayout hudRowsLayout(juce::Rectangle<int> local, const DisplayData& d) {

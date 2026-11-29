@@ -41,7 +41,11 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   UiContext& context() { return ctx_; }
   juce::Component& panicButton() { return panic_; }
   juce::Component& barComponent() { return bar_; }
-  juce::Label& peakLabel() { return meter_; }  // crête de la barre (tests B2-06, couverture)
+  HudDisplay& peakDisplay() { return peak_; }          // crête de la barre : Cybernetic HUD Numeric compact (C-04, EC-25)
+  HudDisplay& autonomyDisplay() { return autoHud_; }  // état d'autonomie de la barre (C-04, rang 3)
+  juce::Component& authorizeButton() { return authorize_; }
+  juce::Label& statusLabel() { return status_; }
+  juce::Rectangle<int> brandBox() const { return brandBox_; }  // marque (rangée 1), vide si la place manque
   juce::Component* currentView();
   juce::Viewport& viewport() { return vps_[space_]; }
   InspectorPanel& inspector() { return *inspector_; }
@@ -56,6 +60,7 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   void timerCallback() override;
   void refreshBar();
   void layoutBar();
+  void refreshAutonomyDisplay();
   void layoutContent();
   SubdestrucktProcessor& proc_;
   SymbioticLook look_;
@@ -67,7 +72,13 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
       save_{nomenclatureText("bar.save", nomen::kOut, "Enregistrer"), tok::text}, undo_{nomenclatureText("bar.undo", nomen::kOut, "Undo"), tok::text},
       redo_{nomenclatureText("bar.redo", nomen::kOut, "Redo"), tok::text}, authorize_{nomenclatureText("bar.authorize", nomen::kOut, "Autoriser"), tok::warn}, inspectorBtn_{nomenclatureText("bar.inspector", nomen::kOut, "Inspector"), tok::mod},
       panic_{nomenclatureText("bar.panic", nomen::kOut, "PANIC"), tok::alert, true};
-  juce::Label preset_, status_, meter_;
+  juce::Label preset_, status_;
+  // R2-C (C-04) : crête en afficheur HUD compact (MEAS) et état d'autonomie (une ligne d'état en lecture compacte)
+  HudDisplay peak_{sbd::r2::HudVariant::Numeric, sbd::r2::Domain::Neutral}, autoHud_{sbd::r2::HudVariant::Autonomy, sbd::r2::Domain::Neutral};
+  juce::String autoFull_, autoShort_;  // texte d'état complet (avec ARMED n) et court
+  int autoLed_ = 0;
+  bool autoWarn_ = false, autoFullShown_ = true;
+  juce::Rectangle<int> brandBox_;
   TabStrip spaces_{tok::cross};
   juce::ComboBox quality_, zoom_;
   NeuralCell drone_;
@@ -78,7 +89,7 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   juce::Viewport vps_[3];
   std::unique_ptr<SpaceView> views_[3];
   std::unique_ptr<InspectorPanel> inspector_;
-  int space_ = 0, barH_ = tok::barH;
+  int space_ = 0, barH_ = tok::barRowsH;
   float zoomF_ = 1.0f;
   bool inspectorOpen_ = true;
   int presetIndex_ = 0, ticks_ = 0;

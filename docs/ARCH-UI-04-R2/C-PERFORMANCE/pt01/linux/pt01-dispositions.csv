@@ -47,27 +47,27 @@ fenetre;zoom;inspector;canvas_logique;seuils;disposition;defilement;pad_px_logiq
 1440x900;150;ferme;960x545;PT-01;CONSTRAINED;oui;300;450;NEXUS S;omis;omis;visible;visible;valide
 1440x900;150;ancre;760x545;spec 2.4;CONSTRAINED;oui;293;440;NEXUS S;omis;omis;visible;visible;valide
 1440x900;150;ancre;760x545;PT-01;CONSTRAINED;oui;300;450;NEXUS S;omis;omis;visible;visible;valide
-1920x1200;75;ferme;2560x1541;spec 2.4;WIDE;non;1215;911;NEXUS XL;oui;oui;visible;visible;valide
-1920x1200;75;ferme;2560x1541;PT-01;WIDE;non;1215;911;NEXUS XL;oui;oui;visible;visible;valide
-1920x1200;75;ancre;2160x1541;spec 2.4;WIDE;non;1160;870;NEXUS XL;oui;oui;visible;visible;valide
-1920x1200;75;ancre;2160x1541;PT-01;WIDE;non;1160;870;NEXUS XL;oui;oui;visible;visible;valide
-1920x1200;100;ferme;1920x1156;spec 2.4;WIDE;non;830;830;NEXUS XL;oui;oui;visible;visible;valide
-1920x1200;100;ferme;1920x1156;PT-01;WIDE;non;830;830;NEXUS XL;oui;oui;visible;visible;valide
-1920x1200;100;ancre;1620x1156;spec 2.4;WIDE;non;620;620;NEXUS XL;oui;oui;visible;visible;valide
-1920x1200;100;ancre;1620x1156;PT-01;WIDE;non;620;620;NEXUS XL;oui;oui;visible;visible;valide
-1920x1200;150;ferme;1280x770;spec 2.4;COMPACT;non;518;777;NEXUS S;omis;omis;visible;visible;valide
-1920x1200;150;ferme;1280x770;PT-01;STANDARD;non;444;666;NEXUS S;oui;oui;visible;visible;valide
-1920x1200;150;ancre;1080x770;spec 2.4;COMPACT;non;518;777;NEXUS S;omis;omis;visible;visible;valide
-1920x1200;150;ancre;1080x770;PT-01;COMPACT;non;518;777;NEXUS S;omis;omis;visible;visible;valide
-2560x1600;75;ferme;3413x2074;spec 2.4;WIDE;non;1748;1311;NEXUS XL;oui;oui;visible;visible;valide
-2560x1600;75;ferme;3413x2074;PT-01;WIDE;non;1748;1311;NEXUS XL;oui;oui;visible;visible;valide
-2560x1600;75;ancre;3013x2074;spec 2.4;WIDE;non;1748;1311;NEXUS XL;oui;oui;visible;visible;valide
-2560x1600;75;ancre;3013x2074;PT-01;WIDE;non;1748;1311;NEXUS XL;oui;oui;visible;visible;valide
-2560x1600;100;ferme;2560x1556;spec 2.4;WIDE;non;1230;1230;NEXUS XL;oui;oui;visible;visible;valide
-2560x1600;100;ferme;2560x1556;PT-01;WIDE;non;1230;1230;NEXUS XL;oui;oui;visible;visible;valide
-2560x1600;100;ancre;2260x1556;spec 2.4;WIDE;non;1230;1230;NEXUS XL;oui;oui;visible;visible;valide
-2560x1600;100;ancre;2260x1556;PT-01;WIDE;non;1230;1230;NEXUS XL;oui;oui;visible;visible;valide
-2560x1600;150;ferme;1706x1037;spec 2.4;WIDE;non;706;1059;NEXUS XL;oui;oui;visible;visible;valide
-2560x1600;150;ferme;1706x1037;PT-01;WIDE;non;706;1059;NEXUS XL;oui;oui;visible;visible;valide
-2560x1600;150;ancre;1506x1037;spec 2.4;WIDE;non;506;759;NEXUS XL;oui;oui;visible;visible;valide
-2560x1600;150;ancre;1506x1037;PT-01;WIDE;non;506;759;NEXUS XL;oui;oui;visible;visible;valide
+1920x1200;75;ferme;2560x1490;spec 2.4;WIDE;non;1164;873;NEXUS XL;oui;oui;visible;visible;valide
+1920x1200;75;ferme;2560x1490;PT-01;WIDE;non;1164;873;NEXUS XL;oui;oui;visible;visible;valide
+1920x1200;75;ancre;2160x1490;spec 2.4;WIDE;non;1160;870;NEXUS XL;oui;oui;visible;visible;valide
+1920x1200;75;ancre;2160x1490;PT-01;WIDE;non;1160;870;NEXUS XL;oui;oui;visible;visible;valide
+1920x1200;100;ferme;1920x1118;spec 2.4;WIDE;non;792;792;NEXUS XL;oui;oui;visible;visible;valide
+1920x1200;100;ferme;1920x1118;PT-01;WIDE;non;792;792;NEXUS XL;oui;oui;visible;visible;valide
+1920x1200;100;ancre;1620x1118;spec 2.4;WIDE;non;620;620;NEXUS XL;oui;oui;visible;visible;valide
+1920x1200;100;ancre;1620x1118;PT-01;WIDE;non;620;620;NEXUS XL;oui;oui;visible;visible;valide
+1920x1200;150;ferme;1280x745;spec 2.4;COMPACT;non;493;740;NEXUS S;omis;omis;visible;visible;valide
+1920x1200;150;ferme;1280x745;PT-01;STANDARD;non;419;629;NEXUS S;oui;oui;visible;visible;valide
+1920x1200;150;ancre;1080x745;spec 2.4;COMPACT;non;493;740;NEXUS S;omis;omis;visible;visible;valide
+1920x1200;150;ancre;1080x745;PT-01;COMPACT;non;493;740;NEXUS S;omis;omis;visible;visible;valide
+2560x1600;75;ferme;3413x2024;spec 2.4;WIDE;non;1698;1274;NEXUS XL;oui;oui;visible;visible;valide
+2560x1600;75;ferme;3413x2024;PT-01;WIDE;non;1698;1274;NEXUS XL;oui;oui;visible;visible;valide
+2560x1600;75;ancre;3013x2024;spec 2.4;WIDE;non;1698;1274;NEXUS XL;oui;oui;visible;visible;valide
+2560x1600;75;ancre;3013x2024;PT-01;WIDE;non;1698;1274;NEXUS XL;oui;oui;visible;visible;valide
+2560x1600;100;ferme;2560x1518;spec 2.4;WIDE;non;1192;1192;NEXUS XL;oui;oui;visible;visible;valide
+2560x1600;100;ferme;2560x1518;PT-01;WIDE;non;1192;1192;NEXUS XL;oui;oui;visible;visible;valide
+2560x1600;100;ancre;2260x1518;spec 2.4;WIDE;non;1192;1192;NEXUS XL;oui;oui;visible;visible;valide
+2560x1600;100;ancre;2260x1518;PT-01;WIDE;non;1192;1192;NEXUS XL;oui;oui;visible;visible;valide
+2560x1600;150;ferme;1706x1012;spec 2.4;WIDE;non;686;1029;NEXUS XL;oui;oui;visible;visible;valide
+2560x1600;150;ferme;1706x1012;PT-01;WIDE;non;686;1029;NEXUS XL;oui;oui;visible;visible;valide
+2560x1600;150;ancre;1506x1012;spec 2.4;WIDE;non;506;759;NEXUS XL;oui;oui;visible;visible;valide
+2560x1600;150;ancre;1506x1012;PT-01;WIDE;non;506;759;NEXUS XL;oui;oui;visible;visible;valide

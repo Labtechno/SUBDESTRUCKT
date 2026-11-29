@@ -1083,3 +1083,353 @@ void testR2CPerformanceView() {
     }
   }
 }
+
+// ================================================================ C-04 : barre globale sur deux rangées
+// Critères enregistrés avant mesure (C-PERFORMANCE/README.md, « C-04 ») : BAR-01, BAR-R1, EC-25, WS-P13, WS-P15, BAR-AUTO.
+namespace {
+
+std::vector<juce::Component*> barParts(MainEditor& m) {
+  std::vector<juce::Component*> v;
+  for (auto* c : m.barComponent().getChildren())
+    if (c->isVisible() && !c->getBounds().isEmpty()) v.push_back(c);
+  return v;
+}
+
+void loadSuspended(PerfRig& rig) {  // un module armé et le Drone configuré, restaurés sans autorisation : exécution suspendue
+  rig.setParam(ParamId::FltWtType, 1.0f);
+  rig.setParam(ParamId::FltWtArm, 1.0f);
+  rig.p->setDroneRestore(true);
+  rig.p->setDrone(true);
+  juce::MemoryBlock blob;
+  rig.p->getStateInformation(blob);
+  rig.p->setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
+  rig.blocks(4);
+  rig.ticks(4);
+}
+
+}  // namespace
+
+void testR2CBar() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-04, barre globale sur deux rangees]\n");
+  static const char* ids[] = {"BAR-01", "BAR-R1", "EC-25", "WS-P13", "WS-P15", "BAR-AUTO"};
+  const juce::Point<int> sizes[] = {{960, 640}, {1080, 700}, {1280, 812}, {1440, 900}, {1920, 1200}, {2560, 1600}};
+
+  // ---- EC-25 (banc neuf : aucun bloc audio traité au départ)
+  {
+    PerfRig rig;
+    if (!rig.ok()) {
+      for (const char* id : ids) tk::result(id, false, "editeur indisponible");
+      return;
+    }
+    auto* m = rig.m;
+    auto& pk = m->peakDisplay();
+    auto& t = rig.p->telemetry();
+    rig.configure(960, 640, 100, false);
+    const bool hud = pk.variant() == sbd::r2::HudVariant::Numeric && pk.isShowing() && pk.getHeight() >= 44 && pk.getHeight() < 70 && !pk.flatMount();
+    const bool na0 = pk.data().value == juce::String(kTelNoData) && pk.data().unavailable.isNotEmpty() && !pk.data().alert && pk.data().measure;
+    rig.blocks(4);
+    rig.ticks(2);
+    const auto setPeak = [&](float v) {
+      rig.blocks(1);
+      t.peakL.store(v);
+      t.peakR.store(v);
+      m->refreshNow();
+    };
+    setPeak(0.5f);
+    const bool live = pk.data().unavailable.isEmpty() && pk.data().value == displayDbfs(20.0f * std::log10(0.5f)) && pk.data().unit.isNotEmpty() && !pk.data().alert;
+    setPeak(1.5f);
+    const bool red = pk.data().alert;
+    setPeak(1.0f);
+    const bool zero = !pk.data().alert;  // 0 dBFS exactement : pas rouge
+    // lectures extrêmes dans la zone de valeur du peintre, aux trois largeurs de référence
+    int fitChecks = 0, fitBad = 0, minW = 100000;
+    for (const auto& sz : {juce::Point<int>{960, 640}, juce::Point<int>{1440, 900}, juce::Point<int>{1920, 1200}}) {
+      rig.configure(sz.x, sz.y, 100, false);
+      minW = std::min(minW, pk.getWidth());
+      const auto font = sbd::r2::valueFont(17.0f, true);
+      for (const bool unit : {true, false})
+        for (const auto& text : {displayDbfs(-120.0f), displayDbfs(-119.9f), displayDbfs(6.0f), displayDbfs(-48.3f), juce::String(kTelNoData)}) {
+          if (unit == (text == juce::String(kTelNoData))) continue;  // NO DATA : sans unité ; mesures : avec unité
+          sbd::r2::DisplayData d;
+          d.demo = false;
+          d.measure = true;
+          d.unit = unit ? juce::String("dBFS") : juce::String();
+          ++fitChecks;
+          fitBad += sbd::r2::draw::textWidth(font, text) > sbd::r2::hudBarValueWidth(pk.getLocalBounds(), d) ? 1 : 0;
+        }
+    }
+    const bool ok = hud && na0 && live && red && zero && fitBad == 0 && fitChecks == 15;
+    TK_CHECK(ok);
+    tk::result("EC-25", ok,
+               "crete de la barre : afficheur HUD Numeric compact R1 d'au moins 44 px %d ; NO DATA avant tout bloc %d ; mesure courante avec unite %d ; rouge au-dessus de 0 dBFS %d, "
+               "pas rouge a 0 dBFS %d ; lectures extremes dans la zone de valeur a 960, 1440 et 1920 px : %d verifications, troncatures %d ; largeur minimale %d px",
+               hud ? 1 : 0, na0 ? 1 : 0, live ? 1 : 0, red ? 1 : 0, zero ? 1 : 0, fitChecks, fitBad, minW);
+  }
+
+  PerfRig rig;
+  if (!rig.ok()) return;
+  auto* m = rig.m;
+  rig.blocks(4);
+
+  // ---- BAR-01 : deux rangées, 82 px, à toutes les largeurs et à tous les zooms
+  {
+    int configs = 0, bad = 0;
+    std::string first;
+    for (const auto& sz : sizes)
+      for (int z : {75, 100, 125, 150})
+        for (bool insp : {false, true}) {
+          rig.configure(sz.x, sz.y, z, insp);
+          ++configs;
+          const auto panic = m->panicButton().getBounds();
+          juce::Component* inspBtn = nullptr;
+          for (auto* c : barParts(*m))
+            if (c->getComponentID() == "action:bar.inspector" || (dynamic_cast<ActionCell*>(c) != nullptr && dynamic_cast<ActionCell*>(c)->getClickingTogglesState())) inspBtn = c;
+          const bool two = m->barHeight() == 82 && m->barComponent().getHeight() == 82 && panic.getBottom() <= 47 && inspBtn != nullptr && inspBtn->getY() >= 49 &&
+                           inspBtn->getBottom() <= 82;
+          if (!two) {
+            ++bad;
+            if (first.empty()) first = std::to_string(sz.x) + "x" + std::to_string(sz.y) + "@" + std::to_string(z);
+          }
+        }
+    rig.configure(1440, 900, 100, false);
+    const auto c1440 = m->logicalCanvas();
+    rig.configure(960, 640, 100, false);
+    const auto c960 = m->logicalCanvas();
+    const bool ok = configs == 48 && bad == 0 && c1440 == juce::Point<int>(1440, 818) && c960 == juce::Point<int>(960, 558);
+    TK_CHECK(ok);
+    tk::result("BAR-01", ok, "%d configurations (6 tailles x 4 zooms x Inspector) : barre de 82 px sur deux rangees, ecarts %d%s%s ; canvas logique 1440 x 900 : %d x %d ; 960 x 640 : %d x %d",
+               configs, bad, first.empty() ? "" : " premier ", first.c_str(), c1440.x, c1440.y, c960.x, c960.y);
+  }
+
+  // ---- BAR-R1, WS-P13, WS-P15, BAR-AUTO : états initial puis suspendu
+  int cells = 0, notR1 = 0, cut = 0, overlap = 0, outside = 0, rowBad = 0, undoMin = 100000, redoMin = 100000;
+  int p15 = 0, p15Bad = 0;
+  std::string firstR1, first15;
+  struct AutoSeen {
+    juce::String text;
+    bool shown = false, full = false, authorize = false, suspended = false;
+    int led = -1;
+  };
+  std::map<std::string, AutoSeen> seen;  // "<état>@<largeur>"
+  int autoSpaceBad = 0, autoCountBad = 0, authBad = 0;
+  const auto sweep = [&](const char* stateName) {
+    // BAR-R1 : trois largeurs de référence, trois espaces
+    for (const auto& sz : {juce::Point<int>{960, 640}, juce::Point<int>{1440, 900}, juce::Point<int>{1920, 1200}}) {
+      juce::String autoText0;
+      for (int space = 0; space < 3; ++space) {
+        rig.host->setSize(sz.x, sz.y);
+        m->setSize(sz.x, sz.y);
+        m->setZoomPercent(100);
+        m->setInspectorOpen(false);
+        m->showSpace(space);
+        m->refreshLayout();
+        rig.blocks(1);
+        rig.ticks(2);
+        const std::string cfg = std::string(stateName) + " " + std::to_string(sz.x) + " espace " + std::to_string(space);
+        const auto parts = barParts(*m);
+        for (auto* c : parts) {
+          const auto b = c->getBounds();
+          if (!m->barComponent().getLocalBounds().contains(b)) {
+            ++outside;
+            if (firstR1.empty()) firstR1 = cfg + " hors barre";
+          }
+          bool r1 = true, fits = true, counted = true;
+          if (auto* a = dynamic_cast<ActionCell*>(c)) {
+            r1 = a->r1();
+            fits = a->textFits();
+            if (a->getButtonText() == nomenclatureText("bar.undo", nomen::kOut, "Undo")) undoMin = std::min(undoMin, a->getWidth());
+            if (a->getButtonText() == nomenclatureText("bar.redo", nomen::kOut, "Redo")) redoMin = std::min(redoMin, a->getWidth());
+          } else if (auto* n = dynamic_cast<NeuralCell*>(c)) {
+            r1 = n->r1();
+            fits = n->textFits();
+          } else if (auto* ts = dynamic_cast<TabStrip*>(c)) {
+            r1 = ts->r1();
+            fits = ts->textFits();
+          } else if (auto* h = dynamic_cast<HudDisplay*>(c)) {
+            r1 = !h->flatMount();
+            fits = h->variant() == sbd::r2::HudVariant::Autonomy ? (h->rowsFitWidth() && h->hiddenRows() == 0) : h->getHeight() >= 44;
+          } else if (auto* cb = dynamic_cast<juce::ComboBox*>(c)) {
+            fits = juce::GlyphArrangement::getStringWidth(m->getLookAndFeel().getComboBoxFont(*cb), cb->getText()) <= static_cast<float>(cb->getWidth() - 30);
+          } else {
+            counted = false;  // nom du préréglage et message d'état : textes libres, coupés par des points de suspension
+          }
+          if (counted) {
+            ++cells;
+            if (!r1) {
+              ++notR1;
+              if (firstR1.empty()) firstR1 = cfg + " non R1 : " + typeid(*c).name();
+            }
+            if (!fits) {
+              ++cut;
+              if (firstR1.empty()) firstR1 = cfg + " texte coupe : " + typeid(*c).name();
+            }
+          }
+        }
+        for (size_t a = 0; a < parts.size(); ++a)
+          for (size_t b = a + 1; b < parts.size(); ++b)
+            if (parts[a]->getBounds().intersects(parts[b]->getBounds())) {
+              ++overlap;
+              if (firstR1.empty()) firstR1 = cfg + " chevauchement";
+            }
+        // rangées : tout composant est entier dans l'une des deux rangées
+        for (auto* c : parts) rowBad += (c->getBottom() <= 47 || c->getY() >= 49) ? 0 : 1;
+        // BAR-AUTO : état lu dans la barre, identique dans les trois espaces ; AUTHORIZE si et seulement si suspendu
+        auto& ah = m->autonomyDisplay();
+        const juce::String text = ah.isVisible() && !ah.data().rows.empty() ? ah.data().rows[0].value : juce::String();
+        if (space == 0) {
+          autoText0 = text;
+          AutoSeen s;
+          s.text = text;
+          s.shown = ah.isVisible();
+          s.full = text.contains(nomenclatureText("state.armed", nomen::kState, juce::String::fromUTF8("ARM\xc3\x89")));
+          s.authorize = m->authorizeButton().isVisible();
+          s.suspended = rig.p->autonomySuspended();
+          s.led = ah.data().rows.empty() ? -1 : ah.data().rows[0].led;
+          seen[std::string(stateName) + "@" + std::to_string(sz.x)] = s;
+          // même nombre de modules armés que la plaque AUTONOMOUS STATES de PERFORMANCE
+          if (s.full) {
+            std::vector<juce::Component*> all;
+            std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+              for (auto* ch : c.getChildren()) {
+                all.push_back(ch);
+                walk(*ch);
+              }
+            };
+            walk(*rig.view);
+            juce::String plate;
+            for (auto* c : all)
+              if (auto* h = dynamic_cast<HudDisplay*>(c); h != nullptr && h->variant() == sbd::r2::HudVariant::Autonomy && h->isShowing())
+                for (const auto& r : h->data().rows)
+                  if (r.key == nomenclatureText("perf.auth.armed", nomen::kOut, "Armements")) plate = r.value;
+            autoCountBad += (plate.isNotEmpty() && text.endsWith(" " + plate)) ? 0 : 1;
+          }
+        } else if (text != autoText0) {
+          ++autoSpaceBad;
+        }
+        authBad += m->authorizeButton().isVisible() == rig.p->autonomySuspended() ? 0 : 1;
+      }
+    }
+    // WS-P15 : PANIC et crête entiers et visibles, mêmes bornes à tous les zooms (barre non zoomée)
+    for (const auto& sz : {juce::Point<int>{1440, 900}, juce::Point<int>{960, 640}, juce::Point<int>{1920, 1200}}) {
+      juce::Rectangle<int> panic0, peak0;
+      for (int z : {75, 100, 125, 150})
+        for (int space = 0; space < 3; ++space) {
+          rig.host->setSize(sz.x, sz.y);
+          m->setSize(sz.x, sz.y);
+          m->setZoomPercent(z);
+          m->setInspectorOpen(sz.x >= 1200);
+          m->showSpace(space);
+          m->refreshLayout();
+          rig.ticks(1);
+          ++p15;
+          auto& pb = m->panicButton();
+          auto& pk = m->peakDisplay();
+          const auto pbR = pb.getBounds(), pkR = pk.getBounds();
+          if (z == 75 && space == 0) panic0 = pbR, peak0 = pkR;
+          const bool good = m->isVisibleInEditor(&pb) && m->isVisibleInEditor(&pk) && m->getLocalBounds().contains(pbR) && m->getLocalBounds().contains(pkR) && pb.getWidth() >= 60 &&
+                            pk.getWidth() >= 180 && pbR == panic0 && pkR == peak0 && !pbR.intersects(pkR);
+          if (!good) {
+            ++p15Bad;
+            if (first15.empty()) first15 = std::string(stateName) + " " + std::to_string(sz.x) + "@" + std::to_string(z) + " espace " + std::to_string(space);
+          }
+        }
+    }
+    m->setZoomPercent(100);
+  };
+  sweep("initial");
+  // modules armés et autorisés (clic = autorisation explicite) : ACTIVE
+  rig.setParam(ParamId::FltWtType, 1.0f);
+  rig.setParam(ParamId::FltWtArm, 1.0f);
+  rig.p->authorizeAutonomy();
+  rig.blocks(4);
+  rig.ticks(4);
+  rig.configure(1440, 900, 100, false);
+  const juce::String armedText = m->autonomyDisplay().data().rows.empty() ? juce::String() : m->autonomyDisplay().data().rows[0].value;
+  const int armedLed = m->autonomyDisplay().data().rows.empty() ? -1 : m->autonomyDisplay().data().rows[0].led;
+  rig.configure(960, 640, 100, false);
+  const bool armed960 = m->autonomyDisplay().isVisible() && m->autonomyDisplay().rowsFitWidth();
+  loadSuspended(rig);
+  sweep("suspendu");
+  // rendu hors temps réel, puis Panic (révocation verrouillée)
+  rig.configure(1440, 900, 100, false);
+  rig.p->setNonRealtime(true);
+  rig.blocks(4);
+  rig.ticks(4);
+  const juce::String renderText = m->autonomyDisplay().data().rows.empty() ? juce::String() : m->autonomyDisplay().data().rows[0].value;
+  rig.p->setNonRealtime(false);
+  rig.p->requestPanic();
+  rig.blocks(4);
+  rig.ticks(4);
+  const juce::String panicText = m->autonomyDisplay().data().rows.empty() ? juce::String() : m->autonomyDisplay().data().rows[0].value;
+  const bool panicAuth = m->authorizeButton().isVisible() == rig.p->autonomySuspended();
+
+  {
+    const bool ok = cells > 0 && notR1 == 0 && cut == 0 && overlap == 0 && outside == 0 && rowBad == 0;
+    TK_CHECK(ok);
+    tk::result("BAR-R1", ok,
+               "960, 1440 et 1920 px x 3 espaces x 2 etats (initial, suspendu) : %d cellules, onglets, afficheurs et listes de la barre : hors gabarit R1 %d, textes coupes %d, "
+               "chevauchements %d, hors barre %d, a cheval sur les deux rangees %d%s%s",
+               cells, notR1, cut, overlap, outside, rowBad, firstR1.empty() ? "" : " ; premier : ", firstR1.c_str());
+    const bool ok13 = undoMin >= 50 && redoMin >= 50 && undoMin < 100000;
+    TK_CHECK(ok13);
+    tk::result("WS-P13", ok13, "largeur minimale relevee : UNDO %d px, REDO %d px (seuil 50)", undoMin, redoMin);
+    const bool ok15 = p15 == 72 && p15Bad == 0;
+    TK_CHECK(ok15);
+    tk::result("WS-P15", ok15, "PANIC et crete : %d verifications (3 tailles x 4 zooms x 3 espaces x 2 etats), entiers, visibles, memes bornes a tous les zooms ; ecarts %d%s%s", p15,
+               p15Bad, first15.empty() ? "" : " premier ", first15.c_str());
+  }
+  {
+    const auto& i1440 = seen["initial@1440"];
+    const auto& s1440 = seen["suspendu@1440"];
+    const auto& i960 = seen["initial@960"];
+    const auto& s960 = seen["suspendu@960"];
+    const juce::String kAuth = nomenclatureText("state.authorized", nomen::kState, juce::String::fromUTF8("autoris\xc3\xa9" "e")),
+                       kSusp = nomenclatureText("state.suspended", nomen::kState, "suspendue"),
+                       kRev = nomenclatureText("state.revoked", nomen::kState, juce::String::fromUTF8("r\xc3\xa9voqu\xc3\xa9" "e (Panic)")),
+                       kRender = nomenclatureText("state.render", nomen::kState, juce::String::fromUTF8("hors temps r\xc3\xa9" "el (transport)"));
+    const bool initial = i1440.shown && i1440.full && i1440.text.startsWith(kAuth) && i1440.text.endsWith(" 0") && i1440.led == 0 && !i1440.authorize && !i1440.suspended;
+    const bool active = armedText.startsWith(kAuth) && armedText.endsWith(" 1") && armedLed == 2 && armed960;
+    const bool susp = s1440.shown && s1440.full && s1440.text.startsWith(kSusp) && s1440.text.endsWith(" 1") && s1440.led == 1 && s1440.authorize && s1440.suspended;
+    const bool narrow = i960.shown && !i960.authorize && s960.authorize && s960.suspended;  // 960 px : indicateur dans l'état initial ; suspendu : AUTHORIZE au moins
+    const bool render = renderText.contains(kRender);
+    const bool panic = panicText.startsWith(kRev) && panicAuth;
+    const bool ok = initial && active && susp && narrow && render && panic && autoSpaceBad == 0 && autoCountBad == 0 && authBad == 0;
+    TK_CHECK(ok);
+    tk::result("BAR-AUTO", ok,
+               "etat d'autonomie de la barre : initial 1440 px (%s) %d ; module arme et autorise (%s, temoin plein, visible a 960 px) %d ; suspendu 1440 px (%s, temoin anneau, AUTHORIZE "
+               "visible) %d ; 960 px : indicateur initial %d, suspendu : indicateur %d et AUTHORIZE %d ; rendu hors temps reel (%s) %d ; Panic (%s) %d ; differences entre espaces %d, "
+               "compte different de la plaque de PERFORMANCE %d, AUTHORIZE different de l'etat suspendu %d",
+               i1440.text.toRawUTF8(), initial ? 1 : 0, armedText.toRawUTF8(), active ? 1 : 0, s1440.text.toRawUTF8(), susp ? 1 : 0, i960.shown ? 1 : 0, s960.shown ? 1 : 0,
+               s960.authorize ? 1 : 0, renderText.toRawUTF8(), render ? 1 : 0, panicText.toRawUTF8(), panic ? 1 : 0, autoSpaceBad, autoCountBad, authBad);
+  }
+
+  // ---- captures de la barre (pièces pour la revue du propriétaire)
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) {
+    const juce::File d(juce::String::fromUTF8(dir));
+    PerfRig cap;
+    if (cap.ok()) {
+      cap.addCarrierSelfLoop();
+      const auto shot = [&](int w, int h, const char* file) {
+        cap.configure(w, h, 100, false);
+        for (int k = 0; k < 34; ++k) {
+          cap.blocks(1);
+          cap.m->refreshNow();
+        }
+        const auto img = cap.m->createComponentSnapshot(cap.m->getLocalBounds(), true, 1.0f);
+        juce::FileOutputStream out(d.getChildFile(file));
+        if (out.openedOk()) {
+          out.setPosition(0);
+          out.truncate();
+          juce::PNGImageFormat().writeImageToStream(img, out);
+        }
+      };
+      shot(1440, 900, "c04-bar-1440x900.png");
+      shot(960, 640, "c04-bar-960x640.png");
+      shot(1920, 1200, "c04-bar-1920x1200.png");
+      loadSuspended(cap);
+      shot(1440, 900, "c04-bar-1440x900-suspended.png");
+      shot(960, 640, "c04-bar-960x640-suspended.png");
+    }
+  }
+}
+

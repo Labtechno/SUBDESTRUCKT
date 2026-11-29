@@ -35,7 +35,8 @@ inline const juce::Colour warn{0xffe6c35a};       // état ARMED (attente d'auto
 constexpr int unit = 4;           // module de base
 constexpr int gap = 2 * unit;     // espacement entre commandes
 constexpr int pad = 2 * unit;     // marge interne des plaques
-constexpr int barH = 44;          // barre globale
+constexpr int barH = 44;          // barre globale : hauteur d'une rangée (0.4.1) et de la rangée principale (R2-C)
+constexpr int barRowsH = 82;     // barre globale sur deux rangées (R2-C, C-04, décision du 2026-11-29) : 3 + 44 + 2 + 31 + 2
 constexpr int stripH = 92;        // bandeau macros / balance / sortie (Performance)
 constexpr int tabH = 28;          // onglets
 constexpr int sectionHead = 22;   // bandeau de titre d'une plaque

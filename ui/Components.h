@@ -320,6 +320,7 @@ class NeuralCell : public juce::ToggleButton, public BoundControl {
   float shownBase() const override { return getToggleState() ? 1.0f : 0.0f; }
   void tick() override;
   bool textFits() const override;
+  int r1Width() const;  // plus petite largeur du composant qui tient le gabarit R1 avec son libellé (R2-C : barre)
   void setCellState(CellState s);
   CellState cellState() const { return state_; }
   void setCaption(const juce::String& c) {
@@ -362,6 +363,7 @@ class ActionCell : public juce::TextButton {
   bool danger() const { return danger_; }
   bool r1() const;
   juce::String r1BlockReason() const;
+  int r1Width() const;  // plus petite largeur du composant qui tient le gabarit R1 avec son libellé (R2-C : barre)
   bool textFits() const;
   void setRefused(bool r) {
     refused_ = r;
@@ -507,6 +509,9 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient {
   void paint(juce::Graphics& g) override { sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds(), flat_}); }
   // R2-C (WS-P04) : lignes d'état masquées faute de hauteur (indicateur « +N » du peintre) ; accès en un clic par onClick
   int hiddenRows() const { return sbd::r2::hudRowsLayout(getLocalBounds(), data_).hidden; }
+  // R2-C (C-04) : largeur d'un afficheur d'une seule ligne d'état en lecture compacte (barre) : clé, valeur, marges
+  static int rowWidth(const juce::String& key, const juce::String& value);
+  bool rowsFitWidth() const;  // lecture compacte : chaque valeur affichée tient à droite de la colonne des clés
   bool compactRows() const { return sbd::r2::hudRowsLayout(getLocalBounds(), data_).compact; }  // lecture compacte : lignes seules
   std::function<void()> onClick;
   void mouseUp(const juce::MouseEvent& e) override {

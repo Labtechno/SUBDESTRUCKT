@@ -26,9 +26,12 @@ EngineeringView.cpp;quality;T-01;A;ENGINEERING › Diagnostics (Quality);engine 
 EngineeringView.cpp;taDropped;T-05;A;ENGINEERING › Diagnostics (TA log);engine telemetry (cumulative counters);état;
 EngineeringView.cpp;thiranCoefficient;T-02;A;ENGINEERING › Diagnostics (T2);engine telemetry;état;
 EngineeringView.cpp;transportState;T-05;A;ENGINEERING › Diagnostics (transport);engine telemetry (dernier état observé);état;never observed / STOPPED / PLAYING
+MainEditor.cpp;autonomyAuthorized;T-05;A;Barre (état d'autonomie : AUTHORIZED, SUSPENDED, témoin);engine telemetry (infobulle de l'afficheur);état;ajout R2-C (C-04, rang 3) : mêmes données que la plaque AUTONOMOUS STATES
+MainEditor.cpp;autonomyLatched;T-05;A;Barre (état d'autonomie : REVOKED);engine telemetry (infobulle de l'afficheur);état;ajout R2-C (C-04)
 MainEditor.cpp;effective;T-11;A;Inspector (Effective);Effective (engine, decimated sample);état;NO DATA sans bloc publié (B2-06)
 MainEditor.cpp;elpHits;T-20;A;Barre (compteur ELP);infobulle : engagements de la protection d'extrême niveau (cumulés);état;n'influe plus sur la couleur de la crête (EC-32)
 MainEditor.cpp;modulated;T-11;A;Inspector (Effective ou « not modulated »);Effective (engine);état;
+MainEditor.cpp;offline;T-14;A;Barre (état d'autonomie : RENDER);engine telemetry (infobulle de l'afficheur);état;ajout R2-C (C-04)
 MainEditor.cpp;peakL;T-17;A;Barre (crête OUT) et Inspector OUT GAIN (measure peak);"final output (infobulle de la barre ; « final output » dans l'Inspector)";mesure;NO DATA sans bloc traité (B2-06)
 MainEditor.cpp;peakR;T-17;A;Barre (crête OUT) et Inspector OUT GAIN (measure peak);final output;mesure;NO DATA sans bloc traité (B2-06)
 Monitors.cpp;edgeGain;T-15;A;Moniteur RÉSEAU et ENGINEERING › FM (graphe);actual compiled graph;état;opacité des arêtes

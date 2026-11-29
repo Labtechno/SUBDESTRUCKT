@@ -291,3 +291,11 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 | **EC-39** | **Nouveau (géométrie), corrigé, à valider** : dans la colonne HUD de 268 px, un libellé du sélecteur du moniteur (SPECTRUM) ne tient pas toujours dans un segment de largeur égale. Correction : segments proportionnels au libellé, puis liste R1 en COMPACT ; liste en petite fenêtre **validée par le propriétaire le 2026-11-29** (capture macOS, run 38) ; les segments proportionnels n'apparaissent pas sur macOS et n'ont pas été présentés (repli technique). Clos |
 | Référentiel R1 | 2 occurrences **ajoutées** (BALANCE et OUT GAIN en NEXUS S, disposition COMPACT ; `C-PERFORMANCE/C-LABEL-ADDITIONS.csv`). R1 figé non modifié. Forme **validée par le propriétaire le 2026-11-29** (capture macOS, run 38) |
 
+## R2-C — C-04 (2026-11-29)
+
+| Écart | État |
+|---|---|
+| **EC-25** | **Levé (Linux)** : la crête de la barre est un afficheur Cybernetic HUD Numeric compact de 44 px (barre sur deux rangées, décision du propriétaire). À confirmer sur macOS et sur capture |
+| **EC-23 (barre)** | **Levé (Linux)** : toutes les cellules de la barre sont en R1 (ActionCell 1 932 / 1 932, DRONE 276 / 276). Restent : ENGINEERING et Inspector (R2-E) |
+| WS-P07 | Retiré par le propriétaire (barre sur deux rangées) |
+

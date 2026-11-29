@@ -176,13 +176,6 @@ bool classify(ui::MainEditor& m, juce::Component* c, Occ& o) {
 #endif
     return true;
   }
-  if (c == &m.peakLabel()) {  // B2-06 : identification par l'objet (le texte « dB » disparaît dans l'état NO DATA)
-    o.key = "bar.peak";
-    o.eligible = false;  // texte 0.4.1, aucun peintre R1 branché (EC-25)
-    o.r1 = false;
-    o.why = "EC-25 : hauteur de barre 24 < 44 px (HUD compact R1)";
-    return true;
-  }
   return false;
 }
 

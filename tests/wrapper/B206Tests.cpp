@@ -117,8 +117,9 @@ struct Fx {
     }
   }
   HudDisplay* hud(sbd::r2::HudVariant v, const char* title = nullptr) {
+    // afficheurs des vues : ceux de la barre (crête et état d'autonomie, C-04) sont lus par peakDisplay() et autonomyDisplay()
     for (auto* h : findAll<HudDisplay>(*m))
-      if (m->isVisibleInEditor(h) && (h->variant() == v || (title != nullptr && h->data().title == title))) return h;
+      if (m->isVisibleInEditor(h) && !m->barComponent().isParentOf(h) && (h->variant() == v || (title != nullptr && h->data().title == title))) return h;
     return nullptr;
   }
   ScopeView* scope() {
@@ -267,7 +268,7 @@ void testB206Telemetry() {
     };
     const auto noData = juce::String(kTelNoData);
     auto checkNa = [&](Phase& ph, bool neverPublished) {
-      ph.bar = m.peakLabel().getText().contains(noData) && !m.peakLabel().getText().contains("dB");
+      ph.bar = m.peakDisplay().data().value == noData && m.peakDisplay().data().unavailable.isNotEmpty() && m.peakDisplay().data().unit.isEmpty() && !m.peakDisplay().data().alert;
       auto* pk = fx->hud(sbd::r2::HudVariant::Meter, "PEAK");
       ph.peak = pk != nullptr && pk->data().value == noData && pk->data().unavailable.isNotEmpty() && !pk->data().alert;
       if (auto* sv = fx->scope()) {
@@ -286,7 +287,7 @@ void testB206Telemetry() {
     };
     auto checkLive = [&](Phase& ph) {
       const float pk = std::max(t.peakL.load(), t.peakR.load());
-      ph.bar = m.peakLabel().getText().contains(displayDbfs(toDb(pk))) && !m.peakLabel().getText().contains(noData);
+      ph.bar = m.peakDisplay().data().value == displayDbfs(toDb(pk)) && m.peakDisplay().data().unavailable.isEmpty() && m.peakDisplay().data().measure;
       auto* h = fx->hud(sbd::r2::HudVariant::Meter, "PEAK");
       ph.peak = h != nullptr && h->data().unavailable.isEmpty() && approx(h->data().peakL, toDb(t.peakL.load())) && approx(h->data().peakR, toDb(t.peakR.load()));
       if (auto* sv = fx->scope()) {
@@ -328,7 +329,7 @@ void testB206Telemetry() {
     for (int k = 0; k < TelemetryWatch::kStalePolls + 2; ++k) m.refreshNow();
     checkNa(stale, false);
     capture("tel-3-processing-stopped.png");
-    const bool staleReason = m.peakLabel().getTooltip().contains(kTelStopped);
+    const bool staleReason = m.peakDisplay().getTooltip().contains(kTelStopped);
     fx->audio(1);
     for (int k = 0; k < 4; ++k) m.refreshNow();
     checkLive(back);
@@ -465,7 +466,7 @@ void testB206Telemetry() {
               }
           }
         }
-    tapBar = m.peakLabel().getTooltip().contains("final output");
+    tapBar = m.peakDisplay().getTooltip().contains("final output") && m.peakDisplay().data().source.isNotEmpty();
     const bool needKinds = kinds.count("scope") && kinds.count("spectrum") && kinds.count("network") && kinds.count("optical") && xySeen &&
                            kinds.count("hud:peak") &&
                            kinds.count(std::string("hud:") + std::to_string(static_cast<int>(sbd::r2::HudVariant::Autonomy))) &&
@@ -539,9 +540,10 @@ void testB206Telemetry() {
       m.refreshNow();
     };
     auto* pkHud = fx->hud(sbd::r2::HudVariant::Meter, "PEAK");
-    const auto barRed = [&] { return m.peakLabel().findColour(juce::Label::textColourId) == tok::alert; };
+    const auto barRed = [&] { return m.peakDisplay().data().alert; };  // C-04 : afficheur HUD compact (rouge = alert)
     setPeak(0.5f, 3);  // −6 dBFS, ELP 3
-    const bool below = !barRed() && m.peakLabel().getText().contains("ELP 3") && pkHud != nullptr && !pkHud->data().alert;
+    // C-04 : le compteur ELP est dans l'infobulle de la crête et précède le message d'état de la barre
+    const bool below = !barRed() && m.peakDisplay().getTooltip().contains("ELP 3") && m.statusLabel().getText().startsWith("ELP 3") && pkHud != nullptr && !pkHud->data().alert;
     setPeak(1.5f, 3);  // +3,5 dBFS
     const bool above = barRed() && pkHud != nullptr && pkHud->data().alert;
     setPeak(0.1f, 3);  // −20 dBFS, maintien de la crête précédente (1,5 s)

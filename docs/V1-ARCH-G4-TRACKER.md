@@ -455,7 +455,10 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    run 37 (`21014e5`) avait été refusé sur macOS (libellé d'axe trop large de quelques pixels en COMPACT), corrigé. **Validé par le propriétaire le
    2026-11-29 sur captures macOS (run 38)** : écran entier, BALANCE et OUT GAIN en NEXUS S en COMPACT (2 occurrences ajoutées
    au référentiel), lecture compacte des états avec « +N » et panneau complet (EC-38), sélecteur du moniteur en liste en
-   petite fenêtre (EC-39). **C-03 clos.** Suite : C-04 (barre, tiroir de l'Inspector). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
+   petite fenêtre (EC-39). **C-03 clos.** **C-04 (barre) fait sous Linux** : décision du propriétaire « deux rangées » (WS-P07 retiré), barre
+   entièrement en R1, crête en HUD compact (EC-25), état d'autonomie (rang 3) ; BAR-01, BAR-R1, EC-25, WS-P13, WS-P15,
+   BAR-AUTO PASS, barrière PASS (141 critères) ; macOS et validation sur capture en attente. Suite : C-04b (tiroir de
+   l'Inspector). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).
 

@@ -1269,6 +1269,11 @@ juce::String NeuralCell::r1BlockReason() const {
   return {};
 }
 bool NeuralCell::r1() const { return r1BlockReason().isEmpty(); }
+int NeuralCell::r1Width() const {
+  const bool arm = id_ != ParamId::Count && isAutonomyArm(id_);
+  const float lw = sbd::r2::draw::textWidth(sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true), caption_);
+  return static_cast<int>(std::ceil(lw)) + 26 + 19 + (arm ? 50 : 30) + 1;
+}
 juce::String NeuralCell::stateText() const { return cellStateText(state_, id_ != ParamId::Count && isAutonomyArm(id_)); }
 
 // AX-03 (B2-05) : Espace et Entrée = même chemin qu'un clic, de façon synchrone (bascule puis onClick ; un armement mis en
@@ -1355,6 +1360,13 @@ juce::String ActionCell::r1BlockReason() const {
   return {};
 }
 bool ActionCell::r1() const { return r1BlockReason().isEmpty(); }
+int ActionCell::r1Width() const {
+  if (danger_) return static_cast<int>(std::ceil(sbd::r2::draw::textWidth(sbd::r2::labelFont(sbd::r2::tok2::fontCritical + 1.0f, true), getButtonText()))) + 14 + 1;
+  const bool toggle = getClickingTogglesState();
+  const float lw = sbd::r2::draw::textWidth(sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true), getButtonText());
+  // zone du libellé (r1CellLabelWidth) : largeur − 26, moins 49 pour une bascule, moins 23 pour une icône
+  return static_cast<int>(std::ceil(lw)) + 26 + (toggle ? 49 : (icon_ != Icon::None ? 23 : 0)) + 1;
+}
 bool ActionCell::textFits() const {
   if (r1()) return true;
   juce::StringArray lines;
@@ -1760,6 +1772,26 @@ bool sameRow(const sbd::r2::DisplayData::Row& a, const sbd::r2::DisplayData::Row
   return a.key == b.key && a.value == b.value && a.level == b.level && a.led == b.led && a.colour == b.colour;
 }
 }  // namespace
+
+int HudDisplay::rowWidth(const juce::String& key, const juce::String& value) {
+  // lecture compacte (hudRowsLayout) : zone = largeur − 2 − 8 − 16 ; colonne des clés = clé + 22 ; valeur ; marge 6
+  return 26 + static_cast<int>(std::ceil(sbd::r2::draw::textWidth(sbd::r2::draw::hudTitleFont(9.5f), key))) + 22 +
+         static_cast<int>(std::ceil(sbd::r2::draw::textWidth(sbd::r2::valueFont(11.0f, true), value))) + 6;
+}
+
+bool HudDisplay::rowsFitWidth() const {
+  const auto rl = sbd::r2::hudRowsLayout(getLocalBounds(), data_);
+  if (!rl.compact) return true;
+  float keyW = 0.0f;
+  for (size_t i : rl.shown)
+    keyW = std::max(keyW, sbd::r2::draw::textWidth(data_.rows[i].level == 0 ? sbd::r2::draw::hudTitleFont(9.5f) : sbd::r2::labelFont(9.5f), data_.rows[i].key));
+  if (keyW + 22.0f > rl.area.getWidth() * 0.60f) return false;
+  for (size_t i : rl.shown) {
+    const bool primary = data_.rows[i].level == 0;
+    if (sbd::r2::draw::textWidth(sbd::r2::valueFont(primary ? 11.0f : 10.0f, primary), data_.rows[i].value) > rl.area.getWidth() - keyW - 22.0f) return false;
+  }
+  return true;
+}
 
 void HudDisplay::setData(sbd::r2::DisplayData d) {
   d.demo = false;  // production : jamais DEMO DATA

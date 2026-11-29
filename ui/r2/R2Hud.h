@@ -55,6 +55,9 @@ struct HudView {
 };
 
 void paintHud(juce::Graphics& g, const HudView& v);
+// Afficheur de barre (variante Numeric de moins de 70 px de haut) : largeur de la zone de la valeur, celle du peintre
+// (R2-C, C-04 : vérification que les lectures extrêmes tiennent)
+float hudBarValueWidth(juce::Rectangle<int> local, const DisplayData& d);
 
 // ---- lignes d'état et de diagnostic (variantes Autonomy et Diagnostic) : géométrie partagée par le peintre et par les
 // composants (invalidation ligne par ligne, indicateur de lignes masquées). R2-C (C-03, proposé) : sous kHudRowsCompactH de

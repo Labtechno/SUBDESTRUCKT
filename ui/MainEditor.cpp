@@ -257,8 +257,12 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   preset_.setTooltip(juce::String::fromUTF8("Current preset (* = modified)"));
   status_.setFont(uiFont(10.5f));
   status_.setColour(juce::Label::textColourId, tok::textDim);
-  meter_.setFont(numFont(10.5f));
-  meter_.setJustificationType(juce::Justification::centredRight);
+  status_.setMinimumHorizontalScale(1.0f);  // jamais comprimé : coupé par des points de suspension, texte entier en infobulle
+  peak_.setTitle(juce::String::fromUTF8(labels::fullName("bar.peak", nomen::kOut)));  // nom accessible : nom complet validé
+  autoHud_.setTitle("Autonomy state");
+  // ‹ et › : le glyphe est l'icône ; sans l'icône d'impulsion, la touche tient le gabarit R1 en 30 px
+  prev_.setIcon(ActionCell::Icon::None);
+  next_.setIcon(ActionCell::Icon::None);
   prev_.setTitle(juce::String::fromUTF8("Previous preset"));
   next_.setTitle("Next preset");
   prev_.onClick = [this] {
@@ -309,8 +313,8 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   authorize_.setTitle(juce::String::fromUTF8("Authorize autonomous states"));
   authorize_.onClick = [this] { proc_.authorizeAutonomy(); };
   authorize_.setIcon(ActionCell::Icon::Authorize);  // icône R1 (LAB-A02)
-  for (auto* c : std::initializer_list<juce::Component*>{&prev_, &preset_, &next_, &open_, &save_, &undo_, &redo_, &spaces_, &status_, &meter_, &quality_, &drone_, &zoom_,
-                                                         &inspectorBtn_, &panic_})
+  for (auto* c : std::initializer_list<juce::Component*>{&prev_, &preset_, &next_, &open_, &save_, &undo_, &redo_, &spaces_, &status_, &peak_, &autoHud_, &quality_, &drone_,
+                                                         &zoom_, &inspectorBtn_, &panic_})
     bar_.addAndMakeVisible(*c);
   bar_.addChildComponent(authorize_);
   addAndMakeVisible(bar_);
@@ -421,51 +425,98 @@ void MainEditor::paint(juce::Graphics& g) {
   g.drawHorizontalLine(barH_ - 1, 0.0f, static_cast<float>(getWidth()));
   g.setColour(tok::cross.withAlpha(0.55f));
   g.fillRect(0, barH_ - 1, 120, 1);
+  if (!brandBox_.isEmpty()) {  // marque (maquette PT-06) : nom et signature, seulement si la rangée 1 a la place
+    auto b = brandBox_.reduced(4, 6);
+    g.setColour(tok::cross.brighter(0.35f));
+    g.setFont(uiFont(13.0f, true));
+    g.drawText("SUBDESTRUCKT", b.removeFromTop(17), juce::Justification::centredLeft, false);
+    g.setColour(tok::textDim);
+    g.setFont(uiFont(8.5f));
+    g.drawText("SYMBIOTIC HYBRID SYNTHESIZER", b.removeFromTop(12), juce::Justification::centredLeft, false);
+  }
 }
 
 void MainEditor::layoutBar() {
-  // largeur préférée d'une rangée unique ; sinon deux rangées (Panic toujours visible, jamais masqué)
-  const int wLeft = 24 + 180 + 24 + 70 + 92 + 56 + 56 + 8;
-  // Drone : emplacement tenant son libellé (DRONE, P1) au corps nominal dans le rendu de la barre (zone de texte de la cellule
-  // = largeur − 69 px ; barre hors gabarit R1 : hauteur 22 px)
-  const int droneW = std::max(96, static_cast<int>(std::ceil(juce::GlyphArrangement::getStringWidth(uiFont(tok::fontLabel), drone_.getButtonText()))) + 69 + 6);
-  const int wRight = 130 + droneW + 88 + 82 + 84 + 92 + (authorize_.isVisible() ? 92 : 0);
-  const int wSpaces = spaces_.preferredWidth() + 8;
-  const bool twoRows = getWidth() < wLeft + wSpaces + wRight + 160;
-  barH_ = twoRows ? 2 * tok::barH - 6 : tok::barH;
+  // R2-C (C-04, décision du propriétaire du 2026-11-29) : deux rangées à toutes les largeurs, comme la maquette PT-06.
+  //   rangée 1 (44 px) : [marque] ‹ préréglage › PRESETS SAVE… UNDO REDO, message d'état, [zoom], crête PEAK, PANIC
+  //   rangée 2 (31 px) : espaces, état d'autonomie, QUALITY, DRONE, [AUTHORIZE], zoom, INSPECTOR
+  // Chaque cellule a la largeur de son gabarit R1 ; la crête garde 44 px de haut (EC-25).
+  barH_ = tok::barRowsH;
   bar_.setBounds(0, 0, getWidth(), barH_);
-  auto b = bar_.getLocalBounds().reduced(6, 5);
-  auto row1 = twoRows ? b.removeFromTop((b.getHeight() - 4) / 2) : b;
-  if (twoRows) b.removeFromTop(4);
-  auto row2 = twoRows ? b : b;
-  panic_.setBounds(row2.removeFromRight(92).reduced(1));
-  row2.removeFromRight(4);
-  inspectorBtn_.setBounds(row2.removeFromRight(84).reduced(1));
-  zoom_.setBounds(row2.removeFromRight(82).reduced(2, 4));
-  if (authorize_.isVisible()) authorize_.setBounds(row2.removeFromRight(92).reduced(1));
-  drone_.setBounds(row2.removeFromRight(droneW).reduced(1));
-  quality_.setBounds(row2.removeFromRight(130).reduced(2, 4));
-  if (twoRows) spaces_.setBounds(row2.removeFromLeft(std::min(row2.getWidth(), wSpaces)).reduced(0, 1));
-  prev_.setBounds(row1.removeFromLeft(24).reduced(0, 2));
-  preset_.setBounds(row1.removeFromLeft(180));
-  next_.setBounds(row1.removeFromLeft(24).reduced(0, 2));
-  row1.removeFromLeft(6);
-  open_.setBounds(row1.removeFromLeft(70).reduced(1));
-  save_.setBounds(row1.removeFromLeft(92).reduced(1));
-  row1.removeFromLeft(6);
-  undo_.setBounds(row1.removeFromLeft(56).reduced(1));
-  redo_.setBounds(row1.removeFromLeft(56).reduced(1));
-  row1.removeFromLeft(8);
-  if (!twoRows) spaces_.setBounds(row1.removeFromLeft(wSpaces).reduced(0, 1));
-  else if (row2.getWidth() > 120) meter_.setBounds(row2.removeFromRight(std::min(170, row2.getWidth() - 10)));
-  if (!twoRows) {
-    meter_.setBounds(row1.removeFromRight(std::min(170, row1.getWidth() / 2)));
-    meter_.setVisible(row1.getWidth() > 60);
-  } else {
-    meter_.setVisible(meter_.getWidth() > 60);
+  const int pad = 6, gap = 4;
+  juce::Rectangle<int> row1(pad, 3, getWidth() - 2 * pad, 44), row2(pad, 49, getWidth() - 2 * pad, 31);
+  const auto key = [](juce::Rectangle<int> r) { return r.withSizeKeepingCentre(r.getWidth(), 34); };  // touches de la rangée 1 : 34 px, centrées
+  const int wPrev = std::max(30, prev_.r1Width()), wNext = std::max(30, next_.r1Width()), wOpen = open_.r1Width(), wSave = save_.r1Width(),
+            wUndo = std::max(50, undo_.r1Width()), wRedo = std::max(50, redo_.r1Width());  // WS-P13 : UNDO et REDO >= 50 px
+  // DRONE : ses textes d'état (ARMED, ACTIVE) sont plus larges que la zone d'état de 30 px du gabarit (OFF, ON)
+  const auto stateFont = sbd::r2::labelFont(9.5f, true);
+  const int droneState = static_cast<int>(std::ceil(std::max(sbd::r2::draw::textWidth(stateFont, nomenclatureText("state.armed", nomen::kState, juce::String::fromUTF8("ARMÉ"))),
+                                                                sbd::r2::draw::textWidth(stateFont, nomenclatureText("state.active", nomen::kState, "ACTIF")))));
+  const int wInsp = inspectorBtn_.r1Width(), wDrone = drone_.r1Width() + std::max(0, droneState + 8 - 30), wAuth = authorize_.isVisible() ? authorize_.r1Width() : 0;
+  const int wSpaces = spaces_.preferredWidth() + 8;
+  const int wQuality = 130, wZoom = 82;
+  const int wAutoFull = HudDisplay::rowWidth("AUTONOMY", autoFull_), wAutoShort = HudDisplay::rowWidth("AUTONOMY", autoShort_);
+
+  // ---- rangée 2 : place restante pour l'état d'autonomie ; si sa forme courte ne tient pas, le zoom passe en rangée 1
+  int rest2 = row2.getWidth() - wSpaces - wInsp - wDrone - (wAuth > 0 ? wAuth + gap : 0) - wQuality - wZoom - 4 * gap;
+  const bool zoomUp = rest2 < wAutoShort + gap;
+  if (zoomUp) rest2 += wZoom + gap;
+  const bool autoShown = rest2 >= wAutoShort + gap;
+  autoFullShown_ = rest2 >= wAutoFull + gap;
+
+  // ---- rangée 1, de la droite : PANIC, crête, [zoom]
+  panic_.setBounds(row1.removeFromRight(96).reduced(1, 2));
+  row1.removeFromRight(gap);
+  const int fixedLeft = wPrev + wNext + 6 + wOpen + wSave + 6 + wUndo + wRedo + 8 + (zoomUp ? wZoom + gap : 0);
+  int wPeak = 230, wPreset = 180;  // crête : 230 px, 204 au moins ; nom du préréglage : 180 px, 110 au moins
+  if (const int avail = row1.getWidth() - fixedLeft - 6; avail < wPeak + wPreset) {
+    int lack = wPeak + wPreset - avail;
+    const int dPreset = std::min(lack, 70);
+    wPreset -= dPreset;
+    lack -= dPreset;
+    wPeak -= std::min(lack, 26);
   }
-  status_.setBounds(row1.reduced(6, 0));
-  status_.setVisible(row1.getWidth() > 80);
+  peak_.setBounds(row1.removeFromRight(wPeak));
+  row1.removeFromRight(6);
+  if (zoomUp) {
+    zoom_.setBounds(key(row1.removeFromRight(wZoom)).reduced(2, 4));
+    row1.removeFromRight(gap);
+  }
+  const int kBrandW = 208, kStatusMin = 220;
+  brandBox_ = row1.getWidth() - (fixedLeft - (zoomUp ? wZoom + gap : 0)) - wPreset >= kBrandW + kStatusMin ? row1.removeFromLeft(kBrandW) : juce::Rectangle<int>();
+  prev_.setBounds(key(row1.removeFromLeft(wPrev)));
+  preset_.setBounds(key(row1.removeFromLeft(wPreset)));
+  next_.setBounds(key(row1.removeFromLeft(wNext)));
+  row1.removeFromLeft(6);
+  open_.setBounds(key(row1.removeFromLeft(wOpen)));
+  save_.setBounds(key(row1.removeFromLeft(wSave)));
+  row1.removeFromLeft(6);
+  undo_.setBounds(key(row1.removeFromLeft(wUndo)));
+  redo_.setBounds(key(row1.removeFromLeft(wRedo)));
+  row1.removeFromLeft(8);
+  status_.setBounds(key(row1).reduced(4, 0));
+  status_.setVisible(row1.getWidth() >= 80);
+
+  // ---- rangée 2, de la droite : INSPECTOR, [zoom], [AUTHORIZE], DRONE, QUALITY ; à gauche : espaces ; entre les deux : autonomie
+  inspectorBtn_.setBounds(row2.removeFromRight(wInsp));
+  row2.removeFromRight(gap);
+  if (!zoomUp) {
+    zoom_.setBounds(row2.removeFromRight(wZoom).reduced(2, 4));
+    row2.removeFromRight(gap);
+  }
+  if (wAuth > 0) {
+    authorize_.setBounds(row2.removeFromRight(wAuth));
+    row2.removeFromRight(gap);
+  }
+  drone_.setBounds(row2.removeFromRight(wDrone));
+  row2.removeFromRight(gap);
+  quality_.setBounds(row2.removeFromRight(wQuality).reduced(2, 4));
+  row2.removeFromRight(gap);
+  spaces_.setBounds(row2.removeFromLeft(std::min(row2.getWidth(), wSpaces)).reduced(0, 1));
+  autoHud_.setVisible(autoShown);
+  if (autoShown) autoHud_.setBounds(row2.removeFromRight(autoFullShown_ ? wAutoFull : wAutoShort));
+  refreshAutonomyDisplay();
+  repaint(0, 0, getWidth(), barH_);  // marque
 }
 
 void MainEditor::layoutContent() {
@@ -510,25 +561,72 @@ void MainEditor::refreshBar() {
   if (quality_.getSelectedId() != static_cast<int>(proc_.quality()) + 1) quality_.setSelectedId(static_cast<int>(proc_.quality()) + 1, juce::dontSendNotification);
   auto& t = proc_.telemetry();
   const auto elp = t.elpHits.load();
-  const juce::String elpText = elp > 0 ? "  ELP " + juce::String(static_cast<int>(elp)) : juce::String();
   // B2-06 : crête du dernier bloc (mesure) ; sans bloc traité, état d'indisponibilité explicite (INT-10), jamais la
-  // dernière valeur figée ; CD-05 : rouge seulement au-delà de 0 dBFS (le compteur ELP n'en décide plus, EC-32)
-  if (ctx_.watch.live()) {
-    const float pk = std::max(t.peakL.load(), t.peakR.load());
-    const float db = pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f;
-    meter_.setText(nomenclatureText("bar.peak", nomen::kOut, "OUT") + " " + displayDbfs(db) + " " + nomenclatureText("units.peak", nomen::kUnit, "dBFS") +
-                       (db > 0.0f ? " >0" : "") + elpText,
-                   juce::dontSendNotification);
-    meter_.setColour(juce::Label::textColourId, db > 0.0f ? tok::alert : tok::textDim);
-  } else {
-    meter_.setText(nomenclatureText("bar.peak", nomen::kOut, "OUT") + " " + kTelNoData + elpText, juce::dontSendNotification);
-    meter_.setColour(juce::Label::textColourId, tok::textDim);
+  // dernière valeur figée ; CD-05 : rouge seulement au-delà de 0 dBFS (le compteur ELP n'en décide pas, EC-32).
+  // C-04 (EC-25) : afficheur Cybernetic HUD Numeric compact, nature MEAS
+  {
+    sbd::r2::DisplayData d;
+    d.title = nomenclatureText("bar.peak", nomen::kOut, "OUT");
+    d.measure = true;
+    d.source = "final output";
+    if (ctx_.watch.live()) {
+      const float pk = std::max(t.peakL.load(), t.peakR.load());
+      const float db = pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f;
+      d.value = displayDbfs(db);
+      d.unit = nomenclatureText("units.peak", nomen::kUnit, "dBFS");
+      d.alert = db > 0.0f;
+    } else {
+      d.value = kTelNoData;
+      d.unavailable = kTelNoData;
+    }
+    peak_.setData(std::move(d));
   }
-  meter_.setTooltip(juce::String::fromUTF8("Sample peak of the last audio block, final output (after output gain, limiter and PANIC ramp), read 30 times per second; ") +
-                    (ctx_.watch.live() ? juce::String("live.") : juce::String(kTelNoData) + ": " + availReason(ctx_.watch.state()) + ".") +
-                    (elp > 0 ? juce::String::fromUTF8(" ELP: engagements of the extreme level protection (cumulative).") : juce::String()));
-  status_.setText(engineMessage(proc_.lastMessage()), juce::dontSendNotification);
+  peak_.setTooltip(juce::String::fromUTF8("Sample peak of the last audio block, final output (after output gain, limiter and PANIC ramp), read 30 times per second; ") +
+                   (ctx_.watch.live() ? juce::String("live.") : juce::String(kTelNoData) + ": " + availReason(ctx_.watch.state()) + ".") +
+                   (elp > 0 ? " ELP " + juce::String(static_cast<int>(elp)) + juce::String::fromUTF8(": engagements of the extreme level protection (cumulative).") : juce::String()));
+  // C-04 (rang 3) : état d'autonomie, mêmes données publiées que la plaque AUTONOMOUS STATES de PERFORMANCE
+  {
+    const auto pv = proc_.parameters().values();
+    int armed = 0;
+    for (int i = 0; i < kNumParams; ++i)
+      if (isAutonomyArm(static_cast<ParamId>(i)) && pv.flag(static_cast<ParamId>(i))) ++armed;
+    const bool auth = t.autonomyAuthorized.load();
+    juce::String exec = auth ? nomenclatureText("state.authorized", nomen::kState, juce::String::fromUTF8("autorisée"))
+                             : (t.autonomyLatched.load() ? nomenclatureText("state.revoked", nomen::kState, juce::String::fromUTF8("révoquée (Panic)"))
+                                                         : nomenclatureText("state.suspended", nomen::kState, "suspendue"));
+    if (t.offline.load()) exec << juce::String::fromUTF8(" · ") << nomenclatureText("state.render", nomen::kState, juce::String::fromUTF8("hors temps réel (transport)"));
+    const juce::String full = exec + juce::String::fromUTF8(" · ") + nomenclatureText("state.armed", nomen::kState, juce::String::fromUTF8("ARMÉ")) + " " + juce::String(armed);
+    const bool active = armed > 0 || drone;
+    const int led = !active ? 0 : (auth ? 2 : 1);
+    const bool warn = active || !auth;
+    const bool relayout = full != autoFull_ || exec != autoShort_;
+    if (relayout || led != autoLed_ || warn != autoWarn_) {
+      autoFull_ = full;
+      autoShort_ = exec;
+      autoLed_ = led;
+      autoWarn_ = warn;
+      if (relayout) layoutBar();  // la largeur de l'afficheur suit son texte
+      else refreshAutonomyDisplay();
+    }
+    autoHud_.setTooltip(juce::String::fromUTF8("Autonomous execution, published by the engine: ") + full +
+                        juce::String::fromUTF8(". ARMED = armed modules. Details: PERFORMANCE, AUTONOMOUS STATES."));
+  }
+  {  // message d'état ; le compteur ELP (cumulatif) le précède quand il n'est pas nul
+    const juce::String msg = (elp > 0 ? "ELP " + juce::String(static_cast<int>(elp)) + "   " : juce::String()) + engineMessage(proc_.lastMessage());
+    status_.setText(msg, juce::dontSendNotification);
+    status_.setColour(juce::Label::textColourId, elp > 0 ? tok::alert : tok::textDim);
+    status_.setTooltip(msg);
+  }
 }
+
+void MainEditor::refreshAutonomyDisplay() {
+  sbd::r2::DisplayData a;
+  a.title = "AUTONOMY";
+  a.source = "engine telemetry";
+  a.rows.push_back({"AUTONOMY", autoFullShown_ ? autoFull_ : autoShort_, 0, autoLed_, autoWarn_ ? tok::warn : juce::Colour()});
+  autoHud_.setData(std::move(a));
+}
+
 
 void MainEditor::timerCallback() {
   ctx_.watch.poll(proc_.telemetry());  // B2-06 : une lecture de disponibilité par tick, avant tout afficheur

@@ -16,7 +16,7 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | C-02 | **PT-01** : prototype géométrique des dispositions (composition PT-06), mesuré sans changer le rendu | PT-01 ; prépare OD-04, CORE-04, CORE-05 | **Fait** : mesures ci-dessous |
 | — | **Décision du propriétaire** : seuils de disposition (OD-04) et seuils candidats du lot, d'après PT-01 | Règle de lot « critères avant mesure » | **Fait** (2026-11-29, ci-dessous) |
 | C-03 | Composition en miroir dans `PerformanceView`, dispositions par seuils, changement différé pendant un geste | WS-P01 à P06, P08, P09, CORE-04, 05, 07 | **Fait** (`21014e5`, `ea0e354`) : validé par le propriétaire sur captures macOS (run 38) |
-| C-04 | Barre sur deux rangées (décision du 2026-11-29) : cellules R1, crête en HUD compact, état d'autonomie | BAR-01, BAR-R1, BAR-AUTO, WS-P13, P15 ; EC-25, EC-23 (barre) ; WS-P07 retiré | En cours |
+| C-04 | Barre sur deux rangées (décision du 2026-11-29) : cellules R1, crête en HUD compact, état d'autonomie | BAR-01, BAR-R1, BAR-AUTO, WS-P13, P15 ; EC-25, EC-23 (barre) ; WS-P07 retiré | Fait (Linux) ; macOS et validation du propriétaire en attente |
 | C-05 | Enveloppe 2D du Core : axes, statut secondaire, Z au clavier, ligne numérique COMPACT, bandeau CROSS | CORE-01 à 14, WS-P12 ; EC-13 | — |
 | C-06 | Afficheurs ajoutés par PT-06 (position wavetable, réseau FM), ordre de tabulation | AX-02, INV-11, GC-01 | — |
 | C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 | — |
@@ -275,4 +275,42 @@ l'exécution est suspendue), zoom, INSPECTOR.
 | Non-régression | UI04-PANIC, UI04-CLIP, TEL-PEAK et TEL-* (l'afficheur remplace le texte), AX-01, AX-03, COV-R1 (barre en R1 ; dénominateurs et motifs republiés), PT-01 et LAY-GEOM (canvas des fenêtres larges), GC-01 mesuré, seuils inchangés | O | AUTO |
 
 Le tiroir de l'Inspector (OD-05, WS-I06) suit en C-04b, avec ses critères.
+
+### C-04 — résultats (Linux, 2026-11-29)
+
+| Critère | Résultat | Mesure |
+|---|---|---|
+| BAR-01 | PASS | 48 configurations (6 tailles × 4 zooms × Inspector) : 82 px, deux rangées ; canvas 1 440 × 818 et 960 × 558 inchangés |
+| BAR-R1 | PASS | 960, 1 440 et 1 920 px × 3 espaces × 2 états : 258 cellules, onglets, afficheurs et listes ; 0 hors gabarit R1, 0 texte coupé, 0 chevauchement |
+| EC-25 | PASS | crête en afficheur HUD Numeric compact de 44 px ; NO DATA avant tout bloc ; rouge seulement au-dessus de 0 dBFS ; 15 lectures extrêmes sans troncature ; largeur 230 px |
+| WS-P13 | PASS | UNDO 79 px, REDO 79 px |
+| WS-P15 | PASS | 72 vérifications : PANIC et crête entiers, visibles, mêmes bornes à tous les zooms |
+| BAR-AUTO | PASS | initial : `AUTHORIZED · ARMED 0` ; module armé et autorisé : `AUTHORIZED · ARMED 1`, témoin plein ; suspendu à 1 440 px : `SUSPENDED · ARMED 1`, témoin anneau, AUTHORIZE visible ; rendu hors temps réel : `· RENDER` ; Panic : `REVOKED` ; identique dans les trois espaces ; même compte que la plaque de PERFORMANCE |
+| Non-régression | PASS | barrière : 141 critères, seul échec AUT-02 (connu) ; COV-R1 : barre entièrement en R1 |
+
+Ce qui change dans la barre :
+
+- **Cellules R1.** Chaque cellule a la largeur de son gabarit R1 : ActionCell de la barre 1 932 / 1 932 en R1 (276 avant),
+  DRONE en R1 (0 avant). Couverture ActionCell totale : 3 194 / 4 128 (Linux).
+- **Crête (EC-25 levé).** Afficheur Cybernetic HUD Numeric compact (MEAS), 230 × 44 px, 204 px au moins.
+- **État d'autonomie (rang 3).** Une ligne d'état en lecture compacte (même rendu que les états de PERFORMANCE en petite
+  fenêtre) : témoin, `AUTONOMY`, état, et `ARMED n` quand la largeur le permet. Trois lectures de télémétrie ajoutées à
+  l'inventaire B2-06 (`autonomyAuthorized`, `autonomyLatched`, `offline` ; classe A).
+- **Marque.** `SUBDESTRUCKT — SYMBIOTIC HYBRID SYNTHESIZER`, comme la maquette, seulement si la rangée 1 a la place.
+- **Zoom.** En rangée 2 ; il passe en rangée 1 quand la rangée 2 est pleine (960 px, exécution suspendue).
+- **Canvas.** Les fenêtres de 1 572 px et plus perdent 38 px de haut (PT-01 republié,
+  [pt01/linux/](pt01/linux/)) ; aucune disposition ne change dans les 36 configurations.
+
+Preuves : [c04/linux/](c04/linux/).
+
+### C-04 — points soumis au propriétaire (proposés, à valider sur capture macOS)
+
+1. `‹` et `›` sans l'icône d'impulsion (DB2-11 la conservait sur les actions) : le glyphe sert d'icône ; avec elle, chaque
+   touche prendrait 52 px au lieu de 30.
+2. Compteur ELP : il n'est plus dans le texte de la crête ; il précède le message d'état (rouge) et figure dans
+   l'infobulle de la crête. À 960 px le message d'état n'a pas toujours la place : infobulle seulement.
+3. À 960 px, exécution suspendue : l'indicateur AUTONOMY n'a pas la place ; le bouton AUTHORIZE et la cellule DRONE
+   (`ARMED`) portent l'état (limite déclarée dans BAR-AUTO).
+4. Marque en rangée 1.
+5. Afficheur de barre : une lecture NO DATA est dessinée en texte atténué et sans unité (règle B2-06, peintre HUD).
 

@@ -322,3 +322,9 @@ wrapper WS-P06
 wrapper WS-P04
 wrapper WS-P09
 wrapper CORE-10
+wrapper EC-25
+wrapper BAR-01
+wrapper BAR-R1
+wrapper WS-P13
+wrapper WS-P15
+wrapper BAR-AUTO
