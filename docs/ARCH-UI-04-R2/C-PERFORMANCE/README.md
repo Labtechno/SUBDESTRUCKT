@@ -18,7 +18,7 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | C-03 | Composition en miroir dans `PerformanceView`, dispositions par seuils, changement différé pendant un geste | WS-P01 à P06, P08, P09, CORE-04, 05, 07 | **Fait** (`21014e5`, `ea0e354`) : validé par le propriétaire sur captures macOS (run 38) |
 | C-04 | Barre sur deux rangées (décision du 2026-11-29) : cellules R1, crête en HUD compact, état d'autonomie | BAR-01, BAR-R1, BAR-AUTO, WS-P13, P15 ; EC-25, EC-23 (barre) ; WS-P07 retiré | **Fait** (`06bc547`, `c00144e`) : macOS PASS (runs 39 et 40), validé par le propriétaire sur captures |
 | C-04b | Inspector en PERFORMANCE : tiroir retiré (décision du 2026-11-29), Inspector ancré vérifié ; mini-Inspector en R2-E | INS-DOCK (WS-I06) | Fait (Linux) |
-| C-05 | Enveloppe 2D du Core : axes, statut secondaire, Z au clavier, ligne numérique COMPACT, bandeau CROSS | CORE-01 à 14, WS-P12 ; EC-13 | — |
+| C-05 | Enveloppe 2D du Core : rendu rogné au plan, libellés d'axe au corps critique, Base et Effective, automation, clavier | CORE-03, 05, 06, 09, 12, 13 ; EC-13 | En cours |
 | C-06 | Afficheurs ajoutés par PT-06 (position wavetable, réseau FM), ordre de tabulation | AX-02, INV-11, GC-01 | — |
 | C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 | — |
 
@@ -369,4 +369,21 @@ Critère enregistré avant mesure :
    (`ARMED`) portent l'état (limite déclarée dans BAR-AUTO).
 4. Marque en rangée 1.
 5. Afficheur de barre : une lecture NO DATA est dessinée en texte atténué et sans unité (règle B2-06, peintre HUD).
+
+## C-05 — enveloppe 2D du Core : critères enregistrés avant mesure (2026-11-29)
+
+Déjà acquis par les étapes précédentes : CORE-01 et CORE-02 (UI04-CORE), CORE-04, CORE-07, CORE-10 (C-03), CORE-08
+(WS-P05 : un geste hôte par axe), CORE-11 (C-01), WS-P12 (statut STATIC PREVIEW secondaire, à droite du titre : écran
+validé par le propriétaire en C-03). CORE-14 : le rendu 2D est le seul rendu jusqu'à ARCH-UI-05. CORE-16 : sans objet
+(aucune animation avant ARCH-UI-05).
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| CORE-06 | Le rendu du plan XY (membranes, grille, réticule Base, point Effective, message Master = 0) est rogné au carré du plan : pour deux positions différentes de X, Y, Z et avec un point Effective, aucun pixel ne change hors du carré dans la peinture propre du Core (enfants exclus), en WIDE, STANDARD et COMPACT | O | AUTO |
+| CORE-03 | WIDE et STANDARD : libellés `X · WT→FM` et `Y · FM→WT` peints au corps critique (12 px, OD-06) hors du plan, sans troncature. COMPACT : libellés portés par la ligne numérique (décision du 2026-11-29), au corps des libellés (11 px) : mesuré et consigné comme écart pour INT-08 (C-07), non jugé ici | O | AUTO |
+| CORE-09 | Clavier, valeurs exactes : flèches ± 1 % (X gauche / droite, Y bas / haut), Maj ± 0,1 %, Page Haut / Bas ± 10 % pour Z ; bornes 0 et 1 respectées ; une transaction Undo par frappe | O | AUTO |
+| CORE-12 | Le point Effective n'est peint que si `modulated[cross.fwd]` ou `modulated[cross.rev]` est publié ; les valeurs des trois cases restent la Base quand l'Effective diffère | O | AUTO |
+| CORE-13 | Une écriture hôte hors geste (automation) déplace le réticule au rafraîchissement suivant ; le Core n'ouvre aucun geste et n'écrit rien en retour (valeur hôte inchangée après 30 rafraîchissements) | O | AUTO |
+| EC-13 | Libellé `Z · CROSS LVL` du canal Z dans la disposition de production : gabarit PLASMA V R1 tenu, aucune troncature, dans les trois dispositions | O | AUTO |
+| CORE-05 | Information (seuil candidat non soumis) : plus petit côté du plan en px écran sur les 36 configurations | — | AUTO |
 
