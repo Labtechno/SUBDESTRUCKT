@@ -616,3 +616,24 @@ d'un onglet quitté gardent la leur, et le banc visite tous les onglets.
 |---|---|---|---|
 | MOUNT-TAB | Dans SOUND DESIGN puis dans ENGINEERING : après la visite de tous les onglets de l'espace, puis 60 rafraîchissements sur le dernier, aucun porteur d'image **non affiché** ne garde d'image ; au retour sur le premier onglet, le rendu est identique, pixel pour pixel, à celui d'avant la visite. État avant correction mesuré par le même test et consigné | O | AUTO |
 | GS-05 (macOS) | Surcoût mémoire de l'éditeur : rapport médian revenu sous 1,15 (seuil du protocole inchangé : 1,25) | O | AUTO (VM comparative) |
+
+### D-07 — mémoire : constat MOUNT-TAB, correction, résultats Linux
+
+État avant correction (test MOUNT-TAB, FAIL) : dans SOUND DESIGN, 2 porteurs non affichés gardaient leur image après la
+visite des onglets ; dans ENGINEERING, aucun (3 porteurs, aucune image). **L'hypothèse n'était qu'en partie juste** :
+l'accumulation par onglet existe mais reste petite. L'historique de GS-05 (runs 46 à 52 : 1,08 à 1,13 ; run 53 : 1,19)
+désigne le correctif du run 53 lui-même : au zoom de 150 % sur écran Retina, l'image de la monture de l'éditeur
+d'enveloppe pèse environ 4 Mo et celle de l'afficheur du flux de PROCESS environ 2,5 Mo (estimation par les dimensions,
+non mesurée séparément).
+
+Correction : (1) `OpticalDisplay` revient au rendu direct (aucune image gardée) : son coût de rendu n'était pas en cause
+dans EC-42 ; (2) une fois par seconde, les porteurs non affichés de l'espace courant rendent leur image.
+
+| ID | Résultat (Linux) |
+|---|---|
+| MOUNT-TAB | **PASS** : SOUND DESIGN, 2 porteurs, 0 image gardée par un porteur non affiché ; ENGINEERING, 3 porteurs, 0 ; 0 pixel différent au retour |
+| EC42-LOCAL | Cinq alternances (`d07/ec42-local-linux-final.csv`) : SD-2 × 0,93 à 75 %, × 0,89 à 100 %, × 0,69 à 150 % ; SD-0 et SD-1 entre × 0,76 et × 1,00 : le gain de rendu est conservé |
+
+Barrière Linux PASS (177 critères). GS-05 ne se mesure que sur macOS (le banc local ne relève pas la mémoire) : critère
+« sous 1,15 » à lire au prochain run. Écart au texte enregistré : BEZEL-ID reste vérifié pour une monture de type
+`OpticalDisplay`, bien que ce composant n'utilise plus l'image gardée.

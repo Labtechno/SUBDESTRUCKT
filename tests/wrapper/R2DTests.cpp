@@ -1227,3 +1227,57 @@ void testR2DCurveKeyboard() {
                             "ordre de tabulation, une touche = une validation appliquee au processeur) ; ecarts %d%s%s ; information EC-43 : transactions Undo apres une touche %d (la courbe n'entre pas dans l'historique)",
              checks, bad, first.empty() ? "" : " ; premier : ", first.c_str(), undoAfterKey);
 }
+
+// ================================================================ D-07 : images de monture rendues par les onglets quittés (MOUNT-TAB)
+void testR2DMountTab() {
+  SdRig rig;
+  if (rig.m == nullptr) {
+    tk::result("MOUNT-TAB", false, "editeur indisponible");
+    return;
+  }
+  rig.configure(1440, 900, false);
+  int bad = 0, heldHiddenTotal = 0, ownersTotal = 0, diffTotal = 0, heldShownTotal = 0;
+  std::string detail;
+  for (int space : {1, 2}) {
+    rig.m->showSubTab(space, 0);
+    rig.m->refreshLayout();
+    for (int i = 0; i < 4; ++i) rig.m->refreshNow();
+    const auto shot = [&] { return rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 2.0f); };
+    const auto before = shot();
+    for (int tab = 0; tab < rig.m->numTabs(space); ++tab)
+      for (int sub = 0; sub < rig.m->numSubContexts(space, tab); ++sub) {
+        rig.m->showSubTab(space, tab);
+        rig.m->showSubContext(space, tab, sub);
+        rig.m->refreshLayout();
+        (void)shot();  // rendu : les montures affichées prennent leur image
+      }
+    for (int i = 0; i < 60; ++i) rig.m->refreshNow();
+    int owners = 0, heldHidden = 0, heldShown = 0;
+    if (auto* view = rig.m->currentView())
+      walk(*view, [&](juce::Component& c) {
+        if (auto* o = dynamic_cast<sbd::r2::HudMountOwner*>(&c)) {
+          ++owners;
+          if (o->holdsMountCache()) (c.isShowing() ? heldShown : heldHidden) += 1;
+        }
+      });
+    rig.m->showSubTab(space, 0);
+    rig.m->showSubContext(space, 0, 0);
+    rig.m->refreshLayout();
+    for (int i = 0; i < 4; ++i) rig.m->refreshNow();
+    const auto after = shot();
+    int diff = 0;
+    for (int y = 0; y < before.getHeight(); ++y)
+      for (int x = 0; x < before.getWidth(); ++x) diff += before.getPixelAt(x, y) != after.getPixelAt(x, y) ? 1 : 0;
+    ownersTotal += owners;
+    heldHiddenTotal += heldHidden;
+    heldShownTotal += heldShown;
+    diffTotal += diff;
+    bad += (heldHidden == 0 && diff == 0) ? 0 : 1;
+    detail += std::string(space == 1 ? "SOUND DESIGN" : " ; ENGINEERING") + " : " + std::to_string(owners) + " porteurs, images gardees par des porteurs non affiches " + std::to_string(heldHidden) +
+              ", par des porteurs affiches " + std::to_string(heldShown) + ", pixels differents au retour " + std::to_string(diff);
+  }
+  rig.m->showSpace(0);
+  const bool ok = bad == 0 && ownersTotal > 0;
+  TK_CHECK(ok);
+  tk::result("MOUNT-TAB", ok, "visite de tous les onglets puis 60 rafraichissements : %s", detail.c_str());
+}

@@ -673,6 +673,15 @@ void MainEditor::refreshAutonomyDisplay() {
 
 void MainEditor::timerCallback() {
   ctx_.watch.poll(proc_.telemetry());  // B2-06 : une lecture de disponibilité par tick, avant tout afficheur
+  // R2-D (D-07, MOUNT-TAB) : une fois par seconde, les afficheurs non affichés de l'espace courant (onglet quitté, colonne
+  // masquée) rendent leur monture gardée en image
+  if (ticks_ % 30 == 29 && views_[space_] != nullptr) {
+    std::function<void(juce::Component&)> release = [&release](juce::Component& c) {
+      if (auto* o = dynamic_cast<sbd::r2::HudMountOwner*>(&c); o != nullptr && !c.isShowing() && o->holdsMountCache()) o->releaseMountCache();
+      for (auto* ch : c.getChildren()) release(*ch);
+    };
+    release(*views_[space_]);
+  }
   refreshBar();
   if (ticks_++ % 3 == 0) {  // marqueurs M/CC des commandes (10 Hz)
     std::array<std::uint8_t, kNumParams> mc{};
