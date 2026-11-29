@@ -1573,6 +1573,9 @@ BoundControl* asBound(juce::Component* c) { return dynamic_cast<BoundControl*>(c
 
 juce::Rectangle<int> preferredCell(ParamId id, Density d) {
   const auto& s = paramSpec(id);
+  // DB2-13 = A (2026-11-29) : listes de type Z élargies à 180 px (champ R1 de 110 px) pour les noms complets (SPECTRAL
+  // MUTATION, addendum B2-04 §4.1) ; ajustement local de disposition, toutes densités
+  if (id == ParamId::WtZAType || id == ParamId::WtZBType) return {0, 0, 180, tok::track1.h};
   if (s.type == ParamType::Choice) return {0, 0, d == Density::Micro ? 140 : tok::track1.w, tok::track1.h};
   if (s.type == ParamType::Bool) return {0, 0, tok::cell1.w + (isAutonomyArm(id) ? 40 : 0), tok::cell1.h};
   const auto c = d == Density::XL ? tok::nexusXL : (d == Density::Micro ? tok::nexusMicro : tok::nexusS);

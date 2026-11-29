@@ -46,6 +46,7 @@ pas dans la liste M-1 validée. Un 80ᵉ (« entier exact ») a été relevé ap
 - La liste complète est versionnée dans [B2-04-MICROCOPY-COMPLEMENT.csv](B2-04-MICROCOPY-COMPLEMENT.csv). Chaque ligne a le
   statut « appliqué, à confirmer ». Ces traductions ne sont pas présentées comme validées.
 - Chaque ligne est réversible séparément.
+- **Confirmé par le propriétaire le 2026-11-29** (80 lignes, statut mis à jour dans le fichier).
 
 Cas notable : l'état de transport « LECTURE » avait été rangé dans le groupe « Référentiel », parce que le même mot
 désigne l'onglet LECTURE (READ). M-1 avait donc traduit « ARRÊT » en STOPPED mais laissé « LECTURE ». Il devient PLAYING.

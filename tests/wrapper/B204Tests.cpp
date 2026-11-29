@@ -4,8 +4,9 @@
 //            inchangés (« aucune occurrence P2/P3 ne change » valait pour l'étape 1, vérifiée au commit aac1d8a).
 //  B204-APPLY après application : chaque occurrence affiche le libellé validé par D-1 à D-8, avec les amendements de
 //            l'addendum (§4) ; table générée ↔ composants en bijection (NAM-03) ; aucun libellé tronqué (UI04-CLIP, NAM-08).
-//  Z-NAMES   (arrêt ciblé, non exécuté) SPECTRAL MUTATION dépasse le champ R1 de la liste : les 18 options de type Z gardent
-//            leur libellé de production jusqu'à l'arbitrage (B2-04-HOLDS.csv) ; B204-APPLY vérifie cet état.
+//  Z-NAMES   les 16 options de type Z (et OFF) affichent leur nom complet validé, mesuré dans le gabarit de production :
+//            listes wt.za.type et wt.zb.type rendues en R1, aucune troncature. Arrêt ciblé jusqu'au 2026-11-29 (SPECTRAL
+//            MUTATION dépassait le champ R1 de 98 px) ; levé par DB2-13 = A (listes élargies à 180 px).
 // Mesure, sur l'éditeur réel :
 //  - commandes liées : tous les contextes de l'éditeur (espaces, onglets, sous-contextes) ; libellé et libellés d'option tels
 //    qu'ils sont peints, comparés à la table générée (référence, famille graphique, option) ;
@@ -340,16 +341,20 @@ void testB204Application() {
         if (firstOutside.empty()) firstOutside = key.substr(0, key.find('\x1f')) + " (" + l + ")";
         tk::info("B204-APPLY : libelle peint hors table %s (%s)", key.substr(0, key.find('\x1f')).c_str(), l.c_str());
       }
-  // arrêt ciblé Z-NAMES (addendum §4.1, B2-04-HOLDS.csv) : les 18 options de type Z gardent leur libellé de production
-  // (aucune option non validée ailleurs) ; état des listes : gabarit R1 et troncature (information pour l'arbitrage)
-  int held = 0, heldOther = 0, heldShownBad = 0;
+  // arrêts ciblés restants (B2-04-HOLDS.csv) : aucun depuis DB2-13 = A
+  int held = 0;
+  for (const auto& e : labels::table()) held += e.validated ? 0 : 1;
+  // Z-NAMES : chaque option de type Z peint exactement son nom validé ; listes en gabarit R1, sans troncature
+  int zOptions = 0, zNameBad = 0;
+  std::string firstZBad;
   for (const auto& e : labels::table()) {
-    if (e.validated) continue;
-    ++held;
     const std::string ref(e.ref);
-    heldOther += ((ref == "wt.za.type" || ref == "wt.zb.type") && e.option >= 0) ? 0 : 1;
+    if ((ref != "wt.za.type" && ref != "wt.zb.type") || e.option < 0 || e.occurrence != 1) continue;
+    ++zOptions;
     auto it = optShown.find(k2(ref, std::to_string(e.option)));
-    heldShownBad += (it != optShown.end() && it->second.size() == 1 && it->second.count(e.current) == 1) ? 0 : 1;
+    const bool good = it != optShown.end() && it->second.size() == 1 && it->second.count(juce::String::fromUTF8(e.shortLabel).toStdString()) == 1;
+    zNameBad += good ? 0 : 1;
+    if (!good && firstZBad.empty()) firstZBad = ref + "#" + std::to_string(e.option);
   }
   // noms hôtes et StableID inchangés (le libellé est un alias d'affichage)
   int hostBad = 0;
@@ -379,18 +384,24 @@ void testB204Application() {
   {
     const int applied = all.appliedCtl + all.appliedVariant + all.appliedOpt + all.appliedOut;
     const bool closed = all.deferredSeen == deferredAll();
-    const bool ok = invariants && all.total == 2196 && applied + all.deferred == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
-                    held == 18 && heldOther == 0 && heldShownBad == 0 && zFitsBad == 0;
+    const bool ok = invariants && all.total == 2214 && applied + all.deferred == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+                    held == 0;
     TK_CHECK(ok);
-    for (const auto& [why, n] : zBlock) tk::info("B204-APPLY : liste de type Z en rendu 0.4.1 (%d releves) : %s", n, why.c_str());
     tk::result("B204-APPLY", ok,
                "%d occurrences validees (D-1 a D-8, amendements) : appliquees %d (commandes %d dont %d par leur variante, options %d, textes hors registre %d), "
-               "sans element de production %d (liste fermee %d), absentes %d%s%s, non appliquees %d%s%s ; libelles peints hors table %d%s%s ; arret cible Z-NAMES : "
-               "%d options de type Z au libelle de production (autres %d, ecarts %d), listes Z relevees %d dont gabarit R1 %d, troncatures %d",
+               "sans element de production %d (liste fermee %d), absentes %d%s%s, non appliquees %d%s%s ; libelles peints hors table %d%s%s ; arrets cibles %d",
                all.total, applied, all.appliedCtl + all.appliedVariant, all.appliedVariant, all.appliedOpt, all.appliedOut, all.deferred, closed ? 1 : 0, all.missing,
                all.firstMissing.empty() ? "" : " premiere ", all.firstMissing.c_str(), all.notApplied, all.firstNotApplied.empty() ? "" : " premiere ",
-               all.firstNotApplied.c_str(), outsideTable, firstOutside.empty() ? "" : " premier ", firstOutside.c_str(), held, heldOther, heldShownBad, zSeen, zR1,
-               zFitsBad);
+               all.firstNotApplied.c_str(), outsideTable, firstOutside.empty() ? "" : " premier ", firstOutside.c_str(), held);
+  }
+  {
+    const bool ok = zOptions == 18 && zNameBad == 0 && zSeen > 0 && zR1 == zSeen && zFitsBad == 0;
+    TK_CHECK(ok);
+    for (const auto& [why, n] : zBlock) tk::info("Z-NAMES : liste de type Z en rendu 0.4.1 (%d releves) : %s", n, why.c_str());
+    tk::result("Z-NAMES", ok,
+               "DB2-13 = A (listes de type Z a 180 px) : %d options de type Z (16 noms complets et OFF x 2), nom valide peint %d, ecarts %d%s%s ; listes Z relevees %d, "
+               "gabarit R1 %d, troncatures %d",
+               zOptions, zOptions - zNameBad, zNameBad, firstZBad.empty() ? "" : " premier ", firstZBad.c_str(), zSeen, zR1, zFitsBad);
   }
 }
 

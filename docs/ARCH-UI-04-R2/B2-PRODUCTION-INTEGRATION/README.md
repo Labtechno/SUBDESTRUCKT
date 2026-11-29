@@ -5,10 +5,9 @@ production. C'est une mission d'intégration, de robustesse, de conformité et d
 artistique ni une réorganisation spatiale.
 
 **État : R2-B2 en exécution.** B2-03 : **GO technique avec réserves** (DB2-12 : A, puis B par la clause A-4) ;
-B2-04 : **application terminée, clôture suspendue à quatre décisions** (DB2-13, DB2-14, complément M-1, EC-29 ;
-[rapport de clôture](B2-04/B2-04-CLOSURE-REPORT.md)) ; mesure CE-B2-09 faite
-([rapport](B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md)). Arbitrages DB2-01 à DB2-12 et amendements CE-B2-01 à CE-B2-12
-validés ; DB2-13 et DB2-14 soumises. État détaillé et prochaine action :
+B2-04 : **clos, GO technique avec réserves** (2026-11-29 ; [rapport de clôture](B2-04/B2-04-CLOSURE-REPORT.md),
+[mesure CE-B2-09](B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md)). Arbitrages DB2-01 à DB2-14 et amendements CE-B2-01 à
+CE-B2-12 validés (DB2-13 = A, DB2-14 = A ; addendum B2-04-APPLICATION §8). Lot suivant : B2-05. État détaillé et prochaine action :
 [tracker §6](../../V1-ARCH-G4-TRACKER.md).
 
 | Document | Contenu |
@@ -29,7 +28,7 @@ validés ; DB2-13 et DB2-14 soumises. État détaillé et prochaine action :
 | [B2-03-REPORT.md](B2-03-REPORT.md) | **B2-03** : intégration des familles (NEXUS, puis PLASMA, NEURAL CELL, SYNAPTIC, HUD, PANIC) |
 | [B2-04/B2-04-PREPARATION.md](B2-04/B2-04-PREPARATION.md) | **B2-04** : préparation validée (familles P2/P3, microcopie, plan P1, pré-registre des blocages) |
 | [B2-04/B2-04-P1-APPLICATION-REPORT.md](B2-04/B2-04-P1-APPLICATION-REPORT.md) | **B2-04 étape 1** : 317 occurrences P1 appliquées sur 324, 7 sans élément de production (EC-27), recouvrements P1 / M-1, précisions d'application |
-| [B2-04/B2-04-P2P3-APPLICATION-REPORT.md](B2-04/B2-04-P2P3-APPLICATION-REPORT.md) | **B2-04 étape 2** : 1 872 occurrences P2/P3 appliquées, amendements, arrêt ciblé Z-NAMES (DB2-13), précisions d'application |
+| [B2-04/B2-04-P2P3-APPLICATION-REPORT.md](B2-04/B2-04-P2P3-APPLICATION-REPORT.md) | **B2-04 étape 2** : 1 872 occurrences P2/P3 appliquées, amendements, arrêt ciblé Z-NAMES (levé par DB2-13 = A), précisions d'application |
 | [B2-04/B2-04-M1-APPLICATION-REPORT.md](B2-04/B2-04-M1-APPLICATION-REPORT.md) | **B2-04 étape 3** : microcopie M-1 (211 lignes), complément d'inventaire à confirmer (80), audit des littéraux et sa correction (§3.1), EC-29 |
 | [B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md](B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md) | **Mesure CE-B2-09** (COV-R1) : couverture R1 avant / après B2-04 par famille, espace, zone, zoom et configuration ; dénominateurs ([B2-04-COVERAGE-DENOMINATORS.csv](B2-04/B2-04-COVERAGE-DENOMINATORS.csv)) ; registre définitif des blocages résiduels ; EC-21 à EC-25 |
 | [B2-04/B2-04-CLOSURE-REPORT.md](B2-04/B2-04-CLOSURE-REPORT.md) | **Clôture de B2-04** : étapes, critères, couverture, blocages, quatre décisions attendues |

@@ -27,6 +27,12 @@ parallèle » de [`R2-EXECUTION-PLAN.md`](ARCH-UI-04-R2/R2-EXECUTION-PLAN.md)). 
 commits distants et les workflows en cours. Si une autre session écrit, s'arrêter et demander au propriétaire de désigner
 l'écrivain.
 
+**Configuration confirmée par le propriétaire (2026-11-29).** La session de passation est l'écrivain unique. Elle tient à
+la fois l'exécution technique (rôle de l'ancienne session d'exécution Claude Code, arrêtée à `080364b`) et la direction,
+la contre-expertise et la supervision méthodologique (rôle repris de ChatGPT). Aucune session de relecture n'est
+ajoutée. En contrepartie : corrections de ses propres erreurs publiées, critères enregistrés avant mesure et jamais
+requalifiés, contre-arguments dans chaque dossier de décision, audit indépendant ciblé selon le tableau ci-dessus.
+
 **Posture.** Éprouver les propositions, y compris celles du propriétaire et celles de Claude : architecture, hypothèse
 DSP, ergonomie, différenciation, complexité, méthode de validation, stratégie, cohérence artistique. Une proposition
 faible est critiquée précisément : pourquoi, hypothèses fausses, risques sous-estimés, conséquences, meilleure

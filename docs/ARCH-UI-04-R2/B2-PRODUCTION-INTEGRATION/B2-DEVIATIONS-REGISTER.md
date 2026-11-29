@@ -203,3 +203,15 @@ Rapports : [B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md](B2-04/B2-04-CE-B2-09-COVERA
 | Complément M-1 | 80 littéraux (79 + « entier exact »), **à confirmer par le propriétaire** |
 | GS-02, GS-06 | **Point de vigilance** : rapports oscillant autour de ×1,5 sur la VM depuis B2-03. GS-02 : ×1,08 à ×1,61, ÉCHEC v3 aux runs 22 et 24. GS-06 : ×1,19 à ×1,95. Aucun dépassement reproductible dans les campagnes en cinq alternances (runs 19 et 24) ; l'A/B local ne montre aucun coût ajouté par B2-04. À trancher sur M3 physique (B2-07), relatif et absolu ; arbitrage soumis si le dépassement est confirmé |
 | COV-R1 macOS | PASS (run 24) : 7 638 / 10 816, dénominateurs identiques à Linux |
+
+## Mise à jour décisions du 2026-11-29 et clôture de B2-04
+
+Texte normatif : [B2-00-ADDENDUM-B2-04-APPLICATION.md](B2-00-ADDENDUM-B2-04-APPLICATION.md) §8.
+
+| Écart | État |
+|---|---|
+| **EC-28** | **Levé (DB2-13 = A)** : listes de type Z à 180 px ; les 18 options affichent leur nom validé en gabarit R1 (Z-NAMES). Clos |
+| **EC-26** | **Arbitré (DB2-14 = A)** : option B maintenue, réserve GS-01 sur ENG-8 et ENG-0 (rendu à froid), borne GS-01-ABS sur M3, sortie à R2-E. Ouvert jusqu'à R2-E |
+| **EC-29** | **Arbitré (A)** : table de traduction côté interface en B2-05. Ouvert jusqu'à B2-05 |
+| Complément M-1 | **Confirmé** par le propriétaire (80 lignes) |
+| EC-21, EC-23, EC-25, EC-27, EC-30 | Inchangés ; registre définitif des blocages résiduels : rapport CE-B2-09 §7 |

@@ -2,8 +2,8 @@
 
 Date : 2026-11-29. Norme : [B2-00-ADDENDUM-B2-04-APPLICATION.md](../B2-00-ADDENDUM-B2-04-APPLICATION.md).
 
-**État : application terminée. Clôture suspendue à quatre décisions du propriétaire (§5).** Aucune n'est présentée comme
-acquise.
+**Verdict (2026-11-29) : B2-04 clos, GO technique avec réserves** (§7). Les quatre décisions ont été prises par le
+propriétaire (§5). La mesure Z-NAMES sous macOS est vérifiée par la CI du commit d'application de DB2-13.
 
 ## 1. Étapes livrées
 
@@ -16,6 +16,7 @@ acquise.
 | 3. M-1 | `098c4b9` | 211 lignes de microcopie ; complément d'inventaire de 79 littéraux, à confirmer | M1-APPLY |
 | Correction de l'audit M-1 | `880df7b` | Trois littéraux français manqués, traduits ; liste de mots élargie ; complément porté à 80 | M1-APPLY |
 | Mesure CE-B2-09 | `7fc7d6d` | Instrument COV-R1, NC-G hors PANIC, PLAS-Z sur le rendu observé ; dossier DB2-14 ; campagne GC-01 en cinq alternances (run 24) | COV-R1 |
+| DB2-13 = A et clôture | commit de clôture | Listes de type Z à 180 px ; arrêt ciblé levé : 2 204 occurrences appliquées sur 2 214, 10 sans élément de production (EC-27) ; décisions consignées | Z-NAMES, B204-APPLY, LBL-TABLE |
 
 ## 2. Critères
 
@@ -65,19 +66,20 @@ Voir le rapport de couverture, §7. Il compte 3 178 occurrences non R1 sous Linu
 
 S'y ajoute, sous macOS seulement, le segment PH QUANT (24 occurrences, R2-D). Restent aussi ouverts :
 
-- en nomenclature : EC-27 (R2-E) et EC-28 (DB2-13) ;
+- en nomenclature : EC-27 (R2-E) ; EC-28 est levé par DB2-13 = A ;
 - en microcopie : EC-29 (textes du moteur).
 
-## 5. Décisions attendues du propriétaire
+## 5. Décisions du propriétaire (2026-11-29, « go » sur les quatre recommandations)
 
-| Décision | Objet | Recommandation |
+| Décision | Objet | Décision : recommandation retenue |
 |---|---|---|
 | **DB2-13** | Noms Z complets : SPECTRAL MUTATION dépasse le champ R1 de 98 px | A : listes de type Z élargies à 180 px |
 | **DB2-14** | Résidu GS-01 après la bascule sur B (ENG-8 ; ENG-0 intermittent) | A : option B maintenue, réserve GS-01 sur ENG-8 et ENG-0 jusqu'à R2-E, borne GS-01-ABS sur M3 |
 | **Complément M-1** | 80 traductions appliquées hors liste M-1 validée ([B2-04-MICROCOPY-COMPLEMENT.csv](B2-04-MICROCOPY-COMPLEMENT.csv)) | Confirmer la liste, ou désigner les lignes à revoir (chacune est réversible séparément) |
 | **EC-29** | Textes du moteur affichés en français (verrou DSP) | A : table de traduction dans l'interface, en B2-05 |
 
-Après ces décisions, B2-04 peut clore. DB2-13 = A demande un ajustement de disposition puis la mesure Z-NAMES sous macOS.
+Application : DB2-13 dans le commit de clôture (Linux local : Z-NAMES PASS, 18 options, 186 listes relevées en R1, aucune
+troncature ; COV-R1 et UI04-CLIP inchangés) ; DB2-14, complément et EC-29 consignés (addendum §8).
 
 Hors du périmètre de Claude (rappel) : sessions d'écoute R-29 et R-30 ; accès à un M3 physique pour B2-07.
 
@@ -86,3 +88,23 @@ Hors du périmètre de Claude (rappel) : sessions d'écoute R-29 et R-30 ; accè
 - La couverture avant B2-04 n'est mesurée que sous Linux. Après, Linux et macOS donnent le même total ; la répartition
   diffère de ±24 occurrences selon la famille (métriques de police).
 - Les seuils GC-01 sont comparatifs sur une VM. Le jugement absolu revient à B2-07, sur M3 physique.
+
+## 7. Verdict
+
+**B2-04 : GO technique avec réserves.**
+
+Satisfait : les 2 214 occurrences de la nomenclature sont validées et appliquées, sauf 10 sans élément de production
+(liste fermée, EC-27) ; microcopie M-1 et complément confirmé ; formats D-5 ; mesure CE-B2-09 avec registre définitif ; aucun
+critère de la barrière en échec hors AUT-02 connu ; verrous DSP respectés.
+
+Réserves, toutes tracées :
+
+- **GS-01** : réserve acceptée sur ENG-8 et ENG-0 (DB2-14 = A) ; borne absolue sur M3 en B2-07 ; sortie à R2-E.
+- **GS-02 et GS-06** : point de vigilance sur la VM (limite frôlée depuis B2-03, sans dépassement reproductible) ; à
+  trancher sur M3 en B2-07.
+- **Couverture** : 3 178 occurrences restent en 0.4.1, avec motif et lot (R2-C, R2-D, R2-E) ; EC-30 (libellés anglais un
+  peu trop larges).
+- **EC-29** : textes du moteur en français jusqu'à B2-05.
+- Inchangées : réserves majeures PB-02a et PB-02d (R2-C, R2-D), recette humaine, R-29 et R-30, M3 non certifié.
+
+Lot suivant : **B2-05** (accessibilité ; table de traduction d'EC-29 ; harmonisation « Undo : » → « Undo: »).

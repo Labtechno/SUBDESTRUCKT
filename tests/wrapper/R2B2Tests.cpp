@@ -5,8 +5,8 @@
 //  LBL-TABLE  table des alias d'affichage générée depuis la nomenclature R1 : 2 214 occurrences (dont 537 options de liste
 //             indexées 0..n-1), chaque référence paramétrique désigne un StableID du registre. Validation : 324 P1 (LAB-A08)
 //             jusqu'à B2-04 ; depuis la validation groupée B2-04 (DB2-03, addendum B2-04 §4, étape 2), les 2 214 occurrences
-//             sont validées, dont 23 amendées (B2-04-AMENDMENTS.csv), sauf les 18 options de type Z en arrêt ciblé (Z-NAMES,
-//             B2-04-HOLDS.csv : application suspendue jusqu'à l'arbitrage) ; libellés non vides, sauf les trois unités validées
+//             sont validées, dont 23 amendées (B2-04-AMENDMENTS.csv) ; les 18 options de type Z, en arrêt ciblé (Z-NAMES)
+//             jusqu'à DB2-13 = A (2026-11-29), le sont aussi ; libellés non vides, sauf les trois unités validées
 //             sans affichage (units.pos, units.lin, units.bip ; D-7, NAM-11)
 #include <juce_core/juce_core.h>
 
@@ -56,7 +56,7 @@ void testR2B2Foundation() {
       validatedP1 += (e.validated && std::string(e.priority) == "P1") ? 1 : 0;
       validatedP2P3 += (e.validated && std::string(e.priority) != "P1") ? 1 : 0;
       const std::string ref0(e.ref);
-      if (!e.validated) {  // arrêt ciblé : les seules occurrences non validées sont les options de type Z
+      if (!e.validated) {  // arrêt ciblé (B2-04-HOLDS.csv) : aucun depuis DB2-13 = A
         ++held;
         heldOther += ((ref0 == "wt.za.type" || ref0 == "wt.zb.type") && e.option >= 0) ? 0 : 1;
       }
@@ -77,7 +77,7 @@ void testR2B2Foundation() {
                           ? 1
                           : 0;
     }
-    const bool ok = n == 2214 && validated == 2196 && validatedP1 == 324 && validatedP2P3 == 1872 && held == 18 && heldOther == 0 && empty == 0 && emptyUnits == 3 &&
+    const bool ok = n == 2214 && validated == 2214 && validatedP1 == 324 && validatedP2P3 == 1890 && held == 0 && heldOther == 0 && empty == 0 && emptyUnits == 3 &&
                     paramRefs > 0 && options == 537;
     TK_CHECK(ok);
     tk::result("LBL-TABLE", ok, "table des libelles : %d occurrences dont %d options de liste, %d validees (P1 %d, P2/P3 %d, validation groupee B2-04), en arret cible %d "

@@ -210,7 +210,11 @@ propriétaire préfère un GS-01 vert dès B2-03.
 **Décision attendue.** Accepter la réserve GS-01 sur ENG-0, ENG-3 et ENG-8 jusqu'à R2-E (A), ou imposer le repli
 0.4.1 de ces trois panneaux jusqu'à R2-E (B) ?
 
-## DB2-13 — Noms Z complets : SPECTRAL MUTATION ne tient pas dans la liste R1 (arrêt ciblé Z-NAMES) : **SOUMIS** (2026-11-28)
+## DB2-13 — Noms Z complets : SPECTRAL MUTATION ne tient pas dans la liste R1 (arrêt ciblé Z-NAMES) : **VALIDÉ, option A** (2026-11-29)
+
+Décision du propriétaire (« go » sur les quatre recommandations, 2026-11-29, 01 h 08) : les deux listes de type Z sont
+élargies à 180 px ; l'arrêt ciblé est levé et les 18 options affichent leur nom validé. Critère Z-NAMES. Le dossier soumis
+est conservé ci-dessous.
 
 **Constat.** Mesure à l'application (addendum B2-04 §4.1, NAM-08) : le champ R1 d'une liste SYNAPTIC TRACK de 168 px
 laisse 98 px au nom. SPECTRAL MUTATION mesure 104,3 px (Linux). Les sept autres noms complets et OFF tiennent ; le plus
@@ -240,7 +244,11 @@ qui a de la place à 1 440 × 900.
 **Décision attendue.** Élargir les deux listes de type Z à 180 px (A), les rendre en 0.4.1 avec les noms complets (B), ou
 choisir un autre nom pour l'indice 3 (C) ?
 
-## DB2-14 — Résidu GS-01 après la bascule sur B (ENG-8, ENG-0 intermittent) : **SOUMIS** (2026-11-29)
+## DB2-14 — Résidu GS-01 après la bascule sur B (ENG-8, ENG-0 intermittent) : **VALIDÉ, option A** (2026-11-29)
+
+Décision du propriétaire (même « go ») : option B maintenue ; réserve GS-01 acceptée sur ENG-8 et ENG-0, rendu à froid
+seulement, aux termes de DB2-12 A (borne GS-01-ABS ≤ 33 ms sur M3 en B2-07, sortie à R2-E). ENG-3 sort de la réserve.
+GS-01 reste ÉCHEC : risque accepté, pas un PASS. Le dossier soumis est conservé ci-dessous.
 
 **Constat.** Le critère de vérification de la bascule, enregistré avant mesure, n'est pas atteint
 ([GC01/README.md](GC01/README.md) §13.3) :

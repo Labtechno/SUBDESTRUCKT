@@ -146,3 +146,9 @@ le texte de départ de la saisie numérique sont inchangés.
 - Étape 3 : microcopie M-1, sans les lignes couvertes par P1 (rapport P1 §4) ni par P2/P3, avec les mesures dBFS. Audit
   des littéraux.
 - Clôture : mesure CE-B2-09 et arbitrage DB2-13.
+
+## Mise à jour du 2026-11-29 : DB2-13 = A
+
+L'arrêt ciblé Z-NAMES est levé : listes de type Z élargies à 180 px (champ R1 de 110 px), 18 options au nom validé
+(critère Z-NAMES). Total appliqué : 2 204 occurrences sur 2 214, 10 sans élément de production (EC-27). Voir le
+[rapport de clôture](B2-04-CLOSURE-REPORT.md).

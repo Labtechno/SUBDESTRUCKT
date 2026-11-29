@@ -173,3 +173,18 @@ Conformément au critère, le dossier revient au propriétaire : **DB2-14**. Jus
 - l'option B reste en place ;
 - la ligne A-1 et A-2 ci-dessus ne s'applique pas, puisque GS-01 n'est pas confirmé dans le seuil ;
 - EC-26 reste ouvert.
+
+## 8. Décisions du 2026-11-29 et clôture de B2-04
+
+Le propriétaire a validé les quatre recommandations du [rapport de clôture](B2-04/B2-04-CLOSURE-REPORT.md) (« go »,
+2026-11-29, 01 h 08).
+
+| Décision | Contenu normatif |
+|---|---|
+| **DB2-13 = A** | Listes de type Z (`wt.za.type`, `wt.zb.type`) à 180 px, toutes densités : champ R1 de 110 px. Arrêt ciblé levé (`B2-04-HOLDS.csv` vide) : 2 204 occurrences appliquées sur 2 214, 10 sans élément de production (EC-27). Critère Z-NAMES : 18 options au nom validé, listes en gabarit R1, aucune troncature |
+| **DB2-14 = A** | Option B maintenue. Réserve GS-01 sur ENG-8 et ENG-0, rendu à froid seulement ; borne GS-01-ABS ≤ 33 ms sur M3 (B2-07) ; sortie à R2-E (monture R1 à surface bornée, GS-01 et GS-05 dans leurs seuils, sinon nouvel arbitrage). ENG-3 sort de la réserve. GS-01 reste ÉCHEC (risque accepté) |
+| **Complément M-1** | Les 80 traductions de `B2-04-MICROCOPY-COMPLEMENT.csv` sont confirmées |
+| **EC-29 = A** | Table de traduction, côté interface, des messages connus du moteur et du processeur, en B2-05 ; `source/` et `plugin/` restent verrouillés |
+
+Gouvernance : la configuration des rôles est confirmée (écrivain unique, exécution et direction dans la même session ;
+[`PROJECT-GOVERNANCE.md`](../../PROJECT-GOVERNANCE.md) §1).
