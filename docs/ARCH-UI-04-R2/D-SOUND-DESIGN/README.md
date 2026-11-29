@@ -388,3 +388,16 @@ Barrière Linux PASS (171 critères, seul échec AUT-02 connu). Pièces : `d05/l
 Limites déclarées : SD-TYPE-GEST couvre le filtre de la chaîne WT (automation du type pendant un glisser) ; les autres
 panneaux passent par le même code mais n'ont pas chacun leur essai de geste. Après la recomposition, la largeur des
 colonnes peut être recalculée (D-04), toujours hors geste et après le délai.
+
+## D-06 — paramètres conditionnels (WS-S04) — protocole de constat enregistré avant mesure
+
+UI04-COV atteint les 703 StableID, mais en parcourant les algorithmes et les modes (662 états explorés) : un paramètre
+d'un type non sélectionné n'est atteint qu'après avoir changé le type. WS-S04 demande qu'il reste atteignable **sans**
+changer le type, avec la mention INACTIVE et sa raison.
+
+| ID | Mesure | Nature |
+|---|---|---|
+| SD-COND | Trois colonnes, 1 440 × 900, préréglage initial. Pour chaque onglet et sous-contexte de SOUND DESIGN : paramètres visibles dans l'état courant ; paramètres qui n'apparaissent qu'après un changement de valeur d'une commande de choix ou d'interrupteur du même contexte (un seul changement à la fois, puis retour). Par contexte et au total : nombre de paramètres conditionnels masqués, commande et valeur qui les font apparaître ; existence d'un autre chemin d'accès dans l'état courant (section de plaque, Inspector). Table : `d06/sd-cond-<plateforme>.csv` | Constat, AUTO |
+
+Aucun seuil jugé : la forme de la correction (section « ALL PARAMETERS », Inspector, ou autre) est une décision du
+propriétaire, prise sur ce constat et sur maquette.
