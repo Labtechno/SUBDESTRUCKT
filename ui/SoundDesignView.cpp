@@ -1,6 +1,7 @@
 // SUBDESTRUCKT — UI — espace SOUND DESIGN (ARCH-UI-04). WT et FM de poids comparable, CROSS au centre ; traitements
 // contextuels à l'algorithme (valeurs inactives conservées) ; ordre effectif des transformations Z représenté tel que
 // le moteur l'applique (restriction inter-domaines non arbitrée : signalée, jamais présentée comme résolue).
+#include "SoundLayout.h"
 #include "dsp/Destruction.h"
 #include "dsp/Filters.h"
 #include "Views.h"
@@ -472,6 +473,20 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     if (tab_ == 1) return {ch(wtChain_), ch(fmChain_), ch(glChain_)};
     return {cc(env_), cc(lfo_), cc(rnd_)};
   }
+  void setSoundPrototype(int mode, int focusColumn) override {
+    proto_ = juce::jlimit(0, 2, mode);
+    protoFocus_ = juce::jlimit(0, 2, focusColumn);
+    if (proto_ == 2 && solo_.count() == 0) {
+      solo_.onChange = [this](int k) {
+        protoFocus_ = k;
+        resized();
+      };
+      addChildComponent(solo_);
+    }
+    showTab(tab_);
+    resized();
+  }
+  juce::Point<int> minimumSize() const override { return proto_ == 0 ? SpaceView::minimumSize() : juce::Point<int>(3 * kSoundRailMin + 4 * tok::gap, 420); }
   int soundColumnsTop() const override { return tok::gap + tok::tabH + tok::gap + (tab_ == 1 ? 64 + tok::gap : 0); }
   void cancelGestures() override { envEd_.closeGesture(); }  // ENV-11 (PB-02d) : masquage de l'espace = geste refermé
   void showTab(int k) override {
@@ -481,6 +496,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     for (auto* x : std::initializer_list<juce::Component*>{&wt_, &cross_, &fm_}) x->setVisible(tab_ == 0);
     for (auto* x : std::initializer_list<juce::Component*>{&flow_, &wtChain_, &fmChain_, &glChain_, &excite_, &capture_}) x->setVisible(tab_ == 1);
     for (auto* x : std::initializer_list<juce::Component*>{&env_, &lfo_, &rnd_}) x->setVisible(tab_ == 2);
+    if (proto_ != 0) resized();  // MAQUETTE D-03
     refreshState();
   }
   int numSubContexts(int tab) const override { return tab == 0 ? 6 : tab == 2 ? 5 : 1; }
@@ -557,7 +573,38 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     auto r = getLocalBounds().reduced(tok::gap);
     tabs_.setBounds(r.removeFromTop(tok::tabH).removeFromLeft(std::max(360, tabs_.preferredWidth())));
     r.removeFromTop(tok::gap);
-    {  // MOTEURS : WT | CROSS (central) | FM
+    // MAQUETTE D-03 (inactive en production) : largeurs NEED ou colonne seule ; même ordre gauche, centre, droite
+    const auto place = [this](juce::Rectangle<int> a, juce::Component& left, juce::Component& centre, juce::Component& right, bool current) {
+      if (proto_ == 0) return false;
+      juce::Component* col[3] = {&left, &centre, &right};
+      if (proto_ == 2) {
+        for (int k = 0; k < 3; ++k) {
+          col[k]->setVisible(current && k == protoFocus_);
+          col[k]->setBounds(a);
+        }
+        return true;
+      }
+      if (!current) return false;
+      const auto cols = soundColumns();
+      const std::array<SoundNeed, 3> need{SoundNeed{cols[0].neededHeight, cols[0].tabsWidth}, SoundNeed{cols[1].neededHeight, cols[1].tabsWidth},
+                                          SoundNeed{cols[2].neededHeight, cols[2].tabsWidth}};
+      const auto c = computeSoundColumnsByNeed(a.getWidth(), tok::gap, protoFocus_, a.getHeight(), need);
+      int x = a.getX();
+      for (size_t k = 0; k < 3; ++k) {
+        col[k]->setBounds(x, a.getY(), c.w[k], a.getHeight());
+        x += c.w[k] + tok::gap;
+      }
+      return true;
+    };
+    if (proto_ == 2) {  // sélecteur à trois positions, à droite des onglets
+      solo_.setTabs(tab_ == 0 ? juce::StringArray{"WAVETABLE", "CROSS", "FM / PM"} : tab_ == 1 ? juce::StringArray{"WT CHAIN", "FM CHAIN", "GLOBAL CHAIN"} : juce::StringArray{"ENVELOPES", "LFO", "RANDOM"});
+      solo_.setCurrent(protoFocus_);
+      solo_.setVisible(true);
+      solo_.setBounds(tabs_.getRight() + 2 * tok::gap, tabs_.getY(), std::min(getWidth() - tabs_.getRight() - 3 * tok::gap, solo_.preferredWidth() + 8), tok::tabH);
+    } else {
+      solo_.setVisible(false);
+    }
+    if (!place(r, wt_, cross_, fm_, tab_ == 0)) {  // MOTEURS : WT | CROSS (central) | FM
       auto a = r;
       const int w = (a.getWidth() - 2 * tok::gap) / 3;
       wt_.setBounds(a.removeFromLeft(w));
@@ -575,14 +622,16 @@ class SoundDesignView : public SpaceView, public SoundProbe {
       capture_.setBounds(act.removeFromTop(30).removeFromLeft(160));
       flow_.setBounds(head.withTrimmedRight(tok::gap));
       a.removeFromTop(tok::gap);
-      const int w = (a.getWidth() - 2 * tok::gap) / 3;
-      wtChain_.setBounds(a.removeFromLeft(w));
-      a.removeFromLeft(tok::gap);
-      glChain_.setBounds(a.removeFromRight(w));
-      a.removeFromRight(tok::gap);
-      fmChain_.setBounds(a);
+      if (!place(a, wtChain_, fmChain_, glChain_, tab_ == 1)) {
+        const int w = (a.getWidth() - 2 * tok::gap) / 3;
+        wtChain_.setBounds(a.removeFromLeft(w));
+        a.removeFromLeft(tok::gap);
+        glChain_.setBounds(a.removeFromRight(w));
+        a.removeFromRight(tok::gap);
+        fmChain_.setBounds(a);
+      }
     }
-    {  // MODULATION
+    if (!place(r, env_, lfo_, rnd_, tab_ == 2)) {  // MODULATION
       auto a = r;
       const int w = (a.getWidth() - 2 * tok::gap) / 3;
       env_.setBounds(a.removeFromLeft(w));
@@ -711,6 +760,8 @@ class SoundDesignView : public SpaceView, public SoundProbe {
   PointCurveEditor lfoEd_;
   ActionCell crossReset_, excite_, capture_;
   int tab_ = 0, capturePending_ = 0, n_ = 0;
+  int proto_ = 0, protoFocus_ = 0;  // MAQUETTE D-03 (0 : production)
+  TabStrip solo_{tok::cross};
 };
 
 }  // namespace

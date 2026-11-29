@@ -63,6 +63,9 @@ struct SoundProbe {
   virtual ~SoundProbe() = default;
   virtual std::vector<Column> soundColumns() = 0;  // les trois colonnes de l'onglet courant, de gauche à droite
   virtual int soundColumnsTop() const = 0;         // ordonnée du haut des colonnes dans la vue (le bas est à gap du bord)
+  // MAQUETTE D-03 (hors production : inactive par défaut, activée par les tests seulement) : 0 = production (EQ),
+  // 1 = NEED (trois colonnes à la largeur utile), 2 = SOLO (colonne en cours seule, sélecteur à trois positions)
+  virtual void setSoundPrototype(int mode, int focusColumn) = 0;
 };
 
 // repère critique mesuré dans l'éditeur (INT-08, OD-06) : corps transmis au peintre, corps demandé, zoomé ou non

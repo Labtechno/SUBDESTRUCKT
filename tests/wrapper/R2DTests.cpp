@@ -227,7 +227,7 @@ void testR2DPrototype() {
     return;
   }
   static const char* kTab[] = {"ENGINES", "PROCESS", "MODULATION"};
-  static const char* kRule[] = {"EQ", "F50", "F60", "NEED"};
+  static const char* kRule[] = {"EQ", "F50", "F60", "NEED", "SOLO"};
   struct Sum {
     int cases = 0, focusScroll = 0, railScroll = 0, anyScroll = 0, worst = 0, tabsBad = 0, fellBack = 0;
     long total = 0;
@@ -253,6 +253,22 @@ void testR2DPrototype() {
           const int availW = lw - 2 * tok::gap, availH = lh - probe->soundColumnsTop() - tok::gap;
           const std::array<SoundNeed, 3> need{SoundNeed{cols[0].neededHeight, cols[0].tabsWidth}, SoundNeed{cols[1].neededHeight, cols[1].tabsWidth},
                                               SoundNeed{cols[2].neededHeight, cols[2].tabsWidth}};
+          for (int f = 0; f < 3; ++f) {  // SOLO : la colonne en cours seule, sur toute la largeur
+            auto& S = sums[std::string("SOLO ") + std::to_string(sz.x) + "x" + std::to_string(sz.y) + (insp ? " Inspector" : " sans Inspector")];
+            const size_t k = static_cast<size_t>(f);
+            const int need1 = cols[k].neededHeight(availW), over = std::max(0, need1 - availH);
+            const bool tabsOk = cols[k].tabsWidth <= availW;
+            csv += std::string(kTab[std::min(tab, 2)]) + "," + std::to_string(sub) + "," + std::to_string(sz.x) + "x" + std::to_string(sz.y) + "," + (insp ? "oui" : "non") + ",SOLO," +
+                   std::to_string(f) + "," + std::to_string(f) + "," + std::to_string(availW) + "," + std::to_string(availH) + "," + std::to_string(need1) + "," + std::to_string(over) + "," +
+                   std::to_string(cols[k].tabsWidth) + "," + (tabsOk ? "oui" : "non") + "\n";
+            ++rows;
+            ++S.cases;
+            S.anyScroll += over > 0 ? 1 : 0;
+            S.focusScroll += over > 0 ? 1 : 0;
+            S.worst = std::max(S.worst, over);
+            S.total += over;
+            S.tabsBad += tabsOk ? 0 : 1;
+          }
           for (int r = 0; r < 4; ++r)
             for (int f = 0; f < (r == 0 ? 1 : 3); ++f) {
               const auto c = r == 3 ? computeSoundColumnsByNeed(availW, tok::gap, f, availH, need) : computeSoundColumns(availW, tok::gap, f, static_cast<SoundRule>(r));
@@ -296,11 +312,43 @@ void testR2DPrototype() {
     d.createDirectory();
     d.getChildFile("d03-sd-pt01.csv").replaceWithText(juce::String::fromUTF8(csv.c_str()));
     d.getChildFile("d03-sd-pt01-synthese.csv").replaceWithText(juce::String::fromUTF8(syn.c_str()));
+    // maquettes à composants réels (mode prototype de la vue, inactif en production) : pièces pour le propriétaire
+    struct Shot {
+      int w, h;
+      bool insp;
+      int mode, focus;
+      const char* file;
+    };
+    const Shot shots[] = {{1440, 900, false, 0, 0, "d03-maquette-1440x900-actuel.png"},        {1440, 900, false, 1, 2, "d03-maquette-1440x900-need-fm.png"},
+                          {1440, 900, false, 1, 0, "d03-maquette-1440x900-need-wt.png"},       {1440, 900, true, 1, 2, "d03-maquette-1440x900-inspector-need-fm.png"},
+                          {960, 640, false, 0, 0, "d03-maquette-960x640-actuel.png"},          {960, 640, false, 2, 2, "d03-maquette-960x640-solo-fm.png"},
+                          {960, 640, false, 2, 0, "d03-maquette-960x640-solo-wt.png"}};
+    for (const auto& sh : shots) {
+      rig.m->showSubTab(1, 0);
+      rig.m->showSubContext(1, 0, 0);
+      auto* pr = dynamic_cast<SoundProbe*>(rig.m->currentView());
+      if (pr == nullptr) break;
+      pr->setSoundPrototype(sh.mode, sh.focus);
+      rig.configure(sh.w, sh.h, sh.insp);
+      rig.m->showSubTab(1, 0);
+      pr->setSoundPrototype(sh.mode, sh.focus);
+      rig.m->refreshLayout();
+      rig.m->refreshNow();
+      const auto img = rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f);
+      juce::FileOutputStream os(d.getChildFile(sh.file));
+      if (os.openedOk()) {
+        os.setPosition(0);
+        os.truncate();
+        juce::PNGImageFormat().writeImageToStream(img, os);
+      }
+      pr->setSoundPrototype(0, 0);
+    }
+    rig.configure(1440, 900, false);
   }
   rig.m->showSpace(0);
   const bool ok = rows > 0;
   TK_CHECK(ok);
-  tk::result("SD-PT01", ok, "[CONSTAT, aucun seuil juge] prototype de repartition : %d mesures de colonnes (3 fenetres x Inspector x onglets x sous-contextes x regles EQ, F50, F60, NEED x colonne en cours) (d03-sd-pt01.csv, d03-sd-pt01-synthese.csv)", rows);
+  tk::result("SD-PT01", ok, "[CONSTAT, aucun seuil juge] prototype de repartition : %d mesures de colonnes (3 fenetres x Inspector x onglets x sous-contextes x regles EQ, F50, F60, NEED, SOLO x colonne en cours) (d03-sd-pt01.csv, d03-sd-pt01-synthese.csv)", rows);
   const bool okN = needCases > 0 && needBad == 0;
   TK_CHECK(okN);
   tk::result("SD-PT01-NEED", okN, "regle NEED sur les panneaux reels : %d cas ; somme != largeur ou colonne sous 204 px : %d", needCases, needBad);

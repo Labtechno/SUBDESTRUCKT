@@ -152,3 +152,34 @@ Mêmes mesures et même synthèse que pour EQ, F50 et F60 (SD-PT01) ; invariant 
 | SOLO | Une seule colonne affichée sur toute la largeur (la colonne en cours) ; les deux autres restent atteignables par un sélecteur à trois positions en tête d'écran (WS-S09 : atteignables sans quitter SOUND DESIGN). Mesure : dépassement vertical de la colonne en cours à pleine largeur |
 
 Même synthèse que les autres règles (SD-PT01).
+
+### D-03 — résultats Linux (2 808 mesures, `d03/linux/`)
+
+Cas où au moins une colonne défile (préréglage initial, zoom 100 %) :
+
+| Fenêtre | EQ (héritée) | F50 | F60 | **NEED** | **SOLO** (colonne en cours seule) |
+|---|---|---|---|---|---|
+| 1 440 × 900, sans Inspector | 1 / 12 | 11 / 36 | 13 / 36 | **0 / 36** | 0 / 36 |
+| 1 440 × 900, Inspector | 5 / 12 | 13 / 36 | 13 / 36 | **3 / 36** | 0 / 36 |
+| 1 180 × 760, sans Inspector | 4 / 12 | 21 / 36 | 21 / 36 | **3 / 36** | 1 / 36 |
+| 1 180 × 760, Inspector | 10 / 12 | 24 / 36 | 24 / 36 | 14 / 36 | **1 / 36** |
+| 960 × 640, sans Inspector | 11 / 12 | 33 / 36 | 33 / 36 | 33 / 36 | **6 / 36** (pire : 214 px) |
+| 960 × 640, Inspector | 11 / 12 | 33 / 36 | 33 / 36 | 33 / 36 | **6 / 36** |
+
+Lecture :
+
+- Une part fixe pour la colonne en cours (F50, F60) est écartée : pire que l'écran hérité partout.
+- **NEED** est la meilleure règle à trois colonnes : plus aucun défilement à 1 440 × 900 sans Inspector, et la colonne
+  en cours ne défile presque jamais. Elle applique la décision « la colonne en cours s'agrandit » en donnant d'abord
+  aux deux autres juste ce qu'il leur faut.
+- En petite fenêtre, trois colonnes ne tiennent pas, quelle que soit la règle (33 cas sur 36). **SOLO** ramène le
+  défilement à 6 cas sur 36, vertical seulement, et tient la décision « tout tenir en largeur ».
+- Proposition à soumettre au propriétaire : NEED quand la largeur le permet, SOLO en dessous d'un seuil de largeur à
+  fixer (entre 1 180 px avec Inspector, où SOLO est nettement meilleur, et 1 180 px sans Inspector, où NEED suffit).
+
+SD-PT01-INV PASS (2 709 cas) ; SD-PT01-NEED PASS (216 cas). Barrière Linux PASS (159 critères, seul échec AUT-02 connu).
+
+Maquettes : la vue réelle porte un mode prototype (`setSoundPrototype`), **inactif en production** (valeur par
+défaut 0 : répartition héritée inchangée, tous les critères existants passent). Sept captures à composants réels :
+`d03-maquette-*.png`. Limites des maquettes : aucune mise en évidence de la colonne en cours ; le changement de colonne
+en cours par clic n'est pas encore câblé en NEED ; les onglets locaux des colonnes étroites sont serrés.
