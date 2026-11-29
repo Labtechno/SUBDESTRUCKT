@@ -642,3 +642,116 @@ void testR2DLayout() {
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);
 }
+
+// ================================================================ D-05 : changements de type et de mode (SD-TYPE, constat)
+void testR2DTypeChange() {
+  SdRig rig;
+  if (rig.m == nullptr) {
+    tk::result("SD-TYPE", false, "editeur indisponible");
+    return;
+  }
+  rig.configure(1440, 900, false);
+  const auto settle = [&rig] {
+    for (int i = 0; i < 8; ++i) rig.m->refreshNow();
+  };
+  const auto controls = [&rig] {
+    std::map<juce::Component*, int> v;  // composant -> paramètre
+    if (auto* view = rig.m->currentView())
+      walk(*view, [&](juce::Component& c) {
+        if (auto* b = dynamic_cast<BoundControl*>(&c); b != nullptr && c.isShowing()) v[&c] = idx(b->boundId());
+      });
+    return v;
+  };
+  std::string csv = "onglet,sous_contexte,parametre,valeur_essayee,commandes_avant,commandes_detruites,commande_modifiee_detruite,focus_clavier_conserve,position_inchangee\n";
+  int tested = 0, restructuring = 0, selfDestroyed = 0, focusLost = 0, moved = 0, maxDestroyed = 0;
+  std::string worst;
+  for (int tab = 0; tab < rig.m->numTabs(1); ++tab)
+    for (int sub = 0; sub < rig.m->numSubContexts(1, tab); ++sub) {
+      rig.m->showSubTab(1, tab);
+      rig.m->showSubContext(1, tab, sub);
+      rig.m->refreshLayout();
+      settle();
+      std::vector<ParamId> ids;
+      for (const auto& [c, pid] : controls()) {
+        const auto& sp = paramSpec(static_cast<ParamId>(pid));
+        if (sp.type == ParamType::Choice || sp.type == ParamType::Bool) ids.push_back(static_cast<ParamId>(pid));
+      }
+      std::sort(ids.begin(), ids.end());
+      ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+      for (ParamId pid : ids) {
+        const auto& sp = paramSpec(pid);
+        const float orig = rig.p->parameters().base(idx(pid));
+        int worstDestroyed = -1, selfD = 0, focusKept = 1, same = 1, before = 0;
+        float tried = orig;
+        for (float v = sp.minValue; v <= sp.maxValue + 0.5f; v += 1.0f) {
+          if (std::abs(v - orig) < 0.5f) continue;
+          const auto c0 = controls();
+          BoundControl* target = nullptr;
+          juce::Component* tc = nullptr;
+          for (const auto& [c, id] : c0)
+            if (id == idx(pid)) {
+              tc = c;
+              target = dynamic_cast<BoundControl*>(c);
+            }
+          if (target == nullptr) break;
+          auto* view = rig.m->currentView();
+          const auto pos0 = view->getLocalArea(tc, tc->getLocalBounds());
+          tc->grabKeyboardFocus();
+          const bool hadFocus = juce::Component::getCurrentlyFocusedComponent() == tc;
+          target->userSet(v);
+          settle();
+          const auto c1 = controls();
+          int destroyed = 0;
+          for (const auto& [c, id] : c0) destroyed += c1.count(c) == 0 ? 1 : 0;
+          juce::Component* tc1 = nullptr;
+          for (const auto& [c, id] : c1)
+            if (id == idx(pid)) tc1 = c;
+          if (destroyed > worstDestroyed) {
+            worstDestroyed = destroyed;
+            tried = v;
+            before = static_cast<int>(c0.size());
+            selfD = c1.count(tc) == 0 ? 1 : 0;
+            auto* fc = juce::Component::getCurrentlyFocusedComponent();
+            auto* fb = dynamic_cast<BoundControl*>(fc);
+            focusKept = !hadFocus ? -1 : ((fb != nullptr && fb->boundId() == pid) ? 1 : 0);
+            same = (tc1 != nullptr && view->getLocalArea(tc1, tc1->getLocalBounds()) == pos0) ? 1 : 0;
+          }
+          // retour à la valeur d'origine par le même chemin
+          for (const auto& [c, id] : c1)
+            if (id == idx(pid))
+              if (auto* b = dynamic_cast<BoundControl*>(c)) {
+                b->userSet(orig);
+                break;
+              }
+          settle();
+        }
+        if (worstDestroyed < 0) continue;
+        ++tested;
+        csv += std::string(tab == 0 ? "ENGINES" : tab == 1 ? "PROCESS" : "MODULATION") + "," + std::to_string(sub) + "," + sp.stableId + "," + std::to_string(static_cast<int>(tried)) + "," +
+               std::to_string(before) + "," + std::to_string(worstDestroyed) + "," + std::to_string(selfD) + "," + std::to_string(focusKept) + "," + std::to_string(same) + "\n";
+        if (worstDestroyed > 0) {
+          ++restructuring;
+          selfDestroyed += selfD;
+          focusLost += focusKept == 0 ? 1 : 0;
+          moved += same ? 0 : 1;
+          if (worstDestroyed > maxDestroyed) {
+            maxDestroyed = worstDestroyed;
+            worst = sp.stableId;
+          }
+        }
+      }
+    }
+  while (rig.p->undo()) {
+  }
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) {
+    const juce::File d(juce::String::fromUTF8(dir));
+    d.createDirectory();
+    d.getChildFile("d05-sd-type.csv").replaceWithText(juce::String::fromUTF8(csv.c_str()));
+  }
+  rig.m->showSpace(0);
+  const bool ok = tested > 0;
+  TK_CHECK(ok);
+  tk::result("SD-TYPE", ok, "[CONSTAT, aucun seuil juge] %d commandes de choix ou d'interrupteur essayees ; changent la composition d'un panneau : %d ; parmi elles : commande modifiee elle-meme detruite %d, "
+                            "focus clavier perdu %d, position changee %d ; pire cas : %d commandes detruites (%s) (d05-sd-type.csv)",
+             tested, restructuring, selfDestroyed, focusLost, moved, maxDestroyed, worst.c_str());
+}

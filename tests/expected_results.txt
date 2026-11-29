@@ -355,3 +355,4 @@ wrapper SD-SOLO-NAV
 wrapper WS-S05
 wrapper SD-FOCUS
 wrapper SD-RESIZE
+wrapper SD-TYPE

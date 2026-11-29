@@ -339,3 +339,22 @@ sans rien corriger :
 
 Exigences visées ensuite (critères à enregistrer avant correction) : WS-S02 (aucune redistribution pendant un geste,
 commande sous le pointeur en place), WS-S05 (panneaux persistants, pas de recréation pendant l'interaction).
+
+### D-05 — constat SD-TYPE (Linux, `d05/linux/d05-sd-type-avant.csv`) et critères de correction enregistrés avant mesure
+
+102 commandes de choix ou d'interrupteur essayées ; **29 changent la composition de leur panneau** (TUNING et WAVE des
+quatre opérateurs, PHASE MODE et SYNC de la wavetable, types Z A et Z B, mode CROSS AUDIO, types des trois filtres et
+des six destructions, SYNC des LFO). Pour ces 29 : **la commande modifiée est elle-même détruite et recréée (29 sur
+29), le focus clavier posé sur elle est perdu (29 sur 29)** ; jusqu'à 12 commandes détruites d'un coup (TUNING de OP1).
+Un utilisateur au clavier perd donc le focus à chaque changement de type : défaut d'accessibilité, antérieur au lot.
+Les 9 « positions changées » viennent du recalcul des largeurs de colonnes (D-04), pas du panneau.
+
+Correction prévue : `ParamPanel::setGroups` réutilise les commandes dont le paramètre reste dans le panneau, et la
+recomposition d'un panneau est différée tant qu'une de ses commandes est en geste.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| SD-TYPE-K (WS-S05) | Pour chaque commande qui change la composition de son panneau : la commande modifiée n'est pas détruite (même composant), le focus clavier posé sur elle est conservé, sa position dans son panneau est inchangée ; seules sont détruites les commandes dont le paramètre quitte le panneau (aucune commande dont le paramètre reste n'est recréée) | O | AUTO |
+| SD-TYPE-GEST (WS-S02) | Distribution JUCE réelle. (a) Glisser d'une commande dont le paramètre reste, pendant que l'hôte change le type du panneau : même composant, geste poursuivi (aucune fin pendant le glisser), composition du panneau inchangée pendant le geste, recomposition faite après le relâchement ; débuts = fins = 1, 1 transaction Undo. (b) Même essai avec une commande dont le paramètre quitte le panneau : elle reste jusqu'au relâchement, puis le panneau est recomposé ; débuts = fins = 1 | O | AUTO |
+
+État avant correction de SD-TYPE-GEST : mesuré par le même test, avant le correctif, et consigné tel quel.
