@@ -1929,3 +1929,48 @@ void testR2CMountCache() {
              cases, exactBad, exactPixels, first.empty() ? "" : " premiere ", first.c_str(), fracWorst, fracPixels);
 }
 
+// ================================================================ C-07 : montures rendues par l'espace masqué (MOUNT-REL)
+void testR2CMountRelease() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-07, montures rendues par l'espace masque]\n");
+  PerfRig rig;
+  if (!rig.ok()) {
+    tk::result("MOUNT-REL", false, "editeur indisponible");
+    return;
+  }
+  auto* m = rig.m;
+  rig.configure(1440, 900, 100, false);
+  const auto count = [&](juce::Component& root, int& owners) {
+    int held = 0;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (auto* o = dynamic_cast<sbd::r2::HudMountOwner*>(&c)) {
+        ++owners;
+        held += o->holdsMountCache() ? 1 : 0;
+      }
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    walk(root);
+    return held;
+  };
+  const auto shot = [&] { return m->createComponentSnapshot(m->getLocalBounds(), true, 2.0f); };
+  const auto before = shot();
+  int owners = 0, ownersAfter = 0;
+  const int heldShown = count(*rig.view, owners);
+  m->showSpace(1);
+  m->refreshLayout();
+  (void)shot();
+  const int heldHidden = count(*rig.view, ownersAfter);
+  m->showSpace(0);
+  m->refreshLayout();
+  const auto after = shot();
+  int diff = 0;
+  for (int y = 0; y < before.getHeight(); ++y)
+    for (int x = 0; x < before.getWidth(); ++x) diff += before.getPixelAt(x, y) != after.getPixelAt(x, y) ? 1 : 0;
+  int ownersBack = 0;
+  const int heldBack = count(*rig.view, ownersBack);
+  const bool ok = owners >= 4 && heldShown >= 3 && heldHidden == 0 && heldBack == heldShown && diff == 0;
+  TK_CHECK(ok);
+  tk::result("MOUNT-REL", ok, "PERFORMANCE : %d afficheurs a monture, images gardees espace affiche %d, espace masque %d, au retour %d ; pixels differents au retour %d", owners, heldShown,
+             heldHidden, heldBack, diff);
+  rig.configure(1440, 900, 100, true);
+}
+

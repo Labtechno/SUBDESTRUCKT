@@ -486,7 +486,7 @@ class Plate : public juce::Component {
 // Verre optique fumé : données réelles uniquement ; le point de prélèvement est nommé.
 // Cybernetic HUD R1 (B2-03.5) : données publiées seulement (jamais DEMO DATA), nature et source affichées ; repeint
 // seulement quand les données changent
-class HudDisplay : public juce::Component, public juce::SettableTooltipClient {
+class HudDisplay : public juce::Component, public juce::SettableTooltipClient, public sbd::r2::HudMountOwner {
  public:
   HudDisplay(sbd::r2::HudVariant v, sbd::r2::Domain d) : variant_(v), domain_(d) { data_.demo = false; }
   void setVariant(sbd::r2::HudVariant v) {
@@ -508,6 +508,8 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient {
   bool flatMount() const { return flat_; }
   void paint(juce::Graphics& g) override { sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds(), flat_}, &mount_); }
   // R2-C (WS-P04) : lignes d'état masquées faute de hauteur (indicateur « +N » du peintre) ; accès en un clic par onClick
+  void releaseMountCache() override { mount_.release(); }
+  bool holdsMountCache() const override { return mount_.holdsImage(); }
   int hiddenRows() const { return sbd::r2::hudRowsLayout(getLocalBounds(), data_).hidden; }
   // R2-C (C-04) : largeur d'un afficheur d'une seule ligne d'état en lecture compacte (barre) : clé, valeur, marges
   static int rowWidth(const juce::String& key, const juce::String& value);

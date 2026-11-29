@@ -59,10 +59,22 @@ struct HudView {
 // SRC) ne dépend pas des données ; elle coûte plus cher à peindre que le contenu. Le composant garde un HudMountCache et
 // le passe au peintre : la monture n'est recalculée que si sa description, sa taille ou l'échelle du contexte changent.
 // Sans cache (nullptr), le peintre dessine directement : même rendu.
+// Composant qui garde une monture en image : l'éditeur lui fait rendre cette mémoire quand son espace est masqué.
+struct HudMountOwner {
+  virtual ~HudMountOwner() = default;
+  virtual void releaseMountCache() = 0;
+  virtual bool holdsMountCache() const = 0;
+};
+
 class HudMountCache {
  public:
   juce::Rectangle<float> paint(juce::Graphics& g, juce::Rectangle<int> local, const juce::String& key,
                                const std::function<juce::Rectangle<float>(juce::Graphics&)>& draw);
+  void release() {  // rend la mémoire de l'image (afficheur masqué) ; elle sera recalculée au prochain rendu
+    image_ = {};
+    key_.clear();
+  }
+  bool holdsImage() const { return image_.isValid(); }
 
  private:
   juce::Image image_;

@@ -374,7 +374,15 @@ juce::String MainEditor::contextName(int s, int t, int sub) const {
 
 void MainEditor::showSpace(int k) {
   const int next = juce::jlimit(0, 2, k);
-  if (next != space_ && views_[space_] != nullptr) views_[space_]->cancelGestures();  // CORE-11 : masquage = geste refermé
+  if (next != space_ && views_[space_] != nullptr) {
+    views_[space_]->cancelGestures();  // CORE-11 : masquage = geste refermé
+    // C-07 (GC-01, mémoire) : les afficheurs de l'espace masqué rendent leur monture gardée en image
+    std::function<void(juce::Component&)> release = [&release](juce::Component& c) {
+      if (auto* o = dynamic_cast<sbd::r2::HudMountOwner*>(&c)) o->releaseMountCache();
+      for (auto* ch : c.getChildren()) release(*ch);
+    };
+    release(*views_[space_]);
+  }
   space_ = next;
   spaces_.setCurrent(space_);
   for (int i = 0; i < 3; ++i) vps_[i].setVisible(i == space_);

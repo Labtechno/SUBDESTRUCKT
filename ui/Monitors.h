@@ -18,7 +18,11 @@
 
 namespace sbd::ui {
 
-class ScopeView : public juce::Component, public juce::SettableTooltipClient {
+class ScopeView : public juce::Component, public juce::SettableTooltipClient, public sbd::r2::HudMountOwner {
+ public:
+  void releaseMountCache() override { mount_.release(); }
+  bool holdsMountCache() const override { return mount_.holdsImage(); }
+
  public:
   explicit ScopeView(SubdestrucktProcessor& p);
   void refresh();
@@ -43,7 +47,11 @@ class ScopeView : public juce::Component, public juce::SettableTooltipClient {
   std::uint32_t lastWrite_ = ~0u;  // index d'écriture lu au dernier rafraîchissement (repeint seulement sur données neuves)
 };
 
-class XYView : public juce::Component {
+class XYView : public juce::Component, public sbd::r2::HudMountOwner {
+ public:
+  void releaseMountCache() override { mount_.release(); }
+  bool holdsMountCache() const override { return mount_.holdsImage(); }
+
  public:
   explicit XYView(SubdestrucktProcessor& p) : proc_(p) {}
   void refresh();
@@ -58,7 +66,11 @@ class XYView : public juce::Component {
   bool fresh_ = false;  // au moins un rafraîchissement fait (premier rendu toujours invalidé)
 };
 
-class NetworkView : public juce::Component {
+class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
+ public:
+  void releaseMountCache() override { mount_.release(); }
+  bool holdsMountCache() const override { return mount_.holdsImage(); }
+
  public:
   explicit NetworkView(SubdestrucktProcessor& p) : proc_(p) {}
   void refresh();
