@@ -13,8 +13,9 @@ macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé)
 | D-02 | État des lieux mesuré de SOUND DESIGN face à WS-S01 à WS-S10, sans changer le rendu ; pièces pour les décisions du propriétaire | constat (SD-INV) | **Fait sous Linux** : constat ci-dessous ; décisions du propriétaire demandées |
 | — | Décisions du propriétaire d'après D-02 (répartition par contexte, WS-S08) | — | **Fait** (2026-11-29, ci-dessous) |
 | D-03 | Prototype géométrique de la répartition adaptative (fonction pure, mesurée sans changer le rendu) et maquette pour validation avant tout code de production | SD-PT01, SD-PT01-INV, SD-PT01-NEED | **Fait** (`ff5892a`) : Linux et macOS (run 49) identiques ; maquettes validées par le propriétaire (2026-11-29) |
-| D-04 | Répartition de production : NEED-T en trois colonnes à partir de 1 080 px, SOLO en dessous, colonne en cours choisie par clic, changement différé après le geste | SD-PT02, SD-LAY, WS-S05, S07, S08, SD-FOCUS, SD-SOLO-NAV, SD-RESIZE | **Fait sous Linux** ; macOS et validation du propriétaire à venir |
-| D-05 et suivantes | Définies après D-04 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
+| D-04 | Répartition de production : NEED-T en trois colonnes à partir de 1 080 px, SOLO en dessous, colonne en cours choisie par clic, changement différé après le geste | SD-PT02, SD-LAY, WS-S05, S07, S08, SD-FOCUS, SD-SOLO-NAV, SD-RESIZE | **Fait** (`1dcded5`) : macOS PASS (run 50), validé par le propriétaire sur captures macOS (2026-11-29) |
+| D-05 | WS-S02 pour les changements de type et de mode, WS-S03, WS-S04, CD-07, CD-08 : état mesuré, puis corrections | à enregistrer avant mesure | À faire |
+| D-06 et suivantes | Définies après D-05 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
 
 Hors périmètre : modes de l'Inspector (R2-E), moteur 3D du Core (ARCH-UI-05).
 
@@ -304,3 +305,23 @@ Barrière Linux PASS (168 critères, seul échec AUT-02 connu).
 Limites déclarées : le délai de 600 ms repose sur l'horloge système (le test attend 700 ms) ; la marque de la colonne en
 cours et le sélecteur SOLO sont « proposés » jusqu'à validation sur capture macOS ; le coût de rendu de SOUND DESIGN
 (GC-01, séries SD) est à lire sur macOS.
+
+## D-04 — macOS (run 50, `1dcded5`) et validation du propriétaire
+
+Barrière macOS PASS (168 critères, seul échec AUT-02 connu). SD-LAY, WS-S05, WS-S07, WS-S08, SD-FOCUS, SD-SOLO-NAV,
+SD-RESIZE, SD-PT02-INV : PASS, mêmes nombres que sous Linux. Captures : `d04/macos/`.
+
+GC-01 (VM, comparatif, non certifiant, deux alternances) : aucun dépassement reproductible. **Vigilance (EC-42)** :
+SD-2@150 non concluant à × 1,59 (× 1,24, dans le seuil, au run 46) ; SD-2@100 × 1,08 et SD-2@75 × 1,05, dans le seuil.
+À remesurer par une campagne de cinq alternances au prochain commit de code du lot.
+
+Validation du propriétaire (2026-11-29, cases à cocher, sur trois captures macOS du run 50) :
+
+| Question | Réponse |
+|---|---|
+| Grande fenêtre, sans et avec Inspector : rendu de production | « Oui, je valide » |
+| Marque du moteur en cours : fin contour de la couleur du domaine | « Oui, le contour fin » |
+| Petite fenêtre : un moteur à la fois, sélecteur à droite des onglets | « Oui, je valide » |
+
+La marque de plaque en cours et le sélecteur SOLO ne sont plus « proposés » : validés. Non montrés au propriétaire :
+onglets PROCESS et MODULATION (captures disponibles), sélecteur sur une seconde rangée quand la largeur manque.
