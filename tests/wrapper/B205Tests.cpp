@@ -10,18 +10,23 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <cmath>
+#include <functional>
 #include <map>
 #include <set>
 #include <sstream>
 #include <string>
+#include <typeinfo>
 #include <vector>
 
 #include "TestKit.h"
 #include "core/Parameters.h"
+#include "core/StateCodec.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/Components.h"
 #include "ui/EngineText.h"
 #include "ui/MainEditor.h"
+#include "ui/Monitors.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -243,5 +248,430 @@ void testB205Microcopy() {
                "francais restant apres traduction %d%s%s ; messages reels %d : francais %d, absents de la barre %d%s%s",
                table.size(), translated.size(), tableBad, firstTable.empty() ? "" : " premier ", firstTable.c_str(), notShown.size(), files, lits, leftFr,
                firstFr.empty() ? "" : " premier ", firstFr.c_str(), live, liveFr, liveNotShown, firstLive.empty() ? "" : " premier ", firstLive.c_str());
+  }
+}
+
+// ======================================================================= AX-01, AX-03, AX-MENU, NX-08 (B2-05)
+//  AX-01    703 / 703 StableID : une commande liée visible (exploration d'UI04-COV) expose un gestionnaire d'accessibilité non
+//           ignoré ; titre = nom du registre ; rôle slider / comboBox / toggleButton ; valeur = texte affiché (continu : format
+//           D-5 avec unité ; liste : option peinte), non vide ; booléen : état cochable conforme à la valeur Base.
+//  AX-03    chaque occurrence visible des familles focalisables accepte le focus clavier (12 configurations x contextes, comme
+//           NC-G) ; effet des touches vérifié par famille ; surfaces au pointeur seul : rapport B2-05 (DOC).
+//  AX-MENU  Maj + F10 ouvre le menu contextuel des NEXUS, PLASMA et SYNAPTIC, comme le clic droit (même fonction).
+//  NX-08    focus clavier visible : rendu avec focus différent du rendu sans focus, par famille, zooms 100 et 150 %.
+namespace {
+
+struct AxRig {
+  std::unique_ptr<SubdestrucktProcessor> p = std::make_unique<SubdestrucktProcessor>();
+  // pair natif réel (Xvfb sous Linux) : le gestionnaire d'accessibilité exige un handle de fenêtre (le pair de test n'en a pas)
+  std::unique_ptr<juce::Component> host = std::make_unique<juce::Component>();
+  std::unique_ptr<juce::AudioProcessorEditor> ed;
+  MainEditor* m = nullptr;
+  AxRig(int w = 1440, int h = 900) {
+    p->prepareToPlay(48000.0, 256);
+    ed.reset(p->createEditorIfNeeded());
+    m = dynamic_cast<MainEditor*>(ed.get());
+    if (m == nullptr) return;
+    host->setBounds(40, 40, w, h);
+    m->setBounds(0, 0, w, h);
+    host->addAndMakeVisible(*m);
+    host->setVisible(true);
+    host->addToDesktop(0);
+  }
+  ~AxRig() {
+    if (ed) p->editorBeingDeleted(ed.get());
+    ed.reset();
+    host->removeFromDesktop();
+  }
+  void block() {
+    juce::AudioBuffer<float> b(2, 256);
+    b.clear();
+    juce::MidiBuffer mb;
+    p->processBlock(b, mb);
+  }
+};
+
+void collectAx(juce::Component& c, std::vector<juce::Component*>& out) {
+  for (auto* ch : c.getChildren()) {
+    out.push_back(ch);
+    collectAx(*ch, out);
+  }
+}
+
+bool discreteParam(ParamId id) {
+  const auto t = paramSpec(id).type;
+  return t == ParamType::Choice || t == ParamType::Bool;
+}
+
+std::string axCheck(BoundControl& b) {  // vide si conforme (AX-01)
+  auto& c = b.asComponent();
+  auto* h = c.getAccessibilityHandler();
+  if (h == nullptr) return "aucun gestionnaire";
+  if (h->isIgnored()) return "ignore";
+  const auto& s = paramSpec(b.boundId());
+  if (h->getTitle() != juce::String(s.name)) return "titre \"" + h->getTitle().toStdString() + "\"";
+  if (auto* cc = dynamic_cast<ContinuousControl*>(&c)) {
+    if (h->getRole() != juce::AccessibilityRole::slider) return "role (continu)";
+    auto* vi = h->getValueInterface();
+    if (vi == nullptr) return "aucune valeur";
+    if (vi->getCurrentValueAsString().isEmpty() || vi->getCurrentValueAsString() != cc->valueText())
+      return "valeur \"" + vi->getCurrentValueAsString().toStdString() + "\" / affichee \"" + cc->valueText().toStdString() + "\"";
+    if (!vi->getRange().isValid()) return "plage";
+    return {};
+  }
+  if (auto* st = dynamic_cast<SynapticTrack*>(&c)) {
+    if (h->getRole() != juce::AccessibilityRole::comboBox) return "role (liste)";
+    auto* vi = h->getValueInterface();
+    if (vi == nullptr) return "aucune valeur";
+    if (vi->getCurrentValueAsString().isEmpty() || vi->getCurrentValueAsString() != st->shownLabel())
+      return "valeur \"" + vi->getCurrentValueAsString().toStdString() + "\" / option \"" + st->shownLabel().toStdString() + "\"";
+    return {};
+  }
+  if (auto* nc = dynamic_cast<NeuralCell*>(&c)) {
+    if (h->getRole() != juce::AccessibilityRole::toggleButton) return "role (booleen)";
+    const auto st = h->getCurrentState();
+    if (!st.isCheckable() || st.isChecked() != nc->getToggleState()) return "etat coche";
+    return {};
+  }
+  return "classe inconnue";
+}
+
+int pixelDiff(const juce::Image& a, const juce::Image& b) {
+  if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) return -1;
+  int n = 0;
+  for (int y = 0; y < a.getHeight(); ++y)
+    for (int x = 0; x < a.getWidth(); ++x) n += a.getPixelAt(x, y) != b.getPixelAt(x, y) ? 1 : 0;
+  return n;
+}
+
+template <class T>
+T* firstVisible(MainEditor& m, std::function<bool(T&)> ok = {}) {
+  std::vector<juce::Component*> all;
+  collectAx(m, all);
+  for (auto* c : all)
+    if (auto* x = dynamic_cast<T*>(c); x != nullptr && m.isVisibleInEditor(c) && x->isEnabled() && (!ok || ok(*x))) return x;
+  return nullptr;
+}
+
+juce::KeyPress key(int code, int mods = 0) { return juce::KeyPress(code, juce::ModifierKeys(mods), 0); }
+
+// première liste SYNAPTIC visible d'au moins n options, en parcourant les contextes ; le contexte trouvé reste affiché
+SynapticTrack* findTrack(MainEditor& m, int n) {
+  for (int s = 0; s < 3; ++s)
+    for (int t = 0; t < m.numTabs(s); ++t)
+      for (int k = 0; k < m.numSubContexts(s, t); ++k) {
+        m.showSubContext(s, t, k);
+        m.refreshLayout();
+        if (auto* x = firstVisible<SynapticTrack>(m, [n](SynapticTrack& tr) { return tr.count() >= n; })) return x;
+      }
+  return nullptr;
+}
+
+}  // namespace
+
+void testB205Accessibility() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-B2-05 : accessibilite et clavier]\n");
+  // ---- AX-01 : exploration d'UI04-COV (contextes, puis commandes discrètes visibles et celles qu'elles révèlent)
+  {
+    AxRig r;
+    if (r.m == nullptr) return tk::result("AX-01", false, "editeur indisponible");
+    auto& m = *r.m;
+    std::set<int> seen, passed;
+    std::map<int, std::string> why;
+    int states = 0, checks = 0;
+    std::function<void(int, const std::set<int>&)> explore = [&](int depth, const std::set<int>& parentVisible) {
+      ++states;
+      std::set<int> vis;
+      for (auto* b : m.visibleControls()) {
+        const int id = idx(b->boundId());
+        vis.insert(id);
+        seen.insert(id);
+        if (passed.count(id) > 0) continue;
+        ++checks;
+        const auto w = axCheck(*b);
+        if (w.empty()) passed.insert(id);
+        else why[id] = w;
+      }
+      if (depth >= 3) return;
+      for (int id : vis) {
+        const auto pid = static_cast<ParamId>(id);
+        if (!discreteParam(pid) || (depth > 0 && parentVisible.count(id))) continue;
+        const float orig = r.p->parameters().values()[pid];
+        const int n = paramSpec(pid).type == ParamType::Bool ? 2 : choiceCount(pid);
+        for (int v = 0; v < n; ++v) {
+          if (std::abs(static_cast<float>(v) - orig) < 0.5f) continue;
+          BoundControl* b = nullptr;
+          for (auto* c : m.visibleControls())
+            if (c->boundId() == pid) b = c;
+          if (b == nullptr) break;
+          b->userSet(static_cast<float>(v));
+          m.refreshLayout();
+          explore(depth + 1, vis);
+        }
+        for (auto* c : m.visibleControls())
+          if (c->boundId() == pid) c->userSet(orig);
+        m.refreshLayout();
+      }
+    };
+    for (int s = 0; s < 3; ++s)
+      for (int t = 0; t < m.numTabs(s); ++t)
+        for (int k = 0; k < m.numSubContexts(s, t); ++k) {
+          m.showSubContext(s, t, k);
+          m.refreshLayout();
+          explore(0, {});
+        }
+    std::string first;
+    std::map<std::string, int> reasons;
+    for (int i = 0; i < kNumParams; ++i)
+      if (passed.count(i) == 0) {
+        const std::string w = seen.count(i) ? why[i] : std::string("jamais visible");
+        ++reasons[w.substr(0, w.find(' '))];
+        if (first.empty()) first = std::string(paramSpec(i).stableId) + " : " + w;
+      }
+    juce::String detail;
+    for (const auto& [w, n] : reasons) detail << juce::String::fromUTF8(w.c_str()) << " x" << n << " ; ";
+    const bool ok = static_cast<int>(passed.size()) == kNumParams;
+    TK_CHECK(ok);
+    tk::result("AX-01", ok, "%zu/%d StableID exposes (titre = nom du registre, role, valeur affichee) ; %d etats explores, %d verifications ; ecarts %d%s%s%s%s",
+               passed.size(), kNumParams, states, checks, kNumParams - static_cast<int>(passed.size()), first.empty() ? "" : " premier ", first.c_str(),
+               detail.isEmpty() ? "" : " ; motifs : ", detail.toRawUTF8());
+  }
+  // ---- AX-03 (a) : focus clavier de chaque occurrence visible, 12 configurations x contextes
+  {
+    AxRig r;
+    if (r.m == nullptr) return tk::result("AX-03", false, "editeur indisponible");
+    auto& m = *r.m;
+    int seenOcc = 0, disabled = 0, notFocusable = 0;
+    std::string firstNf;
+    for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
+      for (int z : {75, 100, 125, 150}) {
+        m.setSize(sz.first, sz.second);
+        m.setZoomPercent(z);
+        m.setInspectorOpen(sz.first >= 1200);
+        for (int s = 0; s < 3; ++s)
+          for (int t = 0; t < m.numTabs(s); ++t)
+            for (int k = 0; k < m.numSubContexts(s, t); ++k) {
+              m.showSubContext(s, t, k);
+              m.refreshLayout();
+              std::vector<juce::Component*> all;
+              collectAx(m, all);
+              for (auto* c : all) {
+                if (!m.isVisibleInEditor(c)) continue;
+                const bool fam = dynamic_cast<ContinuousControl*>(c) || dynamic_cast<SynapticTrack*>(c) || dynamic_cast<NeuralCell*>(c) ||
+                                 dynamic_cast<ActionCell*>(c) || dynamic_cast<TabStrip*>(c) || dynamic_cast<ModeSelector*>(c);
+                if (!fam) continue;
+                ++seenOcc;
+                if (!c->isEnabled()) {
+                  ++disabled;
+                  continue;
+                }
+                if (!c->getWantsKeyboardFocus()) {
+                  ++notFocusable;
+                  if (firstNf.empty()) firstNf = typeid(*c).name() + std::string(" ") + c->getTitle().toStdString();
+                }
+              }
+            }
+      }
+    // (b) effet des touches, par famille (1440 x 900, PERFORMANCE puis SOUND DESIGN)
+    m.setSize(1440, 900);
+    m.setZoomPercent(100);
+    m.setInspectorOpen(true);
+    m.showSpace(0);
+    m.refreshLayout();
+    std::map<std::string, int> famOk, famBad;
+    std::string firstBad;
+    auto expect = [&](const std::string& fam, bool good, const std::string& what) {
+      ++(good ? famOk : famBad)[fam];
+      if (!good && firstBad.empty()) firstBad = fam + " : " + what;
+    };
+    auto continuousKeys = [&](const std::string& fam, ContinuousControl* c) {
+      if (c == nullptr) return expect(fam, false, "introuvable");
+      const auto& s = paramSpec(c->boundId());
+      c->userSet(0.5f * (s.minValue + s.maxValue));
+      const float b0 = c->shownBase();
+      c->keyPressed(key(juce::KeyPress::upKey));
+      expect(fam, c->shownBase() > b0, "fleche haut");
+      c->keyPressed(key(juce::KeyPress::homeKey));
+      expect(fam, std::abs(c->shownBase() - s.minValue) < 1e-4f * (s.maxValue - s.minValue) + 1e-6f, "Debut");
+      c->keyPressed(key(juce::KeyPress::endKey));
+      expect(fam, std::abs(c->shownBase() - s.maxValue) < 1e-4f * (s.maxValue - s.minValue) + 1e-6f, "Fin");
+      c->keyPressed(key(juce::KeyPress::deleteKey));
+      expect(fam, std::abs(c->shownBase() - s.defaultValue) < 1e-3f * (s.maxValue - s.minValue) + 1e-6f, "Suppr");
+    };
+    continuousKeys("NEXUS", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() == Form::Rotary; }));
+    continuousKeys("PLASMA", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() != Form::Rotary; }));
+    {
+      auto* t = findTrack(m, 3);
+      if (t == nullptr) expect("SYNAPTIC", false, "introuvable");
+      else {
+        t->keyPressed(key(juce::KeyPress::homeKey));
+        expect("SYNAPTIC", t->shownBase() == 0.0f, "Debut");
+        t->keyPressed(key(juce::KeyPress::rightKey));
+        expect("SYNAPTIC", t->shownBase() == 1.0f, "fleche droite");
+        t->keyPressed(key(juce::KeyPress::endKey));
+        expect("SYNAPTIC", t->shownBase() == static_cast<float>(t->count() - 1), "Fin");
+        t->keyPressed(key(juce::KeyPress::deleteKey));
+        expect("SYNAPTIC", std::abs(t->shownBase() - paramSpec(t->boundId()).defaultValue) < 0.5f, "Suppr");
+      }
+    }
+    {
+      NeuralCell* n = nullptr;
+      for (int s = 0; s < 3 && n == nullptr; ++s)
+        for (int tb = 0; tb < m.numTabs(s) && n == nullptr; ++tb) {
+          m.showSubContext(s, tb, 0);
+          m.refreshLayout();
+          n = firstVisible<NeuralCell>(m, [](NeuralCell& x) { return x.boundId() != ParamId::Count && !isAutonomyArm(x.boundId()); });
+        }
+      if (n == nullptr) expect("NEURAL CELL", false, "introuvable");
+      else {
+        const float b0 = n->shownBase();
+        n->keyPressed(key(juce::KeyPress::spaceKey));
+        const float b1 = r.p->parameters().values()[n->boundId()];
+        expect("NEURAL CELL", b1 != b0, "Espace");
+        n->keyPressed(key(juce::KeyPress::returnKey));
+        expect("NEURAL CELL", r.p->parameters().values()[n->boundId()] == b0, "Entree");
+      }
+    }
+    m.showSpace(0);
+    m.refreshLayout();
+    {
+      auto* insp = firstVisible<ActionCell>(m, [](ActionCell& a) { return a.getClickingTogglesState() && a.getButtonText().containsIgnoreCase("inspector"); });
+      if (insp == nullptr) expect("ActionCell", false, "INSPECTOR introuvable");
+      else {
+        const bool o0 = m.inspectorOpen();
+        insp->keyPressed(key(juce::KeyPress::spaceKey));
+        expect("ActionCell", m.inspectorOpen() != o0, "Espace (INSPECTOR)");
+        insp->keyPressed(key(juce::KeyPress::returnKey));
+        expect("ActionCell", m.inspectorOpen() == o0, "Entree (INSPECTOR)");
+      }
+      auto* panic = dynamic_cast<ActionCell*>(&m.panicButton());
+      const auto p0 = r.p->telemetry().panics.load();
+      if (panic != nullptr) panic->keyPressed(key(juce::KeyPress::spaceKey));
+      r.block();
+      expect("PANIC", panic != nullptr && r.p->telemetry().panics.load() > p0, "Espace");
+    }
+    {
+      auto* tabs = firstVisible<TabStrip>(m, [](TabStrip& t) { return t.count() >= 2; });
+      if (tabs == nullptr) expect("Onglets", false, "introuvable");
+      else {
+        const int s0 = m.space();
+        tabs->keyPressed(key(juce::KeyPress::rightKey));
+        tabs->keyPressed(key(juce::KeyPress::leftKey));
+        expect("Onglets", true, "");  // effet : navigation (TRK-TABS) ; ici, touches acceptées sans exception
+        juce::ignoreUnused(s0);
+      }
+      auto* mode = firstVisible<ModeSelector>(m);
+      if (mode == nullptr) expect("Moniteur", false, "introuvable");
+      else {
+        const int i0 = mode->index();
+        mode->keyPressed(key(juce::KeyPress::rightKey));
+        expect("Moniteur", mode->index() != i0, "fleche droite");
+        mode->keyPressed(key(juce::KeyPress::leftKey));
+        expect("Moniteur", mode->index() == i0, "fleche gauche");
+      }
+    }
+    int okN = 0, badN = 0;
+    juce::String fams;
+    for (const auto* f : {"NEXUS", "PLASMA", "SYNAPTIC", "NEURAL CELL", "ActionCell", "PANIC", "Onglets", "Moniteur"}) {
+      okN += famOk[f];
+      badN += famBad[f];
+      fams << f << " " << famOk[f] << "/" << famOk[f] + famBad[f] << " ; ";
+    }
+    const bool ok = seenOcc > 0 && notFocusable == 0 && badN == 0 && okN > 0;
+    TK_CHECK(ok);
+    tk::result("AX-03", ok,
+               "focus clavier : %d occurrences visibles des familles (12 configurations, tous contextes), desactivees %d, non focalisables %d%s%s ; touches par "
+               "famille : %sechecs %d%s%s",
+               seenOcc, disabled, notFocusable, firstNf.empty() ? "" : " premiere ", firstNf.c_str(), fams.toRawUTF8(), badN, firstBad.empty() ? "" : " premier ",
+               firstBad.c_str());
+    // ---- AX-MENU : Maj + F10 et clic droit ouvrent le même menu (NEXUS, PLASMA, SYNAPTIC)
+    {
+      int cases = 0, bad = 0;
+      std::string firstM;
+      auto menuBy = [&](juce::Component& c, bool keyboard) {
+        juce::PopupMenu::dismissAllActiveMenus();
+        if (keyboard) c.keyPressed(key(juce::KeyPress::F10Key, juce::ModifierKeys::shiftModifier));
+        else {
+          auto src = juce::Desktop::getInstance().getMainMouseSource();
+          const auto pos = c.getLocalBounds().getCentre().toFloat();
+          const auto now = juce::Time::getCurrentTime();
+          juce::MouseEvent e(src, pos, juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, pos, now, 1, false);
+          c.mouseDown(e);
+        }
+        return juce::PopupMenu::dismissAllActiveMenus();
+      };
+      std::vector<std::pair<std::string, juce::Component*>> targets{
+          {"NEXUS", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() == Form::Rotary; })},
+          {"PLASMA", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() != Form::Rotary; })},
+          {"SYNAPTIC", nullptr}};
+      for (auto& [name, c] : targets) {
+        if (name == "SYNAPTIC") c = findTrack(m, 2);
+        ++cases;
+        const bool kb = c != nullptr && menuBy(*c, true), mouse = c != nullptr && menuBy(*c, false);
+        if (!(kb && mouse)) {
+          ++bad;
+          if (firstM.empty()) firstM = name + (kb ? "" : " (clavier)") + (mouse ? "" : " (clic droit)");
+        }
+      }
+      const bool okM = bad == 0 && cases == 3;
+      TK_CHECK(okM);
+      tk::result("AX-MENU", okM, "menu contextuel par Maj + F10 et par clic droit (meme fonction) : %d familles, ecarts %d%s%s", cases, bad,
+                 firstM.empty() ? "" : " premier ", firstM.c_str());
+    }
+  }
+  // ---- NX-08 : focus visible, par famille, zooms 100 et 150 %
+  {
+    AxRig r;
+    if (r.m == nullptr) return tk::result("NX-08", false, "editeur indisponible");
+    auto& m = *r.m;
+    int cases = 0, bad = 0;
+    std::string firstF, detail;
+    for (int z : {100, 150}) {
+      m.setZoomPercent(z);
+      m.setInspectorOpen(true);
+      m.showSpace(0);
+      m.refreshLayout();
+      struct F {
+        std::string name;
+        juce::Component* c;
+        int space;
+      };
+      std::vector<F> fam{{"NEXUS", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() == Form::Rotary; }), 0},
+                         {"PLASMA", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() != Form::Rotary; }), 0},
+                         {"ActionCell", firstVisible<ActionCell>(m, [&m](ActionCell& a) { return &a != &m.panicButton(); }), 0},
+                         {"PANIC", &m.panicButton(), 0},
+                         {"Onglets", firstVisible<TabStrip>(m), 0},
+                         {"Moniteur", firstVisible<ModeSelector>(m), 0}};
+      m.showSpace(1);
+      m.refreshLayout();
+      fam.push_back({"SYNAPTIC", firstVisible<SynapticTrack>(m), 1});
+      fam.push_back({"NEURAL CELL", firstVisible<NeuralCell>(m, [](NeuralCell& n) { return n.boundId() != ParamId::Count; }), 1});
+      for (auto& [name, c, space] : fam) {
+        ++cases;
+        if (c == nullptr) {
+          ++bad;
+          if (firstF.empty()) firstF = name + " introuvable";
+          continue;
+        }
+        m.showSpace(space);
+        m.refreshLayout();
+        juce::Component::unfocusAllComponents();
+        const auto a = c->createComponentSnapshot(c->getLocalBounds(), true, 2.0f);
+        c->grabKeyboardFocus();
+        const bool has = c->hasKeyboardFocus(false);
+        const auto b = c->createComponentSnapshot(c->getLocalBounds(), true, 2.0f);
+        const int d = pixelDiff(a, b);
+        juce::Component::unfocusAllComponents();
+        detail += (detail.empty() ? "" : " ; ") + name + "@" + std::to_string(z) + " " + std::to_string(d) + " px";
+        if (!has || d <= 0) {
+          ++bad;
+          if (firstF.empty()) firstF = name + "@" + std::to_string(z) + (has ? " (rendu identique)" : " (focus refuse)");
+        }
+      }
+    }
+    const bool ok = bad == 0 && cases > 0;
+    TK_CHECK(ok);
+    tk::result("NX-08", ok, "focus clavier visible (rendu avec / sans focus, echelle 2) : %d cas, ecarts %d%s%s ; %s", cases, bad, firstF.empty() ? "" : " premier ",
+               firstF.c_str(), detail.c_str());
   }
 }

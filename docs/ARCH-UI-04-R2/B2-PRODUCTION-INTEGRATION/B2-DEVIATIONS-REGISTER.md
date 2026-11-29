@@ -215,3 +215,13 @@ Texte normatif : [B2-00-ADDENDUM-B2-04-APPLICATION.md](B2-00-ADDENDUM-B2-04-APPL
 | **EC-29** | **Arbitré (A)** : table de traduction côté interface en B2-05. Ouvert jusqu'à B2-05 |
 | Complément M-1 | **Confirmé** par le propriétaire (80 lignes) |
 | EC-21, EC-23, EC-25, EC-27, EC-30 | Inchangés ; registre définitif des blocages résiduels : rapport CE-B2-09 §7 |
+
+## Mise à jour B2-05 (2026-11-29)
+
+Rapport : [B2-05/B2-05-REPORT.md](B2-05/B2-05-REPORT.md).
+
+| Écart | État |
+|---|---|
+| **EC-11** | **Levé** : la valeur accessible des NEXUS et PLASMA est le texte de la fenêtre de valeur (format D-5, avec unité) ; AX-01 PASS (703 / 703). Lecture VoiceOver physique : recette |
+| **EC-29** | **Appliqué (A)** : 164 fragments traduits à l'affichage (ENG-TEXT PASS) ; traductions **à confirmer par le propriétaire** ; `source/` et `plugin/` inchangés |
+| **EC-31** | **Nouveau (accessibilité)** : l'éditeur de courbe à points (forme Custom des LFO, courbe des routes) et le dessin de l'éditeur de banque n'ont pas d'équivalent clavier ; les points et la forme ne sont pas des paramètres. Lots : R2-D (LFO), R2-E (routes, banque). Ouvert |

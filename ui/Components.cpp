@@ -253,12 +253,19 @@ bool bipolar(ParamId id) {
 float valueFont(Density d) { return d == Density::XL ? tok::fontXL : (d == Density::Micro ? 10.0f : tok::fontValue); }
 }  // namespace
 
-class NexusAccessibleValue : public juce::AccessibilityRangedNumericValueInterface {
+// valeur accessible (AX-01, EC-11 ; B2-05) : la valeur numérique et la plage restent exposées ; le texte lu par le lecteur
+// d'écran est celui de la fenêtre de valeur (format D-5, avec unité), et la saisie textuelle accepte ce format
+class NexusAccessibleValue : public juce::AccessibilityValueInterface {
  public:
   explicit NexusAccessibleValue(ContinuousControl& c) : c_(c) {}
   bool isReadOnly() const override { return false; }
   double getCurrentValue() const override { return c_.shown_; }
+  juce::String getCurrentValueAsString() const override { return c_.valueText(); }
   void setValue(double v) override { c_.userSet(static_cast<float>(v)); }
+  void setValueAsString(const juce::String& s) override {
+    float v = 0.0f;
+    if (parseValueText(c_.id_, s, v)) c_.userSet(v);
+  }
   AccessibleValueRange getRange() const override {
     const auto& s = paramSpec(c_.id_);
     return {{s.minValue, s.maxValue}, s.type == ParamType::Int ? 1.0 : (s.maxValue - s.minValue) * tok::keyStep};
@@ -873,6 +880,7 @@ bool ContinuousControl::keyPressed(const juce::KeyPress& k) {
     beginNumericEntry();
     return true;
   }
+  if (code == juce::KeyPress::F10Key && k.getModifiers().isShiftDown()) return showMenu(), true;  // AX-MENU (B2-05)
   return false;
 }
 
@@ -939,7 +947,7 @@ class TrackAccessibleValue : public juce::AccessibilityTextValueInterface {
  public:
   TrackAccessibleValue(SynapticTrack& t, ParamId id) : t_(t), id_(id) {}
   bool isReadOnly() const override { return false; }
-  juce::String getCurrentValueAsString() const override { return displayValue(id_, t_.shownBase()); }
+  juce::String getCurrentValueAsString() const override { return t_.shownLabel(); }  // libellé d'option peint (AX-01)
   void setValueAsString(const juce::String& s) override {
     float v = 0.0f;
     if (parseValueText(id_, s, v)) t_.userSet(v);
@@ -1132,6 +1140,7 @@ bool SynapticTrack::keyPressed(const juce::KeyPress& k) {
   if (code == juce::KeyPress::homeKey) return userSet(0.0f), true;
   if (code == juce::KeyPress::endKey) return userSet(static_cast<float>(count_ - 1)), true;
   if (code == juce::KeyPress::returnKey || code == juce::KeyPress::spaceKey) return openList(), true;
+  if (code == juce::KeyPress::F10Key && k.getModifiers().isShiftDown()) return openList(), true;  // AX-MENU : même liste qu'au clic droit
   if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) return userSet(paramSpec(id_).defaultValue), true;
   return false;
 }
@@ -1262,6 +1271,17 @@ juce::String NeuralCell::r1BlockReason() const {
 bool NeuralCell::r1() const { return r1BlockReason().isEmpty(); }
 juce::String NeuralCell::stateText() const { return cellStateText(state_, id_ != ParamId::Count && isAutonomyArm(id_)); }
 
+// AX-03 (B2-05) : Espace et Entrée = même chemin qu'un clic, de façon synchrone (bascule puis onClick ; un armement mis en
+// marche au clavier est aussi une intention explicite)
+bool NeuralCell::keyPressed(const juce::KeyPress& k) {
+  if (isEnabled() && (k.isKeyCode(juce::KeyPress::spaceKey) || k.isKeyCode(juce::KeyPress::returnKey))) {
+    if (getClickingTogglesState()) setToggleState(!getToggleState(), juce::dontSendNotification);
+    if (onClick) onClick();
+    return true;
+  }
+  return juce::ToggleButton::keyPressed(k);
+}
+
 void NeuralCell::paintButton(juce::Graphics& g, bool over, bool down) {
   if (r1()) {  // NEURAL CELL Machined Titanium (peintre partagé) : Toggle, ou Arm pour les armements autonomes
     const bool arm = id_ != ParamId::Count && isAutonomyArm(id_);
@@ -1340,6 +1360,15 @@ bool ActionCell::textFits() const {
   juce::StringArray lines;
   float sz = 0.0f;
   return layoutLabel(getButtonText(), getLocalBounds().toFloat().reduced(1.5f).getWidth() - 8.0f, 2, tok::fontLabel + (danger_ ? 1.0f : 0.0f), lines, sz);
+}
+
+bool ActionCell::keyPressed(const juce::KeyPress& k) {  // AX-03 (B2-05) : Espace et Entrée = clic, synchrone
+  if (isEnabled() && (k.isKeyCode(juce::KeyPress::spaceKey) || k.isKeyCode(juce::KeyPress::returnKey))) {
+    if (getClickingTogglesState()) setToggleState(!getToggleState(), juce::dontSendNotification);
+    if (onClick) onClick();
+    return true;
+  }
+  return juce::TextButton::keyPressed(k);
 }
 
 void ActionCell::paintButton(juce::Graphics& g, bool over, bool down) {

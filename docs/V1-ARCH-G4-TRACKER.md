@@ -371,10 +371,13 @@ Pondération ARCH-G4.1 (§14) : PASS = 1, IMPLEMENTED = 0,5, TODO/FAIL/BLOCKED =
 | 2026-11-29 | **Correction de l'audit M-1** : trois littéraux français affichés que l'audit avait manqués (« inactif » → INACTIVE du référentiel ; « entier exact » → exact integer, complément porté à 80) ; liste de mots élargie, contrôle du contrôle sur le code de 098c4b9 | 880df7b | CI de production 81 SUCCESS ; preuves 23 : M1-APPLY PASS sous macOS (80 / 80, 0 français affiché), barrière PASS ; laboratoire 23 : VIS-01 59 identiques, 0 différente ; GC-01 run 23 : GS-01 NON CONCLUANT, GS-05 ×1,03 |
 | 2026-11-29 | **Mesure CE-B2-09** : critère COV-R1 (couverture R1 par famille, espace, zone, zoom et configuration ; dénominateurs publiés), avant `b5552a5` / après B2-04 : 7 136 → 7 638 occurrences R1 sur 10 816 (Linux) ; EC-22 et EC-24 levés, EC-30 ouvert ; NC-G hors PANIC par identité ; PLAS-Z sur le rendu observé. **Vérification de la bascule DB2-12 B : critère non atteint** (GS-01 ENG-8 ×1,83–1,88 reproductible ; GS-05 ×1,01–1,06) → **DB2-14 soumise**. A/B local B2-03 / B2-04 : aucun coût ajouté (rafraîchissement ×0,81). Rapport de clôture B2-04 (quatre décisions attendues). Campagne GC-01 en cinq alternances | 7fc7d6d | CI de production 82 SUCCESS ; preuves 24 : COV-R1 PASS sous macOS (7 638 / 10 816, dénominateurs identiques à Linux), barrière PASS (104 critères) ; campagne : GS-01 ÉCHEC v3 (ENG-8 ×1,83, garanti ×1,44), GS-02 ÉCHEC v3 ×1,52 (appariement non concluant), GS-05 ×1,04 |
 | 2026-11-29 | Consignation : COV-R1 macOS (rapport de couverture §6), campagne du run 24 et suivi des runs 19 à 24 (GC01 §13.4 ; GS-02 et GS-06 en point de vigilance), VIS-01, rapport de clôture et dossier DB2-14 complétés | 3517df9 | documentaire ; CI de production 83 |
-| 2026-11-29 | Décisions du propriétaire (« go » sur les quatre recommandations) : **DB2-13 = A**, **DB2-14 = A**, complément M-1 confirmé, **EC-29 = A** (B2-05) ; configuration des rôles confirmée (`PROJECT-GOVERNANCE.md` §1). Application de DB2-13 : listes de type Z à 180 px, arrêt ciblé levé (2 204 / 2 214 appliquées, 10 sans élément), critère Z-NAMES. **B2-04 clos : GO technique avec réserves** | (ce commit) | Linux local : Z-NAMES PASS (18 options, 186 listes en R1, 0 troncature), B204-APPLY et LBL-TABLE PASS, COV-R1 inchangé, 105 critères, barrière PASS |
+| 2026-11-29 | Décisions du propriétaire (« go » sur les quatre recommandations) : **DB2-13 = A**, **DB2-14 = A**, complément M-1 confirmé, **EC-29 = A** (B2-05) ; configuration des rôles confirmée (`PROJECT-GOVERNANCE.md` §1). Application de DB2-13 : listes de type Z à 180 px, arrêt ciblé levé (2 204 / 2 214 appliquées, 10 sans élément), critère Z-NAMES. **B2-04 clos : GO technique avec réserves** | b084116 | Linux local : Z-NAMES PASS (18 options, 186 listes en R1, 0 troncature), B204-APPLY et LBL-TABLE PASS, COV-R1 inchangé, 105 critères, barrière PASS ; CI de production 84 SUCCESS, preuves 25 : Z-NAMES PASS sous macOS |
+| 2026-11-29 | B2-05 : critères enregistrés avant mesure (AX-01, AX-03, AX-MENU, NX-08, RS-01, ENG-TEXT, MICRO-COLON) | e4369df | documentaire |
+| 2026-11-29 | **B2-05 étape 1** : textes du moteur traduits côté interface (EC-29 = A, 164 fragments, `ui/EngineText`), deux-points | accd493 | Linux local : ENG-TEXT et MICRO-COLON PASS, barrière PASS |
+| 2026-11-29 | **B2-05 étape 2** : valeurs accessibles formatées (EC-11), Maj + F10, Espace / Entrée sur les cellules ; critères AX-01 (703 / 703), AX-03, AX-MENU, NX-08, RS-01 ; rapport B2-05, EC-31 | (ce commit) | Linux local : 112 critères, AUT-02 seul échec connu, barrière PASS |
 
 ## 6. État de reprise et prochaine action
-Seule synthèse opérationnelle à jour (2026-11-29, B2-04 clos ; prochain lot B2-05). Les paragraphes antérieurs de ce suivi sont
+Seule synthèse opérationnelle à jour (2026-11-29, B2-04 clos ; B2-05 mesuré, verdict proposé). Les paragraphes antérieurs de ce suivi sont
 historiques. Gouvernance : [`PROJECT-GOVERNANCE.md`](PROJECT-GOVERNANCE.md). Norme du lot en cours :
 [`B2-00-ADDENDUM-B2-04-APPLICATION.md`](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04-APPLICATION.md),
 qui complète les addenda B2-00, B2-03 et B2-04.
@@ -417,12 +420,11 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 
 **Prochaines actions**, dans l'ordre :
 
-1. Fait : B2-04 (étapes 1 à 3, correction de l'audit M-1, mesure CE-B2-09, DB2-13 appliquée), clos GO technique avec
-   réserves ; DB2-14, complément M-1 et EC-29 arbitrés.
-2. Lire la CI du commit de clôture : Z-NAMES sous macOS (SPECTRAL MUTATION dans le champ de 110 px).
-3. B2-05 : accessibilité ; table de traduction des textes du moteur côté interface (EC-29 = A) ; harmonisation des
-   deux-points dans la microcopie anglaise. Puis B2-06 (télémétrie) et B2-07 (performances, dont M3 : GS-01-ABS,
-   GS-02, GS-06).
+1. Fait : B2-04 clos ; B2-05 mesuré (AX-01, AX-03, AX-MENU, NX-08, RS-01, ENG-TEXT, MICRO-COLON PASS en local ;
+   [rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-05/B2-05-REPORT.md)).
+2. Lire la CI du commit B2-05 étape 2 (macOS), puis clore B2-05 (verdict proposé : GO technique avec réserves).
+3. Attendu du propriétaire : confirmation des 164 traductions des textes du moteur (B2-05-ENGINE-TEXT.csv).
+4. Ensuite B2-06 (télémétrie), puis B2-07 (performances, dont M3 : GS-01-ABS, GS-02, GS-06) et B2-08.
 
 **Actions du propriétaire** (suggestions, sans urgence) :
 

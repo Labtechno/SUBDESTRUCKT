@@ -280,6 +280,7 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
   juce::String r1BlockReason() const;
   juce::Rectangle<float> segmentBox(int k) const;  // zone de clic du segment k (géométrie du rendu)
   int count() const { return count_; }
+  juce::String shownLabel() const { return labels_.isEmpty() ? juce::String() : labels_[juce::jlimit(0, labels_.size() - 1, index_)]; }  // option peinte
   void paint(juce::Graphics&) override;
   void mouseDown(const juce::MouseEvent&) override;
   void mouseMove(const juce::MouseEvent&) override;
@@ -325,6 +326,7 @@ class NeuralCell : public juce::ToggleButton, public BoundControl {
   const char* labelFamily() const override { return "NEURAL"; }
   juce::String labelShown() const override { return caption_; }
   void paintButton(juce::Graphics&, bool over, bool down) override;
+  bool keyPressed(const juce::KeyPress&) override;  // AX-03 (B2-05) : Espace et Entrée = clic
   std::function<void(bool)> onUserToggle;  // état hors registre
   // NEURAL CELL R1 (B2-03.3) : rendu par le peintre partagé si le libellé tient sur la ligne du gabarit R1, sinon rendu
   // 0.4.1 conservé (raison publiée) ; le comportement est le même dans les deux cas
@@ -348,6 +350,7 @@ class ActionCell : public juce::TextButton {
   enum class Icon { None, Pulse, Capture, Authorize };
   ActionCell(const juce::String& text, juce::Colour accent, bool danger = false);
   void paintButton(juce::Graphics&, bool over, bool down) override;
+  bool keyPressed(const juce::KeyPress&) override;  // AX-03 (B2-05) : Espace et Entrée = clic
   void setIcon(Icon i) {
     icon_ = i;
     repaint();

@@ -7,7 +7,8 @@ artistique ni une réorganisation spatiale.
 **État : R2-B2 en exécution.** B2-03 : **GO technique avec réserves** (DB2-12 : A, puis B par la clause A-4) ;
 B2-04 : **clos, GO technique avec réserves** (2026-11-29 ; [rapport de clôture](B2-04/B2-04-CLOSURE-REPORT.md),
 [mesure CE-B2-09](B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md)). Arbitrages DB2-01 à DB2-14 et amendements CE-B2-01 à
-CE-B2-12 validés (DB2-13 = A, DB2-14 = A ; addendum B2-04-APPLICATION §8). Lot suivant : B2-05. État détaillé et prochaine action :
+CE-B2-12 validés (DB2-13 = A, DB2-14 = A ; addendum B2-04-APPLICATION §8). B2-05 (accessibilité, clavier, textes du
+moteur) : critères PASS en local, [rapport](B2-05/B2-05-REPORT.md) ; verdict proposé : GO technique avec réserves. État détaillé et prochaine action :
 [tracker §6](../../V1-ARCH-G4-TRACKER.md).
 
 | Document | Contenu |
@@ -32,6 +33,7 @@ CE-B2-12 validés (DB2-13 = A, DB2-14 = A ; addendum B2-04-APPLICATION §8). Lot
 | [B2-04/B2-04-M1-APPLICATION-REPORT.md](B2-04/B2-04-M1-APPLICATION-REPORT.md) | **B2-04 étape 3** : microcopie M-1 (211 lignes), complément d'inventaire à confirmer (80), audit des littéraux et sa correction (§3.1), EC-29 |
 | [B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md](B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md) | **Mesure CE-B2-09** (COV-R1) : couverture R1 avant / après B2-04 par famille, espace, zone, zoom et configuration ; dénominateurs ([B2-04-COVERAGE-DENOMINATORS.csv](B2-04/B2-04-COVERAGE-DENOMINATORS.csv)) ; registre définitif des blocages résiduels ; EC-21 à EC-25 |
 | [B2-04/B2-04-CLOSURE-REPORT.md](B2-04/B2-04-CLOSURE-REPORT.md) | **Clôture de B2-04** : étapes, critères, couverture, blocages, quatre décisions attendues |
+| [B2-05/B2-05-REPORT.md](B2-05/B2-05-REPORT.md) | **B2-05** : AX-01, AX-03, AX-MENU, NX-08, RS-01, ENG-TEXT (textes du moteur, [inventaire](B2-05/B2-05-ENGINE-TEXT.csv)), MICRO-COLON ; surfaces au pointeur seul (EC-31) |
 | [EVIDENCE-INDEX.md](EVIDENCE-INDEX.md) | Index des campagnes de preuves (CE-B2-12) : workflow, run, SHA testé, plateforme, résultat |
 | [PB/](PB/README.md) | **B2-01** : reproductions PB-01, PB-02, PB-N, PB-J (journaux Windows et macOS) |
 | [GC01/](GC01/README.md) | **GC-01** : banc, référence figée `0517426`, mesures comparatives |

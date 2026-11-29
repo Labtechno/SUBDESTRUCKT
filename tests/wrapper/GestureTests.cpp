@@ -723,6 +723,60 @@ void runEnvelope() {
 }
 
 // ---------------------------------------------------------------- PB-N : NEXUS pendant un glisser
+// RS-01 (B2-05, enregistré avant mesure) : fermeture de l'éditeur et redimensionnement pendant un glisser NEXUS et PLASMA ;
+// gestes hôte appariés (aucun geste ouvert), édition suivante = une transaction Undo, aucun plantage. Glisser commencé au
+// centre de la zone de manipulation (NEXUS) ou du canal (PLASMA).
+void runResizeCloseDuringGesture() {
+  const char* id = "RS-01";
+  gJournal.scenario = id;
+  int cases = 0, bad = 0;
+  std::string first, detail;
+  for (ParamId pid : {ParamId::WtX, ParamId::OutGain})
+    for (int cut = 0; cut < 2; ++cut) {  // 0 : fermeture, 1 : redimensionnement 1200 x 800 et zoom 75 %, puis relâchement
+      Rig r;
+      if (!r.ok()) return blocked(id, "pair de test indisponible");
+      r.m->showSpace(0);
+      r.m->refreshLayout();
+      auto* c = findControl(*r.m, pid);
+      if (c == nullptr) return blocked(id, std::string("commande introuvable : ") + paramSpec(pid).stableId);
+      const bool plasma = c->form() != Form::Rotary;
+      const auto pt = plasma ? c->channelBox().getCentre() : centre(*c);
+      const auto to = pt + juce::Point<float>(0.0f, -10.0f);
+      const auto releasePeer = r.toPeer(*c, to);
+      Probe pr(*r.p);
+      r.move(*c, pt);
+      r.down(*c, pt);
+      r.drag(*c, to);
+      const int began = Probe::total(pr.begins);
+      int openCut = 0, openRelease = 0;
+      if (cut == 0) {
+        r.destroyEditor();
+        openCut = pr.open();
+      } else {
+        r.m->setSize(1200, 800);
+        r.m->setZoomPercent(75);
+        r.m->refreshLayout();
+        r.at(releasePeer, juce::ModifierKeys());
+        openRelease = pr.open();
+      }
+      r.destroyEditor();
+      const int openEnd = pr.open();
+      pr.userPhase = false;
+      const int undoNext = undoAfterReopen(*r.p);
+      ++cases;
+      const bool good = began > 0 && openCut == 0 && openRelease == 0 && openEnd == 0 && pr.maxD() <= 1 && undoNext == 1;
+      const std::string tag = std::string(plasma ? "PLASMA " : "NEXUS ") + paramSpec(pid).stableId + (cut == 0 ? " fermeture" : " redimensionnement");
+      detail += (detail.empty() ? "" : " ; ") + tag + " : begin " + std::to_string(began) + ", ouverts " + std::to_string(openCut + openRelease) + "/" +
+                std::to_string(openEnd) + ", Undo suivant " + std::to_string(undoNext);
+      if (!good) {
+        ++bad;
+        if (first.empty()) first = tag;
+      }
+    }
+  tk::result(id, bad == 0, "fermeture et redimensionnement pendant un glisser : %d cas, defauts %d%s%s ; %s", cases, bad, first.empty() ? "" : " premier ",
+             first.c_str(), detail.c_str());
+}
+
 void runNexusCut(const char* id, int mode) {
   gJournal.scenario = id;
   Rig r;
@@ -1416,6 +1470,7 @@ void testGestureReproduction() {
   runPlasmaDoubleClickContract();
   runTrackContract();
   runPanicSafety();
+  runResizeCloseDuringGesture();
   juce::ModifierKeys::currentModifiers = juce::ModifierKeys();  // aucun état clavier simulé laissé aux tests suivants
   writeJournal();
 }
