@@ -93,17 +93,16 @@ commandes visibles sont rafraîchies. L'arrêt complet quand l'éditeur est masq
 
 ## 5. Recette physique (RECETTE-PHYS, PERF-M3)
 
-Liste : [B2-07-RECETTE-PHYSIQUE.md](B2-07-RECETTE-PHYSIQUE.md). Statut : **NON EXÉCUTÉ** (en attente du propriétaire).
+Liste : [B2-07-RECETTE-PHYSIQUE.md](B2-07-RECETTE-PHYSIQUE.md). Statut : **NON EXÉCUTÉ**. PERF-M3 : **NON EXÉCUTÉ, levé
+par décision du propriétaire** (DB2-16 : aucun M3 accessible). La recette dans Reason 14 reste une réserve (INT-18),
+faisable sur le Mac Studio M4 Max du propriétaire ; la section 1 de la liste (kit) y donnerait une mesure complémentaire.
 
-## 6. Verdict proposé
+## 6. Verdict (2026-11-29, décision du propriétaire DB2-16)
 
-**B2-07, partie automatique : faite** (PERF-FINAL, PERF-KIT, PERF-ROB). **B2-07, partie physique : en attente du
-propriétaire** (PERF-M3, RECETTE-PHYS). B2-07 ne peut pas être clos sans la mesure M3 : GS-01, GS-04, GS-06 et GS-07
-restent non tranchés sur VM, et les limites absolues (GS-01-ABS, GS-02, GS-06) ne se mesurent que sur la machine
-physique (DB2-01).
+**B2-07 clos avec réserves.** Partie automatique faite : PERF-FINAL PASS (aucun dépassement reproductible sur VM),
+PERF-KIT PASS (essai à blanc), PERF-ROB PASS (un point non concluant : rappels asynchrones, audit seulement). Partie
+physique non exécutée : pas de M3 accessible (DB2-16). Réserves :
 
-Deux suites possibles, au choix du propriétaire :
-
-1. exécuter le kit sur un M3 de base et la recette, puis clore B2-07 sur ces résultats ;
-2. si aucun M3 n'est disponible maintenant, passer à B2-08 en gardant PERF-M3 et RECETTE-PHYS comme réserves
-   ouvertes, à lever avant toute distribution.
+- GS-01 en ÉCHEC v3 sur VM (non reproductible) ; GS-04, GS-06, GS-07 NON CONCLUANTS sur VM ;
+- limites absolues GS-01-ABS, GS-02 et GS-06 non mesurées sur la machine minimale ; DB2-01 (minimum M3) non vérifié ;
+- recette physique dans Reason 14 non faite (INT-18).

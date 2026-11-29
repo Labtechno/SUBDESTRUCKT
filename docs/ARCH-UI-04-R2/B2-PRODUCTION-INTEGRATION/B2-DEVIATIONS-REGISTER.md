@@ -252,3 +252,13 @@ Rapport : [B2-06/B2-06-REPORT.md](B2-06/B2-06-REPORT.md).
 | **EC-33** | **Clos** : correction confirmée par le propriétaire (DB2-15 = A) |
 | **EC-34** | Clos ; libellés validés (DB2-15 = A) |
 | B2-06 | **Clos : GO technique avec réserves** (GS-01 ENG-5@150 non reproductible, vigilance B2-07) |
+
+## Mise à jour B2-07 (2026-11-29)
+
+Rapport : [B2-07/B2-07-REPORT.md](B2-07/B2-07-REPORT.md).
+
+| Écart | État |
+|---|---|
+| **EC-35** | **Nouveau (risque de validation)** : la machine minimale officielle (DB2-01 : M3 de base) ne sera pas mesurée ; décision du propriétaire (DB2-16). Les seuils absolus GS-01-ABS, GS-02 et GS-06 et la réserve DB2-14 (A-2) restent sans mesure physique. À reprendre en B2-08 (formulation du minimum) et avant toute distribution. Ouvert |
+| EC-26 | Inchangé (DB2-14 = A) : GS-01-ABS non mesuré (EC-35) ; sortie de la réserve à R2-E inchangée |
+| B2-07 | **Clos avec réserves** (DB2-16) |

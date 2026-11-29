@@ -335,7 +335,22 @@ l'interface à partir des paramètres (T-28, classe B), et le moteur est 0.4.1.
 **Décision attendue.** Valider les textes et la correction de l'ordre Z (A), proposer d'autres mots (B), ou revenir au texte
 M-1 pour l'ordre Z (C) ?
 
-## DB2-16 — Mesure M3 physique et suite de B2-07 : **EN ATTENTE**
+## DB2-16 — Mesure M3 physique et suite de B2-07 : **TRANCHÉ : mesure M3 abandonnée, B2-08 avec réserves** (2026-11-29)
+
+Décision du propriétaire (2026-11-29, 08 h 57) : « Je n'aurai pas la possibilité de faire des tests sur un M3, donc
+by-pass. » Machine disponible : Mac Studio M4 Max. Conséquences consignées :
+
+- PERF-M3 : **NON EXÉCUTÉ, levé par décision du propriétaire** (aucun M3 accessible). Ce n'est pas un PASS : GS-01,
+  GS-04, GS-06 et GS-07 restent aux statuts de la VM, et les limites absolues (GS-01-ABS, GS-02, GS-06) ne sont pas
+  mesurées sur la machine minimale ;
+- DB2-01 (« M3 de base : minimum officiel ») n'est plus vérifiable par mesure : ce minimum est un engagement non mesuré,
+  à reprendre dans la validation finale (B2-08) ;
+- le kit `tools/m3/` reste disponible : sur le Mac Studio, il donnerait une mesure physique complémentaire (relative
+  fiable ; un dépassement absolu y serait un vrai problème, un passage ne prouverait rien pour un M3) ;
+- RECETTE-PHYS : réserve de recette conservée (INT-18), réalisable sur le Mac Studio dans Reason 14 ;
+- B2-07 est clos avec ces réserves ; B2-08 peut commencer.
+
+Le dossier soumis est conservé ci-dessous.
 
 **Constat.** La partie automatique de B2-07 est faite ([B2-07/B2-07-REPORT.md](B2-07/B2-07-REPORT.md)) : campagne finale
 VM en cinq alternances sans dépassement reproductible (GS-01, GS-06), robustesse face au thread audio (ROB-CONC), kit M3
