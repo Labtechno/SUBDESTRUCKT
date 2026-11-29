@@ -1,0 +1,631 @@
+// SUBDESTRUCKT — ARCH-UI-04-R2-B2-06 : intégrité de la télémétrie (subdestruckt_wrapper_tests).
+// Critères enregistrés avant mesure : B2-ACCEPTANCE-CRITERIA.md, addendum B2-06 (2026-11-29).
+//  TEL-INV     INV-11, CD-01, TEL-01, TEL-03 : relevé automatique des lectures de Telemetry dans ui/ (fichiers de production)
+//              = inventaire B2-06-TELEMETRY-INVENTORY.csv, dans les deux sens ; classes A / B ; aucun accès C ou D.
+//  TEL-SRC     CD-01, CD-02, TEL-06 : source non vide pour chaque afficheur de donnée du moteur, dans tous les contextes ;
+//              point de prélèvement nommé (oscilloscope, spectre, PEAK, crête de la barre).
+//  TEL-AVAIL   INT-10 : NO DATA explicite avant tout bloc et après 1 s sans bloc (crête, oscilloscope, spectre, CPU,
+//              Inspector) ; valeurs = télémétrie dès qu'un bloc est traité ; aucune fréquence inventée.
+//  TEL-STATES  TEL-05 : transport, exécution et sortie sur trois lignes ; 8 combinaisons, chaque ligne de sa seule source.
+//  TEL-PEAK    CD-05 : maintien côté interface ; rouge seulement au-delà de 0 dBFS (ELP sans effet sur la couleur).
+//  TEL-CD      CD-03, CD-04, CD-06, CD-07, CD-08 (audit du code et états affichés).
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <map>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "TestKit.h"
+#include "core/Parameters.h"
+#include "plugin/PluginProcessor.h"
+#include "support/HeadlessPeer.h"
+#include "ui/Components.h"
+#include "ui/MainEditor.h"
+#include "ui/Monitors.h"
+#include "ui/Views.h"
+
+using namespace sbd;
+using namespace sbd::ui;
+
+namespace {
+
+std::string fileText(const juce::File& f) { return f.loadFileAsString().toStdString(); }
+std::string repoText(const std::string& path) { return fileText(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(path))); }
+
+std::vector<std::vector<std::string>> readSemi(const std::string& path) {  // CSV « ; » avec guillemets
+  std::vector<std::vector<std::string>> rows;
+  const std::string s = repoText(path);
+  std::vector<std::string> row;
+  std::string field;
+  bool quoted = false;
+  for (size_t i = 0; i < s.size(); ++i) {
+    const char c = s[i];
+    if (quoted) {
+      if (c == '"' && i + 1 < s.size() && s[i + 1] == '"') field += '"', ++i;
+      else if (c == '"') quoted = false;
+      else field += c;
+    } else if (c == '"') quoted = true;
+    else if (c == ';') row.push_back(field), field.clear();
+    else if (c == '\n' || c == '\r') {
+      if (c == '\r' && i + 1 < s.size() && s[i + 1] == '\n') ++i;
+      row.push_back(field), field.clear();
+      if (!(row.size() == 1 && row[0].empty())) rows.push_back(row);
+      row.clear();
+    } else field += c;
+  }
+  if (!field.empty() || !row.empty()) row.push_back(field), rows.push_back(row);
+  return rows;
+}
+
+std::string stripComments(const std::string& s) { return std::regex_replace(s, std::regex("//[^\n]*"), ""); }
+
+void collectAll(juce::Component& c, std::vector<juce::Component*>& out) {
+  for (auto* ch : c.getChildren()) {
+    out.push_back(ch);
+    collectAll(*ch, out);
+  }
+}
+template <class T>
+std::vector<T*> findAll(juce::Component& root) {
+  std::vector<juce::Component*> all;
+  collectAll(root, all);
+  std::vector<T*> v;
+  for (auto* c : all)
+    if (auto* x = dynamic_cast<T*>(c)) v.push_back(x);
+  return v;
+}
+
+struct StoppedHead : juce::AudioPlayHead {
+  juce::Optional<PositionInfo> getPosition() const override {
+    PositionInfo p;
+    p.setIsPlaying(false);
+    p.setBpm(120.0);
+    p.setTimeInSeconds(0.0);
+    p.setPpqPosition(0.0);
+    return p;
+  }
+};
+
+struct Fx {
+  SubdestrucktProcessor p;
+  std::unique_ptr<juce::AudioProcessorEditor> ed;
+  MainEditor* m = nullptr;
+  explicit Fx(bool prepare = true) {
+    if (prepare) p.prepareToPlay(48000.0, 256);
+    ed.reset(p.createEditorIfNeeded());
+    m = dynamic_cast<MainEditor*>(ed.get());
+    if (m) m->setSize(1440, 900);
+  }
+  ~Fx() {
+    if (ed) p.editorBeingDeleted(ed.get());
+  }
+  void audio(int blocks, bool note = true) {
+    juce::AudioBuffer<float> b(2, 256);
+    juce::MidiBuffer midi;
+    if (note) midi.addEvent(juce::MidiMessage::noteOn(1, 60, 0.9f), 0);
+    for (int k = 0; k < blocks; ++k) {
+      b.clear();
+      p.processBlock(b, midi);
+      midi.clear();
+    }
+  }
+  HudDisplay* hud(sbd::r2::HudVariant v, const char* title = nullptr) {
+    for (auto* h : findAll<HudDisplay>(*m))
+      if (m->isVisibleInEditor(h) && (h->variant() == v || (title != nullptr && h->data().title == title))) return h;
+    return nullptr;
+  }
+  ScopeView* scope() {
+    for (auto* s : findAll<ScopeView>(*m))
+      if (m->isVisibleInEditor(s)) return s;
+    return nullptr;
+  }
+  const sbd::r2::DisplayData::Row* autonomyRow(const juce::String& key) {
+    auto* h = hud(sbd::r2::HudVariant::Autonomy);
+    if (h == nullptr) return nullptr;
+    for (const auto& r : h->data().rows)
+      if (r.key == key) return &r;
+    return nullptr;
+  }
+  juce::String inspectorText() {
+    for (auto* l : findAll<juce::Label>(m->inspector()))
+      if (l->getText().contains("\npath")) return l->getText();
+    return {};
+  }
+  juce::String diagCpu() {
+    auto* h = hud(sbd::r2::HudVariant::Diagnostic);
+    if (h == nullptr) return {};
+    for (const auto& r : h->data().rows)
+      if (r.key == "CPU") return r.value;
+    return {};
+  }
+};
+
+std::set<std::string> telemetryFields() {
+  std::string s = repoText("source/engine/Telemetry.h");
+  const auto a = s.find("struct Telemetry {");
+  if (a == std::string::npos) return {};
+  s = s.substr(a, s.find("\n};", a) - a);
+  std::set<std::string> f;
+  std::istringstream in(s);
+  std::string line;
+  const std::regex brace("([A-Za-z_]\\w*)\\{"), ring("ScopeRing\\s+(\\w+);");
+  while (std::getline(in, line)) {
+    const std::string code = line.substr(0, line.find("//"));
+    if (code.find("atomic") == std::string::npos && code.find("ScopeRing") == std::string::npos) continue;
+    for (std::sregex_iterator it(code.begin(), code.end(), brace), e; it != e; ++it) f.insert((*it)[1]);
+    std::smatch m;
+    if (std::regex_search(code, m, ring)) f.insert(m[1]);
+  }
+  return f;
+}
+
+std::vector<juce::File> uiFiles() {
+  auto dir = juce::File::getCurrentWorkingDirectory().getChildFile("ui");
+  const auto a = dir.findChildFiles(juce::File::findFiles, true, "*.cpp;*.h");
+  std::vector<juce::File> v(a.begin(), a.end());
+  std::sort(v.begin(), v.end(), [](const juce::File& a, const juce::File& b) { return a.getFullPathName() < b.getFullPathName(); });
+  return v;
+}
+
+bool approx(float a, float b) { return std::abs(a - b) < 0.05f; }
+float toDb(float v) { return v > 1e-6f ? 20.0f * std::log10(v) : -120.0f; }
+
+}  // namespace
+
+void testB206Telemetry() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-B2-06 : integrite de la telemetrie]\n");
+  const std::string kInv = "docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-06/B2-06-TELEMETRY-INVENTORY.csv";
+
+  // ================================================================ TEL-INV
+  {
+    const auto fields = telemetryFields();
+    std::set<std::pair<std::string, std::string>> scanned;
+    int filesWithReads = 0, forbidden = 0;
+    std::string firstForbidden;
+    const std::regex aliasRe("auto&\\s+(\\w+)\\s*=\\s*[\\w.>()-]*telemetry\\(\\)\\s*;"), paramRe("const Telemetry&\\s+(\\w+)"), directRe("telemetry\\(\\)\\.(\\w+)");
+    const std::regex bad("testEnvStage|testEffectiveDepth|autonomousActive|\\bfrozen\\(|\\.phase\\(\\)|\\.stage\\(\\)|engine\\(\\)\\.(?!setup\\b)\\w+");
+    for (const auto& f : uiFiles()) {
+      const std::string name = f.getFileName().toStdString();
+      const std::string s = stripComments(fileText(f));
+      std::smatch bm;
+      if (std::regex_search(s, bm, bad)) {  // TEL-03 : tous les fichiers de ui/, éditeur hors produit compris
+        ++forbidden;
+        if (firstForbidden.empty()) firstForbidden = name + " : " + bm.str();
+      }
+      if (name.rfind("DiagnosticEditor", 0) == 0) continue;  // hors produit (jamais créé par le plugin)
+      if (s.find("telemetry()") == std::string::npos && s.find("Telemetry&") == std::string::npos) continue;
+      std::set<std::string> aliases;
+      for (const auto* re : {&aliasRe, &paramRe})
+        for (std::sregex_iterator it(s.begin(), s.end(), *re), e; it != e; ++it) aliases.insert((*it)[1]);
+      const size_t before = scanned.size();
+      for (const auto& a : aliases) {
+        const std::regex use("\\b" + a + "\\.(\\w+)");
+        for (std::sregex_iterator it(s.begin(), s.end(), use), e; it != e; ++it)
+          if (fields.count((*it)[1])) scanned.insert({name, (*it)[1]});
+      }
+      for (std::sregex_iterator it(s.begin(), s.end(), directRe), e; it != e; ++it)
+        if (fields.count((*it)[1])) scanned.insert({name, (*it)[1]});
+      filesWithReads += scanned.size() > before ? 1 : 0;
+    }
+    const auto csv = readSemi(kInv);
+    std::set<std::pair<std::string, std::string>> inv;
+    int badClass = 0, cdRows = 0, emptySrc = 0, measNoTap = 0;
+    const std::set<std::string> cd = {"T-08", "T-10", "T-23", "T-24", "T-25", "T-26", "T-27", "T-30"};
+    for (size_t i = 1; i < csv.size(); ++i) {
+      const auto& r = csv[i];
+      if (r.size() < 7) continue;
+      inv.insert({r[0], r[1]});
+      badClass += (r[3] != "A" && r[3] != "B") ? 1 : 0;
+      cdRows += cd.count(r[2]) ? 1 : 0;
+      emptySrc += r[5].empty() || r[4].empty() ? 1 : 0;
+      if (r[6] == "mesure" && r[0] != "TelemetryWatch.h")
+        measNoTap += (r[5].find("final output") == std::string::npos && r[5].find("last block") == std::string::npos) ? 1 : 0;
+    }
+    int orphanScan = 0, orphanInv = 0;
+    std::string firstOrphan;
+    for (const auto& x : scanned)
+      if (!inv.count(x)) {
+        ++orphanScan;
+        if (firstOrphan.empty()) firstOrphan = "lecture sans inventaire " + x.first + ":" + x.second;
+      }
+    for (const auto& x : inv)
+      if (!scanned.count(x)) {
+        ++orphanInv;
+        if (firstOrphan.empty()) firstOrphan = "inventaire sans lecture " + x.first + ":" + x.second;
+      }
+    const bool ok = fields.size() >= 40 && !scanned.empty() && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 && emptySrc == 0 && measNoTap == 0 &&
+                    forbidden == 0;
+    TK_CHECK(ok);
+    tk::result("TEL-INV", ok,
+               "%d champs publies ; %d lectures relevees dans %d fichiers ; inventaire %d lignes ; orphelines : lecture %d, inventaire %d%s%s ; classe hors A/B %d ; "
+               "donnees C/D %d ; source vide %d ; mesure sans point de prelevement %d ; acces C/D dans ui/ %d%s%s",
+               static_cast<int>(fields.size()), static_cast<int>(scanned.size()), filesWithReads, static_cast<int>(inv.size()), orphanScan, orphanInv,
+               firstOrphan.empty() ? "" : " premiere ", firstOrphan.c_str(), badClass, cdRows, emptySrc, measNoTap, forbidden, firstForbidden.empty() ? "" : " premier ",
+               firstForbidden.c_str());
+  }
+
+  // ================================================================ TEL-AVAIL (et CD-06 sans fréquence connue)
+  bool availOk = false;
+  {
+    auto fx = std::make_unique<Fx>();
+    auto& m = *fx->m;
+    auto& t = fx->p.telemetry();
+    m.setInspectorOpen(true);
+    m.inspector().show(ParamId::OutGain);
+    m.showSubContext(0, 0, 0);
+    m.refreshLayout();
+    for (int k = 0; k < 4; ++k) m.refreshNow();
+    struct Phase {
+      bool bar = false, peak = false, scope = false, spec = false, out = false, insp = false, cpu = false;
+    };
+    const auto noData = juce::String(kTelNoData);
+    auto checkNa = [&](Phase& ph, bool neverPublished) {
+      ph.bar = m.peakLabel().getText().contains(noData) && !m.peakLabel().getText().contains("dB");
+      auto* pk = fx->hud(sbd::r2::HudVariant::Meter, "PEAK");
+      ph.peak = pk != nullptr && pk->data().value == noData && pk->data().unavailable.isNotEmpty() && !pk->data().alert;
+      if (auto* sv = fx->scope()) {
+        sv->setSpectrum(false);
+        const auto a = sv->hudData();
+        ph.scope = a.unavailable.startsWith(noData) && a.samples.empty();
+        sv->setSpectrum(true);
+        const auto b = sv->hudData();
+        ph.spec = b.unavailable.startsWith(noData) && b.spectrumDb.empty();
+        sv->setSpectrum(false);
+      }
+      const auto* o = fx->autonomyRow("Output");
+      ph.out = o != nullptr && o->value.startsWith(noData);
+      // jamais publié : ni « non modulé » ni crête ; publié puis arrêté : l'état Effective reste, la crête est NO DATA
+      ph.insp = fx->inspectorText().contains(noData) && !fx->inspectorText().contains("dBFS") && (!neverPublished || !fx->inspectorText().contains("not modulated"));
+    };
+    auto checkLive = [&](Phase& ph) {
+      const float pk = std::max(t.peakL.load(), t.peakR.load());
+      ph.bar = m.peakLabel().getText().contains(displayDbfs(toDb(pk))) && !m.peakLabel().getText().contains(noData);
+      auto* h = fx->hud(sbd::r2::HudVariant::Meter, "PEAK");
+      ph.peak = h != nullptr && h->data().unavailable.isEmpty() && approx(h->data().peakL, toDb(t.peakL.load())) && approx(h->data().peakR, toDb(t.peakR.load()));
+      if (auto* sv = fx->scope()) {
+        sv->setSpectrum(false);
+        const auto a = sv->hudData();
+        ph.scope = a.unavailable.isEmpty() && a.samples.size() == 1024;
+        sv->setSpectrum(true);
+        const auto b = sv->hudData();
+        ph.spec = b.unavailable.isEmpty() && b.spectrumDb.size() == 1024 && b.source.contains("12.0 kHz");
+        sv->setSpectrum(false);
+      }
+      const auto* o = fx->autonomyRow("Output");
+      ph.out = o != nullptr && (o->value == "SIGNAL" || o->value == "SILENCE");
+      ph.insp = !fx->inspectorText().contains(noData) && fx->inspectorText().contains("dBFS (output)");
+    };
+    // preuves visuelles (jugement du propriétaire, TEL-05 SUBJ, CD-03 SUBJ) : SBD_B2_OUT/tel-*.png
+    const auto capture = [&](const char* name) {
+      const char* dir = std::getenv("SBD_B2_OUT");
+      if (dir == nullptr || *dir == 0) return;
+      const juce::File d(juce::String::fromUTF8(dir));
+      d.createDirectory();
+      const auto img = m.createComponentSnapshot(m.getLocalBounds(), true, 1.0f);
+      juce::File f = d.getChildFile(name);
+      f.deleteFile();
+      juce::FileOutputStream os(f);
+      juce::PNGImageFormat png;
+      if (os.openedOk()) png.writeImageToStream(img, os);
+    };
+    Phase before, live, stale, back;
+    checkNa(before, true);
+    capture("tel-1-before-first-block.png");
+    fx->audio(40);
+    for (int k = 0; k < 4; ++k) {
+      fx->audio(1);
+      m.refreshNow();
+    }
+    checkLive(live);
+    capture("tel-2-live.png");
+    for (int k = 0; k < TelemetryWatch::kStalePolls + 2; ++k) m.refreshNow();
+    checkNa(stale, false);
+    capture("tel-3-processing-stopped.png");
+    const bool staleReason = m.peakLabel().getTooltip().contains(kTelStopped);
+    fx->audio(1);
+    for (int k = 0; k < 4; ++k) m.refreshNow();
+    checkLive(back);
+    // CPU (ENGINEERING > Diagnostics) : sans bloc, NO DATA ; avec bloc, mesure du dernier bloc
+    m.showSubContext(2, 8, 0);
+    m.refreshLayout();
+    fx->audio(1);
+    for (int k = 0; k < 2; ++k) m.refreshNow();
+    const bool cpuLive = fx->diagCpu().contains("% of block");
+    for (int k = 0; k < TelemetryWatch::kStalePolls + 2; ++k) m.refreshNow();
+    const bool cpuStale = fx->diagCpu().startsWith(noData);
+    // processeur non préparé : fréquence inconnue, aucune bande inventée (CD-06), Fs « not prepared », rendu sans plantage
+    bool fsUnknown = false, paintOk = false;
+    {
+      auto fu = std::make_unique<Fx>(false);
+      fu->m->showSubContext(0, 0, 0);
+      fu->m->refreshLayout();
+      for (int k = 0; k < 2; ++k) fu->m->refreshNow();
+      if (auto* sv = fu->scope()) {
+        sv->setSpectrum(true);
+        const auto d = sv->hudData();
+        fsUnknown = d.decimatedRate == 0.0f && d.source.contains("unknown") && !d.source.contains("12.0") && d.unavailable.startsWith(noData);
+        const auto img = sv->createComponentSnapshot(sv->getLocalBounds());
+        paintOk = img.isValid();
+        sv->setSpectrum(false);
+      }
+      fu->m->showSubContext(2, 8, 0);
+      fu->m->refreshLayout();
+      for (int k = 0; k < 2; ++k) fu->m->refreshNow();
+      bool fsDiag = false;
+      if (auto* h = fu->hud(sbd::r2::HudVariant::Diagnostic))
+        for (const auto& r : h->data().rows)
+          if (r.key.contains("Fs")) fsDiag = r.value.contains("not prepared");
+      fsUnknown = fsUnknown && fsDiag;
+    }
+    // invalidations : aucune invalidation périodique dans l'état NO DATA (seulement au changement d'état)
+    int naRepaints = -1;
+    {
+      sbd::testsupport::TestHost host;
+      host.setBounds(10, 10, 400, 300);
+      host.setVisible(true);
+      host.addToDesktop(0);
+      if (auto* peer = dynamic_cast<sbd::testsupport::TestPeer*>(host.getPeer())) {
+        TelemetryWatch w;
+        w.poll(t);  // anneau déjà écrit : en attente
+        for (int k = 0; k < TelemetryWatch::kStalePolls + 1; ++k) w.poll(t);
+        ScopeView sv(fx->p);
+        sv.setWatch(&w);
+        sv.setBounds(10, 10, 300, 100);
+        host.addAndMakeVisible(sv);
+        sv.refresh();  // passage à NO DATA : une invalidation
+        const int r0 = peer->repaintCalls;
+        for (int k = 0; k < 5; ++k) {
+          w.poll(t);
+          sv.refresh();
+        }
+        naRepaints = peer->repaintCalls - r0;
+        host.removeChildComponent(&sv);
+      }
+      host.removeAllChildren();
+      host.removeFromDesktop();
+    }
+    const auto all = [](const Phase& p) { return p.bar && p.peak && p.scope && p.spec && p.out && p.insp; };
+    availOk = all(before) && all(live) && all(stale) && staleReason && all(back) && cpuLive && cpuStale && fsUnknown && paintOk && naRepaints == 0;
+    TK_CHECK(availOk);
+    tk::result("TEL-AVAIL", availOk,
+               "avant bloc (barre %d PEAK %d scope %d spectre %d sortie %d Inspector %d) ; bloc traite (%d %d %d %d %d %d) ; 1 s sans bloc (%d %d %d %d %d %d, motif %d) ; "
+               "reprise (%d %d %d %d %d %d) ; CPU courant %d / indisponible %d ; Fs inconnue sans bande %d, rendu %d ; invalidations en NO DATA %d",
+               before.bar, before.peak, before.scope, before.spec, before.out, before.insp, live.bar, live.peak, live.scope, live.spec, live.out, live.insp, stale.bar, stale.peak,
+               stale.scope, stale.spec, stale.out, stale.insp, staleReason, back.bar, back.peak, back.scope, back.spec, back.out, back.insp, cpuLive, cpuStale, fsUnknown, paintOk,
+               naRepaints);
+  }
+
+  // ================================================================ TEL-SRC (tous les contextes)
+  {
+    auto fx = std::make_unique<Fx>();
+    auto& m = *fx->m;
+    m.refreshLayout();
+    int seen = 0, empty = 0;
+    std::set<std::string> kinds;
+    std::string firstEmpty;
+    bool tapPeak = false, tapScope = false, tapSpec = false, tapBar = false, xySeen = false;
+    const auto note = [&](const std::string& kind, const juce::String& src) {
+      ++seen;
+      kinds.insert(kind);
+      if (src.trim().isEmpty()) {
+        ++empty;
+        if (firstEmpty.empty()) firstEmpty = kind;
+      }
+    };
+    for (int s = 0; s < 3; ++s)
+      for (int tb = 0; tb < m.numTabs(s); ++tb)
+        for (int k = 0; k < std::max(1, m.numSubContexts(s, tb)); ++k) {
+          m.showSubContext(s, tb, k);
+          m.refreshLayout();
+          fx->audio(1);
+          for (int r = 0; r < 2; ++r) m.refreshNow();
+          std::vector<juce::Component*> all;
+          collectAll(m, all);
+          for (auto* c : all) {
+            if (!m.isVisibleInEditor(c)) continue;
+            if (auto* h = dynamic_cast<HudDisplay*>(c)) {
+              note(h->data().title == "PEAK" ? std::string("hud:peak") : std::string("hud:") + std::to_string(static_cast<int>(h->variant())), h->data().source);
+              if (h->data().title == "PEAK") tapPeak = h->data().source.contains("final output");
+            } else if (auto* sv = dynamic_cast<ScopeView*>(c)) {
+              for (bool sp : {false, true}) {
+                sv->setSpectrum(sp);
+                const auto d = sv->hudData();
+                note(sp ? "spectrum" : "scope", d.source);
+                (sp ? tapSpec : tapScope) = d.source.contains("final output");
+              }
+              sv->setSpectrum(false);
+            } else if (auto* xy = dynamic_cast<XYView*>(c)) {
+              note("xy", xy->sourceText());
+            } else if (auto* nv = dynamic_cast<NetworkView*>(c)) {
+              note("network", nv->sourceText());
+            } else if (auto* od = dynamic_cast<OpticalDisplay*>(c)) {
+              note("optical", od->tap());
+            }
+          }
+          if (s == 0 && tb == 0 && k == 0) {  // moniteur : mode XY (une seule vue visible à la fois)
+            for (auto* sel : findAll<ModeSelector>(m))
+              if (m.isVisibleInEditor(sel) && sel->onChange) {
+                sel->setIndex(2);
+                sel->onChange(2);
+                m.refreshNow();
+                for (auto* xy : findAll<XYView>(m))
+                  if (m.isVisibleInEditor(xy)) {
+                    note("xy", xy->sourceText());
+                    xySeen = true;
+                  }
+                sel->setIndex(0);
+                sel->onChange(0);
+              }
+          }
+        }
+    tapBar = m.peakLabel().getTooltip().contains("final output");
+    const bool needKinds = kinds.count("scope") && kinds.count("spectrum") && kinds.count("network") && kinds.count("optical") && xySeen &&
+                           kinds.count("hud:peak") &&
+                           kinds.count(std::string("hud:") + std::to_string(static_cast<int>(sbd::r2::HudVariant::Autonomy))) &&
+                           kinds.count(std::string("hud:") + std::to_string(static_cast<int>(sbd::r2::HudVariant::Diagnostic)));
+    const bool ok = needKinds && empty == 0 && tapPeak && tapScope && tapSpec && tapBar;
+    TK_CHECK(ok);
+    tk::result("TEL-SRC", ok, "%d occurrences d'afficheurs (%d types) dans tous les contextes : source vide %d%s%s ; types requis presents %d ; point de prelevement : PEAK %d, "
+                              "oscilloscope %d, spectre %d, barre %d",
+               seen, static_cast<int>(kinds.size()), empty, firstEmpty.empty() ? "" : " premier ", firstEmpty.c_str(), needKinds, tapPeak, tapScope, tapSpec, tapBar);
+  }
+
+  // ================================================================ TEL-STATES (TEL-05) et TEL-PEAK (CD-05)
+  {
+    auto fx = std::make_unique<Fx>();
+    auto& m = *fx->m;
+    auto& t = fx->p.telemetry();
+    m.showSubContext(0, 0, 0);
+    m.refreshLayout();
+    fx->audio(20);
+    const juce::String transportKey = nomenclatureText("perf.auth.transport", nomen::kOut, "Transport");
+    const juce::String execKey = nomenclatureText("perf.auth.exec", nomen::kOut, juce::String::fromUTF8("Exécution"));
+    const juce::String granted = nomenclatureText("state.authorized", nomen::kState, juce::String::fromUTF8("autorisée"));
+    const juce::String suspended = nomenclatureText("state.suspended", nomen::kState, "suspendue");
+    int combos = 0, good = 0;
+    std::string firstBad;
+    for (int ts : {1, 2})
+      for (bool auth : {true, false})
+        for (float pk : {0.0f, 0.5f}) {
+          fx->audio(1, false);
+          t.transportState.store(ts);
+          t.offline.store(false);
+          t.autonomyAuthorized.store(auth);
+          t.autonomyLatched.store(false);
+          t.peakL.store(pk);
+          t.peakR.store(pk);
+          m.refreshNow();
+          ++combos;
+          const auto* tr = fx->autonomyRow(transportKey);
+          const auto* ex = fx->autonomyRow(execKey);
+          const auto* ou = fx->autonomyRow("Output");
+          const bool rowsOk = tr != nullptr && ex != nullptr && ou != nullptr && tr != ex && ex != ou && tr != ou;
+          const bool v = rowsOk && tr->value.startsWith(ts == 1 ? "STOPPED" : "PLAYING") && ex->value == (auth ? granted : suspended) &&
+                         ou->value == (pk > 0.0f ? "SIGNAL" : "SILENCE");
+          good += v ? 1 : 0;
+          if (!v && firstBad.empty())
+            firstBad = "transport " + std::to_string(ts) + " auth " + std::to_string(auth) + " crete " + std::to_string(pk) + " -> " +
+                       (tr ? tr->value.toStdString() : std::string("?")) + " | " + (ex ? ex->value.toStdString() : std::string("?")) + " | " +
+                       (ou ? ou->value.toStdString() : std::string("?"));
+        }
+    // scénario réel : hôte arrêté (playhead), note jouée : transport STOPPED et sortie SIGNAL
+    StoppedHead head;
+    fx->p.setPlayHead(&head);
+    fx->audio(30);
+    m.refreshNow();
+    const auto* tr = fx->autonomyRow(transportKey);
+    const auto* ou = fx->autonomyRow("Output");
+    const bool realStopSignal = tr != nullptr && ou != nullptr && t.transportState.load() == 1 && tr->value.startsWith("STOPPED") && ou->value == "SIGNAL" &&
+                                std::max(t.peakL.load(), t.peakR.load()) > 1e-6f;
+    fx->p.setPlayHead(nullptr);
+    const bool ok = combos == 8 && good == 8 && realStopSignal;
+    TK_CHECK(ok);
+    tk::result("TEL-STATES", ok, "Transport, Execution et Output sur trois lignes : %d / %d combinaisons conformes%s%s ; hote arrete + note : transport STOPPED et sortie SIGNAL %d",
+               good, combos, firstBad.empty() ? "" : " premiere ecart ", firstBad.c_str(), realStopSignal);
+
+    // ---- TEL-PEAK : rouge seulement au-delà de 0 dBFS ; ELP sans effet sur la couleur ; maintien côté interface
+    auto setPeak = [&](float v, std::uint32_t elp) {
+      fx->audio(1, false);
+      t.peakL.store(v);
+      t.peakR.store(v);
+      t.elpHits.store(elp);
+      m.refreshNow();
+    };
+    auto* pkHud = fx->hud(sbd::r2::HudVariant::Meter, "PEAK");
+    const auto barRed = [&] { return m.peakLabel().findColour(juce::Label::textColourId) == tok::alert; };
+    setPeak(0.5f, 3);  // −6 dBFS, ELP 3
+    const bool below = !barRed() && m.peakLabel().getText().contains("ELP 3") && pkHud != nullptr && !pkHud->data().alert;
+    setPeak(1.5f, 3);  // +3,5 dBFS
+    const bool above = barRed() && pkHud != nullptr && pkHud->data().alert;
+    setPeak(0.1f, 3);  // −20 dBFS, maintien de la crête précédente (1,5 s)
+    const bool hold = pkHud != nullptr && approx(pkHud->data().peakL, toDb(0.1f)) && pkHud->data().holdL >= toDb(1.5f) - 0.05f && !barRed();
+    const bool pOk = below && above && hold;
+    TK_CHECK(pOk);
+    tk::result("TEL-PEAK", pOk, "crete -6 dBFS avec ELP 3 : barre et PEAK non rouges %d ; +3.5 dBFS : rouges %d ; maintien interface (crete -20, maintien +3.5) et barre non rouge %d",
+               below, above, hold);
+  }
+
+  // ================================================================ TEL-CD
+  {
+    // CD-03 : aucune primitive de trame, balayage, grain ou rémanence dans les peintres (code, commentaires exclus)
+    int crt = 0;
+    for (const char* f : {"ui/r2/R2Hud.cpp", "ui/r2/R2Painters.cpp", "ui/r2/R2Style.cpp", "ui/Monitors.cpp", "ui/CurveEditors.cpp"}) {
+      const std::string s = stripComments(repoText(f));
+      std::string low(s);
+      std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+      for (const char* w : {"random", "scanline", "noise", "grain", "phosphor", "persist", "afterglow", "flicker"}) crt += low.find(w) != std::string::npos ? 1 : 0;
+    }
+    // CD-04 : Core STATIC PREVIEW ; aucune donnée B approximative (aucune mention ESTIMATE requise en B2)
+    const bool coreStatic = nomenclatureText("perf.core.status", nomen::kOut,
+                                             juce::String::fromUTF8("RENDU STATIQUE PROVISOIRE · illustratif · moteur 3D : ARCH-UI-05"))
+                                .contains("STATIC PREVIEW");
+    int estimateRows = 0;
+    {
+      const auto csv = readSemi(kInv);
+      for (size_t i = 1; i < csv.size(); ++i)
+        if (csv[i].size() > 2 && csv[i][2] == "T-23") ++estimateRows;
+    }
+    auto fx = std::make_unique<Fx>();
+    auto& m = *fx->m;
+    bool coreTip = false;
+    m.showSubContext(0, 0, 0);
+    m.refreshLayout();
+    for (auto* c : findAll<juce::Component>(m))
+      if (auto* tc = dynamic_cast<juce::SettableTooltipClient*>(c))
+        if (tc->getTooltip().startsWith("SYMBIOTIC CORE")) coreTip = tc->getTooltip().contains("illustrative");
+    // CD-06 : INDICATIVE et bande (processeur préparé à 48 kHz : 20 Hz – 12,0 kHz)
+    fx->audio(4);
+    for (int k = 0; k < 2; ++k) m.refreshNow();
+    bool cd06 = false;
+    if (auto* sv = fx->scope()) {
+      sv->setSpectrum(true);
+      const auto d = sv->hudData();
+      cd06 = d.source.contains("20 Hz") && d.source.contains("12.0 kHz") && sv->getTooltip().contains("INDICATIVE");
+      sv->setSpectrum(false);
+    }
+    // CD-07 : aucun curseur ni niveau d'étape d'enveloppe (aucune lecture de l'enveloppe, envLevel jamais renseigné)
+    int envUse = 0;
+    for (const auto& f : uiFiles()) {
+      const auto name = f.getFileName().toStdString();
+      if (name.rfind("DiagnosticEditor", 0) == 0 || name.rfind("R2Hud", 0) == 0) continue;
+      const std::string s = stripComments(fileText(f));
+      envUse += (s.find("envLevel") != std::string::npos || std::regex_search(s, std::regex("\\b(t|tel)\\.envelope\\b"))) ? 1 : 0;
+    }
+    // CD-08 : ordre Z, A et B de domaines différents (Fold = forme d'onde, Warp = phase) : restriction non arbitrée signalée
+    auto setP = [&](ParamId id, float v) {
+      auto* q = fx->p.parameters().param(idx(id));
+      q->setValueNotifyingHost(q->convertTo0to1(v));
+    };
+    setP(ParamId::WtZAType, 1.0f);
+    setP(ParamId::WtZBType, 2.0f);
+    m.showSubContext(1, 0, 3);
+    m.refreshLayout();
+    for (int k = 0; k < 2; ++k) m.refreshNow();
+    bool cross = false, same = false, srcZ = false;
+    for (auto* od : findAll<OpticalDisplay>(m))
+      if (od->getDescription().contains("spectral [")) {
+        cross = od->getDescription().contains("NOT arbitrated");
+        srcZ = od->tap().contains("computed from parameters") && !od->tap().contains("0.3.3");
+      }
+    setP(ParamId::WtZBType, 3.0f);
+    setP(ParamId::WtZAType, 2.0f);
+    m.showSubContext(1, 0, 3);  // l'ordre Z est relu par refreshState (changement de contexte ou cadence lente)
+    m.refreshLayout();
+    for (int k = 0; k < 2; ++k) m.refreshNow();
+    for (auto* od : findAll<OpticalDisplay>(m))
+      if (od->getDescription().contains("spectral [")) same = od->getDescription().contains("Same domain") && !od->getDescription().contains("NOT arbitrated");
+    const bool ok = crt == 0 && coreStatic && coreTip && estimateRows == 0 && cd06 && envUse == 0 && cross && same && srcZ;
+    TK_CHECK(ok);
+    tk::result("TEL-CD", ok,
+               "CD-03 primitives CRT dans les peintres %d ; CD-04 Core STATIC PREVIEW %d (infobulle illustrative %d), donnees ESTIMATE %d ; CD-06 INDICATIVE et bande %d ; "
+               "CD-07 lectures d'etape ou de niveau d'enveloppe %d ; CD-08 restriction non arbitree signalee %d, meme domaine sans signalement %d, source de l'ordre Z (parametres) %d",
+               crt, coreStatic, coreTip, estimateRows, cd06, envUse, cross, same, srcZ);
+  }
+}

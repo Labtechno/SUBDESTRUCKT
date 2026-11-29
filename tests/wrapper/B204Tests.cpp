@@ -560,7 +560,14 @@ void testB204Microcopy() {
     if (src.count(f) == 0) src[f] = sourceOf(f);
     return src[f];
   };
-  int rowsM1 = 0, applied = 0, identical = 0, coveredRows = 0, residual = 0, missingProposal = 0;
+  // B2-06 : proposition M-1 remplacée par une correction de contenu enregistrée (écart, à confirmer par le propriétaire)
+  std::map<std::string, std::string> superseded;
+  {
+    const auto sup = readCsv("docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-06/B2-06-M1-SUPERSEDED.csv");
+    for (size_t i = 1; i < sup.size(); ++i)
+      if (sup[i].size() >= 3) superseded[sup[i][0] + '\x1f' + sup[i][1]] = sup[i][2];
+  }
+  int rowsM1 = 0, applied = 0, identical = 0, coveredRows = 0, residual = 0, missingProposal = 0, supersededRows = 0;
   std::string firstResidual, firstMissing;
   for (size_t i = 1; i < m1.size(); ++i) {
     const auto& r = m1[i];
@@ -582,6 +589,9 @@ void testB204Microcopy() {
       ++residual;
       if (firstResidual.empty()) firstResidual = file + " : " + r[3];
       tk::info("M1-APPLY : litteral M-1 restant %s : %s", file.c_str(), r[3].c_str());
+    } else if (!propHere && superseded.count(file + '\x1f' + harmonized(r[4])) > 0 && s.find('"' + superseded[file + '\x1f' + harmonized(r[4])] + '"') != std::string::npos) {
+      ++supersededRows;
+      tk::info("M1-APPLY : proposition remplacee (B2-06) %s : %s", file.c_str(), harmonized(r[4]).c_str());
     } else if (!propHere) {
       ++missingProposal;
       if (firstMissing.empty()) firstMissing = file + " : " + harmonized(r[4]);
@@ -646,13 +656,13 @@ void testB204Microcopy() {
       }
     }
   }
-  const bool ok = rowsM1 == 211 && residual == 0 && missingProposal == 0 && applied + identical + coveredRows == rowsM1 && compBad == 0 && compRows > 0 &&
+  const bool ok = rowsM1 == 211 && residual == 0 && missingProposal == 0 && applied + identical + coveredRows + supersededRows == rowsM1 && compBad == 0 && compRows > 0 &&
                   rejectedForms == 0 && frenchLeft == 0 && scanned > 0;
   TK_CHECK(ok);
   tk::result("M1-APPLY", ok,
-             "%d lignes M-1 : appliquees %d, identiques %d, couvertes par P1/P2/P3 %d, litteraux restants %d%s%s, propositions absentes %d%s%s ; complement "
+             "%d lignes M-1 : appliquees %d, identiques %d, couvertes par P1/P2/P3 %d, remplacees par une correction B2-06 %d, litteraux restants %d%s%s, propositions absentes %d%s%s ; complement "
              "d'inventaire %d / %d applique (a confirmer) ; formes ecartees presentes %d ; audit : %d litteraux, francais affiches restants %d%s%s",
-             rowsM1, applied, identical, coveredRows, residual, firstResidual.empty() ? "" : " premier ", firstResidual.c_str(), missingProposal,
+             rowsM1, applied, identical, coveredRows, supersededRows, residual, firstResidual.empty() ? "" : " premier ", firstResidual.c_str(), missingProposal,
              firstMissing.empty() ? "" : " premiere ", firstMissing.c_str(), compApplied, compRows, rejectedForms, scanned, frenchLeft,
              firstFrench.empty() ? "" : " premier ", firstFrench.c_str());
 }

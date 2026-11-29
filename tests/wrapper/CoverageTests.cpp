@@ -167,7 +167,7 @@ bool classify(ui::MainEditor& m, juce::Component* c, Occ& o) {
 #endif
     return true;
   }
-  if (auto* l = dynamic_cast<juce::Label*>(c); l != nullptr && m.barComponent().isParentOf(c) && l->getText().contains("dB")) {
+  if (c == &m.peakLabel()) {  // B2-06 : identification par l'objet (le texte « dB » disparaît dans l'état NO DATA)
     o.key = "bar.peak";
     o.eligible = false;  // texte 0.4.1, aucun peintre R1 branché (EC-25)
     o.r1 = false;

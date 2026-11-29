@@ -145,7 +145,7 @@ int zDomain(int type) { return type == 0 ? -1 : type == 1 ? 3 : (type == 2 || ty
 class ZOrderDisplay : public OpticalDisplay {
  public:
   explicit ZOrderDisplay(UiContext& c)
-      : OpticalDisplay(nomenclatureText("sound.wtz.order", nomen::kOut, "ORDRE EFFECTIF DES TRANSFORMATIONS Z"), juce::String::fromUTF8("DSP engine 0.3.3 (locked)")), ctx_(c) {
+      : OpticalDisplay(nomenclatureText("sound.wtz.order", nomen::kOut, "ORDRE EFFECTIF DES TRANSFORMATIONS Z"), juce::String::fromUTF8("computed from parameters: engine composition order (Z-CONTRACT §3)")), ctx_(c) {  // B2-06 : T-28 (B), EC-33
     setHud(sbd::r2::Domain::Wt, {sbd::r2::HudNature::State});  // ordre réel du moteur (T-28) ; restriction OD-16 signalée non arbitrée
   }
   void refresh() {
@@ -180,6 +180,7 @@ class ZOrderDisplay : public OpticalDisplay {
     if (t != text_ || note != note_) {
       text_ = t;
       note_ = note;
+      setDescription(text_ + "  " + note_);  // B2-06 (CD-08) : ordre et restriction lisibles par l'accessibilité et les tests
       repaint();
     }
   }

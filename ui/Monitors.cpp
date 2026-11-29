@@ -18,6 +18,13 @@ ScopeView::ScopeView(SubdestrucktProcessor& p) : proc_(p) {
 
 void ScopeView::refresh() {
   if (!isVisible()) return;
+  // B2-06 (INT-10) : sans bloc audio traité, aucune trace figée présentée comme mesure ; repeint au seul changement d'état
+  const TelAvail a = avail();
+  if (a != shownAvail_) {
+    shownAvail_ = a;
+    repaint();
+  }
+  if (a != TelAvail::Live) return;
   auto& ring = proc_.telemetry().scope;
   const std::uint32_t w = ring.write.load(std::memory_order_acquire);
   if (w == lastWrite_) return;  // aucune donnée neuve : aucune invalidation (repos sans audio)
@@ -46,8 +53,10 @@ sbd::r2::DisplayData ScopeView::hudData() const {
   sbd::r2::DisplayData d;
   d.demo = false;
   const double fsHost = proc_.telemetry().hostRate.load();
-  const double fsDec = fsHost > 0 ? fsHost / 2.0 : 24000.0;
+  const double fsDec = fsHost > 0 ? fsHost / 2.0 : 0.0;  // B2-06 : fréquence inconnue = aucune bande affichée (CD-06)
   d.decimatedRate = static_cast<float>(fsDec);
+  const TelAvail a = avail();
+  if (a != TelAvail::Live) d.unavailable = juce::String(kTelNoData) + ": " + availReason(a);
   if (!spectrum_) {
     int start = 0;  // déclenchement sur front montant pour une image stable
     for (int i = 1; i < 1024; ++i)
@@ -55,13 +64,14 @@ sbd::r2::DisplayData ScopeView::hudData() const {
         start = i;
         break;
       }
-    d.samples.assign(buf_.begin() + start, buf_.begin() + start + 1024);
+    if (d.unavailable.isEmpty()) d.samples.assign(buf_.begin() + start, buf_.begin() + start + 1024);
     d.title = nomenclatureText("perf.monitor.scope", nomen::kOut, "SCOPE");
     d.source = juce::String::fromUTF8("final output, mono (L+R)/2, every 2nd sample, ±1 = 0 dBFS");
   } else {
-    d.spectrumDb = mag_;
+    if (d.unavailable.isEmpty()) d.spectrumDb = mag_;
     d.title = nomenclatureText("perf.monitor.spectrum", nomen::kOut, "SPECTRE");
-    d.source = juce::String::fromUTF8("interface FFT, decimated final output, 20 Hz – ") + juce::String(fsDec / 2000.0, 1) + " kHz";
+    d.source = juce::String::fromUTF8("interface FFT, decimated final output, 20 Hz – ") +
+               (fsDec > 0 ? juce::String(fsDec / 2000.0, 1) + " kHz" : juce::String::fromUTF8("fs/4 (host rate unknown)"));
   }
   return d;
 }
@@ -81,12 +91,16 @@ void XYView::refresh() {
   repaint();
 }
 
+juce::String XYView::sourceText() const {
+  return "bank " + juce::String(nx_) + "x" + juce::String(ny_) + juce::String::fromUTF8("  ○ Base (registry)  ● Effective (engine)  |  Z");
+}
+
 void XYView::paint(juce::Graphics& g) {
   // monture Cybernetic HUD R1 (DB2-05) ; contenu XY 0.4.1 conservé dans la zone de contenu
   sbd::r2::HudMount mt;
   mt.domain = sbd::r2::Domain::Wt;
   mt.title = nomenclatureText("perf.monitor.xy", nomen::kOut, "XY");
-  mt.source = "bank " + juce::String(nx_) + "x" + juce::String(ny_) + juce::String::fromUTF8("  ○ Base (registry)  ● Effective (engine)  |  Z");
+  mt.source = sourceText();
   mt.natures = {sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
   auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt);
   auto a = r.reduced(6.0f).withTrimmedRight(22.0f);
@@ -135,12 +149,16 @@ void NetworkView::refresh() {
   repaint();
 }
 
+juce::String NetworkView::sourceText() const {
+  return juce::String::fromUTF8("actual compiled graph; solid = Immediate, dashed = Delayed (T2)");
+}
+
 void NetworkView::paint(juce::Graphics& g) {
   // monture Cybernetic HUD R1 (DB2-05) ; graphe 0.4.1 conservé dans la zone de contenu
   sbd::r2::HudMount mt;
   mt.domain = sbd::r2::Domain::Cross;
   mt.title = juce::String::fromUTF8("FM / CROSS NETWORK");
-  mt.source = juce::String::fromUTF8("actual compiled graph; solid = Immediate, dashed = Delayed (T2)");
+  mt.source = sourceText();
   mt.natures = {sbd::r2::HudNature::Eff, sbd::r2::HudNature::State};
   mt.flat = flat_;
   auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt);

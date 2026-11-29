@@ -21,7 +21,8 @@ struct DisplayData {
   float baseNorm = -1.0f, effNorm = -1.0f;
   // oscilloscope (-1..1) et spectre (dB, bins linéaires de 0 à fs/2 du signal décimé)
   std::vector<float> samples, spectrumDb;
-  float decimatedRate = 22050.0f;  // fs hôte / 2 (une valeur sur deux)
+  float decimatedRate = 22050.0f;  // fs hôte / 2 (une valeur sur deux) ; 0 : inconnue (aucune bande ni graduation de fréquence)
+  juce::String unavailable;        // B2-06 : mesure indisponible (texte affiché à la place de la trace ; vide : mesure courante)
   // wavetable
   std::vector<std::vector<float>> frames;
   float posBase = 0.0f;

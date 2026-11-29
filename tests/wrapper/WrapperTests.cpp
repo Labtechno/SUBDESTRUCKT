@@ -411,7 +411,11 @@ void snapshotEditor(const std::string& path) {
   } views[] = {{0, 0, ""}, {1, 0, "_sound_process"}, {1, 1, "_sound_mod"}, {2, 0, "_eng_network"}, {2, 1, "_eng_mod"}, {2, 2, "_eng_banks"}, {2, 3, "_eng_random"}, {2, 5, "_eng_diag"}};
   for (const auto& v : views) {
     main->showSubTab(v.space, v.tab);
-    main->refreshNow();
+    for (int k = 0; k < 2; ++k) {  // B2-06 : un bloc traité entre deux lectures, sinon les mesures sont NO DATA (INT-10)
+      buf.clear();
+      p.processBlock(buf, midi);
+      main->refreshNow();
+    }
     const auto img = main->createComponentSnapshot(main->getLocalBounds(), true, 1.0f);
     std::string out = path;
     const size_t dot = out.rfind(".png");
@@ -1052,6 +1056,7 @@ void testB204Microcopy();
 void testCoverageR1();
 void testB205Microcopy();
 void testB205Accessibility();
+void testB206Telemetry();
 
 int main(int argc, char** argv) {
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)
@@ -1097,6 +1102,7 @@ int main(int argc, char** argv) {
   testCoverageR1();
   testB205Microcopy();
   testB205Accessibility();
+  testB206Telemetry();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

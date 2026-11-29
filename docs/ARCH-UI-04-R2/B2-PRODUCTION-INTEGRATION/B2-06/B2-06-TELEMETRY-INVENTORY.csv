@@ -1,0 +1,53 @@
+fichier;champ;donnee;classe;afficheur;source_affichee;nature;remarque
+Components.cpp;effective;T-11;A;NEXUS (repère EFF, second texte) et PLASMA;Effective (engine) : repère EFF distinct de la Base;état;destinations modulées seulement
+Components.cpp;modulated;T-11;A;NEXUS et PLASMA (présence du repère EFF);Effective (engine);état;sans bloc publié : aucun repère
+EngineeringView.cpp;authGeneration;T-05;A;ENGINEERING › Diagnostics (HUD et texte);engine telemetry (cumulative counters, last block);état;
+EngineeringView.cpp;authGrants;T-05;A;ENGINEERING › Diagnostics;engine telemetry (cumulative counters, last block);état;
+EngineeringView.cpp;authRevocations;T-05;A;ENGINEERING › Diagnostics;engine telemetry (cumulative counters, last block);état;
+EngineeringView.cpp;autonomyAuthorized;T-05;A;ENGINEERING › Diagnostics (Authorization);engine telemetry;état;
+EngineeringView.cpp;autonomyLatched;T-05;A;ENGINEERING › Diagnostics (Panic latch);engine telemetry;état;
+EngineeringView.cpp;autonomySource;T-05;A;ENGINEERING › Diagnostics (source);engine telemetry;état;texte du moteur traduit (EC-29)
+EngineeringView.cpp;cpuLoad;T-21;A;ENGINEERING › Diagnostics (CPU);% of block (last block, this machine);mesure;NO DATA sans bloc traité (B2-06)
+EngineeringView.cpp;delayInteger;T-02;A;ENGINEERING › Diagnostics (T2);engine telemetry;état;
+EngineeringView.cpp;delaySamples;T-02;A;ENGINEERING › Diagnostics (T2);engine telemetry;état;
+EngineeringView.cpp;droppedEvents;T-20;A;ENGINEERING › Diagnostics (compteur);engine telemetry (cumulative counters);état;
+EngineeringView.cpp;effectiveDepth;T-13;A;ENGINEERING › FM et CROSS (cellule de route, texte eff);eff (profondeur effective du moteur);état;profondeur, pas niveau de signal
+EngineeringView.cpp;elpHits;T-20;A;ENGINEERING › Diagnostics (compteur);engine telemetry (cumulative counters);état;
+EngineeringView.cpp;engineRate;T-01;A;ENGINEERING › Diagnostics (Fs);engine telemetry;état;« not prepared » si 0 (B2-06)
+EngineeringView.cpp;hostRate;T-01;A;ENGINEERING › Diagnostics (Fs);engine telemetry;état;« not prepared » si 0 (B2-06)
+EngineeringView.cpp;limiterHits;T-20;A;ENGINEERING › Diagnostics (compteur);engine telemetry (cumulative counters);état;
+EngineeringView.cpp;nonFiniteResets;T-20;A;ENGINEERING › Diagnostics (compteur);engine telemetry (cumulative counters);état;
+EngineeringView.cpp;offline;T-14;A;ENGINEERING › Diagnostics (transport, hors temps réel);engine telemetry;état;
+EngineeringView.cpp;outputClampHits;T-20;A;ENGINEERING › Diagnostics (compteur);engine telemetry (cumulative counters);état;
+EngineeringView.cpp;oversampling;T-01;A;ENGINEERING › Diagnostics (K);engine telemetry;état;
+EngineeringView.cpp;panics;T-20;A;ENGINEERING › Diagnostics (compteur);engine telemetry (cumulative counters);état;
+EngineeringView.cpp;pmClampHits;T-20;A;ENGINEERING › Diagnostics (compteur);engine telemetry (cumulative counters);état;
+EngineeringView.cpp;quality;T-01;A;ENGINEERING › Diagnostics (Quality);engine telemetry;état;
+EngineeringView.cpp;taDropped;T-05;A;ENGINEERING › Diagnostics (TA log);engine telemetry (cumulative counters);état;
+EngineeringView.cpp;thiranCoefficient;T-02;A;ENGINEERING › Diagnostics (T2);engine telemetry;état;
+EngineeringView.cpp;transportState;T-05;A;ENGINEERING › Diagnostics (transport);engine telemetry (dernier état observé);état;never observed / STOPPED / PLAYING
+MainEditor.cpp;effective;T-11;A;Inspector (Effective);Effective (engine, decimated sample);état;NO DATA sans bloc publié (B2-06)
+MainEditor.cpp;elpHits;T-20;A;Barre (compteur ELP);infobulle : engagements de la protection d'extrême niveau (cumulés);état;n'influe plus sur la couleur de la crête (EC-32)
+MainEditor.cpp;modulated;T-11;A;Inspector (Effective ou « not modulated »);Effective (engine);état;
+MainEditor.cpp;peakL;T-17;A;Barre (crête OUT) et Inspector OUT GAIN (measure peak);"final output (infobulle de la barre ; « final output » dans l'Inspector)";mesure;NO DATA sans bloc traité (B2-06)
+MainEditor.cpp;peakR;T-17;A;Barre (crête OUT) et Inspector OUT GAIN (measure peak);final output;mesure;NO DATA sans bloc traité (B2-06)
+Monitors.cpp;edgeGain;T-15;A;Moniteur RÉSEAU et ENGINEERING › FM (graphe);actual compiled graph;état;opacité des arêtes
+Monitors.cpp;effectiveDepth;T-13;A;Moniteur RÉSEAU et ENGINEERING › FM (graphe);actual compiled graph;état;"épaisseur des arêtes ; profondeur, pas niveau"
+Monitors.cpp;hostRate;T-01;A;Spectre (bande affichée);interface FFT, decimated final output, 20 Hz – fs/4;état;fréquence inconnue : aucune bande (B2-06)
+Monitors.cpp;scope;T-18;A;Oscilloscope et spectre (T-19, B);final output, mono (L+R)/2, every 2nd sample;mesure;"spectre INDICATIVE (C03) ; NO DATA sans bloc traité"
+Monitors.cpp;wtX;T-12;A;Moniteur XY (point Effective);● Effective (engine);état;
+Monitors.cpp;wtY;T-12;A;Moniteur XY (point Effective);● Effective (engine);état;
+Monitors.cpp;wtZ;T-12;A;Moniteur XY (barre Z);Z (Effective, engine);état;
+PerformanceView.cpp;autonomyAuthorized;T-05;A;PERFORMANCE › Autonomy (Exécution, Drone);engine telemetry and registry (published states);état;ligne Exécution (TEL-05)
+PerformanceView.cpp;autonomyLatched;T-05;A;PERFORMANCE › Autonomy (Exécution);engine telemetry and registry;état;
+PerformanceView.cpp;autonomySource;T-05;A;PERFORMANCE › Autonomy (Source);engine telemetry and registry;état;
+PerformanceView.cpp;effective;T-11;A;SYMBIOTIC CORE (repères Effective X/Y);"rendu statique provisoire ; repères Effective (engine)";état;Core STATIC PREVIEW (CD-04)
+PerformanceView.cpp;elpHits;T-20;A;PERFORMANCE › OUTPUT (compteurs);ELP, guard, lim. (compteurs cumulés);état;
+PerformanceView.cpp;limiterHits;T-20;A;PERFORMANCE › OUTPUT (compteurs);compteurs cumulés;état;
+PerformanceView.cpp;modulated;T-11;A;SYMBIOTIC CORE (présence des repères Effective);Effective (engine);état;
+PerformanceView.cpp;offline;T-14;A;PERFORMANCE › Autonomy (Transport, hors temps réel);engine telemetry and registry;état;
+PerformanceView.cpp;outputClampHits;T-20;A;PERFORMANCE › OUTPUT (compteurs);compteurs cumulés;état;
+PerformanceView.cpp;peakL;T-17;A;PERFORMANCE › PEAK (MEAS) et Autonomy (Output);final output;mesure;"maintien 1,5 s côté interface (CD-05) ; Output = SIGNAL / SILENCE de la seule crête (TEL-05)"
+PerformanceView.cpp;peakR;T-17;A;PERFORMANCE › PEAK (MEAS) et Autonomy (Output);final output;mesure;idem
+PerformanceView.cpp;transportState;T-05;A;PERFORMANCE › Autonomy (Transport);engine telemetry and registry (dernier état observé);état;ligne Transport (TEL-05)
+TelemetryWatch.h;scope;T-18;B;Disponibilité des mesures (NO DATA);no audio block processed / audio processing stopped;mesure;dérivation interface : avancée de l'anneau entre deux lectures

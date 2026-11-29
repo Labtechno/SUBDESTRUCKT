@@ -31,6 +31,7 @@
 #include "DesignTokens.h"
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
+#include "ui/TelemetryWatch.h"
 #include "ui/r2/R2Hud.h"
 #include "ui/r2/R2Painters.h"
 
@@ -52,6 +53,7 @@ struct UiContext {
   std::function<void(int space, int tab)> navigate;  // navigation (Ouvrir/Enregistrer, liens d'aide)
   ModMatrixState mod;            // configuration publiée de la matrice (copie rafraîchie à 10 Hz par l'éditeur, fil message)
   std::uint64_t modRevision = 0;  // incrémenté à chaque changement de `mod` (marques de routes des NEXUS)
+  TelemetryWatch watch;           // B2-06 : disponibilité des mesures (lue une fois par tick de l'éditeur)
 };
 
 // ---------------------------------------------------------------- utilitaires du registre
@@ -469,6 +471,8 @@ class OpticalDisplay : public juce::Component {
   }
   juce::Rectangle<int> content() const { return getLocalBounds().reduced(6).withTrimmedTop(16); }
   void paint(juce::Graphics&) override;
+  const juce::String& title() const { return title_; }  // B2-06 (TEL-SRC)
+  const juce::String& tap() const { return tap_; }
 
  private:
   juce::String title_, tap_;

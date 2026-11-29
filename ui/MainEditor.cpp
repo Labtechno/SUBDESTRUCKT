@@ -141,7 +141,9 @@ void InspectorPanel::refresh() {
     << fDefault.paddedRight(' ', 11) << fmtV(id_, s.defaultValue) << "\n" << nomenclatureText("inspector.base", nomen::kField, "Base").paddedRight(' ', 11)
     << fmtV(id_, base);
   auto& tel = ctx_.proc.telemetry();
-  if (tel.modulated[static_cast<size_t>(idx(id_))].load())
+  if (!ctx_.watch.published())  // B2-06 : aucun bloc publié, l'état « non modulé » serait une déduction sans donnée
+    t << "\n" << nomenclatureText("inspector.effective", nomen::kField, "Effective").paddedRight(' ', 11) << kTelNoData << " (" << kTelNoBlock << ")";
+  else if (tel.modulated[static_cast<size_t>(idx(id_))].load())
     t << "\n" << nomenclatureText("inspector.effective", nomen::kField, "Effective").paddedRight(' ', 11) << fmtV(id_, tel.effective[static_cast<size_t>(idx(id_))].load())
       << juce::String::fromUTF8("  (engine, decimated sample)");
   else
@@ -149,7 +151,8 @@ void InspectorPanel::refresh() {
       << nomenclatureText("inspector.base", nomen::kField, "Base") << " (not modulated)";  // M-1 (MainEditor.cpp 129)
   if (id_ == ParamId::OutGain) {
     const float pk = std::max(tel.peakL.load(), tel.peakR.load());
-    t << juce::String::fromUTF8("\nmeasure    peak ") << displayDbfs(pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f) << " dBFS (output)";
+    if (ctx_.watch.live()) t << juce::String::fromUTF8("\nmeasure    peak ") << displayDbfs(pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f) << " dBFS (output)";
+    else t << juce::String::fromUTF8("\nmeasure    peak ") << kTelNoData << " (" << availReason(ctx_.watch.state()) << ")";
   }
   {  // inspector.cadence (validé : « RATES: CONTROL, AUDIO ») : une cadence par mot, dans l'ordre E, C, A
     juce::StringArray rates;
@@ -504,17 +507,29 @@ void MainEditor::refreshBar() {
   }
   if (quality_.getSelectedId() != static_cast<int>(proc_.quality()) + 1) quality_.setSelectedId(static_cast<int>(proc_.quality()) + 1, juce::dontSendNotification);
   auto& t = proc_.telemetry();
-  const float pk = std::max(t.peakL.load(), t.peakR.load());
-  const float db = pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f;
   const auto elp = t.elpHits.load();
-  meter_.setText(nomenclatureText("bar.peak", nomen::kOut, "OUT") + " " + displayDbfs(db) + " " +
-                     nomenclatureText("units.peak", nomen::kUnit, "dBFS") + (db > 0.0f ? " >0" : "") + (elp > 0 ? "  ELP " + juce::String(static_cast<int>(elp)) : juce::String()),
-                 juce::dontSendNotification);
-  meter_.setColour(juce::Label::textColourId, (db > 0.0f || elp > 0) ? tok::alert : tok::textDim);
+  const juce::String elpText = elp > 0 ? "  ELP " + juce::String(static_cast<int>(elp)) : juce::String();
+  // B2-06 : crête du dernier bloc (mesure) ; sans bloc traité, état d'indisponibilité explicite (INT-10), jamais la
+  // dernière valeur figée ; CD-05 : rouge seulement au-delà de 0 dBFS (le compteur ELP n'en décide plus, EC-32)
+  if (ctx_.watch.live()) {
+    const float pk = std::max(t.peakL.load(), t.peakR.load());
+    const float db = pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f;
+    meter_.setText(nomenclatureText("bar.peak", nomen::kOut, "OUT") + " " + displayDbfs(db) + " " + nomenclatureText("units.peak", nomen::kUnit, "dBFS") +
+                       (db > 0.0f ? " >0" : "") + elpText,
+                   juce::dontSendNotification);
+    meter_.setColour(juce::Label::textColourId, db > 0.0f ? tok::alert : tok::textDim);
+  } else {
+    meter_.setText(nomenclatureText("bar.peak", nomen::kOut, "OUT") + " " + kTelNoData + elpText, juce::dontSendNotification);
+    meter_.setColour(juce::Label::textColourId, tok::textDim);
+  }
+  meter_.setTooltip(juce::String::fromUTF8("Sample peak of the last audio block, final output (after output gain, limiter and PANIC ramp), read 30 times per second; ") +
+                    (ctx_.watch.live() ? juce::String("live.") : juce::String(kTelNoData) + ": " + availReason(ctx_.watch.state()) + ".") +
+                    (elp > 0 ? juce::String::fromUTF8(" ELP: engagements of the extreme level protection (cumulative).") : juce::String()));
   status_.setText(engineMessage(proc_.lastMessage()), juce::dontSendNotification);
 }
 
 void MainEditor::timerCallback() {
+  ctx_.watch.poll(proc_.telemetry());  // B2-06 : une lecture de disponibilité par tick, avant tout afficheur
   refreshBar();
   if (ticks_++ % 3 == 0) {  // marqueurs M/CC des commandes (10 Hz)
     std::array<std::uint8_t, kNumParams> mc{};

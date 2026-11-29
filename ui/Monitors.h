@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "plugin/PluginProcessor.h"
+#include "ui/TelemetryWatch.h"
 #include "ui/r2/R2Hud.h"
 #include "ui/r2/R2Painters.h"
 
@@ -28,9 +29,13 @@ class ScopeView : public juce::Component, public juce::SettableTooltipClient {
   }
   bool spectrum() const { return spectrum_; }
   sbd::r2::DisplayData hudData() const;  // données publiées affichées par le HUD (tests HUD-SRC)
+  void setWatch(const TelemetryWatch* w) { watch_ = w; }  // B2-06 : disponibilité des mesures (nullptr : toujours courante)
+  TelAvail avail() const { return watch_ != nullptr ? watch_->state() : TelAvail::Live; }
 
  private:
   SubdestrucktProcessor& proc_;
+  const TelemetryWatch* watch_ = nullptr;
+  TelAvail shownAvail_ = TelAvail::Live;
   std::vector<float> buf_ = std::vector<float>(2048, 0.0f);
   std::vector<float> mag_ = std::vector<float>(1024, -120.0f);
   bool spectrum_ = false;
@@ -42,6 +47,7 @@ class XYView : public juce::Component {
   explicit XYView(SubdestrucktProcessor& p) : proc_(p) {}
   void refresh();
   void paint(juce::Graphics&) override;
+  juce::String sourceText() const;  // source affichée (B2-06, TEL-SRC)
 
  private:
   SubdestrucktProcessor& proc_;
@@ -54,6 +60,7 @@ class NetworkView : public juce::Component {
   explicit NetworkView(SubdestrucktProcessor& p) : proc_(p) {}
   void refresh();
   void paint(juce::Graphics&) override;
+  juce::String sourceText() const;  // source affichée (B2-06, TEL-SRC)
   // DB2-12 option B (clause A-4, approuvée d'avance) : cadre 0.4.1 plat pour le panneau pleine page de l'ENGINEERING
   // (ENG-0), jusqu'à R2-E ; le moniteur de la PERFORMANCE garde la monture R1
   void setFlatMount(bool f) {
@@ -98,6 +105,7 @@ class MonitorPanel : public juce::Component {
   void resized() override;
   void paint(juce::Graphics&) override;
   ModeSelector& selector() { return modes_; }
+  void setWatch(const TelemetryWatch* w) { scope_.setWatch(w); }
 
  private:
   void show(int k);

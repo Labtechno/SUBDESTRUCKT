@@ -40,6 +40,7 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   UiContext& context() { return ctx_; }
   juce::Component& panicButton() { return panic_; }
   juce::Component& barComponent() { return bar_; }
+  juce::Label& peakLabel() { return meter_; }  // crête de la barre (tests B2-06, couverture)
   juce::Component* currentView();
   juce::Viewport& viewport() { return vps_[space_]; }
   InspectorPanel& inspector() { return *inspector_; }

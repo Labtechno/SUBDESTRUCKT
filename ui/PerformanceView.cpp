@@ -246,8 +246,10 @@ class PerformanceView : public SpaceView {
     // EC-03 (CE-B2-05) : la mesure de crête n'est plus dessinée dans le canal du paramètre OUT GAIN ; elle est affichée
     // par l'afficheur PEAK (MEAS) adjacent, dans la même plaque (aucune réorganisation)
     peak_.setTooltip(juce::String::fromUTF8("Sample peak of the final output (L and R), per block; 1.5 s hold computed by the interface. "
-                                            "Red above 0 dBFS. A measurement, distinct from the Output Gain parameter."));
-    auto_.setTooltip(juce::String::fromUTF8("States published by the engine: Drone, armings, execution authorization, transport."));
+                                            "Red above 0 dBFS. A measurement, distinct from the Output Gain parameter.") +
+                     " Read 30 times per second: the peak of a block between two reads is not shown. NO DATA when no audio block is processed.");
+    monitor_.setWatch(&c.watch);  // B2-06 : disponibilité des mesures de l'oscilloscope et du spectre
+    auto_.setTooltip((juce::String::fromUTF8("States published by the engine: Drone, armings, execution authorization, transport.") + " Output: SIGNAL or SILENCE from the measured peak only."));
     wtPlate_.addAndMakeVisible(wx_);
     wtPlate_.addAndMakeVisible(wy_);
     wtPlate_.addAndMakeVisible(wz_);
@@ -380,14 +382,30 @@ class PerformanceView : public SpaceView {
       a.rows.push_back({"Drone", droneState, 0, drone ? (auth ? 2 : 1) : 0, tok::warn});
       a.rows.push_back({armedKey, juce::String(na), 0, na > 0 ? (auth ? 2 : 1) : 0, tok::warn});
       if (na > 0) a.rows.push_back({"Modules", armed, 1, -1, {}});
-      auto_.setTooltip(juce::String::fromUTF8("States published by the engine: Drone, armings, execution authorization, transport.") +
+      auto_.setTooltip((juce::String::fromUTF8("States published by the engine: Drone, armings, execution authorization, transport.") + " Output: SIGNAL or SILENCE from the measured peak only.") +
                        (na > 0 ? juce::String::fromUTF8("\nArmed modules: ") + armed : juce::String()));
       a.rows.push_back({execKey, execState, 0, auth ? 2 : 0, auth ? tok::warn : tok::textDim});
       a.rows.push_back({"Source", engineText(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))), 1, -1, {}});
       a.rows.push_back({transportKey, juce::String::fromUTF8(tn[juce::jlimit(0, 2, t.transportState.load())]) + renderState, 1, -1, {}});
+      // TEL-05 (B2-06) : la sortie est une troisième ligne, déduite de la seule crête mesurée (jamais du transport ni de
+      // l'autorisation) ; sans bloc traité : indisponible (libellés proposés, DB2-15)
+      a.rows.push_back({"Output", outputState(), 0, -1, {}});
       auto_.setData(std::move(a));
     }
-    {  // Cybernetic HUD Meter (MEAS) : crête échantillon de la sortie finale ; maintien côté interface (CD-05)
+    if (!ctx_.watch.live()) {  // B2-06 (INT-10) : aucune mesure courante, état d'indisponibilité explicite
+      hold_[0] = hold_[1] = -120.0f;
+      sbd::r2::DisplayData p;
+      p.title = "PEAK";
+      p.measure = true;
+      p.value = kTelNoData;
+      p.unavailable = kTelNoData;
+      p.source = "final output";
+      peak_.setData(std::move(p));
+      juce::String o;
+      o << "ELP " << static_cast<int>(t.elpHits.load()) << "  guard " << static_cast<int>(t.outputClampHits.load()) << "  lim. " << static_cast<int>(t.limiterHits.load());
+      outInfo_.setText(o, juce::dontSendNotification);
+      outInfo_.setColour(juce::Label::textColourId, t.elpHits.load() > 0 ? tok::alert : tok::textDim);
+    } else {  // Cybernetic HUD Meter (MEAS) : crête échantillon de la sortie finale ; maintien côté interface (CD-05)
       const float l = t.peakL.load(), r = t.peakR.load();
       auto toDb = [](float v) { return v > 1e-6f ? 20.0f * std::log10(v) : -120.0f; };
       const float dl = toDb(l), dr = toDb(r);
@@ -501,6 +519,12 @@ class PerformanceView : public SpaceView {
   ContinuousControl bal_, out_;
   juce::Label names_[4], fmInfo_, autoInfo_, outInfo_, balInfo_;
   HudDisplay peak_{sbd::r2::HudVariant::Meter, sbd::r2::Domain::Neutral}, auto_{sbd::r2::HudVariant::Autonomy, sbd::r2::Domain::Neutral};
+  // TEL-05 : état de la sortie déduit de la seule crête mesurée du dernier bloc (−120 dBFS : seuil d'affichage « −inf »)
+  juce::String outputState() const {
+    if (!ctx_.watch.live()) return kTelNoData;  // motif : infobulle de la barre et texte de l'oscilloscope (aucune troncature)
+    auto& t = ctx_.proc.telemetry();
+    return std::max(t.peakL.load(), t.peakR.load()) > 1e-6f ? juce::String("SIGNAL") : juce::String("SILENCE");
+  }
   float hold_[2] = {-120.0f, -120.0f};
   juce::uint32 holdAt_[2] = {0, 0};
   ActionCell authorize_;

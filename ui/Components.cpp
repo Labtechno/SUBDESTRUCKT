@@ -1573,7 +1573,8 @@ void HudDisplay::setData(sbd::r2::DisplayData d) {
   d.demo = false;  // production : jamais DEMO DATA
   const bool sameHead = d.title == data_.title && d.source == data_.source && d.value == data_.value && d.unit == data_.unit &&
                         d.measure == data_.measure && d.alert == data_.alert && d.peakL == data_.peakL && d.peakR == data_.peakR &&
-                        d.holdL == data_.holdL && d.holdR == data_.holdR && d.samples == data_.samples && d.spectrumDb == data_.spectrumDb;
+                        d.holdL == data_.holdL && d.holdR == data_.holdR && d.samples == data_.samples && d.spectrumDb == data_.spectrumDb &&
+                        d.unavailable == data_.unavailable;  // B2-06 : l'état d'indisponibilité est une donnée affichée
   const bool same = sameHead && sameRows(d.rows, data_.rows);
   const bool rowsOnly = sameHead && !same && d.rows.size() == data_.rows.size() &&
                         (variant_ == sbd::r2::HudVariant::Diagnostic || variant_ == sbd::r2::HudVariant::Autonomy);

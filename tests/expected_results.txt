@@ -299,3 +299,9 @@ wrapper AX-03
 wrapper AX-MENU
 wrapper NX-08
 wrapper RS-01
+wrapper TEL-INV
+wrapper TEL-AVAIL
+wrapper TEL-SRC
+wrapper TEL-STATES
+wrapper TEL-PEAK
+wrapper TEL-CD

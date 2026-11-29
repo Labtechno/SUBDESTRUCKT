@@ -72,6 +72,13 @@ void scaleText(juce::Graphics& g, const juce::String& s, juce::Rectangle<float> 
   g.setColour(t::textMute);
   g.drawText(s, r, j, false);
 }
+
+// B2-06 (INT-10) : mesure indisponible, texte d'état au centre de la zone de mesure (aucune trace)
+void unavailableText(juce::Graphics& g, const juce::String& s, juce::Rectangle<float> r) {
+  g.setFont(valueFont(10.0f));
+  g.setColour(t::textDim);
+  g.drawFittedText(s, r.reduced(6.0f).toNearestInt(), juce::Justification::centred, 2, 1.0f);
+}
 }  // namespace
 
 namespace {
@@ -217,7 +224,7 @@ void r1Numeric(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
   const float vw = draw::textWidth(vf, hv.data.value);
   if (compact) {
     g.setFont(vf);
-    g.setColour(hv.data.alert ? t::alert : tok2::measure);
+    g.setColour(hv.data.unavailable.isNotEmpty() ? t::textDim : (hv.data.alert ? t::alert : tok2::measure));  // B2-06 : état, pas mesure
     g.drawText(hv.data.value, r.withTrimmedRight(34.0f), juce::Justification::centredRight, false);
     g.setFont(labelFont(10.0f));
     g.setColour(t::textDim);
@@ -286,6 +293,7 @@ void r1Scope(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
   // réticule central
   g.setColour(t::textDim.withAlpha(0.7f));
   g.drawEllipse(r.getCentreX() - 5.0f, r.getCentreY() - 5.0f, 10.0f, 10.0f, 0.9f);
+  if (hv.data.unavailable.isNotEmpty()) unavailableText(g, hv.data.unavailable, r.withTrimmedTop(r.getHeight() * 0.6f));
   if (hv.data.samples.size() < 2) return;
   juce::Path p;
   const auto n = hv.data.samples.size();
@@ -304,6 +312,12 @@ void r1Spectrum(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) 
   auto lab = r.removeFromLeft(24.0f);
   auto fl = r.removeFromBottom(11.0f);
   const float fMax = hv.data.decimatedRate * 0.5f, fMin = 20.0f;
+  if (fMax <= fMin) {  // B2-06 (CD-06) : fréquence hôte inconnue, aucune bande ni graduation inventée
+    g.setColour(tok2::gridStrong);
+    g.drawRect(r, 1.0f);
+    unavailableText(g, hv.data.unavailable.isNotEmpty() ? hv.data.unavailable : juce::String("host rate unknown"), r);
+    return;
+  }
   const auto xOf = [&](float f) { return r.getX() + r.getWidth() * std::log(f / fMin) / std::log(fMax / fMin); };
   const auto yOf = [&](float db) { return r.getY() + r.getHeight() * juce::jlimit(0.0f, 1.0f, -db / 100.0f); };
   g.setColour(tok2::gridStrong);
@@ -325,6 +339,7 @@ void r1Spectrum(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) 
   }
   if (fMax >= 10000.0f && xOf(fMax) - xOf(10000.0f) < 40.0f) {
   } else scaleText(g, juce::String(fMax / 1000.0f, 1) + "k", fl.withTrimmedLeft(fl.getWidth() - 34.0f), juce::Justification::centredRight);
+  if (hv.data.unavailable.isNotEmpty()) unavailableText(g, hv.data.unavailable, r);
   const auto n = hv.data.spectrumDb.size();
   if (n > 2) {
     juce::Path line, fill;
@@ -545,10 +560,12 @@ void r1Meter(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
     g.setColour(db == 0.0f ? t::textDim : tok2::hudRail);
     g.drawLine(r.getX() - 3.0f, y, db == 0.0f ? r.getRight() : r.getX(), y, db == 0.0f ? 1.0f : 0.8f);
   }
+  const bool na = hv.data.unavailable.isNotEmpty();  // B2-06 : aucune barre ni maintien sans mesure courante
   for (int k = 0; k < 2; ++k) {
     const auto b = bars[k];
     g.setColour(tok2::groove);
     g.fillRoundedRectangle(b, 1.5f);
+    if (na) continue;
     const float top = b.getBottom() - b.getHeight() * meterNormR1(peaks[k]);
     const float zero = b.getBottom() - b.getHeight() * meterNormR1(0.0f);
     for (float y = b.getBottom() - 2.0f; y > top; y -= 3.0f) {
@@ -566,6 +583,12 @@ void r1Meter(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
   g.setFont(draw::hudTitleFont(9.0f));
   g.setColour(t::textDim);
   g.drawText("PEAK", readout.removeFromLeft(40.0f), juce::Justification::centredLeft, false);
+  if (na) {
+    g.setFont(valueFont(10.0f, true));
+    g.setColour(t::textDim);
+    g.drawFittedText(hv.data.unavailable, readout.toNearestInt(), juce::Justification::centredLeft, 2, 1.0f);
+    return;
+  }
   g.setFont(valueFont(17.0f, true));
   g.setColour(pk > 0.0f ? t::alert : tok2::measure);
   g.drawText(dbTextR1(pk), readout.removeFromLeft(64.0f), juce::Justification::centredLeft, false);
