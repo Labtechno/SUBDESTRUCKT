@@ -637,3 +637,34 @@ dans EC-42 ; (2) une fois par seconde, les porteurs non affichés de l'espace co
 Barrière Linux PASS (177 critères). GS-05 ne se mesure que sur macOS (le banc local ne relève pas la mémoire) : critère
 « sous 1,15 » à lire au prochain run. Écart au texte enregistré : BEZEL-ID reste vérifié pour une monture de type
 `OpticalDisplay`, bien que ce composant n'utilise plus l'image gardée.
+
+### D-07 — macOS, campagne de cinq alternances (run 54, `1759110`)
+
+Barrière macOS PASS (177 critères, seul échec AUT-02 connu). MOUNT-TAB, EC31-KB, WS-S01, WS-S03, SD-LAY, SD-FOCUS,
+BEZEL-ID : PASS. **SD-R1 PASS sous macOS : EC-24 est levé** (TRK-G : 753 pistes R1 sur 753, 851 barres d'onglets R1 sur
+851 ; COV-R1 : plus aucune occurrence affectée à R2-D).
+
+Rendu (EC-42) : les neuf séries SD sont dans le seuil ; SD-2@150 rapport médian 1,08 (1,56 au run 52). **EC-42 clos
+pour le rendu.**
+
+Mémoire (GS-05) : rapport médian **1,196** (garanti 1,145, extrême 1,239), classé « dans le seuil » du protocole
+(1,25). **Le critère enregistré « sous 1,15 » n'est pas tenu.** La correction mémoire de ce run (retrait de l'image
+d'`OpticalDisplay`, images rendues par les onglets quittés) n'a rien changé au chiffre : l'attribution faite après le
+run 53 était fausse sur ce point. Reste l'image gardée de l'éditeur d'enveloppe et de l'éditeur de courbe, environ
+8 à 10 Mo de plus à l'ouverture de l'éditeur (lecture des relevés bruts : surcoût de 100 à 108 Mo aux runs 50 à 52, 111
+aux runs 53 et 54, avec un bruit de plusieurs Mo d'un run à l'autre). Arbitrage technique retenu : garder le gain de
+rendu (SD-2 à 150 % : de × 1,56 à × 1,08) au prix de cette mémoire. **EC-44 ouvert** : marge mémoire réduite à 0,05
+sous le seuil ; toute nouvelle image gardée devra être pesée ; mesure physique avant distribution (EC-35).
+
+### D-04 (amendement) — partage de la place en trop — décision du propriétaire et critère enregistrés avant mesure
+
+Constat sur les captures macOS de PROCESS et MODULATION (jamais montrées jusque-là) : la colonne en cours reçoit toute
+la place restante et reste en grande partie vide quand elle a peu de commandes (WS-S10). Décision du propriétaire
+(2026-11-29, case à cocher, sur deux captures macOS du run 54) : **« Partager la place en trop »**.
+
+Règle NEED-T amendée : quand les trois besoins tiennent dans la largeur, la place restante est partagée 2 : 1 : 1 (deux
+parts pour la colonne en cours, une part pour chacune des deux autres). Sans place restante, rien ne change.
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| SD-SHARE | Sur le balayage SD-PT02 (toutes largeurs, hauteurs, onglets, sous-contextes, colonnes en cours, deux états du préréglage) : somme des largeurs + écarts = largeur disponible ; chaque colonne ≥ son besoin quand il y a de la place en trop ; la part en trop de la colonne en cours est ≥ à celle de chacune des deux autres, et l'écart entre les parts des deux autres est ≤ 1 px ; aucun cas ne défile davantage qu'avec la règle précédente (nombre de cas où une colonne défile : inférieur ou égal, largeur par largeur). SD-LAY, WS-S07, WS-S08, SD-FOCUS inchangés PASS | O | AUTO |
