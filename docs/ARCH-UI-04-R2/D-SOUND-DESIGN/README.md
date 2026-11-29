@@ -9,8 +9,8 @@ macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé)
 | Étape | Contenu | Critères | État |
 |---|---|---|---|
 | D-00 | Ce plan ; critères de D-01 enregistrés avant mesure | — | Fait |
-| D-01 | **PB-02d** (défaut majeur, EC-18) : gestes de l'éditeur d'enveloppe toujours refermés | ENV-11, PB-02d | **Fait sous Linux** : ENV-11 PASS, PB-02d NON REPRODUIT ; macOS à confirmer |
-| D-02 | État des lieux mesuré de SOUND DESIGN face à WS-S01 à WS-S10, sans changer le rendu ; pièces pour les décisions du propriétaire | constat | À faire |
+| D-01 | **PB-02d** (défaut majeur, EC-18) : gestes de l'éditeur d'enveloppe toujours refermés | ENV-11, PB-02d | **Fait** (`3b82ff2`) : ENV-11 PASS, PB-02d NON REPRODUIT, Linux et macOS (run 47) |
+| D-02 | État des lieux mesuré de SOUND DESIGN face à WS-S01 à WS-S10, sans changer le rendu ; pièces pour les décisions du propriétaire | constat (SD-INV) | **Fait sous Linux** : constat ci-dessous ; décisions du propriétaire demandées |
 | — | Décisions du propriétaire d'après D-02 (répartition par contexte, seuils candidats WS-S08) | — | À venir |
 | D-03 et suivantes | Définies après D-02 et les décisions (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
 
@@ -58,3 +58,35 @@ propriétaire. **Aucun seuil n'est jugé ici** : c'est un constat.
 Rapprochement avec WS-S06 (réglages liés rapprochés), WS-S07 (pas de défilement horizontal au nominal), WS-S08
 (défilement vertical seul au minimum) et WS-S10 (pas de grande zone vide face à un défilement évitable) : fait dans
 l'analyse, après la mesure.
+
+## D-02 — constat (Linux, préréglage initial, zoom 100 %)
+
+Pièces : `d02/linux/d02-sd-inventaire.csv` (216 mesures de zones), `d02-sd-synthese.csv`, six captures.
+
+| Fenêtre | ENGINES : commandes hors vue (sur 168 mesurées dans 6 sous-contextes) | Pire défilement d'une zone | La vue entière dépasse la fenêtre |
+|---|---|---|---|
+| 1 440 × 900, sans Inspector | 14 | 446 px (CROSS, BUS / CROSS AUDIO) | non |
+| 1 440 × 900, Inspector | 29 | 946 px | non |
+| 1 180 × 760, sans Inspector | 33 | 564 px | 22 px en hauteur |
+| 1 180 × 760, Inspector | 50 | 1 064 px | **210 px en largeur**, 32 px en hauteur |
+| 960 × 640, sans Inspector | 50 | 1 064 px | **130 px en largeur**, 152 px en hauteur |
+| 960 × 640, Inspector | 50 | 1 064 px | **430 px en largeur**, 152 px en hauteur |
+
+Lecture face aux exigences :
+
+- **WS-S07** (pas de défilement horizontal au nominal, Inspector ancré) : tenu à 1 440 × 900.
+- **WS-S08** (au minimum, Inspector fermé : défilement vertical seul) : **non tenu**. À 960 × 640 la vue garde sa
+  taille minimale héritée et défile dans les deux sens (130 px en largeur) ; la colonne FM est coupée à droite.
+- **WS-S10** (pas de grande zone vide face à un défilement évitable) : **non tenu**. En ENGINES, dans 5 sous-contextes
+  sur 6 dès que l'Inspector est ouvert (1 sur 6 sans Inspector à 1 440 × 900), une colonne défile pendant qu'une
+  autre a plus de 100 px de vide. Les trois colonnes ont toujours la même largeur (un tiers), quel que soit leur
+  contenu : WT XYZ occupe 6 commandes dans une colonne de 760 px de haut, FM OP1 en occupe 15 et remplit la sienne (elle déborde dès que l'Inspector est ouvert).
+- **WS-S06** (réglages liés rapprochés) : à juger sur captures par le propriétaire.
+- MODULATION : aucun défilement à 1 440 × 900 ; 60 px (ENVELOPES) dès 1 180 × 760 avec Inspector.
+- PROCESS : aucun défilement de zone avec le préréglage initial.
+
+Limites déclarées : mesure faite sur le préréglage initial seulement (filtres et destructions sur Off : PROCESS ne
+montre que 10 commandes ; avec des algorithmes actifs les colonnes s'allongent) ; zoom 100 % seulement ; Linux
+(confirmation macOS avec le prochain run).
+
+D-01, macOS (run 47, `3b82ff2`) : barrière PASS ; ENV-11 PASS (25 cas) ; PB-02d NON REPRODUIT ; GC-01 : aucun dépassement reproductible.

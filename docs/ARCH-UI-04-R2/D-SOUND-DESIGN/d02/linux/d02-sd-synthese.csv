@@ -1,0 +1,19 @@
+onglet_fenetre,zones,zones_qui_defilent,defilement_horizontal,commandes,commandes_hors_vue,pire_defilement_px,pire_zone,vide_cumule_px,configurations_vide_face_a_defilement,vue_depasse_largeur_px,vue_depasse_hauteur_px
+ENGINES 1180x760 Inspector,18,6,0,168,50,1064,CROSS  //  engine interaction (sous-contexte 2),3490,5,210,32
+ENGINES 1180x760 sans Inspector,18,5,0,168,33,564,CROSS  //  engine interaction (sous-contexte 2),3846,4,0,22
+ENGINES 1440x900 Inspector,18,6,0,168,29,946,CROSS  //  engine interaction (sous-contexte 2),5100,5,0,0
+ENGINES 1440x900 sans Inspector,18,1,0,168,14,446,CROSS  //  engine interaction (sous-contexte 2),5574,1,0,0
+ENGINES 960x640 Inspector,18,6,0,168,50,1064,CROSS  //  engine interaction (sous-contexte 2),3490,5,430,152
+ENGINES 960x640 sans Inspector,18,6,0,168,50,1064,CROSS  //  engine interaction (sous-contexte 2),3490,5,130,152
+MODULATION 1180x760 Inspector,15,5,0,120,6,60,ENVELOPES (sous-contexte 0),2050,5,210,32
+MODULATION 1180x760 sans Inspector,15,0,0,120,0,0,,2476,0,0,22
+MODULATION 1440x900 Inspector,15,0,0,120,0,0,,4146,0,0,0
+MODULATION 1440x900 sans Inspector,15,0,0,120,0,0,,4246,0,0,0
+MODULATION 960x640 Inspector,15,5,0,120,6,60,ENVELOPES (sous-contexte 0),2050,5,430,152
+MODULATION 960x640 sans Inspector,15,5,0,120,6,60,ENVELOPES (sous-contexte 0),2050,5,130,152
+PROCESS 1180x760 Inspector,3,0,0,10,0,0,,720,0,210,32
+PROCESS 1180x760 sans Inspector,3,0,0,10,0,0,,720,0,0,22
+PROCESS 1440x900 Inspector,3,0,0,10,0,0,,1074,0,0,0
+PROCESS 1440x900 sans Inspector,3,0,0,10,0,0,,1074,0,0,0
+PROCESS 960x640 Inspector,3,0,0,10,0,0,,720,0,430,152
+PROCESS 960x640 sans Inspector,3,0,0,10,0,0,,720,0,130,152

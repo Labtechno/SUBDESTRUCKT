@@ -466,8 +466,8 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    0,93 sur macOS, run 45 ; GS-05 à 1,12) ; barrière : 152 critères. **C-07 terminé** : INT-08 mesuré en production (23 mesures sur 51 étaient à 8,25 px écran à 75 % ; libellés
    critiques passés à 12 px ; INT-08 PASS, macOS run 46, barrière : 154 critères) ; captures de référence et rapport
    `C-PERFORMANCE/R2-C-CLOSURE-REPORT.md` ; **R2-C CLOS par le propriétaire le 2026-11-29** (libellés critiques validés, WS-P16 validé). **R2-D ouvert le 2026-11-29** (`D-SOUND-DESIGN/README.md`) :
-   D-01 fait sous Linux (PB-02d corrigé, ENV-11 PASS, barrière : 155 critères) ; suite : D-02, état des lieux mesuré de
-   SOUND DESIGN face à WS-S01 à S10. Anciennement : C-06 (ordre de
+   D-01 fait (PB-02d corrigé, ENV-11 PASS, macOS run 47 ; EC-18 clos) ; D-02 fait sous Linux (constat SD-INV : WS-S08 et
+   WS-S10 non tenus par l'écran hérité ; barrière : 156 critères) ; suite : décisions du propriétaire, puis D-03. Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).
