@@ -44,3 +44,17 @@ geste ouvert à la coupure, fin tardive). Le test détecte donc bien le défaut.
 
 Non couvert : l'éditeur de courbe à points n'ouvre aucun geste hôte (validation au relâchement) ; une destruction
 pendant son glisser abandonne la modification en cours, sans geste ouvert.
+
+## D-02 — état des lieux de SOUND DESIGN — protocole enregistré avant mesure
+
+But : mesurer l'écran actuel (hérité de la 0.4.1), sans rien changer au rendu, pour préparer les décisions du
+propriétaire. **Aucun seuil n'est jugé ici** : c'est un constat.
+
+| ID | Mesure | Nature |
+|---|---|---|
+| SD-INV | Pour chaque onglet (ENGINES, PROCESS, MODULATION) × chaque sous-contexte × fenêtres 1 440 × 900, 1 180 × 760 et 960 × 640 × Inspector ouvert et fermé, zoom 100 % : pour chaque zone défilante visible, hauteur visible, hauteur du contenu utile (bas de la dernière commande visible), **défilement nécessaire** (px) et **vide** sous le contenu (px) ; largeur du contenu contre largeur visible (défilement horizontal) ; nombre de commandes visibles sans défiler sur le total de la zone. Table publiée : `d02/sd-inventaire-<plateforme>.csv` ; synthèse par onglet et fenêtre | Constat (information), AUTO |
+| — | Captures des trois onglets à 1 440 × 900 et 960 × 640 (`d02-sound-*.png`) | Pièces pour le propriétaire |
+
+Rapprochement avec WS-S06 (réglages liés rapprochés), WS-S07 (pas de défilement horizontal au nominal), WS-S08
+(défilement vertical seul au minimum) et WS-S10 (pas de grande zone vide face à un défilement évitable) : fait dans
+l'analyse, après la mesure.
