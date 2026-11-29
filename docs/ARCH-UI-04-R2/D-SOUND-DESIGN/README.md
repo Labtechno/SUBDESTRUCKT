@@ -198,3 +198,12 @@ EQ, NEED et SOLO). Maquettes macOS : `d03/macos/`.
 
 Ces réponses valident un principe sur maquette. Le rendu de production (D-04) sera soumis à nouveau sur capture macOS.
 Reste à fixer avant D-04 : le seuil de largeur entre NEED et SOLO (critère à enregistrer avant mesure).
+
+## D-04 — seuil entre trois colonnes (NEED) et un moteur à la fois (SOLO) — protocole enregistré avant mesure
+
+| ID | Mesure | Nature |
+|---|---|---|
+| SD-PT02 | Balayage de la largeur logique de la vue de 660 à 1 500 px par pas de 20 px, pour trois hauteurs de vue (558, 678 et 818 px : fenêtres de 640, 760 et 900 px de haut), tous les onglets et sous-contextes, chaque colonne prise comme colonne en cours, **deux états du préréglage** : initial, et « chargé » (filtres des trois chaînes actifs, deux destructions actives par chaîne, limiteur actif, synchronisation WT active, transformations Z actives). Pour chaque largeur : part des cas où la colonne en cours défile en NEED, part des cas où une colonne quelconque défile en NEED, part des cas où la colonne défile en SOLO, onglets locaux trop larges en NEED. Table : `d04/sd-pt02-<plateforme>.csv` | Constat, AUTO |
+
+Lecture prévue : le seuil proposé est la plus petite largeur à partir de laquelle, en NEED, la colonne en cours ne
+défile pas plus souvent qu'en SOLO et aucun onglet local n'est trop large. Le seuil est décidé par le propriétaire.
