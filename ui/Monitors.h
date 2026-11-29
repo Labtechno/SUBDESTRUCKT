@@ -38,6 +38,7 @@ class ScopeView : public juce::Component, public juce::SettableTooltipClient {
   TelAvail shownAvail_ = TelAvail::Live;
   std::vector<float> buf_ = std::vector<float>(2048, 0.0f);
   std::vector<float> mag_ = std::vector<float>(1024, -120.0f);
+  sbd::r2::HudMountCache mount_;  // monture gardée en image (C-07, GC-01)
   bool spectrum_ = false;
   std::uint32_t lastWrite_ = ~0u;  // index d'écriture lu au dernier rafraîchissement (repeint seulement sur données neuves)
 };
@@ -52,6 +53,7 @@ class XYView : public juce::Component {
  private:
   SubdestrucktProcessor& proc_;
   float bx_ = 0, by_ = 0, ex_ = 0, ey_ = 0, z_ = 0;
+  sbd::r2::HudMountCache mount_;  // monture gardée en image (C-07, GC-01)
   int nx_ = 1, ny_ = 1;
   bool fresh_ = false;  // au moins un rafraîchissement fait (premier rendu toujours invalidé)
 };
@@ -73,6 +75,7 @@ class NetworkView : public juce::Component {
  private:
   SubdestrucktProcessor& proc_;
   std::vector<Route> routes_;
+  sbd::r2::HudMountCache mount_;  // monture gardée en image (C-07, GC-01)
   std::array<float, kMaxRoutes> depth_{}, gain_{};
   bool flat_ = false;
 };

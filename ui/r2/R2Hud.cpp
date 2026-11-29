@@ -155,14 +155,53 @@ juce::Rectangle<float> mountChrome(juce::Graphics& g, juce::Rectangle<float> in,
   return in;
 }
 
-void paintHud(juce::Graphics& g, const HudView& hv) {
+juce::Rectangle<float> HudMountCache::paint(juce::Graphics& g, juce::Rectangle<int> local, const juce::String& key,
+                                           const std::function<juce::Rectangle<float>(juce::Graphics&)>& draw) {
+  const float scale = juce::jlimit(0.25f, 4.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+  if (local.isEmpty()) return {};
+  // l'image n'est utilisée que si la monture tombe sur un nombre entier de pixels physiques (échelle 1, 2, 3, ou zoom et
+  // taille compatibles) : sinon elle serait rééchantillonnée et perdrait sa netteté ; la monture est alors peinte directement
+  const float fw = static_cast<float>(local.getWidth()) * scale, fh = static_cast<float>(local.getHeight()) * scale;
+  if (std::abs(fw - std::round(fw)) > 0.01f || std::abs(fh - std::round(fh)) > 0.01f) return draw(g);
+  if (!image_.isValid() || key != key_ || local != local_ || scale != scale_) {
+    const int w = juce::jmax(1, juce::roundToInt(fw)), h = juce::jmax(1, juce::roundToInt(fh));
+    if (!image_.isValid() || image_.getWidth() != w || image_.getHeight() != h) image_ = juce::Image(juce::Image::ARGB, w, h, true);
+    else image_.clear(image_.getBounds());
+    juce::Graphics ig(image_);
+    ig.addTransform(juce::AffineTransform::translation(static_cast<float>(-local.getX()), static_cast<float>(-local.getY()))
+                        .scaled(static_cast<float>(w) / static_cast<float>(local.getWidth()), static_cast<float>(h) / static_cast<float>(local.getHeight())));
+    content_ = draw(ig);
+    key_ = key;
+    local_ = local;
+    scale_ = scale;
+  }
+  juce::Graphics::ScopedSaveState save(g);
+  g.setOpacity(1.0f);
+  g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);  // un pixel d'image pour un pixel physique : aucun lissage
+  g.drawImage(image_, local.toFloat());
+  return content_;
+}
+
+void paintHud(juce::Graphics& g, const HudView& hv, HudMountCache* mount) {
+  if (hv.flat) mount = nullptr;  // cadre plat (DB2-12 B) : peu coûteux à peindre, souvent pleine page : une image coûterait plus cher
   const auto accent = domainColour(hv.domain);
   auto r = hv.local.toFloat().reduced(1.0f);
   const bool primary = hv.variant == HudVariant::Scope || hv.variant == HudVariant::Meter || hv.variant == HudVariant::Wavetable || hv.variant == HudVariant::Numeric;
-  if (hv.flat) draw::hudFrameFlat(g, r);
-  else draw::hudFrame(g, r, accent, primary);
+  const auto frame = [&](juce::Graphics& gg) {
+    if (hv.flat) draw::hudFrameFlat(gg, r);
+    else draw::hudFrame(gg, r, accent, primary);
+  };
   auto in = r.reduced(4.0f).reduced(11.0f, 8.0f);
   const bool rowsVariant = hv.variant == HudVariant::Autonomy || hv.variant == HudVariant::Diagnostic;
+  const bool bare = (rowsVariant && r.getHeight() < kHudRowsCompactH) || (hv.variant == HudVariant::Numeric && r.getHeight() < 70.0f);
+  if (bare) {  // lectures compactes : encadrement seul, gardé en image lui aussi
+    if (mount != nullptr)
+      mount->paint(g, hv.local, juce::String("bare|") + juce::String(static_cast<int>(hv.domain)) + (primary ? "|p" : "|s") + (hv.flat ? "|f" : "|r"), [&](juce::Graphics& gg) {
+        frame(gg);
+        return in;
+      });
+    else frame(g);
+  }
   if (rowsVariant && r.getHeight() < kHudRowsCompactH) {  // R2-C : lignes seules (titre porté par la plaque, source en infobulle)
     r1Rows(g, hv, hudRowsLayout(hv.local, hv.data));
     return;
@@ -208,7 +247,17 @@ void paintHud(juce::Graphics& g, const HudView& hv) {
     case HudVariant::Autonomy:
     case HudVariant::Diagnostic: chips = {{"STATE", t::textDim, 4}}; break;
   }
-  in = mountChrome(g, in, hv.domain, hv.data.title, hv.data.source, chips, hv.data.demo);
+  if (mount != nullptr) {
+    juce::String key = juce::String(static_cast<int>(hv.variant)) + "|" + juce::String(static_cast<int>(hv.domain)) + (hv.flat ? "|f|" : "|r|") + (hv.data.demo ? "d|" : "-|") +
+                       hv.data.title + "|" + hv.data.source;
+    in = mount->paint(g, hv.local, key, [&](juce::Graphics& gg) {
+      frame(gg);
+      return mountChrome(gg, in, hv.domain, hv.data.title, hv.data.source, chips, hv.data.demo);
+    });
+  } else {
+    frame(g);
+    in = mountChrome(g, in, hv.domain, hv.data.title, hv.data.source, chips, hv.data.demo);
+  }
   switch (hv.variant) {
     case HudVariant::Numeric: r1Numeric(g, hv, in); break;
     case HudVariant::Scope: r1Scope(g, hv, in); break;
@@ -677,13 +726,19 @@ void r1Rows(juce::Graphics& g, const HudView& hv, const HudRowsLayout& rl) {
   }
 }
 
-juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m) {
-  auto r = local.toFloat().reduced(1.0f);
-  if (m.flat) draw::hudFrameFlat(g, r);
-  else draw::hudFrame(g, r, domainColour(m.domain), m.primary);
-  std::vector<Chip> chips;
-  for (auto n : m.natures) chips.push_back(chipOf(n, m.domain));
-  return mountChrome(g, r.reduced(4.0f).reduced(11.0f, 8.0f), m.domain, m.title, m.source, chips, m.demo);
+juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m, HudMountCache* mount) {
+  const auto draw = [&](juce::Graphics& gg) {
+    auto r = local.toFloat().reduced(1.0f);
+    if (m.flat) draw::hudFrameFlat(gg, r);
+    else draw::hudFrame(gg, r, domainColour(m.domain), m.primary);
+    std::vector<Chip> chips;
+    for (auto n : m.natures) chips.push_back(chipOf(n, m.domain));
+    return mountChrome(gg, r.reduced(4.0f).reduced(11.0f, 8.0f), m.domain, m.title, m.source, chips, m.demo);
+  };
+  if (mount == nullptr || m.flat) return draw(g);  // cadre plat : peint directement (voir paintHud)
+  juce::String key = juce::String("mount|") + juce::String(static_cast<int>(m.domain)) + (m.flat ? "|f|" : "|r|") + (m.demo ? "d|" : "-|") + (m.primary ? "p|" : "s|") + m.title + "|" + m.source;
+  for (auto n : m.natures) key << "|" << static_cast<int>(n);
+  return mount->paint(g, local, key, draw);
 }
 
 void paintHudBezel(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m) {

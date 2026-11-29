@@ -46,7 +46,7 @@ void ScopeView::refresh() {
 
 void ScopeView::paint(juce::Graphics& g) {
   // Cybernetic HUD R1 : Scope (MEAS) ou Spectrum (INDICATIVE) ; données publiées seulement
-  sbd::r2::paintHud(g, {spectrum_ ? sbd::r2::HudVariant::Spectrum : sbd::r2::HudVariant::Scope, sbd::r2::Domain::Neutral, hudData(), getLocalBounds()});
+  sbd::r2::paintHud(g, {spectrum_ ? sbd::r2::HudVariant::Spectrum : sbd::r2::HudVariant::Scope, sbd::r2::Domain::Neutral, hudData(), getLocalBounds()}, &mount_);
 }
 
 sbd::r2::DisplayData ScopeView::hudData() const {
@@ -110,7 +110,7 @@ void XYView::paint(juce::Graphics& g) {
   mt.title = nomenclatureText("perf.monitor.xy", nomen::kOut, "XY");
   mt.source = sourceText();
   mt.natures = {sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
-  auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt);
+  auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);
   auto a = r.reduced(6.0f).withTrimmedRight(22.0f);
   g.setColour(col::control);
   for (int i = 0; i < nx_; ++i) {
@@ -172,7 +172,7 @@ void NetworkView::paint(juce::Graphics& g) {
   mt.source = sourceText();
   mt.natures = {sbd::r2::HudNature::Eff, sbd::r2::HudNature::State};
   mt.flat = flat_;
-  auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt);
+  auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);
   auto a = r.reduced(16.0f);
   // WT à gauche, BUS à droite, OP1..OP4 en colonne centrale (CROSS au centre de la lecture)
   std::array<juce::Point<float>, kNumNodes> P;

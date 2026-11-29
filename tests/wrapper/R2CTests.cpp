@@ -1837,3 +1837,95 @@ void testR2CTabOrder() {
   rig.configure(1440, 900, 100, true);
 }
 
+// ================================================================ C-07 : monture d'afficheur gardée en image (MOUNT-ID)
+// Critère enregistré avant mesure (C-PERFORMANCE/README.md, « C-07 (première partie) »).
+void testR2CMountCache() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-07, monture d'afficheur gardee en image]\n");
+  using sbd::r2::HudVariant;
+  const auto render = [](float scale, juce::Rectangle<int> local, const std::function<void(juce::Graphics&)>& paint) {
+    juce::Image img(juce::Image::ARGB, juce::roundToInt(local.getWidth() * scale) + 2, juce::roundToInt(local.getHeight() * scale) + 2, true);
+    juce::Graphics g(img);
+    g.addTransform(juce::AffineTransform::scale(scale));
+    paint(g);
+    return img;
+  };
+  const auto maxDiff = [](const juce::Image& a, const juce::Image& b, int& pixels) {
+    int worst = 0;
+    for (int y = 0; y < a.getHeight(); ++y)
+      for (int x = 0; x < a.getWidth(); ++x) {
+        const auto p = a.getPixelAt(x, y), q = b.getPixelAt(x, y);
+        const int d = std::max({std::abs(p.getRed() - q.getRed()), std::abs(p.getGreen() - q.getGreen()), std::abs(p.getBlue() - q.getBlue()), std::abs(p.getAlpha() - q.getAlpha())});
+        if (d > 0) ++pixels;
+        worst = std::max(worst, d);
+      }
+    return worst;
+  };
+  const auto data = [](HudVariant v, int step) {
+    sbd::r2::DisplayData d;
+    d.demo = false;
+    d.title = step == 2 ? "TITLE B" : "PEAK";
+    d.source = "final output";
+    d.measure = v == HudVariant::Numeric || v == HudVariant::Meter || v == HudVariant::Scope;
+    d.value = step == 0 ? "-12.3" : "+1.5";
+    d.unit = "dBFS";
+    d.alert = step != 0;
+    d.peakL = step == 0 ? -12.0f : -3.0f;
+    d.peakR = -20.0f;
+    d.holdL = d.holdR = -6.0f;
+    for (int i = 0; i < 512; ++i) d.samples.push_back(std::sin(static_cast<float>(i) * (step == 0 ? 0.05f : 0.11f)));
+    for (int i = 0; i < 256; ++i) d.spectrumDb.push_back(-20.0f - static_cast<float>((i * (step + 3)) % 60));
+    d.rows = {{"Drone", step == 0 ? "OFF" : "ACTIVE", 0, step, {}}, {"ARMED", "1", 0, 1, tok::warn}, {"Source", "new instance", 1, -1, {}}};
+    return d;
+  };
+  int cases = 0, exactBad = 0, exactPixels = 0, fracWorst = 0, fracPixels = 0;
+  std::string first;
+  const HudVariant variants[] = {HudVariant::Scope, HudVariant::Spectrum, HudVariant::Numeric, HudVariant::Meter, HudVariant::Autonomy};
+  for (float scale : {1.0f, 2.0f, 1.5f})
+    for (int vi = 0; vi <= 5; ++vi) {
+      sbd::r2::HudMountCache cache;  // un cache par afficheur, gardé d'une étape à l'autre
+      // étapes : données initiales, données changées, titre changé, taille changée
+      const juce::Rectangle<int> sizes[4] = {{0, 0, 272, 252}, {0, 0, 272, 252}, {0, 0, 272, 252}, {0, 0, 233, 207}};
+      for (int step = 0; step < 4; ++step) {
+        const auto local = sizes[step];
+        std::function<void(juce::Graphics&, sbd::r2::HudMountCache*)> paint;
+        if (vi < 5) {
+          const auto v = variants[vi];
+          paint = [=](juce::Graphics& g, sbd::r2::HudMountCache* c) {
+            const auto d = data(v, std::min(step, 2));
+            sbd::r2::paintHud(g, {v, sbd::r2::Domain::Neutral, d, local, false}, c);
+          };
+        } else {  // monture commune (afficheurs XY et réseau)
+          paint = [=](juce::Graphics& g, sbd::r2::HudMountCache* c) {
+            sbd::r2::HudMount mt;
+            mt.domain = sbd::r2::Domain::Wt;
+            mt.title = step >= 2 ? "NETWORK" : "XY";
+            mt.source = "bank 1x1";
+            mt.natures = {sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
+            const auto r = sbd::r2::paintHudMount(g, local, mt, c);
+            g.setColour(tok::wt);
+            g.fillEllipse(r.getCentreX() - 4.0f + static_cast<float>(step), r.getCentreY() - 4.0f, 8.0f, 8.0f);
+          };
+        }
+        const auto direct = render(scale, local, [&](juce::Graphics& g) { paint(g, nullptr); });
+        const auto cached = render(scale, local, [&](juce::Graphics& g) { paint(g, &cache); });
+        int px = 0;
+        const int worst = maxDiff(direct, cached, px);
+        ++cases;
+        if (scale == 1.5f) {
+          fracWorst = std::max(fracWorst, worst);
+          fracPixels += px;
+        } else if (worst != 0) {
+          ++exactBad;
+          exactPixels += px;
+          if (first.empty()) first = "variante " + std::to_string(vi) + " echelle " + std::to_string(static_cast<int>(scale)) + " etape " + std::to_string(step);
+        }
+      }
+    }
+  const bool ok = cases == 72 && exactBad == 0;
+  TK_CHECK(ok);
+  tk::result("MOUNT-ID", ok,
+             "monture gardee en image contre rendu direct : %d comparaisons (6 montures x 4 etapes : donnees, donnees changees, titre change, taille changee x echelles 1, 2 et 1,5) ; "
+             "echelles 1 et 2 : comparaisons differentes %d (%d pixels)%s%s ; echelle 1,5 (information) : ecart maximal par canal %d sur 255, %d pixels touches",
+             cases, exactBad, exactPixels, first.empty() ? "" : " premiere ", first.c_str(), fracWorst, fracPixels);
+}
+

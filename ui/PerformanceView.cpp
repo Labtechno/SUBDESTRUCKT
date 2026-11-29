@@ -16,8 +16,8 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
  public:
   explicit SymbioticCore(UiContext& c)
       : ctx_(c),
-        fwd_(c.proc, ParamId::CrossFwd, [this] { repaint(); }),
-        rev_(c.proc, ParamId::CrossRev, [this] { repaint(); }),
+        fwd_(c.proc, ParamId::CrossFwd, [this] { repaintPad(); }),
+        rev_(c.proc, ParamId::CrossRev, [this] { repaintPad(); }),
         z_(c, ParamId::CrossMaster, Form::LinearV, Density::S),
         // ligne numérique (R2-C, VALUE FIELD validé) : les trois occurrences « NEXUS S » du référentiel pour le Core gardent
         // leur libellé validé (EC-37 : portées par un VALUE FIELD)
@@ -63,10 +63,14 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     const auto ix = static_cast<size_t>(idx(ParamId::CrossFwd)), iy = static_cast<size_t>(idx(ParamId::CrossRev));
     const bool m = t.modulated[ix].load() || t.modulated[iy].load();
     const float ex = m ? t.effective[ix].load() : -1.0f, ey = m ? t.effective[iy].load() : -1.0f;
-    if (ex != effX_ || ey != effY_) {
+    // C-07 (GC-01) : le rendu dépend de X, Y, Z et de l'Effective ; il est rogné au plan (CORE-06) : seul le plan est
+    // invalidé, pas le canal Z, les libellés ni les cases de valeur (ils se repeignent eux-mêmes)
+    const float zNow = ctx_.proc.parameters().base(idx(ParamId::CrossMaster));
+    if (ex != effX_ || ey != effY_ || zNow != zShown_) {
       effX_ = ex;
       effY_ = ey;
-      repaint();
+      zShown_ = zNow;
+      repaintPad();
     }
   }
   // R2-C (C-03) : géométrie fixée par la disposition de PERFORMANCE (ui/PerformanceLayout.h), en coordonnées locales.
@@ -98,6 +102,9 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     repaint();
   }
   juce::Rectangle<float> padBox() const override { return pad_; }
+  void repaintPad() { repaint(pad_.getSmallestIntegerContainer()); }
+  void focusGained(FocusChangeType) override { repaint(); }  // cadre de focus autour du plan
+  void focusLost(FocusChangeType) override { repaint(); }
   ContinuousControl& zControl() { return z_; }
   static juce::Font axisFont() { return uiFont(sbd::r2::tok2::fontCritical, true); }
   float axisFontHeight() const { return compact_ ? 0.0f : sbd::r2::tok2::fontCritical; }  // COMPACT : libellés portés par la ligne numérique
@@ -260,7 +267,7 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
   bool compact_ = false;
   bool dragging_ = false;
   juce::Point<float> start_;
-  float sx_ = 0.0f, sy_ = 0.0f, effX_ = -1.0f, effY_ = -1.0f;
+  float sx_ = 0.0f, sy_ = 0.0f, effX_ = -1.0f, effY_ = -1.0f, zShown_ = -1.0f;
 };
 
 // ================================================================ PERFORMANCE

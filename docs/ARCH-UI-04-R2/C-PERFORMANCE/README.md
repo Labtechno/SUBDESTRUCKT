@@ -457,3 +457,25 @@ n'invalide que son plan.
 | MOUNT-ID | Pour les variantes Scope, Spectrum, Numeric, Meter, Autonomy et la monture commune (afficheurs XY et réseau), aux échelles 1 et 2 : le rendu avec monture gardée en image est identique, pixel pour pixel, au rendu direct, y compris après un changement de données, de titre et de taille. À l'échelle 1,5 : écart maximal par canal publié (information) | O | AUTO |
 | GC-01 | Campagne de cinq alternances sur macOS : aucun dépassement reproductible sur GS-01, GS-02 et GS-06 ; seuils inchangés | O | AUTO (VM comparative) |
 
+### C-07 (première partie) — résultats (Linux, 2026-11-29)
+
+**MOUNT-ID PASS** : 72 comparaisons, 0 pixel différent aux échelles 1 et 2 ; à l'échelle 1,5 : 0 aussi. L'image n'est
+utilisée que si la monture tombe sur un nombre entier de pixels physiques ; sinon elle est peinte directement (aucun
+lissage, aucune perte de netteté). Barrière : 151 critères, seul échec AUT-02 (connu).
+
+Banc local (mode rapide, machine de développement bruitée : ordre de grandeur seulement,
+[c07/linux/](c07/linux/)) :
+
+| Série | Avant | Après |
+|---|---|---|
+| Rafraîchissement dynamique de PERFORMANCE (rendu, médiane) | 20,4 ms | 9,9 ms |
+| Rendu complet de PERFORMANCE, 100 % | 36,3 ms | 21,0 ms |
+| Redimensionnement 1 440 × 900 | 41,6 ms | 29,2 ms |
+| ENG-8 (cadre plat, sans image) | 10,6 ms | 12,0 ms (dans le bruit du banc local) |
+
+Essai écarté : garder en image la couche Base du plan du Core. Aucun gain mesuré (17,9 ms avant et après) ; retiré.
+
+Limites déclarées : sous un zoom qui place l'afficheur à cheval sur deux pixels physiques, l'image est posée sur le pixel
+le plus proche (décalage d'un demi-pixel au plus par rapport au rendu direct) ; mémoire : une image par afficheur R1
+visible (272 × 252 px à l'échelle 2 : 1,1 Mo). La mesure macOS (campagne de cinq alternances) fait foi.
+

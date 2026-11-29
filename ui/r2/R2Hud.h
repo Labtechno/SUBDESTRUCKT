@@ -4,6 +4,7 @@
 // n'écrit rien, n'anime rien et ne lit aucune télémétrie : le consommateur fournit des données publiées.
 #pragma once
 #include <array>
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -54,7 +55,24 @@ struct HudView {
   bool flat = false;           // DB2-12 option B : cadre 0.4.1 plat (panneaux pleine page ENG-0, ENG-3, ENG-8, jusqu'à R2-E)
 };
 
-void paintHud(juce::Graphics& g, const HudView& v);
+// Monture gardée en image (R2-C, C-07, GC-01). La monture d'un afficheur (verre, encadrement, en-tête, pastilles, pied
+// SRC) ne dépend pas des données ; elle coûte plus cher à peindre que le contenu. Le composant garde un HudMountCache et
+// le passe au peintre : la monture n'est recalculée que si sa description, sa taille ou l'échelle du contexte changent.
+// Sans cache (nullptr), le peintre dessine directement : même rendu.
+class HudMountCache {
+ public:
+  juce::Rectangle<float> paint(juce::Graphics& g, juce::Rectangle<int> local, const juce::String& key,
+                               const std::function<juce::Rectangle<float>(juce::Graphics&)>& draw);
+
+ private:
+  juce::Image image_;
+  juce::String key_;
+  juce::Rectangle<int> local_;
+  juce::Rectangle<float> content_;
+  float scale_ = 0.0f;
+};
+
+void paintHud(juce::Graphics& g, const HudView& v, HudMountCache* mount = nullptr);
 // Afficheur de barre (variante Numeric de moins de 70 px de haut) : largeur de la zone de la valeur, celle du peintre
 // (R2-C, C-04 : vérification que les lectures extrêmes tiennent)
 float hudBarValueWidth(juce::Rectangle<int> local, const DisplayData& d);
@@ -85,7 +103,7 @@ struct HudMount {
   bool flat = false;  // DB2-12 option B : cadre 0.4.1 plat (panneaux pleine page ENG-0, ENG-3, ENG-8, jusqu'à R2-E)
 };
 // monture complète (en-tête, rails, pied SRC) ; renvoie la zone de contenu (mêmes marges que les variantes du peintre)
-juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m);
+juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m, HudMountCache* mount = nullptr);
 // monture à géométrie conservée, pour les éditeurs et afficheurs existants : verre et encadrement, titre et nature dans la
 // bande d'en-tête de 14 px du contenu 0.4.1, source alignée à droite ; aucune zone de contenu réduite
 void paintHudBezel(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m);

@@ -506,7 +506,7 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient {
     }
   }
   bool flatMount() const { return flat_; }
-  void paint(juce::Graphics& g) override { sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds(), flat_}); }
+  void paint(juce::Graphics& g) override { sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds(), flat_}, &mount_); }
   // R2-C (WS-P04) : lignes d'état masquées faute de hauteur (indicateur « +N » du peintre) ; accès en un clic par onClick
   int hiddenRows() const { return sbd::r2::hudRowsLayout(getLocalBounds(), data_).hidden; }
   // R2-C (C-04) : largeur d'un afficheur d'une seule ligne d'état en lecture compacte (barre) : clé, valeur, marges
@@ -522,6 +522,7 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient {
   sbd::r2::HudVariant variant_;
   sbd::r2::Domain domain_;
   sbd::r2::DisplayData data_;
+  sbd::r2::HudMountCache mount_;  // monture gardée en image (C-07, GC-01)
   bool flat_ = false;
 };
 
