@@ -5,7 +5,7 @@ Date : 2026-11-29. Périmètre : [B2-00-DOSSIER.md](../B2-00-DOSSIER.md) (B2-05)
 enregistrés avant mesure : [B2-ACCEPTANCE-CRITERIA.md](../B2-ACCEPTANCE-CRITERIA.md), addendum B2-05 (commit `e4369df`).
 Tests : `tests/wrapper/B205Tests.cpp` ; RS-01 dans `tests/wrapper/GestureTests.cpp`.
 
-## 1. Résultats (Linux, Xvfb ; macOS : CI du commit)
+## 1. Résultats (Linux, Xvfb ; identiques sous macOS : CI de production 89, `1566faa`)
 
 | Critère | Résultat local | Mesure |
 |---|---|---|
@@ -73,7 +73,7 @@ Contrôles du contrôle :
 
 ## 6. Proposition de verdict
 
-**B2-05 : GO technique avec réserves**, sous réserve de la CI macOS de ce commit. Réserves :
+**B2-05 : GO technique avec réserves.** La CI macOS confirme tous les critères (production 89, preuves 27, laboratoire 28). Réserves :
 
 - recette VoiceOver ;
 - EC-31 (éditeurs de courbe et de banque sans équivalent clavier) ;
