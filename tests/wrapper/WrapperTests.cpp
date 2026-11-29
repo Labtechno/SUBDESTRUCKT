@@ -1071,6 +1071,7 @@ void testR2CCriticalMarks();
 void testR2DInventory();
 void testR2DPrototype();
 void testR2DThreshold();
+void testR2DLayout();
 
 int main(int argc, char** argv) {
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)
@@ -1131,6 +1132,7 @@ int main(int argc, char** argv) {
   testR2DInventory();
   testR2DPrototype();
   testR2DThreshold();
+  testR2DLayout();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

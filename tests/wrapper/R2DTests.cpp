@@ -48,10 +48,10 @@ struct SdRig {
     ed.reset();
     host->removeFromDesktop();
   }
-  void configure(int w, int h, bool inspector) {
+  void configure(int w, int h, bool inspector, int zoom = 100) {
     host->setSize(w, h);
     m->setSize(w, h);
-    m->setZoomPercent(100);
+    m->setZoomPercent(zoom);
     m->setInspectorOpen(inspector);
     m->refreshLayout();
   }
@@ -313,37 +313,6 @@ void testR2DPrototype() {
     d.createDirectory();
     d.getChildFile("d03-sd-pt01.csv").replaceWithText(juce::String::fromUTF8(csv.c_str()));
     d.getChildFile("d03-sd-pt01-synthese.csv").replaceWithText(juce::String::fromUTF8(syn.c_str()));
-    // maquettes à composants réels (mode prototype de la vue, inactif en production) : pièces pour le propriétaire
-    struct Shot {
-      int w, h;
-      bool insp;
-      int mode, focus;
-      const char* file;
-    };
-    const Shot shots[] = {{1440, 900, false, 0, 0, "d03-maquette-1440x900-actuel.png"},        {1440, 900, false, 1, 2, "d03-maquette-1440x900-need-fm.png"},
-                          {1440, 900, false, 1, 0, "d03-maquette-1440x900-need-wt.png"},       {1440, 900, true, 1, 2, "d03-maquette-1440x900-inspector-need-fm.png"},
-                          {960, 640, false, 0, 0, "d03-maquette-960x640-actuel.png"},          {960, 640, false, 2, 2, "d03-maquette-960x640-solo-fm.png"},
-                          {960, 640, false, 2, 0, "d03-maquette-960x640-solo-wt.png"}};
-    for (const auto& sh : shots) {
-      rig.m->showSubTab(1, 0);
-      rig.m->showSubContext(1, 0, 0);
-      auto* pr = dynamic_cast<SoundProbe*>(rig.m->currentView());
-      if (pr == nullptr) break;
-      pr->setSoundPrototype(sh.mode, sh.focus);
-      rig.configure(sh.w, sh.h, sh.insp);
-      rig.m->showSubTab(1, 0);
-      pr->setSoundPrototype(sh.mode, sh.focus);
-      rig.m->refreshLayout();
-      rig.m->refreshNow();
-      const auto img = rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f);
-      juce::FileOutputStream os(d.getChildFile(sh.file));
-      if (os.openedOk()) {
-        os.setPosition(0);
-        os.truncate();
-        juce::PNGImageFormat().writeImageToStream(img, os);
-      }
-      pr->setSoundPrototype(0, 0);
-    }
     rig.configure(1440, 900, false);
   }
   rig.m->showSpace(0);
@@ -454,4 +423,222 @@ void testR2DThreshold() {
   const bool okI = invCases > 0 && invBad == 0;
   TK_CHECK(okI);
   tk::result("SD-PT02-INV", okI, "regle NEED-T sur les panneaux reels : %d cas ; somme != largeur ou colonne sous son plancher (onglets locaux, 204 px) : %d", invCases, invBad);
+}
+
+// ================================================================ D-04 : répartition de production (SD-LAY, WS-S07, WS-S08, SD-SOLO-NAV, WS-S05)
+void testR2DLayout() {
+  SdRig rig;
+  if (rig.m == nullptr) {
+    for (const char* id : {"SD-LAY", "WS-S07", "WS-S08", "SD-SOLO-NAV", "WS-S05"}) tk::result(id, false, "editeur indisponible");
+    return;
+  }
+  const auto probeOf = [&rig] { return dynamic_cast<SoundProbe*>(rig.m->currentView()); };
+  const auto go = [&rig](int tab, int sub) {
+    rig.m->showSubTab(1, tab);
+    rig.m->showSubContext(1, tab, sub);
+    rig.m->refreshLayout();
+    rig.m->refreshNow();
+  };
+  // ---- SD-LAY, WS-S07, WS-S08
+  {
+    int configs = 0, cases = 0, bad = 0, three = 0, solo = 0, hOver = 0, hOverNominal = 0, innerH = 0, belowMin = 0;
+    std::string first;
+    const juce::Point<int> sizes[] = {{1920, 1200}, {1440, 900}, {1180, 760}, {960, 640}};
+    for (const auto sz : sizes)
+      for (bool insp : {false, true})
+        for (int z : {75, 100, 150}) {
+          rig.configure(sz.x, sz.y, insp, z);
+          ++configs;
+          for (int tab = 0; tab < rig.m->numTabs(1); ++tab)
+            for (int sub = 0; sub < rig.m->numSubContexts(1, tab); ++sub) {
+              go(tab, sub);
+              auto* pr = probeOf();
+              auto* view = rig.m->currentView();
+              if (pr == nullptr || view == nullptr) continue;
+              juce::Viewport* outer = nullptr;
+              for (auto* a = view->getParentComponent(); a != nullptr && outer == nullptr; a = a->getParentComponent()) outer = dynamic_cast<juce::Viewport*>(a);
+              const int logicalW = outer != nullptr ? outer->getWidth() : view->getWidth();
+              if (logicalW < 640) {  // sous le minimum de la vue : défilement de la vue admis, hors critère
+                ++belowMin;
+                continue;
+              }
+              for (int f = 0; f < 3; ++f) {
+                pr->setSoundFocus(f);
+                ++cases;
+                std::string why;
+                const bool wantSolo = view->getWidth() < 1080;
+                if (pr->soundSolo() != wantSolo) why = "disposition";
+                if (outer != nullptr && view->getWidth() > outer->getMaximumVisibleWidth()) {
+                  ++hOver;
+                  hOverNominal += (sz.x == 1440 && insp && z == 100) ? 1 : 0;
+                  if (why.empty()) why = "vue plus large que sa fenetre";
+                }
+                walk(*view, [&](juce::Component& c) {
+                  if (auto* vp = dynamic_cast<juce::Viewport*>(&c); vp != nullptr && vp->isShowing() && vp->getViewedComponent() != nullptr &&
+                                                                   vp->getViewedComponent()->getWidth() > vp->getMaximumVisibleWidth())
+                    ++innerH;
+                });
+                const auto cols = pr->soundColumns();
+                juce::Component* col[3] = {pr->soundColumn(0), pr->soundColumn(1), pr->soundColumn(2)};
+                if (pr->soundSolo()) {
+                  ++solo;
+                  int vis = 0;
+                  for (int k = 0; k < 3; ++k) vis += col[k]->isVisible() ? 1 : 0;
+                  auto* sel = dynamic_cast<TabStrip*>(pr->soundSelector());
+                  const auto b = col[f]->getBounds();
+                  const bool full = b.getX() == tok::gap && b.getRight() == view->getWidth() - tok::gap && b.getBottom() == view->getHeight() - tok::gap;
+                  if (why.empty() && !(vis == 1 && col[f]->isVisible() && full)) why = "SOLO : colonne";
+                  if (why.empty() && !(sel != nullptr && sel->isShowing() && sel->count() == 3 && sel->current() == f && sel->getRight() <= view->getWidth() && sel->textFits()))
+                    why = "SOLO : selecteur";
+                } else {
+                  ++three;
+                  const int availW = view->getWidth() - 2 * tok::gap, top = pr->soundColumnsTop(), availH = view->getHeight() - top - tok::gap;
+                  const std::array<SoundNeed, 3> need{SoundNeed{cols[0].neededHeight, cols[0].tabsWidth}, SoundNeed{cols[1].neededHeight, cols[1].tabsWidth},
+                                                      SoundNeed{cols[2].neededHeight, cols[2].tabsWidth}};
+                  const auto c = computeSoundColumnsNeedT(availW, tok::gap, f, availH, need);
+                  int x = tok::gap;
+                  for (size_t k = 0; k < 3; ++k) {
+                    const juce::Rectangle<int> exp(x, top, c.w[k], availH);
+                    if (why.empty() && (!col[k]->isVisible() || col[k]->getBounds() != exp)) why = "bornes de colonne";
+                    if (why.empty() && c.w[k] < std::max(kSoundRailMin, cols[k].tabsWidth)) why = "colonne sous son plancher";
+                    x += c.w[k] + tok::gap;
+                  }
+                  if (why.empty() && pr->soundSelector()->isVisible()) why = "selecteur visible en trois colonnes";
+                  if (why.empty() && !(dynamic_cast<Plate*>(col[f]) != nullptr && dynamic_cast<Plate*>(col[f])->active())) why = "marque de la colonne en cours";
+                }
+                if (!why.empty()) {
+                  ++bad;
+                  if (first.empty())
+                    first = why + " (" + std::to_string(sz.x) + "x" + std::to_string(sz.y) + (insp ? " Inspector" : "") + " zoom " + std::to_string(z) + ", onglet " + std::to_string(tab) + " sous-contexte " +
+                            std::to_string(sub) + " colonne " + std::to_string(f) + ", vue " + std::to_string(view->getWidth()) + " px)";
+                }
+              }
+              pr->setSoundFocus(0);
+            }
+        }
+    const bool ok = cases > 0 && bad == 0 && three > 0 && solo > 0;
+    TK_CHECK(ok);
+    tk::result("SD-LAY", ok, "%d configurations (4 fenetres x Inspector x zooms 75, 100, 150), %d cas (onglets x sous-contextes x colonne en cours) : trois colonnes %d, SOLO %d, "
+                             "sous le minimum de 640 px (hors critere) %d contextes ; ecarts %d%s%s",
+               configs, cases, three, solo, belowMin, bad, first.empty() ? "" : " ; premier : ", first.c_str());
+    const bool ok7 = cases > 0 && hOverNominal == 0 && innerH == 0;
+    TK_CHECK(ok7);
+    tk::result("WS-S07", ok7, "nominal 1440x900, Inspector ancre, zoom 100 : vue plus large que sa fenetre %d cas ; zones internes a defilement horizontal (toutes configurations) %d", hOverNominal, innerH);
+    const bool ok8 = cases > 0 && hOver == 0 && innerH == 0;
+    TK_CHECK(ok8);
+    tk::result("WS-S08", ok8, "toutes configurations de largeur logique >= 640 px (%d cas) : vue plus large que sa fenetre %d ; zones internes a defilement horizontal %d", cases, hOver, innerH);
+  }
+  // ---- SD-SOLO-NAV (WS-S09) et WS-S05
+  {
+    rig.configure(960, 640, false);
+    go(0, 0);
+    auto* pr = probeOf();
+    auto* sel = pr != nullptr ? dynamic_cast<TabStrip*>(pr->soundSelector()) : nullptr;
+    int bad = 0;
+    std::string first;
+    const auto fail = [&](const char* w) {
+      ++bad;
+      if (first.empty()) first = w;
+    };
+    if (pr == nullptr || sel == nullptr || !pr->soundSolo()) fail("SOLO attendu a 960x640");
+    else {
+      if (sel->getTitle().isEmpty()) fail("nom accessible du selecteur");
+      // au clic : chaque position
+      for (int k = 0; k < 3; ++k) {
+        const auto pt = juce::Point<int>(static_cast<int>((static_cast<float>(k) + 0.5f) * static_cast<float>(sel->getWidth()) / 3.0f), sel->getHeight() / 2);
+        juce::Component* hit = nullptr;
+        int cur = -1;
+        for (int x = 2; x < sel->getWidth() - 2 && cur != k; x += 3) {  // position du segment k (largeurs R1 inégales)
+          const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), juce::Point<float>(static_cast<float>(x), static_cast<float>(pt.y)), juce::ModifierKeys::leftButtonModifier, 0.0f, 0.0f,
+                                   0.0f, 0.0f, 0.0f, sel, sel, juce::Time::getCurrentTime(), juce::Point<float>(static_cast<float>(x), static_cast<float>(pt.y)), juce::Time::getCurrentTime(), 1, false);
+          sel->mouseDown(e);
+          cur = sel->current();
+        }
+        juce::ignoreUnused(hit);
+        if (cur != k || pr->soundFocus() != k || !pr->soundColumn(k)->isVisible()) fail("selecteur au clic");
+      }
+      // au clavier : flèches
+      pr->setSoundFocus(0);
+      sel->grabKeyboardFocus();
+      for (int k = 1; k < 3; ++k) {
+        sel->keyPressed(juce::KeyPress(juce::KeyPress::rightKey));
+        if (pr->soundFocus() != k || !pr->soundColumn(k)->isVisible()) fail("selecteur au clavier");
+      }
+      // onglet local conservé après un aller-retour
+      pr->setSoundFocus(2);
+      TabStrip* local = nullptr;
+      walk(*pr->soundColumn(2), [&](juce::Component& c) {
+        if (local == nullptr)
+          if (auto* t = dynamic_cast<TabStrip*>(&c); t != nullptr && t->isVisible()) local = t;
+      });
+      if (local == nullptr || local->count() < 3) fail("onglets locaux FM introuvables");
+      else {
+        local->setCurrent(2);
+        if (local->onChange) local->onChange(2);
+        pr->setSoundFocus(0);
+        pr->setSoundFocus(2);
+        if (local->current() != 2) fail("onglet local perdu");
+      }
+    }
+    const bool ok = bad == 0;
+    TK_CHECK(ok);
+    tk::result("SD-SOLO-NAV", ok, "SOLO a 960x640 : trois colonnes atteintes par le selecteur au clic et au clavier, onglet local conserve apres aller-retour, nom accessible : ecarts %d%s%s", bad,
+               first.empty() ? "" : " ; premier : ", first.c_str());
+    // WS-S05 : mêmes composants avant et après changement de colonne en cours et passage trois colonnes <-> SOLO
+    const auto snapshot = [&] {
+      std::vector<juce::Component*> v;
+      auto* view = rig.m->currentView();
+      if (view != nullptr)
+        walk(*view, [&](juce::Component& c) {
+          if (dynamic_cast<BoundControl*>(&c) != nullptr) v.push_back(&c);
+        });
+      std::sort(v.begin(), v.end());
+      return v;
+    };
+    rig.configure(1440, 900, false);
+    go(0, 0);
+    const auto before = snapshot();
+    for (int f = 0; f < 3; ++f) probeOf()->setSoundFocus(f);
+    rig.configure(960, 640, false);
+    for (int f = 0; f < 3; ++f) probeOf()->setSoundFocus(f);
+    rig.configure(1440, 900, false);
+    probeOf()->setSoundFocus(0);
+    go(0, 0);
+    const auto after = snapshot();
+    const bool ok5 = !before.empty() && before == after;
+    TK_CHECK(ok5);
+    tk::result("WS-S05", ok5, "changement de colonne en cours, trois colonnes -> SOLO -> trois colonnes : commandes avant %d, apres %d, memes composants %d", static_cast<int>(before.size()),
+               static_cast<int>(after.size()), before == after ? 1 : 0);
+  }
+  // captures de production (pièces pour le propriétaire, aucun critère)
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) {
+    const juce::File d(juce::String::fromUTF8(dir));
+    d.createDirectory();
+    struct Shot {
+      int w, h;
+      bool insp;
+      int tab, focus;
+      const char* file;
+    };
+    const Shot shots[] = {{1440, 900, false, 0, 2, "d04-sound-engines-1440x900-fm.png"},          {1440, 900, false, 0, 0, "d04-sound-engines-1440x900-wt.png"},
+                          {1440, 900, true, 0, 2, "d04-sound-engines-1440x900-inspector-fm.png"}, {1440, 900, false, 1, 0, "d04-sound-process-1440x900.png"},
+                          {1440, 900, false, 2, 0, "d04-sound-modulation-1440x900.png"},          {960, 640, false, 0, 2, "d04-sound-engines-960x640-fm.png"},
+                          {960, 640, false, 0, 0, "d04-sound-engines-960x640-wt.png"},            {960, 640, false, 1, 0, "d04-sound-process-960x640.png"}};
+    for (const auto& sh : shots) {
+      rig.configure(sh.w, sh.h, sh.insp);
+      go(sh.tab, 0);
+      if (auto* pr = probeOf()) pr->setSoundFocus(sh.focus);
+      rig.m->refreshNow();
+      const auto img = rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f);
+      juce::FileOutputStream os(d.getChildFile(sh.file));
+      if (os.openedOk()) {
+        os.setPosition(0);
+        os.truncate();
+        juce::PNGImageFormat().writeImageToStream(img, os);
+      }
+      if (auto* pr = probeOf()) pr->setSoundFocus(0);
+    }
+  }
+  rig.configure(1440, 900, true);
+  rig.m->showSpace(0);
 }

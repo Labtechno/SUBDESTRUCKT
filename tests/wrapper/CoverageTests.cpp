@@ -271,7 +271,8 @@ void testCoverageR1() {
   // dénominateurs publiés (avant / après B2-04, justification de tout écart)
   // R2-C (C-03) : la composition miroir de PERFORMANCE déplace des occurrences entre familles ; les dénominateurs sont
   // republiés dans C-COVERAGE-DENOMINATORS.csv (avant = valeur publiée à la clôture de R2-B2, B2-04-COVERAGE-DENOMINATORS.csv)
-  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/C-PERFORMANCE/C-COVERAGE-DENOMINATORS.csv");
+  // R2-D (D-04) : republication (avant = valeur publiée à la clôture de R2-C) : colonnes masquées en SOLO
+  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/D-SOUND-DESIGN/D-COVERAGE-DENOMINATORS.csv");
   int denMismatch = 0, denUnjustified = 0, denRows = 0;
   std::string firstDen;
 #ifndef SBD_COV_BEFORE

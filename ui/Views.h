@@ -58,14 +58,18 @@ struct SoundProbe {
   struct Column {
     juce::String name;
     std::function<int(int plateWidth)> neededHeight;  // hauteur de plaque nécessaire à cette largeur, sans défilement
-    int tabsWidth = 0;                                 // largeur de plaque nécessaire aux onglets locaux (0 : aucun)
+    int tabsWidth = 0;                                 // plancher de largeur de la plaque : onglets locaux, ou plus large commande (0 : aucun)
   };
   virtual ~SoundProbe() = default;
   virtual std::vector<Column> soundColumns() = 0;  // les trois colonnes de l'onglet courant, de gauche à droite
   virtual int soundColumnsTop() const = 0;         // ordonnée du haut des colonnes dans la vue (le bas est à gap du bord)
-  // MAQUETTE D-03 (hors production : inactive par défaut, activée par les tests seulement) : 0 = production (EQ),
-  // 1 = NEED (trois colonnes à la largeur utile), 2 = SOLO (colonne en cours seule, sélecteur à trois positions)
-  virtual void setSoundPrototype(int mode, int focusColumn) = 0;
+  // D-04 : répartition de production
+  virtual bool soundSolo() const = 0;                 // vrai : un moteur à la fois (vue sous le seuil de largeur)
+  virtual int soundFocus() const = 0;                 // colonne en cours de l'onglet courant (0 gauche, 1 centre, 2 droite)
+  virtual bool soundPending() const = 0;              // changement de colonne en cours ou de largeurs en attente (geste, délai)
+  virtual juce::Component* soundColumn(int k) = 0;    // colonne k de l'onglet courant
+  virtual juce::Component* soundSelector() = 0;       // sélecteur SOLO
+  virtual void setSoundFocus(int k) = 0;              // navigation explicite (même chemin que le sélecteur SOLO) : immédiate
 };
 
 // repère critique mesuré dans l'éditeur (INT-08, OD-06) : corps transmis au peintre, corps demandé, zoomé ou non

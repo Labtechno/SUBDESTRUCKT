@@ -26,6 +26,7 @@
 #include "ui/Components.h"
 #include "ui/EngineText.h"
 #include "ui/MainEditor.h"
+#include "ui/Views.h"
 #include "ui/Monitors.h"
 
 using namespace sbd;
@@ -644,6 +645,8 @@ void testB205Accessibility() {
                          {"Moniteur", firstVisible<ModeSelector>(m), 0}};
       m.showSpace(1);
       m.refreshLayout();
+      // R2-D (D-04) : en SOLO (vue étroite), la colonne FM porte une liste et une cellule ; navigation explicite
+      if (auto* sp = dynamic_cast<SoundProbe*>(m.currentView()); sp != nullptr && sp->soundSolo()) sp->setSoundFocus(2);
       fam.push_back({"SYNAPTIC", firstVisible<SynapticTrack>(m), 1});
       fam.push_back({"NEURAL CELL", firstVisible<NeuralCell>(m, [](NeuralCell& n) { return n.boundId() != ParamId::Count; }), 1});
       for (auto& [name, c, space] : fam) {

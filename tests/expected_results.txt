@@ -348,3 +348,10 @@ wrapper SD-PT01
 wrapper SD-PT01-NEED
 wrapper SD-PT02
 wrapper SD-PT02-INV
+wrapper SD-LAY
+wrapper WS-S07
+wrapper WS-S08
+wrapper SD-SOLO-NAV
+wrapper WS-S05
+wrapper SD-FOCUS
+wrapper SD-RESIZE

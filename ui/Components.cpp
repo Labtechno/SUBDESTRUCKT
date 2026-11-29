@@ -1577,7 +1577,7 @@ void Plate::paint(juce::Graphics& g) {
   juce::ColourGradient grad(tok::panel.brighter(0.04f), r.getX(), r.getY(), tok::panel.darker(0.12f), r.getX(), r.getBottom(), false);
   g.setGradientFill(grad);
   g.fillRoundedRectangle(r, tok::radius);
-  g.setColour(tok::panelEdge);
+  g.setColour(active_ ? accent_.withAlpha(0.75f) : tok::panelEdge);
   g.drawRoundedRectangle(r.reduced(0.5f), tok::radius, 1.0f);
   // vis de plaque (usinage) et bandeau de titre
   g.setColour(tok::titanium);

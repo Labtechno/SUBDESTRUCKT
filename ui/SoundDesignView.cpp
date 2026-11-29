@@ -109,8 +109,12 @@ class ContextColumn : public Plate {
     }
     if (decorate_)
       for (auto& c : panel.controls()) decorate_(*c, pv);
-    if (relayout) resized();
+    if (relayout) {
+      resized();
+      if (onContentChanged) onContentChanged();  // D-04 : la largeur utile de la colonne a pu changer
+    }
   }
+  std::function<void()> onContentChanged;
   void resized() override {
     auto r = content();
     if (header_) header_->setBounds(r.removeFromTop(headerH_));
@@ -280,7 +284,7 @@ class ChainColumn : public Plate {
   }
   void resized() override {
     vp_.setBounds(content());
-    const int w = std::max(200, vp_.getWidth() - 10);
+    const int w = std::max(60, vp_.getWidth() - 10);  // D-04 : jamais plus large que la zone visible (aucun défilement horizontal)
     // l'ordre affiché suit l'ordre effectif : filtre avant (Pre) ou après (Post) les deux emplacements
     std::vector<SlotPlate*> order = post_ ? std::vector<SlotPlate*>{&d1_, &d2_, &filter_} : std::vector<SlotPlate*>{&filter_, &d1_, &d2_};
     if (loc_ == 2) order.push_back(&out_);
@@ -294,7 +298,7 @@ class ChainColumn : public Plate {
   }
   // D-03 : hauteur de plaque nécessaire à une largeur donnée (même calcul que resized)
   int neededHeight(int plateW) const {
-    const int w = std::max(200, plateW - 2 * tok::pad - 10);
+    const int w = std::max(60, plateW - 2 * tok::pad - 10);
     int y = 0;
     for (const auto* p : {&filter_, &d1_, &d2_}) y += p->preferredHeight(w) + tok::gap / 2;
     if (loc_ == 2) y += out_.preferredHeight(w) + tok::gap / 2;
@@ -367,6 +371,19 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     tabs_.setTabs({tabName(0), tabName(1), tabName(2)});
     tabs_.onChange = [this](int k) { showTab(k); };
     addAndMakeVisible(tabs_);
+    // D-04 : sélecteur SOLO (un moteur à la fois) et désignation de la colonne en cours par clic
+    solo_.setTitle("Column selector");
+    solo_.onChange = [this](int k) { setSoundFocus(k); };
+    addChildComponent(solo_);
+    for (int t = 0; t < 3; ++t)
+      for (int k = 0; k < 3; ++k) {
+        auto& cl = clicks_[static_cast<size_t>(t * 3 + k)];
+        cl.v = this;
+        cl.tab = t;
+        cl.k = k;
+        col(t, k)->addMouseListener(&cl, true);
+      }
+    for (auto* cc : {&wt_, &cross_, &fm_, &env_, &lfo_, &rnd_}) cc->onContentChanged = [this] { widthsDirty_ = true; };
     // MOTEURS
     for (const auto& id : FactoryBanks::ids()) bankIds_.push_back(id), bank_.addItem(FactoryBanks::displayName(id), static_cast<int>(bankIds_.size()));
     bank_.setTitle("Wavetable bank");
@@ -466,37 +483,65 @@ class SoundDesignView : public SpaceView, public SoundProbe {
                   : k == 1 ? nomenclatureText("sound.tab.process", nomen::kTitle, "TRAITEMENTS") : nomenclatureText("sound.tab.mod", nomen::kTitle, "MODULATION");
   }
   int currentTab() const override { return tab_; }
-  std::vector<SoundProbe::Column> soundColumns() override {
+  std::vector<SoundProbe::Column> soundColumns() override { return columnsOf(tab_); }
+  std::vector<SoundProbe::Column> columnsOf(int tab) {
     const auto cc = [](ContextColumn& c) { return SoundProbe::Column{c.title(), [&c](int w) { return c.neededHeight(w); }, c.tabsWidth()}; };
-    const auto ch = [](ChainColumn& c) { return SoundProbe::Column{c.title(), [&c](int w) { return c.neededHeight(w); }, 0}; };
-    if (tab_ == 0) return {cc(wt_), cc(cross_), cc(fm_)};
-    if (tab_ == 1) return {ch(wtChain_), ch(fmChain_), ch(glChain_)};
+    // plancher d'une chaîne : une liste de 168 px dans un emplacement (marges de la colonne, de l'emplacement, défilement)
+    const auto ch = [](ChainColumn& c) { return SoundProbe::Column{c.title(), [&c](int w) { return c.neededHeight(w); }, tok::track1.w + 4 * tok::pad + 10 + 2}; };
+    if (tab == 0) return {cc(wt_), cc(cross_), cc(fm_)};
+    if (tab == 1) return {ch(wtChain_), ch(fmChain_), ch(glChain_)};
     return {cc(env_), cc(lfo_), cc(rnd_)};
   }
-  void setSoundPrototype(int mode, int focusColumn) override {
-    proto_ = juce::jlimit(0, 2, mode);
-    protoFocus_ = juce::jlimit(0, 2, focusColumn);
-    if (proto_ == 2 && solo_.count() == 0) {
-      solo_.onChange = [this](int k) {
-        protoFocus_ = k;
-        resized();
-      };
-      addChildComponent(solo_);
-    }
-    showTab(tab_);
+  // D-04 : colonnes d'un onglet, de gauche à droite
+  Plate* col(int tab, int k) {
+    Plate* c[3][3] = {{&wt_, &cross_, &fm_}, {&wtChain_, &fmChain_, &glChain_}, {&env_, &lfo_, &rnd_}};
+    return c[juce::jlimit(0, 2, tab)][juce::jlimit(0, 2, k)];
+  }
+  bool soundSolo() const override { return soloMode_; }
+  int soundFocus() const override { return focus_[tab_]; }
+  bool soundPending() const override { return want_[tab_] != focus_[tab_] || widthsDirty_; }
+  juce::Component* soundColumn(int k) override { return col(tab_, k); }
+  juce::Component* soundSelector() override { return &solo_; }
+  void setSoundFocus(int k) override {
+    focus_[tab_] = want_[tab_] = juce::jlimit(0, 2, k);
     resized();
   }
-  juce::Point<int> minimumSize() const override { return proto_ == 0 ? SpaceView::minimumSize() : juce::Point<int>(3 * kSoundRailMin + 4 * tok::gap, 420); }
-  int soundColumnsTop() const override { return tok::gap + tok::tabH + tok::gap + (tab_ == 1 ? 64 + tok::gap : 0); }
+  static constexpr int kThreeMinW = 1080;   // largeur logique de la vue : trois colonnes au-dessus, un moteur à la fois en dessous
+  static constexpr int kFocusDelayMs = 600;  // délai après le dernier geste avant de changer les largeurs (double-clic préservé)
+  juce::Point<int> minimumSize() const override { return {640, 360}; }
+  // colonne en cours demandée (clic dans la colonne, focus clavier) : appliquée hors geste, après le délai (tick)
+  void wantFocus(int tab, int k) {
+    want_[juce::jlimit(0, 2, tab)] = juce::jlimit(0, 2, k);
+    lastBusyMs_ = juce::Time::getMillisecondCounter();
+  }
+  bool gestureOpen() {
+    auto& desk = juce::Desktop::getInstance();
+    for (int i = 0; i < desk.getNumMouseSources(); ++i)
+      if (auto* ms = desk.getMouseSource(i); ms != nullptr && ms->isDragging()) return true;
+    if (envEd_.inGesture()) return true;
+    bool open = false;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (open || !c.isVisible()) return;
+      if (auto* cc = dynamic_cast<ContinuousControl*>(&c); cc != nullptr && cc->inGesture()) open = true;
+      else if (auto* vf = dynamic_cast<ValueField*>(&c); vf != nullptr && vf->inGesture()) open = true;
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    for (int k = 0; k < 3; ++k) walk(*col(tab_, k));
+    return open;
+  }
+  void applyColumnVisibility() {
+    for (int t = 0; t < 3; ++t)
+      for (int k = 0; k < 3; ++k) col(t, k)->setVisible(t == tab_ && (!soloMode_ || k == focus_[t]));
+    for (auto* x : std::initializer_list<juce::Component*>{&flow_, &excite_, &capture_}) x->setVisible(tab_ == 1);
+  }
+  int soundColumnsTop() const override { return colsTop_ + (tab_ == 1 ? 64 + tok::gap : 0); }
   void cancelGestures() override { envEd_.closeGesture(); }  // ENV-11 (PB-02d) : masquage de l'espace = geste refermé
   void showTab(int k) override {
     envEd_.closeGesture();  // ENV-11 : changement de sous-onglet pendant un glisser
     tab_ = juce::jlimit(0, 2, k);
     tabs_.setCurrent(tab_);
-    for (auto* x : std::initializer_list<juce::Component*>{&wt_, &cross_, &fm_}) x->setVisible(tab_ == 0);
-    for (auto* x : std::initializer_list<juce::Component*>{&flow_, &wtChain_, &fmChain_, &glChain_, &excite_, &capture_}) x->setVisible(tab_ == 1);
-    for (auto* x : std::initializer_list<juce::Component*>{&env_, &lfo_, &rnd_}) x->setVisible(tab_ == 2);
-    if (proto_ != 0) resized();  // MAQUETTE D-03
+    applyColumnVisibility();
+    resized();  // D-04 : sélecteur SOLO et largeurs de l'onglet affiché
     refreshState();
   }
   int numSubContexts(int tab) const override { return tab == 0 ? 6 : tab == 2 ? 5 : 1; }
@@ -514,6 +559,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
       syncLfoCurve();
     }
     refreshState();
+    resized();  // D-04 : navigation explicite, largeurs recalculées tout de suite
   }
   juce::String subContextName(int tab, int sub) const override {
     auto nm = [](const ContextColumn& c, int k) { return c.tabName(std::min(k, c.numTabs() - 1)); };
@@ -541,7 +587,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     }
     if (tab_ == 1) {
       const bool a = wtChain_.refresh(), b = fmChain_.refresh(), c = glChain_.refresh();
-      juce::ignoreUnused(a, b, c);
+      if (a || b || c) widthsDirty_ = true;  // D-04 : la hauteur utile des chaînes a changé
       const auto pv = ctx_.proc.parameters().values();
       flowText_ = juce::String::fromUTF8("( WT › balance › [WT chain] )  +  ( FM › balance › [FM chain] )  ›  Cross Audio (") +
                   juce::String(choiceLabel(ParamId::CrossAudioMode, pv.choice(ParamId::CrossAudioMode))) +
@@ -566,53 +612,70 @@ class SoundDesignView : public SpaceView, public SoundProbe {
       capture_.setButtonText(n > 0 ? label + " (" + juce::String(n) + ")" : label);
     }
     if (++n_ % 6 == 0) refreshState();  // disposition contextuelle (algorithme changé par l'hôte, preset, Undo)
+    {  // D-04 : colonne en cours et largeurs, jamais pendant un geste (WS-S02), après le délai (double-clic préservé)
+      if (auto* fc = juce::Component::getCurrentlyFocusedComponent(); fc != lastFocused_) {
+        lastFocused_ = fc;
+        if (fc != nullptr && !soloMode_)
+          for (int k = 0; k < 3; ++k)
+            if (col(tab_, k) == fc || col(tab_, k)->isParentOf(fc)) want_[tab_] = k;
+      }
+      if (want_[tab_] != focus_[tab_] || widthsDirty_) {
+        const auto now = juce::Time::getMillisecondCounter();
+        if (gestureOpen()) lastBusyMs_ = now;
+        else if (now - lastBusyMs_ >= static_cast<juce::uint32>(kFocusDelayMs)) {
+          focus_[tab_] = want_[tab_];
+          resized();
+        }
+      }
+    }
     if (tab_ == 2) envEd_.refresh();
   }
 
   void resized() override {
     auto r = getLocalBounds().reduced(tok::gap);
-    tabs_.setBounds(r.removeFromTop(tok::tabH).removeFromLeft(std::max(360, tabs_.preferredWidth())));
-    r.removeFromTop(tok::gap);
-    // MAQUETTE D-03 (inactive en production) : largeurs NEED ou colonne seule ; même ordre gauche, centre, droite
-    const auto place = [this](juce::Rectangle<int> a, juce::Component& left, juce::Component& centre, juce::Component& right, bool current) {
-      if (proto_ == 0) return false;
-      juce::Component* col[3] = {&left, &centre, &right};
-      if (proto_ == 2) {
-        for (int k = 0; k < 3; ++k) {
-          col[k]->setVisible(current && k == protoFocus_);
-          col[k]->setBounds(a);
-        }
-        return true;
+    auto row = r.removeFromTop(tok::tabH);
+    tabs_.setBounds(row.removeFromLeft(std::min(row.getWidth(), std::max(360, tabs_.preferredWidth()))));
+    // D-04 : trois colonnes (NEED-T) si la vue est assez large, sinon un moteur à la fois (SOLO) avec un sélecteur
+    soloMode_ = getWidth() < kThreeMinW;
+    if (soloMode_) {
+      juce::StringArray names;
+      for (int k = 0; k < 3; ++k) names.add(col(tab_, k)->title().upToFirstOccurrenceOf("//", false, false).trim());
+      if (names != soloNames_) {
+        soloNames_ = names;
+        solo_.setTabs(names);
       }
-      if (!current) return false;
-      const auto cols = soundColumns();
+      solo_.setCurrent(focus_[tab_]);
+      const int w = solo_.preferredWidth() + 8;
+      row.removeFromLeft(2 * tok::gap);
+      if (row.getWidth() < w) {  // pas la place à droite des onglets : seconde rangée
+        r.removeFromTop(tok::gap / 2);
+        row = r.removeFromTop(tok::tabH);
+      }
+      solo_.setBounds(row.removeFromLeft(std::min(row.getWidth(), w)));
+    }
+    solo_.setVisible(soloMode_);
+    r.removeFromTop(tok::gap);
+    colsTop_ = r.getY();
+    const auto place = [this](int tab, juce::Rectangle<int> a) {
+      if (soloMode_) {
+        for (int k = 0; k < 3; ++k) {
+          col(tab, k)->setBounds(a);
+          col(tab, k)->setActive(false);
+        }
+        return;
+      }
+      const auto cols = columnsOf(tab);
       const std::array<SoundNeed, 3> need{SoundNeed{cols[0].neededHeight, cols[0].tabsWidth}, SoundNeed{cols[1].neededHeight, cols[1].tabsWidth},
                                           SoundNeed{cols[2].neededHeight, cols[2].tabsWidth}};
-      const auto c = computeSoundColumnsByNeed(a.getWidth(), tok::gap, protoFocus_, a.getHeight(), need);
+      const auto c = computeSoundColumnsNeedT(a.getWidth(), tok::gap, focus_[tab], a.getHeight(), need);
       int x = a.getX();
-      for (size_t k = 0; k < 3; ++k) {
-        col[k]->setBounds(x, a.getY(), c.w[k], a.getHeight());
-        x += c.w[k] + tok::gap;
+      for (int k = 0; k < 3; ++k) {
+        col(tab, k)->setBounds(x, a.getY(), c.w[static_cast<size_t>(k)], a.getHeight());
+        col(tab, k)->setActive(k == focus_[tab]);
+        x += c.w[static_cast<size_t>(k)] + tok::gap;
       }
-      return true;
     };
-    if (proto_ == 2) {  // sélecteur à trois positions, à droite des onglets
-      solo_.setTabs(tab_ == 0 ? juce::StringArray{"WAVETABLE", "CROSS", "FM / PM"} : tab_ == 1 ? juce::StringArray{"WT CHAIN", "FM CHAIN", "GLOBAL CHAIN"} : juce::StringArray{"ENVELOPES", "LFO", "RANDOM"});
-      solo_.setCurrent(protoFocus_);
-      solo_.setVisible(true);
-      solo_.setBounds(tabs_.getRight() + 2 * tok::gap, tabs_.getY(), std::min(getWidth() - tabs_.getRight() - 3 * tok::gap, solo_.preferredWidth() + 8), tok::tabH);
-    } else {
-      solo_.setVisible(false);
-    }
-    if (!place(r, wt_, cross_, fm_, tab_ == 0)) {  // MOTEURS : WT | CROSS (central) | FM
-      auto a = r;
-      const int w = (a.getWidth() - 2 * tok::gap) / 3;
-      wt_.setBounds(a.removeFromLeft(w));
-      a.removeFromLeft(tok::gap);
-      fm_.setBounds(a.removeFromRight(w));
-      a.removeFromRight(tok::gap);
-      cross_.setBounds(a);
-    }
+    place(0, r);  // MOTEURS : WT | CROSS (central) | FM
     {  // TRAITEMENTS
       auto a = r;
       auto head = a.removeFromTop(64);
@@ -622,24 +685,11 @@ class SoundDesignView : public SpaceView, public SoundProbe {
       capture_.setBounds(act.removeFromTop(30).removeFromLeft(160));
       flow_.setBounds(head.withTrimmedRight(tok::gap));
       a.removeFromTop(tok::gap);
-      if (!place(a, wtChain_, fmChain_, glChain_, tab_ == 1)) {
-        const int w = (a.getWidth() - 2 * tok::gap) / 3;
-        wtChain_.setBounds(a.removeFromLeft(w));
-        a.removeFromLeft(tok::gap);
-        glChain_.setBounds(a.removeFromRight(w));
-        a.removeFromRight(tok::gap);
-        fmChain_.setBounds(a);
-      }
+      place(1, a);
     }
-    if (!place(r, env_, lfo_, rnd_, tab_ == 2)) {  // MODULATION
-      auto a = r;
-      const int w = (a.getWidth() - 2 * tok::gap) / 3;
-      env_.setBounds(a.removeFromLeft(w));
-      a.removeFromLeft(tok::gap);
-      rnd_.setBounds(a.removeFromRight(w));
-      a.removeFromRight(tok::gap);
-      lfo_.setBounds(a);
-    }
+    place(2, r);  // MODULATION
+    applyColumnVisibility();
+    widthsDirty_ = false;
   }
   void paintOverChildren(juce::Graphics& g) override {
     if (tab_ != 1) return;
@@ -760,7 +810,21 @@ class SoundDesignView : public SpaceView, public SoundProbe {
   PointCurveEditor lfoEd_;
   ActionCell crossReset_, excite_, capture_;
   int tab_ = 0, capturePending_ = 0, n_ = 0;
-  int proto_ = 0, protoFocus_ = 0;  // MAQUETTE D-03 (0 : production)
+  // D-04 : répartition adaptative
+  struct ColumnClick : juce::MouseListener {
+    SoundDesignView* v = nullptr;
+    int tab = 0, k = 0;
+    void mouseDown(const juce::MouseEvent&) override {
+      if (v != nullptr) v->wantFocus(tab, k);
+    }
+  };
+  std::array<ColumnClick, 9> clicks_;
+  int focus_[3] = {0, 0, 0}, want_[3] = {0, 0, 0};  // colonne en cours appliquée et demandée, par onglet
+  bool soloMode_ = false, widthsDirty_ = false;
+  int colsTop_ = 0;
+  juce::uint32 lastBusyMs_ = 0;
+  juce::Component* lastFocused_ = nullptr;
+  juce::StringArray soloNames_;
   TabStrip solo_{tok::cross};
 };
 

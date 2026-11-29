@@ -13,7 +13,7 @@ macOS ; DSP FINAL LOCK (`git diff d2d08ac -- source/` vide, `plugin/` inchangé)
 | D-02 | État des lieux mesuré de SOUND DESIGN face à WS-S01 à WS-S10, sans changer le rendu ; pièces pour les décisions du propriétaire | constat (SD-INV) | **Fait sous Linux** : constat ci-dessous ; décisions du propriétaire demandées |
 | — | Décisions du propriétaire d'après D-02 (répartition par contexte, WS-S08) | — | **Fait** (2026-11-29, ci-dessous) |
 | D-03 | Prototype géométrique de la répartition adaptative (fonction pure, mesurée sans changer le rendu) et maquette pour validation avant tout code de production | SD-PT01, SD-PT01-INV, SD-PT01-NEED | **Fait** (`ff5892a`) : Linux et macOS (run 49) identiques ; maquettes validées par le propriétaire (2026-11-29) |
-| D-04 | Répartition de production : NEED en trois colonnes, SOLO sous le seuil de largeur, colonne en cours choisie par clic, changement différé à la fin du geste | à enregistrer avant mesure | À faire |
+| D-04 | Répartition de production : NEED-T en trois colonnes à partir de 1 080 px, SOLO en dessous, colonne en cours choisie par clic, changement différé après le geste | SD-PT02, SD-LAY, WS-S05, S07, S08, SD-FOCUS, SD-SOLO-NAV, SD-RESIZE | **Fait sous Linux** ; macOS et validation du propriétaire à venir |
 | D-05 et suivantes | Définies après D-04 (contexte, ancrage, ordre moteur, conditionnels, éditeurs de courbes ; EC-24 segment PH QUANT, EC-31 équivalent clavier des éditeurs à points) | WS-S01 à S10, CD-07, CD-08 | À définir |
 
 Hors périmètre : modes de l'Inspector (R2-E), moteur 3D du Core (ARCH-UI-05).
@@ -271,3 +271,36 @@ pendant un geste, pour qu'un double-clic (retour à la valeur par défaut) tombe
 Ajouts proposés au Design System (jusqu'à validation sur capture macOS) : marque de la colonne en cours (filet d'accent
 sur la plaque) ; sélecteur SOLO (SYNAPTIC TRACK, onglets, composant existant). Le mode prototype de D-03
 (`setSoundPrototype`) est retiré.
+
+## D-04 — répartition de production — résultats Linux
+
+Code : `ui/SoundLayout.h` (NEED-T), `ui/SoundDesignView.cpp` (disposition, colonne en cours, sélecteur SOLO, délai),
+`ui/Components.*` (marque de la plaque en cours). Le mode prototype de D-03 est retiré. `source/` et `plugin/` inchangés.
+
+| ID | Résultat |
+|---|---|
+| SD-LAY | **PASS** : 24 configurations, 792 cas (504 en trois colonnes, 288 en SOLO), 0 écart |
+| WS-S07 | **PASS** : nominal 1 440 × 900 avec Inspector, 0 défilement horizontal |
+| WS-S08 | **PASS** : 792 cas de largeur logique ≥ 640 px, 0 défilement horizontal (vue et zones internes) |
+| SD-FOCUS | **PASS** (distribution JUCE réelle) : rien ne bouge pendant le glisser ni juste après ; double-clic = valeur par défaut ; colonne en cours appliquée après le délai ; focus clavier vérifié ; colonne en cours conservée par onglet |
+| SD-SOLO-NAV | **PASS** : trois colonnes atteintes au clic et au clavier, onglet local conservé |
+| WS-S05 | **PASS** : 239 commandes, mêmes composants avant et après |
+| SD-RESIZE | **PASS** : débuts 1, fins 1, 0 geste ouvert, 1 transaction Undo |
+
+Barrière Linux PASS (168 critères, seul échec AUT-02 connu).
+
+Écarts au texte enregistré, déclarés :
+
+- **Minimum de la vue : 640 × 360** et non 640 × 420. À 960 × 640 au zoom de 150 %, la vue fait 640 × 372 px logiques ;
+  avec un minimum de 420 px, la barre de défilement verticale mangeait la largeur et WS-S08 échouait (36 cas).
+- **Plancher des colonnes de chaînes (PROCESS) : 212 px**, et non 204 : une liste de 168 px dans un emplacement demande
+  cette largeur ; avec l'ancien minimum interne de 200 px, 84 zones défilaient horizontalement (trouvé par WS-S07).
+- **COV-R1** : dénominateurs republiés (`D-COVERAGE-DENOMINATORS.csv`). En SOLO, seules les commandes de la colonne en
+  cours sont visibles ; celles des deux autres colonnes ne sont plus comptées dans les configurations étroites (NEXUS
+  3 484 → 2 699, NEURAL CELL 540 → 470, ActionCell 4 128 → 4 098, SYNAPTIC TRACK 1 020 → 765, onglets 876 → 851). Elles
+  restent vérifiées R1 dans les configurations à trois colonnes et atteignables par le sélecteur (SD-SOLO-NAV).
+- NX-08 (focus visible) : le test choisit la colonne FM quand la vue est en SOLO, pour y trouver une liste et une cellule.
+
+Limites déclarées : le délai de 600 ms repose sur l'horloge système (le test attend 700 ms) ; la marque de la colonne en
+cours et le sélecteur SOLO sont « proposés » jusqu'à validation sur capture macOS ; le coût de rendu de SOUND DESIGN
+(GC-01, séries SD) est à lire sur macOS.

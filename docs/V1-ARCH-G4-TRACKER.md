@@ -468,8 +468,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    `C-PERFORMANCE/R2-C-CLOSURE-REPORT.md` ; **R2-C CLOS par le propriétaire le 2026-11-29** (libellés critiques validés, WS-P16 validé). **R2-D ouvert le 2026-11-29** (`D-SOUND-DESIGN/README.md`) :
    D-01 fait (PB-02d corrigé, ENV-11 PASS, macOS run 47 ; EC-18 clos) ; D-02 fait sous Linux (constat SD-INV : WS-S08 et
    WS-S10 non tenus par l'écran hérité ; barrière : 156 critères) ; décisions du propriétaire prises ; **D-03 fait** (prototype SD-PT01 : règle NEED en trois colonnes, SOLO en petite
-   fenêtre ; macOS run 49 ; maquettes validées par le propriétaire ; barrière : 159 critères) ; suite : D-04, répartition
-   de production. Anciennement : C-06 (ordre de
+   fenêtre ; macOS run 49 ; maquettes validées par le propriétaire ; barrière : 159 critères) ; **D-04 fait sous Linux** (seuil 1 080 px décidé par le propriétaire ; NEED-T en
+   trois colonnes, SOLO en dessous ; SD-LAY, WS-S05, S07, S08, SD-FOCUS, SD-SOLO-NAV, SD-RESIZE PASS ; barrière : 168
+   critères) ; suite : macOS et validation du propriétaire sur captures. Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).

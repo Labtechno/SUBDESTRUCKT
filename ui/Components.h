@@ -485,6 +485,13 @@ class Plate : public juce::Component {
   juce::Rectangle<int> content() const { return getLocalBounds().reduced(tok::pad).withTrimmedTop(tok::sectionHead); }
   void paint(juce::Graphics&) override;
   const juce::String& title() const { return title_; }
+  // R2-D (D-04, proposé) : marque de la plaque en cours (filet d'accent sur le bord)
+  void setActive(bool active) {
+    if (active_ == active) return;
+    active_ = active;
+    repaint();
+  }
+  bool active() const { return active_; }
   // R2-C : titre complet s'il tient dans le bandeau à la largeur courante, sinon sa partie avant « // » (plaque étroite)
   void setTitleFitted(const juce::String& full);
   bool titleFits() const;  // titre (et note) sans troncature à la largeur courante
@@ -492,6 +499,7 @@ class Plate : public juce::Component {
  private:
   juce::String title_, note_;
   juce::Colour accent_;
+  bool active_ = false;
 };
 
 // Verre optique fumé : données réelles uniquement ; le point de prélèvement est nommé.
