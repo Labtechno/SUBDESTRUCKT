@@ -88,8 +88,11 @@ Constats :
 
 macOS (preuves run 34, `ffedce2`) : CORE-11 PASS, PB-02a NON REPRODUIT, PT-01 PASS avec des mesures identiques à Linux
 (36 configurations, mêmes minimums) ; barrière PASS, 121 critères, seul échec AUT-02 (connu). GC-01 (deux alternances,
-information) : GS-02, GS-03, GS-05, GS-06 PASS ; GS-01 ÉCHEC v3 sur ENG-1@100, vue que R2-C ne modifie pas (bruit de VM
-déjà constaté, EC-35).
+information) : GS-02, GS-03, GS-05, GS-06 PASS ; GS-01 ÉCHEC v3 sur **ENG-1@100 : ×1,88 aux deux alternances (garanti ×1,65)**, ainsi que
+ENG-8@100 (×1,71, couvert par DB2-14). ENG-1 (matrice de modulation) n'est pas modifiée par R2-C et n'est pas couverte
+par la réserve DB2-14 ; elle revient en tête depuis B2-05 (×1,94 au run 26, ×1,66 non concluant en cinq alternances au
+run 30, ×1,53 au run 31). Deux alternances ne suffisent pas à conclure (CE-B2-10) : **campagne en cinq alternances
+lancée** ; si le dépassement est reproductible, il ouvre un écart et un arbitrage (DB2-12, clause A-1).
 
 Décisions demandées au propriétaire avant C-03 : seuils de disposition (OD-04), libellés d'axe en COMPACT, seuils
 candidats du lot (CORE-04, CORE-05, WS-P07, WS-P13, CORE-09), Inspector en tiroir en PERFORMANCE (OD-05).
