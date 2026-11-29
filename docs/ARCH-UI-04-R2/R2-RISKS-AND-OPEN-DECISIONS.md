@@ -64,6 +64,7 @@
 | OD-18 | A | Nomenclature intégrée à R2-B | Application en R2-B2 |
 | OD-04 | Valeurs issues de PT-01 | Seuils de disposition de PERFORMANCE sur le canvas logique : WIDE ≥ 1 300 × 662, STANDARD ≥ 1 108 × 626, COMPACT ≥ 814 × 552, CONSTRAINED en dessous (propriétaire, 2026-11-29) | Composition en miroir PT-06 ; mesures : `C-PERFORMANCE/README.md` ; remplace le §2.4 de la spécification des espaces |
 | OD-05 (PERFORMANCE) | DOCKED + DRAWER | En PERFORMANCE, l'Inspector passe en tiroir au-dessus du moniteur quand la place manque (propriétaire, 2026-11-29) | Les modes des autres espaces (BAND) restent ouverts jusqu'à R2-E |
+| OD-05 (PERFORMANCE), révision | DOCKED seul | Mesure : l'Inspector ancré laisse tout visible dès 1 114 px de large, avec un pad plus grand qu'en tiroir ; le tiroir est retiré (propriétaire, 2026-11-29). Sous 1 114 px : défilement comme en 0.4.1, mini-Inspector prévu en R2-E | INS-DOCK (C-PERFORMANCE/README.md) |
 | WS-P07 (barre) | Retiré | Barre sur deux rangées, comme la maquette PT-06 (propriétaire, 2026-11-29, après mesure : il manque environ 190 px à 1 440 px pour une rangée avec les cellules R1) | BAR-01 (C-PERFORMANCE/README.md) |
 
 Restent ouvertes : OD-03, OD-05 (hors PERFORMANCE), OD-07, OD-08, OD-09, OD-12 à OD-16 et OD-19.

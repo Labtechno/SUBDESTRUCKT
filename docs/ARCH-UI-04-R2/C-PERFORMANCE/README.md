@@ -318,7 +318,37 @@ invalidée ; EC-25 vérifie que ce rendu partiel donne les mêmes pixels qu'un r
 différent). Limite déclarée : après le premier rendu, GP-01 mesure pour la barre le coût d'une copie d'image ; le premier
 rendu complet garde son coût réel. Campagne GC-01 de cinq alternances lancée sur la correction.
 
-### C-04 — points soumis au propriétaire (proposés, à valider sur capture macOS)
+### C-04 — validations du propriétaire (2026-11-29, captures macOS du run 39)
+
+Cases à cocher, image des quatre situations de la barre (1 440 px et 960 px, état initial et exécution suspendue) :
+
+- Barre entière (marque à gauche, crête en afficheur, état AUTONOMY, `‹` et `›` sans icône d'impulsion) : **« Oui, je
+  valide »**.
+- À 960 px, exécution suspendue : AUTHORIZE tient lieu d'indicateur AUTONOMY : **« Oui, d'accord »**.
+
+Non montrés sur capture, donc sans validation propre : la place du compteur ELP (point 2 ci-dessous) et la lecture NO DATA
+de la crête (point 5).
+
+### C-04b — Inspector en PERFORMANCE : le tiroir est retiré (décisions du 2026-11-29)
+
+Mesures (PT-01, éditeur réel) : avec l'Inspector ancré (300 px), une fenêtre de 1 114 px de large ou plus garde un canvas
+d'au moins 814 px : disposition COMPACT ou mieux, sans défilement, rangs 4 à 9, moniteur et états visibles. À
+1 280 × 812, l'Inspector ancré donne un pad de 466 px ; en tiroir au-dessus de la colonne HUD il donnerait 404 px et
+cacherait le moniteur et les états. Sous 1 114 px, aucune zone libre ne peut recevoir l'Inspector entier sans couvrir un
+rang 4 à 9 (le moniteur de la disposition COMPACT fait 192 × 214 px).
+
+| Sujet | Décision du propriétaire |
+|---|---|
+| Fenêtre moyenne et grande | **L'Inspector reste ancré à droite** (« Le laisser à droite »). La décision OD-05 du matin (tiroir au-dessus du moniteur) est remplacée ; je l'avais présentée à tort comme acquise pour les fenêtres moyennes |
+| Petite fenêtre (moins de 1 114 px) | **Comme aujourd'hui** (la vue rétrécit et défile) ; **un mini-Inspector à la place du moniteur sera fait avec le lot Inspector (R2-E)** |
+
+Critère enregistré avant mesure :
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| INS-DOCK (WS-I06) | PERFORMANCE, Inspector ancré, 100 % : pour une fenêtre de 1 114 à 1 407 px de large et de 640 px de haut ou plus, aucun défilement ; WT X, Y, Z, FM INDEX, FM FDBK, plan XY, canal Z, M1 à M4, BALANCE, OUT GAIN, moniteur et états entiers dans la zone visible ; l'Inspector ne recouvre pas la vue | O | AUTO |
+
+### C-04 — points proposés (détail)
 
 1. `‹` et `›` sans l'icône d'impulsion (DB2-11 la conservait sur les actions) : le glyphe sert d'icône ; avec elle, chaque
    touche prendrait 52 px au lieu de 30.
