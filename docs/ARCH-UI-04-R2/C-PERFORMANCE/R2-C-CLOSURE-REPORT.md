@@ -1,8 +1,8 @@
 # ARCH-UI-04-R2-C — PERFORMANCE — rapport de clôture
 
 Date : 2026-11-29. Branche : `feature/arch-g4-full-development`. Code du lot arrêté à `3be7dbc` (macOS : run 46).
-Statut : **soumis au propriétaire**. Aucune validation du propriétaire n'est supposée ici ; celles déjà données sont
-datées et listées au §3. Le détail des critères et des mesures est dans `README.md` (même dossier).
+Statut : **LOT CLOS par le propriétaire le 2026-11-29** (réponses par cases à cocher, §4). Les validations sont
+datées et listées aux §3 et §4. Le détail des critères et des mesures est dans `README.md` (même dossier).
 
 ## 1. Ce que le lot a livré
 
@@ -35,7 +35,9 @@ liste complète au clic, choix du moniteur en liste déroulante en petite fenêt
 AUTHORIZE à la place de l'indicateur AUTONOMY à 960 px quand l'autonomie est suspendue) ; Inspector laissé à droite,
 mini-Inspector reporté à R2-E ; rendu du Core rogné et réticule à 8 px du bord (C-05).
 
-## 4. Ce qui attend une décision du propriétaire
+## 4. Décisions du propriétaire à la clôture (2026-11-29, sur captures macOS run 46)
+
+Réponses : libellés critiques à 12 px — « Oui, je valide » ; WS-P16 — « Oui, ça me plaît » ; clôture — « Oui, on clôt ».
 
 | Point | Nature |
 |---|---|

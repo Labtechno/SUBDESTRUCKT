@@ -20,7 +20,7 @@ de télémétrie C ou D, seuils GC-01 inchangés.
 | C-04b | Inspector en PERFORMANCE : tiroir retiré (décision du 2026-11-29), Inspector ancré vérifié ; mini-Inspector en R2-E | INS-DOCK (WS-I06) | Fait (Linux) |
 | C-05 | Enveloppe 2D du Core : rendu rogné au plan, libellés d'axe au corps critique, Base et Effective, automation, clavier | CORE-03, 05, 06, 09, 12, 13 ; EC-13 | **Fait** (`b0b90cf`) : macOS PASS (run 42) |
 | C-06 | Ordre de tabulation de la barre et de PERFORMANCE ; afficheurs ajoutés par PT-06 (déjà en place depuis C-03) | AX-02 ; INV-11 et GC-01 : constat | **Fait** (`88db25d`) : macOS PASS (run 43) |
-| C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 ; MOUNT-ID, MOUNT-REL | **Fait** (coût de rendu : `9df6968`, `0e18735` ; repères critiques : `3be7dbc`, macOS PASS run 46) ; rapport : `R2-C-CLOSURE-REPORT.md` ; validation du propriétaire demandée |
+| C-07 | Mesures GC-01, captures, repères critiques dans la disposition (INT-08), rapport | GS-01 à GS-07, WS-P16 ; MOUNT-ID, MOUNT-REL | **Fait** (coût de rendu : `9df6968`, `0e18735` ; repères critiques : `3be7dbc`, macOS PASS run 46) ; rapport : `R2-C-CLOSURE-REPORT.md` ; libellés critiques et WS-P16 validés, **lot clos par le propriétaire le 2026-11-29** |
 
 Hors périmètre : rendu volumétrique du Core (ARCH-UI-05), PB-02d (R2-D), modes de l'Inspector hors PERFORMANCE (R2-E),
 réactivité (R2-G).
