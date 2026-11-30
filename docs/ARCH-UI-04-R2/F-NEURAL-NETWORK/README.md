@@ -809,3 +809,56 @@ relancé.
 Captures macOS du run 82 montrées avant la question (S0 avec SHOW AVAILABLE, S55p en faisceaux, OP2 déplié avec une
 liaison sélectionnée, TABLE). Réponses (cases cochées, 2026-11-30) : CROSS NETWORK **« Oui, je valide »** ; TABLE de 39
 rangées avec défilement **« Oui, le défilement me va »**. F-03b est fait. Suite : F-03c (MODULATION).
+
+## F-03c — MODULATION en production (protocole enregistré avant mesure)
+
+### Objet et forme
+
+L'outil MODULATION (outil 2) reçoit la bascule NEURAL / TABLE (sous-contextes 0 et 1, mémoire par outil, NEURAL par
+défaut), la barre (filtre d'état ALL / ACTIVE / INACTIVE / MODULATED, filtre texte, « + LINK », compteur), la carte de
+focus et la ligne d'aide, comme FM et CROSS (forme validée). Propre à la matrice (NN-26 : modèle de routage propre) :
+
+- **NEURAL** (peintre de F-02, maquettes validées) : sources groupées par famille à gauche (MIDI, ENV, LFO, RANDOM /
+  CHAOS, MACRO, FOLLOWER, Y2 ; familles repliées si la hauteur manque), destinations groupées par domaine à droite (WT,
+  FM, CROSS, DST, FLT, ENV / LFO, OUT) dans un **ordre stable** (une destination nouvelle s'ajoute en fin de son domaine ;
+  une destination sans lien garde sa place jusqu'à un compactage explicite) ; au-delà de 24 liens visibles, faisceaux
+  source → domaine et tiroir du domaine ou de la source au focus (NN-13).
+- **Sélection** par identité de lien (`StableModRouteID`) ; le lien sélectionné montre sa destination dans l'Inspector
+  (NN-19) ; un paramètre montré dans l'Inspector depuis ailleurs sélectionne son lien s'il en a exactement un.
+- **Carte de focus** : SOURCE → DEST, LINK ID, STATUS (raison d'inactivité en anglais), DEPTH (commande au clavier),
+  CURVE, VIA, RATE, LOCK ; touches EDIT DEPTH (Entrée), REMOVE (Suppr), LOCK. Écritures par les transactions existantes
+  de la matrice (`modUpdate`, `modRemove`) : aucun autre chemin (NN-07, NN-17).
+- **TABLE** = la liste actuelle (ajout par le sélecteur existant de source et de destination modulable, courbe, filtre),
+  complétée d'une colonne **LOCK** (protection contre Randomize / Mutate, champ `locked` du lien) et d'une **profondeur
+  au clavier** (focus, flèches, Entrée = saisie). Colonnes : SOURCE → DEST, DEPTH, CURVE, RATE, VIA, STATUS, LOCK.
+  CLASS : sans objet pour la matrice (aucune classe causale B-T2 sur un lien de modulation ; la cadence est en RATE) —
+  interprétation déclarée de NN-22.
+- **« + LINK »** dans NEURAL ouvre la vue TABLE avec le sélecteur d'ajout existant au focus (spec §2, NN-27 pour la
+  matrice).
+- Filtre d'état : ACTIVE = lien actif ; INACTIVE = lien avec une raison d'inactivité ; MODULATED = lien actif dont la
+  destination est publiée comme modulée par la télémétrie (`modulated`). Aucun filtre n'écrit (NN-11).
+
+### Critères (enregistrés avant mesure ; test `testR2F03c`)
+
+| ID | Exigences | Mesure | Seuil |
+|---|---|---|---|
+| FC-SWITCH | NN-20, NN-23 | Comme FA-SWITCH sur l'outil 2 ; mémoires des trois outils indépendantes | NEURAL par défaut ; aucune écriture ; mémoires indépendantes ; NEURAL à la réouverture |
+| FC-POS | NN-09, NN-10 | S64 : centres des sources et des domaines ; positions des destinations avant et après ajout et retrait d'un lien, glisser de profondeur, focus et tiroir, filtres | Sources par famille, destinations par domaine dans l'ordre stable ; aucun nœud existant ne bouge (0 px) ; une destination nouvelle apparaît en fin de son domaine |
+| FC-KEYS | NN-15 | Flèches entre sources et destinations, Tab sur les liens d'une source, Entrée (saisie de la profondeur), Suppr (retrait, Undo le rend), Échap × 3, Tab hors de la vue | Chaque étape conforme |
+| FC-SYNC | NN-19 | Lien sélectionné en NEURAL → TABLE et Inspector ; rangée de TABLE → NEURAL et Inspector ; destination à un seul lien montrée dans l'Inspector depuis ailleurs → les deux vues | Trois sens conformes |
+| FC-WRITE | NN-17, NN-21 | Même lien : profondeur au clavier dans la carte et dans la TABLE, LOCK de la carte et de la TABLE, REMOVE de la carte, de la TABLE et Suppr | États sauvés identiques et mêmes libellés Undo entre les vues ; une entrée Undo par action |
+| FC-ID | NN-18 | S64 : identité `#n` de chaque lien dans la carte et dans la rangée de TABLE ; StableID de la destination dans l'Inspector | 64 / 64 |
+| FC-COLS | NN-22 | En-têtes de TABLE ; LOCK de chaque rangée (lu et écrit) ; profondeur de chaque rangée au clavier | Colonnes SOURCE → DEST, DEPTH, CURVE, RATE, VIA, STATUS, LOCK ; 64 / 64 rangées avec LOCK et profondeur atteignables et éditables au clavier |
+| FC-FILTER | NN-11 | Filtres ALL / ACTIVE / INACTIVE / MODULATED et texte, dans les deux vues | Liens montrés conformes à la définition, mêmes ensembles en NEURAL et en TABLE ; aucune écriture |
+| FC-BUNDLE | NN-13 | S64 : liens visibles, faisceaux source → domaine, compteurs ; focus sur une source et sur un domaine | Au-delà de 24 : regroupés, somme = liens visibles ; tiroir : tous les liens du nœud au focus dépliés |
+| FC-LABELS | NN-14, NN-16 | Pastilles de libellé de lien au repos, au survol, au focus ; libellés de nœud | 0 / 1 / 1 ; 0 chevauchement ; ≥ 9 px à 75 % |
+| FC-FADE | NN-12 | Source au focus : opacité des liens dessinés | 25 % hors du nœud, 100 % pour les siens |
+| FC-PAINT | NN-25 (réserve), GS-03 | (a) ligne « MODULATION NEURAL » de DIAGNOSTICS ; (b) repos ; (c) sources publiées qui bougent ; (d) coût S64 × 1 et × 2 | (a) présente ; (b) 0 ; (c) repeint à chaque changement, aucun sinon ; (d) relevé non jugé |
+
+Barrière : tous les critères existants PASS sauf AUT-02 (FA-* et FB-* compris). Migrations déclarées (règles de
+F-03-0) : EC31-ROUTE, SERUM-GRID, SERUM-FLIP, SERUM-MULTI, WS-E05 et la capture `e01-ins` ouvrent la vue TABLE de
+MODULATION (critères inchangés) ; dénominateurs de couverture republiés (un contexte de plus par configuration) ;
+NET-MOCK, NET-COST et NET-COST-R retirés de la barrière et des sources (les trois réseaux ont leur mesure de production :
+FA-*, FB-*, FC-* ; résultats conservés dans les preuves des runs 77 à 82). Run macOS : barrière, FC-*, campagne GC-01
+lue, captures pour validation du propriétaire (NEURAL S0, S64 regroupé, S64 avec tiroir et lien sélectionné, TABLE
+S64, 960 × 640, zoom 75 %).
