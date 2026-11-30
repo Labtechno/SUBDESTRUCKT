@@ -274,3 +274,30 @@ Captures : `e02c/macos/`. Rendu soumis au propriétaire ; aucune validation insc
 Présentées avec la question : limite de quatre liens affichés, 90 px de défilement vertical en PERFORMANCE à 960 × 640,
 débordement horizontal d'ENGINEERING encore présent (E-03). **E-02c clos.** Reste hors de cette validation : accès au
 bloc technique au clavier seul (recette VoiceOver), EC-45.
+
+## E-03 — ENGINEERING : tout tenir en largeur, navigation groupe / outil
+
+### Protocole et critères (enregistrés le 2026-11-30, avant toute mesure et avant toute modification du code de production)
+
+État « avant » : constat E-01 (la vue garde 1 080 × 700 ; dépassement en largeur dans 30 mesures sur 60 ; dix onglets
+à plat, coupés à 960 px avec l'Inspector). Décision du propriétaire déjà inscrite : « Oui, tout tenir en largeur ».
+
+Choix de conception soumis au propriétaire sur capture macOS (rien n'est validé avant sa réponse) :
+
+- Une seule rangée, comme SOUND DESIGN : groupes à gauche (NETWORK, MODULATION, BANK LAB, STATE, TOOLS), outils du
+  groupe ouvert à droite. Table groupe → outils : celle de R2-WORKSPACE-SPEC §4.1, fixe.
+- **Les dix noms d'outils de 0.4.1 sont conservés** (FM NETWORK, PRESETS / STATE…) : écart déclaré à la colonne
+  « Libellés R2 » de §4.1 (FM, CROSS, MOD MATRIX, PRESETS), qui sera proposée au propriétaire comme option.
+  Libellés nouveaux : les trois noms de groupes NETWORK, STATE, TOOLS.
+- WS-E03, interprétation déclarée : l'identifiant d'outil 0 à 9 de `navigate` et `showSubTab` reste l'adresse stable.
+  Il désigne un outil (donc un couple groupe, outil par la table fixe), plus une position d'onglet à l'écran.
+
+| ID | Mesure | Critère |
+|---|---|---|
+| ENG-LAY | 4 fenêtres (960 × 640, 1 180 × 760, 1 280 × 700, 1 440 × 900) × Inspector ouvert / fermé × zooms 75, 100, 150 % × 10 outils = 240 cas. Pour les cas où la vue dispose d'au moins 640 px logiques : (a) largeur de la vue contre sa fenêtre défilante ; (b) zones défilantes internes dont le contenu dépasse en largeur ; (c) composants visibles feuilles hors des bornes de leur parent ou de la vue ; (d) recouvrements entre commandes visibles (boutons, listes, champs, NEXUS, cellules) | (a) 0 ; (b) 0 ; (c) 0 ; (d) 0. Hauteur : défilement vertical permis, relevé en information |
+| ENG-NAV (WS-E01, E02) | Rangée de groupes : cinq noms, ordre de §4.1 ; chaque outil dans un seul groupe ; clic sur un groupe : ouvre le dernier outil ouvert de ce groupe (le premier par défaut) ; mémoire non persistée : état du plugin (octets) identique avant et après navigation | 10 outils atteints, 0 écart, octets identiques |
+| WS-E03 | `showSubTab(2, id)` pour les 10 identifiants ; boutons de barre PRESETS et SAVE… | Outil et groupe attendus dans les 10 cas ; PRESETS et SAVE… ouvrent STATE › PRESETS / STATE ; SAVE… donne le focus clavier au champ de nom |
+| WS-E07 | Table groupe → outils relevée dans les 240 cas de ENG-LAY et pendant un geste ouvert sur un NEXUS de FM NETWORK | Identique partout. Interprétation déclarée : « redistribution » = changement de la composition des groupes |
+| WS-E08 | Clics simulés sur les deux rangées, de chaque outil vers chaque autre (90 trajets), mémoire des groupes dans l'état initial puis après visite de tous les outils | Au plus 2 clics (0.4.1 : 1) ; distribution publiée |
+
+Non couverts par E-03 (E-04 et suivantes) : outils presque vides (WS-E05), éléments non R1, rendu, clavier (EC-31).
