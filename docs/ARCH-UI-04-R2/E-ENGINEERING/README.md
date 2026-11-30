@@ -465,3 +465,23 @@ sous Linux. Captures : `e05/macos/`. Rendu et textes soumis au propriétaire ; a
 Cadre, emplacement (centré) et textes des listes vides, textes cités en entier dans le message : **« Oui, je valide »**.
 **E-05 clos.** Les huit lignes de texte validées sont celles de la section « Textes proposés » ci-dessus. Suite choisie
 par le propriétaire : **usage au clavier** (EC-31, partie R2-E).
+
+## E-06 — usage au clavier (EC-31, partie R2-E) : dessin de l'éditeur de banque, courbe des routes
+
+### Protocole et critères (enregistrés le 2026-11-30, avant toute modification du code de production)
+
+État « avant » : le dessin de BANK LAB (64 points) n'est modifiable qu'à la souris (`WaveEditor::mouseDrag`), sans
+focus clavier. La courbe des routes (MODULATION, bouton CURVE) utilise l'éditeur à points qui a reçu son clavier en
+R2-D (EC31-KB) : à vérifier dans ce contexte, pas à refaire.
+
+Modèle clavier proposé pour le dessin (calqué sur l'éditeur à points) : Gauche / Droite : point précédent / suivant ;
+Haut / Bas : valeur ± 0,01 (Maj : ± 0,10) ; Début / Fin : premier / dernier point ; Suppr : valeur 0. Comme à la souris,
+le dessin reste un brouillon jusqu'à APPLY SHAPE. Le texte validé « draw with the mouse (shape n) » n'est pas changé.
+Texte nouveau, affiché seulement quand le dessin a le focus, soumis au propriétaire :
+« keyboard: arrows select and change · Shift: larger step · Delete: zero ».
+
+| ID | Mesure | Critère |
+|---|---|---|
+| EC31-BANK | (a) le dessin figure dans l'ordre de tabulation de BANK LAB ; (b) point et valeur lus dans la description accessible (« Point n of 64: value v ») : Droite, Gauche, bornes 1 et 64, Début, Fin, Haut, Bas, Maj + Haut, bornes ± 1, Suppr ; (c) après modification au clavier, APPLY SHAPE produit la même transaction qu'à la souris (annulable : `canUndo`) et REVERT rétablit le brouillon ; (d) focus visible : pixels de la zone différents avec et sans focus ; (e) un clic dans la zone donne le focus ; les touches sont ignorées pendant un glisser à la souris | 0 écart |
+| EC31-ROUTE | MODULATION, un lien, clic sur CURVE : éditeur visible, dans l'ordre de tabulation ; Haut sur un point : la route publiée devient Custom avec le point modifié ; état de l'historique relevé (Undo enregistré ou non : constat, comparé à EC-43) | éditeur atteint et route modifiée au clavier : 0 écart ; Undo : relevé |
+| ENG-LAY, ENG-VS, COV-R1, M1-APPLY | inchangés | PASS |
