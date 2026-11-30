@@ -749,3 +749,35 @@ configuration ; les cellules de grille sont remplacées) ; ligne de l'inventaire
 (`effectiveDepth`, cellule de route) retirée avec la cellule et reportée sur `NeuralViews.cpp` ; NET-MOCK, NET-COST,
 NET-COST-R gardés jusqu'à F-03c. Run macOS : barrière, FB-*, campagne GC-01 lue, captures pour validation du propriétaire
 (NEURAL S0 avec SHOW AVAILABLE, S55p regroupé, S55p avec focus déplié, TABLE S55p, 960 × 640, zoom 75 %).
+
+### F-03b — résultats Linux (`dc47784`, compilation locale ; protocole `9626cd0`)
+
+Barrière PASS : 235 critères, seul AUT-02 (connu) en échec ; INV-01 vérifié en local ; comparatif du laboratoire compilé.
+`git diff d2d08ac -- source/` vide ; `plugin/` inchangé.
+
+| ID | Résultat | Mesure |
+|---|---|---|
+| FB-SWITCH | PASS | NEURAL par défaut ; bascules ; aucune écriture ; mémoires de FM et de CROSS indépendantes ; NEURAL à la réouverture |
+| FB-POS | PASS | Ports PHASE … CHAR puis OUT de haut en bas, colonne WT à gauche de OP1 … BUS ; déplacement maximal 0,00 px (S0 : 16 opérations ; S55p : dépliage et repliage des faisceaux sur les 13 nœuds) |
+| FB-KEYS | PASS | Flèches (5, entre colonnes et dans une colonne), Tab sur les 8 liaisons d'OP1 puis rebouclage, Entrée, Suppr et Undo, Entrée sur fantôme, Échap × 3, Tab hors de la vue |
+| FB-SYNC | PASS | Trois sens conformes |
+| FB-WRITE | PASS | OP2 → WT X (port bipolaire) : ajout carte / TABLE identiques (« topologie ») ; retrait carte / TABLE / Suppr identiques ; glisser 1 `begin` / 1 `end` dans la carte et dans la TABLE, « geste » ; état S0 retrouvé |
+| FB-ID | PASS | 39 / 39 en S0 et en S55p |
+| FB-COLS | PASS | 39 rangées ; 39 / 39 profondeurs liées, dans l'ordre de tabulation, éditables au clavier (S0 et S55p) ; deux colonnes à 1440 × 900 |
+| FB-GHOST | PASS | ON : 37 / 37 libres dessinées (39 liaisons en tout, aucune hors des 39 paires) ; OFF avec focus OP3 : 8 ; 37 / 37 atteintes au clavier et ajoutées, classe annoncée = obtenue ; double-clic |
+| FB-LABELS | PASS | Pastilles : repos 0, survol 1, focus 1 ; 0 chevauchement ; plus petit libellé à 75 % : 9,0 px (plancher 9, atteint exactement : libellés de port de 12 px) |
+| FB-FADE | PASS | 150 / 150 liaisons et faisceaux dessinés conformes (13 nœuds au focus, S55p) |
+| FB-BUNDLE | PASS | S0 sans faisceau ; S55p : 39 visibles, 5 faisceaux, membres + isolées = 39 ; au focus, toutes les liaisons du nœud dépliées pour 13 / 13 nœuds |
+| FB-STATES | PASS | Six états relus par la règle du peintre (libre, active à 0, positive, négative sur X, retard, transition : fondu 0,25 observé avec des blocs de 32 échantillons, statut « FADE ») ; six styles distincts sans la couleur ; aucune liaison hors des 39 paires |
+| FB-PAINT | PASS | (a) « CROSS NEURAL: last 1.69 ms … » ; (b) repos : 0 reconstruction, 0 demande, 0 dessin ; (c) 18 ticks à données changées, 18 repeints demandés, aucun sans changement ; (d) S55p regroupé 1,40 / 3,05 ms (× 1 / × 2), avec focus 1,76 / 3,70 ms (relevé non jugé) |
+
+Constats et ajustements de méthode : le fondu d'arête du moteur dure 128 échantillons hôte (contrat causal), moins qu'un
+bloc de 256 ; la télémétrie, publiée en fin de bloc, ne le montre donc jamais en cours avec des blocs de 256. Le test
+observe la transition avec des blocs de 32 échantillons (déclaré ; aucun changement du moteur). Les infobulles des
+touches de route et le texte « no route: depth kept, no effect » des anciennes cellules sont repris par les deux outils
+(M1-APPLY les attend dans `EngineeringView.cpp`, où ils restent définis).
+
+Migrations (déclarées) : dénominateurs de couverture republiés pour F-03a et F-03b ensemble (avant = clôture de R2-E ;
+deux contextes de plus par configuration ; touches de route des grilles remplacées par celles des rangées de TABLE ;
+COV-R1 PASS) ; ligne `EngineeringView.cpp;effectiveDepth` de l'inventaire de télémétrie retirée avec la cellule
+(TEL-INV PASS, 54 lectures, 54 lignes).
