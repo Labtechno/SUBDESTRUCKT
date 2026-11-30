@@ -723,9 +723,11 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
     refresh(false);
     if (view_ == 1) page_.rebuild(false);
   }
+  // vue de 260 au moins, comme FM et CROSS : à 960 × 640 avec l'Inspector en bas, l'outil tient sans défilement
+  // (300 faisait apparaître une barre de défilement et cachait à moitié la ligne d'aide du clavier, run 84)
   int minimumHeight(int width) const {
     juce::Rectangle<int> a(0, 0, width, 1000);
-    return const_cast<MatrixTool*>(this)->layoutBar(&a, false) + 6 + 300 + 4 + 22;
+    return const_cast<MatrixTool*>(this)->layoutBar(&a, false) + 6 + 260 + 4 + 22;
   }
   void resized() override {
     auto r = getLocalBounds();
