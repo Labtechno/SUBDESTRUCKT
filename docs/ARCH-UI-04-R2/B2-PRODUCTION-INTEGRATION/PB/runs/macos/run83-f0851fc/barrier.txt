@@ -1,0 +1,8 @@
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT FC-WRITE FAIL profondeur au clavier (carte / TABLE) "matrice : modification" / "matrice : modification" ; LOCK "matrice : modification" / "matrice : ajout" ; retrait (carte, TABLE, Suppr) "matrice : retrait" ; ecarts : LOCK, etat non retrouve
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT FC-ID FAIL identite #n du lien (carte, rangee de TABLE) et StableID de la destination (carte, Inspector) : 63 / 64
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT FC-COLS FAIL colonnes SOURCE -> DEST, DEPTH, CURVE, RATE, VIA, STATUS, LOCK ; rangees avec LOCK lu et ecrit et profondeur au clavier : 0 / 64 ; ecarts : #1, #2, #3
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT FC-FILTER FAIL ALL / ACTIVE / INACTIVE / MODULATED et texte : memes ensembles en NEURAL et en TABLE, conformes a la definition ; aucune ecriture ; ecarts : texte
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT FC-PAINT FAIL (a) DIAGNOSTICS "MODULATION NEURAL: last 2.71 ms, mean 2.71 ms, max 2.71 ms, 1 frames, scale x1.0 (target 2 ms)" ; (b) repos : 2 reconstruction, 2 demande, 2 dessin ; (c) sources publiees en mouvement : donnees changees 30 ticks sur 30, repeint demande 30, sans changement 0 ; (d) releve non juge : S64 regroupe x1 3.98 ms ; S64 regroupe x2 10.23 ms ; S64 tiroir x1 4.50 ms ; S64
+echec connu (documente) : wrapper:AUT-02
+wrapper : 244 criteres (6 FAIL), synthese 'wrapper_tests : 173 controles, 7 echecs, 244 criteres rapportes', code 1
+BARRIERE : REFUS
