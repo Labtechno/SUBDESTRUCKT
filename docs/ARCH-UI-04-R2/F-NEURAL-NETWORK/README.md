@@ -290,3 +290,58 @@ avant ajout. Le **graphe** actuel est en lecture seule, n'existe que pour FM et 
 aligne les opérateurs et superpose ses libellés : il devient illisible à densité maximale. La **matrice** n'a qu'une
 liste : à 64 liens, un tiers des rangées est visible à 1440 × 900 et un dixième à 960 × 640 ; la profondeur d'un lien
 n'est pas atteignable au clavier ; la colonne LOCK manque. Ces constats sont la base de F-02.
+
+## F-02 — maquettes NEURAL / TABLE et prototype PT-03 (protocole enregistré avant mesure)
+
+### Objet
+
+Proposer au propriétaire l'aspect et le comportement des vues NEURAL des trois réseaux, et les compléments de leurs vues
+TABLE, sur les données réelles, pour un choix sur captures macOS (F-02a). Puis mesurer le coût de rendu de la vue
+retenue (PT-03, NN-25), budget confirmé avant la mesure (F-02b).
+
+### Forme
+
+- **Prototype de peintre partagé** `ui/r2/R2Network.h` / `.cpp` : construction des scènes (positions fixes des nœuds,
+  liaisons, faisceaux, focus) à partir du modèle réel (routes de `Topology`, profondeurs des paramètres, télémétrie
+  publiée, liens de `ModMatrix`), puis dessin. Il **n'est pas branché** dans l'éditeur en F-02 : aucun changement
+  visible du produit. Il est écrit dans `ui/r2/` pour être repris tel quel en F-03 si le propriétaire le retient, comme
+  les peintres R1 de R2-B2. Les maquettes de PT-06 (R2-C) étaient dessinées à part ; ici le prototype dessine avec le
+  moteur de rendu du produit, ce qui permet aussi la mesure PT-03 sur le même code.
+- **Planches** rendues par un test (`testR2FMockups`, résultat NET-MOCK) : capture réelle de l'outil d'ENGINEERING dont
+  la zone de contenu est remplacée par la vue proposée (montage). Chaque planche porte la mention « MAQUETTE —
+  PROPOSÉE ». Linux en local pour la mise au point ; macOS par la CI pour le choix du propriétaire.
+- **États** : S0, S55 et S64 de F-01 (mêmes constructions par les transactions existantes).
+
+### Ce que montrent les planches
+
+| Vue | Règles appliquées |
+|---|---|
+| NEURAL FM | Losange : OP1 en haut, OP2 à droite, OP3 en bas, OP4 à gauche (NN-09). Les deux sens d'une paire sont courbés de part et d'autre. Rétroactions en boucle vers l'extérieur. Flèche à l'arrivée. Épaisseur selon la profondeur configurée ; trait intérieur pour l'Effective quand elle est publiée et différente (NN-02). D (T2) : marque « D » et pastille de retard au port d'arrivée (NN-01, NN-24). Fondu : opacité. Liaisons fantômes en pointillé fin au survol, au focus ou avec SHOW AVAILABLE (NN-27). Libellés de liaison au survol et au focus seulement ; libellés de nœud fixes, 12 px logiques au moins (NN-14, NN-16) |
+| NEURAL CROSS | Colonne WT à gauche (ports dans l'ordre phase, FREQ, X, Y, Z, LVL, CHAR, et la sortie de WT), colonne OP1 à OP4 et BUS à droite (NN-09). Profondeur négative des ports bipolaires : tirets longs et flèche creuse (NN-01). Au-delà de 24 liaisons visibles, les liaisons d'une source vers les ports de WT forment un faisceau avec compteur, déplié au focus (NN-13) |
+| NEURAL matrice | Sources par famille à gauche (MIDI, ENV, LFO, RANDOM / CHAOS, MACRO, FOLLOWER, Y2), destinations liées par domaine à droite (WT, FM, CROSS, DST, FLT, ENV / LFO, OUT), insertion en fin de groupe (NN-09, NN-10). Au-delà de 24 liaisons visibles : faisceaux d'une source vers un domaine, avec compteur, dépliés au focus (NN-13). Polarité à l'origine (losange plein Centered, creux Free), INV, lien inactif en pointillé gris, raison au focus (§2 de la spécification) |
+| Commun | Focus : liaisons du nœud en évidence, les autres à 25 % (NN-12). Barre de l'outil : NEURAL / TABLE, filtres par état, domaine et texte, SHOW AVAILABLE (NN-11, NN-23). Carte de focus : liaison sélectionnée, identité de route, profondeur et son StableID, classe, Effective (NN-18, NN-19) |
+| TABLE | FM et CROSS : grilles actuelles, ou liste à colonnes SOURCE → DEST, DEPTH, CLASS, STATUS (NN-22). Matrice : liste actuelle complétée de LOCK et de la profondeur au clavier |
+
+### Choix soumis au propriétaire (cases à cocher, captures macOS montrées avant)
+
+| Choix | Options |
+|---|---|
+| C1 Tracé des liaisons | Courbes organiques (référence d'ambiance) ou tracé orthogonal |
+| C2 TABLE de FM et CROSS | Grilles actuelles ou liste à colonnes |
+| C3 Valeurs candidates | Estompage 25 % (NN-12), faisceaux au-delà de 24 liaisons visibles (NN-13), budget de 2 ms par image (NN-25) : confirmées ou modifiées avant la mesure PT-03 |
+
+### Critère NET-MOCK (enregistré avant mesure)
+
+Planches complètes : toutes écrites ; scènes construites sur les données réelles (FM 16 liaisons à S55, CROSS 39 dont les
+4 WT → OPn, matrice 64 liens à S64) ; positions des nœuds identiques avant et après l'ajout et le retrait d'une route et
+d'un lien (NN-09, NN-10, sur la géométrie du prototype) ; aucun chevauchement entre libellés de nœud (NN-14) ; libellés
+de nœud de 12 px logiques au moins (NN-16) ; aucune écriture dans le processeur par la construction ou le dessin des
+scènes (état identique octet par octet). Ce critère porte sur les maquettes ; l'acceptation des vues relève de F-03 et
+suivantes.
+
+### PT-03 (F-02b)
+
+Protocole complété et enregistré après le choix du propriétaire et avant la mesure : durée d'un dessin complet de
+chaque vue NEURAL retenue à densité maximale (FM 16, CROSS 39, matrice 64, et la somme 64 + 55), échelles 1 et 2, 30
+dessins, médiane et maximum, Linux et macOS (CI), avec et sans mise en cache des parties fixes ; jugement contre le
+budget confirmé en C3. Repli prévu par la spécification si le budget n'est pas tenu : n'animer que les nœuds.
