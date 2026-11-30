@@ -18,6 +18,7 @@
 #include "ui/Components.h"
 #include "ui/DesignTokens.h"
 #include "ui/MainEditor.h"
+#include "ui/PerformanceLayout.h"
 #include "ui/Views.h"
 
 using namespace sbd;
@@ -508,4 +509,50 @@ void testR2EInspectorPrototype() {
   TK_CHECK(ok);
   tk::result("INS-PT", ok, "[CONSTAT, aucun seuil juge] maquettes de l'Inspector : %d mesures (2 fenetres x 3 formes x SOUND DESIGN, ENGINEERING) ; mode prototype remis a 0 (%d) (e02b-ins-pt.csv)", rows,
              in.prototypeForm());
+}
+
+// ================================================================ E-02c : Inspector en PERFORMANCE, ancré contre bande basse (INS-PT-PERF, constat)
+void testR2EInspectorPerf() {
+  EngRig rig;
+  if (rig.m == nullptr) {
+    tk::result("INS-PT-PERF", false, "editeur indisponible");
+    return;
+  }
+  static const char* kDisp[] = {"WIDE", "STANDARD", "COMPACT", "CONSTRAINED"};
+  std::string csv = "forme,fenetre,vue_l,vue_h,disposition,cote_pad,depasse_largeur_px,depasse_hauteur_px\n";
+  int rows = 0;
+  const juce::File out = [] {
+    if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) return juce::File(juce::String::fromUTF8(dir));
+    return juce::File();
+  }();
+  if (out != juce::File()) out.createDirectory();
+  for (const auto sz : {juce::Point<int>(960, 640), juce::Point<int>(1080, 700), juce::Point<int>(1180, 760), juce::Point<int>(1280, 800), juce::Point<int>(1440, 900)})
+    for (int form : {0, 1}) {
+      rig.m->setInspectorPrototype(form);
+      rig.configure(sz.x, sz.y, true);
+      rig.m->showSpace(0);
+      rig.m->refreshLayout();
+      rig.m->inspector().show(ParamId::WtX);
+      rig.settle();
+      auto* view = rig.m->currentView();
+      auto* pr = dynamic_cast<PerfProbe*>(view);
+      juce::Viewport* outer = nullptr;
+      for (auto* a = view != nullptr ? view->getParentComponent() : nullptr; a != nullptr && outer == nullptr; a = a->getParentComponent()) outer = dynamic_cast<juce::Viewport*>(a);
+      if (view == nullptr || pr == nullptr || outer == nullptr) continue;
+      const auto& L = pr->perfLayout();
+      csv += std::string(form == 0 ? "DOCKED 300" : "BAND") + "," + std::to_string(sz.x) + "x" + std::to_string(sz.y) + "," + std::to_string(outer->getWidth()) + "," + std::to_string(outer->getHeight()) + "," +
+             kDisp[std::min(3, static_cast<int>(L.disposition))] + "," + std::to_string(L.pad.getWidth()) + "," + std::to_string(std::max(0, view->getWidth() - outer->getMaximumVisibleWidth())) + "," +
+             std::to_string(std::max(0, view->getHeight() - outer->getMaximumVisibleHeight())) + "\n";
+      ++rows;
+      if (out != juce::File() && (sz.x == 960 || sz.x == 1180))
+        savePng(out.getChildFile("e02c-perf-" + juce::String(form == 0 ? "docked" : "band") + "-" + juce::String(sz.x) + "x" + juce::String(sz.y) + ".png"),
+                rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+    }
+  rig.m->setInspectorPrototype(0);
+  if (out != juce::File()) out.getChildFile("e02c-ins-pt-perf.csv").replaceWithText(juce::String::fromUTF8(csv.c_str()));
+  rig.configure(1440, 900, true);
+  rig.m->showSpace(0);
+  const bool ok = rows == 10;
+  TK_CHECK(ok);
+  tk::result("INS-PT-PERF", ok, "[CONSTAT, aucun seuil juge] PERFORMANCE, Inspector ancre contre bande basse : %d mesures (5 fenetres x 2 formes) (e02c-ins-pt-perf.csv)", rows);
 }

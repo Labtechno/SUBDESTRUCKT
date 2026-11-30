@@ -372,3 +372,4 @@ wrapper WS-I02
 wrapper WS-I07
 wrapper WS-I09
 wrapper INS-PT
+wrapper INS-PT-PERF

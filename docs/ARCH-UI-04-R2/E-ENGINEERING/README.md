@@ -172,3 +172,44 @@ PERFORMANCE a besoin de hauteur (disposition COMPACT : 814 × 552 px logiques au
 | INS-PT-PERF | PERFORMANCE, Inspector ouvert, zoom 100 %, fenêtres 960 × 640, 1 080 × 700, 1 180 × 760, 1 280 × 800 et 1 440 × 900, pour l'ancré 300 px et la bande basse (mode prototype) : taille logique de la vue, disposition obtenue (WIDE, STANDARD, COMPACT, CONSTRAINED), côté du pad, dépassement de la vue sur la fenêtre en largeur et en hauteur. Table `e02c/ins-pt-perf-<plateforme>.csv` ; captures à 960 × 640 et 1 180 × 760 | Constat, AUTO |
 
 Aucun seuil jugé : la forme de l'Inspector en PERFORMANCE en petite fenêtre est décidée par le propriétaire.
+
+### E-02c — constat INS-PT-PERF (Linux, `e02c/linux/`) et décision du propriétaire
+
+| Fenêtre | Ancré 300 px : vue, pad, dépassement | Bande basse : vue, pad, dépassement |
+|---|---|---|
+| 960 × 640 | 660 × 558, pad 300, **164 px en largeur** | 960 × 462, pad 300, 90 px en hauteur |
+| 1 080 × 700 | 780 × 618, pad 300, 34 px en largeur | 1 080 × 522, pad 300, 30 px en hauteur |
+| 1 180 × 760 | 880 × 678, pad 366, aucun | 1 180 × 582, pad 330, aucun |
+| 1 280 × 800 | 980 × 718, pad 466, aucun | 1 280 × 622, pad 370, aucun |
+| 1 440 × 900 | 1 140 × 818, STANDARD, pad 332 | 1 440 × 722, WIDE, pad 396 |
+
+En très petite fenêtre la bande supprime le défilement horizontal de PERFORMANCE ; en fenêtre moyenne l'ancré laisse un
+pad plus grand. Décision du propriétaire (2026-11-30, case à cocher, sur une planche de deux captures Linux à
+1 180 × 760) : **« Même règle sur les trois écrans »** — pour une taille de fenêtre donnée, l'Inspector est au même
+endroit quel que soit l'espace.
+
+Trouvé à la lecture de la capture ancrée à 1 180 × 760 (hors sujet de la mesure) : dans la plaque AUTONOMOUS STATES de
+PERFORMANCE, les clés de l'afficheur sont tronquées et une valeur chevauche sa clé (« TRANSPOnever observed »).
+Inscrit EC-45, à instruire.
+
+## E-02c — bande basse en production — critères enregistrés avant mesure
+
+Règle : l'Inspector est **ancré à droite (300 px)** si la largeur logique laissée à la vue est d'au moins 1 080 px
+(`(largeur de fenêtre − 300) / zoom ≥ 1 080`) **et** s'il n'occupe pas plus de 25 % de la largeur de la fenêtre
+(fenêtre ≥ 1 200 px) ; sinon il est **en bande basse** sur toute la largeur. Même règle dans les trois espaces.
+
+Bande : 96 px ; nom, PIN, LOCK ; commande ; BASE, EFFECTIVE, RANGE, UNIT, DEFAULT ; DEFAULT, ENTER, LEARN ; source,
+cadence, profondeur, + MOD. Quand le paramètre a des modulations, la bande gagne une rangée par lien (quatre au plus),
+avec son bouton de retrait. Les rangs 6 à 8 (automation, MIDI, cadences, chemin, STABLE ID) sont repliés : ils sont
+donnés par l'infobulle et la description accessible du nom. Aucun nouveau libellé n'est créé. Le mode prototype de
+E-02b (dont le panneau étroit) est retiré, avec ses tests INS-PT et INS-PT-PERF (les tables restent publiées).
+
+| ID | Critère | Nature | Vérif. |
+|---|---|---|---|
+| INS-FORM (WS-I03, WS-I04) | Fenêtres 1 920 × 1 200, 1 440 × 900, 1 280 × 800, 1 180 × 760, 960 × 640 × zooms 75, 100, 150 % × trois espaces : forme = ancré si et seulement si la règle ci-dessus est vraie ; ancré : 300 px à droite sur toute la hauteur sous la barre ; bande : toute la largeur, en bas, hauteur = 96 px + 30 px par lien affiché ; la vue et l'Inspector ne se recouvrent jamais | O | AUTO |
+| WS-I10 | Dans toutes ces configurations, l'Inspector ancré n'occupe pas plus de 25 % de la largeur de la fenêtre | O | AUTO |
+| INS-BAND | En bande, mêmes configurations : ordre de gauche à droite — nom, commande, bloc BASE … DEFAULT, actions, modulation ; ligne DEFAULT entièrement visible (WS-I02) ; six actions visibles, dans les bornes, libellés non tronqués (WS-I07) ; aucune ligne du bloc principal sur deux lignes dans l'état sans bloc audio ; infobulle du nom contenant automation, RATES, path et STABLE ID (STABLE ID en dernier). Avec 1 puis 5 liens de modulation vers le paramètre : 1 puis 4 rangées, chaque bouton de retrait dans les bornes, un clic retire le lien (nombre de liens − 1) | O | AUTO |
+| WS-I05 | Paramètre inspecté épinglé, focus clavier sur sa commande dans l'Inspector ; redimensionnement 1 440 × 900 → 960 × 640 → 1 440 × 900 : même paramètre, épinglage conservé, même composant avec le focus, à chaque étape | O | AUTO |
+| WS-I08 | Changement de forme et sélection de 30 paramètres : aucune commande de l'Inspector détruite (mêmes composants d'alias à la re-sélection) | O | AUTO |
+| INS-ORD, WS-I02, WS-I07 | Inchangés pour la forme ancrée ; **amendement déclaré** : leurs configurations à 1 180 × 760 et 960 × 640, où l'Inspector était ancré, relèvent désormais d'INS-BAND | O | AUTO |
+| — | INS-DOCK (R2-C), SD-LAY, LAY-GEOM, UI04-CLIP, COV-R1 et toute la barrière : PASS ; tout changement de dénominateur ou de configuration est déclaré | O | AUTO |

@@ -1080,6 +1080,7 @@ void testR2DMountTab();
 void testR2EInventory();
 void testR2EInspectorOrder();
 void testR2EInspectorPrototype();
+void testR2EInspectorPerf();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1149,6 +1150,7 @@ int main(int argc, char** argv) {
   testR2EInventory();
   testR2EInspectorOrder();
   testR2EInspectorPrototype();
+  testR2EInspectorPerf();
   testR2DMountTab();
   testR2DTypeChange();
   if (argc > 2) {
