@@ -70,3 +70,6 @@ cadre plat définitif. Chaque validation est datée et citée dans `README.md`.
 | — | Défilement vertical d'ENGINEERING au zoom de 150 % (8 cas sur 80) | Sur demande |
 | — | Spécification R2-WORKSPACE-SPEC §5 (WS-I03, I04, I06) à amender selon la décision E-02c | Documentation |
 | — | Recette physique : Reason 14, VoiceOver, clavier et souris réels (menus du clic droit, touches des éditeurs) | Propriétaire |
+
+Campagne finale demandée : code arrêté à `bb44e23` (aucune modification de `ui/` ni de `tests/` après ce commit),
+cinq alternances, déclenchée à la main sur un commit de documentation portant la marque de campagne.
