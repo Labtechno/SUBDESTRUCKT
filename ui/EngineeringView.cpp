@@ -603,10 +603,11 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
     };
     filter_.setTextToShowWhenEmpty(juce::String::fromUTF8("Filter source / dest\xe2\x80\xa6"), tok::textMute);
     filter_.setTitle("Filter source / dest");
-    filter_.onTextChange = [this] {  // même filtre texte que la liste (NN-11)
+    filter_.onTextChange = [this] {  // même filtre texte que la liste (NN-11), appliqué tout de suite aux deux vues
       if (syncing_) return;
       syncing_ = true;
-      page_.filterField().setText(filter_.getText(), true);
+      page_.filterField().setText(filter_.getText(), false);
+      page_.rebuild(true);
       syncing_ = false;
       rebuild();
     };

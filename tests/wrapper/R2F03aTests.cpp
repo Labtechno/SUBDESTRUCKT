@@ -149,6 +149,12 @@ void doubleClick(juce::Component& c, juce::Point<float> pos) {
 }
 bool key(juce::Component& c, int code, bool shift = false) { return c.keyPressed(juce::KeyPress(code, shift ? juce::ModifierKeys::shiftModifier : 0, 0)); }
 
+// clic d'une bascule, synchrone (Button::triggerClick passe par la file de messages : minutage propre à chaque plateforme)
+void toggleClick(juce::Button& b) {
+  b.setToggleState(!b.getToggleState(), juce::dontSendNotification);
+  if (b.onClick) b.onClick();
+}
+
 struct Gestures : juce::AudioProcessorParameter::Listener {
   int begins = 0, ends = 0;
   void parameterValueChanged(int, float) override {}
@@ -1925,12 +1931,10 @@ void testR2F03c() {
     });
     if (!(d1.first == d2.first && d1.second == d2.second && d1.first != A)) bad.add("profondeur au clavier");
     const auto k1 = viaCard([&] {
-      if (auto* b = t->cardLock()) b->triggerClick();
-      pump(20);
+      if (auto* b = t->cardLock()) toggleClick(*b);
     });
     const auto k2 = viaTable([&] {
-      if (auto* b = t->rowLock(idA)) b->triggerClick();
-      pump(20);
+      if (auto* b = t->rowLock(idA)) toggleClick(*b);
     });
     if (!(k1.first == k2.first && k1.second == k2.second && k1.first != A)) bad.add("LOCK");
     const auto r1 = viaCard([&] {
@@ -1982,8 +1986,7 @@ void testR2F03c() {
       bool lockedRead = false;
       for (const auto& r : rig.p->currentMod().routes)
         if (r.id == id) lockedRead = r.locked == l->getToggleState();
-      l->triggerClick();
-      pump(10);
+      toggleClick(*l);
       bool lockedWritten = false;
       for (const auto& r : rig.p->currentMod().routes)
         if (r.id == id) lockedWritten = r.locked;
@@ -2022,15 +2025,15 @@ void testR2F03c() {
       if (!(table == expect && visible == static_cast<int>(expect.size()))) bad.add(juce::String(f));
     }
     click(t->stateFilterTabs(), t->stateFilterTabs().tabBox(0).getCentre());
-    t->filterText().setText("lfo", true);
-    pump(30);
+    t->filterText().setText("lfo", false);
+    t->filterText().onTextChange();
     rig.m->showSubContext(2, 2, 1);
     rig.m->refreshNow();
     const auto tv = t->tableIds();
     rig.m->showSubContext(2, 2, 0);
     if (!(static_cast<int>(tv.size()) == view.scene().visibleLinks && !tv.empty())) bad.add("texte");
-    t->filterText().setText({}, true);
-    pump(30);
+    t->filterText().setText({}, false);
+    t->filterText().onTextChange();
     host.hostClearSelection();
     if (stateOf(*rig.p) != before) bad.add("ecriture");
     tk::result("FC-FILTER", bad.isEmpty(), "ALL / ACTIVE / INACTIVE / MODULATED et texte : memes ensembles en NEURAL et en TABLE, conformes a la definition ; aucune ecriture%s%s", bad.isEmpty() ? "" : " ; ecarts : ",
