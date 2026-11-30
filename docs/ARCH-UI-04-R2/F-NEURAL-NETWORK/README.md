@@ -781,3 +781,21 @@ Migrations (déclarées) : dénominateurs de couverture republiés pour F-03a et
 deux contextes de plus par configuration ; touches de route des grilles remplacées par celles des rangées de TABLE ;
 COV-R1 PASS) ; ligne `EngineeringView.cpp;effectiveDepth` de l'inventaire de télémétrie retirée avec la cellule
 (TEL-INV PASS, 54 lectures, 54 lignes).
+
+### F-03b — résultats macOS (CI, run 82, `dc47784`), AddressSanitizer et lecture de GC-01
+
+Preuves R2-B2 (run 82) : barrière PASS, 235 critères, seul AUT-02 (connu) en échec ; les treize FB-* PASS avec les
+mêmes constats que sous Linux. CI de production ARCH-G4 verte sur `dc47784` (compilation, tests, paquets, pluginval,
+INV-01, RealtimeSanitizer). Suite complète sous AddressSanitizer (Linux) : 0 erreur, barrière PASS. Relevé (d) sur la
+machine virtuelle macOS (information, non jugé) : S55p regroupé 2,31 ms (× 1) et 12,24 ms (× 2), avec focus déplié
+3,64 / 9,66 ms ; NN-25 reste une réserve acceptée (vérification sur la machine du propriétaire, ligne « Network view »).
+
+Campagne GC-01 lue (`GC01/macos/run82-dc47784/gc01-campagne.txt`) : aucun dépassement reproductible. GS-01 NON CONCLUANT
+(3 séries sur 42 : ENG-8@75, réserve DB2-14 connue, ENG-4@75 et une troisième à forte dispersion) ; ENG-0 et ENG-1 (les
+deux outils remplacés) dans le seuil. GS-06 NON CONCLUANT (2560 × 1440 et 1920 × 1200, dispersions 0,79 et 1,08 ; aucun
+dépassement garanti). GS-05 (information, mémoire de l'éditeur) NON CONCLUANT : 115,3 et 113,7 Mio contre 115,1 et
+108,1 au run 80 et 111,9 et 111,2 au run 79.4, référence 96,5 et 90,1 ; à remesurer en F-03d avec DB2-14 (point de
+vigilance noté, pas de dépassement établi).
+
+Component Lab (R2-B1) : runs de `cbf18e5` et `dc47784` annulés par la file d'attente macOS (incident d'infrastructure) ;
+relancé.
