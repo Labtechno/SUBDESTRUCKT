@@ -485,3 +485,21 @@ Texte nouveau, affiché seulement quand le dessin a le focus, soumis au proprié
 | EC31-BANK | (a) le dessin figure dans l'ordre de tabulation de BANK LAB ; (b) point et valeur lus dans la description accessible (« Point n of 64: value v ») : Droite, Gauche, bornes 1 et 64, Début, Fin, Haut, Bas, Maj + Haut, bornes ± 1, Suppr ; (c) après modification au clavier, APPLY SHAPE produit la même transaction qu'à la souris (annulable : `canUndo`) et REVERT rétablit le brouillon ; (d) focus visible : pixels de la zone différents avec et sans focus ; (e) un clic dans la zone donne le focus ; les touches sont ignorées pendant un glisser à la souris | 0 écart |
 | EC31-ROUTE | MODULATION, un lien, clic sur CURVE : éditeur visible, dans l'ordre de tabulation ; Haut sur un point : la route publiée devient Custom avec le point modifié ; état de l'historique relevé (Undo enregistré ou non : constat, comparé à EC-43) | éditeur atteint et route modifiée au clavier : 0 écart ; Undo : relevé |
 | ENG-LAY, ENG-VS, COV-R1, M1-APPLY | inchangés | PASS |
+
+### E-06 — amendement du protocole : demande du propriétaire en cours d'étape (2026-11-30)
+
+Demande : « Inspire toi des raccourcis clavier du synthétiseur Xfer Serum si possible ». Constat de recherche : Serum
+n'a presque pas de raccourcis au clavier seul ; ses conventions sont des touches de modification à la souris
+(Cmd / Ctrl + clic : valeur par défaut d'une commande ; Maj dans un graphe : ligne plate ou pas sur la grille ;
+double-clic : ajouter ou retirer un point, déjà en place ici). Le clavier des flèches ci-dessus (déjà codé au moment de
+la demande, selon le protocole enregistré) est conservé : c'est lui qui répond à EC-31, Serum n'a pas d'équivalent.
+
+Ajouts inspirés de Serum, enregistrés ici avant d'être codés :
+
+| ID | Mesure | Critère |
+|---|---|---|
+| SERUM-RESET | Cmd (macOS) ou Ctrl (Windows, Linux) + clic sur une commande continue (NEXUS, PLASMA) dont la valeur n'est pas la valeur par défaut | Valeur par défaut rétablie, aucun geste laissé ouvert ; Alt + clic (existant) inchangé |
+| SERUM-FLAT | Dessin de BANK LAB : Maj + glisser de x1 à x2 | Tous les points parcourus prennent la hauteur du premier clic (ligne plate) ; sans Maj : dessin libre inchangé |
+
+Non repris de Serum (hors périmètre de la finition, à proposer plus tard si souhaité) : grille aimantée, sélection
+multiple de points, menu Flip, Maj + Alt + clic pour basculer une modulation en bipolaire.
