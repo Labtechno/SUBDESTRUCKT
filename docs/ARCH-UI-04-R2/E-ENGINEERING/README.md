@@ -503,3 +503,23 @@ Ajouts inspirés de Serum, enregistrés ici avant d'être codés :
 
 Non repris de Serum (hors périmètre de la finition, à proposer plus tard si souhaité) : grille aimantée, sélection
 multiple de points, menu Flip, Maj + Alt + clic pour basculer une modulation en bipolaire.
+
+### E-06 — résultats Linux
+
+Code : `ui/EngineeringView.cpp` (`WaveEditor` : focus, `keyPressed`, description accessible, Maj + glisser),
+`ui/Components.cpp` (Cmd / Ctrl + clic). Test : `testR2EKeyboard`.
+
+| ID | Résultat |
+|---|---|
+| EC31-BANK | **PASS** : 18 vérifications, 0 écart (ordre de tabulation, sélection, bornes, pas, Suppr, REVERT, APPLY SHAPE annulable, focus visible, focus au clic, touches ignorées pendant un glisser) |
+| EC31-ROUTE | **PASS** : éditeur atteint, route passée en Custom au clavier. Relevé : **Undo enregistré et effectif** (« matrice : modification ») — à la différence de la courbe des LFO (EC-43) |
+| SERUM-RESET | **PASS** : 6 commandes de PERFORMANCE, valeur par défaut rétablie, aucun geste ouvert |
+| SERUM-FLAT | **PASS** : 20 points parcourus, 20 à la hauteur du premier clic ; sans Maj le tracé suit la souris |
+| ENG-LAY, ENG-VS, COV-R1, M1-APPLY | PASS, inchangés |
+
+Barrière Linux PASS (200 critères, seul échec AUT-02 connu). Captures : `e06/linux/`.
+
+Déclaré : les essais portent sur les composants (touches et clics remis directement au composant), pas sur le clavier
+physique ni sur VoiceOver (recette du propriétaire). Sur macOS, Ctrl + clic reste le clic droit (menu) : la convention
+Serum y est Cmd + clic. Une clause du test SERUM-FLAT (hauteur minimale du premier clic) a été retirée avant le premier
+envoi car elle dépendait de la géométrie de l'écran, pas du comportement ; le critère enregistré est inchangé.

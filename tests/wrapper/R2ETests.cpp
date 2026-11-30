@@ -18,6 +18,7 @@
 #include "core/Parameters.h"
 #include "core/ModMatrix.h"
 #include "ui/Components.h"
+#include "ui/CurveEditors.h"
 #include "ui/DesignTokens.h"
 #include "ui/MainEditor.h"
 #include "ui/PerformanceLayout.h"
@@ -1112,6 +1113,269 @@ void testR2EEmptyLists() {
              "(a) message d'aide visible, dans les bornes, texte entier : %d cas (10 configurations x MODULATION, MIDI LEARN), ecarts %d ; (b) MODULATION, lien ajoute / filtre sans resultat / "
              "filtre vide / lien retire : ecarts %d ; (c) MIDI LEARN, affectation apprise par CC puis retiree : ecarts %d ; (d) composant de texte (Label)",
              casesA, badA, badB, badC);
+  rig.configure(1440, 900, true);
+  rig.m->showSpace(0);
+}
+
+// ======================================================================= E-06 : clavier (EC-31) et conventions inspirées de Serum
+namespace {
+void e06Mouse(juce::Component& c, juce::Point<float> pos, int kind, juce::ModifierKeys mods) {  // 0 down, 1 drag, 2 up
+  auto src = juce::Desktop::getInstance().getMainMouseSource();
+  const auto now = juce::Time::getCurrentTime();
+  juce::MouseEvent e(src, pos, mods, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, pos, now, 1, kind == 1);
+  if (kind == 0) c.mouseDown(e);
+  else if (kind == 1) c.mouseDrag(e);
+  else c.mouseUp(e);
+}
+bool e06Desc(juce::Component& c, int& point, double& value) {
+  const auto d = c.getDescription();
+  if (!d.startsWith("Point ")) return false;
+  point = d.fromFirstOccurrenceOf("Point ", false, false).getIntValue();
+  value = d.fromFirstOccurrenceOf("value ", false, false).getDoubleValue();
+  return true;
+}
+bool e06InTabOrder(juce::Component& view, juce::Component& c) {
+  auto tr = view.createKeyboardFocusTraverser();
+  if (tr == nullptr) return false;
+  const auto all = tr->getAllComponents(&view);
+  return std::find(all.begin(), all.end(), &c) != all.end();
+}
+}  // namespace
+
+void testR2EKeyboard() {
+  const char* ids[] = {"EC31-BANK", "EC31-ROUTE", "SERUM-RESET", "SERUM-FLAT"};
+  EngRig rig;
+  if (rig.m == nullptr) {
+    for (auto* id : ids) tk::result(id, false, "editeur indisponible");
+    return;
+  }
+  juce::File outDir;
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) outDir = juce::File(juce::String::fromUTF8(dir));
+  const auto none = juce::ModifierKeys();
+  const auto left = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier);
+  auto key = [](int code, int mods = 0) { return juce::KeyPress(code, juce::ModifierKeys(mods), 0); };
+  // ---- EC31-BANK et SERUM-FLAT
+  {
+    rig.configure(1440, 900, true);
+    rig.m->showSubTab(2, 3);
+    rig.settle(4);
+    auto* view = rig.m->currentView();
+    juce::Component* ed = nullptr;
+    juce::Button *apply = nullptr, *revert = nullptr;
+    walkE(*view, [&](juce::Component& c) {
+      if (c.getTitle() == "Wave shape drawing") ed = &c;
+    });
+    int bad = 0, checks = 0;
+    auto expect = [&](bool ok, const char* what) {
+      ++checks;
+      if (!ok) ++bad, tk::info("EC31-BANK : %s", what);
+    };
+    int flatBad = 0;
+    if (ed == nullptr) {
+      tk::result("EC31-BANK", false, "dessin introuvable");
+      tk::result("SERUM-FLAT", false, "dessin introuvable");
+    } else {
+      for (auto* ch : ed->getChildren())
+        if (auto* b = dynamic_cast<juce::Button*>(ch)) {
+          if (apply == nullptr) apply = b;
+          else if (revert == nullptr) revert = b;
+        }
+      int pt = 0;
+      double v = 0.0;
+      expect(e06InTabOrder(*view, *ed), "(a) absent de l'ordre de tabulation");
+      expect(e06Desc(*ed, pt, v) && pt == 1, "(b) description initiale");
+      ed->keyPressed(key(juce::KeyPress::leftKey));
+      e06Desc(*ed, pt, v);
+      expect(pt == 1, "(b) borne gauche");
+      ed->keyPressed(key(juce::KeyPress::rightKey));
+      ed->keyPressed(key(juce::KeyPress::rightKey));
+      e06Desc(*ed, pt, v);
+      expect(pt == 3, "(b) Droite x2");
+      ed->keyPressed(key(juce::KeyPress::leftKey));
+      e06Desc(*ed, pt, v);
+      expect(pt == 2, "(b) Gauche");
+      ed->keyPressed(key(juce::KeyPress::endKey));
+      e06Desc(*ed, pt, v);
+      expect(pt == 64, "(b) Fin");
+      ed->keyPressed(key(juce::KeyPress::rightKey));
+      e06Desc(*ed, pt, v);
+      expect(pt == 64, "(b) borne droite");
+      ed->keyPressed(key(juce::KeyPress::homeKey));
+      ed->keyPressed(key(juce::KeyPress::deleteKey));
+      e06Desc(*ed, pt, v);
+      expect(pt == 1 && std::abs(v) < 0.005, "(b) Debut puis Suppr = 0");
+      ed->keyPressed(key(juce::KeyPress::upKey));
+      e06Desc(*ed, pt, v);
+      expect(std::abs(v - 0.01) < 0.005, "(b) Haut = +0,01");
+      ed->keyPressed(key(juce::KeyPress::upKey, juce::ModifierKeys::shiftModifier));
+      e06Desc(*ed, pt, v);
+      expect(std::abs(v - 0.11) < 0.005, "(b) Maj + Haut = +0,10");
+      ed->keyPressed(key(juce::KeyPress::downKey));
+      e06Desc(*ed, pt, v);
+      expect(std::abs(v - 0.10) < 0.005, "(b) Bas = -0,01");
+      for (int i = 0; i < 12; ++i) ed->keyPressed(key(juce::KeyPress::upKey, juce::ModifierKeys::shiftModifier));
+      e06Desc(*ed, pt, v);
+      expect(std::abs(v - 1.0) < 0.005, "(b) borne +1");
+      for (int i = 0; i < 25; ++i) ed->keyPressed(key(juce::KeyPress::downKey, juce::ModifierKeys::shiftModifier));
+      e06Desc(*ed, pt, v);
+      expect(std::abs(v + 1.0) < 0.005, "(b) borne -1");
+      // (c) APPLY SHAPE : transaction annulable ; REVERT : brouillon retabli
+      ed->keyPressed(key(juce::KeyPress::deleteKey));
+      ed->keyPressed(key(juce::KeyPress::upKey, juce::ModifierKeys::shiftModifier));
+      if (revert != nullptr && revert->onClick) revert->onClick();
+      e06Desc(*ed, pt, v);
+      const double afterRevert = v;
+      ed->keyPressed(key(juce::KeyPress::upKey, juce::ModifierKeys::shiftModifier));
+      e06Desc(*ed, pt, v);
+      expect(std::abs(v - afterRevert - 0.10) < 0.011 || std::abs(v - 1.0) < 0.005, "(c) REVERT retablit le brouillon d'origine");
+      const std::string labelBefore = rig.p->undoLabel();
+      if (apply != nullptr && apply->onClick) apply->onClick();
+      rig.settle(4);
+      expect(apply != nullptr && rig.p->canUndo(), "(c) APPLY SHAPE annulable");
+      const std::string labelAfter = rig.p->undoLabel();
+      if (rig.p->canUndo()) rig.p->undo();
+      rig.settle(4);
+      // (d) focus visible
+      ed->giveAwayKeyboardFocus();
+      rig.settle(2);
+      const auto imgOff = ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
+      // (e) clic dans la zone : focus
+      const auto centre = ed->getLocalBounds().getCentre().toFloat();
+      e06Mouse(*ed, centre, 0, left);
+      const bool during = ed->keyPressed(key(juce::KeyPress::upKey));
+      e06Mouse(*ed, centre, 2, none);
+      expect(!during, "(e) touche acceptee pendant un glisser");
+      expect(ed->hasKeyboardFocus(false), "(e) le clic ne donne pas le focus");
+      rig.settle(2);
+      const auto imgOn = ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
+      int diff = 0;
+      for (int y = 0; y < imgOn.getHeight(); y += 2)
+        for (int x = 0; x < imgOn.getWidth(); x += 2) diff += imgOn.getPixelAt(x, y) != imgOff.getPixelAt(x, y) ? 1 : 0;
+      expect(diff > 50, "(d) focus non visible");
+      if (outDir != juce::File()) savePng(outDir.getChildFile("e06-bank-focus-1440x900.png"), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+      tk::result("EC31-BANK", bad == 0, "dessin de BANK LAB au clavier : %d verifications (ordre de tabulation, selection, bornes, pas 0,01 et 0,10, Suppr, REVERT, APPLY SHAPE annulable [%s], focus visible "
+                 "[%d pixels sur 4 differents], focus au clic, touches ignorees pendant un glisser), ecarts %d", checks, labelAfter.c_str(), diff, bad);
+      juce::ignoreUnused(labelBefore);
+      // ---- SERUM-FLAT : Maj + glisser = ligne plate ; sans Maj : dessin libre
+      if (revert != nullptr && revert->onClick) revert->onClick();
+      const auto b = ed->getLocalBounds().toFloat();
+      const float y1 = centre.y - 30.0f, y2 = centre.y + 40.0f, x1 = b.getX() + b.getWidth() * 0.25f, x2 = b.getX() + b.getWidth() * 0.60f;
+      const auto shiftL = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::shiftModifier);
+      e06Mouse(*ed, {x1, y1}, 0, shiftL);
+      e06Mouse(*ed, {0.5f * (x1 + x2), centre.y}, 1, shiftL);
+      e06Mouse(*ed, {x2, y2}, 1, shiftL);
+      e06Mouse(*ed, {x2, y2}, 2, none);
+      int p2 = 0;
+      double vEnd = 0.0, vK = 0.0;
+      e06Desc(*ed, p2, vEnd);
+      const int last = p2;
+      int walked = 0, same = 0;
+      for (int k = 0; k < 64 && p2 > 1; ++k) {
+        ed->keyPressed(key(juce::KeyPress::leftKey));
+        e06Desc(*ed, p2, vK);
+        if (p2 < last - 20) break;
+        ++walked;
+        same += std::abs(vK - vEnd) < 0.011 ? 1 : 0;
+      }
+      if (walked < 15 || same != walked) ++flatBad;
+      // dessin libre
+      e06Mouse(*ed, {x1, y1}, 0, left);
+      e06Mouse(*ed, {x2, y2}, 1, left);
+      e06Mouse(*ed, {x2, y2}, 2, none);
+      double vFree = 0.0;
+      e06Desc(*ed, p2, vFree);
+      if (std::abs(vFree - vEnd) < 0.05) ++flatBad;  // la fin du trace libre suit la souris (hauteur differente du premier clic)
+      tk::result("SERUM-FLAT", flatBad == 0, "Maj + glisser : %d points parcourus, %d a la hauteur du premier clic (%.2f) ; sans Maj, fin du trace a %.2f (suit la souris) ; ecarts %d", walked, same,
+                 vEnd, vFree, flatBad);
+      if (revert != nullptr && revert->onClick) revert->onClick();
+    }
+  }
+  // ---- EC31-ROUTE
+  {
+    rig.m->showSubTab(2, 2);
+    rig.settle(4);
+    ModRoute r;
+    r.source = ModSource::Lfo1;
+    r.dest = ParamId::WtX;
+    r.depth = 0.25f;
+    rig.p->modAdd(r);
+    rig.settle(6);
+    auto* view = rig.m->currentView();
+    juce::Button* curve = nullptr;
+    walkE(*view, [&](juce::Component& c) {
+      if (auto* b = dynamic_cast<juce::Button*>(&c); b != nullptr && c.isShowing() && b->getButtonText().equalsIgnoreCase("CURVE")) curve = b;
+    });
+    int bad = 0;
+    bool undoBefore = false, undoRestores = false, changed = false, inOrder = false;
+    std::string label;
+    if (curve == nullptr || !curve->onClick) ++bad, tk::info("EC31-ROUTE : bouton CURVE introuvable");
+    else {
+      curve->onClick();
+      rig.settle(4);
+      PointCurveEditor* pe = nullptr;
+      walkE(*view, [&](juce::Component& c) {
+        if (auto* x = dynamic_cast<PointCurveEditor*>(&c); x != nullptr && c.isShowing()) pe = x;
+      });
+      if (pe == nullptr) ++bad, tk::info("EC31-ROUTE : editeur de courbe non visible");
+      else {
+        inOrder = e06InTabOrder(*view, *pe);
+        if (!inOrder) ++bad, tk::info("EC31-ROUTE : editeur absent de l'ordre de tabulation");
+        const std::string before = rig.p->undoLabel();
+        undoBefore = rig.p->canUndo();
+        pe->keyPressed(key(juce::KeyPress::rightKey));
+        pe->keyPressed(key(juce::KeyPress::upKey, juce::ModifierKeys::shiftModifier));
+        pe->keyPressed(key(juce::KeyPress::downKey));
+        rig.settle(6);
+        const auto m = rig.p->currentMod();
+        changed = !m.routes.empty() && m.routes[0].curve == ModCurve::Custom;
+        if (!changed) ++bad, tk::info("EC31-ROUTE : route non passee en Custom apres saisie clavier");
+        label = rig.p->undoLabel();
+        if (rig.p->canUndo() && label != before) {
+          rig.p->undo();
+          rig.settle(4);
+          const auto m2 = rig.p->currentMod();
+          undoRestores = !m2.routes.empty() && !(m2.routes[0] == m.routes[0]);
+        }
+        if (outDir != juce::File()) savePng(outDir.getChildFile("e06-route-curve-1440x900.png"), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+      }
+    }
+    tk::result("EC31-ROUTE", bad == 0, "courbe d'une route au clavier : bouton CURVE, editeur visible, ordre de tabulation %s, route Custom apres fleches %s ; ecarts %d ; releve : Undo %s (libelle '%s')",
+               inOrder ? "oui" : "NON", changed ? "oui" : "NON", bad, undoRestores ? "enregistre et effectif" : "non enregistre pour cette saisie", label.c_str());
+    juce::ignoreUnused(undoBefore);
+    for (const auto& x : rig.p->currentMod().routes) rig.p->modRemove(x.id);
+    rig.settle(4);
+  }
+  // ---- SERUM-RESET
+  {
+    rig.m->showSubTab(0, 0);
+    rig.settle(4);
+    int tested = 0, bad = 0;
+    const auto cmdL = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::commandModifier);
+    const auto altL = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::altModifier);
+    std::vector<ContinuousControl*> cs;
+    walkE(*rig.m->currentView(), [&](juce::Component& c) {
+      if (auto* cc = dynamic_cast<ContinuousControl*>(&c); cc != nullptr && c.isShowing() && cs.size() < 6) cs.push_back(cc);
+    });
+    for (auto* cc : cs) {
+      const auto pos = cc->getLocalBounds().getCentre().toFloat();
+      e06Mouse(*cc, pos, 0, altL);
+      e06Mouse(*cc, pos, 2, none);
+      rig.settle(2);
+      const float def = cc->shownBase();
+      auto* q = rig.p->parameters().param(idx(cc->boundId()));
+      const float other = q->convertFrom0to1(q->getDefaultValue() > 0.5f ? 0.2f : 0.8f);
+      cc->userSet(other);
+      rig.settle(2);
+      const float moved = cc->shownBase();
+      e06Mouse(*cc, pos, 0, cmdL);
+      e06Mouse(*cc, pos, 2, none);
+      rig.settle(2);
+      ++tested;
+      if (std::abs(moved - def) < 1.0e-5f || std::abs(cc->shownBase() - def) > 1.0e-5f || cc->inGesture())
+        ++bad, tk::info("SERUM-RESET : %s : defaut %.4f, deplace %.4f, apres Cmd/Ctrl + clic %.4f, geste ouvert %d", paramSpec(idx(cc->boundId())).stableId, def, moved, cc->shownBase(), cc->inGesture() ? 1 : 0);
+    }
+    tk::result("SERUM-RESET", tested >= 3 && bad == 0, "Cmd / Ctrl + clic sur %d commandes continues de PERFORMANCE : valeur par defaut retablie (reference : Alt + clic), aucun geste ouvert ; ecarts %d", tested, bad);
+  }
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);
 }

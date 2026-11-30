@@ -796,7 +796,7 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
     showMenu();
     return;
   }
-  if (e.mods.isAltDown()) {
+  if (e.mods.isAltDown() || e.mods.isCommandDown()) {  // R2-E (E-06) : Cmd / Ctrl + clic = défaut (convention Serum), comme Alt + clic
     resetToDefault();
     return;
   }

@@ -463,6 +463,10 @@ class WaveEditor : public juce::Component {
         gen_(nomenclatureText("eng.bank.generate", nomen::kOut, juce::String::fromUTF8("Générer")), tok::wt),
         saveLib_(nomenclatureText("eng.bank.save", nomen::kOut, "Enregistrer .sdwt"), tok::wt), loadLib_(nomenclatureText("eng.bank.load", nomen::kOut, "Charger"), tok::wt) {
     styled(info_, 10.5f, true, tok::textDim);
+    // R2-E (E-06, EC-31) : le dessin se modifie aussi au clavier (même brouillon qu'à la souris, validé par APPLY SHAPE)
+    setWantsKeyboardFocus(true);
+    setTitle("Wave shape drawing");
+    describeSelection();
     wave_.setSliderStyle(juce::Slider::LinearHorizontal);
     wave_.setTextBoxStyle(juce::Slider::TextBoxLeft, false, 48, 18);
     wave_.setTitle("Shape");
@@ -561,16 +565,52 @@ class WaveEditor : public juce::Component {
     g.setColour(tok::textDim);
     g.setFont(uiFont(10.0f));
     g.drawText(juce::String::fromUTF8("draw with the mouse  (shape ") + juce::String(static_cast<int>(wave_.getValue())) + ")", a.reduced(8.0f).toNearestInt(), juce::Justification::topLeft);
+    if (hasKeyboardFocus(false)) {  // E-06 : focus visible, point sélectionné, aide clavier
+      g.setColour(tok::focus);
+      g.drawRoundedRectangle(a.reduced(1.0f), tok::radius, 2.0f);
+      const float x = a.getX() + a.getWidth() * (static_cast<float>(sel_) + 0.5f) / static_cast<float>(kPoints);
+      const float y = a.getCentreY() - 0.45f * a.getHeight() * static_cast<float>(pts_[static_cast<size_t>(sel_)]);
+      g.drawVerticalLine(static_cast<int>(x), a.getY() + 2.0f, a.getBottom() - 2.0f);
+      g.fillEllipse(x - 4.0f, y - 4.0f, 8.0f, 8.0f);
+      g.setColour(tok::textDim);
+      g.drawText(juce::String::fromUTF8("keyboard: arrows select and change · Shift: larger step · Delete: zero"), a.reduced(8.0f).toNearestInt(), juce::Justification::bottomLeft);
+    }
+  }
+  void focusGained(FocusChangeType) override { repaint(); }
+  void focusLost(FocusChangeType) override { repaint(); }
+  int selectedPoint() const { return sel_; }
+  bool keyPressed(const juce::KeyPress& key) override {
+    if (dragging_) return false;  // jamais pendant un glisser à la souris
+    const int code = key.getKeyCode();
+    const auto s = static_cast<size_t>(sel_);
+    if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey) sel_ = juce::jlimit(0, kPoints - 1, sel_ + (code == juce::KeyPress::leftKey ? -1 : 1));
+    else if (code == juce::KeyPress::homeKey) sel_ = 0;
+    else if (code == juce::KeyPress::endKey) sel_ = kPoints - 1;
+    else if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey)
+      pts_[s] = juce::jlimit(-1.0, 1.0, std::round((pts_[s] + (key.getModifiers().isShiftDown() ? 0.10 : 0.01) * (code == juce::KeyPress::upKey ? 1.0 : -1.0)) * 100.0) / 100.0);
+    else if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) pts_[s] = 0.0;
+    else return false;
+    describeSelection();
+    repaint();
+    return true;
   }
   void mouseDown(const juce::MouseEvent& e) override {
+    if (area_.toFloat().contains(e.position)) grabKeyboardFocus();
     last_ = -1;
+    dragging_ = true;
     mouseDrag(e);
+  }
+  void mouseUp(const juce::MouseEvent&) override {
+    dragging_ = false;
+    describeSelection();
   }
   void mouseDrag(const juce::MouseEvent& e) override {
     const auto a = area_.toFloat();
     if (!a.contains(e.position) && last_ < 0) return;
     const int i = juce::jlimit(0, kPoints - 1, static_cast<int>((e.position.x - a.getX()) / a.getWidth() * kPoints));
-    const double v = juce::jlimit(-1.0, 1.0, static_cast<double>((a.getCentreY() - e.position.y) / (0.45f * a.getHeight())));
+    double v = juce::jlimit(-1.0, 1.0, static_cast<double>((a.getCentreY() - e.position.y) / (0.45f * a.getHeight())));
+    if (e.mods.isShiftDown() && last_ >= 0) v = flatV_;  // R2-E (E-06) : Maj + glisser = ligne plate à la hauteur du premier clic (convention Serum)
+    if (last_ < 0) flatV_ = v;
     if (last_ >= 0 && last_ != i) {
       const int s = last_ < i ? 1 : -1;
       for (int k = last_ + s; k != i; k += s) pts_[static_cast<size_t>(k)] = lastV_ + (v - lastV_) * (k - last_) / static_cast<double>(i - last_);
@@ -578,6 +618,7 @@ class WaveEditor : public juce::Component {
     pts_[static_cast<size_t>(i)] = v;
     last_ = i;
     lastV_ = v;
+    sel_ = i;
     repaint();
   }
   void resized() override {
@@ -594,6 +635,11 @@ class WaveEditor : public juce::Component {
   }
 
  private:
+  // point et valeur annoncés (lecteur d'écran) ; même texte lu par le test EC31-BANK
+  void describeSelection() {
+    setDescription("Point " + juce::String(sel_ + 1) + " of " + juce::String(kPoints) + ": value " + juce::String(pts_[static_cast<size_t>(sel_)], 2) +
+                   ". Arrows: select and change. Shift: larger step. Delete: zero. APPLY SHAPE commits the drawing.");
+  }
   void loadWave() {
     orig_.clear();
     if (bank_) {
@@ -602,6 +648,7 @@ class WaveEditor : public juce::Component {
       orig_.assign(raw.begin() + static_cast<std::ptrdiff_t>(w) * WtBank::kLength, raw.begin() + static_cast<std::ptrdiff_t>(w + 1) * WtBank::kLength);
       for (int i = 0; i < kPoints; ++i) pts_[static_cast<size_t>(i)] = orig_[static_cast<size_t>(i * (WtBank::kLength / kPoints))];
     }
+    describeSelection();
     repaint();
   }
   UiContext& ctx_;
@@ -615,8 +662,9 @@ class WaveEditor : public juce::Component {
   std::shared_ptr<const WtBank> bank_;
   std::string bankId_;
   std::vector<BankFileInfo> libFiles_;
-  int libCount_ = -1, last_ = -1;
-  double lastV_ = 0.0;
+  int libCount_ = -1, last_ = -1, sel_ = 0;
+  bool dragging_ = false;
+  double lastV_ = 0.0, flatV_ = 0.0;
   juce::Rectangle<int> area_;
 };
 
