@@ -904,3 +904,50 @@ Migrations (déclarées, règles de F-03-0) : EC31-ROUTE, ENG-EMPTY (message de 
 `e01-ins`, EC31-KB et ROB-ASYNC ouvrent la vue TABLE ; NET-MOCK, NET-COST et NET-COST-R retirés de la barrière et des
 sources ; dénominateurs de couverture republiés pour les trois outils (avant = clôture de R2-E, COV-R1 PASS) ; inventaire
 de télémétrie complété (`modulated`, `sources` lus par l'outil MODULATION ; TEL-INV PASS).
+
+### F-03c — résultats macOS (CI, runs 83 à 85), AddressSanitizer et lecture de GC-01
+
+**Run 83 (`f0851fc`)** : barrière REFUS. FC-WRITE, FC-ID (63 / 64), FC-COLS (0 / 64), FC-FILTER (texte) et FC-PAINT
+(repos : 2 reconstructions, 2 demandes, 2 dessins) en échec, plus AUT-02 (connu). Pour les quatre premiers, causes
+établies : les bascules LOCK étaient cliquées par `Button::triggerClick`, qui passe par la file de messages ; selon le
+minutage, l'état était lu avant le clic et l'annulation suivante défaisait une autre action (défaut de méthode du test,
+déclaré) ; le test clique désormais de façon synchrone, même effet que l'utilisateur (`8267c63`). Le filtre texte de la
+barre de MODULATION atteignait la liste par deux notifications différées ; il reconstruit désormais les deux vues tout
+de suite (`8267c63`, correction du produit). **Erreur de méthode (déclarée)** : FC-PAINT n'a pas été analysé à part au
+run 83 ; il a été attribué aux mêmes causes, à tort (voir le run 85).
+
+**Run 84 (`8267c63`)** : barrière PASS, 244 critères, seul AUT-02 (connu) en échec ; les douze FC-* PASS ; ARCH-G4 et
+R2-B1 verts. Relevé (d) sur la machine virtuelle (information, non jugé) : S64 regroupé 9,52 / 16,32 ms (× 1 / × 2),
+tiroir ouvert 8,65 / 14,62 ms ; dernier dessin lu dans DIAGNOSTICS 2,70 ms (NN-25 reste une réserve acceptée). Captures
+de validation versées (`PB/runs/macos/run84-8267c63/f03c-*.png`). À 960 × 640 avec l'Inspector en bas, la vue de
+MODULATION (300 px au moins) dépassait la place disponible : barre de défilement, ligne d'aide du clavier à moitié
+cachée. Corrigé (`69cc8db`) : 260 px au moins, comme FM et CROSS ; la capture Linux tient sans défilement.
+
+GC-01 du run 84 : **GS-06 ÉCHEC**, 1080 × 700 en dépassement reproductible (rapport 2,29, garanti 1,92). Cause : les
+outils réseau masqués reconstruisaient leur scène à chaque redimensionnement. Correction `5921a47` : un outil masqué
+reconstruit sa scène à son prochain affichage.
+
+**Run 85 (`5921a47`)** : barrière REFUS, un seul écart hors AUT-02 : FC-PAINT (b), repos : 2 reconstructions,
+2 demandes, 1 dessin. Même signature qu'au run 83 et sous AddressSanitizer (run 4, ci-dessous). Cause établie sous
+AddressSanitizer par une trace de pile (instrumentation locale, non versée) : les deux reconstructions viennent de
+`TextEditor::handleCommandMessage` → `onTextChange` du filtre texte de MODULATION, c'est-à-dire des deux saisies
+notifiées de FC-POS (`setText(…, true)` suivi d'une attente fixe de 30 ms). Sur une machine plus lente, l'attente
+finissait avant le traitement : le contrôle « filtre texte » de FC-POS portait sur un filtre pas encore appliqué
+(contrôle vide) et les notifications arrivaient plus tard, dans la fenêtre de repos de FC-PAINT. Le produit n'est pas
+en cause (en usage, une frappe donne une notification et une reconstruction). **Défaut de méthode du test (déclaré)** :
+FA-POS, FB-POS et FC-POS attendent désormais que l'outil ait traité la saisie (son compteur de reconstructions avance ;
+10 s au plus) et échouent sinon (`9d608e1`). Critères inchangés ; barrière Linux PASS sur ce code (244 critères).
+
+GC-01 du run 85 : GS-06 NON CONCLUANT, 1080 × 700 n'est plus en dépassement reproductible (rapport 1,40, garanti 0,98).
+GS-01 NON CONCLUANT : ENG-8 (réserve DB2-14 connue) et **ENG-2 (MODULATION)** : rapport des médianes à 100 % de 1,67,
+1,62 et 1,53 aux runs 83, 84 et 85 (garanti 1,49, 1,00 et 1,26 ; seuil 1,5). Le rendu complet de l'onglet coûte plus
+qu'avec l'ancienne liste vide (à S0, la vue dessine les 33 sources). Aucun dépassement garanti : **point de vigilance**
+tranché par la campagne ciblée de F-03d (plus d'exécutions) ; si le dépassement est établi, le rendu est allégé avant la
+clôture. GS-05 (information, mémoire de l'éditeur) : rapport 1,22 au run 84 puis 1,24 au run 85 (limite d'information
+1,25) ; à remesurer en F-03d avec DB2-14.
+
+**AddressSanitizer (Linux), run 4 (code `8267c63`)** : arrêté par la limite de 6 600 s après 234 des 244 critères (la
+suite complète dépasse désormais 1 h 50 sous AddressSanitizer ; les dernières lignes encore en tampon sont perdues :
+HUD-KEYS, HUD-TITLE, SERUM-FLIP, SERUM-GRID, SERUM-MULTI, DIAG-NOINV, WS-E06, MOUNT-TAB, SD-TYPE, SD-TYPE-K manquent).
+**0 erreur AddressSanitizer** ; FA-* et FB-* PASS ; FC-* PASS sauf FC-PAINT (cause ci-dessus). Sur le code corrigé :
+tests R2-F et fin de suite relancés sous AddressSanitizer (résultats à la section suivante).
