@@ -1,0 +1,4 @@
+disposition;canvas_min_largeur;canvas_min_hauteur;condition
+WIDE;1300;662;pad >= 300, afficheurs WT et FM visibles
+STANDARD;1108;626;pad >= 300, afficheurs WT et FM visibles
+COMPACT;814;552;pad >= 300, moniteur et etats visibles
