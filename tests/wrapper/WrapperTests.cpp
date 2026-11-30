@@ -1087,7 +1087,6 @@ void testR2EHudKeys();
 void testR2ECurveSerum();
 void testR2EDiagnostics();
 void testR2FAsync();
-void testR2FInventory();  // F-01 : plus appelé depuis F-03a (déclaré)
 void testR2F03a();
 void testR2FMockups();
 void testR2FCost();
