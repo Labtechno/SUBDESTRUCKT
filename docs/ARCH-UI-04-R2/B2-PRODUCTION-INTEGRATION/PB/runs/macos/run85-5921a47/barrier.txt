@@ -1,0 +1,4 @@
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT FC-PAINT FAIL (a) DIAGNOSTICS "MODULATION NEURAL: last 2.96 ms, mean 2.96 ms, max 2.96 ms, 1 frames, scale x1.0 (target 2 ms)" ; (b) repos : 2 reconstruction, 2 demande, 1 dessin ; (c) sources publiees en mouvement : donnees changees 30 ticks sur 30, repeint demande 30, sans changement 0 ; (d) releve non juge : S64 regroupe x1 7.76 ms ; S64 regroupe x2 18.52 ms ; S64 tiroir x1 9.64 ms ; S64
+echec connu (documente) : wrapper:AUT-02
+wrapper : 244 criteres (2 FAIL), synthese 'wrapper_tests : 173 controles, 3 echecs, 244 criteres rapportes', code 1
+BARRIERE : REFUS
