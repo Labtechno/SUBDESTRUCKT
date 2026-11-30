@@ -465,6 +465,11 @@ depuis la clôture de R2-E (`bb44e23`), le code de production n'a changé que pa
 fermeture des menus (destructeur) et le peintre R2Network, non branché. À remesurer par la campagne ciblée de F-03d ;
 DB2-14 passe de vigilance à réserve active dans le registre.
 
+CI de production (ARCH-G4, run du commit `c8efbbf`) : **build-test-package et RealtimeSanitizer en succès**. C'est le
+premier passage complet depuis la modification de production de F-00 (`6e50986`) : les runs précédents avaient été
+annulés par l'attente des machines macOS (15 minutes de file), pas par le code. Il couvre F-00, F-00b et le peintre
+R2Network non branché.
+
 ### Amendement (enregistré avant mesure) : mesure du repli de PT-03
 
 Repli de la spécification (§7) : les liaisons sont figées dans une image, redessinées seulement quand la structure, une
