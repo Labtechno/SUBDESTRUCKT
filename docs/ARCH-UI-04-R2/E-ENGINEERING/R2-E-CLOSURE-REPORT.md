@@ -53,9 +53,20 @@ cadre plat définitif. Chaque validation est datée et citée dans `README.md`.
 
 ## 5. État macOS à la clôture
 
-À compléter avec le run de la campagne finale (cinq alternances) sur le code arrêté. Dernier état connu : run 71
-(`cf56822`, deux alternances) : barrière PASS ; GS-01 0 dépassement reproductible ; GS-05 médian ×1,26, garanti ×1,24
-(non concluant, EC-44). DSP FINAL LOCK : `git diff d2d08ac -- source/` vide ; `plugin/` inchangé.
+Code arrêté à `bb44e23` (macOS : run 73, barrière PASS, 207 critères, seul échec connu AUT-02, `known_failures` non
+modifié). Campagne finale à cinq alternances (run 74.2, commit de documentation `ecb9567`, même code ;
+`gc01-campagne-finale-run74.2.txt`) :
+
+| Statut | Résultat |
+|---|---|
+| GS-01 | NON CONCLUANT, **0 dépassement reproductible** (42 séries). Le plus haut : ENG-1@75 (CROSS) médian ×1,55, garanti ×1,04 ; ENG-1@100 ×1,45 ; ENG-8@100 ×1,33 |
+| GS-06 | NON CONCLUANT, 0 dépassement reproductible |
+| GS-05 (mémoire) | médian ×1,22, garanti ×1,09, extrême ×1,27 : non concluant par l'extrême (EC-44) |
+| GS-02 | dans le seuil |
+
+Le run 73 (deux alternances) classait ENG-1@75 en dépassement reproductible (×1,68) ; la campagne à cinq alternances,
+qui fait foi (PERF-FINAL), ne le confirme pas. ENG-1 est passé de ×1,1 (run 56, avant R2-E) à ×1,4–1,7 depuis E-02c et
+E-03 : vigilance, cause non isolée. DSP FINAL LOCK : `git diff d2d08ac -- source/` vide ; `plugin/` inchangé.
 
 ## 6. Réserves portées après la clôture
 
