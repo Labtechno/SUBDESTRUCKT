@@ -22,6 +22,15 @@ namespace sbd::ui {
 
 class NetworkTool;
 
+// Textes validés des routes (référentiel : eng.matrix.add, eng.matrix.remove, eng.matrix.preview, eng.matrix.port).
+// Définis dans EngineeringView.cpp, où sont leurs littéraux inventoriés (M-1, microcopie).
+juce::String netRouteAddText();             // « + ROUTE »
+juce::String netRouteRemoveText();          // « − ROUTE »
+juce::String netPreviewText(bool delayed);  // « OFF · ADD: D » ou « OFF · ADD: I »
+juce::String netPortHeader(int port);       // « WT FREQ », « WT X »…
+juce::String netRouteTip(bool present);     // infobulle des touches de route (retrait ou ajout, transaction validée)
+juce::String netNoRouteText();              // « no route: depth kept, no effect » (profondeur d'une route absente)
+
 // ---------------------------------------------------------------- vue NEURAL
 class NeuralView : public juce::Component {
  public:
@@ -136,7 +145,7 @@ class RouteTableView : public juce::Component {
 // ---------------------------------------------------------------- outil réseau (FM NETWORK en F-03a)
 class NetworkTool : public juce::Component {
  public:
-  enum class Kind { Fm };  // F-03b : Cross ; F-03c : la matrice a son propre outil
+  enum class Kind { Fm, Cross };  // outils 0 et 1 d'ENGINEERING ; la matrice (F-03c) a son propre outil
   NetworkTool(UiContext& c, Kind kind);
   ~NetworkTool() override;
 
@@ -166,7 +175,11 @@ class NetworkTool : public juce::Component {
   bool delayed(int slot) const;  // classe de la route présente, ou classe annoncée si elle était ajoutée
   juce::String classToken(int slot) const;   // « I », « D (T2) », « ADD: I », « ADD: D (T2) » (NN-24)
   juce::String statusToken(int slot) const;  // « ON », « ON · 0 », « FADE », « OFF » (spec §2)
-  juce::String routeName(int slot) const;    // « OP2 → OP1 », « OP1 → FB »
+  juce::String routeName(int slot) const;    // « OP2 → OP1 », « OP1 → FB », « WT → OP1 », « OP2 → WT X »
+  juce::String linkText(int slot) const;     // libellé de liaison (survol, focus) : nom, profondeur, classe, identité
+  std::pair<int, int> endKeys(int slot) const;  // clés des nœuds de départ et d'arrivée dans la scène
+  juce::String nodeTitle(int key) const;
+  Kind kind() const { return kind_; }
   bool belongs(int slot) const;              // emplacement de ce réseau
   std::vector<int> slots() const;            // emplacements du réseau, ordre des emplacements
   bool passesFilters(int slot) const;        // filtre d'état et filtre texte (NN-11)

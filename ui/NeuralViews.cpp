@@ -34,10 +34,12 @@ juce::Rectangle<float> mountContent(juce::Rectangle<int> local, const sbd::r2::H
 
 }  // namespace
 
+static juce::Colour accentOf(NetworkTool::Kind k) { return k == NetworkTool::Kind::Fm ? tok::fm : tok::cross; }
+
 // ============================================================================ vue NEURAL
 NeuralView::NeuralView(NetworkTool& tool) : tool_(tool) {
   setWantsKeyboardFocus(true);
-  setTitle("FM network, NEURAL view");
+  setTitle(tool.kind() == NetworkTool::Kind::Fm ? "FM network, NEURAL view" : "CROSS network, NEURAL view");
   setDescription(hintNeural());
 }
 
@@ -87,7 +89,9 @@ void NeuralView::mouseDown(const juce::MouseEvent& e) {
   }
   const int l = net::hitLink(scene_, e.position, 6.0f);
   if (l >= 0) {
-    tool_.selectSlot(scene_.links[static_cast<size_t>(l)].slot, true);
+    const auto& link = scene_.links[static_cast<size_t>(l)];
+    if (link.slot < 0) tool_.focusNode(scene_.nodes[static_cast<size_t>(link.from)].key);  // faisceau : sa source au focus (dépliage, NN-13)
+    else tool_.selectSlot(link.slot, true);
     return;
   }
   tool_.clearSelection();
@@ -96,7 +100,7 @@ void NeuralView::mouseDown(const juce::MouseEvent& e) {
 void NeuralView::mouseDoubleClick(const juce::MouseEvent& e) {
   if (net::hitNode(scene_, e.position) >= 0) return;
   const int l = net::hitLink(scene_, e.position, 6.0f);
-  if (l < 0) return;
+  if (l < 0 || scene_.links[static_cast<size_t>(l)].slot < 0) return;
   const int slot = scene_.links[static_cast<size_t>(l)].slot;
   tool_.selectSlot(slot, true);
   if (tool_.present(slot)) tool_.editDepth();
@@ -147,7 +151,8 @@ bool NeuralView::keyPressed(const juce::KeyPress& k) {
       if (order[static_cast<size_t>(i)] == sel) pos = i;
     const bool back = k.getModifiers().isShiftDown();
     const int next = pos < 0 ? (back ? n - 1 : 0) : (pos + (back ? n - 1 : 1)) % n;
-    tool_.selectSlot(scene_.links[static_cast<size_t>(order[static_cast<size_t>(next)])].slot, true);
+    const int slot = scene_.links[static_cast<size_t>(order[static_cast<size_t>(next)])].slot;
+    if (slot >= 0) tool_.selectSlot(slot, true);
     return true;
   }
   if (code == juce::KeyPress::returnKey) {
@@ -195,7 +200,7 @@ std::unique_ptr<ContinuousControl> makeDepthControl(UiContext& c, int slot) {
 }
 
 // ============================================================================ carte de focus
-RouteFocusCard::RouteFocusCard(NetworkTool& tool) : tool_(tool), edit_(u8("EDIT DEPTH (Enter)"), tok::fm), route_(u8("+ ROUTE (Enter)"), tok::fm) {
+RouteFocusCard::RouteFocusCard(NetworkTool& tool) : tool_(tool), edit_(u8("EDIT DEPTH (Enter)"), accentOf(tool.kind())), route_(netRouteAddText() + " (Enter)", accentOf(tool.kind())) {
   edit_.setComponentID("action:eng.view.editdepth");
   route_.setComponentID("action:eng.view.route");
   edit_.onClick = [this] { tool_.editDepth(); };
@@ -233,12 +238,11 @@ void RouteFocusCard::update() {
     for (int x : tool_.slots()) (tool_.present(x) ? present : free) += 1;
     if (tool_.focusKey() > 0) {
       const int key = tool_.focusKey();
-      title_ = "NODE  " + juce::String(nodeName(key));
+      title_ = "NODE  " + tool_.nodeTitle(key);
       juce::StringArray in, out;
       int avail = 0;
       for (int x : tool_.slots()) {
-        const auto& i = routeSlotInfo(x);
-        const int a = i.src, b = portNode(i.dst);
+        const auto [a, b] = tool_.endKeys(x);
         if (a != key && b != key) continue;
         if (!tool_.present(x)) {
           ++avail;
@@ -251,7 +255,8 @@ void RouteFocusCard::update() {
       rows_ = {{"IN", list(in)}, {"OUT", list(out)}, {"AVAILABLE", juce::String(avail) + u8(" free slots (dotted when shown)")}, {"KEYS", u8("Tab: links of the node \xc2\xb7 Esc: leave")}};
     } else {
       title_ = "NO SELECTION";
-      rows_ = {{"NODES", u8("OP1 \xc2\xb7 OP2 \xc2\xb7 OP3 \xc2\xb7 OP4 (fixed)")},
+      const bool fm = tool_.kind() == NetworkTool::Kind::Fm;
+      rows_ = {{"NODES", fm ? u8("OP1 \xc2\xb7 OP2 \xc2\xb7 OP3 \xc2\xb7 OP4 (fixed)") : u8("WT ports PHASE \xe2\x80\xa6 CHAR, OUT \xc2\xb7 OP1 \xe2\x80\xa6 OP4, BUS (fixed)")},
                {"ROUTES", juce::String(present) + " present, " + juce::String(free) + " available"},
                {"SELECT", u8("click a node or a link, or arrows")}};
     }
@@ -273,8 +278,9 @@ void RouteFocusCard::update() {
     rows_.push_back({"EFFECTIVE", eff});
     edit_.setVisible(p);
     route_.setVisible(true);
-    route_.setButtonText(p ? u8("\xe2\x88\x92 ROUTE (Delete)") : u8("+ ROUTE (Enter)"));
-    if (depth_ != nullptr) depth_->setInactive(!p, u8("no route: depth kept, no effect"));
+    route_.setButtonText(p ? netRouteRemoveText() + " (Delete)" : netRouteAddText() + " (Enter)");
+    route_.setTooltip(netRouteTip(p));
+    if (depth_ != nullptr) depth_->setInactive(!p, netNoRouteText());
   }
   resized();
   repaint();
@@ -330,7 +336,7 @@ void RouteFocusCard::paint(juce::Graphics& g) {
 
 // ============================================================================ vue TABLE
 RouteRow::RouteRow(NetworkTool& tool, int slot)
-    : tool_(tool), slot_(slot), depth_(makeDepthControl(tool.context(), slot)), action_(u8("+ ROUTE"), tok::fm) {
+    : tool_(tool), slot_(slot), depth_(makeDepthControl(tool.context(), slot)), action_(netRouteAddText(), accentOf(tool.kind())) {
   action_.setComponentID("action:eng.view.row.route");
   action_.onClick = [this] {
     tool_.selectSlot(slot_);
@@ -349,9 +355,10 @@ void RouteRow::update() {
   status_ = tool_.statusToken(slot_);
   id_ = present_ ? "#" + juce::String(static_cast<int>(tool_.routeId(slot_))) : u8("\xe2\x80\x94");
   selected_ = tool_.selectedSlot() == slot_;
-  action_.setButtonText(present_ ? u8("\xe2\x88\x92 ROUTE") : u8("+ ROUTE"));
+  action_.setButtonText(present_ ? netRouteRemoveText() : netRouteAddText());
+  action_.setTooltip(netRouteTip(present_));
   action_.setTitle((present_ ? u8("Remove the route ") : u8("Add the route ")) + route_);
-  depth_->setInactive(!present_, u8("no route: depth kept, no effect"));
+  depth_->setInactive(!present_, netNoRouteText());
   repaint();
 }
 
@@ -369,9 +376,9 @@ void RouteRow::resized() {
 void RouteRow::paint(juce::Graphics& g) {
   const auto r = getLocalBounds().toFloat();
   if (selected_) {
-    g.setColour(tok::fm.withAlpha(0.12f));
+    g.setColour(accentOf(tool_.kind()).withAlpha(0.12f));
     g.fillRoundedRectangle(r.reduced(1.0f), tok::radiusSmall);
-    g.setColour(tok::fm.withAlpha(0.7f));
+    g.setColour(accentOf(tool_.kind()).withAlpha(0.7f));
     g.drawRoundedRectangle(r.reduced(1.5f), tok::radiusSmall, 1.0f);
   }
   g.setColour(tok::glassEdge.withAlpha(0.5f));
@@ -491,9 +498,9 @@ void RouteTableView::paint(juce::Graphics& g) {
 NetworkTool::NetworkTool(UiContext& c, Kind kind)
     : ctx_(c),
       kind_(kind),
-      viewTabs_(tok::fm),
-      stateTabs_(tok::fm),
-      avail_(u8("SHOW AVAILABLE"), tok::fm),
+      viewTabs_(accentOf(kind)),
+      stateTabs_(accentOf(kind)),
+      avail_(u8("SHOW AVAILABLE"), accentOf(kind)),
       neural_(*this),
       card_(*this),
       table_(*this) {
@@ -525,8 +532,8 @@ NetworkTool::NetworkTool(UiContext& c, Kind kind)
   }
   counter_.setJustificationType(juce::Justification::centredRight);
   sbd::r2::HudMount m;
-  m.domain = sbd::r2::Domain::Fm;
-  m.title = u8("FM NETWORK  \xc2\xb7  NEURAL");
+  m.domain = kind == Kind::Fm ? sbd::r2::Domain::Fm : sbd::r2::Domain::Cross;
+  m.title = kind == Kind::Fm ? u8("FM NETWORK  \xc2\xb7  NEURAL") : u8("CROSS NETWORK  \xc2\xb7  NEURAL");
   m.source = "compiled routes (Topology) + depth parameters; inner trace = Effective (engine, when published)";
   m.natures = {sbd::r2::HudNature::State, sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
   m.flat = true;
@@ -536,7 +543,7 @@ NetworkTool::NetworkTool(UiContext& c, Kind kind)
   readData(data_);
   hasData_ = true;
   lastInspected_ = ctx_.inspected;
-  setView(ctx_.netView[0]);
+  setView(ctx_.netView[static_cast<size_t>(toolIndex())]);
 }
 
 NetworkTool::~NetworkTool() = default;
@@ -554,7 +561,23 @@ void NetworkTool::setView(int v) {
   if (view_ == 1) table_.scrollToSlot(slot_);
 }
 
-bool NetworkTool::belongs(int slot) const { return slot >= 0 && slot < kMaxRoutes && routeSlotInfo(slot).kind == RouteKind::Internal; }
+bool NetworkTool::belongs(int slot) const {
+  if (slot < 0 || slot >= kMaxRoutes) return false;
+  return (routeSlotInfo(slot).kind == RouteKind::Internal) == (kind_ == Kind::Fm);
+}
+
+std::pair<int, int> NetworkTool::endKeys(int slot) const {
+  const auto& i = routeSlotInfo(slot);
+  if (kind_ == Kind::Fm) return {i.src, portNode(i.dst)};
+  if (i.kind == RouteKind::CrossForward) return {120, i.dst};  // sortie de WT -> opérateur
+  return {i.src, 100 + i.dst};                                  // opérateur ou BUS -> port de WT
+}
+
+juce::String NetworkTool::nodeTitle(int key) const {
+  if (key == 120) return "WT OUT";
+  if (key >= 100) return netPortHeader(key - 100);
+  return nodeName(key);
+}
 
 std::vector<int> NetworkTool::slots() const {
   std::vector<int> v;
@@ -591,7 +614,7 @@ juce::String NetworkTool::classToken(int slot) const {
 }
 
 juce::String NetworkTool::statusToken(int slot) const {
-  if (!present(slot)) return "OFF";
+  if (!present(slot)) return netPreviewText(delayed(slot));  // texte validé « OFF · ADD: D » (spec §2)
   if (data_.gain && (*data_.gain)[static_cast<size_t>(slot)] < 0.999f) return "FADE";
   if (std::fabs(data_.base[static_cast<size_t>(slot)]) < 0.005f) return u8("ON \xc2\xb7 0");
   return "ON";
@@ -599,14 +622,27 @@ juce::String NetworkTool::statusToken(int slot) const {
 
 juce::String NetworkTool::routeName(int slot) const {
   const auto& i = routeSlotInfo(slot);
+  if (kind_ == Kind::Cross)
+    return juce::String(nodeName(i.src)) + u8(" \xe2\x86\x92 ") + (i.kind == RouteKind::CrossReverse ? netPortHeader(i.dst) : juce::String(portName(i.dst)));
   const bool self = i.src == portNode(i.dst);
   return juce::String(nodeName(i.src)) + u8(" \xe2\x86\x92 ") + (self ? juce::String("FB") : juce::String(portName(i.dst)));
+}
+
+juce::String NetworkTool::linkText(int slot) const {
+  const auto& spec = paramSpec(routeSlotInfo(slot).depthParam);
+  const juce::String dot = u8(" \xc2\xb7 ");
+  if (!present(slot)) return routeName(slot) + dot + statusToken(slot);
+  const float v = data_.base[static_cast<size_t>(slot)];
+  const juce::String val = spec.minValue < 0.0f ? (v < 0.0f ? u8("\xe2\x88\x92") : juce::String("+")) + juce::String(std::fabs(v), 2) : juce::String(v, 2);
+  return routeName(slot) + dot + val + (spec.unit[0] != 0 ? " " + juce::String(spec.unit) : juce::String()) + dot + classToken(slot) + dot + "#" +
+         juce::String(static_cast<int>(routeId(slot)));
 }
 
 bool NetworkTool::passesFilters(int slot) const {
   const auto& i = routeSlotInfo(slot);
   const juce::String f = filter_.getText().trim().toLowerCase();
-  if (f.isNotEmpty() && !(juce::String(nodeName(i.src)) + " " + nodeName(portNode(i.dst))).toLowerCase().contains(f)) return false;
+  const juce::String names = kind_ == Kind::Fm ? juce::String(nodeName(i.src)) + " " + nodeName(portNode(i.dst)) : juce::String(nodeName(i.src)) + " " + portName(i.dst);  // même règle que la scène
+  if (f.isNotEmpty() && !names.toLowerCase().contains(f)) return false;
   const bool p = present(slot);
   switch (stateFilter_) {
     case 1: return p;
@@ -658,8 +694,8 @@ void NetworkTool::tick() {
     for (int s : slots())
       if (routeSlotInfo(s).depthParam == ctx_.inspected) {
         if (s != slot_) {
-          const auto& i = routeSlotInfo(s);
-          if (!(focusKey_ == i.src || focusKey_ == portNode(i.dst))) focusKey_ = i.src;
+          const auto [a, b] = endKeys(s);
+          if (!(focusKey_ == a || focusKey_ == b)) focusKey_ = a;
           slot_ = s;
           rebuild();
           if (view_ == 1) table_.scrollToSlot(s);
@@ -686,10 +722,12 @@ void NetworkTool::rebuild() {
   v.showAvailable = showAvail_;
   v.stateFilter = stateFilter_;
   v.filter = filter_.getText().trim();
-  auto s = net::fmScene(neural_.sceneArea(), data_, v);
+  auto s = kind_ == Kind::Fm ? net::fmScene(neural_.sceneArea(), data_, v) : net::crossScene(neural_.sceneArea(), data_, v);
   s.hoverLink = -1;
-  for (size_t k = 0; k < s.links.size(); ++k)
+  for (size_t k = 0; k < s.links.size(); ++k) {
+    if (s.links[k].slot >= 0) s.links[k].text = linkText(s.links[k].slot);  // textes validés, mêmes noms que la TABLE et la carte
     if (hover_ >= 0 && s.links[k].slot == hover_) s.hoverLink = static_cast<int>(k);
+  }
   neural_.setScene(std::move(s));
   card_.update();
   table_.update();
@@ -699,8 +737,9 @@ void NetworkTool::rebuild() {
       ++fm;
       d2 += delayed(x) ? 1 : 0;
     }
-  counter_.setText("FM " + juce::String(fm) + " / " + juce::String(static_cast<int>(slots().size())) + u8(" routes \xc2\xb7 ") + juce::String(d2) + u8(" D (T2) \xc2\xb7 all networks ") +
-                       juce::String(static_cast<int>(data_.routes.size())) + " / " + juce::String(kMaxRoutes),
+  counter_.setText(juce::String(kind_ == Kind::Fm ? "FM " : "CROSS ") + juce::String(fm) + " / " + juce::String(static_cast<int>(slots().size())) + u8(" routes \xc2\xb7 ") +
+                       juce::String(d2) + u8(" D (T2) \xc2\xb7 all networks ") + juce::String(static_cast<int>(data_.routes.size())) + " / " + juce::String(kMaxRoutes) +
+                       (neural_.scene().bundled ? u8(" \xc2\xb7 bundled above 24") : juce::String()),
                    juce::dontSendNotification);
 }
 
@@ -711,8 +750,8 @@ void NetworkTool::syncInspector() {
 
 void NetworkTool::selectSlot(int slot, bool keepNode) {
   if (!belongs(slot)) return;
-  const auto& i = routeSlotInfo(slot);
-  if (!(keepNode && (focusKey_ == i.src || focusKey_ == portNode(i.dst)))) focusKey_ = i.src;
+  const auto [a, b] = endKeys(slot);
+  if (!(keepNode && (focusKey_ == a || focusKey_ == b))) focusKey_ = a;
   slot_ = slot;
   syncInspector();
   rebuild();
@@ -753,7 +792,8 @@ void NetworkTool::addRoute(int slot) {
   readData(data_);
   signature_ = signatureOf(data_);
   slot_ = slot;
-  if (!(focusKey_ == i.src || focusKey_ == portNode(i.dst))) focusKey_ = i.src;
+  const auto [a, b] = endKeys(slot);
+  if (!(focusKey_ == a || focusKey_ == b)) focusKey_ = a;
   syncInspector();
   rebuild();
 }

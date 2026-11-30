@@ -19,14 +19,6 @@ juce::Label& styled(juce::Label& l, float h = 10.5f, bool numeric = true, juce::
   return l;
 }
 
-bool classifyPreview(const std::vector<Route>& routes, int src, int dst) {
-  RouteTable t;
-  std::uint32_t next = 1;
-  for (const auto& r : routes) next = std::max(next, r.id + 1);
-  std::string err;
-  t.assign(routes, next, err);
-  return t.classify(src, dst) == CausalClass::Delayed;
-}
 
 // aperçu d'une route absente (eng.matrix.preview, validé : « OFF · ADD: D ») : classe causale si la route est ajoutée
 juce::String previewText(bool delayed) {
@@ -34,7 +26,6 @@ juce::String previewText(bool delayed) {
   return delayed ? l : l.upToLastOccurrenceOf(" ", true, false) + "I";
 }
 
-// ================================================================ cellule de réseau (route spécialisée)
 // R2-E (E-05, WS-E05) : message d'aide d'une liste vide. Texte accessible (Label), centré dans la zone de liste, masqué
 // dès que la liste a un élément. Le cadre de la liste est peint par le parent (frameList).
 inline void styleEmptyHint(juce::Label& l, const juce::String& text) {
@@ -89,65 +80,6 @@ inline void flowRow(juce::Rectangle<int>& area, std::initializer_list<std::pair<
   area.removeFromTop(y + rowH);
 }
 
-class NetCell : public juce::Component {
- public:
-  NetCell(UiContext& c, int slot) : ctx_(c), slot_(slot), depth_(c, routeSlotInfo(slot).depthParam, Form::Rotary, Density::Micro), toggle_("+", tok::cross) {
-    const auto& info = routeSlotInfo(slot);
-    depth_.setCaption(juce::String(nodeName(info.src)) + juce::String::fromUTF8("›") + (info.src == info.dst ? juce::String("self") : juce::String(portName(info.dst))));
-    toggle_.onClick = [this] {
-      const auto& i = routeSlotInfo(slot_);
-      if (found_) ctx_.proc.applyTopology({RouteTable::Op::remove(foundId_)});
-      else ctx_.proc.applyTopology({RouteTable::Op::add(i.src, i.dst)});
-    };
-    addAndMakeVisible(depth_);
-    addAndMakeVisible(toggle_);
-  }
-  void refresh(const std::vector<Route>& routes) {
-    const auto& info = routeSlotInfo(slot_);
-    const Route* f = nullptr;
-    for (const auto& r : routes)
-      if (r.src == info.src && r.dst == info.dst) f = &r;
-    found_ = f != nullptr;
-    foundId_ = f ? f->id : 0;
-    const auto& t = ctx_.proc.telemetry();
-    juce::String s;
-    if (f) s << (f->cls == CausalClass::Delayed ? "D (T2)" : "I") << "  id " << static_cast<int>(f->id) << "\neff " << juce::String(t.effectiveDepth[static_cast<size_t>(slot_)].load(), 2);
-    else s << previewText(classifyPreview(routes, info.src, info.dst));
-    if (s != text_) {
-      text_ = s;
-      repaint();
-    }
-    toggle_.setButtonText(found_ ? nomenclatureText("eng.matrix.remove", nomen::kOut, juce::String::fromUTF8("− route")) : nomenclatureText("eng.matrix.add", nomen::kOut, "+ route"));
-    toggle_.setTooltip(found_ ? juce::String::fromUTF8("Remove the route (committed transaction, Undo)") : juce::String::fromUTF8("Add the route (B-T2 causal class computed, Undo)"));
-    depth_.setInactive(!found_, juce::String::fromUTF8("no route: depth kept, no effect"));
-  }
-  void resized() override {
-    auto r = getLocalBounds();
-    toggle_.setBounds(r.removeFromBottom(24).reduced(1, 0));  // R2-E (E-04) : 24 px, hauteur du rendu R1
-    r.removeFromBottom(22);
-    depth_.setBounds(r);
-  }
-  void paint(juce::Graphics& g) override {
-    auto r = getLocalBounds().toFloat();
-    g.setColour(found_ ? tok::cross.withAlpha(0.08f) : tok::carbon.withAlpha(0.4f));
-    g.fillRoundedRectangle(r, tok::radiusSmall);
-    g.setColour(found_ ? tok::cross.withAlpha(0.5f) : tok::glassEdge);
-    g.drawRoundedRectangle(r.reduced(0.5f), tok::radiusSmall, 1.0f);
-    g.setFont(numFont(9.5f));
-    g.setColour(found_ ? tok::text : tok::textMute);
-    g.drawFittedText(text_, r.withTrimmedBottom(24.0f).removeFromBottom(22.0f).toNearestInt(), juce::Justification::centred, 2, 1.0f);
-  }
-
- private:
-  UiContext& ctx_;
-  int slot_;
-  ContinuousControl depth_;
-  ActionCell toggle_;
-  bool found_ = false;
-  std::uint32_t foundId_ = 0;
-  juce::String text_;
-};
-
 // en-tête de colonne R1 (eng.matrix.port, P1 : « › WT.FREQ » -> « WT FREQ ») : format appliqué à toute la rangée des ports
 // (nom du port sans chevron, point -> espace), l'entrée du référentiel désignant l'en-tête de colonne
 juce::String portHeader(int port) {
@@ -155,65 +87,6 @@ juce::String portHeader(int port) {
   if (name == "WT.FREQ") return nomenclatureText("eng.matrix.port", nomen::kOut, juce::String::fromUTF8("› WT.FREQ"));
   return name.replaceCharacter('.', ' ');
 }
-
-class NetGrid : public juce::Component {
- public:
-  // lignes = sources ; colonnes = ports destination ; cellule vide si la paire n'est pas un slot autorisé
-  NetGrid(UiContext& c, std::vector<int> srcs, std::vector<int> ports, bool internal) : srcs_(std::move(srcs)), ports_(std::move(ports)) {
-    for (int s : srcs_)
-      for (int p : ports_) {
-        const int slot = routeSlot(s, p);
-        const bool ok = slot >= 0 && (internal ? routeSlotInfo(slot).kind == RouteKind::Internal : routeSlotInfo(slot).kind != RouteKind::Internal);
-        cells_.push_back(ok ? std::make_unique<NetCell>(c, slot) : nullptr);
-        if (cells_.back()) addAndMakeVisible(*cells_.back());
-      }
-  }
-  void refresh(const std::vector<Route>& routes) {
-    for (auto& c : cells_)
-      if (c) c->refresh(routes);
-  }
-  int cellW() const { return 96; }  // E-04 : largeur que demande le bouton de route au rendu R1 (84 avant)
-  int cellH() const { return tok::nexusMicro.h + 50; }
-  // R2-E (E-03) : quand les colonnes ne tiennent pas dans `w`, la grille se replie en bandes (mêmes lignes de sources,
-  // colonnes suivantes en dessous, en-têtes répétés) : aucun défilement horizontal, sens de lecture inchangé
-  void setMaxWidth(int w) {
-    const int per = juce::jlimit(1, std::max(1, static_cast<int>(ports_.size())), (w - 58) / (cellW() + 4));
-    if (per == perBand_) return;
-    perBand_ = per;
-    resized();
-    repaint();
-  }
-  int perBand() const { return perBand_ > 0 ? perBand_ : std::max(1, static_cast<int>(ports_.size())); }
-  int bands() const { return (static_cast<int>(ports_.size()) + perBand() - 1) / perBand(); }
-  int bandH() const { return 20 + static_cast<int>(srcs_.size()) * (cellH() + 4); }
-  juce::Point<int> preferred() const { return {58 + std::min(static_cast<int>(ports_.size()), perBand()) * (cellW() + 4), bands() * bandH() + (bands() - 1) * 8}; }
-  juce::Rectangle<int> cellBox(size_t i, size_t j) const {
-    const int b = static_cast<int>(j) / perBand(), col = static_cast<int>(j) % perBand();
-    return {58 + col * (cellW() + 4), b * (bandH() + 8) + 20 + static_cast<int>(i) * (cellH() + 4), cellW(), cellH()};
-  }
-  void resized() override {
-    size_t k = 0;
-    for (size_t i = 0; i < srcs_.size(); ++i)
-      for (size_t j = 0; j < ports_.size(); ++j, ++k)
-        if (cells_[k]) cells_[k]->setBounds(cellBox(i, j));
-  }
-  void paint(juce::Graphics& g) override {
-    g.setFont(uiFont(tok::fontLabel, true));
-    g.setColour(tok::textDim);
-    for (size_t j = 0; j < ports_.size(); ++j) {
-      const auto c = cellBox(0, j);
-      g.drawText(portHeader(ports_[j]), c.getX(), c.getY() - 20, cellW(), 18, juce::Justification::centred, false);
-    }
-    for (int b = 0; b < bands(); ++b)
-      for (size_t i = 0; i < srcs_.size(); ++i)
-        g.drawText(nodeName(srcs_[i]), 0, b * (bandH() + 8) + 20 + static_cast<int>(i) * (cellH() + 4), 54, cellH(), juce::Justification::centredLeft, false);
-  }
-
- private:
-  int perBand_ = 0;
-  std::vector<int> srcs_, ports_;
-  std::vector<std::unique_ptr<NetCell>> cells_;
-};
 
 // ================================================================ matrice de modulation globale (64 liens)
 class ModRow : public juce::Component {
@@ -675,9 +548,8 @@ class EngineeringView : public SpaceView {
       : SpaceView(c),
         groups_(tok::cross),
         tabs_(tok::cross),
-        crossFwd_(c, {kNodeWT}, {kNodeOP1, kNodeOP2, kNodeOP3, kNodeOP4}, false),
-        crossRev_(c, {kNodeOP1, kNodeOP2, kNodeOP3, kNodeOP4, kNodeBUS}, revPorts(), false),
         fmTool_(c, NetworkTool::Kind::Fm),
+        crossTool_(c, NetworkTool::Kind::Cross),
         modPage_(c),
         waveEd_(c),
         voice_(c, Density::S),
@@ -724,9 +596,8 @@ class EngineeringView : public SpaceView {
     netInfo_.setText(juce::String::fromUTF8("Sticky B-T2 causal class (read-only): I = Immediate, D = Delayed (T2). Add/remove = committed transaction outside RT (Undo). "
                                             "A depth without a route is kept, with no effect."),
                      juce::dontSendNotification);
-    crossContent_.addAndMakeVisible(crossFwd_);
-    crossContent_.addAndMakeVisible(crossRev_);
-    crossVp_.setViewedComponent(&crossContent_, false);
+    // R2-F (F-03b) : la ligne B-T2 n'est plus affichée dans les outils réseau (la carte de focus porte la classe sticky) ;
+    // son texte reste ici (inventaire M-1)
     // banques
     for (int cl : {256, 512, 1024, 2048, 4096}) cycle_.addItem("cycle " + juce::String(cl), cl);
     cycle_.setSelectedId(2048);
@@ -834,7 +705,7 @@ class EngineeringView : public SpaceView {
       capClear_[k] = std::make_unique<ActionCell>(clear + " " + sn[k], tok::text);
       capClear_[k]->onClick = [this, k] { ctx_.proc.clearCapture(k); };
     }
-    std::vector<juce::Component*> all{&fmTool_, &netInfo_, &crossVp_, &modPage_, &waveEd_, &cycle_, &import_, &export_, &banks_, &voice_, &presets_, &load_, &fav_,
+    std::vector<juce::Component*> all{&fmTool_, &netInfo_, &crossTool_, &modPage_, &waveEd_, &cycle_, &import_, &export_, &banks_, &voice_, &presets_, &load_, &fav_,
                                       &saveName_, &saveTags_, &save_, &restore_, &state_, &profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_,
                                       &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_, &learnSel_, &learnCancel_, &learnInfo_, &learnVp_, &diag_, &diagHud_, &caps_, &capNow_};
     for (auto& f : fam_) all.push_back(&f);
@@ -848,12 +719,6 @@ class EngineeringView : public SpaceView {
     }
     refreshPresets();
     showTab(0);
-  }
-  static std::vector<int> revPorts() {
-    std::vector<int> v;
-    for (int s = 0; s < kMaxRoutes; ++s)
-      if (routeSlotInfo(s).kind == RouteKind::CrossReverse && std::find(v.begin(), v.end(), routeSlotInfo(s).dst) == v.end()) v.push_back(routeSlotInfo(s).dst);
-    return v;
   }
   int numTabs() const override { return 10; }
   juce::String tabName(int k) const override {
@@ -882,6 +747,7 @@ class EngineeringView : public SpaceView {
     const bool narrow = w < 900;
     int body = 300 - head;
     if (tab_ == 0) body = std::max(body, fmTool_.minimumHeight(w));  // R2-F (F-03a) : barre, vue (260 au moins), aide clavier
+    if (tab_ == 1) body = std::max(body, crossTool_.minimumHeight(w));  // R2-F (F-03b)
     if (tab_ == 3) {  // BANK LAB : rangée de banque, éditeur (info, rangée, zone de dessin 150, rangées du bas), liste des banques
       const int ew = narrow ? w - 4 : w * 58 / 100 - 4;
       body = 32 * flowRows(w, {130, 150, 150}) + 4 + 18 + 30 * flowRows(ew, {260, 150, 100}) + 150 + 32 * (flowRows(ew, {150, 90, 150, 150, 108}) + flowRows(ew, {180, 140, 220, 90})) +
@@ -895,16 +761,18 @@ class EngineeringView : public SpaceView {
     return std::max(300, head + body);
   }
   // R2-F (F-03a, NN-20, NN-23) : NEURAL et TABLE sont les sous-contextes 0 et 1 de FM NETWORK (noms du référentiel)
-  int numSubContexts(int tab) const override { return tab == 0 ? 2 : 1; }
+  int numSubContexts(int tab) const override { return tab <= 1 ? 2 : 1; }
   juce::String subContextName(int tab, int sub) const override {
-    if (tab != 0) return {};
+    if (tab > 1) return {};
     return sub == 0 ? nomenclatureText("eng.view.neural", nomen::kTitle, "NEURAL") : nomenclatureText("eng.view.table", nomen::kTitle, "TABLE");
   }
   void showSubContext(int tab, int sub) override {
     if (tab == 0) fmTool_.setView(sub);
+    if (tab == 1) crossTool_.setView(sub);
     if (tab == 5 && sub == 1) saveName_.grabKeyboardFocus();  // WS-E03 : SAVE… place le focus sur le champ de nom
   }
   NetworkTool& fmTool() { return fmTool_; }
+  NetworkTool& crossTool() { return crossTool_; }
   void showTab(int k) override {
     tab_ = juce::jlimit(0, 9, k);
     const int g = kGroupOf[tab_];
@@ -922,8 +790,8 @@ class EngineeringView : public SpaceView {
       for (auto* x : l) x->setVisible(v);
     };
     vis({&fmTool_}, tab_ == 0);
-    vis({&crossVp_}, tab_ == 1);
-    netInfo_.setVisible(tab_ == 1);
+    vis({&crossTool_}, tab_ == 1);
+    netInfo_.setVisible(false);
     vis({&modPage_}, tab_ == 2);
     vis({&waveEd_, &cycle_, &import_, &export_, &banks_}, tab_ == 3);
     vis({&voice_}, tab_ == 4);
@@ -970,11 +838,7 @@ class EngineeringView : public SpaceView {
   }
   void tick() override {
     if (tab_ == 0) fmTool_.tick();
-    if (tab_ == 1) {
-      const auto routes = ctx_.proc.currentRoutes();
-      crossFwd_.refresh(routes);
-      crossRev_.refresh(routes);
-    }
+    if (tab_ == 1) crossTool_.tick();
     if (tab_ == 2) modPage_.rebuild(false);
     if (tab_ == 3) {
       juce::String t = juce::String::fromUTF8("BANKS (immutable, shared, copy-on-write)\n\n");
@@ -1172,18 +1036,7 @@ class EngineeringView : public SpaceView {
     r.removeFromTop(tok::gap);
     const bool narrow = r.getWidth() < 900;
     fmTool_.setBounds(r);  // R2-F (F-03a) : FM NETWORK (barre, NEURAL ou TABLE, aide clavier)
-    {  // Cross network
-      auto a = r;
-      a.removeFromTop(30);
-      if (tab_ == 1) netInfo_.setBounds(juce::Rectangle<int>(r).removeFromTop(30).reduced(6, 0));
-      crossVp_.setBounds(a);
-      crossFwd_.setMaxWidth(a.getWidth() - crossVp_.getScrollBarThickness() - 2);
-      crossRev_.setMaxWidth(a.getWidth() - crossVp_.getScrollBarThickness() - 2);
-      const auto f = crossFwd_.preferred(), v = crossRev_.preferred();
-      crossFwd_.setBounds(0, 0, f.x, f.y);
-      crossRev_.setBounds(0, f.y + 12, v.x, v.y);
-      crossContent_.setSize(std::max(f.x, v.x), f.y + 12 + v.y);
-    }
+    crossTool_.setBounds(r);  // R2-F (F-03b) : CROSS NETWORK (barre, NEURAL ou TABLE, aide clavier)
     modPage_.setBounds(r);
     {  // banques
       auto a = r;
@@ -1250,10 +1103,8 @@ class EngineeringView : public SpaceView {
   int toolsWidth_ = 0;                             // plus grande largeur R1 de la rangée d'outils, tous groupes (disposition stable)
   juce::ComboBox topo_;
   juce::Label netInfo_;
-  NetGrid crossFwd_, crossRev_;
-  juce::Viewport crossVp_;
-  juce::Component crossContent_;
-  NetworkTool fmTool_;  // R2-F (F-03a) : remplace la grille de 16 cellules et le graphe (le moniteur de PERFORMANCE garde le sien)
+  NetworkTool fmTool_;     // R2-F (F-03a) : remplace la grille de 16 cellules et le graphe (le moniteur de PERFORMANCE garde le sien)
+  NetworkTool crossTool_;  // R2-F (F-03b) : remplace les deux grilles de cellules de CROSS
   ModMatrixPage modPage_;
   WaveEditor waveEd_;
   juce::ComboBox cycle_;
@@ -1285,6 +1136,16 @@ class EngineeringView : public SpaceView {
 };
 
 }  // namespace
+
+// R2-F (F-03b) : textes validés des routes pour les outils réseau (NeuralViews.cpp) ; littéraux inventoriés gardés ici
+juce::String netRouteAddText() { return nomenclatureText("eng.matrix.add", nomen::kOut, "+ route"); }
+juce::String netRouteRemoveText() { return nomenclatureText("eng.matrix.remove", nomen::kOut, juce::String::fromUTF8("− route")); }
+juce::String netPreviewText(bool delayed) { return previewText(delayed); }
+juce::String netPortHeader(int port) { return portHeader(port); }
+juce::String netRouteTip(bool present) {
+  return present ? juce::String::fromUTF8("Remove the route (committed transaction, Undo)") : juce::String::fromUTF8("Add the route (B-T2 causal class computed, Undo)");
+}
+juce::String netNoRouteText() { return juce::String::fromUTF8("no route: depth kept, no effect"); }
 
 std::unique_ptr<SpaceView> makeEngineeringView(UiContext& c) { return std::make_unique<EngineeringView>(c); }
 

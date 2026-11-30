@@ -409,3 +409,16 @@ wrapper FA-GHOST
 wrapper FA-LABELS
 wrapper FA-FADE
 wrapper FA-PAINT
+wrapper FB-SWITCH
+wrapper FB-POS
+wrapper FB-KEYS
+wrapper FB-SYNC
+wrapper FB-WRITE
+wrapper FB-ID
+wrapper FB-COLS
+wrapper FB-GHOST
+wrapper FB-LABELS
+wrapper FB-FADE
+wrapper FB-BUNDLE
+wrapper FB-STATES
+wrapper FB-PAINT

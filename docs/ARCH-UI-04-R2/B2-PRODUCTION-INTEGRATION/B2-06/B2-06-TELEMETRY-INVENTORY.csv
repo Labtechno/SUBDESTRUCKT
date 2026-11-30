@@ -10,7 +10,6 @@ EngineeringView.cpp;cpuLoad;T-21;A;ENGINEERING › Diagnostics (CPU);% of block 
 EngineeringView.cpp;delayInteger;T-02;A;ENGINEERING › Diagnostics (T2);engine telemetry;état;
 EngineeringView.cpp;delaySamples;T-02;A;ENGINEERING › Diagnostics (T2);engine telemetry;état;
 EngineeringView.cpp;droppedEvents;T-20;A;ENGINEERING › Diagnostics (compteur);engine telemetry (cumulative counters);état;
-EngineeringView.cpp;effectiveDepth;T-13;A;ENGINEERING › CROSS (cellule de route, texte eff) ; FM depuis R2-F : NeuralViews.cpp;eff (profondeur effective du moteur);état;profondeur, pas niveau de signal
 EngineeringView.cpp;elpHits;T-20;A;ENGINEERING › Diagnostics (compteur);engine telemetry (cumulative counters);état;
 EngineeringView.cpp;engineRate;T-01;A;ENGINEERING › Diagnostics (Fs);engine telemetry;état;« not prepared » si 0 (B2-06)
 EngineeringView.cpp;hostRate;T-01;A;ENGINEERING › Diagnostics (Fs);engine telemetry;état;« not prepared » si 0 (B2-06)
@@ -32,8 +31,8 @@ MainEditor.cpp;modulated;T-11;A;Inspector (Effective ou « not modulated »);Eff
 MainEditor.cpp;offline;T-14;A;Barre (état d'autonomie : RENDER);engine telemetry (infobulle de l'afficheur);état;ajout R2-C (C-04)
 MainEditor.cpp;peakL;T-17;A;Barre (crête OUT) et Inspector OUT GAIN (measure peak);"final output (infobulle de la barre ; « final output » dans l'Inspector)";mesure;NO DATA sans bloc traité (B2-06)
 MainEditor.cpp;peakR;T-17;A;Barre (crête OUT) et Inspector OUT GAIN (measure peak);final output;mesure;NO DATA sans bloc traité (B2-06)
-Monitors.cpp;edgeGain;T-15;A;Moniteur RÉSEAU (PERFORMANCE) ; ENGINEERING › FM depuis R2-F : NeuralViews.cpp;actual compiled graph;état;opacité des arêtes
-Monitors.cpp;effectiveDepth;T-13;A;Moniteur RÉSEAU (PERFORMANCE) ; ENGINEERING › FM depuis R2-F : NeuralViews.cpp;actual compiled graph;état;"épaisseur des arêtes ; profondeur, pas niveau"
+Monitors.cpp;edgeGain;T-15;A;Moniteur RÉSEAU (PERFORMANCE) ; ENGINEERING › FM et CROSS depuis R2-F : NeuralViews.cpp;actual compiled graph;état;opacité des arêtes
+Monitors.cpp;effectiveDepth;T-13;A;Moniteur RÉSEAU (PERFORMANCE) ; ENGINEERING › FM et CROSS depuis R2-F : NeuralViews.cpp;actual compiled graph;état;"épaisseur des arêtes ; profondeur, pas niveau"
 Monitors.cpp;hostRate;T-01;A;Spectre (bande affichée);interface FFT, decimated final output, 20 Hz – fs/4;état;fréquence inconnue : aucune bande (B2-06)
 Monitors.cpp;scope;T-18;A;Oscilloscope et spectre (T-19, B);final output, mono (L+R)/2, every 2nd sample;mesure;"spectre INDICATIVE (C03) ; NO DATA sans bloc traité"
 Monitors.cpp;wtX;T-12;A;Moniteur XY (point Effective);● Effective (engine);état;
@@ -52,5 +51,5 @@ PerformanceView.cpp;peakL;T-17;A;PERFORMANCE › PEAK (MEAS) et Autonomy (Output
 PerformanceView.cpp;peakR;T-17;A;PERFORMANCE › PEAK (MEAS) et Autonomy (Output);final output;mesure;idem
 PerformanceView.cpp;transportState;T-05;A;PERFORMANCE › Autonomy (Transport);engine telemetry and registry (dernier état observé);état;ligne Transport (TEL-05)
 TelemetryWatch.h;scope;T-18;B;Disponibilité des mesures (NO DATA);no audio block processed / audio processing stopped;mesure;dérivation interface : avancée de l'anneau entre deux lectures
-NeuralViews.cpp;edgeGain;T-15;A;ENGINEERING › FM NETWORK (R2-F) : vue NEURAL (opacité des liaisons), TABLE et carte (état FADE);compiled routes (Topology) + depth parameters;état;fondu d'ajout ou de retrait ; lu seulement si la télémétrie est publiée
-NeuralViews.cpp;effectiveDepth;T-13;A;ENGINEERING › FM NETWORK (R2-F) : vue NEURAL (trait intérieur), carte de focus (EFFECTIVE);inner trace = Effective (engine, when published);état;profondeur, pas niveau de signal ; lu seulement si la télémétrie est publiée
+NeuralViews.cpp;edgeGain;T-15;A;ENGINEERING › FM NETWORK et CROSS NETWORK (R2-F) : vue NEURAL (opacité des liaisons), TABLE et carte (état FADE);compiled routes (Topology) + depth parameters;état;fondu d'ajout ou de retrait ; lu seulement si la télémétrie est publiée
+NeuralViews.cpp;effectiveDepth;T-13;A;ENGINEERING › FM NETWORK et CROSS NETWORK (R2-F, la cellule de route d'EngineeringView.cpp est retirée) : vue NEURAL (trait intérieur), carte de focus (EFFECTIVE);inner trace = Effective (engine, when published);état;profondeur, pas niveau de signal ; lu seulement si la télémétrie est publiée

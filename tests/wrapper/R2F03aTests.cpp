@@ -122,8 +122,8 @@ struct Rig {
     m->refreshNow();
     return fm();
   }
-  void blocks(int n, bool note = false) {
-    juce::AudioBuffer<float> buf(2, 256);
+  void blocks(int n, bool note = false, int size = 256) {
+    juce::AudioBuffer<float> buf(2, size);
     for (int b = 0; b < n; ++b) {
       juce::MidiBuffer midi;
       if (note && b == 0) midi.addEvent(juce::MidiMessage::noteOn(1, 48, 0.8f), 0);
@@ -851,4 +851,687 @@ void testR2F03a() {
              "(a) DIAGNOSTICS avant dessin \"%s\", apres \"%s\" ; (b) 60 ticks au repos : %d reconstruction, %d demande de repeint, %d dessin ; (c) 30 ticks modules : effectif OP2 -> OP1 deplace "
              "dans %d, donnees changees dans %d, repeint demande dans %d, repeint sans changement %d ; (d) releve non juge (NN-25 en reserve) : %s",
              diagBefore.toRawUTF8(), diagAfter.toRawUTF8(), restRebuilds, restRequests, restPaints, effMoves, changedTicks, requestedOnChange, requestedWithoutChange, cost.toRawUTF8());
+}
+
+// ============================================================================================ F-03b : CROSS NETWORK
+namespace {
+
+NetworkTool* crossTool(Rig& rig, int sub = -1) {
+  rig.m->showSubTab(2, 1);
+  if (sub >= 0) rig.m->showSubContext(2, 1, sub);
+  rig.m->refreshNow();
+  NetworkTool* t = nullptr;
+  walk(*rig.m, [&](juce::Component& c) {
+    if (auto* x = dynamic_cast<NetworkTool*>(&c); x != nullptr && x->kind() == NetworkTool::Kind::Cross) t = x;
+  });
+  return t;
+}
+int crossSlot(int src, int dst) {
+  for (int s = 0; s < kMaxRoutes; ++s) {
+    const auto& i = routeSlotInfo(s);
+    if (i.kind != RouteKind::Internal && i.src == src && i.dst == dst) return s;
+  }
+  return -1;
+}
+int nodeIndex(const net::Scene& s, int key) {
+  for (size_t k = 0; k < s.nodes.size(); ++k)
+    if (s.nodes[k].key == key) return static_cast<int>(k);
+  return -1;
+}
+std::vector<juce::Point<float>> firstCentres(NetworkTool& t, size_t n) {
+  auto v = centres(t);
+  if (v.size() > n) v.resize(n);
+  return v;
+}
+
+}  // namespace
+
+void testR2F03b() {
+  const char* ids[] = {"FB-SWITCH", "FB-POS", "FB-KEYS", "FB-SYNC", "FB-WRITE", "FB-ID", "FB-COLS", "FB-GHOST", "FB-LABELS", "FB-FADE", "FB-BUNDLE", "FB-STATES", "FB-PAINT"};
+  const auto outDir = juce::File(juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {}));
+  const bool shots = outDir != juce::File() && outDir.isDirectory();
+  const int fwd = crossSlot(kNodeWT, kNodeOP1);   // présente en S0 (WT -> OP1)
+  const int bip = crossSlot(kNodeOP2, kPortWtX);  // libre en S0, port bipolaire X
+  juce::String diagCross;
+  // ================================================================ FB-SWITCH
+  {
+    Rig rig;
+    if (rig.m == nullptr) {
+      for (auto* id : ids) tk::result(id, false, "editeur indisponible");
+      return;
+    }
+    auto* t = crossTool(rig);
+    juce::String why;
+    bool ok = t != nullptr;
+    if (ok) {
+      const bool def = t->view() == 0 && t->neural().isVisible() && rig.m->numSubContexts(2, 1) == 2;
+      const auto before = stateOf(*rig.p);
+      const bool undoB = rig.p->canUndo(), dirtyB = rig.p->dirty();
+      click(t->viewSwitch(), t->viewSwitch().tabBox(1).getCentre());
+      const bool c1 = t->view() == 1 && t->table().isVisible();
+      click(t->viewSwitch(), t->viewSwitch().tabBox(0).getCentre());
+      rig.m->showSubContext(2, 1, 1);
+      rig.m->showSubContext(2, 1, 0);
+      const bool noWrite = stateOf(*rig.p) == before && rig.p->canUndo() == undoB && rig.p->dirty() == dirtyB;
+      rig.m->showSubContext(2, 0, 1);  // FM en TABLE : CROSS reste en NEURAL
+      t = crossTool(rig);
+      const bool indep1 = t != nullptr && t->view() == 0 && rig.m->context().netView[0] == 1;
+      rig.m->showSubContext(2, 1, 1);  // CROSS en TABLE : FM reste en TABLE
+      rig.m->showSpace(0);
+      t = crossTool(rig);
+      const bool indep2 = t != nullptr && t->view() == 1 && rig.m->context().netView[0] == 1 && rig.m->context().netView[1] == 1;
+      rig.close();
+      rig.open();
+      t = crossTool(rig);
+      const bool fresh = t != nullptr && t->view() == 0;
+      ok = def && c1 && noWrite && indep1 && indep2 && fresh;
+      why << "NEURAL par defaut " << (def ? "oui" : "NON") << " ; bascules " << (c1 ? "ok" : "ECART") << " ; aucune ecriture " << (noWrite ? "oui" : "NON") << " ; memoires FM et CROSS independantes "
+          << (indep1 && indep2 ? "oui" : "NON") << " ; NEURAL a la reouverture " << (fresh ? "oui" : "NON");
+      if (t != nullptr) {
+        rig.m->showSubContext(2, 1, 0);
+        const auto img = t->neural().createComponentSnapshot(t->neural().getLocalBounds(), true, 1.0f);
+        juce::ignoreUnused(img);
+        diagCross = diagRow(*rig.m, "Network view");
+      }
+    }
+    tk::result("FB-SWITCH", ok, "%s", why.toRawUTF8());
+  }
+
+  Rig rig;
+  rig.size(1440, 900, true);
+  auto* t = crossTool(rig, 0);
+  if (t == nullptr) {
+    for (size_t k = 1; k < std::size(ids); ++k) tk::result(ids[k], false, "outil CROSS NETWORK introuvable");
+    return;
+  }
+  auto& view = t->neural();
+  // ================================================================ FB-POS (S0, puis faisceaux en S55p plus bas)
+  bool order = false;
+  float worstPos = 0.0f;
+  juce::StringArray posBad;
+  {
+    const auto& sc = view.scene();
+    order = sc.nodes.size() >= 13;
+    for (int k = 1; k < 8 && order; ++k) order = std::fabs(sc.nodes[static_cast<size_t>(k)].box.getCentreX() - sc.nodes[0].box.getCentreX()) < 0.5f && sc.nodes[static_cast<size_t>(k)].box.getCentreY() > sc.nodes[static_cast<size_t>(k - 1)].box.getCentreY();
+    for (int k = 9; k < 13 && order; ++k) order = std::fabs(sc.nodes[static_cast<size_t>(k)].box.getCentreX() - sc.nodes[8].box.getCentreX()) < 0.5f && sc.nodes[static_cast<size_t>(k)].box.getCentreY() > sc.nodes[static_cast<size_t>(k - 1)].box.getCentreY();
+    order = order && sc.nodes[0].box.getCentreX() < sc.nodes[8].box.getCentreX();
+    const auto ref = firstCentres(*t, 13);
+    auto check = [&](const char* what) {
+      const float d = moved(ref, firstCentres(*t, 13));
+      worstPos = std::max(worstPos, d);
+      if (d > 0.0f) posBad.add(what);
+    };
+    click(view, sc.nodes[9].box.getCentre());
+    check("noeud");
+    if (const int li = linkIndex(view.scene(), fwd); li >= 0) click(view, net::linkPoint(view.scene(), li, 0.5f));
+    check("liaison");
+    t->selectSlot(bip);
+    key(view, juce::KeyPress::returnKey);
+    check("ajout");
+    key(view, juce::KeyPress::deleteKey);
+    check("retrait");
+    rig.p->undo();
+    rig.p->undo();
+    rig.m->refreshNow();
+    t->selectSlot(fwd);
+    if (auto* d = t->card().depth()) {
+      drag(*d, -24.0f, [&] {
+        rig.m->refreshNow();
+        check("glisser ouvert");
+      });
+      rig.p->undo();
+    }
+    for (bool on : {true, false}) {
+      t->availableKey().setToggleState(on, juce::dontSendNotification);
+      t->availableKey().onClick();
+      check("show available");
+    }
+    for (int k = 0; k < 4; ++k) {
+      click(t->stateTabs(), t->stateTabs().tabBox(k).getCentre());
+      check("filtre d'etat");
+    }
+    click(t->stateTabs(), t->stateTabs().tabBox(0).getCentre());
+    t->filterField().setText("op2", true);
+    pump(30);
+    check("filtre texte");
+    t->filterField().setText({}, true);
+    pump(30);
+    rig.m->showSubContext(2, 1, 1);
+    rig.m->showSubContext(2, 1, 0);
+    check("retour de TABLE");
+    t->clearSelection();
+  }
+  // ================================================================ FB-KEYS (S0)
+  {
+    juce::StringArray bad;
+    auto expect = [&](bool c, const char* w) {
+      if (!c) bad.add(w);
+    };
+    key(view, juce::KeyPress::rightKey);
+    expect(t->focusKey() == kNodeOP1, "droite sans focus -> OP1 (colonne de droite)");
+    key(view, juce::KeyPress::downKey);
+    expect(t->focusKey() == kNodeOP2, "bas -> OP2");
+    key(view, juce::KeyPress::leftKey);
+    expect(t->focusKey() >= 100, "gauche -> port de WT");
+    const int port = t->focusKey();
+    key(view, juce::KeyPress::upKey);
+    expect(t->focusKey() >= 100 && t->focusKey() != port, "haut -> port precedent");
+    key(view, juce::KeyPress::rightKey);
+    expect(t->focusKey() >= 1 && t->focusKey() <= 5, "droite -> colonne OP");
+    t->focusNode(kNodeOP1);
+    const auto order1 = net::nodeLinkOrder(view.scene(), view.scene().focusNode);
+    std::set<int> seen;
+    int first = -1;
+    for (size_t k = 0; k < order1.size(); ++k) {
+      key(view, juce::KeyPress::tabKey);
+      if (k == 0) first = t->selectedSlot();
+      seen.insert(t->selectedSlot());
+    }
+    expect(order1.size() == 8 && seen.size() == 8, "Tab : 8 liaisons d'OP1");
+    key(view, juce::KeyPress::tabKey);
+    expect(t->selectedSlot() == first, "Tab reboucle");
+    for (int k = 0; k < 9 && t->selectedSlot() != fwd; ++k) key(view, juce::KeyPress::tabKey);
+    key(view, juce::KeyPress::returnKey);
+    juce::TextEditor* entry = nullptr;
+    if (auto* d = t->card().depth())
+      for (auto* ch : d->getChildren())
+        if (auto* te = dynamic_cast<juce::TextEditor*>(ch)) entry = te;
+    expect(entry != nullptr, "Entree ouvre la saisie");
+    if (entry != nullptr && entry->onEscapeKey) entry->onEscapeKey();
+    pump(30);
+    t->selectSlot(fwd, true);
+    key(view, juce::KeyPress::deleteKey);
+    expect(!t->present(fwd), "Suppr retire");
+    rig.p->undo();
+    rig.m->refreshNow();
+    expect(t->present(fwd), "Undo rend la route");
+    const int ghost = crossSlot(kNodeOP1, kPortWtX);
+    t->selectSlot(ghost, true);
+    const auto announced = t->classToken(ghost);
+    key(view, juce::KeyPress::returnKey);
+    expect(t->present(ghost) && announced == "ADD: " + t->classToken(ghost), "Entree sur fantome ajoute");
+    rig.p->undo();
+    rig.m->refreshNow();
+    t->selectSlot(fwd);
+    const bool e1 = key(view, juce::KeyPress::escapeKey) && t->selectedSlot() < 0;
+    const bool e2 = key(view, juce::KeyPress::escapeKey) && t->focusKey() < 0;
+    const bool e3 = !key(view, juce::KeyPress::escapeKey);
+    expect(e1 && e2 && e3, "Echap x3");
+    auto all = juce::KeyboardFocusTraverser().getAllComponents(rig.m);
+    const auto it = std::find(all.begin(), all.end(), &view);
+    expect(!key(view, juce::KeyPress::tabKey) && it != all.end() && it + 1 != all.end(), "Tab quitte la vue");
+    tk::result("FB-KEYS", bad.isEmpty(), "fleches (5), Tab (8 liaisons d'OP1 puis rebouclage), Entree, Suppr et Undo, Entree sur fantome, Echap x3, Tab hors de la vue%s%s",
+               bad.isEmpty() ? " : conformes" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+    t->clearSelection();
+  }
+  // ================================================================ FB-SYNC (S0)
+  {
+    juce::StringArray bad;
+    const auto depthOf = [](int s) { return routeSlotInfo(s).depthParam; };
+    if (const int li = linkIndex(view.scene(), fwd); li >= 0) click(view, net::linkPoint(view.scene(), li, 0.5f));
+    rig.m->refreshNow();
+    if (!(t->selectedSlot() == fwd && rig.m->inspector().current() == depthOf(fwd))) bad.add("NEURAL -> Inspector");
+    rig.m->showSubContext(2, 1, 1);
+    if (auto* r = t->table().rowFor(fwd); r == nullptr || !r->selected()) bad.add("NEURAL -> TABLE");
+    const int other = crossSlot(kNodeBUS, kPortWtZ);
+    if (auto* r = t->table().rowFor(other)) click(*r, {8.0f, 10.0f});
+    rig.m->refreshNow();
+    rig.m->showSubContext(2, 1, 0);
+    if (!(t->selectedSlot() == other && view.scene().focusSlot == other && rig.m->inspector().current() == depthOf(other))) bad.add("TABLE -> NEURAL et Inspector");
+    const int outside = crossSlot(kNodeOP4, kPortWtFreq);
+    rig.m->selectParam(depthOf(outside));
+    rig.m->refreshNow();
+    const bool n3 = t->selectedSlot() == outside && view.scene().focusSlot == outside;
+    rig.m->showSubContext(2, 1, 1);
+    auto* r3 = t->table().rowFor(outside);
+    if (!(n3 && r3 != nullptr && r3->selected())) bad.add("Inspector -> NEURAL et TABLE");
+    rig.m->showSubContext(2, 1, 0);
+    tk::result("FB-SYNC", bad.isEmpty(), "trois sens%s%s", bad.isEmpty() ? " : conformes" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+    t->clearSelection();
+  }
+  // ================================================================ FB-WRITE (S0, route vers un port bipolaire)
+  {
+    juce::StringArray bad;
+    const auto A = stateOf(*rig.p);
+    t->selectSlot(bip);
+    t->card().routeKey().onClick();
+    const auto b1 = stateOf(*rig.p);
+    const auto l1 = rig.p->undoLabel();
+    rig.p->undo();
+    rig.m->refreshNow();
+    rig.m->showSubContext(2, 1, 1);
+    if (auto* r = t->table().rowFor(bip)) r->action().onClick();
+    const auto b2 = stateOf(*rig.p);
+    const auto l2 = rig.p->undoLabel();
+    if (!(b1 == b2 && l1 == l2 && b1 != A)) bad.add("ajout carte / TABLE");
+    // route presente vers X : retrait (carte, TABLE, Suppr) et glisser
+    rig.m->refreshNow();
+    const auto B = stateOf(*rig.p);
+    std::vector<juce::MemoryBlock> rs;
+    std::vector<std::string> rl;
+    rig.m->showSubContext(2, 1, 0);
+    t->selectSlot(bip);
+    t->card().routeKey().onClick();
+    rs.push_back(stateOf(*rig.p));
+    rl.push_back(rig.p->undoLabel());
+    rig.p->undo();
+    rig.m->refreshNow();
+    rig.m->showSubContext(2, 1, 1);
+    if (auto* r = t->table().rowFor(bip)) r->action().onClick();
+    rs.push_back(stateOf(*rig.p));
+    rl.push_back(rig.p->undoLabel());
+    rig.p->undo();
+    rig.m->refreshNow();
+    rig.m->showSubContext(2, 1, 0);
+    t->selectSlot(bip);
+    key(view, juce::KeyPress::deleteKey);
+    rs.push_back(stateOf(*rig.p));
+    rl.push_back(rig.p->undoLabel());
+    rig.p->undo();
+    rig.m->refreshNow();
+    if (!(rs[0] == rs[1] && rs[1] == rs[2] && rl[0] == rl[1] && rl[1] == rl[2] && stateOf(*rig.p) == B)) bad.add("retrait");
+    auto* hp = rig.p->getParameters()[idx(routeSlotInfo(bip).depthParam)];
+    Gestures gc;
+    hp->addListener(&gc);
+    int beg[2] = {0, 0}, end[2] = {0, 0};
+    std::string dl[2];
+    bool one[2] = {false, false};
+    for (int v = 0; v < 2; ++v) {
+      gc.begins = gc.ends = 0;
+      const auto before = stateOf(*rig.p);
+      ContinuousControl* d = nullptr;
+      if (v == 0) {
+        rig.m->showSubContext(2, 1, 0);
+        t->selectSlot(bip);
+        d = t->card().depth();
+      } else {
+        rig.m->showSubContext(2, 1, 1);
+        if (auto* r = t->table().rowFor(bip)) d = &r->depth();
+      }
+      if (d == nullptr) continue;
+      drag(*d, -30.0f);
+      beg[v] = gc.begins;
+      end[v] = gc.ends;
+      dl[v] = rig.p->undoLabel();
+      const bool changed = stateOf(*rig.p) != before;
+      rig.p->undo();
+      one[v] = changed && stateOf(*rig.p) == before;
+    }
+    hp->removeListener(&gc);
+    rig.p->undo();  // retire la route ajoutee
+    rig.m->refreshNow();
+    rig.m->showSubContext(2, 1, 0);
+    if (!(beg[0] == 1 && end[0] == 1 && beg[1] == 1 && end[1] == 1 && dl[0] == dl[1] && one[0] && one[1])) bad.add("glisser");
+    if (stateOf(*rig.p) != A) bad.add("etat S0 non retrouve");
+    tk::result("FB-WRITE", bad.isEmpty(), "OP2 -> WT X : ajout carte / TABLE identiques (\"%s\") ; retrait carte / TABLE / Suppr identiques ; glisser carte %d/%d, TABLE %d/%d, \"%s\" / \"%s\"%s%s", l1.c_str(),
+               beg[0], end[0], beg[1], end[1], dl[0].c_str(), dl[1].c_str(), bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+    t->clearSelection();
+  }
+  // ================================================================ FB-ID, FB-COLS (S0)
+  auto idCheck = [&](int& okSlots, juce::StringArray& bad) {
+    okSlots = 0;
+    for (int s : t->slots()) {
+      rig.m->showSubContext(2, 1, 0);
+      t->selectSlot(s);
+      rig.m->refreshNow();
+      const auto& spec = paramSpec(routeSlotInfo(s).depthParam);
+      auto* row = t->table().rowFor(s);
+      const juce::String cardId = t->card().row("ROUTE ID"), cardCls = t->card().row("CLASS").upToFirstOccurrenceOf("  ", false, false);
+      bool ok = row != nullptr;
+      if (ok) {
+        const bool p = t->present(s);
+        const juce::String expId = p ? "#" + juce::String(static_cast<int>(t->routeId(s))) : u8("\xe2\x80\x94");
+        ok = row->idText() == expId && (p ? cardId.startsWith(expId + " ") : cardId.startsWith(u8("\xe2\x80\x94"))) && cardCls == row->classText() && row->classText() == t->classToken(s) &&
+             t->card().row("STABLE ID") == juce::String(spec.stableId) && rig.m->inspector().current() == routeSlotInfo(s).depthParam && inspectorStable(*rig.m).contains(spec.stableId);
+      }
+      if (ok) ++okSlots;
+      else if (bad.size() < 3) bad.add(t->routeName(s));
+    }
+  };
+  auto colsCheck = [&](juce::StringArray& bad) {
+    rig.m->showSubContext(2, 1, 1);
+    rig.m->refreshNow();
+    const auto rows = t->table().rows();
+    if (rows.size() != 39) bad.add("rangees " + juce::String(static_cast<int>(rows.size())));
+    auto all = juce::KeyboardFocusTraverser().getAllComponents(rig.m);
+    int good = 0;
+    for (auto* r : rows) {
+      auto& d = r->depth();
+      const auto pid = routeSlotInfo(r->slot()).depthParam;
+      const bool bound = dynamic_cast<BoundControl*>(&d) != nullptr && dynamic_cast<BoundControl*>(&d)->boundId() == pid;
+      const bool reach = d.getWantsKeyboardFocus() && std::find(all.begin(), all.end(), &d) != all.end();
+      const float v0 = rig.p->parameters().base(idx(pid));
+      const auto before = stateOf(*rig.p);
+      key(d, juce::KeyPress::upKey);
+      const bool arrows = std::fabs(rig.p->parameters().base(idx(pid)) - v0) > 1e-6f;
+      key(d, juce::KeyPress::returnKey);
+      juce::TextEditor* entry = nullptr;
+      for (auto* ch : d.getChildren())
+        if (auto* te = dynamic_cast<juce::TextEditor*>(ch)) entry = te;
+      if (entry != nullptr && entry->onEscapeKey) entry->onEscapeKey();
+      pump(5);
+      while (stateOf(*rig.p) != before && rig.p->canUndo()) rig.p->undo();
+      if (bound && reach && arrows && entry != nullptr) ++good;
+      else if (bad.size() < 4) bad.add(t->routeName(r->slot()));
+    }
+    rig.m->showSubContext(2, 1, 0);
+    return good;
+  };
+  int idS0 = 0, idS55 = 0;
+  juce::StringArray idBad, colsBad;
+  idCheck(idS0, idBad);
+  const int colsS0 = colsCheck(colsBad);
+  t->clearSelection();
+  // ================================================================ FB-GHOST (S0)
+  {
+    juce::StringArray bad;
+    t->availableKey().setToggleState(true, juce::dontSendNotification);
+    t->availableKey().onClick();
+    int drawnOn = 0, ghosts = 0, links = 0;
+    for (const auto& l : view.scene().links) {
+      ++links;
+      if (l.ghost) {
+        ++ghosts;
+        drawnOn += net::linkDrawn(view.scene(), l) ? 1 : 0;
+      }
+    }
+    t->availableKey().setToggleState(false, juce::dontSendNotification);
+    t->availableKey().onClick();
+    t->focusNode(kNodeOP3);
+    int drawnOff = 0, expectOff = 0;
+    const int op3 = nodeIndex(view.scene(), kNodeOP3);
+    for (const auto& l : view.scene().links)
+      if (l.ghost) {
+        drawnOff += net::linkDrawn(view.scene(), l) ? 1 : 0;
+        expectOff += (l.from == op3 || l.to == op3) ? 1 : 0;
+      }
+    t->clearSelection();
+    if (!(ghosts == 37 && drawnOn == 37 && links == 39 && drawnOff == expectOff && expectOff == 8)) bad.add("affichage");
+    int reached = 0, added = 0, classOk = 0;
+    for (int s : t->slots()) {
+      if (t->present(s)) continue;
+      t->focusNode(t->endKeys(s).first);
+      bool got = false;
+      for (int k = 0; k < 10 && !got; ++k) {
+        key(view, juce::KeyPress::tabKey);
+        got = t->selectedSlot() == s;
+      }
+      if (!got) continue;
+      ++reached;
+      const auto announced = t->classToken(s);
+      key(view, juce::KeyPress::returnKey);
+      if (t->present(s)) {
+        ++added;
+        classOk += announced == "ADD: " + t->classToken(s) ? 1 : 0;
+        rig.p->undo();
+        rig.m->refreshNow();
+      }
+    }
+    t->availableKey().setToggleState(true, juce::dontSendNotification);
+    t->availableKey().onClick();
+    bool dc = false;
+    if (const int li = linkIndex(view.scene(), bip); li >= 0) {
+      doubleClick(view, net::linkPoint(view.scene(), li, 0.5f));
+      dc = t->present(bip);
+      if (dc) rig.p->undo();
+      rig.m->refreshNow();
+    }
+    t->availableKey().setToggleState(false, juce::dontSendNotification);
+    t->availableKey().onClick();
+    if (!(reached == 37 && added == 37 && classOk == 37 && dc)) bad.add("atteinte et ajout");
+    tk::result("FB-GHOST", bad.isEmpty(), "ON : %d / %d libres dessinees (%d liaisons en tout, aucune hors des 39 paires) ; OFF, focus OP3 : %d (attendu %d) ; clavier : %d / 37 atteintes, %d ajoutees, classe = %d ; double-clic %s%s%s",
+               drawnOn, ghosts, links, drawnOff, expectOff, reached, added, classOk, dc ? "ajoute" : "NON", bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+    t->clearSelection();
+  }
+  // ================================================================ FB-LABELS (S0)
+  {
+    t->clearSelection();
+    t->setHover(-1);
+    const int rest = net::labelChips(view.scene());
+    t->setHover(linkIndex(view.scene(), fwd));
+    const int hover = net::labelChips(view.scene());
+    t->setHover(-1);
+    t->selectSlot(fwd);
+    const int focus = net::labelChips(view.scene());
+    t->clearSelection();
+    int overlaps = 0;
+    const auto labels = net::nodeLabels(view.scene());
+    for (size_t a = 0; a < labels.size(); ++a)
+      for (size_t b = a + 1; b < labels.size(); ++b) overlaps += labels[a].box.intersects(labels[b].box) ? 1 : 0;
+    rig.m->setZoomPercent(75);
+    rig.m->refreshNow();
+    float smallest = 1e9f;
+    for (const auto& l : net::nodeLabels(view.scene())) smallest = std::min(smallest, l.size * 0.75f);
+    rig.m->setZoomPercent(100);
+    rig.m->refreshNow();
+    tk::result("FB-LABELS", rest == 0 && hover == 1 && focus == 1 && overlaps == 0 && smallest >= 9.0f, "pastilles : repos %d, survol %d, focus %d ; chevauchements %d ; plus petit libelle a 75 %% : %.1f px", rest,
+               hover, focus, overlaps, smallest);
+  }
+  // ================================================================ FB-STATES (S0 et transitions), avant S55p
+  {
+    juce::StringArray bad;
+    std::map<std::string, std::tuple<bool, bool, bool, bool, bool, int, int>> looks;  // pointille, tirets, creuse, chevron, D, largeur x10, opacite x100
+    auto lookOfSlot = [&](int slot) {
+      const int li = linkIndex(view.scene(), slot);
+      if (li < 0) return net::LinkLook{};
+      return net::linkLook(view.scene().links[static_cast<size_t>(li)]);
+    };
+    auto note = [&](const char* name, const net::LinkLook& k) {
+      looks[name] = {k.dotted, k.longDash, k.hollowArrow, k.chevron, k.badgeD, static_cast<int>(std::lround(k.width * 10.0f)), static_cast<int>(std::lround(k.alpha * 100.0f))};
+    };
+    t->availableKey().setToggleState(true, juce::dontSendNotification);
+    t->availableKey().onClick();
+    const auto kFree = lookOfSlot(bip);
+    note("libre", kFree);
+    if (!(kFree.dotted && kFree.chevron && t->statusToken(bip).startsWith("OFF"))) bad.add("libre");
+    t->addRoute(bip);  // present, profondeur 0 par defaut ?
+    auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(routeSlotInfo(bip).depthParam)]);
+    auto setDepth = [&](float v) {
+      if (hp != nullptr) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+      rig.m->refreshNow();
+    };
+    rig.blocks(40);
+    setDepth(0.0f);
+    const auto kZero = lookOfSlot(bip);
+    note("active a 0", kZero);
+    if (!(!kZero.dotted && !kZero.longDash && kZero.width <= 1.0f && std::fabs(kZero.alpha - 0.30f) < 0.02f && t->statusToken(bip) == u8("ON \xc2\xb7 0"))) bad.add("active a 0");
+    setDepth(0.6f);
+    const auto kPos = lookOfSlot(bip);
+    note("positive", kPos);
+    if (!(!kPos.dotted && !kPos.longDash && !kPos.hollowArrow && kPos.width > 1.0f && t->statusToken(bip) == "ON")) bad.add("positive");
+    setDepth(-0.6f);
+    const auto kNeg = lookOfSlot(bip);
+    note("negative", kNeg);
+    if (!(kNeg.longDash && kNeg.hollowArrow && t->linkText(bip).contains(u8("\xe2\x88\x92")))) bad.add("negative");
+    const auto kDel = lookOfSlot(crossSlot(kNodeOP1, kPortWtPhase));  // S0 : OP1 -> WT (D)
+    note("retard", kDel);
+    if (!(kDel.badgeD && t->classToken(crossSlot(kNodeOP1, kPortWtPhase)) == "D (T2)")) bad.add("retard");
+    // transition : retrait puis un bloc, fondu d'arete en cours
+    float gainSeen = 1.0f, fadeBase = 0.92f;
+    juce::String fadeText;
+    net::LinkLook kFade;
+    {
+      const int s = crossSlot(kNodeOP3, kPortWtY);  // libre : ajout, puis fondu d'entrée bloc par bloc
+      t->addRoute(s);
+      gainSeen = -1.0f;
+      // fondu de 128 échantillons hôte (contrat causal) : blocs de 32 échantillons pour l'observer en cours
+      for (int k = 0; k < 8 && !(gainSeen > 0.0f && gainSeen < 0.999f); ++k) {
+        rig.blocks(1, false, 32);
+        rig.m->refreshNow();
+        if (t->data().gain) gainSeen = (*t->data().gain)[static_cast<size_t>(s)];
+      }
+      kFade = lookOfSlot(s);
+      fadeText = t->statusToken(s);
+      if (const int li = linkIndex(view.scene(), s); li >= 0) fadeBase = view.scene().links[static_cast<size_t>(li)].amount <= 0.0f ? 0.30f : 0.92f;
+      note("transition", kFade);
+    }
+    const bool fadeOk = gainSeen > 0.0f && gainSeen < 0.999f && fadeText == "FADE" && std::fabs(kFade.alpha - fadeBase * gainSeen) < 0.03f;
+    if (!fadeOk) bad.add("transition");
+    std::set<std::tuple<bool, bool, bool, bool, bool, int, int>> distinct;
+    for (const auto& [k, v] : looks) distinct.insert(v);
+    if (distinct.size() != looks.size()) bad.add("styles non distincts");
+    t->availableKey().setToggleState(false, juce::dontSendNotification);
+    t->availableKey().onClick();
+    tk::result("FB-STATES", bad.isEmpty(), "6 etats relus par la regle du peintre (libre, active a 0, positive, negative sur X, retard, transition : fondu %.2f, statut \"%s\") ; styles distincts %d / %d ; "
+               "inexistante : 39 liaisons au plus (FB-GHOST)%s%s",
+               gainSeen, fadeText.toRawUTF8(), static_cast<int>(distinct.size()), static_cast<int>(looks.size()), bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
+  // ================================================================ S55p : FB-ID, FB-COLS, FB-BUNDLE, FB-FADE, FB-POS (faisceaux), FB-PAINT
+  buildS55p(rig);
+  rig.blocks(190, true);
+  rig.m->refreshNow();
+  rig.m->refreshNow();
+  t = crossTool(rig, 0);
+  idCheck(idS55, idBad);
+  t->clearSelection();
+  tk::result("FB-ID", idS0 == 39 && idS55 == 39, "carte, TABLE et Inspector : S0 %d / 39, S55p %d / 39%s%s", idS0, idS55, idBad.isEmpty() ? "" : " ; ecarts : ", idBad.joinIntoString(", ").toRawUTF8());
+  const int colsS55 = colsCheck(colsBad);
+  tk::result("FB-COLS", colsS0 == 39 && colsS55 == 39 && colsBad.isEmpty(), "39 rangees ; profondeurs liees, dans l'ordre de tabulation, fleches et Entree : S0 %d / 39, S55p %d / 39 ; %d colonne(s)%s%s", colsS0, colsS55,
+             t->table().columnCount(), colsBad.isEmpty() ? "" : " ; ecarts : ", colsBad.joinIntoString(", ").toRawUTF8());
+  {
+    juce::StringArray bad;
+    const auto& sc = view.scene();
+    int members = 0, bundles = 0;
+    for (const auto& l : sc.links) {
+      if (l.ghost) continue;
+      if (l.bundle > 1) {
+        ++bundles;
+        members += l.bundle;
+      } else {
+        members += 1;
+      }
+    }
+    if (!(sc.visibleLinks == 39 && sc.bundled && bundles > 0 && members == 39)) bad.add("S55p regroupe");
+    int unfoldOk = 0;
+    const auto ref = firstCentres(*t, 13);
+    float worst = 0.0f;
+    for (int k = 0; k < 13; ++k) {
+      t->focusNode(view.scene().nodes[static_cast<size_t>(k)].key);
+      int own = 0, expect = 0;
+      for (const auto& l : view.scene().links)
+        if ((l.from == k || l.to == k) && !l.ghost) own += l.slot >= 0 ? 1 : 0;
+      for (int s : t->slots()) {
+        const auto [a, b] = t->endKeys(s);
+        expect += (t->present(s) && (a == view.scene().nodes[static_cast<size_t>(k)].key || b == view.scene().nodes[static_cast<size_t>(k)].key)) ? 1 : 0;
+      }
+      unfoldOk += own == expect ? 1 : 0;
+      worst = std::max(worst, moved(ref, firstCentres(*t, 13)));
+    }
+    key(view, juce::KeyPress::escapeKey);
+    key(view, juce::KeyPress::escapeKey);
+    worst = std::max(worst, moved(ref, firstCentres(*t, 13)));
+    worstPos = std::max(worstPos, worst);
+    if (worst > 0.0f) posBad.add("depliage / repliage");
+    if (unfoldOk != 13) bad.add("depliage au focus");
+    Rig s0r;
+    auto* t0 = crossTool(s0r, 0);
+    const bool s0Plain = t0 != nullptr && !t0->neural().scene().bundled;
+    if (!s0Plain) bad.add("S0 regroupe");
+    tk::result("FB-BUNDLE", bad.isEmpty(), "S0 sans faisceau %s ; S55p : %d visibles, %d faisceaux, membres + isolees = %d ; focus : liaisons du noeud depliees pour %d / 13 noeuds%s%s", s0Plain ? "oui" : "NON",
+               view.scene().visibleLinks, bundles, members, unfoldOk, bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
+  tk::result("FB-POS", order && worstPos == 0.0f && posBad.isEmpty(), "ports PHASE ... CHAR puis OUT de haut en bas, colonne WT a gauche de OP1 ... BUS : %s ; deplacement maximal %.2f px (S0 : 16 operations ; S55p : depliage et repliage des faisceaux)%s%s",
+             order ? "oui" : "NON", worstPos, posBad.isEmpty() ? "" : " ; ecarts : ", posBad.joinIntoString(", ").toRawUTF8());
+  {
+    int good = 0, total = 0;
+    for (int k = 0; k < 13; ++k) {
+      t->focusNode(view.scene().nodes[static_cast<size_t>(k)].key);
+      const auto& sc = view.scene();
+      for (size_t i = 0; i < sc.links.size(); ++i) {
+        const auto& l = sc.links[i];
+        if (!net::linkDrawn(sc, l)) continue;
+        ++total;
+        const bool touches = l.from == k || l.to == k;
+        good += std::fabs(net::linkOpacity(sc, static_cast<int>(i)) - (touches ? 1.0f : 0.25f)) < 1e-6f ? 1 : 0;
+      }
+    }
+    t->clearSelection();
+    tk::result("FB-FADE", total > 0 && good == total, "13 noeuds au focus (S55p, faisceaux compris) : opacite conforme pour %d liaisons dessinees sur %d", good, total);
+  }
+  // FB-PAINT
+  int restR = -1, restQ = -1, restP = -1, changed = 0, req = 0, reqNo = 0, moves = 0;
+  {
+    rig.m->refreshNow();
+    pump(50);
+    const int r0 = t->rebuilds(), q0 = view.repaintRequests(), p0 = view.paintCount();
+    for (int k = 0; k < 60; ++k) {
+      rig.m->refreshNow();
+      pump(2);
+    }
+    restR = t->rebuilds() - r0;
+    restQ = view.repaintRequests() - q0;
+    restP = view.paintCount() - p0;
+    ModRoute r;
+    r.source = ModSource::Lfo1;
+    r.dest = routeSlotInfo(fwd).depthParam;
+    r.depth = 0.8f;
+    const bool added = rig.p->modAdd(r).ok;
+    rig.m->refreshNow();
+    auto eff = [&] { return rig.p->telemetry().effectiveDepth[static_cast<size_t>(fwd)].load(); };
+    for (int k = 0; k < 30 && added; ++k) {
+      const float e0 = eff();
+      const int v0 = t->dataRevision(), q1 = view.repaintRequests();
+      rig.blocks(6);
+      rig.m->refreshNow();
+      const bool ch = t->dataRevision() != v0, rq = view.repaintRequests() > q1;
+      moves += std::fabs(eff() - e0) >= 0.01f ? 1 : 0;
+      changed += ch ? 1 : 0;
+      req += (ch && rq) ? 1 : 0;
+      reqNo += (!ch && rq) ? 1 : 0;
+    }
+  }
+  if (shots) {
+    auto shot = [&](const char* name) {
+      rig.m->refreshNow();
+      savePng(outDir.getChildFile(name), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+    };
+    t->clearSelection();
+    shot("f03b-cross-neural-s55p-1440x900.png");
+    t->selectSlot(crossSlot(kNodeOP2, kPortWtX));
+    shot("f03b-cross-neural-focus-1440x900.png");
+    t->clearSelection();
+    rig.m->showSubContext(2, 1, 1);
+    shot("f03b-cross-table-s55p-1440x900.png");
+    rig.m->showSubContext(2, 1, 0);
+    rig.size(960, 640, true);
+    t = crossTool(rig, 0);
+    shot("f03b-cross-neural-960x640.png");
+    rig.m->setZoomPercent(75);
+    shot("f03b-cross-neural-zoom75-960x640.png");
+    rig.m->setZoomPercent(100);
+    rig.size(1440, 900, true);
+    t = crossTool(rig, 0);
+    Rig r0;
+    r0.size(1440, 900, true);
+    if (auto* c0 = crossTool(r0, 0)) {
+      c0->availableKey().setToggleState(true, juce::dontSendNotification);
+      c0->availableKey().onClick();
+      r0.m->refreshNow();
+      savePng(outDir.getChildFile("f03b-cross-neural-s0-available-1440x900.png"), r0.m->createComponentSnapshot(r0.m->getLocalBounds(), true, 1.0f));
+    }
+  }
+  juce::String cost, csv = "etat,focus,echelle,mediane_ms,max_ms\n";
+  for (const bool focus : {false, true}) {
+    if (focus) t->selectSlot(crossSlot(kNodeOP2, kPortWtX));
+    else t->clearSelection();
+    for (const float scale : {1.0f, 2.0f}) {
+      std::vector<double> ms;
+      for (int k = 0; k < 15; ++k) {
+        const auto a = juce::Time::getHighResolutionTicks();
+        const auto img = t->neural().createComponentSnapshot(t->neural().getLocalBounds(), true, scale);
+        ms.push_back(juce::Time::highResolutionTicksToSeconds(juce::Time::getHighResolutionTicks() - a) * 1000.0);
+        juce::ignoreUnused(img);
+      }
+      std::sort(ms.begin(), ms.end());
+      cost << "S55p" << (focus ? " focus" : " regroupe") << " x" << juce::String(static_cast<int>(scale)) << " " << juce::String(ms[ms.size() / 2], 2) << " ms ; ";
+      csv << "S55p," << (focus ? "oui" : "non") << "," << juce::String(static_cast<int>(scale)) << "," << juce::String(ms[ms.size() / 2], 3) << "," << juce::String(ms.back(), 3) << "\n";
+    }
+  }
+  t->clearSelection();
+  if (shots) outDir.getChildFile("f03b-cost.csv").replaceWithText(csv);
+  const bool aOk = diagCross.contains("CROSS NEURAL: last ");
+  tk::result("FB-PAINT", aOk && restR == 0 && restQ == 0 && restP == 0 && moves > 0 && changed >= moves && req == changed && reqNo == 0,
+             "(a) DIAGNOSTICS \"%s\" ; (b) repos : %d reconstruction, %d demande, %d dessin ; (c) effectif WT -> OP1 deplace dans %d ticks, donnees changees %d, repeint demande %d, sans changement %d ; "
+             "(d) releve non juge : %s",
+             diagCross.toRawUTF8(), restR, restQ, restP, moves, changed, req, reqNo, cost.toRawUTF8());
 }

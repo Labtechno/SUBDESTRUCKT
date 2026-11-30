@@ -1088,6 +1088,7 @@ void testR2ECurveSerum();
 void testR2EDiagnostics();
 void testR2FAsync();
 void testR2F03a();
+void testR2F03b();
 void testR2FMockups();
 void testR2FCost();
 void testR2FCostFallback();
@@ -1107,6 +1108,8 @@ int main(int argc, char** argv) {
   testR2FAsync();
   std::fprintf(stderr, "[outil FM NETWORK de production]\n");
   testR2F03a();
+  std::fprintf(stderr, "[outil CROSS NETWORK de production]\n");
+  testR2F03b();
   std::fprintf(stderr, "[maquettes des reseaux]\n");
   testR2FMockups();
   std::fprintf(stderr, "[cout de rendu des reseaux]\n");

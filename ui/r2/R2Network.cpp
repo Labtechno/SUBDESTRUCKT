@@ -274,8 +274,9 @@ Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewStat
   s.style = v.style;
   s.area = area;
   s.fade = v.fade;
-  s.showAvailable = v.showAvailable;
+  s.showAvailable = v.showAvailable || v.stateFilter == 2;  // INACTIVE : les emplacements libres sont l'objet du filtre
   s.focusLink = v.focusRoute;
+  s.focusSlot = v.focusSlot;
   // colonne WT : sept ports d'entrée dans l'ordre de la spécification, puis la sortie de WT
   static const int kPorts[7] = {kPortWtPhase, kPortWtFreq, kPortWtX, kPortWtY, kPortWtZ, kPortWtLevel, kPortWtChar};
   static const char* kPortLabel[7] = {"PHASE", "FREQ", "X", "Y", "Z", "LVL", "CHAR"};
@@ -351,6 +352,8 @@ Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewStat
     const Route* r = nullptr;
     for (const auto& x : d.routes)
       if (x.src == info.src && x.dst == info.dst) r = &x;
+    // filtre d'état (F-03b, NN-11 ; états du spec §2) : ACTIVE = présentes, INACTIVE = emplacements libres, D (T2) = retardées
+    if ((v.stateFilter == 1 && r == nullptr) || (v.stateFilter == 2 && r != nullptr) || (v.stateFilter == 3 && (r == nullptr || r->cls != CausalClass::Delayed))) continue;
     const juce::String unitText = spec.unit[0] != 0 ? " " + juce::String(spec.unit) : juce::String();
     if (r != nullptr) {
       l.id = r->id;
@@ -734,23 +737,22 @@ Trace traceOf(const Scene& s, const Link& l) {
 
 void paintLink(juce::Graphics& g, const Scene& s, const Link& l, float alpha, bool selected, std::vector<juce::Rectangle<float>>& taken) {
   Trace tr = traceOf(s, l);
-  const float w = strokeWidth(l) + (selected ? 1.0f : 0.0f);
+  const LinkLook look = linkLook(l);  // F-03b (FB-STATES) : même règle que la lecture des tests
+  const float w = look.width + (selected ? 1.0f : 0.0f);
   juce::Colour c = l.ghost ? t::textMute : (l.inactive ? tok2::inactive : l.colour);
-  float a = l.ghost ? 0.75f : (l.amount <= 0.0f && l.bundle == 1 ? 0.30f : 0.92f);
-  a *= l.gain * alpha;
-  c = c.withMultipliedAlpha(a);
+  c = c.withMultipliedAlpha(look.alpha * alpha);
   // tracé raccourci sous la pointe (flèche creuse lisible)
-  const bool hollow = l.negative && !l.mixedSign;
+  const bool hollow = look.hollowArrow;
   juce::Path body = tr.path;
   if (selected) {
     g.setColour(c.withMultipliedAlpha(0.22f));
     g.strokePath(body, juce::PathStrokeType(w + 6.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
   }
   const juce::PathStrokeType st(w, juce::PathStrokeType::curved, juce::PathStrokeType::butt);
-  if (l.ghost || l.inactive || (l.negative && !l.mixedSign)) {
+  if (look.dotted || look.longDash) {
     const float dotted[2] = {1.6f, 3.4f}, longDash[2] = {9.0f, 5.0f};
     juce::Path dashed;
-    st.createDashedStroke(dashed, body, (l.ghost || l.inactive) ? dotted : longDash, 2);
+    st.createDashedStroke(dashed, body, look.dotted ? dotted : longDash, 2);
     g.setColour(c);
     g.fillPath(dashed);
   } else {
@@ -1046,6 +1048,18 @@ void paintScene(juce::Graphics& g, const Scene& s, Layer layer) {
 }
 
 // ============================================================================ lecture (F-03)
+LinkLook linkLook(const Link& l) {
+  LinkLook k;
+  k.width = strokeWidth(l);
+  k.alpha = (l.ghost ? 0.75f : (l.amount <= 0.0f && l.bundle == 1 ? 0.30f : 0.92f)) * l.gain;
+  k.dotted = l.ghost || l.inactive;
+  k.longDash = !k.dotted && l.negative && !l.mixedSign;
+  k.hollowArrow = l.negative && !l.mixedSign && !l.ghost;
+  k.chevron = l.ghost;
+  k.badgeD = l.delayed && l.bundle == 1;
+  return k;
+}
+
 bool linkDrawn(const Scene& s, const Link& l) {
   if (!l.ghost) return true;
   return s.showAvailable || l.touchesFocus || (s.focusSlot >= 0 && l.slot == s.focusSlot);

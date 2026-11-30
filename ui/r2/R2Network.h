@@ -148,6 +148,13 @@ struct LabelBox {
 std::vector<LabelBox> nodeLabels(const Scene& s);
 
 // ---- F-03 (production) : lecture de la scène par la vue interactive et par les tests (aucun dessin)
+// Style d'une liaison (spec §2, NN-01), règle unique appliquée par le peintre : épaisseur, opacité (fondu compris, hors
+// estompage du focus), pointillé fin (libre, inactif), tirets longs (négatif), pointe creuse, chevron (libre), marque D.
+struct LinkLook {
+  float width = 1.0f, alpha = 1.0f;
+  bool dotted = false, longDash = false, hollowArrow = false, chevron = false, badgeD = false;
+};
+LinkLook linkLook(const Link& l);
 bool linkDrawn(const Scene& s, const Link& l);                       // liaison dessinée (fantômes : SHOW AVAILABLE, focus, sélection)
 int selectedLink(const Scene& s);                                     // indice de la liaison sélectionnée (-1 : aucune)
 float linkOpacity(const Scene& s, int index);                         // facteur d'estompage appliqué (NN-12) : 1 ou s.fade
