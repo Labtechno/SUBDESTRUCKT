@@ -12,6 +12,10 @@ méthode déclarées ; **campagne GC-01 lue à chaque run macOS** (leçon de R2-
 |---|---|---|
 | 2026-11-30 | OD-19 : R2-F en un bloc ou en deux sous-lots (F1 FM et CROSS, F2 matrice) | **« Un seul bloc »** (recommandation présentée : deux parties) : une maquette d'ensemble, une clôture |
 | 2026-11-30 (revue des réserves) | PERF-ROB et EC-27 | Traités **au début de R2-F**, avant tout nouveau code dans l'éditeur |
+| 2026-11-30 (F-02, planches macOS du run 77.2) | Direction des maquettes NEURAL | **« Oui, je valide »** |
+| 2026-11-30 (F-02, C1) | Tracé des liaisons de CROSS et de la matrice | **« Courbes organiques »** |
+| 2026-11-30 (F-02, C2) | Vue TABLE de FM et CROSS | **« Liste à colonnes »** |
+| 2026-11-30 (F-02, C3) | Seuils candidats NN-12, NN-13, NN-25 | **« Oui, je les garde »** : estompage 25 %, faisceaux au-delà de 24 liaisons visibles, 2 ms par image |
 
 Conséquence de « un seul bloc » : les trois réseaux sont maquettés ensemble (F-02) et clos ensemble. Les étapes
 internes gardent leurs critères et leurs validations sur captures ; la matrice à 64 liens, risque principal du lot
@@ -24,7 +28,7 @@ internes gardent leurs critères et leurs validations sur captures ; la matrice 
 | F-00 | PERF-ROB : rappels différés de l'éditeur prouvés en faisant tourner la file de messages | **Fait** (`6e50986`, Linux et macOS run 75) ; PERF-ROB clos |
 | F-00b | EC-27 : noms des cinq groupes d'ENGINEERING lus dans le référentiel | **Fait** (`6e50986`, Linux et macOS run 75) |
 | F-01 | État des lieux mesuré des trois réseaux contre NN-01 à NN-27 ; consignation de DV-01 (OD-14) | **Fait** : DV-01 consigné (`6516b69`) ; protocole `f832a64`, test `517ef5c` ; Linux et macOS run 76 |
-| F-02 | Maquettes NEURAL / TABLE des trois réseaux (PT-03), matrice à 64 liens, coût de rendu ; choix du propriétaire | À faire |
+| F-02 | Maquettes NEURAL / TABLE des trois réseaux (PT-03), matrice à 64 liens, coût de rendu ; choix du propriétaire | F-02a **fait** (maquettes validées, choix C1 à C3) ; F-02b (PT-03) : protocole enregistré, mesure à faire |
 | F-03 et suivantes | Production par étapes, mesures, validations, clôture et revue courte des réserves | À définir |
 
 ## F-00 — rappels différés de l'éditeur (PERF-ROB, réserve de B2-07 restée orpheline)
@@ -386,3 +390,47 @@ Mise au point avant toute présentation au propriétaire (déclarée) :
 
 Taille des scènes : 1062 × 592 px (FM) et 1062 × 626 px (CROSS, matrice) à 1440 × 900 avec la carte de focus ;
 892 × 332 px à 960 × 640, sans carte.
+
+### F-02a — résultats macOS (CI, run 77.2, `5ccf965`) et choix du propriétaire
+
+NET-MOCK **PASS** sous macOS : 15 planches, mêmes contrôles qu'en Linux (0 nœud déplacé, 251 libellés de nœud sans
+chevauchement ni corps sous 12 px, état du processeur inchangé). Barrière macOS PASS (210 critères, seul AUT-02 connu).
+Campagne GC-01 du run lue (`gc01-campagne.txt`) : **aucun dépassement reproductible** (GS-01 : 0 sur 42, 3 non
+concluantes ; GS-06 PASS) ; GS-05 ×1,22, dans le seuil. Les relances du run (77.2) et du job RTSan d'ARCH-G4 tiennent
+à l'attente des machines macOS de la CI (travaux annulés au bout de 15 minutes de file), pas au code.
+
+Présentation au propriétaire : cinq planches de comparaison assemblées à partir des captures macOS (images juxtaposées
+et réduites, non retouchées). Réponses (cases cochées, 2026-11-30) : direction **validée** ; tracé **courbes
+organiques** ; TABLE de FM et CROSS en **liste à colonnes** ; valeurs **gardées** (25 %, 24 liaisons, 2 ms). Ces valeurs
+deviennent les seuils de NN-12, NN-13 et NN-25 pour R2-F.
+
+## F-02b — PT-03 : coût de rendu de la vue NEURAL retenue (protocole enregistré avant mesure)
+
+### Objet
+
+Mesurer le temps de dessin des trois vues NEURAL retenues (tracé organique) à densité maximale, et conclure sur NN-25
+(budget de 2 ms par image confirmé par le propriétaire), avant la production (F-03). NN-25 est un critère de
+faisabilité à seuil candidat (matrice d'acceptation : F + SC) : le livrable est la mesure et sa conclusion.
+
+### Mesure (test `testR2FCost`, résultat NET-COST)
+
+- **États** : S55p (FM 16 liaisons, CROSS 39) et S64 (matrice 64 liens), moteur réel une seconde (Effective publiée),
+  mêmes constructions que NET-MOCK.
+- **Vues** : FM, CROSS (faisceaux) et matrice (faisceaux), dans la disposition des planches à 1440 × 900 (monture plate
+  et scène), sans focus et avec focus (FM : OP2 ; CROSS : OP2 ; matrice : domaine FLT, lien sélectionné), car le
+  dépliage ajoute des liaisons. Échelles 1 et 2 (écran Retina).
+- **Deux façons de dessiner** :
+  (a) **complète** : monture et scène entières à chaque image ;
+  (b) **parties fixes en cache** : monture, en-têtes et éventails dans une image de fond, nœuds et étiquette dans une
+  image de premier plan, préparées une fois (elles ne changent qu'au focus, à la sélection ou au redimensionnement) ;
+  à chaque image : fond posé, liaisons redessinées, premier plan posé.
+- 3 dessins de chauffe puis 30 dessins mesurés par cas ; médiane et maximum ; Linux (information) et macOS (CI).
+- Somme FM + CROSS + matrice (64 + 55 liaisons) relevée pour information : les trois vues sont des outils distincts,
+  jamais dessinés dans la même image (interprétation déclarée de « 64 + 55 liaisons »).
+
+### Critère (enregistré avant mesure)
+
+| ID | Critère |
+|---|---|
+| NET-COST | Barrière : relevé complet (3 vues × 2 états de focus × 2 échelles × 2 façons, 30 dessins chacun ; données réelles comme NET-MOCK ; aucune écriture dans le processeur) |
+| NN-25 (conclusion, dans le texte du résultat et ici) | Sous macOS (machine virtuelle de la CI, plus lente que la machine de recette : mesure par excès), à l'échelle 2 : pour chaque vue et chaque état de focus, la médiane d'au moins une des deux façons ≤ 2,0 ms. La façon qui tient le budget est retenue pour F-03. Sinon : repli de la spécification (liaisons figées dans l'image, redessinées seulement sur changement de structure ou de profondeur, pas à 30 Hz), mesuré de la même façon, et décision du propriétaire |
