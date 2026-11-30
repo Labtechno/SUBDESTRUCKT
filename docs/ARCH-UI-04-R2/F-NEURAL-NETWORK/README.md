@@ -21,9 +21,9 @@ internes gardent leurs critères et leurs validations sur captures ; la matrice 
 
 | Étape | Objet | État |
 |---|---|---|
-| F-00 | PERF-ROB : rappels différés de l'éditeur prouvés en faisant tourner la file de messages | En cours |
-| F-00b | EC-27 : noms des cinq groupes d'ENGINEERING lus dans le référentiel | À faire |
-| F-01 | État des lieux mesuré des trois réseaux contre NN-01 à NN-27 ; consignation de DV-01 (OD-14) | À faire |
+| F-00 | PERF-ROB : rappels différés de l'éditeur prouvés en faisant tourner la file de messages | Fait sous Linux (`6e50986`) ; macOS en cours |
+| F-00b | EC-27 : noms des cinq groupes d'ENGINEERING lus dans le référentiel | Fait sous Linux (`6e50986`) ; macOS en cours |
+| F-01 | État des lieux mesuré des trois réseaux contre NN-01 à NN-27 ; consignation de DV-01 (OD-14) | DV-01 consigné (`f20caae`) ; état des lieux : protocole enregistré, mesure à faire |
 | F-02 | Maquettes NEURAL / TABLE des trois réseaux (PT-03), matrice à 64 liens, coût de rendu ; choix du propriétaire | À faire |
 | F-03 et suivantes | Production par étapes, mesures, validations, clôture et revue courte des réserves | À définir |
 
@@ -112,3 +112,78 @@ aucun changement visible.
 | P1-APPLY | **PASS** : 326 occurrences P1, **324 appliquées** (319 avant), 2 sans élément de production (`eng.view.neural`, `eng.view.table` : la bascule NEURAL / TABLE, objet même de R2-F), liste fermée |
 | B204-APPLY | **PASS** : 2 211 appliquées, 5 sans élément (liste fermée) |
 | ENG-NAV, WS-E07 | PASS : mêmes cinq libellés à l'écran, navigation identique |
+
+## F-01 — état des lieux mesuré des trois réseaux (protocole enregistré avant mesure)
+
+### Objet
+
+Décrire ce que l'éditeur offre **aujourd'hui** pour les trois réseaux, exigence par exigence (NN-01 à NN-27, dont NN-25
+de la matrice d'acceptation), et publier l'état « avant » : chiffres et captures. Aucun code de production n'est modifié
+par cette étape (`ui/`, `plugin/`, `source/` inchangés). Rien n'est jugé contre les exigences NN : elles visent les
+futures vues NEURAL et TABLE. Les relevés sont des constats, point de départ et base de comparaison de F-02 et suivantes.
+
+DV-01 (OD-14) : consigné le 2026-11-30 (`f20caae`) dans `V1-UI-UX-DESIGN.md` et `V1-ARCH-UI-03-SPEC.md`.
+
+### Ce qui existe (relevé du code)
+
+| Réseau | Outil d'ENGINEERING | Éléments |
+|---|---|---|
+| FM | FM NETWORK (outil 0) | Liste des 10 topologies préréglées ; texte d'aide ; grille 4 × 4 (`NetGrid`) : par emplacement, une profondeur NEXUS micro, la classe et l'identifiant de route (ou l'aperçu « ADD: I / D (T2) »), la profondeur effective, un bouton + ROUTE / − ROUTE ; graphe **en lecture seule** (`NetworkView`, cadre plat), WT à gauche, BUS à droite, OP1 à OP4 **en colonne** au centre, ports de WT confondus avec le nœud WT |
+| CROSS | CROSS NETWORK (outil 1) | Deux grilles du même type : WT → OP1…OP4 (4 cellules) et {OP1…OP4, BUS} → 7 ports de WT (35 cellules), repliées en bandes, dans une zone qui défile verticalement. **Pas de graphe** |
+| Matrice | MODULATION (outil 2) | Rangée d'ajout (source, destination, « = Inspector », cadence, profondeur, + LINK, filtre texte) ; résumé ; une rangée par lien (source, destination → Inspector, profondeur, courbe, bouton CURVE, cadence, « via », actif, retrait, état) ; éditeur de courbe. **Pas de graphe** |
+
+Le moniteur de PERFORMANCE (mode RÉSEAU) montre le même graphe `NetworkView`, avec la monture R1.
+
+### États mesurés
+
+Construits par les transactions existantes, comme le ferait l'utilisateur (`applyTopology`, `modAdd`) :
+
+- **S0** : état initial du processeur (routes et liens présents relevés, pas supposés) ;
+- **S55** : les 55 routes autorisées présentes (une transaction d'ajout des routes manquantes ; classes calculées par
+  B-T2) ;
+- **S64** : matrice pleine, **64 liens vers 64 destinations modulables distinctes**, réparties dans tous les domaines
+  (destinations prises à intervalle régulier dans l'ordre du registre), sources en rotation sur les 33 sources,
+  profondeurs de signe alterné, cadence audio demandée pour les 16 premiers liens dont la destination l'accepte, courbes
+  variées. Un 65e ajout est tenté : il doit être refusé (capacité).
+
+### Mesures (test `testR2FInventory`, résultat NET-INV)
+
+| Mesure | Détail |
+|---|---|
+| M1 Emplacements | FM NETWORK et CROSS NETWORK : cellules de route trouvées ; pour chacune, la commande de profondeur et le paramètre auquel elle est liée (`*.depth` de l'emplacement) ; chaque emplacement une fois ; cellules pour une paire non autorisée (0 attendu) |
+| M2 Graphe actuel | À S0 et S55, d'après les règles de dessin du code (`NetworkView::paint`), pas par analyse d'image : routes dessinées ; tracés distincts (deux routes de même origine et de même nœud d'arrivée sont dessinées sur le même tracé : les 7 ports de WT sont confondus) ; libellés de liaison à une position identique ; liaisons FM qui passent par un autre opérateur (opérateurs alignés en colonne) ; corps des libellés de nœud à 75 % de zoom, comparé au plancher de 9 px (OD-06) |
+| M3 Coût de rendu du graphe actuel | Durée d'un dessin complet de `NetworkView` dans une image, à sa taille dans FM NETWORK à 1440 × 900, à l'échelle 1 et 2 (écran Retina) : 30 dessins à S0 et à S55, médiane et maximum. Linux (rendu logiciel) et macOS (CI, rendu CoreGraphics, machine virtuelle) |
+| M4 Matrice à 64 liens | Liens acceptés et 65e refusé ; rangées dans MODULATION ; rangées entièrement visibles sans défilement à 1440 × 900, 1180 × 760 et 960 × 640 ; hauteur de la liste ; composants créés par la liste ; états des liens par raison (`ModInactive`) ; durée d'une **reconstruction complète** de la liste (ce que déclenche chaque frappe dans le filtre), 10 mesures ; durée d'un **rafraîchissement à 30 Hz** de l'outil sans changement (`tick`), 30 mesures ; durée d'un **dessin complet** de l'outil, 30 mesures, échelles 1 et 2 ; médiane et maximum |
+| M5 Filtre de la matrice | Saisie d'un filtre par la file de messages (chemin réel du champ) : rangées restantes ; état du processeur (octets) identique avant et après (NN-11, INV-03, sur le filtre existant) |
+| M6 Clavier | Par outil, à S55 et S64 : commandes atteintes par la tabulation (parcours de JUCE, `KeyboardFocusTraverser`) ; présence du bouton de route de chaque emplacement dans ce parcours ; commande de profondeur d'un lien de matrice atteignable ou non |
+| M7 Captures | FM NETWORK et CROSS NETWORK à S55, MODULATION à S64, aux trois tailles ; contenu complet de la zone qui défile (grilles CROSS, liste des 64 liens) et graphe seul à l'échelle 2, à 1440 × 900. Sous macOS par la CI, sous Linux en local |
+
+Les durées sont des **informations**. Sur la CI macOS (machine virtuelle partagée), elles ne valent pas mesure sur la
+machine de recette. Le budget candidat de NN-25 (≤ 2 ms par image, 64 + 55 liaisons) vise les nouvelles vues. C'est un
+seuil candidat : il sera soumis au propriétaire avant la mesure du prototype PT-03 (F-02), avec ceux de NN-12 (25 %),
+NN-13 (24 liaisons) et NN-16.
+
+### Critère (enregistré avant mesure)
+
+| ID | Critère |
+|---|---|
+| NET-INV | Relevé complet : 16 cellules FM et 39 CROSS trouvées, chacune liée à la profondeur de son emplacement, chaque emplacement une fois, aucune cellule pour une paire non autorisée ; S55 atteint (55 routes) ; S64 atteint (64 liens, 65e refusé) ; 64 rangées dans MODULATION ; toutes les durées relevées (nombre d'échantillons prévu) ; filtre sans écriture ; captures écrites. **Aucun seuil sur les valeurs relevées** (constats) |
+| Invariant | Étape sans code de production : `ui/`, `plugin/`, `source/` inchangés par les commits de F-01 ; barrière Linux et macOS inchangée hors ajout de NET-INV |
+
+### Relevé par exigence (méthode)
+
+| Exigence | Objet | Méthode du relevé |
+|---|---|---|
+| NN-01 | Huit états de route | Audit de la grille et du graphe ; captures (M7) |
+| NN-02 | Profondeur configurée et activité | Audit (données lues : paramètres, `effectiveDepth`, `edgeGain`) |
+| NN-03 à NN-08, NN-26 | Interdits ; modèles propres aux trois réseaux | Audit des chemins d'écriture de chaque outil |
+| NN-09, NN-10 | Positions fixes, aucun déplacement | M2 ; audit |
+| NN-11 | Filtres sans écriture | M5 ; audit |
+| NN-12 | Focus et estompage | Audit |
+| NN-13 | Densité 16 / 39 / 64, faisceaux | M2, M4, M7 |
+| NN-14 | Libellés sans chevauchement | M2 |
+| NN-15 | Clavier | M6 ; audit |
+| NN-16 | Libellés de nœud à 75 % | M2 |
+| NN-17 à NN-24 | Double vue NEURAL / TABLE | Audit : aucune bascule n'existe aujourd'hui ; ce qui en tient lieu |
+| NN-25 | Coût de rendu | M3, M4 (information) |
+| NN-27 | Routes inactives atteignables | M1, M6 ; audit |
