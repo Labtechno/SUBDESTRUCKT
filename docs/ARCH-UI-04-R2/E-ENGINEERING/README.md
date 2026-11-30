@@ -407,3 +407,10 @@ Barrière PASS (195 critères, seul échec AUT-02 connu). COV-R1 : ActionCell **
 run 60) ; lots « R2-E (ENGINEERING) » et « R2-E (Inspector) » vides ; restent 36 afficheurs à cadre plat (DB2-12 B).
 ENG-VS PASS (0 cas aux zooms 75 et 100 % ; 8 cas au zoom de 150 %, pire 244 px). Captures : `e04/macos/`.
 Rendu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
+
+### E-04 (première partie) — validation du propriétaire (2026-11-30, cases à cocher, sur captures macOS du run 62)
+
+Boutons d'ENGINEERING au rendu R1, cellules de réseau élargies : **« Oui, je valide »**. Présentés avec la question :
+le graphe du réseau sous la grille en fenêtre très étroite, le premier passage macOS en échec, les 36 afficheurs à
+cadre plat restants. **E-04 (première partie) clos.** Suite choisie par le propriétaire : **outils presque vides**
+(WS-E05), maquette avant production.
