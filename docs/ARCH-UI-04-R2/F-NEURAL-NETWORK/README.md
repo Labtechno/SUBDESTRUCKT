@@ -622,3 +622,45 @@ Barrière : tous les critères existants restent PASS, sauf AUT-02 (connu). Migr
 Run macOS : barrière, FA-*, campagne GC-01 lue, captures pour validation du propriétaire (NEURAL S0 avec SHOW AVAILABLE,
 NEURAL S55p sans focus et avec focus, TABLE S55p, 960 × 640, zoom 75 %). Le rendu reste « proposé » jusqu'à sa
 validation sur ces captures.
+
+### F-03a — résultats Linux (`21ff64f`, compilation locale ; protocole `6d2ff77`)
+
+Barrière PASS : 222 critères, seul AUT-02 (connu) en échec. Même suite sous AddressSanitizer (compilation
+RelWithDebInfo, options inchangées depuis F-00) : 0 erreur, barrière PASS. `git diff d2d08ac -- source/` vide ;
+`plugin/` inchangé.
+
+| ID | Résultat | Mesure |
+|---|---|---|
+| FA-SWITCH | PASS | NEURAL par défaut ; bascules par clic et par sous-contexte ; état sauvé, pile Undo et marque « modifié » inchangés ; TABLE retrouvé après un autre outil et un autre espace ; NEURAL après réouverture de l'éditeur |
+| FA-POS | PASS | Losange OP1 haut, OP2 droite, OP3 bas, OP4 gauche ; déplacement maximal 0,00 px sur 16 opérations (nœud, liaison, ajout, retrait, glisser ouvert, SHOW AVAILABLE, filtres d'état et de texte, retour de TABLE) |
+| FA-KEYS | PASS | 17 étapes conformes : flèches (5), Tab sur les 7 liaisons de OP1 puis rebouclage, Entrée (saisie), Suppr (retrait, Undo), Entrée sur fantôme (ajout), Échap × 3, Tab hors de la vue |
+| FA-SYNC | PASS | NEURAL → TABLE et Inspector ; TABLE → NEURAL et Inspector ; Inspector → NEURAL et TABLE |
+| FA-WRITE | PASS | Ajout carte / TABLE : états identiques, libellé Undo « topologie » ; retrait carte / TABLE / Suppr : états et libellés identiques ; glisser de profondeur : 1 `begin` / 1 `end` dans la carte et dans la TABLE, libellé « geste », une entrée Undo chacun |
+| FA-ID | PASS | 16 / 16 en S0 et 16 / 16 en S55p (identifiant de route, classe, StableID de profondeur : carte, rangée de TABLE, rang 8 de l'Inspector) |
+| FA-COLS | PASS | En-têtes SOURCE → DEST, DEPTH, CLASS, STATUS, ID ; 16 rangées ; 16 / 16 profondeurs liées, dans l'ordre de tabulation, éditables aux flèches et par Entrée (S0 et S55p) ; deux colonnes à 1440 × 900 |
+| FA-GHOST | PASS | SHOW AVAILABLE ON : 15 / 15 liaisons libres dessinées ; OFF avec focus OP3 : 7 (celles de OP3) ; 15 / 15 atteintes au clavier et ajoutées par Entrée, classe annoncée = obtenue 15 ; ajout par double-clic |
+| FA-LABELS | PASS | Pastilles de libellé de liaison : repos 0, survol 1, focus 1 ; 0 chevauchement des libellés de nœud ; plus petit libellé de nœud à 75 % : 10,5 px (plancher 9) |
+| FA-FADE | PASS | 64 / 64 liaisons conformes (16 par nœud au focus, S55p) |
+| FA-PAINT | PASS | (a) DIAGNOSTICS « — (no network view drawn yet) » avant dessin, « FM NEURAL: last 0.91 ms … » après ; (b) 60 ticks au repos : 0 reconstruction, 0 demande de repeint, 0 dessin ; (c) 30 ticks modulés : données changées dans 16, repeint demandé dans les 16, aucun sans changement ; (d) relevé non jugé ci-dessous |
+
+Relevé (d), rendu logiciel de la machine de compilation (information, non jugé ; NN-25 reste une réserve acceptée,
+jamais présentée comme tenue) : vue de production S55p 1,15 ms (× 1) et 2,35 ms (× 2) sans focus, 1,29 / 2,60 ms avec
+focus ; S0 avec SHOW AVAILABLE 1,03 / 2,07 ms (médianes de 15 dessins, `f03a-cost.csv`).
+
+Écarts de forme par rapport aux maquettes de F-02 (rendu « proposé », soumis au propriétaire sur captures macOS) :
+
+- **Profondeur dans TABLE et dans la carte** : la commande est le NEXUS Micro « DEPTH », seule forme validée par le
+  référentiel pour ces paramètres dans ENGINEERING / FM NETWORK (la barre fine de la maquette n'est pas une commande
+  du référentiel ; B204-APPLY l'a signalée : libellés peints hors table). Les rangées font 76 px au lieu de 24 ; la
+  liste passe sur deux colonnes à partir de 1 000 px de large, et tient sans défilement à 1440 × 900 avec l'Inspector.
+- **Topologie préréglée** : même commande, posée dans la barre de l'outil (ses textes restent dans
+  `EngineeringView.cpp`, inventaire M-1 inchangé).
+- **SHOW AVAILABLE** : touche bascule ; son état ON / OFF est montré par la touche elle-même (le texte ne le répète pas).
+
+Migrations et inventaires (déclarés, règles de F-03-0) : NET-INV retiré de la barrière ; WS-E07 ouvre la vue TABLE ;
+liste fermée des P1 sans élément de B204 vidée (`eng.view.neural`, `eng.view.table` ont leur élément) ; zone des
+planches de NET-MOCK, NET-COST et NET-COST-R limitée aux rangées de navigation (planches inchangées, ces trois critères
+PASS) ; inventaire de télémétrie complété (deux lectures de `NeuralViews.cpp`, TEL-INV PASS) ; vue NEURAL et carte de
+focus classées montures plates DB2-12 B dans la couverture ; dénominateurs de couverture republiés
+(`F-COVERAGE-DENOMINATORS.csv`, avant = clôture de R2-E, chaque écart justifié : un contexte de plus par configuration
+pour le sous-contexte TABLE, et le nouveau contenu de l'outil ; COV-R1 PASS).
