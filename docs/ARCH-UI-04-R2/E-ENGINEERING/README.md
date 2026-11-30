@@ -687,3 +687,10 @@ Déclaré :
 - Une vérification du test était trop faible à la première écriture (elle ne pouvait pas échouer) ; resserrée avant
   l'envoi, résultat inchangé.
 - Courbe des LFO : hors de l'historique comme avant (EC-43, non mesuré de nouveau ici).
+
+### E-08 — résultats macOS (run 67, commit `a8ecf69`)
+
+Barrière PASS (205 critères, seul échec AUT-02 connu). SERUM-GRID (10 vérifications), SERUM-FLIP (10), SERUM-MULTI
+(20) : PASS, 0 écart. Le relevé « Undo après retournement » n'est publié que dans le journal Linux (ligne
+d'information, non reprise dans les résultats macOS). Captures : `e08/macos/`.
+Rendu, touches et textes de menu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
