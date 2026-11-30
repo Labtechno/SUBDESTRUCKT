@@ -434,3 +434,16 @@ faisabilité à seuil candidat (matrice d'acceptation : F + SC) : le livrable es
 |---|---|
 | NET-COST | Barrière : relevé complet (3 vues × 2 états de focus × 2 échelles × 2 façons, 30 dessins chacun ; données réelles comme NET-MOCK ; aucune écriture dans le processeur) |
 | NN-25 (conclusion, dans le texte du résultat et ici) | Sous macOS (machine virtuelle de la CI, plus lente que la machine de recette : mesure par excès), à l'échelle 2 : pour chaque vue et chaque état de focus, la médiane d'au moins une des deux façons ≤ 2,0 ms. La façon qui tient le budget est retenue pour F-03. Sinon : repli de la spécification (liaisons figées dans l'image, redessinées seulement sur changement de structure ou de profondeur, pas à 30 Hz), mesuré de la même façon, et décision du propriétaire |
+
+## F-03 — production : plan (chaque étape ouvre par son protocole, enregistré avant mesure)
+
+Décisions appliquées : direction des maquettes, tracé organique, TABLE de FM et CROSS en liste à colonnes, seuils 25 % /
+24 liaisons / 2 ms. La façon de dessiner (complète ou parties fixes en cache, ou repli) suit la conclusion de PT-03.
+
+| Étape | Objet | Critères visés |
+|---|---|---|
+| F-03-0 | Préparation sans changement visible : inventaire des critères existants qui lisent les outils réseau (R2-E, couverture, P1-APPLY, B204-APPLY, UI04) ; NEURAL et TABLE déclarés comme sous-contextes des trois outils réseau, pour que les tests qui parcourent l'éditeur visitent les deux vues | Barrière inchangée ; liste des critères à migrer, enregistrée |
+| F-03a | FM NETWORK : vue NEURAL réelle (peintre R2Network), carte de focus réelle (profondeur liée au paramètre, + / − ROUTE par transaction validée), bascule NEURAL / TABLE mémorisée par outil hors preset (NEURAL par défaut), liste à colonnes en TABLE, clavier, synchronisation avec l'Inspector | NN-09, NN-10, NN-12, NN-14 à NN-24, NN-27 ; GC-01 ; captures macOS pour validation |
+| F-03b | CROSS NETWORK : même socle, faisceaux au-delà de 24 liaisons, ports bipolaires | NN-01, NN-13 et les critères de F-03a appliqués à CROSS |
+| F-03c | MODULATION : vue NEURAL de la matrice (sources par famille, domaines, tiroir, ordre stable), TABLE = liste actuelle complétée de LOCK et de la profondeur au clavier, filtres | NN-11, NN-13, NN-22, NN-26 et les critères communs |
+| F-03d | Recette d'ensemble NN-01 à NN-27 sous Linux et macOS, campagne GC-01, revue courte des réserves, clôture | Rapport de clôture |
