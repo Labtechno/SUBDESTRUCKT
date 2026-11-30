@@ -556,3 +556,69 @@ Règles :
   outil et sous-contexte par sous-contexte visitent ainsi les deux vues sans modification.
 - Un critère existant n'est ni abaissé ni retiré pour faire passer le nouveau contenu ; seuls les deux cas ci-dessus
   (état « avant » de F-01, prototypes de F-02) sortent de la barrière, parce que ce qu'ils mesuraient n'existe plus.
+
+## F-03a — FM NETWORK en production (protocole enregistré avant mesure)
+
+### Objet
+
+Remplacer le contenu de l'outil FM NETWORK (grille de 16 cellules et graphe `NetworkView`) par l'outil validé en F-02 :
+barre (bascule NEURAL / TABLE, topologie préréglée, filtre d'état ALL / ACTIVE / INACTIVE / D (T2), SHOW AVAILABLE,
+filtre texte, compteur), vue NEURAL (peintre R2Network, monture HUD plate), carte de focus à droite, ligne d'aide clavier,
+et vue TABLE en liste à colonnes. Le moniteur de PERFORMANCE garde sa `NetworkView` (inchangée).
+
+### Forme de la production (décidée avant mesure)
+
+- **Vues** : NEURAL et TABLE sont les sous-contextes 0 et 1 de l'outil 0 (`numSubContexts` = 2, noms `eng.view.neural`
+  et `eng.view.table` lus dans le référentiel). Le choix est gardé par outil dans l'état d'interface de l'éditeur
+  (`UiContext`), comme le zoom et l'espace : jamais dans le preset ni dans le projet ; un éditeur neuf ouvre NEURAL
+  (DA-A12).
+- **Lecture** : routes compilées (`currentRoutes`), profondeurs de base (paramètres), profondeur effective et fondu
+  d'arête (`effectiveDepth`, `edgeGain`) seulement quand la télémétrie est publiée (NN-06 : aucune activité inventée).
+- **Écriture** : profondeur par la commande liée `ContinuousControl` (chemin `ParamLink`, un geste hôte par glisser) ;
+  ajout et retrait par `applyTopology` (transaction validée, Undo). Aucun autre chemin (NN-07).
+- **Sélection** : une seule par outil (emplacement de route et nœud), partagée par NEURAL, TABLE et la carte ; toute
+  sélection de route montre sa profondeur dans l'Inspector ; un paramètre de profondeur FM montré dans l'Inspector depuis
+  ailleurs sélectionne la route correspondante au tick suivant (NN-19).
+- **États (définition du spec, §2)** : ACTIVE = route présente ; INACTIVE = emplacement autorisé sans route (« OFF »,
+  liaison fantôme) ; D (T2) = route présente de classe retardée. Les filtres n'écrivent rien (NN-11).
+- **Animation** (décision du propriétaire, PT-03) : la vue est reconstruite et redessinée quand les données lues
+  changent (routes, profondeurs au centième, effectif au centième, fondu au 1/64) ; aucun repeint quand rien ne change
+  (GS-03).
+- **Coût affiché** : la vue mesure son temps de dessin ; DIAGNOSTICS l'affiche (dernier, moyenne, maximum, nombre
+  d'images, échelle d'affichage), pour la recette sur la machine du propriétaire (NN-25, réserve acceptée).
+- **Clavier (NN-15)** : flèches = nœud dans la direction (sans focus : nœud de ce côté du losange) ; Tab / Maj+Tab =
+  liaisons dessinées du nœud ; Entrée = éditer la profondeur (liaison présente) ou ajouter (liaison fantôme, classe
+  montrée avant) ; double-clic = idem ; Suppr = retirer (transaction validée) ; Échap = liaison, puis nœud, puis sortie
+  de la vue (Tab passe alors à la commande suivante).
+- **Libellés (NN-14)** : libellé de liaison seulement au survol et au focus ; libellés de nœud fixes.
+
+### Critères (enregistrés avant mesure ; test `testR2F03a`)
+
+| ID | Exigences | Mesure | Seuil |
+|---|---|---|---|
+| FA-SWITCH | NN-20, NN-23 | Éditeur neuf : FM NETWORK en NEURAL. Bascules par clic sur la bascule et par `showSubContext` : état sauvé (`getStateInformation`), pile Undo (`canUndo`, libellé) et marque « modifié » avant / après ; mémoire : TABLE choisi, autre outil, autre espace, retour ; éditeur fermé puis rouvert | NEURAL par défaut ; aucun octet d'état changé ; Undo et « modifié » inchangés ; TABLE retrouvé ; NEURAL après réouverture |
+| FA-POS | NN-09, NN-10 | Centres des quatre nœuds : sélection d'un nœud et d'une liaison, ajout (Entrée sur fantôme), retrait (Suppr), glisser de profondeur ouvert dans la carte, SHOW AVAILABLE, filtres d'état et de texte, retour de TABLE | Losange OP1 haut, OP2 droite, OP3 bas, OP4 gauche ; déplacement maximal 0 px |
+| FA-KEYS | NN-15 | Touches envoyées à la vue NEURAL focalisée : quatre flèches, Tab sur les liaisons d'un nœud (chacune une fois avant de reboucler), Entrée (saisie numérique de la profondeur ouverte), Suppr (route retirée, Undo la rend), Entrée sur fantôme (route ajoutée), Échap trois fois puis Tab (le focus quitte la vue) | Chaque étape conforme |
+| FA-SYNC | NN-19 | Sélection d'une liaison en NEURAL, puis d'une rangée en TABLE, puis d'un paramètre de profondeur FM depuis l'extérieur (Inspector) | Même emplacement sélectionné dans les deux vues et profondeur dans l'Inspector, dans les trois sens |
+| FA-WRITE | NN-17, NN-21 | Même départ, même route : + ROUTE de la carte et de la TABLE ; − ROUTE de la carte, de la TABLE et Suppr ; glisser de profondeur dans la carte et dans la TABLE (écouteur des gestes hôte) | États sauvés identiques et mêmes libellés Undo entre les vues ; un `begin` et un `end` par glisser ; une entrée Undo par action |
+| FA-ID | NN-18, NN-24 | Pour les 16 emplacements FM en S55p puis en S0 : identifiant de route, classe (« I », « D (T2) », « ADD: I », « ADD: D (T2) ») et StableID de profondeur lus dans la carte, la rangée de TABLE et le rang 8 de l'Inspector | Textes identiques, 16 / 16 dans les deux états |
+| FA-COLS | NN-22 | En-têtes et rangées de TABLE ; commande de profondeur de chaque rangée (paramètre lié, focus clavier, Entrée, flèches) | Colonnes SOURCE → DEST, DEPTH, CLASS, STATUS, ID ; 16 rangées ; 16 profondeurs liées au bon paramètre, atteignables et éditables au clavier |
+| FA-GHOST | NN-27 | SHOW AVAILABLE ON puis OFF ; chaque emplacement libre atteint au clavier depuis un de ses nœuds ; ajout par Entrée et par double-clic | ON : toutes les liaisons libres dessinées ; OFF : seulement celles du nœud au focus ; chaque emplacement libre atteint et ajouté, classe annoncée = classe obtenue |
+| FA-LABELS | NN-14, NN-16 | Pastilles de libellé de liaison au repos, au survol, au focus ; boîtes des libellés de nœud ; zoom 75 % | 0 au repos, 1 au survol, 1 au focus ; 0 chevauchement ; libellés de nœud ≥ 9 px à 75 % (OD-06) |
+| FA-FADE | NN-12 | Nœud au focus : opacité appliquée à chaque liaison (modèle de scène) | 25 % pour toute liaison qui ne touche pas le nœud, 100 % pour les autres, 16 / 16 |
+| FA-PAINT | NN-25 (réserve), GS-03 | (a) ligne de DIAGNOSTICS avant et après un dessin de la vue ; (b) 60 ticks de l'éditeur sans changement de données ; (c) lien de modulation sur une profondeur FM et blocs audio entre les ticks ; (d) coût de la vue de production ×1 et ×2 (S0, S55p, avec et sans focus) | (a) « — » avant, valeur mesurée > 0 après ; (b) 0 repeint ; (c) au moins un repeint par tick dont les données ont changé, aucun sinon ; (d) relevé, **non jugé** (réserve NN-25 acceptée, jamais présentée comme tenue) |
+
+Barrière : tous les critères existants restent PASS, sauf AUT-02 (connu). Migrations déclarées (règles de F-03-0) :
+
+- **NET-INV** retiré de la barrière (l'état « avant » mesuré n'existe plus ; résultats conservés dans les preuves des
+  runs 76 à 79) ;
+- **WS-E07** ouvre la vue TABLE de FM NETWORK avant de chercher la commande liée tenue enfoncée (critère inchangé) ;
+- **B204** : `eng.view.neural` et `eng.view.table` quittent la liste fermée des P1 sans élément (EC-27 se referme) ;
+- **NET-MOCK, NET-COST, NET-COST-R** : gardés tels quels jusqu'à F-03c (aucun retrait à F-03a ; la partie FM est
+  désormais doublée par FA-* et le relevé (d)) ; pour que leurs planches restent celles de F-02, la zone de contenu
+  qu'ils utilisent ne tient compte que des deux rangées de navigation (`eng.groups`, `eng.tools`), pas de la nouvelle
+  barre de l'outil (précision de test, déclarée).
+
+Run macOS : barrière, FA-*, campagne GC-01 lue, captures pour validation du propriétaire (NEURAL S0 avec SHOW AVAILABLE,
+NEURAL S55p sans focus et avec focus, TABLE S55p, 960 × 640, zoom 75 %). Le rendu reste « proposé » jusqu'à sa
+validation sur ces captures.
