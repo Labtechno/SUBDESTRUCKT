@@ -951,3 +951,32 @@ suite complète dépasse désormais 1 h 50 sous AddressSanitizer ; les dernière
 HUD-KEYS, HUD-TITLE, SERUM-FLIP, SERUM-GRID, SERUM-MULTI, DIAG-NOINV, WS-E06, MOUNT-TAB, SD-TYPE, SD-TYPE-K manquent).
 **0 erreur AddressSanitizer** ; FA-* et FB-* PASS ; FC-* PASS sauf FC-PAINT (cause ci-dessus). Sur le code corrigé :
 tests R2-F et fin de suite relancés sous AddressSanitizer (résultats à la section suivante).
+
+### F-03c — run 86, seconde correction de l'attente de saisie, AddressSanitizer sur le code corrigé
+
+**Run 86 (`526e4a6`, avec `9d608e1` et `69cc8db`)** : barrière PASS, 244 critères, seul AUT-02 (connu) en échec ; les
+douze FC-* PASS, FC-PAINT (b) au repos 0 / 0 / 0 ; ARCH-G4 et R2-B1 verts. À 960 × 640 avec l'Inspector en bas, la vue
+de MODULATION tient sans défilement et la ligne d'aide du clavier est entière (`f03c-mod-neural-960x640.png`). Relevé
+(d) (information) : S64 regroupé 12,36 / 17,19 ms (× 1 / × 2), tiroir ouvert 9,23 / 21,54 ms ; dernier dessin lu dans
+DIAGNOSTICS 7,47 ms (machine virtuelle ; NN-25 reste une réserve acceptée).
+
+GC-01 du run 86 : GS-01 NON CONCLUANT (ENG-2 à 75 % : rapport des médianes 1,50, garanti 1,31 ; à 100 % : 1,31 et 0,96 ;
+ENG-8 en baisse). GS-06 NON CONCLUANT : 1080 × 700 rapport 1,73, garanti 1,32 (série dispersée : PASS au run 83,
+dépassement au run 84, 1,40 au run 85, 1,73 au run 86 ; bruit A/A 0,14). GS-05 dans le seuil (rapport 1,20). Ces trois
+séries (ENG-2, 1080 × 700, GS-05) sont tranchées par la campagne ciblée de F-03d (cinq alternances).
+
+**Seconde correction de l'attente de saisie (déclarée)** : sous AddressSanitizer, sur le code de `9d608e1`, FC-PAINT
+restait en échec avec 1 reconstruction au repos. Nouvelle trace de pile : encore une notification de saisie du filtre de
+MODULATION. L'attente de `9d608e1` s'arrêtait à la première reconstruction de l'outil, qui pouvait venir d'un autre
+message déjà en file (le rafraîchissement qui suit l'annulation précédente dans FC-POS) ; la notification de la saisie
+arrivait ensuite. Correction `2bdf4b9` : après la saisie, le test poste un message témoin et traite la file jusqu'à lui
+(la file est traitée dans l'ordre : la notification l'est avant), puis vérifie que l'outil a reconstruit sa scène.
+Critères inchangés ; barrière Linux PASS (244 critères).
+
+**AddressSanitizer sur le code corrigé (Linux)** : tests R2-F (ROB-ASYNC, FA-*, FB-*, FC-*, 37 critères) sur `2bdf4b9` :
+37 / 37 PASS, FC-PAINT au repos 0 / 0 / 0, 0 erreur AddressSanitizer (binaire portant la trace locale de diagnostic,
+inactive hors fenêtre de repos, sans effet sur le comportement) ; fin de suite manquante au run 4 (HUD-KEYS, HUD-TITLE,
+SERUM-GRID, SERUM-FLIP, SERUM-MULTI, DIAG-NOINV, WS-E06, MOUNT-TAB, SD-TYPE, SD-TYPE-K) sur `69cc8db` : 10 / 10 PASS,
+0 erreur. Les 244 critères ont donc été exécutés sous AddressSanitizer sur le code de F-03c, en trois exécutions : tous
+PASS sauf AUT-02 (échec connu), aucune erreur mémoire ; une suite complète d'un seul tenant sur le code final est prévue
+à la recette de F-03d (limite de temps portée au-delà de 2 h).
