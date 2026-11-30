@@ -955,9 +955,11 @@ std::vector<LabelBox> nodeLabels(const Scene& s) {
   return out;
 }
 
-void paintScene(juce::Graphics& g, const Scene& s) {
+void paintScene(juce::Graphics& g, const Scene& s, Layer layer) {
+  const bool all = layer == Layer::All;
   // en-têtes de groupe (bloc WT de CROSS ; familles et domaines de la matrice)
   for (const auto& h : s.headers) {
+    if (!all && layer != Layer::Static) break;
     if (s.network == Network::Cross) {
       g.setColour(tok2::relief0.withAlpha(0.6f));
       g.fillRoundedRectangle(h.box, 6.0f);
@@ -983,6 +985,7 @@ void paintScene(juce::Graphics& g, const Scene& s) {
   // éventails des moyeux (faisceaux) : fins, vers chaque membre du groupe d'arrivée
   for (const auto& f : s.fans)
     for (const auto& e : f.ends) {
+      if (!all && layer != Layer::Static) break;
       juce::Path p;
       if (s.style == LinkStyle::Orthogonal) {
         p = columnTrace(f.hub, e, LinkStyle::Orthogonal, f.hub.x + (e.x - f.hub.x) * 0.5f).path;
@@ -998,22 +1001,25 @@ void paintScene(juce::Graphics& g, const Scene& s) {
     }
   const bool focusOn = s.focusNode >= 0;
   auto alphaOf = [&](const Link& l) { return (!focusOn || l.touchesFocus) ? 1.0f : s.fade; };
-  // liaisons fantômes : SHOW AVAILABLE, ou celles du nœud au focus (NN-27)
-  std::vector<juce::Rectangle<float>> taken;
-  for (const auto& l : s.links)
-    if (l.ghost && (s.showAvailable || l.touchesFocus)) paintLink(g, s, l, 1.0f, false, taken);
-  // liaisons hors focus, puis celles du focus, puis la liaison sélectionnée
-  for (int pass = 0; pass < 2; ++pass)
-    for (const auto& l : s.links) {
-      if (l.ghost || (s.focusLink != 0 && l.id == s.focusLink)) continue;
-      const bool front = !focusOn || l.touchesFocus;
-      if ((pass == 0) == front) continue;
-      paintLink(g, s, l, alphaOf(l), false, taken);
-    }
   const Link* sel = nullptr;
   for (const auto& l : s.links)
     if (s.focusLink != 0 && l.id == s.focusLink) sel = &l;
-  if (sel != nullptr) paintLink(g, s, *sel, 1.0f, true, taken);
+  if (all || layer == Layer::Links) {
+    // liaisons fantômes : SHOW AVAILABLE, ou celles du nœud au focus (NN-27)
+    std::vector<juce::Rectangle<float>> taken;
+    for (const auto& l : s.links)
+      if (l.ghost && (s.showAvailable || l.touchesFocus)) paintLink(g, s, l, 1.0f, false, taken);
+    // liaisons hors focus, puis celles du focus, puis la liaison sélectionnée
+    for (int pass = 0; pass < 2; ++pass)
+      for (const auto& l : s.links) {
+        if (l.ghost || (s.focusLink != 0 && l.id == s.focusLink)) continue;
+        const bool front = !focusOn || l.touchesFocus;
+        if ((pass == 0) == front) continue;
+        paintLink(g, s, l, alphaOf(l), false, taken);
+      }
+    if (sel != nullptr) paintLink(g, s, *sel, 1.0f, true, taken);
+  }
+  if (!all && layer != Layer::Nodes) return;
   // nœuds
   for (size_t k = 0; k < s.nodes.size(); ++k) paintNode(g, s.nodes[k], static_cast<int>(k) == s.focusNode);
   // libellé de la liaison sélectionnée (NN-14 : au focus seulement)

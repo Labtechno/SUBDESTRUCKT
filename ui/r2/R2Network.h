@@ -130,8 +130,11 @@ Scene fmScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& 
 Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& v);
 Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout& layout, const ViewState& v);
 
-// Dessin complet d'une scène (fond, liaisons, nœuds, libellés). Libellés de liaison au focus seulement (NN-14).
-void paintScene(juce::Graphics& g, const Scene& s);
+// Dessin d'une scène (fond, liaisons, nœuds, libellés). Libellés de liaison au focus seulement (NN-14).
+// Couches (PT-03, mise en cache des parties fixes) : Static = en-têtes et éventails, sous les liaisons ; Links = liaisons ;
+// Nodes = nœuds et étiquette de la liaison sélectionnée, au-dessus. All = les trois dans cet ordre.
+enum class Layer { All, Static, Links, Nodes };
+void paintScene(juce::Graphics& g, const Scene& s, Layer layer = Layer::All);
 
 // Libellés de nœud de la scène (contrôles NN-14 et NN-16 des maquettes) : boîtes de texte et corps logique.
 struct LabelBox {

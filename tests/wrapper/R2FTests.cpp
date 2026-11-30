@@ -1283,6 +1283,7 @@ void testR2FMockups() {
     });
   }
 
+  const bool s0NoWrite = stateOf(*rig.p) == before;  // planche S0 : aucune écriture
   // ===== S55p : 55 routes (transaction), profondeurs posées par le chemin des paramètres (motif déterministe)
   {
     std::vector<RouteTable::Op> ops;
@@ -1658,13 +1659,13 @@ void testR2FMockups() {
   }
   chk(overlaps == 0 && small == 0 && labels > 0, "libelles de noeud : " + std::to_string(overlaps) + " chevauchements, " + std::to_string(small) + " sous 12 px, sur " + std::to_string(labels));
   // aucune écriture : construction et dessin des scènes laissent l'état identique (S0 avant S55p ; S55p / S64 ensuite)
+  chk(s0NoWrite, "etat du processeur modifie par la planche S0");
   chk(stateOf(*rig.p) == stateMock, "etat du processeur modifie par les planches");
-  (void)before;
   const bool boardsOk = outDir == juce::File() || boards == boardsWanted;
   chk(boardsOk, "planches " + std::to_string(boards) + " / " + std::to_string(boardsWanted));
   tk::result("NET-MOCK", bad == 0,
              "[MAQUETTES PROPOSEES] planches %d / %d%s ; donnees reelles : FM %d liaisons (S55), CROSS %d dont %d WT -> OPn, matrice %d liens (S64) ; noeuds deplaces apres ajout ou "
              "retrait %d ; libelles de noeud %d : chevauchements %d, sous 12 px %d ; etat du processeur inchange par les planches : %s ; ecarts %d%s%s",
              boards, boardsWanted, outDir == juce::File() ? " (non demandees)" : "", fmLinks55, crossVisible55, crossForward55, mod64Visible, moved, labels, overlaps, small,
-             stateOf(*rig.p) == stateMock ? "oui" : "NON", bad, bad > 0 ? " : " : "", detail.c_str());
+             (s0NoWrite && stateOf(*rig.p) == stateMock) ? "oui" : "NON", bad, bad > 0 ? " : " : "", detail.c_str());
 }
