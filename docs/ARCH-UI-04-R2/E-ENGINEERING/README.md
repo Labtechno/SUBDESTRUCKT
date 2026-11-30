@@ -259,3 +259,9 @@ Barrière Linux PASS (189 critères, seul échec AUT-02 connu). Captures : `e02c
   bande. À 960 × 640 en PERFORMANCE, la bande laisse 90 px de défilement vertical (164 px horizontaux avec l'ancré).
 - Le bloc technique en infobulle n'est pas atteignable au clavier seul autrement que par la description accessible
   (lecteur d'écran) : limite déclarée, recette VoiceOver du propriétaire.
+
+### E-02c — résultats macOS (run 59, commit `8335727`)
+
+Barrière PASS (189 critères, seul échec AUT-02 connu). INS-FORM (45 cas : 22 ancrés, 23 en bande, 0 écart), WS-I10,
+INS-BAND, WS-I05, WS-I08, INS-ORD, WS-I02, INS-DOCK, SD-LAY, WS-S08 et COV-R1 : PASS, mêmes chiffres que sous Linux.
+Captures : `e02c/macos/`. Rendu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
