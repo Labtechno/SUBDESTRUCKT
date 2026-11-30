@@ -172,7 +172,6 @@ void NetworkView::paint(juce::Graphics& g) {
   mt.source = sourceText();
   mt.natures = {sbd::r2::HudNature::Eff, sbd::r2::HudNature::State};
   mt.flat = flat_;
-  mt.bounded = bounded_;
   auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);
   auto a = r.reduced(16.0f);
   // WT à gauche, BUS à droite, OP1..OP4 en colonne centrale (CROSS au centre de la lecture)

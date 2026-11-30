@@ -855,3 +855,27 @@ cadre seul, sans bande d'en-tête (il n'en avait pas en 0.4.1 ; écart déclaré
 | Information | Banc local Linux, ENG-0/3/8 aux trois zooms, avant et après | Relevé |
 
 Si GS-01 ou GS-05 n'est pas tenu : retour au cadre plat et nouvel arbitrage du propriétaire (pas de requalification).
+
+### E-11 — résultats : critère non tenu, retour au cadre plat (2026-11-30)
+
+Linux (`e11/linux/`) : COV-R1 Cybernetic HUD 720 / 720, barrière PASS ; banc local trop bruité pour conclure (même code :
+écarts de 3 à 8 ms d'un essai à l'autre), écart apparent de +1 à +4 ms sur ENG-0, ENG-3, ENG-8. Une optimisation
+appliquée avant l'envoi : graduations des rails dessinées en rectangles.
+
+macOS, **campagne à cinq alternances** (run 70, commit `6795a65`, `e11/macos/gc01-campagne.txt`) :
+
+| Critère | Résultat |
+|---|---|
+| COV-R1 | Cybernetic HUD 720 / 720 (tenu) |
+| GS-01 | **ECHEC** : 3 dépassements reproductibles, tous ENG-8 : ×3,54 (75 %), ×4,27 (100 %), ×4,55 (150 %) ; ENG-0 ×1,64 à ×2,04 et ENG-3 ×1,28 à ×2,05, non concluants (**non tenu**) |
+| GS-05 | médian ×1,25, extrême ×1,38 ; surcoût médian 117,70 MiB, soit **+7,9 MiB** sur le run 68 (limite +2 MiB) (**non tenu**) |
+| Barrière | PASS |
+
+Le travail RealtimeSanitizer du workflow ARCH-G4 a été annulé au premier passage sans exécuter une seule étape
+(incident de machine, ne compile pas l'interface) ; relancé seul.
+
+**Conséquence appliquée, conformément au protocole** : retour exact au code d'avant E-11 pour `ui/` et le test de
+couverture (cadre plat sur les trois panneaux, Cybernetic HUD 684 / 720) ; pas de requalification. Le dossier EC-26
+revient au propriétaire. Constat utile pour sa décision : même en limitant la surface des dégradés, ENG-8 reste
+largement hors seuil sur macOS ; la cause précise (primitive coûteuse sous CoreGraphics, ou repeinte pleine page à
+chaque rafraîchissement du HUD Diagnostic) n'est pas isolée.

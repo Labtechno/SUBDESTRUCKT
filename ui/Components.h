@@ -527,15 +527,7 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient, p
     }
   }
   bool flatMount() const { return flat_; }
-  // R2-E (E-11) : monture R1 à surface bornée (panneau pleine page), à la place du cadre plat
-  void setBoundedMount(bool b) {
-    if (b != bounded_) {
-      bounded_ = b;
-      repaint();
-    }
-  }
-  bool boundedMount() const { return bounded_; }
-  void paint(juce::Graphics& g) override { sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds(), flat_, bounded_}, &mount_); }
+  void paint(juce::Graphics& g) override { sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds(), flat_}, &mount_); }
   // R2-C (WS-P04) : lignes d'état masquées faute de hauteur (indicateur « +N » du peintre) ; accès en un clic par onClick
   void releaseMountCache() override { mount_.release(); }
   bool holdsMountCache() const override { return mount_.holdsImage(); }
@@ -557,7 +549,7 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient, p
   sbd::r2::Domain domain_;
   sbd::r2::DisplayData data_;
   sbd::r2::HudMountCache mount_;  // monture gardée en image (C-07, GC-01)
-  bool flat_ = false, bounded_ = false;
+  bool flat_ = false;
 };
 
 class OpticalDisplay : public juce::Component {

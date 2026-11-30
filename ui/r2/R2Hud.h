@@ -53,7 +53,6 @@ struct HudView {
   const DisplayData& data;
   juce::Rectangle<int> local;  // bornes locales du composant
   bool flat = false;           // DB2-12 option B : cadre 0.4.1 plat (panneaux pleine page ENG-0, ENG-3, ENG-8, jusqu'à R2-E)
-  bool bounded = false;        // R2-E (E-11) : monture R1 à surface bornée, peinte directement (panneaux pleine page)
 };
 
 // Monture gardée en image (R2-C, C-07, GC-01). La monture d'un afficheur (verre, encadrement, en-tête, pastilles, pied
@@ -126,7 +125,6 @@ struct HudMount {
   bool demo = false;
   bool primary = false;
   bool flat = false;  // DB2-12 option B : cadre 0.4.1 plat (panneaux pleine page ENG-0, ENG-3, ENG-8, jusqu'à R2-E)
-  bool bounded = false;  // R2-E (E-11) : monture R1 à surface bornée, peinte directement
 };
 // monture complète (en-tête, rails, pied SRC) ; renvoie la zone de contenu (mêmes marges que les variantes du peintre)
 juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m, HudMountCache* mount = nullptr);

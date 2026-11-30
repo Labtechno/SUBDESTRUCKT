@@ -538,8 +538,10 @@ class WaveEditor : public juce::Component {
     const auto a = area_.toFloat();
     // DB2-12 option B (clause A-4, approuvée d'avance) : cadre 0.4.1 plat de l'éditeur de banque pleine page (ENG-3),
     // jusqu'à R2-E, à la place de la monture HUD R1 ; tracé et édition inchangés
-    sbd::r2::draw::hudFrameBounded(g, a, tok::wt, false);  // R2-E (E-11) : monture R1 à surface bornée, cadre seul (sans en-tête, comme en 0.4.1)
+    g.setColour(tok::glass);
+    g.fillRoundedRectangle(a, tok::radius);
     g.setColour(tok::glassEdge);
+    g.drawRoundedRectangle(a.reduced(0.5f), tok::radius, 1.0f);
     g.drawHorizontalLine(static_cast<int>(a.getCentreY()), a.getX(), a.getRight());
     if (!orig_.empty()) {
       juce::Path p;
@@ -809,9 +811,8 @@ class EngineeringView : public SpaceView {
     addChildComponent(learnEmpty_);
     // DB2-12 option B (clause A-4 : hausse mémoire attribuée aux grandes montures, run 17) : cadre 0.4.1 plat des panneaux
     // pleine page ENG-0 (réseau) et ENG-8 (diagnostics), jusqu'à R2-E ; ENG-3 : WaveEditor::paint
-    // R2-E (E-11) : sortie de l'option B, monture R1 à surface bornée (proposé)
-    net_.setBoundedMount(true);
-    diagHud_.setBoundedMount(true);
+    net_.setFlatMount(true);
+    diagHud_.setFlatMount(true);
     // diagnostics, captures
     styled(diag_, 10.5f);
     styled(caps_, 10.5f);

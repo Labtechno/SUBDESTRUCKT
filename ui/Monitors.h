@@ -83,17 +83,13 @@ class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
     repaint();
   }
   bool flatMount() const { return flat_; }
-  void setBoundedMount(bool b) {  // R2-E (E-11) : monture R1 à surface bornée
-    bounded_ = b;
-    repaint();
-  }
 
  private:
   SubdestrucktProcessor& proc_;
   std::vector<Route> routes_;
   sbd::r2::HudMountCache mount_;  // monture gardée en image (C-07, GC-01)
   std::array<float, kMaxRoutes> depth_{}, gain_{};
-  bool flat_ = false, bounded_ = false;
+  bool flat_ = false;
 };
 
 // Moniteur commutable Scope / Spectre / XY / Réseau.

@@ -169,7 +169,8 @@ bool classify(ui::MainEditor& m, juce::Component* c, Occ& o) {
   if (std::string(typeid(*c).name()).find("WaveEditor") != std::string::npos) {  // classe locale d'EngineeringView.cpp
     o.key = "hud:bank-editor";
 #ifndef SBD_COV_BEFORE
-    o.r1 = true;  // R2-E (E-11) : WaveEditor::paint, monture R1 à surface bornée, cadre seul (déclaré), état fixé par le code
+    o.r1 = false;  // WaveEditor::paint : cadre 0.4.1 plat (DB2-12 B), état fixé par le code
+    o.why = kFlat;
 #else
     o.r1 = true;
 #endif
