@@ -181,6 +181,11 @@ groupe. Ce comptage est une analyse du modèle de navigation. Il est à mesurer 
 
 ## 5. Inspector — Adaptive Inspector (DA-A11)
 
+> **Amendement (décisions du propriétaire du 2026-11-30, R2-E, E-02b et E-02c)** : le mode DRAWER (tiroir) n'est pas
+> réalisé. Deux formes : DOCKED et BAND (bande basse). Règle : ancré si la vue garde 1 080 px logiques et la fenêtre
+> 1 200 px ; en PERFORMANCE (exception), ancré tant que la vue garde 814 px logiques. WS-I03, WS-I04 et WS-I06
+> se lisent avec cet amendement ; WS-I10 n'est pas tenu en PERFORMANCE entre 1 114 et 1 199 px.
+
 Propriétés (brief §16) : contextuel, rétractable, épinglable, adaptatif, disponible en mode compact. La sélection et
 l'épinglage sont préservés lors des changements de vue et de dimensions (contrat existant).
 

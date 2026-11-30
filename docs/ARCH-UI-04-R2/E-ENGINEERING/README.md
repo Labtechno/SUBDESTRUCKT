@@ -896,3 +896,10 @@ Erreur déclarée (commit `0849bbc`) : le nouveau motif du test de couverture co
 lettre « f » ; clang (macOS) la lit comme une séquence hexadécimale trop longue et refuse de compiler (runs ARCH-G4 et
 R2-B2 de `0849bbc` en échec à la compilation) ; GCC (Linux) ne donnait qu'un avertissement. Corrigé en coupant la
 chaîne ; recherche dans `ui/`, `tests/`, `plugin/` : aucune autre occurrence.
+
+## Correction apportée par la revue des réserves (2026-11-30)
+
+E-03 déclarait « trois libellés nouveaux (NETWORK, STATE, TOOLS), hors référentiel de micro-texte ». **C'est faux** :
+les cinq noms de groupes sont des entrées P1 validées du référentiel (`eng.group.network`, `.modulation`, `.banklab`,
+`.state`, `.tools`, LAB-A08), et le code affiche exactement ces libellés. Reste à faire (EC-27) : les lire dans le
+référentiel au lieu de les écrire en dur, et retirer leur exemption du test B204-APPLY.

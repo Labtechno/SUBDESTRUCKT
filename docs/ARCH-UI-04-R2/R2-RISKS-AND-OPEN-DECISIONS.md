@@ -69,6 +69,9 @@
 
 Restent ouvertes : OD-03, OD-05 (hors PERFORMANCE), OD-07, OD-08, OD-09, OD-12 à OD-16 et OD-19.
 
+Mise à jour du 2026-11-30 (revue des réserves) : OD-05 soldée (bande basse, exception PERFORMANCE : R2-E, E-02c) ;
+OD-13 soldée de fait (R2-D puis R2-E). Restent ouvertes : OD-03, OD-07, OD-08, OD-09, OD-12, OD-14, OD-15, OD-16, OD-19.
+
 ## 2 ter. Points tranchés par les arbitrages LAB (R2-B1-R1)
 
 | Point soumis en B1 | Arbitrage | Effet |

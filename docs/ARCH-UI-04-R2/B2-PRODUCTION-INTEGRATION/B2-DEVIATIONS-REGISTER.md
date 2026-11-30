@@ -331,3 +331,13 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 | Écart | État |
 |---|---|
 | **EC-26** | **Clos par décision du propriétaire** : essai d'une monture R1 à surface bornée (E-11) ; campagne macOS run 70 : GS-01 ECHEC (ENG-8 ×3,5 à ×4,6 reproductible), GS-05 +7,9 MiB ; retour exact au cadre plat. Décision « Garder le cadre plat » : exception définitive au style R1 sur ENG-0, ENG-3 et ENG-8 |
+
+## Revue des réserves du 2026-11-30
+
+État consolidé de tous les écarts, avec une seule échelle d'états : [RESERVES-REVIEW-2026-11-30.md](../../RESERVES-REVIEW-2026-11-30.md).
+
+| Écart | État |
+|---|---|
+| **EC-23**, **EC-30** | **Clos** : soldés par R2-E E-04 (ActionCell 4 104 / 4 104 au rendu R1, macOS run 62) |
+| **EC-27** | Liste périmée : les cinq groupes d'ENGINEERING ont un élément depuis E-03 (libellés validés, écrits en dur) ; raccordement au référentiel et retrait de l'exemption du test à faire au début de R2-F. Ouvert |
+| **PERF-ROB** | Réserve de B2-08 non reprise en R2-C, R2-D, R2-E. Ouverte, à instruire |
