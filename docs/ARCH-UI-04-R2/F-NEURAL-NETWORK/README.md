@@ -533,3 +533,26 @@ Décisions appliquées : direction des maquettes, tracé organique, TABLE de FM 
 | F-03b | CROSS NETWORK : même socle, faisceaux au-delà de 24 liaisons, ports bipolaires | NN-01, NN-13 et les critères de F-03a appliqués à CROSS |
 | F-03c | MODULATION : vue NEURAL de la matrice (sources par famille, domaines, tiroir, ordre stable), TABLE = liste actuelle complétée de LOCK et de la profondeur au clavier, filtres | NN-11, NN-13, NN-22, NN-26 et les critères communs |
 | F-03d | Recette d'ensemble NN-01 à NN-27 sous Linux et macOS, campagne GC-01, revue courte des réserves, clôture | Rapport de clôture |
+
+### F-03-0 — inventaire des critères qui lisent les outils réseau, règles de migration (avant tout code)
+
+Relevé par lecture des tests (`grep` des ouvertures des outils 0, 1 et 2 d'ENGINEERING, de `NetworkView` et des libellés
+`eng.matrix.*`) :
+
+| Critère | Ce qu'il lit aujourd'hui | Effet des vues NEURAL / TABLE | Migration |
+|---|---|---|---|
+| ENG-INV, ENG-LAY, ENG-VS, ENG-EMPTY, WS-E02, WS-E03, WS-E05, WS-E06, WS-E08 (R2-E) | Disposition de chaque outil (débordements, défilement, remplissage, ordre de tabulation) en parcourant les outils | Le contenu des outils réseau change | Aucune : critères inchangés, reparcourus sur le nouveau contenu ; les sous-contextes NEURAL et TABLE sont parcourus tous les deux (voir ci-dessous) |
+| WS-E07 | Un NEXUS de FM NETWORK, tenu enfoncé pendant le contrôle de la table groupe → outils | En NEURAL sans sélection, aucune commande liée n'est visible dans FM NETWORK | Le test ouvre la vue TABLE de FM NETWORK avant de chercher la commande (critère inchangé, déclaré) |
+| EC31-ROUTE, SERUM-GRID, SERUM-FLIP, SERUM-MULTI, WS-E05 (liste vide), capture `e01-ins` | La liste de MODULATION (bouton CURVE d'une rangée, éditeur de courbe, message de liste vide) | En F-03c, MODULATION s'ouvre en NEURAL | Les tests ouvrent la vue TABLE de MODULATION (critères inchangés, déclaré à F-03c) |
+| HUD-REPAINT-PANELS, B206 (inventaire des afficheurs), couverture `cov-r1` | `NetworkView` (graphe de FM NETWORK, monture plate) | Le graphe quitte FM NETWORK ; il reste dans le moniteur de PERFORMANCE | La vue NEURAL est classée comme afficheur à cadre plat (DB2-12 B, définitif) ; HUD-REPAINT-PANELS garde sa `NetworkView` autonome |
+| P1-APPLY, B204-APPLY, UI04 (libellés, titres) | Occurrences des libellés `eng.view.*`, `eng.matrix.*`, « + ROUTE », « Preset FM topology » | La bascule donne un élément de production à `eng.view.neural` et `eng.view.table` ; « + ROUTE » reste (carte de focus, TABLE) | La liste fermée des P1 sans élément perd ces deux entrées quand la bascule existe (EC-27 se referme) ; aucun autre changement |
+| NET-INV (F-01) | Les grilles et le graphe actuels (état « avant ») | L'état mesuré disparaît | Retiré de la barrière à F-03a ; ses résultats restent dans les preuves des runs 76 à 79 (déclaré) |
+| NET-MOCK, NET-COST, NET-COST-R (F-02) | Le prototype non branché | Remplacés par les mesures de la vue de production | Retirés quand la mesure de production les remplace (F-03a pour FM, puis F-03b et F-03c), chaque retrait déclaré |
+
+Règles :
+
+- **Sous-contextes** : dans chaque outil réseau qui a reçu sa bascule, NEURAL et TABLE sont les sous-contextes 0 et 1
+  (`numSubContexts` = 2, noms lus dans le référentiel). Les tests qui parcourent l'éditeur espace par espace, outil par
+  outil et sous-contexte par sous-contexte visitent ainsi les deux vues sans modification.
+- Un critère existant n'est ni abaissé ni retiré pour faire passer le nouveau contenu ; seuls les deux cas ci-dessus
+  (état « avant » de F-01, prototypes de F-02) sortent de la barrière, parce que ce qu'ils mesuraient n'existe plus.
