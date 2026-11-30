@@ -59,6 +59,22 @@ void pump(int ms) {
   } while (juce::Time::getMillisecondCounter() - t0 < static_cast<juce::uint32>(ms));
 }
 
+// Saisie dans le filtre texte d'un outil : JUCE notifie onTextChange en différé (message de commande). On attend que
+// l'outil l'ait traitée (son compteur de reconstructions avance), au plus 10 s, au lieu d'un délai fixe de 30 ms : sous
+// ASan, ce délai ne suffisait pas, le contrôle portait sur un filtre pas encore appliqué et la notification arrivait plus
+// tard, dans la fenêtre de repos de FC-PAINT (déclaré, F-03c). Rend faux si la notification n'a pas été traitée.
+template <typename Tool>
+bool typeFilter(Tool& tool, juce::TextEditor& field, const juce::String& text) {
+  const int r0 = tool.rebuilds();
+  field.setText(text, true);
+  const auto t0 = juce::Time::getMillisecondCounter();
+  while (tool.rebuilds() == r0) {
+    if (juce::Time::getMillisecondCounter() - t0 > 10000u) return false;
+    pump(2);
+  }
+  return true;
+}
+
 juce::MemoryBlock stateOf(SubdestrucktProcessor& p) {
   juce::MemoryBlock b;
   p.getStateInformation(b);
@@ -359,11 +375,9 @@ void testR2F03a() {
       check("filtre d'etat");
     }
     click(t->stateTabs(), t->stateTabs().tabBox(0).getCentre());  // retour a ALL
-    t->filterField().setText("op2", true);
-    pump(30);
+    if (!typeFilter(*t, t->filterField(), "op2")) steps.add("filtre texte non traite");
     check("filtre texte");
-    t->filterField().setText({}, true);
-    pump(30);
+    if (!typeFilter(*t, t->filterField(), {})) steps.add("filtre texte vide non traite");
     rig.m->showSubContext(2, 0, 1);
     rig.m->showSubContext(2, 0, 0);
     check("retour de TABLE");
@@ -997,11 +1011,9 @@ void testR2F03b() {
       check("filtre d'etat");
     }
     click(t->stateTabs(), t->stateTabs().tabBox(0).getCentre());
-    t->filterField().setText("op2", true);
-    pump(30);
+    if (!typeFilter(*t, t->filterField(), "op2")) posBad.add("filtre texte non traite");
     check("filtre texte");
-    t->filterField().setText({}, true);
-    pump(30);
+    if (!typeFilter(*t, t->filterField(), {})) posBad.add("filtre texte vide non traite");
     rig.m->showSubContext(2, 1, 1);
     rig.m->showSubContext(2, 1, 0);
     check("retour de TABLE");
@@ -1817,12 +1829,10 @@ void testR2F03c() {
       tk::info("FC-POS : filtre d'etat %d %.2f px", k, movedKeys(refRest, centresByKey(view.scene())));
     }
     click(t->stateFilterTabs(), t->stateFilterTabs().tabBox(0).getCentre());
-    t->filterText().setText("lfo", true);
-    pump(30);
+    if (!typeFilter(*t, t->filterText(), "lfo")) bad.add("filtre texte non traite");
     worst = std::max(worst, movedKeys(refRest, centresByKey(view.scene())));
     tk::info("FC-POS : filtre texte %.2f px", movedKeys(refRest, centresByKey(view.scene())));
-    t->filterText().setText({}, true);
-    pump(30);
+    if (!typeFilter(*t, t->filterText(), {})) bad.add("filtre texte vide non traite");
     if (worst > 0.0f) bad.add("deplacement");
     tk::result("FC-POS", order && bad.isEmpty(), "sources par famille a gauche des domaines : %s ; deplacement maximal des noeuds existants %.2f px (ajout et retrait d'un lien, tiroir, glisser, filtres) ; destination nouvelle en fin de domaine : %s%s%s",
                order ? "oui" : "NON", worst, lastInDomain ? "oui" : "NON", bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
