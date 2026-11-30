@@ -396,3 +396,4 @@ wrapper DIAG-NOINV
 wrapper WS-E06
 wrapper ROB-ASYNC
 wrapper NET-INV
+wrapper NET-MOCK

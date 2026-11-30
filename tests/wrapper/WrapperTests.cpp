@@ -1088,6 +1088,7 @@ void testR2ECurveSerum();
 void testR2EDiagnostics();
 void testR2FAsync();
 void testR2FInventory();
+void testR2FMockups();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1103,6 +1104,8 @@ int main(int argc, char** argv) {
   testR2FAsync();
   std::fprintf(stderr, "[etat des lieux des reseaux]\n");
   testR2FInventory();
+  std::fprintf(stderr, "[maquettes des reseaux]\n");
+  testR2FMockups();
   const std::string expected = argc > 1 ? argv[1] : "tests/host/expected_vst3_param_ids.txt";
   std::fprintf(stderr, "[temps reel et latence]\n");
   testRealtimeAndLatency();
