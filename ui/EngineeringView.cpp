@@ -702,6 +702,7 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
     }
   }
   void tick() {
+    if (pending_ && isShowing()) rebuild();
     // NN-19 : un paramètre montré par l'Inspector depuis ailleurs, cible d'un seul lien, sélectionne ce lien
     if (ctx_.inspected != lastInspected_) {
       lastInspected_ = ctx_.inspected;
@@ -737,7 +738,8 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
     card_.setBounds(n.removeFromRight(juce::jlimit(200, 300, n.getWidth() / 3)));
     n.removeFromRight(10);
     neural_.setBounds(n);
-    rebuild();
+    if (isShowing()) rebuild();  // outil masqué : reconstruction au prochain affichage (GC-01, GP-06)
+    else pending_ = true;
   }
 
   // ---- hôte de la vue NEURAL
@@ -857,6 +859,7 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
     rebuild();
   }
   void rebuild() {
+    pending_ = false;
     ++rebuilds_;
     sbd::r2::net::MatrixData d;
     layout_.sync(state_);  // ordre stable sur la matrice complète (NN-10), quel que soit le filtre
@@ -941,7 +944,7 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
   std::vector<long long> signature_;
   std::uint32_t id_ = 0, hover_ = 0;
   int view_ = 0, focusKey_ = -1, focusDomain_ = -1, stateFilter_ = 0, rebuilds_ = 0, revision_ = 0;
-  bool syncing_ = false;
+  bool syncing_ = false, pending_ = false;
   ParamId lastInspected_ = ParamId::Count;
 };
 

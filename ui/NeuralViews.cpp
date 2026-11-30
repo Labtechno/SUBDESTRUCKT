@@ -707,6 +707,7 @@ std::vector<long long> signatureOf(const net::RouteData& d) {
 }  // namespace
 
 void NetworkTool::tick() {
+  if (pending_ && isShowing()) rebuild();
   // NN-19 : un paramètre de profondeur de ce réseau montré par l'Inspector depuis ailleurs sélectionne sa route
   if (ctx_.inspected != lastInspected_) {
     lastInspected_ = ctx_.inspected;
@@ -734,6 +735,7 @@ void NetworkTool::tick() {
 }
 
 void NetworkTool::rebuild() {
+  pending_ = false;
   ++rebuilds_;
   net::ViewState v;
   v.focusKey = focusKey_;
@@ -901,7 +903,9 @@ void NetworkTool::resized() {
   card_.setBounds(n.removeFromRight(juce::jlimit(200, 300, n.getWidth() / 3)));
   n.removeFromRight(10);
   neural_.setBounds(n);
-  rebuild();  // la scène suit la zone (positions fixes pour une taille donnée, NN-09)
+  // la scène suit la zone (positions fixes pour une taille donnée, NN-09) ; outil masqué : au prochain affichage
+  if (isShowing()) rebuild();
+  else pending_ = true;
 }
 
 }  // namespace sbd::ui

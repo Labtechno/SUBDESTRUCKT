@@ -275,7 +275,7 @@ class NetworkTool : public juce::Component, public NeuralHost {
   UiContext& ctx_;
   Kind kind_;
   int view_ = 0, slot_ = -1, focusKey_ = -1, hover_ = -1, stateFilter_ = 0, rebuilds_ = 0, revision_ = 0;
-  bool showAvail_ = false;
+  bool showAvail_ = false, pending_ = false;  // pending_ : reconstruction différée tant que l'outil est masqué (GC-01, GP-06)
   ParamId lastInspected_ = ParamId::Count;
   sbd::r2::net::RouteData data_;
   bool hasData_ = false;
