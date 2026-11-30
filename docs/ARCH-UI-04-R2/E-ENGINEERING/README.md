@@ -785,3 +785,33 @@ tant qu'aucun bloc n'a été publié.
 
 Étape 1 : mesure « avant ». Étape 2 : correction dans `ui/` seulement (marques existantes, validées : « not prepared »,
 `kTelNoBlock` « no audio block processed »), même mesure.
+
+### E-10 — constat « avant » et résultats Linux
+
+Constat (`e10/linux/e10-avant.txt`, captures `*-avant.png`) : DIAG-NOINV **12 écarts sur 30**. Toutes les hypothèses
+confirmées : sans préparation, « K 1 », « T2 0.0000 engine samples exact integer », « decimation 0 » ; avant le premier
+bloc, « source new instance » ; **après restauration d'un état armé et avant tout bloc, DIAGNOSTICS affichait
+AUTHORIZED alors que le moteur (et la barre) avaient retiré l'autorisation**. WS-E06 (présence) : déjà PASS.
+
+Correction (`ui/EngineeringView.cpp`, `refreshDiag`) : marque « — (not prepared) » pour K, T2 et la décimation tant que
+la fréquence hôte n'est pas publiée ; autorisation lue sur le moteur (`autonomyAuthorized()`, même source que la
+barre) ; source et verrou Panic remplacés par « (no audio block processed) » tant qu'aucun bloc n'est publié ; qualité
+lue sur le réglage de l'instance. Aucun texte nouveau (marques déjà validées).
+
+| ID | Résultat |
+|---|---|
+| DIAG-NOINV | **PASS** : 30 vérifications, 0 écart (12 avant) |
+| WS-E06 | **PASS** : lignes requises présentes dans les 5 scénarios |
+| TEL-INV, M1-APPLY | PASS après mise à jour déclarée (ci-dessous) |
+
+Barrière Linux PASS (207 critères, seul échec AUT-02 connu).
+
+Déclaré :
+
+- **Inventaire de télémétrie mis à jour** (`B2-06-TELEMETRY-INVENTORY.csv`) : lignes `EngineeringView.cpp;autonomyAuthorized`
+  et `EngineeringView.cpp;quality` retirées, ces deux valeurs n'étant plus lues dans la télémétrie mais sur le
+  processeur. Premier passage de TEL-INV en échec pour cette raison, avant la mise à jour.
+- **M1-APPLY** a échoué au premier passage : la correction avait déplacé la parenthèse du littéral
+  « )\nCPU load » enregistré au complément de micro-texte ; le littéral est rétabli à l'identique.
+- Le test lit les données du HUD et le texte accessible, pas les pixels. La couleur jaune de la ligne d'autorisation
+  (« warn ») est inchangée dans les deux états, comme avant la correction.

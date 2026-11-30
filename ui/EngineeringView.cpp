@@ -1067,12 +1067,23 @@ class EngineeringView : public SpaceView {
     const auto hz = [](double f) { return f > 0.0 ? juce::String(f, 0) + " Hz" : juce::String::fromUTF8("— (not prepared)"); };
     const juce::String cpuNa = juce::String(kTelNoData) + " (" + availReason(ctx_.watch.state()) + ")";
     const juce::String cpu = ctx_.watch.live() ? juce::String(100.0 * t.cpuLoad.load(), 1) + juce::String::fromUTF8(" % of block (last block, this machine)") : cpuNa;
+    // R2-E (E-10, WS-E06, INV-11) : avant prepare(), K, T2 et la décimation sont les valeurs initiales de la télémétrie, pas
+    // une configuration : marque « not prepared ». L'autorisation est celle du moteur (la même que la barre) ; la source
+    // et le verrou Panic ne sont publiés qu'en fin de bloc audio : marque « no audio block processed » avant le premier.
+    const bool prepared = t.hostRate.load() > 0.0;
+    const juce::String notPrepared = juce::String::fromUTF8("— (not prepared)");
+    const bool engineAuth = ctx_.proc.autonomyAuthorized();
+    const juce::String kText = prepared ? juce::String(t.oversampling.load()) : notPrepared;
+    const juce::String t2Text = !prepared ? notPrepared
+                                          : juce::String(t.delaySamples.load(), 4) + juce::String::fromUTF8(" engine samples  ") +
+                                                (t.delayInteger.load() ? juce::String("exact integer") : "Thiran1 a=" + juce::String(t.thiranCoefficient.load(), 6));
+    const juce::String latText = juce::String(ctx_.proc.getLatencySamples()) + juce::String::fromUTF8(" samples (decimation ") +
+                                 (prepared ? juce::String(st.decimatorLatency) : notPrepared);  // parenthèse fermante : à l'affichage
     juce::String d;
     d << "build " << SUBDESTRUCKT_BUILD_ID << "  commit " << juce::String(SUBDESTRUCKT_COMMIT).substring(0, 12) << "\n\n";
-    d << juce::String::fromUTF8("host Fs        ") << hz(t.hostRate.load()) << "\nQuality        " << qualityName(static_cast<Quality>(t.quality.load()))
-      << "\nK              " << t.oversampling.load() << "\nengine Fs      " << hz(t.engineRate.load()) << "\nT2 (D)         " << juce::String(t.delaySamples.load(), 4)
-      << juce::String::fromUTF8(" engine samples  ") << (t.delayInteger.load() ? juce::String("exact integer") : "Thiran1 a=" + juce::String(t.thiranCoefficient.load(), 6))
-      << juce::String::fromUTF8("\nhost latency   ") << ctx_.proc.getLatencySamples() << juce::String::fromUTF8(" samples (decimation ") << st.decimatorLatency << ")\nCPU load       ";
+    d << juce::String::fromUTF8("host Fs        ") << hz(t.hostRate.load()) << "\nQuality        " << qualityName(ctx_.proc.quality())
+      << "\nK              " << kText << "\nengine Fs      " << hz(t.engineRate.load()) << "\nT2 (D)         " << t2Text << juce::String::fromUTF8("\nhost latency   ") << latText
+      << juce::String::fromUTF8(")\nCPU load       ");
     if (ctx_.watch.live()) d << juce::String(100.0 * t.cpuLoad.load(), 1) << " % of block (last block, this machine)\n\n";
     else d << cpuNa << "\n\n";
     d << juce::String::fromUTF8("SAFETY\nnon-finite     ") << static_cast<int>(t.nonFiniteResets.load()) << "\nguard +30 dBFS " << static_cast<int>(t.outputClampHits.load()) << "\nPM bound       "
@@ -1084,8 +1095,11 @@ class EngineeringView : public SpaceView {
     // de la ligne suit M-1
     const juce::String granted = nomenclatureText("state.authorized", nomen::kState, juce::String::fromUTF8("accordée"));
     const juce::String render = t.offline.load() ? "  " + nomenclatureText("state.render", nomen::kState, juce::String::fromUTF8("hors temps réel (transport)")) : juce::String();
-    d << "\n\nAUTHORIZATION  " << (t.autonomyAuthorized.load() ? granted : juce::String::fromUTF8("withdrawn")) << " (source "
-      << engineText(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))) << ")" << (t.autonomyLatched.load() ? "  Panic latch" : "") << "\ntransport      " << juce::String::fromUTF8(tn[ts])
+    const juce::String authText =
+        (engineAuth ? granted : juce::String::fromUTF8("withdrawn")) +
+        (ctx_.watch.published() ? " (source " + engineText(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))) + ")" + (t.autonomyLatched.load() ? "  Panic latch" : "")
+                                : juce::String(" (") + kTelNoBlock + ")");
+    d << "\n\nAUTHORIZATION  " << authText << "\ntransport      " << juce::String::fromUTF8(tn[ts])
       << render << "\nauthorizations " << static_cast<int>(t.authGrants.load()) << juce::String::fromUTF8("  revocations ")
       << static_cast<int>(t.authRevocations.load()) << juce::String::fromUTF8("  generation ") << static_cast<int>(t.authGeneration.load()) << "  log dropped " << static_cast<int>(t.taDropped.load())
       << "\nfile log: " << juce::String(SubdestrucktProcessor::taFlagPath()) << juce::String::fromUTF8(" (present = active)");
@@ -1098,12 +1112,10 @@ class EngineeringView : public SpaceView {
     const auto row = [&h](const juce::String& k, const juce::String& v, int level = 0, int led = -1, juce::Colour c = {}) { h.rows.push_back({k, v, level, led, c}); };
     const auto counter = [&](const juce::String& k, int v) { row(k, juce::String(v), 0, v > 0 ? 2 : 0, v > 0 ? tok::alert : tok::textDim); };
     row("Build", juce::String(SUBDESTRUCKT_BUILD_ID) + "  commit " + juce::String(SUBDESTRUCKT_COMMIT).substring(0, 12));
-    row(juce::String::fromUTF8("host / engine Fs"), hz(t.hostRate.load()) + " / " + hz(t.engineRate.load()) + "  (K " +
-                                                        juce::String(t.oversampling.load()) + ", " + qualityName(static_cast<Quality>(t.quality.load())) + ")");
-    row("T2 (D)", juce::String(t.delaySamples.load(), 4) + juce::String::fromUTF8(" engine samples  ") +
-                      (t.delayInteger.load() ? juce::String("exact integer") : "Thiran1 a=" + juce::String(t.thiranCoefficient.load(), 6)));
-    row(juce::String::fromUTF8("Host latency"), juce::String(ctx_.proc.getLatencySamples()) + juce::String::fromUTF8(" samples (decimation ") +
-                                                    juce::String(st.decimatorLatency) + ")");
+    row(juce::String::fromUTF8("host / engine Fs"), hz(t.hostRate.load()) + " / " + hz(t.engineRate.load()) + "  (" + (prepared ? "K " + kText + ", " : juce::String()) +
+                                                        qualityName(ctx_.proc.quality()) + ")");
+    row("T2 (D)", t2Text);
+    row(juce::String::fromUTF8("Host latency"), latText + ")");
     row("CPU", cpu);
     counter("Non-finite", static_cast<int>(t.nonFiniteResets.load()));
     counter("Guard +30 dBFS", static_cast<int>(t.outputClampHits.load()));
@@ -1112,9 +1124,7 @@ class EngineeringView : public SpaceView {
     counter("ELP +24 dBFS", static_cast<int>(t.elpHits.load()));
     counter(juce::String::fromUTF8("Dropped events"), static_cast<int>(t.droppedEvents.load()));
     counter("Panic", static_cast<int>(t.panics.load()));
-    row("Authorization", (t.autonomyAuthorized.load() ? granted : juce::String::fromUTF8("withdrawn")) + " (source " +
-                            engineText(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))) + ")" + (t.autonomyLatched.load() ? "  Panic latch" : ""),
-        0, t.autonomyAuthorized.load() ? 2 : 0, tok::warn);
+    row("Authorization", authText, 0, engineAuth ? 2 : 0, tok::warn);
     row("Transport", juce::String::fromUTF8(tn[ts]) + render);
     row("TA log", juce::String(static_cast<int>(t.authGrants.load())) + juce::String::fromUTF8(" authorizations, ") + juce::String(static_cast<int>(t.authRevocations.load())) +
                           juce::String::fromUTF8(" revocations, generation ") + juce::String(static_cast<int>(t.authGeneration.load())) + ", dropped " +

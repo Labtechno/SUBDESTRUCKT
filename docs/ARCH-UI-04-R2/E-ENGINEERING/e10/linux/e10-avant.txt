@@ -1,0 +1,14 @@
+  DIAG-NOINV : S0 non prepare : Fs/K '— (not prepared) / — (not prepared)  (K 1, Normal)'
+  DIAG-NOINV : S0 non prepare : T2 '0.0000 engine samples  exact integer'
+  DIAG-NOINV : S0 non prepare : latence '0 samples (decimation 0)'
+  DIAG-NOINV : S0 non prepare : texte accessible K/T2
+  DIAG-NOINV : S0 non prepare : source avant bloc 'AUTHORIZED (source new instance)'
+  DIAG-NOINV : S0 non prepare : texte accessible, source avant bloc
+  DIAG-NOINV : S1 prepare, aucun bloc : source avant bloc 'AUTHORIZED (source new instance)'
+  DIAG-NOINV : S1 prepare, aucun bloc : texte accessible, source avant bloc
+  DIAG-NOINV : S3 etat arme restaure, aucun bloc : autorisation affichee 'AUTHORIZED (source new instance)' contre moteur retiree
+  DIAG-NOINV : S3 etat arme restaure, aucun bloc : texte accessible, autorisation
+  DIAG-NOINV : S3 etat arme restaure, aucun bloc : source avant bloc 'AUTHORIZED (source new instance)'
+  DIAG-NOINV : S3 etat arme restaure, aucun bloc : texte accessible, source avant bloc
+RESULT DIAG-NOINV FAIL DIAGNOSTICS, 5 scenarios (non prepare ; prepare sans bloc ; 20 blocs ; etat arme restaure sans bloc ; puis 20 blocs) : 30 verifications, ecarts 12 : S0 non prepare : Fs/K '— (not prepared) / — (not prepared)  (K 1, Normal)' ; S0 non prepare : T2 '0.0000 engine samples  exact integer' ; S0 non prepare : latence '0 samples (decimation 0)' ; S0 non prepare : texte accessible K/T2 ; S0 non prepare : source avant bloc 'AUTHORIZED (source new instance)' ; S0 non prepare : texte accessible, source avant bloc ; S1 prepare, aucun bloc : source avant bloc 'AUTHORIZED (source new instance)' ; S1 prepare, aucun bloc : texte accessible, source avant bloc ; S3 etat arme restaure, aucun bloc : autorisation affichee 'AUTHORIZED (source new instance)' 
+RESULT WS-E06 PASS autorisation, transport, 7 compteurs de surete et journal TA presents dans les 5 scenarios : lignes absentes 0

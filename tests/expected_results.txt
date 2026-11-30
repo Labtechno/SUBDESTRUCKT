@@ -392,3 +392,5 @@ wrapper HUD-TITLE
 wrapper SERUM-GRID
 wrapper SERUM-FLIP
 wrapper SERUM-MULTI
+wrapper DIAG-NOINV
+wrapper WS-E06

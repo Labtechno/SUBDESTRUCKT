@@ -1642,3 +1642,126 @@ void testR2ECurveSerum() {
     rig.m->showSpace(0);
   }
 }
+
+// ======================================================================= E-10 : DIAGNOSTICS sans valeur inventée (DIAG-NOINV, WS-E06)
+namespace {
+struct DiagRig {
+  std::unique_ptr<SubdestrucktProcessor> p = std::make_unique<SubdestrucktProcessor>();
+  std::unique_ptr<juce::Component> host = std::make_unique<juce::Component>();
+  std::unique_ptr<juce::AudioProcessorEditor> ed;
+  MainEditor* m = nullptr;
+  explicit DiagRig(bool prepare) {
+    if (prepare) p->prepareToPlay(48000.0, 256);
+    ed.reset(p->createEditorIfNeeded());
+    m = dynamic_cast<MainEditor*>(ed.get());
+    if (m == nullptr) return;
+    host->setBounds(40, 40, 1440, 900);
+    m->setBounds(0, 0, 1440, 900);
+    host->addAndMakeVisible(*m);
+    host->setVisible(true);
+    host->addToDesktop(0);
+  }
+  ~DiagRig() {
+    if (ed) p->editorBeingDeleted(ed.get());
+    ed.reset();
+    host->removeFromDesktop();
+  }
+  void settle(int n = 4) {
+    for (int i = 0; i < n; ++i) m->refreshNow();
+  }
+  void blocks(int n) {
+    juce::AudioBuffer<float> buf(2, 256);
+    juce::MidiBuffer midi;
+    for (int i = 0; i < n; ++i) {
+      buf.clear();
+      p->processBlock(buf, midi);
+      p->serviceMessageThread();
+      m->refreshNow();
+    }
+  }
+};
+}  // namespace
+
+void testR2EDiagnostics() {
+  // état portant un armement autonome (retire l'autorisation à la restauration : chemin d'AUT-03)
+  juce::MemoryBlock armedBlob;
+  {
+    SubdestrucktProcessor a;
+    a.prepareToPlay(48000.0, 256);
+    a.parameters().param(idx(ParamId::FltWtArm))->setValueNotifyingHost(1.0f);
+    a.getStateInformation(armedBlob);
+  }
+  int bad = 0, checks = 0, presenceBad = 0;
+  std::string detail;
+  auto chk = [&](bool ok, const std::string& what) {
+    ++checks;
+    if (!ok) ++bad, tk::info("DIAG-NOINV : %s", what.c_str()), detail += (detail.empty() ? "" : " ; ") + what;
+  };
+  const char* names[] = {"S0 non prepare", "S1 prepare, aucun bloc", "S2 prepare, 20 blocs", "S3 etat arme restaure, aucun bloc", "S4 S3 puis 20 blocs"};
+  for (int sc = 0; sc < 5; ++sc) {
+    DiagRig rig(sc != 0);
+    if (rig.m == nullptr) {
+      chk(false, std::string(names[sc]) + " : editeur indisponible");
+      continue;
+    }
+    if (sc >= 3) rig.p->setStateInformation(armedBlob.getData(), static_cast<int>(armedBlob.getSize()));
+    rig.m->showSubTab(2, 8);
+    rig.settle(4);
+    if (sc == 2 || sc == 4) rig.blocks(20);
+    rig.settle(2);
+    HudDisplay* hud = nullptr;
+    juce::Label* text = nullptr;
+    walkE(*rig.m, [&](juce::Component& c) {
+      if (auto* h = dynamic_cast<HudDisplay*>(&c); h != nullptr && h->data().title == "DIAGNOSTICS") hud = h;
+      if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && l->getText().startsWith("build ")) text = l;
+    });
+    const std::string tag = names[sc];
+    if (hud == nullptr || text == nullptr) {
+      chk(false, tag + " : HUD ou texte introuvable");
+      continue;
+    }
+    std::map<juce::String, juce::String> row;
+    for (const auto& r : hud->data().rows) row[r.key] = r.value;
+    const juce::String t = text->getText();
+    auto line = [&](const juce::String& key) {  // ligne du texte accessible commençant par key
+      juce::StringArray ls;
+      ls.addLines(t);
+      for (const auto& l : ls)
+        if (l.startsWith(key)) return l;
+      return juce::String();
+    };
+    const bool prepared = sc != 0, published = sc == 2 || sc == 4;
+    // présence (WS-E06)
+    for (const char* k : {"Authorization", "Transport", "Non-finite", "Guard +30 dBFS", "PM bound", "Limiter", "ELP +24 dBFS", "Dropped events", "Panic", "TA log"})
+      if (row.find(k) == row.end()) ++presenceBad, tk::info("WS-E06 : %s : ligne absente %s", tag.c_str(), k);
+    // (a) / (d) préparation
+    const juce::String fs = row["host / engine Fs"], t2 = row["T2 (D)"], lat = row["Host latency"];
+    if (!prepared) {
+      chk(fs.contains("not prepared") && !fs.contains("K 1"), tag + " : Fs/K '" + fs.toStdString() + "'");
+      chk(!t2.containsAnyOf("0123456789") || t2.contains("not prepared"), tag + " : T2 '" + t2.toStdString() + "'");
+      chk(!lat.contains("decimation 0") || lat.contains("not prepared"), tag + " : latence '" + lat.toStdString() + "'");
+      chk(!line("K ").containsAnyOf("0123456789") && !line("T2 (D)").contains("engine samples"), tag + " : texte accessible K/T2");
+    } else {
+      chk(fs.contains("48000 Hz"), tag + " : Fs '" + fs.toStdString() + "'");
+      chk(lat.startsWith(juce::String(rig.p->getLatencySamples()) + " samples"), tag + " : latence '" + lat.toStdString() + "'");
+    }
+    // (b) autorisation = état du moteur (celui de la barre)
+    const juce::String au = row["Authorization"];
+    const bool engineAuth = rig.p->autonomyAuthorized();
+    const bool shownWithdrawn = au.startsWith("withdrawn");
+    chk(shownWithdrawn == !engineAuth, tag + " : autorisation affichee '" + au.toStdString() + "' contre moteur " + (engineAuth ? "accordee" : "retiree"));
+    chk(line("AUTHORIZATION").contains("withdrawn") == !engineAuth, tag + " : texte accessible, autorisation");
+    // (c) source et verrou avant le premier bloc publié
+    if (!published) {
+      chk(au.contains("no audio block processed") && !au.contains("source Initial") && !au.contains("(source "), tag + " : source avant bloc '" + au.toStdString() + "'");
+      chk(line("AUTHORIZATION").contains("no audio block processed"), tag + " : texte accessible, source avant bloc");
+    } else {
+      chk(au.contains("(source "), tag + " : source apres blocs '" + au.toStdString() + "'");
+    }
+    if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0 && (sc == 0 || sc == 3))
+      savePng(juce::File(juce::String::fromUTF8(dir)).getChildFile("e10-diag-S" + juce::String(sc) + ".png"), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+  }
+  tk::result("DIAG-NOINV", bad == 0, "DIAGNOSTICS, 5 scenarios (non prepare ; prepare sans bloc ; 20 blocs ; etat arme restaure sans bloc ; puis 20 blocs) : %d verifications, ecarts %d%s%s", checks, bad,
+             bad > 0 ? " : " : "", detail.substr(0, 600).c_str());
+  tk::result("WS-E06", presenceBad == 0, "autorisation, transport, 7 compteurs de surete et journal TA presents dans les 5 scenarios : lignes absentes %d", presenceBad);
+}

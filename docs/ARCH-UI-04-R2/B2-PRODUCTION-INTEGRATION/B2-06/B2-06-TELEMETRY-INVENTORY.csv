@@ -4,7 +4,6 @@ Components.cpp;modulated;T-11;A;NEXUS et PLASMA (présence du repère EFF);Effec
 EngineeringView.cpp;authGeneration;T-05;A;ENGINEERING › Diagnostics (HUD et texte);engine telemetry (cumulative counters, last block);état;
 EngineeringView.cpp;authGrants;T-05;A;ENGINEERING › Diagnostics;engine telemetry (cumulative counters, last block);état;
 EngineeringView.cpp;authRevocations;T-05;A;ENGINEERING › Diagnostics;engine telemetry (cumulative counters, last block);état;
-EngineeringView.cpp;autonomyAuthorized;T-05;A;ENGINEERING › Diagnostics (Authorization);engine telemetry;état;
 EngineeringView.cpp;autonomyLatched;T-05;A;ENGINEERING › Diagnostics (Panic latch);engine telemetry;état;
 EngineeringView.cpp;autonomySource;T-05;A;ENGINEERING › Diagnostics (source);engine telemetry;état;texte du moteur traduit (EC-29)
 EngineeringView.cpp;cpuLoad;T-21;A;ENGINEERING › Diagnostics (CPU);% of block (last block, this machine);mesure;NO DATA sans bloc traité (B2-06)
@@ -22,7 +21,6 @@ EngineeringView.cpp;outputClampHits;T-20;A;ENGINEERING › Diagnostics (compteur
 EngineeringView.cpp;oversampling;T-01;A;ENGINEERING › Diagnostics (K);engine telemetry;état;
 EngineeringView.cpp;panics;T-20;A;ENGINEERING › Diagnostics (compteur);engine telemetry (cumulative counters);état;
 EngineeringView.cpp;pmClampHits;T-20;A;ENGINEERING › Diagnostics (compteur);engine telemetry (cumulative counters);état;
-EngineeringView.cpp;quality;T-01;A;ENGINEERING › Diagnostics (Quality);engine telemetry;état;
 EngineeringView.cpp;taDropped;T-05;A;ENGINEERING › Diagnostics (TA log);engine telemetry (cumulative counters);état;
 EngineeringView.cpp;thiranCoefficient;T-02;A;ENGINEERING › Diagnostics (T2);engine telemetry;état;
 EngineeringView.cpp;transportState;T-05;A;ENGINEERING › Diagnostics (transport);engine telemetry (dernier état observé);état;never observed / STOPPED / PLAYING

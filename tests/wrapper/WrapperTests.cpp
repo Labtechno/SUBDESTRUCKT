@@ -1085,6 +1085,7 @@ void testR2EEmptyLists();
 void testR2EKeyboard();
 void testR2EHudKeys();
 void testR2ECurveSerum();
+void testR2EDiagnostics();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1159,6 +1160,7 @@ int main(int argc, char** argv) {
   testR2EKeyboard();
   testR2EHudKeys();
   testR2ECurveSerum();
+  testR2EDiagnostics();
   testR2DMountTab();
   testR2DTypeChange();
   if (argc > 2) {
