@@ -785,7 +785,7 @@ int e03Go(EngRig& rig, int to) {
 }  // namespace
 
 void testR2EWorkbench() {
-  const char* ids[] = {"ENG-LAY", "ENG-NAV", "WS-E03", "WS-E07", "WS-E08"};
+  const char* ids[] = {"ENG-LAY", "ENG-VS", "ENG-NAV", "WS-E03", "WS-E07", "WS-E08"};
   EngRig rig;
   if (rig.m == nullptr) {
     for (auto* id : ids) tk::result(id, false, "editeur indisponible");
@@ -794,7 +794,7 @@ void testR2EWorkbench() {
   juce::File outDir;
   if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) outDir = juce::File(juce::String::fromUTF8(dir));
   // ---- ENG-LAY et table de WS-E07
-  int cases = 0, judged = 0, below = 0, overW = 0, hZones = 0, outside = 0, overlaps = 0, vScroll = 0, worstV = 0, tableBad = 0;
+  int cases = 0, judged = 0, below = 0, overW = 0, hZones = 0, outside = 0, overlaps = 0, vScroll = 0, worstV = 0, tableBad = 0, vLow = 0, vHigh = 0;
   {
     std::string csv = "fenetre,inspector,zoom,outil,largeur_logique,vue_l,vue_h,depasse_largeur_px,zones_defilement_horizontal,feuilles_hors_bornes,recouvrements,defilement_vertical_px,table\n";
     const juce::Point<int> sizes[] = {{960, 640}, {1180, 760}, {1280, 700}, {1440, 900}};
@@ -868,6 +868,7 @@ void testR2EWorkbench() {
             outside += out;
             overlaps += ov;
             vScroll += oh > 0 ? 1 : 0;
+            (zoom <= 100 ? vLow : vHigh) += oh > 0 ? 1 : 0;
             worstV = std::max(worstV, oh);
             csv += std::to_string(sz.x) + "x" + std::to_string(sz.y) + "," + (insp ? "oui" : "non") + "," + std::to_string(zoom) + "," + std::to_string(tool) + "," + std::to_string(outer->getWidth()) +
                    "," + std::to_string(view->getWidth()) + "," + std::to_string(view->getHeight()) + "," + std::to_string(ow) + "," + std::to_string(hz) + "," + std::to_string(out) + "," +
@@ -883,6 +884,7 @@ void testR2EWorkbench() {
                "defilement horizontal %d ; feuilles hors bornes %d ; recouvrements entre commandes %d ; information : defilement vertical dans %d cas (pire %d px)",
                cases, judged, below, overW, hZones, outside, overlaps, vScroll, worstV);
   }
+  tk::result("ENG-VS", cases == 240 && vLow == 0, "defilement vertical de la vue, 240 cas : zooms 75 et 100 %% : %d cas (critere 0) ; zoom 150 %% : %d cas, pire %d px (releve)", vLow, vHigh, worstV);
   // ---- WS-E07 : table pendant un geste ouvert sur un NEXUS de FM NETWORK
   {
     rig.configure(1440, 900, true);

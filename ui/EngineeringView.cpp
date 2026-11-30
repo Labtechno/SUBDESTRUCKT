@@ -37,19 +37,33 @@ juce::String previewText(bool delayed) {
 // R2-E (E-03) : rangée de commandes à largeur fixe, repliée sur plusieurs lignes quand la largeur manque (aucun défilement
 // horizontal, aucun recouvrement). Une largeur négative : l'élément prend le reste de sa ligne (au moins -largeur).
 // Retire de `area` les lignes utilisées.
-inline void flowRow(juce::Rectangle<int>& area, std::initializer_list<std::pair<juce::Component*, int>> items, int rowH = 32) {
-  const int x0 = area.getX(), full = area.getWidth();
-  int x = x0, y = area.getY();
-  for (const auto& it : items) {
-    if (it.first == nullptr) continue;
-    const int want = it.second < 0 ? -it.second : it.second;
+// Cœur commun : nombre de lignes et position de chaque élément (mêmes règles pour la mise en place et pour la mesure).
+inline int flowLayout(int full, std::initializer_list<int> widths, int rowH, std::vector<juce::Rectangle<int>>* out) {
+  int x = 0, y = 0;
+  for (int second : widths) {
+    const int want = second < 0 ? -second : second;
     int w = std::min(want, full);
-    if (x > x0 && x + w > x0 + full) x = x0, y += rowH;
-    if (it.second < 0) w = std::max(w, x0 + full - x);
-    it.first->setBounds(juce::Rectangle<int>(x, y, w, rowH).reduced(2));
+    if (x > 0 && x + w > full) x = 0, y += rowH;
+    if (second < 0) w = std::max(w, full - x);
+    if (out != nullptr) out->push_back({x, y, w, rowH});
     x += w;
   }
-  area.removeFromTop(y + rowH - area.getY());
+  return y / rowH + 1;
+}
+inline int flowRows(int full, std::initializer_list<int> widths) { return flowLayout(full, widths, 32, nullptr); }
+inline void flowRow(juce::Rectangle<int>& area, std::initializer_list<std::pair<juce::Component*, int>> items, int rowH = 32) {
+  std::vector<juce::Rectangle<int>> boxes;
+  int x = 0, y = 0;
+  const int full = area.getWidth();
+  for (const auto& it : items) {
+    const int want = it.second < 0 ? -it.second : it.second;
+    int w = std::min(want, full);
+    if (x > 0 && x + w > full) x = 0, y += rowH;
+    if (it.second < 0) w = std::max(w, full - x);
+    if (it.first != nullptr) it.first->setBounds(juce::Rectangle<int>(area.getX() + x, area.getY() + y, w, rowH).reduced(2));
+    x += w;
+  }
+  area.removeFromTop(y + rowH);
 }
 
 class NetCell : public juce::Component {
@@ -86,7 +100,7 @@ class NetCell : public juce::Component {
   }
   void resized() override {
     auto r = getLocalBounds();
-    toggle_.setBounds(r.removeFromBottom(22).reduced(2, 0));
+    toggle_.setBounds(r.removeFromBottom(24).reduced(2, 0));  // R2-E (E-04) : 24 px, hauteur du rendu R1
     r.removeFromBottom(22);
     depth_.setBounds(r);
   }
@@ -98,7 +112,7 @@ class NetCell : public juce::Component {
     g.drawRoundedRectangle(r.reduced(0.5f), tok::radiusSmall, 1.0f);
     g.setFont(numFont(9.5f));
     g.setColour(found_ ? tok::text : tok::textMute);
-    g.drawFittedText(text_, r.withTrimmedBottom(22.0f).removeFromBottom(22.0f).toNearestInt(), juce::Justification::centred, 2, 1.0f);
+    g.drawFittedText(text_, r.withTrimmedBottom(24.0f).removeFromBottom(22.0f).toNearestInt(), juce::Justification::centred, 2, 1.0f);
   }
 
  private:
@@ -135,8 +149,8 @@ class NetGrid : public juce::Component {
     for (auto& c : cells_)
       if (c) c->refresh(routes);
   }
-  int cellW() const { return 84; }
-  int cellH() const { return tok::nexusMicro.h + 48; }
+  int cellW() const { return 96; }  // E-04 : largeur que demande le bouton de route au rendu R1 (84 avant)
+  int cellH() const { return tok::nexusMicro.h + 50; }
   // R2-E (E-03) : quand les colonnes ne tiennent pas dans `w`, la grille se replie en bandes (mêmes lignes de sources,
   // colonnes suivantes en dessous, en-têtes répétés) : aucun défilement horizontal, sens de lecture inchangé
   void setMaxWidth(int w) {
@@ -380,7 +394,7 @@ class ModMatrixPage : public juce::Component {
   }
   void resized() override {
     auto r = getLocalBounds();
-    flowRow(r, {{&src_, 150}, {&dst_, 300}, {&fromInspector_, 100}, {&rate_, 90}, {&depth_, 200}, {&add_, 90}, {&filter_, -150}}, 30);
+    flowRow(r, {{&src_, 150}, {&dst_, 300}, {&fromInspector_, 124}, {&rate_, 90}, {&depth_, 200}, {&add_, 90}, {&filter_, -150}}, 30);
     summary_.setBounds(r.removeFromTop(22));
     if (curveEd_.isVisible()) curveEd_.setBounds(r.removeFromBottom(150).removeFromLeft(420));
     vp_.setBounds(r);
@@ -534,9 +548,9 @@ class WaveEditor : public juce::Component {
     flowRow(r, {{&wave_, 260}, {&apply_, 150}, {&revert_, 100}}, 30);
     // R2-E (E-03) : rangées du bas repliées quand la largeur manque (hauteur mesurée par une passe à blanc)
     const int w = r.getWidth();
-    const int rows2 = 150 + 90 + 150 + 150 + 90 > w ? 2 : 1, rows3 = 180 + 140 + 220 + 90 > w ? 2 : 1;
+    const int rows2 = 150 + 90 + 150 + 150 + 108 > w ? 2 : 1, rows3 = 180 + 140 + 220 + 90 > w ? 2 : 1;
     auto bottom = r.removeFromBottom(32 * (rows2 + rows3));
-    flowRow(bottom, {{&proc_, 150}, {&grid_, 90}, {&seed_, 150}, {&amount_, 150}, {&gen_, 90}});
+    flowRow(bottom, {{&proc_, 150}, {&grid_, 90}, {&seed_, 150}, {&amount_, 150}, {&gen_, 108}});
     flowRow(bottom, {{&name_, 180}, {&saveLib_, 140}, {&lib_, 220}, {&loadLib_, 90}});
     area_ = r.reduced(0, 4);
   }
@@ -758,6 +772,7 @@ class EngineeringView : public SpaceView {
   }
   int currentTab() const override { return tab_; }
   // table fixe groupe -> outils (R2-WORKSPACE-SPEC §4.1) ; jamais modifiée à l'exécution (WS-E07)
+  static constexpr int kNetMinW = 240, kNetStackH = 220;
   static constexpr int kGroupOf[10] = {0, 0, 1, 2, 3, 3, 4, 1, 4, 3};
   static const std::vector<int>& groupTools(int g) {
     static const std::vector<int> t[5] = {{0, 1}, {2, 7}, {3}, {4, 5, 9}, {6, 8}};
@@ -768,9 +783,27 @@ class EngineeringView : public SpaceView {
     if (ctx_.navigate) ctx_.navigate(2, k);
     else showTab(k);
   }
-  juce::Point<int> minimumSize() const override {
-    static constexpr int h[10] = {300, 300, 300, 460, 300, 360, 520, 300, 300, 300};
-    return {620, h[tab_]};  // 620 : 640 px logiques moins la barre de défilement verticale de la fenêtre défilante
+  // 620 : 640 px logiques moins la barre de défilement verticale de la fenêtre défilante
+  juce::Point<int> minimumSize() const override { return {620, minimumHeightFor(std::max(620, getWidth()))}; }
+  // R2-E (E-04) : hauteur nécessaire à l'outil ouvert pour la largeur donnée (mêmes règles de repli que resized)
+  int minimumHeightFor(int width) const override {
+    const int w = width - 2 * tok::gap;
+    const int strips = groups_.r1Width() + tok::gap * 2 + toolsWidth_ <= w ? 1 : 2;
+    const int head = 2 * tok::gap + strips * tok::tabH + tok::gap;
+    const bool narrow = w < 900;
+    int body = 300 - head;
+    if (tab_ == 0 && w - (fmGrid_.preferred().x + 12) < kNetMinW) body = 52 + 200 + kNetStackH;  // grille (200 au moins) au-dessus du graphe
+    if (tab_ == 3) {  // BANK LAB : rangée de banque, éditeur (info, rangée, zone de dessin 150, rangées du bas), liste des banques
+      const int ew = narrow ? w - 4 : w * 58 / 100 - 4;
+      body = 32 * flowRows(w, {130, 150, 150}) + 4 + 18 + 30 * flowRows(ew, {260, 150, 100}) + 150 + 32 * (flowRows(ew, {150, 90, 150, 150, 108}) + flowRows(ew, {180, 140, 220, 90})) +
+             (narrow ? 60 : 0);
+    } else if (tab_ == 5) {
+      body = narrow ? 116 + 120 : 150;
+    } else if (tab_ == 6) {
+      const int per = std::max(1, w / 118), n = static_cast<int>(RandomFamily::Count);
+      body = 32 * (flowRows(w, {160, 260, 130, 130, 150}) + (n + per - 1) / per + flowRows(w, {120, 220, 120, 80, 88, 100})) + 60;
+    }
+    return std::max(300, head + body);
   }
   void showSubContext(int tab, int sub) override {
     if (tab == 5 && sub == 1) saveName_.grabKeyboardFocus();  // WS-E03 : SAVE… place le focus sur le champ de nom
@@ -1027,9 +1060,13 @@ class EngineeringView : public SpaceView {
         netInfo_.setBounds(top.reduced(6, 0));
       }
       const int gridW = fmGrid_.preferred().x + fmVp_.getScrollBarThickness() + 2;
-      int netW = std::min(420, a.getWidth() / 2);
-      if (a.getWidth() - netW < gridW) netW = std::max(0, a.getWidth() - gridW);
-      net_.setBounds(a.removeFromRight(netW));
+      if (a.getWidth() - gridW < kNetMinW) {  // E-04 : le graphe passe sous la grille quand il n'a plus 240 px à côté
+        net_.setBounds(a.removeFromBottom(std::min(kNetStackH, a.getHeight() / 2)));
+      } else {
+        int netW = std::min(420, a.getWidth() / 2);
+        if (a.getWidth() - netW < gridW) netW = a.getWidth() - gridW;
+        net_.setBounds(a.removeFromRight(netW));
+      }
       fmVp_.setBounds(a);
       const auto p = fmGrid_.preferred();
       fmGrid_.setSize(p.x, p.y);
@@ -1051,7 +1088,7 @@ class EngineeringView : public SpaceView {
       auto a = r;
       flowRow(a, {{&cycle_, 130}, {&import_, 150}, {&export_, 150}});
       if (narrow) {
-        banks_.setBounds(a.removeFromBottom(std::min(110, a.getHeight() / 4)).reduced(8, 2));
+        banks_.setBounds(a.removeFromBottom(60).reduced(8, 2));
         waveEd_.setBounds(a.reduced(2));
       } else {
         waveEd_.setBounds(a.removeFromLeft(a.getWidth() * 58 / 100).reduced(2));
@@ -1064,13 +1101,13 @@ class EngineeringView : public SpaceView {
       auto a = r;
       auto left = narrow ? a.removeFromTop(32 + 32 + 8 + 44) : a.removeFromLeft(std::min(560, a.getWidth() / 2));
       auto l1 = left.removeFromTop(32);
-      presets_.setBounds(l1.removeFromLeft(l1.getWidth() - 190).reduced(2));
+      presets_.setBounds(l1.removeFromLeft(l1.getWidth() - 204).reduced(2));
       load_.setBounds(l1.removeFromLeft(95).reduced(2));
       fav_.setBounds(l1.reduced(2));
       auto l2 = left.removeFromTop(32);
-      saveName_.setBounds(l2.removeFromLeft(200).reduced(2));
-      saveTags_.setBounds(l2.removeFromLeft(220).reduced(2));
-      save_.setBounds(l2.reduced(2));
+      save_.setBounds(l2.removeFromRight(110).reduced(2));  // E-04 : largeur du rendu R1 garantie, les champs se partagent le reste
+      saveName_.setBounds(l2.removeFromLeft(l2.getWidth() * 10 / 21).reduced(2));
+      saveTags_.setBounds(l2.reduced(2));
       left.removeFromTop(8);
       restore_.setBounds(left.removeFromTop(44).reduced(2));
       state_.setBounds(narrow ? a.reduced(2, 6) : a.reduced(10, 2));
@@ -1083,8 +1120,8 @@ class EngineeringView : public SpaceView {
         for (int f = 0; f < n; ++f) fam_[f].setBounds(juce::Rectangle<int>(a.getX() + (f % per) * 118, a.getY() + (f / per) * 32, 118, 32).reduced(2));
         a.removeFromTop(32 * ((n + per - 1) / per));
       }
-      flowRow(a, {{&evoMode_, 120}, {&evoRate_, 220}, {&evoStart_, 120}, {&evoStop_, 80}, {&evoReset_, 80}, {&evoCommit_, 90}});
-      rndInfo_.setBounds(a.removeFromTop(std::min(220, a.getHeight())).reduced(2, 6));
+      flowRow(a, {{&evoMode_, 120}, {&evoRate_, 220}, {&evoStart_, 120}, {&evoStop_, 80}, {&evoReset_, 88}, {&evoCommit_, 100}});
+      rndInfo_.setBounds(a.removeFromTop(std::min(220, std::max(60, a.getHeight()))).reduced(2, 6));
     }
     {  // MIDI Learn
       auto a = r;
@@ -1099,8 +1136,8 @@ class EngineeringView : public SpaceView {
     diagHud_.setBounds(r);
     {  // captures
       auto a = r;
-      flowRow(a, {{&capNow_, 180}, {capClear_[0].get(), 110}, {capClear_[1].get(), 110}, {capClear_[2].get(), 110}, {capClear_[3].get(), 110}, {capClear_[4].get(), 110},
-                  {capClear_[5].get(), 110}});
+      flowRow(a, {{&capNow_, 180}, {capClear_[0].get(), 114}, {capClear_[1].get(), 114}, {capClear_[2].get(), 114}, {capClear_[3].get(), 114}, {capClear_[4].get(), 114},
+                  {capClear_[5].get(), 114}});
       caps_.setBounds(a.reduced(2, 6));
     }
   }

@@ -306,8 +306,8 @@ void InspectorPanel::resized() {
   }
   auto row2 = r.removeFromTop(30);
   const int w3 = row2.getWidth() / 3;
-  m.reset.setBounds(row2.removeFromLeft(w3).reduced(1));
-  m.entry.setBounds(row2.removeFromLeft(w3).reduced(1));
+  m.reset.setBounds(row2.removeFromLeft(w3 + 4).reduced(1));  // E-04 : DEFAULT est le libellé le plus long (rendu R1)
+  m.entry.setBounds(row2.removeFromLeft(w3 - 2).reduced(1));
   m.learn.setBounds(row2.reduced(1));
   r.removeFromTop(4);
   m.info.setBounds(r.removeFromTop(m.infoLines * 14 + 6));
@@ -670,9 +670,13 @@ void MainEditor::layoutContent() {
     vps_[i].setBounds(0, 0, lw, lh);
     const auto mn = views_[i]->minimumSize();
     const int sb = vps_[i].getScrollBarThickness();
-    int w = std::max(mn.x, lw), h = std::max(mn.y, lh);
-    if (w > lw) h = std::max(mn.y, lh - sb);
-    if (h > lh) w = std::max(mn.x, lw - sb);
+    // E-04 : la hauteur minimale dépend de la largeur réellement donnée à la vue
+    int w = std::max(mn.x, lw), h = std::max(views_[i]->minimumHeightFor(w), lh);
+    if (w > lw) h = std::max(views_[i]->minimumHeightFor(w), lh - sb);
+    if (h > lh) {
+      w = std::max(mn.x, lw - sb);
+      h = std::max(views_[i]->minimumHeightFor(w), h);
+    }
     views_[i]->setBounds(0, 0, w, h);
   }
 }

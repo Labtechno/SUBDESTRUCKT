@@ -38,6 +38,7 @@ class SpaceView : public juce::Component {
   virtual void tick() {}           // télémétrie et textes (cadence éditeur), vue visible seulement
   virtual void cancelGestures() {}  // R2-C (CORE-11) : referme tout geste hôte ouvert quand la vue est masquée
   virtual juce::Point<int> minimumSize() const { return {1080, 700}; }
+  virtual int minimumHeightFor(int width) const { juce::ignoreUnused(width); return minimumSize().y; }  // R2-E (E-04)
 
  protected:
   UiContext& ctx_;

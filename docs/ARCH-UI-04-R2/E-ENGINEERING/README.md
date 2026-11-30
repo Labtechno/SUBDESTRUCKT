@@ -27,7 +27,8 @@ modifié ; aucune validation du propriétaire supposée.
 | E-02b | Deux maquettes de l'Inspector en petite fenêtre | INS-PT (constat) | **Fait** (`8c13fd6`, macOS run 58) : le propriétaire retient la bande basse (2026-11-30) |
 | E-02c | Inspector en bande basse, en production | INS-FORM (WS-I03, I04), WS-I10, INS-BAND, WS-I05, WS-I08 | **Fait sous Linux** ; macOS et validation du propriétaire à venir |
 | E-03 | ENGINEERING sans défilement horizontal ; navigation groupe / outil | ENG-LAY, ENG-NAV (WS-E01, E02), WS-E03, E07, E08 | **Fait sous Linux** ; macOS et validation du propriétaire à venir |
-| E-04 et suivantes | Éléments non R1, outils presque vides (WS-E05), rendu (DB2-14), clavier (EC-31) | à enregistrer avant mesure | À définir |
+| E-04 (1re partie) | Boutons d'ENGINEERING et de l'Inspector au rendu R1, hauteur minimale selon la largeur | COV-R1, ENG-VS | **Fait sous Linux** ; macOS et validation à venir |
+| E-05 et suivantes | Outils presque vides (WS-E05), cadres plats (DB2-12 B), clavier (EC-31), EC-45 | à enregistrer avant mesure | À définir |
 
 Hors périmètre : vues NEURAL / TABLE des réseaux (R2-F), moteur 3D du Core (ARCH-UI-05), `plugin/` et `source/`.
 
@@ -370,3 +371,25 @@ Moyen : largeurs de boutons portées à ce que demande le rendu R1, boutons de r
 haute de 2 px), hauteur minimale de la vue calculée d'après la largeur réelle au lieu d'une valeur fixe. Aucun libellé
 changé. Reste pour la suite : outils presque vides (WS-E05), 36 afficheurs à cadre plat (DB2-12 B, lié à EC-44),
 clavier (EC-31), EC-45.
+
+### E-04 (première partie) — résultats Linux
+
+| ID | Résultat |
+|---|---|
+| COV-R1 | **PASS** : ActionCell 4 104 sur 4 104 au rendu R1 (3 219 avant sous Linux) ; lots « R2-E (ENGINEERING) » et « R2-E (Inspector) » vides. Restent hors R1 : 36 afficheurs à cadre plat (DB2-12 B) |
+| ENG-VS | **PASS** : zooms 75 et 100 % : 0 cas de défilement vertical (1 avant) ; zoom 150 % : 8 cas, pire 244 px (15 cas, pire 212 px avant) |
+| ENG-LAY, INS-FORM, INS-BAND, WS-I07 | PASS, inchangés |
+
+Barrière Linux PASS (195 critères, seul échec AUT-02 connu). Pièces : `e04/linux/`.
+
+Écarts déclarés :
+
+- **Cellules de réseau plus larges** (96 px au lieu de 84) et plus hautes de 2 px : la mise en hauteur des boutons de
+  route (22 → 24 px) ne suffisait pas, le libellé « + ROUTE » dépassait encore la zone R1 (42,9 > 31 px, premier essai).
+  Conséquences : la grille FM mesure 442 px de large (394 avant) ; sous 710 px de large le graphe du réseau passe
+  **sous** la grille (220 px de haut) au lieu de rester à droite ; la grille CROSS inverse se replie plus tôt.
+- Le pire défilement vertical au zoom de 150 % augmente (244 px contre 212) à cause de cet empilement en FM NETWORK à
+  960 × 640 ; le nombre de cas baisse de 15 à 8.
+- Rangée de sauvegarde de PRESETS / STATE : le bouton SAVE a une largeur garantie, les deux champs se partagent le reste.
+- Inspector ancré : DEFAULT élargi de 4 px, ENTER réduit de 2 px.
+- Aucun libellé changé, aucun dénominateur de couverture changé.
