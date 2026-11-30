@@ -18,6 +18,9 @@ méthode déclarées ; **campagne GC-01 lue à chaque run macOS** (leçon de R2-
 | 2026-11-30 (F-02, C3) | Seuils candidats NN-12, NN-13, NN-25 | **« Oui, je les garde »** : estompage 25 %, faisceaux au-delà de 24 liaisons visibles, 2 ms par image |
 | 2026-11-30 (F-02b, PT-03, après les chiffres macOS des runs 78.3 et 79.4) | Animation des liaisons pendant le jeu | Réponse libre : « J'aimerais animer aussi les liaisons, est-ce que mon Mac supporterait ? J'imagine que oui. » Réponse donnée (estimation déclarée, non mesurée : M4 Max 2 à 3 fois plus rapide que la machine virtuelle, soit environ 2 à 12 ms par image selon la vue, au-dessus de 2 ms mais sous les 33 ms d'une image à 30 Hz). Question reposée : première case « Finalement, liaisons fixes » **annulée par le propriétaire** (« Je me suis trompé de choix ») ; case retenue : **« Tout animer, même au-delà de 2 ms »** |
 
+| 2026-11-30 (F-03a, captures macOS du run 80) | Vue NEURAL de FM NETWORK en production | **« Oui, je valide »** |
+| 2026-11-30 (F-03a, capture macOS du run 80) | Profondeur dans la vue TABLE : NEXUS Micro « DEPTH » du référentiel (rangées plus hautes, deux colonnes en grande largeur) ou barre fine de la maquette | **« Oui, garder le bouton DEPTH »** |
+
 Conséquence de « un seul bloc » : les trois réseaux sont maquettés ensemble (F-02) et clos ensemble. Les étapes
 internes gardent leurs critères et leurs validations sur captures ; la matrice à 64 liens, risque principal du lot
 (saturation, stabilité des positions, coût de rendu), est maquettée et mesurée **dès F-02**, pas après FM et CROSS.
@@ -30,7 +33,9 @@ internes gardent leurs critères et leurs validations sur captures ; la matrice 
 | F-00b | EC-27 : noms des cinq groupes d'ENGINEERING lus dans le référentiel | **Fait** (`6e50986`, Linux et macOS run 75) |
 | F-01 | État des lieux mesuré des trois réseaux contre NN-01 à NN-27 ; consignation de DV-01 (OD-14) | **Fait** : DV-01 consigné (`6516b69`) ; protocole `f832a64`, test `517ef5c` ; Linux et macOS run 76 |
 | F-02 | Maquettes NEURAL / TABLE des trois réseaux (PT-03), matrice à 64 liens, coût de rendu ; choix du propriétaire | **Fait** : maquettes validées (C1 à C3) ; PT-03 conclu, NN-25 non tenu sur la machine virtuelle, dépassement accepté par le propriétaire (réserve) |
-| F-03 et suivantes | Production par étapes, mesures, validations, clôture et revue courte des réserves | À définir |
+| F-03-0 | Inventaire des critères qui lisent les outils réseau, règles de migration | **Fait** (`fa8fb5f`) |
+| F-03a | FM NETWORK en production (NEURAL, TABLE, carte, clavier, synchronisation, coût affiché) | **Fait** : protocole `6d2ff77`, code `21ff64f` (corrections `785ca45`, `3c4afd4`) ; Linux et macOS run 80 PASS ; rendu validé par le propriétaire |
+| F-03b à F-03d | CROSS NETWORK, MODULATION, recette d'ensemble, revue courte des réserves, clôture | À faire |
 
 ## F-00 — rappels différés de l'éditeur (PERF-ROB, réserve de B2-07 restée orpheline)
 
@@ -691,3 +696,9 @@ Erreurs de méthode déclarées (CI du même commit) :
   local.
 - **G-23** (ARCH-G4, `build-test-package`) : téléchargement de pluginval en échec (« FAILED open or read », empreinte non
   vérifiable) ; incident d'infrastructure, sans lien avec le code ; relancé avec les deux corrections.
+
+### Validation du propriétaire (F-03a)
+
+Captures macOS du run 80 montrées avant la question (NEURAL S0 avec SHOW AVAILABLE, NEURAL S55p avec focus, TABLE S55p,
+960 × 640 au zoom 75 %). Réponses (cases cochées, 2026-11-30) : vue NEURAL **« Oui, je valide »** ; vue TABLE **« Oui,
+garder le bouton DEPTH »**. Le rendu de FM NETWORK n'est plus « proposé » ; F-03a est fait. Suite : F-03b (CROSS NETWORK).
