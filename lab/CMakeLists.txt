@@ -81,6 +81,8 @@ target_sources(sbd_lab_compare PRIVATE
   ${SBD_ROOT}/ui/PerformanceView.cpp
   ${SBD_ROOT}/ui/SoundDesignView.cpp
   ${SBD_ROOT}/ui/EngineeringView.cpp
+  ${SBD_ROOT}/ui/NeuralViews.cpp
+  ${SBD_ROOT}/ui/r2/R2Network.cpp
   ${SBD_ROOT}/ui/MainEditor.cpp)
 target_include_directories(sbd_lab_compare PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${SBD_ROOT})
 target_compile_definitions(sbd_lab_compare PRIVATE ${SBD_LAB_DEFINITIONS})
