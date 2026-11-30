@@ -633,3 +633,28 @@ Rendu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
 Titre de monture entier et séparé de la pastille : **« Oui, je valide »**. **E-07b clos, EC-46 clos.**
 Suite choisie : **fonctions Serum demandées** (E-08 : grille aimantée, retournement de courbe, déplacement de
 plusieurs points), à cadrer avec maquette avant tout code.
+
+## E-08 — fonctions de l'éditeur de courbe à points reprises de Serum (demande du propriétaire)
+
+### Décisions du propriétaire (2026-11-30, cases à cocher) et critères (enregistrés avant toute modification du code)
+
+- Grille : **« Alt tenu = aimanté, comme Serum »** (grille 8 × 8 dessinée ; sans Alt, déplacement libre inchangé).
+- Retourner : **« Menu clic droit + touches »** (touches V et H ; rien de nouveau à l'écran).
+- Plusieurs points : **« Tirer un cadre, comme Serum »** (puis déplacer un des points ; Cmd / Ctrl + A au clavier).
+
+Périmètre : `PointCurveEditor` (forme CUSTOM des LFO, courbe des routes), 8 points au plus. Tout se fait dans
+l'éditeur avant la validation existante (`onCommit`) : `source/` et `plugin/` inchangés. Conséquence annoncée au
+propriétaire : la courbe des LFO reste hors de l'historique (EC-43, inchangé) ; celle des routes y entre.
+Le texte d'infobulle validé n'est pas changé. Textes nouveaux soumis au propriétaire : entrées de menu
+« Flip Vertical », « Flip Horizontal », « Select All Points ». Rendu nouveau (grille, cadre de sélection, points
+sélectionnés) : proposé, validé seulement sur capture macOS. Il n'y a pas de maquette séparée : le comportement a été
+choisi par cases à cocher, le rendu est jugé sur le code réel avant clôture.
+
+| ID | Mesure (composant seul, unipolaire et bipolaire) | Critère |
+|---|---|---|
+| SERUM-GRID | Alt + glisser d'un point intérieur vers une position quelconque : x et y relâchés ; sans Alt : mêmes gestes | Avec Alt : x multiple de 1/8, y sur la grille (1/8 de la hauteur), point toujours strictement entre ses voisins ; sans Alt : position libre (celle de la souris) ; une validation par geste |
+| SERUM-FLIP | Touches V et H, et fonctions du menu ; contenu du menu | V : y → 1 − y (unipolaire) ou − y (bipolaire), x inchangés ; H : x → 1 − x, ordre inversé, extrémités à 0 et 1 ; deux retournements = courbe d'origine ; une validation par retournement ; le menu contient les trois entrées |
+| SERUM-MULTI | Cadre tiré sur deux points intérieurs ; glisser de l'un ; glisser au-delà d'un voisin ; clic dans le vide ; Cmd / Ctrl + A puis Haut | Le cadre sélectionne exactement les points qu'il contient, sans validation ; les points sélectionnés se déplacent du même écart ; x strictement croissants, extrémités fixes en x, nombre de points inchangé ; butée commune à 0,01 du voisin (écart entre points sélectionnés conservé) ; une validation au relâchement ; clic dans le vide : sélection vidée ; Cmd / Ctrl + A : tous sélectionnés, Haut les monte tous de 0,01 |
+| EC31-KB, EC31-ROUTE, ENV-11, PB-02d, BEZEL-ID | inchangés | PASS |
+
+Relevé (pas un critère) : après un retournement dans MODULATION, Undo effectif ou non.
