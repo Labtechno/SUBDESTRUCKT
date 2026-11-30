@@ -215,12 +215,13 @@ juce::Rectangle<float> HudMountCache::paint(juce::Graphics& g, juce::Rectangle<i
 }
 
 void paintHud(juce::Graphics& g, const HudView& hv, HudMountCache* mount) {
-  if (hv.flat) mount = nullptr;  // cadre plat (DB2-12 B) : peu coûteux à peindre, souvent pleine page : une image coûterait plus cher
+  if (hv.flat || hv.bounded) mount = nullptr;  // cadre plat (DB2-12 B) ou à surface bornée (E-11) : peu coûteux, pleine page : une image coûterait plus cher
   const auto accent = domainColour(hv.domain);
   auto r = hv.local.toFloat().reduced(1.0f);
   const bool primary = hv.variant == HudVariant::Scope || hv.variant == HudVariant::Meter || hv.variant == HudVariant::Wavetable || hv.variant == HudVariant::Numeric;
   const auto frame = [&](juce::Graphics& gg) {
     if (hv.flat) draw::hudFrameFlat(gg, r);
+    else if (hv.bounded) draw::hudFrameBounded(gg, r, accent, primary);
     else draw::hudFrame(gg, r, accent, primary);
   };
   auto in = r.reduced(4.0f).reduced(11.0f, 8.0f);
@@ -752,12 +753,13 @@ juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> loc
   const auto draw = [&](juce::Graphics& gg) {
     auto r = local.toFloat().reduced(1.0f);
     if (m.flat) draw::hudFrameFlat(gg, r);
+    else if (m.bounded) draw::hudFrameBounded(gg, r, domainColour(m.domain), m.primary);
     else draw::hudFrame(gg, r, domainColour(m.domain), m.primary);
     std::vector<Chip> chips;
     for (auto n : m.natures) chips.push_back(chipOf(n, m.domain));
     return mountChrome(gg, r.reduced(4.0f).reduced(11.0f, 8.0f), m.domain, m.title, m.source, chips, m.demo);
   };
-  if (mount == nullptr || m.flat) return draw(g);  // cadre plat : peint directement (voir paintHud)
+  if (mount == nullptr || m.flat || m.bounded) return draw(g);  // cadre plat : peint directement (voir paintHud)
   juce::String key = juce::String("mount|") + juce::String(static_cast<int>(m.domain)) + (m.flat ? "|f|" : "|r|") + (m.demo ? "d|" : "-|") + (m.primary ? "p|" : "s|") + m.title + "|" + m.source;
   for (auto n : m.natures) key << "|" << static_cast<int>(n);
   return mount->paint(g, local, key, draw);
@@ -779,6 +781,7 @@ namespace {
 void bezelDirect(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m) {
   auto r = local.toFloat().reduced(1.0f);
   if (m.flat) draw::hudFrameFlat(g, r);
+  else if (m.bounded) draw::hudFrameBounded(g, r, domainColour(m.domain), m.primary);
   else draw::hudFrame(g, r, domainColour(m.domain), m.primary);
   // bande d'en-tête 0.4.1 (r réduite de 8 x 2, 14 px) : onglet du domaine, titre, natures, source à droite
   auto head = r.reduced(8.0f, 2.0f).removeFromTop(14.0f).translated(0.0f, 2.0f);

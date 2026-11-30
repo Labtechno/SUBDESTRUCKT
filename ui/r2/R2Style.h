@@ -126,6 +126,9 @@ void hudFrame(juce::Graphics&, juce::Rectangle<float> r, juce::Colour accent, bo
 // cadre 0.4.1 plat (verre fumé uni, liseré) : exception DB2-12 option B aux montures pleine page des panneaux ENG-0,
 // ENG-3 et ENG-8, jusqu'à R2-E ; même emprise que hudFrame (contenu et chrome inchangés)
 void hudFrameFlat(juce::Graphics&, juce::Rectangle<float> r);
+// R2-E (E-11, proposé) : monture R1 à surface bornée pour les panneaux pleine page : biseau, relief et joint en anneaux,
+// verre en teinte unie, reflet limité à 48 px ; rails, encadrement, vignettage et repères d'angle inchangés
+void hudFrameBounded(juce::Graphics&, juce::Rectangle<float> r, juce::Colour accent, bool primary);
 // pastille de nature de donnée : BASE (carré plein), EFF (losange), MEAS (crochets), INDICATIVE, STATE ; renvoie la largeur
 float hudChip(juce::Graphics&, float x, float y, const juce::String& text, juce::Colour c, int shape);
 juce::Font hudTitleFont(float h);  // capitales techniques espacées
