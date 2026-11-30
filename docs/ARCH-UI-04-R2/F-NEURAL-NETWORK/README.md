@@ -21,6 +21,9 @@ méthode déclarées ; **campagne GC-01 lue à chaque run macOS** (leçon de R2-
 | 2026-11-30 (F-03a, captures macOS du run 80) | Vue NEURAL de FM NETWORK en production | **« Oui, je valide »** |
 | 2026-11-30 (F-03a, capture macOS du run 80) | Profondeur dans la vue TABLE : NEXUS Micro « DEPTH » du référentiel (rangées plus hautes, deux colonnes en grande largeur) ou barre fine de la maquette | **« Oui, garder le bouton DEPTH »** |
 
+| 2026-11-30 (F-03b, captures macOS du run 82) | CROSS NETWORK en production | **« Oui, je valide »** |
+| 2026-11-30 (F-03b, capture macOS du run 82) | TABLE de CROSS : 39 rangées sur deux colonnes, avec défilement | **« Oui, le défilement me va »** |
+
 Conséquence de « un seul bloc » : les trois réseaux sont maquettés ensemble (F-02) et clos ensemble. Les étapes
 internes gardent leurs critères et leurs validations sur captures ; la matrice à 64 liens, risque principal du lot
 (saturation, stabilité des positions, coût de rendu), est maquettée et mesurée **dès F-02**, pas après FM et CROSS.
@@ -35,7 +38,8 @@ internes gardent leurs critères et leurs validations sur captures ; la matrice 
 | F-02 | Maquettes NEURAL / TABLE des trois réseaux (PT-03), matrice à 64 liens, coût de rendu ; choix du propriétaire | **Fait** : maquettes validées (C1 à C3) ; PT-03 conclu, NN-25 non tenu sur la machine virtuelle, dépassement accepté par le propriétaire (réserve) |
 | F-03-0 | Inventaire des critères qui lisent les outils réseau, règles de migration | **Fait** (`fa8fb5f`) |
 | F-03a | FM NETWORK en production (NEURAL, TABLE, carte, clavier, synchronisation, coût affiché) | **Fait** : protocole `6d2ff77`, code `21ff64f` (corrections `785ca45`, `3c4afd4`) ; Linux et macOS run 80 PASS ; rendu validé par le propriétaire |
-| F-03b à F-03d | CROSS NETWORK, MODULATION, recette d'ensemble, revue courte des réserves, clôture | À faire |
+| F-03b | CROSS NETWORK en production (même outil, faisceaux, ports bipolaires, TABLE de 39 rangées) | **Fait** : protocole `9626cd0`, code `dc47784` ; Linux, AddressSanitizer et macOS run 82 PASS ; ARCH-G4 vert ; rendu validé par le propriétaire |
+| F-03c et F-03d | MODULATION, recette d'ensemble, revue courte des réserves, clôture | À faire |
 
 ## F-00 — rappels différés de l'éditeur (PERF-ROB, réserve de B2-07 restée orpheline)
 
@@ -799,3 +803,9 @@ vigilance noté, pas de dépassement établi).
 
 Component Lab (R2-B1) : runs de `cbf18e5` et `dc47784` annulés par la file d'attente macOS (incident d'infrastructure) ;
 relancé.
+
+### Validation du propriétaire (F-03b)
+
+Captures macOS du run 82 montrées avant la question (S0 avec SHOW AVAILABLE, S55p en faisceaux, OP2 déplié avec une
+liaison sélectionnée, TABLE). Réponses (cases cochées, 2026-11-30) : CROSS NETWORK **« Oui, je valide »** ; TABLE de 39
+rangées avec défilement **« Oui, le défilement me va »**. F-03b est fait. Suite : F-03c (MODULATION).
