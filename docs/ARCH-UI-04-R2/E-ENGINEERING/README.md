@@ -826,3 +826,32 @@ dans le seuil. Captures : `e10/macos/` (S0 non préparé, S3 état armé restaur
 
 DIAGNOSTICS corrigé : **« Oui, je valide »**. **E-10 clos, WS-E06 tenu.** Suite choisie : **36 afficheurs à cadre plat**
 (DB2-12 B), mémoire mesurée avant et après.
+
+## E-11 — sortie de DB2-12 option B : monture R1 à surface bornée (EC-26)
+
+### Contexte, protocole et critères (enregistrés le 2026-11-30, avant toute modification et toute mesure)
+
+Option B (DB2-12, clause A-4, 2026-11-28) : cadre 0.4.1 plat sur trois panneaux pleine page (réseau d'ENG-0, éditeur
+de banque d'ENG-3, HUD Diagnostic d'ENG-8) ; 36 occurrences hors R1 (COV-R1, lot « DB2-12 B »). Sortie prévue à R2-E :
+« surface des montures bornée ou GS-01 PASS, sinon nouvel arbitrage ». Historique (GC01/README §13) : avec la monture
+R1, ENG-8 coûtait ×6 et le surcoût mémoire ×1,24 ; le résidu d'ENG-8 sous option B vient du contenu du HUD, pas du cadre.
+
+Lecture de `draw::hudFrame` : les parties dont le coût suit la **surface** sont le dégradé du biseau (rectangle plein),
+le relief, le joint carbone, le dégradé radial du verre et le reflet (32 % de la hauteur). Rails, encadrement intérieur,
+vignettage et repères d'angle suivent le **périmètre**.
+
+Proposition (rendu proposé, validé seulement sur capture macOS) : `draw::hudFrameBounded`, même dessin que la monture
+R1, à trois différences près : biseau, relief et joint peints en **anneaux** (pourtour seul) ; verre en **teinte unie**
+(mélange cœur / bord) au lieu du dégradé radial ; reflet limité à **48 px** de haut. Peinte directement (pas d'image en
+cache : aucune mémoire ajoutée). Appliquée aux trois panneaux à la place du cadre plat ; l'éditeur de banque reçoit le
+cadre seul, sans bande d'en-tête (il n'en avait pas en 0.4.1 ; écart déclaré au propriétaire).
+
+| ID | Mesure | Critère |
+|---|---|---|
+| COV-R1 | Familles Cybernetic HUD | 720 / 720 au rendu R1 ; lot « DB2-12 B » vide (bank-editor compté R1 avec le cadre seul : déclaré) |
+| GS-01 (campagne) | macOS, cinq alternances, commit de la modification | 0 dépassement reproductible ; ENG-0, ENG-3, ENG-8 publiés |
+| GS-05 | même campagne | Rapport médian ≤ 1,25 (seuil) **et** surcoût médian au plus 2 MiB au-dessus du run 68 (109,78 MiB) |
+| BEZEL-ID, HUD-TITLE, HUD-KEYS, ENG-LAY | inchangés | PASS |
+| Information | Banc local Linux, ENG-0/3/8 aux trois zooms, avant et après | Relevé |
+
+Si GS-01 ou GS-05 n'est pas tenu : retour au cadre plat et nouvel arbitrage du propriétaire (pas de requalification).
