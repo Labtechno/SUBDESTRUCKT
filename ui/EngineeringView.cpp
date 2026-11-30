@@ -34,6 +34,24 @@ juce::String previewText(bool delayed) {
 }
 
 // ================================================================ cellule de réseau (route spécialisée)
+// R2-E (E-03) : rangée de commandes à largeur fixe, repliée sur plusieurs lignes quand la largeur manque (aucun défilement
+// horizontal, aucun recouvrement). Une largeur négative : l'élément prend le reste de sa ligne (au moins -largeur).
+// Retire de `area` les lignes utilisées.
+inline void flowRow(juce::Rectangle<int>& area, std::initializer_list<std::pair<juce::Component*, int>> items, int rowH = 32) {
+  const int x0 = area.getX(), full = area.getWidth();
+  int x = x0, y = area.getY();
+  for (const auto& it : items) {
+    if (it.first == nullptr) continue;
+    const int want = it.second < 0 ? -it.second : it.second;
+    int w = std::min(want, full);
+    if (x > x0 && x + w > x0 + full) x = x0, y += rowH;
+    if (it.second < 0) w = std::max(w, x0 + full - x);
+    it.first->setBounds(juce::Rectangle<int>(x, y, w, rowH).reduced(2));
+    x += w;
+  }
+  area.removeFromTop(y + rowH - area.getY());
+}
+
 class NetCell : public juce::Component {
  public:
   NetCell(UiContext& c, int slot) : ctx_(c), slot_(slot), depth_(c, routeSlotInfo(slot).depthParam, Form::Rotary, Density::Micro), toggle_("+", tok::cross) {
@@ -119,23 +137,43 @@ class NetGrid : public juce::Component {
   }
   int cellW() const { return 84; }
   int cellH() const { return tok::nexusMicro.h + 48; }
-  juce::Point<int> preferred() const { return {58 + static_cast<int>(ports_.size()) * (cellW() + 4), 20 + static_cast<int>(srcs_.size()) * (cellH() + 4)}; }
+  // R2-E (E-03) : quand les colonnes ne tiennent pas dans `w`, la grille se replie en bandes (mêmes lignes de sources,
+  // colonnes suivantes en dessous, en-têtes répétés) : aucun défilement horizontal, sens de lecture inchangé
+  void setMaxWidth(int w) {
+    const int per = juce::jlimit(1, std::max(1, static_cast<int>(ports_.size())), (w - 58) / (cellW() + 4));
+    if (per == perBand_) return;
+    perBand_ = per;
+    resized();
+    repaint();
+  }
+  int perBand() const { return perBand_ > 0 ? perBand_ : std::max(1, static_cast<int>(ports_.size())); }
+  int bands() const { return (static_cast<int>(ports_.size()) + perBand() - 1) / perBand(); }
+  int bandH() const { return 20 + static_cast<int>(srcs_.size()) * (cellH() + 4); }
+  juce::Point<int> preferred() const { return {58 + std::min(static_cast<int>(ports_.size()), perBand()) * (cellW() + 4), bands() * bandH() + (bands() - 1) * 8}; }
+  juce::Rectangle<int> cellBox(size_t i, size_t j) const {
+    const int b = static_cast<int>(j) / perBand(), col = static_cast<int>(j) % perBand();
+    return {58 + col * (cellW() + 4), b * (bandH() + 8) + 20 + static_cast<int>(i) * (cellH() + 4), cellW(), cellH()};
+  }
   void resized() override {
     size_t k = 0;
     for (size_t i = 0; i < srcs_.size(); ++i)
       for (size_t j = 0; j < ports_.size(); ++j, ++k)
-        if (cells_[k]) cells_[k]->setBounds(58 + static_cast<int>(j) * (cellW() + 4), 20 + static_cast<int>(i) * (cellH() + 4), cellW(), cellH());
+        if (cells_[k]) cells_[k]->setBounds(cellBox(i, j));
   }
   void paint(juce::Graphics& g) override {
     g.setFont(uiFont(tok::fontLabel, true));
     g.setColour(tok::textDim);
-    for (size_t j = 0; j < ports_.size(); ++j)
-      g.drawText(portHeader(ports_[j]), 58 + static_cast<int>(j) * (cellW() + 4), 0, cellW(), 18, juce::Justification::centred, false);
-    for (size_t i = 0; i < srcs_.size(); ++i)
-      g.drawText(nodeName(srcs_[i]), 0, 20 + static_cast<int>(i) * (cellH() + 4), 54, cellH(), juce::Justification::centredLeft, false);
+    for (size_t j = 0; j < ports_.size(); ++j) {
+      const auto c = cellBox(0, j);
+      g.drawText(portHeader(ports_[j]), c.getX(), c.getY() - 20, cellW(), 18, juce::Justification::centred, false);
+    }
+    for (int b = 0; b < bands(); ++b)
+      for (size_t i = 0; i < srcs_.size(); ++i)
+        g.drawText(nodeName(srcs_[i]), 0, b * (bandH() + 8) + 20 + static_cast<int>(i) * (cellH() + 4), 54, cellH(), juce::Justification::centredLeft, false);
   }
 
  private:
+  int perBand_ = 0;
   std::vector<int> srcs_, ports_;
   std::vector<std::unique_ptr<NetCell>> cells_;
 };
@@ -201,6 +239,20 @@ class ModRow : public juce::Component {
   std::function<void(std::uint32_t)> onEditCurve;
   void resized() override {
     auto r = getLocalBounds().reduced(2);
+    if (getHeight() > 40) {  // R2-E (E-03) : deux lignes quand la largeur manque
+      auto l1 = r.removeFromTop(r.getHeight() / 2);
+      src_.setBounds(l1.removeFromLeft(118).reduced(1));
+      remove_.setBounds(l1.removeFromRight(72).reduced(1));
+      dest_.setBounds(l1.removeFromLeft(std::min(190, l1.getWidth() / 2)).reduced(1));
+      depth_.setBounds(l1.reduced(1));
+      curve_.setBounds(r.removeFromLeft(96).reduced(1));
+      sel_.setBounds(r.removeFromLeft(62).reduced(1));
+      rate_.setBounds(r.removeFromLeft(78).reduced(1));
+      via_.setBounds(r.removeFromLeft(110).reduced(1));
+      on_.setBounds(r.removeFromLeft(58).reduced(1));
+      status_.setBounds(r.reduced(4, 0));
+      return;
+    }
     src_.setBounds(r.removeFromLeft(118).reduced(1));
     dest_.setBounds(r.removeFromLeft(190).reduced(1));
     depth_.setBounds(r.removeFromLeft(170).reduced(1));
@@ -321,20 +373,14 @@ class ModMatrixPage : public juce::Component {
                      juce::dontSendNotification);
   }
   void layoutRows() {
-    const int w = std::max(1000, vp_.getWidth() - 12);
-    for (size_t k = 0; k < rows_.size(); ++k) rows_[k]->setBounds(0, static_cast<int>(k) * 32, w, 30);
-    list_.setSize(w, std::max(40, static_cast<int>(rows_.size()) * 32));
+    const int w = std::max(560, vp_.getWidth() - 12);  // R2-E (E-03) : la liste suit la largeur (deux lignes par lien sous 1 000 px)
+    const int h = w < 1000 ? 60 : 30;
+    for (size_t k = 0; k < rows_.size(); ++k) rows_[k]->setBounds(0, static_cast<int>(k) * (h + 2), w, h);
+    list_.setSize(w, std::max(40, static_cast<int>(rows_.size()) * (h + 2)));
   }
   void resized() override {
     auto r = getLocalBounds();
-    auto a = r.removeFromTop(30);
-    src_.setBounds(a.removeFromLeft(150).reduced(2));
-    dst_.setBounds(a.removeFromLeft(300).reduced(2));
-    fromInspector_.setBounds(a.removeFromLeft(100).reduced(2));
-    rate_.setBounds(a.removeFromLeft(90).reduced(2));
-    depth_.setBounds(a.removeFromLeft(200).reduced(2));
-    add_.setBounds(a.removeFromLeft(90).reduced(2));
-    filter_.setBounds(a.reduced(2));
+    flowRow(r, {{&src_, 150}, {&dst_, 300}, {&fromInspector_, 100}, {&rate_, 90}, {&depth_, 200}, {&add_, 90}, {&filter_, -150}}, 30);
     summary_.setBounds(r.removeFromTop(22));
     if (curveEd_.isVisible()) curveEd_.setBounds(r.removeFromBottom(150).removeFromLeft(420));
     vp_.setBounds(r);
@@ -485,22 +531,13 @@ class WaveEditor : public juce::Component {
   void resized() override {
     auto r = getLocalBounds();
     info_.setBounds(r.removeFromTop(18));
-    auto l1 = r.removeFromTop(30);
-    wave_.setBounds(l1.removeFromLeft(260).reduced(2));
-    apply_.setBounds(l1.removeFromLeft(150).reduced(2));
-    revert_.setBounds(l1.removeFromLeft(100).reduced(2));
-    auto bottom = r.removeFromBottom(64);
-    auto l2 = bottom.removeFromTop(32);
-    proc_.setBounds(l2.removeFromLeft(150).reduced(2));
-    grid_.setBounds(l2.removeFromLeft(90).reduced(2));
-    seed_.setBounds(l2.removeFromLeft(150).reduced(2));
-    amount_.setBounds(l2.removeFromLeft(150).reduced(2));
-    gen_.setBounds(l2.removeFromLeft(90).reduced(2));
-    auto l3 = bottom;
-    name_.setBounds(l3.removeFromLeft(180).reduced(2));
-    saveLib_.setBounds(l3.removeFromLeft(140).reduced(2));
-    lib_.setBounds(l3.removeFromLeft(220).reduced(2));
-    loadLib_.setBounds(l3.removeFromLeft(90).reduced(2));
+    flowRow(r, {{&wave_, 260}, {&apply_, 150}, {&revert_, 100}}, 30);
+    // R2-E (E-03) : rangées du bas repliées quand la largeur manque (hauteur mesurée par une passe à blanc)
+    const int w = r.getWidth();
+    const int rows2 = 150 + 90 + 150 + 150 + 90 > w ? 2 : 1, rows3 = 180 + 140 + 220 + 90 > w ? 2 : 1;
+    auto bottom = r.removeFromBottom(32 * (rows2 + rows3));
+    flowRow(bottom, {{&proc_, 150}, {&grid_, 90}, {&seed_, 150}, {&amount_, 150}, {&gen_, 90}});
+    flowRow(bottom, {{&name_, 180}, {&saveLib_, 140}, {&lib_, 220}, {&loadLib_, 90}});
     area_ = r.reduced(0, 4);
   }
 
@@ -536,6 +573,7 @@ class EngineeringView : public SpaceView {
  public:
   explicit EngineeringView(UiContext& c)
       : SpaceView(c),
+        groups_(tok::cross),
         tabs_(tok::cross),
         fmGrid_(c, {kNodeOP1, kNodeOP2, kNodeOP3, kNodeOP4}, {kNodeOP1, kNodeOP2, kNodeOP3, kNodeOP4}, true),
         crossFwd_(c, {kNodeWT}, {kNodeOP1, kNodeOP2, kNodeOP3, kNodeOP4}, false),
@@ -560,8 +598,16 @@ class EngineeringView : public SpaceView {
         learnSel_(nomenclatureText("eng.learn.selected", nomen::kOut, juce::String::fromUTF8("Apprendre : paramètre de l'Inspector")), tok::mod),
         learnCancel_(nomenclatureText("eng.learn.cancel", nomen::kOut, "Annuler l'apprentissage"), tok::text),
         capNow_(nomenclatureText("eng.captures.now", nomen::kOut, "Capturer maintenant"), tok::warn) {
-    tabs_.setTabs({"FM NETWORK", "CROSS NETWORK", "MODULATION", "BANK LAB", "VOICE / TUNING", "PRESETS / STATE", "RANDOMIZE", "MIDI LEARN", "DIAGNOSTICS", "CAPTURES / ASSETS"});
-    tabs_.onChange = [this](int k) { showTab(k); };
+    // R2-E (E-03, WS-E01 à E03) : deux niveaux, groupe puis outil. L'identifiant d'outil 0 à 9 reste l'adresse stable.
+    groups_.setTabs({"NETWORK", "MODULATION", "BANK LAB", "STATE", "TOOLS"});
+    groups_.setComponentID("eng.groups");
+    tabs_.setComponentID("eng.tools");
+    groups_.onChange = [this](int g) { openTool(lastTool_[static_cast<size_t>(juce::jlimit(0, 4, g))]); };
+    tabs_.onChange = [this](int k) {
+      const auto& t = groupTools(kGroupOf[tab_]);
+      openTool(t[static_cast<size_t>(juce::jlimit(0, static_cast<int>(t.size()) - 1, k))]);
+    };
+    addAndMakeVisible(groups_);
     addAndMakeVisible(tabs_);
     // réseaux
     for (int k = 0; k < kNumFmTopologies; ++k) topo_.addItem(fmTopologyName(k), k + 1);
@@ -690,6 +736,12 @@ class EngineeringView : public SpaceView {
     for (auto& f : fam_) all.push_back(&f);
     for (auto& cc : capClear_) all.push_back(cc.get());
     for (auto* x : all) addChildComponent(*x);
+    for (int g = 0; g < 5; ++g) {
+      juce::StringArray names;
+      for (int t : groupTools(g)) names.add(tabName(t));
+      tabs_.setTabs(names);
+      toolsWidth_ = std::max(toolsWidth_, tabs_.r1Width());
+    }
     refreshPresets();
     showTab(0);
   }
@@ -705,9 +757,37 @@ class EngineeringView : public SpaceView {
     return n[juce::jlimit(0, 9, k)];
   }
   int currentTab() const override { return tab_; }
+  // table fixe groupe -> outils (R2-WORKSPACE-SPEC §4.1) ; jamais modifiée à l'exécution (WS-E07)
+  static constexpr int kGroupOf[10] = {0, 0, 1, 2, 3, 3, 4, 1, 4, 3};
+  static const std::vector<int>& groupTools(int g) {
+    static const std::vector<int> t[5] = {{0, 1}, {2, 7}, {3}, {4, 5, 9}, {6, 8}};
+    return t[juce::jlimit(0, 4, g)];
+  }
+  // clic sur une rangée : passe par la navigation de l'éditeur (remise en page : le minimum dépend de l'outil)
+  void openTool(int k) {
+    if (ctx_.navigate) ctx_.navigate(2, k);
+    else showTab(k);
+  }
+  juce::Point<int> minimumSize() const override {
+    static constexpr int h[10] = {300, 300, 300, 460, 300, 360, 520, 300, 300, 300};
+    return {620, h[tab_]};  // 620 : 640 px logiques moins la barre de défilement verticale de la fenêtre défilante
+  }
+  void showSubContext(int tab, int sub) override {
+    if (tab == 5 && sub == 1) saveName_.grabKeyboardFocus();  // WS-E03 : SAVE… place le focus sur le champ de nom
+  }
   void showTab(int k) override {
     tab_ = juce::jlimit(0, 9, k);
-    tabs_.setCurrent(tab_);
+    const int g = kGroupOf[tab_];
+    lastTool_[static_cast<size_t>(g)] = tab_;
+    juce::StringArray names;
+    int local = 0;
+    for (size_t i = 0; i < groupTools(g).size(); ++i) {
+      names.add(tabName(groupTools(g)[i]));
+      if (groupTools(g)[i] == tab_) local = static_cast<int>(i);
+    }
+    groups_.setCurrent(g);
+    tabs_.setTabs(names);
+    tabs_.setCurrent(local);
     auto vis = [](std::initializer_list<juce::Component*> l, bool v) {
       for (auto* x : l) x->setVisible(v);
     };
@@ -845,6 +925,7 @@ class EngineeringView : public SpaceView {
         learnRows_.push_back(std::move(row));
       }
       learnList_.setSize(640, std::max(40, y));
+      resized();
     }
     const int tgt = ctx_.proc.midiLearnTarget();
     juce::String t = juce::String::fromUTF8("MIDI Learn: GLOBAL per-user mapping, never stored in a preset; reserved CCs excluded; autonomous armings cannot be learned.\n");
@@ -921,14 +1002,34 @@ class EngineeringView : public SpaceView {
   }
   void resized() override {
     auto r = getLocalBounds().reduced(tok::gap);
-    tabs_.setBounds(r.removeFromTop(tok::tabH));
+    {  // groupes à gauche, outils du groupe à droite ; deux rangées quand la largeur manque (E-03)
+      const int gw = groups_.r1Width(), tw = toolsWidth_;
+      if (gw + tok::gap * 2 + tw <= r.getWidth()) {
+        auto row = r.removeFromTop(tok::tabH);
+        groups_.setBounds(row.removeFromLeft(gw));
+        row.removeFromLeft(tok::gap * 2);
+        tabs_.setBounds(row.removeFromLeft(std::min(tabs_.r1Width(), row.getWidth())));
+      } else {
+        groups_.setBounds(r.removeFromTop(tok::tabH).removeFromLeft(std::min(gw, r.getWidth())));
+        tabs_.setBounds(r.removeFromTop(tok::tabH).removeFromLeft(std::min(tabs_.r1Width(), r.getWidth())));
+      }
+    }
     r.removeFromTop(tok::gap);
+    const bool narrow = r.getWidth() < 900;
     {  // FM network
       auto a = r;
-      auto top = a.removeFromTop(30);
-      topo_.setBounds(top.removeFromLeft(260).reduced(2));
-      netInfo_.setBounds(top.reduced(6, 0));
-      net_.setBounds(a.removeFromRight(std::min(420, a.getWidth() / 2)));
+      if (narrow) {
+        topo_.setBounds(a.removeFromTop(30).removeFromLeft(260).reduced(2));
+        netInfo_.setBounds(a.removeFromTop(22).reduced(6, 0));
+      } else {
+        auto top = a.removeFromTop(30);
+        topo_.setBounds(top.removeFromLeft(260).reduced(2));
+        netInfo_.setBounds(top.reduced(6, 0));
+      }
+      const int gridW = fmGrid_.preferred().x + fmVp_.getScrollBarThickness() + 2;
+      int netW = std::min(420, a.getWidth() / 2);
+      if (a.getWidth() - netW < gridW) netW = std::max(0, a.getWidth() - gridW);
+      net_.setBounds(a.removeFromRight(netW));
       fmVp_.setBounds(a);
       const auto p = fmGrid_.preferred();
       fmGrid_.setSize(p.x, p.y);
@@ -936,8 +1037,10 @@ class EngineeringView : public SpaceView {
     {  // Cross network
       auto a = r;
       a.removeFromTop(30);
-      if (tab_ == 1) netInfo_.setBounds(r.removeFromTop(30).reduced(6, 0));
+      if (tab_ == 1) netInfo_.setBounds(juce::Rectangle<int>(r).removeFromTop(30).reduced(6, 0));
       crossVp_.setBounds(a);
+      crossFwd_.setMaxWidth(a.getWidth() - crossVp_.getScrollBarThickness() - 2);
+      crossRev_.setMaxWidth(a.getWidth() - crossVp_.getScrollBarThickness() - 2);
       const auto f = crossFwd_.preferred(), v = crossRev_.preferred();
       crossFwd_.setBounds(0, 0, f.x, f.y);
       crossRev_.setBounds(0, f.y + 12, v.x, v.y);
@@ -946,18 +1049,20 @@ class EngineeringView : public SpaceView {
     modPage_.setBounds(r);
     {  // banques
       auto a = r;
-      auto row = a.removeFromTop(32);
-      cycle_.setBounds(row.removeFromLeft(130).reduced(2));
-      import_.setBounds(row.removeFromLeft(150).reduced(2));
-      export_.setBounds(row.removeFromLeft(150).reduced(2));
-      waveEd_.setBounds(a.removeFromLeft(a.getWidth() * 58 / 100).reduced(2));
-      banks_.setBounds(a.reduced(8, 2));
+      flowRow(a, {{&cycle_, 130}, {&import_, 150}, {&export_, 150}});
+      if (narrow) {
+        banks_.setBounds(a.removeFromBottom(std::min(110, a.getHeight() / 4)).reduced(8, 2));
+        waveEd_.setBounds(a.reduced(2));
+      } else {
+        waveEd_.setBounds(a.removeFromLeft(a.getWidth() * 58 / 100).reduced(2));
+        banks_.setBounds(a.reduced(8, 2));
+      }
     }
     voice_.setBounds(r);
     voice_.resized();
     {  // presets / état
       auto a = r;
-      auto left = a.removeFromLeft(std::min(560, a.getWidth() / 2));
+      auto left = narrow ? a.removeFromTop(32 + 32 + 8 + 44) : a.removeFromLeft(std::min(560, a.getWidth() / 2));
       auto l1 = left.removeFromTop(32);
       presets_.setBounds(l1.removeFromLeft(l1.getWidth() - 190).reduced(2));
       load_.setBounds(l1.removeFromLeft(95).reduced(2));
@@ -968,48 +1073,42 @@ class EngineeringView : public SpaceView {
       save_.setBounds(l2.reduced(2));
       left.removeFromTop(8);
       restore_.setBounds(left.removeFromTop(44).reduced(2));
-      state_.setBounds(a.reduced(10, 2));
+      state_.setBounds(narrow ? a.reduced(2, 6) : a.reduced(10, 2));
     }
     {  // randomizer
       auto a = r;
-      auto l1 = a.removeFromTop(32);
-      profile_.setBounds(l1.removeFromLeft(160).reduced(2));
-      intensity_.setBounds(l1.removeFromLeft(260).reduced(2));
-      rnd_.setBounds(l1.removeFromLeft(130).reduced(2));
-      mut_.setBounds(l1.removeFromLeft(130).reduced(2));
-      clearLocks_.setBounds(l1.removeFromLeft(150).reduced(2));
-      auto l2 = a.removeFromTop(32);
-      for (auto& f : fam_) f.setBounds(l2.removeFromLeft(118).reduced(2));
-      auto l3 = a.removeFromTop(32);
-      evoMode_.setBounds(l3.removeFromLeft(120).reduced(2));
-      evoRate_.setBounds(l3.removeFromLeft(220).reduced(2));
-      evoStart_.setBounds(l3.removeFromLeft(120).reduced(2));
-      evoStop_.setBounds(l3.removeFromLeft(80).reduced(2));
-      evoReset_.setBounds(l3.removeFromLeft(80).reduced(2));
-      evoCommit_.setBounds(l3.removeFromLeft(90).reduced(2));
-      rndInfo_.setBounds(a.removeFromTop(220).reduced(2, 6));
+      flowRow(a, {{&profile_, 160}, {&intensity_, 260}, {&rnd_, 130}, {&mut_, 130}, {&clearLocks_, 150}});
+      {  // familles : repli par rangées entières
+        const int per = std::max(1, a.getWidth() / 118), n = static_cast<int>(RandomFamily::Count);
+        for (int f = 0; f < n; ++f) fam_[f].setBounds(juce::Rectangle<int>(a.getX() + (f % per) * 118, a.getY() + (f / per) * 32, 118, 32).reduced(2));
+        a.removeFromTop(32 * ((n + per - 1) / per));
+      }
+      flowRow(a, {{&evoMode_, 120}, {&evoRate_, 220}, {&evoStart_, 120}, {&evoStop_, 80}, {&evoReset_, 80}, {&evoCommit_, 90}});
+      rndInfo_.setBounds(a.removeFromTop(std::min(220, a.getHeight())).reduced(2, 6));
     }
     {  // MIDI Learn
       auto a = r;
-      auto l1 = a.removeFromTop(32);
-      learnSel_.setBounds(l1.removeFromLeft(280).reduced(2));
-      learnCancel_.setBounds(l1.removeFromLeft(200).reduced(2));
+      flowRow(a, {{&learnSel_, 280}, {&learnCancel_, 200}});
       learnInfo_.setBounds(a.removeFromTop(70));
       learnVp_.setBounds(a);
+      const int lw = std::max(200, std::min(640, a.getWidth() - learnVp_.getScrollBarThickness()));
+      for (auto& row : learnRows_) row->setSize(lw - 20, 28);
+      learnList_.setSize(lw, learnList_.getHeight());
     }
     diag_.setBounds(r);
     diagHud_.setBounds(r);
     {  // captures
       auto a = r;
-      auto l1 = a.removeFromTop(32);
-      capNow_.setBounds(l1.removeFromLeft(180).reduced(2));
-      for (auto& cc : capClear_) cc->setBounds(l1.removeFromLeft(110).reduced(2));
+      flowRow(a, {{&capNow_, 180}, {capClear_[0].get(), 110}, {capClear_[1].get(), 110}, {capClear_[2].get(), 110}, {capClear_[3].get(), 110}, {capClear_[4].get(), 110},
+                  {capClear_[5].get(), 110}});
       caps_.setBounds(a.reduced(2, 6));
     }
   }
 
  private:
-  TabStrip tabs_;
+  TabStrip groups_, tabs_;
+  std::array<int, 5> lastTool_{{0, 2, 3, 4, 6}};  // dernier outil ouvert par groupe (état d'interface, jamais persisté : INV-03)
+  int toolsWidth_ = 0;                             // plus grande largeur R1 de la rangée d'outils, tous groupes (disposition stable)
   juce::ComboBox topo_;
   juce::Label netInfo_;
   NetGrid fmGrid_, crossFwd_, crossRev_;

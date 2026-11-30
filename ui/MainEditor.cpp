@@ -381,7 +381,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   open_.setTooltip(juce::String::fromUTF8("Preset library (Engineering › Presets / State)"));
   save_.setTooltip(juce::String::fromUTF8("Save a preset (Engineering › Presets / State)"));
   open_.onClick = [this] { showSubTab(2, 5); };
-  save_.onClick = [this] { showSubTab(2, 5); };
+  save_.onClick = [this] { showSubContext(2, 5, 1); };  // WS-E03 : STATE › PRESETS / STATE, focus sur le champ de nom
   undo_.onClick = [this] { proc_.undo(); };
   redo_.onClick = [this] { proc_.redo(); };
   panic_.setTooltip(juce::String::fromUTF8("PANIC: All Sound Off, disarms the Drone and revokes the authorization of autonomous states"));

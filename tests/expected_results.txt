@@ -376,3 +376,8 @@ wrapper WS-I10
 wrapper INS-BAND
 wrapper WS-I05
 wrapper WS-I08
+wrapper ENG-LAY
+wrapper ENG-NAV
+wrapper WS-E03
+wrapper WS-E07
+wrapper WS-E08

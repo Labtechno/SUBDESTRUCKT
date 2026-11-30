@@ -486,7 +486,8 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    macOS (run 57). **E-02b fait** : maquettes de l'Inspector (macOS run 58), le propriétaire retient la bande basse.
    **E-02c fait sous Linux** : Inspector en bande basse en production (règle commune à SOUND DESIGN et ENGINEERING,
    exception du propriétaire pour PERFORMANCE ; INS-FORM, INS-BAND, WS-I05, I08, I10 PASS ; barrière : 189 critères ; EC-45
-   inscrit). macOS run 59 PASS, **validé par le propriétaire le 2026-11-30**. Suite : E-03 (ENGINEERING sans défilement horizontal, groupes d'outils). Anciennement : C-06 (ordre de
+   inscrit). macOS run 59 PASS, **validé par le propriétaire le 2026-11-30**. **E-03 fait sous Linux** : ENGINEERING tient en largeur dès 640 px (ENG-LAY, 240 cas) et se navigue en cinq
+   groupes (ENG-NAV, WS-E03, E07, E08 PASS ; barrière : 194 critères). Suite : macOS et validation, puis E-04. Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).

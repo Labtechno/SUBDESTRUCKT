@@ -26,7 +26,7 @@ modifié ; aucune validation du propriétaire supposée.
 | E-02 | Inspector : hiérarchie §5.1 | INS-ORD (WS-I01), WS-I02, WS-I07, WS-I09 | **Fait** (`4a81597`) : Linux et macOS (run 57) PASS ; rendu non encore validé par le propriétaire |
 | E-02b | Deux maquettes de l'Inspector en petite fenêtre | INS-PT (constat) | **Fait** (`8c13fd6`, macOS run 58) : le propriétaire retient la bande basse (2026-11-30) |
 | E-02c | Inspector en bande basse, en production | INS-FORM (WS-I03, I04), WS-I10, INS-BAND, WS-I05, WS-I08 | **Fait sous Linux** ; macOS et validation du propriétaire à venir |
-| E-03 | ENGINEERING sans défilement horizontal (même règle que SOUND DESIGN) ; navigation groupe / outil (WS-E01 à E03, E07, E08) | à enregistrer avant mesure | À faire |
+| E-03 | ENGINEERING sans défilement horizontal ; navigation groupe / outil | ENG-LAY, ENG-NAV (WS-E01, E02), WS-E03, E07, E08 | **Fait sous Linux** ; macOS et validation du propriétaire à venir |
 | E-04 et suivantes | Éléments non R1, outils presque vides (WS-E05), rendu (DB2-14), clavier (EC-31) | à enregistrer avant mesure | À définir |
 
 Hors périmètre : vues NEURAL / TABLE des réseaux (R2-F), moteur 3D du Core (ARCH-UI-05), `plugin/` et `source/`.
@@ -301,3 +301,34 @@ Choix de conception soumis au propriétaire sur capture macOS (rien n'est valid�
 | WS-E08 | Clics simulés sur les deux rangées, de chaque outil vers chaque autre (90 trajets), mémoire des groupes dans l'état initial puis après visite de tous les outils | Au plus 2 clics (0.4.1 : 1) ; distribution publiée |
 
 Non couverts par E-03 (E-04 et suivantes) : outils presque vides (WS-E05), éléments non R1, rendu, clavier (EC-31).
+
+### E-03 — résultats Linux
+
+Code : `ui/EngineeringView.cpp` (deux rangées d'onglets, table fixe, minimum 620 px de large et hauteur par outil,
+rangées de commandes repliées, liens de modulation sur deux lignes sous 1 000 px, grille CROSS repliée en bandes),
+`ui/MainEditor.cpp` (SAVE… : focus sur le champ de nom). Test : `testR2EWorkbench` (`tests/wrapper/R2ETests.cpp`).
+
+| ID | Résultat |
+|---|---|
+| ENG-LAY | **PASS** : 240 cas, tous jugés (largeur logique ≥ 640 px) ; vue plus large que sa fenêtre 0 (30 mesures sur 60 avant) ; zones à défilement horizontal 0 ; feuilles hors bornes 0 ; recouvrements 0 |
+| ENG-NAV | **PASS** : cinq groupes, 10 outils atteints par clic, outil par défaut et mémoire du dernier outil : 0 écart ; état du plugin identique avant et après navigation (25 013 octets) |
+| WS-E03 | **PASS** : 10 identifiants, 0 écart ; PRESETS et SAVE… ouvrent STATE › PRESETS / STATE ; SAVE… donne le focus au champ de nom |
+| WS-E07 | **PASS** : table conforme dans les 240 cas et pendant un appui maintenu sur un NEXUS de FM NETWORK |
+| WS-E08 | **PASS** : pire cas 2 clics (0.4.1 : 1). Sur 180 trajets : 49 à 1 clic, 131 à 2 clics |
+
+Barrière Linux PASS (194 critères, seul échec AUT-02 connu). Pièces : `e03/linux/` (table des 240 cas, 7 captures).
+
+Écarts et limites déclarés :
+
+- **WS-E08, coût réel** : changer d'outil coûte un clic de plus qu'en 0.4.1 dans 131 trajets sur 180 (73 %), et non
+  « 0 à +1 » dans quelques cas comme le laissait entendre l'analyse de §4.3. Le seuil candidat (au plus un clic de plus)
+  est tenu. À présenter au propriétaire.
+- **Premier essai en échec** : la grille CROSS inverse (7 colonnes, 674 px) défilait horizontalement à 616 px (2 cas).
+  Corrigé : la grille se replie en bandes (mêmes lignes de sources, colonnes suivantes en dessous).
+- **Défilement vertical restant** (permis par le critère) : 16 cas sur 240, pire 212 px, sur BANK LAB (6 cas),
+  RANDOMIZE (8 cas) et PRESETS / STATE (2 cas), presque tous au zoom de 150 %. Les hauteurs minimales de ces trois
+  outils (460, 520, 360 px) sont fixes et calculées pour la largeur la plus étroite : à affiner en E-04.
+- **COV-R1** : dénominateur des onglets republié (856 → 976 : une rangée de plus dans les 120 contextes d'ENGINEERING).
+- Noms d'outils de 0.4.1 conservés ; trois libellés nouveaux (NETWORK, STATE, TOOLS), hors référentiel de micro-texte.
+- La rangée d'outils reste affichée pour BANK LAB (un seul onglet) : disposition stable, redondance assumée.
+- WS-E07 et WS-E03 : interprétations déclarées au protocole, inchangées.

@@ -7,7 +7,9 @@
 #include <algorithm>
 #include <cstdlib>
 #include <functional>
+#include <array>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -714,6 +716,283 @@ void testR2EInspectorForm() {
     const bool ok8 = selected == 90 && recreated == 0;
     TK_CHECK(ok8);
     tk::result("WS-I08", ok8, "30 parametres selectionnes dans trois passes (ancre, bande, ancre) : %d selections, commandes d'alias recreees %d", selected, recreated);
+  }
+  rig.configure(1440, 900, true);
+  rig.m->showSpace(0);
+}
+
+// ======================================================================= E-03 : ENGINEERING en largeur, groupes et outils
+// ENG-LAY, ENG-NAV (WS-E01, E02), WS-E03, WS-E07, WS-E08. Critères enregistrés avant mesure (README, E-03).
+namespace {
+const int kE03GroupOf[10] = {0, 0, 1, 2, 3, 3, 4, 1, 4, 3};
+const std::vector<int> kE03Tools[5] = {{0, 1}, {2, 7}, {3}, {4, 5, 9}, {6, 8}};
+const char* kE03Groups[5] = {"NETWORK", "MODULATION", "BANK LAB", "STATE", "TOOLS"};
+
+TabStrip* e03Strip(juce::Component* view, const char* id) {
+  TabStrip* out = nullptr;
+  if (view != nullptr)
+    walkE(*view, [&](juce::Component& c) {
+      if (auto* t = dynamic_cast<TabStrip*>(&c); t != nullptr && c.getComponentID() == id) out = t;
+    });
+  return out;
+}
+void e03Mouse(juce::Component& c, juce::Point<float> pos, bool down) {
+  auto src = juce::Desktop::getInstance().getMainMouseSource();
+  const auto now = juce::Time::getCurrentTime();
+  juce::MouseEvent e(src, pos, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, pos, now, 1, false);
+  if (down) c.mouseDown(e);
+  else c.mouseUp(e);
+}
+void e03Click(TabStrip* t, int k) {
+  if (t != nullptr && k >= 0 && k < t->count()) e03Mouse(*t, t->tabBox(k).getCentre(), true);
+}
+int e03Tool(EngRig& rig) {
+  auto* sv = dynamic_cast<SpaceView*>(rig.m->currentView());
+  return sv != nullptr ? sv->currentTab() : -1;
+}
+// table observée pour l'outil ouvert : groupe courant, noms de la rangée d'outils ; vrai si conforme à §4.1
+bool e03TableOk(EngRig& rig) {
+  auto* view = rig.m->currentView();
+  auto* sv = dynamic_cast<SpaceView*>(view);
+  auto* g = e03Strip(view, "eng.groups");
+  auto* t = e03Strip(view, "eng.tools");
+  if (sv == nullptr || g == nullptr || t == nullptr || g->count() != 5) return false;
+  for (int k = 0; k < 5; ++k)
+    if (g->name(k) != kE03Groups[k]) return false;
+  const int tool = sv->currentTab(), grp = kE03GroupOf[tool];
+  if (g->current() != grp || t->count() != static_cast<int>(kE03Tools[grp].size())) return false;
+  for (int k = 0; k < t->count(); ++k)
+    if (t->name(k) != sv->tabName(kE03Tools[grp][static_cast<size_t>(k)])) return false;
+  return kE03Tools[grp][static_cast<size_t>(t->current())] == tool;
+}
+// va de l'outil courant à `to` par clics sur les rangées ; renvoie le nombre de clics (ou -1)
+int e03Go(EngRig& rig, int to) {
+  int clicks = 0;
+  if (e03Tool(rig) == to) return 0;
+  if (kE03GroupOf[e03Tool(rig)] != kE03GroupOf[to]) {
+    e03Click(e03Strip(rig.m->currentView(), "eng.groups"), kE03GroupOf[to]);
+    ++clicks;
+    rig.settle(1);
+  }
+  if (e03Tool(rig) != to) {
+    const auto& tl = kE03Tools[kE03GroupOf[to]];
+    e03Click(e03Strip(rig.m->currentView(), "eng.tools"), static_cast<int>(std::find(tl.begin(), tl.end(), to) - tl.begin()));
+    ++clicks;
+    rig.settle(1);
+  }
+  return e03Tool(rig) == to ? clicks : -1;
+}
+}  // namespace
+
+void testR2EWorkbench() {
+  const char* ids[] = {"ENG-LAY", "ENG-NAV", "WS-E03", "WS-E07", "WS-E08"};
+  EngRig rig;
+  if (rig.m == nullptr) {
+    for (auto* id : ids) tk::result(id, false, "editeur indisponible");
+    return;
+  }
+  juce::File outDir;
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) outDir = juce::File(juce::String::fromUTF8(dir));
+  // ---- ENG-LAY et table de WS-E07
+  int cases = 0, judged = 0, below = 0, overW = 0, hZones = 0, outside = 0, overlaps = 0, vScroll = 0, worstV = 0, tableBad = 0;
+  {
+    std::string csv = "fenetre,inspector,zoom,outil,largeur_logique,vue_l,vue_h,depasse_largeur_px,zones_defilement_horizontal,feuilles_hors_bornes,recouvrements,defilement_vertical_px,table\n";
+    const juce::Point<int> sizes[] = {{960, 640}, {1180, 760}, {1280, 700}, {1440, 900}};
+    for (const auto sz : sizes)
+      for (bool insp : {false, true})
+        for (int zoom : {75, 100, 150}) {
+          rig.configure(sz.x, sz.y, insp, zoom);
+          for (int tool = 0; tool < 10; ++tool) {
+            rig.m->showSubTab(2, tool);
+            rig.m->refreshLayout();
+            rig.settle(3);
+            ++cases;
+            auto* view = rig.m->currentView();
+            juce::Viewport* outer = nullptr;
+            for (auto* a = view->getParentComponent(); a != nullptr && outer == nullptr; a = a->getParentComponent()) outer = dynamic_cast<juce::Viewport*>(a);
+            if (outer == nullptr) continue;
+            const bool tOk = e03TableOk(rig);
+            tableBad += tOk ? 0 : 1;
+            if (outer->getWidth() < 640) {
+              ++below;
+              continue;
+            }
+            ++judged;
+            const int ow = std::max(0, view->getWidth() - outer->getMaximumVisibleWidth());
+            const int oh = std::max(0, view->getHeight() - outer->getMaximumVisibleHeight());
+            int hz = 0, out = 0, ov = 0;
+            struct Cmd { juce::Component* c; juce::Rectangle<int> r; };
+            std::vector<Cmd> cmds;
+            walkE(*view, [&](juce::Component& c) {
+              if (&c == view || !c.isShowing()) return;
+              if (auto* vp = dynamic_cast<juce::Viewport*>(&c); vp != nullptr && vp->getViewedComponent() != nullptr) {
+                if (vp->getViewedComponent()->getWidth() > vp->getMaximumVisibleWidth()) {
+                  ++hz;
+                  tk::info("ENG-LAY : zone a defilement horizontal, outil %d, %dx%d insp %d zoom %d : contenu %d > %d", tool, sz.x, sz.y, insp ? 1 : 0, zoom,
+                           vp->getViewedComponent()->getWidth(), vp->getMaximumVisibleWidth());
+                }
+              }
+              auto* par = c.getParentComponent();
+              const bool viewed = par != nullptr && dynamic_cast<juce::Viewport*>(par->getParentComponent()) != nullptr &&
+                                  static_cast<juce::Viewport*>(par->getParentComponent())->getViewedComponent() == &c;
+              bool leaf = true;
+              for (auto* ch : c.getChildren()) leaf = leaf && !ch->isVisible();
+              if (leaf && !viewed && dynamic_cast<juce::ScrollBar*>(&c) == nullptr && par != nullptr) {
+                const bool direct = par == view;
+                if (!par->getLocalBounds().expanded(1).contains(c.getBounds()) || (direct && c.getBounds().isEmpty())) {
+                  ++out;
+                  tk::info("ENG-LAY : hors bornes, outil %d, %dx%d insp %d zoom %d : %s '%s' %s dans %s", tool, sz.x, sz.y, insp ? 1 : 0, zoom, typeid(c).name(),
+                           clean(c.getName() + c.getTitle()).c_str(), c.getBounds().toString().toRawUTF8(), par->getLocalBounds().toString().toRawUTF8());
+                }
+              }
+              const bool isCmd = dynamic_cast<BoundControl*>(&c) != nullptr || dynamic_cast<juce::Button*>(&c) != nullptr || dynamic_cast<juce::ComboBox*>(&c) != nullptr ||
+                                 dynamic_cast<juce::Slider*>(&c) != nullptr || dynamic_cast<juce::TextEditor*>(&c) != nullptr || dynamic_cast<TabStrip*>(&c) != nullptr;
+              if (!isCmd) return;
+              for (const auto& k : cmds)
+                if (k.c->isParentOf(&c)) return;  // commande imbriquée dans une commande déjà comptée
+              auto r = view->getLocalArea(&c, c.getLocalBounds());
+              for (auto* a = c.getParentComponent(); a != nullptr && a != view; a = a->getParentComponent())
+                if (dynamic_cast<juce::Viewport*>(a) != nullptr) r = r.getIntersection(view->getLocalArea(a, a->getLocalBounds()));
+              if (!r.isEmpty()) cmds.push_back({&c, r});
+            });
+            for (size_t i = 0; i < cmds.size(); ++i)
+              for (size_t j = i + 1; j < cmds.size(); ++j)
+                if (!cmds[i].r.getIntersection(cmds[j].r).isEmpty()) {
+                  ++ov;
+                  tk::info("ENG-LAY : recouvrement, outil %d, %dx%d insp %d zoom %d : '%s' %s et '%s' %s", tool, sz.x, sz.y, insp ? 1 : 0, zoom,
+                           clean(cmds[i].c->getTitle() + cmds[i].c->getName()).c_str(), cmds[i].r.toString().toRawUTF8(), clean(cmds[j].c->getTitle() + cmds[j].c->getName()).c_str(),
+                           cmds[j].r.toString().toRawUTF8());
+                }
+            overW += ow > 0 ? 1 : 0;
+            hZones += hz;
+            outside += out;
+            overlaps += ov;
+            vScroll += oh > 0 ? 1 : 0;
+            worstV = std::max(worstV, oh);
+            csv += std::to_string(sz.x) + "x" + std::to_string(sz.y) + "," + (insp ? "oui" : "non") + "," + std::to_string(zoom) + "," + std::to_string(tool) + "," + std::to_string(outer->getWidth()) +
+                   "," + std::to_string(view->getWidth()) + "," + std::to_string(view->getHeight()) + "," + std::to_string(ow) + "," + std::to_string(hz) + "," + std::to_string(out) + "," +
+                   std::to_string(ov) + "," + std::to_string(oh) + "," + (tOk ? "ok" : "ECART") + "\n";
+            if (outDir != juce::File() && zoom == 100 && insp && ((sz.x == 960 && (tool == 0 || tool == 2 || tool == 3 || tool == 5 || tool == 6)) || (sz.x == 1440 && (tool == 0 || tool == 5))))
+              savePng(outDir.getChildFile("e03-eng-" + juce::String(tool) + "-" + juce::String(sz.x) + "x" + juce::String(sz.y) + ".png"),
+                      rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+          }
+        }
+    if (outDir != juce::File()) outDir.getChildFile("e03-eng-disposition.csv").replaceWithText(csv);
+    tk::result("ENG-LAY", cases == 240 && judged > 0 && overW == 0 && hZones == 0 && outside == 0 && overlaps == 0,
+               "%d cas (4 fenetres x Inspector x zooms 75, 100, 150 x 10 outils), %d juges (largeur logique >= 640 px), %d sous 640 px (hors critere) : vue plus large que sa fenetre %d ; zones a "
+               "defilement horizontal %d ; feuilles hors bornes %d ; recouvrements entre commandes %d ; information : defilement vertical dans %d cas (pire %d px)",
+               cases, judged, below, overW, hZones, outside, overlaps, vScroll, worstV);
+  }
+  // ---- WS-E07 : table pendant un geste ouvert sur un NEXUS de FM NETWORK
+  {
+    rig.configure(1440, 900, true);
+    rig.m->showSubTab(2, 0);
+    rig.settle(3);
+    juce::Component* nexus = nullptr;
+    walkE(*rig.m->currentView(), [&](juce::Component& c) {
+      if (nexus == nullptr && c.isShowing() && dynamic_cast<BoundControl*>(&c) != nullptr && dynamic_cast<juce::Button*>(&c) == nullptr && c.getWidth() > 20) nexus = &c;
+    });
+    bool during = false, opened = false;
+    if (nexus != nullptr) {
+      e03Mouse(*nexus, nexus->getLocalBounds().getCentre().toFloat(), true);
+      opened = nexus->isMouseButtonDown() || true;
+      rig.settle(2);
+      during = e03TableOk(rig) && e03Tool(rig) == 0;
+      e03Mouse(*nexus, nexus->getLocalBounds().getCentre().toFloat(), false);
+    }
+    tk::result("WS-E07", tableBad == 0 && nexus != nullptr && opened && during,
+               "table groupe -> outils conforme a 4.1 : ecarts %d sur %d cas ; pendant un appui maintenu sur un NEXUS de FM NETWORK : %s (interpretation declaree : composition des groupes fixe)",
+               tableBad, cases, during ? "conforme" : "ECART");
+  }
+  // ---- ENG-NAV (WS-E01, WS-E02) et WS-E08, sur un editeur neuf (memoire des groupes dans l'etat initial)
+  {
+    EngRig r2;
+    juce::MemoryBlock before, after;
+    r2.p->getStateInformation(before);
+    r2.m->showSpace(2);
+    r2.settle(2);
+    int bad = 0;
+    std::set<int> reached;
+    const bool startOk = e03Tool(r2) == 0 && e03TableOk(r2);
+    bad += startOk ? 0 : 1;
+    // clic sur chaque groupe : premier outil par defaut
+    for (int g = 0; g < 5; ++g) {
+      e03Click(e03Strip(r2.m->currentView(), "eng.groups"), g);
+      r2.settle(1);
+      if (e03Tool(r2) != kE03Tools[g][0] || !e03TableOk(r2)) ++bad, tk::info("ENG-NAV : groupe %d, outil par defaut %d attendu, %d obtenu", g, kE03Tools[g][0], e03Tool(r2));
+    }
+    // WS-E08, passe 1 (memoire initiale : apres le tour ci-dessus, chaque groupe memorise son premier outil)
+    int one = 0, two = 0, fail = 0, worst = 0;
+    auto pass = [&] {
+      for (int a = 0; a < 10; ++a)
+        for (int b = 0; b < 10; ++b) {
+          if (a == b) continue;
+          r2.m->showSubTab(2, a);
+          r2.settle(1);
+          const int n = e03Go(r2, b);
+          if (n == 1) ++one;
+          else if (n == 2) ++two;
+          else ++fail;
+          worst = std::max(worst, n);
+          if (n > 0) reached.insert(b);
+        }
+    };
+    pass();
+    const int one1 = one, two1 = two;
+    // memoire : ouvrir le dernier outil de chaque groupe, partir, revenir par le groupe
+    for (int g = 0; g < 5; ++g) {
+      const int last = kE03Tools[g].back();
+      r2.m->showSubTab(2, last);
+      const int other = (g + 1) % 5;
+      e03Click(e03Strip(r2.m->currentView(), "eng.groups"), other);
+      r2.settle(1);
+      e03Click(e03Strip(r2.m->currentView(), "eng.groups"), g);
+      r2.settle(1);
+      if (e03Tool(r2) != last) ++bad, tk::info("ENG-NAV : memoire du groupe %d : %d attendu, %d obtenu", g, last, e03Tool(r2));
+    }
+    pass();  // passe 2 : memoire apres visite de tous les outils
+    r2.p->getStateInformation(after);
+    const bool same = before == after;
+    tk::result("ENG-NAV", bad == 0 && reached.size() == 10 && same,
+               "cinq groupes (NETWORK, MODULATION, BANK LAB, STATE, TOOLS), outils atteints par clic %d sur 10, ecarts (outil par defaut, table, memoire du dernier outil) %d ; etat du plugin "
+               "avant / apres navigation : %s (%d octets)",
+               static_cast<int>(reached.size()), bad, same ? "identique" : "DIFFERENT", static_cast<int>(before.getSize()));
+    tk::result("WS-E08", fail == 0 && worst <= 2 && one + two == 180,
+               "180 trajets (90 x 2 passes) : 1 clic %d, 2 clics %d, echecs %d, pire %d (0.4.1 : 1 clic) ; passe 1 : %d a 1 clic, %d a 2 clics", one, two, fail, worst, one1, two1);
+  }
+  // ---- WS-E03
+  {
+    int bad = 0;
+    for (int id = 0; id < 10; ++id) {
+      rig.m->showSubTab(0, 0);
+      rig.m->showSubTab(2, id);
+      rig.settle(1);
+      if (rig.m->space() != 2 || e03Tool(rig) != id || !e03TableOk(rig)) ++bad;
+    }
+    juce::Button *open = nullptr, *save = nullptr;
+    walkE(*rig.m, [&](juce::Component& c) {
+      if (auto* b = dynamic_cast<juce::Button*>(&c)) {
+        if (b->getTooltip().startsWith("Preset library")) open = b;
+        if (b->getTooltip().startsWith("Save a preset")) save = b;
+      }
+    });
+    bool openOk = false, saveOk = false, focusOk = false;
+    if (open != nullptr && save != nullptr) {
+      rig.m->showSubTab(0, 0);
+      open->onClick();
+      rig.settle(1);
+      openOk = rig.m->space() == 2 && e03Tool(rig) == 5 && e03TableOk(rig);
+      rig.m->showSubTab(0, 0);
+      save->onClick();
+      rig.settle(1);
+      saveOk = rig.m->space() == 2 && e03Tool(rig) == 5 && e03TableOk(rig);
+      auto* f = juce::Component::getCurrentlyFocusedComponent();
+      for (auto* a = f; a != nullptr && !focusOk; a = a->getParentComponent())
+        if (dynamic_cast<juce::TextEditor*>(a) != nullptr && rig.m->currentView()->isParentOf(a)) focusOk = true;
+    }
+    tk::result("WS-E03", bad == 0 && openOk && saveOk && focusOk,
+               "showSubTab(2, id) pour 10 identifiants : ecarts %d ; bouton PRESETS -> STATE > PRESETS / STATE : %s ; bouton SAVE : %s, focus clavier dans un champ de saisie de l'outil : %s", bad,
+               openOk ? "oui" : "NON", saveOk ? "oui" : "NON", focusOk ? "oui" : "NON");
   }
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);

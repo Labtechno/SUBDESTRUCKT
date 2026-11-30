@@ -5,6 +5,6 @@ NEURAL CELL;470;484;E-02c : dans les configurations où l'Inspector passe en ban
 ActionCell;4098;4104;E-02c : dans les configurations où l'Inspector passe en bande basse, la vue de SOUND DESIGN retrouve sa largeur et affiche trois colonnes au lieu d'une (davantage de commandes visibles), et l'Inspector en bande affiche ses boutons sur une autre disposition;D-COVERAGE-DENOMINATORS.csv (cloture R2-D);
 PANIC;276;276;;D-COVERAGE-DENOMINATORS.csv (cloture R2-D);
 SYNAPTIC TRACK;765;816;E-02c : dans les configurations où l'Inspector passe en bande basse, la vue de SOUND DESIGN retrouve sa largeur et affiche trois colonnes au lieu d'une (davantage de commandes visibles), et l'Inspector en bande affiche ses boutons sur une autre disposition;D-COVERAGE-DENOMINATORS.csv (cloture R2-D);
-Onglets;851;856;E-02c : dans les configurations où l'Inspector passe en bande basse, la vue de SOUND DESIGN retrouve sa largeur et affiche trois colonnes au lieu d'une (davantage de commandes visibles), et l'Inspector en bande affiche ses boutons sur une autre disposition;D-COVERAGE-DENOMINATORS.csv (cloture R2-D);
+Onglets;856;976;E-03 : ENGINEERING affiche deux rangées d'onglets (groupes, outils) au lieu d'une, soit une rangée de plus dans chacun des 120 contextes de l'espace;E-COVERAGE-DENOMINATORS.csv (E-02c);
 Cybernetic HUD;720;720;;D-COVERAGE-DENOMINATORS.csv (cloture R2-D);
 VALUE FIELD;36;36;;D-COVERAGE-DENOMINATORS.csv (cloture R2-D);
