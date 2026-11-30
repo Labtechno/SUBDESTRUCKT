@@ -24,6 +24,10 @@ méthode déclarées ; **campagne GC-01 lue à chaque run macOS** (leçon de R2-
 | 2026-11-30 (F-03b, captures macOS du run 82) | CROSS NETWORK en production | **« Oui, je valide »** |
 | 2026-11-30 (F-03b, capture macOS du run 82) | TABLE de CROSS : 39 rangées sur deux colonnes, avec défilement | **« Oui, le défilement me va »** |
 
+| 2026-12-01 (F-03c, captures macOS des runs 84 et 86) | Vue NEURAL de MODULATION en production | **« Oui, je valide »** |
+| 2026-12-01 (F-03c, capture macOS du run 84) | TABLE de MODULATION (en-têtes, colonne LOCK, profondeur au clavier) | **« Oui, je valide »** |
+| 2026-12-01 (F-03c, réserve NN-10 de la matrice) | Destination nouvelle en fin de son groupe : les lignes du dessous descendent d'un cran (24 liens visibles ou moins, tiroir d'une source reliée à plusieurs groupes) ; les retraits ne déplacent rien ; l'ajout se fait dans TABLE ou l'Inspector | **« Garder tel quel »** : réserve acceptée, rien à refaire |
+
 Conséquence de « un seul bloc » : les trois réseaux sont maquettés ensemble (F-02) et clos ensemble. Les étapes
 internes gardent leurs critères et leurs validations sur captures ; la matrice à 64 liens, risque principal du lot
 (saturation, stabilité des positions, coût de rendu), est maquettée et mesurée **dès F-02**, pas après FM et CROSS.
@@ -980,3 +984,12 @@ SERUM-GRID, SERUM-FLIP, SERUM-MULTI, DIAG-NOINV, WS-E06, MOUNT-TAB, SD-TYPE, SD-
 0 erreur. Les 244 critères ont donc été exécutés sous AddressSanitizer sur le code de F-03c, en trois exécutions : tous
 PASS sauf AUT-02 (échec connu), aucune erreur mémoire ; une suite complète d'un seul tenant sur le code final est prévue
 à la recette de F-03d (limite de temps portée au-delà de 2 h).
+
+### Validation du propriétaire (F-03c)
+
+Captures macOS montrées avant la question : runs 84 (S64 regroupé, source au focus avec son tiroir et un lien
+sélectionné, TABLE S64) et 86 (S0, 960 × 640 sans défilement, zoom 75 %). Réponses (cases cochées, 2026-12-01) : vue
+NEURAL de MODULATION **« Oui, je valide »** ; TABLE de MODULATION **« Oui, je valide »** ; réserve NN-10 de la matrice
+(destination nouvelle en fin de son groupe, lignes du dessous décalées d'un cran) **« Garder tel quel »** : réserve
+acceptée, notée dans la matrice d'acceptation. F-03c est fait. Suite : F-03d (recette d'ensemble NN-01 à NN-27, campagne
+GC-01 ciblée avec DB2-14, revue courte des réserves, clôture).

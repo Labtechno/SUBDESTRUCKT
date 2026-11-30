@@ -177,7 +177,7 @@ mesurer en prototype. Aucun résultat de mesure n'est présumé.
 | NN-02 | Profondeur configurée et activité visuellement distinctes ; activité issue de données publiées | O | AUTO + AUDIT | F |
 | NN-03…NN-08 | Interdits du §6 de la spécification réseau (connexion libre, causalité, ordre, activité non publiée, second chemin d'écriture, suppression de TABLE) | O | AUTO | F |
 | NN-09 | Positions de nœuds fixes (comparaison avant/après ajout et retrait) | O | AUTO | F |
-| NN-10 | Aucun déplacement pendant un geste | O | AUTO | F |
+| NN-10 | Aucun déplacement pendant un geste (matrice : une destination nouvelle se place en fin de son groupe et décale d'un cran les lignes du dessous, réserve acceptée par le propriétaire le 2026-12-01, R2-F F-03c) | O | AUTO | F |
 | NN-11 | Filtres sans écriture | O | AUTO | F |
 | NN-12 | Focus : estompage à 25 % (valeur confirmée par le propriétaire le 2026-11-30, R2-F F-02) | SC | SUBJ | F |
 | NN-13 | Lisibilité à densité maximale (16 / 39 / 64) ; faisceaux au-delà de 24 liaisons visibles (seuil confirmé par le propriétaire le 2026-11-30, R2-F F-02) | F + SC | AUTO + SUBJ | F |
