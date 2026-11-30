@@ -348,3 +348,10 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 |---|---|
 | **PERF-ROB** | **Clos** : prouvé par ROB-ASYNC sous Linux et sous macOS (run 75, `6e50986` : 53 vérifications, 0 écart, file traitée par la boucle d'exécution du système) ; défaut trouvé et corrigé : menus laissés ouverts après la destruction de l'éditeur. Information : suite complète sous AddressSanitizer (Linux) sans erreur mémoire du produit ; une lecture après libération trouvée **dans un test** (AX-02, pointeur gardé sur un champ de saisie temporaire), corrigée |
 | **EC-27** | Réduit : les cinq groupes lus dans le référentiel, P1-APPLY 324 / 326 sous Linux et sous macOS (run 75). Reste ouvert pour `eng.view.neural` et `eng.view.table` (bascule NEURAL / TABLE, à produire en R2-F) et pour les trois P2 déjà listés |
+
+## Mise à jour R2-F (F-02, 2026-11-30 ; macOS runs 77.2 et 78.3)
+
+| Écart | État |
+|---|---|
+| **DB2-14 (ENG-8)** | **Réserve active** : premier dépassement reproductible depuis la clôture de R2-E au run 78.3 (ENG-8@100, ×1,80, dispersion 0,08) ; aux runs 71 à 77.2 : ×1,27 à ×1,64, non concluant. Non causé par R2-F (DIAGNOSTICS non modifié depuis `bb44e23`). À remesurer par la campagne ciblée de F-03d |
+| **NN-25 (PT-03)** | Non tenu sur la machine virtuelle macOS (dessin complet 5,3 à 17,5 ms à l'échelle 2 selon la vue ; cache plus lent). Repli en mesure (NET-COST-R), puis décision du propriétaire |

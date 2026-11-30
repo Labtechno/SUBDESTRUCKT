@@ -28,7 +28,7 @@ internes gardent leurs critères et leurs validations sur captures ; la matrice 
 | F-00 | PERF-ROB : rappels différés de l'éditeur prouvés en faisant tourner la file de messages | **Fait** (`6e50986`, Linux et macOS run 75) ; PERF-ROB clos |
 | F-00b | EC-27 : noms des cinq groupes d'ENGINEERING lus dans le référentiel | **Fait** (`6e50986`, Linux et macOS run 75) |
 | F-01 | État des lieux mesuré des trois réseaux contre NN-01 à NN-27 ; consignation de DV-01 (OD-14) | **Fait** : DV-01 consigné (`6516b69`) ; protocole `f832a64`, test `517ef5c` ; Linux et macOS run 76 |
-| F-02 | Maquettes NEURAL / TABLE des trois réseaux (PT-03), matrice à 64 liens, coût de rendu ; choix du propriétaire | F-02a **fait** (maquettes validées, choix C1 à C3) ; F-02b (PT-03) : protocole enregistré, mesure à faire |
+| F-02 | Maquettes NEURAL / TABLE des trois réseaux (PT-03), matrice à 64 liens, coût de rendu ; choix du propriétaire | F-02a **fait** (maquettes validées, choix C1 à C3) ; F-02b : NN-25 non tenu (macOS run 78.3), mesure du repli enregistrée, puis décision du propriétaire |
 | F-03 et suivantes | Production par étapes, mesures, validations, clôture et revue courte des réserves | À définir |
 
 ## F-00 — rappels différés de l'éditeur (PERF-ROB, réserve de B2-07 restée orpheline)
@@ -434,6 +434,47 @@ faisabilité à seuil candidat (matrice d'acceptation : F + SC) : le livrable es
 |---|---|
 | NET-COST | Barrière : relevé complet (3 vues × 2 états de focus × 2 échelles × 2 façons, 30 dessins chacun ; données réelles comme NET-MOCK ; aucune écriture dans le processeur) |
 | NN-25 (conclusion, dans le texte du résultat et ici) | Sous macOS (machine virtuelle de la CI, plus lente que la machine de recette : mesure par excès), à l'échelle 2 : pour chaque vue et chaque état de focus, la médiane d'au moins une des deux façons ≤ 2,0 ms. La façon qui tient le budget est retenue pour F-03. Sinon : repli de la spécification (liaisons figées dans l'image, redessinées seulement sur changement de structure ou de profondeur, pas à 30 Hz), mesuré de la même façon, et décision du propriétaire |
+
+### F-02b — résultats de PT-03
+
+**Linux** (`5a7173e`, rendu logiciel, information) : NET-COST PASS (24 cas) ; NN-25 tenu pour 0 cas sur 6.
+
+**macOS** (CI, run 78.3, `980af42`, machine virtuelle) : NET-COST **PASS** (24 cas × 30 dessins, état du processeur
+inchangé). Médianes à l'échelle 2 (Retina) :
+
+| Vue | Sans focus : complète / en cache | Avec focus : complète / en cache |
+|---|---|---|
+| FM (16) | 5,33 / 14,36 ms | 5,61 / 14,34 ms |
+| CROSS (39, faisceaux) | 8,03 / 15,56 ms | 9,99 / 17,56 ms |
+| Matrice (64, faisceaux) | 15,63 / 25,39 ms | 17,54 / 26,70 ms |
+
+À l'échelle 1 : FM 1,54 ms, CROSS 2,46 ms, matrice 6,49 ms (dessin complet, sans focus). Somme FM + CROSS + matrice à
+l'échelle 2 (information) : 28,99 ms.
+
+**Conclusion : NN-25 n'est pas tenu (0 cas sur 6) sur la machine virtuelle de la CI**, ni en dessin complet ni avec les
+parties fixes en cache. Le cache est plus lent que le dessin complet sur cette machine : poser deux images transparentes
+de la taille de la vue coûte plus que de dessiner les liaisons sur un fond presque vide. La machine de recette est plus
+rapide ; l'écart n'est pas mesuré et ne suffit pas à conclure. Conformément au protocole : mesure du repli, puis décision
+du propriétaire.
+
+Campagne GC-01 du run 78.3 lue (`gc01-campagne.txt`) : **un dépassement reproductible**, ENG-8@100 (DIAGNOSTICS),
+×1,80 (courant 8,98 et 9,20 ms contre 5,25 et 4,87 ms à la référence, dispersion 0,08) ; GS-01 ECHEC pour ce run.
+Déclaré. Cause : la réserve connue DB2-14 (vitesse de rendu de DIAGNOSTICS, ×1,27 à ×1,64 et non concluante aux runs 71 à
+76 ; ×1,33 à la campagne finale de R2-E). Ce run l'a mesurée avec une dispersion faible. R2-F ne touche pas DIAGNOSTICS :
+depuis la clôture de R2-E (`bb44e23`), le code de production n'a changé que par les noms des groupes (constructeur), la
+fermeture des menus (destructeur) et le peintre R2Network, non branché. À remesurer par la campagne ciblée de F-03d ;
+DB2-14 passe de vigilance à réserve active dans le registre.
+
+### Amendement (enregistré avant mesure) : mesure du repli de PT-03
+
+Repli de la spécification (§7) : les liaisons sont figées dans une image, redessinées seulement quand la structure, une
+profondeur, le focus ou la sélection change (sur geste ou édition, pas à 30 Hz). À 30 Hz, seuls les nœuds sont
+redessinés (activité des nœuds : valeur des sources, anneau Effective des destinations ; NN-02). La profondeur effective
+des routes FM et CROSS n'est plus animée sur les liaisons : elle reste lisible dans la carte de focus et en TABLE.
+
+| ID | Mesure et critère |
+|---|---|
+| NET-COST-R | Mêmes états, vues, focus et échelles que NET-COST, 3 + 30 dessins. Par image : zone de découpe = réunion des boîtes de nœuds (agrandies de 4 px), image complète de la vue posée dans cette zone, puis nœuds redessinés (pire cas : tous les nœuds actifs). Barrière : relevé complet. Conclusion NN-25 : médiane ≤ 2,0 ms à l'échelle 2 sous macOS pour chaque vue et chaque focus. Le coût d'une image complète « sur geste » est celui du dessin complet de NET-COST, rappelé pour information |
 
 ## F-03 — production : plan (chaque étape ouvre par son protocole, enregistré avant mesure)
 
