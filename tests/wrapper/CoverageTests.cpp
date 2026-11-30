@@ -69,7 +69,7 @@ const char* hudVariantName(sbd::r2::HudVariant v) {
   return n[static_cast<int>(v)];
 }
 
-const std::string kFlat = "DB2-12 option B : cadre 0.4.1 plat jusqu'\xc3\xa0 R2-E (GS-01)";
+const std::string kFlat = "DB2-12 option B : cadre plat d\xc3\xa9finitif (d\xc3\xa9cision du propri\xc3\xa9taire du 2026-11-30, E-11)";
 
 bool classify(ui::MainEditor& m, juce::Component* c, Occ& o) {
   o = {};
@@ -180,7 +180,7 @@ bool classify(ui::MainEditor& m, juce::Component* c, Occ& o) {
 }
 
 std::string lotFor(const Occ& o, const std::string& zone, int space) {
-  if (o.why.rfind("DB2-12", 0) == 0) return "R2-E (DB2-12 B)";
+  if (o.why.rfind("DB2-12", 0) == 0) return "aucun (DB2-12 B, exception definitive)";
   if (zone == "barre") return "R2-C (barre)";
   if (zone == "Inspector") return "R2-E (Inspector)";
   if (space == 0) return "R2-C (PERFORMANCE)";

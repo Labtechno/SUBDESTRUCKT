@@ -325,3 +325,9 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 | **EC-45** (R2-E, E-07) | Cause trouvée : colonne des clés fixée à 40 % de l'afficheur. Corrigé (colonne ajustée à la clé la plus longue, 60 % au plus) : HUD-KEYS, 20 clés coupées → 0 (Linux, macOS run 65) ; validé par le propriétaire le 2026-11-30. **Clos** |
 | **EC-46** | **Nouveau (rendu), à instruire** : afficheur AUTONOMOUS STATES étroit (176 px) : titre de la monture coupé et collé à la pastille de nature. Trouvé à la lecture d'une capture de E-07 |
 | **EC-46** (R2-E, E-07b) | Corrigé : le titre est limité à la place libre à gauche des pastilles (resserré, 80 % au plus bas). HUD-TITLE PASS (Linux, macOS run 66), validé par le propriétaire le 2026-11-30. **Clos** |
+
+## Mise à jour R2-E (E-11, 2026-11-30)
+
+| Écart | État |
+|---|---|
+| **EC-26** | **Clos par décision du propriétaire** : essai d'une monture R1 à surface bornée (E-11) ; campagne macOS run 70 : GS-01 ECHEC (ENG-8 ×3,5 à ×4,6 reproductible), GS-05 +7,9 MiB ; retour exact au cadre plat. Décision « Garder le cadre plat » : exception définitive au style R1 sur ENG-0, ENG-3 et ENG-8 |

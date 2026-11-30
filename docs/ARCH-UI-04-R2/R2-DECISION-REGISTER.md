@@ -176,3 +176,9 @@ Texte normatif : `B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04-APPLICATION.md`
 | Note descriptive Codex 6,7/10 et contre-expertise 5,7/10 : constats, pas critères | `../ARCH-UI-04-DA/SCORECARD.md` |
 
 **Modification du 2026-11-29 (R2-D, D-06) — DA-A09 et WS-S04.** Sur constat SD-COND (440 paramètres conditionnels masqués dans l'état initial, dont 415 dans PROCESS) et après recommandation demandée, le propriétaire décide de laisser masqués les paramètres des types non sélectionnés : ils sont atteints par le choix du type. La section « ALL PARAMETERS » de WS-S04 n'est pas réalisée. Détail : `D-SOUND-DESIGN/README.md`, D-06.
+
+## DB2-12 : arbitrage de sortie (R2-E, E-11, 2026-11-30)
+
+| Décision | Choix | Contenu |
+|---|---|---|
+| DB2-12 (sortie) | Garder le cadre plat | Après l'échec mesuré de la monture R1 à surface bornée (run 70 : GS-01 ENG-8 ×3,5 à ×4,6 reproductible ; GS-05 +7,9 MiB), le cadre plat de l'option B devient définitif sur les trois panneaux pleine page d'ENGINEERING. Case cochée par le propriétaire. |

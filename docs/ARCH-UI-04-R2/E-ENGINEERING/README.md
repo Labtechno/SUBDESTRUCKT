@@ -880,3 +880,14 @@ revient au propriétaire. Constat utile pour sa décision : même en limitant la
 largement hors seuil sur macOS ; la cause précise (primitive coûteuse sous CoreGraphics, ou repeinte pleine page à
 chaque rafraîchissement du HUD Diagnostic) n'est pas isolée.
 Relance du travail RealtimeSanitizer sur `6795a65` : **succès** (incident de machine confirmé).
+
+### E-11 — décision du propriétaire (2026-11-30, case à cocher)
+
+Question posée après le retour au cadre plat, capture macOS du cadre essayé à l'appui : **« Garder le cadre plat »**
+(options non retenues : chercher encore ; nouveau cadre sauf DIAGNOSTICS). Le cadre plat devient une **exception
+définitive** au style R1 pour les trois panneaux pleine page d'ENGINEERING (réseau d'ENG-0, éditeur de banque d'ENG-3,
+HUD Diagnostic d'ENG-8). **EC-26 clos par décision du propriétaire. E-11 clos.**
+
+Conséquence déclarée dans le test de couverture (`tests/wrapper/CoverageTests.cpp`, texte seulement) : le motif des
+36 occurrences devient « cadre plat définitif (décision du propriétaire du 2026-11-30, E-11) » et leur lot « aucun
+(DB2-12 B, exception definitive) » (sans accent : la ligne de résultat est en ASCII) au lieu de « R2-E (DB2-12 B) ». Familles et dénominateurs inchangés (684 / 720).
