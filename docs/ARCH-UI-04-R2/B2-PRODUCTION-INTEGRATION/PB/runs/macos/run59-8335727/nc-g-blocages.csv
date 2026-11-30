@@ -1,0 +1,10 @@
+raison;occurrences
+height 22 < 24;660
+label “COMMIT” (40.8 px) > R1 zone (37.0 px);12
+label “DEFAULT” (44.0 px) > R1 zone (43.0 px);139
+label “FAVORITE” (48.0 px) > R1 zone (42.0 px);12
+label “GENERATE” (50.7 px) > R1 zone (20.0 px);5
+label “GENERATE” (50.7 px) > R1 zone (37.0 px);7
+label “LOAD” (27.4 px) > R1 zone (20.0 px);5
+label “RESET” (29.4 px) > R1 zone (27.0 px);12
+label “← INSPECTOR” (66.6 px) > R1 zone (47.0 px);12
