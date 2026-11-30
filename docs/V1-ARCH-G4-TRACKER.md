@@ -498,7 +498,10 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    macOS runs 65 et 66), validés par le propriétaire le 2026-11-30.
    **E-08 clos** : éditeur de courbe (grille avec Alt, retournements, plusieurs points ; SERUM-GRID, FLIP, MULTI ; macOS
    run 67), validé par le propriétaire le 2026-11-30. Bilan d'étape : `E-ENGINEERING/R2-E-BILAN.md` (lot **non clos** :
-   GC-01 non mesuré depuis R2-D, WS-E06 non vérifié, cadres plats). Anciennement : C-06 (ordre de
+   WS-E06 non vérifié, cadres plats).
+   **E-09 clos** : régression GS-01 introduite par E-05 (fond translucide des listes vides, non vue faute de lecture des
+   campagnes GC-01 des runs 63 à 67 : erreur de méthode déclarée) corrigée ; campagne 5 alternances run 68 : 0 dépassement
+   reproductible ; validé par le propriétaire le 2026-11-30. Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).

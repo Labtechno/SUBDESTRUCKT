@@ -15,6 +15,7 @@ n'est pas inscrite ici. Détail des protocoles, critères, résultats et validat
 | E-06 | Clavier de BANK LAB, courbe des routes ; Cmd / Ctrl + clic, Maj + glisser | EC31-BANK, EC31-ROUTE, SERUM-RESET, SERUM-FLAT | 64 |
 | E-07, E-07b | Afficheur AUTONOMOUS STATES (EC-45, EC-46 clos) | HUD-KEYS, HUD-TITLE | 65, 66 |
 | E-08 | Éditeur de courbe : grille, retournements, plusieurs points | SERUM-GRID, SERUM-FLIP, SERUM-MULTI | 67 |
+| E-09 | Régression de vitesse de E-05 corrigée (cadre en contour seul) | GS-01 campagne 5 alternances : 0 dépassement reproductible | 68 |
 
 Barrière macOS au run 67 : PASS, 205 critères, seul échec connu AUT-02. `git diff d2d08ac -- source/` vide, `plugin/`
 inchangé (vérifié à chaque envoi).
@@ -23,7 +24,7 @@ inchangé (vérifié à chaque envoi).
 
 | Sujet | État |
 |---|---|
-| **Performance et mémoire (GC-01)** | **Correction du 2026-11-30** : la ligne précédente disait « non mesurées depuis R2-D » ; c'était faux. Chaque run macOS mesure GC-01 en deux alternances ; je ne lisais pas ces résultats. Ils montrent une **régression de vitesse d'affichage depuis E-05** (ENG-2, ENG-7, rapport ≈ 2 à 2,5). Traitée en E-09 (README) ; campagne à cinq alternances à faire avant toute clôture. Mémoire (GS-05) : 1,19 à 1,24, dans le seuil |
+| **Performance et mémoire (GC-01)** | **Correction du 2026-11-30** : la ligne précédente disait « non mesurées depuis R2-D » ; c'était faux. Chaque run macOS mesure GC-01 en deux alternances ; je ne lisais pas ces résultats. Ils montrent une **régression de vitesse d'affichage depuis E-05** (ENG-2, ENG-7, rapport ≈ 2 à 2,5). **Corrigée en E-09** (contour seul) : campagne à cinq alternances au run 68, GS-01 **0 dépassement reproductible** ; validé par le propriétaire. Relevé : ENG-1 (CROSS) non concluant à médian 1,53. Mémoire (GS-05) : médian 1,19, extrême 1,27 (non concluant par l'extrême, EC-44) |
 | 36 afficheurs à cadre plat (DB2-12 B) | Non traités ; liés à la mémoire (EC-44) |
 | WS-E04 (PRESETS : sélection et validation rapprochées) | Non traité (objectif) |
 | WS-E05 (outils courts) | Traité pour MODULATION et MIDI LEARN ; RANDOMIZE et VOICE / TUNING laissés par décision ; DIAGNOSTICS non concerné (plein) |

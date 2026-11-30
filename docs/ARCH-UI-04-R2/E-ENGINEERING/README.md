@@ -759,3 +759,9 @@ Relevé, non traité ici : séries non concluantes à médian ≥ 1,4 sur ENG-0,
 NETWORK, hors réserve : médian 1,53 à 75 %, garanti 1,19). Le fichier `gc01-verdicts.txt` (règle v3 de la pire série)
 affiche ECHEC sur ENG-1@75 ; la règle de la campagne (dépassements reproductibles) fait foi (PERF-FINAL).
 Barrière macOS PASS. Rendu du cadre (contour seul) : captures `e09/macos/`, soumis au propriétaire.
+
+### E-09 — validation du propriétaire (2026-11-30, case à cocher, sur captures macOS du run 68)
+
+Cadre des listes vides en contour seul : **« Oui, je valide »** (remplace le rendu « fond + contour » validé en E-05).
+**E-09 clos.** Restent pour la clôture du lot : WS-E06 (DIAGNOSTICS), séries ENG-1 non concluantes (relevé),
+36 afficheurs à cadre plat (DB2-12 B), décision du propriétaire.
