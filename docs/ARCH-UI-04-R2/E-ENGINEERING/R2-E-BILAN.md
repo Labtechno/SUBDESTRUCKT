@@ -23,7 +23,7 @@ inchangé (vérifié à chaque envoi).
 
 | Sujet | État |
 |---|---|
-| **Performance et mémoire (GC-01)** | **Non mesurées depuis R2-D** (dernière campagne : run 9, commit `28024df`). Tout R2-E (bande, deux rangées d'onglets, grille des éditeurs, afficheurs) est sans mesure de non-régression. À faire avant toute clôture |
+| **Performance et mémoire (GC-01)** | **Correction du 2026-11-30** : la ligne précédente disait « non mesurées depuis R2-D » ; c'était faux. Chaque run macOS mesure GC-01 en deux alternances ; je ne lisais pas ces résultats. Ils montrent une **régression de vitesse d'affichage depuis E-05** (ENG-2, ENG-7, rapport ≈ 2 à 2,5). Traitée en E-09 (README) ; campagne à cinq alternances à faire avant toute clôture. Mémoire (GS-05) : 1,19 à 1,24, dans le seuil |
 | 36 afficheurs à cadre plat (DB2-12 B) | Non traités ; liés à la mémoire (EC-44) |
 | WS-E04 (PRESETS : sélection et validation rapprochées) | Non traité (objectif) |
 | WS-E05 (outils courts) | Traité pour MODULATION et MIDI LEARN ; RANDOMIZE et VOICE / TUNING laissés par décision ; DIAGNOSTICS non concerné (plein) |

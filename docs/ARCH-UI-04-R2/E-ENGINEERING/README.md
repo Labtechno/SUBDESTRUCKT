@@ -701,3 +701,42 @@ Rendu, touches et textes de menu soumis au propriétaire ; aucune validation ins
 - Touches ajoutées hors décisions (Échap ; flèches sur la sélection) : **« Oui, on les garde »**.
 
 **E-08 clos.** Suite choisie : **bilan du lot R2-E**.
+
+## E-09 — régression de vitesse d'affichage introduite par E-05 (GS-01)
+
+### Erreur de méthode déclarée (2026-11-30)
+
+Chaque passage macOS du banc ARCH-UI-04-R2-B2 produit une campagne GC-01 en deux alternances
+(`GC01/macos/runN-sha/gc01-campagne.txt`). **Je ne l'ai pas lue entre les runs 57 et 67** : je ne contrôlais que la
+barrière, qui ne contient pas GC-01. Le bilan d'étape écrit avant cette section affirmait « GC-01 non mesuré depuis
+R2-D » : **c'est faux**, la mesure existait à chaque passage ; elle n'était pas lue. Le bilan est corrigé ci-dessous.
+
+### Constat (campagnes à deux alternances, règle des dépassements reproductibles, CE-B2-10)
+
+| Runs | Étape | GS-01 |
+|---|---|---|
+| 56 à 62 | E-01 à E-04 | NON CONCLUANT, **0** dépassement reproductible |
+| 63 à 67 | à partir de E-05 | **ECHEC** : 4 à 5 dépassements reproductibles, tous sur **ENG-2** (MODULATION) et **ENG-7** (MIDI LEARN), plus ENG-1@75 une fois (run 63). Run 67 : ENG-2@100 rapport médian 2,45 (garanti 1,95) ; ENG-7@100 1,97 (garanti 1,90) |
+
+Le fichier `gc01-verdicts.txt` (règle v3 de la pire série) affichait déjà ECHEC aux runs 59, 61, 62 (ENG-8, ENG-1)
+sans dépassement reproductible ; c'est la campagne qui fait foi (PERF-FINAL).
+
+### Cause (mesure locale Linux, banc `rapide`, médianes en ms, `e09/linux/`)
+
+| Variante du cadre des listes vides | ENG-2 @75 / 100 / 150 | ENG-7 @75 / 100 / 150 | ENG-3 (témoin) @100 |
+|---|---|---|---|
+| E-05 tel que validé (fond translucide + contour) | 9,5 / 8,0 / 8,7 | 10,8 / 7,7 / 8,3 | 7,4 |
+| Contour seul | 5,7 / 6,0 / 7,0 | 5,5 / 6,0 / 6,9 | 8,4 |
+| Aucun cadre | 6,4 / 6,0 / 7,1 | 5,3 / 6,0 / 6,8 | 8,5 |
+
+Le fond translucide peint sur toute la zone de liste coûte l'essentiel ; le contour seul ne coûte rien de mesurable.
+
+### Correction proposée et critère (enregistrés avant modification)
+
+Correction : **contour seul** (le fond assombri est retiré). Changement d'un rendu validé : soumis au propriétaire sur
+capture macOS. Message d'aide inchangé.
+
+| ID | Mesure | Critère |
+|---|---|---|
+| GS-01 (campagne) | Campagne macOS **cinq alternances** (`[gc01-campagne]`) sur le commit de la correction | 0 dépassement reproductible sur ENG-2 et ENG-7 ; statut GS-01 publié tel quel. Tout autre dépassement reproductible : analysé et soumis au propriétaire |
+| ENG-EMPTY, barrière | inchangés | PASS |
