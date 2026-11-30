@@ -350,3 +350,39 @@ Protocole complété et enregistré après le choix du propriétaire et avant la
 chaque vue NEURAL retenue à densité maximale (FM 16, CROSS 39, matrice 64, et la somme 64 + 55), échelles 1 et 2, 30
 dessins, médiane et maximum, Linux et macOS (CI), avec et sans mise en cache des parties fixes ; jugement contre le
 budget confirmé en C3. Repli prévu par la spécification si le budget n'est pas tenu : n'animer que les nœuds.
+
+### F-02a — résultats Linux (`5ccf965`, compilation locale)
+
+NET-MOCK **PASS** : 15 planches ; données réelles (FM 16 liaisons à S55p, CROSS 39 dont les 4 WT → OPn, matrice 64 liens
+à S64) ; **0 nœud déplacé** après l'ajout ou le retrait d'une route et d'un lien ; 251 libellés de nœud, **0
+chevauchement, 0 sous 12 px** ; état du processeur identique octet par octet avant et après les planches. Barrière Linux
+PASS (210 critères, seul AUT-02 connu). Vérification clang : 0 erreur. Le peintre n'est pas branché : aucun changement
+visible du produit.
+
+| Planche | Contenu |
+|---|---|
+| `f02-fm-neural-s55p-1440x900.png`, `f02-fm-neural-focus-1440x900.png` | FM en losange à densité maximale (16 liaisons) ; focus sur OP2 et route OP2 → OP1 sélectionnée (étiquette et carte de focus) |
+| `f02-fm-neural-s0-available-1440x900.png` | État initial avec SHOW AVAILABLE : 15 emplacements libres en pointillé, classe d'ajout annoncée (« D » si l'ajout serait D (T2)) |
+| `f02-cross-neural-organic-1440x900.png`, `f02-cross-neural-orthogonal-1440x900.png` | CROSS, 39 routes en faisceaux (5 vers les ports de WT, 1 vers les opérateurs), moyeux et éventails ; choix C1 |
+| `f02-cross-neural-focus-1440x900.png` | OP2 au focus : ses 7 routes dépliées vers les ports, profondeurs négatives en tirets à pointe creuse |
+| `f02-mod-neural-organic-1440x900.png`, `f02-mod-neural-orthogonal-1440x900.png` | Matrice à 64 liens : 32 sources par famille, 7 domaines, faisceaux ; choix C1 |
+| `f02-mod-neural-focus-1440x900.png` | Domaine FLT au focus : tiroir aligné sur le domaine, 7 liens dépliés, lien sélectionné |
+| `f02-mod-neural-filter-1440x900.png` | Filtre « lfo » : 9 liens, sous le seuil, un par un vers leurs destinations |
+| `f02-fm-table-list-1440x900.png`, `f02-cross-table-list-1440x900.png` | Choix C2, option B : liste à colonnes (option A : grilles actuelles, captures de F-01) |
+| `f02-*-neural-960x640.png` | Petite taille : vue sans carte de focus ; matrice à sources repliées par famille (rangées sous 14 px) |
+
+Mise au point avant toute présentation au propriétaire (déclarée) :
+
+- Premier rendu : les faisceaux de CROSS aboutissaient à un point situé devant le port Y, ce qui laissait croire qu'ils
+  y entraient tous. Corrigé : moyeu en retrait et éventail vers chaque port atteint (et vers chaque opérateur).
+- Premier rendu : la matrice repliait les familles de sources dès 1440 × 900 (rangées sous 15 px). Seuil ramené à des
+  rangées de 14 px (libellés de 12 px) : les 32 sources sont visibles une à une à 1440 × 900 ; repli à 960 × 640.
+- Compteurs de faisceau superposés : chaque compteur prend la première place libre le long de son faisceau ; un
+  compteur sans place libre n'est pas dessiné (NN-14).
+- Constat de conception : à S64 (64 liens, 2 par source, vers 64 destinations distinctes), les faisceaux source →
+  domaine sont presque tous d'un seul lien ; la réduction vient du regroupement des destinations en 7 domaines. Avec des
+  presets réels (plusieurs liens d'une source vers un même domaine), les faisceaux réduiront davantage : à vérifier en
+  production sur des presets réels.
+
+Taille des scènes : 1062 × 592 px (FM) et 1062 × 626 px (CROSS, matrice) à 1440 × 900 avec la carte de focus ;
+892 × 332 px à 960 × 640, sans carte.
