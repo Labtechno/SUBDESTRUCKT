@@ -1155,6 +1155,101 @@ class MockTool : public juce::Component {
 
 }  // namespace
 
+namespace {
+
+net::RouteData readRoutes(AsyncRig& rig) {
+  net::RouteData d;
+  d.routes = rig.p->currentRoutes();
+  for (int s = 0; s < kMaxRoutes; ++s) d.base[static_cast<size_t>(s)] = rig.p->parameters().base(idx(routeSlotInfo(s).depthParam));
+  if (rig.m->context().watch.published()) {
+    std::array<float, kMaxRoutes> e{}, gn{};
+    for (int s = 0; s < kMaxRoutes; ++s) {
+      e[static_cast<size_t>(s)] = rig.p->telemetry().effectiveDepth[static_cast<size_t>(s)].load();
+      gn[static_cast<size_t>(s)] = rig.p->telemetry().edgeGain[static_cast<size_t>(s)].load();
+    }
+    d.effective = e;
+    d.gain = gn;
+  }
+  return d;
+}
+
+net::MatrixData readMatrix(AsyncRig& rig) {
+  net::MatrixData d;
+  d.state = rig.p->currentMod();
+  d.status = modRouteStatus(d.state);
+  if (rig.m->context().watch.published()) {
+    std::array<float, kNumModSources> v{};
+    for (int k = 0; k < kNumModSources; ++k) v[static_cast<size_t>(k)] = rig.p->telemetry().sources[static_cast<size_t>(k)].load();
+    d.sources = v;
+  }
+  return d;
+}
+
+// États des maquettes et de PT-03 (F-02) : S55p (55 routes, profondeurs posées par le chemin hôte, motif déterministe),
+// S64 (même construction que NET-INV), puis une seconde de blocs du moteur réel avec une note tenue (télémétrie publiée).
+void buildMockStates(AsyncRig& rig, const std::function<void()>& settle) {
+  // ===== S55p : 55 routes (transaction), profondeurs posées par le chemin des paramètres (motif déterministe)
+  {
+    std::vector<RouteTable::Op> ops;
+    const auto cur = rig.p->currentRoutes();
+    for (int s = 0; s < kMaxRoutes; ++s) {
+      const auto& i = routeSlotInfo(s);
+      bool present = false;
+      for (const auto& r : cur) present = present || (r.src == i.src && r.dst == i.dst);
+      if (!present) ops.push_back(RouteTable::Op::add(i.src, i.dst));
+    }
+    rig.p->applyTopology(ops);
+    for (int s = 0; s < kMaxRoutes; ++s) {
+      const auto& spec = paramSpec(routeSlotInfo(s).depthParam);
+      float v;
+      if (spec.minValue < 0.0f) v = (s % 2 == 0 ? 1.0f : -1.0f) * (0.15f + 0.12f * static_cast<float>(s % 6));
+      else v = std::min(spec.maxValue, 0.4f + 0.45f * static_cast<float>(s % 8));
+      if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(routeSlotInfo(s).depthParam)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+    }
+  }
+  // ===== S64 : même construction que NET-INV
+  {
+    std::vector<ParamId> modDest;
+    for (int i = 0; i < kNumParams; ++i)
+      if (paramModulatable(static_cast<ParamId>(i))) modDest.push_back(static_cast<ParamId>(i));
+    std::set<int> used;
+    int added = 0, audioAsked = 0;
+    const int need = kMaxModRoutes - static_cast<int>(rig.p->currentMod().routes.size());
+    const int nd = static_cast<int>(modDest.size());
+    for (int n = 0; n < need && nd > 0; ++n) {
+      const int start = static_cast<int>((static_cast<long long>(n) * nd) / need);
+      for (int off = 0; off < nd; ++off) {
+        const ParamId dest = modDest[static_cast<size_t>((start + off) % nd)];
+        if (used.count(idx(dest)) != 0) continue;
+        ModRoute r;
+        r.source = static_cast<ModSource>(1 + (added % (kNumModSources - 1)));
+        r.dest = dest;
+        r.depth = (added % 2 == 0 ? 1.0f : -1.0f) * (0.2f + 0.15f * static_cast<float>(added % 5));
+        r.curve = static_cast<ModCurve>(added % 6);
+        if (audioAsked < kMaxAudioRateRoutes && (paramSpec(dest).rates & kRateAudio) != 0) r.rate = ModRate::Audio;
+        if (!rig.p->modAdd(r).ok) continue;
+        used.insert(idx(dest));
+        if (r.rate == ModRate::Audio) ++audioAsked;
+        ++added;
+        break;
+      }
+    }
+  }
+  // moteur réel : une note tenue, 1 s de blocs (télémétrie publiée : profondeurs effectives, fondus, sources)
+  {
+    juce::AudioBuffer<float> buf(2, 256);
+    for (int b = 0; b < 190; ++b) {
+      juce::MidiBuffer midi;
+      if (b == 0) midi.addEvent(juce::MidiMessage::noteOn(1, 48, 0.8f), 0);
+      buf.clear();
+      rig.p->processBlock(buf, midi);
+    }
+    settle();
+  }
+}
+
+}  // namespace
+
 void testR2FMockups() {
   AsyncRig rig;
   if (rig.m == nullptr) {
@@ -1180,32 +1275,8 @@ void testR2FMockups() {
   settle();
 
   // ---- lecture du modèle réel (aucune écriture)
-  auto routeData = [&] {
-    net::RouteData d;
-    d.routes = rig.p->currentRoutes();
-    for (int s = 0; s < kMaxRoutes; ++s) d.base[static_cast<size_t>(s)] = rig.p->parameters().base(idx(routeSlotInfo(s).depthParam));
-    if (rig.m->context().watch.published()) {
-      std::array<float, kMaxRoutes> e{}, gn{};
-      for (int s = 0; s < kMaxRoutes; ++s) {
-        e[static_cast<size_t>(s)] = rig.p->telemetry().effectiveDepth[static_cast<size_t>(s)].load();
-        gn[static_cast<size_t>(s)] = rig.p->telemetry().edgeGain[static_cast<size_t>(s)].load();
-      }
-      d.effective = e;
-      d.gain = gn;
-    }
-    return d;
-  };
-  auto matrixData = [&] {
-    net::MatrixData d;
-    d.state = rig.p->currentMod();
-    d.status = modRouteStatus(d.state);
-    if (rig.m->context().watch.published()) {
-      std::array<float, kNumModSources> v{};
-      for (int k = 0; k < kNumModSources; ++k) v[static_cast<size_t>(k)] = rig.p->telemetry().sources[static_cast<size_t>(k)].load();
-      d.sources = v;
-    }
-    return d;
-  };
+  auto routeData = [&] { return readRoutes(rig); };
+  auto matrixData = [&] { return readMatrix(rig); };
 
   // ---- planches : capture réelle de l'outil, zone de contenu remplacée par l'outil proposé
   int boards = 0, boardsWanted = 0;
@@ -1284,65 +1355,8 @@ void testR2FMockups() {
   }
 
   const bool s0NoWrite = stateOf(*rig.p) == before;  // planche S0 : aucune écriture
-  // ===== S55p : 55 routes (transaction), profondeurs posées par le chemin des paramètres (motif déterministe)
-  {
-    std::vector<RouteTable::Op> ops;
-    const auto cur = rig.p->currentRoutes();
-    for (int s = 0; s < kMaxRoutes; ++s) {
-      const auto& i = routeSlotInfo(s);
-      bool present = false;
-      for (const auto& r : cur) present = present || (r.src == i.src && r.dst == i.dst);
-      if (!present) ops.push_back(RouteTable::Op::add(i.src, i.dst));
-    }
-    chk(rig.p->applyTopology(ops).ok, "S55 : transaction refusee");
-    for (int s = 0; s < kMaxRoutes; ++s) {
-      const auto& spec = paramSpec(routeSlotInfo(s).depthParam);
-      float v;
-      if (spec.minValue < 0.0f) v = (s % 2 == 0 ? 1.0f : -1.0f) * (0.15f + 0.12f * static_cast<float>(s % 6));
-      else v = std::min(spec.maxValue, 0.4f + 0.45f * static_cast<float>(s % 8));
-      if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(routeSlotInfo(s).depthParam)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
-    }
-  }
-  // ===== S64 : même construction que NET-INV
-  {
-    std::vector<ParamId> modDest;
-    for (int i = 0; i < kNumParams; ++i)
-      if (paramModulatable(static_cast<ParamId>(i))) modDest.push_back(static_cast<ParamId>(i));
-    std::set<int> used;
-    int added = 0, audioAsked = 0;
-    const int need = kMaxModRoutes - static_cast<int>(rig.p->currentMod().routes.size());
-    const int nd = static_cast<int>(modDest.size());
-    for (int n = 0; n < need && nd > 0; ++n) {
-      const int start = static_cast<int>((static_cast<long long>(n) * nd) / need);
-      for (int off = 0; off < nd; ++off) {
-        const ParamId dest = modDest[static_cast<size_t>((start + off) % nd)];
-        if (used.count(idx(dest)) != 0) continue;
-        ModRoute r;
-        r.source = static_cast<ModSource>(1 + (added % (kNumModSources - 1)));
-        r.dest = dest;
-        r.depth = (added % 2 == 0 ? 1.0f : -1.0f) * (0.2f + 0.15f * static_cast<float>(added % 5));
-        r.curve = static_cast<ModCurve>(added % 6);
-        if (audioAsked < kMaxAudioRateRoutes && (paramSpec(dest).rates & kRateAudio) != 0) r.rate = ModRate::Audio;
-        if (!rig.p->modAdd(r).ok) continue;
-        used.insert(idx(dest));
-        if (r.rate == ModRate::Audio) ++audioAsked;
-        ++added;
-        break;
-      }
-    }
-  }
-  // moteur réel : une note tenue, 1 s de blocs (télémétrie publiée : profondeurs effectives, fondus, sources)
-  {
-    juce::AudioBuffer<float> buf(2, 256);
-    for (int b = 0; b < 190; ++b) {
-      juce::MidiBuffer midi;
-      if (b == 0) midi.addEvent(juce::MidiMessage::noteOn(1, 48, 0.8f), 0);
-      buf.clear();
-      rig.p->processBlock(buf, midi);
-    }
-    settle();
-    chk(rig.m->context().watch.published(), "telemetrie non publiee apres 190 blocs");
-  }
+  buildMockStates(rig, settle);
+  chk(rig.m->context().watch.published(), "telemetrie non publiee apres 190 blocs");
   const auto stateMock = stateOf(*rig.p);  // état de référence des planches S55p / S64 (contrôle d'écriture)
   const auto d55 = routeData();
   const auto m64 = matrixData();
@@ -1668,4 +1682,170 @@ void testR2FMockups() {
              "retrait %d ; libelles de noeud %d : chevauchements %d, sous 12 px %d ; etat du processeur inchange par les planches : %s ; ecarts %d%s%s",
              boards, boardsWanted, outDir == juce::File() ? " (non demandees)" : "", fmLinks55, crossVisible55, crossForward55, mod64Visible, moved, labels, overlaps, small,
              (s0NoWrite && stateOf(*rig.p) == stateMock) ? "oui" : "NON", bad, bad > 0 ? " : " : "", detail.c_str());
+}
+
+// ============================================================================ F-02b : PT-03, coût de rendu (NET-COST)
+void testR2FCost() {
+  AsyncRig rig;
+  if (rig.m == nullptr) {
+    tk::result("NET-COST", false, "editeur indisponible");
+    return;
+  }
+  int bad = 0;
+  std::string detail;
+  auto chk = [&](bool ok, const std::string& what) {
+    if (ok) return;
+    ++bad;
+    tk::info("NET-COST : %s", what.c_str());
+    if (detail.size() < 400) detail += (detail.empty() ? "" : " ; ") + what;
+  };
+  juce::File outDir;
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) outDir = juce::File(juce::String::fromUTF8(dir));
+  auto settle = [&] {
+    for (int i = 0; i < 4; ++i) rig.m->refreshNow();
+    pumpUntilSentinel(2000);
+    for (int i = 0; i < 2; ++i) rig.m->refreshNow();
+  };
+  rig.configure(1440, 900, false);
+  settle();
+  buildMockStates(rig, settle);
+  chk(rig.m->context().watch.published(), "telemetrie non publiee");
+  const auto ref = stateOf(*rig.p);
+  const auto d55 = readRoutes(rig);
+  const auto m64 = readMatrix(rig);
+  std::uint32_t fmSel = 0, crossSel = 0, modSel = 0;
+  for (const auto& r : d55.routes) {
+    if (r.src == kNodeOP2 && r.dst == kNodeOP1) fmSel = r.id;
+    if (r.src == kNodeOP2 && r.dst >= kPortWtX && crossSel == 0 && d55.base[static_cast<size_t>(routeSlot(r.src, r.dst))] < 0.0f) crossSel = r.id;
+  }
+  for (const auto& r : m64.state.routes)
+    if (modSel == 0 && net::MatrixLayout::domainOf(r.dest) == 4) modSel = r.id;
+  net::MatrixLayout layout;
+  std::string csv = "vue,focus,echelle,facon,mediane_ms,max_ms,n\n";
+  struct Verdict {
+    double full = 0.0, cached = 0.0;
+  };
+  std::map<std::string, Verdict> at2;  // médianes à l'échelle 2, par vue et état de focus
+  double sumBest2 = 0.0;
+  int cases = 0;
+  const char* names[3] = {"FM", "CROSS", "MATRICE"};
+  for (int view = 0; view < 3; ++view) {
+    rig.m->showSubTab(2, view);
+    rig.m->refreshLayout();
+    settle();
+    const auto area = toolContentArea(*rig.m);
+    for (const bool focus : {false, true}) {
+      auto mock = std::make_unique<MockTool>();
+      mock->setLookAndFeel(&rig.m->getLookAndFeel());
+      mock->setBounds(area.withZeroOrigin());
+      mock->hasTopo = view == 0;
+      mock->state.setTabs({"ALL", "ACTIVE", "INACTIVE", view == 2 ? "MODULATED" : "D (T2)"});
+      sbd::r2::HudMount m;
+      m.flat = true;
+      m.natures = {sbd::r2::HudNature::State, sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
+      m.domain = view == 0 ? sbd::r2::Domain::Fm : (view == 1 ? sbd::r2::Domain::Cross : sbd::r2::Domain::Mod);
+      m.title = utf8(view == 0 ? "FM NETWORK  \xc2\xb7  NEURAL" : (view == 1 ? "CROSS NETWORK  \xc2\xb7  NEURAL" : "GLOBAL MOD MATRIX  \xc2\xb7  NEURAL"));
+      m.source = "compiled routes (Topology) + depth parameters";
+      mock->scene.mount = m;
+      mock->scene.build = [&, view, focus](juce::Rectangle<float> a) {
+        net::ViewState v;
+        v.style = net::LinkStyle::Organic;  // choix C1 du propriétaire
+        if (view == 0) {
+          if (focus) {
+            v.focusKey = kNodeOP2;
+            v.focusRoute = fmSel;
+          }
+          return net::fmScene(a, d55, v);
+        }
+        if (view == 1) {
+          if (focus) {
+            v.focusKey = kNodeOP2;
+            v.focusRoute = crossSel;
+          }
+          return net::crossScene(a, d55, v);
+        }
+        if (focus) {
+          v.focusDomain = 4;
+          v.focusRoute = modSel;
+        }
+        return net::matrixScene(a, m64, layout, v);
+      };
+      mock->layout();
+      auto& sc = mock->scene;
+      const auto bounds = sc.getLocalBounds();
+      for (const float scale : {1.0f, 2.0f}) {
+        const int W = juce::roundToInt(static_cast<float>(bounds.getWidth()) * scale), H = juce::roundToInt(static_cast<float>(bounds.getHeight()) * scale);
+        juce::Image img(juce::Image::ARGB, W, H, true);
+        // (a) dessin complet : monture et scène
+        std::vector<double> tf;
+        for (int i = 0; i < 33; ++i) {
+          juce::Graphics g(img);
+          g.addTransform(juce::AffineTransform::scale(scale));
+          const auto t0 = juce::Time::getHighResolutionTicks();
+          sc.paintEntireComponent(g, true);
+          if (i >= 3) tf.push_back(msSince(t0));
+        }
+        // (b) parties fixes en cache : fond (monture, en-têtes, éventails) et premier plan (nœuds, étiquette)
+        juce::Image bg(juce::Image::ARGB, W, H, true), fg(juce::Image::ARGB, W, H, true);
+        {
+          juce::Graphics g(bg);
+          g.addTransform(juce::AffineTransform::scale(scale));
+          sbd::r2::paintHudMount(g, bounds, sc.mount);
+          net::paintScene(g, sc.scene, net::Layer::Static);
+        }
+        {
+          juce::Graphics g(fg);
+          g.addTransform(juce::AffineTransform::scale(scale));
+          net::paintScene(g, sc.scene, net::Layer::Nodes);
+        }
+        std::vector<double> tc;
+        const auto dst = bounds.toFloat();
+        for (int i = 0; i < 33; ++i) {
+          juce::Graphics g(img);
+          g.addTransform(juce::AffineTransform::scale(scale));
+          const auto t0 = juce::Time::getHighResolutionTicks();
+          g.drawImage(bg, dst);
+          net::paintScene(g, sc.scene, net::Layer::Links);
+          g.drawImage(fg, dst);
+          if (i >= 3) tc.push_back(msSince(t0));
+        }
+        const auto sf = statOf(tf), sca = statOf(tc);
+        cases += (sf.n == 30 ? 1 : 0) + (sca.n == 30 ? 1 : 0);
+        const std::string key = std::string(names[view]) + (focus ? " focus" : " sans focus");
+        for (int k = 0; k < 2; ++k) {
+          const auto& st = k == 0 ? sf : sca;
+          csv += std::string(names[view]) + "," + (focus ? "oui" : "non") + "," + std::to_string(static_cast<int>(scale)) + "," + (k == 0 ? "complete" : "cache") + "," +
+                 juce::String(st.med, 3).toStdString() + "," + juce::String(st.max, 3).toStdString() + "," + std::to_string(st.n) + "\n";
+        }
+        tk::info("NET-COST %s, echelle %d : complete %.2f ms (max %.2f), parties fixes en cache %.2f ms (max %.2f) ; scene %d x %d", key.c_str(), static_cast<int>(scale), sf.med, sf.max,
+                 sca.med, sca.max, bounds.getWidth(), bounds.getHeight());
+        if (scale == 2.0f) {
+          at2[key] = {sf.med, sca.med};
+          if (!focus) sumBest2 += std::min(sf.med, sca.med);
+        }
+      }
+      mock->setLookAndFeel(nullptr);
+    }
+  }
+  chk(cases == 24, "cas mesures " + std::to_string(cases) + " / 24");
+  chk(stateOf(*rig.p) == ref, "etat du processeur modifie par la mesure");
+  // conclusion NN-25 (budget 2 ms, échelle 2), jugée sous macOS
+  int held = 0, heldFull = 0;
+  std::string verdict;
+  for (const auto& [k, v] : at2) {
+    const bool full = v.full <= 2.0, cached = v.cached <= 2.0;
+    held += (full || cached) ? 1 : 0;
+    heldFull += full ? 1 : 0;
+    verdict += (verdict.empty() ? "" : " ; ") + k + " " + juce::String(v.full, 2).toStdString() + " / " + juce::String(v.cached, 2).toStdString() + " ms";
+  }
+  if (outDir != juce::File()) outDir.getChildFile("f02-pt03-cost.csv").replaceWithText(juce::String::fromUTF8(csv.c_str()));
+#if JUCE_MAC
+  const char* platform = "macOS (machine virtuelle de la CI)";
+#else
+  const char* platform = "Linux (information, rendu logiciel)";
+#endif
+  tk::result("NET-COST", bad == 0,
+             "[PT-03, %s] 24 cas x 30 dessins : %d ; medianes a l'echelle 2, complete / parties fixes en cache : %s ; NN-25 (2 ms) tenu pour %d / 6 cas (dessin complet seul : %d / 6) ; "
+             "somme FM + CROSS + matrice sans focus (64 + 55 liaisons, information) %.2f ms ; etat du processeur inchange : %s ; ecarts %d%s%s",
+             platform, cases, verdict.c_str(), held, heldFull, sumBest2, stateOf(*rig.p) == ref ? "oui" : "NON", bad, bad > 0 ? " : " : "", detail.c_str());
 }
