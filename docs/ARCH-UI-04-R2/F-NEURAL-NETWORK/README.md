@@ -702,3 +702,50 @@ Erreurs de méthode déclarées (CI du même commit) :
 Captures macOS du run 80 montrées avant la question (NEURAL S0 avec SHOW AVAILABLE, NEURAL S55p avec focus, TABLE S55p,
 960 × 640 au zoom 75 %). Réponses (cases cochées, 2026-11-30) : vue NEURAL **« Oui, je valide »** ; vue TABLE **« Oui,
 garder le bouton DEPTH »**. Le rendu de FM NETWORK n'est plus « proposé » ; F-03a est fait. Suite : F-03b (CROSS NETWORK).
+
+## F-03b — CROSS NETWORK en production (protocole enregistré avant mesure)
+
+### Objet et forme
+
+Même outil que FM NETWORK (forme validée en F-03a), appliqué à CROSS NETWORK (outil 1) : NEURAL et TABLE en
+sous-contextes 0 et 1, mémoire par outil (indépendante de FM), carte de focus, filtres, SHOW AVAILABLE, clavier NN-15,
+synchronisation avec l'Inspector, temps de dessin affiché dans DIAGNOSTICS (« CROSS NEURAL »). Propre à CROSS :
+
+- **Disposition (NN-09)** : bloc WT à gauche (ports PHASE, FREQ, X, Y, Z, LVL, CHAR dans cet ordre, puis la sortie OUT),
+  colonne OP1, OP2, OP3, OP4, BUS à droite ; tracé organique (C1).
+- **Faisceaux (NN-13)** : au-delà de 24 liaisons visibles, les liaisons d'une même source sont regroupées avec compteur ;
+  le nœud au focus les déplie ; un clic sur un faisceau met sa source au focus.
+- **Ports bipolaires** (X, Y, Z, LVL, CHAR) : profondeur négative en tirets longs et flèche creuse (spec §2).
+- **TABLE** : 39 rangées, deux colonnes en grande largeur, défilement vertical dans la liste ; profondeur = NEXUS Micro
+  « DEPTH » (forme validée par le référentiel pour ENGINEERING / CROSS NETWORK et par le propriétaire en F-03a).
+- **Textes validés du référentiel** dans les deux outils : touches de route `eng.matrix.add` (« + ROUTE ») et
+  `eng.matrix.remove` (« − ROUTE ») ; statut d'une route absente en TABLE `eng.matrix.preview` (« OFF · ADD: D » ou
+  « OFF · ADD: I ») ; la colonne CLASS garde « ADD: D (T2) » / « ADD: I » (NN-24).
+- Les grilles de cellules de CROSS (`NetGrid`, `NetCell`) disparaissent du code ; la ligne d'information B-T2 n'est plus
+  affichée dans les outils réseau (la carte de focus porte la classe sticky) ; son texte reste dans `EngineeringView.cpp`
+  (inventaire M-1).
+
+### Critères (enregistrés avant mesure ; test `testR2F03b`, mêmes mesures que F-03a sauf indication)
+
+| ID | Exigences | Mesure | Seuil |
+|---|---|---|---|
+| FB-SWITCH | NN-20, NN-23 | Comme FA-SWITCH sur l'outil 1 ; en plus : TABLE choisi pour FM ne change pas la vue de CROSS, et l'inverse | NEURAL par défaut ; aucune écriture ; mémoires indépendantes ; NEURAL après réouverture |
+| FB-POS | NN-09, NN-10 | Centres des 13 nœuds ; mêmes opérations que FA-POS, plus le dépliage et le repliage d'un faisceau (S55p, focus puis Échap) | Ports dans l'ordre PHASE … CHAR puis OUT de haut en bas, colonne WT à gauche de la colonne OP1 … BUS ; déplacement maximal 0 px |
+| FB-KEYS | NN-15 | Flèches (sans focus : nœud de ce côté ; haut et bas dans une colonne ; gauche et droite entre colonnes), Tab sur les liaisons d'OP1 (S0 : 8), Entrée, Suppr, Entrée sur fantôme, Échap × 3, Tab hors de la vue | Chaque étape conforme |
+| FB-SYNC | NN-19 | Comme FA-SYNC | Trois sens conformes |
+| FB-WRITE | NN-17, NN-21 | Comme FA-WRITE, sur une route vers un port bipolaire | États et libellés Undo identiques ; un `begin` / `end` par glisser ; une entrée Undo par action |
+| FB-ID | NN-18, NN-24 | Comme FA-ID, pour les 39 emplacements | 39 / 39 en S0 et en S55p |
+| FB-COLS | NN-22 | Comme FA-COLS | En-têtes ; 39 rangées ; 39 profondeurs liées, dans l'ordre de tabulation, éditables au clavier |
+| FB-GHOST | NN-27 | Comme FA-GHOST (S0 : 37 emplacements libres) | ON : 37 dessinées ; OFF : seulement celles du nœud au focus ; 37 / 37 atteintes et ajoutées, classe annoncée = obtenue ; double-clic |
+| FB-LABELS | NN-14, NN-16 | Comme FA-LABELS (libellés de port et d'opérateur) | 0 au repos, 1 au survol, 1 au focus ; 0 chevauchement ; ≥ 9 px à 75 % |
+| FB-FADE | NN-12 | Nœud au focus (13 nœuds, S55p) : opacité de chaque liaison et de chaque faisceau dessinés | 25 % hors du nœud, 100 % pour les siennes |
+| FB-BUNDLE | NN-13 | S0 et S55p : liaisons visibles, faisceaux, compteurs ; focus sur chaque nœud | S0 sans faisceau ; S55p : 39 visibles, regroupées, somme des compteurs et des liaisons isolées = 39 ; au focus, toutes les liaisons du nœud dépliées |
+| FB-STATES | NN-01 | Sept états applicables (libre, active à 0, positive, négative, retard, transition ; « inexistante » : aucune liaison hors des 39 paires) : style lu par la même fonction que le peintre, texte de TABLE | Chaque état distingué par trait, flèche et texte, sans la couleur seule (INV-12) |
+| FB-PAINT | NN-25 (réserve), GS-03 | Comme FA-PAINT (b, c, d) ; (a) ligne « CROSS NEURAL » dans DIAGNOSTICS après un dessin | (a) présente ; (b) 0 ; (c) repeint à chaque changement, aucun sinon ; (d) relevé non jugé |
+
+FA-* restent dans la barrière (FM). Barrière : tous les critères existants PASS sauf AUT-02. Migrations déclarées (règles
+de F-03-0) : dénominateurs de couverture republiés (le sous-contexte TABLE de CROSS ajoute un contexte par
+configuration ; les cellules de grille sont remplacées) ; ligne de l'inventaire de télémétrie de `EngineeringView.cpp`
+(`effectiveDepth`, cellule de route) retirée avec la cellule et reportée sur `NeuralViews.cpp` ; NET-MOCK, NET-COST,
+NET-COST-R gardés jusqu'à F-03c. Run macOS : barrière, FB-*, campagne GC-01 lue, captures pour validation du propriétaire
+(NEURAL S0 avec SHOW AVAILABLE, S55p regroupé, S55p avec focus déplié, TABLE S55p, 960 × 640, zoom 75 %).
