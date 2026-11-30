@@ -140,7 +140,7 @@ PointCurveEditor::PointCurveEditor(juce::String title, juce::Colour accent, bool
 void PointCurveEditor::describeSelection() {
   sel_ = juce::jlimit(0, n_ - 1, sel_);
   setDescription("Point " + juce::String(sel_ + 1) + " of " + juce::String(n_) + ": position " + juce::String(x_[static_cast<size_t>(sel_)], 2) + ", value " +
-                 juce::String(y_[static_cast<size_t>(sel_)], 2));
+                 juce::String(y_[static_cast<size_t>(sel_)], 2) + (selectedCount() > 1 ? ". " + juce::String(selectedCount()) + " points selected" : juce::String()));
 }
 
 void PointCurveEditor::commit() {
@@ -155,6 +155,37 @@ bool PointCurveEditor::keyPressed(const juce::KeyPress& key) {
   const auto s = static_cast<size_t>(sel_);
   const bool cmd = key.getModifiers().isCommandDown() || key.getModifiers().isCtrlDown();
   const int code = key.getKeyCode();
+  // R2-E (E-08) : retournements, sélection de tous les points, déplacement du groupe
+  if (cmd && (code == 'a' || code == 'A')) {
+    selectAll();
+    return true;
+  }
+  if (!cmd && (code == 'v' || code == 'V')) {
+    flip(true);
+    return true;
+  }
+  if (!cmd && (code == 'h' || code == 'H')) {
+    flip(false);
+    return true;
+  }
+  if (code == juce::KeyPress::escapeKey && selectedCount() > 0) {
+    clearMultiSelection();
+    return true;
+  }
+  if (selectedCount() > 1) {
+    const float big = key.getModifiers().isShiftDown() ? 0.10f : 0.01f;
+    const bool arrowY = code == juce::KeyPress::upKey || code == juce::KeyPress::downKey;
+    const bool arrowX = cmd && (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey);
+    if (arrowY || arrowX) {
+      x0_ = x_;
+      y0_ = y_;
+      const auto before = std::make_pair(x_, y_);
+      if (arrowY) moveGroup(0.0f, (bipolar_ ? 2.0f : 1.0f) * big * (code == juce::KeyPress::upKey ? 1.0f : -1.0f));
+      else moveGroup(0.01f * (code == juce::KeyPress::rightKey ? 1.0f : -1.0f), 0.0f);
+      if (before.first != x_ || before.second != y_) commit();
+      return true;
+    }
+  }
   if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey) {
     const int dir = code == juce::KeyPress::leftKey ? -1 : 1;
     if (!cmd) {  // sélection du point précédent / suivant
@@ -210,6 +241,7 @@ bool PointCurveEditor::keyPressed(const juce::KeyPress& key) {
 
 void PointCurveEditor::setPoints(int n, const float* x, const float* y) {
   if (drag_ >= 0) return;
+  if (juce::jlimit(2, 8, n) != n_) multi_.fill(false);
   n_ = juce::jlimit(2, 8, n);
   for (int i = 0; i < n_; ++i) x_[static_cast<size_t>(i)] = x[i], y_[static_cast<size_t>(i)] = y[i];
   describeSelection();
@@ -233,6 +265,11 @@ void PointCurveEditor::paint(juce::Graphics& g) {
     sbd::r2::paintHudBezel(g, getLocalBounds(), m, &mount_);
   }
   const auto a = area();
+  g.setColour(tok::glassEdge.withAlpha(0.35f));  // E-08 : grille 8 x 8 (repère d'Alt + glisser)
+  for (int k = 1; k < kGrid; ++k) {
+    g.drawVerticalLine(juce::roundToInt(a.getX() + a.getWidth() * static_cast<float>(k) / kGrid), a.getY(), a.getBottom());
+    g.drawHorizontalLine(juce::roundToInt(a.getY() + a.getHeight() * static_cast<float>(k) / kGrid), a.getX(), a.getRight());
+  }
   g.setColour(tok::glassEdge);
   if (bipolar_) g.drawHorizontalLine(static_cast<int>(a.getCentreY()), a.getX(), a.getRight());
   juce::Path p;
@@ -246,10 +283,21 @@ void PointCurveEditor::paint(juce::Graphics& g) {
     const auto q = toScreen(x_[static_cast<size_t>(i)], y_[static_cast<size_t>(i)]);
     g.setColour(i == drag_ ? tok::text : accent_);
     g.fillEllipse(q.x - 4.0f, q.y - 4.0f, 8.0f, 8.0f);
+    if (multi_[static_cast<size_t>(i)]) {  // E-08 : point de la sélection multiple
+      g.setColour(tok::text);
+      g.drawRect(juce::Rectangle<float>(q.x - 6.0f, q.y - 6.0f, 12.0f, 12.0f), 1.0f);
+    }
     if (hasKeyboardFocus(false) && i == sel_) {  // point sélectionné au clavier (EC-31, proposé)
       g.setColour(tok::focus);
       g.drawEllipse(q.x - 6.5f, q.y - 6.5f, 13.0f, 13.0f, 1.5f);
     }
+  }
+  if (banding_) {  // E-08 : cadre de sélection
+    const juce::Rectangle<float> band(bandStart_, bandEnd_);
+    g.setColour(tok::text.withAlpha(0.10f));
+    g.fillRect(band);
+    g.setColour(tok::text.withAlpha(0.6f));
+    g.drawRect(band, 1.0f);
   }
   if (hasKeyboardFocus(false)) {
     g.setColour(tok::focus);
@@ -257,8 +305,84 @@ void PointCurveEditor::paint(juce::Graphics& g) {
   }
 }
 
+int PointCurveEditor::selectedCount() const {
+  int c = 0;
+  for (int i = 0; i < n_; ++i) c += multi_[static_cast<size_t>(i)] ? 1 : 0;
+  return c;
+}
+void PointCurveEditor::selectAll() {
+  for (int i = 0; i < 8; ++i) multi_[static_cast<size_t>(i)] = i < n_;
+  describeSelection();
+  repaint();
+}
+void PointCurveEditor::clearMultiSelection() {
+  multi_.fill(false);
+  describeSelection();
+  repaint();
+}
+void PointCurveEditor::flip(bool vertical) {
+  if (drag_ >= 0) return;
+  if (vertical) {
+    for (int i = 0; i < n_; ++i) y_[static_cast<size_t>(i)] = bipolar_ ? -y_[static_cast<size_t>(i)] : 1.0f - y_[static_cast<size_t>(i)];
+  } else {
+    for (int i = 0; i < n_ / 2; ++i) {
+      std::swap(x_[static_cast<size_t>(i)], x_[static_cast<size_t>(n_ - 1 - i)]);
+      std::swap(y_[static_cast<size_t>(i)], y_[static_cast<size_t>(n_ - 1 - i)]);
+      std::swap(multi_[static_cast<size_t>(i)], multi_[static_cast<size_t>(n_ - 1 - i)]);
+    }
+    for (int i = 0; i < n_; ++i) x_[static_cast<size_t>(i)] = 1.0f - x_[static_cast<size_t>(i)];
+    x_[0] = 0.0f;
+    x_[static_cast<size_t>(n_ - 1)] = 1.0f;
+    sel_ = n_ - 1 - sel_;
+  }
+  commit();
+}
+juce::PopupMenu PointCurveEditor::contextMenu() {
+  juce::PopupMenu m;
+  m.addItem(1, "Flip Vertical");
+  m.addItem(2, "Flip Horizontal");
+  m.addSeparator();
+  m.addItem(3, "Select All Points");
+  return m;
+}
+// écart commun appliqué depuis les positions de départ (x0_, y0_) ; butées communes : aucun point sélectionné ne passe à
+// moins de 0,01 d'un voisin non sélectionné, les extrémités ne bougent pas en x, les valeurs restent dans leur plage
+void PointCurveEditor::moveGroup(float dx, float dy) {
+  const float lo = bipolar_ ? -1.0f : 0.0f;
+  float dxMin = -1.0f, dxMax = 1.0f, dyMin = -2.0f, dyMax = 2.0f;
+  for (int i = 0; i < n_; ++i) {
+    const auto s = static_cast<size_t>(i);
+    if (!multi_[s]) continue;
+    dyMin = std::max(dyMin, lo - y0_[s]);
+    dyMax = std::min(dyMax, 1.0f - y0_[s]);
+    if (i == 0 || i == n_ - 1) continue;
+    const bool leftFixed = !multi_[s - 1] || i - 1 == 0, rightFixed = !multi_[s + 1] || i + 1 == n_ - 1;
+    if (leftFixed) dxMin = std::max(dxMin, x0_[s - 1] + 0.01f - x0_[s]);
+    if (rightFixed) dxMax = std::min(dxMax, x0_[s + 1] - 0.01f - x0_[s]);
+  }
+  dx = dxMin <= dxMax ? juce::jlimit(dxMin, dxMax, dx) : 0.0f;
+  dy = dyMin <= dyMax ? juce::jlimit(dyMin, dyMax, dy) : 0.0f;
+  for (int i = 0; i < n_; ++i) {
+    const auto s = static_cast<size_t>(i);
+    if (!multi_[s]) continue;
+    y_[s] = y0_[s] + dy;
+    if (i != 0 && i != n_ - 1) x_[s] = x0_[s] + dx;
+  }
+}
+
 void PointCurveEditor::mouseDown(const juce::MouseEvent& e) {
+  if (e.mods.isPopupMenu()) {  // E-08 : menu du graphe (convention Serum)
+    juce::Component::SafePointer<PointCurveEditor> self(this);
+    contextMenu().showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [self](int id) {
+      if (self == nullptr) return;
+      if (id == 1) self->flip(true);
+      else if (id == 2) self->flip(false);
+      else if (id == 3) self->selectAll();
+    });
+    return;
+  }
   drag_ = -1;
+  moved_ = false;
   float best = 12.0f;
   for (int i = 0; i < n_; ++i) {
     const float d = toScreen(x_[static_cast<size_t>(i)], y_[static_cast<size_t>(i)]).getDistanceFrom(e.position);
@@ -266,17 +390,55 @@ void PointCurveEditor::mouseDown(const juce::MouseEvent& e) {
   }
   if (drag_ >= 0) {
     sel_ = drag_;
+    if (!multi_[static_cast<size_t>(drag_)]) multi_.fill(false);  // un point hors sélection : geste sur ce seul point
+    dragStart_ = e.position;
+    x0_ = x_;
+    y0_ = y_;
     describeSelection();
+  } else {  // dans le vide : cadre de sélection (un simple clic vide la sélection)
+    multi_.fill(false);
+    banding_ = true;
+    bandStart_ = bandEnd_ = e.position;
+    describeSelection();
+    repaint();
   }
 }
 
 void PointCurveEditor::mouseDrag(const juce::MouseEvent& e) {
+  if (banding_) {
+    bandEnd_ = e.position;
+    const juce::Rectangle<float> band(bandStart_, bandEnd_);
+    for (int i = 0; i < n_; ++i) multi_[static_cast<size_t>(i)] = band.contains(toScreen(x_[static_cast<size_t>(i)], y_[static_cast<size_t>(i)]));
+    repaint();
+    return;
+  }
   if (drag_ < 0) return;
+  moved_ = true;
   const auto a = area();
   const auto i = static_cast<size_t>(drag_);
   float x = (e.position.x - a.getX()) / a.getWidth();
   float ny = (a.getBottom() - e.position.y) / a.getHeight();
   ny = juce::jlimit(0.0f, 1.0f, ny);
+  if (e.mods.isAltDown()) {  // E-08 : Alt = calé sur la grille 8 x 8 (convention Serum)
+    ny = std::round(ny * kGrid) / kGrid;
+    if (selectedCount() <= 1 && drag_ > 0 && drag_ < n_ - 1) {
+      // ligne de grille la plus proche strictement entre les voisins ; s'il n'y en a aucune, la butée habituelle s'applique
+      float bestX = -1.0f;
+      for (int k = 0; k <= kGrid; ++k) {
+        const float gx = static_cast<float>(k) / kGrid;
+        if (gx > x_[i - 1] + 0.01f - 1.0e-6f && gx < x_[i + 1] - 0.01f + 1.0e-6f && (bestX < 0.0f || std::abs(gx - x) < std::abs(bestX - x))) bestX = gx;
+      }
+      if (bestX >= 0.0f) x = bestX;
+    } else {
+      x = std::round(x * kGrid) / kGrid;
+    }
+  }
+  if (selectedCount() > 1) {  // glisser de groupe : écart du point saisi appliqué à toute la sélection
+    const float tx = drag_ == 0 || drag_ == n_ - 1 ? x0_[i] : x;
+    moveGroup(tx - x0_[i], (bipolar_ ? ny * 2.0f - 1.0f : ny) - y0_[i]);
+    repaint();
+    return;
+  }
   // extrémités fixes en x ; points intérieurs strictement entre leurs voisins (x croissants)
   if (drag_ == 0) x = 0.0f;
   else if (drag_ == n_ - 1) x = 1.0f;
@@ -287,6 +449,12 @@ void PointCurveEditor::mouseDrag(const juce::MouseEvent& e) {
 }
 
 void PointCurveEditor::mouseUp(const juce::MouseEvent&) {
+  if (banding_) {  // fin du cadre : sélection seule, aucune validation
+    banding_ = false;
+    describeSelection();
+    repaint();
+    return;
+  }
   if (drag_ < 0) return;
   drag_ = -1;
   describeSelection();

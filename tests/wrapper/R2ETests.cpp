@@ -1452,3 +1452,193 @@ void testR2EHudKeys() {
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);
 }
+
+// ======================================================================= E-08 : fonctions Serum de l'éditeur de courbe à points
+void testR2ECurveSerum() {
+  const auto none = juce::ModifierKeys();
+  const auto left = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier);
+  const auto altL = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::altModifier);
+  auto key = [](int code, int mods = 0) { return juce::KeyPress(code, juce::ModifierKeys(mods), 0); };
+  int gridBad = 0, gridChecks = 0, flipBad = 0, flipChecks = 0, multiBad = 0, multiChecks = 0;
+  auto chk = [](int& bad, int& n, bool ok, const char* id, const char* what) {
+    ++n;
+    if (!ok) ++bad, tk::info("%s : %s", id, what);
+  };
+  auto onGrid = [](float v, float step) { return std::abs(v / step - std::round(v / step)) < 1.0e-3f; };
+  for (bool bipolar : {false, true}) {
+    juce::Component host;
+    host.setBounds(0, 0, 500, 220);
+    PointCurveEditor ed("TEST CURVE", juce::Colours::white, bipolar);
+    host.addAndMakeVisible(ed);
+    ed.setBounds(20, 20, 420, 160);
+    int commits = 0;
+    ed.onCommit = [&](int, const float*, const float*) { ++commits; };
+    const float lo = bipolar ? -1.0f : 0.0f;
+    auto set4 = [&] {
+      const float x[4] = {0.0f, 0.30f, 0.62f, 1.0f};
+      const float y[4] = {lo, 0.20f, 0.70f, 1.0f};
+      ed.setPoints(4, x, y);
+      ed.clearMultiSelection();
+      commits = 0;
+    };
+    const auto a = ed.plotArea();
+    auto at = [&](float x, float y) {  // position écran d'une valeur (x, y) de la courbe
+      const float ny = bipolar ? (y + 1.0f) * 0.5f : y;
+      return juce::Point<float>(a.getX() + x * a.getWidth(), a.getBottom() - ny * a.getHeight());
+    };
+    const float yStep = bipolar ? 0.25f : 0.125f;
+    // ---- SERUM-GRID
+    set4();
+    e06Mouse(ed, at(0.30f, 0.20f), 0, altL);
+    e06Mouse(ed, at(0.41f, 0.47f), 1, altL);
+    e06Mouse(ed, at(0.41f, 0.47f), 2, none);
+    chk(gridBad, gridChecks, onGrid(ed.pointX(1), 0.125f) && onGrid(ed.pointY(1), yStep), "SERUM-GRID", "Alt + glisser : point hors grille");
+    chk(gridBad, gridChecks, ed.pointX(1) > ed.pointX(0) && ed.pointX(1) < ed.pointX(2), "SERUM-GRID", "Alt + glisser : ordre des x");
+    chk(gridBad, gridChecks, commits == 1, "SERUM-GRID", "Alt + glisser : nombre de validations");
+    set4();
+    e06Mouse(ed, at(0.30f, 0.20f), 0, left);
+    e06Mouse(ed, at(0.41f, 0.47f), 1, left);
+    e06Mouse(ed, at(0.41f, 0.47f), 2, none);
+    chk(gridBad, gridChecks, std::abs(ed.pointX(1) - 0.41f) < 0.01f && std::abs(ed.pointY(1) - 0.47f) < 0.02f && !onGrid(ed.pointX(1), 0.125f), "SERUM-GRID", "sans Alt : position non libre");
+    chk(gridBad, gridChecks, commits == 1, "SERUM-GRID", "sans Alt : nombre de validations");
+    // ---- SERUM-FLIP
+    set4();
+    float x0[4], y0[4];
+    for (int i = 0; i < 4; ++i) x0[i] = ed.pointX(i), y0[i] = ed.pointY(i);
+    ed.keyPressed(key('v'));
+    bool okV = commits == 1;
+    for (int i = 0; i < 4; ++i) okV = okV && std::abs(ed.pointX(i) - x0[i]) < 1.0e-5f && std::abs(ed.pointY(i) - (bipolar ? -y0[i] : 1.0f - y0[i])) < 1.0e-5f;
+    chk(flipBad, flipChecks, okV, "SERUM-FLIP", "V : retournement haut-bas");
+    ed.keyPressed(key('v'));
+    bool back = commits == 2;
+    for (int i = 0; i < 4; ++i) back = back && std::abs(ed.pointY(i) - y0[i]) < 1.0e-5f;
+    chk(flipBad, flipChecks, back, "SERUM-FLIP", "V deux fois : courbe d'origine");
+    ed.keyPressed(key('h'));
+    bool okH = commits == 3 && ed.pointX(0) == 0.0f && ed.pointX(3) == 1.0f;
+    for (int i = 0; i < 4; ++i) okH = okH && std::abs(ed.pointX(i) - (1.0f - x0[3 - i])) < 1.0e-5f && std::abs(ed.pointY(i) - y0[3 - i]) < 1.0e-5f;
+    for (int i = 1; i < 4; ++i) okH = okH && ed.pointX(i) > ed.pointX(i - 1);
+    chk(flipBad, flipChecks, okH, "SERUM-FLIP", "H : retournement gauche-droite");
+    ed.flip(false);
+    bool backH = commits == 4;
+    for (int i = 0; i < 4; ++i) backH = backH && std::abs(ed.pointX(i) - x0[i]) < 1.0e-5f && std::abs(ed.pointY(i) - y0[i]) < 1.0e-5f;
+    chk(flipBad, flipChecks, backH, "SERUM-FLIP", "H deux fois : courbe d'origine");
+    {
+      auto menu = ed.contextMenu();
+      juce::StringArray names;
+      for (juce::PopupMenu::MenuItemIterator it(menu); it.next();)
+        if (!it.getItem().isSeparator) names.add(it.getItem().text);
+      chk(flipBad, flipChecks, names == juce::StringArray({"Flip Vertical", "Flip Horizontal", "Select All Points"}), "SERUM-FLIP", "contenu du menu");
+    }
+    // ---- SERUM-MULTI
+    set4();
+    const float yTop = std::max(0.70f, 0.20f) + 0.12f, yBot = std::min(0.70f, 0.20f) - 0.12f;
+    e06Mouse(ed, at(0.22f, yTop), 0, left);
+    e06Mouse(ed, at(0.50f, 0.40f), 1, left);
+    e06Mouse(ed, at(0.70f, yBot), 1, left);
+    e06Mouse(ed, at(0.70f, yBot), 2, none);
+    chk(multiBad, multiChecks, !ed.pointSelected(0) && ed.pointSelected(1) && ed.pointSelected(2) && !ed.pointSelected(3) && ed.selectedCount() == 2, "SERUM-MULTI", "cadre : selection inexacte");
+    chk(multiBad, multiChecks, commits == 0, "SERUM-MULTI", "cadre : validation emise");
+    e06Mouse(ed, at(0.30f, 0.20f), 0, left);
+    e06Mouse(ed, at(0.36f, 0.30f), 1, left);
+    e06Mouse(ed, at(0.36f, 0.30f), 2, none);
+    chk(multiBad, multiChecks, std::abs(ed.pointX(1) - 0.36f) < 0.01f && std::abs(ed.pointX(2) - 0.68f) < 0.01f && std::abs(ed.pointY(1) - 0.30f) < 0.02f && std::abs(ed.pointY(2) - 0.80f) < 0.02f, "SERUM-MULTI",
+        "glisser de groupe : ecart commun");
+    chk(multiBad, multiChecks, commits == 1 && ed.numPoints() == 4, "SERUM-MULTI", "glisser de groupe : validations ou nombre de points");
+    // butée commune : très loin à droite
+    const float gap = ed.pointX(2) - ed.pointX(1);
+    e06Mouse(ed, at(ed.pointX(1), ed.pointY(1)), 0, left);
+    e06Mouse(ed, at(1.40f, ed.pointY(1)), 1, left);
+    e06Mouse(ed, at(1.40f, ed.pointY(1)), 2, none);
+    chk(multiBad, multiChecks, std::abs(ed.pointX(2) - 0.99f) < 1.0e-3f && std::abs((ed.pointX(2) - ed.pointX(1)) - gap) < 1.0e-4f && ed.pointX(0) == 0.0f && ed.pointX(3) == 1.0f, "SERUM-MULTI",
+        "butee commune : ecart entre points ou extremites");
+    bool order = true;
+    for (int i = 1; i < 4; ++i) order = order && ed.pointX(i) > ed.pointX(i - 1);
+    chk(multiBad, multiChecks, order, "SERUM-MULTI", "ordre des x");
+    // clic dans le vide
+    e06Mouse(ed, at(0.10f, bipolar ? 0.9f : 0.95f), 0, left);
+    e06Mouse(ed, at(0.10f, bipolar ? 0.9f : 0.95f), 2, none);
+    chk(multiBad, multiChecks, ed.selectedCount() == 0, "SERUM-MULTI", "clic dans le vide : selection non videe");
+    // clavier : tout sélectionner, monter
+    set4();
+    ed.keyPressed(key('a', juce::ModifierKeys::commandModifier));
+    chk(multiBad, multiChecks, ed.selectedCount() == 4 && commits == 0, "SERUM-MULTI", "Cmd / Ctrl + A");
+    const float y1 = ed.pointY(1), y2 = ed.pointY(2);
+    // le premier point est déjà à la borne basse : la butée commune bloque tout le groupe
+    ed.keyPressed(key(juce::KeyPress::downKey));
+    chk(multiBad, multiChecks, commits == 0 && std::abs(ed.pointY(1) - y1) < 1.0e-6f, "SERUM-MULTI", "Bas sur le groupe deja en butee basse : rien ne doit bouger, aucune validation");
+    set4();
+    {
+      const float x[4] = {0.0f, 0.30f, 0.62f, 1.0f};
+      const float y[4] = {lo + 0.2f, 0.20f, 0.50f, 0.60f};
+      ed.setPoints(4, x, y);
+      commits = 0;
+    }
+    ed.selectAll();
+    ed.keyPressed(key(juce::KeyPress::upKey));
+    const float stepUp = bipolar ? 0.02f : 0.01f;
+    chk(multiBad, multiChecks, commits == 1 && std::abs(ed.pointY(1) - (0.20f + stepUp)) < 1.0e-4f && std::abs(ed.pointY(3) - (0.60f + stepUp)) < 1.0e-4f && std::abs(ed.pointY(0) - (lo + 0.2f + stepUp)) < 1.0e-4f,
+        "SERUM-MULTI", "Haut sur tous les points");
+    juce::ignoreUnused(y2);
+  }
+  tk::result("SERUM-GRID", gridBad == 0, "Alt + glisser, editeur unipolaire et bipolaire : %d verifications (point sur la grille 8 x 8, entre ses voisins, une validation ; sans Alt : position libre), ecarts %d",
+             gridChecks, gridBad);
+  tk::result("SERUM-FLIP", flipBad == 0, "retournements (touches V et H, fonction du menu, contenu du menu), unipolaire et bipolaire : %d verifications, ecarts %d", flipChecks, flipBad);
+  tk::result("SERUM-MULTI", multiBad == 0, "selection multiple (cadre, glisser de groupe, butee commune, clic dans le vide, Cmd / Ctrl + A, fleches), unipolaire et bipolaire : %d verifications, ecarts %d",
+             multiChecks, multiBad);
+  // capture : éditeur réel (MODULATION, courbe d'une route), grille et sélection visibles
+  EngRig rig;
+  if (rig.m != nullptr) {
+    rig.configure(1440, 900, true);
+    rig.m->showSubTab(2, 2);
+    ModRoute r;
+    r.source = ModSource::Lfo1;
+    r.dest = ParamId::WtX;
+    r.depth = 0.25f;
+    rig.p->modAdd(r);
+    rig.settle(6);
+    juce::Button* curve = nullptr;
+    walkE(*rig.m->currentView(), [&](juce::Component& c) {
+      if (auto* b = dynamic_cast<juce::Button*>(&c); b != nullptr && c.isShowing() && b->getButtonText().equalsIgnoreCase("CURVE")) curve = b;
+    });
+    bool undoAfterFlip = false;
+    if (curve != nullptr && curve->onClick) {
+      curve->onClick();
+      rig.settle(4);
+      PointCurveEditor* pe = nullptr;
+      walkE(*rig.m->currentView(), [&](juce::Component& c) {
+        if (auto* x = dynamic_cast<PointCurveEditor*>(&c); x != nullptr && c.isShowing()) pe = x;
+      });
+      if (pe != nullptr) {
+        pe->keyPressed(key(juce::KeyPress::insertKey));
+        pe->keyPressed(key(juce::KeyPress::upKey, juce::ModifierKeys::shiftModifier));
+        rig.settle(4);
+        const std::string before = rig.p->undoLabel();
+        const auto m1 = rig.p->currentMod();
+        pe->flip(true);
+        rig.settle(4);
+        const auto m2 = rig.p->currentMod();
+        if (!m1.routes.empty() && !m2.routes.empty() && !(m1.routes[0] == m2.routes[0]) && rig.p->canUndo()) {
+          rig.p->undo();
+          rig.settle(4);
+          const auto m3 = rig.p->currentMod();
+          undoAfterFlip = !m3.routes.empty() && m3.routes[0] == m1.routes[0];
+          rig.p->redo();
+          rig.settle(4);
+        }
+        pe->selectAll();
+        pe->grabKeyboardFocus();
+        rig.settle(2);
+        if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) {
+          const juce::File d(juce::String::fromUTF8(dir));
+          savePng(d.getChildFile("e08-route-curve-1440x900.png"), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+          savePng(d.getChildFile("e08-curve-editor-x3.png"), pe->createComponentSnapshot(pe->getLocalBounds(), true, 3.0f));
+        }
+        juce::ignoreUnused(before);
+      }
+    }
+    tk::info("E-08, releve : retournement d'une courbe de route dans MODULATION, Undo %s", undoAfterFlip ? "effectif (route d'avant retablie)" : "NON effectif");
+    for (const auto& x : rig.p->currentMod().routes) rig.p->modRemove(x.id);
+    rig.settle(4);
+    rig.m->showSpace(0);
+  }
+}

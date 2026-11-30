@@ -658,3 +658,32 @@ choisi par cases à cocher, le rendu est jugé sur le code réel avant clôture.
 | EC31-KB, EC31-ROUTE, ENV-11, PB-02d, BEZEL-ID | inchangés | PASS |
 
 Relevé (pas un critère) : après un retournement dans MODULATION, Undo effectif ou non.
+
+### E-08 — résultats Linux
+
+Code : `ui/CurveEditors.h`, `ui/CurveEditors.cpp` (`PointCurveEditor` : grille, `flip`, `contextMenu`, sélection
+multiple, `moveGroup`). Test : `testR2ECurveSerum`.
+
+| ID | Résultat |
+|---|---|
+| SERUM-GRID | **PASS** : 10 vérifications (unipolaire et bipolaire), 0 écart |
+| SERUM-FLIP | **PASS** : 10 vérifications, 0 écart |
+| SERUM-MULTI | **PASS** : 20 vérifications, 0 écart |
+| EC31-KB, EC31-ROUTE, ENV-11, PB-02d, BEZEL-ID, M1-APPLY | PASS, inchangés |
+
+Relevé : après un retournement d'une courbe de route dans MODULATION, Undo effectif (route d'avant rétablie).
+Barrière Linux PASS (205 critères, seul échec AUT-02 connu). Captures : `e08/linux/`.
+
+Déclaré :
+
+- Les essais portent sur le composant (événements remis directement), pas sur la souris ni le clavier physiques. Le
+  menu du clic droit n'est pas ouvert par le test : son contenu et les fonctions qu'il appelle sont vérifiés, pas son
+  affichage (recette du propriétaire).
+- Alt + glisser : si aucune ligne de grille ne se trouve entre les deux voisins du point, la butée habituelle
+  s'applique et le point n'est pas sur la grille en x (cas non couvert par le critère, comportement choisi).
+- En glisser de groupe avec Alt, c'est le point saisi qui se cale ; les autres gardent leur écart avec lui.
+- Touches ajoutées au-delà des décisions cochées : Échap vide la sélection ; avec plusieurs points sélectionnés, Haut /
+  Bas les déplacent tous et Cmd / Ctrl + Gauche / Droite aussi (même logique que pour un point).
+- Une vérification du test était trop faible à la première écriture (elle ne pouvait pas échouer) ; resserrée avant
+  l'envoi, résultat inchangé.
+- Courbe des LFO : hors de l'historique comme avant (EC-43, non mesuré de nouveau ici).

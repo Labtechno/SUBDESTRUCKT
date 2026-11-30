@@ -389,3 +389,6 @@ wrapper SERUM-RESET
 wrapper SERUM-FLAT
 wrapper HUD-KEYS
 wrapper HUD-TITLE
+wrapper SERUM-GRID
+wrapper SERUM-FLIP
+wrapper SERUM-MULTI

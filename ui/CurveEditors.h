@@ -70,9 +70,23 @@ class PointCurveEditor : public juce::Component, public juce::SettableTooltipCli
   float pointX(int i) const { return x_[static_cast<size_t>(juce::jlimit(0, n_ - 1, i))]; }
   float pointY(int i) const { return y_[static_cast<size_t>(juce::jlimit(0, n_ - 1, i))]; }
   int numPoints() const { return n_; }
+  // R2-E (E-08) : fonctions reprises de Serum. Tout se fait ici, avant la validation existante (onCommit).
+  static constexpr int kGrid = 8;                      // grille 8 x 8 ; Alt + glisser : point calé sur la grille
+  void flip(bool vertical);                            // retournement haut-bas ou gauche-droite (une validation)
+  void selectAll();
+  void clearMultiSelection();
+  bool pointSelected(int i) const { return multi_[static_cast<size_t>(juce::jlimit(0, 7, i))]; }
+  int selectedCount() const;
+  juce::PopupMenu contextMenu();                       // Flip Vertical, Flip Horizontal, Select All Points
+  juce::Rectangle<float> plotArea() const { return area(); }
 
  private:
   juce::Rectangle<float> area() const { return getLocalBounds().toFloat().reduced(8.0f).withTrimmedTop(14.0f); }
+  std::array<bool, 8> multi_{};                        // sélection multiple (cadre tiré, Cmd / Ctrl + A)
+  bool banding_ = false, moved_ = false;
+  juce::Point<float> bandStart_, bandEnd_, dragStart_;
+  std::array<float, 8> x0_{}, y0_{};                   // positions au début d'un glisser de groupe
+  void moveGroup(float dx, float dy);                  // écart commun, butées communes (ordre des x conservé)
   juce::Point<float> toScreen(float x, float y) const;
   juce::String title_;
   juce::Colour accent_;
