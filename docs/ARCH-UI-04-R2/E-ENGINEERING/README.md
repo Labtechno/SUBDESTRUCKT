@@ -740,3 +740,22 @@ capture macOS. Message d'aide inchangé.
 |---|---|---|
 | GS-01 (campagne) | Campagne macOS **cinq alternances** (`[gc01-campagne]`) sur le commit de la correction | 0 dépassement reproductible sur ENG-2 et ENG-7 ; statut GS-01 publié tel quel. Tout autre dépassement reproductible : analysé et soumis au propriétaire |
 | ENG-EMPTY, barrière | inchangés | PASS |
+
+### E-09 — résultats
+
+Linux (banc `rapide`, `e09/linux/gc01-summary-fix.csv`) : ENG-2 @75 / 100 / 150 = 6,0 / 6,4 / 8,4 ms ; ENG-7 = 6,0 /
+6,1 / 7,7 ms (témoin ENG-3 : 7,6 / 8,9 / 9,8). Barrière PASS (205 critères), ENG-EMPTY PASS.
+
+macOS, **campagne à cinq alternances** (run 68, commit `e639970`, `e09/macos/gc01-campagne.txt`) :
+
+| Statut | Résultat |
+|---|---|
+| GS-01 | NON CONCLUANT, **0 dépassement reproductible** (5 à 4 aux runs 63 à 67). ENG-2 et ENG-7 : seuls ENG-7@75 (médian 1,28) et ENG-2@150 (1,20) restent non concluants. **Critère de E-09 tenu** |
+| GS-06 | NON CONCLUANT, 0 dépassement reproductible |
+| GS-05 (mémoire) | médian 1,19, garanti 1,15, extrême 1,27 (seuil 1,25) : non concluant par la valeur extrême seule ; EC-44 inchangé |
+| GS-02, GS-03 | PASS |
+
+Relevé, non traité ici : séries non concluantes à médian ≥ 1,4 sur ENG-0, ENG-8 (réserve DB2-14) et **ENG-1** (CROSS
+NETWORK, hors réserve : médian 1,53 à 75 %, garanti 1,19). Le fichier `gc01-verdicts.txt` (règle v3 de la pire série)
+affiche ECHEC sur ENG-1@75 ; la règle de la campagne (dépassements reproductibles) fait foi (PERF-FINAL).
+Barrière macOS PASS. Rendu du cadre (contour seul) : captures `e09/macos/`, soumis au propriétaire.
