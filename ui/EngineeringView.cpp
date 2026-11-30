@@ -100,7 +100,7 @@ class NetCell : public juce::Component {
   }
   void resized() override {
     auto r = getLocalBounds();
-    toggle_.setBounds(r.removeFromBottom(24).reduced(2, 0));  // R2-E (E-04) : 24 px, hauteur du rendu R1
+    toggle_.setBounds(r.removeFromBottom(24).reduced(1, 0));  // R2-E (E-04) : 24 px, hauteur du rendu R1
     r.removeFromBottom(22);
     depth_.setBounds(r);
   }

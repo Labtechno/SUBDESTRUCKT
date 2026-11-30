@@ -393,3 +393,10 @@ Barrière Linux PASS (195 critères, seul échec AUT-02 connu). Pièces : `e04/l
 - Rangée de sauvegarde de PRESETS / STATE : le bouton SAVE a une largeur garantie, les deux champs se partagent le reste.
 - Inspector ancré : DEFAULT élargi de 4 px, ENTER réduit de 2 px.
 - Aucun libellé changé, aucun dénominateur de couverture changé.
+
+### E-04 (première partie) — macOS, premier passage en échec du critère (run 61, commit `f15e864`)
+
+Barrière PASS, ENG-VS, ENG-LAY, INS-FORM, INS-BAND, WS-I07 PASS, mais **critère COV-R1 de E-04 non tenu sur macOS** :
+ActionCell 3 444 sur 4 104. Les 660 boutons de route restent hors R1 : libellé 43,6 px pour une zone de 43,0 px
+(sous Linux le libellé mesure 42,9 px : la mesure Linux ne prédisait pas macOS à 0,7 px près). Correction : marge
+latérale du bouton de route ramenée de 2 à 1 px (zone de 45 px). Nouveau passage macOS requis.
