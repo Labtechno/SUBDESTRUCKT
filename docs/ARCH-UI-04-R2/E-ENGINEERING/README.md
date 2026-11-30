@@ -583,3 +583,8 @@ Barrière PASS (201 critères, seul échec AUT-02 connu). HUD-KEYS PASS : 360 af
 relevé : 12 valeurs coupées (par exemple « never obser… » sur la ligne TRANSPORT de l'afficheur étroit). Captures :
 `e07/macos/` (dont un agrandissement). EC-46 (titre de la monture) visible sur la même capture, non traité.
 Rendu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
+
+### E-07 — validation du propriétaire (2026-11-30, cases à cocher, sur capture macOS agrandie du run 65)
+
+Libellés entiers, une valeur en points de suspension sur le bloc étroit montrée et acceptée : **« Oui, je valide »**.
+**E-07 clos, EC-45 clos.** Titre coupé de la monture (EC-46) : **« Oui, maintenant »** → étape E-07b.
