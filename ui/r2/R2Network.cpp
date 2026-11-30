@@ -202,8 +202,9 @@ Scene fmScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& 
   s.style = LinkStyle::Organic;
   s.area = area;
   s.fade = v.fade;
-  s.showAvailable = v.showAvailable;
+  s.showAvailable = v.showAvailable || v.stateFilter == 2;  // INACTIVE : les emplacements libres sont l'objet du filtre
   s.focusLink = v.focusRoute;
+  s.focusSlot = v.focusSlot;
   const P c = area.getCentre();
   const float R = std::min(area.getWidth(), area.getHeight()) * 0.33f;
   const float rn = juce::jlimit(22.0f, 34.0f, R * 0.17f);
@@ -235,6 +236,8 @@ Scene fmScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& 
       if (x.src == info.src && x.dst == info.dst) r = &x;
     const juce::String a = nodeName(info.src), b = nodeName(portNode(info.dst));
     if (f.isNotEmpty() && !(a + " " + b).toLowerCase().contains(f)) continue;
+    // filtre d'état (F-03, NN-11 ; états du spec §2) : ACTIVE = présentes, INACTIVE = emplacements libres, D (T2) = retardées
+    if ((v.stateFilter == 1 && r == nullptr) || (v.stateFilter == 2 && r != nullptr) || (v.stateFilter == 3 && (r == nullptr || r->cls != CausalClass::Delayed))) continue;
     Link l;
     l.from = info.src - 1;
     l.to = portNode(info.dst) - 1;
@@ -1001,18 +1004,17 @@ void paintScene(juce::Graphics& g, const Scene& s, Layer layer) {
     }
   const bool focusOn = s.focusNode >= 0;
   auto alphaOf = [&](const Link& l) { return (!focusOn || l.touchesFocus) ? 1.0f : s.fade; };
-  const Link* sel = nullptr;
-  for (const auto& l : s.links)
-    if (s.focusLink != 0 && l.id == s.focusLink) sel = &l;
+  const int selIndex = selectedLink(s);
+  const Link* sel = selIndex >= 0 ? &s.links[static_cast<size_t>(selIndex)] : nullptr;
   if (all || layer == Layer::Links) {
-    // liaisons fantômes : SHOW AVAILABLE, ou celles du nœud au focus (NN-27)
+    // liaisons fantômes : SHOW AVAILABLE, celles du nœud au focus, la liaison sélectionnée (NN-27) ; hors focus : estompées
     std::vector<juce::Rectangle<float>> taken;
     for (const auto& l : s.links)
-      if (l.ghost && (s.showAvailable || l.touchesFocus)) paintLink(g, s, l, 1.0f, false, taken);
+      if (l.ghost && linkDrawn(s, l)) paintLink(g, s, l, alphaOf(l), false, taken);
     // liaisons hors focus, puis celles du focus, puis la liaison sélectionnée
     for (int pass = 0; pass < 2; ++pass)
       for (const auto& l : s.links) {
-        if (l.ghost || (s.focusLink != 0 && l.id == s.focusLink)) continue;
+        if (l.ghost || &l == sel) continue;
         const bool front = !focusOn || l.touchesFocus;
         if ((pass == 0) == front) continue;
         paintLink(g, s, l, alphaOf(l), false, taken);
@@ -1022,22 +1024,96 @@ void paintScene(juce::Graphics& g, const Scene& s, Layer layer) {
   if (!all && layer != Layer::Nodes) return;
   // nœuds
   for (size_t k = 0; k < s.nodes.size(); ++k) paintNode(g, s.nodes[k], static_cast<int>(k) == s.focusNode);
-  // libellé de la liaison sélectionnée (NN-14 : au focus seulement)
-  if (sel != nullptr) {
-    const Trace tr = traceOf(s, *sel);
+  // libellés de liaison (NN-14) : liaison sélectionnée (focus) et liaison survolée seulement
+  auto chipOf = [&](const Link& l) {
+    const Trace tr = traceOf(s, l);
     const P m = tr.path.getPointAlongPath(tr.path.getLength() * 0.5f);
     const auto f = valueFont(11.0f);
-    const float tw = draw::textWidth(f, sel->text) + 16.0f;
+    const float tw = draw::textWidth(f, l.text) + 16.0f;
     juce::Rectangle<float> chip(m.x - tw * 0.5f, m.y - 26.0f, tw, 20.0f);
     chip = chip.constrainedWithin(s.area.reduced(4.0f));
     g.setColour(t::carbon.withAlpha(0.94f));
     g.fillRoundedRectangle(chip, 4.0f);
-    g.setColour(sel->colour);
+    g.setColour(l.ghost ? t::textMute : l.colour);
     g.drawRoundedRectangle(chip.reduced(0.5f), 4.0f, 1.0f);
     g.setColour(t::text);
     g.setFont(f);
-    g.drawText(sel->text, chip, juce::Justification::centred, false);
+    g.drawText(l.text, chip, juce::Justification::centred, false);
+  };
+  if (s.hoverLink >= 0 && s.hoverLink < static_cast<int>(s.links.size()) && s.hoverLink != selIndex && linkDrawn(s, s.links[static_cast<size_t>(s.hoverLink)]))
+    chipOf(s.links[static_cast<size_t>(s.hoverLink)]);
+  if (sel != nullptr) chipOf(*sel);
+}
+
+// ============================================================================ lecture (F-03)
+bool linkDrawn(const Scene& s, const Link& l) {
+  if (!l.ghost) return true;
+  return s.showAvailable || l.touchesFocus || (s.focusSlot >= 0 && l.slot == s.focusSlot);
+}
+
+int selectedLink(const Scene& s) {
+  for (size_t k = 0; k < s.links.size(); ++k) {
+    const auto& l = s.links[k];
+    if (s.focusSlot >= 0 ? l.slot == s.focusSlot : (s.focusLink != 0 && l.id == s.focusLink)) return static_cast<int>(k);
   }
+  return -1;
+}
+
+float linkOpacity(const Scene& s, int index) {
+  if (index < 0 || index >= static_cast<int>(s.links.size())) return 0.0f;
+  if (index == selectedLink(s)) return 1.0f;
+  return (s.focusNode < 0 || s.links[static_cast<size_t>(index)].touchesFocus) ? 1.0f : s.fade;
+}
+
+int labelChips(const Scene& s) {
+  const int sel = selectedLink(s);
+  int n = sel >= 0 ? 1 : 0;
+  if (s.hoverLink >= 0 && s.hoverLink < static_cast<int>(s.links.size()) && s.hoverLink != sel && linkDrawn(s, s.links[static_cast<size_t>(s.hoverLink)])) ++n;
+  return n;
+}
+
+int hitNode(const Scene& s, juce::Point<float> p) {
+  int hit = -1;
+  for (size_t k = 0; k < s.nodes.size(); ++k) {
+    const auto& n = s.nodes[k];
+    const bool in = n.shape == Node::Shape::Operator ? p.getDistanceFrom(n.box.getCentre()) <= n.box.getWidth() * 0.5f + 3.0f : n.box.contains(p);
+    if (in) hit = static_cast<int>(k);
+  }
+  return hit;
+}
+
+int hitLink(const Scene& s, juce::Point<float> p, float tolerance) {
+  int best = -1;
+  float bestD = tolerance;
+  for (size_t k = 0; k < s.links.size(); ++k) {
+    const auto& l = s.links[k];
+    if (!linkDrawn(s, l) || l.from < 0 || l.to < 0) continue;
+    const Trace tr = traceOf(s, l);
+    juce::Point<float> np;
+    tr.path.getNearestPoint(p, np);
+    const float d = p.getDistanceFrom(np);
+    if (d <= bestD) {
+      bestD = d;
+      best = static_cast<int>(k);
+    }
+  }
+  return best;
+}
+
+juce::Point<float> linkPoint(const Scene& s, int index, float t) {
+  if (index < 0 || index >= static_cast<int>(s.links.size())) return {};
+  const Trace tr = traceOf(s, s.links[static_cast<size_t>(index)]);
+  return tr.path.getPointAlongPath(tr.path.getLength() * juce::jlimit(0.0f, 1.0f, t));
+}
+
+std::vector<int> nodeLinkOrder(const Scene& s, int node) {
+  std::vector<int> out;
+  for (size_t k = 0; k < s.links.size(); ++k) {
+    const auto& l = s.links[k];
+    if ((l.from == node || l.to == node) && linkDrawn(s, l)) out.push_back(static_cast<int>(k));
+  }
+  std::stable_sort(out.begin(), out.end(), [&](int a, int b) { return s.links[static_cast<size_t>(a)].slot < s.links[static_cast<size_t>(b)].slot; });
+  return out;
 }
 
 }  // namespace sbd::r2::net

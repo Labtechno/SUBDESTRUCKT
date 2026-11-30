@@ -74,6 +74,8 @@ struct Scene {
   std::vector<Fan> fans;
   int focusNode = -1;           // indice de nœud au focus (-1 : aucun)
   std::uint32_t focusLink = 0;  // identité de la liaison sélectionnée (0 : aucune)
+  int focusSlot = -1;           // FM et CROSS (F-03) : emplacement sélectionné, route présente ou liaison fantôme (-1 : aucun)
+  int hoverLink = -1;           // F-03 : indice de la liaison survolée (libellé au survol, NN-14) ; -1 : aucune
   float fade = 0.25f;           // NN-12 (seuil candidat)
   bool showAvailable = false;   // SHOW AVAILABLE (NN-27)
   int visibleLinks = 0;         // liaisons visibles avant regroupement
@@ -99,6 +101,8 @@ struct ViewState {
   int focusKey = -1;            // nœud au focus, par identité stable (FM : 1..4 ; CROSS : nœud ou port ; matrice : source)
   int focusDomain = -1;         // matrice : domaine au focus
   std::uint32_t focusRoute = 0; // liaison sélectionnée
+  int focusSlot = -1;           // FM et CROSS (F-03) : emplacement sélectionné (présent ou fantôme)
+  int stateFilter = 0;          // F-03 (NN-11, états du spec §2) : 0 ALL, 1 ACTIVE (présentes), 2 INACTIVE (emplacements libres), 3 D (T2)
   bool showAvailable = false;
   LinkStyle style = LinkStyle::Organic;
   float fade = 0.25f;
@@ -142,5 +146,15 @@ struct LabelBox {
   float size = 0.0f;
 };
 std::vector<LabelBox> nodeLabels(const Scene& s);
+
+// ---- F-03 (production) : lecture de la scène par la vue interactive et par les tests (aucun dessin)
+bool linkDrawn(const Scene& s, const Link& l);                       // liaison dessinée (fantômes : SHOW AVAILABLE, focus, sélection)
+int selectedLink(const Scene& s);                                     // indice de la liaison sélectionnée (-1 : aucune)
+float linkOpacity(const Scene& s, int index);                         // facteur d'estompage appliqué (NN-12) : 1 ou s.fade
+int labelChips(const Scene& s);                                       // pastilles de libellé de liaison dessinées (NN-14)
+int hitNode(const Scene& s, juce::Point<float> p);                    // nœud sous le point (-1 : aucun)
+int hitLink(const Scene& s, juce::Point<float> p, float tolerance);   // liaison dessinée la plus proche à moins de `tolerance` px
+juce::Point<float> linkPoint(const Scene& s, int index, float t);     // point du tracé (t de 0 à 1, longueur)
+std::vector<int> nodeLinkOrder(const Scene& s, int node);              // liaisons dessinées qui touchent le nœud, par emplacement
 
 }  // namespace sbd::r2::net

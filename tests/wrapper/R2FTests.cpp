@@ -930,12 +930,14 @@ namespace net = sbd::r2::net;
 juce::String utf8(const char* s) { return juce::String::fromUTF8(s); }  // littéraux UTF-8 (puces, flèches)
 
 // Zone de contenu de l'outil d'ENGINEERING ouvert (sous les rangées d'onglets), partie visible, coordonnées de l'éditeur.
+// R2-F (F-03a, précision déclarée) : seules les deux rangées de navigation comptent (eng.groups, eng.tools), pas la barre
+// de l'outil FM NETWORK de production : les planches gardent la zone de F-02.
 juce::Rectangle<int> toolContentArea(MainEditor& m) {
   auto* v = m.currentView();
   if (v == nullptr) return {};
   int top = 0;
   for (auto* ch : v->getChildren())
-    if (ch->isVisible() && dynamic_cast<TabStrip*>(ch) != nullptr) top = std::max(top, ch->getBottom());
+    if (ch->isVisible() && dynamic_cast<TabStrip*>(ch) != nullptr && (ch->getComponentID() == "eng.groups" || ch->getComponentID() == "eng.tools")) top = std::max(top, ch->getBottom());
   const auto r = m.getLocalArea(v, v->getLocalBounds().withTrimmedTop(top + 6));
   const auto vis = m.getLocalArea(&m.viewport(), m.viewport().getLocalBounds());
   return r.getIntersection(vis).reduced(8, 0).withTrimmedBottom(6);

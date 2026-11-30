@@ -41,6 +41,13 @@ using SelectFn = std::function<void(ParamId)>;
 class BoundControl;
 
 // Contexte partagé par toutes les vues de l'éditeur (un par éditeur ; jamais de source de vérité DSP).
+// R2-F (F-03, NN-25 en réserve acceptée) : temps de dessin mesuré par une vue réseau NEURAL, affiché par DIAGNOSTICS.
+struct NetPaintStats {
+  double lastMs = 0.0, sumMs = 0.0, maxMs = 0.0;
+  int frames = 0;
+  float scale = 1.0f;  // échelle physique du dernier dessin (2 sur écran Retina)
+};
+
 struct UiContext {
   SubdestrucktProcessor& proc;
   SelectFn select;
@@ -54,6 +61,10 @@ struct UiContext {
   ModMatrixState mod;            // configuration publiée de la matrice (copie rafraîchie à 10 Hz par l'éditeur, fil message)
   std::uint64_t modRevision = 0;  // incrémenté à chaque changement de `mod` (marques de routes des NEXUS)
   TelemetryWatch watch;           // B2-06 : disponibilité des mesures (lue une fois par tick de l'éditeur)
+  // R2-F (NN-23) : vue choisie par outil réseau (0 FM, 1 CROSS, 2 MODULATION ; 0 NEURAL, 1 TABLE). État d'interface de
+  // l'éditeur, comme le zoom et l'espace : jamais dans le preset ni dans le projet ; un éditeur neuf ouvre NEURAL.
+  std::array<int, 3> netView{};
+  std::array<NetPaintStats, 3> netPaint{};  // R2-F : coût de dessin des vues NEURAL (DIAGNOSTICS)
 };
 
 // ---------------------------------------------------------------- utilitaires du registre

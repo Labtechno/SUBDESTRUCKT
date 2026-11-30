@@ -1,0 +1,10 @@
+famille;avant;apres;justification;reference;note
+NEXUS;2856;2864;F-03a : FM NETWORK a deux sous-contextes (NEURAL, TABLE), soit un contexte de plus par configuration (12) ; l'Inspector y est visible dans 8 configurations sur 12 (+8, commande wt.x). Les 16 NEXUS Micro « DEPTH » de l'ancienne grille passent dans la vue TABLE (même nombre, mêmes paramètres, même gabarit);E-COVERAGE-DENOMINATORS.csv (clôture R2-E);
+PLASMA;24;24;;E-COVERAGE-DENOMINATORS.csv (clôture R2-E);
+NEURAL CELL;484;496;F-03a : un contexte de plus par configuration (sous-contexte TABLE de FM NETWORK) : DRONE de la barre, +12;E-COVERAGE-DENOMINATORS.csv (clôture R2-E);
+ActionCell;4104;4260;F-03a : un contexte de plus par configuration : sept touches de la barre (+84) et six touches de l'Inspector visibles dans 8 configurations (+48) ; FM NETWORK : les 16 touches + / − route de l'ancienne grille (−192) sont remplacées par SHOW AVAILABLE (NEURAL et TABLE, +24) et les 16 touches de rangée de la vue TABLE (+192);E-COVERAGE-DENOMINATORS.csv (clôture R2-E);
+PANIC;276;288;F-03a : un contexte de plus par configuration (sous-contexte TABLE de FM NETWORK), +12;E-COVERAGE-DENOMINATORS.csv (clôture R2-E);
+SYNAPTIC TRACK;816;816;;E-COVERAGE-DENOMINATORS.csv (clôture R2-E);
+Onglets;976;1060;F-03a : un contexte de plus par configuration : onglets des espaces, des groupes et des outils (+36) ; FM NETWORK : bascule NEURAL / TABLE et filtre d'état ALL / ACTIVE / INACTIVE / D (T2), dans les deux sous-contextes (+48);E-COVERAGE-DENOMINATORS.csv (clôture R2-E);
+Cybernetic HUD;720;756;F-03a : un contexte de plus par configuration : afficheurs de la barre, crête et état d'autonomie (+24) ; FM NETWORK : le graphe NetworkView à cadre plat quitte l'outil (−12, il reste dans le moniteur de PERFORMANCE), la vue NEURAL et la carte de focus, montures plates DB2-12 B, entrent dans le sous-contexte NEURAL (+24);E-COVERAGE-DENOMINATORS.csv (clôture R2-E);
+VALUE FIELD;36;36;;E-COVERAGE-DENOMINATORS.csv (clôture R2-E);

@@ -5,6 +5,7 @@
 #include "BuildInfo.h"
 #include "Views.h"
 #include "ui/EngineText.h"
+#include "ui/NeuralViews.h"
 #include "ui/r2/Labels.h"
 
 namespace sbd::ui {
@@ -674,10 +675,9 @@ class EngineeringView : public SpaceView {
       : SpaceView(c),
         groups_(tok::cross),
         tabs_(tok::cross),
-        fmGrid_(c, {kNodeOP1, kNodeOP2, kNodeOP3, kNodeOP4}, {kNodeOP1, kNodeOP2, kNodeOP3, kNodeOP4}, true),
         crossFwd_(c, {kNodeWT}, {kNodeOP1, kNodeOP2, kNodeOP3, kNodeOP4}, false),
         crossRev_(c, {kNodeOP1, kNodeOP2, kNodeOP3, kNodeOP4, kNodeBUS}, revPorts(), false),
-        net_(c.proc),
+        fmTool_(c, NetworkTool::Kind::Fm),
         modPage_(c),
         waveEd_(c),
         voice_(c, Density::S),
@@ -719,11 +719,11 @@ class EngineeringView : public SpaceView {
       if (topo_.getSelectedId() > 0) ctx_.proc.applyFmTopology(topo_.getSelectedId() - 1);
       topo_.setSelectedId(0, juce::dontSendNotification);
     };
+    fmTool_.setBarExtra(&topo_, 230);  // R2-F (F-03a) : posée dans la barre de FM NETWORK (commande et textes inchangés)
     styled(netInfo_, 10.0f, false, tok::textDim);
     netInfo_.setText(juce::String::fromUTF8("Sticky B-T2 causal class (read-only): I = Immediate, D = Delayed (T2). Add/remove = committed transaction outside RT (Undo). "
                                             "A depth without a route is kept, with no effect."),
                      juce::dontSendNotification);
-    fmVp_.setViewedComponent(&fmGrid_, false);
     crossContent_.addAndMakeVisible(crossFwd_);
     crossContent_.addAndMakeVisible(crossRev_);
     crossVp_.setViewedComponent(&crossContent_, false);
@@ -814,7 +814,6 @@ class EngineeringView : public SpaceView {
     addChildComponent(learnEmpty_);
     // DB2-12 option B (clause A-4 : hausse mémoire attribuée aux grandes montures, run 17) : cadre 0.4.1 plat des panneaux
     // pleine page ENG-0 (réseau) et ENG-8 (diagnostics), jusqu'à R2-E ; ENG-3 : WaveEditor::paint
-    net_.setFlatMount(true);
     diagHud_.setFlatMount(true);
     // diagnostics, captures
     styled(diag_, 10.5f);
@@ -835,7 +834,7 @@ class EngineeringView : public SpaceView {
       capClear_[k] = std::make_unique<ActionCell>(clear + " " + sn[k], tok::text);
       capClear_[k]->onClick = [this, k] { ctx_.proc.clearCapture(k); };
     }
-    std::vector<juce::Component*> all{&topo_, &netInfo_, &fmVp_, &net_, &crossVp_, &modPage_, &waveEd_, &cycle_, &import_, &export_, &banks_, &voice_, &presets_, &load_, &fav_,
+    std::vector<juce::Component*> all{&fmTool_, &netInfo_, &crossVp_, &modPage_, &waveEd_, &cycle_, &import_, &export_, &banks_, &voice_, &presets_, &load_, &fav_,
                                       &saveName_, &saveTags_, &save_, &restore_, &state_, &profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_,
                                       &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_, &learnSel_, &learnCancel_, &learnInfo_, &learnVp_, &diag_, &diagHud_, &caps_, &capNow_};
     for (auto& f : fam_) all.push_back(&f);
@@ -863,7 +862,6 @@ class EngineeringView : public SpaceView {
   }
   int currentTab() const override { return tab_; }
   // table fixe groupe -> outils (R2-WORKSPACE-SPEC §4.1) ; jamais modifiée à l'exécution (WS-E07)
-  static constexpr int kNetMinW = 240, kNetStackH = 220;
   static constexpr int kGroupOf[10] = {0, 0, 1, 2, 3, 3, 4, 1, 4, 3};
   static const std::vector<int>& groupTools(int g) {
     static const std::vector<int> t[5] = {{0, 1}, {2, 7}, {3}, {4, 5, 9}, {6, 8}};
@@ -883,7 +881,7 @@ class EngineeringView : public SpaceView {
     const int head = 2 * tok::gap + strips * tok::tabH + tok::gap;
     const bool narrow = w < 900;
     int body = 300 - head;
-    if (tab_ == 0 && w - (fmGrid_.preferred().x + 12) < kNetMinW) body = 52 + 200 + kNetStackH;  // grille (200 au moins) au-dessus du graphe
+    if (tab_ == 0) body = std::max(body, fmTool_.minimumHeight(w));  // R2-F (F-03a) : barre, vue (260 au moins), aide clavier
     if (tab_ == 3) {  // BANK LAB : rangée de banque, éditeur (info, rangée, zone de dessin 150, rangées du bas), liste des banques
       const int ew = narrow ? w - 4 : w * 58 / 100 - 4;
       body = 32 * flowRows(w, {130, 150, 150}) + 4 + 18 + 30 * flowRows(ew, {260, 150, 100}) + 150 + 32 * (flowRows(ew, {150, 90, 150, 150, 108}) + flowRows(ew, {180, 140, 220, 90})) +
@@ -896,9 +894,17 @@ class EngineeringView : public SpaceView {
     }
     return std::max(300, head + body);
   }
+  // R2-F (F-03a, NN-20, NN-23) : NEURAL et TABLE sont les sous-contextes 0 et 1 de FM NETWORK (noms du référentiel)
+  int numSubContexts(int tab) const override { return tab == 0 ? 2 : 1; }
+  juce::String subContextName(int tab, int sub) const override {
+    if (tab != 0) return {};
+    return sub == 0 ? nomenclatureText("eng.view.neural", nomen::kTitle, "NEURAL") : nomenclatureText("eng.view.table", nomen::kTitle, "TABLE");
+  }
   void showSubContext(int tab, int sub) override {
+    if (tab == 0) fmTool_.setView(sub);
     if (tab == 5 && sub == 1) saveName_.grabKeyboardFocus();  // WS-E03 : SAVE… place le focus sur le champ de nom
   }
+  NetworkTool& fmTool() { return fmTool_; }
   void showTab(int k) override {
     tab_ = juce::jlimit(0, 9, k);
     const int g = kGroupOf[tab_];
@@ -915,9 +921,9 @@ class EngineeringView : public SpaceView {
     auto vis = [](std::initializer_list<juce::Component*> l, bool v) {
       for (auto* x : l) x->setVisible(v);
     };
-    vis({&topo_, &netInfo_, &fmVp_, &net_}, tab_ == 0);
+    vis({&fmTool_}, tab_ == 0);
     vis({&crossVp_}, tab_ == 1);
-    netInfo_.setVisible(tab_ == 0 || tab_ == 1);
+    netInfo_.setVisible(tab_ == 1);
     vis({&modPage_}, tab_ == 2);
     vis({&waveEd_, &cycle_, &import_, &export_, &banks_}, tab_ == 3);
     vis({&voice_}, tab_ == 4);
@@ -963,15 +969,11 @@ class EngineeringView : public SpaceView {
     return o;
   }
   void tick() override {
-    if (tab_ == 0 || tab_ == 1) {
+    if (tab_ == 0) fmTool_.tick();
+    if (tab_ == 1) {
       const auto routes = ctx_.proc.currentRoutes();
-      if (tab_ == 0) {
-        fmGrid_.refresh(routes);
-        net_.refresh();
-      } else {
-        crossFwd_.refresh(routes);
-        crossRev_.refresh(routes);
-      }
+      crossFwd_.refresh(routes);
+      crossRev_.refresh(routes);
     }
     if (tab_ == 2) modPage_.rebuild(false);
     if (tab_ == 3) {
@@ -1089,6 +1091,7 @@ class EngineeringView : public SpaceView {
       << juce::String::fromUTF8(")\nCPU load       ");
     if (ctx_.watch.live()) d << juce::String(100.0 * t.cpuLoad.load(), 1) << " % of block (last block, this machine)\n\n";
     else d << cpuNa << "\n\n";
+    d << juce::String::fromUTF8("network view   ") << netPaintText() << "\n\n";  // R2-F (NN-25, réserve acceptée)
     d << juce::String::fromUTF8("SAFETY\nnon-finite     ") << static_cast<int>(t.nonFiniteResets.load()) << "\nguard +30 dBFS " << static_cast<int>(t.outputClampHits.load()) << "\nPM bound       "
       << static_cast<int>(t.pmClampHits.load()) << "\nlimiter        " << static_cast<int>(t.limiterHits.load()) << "\nELP +24 dBFS   " << static_cast<int>(t.elpHits.load())
       << juce::String::fromUTF8("\ndropped events   ") << static_cast<int>(t.droppedEvents.load()) << "\nPanic          " << static_cast<int>(t.panics.load()) << "\n\nmessage: " << engineMessage(ctx_.proc.lastMessage());
@@ -1120,6 +1123,7 @@ class EngineeringView : public SpaceView {
     row("T2 (D)", t2Text);
     row(juce::String::fromUTF8("Host latency"), latText + ")");
     row("CPU", cpu);
+    row(juce::String::fromUTF8("Network view"), netPaintText());  // R2-F (NN-25, réserve acceptée) : coût de dessin mesuré
     counter("Non-finite", static_cast<int>(t.nonFiniteResets.load()));
     counter("Guard +30 dBFS", static_cast<int>(t.outputClampHits.load()));
     counter("PM bound", static_cast<int>(t.pmClampHits.load()));
@@ -1135,6 +1139,18 @@ class EngineeringView : public SpaceView {
     row("Message", engineMessage(ctx_.proc.lastMessage()), 1);
     for (size_t i = ev.size() > 6 ? ev.size() - 6 : 0; i < ev.size(); ++i) row(juce::String::fromUTF8("event"), engineText(ev[i]), 1);
     diagHud_.setData(std::move(h));
+  }
+  // R2-F (F-03, NN-25 en réserve acceptée) : temps de dessin mesuré par les vues NEURAL de cette instance (cible 2 ms)
+  juce::String netPaintText() const {
+    static const char* names[3] = {"FM NEURAL", "CROSS NEURAL", "MODULATION NEURAL"};
+    juce::StringArray parts;
+    for (size_t k = 0; k < 3; ++k) {
+      const auto& s = ctx_.netPaint[k];
+      if (s.frames == 0) continue;
+      parts.add(juce::String(names[k]) + ": last " + juce::String(s.lastMs, 2) + " ms, mean " + juce::String(s.sumMs / s.frames, 2) + " ms, max " + juce::String(s.maxMs, 2) +
+                " ms, " + juce::String(s.frames) + " frames, scale x" + juce::String(s.scale, 1) + " (target 2 ms)");
+    }
+    return parts.isEmpty() ? juce::String::fromUTF8("\xe2\x80\x94 (no network view drawn yet)") : parts.joinIntoString("; ");
   }
   void paint(juce::Graphics& g) override {
     if (tab_ == 7) frameList(g, learnVp_.getBounds().expanded(1));  // E-05 : cadre de la liste des affectations
@@ -1155,28 +1171,7 @@ class EngineeringView : public SpaceView {
     }
     r.removeFromTop(tok::gap);
     const bool narrow = r.getWidth() < 900;
-    {  // FM network
-      auto a = r;
-      if (narrow) {
-        topo_.setBounds(a.removeFromTop(30).removeFromLeft(260).reduced(2));
-        netInfo_.setBounds(a.removeFromTop(22).reduced(6, 0));
-      } else {
-        auto top = a.removeFromTop(30);
-        topo_.setBounds(top.removeFromLeft(260).reduced(2));
-        netInfo_.setBounds(top.reduced(6, 0));
-      }
-      const int gridW = fmGrid_.preferred().x + fmVp_.getScrollBarThickness() + 2;
-      if (a.getWidth() - gridW < kNetMinW) {  // E-04 : le graphe passe sous la grille quand il n'a plus 240 px à côté
-        net_.setBounds(a.removeFromBottom(std::min(kNetStackH, a.getHeight() / 2)));
-      } else {
-        int netW = std::min(420, a.getWidth() / 2);
-        if (a.getWidth() - netW < gridW) netW = a.getWidth() - gridW;
-        net_.setBounds(a.removeFromRight(netW));
-      }
-      fmVp_.setBounds(a);
-      const auto p = fmGrid_.preferred();
-      fmGrid_.setSize(p.x, p.y);
-    }
+    fmTool_.setBounds(r);  // R2-F (F-03a) : FM NETWORK (barre, NEURAL ou TABLE, aide clavier)
     {  // Cross network
       auto a = r;
       a.removeFromTop(30);
@@ -1255,10 +1250,10 @@ class EngineeringView : public SpaceView {
   int toolsWidth_ = 0;                             // plus grande largeur R1 de la rangée d'outils, tous groupes (disposition stable)
   juce::ComboBox topo_;
   juce::Label netInfo_;
-  NetGrid fmGrid_, crossFwd_, crossRev_;
-  juce::Viewport fmVp_, crossVp_;
+  NetGrid crossFwd_, crossRev_;
+  juce::Viewport crossVp_;
   juce::Component crossContent_;
-  NetworkView net_;
+  NetworkTool fmTool_;  // R2-F (F-03a) : remplace la grille de 16 cellules et le graphe (le moniteur de PERFORMANCE garde le sien)
   ModMatrixPage modPage_;
   WaveEditor waveEd_;
   juce::ComboBox cycle_;

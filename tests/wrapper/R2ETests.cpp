@@ -890,6 +890,7 @@ void testR2EWorkbench() {
   {
     rig.configure(1440, 900, true);
     rig.m->showSubTab(2, 0);
+    rig.m->showSubContext(2, 0, 1);  // R2-F (F-03a, migration declaree) : vue TABLE de FM NETWORK, ou sont les commandes liees
     rig.settle(3);
     juce::Component* nexus = nullptr;
     walkE(*rig.m->currentView(), [&](juce::Component& c) {

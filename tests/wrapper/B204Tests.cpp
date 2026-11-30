@@ -46,11 +46,11 @@ bool outOfRegistry(const std::string& family) {
   return family == nomen::kOut || family == nomen::kTitle || family == nomen::kField || family == nomen::kState || family == nomen::kUnit;
 }
 
-// Occurrences P1 sans élément de production à ce stade (rapport §3) : bascule de vue NEURAL / TABLE des réseaux (R2-F).
-// Les cinq groupes de navigation DA-A10 de l'Engineering (eng.group.*) ont leur élément depuis R2-E (E-03) et sont lus
-// dans le référentiel depuis R2-F (F-00b, EC-27) : retirés de cette liste.
+// Occurrences P1 sans élément de production à ce stade (rapport §3). Les cinq groupes de navigation DA-A10 de l'Engineering
+// (eng.group.*) ont leur élément depuis R2-E (E-03) et sont lus dans le référentiel depuis R2-F (F-00b, EC-27) ; la bascule
+// NEURAL / TABLE (eng.view.neural, eng.view.table) a son élément depuis R2-F (F-03a, barre de FM NETWORK) : liste vide.
 const std::set<std::string>& deferredP1() {
-  static const std::set<std::string> s{"eng.view.neural", "eng.view.table"};
+  static const std::set<std::string> s{};
   return s;
 }
 

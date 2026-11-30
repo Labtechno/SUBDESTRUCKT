@@ -36,6 +36,7 @@
 #include "ui/CurveEditors.h"
 #include "ui/MainEditor.h"
 #include "ui/Monitors.h"
+#include "ui/NeuralViews.h"
 #include "ui/Views.h"
 
 using namespace sbd;
@@ -156,6 +157,17 @@ bool classify(ui::MainEditor& m, juce::Component* c, Occ& o) {
     if (!o.r1) o.why = kFlat;
     return true;
   }
+  // R2-F (F-03a, règle de F-03-0) : vue NEURAL et carte de focus de FM NETWORK, montures plates (DB2-12 B, définitif)
+  if (dynamic_cast<ui::NeuralView*>(c) != nullptr || dynamic_cast<ui::RouteFocusCard*>(c) != nullptr) {
+    o.key = dynamic_cast<ui::NeuralView*>(c) != nullptr ? "hud:neural" : "hud:focus-card";
+#ifndef SBD_COV_BEFORE
+    o.r1 = false;
+    o.why = kFlat;
+#else
+    o.r1 = true;
+#endif
+    return true;
+  }
   const auto mountR1 = [&o](const char* key) {  // afficheur ou monture R1 sans repli possible dans le code mesuré
     o.key = key;
     o.r1 = true;
@@ -273,7 +285,8 @@ void testCoverageR1() {
   // republiés dans C-COVERAGE-DENOMINATORS.csv (avant = valeur publiée à la clôture de R2-B2, B2-04-COVERAGE-DENOMINATORS.csv)
   // R2-D (D-04) : republication (avant = valeur publiée à la clôture de R2-C) : colonnes masquées en SOLO
   // R2-E (E-02c) : republication (avant = valeur publiée à la clôture de R2-D) : Inspector en bande basse
-  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/E-ENGINEERING/E-COVERAGE-DENOMINATORS.csv");
+  // R2-F (F-03a) : republication (avant = valeur publiée à la clôture de R2-E) : sous-contextes NEURAL et TABLE de FM NETWORK
+  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/F-NEURAL-NETWORK/F-COVERAGE-DENOMINATORS.csv");
   int denMismatch = 0, denUnjustified = 0, denRows = 0;
   std::string firstDen;
 #ifndef SBD_COV_BEFORE
