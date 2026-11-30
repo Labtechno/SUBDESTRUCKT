@@ -815,3 +815,9 @@ Déclaré :
   « )\nCPU load » enregistré au complément de micro-texte ; le littéral est rétabli à l'identique.
 - Le test lit les données du HUD et le texte accessible, pas les pixels. La couleur jaune de la ligne d'autorisation
   (« warn ») est inchangée dans les deux états, comme avant la correction.
+
+### E-10 — résultats macOS (run 69, commit `46d5199`)
+
+Barrière PASS (207 critères, seul échec AUT-02 connu). DIAG-NOINV (30 vérifications, 0 écart), WS-E06, TEL-INV,
+M1-APPLY : PASS. GC-01 (deux alternances) : GS-01 et GS-06 non concluants, **0 dépassement reproductible** ; GS-05
+dans le seuil. Captures : `e10/macos/` (S0 non préparé, S3 état armé restauré). Soumis au propriétaire.
