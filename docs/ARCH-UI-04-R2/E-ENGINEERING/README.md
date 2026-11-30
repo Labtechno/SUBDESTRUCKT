@@ -454,3 +454,8 @@ Déclaré : premier passage du test en échec sur (c), par erreur du test (le se
 n'était pas appelé après le bloc audio) ; corrigé dans le test, code de production inchangé. Le critère (d) est
 vérifié par le type du composant, pas par un lecteur d'écran (recette VoiceOver du propriétaire). Le message est
 centré dans la zone de liste.
+
+### E-05 — résultats macOS (run 63, commit `82a781c`)
+
+Barrière PASS (196 critères, seul échec AUT-02 connu). ENG-EMPTY, ENG-LAY, ENG-VS, COV-R1 : PASS, mêmes chiffres que
+sous Linux. Captures : `e05/macos/`. Rendu et textes soumis au propriétaire ; aucune validation inscrite avant sa réponse.
