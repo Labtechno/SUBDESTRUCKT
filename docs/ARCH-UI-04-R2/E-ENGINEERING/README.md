@@ -627,3 +627,9 @@ ne sont pas mesurées.
 Barrière PASS (202 critères, seul échec AUT-02 connu). HUD-TITLE PASS (160 afficheurs, 10 titres resserrés, 0 coupé) ;
 HUD-KEYS PASS. Capture agrandie : `e07/macos/e07b-perf-1180x760-agrandi.png` (titre entier, séparé de la pastille).
 Rendu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
+
+### E-07b — validation du propriétaire (2026-11-30, cases à cocher, sur capture macOS agrandie du run 66)
+
+Titre de monture entier et séparé de la pastille : **« Oui, je valide »**. **E-07b clos, EC-46 clos.**
+Suite choisie : **fonctions Serum demandées** (E-08 : grille aimantée, retournement de courbe, déplacement de
+plusieurs points), à cadrer avec maquette avant tout code.
