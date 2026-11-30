@@ -765,3 +765,23 @@ Barrière macOS PASS. Rendu du cadre (contour seul) : captures `e09/macos/`, sou
 Cadre des listes vides en contour seul : **« Oui, je valide »** (remplace le rendu « fond + contour » validé en E-05).
 **E-09 clos.** Restent pour la clôture du lot : WS-E06 (DIAGNOSTICS), séries ENG-1 non concluantes (relevé),
 36 afficheurs à cadre plat (DB2-12 B), décision du propriétaire.
+
+## E-10 — DIAGNOSTICS sans valeur inventée (WS-E06, INV-11)
+
+### Protocole et critères (enregistrés le 2026-11-30, avant mesure et avant toute modification)
+
+Lecture du code (`EngineeringView::refreshDiag`) : les lignes viennent de la télémétrie du moteur. Une partie est écrite
+par `prepare()` (fréquences, K, T2, latence de décimation), une autre à chaque fin de bloc audio (autorisation, source,
+verrou Panic, transport, compteurs). **Avant `prepare()` ou avant le premier bloc, la télémétrie contient ses valeurs
+initiales** (K = 1, T2 = 0, autorisation accordée, source 1), qui ne sont pas des mesures. Les fréquences et la charge
+CPU sont déjà traitées (INT-10). Hypothèses à vérifier : K, T2 et la latence de décimation s'affichent en chiffres avant
+préparation ; l'autorisation affichée peut contredire l'état du moteur (`autonomyAuthorized()`, celui de la barre)
+tant qu'aucun bloc n'a été publié.
+
+| ID | Mesure (HUD Diagnostic et texte accessible, mêmes règles) | Critère |
+|---|---|---|
+| DIAG-NOINV | Scénarios : S0 éditeur ouvert, processeur **non préparé** ; S1 préparé, aucun bloc ; S2 préparé, 20 blocs traités ; S3 état restauré portant un armement (autorisation retirée par la restauration), aucun bloc ; S4 = S3 puis 20 blocs. Pour chaque scénario, lignes Fs, K, T2, latence, CPU, autorisation, source, transport, compteurs, journal TA | (a) sans préparation : aucune valeur chiffrée issue de `prepare()` (Fs, K, T2, décimation) ; marque « not prepared » ; (b) la ligne d'autorisation (accordée / retirée) égale `autonomyAuthorized()` dans les cinq scénarios ; (c) avant le premier bloc publié, la source et le verrou Panic portent la marque « no audio block processed » ; (d) après des blocs (S2, S4) : valeurs chiffrées présentes, Fs égale à la fréquence de préparation, latence égale à `getLatencySamples()` ; (e) le texte accessible suit (a) à (c) |
+| WS-E06 (présence) | Lignes affichées | Autorisation, transport, compteurs de sûreté (non-finite, garde +30 dBFS, borne PM, limiteur, ELP, événements perdus, Panic) et journal TA présents dans les cinq scénarios |
+
+Étape 1 : mesure « avant ». Étape 2 : correction dans `ui/` seulement (marques existantes, validées : « not prepared »,
+`kTelNoBlock` « no audio block processed »), même mesure.
