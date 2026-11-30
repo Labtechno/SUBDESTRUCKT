@@ -576,3 +576,10 @@ Déclaré :
 - **Nouveau constat, non traité ici (EC-46)** : sur ce même afficheur étroit, le titre « AUTONOMOUS STATES » de la
   monture est coupé (« AUTONOMOUS STATE ») et touche la pastille de nature des données. Lu sur la capture
   `e07-perf-1180x760.png` ; non mesuré par HUD-KEYS (qui ne mesure que les lignes).
+
+### E-07 — résultats macOS (run 65, commit `5040939`)
+
+Barrière PASS (201 critères, seul échec AUT-02 connu). HUD-KEYS PASS : 360 afficheurs, 1 524 lignes, clés coupées 0 ;
+relevé : 12 valeurs coupées (par exemple « never obser… » sur la ligne TRANSPORT de l'afficheur étroit). Captures :
+`e07/macos/` (dont un agrandissement). EC-46 (titre de la monture) visible sur la même capture, non traité.
+Rendu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
