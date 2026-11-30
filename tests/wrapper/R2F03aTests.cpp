@@ -59,20 +59,24 @@ void pump(int ms) {
   } while (juce::Time::getMillisecondCounter() - t0 < static_cast<juce::uint32>(ms));
 }
 
-// Saisie dans le filtre texte d'un outil : JUCE notifie onTextChange en différé (message de commande). On attend que
-// l'outil l'ait traitée (son compteur de reconstructions avance), au plus 10 s, au lieu d'un délai fixe de 30 ms : sous
-// ASan, ce délai ne suffisait pas, le contrôle portait sur un filtre pas encore appliqué et la notification arrivait plus
-// tard, dans la fenêtre de repos de FC-PAINT (déclaré, F-03c). Rend faux si la notification n'a pas été traitée.
+// Saisie dans le filtre texte d'un outil : JUCE notifie onTextChange en différé (message de commande, file de messages).
+// Après la saisie, on poste un message témoin et on traite la file jusqu'à lui (au plus 10 s) : la file étant traitée dans
+// l'ordre, la notification de la saisie l'a été avant. On vérifie ensuite que l'outil a reconstruit sa scène. Un délai
+// fixe de 30 ms (avant 9d608e1), puis une attente arrêtée à la première reconstruction (9d608e1, qui pouvait venir d'un
+// autre message en file) laissaient des notifications arriver plus tard, dans la fenêtre de repos de FC-PAINT (déclaré,
+// F-03c). Rend faux si la saisie n'a pas été traitée.
 template <typename Tool>
 bool typeFilter(Tool& tool, juce::TextEditor& field, const juce::String& text) {
   const int r0 = tool.rebuilds();
   field.setText(text, true);
+  auto reached = std::make_shared<bool>(false);
+  juce::MessageManager::callAsync([reached] { *reached = true; });
   const auto t0 = juce::Time::getMillisecondCounter();
-  while (tool.rebuilds() == r0) {
+  while (!*reached) {
     if (juce::Time::getMillisecondCounter() - t0 > 10000u) return false;
     pump(2);
   }
-  return true;
+  return tool.rebuilds() > r0;
 }
 
 juce::MemoryBlock stateOf(SubdestrucktProcessor& p) {
