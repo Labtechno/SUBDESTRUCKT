@@ -539,3 +539,17 @@ Rendu, touches et texte d'aide soumis au propriétaire ; aucune validation inscr
   **« Retourner la courbe »**, **« Déplacer plusieurs points »**. Ce sont des fonctions nouvelles : inscrites comme
   étape **E-08**, à cadrer (protocole, critères, maquette) avant tout code. Rien n'est commencé.
 - Suite choisie : **libellés coupés sur PERFORMANCE** (EC-45), étape E-07.
+
+## E-07 — libellés coupés dans AUTONOMOUS STATES (EC-45)
+
+### Protocole et critère (enregistrés le 2026-11-30, avant toute mesure et toute modification)
+
+Hypothèse à vérifier (lecture du peintre `r1Rows`) : hors lecture compacte, la colonne des clés vaut 40 % de la largeur
+de l'afficheur, quelle que soit la longueur des clés ; sur une plaque étroite la clé est coupée et la valeur commence
+aussitôt après.
+
+| ID | Mesure | Critère |
+|---|---|---|
+| HUD-KEYS | Tous les afficheurs à lignes visibles (états d'autonomie, diagnostic, barre) dans les trois espaces, fenêtres 960 × 640, 1 180 × 760, 1 280 × 700, 1 440 × 900, 1 920 × 1 200 × Inspector ouvert / fermé × zooms 75, 100, 150 % ; état initial puis Drone armé (valeurs plus longues). Pour chaque ligne dessinée : largeur du texte de la clé contre la place que lui laisse la colonne (colonne − 16 px du témoin) ; valeur : largeur du texte contre la place restante (relevé) | Clés coupées : 0. Valeurs coupées : relevé (les points de suspension sont permis pour une valeur), nombre publié |
+
+Étape 1 : mesure de l'état « avant » avec le peintre inchangé (constat). Étape 2 : correction, même mesure.
