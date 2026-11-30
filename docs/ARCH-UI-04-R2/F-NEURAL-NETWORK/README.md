@@ -862,3 +862,45 @@ NET-MOCK, NET-COST et NET-COST-R retirés de la barrière et des sources (les tr
 FA-*, FB-*, FC-* ; résultats conservés dans les preuves des runs 77 à 82). Run macOS : barrière, FC-*, campagne GC-01
 lue, captures pour validation du propriétaire (NEURAL S0, S64 regroupé, S64 avec tiroir et lien sélectionné, TABLE
 S64, 960 × 640, zoom 75 %).
+
+### F-03c — résultats Linux (`f0851fc`, compilation locale ; protocole `4f1a880`)
+
+Le message du commit `f0851fc` cite l'identifiant local du protocole avant publication (`5a6a1e7`) ; le protocole publié
+est `4f1a880` (rebasage sur un commit de preuves du laboratoire ; contenu identique).
+
+Barrière PASS : 244 critères (247 moins les trois critères du prototype retirés), seul AUT-02 (connu) en échec ; INV-01
+vérifié en local ; comparatif du laboratoire compilé. `git diff d2d08ac -- source/` vide ; `plugin/` inchangé.
+
+| ID | Résultat | Mesure |
+|---|---|---|
+| FC-SWITCH | PASS | NEURAL par défaut ; bascules ; aucune écriture ; mémoires des trois outils indépendantes ; TABLE retrouvé ; NEURAL à la réouverture |
+| FC-POS | PASS | Sources par famille à gauche des domaines ; déplacement maximal des nœuds existants 0,00 px (ajout et retrait d'un lien avec le tiroir d'un domaine ouvert, glisser de profondeur, filtres d'état et de texte) ; destination nouvelle en fin de son domaine |
+| FC-KEYS | PASS | Flèches, Tab sur les liens d'une source, Entrée (saisie), Suppr et Undo, Échap × 3, Tab hors de la vue |
+| FC-SYNC | PASS | Trois sens conformes (dont une destination à un seul lien montrée dans l'Inspector depuis ailleurs) |
+| FC-WRITE | PASS | Profondeur au clavier carte / TABLE « matrice : modification » ; LOCK carte / TABLE identiques ; retrait carte / TABLE / Suppr « matrice : retrait » ; états identiques entre les vues |
+| FC-ID | PASS | 64 / 64 (identité `#n` dans la carte et la rangée, StableID de la destination dans la carte et l'Inspector) |
+| FC-COLS | PASS | Colonnes SOURCE → DEST, DEPTH, CURVE, RATE, VIA, STATUS, LOCK ; 64 / 64 rangées avec LOCK lu et écrit et profondeur au clavier |
+| FC-FILTER | PASS | ALL / ACTIVE / INACTIVE / MODULATED et texte : mêmes ensembles en NEURAL et en TABLE, conformes à la définition ; aucune écriture |
+| FC-BUNDLE | PASS | S64 : 64 visibles, regroupés au-delà de 24 (membres + isolés = 64) ; tiroir de la source 2 / 2 liens ; tiroir du domaine : tous ses liens dépliés |
+| FC-LABELS | PASS | Pastilles : repos 0, survol 1, focus 1 ; 0 chevauchement ; plus petit libellé à 75 % : 9,0 px |
+| FC-FADE | PASS | 2 080 / 2 080 liens et faisceaux dessinés conformes (33 sources au focus) |
+| FC-PAINT | PASS | (a) « MODULATION NEURAL: last 2.76 ms … » ; (b) repos : 0 / 0 / 0 ; (c) sources publiées en mouvement : 30 ticks à données changées, 30 repeints demandés, aucun sans changement ; (d) S64 regroupé 4,28 / 8,04 ms (× 1 / × 2), tiroir ouvert 4,83 / 9,04 ms (relevé non jugé) |
+
+Constats, ajustements et réserve (déclarés) :
+
+- **Ordre stable du peintre corrigé** (NN-10) : le tiroir d'un domaine était centré sur son nombre de rangées ; une
+  destination nouvelle décalait les autres de 11 px (FC-POS, première mesure). Le tiroir d'un domaine est désormais ancré
+  en haut et garde la place des destinations retirées ; la liste non regroupée garde aussi ces places.
+- **Réserve NN-10 (matrice, à présenter au propriétaire)** : une destination **nouvelle** se place en fin de son domaine
+  (règle de la spécification) ; dans la liste non regroupée (24 liens visibles ou moins) et dans le tiroir d'une source
+  liée à plusieurs domaines, elle décale d'une rangée les domaines qui suivent. Les retraits ne déplacent rien ; les
+  ajouts vers une destination déjà placée non plus.
+- **Faisceaux de la matrice** : ils regroupent les liens d'une même source vers un même domaine ; avec S64 (64 liens, 33
+  sources), un seul faisceau se forme, les autres paires n'ayant qu'un lien (forme validée en F-02).
+- **Inventaire F-03-0 incomplet** : ROB-ASYNC (F-00) et EC31-KB lisaient aussi la liste de MODULATION ; ils ouvrent la vue
+  TABLE comme les critères inventoriés (critères inchangés).
+
+Migrations (déclarées, règles de F-03-0) : EC31-ROUTE, ENG-EMPTY (message de liste vide de WS-E05), la capture
+`e01-ins`, EC31-KB et ROB-ASYNC ouvrent la vue TABLE ; NET-MOCK, NET-COST et NET-COST-R retirés de la barrière et des
+sources ; dénominateurs de couverture republiés pour les trois outils (avant = clôture de R2-E, COV-R1 PASS) ; inventaire
+de télémétrie complété (`modulated`, `sources` lus par l'outil MODULATION ; TEL-INV PASS).
