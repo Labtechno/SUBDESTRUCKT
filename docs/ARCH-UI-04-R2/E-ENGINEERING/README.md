@@ -523,3 +523,9 @@ Déclaré : les essais portent sur les composants (touches et clics remis direct
 physique ni sur VoiceOver (recette du propriétaire). Sur macOS, Ctrl + clic reste le clic droit (menu) : la convention
 Serum y est Cmd + clic. Une clause du test SERUM-FLAT (hauteur minimale du premier clic) a été retirée avant le premier
 envoi car elle dépendait de la géométrie de l'écran, pas du comportement ; le critère enregistré est inchangé.
+
+### E-06 — résultats macOS (run 64, commit `9dcab0b`)
+
+Barrière PASS (200 critères, seul échec AUT-02 connu). EC31-BANK (18 vérifications, 0 écart), EC31-ROUTE (Undo
+enregistré et effectif), SERUM-RESET, SERUM-FLAT, ENG-LAY, ENG-VS, COV-R1, M1-APPLY : PASS. Captures : `e06/macos/`.
+Rendu, touches et texte d'aide soumis au propriétaire ; aucune validation inscrite avant sa réponse.
