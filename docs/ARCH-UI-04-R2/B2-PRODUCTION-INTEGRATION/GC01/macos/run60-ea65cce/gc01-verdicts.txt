@@ -1,0 +1,10 @@
+gc01_compare v3 (GS-06 = GP-06 + GP-07 ; GS-07 = temps par bloc editeur ferme, series -info exclues)
+Plancher de bruit = max(ecart A/A de la meme serie, dispersion interne des executions d'un meme binaire) (CE-B2-04)
+GC-01 run alterne run60-ea65cce : 2 execution(s) reference, 2 execution(s) courant ; VM : comparatif, NON certifiant ; plancher de bruit A/A : run5-0d576ed
+GS-01                PASS           ref 15.925 cur 23.496 ratio 1.475 bruit A/A 0.358  [GP-01 ENG-1@75 median]  GP-01 mediane rendu complet <= 1,5 x ref (pire vue x zoom)
+GS-02 (comparatif)   PASS           ref 18.944 cur 17.301 ratio 0.913 bruit A/A 0.258  [GP-02 PERF-dynamique-total p95]  GP-02 p95 rafraichissement <= 1,5 x ref ; partie absolue 11,1 ms : M3 physique
+GS-03                PASS           ref 1.000 cur 0.000 ratio 0.000  [GP-03 repos-zones-par-rafraichissement median]  zones invalidees au repos (ref 0.4.1 : 1 = ScopeView) ; ne doit pas augmenter
+GS-04                NON CONCLUANT  ref 0.511 cur 0.619 ratio 1.213 bruit A/A 0.583  [GP-04 editeur-actif-bloc p99]  GP-04 p99 bloc <= 1,05 x ref ; depassements de traitement non superieurs au plancher de la reference
+GS-05                PASS           ref 92.453 cur 114.453 ratio 1.238 bruit A/A 0.041  [GP-05 surcout-editeur median]  surcout memoire editeur <= 1,25 x ref ; croissance seconde moitie non superieure a la ref + 1 MiB
+GS-06 (comparatif)   PASS           ref 19.294 cur 27.826 ratio 1.442 bruit A/A 0.140  [GP-06 1080x700 p95]  GP-06 et GP-07 p95 interaction <= 1,5 x ref ; objectif 16,7 ms : M3 physique
+GS-07                NON CONCLUANT  ref 0.542 cur 0.622 ratio 1.147 bruit A/A 0.391  [GP-04 editeur-ferme-apres-ouverture-bloc p99]  editeur ferme : p99 bloc <= 1,05 x ref
