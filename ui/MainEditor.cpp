@@ -451,6 +451,11 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
 }
 
 MainEditor::~MainEditor() {
+  // R2-F (F-00, ROB-ASYNC) : JUCE ne ferme pas un menu dont la cible est détruite (cible tenue par une référence faible :
+  // la comparaison de PopupMenu::windowIsStillValid reste vraie). Sans cela, un éditeur fermé par l'hôte pendant qu'un
+  // menu est ouvert laissait le menu flottant à l'écran (sans danger : rappels gardés par SafePointer). Un seul pointeur,
+  // un menu modal : un menu ouvert à cet instant appartient à cet éditeur.
+  juce::PopupMenu::dismissAllActiveMenus();
   stopTimer();
   proc_.setStateListener(nullptr);
   for (auto& v : vps_) v.setViewedComponent(nullptr, false);

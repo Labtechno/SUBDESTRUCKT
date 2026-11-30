@@ -394,3 +394,4 @@ wrapper SERUM-FLIP
 wrapper SERUM-MULTI
 wrapper DIAG-NOINV
 wrapper WS-E06
+wrapper ROB-ASYNC

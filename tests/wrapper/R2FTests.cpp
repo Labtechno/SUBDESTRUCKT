@@ -1,0 +1,404 @@
+// SUBDESTRUCKT — ARCH-UI-04-R2-F : réseaux NEURAL / TABLE (subdestruckt_wrapper_tests).
+// Protocoles et critères enregistrés avant mesure : docs/ARCH-UI-04-R2/F-NEURAL-NETWORK/README.md.
+//  ROB-ASYNC  F-00 (PERF-ROB, réserve de B2-07) : les rappels différés de l'éditeur sont exercés en faisant réellement
+//             tourner la file de messages de JUCE (témoin posté, file traitée jusqu'à lui), avec contrôles positifs,
+//             destruction de l'éditeur avant traitement et concurrence avec une restauration d'état sur un autre thread.
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <atomic>
+#include <chrono>
+#include <functional>
+#include <memory>
+#include <string>
+#include <thread>
+#include <vector>
+
+#if JUCE_MAC
+#include <CoreFoundation/CoreFoundation.h>
+#endif
+
+#include "TestKit.h"
+#include "plugin/PluginProcessor.h"
+#include "core/Parameters.h"
+#include "core/ModMatrix.h"
+#include "ui/Components.h"
+#include "ui/CurveEditors.h"
+#include "ui/MainEditor.h"
+#include "ui/Monitors.h"
+#include "ui/Views.h"
+
+#if !JUCE_MAC
+// Traitement d'un message de la file système, défini par JUCE (juce_Messaging_linux.cpp, juce_Messaging_windows.cpp) et
+// déclaré seulement dans juce_MessageManager.cpp : même signature, liaison externe.
+namespace juce::detail {
+bool dispatchNextMessageOnSystemQueue(bool returnIfNoPendingMessages);
+}  // namespace juce::detail
+#endif
+
+using namespace sbd;
+using namespace sbd::ui;
+
+namespace {
+
+// Un pas de traitement de la file (plateforme) : quelques messages au plus, puis rend la main.
+void pumpStep() {
+#if JUCE_MAC
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.002, true);
+#else
+  if (!juce::detail::dispatchNextMessageOnSystemQueue(true)) juce::Thread::sleep(1);
+#endif
+}
+
+// Traite la file jusqu'au passage d'un témoin posté maintenant (ordre d'arrivée : tout message posté avant lui est
+// traité), puis continue extraMs (minuteries : fermeture des menus orphelins, mises à jour différées). Renvoie faux si le
+// témoin ne passe pas dans le délai : la pompe est alors inopérante et le test ne prouve rien.
+bool pumpUntilSentinel(int timeoutMs, int extraMs = 0) {
+  auto flag = std::make_shared<std::atomic<bool>>(false);
+  juce::MessageManager::callAsync([flag] { flag->store(true); });
+  const auto t0 = juce::Time::getMillisecondCounter();
+  while (!flag->load() && juce::Time::getMillisecondCounter() - t0 < static_cast<juce::uint32>(timeoutMs)) pumpStep();
+  const bool ok = flag->load();
+  const auto t1 = juce::Time::getMillisecondCounter();
+  while (juce::Time::getMillisecondCounter() - t1 < static_cast<juce::uint32>(extraMs)) pumpStep();
+  return ok;
+}
+
+void walkF(juce::Component& c, const std::function<void(juce::Component&)>& f) {
+  f(c);
+  for (auto* ch : c.getChildren()) walkF(*ch, f);
+}
+
+juce::MemoryBlock stateOf(SubdestrucktProcessor& p) {
+  juce::MemoryBlock b;
+  p.getStateInformation(b);
+  return b;
+}
+
+// Éditeur réel posé sur le bureau ; destructible à la demande (chemin hôte : editorBeingDeleted puis destruction).
+struct AsyncRig {
+  std::unique_ptr<SubdestrucktProcessor> p = std::make_unique<SubdestrucktProcessor>();
+  std::unique_ptr<juce::Component> host = std::make_unique<juce::Component>();
+  std::unique_ptr<juce::AudioProcessorEditor> ed;
+  MainEditor* m = nullptr;
+  AsyncRig() {
+    p->prepareToPlay(48000.0, 256);
+    open();
+  }
+  void open(int w = 1440, int h = 900) {
+    ed.reset(p->createEditorIfNeeded());
+    m = dynamic_cast<MainEditor*>(ed.get());
+    if (m == nullptr) return;
+    host->setBounds(40, 40, w, h);
+    m->setBounds(0, 0, w, h);
+    host->addAndMakeVisible(*m);
+    if (!host->isOnDesktop()) {
+      host->setVisible(true);
+      host->addToDesktop(0);
+    }
+    m->refreshNow();
+  }
+  void close() {
+    if (ed) p->editorBeingDeleted(ed.get());
+    ed.reset();
+    m = nullptr;
+  }
+  ~AsyncRig() {
+    close();
+    host->removeFromDesktop();
+  }
+  void configure(int w, int h, bool inspector) {
+    host->setSize(w, h);
+    m->setSize(w, h);
+    m->setInspectorOpen(inspector);
+    m->refreshLayout();
+    for (int i = 0; i < 3; ++i) m->refreshNow();
+  }
+};
+
+template <typename T>
+T* firstShowing(juce::Component& root, const std::function<bool(T&)>& pred = {}) {
+  T* out = nullptr;
+  walkF(root, [&](juce::Component& c) {
+    if (out != nullptr || !c.isShowing()) return;
+    if (auto* t = dynamic_cast<T*>(&c); t != nullptr && (!pred || pred(*t))) out = t;
+  });
+  return out;
+}
+
+juce::TextEditor* entryOf(juce::Component& c) {
+  for (auto* ch : c.getChildren())
+    if (auto* t = dynamic_cast<juce::TextEditor*>(ch)) return t;
+  return nullptr;
+}
+
+void rightClick(juce::Component& c, juce::Point<float> pos) {
+  auto src = juce::Desktop::getInstance().getMainMouseSource();
+  const auto now = juce::Time::getCurrentTime();
+  juce::MouseEvent e(src, pos, juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, pos, now, 1, false);
+  c.mouseDown(e);
+}
+void leftClick(juce::Component& c, juce::Point<float> pos) {
+  auto src = juce::Desktop::getInstance().getMainMouseSource();
+  const auto now = juce::Time::getCurrentTime();
+  juce::MouseEvent e(src, pos, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, pos, now, 1, false);
+  c.mouseDown(e);
+}
+
+}  // namespace
+
+void testR2FAsync() {
+  int bad = 0, checks = 0;
+  std::string detail;
+  auto chk = [&](bool ok, const std::string& what) {
+    ++checks;
+    if (!ok) {
+      ++bad;
+      tk::info("ROB-ASYNC : %s", what.c_str());
+      if (detail.size() < 500) detail += (detail.empty() ? "" : " ; ") + what;
+    }
+  };
+  // (a) pompe
+  const bool pumpOk = pumpUntilSentinel(2000);
+  chk(pumpOk, "(a) pompe inoperante : temoin non traite en 2 s");
+  int positive = 0, destroyed = 0, menusOpened = 0;
+
+  // ---- (b1) et (c1) : écouteur d'état du processeur -> callAsync -> refreshState (liste PRESETS / STATE)
+  {
+    AsyncRig rig;
+    if (rig.m == nullptr) chk(false, "editeur indisponible");
+    else {
+      rig.m->showSubTab(2, 5);
+      rig.m->refreshNow();
+      pumpUntilSentinel(2000);
+      const int before = static_cast<int>(rig.p->presets().size());
+      juce::ComboBox* list = firstShowing<juce::ComboBox>(*rig.m->currentView(), [&](juce::ComboBox& cb) { return cb.getNumItems() == before; });
+      const std::string name = "ROB-ASYNC " + juce::String(juce::Random::getSystemRandom().nextInt(1000000)).toStdString();
+      const bool saved = rig.p->savePreset(name, {});
+      chk(list != nullptr && saved, "(b1) liste des presets ou sauvegarde indisponible");
+      if (list != nullptr && saved) {
+        const int unchanged = list->getNumItems();
+        pumpUntilSentinel(2000);
+        const int after = list->getNumItems();
+        chk(unchanged == before && after == before + 1,
+            "(b1) liste des presets : " + std::to_string(before) + " avant, " + std::to_string(unchanged) + " avant traitement, " + std::to_string(after) + " apres (attendu +1 apres seulement)");
+        ++positive;
+      }
+      // (c1) : notification postée, éditeur détruit avant traitement
+      const std::string name2 = name + " b";
+      rig.p->savePreset(name2, {});
+      const auto snap = stateOf(*rig.p);
+      rig.close();
+      chk(pumpUntilSentinel(2000, 300), "(c1) pompe apres destruction");
+      chk(stateOf(*rig.p) == snap, "(c1) etat du processeur modifie apres destruction");
+      ++destroyed;
+      for (const auto& pi : rig.p->presets())
+        if (juce::String(pi.name).startsWith("ROB-ASYNC") && !pi.path.empty()) juce::File(juce::String(pi.path)).deleteFile();
+    }
+  }
+
+  // ---- (b2, b3) et (c2, c3) : fin de saisie numérique d'un NEXUS (ContinuousControl) et d'un VALUE FIELD
+  auto entryCase = [&](const char* tag, const std::function<juce::Component*(AsyncRig&)>& find) {
+    {  // contrôle positif
+      AsyncRig rig;
+      juce::Component* c = rig.m != nullptr ? find(rig) : nullptr;
+      chk(c != nullptr, std::string("(b) ") + tag + " introuvable");
+      if (c == nullptr) return;
+      c->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+      auto* te = entryOf(*c);
+      chk(te != nullptr && te->onReturnKey != nullptr, std::string("(b) ") + tag + " : champ de saisie non ouvert");
+      if (te == nullptr || te->onReturnKey == nullptr) return;
+      te->onReturnKey();
+      const bool stillThere = entryOf(*c) != nullptr;
+      pumpUntilSentinel(2000);
+      const bool gone = entryOf(*c) == nullptr;
+      chk(stillThere && gone, std::string("(b) ") + tag + " : champ " + (stillThere ? "present" : "ABSENT") + " avant traitement, " + (gone ? "retire" : "ENCORE PRESENT") + " apres");
+      ++positive;
+    }
+    {  // destruction avant traitement
+      AsyncRig rig;
+      juce::Component* c = rig.m != nullptr ? find(rig) : nullptr;
+      if (c == nullptr) return;
+      c->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+      auto* te = entryOf(*c);
+      if (te == nullptr || te->onReturnKey == nullptr) return;
+      te->onReturnKey();
+      const auto snap = stateOf(*rig.p);
+      rig.close();
+      chk(pumpUntilSentinel(2000, 300), std::string("(c) ") + tag + " : pompe apres destruction");
+      chk(stateOf(*rig.p) == snap, std::string("(c) ") + tag + " : etat du processeur modifie apres destruction");
+      ++destroyed;
+    }
+    {  // destruction pendant la saisie (champ ouvert, focus dans le champ) : la perte de focus à la destruction
+      AsyncRig rig;
+      juce::Component* c = rig.m != nullptr ? find(rig) : nullptr;
+      if (c == nullptr) return;
+      c->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+      if (entryOf(*c) == nullptr) return;
+      const auto snap = stateOf(*rig.p);
+      rig.close();
+      chk(pumpUntilSentinel(2000, 300), std::string("(c) ") + tag + " : pompe apres destruction, saisie ouverte");
+      chk(stateOf(*rig.p) == snap, std::string("(c) ") + tag + " : etat modifie par une saisie ouverte a la destruction");
+      ++destroyed;
+    }
+  };
+  entryCase("NEXUS", [](AsyncRig& rig) -> juce::Component* {
+    rig.m->showSubTab(0, 0);
+    rig.m->refreshNow();
+    return firstShowing<ContinuousControl>(*rig.m->currentView());
+  });
+  entryCase("VALUE FIELD", [](AsyncRig& rig) -> juce::Component* {
+    rig.m->showSubTab(0, 0);
+    for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}, {1280, 700}, {1180, 760}}) {
+      rig.configure(sz.x, sz.y, true);
+      if (auto* v = firstShowing<ValueField>(*rig.m->currentView())) return v;
+      rig.configure(sz.x, sz.y, false);
+      if (auto* v = firstShowing<ValueField>(*rig.m->currentView())) return v;
+    }
+    return nullptr;
+  });
+
+  // ---- (b4) et (c4) : quatre menus différés
+  struct MenuCase {
+    const char* tag;
+    std::function<juce::Component*(AsyncRig&)> open;  // ouvre le menu ; renvoie le composant ciblé (nullptr : introuvable)
+  };
+  const std::vector<MenuCase> menus = {
+      {"menu NEXUS",
+       [](AsyncRig& rig) -> juce::Component* {
+         rig.m->showSubTab(0, 0);
+         rig.m->refreshNow();
+         auto* c = firstShowing<ContinuousControl>(*rig.m->currentView());
+         if (c != nullptr) rightClick(*c, c->getLocalBounds().getCentre().toFloat());
+         return c;
+       }},
+      {"liste SYNAPTIC TRACK",
+       [](AsyncRig& rig) -> juce::Component* {
+         rig.m->showSubTab(1, 0);
+         rig.m->refreshNow();
+         auto* c = firstShowing<SynapticTrack>(*rig.m->currentView());
+         if (c != nullptr) c->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+         return c;
+       }},
+      {"liste du moniteur",
+       [](AsyncRig& rig) -> juce::Component* {
+         rig.m->showSubTab(0, 0);
+         for (const juce::Point<int> sz : {juce::Point<int>{960, 640}, {1180, 760}, {1280, 700}, {1440, 900}})
+           for (bool insp : {true, false}) {
+             rig.configure(sz.x, sz.y, insp);
+             if (auto* c = firstShowing<ModeSelector>(*rig.m->currentView(), [](ModeSelector& s) { return s.listMode(); })) {
+               leftClick(*c, c->getLocalBounds().getCentre().toFloat());
+               return c;
+             }
+           }
+         return nullptr;
+       }},
+      {"menu de l'editeur de courbe",
+       [](AsyncRig& rig) -> juce::Component* {
+         rig.m->showSubTab(2, 2);
+         ModRoute r;
+         r.source = ModSource::Lfo1;
+         r.dest = ParamId::WtX;
+         r.depth = 0.25f;
+         rig.p->modAdd(r);
+         for (int i = 0; i < 4; ++i) rig.m->refreshNow();
+         auto* curve = firstShowing<juce::Button>(*rig.m->currentView(), [](juce::Button& b) { return b.getButtonText().equalsIgnoreCase("CURVE"); });
+         if (curve == nullptr || !curve->onClick) return nullptr;
+         curve->onClick();
+         rig.m->refreshNow();
+         auto* pe = firstShowing<PointCurveEditor>(*rig.m->currentView());
+         if (pe != nullptr) rightClick(*pe, pe->getLocalBounds().getCentre().toFloat());
+         return pe;
+       }},
+  };
+  for (const auto& mc : menus) {
+    {  // contrôle positif : le menu s'ouvre ; fermé sans choix, la file traitée ne laisse ni menu ni écriture
+      AsyncRig rig;
+      if (rig.m == nullptr) continue;
+      juce::PopupMenu::dismissAllActiveMenus();
+      pumpUntilSentinel(2000, 50);
+      const auto snapBefore = stateOf(*rig.p);
+      juce::Component* target = mc.open(rig);
+      chk(target != nullptr, std::string("(b) ") + mc.tag + " : composant introuvable");
+      if (target == nullptr) continue;
+      const auto snap = stateOf(*rig.p);
+      const bool opened = juce::PopupMenu::dismissAllActiveMenus();
+      chk(opened, std::string("(b) ") + mc.tag + " : menu non ouvert");
+      menusOpened += opened ? 1 : 0;
+      chk(pumpUntilSentinel(2000, 100), std::string("(b) ") + mc.tag + " : pompe");
+      chk(!juce::PopupMenu::dismissAllActiveMenus(), std::string("(b) ") + mc.tag + " : menu encore ouvert apres traitement");
+      chk(stateOf(*rig.p) == snap, std::string("(b) ") + mc.tag + " : etat modifie par un menu ferme sans choix");
+      juce::ignoreUnused(snapBefore);
+      ++positive;
+    }
+    {  // destruction de l'éditeur, menu ouvert
+      AsyncRig rig;
+      if (rig.m == nullptr) continue;
+      juce::Component* target = mc.open(rig);
+      if (target == nullptr) continue;
+      const auto snap = stateOf(*rig.p);
+      rig.close();
+      chk(pumpUntilSentinel(2000, 400), std::string("(c) ") + mc.tag + " : pompe apres destruction");
+      const bool leftover = juce::PopupMenu::dismissAllActiveMenus();
+      chk(!leftover, std::string("(c) ") + mc.tag + " : menu encore ouvert 400 ms apres la destruction de sa cible");
+      if (leftover) pumpUntilSentinel(2000, 50);
+      chk(stateOf(*rig.p) == snap, std::string("(c) ") + mc.tag + " : etat du processeur modifie apres destruction");
+      ++destroyed;
+    }
+  }
+
+  // ---- (d) concurrence : restauration d'état par le chemin hôte sur un autre thread, éditeur créé et détruit
+  int cycles = 0;
+  bool workerDone = false;
+  {
+    auto p = std::make_unique<SubdestrucktProcessor>();
+    p->prepareToPlay(48000.0, 256);
+    juce::MemoryBlock blob;
+    {
+      SubdestrucktProcessor a;
+      a.prepareToPlay(48000.0, 256);
+      a.parameters().param(idx(ParamId::WtX))->setValueNotifyingHost(0.7f);
+      a.getStateInformation(blob);
+    }
+    std::atomic<bool> stop{false};
+    std::atomic<int> restores{0};
+    std::thread worker([&] {
+      while (!stop.load()) {
+        p->setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
+        restores.fetch_add(1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+      }
+    });
+    juce::Component host;
+    host.setBounds(40, 40, 1440, 900);
+    host.setVisible(true);
+    host.addToDesktop(0);
+    for (int i = 0; i < 30; ++i) {
+      std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
+      if (auto* m = dynamic_cast<MainEditor*>(ed.get())) {
+        m->setBounds(0, 0, 1440, 900);
+        host.addAndMakeVisible(*m);
+        m->showSubTab(i % 3, 0);
+        m->refreshNow();
+      }
+      pumpUntilSentinel(2000, 30);
+      p->editorBeingDeleted(ed.get());
+      ed.reset();
+      pumpUntilSentinel(2000, 10);
+      ++cycles;
+    }
+    stop.store(true);
+    worker.join();
+    workerDone = true;
+    host.removeFromDesktop();
+    chk(cycles == 30 && restores.load() > 0, "(d) " + std::to_string(cycles) + " cycles, " + std::to_string(restores.load()) + " restaurations");
+    pumpUntilSentinel(2000, 50);
+  }
+  chk(workerDone, "(d) second thread non termine");
+
+  tk::result("ROB-ASYNC", bad == 0 && pumpOk,
+             "file de messages reellement traitee (temoin) : %s ; controles positifs %d (liste des presets mise a jour par le rappel seulement apres traitement ; champ de saisie NEXUS et VALUE FIELD "
+             "retire apres traitement ; %d menus ouverts puis fermes sans ecriture) ; destructions avant traitement %d (etat du processeur inchange, aucun menu restant) ; concurrence : %d cycles "
+             "editeur pendant des restaurations d'etat sur un autre thread ; %d verifications, ecarts %d%s%s",
+             pumpOk ? "oui" : "NON", positive, menusOpened, destroyed, cycles, checks, bad, bad > 0 ? " : " : "", detail.c_str());
+}

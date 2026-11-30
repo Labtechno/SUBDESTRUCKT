@@ -698,7 +698,10 @@ class EngineeringView : public SpaceView {
         learnCancel_(nomenclatureText("eng.learn.cancel", nomen::kOut, "Annuler l'apprentissage"), tok::text),
         capNow_(nomenclatureText("eng.captures.now", nomen::kOut, "Capturer maintenant"), tok::warn) {
     // R2-E (E-03, WS-E01 à E03) : deux niveaux, groupe puis outil. L'identifiant d'outil 0 à 9 reste l'adresse stable.
-    groups_.setTabs({"NETWORK", "MODULATION", "BANK LAB", "STATE", "TOOLS"});
+    // R2-F (F-00b, EC-27) : libellés P1 validés du référentiel (eng.group.*, LAB-A08), plus écrits en dur
+    groups_.setTabs({nomenclatureText("eng.group.network", nomen::kTitle, "NETWORK"), nomenclatureText("eng.group.modulation", nomen::kTitle, "MODULATION"),
+                     nomenclatureText("eng.group.banklab", nomen::kTitle, "BANK LAB"), nomenclatureText("eng.group.state", nomen::kTitle, "STATE"),
+                     nomenclatureText("eng.group.tools", nomen::kTitle, "TOOLS")});
     groups_.setComponentID("eng.groups");
     tabs_.setComponentID("eng.tools");
     groups_.onChange = [this](int g) { openTool(lastTool_[static_cast<size_t>(juce::jlimit(0, 4, g))]); };

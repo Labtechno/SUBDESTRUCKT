@@ -341,3 +341,10 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 | **EC-23**, **EC-30** | **Clos** : soldés par R2-E E-04 (ActionCell 4 104 / 4 104 au rendu R1, macOS run 62) |
 | **EC-27** | Liste périmée : les cinq groupes d'ENGINEERING ont un élément depuis E-03 (libellés validés, écrits en dur) ; raccordement au référentiel et retrait de l'exemption du test à faire au début de R2-F. Ouvert |
 | **PERF-ROB** | Réserve de B2-08 non reprise en R2-C, R2-D, R2-E. Ouverte, à instruire |
+
+## Mise à jour R2-F (F-00, F-00b, 2026-11-30)
+
+| Écart | État |
+|---|---|
+| **PERF-ROB** | Prouvé par ROB-ASYNC (file de messages réellement traitée) ; défaut trouvé et corrigé : menus laissés ouverts après la destruction de l'éditeur. Linux PASS ; macOS en cours |
+| **EC-27** | Les cinq groupes lus dans le référentiel ; restent sans élément `eng.view.neural` et `eng.view.table` (R2-F), plus les trois P2 déjà listés. Linux PASS ; macOS en cours |
