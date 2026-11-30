@@ -496,8 +496,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    Cmd / Ctrl + clic et Maj + glisser (SERUM-RESET, SERUM-FLAT) ; macOS run 64, validé par le propriétaire le 2026-11-30.
    **E-07 et E-07b clos** : libellés et titre de l'afficheur AUTONOMOUS STATES (EC-45, EC-46 clos ; HUD-KEYS, HUD-TITLE ;
    macOS runs 65 et 66), validés par le propriétaire le 2026-11-30.
-   Suite choisie : E-08 (fonctions Serum demandées : grille aimantée, retournement, déplacement de plusieurs points —
-   à cadrer avec maquette), puis cadres plats (DB2-12 B) et bilan du lot. Anciennement : C-06 (ordre de
+   **E-08 clos** : éditeur de courbe (grille avec Alt, retournements, plusieurs points ; SERUM-GRID, FLIP, MULTI ; macOS
+   run 67), validé par le propriétaire le 2026-11-30. Bilan d'étape : `E-ENGINEERING/R2-E-BILAN.md` (lot **non clos** :
+   GC-01 non mesuré depuis R2-D, WS-E06 non vérifié, cadres plats). Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).

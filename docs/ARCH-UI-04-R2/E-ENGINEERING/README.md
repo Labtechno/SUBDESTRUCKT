@@ -694,3 +694,10 @@ Barrière PASS (205 critères, seul échec AUT-02 connu). SERUM-GRID (10 vérifi
 (20) : PASS, 0 écart. Le relevé « Undo après retournement » n'est publié que dans le journal Linux (ligne
 d'information, non reprise dans les résultats macOS). Captures : `e08/macos/`.
 Rendu, touches et textes de menu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
+
+### E-08 — validation du propriétaire (2026-11-30, cases à cocher, sur captures macOS du run 67)
+
+- Grille avec Alt, retournements, sélection de plusieurs points, rendu et trois textes de menu : **« Oui, je valide »**.
+- Touches ajoutées hors décisions (Échap ; flèches sur la sélection) : **« Oui, on les garde »**.
+
+**E-08 clos.** Suite choisie : **bilan du lot R2-E**.
