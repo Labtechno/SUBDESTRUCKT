@@ -414,3 +414,27 @@ Boutons d'ENGINEERING au rendu R1, cellules de réseau élargies : **« Oui, je 
 le graphe du réseau sous la grille en fenêtre très étroite, le premier passage macOS en échec, les 36 afficheurs à
 cadre plat restants. **E-04 (première partie) clos.** Suite choisie par le propriétaire : **outils presque vides**
 (WS-E05), maquette avant production.
+
+## E-05 — listes vides de MODULATION et de MIDI LEARN (WS-E05)
+
+### Décisions du propriétaire (2026-11-30, cases à cocher) et critères (enregistrés avant toute modification du code)
+
+- Listes vides : **« Message d'aide + cadre »** (maquette montrée avant validation).
+- RANDOMIZE et VOICE / TUNING : **« Oui, les laisser »** (un outil court n'est pas un défaut). WS-E05 est donc traité
+  pour les deux listes seulement ; écart à l'exigence déclaré pour DIAGNOSTICS (déjà plein à 96 %, constat E-01).
+
+État « avant » (E-01) : vide sous le contenu à 1 440 × 900, MODULATION 682 px, MIDI LEARN 672 px.
+
+Textes proposés (anglais, nouveaux, hors référentiel de micro-texte ; soumis au propriétaire sur capture macOS) :
+
+- MODULATION : « NO MODULATION LINK YET » ; « 1. Choose a source and a destination in the row above. » ;
+  « 2. Set the depth, then press + LINK. » ; « A link can also be added from the Inspector (+ MOD). »
+- MODULATION, filtre sans résultat : « No link matches the filter. »
+- MIDI LEARN : « NO MIDI ASSIGNMENT YET » ; « 1. Select a control: it appears in the Inspector. » ;
+  « 2. Press LEARN TARGET, then move a knob or a fader on your MIDI controller. » ;
+  « The assignment is listed here. Click it to remove it. »
+
+| ID | Mesure | Critère |
+|---|---|---|
+| ENG-EMPTY | (a) état initial, 4 fenêtres × Inspector ouvert / fermé à 100 %, plus 960 × 640 à 150 % : message visible dans les deux outils, dans les bornes de la zone de liste, texte entier (hauteur du bloc ≥ hauteur du texte mis en page à la largeur donnée) ; (b) MODULATION : un lien ajouté → message masqué, rangée visible ; lien retiré → message revenu ; filtre sans résultat avec un lien existant → message du filtre, pas le message d'aide ; (c) MIDI LEARN : une affectation apprise (CC envoyé au processeur) → message masqué ; retirée → revenu ; (d) le message est un texte accessible (composant de texte, pas une peinture seule) | 0 écart sur (a) à (d) |
+| ENG-LAY, ENG-VS, COV-R1 | inchangés | PASS |
