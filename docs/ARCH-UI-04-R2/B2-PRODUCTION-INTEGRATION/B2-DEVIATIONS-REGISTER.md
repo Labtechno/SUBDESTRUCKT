@@ -354,4 +354,5 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 | Écart | État |
 |---|---|
 | **DB2-14 (ENG-8)** | **Réserve active** : premier dépassement reproductible depuis la clôture de R2-E au run 78.3 (ENG-8@100, ×1,80, dispersion 0,08) ; aux runs 71 à 77.2 : ×1,27 à ×1,64, non concluant. Non causé par R2-F (DIAGNOSTICS non modifié depuis `bb44e23`). À remesurer par la campagne ciblée de F-03d |
-| **NN-25 (PT-03)** | Non tenu sur la machine virtuelle macOS (dessin complet 5,3 à 17,5 ms à l'échelle 2 selon la vue ; cache plus lent). Repli en mesure (NET-COST-R), puis décision du propriétaire |
+| **NN-25 (PT-03)** | Non tenu sur la machine virtuelle macOS avec les liaisons redessinées à 30 Hz (5,3 à 23,6 ms à l'échelle 2 selon la vue et le run ; cache plus lent). Repli mesuré (NET-COST-R, run 79.4) : tenu pour 5 cas sur 6 (matrice au tiroir déplié : 3,44 ms). Décision du propriétaire demandée |
+| **DB2-14 (ENG-8), suite** | Run 79.4 : ×1,11, dans le seuil (dispersion 0,50) ; le signalement du run 78.3 relève de la variance. Reste réserve active jusqu'à la campagne ciblée de F-03d |

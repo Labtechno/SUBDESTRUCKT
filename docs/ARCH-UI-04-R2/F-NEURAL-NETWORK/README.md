@@ -481,6 +481,30 @@ des routes FM et CROSS n'est plus animée sur les liaisons : elle reste lisible 
 |---|---|
 | NET-COST-R | Mêmes états, vues, focus et échelles que NET-COST, 3 + 30 dessins. Par image : zone de découpe = réunion des boîtes de nœuds (agrandies de 4 px), image complète de la vue posée dans cette zone, puis nœuds redessinés (pire cas : tous les nœuds actifs). Barrière : relevé complet. Conclusion NN-25 : médiane ≤ 2,0 ms à l'échelle 2 sous macOS pour chaque vue et chaque focus. Le coût d'une image complète « sur geste » est celui du dessin complet de NET-COST, rappelé pour information |
 
+### Repli de PT-03 — résultats (macOS, CI, run 79.4, `c8efbbf`)
+
+NET-COST-R **PASS** (12 cas × 30 dessins, état du processeur inchangé) ; barrière macOS PASS (212 critères, seul AUT-02
+connu). Médianes à l'échelle 2, tous les nœuds redessinés à chaque image (pire cas) :
+
+| Vue | Sans focus | Avec focus |
+|---|---|---|
+| FM (4 nœuds, 3 % de la vue) | 0,37 ms | 0,55 ms |
+| CROSS (13 nœuds, 11 %) | 1,65 ms | 1,99 ms |
+| Matrice (40 nœuds, 14 % ; 47 et 21 % avec le tiroir déplié) | 1,55 ms | **3,44 ms** |
+
+**NN-25 tenu pour 5 cas sur 6** avec le repli ; non tenu pour la matrice au tiroir déplié. Linux (information) : 4 sur 6.
+Dans le même run, NET-COST a été remesuré : dessin complet à l'échelle 2 de 7,2 à 23,6 ms selon la vue (0 sur 6), plus
+lent qu'au run 78.3 sur la même machine virtuelle (variance de la CI).
+
+Lecture : le pire cas mesuré redessine **tous** les nœuds entiers (libellés compris) à chaque image. En production, seuls
+les témoins d'activité des nœuds dont la valeur publiée change sont à redessiner (valeur des sources, anneau Effective des
+destinations de la matrice ; FM et CROSS n'ont pas d'activité de nœud publiée), sur une surface bien plus petite. Ce
+réglage reste à mesurer en production (F-03) contre 2 ms.
+
+Campagne GC-01 du run 79.4 lue (`gc01-campagne.txt`) : **aucun dépassement reproductible** (GS-01 : 0 sur 42, 1 non
+concluante) ; ENG-8@100 ×1,11, dans le seuil (dispersion 0,50). Le signalement du run 78.3 relevait donc de la variance de
+la machine virtuelle sur une série déjà en réserve (DB2-14), qui reste à remesurer par la campagne ciblée de F-03d.
+
 ## F-03 — production : plan (chaque étape ouvre par son protocole, enregistré avant mesure)
 
 Décisions appliquées : direction des maquettes, tracé organique, TABLE de FM et CROSS en liste à colonnes, seuils 25 % /
