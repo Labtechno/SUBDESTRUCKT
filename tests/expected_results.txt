@@ -388,3 +388,4 @@ wrapper EC31-ROUTE
 wrapper SERUM-RESET
 wrapper SERUM-FLAT
 wrapper HUD-KEYS
+wrapper HUD-TITLE

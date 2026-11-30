@@ -108,6 +108,13 @@ struct HudRowsLayout {
 HudRowsLayout hudRowsLayout(juce::Rectangle<int> local, const DisplayData& d);
 // R2-E (E-07, EC-45) : largeur de la colonne des clés appliquée par le peintre (une seule règle, lue aussi par les tests)
 float hudRowsKeyColumn(const DisplayData& d, const HudRowsLayout& rl);
+// R2-E (E-07b, EC-46) : place du titre d'en-tête (afficheurs à monture) : largeur libre à gauche des pastilles, largeur demandée
+struct HudTitleFit {
+  bool present = false;
+  float available = 0.0f, needed = 0.0f;
+};
+struct HudView;
+HudTitleFit hudTitleFit(const HudView& hv);
 
 // ---- monture commune (DB2-05) : verre, encadrement, onglet du domaine, titre, nature des données, rails, source
 enum class HudNature { Base, Eff, Meas, Indicative, State, Lvl };

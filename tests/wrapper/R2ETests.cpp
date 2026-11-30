@@ -1381,6 +1381,8 @@ void testR2EKeyboard() {
 }
 
 // ======================================================================= E-07 : clés des afficheurs à lignes (HUD-KEYS, EC-45)
+// E-07b : le peintre resserre le titre (vrai une fois la correction en place ; faux pour la mesure « avant »)
+static const bool kHudTitleSqueezes = true;
 void testR2EHudKeys() {
   EngRig rig;
   if (rig.m == nullptr) {
@@ -1390,7 +1392,8 @@ void testR2EHudKeys() {
   juce::File outDir;
   if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) outDir = juce::File(juce::String::fromUTF8(dir));
   std::string csv = "etat,espace,outil,fenetre,inspector,zoom,afficheur,largeur,lignes,cles_coupees,valeurs_coupees\n";
-  int configs = 0, displays = 0, rowsAll = 0, keysCut = 0, valuesCut = 0, worstDisplays = 0;
+  int configs = 0, displays = 0, rowsAll = 0, keysCut = 0, valuesCut = 0, worstDisplays = 0, titled = 0, titleOver = 0, titleCut = 0, titleSqueezed = 0;
+  std::map<std::string, int> overBy;
   const juce::Point<int> sizes[] = {{960, 640}, {1180, 760}, {1280, 700}, {1440, 900}, {1920, 1200}};
   for (int state = 0; state < 2; ++state) {
     if (state == 1) {  // Drone armé : valeurs d'état plus longues
@@ -1412,6 +1415,15 @@ void testR2EHudKeys() {
               walkE(*rig.m, [&](juce::Component& c) {
                 auto* h = dynamic_cast<HudDisplay*>(&c);
                 if (h == nullptr || !c.isShowing()) return;
+                if (const auto tf = h->titleFit(); tf.present) {
+                  ++titled;
+                  if (tf.needed > tf.available) {
+                    ++titleOver;
+                    ++overBy[clean(h->data().title) + " @" + std::to_string(c.getWidth())];
+                    if (tf.available < tf.needed * 0.80f) ++titleCut;
+                    else ++titleSqueezed;
+                  }
+                }
                 int rows = 0, k = 0, v = 0;
                 h->rowsCut(rows, k, v);
                 if (rows == 0) return;
@@ -1434,6 +1446,9 @@ void testR2EHudKeys() {
              "afficheurs a lignes, %d configurations (5 fenetres x Inspector x 3 zooms x etat initial et Drone arme) x 3 espaces : %d afficheurs mesures, %d lignes ; cles coupees %d (dans %d "
              "afficheurs) ; releve : valeurs coupees %d",
              configs, displays, rowsAll, keysCut, worstDisplays, valuesCut);
+  for (const auto& kv : overBy) tk::info("HUD-TITLE : titre plus large que sa place : %s x%d", kv.first.c_str(), kv.second);
+  tk::result("HUD-TITLE", titled > 0 && titleCut == 0 && kHudTitleSqueezes,
+             "%d afficheurs a en-tete : titres plus larges que la place libre a gauche des pastilles %d, dont resserres (80 %% au moins) %d et coupes %d", titled, titleOver, titleSqueezed, titleCut);
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);
 }

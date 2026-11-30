@@ -603,3 +603,21 @@ ne réserve la place du titre.
 
 Étape 1 : mesure « avant » (peintre inchangé). Étape 2 : correction, même mesure. Non mesurés par ce test : les
 montures des éditeurs d'enveloppe et de courbe (`paintHudMount`), qui passent par le même code.
+
+### E-07b — constat « avant » et résultats Linux
+
+Constat (peintre inchangé) : 160 afficheurs à en-tête ; **10 titres plus larges que leur place**, tous « AUTONOMOUS
+STATES » à 176 px ; tous rattrapables par un resserrement d'au moins 80 %.
+
+Correction (`ui/r2/R2Hud.cpp`, `titleFit`, `mountChrome`) : le titre est limité à la place libre à gauche des
+pastilles ; trop large, il est resserré horizontalement (80 % au plus bas), sinon terminé par des points de suspension.
+
+| ID | Résultat |
+|---|---|
+| HUD-TITLE | **PASS** : 160 afficheurs ; 10 titres resserrés, 0 coupé, 0 sous une pastille |
+
+Barrière Linux PASS (202 critères, seul échec AUT-02 connu). Capture : `e07/linux/e07b-perf-1180x760.png`.
+
+Déclaré : le test lit la même règle de place que le peintre (`hudTitleFit`) ; il ne vérifie pas les pixels. Le rendu
+est vérifié à la lecture de la capture. Les montures d'éditeurs d'enveloppe et de courbe passent par le même code et
+ne sont pas mesurées.

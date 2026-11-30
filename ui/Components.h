@@ -537,6 +537,7 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient, p
   bool rowsFitWidth() const;  // lecture compacte : chaque valeur affichée tient à droite de la colonne des clés
   // R2-E (E-07, EC-45) : lignes dessinées dont la clé, ou la valeur, ne tient pas dans sa place (toute lecture)
   void rowsCut(int& rows, int& keysCut, int& valuesCut) const;
+  sbd::r2::HudTitleFit titleFit() const { return sbd::r2::hudTitleFit({variant_, domain_, data_, getLocalBounds(), flat_}); }  // E-07b
   bool compactRows() const { return sbd::r2::hudRowsLayout(getLocalBounds(), data_).compact; }  // lecture compacte : lignes seules
   std::function<void()> onClick;
   void mouseUp(const juce::MouseEvent& e) override {

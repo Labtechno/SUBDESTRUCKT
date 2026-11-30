@@ -29,6 +29,20 @@ float chipWidth(const Chip& c) {
   return draw::textWidth(f, c.text) + (c.shape == 3 ? 8.0f : 15.0f);
 }
 
+// R2-E (E-07b, EC-46) : place du titre dans l'en-tête. Réduit les pastilles quand la place manque (règle d'origine),
+// puis rend la largeur libre à gauche des pastilles et la largeur que demande le titre.
+struct TitleFit {
+  float available = 0.0f, needed = 0.0f;
+};
+TitleFit titleFit(float headWidth, const juce::String& title, std::vector<Chip>& chips) {
+  float need = draw::textWidth(draw::hudTitleFont(10.5f), title) + 20.0f;
+  for (const auto& c : chips) need += chipWidth(c) + 4.0f;
+  if (need > headWidth)
+    for (auto& c : chips) c.text = c.text == "DEMO DATA" ? juce::String("DEMO") : (c.shape == 3 ? c.text : juce::String());
+  float used = 0.0f;
+  for (const auto& c : chips) used += chipWidth(c) + 4.0f;
+  return {headWidth - 12.0f - used - 2.0f, draw::textWidth(draw::hudTitleFont(10.5f), title)};
+}
 // graticule instrumental : grille mineure discrète, axes majeurs, graduations sur les axes
 void hudGrid(juce::Graphics& g, juce::Rectangle<float> r, int nx, int ny, bool centreAxes) {
   g.setColour(tok2::grid.withAlpha(0.7f));
@@ -108,6 +122,23 @@ Chip chipOf(HudNature n, Domain d) {
 }
 
 // en-tête (onglet, titre, pastilles), rail, pied SRC : r = zone du verre réduite (in) ; renvoie la zone de contenu
+std::vector<Chip> chipsOf(const HudView& hv) {
+  switch (hv.variant) {
+    case HudVariant::Numeric:
+      if (hv.data.measure) return {{"MEAS", tok2::measure, 2}};
+      return {{"BASE", baseColour(hv.domain), 0}, {"EFF", tok2::effective, 1}};
+    case HudVariant::Wavetable: return {{"BASE", baseColour(hv.domain), 0}, {"EFF", tok2::effective, 1}};
+    case HudVariant::Scope:
+    case HudVariant::Meter: return {{"MEAS", tok2::measure, 2}};
+    case HudVariant::Spectrum: return {{"INDICATIVE", t::warn, 3}};
+    case HudVariant::ModCurve: return {{"BASE", baseColour(hv.domain), 0}, {"EFF", tok2::effective, 1}};
+    case HudVariant::Envelope: return {{"BASE", baseColour(hv.domain), 0}, {"LVL", tok2::measure, 4}};
+    case HudVariant::Autonomy:
+    case HudVariant::Diagnostic: return {{"STATE", t::textDim, 4}};
+  }
+  return {};
+}
+
 juce::Rectangle<float> mountChrome(juce::Graphics& g, juce::Rectangle<float> in, Domain domain, const juce::String& title, const juce::String& source,
                                    std::vector<Chip> chips, bool demo) {
   const auto accent = domainColour(domain);
@@ -120,14 +151,15 @@ juce::Rectangle<float> mountChrome(juce::Graphics& g, juce::Rectangle<float> in,
   g.fillPath(tabP);
   g.setFont(draw::hudTitleFont(10.5f));
   g.setColour(t::text);
-  g.drawText(title, head.withTrimmedLeft(12.0f), juce::Justification::centredLeft, false);
   if (demo) chips.push_back({"DEMO DATA", t::warn, 3});
   // place insuffisante : pastilles de nature réduites à leur forme, DEMO DATA abrégé (jamais supprimé)
-  {
-    float need = draw::textWidth(draw::hudTitleFont(10.5f), title) + 20.0f;
-    for (const auto& c : chips) need += chipWidth(c) + 4.0f;
-    if (need > head.getWidth())
-      for (auto& c : chips) c.text = c.text == "DEMO DATA" ? juce::String("DEMO") : (c.shape == 3 ? c.text : juce::String());
+  const auto fit = titleFit(head.getWidth(), title, chips);
+  if (fit.needed <= fit.available) {
+    g.drawText(title, head.withTrimmedLeft(12.0f), juce::Justification::centredLeft, false);
+  } else {  // E-07b (EC-46) : le titre ne passe jamais sous les pastilles ; resserré jusqu'à 80 %, sinon points de suspension
+    const float scale = fit.available / fit.needed;
+    if (scale >= 0.80f) g.setFont(draw::hudTitleFont(10.5f).withHorizontalScale(scale * 0.99f));
+    g.drawText(title, head.withTrimmedLeft(12.0f).withWidth(std::max(0.0f, fit.available)), juce::Justification::centredLeft, scale < 0.80f);
   }
   float x = head.getRight();
   for (auto it = chips.rbegin(); it != chips.rend(); ++it) {
@@ -232,21 +264,7 @@ void paintHud(juce::Graphics& g, const HudView& hv, HudMountCache* mount) {
     return;
   }
 
-  std::vector<Chip> chips;
-  switch (hv.variant) {
-    case HudVariant::Numeric:
-      if (hv.data.measure) chips = {{"MEAS", tok2::measure, 2}};
-      else chips = {{"BASE", baseColour(hv.domain), 0}, {"EFF", tok2::effective, 1}};
-      break;
-    case HudVariant::Wavetable: chips = {{"BASE", baseColour(hv.domain), 0}, {"EFF", tok2::effective, 1}}; break;
-    case HudVariant::Scope:
-    case HudVariant::Meter: chips = {{"MEAS", tok2::measure, 2}}; break;
-    case HudVariant::Spectrum: chips = {{"INDICATIVE", t::warn, 3}}; break;
-    case HudVariant::ModCurve: chips = {{"BASE", baseColour(hv.domain), 0}, {"EFF", tok2::effective, 1}}; break;
-    case HudVariant::Envelope: chips = {{"BASE", baseColour(hv.domain), 0}, {"LVL", tok2::measure, 4}}; break;
-    case HudVariant::Autonomy:
-    case HudVariant::Diagnostic: chips = {{"STATE", t::textDim, 4}}; break;
-  }
+  std::vector<Chip> chips = chipsOf(hv);
   if (mount != nullptr) {
     juce::String key = juce::String(static_cast<int>(hv.variant)) + "|" + juce::String(static_cast<int>(hv.domain)) + (hv.flat ? "|f|" : "|r|") + (hv.data.demo ? "d|" : "-|") +
                        hv.data.title + "|" + hv.data.source;
@@ -793,4 +811,16 @@ void bezelDirect(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& 
 }
 }  // namespace
 
+}  // namespace sbd::r2
+
+namespace sbd::r2 {
+HudTitleFit hudTitleFit(const HudView& hv) {
+  const auto r = hv.local.toFloat().reduced(1.0f);
+  const bool rowsVariant = hv.variant == HudVariant::Autonomy || hv.variant == HudVariant::Diagnostic;
+  if ((rowsVariant && r.getHeight() < kHudRowsCompactH) || (hv.variant == HudVariant::Numeric && r.getHeight() < 70.0f)) return {};
+  auto chips = chipsOf(hv);
+  if (hv.data.demo) chips.push_back({"DEMO DATA", t::warn, 3});
+  const auto f = titleFit(r.reduced(4.0f).reduced(11.0f, 8.0f).getWidth(), hv.data.title, chips);
+  return {true, f.available, f.needed};
+}
 }  // namespace sbd::r2
