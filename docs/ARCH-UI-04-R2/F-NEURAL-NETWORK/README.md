@@ -16,6 +16,7 @@ méthode déclarées ; **campagne GC-01 lue à chaque run macOS** (leçon de R2-
 | 2026-11-30 (F-02, C1) | Tracé des liaisons de CROSS et de la matrice | **« Courbes organiques »** |
 | 2026-11-30 (F-02, C2) | Vue TABLE de FM et CROSS | **« Liste à colonnes »** |
 | 2026-11-30 (F-02, C3) | Seuils candidats NN-12, NN-13, NN-25 | **« Oui, je les garde »** : estompage 25 %, faisceaux au-delà de 24 liaisons visibles, 2 ms par image |
+| 2026-11-30 (F-02b, PT-03, après les chiffres macOS des runs 78.3 et 79.4) | Animation des liaisons pendant le jeu | Réponse libre : « J'aimerais animer aussi les liaisons, est-ce que mon Mac supporterait ? J'imagine que oui. » Réponse donnée (estimation déclarée, non mesurée : M4 Max 2 à 3 fois plus rapide que la machine virtuelle, soit environ 2 à 12 ms par image selon la vue, au-dessus de 2 ms mais sous les 33 ms d'une image à 30 Hz). Question reposée : première case « Finalement, liaisons fixes » **annulée par le propriétaire** (« Je me suis trompé de choix ») ; case retenue : **« Tout animer, même au-delà de 2 ms »** |
 
 Conséquence de « un seul bloc » : les trois réseaux sont maquettés ensemble (F-02) et clos ensemble. Les étapes
 internes gardent leurs critères et leurs validations sur captures ; la matrice à 64 liens, risque principal du lot
@@ -28,7 +29,7 @@ internes gardent leurs critères et leurs validations sur captures ; la matrice 
 | F-00 | PERF-ROB : rappels différés de l'éditeur prouvés en faisant tourner la file de messages | **Fait** (`6e50986`, Linux et macOS run 75) ; PERF-ROB clos |
 | F-00b | EC-27 : noms des cinq groupes d'ENGINEERING lus dans le référentiel | **Fait** (`6e50986`, Linux et macOS run 75) |
 | F-01 | État des lieux mesuré des trois réseaux contre NN-01 à NN-27 ; consignation de DV-01 (OD-14) | **Fait** : DV-01 consigné (`6516b69`) ; protocole `f832a64`, test `517ef5c` ; Linux et macOS run 76 |
-| F-02 | Maquettes NEURAL / TABLE des trois réseaux (PT-03), matrice à 64 liens, coût de rendu ; choix du propriétaire | F-02a **fait** (maquettes validées, choix C1 à C3) ; F-02b : NN-25 non tenu (macOS run 78.3), mesure du repli enregistrée, puis décision du propriétaire |
+| F-02 | Maquettes NEURAL / TABLE des trois réseaux (PT-03), matrice à 64 liens, coût de rendu ; choix du propriétaire | **Fait** : maquettes validées (C1 à C3) ; PT-03 conclu, NN-25 non tenu sur la machine virtuelle, dépassement accepté par le propriétaire (réserve) |
 | F-03 et suivantes | Production par étapes, mesures, validations, clôture et revue courte des réserves | À définir |
 
 ## F-00 — rappels différés de l'éditeur (PERF-ROB, réserve de B2-07 restée orpheline)
@@ -505,10 +506,25 @@ Campagne GC-01 du run 79.4 lue (`gc01-campagne.txt`) : **aucun dépassement repr
 concluante) ; ENG-8@100 ×1,11, dans le seuil (dispersion 0,50). Le signalement du run 78.3 relevait donc de la variance de
 la machine virtuelle sur une série déjà en réserve (DB2-14), qui reste à remesurer par la campagne ciblée de F-03d.
 
+### Conclusion de PT-03 et décision du propriétaire
+
+NN-25 (2 ms par image à l'échelle 2) **n'est pas tenu** sur la machine virtuelle macOS de la CI avec les liaisons animées
+(5,3 à 23,6 ms selon la vue et le run) ; le repli (liaisons figées, nœuds seuls) le tient pour 5 cas sur 6. Le
+propriétaire choisit d'**animer toutes les liaisons, même au-delà de 2 ms**. NN-25 devient une **réserve acceptée par le
+propriétaire** (2026-11-30), à vérifier sur sa machine (Mac Studio M4 Max) à la recette physique.
+
+Conséquences pour F-03 :
+
+- les liaisons de FM et de CROSS montrent l'activité publiée (trait Effective, fondus) et sont redessinées quand elle
+  change ; aucun repeint quand rien ne change (règle GS-03 inchangée : aucun repeint à 30 Hz au repos) ;
+- le temps de dessin de la vue réseau est mesuré par l'éditeur et affiché dans DIAGNOSTICS, pour que la recette sur la
+  machine du propriétaire donne le vrai chiffre ; NET-COST est repris sur la vue de production ;
+- le dépassement est tenu à jour dans le registre (réserve), jamais présenté comme tenu.
+
 ## F-03 — production : plan (chaque étape ouvre par son protocole, enregistré avant mesure)
 
 Décisions appliquées : direction des maquettes, tracé organique, TABLE de FM et CROSS en liste à colonnes, seuils 25 % /
-24 liaisons / 2 ms. La façon de dessiner (complète ou parties fixes en cache, ou repli) suit la conclusion de PT-03.
+24 liaisons / 2 ms, liaisons animées au-delà de 2 ms (réserve acceptée, mesure affichée dans DIAGNOSTICS).
 
 | Étape | Objet | Critères visés |
 |---|---|---|
