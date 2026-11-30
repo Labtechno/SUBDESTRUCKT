@@ -438,3 +438,19 @@ Textes proposés (anglais, nouveaux, hors référentiel de micro-texte ; soumis 
 |---|---|---|
 | ENG-EMPTY | (a) état initial, 4 fenêtres × Inspector ouvert / fermé à 100 %, plus 960 × 640 à 150 % : message visible dans les deux outils, dans les bornes de la zone de liste, texte entier (hauteur du bloc ≥ hauteur du texte mis en page à la largeur donnée) ; (b) MODULATION : un lien ajouté → message masqué, rangée visible ; lien retiré → message revenu ; filtre sans résultat avec un lien existant → message du filtre, pas le message d'aide ; (c) MIDI LEARN : une affectation apprise (CC envoyé au processeur) → message masqué ; retirée → revenu ; (d) le message est un texte accessible (composant de texte, pas une peinture seule) | 0 écart sur (a) à (d) |
 | ENG-LAY, ENG-VS, COV-R1 | inchangés | PASS |
+
+### E-05 — résultats Linux
+
+Code : `ui/EngineeringView.cpp` (`styleEmptyHint`, `placeEmptyHint`, `frameList`). Test : `testR2EEmptyLists`.
+
+| ID | Résultat |
+|---|---|
+| ENG-EMPTY | **PASS** : (a) 20 cas, 0 écart ; (b) lien ajouté, filtre sans résultat, filtre vidé, lien retiré : 0 écart ; (c) affectation apprise par un CC réel puis retirée : 0 écart ; (d) composant de texte |
+| ENG-LAY, ENG-VS, COV-R1 | PASS, inchangés |
+
+Barrière Linux PASS (196 critères, seul échec AUT-02 connu). Captures : `e05/linux/`.
+
+Déclaré : premier passage du test en échec sur (c), par erreur du test (le service du fil de messages du processeur
+n'était pas appelé après le bloc audio) ; corrigé dans le test, code de production inchangé. Le critère (d) est
+vérifié par le type du composant, pas par un lecteur d'écran (recette VoiceOver du propriétaire). Le message est
+centré dans la zone de liste.

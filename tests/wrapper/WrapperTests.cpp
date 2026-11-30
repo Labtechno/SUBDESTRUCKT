@@ -1081,6 +1081,7 @@ void testR2EInventory();
 void testR2EInspectorOrder();
 void testR2EInspectorForm();
 void testR2EWorkbench();
+void testR2EEmptyLists();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1151,6 +1152,7 @@ int main(int argc, char** argv) {
   testR2EInspectorOrder();
   testR2EInspectorForm();
   testR2EWorkbench();
+  testR2EEmptyLists();
   testR2DMountTab();
   testR2DTypeChange();
   if (argc > 2) {

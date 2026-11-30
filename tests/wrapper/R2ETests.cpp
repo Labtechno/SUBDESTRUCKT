@@ -999,3 +999,119 @@ void testR2EWorkbench() {
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);
 }
+
+// ======================================================================= E-05 : listes vides (ENG-EMPTY, WS-E05)
+void testR2EEmptyLists() {
+  EngRig rig;
+  if (rig.m == nullptr) {
+    tk::result("ENG-EMPTY", false, "editeur indisponible");
+    return;
+  }
+  juce::File outDir;
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) outDir = juce::File(juce::String::fromUTF8(dir));
+  auto hint = [&]() -> juce::Label* {
+    juce::Label* out = nullptr;
+    walkE(*rig.m->currentView(), [&](juce::Component& c) {
+      if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && c.getComponentID() == "eng.empty" && c.isShowing()) out = l;
+    });
+    return out;
+  };
+  // texte entier : hauteur et largeur du bloc contre le texte mis en page à cette largeur
+  auto whole = [](juce::Label& l) {
+    juce::AttributedString a(l.getText());
+    a.setFont(l.getFont());
+    juce::TextLayout tl;
+    tl.createLayout(a, static_cast<float>(l.getWidth() - 4));
+    return tl.getHeight() <= static_cast<float>(l.getHeight()) && tl.getWidth() <= static_cast<float>(l.getWidth());
+  };
+  int casesA = 0, badA = 0;
+  struct Cfg { int w, h; bool insp; int zoom; };
+  std::vector<Cfg> cfgs;
+  for (const juce::Point<int> sz : {juce::Point<int>{960, 640}, {1180, 760}, {1280, 700}, {1440, 900}})
+    for (bool insp : {false, true}) cfgs.push_back({sz.x, sz.y, insp, 100});
+  cfgs.push_back({960, 640, true, 150});
+  cfgs.push_back({960, 640, false, 150});
+  for (const auto& c : cfgs) {
+    rig.configure(c.w, c.h, c.insp, c.zoom);
+    for (int tool : {2, 7}) {
+      rig.m->showSubTab(2, tool);
+      rig.m->refreshLayout();
+      rig.settle(4);
+      ++casesA;
+      auto* l = hint();
+      auto* view = rig.m->currentView();
+      bool ok = l != nullptr && l->getText().startsWith(tool == 2 ? "NO MODULATION LINK YET" : "NO MIDI ASSIGNMENT YET");
+      if (ok) {
+        const auto r = view->getLocalArea(l, l->getLocalBounds());
+        ok = view->getLocalBounds().contains(r) && !r.isEmpty() && whole(*l);
+        if (!ok) tk::info("ENG-EMPTY (a) : outil %d %dx%d insp %d zoom %d : bloc %s", tool, c.w, c.h, c.insp ? 1 : 0, c.zoom, r.toString().toRawUTF8());
+      } else {
+        tk::info("ENG-EMPTY (a) : outil %d %dx%d insp %d zoom %d : message absent", tool, c.w, c.h, c.insp ? 1 : 0, c.zoom);
+      }
+      badA += ok ? 0 : 1;
+      if (outDir != juce::File() && c.zoom == 100 && c.insp && (c.w == 960 || c.w == 1440))
+        savePng(outDir.getChildFile("e05-empty-" + juce::String(tool) + "-" + juce::String(c.w) + "x" + juce::String(c.h) + ".png"), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+    }
+  }
+  // (b) MODULATION
+  rig.configure(1440, 900, true);
+  rig.m->showSubTab(2, 2);
+  rig.settle(4);
+  int badB = 0;
+  ModRoute r;
+  r.source = ModSource::Lfo1;
+  r.dest = ParamId::WtX;
+  r.depth = 0.25f;
+  rig.p->modAdd(r);
+  rig.settle(6);
+  int rows = 0;
+  walkE(*rig.m->currentView(), [&](juce::Component& c) {
+    if (c.isShowing() && dynamic_cast<juce::ToggleButton*>(&c) != nullptr) ++rows;
+  });
+  if (hint() != nullptr || rows < 1) ++badB, tk::info("ENG-EMPTY (b) : apres ajout, message %s, rangees %d", hint() != nullptr ? "visible" : "masque", rows);
+  juce::TextEditor* filter = nullptr;
+  walkE(*rig.m->currentView(), [&](juce::Component& c) {
+    if (auto* t = dynamic_cast<juce::TextEditor*>(&c); t != nullptr && c.isShowing() && filter == nullptr) filter = t;
+  });
+  if (filter != nullptr) {
+    filter->setText("zzzz-no-match", true);
+    rig.settle(4);
+    auto* l = hint();
+    if (l == nullptr || l->getText() != "No link matches the filter.") ++badB, tk::info("ENG-EMPTY (b) : filtre sans resultat : %s", l != nullptr ? l->getText().toRawUTF8() : "aucun message");
+    filter->setText("", true);
+    rig.settle(4);
+    if (hint() != nullptr) ++badB, tk::info("ENG-EMPTY (b) : filtre vide, message encore visible");
+  } else ++badB;
+  for (const auto& x : rig.p->currentMod().routes) rig.p->modRemove(x.id);
+  rig.settle(6);
+  if (auto* l = hint(); l == nullptr || !l->getText().startsWith("NO MODULATION LINK YET")) ++badB, tk::info("ENG-EMPTY (b) : apres retrait, message non revenu");
+  // (c) MIDI LEARN : apprentissage reel (CC 20 envoye au processeur)
+  rig.m->showSubTab(2, 7);
+  rig.settle(4);
+  int badC = 0;
+  const bool armed = rig.p->setMidiLearnTarget(idx(ParamId::WtX));
+  {
+    juce::AudioBuffer<float> buf(2, 256);
+    buf.clear();
+    juce::MidiBuffer mb;
+    mb.addEvent(juce::MidiMessage::controllerEvent(1, 20, 64), 0);
+    rig.p->processBlock(buf, mb);
+    rig.p->serviceMessageThread();
+  }
+  rig.settle(6);
+  int learned = 0;
+  const auto ml = rig.p->midiLearn();
+  for (int cc = 0; cc < 128; ++cc) learned += ml.ccToParam[static_cast<size_t>(cc)] >= 0 ? 1 : 0;
+  if (!armed || learned != 1 || hint() != nullptr) ++badC, tk::info("ENG-EMPTY (c) : armement %d, affectations %d, message %s", armed ? 1 : 0, learned, hint() != nullptr ? "visible" : "masque");
+  for (int cc = 0; cc < 128; ++cc)
+    if (ml.ccToParam[static_cast<size_t>(cc)] >= 0) rig.p->clearMidiLearn(cc);
+  rig.settle(6);
+  if (auto* l = hint(); l == nullptr || !l->getText().startsWith("NO MIDI ASSIGNMENT YET")) ++badC, tk::info("ENG-EMPTY (c) : apres retrait, message non revenu");
+  // (d) texte accessible : le composant est un juce::Label (role de texte statique), verifie par le type en (a)
+  tk::result("ENG-EMPTY", casesA == 20 && badA == 0 && badB == 0 && badC == 0,
+             "(a) message d'aide visible, dans les bornes, texte entier : %d cas (10 configurations x MODULATION, MIDI LEARN), ecarts %d ; (b) MODULATION, lien ajoute / filtre sans resultat / "
+             "filtre vide / lien retire : ecarts %d ; (c) MIDI LEARN, affectation apprise par CC puis retiree : ecarts %d ; (d) composant de texte (Label)",
+             casesA, badA, badB, badC);
+  rig.configure(1440, 900, true);
+  rig.m->showSpace(0);
+}

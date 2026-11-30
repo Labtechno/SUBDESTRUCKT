@@ -34,6 +34,29 @@ juce::String previewText(bool delayed) {
 }
 
 // ================================================================ cellule de réseau (route spécialisée)
+// R2-E (E-05, WS-E05) : message d'aide d'une liste vide. Texte accessible (Label), centré dans la zone de liste, masqué
+// dès que la liste a un élément. Le cadre de la liste est peint par le parent (frameList).
+inline void styleEmptyHint(juce::Label& l, const juce::String& text) {
+  l.setText(text, juce::dontSendNotification);
+  l.setFont(uiFont(tok::fontLabel + 1.0f, false));
+  l.setColour(juce::Label::textColourId, tok::textDim);
+  l.setJustificationType(juce::Justification::centred);
+  l.setMinimumHorizontalScale(1.0f);
+  l.setInterceptsMouseClicks(false, false);
+  l.setComponentID("eng.empty");
+}
+inline void placeEmptyHint(juce::Label& l, juce::Rectangle<int> list) {
+  const int lines = l.getText().retainCharacters("\n").length() + 1;
+  const int w = std::min(list.getWidth() - 16, 560), h = std::min(list.getHeight() - 8, lines * 18 + 12);
+  l.setBounds(list.withSizeKeepingCentre(std::max(0, w), std::max(0, h)));
+}
+inline void frameList(juce::Graphics& g, juce::Rectangle<int> list) {
+  g.setColour(tok::carbon.withAlpha(0.35f));
+  g.fillRoundedRectangle(list.toFloat(), tok::radiusSmall);
+  g.setColour(tok::glassEdge);
+  g.drawRoundedRectangle(list.toFloat().reduced(0.5f), tok::radiusSmall, 1.0f);
+}
+
 // R2-E (E-03) : rangée de commandes à largeur fixe, repliée sur plusieurs lignes quand la largeur manque (aucun défilement
 // horizontal, aucun recouvrement). Une largeur négative : l'élément prend le reste de sa ligne (au moins -largeur).
 // Retire de `area` les lignes utilisées.
@@ -347,6 +370,8 @@ class ModMatrixPage : public juce::Component {
         }
     };
     for (auto* x : std::initializer_list<juce::Component*>{&src_, &dst_, &fromInspector_, &rate_, &depth_, &add_, &filter_, &summary_, &vp_}) addAndMakeVisible(*x);
+    styleEmptyHint(empty_, {});
+    addChildComponent(empty_);
     addChildComponent(curveEd_);
     styled(summary_, 10.5f);
     vp_.setViewedComponent(&list_, false);
@@ -382,6 +407,17 @@ class ModMatrixPage : public juce::Component {
         if (row->id() == m.routes[k].id) row->set(m.routes[k], st[k]);
       if (m.routes[k].id == curveRoute_) curveEd_.setPoints(m.routes[k].numPoints, m.routes[k].px.data(), m.routes[k].py.data());
     }
+    {  // E-05 : liste vide -> message d'aide ; filtre sans résultat -> message du filtre
+      const bool none = m.routes.empty(), filtered = !none && ids_.empty();
+      const juce::String t = none ? juce::String::fromUTF8("NO MODULATION LINK YET\n1. Choose a source and a destination in the row above.\n2. Set the depth, then press + LINK.\n"
+                                                           "A link can also be added from the Inspector (+ MOD).")
+                                  : juce::String::fromUTF8("No link matches the filter.");
+      if (empty_.getText() != t) {
+        empty_.setText(t, juce::dontSendNotification);
+        placeEmptyHint(empty_, vp_.getBounds());
+      }
+      empty_.setVisible(none || filtered);
+    }
     summary_.setText(juce::String::fromUTF8("GLOBAL MATRIX  ") + juce::String(static_cast<int>(m.routes.size())) + juce::String::fromUTF8("/64 links (macros included)  ·  active audio-rate ") +
                          juce::String(audio) + juce::String::fromUTF8("/16  ·  specialised FM/CROSS routes: FM Network / Cross Network (separate)"),
                      juce::dontSendNotification);
@@ -397,9 +433,11 @@ class ModMatrixPage : public juce::Component {
     flowRow(r, {{&src_, 150}, {&dst_, 300}, {&fromInspector_, 124}, {&rate_, 90}, {&depth_, 200}, {&add_, 90}, {&filter_, -150}}, 30);
     summary_.setBounds(r.removeFromTop(22));
     if (curveEd_.isVisible()) curveEd_.setBounds(r.removeFromBottom(150).removeFromLeft(420));
-    vp_.setBounds(r);
+    vp_.setBounds(r.reduced(1));
+    placeEmptyHint(empty_, vp_.getBounds());
     layoutRows();
   }
+  void paint(juce::Graphics& g) override { frameList(g, vp_.getBounds().expanded(1)); }
 
  private:
   UiContext& ctx_;
@@ -407,7 +445,7 @@ class ModMatrixPage : public juce::Component {
   juce::Slider depth_;
   ActionCell add_, fromInspector_;
   juce::TextEditor filter_;
-  juce::Label summary_;
+  juce::Label summary_, empty_;
   juce::Viewport vp_;
   juce::Component list_;
   std::vector<std::unique_ptr<ModRow>> rows_;
@@ -721,6 +759,9 @@ class EngineeringView : public SpaceView {
     learnCancel_.onClick = [this] { ctx_.proc.setMidiLearnTarget(-1); };
     styled(learnInfo_, 10.5f);
     learnVp_.setViewedComponent(&learnList_, false);
+    styleEmptyHint(learnEmpty_, juce::String::fromUTF8("NO MIDI ASSIGNMENT YET\n1. Select a control: it appears in the Inspector.\n2. Press LEARN TARGET, then move a knob or a fader on your "
+                                                       "MIDI controller.\nThe assignment is listed here. Click it to remove it."));
+    addChildComponent(learnEmpty_);
     // DB2-12 option B (clause A-4 : hausse mémoire attribuée aux grandes montures, run 17) : cadre 0.4.1 plat des panneaux
     // pleine page ENG-0 (réseau) et ENG-8 (diagnostics), jusqu'à R2-E ; ENG-3 : WaveEditor::paint
     net_.setFlatMount(true);
@@ -834,6 +875,7 @@ class EngineeringView : public SpaceView {
     vis({&profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_}, tab_ == 6);
     for (auto& f : fam_) f.setVisible(tab_ == 6);
     vis({&learnSel_, &learnCancel_, &learnInfo_, &learnVp_}, tab_ == 7);
+    learnEmpty_.setVisible(tab_ == 7 && learnCcs_.empty());
     vis({&diagHud_}, tab_ == 8);
     diag_.setVisible(false);  // texte conservé hors écran (accessibilité) ; affichage : HUD Diagnostic
     vis({&caps_, &capNow_}, tab_ == 9);
@@ -960,6 +1002,7 @@ class EngineeringView : public SpaceView {
       learnList_.setSize(640, std::max(40, y));
       resized();
     }
+    learnEmpty_.setVisible(tab_ == 7 && ccs.empty());
     const int tgt = ctx_.proc.midiLearnTarget();
     juce::String t = juce::String::fromUTF8("MIDI Learn: GLOBAL per-user mapping, never stored in a preset; reserved CCs excluded; autonomous armings cannot be learned.\n");
     t << juce::String::fromUTF8("Inspector: ") << paramSpec(ctx_.inspected).name << " (" << paramSpec(ctx_.inspected).stableId << ")"
@@ -1032,6 +1075,9 @@ class EngineeringView : public SpaceView {
     row("Message", engineMessage(ctx_.proc.lastMessage()), 1);
     for (size_t i = ev.size() > 6 ? ev.size() - 6 : 0; i < ev.size(); ++i) row(juce::String::fromUTF8("event"), engineText(ev[i]), 1);
     diagHud_.setData(std::move(h));
+  }
+  void paint(juce::Graphics& g) override {
+    if (tab_ == 7) frameList(g, learnVp_.getBounds().expanded(1));  // E-05 : cadre de la liste des affectations
   }
   void resized() override {
     auto r = getLocalBounds().reduced(tok::gap);
@@ -1127,7 +1173,8 @@ class EngineeringView : public SpaceView {
       auto a = r;
       flowRow(a, {{&learnSel_, 280}, {&learnCancel_, 200}});
       learnInfo_.setBounds(a.removeFromTop(70));
-      learnVp_.setBounds(a);
+      learnVp_.setBounds(a.reduced(1));
+      placeEmptyHint(learnEmpty_, learnVp_.getBounds());
       const int lw = std::max(200, std::min(640, a.getWidth() - learnVp_.getScrollBarThickness()));
       for (auto& row : learnRows_) row->setSize(lw - 20, 28);
       learnList_.setSize(lw, learnList_.getHeight());
@@ -1169,7 +1216,7 @@ class EngineeringView : public SpaceView {
   ActionCell rnd_, mut_, evoStart_, evoStop_, evoReset_, evoCommit_, clearLocks_;
   juce::Label rndInfo_;
   ActionCell learnSel_, learnCancel_;
-  juce::Label learnInfo_;
+  juce::Label learnInfo_, learnEmpty_;
   juce::Viewport learnVp_;
   juce::Component learnList_;
   std::vector<std::unique_ptr<ActionCell>> learnRows_;
