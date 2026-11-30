@@ -490,7 +490,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    groupes (ENG-NAV, WS-E03, E07, E08 PASS ; barrière : 194 critères). macOS run 60 PASS, **validé par le propriétaire le 2026-11-30** (noms d'outils actuels conservés).
    **E-04 (1re partie) clos** : tous les ActionCell au rendu R1 (4 104 sur 4 104, macOS run 62), aucun défilement
    vertical d'ENGINEERING aux zooms 75 et 100 % (ENG-VS) ; validé par le propriétaire le 2026-11-30.
-   Suite choisie : outils presque vides (WS-E05, maquette d'abord), puis clavier (EC-31), EC-45, cadres plats (DB2-12 B). Anciennement : C-06 (ordre de
+   **E-05 clos** : message d'aide et cadre dans les listes vides de MODULATION et MIDI LEARN (ENG-EMPTY, macOS run 63),
+   validé par le propriétaire le 2026-11-30 ; RANDOMIZE et VOICE / TUNING laissés tels quels (décision du propriétaire).
+   Suite choisie : clavier (EC-31, partie R2-E), puis EC-45 et cadres plats (DB2-12 B). Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).

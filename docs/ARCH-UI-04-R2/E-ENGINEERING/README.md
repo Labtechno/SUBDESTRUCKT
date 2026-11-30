@@ -459,3 +459,9 @@ centré dans la zone de liste.
 
 Barrière PASS (196 critères, seul échec AUT-02 connu). ENG-EMPTY, ENG-LAY, ENG-VS, COV-R1 : PASS, mêmes chiffres que
 sous Linux. Captures : `e05/macos/`. Rendu et textes soumis au propriétaire ; aucune validation inscrite avant sa réponse.
+
+### E-05 — validation du propriétaire (2026-11-30, cases à cocher, sur captures macOS du run 63)
+
+Cadre, emplacement (centré) et textes des listes vides, textes cités en entier dans le message : **« Oui, je valide »**.
+**E-05 clos.** Les huit lignes de texte validées sont celles de la section « Textes proposés » ci-dessus. Suite choisie
+par le propriétaire : **usage au clavier** (EC-31, partie R2-E).
