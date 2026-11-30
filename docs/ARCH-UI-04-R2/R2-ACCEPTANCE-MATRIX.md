@@ -179,8 +179,8 @@ mesurer en prototype. Aucun résultat de mesure n'est présumé.
 | NN-09 | Positions de nœuds fixes (comparaison avant/après ajout et retrait) | O | AUTO | F |
 | NN-10 | Aucun déplacement pendant un geste | O | AUTO | F |
 | NN-11 | Filtres sans écriture | O | AUTO | F |
-| NN-12 | Focus : estompage à 25 % | SC | SUBJ | F |
-| NN-13 | Lisibilité à densité maximale (16 / 39 / 64) ; faisceaux au-delà de 24 liaisons visibles | F + SC | AUTO + SUBJ | F |
+| NN-12 | Focus : estompage à 25 % (valeur confirmée par le propriétaire le 2026-11-30, R2-F F-02) | SC | SUBJ | F |
+| NN-13 | Lisibilité à densité maximale (16 / 39 / 64) ; faisceaux au-delà de 24 liaisons visibles (seuil confirmé par le propriétaire le 2026-11-30, R2-F F-02) | F + SC | AUTO + SUBJ | F |
 | NN-14 | Aucun chevauchement de libellés de nœud | O | AUTO | F |
 | NN-15 | Navigation clavier complète | O | AUTO | F |
 | NN-16 | Libellés de nœud au seuil critique à 75 % | SC | AUTO | F |
@@ -192,7 +192,7 @@ mesurer en prototype. Aucun résultat de mesure n'est présumé.
 | NN-22 | Colonnes TABLE complètes | O | AUTO | F |
 | NN-23 | Choix de vue mémorisé hors preset ; NEURAL par défaut | O | AUTO | F |
 | NN-24 | Classe causale identique dans les deux vues | O | AUTO | F |
-| NN-25 | Coût de rendu ≤ 2 ms par image à 64 + 55 liaisons | F + SC | AUTO + PHYS | F |
+| NN-25 | Coût de rendu ≤ 2 ms par image à 64 + 55 liaisons (budget confirmé par le propriétaire le 2026-11-30, R2-F F-02 ; mesure PT-03 : `F-NEURAL-NETWORK/README.md`) | F + SC | AUTO + PHYS | F |
 | NN-26 | Modèles de routage propres à chaque réseau (FM, CROSS, matrice) | O | AUDIT + SUBJ | F |
 | NN-27 | Routes inactives autorisées atteignables (SHOW AVAILABLE, clavier) et activables par transaction validée | O | AUTO | F |
 
