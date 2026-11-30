@@ -349,3 +349,24 @@ que sous Linux. COV-R1 PASS (ActionCell au rendu R1 : 3 243 sur 4 104, contre 3 
 Présenté avec la question : défilement vertical restant au zoom de 150 % sur BANK LAB, RANDOMIZE et PRESETS / STATE.
 **E-03 clos.** Restent pour E-04 et suivantes : hauteurs minimales à affiner, outils presque vides (WS-E05), éléments
 non R1, rendu (DB2-14), clavier (EC-31), EC-45, WS-E04, E06, E09.
+
+## E-04 — finition d'ENGINEERING, première partie : boutons au rendu R1 et hauteurs
+
+### Protocole et critères (enregistrés le 2026-11-30, avant toute modification du code de production)
+
+État « avant » (macOS, run 60, table `cov-r1-synthese.csv`) : par configuration, 55 boutons « + ROUTE » / « − ROUTE »
+hauts de 22 px (24 requis) ; libellés plus larges que la zone R1 : COMMIT (40,8 > 37), FAVORITE (48 > 42), GENERATE
+(50,7 > 37), RESET (29,4 > 27), « ← INSPECTOR » (66,6 > 47), SAVE dans deux configurations (zone négative) ; DEFAULT de
+l'Inspector ancré (44 > 43). Total : 722 occurrences en ENGINEERING et 139 dans l'Inspector sur 4 104. Sous Linux
+s'ajoutent CLEAR WT1 et WT2 (57,4 > 57). Défilement vertical : 16 cas sur 240 (ENG-LAY), dont 1 au zoom de 100 %.
+
+| ID | Mesure | Critère |
+|---|---|---|
+| COV-R1 (existant) | ActionCell au rendu R1 / visibles, 12 configurations | macOS : 4 104 sur 4 104 (dénominateur republié si la disposition le change, avec justification) ; lots « R2-E (ENGINEERING) » et « R2-E (Inspector) » à 0. Linux : relevé, écarts de police déclarés |
+| ENG-VS | Table de ENG-LAY : cas à défilement vertical de la vue | Zooms 75 et 100 % : 0 cas. Zoom 150 % : relevé (attendu en baisse ; plancher physique quand la hauteur logique est inférieure au besoin de l'outil) |
+| ENG-LAY, INS-FORM, INS-BAND, WS-I07 | inchangés | PASS |
+
+Moyen : largeurs de boutons portées à ce que demande le rendu R1, boutons de route à 24 px (cellule de réseau plus
+haute de 2 px), hauteur minimale de la vue calculée d'après la largeur réelle au lieu d'une valeur fixe. Aucun libellé
+changé. Reste pour la suite : outils presque vides (WS-E05), 36 afficheurs à cadre plat (DB2-12 B, lié à EC-44),
+clavier (EC-31), EC-45.
