@@ -588,3 +588,18 @@ Rendu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
 
 Libellés entiers, une valeur en points de suspension sur le bloc étroit montrée et acceptée : **« Oui, je valide »**.
 **E-07 clos, EC-45 clos.** Titre coupé de la monture (EC-46) : **« Oui, maintenant »** → étape E-07b.
+
+## E-07b — titre de monture coupé (EC-46)
+
+### Protocole et critère (enregistrés le 2026-11-30, avant mesure et avant modification)
+
+Lecture du peintre (`mountChrome`) : le titre est dessiné sur toute la largeur de l'en-tête, puis les pastilles de
+nature sont dessinées par-dessus à droite ; quand la place manque, les pastilles sont réduites à leur forme, mais rien
+ne réserve la place du titre.
+
+| ID | Mesure | Critère |
+|---|---|---|
+| HUD-TITLE | Mêmes 60 configurations et mêmes espaces que HUD-KEYS, tous les afficheurs à en-tête (`HudDisplay`, toutes variantes) : largeur du titre contre la place libre à gauche des pastilles (après leur réduction éventuelle) | Titres qui recouvrent une pastille ou sont coupés : 0. Moyen prévu : titre resserré horizontalement jusqu'à 80 % au plus ; en dessous, points de suspension (compté comme coupé). Relevé : nombre de titres resserrés |
+
+Étape 1 : mesure « avant » (peintre inchangé). Étape 2 : correction, même mesure. Non mesurés par ce test : les
+montures des éditeurs d'enveloppe et de courbe (`paintHudMount`), qui passent par le même code.
