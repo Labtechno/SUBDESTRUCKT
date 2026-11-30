@@ -76,6 +76,13 @@ P0 : wireframes et parcours, composants/registre, barre commune, Performance, pa
 2. B — Sound Design : WT et FM de poids visuel comparable, CROSS central, traitements et modulation organisés en sections contextuelles.
 3. B — Destination Inspector intégré, rétractable, ouvert depuis le paramètre sélectionné et capable de conserver/épingler son contexte.
 4. B — Modulation Overview principalement destiné à comprendre, filtrer et naviguer; édition détaillée dans List/Inspector.
+
+> **Remplacement partiel consigné le 2026-11-30 (ARCH-UI-04-R2-F, DV-01, OD-14)** : l'arbitrage 4 ci-dessus
+> (« Modulation Overview principalement destiné à comprendre, filtrer et naviguer ; édition détaillée dans
+> List/Inspector ») est **remplacé en partie** par DA-A12 et DA-A14 (`ARCH-UI-04-R2/R2-A-MASTER-SPEC.md` §7) : la vue
+> NEURAL devient une vue principale **éditable**, limitée aux emplacements contractuels (profondeurs, ajout et retrait
+> par transaction validée), à côté d'une vue TABLE de référence. **L'interdiction du patcher libre est maintenue**
+> (aucune connexion libre, INV-05). Le reste de l'arbitrage (comprendre, filtrer, naviguer) reste en vigueur.
 5. B — Esthétique CRT/laboratoire pour l'identité, mais données modernes, nettes et prioritaires sur l'effet visuel.
 6. B — Layout adaptatif, redimensionnement et zoom global, avec minimum ergonomique déterminé par tests.
 7. B — Décision historique désormais **supersédée** pour la phase actuelle : la couche Performance reste compacte, mais sa transposition hardware est différée et ne constitue plus une contrainte V1 active.

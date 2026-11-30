@@ -27,6 +27,12 @@ Barre globale : preset, dirty, précédents/suivants, open/save, Undo/Redo, Qual
 Performance : X/Y/Z WT, deux contrôles FM contextuels existants (libellés à prouver), CROSS master/directions, Core, quatre macros, balance et output; moniteur commutable. Accès rapide aux chaînes, enveloppes, sources et fonctions créatives; aucun nouveau paramètre implicite. Ne pas confondre balance pré-chaînes et Cross Audio post-chaînes.
 Sound Design : WT/FM de poids comparable et CROSS central. WT banque, XYZ, level, character; volets pitch/phase, morph/sync, Z et character. Les quatre opérateurs sont identifiables même si un seul est édité; waveform, ratio/fixed, level, mute/enable, modes et réglages détaillés. Cross master/fwd/rev, réseau, bus, cross audio, sync/reset. Traitements : WT local, FM local, Cross Audio, global, filtre Pre/Post dans chacun des trois emplacements et deux slots Destruction chacun; aucune représentation de chaîne WT→FM série. Panneau de traitement conditionnel à l'algo, valeurs inactives conservées; 5 enveloppes, 4 LFO, random hold/smooth, chaos, 3 followers. Inspector sélectionnable, rétractable, épinglable; ouverture sans voler focus par automation.
 Engineering : FM Network 16 profondeurs internes, Cross Network 39 profondeurs, Global Modulation 64 liens dont macros, overview filtrable en lecture/navigation, édition List/Inspector; courbes, Bank Laboratory, voice/tuning, state/assets, Randomizer/Evolve, diagnostics. Pas de patcher libre. Les 55 routes spécialisées potentielles ne se confondent pas avec les 64 liens globaux. Présenter classe causale sticky B-T2 en lecture seule; création/retrait via transaction validée.
+
+> **Remplacement partiel consigné le 2026-11-30 (ARCH-UI-04-R2-F, DV-01, OD-14)** : pour l'Engineering, « overview
+> filtrable en lecture/navigation, édition List/Inspector » est **remplacé en partie** : la vue réseau NEURAL devient
+> **éditable** pour les emplacements contractuels seulement (profondeurs, ajout et retrait par transaction validée),
+> avec une vue TABLE de référence (`ARCH-UI-04-R2/R2-A-MASTER-SPEC.md` §7, `R2-NEURAL-NETWORK-SPEC.md`).
+> « Pas de patcher libre » est **maintenu**. Le reste de la phrase reste en vigueur.
 Préférences UI (zoom, vue, panneau, focus) séparées des valeurs sonores. Focus, recherche, favoris de paramètres, redimensionnement/rétraction du Core sont candidats à éprouver, sans système arbitraire de docking. Menus contextuels pour actions occasionnelles, non pour contrôles de timbre courants.
 
 ## 4. Couverture fonctionnelle
