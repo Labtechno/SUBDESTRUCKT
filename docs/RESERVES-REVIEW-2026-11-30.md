@@ -98,3 +98,11 @@ EC-01, 02, 03, 04, 05, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 2
 En proposant la revue, j'ai annoncé au propriétaire « deux réserves en attente de sa validation depuis PERFORMANCE »
 (EC-38, EC-39). **C'est faux** : leur ligne commence par « corrigé, à valider » mais se termine par « validée par le
 propriétaire le 2026-11-29. Clos ». J'avais lu le début des lignes, pas la fin.
+
+## 10. Décisions du propriétaire à l'issue de la revue (2026-11-30, cases à cocher)
+
+- PERF-ROB (rappels asynchrones de l'éditeur) : **« Au début du prochain lot »** — première étape de R2-F, avant tout
+  nouveau code dans l'éditeur ; avec le raccordement des libellés de groupes (EC-27).
+- Hiérarchie de l'Inspector (R2-E, E-02), jamais validée séparément : **« Oui, je valide »**.
+- Rythme : **« Oui, à chaque clôture »** — cette liste unique est mise à jour à la clôture de chaque lot ; la revue
+  complète (revérification) reste en R2-H.

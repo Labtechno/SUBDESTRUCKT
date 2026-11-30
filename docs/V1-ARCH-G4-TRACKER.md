@@ -420,7 +420,7 @@ s'est arrêtée à `080364b`, dépôt propre. Avant chaque écriture : HEAD dist
 | **R2-B2-07** | **Clos avec réserves** (DB2-16 ; [rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-07/B2-07-REPORT.md)) : PERF-FINAL, PERF-KIT, PERF-ROB ; mesure M3 abandonnée (EC-35), recette physique non faite (INT-18) |
 | **R2-B2-08** | **R2-B2 clos : GO technique avec réserves** (2026-11-29 ; version 0.5.0, `f4bd475` ; [rapport](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-08/B2-08-CLOSURE-REPORT.md)) |
 | R2-C, R2-D, R2-E | **Clos par le propriétaire** (2026-11-29, 2026-11-30, 2026-11-30 ; rapports de clôture dans chaque dossier). Ligne corrigée par la revue des réserves du 2026-11-30 (elle disait « Non autorisés ») |
-| R2-F, ARCH-UI-05, ARCH-UI-06 | Non commencés |
+| R2-F, ARCH-UI-05, ARCH-UI-06 | Non commencés. R2-F commence par PERF-ROB et EC-27 (décision du propriétaire, revue des réserves du 2026-11-30) ; revue courte des réserves à chaque clôture de lot |
 
 *(Paragraphe historique ; sortie de DB2-12 : cadre plat **définitif**, décision du propriétaire du 2026-11-30, E-11.
 Revue des réserves : [RESERVES-REVIEW-2026-11-30.md](RESERVES-REVIEW-2026-11-30.md).)*

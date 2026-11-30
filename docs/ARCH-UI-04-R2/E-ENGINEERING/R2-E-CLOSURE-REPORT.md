@@ -88,3 +88,6 @@ E-03 : vigilance, cause non isolée. DSP FINAL LOCK : `git diff d2d08ac -- sourc
 
 Campagne finale demandée : code arrêté à `bb44e23` (aucune modification de `ui/` ni de `tests/` après ce commit),
 cinq alternances, déclenchée à la main sur un commit de documentation portant la marque de campagne.
+
+Complément (revue des réserves du 2026-11-30) : hiérarchie de l'Inspector (E-02) validée par le propriétaire (« Oui, je
+valide ») ; voir `docs/RESERVES-REVIEW-2026-11-30.md`.
