@@ -514,7 +514,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
   }
   static constexpr int kThreeMinW = 1080;   // largeur logique de la vue : trois colonnes au-dessus, un moteur à la fois en dessous
   static constexpr int kFocusDelayMs = 600;  // délai après le dernier geste avant de changer les largeurs (double-clic préservé)
-  juce::Point<int> minimumSize() const override { return {640, 360}; }
+  juce::Point<int> minimumSize() const override { return {640, 300}; }  // 300 : 960 x 640 au zoom de 150 % avec la bande basse de l'Inspector (E-02c)
   // colonne en cours demandée (clic dans la colonne, focus clavier) : appliquée hors geste, après le délai (tick)
   void wantFocus(int tab, int k) {
     want_[juce::jlimit(0, 2, tab)] = juce::jlimit(0, 2, k);

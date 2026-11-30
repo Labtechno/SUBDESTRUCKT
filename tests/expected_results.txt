@@ -371,5 +371,8 @@ wrapper INS-ORD
 wrapper WS-I02
 wrapper WS-I07
 wrapper WS-I09
-wrapper INS-PT
-wrapper INS-PT-PERF
+wrapper INS-FORM
+wrapper WS-I10
+wrapper INS-BAND
+wrapper WS-I05
+wrapper WS-I08

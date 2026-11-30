@@ -296,12 +296,12 @@ void testR2EInspectorOrder() {
     r.depth = 0.25f;
     return rig.p->modAdd(r).ok;
   };
-  int cases = 0, badOrd = 0, bad2 = 0, bad7 = 0;
+  int cases = 0, badOrd = 0, bad2 = 0, bad7 = 0, bandSkipped = 0;
   std::string firstOrd, first2, first7;
   struct Cfg {
     int w, h, zoom;
   };
-  const Cfg cfgs[] = {{1440, 900, 100}, {1180, 760, 100}, {960, 640, 100}, {960, 640, 150}};
+  const Cfg cfgs[] = {{1920, 1200, 100}, {1440, 900, 100}, {1920, 1200, 150}, {1180, 760, 100}, {960, 640, 100}, {960, 640, 150}};
   for (int pass = 0; pass < 3; ++pass) {  // 0 : wt.x sans modulation ; 1 : wt.x avec un lien ; 2 : out.gain
     if (pass == 1 && !addRoute()) {
       ++badOrd;
@@ -315,6 +315,10 @@ void testR2EInspectorOrder() {
         rig.m->refreshLayout();
         in.show(pid);
         rig.settle();
+        if (in.band()) {  // E-02c : en bande basse, l'ordre relève d'INS-BAND (amendement déclaré)
+          ++bandSkipped;
+          continue;
+        }
         const auto p = parts();
         ++cases;
         const std::string where = std::to_string(cf.w) + "x" + std::to_string(cf.h) + " zoom " + std::to_string(cf.zoom) + " espace " + std::to_string(space) + " passe " + std::to_string(pass);
@@ -334,7 +338,7 @@ void testR2EInspectorOrder() {
             for (auto* l : p.labels)
               if (l != p.tech && yOf(l).getY() > yOf(p.tech).getY()) why = "texte sous STABLE ID";
           }
-          if (cf.zoom == 100 && !why.empty()) {
+          if (!why.empty()) {
             ++badOrd;
             if (firstOrd.empty()) firstOrd = why + " (" + where + ")";
           }
@@ -353,23 +357,23 @@ void testR2EInspectorOrder() {
             }
           }
         }
-        if (cf.zoom == 100 && why == "element introuvable") {
+        if (why == "element introuvable") {
           ++badOrd;
           if (firstOrd.empty()) firstOrd = why + " (" + where + ")";
         }
       }
   }
   {
-    const bool ok = cases == 36 && badOrd == 0;
+    const bool ok = cases > 0 && cases + bandSkipped == 54 && badOrd == 0;
     TK_CHECK(ok);
-    tk::result("INS-ORD", ok, "Inspector ancre, %d cas (3 fenetres + zoom 150 x 3 espaces x wt.x sans modulation, wt.x avec un lien, out.gain) : ordre nom, commande, BASE, EFFECTIVE, RANGE, UNIT, DEFAULT, "
-                              "modulations, automation, RATES, path, STABLE ID en dernier ; ecarts (zoom 100) %d%s%s",
-               cases, badOrd, firstOrd.empty() ? "" : " ; premier : ", firstOrd.c_str());
-    const bool ok2 = cases == 36 && bad2 == 0;
+    tk::result("INS-ORD", ok, "Inspector ancre, %d cas (6 configurations x 3 espaces x wt.x sans modulation, wt.x avec un lien, out.gain ; %d cas en bande basse renvoyes a INS-BAND) : ordre nom, "
+                              "commande, BASE, EFFECTIVE, RANGE, UNIT, DEFAULT, modulations, automation, RATES, path, STABLE ID en dernier ; ecarts %d%s%s",
+               cases, bandSkipped, badOrd, firstOrd.empty() ? "" : " ; premier : ", firstOrd.c_str());
+    const bool ok2 = cases > 0 && bad2 == 0;
     TK_CHECK(ok2);
-    tk::result("WS-I02", ok2, "fin du rang 4 (ligne DEFAULT) dans la hauteur visible de l'Inspector, %d cas dont 960x640 au zoom 150 : ecarts %d%s%s", cases, bad2, first2.empty() ? "" : " ; premier : ",
+    tk::result("WS-I02", ok2, "fin du rang 4 (ligne DEFAULT) dans la hauteur visible de l'Inspector ancre, %d cas (bande basse : INS-BAND) : ecarts %d%s%s", cases, bad2, first2.empty() ? "" : " ; premier : ",
                first2.c_str());
-    const bool ok7 = cases == 36 && bad7 == 0;
+    const bool ok7 = cases > 0 && bad7 == 0;
     TK_CHECK(ok7);
     tk::result("WS-I07", ok7, "PIN, LOCK, DEFAULT, ENTER, LEARN, + MOD visibles et dans les bornes de l'Inspector, %d cas : ecarts %d%s%s", cases, bad7, first7.empty() ? "" : " ; premier : ", first7.c_str());
   }
@@ -447,112 +451,270 @@ void testR2EInspectorOrder() {
   rig.m->showSpace(0);
 }
 
-// ================================================================ E-02b : maquettes de l'Inspector en petite fenêtre (INS-PT, constat)
-void testR2EInspectorPrototype() {
+// ================================================================ E-02c : forme de l'Inspector (INS-FORM, WS-I10, INS-BAND, WS-I05, WS-I08)
+void testR2EInspectorForm() {
   EngRig rig;
   if (rig.m == nullptr) {
-    tk::result("INS-PT", false, "editeur indisponible");
+    for (const char* id : {"INS-FORM", "WS-I10", "INS-BAND", "WS-I05", "WS-I08"}) tk::result(id, false, "editeur indisponible");
     return;
   }
-  static const char* kForm[] = {"DOCKED 300", "BAND", "NARROW 204"};
-  std::string csv = "forme,fenetre,espace,vue_l,vue_h,sound_solo,rang4_visible,actions_dans_les_bornes,actions_tronquees\n";
-  int rows = 0;
   auto& in = rig.m->inspector();
-  const juce::File out = [] {
-    if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) return juce::File(juce::String::fromUTF8(dir));
-    return juce::File();
-  }();
-  if (out != juce::File()) out.createDirectory();
-  for (const auto sz : {juce::Point<int>(960, 640), juce::Point<int>(1180, 760)})
-    for (int form = 0; form < 3; ++form)
-      for (int space : {1, 2}) {
-        rig.m->setInspectorPrototype(form);
-        rig.configure(sz.x, sz.y, true);
-        rig.m->showSubTab(space, space == 2 ? 4 : 0);
+  const auto inEd = [&](juce::Component* c) { return rig.m->getLocalArea(c, c->getLocalBounds()); };
+  const auto inIn = [&](juce::Component* c) { return in.getLocalArea(c, c->getLocalBounds()); };
+  struct BandParts {
+    juce::Label *title = nullptr, *info = nullptr;
+    juce::Component* alias = nullptr;
+    std::map<std::string, ActionCell*> actions;
+    std::vector<ActionCell*> removes;
+    juce::Component* src = nullptr;
+  };
+  const auto bandParts = [&in] {
+    BandParts p;
+    walkE(in, [&](juce::Component& c) {
+      if (&c == &in || !c.isShowing()) return;
+      if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && c.getParentComponent() == &in) {
+        if (l->getText().contains("EFFECTIVE")) p.info = l;
+        else if (p.title == nullptr && l->getTooltip().contains("STABLE ID")) p.title = l;
+      }
+      if (dynamic_cast<BoundControl*>(&c) != nullptr && p.alias == nullptr) p.alias = &c;
+      if (auto* a = dynamic_cast<ActionCell*>(&c)) {
+        bool known = false;
+        for (const char* k : {"PIN", "LOCK", "DEFAULT", "ENTER", "LEARN", "+ MOD"})
+          if (a->getButtonText().containsIgnoreCase(k)) {
+            p.actions[k] = a;
+            known = true;
+          }
+        if (!known && a->getButtonText().startsWith("REMOVE")) p.removes.push_back(a);
+      }
+      if (dynamic_cast<juce::ComboBox*>(&c) != nullptr && p.src == nullptr) p.src = &c;
+    });
+    return p;
+  };
+  // ---- INS-FORM, WS-I10, INS-BAND (ordre, visibilité)
+  int cases = 0, badForm = 0, bad10 = 0, badBand = 0, bands = 0, docked = 0, dockedCommon = 0, perfOver25 = 0;
+  std::string firstForm, firstBand;
+  const juce::Point<int> sizes[] = {{1920, 1200}, {1440, 900}, {1280, 800}, {1180, 760}, {960, 640}};
+  for (const auto sz : sizes)
+    for (int z : {75, 100, 150})
+      for (int space : {0, 1, 2}) {
+        rig.configure(sz.x, sz.y, true, z);
+        rig.m->showSpace(space);
         rig.m->refreshLayout();
         in.show(ParamId::WtX);
         rig.settle();
+        ++cases;
+        const std::string where = std::to_string(sz.x) + "x" + std::to_string(sz.y) + " zoom " + std::to_string(z) + " espace " + std::to_string(space);
+        const float logical = static_cast<float>(sz.x - 300) / (static_cast<float>(z) / 100.0f);
+        // PERFORMANCE : ancré tant que la vue garde 814 px logiques (exception du propriétaire) ; autres espaces : règle commune
+        const bool wantDock = space == 0 ? logical >= 814.0f : (logical >= 1080.0f && sz.x >= 1200);
+        const auto ib = inEd(&in);
+        const int barH = rig.m->barHeight();
         auto* view = rig.m->currentView();
-        auto* host = view != nullptr ? view->getParentComponent() : nullptr;
-        auto* sp = dynamic_cast<SoundProbe*>(view);
-        int inside = 0, truncated = 0;
-        bool rank4 = false;
-        walkE(in, [&](juce::Component& c) {
-          if (!c.isShowing()) return;
-          const auto r = in.getLocalArea(&c, c.getLocalBounds());
-          if (auto* a = dynamic_cast<ActionCell*>(&c)) {
-            for (const char* k : {"PIN", "LOCK", "DEFAULT", "ENTER", "LEARN", "+ MOD"})
-              if (a->getButtonText().containsIgnoreCase(k)) {
-                inside += in.getLocalBounds().contains(r) && !r.isEmpty() ? 1 : 0;
-                truncated += a->textFits() ? 0 : 1;
-              }
+        juce::Rectangle<int> vb;
+        if (view != nullptr && view->getParentComponent() != nullptr) {
+          auto* vp = view->getParentComponent();
+          vb = rig.m->getLocalArea(vp, vp->getLocalBounds());
+          for (auto* a = vp->getParentComponent(); a != nullptr && a != rig.m; a = a->getParentComponent())
+            if (dynamic_cast<juce::Viewport*>(a) != nullptr) vb = rig.m->getLocalArea(a, a->getLocalBounds());
+        }
+        std::string why;
+        if (in.band() == wantDock) why = "forme";
+        else if (wantDock) {
+          ++docked;
+          if (!(ib.getWidth() == 300 && ib.getRight() == sz.x && ib.getY() == barH && ib.getBottom() == sz.y)) why = "bornes de l'ancre";
+          if (space != 0) {
+            ++dockedCommon;
+            if (ib.getWidth() * 4 > sz.x) ++bad10;
+          } else if (ib.getWidth() * 4 > sz.x) ++perfOver25;
+        } else {
+          ++bands;
+          if (!(ib.getX() == 0 && ib.getWidth() == sz.x && ib.getBottom() == sz.y && ib.getHeight() == in.bandHeight() && in.bandHeight() == InspectorPanel::kBandH)) why = "bornes de la bande";
+        }
+        if (why.empty() && !vb.isEmpty() && vb.intersects(ib)) why = "vue et Inspector se recouvrent";
+        if (!why.empty()) {
+          ++badForm;
+          if (firstForm.empty()) firstForm = why + " (" + where + ")";
+        }
+        if (in.band()) {
+          auto p = bandParts();
+          std::string wb;
+          if (p.title == nullptr || p.info == nullptr || p.alias == nullptr || p.src == nullptr || p.actions.size() != 6) wb = "element introuvable";
+          else {
+            const auto t = inIn(p.title), a = inIn(p.alias), i2 = inIn(p.info), d = inIn(p.actions["DEFAULT"]), sc = inIn(p.src);
+            if (!(t.getX() < a.getX() && a.getRight() <= i2.getX() && i2.getRight() <= d.getX() && d.getRight() <= sc.getX())) wb = "ordre de gauche a droite";
+            const auto lines = juce::StringArray::fromLines(p.info->getText());
+            const auto f = p.info->getFont();
+            if (wb.empty() && !(lines.size() == 5 && lines[0].startsWith("BASE") && lines[1].startsWith("EFFECTIVE") && lines[4].startsWith("DEFAULT"))) wb = "lignes du bloc principal";
+            if (wb.empty() && !(in.getLocalBounds().contains(i2) && i2.getHeight() >= lines.size() * 13)) wb = "ligne DEFAULT non visible";
+            for (const auto& l : lines)
+              if (wb.empty() && juce::GlyphArrangement::getStringWidth(f, l) > static_cast<float>(i2.getWidth()) - 4.0f) wb = "ligne du bloc principal sur deux lignes";
+            for (auto& [k, cell] : p.actions)
+              if (wb.empty() && !(in.getLocalBounds().contains(inIn(cell)) && cell->textFits())) wb = std::string("action ") + k;
+            const auto tip = p.title->getTooltip();
+            const auto tl = juce::StringArray::fromLines(tip);
+            if (wb.empty() && !(tip.contains("automation") && tip.contains("RATES") && tip.contains("path") && tl.size() > 0 && tl[tl.size() - 1].startsWith("STABLE ID"))) wb = "infobulle du nom";
           }
-          if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && l->getText().contains("EFFECTIVE")) {
-            const int lines = juce::StringArray::fromLines(l->getText()).size();
-            rank4 = in.getLocalBounds().contains(r) && r.getHeight() >= lines * 13;
+          if (!wb.empty()) {
+            ++badBand;
+            if (firstBand.empty()) firstBand = wb + " (" + where + ")";
           }
-        });
-        csv += std::string(kForm[form]) + "," + std::to_string(sz.x) + "x" + std::to_string(sz.y) + "," + (space == 1 ? "SOUND DESIGN" : "ENGINEERING") + "," + std::to_string(host != nullptr ? host->getWidth() : -1) + "," +
-               std::to_string(host != nullptr ? host->getHeight() : -1) + "," + (sp != nullptr ? (sp->soundSolo() ? "un moteur" : "trois colonnes") : "-") + "," + (rank4 ? "oui" : "non") + "," +
-               std::to_string(inside) + "," + std::to_string(truncated) + "\n";
-        ++rows;
-        if (out != juce::File())
-          savePng(out.getChildFile("e02b-ins-" + juce::String(form == 0 ? "docked" : form == 1 ? "band" : "narrow") + "-" + juce::String(space == 1 ? "sound" : "eng") + "-" + juce::String(sz.x) + "x" +
-                                   juce::String(sz.y) + ".png"),
-                  rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+        }
       }
-  rig.m->setInspectorPrototype(0);
-  if (out != juce::File()) out.getChildFile("e02b-ins-pt.csv").replaceWithText(juce::String::fromUTF8(csv.c_str()));
-  rig.configure(1440, 900, true);
-  rig.m->showSpace(0);
-  const bool ok = rows == 12 && in.prototypeForm() == 0;
-  TK_CHECK(ok);
-  tk::result("INS-PT", ok, "[CONSTAT, aucun seuil juge] maquettes de l'Inspector : %d mesures (2 fenetres x 3 formes x SOUND DESIGN, ENGINEERING) ; mode prototype remis a 0 (%d) (e02b-ins-pt.csv)", rows,
-             in.prototypeForm());
-}
-
-// ================================================================ E-02c : Inspector en PERFORMANCE, ancré contre bande basse (INS-PT-PERF, constat)
-void testR2EInspectorPerf() {
-  EngRig rig;
-  if (rig.m == nullptr) {
-    tk::result("INS-PT-PERF", false, "editeur indisponible");
-    return;
-  }
-  static const char* kDisp[] = {"WIDE", "STANDARD", "COMPACT", "CONSTRAINED"};
-  std::string csv = "forme,fenetre,vue_l,vue_h,disposition,cote_pad,depasse_largeur_px,depasse_hauteur_px\n";
-  int rows = 0;
-  const juce::File out = [] {
-    if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) return juce::File(juce::String::fromUTF8(dir));
-    return juce::File();
-  }();
-  if (out != juce::File()) out.createDirectory();
-  for (const auto sz : {juce::Point<int>(960, 640), juce::Point<int>(1080, 700), juce::Point<int>(1180, 760), juce::Point<int>(1280, 800), juce::Point<int>(1440, 900)})
-    for (int form : {0, 1}) {
-      rig.m->setInspectorPrototype(form);
-      rig.configure(sz.x, sz.y, true);
-      rig.m->showSpace(0);
-      rig.m->refreshLayout();
-      rig.m->inspector().show(ParamId::WtX);
-      rig.settle();
-      auto* view = rig.m->currentView();
-      auto* pr = dynamic_cast<PerfProbe*>(view);
-      juce::Viewport* outer = nullptr;
-      for (auto* a = view != nullptr ? view->getParentComponent() : nullptr; a != nullptr && outer == nullptr; a = a->getParentComponent()) outer = dynamic_cast<juce::Viewport*>(a);
-      if (view == nullptr || pr == nullptr || outer == nullptr) continue;
-      const auto& L = pr->perfLayout();
-      csv += std::string(form == 0 ? "DOCKED 300" : "BAND") + "," + std::to_string(sz.x) + "x" + std::to_string(sz.y) + "," + std::to_string(outer->getWidth()) + "," + std::to_string(outer->getHeight()) + "," +
-             kDisp[std::min(3, static_cast<int>(L.disposition))] + "," + std::to_string(L.pad.getWidth()) + "," + std::to_string(std::max(0, view->getWidth() - outer->getMaximumVisibleWidth())) + "," +
-             std::to_string(std::max(0, view->getHeight() - outer->getMaximumVisibleHeight())) + "\n";
-      ++rows;
-      if (out != juce::File() && (sz.x == 960 || sz.x == 1180))
-        savePng(out.getChildFile("e02c-perf-" + juce::String(form == 0 ? "docked" : "band") + "-" + juce::String(sz.x) + "x" + juce::String(sz.y) + ".png"),
-                rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+  // ---- INS-BAND : rangées des liens de modulation et retrait
+  int rows1 = -1, rows5 = -1, afterRemove = -1, removeIn = 0;
+  {
+    rig.configure(960, 640, true);
+    rig.m->showSpace(1);
+    rig.m->refreshLayout();
+    in.show(ParamId::WtX);
+    const auto add = [&rig](float depth) {
+      ModRoute r;
+      r.source = ModSource::Lfo1;
+      r.dest = ParamId::WtX;
+      r.depth = depth;
+      return rig.p->modAdd(r).ok;
+    };
+    const auto count = [&rig] {
+      int n = 0;
+      for (const auto& r : rig.p->currentMod().routes) n += r.dest == ParamId::WtX ? 1 : 0;
+      return n;
+    };
+    add(0.1f);
+    rig.settle(10);
+    {
+      const auto p = bandParts();
+      rows1 = static_cast<int>(p.removes.size());
+      const bool hOk = in.getHeight() == InspectorPanel::kBandH + InspectorPanel::kBandRowH && in.bandHeight() == in.getHeight();
+      if (!(rows1 == 1 && hOk)) {
+        ++badBand;
+        if (firstBand.empty()) firstBand = "une rangee attendue pour un lien (hauteur " + std::to_string(in.getHeight()) + ")";
+      }
     }
-  rig.m->setInspectorPrototype(0);
-  if (out != juce::File()) out.getChildFile("e02c-ins-pt-perf.csv").replaceWithText(juce::String::fromUTF8(csv.c_str()));
+    for (float d : {0.2f, 0.3f, 0.4f, 0.5f}) add(d);
+    rig.settle(10);
+    {
+      const auto p = bandParts();
+      rows5 = static_cast<int>(p.removes.size());
+      for (auto* b : p.removes) removeIn += in.getLocalBounds().contains(inIn(b)) && rig.m->getLocalBounds().contains(inEd(b)) ? 1 : 0;
+      const int before = count();
+      if (!p.removes.empty() && p.removes.front()->onClick) p.removes.front()->onClick();  // même fonction que le clic
+      rig.settle(10);
+      afterRemove = before - count();
+      if (!(rows5 == 4 && removeIn == 4 && afterRemove == 1 && in.getHeight() == InspectorPanel::kBandH + 4 * InspectorPanel::kBandRowH)) {
+        ++badBand;
+        if (firstBand.empty()) firstBand = "rangees de liens : " + std::to_string(rows5) + " affichees, " + std::to_string(removeIn) + " dans les bornes, liens retires " + std::to_string(afterRemove);
+      }
+    }
+    // captures de production (pièces pour le propriétaire, aucun critère) : bande avec deux liens, puis sans lien
+    const juce::File out = [] {
+      if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) return juce::File(juce::String::fromUTF8(dir));
+      return juce::File();
+    }();
+    for (const auto& r : rig.p->currentMod().routes)
+      if (r.dest == ParamId::WtX) rig.p->modRemove(r.id);
+    add(0.25f);
+    add(-0.4f);
+    rig.settle(10);
+    if (out != juce::File()) {
+      out.createDirectory();
+      savePng(out.getChildFile("e02c-band-sound-960x640-2-liens.png"), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+    }
+    while (rig.p->undo()) {
+    }
+    for (const auto& r : rig.p->currentMod().routes)
+      if (r.dest == ParamId::WtX) rig.p->modRemove(r.id);
+    rig.settle(10);
+    if (out != juce::File()) {
+      struct Shot {
+        int w, h, space;
+        const char* file;
+      };
+      for (const Shot& sh : {Shot{960, 640, 1, "e02c-band-sound-960x640.png"}, Shot{1180, 760, 1, "e02c-band-sound-1180x760.png"}, Shot{960, 640, 2, "e02c-band-eng-960x640.png"},
+                             Shot{960, 640, 0, "e02c-band-perf-960x640.png"}, Shot{1280, 700, 0, "e02c-docked-perf-1280x700.png"}, Shot{1440, 900, 1, "e02c-docked-sound-1440x900.png"}}) {
+        rig.configure(sh.w, sh.h, true);
+        rig.m->showSpace(sh.space);
+        rig.m->refreshLayout();
+        in.show(ParamId::WtX);
+        rig.settle();
+        savePng(out.getChildFile(sh.file), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+      }
+    }
+  }
+  {
+    const bool ok = cases == 45 && badForm == 0 && bands > 0 && docked > 0;
+    TK_CHECK(ok);
+    tk::result("INS-FORM", ok, "forme de l'Inspector, %d cas (5 fenetres x zooms 75, 100, 150 x 3 espaces) : ancre %d, bande basse %d ; ecarts (forme, bornes, recouvrement de la vue) %d%s%s", cases, docked, bands,
+               badForm, firstForm.empty() ? "" : " ; premier : ", firstForm.c_str());
+    const bool ok10 = dockedCommon > 0 && bad10 == 0;
+    TK_CHECK(ok10);
+    tk::result("WS-I10", ok10, "Inspector ancre au-dela de 25 %% de la largeur de fenetre, SOUND DESIGN et ENGINEERING : %d cas sur %d ; information, PERFORMANCE (exception du proprietaire) : %d cas au-dela de 25 %%", bad10,
+               dockedCommon, perfOver25);
+    const bool okB = bands > 0 && badBand == 0;
+    TK_CHECK(okB);
+    tk::result("INS-BAND", okB, "bande basse, %d cas : ordre, bloc BASE a DEFAULT sur une ligne chacun et visible, six actions dans les bornes et non tronquees, infobulle du nom (automation, RATES, path, STABLE ID en dernier) ; "
+                                "liens de modulation : rangees pour 1 lien %d, pour 5 liens %d (4 attendues), retraits dans les bornes %d, lien retire au clic %d ; ecarts %d%s%s",
+               bands, rows1, rows5, removeIn, afterRemove, badBand, firstBand.empty() ? "" : " ; premier : ", firstBand.c_str());
+  }
+  // ---- WS-I05 et WS-I08
+  {
+    rig.configure(1440, 900, true);
+    rig.m->showSpace(1);
+    rig.m->refreshLayout();
+    in.show(ParamId::WtY);
+    rig.settle();
+    ActionCell* pin = nullptr;
+    juce::Component* alias = nullptr;
+    walkE(in, [&](juce::Component& c) {
+      if (!c.isShowing()) return;
+      if (auto* a = dynamic_cast<ActionCell*>(&c); a != nullptr && a->getButtonText().containsIgnoreCase("PIN")) pin = a;
+      if (dynamic_cast<BoundControl*>(&c) != nullptr && alias == nullptr) alias = &c;
+    });
+    int bad = 0, steps = 0;
+    bool focusChecked = false;
+    if (pin == nullptr || alias == nullptr) ++bad;
+    else {
+      pin->setToggleState(true, juce::sendNotification);
+      alias->grabKeyboardFocus();
+      focusChecked = juce::Component::getCurrentlyFocusedComponent() == alias;
+      for (const auto sz : {juce::Point<int>(960, 640), juce::Point<int>(1440, 900)}) {
+        rig.configure(sz.x, sz.y, true);
+        rig.settle();
+        ++steps;
+        const bool same = in.current() == ParamId::WtY && in.pinned() && alias->isShowing() && (!focusChecked || juce::Component::getCurrentlyFocusedComponent() == alias) &&
+                          in.band() == (sz.x == 960);
+        bad += same ? 0 : 1;
+      }
+      pin->setToggleState(false, juce::sendNotification);
+    }
+    const bool ok = bad == 0 && steps == 2 && focusChecked;
+    TK_CHECK(ok);
+    tk::result("WS-I05", ok, "parametre epingle et focus sur sa commande, 1440x900 -> 960x640 -> 1440x900 : %d etapes, ecarts %d, focus clavier verifie %d", steps, bad, focusChecked);
+    // WS-I08 : mêmes composants d'alias à la re-sélection, à travers un changement de forme
+    std::map<int, juce::Component*> first;
+    int recreated = 0, selected = 0;
+    const auto aliasOf = [&] {
+      juce::Component* a = nullptr;
+      walkE(in, [&](juce::Component& c) {
+        if (c.isShowing() && dynamic_cast<BoundControl*>(&c) != nullptr && a == nullptr) a = &c;
+      });
+      return a;
+    };
+    for (int round = 0; round < 3; ++round) {
+      rig.configure(round == 1 ? 960 : 1440, round == 1 ? 640 : 900, true);
+      for (int i = 0; i < 30; ++i) {
+        const auto pid = static_cast<ParamId>((i * 23) % kNumParams);
+        in.show(pid);
+        rig.settle(2);
+        auto* a = aliasOf();
+        ++selected;
+        if (first.count(idx(pid)) == 0) first[idx(pid)] = a;
+        else if (first[idx(pid)] != a) ++recreated;
+      }
+    }
+    const bool ok8 = selected == 90 && recreated == 0;
+    TK_CHECK(ok8);
+    tk::result("WS-I08", ok8, "30 parametres selectionnes dans trois passes (ancre, bande, ancre) : %d selections, commandes d'alias recreees %d", selected, recreated);
+  }
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);
-  const bool ok = rows == 10;
-  TK_CHECK(ok);
-  tk::result("INS-PT-PERF", ok, "[CONSTAT, aucun seuil juge] PERFORMANCE, Inspector ancre contre bande basse : %d mesures (5 fenetres x 2 formes) (e02c-ins-pt-perf.csv)", rows);
 }

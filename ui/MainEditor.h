@@ -37,7 +37,7 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   int zoomPercent() const { return static_cast<int>(zoomF_ * 100.0f + 0.5f); }
   juce::Point<int> logicalCanvas() const { return {content_.getWidth(), content_.getHeight()}; }  // canvas logique (R2-C, PT-01)
   void setInspectorOpen(bool open);
-  void setInspectorPrototype(int form);  // MAQUETTE E-02b (0 par défaut : production)
+  bool inspectorBand() const;  // E-02c : forme de l'Inspector pour la taille courante (règle unique, trois espaces)
   bool inspectorOpen() const { return inspectorOpen_; }
   UiContext& context() { return ctx_; }
   juce::Component& panicButton() { return panic_; }

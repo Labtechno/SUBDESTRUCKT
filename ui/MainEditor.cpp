@@ -34,7 +34,9 @@ struct InspectorPanel::Impl {
         add(nomenclatureText("inspector.add", nomen::kOut, "+ Modulation"), tok::mod) {
     juce::ignoreUnused(c);
   }
-  juce::Label title, info, mods, tech;  // tech : rangs 6 à 8 (automation, MIDI, cadences, chemin, STABLE ID), en bas (E-02)
+  juce::Label title, info, mods, tech;
+  std::vector<std::unique_ptr<juce::Label>> modRows;  // bande basse : une ligne par lien de modulation (E-02c)
+  juce::StringArray modLines;  // tech : rangs 6 à 8 (automation, MIDI, cadences, chemin, STABLE ID), en bas (E-02)
   int infoLines = 6, techLines = 4;
   ActionCell pin, lock, reset, learn, entry, add;
   juce::ComboBox src, rate;
@@ -174,6 +176,9 @@ void InspectorPanel::refresh() {
   // rang 8 : STABLE ID, dernière ligne
   t2 << "\n" << nomenclatureText("inspector.stableid", nomen::kField, "StableID").paddedRight(' ', 11) << s.stableId;
   m.tech.setText(t2, juce::dontSendNotification);
+  // bande basse : rangs 6 à 8 repliés, donnés par l'infobulle et la description accessible du nom (E-02c)
+  m.title.setTooltip(band_ ? t2 : juce::String());
+  m.title.setDescription(band_ ? t2 : juce::String());
   {
     const int il = juce::StringArray::fromLines(t).size(), tl = juce::StringArray::fromLines(t2).size();
     if (il != m.infoLines || tl != m.techLines) {
@@ -187,6 +192,7 @@ void InspectorPanel::refresh() {
   const auto mm = ctx_.proc.currentMod();
   const auto st = modRouteStatus(mm);
   juce::String txt;
+  juce::StringArray lines;  // bande basse : une ligne par lien
   std::vector<std::uint32_t> ids;
   for (size_t k = 0; k < mm.routes.size(); ++k) {
     const auto& r = mm.routes[k];
@@ -194,11 +200,27 @@ void InspectorPanel::refresh() {
     ids.push_back(r.id);
     txt << "#" << static_cast<int>(r.id) << " " << modSourceLabel(r.source) << "  " << juce::String(r.depth, 3) << "  " << modCurveName(r.curve) << (r.rate == ModRate::Audio ? "  audio" : "  control");
     if (r.via != ModSource::None) txt << "  via " << modSourceLabel(r.via);
+    lines.add(txt.fromLastOccurrenceOf("#", true, false).upToFirstOccurrenceOf("\n", false, false) + juce::String::fromUTF8("  ·  ") + engineText(modInactiveText(st[k])));
     txt << "\n   " << engineText(modInactiveText(st[k])) << "\n";
   }
   if (!paramModulatable(id_)) txt = juce::String::fromUTF8("Structural / discrete parameter: never a continuous destination (C25).");
   else if (ids.empty()) txt = nomenclatureText("inspector.mods", nomen::kField, juce::String::fromUTF8("Aucune modulation globale."));
   m.mods.setText(txt, juce::dontSendNotification);
+  if (lines != m.modLines) {
+    m.modLines = lines;
+    while (m.modRows.size() < static_cast<size_t>(lines.size())) {
+      auto l = std::make_unique<juce::Label>();
+      l->setFont(numFont(10.5f));
+      l->setColour(juce::Label::textColourId, tok::text);
+      l->setMinimumHorizontalScale(1.0f);
+      addChildComponent(*l);
+      m.modRows.push_back(std::move(l));
+    }
+    for (size_t k = 0; k < m.modRows.size(); ++k) {
+      m.modRows[k]->setText(k < static_cast<size_t>(lines.size()) ? lines[static_cast<int>(k)] : juce::String(), juce::dontSendNotification);
+      m.modRows[k]->setTooltip(m.modRows[k]->getText());
+    }
+  }
   if (ids != m.removeIds) {
     m.removeIds = ids;
     m.removes.clear();
@@ -209,21 +231,28 @@ void InspectorPanel::refresh() {
       m.removes.push_back(std::move(b));
     }
     resized();
+    if (band_ && onHeightChanged) onHeightChanged();
   }
 }
 
-void InspectorPanel::setPrototypeForm(int form) {
-  form_ = juce::jlimit(0, 2, form);
+void InspectorPanel::setBand(bool band) {
+  if (band_ == band) return;
+  band_ = band;
+  refresh();  // l'infobulle du nom porte le bloc technique en bande
   resized();
   repaint();
 }
 
+int InspectorPanel::bandHeight() const { return kBandH + std::min(static_cast<int>(impl_->removes.size()), 4) * kBandRowH; }
+
 void InspectorPanel::resized() {
   auto& m = *impl_;
   auto r = getLocalBounds().reduced(tok::pad);
-  if (form_ == 1) {  // MAQUETTE E-02b : bande basse (96 px) — nom, PIN, LOCK | commande | lignes | actions | modulation
-    r = getLocalBounds().reduced(tok::pad, 4);
-    auto c1 = r.removeFromLeft(150);
+  for (auto& l : m.modRows) l->setVisible(false);
+  if (band_) {  // E-02c : bande basse — nom, PIN, LOCK | commande | BASE … DEFAULT | actions | modulation ; rangées des liens dessous
+    auto all = getLocalBounds().reduced(tok::pad, 4);
+    r = all.removeFromTop(kBandH - 8);
+    auto c1 = r.removeFromLeft(130);
     m.title.setBounds(c1.removeFromTop(24));
     c1.removeFromTop(2);
     m.pin.setBounds(c1.removeFromTop(28).reduced(1));
@@ -235,14 +264,14 @@ void InspectorPanel::resized() {
       m.alias->setBounds(r.removeFromLeft(w).withSizeKeepingCentre(w, std::min(cell.getHeight(), r.getHeight())));
     }
     r.removeFromLeft(tok::gap);
-    m.info.setBounds(r.removeFromLeft(std::min(250, std::max(170, r.getWidth() / 3))));
+    m.info.setBounds(r.removeFromLeft(280));
     r.removeFromLeft(tok::gap);
     auto c4 = r.removeFromLeft(104);
     m.reset.setBounds(c4.removeFromTop(29).reduced(1));
     m.entry.setBounds(c4.removeFromTop(29).reduced(1));
     m.learn.setBounds(c4.removeFromTop(29).reduced(1));
     r.removeFromLeft(tok::gap);
-    auto c5 = r.removeFromLeft(std::min(r.getWidth(), 230));
+    auto c5 = r.removeFromLeft(std::min(r.getWidth(), 300));
     m.src.setBounds(c5.removeFromTop(28).reduced(0, 2));
     auto r2 = c5.removeFromTop(28);
     m.rate.setBounds(r2.removeFromLeft(90).reduced(0, 2));
@@ -250,43 +279,22 @@ void InspectorPanel::resized() {
     m.add.setBounds(c5.removeFromTop(30).reduced(0, 2));
     r.removeFromLeft(tok::gap);
     m.mods.setBounds(r);
-    m.mods.setVisible(r.getWidth() >= 120);
+    m.mods.setVisible(m.removes.empty() && r.getWidth() >= 110);  // « NO MODULATION » s'il y a la place ; sinon l'absence de rangée le dit
     m.tech.setVisible(false);
-    for (auto& b : m.removes) b->setVisible(false);
+    for (size_t k = 0; k < m.removes.size(); ++k) {
+      const bool show = k < 4;
+      m.removes[k]->setVisible(show);
+      if (k < m.modRows.size()) m.modRows[k]->setVisible(show);
+      if (!show) continue;
+      auto row = all.removeFromTop(kBandRowH);
+      m.removes[k]->setBounds(row.removeFromRight(130).reduced(0, 1));
+      row.removeFromRight(tok::gap);
+      if (k < m.modRows.size()) m.modRows[k]->setBounds(row);
+    }
     return;
   }
   m.mods.setVisible(true);
-  m.tech.setVisible(form_ == 0);
-  if (form_ == 2) {  // MAQUETTE E-02b : panneau étroit (204 px), boutons sur deux rangées, sans bloc technique
-    m.title.setBounds(r.removeFromTop(24));
-    auto row = r.removeFromTop(30);
-    m.pin.setBounds(row.removeFromLeft(row.getWidth() / 2).reduced(1));
-    m.lock.setBounds(row.reduced(1));
-    r.removeFromTop(4);
-    if (m.alias) {
-      auto cell = preferredCell(id_, Density::S);
-      m.alias->setBounds(r.removeFromTop(cell.getHeight()).withSizeKeepingCentre(std::min(r.getWidth(), std::max(cell.getWidth(), 120)), cell.getHeight()));
-    }
-    auto row2 = r.removeFromTop(30);
-    m.reset.setBounds(row2.removeFromLeft(row2.getWidth() / 2).reduced(1));
-    m.entry.setBounds(row2.reduced(1));
-    m.learn.setBounds(r.removeFromTop(30).reduced(1));
-    r.removeFromTop(4);
-    m.info.setBounds(r.removeFromTop(m.infoLines * 14 + 6));
-    m.src.setBounds(r.removeFromTop(28).reduced(0, 2));
-    auto r2 = r.removeFromTop(28);
-    m.rate.setBounds(r2.removeFromLeft(80).reduced(0, 2));
-    m.depth.setBounds(r2.reduced(4, 2));
-    m.add.setBounds(r.removeFromTop(30).reduced(0, 2));
-    r.removeFromTop(4);
-    auto rem = r.removeFromBottom(std::min(static_cast<int>(m.removes.size()), 4) * 28);
-    for (size_t k = 0; k < m.removes.size(); ++k) {
-      if (k < 4) m.removes[k]->setBounds(rem.removeFromTop(28).reduced(0, 2));
-      m.removes[k]->setVisible(k < 4);
-    }
-    m.mods.setBounds(r);
-    return;
-  }
+  m.tech.setVisible(true);
   m.title.setBounds(r.removeFromTop(24));
   auto row = r.removeFromTop(30);
   m.pin.setBounds(row.removeFromLeft(row.getWidth() / 2).reduced(1));
@@ -321,7 +329,7 @@ void InspectorPanel::resized() {
 void InspectorPanel::paint(juce::Graphics& g) {
   g.setColour(tok::panel);
   g.fillRect(getLocalBounds());
-  if (form_ == 1) {  // MAQUETTE E-02b : bande basse, filet en haut
+  if (band_) {  // E-02c : bande basse, filet en haut
     g.setColour(tok::mod.withAlpha(0.6f));
     g.fillRect(0, 0, getWidth(), 2);
     g.setColour(tok::panelEdge);
@@ -419,6 +427,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   views_[1] = makeSoundDesignView(ctx_);
   views_[2] = makeEngineeringView(ctx_);
   inspector_ = std::make_unique<InspectorPanel>(ctx_);
+  inspector_->onHeightChanged = [this] { resized(); };
   for (int k = 0; k < 3; ++k) {
     vps_[k].setScrollBarsShown(true, true);
     vps_[k].setScrollBarThickness(10);
@@ -515,9 +524,12 @@ void MainEditor::setZoomPercent(int pct) {
   layoutContent();
 }
 
-void MainEditor::setInspectorPrototype(int form) {
-  inspector_->setPrototypeForm(form);
-  resized();
+bool MainEditor::inspectorBand() const {
+  const float logical = static_cast<float>(getWidth() - tok::inspectorW) / zoomF_;
+  // PERFORMANCE (exception décidée par le propriétaire le 2026-11-30) : ancré tant que la vue garde sa largeur minimale
+  // sans défilement (disposition COMPACT, 814 px logiques) ; les deux autres espaces : règle commune
+  if (space_ == 0) return logical < static_cast<float>(kPerfThresholdsMirror.compactW);
+  return !(logical >= 1080.0f && getWidth() >= 4 * tok::inspectorW);
 }
 
 void MainEditor::setInspectorOpen(bool open) {
@@ -643,9 +655,10 @@ void MainEditor::layoutBar() {
 
 void MainEditor::layoutContent() {
   auto r = getLocalBounds().withTrimmedTop(barH_);
-  if (inspectorOpen_) {  // MAQUETTE E-02b : bande basse de 96 px ou panneau étroit de 204 px (production : ancré 300 px)
-    const int form = inspector_->prototypeForm();
-    inspector_->setBounds(form == 1 ? r.removeFromBottom(96) : r.removeFromRight(form == 2 ? 204 : tok::inspectorW));
+  if (inspectorOpen_) {  // E-02c : ancré à droite si la vue garde 1 080 px logiques et si l'Inspector tient dans 25 % de la fenêtre ; sinon bande basse
+    const bool band = inspectorBand();
+    inspector_->setBand(band);
+    inspector_->setBounds(band ? r.removeFromBottom(std::min(inspector_->bandHeight(), r.getHeight() / 2)) : r.removeFromRight(tok::inspectorW));
   }
   inspector_->setVisible(inspectorOpen_);
   // zoom : le contenu est disposé à la taille logique puis mis à l'échelle ; défilement local si la taille logique est

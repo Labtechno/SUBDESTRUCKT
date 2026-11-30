@@ -25,7 +25,7 @@ modifié ; aucune validation du propriétaire supposée.
 | — | Décisions du propriétaire d'après E-01 | — | **Fait** (2026-11-30, ci-dessous) |
 | E-02 | Inspector : hiérarchie §5.1 | INS-ORD (WS-I01), WS-I02, WS-I07, WS-I09 | **Fait** (`4a81597`) : Linux et macOS (run 57) PASS ; rendu non encore validé par le propriétaire |
 | E-02b | Deux maquettes de l'Inspector en petite fenêtre | INS-PT (constat) | **Fait** (`8c13fd6`, macOS run 58) : le propriétaire retient la bande basse (2026-11-30) |
-| E-02c | Inspector en bande basse, en production : seuil de bascule, ce que devient PERFORMANCE en petite fenêtre, accès à la liste des modulations et au bloc technique, WS-I05 (paramètre, épinglage et focus conservés au changement de forme) | à enregistrer avant mesure | À faire |
+| E-02c | Inspector en bande basse, en production | INS-FORM (WS-I03, I04), WS-I10, INS-BAND, WS-I05, WS-I08 | **Fait sous Linux** ; macOS et validation du propriétaire à venir |
 | E-03 | ENGINEERING sans défilement horizontal (même règle que SOUND DESIGN) ; navigation groupe / outil (WS-E01 à E03, E07, E08) | à enregistrer avant mesure | À faire |
 | E-04 et suivantes | Éléments non R1, outils presque vides (WS-E05), rendu (DB2-14), clavier (EC-31) | à enregistrer avant mesure | À définir |
 
@@ -213,3 +213,49 @@ E-02b (dont le panneau étroit) est retiré, avec ses tests INS-PT et INS-PT-PER
 | WS-I08 | Changement de forme et sélection de 30 paramètres : aucune commande de l'Inspector détruite (mêmes composants d'alias à la re-sélection) | O | AUTO |
 | INS-ORD, WS-I02, WS-I07 | Inchangés pour la forme ancrée ; **amendement déclaré** : leurs configurations à 1 180 × 760 et 960 × 640, où l'Inspector était ancré, relèvent désormais d'INS-BAND | O | AUTO |
 | — | INS-DOCK (R2-C), SD-LAY, LAY-GEOM, UI04-CLIP, COV-R1 et toute la barrière : PASS ; tout changement de dénominateur ou de configuration est déclaré | O | AUTO |
+
+### E-02c — information incomplète corrigée et seconde décision du propriétaire (2026-11-30)
+
+En passant à la production, INS-DOCK (critère de R2-C) a échoué : avec la règle unique, PERFORMANCE défilait
+verticalement dans 12 des 24 fenêtres de 1 114 à 1 407 px de large (hauteurs 640 et 700 px), alors que l'Inspector
+ancré y montrait tout. **La mesure INS-PT-PERF présentée au propriétaire ne couvrait que cinq tailles et ne montrait
+pas ce cas** : sa première réponse reposait sur une information incomplète. Le point lui a été soumis tel quel.
+Réponse (case à cocher) : **« Exception pour PERFORMANCE »**.
+
+Règle finale :
+
+- PERFORMANCE : ancré tant que la vue garde 814 px logiques de large (`(largeur − 300) / zoom ≥ 814`), bande en dessous.
+- SOUND DESIGN et ENGINEERING : ancré si `(largeur − 300) / zoom ≥ 1 080` et fenêtre ≥ 1 200 px, bande sinon.
+- Conséquence acceptée : en fenêtre moyenne, l'Inspector change de place entre PERFORMANCE et les deux autres espaces.
+  WS-I10 (25 % au plus) n'est pas tenu en PERFORMANCE entre 1 114 et 1 199 px de large (27 % au plus) : exception.
+
+### E-02c — résultats Linux
+
+Code : `ui/MainEditor.cpp`, `ui/Views.h` (forme choisie à la mise en page ; bande : rangées de liens avec retrait ;
+rangs 6 à 8 dans l'infobulle et la description accessible du nom). Mode prototype de E-02b retiré, avec les tests
+INS-PT et INS-PT-PERF (tables conservées dans `e02b/` et `e02c/`).
+
+| ID | Résultat |
+|---|---|
+| INS-FORM | **PASS** : 45 cas (22 ancrés, 23 en bande), 0 écart |
+| WS-I10 | **PASS** pour SOUND DESIGN et ENGINEERING (0 cas sur 12) ; PERFORMANCE : 3 cas au-delà de 25 % (exception) |
+| INS-BAND | **PASS** : ordre, cinq lignes sur une ligne chacune, six actions non tronquées, infobulle ; 1 lien : 1 rangée ; 5 liens : 4 rangées ; retrait au clic |
+| WS-I05 | **PASS** : paramètre, épinglage et focus conservés (2 changements de forme) |
+| WS-I08 | **PASS** : 90 sélections, 0 commande d'alias recréée |
+| INS-ORD, WS-I02, WS-I07 | PASS sur les cas ancrés ; cas en bande renvoyés à INS-BAND (amendement déclaré) |
+| INS-DOCK (R2-C) | PASS, inchangé (grâce à l'exception) |
+
+Barrière Linux PASS (189 critères, seul échec AUT-02 connu). Captures : `e02c/linux/e02c-band-*.png`,
+`e02c-docked-*.png`.
+
+Écarts déclarés :
+
+- **Minimum de SOUND DESIGN : 640 × 300** (360 avant). À 960 × 640 au zoom de 150 % avec la bande, la vue fait 308 px
+  de haut ; à 360 la barre de défilement mangeait la largeur (SD-LAY et WS-S08 échouaient, 36 cas).
+- **COV-R1** : dénominateurs republiés (`E-COVERAGE-DENOMINATORS.csv`) : avec la bande, SOUND DESIGN affiche plus de
+  commandes dans les petites configurations (NEXUS 2 699 → 2 856, NEURAL CELL 470 → 484, ActionCell 4 098 → 4 104,
+  SYNAPTIC TRACK 765 → 816, onglets 851 → 856).
+- Avec cinq liens ou plus, la bande n'en montre que quatre (comme l'ancré) ; le cinquième n'a pas d'accès dans la
+  bande. À 960 × 640 en PERFORMANCE, la bande laisse 90 px de défilement vertical (164 px horizontaux avec l'ancré).
+- Le bloc technique en infobulle n'est pas atteignable au clavier seul autrement que par la description accessible
+  (lecteur d'écran) : limite déclarée, recette VoiceOver du propriétaire.

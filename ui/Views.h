@@ -112,9 +112,12 @@ class InspectorPanel : public juce::Component {
   void refresh();
   ParamId current() const { return id_; }
   bool pinned() const;
-  // MAQUETTE E-02b (hors production : 0 par défaut) : 0 ancré 300 px, 1 bande basse (BAND), 2 panneau étroit (NARROW)
-  void setPrototypeForm(int form);
-  int prototypeForm() const { return form_; }
+  // E-02c : forme choisie par l'éditeur d'après la taille de la fenêtre (ancré 300 px à droite, ou bande basse)
+  void setBand(bool band);
+  bool band() const { return band_; }
+  static constexpr int kBandH = 96, kBandRowH = 30;
+  int bandHeight() const;                 // 96 px + une rangée par lien de modulation affiché (quatre au plus)
+  std::function<void()> onHeightChanged;  // la hauteur de la bande a changé (liens ajoutés ou retirés)
   void resized() override;
   void paint(juce::Graphics&) override;
 
@@ -123,7 +126,7 @@ class InspectorPanel : public juce::Component {
   std::unique_ptr<Impl> impl_;
   UiContext& ctx_;
   ParamId id_ = ParamId::WtX;
-  int form_ = 0;
+  bool band_ = false;
 };
 
 // Paramètres d'un emplacement de destruction présentés pour son algorithme (exposé pour les tests de couverture).
