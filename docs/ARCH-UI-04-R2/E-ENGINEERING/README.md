@@ -265,3 +265,12 @@ Barrière Linux PASS (189 critères, seul échec AUT-02 connu). Captures : `e02c
 Barrière PASS (189 critères, seul échec AUT-02 connu). INS-FORM (45 cas : 22 ancrés, 23 en bande, 0 écart), WS-I10,
 INS-BAND, WS-I05, WS-I08, INS-ORD, WS-I02, INS-DOCK, SD-LAY, WS-S08 et COV-R1 : PASS, mêmes chiffres que sous Linux.
 Captures : `e02c/macos/`. Rendu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
+
+### E-02c — validation du propriétaire (2026-11-30, cases à cocher, sur captures macOS du run 59)
+
+- Bande basse de l'Inspector : **« Oui, je valide »**.
+- Bloc technique (rangs 6 à 8) visible au survol du nom quand l'Inspector est en bande : **« Oui, au survol suffit »**.
+
+Présentées avec la question : limite de quatre liens affichés, 90 px de défilement vertical en PERFORMANCE à 960 × 640,
+débordement horizontal d'ENGINEERING encore présent (E-03). **E-02c clos.** Reste hors de cette validation : accès au
+bloc technique au clavier seul (recette VoiceOver), EC-45.
