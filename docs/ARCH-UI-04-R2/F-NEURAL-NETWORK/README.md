@@ -21,9 +21,9 @@ internes gardent leurs critères et leurs validations sur captures ; la matrice 
 
 | Étape | Objet | État |
 |---|---|---|
-| F-00 | PERF-ROB : rappels différés de l'éditeur prouvés en faisant tourner la file de messages | Fait sous Linux (`6e50986`) ; macOS en cours |
-| F-00b | EC-27 : noms des cinq groupes d'ENGINEERING lus dans le référentiel | Fait sous Linux (`6e50986`) ; macOS en cours |
-| F-01 | État des lieux mesuré des trois réseaux contre NN-01 à NN-27 ; consignation de DV-01 (OD-14) | DV-01 consigné (`6516b69`) ; état des lieux : protocole enregistré, mesure à faire |
+| F-00 | PERF-ROB : rappels différés de l'éditeur prouvés en faisant tourner la file de messages | **Fait** (`6e50986`, Linux et macOS run 75) ; PERF-ROB clos |
+| F-00b | EC-27 : noms des cinq groupes d'ENGINEERING lus dans le référentiel | **Fait** (`6e50986`, Linux et macOS run 75) |
+| F-01 | État des lieux mesuré des trois réseaux contre NN-01 à NN-27 ; consignation de DV-01 (OD-14) | **Fait** : DV-01 consigné (`6516b69`) ; protocole `f832a64`, test `517ef5c` ; Linux et macOS run 76 |
 | F-02 | Maquettes NEURAL / TABLE des trois réseaux (PT-03), matrice à 64 liens, coût de rendu ; choix du propriétaire | À faire |
 | F-03 et suivantes | Production par étapes, mesures, validations, clôture et revue courte des réserves | À définir |
 
@@ -101,6 +101,31 @@ diffère lui aussi la mise à jour (`AsyncUpdater`) quand la valeur change hors 
 annule ses mises à jour en attente à sa destruction ; le cas (d) l'exerce (restaurations d'état sur un autre thread
 pendant la création et la destruction de l'éditeur).
 
+### F-00 — résultats macOS et AddressSanitizer
+
+**macOS (CI, run 75, `6e50986`)** : ROB-ASYNC **PASS**, 53 vérifications, 0 écart. La file y est traitée par la boucle
+d'exécution du système (`CFRunLoopRunInMode`) : le témoin passe, les sept contrôles positifs passent, les neuf
+destructions avant traitement laissent l'état du processeur intact et aucun menu ouvert, les 30 cycles de concurrence
+passent. Barrière macOS PASS (208 critères, seul AUT-02 connu). Campagne GC-01 du run lue (`gc01-campagne.txt`) :
+**aucun dépassement reproductible** (GS-01 : 0 sur 42 séries, 7 non concluantes ; GS-06 : 0 sur 5) ; GS-05 (surcoût de
+l'éditeur, information) ×1,18, contre ×1,22 à la campagne finale de R2-E. PERF-ROB est **clos**.
+
+**AddressSanitizer (information, Linux, compilation locale `RelWithDebInfo`)**. Options : `detect_leaks=0` (fuites
+hors sujet) et `alloc_dealloc_mismatch=0`. Cette seconde option est déclarée : l'exécutable de test remplace
+`operator new` et `operator delete` pour compter les allocations, mais pas la variante `nothrow` utilisée par
+`std::stable_sort` ; sous AddressSanitizer seulement, la mémoire allouée par cette variante est rendue par le
+`delete` du test. Les 188 rapports de ce type du premier passage portaient tous sur ce couple (bibliothèque standard,
+cadre de test) ; hors AddressSanitizer, la variante `nothrow` passe par l'`operator new` du test et le couple est cohérent.
+
+- ROB-ASYNC sous AddressSanitizer : PASS, aucune erreur mémoire.
+- **Une erreur réelle, dans un test** : lecture après libération dans AX-02 (`testR2CTabOrder`, R2-C). Le parcours au
+  clavier gardait des pointeurs bruts sur les composants traversés. Un libellé éditable crée un champ de saisie
+  temporaire en recevant le focus et le détruit au Tab suivant ; le test relisait ensuite ce champ détruit
+  (`isParentOf`). Défaut du test, sans effet sur le produit. Correction : pointeurs gardés en `SafePointer`, champs
+  détruits ignorés ; parcours et ordres comparés inchangés. AX-02 reste PASS (224 commandes, 0 écart) sous Linux.
+- Après correction : suite complète sous AddressSanitizer, **0 erreur mémoire** (208 critères ; seul AUT-02 en échec,
+  connu). Avec NET-INV (F-01, `517ef5c`) : 209 critères, 0 erreur mémoire, barrière PASS.
+
 ## F-00b — noms des groupes d'ENGINEERING lus dans le référentiel (EC-27)
 
 Critère (enregistré avec la revue des réserves, `RESERVES-REVIEW-2026-11-30.md`) : les cinq groupes lus par
@@ -112,6 +137,10 @@ aucun changement visible.
 | P1-APPLY | **PASS** : 326 occurrences P1, **324 appliquées** (319 avant), 2 sans élément de production (`eng.view.neural`, `eng.view.table` : la bascule NEURAL / TABLE, objet même de R2-F), liste fermée |
 | B204-APPLY | **PASS** : 2 211 appliquées, 5 sans élément (liste fermée) |
 | ENG-NAV, WS-E07 | PASS : mêmes cinq libellés à l'écran, navigation identique |
+
+macOS (run 75, `6e50986`) : P1-APPLY 324 / 326, B204-APPLY 2 211 / 2 216 (5 sans élément, liste fermée), ENG-NAV et
+WS-E07 PASS, résultats identiques à Linux. EC-27 est réduit aux deux libellés de la bascule NEURAL / TABLE (à produire en
+R2-F) et aux trois P2 déjà listés.
 
 ## F-01 — état des lieux mesuré des trois réseaux (protocole enregistré avant mesure)
 
@@ -187,3 +216,77 @@ NN-13 (24 liaisons) et NN-16.
 | NN-17 à NN-24 | Double vue NEURAL / TABLE | Audit : aucune bascule n'existe aujourd'hui ; ce qui en tient lieu |
 | NN-25 | Coût de rendu | M3, M4 (information) |
 | NN-27 | Routes inactives atteignables | M1, M6 ; audit |
+
+### F-01 — résultats Linux (`517ef5c`, compilation locale)
+
+NET-INV **PASS** : relevé complet, 0 écart. Barrière Linux PASS (209 critères, seul AUT-02 connu). Valeurs détaillées :
+`f01-inventory.csv` (sous macOS : dans les preuves du run de la CI). Les durées Linux sont celles du rendu logiciel de
+JUCE dans un serveur X virtuel : informations seulement.
+
+| Mesure | Relevé |
+|---|---|
+| S0 | 3 routes, 0 lien de matrice |
+| M1 | FM NETWORK : 16 cellules, une par emplacement, chacune liée à la profondeur de son emplacement, 16 boutons de route. CROSS NETWORK : 39 cellules (4 WT → OPn, 35 vers les ports de WT), 39 boutons. Doublons 0, hors type 0. Toutes les positions des grilles sont des emplacements autorisés : la « paire inexistante » n'y apparaît jamais |
+| S55 | 55 routes, dont 45 en D (T2) (classes calculées par B-T2 lors de l'ajout groupé) |
+| M2 graphe actuel | S0 → S55 : 3 → 55 routes dessinées sur 3 → 25 tracés distincts. 35 routes sur un tracé partagé : les 7 ports de WT étant confondus, les 7 routes d'une même source suivent la même courbe. 39 des 51 libellés de liaison sont à la même position qu'un autre (texte superposé, illisible : `f01-graphe-s55-x2.png`). 6 liaisons FM passent par un autre opérateur ; les 12 liaisons FM non bouclées se superposent sur la colonne des opérateurs |
+| M3 coût du graphe actuel | Graphe de 420 × 736 px. Médianes : S0 0,92 ms (×1) et 1,67 ms (×2) ; S55 2,26 ms (×1) et 3,73 ms (×2) ; maximums S55 2,57 et 4,94 ms |
+| S64 | 64 liens, 0 refus en route, cadence audio demandée pour 16 ; 65e refusé (« matrice : plus de 64 connexions ») ; 58 liens actifs, 6 inactifs (« suiveur : destination en amont du point mesuré (cycle audio) »). Le registre compte **486 destinations modulables** sur 703 paramètres (la spécification écrit « 703 destinations potentielles » : c'est le nombre de paramètres) |
+| M4 matrice à 64 liens | 64 rangées de 30 px (60 px, sur deux lignes, sous 1 000 px de large), liste de 2 048 px, 1 024 composants. Rangées visibles sans défilement : 22 à 1440 × 900, 17 à 1180 × 760, 6 à 960 × 640. Reconstruction complète de la liste (à chaque frappe dans le filtre) : 7,2 ms (max 8,3). Rafraîchissement à 30 Hz sans changement : 0,12 ms (max 0,29). Dessin complet de l'outil : 8,9 ms (×1) et 17,2 ms (×2) |
+| M5 filtre | « LFO1 » : 2 rangées, 64 après effacement ; état du processeur identique octet par octet |
+| M6 clavier | FM NETWORK : 36 arrêts de tabulation ; 16 / 16 boutons de route et 16 / 16 profondeurs atteints. CROSS NETWORK : 81 arrêts ; 39 / 39 et 39 / 39. MODULATION à 64 liens : 586 arrêts ; profondeur des liens **0 / 64 atteinte** (curseur JUCE, non focalisable par défaut) ; listes déroulantes 256 / 256 |
+| M7 | 12 captures écrites (FM et CROSS à S55, MODULATION à S64, aux trois tailles ; contenu complet de CROSS ; liste des 64 liens ; graphe à l'échelle 2) |
+
+### État avant, exigence par exigence (constats)
+
+| Exigence | Aujourd'hui |
+|---|---|
+| NN-01 états de route | Grilles FM et CROSS : états lisibles en texte. Route absente : « OFF · ADD: I » ou « OFF · ADD: D (T2) », profondeur grisée. Route présente : « I » ou « D (T2) », identifiant, profondeur effective ; signe de la profondeur sur la commande. Le fondu (`edgeGain`) n'y est pas montré. Graphe : routes présentes seulement (aucune liaison fantôme) ; retard en tirets ; fondu en opacité ; **ni flèche ni signe** (épaisseur d'après la valeur absolue). Matrice : raison d'inactivité en texte dans la rangée |
+| NN-02 profondeur et activité | Grilles : profondeur configurée (commande) et effective (« eff », télémétrie publiée) distinctes. Graphe : épaisseur d'après la profondeur **effective**, opacité d'après le fondu ; la profondeur configurée n'y figure pas. Matrice : aucune activité dans la liste (l'Inspector donne l'Effective de la destination). Aucune activité non publiée n'est affichée |
+| NN-03 à NN-08, NN-26 | Respectés : seuls les 55 emplacements ont une cellule ; la matrice ne propose que des destinations modulables ; ajout et retrait par les transactions validées (`applyTopology`, `modAdd`, `modUpdate`, `modRemove`), profondeurs par `ParamLink` ; aucun réordonnancement ; les trois réseaux gardent des présentations propres (grille 4 × 4, grilles bipartites, liste) |
+| NN-09, NN-10 positions | Graphe : positions fixes, mais pas la disposition spécifiée (opérateurs en colonne et non en losange, ports de WT confondus) ; ni graphe CROSS séparé ni graphe de matrice. Grilles : cellules fixes, rien ne bouge à l'ajout ou au retrait. Liste de la matrice : un retrait reconstruit la liste et remonte les rangées suivantes |
+| NN-11 filtres | Matrice : filtre texte (source, destination, StableID), sans écriture (M5). Aucun filtre par état ou par domaine ; aucun filtre dans FM et CROSS |
+| NN-12 focus | Ni focus de nœud ni estompage |
+| NN-13 densité | Graphe illisible à 55 routes (M2), sans faisceau. Grilles : 55 cellules toujours présentes ; CROSS défile. Matrice : 22 rangées sur 64 visibles à 1440 × 900, 6 à 960 × 640 |
+| NN-14 libellés | Graphe : libellés de liaison toujours dessinés, 39 sur 51 superposés à S55 |
+| NN-15 clavier | Grilles : Tab de cellule en cellule, profondeur au clavier, bouton de route ; pas de flèches de nœud en nœud ; graphe non focalisable. Matrice : 586 arrêts à 64 liens ; profondeur d'un lien inatteignable au clavier |
+| NN-16 75 % | Libellés de nœud du graphe : 10 px logiques (code), 7,5 px à 75 %, sous le plancher de 9 px. Noms de lignes et de colonnes des grilles : 11 px logiques, 8,25 px à 75 % |
+| NN-17 à NN-24 double vue | Pas de bascule. FM : grille (rôle de TABLE) et graphe en lecture seule côte à côte ; CROSS : grille seule ; matrice : liste seule. Identités : « id N » dans les grilles, « #N » dans la liste, absentes du graphe ; StableID de profondeur dans l'Inspector après sélection de la commande. Sélection : commande de profondeur → Inspector ; bouton de destination d'un lien → Inspector sur la destination (pas sur le lien) ; le graphe ne sélectionne rien. Colonnes de la liste : source, destination, profondeur, courbe, cadence, via, actif, état. **LOCK absent** (le champ `locked` existe dans le modèle) ; polarité, inversion, offset et lissage non éditables. Classe causale : « D (T2) » dans les grilles, « D » dans le graphe |
+| NN-25 coût de rendu | Information (Linux) : graphe actuel 2,26 ms à 55 routes (×1) ; outil MODULATION 8,9 ms à 64 liens (×1) |
+| NN-27 routes inactives | Grilles : chaque emplacement inactif a sa cellule, atteignable à la souris et au clavier, avec l'aperçu de classe avant validation : respecté. Graphe : routes inactives absentes. Matrice : ajout par la rangée d'ajout, au clavier compris |
+
+### F-01 — résultats macOS (CI, run 76, `517ef5c`)
+
+NET-INV **PASS** (0 écart) ; barrière macOS PASS (209 critères, seul AUT-02 connu). Relevés structurels identiques à
+Linux : M1 (16 et 39 cellules), S55 (55 routes dont 45 en D (T2)), S64 (64 liens, 65e refusé, 58 actifs), M2, M4
+(rangées, 22 / 17 / 6 visibles), M5 (filtre sans écriture), M6 (36, 81 et 586 arrêts ; profondeur des liens 0 / 64
+atteinte). Captures et `f01-inventory.csv` dans
+`B2-PRODUCTION-INTEGRATION/PB/runs/macos/run76-517ef5c/`.
+
+Durées macOS (machine virtuelle de la CI, rendu CoreGraphics ; informations, pas mesures de recette) :
+
+| Mesure | Médiane (max) |
+|---|---|
+| Graphe actuel, S0 | 0,51 ms (0,90) à l'échelle 1 ; 1,33 ms (1,95) à l'échelle 2 |
+| Graphe actuel, S55 | 2,47 ms (2,99) à l'échelle 1 ; **5,36 ms (8,47) à l'échelle 2** |
+| MODULATION à 64 liens, reconstruction complète de la liste | 6,9 ms (7,2) |
+| MODULATION à 64 liens, rafraîchissement à 30 Hz sans changement | 0,15 ms (0,21) |
+| MODULATION à 64 liens, dessin complet de l'outil | 13,9 ms (17,4) à l'échelle 1 ; **32,3 ms (47,8) à l'échelle 2** |
+
+Lecture : le graphe actuel, qui ne montre que 55 routes sans la matrice, dépasse déjà sur cette machine virtuelle le
+budget candidat de NN-25 (2 ms par image) : 2,47 ms à l'échelle 1 et 5,36 ms à l'échelle 2 (écran Retina). La machine
+de recette (Mac Studio M4 Max) est plus rapide que cette machine virtuelle ; l'écart n'est pas mesuré. Le coût de la future vue NEURAL dépendra de ce
+qu'elle dessine et de ce qui est mis en cache ; il sera mesuré sur le prototype de F-02 (PT-03), budget confirmé par le
+propriétaire avant mesure.
+
+Campagne GC-01 du run 76 lue (`gc01-campagne.txt`) : aucun dépassement reproductible (GS-01 : 0 sur 42, 4 non
+concluantes ; GS-06 : 0 sur 5) ; GS-05 ×1,24, non concluant (aucun code de production modifié par F-01 : écart de
+bruit de la machine virtuelle).
+
+### Bilan de F-01
+
+État de départ établi, sans changement du produit. Les **grilles** de FM et CROSS remplissent déjà le rôle de vue
+TABLE : chaque emplacement y est présent, atteignable à la souris et au clavier, avec la classe causale et l'aperçu
+avant ajout. Le **graphe** actuel est en lecture seule, n'existe que pour FM et CROSS ensemble, confond les ports de WT,
+aligne les opérateurs et superpose ses libellés : il devient illisible à densité maximale. La **matrice** n'a qu'une
+liste : à 64 liens, un tiers des rangées est visible à 1440 × 900 et un dixième à 960 × 640 ; la profondeur d'un lien
+n'est pas atteignable au clavier ; la colonne LOCK manque. Ces constats sont la base de F-02.

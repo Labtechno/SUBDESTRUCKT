@@ -342,9 +342,9 @@ Rapport : [B2-08/B2-08-CLOSURE-REPORT.md](B2-08/B2-08-CLOSURE-REPORT.md).
 | **EC-27** | Liste périmée : les cinq groupes d'ENGINEERING ont un élément depuis E-03 (libellés validés, écrits en dur) ; raccordement au référentiel et retrait de l'exemption du test à faire au début de R2-F. Ouvert |
 | **PERF-ROB** | Réserve de B2-08 non reprise en R2-C, R2-D, R2-E. Ouverte, à instruire |
 
-## Mise à jour R2-F (F-00, F-00b, 2026-11-30)
+## Mise à jour R2-F (F-00, F-00b, 2026-11-30 ; macOS run 75)
 
 | Écart | État |
 |---|---|
-| **PERF-ROB** | Prouvé par ROB-ASYNC (file de messages réellement traitée) ; défaut trouvé et corrigé : menus laissés ouverts après la destruction de l'éditeur. Linux PASS ; macOS en cours |
-| **EC-27** | Les cinq groupes lus dans le référentiel ; restent sans élément `eng.view.neural` et `eng.view.table` (R2-F), plus les trois P2 déjà listés. Linux PASS ; macOS en cours |
+| **PERF-ROB** | **Clos** : prouvé par ROB-ASYNC sous Linux et sous macOS (run 75, `6e50986` : 53 vérifications, 0 écart, file traitée par la boucle d'exécution du système) ; défaut trouvé et corrigé : menus laissés ouverts après la destruction de l'éditeur. Information : suite complète sous AddressSanitizer (Linux) sans erreur mémoire du produit ; une lecture après libération trouvée **dans un test** (AX-02, pointeur gardé sur un champ de saisie temporaire), corrigée |
+| **EC-27** | Réduit : les cinq groupes lus dans le référentiel, P1-APPLY 324 / 326 sous Linux et sous macOS (run 75). Reste ouvert pour `eng.view.neural` et `eng.view.table` (bascule NEURAL / TABLE, à produire en R2-F) et pour les trois P2 déjà listés |
