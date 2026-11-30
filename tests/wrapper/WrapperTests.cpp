@@ -1087,6 +1087,7 @@ void testR2EHudKeys();
 void testR2ECurveSerum();
 void testR2EDiagnostics();
 void testR2FAsync();
+void testR2FInventory();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1096,9 +1097,12 @@ int main(int argc, char** argv) {
       juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("sbd_test_midi_learn.txt").getFullPathName().toStdString();
   MidiLearnMap::setPathOverride(learnProfile);
   std::printf("SUBDESTRUCKT ARCH-G3 — tests du wrapper JUCE\n");
-  // R2-F (F-00, PERF-ROB) : en tête de suite, pour que la file de messages ne contienne que ce que ce test y poste
+  // R2-F (F-00 ROB-ASYNC, F-01 NET-INV) : en tête de suite, pour que la file de messages ne contienne que ce que ces tests y
+  // postent (ils la traitent ; les autres tests ne la traitent jamais)
   std::fprintf(stderr, "[rappels differes de l'editeur]\n");
   testR2FAsync();
+  std::fprintf(stderr, "[etat des lieux des reseaux]\n");
+  testR2FInventory();
   const std::string expected = argc > 1 ? argv[1] : "tests/host/expected_vst3_param_ids.txt";
   std::fprintf(stderr, "[temps reel et latence]\n");
   testRealtimeAndLatency();

@@ -1788,24 +1788,28 @@ void testR2CTabOrder() {
       continue;
     }
     for (const bool forward : {true, false}) {
-      // parcours réel : Tab (ou Maj + Tab) depuis la première commande, jusqu'au retour au départ
-      std::vector<juce::Component*> got;
+      // parcours réel : Tab (ou Maj + Tab) depuis la première commande, jusqu'au retour au départ.
+      // R2-F (F-00, AddressSanitizer) : pointeurs gardés en SafePointer. Un libellé éditable crée son champ de saisie
+      // en recevant le focus et le détruit au Tab suivant : un pointeur brut sur ce champ devenait pendant (lecture
+      // après libération par isParentOf, plus bas). Le parcours et les ordres comparés sont inchangés.
+      std::vector<juce::Component::SafePointer<juce::Component>> got;
       auto* start = forward ? want.front() : want.back();
       start->grabKeyboardFocus();
-      auto* cur = juce::Component::getCurrentlyFocusedComponent();
+      juce::Component::SafePointer<juce::Component> cur(juce::Component::getCurrentlyFocusedComponent());
       for (int k = 0; k < 400 && cur != nullptr; ++k) {
         got.push_back(cur);
+        const juce::Component* before = cur.getComponent();
         cur->moveKeyboardFocusToSibling(forward);
         auto* next = juce::Component::getCurrentlyFocusedComponent();
-        if (next == cur || next == start) break;
+        if (next == before || next == start) break;
         cur = next;
       }
       auto expect = want;
       if (!forward) std::reverse(expect.begin(), expect.end());
       // les commandes attendues, dans l'ordre où le parcours les rencontre
       std::vector<juce::Component*> seq;
-      for (auto* c : got)
-        if (std::find(expect.begin(), expect.end(), c) != expect.end()) seq.push_back(c);
+      for (auto& c : got)
+        if (c != nullptr && std::find(expect.begin(), expect.end(), c.getComponent()) != expect.end()) seq.push_back(c.getComponent());
       visited += static_cast<int>(seq.size());
       if (seq != expect) {
         ++bad;
@@ -1820,8 +1824,10 @@ void testR2CTabOrder() {
       if (forward && d.insp) {
         int lastView = -1, firstInsp = -1;
         for (int k = 0; k < static_cast<int>(got.size()); ++k) {
-          if (rig.view->isParentOf(got[static_cast<size_t>(k)])) lastView = k;
-          if (m->inspector().isParentOf(got[static_cast<size_t>(k)]) && firstInsp < 0) firstInsp = k;
+          auto* c = got[static_cast<size_t>(k)].getComponent();
+          if (c == nullptr) continue;  // champ de saisie temporaire d'un libellé, détruit pendant le parcours
+          if (rig.view->isParentOf(c)) lastView = k;
+          if (m->inspector().isParentOf(c) && firstInsp < 0) firstInsp = k;
         }
         if (!(firstInsp > lastView && lastView >= 0)) {
           ++bad;

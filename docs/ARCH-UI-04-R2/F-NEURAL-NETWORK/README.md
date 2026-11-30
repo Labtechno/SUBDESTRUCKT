@@ -23,7 +23,7 @@ internes gardent leurs critères et leurs validations sur captures ; la matrice 
 |---|---|---|
 | F-00 | PERF-ROB : rappels différés de l'éditeur prouvés en faisant tourner la file de messages | Fait sous Linux (`6e50986`) ; macOS en cours |
 | F-00b | EC-27 : noms des cinq groupes d'ENGINEERING lus dans le référentiel | Fait sous Linux (`6e50986`) ; macOS en cours |
-| F-01 | État des lieux mesuré des trois réseaux contre NN-01 à NN-27 ; consignation de DV-01 (OD-14) | DV-01 consigné (`f20caae`) ; état des lieux : protocole enregistré, mesure à faire |
+| F-01 | État des lieux mesuré des trois réseaux contre NN-01 à NN-27 ; consignation de DV-01 (OD-14) | DV-01 consigné (`6516b69`) ; état des lieux : protocole enregistré, mesure à faire |
 | F-02 | Maquettes NEURAL / TABLE des trois réseaux (PT-03), matrice à 64 liens, coût de rendu ; choix du propriétaire | À faire |
 | F-03 et suivantes | Production par étapes, mesures, validations, clôture et revue courte des réserves | À définir |
 
@@ -122,7 +122,7 @@ de la matrice d'acceptation), et publier l'état « avant » : chiffres et captu
 par cette étape (`ui/`, `plugin/`, `source/` inchangés). Rien n'est jugé contre les exigences NN : elles visent les
 futures vues NEURAL et TABLE. Les relevés sont des constats, point de départ et base de comparaison de F-02 et suivantes.
 
-DV-01 (OD-14) : consigné le 2026-11-30 (`f20caae`) dans `V1-UI-UX-DESIGN.md` et `V1-ARCH-UI-03-SPEC.md`.
+DV-01 (OD-14) : consigné le 2026-11-30 (`6516b69`) dans `V1-UI-UX-DESIGN.md` et `V1-ARCH-UI-03-SPEC.md`.
 
 ### Ce qui existe (relevé du code)
 
