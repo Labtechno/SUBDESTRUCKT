@@ -332,3 +332,9 @@ Barrière Linux PASS (194 critères, seul échec AUT-02 connu). Pièces : `e03/l
 - Noms d'outils de 0.4.1 conservés ; trois libellés nouveaux (NETWORK, STATE, TOOLS), hors référentiel de micro-texte.
 - La rangée d'outils reste affichée pour BANK LAB (un seul onglet) : disposition stable, redondance assumée.
 - WS-E07 et WS-E03 : interprétations déclarées au protocole, inchangées.
+
+### E-03 — résultats macOS (run 60, commit `ea65cce`)
+
+Barrière PASS (194 critères, seul échec AUT-02 connu). ENG-LAY, ENG-NAV, WS-E03, WS-E07, WS-E08 : PASS, mêmes chiffres
+que sous Linux. COV-R1 PASS (ActionCell au rendu R1 : 3 243 sur 4 104, contre 3 240 au run 59). Captures :
+`e03/macos/`. Rendu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
