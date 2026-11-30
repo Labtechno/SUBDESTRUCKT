@@ -311,6 +311,11 @@ retenue (PT-03, NN-25), budget confirmé avant la mesure (F-02b).
   la zone de contenu est remplacée par la vue proposée (montage). Chaque planche porte la mention « MAQUETTE —
   PROPOSÉE ». Linux en local pour la mise au point ; macOS par la CI pour le choix du propriétaire.
 - **États** : S0, S55 et S64 de F-01 (mêmes constructions par les transactions existantes).
+- **Ajout déclaré avant le premier rendu (2026-11-30)** : à S55, toutes les profondeurs de route valent 0 sauf trois ;
+  les épaisseurs de liaison ne s'y voient pas. Les planches FM et CROSS utilisent donc **S55p** : S55 dont les 55
+  profondeurs sont posées par le chemin hôte des paramètres (`setValueNotifyingHost`), selon un motif déterministe
+  (signes alternés sur les ports bipolaires). Puis le moteur réel traite une seconde de blocs avec une note tenue : les
+  profondeurs effectives, fondus et valeurs de sources affichés sont ceux qu'il publie. Aucune valeur n'est inventée.
 
 ### Ce que montrent les planches
 
