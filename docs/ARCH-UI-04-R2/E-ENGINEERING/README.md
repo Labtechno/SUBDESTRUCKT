@@ -529,3 +529,13 @@ envoi car elle dépendait de la géométrie de l'écran, pas du comportement ; l
 Barrière PASS (200 critères, seul échec AUT-02 connu). EC31-BANK (18 vérifications, 0 écart), EC31-ROUTE (Undo
 enregistré et effectif), SERUM-RESET, SERUM-FLAT, ENG-LAY, ENG-VS, COV-R1, M1-APPLY : PASS. Captures : `e06/macos/`.
 Rendu, touches et texte d'aide soumis au propriétaire ; aucune validation inscrite avant sa réponse.
+
+### E-06 — validation du propriétaire (2026-11-30, cases à cocher, sur capture macOS du run 64)
+
+- Clavier de BANK LAB, Cmd / Ctrl + clic = défaut, Maj + glisser = ligne plate, texte d'aide cité dans le message :
+  **« Oui, je valide »**. **E-06 clos.** EC-31 : partie R2-E traitée ; restent la recette VoiceOver et le clavier
+  physique (propriétaire).
+- Fonctions de Serum à reprendre dans les éditeurs de courbe (choix multiple) : **« Grille aimantée »**,
+  **« Retourner la courbe »**, **« Déplacer plusieurs points »**. Ce sont des fonctions nouvelles : inscrites comme
+  étape **E-08**, à cadrer (protocole, critères, maquette) avant tout code. Rien n'est commencé.
+- Suite choisie : **libellés coupés sur PERFORMANCE** (EC-45), étape E-07.

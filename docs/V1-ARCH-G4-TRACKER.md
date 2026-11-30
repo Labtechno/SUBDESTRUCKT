@@ -492,7 +492,10 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    vertical d'ENGINEERING aux zooms 75 et 100 % (ENG-VS) ; validé par le propriétaire le 2026-11-30.
    **E-05 clos** : message d'aide et cadre dans les listes vides de MODULATION et MIDI LEARN (ENG-EMPTY, macOS run 63),
    validé par le propriétaire le 2026-11-30 ; RANDOMIZE et VOICE / TUNING laissés tels quels (décision du propriétaire).
-   Suite choisie : clavier (EC-31, partie R2-E), puis EC-45 et cadres plats (DB2-12 B). Anciennement : C-06 (ordre de
+   **E-06 clos** : dessin de BANK LAB au clavier, courbe des routes vérifiée (EC31-BANK, EC31-ROUTE), conventions Serum
+   Cmd / Ctrl + clic et Maj + glisser (SERUM-RESET, SERUM-FLAT) ; macOS run 64, validé par le propriétaire le 2026-11-30.
+   Suite : E-07 (EC-45, libellés coupés sur PERFORMANCE), E-08 (fonctions Serum demandées : grille aimantée, retournement,
+   déplacement de plusieurs points — à cadrer), cadres plats (DB2-12 B). Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).
