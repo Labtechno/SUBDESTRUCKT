@@ -621,3 +621,9 @@ Barrière Linux PASS (202 critères, seul échec AUT-02 connu). Capture : `e07/l
 Déclaré : le test lit la même règle de place que le peintre (`hudTitleFit`) ; il ne vérifie pas les pixels. Le rendu
 est vérifié à la lecture de la capture. Les montures d'éditeurs d'enveloppe et de courbe passent par le même code et
 ne sont pas mesurées.
+
+### E-07b — résultats macOS (run 66, commit `65aef0a`)
+
+Barrière PASS (202 critères, seul échec AUT-02 connu). HUD-TITLE PASS (160 afficheurs, 10 titres resserrés, 0 coupé) ;
+HUD-KEYS PASS. Capture agrandie : `e07/macos/e07b-perf-1180x760-agrandi.png` (titre entier, séparé de la pastille).
+Rendu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
