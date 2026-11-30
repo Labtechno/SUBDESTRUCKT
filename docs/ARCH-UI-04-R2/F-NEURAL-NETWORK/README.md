@@ -664,3 +664,30 @@ PASS) ; inventaire de télémétrie complété (deux lectures de `NeuralViews.cp
 focus classées montures plates DB2-12 B dans la couverture ; dénominateurs de couverture republiés
 (`F-COVERAGE-DENOMINATORS.csv`, avant = clôture de R2-E, chaque écart justifié : un contexte de plus par configuration
 pour le sous-contexte TABLE, et le nouveau contenu de l'outil ; COV-R1 PASS).
+
+### F-03a — résultats macOS (CI, run 80, `21ff64f`) et lecture de GC-01
+
+Preuves R2-B2 (run 80) : barrière PASS, 222 critères, seul AUT-02 (connu) en échec ; les onze FA-* PASS avec les mêmes
+constats que sous Linux (FA-FADE 64 / 64, FA-GHOST 15 / 15, FA-ID 16 / 16 en S0 et en S55p, FA-COLS 16 / 16).
+Relevé (d) sur la machine virtuelle macOS (information, non jugé) : S55p 3,80 ms (× 1) et 6,10 ms (× 2) sans focus,
+2,16 / 6,15 ms avec focus ; S0 avec SHOW AVAILABLE 1,78 / 5,70 ms (médianes de 15 dessins, monture comprise). NN-25
+(2 ms) n'est pas tenu sur cette machine : réserve acceptée par le propriétaire, à vérifier sur son Mac avec la ligne
+« Network view » de DIAGNOSTICS.
+
+Campagne GC-01 lue (`GC01/macos/run80-21ff64f/gc01-campagne.txt`) : GS-01 NON CONCLUANT, aucun dépassement
+reproductible sur 42 séries, 6 non concluantes (ENG-1@100, ENG-8 à 75, 100 et 150 %, ENG-2 à 100 et 150 %). Les valeurs
+courantes de ces séries sont celles du run 79.4 (ENG-1@100 : 29,9 et 31,4 ms contre 30,1 et 29,6 ms ; ENG-8@100 : 10,2
+et 8,9 ms contre 11,4 et 10,0 ms) ; ce sont les exécutions de référence qui ont été plus rapides cette fois. ENG-0
+(FM NETWORK, l'outil remplacé) est dans le seuil. GS-06 PASS ; surcoût mémoire de l'éditeur inchangé (111 à 115 Mio
+contre 111 Mio au run 79.4). DB2-14 (coût de DIAGNOSTICS) reste une réserve active, à remesurer en F-03d.
+
+Erreurs de méthode déclarées (CI du même commit) :
+
+- **INV-01** (ARCH-G4, `local-build-script`) : la fonction du test NET-INV était restée dans les sources après le retrait
+  du critère ; INV-01 exige que tout identifiant des sources figure dans l'inventaire. Fonction et aides retirées
+  (`3c4afd4`) ; vérifié par la même boucle en local.
+- **R2-B1 Component Lab** : édition de liens du comparatif `sbd_lab_compare`, seconde liste de sources de production
+  (`lab/CMakeLists.txt`) oubliée pour `NeuralViews.cpp` et `R2Network.cpp`. Corrigé (`785ca45`) ; comparatif compilé en
+  local.
+- **G-23** (ARCH-G4, `build-test-package`) : téléchargement de pluginval en échec (« FAILED open or read », empreinte non
+  vérifiable) ; incident d'infrastructure, sans lien avec le code ; relancé avec les deux corrections.
