@@ -23,8 +23,9 @@ modifié ; aucune validation du propriétaire supposée.
 | E-00 | Ce plan ; protocole de E-01 enregistré avant mesure | — | Fait |
 | E-01 | État des lieux mesuré d'ENGINEERING et de l'Inspector, sans changer le rendu ; pièces pour les décisions du propriétaire | ENG-INV, INS-INV (constats) | **Fait sous Linux** : constat ci-dessous ; macOS à confirmer |
 | — | Décisions du propriétaire d'après E-01 | — | **Fait** (2026-11-30, ci-dessous) |
-| E-02 | Inspector : hiérarchie §5.1 | INS-ORD (WS-I01), WS-I02, WS-I07, WS-I09 | **Fait sous Linux** ; macOS et validation du propriétaire à venir |
-| E-02b | Deux maquettes de l'Inspector en petite fenêtre (bande basse, panneau étroit), à composants réels, à soumettre au propriétaire | à enregistrer avant mesure | À faire |
+| E-02 | Inspector : hiérarchie §5.1 | INS-ORD (WS-I01), WS-I02, WS-I07, WS-I09 | **Fait** (`4a81597`) : Linux et macOS (run 57) PASS ; rendu non encore validé par le propriétaire |
+| E-02b | Deux maquettes de l'Inspector en petite fenêtre | INS-PT (constat) | **Fait** (`8c13fd6`, macOS run 58) : le propriétaire retient la bande basse (2026-11-30) |
+| E-02c | Inspector en bande basse, en production : seuil de bascule, ce que devient PERFORMANCE en petite fenêtre, accès à la liste des modulations et au bloc technique, WS-I05 (paramètre, épinglage et focus conservés au changement de forme) | à enregistrer avant mesure | À faire |
 | E-03 | ENGINEERING sans défilement horizontal (même règle que SOUND DESIGN) ; navigation groupe / outil (WS-E01 à E03, E07, E08) | à enregistrer avant mesure | À faire |
 | E-04 et suivantes | Éléments non R1, outils presque vides (WS-E05), rendu (DB2-14), clavier (EC-31) | à enregistrer avant mesure | À définir |
 
@@ -144,3 +145,20 @@ BAND et NARROW ; en NARROW le curseur de profondeur de modulation est réduit à
 quel ; en BAND la liste des modulations et le bloc technique ne sont pas affichés.
 
 INS-PT-OFF : barrière Linux PASS (185 critères) avec le mode prototype à 0.
+
+## E-02 et E-02b — macOS et décision du propriétaire
+
+E-02, macOS run 57 (`4a81597`) : barrière PASS (184 critères) ; INS-ORD, WS-I02, WS-I07, WS-I09 PASS, mêmes nombres que
+Linux ; ENG-INV et INS-INV : mêmes constats que Linux.
+
+E-02b, macOS run 58 (`8c13fd6`) : barrière PASS (185 critères, mode prototype à 0) ; table INS-PT identique à Linux ;
+captures `e02b/macos/`.
+
+Décision du propriétaire (2026-11-30, case à cocher, sur une planche de trois captures macOS du run 58 : ancré actuel,
+bande basse, panneau étroit ; les défauts connus des deux maquettes étaient écrits dans la question) : **« Maquette 1 :
+bande en bas »**. Le panneau étroit est écarté.
+
+Ce choix valide une forme sur maquette. Restent à décider et à mesurer avant le code de production (E-02c) : le seuil
+de largeur qui fait passer de l'ancré à la bande ; le cas de PERFORMANCE en petite fenêtre (mini-Inspector prévu depuis
+R2-C) ; l'accès à la liste des modulations et au bloc technique depuis la bande ; la ligne EFFECTIVE sur deux lignes.
+Le mode prototype reste inactif en production d'ici là.
