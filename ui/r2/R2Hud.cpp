@@ -690,17 +690,21 @@ void r1Meter(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
   g.drawText("dBFS", readout, juce::Justification::centredLeft, false);
 }
 
+float hudRowsKeyColumn(const DisplayData& d, const HudRowsLayout& rl) {
+  // clé la plus longue + témoin et marge (22), plafonnée à 60 % ; hors lecture compacte, jamais moins que les 40 % du
+  // gabarit R1 (E-07, EC-45 : sur une plaque étroite, 40 % coupaient les clés et la valeur les touchait)
+  float longest = 0.0f;
+  for (size_t i : rl.shown) longest = std::max(longest, draw::textWidth(d.rows[i].level == 0 ? draw::hudTitleFont(kHudRowKeyPx) : labelFont(9.5f), d.rows[i].key));
+  const float fitted = std::min(longest + 22.0f, rl.area.getWidth() * 0.60f);
+  return rl.compact ? fitted : std::max(rl.area.getWidth() * 0.40f, fitted);
+}
+
 // 8 et 9. autonomie et diagnostic : matrice d'états (clé, témoin, valeur) ; STOP, SUSPENDED et signal sur des lignes séparées
 void r1Rows(juce::Graphics& g, const HudView& hv, const HudRowsLayout& rl) {
   auto r = rl.area;
   const float rh = rl.rowH;
   // colonne des clés : 40 % (R1) ; en lecture compacte, largeur de la clé la plus longue (aucune clé tronquée)
-  float keyW = r.getWidth() * 0.40f;
-  if (rl.compact) {
-    keyW = 0.0f;
-    for (size_t i : rl.shown) keyW = std::max(keyW, draw::textWidth(hv.data.rows[i].level == 0 ? draw::hudTitleFont(kHudRowKeyPx) : labelFont(9.5f), hv.data.rows[i].key));
-    keyW = std::min(keyW + 22.0f, r.getWidth() * 0.60f);
-  }
+  const float keyW = hudRowsKeyColumn(hv.data, rl);
   for (size_t n = 0; n < rl.shown.size(); ++n) {
     const auto& row = hv.data.rows[rl.shown[n]];
     auto line = r.removeFromTop(rh);

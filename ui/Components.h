@@ -535,6 +535,8 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient, p
   // R2-C (C-04) : largeur d'un afficheur d'une seule ligne d'état en lecture compacte (barre) : clé, valeur, marges
   static int rowWidth(const juce::String& key, const juce::String& value);
   bool rowsFitWidth() const;  // lecture compacte : chaque valeur affichée tient à droite de la colonne des clés
+  // R2-E (E-07, EC-45) : lignes dessinées dont la clé, ou la valeur, ne tient pas dans sa place (toute lecture)
+  void rowsCut(int& rows, int& keysCut, int& valuesCut) const;
   bool compactRows() const { return sbd::r2::hudRowsLayout(getLocalBounds(), data_).compact; }  // lecture compacte : lignes seules
   std::function<void()> onClick;
   void mouseUp(const juce::MouseEvent& e) override {

@@ -553,3 +553,26 @@ aussitôt après.
 | HUD-KEYS | Tous les afficheurs à lignes visibles (états d'autonomie, diagnostic, barre) dans les trois espaces, fenêtres 960 × 640, 1 180 × 760, 1 280 × 700, 1 440 × 900, 1 920 × 1 200 × Inspector ouvert / fermé × zooms 75, 100, 150 % ; état initial puis Drone armé (valeurs plus longues). Pour chaque ligne dessinée : largeur du texte de la clé contre la place que lui laisse la colonne (colonne − 16 px du témoin) ; valeur : largeur du texte contre la place restante (relevé) | Clés coupées : 0. Valeurs coupées : relevé (les points de suspension sont permis pour une valeur), nombre publié |
 
 Étape 1 : mesure de l'état « avant » avec le peintre inchangé (constat). Étape 2 : correction, même mesure.
+
+### E-07 — constat « avant » et résultats Linux
+
+Constat (peintre inchangé, `e07/linux/e07-hud-cles-avant.csv`) : 360 afficheurs mesurés, 1 524 lignes ; **20 clés
+coupées dans 10 afficheurs**, tous l'afficheur AUTONOMOUS STATES de PERFORMANCE à 176 px de large ; 2 valeurs coupées.
+Hypothèse confirmée : colonne des clés fixée à 40 %.
+
+Correction (`ui/r2/R2Hud.cpp`, `hudRowsKeyColumn`) : la colonne prend la largeur de la clé la plus longue (plus témoin
+et marge), plafonnée à 60 %, sans descendre sous les 40 % du gabarit R1 quand la place suffit.
+
+| ID | Résultat |
+|---|---|
+| HUD-KEYS | **PASS** : 60 configurations, 360 afficheurs, 1 524 lignes ; clés coupées **0** (20 avant). Relevé : valeurs coupées 12 (2 avant) |
+
+Barrière Linux PASS (201 critères, seul échec AUT-02 connu).
+
+Déclaré :
+
+- **Contrepartie** : sur l'afficheur étroit, la place rendue aux clés est prise aux valeurs ; 12 valeurs sur 1 524 se
+  terminent par des points de suspension (2 avant). Le critère enregistré le permet ; le nombre est publié.
+- **Nouveau constat, non traité ici (EC-46)** : sur ce même afficheur étroit, le titre « AUTONOMOUS STATES » de la
+  monture est coupé (« AUTONOMOUS STATE ») et touche la pastille de nature des données. Lu sur la capture
+  `e07-perf-1180x760.png` ; non mesuré par HUD-KEYS (qui ne mesure que les lignes).

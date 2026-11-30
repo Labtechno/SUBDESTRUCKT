@@ -1083,6 +1083,7 @@ void testR2EInspectorForm();
 void testR2EWorkbench();
 void testR2EEmptyLists();
 void testR2EKeyboard();
+void testR2EHudKeys();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1155,6 +1156,7 @@ int main(int argc, char** argv) {
   testR2EWorkbench();
   testR2EEmptyLists();
   testR2EKeyboard();
+  testR2EHudKeys();
   testR2DMountTab();
   testR2DTypeChange();
   if (argc > 2) {

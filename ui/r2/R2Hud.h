@@ -106,6 +106,8 @@ struct HudRowsLayout {
   bool compact = false;         // sans en-tête ni pied
 };
 HudRowsLayout hudRowsLayout(juce::Rectangle<int> local, const DisplayData& d);
+// R2-E (E-07, EC-45) : largeur de la colonne des clés appliquée par le peintre (une seule règle, lue aussi par les tests)
+float hudRowsKeyColumn(const DisplayData& d, const HudRowsLayout& rl);
 
 // ---- monture commune (DB2-05) : verre, encadrement, onglet du domaine, titre, nature des données, rails, source
 enum class HudNature { Base, Eff, Meas, Indicative, State, Lvl };

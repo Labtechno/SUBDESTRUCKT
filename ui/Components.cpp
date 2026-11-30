@@ -1832,6 +1832,21 @@ bool HudDisplay::rowsFitWidth() const {
   return true;
 }
 
+void HudDisplay::rowsCut(int& rows, int& keysCut, int& valuesCut) const {
+  rows = keysCut = valuesCut = 0;
+  if (variant_ != sbd::r2::HudVariant::Autonomy && variant_ != sbd::r2::HudVariant::Diagnostic) return;
+  const auto rl = sbd::r2::hudRowsLayout(getLocalBounds(), data_);
+  const float keyW = sbd::r2::hudRowsKeyColumn(data_, rl);
+  for (size_t n = 0; n < rl.shown.size(); ++n) {
+    const auto& row = data_.rows[rl.shown[n]];
+    const bool primary = row.level == 0;
+    const float more = rl.hidden > 0 && n + 1 == rl.shown.size() ? 24.0f : 0.0f;  // indicateur « +N »
+    ++rows;
+    if (sbd::r2::draw::textWidth(primary ? sbd::r2::draw::hudTitleFont(sbd::r2::kHudRowKeyPx) : sbd::r2::labelFont(9.5f), row.key) > keyW - 16.0f) ++keysCut;
+    if (sbd::r2::draw::textWidth(sbd::r2::valueFont(primary ? sbd::r2::kHudRowPrimaryValuePx : 10.0f, primary), row.value) > rl.area.getWidth() - more - keyW) ++valuesCut;
+  }
+}
+
 void HudDisplay::setData(sbd::r2::DisplayData d) {
   d.demo = false;  // production : jamais DEMO DATA
   const bool sameHead = d.title == data_.title && d.source == data_.source && d.value == data_.value && d.unit == data_.unit &&

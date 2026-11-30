@@ -1379,3 +1379,61 @@ void testR2EKeyboard() {
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);
 }
+
+// ======================================================================= E-07 : clés des afficheurs à lignes (HUD-KEYS, EC-45)
+void testR2EHudKeys() {
+  EngRig rig;
+  if (rig.m == nullptr) {
+    tk::result("HUD-KEYS", false, "editeur indisponible");
+    return;
+  }
+  juce::File outDir;
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) outDir = juce::File(juce::String::fromUTF8(dir));
+  std::string csv = "etat,espace,outil,fenetre,inspector,zoom,afficheur,largeur,lignes,cles_coupees,valeurs_coupees\n";
+  int configs = 0, displays = 0, rowsAll = 0, keysCut = 0, valuesCut = 0, worstDisplays = 0;
+  const juce::Point<int> sizes[] = {{960, 640}, {1180, 760}, {1280, 700}, {1440, 900}, {1920, 1200}};
+  for (int state = 0; state < 2; ++state) {
+    if (state == 1) {  // Drone armé : valeurs d'état plus longues
+      walkE(*rig.m, [&](juce::Component& c) {
+        if (auto* b = dynamic_cast<juce::Button*>(&c); b != nullptr && b->getButtonText().equalsIgnoreCase("DRONE") && b->onClick && !b->getToggleState()) b->triggerClick();
+      });
+      rig.settle(8);
+    }
+    for (const auto sz : sizes)
+      for (bool insp : {false, true})
+        for (int zoom : {75, 100, 150}) {
+          rig.configure(sz.x, sz.y, insp, zoom);
+          ++configs;
+          for (int space = 0; space < 3; ++space)
+            for (int tool : (space == 2 ? std::vector<int>{0, 8} : std::vector<int>{0})) {
+              rig.m->showSubTab(space, tool);
+              rig.m->refreshLayout();
+              rig.settle(4);
+              walkE(*rig.m, [&](juce::Component& c) {
+                auto* h = dynamic_cast<HudDisplay*>(&c);
+                if (h == nullptr || !c.isShowing()) return;
+                int rows = 0, k = 0, v = 0;
+                h->rowsCut(rows, k, v);
+                if (rows == 0) return;
+                ++displays;
+                rowsAll += rows;
+                keysCut += k;
+                valuesCut += v;
+                worstDisplays += k > 0 ? 1 : 0;
+                csv += std::to_string(state) + "," + std::to_string(space) + "," + std::to_string(tool) + "," + std::to_string(sz.x) + "x" + std::to_string(sz.y) + "," + (insp ? "oui" : "non") + "," +
+                       std::to_string(zoom) + "," + clean(h->data().title.isNotEmpty() ? h->data().title : c.getTitle()) + "," + std::to_string(c.getWidth()) + "," + std::to_string(rows) + "," +
+                       std::to_string(k) + "," + std::to_string(v) + "\n";
+              });
+              if (outDir != juce::File() && state == 0 && space == 0 && zoom == 100 && insp && (sz.x == 1180 || sz.x == 1280))
+                savePng(outDir.getChildFile("e07-perf-" + juce::String(sz.x) + "x" + juce::String(sz.y) + ".png"), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+            }
+        }
+  }
+  if (outDir != juce::File()) outDir.getChildFile("e07-hud-cles.csv").replaceWithText(csv);
+  tk::result("HUD-KEYS", configs == 60 && displays > 0 && keysCut == 0,
+             "afficheurs a lignes, %d configurations (5 fenetres x Inspector x 3 zooms x etat initial et Drone arme) x 3 espaces : %d afficheurs mesures, %d lignes ; cles coupees %d (dans %d "
+             "afficheurs) ; releve : valeurs coupees %d",
+             configs, displays, rowsAll, keysCut, worstDisplays, valuesCut);
+  rig.configure(1440, 900, true);
+  rig.m->showSpace(0);
+}
