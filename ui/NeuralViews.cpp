@@ -37,9 +37,9 @@ juce::Rectangle<float> mountContent(juce::Rectangle<int> local, const sbd::r2::H
 static juce::Colour accentOf(NetworkTool::Kind k) { return k == NetworkTool::Kind::Fm ? tok::fm : tok::cross; }
 
 // ============================================================================ vue NEURAL
-NeuralView::NeuralView(NetworkTool& tool) : tool_(tool) {
+NeuralView::NeuralView(NeuralHost& host, const juce::String& title) : tool_(host) {
   setWantsKeyboardFocus(true);
-  setTitle(tool.kind() == NetworkTool::Kind::Fm ? "FM network, NEURAL view" : "CROSS network, NEURAL view");
+  setTitle(title);
   setDescription(hintNeural());
 }
 
@@ -76,35 +76,31 @@ void NeuralView::paint(juce::Graphics& g) {
   ++paints_;
 }
 
-void NeuralView::mouseMove(const juce::MouseEvent& e) { tool_.setHover(net::hitNode(scene_, e.position) >= 0 ? -1 : net::hitLink(scene_, e.position, 6.0f)); }
+void NeuralView::mouseMove(const juce::MouseEvent& e) { tool_.hostSetHover(net::hitNode(scene_, e.position) >= 0 ? -1 : net::hitLink(scene_, e.position, 6.0f)); }
 
-void NeuralView::mouseExit(const juce::MouseEvent&) { tool_.setHover(-1); }
+void NeuralView::mouseExit(const juce::MouseEvent&) { tool_.hostSetHover(-1); }
 
 void NeuralView::mouseDown(const juce::MouseEvent& e) {
   grabKeyboardFocus();
   const int n = net::hitNode(scene_, e.position);
   if (n >= 0) {
-    tool_.focusNode(scene_.nodes[static_cast<size_t>(n)].key);
+    tool_.hostFocusNode(scene_.nodes[static_cast<size_t>(n)].key);
     return;
   }
   const int l = net::hitLink(scene_, e.position, 6.0f);
   if (l >= 0) {
-    const auto& link = scene_.links[static_cast<size_t>(l)];
-    if (link.slot < 0) tool_.focusNode(scene_.nodes[static_cast<size_t>(link.from)].key);  // faisceau : sa source au focus (dépliage, NN-13)
-    else tool_.selectSlot(link.slot, true);
+    tool_.hostSelectLink(l, true);
     return;
   }
-  tool_.clearSelection();
+  tool_.hostClearSelection();
 }
 
 void NeuralView::mouseDoubleClick(const juce::MouseEvent& e) {
   if (net::hitNode(scene_, e.position) >= 0) return;
   const int l = net::hitLink(scene_, e.position, 6.0f);
-  if (l < 0 || scene_.links[static_cast<size_t>(l)].slot < 0) return;
-  const int slot = scene_.links[static_cast<size_t>(l)].slot;
-  tool_.selectSlot(slot, true);
-  if (tool_.present(slot)) tool_.editDepth();
-  else tool_.addRoute(slot);  // NN-27 : liaison fantôme activée par double-clic (transaction validée)
+  if (l < 0 || scene_.links[static_cast<size_t>(l)].bundle > 1) return;
+  tool_.hostSelectLink(l, true);
+  tool_.hostActivate(net::selectedLink(scene_));  // NN-27 : liaison fantôme activée par double-clic (transaction validée)
 }
 
 bool NeuralView::keyPressed(const juce::KeyPress& k) {
@@ -137,7 +133,7 @@ bool NeuralView::keyPressed(const juce::KeyPress& k) {
         bestScore = score;
       }
     }
-    if (best >= 0) tool_.focusNode(scene_.nodes[static_cast<size_t>(best)].key);
+    if (best >= 0) tool_.hostFocusNode(scene_.nodes[static_cast<size_t>(best)].key);
     return true;
   }
   if (code == juce::KeyPress::tabKey) {
@@ -151,21 +147,18 @@ bool NeuralView::keyPressed(const juce::KeyPress& k) {
       if (order[static_cast<size_t>(i)] == sel) pos = i;
     const bool back = k.getModifiers().isShiftDown();
     const int next = pos < 0 ? (back ? n - 1 : 0) : (pos + (back ? n - 1 : 1)) % n;
-    const int slot = scene_.links[static_cast<size_t>(order[static_cast<size_t>(next)])].slot;
-    if (slot >= 0) tool_.selectSlot(slot, true);
+    tool_.hostSelectLink(order[static_cast<size_t>(next)], true);
     return true;
   }
   if (code == juce::KeyPress::returnKey) {
     const int sel = net::selectedLink(scene_);
     if (sel >= 0) {
-      const int slot = scene_.links[static_cast<size_t>(sel)].slot;
-      if (tool_.present(slot)) tool_.editDepth();
-      else tool_.addRoute(slot);
+      tool_.hostActivate(sel);
       return true;
     }
     if (scene_.focusNode >= 0) {
       const auto order = net::nodeLinkOrder(scene_, scene_.focusNode);
-      if (!order.empty()) tool_.selectSlot(scene_.links[static_cast<size_t>(order.front())].slot, true);
+      if (!order.empty()) tool_.hostSelectLink(order.front(), true);
       return true;
     }
     return false;
@@ -173,17 +166,16 @@ bool NeuralView::keyPressed(const juce::KeyPress& k) {
   if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) {
     const int sel = net::selectedLink(scene_);
     if (sel < 0) return false;
-    const int slot = scene_.links[static_cast<size_t>(sel)].slot;
-    if (tool_.present(slot)) tool_.removeRoute(slot);
+    if (tool_.hostLinkPresent(sel)) tool_.hostRemove(sel);
     return true;
   }
   if (code == juce::KeyPress::escapeKey) {
     if (net::selectedLink(scene_) >= 0) {
-      tool_.clearLink();
+      tool_.hostClearLink();
       return true;
     }
     if (scene_.focusNode >= 0) {
-      tool_.clearSelection();
+      tool_.hostClearSelection();
       return true;
     }
     return false;
@@ -501,7 +493,7 @@ NetworkTool::NetworkTool(UiContext& c, Kind kind)
       viewTabs_(accentOf(kind)),
       stateTabs_(accentOf(kind)),
       avail_(u8("SHOW AVAILABLE"), accentOf(kind)),
-      neural_(*this),
+      neural_(*this, kind == Kind::Fm ? "FM network, NEURAL view" : "CROSS network, NEURAL view"),
       card_(*this),
       table_(*this) {
   viewTabs_.setTabs({nomenclatureText("eng.view.neural", nomen::kTitle, "NEURAL"), nomenclatureText("eng.view.table", nomen::kTitle, "TABLE")});
@@ -547,6 +539,33 @@ NetworkTool::NetworkTool(UiContext& c, Kind kind)
 }
 
 NetworkTool::~NetworkTool() = default;
+
+void NetworkTool::hostSelectLink(int linkIndex, bool keepNode) {
+  const auto& sc = neural_.scene();
+  if (linkIndex < 0 || linkIndex >= static_cast<int>(sc.links.size())) return;
+  const auto& l = sc.links[static_cast<size_t>(linkIndex)];
+  if (l.slot < 0) focusNode(sc.nodes[static_cast<size_t>(l.from)].key);  // faisceau : sa source au focus (dépliage, NN-13)
+  else selectSlot(l.slot, keepNode);
+}
+
+bool NetworkTool::hostLinkPresent(int linkIndex) const {
+  const auto& sc = neural_.scene();
+  return linkIndex >= 0 && linkIndex < static_cast<int>(sc.links.size()) && present(sc.links[static_cast<size_t>(linkIndex)].slot);
+}
+
+void NetworkTool::hostActivate(int linkIndex) {
+  const auto& sc = neural_.scene();
+  if (linkIndex < 0 || linkIndex >= static_cast<int>(sc.links.size())) return;
+  const int slot = sc.links[static_cast<size_t>(linkIndex)].slot;
+  if (slot < 0) return;
+  if (present(slot)) editDepth();
+  else addRoute(slot);
+}
+
+void NetworkTool::hostRemove(int linkIndex) {
+  const auto& sc = neural_.scene();
+  if (linkIndex >= 0 && linkIndex < static_cast<int>(sc.links.size())) removeRoute(sc.links[static_cast<size_t>(linkIndex)].slot);
+}
 
 void NetworkTool::setView(int v) {
   view_ = juce::jlimit(0, 1, v);

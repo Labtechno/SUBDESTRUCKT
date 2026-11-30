@@ -1089,9 +1089,7 @@ void testR2EDiagnostics();
 void testR2FAsync();
 void testR2F03a();
 void testR2F03b();
-void testR2FMockups();
-void testR2FCost();
-void testR2FCostFallback();
+void testR2F03c();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1110,11 +1108,8 @@ int main(int argc, char** argv) {
   testR2F03a();
   std::fprintf(stderr, "[outil CROSS NETWORK de production]\n");
   testR2F03b();
-  std::fprintf(stderr, "[maquettes des reseaux]\n");
-  testR2FMockups();
-  std::fprintf(stderr, "[cout de rendu des reseaux]\n");
-  testR2FCost();
-  testR2FCostFallback();
+  std::fprintf(stderr, "[outil MODULATION de production]\n");
+  testR2F03c();
   const std::string expected = argc > 1 ? argv[1] : "tests/host/expected_vst3_param_ids.txt";
   std::fprintf(stderr, "[temps reel et latence]\n");
   testRealtimeAndLatency();

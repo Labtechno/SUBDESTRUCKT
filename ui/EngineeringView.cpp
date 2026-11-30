@@ -89,6 +89,43 @@ juce::String portHeader(int port) {
 }
 
 // ================================================================ matrice de modulation globale (64 liens)
+// R2-F (F-03c, NN-15, NN-22) : profondeur d'un lien de modulation atteignable au clavier (flèches, Maj : fin ; Entrée :
+// saisie ; Suppr : 0). Même chemin d'écriture que la souris (transaction de la matrice).
+class KeySlider : public juce::Slider {
+ public:
+  KeySlider() { setWantsKeyboardFocus(true); }
+  bool keyPressed(const juce::KeyPress& k) override {
+    const int c = k.getKeyCode();
+    const double step = k.getModifiers().isShiftDown() ? 0.001 : 0.01;
+    if (c == juce::KeyPress::upKey || c == juce::KeyPress::rightKey) {
+      setValue(juce::jlimit(getMinimum(), getMaximum(), getValue() + step), juce::sendNotificationSync);
+      return true;
+    }
+    if (c == juce::KeyPress::downKey || c == juce::KeyPress::leftKey) {
+      setValue(juce::jlimit(getMinimum(), getMaximum(), getValue() - step), juce::sendNotificationSync);
+      return true;
+    }
+    if (c == juce::KeyPress::returnKey) {
+      showTextBox();
+      return true;
+    }
+    if (c == juce::KeyPress::deleteKey || c == juce::KeyPress::backspaceKey) {
+      setValue(0.0, juce::sendNotificationSync);
+      return true;
+    }
+    return juce::Slider::keyPressed(k);
+  }
+  void focusGained(FocusChangeType) override { repaint(); }
+  void focusLost(FocusChangeType) override { repaint(); }
+  void paint(juce::Graphics& g) override {
+    juce::Slider::paint(g);
+    if (hasKeyboardFocus(true)) {
+      g.setColour(tok::focus.withAlpha(0.8f));
+      g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f), tok::radiusSmall, 1.2f);
+    }
+  }
+};
+
 class ModRow : public juce::Component {
  public:
   ModRow(UiContext& c, std::uint32_t id)
@@ -105,6 +142,9 @@ class ModRow : public juce::Component {
     depth_.setDoubleClickReturnValue(true, 0.0);
     depth_.setColour(juce::Slider::trackColourId, tok::mod);
     on_.setButtonText(nomenclatureText("eng.mod.active", nomen::kOut, "actif"));
+    lock_.setButtonText("LOCK");  // R2-F (F-03c, NN-22) : protégé contre Randomize / Mutate (champ locked du lien)
+    lock_.setTitle("Lock against Randomize / Mutate");
+    lock_.onClick = [this] { push(); };
     src_.setTitle("Source");
     via_.setTitle("Via");
     curve_.setTitle("Curve");
@@ -127,7 +167,7 @@ class ModRow : public juce::Component {
     sel_.onClick = [this] {
       if (onEditCurve) onEditCurve(id_);
     };
-    for (auto* x : std::initializer_list<juce::Component*>{&src_, &dest_, &depth_, &curve_, &rate_, &via_, &on_, &remove_, &sel_, &status_}) addAndMakeVisible(*x);
+    for (auto* x : std::initializer_list<juce::Component*>{&src_, &dest_, &depth_, &curve_, &rate_, &via_, &on_, &lock_, &remove_, &sel_, &status_}) addAndMakeVisible(*x);
     styled(status_, 9.5f);
   }
   std::uint32_t id() const { return id_; }
@@ -140,6 +180,7 @@ class ModRow : public juce::Component {
     rate_.setSelectedId(r.rate == ModRate::Audio ? 2 : 1, juce::dontSendNotification);
     if (!depth_.isMouseButtonDown()) depth_.setValue(r.depth, juce::dontSendNotification);
     on_.setToggleState(r.enabled, juce::dontSendNotification);
+    lock_.setToggleState(r.locked, juce::dontSendNotification);
     dest_.setButtonText(juce::String::fromUTF8("› ") + paramSpec(r.dest).name);
     dest_.setTooltip(juce::String(paramSpec(r.dest).stableId) + juce::String::fromUTF8(" — open in the Inspector"));
     status_.setText("#" + juce::String(static_cast<int>(r.id)) + "  " + engineText(modInactiveText(st)), juce::dontSendNotification);
@@ -160,6 +201,7 @@ class ModRow : public juce::Component {
       rate_.setBounds(r.removeFromLeft(78).reduced(1));
       via_.setBounds(r.removeFromLeft(110).reduced(1));
       on_.setBounds(r.removeFromLeft(58).reduced(1));
+      lock_.setBounds(r.removeFromLeft(62).reduced(1));
       status_.setBounds(r.reduced(4, 0));
       return;
     }
@@ -171,13 +213,32 @@ class ModRow : public juce::Component {
     rate_.setBounds(r.removeFromLeft(78).reduced(1));
     via_.setBounds(r.removeFromLeft(110).reduced(1));
     on_.setBounds(r.removeFromLeft(58).reduced(1));
+    lock_.setBounds(r.removeFromLeft(62).reduced(1));
     remove_.setBounds(r.removeFromRight(72).reduced(1));
     status_.setBounds(r.reduced(4, 0));
   }
   void paint(juce::Graphics& g) override {
     g.setColour(tok::carbon.withAlpha(0.45f));
     g.fillRoundedRectangle(getLocalBounds().toFloat(), tok::radiusSmall);
+    if (selected_) {  // R2-F (F-03c, NN-19) : lien sélectionné (même sélection que la vue NEURAL et l'Inspector)
+      g.setColour(tok::mod.withAlpha(0.8f));
+      g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f), tok::radiusSmall, 1.4f);
+    }
   }
+  void mouseDown(const juce::MouseEvent&) override {
+    if (onSelect) onSelect(id_);
+  }
+  void setSelected(bool s) {
+    if (s == selected_) return;
+    selected_ = s;
+    repaint();
+  }
+  bool selected() const { return selected_; }
+  std::function<void(std::uint32_t)> onSelect;
+  KeySlider& depthSlider() { return depth_; }
+  juce::ToggleButton& lockButton() { return lock_; }
+  ActionCell& removeKey() { return remove_; }
+  juce::String statusText() const { return status_.getText(); }
 
  private:
   void push() {
@@ -189,6 +250,7 @@ class ModRow : public juce::Component {
     r.rate = rate_.getSelectedId() == 2 ? ModRate::Audio : ModRate::Control;
     r.depth = static_cast<float>(depth_.getValue());
     r.enabled = on_.getToggleState();
+    r.locked = lock_.getToggleState();
     if (!(r == route_)) ctx_.proc.modUpdate(r);
   }
   UiContext& ctx_;
@@ -197,10 +259,11 @@ class ModRow : public juce::Component {
   bool updating_ = false;
   juce::ComboBox src_, via_, curve_, rate_;
   juce::TextButton dest_;
-  juce::Slider depth_;
-  juce::ToggleButton on_;
+  KeySlider depth_;
+  juce::ToggleButton on_, lock_;
   ActionCell remove_, sel_;
   juce::Label status_;
+  bool selected_ = false;
 };
 
 class ModMatrixPage : public juce::Component {
@@ -255,9 +318,11 @@ class ModMatrixPage : public juce::Component {
     const auto st = modRouteStatus(m);
     std::vector<std::uint32_t> ids;
     const auto f = filter_.getText().toLowerCase();
-    for (const auto& r : m.routes) {
+    for (size_t k = 0; k < m.routes.size(); ++k) {
+      const auto& r = m.routes[k];
       const juce::String hay = (juce::String(modSourceLabel(r.source)) + " " + paramSpec(r.dest).name + " " + paramSpec(r.dest).stableId).toLowerCase();
-      if (f.isEmpty() || hay.contains(f)) ids.push_back(r.id);
+      // R2-F (F-03c, NN-11) : filtre d'état de l'outil, même règle que la vue NEURAL
+      if ((f.isEmpty() || hay.contains(f)) && (!extraFilter || extraFilter(r, k < st.size() ? st[k] : ModInactive::Active))) ids.push_back(r.id);
     }
     if (force || ids != ids_) {
       ids_ = ids;
@@ -269,6 +334,10 @@ class ModMatrixPage : public juce::Component {
           curveEd_.setVisible(true);
           resized();
         };
+        rows_.back()->onSelect = [this](std::uint32_t rid) {
+          if (onSelect) onSelect(rid);
+        };
+        rows_.back()->setSelected(rows_.back()->id() == selected_);
         list_.addAndMakeVisible(*rows_.back());
       }
       layoutRows();
@@ -295,6 +364,28 @@ class ModMatrixPage : public juce::Component {
                          juce::String(audio) + juce::String::fromUTF8("/16  ·  specialised FM/CROSS routes: FM Network / Cross Network (separate)"),
                      juce::dontSendNotification);
   }
+  // R2-F (F-03c, NN-22) : colonnes de la vue TABLE de la matrice (CLASS sans objet : aucune classe causale sur un lien)
+  static juce::StringArray headers() { return {juce::String::fromUTF8("SOURCE \xe2\x86\x92 DEST"), "DEPTH", "CURVE", "RATE", "VIA", "STATUS", "LOCK"}; }
+  std::function<void(std::uint32_t)> onSelect;
+  std::function<bool(const ModRoute&, ModInactive)> extraFilter;
+  void setSelected(std::uint32_t id) {
+    selected_ = id;
+    for (auto& r : rows_) {
+      r->setSelected(r->id() == id);
+      if (r->id() == id && vp_.isShowing()) {
+        const int top = vp_.getViewPositionY(), h = vp_.getViewHeight();
+        if (r->getY() < top || r->getBottom() > top + h) vp_.setViewPosition(0, r->getY());
+      }
+    }
+  }
+  ModRow* rowFor(std::uint32_t id) const {
+    for (const auto& r : rows_)
+      if (r->id() == id) return r.get();
+    return nullptr;
+  }
+  const std::vector<std::unique_ptr<ModRow>>& rows() const { return rows_; }
+  juce::TextEditor& filterField() { return filter_; }
+  void focusAdd() { src_.grabKeyboardFocus(); }
   void layoutRows() {
     const int w = std::max(560, vp_.getWidth() - 12);  // R2-E (E-03) : la liste suit la largeur (deux lignes par lien sous 1 000 px)
     const int h = w < 1000 ? 60 : 30;
@@ -306,13 +397,28 @@ class ModMatrixPage : public juce::Component {
     flowRow(r, {{&src_, 150}, {&dst_, 300}, {&fromInspector_, 124}, {&rate_, 90}, {&depth_, 200}, {&add_, 90}, {&filter_, -150}}, 30);
     summary_.setBounds(r.removeFromTop(22));
     if (curveEd_.isVisible()) curveEd_.setBounds(r.removeFromBottom(150).removeFromLeft(420));
+    head_ = r.removeFromTop(18);  // R2-F (F-03c) : en-têtes de colonnes
     vp_.setBounds(r.reduced(1));
     placeEmptyHint(empty_, vp_.getBounds());
     layoutRows();
   }
-  void paint(juce::Graphics& g) override { frameList(g, vp_.getBounds().expanded(1)); }
+  void paint(juce::Graphics& g) override {
+    frameList(g, vp_.getBounds().expanded(1));
+    // en-têtes alignés sur les rangées d'une ligne ; liste en deux lignes : en-têtes à la suite
+    g.setFont(uiFont(10.0f, true));
+    g.setColour(tok::textDim);
+    const auto h = headers();
+    if (vp_.getWidth() - 12 >= 1000) {
+      const int x0 = vp_.getX() + 3, xs[7] = {0, 308, 478, 636, 714, 940, 882};
+      for (int k = 0; k < 7; ++k) g.drawText(h[k], x0 + xs[k], head_.getY(), 160, head_.getHeight(), juce::Justification::centredLeft, false);
+    } else {
+      g.drawText(h.joinIntoString(juce::String::fromUTF8("  \xc2\xb7  ")), head_.reduced(4, 0), juce::Justification::centredLeft, true);
+    }
+  }
 
  private:
+  juce::Rectangle<int> head_;
+  std::uint32_t selected_ = 0;
   UiContext& ctx_;
   juce::ComboBox src_, dst_, rate_;
   juce::Slider depth_;
@@ -325,6 +431,517 @@ class ModMatrixPage : public juce::Component {
   std::vector<std::uint32_t> ids_;
   PointCurveEditor curveEd_;
   std::uint32_t curveRoute_ = 0;
+};
+
+// ================================================================ R2-F (F-03c) : MODULATION en vues NEURAL et TABLE
+// Carte de focus d'un lien de la matrice : identité, état, profondeur au clavier, courbe, VIA, cadence, LOCK ; écritures par
+// les transactions existantes de la matrice (modUpdate, modRemove), comme la liste (NN-17).
+class MatrixCard : public juce::Component {
+ public:
+  explicit MatrixCard(UiContext& c)
+      : ctx_(c), edit_(juce::String::fromUTF8("EDIT DEPTH (Enter)"), tok::mod), remove_(nomenclatureText("eng.mod.remove", nomen::kOut, "Retirer") + " (Delete)", tok::mod) {
+    depth_.setSliderStyle(juce::Slider::LinearHorizontal);
+    depth_.setRange(-1.0, 1.0, 0.001);
+    depth_.setTextBoxStyle(juce::Slider::TextBoxRight, false, 56, 18);
+    depth_.setDoubleClickReturnValue(true, 0.0);
+    depth_.setColour(juce::Slider::trackColourId, tok::mod);
+    depth_.setTitle("Depth");
+    depth_.onValueChange = [this] {
+      if (!updating_ && !depth_.isMouseButtonDown()) push();
+    };
+    depth_.onDragEnd = [this] { push(); };
+    lock_.setButtonText("LOCK");
+    lock_.setTitle("Lock against Randomize / Mutate");
+    lock_.onClick = [this] { push(); };
+    edit_.setComponentID("action:eng.view.editdepth");
+    remove_.setComponentID("action:eng.view.route");
+    edit_.onClick = [this] { editDepth(); };
+    remove_.onClick = [this] {
+      if (id_ != 0) ctx_.proc.modRemove(id_);
+      if (onRemoved) onRemoved();
+    };
+    for (auto* x : std::initializer_list<juce::Component*>{&depth_, &lock_, &edit_, &remove_}) addChildComponent(*x);
+  }
+  std::function<void()> onRemoved;
+  void show(std::uint32_t id, const juce::String& nodeTitle) {
+    id_ = 0;
+    rows_.clear();
+    const auto m = ctx_.proc.currentMod();
+    const auto st = modRouteStatus(m);
+    for (size_t k = 0; k < m.routes.size(); ++k)
+      if (m.routes[k].id == id && id != 0) {
+        id_ = id;
+        route_ = m.routes[k];
+        updating_ = true;
+        if (!depth_.isMouseButtonDown()) depth_.setValue(route_.depth, juce::dontSendNotification);
+        lock_.setToggleState(route_.locked, juce::dontSendNotification);
+        updating_ = false;
+        title_ = juce::String(modSourceLabel(route_.source)) + juce::String::fromUTF8(" \xe2\x86\x92 ") + paramSpec(route_.dest).name;
+        rows_ = {{"LINK ID", "#" + juce::String(static_cast<int>(id)) + "  (StableModRouteID)"},
+                 {"STATUS", engineText(modInactiveText(k < st.size() ? st[k] : ModInactive::Active))},
+                 {"DEPTH", {}},
+                 {"CURVE", modCurveName(route_.curve)},
+                 {"VIA", route_.via == ModSource::None ? juce::String("(none)") : juce::String(modSourceLabel(route_.via))},
+                 {"RATE", route_.rate == ModRate::Audio ? "Audio" : "Control"},
+                 {"LOCK", {}},
+                 {"DEST ID", paramSpec(route_.dest).stableId}};
+      }
+    if (id_ == 0) {
+      int links = static_cast<int>(m.routes.size()), inactive = 0;
+      for (auto x : st) inactive += x != ModInactive::Active ? 1 : 0;
+      title_ = nodeTitle.isEmpty() ? juce::String("NO SELECTION") : "NODE  " + nodeTitle;
+      rows_ = {{"LINKS", juce::String(links) + " / 64, " + juce::String(inactive) + " inactive"},
+               {"SELECT", juce::String::fromUTF8("click a source, a domain or a link, or arrows")},
+               {"ADD", juce::String::fromUTF8("+ LINK: source and modulatable destination selector (TABLE)")}};
+    }
+    for (auto* x : std::initializer_list<juce::Component*>{&depth_, &lock_, &edit_, &remove_}) x->setVisible(id_ != 0);
+    resized();
+    repaint();
+  }
+  std::uint32_t linkId() const { return id_; }
+  juce::String row(const juce::String& key) const {
+    for (const auto& [k, v] : rows_)
+      if (k == key) return v;
+    return {};
+  }
+  const juce::String& title() const { return title_; }
+  KeySlider& depth() { return depth_; }
+  juce::ToggleButton& lock() { return lock_; }
+  ActionCell& removeKey() { return remove_; }
+  void editDepth() {
+    if (id_ == 0) return;
+    depth_.grabKeyboardFocus();
+    depth_.showTextBox();
+  }
+  static sbd::r2::HudMount mount() {
+    sbd::r2::HudMount m;
+    m.domain = sbd::r2::Domain::Neutral;
+    m.title = "FOCUS";
+    m.source = "selection (view state, not saved)";
+    m.natures = {sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
+    m.flat = true;
+    return m;
+  }
+  juce::Rectangle<float> content() const {
+    juce::Image scratch(juce::Image::ARGB, 1, 1, true);
+    juce::Graphics g(scratch);
+    return sbd::r2::paintHudMount(g, getLocalBounds(), mount()).reduced(8.0f, 6.0f);
+  }
+  void resized() override {
+    auto c = content();
+    auto keys = c;
+    for (auto* k : {&remove_, &edit_})
+      if (k->isVisible()) k->setBounds(keys.removeFromBottom(30.0f).reduced(0.0f, 2.0f).toNearestInt());
+    c.removeFromTop(28.0f);
+    for (const auto& [k, v] : rows_) {
+      auto r = c.removeFromTop(k == "DEPTH" ? 26.0f : 19.0f);
+      if (k == "DEPTH") depth_.setBounds(r.withTrimmedLeft(86.0f).toNearestInt());
+      if (k == "LOCK") lock_.setBounds(r.withTrimmedLeft(82.0f).withWidth(90.0f).toNearestInt());
+    }
+  }
+  void paint(juce::Graphics& g) override {
+    auto c = sbd::r2::paintHudMount(g, getLocalBounds(), mount()).reduced(8.0f, 6.0f);
+    g.setColour(tok::text);
+    g.setFont(sbd::r2::labelFont(13.0f, true));
+    g.drawFittedText(title_, c.removeFromTop(22.0f).toNearestInt(), juce::Justification::centredLeft, 1, 1.0f);
+    c.removeFromTop(6.0f);
+    for (const auto& [k, v] : rows_) {
+      auto r = c.removeFromTop(k == "DEPTH" ? 26.0f : 19.0f);
+      g.setFont(sbd::r2::labelFont(10.5f, true));
+      g.setColour(tok::textDim);
+      g.drawText(k, r.removeFromLeft(86.0f), juce::Justification::centredLeft, false);
+      g.setFont(sbd::r2::valueFont(11.0f));
+      g.setColour(tok::text);
+      g.drawFittedText(v, r.toNearestInt(), juce::Justification::centredLeft, 1, 0.85f);
+    }
+  }
+
+ private:
+  void push() {
+    if (updating_ || id_ == 0) return;
+    ModRoute r = route_;
+    r.depth = static_cast<float>(depth_.getValue());
+    r.locked = lock_.getToggleState();
+    if (!(r == route_)) {
+      ctx_.proc.modUpdate(r);
+      route_ = r;
+    }
+  }
+  UiContext& ctx_;
+  std::uint32_t id_ = 0;
+  ModRoute route_;
+  bool updating_ = false;
+  KeySlider depth_;
+  juce::ToggleButton lock_;
+  ActionCell edit_, remove_;
+  juce::String title_;
+  std::vector<std::pair<juce::String, juce::String>> rows_;
+};
+
+// Outil MODULATION : barre, vue NEURAL (peintre de F-02) et carte, ou vue TABLE (liste actuelle complétée).
+class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolApi {
+ public:
+  explicit MatrixTool(UiContext& c)
+      : ctx_(c), viewTabs_(tok::mod), stateTabs_(tok::mod), link_(juce::String::fromUTF8("+ LINK"), tok::mod), neural_(*this, "Modulation matrix, NEURAL view"), card_(c), page_(c) {
+    viewTabs_.setTabs({nomenclatureText("eng.view.neural", nomen::kTitle, "NEURAL"), nomenclatureText("eng.view.table", nomen::kTitle, "TABLE")});
+    viewTabs_.setComponentID("eng.view");
+    viewTabs_.setTitle("View: NEURAL or TABLE");
+    viewTabs_.onChange = [this](int k) { setView(k); };
+    stateTabs_.setTabs({"ALL", "ACTIVE", "INACTIVE", "MODULATED"});
+    stateTabs_.setComponentID("eng.view.state");
+    stateTabs_.setTitle("Link state filter");
+    stateTabs_.onChange = [this](int k) {
+      stateFilter_ = k;
+      page_.rebuild(true);
+      rebuild();
+    };
+    link_.setComponentID("action:eng.view.link");
+    link_.setTitle("Add a link: source and modulatable destination selector");
+    link_.onClick = [this] {
+      setView(1);
+      page_.focusAdd();
+    };
+    filter_.setTextToShowWhenEmpty(juce::String::fromUTF8("Filter source / dest\xe2\x80\xa6"), tok::textMute);
+    filter_.setTitle("Filter source / dest");
+    filter_.onTextChange = [this] {  // même filtre texte que la liste (NN-11)
+      if (syncing_) return;
+      syncing_ = true;
+      page_.filterField().setText(filter_.getText(), true);
+      syncing_ = false;
+      rebuild();
+    };
+    auto prev = page_.filterField().onTextChange;
+    page_.filterField().onTextChange = [this, prev] {
+      if (prev) prev();
+      if (syncing_) return;
+      syncing_ = true;
+      filter_.setText(page_.filterField().getText(), false);
+      syncing_ = false;
+      rebuild();
+    };
+    page_.onSelect = [this](std::uint32_t id) { selectLink(id, false); };
+    page_.extraFilter = [this](const ModRoute& r, ModInactive st) { return passes(r, st); };
+    card_.onRemoved = [this] {
+      id_ = 0;
+      refresh(true);
+    };
+    for (auto* l : {&counter_, &hint_}) {
+      l->setFont(sbd::r2::labelFont(11.0f));
+      l->setColour(juce::Label::textColourId, tok::textDim);
+      l->setInterceptsMouseClicks(false, false);
+    }
+    counter_.setJustificationType(juce::Justification::centredRight);
+    sbd::r2::HudMount m;
+    m.domain = sbd::r2::Domain::Mod;
+    m.title = juce::String::fromUTF8("MODULATION  \xc2\xb7  NEURAL");
+    m.source = "global matrix (StableModRouteID) ; node activity = published sources (engine)";
+    m.natures = {sbd::r2::HudNature::State, sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
+    m.flat = true;
+    neural_.setMount(m);
+    for (auto* x : std::initializer_list<juce::Component*>{&viewTabs_, &stateTabs_, &link_, &filter_, &counter_, &hint_, &neural_, &card_}) addAndMakeVisible(x);
+    addChildComponent(page_);
+    lastInspected_ = ctx_.inspected;
+    refresh(true);
+    setView(ctx_.netView[2]);
+  }
+  ModMatrixPage& page() { return page_; }
+  // ---- MatrixToolApi (tests, navigation)
+  int view() const override { return view_; }
+  std::uint32_t selectedLink() const override { return id_; }
+  int focusKey() const override { return focusKey_; }
+  int rebuilds() const override { return rebuilds_; }
+  int dataRevision() const override { return revision_; }
+  NeuralView& neuralView() override { return neural_; }
+  NeuralHost& host() override { return *this; }
+  juce::String cardTitle() const override { return card_.title(); }
+  juce::String cardRow(const juce::String& key) const override { return card_.row(key); }
+  juce::Slider* cardDepth() override { return card_.linkId() != 0 ? &card_.depth() : nullptr; }
+  juce::Button* cardLock() override { return card_.linkId() != 0 ? &card_.lock() : nullptr; }
+  juce::Button* cardRemove() override { return card_.linkId() != 0 ? &card_.removeKey() : nullptr; }
+  std::vector<std::uint32_t> tableIds() const override {
+    std::vector<std::uint32_t> v;
+    for (const auto& r : page_.rows()) v.push_back(r->id());
+    return v;
+  }
+  juce::StringArray tableHeaders() const override { return ModMatrixPage::headers(); }
+  juce::Component* tableRow(std::uint32_t id) override { return page_.rowFor(id); }
+  juce::Slider* rowDepth(std::uint32_t id) override { return page_.rowFor(id) != nullptr ? &page_.rowFor(id)->depthSlider() : nullptr; }
+  juce::Button* rowLock(std::uint32_t id) override { return page_.rowFor(id) != nullptr ? &page_.rowFor(id)->lockButton() : nullptr; }
+  juce::Button* rowRemove(std::uint32_t id) override { return page_.rowFor(id) != nullptr ? &page_.rowFor(id)->removeKey() : nullptr; }
+  juce::String rowStatus(std::uint32_t id) const override { return page_.rowFor(id) != nullptr ? page_.rowFor(id)->statusText() : juce::String(); }
+  bool rowSelected(std::uint32_t id) const override { return page_.rowFor(id) != nullptr && page_.rowFor(id)->selected(); }
+  TabStrip& viewTabs() override { return viewTabs_; }
+  TabStrip& stateFilterTabs() override { return stateTabs_; }
+  juce::TextEditor& filterText() override { return filter_; }
+  ActionCell& addLinkKey() override { return link_; }
+
+  void setView(int v) override {
+    view_ = juce::jlimit(0, 1, v);
+    ctx_.netView[2] = view_;  // état d'interface (NN-23) : aucune écriture d'état sonore (NN-20)
+    viewTabs_.setCurrent(view_);
+    neural_.setVisible(view_ == 0);
+    card_.setVisible(view_ == 0);
+    link_.setVisible(view_ == 0);
+    filter_.setVisible(view_ == 0);  // TABLE : champ de filtre de la liste (même texte)
+    page_.setVisible(view_ == 1);
+    hint_.setText(view_ == 0 ? juce::String::fromUTF8("Keyboard: arrows node to node \xc2\xb7 Tab links of the node \xc2\xb7 Enter edit depth \xc2\xb7 Delete remove (validated, Undo) \xc2\xb7 "
+                                                      "Esc leave \xc2\xb7 + LINK: selector in TABLE \xc2\xb7 the view choice is not saved in the preset")
+                             : juce::String::fromUTF8("Keyboard: Tab / Shift+Tab cells \xc2\xb7 arrows and Enter on DEPTH \xc2\xb7 LOCK protects the link from Randomize / Mutate \xc2\xb7 "
+                                                      "the view choice is not saved in the preset"),
+                  juce::dontSendNotification);
+    if (view_ == 1) page_.rebuild(false);
+    resized();
+  }
+  bool passes(const ModRoute& r, ModInactive st) const {
+    switch (stateFilter_) {
+      case 1: return st == ModInactive::Active;
+      case 2: return st != ModInactive::Active;
+      case 3: return st == ModInactive::Active && ctx_.watch.published() && ctx_.proc.telemetry().modulated[static_cast<size_t>(idx(r.dest))].load() != 0;
+      default: return true;
+    }
+  }
+  void tick() {
+    // NN-19 : un paramètre montré par l'Inspector depuis ailleurs, cible d'un seul lien, sélectionne ce lien
+    if (ctx_.inspected != lastInspected_) {
+      lastInspected_ = ctx_.inspected;
+      std::uint32_t only = 0;
+      int n = 0;
+      for (const auto& r : state_.routes)
+        if (r.dest == ctx_.inspected) {
+          only = r.id;
+          ++n;
+        }
+      if (n == 1 && only != id_) {
+        id_ = only;
+        focusOnSource();
+        page_.setSelected(id_);
+        rebuild();
+      }
+    }
+    refresh(false);
+    if (view_ == 1) page_.rebuild(false);
+  }
+  int minimumHeight(int width) const {
+    juce::Rectangle<int> a(0, 0, width, 1000);
+    return const_cast<MatrixTool*>(this)->layoutBar(&a, false) + 6 + 300 + 4 + 22;
+  }
+  void resized() override {
+    auto r = getLocalBounds();
+    hint_.setBounds(r.removeFromBottom(22));
+    r.removeFromBottom(4);
+    layoutBar(&r, true);
+    r.removeFromTop(6);
+    page_.setBounds(r);
+    auto n = r;
+    card_.setBounds(n.removeFromRight(juce::jlimit(200, 300, n.getWidth() / 3)));
+    n.removeFromRight(10);
+    neural_.setBounds(n);
+    rebuild();
+  }
+
+  // ---- hôte de la vue NEURAL
+  UiContext& context() override { return ctx_; }
+  int toolIndex() const override { return 2; }
+  void hostFocusNode(int key) override {
+    if (key >= 20000) {
+      focusDomain_ = key - 20000;
+      focusKey_ = -1;
+    } else {
+      focusKey_ = key;
+      focusDomain_ = -1;
+    }
+    id_ = 0;
+    page_.setSelected(0);
+    rebuild();
+  }
+  void hostSelectLink(int linkIndex, bool keepNode) override {
+    const auto& sc = neural_.scene();
+    if (linkIndex < 0 || linkIndex >= static_cast<int>(sc.links.size())) return;
+    const auto& l = sc.links[static_cast<size_t>(linkIndex)];
+    if (l.id == 0 || l.bundle > 1) {  // faisceau : sa source au focus (dépliage, NN-13)
+      hostFocusNode(sc.nodes[static_cast<size_t>(l.from)].key);
+      return;
+    }
+    selectLink(l.id, keepNode);
+  }
+  void hostClearLink() override {
+    id_ = 0;
+    page_.setSelected(0);
+    rebuild();
+  }
+  void hostClearSelection() override {
+    id_ = 0;
+    focusKey_ = -1;
+    focusDomain_ = -1;
+    page_.setSelected(0);
+    rebuild();
+  }
+  void hostSetHover(int linkIndex) override {
+    const auto& sc = neural_.scene();
+    const std::uint32_t id = linkIndex >= 0 && linkIndex < static_cast<int>(sc.links.size()) ? sc.links[static_cast<size_t>(linkIndex)].id : 0;
+    if (id == hover_) return;
+    hover_ = id;
+    auto s = sc;
+    s.hoverLink = id != 0 ? linkIndex : -1;
+    neural_.setScene(std::move(s));
+  }
+  bool hostLinkPresent(int linkIndex) const override {
+    const auto& sc = neural_.scene();
+    return linkIndex >= 0 && linkIndex < static_cast<int>(sc.links.size()) && sc.links[static_cast<size_t>(linkIndex)].id != 0;
+  }
+  void hostActivate(int linkIndex) override {
+    if (!hostLinkPresent(linkIndex)) return;
+    selectLink(neural_.scene().links[static_cast<size_t>(linkIndex)].id, true);
+    card_.editDepth();
+  }
+  void hostRemove(int linkIndex) override {
+    if (!hostLinkPresent(linkIndex)) return;
+    ctx_.proc.modRemove(neural_.scene().links[static_cast<size_t>(linkIndex)].id);  // transaction de la matrice (Undo)
+    id_ = 0;
+    page_.setSelected(0);
+    refresh(true);
+  }
+  void selectLink(std::uint32_t id, bool keepNode) override {
+    id_ = id;
+    const ModRoute* r = find(id);
+    if (r != nullptr) {
+      const int src = static_cast<int>(r->source), dst = 10000 + idx(r->dest);
+      if (!(keepNode && (focusKey_ == src || focusKey_ == dst))) focusOnSource();
+      if (ctx_.select) ctx_.select(r->dest);  // NN-19 : destination dans l'Inspector
+      lastInspected_ = ctx_.inspected;
+    }
+    page_.setSelected(id_);
+    rebuild();
+  }
+
+ private:
+  const ModRoute* find(std::uint32_t id) const {
+    for (const auto& r : state_.routes)
+      if (r.id == id) return &r;
+    return nullptr;
+  }
+  void focusOnSource() {
+    if (const auto* r = find(id_)) {
+      focusKey_ = static_cast<int>(r->source);
+      focusDomain_ = -1;
+    }
+  }
+  // lecture du modèle ; signature quantifiée (repeint seulement si quelque chose change, GS-03)
+  void refresh(bool force) {
+    const auto m = ctx_.proc.currentMod();
+    const auto st = modRouteStatus(m);
+    std::vector<long long> sig;
+    sig.reserve(16 + m.routes.size() * 8);
+    for (size_t k = 0; k < m.routes.size(); ++k) {
+      const auto& r = m.routes[k];
+      sig.push_back(static_cast<long long>(r.id));
+      sig.push_back(static_cast<long long>(r.source) * 100000 + idx(r.dest));
+      sig.push_back(std::llround(r.depth * 1000.0f));
+      sig.push_back((static_cast<long long>(r.curve) << 8) | (static_cast<long long>(r.rate) << 4) | (r.enabled ? 2 : 0) | (r.locked ? 1 : 0));
+      sig.push_back(static_cast<long long>(r.via) * 10 + static_cast<long long>(r.polarity) * 2 + (r.invert ? 1 : 0));
+      sig.push_back(static_cast<long long>(k < st.size() ? st[k] : ModInactive::Active));
+    }
+    const bool pub = ctx_.watch.published();
+    sig.push_back(pub ? 1 : 0);
+    if (pub)
+      for (int s = 0; s < kNumModSources; ++s) sig.push_back(std::llround(ctx_.proc.telemetry().sources[static_cast<size_t>(s)].load() * 100.0f));
+    if (stateFilter_ == 3 && pub)
+      for (const auto& r : m.routes) sig.push_back(ctx_.proc.telemetry().modulated[static_cast<size_t>(idx(r.dest))].load());
+    if (!force && sig == signature_) return;
+    ++revision_;
+    signature_ = std::move(sig);
+    state_ = m;
+    status_ = st;
+    if (id_ != 0 && find(id_) == nullptr) id_ = 0;  // lien retiré ailleurs
+    rebuild();
+  }
+  void rebuild() {
+    ++rebuilds_;
+    sbd::r2::net::MatrixData d;
+    layout_.sync(state_);  // ordre stable sur la matrice complète (NN-10), quel que soit le filtre
+    for (size_t k = 0; k < state_.routes.size(); ++k)
+      if (passes(state_.routes[k], k < status_.size() ? status_[k] : ModInactive::Active)) {
+        d.state.routes.push_back(state_.routes[k]);
+        d.status.push_back(k < status_.size() ? status_[k] : ModInactive::Active);
+      }
+    if (ctx_.watch.published()) {
+      std::array<float, kNumModSources> v{};
+      for (int s = 0; s < kNumModSources; ++s) v[static_cast<size_t>(s)] = ctx_.proc.telemetry().sources[static_cast<size_t>(s)].load();
+      d.sources = v;
+    }
+    sbd::r2::net::ViewState v;
+    v.focusKey = focusKey_;
+    v.focusDomain = focusDomain_;
+    v.focusRoute = id_;
+    v.filter = filter_.getText().trim();
+    auto s = sbd::r2::net::matrixScene(neural_.sceneArea(), d, layout_, v);
+    s.hoverLink = -1;
+    for (size_t k = 0; k < s.links.size(); ++k)
+      if (hover_ != 0 && s.links[k].id == hover_) s.hoverLink = static_cast<int>(k);
+    neural_.setScene(std::move(s));
+    juce::String nodeTitle;
+    if (focusKey_ > 0 && focusKey_ < kNumModSources) nodeTitle = modSourceLabel(static_cast<ModSource>(focusKey_));
+    if (focusDomain_ >= 0) nodeTitle = sbd::r2::net::MatrixLayout::domainName(focusDomain_);
+    card_.show(id_, nodeTitle);
+    int inactive = 0;
+    for (auto x : status_) inactive += x != ModInactive::Active ? 1 : 0;
+    counter_.setText(juce::String(static_cast<int>(state_.routes.size())) + juce::String::fromUTF8(" / 64 links \xc2\xb7 ") + juce::String(inactive) + " inactive" +
+                         (neural_.scene().bundled ? juce::String::fromUTF8(" \xc2\xb7 bundled above 24") : juce::String()),
+                     juce::dontSendNotification);
+  }
+  int layoutBar(juce::Rectangle<int>* area, bool apply) {
+    const int width = area != nullptr ? area->getWidth() : 0;
+    std::vector<std::pair<juce::Component*, int>> items{{&viewTabs_, std::max(viewTabs_.preferredWidth(), viewTabs_.r1Width()) + 8},
+                                                        {&stateTabs_, std::max(stateTabs_.preferredWidth(), stateTabs_.r1Width()) + 8}};
+    if (view_ == 0) {
+      items.push_back({&link_, std::max(120, link_.r1Width())});
+      items.push_back({&filter_, 200});
+    }
+    constexpr int kRowH = 34, kGap = 10, kCounterW = 300;
+    std::vector<std::vector<std::pair<juce::Component*, int>>> rows(1);
+    int x = 0;
+    for (const auto& [c, w0] : items) {
+      const int w = std::min(w0, std::max(60, width));
+      if (x > 0 && x + w > width) {
+        rows.emplace_back();
+        x = 0;
+      }
+      rows.back().push_back({c, w});
+      x += w + kGap;
+    }
+    const bool inl = x + kCounterW <= width;
+    const int n = static_cast<int>(rows.size()) + (inl ? 0 : 1);
+    if (apply && area != nullptr) {
+      auto bar = area->removeFromTop(n * kRowH);
+      for (size_t r = 0; r < rows.size(); ++r) {
+        auto row = bar.removeFromTop(kRowH);
+        for (const auto& [c, w] : rows[r]) {
+          c->setBounds(row.removeFromLeft(w).reduced(0, 3));
+          row.removeFromLeft(kGap);
+        }
+        if (r + 1 == rows.size() && inl) counter_.setBounds(row.removeFromRight(std::min(kCounterW, row.getWidth())).reduced(4, 4));
+      }
+      if (!inl) counter_.setBounds(bar.removeFromTop(kRowH).reduced(4, 4));
+    }
+    return n * kRowH;
+  }
+
+  UiContext& ctx_;
+  TabStrip viewTabs_, stateTabs_;
+  ActionCell link_;
+  juce::TextEditor filter_;
+  juce::Label counter_, hint_;
+  NeuralView neural_;
+  MatrixCard card_;
+  ModMatrixPage page_;
+  sbd::r2::net::MatrixLayout layout_;
+  ModMatrixState state_;
+  std::vector<ModInactive> status_;
+  std::vector<long long> signature_;
+  std::uint32_t id_ = 0, hover_ = 0;
+  int view_ = 0, focusKey_ = -1, focusDomain_ = -1, stateFilter_ = 0, rebuilds_ = 0, revision_ = 0;
+  bool syncing_ = false;
+  ParamId lastInspected_ = ParamId::Count;
 };
 
 // ================================================================ Bank Laboratory : éditeur de formes (ARCH-G4.1 §3)
@@ -550,7 +1167,7 @@ class EngineeringView : public SpaceView {
         tabs_(tok::cross),
         fmTool_(c, NetworkTool::Kind::Fm),
         crossTool_(c, NetworkTool::Kind::Cross),
-        modPage_(c),
+        modTool_(c),
         waveEd_(c),
         voice_(c, Density::S),
         import_(nomenclatureText("eng.bank.import", nomen::kOut, "Importer WAV..."), tok::wt),
@@ -705,7 +1322,7 @@ class EngineeringView : public SpaceView {
       capClear_[k] = std::make_unique<ActionCell>(clear + " " + sn[k], tok::text);
       capClear_[k]->onClick = [this, k] { ctx_.proc.clearCapture(k); };
     }
-    std::vector<juce::Component*> all{&fmTool_, &netInfo_, &crossTool_, &modPage_, &waveEd_, &cycle_, &import_, &export_, &banks_, &voice_, &presets_, &load_, &fav_,
+    std::vector<juce::Component*> all{&fmTool_, &netInfo_, &crossTool_, &modTool_, &waveEd_, &cycle_, &import_, &export_, &banks_, &voice_, &presets_, &load_, &fav_,
                                       &saveName_, &saveTags_, &save_, &restore_, &state_, &profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_,
                                       &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_, &learnSel_, &learnCancel_, &learnInfo_, &learnVp_, &diag_, &diagHud_, &caps_, &capNow_};
     for (auto& f : fam_) all.push_back(&f);
@@ -748,6 +1365,7 @@ class EngineeringView : public SpaceView {
     int body = 300 - head;
     if (tab_ == 0) body = std::max(body, fmTool_.minimumHeight(w));  // R2-F (F-03a) : barre, vue (260 au moins), aide clavier
     if (tab_ == 1) body = std::max(body, crossTool_.minimumHeight(w));  // R2-F (F-03b)
+    if (tab_ == 2) body = std::max(body, modTool_.minimumHeight(w));    // R2-F (F-03c)
     if (tab_ == 3) {  // BANK LAB : rangée de banque, éditeur (info, rangée, zone de dessin 150, rangées du bas), liste des banques
       const int ew = narrow ? w - 4 : w * 58 / 100 - 4;
       body = 32 * flowRows(w, {130, 150, 150}) + 4 + 18 + 30 * flowRows(ew, {260, 150, 100}) + 150 + 32 * (flowRows(ew, {150, 90, 150, 150, 108}) + flowRows(ew, {180, 140, 220, 90})) +
@@ -761,18 +1379,20 @@ class EngineeringView : public SpaceView {
     return std::max(300, head + body);
   }
   // R2-F (F-03a, NN-20, NN-23) : NEURAL et TABLE sont les sous-contextes 0 et 1 de FM NETWORK (noms du référentiel)
-  int numSubContexts(int tab) const override { return tab <= 1 ? 2 : 1; }
+  int numSubContexts(int tab) const override { return tab <= 2 ? 2 : 1; }
   juce::String subContextName(int tab, int sub) const override {
-    if (tab > 1) return {};
+    if (tab > 2) return {};
     return sub == 0 ? nomenclatureText("eng.view.neural", nomen::kTitle, "NEURAL") : nomenclatureText("eng.view.table", nomen::kTitle, "TABLE");
   }
   void showSubContext(int tab, int sub) override {
     if (tab == 0) fmTool_.setView(sub);
     if (tab == 1) crossTool_.setView(sub);
+    if (tab == 2) modTool_.setView(sub);
     if (tab == 5 && sub == 1) saveName_.grabKeyboardFocus();  // WS-E03 : SAVE… place le focus sur le champ de nom
   }
   NetworkTool& fmTool() { return fmTool_; }
   NetworkTool& crossTool() { return crossTool_; }
+  MatrixTool& modTool() { return modTool_; }
   void showTab(int k) override {
     tab_ = juce::jlimit(0, 9, k);
     const int g = kGroupOf[tab_];
@@ -792,7 +1412,7 @@ class EngineeringView : public SpaceView {
     vis({&fmTool_}, tab_ == 0);
     vis({&crossTool_}, tab_ == 1);
     netInfo_.setVisible(false);
-    vis({&modPage_}, tab_ == 2);
+    vis({&modTool_}, tab_ == 2);
     vis({&waveEd_, &cycle_, &import_, &export_, &banks_}, tab_ == 3);
     vis({&voice_}, tab_ == 4);
     vis({&presets_, &load_, &fav_, &saveName_, &saveTags_, &save_, &restore_, &state_}, tab_ == 5);
@@ -805,7 +1425,7 @@ class EngineeringView : public SpaceView {
     vis({&caps_, &capNow_}, tab_ == 9);
     for (auto& cc : capClear_) cc->setVisible(tab_ == 9);
     if (tab_ == 5) refreshPresets();
-    if (tab_ == 2) modPage_.rebuild(false);  // navigation : aucune destruction de composant (reconstruction seulement si les routes changent)
+    if (tab_ == 2) modTool_.page().rebuild(false);  // navigation : aucune destruction de composant (reconstruction seulement si les routes changent)
     resized();
     tick();
   }
@@ -839,7 +1459,7 @@ class EngineeringView : public SpaceView {
   void tick() override {
     if (tab_ == 0) fmTool_.tick();
     if (tab_ == 1) crossTool_.tick();
-    if (tab_ == 2) modPage_.rebuild(false);
+    if (tab_ == 2) modTool_.tick();  // R2-F (F-03c) : vue NEURAL et liste
     if (tab_ == 3) {
       juce::String t = juce::String::fromUTF8("BANKS (immutable, shared, copy-on-write)\n\n");
       const auto cur = ctx_.proc.currentBank();
@@ -1037,7 +1657,7 @@ class EngineeringView : public SpaceView {
     const bool narrow = r.getWidth() < 900;
     fmTool_.setBounds(r);  // R2-F (F-03a) : FM NETWORK (barre, NEURAL ou TABLE, aide clavier)
     crossTool_.setBounds(r);  // R2-F (F-03b) : CROSS NETWORK (barre, NEURAL ou TABLE, aide clavier)
-    modPage_.setBounds(r);
+    modTool_.setBounds(r);  // R2-F (F-03c) : MODULATION (barre, NEURAL ou TABLE)
     {  // banques
       auto a = r;
       flowRow(a, {{&cycle_, 130}, {&import_, 150}, {&export_, 150}});
@@ -1105,7 +1725,7 @@ class EngineeringView : public SpaceView {
   juce::Label netInfo_;
   NetworkTool fmTool_;     // R2-F (F-03a) : remplace la grille de 16 cellules et le graphe (le moniteur de PERFORMANCE garde le sien)
   NetworkTool crossTool_;  // R2-F (F-03b) : remplace les deux grilles de cellules de CROSS
-  ModMatrixPage modPage_;
+  MatrixTool modTool_;  // R2-F (F-03c) : vue NEURAL de la matrice et liste (TABLE)
   WaveEditor waveEd_;
   juce::ComboBox cycle_;
   ScrollPanel voice_;

@@ -550,19 +550,24 @@ Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout
   };
   const float domX = area.getX() + area.getWidth() * 0.47f, domW = juce::jlimit(120.0f, 150.0f, area.getWidth() * 0.11f);
   const float drawX = area.getX() + area.getWidth() * 0.66f, drawW = area.getRight() - drawX - 10.0f;
-  auto destRows = [&](const std::vector<std::pair<int, std::vector<int>>>& groups, float x, float w, float centreY) {
-    // groupes (domaine, destinations dans l'ordre stable) -> nœuds de destination, en-têtes ; renvoie ParamId -> nœud.
-    // centreY >= 0 : bloc centré sur cette ordonnée (tiroir aligné sur son domaine), borné à la zone
+  auto destRows = [&](const std::vector<std::pair<int, std::vector<int>>>& groups, float x, float w, float anchorY, const std::set<int>& shown) {
+    // groupes (domaine, toutes ses destinations dans l'ordre stable) -> nœuds des destinations montrées, en-têtes ; renvoie
+    // ParamId -> nœud. F-03c (NN-10) : une destination sans lien garde sa rangée vide (aucun nœud), de sorte qu'un retrait ne
+    // déplace rien ; anchorY >= 0 : tiroir ancré en haut sur cette ordonnée (son domaine), indépendant du nombre de rangées
     std::map<int, int> out;
     int rows = 0;
     for (const auto& gp : groups) rows += 1 + static_cast<int>(gp.second.size());
-    const float rh = juce::jlimit(14.0f, 22.0f, (bottom - top) / std::max(1.0f, static_cast<float>(rows)));
+    const float rh = anchorY >= 0.0f ? 22.0f : juce::jlimit(14.0f, 22.0f, (bottom - top) / std::max(1.0f, static_cast<float>(rows)));
     float y = top;
-    if (centreY >= 0.0f) y = juce::jlimit(top, std::max(top, bottom - rh * static_cast<float>(rows)), centreY - rh * static_cast<float>(rows) * 0.5f);
+    if (anchorY >= 0.0f) y = juce::jlimit(top, std::max(top, bottom - rh * static_cast<float>(rows)), anchorY - rh * 1.5f);
     for (const auto& [dom, ids] : groups) {
       s.headers.push_back({MatrixLayout::domainName(dom), {x, y, w, rh}, MatrixLayout::domainColour(dom)});
       y += rh;
       for (int id : ids) {
+        if (shown.count(id) == 0) {  // place gardée (aucun lien visible)
+          y += rh;
+          continue;
+        }
         Node n;
         n.shape = Node::Shape::Destination;
         n.label = paramSpec(id).name;
@@ -584,15 +589,18 @@ Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout
     std::set<int> visDest;
     for (size_t k : vis) visDest.insert(idx(d.state.routes[k].dest));
     for (int dom = 0; dom < MatrixLayout::kDomains; ++dom) {
-      std::vector<int> ids;
+      std::vector<int> ids, any;
       for (int id : layout.order()[static_cast<size_t>(dom)])
-        if (id >= 0 && visDest.count(id) != 0) ids.push_back(id);
-      if (!ids.empty()) groups.emplace_back(dom, ids);
+        {
+          ids.push_back(id);  // -1 : place d'une destination retirée, gardée vide jusqu'au compactage
+          if (id >= 0 && visDest.count(id) != 0) any.push_back(id);
+        }
+      if (!any.empty()) groups.emplace_back(dom, ids);
     }
-    const auto rowsOf = destRows(groups, domX, area.getRight() - domX - 10.0f, -1.0f);
+    const auto rowsOf = destRows(groups, domX, area.getRight() - domX - 10.0f, -1.0f, visDest);
     for (size_t k : vis) {
       Link l = makeLink(k, rowsOf.at(idx(d.state.routes[k].dest)));
-      l.touchesFocus = s.focusNode >= 0 && l.from == s.focusNode;
+      l.touchesFocus = s.focusNode >= 0 && (l.from == s.focusNode || l.to == s.focusNode);
       s.links.push_back(l);
     }
   } else {
@@ -629,18 +637,24 @@ Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout
     }
     std::map<int, int> rowsOf;
     if (!unfold.empty()) {
-      std::vector<std::pair<int, std::vector<int>>> groups;
+      std::vector<std::pair<int, std::vector<int>>> groups, compact;
       std::set<int> ud;
       for (size_t k : unfold) ud.insert(idx(d.state.routes[k].dest));
       for (int dom = 0; dom < MatrixLayout::kDomains; ++dom) {
-        std::vector<int> ids;
-        for (int id : layout.order()[static_cast<size_t>(dom)])
-          if (id >= 0 && ud.count(id) != 0) ids.push_back(id);
-        if (!ids.empty()) groups.emplace_back(dom, ids);
+        std::vector<int> ids, any;
+        for (int id : layout.order()[static_cast<size_t>(dom)]) {
+          ids.push_back(id);
+          if (id >= 0 && ud.count(id) != 0) any.push_back(id);
+        }
+        if (!any.empty()) {
+          groups.emplace_back(dom, ids);
+          compact.emplace_back(dom, any);
+        }
       }
-      float cy = -1.0f;  // tiroir d'un seul domaine : aligné sur lui
-      if (groups.size() == 1) cy = s.nodes[static_cast<size_t>(domNode[static_cast<size_t>(groups[0].first)])].in.y;
-      rowsOf = destRows(groups, drawX, drawW, cy);
+      // tiroir d'un seul domaine : ancré sur lui, toutes ses places gardées (NN-10) ; tiroir de plusieurs domaines (source au
+      // focus) : destinations du nœud seules, dans l'ordre stable, depuis le haut de la zone
+      if (groups.size() == 1) rowsOf = destRows(groups, drawX, drawW, s.nodes[static_cast<size_t>(domNode[static_cast<size_t>(groups[0].first)])].in.y, ud);
+      else rowsOf = destRows(compact, drawX, drawW, -1.0f, ud);
     }
     std::map<std::pair<int, int>, Link> bundles;
     std::map<std::pair<int, int>, int> counts;

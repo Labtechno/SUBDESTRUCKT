@@ -31,10 +31,27 @@ juce::String netPortHeader(int port);       // « WT FREQ », « WT X »…
 juce::String netRouteTip(bool present);     // infobulle des touches de route (retrait ou ajout, transaction validée)
 juce::String netNoRouteText();              // « no route: depth kept, no effect » (profondeur d'une route absente)
 
+// Hôte d'une vue NEURAL (outil FM ou CROSS, ou matrice de MODULATION) : la vue lit la scène et délègue sélection et
+// écritures ; les indices de liaison sont ceux de la scène affichée.
+class NeuralHost {
+ public:
+  virtual ~NeuralHost() = default;
+  virtual UiContext& context() = 0;
+  virtual int toolIndex() const = 0;
+  virtual void hostFocusNode(int key) = 0;
+  virtual void hostSelectLink(int linkIndex, bool keepNode) = 0;  // un faisceau met sa source au focus (NN-13)
+  virtual void hostClearLink() = 0;
+  virtual void hostClearSelection() = 0;
+  virtual void hostSetHover(int linkIndex) = 0;
+  virtual bool hostLinkPresent(int linkIndex) const = 0;  // faux : liaison libre (fantôme)
+  virtual void hostActivate(int linkIndex) = 0;           // Entrée, double-clic : éditer la profondeur ou ajouter
+  virtual void hostRemove(int linkIndex) = 0;             // Suppr : retrait par transaction validée
+};
+
 // ---------------------------------------------------------------- vue NEURAL
 class NeuralView : public juce::Component {
  public:
-  explicit NeuralView(NetworkTool& tool);
+  NeuralView(NeuralHost& host, const juce::String& title);
   void setMount(const sbd::r2::HudMount& m);
   juce::Rectangle<float> sceneArea() const { return area_; }  // zone de la scène (contenu de la monture, marges retirées)
   void setScene(sbd::r2::net::Scene s);
@@ -53,7 +70,7 @@ class NeuralView : public juce::Component {
   void focusLost(FocusChangeType) override { repaint(); }
 
  private:
-  NetworkTool& tool_;
+  NeuralHost& tool_;
   sbd::r2::HudMount mount_;
   juce::Rectangle<float> area_;
   sbd::r2::net::Scene scene_;
@@ -142,8 +159,42 @@ class RouteTableView : public juce::Component {
   static constexpr int kHeadH = 26, kTopPad = 6, kRowH = 76, kTwoColumnsFrom = 1000;
 };
 
+// ---------------------------------------------------------------- outil MODULATION (F-03c) : interface publique
+// L'outil est défini dans EngineeringView.cpp (avec la liste de la matrice et ses textes inventoriés) ; cette interface
+// donne sa lecture et ses commandes aux tests et à la navigation.
+class MatrixToolApi {
+ public:
+  virtual ~MatrixToolApi() = default;
+  virtual int view() const = 0;
+  virtual void setView(int v) = 0;
+  virtual std::uint32_t selectedLink() const = 0;
+  virtual void selectLink(std::uint32_t id, bool keepNode) = 0;
+  virtual int focusKey() const = 0;
+  virtual int rebuilds() const = 0;
+  virtual int dataRevision() const = 0;
+  virtual NeuralView& neuralView() = 0;
+  virtual NeuralHost& host() = 0;
+  virtual juce::String cardTitle() const = 0;
+  virtual juce::String cardRow(const juce::String& key) const = 0;
+  virtual juce::Slider* cardDepth() = 0;
+  virtual juce::Button* cardLock() = 0;
+  virtual juce::Button* cardRemove() = 0;
+  virtual std::vector<std::uint32_t> tableIds() const = 0;  // liens montrés par la liste (filtres appliqués)
+  virtual juce::StringArray tableHeaders() const = 0;
+  virtual juce::Component* tableRow(std::uint32_t id) = 0;
+  virtual juce::Slider* rowDepth(std::uint32_t id) = 0;
+  virtual juce::Button* rowLock(std::uint32_t id) = 0;
+  virtual juce::Button* rowRemove(std::uint32_t id) = 0;
+  virtual juce::String rowStatus(std::uint32_t id) const = 0;
+  virtual bool rowSelected(std::uint32_t id) const = 0;
+  virtual TabStrip& viewTabs() = 0;
+  virtual TabStrip& stateFilterTabs() = 0;
+  virtual juce::TextEditor& filterText() = 0;
+  virtual ActionCell& addLinkKey() = 0;
+};
+
 // ---------------------------------------------------------------- outil réseau (FM NETWORK en F-03a)
-class NetworkTool : public juce::Component {
+class NetworkTool : public juce::Component, public NeuralHost {
  public:
   enum class Kind { Fm, Cross };  // outils 0 et 1 d'ENGINEERING ; la matrice (F-03c) a son propre outil
   NetworkTool(UiContext& c, Kind kind);
@@ -184,8 +235,16 @@ class NetworkTool : public juce::Component {
   std::vector<int> slots() const;            // emplacements du réseau, ordre des emplacements
   bool passesFilters(int slot) const;        // filtre d'état et filtre texte (NN-11)
   const sbd::r2::net::RouteData& data() const { return data_; }
-  UiContext& context() { return ctx_; }
-  int toolIndex() const { return static_cast<int>(kind_); }  // 0 FM (F-03b : 1 CROSS)
+  UiContext& context() override { return ctx_; }
+  int toolIndex() const override { return static_cast<int>(kind_); }  // 0 FM, 1 CROSS
+  void hostFocusNode(int key) override { focusNode(key); }
+  void hostSelectLink(int linkIndex, bool keepNode) override;
+  void hostClearLink() override { clearLink(); }
+  void hostClearSelection() override { clearSelection(); }
+  void hostSetHover(int linkIndex) override { setHover(linkIndex); }
+  bool hostLinkPresent(int linkIndex) const override;
+  void hostActivate(int linkIndex) override;
+  void hostRemove(int linkIndex) override;
   int stateFilter() const { return stateFilter_; }
   bool showAvailable() const { return showAvail_; }
   int rebuilds() const { return rebuilds_; }

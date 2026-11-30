@@ -395,9 +395,6 @@ wrapper SERUM-MULTI
 wrapper DIAG-NOINV
 wrapper WS-E06
 wrapper ROB-ASYNC
-wrapper NET-MOCK
-wrapper NET-COST
-wrapper NET-COST-R
 wrapper FA-SWITCH
 wrapper FA-POS
 wrapper FA-KEYS
@@ -422,3 +419,15 @@ wrapper FB-FADE
 wrapper FB-BUNDLE
 wrapper FB-STATES
 wrapper FB-PAINT
+wrapper FC-SWITCH
+wrapper FC-POS
+wrapper FC-KEYS
+wrapper FC-SYNC
+wrapper FC-WRITE
+wrapper FC-ID
+wrapper FC-COLS
+wrapper FC-FILTER
+wrapper FC-BUNDLE
+wrapper FC-LABELS
+wrapper FC-FADE
+wrapper FC-PAINT

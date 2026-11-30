@@ -1535,3 +1535,578 @@ void testR2F03b() {
              "(d) releve non juge : %s",
              diagCross.toRawUTF8(), restR, restQ, restP, moves, changed, req, reqNo, cost.toRawUTF8());
 }
+
+// ============================================================================================ F-03c : MODULATION
+namespace {
+
+MatrixToolApi* matrixTool(Rig& rig, int sub = -1) {
+  rig.m->showSubTab(2, 2);
+  if (sub >= 0) rig.m->showSubContext(2, 2, sub);
+  rig.m->refreshNow();
+  MatrixToolApi* t = nullptr;
+  walk(*rig.m, [&](juce::Component& c) {
+    if (t == nullptr)
+      if (auto* x = dynamic_cast<MatrixToolApi*>(&c)) t = x;
+  });
+  return t;
+}
+// S64 (même construction qu'en F-01 et F-02) : 64 liens vers 64 destinations distinctes
+void buildS64(Rig& rig) {
+  std::vector<ParamId> modDest;
+  for (int i = 0; i < kNumParams; ++i)
+    if (paramModulatable(static_cast<ParamId>(i))) modDest.push_back(static_cast<ParamId>(i));
+  std::set<int> used;
+  int added = 0, audioAsked = 0;
+  const int need = kMaxModRoutes - static_cast<int>(rig.p->currentMod().routes.size());
+  const int nd = static_cast<int>(modDest.size());
+  for (int n = 0; n < need && nd > 0; ++n) {
+    const int start = static_cast<int>((static_cast<long long>(n) * nd) / need);
+    for (int off = 0; off < nd; ++off) {
+      const ParamId dest = modDest[static_cast<size_t>((start + off) % nd)];
+      if (used.count(idx(dest)) != 0) continue;
+      ModRoute r;
+      r.source = static_cast<ModSource>(1 + (added % (kNumModSources - 1)));
+      r.dest = dest;
+      r.depth = (added % 2 == 0 ? 1.0f : -1.0f) * (0.2f + 0.15f * static_cast<float>(added % 5));
+      r.curve = static_cast<ModCurve>(added % 6);
+      if (audioAsked < kMaxAudioRateRoutes && (paramSpec(dest).rates & kRateAudio) != 0) r.rate = ModRate::Audio;
+      if (!rig.p->modAdd(r).ok) continue;
+      used.insert(idx(dest));
+      if (r.rate == ModRate::Audio) ++audioAsked;
+      ++added;
+      break;
+    }
+  }
+}
+std::map<int, juce::Point<float>> centresByKey(const net::Scene& s) {
+  std::map<int, juce::Point<float>> m;
+  for (const auto& n : s.nodes)
+    if (n.key >= 0) m[n.key] = n.box.getCentre();
+  return m;
+}
+float movedKeys(const std::map<int, juce::Point<float>>& a, const std::map<int, juce::Point<float>>& b) {
+  float w = 0.0f;
+  for (const auto& [k, p] : a)
+    if (auto it = b.find(k); it != b.end()) w = std::max(w, p.getDistanceFrom(it->second));
+  return w;
+}
+int linkIndexById(const net::Scene& s, std::uint32_t id) {
+  for (size_t k = 0; k < s.links.size(); ++k)
+    if (s.links[k].id == id) return static_cast<int>(k);
+  return -1;
+}
+
+}  // namespace
+
+void testR2F03c() {
+  const char* ids[] = {"FC-SWITCH", "FC-POS", "FC-KEYS", "FC-SYNC", "FC-WRITE", "FC-ID", "FC-COLS", "FC-FILTER", "FC-BUNDLE", "FC-LABELS", "FC-FADE", "FC-PAINT"};
+  const auto outDir = juce::File(juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {}));
+  const bool shots = outDir != juce::File() && outDir.isDirectory();
+  juce::String diagMod;
+  // ================================================================ FC-SWITCH (S0)
+  {
+    Rig rig;
+    if (rig.m == nullptr) {
+      for (auto* id : ids) tk::result(id, false, "editeur indisponible");
+      return;
+    }
+    auto* t = matrixTool(rig);
+    bool ok = t != nullptr;
+    juce::String why;
+    if (ok) {
+      const bool def = t->view() == 0 && t->neuralView().isVisible() && rig.m->numSubContexts(2, 2) == 2;
+      const auto before = stateOf(*rig.p);
+      const bool undoB = rig.p->canUndo(), dirtyB = rig.p->dirty();
+      click(t->viewTabs(), t->viewTabs().tabBox(1).getCentre());
+      const bool c1 = t->view() == 1;
+      click(t->viewTabs(), t->viewTabs().tabBox(0).getCentre());
+      rig.m->showSubContext(2, 2, 1);
+      rig.m->showSubContext(2, 2, 0);
+      const bool noWrite = stateOf(*rig.p) == before && rig.p->canUndo() == undoB && rig.p->dirty() == dirtyB;
+      rig.m->showSubContext(2, 0, 1);
+      rig.m->showSubContext(2, 1, 1);
+      t = matrixTool(rig);
+      const bool indep = t != nullptr && t->view() == 0 && rig.m->context().netView[0] == 1 && rig.m->context().netView[1] == 1;
+      rig.m->showSubContext(2, 2, 1);
+      rig.m->showSpace(0);
+      t = matrixTool(rig);
+      const bool kept = t != nullptr && t->view() == 1;
+      rig.close();
+      rig.open();
+      t = matrixTool(rig);
+      const bool fresh = t != nullptr && t->view() == 0;
+      ok = def && c1 && noWrite && indep && kept && fresh;
+      why << "NEURAL par defaut " << (def ? "oui" : "NON") << " ; bascules " << (c1 ? "ok" : "ECART") << " ; aucune ecriture " << (noWrite ? "oui" : "NON") << " ; memoires des trois outils independantes "
+          << (indep ? "oui" : "NON") << " ; TABLE retrouve " << (kept ? "oui" : "NON") << " ; NEURAL a la reouverture " << (fresh ? "oui" : "NON");
+      if (t != nullptr) {
+        const auto img = t->neuralView().createComponentSnapshot(t->neuralView().getLocalBounds(), true, 1.0f);
+        juce::ignoreUnused(img);
+        diagMod = diagRow(*rig.m, "Network view");
+        if (shots) {
+          t = matrixTool(rig, 0);
+          rig.m->refreshNow();
+          savePng(outDir.getChildFile("f03c-mod-neural-s0-1440x900.png"), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+        }
+      }
+    }
+    tk::result("FC-SWITCH", ok, "%s", why.toRawUTF8());
+  }
+
+  Rig rig;
+  rig.size(1440, 900, true);
+  buildS64(rig);
+  rig.blocks(190, true);
+  rig.m->refreshNow();
+  rig.m->refreshNow();
+  auto* t = matrixTool(rig, 0);
+  if (t == nullptr || rig.p->currentMod().routes.size() != 64) {
+    for (size_t k = 1; k < std::size(ids); ++k) tk::result(ids[k], false, "outil MODULATION introuvable ou S64 incomplet");
+    return;
+  }
+  auto& view = t->neuralView();
+  auto& host = t->host();
+  const auto routes = rig.p->currentMod().routes;
+  const std::uint32_t idA = routes.front().id;
+  const int srcA = static_cast<int>(routes.front().source);
+  // ================================================================ FC-BUNDLE, FC-LABELS, FC-FADE (S64)
+  {
+    juce::StringArray bad;
+    const auto& sc = view.scene();
+    int members = 0, bundles = 0;
+    for (const auto& l : sc.links) {
+      if (l.bundle > 1) {
+        ++bundles;
+        members += l.bundle;
+      } else if (l.id != 0) {
+        ++members;
+      }
+    }
+    if (!(sc.visibleLinks == 64 && sc.bundled && bundles > 0 && members == 64)) bad.add("regroupement");
+    host.hostFocusNode(srcA);
+    int own = 0, expect = 0;
+    for (const auto& l : view.scene().links) own += (l.id != 0 && l.bundle == 1 && static_cast<int>(view.scene().nodes[static_cast<size_t>(l.from)].key) == srcA) ? 1 : 0;
+    for (const auto& r : routes) expect += static_cast<int>(r.source) == srcA ? 1 : 0;
+    if (own != expect) bad.add("tiroir de la source");
+    const int dom = net::MatrixLayout::domainOf(routes.front().dest);
+    host.hostFocusNode(20000 + dom);
+    int ownD = 0, expectD = 0;
+    for (const auto& l : view.scene().links) ownD += (l.id != 0 && l.bundle == 1) ? 1 : 0;
+    for (const auto& r : routes) expectD += net::MatrixLayout::domainOf(r.dest) == dom ? 1 : 0;
+    if (ownD < expectD) bad.add("tiroir du domaine");
+    host.hostClearSelection();
+    tk::result("FC-BUNDLE", bad.isEmpty(), "S64 : %d visibles, %d faisceaux, membres + isoles = %d ; tiroir de la source %d / %d liens ; tiroir du domaine %d / %d%s%s", sc.visibleLinks, bundles, members,
+               own, expect, ownD, expectD, bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
+  {
+    host.hostClearSelection();
+    host.hostSetHover(-1);
+    const int rest = net::labelChips(view.scene());
+    host.hostFocusNode(srcA);
+    host.hostSetHover(linkIndexById(view.scene(), idA));
+    const int hover = net::labelChips(view.scene());
+    host.hostSetHover(-1);
+    t->selectLink(idA, false);
+    const int focus = net::labelChips(view.scene());
+    host.hostClearSelection();
+    int overlaps = 0;
+    const auto labels = net::nodeLabels(view.scene());
+    for (size_t a = 0; a < labels.size(); ++a)
+      for (size_t b = a + 1; b < labels.size(); ++b) overlaps += labels[a].box.intersects(labels[b].box) ? 1 : 0;
+    rig.m->setZoomPercent(75);
+    rig.m->refreshNow();
+    float smallest = 1e9f;
+    for (const auto& l : net::nodeLabels(view.scene())) smallest = std::min(smallest, l.size * 0.75f);
+    rig.m->setZoomPercent(100);
+    rig.m->refreshNow();
+    tk::result("FC-LABELS", rest == 0 && hover == 1 && focus == 1 && overlaps == 0 && smallest >= 9.0f, "pastilles : repos %d, survol %d, focus %d ; chevauchements %d ; plus petit libelle a 75 %% : %.1f px", rest,
+               hover, focus, overlaps, smallest);
+  }
+  {
+    int good = 0, total = 0, sources = 0;
+    std::set<int> srcs;
+    for (const auto& r : routes) srcs.insert(static_cast<int>(r.source));
+    for (int s : srcs) {
+      host.hostFocusNode(s);
+      const auto& sc = view.scene();
+      if (sc.focusNode < 0) continue;
+      ++sources;
+      for (size_t i = 0; i < sc.links.size(); ++i) {
+        if (!net::linkDrawn(sc, sc.links[i])) continue;
+        ++total;
+        const bool touches = sc.links[i].from == sc.focusNode || sc.links[i].to == sc.focusNode;
+        good += std::fabs(net::linkOpacity(sc, static_cast<int>(i)) - (touches ? 1.0f : 0.25f)) < 1e-6f ? 1 : 0;
+      }
+    }
+    host.hostClearSelection();
+    tk::result("FC-FADE", total > 0 && good == total, "%d sources au focus (S64) : opacite conforme pour %d liens et faisceaux dessines sur %d", sources, good, total);
+  }
+  // ================================================================ FC-POS (S64)
+  {
+    juce::StringArray bad;
+    const auto& sc0 = view.scene();
+    bool order = true;
+    float srcX = -1.0f, domX = -1.0f;
+    for (const auto& n : sc0.nodes) {
+      if (n.shape == net::Node::Shape::Source || n.shape == net::Node::Shape::Family) srcX = std::max(srcX, n.box.getRight());
+      if (n.shape == net::Node::Shape::Domain) domX = domX < 0.0f ? n.box.getX() : std::min(domX, n.box.getX());
+    }
+    order = srcX > 0.0f && domX > srcX;
+    float worst = 0.0f;
+    auto refRest = centresByKey(view.scene());
+    // nouveau lien vers une destination encore sans lien, dans le domaine WT, tiroir du domaine ouvert
+    host.hostFocusNode(20000 + 0);
+    auto refDrawer = centresByKey(view.scene());
+    ParamId fresh = ParamId::Count;
+    std::set<int> usedDest;
+    for (const auto& r : routes) usedDest.insert(idx(r.dest));
+    rig.p->modRemove(routes.back().id);  // place pour un lien de plus (64 au plus)
+    rig.m->refreshNow();
+    for (int i = 0; i < kNumParams && fresh == ParamId::Count; ++i)
+      if (paramModulatable(static_cast<ParamId>(i)) && usedDest.count(i) == 0 && net::MatrixLayout::domainOf(static_cast<ParamId>(i)) == 0) fresh = static_cast<ParamId>(i);
+    ModRoute nr;
+    nr.source = ModSource::Lfo2;
+    nr.dest = fresh;
+    nr.depth = 0.5f;
+    const bool addOk = fresh != ParamId::Count && rig.p->modAdd(nr).ok;
+    rig.m->refreshNow();
+    host.hostFocusNode(20000 + 0);
+    const auto afterAdd = centresByKey(view.scene());
+    worst = std::max(worst, movedKeys(refDrawer, afterAdd));
+    tk::info("FC-POS : apres ajout (tiroir WT) %.2f px", movedKeys(refDrawer, afterAdd));
+    bool lastInDomain = false;
+    if (addOk) {
+      const auto it = afterAdd.find(10000 + idx(fresh));
+      if (it != afterAdd.end()) {
+        lastInDomain = true;
+        for (const auto& [k, p] : afterAdd)
+          if (k >= 10000 && k < 20000 && k != 10000 + idx(fresh) && refDrawer.count(k) != 0 && p.y > it->second.y) lastInDomain = false;
+      }
+    }
+    if (!lastInDomain) bad.add("nouvelle destination en fin de domaine");
+    rig.p->undo();  // retrait du lien ajoute
+    rig.m->refreshNow();
+    host.hostFocusNode(20000 + 0);
+    worst = std::max(worst, movedKeys(refDrawer, centresByKey(view.scene())));
+    tk::info("FC-POS : apres retrait (tiroir WT) %.2f px", movedKeys(refDrawer, centresByKey(view.scene())));
+    rig.p->undo();  // le 64e lien revient
+    rig.m->refreshNow();
+    host.hostClearSelection();
+    worst = std::max(worst, movedKeys(refRest, centresByKey(view.scene())));
+    tk::info("FC-POS : S64 retrouve, sans focus %.2f px", movedKeys(refRest, centresByKey(view.scene())));
+    // glisser de profondeur (carte), filtres
+    t->selectLink(idA, false);
+    const auto refSel = centresByKey(view.scene());  // même focus : seul le geste peut déplacer
+    if (auto* d = t->cardDepth()) {
+      drag(*d, -20.0f, [&] {
+        rig.m->refreshNow();
+        worst = std::max(worst, movedKeys(refSel, centresByKey(view.scene())));
+        tk::info("FC-POS : glisser ouvert %.2f px", movedKeys(refSel, centresByKey(view.scene())));
+      });
+      rig.p->undo();
+    }
+    host.hostClearSelection();
+    for (int k = 0; k < 4; ++k) {
+      click(t->stateFilterTabs(), t->stateFilterTabs().tabBox(k).getCentre());
+      worst = std::max(worst, movedKeys(refRest, centresByKey(view.scene())));
+      tk::info("FC-POS : filtre d'etat %d %.2f px", k, movedKeys(refRest, centresByKey(view.scene())));
+    }
+    click(t->stateFilterTabs(), t->stateFilterTabs().tabBox(0).getCentre());
+    t->filterText().setText("lfo", true);
+    pump(30);
+    worst = std::max(worst, movedKeys(refRest, centresByKey(view.scene())));
+    tk::info("FC-POS : filtre texte %.2f px", movedKeys(refRest, centresByKey(view.scene())));
+    t->filterText().setText({}, true);
+    pump(30);
+    if (worst > 0.0f) bad.add("deplacement");
+    tk::result("FC-POS", order && bad.isEmpty(), "sources par famille a gauche des domaines : %s ; deplacement maximal des noeuds existants %.2f px (ajout et retrait d'un lien, tiroir, glisser, filtres) ; destination nouvelle en fin de domaine : %s%s%s",
+               order ? "oui" : "NON", worst, lastInDomain ? "oui" : "NON", bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
+  // ================================================================ FC-KEYS (S64)
+  {
+    juce::StringArray bad;
+    auto expect = [&](bool c, const char* w) {
+      if (!c) bad.add(w);
+    };
+    host.hostClearSelection();
+    key(view, juce::KeyPress::leftKey);
+    expect(t->focusKey() > 0, "gauche sans focus -> une source");
+    const int s0 = t->focusKey();
+    key(view, juce::KeyPress::downKey);
+    expect(t->focusKey() > 0 && t->focusKey() != s0, "bas -> source suivante");
+    host.hostFocusNode(srcA);
+    const auto order = net::nodeLinkOrder(view.scene(), view.scene().focusNode);
+    std::set<std::uint32_t> seen;
+    for (size_t k = 0; k < order.size(); ++k) {
+      key(view, juce::KeyPress::tabKey);
+      seen.insert(t->selectedLink());
+    }
+    expect(!order.empty() && seen.size() == order.size(), "Tab : liens de la source, chacun une fois");
+    for (size_t k = 0; k < order.size() + 1 && t->selectedLink() != idA; ++k) key(view, juce::KeyPress::tabKey);
+    key(view, juce::KeyPress::returnKey);
+    bool entry = false;
+    if (auto* d = t->cardDepth())
+      walk(*d, [&](juce::Component& c) { entry = entry || (dynamic_cast<juce::TextEditor*>(&c) != nullptr && c.isVisible()); });
+    expect(entry, "Entree ouvre la saisie");
+    if (auto* d = t->cardDepth()) d->hideTextBox(true);
+    t->selectLink(idA, true);
+    key(view, juce::KeyPress::deleteKey);
+    bool gone = true;
+    for (const auto& r : rig.p->currentMod().routes) gone = gone && r.id != idA;
+    expect(gone, "Suppr retire le lien");
+    rig.p->undo();
+    rig.m->refreshNow();
+    bool back = false;
+    for (const auto& r : rig.p->currentMod().routes) back = back || r.id == idA;
+    expect(back, "Undo rend le lien");
+    t->selectLink(idA, false);
+    const bool e1 = key(view, juce::KeyPress::escapeKey) && t->selectedLink() == 0;
+    const bool e2 = key(view, juce::KeyPress::escapeKey) && t->focusKey() < 0;
+    const bool e3 = !key(view, juce::KeyPress::escapeKey);
+    expect(e1 && e2 && e3, "Echap x3");
+    auto all = juce::KeyboardFocusTraverser().getAllComponents(rig.m);
+    const auto it = std::find(all.begin(), all.end(), &view);
+    expect(!key(view, juce::KeyPress::tabKey) && it != all.end() && it + 1 != all.end(), "Tab quitte la vue");
+    tk::result("FC-KEYS", bad.isEmpty(), "fleches, Tab (%d liens de la source), Entree, Suppr et Undo, Echap x3, Tab hors de la vue%s%s", static_cast<int>(order.size()), bad.isEmpty() ? " : conformes" : " ; ecarts : ",
+               bad.joinIntoString(", ").toRawUTF8());
+  }
+  // ================================================================ FC-SYNC (S64)
+  {
+    juce::StringArray bad;
+    host.hostFocusNode(srcA);
+    if (const int li = linkIndexById(view.scene(), idA); li >= 0) click(view, net::linkPoint(view.scene(), li, 0.5f));
+    rig.m->refreshNow();
+    if (!(t->selectedLink() == idA && rig.m->inspector().current() == routes.front().dest)) bad.add("NEURAL -> Inspector");
+    rig.m->showSubContext(2, 2, 1);
+    if (!t->rowSelected(idA)) bad.add("NEURAL -> TABLE");
+    const std::uint32_t idB = routes[10].id;
+    if (auto* r = t->tableRow(idB)) click(*r, {4.0f, 4.0f});
+    rig.m->refreshNow();
+    rig.m->showSubContext(2, 2, 0);
+    if (!(t->selectedLink() == idB && view.scene().focusLink == idB && rig.m->inspector().current() == routes[10].dest)) bad.add("TABLE -> NEURAL et Inspector");
+    const std::uint32_t idC = routes[20].id;
+    rig.m->selectParam(routes[20].dest);
+    rig.m->refreshNow();
+    const bool n3 = t->selectedLink() == idC;
+    rig.m->showSubContext(2, 2, 1);
+    if (!(n3 && t->rowSelected(idC))) bad.add("Inspector -> NEURAL et TABLE");
+    rig.m->showSubContext(2, 2, 0);
+    host.hostClearSelection();
+    tk::result("FC-SYNC", bad.isEmpty(), "trois sens%s%s", bad.isEmpty() ? " : conformes" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
+  // ================================================================ FC-WRITE, FC-ID, FC-COLS (S64)
+  {
+    juce::StringArray bad;
+    const auto A = stateOf(*rig.p);
+    auto viaCard = [&](const std::function<void()>& act) {
+      rig.m->showSubContext(2, 2, 0);
+      t->selectLink(idA, false);
+      act();
+      const auto s = stateOf(*rig.p);
+      const auto l = rig.p->undoLabel();
+      rig.p->undo();
+      rig.m->refreshNow();
+      return std::make_pair(s, l);
+    };
+    auto viaTable = [&](const std::function<void()>& act) {
+      rig.m->showSubContext(2, 2, 1);
+      rig.m->refreshNow();
+      act();
+      const auto s = stateOf(*rig.p);
+      const auto l = rig.p->undoLabel();
+      rig.p->undo();
+      rig.m->refreshNow();
+      return std::make_pair(s, l);
+    };
+    const auto d1 = viaCard([&] {
+      if (auto* d = t->cardDepth()) key(*d, juce::KeyPress::upKey);
+    });
+    const auto d2 = viaTable([&] {
+      if (auto* d = t->rowDepth(idA)) key(*d, juce::KeyPress::upKey);
+    });
+    if (!(d1.first == d2.first && d1.second == d2.second && d1.first != A)) bad.add("profondeur au clavier");
+    const auto k1 = viaCard([&] {
+      if (auto* b = t->cardLock()) b->triggerClick();
+      pump(20);
+    });
+    const auto k2 = viaTable([&] {
+      if (auto* b = t->rowLock(idA)) b->triggerClick();
+      pump(20);
+    });
+    if (!(k1.first == k2.first && k1.second == k2.second && k1.first != A)) bad.add("LOCK");
+    const auto r1 = viaCard([&] {
+      if (auto* b = t->cardRemove()) b->onClick();
+    });
+    const auto r2 = viaTable([&] {
+      if (auto* b = t->rowRemove(idA)) b->onClick();
+    });
+    const auto r3 = viaCard([&] { key(view, juce::KeyPress::deleteKey); });
+    if (!(r1.first == r2.first && r2.first == r3.first && r1.second == r2.second && r2.second == r3.second && r1.first != A)) bad.add("retrait");
+    if (stateOf(*rig.p) != A) bad.add("etat non retrouve");
+    tk::result("FC-WRITE", bad.isEmpty(), "profondeur au clavier (carte / TABLE) \"%s\" / \"%s\" ; LOCK \"%s\" / \"%s\" ; retrait (carte, TABLE, Suppr) \"%s\"%s%s", d1.second.c_str(), d2.second.c_str(),
+               k1.second.c_str(), k2.second.c_str(), r1.second.c_str(), bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
+  {
+    int ok = 0;
+    juce::StringArray bad;
+    for (const auto& r : rig.p->currentMod().routes) {
+      rig.m->showSubContext(2, 2, 0);
+      t->selectLink(r.id, false);
+      rig.m->refreshNow();
+      const juce::String exp = "#" + juce::String(static_cast<int>(r.id));
+      const bool good = t->cardRow("LINK ID").startsWith(exp + " ") && t->rowStatus(r.id).startsWith(exp + " ") && rig.m->inspector().current() == r.dest &&
+                        inspectorStable(*rig.m).contains(paramSpec(r.dest).stableId) && t->cardRow("DEST ID") == juce::String(paramSpec(r.dest).stableId);
+      ok += good ? 1 : 0;
+      if (!good && bad.size() < 3) bad.add(exp);
+    }
+    host.hostClearSelection();
+    tk::result("FC-ID", ok == 64, "identite #n du lien (carte, rangee de TABLE) et StableID de la destination (carte, Inspector) : %d / 64%s%s", ok, bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
+  {
+    juce::StringArray bad;
+    rig.m->showSubContext(2, 2, 1);
+    rig.m->refreshNow();
+    const auto h = t->tableHeaders();
+    if (!(h.size() == 7 && h[0] == u8("SOURCE \xe2\x86\x92 DEST") && h[1] == "DEPTH" && h[2] == "CURVE" && h[3] == "RATE" && h[4] == "VIA" && h[5] == "STATUS" && h[6] == "LOCK")) bad.add("en-tetes");
+    auto all = juce::KeyboardFocusTraverser().getAllComponents(rig.m);
+    int good = 0;
+    for (const auto id : t->tableIds()) {
+      auto* d = t->rowDepth(id);
+      auto* l = t->rowLock(id);
+      if (d == nullptr || l == nullptr) continue;
+      const auto before = stateOf(*rig.p);
+      const bool reach = d->getWantsKeyboardFocus() && std::find(all.begin(), all.end(), d) != all.end() && std::find(all.begin(), all.end(), l) != all.end();
+      key(*d, juce::KeyPress::upKey);
+      const bool depthEdit = stateOf(*rig.p) != before;
+      rig.p->undo();
+      rig.m->refreshNow();
+      bool lockedRead = false;
+      for (const auto& r : rig.p->currentMod().routes)
+        if (r.id == id) lockedRead = r.locked == l->getToggleState();
+      l->triggerClick();
+      pump(10);
+      bool lockedWritten = false;
+      for (const auto& r : rig.p->currentMod().routes)
+        if (r.id == id) lockedWritten = r.locked;
+      rig.p->undo();
+      rig.m->refreshNow();
+      if (reach && depthEdit && lockedRead && lockedWritten && stateOf(*rig.p) == before) ++good;
+      else if (bad.size() < 3) bad.add("#" + juce::String(static_cast<int>(id)));
+    }
+    rig.m->showSubContext(2, 2, 0);
+    tk::result("FC-COLS", good == 64 && bad.isEmpty(), "colonnes SOURCE -> DEST, DEPTH, CURVE, RATE, VIA, STATUS, LOCK ; rangees avec LOCK lu et ecrit et profondeur au clavier : %d / 64%s%s", good,
+               bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
+  // ================================================================ FC-FILTER (S64)
+  {
+    juce::StringArray bad;
+    const auto before = stateOf(*rig.p);
+    const auto mm = rig.p->currentMod();
+    const auto st = modRouteStatus(mm);
+    for (int f = 0; f < 4; ++f) {
+      rig.m->showSubContext(2, 2, 0);
+      click(t->stateFilterTabs(), t->stateFilterTabs().tabBox(f).getCentre());
+      rig.m->refreshNow();
+      host.hostFocusNode(srcA);  // tiroir : liens de la source visibles
+      std::set<std::uint32_t> expect;
+      for (size_t k = 0; k < mm.routes.size(); ++k) {
+        const bool act = st[k] == ModInactive::Active;
+        const bool mod = act && rig.m->context().watch.published() && rig.p->telemetry().modulated[static_cast<size_t>(idx(mm.routes[k].dest))].load() != 0;
+        if (f == 0 || (f == 1 && act) || (f == 2 && !act) || (f == 3 && mod)) expect.insert(mm.routes[k].id);
+      }
+      rig.m->showSubContext(2, 2, 1);
+      rig.m->refreshNow();
+      const auto tv = t->tableIds();
+      const std::set<std::uint32_t> table(tv.begin(), tv.end());
+      rig.m->showSubContext(2, 2, 0);
+      int visible = view.scene().visibleLinks;
+      if (!(table == expect && visible == static_cast<int>(expect.size()))) bad.add(juce::String(f));
+    }
+    click(t->stateFilterTabs(), t->stateFilterTabs().tabBox(0).getCentre());
+    t->filterText().setText("lfo", true);
+    pump(30);
+    rig.m->showSubContext(2, 2, 1);
+    rig.m->refreshNow();
+    const auto tv = t->tableIds();
+    rig.m->showSubContext(2, 2, 0);
+    if (!(static_cast<int>(tv.size()) == view.scene().visibleLinks && !tv.empty())) bad.add("texte");
+    t->filterText().setText({}, true);
+    pump(30);
+    host.hostClearSelection();
+    if (stateOf(*rig.p) != before) bad.add("ecriture");
+    tk::result("FC-FILTER", bad.isEmpty(), "ALL / ACTIVE / INACTIVE / MODULATED et texte : memes ensembles en NEURAL et en TABLE, conformes a la definition ; aucune ecriture%s%s", bad.isEmpty() ? "" : " ; ecarts : ",
+               bad.joinIntoString(", ").toRawUTF8());
+  }
+  // ================================================================ FC-PAINT (S64) et captures
+  int restR = -1, restQ = -1, restP = -1, changed = 0, req = 0, reqNo = 0;
+  {
+    host.hostClearSelection();
+    rig.m->refreshNow();
+    pump(50);
+    const int r0 = t->rebuilds(), q0 = view.repaintRequests(), p0 = view.paintCount();
+    for (int k = 0; k < 60; ++k) {
+      rig.m->refreshNow();
+      pump(2);
+    }
+    restR = t->rebuilds() - r0;
+    restQ = view.repaintRequests() - q0;
+    restP = view.paintCount() - p0;
+    for (int k = 0; k < 30; ++k) {
+      const int v0 = t->dataRevision(), q1 = view.repaintRequests();
+      rig.blocks(6);
+      rig.m->refreshNow();
+      const bool ch = t->dataRevision() != v0, rq = view.repaintRequests() > q1;
+      changed += ch ? 1 : 0;
+      req += (ch && rq) ? 1 : 0;
+      reqNo += (!ch && rq) ? 1 : 0;
+    }
+  }
+  if (shots) {
+    auto shot = [&](const char* name) {
+      rig.m->refreshNow();
+      savePng(outDir.getChildFile(name), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+    };
+    host.hostClearSelection();
+    shot("f03c-mod-neural-s64-1440x900.png");
+    host.hostFocusNode(srcA);
+    t->selectLink(idA, true);
+    shot("f03c-mod-neural-focus-1440x900.png");
+    host.hostClearSelection();
+    rig.m->showSubContext(2, 2, 1);
+    shot("f03c-mod-table-s64-1440x900.png");
+    rig.m->showSubContext(2, 2, 0);
+    rig.size(960, 640, true);
+    t = matrixTool(rig, 0);
+    shot("f03c-mod-neural-960x640.png");
+    rig.m->setZoomPercent(75);
+    shot("f03c-mod-neural-zoom75-960x640.png");
+    rig.m->setZoomPercent(100);
+    rig.size(1440, 900, true);
+    t = matrixTool(rig, 0);
+  }
+  juce::String cost, csv = "etat,focus,echelle,mediane_ms,max_ms\n";
+  for (const bool focus : {false, true}) {
+    if (focus) {
+      t->host().hostFocusNode(srcA);
+      t->selectLink(idA, true);
+    } else {
+      t->host().hostClearSelection();
+    }
+    for (const float scale : {1.0f, 2.0f}) {
+      std::vector<double> ms;
+      for (int k = 0; k < 15; ++k) {
+        const auto a = juce::Time::getHighResolutionTicks();
+        const auto img = t->neuralView().createComponentSnapshot(t->neuralView().getLocalBounds(), true, scale);
+        ms.push_back(juce::Time::highResolutionTicksToSeconds(juce::Time::getHighResolutionTicks() - a) * 1000.0);
+        juce::ignoreUnused(img);
+      }
+      std::sort(ms.begin(), ms.end());
+      cost << "S64" << (focus ? " tiroir" : " regroupe") << " x" << juce::String(static_cast<int>(scale)) << " " << juce::String(ms[ms.size() / 2], 2) << " ms ; ";
+      csv << "S64," << (focus ? "oui" : "non") << "," << juce::String(static_cast<int>(scale)) << "," << juce::String(ms[ms.size() / 2], 3) << "," << juce::String(ms.back(), 3) << "\n";
+    }
+  }
+  t->host().hostClearSelection();
+  if (shots) outDir.getChildFile("f03c-cost.csv").replaceWithText(csv);
+  tk::result("FC-PAINT", diagMod.contains("MODULATION NEURAL: last ") && restR == 0 && restQ == 0 && restP == 0 && changed > 0 && req == changed && reqNo == 0,
+             "(a) DIAGNOSTICS \"%s\" ; (b) repos : %d reconstruction, %d demande, %d dessin ; (c) sources publiees en mouvement : donnees changees %d ticks sur 30, repeint demande %d, sans changement %d ; (d) releve non juge : %s",
+             diagMod.toRawUTF8(), restR, restQ, restP, changed, req, reqNo, cost.toRawUTF8());
+}

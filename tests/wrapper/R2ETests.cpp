@@ -233,6 +233,7 @@ void testR2EInventory() {
       for (const auto sz : sizes) {
         rig.configure(sz.x, sz.y, true);
         rig.m->showSubTab(2, 2);
+        rig.m->showSubContext(2, 2, 1); // R2-F (F-03c, migration declaree) : vue TABLE de MODULATION, ou est la liste
         rig.m->inspector().show(ParamId::WtX);
         rig.m->refreshLayout();
         rig.settle();
@@ -1037,6 +1038,7 @@ void testR2EEmptyLists() {
     rig.configure(c.w, c.h, c.insp, c.zoom);
     for (int tool : {2, 7}) {
       rig.m->showSubTab(2, tool);
+      if (tool == 2) rig.m->showSubContext(2, 2, 1); // R2-F (F-03c, migration declaree) : vue TABLE de MODULATION, ou est la liste
       rig.m->refreshLayout();
       rig.settle(4);
       ++casesA;
@@ -1058,6 +1060,7 @@ void testR2EEmptyLists() {
   // (b) MODULATION
   rig.configure(1440, 900, true);
   rig.m->showSubTab(2, 2);
+  rig.m->showSubContext(2, 2, 1); // R2-F (F-03c, migration declaree) : vue TABLE de MODULATION, ou est la liste
   rig.settle(4);
   int badB = 0;
   ModRoute r;
@@ -1294,6 +1297,7 @@ void testR2EKeyboard() {
   // ---- EC31-ROUTE
   {
     rig.m->showSubTab(2, 2);
+    rig.m->showSubContext(2, 2, 1); // R2-F (F-03c, migration declaree) : vue TABLE de MODULATION, ou est la liste
     rig.settle(4);
     ModRoute r;
     r.source = ModSource::Lfo1;
@@ -1591,6 +1595,7 @@ void testR2ECurveSerum() {
   if (rig.m != nullptr) {
     rig.configure(1440, 900, true);
     rig.m->showSubTab(2, 2);
+    rig.m->showSubContext(2, 2, 1); // R2-F (F-03c, migration declaree) : vue TABLE de MODULATION, ou est la liste
     ModRoute r;
     r.source = ModSource::Lfo1;
     r.dest = ParamId::WtX;

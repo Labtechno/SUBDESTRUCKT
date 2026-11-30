@@ -157,8 +157,9 @@ bool classify(ui::MainEditor& m, juce::Component* c, Occ& o) {
     if (!o.r1) o.why = kFlat;
     return true;
   }
-  // R2-F (F-03a, règle de F-03-0) : vue NEURAL et carte de focus de FM NETWORK, montures plates (DB2-12 B, définitif)
-  if (dynamic_cast<ui::NeuralView*>(c) != nullptr || dynamic_cast<ui::RouteFocusCard*>(c) != nullptr) {
+  // R2-F (F-03a à F-03c, règle de F-03-0) : vues NEURAL et cartes de focus des trois outils réseau, montures plates (DB2-12 B, définitif)
+  const bool matrixCard = std::string(typeid(*c).name()).find("MatrixCard") != std::string::npos;  // classe locale d'EngineeringView.cpp (F-03c)
+  if (dynamic_cast<ui::NeuralView*>(c) != nullptr || dynamic_cast<ui::RouteFocusCard*>(c) != nullptr || matrixCard) {
     o.key = dynamic_cast<ui::NeuralView*>(c) != nullptr ? "hud:neural" : "hud:focus-card";
 #ifndef SBD_COV_BEFORE
     o.r1 = false;
