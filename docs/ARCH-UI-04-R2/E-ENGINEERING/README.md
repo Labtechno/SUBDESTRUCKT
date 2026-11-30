@@ -400,3 +400,10 @@ Barrière PASS, ENG-VS, ENG-LAY, INS-FORM, INS-BAND, WS-I07 PASS, mais **critèr
 ActionCell 3 444 sur 4 104. Les 660 boutons de route restent hors R1 : libellé 43,6 px pour une zone de 43,0 px
 (sous Linux le libellé mesure 42,9 px : la mesure Linux ne prédisait pas macOS à 0,7 px près). Correction : marge
 latérale du bouton de route ramenée de 2 à 1 px (zone de 45 px). Nouveau passage macOS requis.
+
+### E-04 (première partie) — résultats macOS, second passage (run 62, commit `e3f69be`)
+
+Barrière PASS (195 critères, seul échec AUT-02 connu). COV-R1 : ActionCell **4 104 sur 4 104** au rendu R1 (3 243 au
+run 60) ; lots « R2-E (ENGINEERING) » et « R2-E (Inspector) » vides ; restent 36 afficheurs à cadre plat (DB2-12 B).
+ENG-VS PASS (0 cas aux zooms 75 et 100 % ; 8 cas au zoom de 150 %, pire 244 px). Captures : `e04/macos/`.
+Rendu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
