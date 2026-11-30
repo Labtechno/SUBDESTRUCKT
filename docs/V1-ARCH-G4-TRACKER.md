@@ -505,7 +505,10 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    **E-10 clos** (WS-E06) : DIAGNOSTICS sans valeur initiale présentée comme réelle, autorisation lue sur le moteur
    (DIAG-NOINV 12 écarts → 0 ; macOS run 69) ; validé par le propriétaire le 2026-11-30.
    **E-11 clos** : monture R1 bornée essayée sur les trois panneaux pleine page, critère non tenu (run 70 : GS-01 ENG-8 ×4,3,
-   GS-05 +7,9 MiB), retour exact ; **cadre plat définitif** par décision du propriétaire (EC-26 clos). Suite : clôture du lot. Anciennement : C-06 (ordre de
+   GS-05 +7,9 MiB), retour exact ; **cadre plat définitif** par décision du propriétaire (EC-26 clos).
+   **LOT R2-E CLOS par le propriétaire le 2026-11-30** (code `bb44e23` ; campagne finale run 74.2 : GS-01 0 dépassement
+   reproductible, GS-05 ×1,22) : `E-ENGINEERING/R2-E-CLOSURE-REPORT.md`. Réserves : EC-43, EC-44, ENG-1, WS-E04, WS-E09,
+   bande de l'Inspector, recette physique. Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).

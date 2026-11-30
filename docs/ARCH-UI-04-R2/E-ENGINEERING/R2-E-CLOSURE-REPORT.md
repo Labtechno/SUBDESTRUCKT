@@ -1,7 +1,7 @@
-# ARCH-UI-04-R2-E — ENGINEERING et Inspector — rapport de clôture (projet)
+# ARCH-UI-04-R2-E — ENGINEERING et Inspector — rapport de clôture
 
-Date : 2026-11-30. Branche : `feature/arch-g4-full-development`. Statut : **PROJET, soumis au propriétaire** ; aucune
-clôture n'est inscrite avant sa réponse. Le détail des protocoles, critères, mesures et états « avant » est dans
+Date : 2026-11-30. Branche : `feature/arch-g4-full-development`. Statut : **LOT CLOS par le propriétaire le 2026-11-30**
+(case à cocher, §3). Code arrêté à `bb44e23`. Le détail des protocoles, critères, mesures et états « avant » est dans
 `README.md` (même dossier). Bilan d'étape : `R2-E-BILAN.md`.
 
 ## 1. Ce que le lot a livré
@@ -40,6 +40,10 @@ Bande basse et exception PERFORMANCE ; bloc technique au survol ; cinq groupes e
 cellules élargies ; listes vides (textes) puis cadre en contour seul ; clavier de BANK LAB et conventions Serum ;
 fonctions Serum de l'éditeur de courbe et touches ajoutées ; libellés et titre d'AUTONOMOUS STATES ; DIAGNOSTICS ;
 cadre plat définitif. Chaque validation est datée et citée dans `README.md`.
+
+Clôture (2026-11-30, après la campagne finale du run 74.2) : question posée avec les cinq réserves nommées (Undo des
+LFO ; mémoire et CROSS à surveiller ; PRESETS non retravaillé ; bande de l'Inspector ; recette physique) —
+**« Oui, on clôt »**.
 
 ## 4. Erreurs de méthode déclarées pendant le lot
 

@@ -1,6 +1,6 @@
 # ARCH-UI-04-R2-E — bilan d'étape (2026-11-30)
 
-Ce document est un **bilan**, pas un rapport de clôture. La clôture du lot est une décision du propriétaire ; elle
+Ce document est un **bilan d'étape**, remplacé par [R2-E-CLOSURE-REPORT.md](R2-E-CLOSURE-REPORT.md) (lot clos le 2026-11-30). La clôture du lot est une décision du propriétaire ; elle
 n'est pas inscrite ici. Détail des protocoles, critères, résultats et validations : [README.md](README.md).
 
 ## 1. Fait et validé par le propriétaire (sur captures macOS, cases à cocher)
