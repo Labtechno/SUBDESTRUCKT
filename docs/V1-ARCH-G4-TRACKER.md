@@ -501,7 +501,9 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
    WS-E06 non vérifié, cadres plats).
    **E-09 clos** : régression GS-01 introduite par E-05 (fond translucide des listes vides, non vue faute de lecture des
    campagnes GC-01 des runs 63 à 67 : erreur de méthode déclarée) corrigée ; campagne 5 alternances run 68 : 0 dépassement
-   reproductible ; validé par le propriétaire le 2026-11-30. Anciennement : C-06 (ordre de
+   reproductible ; validé par le propriétaire le 2026-11-30.
+   **E-10 clos** (WS-E06) : DIAGNOSTICS sans valeur initiale présentée comme réelle, autorisation lue sur le moteur
+   (DIAG-NOINV 12 écarts → 0 ; macOS run 69) ; validé par le propriétaire le 2026-11-30. Suite : cadres plats (DB2-12 B). Anciennement : C-06 (ordre de
    tabulation, afficheurs). Rappel du cadrage : En ouverture : PT-06 (maquette globale de
    PERFORMANCE, référence `ART-DIRECTION/` concept 01, à valider avant tout code) et PT-01 (prototype COMPACT 960 × 640) ;
    corrections obligatoires de R2-C : PB-02a (Core, EC-18).

@@ -28,7 +28,7 @@ inchangé (vérifié à chaque envoi).
 | 36 afficheurs à cadre plat (DB2-12 B) | Non traités ; liés à la mémoire (EC-44) |
 | WS-E04 (PRESETS : sélection et validation rapprochées) | Non traité (objectif) |
 | WS-E05 (outils courts) | Traité pour MODULATION et MIDI LEARN ; RANDOMIZE et VOICE / TUNING laissés par décision ; DIAGNOSTICS non concerné (plein) |
-| WS-E06 (contenu de DIAGNOSTICS, sans valeur inventée) | **Non vérifié dans ce lot** (obligatoire) |
+| WS-E06 (contenu de DIAGNOSTICS, sans valeur inventée) | **Traité en E-10** : 12 écarts trouvés (dont une autorisation affichée accordée alors que retirée), corrigés ; DIAG-NOINV PASS (run 69), validé par le propriétaire |
 | WS-E09 (ENGINEERING lisible, pas une console interne) | Non jugé (validation subjective du propriétaire) |
 | WS-I03, I04, I06 (mode tiroir de l'Inspector) | Remplacés par la décision du propriétaire (bande basse, exception PERFORMANCE) ; la spécification n'est pas encore amendée |
 | Inspector en bande | Cinquième lien de modulation non affiché ; bloc technique non atteignable au clavier seul |

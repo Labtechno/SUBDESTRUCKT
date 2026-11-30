@@ -821,3 +821,8 @@ Déclaré :
 Barrière PASS (207 critères, seul échec AUT-02 connu). DIAG-NOINV (30 vérifications, 0 écart), WS-E06, TEL-INV,
 M1-APPLY : PASS. GC-01 (deux alternances) : GS-01 et GS-06 non concluants, **0 dépassement reproductible** ; GS-05
 dans le seuil. Captures : `e10/macos/` (S0 non préparé, S3 état armé restauré). Soumis au propriétaire.
+
+### E-10 — validation du propriétaire (2026-11-30, cases à cocher, sur captures macOS du run 69)
+
+DIAGNOSTICS corrigé : **« Oui, je valide »**. **E-10 clos, WS-E06 tenu.** Suite choisie : **36 afficheurs à cadre plat**
+(DB2-12 B), mémoire mesurée avant et après.
