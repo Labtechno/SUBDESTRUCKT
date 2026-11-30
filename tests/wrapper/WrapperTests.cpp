@@ -1090,6 +1090,7 @@ void testR2FAsync();
 void testR2FInventory();
 void testR2FMockups();
 void testR2FCost();
+void testR2FCostFallback();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1109,6 +1110,7 @@ int main(int argc, char** argv) {
   testR2FMockups();
   std::fprintf(stderr, "[cout de rendu des reseaux]\n");
   testR2FCost();
+  testR2FCostFallback();
   const std::string expected = argc > 1 ? argv[1] : "tests/host/expected_vst3_param_ids.txt";
   std::fprintf(stderr, "[temps reel et latence]\n");
   testRealtimeAndLatency();

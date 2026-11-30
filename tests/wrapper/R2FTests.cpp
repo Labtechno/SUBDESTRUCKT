@@ -1849,3 +1849,148 @@ void testR2FCost() {
              "somme FM + CROSS + matrice sans focus (64 + 55 liaisons, information) %.2f ms ; etat du processeur inchange : %s ; ecarts %d%s%s",
              platform, cases, verdict.c_str(), held, heldFull, sumBest2, stateOf(*rig.p) == ref ? "oui" : "NON", bad, bad > 0 ? " : " : "", detail.c_str());
 }
+
+// ============================================================================ F-02b : PT-03, mesure du repli (NET-COST-R)
+// Repli de la spécification : liaisons figées dans l'image ; à 30 Hz, seuls les nœuds sont redessinés (zone de découpe =
+// réunion des boîtes de nœuds) sur l'image complète de la vue posée dans cette zone.
+void testR2FCostFallback() {
+  AsyncRig rig;
+  if (rig.m == nullptr) {
+    tk::result("NET-COST-R", false, "editeur indisponible");
+    return;
+  }
+  int bad = 0;
+  std::string detail;
+  auto chk = [&](bool ok, const std::string& what) {
+    if (ok) return;
+    ++bad;
+    tk::info("NET-COST-R : %s", what.c_str());
+    if (detail.size() < 400) detail += (detail.empty() ? "" : " ; ") + what;
+  };
+  juce::File outDir;
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) outDir = juce::File(juce::String::fromUTF8(dir));
+  auto settle = [&] {
+    for (int i = 0; i < 4; ++i) rig.m->refreshNow();
+    pumpUntilSentinel(2000);
+    for (int i = 0; i < 2; ++i) rig.m->refreshNow();
+  };
+  rig.configure(1440, 900, false);
+  settle();
+  buildMockStates(rig, settle);
+  chk(rig.m->context().watch.published(), "telemetrie non publiee");
+  const auto ref = stateOf(*rig.p);
+  const auto d55 = readRoutes(rig);
+  const auto m64 = readMatrix(rig);
+  std::uint32_t fmSel = 0, crossSel = 0, modSel = 0;
+  for (const auto& r : d55.routes) {
+    if (r.src == kNodeOP2 && r.dst == kNodeOP1) fmSel = r.id;
+    if (r.src == kNodeOP2 && r.dst >= kPortWtX && crossSel == 0 && d55.base[static_cast<size_t>(routeSlot(r.src, r.dst))] < 0.0f) crossSel = r.id;
+  }
+  for (const auto& r : m64.state.routes)
+    if (modSel == 0 && net::MatrixLayout::domainOf(r.dest) == 4) modSel = r.id;
+  net::MatrixLayout layout;
+  std::string csv = "vue,focus,echelle,noeuds,surface_noeuds_pct,mediane_ms,max_ms,n\n";
+  std::string verdict;
+  int cases = 0, held = 0;
+  const char* names[3] = {"FM", "CROSS", "MATRICE"};
+  for (int view = 0; view < 3; ++view) {
+    rig.m->showSubTab(2, view);
+    rig.m->refreshLayout();
+    settle();
+    const auto area = toolContentArea(*rig.m);
+    for (const bool focus : {false, true}) {
+      auto mock = std::make_unique<MockTool>();
+      mock->setLookAndFeel(&rig.m->getLookAndFeel());
+      mock->setBounds(area.withZeroOrigin());
+      mock->hasTopo = view == 0;
+      mock->state.setTabs({"ALL", "ACTIVE", "INACTIVE", view == 2 ? "MODULATED" : "D (T2)"});
+      sbd::r2::HudMount m;
+      m.flat = true;
+      m.natures = {sbd::r2::HudNature::State, sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
+      m.domain = view == 0 ? sbd::r2::Domain::Fm : (view == 1 ? sbd::r2::Domain::Cross : sbd::r2::Domain::Mod);
+      m.title = utf8(view == 0 ? "FM NETWORK  \xc2\xb7  NEURAL" : (view == 1 ? "CROSS NETWORK  \xc2\xb7  NEURAL" : "GLOBAL MOD MATRIX  \xc2\xb7  NEURAL"));
+      m.source = "compiled routes (Topology) + depth parameters";
+      mock->scene.mount = m;
+      mock->scene.build = [&, view, focus](juce::Rectangle<float> a) {
+        net::ViewState v;
+        v.style = net::LinkStyle::Organic;
+        if (view == 0) {
+          if (focus) {
+            v.focusKey = kNodeOP2;
+            v.focusRoute = fmSel;
+          }
+          return net::fmScene(a, d55, v);
+        }
+        if (view == 1) {
+          if (focus) {
+            v.focusKey = kNodeOP2;
+            v.focusRoute = crossSel;
+          }
+          return net::crossScene(a, d55, v);
+        }
+        if (focus) {
+          v.focusDomain = 4;
+          v.focusRoute = modSel;
+        }
+        return net::matrixScene(a, m64, layout, v);
+      };
+      mock->layout();
+      auto& sc = mock->scene;
+      const auto bounds = sc.getLocalBounds();
+      juce::RectangleList<int> nodesArea;
+      int nodes = 0;
+      for (const auto& n : sc.scene.nodes) {
+        if (n.box.isEmpty()) continue;
+        nodesArea.add(n.box.expanded(4.0f).getSmallestIntegerContainer().getIntersection(bounds));
+        ++nodes;
+      }
+      nodesArea.consolidate();
+      double nodePx = 0.0;
+      for (const auto& r : nodesArea) nodePx += static_cast<double>(r.getWidth()) * r.getHeight();
+      const double pct = 100.0 * nodePx / std::max(1.0, static_cast<double>(bounds.getWidth()) * bounds.getHeight());
+      for (const float scale : {1.0f, 2.0f}) {
+        const int W = juce::roundToInt(static_cast<float>(bounds.getWidth()) * scale), H = juce::roundToInt(static_cast<float>(bounds.getHeight()) * scale);
+        juce::Image full(juce::Image::ARGB, W, H, true), img(juce::Image::ARGB, W, H, true);
+        {
+          juce::Graphics g(full);
+          g.addTransform(juce::AffineTransform::scale(scale));
+          sc.paintEntireComponent(g, true);
+        }
+        std::vector<double> t;
+        const auto dst = bounds.toFloat();
+        for (int i = 0; i < 33; ++i) {
+          juce::Graphics g(img);
+          g.addTransform(juce::AffineTransform::scale(scale));
+          g.reduceClipRegion(nodesArea);
+          const auto t0 = juce::Time::getHighResolutionTicks();
+          g.drawImage(full, dst);
+          net::paintScene(g, sc.scene, net::Layer::Nodes);
+          if (i >= 3) t.push_back(msSince(t0));
+        }
+        const auto st = statOf(t);
+        cases += st.n == 30 ? 1 : 0;
+        const std::string key = std::string(names[view]) + (focus ? " focus" : " sans focus");
+        csv += std::string(names[view]) + "," + (focus ? "oui" : "non") + "," + std::to_string(static_cast<int>(scale)) + "," + std::to_string(nodes) + "," +
+               juce::String(pct, 1).toStdString() + "," + juce::String(st.med, 3).toStdString() + "," + juce::String(st.max, 3).toStdString() + "," + std::to_string(st.n) + "\n";
+        tk::info("NET-COST-R %s, echelle %d : noeuds seuls %.2f ms (max %.2f) ; %d noeuds, %.1f %% de la vue", key.c_str(), static_cast<int>(scale), st.med, st.max, nodes, pct);
+        if (scale == 2.0f) {
+          held += st.med <= 2.0 ? 1 : 0;
+          verdict += (verdict.empty() ? "" : " ; ") + key + " " + juce::String(st.med, 2).toStdString() + " ms";
+        }
+      }
+      mock->setLookAndFeel(nullptr);
+    }
+  }
+  chk(cases == 12, "cas mesures " + std::to_string(cases) + " / 12");
+  chk(stateOf(*rig.p) == ref, "etat du processeur modifie par la mesure");
+  if (outDir != juce::File()) outDir.getChildFile("f02-pt03-repli.csv").replaceWithText(juce::String::fromUTF8(csv.c_str()));
+#if JUCE_MAC
+  const char* platform = "macOS (machine virtuelle de la CI)";
+#else
+  const char* platform = "Linux (information, rendu logiciel)";
+#endif
+  tk::result("NET-COST-R", bad == 0,
+             "[PT-03 repli, %s] 12 cas x 30 dessins : %d ; liaisons figees, noeuds seuls redessines, medianes a l'echelle 2 : %s ; NN-25 (2 ms) tenu pour %d / 6 cas ; etat du "
+             "processeur inchange : %s ; ecarts %d%s%s",
+             platform, cases, verdict.c_str(), held, stateOf(*rig.p) == ref ? "oui" : "NON", bad, bad > 0 ? " : " : "", detail.c_str());
+}

@@ -398,3 +398,4 @@ wrapper ROB-ASYNC
 wrapper NET-INV
 wrapper NET-MOCK
 wrapper NET-COST
+wrapper NET-COST-R
