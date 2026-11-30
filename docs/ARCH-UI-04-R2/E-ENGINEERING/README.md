@@ -879,3 +879,4 @@ couverture (cadre plat sur les trois panneaux, Cybernetic HUD 684 / 720) ; pas d
 revient au propriétaire. Constat utile pour sa décision : même en limitant la surface des dégradés, ENG-8 reste
 largement hors seuil sur macOS ; la cause précise (primitive coûteuse sous CoreGraphics, ou repeinte pleine page à
 chaque rafraîchissement du HUD Diagnostic) n'est pas isolée.
+Relance du travail RealtimeSanitizer sur `6795a65` : **succès** (incident de machine confirmé).
