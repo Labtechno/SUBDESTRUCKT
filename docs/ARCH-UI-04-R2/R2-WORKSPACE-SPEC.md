@@ -141,6 +141,9 @@ Les seuils sont des propositions. La validation propriétaire est requise avant 
 
 ### 4.1 Groupes et outils
 
+Décision du propriétaire (2026-11-30, R2-E E-03) : les noms d'outils de 0.4.1 sont conservés ; la colonne
+« Libellés R2 » ci-dessous n'est pas appliquée.
+
 | Groupe | Outils (onglets 0.4.1 conservés) | Libellés R2 |
 |---|---|---|
 | NETWORK | FM NETWORK, CROSS NETWORK | FM, CROSS (vue NEURAL/TABLE, [R2-NEURAL-NETWORK-SPEC.md](R2-NEURAL-NETWORK-SPEC.md)) |

@@ -338,3 +338,14 @@ Barrière Linux PASS (194 critères, seul échec AUT-02 connu). Pièces : `e03/l
 Barrière PASS (194 critères, seul échec AUT-02 connu). ENG-LAY, ENG-NAV, WS-E03, WS-E07, WS-E08 : PASS, mêmes chiffres
 que sous Linux. COV-R1 PASS (ActionCell au rendu R1 : 3 243 sur 4 104, contre 3 240 au run 59). Captures :
 `e03/macos/`. Rendu soumis au propriétaire ; aucune validation inscrite avant sa réponse.
+
+### E-03 — validation du propriétaire (2026-11-30, cases à cocher, sur captures macOS du run 60)
+
+- ENGINEERING en cinq groupes, le coût « souvent 2 clics au lieu de 1 (73 % des trajets) » énoncé dans la question :
+  **« Oui, je valide »**.
+- Noms des onglets d'outils : **« Garder les noms actuels »** (la colonne « Libellés R2 » de R2-WORKSPACE-SPEC §4.1
+  n'est pas appliquée : décision du propriétaire).
+
+Présenté avec la question : défilement vertical restant au zoom de 150 % sur BANK LAB, RANDOMIZE et PRESETS / STATE.
+**E-03 clos.** Restent pour E-04 et suivantes : hauteurs minimales à affiner, outils presque vides (WS-E05), éléments
+non R1, rendu (DB2-14), clavier (EC-31), EC-45, WS-E04, E06, E09.
