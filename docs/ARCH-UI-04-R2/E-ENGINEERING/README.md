@@ -891,3 +891,8 @@ HUD Diagnostic d'ENG-8). **EC-26 clos par décision du propriétaire. E-11 clos.
 Conséquence déclarée dans le test de couverture (`tests/wrapper/CoverageTests.cpp`, texte seulement) : le motif des
 36 occurrences devient « cadre plat définitif (décision du propriétaire du 2026-11-30, E-11) » et leur lot « aucun
 (DB2-12 B, exception definitive) » (sans accent : la ligne de résultat est en ASCII) au lieu de « R2-E (DB2-12 B) ». Familles et dénominateurs inchangés (684 / 720).
+
+Erreur déclarée (commit `0849bbc`) : le nouveau motif du test de couverture contenait la séquence `\xa9` suivie de la
+lettre « f » ; clang (macOS) la lit comme une séquence hexadécimale trop longue et refuse de compiler (runs ARCH-G4 et
+R2-B2 de `0849bbc` en échec à la compilation) ; GCC (Linux) ne donnait qu'un avertissement. Corrigé en coupant la
+chaîne ; recherche dans `ui/`, `tests/`, `plugin/` : aucune autre occurrence.

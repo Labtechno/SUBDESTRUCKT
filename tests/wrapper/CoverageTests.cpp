@@ -69,7 +69,7 @@ const char* hudVariantName(sbd::r2::HudVariant v) {
   return n[static_cast<int>(v)];
 }
 
-const std::string kFlat = "DB2-12 option B : cadre plat d\xc3\xa9finitif (d\xc3\xa9cision du propri\xc3\xa9taire du 2026-11-30, E-11)";
+const std::string kFlat = "DB2-12 option B : cadre plat d\xc3\xa9" "finitif (d\xc3\xa9" "cision du propri\xc3\xa9" "taire du 2026-11-30, E-11)";
 
 bool classify(ui::MainEditor& m, juce::Component* c, Occ& o) {
   o = {};
