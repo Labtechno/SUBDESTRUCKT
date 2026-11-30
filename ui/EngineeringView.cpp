@@ -50,9 +50,8 @@ inline void placeEmptyHint(juce::Label& l, juce::Rectangle<int> list) {
   const int w = std::min(list.getWidth() - 16, 560), h = std::min(list.getHeight() - 8, lines * 18 + 12);
   l.setBounds(list.withSizeKeepingCentre(std::max(0, w), std::max(0, h)));
 }
+// E-09 : contour seul ; le fond translucide de E-05 doublait le temps de rendu de MODULATION et MIDI LEARN (GS-01)
 inline void frameList(juce::Graphics& g, juce::Rectangle<int> list) {
-  g.setColour(tok::carbon.withAlpha(0.35f));
-  g.fillRoundedRectangle(list.toFloat(), tok::radiusSmall);
   g.setColour(tok::glassEdge);
   g.drawRoundedRectangle(list.toFloat().reduced(0.5f), tok::radiusSmall, 1.0f);
 }
