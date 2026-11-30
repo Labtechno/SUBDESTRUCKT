@@ -162,3 +162,13 @@ Ce choix valide une forme sur maquette. Restent à décider et à mesurer avant 
 de largeur qui fait passer de l'ancré à la bande ; le cas de PERFORMANCE en petite fenêtre (mini-Inspector prévu depuis
 R2-C) ; l'accès à la liste des modulations et au bloc technique depuis la bande ; la ligne EFFECTIVE sur deux lignes.
 Le mode prototype reste inactif en production d'ici là.
+
+## E-02c — bande basse en production — protocole de constat pour PERFORMANCE, enregistré avant mesure
+
+PERFORMANCE a besoin de hauteur (disposition COMPACT : 814 × 552 px logiques au moins). La bande basse en prend 96.
+
+| ID | Mesure | Nature |
+|---|---|---|
+| INS-PT-PERF | PERFORMANCE, Inspector ouvert, zoom 100 %, fenêtres 960 × 640, 1 080 × 700, 1 180 × 760, 1 280 × 800 et 1 440 × 900, pour l'ancré 300 px et la bande basse (mode prototype) : taille logique de la vue, disposition obtenue (WIDE, STANDARD, COMPACT, CONSTRAINED), côté du pad, dépassement de la vue sur la fenêtre en largeur et en hauteur. Table `e02c/ins-pt-perf-<plateforme>.csv` ; captures à 960 × 640 et 1 180 × 760 | Constat, AUTO |
+
+Aucun seuil jugé : la forme de l'Inspector en PERFORMANCE en petite fenêtre est décidée par le propriétaire.
