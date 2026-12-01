@@ -1,0 +1,144 @@
+# R2-H — Bilan de la recette physique du 2026-12-01 (partie H-P)
+
+Recette faite le 2026-12-01 de 19 h à 22 h 20, sur le Mac Studio M4 Max du propriétaire, dans Reason 14. Code recetté :
+`04b5123`, compilé en local (`--commit=04b5123`, licence JUCE déclarée : Starter, case cochée par le propriétaire) ;
+barrière des tests PASS (433 PASS, 10 échecs connus), pluginval rigueur 10 PASS, installation de la 0.5.0 réussie.
+Claude a piloté le Mac (Finder, installateur, Reason, Moniteur d'activité) ; le propriétaire a collé les commandes du
+Terminal (que Claude ne peut pas taper), saisi son mot de passe, écouté et jugé. Captures : [`recette-2026-12-01/`](recette-2026-12-01/).
+
+Rien n'est déclaré validé sans le retour du propriétaire. Les décisions ci-dessous sont les siennes, cochées pendant la
+recette ; aucune n'a encore été appliquée au code.
+
+## 1. Résultats de la fiche (R, A)
+
+| # | Résultat | Qui a jugé |
+|---|---|---|
+| R-01 Ancien morceau | **OK** : même son, état restauré (ARMED 1, autonomie suspendue jusqu'à AUTHORIZE) | Propriétaire (oreille) |
+| R-02 Deux instances | **OK** : réglages indépendants après sauvegarde et réouverture | Claude (écran) |
+| R-03 PANIC | **OK** : silence immédiat, notes suivantes jouées | Propriétaire + écran |
+| R-04 Gels D2, S2, F4 | **Partiel** : D2 restauré ARMED et suspendu ; S2 et F4 non exercés | Claude (écran) |
+| R-05 Export | **À trancher** : pendant l'export, « AUTHORIZED · RENDER · ARMED 1 » (le critère NC-07 dit « RENDER, jamais AUTHORIZED ») ; retour normal ensuite | Claude (écran) |
+| R-06 960 × 640 | Inspector fermé : **OK**, aucun défilement. Inspector ouvert : macros, BALANCE et OUT GAIN demandent un défilement (objectif WS-P03 **non tenu**) | Claude (écran) |
+| R-07 Nom de macro | **OK** : « R2H TEST » conservé au rechargement | Claude (écran) |
+| R-08 Zooms 75 / 100 / 150 % | **OK** : rien de superposé ; PANIC et crête toujours visibles (barre non zoomée, conforme) ; défilement à 150 % | Claude (écran) |
+| R-09 VoiceOver | **Pas fait** | — |
+| R-10 Temps de dessin du réseau | FM 0,74 ms max, CROSS 0,62 ms (cible 2 ms) ; la fin de la ligne (MODULATION) est **coupée** à l'écran | Claude (écran) |
+| R-11 Flux réactif | **OK** : fluide ; s'arrête en mode OFF | Propriétaire + écran |
+| R-12 CPU | Reason 84 à 110 % éditeur fermé, 127 à 133 % ouvert, ~110 % refermé (CPU du processus, faute de lecture chiffrée du DSP de Reason) | Claude (Moniteur d'activité) |
+| R-13 Fluidité | MODULATION et redimensionnement fluides ; contour du cadre actif **en retard** (voir INC-13) | Propriétaire |
+| R-14 Mémoire | 1,66 Go éditeur fermé, 1,68 Go ouvert | Claude (Moniteur d'activité) |
+| A-01 Identité | « Cohérent mais pauvre » | Propriétaire |
+| A-02 à A-09, A-11 | **OK** | Propriétaire |
+| A-10 ENGINEERING | « Trop technique » | Propriétaire |
+| M-01 Mesure GC-01 sur le Mac | **Pas faite** (reportée) | — |
+
+## 2. Les 21 points relevés par le propriétaire, par catégorie
+
+Nature : **Défaut** = le code ne fait pas ce que la spécification prévoit ; **Conception** = le code suit la
+spécification, mais le résultat ne convient pas au propriétaire, qui a décidé du changement.
+
+### Catégorie A — Défauts à corriger
+
+| # | Constat | Correction |
+|---|---|---|
+| INC-04 | Étiquettes du réseau FM / CROSS illisibles (9 px, abrégées, recouvertes par les ronds) | Étiquettes lisibles et explicites (« OP2 → OP1 »), sans chevauchement |
+| INC-11 (a) | Les bulles d'aide coupent leur texte | Bulle à la taille du texte |
+| INC-16 (a) | Étiquettes de l'enveloppe qui se chevauchent ; point de départ caché par le titre | Étiquettes et points lisibles |
+| R-10 | Ligne « Network view » coupée dans DIAGNOSTICS | Ligne entière ou sur deux lignes |
+| R-06 | WS-P03 non tenu sur le Mac (Inspector ouvert à 960 × 640) | Réglé par INC-01 (Inspector fermé par défaut) et la nouvelle PERFORMANCE |
+| R-05 | « AUTHORIZED · RENDER » pendant l'export | **Arbitrage du propriétaire** : écart à corriger, ou lecture du critère à préciser |
+
+### Catégorie B — Doublons et place perdue dans PERFORMANCE
+
+| # | Constat | Décision du propriétaire |
+|---|---|---|
+| INC-01 | Inspector : colonne entière, peu claire, lignes de développeur | **Fermé par défaut**, ouvert au besoin (bouton INSPECTOR) |
+| INC-02 | Afficheur XY en double (WAVETABLE et MONITOR) | Onglet XY **retiré** du MONITOR |
+| INC-03 | Réseau FM / CROSS en double (cadre FM et MONITOR) | Onglet NETWORK **retiré** du MONITOR |
+| INC-06 | Cadre BALANCE presque vide | Place rendue pour **agrandir le réseau** (sur maquette) |
+| INC-07 | Cadre MACROS trop grand, deux noms par macro | **Compacté**, un seul nom (sur maquette) |
+| INC-08 | Gros boutons NEXUS XL ; texte technique sous FM INDEX | **NEXUS S** pour WT X, Y, Z et FM INDEX (nouvel arbitrage du Design System R1) ; texte technique **retiré** |
+| INC-09 | AUTONOMOUS STATES fait doublon avec la barre | **Retiré** de PERFORMANCE (détail dans DIAGNOSTICS ; AUTHORIZE reste toujours visible dans la barre) |
+| INC-12 | PEAK en double dans OUTPUT ; compteurs techniques | PEAK et compteurs **retirés** d'OUTPUT (OUT GAIN seul) |
+
+### Catégorie C — Afficheurs qui ressemblent à des commandes, interaction manquante
+
+| # | Constat | Décision du propriétaire |
+|---|---|---|
+| INC-02 | Le point XY et la jauge Z ne se manipulent pas | XY de WAVETABLE **pilotable** à la souris (même automation, même UNDO que les boutons) |
+| INC-05 | Le réseau de PERFORMANCE ne réagit pas | Réseau **modifiable sur place** (sur maquette) |
+| INC-15 | Le SIGNAL FLOW ne réagit pas | Clic sur FLT, DST1, DST2 = **menu du type** (même commande que le sélecteur) |
+| INC-16 (b) | Enveloppe : axe non temporel, points non manipulables | **Axe en vrai temps** avec zoom, **points déplaçables**, courbe Linear / Exponential à la souris |
+| INC-19 | Réseau d'ENGINEERING incompréhensible | **Tirer d'un opérateur à l'autre** pour relier, **profondeur sur la flèche**, **moins de jargon** |
+
+### Catégorie D — Lisibilité, compréhension, stabilité
+
+| # | Constat | Décision du propriétaire |
+|---|---|---|
+| INC-10 | Chiffres en dB illisibles (30 fois par seconde) | **Maintien de crête** (~1,5 s, clic pour remettre à zéro, mention HOLD) sur tous les afficheurs dB |
+| INC-11 (b) | Bulles d'aide techniques (noms internes) | **Nom + phrase + gestes** ; langue des bulles **français ou anglais** (commandes en anglais), choisie dans **l'installateur** et modifiable dans ENGINEERING |
+| INC-13 | Les colonnes de SOUND DESIGN bougent sous la souris, avec retard | Élargissement **au survol, immédiat, et seulement si le contenu en a besoin** ; jamais pendant un geste ; animation courte |
+| INC-14 | Trop d'onglets pour peu de commandes | **Règle générale** : pas d'onglets tant que la place suffit (sections titrées) ; onglets seulement si les commandes remplissent tout (sur maquette) |
+| A-10 | ENGINEERING fait « console de développeur » | Moins de jargon (INC-19, INC-20) ; règle des onglets (INC-14) |
+| A-01 | Style « cohérent mais pauvre » | Richesse visuelle : ARCH-UI-05 et ARCH-UI-06 (références du 2026-12-01) |
+
+### Catégorie E — Modulation et outils de création « à la Serum »
+
+| # | Constat | Décision du propriétaire |
+|---|---|---|
+| INC-17 | LFO trop pauvres en apparence | **Aperçu de l'onde** (sur phase réelle publiée) ; **éditeur Custom toujours visible** (modifier une forme la rend Custom) |
+| INC-18 | Assigner une modulation est caché (Inspector, ENGINEERING) | **Glisser-déposer** d'un LFO ou d'une enveloppe sur un bouton, **anneau de profondeur** coloré, **clic droit**, **page MATRIX** visible ; limite de 64 liaisons signalée |
+| INC-20 | La matrice existe mais ne se comprend pas | Page MATRIX : **tableau façon Serum et réseau côte à côte**, synchronisés, sans noms internes |
+| INC-21 | BANK LAB ressemble à Serum mais ne se comprend pas | **Vignettes** de toutes les formes avec opérations (déplacer, copier, coller, insérer, supprimer) ; **outils de dessin** sur grille |
+
+### Catégorie F — Demandes qui touchent le moteur sonore (verrouillé)
+
+Ces demandes exigent de modifier le moteur (DSP FINAL LOCK) et le registre des 703 paramètres. Décision du
+propriétaire : **mission moteur à part**, avec son propre cahier des charges ; le verrou n'est levé que sur sa décision
+explicite.
+
+- Courbure progressive par segment d'enveloppe (attaque, décroissance, relâchement), comme Serum (le manuel de Serum 2
+  confirme que ses enveloppes sont à étapes fixes avec courbure à la souris ; les points libres relèvent de ses LFO).
+- Attaque à 0 ms (minimum actuel : 1 ms).
+- LFO : délai, montée progressive, lissage, mode unipolaire, mode une fois.
+
+## 3. Plan d'action proposé
+
+Chaque étape suit la méthode du projet : critères enregistrés avant mesure, jamais abaissés ; maquette validée sur
+capture quand la disposition change ; tests et barrière ; mesure de performance GC-01 ; **et désormais un essai en main
+dans Reason par le propriétaire** avant de clore (voir la conclusion).
+
+| Étape | Contenu | Maquette | Ordre de grandeur |
+|---|---|---|---|
+| 0. Clore R2-H | Arbitrer R-05 ; décider du sort de M-01 (mesure sur le Mac), R-09 (VoiceOver) et R-04 (S2, F4) ; clôture avec réserves proposée au propriétaire | — | Court |
+| 1. Corrections immédiates | Défauts (catégorie A), maintien de crête (INC-10), Inspector fermé par défaut (INC-01), élargissement à la demande (INC-13), bulles qui ne coupent plus (INC-11 a) | Non | Court |
+| 2. Nouvelle PERFORMANCE | INC-02, 03, 05, 06, 07, 08, 09, 12 ; arbitrage du Design System R1 consigné (NEXUS S) | **Oui** | Moyen |
+| 3. Nouveau SOUND DESIGN | Règle des onglets (INC-14), SIGNAL FLOW cliquable (INC-15), éditeur d'enveloppe (INC-16), LFO (INC-17) | **Oui** | Moyen |
+| 4. Modulation à la Serum | INC-18, INC-19, INC-20, par étapes (glisser-déposer et anneau ; page MATRIX ; réseau) | Oui, par étape | Long |
+| 5. Bulles d'aide | Échantillon français et anglais à valider, puis rédaction complète ; choix dans l'installateur (INC-11 b) | Échantillon | Moyen |
+| 6. BANK LAB | Vignettes et opérations, outils de dessin (INC-21) | Oui | Moyen |
+| 7. ENGINEERING | Règle des onglets et moins de jargon (A-10) | Oui | Moyen |
+| 8. Mission moteur | Catégorie F, sur autorisation du propriétaire | Cahier des charges | Long |
+| 9. ARCH-UI-05 et 06 | Richesse visuelle (CONCEPT-02-GLOBAL prioritaire) | Oui | Long |
+
+Ordre recommandé : 0, 1, puis 2 et 3 (elles changent la disposition, à faire avant d'investir dans le détail), puis 4,
+5, 6, 7 ; la mission moteur (8) peut avancer en parallèle si le propriétaire lève le verrou ; ARCH-UI-05 et 06 (9) après
+la stabilisation de l'ergonomie, pour ne pas habiller une disposition qui va encore changer.
+
+## 4. Conclusion
+
+**Ce qui est solide.** Le socle technique tient sur la vraie machine : compilation et tests complets, pluginval à la
+rigueur maximale, installation, restauration d'un morceau de la 0.4.1 au même son, deux instances indépendantes, PANIC,
+export hors temps réel, flux réactif, zooms, coût de rendu des réseaux bien sous la cible de 2 ms.
+
+**Ce qui ne va pas.** L'ergonomie n'est pas au niveau d'un instrument de production. Quatre causes reviennent :
+les **doublons** qui mangent la place, les **afficheurs qui ressemblent à des commandes** sans en être, le **jargon de
+développeur** (noms internes, filtres, abréviations), et des fonctions puissantes **cachées** (matrice de modulation,
+éditeur Custom des LFO, réseau modifiable). Le moteur sait faire beaucoup plus que ce que l'interface laisse deviner.
+
+**Leçon de méthode.** Les lots R2-C à R2-G ont été validés sur captures d'écran et par tests automatiques. Ces preuves
+vérifient que l'interface fait ce que la spécification demande ; elles ne vérifient pas qu'un musicien la comprend.
+Désormais, chaque lot qui touche l'interface se clôt aussi par **un essai en main dans Reason** par le propriétaire.
+
+**Suite.** Proposer au propriétaire la clôture de R2-H avec réserves (étape 0), puis ouvrir le lot de corrections
+immédiates (étape 1) et préparer les maquettes de PERFORMANCE et de SOUND DESIGN (étapes 2 et 3).
