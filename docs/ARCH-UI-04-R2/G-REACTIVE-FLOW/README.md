@@ -179,3 +179,60 @@ livrable = mesure et conclusion ; aucun seuil candidat n'a été fixé pour ce l
 
 Direction du flux ; périmètre du mode OFF (groupes 1 et 2, ou 1 seul) ; emplacement de l'interrupteur OFF / REACTIVE
 (barre du haut, près du zoom ; ou ENGINEERING › DIAGNOSTICS).
+
+### G-02 — écarts au tableau du protocole (déclarés)
+
+Décidés en écrivant le peintre, avant le premier passage, mais **non enregistrés à part avant lui** (déclaré). Les
+critères RG-MOCK et RG-COST ne changent pas ; les écarts rendent le dessin plus fidèle au moteur.
+
+1. **AMP** : le moteur applique le gain de l'enveloppe AMP juste après les deux moteurs, avant la balance (`Engine.cpp`).
+   La lueur ∝ niveau de l'enveloppe (T-06) est donc portée par les liaisons WT → BALANCE et FM → BALANCE ; les liaisons
+   VOICE → WT / FM suivent le gate (T-03). Le bloc VOICE garde le voyant de gate, la note et la barre AMP.
+2. **CROSS** : les routes CROSS modulent un moteur par l'autre, en amont de l'AMP ; elles n'agissent pas sur Cross Audio
+   (le mélange après les chaînes). Leur profondeur effective (T-13) et leurs fondus (T-15) sont dessinés sur la ligne
+   CROSS du bloc des moteurs, entre WT et FM. Le bloc CROSS AUDIO montre son mode, son montant de base et l'Effective du
+   montant (T-11).
+3. Fondus (T-15) montrés aussi pour les routes FM (même source exacte : gain de transition publié par emplacement).
+4. Paramètre principal d'un étage : FILTER → Cutoff, DESTRUCT → Mix ; s'il n'est pas modulé, le premier paramètre modulé
+   de l'étage (ordre des paramètres). L'anneau paraît dès qu'un paramètre de l'étage est modulé ; le paramètre lu est
+   inscrit dans la scène (contrôle RG-MOCK).
+5. Ordre des étages : celui que lit le moteur, filtre avant (Pre) ou après (Post) les deux destructions (`Chain.cpp`).
+6. Couches d'activité seulement sur mesure courante (TelemetryWatch) : moteur publié mais traitement audio arrêté → aucune
+   couche d'activité, OUTPUT affiche NO DATA avec la raison (B2-06).
+7. Deux montages au lieu d'un (1440 × 900 avec Inspector, 960 × 640), faits par le test : panneau porté à 124 px,
+   colonnes descendues d'autant (leur disposition interne réagit) ; aucun changement du code de production.
+8. PT-04 relève aussi la durée de construction de la scène, à part du dessin. Planches rendues à l'échelle 2.
+
+Corrections après le premier passage Linux (rendu seulement, critères inchangés, mesures refaites) : ligne SRC décalée
+de 12 px (le repère d'angle bas gauche de la monture couvrait le « S ») ; le patch n'ajoute plus une route CROSS déjà
+présente (le refus de transaction s'affichait dans la barre du montage) ; l'éditeur est rafraîchi au même instant que le
+flux avant le montage (crête de la barre et du flux identiques).
+
+### G-02 — résultats Linux (compilation locale, information)
+
+Largeurs du panneau mesurées dans l'éditeur : **856 px** (1440 × 900, Inspector ouvert), **1156 px** (Inspector fermé),
+**676 px** (960 × 640). RG-MOCK PASS : 18 / 18 planches conformes, 2 / 2 montages, état du processeur inchangé 6 / 6.
+RG-COST PASS : 12 / 12 cas. Barrière PASS (253 critères, seul AUT-02, connu) ; vérification clang : 0 erreur.
+
+PT-04 (rendu logiciel, médianes de 30 dessins) :
+
+| Panneau | Échelle | Dessin REACTIVE | Dessin OFF | Construction de la scène | Aire qui change au jeu |
+|---|---|---|---|---|---|
+| 856 × 124 | 1 | 2,75 ms | 3,08 ms | 1,3 à 1,6 ms | 5 610 px (5,3 %) |
+| 856 × 124 | 2 | 6,07 ms | 5,76 ms | 1,1 à 1,2 ms | 5 610 px |
+| 1156 × 124 | 1 | 2,80 ms | 2,55 ms | 1,1 à 1,2 ms | 6 086 px (4,2 %) |
+| 1156 × 124 | 2 | 7,92 ms | 7,52 ms | 1,2 à 1,3 ms | 6 086 px |
+| 676 × 124 | 1 | 2,13 ms | 1,80 ms | 1,0 à 1,2 ms | 5 327 px (6,4 %) |
+| 676 × 124 | 2 | 5,11 ms | 4,84 ms | 1,1 à 1,2 ms | 5 327 px |
+
+Lecture : le dessin complet coûte presque autant en OFF qu'en REACTIVE ; la monture et la structure dominent, les
+couches d'activité pèsent peu. Pendant le jeu, seuls 4 à 6 % du panneau changent : la production (G-03) peut garder la
+structure en image et ne redessiner que ces zones. La construction de la scène (environ 1 ms, surtout la mesure des
+textes) est aujourd'hui refaite à chaque dessin ; en production elle peut n'être refaite qu'au changement de structure
+(G-03). Verdict de faisabilité : sous macOS (CI).
+
+Observation hors lot : la prise « actual engine order » de la monture est en partie couverte par le repère d'angle haut
+droit ; même rendu en production (monture partagée), non modifié en G-02.
+
+ARCH-G4 du commit de documentation de G-02 (`304cf75`) : même échec d'infrastructure qu'en `af17c1f` (archive de
+pluginval non téléchargée, « FAILED open or read », avant toute validation) ; aucun code changé depuis `bd4749b` (vert).

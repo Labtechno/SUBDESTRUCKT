@@ -3,6 +3,10 @@
 //  RG-INV  G-01 : état des lieux mesuré de la réactivité (relevé non jugé, état « avant ») : 17 contextes x 3 états
 //          (repos, jeu, éditeur masqué) ; zones invalidées et leurs composants, durée d'un rafraîchissement, coût du rendu
 //          des zones invalidées, reconstructions des outils réseau éditeur masqué.
+//  RG-MOCK G-02 : planches du flux réactif (prototype ui/r2/R2Flow, non branché) : 6 états x 3 largeurs mesurées dans
+//          l'éditeur, montages de la page PROCESS ; contrôles du protocole (couches, provenance, textes, états, SRC).
+//  RG-COST G-02 (PT-04, TEL-08) : coût du dessin du panneau (monture et flux) en REACTIVE et en OFF, échelles 1 et 2 ;
+//          aire des couches qui changent au jeu.
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -12,6 +16,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <typeinfo>
 #include <vector>
@@ -22,12 +27,21 @@
 #endif
 
 #include "TestKit.h"
+#include "core/ModMatrix.h"
+#include "core/Parameters.h"
+#include "core/Topology.h"
+#include "dsp/Destruction.h"
+#include "dsp/Filters.h"
 #include "plugin/PluginProcessor.h"
 #include "support/HeadlessPeer.h"
+#include "ui/Components.h"
 #include "ui/MainEditor.h"
 #include "ui/Monitors.h"
 #include "ui/NeuralViews.h"
+#include "ui/TelemetryWatch.h"
 #include "ui/Views.h"
+#include "ui/r2/R2Flow.h"
+#include "ui/r2/R2Hud.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -280,4 +294,679 @@ void testR2GInventory() {
              "jeu %.2f ms, masque %.2f ms ; reconstructions des outils reseau editeur masque %d ; CSV %s%s%s",
              measured, static_cast<int>(std::size(ctxs)), playDirty, restDirty, hiddenDirty, median(playTicks), median(hiddenTicks), hiddenRebuilds, write ? "ecrit" : "non demande",
              missing.isEmpty() ? "" : " ; manquants : ", missing.joinIntoString(", ").toRawUTF8());
+}
+
+// ============================================================================ G-02 : maquettes du flux réactif (RG-MOCK) et
+// PT-04, coût de la réactivité (RG-COST). Protocole : README de R2-G, section G-02 (enregistré avant mesure).
+namespace {
+
+namespace fl = sbd::r2::flow;
+namespace tk2 = sbd::ui::tok;
+using sbd::r2::HudNature;
+
+constexpr int kFlowPanelH = 124;  // hauteur proposée du panneau (au lieu de 64)
+
+struct HeadG : juce::AudioPlayHead {
+  bool playing = true;
+  juce::Optional<PositionInfo> getPosition() const override {
+    PositionInfo p;
+    p.setIsPlaying(playing);
+    p.setBpm(120.0);
+    p.setTimeInSeconds(0.0);
+    p.setPpqPosition(0.0);
+    return p;
+  }
+};
+
+void setParamG(SubdestrucktProcessor& p, int i, float v) {
+  if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p.getParameters()[i])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+}
+float normG(const SubdestrucktProcessor& p, int i, float v) {
+  if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p.getParameters()[i])) return juce::jlimit(0.0f, 1.0f, hp->convertTo0to1(v));
+  return 0.0f;
+}
+int fltParam(int loc, FltOff o) { return idx(ParamId::FltWtType) + loc * static_cast<int>(FltOff::Count) + static_cast<int>(o); }
+int dstParam(int loc, int slot, DstOff o) { return idx(ParamId::DstWt1Type) + (2 * loc + slot) * static_cast<int>(DstOff::Count) + static_cast<int>(o); }
+
+// patch des planches : chaînes variées (filtre Pre et Post, étages Off), Cross Audio Ring, balance, limiteur, LFO 1 sur la
+// coupure du filtre WT et sur WT X, une route CROSS
+void applyPatchG(SubdestrucktProcessor& p) {
+  setParamG(p, fltParam(0, FltOff::Type), 1.0f);         // WT : F1 Multimode (Pre)
+  setParamG(p, dstParam(0, 0, DstOff::Type), 1.0f);      // WT DST1 : N1
+  setParamG(p, dstParam(1, 0, DstOff::Type), 2.0f);      // FM DST1 : D1
+  setParamG(p, fltParam(2, FltOff::Type), 3.0f);         // GLOBAL : F3 Nonlinear, Post
+  setParamG(p, fltParam(2, FltOff::Pos), 1.0f);
+  setParamG(p, dstParam(2, 0, DstOff::Type), 4.0f);      // GLOBAL DST1 : S1
+  setParamG(p, idx(ParamId::CrossAudioMode), 2.0f);      // Ring
+  setParamG(p, idx(ParamId::CrossAudioAmount), 0.4f);
+  setParamG(p, idx(ParamId::PerfBalance), 0.4f);
+  setParamG(p, idx(ParamId::OutLimiter), 1.0f);
+  setParamG(p, idx(ParamId::Lfo1Rate), 0.7f);
+  ModRoute a;
+  a.source = ModSource::Lfo1;
+  a.dest = ParamId::FltWtCutoff;
+  a.depth = 0.5f;
+  p.modAdd(a);
+  ModRoute x;
+  x.source = ModSource::Lfo1;
+  x.dest = ParamId::WtX;
+  x.depth = 0.3f;
+  p.modAdd(x);
+  for (int s = 0; s < kMaxRoutes; ++s) {  // première route CROSS (ajoutée si absente : aucun refus de transaction affiché)
+    const auto& i = routeSlotInfo(s);
+    if (i.kind != RouteKind::CrossForward) continue;
+    bool present = false;
+    for (const auto& r : p.currentRoutes()) present = present || (r.src == i.src && r.dst == i.dst);
+    if (!present) p.applyTopology({RouteTable::Op::add(i.src, i.dst)});
+    setParamG(p, idx(i.depthParam), 0.5f * paramSpec(i.depthParam).maxValue);
+    break;
+  }
+}
+
+// lecteur du modèle et de la télémétrie publiée (aucune écriture) ; une lecture par rafraîchissement
+struct FlowReader {
+  TelemetryWatch watch;
+  std::uint32_t lim = 0, elp = 0, clip = 0;
+  bool primed = false;
+  void poll(SubdestrucktProcessor& p) { watch.poll(p.telemetry()); }
+  fl::Data read(SubdestrucktProcessor& p);
+};
+
+const char* const kTransportNames[] = {"never observed", "STOPPED", "PLAYING"};
+
+juce::String transportText(const Telemetry& t) {
+  return juce::String::fromUTF8(kTransportNames[juce::jlimit(0, 2, t.transportState.load())]) +
+         (t.offline.load() ? "  " + nomenclatureText("state.render", nomen::kState, juce::String::fromUTF8("hors temps réel (transport)")) : juce::String());
+}
+juce::String executionText(const Telemetry& t) {  // mêmes libellés qu'AUTONOMOUS STATES (PerformanceView)
+  return t.autonomyAuthorized.load() ? nomenclatureText("state.authorized", nomen::kState, juce::String::fromUTF8("autorisée"))
+                                     : (t.autonomyLatched.load() ? nomenclatureText("state.revoked", nomen::kState, juce::String::fromUTF8("révoquée (Panic)"))
+                                                                 : nomenclatureText("state.suspended", nomen::kState, "suspendue"));
+}
+
+fl::Data FlowReader::read(SubdestrucktProcessor& p) {
+  fl::Data d;
+  auto& t = p.telemetry();
+  const auto pv = p.parameters().values();
+  const bool pub = watch.published();
+  // valeur utilisée par le moteur : Effective si la destination est publiée modulée, sinon valeur de base
+  const auto engineValue = [&](int i) {
+    return pub && t.modulated[static_cast<size_t>(i)].load() != 0 ? t.effective[static_cast<size_t>(i)].load() : pv.v[static_cast<size_t>(i)];
+  };
+  const auto stage = [&](int typeId, const char* slot, int principalOff, int count) {
+    fl::Stage s;
+    s.slot = slot;
+    const int ty = static_cast<int>(engineValue(typeId) + 0.5f);
+    s.off = ty == 0;
+    s.type = s.off ? juce::String("OFF") : juce::String(choiceLabel(static_cast<ParamId>(typeId), ty)).upToFirstOccurrenceOf(" ", false, false);
+    if (pub) {  // Effective montrée : premier paramètre de l'étage publié modulé, principal d'abord
+      std::vector<int> cand{typeId + principalOff};
+      for (int k = 0; k < count; ++k)
+        if (k != principalOff) cand.push_back(typeId + k);
+      for (const int i : cand)
+        if (t.modulated[static_cast<size_t>(i)].load() != 0) {
+          s.effParam = i;
+          s.eff = normG(p, i, t.effective[static_cast<size_t>(i)].load());
+          break;
+        }
+    }
+    return s;
+  };
+  for (int loc = 0; loc < 3; ++loc) {
+    const bool post = engineValue(fltParam(loc, FltOff::Pos)) >= 0.5f;  // Chain.cpp : filtre avant (Pre) ou après (Post)
+    const auto f = stage(fltParam(loc, FltOff::Type), "FLT", static_cast<int>(FltOff::Cutoff), static_cast<int>(FltOff::Count));
+    const auto d1 = stage(dstParam(loc, 0, DstOff::Type), "DST1", static_cast<int>(DstOff::Mix), static_cast<int>(DstOff::Count));
+    const auto d2 = stage(dstParam(loc, 1, DstOff::Type), "DST2", static_cast<int>(DstOff::Mix), static_cast<int>(DstOff::Count));
+    auto& st = loc == 0 ? d.wt : loc == 1 ? d.fm : d.gl;
+    st = post ? std::array<fl::Stage, 3>{d1, d2, f} : std::array<fl::Stage, 3>{f, d1, d2};
+  }
+  d.crossMode = pv.choice(ParamId::CrossAudioMode);
+  d.amWtToFm = pv.choice(ParamId::CrossAmDir) == 0;
+  d.crossAmount = pv[ParamId::CrossAudioAmount];
+  d.balance = pv[ParamId::PerfBalance];
+  d.outGainDb = pv[ParamId::OutGain];
+  d.limiter = pv.flag(ParamId::OutLimiter);
+  std::vector<int> fmSlots, crossSlots;
+  for (const auto& r : p.currentRoutes()) {
+    const int s = routeSlot(r.src, r.dst);
+    if (s >= 0) (routeSlotInfo(s).kind == RouteKind::Internal ? fmSlots : crossSlots).push_back(s);
+  }
+  d.fmRoutes = !fmSlots.empty();
+  d.crossRoutes = !crossSlots.empty();
+  d.published = pub;
+  d.live = watch.live();
+  d.unavailable = availReason(watch.state());
+  if (pub) {
+    d.note = t.currentNote.load();
+    d.gate = t.gate.load();
+    d.env = juce::jlimit(0.0f, 1.0f, t.envelope.load());
+    d.wtPos = {normG(p, idx(ParamId::WtX), t.wtX.load()), normG(p, idx(ParamId::WtY), t.wtY.load()), normG(p, idx(ParamId::WtZ), t.wtZ.load())};
+    for (const int s : fmSlots) d.fmDepth = std::max(d.fmDepth, std::fabs(t.effectiveDepth[static_cast<size_t>(s)].load()) / 8.0f);
+    for (const int s : crossSlots) {
+      const auto& spec = paramSpec(routeSlotInfo(s).depthParam);
+      const float range = std::max(std::fabs(spec.minValue), std::fabs(spec.maxValue));
+      d.crossDepth = std::max(d.crossDepth, std::fabs(t.effectiveDepth[static_cast<size_t>(s)].load()) / std::max(1e-6f, range));
+    }
+    d.fmDepth = juce::jlimit(0.0f, 1.0f, d.fmDepth);
+    d.crossDepth = juce::jlimit(0.0f, 1.0f, d.crossDepth);
+    if (t.transitionPhase.load() != 0)
+      for (int s = 0; s < kMaxRoutes; ++s) {
+        const float g = t.edgeGain[static_cast<size_t>(s)].load();
+        if (g > 0.0f && g < 0.999f) (routeSlotInfo(s).kind == RouteKind::Internal ? d.fmFade : d.crossFade) = true;
+      }
+    const auto effN = [&](ParamId id) -> std::optional<float> {
+      const int i = idx(id);
+      if (t.modulated[static_cast<size_t>(i)].load() == 0) return std::nullopt;
+      return normG(p, i, t.effective[static_cast<size_t>(i)].load());
+    };
+    d.balanceEff = effN(ParamId::PerfBalance);
+    d.crossAmountEff = effN(ParamId::CrossAudioAmount);
+    d.outGainEff = effN(ParamId::OutGain);
+  }
+  const float pk = std::max(t.peakL.load(), t.peakR.load());
+  if (d.live) {
+    d.peakDb = pk > 1e-6f ? juce::Decibels::gainToDecibels(pk) : -120.0f;
+    const auto L = t.limiterHits.load(), E = t.elpHits.load(), C = t.outputClampHits.load();
+    if (primed) {
+      d.limHit = L != lim;
+      d.elpHit = E != elp;
+      d.clipHit = C != clip;
+    }
+    lim = L;
+    elp = E;
+    clip = C;
+    primed = true;
+  }
+  d.transportKey = nomenclatureText("perf.auth.transport", nomen::kOut, "Transport");
+  d.executionKey = nomenclatureText("perf.auth.exec", nomen::kOut, juce::String::fromUTF8("Exécution"));
+  d.outputKey = "Output";
+  d.transport = transportText(t);
+  d.authorized = t.autonomyAuthorized.load();
+  d.execution = executionText(t);
+  d.output = !d.live ? juce::String(kTelNoData) : (pk > 1e-6f ? juce::String("SIGNAL") : juce::String("SILENCE"));
+  return d;
+}
+
+std::vector<HudNature> naturesOf(fl::Mode m) {
+  if (m == fl::Mode::Reactive) return {HudNature::Base, HudNature::Eff, HudNature::Meas, HudNature::State};
+  return {HudNature::Base, HudNature::State};
+}
+
+// panneau complet (monture réelle OpticalDisplay et flux) à l'origine du contexte
+void paintPanelG(juce::Graphics& g, OpticalDisplay& od, const fl::Scene& sc) {
+  od.paintEntireComponent(g, false);
+  fl::paintFlow(g, sc);
+}
+
+struct BoardRow {
+  juce::String caption;
+  int width = 0;
+  fl::Mode mode = fl::Mode::Reactive;
+  fl::Data data;
+};
+
+juce::Image boardImage(const juce::String& heading, const std::vector<BoardRow>& rows, const juce::String& title, const juce::String& tap) {
+  const float sc = 2.0f;
+  int W = 0;
+  for (const auto& r : rows) W = std::max(W, r.width);
+  W += 24;
+  const int H = 32 + static_cast<int>(rows.size()) * (20 + kFlowPanelH + 12);
+  juce::Image img(juce::Image::ARGB, juce::roundToInt(static_cast<float>(W) * sc), juce::roundToInt(static_cast<float>(H) * sc), true);
+  juce::Graphics g(img);
+  g.addTransform(juce::AffineTransform::scale(sc));
+  g.fillAll(tk2::chassis);
+  g.setFont(sbd::r2::labelFont(13.0f, true));
+  g.setColour(tk2::text);
+  g.drawText(heading, 12, 7, W - 24, 18, juce::Justification::centredLeft, false);
+  int y = 32;
+  for (const auto& r : rows) {
+    g.setFont(sbd::r2::labelFont(12.0f));
+    g.setColour(tk2::textDim);
+    g.drawText(r.caption, 12, y, W - 24, 16, juce::Justification::centredLeft, false);
+    y += 20;
+    OpticalDisplay od(title, tap);
+    od.setHud(sbd::r2::Domain::Neutral, naturesOf(r.mode));
+    od.setBounds(0, 0, r.width, kFlowPanelH);
+    const auto scene = fl::flowScene(od.content().toFloat(), r.data, r.mode);
+    juce::Graphics::ScopedSaveState ss(g);
+    g.addTransform(juce::AffineTransform::translation(12.0f, static_cast<float>(y)));
+    paintPanelG(g, od, scene);
+    y += kFlowPanelH + 12;
+  }
+  return img;
+}
+
+// contrôles RG-MOCK d'une scène
+struct MockCheck {
+  int items = 0, activity = 0, texts = 0, overlaps = 0, overflows = 0, small = 0, badSources = 0, badRings = 0, rings = 0;
+  bool src = false, noData = false, wtBars = false, peakText = false, cutoffRing = false;
+  int stateValues = 0;
+  bool statesOk = false;
+  std::string issue;
+  void note(const std::string& s) {
+    if (issue.empty()) issue = s;
+  }
+};
+
+MockCheck checkScene(const fl::Scene& sc, const fl::Data& d, SubdestrucktProcessor& p) {
+  static const std::set<std::string> allowed{"T-03 gate", "T-03 currentNote", "T-06 envelope", "T-12 wtX wtY wtZ", "T-13 effectiveDepth FM",
+                                             "T-13 effectiveDepth CROSS", "T-15 edgeGain", "T-11 effective", "T-17 peak", "T-20 limiterHits",
+                                             "T-20 elpHits", "T-20 outputClampHits"};
+  MockCheck c;
+  c.items = static_cast<int>(sc.items.size());
+  std::vector<const fl::Item*> textual, marks;
+  std::vector<const fl::Item*> values;
+  for (const auto& it : sc.items) {
+    const bool isText = it.kind == fl::Item::Kind::Text || it.kind == fl::Item::Kind::Chip;
+    if (isText) {
+      textual.push_back(&it);
+      ++c.texts;
+      if (it.size < 12.0f) {
+        ++c.small;
+        c.note("texte sous 12 px : " + it.text.toStdString());
+      }
+      if (!it.clip.expanded(0.5f).contains(it.box) || !sc.area.expanded(0.5f).contains(it.box)) {
+        ++c.overflows;
+        c.note("debordement : " + it.text.toStdString());
+      }
+    }
+    if (it.kind == fl::Item::Kind::Bar || it.kind == fl::Item::Kind::Bars3 || it.kind == fl::Item::Kind::Ring || it.kind == fl::Item::Kind::Led)
+      marks.push_back(&it);
+    if (it.layer == fl::Layer::Activity) {
+      ++c.activity;
+      if (allowed.count(it.source) == 0) {
+        ++c.badSources;
+        c.note(std::string("source hors liste : ") + it.source);
+      }
+    }
+    if (it.kind == fl::Item::Kind::Ring) {
+      ++c.rings;
+      const bool mod = it.param >= 0 && it.param < kNumParams && p.telemetry().modulated[static_cast<size_t>(it.param)].load() != 0;
+      if (!mod) {
+        ++c.badRings;
+        c.note("anneau sans destination publiee modulee");
+      }
+      if (it.param == idx(ParamId::FltWtCutoff)) c.cutoffRing = true;
+    }
+    if (it.kind == fl::Item::Kind::Bars3) c.wtBars = true;
+    if (it.kind == fl::Item::Kind::Text && std::string(it.source) == "T-17 peak" && it.layer == fl::Layer::Activity) c.peakText = true;
+    if (it.layer == fl::Layer::Source && std::string(it.source) == "source") c.src = true;
+    if (it.layer == fl::Layer::Source && it.text == kTelNoData) c.noData = true;
+    if (it.layer == fl::Layer::States && it.bold) values.push_back(&it);
+  }
+  const auto area = [](juce::Rectangle<float> a, juce::Rectangle<float> b) {
+    const auto i = a.getIntersection(b);
+    return i.getWidth() * i.getHeight();
+  };
+  for (size_t i = 0; i < textual.size(); ++i) {
+    for (size_t j = i + 1; j < textual.size(); ++j)
+      if (area(textual[i]->box, textual[j]->box) > 0.25f) {
+        ++c.overlaps;
+        c.note("chevauchement : " + textual[i]->text.toStdString() + " / " + textual[j]->text.toStdString());
+      }
+    for (const auto* m : marks)
+      if (area(textual[i]->box, m->box) > 0.25f) {
+        ++c.overlaps;
+        c.note("texte sous un indicateur : " + textual[i]->text.toStdString());
+      }
+  }
+  // TEL-05 : trois valeurs d'état distinctes, chacune conforme à sa seule source
+  c.stateValues = static_cast<int>(values.size());
+  if (values.size() == 3) {
+    auto& t = p.telemetry();
+    const float pk = std::max(t.peakL.load(), t.peakR.load());
+    const juce::String out = !d.live ? juce::String(kTelNoData) : (pk > 1e-6f ? juce::String("SIGNAL") : juce::String("SILENCE"));
+    c.statesOk = std::string(values[0]->source) == "T-05 transportState" && values[0]->text == transportText(t) &&
+                 std::string(values[1]->source) == "T-05 autonomyAuthorized" && values[1]->text == executionText(t) &&
+                 std::string(values[2]->source) == "T-17 peak" && values[2]->text == out;
+    if (!c.statesOk) c.note("etats : " + values[0]->text.toStdString() + " | " + values[1]->text.toStdString() + " | " + values[2]->text.toStdString());
+  } else {
+    c.note("etats : " + std::to_string(values.size()) + " valeurs");
+  }
+  return c;
+}
+
+juce::MemoryBlock stateBlob(SubdestrucktProcessor& p) {
+  juce::MemoryBlock b;
+  p.getStateInformation(b);
+  return b;
+}
+
+struct Sc {
+  const char* key = "";
+  const char* caption = "";
+  fl::Mode mode = fl::Mode::Reactive;
+  HeadG head;
+  std::unique_ptr<SubdestrucktProcessor> own;
+  SubdestrucktProcessor* p = nullptr;
+  FlowReader rd;
+  fl::Data d;
+  juce::MemoryBlock before;
+};
+
+void runBlocks(SubdestrucktProcessor& p, int n, int noteOnAt, int noteOffAt) {
+  juce::AudioBuffer<float> buf(2, 256);
+  for (int k = 0; k < n; ++k) {
+    buf.clear();
+    juce::MidiBuffer midi;
+    if (k == noteOnAt) midi.addEvent(juce::MidiMessage::noteOn(1, 48, 0.8f), 0);
+    if (k == noteOffAt) midi.addEvent(juce::MidiMessage::noteOff(1, 48), 0);
+    p.processBlock(buf, midi);
+  }
+}
+
+// deux lectures séparées de `blocks` blocs (la première amorce les compteurs T-20) ; la seconde donne les données
+void readAfter(Sc& s, int blocks) {
+  s.rd.poll(*s.p);
+  s.rd.read(*s.p);
+  runBlocks(*s.p, blocks, -1, -1);
+  s.rd.poll(*s.p);
+  s.d = s.rd.read(*s.p);
+}
+
+std::unique_ptr<Sc> makeSc(const char* key, const char* caption) {
+  auto s = std::make_unique<Sc>();
+  s->key = key;
+  s->caption = caption;
+  s->own = std::make_unique<SubdestrucktProcessor>();
+  s->p = s->own.get();
+  s->p->prepareToPlay(48000.0, 256);
+  applyPatchG(*s->p);
+  s->rd.poll(*s->p);  // première lecture : éditeur ouvert, aucun bloc encore traité
+  return s;
+}
+
+OpticalDisplay* findFlowPanel(juce::Component& root, const juce::String& title) {
+  OpticalDisplay* found = nullptr;
+  walk(root, [&](juce::Component& c) {
+    if (auto* od = dynamic_cast<OpticalDisplay*>(&c); od != nullptr && found == nullptr && od->isShowing() && od->title() == title) found = od;
+  });
+  return found;
+}
+
+// montage de la page PROCESS : panneau porté à 124 px, colonnes décalées d'autant (leur disposition interne réagit), flux
+// de la maquette peint à la place du texte (maquette déclarée comme telle)
+juce::Image montageImage(Rig& rig, OpticalDisplay& fd, const fl::Data& d, const juce::String& title, const juce::String& tap) {
+  const int grow = kFlowPanelH - fd.getHeight();
+  fd.setBounds(fd.getBounds().withHeight(kFlowPanelH));
+  if (auto* pr = dynamic_cast<SoundProbe*>(rig.m->currentView()))
+    for (int k = 0; k < 3; ++k)
+      if (auto* col = pr->soundColumn(k)) col->setBounds(col->getBounds().withTrimmedTop(grow));
+  const float sc = 2.0f;
+  const int W = rig.host.getWidth(), H = rig.host.getHeight();
+  juce::Image img(juce::Image::ARGB, juce::roundToInt(static_cast<float>(W) * sc), juce::roundToInt(static_cast<float>(H) * sc), true);
+  juce::Graphics g(img);
+  g.addTransform(juce::AffineTransform::scale(sc));
+  rig.host.paintEntireComponent(g, true);
+  const auto hb = rig.host.getLocalArea(&fd, fd.getLocalBounds());
+  OpticalDisplay od(title, tap);
+  od.setHud(sbd::r2::Domain::Neutral, naturesOf(fl::Mode::Reactive));
+  od.setBounds(0, 0, hb.getWidth(), hb.getHeight());
+  const auto scene = fl::flowScene(od.content().toFloat(), d, fl::Mode::Reactive);
+  juce::Graphics::ScopedSaveState ss(g);
+  g.addTransform(juce::AffineTransform::translation(static_cast<float>(hb.getX()), static_cast<float>(hb.getY())));
+  paintPanelG(g, od, scene);
+  return img;
+}
+
+void savePngG(const juce::File& f, const juce::Image& img) {
+  f.deleteFile();
+  juce::FileOutputStream os(f);
+  if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+}
+
+struct Cost {
+  double buildMed = 0.0, buildMax = 0.0, drawMed = 0.0, drawMax = 0.0;
+  int n = 0;
+};
+
+Cost measureCost(OpticalDisplay& od, const fl::Data& d, fl::Mode mode, float scale) {
+  Cost c;
+  const auto area = od.content().toFloat();
+  const int W = juce::roundToInt(static_cast<float>(od.getWidth()) * scale), H = juce::roundToInt(static_cast<float>(od.getHeight()) * scale);
+  juce::Image img(juce::Image::ARGB, W, H, true);
+  std::vector<double> build, draw;
+  for (int i = 0; i < 33; ++i) {
+    img.clear(img.getBounds());
+    const auto t0 = Clock::now();
+    const auto scene = fl::flowScene(area, d, mode);
+    const auto t1 = Clock::now();
+    {
+      juce::Graphics g(img);
+      g.addTransform(juce::AffineTransform::scale(scale));
+      paintPanelG(g, od, scene);
+    }
+    volatile auto px = img.getPixelAt(W / 2, H / 2).getARGB();
+    juce::ignoreUnused(px);
+    const auto t2 = Clock::now();
+    if (i < 3) continue;  // 3 dessins de chauffe
+    build.push_back(msBetween(t0, t1));
+    draw.push_back(msBetween(t1, t2));
+  }
+  c.n = static_cast<int>(draw.size());
+  c.buildMed = median(build);
+  c.drawMed = median(draw);
+  c.buildMax = *std::max_element(build.begin(), build.end());
+  c.drawMax = *std::max_element(draw.begin(), draw.end());
+  return c;
+}
+
+double zonesArea(const fl::Scene& sc) {
+  juce::RectangleList<int> rl;
+  for (const auto& z : fl::changingZones(sc)) rl.add(z.getSmallestIntegerContainer().getIntersection(sc.area.getSmallestIntegerContainer().expanded(6)));
+  double a = 0.0;
+  for (const auto& r : rl) a += static_cast<double>(r.getWidth()) * r.getHeight();
+  return a;
+}
+
+}  // namespace
+
+void testR2GMock() {
+  const auto outDir = juce::File(juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {}));
+  const bool write = outDir != juce::File() && outDir.isDirectory();
+  const juce::String title = nomenclatureText("sound.flow", nomen::kTitle, "FLUX DU SIGNAL");
+  const juce::String tap = juce::String::fromUTF8("actual engine order");
+  juce::StringArray problems;
+
+  // ---- largeurs du panneau mesurées dans l'éditeur, montages de la page PROCESS (même patch, note tenue, transport en lecture)
+  struct Size {
+    const char* name;
+    int w, h;
+    bool insp;
+    int panel = 0;
+  };
+  std::array<Size, 3> sizes{Size{"1440 x 900, Inspector ouvert", 1440, 900, true}, Size{"1440 x 900, Inspector ferme", 1440, 900, false},
+                            Size{"960 x 640", 960, 640, false}};
+  fl::Data montageData;
+  int montages = 0;
+  {
+    Rig rig;
+    if (rig.m == nullptr) {
+      tk::result("RG-MOCK", false, "editeur indisponible");
+      tk::result("RG-COST", false, "editeur indisponible");
+      return;
+    }
+    applyPatchG(*rig.p);
+    HeadG head;
+    rig.p->setPlayHead(&head);
+    FlowReader rd;
+    rd.poll(*rig.p);
+    rig.blocks(40, true);
+    rig.m->showSpace(1);
+    rig.m->showSubTab(1, 1);
+    for (auto& sz : sizes) {
+      rig.host.setSize(sz.w, sz.h);
+      rig.m->setSize(sz.w, sz.h);
+      rig.m->setInspectorOpen(sz.insp);
+      rig.m->refreshLayout();
+      rig.m->refreshNow();
+      rig.m->refreshNow();
+      auto* fd = findFlowPanel(*rig.m, title);
+      if (fd == nullptr) {
+        problems.add(juce::String("panneau introuvable (") + sz.name + ")");
+        continue;
+      }
+      sz.panel = fd->getWidth();
+      tk::info("RG-MOCK largeur du panneau SIGNAL FLOW, %s : %d px (hauteur actuelle %d px, contenu %d px)", sz.name, fd->getWidth(), fd->getHeight(), fd->content().getWidth());
+      if (sz.w == 1440 && !sz.insp) continue;  // montages : 1440 avec Inspector (référence) et 960 x 640
+      rd.poll(*rig.p);
+      rd.read(*rig.p);
+      rig.blocks(6, false);
+      rd.poll(*rig.p);
+      montageData = rd.read(*rig.p);
+      rig.m->refreshNow();  // la barre et la page lisent le même instant que le flux
+      const auto img = montageImage(rig, *fd, montageData, title, tap);
+      ++montages;
+      if (write) savePngG(outDir.getChildFile(sz.w == 1440 ? "g02-montage-1440.png" : "g02-montage-960.png"), img);
+      rig.m->refreshLayout();  // disposition de production rétablie
+    }
+    rig.p->setPlayHead(nullptr);
+  }
+
+  // ---- six états (planches), chacun sur son propre processeur au même patch
+  std::vector<std::unique_ptr<Sc>> scs;
+  {
+    auto s = makeSc("1-nodata", "(1) editeur ouvert, aucun bloc audio traite : NO DATA");
+    s->d = s->rd.read(*s->p);
+    scs.push_back(std::move(s));
+  }
+  Sc* reactive = nullptr;
+  {
+    auto s = makeSc("2-reactive", "(2) REACTIVE : note tenue, LFO 1 sur FLT WT Cutoff et WT X, route CROSS, transport en lecture");
+    s->p->setPlayHead(&s->head);
+    runBlocks(*s->p, 40, 0, -1);
+    readAfter(*s, 6);
+    reactive = s.get();
+    scs.push_back(std::move(s));
+  }
+  {
+    auto s = std::make_unique<Sc>();
+    s->key = "3-off";
+    s->caption = "(3) meme instant en OFF";
+    s->mode = fl::Mode::Off;
+    s->p = reactive->p;
+    s->d = reactive->d;
+    scs.push_back(std::move(s));
+  }
+  {
+    juce::MemoryBlock armed;
+    {
+      SubdestrucktProcessor a;
+      a.prepareToPlay(48000.0, 256);
+      applyPatchG(a);
+      setParamG(a, idx(ParamId::FltWtArm), 1.0f);
+      a.getStateInformation(armed);
+    }
+    auto s = makeSc("4-suspended", "(4) execution suspendue : etat restaure avec un armement (FLT WT), note tenue, transport en lecture");
+    s->p->setStateInformation(armed.getData(), static_cast<int>(armed.getSize()));
+    s->p->setPlayHead(&s->head);
+    runBlocks(*s->p, 40, 0, -1);
+    readAfter(*s, 6);
+    scs.push_back(std::move(s));
+  }
+  {
+    auto s = makeSc("5-stopped", "(5) transport arrete, traine apres relachement de la note (STOPPED, SIGNAL)");
+    s->head.playing = false;
+    s->p->setPlayHead(&s->head);
+    runBlocks(*s->p, 34, 0, 30);
+    readAfter(*s, 3);
+    scs.push_back(std::move(s));
+  }
+  {
+    auto s = makeSc("6-silence", "(6) transport en lecture, aucune note (SILENCE)");
+    s->p->setPlayHead(&s->head);
+    runBlocks(*s->p, 40, -1, -1);
+    readAfter(*s, 6);
+    scs.push_back(std::move(s));
+  }
+  for (auto& s : scs) s->before = stateBlob(*s->p);
+
+  // ---- planches et contrôles RG-MOCK
+  juce::String csv = "etat;largeur_px;elements;activite;textes;chevauchements;debordements;sous_12px;sources_hors_liste;anneaux;anneaux_non_publies;src;etats;verdict;premier_ecart\n";
+  int boards = 0, boardsOk = 0;
+  for (auto& s : scs) {
+    std::vector<BoardRow> rows;
+    for (const auto& sz : sizes) {
+      if (sz.panel <= 0) continue;
+      OpticalDisplay od(title, tap);
+      od.setBounds(0, 0, sz.panel, kFlowPanelH);
+      const auto scene = fl::flowScene(od.content().toFloat(), s->d, s->mode);
+      const auto c = checkScene(scene, s->d, *s->p);
+      const std::string k = s->key;
+      bool specific = true;
+      std::string why;
+      if (k == "1-nodata") {
+        specific = c.activity == 0 && c.noData && s->d.output == kTelNoData && !s->d.published;
+        why = "NO DATA : activite " + std::to_string(c.activity) + ", mention " + std::to_string(c.noData);
+      } else if (k == "2-reactive") {
+        specific = c.activity > 0 && c.cutoffRing && c.wtBars && c.peakText && s->d.live;
+        why = "REACTIVE : activite " + std::to_string(c.activity) + ", anneau Cutoff " + std::to_string(c.cutoffRing) + ", barres WT " + std::to_string(c.wtBars) +
+              ", crete " + std::to_string(c.peakText);
+      } else if (k == "3-off") {
+        specific = c.activity == 0 && c.stateValues == 3;
+        why = "OFF : activite " + std::to_string(c.activity);
+      } else if (k == "4-suspended") {
+        specific = !s->d.authorized && !s->p->telemetry().autonomyLatched.load();
+        why = "SUSPENDED : execution " + s->d.execution.toStdString();
+      } else if (k == "5-stopped") {
+        specific = s->p->telemetry().transportState.load() == 1 && s->d.output == "SIGNAL";
+        why = "STOPPED : transport " + s->d.transport.toStdString() + ", sortie " + s->d.output.toStdString();
+      } else if (k == "6-silence") {
+        specific = s->d.output == "SILENCE";
+        why = "SILENCE : sortie " + s->d.output.toStdString();
+      }
+      const bool ok = c.items > 0 && c.overlaps == 0 && c.overflows == 0 && c.small == 0 && c.badSources == 0 && c.badRings == 0 && c.src && c.statesOk && specific;
+      ++boards;
+      boardsOk += ok ? 1 : 0;
+      if (!ok) problems.add(juce::String(s->key) + " @" + juce::String(sz.panel) + " : " + (specific ? juce::String(c.issue) : juce::String(why)));
+      csv << s->key << ";" << sz.panel << ";" << c.items << ";" << c.activity << ";" << c.texts << ";" << c.overlaps << ";" << c.overflows << ";" << c.small << ";"
+          << c.badSources << ";" << c.rings << ";" << c.badRings << ";" << (c.src ? 1 : 0) << ";" << (c.statesOk ? 1 : 0) << ";" << (ok ? "PASS" : "FAIL") << ";"
+          << juce::String(c.issue.empty() && !specific ? why : c.issue).replaceCharacter(';', ',') << "\n";
+      tk::info("RG-MOCK %s @%d px : %s ; elements %d, activite %d, textes %d, anneaux %d ; %s%s", s->key, sz.panel, ok ? "conforme" : "ECART", c.items, c.activity, c.texts, c.rings,
+               why.c_str(), c.issue.empty() ? "" : (" ; " + c.issue).c_str());
+      rows.push_back({juce::String(sz.name) + " : panneau " + juce::String(sz.panel) + " x " + juce::String(kFlowPanelH) + " px", sz.panel, s->mode, s->d});
+    }
+    if (write && !rows.empty())
+      savePngG(outDir.getChildFile(juce::String("g02-flow-") + s->key + ".png"),
+               boardImage(juce::String("G-02 SIGNAL FLOW (maquette, prototype non branche) - ") + s->caption, rows, title, tap));
+  }
+  // aucune écriture dans le processeur (lecture, scènes et dessins)
+  int unchanged = 0;
+  for (auto& s : scs) unchanged += stateBlob(*s->p) == s->before ? 1 : 0;
+  if (unchanged != static_cast<int>(scs.size())) problems.add("etat du processeur modifie par la lecture ou le dessin");
+  if (write) outDir.getChildFile("g02-rg-mock.csv").replaceWithText(csv);
+  const bool sizesOk = std::all_of(sizes.begin(), sizes.end(), [](const Size& z) { return z.panel > 0; });
+  const bool mockOk = sizesOk && boards == 18 && boardsOk == boards && unchanged == static_cast<int>(scs.size()) && montages == 2;
+  tk::result("RG-MOCK", mockOk,
+             "%d / %d planches conformes (6 etats x 3 largeurs : %d, %d, %d px) ; montages PROCESS %d / 2 ; etat du processeur inchange %d / %d ; fichiers %s%s%s",
+             boardsOk, boards, sizes[0].panel, sizes[1].panel, sizes[2].panel, montages, unchanged, static_cast<int>(scs.size()), write ? "ecrits" : "non demandes",
+             problems.isEmpty() ? "" : " ; ecarts : ", problems.joinIntoString(" | ").substring(0, 600).toRawUTF8());
+
+  // ---- PT-04 (TEL-08) : coût du dessin du panneau, REACTIVE et OFF, échelles 1 et 2 ; aire des couches qui changent au jeu
+  juce::String cost = "largeur_px;echelle;mode;construction_mediane_ms;construction_max_ms;dessin_median_ms;dessin_max_ms;n;aire_changeante_px;aire_panneau_px\n";
+  int cases = 0;
+  for (const auto& sz : sizes) {
+    if (sz.panel <= 0) continue;
+    for (const float scale : {1.0f, 2.0f})
+      for (const fl::Mode mode : {fl::Mode::Reactive, fl::Mode::Off}) {
+        OpticalDisplay od(title, tap);
+        od.setHud(sbd::r2::Domain::Neutral, naturesOf(mode));
+        od.setBounds(0, 0, sz.panel, kFlowPanelH);
+        const auto c = measureCost(od, reactive->d, mode, scale);
+        const auto scene = fl::flowScene(od.content().toFloat(), reactive->d, mode);
+        const double zone = zonesArea(scene);
+        const double panel = static_cast<double>(sz.panel) * kFlowPanelH;
+        cases += c.n == 30 ? 1 : 0;
+        const char* mname = mode == fl::Mode::Reactive ? "REACTIVE" : "OFF";
+        cost << sz.panel << ";" << static_cast<int>(scale) << ";" << mname << ";" << juce::String(c.buildMed, 4) << ";" << juce::String(c.buildMax, 4) << ";"
+             << juce::String(c.drawMed, 4) << ";" << juce::String(c.drawMax, 4) << ";" << c.n << ";" << juce::String(zone, 0) << ";" << juce::String(panel, 0) << "\n";
+        tk::info("RG-COST %d px, echelle %d, %s : construction %.3f ms (max %.3f), dessin %.3f ms (max %.3f) ; aire changeante au jeu %.0f px sur %.0f (%.1f %%)", sz.panel,
+                 static_cast<int>(scale), mname, c.buildMed, c.buildMax, c.drawMed, c.drawMax, zone, panel, 100.0 * zone / panel);
+      }
+  }
+  if (write) outDir.getChildFile("g02-pt04.csv").replaceWithText(cost);
+  tk::result("RG-COST", cases == 12, "[PT-04, releve sans seuil] %d / 12 cas mesures (3 largeurs x 2 echelles x REACTIVE / OFF, 30 dessins apres 3 de chauffe) ; CSV %s", cases,
+             write ? "ecrit" : "non demande");
+  for (auto& s : scs)
+    if (s->own) s->own->setPlayHead(nullptr);
 }

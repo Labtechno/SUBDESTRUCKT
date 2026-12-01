@@ -1092,6 +1092,7 @@ void testR2F03b();
 void testR2F03c();
 void testR2F03d();
 void testR2GInventory();
+void testR2GMock();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1116,6 +1117,8 @@ int main(int argc, char** argv) {
   testR2F03d();
   std::fprintf(stderr, "[reactivite : etat des lieux]\n");
   testR2GInventory();
+  std::fprintf(stderr, "[flux reactif : maquettes et cout]\n");
+  testR2GMock();
   const std::string expected = argc > 1 ? argv[1] : "tests/host/expected_vst3_param_ids.txt";
   std::fprintf(stderr, "[temps reel et latence]\n");
   testRealtimeAndLatency();
