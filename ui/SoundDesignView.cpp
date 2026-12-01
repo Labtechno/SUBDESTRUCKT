@@ -5,6 +5,7 @@
 #include "dsp/Destruction.h"
 #include "dsp/Filters.h"
 #include "Views.h"
+#include "ui/FlowPanel.h"
 #include "ui/r2/Labels.h"
 
 namespace sbd::ui {
@@ -447,7 +448,6 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     });
     for (auto* x : std::initializer_list<juce::Component*>{&wt_, &cross_, &fm_}) addAndMakeVisible(*x);
     // TRAITEMENTS
-    flow_.setTap(juce::String::fromUTF8("actual engine order"));
     excite_.setTooltip(juce::String::fromUTF8("Manual excitation of the F4 filters (momentary action)"));
     excite_.onClick = [this] { ctx_.proc.requestManualExcite(); };
     capture_.setTooltip(juce::String::fromUTF8("Captures the Glitch D2 content and the Freeze S2 spectrum of active slots (saved with preset/project)"));
@@ -540,7 +540,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
       for (int k = 0; k < 3; ++k) col(t, k)->setVisible(t == tab_ && (!soloMode_ || k == focus_[t]));
     for (auto* x : std::initializer_list<juce::Component*>{&flow_, &excite_, &capture_}) x->setVisible(tab_ == 1);
   }
-  int soundColumnsTop() const override { return colsTop_ + (tab_ == 1 ? 64 + tok::gap : 0); }
+  int soundColumnsTop() const override { return colsTop_ + (tab_ == 1 ? kFlowRowH + tok::gap : 0); }  // G-03b : rangée du flux
   void cancelGestures() override { envEd_.closeGesture(); }  // ENV-11 (PB-02d) : masquage de l'espace = geste refermé
   void showTab(int k) override {
     envEd_.closeGesture();  // ENV-11 : changement de sous-onglet pendant un glisser
@@ -599,9 +599,9 @@ class SoundDesignView : public SpaceView, public SoundProbe {
                                 juce::String(choiceLabel(ParamId::CrossAudioMode, pv.choice(ParamId::CrossAudioMode))) +
                                 juce::String::fromUTF8(")  ›  [global chain]  ›  output\nWT/FM balance post-Amp before the chains  ·  latency reported to the host ") +
                                 juce::String(ctx_.proc.getLatencySamples()) + juce::String::fromUTF8(" samples");
-      if (text != flowText_) {  // G-03a (repeints au repos) : seulement quand le texte change
+      if (text != flowText_) {  // G-03b : texte conservé pour l'accessibilité (description du panneau) ; le flux est dessiné
         flowText_ = text;
-        flow_.repaint();
+        flow_.setDescription(flowText_);
       }
     }
     if (tab_ == 2) {
@@ -623,7 +623,8 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     }
   }
   void tick() override {
-    if (++n_ % 6 == 0) refreshState();  // disposition contextuelle (algorithme changé par l'hôte, preset, Undo)
+    if (++n_ % 6 == 0) refreshState();
+    if (tab_ == 1 && flow_.isVisible()) flow_.tick();  // G-03b : SIGNAL FLOW de production (zones qui changent seulement)  // disposition contextuelle (algorithme changé par l'hôte, preset, Undo)
     {  // D-04 : colonne en cours et largeurs, jamais pendant un geste (WS-S02), après le délai (double-clic préservé)
       if (auto* fc = juce::Component::getCurrentlyFocusedComponent(); fc != lastFocused_) {
         lastFocused_ = fc;
@@ -691,7 +692,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     place(0, r);  // MOTEURS : WT | CROSS (central) | FM
     {  // TRAITEMENTS
       auto a = r;
-      auto head = a.removeFromTop(64);
+      auto head = a.removeFromTop(kFlowRowH);
       auto act = head.removeFromRight(260);
       excite_.setBounds(act.removeFromTop(30).removeFromLeft(124));
       act.removeFromTop(4);
@@ -704,15 +705,9 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     applyColumnVisibility();
     widthsDirty_ = false;
   }
-  void paintOverChildren(juce::Graphics& g) override {
-    if (tab_ != 1) return;
-    auto r = flow_.content().toFloat() + flow_.getPosition().toFloat();
-    g.setFont(numFont(10.5f));
-    g.setColour(tok::text);
-    g.drawFittedText(flowText_, r.toNearestInt(), juce::Justification::topLeft, 3, 0.9f);
-  }
 
  private:
+  static constexpr int kFlowRowH = 124;  // G-03b (validé en G-02) : rangée du SIGNAL FLOW, 64 px auparavant
   static int slotOf(ParamId id) {
     for (int s = 0; s < kMaxRoutes; ++s)
       if (routeSlotInfo(s).depthParam == id) return s;
@@ -815,7 +810,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
   juce::ComboBox bank_, topo_;
   std::vector<std::string> bankIds_;
   std::vector<Route> routes_;
-  OpticalDisplay flow_{nomenclatureText("sound.flow", nomen::kTitle, "FLUX DU SIGNAL"), {}};
+  FlowPanel flow_{ctx_, nomenclatureText("sound.flow", nomen::kTitle, "FLUX DU SIGNAL"), juce::String::fromUTF8("actual engine order")};
   juce::String flowText_;
   ChainColumn wtChain_, fmChain_, glChain_;
   ContextColumn env_, lfo_, rnd_;

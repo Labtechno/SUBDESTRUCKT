@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <unordered_map>
 
 #include "core/Parameters.h"
 
@@ -24,7 +25,19 @@ constexpr float kZoneH = 65.0f;  // hauteur de la zone du flux (deux voies)
 const juce::Colour kBoxFill{0xff151d22};
 
 juce::Font font(bool bold, bool mono) { return mono ? valueFont(kText, bold) : labelFont(kText, bold); }
-float tw(const juce::String& s, bool bold, bool mono) { return draw::textWidth(font(bold, mono), s) + 1.0f; }
+// G-03b : largeurs de texte gardées (fil message ; police fixe de 12 px), la mesure était l'essentiel de la construction de
+// la scène (PT-04 : environ 1 ms) ; table bornée
+float tw(const juce::String& s, bool bold, bool mono) {
+  static std::unordered_map<std::string, float> cache;
+  std::string key = s.toStdString();
+  key.push_back(bold ? 'b' : 'r');
+  key.push_back(mono ? 'm' : 's');
+  if (const auto it = cache.find(key); it != cache.end()) return it->second;
+  if (cache.size() > 4096) cache.clear();
+  const float w = draw::textWidth(font(bold, mono), s) + 1.0f;
+  cache.emplace(std::move(key), w);
+  return w;
+}
 float chipW(const juce::String& s) { return tw(s, false, false) + 6.0f; }
 
 juce::String modeWord(int m, bool amWtToFm) {
@@ -381,7 +394,8 @@ Scene flowScene(juce::Rectangle<float> area, const Data& d, Mode mode) {
   return s;
 }
 
-void paintFlow(juce::Graphics& g, const Scene& s) {
+void paintFlow(juce::Graphics& g, const Scene& s, Pass pass) {
+  const auto clip = g.getClipBounds().toFloat();
   const auto pathOf = [](const Item& it) {
     juce::Path p;
     p.startNewSubPath(it.pts.front());
@@ -389,6 +403,16 @@ void paintFlow(juce::Graphics& g, const Scene& s) {
     return p;
   };
   for (const auto& it : s.items) {
+    const bool activity = it.layer == Layer::Activity;
+    if ((pass == Pass::Static && activity) || (pass == Pass::Activity && !activity)) continue;
+    if (pass != Pass::All) {  // hors de la zone de rognage : rien à dessiner
+      auto b = it.box;
+      if (!it.pts.empty()) {
+        b = juce::Rectangle<float>(it.pts.front(), it.pts.front());
+        for (const auto& p : it.pts) b = b.getUnion(juce::Rectangle<float>(p, p));
+      }
+      if (!b.expanded(6.0f).intersects(clip)) continue;
+    }
     switch (it.kind) {
       case Item::Kind::Box:
         g.setColour(kBoxFill);
@@ -415,6 +439,10 @@ void paintFlow(juce::Graphics& g, const Scene& s) {
       case Item::Kind::Glow: {
         if (it.pts.size() < 2 || it.value <= 0.001f) break;
         const auto p = pathOf(it);
+        juce::Graphics::ScopedSaveState keep(g);
+        if (pass == Pass::Activity)  // dessinée par-dessus l'image de la structure : jamais sur les blocs (ordre de la scène)
+          for (const auto& other : s.items)
+            if (other.kind == Item::Kind::Box) g.excludeClipRegion(other.box.getSmallestIntegerContainer());
         g.setColour(it.colour.withAlpha(0.10f + 0.25f * it.value));
         g.strokePath(p, juce::PathStrokeType(2.0f + 4.0f * it.value, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         g.setColour(it.colour.withAlpha(0.30f + 0.65f * it.value));
@@ -472,6 +500,29 @@ void paintFlow(juce::Graphics& g, const Scene& s) {
         break;
     }
   }
+}
+
+std::uint64_t staticSignature(const Scene& s) {
+  std::uint64_t h = 1469598103934665603ull;  // FNV-1a
+  const auto mix = [&h](std::uint64_t v) {
+    for (int k = 0; k < 8; ++k) {
+      h ^= (v >> (8 * k)) & 0xffu;
+      h *= 1099511628211ull;
+    }
+  };
+  mix(static_cast<std::uint64_t>(s.mode));
+  mix(static_cast<std::uint64_t>(juce::roundToInt(s.area.getWidth() * 4.0f)));
+  mix(static_cast<std::uint64_t>(juce::roundToInt(s.area.getHeight() * 4.0f)));
+  for (const auto& it : s.items) {
+    if (it.layer == Layer::Activity) continue;
+    mix(static_cast<std::uint64_t>(it.kind));
+    mix(static_cast<std::uint64_t>(juce::roundToInt(it.box.getX() * 4.0f)) ^ (static_cast<std::uint64_t>(juce::roundToInt(it.box.getWidth() * 4.0f)) << 32));
+    mix(static_cast<std::uint64_t>(juce::roundToInt(it.box.getY() * 4.0f)) ^ (static_cast<std::uint64_t>(juce::roundToInt(it.box.getHeight() * 4.0f)) << 32));
+    mix(it.colour.getARGB());
+    mix(static_cast<std::uint64_t>(it.text.hashCode64()));
+    mix((it.bold ? 1u : 0u) | (it.mono ? 2u : 0u));
+  }
+  return h;
 }
 
 std::vector<juce::Rectangle<float>> changingZones(const Scene& s) {

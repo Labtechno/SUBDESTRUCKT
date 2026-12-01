@@ -8,6 +8,7 @@
 // G-02 : prototype non branché dans l'éditeur (planches rendues par les tests) ; repris en G-03 s'il est retenu.
 #pragma once
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -86,7 +87,13 @@ struct Scene {
 
 // Mise en page et éléments pour une zone de contenu (hauteur de conception : 96 px logiques, panneau de 124 px).
 Scene flowScene(juce::Rectangle<float> area, const Data& d, Mode mode);
-void paintFlow(juce::Graphics& g, const Scene& s);
+// Dessin (G-03b) : All = tout, dans l'ordre de la scène ; Static = tout sauf la couche Activity (structure, états, SRC :
+// gardé en image par le consommateur) ; Activity = la couche Activity seule, par-dessus (les lueurs ne débordent pas sur
+// les blocs) ; les éléments hors de la zone de rognage ne sont pas dessinés.
+enum class Pass { All, Static, Activity };
+void paintFlow(juce::Graphics& g, const Scene& s, Pass pass = Pass::All);
+// G-03b : empreinte des éléments hors couche Activity (changement de structure, d'état, de mode ou de taille)
+std::uint64_t staticSignature(const Scene& s);
 // PT-04 : emprises des éléments de la couche Activity (élargies de la lueur) : ce qui change d'un rafraîchissement à
 // l'autre pendant le jeu ; les états (couche States) ne changent qu'au changement d'état.
 std::vector<juce::Rectangle<float>> changingZones(const Scene& s);

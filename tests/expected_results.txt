@@ -444,3 +444,5 @@ wrapper RG-PREF
 wrapper RG-OFF
 wrapper RG-HIDE
 wrapper RG-REST
+wrapper RG-FLOW
+wrapper RG-COST-P

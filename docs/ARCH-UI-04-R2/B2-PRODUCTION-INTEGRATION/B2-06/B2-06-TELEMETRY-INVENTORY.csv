@@ -56,3 +56,23 @@ NeuralViews.cpp;effectiveDepth;T-13;A;ENGINEERING › FM NETWORK et CROSS NETWOR
 EngineeringView.cpp;modulated;T-11;A;ENGINEERING › MODULATION (R2-F) : filtre d'état MODULATED des vues NEURAL et TABLE ; présence de l'anneau Effective des destinations (F-03d-0);Effective (engine);état;lu seulement si la télémétrie est publiée
 EngineeringView.cpp;effective;T-11;A;ENGINEERING › MODULATION (R2-F, F-03d-0) : anneau Effective des nœuds destination de la vue NEURAL;Effective (engine);état;destinations publiées modulées seulement, normalisée comme l'anneau des commandes ; lu seulement si la télémétrie est publiée
 EngineeringView.cpp;sources;T-09;A;ENGINEERING › MODULATION (R2-F) : activité des nœuds source de la vue NEURAL;node activity = published sources (engine);état;valeur publiée des sources ; lu seulement si la télémétrie est publiée
+FlowReader.cpp;modulated;T-11;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (anneaux Effective des étages, de BAL, CROSS AUDIO et GAIN ; position Pre / Post et type lus comme le moteur);engine telemetry (SRC du flux);état;destinations publiées modulées seulement ; mode OFF : aucun anneau
+FlowReader.cpp;effective;T-11;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (anneaux Effective);engine telemetry (SRC du flux);état;mode OFF : aucun anneau
+FlowReader.cpp;currentNote;T-03;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (note du bloc VOICE);engine telemetry (SRC du flux);état;REACTIVE seulement, mesure courante
+FlowReader.cpp;gate;T-03;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (témoin de gate, liaisons VOICE vers WT et FM);engine telemetry (SRC du flux);état;REACTIVE seulement, mesure courante
+FlowReader.cpp;envelope;T-06;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (barre AMP, lueur des liaisons WT et FM vers BAL);engine telemetry (SRC du flux);état;gain de l'enveloppe, pas niveau du signal
+FlowReader.cpp;wtX;T-12;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (barres X, Y, Z du bloc des moteurs);engine telemetry (SRC du flux);état;REACTIVE seulement
+FlowReader.cpp;wtY;T-12;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (barres X, Y, Z du bloc des moteurs);engine telemetry (SRC du flux);état;REACTIVE seulement
+FlowReader.cpp;wtZ;T-12;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (barres X, Y, Z du bloc des moteurs);engine telemetry (SRC du flux);état;REACTIVE seulement
+FlowReader.cpp;effectiveDepth;T-13;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (barres CROSS et FM : maximum des routes présentes, classe B exacte);engine telemetry (SRC du flux);état;profondeur, pas niveau
+FlowReader.cpp;transitionPhase;T-15;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (fondu en cours);engine telemetry (SRC du flux);état;avec edgeGain
+FlowReader.cpp;edgeGain;T-15;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (barre hachurée : route du réseau en fondu);engine telemetry (SRC du flux);état;REACTIVE seulement
+FlowReader.cpp;peakL;T-17;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (OUTPUT : crête en dBFS, barre, lueur de la dernière liaison ; état Output SIGNAL / SILENCE);engine telemetry · peak: final output, block peak;mesure;NO DATA sans bloc récent (B2-06)
+FlowReader.cpp;peakR;T-17;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (OUTPUT : crête en dBFS, barre, lueur de la dernière liaison ; état Output SIGNAL / SILENCE);engine telemetry · peak: final output, block peak;mesure;NO DATA sans bloc récent (B2-06)
+FlowReader.cpp;limiterHits;T-20;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (témoin LIM : compteur augmenté entre deux lectures, classe B exacte);engine telemetry (SRC du flux);état;REACTIVE seulement
+FlowReader.cpp;elpHits;T-20;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (témoin ELP : compteur augmenté entre deux lectures);engine telemetry (SRC du flux);état;REACTIVE seulement
+FlowReader.cpp;outputClampHits;T-20;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (témoin CLIP : compteur augmenté entre deux lectures);engine telemetry (SRC du flux);état;REACTIVE seulement
+FlowReader.cpp;transportState;T-05;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (état Transport, TEL-05);engine telemetry (SRC du flux);état;never observed / STOPPED / PLAYING ; aussi en OFF
+FlowReader.cpp;offline;T-14;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (état Transport, hors temps réel);engine telemetry (SRC du flux);état;aussi en OFF
+FlowReader.cpp;autonomyAuthorized;T-05;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (état d'autonomie, TEL-05);engine telemetry (SRC du flux);état;aussi en OFF
+FlowReader.cpp;autonomyLatched;T-05;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (état d'autonomie : verrou Panic);engine telemetry (SRC du flux);état;aussi en OFF

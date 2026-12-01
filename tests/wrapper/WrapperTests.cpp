@@ -1095,6 +1095,7 @@ void testR2F03d();
 void testR2GInventory();
 void testR2GMock();
 void testR2GProdA();
+void testR2GProdB();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1129,6 +1130,8 @@ int main(int argc, char** argv) {
   testR2GMock();
   std::fprintf(stderr, "[flux reactif : preference, mode OFF, editeur masque, repos]\n");
   testR2GProdA();
+  std::fprintf(stderr, "[flux reactif : SIGNAL FLOW de production]\n");
+  testR2GProdB();
   const std::string expected = argc > 1 ? argv[1] : "tests/host/expected_vst3_param_ids.txt";
   std::fprintf(stderr, "[temps reel et latence]\n");
   testRealtimeAndLatency();

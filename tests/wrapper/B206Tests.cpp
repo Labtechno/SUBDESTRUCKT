@@ -593,12 +593,17 @@ void testB206Telemetry() {
       sv->setSpectrum(false);
     }
     // CD-07 : aucun curseur ni niveau d'étape d'enveloppe (aucune lecture de l'enveloppe, envLevel jamais renseigné)
+    // R2-G (G-03b, déclaré dans le README du lot) : le niveau de l'enveloppe AMP (T-06, classe A, publié) est lu par le seul
+    // lecteur du SIGNAL FLOW (FlowReader.cpp, inventorié T-06 « gain de l'enveloppe, pas niveau du signal ») : forme du flux
+    // enregistrée en G-02 avant mesure et validée par le propriétaire ; aucune étape n'y est montrée. Toute autre lecture de
+    // l'enveloppe dans ui/ reste comptée, et envLevel (niveau de l'afficheur d'enveloppe) ne doit jamais être renseigné.
     int envUse = 0;
     for (const auto& f : uiFiles()) {
       const auto name = f.getFileName().toStdString();
       if (name.rfind("DiagnosticEditor", 0) == 0 || name.rfind("R2Hud", 0) == 0) continue;
       const std::string s = stripComments(fileText(f));
-      envUse += (s.find("envLevel") != std::string::npos || std::regex_search(s, std::regex("\\b(t|tel)\\.envelope\\b"))) ? 1 : 0;
+      const bool flowReader = name == "FlowReader.cpp";
+      envUse += (s.find("envLevel") != std::string::npos || (!flowReader && std::regex_search(s, std::regex("\\b(t|tel)\\.envelope\\b")))) ? 1 : 0;
     }
     // CD-08 : ordre Z, A et B de domaines différents (Fold = forme d'onde, Warp = phase) : restriction non arbitrée signalée
     auto setP = [&](ParamId id, float v) {

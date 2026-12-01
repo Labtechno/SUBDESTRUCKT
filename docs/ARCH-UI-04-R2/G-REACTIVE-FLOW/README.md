@@ -365,3 +365,34 @@ Points déclarés :
    de DIAGNOSTICS, un par configuration) ; COV-R1 lit ce fichier.
 5. La collecte des captures demandées se fait désormais à chaque rafraîchissement, quel que soit l'espace affiché
    (auparavant seulement dans l'espace qui l'avait demandée).
+
+### G-03b — résultats Linux (compilation locale)
+
+RG-FLOW PASS et RG-COST-P PASS (information sous Linux, verdict sous macOS) ; barrière PASS (259 critères, seul
+AUT-02, connu) ; TEL-INV PASS (77 lectures, 77 lignes d'inventaire : 20 nouvelles pour `FlowReader.cpp`) ;
+vérification clang : 0 erreur ; Component Lab compilé.
+
+- **RG-FLOW** : panneau de 124 px aux trois tailles (856, 1156 et 676 px de large, comme en G-02) ; scène de production
+  conforme aux contrôles de RG-MOCK en REACTIVE et en OFF ; au jeu, 128 zones invalidées en 30 rafraichissements (environ
+  4 par rafraîchissement), toutes dans les zones d'activité, aucune reconstruction complète ; au repos, une seule
+  invalidation (passage réel à NO DATA) ; en OFF au jeu, aucune ; type d'étage, position Pre / Post et mode Cross Audio
+  dessinés au rafraîchissement suivant.
+- **RG-COST-P** (rendu logiciel, médianes de 30 rafraîchissements) : rafraîchissement au jeu 0,15 à 0,17 ms à
+  l'échelle 1 et 0,40 à 0,43 ms à l'échelle 2 (aire redessinée environ 2 100 à 2 500 px) ; dessin complet (structure
+  refaite, au changement seulement) 3,5 à 4,8 ms à l'échelle 1 et 7,7 à 12,0 ms à l'échelle 2 (`g03-pt04-production.csv`).
+
+Points déclarés :
+
+1. **Sonde de disposition** : `soundColumnsTop()` (accès de test de SOUND DESIGN) gardait 64 px pour la rangée du flux ;
+   elle suit désormais la rangée de 124 px (écart relevé par SD-LAY, corrigé dans le code de production).
+2. **Audit de CD-07** (TEL-CD) : il comptait toute lecture de l'enveloppe dans `ui/` comme un curseur d'étape. CD-07
+   interdit le curseur et le niveau d'**étape** (T-08, classe C, non publié) ; le flux lit le **niveau** de l'enveloppe
+   AMP (T-06, classe A, publié), prévu par le protocole de G-02 enregistré avant mesure et validé par le propriétaire,
+   sans montrer d'étape. L'audit admet désormais cette seule lecture, dans `FlowReader.cpp` (inventoriée T-06,
+   « gain de l'enveloppe, pas niveau du signal ») ; toute autre lecture de l'enveloppe dans `ui/` reste comptée, et le
+   niveau de l'afficheur d'enveloppe (`envLevel`) ne doit toujours jamais être renseigné.
+3. Le lecteur du test de G-02 (planches) reste indépendant du lecteur de production (renommé `MockReader`) : les planches
+   de RG-MOCK continuent de contrôler la production par un second chemin.
+4. Les lueurs sont dessinées par-dessus l'image de la structure, rognées hors des blocs (même ordre visuel qu'en G-02).
+5. **Méthode** : le commit de G-03a a été poussé alors que la CI du commit de protocole tournait encore (règle « pousser
+   seulement CI au repos » non respectée) ; aucune preuve n'en a souffert (le run du protocole ne publie pas de preuves).

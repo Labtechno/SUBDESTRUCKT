@@ -9,6 +9,8 @@
 //          aire des couches qui changent au jeu.
 //  RG-PREF, RG-OFF, RG-HIDE, RG-REST  G-03a : préférence REACTIVE / OFF de l'ordinateur et son interrupteur ; mode OFF
 //          (groupes 1 et 2 arrêtés, groupe 3 vivant) ; éditeur masqué (TEL-04) ; repeints au repos.
+//  RG-FLOW, RG-COST-P  G-03b : SIGNAL FLOW de production (taille, contrôles de RG-MOCK, zones invalidées, structure) ;
+//          coût d'un rafraîchissement au jeu (zones invalidées, structure gardée en image).
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -38,6 +40,7 @@
 #include "support/HeadlessPeer.h"
 #include "ui/Components.h"
 #include "ui/DisplayPrefs.h"
+#include "ui/FlowPanel.h"
 #include "ui/MainEditor.h"
 #include "ui/Monitors.h"
 #include "ui/NeuralViews.h"
@@ -368,7 +371,7 @@ void applyPatchG(SubdestrucktProcessor& p) {
 }
 
 // lecteur du modèle et de la télémétrie publiée (aucune écriture) ; une lecture par rafraîchissement
-struct FlowReader {
+struct MockReader {
   TelemetryWatch watch;
   std::uint32_t lim = 0, elp = 0, clip = 0;
   bool primed = false;
@@ -388,7 +391,7 @@ juce::String executionText(const Telemetry& t) {  // mêmes libellés qu'AUTONOM
                                                                  : nomenclatureText("state.suspended", nomen::kState, "suspendue"));
 }
 
-fl::Data FlowReader::read(SubdestrucktProcessor& p) {
+fl::Data MockReader::read(SubdestrucktProcessor& p) {
   fl::Data d;
   auto& t = p.telemetry();
   const auto pv = p.parameters().values();
@@ -643,7 +646,7 @@ struct Sc {
   HeadG head;
   std::unique_ptr<SubdestrucktProcessor> own;
   SubdestrucktProcessor* p = nullptr;
-  FlowReader rd;
+  MockReader rd;
   fl::Data d;
   juce::MemoryBlock before;
 };
@@ -793,7 +796,7 @@ void testR2GMock() {
     applyPatchG(*rig.p);
     HeadG head;
     rig.p->setPlayHead(&head);
-    FlowReader rd;
+    MockReader rd;
     rd.poll(*rig.p);
     rig.blocks(40, true);
     rig.m->showSpace(1);
@@ -1363,4 +1366,230 @@ void testR2GProdA() {
              n - hideBad, n, captureOk, median(hiddenTicks), hideIssues.empty() ? "" : " ; ecart : ", hideIssues.empty() ? "" : hideIssues.front().c_str());
   tk::result("RG-REST", restBad == 0, "repos, 30 rafraichissements : %d / %d contextes invalides au plus une fois%s%s", n - restBad, n, restIssues.empty() ? "" : " ; ecart : ",
              restIssues.empty() ? "" : restIssues.front().c_str());
+}
+
+// ============================================================================ G-03b : SIGNAL FLOW de production (RG-FLOW)
+// et PT-04 en production (RG-COST-P). Protocole : README de R2-G, section G-03b (enregistré avant mesure).
+namespace {
+
+FlowPanel* findFlowPanelProd(MainEditor& m) {
+  FlowPanel* f = nullptr;
+  walk(m, [&](juce::Component& c) {
+    if (auto* p = dynamic_cast<FlowPanel*>(&c); p != nullptr && f == nullptr && p->isShowing()) f = p;
+  });
+  return f;
+}
+
+bool zonesCovered(const FlowPanel& fp, std::string& why) {
+  juce::RectangleList<int> allowed;
+  for (const auto& z : fl::changingZones(fp.scene())) allowed.add(z.expanded(2.0f).getSmallestIntegerContainer());
+  for (const auto& z : fp.lastZones())
+    if (z != fp.getLocalBounds() && !allowed.containsRectangle(z)) {
+      why = "zone " + z.toString().toStdString() + " hors des zones d'activite";
+      return false;
+    }
+  return true;
+}
+
+// textes de la voie (centre vertical cy) triés de gauche à droite : ordre des étages tel que dessiné
+std::vector<std::string> laneSlots(const fl::Scene& sc, float cy) {
+  std::vector<std::pair<float, std::string>> v;
+  for (const auto& it : sc.items)
+    if (it.kind == fl::Item::Kind::Text && it.layer == fl::Layer::Structure && (it.text == "FLT" || it.text == "DST1" || it.text == "DST2") &&
+        std::abs(it.box.getBottom() - cy) < 1.5f)
+      v.push_back({it.box.getX(), it.text.toStdString()});
+  std::sort(v.begin(), v.end());
+  std::vector<std::string> out;
+  for (const auto& p : v) out.push_back(p.second);
+  return out;
+}
+
+bool sceneHasText(const fl::Scene& sc, const juce::String& t) {
+  for (const auto& it : sc.items)
+    if (it.text == t) return true;
+  return false;
+}
+
+}  // namespace
+
+void testR2GProdB() {
+  struct Size {
+    const char* name;
+    int w, h;
+    bool insp;
+    int expect;  // largeur mesurée en G-02 (runs 91, Linux)
+  };
+  const Size sizes[] = {{"1440 x 900, Inspector ouvert", 1440, 900, true, 856}, {"1440 x 900, Inspector ferme", 1440, 900, false, 1156}, {"960 x 640", 960, 640, false, 676}};
+  std::vector<std::string> bad;
+  juce::String cost = "largeur_px;echelle;rafraichissement_median_ms;rafraichissement_max_ms;aire_mediane_px;n;dessin_complet_ms\n";
+  std::vector<double> scale2Medians;
+  int measured = 0;
+  for (const auto& sz : sizes) {
+    Rig rig;
+    if (rig.m == nullptr || rig.peer == nullptr) {
+      bad.push_back("editeur indisponible");
+      continue;
+    }
+    applyPatchG(*rig.p);
+    HeadG head;
+    rig.p->setPlayHead(&head);
+    rig.blocks(40, true);
+    rig.host.setSize(sz.w, sz.h);
+    rig.m->setSize(sz.w, sz.h);
+    rig.m->setInspectorOpen(sz.insp);
+    showContext(rig, kCtx17[5]);  // SD-PROCESS
+    for (int k = 0; k < 3; ++k) {
+      rig.blocks(6, false);
+      rig.m->refreshNow();
+    }
+    auto* fp = findFlowPanelProd(*rig.m);
+    if (fp == nullptr) {
+      bad.push_back(std::string(sz.name) + " : panneau introuvable");
+      continue;
+    }
+    const std::string tag = std::string(sz.name) + " ";
+    // (a) taille
+    if (fp->getHeight() != 124 || fp->getWidth() != sz.expect) bad.push_back(tag + "(a) panneau " + std::to_string(fp->getWidth()) + " x " + std::to_string(fp->getHeight()));
+    // (b) contrôles de RG-MOCK sur la scène de production, REACTIVE
+    {
+      const auto c = checkScene(fp->scene(), fp->data(), *rig.p);
+      if (!(c.items > 0 && c.activity > 0 && c.overlaps == 0 && c.overflows == 0 && c.small == 0 && c.badSources == 0 && c.badRings == 0 && c.src && c.statesOk))
+        bad.push_back(tag + "(b) REACTIVE : " + c.issue + " (activite " + std::to_string(c.activity) + ")");
+    }
+    // (c) au jeu : zones invalidées contenues dans les zones d'activité, aucune reconstruction complète
+    int playZones = 0;
+    {
+      const int full0 = fp->fullRepaints();
+      std::string why;
+      for (int k = 0; k < 30; ++k) {
+        rig.blocks(6, false);
+        rig.m->refreshNow();
+        playZones += static_cast<int>(fp->lastZones().size());
+        if (!zonesCovered(*fp, why)) {
+          bad.push_back(tag + "(c) jeu : " + why);
+          break;
+        }
+      }
+      if (fp->fullRepaints() != full0) bad.push_back(tag + "(c) jeu : " + std::to_string(fp->fullRepaints() - full0) + " redessin(s) complet(s) sans changement de structure");
+      if (playZones == 0) bad.push_back(tag + "(c) jeu : aucune zone invalidee (flux fige)");
+    }
+    // PT-04 en production : coût d'un rafraîchissement au jeu (zones invalidées), échelles 1 et 2 ; dessin complet
+    {
+      const auto pb = rig.host.getLocalArea(fp, fp->getLocalBounds());
+      for (const float scale : {1.0f, 2.0f}) {
+        juce::Image img(juce::Image::ARGB, juce::roundToInt(static_cast<float>(pb.getWidth()) * scale), juce::roundToInt(static_cast<float>(pb.getHeight()) * scale), true);
+        const auto paintZones = [&](const juce::RectangleList<int>& zonesHost) {
+          juce::Graphics g(img);
+          g.addTransform(juce::AffineTransform::translation(static_cast<float>(-pb.getX()), static_cast<float>(-pb.getY())).scaled(scale));
+          g.reduceClipRegion(zonesHost);
+          rig.host.paintEntireComponent(g, true);
+        };
+        // dessin complet (structure refaite à cette échelle), puis image gardée
+        fp->releaseMountCache();
+        juce::RectangleList<int> whole(pb);
+        const auto t0 = Clock::now();
+        paintZones(whole);
+        const double fullMs = msBetween(t0, Clock::now());
+        std::vector<double> times, areas;
+        for (int k = 0; k < 33; ++k) {
+          rig.blocks(6, false);
+          rig.m->refreshNow();
+          juce::RectangleList<int> zl;
+          double area = 0.0;
+          for (const auto& z : fp->lastZones()) {
+            const auto zh = rig.host.getLocalArea(fp, z);
+            zl.add(zh);
+            area += static_cast<double>(z.getWidth()) * z.getHeight();
+          }
+          if (zl.isEmpty()) continue;
+          const auto t1 = Clock::now();
+          paintZones(zl);
+          volatile auto px = img.getPixelAt(0, 0).getARGB();
+          juce::ignoreUnused(px);
+          const double ms = msBetween(t1, Clock::now());
+          if (k < 3) continue;
+          times.push_back(ms);
+          areas.push_back(area);
+        }
+        const double med = median(times), mx = times.empty() ? 0.0 : *std::max_element(times.begin(), times.end());
+        if (scale == 2.0f) scale2Medians.push_back(med);
+        measured += times.size() >= 20 ? 1 : 0;
+        cost << fp->getWidth() << ";" << static_cast<int>(scale) << ";" << juce::String(med, 4) << ";" << juce::String(mx, 4) << ";" << juce::String(median(areas), 0) << ";"
+             << static_cast<int>(times.size()) << ";" << juce::String(fullMs, 3) << "\n";
+        tk::info("RG-COST-P %d px, echelle %d : rafraichissement au jeu %.3f ms (max %.3f), aire mediane %.0f px, %d mesures ; dessin complet %.3f ms", fp->getWidth(),
+                 static_cast<int>(scale), med, mx, median(areas), static_cast<int>(times.size()), fullMs);
+      }
+    }
+    // (c) au repos (aucun bloc) : au plus une invalidation (passage réel de la mesure à NO DATA)
+    {
+      const int z0 = fp->zoneRepaints(), f0 = fp->fullRepaints();
+      for (int k = 0; k < 30; ++k) rig.m->refreshNow();
+      const int inval = (fp->zoneRepaints() - z0) + (fp->fullRepaints() - f0);
+      if (inval > 1) bad.push_back(tag + "(c) repos : " + std::to_string(inval) + " invalidations");
+      tk::info("RG-FLOW %s : jeu %d zones en 30 rafraichissements ; repos %d invalidation(s)", sz.name, playZones, inval);
+    }
+    // (b) et (c) en OFF, note tenue : aucune couche d'activité, aucune invalidation au jeu
+    {
+      rig.blocks(6, false);
+      rig.m->refreshNow();
+      DisplayPrefs::setReactive(false);
+      rig.blocks(6, false);
+      rig.m->refreshNow();
+      const auto c = checkScene(fp->scene(), fp->data(), *rig.p);
+      if (!(c.activity == 0 && c.overlaps == 0 && c.overflows == 0 && c.small == 0 && c.src && c.statesOk)) bad.push_back(tag + "(b) OFF : " + c.issue + " (activite " + std::to_string(c.activity) + ")");
+      const int z0 = fp->zoneRepaints(), f0 = fp->fullRepaints();
+      for (int k = 0; k < 30; ++k) {
+        rig.blocks(6, false);
+        rig.m->refreshNow();
+      }
+      const int inval = (fp->zoneRepaints() - z0) + (fp->fullRepaints() - f0);
+      if (inval != 0) bad.push_back(tag + "(c) OFF au jeu : " + std::to_string(inval) + " invalidations");
+      DisplayPrefs::setReactive(true);
+      rig.blocks(6, false);
+      rig.m->refreshNow();
+    }
+    // (d) changement de structure dessiné au rafraîchissement suivant
+    {
+      const float c1 = fp->content().toFloat().getY() + 14.0f;  // voie WT : bas des libellés d'étage à c1 - 6.5 + 6.5
+      int f0 = fp->fullRepaints();
+      setParamG(*rig.p, dstParam(1, 1, DstOff::Type), 5.0f);  // FM DST2 : N2
+      rig.m->refreshNow();
+      if (!(fp->fullRepaints() > f0 && sceneHasText(fp->scene(), "N2"))) bad.push_back(tag + "(d) type d'etage non dessine au rafraichissement suivant");
+      f0 = fp->fullRepaints();
+      setParamG(*rig.p, fltParam(0, FltOff::Pos), 1.0f);  // WT : filtre Post
+      rig.m->refreshNow();
+      const auto order = laneSlots(fp->scene(), c1);
+      if (!(fp->fullRepaints() > f0 && order == std::vector<std::string>{"DST1", "DST2", "FLT"}))
+        bad.push_back(tag + "(d) ordre Post non dessine (" + std::to_string(order.size()) + " etages lus)");
+      f0 = fp->fullRepaints();
+      setParamG(*rig.p, idx(ParamId::CrossAudioMode), 3.0f);  // AM
+      rig.m->refreshNow();
+      bool am = false;
+      for (const auto& it : fp->scene().items) am = am || it.text.startsWith("AM ");
+      if (!(fp->fullRepaints() > f0 && am)) bad.push_back(tag + "(d) mode Cross Audio non dessine");
+    }
+    rig.p->setPlayHead(nullptr);
+  }
+  const auto outDir = juce::File(juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {}));
+  if (outDir != juce::File() && outDir.isDirectory()) outDir.getChildFile("g03-pt04-production.csv").replaceWithText(cost);
+  tk::result("RG-FLOW", bad.empty(),
+             "SIGNAL FLOW de production aux 3 tailles : (a) 124 px et largeurs de G-02 ; (b) controles de RG-MOCK en REACTIVE et en OFF ; (c) zones invalidees au jeu dans les "
+             "zones d'activite, repos au plus 1, OFF 0 ; (d) type, position Pre / Post et mode dessines au rafraichissement suivant : %d ecart(s)%s%s",
+             static_cast<int>(bad.size()), bad.empty() ? "" : " ; premier : ", bad.empty() ? "" : bad.front().c_str());
+  bool within = true;
+  juce::StringArray meds;
+  for (const double m : scale2Medians) {
+    within = within && m <= 2.0;
+    meds.add(juce::String(m, 3));
+  }
+#if JUCE_MAC
+  const bool verdict = within;
+  const char* platform = "macOS : verdict 2 ms";
+#else
+  const bool verdict = true;
+  const char* platform = "Linux : information (verdict sous macOS)";
+#endif
+  tk::result("RG-COST-P", measured == 6 && scale2Medians.size() == 3 && verdict,
+             "[PT-04 en production, %s] %d / 6 cas mesures (3 largeurs x echelles 1 et 2, 30 rafraichissements apres 3) ; medianes a l'echelle 2 : %s ms (seuil 2 ms : %s)", platform,
+             measured, meds.joinIntoString(" / ").toRawUTF8(), within ? "tenu" : "depasse");
 }
