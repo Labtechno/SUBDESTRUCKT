@@ -35,7 +35,7 @@ lacunes ne sont pas comblées par simulation.
 | G-01 | État des lieux mesuré de la réactivité actuelle : ce qui se redessine quand le son joue, au repos, éditeur masqué ; coût d'un rafraîchissement (protocole ci-dessous) | Fait (protocole `22ad531`, test `bd4749b` ; Linux ; macOS run 90) |
 | G-02 | Maquettes du flux réactif (le SIGNAL FLOW de SOUND DESIGN › PROCESS, aujourd'hui un texte) et périmètre exact des modes OFF / REACTIVE ; PT-04, coût de la réactivité (TEL-08) ; validation du propriétaire sur captures macOS | Fait (protocole `304cf75`, test `a3e086c` ; Linux ; macOS run 91 ; validé par le propriétaire le 2026-12-01) |
 | G-03 | Production : préférence OFF / REACTIVE (ordinateur, REACTIVE par défaut, hors preset), arrêt des animations éditeur masqué (TEL-04), flux réactif, point de prélèvement affiché (TEL-06) ; G-03c : correction de la réserve ENG-2 (décision du propriétaire) | G-03a et G-03b faits et validés par le propriétaire (runs 92 à 94) ; G-03c : RG-ENG2 en échec sous macOS (run 95), image retirée, ENG-2 gardée en réserve (décision du propriétaire) |
-| G-04 | Recette TEL-01 à TEL-09 et CD-04 ; AddressSanitizer d'un seul tenant ; campagne GC-01 finale ; revue courte des réserves ; clôture | À faire |
+| G-04 | Recette TEL-01 à TEL-09 et CD-04 ; AddressSanitizer d'un seul tenant ; campagne GC-01 finale ; revue courte des réserves ; clôture | Fait : recette PASS, AddressSanitizer 0 erreur, campagne finale du run 97 sans dépassement reproductible, réserves revues ; clôture proposée au propriétaire ([rapport](R2-G-CLOSURE-REPORT.md)) |
 
 ## G-01 — état des lieux mesuré de la réactivité (protocole enregistré avant mesure)
 
@@ -611,3 +611,51 @@ Barrière macOS **PASS** (259 critères, seul AUT-02 connu). Campagne GC-01 du r
 alternances) : GS-01 sans dépassement reproductible (ENG-2 ×1,62 à 75 %, ×1,45 à 100 %, non concluants ; ×1,16 à 150 %,
 dans le seuil) ; GS-06 PASS (5 séries dans le seuil, 1080 × 700 ×0,92) ; **GS-05 ×1,22, dans le seuil** : la régression
 de G-03c (×1,73) a disparu avec l'image, la mémoire de l'éditeur est même un peu plus basse qu'au run 94 (×1,26).
+
+### G-04 — recette TEL-01 à TEL-09 et CD-04 (code `04b5123`)
+
+Preuves : suite Linux (barrière PASS, 259 critères), run macOS 96.2 (barrière PASS, 259 critères ; tous les critères
+cités ci-dessous PASS), ARCH-G4 du même code vert (compilation, tests, paquets, pluginval, RealtimeSanitizer).
+
+| ID | Preuve | Verdict |
+|---|---|---|
+| TEL-01 | TEL-INV (77 lectures inventoriées, classe hors A / B : 0), RG-MOCK et RG-FLOW (provenance de chaque élément d'activité) | **PASS** (Linux, macOS) |
+| TEL-02 | Aucune donnée B approximative dans le lot ; TEL-CD : ESTIMATE 0 | **sans objet, constaté** |
+| TEL-03 | TEL-INV (données C / D : 0, accès C / D dans `ui/` : 0) ; TEL-CD ; `git diff d2d08ac -- source/` vide | **PASS** |
+| TEL-04 | RG-HIDE (17 / 17 contextes sans invalidation éditeur masqué), RG-REST, RG-FLOW (c) | **PASS** |
+| TEL-05 | TEL-STATES (8 / 8 combinaisons), RG-MOCK (états 4 à 6), RG-FLOW (b) ; planches validées en G-02 | **PASS** |
+| TEL-06 | TEL-SRC (point de prélèvement : PEAK, oscilloscope, spectre, barre), ligne SRC du flux | **PASS** |
+| TEL-07 | `source/` et `plugin/` inchangés ; RealtimeSanitizer d'ARCH-G4 vert | **PASS** |
+| TEL-08 | RG-COST (G-02) ; RG-COST-P : 0,24 à 0,25 ms à l'échelle 2 sous macOS (run 96.2, seuil 2 ms) ; PHYS à la recette de R2-H | **PASS** (PHYS en R2-H) |
+| TEL-09 | RG-PREF, RG-OFF, RG-FLOW (b, c) ; validation du propriétaire (G-03) | **PASS** |
+| CD-04 | TEL-CD (STATIC PREVIEW du Core 1, ESTIMATE 0) | **PASS** |
+
+### G-04 (2) — campagne GC-01 finale (run 97, cinq alternances, code `04b5123`)
+
+Déclenchée à la main sur le commit de documentation `5d5e7e5` (marqueur de campagne ; même code que `04b5123`) ;
+`GC01/macos/run97-5d5e7e5/gc01-campagne.txt`. Barrière du run **PASS** (259 critères, seul AUT-02). Elle fait foi.
+
+| Seuil | Résultat |
+|---|---|
+| GS-01 | NON CONCLUANT, **0 dépassement reproductible** (42 séries : 18 non concluantes, 24 dans le seuil). ENG-2 (réserve) ×1,84 à 100 %, ×1,78 à 75 %, ×1,32 à 150 %, garanti ×0,97 à ×1,21. ENG-8 (DB2-14) ×1,41 à ×1,63, garanti ×1,14 à ×1,26. ENG-4 à 100 % ×1,42 |
+| GS-06 | NON CONCLUANT, 0 dépassement reproductible ; 1080 × 700 ×1,35, garanti ×0,76 ; les trois autres tailles dans le seuil |
+| GS-05 (mémoire, information) | médian **×1,27**, garanti ×1,19, extrême ×1,36 : non concluant pour la campagne ; le fichier des verdicts du run, qui juge la médiane seule, marque ÉCHEC (×1,269 contre 1,25). Au-dessus de la campagne finale de R2-F (×1,21) |
+| GS-02 (information) | ×1,09, dans le seuil |
+
+Critère de G-04 tenu : aucun dépassement reproductible, réserve ENG-2 comprise. Mémoire : la régression de G-03c n'est
+plus là (×1,73 au run 95), mais la médiane dépasse de peu le seuil d'information ; contribution probable de l'image de la
+structure du SIGNAL FLOW (G-03b : environ 2,3 Mo à l'échelle 2, plus la copie faite par JUCE pour CoreGraphics),
+estimation non mesurée à part. Portée par la réserve EC-44.
+
+### G-04 (3) — revue courte des réserves (R2-F et R2-G)
+
+| Réf. | État à la fin de R2-G | Suite |
+|---|---|---|
+| NN-25 | 2 ms par image non tenues sur la machine virtuelle (liaisons animées) ; inchangé par R2-G (G-03c retirée) | Lecture sur le Mac du propriétaire (DIAGNOSTICS, ligne « Network view ») à la recette physique |
+| NN-10 (matrice) | Destination nouvelle en fin de son groupe ; acceptée (2026-12-01) | Aucune |
+| ENG-2 | Correction par image tentée (G-03c) et en échec sous macOS ; **réserve acceptée par le propriétaire** (2026-12-01). Campagne finale : ×1,32 à ×1,84, garanti ×0,97 à ×1,21, aucun dépassement reproductible | Mesure physique (R2-H) |
+| GS-06 | 1080 × 700 : ×1,35, garanti ×0,76, sans dépassement reproductible (×1,55 à la clôture de R2-F) | Vigilance ; mesure physique |
+| EC-44 / GS-05 | Mémoire de l'éditeur : ×1,22 à ×1,27 selon les runs (×1,26 au run 94, ×1,22 au run 96.2, ×1,27 à la campagne finale ; ×1,73 au run 95 avec l'image de G-03c, retirée) | Vigilance ; mesure physique ; image du SIGNAL FLOW à mesurer à part si la mémoire devient un sujet |
+| DB2-14 | ENG-8 (DIAGNOSTICS) : ×1,41 à ×1,63, garanti ×1,14 à ×1,26 ; R2-G y a ajouté l'interrupteur REACTIVE / OFF (une rangée de 40 px et une ligne du HUD) | Vigilance |
+| EC-35 | Aucune mesure sur machine physique | Avant distribution |
+| TEL-08 (PHYS) | Coût de la réactivité mesuré sur la machine virtuelle (0,20 à 0,32 ms par rafraîchissement du flux selon les runs, seuil 2 ms) | Recette physique de R2-H |
