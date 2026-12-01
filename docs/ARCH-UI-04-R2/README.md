@@ -41,6 +41,12 @@ les lots de développement R2-B à R2-H, puis ARCH-UI-05 (Core 3D) et ARCH-UI-06
 | 16 | [B2-PRODUCTION-INTEGRATION/](B2-PRODUCTION-INTEGRATION/README.md) | R2-B2 : intégration en production (R2-B2-00 : audit et contractualisation) |
 | 17 | [ART-DIRECTION/](ART-DIRECTION/README.md) | Références artistiques complémentaires, **non normatives** (concept 01 : ambition visuelle de PERFORMANCE ; [ADDITIONAL-MOCKUPS/](ART-DIRECTION/ADDITIONAL-MOCKUPS/README.md), 2026-12-01 : CONCEPT-02-GLOBAL, référence prioritaire du propriétaire pour ARCH-UI-05 et ARCH-UI-06, concepts 03 à 06 pour la richesse des autres vues) |
 | 18 | [C-PERFORMANCE/](C-PERFORMANCE/README.md) | R2-C : PERFORMANCE Adaptive Instrument (plan, critères, étapes) |
+| 19 | [D-SOUND-DESIGN/](D-SOUND-DESIGN/README.md) | R2-D : SOUND DESIGN Adaptive Engine Workspace |
+| 20 | [E-ENGINEERING/](E-ENGINEERING/README.md) | R2-E : ENGINEERING Workbench |
+| 21 | [F-NEURAL-NETWORK/](F-NEURAL-NETWORK/README.md) | R2-F : Adaptive Neural Network (FM, CROSS, matrice de modulation) |
+| 22 | [G-REACTIVE-FLOW/](G-REACTIVE-FLOW/README.md) | R2-G : Reactive Signal Flow |
+| 23 | [H-VALIDATION/](H-VALIDATION/README.md) | R2-H : validation ; recette physique du 2026-12-01 ([bilan](H-VALIDATION/R2-H-BILAN-RECETTE-2026-12-01.md), [clôture](H-VALIDATION/R2-H-CLOSURE-REPORT.md)) |
+| 24 | [I-CORRECTIONS/](I-CORRECTIONS/README.md) | R2-I : corrections immédiates de l'interface issues de la recette (étape 1 du plan d'action) |
 
 ## Conventions
 

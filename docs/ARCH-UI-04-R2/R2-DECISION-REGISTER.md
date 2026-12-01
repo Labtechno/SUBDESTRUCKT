@@ -158,6 +158,24 @@ autorisée. Les onze arbitrages DB2 et les douze amendements CE-B2 sont validés
 
 Texte normatif : `B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM-B2-04-APPLICATION.md`.
 
+## Décisions de la recette physique du 2026-12-01 (R2-H), par étape du plan d'action
+
+Source : [`H-VALIDATION/R2-H-BILAN-RECETTE-2026-12-01.md`](H-VALIDATION/R2-H-BILAN-RECETTE-2026-12-01.md) (21 points
+relevés par le propriétaire, ses décisions cochées pendant la recette). Seules les décisions qui **modifient un arbitrage
+ou un critère antérieur** sont reprises ici ; les autres sont dans le bilan.
+
+| Décision | Choix du propriétaire | Arbitrage ou critère antérieur modifié | Application |
+|---|---|---|---|
+| INC-01 (2026-12-01 ; précision cochée à 23 h 35) | Inspector **fermé par défaut, toujours fermé à l'ouverture** de la fenêtre ; ouvert au besoin par le bouton INSPECTOR ; rien n'est mémorisé | L'Inspector était ouvert à l'ouverture de l'éditeur (WS-P03 se lisait Inspector ouvert) | R2-I ([`I-CORRECTIONS/`](I-CORRECTIONS/README.md)) |
+| INC-10 (2026-12-01) | **Maintien de crête** (environ 1,5 s, clic pour remettre à zéro, mention HOLD) sur tous les afficheurs dB ; les barres restent rapides | CD-05 (maintien côté interface) ne visait que PERFORMANCE › OUTPUT ; la barre du haut affichait la crête du dernier bloc (clauses d'EC-25 et de TEL-PEAK remplacées, listées dans R2-I) | R2-I |
+| INC-13 (2026-12-01) | Colonnes de SOUND DESIGN : la colonne active s'élargit **au survol, sans délai, et seulement si son contenu en a besoin** ; jamais pendant un geste ; animation courte ; contour actif immédiat | D-04 (2026-11-29) : colonne en cours désignée par clic, appliquée 600 ms après le geste ; place en trop partagée 2 : 1 : 1 dans tous les cas. Le partage 2 : 1 : 1 n'est conservé que pour une colonne servie qui défile encore ; clauses de SD-FOCUS remplacées, listées dans R2-I | R2-I |
+| INC-08 (2026-12-01) | WT X, WT Y, WT Z et FM INDEX passent du gabarit **NEXUS XL (132 × 150) au gabarit NEXUS S (84 × 96)** dans PERFORMANCE ; texte technique sous FM INDEX retiré | **Nouvel arbitrage du Design System R1 gelé** (AR-15 : « toute modification du Design System R1 exige un nouvel arbitrage ») : l'usage du gabarit XL pour ces quatre commandes est abandonné ; les gabarits eux-mêmes ne changent pas | Étape 2 (nouvelle PERFORMANCE, sur maquette) |
+| INC-02, INC-03, INC-09, INC-12 (2026-12-01) | Onglets XY et NETWORK retirés du MONITOR ; plaque AUTONOMOUS STATES retirée de PERFORMANCE ; PEAK et compteurs retirés d'OUTPUT | Composition de PERFORMANCE validée en R2-C (PT-06) | Étape 2 (sur maquette) |
+| INC-14 (2026-12-01) | Règle générale : pas d'onglets tant que la place suffit ; onglets seulement quand les commandes remplissent le panneau | Onglets locaux des colonnes de SOUND DESIGN et groupes d'outils d'ENGINEERING (R2-D, R2-E) | Étapes 3 et 7 (sur maquette) |
+| R-05 / NC-07 (2026-12-01, clôture de R2-H) | Critère précisé : pendant un export hors ligne, RENDER doit toujours apparaître ; une autorisation donnée avant l'export peut rester affichée à côté | NC-07 (« RENDER, jamais AUTHORIZED ») | Aucun changement de code |
+| B-03 (2026-12-01, séance d'écoute) | Règles d'enveloppe définitives : NOTE, GATE, VOICE, LOOP, SYNC en noires | B-03 était provisoire | Aucun changement de code |
+| Méthode (2026-12-01) | Chaque lot qui touche l'interface se clôt aussi par **un essai en main dans Reason** par le propriétaire | Les lots R2-C à R2-G se closaient sur captures et tests | Dès R2-I |
+
 ## 4. Orientation rejetée
 
 | ID | Orientation | Motif |
