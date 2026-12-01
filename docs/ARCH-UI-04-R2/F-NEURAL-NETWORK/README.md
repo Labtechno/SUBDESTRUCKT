@@ -993,3 +993,95 @@ NEURAL de MODULATION **« Oui, je valide »** ; TABLE de MODULATION **« Oui, je
 (destination nouvelle en fin de son groupe, lignes du dessous décalées d'un cran) **« Garder tel quel »** : réserve
 acceptée, notée dans la matrice d'acceptation. F-03c est fait. Suite : F-03d (recette d'ensemble NN-01 à NN-27, campagne
 GC-01 ciblée avec DB2-14, revue courte des réserves, clôture).
+
+## F-03d — recette d'ensemble et clôture de R2-F (protocole enregistré avant mesure)
+
+### Lacune trouvée en préparant la recette (déclarée)
+
+La vue NEURAL de la matrice **ne dessine pas l'activité publiée** : l'outil remplit `MatrixData::sources`, mais la
+scène ne le lit pas, et la valeur Effective des destinations ne lui est pas transmise. NN-02 (spécification §3 :
+activité du nœud source ∝ sa valeur ; anneau Effective du nœud destination modulé) et la décision du propriétaire
+« Tout animer » ne sont donc pas tenues pour la matrice ; FM et CROSS les tiennent (trait Effective, fondus).
+**Erreur de méthode (déclarée)** : FC-PAINT (c) vérifiait qu'un changement des sources publiées demandait un repeint,
+pas que la vue montrait ces valeurs ; ce repeint ne changeait rien de visible. Le propriétaire en a été informé le
+2026-12-01 ; sa validation de F-03c porte sur la disposition et les styles (captures fixes), qui ne changent pas.
+
+### F-03d-0 — activité de la matrice (complément de production, avant la recette)
+
+Forme :
+
+- **Nœud source** (et famille repliée) : barre de niveau au bas de la case, longueur ∝ |valeur publiée| (0 à 1 ;
+  famille : maximum de ses sources), et halo du port de sortie dont le rayon et l'opacité suivent la même valeur
+  (pulsation). La forme (longueur, rayon) porte la valeur, pas la couleur seule (INV-12).
+- **Nœud destination** (tiroir ou liste non regroupée) : anneau Effective autour du point d'arrivée, arc de 270°
+  proportionnel à la valeur Effective normalisée (même normalisation que l'anneau des commandes), seulement si la
+  télémétrie publie la destination comme modulée.
+- **Sans donnée publiée** (aucun bloc audio traité) : ni barre, ni halo, ni anneau. Aucune contribution de lien
+  estimée (NN-06). Aucune écriture.
+- **Repeint** : quand une valeur affichée change (signature quantifiée au centième), jamais au repos (GS-03).
+- Inventaire de télémétrie complété (`effective` lu par l'outil MODULATION).
+- La fonction de style des liaisons porte aussi la marque d'origine (losange plein Centered, creux Free) et INV, que
+  le peintre dessinait jusque-là directement : changement sans effet sur le rendu, vérifié par comparaison pixel à pixel
+  des captures Linux de F-03c avant et après.
+
+### Critères de la recette (enregistrés avant mesure ; test `testR2F03d`)
+
+| ID | Exigences | Mesure | Critère |
+|---|---|---|---|
+| FD-ACT | NN-02, NN-06, GS-03 | Matrice. (a) Éditeur ouvert sans bloc audio ; (b) S64 joué (note tenue, LFO libres), 30 relevés de 6 blocs ; (c) scènes construites avec les mêmes valeurs publiées et d'autres profondeurs ; (d) source au focus, tiroir ouvert ; vue repliée à 960 × 640 ; (e) 60 rafraîchissements au repos ; (f) valeurs lues par la fonction qu'utilise le peintre | (a) aucun nœud avec activité ni anneau ; (b) activité de chaque nœud source = \|valeur publiée\| à 0,01 près ; au moins deux valeurs distinctes pour LFO1 ; (c) activités identiques ; (d) anneau présent si et seulement si la destination est publiée modulée, valeur = Effective normalisée à 0,01 près ; famille repliée = maximum de ses sources ; (e) 0 reconstruction ; (f) identiques |
+| FD-STATES-FM | NN-01, INV-12 | FM, états applicables : libre (SHOW AVAILABLE), active à 0, positive, retard D (T2), transition (fondu de 128 échantillons observé par blocs de 32) ; style lu par la fonction du peintre, texte de TABLE. Sans objet : négative (profondeurs de 0 à 8 rad), inexistante (les 16 emplacements sont autorisés, FA-GHOST) | Chaque état distingué par trait, flèche et texte, sans la couleur seule ; transition : opacité = base × gain publié à 0,03 près, statut « FADE » |
+| FD-STATES-MOD | NN-01, INV-12, spec §2 (polarités) | Matrice, patch d'essai : positive, négative, active à 0, inactive (raison), Centered et Free, INV ; style lu par la fonction du peintre, texte de TABLE et de la carte | Positive : trait plein, épaisseur ∝ \|profondeur\| ; négative : tirets longs, flèche creuse, « − » en TABLE ; à 0 : trait fin à 30 % ; inactive : pointillé, raison dans STATUS et dans la carte ; losange plein / creux ; « INV » ; styles deux à deux distincts sans la couleur seule |
+| FD-FILTER | NN-11 | FM (S55p) et CROSS (S55p) : filtres ALL, ACTIVE, INACTIVE, D (T2) et texte « op2 » | Mêmes emplacements en NEURAL et en TABLE, conformes à la définition (ACTIVE présentes, INACTIVE libres, D (T2) présentes retardées, texte dans les noms de nœuds) ; aucune écriture (état identique octet pour octet, aucune entrée Undo). Matrice : FC-FILTER |
+| FD-REACH-MOD | NN-27 | Matrice, patch d'essai avec liens inactifs (Disabled et une autre raison) : NEURAL (focus de la source, Tab), carte, TABLE (rangée, profondeur au clavier), bascule ON de la rangée pour un lien Disabled | Chaque lien inactif atteint au clavier dans les deux vues ; raison lue dans la carte et dans STATUS ; ON le réactive par une transaction (« matrice : modification »), Undo le rend ; état final identique |
+| FD-CREATE-MOD | NN-03, INV-05 | Matrice : Entrée et double-clic sur chaque sorte de nœud (source, famille, domaine, destination), sur un lien et sur le vide de la vue NEURAL ; sélecteur d'ajout de TABLE | NEURAL ne crée aucun lien (nombre de liens et état inchangés) ; le sélecteur propose exactement les destinations modulables (`paramModulatable`) ; un ajout par le sélecteur donne un lien et l'entrée Undo de la matrice. FM et CROSS : FA-GHOST et FB-GHOST (16 et 39 emplacements, aucun autre) |
+
+Captures pour la validation du propriétaire (F-03d-0) : S64 sources en mouvement sans focus, source au focus avec son
+tiroir et les anneaux Effective, vue repliée à 960 × 640.
+
+### Relevé exigence × réseau (la recette lit ces preuves sur le code final)
+
+| Exigence | FM | CROSS | Matrice |
+|---|---|---|---|
+| NN-01 | FD-STATES-FM | FB-STATES | FD-STATES-MOD |
+| NN-02 | FA-PAINT (c) | FB-PAINT (c) | FD-ACT |
+| NN-03, INV-05 | FA-GHOST | FB-GHOST | FD-CREATE-MOD |
+| NN-04 | FA-WRITE (classe annoncée = obtenue, transaction « topologie ») | FB-WRITE | sans objet (aucune classe causale) ; audit |
+| NN-05, NN-07, NN-17, NN-26 | audit + WRITE | audit + WRITE | audit + WRITE ; NN-26 : validations du propriétaire F-03a, F-03b, F-03c |
+| NN-06 | FA-PAINT (a), TEL-INV | FB-PAINT, TEL-INV | FD-ACT (a), TEL-INV |
+| NN-08, NN-20, NN-23, INV-03 | FA-SWITCH, FA-COLS | FB-SWITCH, FB-COLS | FC-SWITCH, FC-COLS |
+| NN-09, NN-10 | FA-POS | FB-POS | FC-POS (réserve NN-10 acceptée le 2026-12-01) |
+| NN-11 | FD-FILTER | FD-FILTER | FC-FILTER |
+| NN-12 | FA-FADE | FB-FADE | FC-FADE |
+| NN-13 | sans faisceau (16 ≤ 24) | FB-BUNDLE | FC-BUNDLE |
+| NN-14, NN-16 | FA-LABELS | FB-LABELS | FC-LABELS |
+| NN-15 | FA-KEYS | FB-KEYS | FC-KEYS |
+| NN-18 | FA-ID | FB-ID | FC-ID |
+| NN-19 | FA-SYNC | FB-SYNC | FC-SYNC |
+| NN-21, INV-06 | FA-WRITE (un `begin` / `end` par glisser) | FB-WRITE | FC-WRITE (profondeur de la matrice : pas un paramètre hôte, aucun geste hôte) |
+| NN-22 | FA-COLS | FB-COLS | FC-COLS (CLASS sans objet, déclaré) |
+| NN-24 | FA-ID | FB-ID | sans objet |
+| NN-25 | réserve acceptée (relevé FA-PAINT (d), DIAGNOSTICS) | réserve (FB-PAINT (d)) | réserve (FC-PAINT (d)) |
+| NN-27 | FA-GHOST | FB-GHOST | FD-REACH-MOD |
+| INV-07, INV-09, INV-11 | UI04-COV, COV-R1 ; `known_failures` inchangé ; TEL-INV | idem | idem |
+
+**Audit statique** (consigné dans le rapport de clôture) : appels d'écriture de `ui/NeuralViews.cpp` et de l'outil
+MODULATION (`ParamLink`, transactions de topologie et de la matrice, aucun autre chemin) ; aucune fonction de
+réordonnancement ; aucune dépendance nouvelle (INV-08) ; DSP FINAL LOCK.
+
+### Suite, macOS, AddressSanitizer, GC-01
+
+- Code arrêté après F-03d-0 et les critères FD-* (aucune modification de `ui/` ni de `tests/` ensuite, sauf correction
+  déclarée). Barrière PASS sous Linux et macOS ; suite complète sous AddressSanitizer **d'un seul tenant** (limite
+  portée à 4 h) : 0 erreur, barrière PASS.
+- **Campagne GC-01 finale à cinq alternances**, déclenchée à la main sur un commit de documentation portant la marque
+  de campagne, même code (précédent : clôture de R2-E). Elle fait foi. Règle : ÉCHEC si une série est en dépassement
+  reproductible ; dans ce cas, la cause est allégée avant la clôture et la campagne refaite. NON CONCLUANT sans
+  dépassement reproductible : clôture possible, séries hautes portées en vigilance. Séries suivies : ENG-0, ENG-1, ENG-2
+  (les trois outils réseau), ENG-8 (DB2-14), GS-06 1080 × 700, GS-05 (information).
+
+### Revue courte des réserves, puis clôture
+
+NN-25 (2 ms par image, réserve acceptée : à lire sur le Mac du propriétaire, ligne « Network view » de DIAGNOSTICS, à
+la recette physique), DB2-14, GS-05, ENG-2, GS-06 1080 × 700, NN-10 de la matrice (acceptée). Rapport de clôture
+`R2-F-CLOSURE-REPORT.md` (même plan que celui de R2-E), suivi mis à jour ; clôture soumise au propriétaire (cases à
+cocher).
