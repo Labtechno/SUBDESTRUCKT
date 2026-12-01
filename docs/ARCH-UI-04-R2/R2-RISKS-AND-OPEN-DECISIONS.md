@@ -75,6 +75,10 @@ OD-13 soldée de fait (R2-D puis R2-E). Restent ouvertes : OD-03, OD-07, OD-08, 
 Mise à jour du 2026-11-30 (ouverture de R2-F) : OD-19 tranchée par le propriétaire (« Un seul bloc ») ; OD-14 soldée
 (DV-01 consigné dans les deux contrats d'origine). Restent ouvertes : OD-03, OD-07, OD-08, OD-09, OD-12, OD-15, OD-16.
 
+Mise à jour du 2026-12-01 (ouverture de R2-G) : OD-07 tranchée par le propriétaire (OFF et REACTIVE ; REACTIVE au
+premier lancement ; préférence de l'ordinateur, hors preset ; `G-REACTIVE-FLOW/README.md`). Restent ouvertes : OD-03,
+OD-08, OD-09, OD-12, OD-15, OD-16.
+
 ## 2 ter. Points tranchés par les arbitrages LAB (R2-B1-R1)
 
 | Point soumis en B1 | Arbitrage | Effet |
