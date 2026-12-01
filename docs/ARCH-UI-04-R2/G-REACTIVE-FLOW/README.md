@@ -594,3 +594,20 @@ disparu ; (3) revue courte des réserves de R2-F et de R2-G (NN-25, NN-10, ENG-2
 pour la mémoire, DB2-14, EC-35) ; (4) rapport de clôture soumis au propriétaire (case à cocher). Mises à jour
 enregistrées avant la campagne finale : la première décision sur ENG-2 avait remplacé la mention « hors réserve ENG-2 »,
 la seconde la rétablit.
+
+### G-04 (1) — AddressSanitizer d'un seul tenant (Linux, compilation locale `RelWithDebInfo`, code `04b5123`)
+
+Suite complète du wrapper d'un seul tenant, options du lot R2-F (`detect_leaks=0`, `alloc_dealloc_mismatch=0`,
+`quarantine_size_mb=64`, `allocator_release_to_os_interval_ms=500`) : **259 critères, barrière PASS (seul AUT-02,
+connu), 0 erreur mémoire** (aucun rapport AddressSanitizer). Critère tenu. La même suite sur le code de G-03c
+(`9a36a19`, image comprise) avait aussi donné 0 erreur (260 critères).
+
+Run macOS 96 (code `04b5123`) : les trois workflows ont d'abord été annulés sans exécuter une seule étape (aucune machine
+macOS attribuée en 15 minutes ; infrastructure, pas le code, comme en R2-F) ; relancés tels quels (run 96.2).
+
+### Run 96.2 (macOS, code `04b5123`, image retirée) — barrière et lecture de GC-01
+
+Barrière macOS **PASS** (259 critères, seul AUT-02 connu). Campagne GC-01 du run lue (`gc01-campagne.txt`, deux
+alternances) : GS-01 sans dépassement reproductible (ENG-2 ×1,62 à 75 %, ×1,45 à 100 %, non concluants ; ×1,16 à 150 %,
+dans le seuil) ; GS-06 PASS (5 séries dans le seuil, 1080 × 700 ×0,92) ; **GS-05 ×1,22, dans le seuil** : la régression
+de G-03c (×1,73) a disparu avec l'image, la mémoire de l'éditeur est même un peu plus basse qu'au run 94 (×1,26).
