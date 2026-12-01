@@ -410,3 +410,18 @@ Points déclarés :
 4. Les lueurs sont dessinées par-dessus l'image de la structure, rognées hors des blocs (même ordre visuel qu'en G-02).
 5. **Méthode** : le commit de G-03a a été poussé alors que la CI du commit de protocole tournait encore (règle « pousser
    seulement CI au repos » non respectée) ; aucune preuve n'en a souffert (le run du protocole ne publie pas de preuves).
+
+### G-03b — résultats macOS (CI, run 93, `8349838`) et lecture de GC-01
+
+Barrière PASS (259 critères, seul AUT-02, connu). **RG-FLOW PASS**. **RG-COST-P PASS** (verdict sous macOS) : un
+rafraîchissement au jeu coûte, en médiane à l'échelle 2, **0,20 ms (856 px), 0,32 ms (1156 px) et 0,31 ms (676 px)**,
+maximum 1,21 ms, pour le seuil de 2 ms ; à l'échelle 1 : 0,15 à 0,24 ms ; dessin complet (structure refaite, au
+changement seulement) 3,4 à 3,6 ms à l'échelle 1, 7,5 à 16,6 ms à l'échelle 2 (`g03-pt04-production.csv`). TEL-INV,
+TEL-CD et SD-LAY PASS. Le flux de production est donc environ 30 fois moins coûteux au jeu que le redessin complet
+mesuré en G-02 (7,5 à 13,7 ms).
+
+GC-01 du run 93 : aucun dépassement reproductible (GS-01 NON CONCLUANT : ENG-2 à 100 % ×2,01, garanti ×1,50, dispersion
+0,43). Plusieurs pages sans code nouveau sont plus lentes que dans le run 92 (PERFORMANCE ×1,20, SOUND DESIGN ENGINES
+×1,32), comme SOUND DESIGN MODULATION (×1,47, garanti ×1,36), qui ne dessine pas le flux : variabilité de la machine
+virtuelle pendant ce run, à vérifier par la campagne finale de G-04 (cinq alternances). GS-05 (mémoire de l'éditeur,
+information) ×1,26.
