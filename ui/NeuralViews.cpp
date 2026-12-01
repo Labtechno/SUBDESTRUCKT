@@ -50,23 +50,78 @@ void NeuralView::setMount(const sbd::r2::HudMount& m) {
   repaint();
 }
 
-void NeuralView::resized() { area_ = mountContent(getLocalBounds(), mount_).reduced(10.0f, 6.0f); }
+void NeuralView::resized() {
+  area_ = mountContent(getLocalBounds(), mount_).reduced(10.0f, 6.0f);
+  ++gen_;  // G-03c : taille ou monture changée, image à refaire
+}
 
 void NeuralView::setScene(net::Scene s) {
   scene_ = std::move(s);
+  ++gen_;  // G-03c : scène nouvelle (dessinée directement ; image faite si elle est redessinée sans changement)
   ++requests_;
   repaint();
 }
 
-void NeuralView::paint(juce::Graphics& g) {
-  const auto t0 = juce::Time::getHighResolutionTicks();
+void NeuralView::setImageCache(bool on) {
+  cacheOn_ = on;
+  if (!on) releaseMountCache();
+}
+
+void NeuralView::releaseMountCache() {
+  img_ = {};
+  imgKey_ = {};
+}
+
+void NeuralView::visibilityChanged() {
+  if (!isVisible()) releaseMountCache();  // G-03c : vue masquée (TABLE), image rendue
+}
+
+void NeuralView::paintDirect(juce::Graphics& g) {
   sbd::r2::paintHudMount(g, getLocalBounds(), mount_);
   net::paintScene(g, scene_);
   if (hasKeyboardFocus(false)) {
     g.setColour(tok::focus.withAlpha(0.7f));
     g.drawRoundedRectangle(area_.expanded(4.0f), tok::radiusSmall, 1.2f);
   }
-  // NN-25 (réserve acceptée) : coût réel de ce dessin, affiché par DIAGNOSTICS
+}
+
+// G-03c : zone de l'image. Intérieur du verre (cadre plat : verre opaque, encadrement de 2,1 px, coins de 5 px) réduit de 3
+// et 8 px ; ses bords sont posés sur des pixels physiques entiers (origine de la vue lue par rapport à la fenêtre, transformations
+// comprises : zoom de l'éditeur). Faux : dessin direct.
+bool NeuralView::planImage(juce::Graphics& g, ImagePlan& plan) const {
+  if (!cacheOn_ || !mount_.flat) return false;
+  const float s = g.getInternalContext().getPhysicalPixelScaleFactor();
+  if (!(s > 0.2f && s < 8.0f)) return false;
+  const auto in = getLocalBounds().reduced(3, 8);
+  if (in.getWidth() < 16 || in.getHeight() < 16) return false;
+  auto* top = getTopLevelComponent();
+  if (top == nullptr) return false;
+  const auto o = top->getLocalPoint(this, juce::Point<float>());
+  const auto ux = top->getLocalPoint(this, juce::Point<float>(1.0f, 0.0f)) - o;
+  const auto uy = top->getLocalPoint(this, juce::Point<float>(0.0f, 1.0f)) - o;
+  if (!(ux.x > 0.0f) || std::abs(ux.y) > 1.0e-4f || std::abs(uy.x) > 1.0e-4f || std::abs(ux.x - uy.y) > 1.0e-4f * ux.x) return false;
+  const float base = s / ux.x;  // échelle du périphérique (écran Retina : 2), zoom de l'éditeur retiré
+  plan.scale = s;
+  plan.origin = {o.x * base, o.y * base};
+  const auto devLo = [](float v) { return static_cast<int>(std::ceil(v - 1.0e-3f)); };
+  const auto devHi = [](float v) { return static_cast<int>(std::floor(v + 1.0e-3f)); };
+  const int x0 = devLo(plan.origin.x + s * static_cast<float>(in.getX())), y0 = devLo(plan.origin.y + s * static_cast<float>(in.getY()));
+  const int x1 = devHi(plan.origin.x + s * static_cast<float>(in.getRight())), y1 = devHi(plan.origin.y + s * static_cast<float>(in.getBottom()));
+  if (x1 - x0 < 8 || y1 - y0 < 8) return false;
+  plan.device = {x0, y0, x1 - x0, y1 - y0};
+  const auto locLo = [&](int d, float org) { return static_cast<int>(std::ceil((static_cast<float>(d) - org) / s - 1.0e-3f)); };
+  const auto locHi = [&](int d, float org) { return static_cast<int>(std::floor((static_cast<float>(d) - org) / s + 1.0e-3f)); };
+  const int ix0 = locLo(x0, plan.origin.x), iy0 = locLo(y0, plan.origin.y), ix1 = locHi(x1, plan.origin.x), iy1 = locHi(y1, plan.origin.y);
+  plan.inner = {ix0, iy0, std::max(0, ix1 - ix0), std::max(0, iy1 - iy0)};
+  if (x0 < 0 || y0 < 0 || plan.inner.isEmpty()) return false;  // vue hors de la fenêtre (défilement) : dessin direct
+  plan.canvasH = std::max(plan.device.getBottom(), juce::roundToInt(static_cast<float>(top->getHeight()) * base));
+  plan.key = {gen_, hasKeyboardFocus(false), s, plan.origin.x, plan.origin.y, plan.device, plan.canvasH};
+  return true;
+}
+
+// NN-25 (réserve acceptée) : coût réel du dessin du réseau, affiché par DIAGNOSTICS. G-03c : les dessins posés depuis
+// l'image (scène inchangée) ne sont pas comptés ; le dessin direct et celui qui fait l'image le sont.
+void NeuralView::record(juce::Graphics& g, std::int64_t t0) {
   const double ms = juce::Time::highResolutionTicksToSeconds(juce::Time::getHighResolutionTicks() - t0) * 1000.0;
   auto& st = tool_.context().netPaint[static_cast<size_t>(tool_.toolIndex())];
   st.lastMs = ms;
@@ -74,7 +129,59 @@ void NeuralView::paint(juce::Graphics& g) {
   st.maxMs = std::max(st.maxMs, ms);
   ++st.frames;
   st.scale = g.getInternalContext().getPhysicalPixelScaleFactor();
+}
+
+void NeuralView::paint(juce::Graphics& g) {
+  const auto t0 = juce::Time::getHighResolutionTicks();
   ++paints_;
+  ImagePlan plan;
+  if (!planImage(g, plan)) {
+    lastKey_ = {};
+    paintDirect(g);
+    record(g, t0);
+    return;
+  }
+  const bool held = img_.isValid() && plan.key == imgKey_;
+  if (!held && !(plan.key == lastKey_)) {  // scène nouvelle : dessin direct
+    lastKey_ = plan.key;
+    paintDirect(g);
+    record(g, t0);
+    return;
+  }
+  if (!held) {
+    // même scène redessinée : image faite une fois, du type d'image du contexte, avec la transformation exacte du contexte
+    // (l'image commence à l'origine des pixels physiques et a la hauteur de la fenêtre ; seule la zone recopiée est dessinée
+    // et occupe la mémoire) : mêmes coordonnées physiques, rendu identique au dessin direct
+    const auto type = g.getInternalContext().getPreferredImageTypeForTemporaryImages();
+    const int cw = plan.device.getRight(), ch = plan.canvasH;
+    if (!img_.isValid() || img_.getWidth() != cw || img_.getHeight() != ch) img_ = juce::Image(juce::Image::ARGB, cw, ch, true, *type);
+    {
+      juce::Graphics ig(img_);
+      ig.reduceClipRegion(plan.device);
+      ig.addTransform(juce::AffineTransform::scale(plan.scale).translated(plan.origin.x, plan.origin.y));
+      paintDirect(ig);  // le verre opaque recouvre toute la zone recopiée
+    }
+    imgKey_ = plan.key;
+    ++builds_;
+  }
+  // bord dessiné directement (encadrement et coins sur le fond), puis intérieur recopié depuis l'image, sans mélange (verre
+  // opaque), posé sur des pixels physiques entiers
+  {
+    juce::Graphics::ScopedSaveState save(g);
+    g.excludeClipRegion(plan.inner);
+    sbd::r2::paintHudMountFrame(g, getLocalBounds(), mount_);
+  }
+  {
+    juce::Graphics::ScopedSaveState save(g);
+    g.setOpacity(1.0f);
+    g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
+    g.setImageBlendMode(juce::BlendMode::source);
+    g.drawImageTransformed(img_.getClippedImage(plan.device), juce::AffineTransform::scale(1.0f / plan.scale)
+                                                                  .translated((static_cast<float>(plan.device.getX()) - plan.origin.x) / plan.scale,
+                                                                              (static_cast<float>(plan.device.getY()) - plan.origin.y) / plan.scale));
+  }
+  if (held) ++blits_;
+  else record(g, t0);
 }
 
 void NeuralView::mouseMove(const juce::MouseEvent& e) { tool_.hostSetHover(net::hitNode(scene_, e.position) >= 0 ? -1 : net::hitLink(scene_, e.position, 6.0f)); }

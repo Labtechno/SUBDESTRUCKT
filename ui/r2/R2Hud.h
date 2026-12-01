@@ -128,6 +128,8 @@ struct HudMount {
 };
 // monture complète (en-tête, rails, pied SRC) ; renvoie la zone de contenu (mêmes marges que les variantes du peintre)
 juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m, HudMountCache* mount = nullptr);
+// R2-G (G-03c) : cadre seul de la monture (verre et encadrement), premières opérations de paintHudMount, sans en-tête ni pied
+void paintHudMountFrame(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m);
 // monture à géométrie conservée, pour les éditeurs et afficheurs existants : verre et encadrement, titre et nature dans la
 // bande d'en-tête de 14 px du contenu 0.4.1, source alignée à droite ; aucune zone de contenu réduite
 // R2-D (D-07, EC-42) : même image gardée que paintHudMount (cadre plat : toujours peint directement)

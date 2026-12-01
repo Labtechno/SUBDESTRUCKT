@@ -476,6 +476,43 @@ Précisions de G-03c (enregistrées avant mesure, aucun seuil changé) :
   dessin direct et celui qui fait l'image le sont) ; les relevés non jugés (d) de FA-PAINT, FB-PAINT et FC-PAINT sont pris
   image désactivée, pour rester le coût du dessin du réseau.
 
+### G-03c — implémentation et résultats Linux (compilation locale)
+
+Production (`ui/NeuralViews`) : la vue NEURAL dessine directement toute scène nouvelle ; au deuxième dessin d'une même
+scène (même génération de scène, de monture et de taille, même focus, même échelle et même origine physique), elle fait
+l'image puis la pose ; ensuite elle la pose seulement. Le bord (encadrement et coins) est toujours dessiné directement,
+l'intérieur du verre est recopié sans mélange. L'image est rendue en TABLE, à l'outil suivant (ENGINEERING), à l'espace
+suivant et éditeur masqué. Cadre seul de la monture : `paintHudMountFrame` (`ui/r2/R2Hud`), mêmes opérations qu'avant
+dans `paintHudMount`. Aucun changement de `source/` ni de `plugin/`.
+
+Écarts et constats déclarés :
+
+- **Identité et ancrage de l'image** (constat de mise au point, avant le run de verdict) : le moteur de rendu logiciel de
+  JUCE ne donne pas exactement les mêmes pixels quand on décale un dessin d'un nombre entier de pixels (sonde locale non
+  commitée : la même vue dessinée décalée de 200 px diffère sur 21 à 43 pixels, écart de 11 à 13 niveaux au plus). Une
+  première version, qui dessinait l'image à l'origine de la zone recopiée, différait du dessin direct sur 8 à 83 pixels
+  par vue et par échelle. Correction : l'image commence à l'origine des pixels physiques et a la hauteur de la fenêtre, et
+  elle est dessinée avec la transformation exacte du contexte (mêmes coordonnées physiques que le dessin direct, y compris
+  pour le retournement vertical de CoreGraphics) ; seule la zone recopiée est dessinée.
+- **Échelle 1,5** : le texte du protocole disait « échelle entière seulement » ; les précisions enregistrées avant mesure
+  étendent l'image au zoom 75 % sur écran Retina (échelle 1,5), posée sur des pixels entiers. Mesuré : identique au
+  dessin direct sous Linux (0 pixel différent, 3 images faites et 3 posées).
+- **Mémoire** : zone recopiée de 1 616 × 1 368 px à l'échelle 2 pour la matrice (8,4 Mo) ; image allouée de 1 638 ×
+  1 800 px (11,2 Mo d'adresses, dont seules les lignes de la zone sont écrites). Sous macOS, JUCE fait une copie de l'image
+  pour CoreGraphics au premier dessin posé (environ 11 Mo de plus), le temps que la vue reste affichée. Lecture de GS-05 à
+  la campagne finale (G-04), réserve mémoire comprise.
+- **Mise au point** : une sonde locale et un filtre temporaire (exécuter RG-ENG2 seul) ont servi à la mise au point ; ni
+  l'un ni l'autre n'est commité.
+
+Résultats (Linux, rendu logiciel) : **barrière PASS** (260 critères, seul échec AUT-02, connu) ; **RG-ENG2 PASS** pour
+les clauses jugées sous Linux : identité, 18 comparaisons (FM, CROSS et MODULATION, échelles 1 et 2, premier rendu, rendu
+qui fait l'image et rendu posé) et **0 pixel différent** ; scène changée à chaque rafraîchissement : aucune image faite ;
+masquage : image rendue en TABLE, à l'outil suivant et à l'espace suivant, jamais plus d'une image parmi les trois vues.
+Temps (information, machine bruitée ; la copie du moteur logiciel se fait pixel par pixel, environ 2 ms pour la zone) :
+rendu complet d'ENG-2 à l'échelle 2, rapport avec / sans image de 0,69 à 0,96 sur trois exécutions ; scène changée à
+chaque rafraîchissement, 0,995 à 1,012 ; dessin qui fait l'image, 1,26 à 1,39 fois le dessin direct. FA-PAINT, FB-PAINT,
+FC-PAINT, MOUNT-TAB et MOUNT-REL PASS. Vérification clang : 0 erreur. Le verdict des temps est celui de macOS (CI).
+
 ## G-04 — recette, AddressSanitizer, campagne GC-01 finale, revue des réserves, clôture (protocole enregistré avant mesure)
 
 | ID | Exigence | Preuve (critères déjà enregistrés) | Verdict attendu |

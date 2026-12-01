@@ -748,11 +748,16 @@ void r1Rows(juce::Graphics& g, const HudView& hv, const HudRowsLayout& rl) {
   }
 }
 
+void paintHudMountFrame(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m) {
+  const auto r = local.toFloat().reduced(1.0f);
+  if (m.flat) draw::hudFrameFlat(g, r);
+  else draw::hudFrame(g, r, domainColour(m.domain), m.primary);
+}
+
 juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m, HudMountCache* mount) {
   const auto draw = [&](juce::Graphics& gg) {
     auto r = local.toFloat().reduced(1.0f);
-    if (m.flat) draw::hudFrameFlat(gg, r);
-    else draw::hudFrame(gg, r, domainColour(m.domain), m.primary);
+    paintHudMountFrame(gg, local, m);  // G-03c : mêmes opérations que le cadre posé seul autour de l'image de la vue NEURAL
     std::vector<Chip> chips;
     for (auto n : m.natures) chips.push_back(chipOf(n, m.domain));
     return mountChrome(gg, r.reduced(4.0f).reduced(11.0f, 8.0f), m.domain, m.title, m.source, chips, m.demo);

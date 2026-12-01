@@ -820,9 +820,11 @@ void testR2F03a() {
     rig.size(1440, 900, true);
     t = rig.openFm(0);
   }
-  // (d) coût de la vue de production, x1 et x2, avec et sans focus (relevé, non jugé)
+  // (d) coût de la vue de production, x1 et x2, avec et sans focus (relevé, non jugé). G-03c : image gardée désactivée pendant
+  // le relevé, pour rester le coût du dessin du réseau (NN-25)
   juce::String cost, csv = "etat,focus,echelle,mediane_ms,max_ms\n";
   auto measure = [&](const char* state) {
+    t->neural().setImageCache(false);
     for (const bool focus : {false, true}) {
       if (focus) t->selectSlot(op2op1);
       else t->clearSelection();
@@ -840,6 +842,7 @@ void testR2F03a() {
       }
     }
     t->clearSelection();
+    t->neural().setImageCache(true);
   };
   measure("S55p");
   const auto diagLive = diagRow(*rig.m, "Network view");
@@ -854,6 +857,7 @@ void testR2F03a() {
         r0.m->refreshNow();
         savePng(outDir.getChildFile("f03a-fm-neural-s0-available-1440x900.png"), r0.m->createComponentSnapshot(r0.m->getLocalBounds(), true, 1.0f));
       }
+      t0->neural().setImageCache(false);  // G-03c : relevé du dessin du réseau (NN-25)
       for (const float scale : {1.0f, 2.0f}) {
         std::vector<double> ms;
         for (int k = 0; k < 15; ++k) {
@@ -1534,6 +1538,7 @@ void testR2F03b() {
     }
   }
   juce::String cost, csv = "etat,focus,echelle,mediane_ms,max_ms\n";
+  t->neural().setImageCache(false);  // G-03c : relevé du dessin du réseau (NN-25), sans l'image gardée
   for (const bool focus : {false, true}) {
     if (focus) t->selectSlot(crossSlot(kNodeOP2, kPortWtX));
     else t->clearSelection();
@@ -1551,6 +1556,7 @@ void testR2F03b() {
     }
   }
   t->clearSelection();
+  t->neural().setImageCache(true);
   if (shots) outDir.getChildFile("f03b-cost.csv").replaceWithText(csv);
   const bool aOk = diagCross.contains("CROSS NEURAL: last ");
   tk::result("FB-PAINT", aOk && restR == 0 && restQ == 0 && restP == 0 && moves > 0 && changed >= moves && req == changed && reqNo == 0,
@@ -2102,6 +2108,7 @@ void testR2F03c() {
     t = matrixTool(rig, 0);
   }
   juce::String cost, csv = "etat,focus,echelle,mediane_ms,max_ms\n";
+  t->neuralView().setImageCache(false);  // G-03c : relevé du dessin du réseau (NN-25), sans l'image gardée
   for (const bool focus : {false, true}) {
     if (focus) {
       t->host().hostFocusNode(srcA);
@@ -2123,6 +2130,7 @@ void testR2F03c() {
     }
   }
   t->host().hostClearSelection();
+  t->neuralView().setImageCache(true);
   if (shots) outDir.getChildFile("f03c-cost.csv").replaceWithText(csv);
   tk::result("FC-PAINT", diagMod.contains("MODULATION NEURAL: last ") && restR == 0 && restQ == 0 && restP == 0 && changed > 0 && req == changed && reqNo == 0,
              "(a) DIAGNOSTICS \"%s\" ; (b) repos : %d reconstruction, %d demande, %d dessin ; (c) sources publiees en mouvement : donnees changees %d ticks sur 30, repeint demande %d, sans changement %d ; (d) releve non juge : %s",
