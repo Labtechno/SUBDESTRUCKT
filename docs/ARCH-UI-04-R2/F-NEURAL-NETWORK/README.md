@@ -27,6 +27,7 @@ méthode déclarées ; **campagne GC-01 lue à chaque run macOS** (leçon de R2-
 | 2026-12-01 (F-03c, captures macOS des runs 84 et 86) | Vue NEURAL de MODULATION en production | **« Oui, je valide »** |
 | 2026-12-01 (F-03c, capture macOS du run 84) | TABLE de MODULATION (en-têtes, colonne LOCK, profondeur au clavier) | **« Oui, je valide »** |
 | 2026-12-01 (F-03c, réserve NN-10 de la matrice) | Destination nouvelle en fin de son groupe : les lignes du dessous descendent d'un cran (24 liens visibles ou moins, tiroir d'une source reliée à plusieurs groupes) ; les retraits ne déplacent rien ; l'ajout se fait dans TABLE ou l'Inspector | **« Garder tel quel »** : réserve acceptée, rien à refaire |
+| 2026-12-01 (F-03d-0, captures macOS du run 88) | Activité en direct de la matrice : remplissage et halo des sources, anneau Effective des destinations modulées, familles repliées | **« Oui, je valide »** |
 
 Conséquence de « un seul bloc » : les trois réseaux sont maquettés ensemble (F-02) et clos ensemble. Les étapes
 internes gardent leurs critères et leurs validations sur captures ; la matrice à 64 liens, risque principal du lot
@@ -1091,3 +1092,41 @@ NN-25 (2 ms par image, réserve acceptée : à lire sur le Mac du propriétaire,
 la recette physique), DB2-14, GS-05, ENG-2, GS-06 1080 × 700, NN-10 de la matrice (acceptée). Rapport de clôture
 `R2-F-CLOSURE-REPORT.md` (même plan que celui de R2-E), suivi mis à jour ; clôture soumise au propriétaire (cases à
 cocher).
+
+### F-03d — résultats Linux (`b012bd4`, compilation locale) et macOS (CI, run 88, `c6214e5`)
+
+Protocole `b172059`. Barrière PASS sous Linux et sous macOS : 250 critères (244 + six FD-*), seul AUT-02 (connu) en
+échec ; ARCH-G4 et R2-B1 verts sur `c6214e5` ; INV-01 vérifié ; comparatif du laboratoire compilé ; `git diff d2d08ac
+-- source/` vide, `plugin/` inchangé. Mêmes constats sous Linux et sous macOS :
+
+| ID | Résultat | Mesure |
+|---|---|---|
+| FD-ACT | PASS | (a) sans donnée publiée : 0 nœud actif ; (b) 990 lectures de sources, 0 écart, LFO1 : 27 valeurs distinctes ; (c) profondeurs changées : activités identiques ; (d) tiroir de LFO1 : 2 destinations, 2 anneaux, 0 écart ; 7 familles repliées, 0 écart ; (e) repos : 0 reconstruction ; (f) valeurs du peintre = données de la scène |
+| FD-STATES-FM | PASS | 5 états : libre, active à 0, positive, retard D (T2), transition (fondu 0,25 observé, statut « FADE ») ; 5 styles distincts |
+| FD-STATES-MOD | PASS | Positive (trait plein, losange plein), négative Free INV (tirets longs, pointe creuse, losange creux, « INV », signe en TABLE), active à 0 (trait fin à 30 %), inactive (pointillé, « disabled » en STATUS et dans la carte) ; 4 styles distincts |
+| FD-FILTER | PASS | FM : ALL 16, ACTIVE 12, INACTIVE 4, D (T2) 8, « op2 » 7 ; CROSS : 39, 35, 4, 32, 8 ; mêmes emplacements en NEURAL et en TABLE ; aucune écriture |
+| FD-REACH-MOD | PASS | « disabled » et « audio rate not supported by the destination » : 2 / 2 atteints au clavier, raison dans la carte et dans STATUS, rangée et profondeur focalisables ; ON réactive par transaction, Undo rend l'état |
+| FD-CREATE-MOD | PASS | Double-clic et Entrée sur source, domaine, faisceau, destination, lien, vide, famille : aucun lien créé, état inchangé ; sélecteur d'ajout : 486 destinations, toutes modulables ; ajout et Undo par la transaction de la matrice |
+
+Constats déclarés :
+
+- **Première mesure de FD-FILTER (Linux)** : le test ne lisait pas les liaisons de CROSS regroupées en faisceaux (S55p
+  dépasse 24 liaisons visibles) ; il les lit dépliées au focus de chaque nœud et compte les liaisons visibles (défaut
+  de l'instrument, critère inchangé).
+- **Marques d'origine et INV dans la fonction de style** : scène d'essai de la matrice (Centered, Free, INV, lien
+  désactivé, négatif, profondeur nulle), sans donnée publiée, dessinée avant et après : images identiques pixel à pixel.
+- **Rendu de l'activité** : amendement de forme déclaré (remplissage des sources, anneau dans la case), puis validé par
+  le propriétaire sur les captures macOS du run 88 (« Oui, je valide »).
+
+Relevé FC-PAINT (d) au run 88 (information) : S64 regroupé 7,43 / 14,63 ms (× 1 / × 2), tiroir ouvert 11,16 / 17,35 ms ;
+dernier dessin lu dans DIAGNOSTICS 3,21 ms (NN-25 reste une réserve acceptée).
+
+GC-01 des runs 87 (`2bdf4b9`) et 88 (`c6214e5`) : GS-01 et GS-06 NON CONCLUANT, aucun dépassement reproductible. ENG-2
+(MODULATION) : rapport des médianes 1,88 et 1,58 (run 87, 75 % et 100 %), 1,65 et 1,76 (run 88), garanti au plus 1,41.
+GS-06 1080 × 700 : 1,34 puis 1,70 (garanti 1,16 puis 1,39) ; 2560 × 1440 : 1,37 au run 88. GS-05 : 1,24 au run 87,
+1,17 (dans le seuil) au run 88. **Lecture de la cause d'ENG-2** (mesure locale sous Linux, instrumentation non versée,
+éditeur entier à l'échelle 2, S0) : avec MODULATION en NEURAL l'éditeur coûte 9,4 à 12,6 ms contre 6,0 à 8,1 ms en TABLE
+(l'ancienne liste) ; la vue NEURAL seule 3,2 à 3,5 ms, dont la scène 1,4 à 1,6 ms (texte 0,7 ms, activité 0,1 ms) et le
+fond de la monture de grande taille ; la carte de focus 0,7 à 1,0 ms. Le surcoût vient surtout du remplissage de deux
+grands panneaux là où l'ancienne liste était presque vide, pas d'un calcul. La campagne finale à cinq alternances
+tranche (règle du protocole).
