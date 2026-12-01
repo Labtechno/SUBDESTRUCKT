@@ -117,6 +117,24 @@ Le verrouillage du moteur (`../../V1-DSP-FINAL-LOCK.md` §2) repose sur une acce
 Décision du propriétaire (2026-12-01) : **séance d'écoute du moteur tout de suite après R2-H**, avant les corrections
 d'interface ; elle est de toute façon préalable à toute levée du verrou pour la mission moteur.
 
+**Séance d'écoute faite le 2026-12-01, de 22 h 20 à 23 h** (code `04b5123`, Reason 14, Mac Studio M4 Max) :
+
+| Point | Résultat | Qui a jugé |
+|---|---|---|
+| R-30 (fichiers A/B) | **KO, gênant** : les trois groupes (référence 48 k ; 44,1 k et 88,2 k ; 96 k) sonnent différemment. Mesure : niveau identique à 0,07 dB près, centroïde identique, mais **grave principal déplacé** : 117 Hz (référence), 129 Hz (44,1 et 88,2 k), 94 Hz (96 k), pour une note à 110 Hz. Confirme la réserve R2-02R (a) (résolution du gel S2) : **défaut moteur, prioritaire dans la mission moteur** | Propriétaire (oreille) + mesure |
+| R-30 (rechargement dans Reason à une autre fréquence) | Non fait (R-30 déjà KO) | — |
+| R-29 | **OK** : transformations Z distinctes et utilisables ; Tilt sans saut de niveau ; Shift continu, sans clic ; D2 Regenerative fait entendre la réinjection (e33 / e34) | Propriétaire (oreille) |
+| R-26 (reste) | **OK** : morceau rouvert, DRONE suspendu à l'ouverture, autorisé par PLAY, tient la note jouée, continue après STOP. Le DRONE ne joue qu'après une première note (il maintient la note jouée ; aucune note n'est enregistrée dans le morceau) | Propriétaire + écran |
+| R-04 S2 | **OK** : rechargé ARMED 1, suspendu, autorisé par PLAY, le gel rejoue | Propriétaire + écran |
+| R-04 F4 | **Non concluant** : F4 Modal et FREEZE ON reviennent après réouverture, mais aucune différence audible entre FREEZE ON et OFF dans cette configuration (entrée déjà figée par S2) ; à refaire sur un son qui bouge | Propriétaire (A/B) |
+| R-28 (reste) | **Non réalisable dans Reason** : la fenêtre d'export bloque PANIC et la sauvegarde ; couvert par les tests automatiques (TA-R06, TA-R14) | — |
+| B-03 | **Reporté** : à faire avec démonstration au clavier lors d'une prochaine séance | — |
+
+**INC-22 (nouveau, à établir)** : à deux reprises, Reason a quitté **sans proposer d'enregistrer** après des réglages
+faits dans l'éditeur de SUBDESTRUCKT (type de filtre, FREEZE) ; le réglage était perdu. Risque de perte de travail.
+Cause à établir avant correction : SUBDESTRUCKT ne signale pas la modification à Reason, ou Reason se comporte ainsi
+avec tout plugin VST3 (comparaison avec un autre plugin à faire). Fichiers de test : `~/Desktop/tests/R2H-MOTEUR-01.reason`.
+
 ## 3. Plan d'action proposé
 
 Chaque étape suit la méthode du projet : critères enregistrés avant mesure, jamais abaissés ; maquette validée sur
