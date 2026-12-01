@@ -26,8 +26,8 @@ lacunes ne sont pas comblées par simulation.
 
 | Étape | Objet | État |
 |---|---|---|
-| G-01 | État des lieux mesuré de la réactivité actuelle : ce qui se redessine quand le son joue, au repos, éditeur masqué ; coût d'un rafraîchissement (protocole ci-dessous) | En cours |
-| G-02 | Maquettes du flux réactif (le SIGNAL FLOW de SOUND DESIGN › PROCESS, aujourd'hui un texte) et périmètre exact des modes OFF / REACTIVE ; PT-04, coût de la réactivité (TEL-08) ; validation du propriétaire sur captures macOS | À faire |
+| G-01 | État des lieux mesuré de la réactivité actuelle : ce qui se redessine quand le son joue, au repos, éditeur masqué ; coût d'un rafraîchissement (protocole ci-dessous) | Fait (protocole `22ad531`, test `bd4749b` ; Linux ; macOS run 90) |
+| G-02 | Maquettes du flux réactif (le SIGNAL FLOW de SOUND DESIGN › PROCESS, aujourd'hui un texte) et périmètre exact des modes OFF / REACTIVE ; PT-04, coût de la réactivité (TEL-08) ; validation du propriétaire sur captures macOS | En cours (protocole enregistré avant mesure, ci-dessous) |
 | G-03 | Production : préférence OFF / REACTIVE (ordinateur, REACTIVE par défaut, hors preset), arrêt des animations éditeur masqué (TEL-04), flux réactif, point de prélèvement affiché (TEL-06) | À faire |
 | G-04 | Recette TEL-01 à TEL-09 et CD-04 ; AddressSanitizer d'un seul tenant ; campagne GC-01 finale ; revue courte des réserves ; clôture | À faire |
 
@@ -103,3 +103,79 @@ Constats (état « avant », pour G-02 et G-03) :
 Mises au point de l'instrument avant publication (déclarées) : un rafraîchissement compte comme invalidé s'il porte au
 moins une zone non vide (aucun appel vide n'a été relevé) ; colonnes ajoutées : aire médiane des seuls rafraîchissements
 invalidés, appels vides ; les afficheurs sans identifiant sont repérés par leur place dans l'éditeur.
+
+### G-01 — résultats macOS (CI, run 90, `bd4749b`) et lecture de GC-01
+
+Barrière PASS : 251 critères, seul AUT-02 (connu) ; RG-INV PASS (17 contextes × 3 états, `PB/runs/macos/run90-bd4749b/g01-reactivite.csv`).
+Mêmes constats que sous Linux, contexte par contexte : éditeur d'enveloppe redessiné 30 fois sur 30 au repos ; panneau
+SIGNAL FLOW 5 fois sur 30 au repos ; outil MODULATION : 30 reconstructions de scène éditeur masqué. Rendu des zones
+invalidées pendant le jeu (échelle 1, machine virtuelle) : oscilloscope et spectre 5,8 à 5,9 ms, MODULATION 4,0 ms,
+éditeur d'enveloppe 0,9 ms, DIAGNOSTICS 0,45 ms, crête de la barre seule moins de 0,1 ms.
+
+GC-01 du run 90 : aucun dépassement reproductible. GS-01 NON CONCLUANT (ENG-2 à 75 % médian ×2,04, garanti ×1,41 ; ENG-8
+×1,62 et ×1,43) ; GS-06 NON CONCLUANT (1080 × 700 ×1,30, garanti ×0,95) ; GS-05 ×1,21 (extrême ×1,30). Réserves
+inchangées depuis la clôture de R2-F.
+
+ARCH-G4 du commit de clôture de R2-F (`af17c1f`) : échec d'infrastructure, l'archive de pluginval téléchargée était
+illisible (« FAILED open or read »), avant toute validation ; même code que `e031102` (vert) ; ARCH-G4 vert sur
+`bd4749b` (pluginval passé).
+
+## G-02 — maquettes du flux réactif, périmètre du mode OFF, PT-04 (protocole enregistré avant mesure)
+
+### Objet
+
+Proposer au propriétaire, sur captures macOS, le flux du signal réactif qui remplace le texte du panneau SIGNAL FLOW de
+SOUND DESIGN › PROCESS, et le périmètre exact du mode OFF ; mesurer le coût de cette réactivité (PT-04, TEL-08). Le
+peintre de maquette (`ui/r2/R2Flow`) n'est pas branché dans l'éditeur à cette étape ; ses planches sont rendues par le
+test `testR2GMock`, à partir du modèle réel (paramètres) et de la télémétrie réellement publiée.
+
+### Forme proposée
+
+Une chaîne horizontale, deux voies jusqu'à CROSS AUDIO, une seule ensuite, dans l'ordre réel du moteur :
+VOICE → WT et FM → BALANCE → WT CHAIN et FM CHAIN (FILTER, DESTRUCT 1, DESTRUCT 2) → CROSS AUDIO → GLOBAL CHAIN
+(FILTER, DESTRUCT 1, DESTRUCT 2) → OUTPUT (OUT GAIN, LIMITER, crête). Sous la chaîne : les trois états distincts
+TRANSPORT, EXECUTION, OUTPUT (TEL-05), puis la ligne SRC (point de prélèvement, TEL-06).
+
+| Élément | Donnée (classe) | REACTIVE | OFF |
+|---|---|---|---|
+| VOICE | note et gate (T-03, A), niveau de l'enveloppe AMP (T-06, A) | voyant de gate, barre du niveau d'enveloppe ; lueur des liaisons vers WT et FM ∝ ce niveau (gain de l'enveloppe, pas niveau du signal) | libellé seul |
+| WT | positions Effective X, Y, Z (T-12, A) | trois barres | libellé seul |
+| FM | profondeur effective des routes FM (T-13, A ; maximum, classe B exacte) | barre | libellé seul |
+| BALANCE, étages des chaînes, CROSS AUDIO, OUT GAIN | paramètres (type, mode, valeur de base) ; Effective du paramètre principal s'il est modulé (T-11, A) | anneau Effective (étages modulés) ; CROSS : barre de la profondeur effective des routes CROSS (T-13) et fondu (T-15) | types, modes et valeurs de base |
+| OUTPUT | crête de sortie (T-17, A), compteurs du limiteur, de l'ELP et de l'écrêtage (T-20, variation entre deux lectures, B exacte) | barre et valeur en dBFS ; témoins LIM, ELP, CLIP allumés à l'engagement ; lueur de la dernière liaison ∝ crête | OUT GAIN, LIMITER |
+| États | transport, exécution (T-05, A), sortie SIGNAL / SILENCE (T-17) | trois lignes, comme AUTONOMOUS STATES | identiques (états logiques, mis à jour au changement) |
+
+Aucun niveau par étage, par opérateur ou par chaîne (classe D) : la ligne SRC le dit. Aucune estimation (OD-07 : pas
+d'IMMERSIVE). Sans donnée publiée : aucune couche d'activité, mention NO DATA.
+
+### Périmètre du mode OFF (proposition soumise au propriétaire)
+
+| Groupe | Contenu | OFF |
+|---|---|---|
+| 1. Flux et réseaux | flux du signal, activité des réseaux FM / CROSS (trait Effective, fondus) et de la matrice (sources, anneaux) | arrêtés |
+| 2. Repères Effective des commandes | anneaux EFF des NEXUS, marqueurs PLASMA, point Effective du XY de WAVETABLE | arrêtés (valeur de base seule) |
+| 3. Instruments de mesure | crêtes (barre, OUTPUT), oscilloscope et spectre, CPU, états STOP / SUSPENDED / SILENCE, DIAGNOSTICS | **toujours vivants** : figer une mesure pourrait masquer un signal ou un silence réel (TEL-05) |
+
+### Planches (test `testR2GMock`, critère RG-MOCK)
+
+Largeurs du panneau mesurées dans l'éditeur (1440 × 900 avec et sans Inspector, 960 × 640), hauteur proposée 124 px
+(au lieu de 64). États : (1) éditeur ouvert sans bloc audio (NO DATA) ; (2) REACTIVE, note tenue, un LFO module la
+coupure du filtre de la chaîne WT et WT X, une route CROSS active ; (3) même instant en OFF ; (4) exécution suspendue
+(SUSPENDED) ; (5) transport arrêté avec une traîne (STOPPED, SIGNAL) ; (6) silence (SILENCE). Plus un montage de la
+page PROCESS avec le panneau à sa nouvelle hauteur (maquette, déclarée comme telle).
+
+| ID | Critère (enregistré avant mesure) |
+|---|---|
+| RG-MOCK | 6 états × 3 largeurs rendus ; état (1) : aucune couche d'activité et mention NO DATA ; état (3) OFF : aucune couche d'activité et les trois états présents ; états (4), (5), (6) : les trois lignes d'état distinctes et conformes à leur seule source (TEL-05) ; chaque valeur affichée provient d'un champ publié listé dans le tableau ci-dessus (lecture par la fonction du peintre) ; libellés de 12 px logiques au moins et sans chevauchement ; ligne SRC présente ; aucune écriture dans le processeur (état identique octet pour octet) |
+
+### PT-04 — coût de la réactivité (TEL-08, critère RG-COST)
+
+Durée du dessin du panneau (monture et flux) aux trois largeurs, échelles 1 et 2, en REACTIVE (toutes les couches) et en
+OFF, 3 + 30 dessins, médiane et maximum, Linux (information) et macOS (CI) ; aire à redessiner par rafraîchissement au
+jeu (zones des seules couches qui changent). Critère RG-COST : relevé complet (TEL-08 est une étude de faisabilité,
+livrable = mesure et conclusion ; aucun seuil candidat n'a été fixé pour ce lot).
+
+### Questions au propriétaire (après les captures macOS)
+
+Direction du flux ; périmètre du mode OFF (groupes 1 et 2, ou 1 seul) ; emplacement de l'interrupteur OFF / REACTIVE
+(barre du haut, près du zoom ; ou ENGINEERING › DIAGNOSTICS).
