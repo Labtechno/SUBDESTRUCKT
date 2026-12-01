@@ -7,6 +7,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <vector>
 
@@ -31,6 +32,9 @@ struct Node {
   int group = -1;              // famille de source ou domaine de destination (matrice)
   bool linked = false;         // au moins une liaison présente
   bool dimmed = false;         // hors focus (matrice : nœuds sans lien avec le focus)
+  // F-03d-0 (NN-02) : activité publiée, jamais estimée (NN-06) ; absente sans donnée publiée
+  std::optional<float> activity;  // matrice : |valeur publiée| de la source, 0..1 (famille repliée : maximum de ses sources)
+  std::optional<float> ring;      // matrice : Effective normalisée de la destination publiée modulée, 0..1
 };
 
 struct Link {
@@ -95,6 +99,7 @@ struct MatrixData {
   ModMatrixState state;
   std::vector<ModInactive> status;                         // modRouteStatus(state)
   std::optional<std::array<float, kNumModSources>> sources;  // valeurs publiées des sources (activité des nœuds)
+  std::map<int, float> destEffective;                      // ParamId -> Effective normalisée 0..1 des destinations publiées modulées
 };
 
 struct ViewState {
@@ -153,8 +158,16 @@ std::vector<LabelBox> nodeLabels(const Scene& s);
 struct LinkLook {
   float width = 1.0f, alpha = 1.0f;
   bool dotted = false, longDash = false, hollowArrow = false, chevron = false, badgeD = false;
+  int origin = 0;    // matrice (spec §2, polarités) : 1 losange plein (Centered), 2 losange creux (Free) ; 0 sans marque
+  bool inv = false;  // matrice : marque « INV »
 };
 LinkLook linkLook(const Link& l);
+// Activité d'un nœud telle que le peintre la dessine (F-03d-0, NN-02) : barre de niveau et halo du port (sources et
+// familles, 0..1), anneau Effective (destinations, fraction de l'arc de 270°) ; -1 : rien de dessiné.
+struct NodeLook {
+  float bar = -1.0f, halo = -1.0f, ring = -1.0f;
+};
+NodeLook nodeLook(const Node& n);
 bool linkDrawn(const Scene& s, const Link& l);                       // liaison dessinée (fantômes : SHOW AVAILABLE, focus, sélection)
 int selectedLink(const Scene& s);                                     // indice de la liaison sélectionnée (-1 : aucune)
 float linkOpacity(const Scene& s, int index);                         // facteur d'estompage appliqué (NN-12) : 1 ou s.fade

@@ -186,6 +186,10 @@ class MatrixToolApi {
   virtual juce::Button* rowLock(std::uint32_t id) = 0;
   virtual juce::Button* rowRemove(std::uint32_t id) = 0;
   virtual juce::String rowStatus(std::uint32_t id) const = 0;
+  virtual juce::Button* rowOn(std::uint32_t id) = 0;  // bascule « actif » de la rangée (F-03d, NN-27)
+  virtual juce::ComboBox& addSourceSelector() = 0;    // sélecteur d'ajout existant de TABLE (F-03d, NN-03)
+  virtual juce::ComboBox& addDestSelector() = 0;
+  virtual juce::Button& addKey() = 0;
   virtual bool rowSelected(std::uint32_t id) const = 0;
   virtual TabStrip& viewTabs() = 0;
   virtual TabStrip& stateFilterTabs() = 0;

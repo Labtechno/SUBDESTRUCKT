@@ -237,6 +237,7 @@ class ModRow : public juce::Component {
   std::function<void(std::uint32_t)> onSelect;
   KeySlider& depthSlider() { return depth_; }
   juce::ToggleButton& lockButton() { return lock_; }
+  juce::ToggleButton& onButton() { return on_; }  // bascule « actif » du lien (F-03d, NN-27)
   ActionCell& removeKey() { return remove_; }
   juce::String statusText() const { return status_.getText(); }
 
@@ -386,6 +387,10 @@ class ModMatrixPage : public juce::Component {
   const std::vector<std::unique_ptr<ModRow>>& rows() const { return rows_; }
   juce::TextEditor& filterField() { return filter_; }
   void focusAdd() { src_.grabKeyboardFocus(); }
+  // sélecteur d'ajout existant (F-03d, NN-03) : source, destination modulable, touche d'ajout
+  juce::ComboBox& sourceSelector() { return src_; }
+  juce::ComboBox& destSelector() { return dst_; }
+  ActionCell& addKey() { return add_; }
   void layoutRows() {
     const int w = std::max(560, vp_.getWidth() - 12);  // R2-E (E-03) : la liste suit la largeur (deux lignes par lien sous 1 000 px)
     const int h = w < 1000 ? 60 : 30;
@@ -670,6 +675,10 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
   juce::Button* rowLock(std::uint32_t id) override { return page_.rowFor(id) != nullptr ? &page_.rowFor(id)->lockButton() : nullptr; }
   juce::Button* rowRemove(std::uint32_t id) override { return page_.rowFor(id) != nullptr ? &page_.rowFor(id)->removeKey() : nullptr; }
   juce::String rowStatus(std::uint32_t id) const override { return page_.rowFor(id) != nullptr ? page_.rowFor(id)->statusText() : juce::String(); }
+  juce::Button* rowOn(std::uint32_t id) override { return page_.rowFor(id) != nullptr ? &page_.rowFor(id)->onButton() : nullptr; }
+  juce::ComboBox& addSourceSelector() override { return page_.sourceSelector(); }
+  juce::ComboBox& addDestSelector() override { return page_.destSelector(); }
+  juce::Button& addKey() override { return page_.addKey(); }
   bool rowSelected(std::uint32_t id) const override { return page_.rowFor(id) != nullptr && page_.rowFor(id)->selected(); }
   TabStrip& viewTabs() override { return viewTabs_; }
   TabStrip& stateFilterTabs() override { return stateTabs_; }
@@ -825,6 +834,17 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
       if (r.id == id) return &r;
     return nullptr;
   }
+  // Effective publiée d'une destination modulée, normalisée comme l'anneau des commandes (paramètre hôte) ; -1 sinon
+  float effectiveNorm(ParamId id) const {
+    const auto i = static_cast<size_t>(idx(id));
+    auto& t = ctx_.proc.telemetry();
+    if (t.modulated[i].load(std::memory_order_relaxed) == 0) return -1.0f;
+    const auto& ps = ctx_.proc.getParameters();
+    auto* p = static_cast<int>(i) < ps.size() ? dynamic_cast<juce::RangedAudioParameter*>(ps[static_cast<int>(i)]) : nullptr;
+    if (p == nullptr) return -1.0f;
+    const float e = t.effective[i].load(std::memory_order_relaxed);
+    return std::isfinite(e) ? juce::jlimit(0.0f, 1.0f, p->convertTo0to1(e)) : -1.0f;
+  }
   void focusOnSource() {
     if (const auto* r = find(id_)) {
       focusKey_ = static_cast<int>(r->source);
@@ -848,8 +868,13 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
     }
     const bool pub = ctx_.watch.published();
     sig.push_back(pub ? 1 : 0);
-    if (pub)
+    if (pub) {
       for (int s = 0; s < kNumModSources; ++s) sig.push_back(std::llround(ctx_.proc.telemetry().sources[static_cast<size_t>(s)].load() * 100.0f));
+      for (const auto& r : m.routes) {  // F-03d-0 (NN-02) : anneau Effective des destinations publiées modulées, au centième
+        const float e = effectiveNorm(r.dest);
+        sig.push_back(e < 0.0f ? -1 : std::llround(e * 100.0f));
+      }
+    }
     if (stateFilter_ == 3 && pub)
       for (const auto& r : m.routes) sig.push_back(ctx_.proc.telemetry().modulated[static_cast<size_t>(idx(r.dest))].load());
     if (!force && sig == signature_) return;
@@ -874,6 +899,8 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
       std::array<float, kNumModSources> v{};
       for (int s = 0; s < kNumModSources; ++s) v[static_cast<size_t>(s)] = ctx_.proc.telemetry().sources[static_cast<size_t>(s)].load();
       d.sources = v;
+      for (const auto& r : state_.routes)  // F-03d-0 (NN-02) : destinations publiées modulées seulement
+        if (const float e = effectiveNorm(r.dest); e >= 0.0f) d.destEffective[idx(r.dest)] = e;
     }
     sbd::r2::net::ViewState v;
     v.focusKey = focusKey_;

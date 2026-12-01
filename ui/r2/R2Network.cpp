@@ -130,7 +130,7 @@ LabelGeom labelOf(const Node& n) {
     case Node::Shape::Source:
     case Node::Shape::Family: return {n.box.reduced(8.0f, 0.0f).withTrimmedRight(6.0f), 12.0f, false, juce::Justification::centredLeft};
     case Node::Shape::Domain: return {n.box.reduced(12.0f, 0.0f).withTrimmedRight(4.0f), 12.5f, true, juce::Justification::centredLeft};
-    case Node::Shape::Destination: return {n.box.withTrimmedLeft(12.0f).withTrimmedRight(52.0f), 12.0f, false, juce::Justification::centredLeft};
+    case Node::Shape::Destination: return {n.box.withTrimmedLeft(12.0f).withTrimmedRight(68.0f), 12.0f, false, juce::Justification::centredLeft};  // place de l'anneau Effective (F-03d-0)
   }
   return {n.box, 12.0f, false, juce::Justification::centred};
 }
@@ -732,6 +732,24 @@ Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout
       }
     s.nodes[k].detail = n == 1 ? signed2(depth) : juce::String::fromUTF8("\xc3\x97") + juce::String(n);
   }
+  // F-03d-0 (NN-02) : activité publiée des sources (famille repliée : maximum de ses sources) et anneau Effective des
+  // destinations publiées modulées ; rien sans donnée publiée, aucune valeur déduite de la profondeur (NN-06)
+  auto level = [](float x) { return std::isfinite(x) ? juce::jlimit(0.0f, 1.0f, std::fabs(x)) : 0.0f; };
+  if (d.sources) {
+    std::array<float, kSourceFamilies> famMax{};
+    famMax.fill(0.0f);
+    for (int src = 1; src < kNumModSources; ++src) {
+      auto& m = famMax[static_cast<size_t>(sourceFamily(static_cast<ModSource>(src)))];
+      m = std::max(m, level((*d.sources)[static_cast<size_t>(src)]));
+    }
+    for (auto& n : s.nodes) {
+      if (n.shape == Node::Shape::Source && n.key > 0 && n.key < kNumModSources) n.activity = level((*d.sources)[static_cast<size_t>(n.key)]);
+      else if (n.shape == Node::Shape::Family && n.group >= 0 && n.group < kSourceFamilies) n.activity = famMax[static_cast<size_t>(n.group)];
+    }
+  }
+  for (auto& n : s.nodes)
+    if (n.shape == Node::Shape::Destination)
+      if (const auto it = d.destEffective.find(n.key - 10000); it != d.destEffective.end()) n.ring = level(it->second);
   return s;
 }
 
@@ -791,7 +809,7 @@ void paintLink(juce::Graphics& g, const Scene& s, const Link& l, float alpha, bo
     arrowHead(g, tr.end, tr.tangent, w, c, hollow);  // un faisceau finit sur un moyeu : pas de pointe (l'éventail la porte)
   }
   // origine : polarité (losange plein Centered, creux Free) et INV (matrice)
-  if (l.polarity >= 0 && l.bundle == 1) {
+  if (look.origin != 0) {
     juce::Path dmd;
     const P o = tr.start + P(5.0f * (tr.end.x >= tr.start.x ? 1.0f : -1.0f), 0.0f);
     dmd.startNewSubPath(o + P(0.0f, -4.0f));
@@ -800,9 +818,9 @@ void paintLink(juce::Graphics& g, const Scene& s, const Link& l, float alpha, bo
     dmd.lineTo(o + P(-4.0f, 0.0f));
     dmd.closeSubPath();
     g.setColour(c);
-    if (l.polarity == 0) g.fillPath(dmd);
+    if (look.origin == 1) g.fillPath(dmd);
     else g.strokePath(dmd, juce::PathStrokeType(1.1f));
-    if (l.invert) {
+    if (look.inv) {
       g.setFont(valueFont(9.0f, true));
       g.drawText("INV", juce::Rectangle<float>(o.x + 6.0f, o.y - 12.0f, 24.0f, 10.0f), juce::Justification::centredLeft, false);
     }
@@ -902,8 +920,19 @@ void paintNode(juce::Graphics& g, const Node& n, bool focused) {
     }
     case Node::Shape::Source:
     case Node::Shape::Family: {
+      // F-03d-0 (NN-02) : activité publiée ; la longueur et le rayon portent la valeur (INV-12). Remplissage derrière le
+      // libellé (lisible dans une rangée de 14 px), trait de niveau au bas de la case quand elle est assez haute, halo du port
+      const auto act = nodeLook(n);
       g.setColour((focused ? tok2::relief2 : tok2::relief1).withMultipliedAlpha(a));
       g.fillRoundedRectangle(n.box, 3.0f);
+      if (act.bar > 0.0f) {
+        g.setColour(n.colour.withMultipliedAlpha(0.24f * a));
+        g.fillRoundedRectangle(n.box.withWidth(n.box.getWidth() * act.bar), 3.0f);
+        if (n.box.getHeight() >= 20.0f) {
+          g.setColour(n.colour.withMultipliedAlpha(0.95f * a));
+          g.fillRect(juce::Rectangle<float>(n.box.getX() + 4.0f, n.box.getBottom() - 3.0f, (n.box.getWidth() - 8.0f) * act.bar, 1.5f));
+        }
+      }
       g.setColour(n.colour.withAlpha((n.linked ? 0.55f : 0.18f) * a));
       g.drawRoundedRectangle(n.box.reduced(0.5f), 3.0f, 1.0f);
       g.setColour((n.linked ? t::text : t::textDim).withMultipliedAlpha(a));
@@ -913,6 +942,11 @@ void paintNode(juce::Graphics& g, const Node& n, bool focused) {
         g.setFont(valueFont(10.5f));
         g.setColour(t::textDim.withMultipliedAlpha(a));
         g.drawText(n.detail, n.box.reduced(8.0f, 0.0f), juce::Justification::centredRight, false);
+      }
+      if (act.halo > 0.0f) {
+        const float r = 4.0f + 5.0f * act.halo;
+        g.setColour(n.colour.withMultipliedAlpha(0.45f * act.halo * a));
+        g.fillEllipse(n.out.x - r, n.out.y - r, 2.0f * r, 2.0f * r);
       }
       g.setColour(n.colour.withMultipliedAlpha(a));
       if (n.linked) g.fillEllipse(n.out.x - 3.5f, n.out.y - 3.5f, 7.0f, 7.0f);
@@ -953,6 +987,22 @@ void paintNode(juce::Graphics& g, const Node& n, bool focused) {
       }
       g.setColour(t::mod);
       g.fillEllipse(n.in.x - 3.0f, n.in.y - 3.0f, 6.0f, 6.0f);
+      if (const auto act = nodeLook(n); act.ring >= 0.0f) {
+        // F-03d-0 (NN-02) : anneau Effective dans la case, avant la valeur (au point d'arrivée, la pointe le cachait) ;
+        // arc de 270° comme l'anneau des commandes
+        constexpr float kStart = juce::MathConstants<float>::pi * 1.25f, kSweep = juce::MathConstants<float>::pi * 1.5f;
+        const P c(n.box.getRight() - 60.0f, n.box.getCentreY());
+        const float rr = std::min(6.0f, n.box.getHeight() * 0.5f - 1.0f);
+        juce::Path track, value;
+        track.addCentredArc(c.x, c.y, rr, rr, 0.0f, kStart, kStart + kSweep, true);
+        g.setColour(tok2::effective.withMultipliedAlpha(0.30f));
+        g.strokePath(track, juce::PathStrokeType(1.4f));
+        if (act.ring > 0.0f) {
+          value.addCentredArc(c.x, c.y, rr, rr, 0.0f, kStart, kStart + kSweep * act.ring, true);
+          g.setColour(tok2::effective);
+          g.strokePath(value, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        }
+      }
       break;
     }
   }
@@ -1071,6 +1121,15 @@ LinkLook linkLook(const Link& l) {
   k.hollowArrow = l.negative && !l.mixedSign && !l.ghost;
   k.chevron = l.ghost;
   k.badgeD = l.delayed && l.bundle == 1;
+  k.origin = l.polarity >= 0 && l.bundle == 1 ? (l.polarity == 0 ? 1 : 2) : 0;
+  k.inv = k.origin != 0 && l.invert;
+  return k;
+}
+
+NodeLook nodeLook(const Node& n) {
+  NodeLook k;
+  if ((n.shape == Node::Shape::Source || n.shape == Node::Shape::Family) && n.activity) k.bar = k.halo = *n.activity;
+  if (n.shape == Node::Shape::Destination && n.ring) k.ring = *n.ring;
   return k;
 }
 
