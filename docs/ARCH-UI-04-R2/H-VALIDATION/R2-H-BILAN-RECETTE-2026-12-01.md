@@ -32,7 +32,7 @@ recette ; aucune n'a encore été appliquée au code.
 | A-10 ENGINEERING | « Trop technique » | Propriétaire |
 | M-01 Mesure GC-01 sur le Mac | **Pas faite** (reportée) | — |
 
-## 2. Les 21 points relevés par le propriétaire, par catégorie
+## 2. Les 21 points relevés par le propriétaire, par catégorie (et la recette du moteur restante, catégorie G)
 
 Nature : **Défaut** = le code ne fait pas ce que la spécification prévoit ; **Conception** = le code suit la
 spécification, mais le résultat ne convient pas au propriétaire, qui a décidé du changement.
@@ -102,6 +102,21 @@ explicite.
 - Attaque à 0 ms (minimum actuel : 1 ms).
 - LFO : délai, montée progressive, lissage, mode unipolaire, mode une fois.
 
+### Catégorie G — Recette du moteur sonore non terminée (relevée par le propriétaire)
+
+Le verrouillage du moteur (`../../V1-DSP-FINAL-LOCK.md` §2) repose sur une acceptation de risque, pas sur une réussite :
+
+| Point | À faire | État |
+|---|---|---|
+| R-29 | Écoute des transformations Z : Tilt avec et sans compensation de gain, Shift | Non exécuté |
+| R-30 | Écoute A/B des captures Freeze et Glitch restaurées à 44,1 / 48 / 88,2 / 96 kHz (`docs/r1-audio/`) | Non exécuté |
+| B-03 | Confirmation des règles d'enveloppe (retrigger Voice / Note / Gate, boucle, synchro au tempo) | Provisoire |
+| R-28 (reste) | PANIC et sauvegarde pendant un export | Couverts par tests automatiques seulement |
+| R-26 (reste) | DRONE après réouverture collective d'un projet | Non consigné |
+
+Décision du propriétaire (2026-12-01) : **séance d'écoute du moteur tout de suite après R2-H**, avant les corrections
+d'interface ; elle est de toute façon préalable à toute levée du verrou pour la mission moteur.
+
 ## 3. Plan d'action proposé
 
 Chaque étape suit la méthode du projet : critères enregistrés avant mesure, jamais abaissés ; maquette validée sur
@@ -111,6 +126,7 @@ dans Reason par le propriétaire** avant de clore (voir la conclusion).
 | Étape | Contenu | Maquette | Ordre de grandeur |
 |---|---|---|---|
 | 0. Clore R2-H | Arbitrer R-05 ; décider du sort de M-01 (mesure sur le Mac), R-09 (VoiceOver) et R-04 (S2, F4) ; clôture avec réserves proposée au propriétaire | — | Court |
+| 0 bis. Recette du moteur | Séance d'écoute R-29, R-30, B-03, restes de R-28 et R-26 (catégorie G), préparée et pilotée par Claude, jugée par le propriétaire | — | ~1 h |
 | 1. Corrections immédiates | Défauts (catégorie A), maintien de crête (INC-10), Inspector fermé par défaut (INC-01), élargissement à la demande (INC-13), bulles qui ne coupent plus (INC-11 a) | Non | Court |
 | 2. Nouvelle PERFORMANCE | INC-02, 03, 05, 06, 07, 08, 09, 12 ; arbitrage du Design System R1 consigné (NEXUS S) | **Oui** | Moyen |
 | 3. Nouveau SOUND DESIGN | Règle des onglets (INC-14), SIGNAL FLOW cliquable (INC-15), éditeur d'enveloppe (INC-16), LFO (INC-17) | **Oui** | Moyen |
@@ -121,7 +137,7 @@ dans Reason par le propriétaire** avant de clore (voir la conclusion).
 | 8. Mission moteur | Catégorie F, sur autorisation du propriétaire | Cahier des charges | Long |
 | 9. ARCH-UI-05 et 06 | Richesse visuelle (CONCEPT-02-GLOBAL prioritaire) | Oui | Long |
 
-Ordre recommandé : 0, 1, puis 2 et 3 (elles changent la disposition, à faire avant d'investir dans le détail), puis 4,
+Ordre retenu : 0, 0 bis (décision du propriétaire), 1, puis 2 et 3 (elles changent la disposition, à faire avant d'investir dans le détail), puis 4,
 5, 6, 7 ; la mission moteur (8) peut avancer en parallèle si le propriétaire lève le verrou ; ARCH-UI-05 et 06 (9) après
 la stabilisation de l'ergonomie, pour ne pas habiller une disposition qui va encore changer.
 
@@ -140,5 +156,6 @@ développeur** (noms internes, filtres, abréviations), et des fonctions puissan
 vérifient que l'interface fait ce que la spécification demande ; elles ne vérifient pas qu'un musicien la comprend.
 Désormais, chaque lot qui touche l'interface se clôt aussi par **un essai en main dans Reason** par le propriétaire.
 
-**Suite.** Proposer au propriétaire la clôture de R2-H avec réserves (étape 0), puis ouvrir le lot de corrections
+**Suite.** Proposer au propriétaire la clôture de R2-H avec réserves (étape 0), faire la séance d'écoute du moteur
+(étape 0 bis), puis ouvrir le lot de corrections
 immédiates (étape 1) et préparer les maquettes de PERFORMANCE et de SOUND DESIGN (étapes 2 et 3).
