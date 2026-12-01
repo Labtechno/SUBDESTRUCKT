@@ -326,3 +326,42 @@ gardée en image, redessinée au changement de structure, d'état, de mode ou de
 
 Validation du propriétaire sur captures macOS : page PROCESS aux trois tailles avec le flux de production, et
 DIAGNOSTICS avec l'interrupteur.
+
+### G-03a — résultats Linux (compilation locale)
+
+RG-PREF, RG-OFF, RG-HIDE et RG-REST PASS ; barrière PASS (257 critères, seul AUT-02, connu) ; vérification clang :
+0 erreur (avertissements préexistants seulement).
+
+- **RG-PREF** : REACTIVE sans fichier, avec un fichier invalide ou illisible ; OFF choisi depuis l'interrupteur de
+  DIAGNOSTICS : fichier écrit (`reactive 0`), second éditeur ouvert suivi au rafraîchissement suivant, éditeur neuf relu
+  OFF ; état du processeur identique octet pour octet ; retour à REACTIVE écrit.
+- **RG-OFF** : 17 / 17 contextes sans repère Effective (0 sur 110 commandes affichées), sans point Effective (XY 0 / 5,
+  Core 0 / 4), sans activité réseau (vue NETWORK 0 / 5, scènes NEURAL 0 / 3) ; groupe 3 vivant partout (crête de la
+  barre = crête publiée, oscilloscope ou spectre avec données, ligne Output des états). Contrôle positif en REACTIVE :
+  23 repères, XY 5 / 5, Core 4 / 4, NETWORK 5 / 5, scène de la matrice active.
+- **RG-HIDE** : 17 / 17 contextes sans invalidation, sans reconstruction, Effective des commandes figé pendant le
+  masquage puis repris au retour ; capture demandée avant le masquage collectée pendant le masquage (1 / 1) ; durée
+  médiane d'un rafraîchissement masqué 0,0002 ms (G-01 : 0,03 ms et 30 reconstructions de scène dans ENG-2).
+- **RG-REST** : 17 / 17 contextes invalidés au plus une fois en 30 rafraîchissements de repos (le passage réel des
+  mesures à NO DATA) ; G-01 : SD-MODULATION 30 / 30, SD-PROCESS 6 / 30.
+
+Relevé « après » (RG-INV, même instrument que G-01) : SD-MODULATION au jeu 13 / 30 (crête de la barre seule ; G-01 :
+30 / 30), au repos 1 / 30 ; SD-PROCESS au repos 1 / 30 ; éditeur masqué : 0 reconstruction dans les 17 contextes.
+
+Points déclarés :
+
+1. **Définition de « masqué »** précisée à l'écriture : éditeur attaché à une fenêtre et non affiché (fenêtre réduite
+   ou cachée). Un éditeur encore sans fenêtre (avant que l'hôte ne l'attache, ou dans les bancs de test qui ne
+   l'affichent pas) est rafraîchi comme avant : rien n'y est dessiné. Le premier passage appliquait `isShowing()` seul
+   et arrêtait aussi les éditeurs des bancs de test sans fenêtre (15 critères en échec : barre, états, couverture) ;
+   corrigé avant tout commit.
+2. **Retour d'affichage** : la disposition contextuelle de l'espace courant est relue au premier rafraîchissement
+   (sinon jusqu'à 6 rafraîchissements d'attente) ; ajouté après le premier passage pour tenir « tout est rafraîchi au
+   premier rafraîchissement ».
+3. **Instrument** (premier passage) : l'Effective de référence de RG-HIDE était relevé avant les 12 blocs de la mise en
+   place de la capture (SD-PROCESS) ; il est relevé juste avant le masquage. La capture a son propre éditeur, après les
+   17 contextes : le changement de type (D2) rattrapé au retour tombait dans la fenêtre de repos de SD-PROCESS.
+4. **Couverture** : dénominateurs republiés dans `G-COVERAGE-DENOMINATORS.csv` (NEURAL CELL 520 → 532 : l'interrupteur
+   de DIAGNOSTICS, un par configuration) ; COV-R1 lit ce fichier.
+5. La collecte des captures demandées se fait désormais à chaque rafraîchissement, quel que soit l'espace affiché
+   (auparavant seulement dans l'espace qui l'avait demandée).

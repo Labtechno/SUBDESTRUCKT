@@ -55,6 +55,7 @@ class XYView : public juce::Component, public sbd::r2::HudMountOwner {
  public:
   explicit XYView(SubdestrucktProcessor& p) : proc_(p) {}
   void refresh();
+  bool effectiveShown() const { return eff_; }  // G-03a (RG-OFF) : point Effective dessiné
   void paint(juce::Graphics&) override;
   juce::String sourceText() const;  // source affichée (B2-06, TEL-SRC)
 
@@ -64,6 +65,7 @@ class XYView : public juce::Component, public sbd::r2::HudMountOwner {
   sbd::r2::HudMountCache mount_;  // monture gardée en image (C-07, GC-01)
   int nx_ = 1, ny_ = 1;
   bool fresh_ = false;  // au moins un rafraîchissement fait (premier rendu toujours invalidé)
+  bool eff_ = true;     // G-03a : point Effective montré (REACTIVE) ; OFF : base seule
 };
 
 class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
@@ -74,6 +76,7 @@ class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
  public:
   explicit NetworkView(SubdestrucktProcessor& p) : proc_(p) {}
   void refresh();
+  bool activityShown() const { return act_; }  // G-03a (RG-OFF) : profondeurs effectives et fondus dessinés
   void paint(juce::Graphics&) override;
   juce::String sourceText() const;  // source affichée (B2-06, TEL-SRC)
   // DB2-12 option B (clause A-4, approuvée d'avance) : cadre 0.4.1 plat pour le panneau pleine page de l'ENGINEERING
@@ -90,6 +93,7 @@ class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
   sbd::r2::HudMountCache mount_;  // monture gardée en image (C-07, GC-01)
   std::array<float, kMaxRoutes> depth_{}, gain_{};
   bool flat_ = false;
+  bool act_ = true;  // G-03a : profondeurs effectives et fondus (REACTIVE) ; OFF : profondeurs configurées
 };
 
 // Moniteur commutable Scope / Spectre / XY / Réseau.

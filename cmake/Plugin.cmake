@@ -31,6 +31,7 @@ set(SUBDESTRUCKT_WRAPPER_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/EngineText.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/SymbioticLook.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/CurveEditors.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui/DisplayPrefs.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/Monitors.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/PerformanceView.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/SoundDesignView.cpp

@@ -287,7 +287,8 @@ void testCoverageR1() {
   // R2-D (D-04) : republication (avant = valeur publiée à la clôture de R2-C) : colonnes masquées en SOLO
   // R2-E (E-02c) : republication (avant = valeur publiée à la clôture de R2-D) : Inspector en bande basse
   // R2-F (F-03a) : republication (avant = valeur publiée à la clôture de R2-E) : sous-contextes NEURAL et TABLE de FM NETWORK
-  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/F-NEURAL-NETWORK/F-COVERAGE-DENOMINATORS.csv");
+  // R2-G (G-03a) : republication (avant = valeur publiée à la clôture de R2-F) : interrupteur REACTIVE DISPLAY de DIAGNOSTICS
+  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/G-REACTIVE-FLOW/G-COVERAGE-DENOMINATORS.csv");
   int denMismatch = 0, denUnjustified = 0, denRows = 0;
   std::string firstDen;
 #ifndef SBD_COV_BEFORE

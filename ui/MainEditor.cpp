@@ -1,4 +1,5 @@
 #include "MainEditor.h"
+#include "ui/DisplayPrefs.h"
 #include "ui/EngineText.h"
 #include "ui/r2/Labels.h"
 
@@ -346,6 +347,7 @@ void InspectorPanel::paint(juce::Graphics& g) {
 MainEditor::MainEditor(SubdestrucktProcessor& p)
     : juce::AudioProcessorEditor(p), proc_(p), ctx_{p, nullptr, RandomOptions{}, {}, {}, {}, {}, ParamId::WtX, {}}, drone_(ctx_, nomenclatureText("bar.drone", nomen::kOut, "Drone"), tok::warn) {
   setLookAndFeel(&look_);
+  DisplayPrefs::reload();  // G-03a : préférence REACTIVE / OFF de l'ordinateur relue à chaque ouverture d'éditeur
   ctx_.learnCc.fill(-1);
   ctx_.select = [this](ParamId id) { selectParam(id); };
   ctx_.requestLearn = [this](ParamId id) { proc_.setMidiLearnTarget(idx(id)); };
@@ -795,6 +797,28 @@ void MainEditor::refreshAutonomyDisplay() {
 
 void MainEditor::timerCallback() {
   ctx_.watch.poll(proc_.telemetry());  // B2-06 : une lecture de disponibilité par tick, avant tout afficheur
+  for (auto& v : views_)  // G-03a (TEL-04) : tâches non visuelles de chaque espace (captures), affiché ou non
+    if (v != nullptr) v->background();
+  // G-03a (TEL-04) : éditeur masqué = attaché à une fenêtre et non affiché (fenêtre réduite ou cachée) : aucune animation
+  // ni aucun rafraîchissement visuel ; les montures gardées en image sont rendues une fois (mémoire) ; au retour, tout
+  // est rafraîchi dès ce tick (disposition contextuelle et marqueurs 10 Hz compris). Un éditeur encore sans fenêtre
+  // (avant que l'hôte ne l'attache) est rafraîchi comme avant (état transitoire, rien n'est dessiné)
+  if (getPeer() != nullptr && !isShowing()) {
+    if (!hidden_) {
+      hidden_ = true;
+      std::function<void(juce::Component&)> release = [&release](juce::Component& c) {
+        if (auto* o = dynamic_cast<sbd::r2::HudMountOwner*>(&c); o != nullptr && o->holdsMountCache()) o->releaseMountCache();
+        for (auto* ch : c.getChildren()) release(*ch);
+      };
+      release(*this);
+    }
+    return;
+  }
+  if (hidden_) {
+    hidden_ = false;
+    ticks_ = 0;
+    if (views_[space_] != nullptr) views_[space_]->refreshState();
+  }
   // R2-D (D-07, MOUNT-TAB) : une fois par seconde, les afficheurs non affichés de l'espace courant (onglet quitté, colonne
   // masquée) rendent leur monture gardée en image
   if (ticks_ % 30 == 29 && views_[space_] != nullptr) {

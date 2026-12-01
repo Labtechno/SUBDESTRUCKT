@@ -33,7 +33,15 @@ class EnvelopeEditor : public juce::Component, public juce::SettableTooltipClien
   void mouseDown(const juce::MouseEvent&) override;
   void mouseDrag(const juce::MouseEvent&) override;
   void mouseUp(const juce::MouseEvent&) override;
-  void refresh() { repaint(); }
+  // G-03a (repeints au repos) : redessiné seulement quand une des six valeurs affichées change (les liens le signalent
+  // aussi) ; auparavant à chaque rafraîchissement de l'onglet MODULATION, au repos compris (G-01)
+  void refresh() {
+    std::array<float, 6> n{};
+    for (size_t i = 0; i < 6; ++i) n[i] = links_[i] ? links_[i]->norm() : 0.0f;
+    if (n == shownNorms_) return;
+    shownNorms_ = n;
+    repaint();
+  }
   static std::vector<ParamId> paramsOf(int env);  // ordre : delay, attack, hold, decay, sustain, release
 
  private:
@@ -44,6 +52,7 @@ class EnvelopeEditor : public juce::Component, public juce::SettableTooltipClien
   UiContext& ctx_;
   int env_ = 0;
   std::array<std::unique_ptr<ParamLink>, 6> links_;
+  std::array<float, 6> shownNorms_{-1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f};  // valeurs du dernier rafraîchissement
   int drag_ = -1;
   sbd::r2::HudMountCache mount_;  // D-07 (EC-42) : monture gardée en image
   juce::Point<float> start_;

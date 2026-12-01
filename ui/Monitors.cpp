@@ -5,6 +5,7 @@
 
 #include "Components.h"
 #include "DesignTokens.h"
+#include "DisplayPrefs.h"
 #include "core/WtAssets.h"
 #include "dsp/Fft.h"
 
@@ -80,15 +81,18 @@ void XYView::refresh() {
   if (!isVisible()) return;
   auto& t = proc_.telemetry();
   const float bx = proc_.parameters().base(idx(ParamId::WtX)), by = proc_.parameters().base(idx(ParamId::WtY));
-  const float ex = t.wtX.load(), ey = t.wtY.load(), z = t.wtZ.load();
+  // G-03a (mode OFF, groupe 2) : point Effective masqué et Z de base ; REACTIVE : positions Effective publiées
+  const bool eff = DisplayPrefs::reactive();
+  const float ex = eff ? t.wtX.load() : bx, ey = eff ? t.wtY.load() : by, z = eff ? t.wtZ.load() : proc_.parameters().base(idx(ParamId::WtZ));
   int nx = nx_, ny = ny_;
   if (auto b = resolveBank(proc_.currentBank())) {
     nx = b->nx();
     ny = b->ny();
   }
   // R2-C : repeint seulement si une grandeur affichée change (la vue est permanente dans la plaque WT ; GS-03)
-  if (fresh_ && bx == bx_ && by == by_ && ex == ex_ && ey == ey_ && z == z_ && nx == nx_ && ny == ny_) return;
+  if (fresh_ && bx == bx_ && by == by_ && ex == ex_ && ey == ey_ && z == z_ && nx == nx_ && ny == ny_ && eff == eff_) return;
   fresh_ = true;
+  eff_ = eff;
   bx_ = bx;
   by_ = by;
   ex_ = ex;
@@ -100,6 +104,7 @@ void XYView::refresh() {
 }
 
 juce::String XYView::sourceText() const {
+  if (!eff_) return "bank " + juce::String(nx_) + "x" + juce::String(ny_) + juce::String::fromUTF8("  ○ Base (registry)  |  Z base  ·  REACTIVE OFF");
   return "bank " + juce::String(nx_) + "x" + juce::String(ny_) + juce::String::fromUTF8("  ○ Base (registry)  ● Effective (engine)  |  Z");
 }
 
@@ -109,7 +114,7 @@ void XYView::paint(juce::Graphics& g) {
   mt.domain = sbd::r2::Domain::Wt;
   mt.title = nomenclatureText("perf.monitor.xy", nomen::kOut, "XY");
   mt.source = sourceText();
-  mt.natures = {sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
+  mt.natures = eff_ ? std::vector<sbd::r2::HudNature>{sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff} : std::vector<sbd::r2::HudNature>{sbd::r2::HudNature::Base};
   auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);
   auto a = r.reduced(6.0f).withTrimmedRight(22.0f);
   g.setColour(col::control);
@@ -129,8 +134,10 @@ void XYView::paint(juce::Graphics& g) {
   const auto pb = pos(bx_, by_), pe = pos(ex_, ey_);
   g.setColour(col::wt.withAlpha(0.5f));
   g.drawEllipse(pb.x - 6, pb.y - 6, 12, 12, 1.5f);
-  g.setColour(col::wt);
-  g.fillEllipse(pe.x - 4, pe.y - 4, 8, 8);
+  if (eff_) {  // G-03a : point Effective (REACTIVE seulement)
+    g.setColour(col::wt);
+    g.fillEllipse(pe.x - 4, pe.y - 4, 8, 8);
+  }
   // Z : barre séparée (transformation, non stockée)
   auto zb = r.reduced(6.0f).removeFromRight(12.0f);
   g.setColour(col::control);
@@ -144,13 +151,16 @@ void NetworkView::refresh() {
   auto routes = proc_.currentRoutes();
   auto& t = proc_.telemetry();
   std::array<float, kMaxRoutes> depth{}, gain{};
+  // G-03a (mode OFF, groupe 1) : profondeurs configurées (registre), sans fondu ; REACTIVE : profondeurs effectives publiées
+  const bool act = DisplayPrefs::reactive();
   for (int s = 0; s < kMaxRoutes; ++s) {
-    depth[static_cast<size_t>(s)] = t.effectiveDepth[static_cast<size_t>(s)].load();
-    gain[static_cast<size_t>(s)] = t.edgeGain[static_cast<size_t>(s)].load();
+    depth[static_cast<size_t>(s)] = act ? t.effectiveDepth[static_cast<size_t>(s)].load() : proc_.parameters().base(idx(routeSlotInfo(s).depthParam));
+    gain[static_cast<size_t>(s)] = act ? t.edgeGain[static_cast<size_t>(s)].load() : 1.0f;
   }
   // repeint conditionnel (CE-B2-06, GS-03) : le panneau pleine page n'est invalidé que si le graphe ou une grandeur affichée
   // change (paint ne lit que routes_, depth_ et gain_) ; rendu identique, aucun repeint à 30 Hz au repos
-  if (routes == routes_ && depth == depth_ && gain == gain_) return;
+  if (routes == routes_ && depth == depth_ && gain == gain_ && act == act_) return;
+  act_ = act;
   routes_ = std::move(routes);
   depth_ = depth;
   gain_ = gain;
@@ -158,7 +168,7 @@ void NetworkView::refresh() {
 }
 
 juce::String NetworkView::sourceText() const {
-  return juce::String::fromUTF8("actual compiled graph; solid = Immediate, dashed = Delayed (T2)");
+  return juce::String::fromUTF8("actual compiled graph; solid = Immediate, dashed = Delayed (T2)") + (act_ ? juce::String() : juce::String::fromUTF8("; configured depths (REACTIVE OFF)"));
 }
 
 void NetworkView::paint(juce::Graphics& g) {
@@ -170,7 +180,8 @@ void NetworkView::paint(juce::Graphics& g) {
   // du même afficheur dans le moniteur (perf.monitor.net)
   if (getWidth() < 230) mt.title = nomenclatureText("perf.monitor.net", nomen::kOut, "RESEAU");
   mt.source = sourceText();
-  mt.natures = {sbd::r2::HudNature::Eff, sbd::r2::HudNature::State};
+  mt.natures = act_ ? std::vector<sbd::r2::HudNature>{sbd::r2::HudNature::Eff, sbd::r2::HudNature::State}
+                    : std::vector<sbd::r2::HudNature>{sbd::r2::HudNature::Base, sbd::r2::HudNature::State};
   mt.flat = flat_;
   auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);
   auto a = r.reduced(16.0f);

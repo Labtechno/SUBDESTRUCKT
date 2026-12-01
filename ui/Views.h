@@ -36,6 +36,9 @@ class SpaceView : public juce::Component {
   virtual juce::String subContextName(int tab, int sub) const { juce::ignoreUnused(tab, sub); return {}; }
   virtual void refreshState() {}   // changement d'état non-hôte ou d'algorithme (disposition contextuelle)
   virtual void tick() {}           // télémétrie et textes (cadence éditeur), vue visible seulement
+  // G-03a (TEL-04) : tâches non visuelles (collecte des captures demandées), appelées à chaque rafraîchissement pour chaque
+  // espace, que l'éditeur soit affiché ou masqué ; tick() n'est appelé que si l'éditeur est affiché
+  virtual void background() {}
   virtual void cancelGestures() {}  // R2-C (CORE-11) : referme tout geste hôte ouvert quand la vue est masquée
   virtual juce::Point<int> minimumSize() const { return {1080, 700}; }
   virtual int minimumHeightFor(int width) const { juce::ignoreUnused(width); return minimumSize().y; }  // R2-E (E-04)
@@ -51,6 +54,7 @@ struct CorePad {
   virtual float shownX() const = 0;
   virtual float shownY() const = 0;
   virtual juce::Rectangle<float> padBox() const = 0;  // plan XY en coordonnées locales du Core (R2-C)
+  virtual bool effectiveShown() const = 0;           // G-03a (RG-OFF) : point Effective du plan CROSS dessiné
 };
 
 // PERFORMANCE (R2-C, C-03) : accès de test à la disposition réellement appliquée (LAY-GEOM, WS-P04 à WS-P06, WS-P09).

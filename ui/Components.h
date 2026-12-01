@@ -178,6 +178,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   juce::Rectangle<float> ccTagBox() const;
   juce::String valueText() const { return displayValue(id_, shown_); }
   float shownNorm() const { return link_.toNorm(shown_); }
+  float shownEffective() const { return effNorm_; }  // G-03a (RG-OFF) : repère Effective dessiné (-1 : aucun)
   void tick() override;
   bool textFits() const override;
   void setCaption(const juce::String& c);  // libellé contextuel imposé (ex. « FM INDEX »)

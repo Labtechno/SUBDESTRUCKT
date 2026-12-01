@@ -95,6 +95,7 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   float zoomF_ = 1.0f;
   bool inspectorOpen_ = true;
   int presetIndex_ = 0, ticks_ = 0;
+  bool hidden_ = false;  // G-03a (TEL-04) : éditeur masqué au dernier rafraîchissement
 };
 
 }  // namespace sbd::ui

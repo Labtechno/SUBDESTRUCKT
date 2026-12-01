@@ -4,6 +4,7 @@
 // Diagnostics, Captures/Assets. Aucune action autonome déclenchée par la navigation.
 #include "BuildInfo.h"
 #include "Views.h"
+#include "ui/DisplayPrefs.h"
 #include "ui/EngineText.h"
 #include "ui/NeuralViews.h"
 #include "ui/r2/Labels.h"
@@ -867,8 +868,9 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
       sig.push_back(static_cast<long long>(k < st.size() ? st[k] : ModInactive::Active));
     }
     const bool pub = ctx_.watch.published();
-    sig.push_back(pub ? 1 : 0);
-    if (pub) {
+    const bool act = pub && DisplayPrefs::reactive();  // G-03a (mode OFF, groupe 1) : ni activité des sources ni anneaux
+    sig.push_back(act ? 1 : 0);
+    if (act) {
       for (int s = 0; s < kNumModSources; ++s) sig.push_back(std::llround(ctx_.proc.telemetry().sources[static_cast<size_t>(s)].load() * 100.0f));
       for (const auto& r : m.routes) {  // F-03d-0 (NN-02) : anneau Effective des destinations publiées modulées, au centième
         const float e = effectiveNorm(r.dest);
@@ -895,7 +897,7 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
         d.state.routes.push_back(state_.routes[k]);
         d.status.push_back(k < status_.size() ? status_[k] : ModInactive::Active);
       }
-    if (ctx_.watch.published()) {
+    if (ctx_.watch.published() && DisplayPrefs::reactive()) {  // G-03a (mode OFF, groupe 1)
       std::array<float, kNumModSources> v{};
       for (int s = 0; s < kNumModSources; ++s) v[static_cast<size_t>(s)] = ctx_.proc.telemetry().sources[static_cast<size_t>(s)].load();
       d.sources = v;
@@ -1218,6 +1220,7 @@ class EngineeringView : public SpaceView {
         clearLocks_(nomenclatureText("eng.rnd.locks", nomen::kOut, "Lever les verrous"), tok::text),
         learnSel_(nomenclatureText("eng.learn.selected", nomen::kOut, juce::String::fromUTF8("Apprendre : paramètre de l'Inspector")), tok::mod),
         learnCancel_(nomenclatureText("eng.learn.cancel", nomen::kOut, "Annuler l'apprentissage"), tok::text),
+        reactive_(c, nomenclatureText("eng.diag.reactive", nomen::kOut, "REACTIVE DISPLAY"), tok::mod),
         capNow_(nomenclatureText("eng.captures.now", nomen::kOut, "Capturer maintenant"), tok::warn) {
     // R2-E (E-03, WS-E01 à E03) : deux niveaux, groupe puis outil. L'identifiant d'outil 0 à 9 reste l'adresse stable.
     // R2-F (F-00b, EC-27) : libellés P1 validés du référentiel (eng.group.*, LAB-A08), plus écrits en dur
@@ -1342,6 +1345,12 @@ class EngineeringView : public SpaceView {
     capNow_.setIcon(ActionCell::Icon::Capture);  // icône R1 (LAB-A02)
     capNow_.setComponentID("action:eng.captures.now");  // identifiant R1 indépendant du texte visible (OD-01, ID-01)
     capNow_.setTitle(juce::String::fromUTF8(labels::fullName("eng.captures.now", nomen::kOut)));  // nom accessible : nom complet validé
+    // G-03a (décision du propriétaire, G-02) : préférence REACTIVE / OFF de l'ordinateur, jamais dans le preset ni le projet
+    reactive_.setComponentID("action:eng.diag.reactive");
+    reactive_.setTitle(juce::String::fromUTF8("Reactive display (this computer)"));
+    reactive_.setTooltip(juce::String::fromUTF8("Computer preference, never saved in a preset or a project. OFF: the signal flow, the networks and the "
+                                                "Effective markers of the controls stop moving; meters, scope, spectrum, CPU and states stay live."));
+    reactive_.onUserToggle = [](bool on) { DisplayPrefs::setReactive(on); };
     restore_.setComponentID("action:eng.state.drone");
     restore_.setTitle(juce::String::fromUTF8(labels::fullName("eng.state.drone", nomen::kOut)));
     capNow_.onClick = [this] {
@@ -1357,7 +1366,7 @@ class EngineeringView : public SpaceView {
     }
     std::vector<juce::Component*> all{&fmTool_, &netInfo_, &crossTool_, &modTool_, &waveEd_, &cycle_, &import_, &export_, &banks_, &voice_, &presets_, &load_, &fav_,
                                       &saveName_, &saveTags_, &save_, &restore_, &state_, &profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_,
-                                      &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_, &learnSel_, &learnCancel_, &learnInfo_, &learnVp_, &diag_, &diagHud_, &caps_, &capNow_};
+                                      &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_, &learnSel_, &learnCancel_, &learnInfo_, &learnVp_, &diag_, &diagHud_, &reactive_, &caps_, &capNow_};
     for (auto& f : fam_) all.push_back(&f);
     for (auto& cc : capClear_) all.push_back(cc.get());
     for (auto* x : all) addChildComponent(*x);
@@ -1453,7 +1462,7 @@ class EngineeringView : public SpaceView {
     for (auto& f : fam_) f.setVisible(tab_ == 6);
     vis({&learnSel_, &learnCancel_, &learnInfo_, &learnVp_}, tab_ == 7);
     learnEmpty_.setVisible(tab_ == 7 && learnCcs_.empty());
-    vis({&diagHud_}, tab_ == 8);
+    vis({&diagHud_, &reactive_}, tab_ == 8);
     diag_.setVisible(false);  // texte conservé hors écran (accessibilité) ; affichage : HUD Diagnostic
     vis({&caps_, &capNow_}, tab_ == 9);
     for (auto& cc : capClear_) cc->setVisible(tab_ == 9);
@@ -1488,6 +1497,13 @@ class EngineeringView : public SpaceView {
     for (int f = 0; f < static_cast<int>(RandomFamily::Count); ++f) o.families[static_cast<size_t>(f)] = fam_[f].getToggleState();
     ctx_.random = o;
     return o;
+  }
+  // G-03a (TEL-04) : collecte des captures demandées, éditeur affiché ou masqué, quel que soit l'outil affiché
+  void background() override {
+    if (capPending_ > 0) {
+      --capPending_;
+      ctx_.proc.collectCaptures(0x3Fu);
+    }
   }
   void tick() override {
     if (tab_ == 0) fmTool_.tick();
@@ -1533,10 +1549,6 @@ class EngineeringView : public SpaceView {
     if (tab_ == 7) refreshLearn();
     if (tab_ == 8) refreshDiag();
     if (tab_ == 9) {
-      if (capPending_ > 0) {
-        --capPending_;
-        ctx_.proc.collectCaptures(0x3Fu);
-      }
       static const char* sn[6] = {"WT1", "WT2", "FM1", "FM2", "GL1", "GL2"};
       juce::String t = juce::String::fromUTF8("R2 CAPTURES (creative content, saved with the preset and the project; applied only if the slot is armed AND authorized)\n\n");
       const auto caps = ctx_.proc.captures();
@@ -1582,6 +1594,11 @@ class EngineeringView : public SpaceView {
     learnSel_.setEnabled(MidiLearnMap::learnableParam(idx(ctx_.inspected)));
   }
   void refreshDiag() {
+    {  // G-03a : état affiché de l'interrupteur = préférence courante (changée ici ou par un autre éditeur du processus)
+      const bool on = DisplayPrefs::reactive();
+      reactive_.setToggleState(on, juce::dontSendNotification);
+      reactive_.setCellState(on ? CellState::Active : CellState::Off);
+    }
     auto& t = ctx_.proc.telemetry();
     const auto& st = ctx_.proc.engine().setup();
     // B2-06 (INT-10) : fréquences inconnues avant la préparation ; charge CPU = mesure du dernier bloc, indisponible
@@ -1608,6 +1625,7 @@ class EngineeringView : public SpaceView {
       << juce::String::fromUTF8(")\nCPU load       ");
     if (ctx_.watch.live()) d << juce::String(100.0 * t.cpuLoad.load(), 1) << " % of block (last block, this machine)\n\n";
     else d << cpuNa << "\n\n";
+    d << juce::String::fromUTF8("display        ") << (DisplayPrefs::reactive() ? "REACTIVE" : "OFF") << " (computer preference)\n";
     d << juce::String::fromUTF8("network view   ") << netPaintText() << "\n\n";  // R2-F (NN-25, réserve acceptée)
     d << juce::String::fromUTF8("SAFETY\nnon-finite     ") << static_cast<int>(t.nonFiniteResets.load()) << "\nguard +30 dBFS " << static_cast<int>(t.outputClampHits.load()) << "\nPM bound       "
       << static_cast<int>(t.pmClampHits.load()) << "\nlimiter        " << static_cast<int>(t.limiterHits.load()) << "\nELP +24 dBFS   " << static_cast<int>(t.elpHits.load())
@@ -1640,6 +1658,8 @@ class EngineeringView : public SpaceView {
     row("T2 (D)", t2Text);
     row(juce::String::fromUTF8("Host latency"), latText + ")");
     row("CPU", cpu);
+    row("Display", DisplayPrefs::reactive() ? juce::String("REACTIVE (computer preference)")
+                                            : juce::String::fromUTF8("OFF (computer preference): flow, networks and Effective markers stopped; measures live"));
     row(juce::String::fromUTF8("Network view"), netPaintText());  // R2-F (NN-25, réserve acceptée) : coût de dessin mesuré
     counter("Non-finite", static_cast<int>(t.nonFiniteResets.load()));
     counter("Guard +30 dBFS", static_cast<int>(t.outputClampHits.load()));
@@ -1740,8 +1760,14 @@ class EngineeringView : public SpaceView {
       for (auto& row : learnRows_) row->setSize(lw - 20, 28);
       learnList_.setSize(lw, learnList_.getHeight());
     }
-    diag_.setBounds(r);
-    diagHud_.setBounds(r);
+    {  // DIAGNOSTICS : interrupteur REACTIVE DISPLAY (G-03a) au-dessus du HUD
+      auto a = r;
+      auto top = a.removeFromTop(40);
+      reactive_.setBounds(top.removeFromLeft(std::min(top.getWidth(), std::max(260, reactive_.r1Width()))).reduced(2));
+      a.removeFromTop(tok::gap / 2);
+      diag_.setBounds(a);
+      diagHud_.setBounds(a);
+    }
     {  // captures
       auto a = r;
       flowRow(a, {{&capNow_, 180}, {capClear_[0].get(), 114}, {capClear_[1].get(), 114}, {capClear_[2].get(), 114}, {capClear_[3].get(), 114}, {capClear_[4].get(), 114},
@@ -1782,6 +1808,7 @@ class EngineeringView : public SpaceView {
   std::vector<int> learnCcs_;
   juce::Label diag_, caps_;
   HudDisplay diagHud_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
+  NeuralCell reactive_;  // G-03a : préférence REACTIVE / OFF de l'ordinateur
   ActionCell capNow_;
   std::unique_ptr<ActionCell> capClear_[6];
   std::unique_ptr<juce::FileChooser> chooser_;

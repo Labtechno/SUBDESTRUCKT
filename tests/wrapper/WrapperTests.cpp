@@ -17,6 +17,7 @@
 
 #include "TestKit.h"
 #include "plugin/PluginProcessor.h"
+#include "ui/DisplayPrefs.h"
 #include "ui/MainEditor.h"
 
 void* operator new(std::size_t n) {
@@ -1093,6 +1094,7 @@ void testR2F03c();
 void testR2F03d();
 void testR2GInventory();
 void testR2GMock();
+void testR2GProdA();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1101,6 +1103,12 @@ int main(int argc, char** argv) {
   const std::string learnProfile =
       juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("sbd_test_midi_learn.txt").getFullPathName().toStdString();
   MidiLearnMap::setPathOverride(learnProfile);
+  // G-03a : préférence d'affichage isolée (fichier temporaire supprimé : REACTIVE par défaut, comme une installation neuve)
+  {
+    const auto displayPref = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("sbd_test_display.txt");
+    displayPref.deleteFile();
+    sbd::ui::DisplayPrefs::setPathOverride(displayPref.getFullPathName().toStdString());
+  }
   std::printf("SUBDESTRUCKT ARCH-G3 — tests du wrapper JUCE\n");
   // R2-F (F-00 ROB-ASYNC, F-03a FA-*) : en tête de suite, pour que la file de messages ne contienne que ce que ces tests y
   // postent (ils la traitent ; les autres tests ne la traitent jamais). F-01 NET-INV (état « avant ») : retiré de la barrière
@@ -1119,6 +1127,8 @@ int main(int argc, char** argv) {
   testR2GInventory();
   std::fprintf(stderr, "[flux reactif : maquettes et cout]\n");
   testR2GMock();
+  std::fprintf(stderr, "[flux reactif : preference, mode OFF, editeur masque, repos]\n");
+  testR2GProdA();
   const std::string expected = argc > 1 ? argv[1] : "tests/host/expected_vst3_param_ids.txt";
   std::fprintf(stderr, "[temps reel et latence]\n");
   testRealtimeAndLatency();

@@ -595,11 +595,14 @@ class SoundDesignView : public SpaceView, public SoundProbe {
       const bool a = wtChain_.refresh(), b = fmChain_.refresh(), c = glChain_.refresh();
       if (a || b || c) widthsDirty_ = true;  // D-04 : la hauteur utile des chaînes a changé
       const auto pv = ctx_.proc.parameters().values();
-      flowText_ = juce::String::fromUTF8("( WT › balance › [WT chain] )  +  ( FM › balance › [FM chain] )  ›  Cross Audio (") +
-                  juce::String(choiceLabel(ParamId::CrossAudioMode, pv.choice(ParamId::CrossAudioMode))) +
-                  juce::String::fromUTF8(")  ›  [global chain]  ›  output\nWT/FM balance post-Amp before the chains  ·  latency reported to the host ") +
-                  juce::String(ctx_.proc.getLatencySamples()) + juce::String::fromUTF8(" samples");
-      flow_.repaint();
+      const juce::String text = juce::String::fromUTF8("( WT › balance › [WT chain] )  +  ( FM › balance › [FM chain] )  ›  Cross Audio (") +
+                                juce::String(choiceLabel(ParamId::CrossAudioMode, pv.choice(ParamId::CrossAudioMode))) +
+                                juce::String::fromUTF8(")  ›  [global chain]  ›  output\nWT/FM balance post-Amp before the chains  ·  latency reported to the host ") +
+                                juce::String(ctx_.proc.getLatencySamples()) + juce::String::fromUTF8(" samples");
+      if (text != flowText_) {  // G-03a (repeints au repos) : seulement quand le texte change
+        flowText_ = text;
+        flow_.repaint();
+      }
     }
     if (tab_ == 2) {
       env_.refresh();
@@ -609,7 +612,8 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     }
   }
 
-  void tick() override {
+  // G-03a (TEL-04) : collecte des captures demandées, éditeur affiché ou masqué
+  void background() override {
     if (capturePending_ > 0) {
       --capturePending_;
       ctx_.proc.collectCaptures(0x3Fu);
@@ -617,6 +621,8 @@ class SoundDesignView : public SpaceView, public SoundProbe {
       const auto label = nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels");
       capture_.setButtonText(n > 0 ? label + " (" + juce::String(n) + ")" : label);
     }
+  }
+  void tick() override {
     if (++n_ % 6 == 0) refreshState();  // disposition contextuelle (algorithme changé par l'hôte, preset, Undo)
     {  // D-04 : colonne en cours et largeurs, jamais pendant un geste (WS-S02), après le délai (double-clic préservé)
       if (auto* fc = juce::Component::getCurrentlyFocusedComponent(); fc != lastFocused_) {

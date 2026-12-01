@@ -6,6 +6,7 @@
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/DesignTokens.h"
+#include "ui/DisplayPrefs.h"
 #include "ui/r2/R2Style.h"
 
 namespace sbd::ui {
@@ -676,7 +677,8 @@ void NetworkTool::readData(net::RouteData& d) const {
   for (int s = 0; s < kMaxRoutes; ++s) d.base[static_cast<size_t>(s)] = ctx_.proc.parameters().base(idx(routeSlotInfo(s).depthParam));
   d.effective.reset();
   d.gain.reset();
-  if (ctx_.watch.published()) {  // NN-06 : activité publiée seulement
+  // NN-06 : activité publiée seulement ; G-03a (mode OFF, groupe 1) : aucune activité, profondeurs configurées seules
+  if (ctx_.watch.published() && DisplayPrefs::reactive()) {
     std::array<float, kMaxRoutes> e{}, gn{};
     for (int s = 0; s < kMaxRoutes; ++s) {
       e[static_cast<size_t>(s)] = ctx_.proc.telemetry().effectiveDepth[static_cast<size_t>(s)].load();

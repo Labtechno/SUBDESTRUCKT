@@ -7,6 +7,8 @@
 //          l'éditeur, montages de la page PROCESS ; contrôles du protocole (couches, provenance, textes, états, SRC).
 //  RG-COST G-02 (PT-04, TEL-08) : coût du dessin du panneau (monture et flux) en REACTIVE et en OFF, échelles 1 et 2 ;
 //          aire des couches qui changent au jeu.
+//  RG-PREF, RG-OFF, RG-HIDE, RG-REST  G-03a : préférence REACTIVE / OFF de l'ordinateur et son interrupteur ; mode OFF
+//          (groupes 1 et 2 arrêtés, groupe 3 vivant) ; éditeur masqué (TEL-04) ; repeints au repos.
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -35,6 +37,7 @@
 #include "plugin/PluginProcessor.h"
 #include "support/HeadlessPeer.h"
 #include "ui/Components.h"
+#include "ui/DisplayPrefs.h"
 #include "ui/MainEditor.h"
 #include "ui/Monitors.h"
 #include "ui/NeuralViews.h"
@@ -42,6 +45,7 @@
 #include "ui/Views.h"
 #include "ui/r2/R2Flow.h"
 #include "ui/r2/R2Hud.h"
+#include "ui/r2/R2Network.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -290,7 +294,7 @@ void testR2GInventory() {
   if (write) outDir.getChildFile("g01-reactivite.csv").replaceWithText(csv);
   const bool ok = measured == static_cast<int>(std::size(ctxs)) && missing.isEmpty();
   tk::result("RG-INV", ok,
-             "releve (etat avant, non juge) : %d / %d contextes x 3 etats ; contextes invalides au jeu %d, au repos %d, editeur masque %d ; duree mediane d'un rafraichissement "
+             "releve non juge (G-01 : etat avant ; depuis G-03a : etat apres) : %d / %d contextes x 3 etats ; contextes invalides au jeu %d, au repos %d, editeur masque %d ; duree mediane d'un rafraichissement "
              "jeu %.2f ms, masque %.2f ms ; reconstructions des outils reseau editeur masque %d ; CSV %s%s%s",
              measured, static_cast<int>(std::size(ctxs)), playDirty, restDirty, hiddenDirty, median(playTicks), median(hiddenTicks), hiddenRebuilds, write ? "ecrit" : "non demande",
              missing.isEmpty() ? "" : " ; manquants : ", missing.joinIntoString(", ").toRawUTF8());
@@ -969,4 +973,394 @@ void testR2GMock() {
              write ? "ecrit" : "non demande");
   for (auto& s : scs)
     if (s->own) s->own->setPlayHead(nullptr);
+}
+
+// ============================================================================ G-03a : préférence, mode OFF, éditeur masqué
+// (TEL-04), repeints au repos. Protocole : README de R2-G, section G-03a (enregistré avant mesure).
+namespace {
+
+const Ctx kCtx17[] = {{"PERF-SCOPE", 0, 0, 0}, {"PERF-SPECTRUM", 0, 0, 1}, {"PERF-XY", 0, 0, 2}, {"PERF-NETWORK", 0, 0, 3}, {"SD-ENGINES", 1, 0, -1},
+                      {"SD-PROCESS", 1, 1, -1}, {"SD-MODULATION", 1, 2, -1}, {"ENG-0", 2, 0, -1},     {"ENG-1", 2, 1, -1},       {"ENG-2", 2, 2, -1},
+                      {"ENG-3", 2, 3, -1},     {"ENG-4", 2, 4, -1},       {"ENG-5", 2, 5, -1},       {"ENG-6", 2, 6, -1},       {"ENG-7", 2, 7, -1},
+                      {"ENG-8", 2, 8, -1},     {"ENG-9", 2, 9, -1}};
+
+void showContext(Rig& rig, const Ctx& c) {
+  rig.m->showSpace(c.space);
+  rig.m->showSubTab(c.space, c.tab);
+  if (c.monitor >= 0)
+    walk(*rig.m, [&](juce::Component& x) {
+      if (auto* mp = dynamic_cast<MonitorPanel*>(&x)) {
+        mp->selector().setIndex(c.monitor);
+        if (mp->selector().onChange) mp->selector().onChange(c.monitor);
+      }
+    });
+  rig.m->refreshLayout();
+}
+
+// patch de G-03a : LFO 1 sur deux destinations (WT X : NEXUS et XY de position ; CROSS WT>FM : plan du Core), route CROSS
+// présente (topologie par défaut, ajoutée sinon)
+void applyPatchA(SubdestrucktProcessor& p) {
+  setParamG(p, idx(ParamId::Lfo1Rate), 0.7f);
+  for (ParamId d : {ParamId::WtX, ParamId::CrossFwd}) {
+    ModRoute r;
+    r.source = ModSource::Lfo1;
+    r.dest = d;
+    r.depth = 0.3f;
+    p.modAdd(r);
+  }
+  for (int s = 0; s < kMaxRoutes; ++s) {
+    const auto& i = routeSlotInfo(s);
+    if (i.kind != RouteKind::CrossForward) continue;
+    bool present = false;
+    for (const auto& r : p.currentRoutes()) present = present || (r.src == i.src && r.dst == i.dst);
+    if (!present) p.applyTopology({RouteTable::Op::add(i.src, i.dst)});
+    break;
+  }
+}
+
+bool sceneActive(const sbd::r2::net::Scene& s) {
+  for (const auto& l : s.links)
+    if (l.effective || l.gain < 0.999f) return true;
+  for (const auto& n : s.nodes)
+    if (n.activity || n.ring) return true;
+  return false;
+}
+
+// ce qui est dessiné, éléments affichés seulement : repères Effective (groupe 2), activité des réseaux (groupe 1)
+struct OffScan {
+  int controls = 0, effMarkers = 0, xy = 0, xyEff = 0, cores = 0, coreEff = 0, nets = 0, netAct = 0, scenes = 0, sceneAct = 0;
+  void add(const OffScan& o) {
+    controls += o.controls;
+    effMarkers += o.effMarkers;
+    xy += o.xy;
+    xyEff += o.xyEff;
+    cores += o.cores;
+    coreEff += o.coreEff;
+    nets += o.nets;
+    netAct += o.netAct;
+    scenes += o.scenes;
+    sceneAct += o.sceneAct;
+  }
+  int activity() const { return effMarkers + xyEff + coreEff + netAct + sceneAct; }
+};
+
+OffScan scanShown(MainEditor& m) {
+  OffScan o;
+  walk(m, [&](juce::Component& c) {
+    if (!c.isShowing()) return;
+    if (auto* cc = dynamic_cast<ContinuousControl*>(&c)) {
+      ++o.controls;
+      o.effMarkers += cc->shownEffective() >= 0.0f ? 1 : 0;
+    }
+    if (auto* xy = dynamic_cast<XYView*>(&c)) {
+      ++o.xy;
+      o.xyEff += xy->effectiveShown() ? 1 : 0;
+    }
+    if (auto* cp = dynamic_cast<CorePad*>(&c)) {
+      ++o.cores;
+      o.coreEff += cp->effectiveShown() ? 1 : 0;
+    }
+    if (auto* nv = dynamic_cast<NetworkView*>(&c)) {
+      ++o.nets;
+      o.netAct += nv->activityShown() ? 1 : 0;
+    }
+    if (auto* v = dynamic_cast<NeuralView*>(&c)) {
+      ++o.scenes;
+      o.sceneAct += sceneActive(v->scene()) ? 1 : 0;
+    }
+  });
+  return o;
+}
+
+std::string scanText(const OffScan& o) {
+  return "reperes EFF " + std::to_string(o.effMarkers) + "/" + std::to_string(o.controls) + ", XY " + std::to_string(o.xyEff) + "/" + std::to_string(o.xy) + ", Core " +
+         std::to_string(o.coreEff) + "/" + std::to_string(o.cores) + ", NETWORK " + std::to_string(o.netAct) + "/" + std::to_string(o.nets) + ", scenes NEURAL " +
+         std::to_string(o.sceneAct) + "/" + std::to_string(o.scenes);
+}
+
+bool barPeakLive(MainEditor& m, SubdestrucktProcessor& p) {
+  const auto& d = m.peakDisplay().data();
+  auto& t = p.telemetry();
+  const float pk = std::max(t.peakL.load(), t.peakR.load());
+  const float db = pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f;
+  return d.unavailable.isEmpty() && d.value == displayDbfs(db);
+}
+
+// groupe 3 du contexte : oscilloscope ou spectre avec données ; AUTONOMOUS STATES avec la ligne Output
+bool group3Alive(MainEditor& m, std::string& what) {
+  bool ok = true;
+  walk(m, [&](juce::Component& c) {
+    if (!c.isShowing()) return;
+    if (auto* sv = dynamic_cast<ScopeView*>(&c)) {
+      const auto d = sv->hudData();
+      const bool data = d.unavailable.isEmpty() && (!d.samples.empty() || !d.spectrumDb.empty());
+      ok = ok && data;
+      what += data ? " oscilloscope/spectre:donnees" : " oscilloscope/spectre:VIDE";
+    }
+    if (auto* h = dynamic_cast<HudDisplay*>(&c); h != nullptr && h->data().title == "AUTONOMOUS STATES") {
+      bool out = false;
+      for (const auto& r : h->data().rows) out = out || (r.key == "Output" && (r.value == "SIGNAL" || r.value == "SILENCE"));
+      ok = ok && out;
+      what += out ? " etats:Output" : " etats:SANS-OUTPUT";
+    }
+  });
+  return ok;
+}
+
+ContinuousControl* findShownControl(MainEditor& m, ParamId id) {
+  ContinuousControl* f = nullptr;
+  walk(m, [&](juce::Component& c) {
+    if (auto* cc = dynamic_cast<ContinuousControl*>(&c); cc != nullptr && f == nullptr && cc->isShowing() && cc->boundId() == id) f = cc;
+  });
+  return f;
+}
+
+juce::Component* findById(juce::Component& root, const juce::String& id) {
+  juce::Component* f = nullptr;
+  walk(root, [&](juce::Component& c) {
+    if (f == nullptr && c.getComponentID() == id) f = &c;
+  });
+  return f;
+}
+
+std::string fileOf(const std::string& path) { return juce::File(path).loadFileAsString().toStdString(); }
+
+}  // namespace
+
+void testR2GProdA() {
+  // ================================================================ RG-PREF
+  {
+    std::vector<std::string> bad;
+    const auto chk = [&](bool c, const std::string& w) {
+      if (!c) bad.push_back(w);
+    };
+    const auto path = DisplayPrefs::path();
+    juce::File(path).deleteFile();
+    DisplayPrefs::reload();
+    chk(DisplayPrefs::reactive(), "(a) sans fichier : pas REACTIVE");
+    juce::File(path).replaceWithText("reactive maybe\n");
+    DisplayPrefs::reload();
+    chk(DisplayPrefs::reactive(), "(a) fichier invalide : pas REACTIVE");
+    juce::File(path).replaceWithText(juce::String::fromUTF8("\xff\xfe\x00garbage"));
+    DisplayPrefs::reload();
+    chk(DisplayPrefs::reactive(), "(a) fichier illisible : pas REACTIVE");
+    juce::File(path).deleteFile();
+    DisplayPrefs::reload();
+    Rig a, b;
+    chk(a.m != nullptr && b.m != nullptr, "editeurs indisponibles");
+    if (a.m != nullptr && b.m != nullptr) {
+      for (Rig* r : {&a, &b}) {
+        r->blocks(10, true);
+        r->m->showSpace(2);
+        r->m->showSubTab(2, 8);
+        r->m->refreshLayout();
+        r->m->refreshNow();
+      }
+      auto* ca = dynamic_cast<NeuralCell*>(findById(*a.m, "action:eng.diag.reactive"));
+      auto* cb = dynamic_cast<NeuralCell*>(findById(*b.m, "action:eng.diag.reactive"));
+      chk(ca != nullptr && cb != nullptr && ca->isShowing() && cb->isShowing(), "(d) interrupteur absent de DIAGNOSTICS ou non affiche");
+      if (ca != nullptr && cb != nullptr) {
+        chk(ca->getTitle().isNotEmpty(), "(d) nom accessible vide");
+        chk(ca->getToggleState() && ca->cellState() == CellState::Active, "(d) etat affiche != REACTIVE au depart");
+        // présent dans DIAGNOSTICS seulement
+        a.m->showSubTab(2, 7);
+        a.m->refreshLayout();
+        chk(!ca->isShowing(), "(d) interrupteur affiche hors DIAGNOSTICS");
+        a.m->showSubTab(2, 8);
+        a.m->refreshLayout();
+        a.m->refreshNow();
+        const auto stateA = stateBlob(*a.p), stateB = stateBlob(*b.p);
+        // choix de l'utilisateur : activation de la cellule (Espace, même chemin onClick que le clic, AX-03)
+        ca->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
+        chk(!DisplayPrefs::reactive(), "(b) OFF non pris apres activation");
+        chk(fileOf(path).find("reactive 0") != std::string::npos, "(b) fichier non ecrit (reactive 0)");
+        a.m->refreshNow();
+        chk(!ca->getToggleState() && ca->cellState() == CellState::Off, "(d) etat affiche != OFF apres le choix");
+        b.m->refreshNow();
+        chk(!cb->getToggleState() && cb->cellState() == CellState::Off, "(b) second editeur ouvert : OFF non suivi au rafraichissement suivant");
+        {
+          Rig c;  // éditeur neuf : préférence relue à l'ouverture
+          if (c.m != nullptr) {
+            c.m->showSpace(2);
+            c.m->showSubTab(2, 8);
+            c.m->refreshLayout();
+            c.m->refreshNow();
+            auto* cc = dynamic_cast<NeuralCell*>(findById(*c.m, "action:eng.diag.reactive"));
+            chk(cc != nullptr && !cc->getToggleState(), "(b) editeur neuf : OFF non relu");
+          }
+        }
+        chk(stateBlob(*a.p) == stateA && stateBlob(*b.p) == stateB, "(c) etat du processeur modifie par la preference");
+        ca->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));  // retour à REACTIVE par le même chemin
+        chk(DisplayPrefs::reactive() && fileOf(path).find("reactive 1") != std::string::npos, "(b) retour a REACTIVE non ecrit");
+        chk(stateBlob(*a.p) == stateA, "(c) etat modifie au retour a REACTIVE");
+      }
+    }
+    juce::File(path).deleteFile();
+    DisplayPrefs::reload();
+    tk::result("RG-PREF", bad.empty(),
+               "defaut REACTIVE (sans fichier, invalide, illisible), choix OFF par l'interrupteur de DIAGNOSTICS (fichier ecrit, second editeur suivi, editeur neuf relu), etat du "
+               "processeur inchange, retour REACTIVE : %d ecart(s)%s%s",
+               static_cast<int>(bad.size()), bad.empty() ? "" : " ; premier : ", bad.empty() ? "" : bad.front().c_str());
+  }
+
+  // ================================================================ RG-OFF, RG-HIDE, RG-REST (17 contextes)
+  OffScan onSum, offSum;
+  int offBad = 0, hideBad = 0, restBad = 0, captureOk = 0;
+  std::vector<std::string> offIssues, hideIssues, restIssues;
+  std::vector<double> hiddenTicks;
+  for (const auto& c : kCtx17) {
+    Rig rig;
+    if (rig.m == nullptr || rig.peer == nullptr) {
+      ++offBad;
+      offIssues.push_back(std::string(c.name) + " : editeur indisponible");
+      continue;
+    }
+    applyPatchA(*rig.p);
+    HeadG head;
+    rig.p->setPlayHead(&head);
+    rig.blocks(40, true);
+    showContext(rig, c);
+    for (int k = 0; k < 3; ++k) {
+      rig.blocks(6, false);
+      rig.m->refreshNow();
+    }
+    // REACTIVE (contrôle positif)
+    const auto on = scanShown(*rig.m);
+    onSum.add(on);
+    // OFF : groupes 1 et 2 arrêtés, groupe 3 vivant
+    DisplayPrefs::setReactive(false);
+    for (int k = 0; k < 3; ++k) {
+      rig.blocks(6, false);
+      rig.m->refreshNow();
+    }
+    const auto off = scanShown(*rig.m);
+    offSum.add(off);
+    std::string g3;
+    const bool alive = group3Alive(*rig.m, g3) && barPeakLive(*rig.m, *rig.p);
+    if (off.activity() != 0 || !alive) {
+      ++offBad;
+      offIssues.push_back(std::string(c.name) + " : OFF " + scanText(off) + " ; groupe 3" + g3 + (barPeakLive(*rig.m, *rig.p) ? " barre:live" : " barre:NON"));
+    }
+    tk::info("RG-OFF %s : REACTIVE %s ; OFF %s ; groupe 3%s", c.name, scanText(on).c_str(), scanText(off).c_str(), g3.c_str());
+    DisplayPrefs::setReactive(true);
+    for (int k = 0; k < 2; ++k) {
+      rig.blocks(6, false);
+      rig.m->refreshNow();
+    }
+    // éditeur masqué (TEL-04)
+    {
+      auto* ctl = findShownControl(*rig.m, ParamId::WtX);
+      if (ctl == nullptr) ctl = findShownControl(*rig.m, ParamId::CrossFwd);
+      const float eff0 = ctl != nullptr ? ctl->shownEffective() : -2.0f;  // relevé juste avant le masquage
+      const bool captureArmed = false;  // capture : éditeur à part, après les 17 contextes
+      const int r0 = toolRebuilds(*rig.m);
+      rig.host.setVisible(false);
+      rig.peer->dirty.clear();
+      rig.peer->calls.clear();
+      rig.peer->recordCalls = true;
+      int dirtyTicks = 0;
+      bool effFrozen = true;
+      for (int k = 0; k < 30; ++k) {
+        rig.blocks(6, false);
+        rig.peer->calls.clear();
+        const auto t0 = Clock::now();
+        rig.m->refreshNow();
+        hiddenTicks.push_back(msBetween(t0, Clock::now()));
+        bool any = false;
+        for (const auto& r : rig.peer->calls) any = any || !r.isEmpty();
+        dirtyTicks += any ? 1 : 0;
+        if (ctl != nullptr) effFrozen = effFrozen && ctl->shownEffective() == eff0;
+      }
+      rig.peer->recordCalls = false;
+      const int rebuilds = toolRebuilds(*rig.m) - r0;
+      const bool captured = !captureArmed || !rig.p->captures().empty();
+      if (captureArmed && captured) ++captureOk;
+      rig.host.setVisible(true);
+      rig.blocks(6, false);
+      rig.m->refreshNow();
+      const bool peakNow = barPeakLive(*rig.m, *rig.p);
+      const bool effMoved = ctl == nullptr || eff0 < 0.0f || ctl->shownEffective() != eff0;
+      if (dirtyTicks != 0 || rebuilds != 0 || !effFrozen || !captured || !peakNow || !effMoved) {
+        ++hideBad;
+        hideIssues.push_back(std::string(c.name) + " : invalides " + std::to_string(dirtyTicks) + ", reconstructions " + std::to_string(rebuilds) + ", Effective fige " +
+                             std::to_string(effFrozen) + ", capture " + std::to_string(captured) + ", crete au retour " + std::to_string(peakNow) + ", Effective au retour " +
+                             std::to_string(effMoved));
+      }
+      tk::info("RG-HIDE %s : invalides %d/30, reconstructions %d, Effective %s, capture %s, crete au retour %d", c.name, dirtyTicks, rebuilds,
+               ctl == nullptr ? "sans commande modulee affichee" : (effFrozen && effMoved ? "fige puis repris" : "ECART"), captureArmed ? (captured ? "collectee" : "NON") : "-",
+               peakNow);
+    }
+    // repos (aucun bloc)
+    {
+      rig.peer->dirty.clear();
+      rig.peer->calls.clear();
+      rig.peer->recordCalls = true;
+      int dirtyTicks = 0;
+      std::map<std::string, int> origins;
+      for (int k = 0; k < 30; ++k) {
+        rig.peer->calls.clear();
+        rig.m->refreshNow();
+        bool any = false;
+        for (const auto& r : rig.peer->calls)
+          if (!r.isEmpty()) {
+            any = true;
+            origins[originLabel(*rig.m, *originOf(*rig.m, *rig.m, r))]++;
+          }
+        dirtyTicks += any ? 1 : 0;
+      }
+      rig.peer->recordCalls = false;
+      Measure mm;
+      mm.origins = origins;
+      if (dirtyTicks > 1) {
+        ++restBad;
+        restIssues.push_back(std::string(c.name) + " : " + std::to_string(dirtyTicks) + "/30 (" + originsText(mm).toStdString() + ")");
+      }
+      tk::info("RG-REST %s : %d/30 rafraichissements invalides au repos%s%s", c.name, dirtyTicks, origins.empty() ? "" : " ; origines ", originsText(mm).toRawUTF8());
+    }
+    rig.p->setPlayHead(nullptr);
+  }
+  {  // capture demandée avant le masquage (SOUND DESIGN › PROCESS, D2 chargé sur DST WT1), collectée pendant le masquage
+    Rig rig;
+    if (rig.m != nullptr && rig.peer != nullptr) {
+      applyPatchA(*rig.p);
+      setParamG(*rig.p, dstParam(0, 0, DstOff::Type), 6.0f);
+      rig.blocks(40, true);
+      showContext(rig, kCtx17[5]);
+      for (int k = 0; k < 3; ++k) {
+        rig.blocks(6, false);
+        rig.m->refreshNow();
+      }
+      if (auto* cap = dynamic_cast<juce::Button*>(findById(*rig.m, "action:sound.chain.capture")); cap != nullptr && cap->onClick) {
+        const size_t before = rig.p->captures().size();
+        cap->onClick();
+        rig.host.setVisible(false);
+        for (int k = 0; k < 30; ++k) {
+          rig.blocks(6, false);
+          rig.m->refreshNow();
+        }
+        const bool collected = rig.p->captures().size() > before;
+        captureOk += collected ? 1 : 0;
+        if (!collected) hideIssues.push_back("capture non collectee pendant le masquage");
+        tk::info("RG-HIDE capture : %d asset(s) avant, %d apres 30 rafraichissements masques", static_cast<int>(before), static_cast<int>(rig.p->captures().size()));
+        rig.host.setVisible(true);
+      } else {
+        hideIssues.push_back("touche CAPTURE introuvable");
+      }
+    }
+  }
+  DisplayPrefs::setReactive(true);
+  juce::File(DisplayPrefs::path()).deleteFile();
+  DisplayPrefs::reload();
+  const int n = static_cast<int>(std::size(kCtx17));
+  const bool positive = onSum.effMarkers > 0 && onSum.xyEff > 0 && onSum.coreEff > 0 && onSum.netAct > 0 && onSum.sceneAct > 0;
+  tk::result("RG-OFF", offBad == 0 && positive,
+             "OFF, note tenue, LFO sur WT X et CROSS WT>FM, route CROSS : %d / %d contextes sans repere Effective ni activite reseau, groupe 3 vivant (barre, oscilloscope ou "
+             "spectre, etats) ; total OFF %s ; controle positif REACTIVE %s%s%s",
+             n - offBad, n, scanText(offSum).c_str(), scanText(onSum).c_str(), offIssues.empty() ? "" : " ; ecart : ", offIssues.empty() ? "" : offIssues.front().c_str());
+  tk::result("RG-HIDE", hideBad == 0 && captureOk == 1,
+             "editeur masque, 6 blocs par rafraichissement, 30 rafraichissements : %d / %d contextes sans invalidation, sans reconstruction, Effective des commandes fige ; capture "
+             "collectee pendant le masquage %d / 1 ; duree mediane d'un rafraichissement masque %.4f ms ; au retour, crete de la barre = crete publiee%s%s",
+             n - hideBad, n, captureOk, median(hiddenTicks), hideIssues.empty() ? "" : " ; ecart : ", hideIssues.empty() ? "" : hideIssues.front().c_str());
+  tk::result("RG-REST", restBad == 0, "repos, 30 rafraichissements : %d / %d contextes invalides au plus une fois%s%s", n - restBad, n, restIssues.empty() ? "" : " ; ecart : ",
+             restIssues.empty() ? "" : restIssues.front().c_str());
 }

@@ -4,6 +4,7 @@
 #include "PerformanceLayout.h"
 #include "core/StateCodec.h"
 #include "Views.h"
+#include "ui/DisplayPrefs.h"
 #include "ui/EngineText.h"
 #include "ui/r2/Labels.h"
 
@@ -64,7 +65,8 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
   void tick() {
     auto& t = ctx_.proc.telemetry();
     const auto ix = static_cast<size_t>(idx(ParamId::CrossFwd)), iy = static_cast<size_t>(idx(ParamId::CrossRev));
-    const bool m = t.modulated[ix].load() || t.modulated[iy].load();
+    // G-03a (mode OFF, groupe 2) : point Effective du plan CROSS seulement en REACTIVE ; OFF : base seule
+    const bool m = DisplayPrefs::reactive() && (t.modulated[ix].load() || t.modulated[iy].load());
     const float ex = m ? t.effective[ix].load() : -1.0f, ey = m ? t.effective[iy].load() : -1.0f;
     // C-07 (GC-01) : le rendu dépend de X, Y, Z et de l'Effective ; il est rogné au plan (CORE-06) : seul le plan est
     // invalidé, pas le canal Z, les libellés ni les cases de valeur (ils se repeignent eux-mêmes)
@@ -105,6 +107,7 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     repaint();
   }
   juce::Rectangle<float> padBox() const override { return pad_; }
+  bool effectiveShown() const override { return effX_ >= 0.0f || effY_ >= 0.0f; }
   void repaintPad() { repaint(pad_.getSmallestIntegerContainer()); }
   void focusGained(FocusChangeType) override { repaint(); }  // cadre de focus autour du plan
   void focusLost(FocusChangeType) override { repaint(); }

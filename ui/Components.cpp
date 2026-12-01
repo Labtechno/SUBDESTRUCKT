@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "core/StateCodec.h"
+#include "ui/DisplayPrefs.h"
 #include "ui/r2/Labels.h"
 #include "ui/r2/R2Painters.h"
 
@@ -766,7 +767,8 @@ void ContinuousControl::tick() {
     refreshTooltip();
   }
   float n = -1.0f;
-  if (t.modulated[i].load(std::memory_order_relaxed)) n = link_.toNorm(t.effective[i].load(std::memory_order_relaxed));
+  // G-03a (mode OFF, groupe 2 validé en G-02) : repère Effective des NEXUS et PLASMA seulement en REACTIVE ; OFF : base seule
+  if (DisplayPrefs::reactive() && t.modulated[i].load(std::memory_order_relaxed)) n = link_.toNorm(t.effective[i].load(std::memory_order_relaxed));
   bool dirty = std::abs(n - effNorm_) > 1e-4f;
   effNorm_ = n;
   if (meter_) {

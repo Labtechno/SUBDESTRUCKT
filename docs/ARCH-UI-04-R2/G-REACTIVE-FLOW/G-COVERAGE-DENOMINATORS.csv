@@ -1,0 +1,10 @@
+famille;avant;apres;justification;reference;note
+NEXUS;2880;2880;;F-COVERAGE-DENOMINATORS.csv (clôture R2-F);
+PLASMA;24;24;;F-COVERAGE-DENOMINATORS.csv (clôture R2-F);
+NEURAL CELL;520;532;R2-G (G-03a, décision du propriétaire en G-02) : interrupteur REACTIVE DISPLAY au-dessus du HUD de DIAGNOSTICS, un par configuration (+12);F-COVERAGE-DENOMINATORS.csv (clôture R2-F);
+ActionCell;4560;4560;;F-COVERAGE-DENOMINATORS.csv (clôture R2-F);
+PANIC;312;312;;F-COVERAGE-DENOMINATORS.csv (clôture R2-F);
+SYNAPTIC TRACK;816;816;;F-COVERAGE-DENOMINATORS.csv (clôture R2-F);
+Onglets;1228;1228;;F-COVERAGE-DENOMINATORS.csv (clôture R2-F);
+Cybernetic HUD;852;852;;F-COVERAGE-DENOMINATORS.csv (clôture R2-F);
+VALUE FIELD;36;36;;F-COVERAGE-DENOMINATORS.csv (clôture R2-F);
