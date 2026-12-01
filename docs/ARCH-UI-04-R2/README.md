@@ -39,7 +39,7 @@ les lots de développement R2-B à R2-H, puis ARCH-UI-05 (Core 3D) et ARCH-UI-06
 | 14 | [B1-COMPONENT-LAB/](B1-COMPONENT-LAB/README.md) | R2-B1 : Component Lab (preuves historiques) |
 | 15 | [B1-R1-FINAL-ARTISTIC-REFINEMENT/](B1-R1-FINAL-ARTISTIC-REFINEMENT/README.md) | R2-B1-R1 : Design System R1 final (AR-15 PASS, gelé) |
 | 16 | [B2-PRODUCTION-INTEGRATION/](B2-PRODUCTION-INTEGRATION/README.md) | R2-B2 : intégration en production (R2-B2-00 : audit et contractualisation) |
-| 17 | [ART-DIRECTION/](ART-DIRECTION/README.md) | Références artistiques complémentaires, **non normatives** (concept 01 : ambition visuelle de PERFORMANCE) |
+| 17 | [ART-DIRECTION/](ART-DIRECTION/README.md) | Références artistiques complémentaires, **non normatives** (concept 01 : ambition visuelle de PERFORMANCE ; [ADDITIONAL-MOCKUPS/](ART-DIRECTION/ADDITIONAL-MOCKUPS/README.md), 2026-12-01 : CONCEPT-02-GLOBAL, référence prioritaire du propriétaire pour ARCH-UI-05 et ARCH-UI-06, concepts 03 à 06 pour la richesse des autres vues) |
 | 18 | [C-PERFORMANCE/](C-PERFORMANCE/README.md) | R2-C : PERFORMANCE Adaptive Instrument (plan, critères, étapes) |
 
 ## Conventions

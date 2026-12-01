@@ -1,12 +1,13 @@
 # SUBDESTRUCKT — références artistiques complémentaires
 
-> **Statut : référence d'ambiance, non normative.** Les images de ce dossier montrent l'ambition visuelle visée pour la
-> version définitive. Elles ne sont ni une spécification fonctionnelle ni une interface à reproduire au pixel. Leurs
-> paramètres, valeurs, indicateurs et textes sont en partie fictifs et n'autorisent aucune fonctionnalité. En cas de
-> conflit, elles cèdent devant tous les rangs de la hiérarchie des sources ([R2-A-MASTER-SPEC.md](../R2-A-MASTER-SPEC.md)
-> §2), le Design System R1 gelé ([B1-R1-FINAL-ARTISTIC-REFINEMENT](../B1-R1-FINAL-ARTISTIC-REFINEMENT/README.md)), le DSP
-> FINAL LOCK, les contrats fonctionnels, la télémétrie réelle ([R2-TELEMETRY-FEASIBILITY.md](../R2-TELEMETRY-FEASIBILITY.md))
-> et les seuils de performance (GC-01).
+> **Statut : référence d'ambiance, non normative.** Les images de ce dossier, y compris celles
+> d'[ADDITIONAL-MOCKUPS/](ADDITIONAL-MOCKUPS/README.md), montrent l'ambition visuelle visée pour la version définitive.
+> Elles ne sont ni une spécification fonctionnelle ni une interface à reproduire au pixel. Leurs paramètres, valeurs,
+> indicateurs et textes sont en partie fictifs et n'autorisent aucune fonctionnalité. En cas de conflit, elles cèdent
+> devant tous les rangs de la hiérarchie des sources ([R2-A-MASTER-SPEC.md](../R2-A-MASTER-SPEC.md) §2), le Design
+> System R1 gelé ([B1-R1-FINAL-ARTISTIC-REFINEMENT](../B1-R1-FINAL-ARTISTIC-REFINEMENT/README.md)), le DSP FINAL LOCK,
+> les contrats fonctionnels, la télémétrie réelle ([R2-TELEMETRY-FEASIBILITY.md](../R2-TELEMETRY-FEASIBILITY.md)) et
+> les seuils de performance (GC-01).
 
 ## SUBDESTRUCKT-ARTISTIC-CONCEPT-01
 
@@ -58,5 +59,46 @@ de direction artistique complémentaire.
 | R2-E ENGINEERING | Même châssis et mêmes plaques, sans alourdir le rendu à froid (DB2-14) |
 | R2-F Neural Network | Vocabulaire de liaisons organiques pour les routes, sans signal inventé |
 | R2-G Reactive Signal Flow | Lueurs proportionnelles aux seules données publiées (modes OD-07) |
-| ARCH-UI-05 Core volumétrique | Sculpture biomécanique, plasma central, câbles : la cible du Core vivant |
-| ARCH-UI-06 Finitions | Usinage, visserie, éclairage, cohérence de la finition premium |
+| ARCH-UI-05 Core volumétrique | **D'abord CONCEPT-02-GLOBAL** (référence prioritaire du propriétaire, 2026-12-01), puis CONCEPT-03 pour le Core expressif ; concept 01 : sculpture biomécanique, plasma central, câbles (section ci-dessous) |
+| ARCH-UI-06 Finitions | **D'abord CONCEPT-02-GLOBAL**, puis les concepts 03 à 06 pour le niveau de richesse des autres vues ; concept 01 : usinage, visserie, éclairage, cohérence de la finition premium (section ci-dessous) |
+
+## Références complémentaires du 2026-12-01 (ADDITIONAL-MOCKUPS)
+
+Archive `SUBDESTRUCKT-maquettes-artistiques-2026-12-01.zip`, transmise par le propriétaire le 2026-12-01 et intégrée
+telle quelle dans [ADDITIONAL-MOCKUPS/](ADDITIONAL-MOCKUPS/README.md) : six images (ChatGPT) et leur README, sans
+retouche. Les sept fichiers sont identiques à l'archive, octet par octet, et les six empreintes SHA-256 correspondent à
+celles du README du dossier.
+
+**Directive du propriétaire (2026-12-01)** : « CONCEPT-02-GLOBAL constitue ma référence artistique prioritaire. Les
+concepts 03 à 06 illustrent le niveau de richesse visuelle que je souhaite atteindre dans les autres vues. Conserve ces
+références pour ARCH-UI-05 et ARCH-UI-06, sans interrompre le lot actuel ni modifier prématurément l'interface de
+production. »
+
+| Image | Rôle | Lot |
+|---|---|---|
+| [CONCEPT-02-GLOBAL](ADDITIONAL-MOCKUPS/CONCEPT-02-GLOBAL.png) | **Référence artistique prioritaire** : matière, contraste, hiérarchie, identité du Core | ARCH-UI-05 et ARCH-UI-06 |
+| [CONCEPT-03-PERFORMANCE](ADDITIONAL-MOCKUPS/CONCEPT-03-PERFORMANCE.png) | Richesse visée : Core expressif, cadrage des moteurs, relief des commandes | ARCH-UI-05 (Core), ARCH-UI-06 (habillage) |
+| [CONCEPT-04-SOUND-DESIGN-ENGINES](ADDITIONAL-MOCKUPS/CONCEPT-04-SOUND-DESIGN-ENGINES.png) | Richesse visée : identités distinctes de WT, CROSS et FM, panneaux | ARCH-UI-06 |
+| [CONCEPT-05-SOUND-DESIGN-PROCESS](ADDITIONAL-MOCKUPS/CONCEPT-05-SOUND-DESIGN-PROCESS.png) | Richesse visée : hiérarchie des chaînes et du flux du signal | ARCH-UI-06, sur le chemin réel du moteur |
+| [CONCEPT-06-SOUND-DESIGN-MODULATION](ADDITIONAL-MOCKUPS/CONCEPT-06-SOUND-DESIGN-MODULATION.png) | Richesse visée : éditeurs de courbes, contraste des familles de modulation | ARCH-UI-06, sans télémétrie fictive |
+| [COMPARISON-FOUR-VIEWS-SOBER](ADDITIONAL-MOCKUPS/COMPARISON-FOUR-VIEWS-SOBER.png) | Comparaison seulement : première planche, jugée trop sobre | — |
+
+Règles d'usage :
+
+- **Priorité entre les images** : en cas de désaccord entre références artistiques, CONCEPT-02-GLOBAL l'emporte ; les
+  concepts 03 à 06 fixent le niveau de richesse des autres vues. Le concept 01 reste une référence complémentaire.
+- **Même statut que le concept 01** (encadré en tête de ce fichier) : non normatives. Les décisions déjà prises restent
+  en vigueur, notamment le Design System R1 gelé (AR-15), la maquette PT-06 validée, OD-04, OD-05, OD-07 et le cadre
+  plat définitif des panneaux pleine page d'ENGINEERING (DB2-12). S'en écarter demandera un nouvel arbitrage du
+  propriétaire.
+- **Éléments fictifs à ne pas imiter** : ceux listés dans le README du dossier (§ Statut et limites), dont le clavier,
+  la polyphonie, le morphing A/B, les effets, les modes d'autonomie inventés, l'ordre simplifié du signal, les mesures
+  non publiées et les chiffres de diagnostic.
+- **Aucun effet sur le lot en cours ni sur la production** : aucun code, test ou critère modifié ; R2-H continue sur le
+  code recetté `04b5123`.
+- **À l'ouverture d'ARCH-UI-05 ou d'ARCH-UI-06** : analyse détaillée (à garder, à corriger, à écarter) sur le modèle du
+  tableau du concept 01, puis choix soumis au propriétaire avant tout code. Pour ARCH-UI-05, la technologie de rendu
+  (OD-12) et le repli 2D se décident à ce moment.
+- **Coût de rendu déjà mesuré** : garder la vue NEURAL en image n'a fait gagner que 13 à 19 % du temps de dessin sous
+  macOS, pour une mémoire ×1,73 (G-03c, run 95, retiré). La richesse visée devra donc passer par des matériaux
+  procéduraux ou des textures en tuiles (contraintes JUCE ci-dessus), mesurés sous GC-01.
