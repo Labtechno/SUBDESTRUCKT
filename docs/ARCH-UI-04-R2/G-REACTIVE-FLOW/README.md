@@ -31,7 +31,7 @@ lacunes ne sont pas comblées par simulation.
 |---|---|---|
 | G-01 | État des lieux mesuré de la réactivité actuelle : ce qui se redessine quand le son joue, au repos, éditeur masqué ; coût d'un rafraîchissement (protocole ci-dessous) | Fait (protocole `22ad531`, test `bd4749b` ; Linux ; macOS run 90) |
 | G-02 | Maquettes du flux réactif (le SIGNAL FLOW de SOUND DESIGN › PROCESS, aujourd'hui un texte) et périmètre exact des modes OFF / REACTIVE ; PT-04, coût de la réactivité (TEL-08) ; validation du propriétaire sur captures macOS | Fait (protocole `304cf75`, test `a3e086c` ; Linux ; macOS run 91 ; validé par le propriétaire le 2026-12-01) |
-| G-03 | Production : préférence OFF / REACTIVE (ordinateur, REACTIVE par défaut, hors preset), arrêt des animations éditeur masqué (TEL-04), flux réactif, point de prélèvement affiché (TEL-06) | À faire |
+| G-03 | Production : préférence OFF / REACTIVE (ordinateur, REACTIVE par défaut, hors preset), arrêt des animations éditeur masqué (TEL-04), flux réactif, point de prélèvement affiché (TEL-06) | En cours (protocole enregistré avant mesure, ci-dessous) |
 | G-04 | Recette TEL-01 à TEL-09 et CD-04 ; AddressSanitizer d'un seul tenant ; campagne GC-01 finale ; revue courte des réserves ; clôture | À faire |
 
 ## G-01 — état des lieux mesuré de la réactivité (protocole enregistré avant mesure)
@@ -276,3 +276,53 @@ Captures montrées : planche de synthèse des 6 états (panneau 856 px, macOS ru
 Effective des commandes arrêtés, mesures et états toujours vivants ; interrupteur dans ENGINEERING › DIAGNOSTICS. G-02
 est fait ; le rendu du flux passe de « proposé » à « validé » pour la forme ; la production (G-03) sera de nouveau
 montrée sur capture macOS.
+
+## G-03 — production (protocole enregistré avant mesure)
+
+Deux parties, chacune passée sous Linux puis sous macOS (CI), GC-01 lue à chaque run. G-03a : préférence, mode OFF,
+éditeur masqué, repeints au repos. G-03b : SIGNAL FLOW de production. `source/` et `plugin/` inchangés.
+
+### G-03a — préférence REACTIVE / OFF, mode OFF, éditeur masqué (TEL-04), repeints au repos
+
+1. **Préférence de l'ordinateur** (`ui/DisplayPrefs`) : fichier `display.txt` dans le même dossier que le profil MIDI
+   Learn (données de l'utilisateur, `Labtechno/SUBDESTRUCKT`), jamais dans le preset ni le projet ; REACTIVE sans fichier
+   ou si le fichier est illisible ou invalide ; même valeur pour toutes les instances d'un même processus (une instance
+   ouverte suit au rafraîchissement suivant) ; relue à l'ouverture de chaque éditeur (une autre application hôte la
+   voit à sa prochaine ouverture d'éditeur).
+2. **Interrupteur** dans ENGINEERING › DIAGNOSTICS (décision du propriétaire) : NEURAL CELL « REACTIVE DISPLAY »
+   (allumée = REACTIVE), au-dessus du HUD ; nom accessible, identifiant `action:eng.diag.reactive`.
+3. **Mode OFF** (périmètre validé en G-02) — groupe 1 : flux (G-03b), outils FM NETWORK et CROSS NETWORK (trait
+   Effective, fondus), outil MODULATION (activité des sources, anneaux des destinations), graphe FM et vue NETWORK de
+   PERFORMANCE : structure et profondeurs configurées seulement. Groupe 2 : repère EFF des NEXUS et marqueurs PLASMA,
+   point Effective des XY (position WT, plan CROSS du Core) : valeur de base seule. Groupe 3 inchangé : crêtes,
+   oscilloscope, spectre, CPU, états, DIAGNOSTICS ; la ligne « Effective » de l'Inspector (lecture textuelle du paramètre
+   inspecté, demandée par l'utilisateur, pas un repère animé) reste vivante (déclaré).
+4. **Éditeur masqué** (TEL-04 : « toute animation cesse quand l'éditeur est masqué » ; fenêtre fermée, réduite ou
+   cachée, `isShowing()` faux) : le rafraîchissement ne fait plus que la lecture de disponibilité de la télémétrie et
+   les tâches non visuelles (collecte des captures demandées, sortie des vues dans une tâche de fond appelée pour chaque
+   espace) ; aucune vue, aucune commande, ni la barre, ni l'Inspector ne sont rafraîchis ; au retour, tout est rafraîchi
+   au premier rafraîchissement.
+5. **Repeints au repos** : l'éditeur d'enveloppe ne se redessine qu'au changement de ses six valeurs ; le texte du
+   SIGNAL FLOW actuel seulement quand il change (remplacé en G-03b).
+
+| ID | Critère (enregistré avant mesure) |
+|---|---|
+| RG-PREF | (a) sans fichier : REACTIVE ; fichier illisible ou invalide : REACTIVE ; (b) OFF choisi par un clic sur l'interrupteur : fichier écrit, OFF relu par un éditeur neuf et suivi par un second éditeur ouvert au rafraîchissement suivant ; (c) état du processeur identique octet pour octet en REACTIVE et en OFF ; (d) interrupteur dans DIAGNOSTICS, nom accessible non vide, état affiché conforme à la préférence |
+| RG-OFF | en OFF, note tenue, LFO sur deux destinations et une route CROSS, dans les 17 contextes de G-01 : aucun repère Effective sur les commandes liées, aucun point Effective sur les XY, aucune activité dans les scènes des outils réseau (liaisons sans Effective et au gain 1, nœuds sans activité ni anneau), ni dans la vue NETWORK et le graphe FM de PERFORMANCE ; groupe 3 vivant (crête de la barre, oscilloscope et spectre avec données, trois états) ; contrôle positif : en REACTIVE, mêmes contrôles avec activité présente |
+| RG-HIDE | éditeur masqué, note tenue, 6 blocs par rafraîchissement, 17 contextes × 30 rafraîchissements : 0 zone invalidée, 0 reconstruction d'outil réseau, 0 rafraîchissement de commande ; une capture demandée avant le masquage est collectée pendant le masquage ; au retour, la crête affichée par la barre est la crête publiée dès le premier rafraîchissement |
+| RG-REST | au repos (aucun bloc après le jeu), 17 contextes × 30 rafraîchissements : au plus 1 rafraîchissement invalidé par contexte (passage réel des mesures à NO DATA) |
+
+### G-03b — SIGNAL FLOW de production
+
+Composant du flux dans SOUND DESIGN › PROCESS (panneau de 124 px, peintre de G-02) ; lecteur de production du modèle et
+de la télémétrie (`ui/`), lectures inscrites à l'inventaire B2-06 ; structure (monture, blocs, textes, états, SRC)
+gardée en image, redessinée au changement de structure, d'état, de mode ou de taille ; au jeu, seules les zones des
+éléments d'activité qui changent sont invalidées ; rien quand l'éditeur est masqué (G-03a).
+
+| ID | Critère (enregistré avant mesure) |
+|---|---|
+| RG-FLOW | (a) panneau de 124 px aux trois tailles, mêmes largeurs qu'en G-02 ; (b) la scène de production passe les contrôles de RG-MOCK en REACTIVE et en OFF ; (c) au jeu, chaque zone invalidée par le flux est contenue dans les zones d'activité de la scène (marge 2 px) ; au repos et en OFF, aucune invalidation hors changement d'état ou de structure ; (d) un changement de structure (type d'un étage, position Pre / Post, mode Cross Audio) est dessiné au rafraîchissement suivant ; (e) TEL-INV reste PASS (inventaire à jour) |
+| RG-COST-P | PT-04 en production : coût d'un rafraîchissement au jeu (zones invalidées, structure gardée en image) aux trois largeurs, échelles 1 et 2 : **médiane ≤ 2 ms à l'échelle 2 sous macOS** (machine virtuelle) ; Linux : information ; coût d'un dessin complet (structure refaite) relevé |
+
+Validation du propriétaire sur captures macOS : page PROCESS aux trois tailles avec le flux de production, et
+DIAGNOSTICS avec l'interrupteur.
