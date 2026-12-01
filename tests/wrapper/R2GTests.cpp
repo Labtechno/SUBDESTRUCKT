@@ -1412,7 +1412,21 @@ bool sceneHasText(const fl::Scene& sc, const juce::String& t) {
 
 }  // namespace
 
+// capture de l'éditeur entier à l'échelle 2 (preuves de validation, G-03b)
+void captureHost(Rig& rig, const juce::File& f) {
+  const float sc = 2.0f;
+  juce::Image img(juce::Image::ARGB, juce::roundToInt(static_cast<float>(rig.host.getWidth()) * sc), juce::roundToInt(static_cast<float>(rig.host.getHeight()) * sc), true);
+  {
+    juce::Graphics g(img);
+    g.addTransform(juce::AffineTransform::scale(sc));
+    rig.host.paintEntireComponent(g, true);
+  }
+  savePngG(f, img);
+}
+
 void testR2GProdB() {
+  const auto capDir = juce::File(juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {}));
+  const bool caps = capDir != juce::File() && capDir.isDirectory();
   struct Size {
     const char* name;
     int w, h;
@@ -1456,6 +1470,8 @@ void testR2GProdB() {
       if (!(c.items > 0 && c.activity > 0 && c.overlaps == 0 && c.overflows == 0 && c.small == 0 && c.badSources == 0 && c.badRings == 0 && c.src && c.statesOk))
         bad.push_back(tag + "(b) REACTIVE : " + c.issue + " (activite " + std::to_string(c.activity) + ")");
     }
+    if (caps)  // preuve de validation : page PROCESS au jeu, flux de production en REACTIVE
+      captureHost(rig, capDir.getChildFile(juce::String("g03-process-") + juce::String(sz.w) + "x" + juce::String(sz.h) + (sz.insp ? "-inspector" : "") + ".png"));
     // (c) au jeu : zones invalidées contenues dans les zones d'activité, aucune reconstruction complète
     int playZones = 0;
     {
@@ -1544,6 +1560,7 @@ void testR2GProdB() {
       }
       const int inval = (fp->zoneRepaints() - z0) + (fp->fullRepaints() - f0);
       if (inval != 0) bad.push_back(tag + "(c) OFF au jeu : " + std::to_string(inval) + " invalidations");
+      if (caps && sz.w == 1440 && sz.insp) captureHost(rig, capDir.getChildFile("g03-process-1440x900-inspector-off.png"));
       DisplayPrefs::setReactive(true);
       rig.blocks(6, false);
       rig.m->refreshNow();
@@ -1570,8 +1587,26 @@ void testR2GProdB() {
     }
     rig.p->setPlayHead(nullptr);
   }
-  const auto outDir = juce::File(juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {}));
-  if (outDir != juce::File() && outDir.isDirectory()) outDir.getChildFile("g03-pt04-production.csv").replaceWithText(cost);
+  if (caps) {  // preuve de validation : interrupteur REACTIVE DISPLAY de DIAGNOSTICS, allumé puis éteint
+    Rig rig;
+    if (rig.m != nullptr) {
+      rig.blocks(20, true);
+      showContext(rig, kCtx17[15]);  // ENG-8
+      rig.m->refreshNow();
+      captureHost(rig, capDir.getChildFile("g03-diagnostics-1440x900-reactive.png"));
+      if (auto* cell = dynamic_cast<NeuralCell*>(findById(*rig.m, "action:eng.diag.reactive"))) {
+        cell->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
+        rig.blocks(6, false);
+        rig.m->refreshNow();
+        captureHost(rig, capDir.getChildFile("g03-diagnostics-1440x900-off.png"));
+        cell->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
+      }
+    }
+    DisplayPrefs::setReactive(true);
+    juce::File(DisplayPrefs::path()).deleteFile();
+    DisplayPrefs::reload();
+  }
+  if (caps) capDir.getChildFile("g03-pt04-production.csv").replaceWithText(cost);
   tk::result("RG-FLOW", bad.empty(),
              "SIGNAL FLOW de production aux 3 tailles : (a) 124 px et largeurs de G-02 ; (b) controles de RG-MOCK en REACTIVE et en OFF ; (c) zones invalidees au jeu dans les "
              "zones d'activite, repos au plus 1, OFF 0 ; (d) type, position Pre / Post et mode dessines au rafraichissement suivant : %d ecart(s)%s%s",
