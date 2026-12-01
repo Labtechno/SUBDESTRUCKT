@@ -530,6 +530,8 @@ FC-PAINT, MOUNT-TAB et MOUNT-REL PASS. Vérification clang : 0 erreur. Le verdic
 
 Mesures de G-04, dans cet ordre : (1) suite complète sous AddressSanitizer d'un seul tenant (options du lot R2-F,
 critère : 0 erreur) ; (2) campagne GC-01 finale à cinq alternances (marqueur de campagne dans le commit de tête,
-lancement manuel du workflow) : aucun dépassement reproductible attendu, hors réserve ENG-2 selon la décision du
-propriétaire ; (3) revue courte des réserves de R2-F et de R2-G ; (4) rapport de clôture soumis au propriétaire
-(case à cocher).
+lancement manuel du workflow) : aucun dépassement reproductible attendu, **ENG-2 compris** (décision du propriétaire
+du 2026-12-01 : réserve corrigée dans R2-G, critère GC-01 de G-03c : ENG-2 à 75, 100 et 150 % DANS LE SEUIL) ;
+(3) revue courte des réserves de R2-F et de R2-G (NN-25, NN-10, ENG-2, GS-06 à 1080 × 700, EC-44 et GS-05 pour la
+mémoire, DB2-14, EC-35) ; (4) rapport de clôture soumis au propriétaire (case à cocher). Mise à jour enregistrée avant
+la campagne finale : la décision du propriétaire sur ENG-2 remplace la mention « hors réserve ENG-2 ».
