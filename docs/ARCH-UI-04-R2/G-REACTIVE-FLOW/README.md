@@ -27,6 +27,7 @@ lacunes ne sont pas comblées par simulation.
 | 2026-12-01 (G-03, captures macOS du run 94) | SIGNAL FLOW de production, mode OFF et interrupteur de DIAGNOSTICS | **« Oui, je valide »** |
 | 2026-12-01 (G-03, GC-01 des runs 92 à 94) | Réserve ENG-2 de R2-F (outil MODULATION, vue NEURAL, ×1,5 à ×1,75 la référence) | **« Le corriger dans R2-G »** : vue NEURAL gardée en image tant qu'elle ne change pas, mesurée avant et après (G-03c) |
 | 2026-12-01 (G-03c, résultats macOS du run 95) | Suite de la réserve ENG-2 après l'échec de RG-ENG2 (gain de 13 à 19 % au lieu de 25 %, mémoire ×1,73) | **« Garder ENG-2 en réserve »** : image retirée (mémoire revenue), lenteur de la page MODULATION notée en réserve, à vérifier sur le Mac du propriétaire à la recette |
+| 2026-12-01 (G-04, après la campagne finale du run 97) | Clôture de R2-G, réserves nommées (MODULATION, 2 ms par image du réseau, mémoire ×1,27, 1080 × 700, DIAGNOSTICS, aucune mesure physique) | **« Oui, on clôt »** : lot clos ([rapport](R2-G-CLOSURE-REPORT.md)) |
 
 ## Plan
 
@@ -35,7 +36,7 @@ lacunes ne sont pas comblées par simulation.
 | G-01 | État des lieux mesuré de la réactivité actuelle : ce qui se redessine quand le son joue, au repos, éditeur masqué ; coût d'un rafraîchissement (protocole ci-dessous) | Fait (protocole `22ad531`, test `bd4749b` ; Linux ; macOS run 90) |
 | G-02 | Maquettes du flux réactif (le SIGNAL FLOW de SOUND DESIGN › PROCESS, aujourd'hui un texte) et périmètre exact des modes OFF / REACTIVE ; PT-04, coût de la réactivité (TEL-08) ; validation du propriétaire sur captures macOS | Fait (protocole `304cf75`, test `a3e086c` ; Linux ; macOS run 91 ; validé par le propriétaire le 2026-12-01) |
 | G-03 | Production : préférence OFF / REACTIVE (ordinateur, REACTIVE par défaut, hors preset), arrêt des animations éditeur masqué (TEL-04), flux réactif, point de prélèvement affiché (TEL-06) ; G-03c : correction de la réserve ENG-2 (décision du propriétaire) | G-03a et G-03b faits et validés par le propriétaire (runs 92 à 94) ; G-03c : RG-ENG2 en échec sous macOS (run 95), image retirée, ENG-2 gardée en réserve (décision du propriétaire) |
-| G-04 | Recette TEL-01 à TEL-09 et CD-04 ; AddressSanitizer d'un seul tenant ; campagne GC-01 finale ; revue courte des réserves ; clôture | Fait : recette PASS, AddressSanitizer 0 erreur, campagne finale du run 97 sans dépassement reproductible, réserves revues ; clôture proposée au propriétaire ([rapport](R2-G-CLOSURE-REPORT.md)) |
+| G-04 | Recette TEL-01 à TEL-09 et CD-04 ; AddressSanitizer d'un seul tenant ; campagne GC-01 finale ; revue courte des réserves ; clôture | Fait : recette PASS, AddressSanitizer 0 erreur, campagne finale du run 97 sans dépassement reproductible, réserves revues ; **lot clos par le propriétaire le 2026-12-01** ([rapport](R2-G-CLOSURE-REPORT.md)) |
 
 ## G-01 — état des lieux mesuré de la réactivité (protocole enregistré avant mesure)
 

@@ -1,7 +1,7 @@
 # ARCH-UI-04-R2-G — Reactive Signal Flow — rapport de clôture
 
-Date : 2026-12-01. Branche : `feature/arch-g4-full-development`. Statut : **PROPOSÉ À LA CLÔTURE**, décision du
-propriétaire attendue (case à cocher, §3).
+Date : 2026-12-01. Branche : `feature/arch-g4-full-development`. Statut : **LOT CLOS par le propriétaire le 2026-12-01**
+(case à cocher, §3).
 Code arrêté à `04b5123` (aucune modification de `ui/` ni de `tests/` depuis). Le détail des protocoles, critères, mesures
 et décisions est dans `README.md` (même dossier). Lot ouvert le 2026-12-01 après la clôture de R2-F ; OD-07 tranchée par
 le propriétaire à l'ouverture : modes OFF et REACTIVE, REACTIVE au premier lancement, préférence de l'ordinateur hors
@@ -44,7 +44,10 @@ G-02 : forme du flux validée, périmètre du mode OFF « flux, réseaux et rep�
 run 94 ; réserve ENG-2 : « Le corriger dans R2-G », puis, après l'échec de G-03c, « Garder ENG-2 en réserve ». Chaque
 décision est datée et citée dans `README.md`.
 
-Clôture : à demander, avec les réserves nommées au §6.
+Clôture (2026-12-01, après la campagne finale du run 97 et la suite AddressSanitizer d'un seul tenant) : question posée
+avec les réserves nommées (page MODULATION plus lente, gardée en réserve ; 2 ms par image du réseau ; mémoire de
+l'éditeur ×1,27 pour un repère de ×1,25 ; redimensionnement en 1080 × 700 ; page DIAGNOSTICS ; aucune mesure sur
+machine réelle) — **« Oui, on clôt »**.
 
 ## 4. Erreurs de méthode et écarts déclarés pendant le lot
 
