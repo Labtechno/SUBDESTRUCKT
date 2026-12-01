@@ -10,7 +10,6 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <array>
-#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -50,13 +49,7 @@ class NeuralHost {
 };
 
 // ---------------------------------------------------------------- vue NEURAL
-// R2-G (G-03c, réserve ENG-2, décision du propriétaire) : le dessin complet de la vue (monture, scène, anneau de focus) est
-// gardé en image tant que la scène ne change pas. Une scène nouvelle est dessinée directement (aucun surcoût au jeu) ; dès
-// que la même scène est redessinée (fenêtre exposée, retour d'onglet, rendu complet), l'image est faite une fois puis posée.
-// L'image couvre l'intérieur du verre (opaque) et y est recopiée sans mélange, alignée sur les pixels physiques ; le bord
-// (encadrement, coins arrondis) est dessiné directement autour d'elle : rendu identique, pixel pour pixel, au dessin direct
-// aux échelles entières. Monture plate seulement (verre opaque). L'image est rendue dès que la vue est masquée.
-class NeuralView : public juce::Component, public sbd::r2::HudMountOwner {
+class NeuralView : public juce::Component {
  public:
   NeuralView(NeuralHost& host, const juce::String& title);
   void setMount(const sbd::r2::HudMount& m);
@@ -65,19 +58,9 @@ class NeuralView : public juce::Component, public sbd::r2::HudMountOwner {
   const sbd::r2::net::Scene& scene() const { return scene_; }
   int paintCount() const { return paints_; }          // dessins effectifs
   int repaintRequests() const { return requests_; }   // demandes de repeint par changement de scène (GS-03 : aucune au repos)
-  // G-03c : image gardée (activée par défaut ; désactivée : dessin direct à chaque fois, pour les relevés NN-25 et RG-ENG2)
-  void setImageCache(bool on);
-  bool imageCache() const { return cacheOn_; }
-  int imageBuilds() const { return builds_; }  // images faites
-  int imageBlits() const { return blits_; }    // dessins posés depuis l'image
-  juce::Rectangle<int> imageZone() const { return img_.isValid() ? imgKey_.device : juce::Rectangle<int>(); }    // zone recopiée (pixels physiques)
-  juce::Rectangle<int> imageCanvas() const { return img_.isValid() ? img_.getBounds() : juce::Rectangle<int>(); }  // image allouée
-  void releaseMountCache() override;
-  bool holdsMountCache() const override { return img_.isValid(); }
 
   void paint(juce::Graphics&) override;
   void resized() override;
-  void visibilityChanged() override;
   void mouseMove(const juce::MouseEvent&) override;
   void mouseExit(const juce::MouseEvent&) override;
   void mouseDown(const juce::MouseEvent&) override;
@@ -87,41 +70,11 @@ class NeuralView : public juce::Component, public sbd::r2::HudMountOwner {
   void focusLost(FocusChangeType) override { repaint(); }
 
  private:
-  // G-03c : clé de l'image (génération de la scène, de la monture et de la taille ; focus ; échelle ; origine et zone en
-  // pixels physiques)
-  struct ImageKey {
-    std::uint64_t gen = 0;
-    bool focus = false;
-    float scale = 0.0f, ox = 0.0f, oy = 0.0f;
-    juce::Rectangle<int> device;
-    int canvasH = 0;
-    bool operator==(const ImageKey& o) const {
-      return gen == o.gen && focus == o.focus && juce::exactlyEqual(scale, o.scale) && juce::exactlyEqual(ox, o.ox) && juce::exactlyEqual(oy, o.oy) && device == o.device &&
-             canvasH == o.canvasH;
-    }
-  };
-  struct ImagePlan {
-    ImageKey key;
-    float scale = 1.0f;
-    juce::Point<float> origin;     // origine de la vue en pixels physiques (même transformation que le contexte)
-    juce::Rectangle<int> device;   // zone recopiée, en pixels physiques (entiers, dans le verre opaque)
-    juce::Rectangle<int> inner;    // zone locale entière contenue dans la zone recopiée (exclue du dessin du bord)
-    int canvasH = 0;               // hauteur de l'image : celle de la fenêtre en pixels physiques (CoreGraphics : même retournement)
-  };
-  bool planImage(juce::Graphics& g, ImagePlan& plan) const;
-  void paintDirect(juce::Graphics& g);
-  void record(juce::Graphics& g, std::int64_t t0);
-
   NeuralHost& tool_;
   sbd::r2::HudMount mount_;
   juce::Rectangle<float> area_;
   sbd::r2::net::Scene scene_;
   int paints_ = 0, requests_ = 0;
-  std::uint64_t gen_ = 1;
-  bool cacheOn_ = true;
-  juce::Image img_;
-  ImageKey imgKey_, lastKey_;
-  int builds_ = 0, blits_ = 0;
 };
 
 // ---------------------------------------------------------------- carte de focus

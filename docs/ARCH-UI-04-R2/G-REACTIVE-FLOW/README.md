@@ -26,6 +26,7 @@ lacunes ne sont pas comblées par simulation.
 | 2026-12-01 (G-02) | Emplacement de l'interrupteur REACTIVE / OFF | **« ENGINEERING › DIAGNOSTICS »** : la barre du haut reste inchangée |
 | 2026-12-01 (G-03, captures macOS du run 94) | SIGNAL FLOW de production, mode OFF et interrupteur de DIAGNOSTICS | **« Oui, je valide »** |
 | 2026-12-01 (G-03, GC-01 des runs 92 à 94) | Réserve ENG-2 de R2-F (outil MODULATION, vue NEURAL, ×1,5 à ×1,75 la référence) | **« Le corriger dans R2-G »** : vue NEURAL gardée en image tant qu'elle ne change pas, mesurée avant et après (G-03c) |
+| 2026-12-01 (G-03c, résultats macOS du run 95) | Suite de la réserve ENG-2 après l'échec de RG-ENG2 (gain de 13 à 19 % au lieu de 25 %, mémoire ×1,73) | **« Garder ENG-2 en réserve »** : image retirée (mémoire revenue), lenteur de la page MODULATION notée en réserve, à vérifier sur le Mac du propriétaire à la recette |
 
 ## Plan
 
@@ -33,7 +34,7 @@ lacunes ne sont pas comblées par simulation.
 |---|---|---|
 | G-01 | État des lieux mesuré de la réactivité actuelle : ce qui se redessine quand le son joue, au repos, éditeur masqué ; coût d'un rafraîchissement (protocole ci-dessous) | Fait (protocole `22ad531`, test `bd4749b` ; Linux ; macOS run 90) |
 | G-02 | Maquettes du flux réactif (le SIGNAL FLOW de SOUND DESIGN › PROCESS, aujourd'hui un texte) et périmètre exact des modes OFF / REACTIVE ; PT-04, coût de la réactivité (TEL-08) ; validation du propriétaire sur captures macOS | Fait (protocole `304cf75`, test `a3e086c` ; Linux ; macOS run 91 ; validé par le propriétaire le 2026-12-01) |
-| G-03 | Production : préférence OFF / REACTIVE (ordinateur, REACTIVE par défaut, hors preset), arrêt des animations éditeur masqué (TEL-04), flux réactif, point de prélèvement affiché (TEL-06) ; G-03c : correction de la réserve ENG-2 (décision du propriétaire) | G-03a et G-03b faits et validés par le propriétaire (runs 92 à 94) ; G-03c en cours |
+| G-03 | Production : préférence OFF / REACTIVE (ordinateur, REACTIVE par défaut, hors preset), arrêt des animations éditeur masqué (TEL-04), flux réactif, point de prélèvement affiché (TEL-06) ; G-03c : correction de la réserve ENG-2 (décision du propriétaire) | G-03a et G-03b faits et validés par le propriétaire (runs 92 à 94) ; G-03c : RG-ENG2 en échec sous macOS (run 95), image retirée, ENG-2 gardée en réserve (décision du propriétaire) |
 | G-04 | Recette TEL-01 à TEL-09 et CD-04 ; AddressSanitizer d'un seul tenant ; campagne GC-01 finale ; revue courte des réserves ; clôture | À faire |
 
 ## G-01 — état des lieux mesuré de la réactivité (protocole enregistré avant mesure)
@@ -548,6 +549,27 @@ AddressSanitizer (Linux, même code, suite complète d'un seul tenant, options d
 Conséquence : la correction par image ne tient ni le critère de temps ni la mémoire. Décision du propriétaire demandée
 (suite de la réserve ENG-2).
 
+### G-03c — décision du propriétaire et retrait (2026-12-01)
+
+Question posée par case à cocher, avec les chiffres du run 95 (gain de 13 à 19 %, mémoire ×1,73, rendu identique).
+Réponse cochée : **« Garder ENG-2 en réserve »**. Conséquences appliquées :
+
+- **Code retiré** : la vue NEURAL dessine de nouveau directement à chaque fois (`ui/NeuralViews`, `ui/EngineeringView`,
+  `ui/r2/R2Hud` revenus à leur état d'avant G-03c ; aucune différence avec cet état). La régression mémoire disparaît
+  avec lui (à constater au run suivant et à la campagne finale).
+- **RG-ENG2 retiré de la barrière et des sources** avec la correction qu'il mesurait (déclaré, comme les tests du
+  prototype de R2-F). Son verdict reste celui du run 95 (**ÉCHEC**) ; preuves : `PB/runs/macos/run95-9a36a19/` et
+  `GC01/macos/run95-9a36a19/` ; code dans l'historique (`9a36a19`). Les relevés (d) de FA-PAINT, FB-PAINT et FC-PAINT
+  reprennent leur forme d'avant G-03c.
+- **Réserve ENG-2** : acceptée par le propriétaire. Rendu complet de l'onglet MODULATION de ×1,25 à ×2,44 la référence
+  sur la machine virtuelle selon le zoom et le run (rapports médians, runs 88 à 95 ; 150 % le plus souvent dans le
+  seuil), dépassement reproductible au run 92 seulement (75 et 100 %) ; à lire sur le Mac du propriétaire à la recette
+  physique (R2-H).
+- Ce que G-03c a appris, pour une suite éventuelle : sous macOS, poser une image de la taille de la vue coûte environ
+  2,4 ms contre environ 4,1 ms pour la redessiner, et chaque image coûte environ 22 Mo (image et copie de JUCE pour
+  CoreGraphics) ; le moteur de rendu logiciel de JUCE n'est pas invariant par translation entière (identité obtenue en
+  dessinant l'image aux mêmes coordonnées physiques que l'écran).
+
 ## G-04 — recette, AddressSanitizer, campagne GC-01 finale, revue des réserves, clôture (protocole enregistré avant mesure)
 
 | ID | Exigence | Preuve (critères déjà enregistrés) | Verdict attendu |
@@ -565,8 +587,10 @@ Conséquence : la correction par image ne tient ni le critère de temps ni la m�
 
 Mesures de G-04, dans cet ordre : (1) suite complète sous AddressSanitizer d'un seul tenant (options du lot R2-F,
 critère : 0 erreur) ; (2) campagne GC-01 finale à cinq alternances (marqueur de campagne dans le commit de tête,
-lancement manuel du workflow) : aucun dépassement reproductible attendu, **ENG-2 compris** (décision du propriétaire
-du 2026-12-01 : réserve corrigée dans R2-G, critère GC-01 de G-03c : ENG-2 à 75, 100 et 150 % DANS LE SEUIL) ;
-(3) revue courte des réserves de R2-F et de R2-G (NN-25, NN-10, ENG-2, GS-06 à 1080 × 700, EC-44 et GS-05 pour la
-mémoire, DB2-14, EC-35) ; (4) rapport de clôture soumis au propriétaire (case à cocher). Mise à jour enregistrée avant
-la campagne finale : la décision du propriétaire sur ENG-2 remplace la mention « hors réserve ENG-2 ».
+lancement manuel du workflow) : aucun dépassement reproductible attendu, **hors réserve ENG-2** (seconde décision du
+propriétaire du 2026-12-01, après l'échec de G-03c : « Garder ENG-2 en réserve » ; le critère GC-01 de G-03c tombe avec
+la correction retirée) ; GS-05 (mémoire) relevé et comparé au run 94 (×1,26) : la régression de G-03c (×1,73) doit avoir
+disparu ; (3) revue courte des réserves de R2-F et de R2-G (NN-25, NN-10, ENG-2, GS-06 à 1080 × 700, EC-44 et GS-05
+pour la mémoire, DB2-14, EC-35) ; (4) rapport de clôture soumis au propriétaire (case à cocher). Mises à jour
+enregistrées avant la campagne finale : la première décision sur ENG-2 avait remplacé la mention « hors réserve ENG-2 »,
+la seconde la rétablit.

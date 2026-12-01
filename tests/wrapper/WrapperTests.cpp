@@ -1096,7 +1096,6 @@ void testR2GInventory();
 void testR2GMock();
 void testR2GProdA();
 void testR2GProdB();
-void testR2GEng2();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1133,8 +1132,6 @@ int main(int argc, char** argv) {
   testR2GProdA();
   std::fprintf(stderr, "[flux reactif : SIGNAL FLOW de production]\n");
   testR2GProdB();
-  std::fprintf(stderr, "[reserve ENG-2 : vue NEURAL gardee en image]\n");
-  testR2GEng2();
   const std::string expected = argc > 1 ? argv[1] : "tests/host/expected_vst3_param_ids.txt";
   std::fprintf(stderr, "[temps reel et latence]\n");
   testRealtimeAndLatency();

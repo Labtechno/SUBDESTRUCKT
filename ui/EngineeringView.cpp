@@ -1455,10 +1455,6 @@ class EngineeringView : public SpaceView {
     vis({&crossTool_}, tab_ == 1);
     netInfo_.setVisible(false);
     vis({&modTool_}, tab_ == 2);
-    // G-03c : la vue NEURAL d'un outil masqué rend aussitôt son image gardée (une seule image à la fois)
-    if (tab_ != 0) fmTool_.neural().releaseMountCache();
-    if (tab_ != 1) crossTool_.neural().releaseMountCache();
-    if (tab_ != 2) modTool_.neuralView().releaseMountCache();
     vis({&waveEd_, &cycle_, &import_, &export_, &banks_}, tab_ == 3);
     vis({&voice_}, tab_ == 4);
     vis({&presets_, &load_, &fav_, &saveName_, &saveTags_, &save_, &restore_, &state_}, tab_ == 5);
