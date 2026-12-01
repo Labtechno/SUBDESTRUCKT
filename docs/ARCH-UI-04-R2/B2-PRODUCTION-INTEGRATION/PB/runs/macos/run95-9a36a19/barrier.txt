@@ -1,0 +1,4 @@
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT RG-ENG2 FAIL [macOS : verdict] (a) ENG-2 rendu complet x2 : image 16.56 ms, sans image 20.41 ms, rapport 0.811 (seuil 0,75) ; scene changee a chaque rafraichissement : vue 11.857 ms contre 9.103 ms, rapport 1.303 (seuil 1,10) ; dessin qui fait l'image 10.570 ms contre dessin direct 4.937 ms, rapport 2.141 (information) ; zone recopiee 1616 x 1368 px a l'echelle 2 (8.4 Mo), image allouee 163
+echec connu (documente) : wrapper:AUT-02
+wrapper : 260 criteres (2 FAIL), synthese 'wrapper_tests : 173 controles, 3 echecs, 260 criteres rapportes', code 1
+BARRIERE : REFUS
