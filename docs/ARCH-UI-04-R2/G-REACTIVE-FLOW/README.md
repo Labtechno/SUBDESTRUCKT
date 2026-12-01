@@ -236,3 +236,32 @@ droit ; même rendu en production (monture partagée), non modifié en G-02.
 
 ARCH-G4 du commit de documentation de G-02 (`304cf75`) : même échec d'infrastructure qu'en `af17c1f` (archive de
 pluginval non téléchargée, « FAILED open or read », avant toute validation) ; aucun code changé depuis `bd4749b` (vert).
+
+### G-02 — résultats macOS (CI, run 91, `a3e086c`) et lecture de GC-01
+
+Barrière PASS : 253 critères, seul AUT-02 (connu). **RG-MOCK PASS** : 18 / 18 planches conformes (aucun chevauchement,
+aucun débordement, provenance conforme), 2 / 2 montages, état du processeur inchangé 6 / 6
+(`PB/runs/macos/run91-a3e086c/g02-rg-mock.csv`, planches `g02-flow-*.png`, montages `g02-montage-*.png`).
+**RG-COST PASS** : 12 / 12 cas (`g02-pt04.csv`). ARCH-G4 vert (pluginval passé).
+
+PT-04 sous macOS (machine virtuelle, médianes de 30 dessins ; maximum entre parenthèses) :
+
+| Panneau | Échelle | Dessin REACTIVE | Dessin OFF | Construction de la scène | Aire qui change au jeu |
+|---|---|---|---|---|---|
+| 856 × 124 | 1 | 2,76 ms (11,7) | 2,38 ms (5,9) | 1,1 à 1,3 ms | 5 399 px (5,1 %) |
+| 856 × 124 | 2 | 11,21 ms (20,9) | 8,97 ms (18,5) | 1,4 à 1,8 ms | 5 399 px |
+| 1156 × 124 | 1 | 3,30 ms (6,0) | 4,71 ms (8,2) | 1,2 à 1,9 ms | 5 854 px (4,1 %) |
+| 1156 × 124 | 2 | 13,68 ms (22,5) | 11,46 ms (24,2) | 1,4 ms | 5 854 px |
+| 676 × 124 | 1 | 2,37 ms (5,3) | 1,96 ms (5,6) | 1,0 à 1,1 ms | 5 144 px (6,1 %) |
+| 676 × 124 | 2 | 7,49 ms (16,4) | 6,48 ms (15,5) | 1,4 à 1,7 ms | 5 144 px |
+
+Conclusion de PT-04 (TEL-08, étude de faisabilité) : redessiner tout le panneau à chaque rafraîchissement n'est pas
+raisonnable à l'échelle 2 (jusqu'à 13,7 ms médians sur la machine virtuelle, soit environ 40 % d'une image à 30 Hz). Le
+flux réactif est faisable à condition, en production (G-03), de garder la structure (monture, blocs, textes) en image,
+de ne redessiner que les zones qui changent (4 à 6 % du panneau) et de tout arrêter quand l'éditeur est masqué
+(TEL-04) ; le coût d'un rafraîchissement au jeu sera mesuré en G-03 avec un critère enregistré avant mesure.
+
+GC-01 du run 91 (aucun code de production modifié depuis le run 90 : le prototype n'est pas branché) : aucun dépassement
+reproductible. GS-01 NON CONCLUANT (ENG-2 à 75 % médian ×2,44, garanti ×1,41 : réserve connue ; SD-0, SD-1, SD-2 à
+75 % entre ×1,32 et ×1,44 avec garanti sous 1, comme au run 90) ; GS-06 NON CONCLUANT (1080 × 700 ×0,98) ; GS-05 ×1,18
+(extrême ×1,21).
