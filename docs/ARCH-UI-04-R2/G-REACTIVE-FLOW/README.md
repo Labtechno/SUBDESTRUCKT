@@ -64,3 +64,42 @@ point de départ de PT-04.
 | ID | Critère |
 |---|---|
 | RG-INV | Relevé complet : 17 contextes × 3 états mesurés, CSV écrit. Aucun jugement du produit (état « avant ») ; les constats alimentent G-02 |
+
+### G-01 — résultats Linux (compilation locale)
+
+Barrière PASS : 251 critères (250 + RG-INV), seul AUT-02 (connu) en échec. Relevé `g01-reactivite.csv` (une ligne par
+contexte et par état, composants à l'origine des invalidations). Synthèse (rafraîchissements avec au moins une zone
+invalidée, sur 30) :
+
+| Contexte | Jeu | Repos | Éditeur masqué |
+|---|---|---|---|
+| PERFORMANCE (moniteur SCOPE, SPECTRUM, XY, NETWORK) | 30 : oscilloscope (SCOPE, SPECTRUM, 244 × 270), crête de la section OUTPUT (134 × 90), crête de la barre (13 sur 30) ; rendu des zones 2,3 à 2,5 ms avec l'oscilloscope, 0,1 à 0,2 ms sans | 1 (passage au repos : AUTONOMOUS STATES, crêtes) | 0 zone |
+| SOUND DESIGN ENGINES | 13 (crête de la barre seule) | 1 | 0 |
+| SOUND DESIGN PROCESS | 15 : crête de la barre et **panneau SIGNAL FLOW redessiné une fois sur six sans changement** (5 Hz) | **6** (même panneau) | 0 |
+| SOUND DESIGN MODULATION | 30 : **éditeur d'enveloppe redessiné à chaque rafraîchissement sans donnée qui change** (70 800 px) | **30** | 0 |
+| ENGINEERING FM et CROSS (patch initial : aucune profondeur effective ne bouge), outils 3 à 7 et 9 | 13 (crête de la barre) | 1 | 0 |
+| ENGINEERING MODULATION | 30 : vue NEURAL et **carte de focus entières** (779 800 px), activité des sources ; rendu 3,6 ms | 1 | 0 zone, mais **30 reconstructions de scène** |
+| ENGINEERING DIAGNOSTICS | 23 (panneau de diagnostic, valeurs vivantes) | 1 | 0 |
+
+Durée d'un rafraîchissement hors rendu : 0,03 à 0,24 ms, du même ordre éditeur masqué (0,03 à 0,14 ms).
+
+Constats (état « avant », pour G-02 et G-03) :
+
+1. **Deux afficheurs se redessinent sans que rien change, au repos compris** (GS-03, mesuré jusqu'ici dans d'autres
+   contextes) : l'éditeur d'enveloppe de SOUND DESIGN › MODULATION à chaque rafraîchissement (`EnvelopeEditor::refresh`
+   appelle `repaint` sans condition) et le panneau SIGNAL FLOW de PROCESS une fois sur six (texte recalculé et redessiné
+   sans comparaison).
+2. **Éditeur masqué** : aucune zone n'atteint l'écran, mais l'outil MODULATION reconstruit sa scène à chaque
+   rafraîchissement pendant le jeu : le travail continue (TEL-04). Les afficheurs testent leur visibilité dans
+   l'éditeur, pas l'affichage de l'éditeur lui-même ; l'arrêt éditeur masqué reste à faire (G-03).
+3. **Activité de la matrice** : la vue et la carte de focus entières sont redessinées à chaque changement des sources
+   (779 800 px par image, 3,6 ms de rendu sous Linux) ; la carte ne montre rien de vivant et n'a pas à l'être. Piste
+   pour PT-04.
+4. **Ce qui réagit au son aujourd'hui** (classe A) : oscilloscope et spectre (T-18, T-19), crêtes (T-17), états
+   (T-05, T-17 : AUTONOMOUS STATES, DIAGNOSTICS), activité de la matrice (T-09, T-11), anneaux Effective des commandes
+   (T-11, destinations modulées) et réseaux FM / CROSS (T-13, T-15, quand la profondeur effective bouge). Le SIGNAL
+   FLOW est un texte fixe.
+
+Mises au point de l'instrument avant publication (déclarées) : un rafraîchissement compte comme invalidé s'il porte au
+moins une zone non vide (aucun appel vide n'a été relevé) ; colonnes ajoutées : aire médiane des seuls rafraîchissements
+invalidés, appels vides ; les afficheurs sans identifiant sont repérés par leur place dans l'éditeur.

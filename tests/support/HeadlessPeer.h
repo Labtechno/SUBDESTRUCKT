@@ -6,6 +6,8 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <vector>
+
 namespace sbd::testsupport {
 
 class TestPeer final : public juce::ComponentPeer {
@@ -37,6 +39,7 @@ class TestPeer final : public juce::ComponentPeer {
   void repaint(const juce::Rectangle<int>& area) override {
     dirty.add(area.getIntersection(bounds_.withZeroOrigin()));
     ++repaintCalls;
+    if (recordCalls) calls.push_back(area.getIntersection(bounds_.withZeroOrigin()));
   }
   void performAnyPendingRepaintsNow() override {}
   void setAlpha(float) override {}
@@ -45,6 +48,9 @@ class TestPeer final : public juce::ComponentPeer {
 
   juce::RectangleList<int> dirty;  // zones invalidées depuis le dernier rendu (coordonnées du composant hôte)
   int repaintCalls = 0;
+  // R2-G (G-01) : zone de chaque appel, avant fusion (bornes du composant qui se redessine) ; seulement si demandé
+  bool recordCalls = false;
+  std::vector<juce::Rectangle<int>> calls;
 
  private:
   juce::Rectangle<int> bounds_;
