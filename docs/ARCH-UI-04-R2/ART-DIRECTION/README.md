@@ -74,6 +74,9 @@ concepts 03 à 06 illustrent le niveau de richesse visuelle que je souhaite atte
 références pour ARCH-UI-05 et ARCH-UI-06, sans interrompre le lot actuel ni modifier prématurément l'interface de
 production. »
 
+**Précision du propriétaire (2026-12-01, 14 h 21)** : « Nous travaillerons longuement pour trouver une solution, car je
+tiens beaucoup à la direction artistique que ces maquettes nous montrent en exemple. »
+
 | Image | Rôle | Lot |
 |---|---|---|
 | [CONCEPT-02-GLOBAL](ADDITIONAL-MOCKUPS/CONCEPT-02-GLOBAL.png) | **Référence artistique prioritaire** : matière, contraste, hiérarchie, identité du Core | ARCH-UI-05 et ARCH-UI-06 |
@@ -100,5 +103,8 @@ Règles d'usage :
   tableau du concept 01, puis choix soumis au propriétaire avant tout code. Pour ARCH-UI-05, la technologie de rendu
   (OD-12) et le repli 2D se décident à ce moment.
 - **Coût de rendu déjà mesuré** : garder la vue NEURAL en image n'a fait gagner que 13 à 19 % du temps de dessin sous
-  macOS, pour une mémoire ×1,73 (G-03c, run 95, retiré). La richesse visée devra donc passer par des matériaux
-  procéduraux ou des textures en tuiles (contraintes JUCE ci-dessus), mesurés sous GC-01.
+  macOS, pour une mémoire ×1,73 (G-03c, run 95, retiré). Garder des vues entières en image ne suffit donc pas.
+- **Obstacle de performance** : il appelle d'autres solutions techniques, essayées une à une et mesurées sous GC-01
+  (seuils inchangés) : par exemple le rendu par la carte graphique (voir OD-12), des matériaux procéduraux ou des
+  textures en tuiles (contraintes JUCE ci-dessus), une animation limitée aux zones qui changent. Toute réduction de
+  l'ambition artistique reste une décision du propriétaire.
