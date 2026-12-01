@@ -417,11 +417,32 @@ Barrière PASS (259 critères, seul AUT-02, connu). **RG-FLOW PASS**. **RG-COST-
 rafraîchissement au jeu coûte, en médiane à l'échelle 2, **0,20 ms (856 px), 0,32 ms (1156 px) et 0,31 ms (676 px)**,
 maximum 1,21 ms, pour le seuil de 2 ms ; à l'échelle 1 : 0,15 à 0,24 ms ; dessin complet (structure refaite, au
 changement seulement) 3,4 à 3,6 ms à l'échelle 1, 7,5 à 16,6 ms à l'échelle 2 (`g03-pt04-production.csv`). TEL-INV,
-TEL-CD et SD-LAY PASS. Le flux de production est donc environ 30 fois moins coûteux au jeu que le redessin complet
-mesuré en G-02 (7,5 à 13,7 ms).
+TEL-CD et SD-LAY PASS. Au jeu, le flux de production coûte de 24 à 56 fois moins que le redessin complet mesuré
+en G-02 à l'échelle 2 (7,5 à 13,7 ms).
 
 GC-01 du run 93 : aucun dépassement reproductible (GS-01 NON CONCLUANT : ENG-2 à 100 % ×2,01, garanti ×1,50, dispersion
 0,43). Plusieurs pages sans code nouveau sont plus lentes que dans le run 92 (PERFORMANCE ×1,20, SOUND DESIGN ENGINES
 ×1,32), comme SOUND DESIGN MODULATION (×1,47, garanti ×1,36), qui ne dessine pas le flux : variabilité de la machine
 virtuelle pendant ce run, à vérifier par la campagne finale de G-04 (cinq alternances). GS-05 (mémoire de l'éditeur,
 information) ×1,26.
+
+## G-04 — recette, AddressSanitizer, campagne GC-01 finale, revue des réserves, clôture (protocole enregistré avant mesure)
+
+| ID | Exigence | Preuve (critères déjà enregistrés) | Verdict attendu |
+|---|---|---|---|
+| TEL-01 | Données de classe A ou B seulement | TEL-INV (classes A / B, 20 lectures de `FlowReader.cpp`) ; RG-MOCK et RG-FLOW (provenance de chaque élément d'activité) | PASS sous Linux et macOS |
+| TEL-02 | ESTIMATE pour les dérivations approximatives | aucune donnée B approximative dans le lot (maximum des profondeurs et variation des compteurs : exacts) ; TEL-CD (ESTIMATE 0) | sans objet, constaté |
+| TEL-03 | Aucune donnée C ou D | TEL-INV (accès C / D dans `ui/` : 0) ; TEL-CD ; `git diff d2d08ac -- source/` vide | PASS |
+| TEL-04 | Cadences distinctes ; animations arrêtées éditeur masqué | RG-HIDE, RG-REST, RG-FLOW (c) | PASS |
+| TEL-05 | STOP, SUSPENDED et silence distincts | TEL-STATES, RG-MOCK (états 4 à 6), RG-FLOW (b) ; SUBJ : planches validées en G-02 | PASS |
+| TEL-06 | Point de prélèvement indiqué | TEL-SRC ; ligne SRC du flux (RG-MOCK, RG-FLOW) | PASS |
+| TEL-07 | Rien d'ajouté sur le thread audio | `source/` et `plugin/` inchangés ; job RealtimeSanitizer d'ARCH-G4 vert | PASS |
+| TEL-08 | Coût de la réactivité mesuré | RG-COST (G-02), RG-COST-P (G-03b, seuil 2 ms tenu) ; PHYS : recette physique de R2-H | PASS (PHYS en R2-H) |
+| TEL-09 | Modes OFF / REACTIVE (OD-07) | RG-PREF, RG-OFF, RG-FLOW (b, c) ; validation du propriétaire | PASS |
+| CD-04 | STATIC PREVIEW et ESTIMATE là où ils s'appliquent | TEL-CD | PASS |
+
+Mesures de G-04, dans cet ordre : (1) suite complète sous AddressSanitizer d'un seul tenant (options du lot R2-F,
+critère : 0 erreur) ; (2) campagne GC-01 finale à cinq alternances (marqueur de campagne dans le commit de tête,
+lancement manuel du workflow) : aucun dépassement reproductible attendu, hors réserve ENG-2 selon la décision du
+propriétaire ; (3) revue courte des réserves de R2-F et de R2-G ; (4) rapport de clôture soumis au propriétaire
+(case à cocher).
