@@ -51,5 +51,24 @@ mesure **complémentaire, non certifiante** (DB2-01 : seul un M3 de base certifi
 
 ## Clôture
 
-Rapport de recette, puis décision du propriétaire (case à cocher). La numérotation 0.5.0 (OD-17 : « 0.5.0 à la fin de
-R2-H ») est soumise au propriétaire à la clôture ; aucune version n'est publiée par ce lot.
+Rapport de recette, puis décision du propriétaire (case à cocher). Version : le code porte 0.5.0 depuis R2-B2 (OD-17
+tranchée « A » : 0.5.x par lot livré, 0.5.0 à la première livraison intégrée) ; tout changement de numéro à la clôture de
+R2-H est soumis au propriétaire ; aucune version n'est publiée par ce lot. *(Correction du 2026-12-01, avant tout
+résultat : la première rédaction citait la proposition initiale d'OD-17, « 0.5.0 à la fin de R2-H », au lieu de la
+décision prise.)*
+
+## H-A — résultats (code recetté `04b5123`)
+
+| ID | Résultat | Verdict |
+|---|---|---|
+| HA-01 | Wrapper : Linux (compilation locale) 259 critères, barrière PASS, seul AUT-02 ; macOS runs 96.2, 97 et 98, barrière PASS (259 critères, seul AUT-02). Core : macOS (ARCH-G4 du code recetté) 184 critères, 9 échecs tous connus, barrière PASS ; Linux : information (constat préalable). AddressSanitizer d'un seul tenant (G-04) : 259 critères, 0 erreur mémoire. ARCH-G4 du code recetté (relancé après une file d'attente macOS) : compilation, tests, paquets, pluginval rigueur 10, RealtimeSanitizer verts | **PASS** |
+| HA-02 | 171 critères tracés ([`R2-H-ACCEPTANCE-STATUS.csv`](R2-H-ACCEPTANCE-STATUS.csv)) : **139 acquis** (dont 22 par preuve groupée de R2-B2, sans test dédié : nomenclature, NEXUS, cellules, PLASMA ; laboratoire du même code : LAB-G01 à G15 PASS, VIS-01 sans différence), **23 à faire ce soir** (PHYS ou SUBJ), **1 critère obligatoire sans preuve automatique : WS-P11** (noms de macro éditables ; à vérifier ce soir), 3 amendés par le propriétaire (WS-P07, WS-S04, WS-E05), 1 non traité (WS-E04, objectif), 1 réserve (NN-10), 3 hors lot (CORE-14 à 16, ARCH-UI-05). **Aucun ÉCHEC** | **PASS** (WS-P11 signalé au propriétaire) |
+| HA-03 | UI04-CLIP (zooms 75 à 150 %, 3 940 commandes : troncature, chevauchement 0), UI04-NAV (624 vues), INT-08 et INT-08-R (repères critiques ≥ 9 px à 75 %), WS-P15, HUD-CTX, NX-CC ; AX-01 (703 / 703), AX-02, AX-03 : PASS sous Linux et macOS (runs 96.2 et 98) | **PASS** |
+| HA-04 | Campagne finale du run 97 : aucun dépassement reproductible (ENG-2 en réserve ×1,32 à ×1,84 ; GS-05 ×1,27, non concluant). Run 98 (deux alternances, information) : aucun dépassement reproductible ; ENG-2 ×1,29 à ×1,71 ; ENG-8 ×1,37 à ×1,51 ; GS-06 sans dépassement ; GS-05 ×1,25 | Publié (critère F) |
+| HA-05 | Run 98 (marqueur de captures) : 28 captures de production dans `B2-PRODUCTION-INTEGRATION/CAPTURES/macos/run98-9f0ebf1/` (PERFORMANCE, SOUND DESIGN ×3, ENGINEERING ×10 à 1440 × 900 ; 960 × 640 ; zooms 75 et 150 %) ; trois planches de lecture dans [`planches/`](planches/) | **PASS** ; planches remises au propriétaire |
+| HA-06 | [`R2-H-RECETTE-PHYSIQUE.md`](R2-H-RECETTE-PHYSIQUE.md) : préparation, kit GC-01 physique, compilation privée, 14 contrôles dans Reason 14, 11 questions artistiques et ergonomiques ; les 23 critères « ce soir » et WS-P11 y ont chacun une ligne ; environ deux heures en tout, dont une sans toucher la machine | **PASS** |
+
+Lecture des planches (pour le propriétaire, sans jugement à sa place) : au zoom 150 %, PERFORMANCE défile localement avec
+l'Inspector en bande basse (comportement prévu quand la taille logique passe sous le minimum de l'espace) ; les outils
+PRESETS / STATE, VOICE / TUNING et CAPTURES gardent de grandes zones vides (WS-E05 partiel, décision du propriétaire en
+R2-E).
