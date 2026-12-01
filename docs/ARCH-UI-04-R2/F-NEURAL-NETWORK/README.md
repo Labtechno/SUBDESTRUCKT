@@ -1130,3 +1130,26 @@ GS-06 1080 × 700 : 1,34 puis 1,70 (garanti 1,16 puis 1,39) ; 2560 × 1440 : 1,3
 fond de la monture de grande taille ; la carte de focus 0,7 à 1,0 ms. Le surcoût vient surtout du remplissage de deux
 grands panneaux là où l'ancienne liste était presque vide, pas d'un calcul. La campagne finale à cinq alternances
 tranche (règle du protocole).
+
+### F-03d — AddressSanitizer d'un seul tenant, campagne GC-01 finale, revue des réserves
+
+**AddressSanitizer (Linux), code `c6214e5`, suite complète d'un seul tenant** : 250 critères, barrière PASS (seul AUT-02
+connu), **0 erreur mémoire**. Une première exécution avec la quarantaine par défaut a été arrêtée par la limite de
+mémoire du conteneur (6,1 Gio, après 247 critères, aucune erreur jusque-là) : celle qui fait foi ajoute
+`quarantine_size_mb=64` et `allocator_release_to_os_interval_ms=500` aux options déclarées en F-00 (déclaré ; la
+détection des débordements est inchangée, la fenêtre de détection d'un usage après libération est plus courte).
+L'arrêt du run 4 à 6 600 s était la limite de temps. Seule sur la machine, la suite complète dure environ 15 minutes ;
+la lenteur des exécutions précédentes (plus de 110 minutes pour 234 critères) n'est pas expliquée avec certitude
+(elles partageaient la machine avec des compilations).
+
+**Campagne GC-01 finale** (cinq alternances, run 89, déclenchée à la main sur `7e46374`, code `c6214e5` ;
+`GC01/macos/run89-7e46374/gc01-campagne.txt`) : **aucun dépassement reproductible**, barrière PASS (250 critères).
+GS-01 NON CONCLUANT (23 séries non concluantes sur 42, 19 dans le seuil) : ENG-0 et ENG-1 dans le seuil (×0,59 à
+×0,84) ; ENG-2 médian ×1,89 / ×1,66 / ×1,30 (100 / 75 / 150 %), garanti ×1,08 à ×1,11 ; ENG-8 ×1,15 à ×1,41. GS-06 NON
+CONCLUANT : 1080 × 700 médian ×1,55, garanti ×0,95. GS-05 (information) : ×1,21, extrême ×1,30. Règle du protocole :
+NON CONCLUANT sans dépassement reproductible, clôture possible, séries hautes en vigilance.
+
+**Revue courte des réserves** : NN-25 (2 ms par image, réserve acceptée, à lire sur le Mac du propriétaire) ; NN-10 de
+la matrice (acceptée) ; ENG-2, GS-06 1080 × 700 et la mémoire de l'éditeur (EC-44) en vigilance, sans dépassement
+reproductible ; DB2-14 (ENG-8) inchangée ; aucune mesure sur machine physique (EC-35). Rapport de clôture :
+`R2-F-CLOSURE-REPORT.md`.
