@@ -30,7 +30,7 @@ recette ; aucune n'a encore été appliquée au code.
 | A-01 Identité | « Cohérent mais pauvre » | Propriétaire |
 | A-02 à A-09, A-11 | **OK** | Propriétaire |
 | A-10 ENGINEERING | « Trop technique » | Propriétaire |
-| M-01 Mesure GC-01 sur le Mac | **Pas faite** (reportée) | — |
+| M-01 Mesure GC-01 sur le Mac | **Faite** le 2026-12-01 (22 h 51, ~25 min, kit sur `2d5baf7`, code identique à `04b5123`) : voir §5 | Kit automatique |
 
 ## 2. Les 21 points relevés par le propriétaire, par catégorie (et la recette du moteur restante, catégorie G)
 
@@ -177,3 +177,28 @@ Désormais, chaque lot qui touche l'interface se clôt aussi par **un essai en m
 **Suite.** Proposer au propriétaire la clôture de R2-H avec réserves (étape 0), faire la séance d'écoute du moteur
 (étape 0 bis), puis ouvrir le lot de corrections
 immédiates (étape 1) et préparer les maquettes de PERFORMANCE et de SOUND DESIGN (étapes 2 et 3).
+
+## 5. Mesure de vitesse sur le Mac (M-01)
+
+Kit `tools/m3/run_m3_gc01.sh` lancé sous `caffeinate -d` ; Mac Studio M4 Max (Mac16,9), macOS 26.5.2, secteur, écran
+1920 × 1080 ; cinq alternances référence 0.4.1 (`0517426`) / courant ; résultats : [`M-01-mac-studio-2026-12-01/`](M-01-mac-studio-2026-12-01/).
+Portée : **complémentaire, non certifiante** (seul un M3 de base certifie, DB2-01).
+
+**Valeurs absolues (le Mac tient les budgets) :**
+- GS-01-ABS : **PASS**, rendu complet d'ENGINEERING entre 3,97 et 4,64 ms (limite 33 ms).
+- GS-02 : **PASS**, 10,98 ms au p95 (limite 11,1 ms, marge faible).
+- GS-06 glisser un NEXUS : **PASS**, 0,70 ms.
+- Redimensionnement (information) : 16,7 ms à 1080 × 700, 16,9 ms à 1440 × 900, 37 ms à 1920 × 1200, 61 ms à
+  2560 × 1440 : au-delà de 1440 × 900, un redimensionnement dépasse une image à 60 Hz.
+
+**Comparaison à la 0.4.1 (dépassements reproductibles, tous déjà connus en réserve) :**
+- GS-01 ENG-2 (MODULATION en vue réseau) : ×1,62 à ×1,67 (seuil ×1,5) — réserve ENG-2 confirmée sur le Mac.
+- GS-06 à 1080 × 700 : ×1,61 — réserve GS-06 confirmée.
+- GS-05 surcoût mémoire de l'éditeur : 94 → 128 Mo, ×1,35 (seuil ×1,25) — réserve EC-44 / GS-05 confirmée, plus marquée
+  que sur la machine virtuelle (×1,22 à ×1,27).
+- Tout le reste dans le seuil ; GS-04 et GS-07 non concluants (bruit).
+
+**Conséquences pour la suite.** La réserve M-01 est levée (mesure faite). Les trois dépassements confirment des réserves
+existantes, sans nouvelle régression. Ils pèsent sur le plan d'action : la nouvelle PERFORMANCE (réseau agrandi et
+modifiable), la page MATRIX (INC-18, INC-20) et la richesse visuelle d'ARCH-UI-05 et 06 devront être conçues avec
+ENG-2, GS-05 et le coût de redimensionnement en grand écran comme contraintes mesurées.
