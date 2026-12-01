@@ -513,6 +513,41 @@ rendu complet d'ENG-2 à l'échelle 2, rapport avec / sans image de 0,69 à 0,96
 chaque rafraîchissement, 0,995 à 1,012 ; dessin qui fait l'image, 1,26 à 1,39 fois le dessin direct. FA-PAINT, FB-PAINT,
 FC-PAINT, MOUNT-TAB et MOUNT-REL PASS. Vérification clang : 0 erreur. Le verdict des temps est celui de macOS (CI).
 
+### G-03c — résultats macOS (CI, run 95, code `9a36a19`) : **RG-ENG2 ÉCHEC**, régression mémoire GS-05
+
+Deux machines virtuelles macOS ont mesuré le même code (job de production ARCH-G4 et job des preuves R2-B2) :
+
+| Clause de RG-ENG2 | ARCH-G4 | Preuves R2-B2 | Seuil | Verdict |
+|---|---|---|---|---|
+| (a) rendu complet d'ENG-2, avec / sans image | 10,89 / 12,57 ms, **0,866** | 16,56 / 20,41 ms, **0,811** | ≤ 0,75 | **ÉCHEC** (les deux) |
+| (c) scène changée à chaque rafraîchissement | 4,39 / 4,28 ms, 1,027 | 11,86 / 9,10 ms, **1,303** | ≤ 1,10 | PASS / **ÉCHEC** |
+| dessin qui fait l'image (information) | 1,58 × le dessin direct | 2,14 × | — | — |
+| (b) identité, 18 comparaisons ; zoom 75 % | 0 pixel différent ; 0 | 0 ; 0 | 0 | PASS |
+| (d) masquage, une image à la fois | conforme | conforme | — | PASS |
+
+**Verdict : RG-ENG2 ÉCHEC sous macOS.** Le gain est de 13 à 19 % du rendu complet, pas de 25 %. Lecture : sous macOS,
+poser l'image (environ 2,2 millions de pixels à l'échelle 2) coûte environ 2,4 ms, à peine moins que de redessiner la vue
+(environ 4,1 ms) ; c'est le constat déjà fait en R2-F (PT-03) pour les images de la taille de la vue. L'écart de la clause
+(c) sur la machine des preuves (1,303) vient d'une machine très lente et dispersée (rendu complet de 16 à 20 ms au lieu
+de 11 à 13 ms) : la même clause passe à 1,027 sur l'autre machine ; il est déclaré tel quel.
+
+Barrière macOS : **REFUS** (RG-ENG2, en plus d'AUT-02 connu). Autres critères du lot : PASS (RG-FLOW, RG-COST-P à
+0,20 à 0,31 ms, MOUNT-ID, MOUNT-REL, MOUNT-TAB, FA/FB/FC-PAINT). ARCH-G4 : RealtimeSanitizer, script de construction
+locale et tests manuels verts ; build-test-package en échec par la seule barrière.
+
+Campagne GC-01 du run 95 lue (`gc01-campagne.txt`) : GS-01 sans dépassement reproductible (ENG-2 à 75, 100 et 150 %
+non concluant, une exécution très lente à 19,3 ms) ; GS-06 sans dépassement reproductible ; **GS-05 (surcoût mémoire de
+l'éditeur) : DÉPASSEMENT REPRODUCTIBLE, ×1,73** (166 Mio contre 94 Mio à la référence ; ×1,26 au run 94). Cause : les
+images de la vue NEURAL (image allouée et copie faite par JUCE pour CoreGraphics, environ 22 Mo par image, une par outil
+et par zoom pendant le parcours du banc) ; la mémoire rendue n'est pas reprise par le système pendant la mesure.
+**Régression causée par G-03c**, déclarée.
+
+AddressSanitizer (Linux, même code, suite complète d'un seul tenant, options de R2-F) : 260 critères, barrière PASS
+(seul AUT-02 connu), **0 erreur mémoire** (mesure de G-04, à refaire sur le code final).
+
+Conséquence : la correction par image ne tient ni le critère de temps ni la mémoire. Décision du propriétaire demandée
+(suite de la réserve ENG-2).
+
 ## G-04 — recette, AddressSanitizer, campagne GC-01 finale, revue des réserves, clôture (protocole enregistré avant mesure)
 
 | ID | Exigence | Preuve (critères déjà enregistrés) | Verdict attendu |
