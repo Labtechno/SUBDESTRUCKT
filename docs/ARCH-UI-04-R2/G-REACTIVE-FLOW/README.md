@@ -366,6 +366,20 @@ Points déclarés :
 5. La collecte des captures demandées se fait désormais à chaque rafraîchissement, quel que soit l'espace affiché
    (auparavant seulement dans l'espace qui l'avait demandée).
 
+### G-03a — résultats macOS (CI, run 92, `cae5fd7`) et lecture de GC-01
+
+Barrière PASS (257 critères, seul AUT-02, connu) ; **RG-PREF, RG-OFF, RG-HIDE et RG-REST PASS** sous macOS
+(`PB/runs/macos/run92-cae5fd7/wrapper-results.txt`) ; relevé « après » de RG-INV : éditeur masqué sans reconstruction,
+rafraîchissement masqué 0,00 ms.
+
+**GC-01 du run 92 : GS-01 ÉCHEC**, premier dépassement reproductible depuis R2-F : ENG-2 (outil MODULATION, vue
+NEURAL) à 75 % médian ×1,75, garanti ×1,63, et à 100 % ×1,74, garanti ×1,65, dispersion faible (0,11 et 0,09). Ce
+n'est pas un effet de G-03a : le coût de rendu courant d'ENG-2 est le même depuis R2-F (11 à 13 ms à 75 % dans les
+runs 88 à 92 ; références 6 à 9 ms) ; la réserve ENG-2 de la clôture de R2-F était « non concluante » faute de
+dispersion faible, elle est désormais établie. ENG-8 à 100 % ×1,51 (garanti ×1,41) : non concluant. GS-06 non
+concluant (2560 × 1440) ; GS-05 ×1,23 (information). Décision demandée au propriétaire (corriger maintenant ou garder
+en réserve).
+
 ### G-03b — résultats Linux (compilation locale)
 
 RG-FLOW PASS et RG-COST-P PASS (information sous Linux, verdict sous macOS) ; barrière PASS (259 critères, seul
