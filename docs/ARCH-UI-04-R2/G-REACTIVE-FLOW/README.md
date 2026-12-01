@@ -24,6 +24,8 @@ lacunes ne sont pas comblées par simulation.
 | 2026-12-01 (G-02, captures macOS du run 91) | Forme du nouveau SIGNAL FLOW (124 px au lieu de 64, colonnes 60 px plus courtes) | **« Oui, je valide »** |
 | 2026-12-01 (G-02) | Périmètre du mode OFF | **« Flux, réseaux et repères Effective »** : groupes 1 et 2 arrêtés ; mesures et états toujours vivants (groupe 3) |
 | 2026-12-01 (G-02) | Emplacement de l'interrupteur REACTIVE / OFF | **« ENGINEERING › DIAGNOSTICS »** : la barre du haut reste inchangée |
+| 2026-12-01 (G-03, captures macOS du run 94) | SIGNAL FLOW de production, mode OFF et interrupteur de DIAGNOSTICS | **« Oui, je valide »** |
+| 2026-12-01 (G-03, GC-01 des runs 92 à 94) | Réserve ENG-2 de R2-F (outil MODULATION, vue NEURAL, ×1,5 à ×1,75 la référence) | **« Le corriger dans R2-G »** : vue NEURAL gardée en image tant qu'elle ne change pas, mesurée avant et après (G-03c) |
 
 ## Plan
 
@@ -31,7 +33,7 @@ lacunes ne sont pas comblées par simulation.
 |---|---|---|
 | G-01 | État des lieux mesuré de la réactivité actuelle : ce qui se redessine quand le son joue, au repos, éditeur masqué ; coût d'un rafraîchissement (protocole ci-dessous) | Fait (protocole `22ad531`, test `bd4749b` ; Linux ; macOS run 90) |
 | G-02 | Maquettes du flux réactif (le SIGNAL FLOW de SOUND DESIGN › PROCESS, aujourd'hui un texte) et périmètre exact des modes OFF / REACTIVE ; PT-04, coût de la réactivité (TEL-08) ; validation du propriétaire sur captures macOS | Fait (protocole `304cf75`, test `a3e086c` ; Linux ; macOS run 91 ; validé par le propriétaire le 2026-12-01) |
-| G-03 | Production : préférence OFF / REACTIVE (ordinateur, REACTIVE par défaut, hors preset), arrêt des animations éditeur masqué (TEL-04), flux réactif, point de prélèvement affiché (TEL-06) | En cours (protocole enregistré avant mesure, ci-dessous) |
+| G-03 | Production : préférence OFF / REACTIVE (ordinateur, REACTIVE par défaut, hors preset), arrêt des animations éditeur masqué (TEL-04), flux réactif, point de prélèvement affiché (TEL-06) ; G-03c : correction de la réserve ENG-2 (décision du propriétaire) | G-03a et G-03b faits et validés par le propriétaire (runs 92 à 94) ; G-03c en cours |
 | G-04 | Recette TEL-01 à TEL-09 et CD-04 ; AddressSanitizer d'un seul tenant ; campagne GC-01 finale ; revue courte des réserves ; clôture | À faire |
 
 ## G-01 — état des lieux mesuré de la réactivité (protocole enregistré avant mesure)
@@ -425,6 +427,32 @@ GC-01 du run 93 : aucun dépassement reproductible (GS-01 NON CONCLUANT : ENG-2 
 ×1,32), comme SOUND DESIGN MODULATION (×1,47, garanti ×1,36), qui ne dessine pas le flux : variabilité de la machine
 virtuelle pendant ce run, à vérifier par la campagne finale de G-04 (cinq alternances). GS-05 (mémoire de l'éditeur,
 information) ×1,26.
+
+### G-03b — validation du propriétaire (2026-12-01)
+
+Captures montrées (macOS, run 94) : page PROCESS au jeu (1440 × 900 avec Inspector, 960 × 640), la même page en mode
+OFF, DIAGNOSTICS avec l'interrupteur éteint. Réponse cochée : « Oui, je valide ». Le SIGNAL FLOW de production, le mode
+OFF et l'interrupteur passent de « proposés » à « validés ».
+
+### G-03c — réserve ENG-2 corrigée dans R2-G (décision du propriétaire ; protocole enregistré avant mesure)
+
+Constat (GC-01, runs 88 à 94) : la page ENG-2 (outil MODULATION, vue NEURAL de la matrice) coûte 11 à 13 ms par rendu
+complet à l'échelle 2 contre 6 à 9 ms pour la référence ; dépassement reproductible établi au run 92. Sonde locale
+(Linux, non commitée, comme celle de R2-F) : sur 8,7 à 13 ms de rendu complet, la vue NEURAL en coûte 2,5 à 4,3 ms
+(scène de 33 nœuds sans liaison : 1,6 ms, dont 1,4 ms pour les nœuds et leurs textes ; le reste pour la monture plate
+de 814 × 700 px) ; la carte de focus 0,6 ms ; la barre d'outils 0,5 ms.
+
+Correction : la vue NEURAL (classe partagée par FM, CROSS et la matrice) garde son dessin complet (monture, scène,
+anneau de focus) en image tant que la scène ne change pas : une scène nouvelle est dessinée directement (aucun surcoût
+au jeu, quand l'activité change à chaque rafraîchissement) ; dès qu'une même scène est redessinée (fenêtre exposée,
+retour d'onglet, rendu complet), l'image est faite une fois puis posée pixel pour pixel (échelle entière seulement,
+comme les montures). L'image est rendue dès que la vue est masquée (une seule à la fois, environ 9 Mo à l'échelle 2 pour
+la matrice).
+
+| ID | Critère (enregistré avant mesure) |
+|---|---|
+| RG-ENG2 | page ENG-2 à 1440 × 900 avec Inspector, état du banc GC-01 (patch par défaut) : rendu complet répété sans changement, 3 + 20 rendus à l'échelle 2, image activée puis désactivée dans le même run : **médiane avec image ≤ 0,75 × médiane sans image** (verdict sous macOS ; Linux : information) ; rendus identiques pixel pour pixel avec et sans image, aux échelles 1 et 2 ; scène changée à chaque rafraîchissement : aucune image faite, coût d'une image de la vue ≤ 1,10 × le dessin direct ; image rendue quand la vue est masquée |
+| GC-01 | campagne finale de G-04 : ENG-2 à 75, 100 et 150 % DANS LE SEUIL (aucun dépassement reproductible) |
 
 ## G-04 — recette, AddressSanitizer, campagne GC-01 finale, revue des réserves, clôture (protocole enregistré avant mesure)
 
