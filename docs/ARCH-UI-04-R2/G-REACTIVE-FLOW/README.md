@@ -454,6 +454,28 @@ la matrice).
 | RG-ENG2 | page ENG-2 à 1440 × 900 avec Inspector, état du banc GC-01 (patch par défaut) : rendu complet répété sans changement, 3 + 20 rendus à l'échelle 2, image activée puis désactivée dans le même run : **médiane avec image ≤ 0,75 × médiane sans image** (verdict sous macOS ; Linux : information) ; rendus identiques pixel pour pixel avec et sans image, aux échelles 1 et 2 ; scène changée à chaque rafraîchissement : aucune image faite, coût d'une image de la vue ≤ 1,10 × le dessin direct ; image rendue quand la vue est masquée |
 | GC-01 | campagne finale de G-04 : ENG-2 à 75, 100 et 150 % DANS LE SEUIL (aucun dépassement reproductible) |
 
+Précisions de G-03c (enregistrées avant mesure, aucun seuil changé) :
+
+- **Zone de l'image** : l'intérieur du verre (monture plate : verre opaque ; encadrement de 2,1 px et coins de 5 px exclus)
+  réduit de 3 px à gauche et à droite et de 8 px en haut et en bas, bords posés sur des pixels physiques entiers. L'image y
+  est recopiée sans mélange (mode « source » de JUCE : verre opaque, donc même résultat qu'un mélange) ; l'encadrement et
+  les coins sont dessinés directement autour d'elle, sur le fond. L'origine de la vue en pixels physiques est lue par
+  rapport à la fenêtre, zoom de l'éditeur compris : à 75 % sur écran Retina (échelle 1,5), l'image est faite pour la même
+  phase sous-pixel que le dessin direct et posée sur des pixels entiers. Sans monture plate, ou si la zone est trop
+  petite : dessin direct.
+- **Masquage** : l'image est rendue aussitôt quand la vue passe en TABLE ou quand l'outil est quitté (ENGINEERING), et
+  par les mécanismes existants (espace masqué, éditeur masqué, balayage d'une seconde des afficheurs non affichés).
+- **RG-ENG2, mesures** : les deux clauses de temps (0,75 et 1,10) sont jugées sous macOS ; sous Linux : information.
+  « Coût d'une image de la vue » se lit comme le coût de chaque rafraîchissement de la vue quand la scène change à chaque
+  fois (aucune image faite) : rendu de la zone de la vue à l'échelle 2, image autorisée et image désactivée en alternance,
+  3 + 20 rendus chacun. Le coût du dessin qui fait l'image (dessin dans l'image puis copie), comparé au dessin direct, est
+  relevé pour information. Identité : vues NEURAL de FM, CROSS et MODULATION, rendu complet de l'éditeur aux échelles 1 et
+  2, rendu posé depuis l'image et rendu qui la fait, contre le dessin direct ; zoom 75 % (échelle 1,5) : écart relevé
+  pour information. Masquage : TABLE, autre outil, autre espace ; au plus une image gardée parmi les trois vues.
+- **NN-25** : les dessins posés depuis l'image ne sont pas comptés dans le temps de dessin affiché par DIAGNOSTICS (le
+  dessin direct et celui qui fait l'image le sont) ; les relevés non jugés (d) de FA-PAINT, FB-PAINT et FC-PAINT sont pris
+  image désactivée, pour rester le coût du dessin du réseau.
+
 ## G-04 — recette, AddressSanitizer, campagne GC-01 finale, revue des réserves, clôture (protocole enregistré avant mesure)
 
 | ID | Exigence | Preuve (critères déjà enregistrés) | Verdict attendu |
