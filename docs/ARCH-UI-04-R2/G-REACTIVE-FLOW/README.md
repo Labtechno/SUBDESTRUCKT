@@ -21,13 +21,16 @@ lacunes ne sont pas comblées par simulation.
 | 2026-12-01 (ouverture) | OD-07 : réglage de la réactivité du flux | **« OFF et REACTIVE »** (recommandation de R2-A) : pas de mode IMMERSIVE, donc aucune estimation affichée (ESTIMATE sans objet dans le flux) |
 | 2026-12-01 (ouverture) | OD-07 : mode au premier lancement | **« REACTIVE »** |
 | 2026-12-01 (ouverture) | OD-07 : mémoire du choix (jamais dans le preset) | **« Préférence de l'ordinateur »** : même choix pour toutes les instances et tous les projets, comme le profil MIDI Learn |
+| 2026-12-01 (G-02, captures macOS du run 91) | Forme du nouveau SIGNAL FLOW (124 px au lieu de 64, colonnes 60 px plus courtes) | **« Oui, je valide »** |
+| 2026-12-01 (G-02) | Périmètre du mode OFF | **« Flux, réseaux et repères Effective »** : groupes 1 et 2 arrêtés ; mesures et états toujours vivants (groupe 3) |
+| 2026-12-01 (G-02) | Emplacement de l'interrupteur REACTIVE / OFF | **« ENGINEERING › DIAGNOSTICS »** : la barre du haut reste inchangée |
 
 ## Plan
 
 | Étape | Objet | État |
 |---|---|---|
 | G-01 | État des lieux mesuré de la réactivité actuelle : ce qui se redessine quand le son joue, au repos, éditeur masqué ; coût d'un rafraîchissement (protocole ci-dessous) | Fait (protocole `22ad531`, test `bd4749b` ; Linux ; macOS run 90) |
-| G-02 | Maquettes du flux réactif (le SIGNAL FLOW de SOUND DESIGN › PROCESS, aujourd'hui un texte) et périmètre exact des modes OFF / REACTIVE ; PT-04, coût de la réactivité (TEL-08) ; validation du propriétaire sur captures macOS | En cours (protocole enregistré avant mesure, ci-dessous) |
+| G-02 | Maquettes du flux réactif (le SIGNAL FLOW de SOUND DESIGN › PROCESS, aujourd'hui un texte) et périmètre exact des modes OFF / REACTIVE ; PT-04, coût de la réactivité (TEL-08) ; validation du propriétaire sur captures macOS | Fait (protocole `304cf75`, test `a3e086c` ; Linux ; macOS run 91 ; validé par le propriétaire le 2026-12-01) |
 | G-03 | Production : préférence OFF / REACTIVE (ordinateur, REACTIVE par défaut, hors preset), arrêt des animations éditeur masqué (TEL-04), flux réactif, point de prélèvement affiché (TEL-06) | À faire |
 | G-04 | Recette TEL-01 à TEL-09 et CD-04 ; AddressSanitizer d'un seul tenant ; campagne GC-01 finale ; revue courte des réserves ; clôture | À faire |
 
@@ -265,3 +268,11 @@ GC-01 du run 91 (aucun code de production modifié depuis le run 90 : le prototy
 reproductible. GS-01 NON CONCLUANT (ENG-2 à 75 % médian ×2,44, garanti ×1,41 : réserve connue ; SD-0, SD-1, SD-2 à
 75 % entre ×1,32 et ×1,44 avec garanti sous 1, comme au run 90) ; GS-06 NON CONCLUANT (1080 × 700 ×0,98) ; GS-05 ×1,18
 (extrême ×1,21).
+
+### G-02 — validation du propriétaire (2026-12-01)
+
+Captures montrées : planche de synthèse des 6 états (panneau 856 px, macOS run 91) et montages de la page PROCESS en
+960 × 640 et 1440 × 900. Réponses cochées : forme validée (« Oui, je valide ») ; mode OFF : flux, réseaux et repères
+Effective des commandes arrêtés, mesures et états toujours vivants ; interrupteur dans ENGINEERING › DIAGNOSTICS. G-02
+est fait ; le rendu du flux passe de « proposé » à « validé » pour la forme ; la production (G-03) sera de nouveau
+montrée sur capture macOS.
