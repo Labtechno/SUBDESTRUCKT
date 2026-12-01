@@ -1090,6 +1090,7 @@ void testR2FAsync();
 void testR2F03a();
 void testR2F03b();
 void testR2F03c();
+void testR2F03d();
 void testR2DTypeChange();
 
 int main(int argc, char** argv) {
@@ -1110,6 +1111,8 @@ int main(int argc, char** argv) {
   testR2F03b();
   std::fprintf(stderr, "[outil MODULATION de production]\n");
   testR2F03c();
+  std::fprintf(stderr, "[recette d'ensemble des trois reseaux]\n");
+  testR2F03d();
   const std::string expected = argc > 1 ? argv[1] : "tests/host/expected_vst3_param_ids.txt";
   std::fprintf(stderr, "[temps reel et latence]\n");
   testRealtimeAndLatency();

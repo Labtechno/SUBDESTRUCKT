@@ -27,6 +27,7 @@
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/Components.h"
+#include "ui/EngineText.h"
 #include "ui/MainEditor.h"
 #include "ui/NeuralViews.h"
 #include "ui/Views.h"
@@ -2126,4 +2127,603 @@ void testR2F03c() {
   tk::result("FC-PAINT", diagMod.contains("MODULATION NEURAL: last ") && restR == 0 && restQ == 0 && restP == 0 && changed > 0 && req == changed && reqNo == 0,
              "(a) DIAGNOSTICS \"%s\" ; (b) repos : %d reconstruction, %d demande, %d dessin ; (c) sources publiees en mouvement : donnees changees %d ticks sur 30, repeint demande %d, sans changement %d ; (d) releve non juge : %s",
              diagMod.toRawUTF8(), restR, restQ, restP, changed, req, reqNo, cost.toRawUTF8());
+}
+
+// ============================================================================================ F-03d : recette d'ensemble
+//  FD-ACT        NN-02, NN-06, GS-03 : activité publiée de la matrice (F-03d-0)
+//  FD-STATES-FM  NN-01, INV-12 : états des liaisons FM (règle du peintre, texte de TABLE)
+//  FD-STATES-MOD NN-01, INV-12 : états des liens de la matrice (polarités, INV, raison)
+//  FD-FILTER     NN-11 : filtres d'état et de texte de FM et CROSS (mêmes ensembles, aucune écriture)
+//  FD-REACH-MOD  NN-27 : liens inactifs de la matrice atteignables et réactivables
+//  FD-CREATE-MOD NN-03, INV-05 : la vue NEURAL de la matrice ne crée rien ; sélecteur d'ajout = destinations modulables
+namespace {
+
+// traite la file jusqu'à un message témoin posté maintenant (file traitée dans l'ordre) : ce qui est posté avant l'est aussi
+bool flushQueue(int maxMs = 10000) {
+  auto reached = std::make_shared<bool>(false);
+  juce::MessageManager::callAsync([reached] { *reached = true; });
+  const auto t0 = juce::Time::getMillisecondCounter();
+  while (!*reached) {
+    if (juce::Time::getMillisecondCounter() - t0 > static_cast<juce::uint32>(maxMs)) return false;
+    pump(2);
+  }
+  return true;
+}
+
+// style lu par la fonction du peintre : pointillé, tirets, pointe creuse, chevron, D, largeur x10, opacité x100, origine, INV
+using Look = std::tuple<bool, bool, bool, bool, bool, int, int, int, bool>;
+Look lookKey(const net::LinkLook& k) {
+  return {k.dotted, k.longDash, k.hollowArrow, k.chevron, k.badgeD, static_cast<int>(std::lround(k.width * 10.0f)), static_cast<int>(std::lround(k.alpha * 100.0f)), k.origin, k.inv};
+}
+
+float publishedSource(SubdestrucktProcessor& p, int src) { return juce::jlimit(0.0f, 1.0f, std::fabs(p.telemetry().sources[static_cast<size_t>(src)].load())); }
+
+// Effective publiée normalisée comme l'anneau des commandes ; -1 si la destination n'est pas publiée modulée
+float publishedEffective(SubdestrucktProcessor& p, int id) {
+  const auto i = static_cast<size_t>(id);
+  if (p.telemetry().modulated[i].load() == 0) return -1.0f;
+  auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p.getParameters()[id]);
+  return hp != nullptr ? juce::jlimit(0.0f, 1.0f, hp->convertTo0to1(p.telemetry().effective[i].load())) : -1.0f;
+}
+
+std::vector<ParamId> modulatableDests() {
+  std::vector<ParamId> v;
+  for (int i = 0; i < kNumParams; ++i)
+    if (paramModulatable(static_cast<ParamId>(i))) v.push_back(static_cast<ParamId>(i));
+  return v;
+}
+
+std::uint32_t addLink(Rig& rig, ModSource src, ParamId dst, float depth, ModPolarity pol = ModPolarity::Centered, bool inv = false, bool enabled = true, ModRate rate = ModRate::Control) {
+  ModRoute r;
+  r.source = src;
+  r.dest = dst;
+  r.depth = depth;
+  r.polarity = pol;
+  r.invert = inv;
+  r.enabled = enabled;
+  r.rate = rate;
+  if (!rig.p->modAdd(r).ok) return 0;
+  return rig.p->currentMod().routes.back().id;
+}
+
+}  // namespace
+
+void testR2F03d() {
+  const char* ids[] = {"FD-ACT", "FD-STATES-FM", "FD-STATES-MOD", "FD-FILTER", "FD-REACH-MOD", "FD-CREATE-MOD"};
+  const auto outDir = juce::File(juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {}));
+  const bool shots = outDir != juce::File() && outDir.isDirectory();
+  const auto shot = [&](Rig& rig, const char* name) {
+    if (!shots) return;
+    rig.m->refreshNow();
+    savePng(outDir.getChildFile(name), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
+  };
+  const int lfo1 = static_cast<int>(ModSource::Lfo1);
+
+  // ================================================================ FD-ACT (matrice, S64)
+  {
+    Rig rig;
+    if (rig.m == nullptr) {
+      for (auto* id : ids) tk::result(id, false, "editeur indisponible");
+      return;
+    }
+    rig.size(1440, 900, true);
+    buildS64(rig);
+    auto* t = matrixTool(rig, 0);
+    if (t == nullptr || rig.p->currentMod().routes.size() != 64) {
+      tk::result("FD-ACT", false, "outil MODULATION introuvable ou S64 incomplet");
+    } else {
+      juce::StringArray bad;
+      auto& view = t->neuralView();
+      auto& host = t->host();
+      const auto countAct = [](const net::Scene& sc) {
+        int n = 0;
+        for (const auto& x : sc.nodes) n += (x.activity || x.ring) ? 1 : 0;
+        return n;
+      };
+      // (a) aucun bloc audio traité : rien de publié, rien de dessiné
+      rig.m->refreshNow();
+      int a0 = countAct(view.scene());
+      host.hostFocusNode(lfo1);
+      a0 += countAct(view.scene());
+      host.hostClearSelection();
+      if (a0 != 0) bad.add("(a) activite sans donnee publiee");
+      // (b) S64 joué : note tenue, LFO libres ; 30 relevés de 6 blocs
+      rig.blocks(190, true);
+      rig.m->refreshNow();
+      rig.m->refreshNow();
+      std::set<int> lfoVals;
+      int srcRead = 0, srcBad = 0;
+      for (int k = 0; k < 30; ++k) {
+        rig.blocks(6);
+        rig.m->refreshNow();
+        for (const auto& n : view.scene().nodes) {
+          if (n.shape != net::Node::Shape::Source) continue;
+          const auto lk = net::nodeLook(n);
+          const float want = publishedSource(*rig.p, n.key);
+          ++srcRead;
+          if (!(n.activity && std::fabs(lk.bar - want) <= 0.01f && std::fabs(lk.halo - want) <= 0.01f)) ++srcBad;
+          if (n.key == lfo1 && n.activity) lfoVals.insert(static_cast<int>(std::lround(*n.activity * 100.0f)));
+        }
+      }
+      if (srcRead == 0 || srcBad > 0) bad.add("(b) activite des sources");
+      if (lfoVals.size() < 2) bad.add("(b) LFO1 immobile");
+      if (shots) shot(rig, "f03d-mod-activity-s64-1440x900.png");
+      // (c) mêmes valeurs publiées, autres profondeurs : mêmes activités
+      bool sameAct = false;
+      {
+        net::MatrixData d1;
+        d1.state = rig.p->currentMod();
+        d1.status = modRouteStatus(d1.state);
+        std::array<float, kNumModSources> v{};
+        for (int s = 0; s < kNumModSources; ++s) v[static_cast<size_t>(s)] = rig.p->telemetry().sources[static_cast<size_t>(s)].load();
+        d1.sources = v;
+        auto d2 = d1;
+        for (auto& r : d2.state.routes) r.depth = juce::jlimit(-1.0f, 1.0f, 0.1f - 0.5f * r.depth);
+        net::MatrixLayout l1, l2;
+        const net::ViewState vs;
+        const auto s1 = net::matrixScene(view.sceneArea(), d1, l1, vs), s2 = net::matrixScene(view.sceneArea(), d2, l2, vs);
+        sameAct = s1.nodes.size() == s2.nodes.size();
+        int withAct = 0;
+        for (size_t k = 0; sameAct && k < s1.nodes.size(); ++k) {
+          sameAct = s1.nodes[k].activity == s2.nodes[k].activity;
+          withAct += s1.nodes[k].activity ? 1 : 0;
+        }
+        sameAct = sameAct && withAct > 0;
+      }
+      if (!sameAct) bad.add("(c) activite dependante de la profondeur");
+      // (d) anneau Effective : LFO1 au focus, tiroir de ses destinations
+      int ringRead = 0, ringBad = 0, ringShown = 0;
+      host.hostFocusNode(lfo1);
+      rig.m->refreshNow();
+      for (const auto& n : view.scene().nodes) {
+        if (n.shape != net::Node::Shape::Destination) continue;
+        ++ringRead;
+        const float want = publishedEffective(*rig.p, n.key - 10000);
+        const auto lk = net::nodeLook(n);
+        if (want < 0.0f ? lk.ring >= 0.0f : !(lk.ring >= 0.0f && std::fabs(lk.ring - want) <= 0.01f)) ++ringBad;
+        ringShown += lk.ring >= 0.0f ? 1 : 0;
+      }
+      if (ringRead == 0 || ringShown == 0 || ringBad > 0) bad.add("(d) anneau Effective");
+      if (shots) {
+        for (const auto& r : rig.p->currentMod().routes)
+          if (static_cast<int>(r.source) == lfo1) {
+            t->selectLink(r.id, true);
+            break;
+          }
+        shot(rig, "f03d-mod-activity-focus-1440x900.png");
+      }
+      // (d) familles repliées (960 x 640) : maximum de leurs sources
+      int fams = 0, famBad = 0;
+      host.hostClearSelection();
+      rig.size(960, 640, true);
+      t = matrixTool(rig, 0);
+      rig.m->refreshNow();
+      for (const auto& n : t->neuralView().scene().nodes) {
+        if (n.shape != net::Node::Shape::Family) continue;
+        ++fams;
+        float mx = 0.0f;
+        for (int s = 1; s < kNumModSources; ++s)
+          if (net::sourceFamily(static_cast<ModSource>(s)) == n.group) mx = std::max(mx, publishedSource(*rig.p, s));
+        const auto lk = net::nodeLook(n);
+        if (!(lk.bar >= 0.0f && std::fabs(lk.bar - mx) <= 0.01f)) ++famBad;
+      }
+      if (fams == 0 || famBad > 0) bad.add("(d) familles repliees");
+      if (shots) shot(rig, "f03d-mod-activity-960x640.png");
+      rig.size(1440, 900, true);
+      t = matrixTool(rig, 0);
+      // (e) repos : 60 rafraîchissements sans bloc audio, file traitée avant
+      t->host().hostClearSelection();
+      rig.m->refreshNow();
+      flushQueue();
+      const int r0 = t->rebuilds();
+      for (int k = 0; k < 60; ++k) {
+        rig.m->refreshNow();
+        pump(2);
+      }
+      const int restR = t->rebuilds() - r0;
+      if (restR != 0) bad.add("(e) reconstruction au repos");
+      // (f) valeurs du peintre = données de la scène
+      bool same = true;
+      for (const auto& n : t->neuralView().scene().nodes) {
+        const auto lk = net::nodeLook(n);
+        const bool srcLike = n.shape == net::Node::Shape::Source || n.shape == net::Node::Shape::Family;
+        const float wantBar = srcLike && n.activity ? *n.activity : -1.0f;
+        const float wantRing = n.shape == net::Node::Shape::Destination && n.ring ? *n.ring : -1.0f;
+        same = same && lk.bar == wantBar && lk.halo == wantBar && lk.ring == wantRing;
+      }
+      if (!same) bad.add("(f) peintre");
+      tk::result("FD-ACT", bad.isEmpty(),
+                 "(a) sans donnee publiee : %d noeud actif ; (b) %d lectures de sources, %d ecarts, LFO1 %d valeurs distinctes ; (c) profondeurs changees : activites %s ; (d) anneaux : %d "
+                 "destinations, %d montres, %d ecarts ; familles repliees %d, %d ecarts ; (e) repos : %d reconstruction ; (f) %s%s%s",
+                 a0, srcRead, srcBad, static_cast<int>(lfoVals.size()), sameAct ? "identiques" : "DIFFERENTES", ringRead, ringShown, ringBad, fams, famBad, restR, same ? "identiques" : "ECART",
+                 bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+    }
+  }
+
+  // ================================================================ FD-STATES-FM (S0)
+  {
+    Rig rig;
+    rig.size(1440, 900, true);
+    auto* t = rig.openFm(0);
+    juce::StringArray bad;
+    std::map<std::string, Look> looks;
+    float gainSeen = -1.0f;
+    juce::String fadeText;
+    if (t == nullptr) {
+      bad.add("outil FM introuvable");
+    } else {
+      auto& view = t->neural();
+      auto lookOf = [&](int slot) {
+        const int li = linkIndex(view.scene(), slot);
+        return li < 0 ? net::LinkLook{} : net::linkLook(view.scene().links[static_cast<size_t>(li)]);
+      };
+      t->availableKey().setToggleState(true, juce::dontSendNotification);
+      t->availableKey().onClick();
+      const int g = slotOf(kNodeOP3, kNodeOP1);
+      const auto kFree = lookOf(g);
+      looks["libre"] = lookKey(kFree);
+      if (!(kFree.dotted && kFree.chevron && t->statusToken(g).startsWith("OFF"))) bad.add("libre");
+      t->addRoute(g);
+      rig.blocks(40);
+      rig.m->refreshNow();
+      auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(routeSlotInfo(g).depthParam)]);
+      auto setDepth = [&](float v) {
+        if (hp != nullptr) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+        rig.m->refreshNow();
+      };
+      setDepth(0.0f);
+      const auto kZero = lookOf(g);
+      looks["active a 0"] = lookKey(kZero);
+      if (!(!kZero.dotted && !kZero.longDash && kZero.width <= 1.0f && std::fabs(kZero.alpha - 0.30f) < 0.02f && t->statusToken(g) == u8("ON \xc2\xb7 0"))) bad.add("active a 0");
+      setDepth(2.0f);
+      const auto kPos = lookOf(g);
+      looks["positive"] = lookKey(kPos);
+      if (!(!kPos.dotted && !kPos.longDash && !kPos.hollowArrow && kPos.width > 1.0f && t->statusToken(g) == "ON")) bad.add("positive");
+      int dslot = -1;
+      for (int s : t->slots())
+        if (dslot < 0 && !t->present(s) && t->delayed(s)) dslot = s;
+      if (dslot < 0) {
+        bad.add("aucun emplacement retarde");
+      } else {
+        t->addRoute(dslot);
+        rig.blocks(40);
+        rig.m->refreshNow();
+        const auto kDel = lookOf(dslot);
+        looks["retard"] = lookKey(kDel);
+        if (!(kDel.badgeD && t->classToken(dslot) == "D (T2)")) bad.add("retard");
+      }
+      int fslot = -1;
+      for (int s : t->slots())
+        if (fslot < 0 && !t->present(s) && s != dslot) fslot = s;
+      net::LinkLook kFade;
+      float fadeBase = 0.92f;
+      if (fslot >= 0) {
+        t->addRoute(fslot);
+        for (int k = 0; k < 8 && !(gainSeen > 0.0f && gainSeen < 0.999f); ++k) {
+          rig.blocks(1, false, 32);  // fondu de 128 échantillons hôte : blocs de 32 pour l'observer en cours
+          rig.m->refreshNow();
+          if (t->data().gain) gainSeen = (*t->data().gain)[static_cast<size_t>(fslot)];
+        }
+        kFade = lookOf(fslot);
+        fadeText = t->statusToken(fslot);
+        if (const int li = linkIndex(view.scene(), fslot); li >= 0) fadeBase = view.scene().links[static_cast<size_t>(li)].amount <= 0.0f ? 0.30f : 0.92f;
+        looks["transition"] = lookKey(kFade);
+      }
+      if (!(gainSeen > 0.0f && gainSeen < 0.999f && fadeText == "FADE" && std::fabs(kFade.alpha - fadeBase * gainSeen) < 0.03f)) bad.add("transition");
+      std::set<Look> distinct;
+      for (const auto& [k, v] : looks) distinct.insert(v);
+      if (distinct.size() != looks.size() || looks.size() != 5) bad.add("styles non distincts");
+      t->availableKey().setToggleState(false, juce::dontSendNotification);
+      t->availableKey().onClick();
+    }
+    tk::result("FD-STATES-FM", bad.isEmpty(), "5 etats relus par la regle du peintre (libre, active a 0, positive, retard D (T2), transition : fondu %.2f, statut \"%s\") ; styles distincts %d ; "
+               "sans objet : negative (0 a 8 rad), inexistante (16 emplacements autorises)%s%s",
+               gainSeen, fadeText.toRawUTF8(), static_cast<int>(looks.size()), bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
+
+  // ================================================================ FD-STATES-MOD (patch d'essai)
+  {
+    Rig rig;
+    rig.size(1440, 900, true);
+    juce::StringArray bad;
+    std::map<std::string, Look> looks;
+    const auto md = modulatableDests();
+    juce::String reasonCard, reasonRow;
+    if (md.size() < 4) {
+      bad.add("destinations modulables insuffisantes");
+    } else {
+      const auto idPos = addLink(rig, ModSource::Lfo1, md[0], 0.6f, ModPolarity::Centered, false);
+      const auto idNeg = addLink(rig, ModSource::Lfo2, md[1], -0.6f, ModPolarity::Free, true);
+      const auto idZero = addLink(rig, ModSource::EnvAux1, md[2], 0.0f, ModPolarity::Centered, false);
+      const auto idOff = addLink(rig, ModSource::ModWheel, md[3], 0.5f, ModPolarity::Centered, false, false);
+      auto* t = matrixTool(rig, 0);
+      if (t == nullptr || idPos == 0 || idNeg == 0 || idZero == 0 || idOff == 0) {
+        bad.add("patch d'essai ou outil introuvable");
+      } else {
+        rig.m->refreshNow();
+        auto& view = t->neuralView();
+        auto linkOf = [&](std::uint32_t id) -> const net::Link* {
+          const int li = linkIndexById(view.scene(), id);
+          return li < 0 ? nullptr : &view.scene().links[static_cast<size_t>(li)];
+        };
+        auto check = [&](const char* name, std::uint32_t id, const std::function<bool(const net::Link&, const net::LinkLook&)>& ok) {
+          const auto* l = linkOf(id);
+          if (l == nullptr) {
+            bad.add(juce::String(name) + " absent");
+            return;
+          }
+          const auto k = net::linkLook(*l);
+          looks[name] = lookKey(k);
+          if (!ok(*l, k)) bad.add(name);
+        };
+        check("positive", idPos, [&](const net::Link&, const net::LinkLook& k) {
+          auto* d = t->rowDepth(idPos);
+          return !k.dotted && !k.longDash && !k.hollowArrow && k.width > 1.0f && k.origin == 1 && !k.inv && d != nullptr && d->getValue() > 0.0;
+        });
+        check("negative Free INV", idNeg, [&](const net::Link&, const net::LinkLook& k) {
+          auto* d = t->rowDepth(idNeg);
+          const juce::String txt = d != nullptr ? d->getTextFromValue(d->getValue()) : juce::String();
+          return k.longDash && k.hollowArrow && k.origin == 2 && k.inv && (txt.contains("-") || txt.contains(u8("\xe2\x88\x92")));
+        });
+        check("active a 0", idZero, [&](const net::Link&, const net::LinkLook& k) { return !k.dotted && k.width <= 1.0f && std::fabs(k.alpha - 0.30f) < 0.02f && k.origin == 1; });
+        const juce::String reason = engineText(modInactiveText(ModInactive::Disabled));
+        reasonRow = t->rowStatus(idOff);
+        t->selectLink(idOff, false);
+        rig.m->refreshNow();
+        reasonCard = t->cardRow("STATUS");
+        check("inactive", idOff, [&](const net::Link& l, const net::LinkLook& k) { return l.inactive && k.dotted && !k.chevron && reasonRow.contains(reason) && reasonCard.contains(reason); });
+        t->host().hostClearSelection();
+        if (shots) shot(rig, "f03d-mod-states-1440x900.png");
+      }
+      std::set<Look> distinct;
+      for (const auto& [k, v] : looks) distinct.insert(v);
+      if (distinct.size() != looks.size() || looks.size() != 4) bad.add("styles non distincts");
+    }
+    tk::result("FD-STATES-MOD", bad.isEmpty(), "positive (trait plein, losange plein), negative (tirets longs, pointe creuse, losange creux, INV, signe en TABLE), active a 0 (trait fin a 30 %%), inactive "
+               "(pointille, raison \"%s\" en STATUS, \"%s\" dans la carte) ; styles distincts %d%s%s",
+               reasonRow.toRawUTF8(), reasonCard.toRawUTF8(), static_cast<int>(looks.size()), bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
+
+  // ================================================================ FD-FILTER (FM et CROSS, S55p moins quelques routes)
+  {
+    Rig rig;
+    rig.size(1440, 900, true);
+    buildS55p(rig);
+    rig.blocks(60, true);
+    juce::StringArray bad, sizes;
+    for (int nw = 0; nw < 2; ++nw) {
+      const char* name = nw == 0 ? "FM" : "CROSS";
+      NetworkTool* t = nw == 0 ? rig.openFm(0) : crossTool(rig, 0);
+      if (t == nullptr) {
+        bad.add(juce::String(name) + " introuvable");
+        continue;
+      }
+      int freed = 0;
+      for (int s : t->slots())
+        if (freed < 4 && t->present(s) && s % 3 == 0) {
+          t->removeRoute(s);
+          ++freed;
+        }
+      rig.blocks(40);
+      rig.m->refreshNow();
+      const auto before = stateOf(*rig.p);
+      const bool undoB = rig.p->canUndo(), dirtyB = rig.p->dirty();
+      const auto labelB = rig.p->undoLabel();
+      auto expected = [&](int f, const juce::String& text) {
+        std::set<int> v;
+        for (int s : t->slots()) {
+          const bool p = t->present(s);
+          bool ok = f == 0 || (f == 1 && p) || (f == 2 && !p) || (f == 3 && p && t->delayed(s));
+          if (text.isNotEmpty() && !t->routeName(s).toLowerCase().contains(text)) ok = false;
+          if (ok) v.insert(s);
+        }
+        return v;
+      };
+      auto compare = [&](const juce::String& what, const std::set<int>& e) {
+        rig.m->showSubContext(2, nw, 0);
+        rig.m->refreshNow();
+        std::set<int> a, b;
+        // liaisons individuelles, puis celles des faisceaux, dépliées au focus de chaque nœud (NN-13)
+        auto collect = [&] {
+          for (const auto& l : t->neural().scene().links)
+            if (l.bundle == 1 && l.slot >= 0) a.insert(l.slot);
+        };
+        t->clearSelection();
+        const int visible = t->neural().scene().visibleLinks;
+        collect();
+        std::vector<int> keys;
+        for (const auto& n : t->neural().scene().nodes)
+          if (n.key >= 0) keys.push_back(n.key);
+        for (int k : keys) {
+          t->focusNode(k);
+          collect();
+        }
+        t->clearSelection();
+        const int present = static_cast<int>(std::count_if(e.begin(), e.end(), [&](int x) { return t->present(x); }));
+        if (visible != present) bad.add(juce::String(name) + " " + what + " (liaisons visibles)");
+        rig.m->showSubContext(2, nw, 1);
+        rig.m->refreshNow();
+        for (auto* r : t->table().rows())
+          if (r->isVisible()) b.insert(r->slot());
+        rig.m->showSubContext(2, nw, 0);
+        sizes.add(juce::String(name) + " " + what + " " + juce::String(static_cast<int>(e.size())));
+        if (!(a == e && b == e)) bad.add(juce::String(name) + " " + what);
+        if (e.empty() || e.size() == t->slots().size()) {
+          if (what != "ALL") bad.add(juce::String(name) + " " + what + " (ensemble vide ou complet)");
+        }
+      };
+      const char* fn[] = {"ALL", "ACTIVE", "INACTIVE", "D (T2)"};
+      for (int f = 0; f < 4; ++f) {
+        click(t->stateTabs(), t->stateTabs().tabBox(f).getCentre());
+        compare(fn[f], expected(f, {}));
+      }
+      click(t->stateTabs(), t->stateTabs().tabBox(0).getCentre());
+      if (!typeFilter(*t, t->filterField(), "op2")) bad.add(juce::String(name) + " saisie non traitee");
+      compare("texte op2", expected(0, "op2"));
+      if (!typeFilter(*t, t->filterField(), {})) bad.add(juce::String(name) + " saisie vide non traitee");
+      rig.m->refreshNow();
+      if (!(stateOf(*rig.p) == before && rig.p->canUndo() == undoB && rig.p->undoLabel() == labelB && rig.p->dirty() == dirtyB)) bad.add(juce::String(name) + " ecriture");
+    }
+    tk::result("FD-FILTER", bad.isEmpty(), "memes emplacements en NEURAL et en TABLE, conformes a la definition, aucune ecriture : %s%s%s", sizes.joinIntoString(", ").toRawUTF8(),
+               bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
+
+  // ================================================================ FD-REACH-MOD (liens inactifs de la matrice)
+  {
+    Rig rig;
+    rig.size(1440, 900, true);
+    juce::StringArray bad;
+    const auto md = modulatableDests();
+    ParamId noAudio = ParamId::Count;
+    for (auto d : md)
+      if (noAudio == ParamId::Count && (paramSpec(d).rates & kRateAudio) == 0) noAudio = d;
+    const auto idDis = md.empty() ? 0u : addLink(rig, ModSource::Lfo1, md.front(), 0.5f, ModPolarity::Centered, false, false);
+    const auto idAud = noAudio == ParamId::Count ? 0u : addLink(rig, ModSource::Lfo2, noAudio, 0.5f, ModPolarity::Centered, false, true, ModRate::Audio);
+    const auto st = modRouteStatus(rig.p->currentMod());
+    auto* t = matrixTool(rig, 0);
+    int reached = 0;
+    juce::String reasons;
+    if (t == nullptr || idDis == 0 || idAud == 0 || st.size() != 2 || st[0] != ModInactive::Disabled || st[1] != ModInactive::AudioRateUnsupported) {
+      bad.add("patch d'essai (Disabled, AudioRateUnsupported) non construit");
+    } else {
+      rig.m->refreshNow();
+      auto& view = t->neuralView();
+      auto& host = t->host();
+      const std::tuple<std::uint32_t, ModSource, ModInactive> links[] = {{idDis, ModSource::Lfo1, ModInactive::Disabled}, {idAud, ModSource::Lfo2, ModInactive::AudioRateUnsupported}};
+      for (const auto& [id, src, why] : links) {
+        const juce::String reason = engineText(modInactiveText(why));
+        reasons << (reasons.isEmpty() ? "" : ", ") << reason;
+        host.hostClearSelection();
+        host.hostFocusNode(static_cast<int>(src));
+        key(view, juce::KeyPress::tabKey);
+        const bool kb = t->selectedLink() == id;
+        rig.m->refreshNow();
+        const bool card = t->cardRow("STATUS").contains(reason);
+        rig.m->showSubContext(2, 2, 1);
+        auto* d = t->rowDepth(id);
+        const bool table = t->tableRow(id) != nullptr && d != nullptr && d->getWantsKeyboardFocus() && t->rowStatus(id).contains(reason);
+        rig.m->showSubContext(2, 2, 0);
+        if (kb && card && table) ++reached;
+        else bad.add(reason + (kb ? "" : " clavier") + (card ? "" : " carte") + (table ? "" : " TABLE"));
+      }
+      // réactivation d'un lien Disabled par la bascule ON de sa rangée (transaction), puis Undo
+      const auto before = stateOf(*rig.p);
+      rig.m->showSubContext(2, 2, 1);
+      auto* on = t->rowOn(idDis);
+      if (on == nullptr) {
+        bad.add("bascule ON introuvable");
+      } else {
+        toggleClick(*on);
+        const auto st2 = modRouteStatus(rig.p->currentMod());
+        const bool active = !st2.empty() && st2[0] == ModInactive::Active && rig.p->undoLabel() == "matrice : modification";
+        rig.p->undo();
+        rig.m->refreshNow();
+        if (!active) bad.add("ON ne reactive pas (ou libelle Undo)");
+        if (stateOf(*rig.p) != before) bad.add("Undo ne rend pas l'etat");
+      }
+      rig.m->showSubContext(2, 2, 0);
+    }
+    tk::result("FD-REACH-MOD", bad.isEmpty(), "liens inactifs (%s) atteints au clavier, raison dans la carte et dans STATUS, rangee et profondeur focalisables : %d / 2 ; ON reactive par transaction, Undo rend l'etat%s%s",
+               reasons.toRawUTF8(), reached, bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
+
+  // ================================================================ FD-CREATE-MOD
+  {
+    juce::StringArray bad, tried;
+    {
+      Rig rig;
+      rig.size(1440, 900, true);
+      buildS64(rig);
+      rig.blocks(60, true);
+      auto* t = matrixTool(rig, 0);
+      if (t == nullptr) {
+        bad.add("outil MODULATION introuvable");
+      } else {
+        rig.m->refreshNow();
+        const auto before = stateOf(*rig.p);
+        const auto n0 = rig.p->currentMod().routes.size();
+        auto& view = t->neuralView();
+        auto& host = t->host();
+        auto tryAt = [&](const juce::String& what, juce::Point<float> p) {
+          doubleClick(view, p);
+          if (auto* d = t->cardDepth()) d->hideTextBox(true);
+          key(view, juce::KeyPress::returnKey);
+          if (auto* d = t->cardDepth()) d->hideTextBox(true);
+          rig.m->refreshNow();
+          tried.add(what);
+        };
+        auto firstNode = [&](net::Node::Shape sh) -> const net::Node* {
+          for (const auto& n : view.scene().nodes)
+            if (n.shape == sh && !n.label.isEmpty()) return &n;
+          return nullptr;
+        };
+        host.hostClearSelection();
+        if (const auto* n = firstNode(net::Node::Shape::Source)) tryAt("source", n->box.getCentre());
+        host.hostClearSelection();
+        if (const auto* n = firstNode(net::Node::Shape::Domain)) tryAt("domaine", n->box.getCentre());
+        host.hostClearSelection();
+        for (size_t k = 0; k < view.scene().links.size(); ++k)
+          if (view.scene().links[k].bundle > 1) {
+            tryAt("faisceau", net::linkPoint(view.scene(), static_cast<int>(k), 0.5f));
+            break;
+          }
+        host.hostClearSelection();
+        host.hostFocusNode(lfo1);
+        if (const auto* n = firstNode(net::Node::Shape::Destination)) tryAt("destination", n->box.getCentre());
+        host.hostFocusNode(lfo1);
+        for (size_t k = 0; k < view.scene().links.size(); ++k)
+          if (view.scene().links[k].bundle == 1 && view.scene().links[k].id != 0) {
+            tryAt("lien", net::linkPoint(view.scene(), static_cast<int>(k), 0.5f));
+            break;
+          }
+        host.hostClearSelection();
+        tryAt("vide", view.scene().area.getBottomRight() - juce::Point<float>(4.0f, 4.0f));
+        rig.size(960, 640, true);
+        t = matrixTool(rig, 0);
+        rig.m->refreshNow();
+        t->host().hostClearSelection();
+        for (const auto& n : t->neuralView().scene().nodes)
+          if (n.shape == net::Node::Shape::Family) {
+            doubleClick(t->neuralView(), n.box.getCentre());
+            if (auto* d = t->cardDepth()) d->hideTextBox(true);
+            key(t->neuralView(), juce::KeyPress::returnKey);
+            if (auto* d = t->cardDepth()) d->hideTextBox(true);
+            tried.add("famille");
+            break;
+          }
+        t->host().hostClearSelection();
+        rig.m->refreshNow();
+        if (!(rig.p->currentMod().routes.size() == n0 && stateOf(*rig.p) == before)) bad.add("la vue NEURAL a ecrit");
+        if (tried.size() != 7) bad.add("sortes essayees incompletes");
+      }
+    }
+    int items = 0, nonMod = 0;
+    const int wantItems = static_cast<int>(modulatableDests().size());
+    {
+      Rig rig;
+      rig.size(1440, 900, true);
+      auto* t = matrixTool(rig, 1);
+      if (t == nullptr) {
+        bad.add("TABLE introuvable");
+      } else {
+        auto& dst = t->addDestSelector();
+        items = dst.getNumItems();
+        for (int k = 0; k < items; ++k) nonMod += paramModulatable(static_cast<ParamId>(dst.getItemId(k) - 1)) ? 0 : 1;
+        if (items != wantItems || nonMod != 0) bad.add("selecteur : destinations");
+        const auto before = stateOf(*rig.p);
+        const auto n0 = rig.p->currentMod().routes.size();
+        t->addSourceSelector().setSelectedId(lfo1, juce::dontSendNotification);
+        dst.setSelectedItemIndex(0, juce::dontSendNotification);
+        if (t->addKey().onClick) t->addKey().onClick();
+        const bool added = rig.p->currentMod().routes.size() == n0 + 1 && rig.p->undoLabel() == "matrice : ajout";
+        rig.p->undo();
+        rig.m->refreshNow();
+        if (!added) bad.add("ajout par le selecteur");
+        if (stateOf(*rig.p) != before) bad.add("Undo de l'ajout");
+      }
+    }
+    tk::result("FD-CREATE-MOD", bad.isEmpty(), "NEURAL : double-clic et Entree sur %s : aucun lien cree, etat inchange ; selecteur d'ajout : %d destinations (modulables %d, autres %d), ajout et Undo par la "
+               "transaction de la matrice ; FM et CROSS : FA-GHOST et FB-GHOST%s%s",
+               tried.joinIntoString(", ").toRawUTF8(), items, wantItems, nonMod, bad.isEmpty() ? "" : " ; ecarts : ", bad.joinIntoString(", ").toRawUTF8());
+  }
 }
