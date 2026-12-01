@@ -1020,6 +1020,12 @@ Forme :
   estimée (NN-06). Aucune écriture.
 - **Repeint** : quand une valeur affichée change (signature quantifiée au centième), jamais au repos (GS-03).
 - Inventaire de télémétrie complété (`effective` lu par l'outil MODULATION).
+- **Amendement (déclaré, après la première capture Linux, avant la mesure macOS et la validation du propriétaire)** :
+  dans une rangée de source de 15 px, la barre au bas de la case barrait le libellé ; l'activité est un remplissage
+  derrière le libellé (longueur ∝ valeur), avec le trait de niveau au bas de la case seulement quand elle est assez
+  haute (familles repliées), plus le halo du port. Au point d'arrivée, la pointe de la liaison cachait l'anneau
+  Effective ; il est placé dans la case de la destination, avant la valeur (libellé raccourci de 16 px). Critère
+  FD-ACT inchangé.
 - La fonction de style des liaisons porte aussi la marque d'origine (losange plein Centered, creux Free) et INV, que
   le peintre dessinait jusque-là directement : changement sans effet sur le rendu, vérifié par comparaison pixel à pixel
   des captures Linux de F-03c avant et après.
