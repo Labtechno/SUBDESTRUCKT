@@ -1,6 +1,7 @@
 # ARCH-UI-04-R2-F — Adaptive Neural Network et Dual View — rapport de clôture
 
-Date : 2026-12-01. Branche : `feature/arch-g4-full-development`. Statut : **clôture soumise au propriétaire** (§3).
+Date : 2026-12-01. Branche : `feature/arch-g4-full-development`. Statut : **LOT CLOS par le propriétaire le 2026-12-01**
+(case à cocher, §3).
 Code arrêté à `c6214e5` (aucune modification de `ui/` ni de `tests/` depuis). Le détail des protocoles, critères,
 mesures et états « avant » est dans `README.md` (même dossier). Lot ouvert le 2026-11-30 en **un seul bloc** (OD-19) :
 une maquette d'ensemble des trois réseaux, une clôture.
@@ -68,6 +69,11 @@ TABLE en liste à colonnes ; seuils 25 % / 24 / 2 ms ; « Tout animer, même au-
 NEURAL de FM ; profondeur en TABLE par le bouton DEPTH du référentiel ; CROSS ; TABLE de CROSS avec défilement.
 2026-12-01 : vue NEURAL et TABLE de MODULATION ; réserve NN-10 de la matrice « Garder tel quel » ; activité en direct
 de la matrice. Chaque validation est datée et citée dans `README.md`.
+
+Clôture (2026-12-01, après la campagne finale du run 89 et la suite AddressSanitizer d'un seul tenant) : question posée
+avec les cinq réserves nommées (2 ms par image à lire sur le Mac ; coût de l'onglet MODULATION ; redimensionnement en
+1080 × 700 et mémoire de l'éditeur ; destination nouvelle en fin de groupe ; aucune mesure sur machine physique) —
+**« Oui, on clôt »**.
 
 ## 4. Erreurs de méthode déclarées pendant le lot
 

@@ -28,6 +28,7 @@ méthode déclarées ; **campagne GC-01 lue à chaque run macOS** (leçon de R2-
 | 2026-12-01 (F-03c, capture macOS du run 84) | TABLE de MODULATION (en-têtes, colonne LOCK, profondeur au clavier) | **« Oui, je valide »** |
 | 2026-12-01 (F-03c, réserve NN-10 de la matrice) | Destination nouvelle en fin de son groupe : les lignes du dessous descendent d'un cran (24 liens visibles ou moins, tiroir d'une source reliée à plusieurs groupes) ; les retraits ne déplacent rien ; l'ajout se fait dans TABLE ou l'Inspector | **« Garder tel quel »** : réserve acceptée, rien à refaire |
 | 2026-12-01 (F-03d-0, captures macOS du run 88) | Activité en direct de la matrice : remplissage et halo des sources, anneau Effective des destinations modulées, familles repliées | **« Oui, je valide »** |
+| 2026-12-01 (clôture, après la campagne finale du run 89) | Clôture de R2-F avec cinq réserves nommées (NN-25 à lire sur le Mac ; coût d'ENG-2 ; 1080 × 700 et mémoire ; NN-10 de la matrice ; aucune mesure physique) | **« Oui, on clôt »** : lot clos |
 
 Conséquence de « un seul bloc » : les trois réseaux sont maquettés ensemble (F-02) et clos ensemble. Les étapes
 internes gardent leurs critères et leurs validations sur captures ; la matrice à 64 liens, risque principal du lot
@@ -1153,3 +1154,5 @@ NON CONCLUANT sans dépassement reproductible, clôture possible, séries hautes
 la matrice (acceptée) ; ENG-2, GS-06 1080 × 700 et la mémoire de l'éditeur (EC-44) en vigilance, sans dépassement
 reproductible ; DB2-14 (ENG-8) inchangée ; aucune mesure sur machine physique (EC-35). Rapport de clôture :
 `R2-F-CLOSURE-REPORT.md`.
+
+**R2-F est clos par le propriétaire le 2026-12-01** (« Oui, on clôt », réserves nommées ; `R2-F-CLOSURE-REPORT.md`).
