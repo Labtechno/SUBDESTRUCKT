@@ -562,6 +562,6 @@ Depuis `b5552a5`, ces panneaux ne sont plus repeints à 30 Hz sans changement (H
 |---|---|---|
 | B-01 | Catalogue Z | LEVÉ (G4.3) : catalogue de huit transformations validé par le propriétaire, cinq implémentées ; arbitrages A-G43-01 (niveau de Tilt) et A-G43-02 (progressivité de Shift) |
 | B-02 | Sémantique WT/FM balance (AUD-A05) | Levé par ARCH-G4.1 : balance audio post-Amp, centre = 0.2.0 (BAL-01) ; conflit éventuel avec Cross Audio Crossfade documenté |
-| B-03 | Règles de retrigger/loop/sync tempo des enveloppes | Implémenté provisoirement (Voice/Note/Gate, Sync en noires) ; à confirmer |
+| B-03 | Règles de retrigger/loop/sync tempo des enveloppes | **LEVÉ le 2026-12-01** : règles Voice/Note/Gate, Loop, Sync en noires validées par le propriétaire (séance d'écoute du moteur, bilan R2-H) |
 | B-05 | (proposition SPEC-HR-01, adoptée en ARCH-G4.3) Plages de gain des étages (Out filtres/destruction jusqu'à +24 dB, makeup Y1 +36 dB) : en cumul extrême, la garde +30 dBFS se déclenche (G-15 étendu, DST-09 FAIL, rapportés) | LEVÉ (ARCH-G4.3) : SPEC-HR-01 adoptée (`docs/V1-ARCH-G4.3-SPEC.md` §1 et §4) ; G-15 et DST-09 PASS non conditionnels ; FAIL historiques (c741fb8) conservés |
 | B-04 | Licence JUCE 9 (AGPLv3/commerciale), canal de diffusion conforme, Developer ID/notarisation | Aucune publication binaire ; paquets construits et testés en CI sans publication |

@@ -128,7 +128,7 @@ d'interface ; elle est de toute façon préalable à toute levée du verrou pour
 | R-04 S2 | **OK** : rechargé ARMED 1, suspendu, autorisé par PLAY, le gel rejoue | Propriétaire + écran |
 | R-04 F4 | **Non concluant** : F4 Modal et FREEZE ON reviennent après réouverture, mais aucune différence audible entre FREEZE ON et OFF dans cette configuration (entrée déjà figée par S2) ; à refaire sur un son qui bouge | Propriétaire (A/B) |
 | R-28 (reste) | **Non réalisable dans Reason** : la fenêtre d'export bloque PANIC et la sauvegarde ; couvert par les tests automatiques (TA-R06, TA-R14) | — |
-| B-03 | **Reporté** : à faire avec démonstration au clavier lors d'une prochaine séance | — |
+| B-03 | **Validé par le propriétaire** (23 h, après explication) : NOTE = relance à chaque nouvelle note ; GATE = relance seulement après relâchement de toutes les touches ; VOICE (défaut) = suit MONO (comme NOTE) ou LEGATO (comme GATE) ; LOOP et SYNC en noires. Règles définitives | Propriétaire |
 
 **INC-22 (nouveau, à établir)** : à deux reprises, Reason a quitté **sans proposer d'enregistrer** après des réglages
 faits dans l'éditeur de SUBDESTRUCKT (type de filtre, FREEZE) ; le réglage était perdu. Risque de perte de travail.
