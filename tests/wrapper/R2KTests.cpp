@@ -15,6 +15,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "TestKit.h"
@@ -22,6 +23,8 @@
 #include "plugin/PluginProcessor.h"
 #include "support/HeadlessPeer.h"
 #include "ui/MainEditor.h"
+#include "ui/Monitors.h"
+#include "ui/DisplayPrefs.h"
 #include "ui/Views.h"
 
 using namespace sbd;
@@ -213,17 +216,40 @@ void captureR2K(const char* dir) {
     m->setInspectorOpen(false);
     m->usePerformanceV2();
     juce::AudioBuffer<float> buf(2, 256);
+    // état parlant pour l'écran X-Y : banque de 16 formes sur 4 tables, deux LFO lents sur WT X et WT Y
+    const auto set = [&](ParamId id, float v) {
+      if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+    };
+    p->setBank("factory:harmonic");
+    set(ParamId::WtX, 0.45f);
+    set(ParamId::WtY, 0.5f);
+    set(ParamId::Lfo1Rate, 0.4f);
+    set(ParamId::Lfo2Rate, 0.6f);
+    for (const auto& [src, dst, depth] : {std::tuple<ModSource, ParamId, float>{ModSource::Lfo1, ParamId::WtX, 0.25f}, {ModSource::Lfo2, ParamId::WtY, 0.3f}}) {
+      ModRoute route;
+      route.source = src;
+      route.dest = dst;
+      route.depth = depth;
+      p->modAdd(route);
+    }
+    double simMs = 0.0;  // horloge simulée : le temps de la trace suit le temps audio rendu, pas la vitesse de la machine
     for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}, {1180, 760}}) {
       host.setBounds(0, 0, sz.x, sz.y);
       m->setBounds(0, 0, sz.x, sz.y);
       m->showSpace(0);
       m->refreshLayout();
-      for (int k = 0; k < 60; ++k) {
+      std::function<void(juce::Component&)> hook = [&](juce::Component& c) {
+        if (auto* xs = dynamic_cast<XyScope*>(&c)) xs->setClock([&simMs] { return simMs; });
+        for (auto* ch : c.getChildren()) hook(*ch);
+      };
+      hook(*m);
+      for (int k = 0; k < 720; ++k) {  // environ 3,8 s de son ; un rafraîchissement toutes les 6 trames (32 ms)
         buf.clear();
         juce::MidiBuffer midi;
         if (k == 0) midi.addEvent(juce::MidiMessage::noteOn(1, 48, 0.8f), 0);
         p->processBlock(buf, midi);
-        if (k % 15 == 14) m->refreshNow();
+        simMs += 256.0 * 1000.0 / 48000.0;
+        if (k % 6 == 5) m->refreshNow();
       }
       const auto img = m->createComponentSnapshot(m->getLocalBounds(), true, 1.0f);
       const auto f = out.getChildFile("r2k-performance-" + juce::String(sz.x) + "x" + juce::String(sz.y) + ".png");
@@ -235,4 +261,223 @@ void captureR2K(const char* dir) {
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
   host.removeFromDesktop();
+}
+
+// ================================================================ RK-XY-01 : écran X-Y de la wavetable (étape K-3)
+// Critère enregistré le 2026-12-02 à 10 h 52 (README du lot). Clause de la grille CORRIGÉE avant toute mesure (erreur de
+// ma part, déclarée au README) : la banque place ses formes et ses tables SUR des lignes (X = 0 : première forme, X = 1 :
+// dernière forme, mélange entre deux lignes), comme l'afficheur XY validé depuis R2-C ; la grille a donc nx lignes
+// verticales et ny lignes horizontales, pas nx + 1 et ny + 1 bords de cases.
+namespace {
+
+struct GestK : juce::AudioProcessorParameter::Listener {
+  int begins = 0, ends = 0, open = 0;
+  void parameterValueChanged(int, float) override {}
+  void parameterGestureChanged(int, bool starting) override {
+    starting ? ++begins : ++ends;
+    open += starting ? 1 : -1;
+  }
+};
+
+juce::MouseEvent mouseK(juce::Component& c, juce::Point<float> pos, juce::Point<float> downPos, bool shift, bool dragged, int clicks = 1) {
+  const auto mods = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | (shift ? juce::ModifierKeys::shiftModifier : 0));
+  const auto now = juce::Time::getCurrentTime();
+  return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), pos, mods, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, downPos, now, clicks, dragged);
+}
+
+struct RigK {
+  std::unique_ptr<SubdestrucktProcessor> p = std::make_unique<SubdestrucktProcessor>();
+  sbd::testsupport::TestHost host;
+  std::unique_ptr<juce::AudioProcessorEditor> ed;
+  MainEditor* m = nullptr;
+  juce::AudioBuffer<float> buf{2, 256};
+  double simMs = 0.0;
+  RigK() {
+    p->prepareToPlay(48000.0, 256);
+    host.setBounds(0, 0, 1440, 900);
+    host.setVisible(true);
+    host.addToDesktop(0);
+    ed.reset(p->createEditorIfNeeded());
+    m = dynamic_cast<MainEditor*>(ed.get());
+    if (m == nullptr) return;
+    m->setBounds(0, 0, 1440, 900);
+    host.addAndMakeVisible(*m);
+    m->setInspectorOpen(false);
+    m->usePerformanceV2();
+    m->showSpace(0);
+    m->refreshLayout();
+  }
+  ~RigK() { close(); }
+  void close() {
+    if (ed) p->editorBeingDeleted(ed.get());
+    ed.reset();
+    m = nullptr;
+    host.removeFromDesktop();
+  }
+  template <typename T>
+  T* find() {
+    T* out = nullptr;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (out == nullptr) out = dynamic_cast<T*>(&c);
+      for (auto* ch : c.getChildren())
+        if (out == nullptr) walk(*ch);
+    };
+    if (m != nullptr && m->currentView() != nullptr) walk(*m->currentView());
+    return out;
+  }
+  void blocks(int n, bool noteOn = false) {
+    for (int k = 0; k < n; ++k) {
+      buf.clear();
+      juce::MidiBuffer midi;
+      if (noteOn && k == 0) midi.addEvent(juce::MidiMessage::noteOn(1, 48, 0.8f), 0);
+      p->processBlock(buf, midi);
+      simMs += 256.0 * 1000.0 / 48000.0;
+    }
+  }
+  void set(ParamId id, float v) {
+    if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+  }
+  float base(ParamId id) const { return p->parameters().base(idx(id)); }
+};
+
+}  // namespace
+
+void testR2KXyScope() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-K : K-3, ecran X-Y]\n");
+  RigK rig;
+  auto* xy = rig.find<XyScope>();
+  if (xy == nullptr) {
+    tk::result("RK-XY-01", false, "ecran X-Y indisponible dans la nouvelle vue");
+    return;
+  }
+  xy->setClock([&rig] { return rig.simMs; });  // changer d'horloge vide la trace : aucune date de l'ancienne base ne subsiste
+  auto& tel = rig.p->telemetry();
+  std::vector<std::pair<float, float>> read;  // toutes les positions publiées au moment d'un rafraîchissement, depuis l'horloge injectée
+  const auto look = [&] {
+    rig.m->refreshNow();
+    read.push_back({tel.wtX.load(), tel.wtY.load()});
+  };
+  auto* px = rig.p->getParameters()[idx(ParamId::WtX)];
+  auto* py = rig.p->getParameters()[idx(ParamId::WtY)];
+  GestK gx, gy;
+  px->addListener(&gx);
+  py->addListener(&gy);
+  // ---- (a) réticule : un geste hôte par paramètre, Maj dix fois plus fin, double-clic = valeurs par défaut
+  const auto a = xy->plotBox();
+  const auto at = [&](float fx, float fy) { return juce::Point<float>(a.getX() + fx * a.getWidth(), a.getBottom() - fy * a.getHeight()); };
+  const auto p0 = at(0.20f, 0.30f), p1 = at(0.70f, 0.60f);
+  xy->mouseDown(mouseK(*xy, p0, p0, false, false));
+  const bool midOpen = gx.open == 1 && gy.open == 1 && xy->inGesture();
+  xy->mouseDrag(mouseK(*xy, p1, p0, false, true));
+  xy->mouseUp(mouseK(*xy, p1, p0, false, true));
+  const bool drag = midOpen && gx.begins == 1 && gx.ends == 1 && gy.begins == 1 && gy.ends == 1 && std::abs(rig.base(ParamId::WtX) - 0.70f) < 0.01f &&
+                    std::abs(rig.base(ParamId::WtY) - 0.60f) < 0.01f && !xy->inGesture();
+  const float xs = rig.base(ParamId::WtX), ys = rig.base(ParamId::WtY);
+  const auto s0 = at(0.5f, 0.5f), s1 = s0 + juce::Point<float>(0.2f * a.getWidth(), -0.2f * a.getHeight());
+  xy->mouseDown(mouseK(*xy, s0, s0, true, false));
+  xy->mouseDrag(mouseK(*xy, s1, s0, true, true));
+  const float dxF = rig.base(ParamId::WtX) - xs, dyF = rig.base(ParamId::WtY) - ys;
+  xy->mouseUp(mouseK(*xy, s1, s0, true, true));
+  const bool fine = std::abs(dxF - 0.02f) < 0.002f && std::abs(dyF - 0.02f) < 0.002f && gx.begins == 2 && gx.ends == 2;
+  const auto def = [&](juce::AudioProcessorParameter* q) {
+    auto* hp = dynamic_cast<juce::RangedAudioParameter*>(q);
+    return hp != nullptr ? hp->convertFrom0to1(hp->getDefaultValue()) : -1.0f;
+  };
+  xy->mouseDoubleClick(mouseK(*xy, s0, s0, false, false, 2));
+  const bool dbl = std::abs(rig.base(ParamId::WtX) - def(px)) < 1e-5f && std::abs(rig.base(ParamId::WtY) - def(py)) < 1e-5f && gx.open == 0 && gy.open == 0;
+  // ---- (b) grille : nx lignes verticales, ny lignes horizontales, pour trois banques
+  int gridOk = 0;
+  const struct {
+    const char* id;
+    int nx, ny;
+  } banks[3] = {{"factory:saw", 1, 1}, {"factory:pwm", 16, 1}, {"factory:harmonic", 16, 4}};
+  for (const auto& b : banks) {
+    rig.p->setBank(b.id);
+    rig.blocks(2);
+    look();
+    gridOk += xy->gridColumns() == b.nx && xy->gridRows() == b.ny ? 1 : 0;
+  }
+  // ---- (c) point et trace : positions réellement lues (deux LFO lents sur X et Y), aucune autre
+  rig.set(ParamId::WtX, 0.45f);
+  rig.set(ParamId::WtY, 0.5f);
+  rig.set(ParamId::Lfo1Rate, 0.4f);
+  rig.set(ParamId::Lfo2Rate, 0.6f);
+  for (const auto& [src, dst, depth] : {std::tuple<ModSource, ParamId, float>{ModSource::Lfo1, ParamId::WtX, 0.25f}, {ModSource::Lfo2, ParamId::WtY, 0.3f}}) {
+    ModRoute route;
+    route.source = src;
+    route.dest = dst;
+    route.depth = depth;
+    rig.p->modAdd(route);
+  }
+  rig.blocks(6, true);
+  for (int k = 0; k < 60; ++k) {  // environ 1,9 s : la trace ne déborde pas de sa durée de rémanence
+    rig.blocks(6);
+    look();
+  }
+  const auto& tr = xy->trail();
+  const int trN = static_cast<int>(tr.size()), readN = static_cast<int>(read.size());
+  int foreign = 0;
+  for (const auto& s : tr) {
+    bool known = false;
+    for (const auto& r : read) known = known || (std::abs(r.first - s.x) < 1e-6f && std::abs(r.second - s.y) < 1e-6f);
+    foreign += known ? 0 : 1;
+  }
+  const bool moved = trN >= 20 && trN <= readN;
+  const bool point = !tr.empty() && std::abs(tr.back().x - tel.wtX.load()) < 1e-6f && std::abs(tr.back().y - tel.wtY.load()) < 1e-6f && xy->effectiveShown();
+  const bool expiry = !tr.empty() && tr.back().t - tr.front().t <= XyScope::kTrailMs + 1.0;
+  // ---- (d) aucun repeint quand rien ne bouge : modulations retirées, trace expirée, puis 30 rafraîchissements
+  for (const auto& r : rig.p->currentMod().routes) rig.p->modRemove(r.id);
+  rig.blocks(8);
+  for (int k = 0; k < 8; ++k) {
+    rig.simMs += 600.0;  // la trace expire (horloge injectée)
+    rig.blocks(1);
+    rig.m->refreshNow();
+  }
+  const int before = xy->repaintsAsked();
+  for (int k = 0; k < 30; ++k) {
+    rig.blocks(1);
+    rig.m->refreshNow();
+  }
+  const int idle = xy->repaintsAsked() - before;
+  const size_t restTrail = xy->trail().size();
+  // ---- (e) REACTIVE OFF : plus de point Effective ni de trace
+  DisplayPrefs::setReactive(false);
+  rig.blocks(2);
+  rig.m->refreshNow();
+  const bool off = xy->trail().empty() && !xy->effectiveShown();
+  const int beforeOff = xy->repaintsAsked();
+  for (int k = 0; k < 20; ++k) {
+    rig.blocks(1);
+    rig.m->refreshNow();
+  }
+  const int idleOff = xy->repaintsAsked() - beforeOff;
+  DisplayPrefs::setReactive(true);
+  rig.m->refreshNow();
+  // ---- (f) aucun geste laissé ouvert au masquage de la vue ni à la fermeture de l'éditeur
+  const auto c0 = xy->plotBox().getCentre();
+  xy->mouseDown(mouseK(*xy, c0, c0, false, false));
+  const bool opened = gx.open == 1 && gy.open == 1;
+  rig.m->showSpace(1);
+  rig.m->refreshNow();
+  const bool hide = opened && gx.open == 0 && gy.open == 0;
+  rig.m->showSpace(0);
+  rig.m->refreshNow();
+  xy = rig.find<XyScope>();
+  bool close = false;
+  if (xy != nullptr) {
+    xy->mouseDown(mouseK(*xy, c0, c0, false, false));
+    const bool op2 = gx.open == 1 && gy.open == 1;
+    rig.close();
+    close = op2 && gx.open == 0 && gy.open == 0 && gx.begins == gx.ends && gy.begins == gy.ends;
+  }
+  px->removeListener(&gx);
+  py->removeListener(&gy);
+  const bool ok = drag && fine && dbl && gridOk == 3 && moved && foreign == 0 && point && expiry && idle == 0 && restTrail <= 1 && off && idleOff == 0 && hide && close;
+  TK_CHECK(ok);
+  tk::result("RK-XY-01", ok,
+             "ecran X-Y : reticule glisse = WT X et WT Y, un geste hote chacun %d ; Maj dix fois plus fin %d ; double-clic = valeurs par defaut %d ; grille nx x ny lignes pour 3 banques "
+             "(1x1, 16x1, 16x4) %d / 3 ; trace : %d positions sur %d lectures, etrangeres aux lectures %d, point = derniere position publiee %d, duree <= %.0f ms %d ; au repos : "
+             "%d repeint sur 30 rafraichissements, trace restante %d ; REACTIVE OFF : sans trace ni point %d, %d repeint sur 20 ; aucun geste ouvert au masquage %d, a la fermeture %d",
+             drag ? 1 : 0, fine ? 1 : 0, dbl ? 1 : 0, gridOk, trN, readN, foreign, point ? 1 : 0, XyScope::kTrailMs, expiry ? 1 : 0, idle,
+             static_cast<int>(restTrail), off ? 1 : 0, idleOff, hide ? 1 : 0, close ? 1 : 0);
 }

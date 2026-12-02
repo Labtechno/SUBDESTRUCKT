@@ -480,3 +480,4 @@ wrapper RJ-MON-01
 wrapper RJ-XY-01
 wrapper RJ-MAC-01
 wrapper RJ-STATE-01
+wrapper RK-XY-01

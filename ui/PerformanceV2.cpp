@@ -4,8 +4,8 @@
 //
 // Étape K-2 (ossature) : disposition, boutons NEXUS Micro à arc de valeur vif, 72 commandes liées à des paramètres
 // existants, trois sélecteurs de type de filtre. Les écrans du prisme, de l'onde FM et de la figure croisée sont des
-// emplacements annoncés comme tels (étapes K-4 à K-6) ; l'écran X-Y est pour l'instant l'afficheur XY pilotable de R2-J
-// (étape K-3). Aucun paramètre nouveau, aucun accès au moteur.
+// emplacements annoncés comme tels (étapes K-4 à K-6). Étape K-3 : écran X-Y (XyScope, ui/Monitors.h).
+// Aucun paramètre nouveau, aucun accès au moteur.
 #include <algorithm>
 
 #include "Monitors.h"
@@ -196,7 +196,6 @@ class PerformanceView2 : public SpaceView {
     wavePlate_.addAndMakeVisible(wave_);
     corePlate_.addAndMakeVisible(figure_);
     wtPlate_.addAndMakeVisible(xy_);
-    xy_.enablePilot();
     fmPlate_.addAndMakeVisible(net_);
     monitorPlate_.addAndMakeVisible(monitor_);
     monitor_.setWatch(&c.watch);
@@ -469,7 +468,7 @@ class PerformanceView2 : public SpaceView {
   Band filterBand_;
   GhostCell fdbkGhost_{"FM FDBK"};
   PendingScreen prism_, wave_, figure_;
-  XYView xy_;
+  XyScope xy_;
   NetworkView net_;
   MonitorPanel monitor_;
   Group wt_, lfo_, core_, move_, fm_, op_, amp_, gf_, macro_, bal_, out_;

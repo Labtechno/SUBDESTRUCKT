@@ -197,6 +197,46 @@ commandes sont inactives ; en cellule Micro, la mention INACTIVE est serrée con
 Reste pour finir K-2 : libellés validés (nomenclature) des nouvelles occurrences, accessibilité au clavier de l'ensemble,
 renommage des macros à vérifier, puis les tests RK-LAY-01, RK-LAY-02, RK-CTL-01, RK-KNOB-01, RK-FLT-01.
 
+## K-3 : écran X-Y (2026-12-02 à 12 h 10, sous Linux)
+
+Rendu réel : [l'écran agrandi](k03/ecran-xy-agrandi.png), [1440 × 900](k03/r2k-performance-1440x900.png),
+[1920 × 1200](k03/r2k-performance-1920x1200.png). La capture utilise la banque `factory:harmonic` (16 formes × 4 tables)
+et deux LFO lents sur X et Y ; la courbe visible est faite des positions réellement publiées par le moteur.
+
+Ce qui est fait (`XyScope`, dans `ui/Monitors.h/.cpp`, monté dans la nouvelle vue) :
+
+- le **réticule** est le réglage (WT X, WT Y) ; il se glisse, Maj pour un pas dix fois plus fin, double-clic pour les
+  valeurs par défaut ; un geste hôte par paramètre ;
+- le **point** est la position jouée (valeur Effective publiée par le moteur) ;
+- la **trace** garde 3 secondes de positions lues, sans interpolation ni position inventée, et s'efface avec l'âge ;
+- la **grille** est celle de la banque chargée ;
+- aucun repeint quand rien ne bouge ; ni trace ni point en REACTIVE OFF.
+
+**Prémisse corrigée dans RK-XY-01 (déclaration).** Le critère enregistré à 10 h 52 disait « nx + 1 et ny + 1 lignes ».
+C'est faux pour ce moteur : les formes et les tables sont **sur les lignes** (X = 0 est la première forme, X = 1 la
+dernière), pas dans les cases ; l'afficheur XY existant trace déjà nx et ny lignes. La clause est donc « nx lignes
+verticales et ny lignes horizontales ». La correction a été faite dans le test avant sa première mesure, mais elle
+n'est écrite ici qu'après : c'est un écart de méthode, déclaré. La correction ne rend pas le critère plus facile, elle le
+rend juste : avec « nx + 1 », l'écran aurait montré des positions que la banque ne contient pas.
+
+**Deux mesures en échec avant la mesure retenue (déclaration).** RK-XY-01 a d'abord échoué deux fois, sur les clauses
+« trace » et « repos ». Cause trouvée par une trace de diagnostic : le banc d'essai injectait son horloge après un premier
+rafraîchissement daté par l'horloge du système ; ce premier point, daté dans une autre base de temps, n'expirait jamais.
+La position, elle, était bien immobile et la matrice de modulation bien vide : le produit n'était pas en faute sur ce
+point. Deux corrections, aucune clause abaissée :
+
+- produit : changer d'horloge vide la trace (`XyScope::setClock`), des dates de deux horloges ne se comparant pas ;
+- test : toutes les positions publiées au moment d'un rafraîchissement sont notées depuis l'horloge injectée, et la
+  taille de la trace est relevée avant la phase REACTIVE OFF (elle était imprimée trop tard).
+
+Mesure retenue (Linux) : RK-XY-01 PASS — glisser 1, Maj fin 1, double-clic 1, grille 3 banques sur 3 (1 × 1, 16 × 1,
+16 × 4), trace 61 positions sur 63 lectures, 0 position étrangère aux lectures, point = dernière position publiée, durée
+≤ 3000 ms, 0 repeint sur 30 rafraîchissements au repos, trace restante 1, REACTIVE OFF sans trace ni point et 0 repeint
+sur 20, aucun geste ouvert au masquage ni à la fermeture. Wrapper : 294 critères, 293 PASS, 1 FAIL connu (AUT-02),
+barrière PASS. `source/` et `plugin/` inchangés. La vue reste hors service (bascule à l'étape K-7).
+
+À dire au propriétaire : sur l'écran, **les lignes** sont les formes et les tables de la banque, pas les cases.
+
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
 Généraux : **RK-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` identique à `04b5123`, registre des 703
@@ -212,7 +252,7 @@ reproductible nouveau par rapport au run 102 ; **RK-G05** essai en main du propr
 | RK-CTL-01 | Chaque commande pilote le paramètre existant de la table (même valeur, un geste hôte par réglage, même Undo qu'ailleurs) ; noms hôtes et StableID inchangés | AUTO |
 | RK-KNOB-01 | Arc de valeur : couleur de la zone, au moins 3 px d'épaisseur à 100 %, longueur proportionnelle à la valeur de base ; corps, bord et index inchangés ; le repère Effective reste distinct de la base | AUTO (mesure sur le rendu) et planche du laboratoire |
 | RK-FLT-01 | Les trois sélecteurs pilotent `flt.wt.type`, `flt.fm.type`, `flt.gl.type` avec le même nombre d'options et les mêmes noms qu'en SOUND DESIGN, sans nom coupé ; les boutons CUTOFF et RES suivent la même règle de disponibilité qu'en SOUND DESIGN | AUTO |
-| RK-XY-01 | Écran X-Y : le réticule se glisse (clauses de RJ-XY-01 reprises : un geste hôte par paramètre, Maj fin, double-clic, aucun geste laissé ouvert) ; le point est la position Effective publiée ; la trace ne contient que des positions réellement lues ; la grille a nx + 1 et ny + 1 lignes pour une banque nx × ny ; aucun repeint quand rien ne bouge ; trace arrêtée en REACTIVE OFF | AUTO |
+| RK-XY-01 | Écran X-Y : le réticule se glisse (clauses de RJ-XY-01 reprises : un geste hôte par paramètre, Maj fin, double-clic, aucun geste laissé ouvert) ; le point est la position Effective publiée ; la trace ne contient que des positions réellement lues ; la grille a ~~nx + 1 et ny + 1~~ **nx et ny** lignes pour une banque nx × ny (prémisse corrigée, voir K-3) ; aucun repeint quand rien ne bouge ; trace arrêtée en REACTIVE OFF | AUTO |
 | RK-PRISM-01 | Prisme : sur une forme exacte de la banque, l'amplitude affichée des harmoniques 1 à N est celle de `specMag` à 1 % près, et la somme vue de face reproduit la forme stockée ; la rotation se fait à la souris sans aucun geste de paramètre ; double-clic : retour de face ; repeint seulement si la banque, la position ou l'angle change | AUTO |
 | RK-FM-01 | Écran de l'onde FM : repère net et nuage ; la mention « calculé » (ou « mesuré ») correspond à la source réelle ; pivot à la souris sans geste de paramètre ; tambour : une trace met 2 s (± 10 %) pour s'effacer, mesuré avec une horloge injectée ; tambour arrêté en REACTIVE OFF | AUTO |
 | RK-CORE-01 | Figure croisée : glisser à l'horizontale règle `cross.fwd`, à la verticale `cross.rev`, un geste hôte chacun ; les trois boutons pilotent `cross.fwd`, `cross.rev`, `cross.master` ; la courbe « sans échange » est tracée ; la mention « calculé » est affichée ; plus aucun anneau décoratif | AUTO |

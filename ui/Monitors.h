@@ -89,6 +89,56 @@ class XYView : public juce::Component, public sbd::r2::HudMountOwner {
   float sx_ = 0.0f, sy_ = 0.0f, sz_ = 0.0f;
 };
 
+// R2-K (K-3) : « écran X-Y » de la wavetable, à la manière d'un oscilloscope en mode X-Y (décision du propriétaire du
+// 2026-12-02). Réticule = réglage (Base), glissé à la souris ; point = position réellement jouée (Effective publiée) ;
+// trace rémanente = positions réellement lues pendant les dernières secondes (jamais interpolées ni simulées) ;
+// grille = formes (lignes verticales) et tables (lignes horizontales) de la banque active.
+// Aucun repeint quand rien ne bouge ; trace arrêtée et effacée en REACTIVE OFF.
+class XyScope : public juce::Component, public sbd::r2::HudMountOwner {
+ public:
+  struct Sample {
+    float x = 0.0f, y = 0.0f;
+    double t = 0.0;  // ms (horloge de la vue)
+  };
+  static constexpr double kTrailMs = 3000.0;  // durée de rémanence
+  explicit XyScope(SubdestrucktProcessor& p);
+  ~XyScope() override;
+  void releaseMountCache() override { mount_.release(); }
+  bool holdsMountCache() const override { return mount_.holdsImage(); }
+  void refresh();                                // cadence de l'éditeur
+  void setClock(std::function<double()> nowMs);  // horloge injectée (tests) ; par défaut l'horloge système
+  bool inGesture() const { return dragging_; }
+  void closeGesture();
+  juce::Rectangle<float> plotBox() const;
+  const std::vector<Sample>& trail() const { return trail_; }
+  int gridColumns() const { return nx_; }
+  int gridRows() const { return ny_; }
+  int repaintsAsked() const { return repaints_; }  // demandes de repeint faites par refresh (RK-XY-01, RK-COST-01)
+  bool effectiveShown() const { return eff_; }
+  juce::String sourceText() const;
+  void mouseDown(const juce::MouseEvent&) override;
+  void mouseDrag(const juce::MouseEvent&) override;
+  void mouseUp(const juce::MouseEvent&) override;
+  void mouseDoubleClick(const juce::MouseEvent&) override;
+  void visibilityChanged() override {
+    if (!isVisible()) closeGesture();
+  }
+  void paint(juce::Graphics&) override;
+
+ private:
+  struct Pilot;
+  SubdestrucktProcessor& proc_;
+  std::unique_ptr<Pilot> pilot_;
+  std::function<double()> clock_;
+  sbd::r2::HudMountCache mount_;
+  std::vector<Sample> trail_;
+  float bx_ = 0.0f, by_ = 0.0f, ex_ = 0.0f, ey_ = 0.0f;
+  int nx_ = 1, ny_ = 1, repaints_ = 0;
+  bool eff_ = true, fresh_ = false, dragging_ = false;
+  juce::Point<float> start_;
+  float sx_ = 0.0f, sy_ = 0.0f;
+};
+
 // R2-I (INC-04) : géométrie du réseau FM / CROSS et étiquettes des liaisons. Fonction pure (aucun composant, aucun
 // rendu) : ronds des nœuds, tracé de chaque liaison, étiquettes « SOURCE → DESTINATION » posées sans chevauchement.
 // Liaisons entre opérateurs (même axe vertical) : arcs distincts, l'aller d'un côté de l'axe et le retour de l'autre,

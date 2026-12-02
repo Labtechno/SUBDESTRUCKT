@@ -219,6 +219,137 @@ void XYView::mouseDoubleClick(const juce::MouseEvent& e) {
   refresh();
 }
 
+// ================================================================ R2-K (K-3) : écran X-Y de la wavetable
+struct XyScope::Pilot {
+  explicit Pilot(SubdestrucktProcessor& p) : x(p, ParamId::WtX, [] {}), y(p, ParamId::WtY, [] {}) {}
+  ParamLink x, y;
+};
+XyScope::XyScope(SubdestrucktProcessor& p) : proc_(p), pilot_(std::make_unique<Pilot>(p)), clock_([] { return juce::Time::getMillisecondCounterHiRes(); }) {
+  setMouseCursor(juce::MouseCursor::CrosshairCursor);
+}
+XyScope::~XyScope() { closeGesture(); }
+void XyScope::setClock(std::function<double()> nowMs) {
+  clock_ = std::move(nowMs);
+  trail_.clear();  // les dates déjà prises appartiennent à l'ancienne horloge : elles ne se comparent plus
+  fresh_ = false;
+}
+juce::Rectangle<float> XyScope::plotBox() const { return sbd::r2::hudMountContent(getLocalBounds()).reduced(8.0f); }
+juce::String XyScope::sourceText() const {
+  return "bank " + juce::String(nx_) + "x" + juce::String(ny_) +
+         juce::String::fromUTF8(eff_ ? "  \xe2\x97\x8b set  \xe2\x97\x8f played" : "  \xe2\x97\x8b set  \xc2\xb7  OFF");
+}
+void XyScope::closeGesture() {
+  if (!dragging_) return;
+  pilot_->x.end();
+  pilot_->y.end();
+  dragging_ = false;
+}
+void XyScope::refresh() {
+  if (!isVisible()) return;
+  auto& t = proc_.telemetry();
+  const float bx = proc_.parameters().base(idx(ParamId::WtX)), by = proc_.parameters().base(idx(ParamId::WtY));
+  const bool eff = DisplayPrefs::reactive();
+  const float ex = eff ? t.wtX.load() : bx, ey = eff ? t.wtY.load() : by;
+  int nx = nx_, ny = ny_;
+  if (auto b = resolveBank(proc_.currentBank())) {
+    nx = b->nx();
+    ny = b->ny();
+  }
+  const double now = clock_();
+  bool trailMoved = false;
+  if (!eff) {  // REACTIVE OFF : plus de trace
+    trailMoved = !trail_.empty();
+    trail_.clear();
+  } else {
+    // une position n'entre dans la trace que si elle a été lue et diffère de la précédente (aucune interpolation)
+    if (trail_.empty() || std::abs(trail_.back().x - ex) > 1e-4f || std::abs(trail_.back().y - ey) > 1e-4f) {
+      trail_.push_back({ex, ey, now});
+      trailMoved = true;
+    }
+    // péremption : on garde le dernier point (position courante), les autres sortent après kTrailMs
+    size_t drop = 0;
+    while (drop + 1 < trail_.size() && now - trail_[drop].t > kTrailMs) ++drop;
+    if (drop > 0) {
+      trail_.erase(trail_.begin(), trail_.begin() + static_cast<std::ptrdiff_t>(drop));
+      trailMoved = true;
+    }
+  }
+  const bool fading = trail_.size() > 1;  // une trace qui s'efface doit être redessinée ; un point seul, non
+  if (fresh_ && !trailMoved && !fading && bx == bx_ && by == by_ && ex == ex_ && ey == ey_ && nx == nx_ && ny == ny_ && eff == eff_) return;
+  fresh_ = true;
+  bx_ = bx, by_ = by, ex_ = ex, ey_ = ey, nx_ = nx, ny_ = ny, eff_ = eff;
+  ++repaints_;
+  repaint();
+}
+void XyScope::paint(juce::Graphics& g) {
+  sbd::r2::HudMount mt;
+  mt.domain = sbd::r2::Domain::Wt;
+  mt.title = "X-Y";
+  mt.source = sourceText();
+  mt.natures = eff_ ? std::vector<sbd::r2::HudNature>{sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff} : std::vector<sbd::r2::HudNature>{sbd::r2::HudNature::Base};
+  const auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);
+  const auto a = r.reduced(8.0f);
+  // grille : une ligne par forme (X) et par table (Y), aux positions où le réglage les atteint
+  g.setColour(col::control);
+  for (int i = 0; i < nx_; ++i) g.drawVerticalLine(static_cast<int>(a.getX() + (nx_ > 1 ? a.getWidth() * static_cast<float>(i) / static_cast<float>(nx_ - 1) : a.getWidth() * 0.5f)), a.getY(), a.getBottom());
+  for (int j = 0; j < ny_; ++j) g.drawHorizontalLine(static_cast<int>(a.getBottom() - (ny_ > 1 ? a.getHeight() * static_cast<float>(j) / static_cast<float>(ny_ - 1) : a.getHeight() * 0.5f)), a.getX(), a.getRight());
+  g.setColour(col::control.brighter(0.25f));
+  g.drawRect(a, 1.0f);
+  const auto pos = [&a](float x, float y) {
+    return juce::Point<float>(a.getX() + a.getWidth() * juce::jlimit(0.0f, 1.0f, x), a.getBottom() - a.getHeight() * juce::jlimit(0.0f, 1.0f, y));
+  };
+  // trace rémanente : segments entre lectures consécutives rapprochées, points isolés sinon ; opacité selon l'âge
+  if (eff_ && trail_.size() > 1) {
+    const double now = trail_.back().t;
+    for (size_t k = 1; k < trail_.size(); ++k) {
+      const float age = static_cast<float>(juce::jlimit(0.0, 1.0, (now - trail_[k].t) / kTrailMs));
+      g.setColour(tok::fm.withAlpha(0.75f * (1.0f - age) * (1.0f - age)));
+      const auto p0 = pos(trail_[k - 1].x, trail_[k - 1].y), p1 = pos(trail_[k].x, trail_[k].y);
+      if (trail_[k].t - trail_[k - 1].t <= 120.0 && p0.getDistanceFrom(p1) <= 0.25f * a.getWidth()) g.drawLine(p0.x, p0.y, p1.x, p1.y, 1.6f);
+      else g.fillEllipse(p1.x - 1.5f, p1.y - 1.5f, 3.0f, 3.0f);
+    }
+  }
+  // réticule : réglage (Base)
+  const auto pb = pos(bx_, by_);
+  g.setColour(col::wt);
+  g.drawEllipse(pb.x - 7.0f, pb.y - 7.0f, 14.0f, 14.0f, 1.5f);
+  for (const auto d : {juce::Point<float>(1.0f, 0.0f), juce::Point<float>(-1.0f, 0.0f), juce::Point<float>(0.0f, 1.0f), juce::Point<float>(0.0f, -1.0f)})
+    g.drawLine(pb.x + d.x * 4.0f, pb.y + d.y * 4.0f, pb.x + d.x * 12.0f, pb.y + d.y * 12.0f, 1.2f);
+  // point : position jouée (Effective), seulement en REACTIVE
+  if (eff_) {
+    const auto pe = pos(ex_, ey_);
+    g.setColour(tok::fm.brighter(0.5f));
+    g.fillEllipse(pe.x - 3.5f, pe.y - 3.5f, 7.0f, 7.0f);
+  }
+}
+void XyScope::mouseDown(const juce::MouseEvent& e) {
+  if (dragging_ || e.mods.isPopupMenu() || !plotBox().expanded(6.0f).contains(e.position)) return;
+  start_ = e.position;
+  sx_ = pilot_->x.base();
+  sy_ = pilot_->y.base();
+  dragging_ = true;
+  pilot_->x.begin();
+  pilot_->y.begin();
+  mouseDrag(e);
+}
+void XyScope::mouseDrag(const juce::MouseEvent& e) {
+  if (!dragging_) return;
+  const auto a = plotBox();
+  const bool fine = e.mods.isShiftDown();  // Maj : déplacement relatif, dix fois plus fin
+  const float x = fine ? sx_ + 0.1f * (e.position.x - start_.x) / a.getWidth() : (e.position.x - a.getX()) / a.getWidth();
+  const float y = fine ? sy_ - 0.1f * (e.position.y - start_.y) / a.getHeight() : (a.getBottom() - e.position.y) / a.getHeight();
+  pilot_->x.during(juce::jlimit(0.0f, 1.0f, x));
+  pilot_->y.during(juce::jlimit(0.0f, 1.0f, y));
+  refresh();
+}
+void XyScope::mouseUp(const juce::MouseEvent&) { closeGesture(); }
+void XyScope::mouseDoubleClick(const juce::MouseEvent& e) {
+  if (dragging_ || !plotBox().expanded(6.0f).contains(e.position)) return;
+  pilot_->x.complete(pilot_->x.fromNorm(pilot_->x.param().getDefaultValue()));
+  pilot_->y.complete(pilot_->y.fromNorm(pilot_->y.param().getDefaultValue()));
+  refresh();
+}
+
 void NetworkView::refresh() {
   if (!isVisible()) return;
   auto routes = proc_.currentRoutes();
