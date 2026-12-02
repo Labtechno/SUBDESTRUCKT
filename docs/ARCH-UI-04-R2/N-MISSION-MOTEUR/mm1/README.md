@@ -1,4 +1,4 @@
-# MM-1 — R-30 : grave faux du gel S2 (état au 2026-12-02, 23 h 45)
+# MM-1 — R-30 : grave faux du gel S2 (état au 2026-12-03, vers 0 h)
 
 Verrou levé pour MM-1 seul (décision du propriétaire, 23 h 10). **Aucune modification de `source/` n'est enregistrée :**
 le prototype ci-dessous est gardé en fichier de différence et retiré du code ; `git diff 14392b2 -- source/` reste vide.
@@ -30,3 +30,27 @@ capture, plus un **résidu** (le reste du spectre) : à la restitution, chaque p
 destination avec le noyau exact de la fenêtre de Hann à sa fréquence vraie, le résidu est rééchantillonné en énergie
 comme aujourd'hui. La capture enregistrée ne change pas de format (les anciens morceaux en profitent, décision « corriger
 partout »). Critères : MM1-01 à MM1-05 du cahier des charges, et R2-01 à R2-05, R2-02R sans changement.
+
+## Prototypes n° 2 à 4 (2026-12-02, 23 h 30 à minuit ; non retenus, code retiré de `source/`)
+
+Modèle de partielles : position fractionnaire exacte de Grandke pour la fenêtre de Hann, noyau exact de la fenêtre,
+phase qui avance de 2π·f·H/N ; à la restitution sur une autre grille, partielles relevées sur la grille de la capture et
+redessinées sur la grille cible, résidu rééchantillonné en énergie. Critères inchangés, mesurés à chaque essai :
+
+| Essai | MM1-01 grave | MM1-03 niveau | R2-01 | R2-02 | R2-02R | Coût (MM1-04, réf. 250 ms) |
+|---|---|---|---|---|---|---|
+| Avant correction | FAIL 21,7 % | PASS 0,40 dB | PASS | PASS | FAIL (a) 3,37 dB | 250 ms |
+| n° 2 : partielles + résidu au centre des bins | **PASS 0,10 %** | **PASS 0,05 dB** | FAIL 0,81 dB | FAIL 18,3 dB (bande 250 Hz à 96 kHz) | **PASS** (a) 0,58 dB | 305 ms (+22 %) FAIL |
+| n° 3 : n° 2 + résidu nul près des partielles | PASS 0,08 % | FAIL 2,36 dB | **PASS** 0,36 dB | FAIL 17,7 dB | FAIL (a) 1,92 dB | 280 ms (+12 %) |
+| n° 4 : partielles seules, énergie de chaque région | PASS 0,10 % | FAIL 2,36 dB | FAIL 0,85 dB | FAIL 27,7 dB | FAIL (a) 1,89 dB | 272 ms |
+
+Journaux : `mm1-prototype-2.log` à `-4.log` ; code du n° 4 : `mm1-prototype-4.diff` ; test MM1-01 / MM1-03 / MM1-04 :
+`mm1-test.diff`.
+
+**Ce qui est acquis** : la cause (resynthèse au centre des bins) et le principe de la correction (partielles à leur
+fréquence vraie) : le grave est juste à 0,1 % près dans les 32 couples, à toutes les fréquences. **Ce qui reste** : les
+bandes faibles situées entre deux harmoniques (250 Hz pour une note à 110 Hz) et l'écart entre une trajectoire
+continuée et une trajectoire restaurée (R2-01) dépendent encore de la façon dont le résidu est traité ; et le coût doit
+redescendre sous +10 %. Prochaine étape : mesurer précisément d'où vient l'énergie de ces bandes dans la référence (le
+résidu au centre des bins, c'est-à-dire le défaut lui-même, ou la fuite des partielles), puis décider avec le
+propriétaire si un critère écrit pour l'ancien comportement doit être relu (jamais abaissé sans sa décision).
