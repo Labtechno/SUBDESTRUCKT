@@ -247,6 +247,9 @@ void captureR2K(const char* dir) {
       route.depth = depth;
       p->modAdd(route);
     }
+    // K-5 : modulateur légèrement désaccordé, pour que le nuage de l'onde FM mesurée bouge d'une fenêtre à l'autre
+    set(ParamId::Op2Fine, 9.0f);
+    set(ParamId::AmpSustain, 1.0f);
     double simMs = 0.0;  // horloge simulée : le temps de la trace suit le temps audio rendu, pas la vitesse de la machine
     for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}, {1180, 760}}) {
       host.setBounds(0, 0, sz.x, sz.y);
@@ -255,6 +258,7 @@ void captureR2K(const char* dir) {
       m->refreshLayout();
       std::function<void(juce::Component&)> hook = [&](juce::Component& c) {
         if (auto* xs = dynamic_cast<XyScope*>(&c)) xs->setClock([&simMs] { return simMs; });
+        if (auto* fw = dynamic_cast<FmWaveScreen*>(&c)) fw->setClock([&simMs] { return simMs; });
         for (auto* ch : c.getChildren()) hook(*ch);
       };
       hook(*m);
@@ -1102,4 +1106,164 @@ void testR2KPrism() {
              shapes, notExact, PrismModel::kHarmonics, magBad, magWorst, frontBad, frontWorst, sineBad, sineWorst, static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2),
              profile ? 1 : 0, static_cast<double>(a3), face ? 1 : 0, gest, chg, idle, idle2, idle3, onPos, onBank, onAngle, offBase ? 1 : 0, idleOff, first.empty() ? "" : " ; premier : ",
              first.c_str());
+}
+
+// ================================================================ K-5 : RK-FM-01
+void testR2KFmWave() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-K : K-5, onde FM]\n");
+  RigK rig;
+  auto* fm = rig.find<FmWaveScreen>();
+  if (fm == nullptr) {
+    tk::result("RK-FM-01", false, "ecran de l'onde FM indisponible dans la nouvelle vue");
+    return;
+  }
+  fm->setClock([&rig] { return rig.simMs; });
+  auto& tel = rig.p->telemetry();
+  std::string first;
+  const auto note = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  // patch de contrôle : une porteuse sinus seule, sans route ; le nuage doit être deux périodes d'une sinusoïde, et
+  // toutes les traces calées pareil (nuage confondu)
+  {
+    std::vector<RouteTable::Op> ops;
+    for (const auto& r : rig.p->currentRoutes()) ops.push_back(RouteTable::Op::remove(r.id));
+    rig.p->applyTopology(ops);
+  }
+  rig.set(ParamId::CrossMaster, 0.0f);
+  rig.set(ParamId::Op1Level, 1.0f);
+  rig.set(ParamId::Op2Level, 0.0f);
+  rig.set(ParamId::Op3Level, 0.0f);
+  rig.set(ParamId::Op4Level, 0.0f);
+  rig.set(ParamId::Op1Ratio, 1.0f);
+  rig.set(ParamId::AmpSustain, 1.0f);
+  const auto run = [&](int blocks, bool noteOn = false) {
+    for (int k = 0; k < blocks; ++k) {
+      rig.blocks(1, noteOn && k == 0);
+      rig.m->refreshNow();
+    }
+  };
+  run(1, true);
+  const bool askedOn = fm->captureWanted() && tel.netScopeWanted.load();
+  run(600);  // 3,2 s : régime établi du tambour
+  const int steady = static_cast<int>(fm->traces().size());
+  const bool measured = fm->sourceText().startsWith("measured FM engine") && !fm->sourceText().containsIgnoreCase("calcul");
+  // (a) chaque trace = deux périodes d'une sinusoïde (écart relatif efficace) ; traces confondues entre elles
+  double sineWorst = 0.0, spread = 0.0;
+  const auto& tr = fm->traces();
+  for (const auto& t : tr) {
+    double best = 1e9;
+    for (int k = 0; k < 360; ++k) {
+      const double ph = 2.0 * 3.14159265358979323846 * k / 360.0;
+      double e = 0.0, n = 0.0, xy = 0.0, yy = 0.0;
+      for (int j = 0; j < FmWaveScreen::kPoints; ++j) {
+        const double y = std::sin(2.0 * 2.0 * 3.14159265358979323846 * j / (FmWaveScreen::kPoints - 1) + ph);
+        xy += t.v[static_cast<size_t>(j)] * y, yy += y * y;
+      }
+      const double g = xy / yy;
+      for (int j = 0; j < FmWaveScreen::kPoints; ++j) {
+        const double y = g * std::sin(2.0 * 2.0 * 3.14159265358979323846 * j / (FmWaveScreen::kPoints - 1) + ph);
+        e += (t.v[static_cast<size_t>(j)] - y) * (t.v[static_cast<size_t>(j)] - y), n += static_cast<double>(t.v[static_cast<size_t>(j)]) * t.v[static_cast<size_t>(j)];
+      }
+      if (n > 0.0) best = std::min(best, std::sqrt(e / n));
+    }
+    sineWorst = std::max(sineWorst, best);
+    for (int j = 0; j < FmWaveScreen::kPoints; ++j) spread = std::max(spread, static_cast<double>(std::abs(t.v[static_cast<size_t>(j)] - tr.front().v[static_cast<size_t>(j)])));
+  }
+  const bool cloudOk = steady >= 11 && steady <= 13 && sineWorst < 0.02 && spread < 0.02;
+  if (!cloudOk) note("nuage : " + std::to_string(steady) + " traces, ecart a la sinusoide " + std::to_string(sineWorst) + ", ecart entre traces " + std::to_string(spread));
+  // (b) durée de vie d'une trace : de sa naissance à sa disparition, horloge injectée (pas de 5,3 ms)
+  double life = -1.0, bornAt = -1.0;
+  float alphaPrev = 2.0f;
+  bool alphaDown = true;
+  {
+    const double target = tr.empty() ? -1.0 : tr.back().born;
+    bornAt = target;
+    for (int k = 0; k < 600 && life < 0.0; ++k) {
+      run(1);
+      bool found = false;
+      for (const auto& t : fm->traces())
+        if (t.born == target) {
+          found = true;
+          const float al = fm->traceAlpha(t);
+          alphaDown = alphaDown && al <= alphaPrev + 1e-6f;
+          alphaPrev = al;
+        }
+      if (!found) life = rig.simMs - target;
+    }
+  }
+  const bool lifeOk = life >= 0.9 * FmWaveScreen::kLifeMs && life <= 1.1 * FmWaveScreen::kLifeMs && alphaDown && alphaPrev < 0.02f;
+  if (!lifeOk) note("duree de vie " + std::to_string(life) + " ms");
+  // (c) cadence : 20 images par seconde tant que le tambour tourne
+  const int r0 = fm->repaintsAsked();
+  const double t0 = rig.simMs;
+  run(188);  // 1 s
+  const double fps = (fm->repaintsAsked() - r0) * 1000.0 / (rig.simMs - t0);
+  const bool fpsOk = fps >= 17.0 && fps <= 23.0;
+  // (d) pivot à la souris : aucun geste ni changement de paramètre ; double-clic : de face
+  std::vector<std::unique_ptr<AnyGestK>> ls;
+  for (auto* q : rig.p->getParameters()) {
+    ls.push_back(std::make_unique<AnyGestK>());
+    q->addListener(ls.back().get());
+  }
+  const auto c0 = fm->getLocalBounds().getCentre().toFloat();
+  const float pv0 = fm->pivotDegrees();
+  fm->mouseDown(mouseK(*fm, c0, c0, false, false));
+  fm->mouseDrag(mouseK(*fm, c0 + juce::Point<float>(40.0f, 0.0f), c0, false, true));
+  fm->mouseUp(mouseK(*fm, c0 + juce::Point<float>(40.0f, 0.0f), c0, false, true));
+  const float pv1 = fm->pivotDegrees();
+  fm->mouseDoubleClick(mouseK(*fm, c0, c0, false, false, 2));
+  const float pv2 = fm->pivotDegrees();
+  int gest = 0, chg = 0;
+  {
+    int k = 0;
+    for (auto* q : rig.p->getParameters()) {
+      gest += ls[static_cast<size_t>(k)]->gestures;
+      chg += ls[static_cast<size_t>(k)]->changes;
+      q->removeListener(ls[static_cast<size_t>(k)].get());
+      ++k;
+    }
+  }
+  const bool pivotOk = std::abs(pv0 - FmWaveScreen::kDefaultPivot) < 1e-3f && std::abs(pv1 - (pv0 + 20.0f)) < 0.01f && pv2 == 0.0f && gest == 0 && chg == 0;
+  // (e) REACTIVE OFF : tambour arrêté, aucune capture demandée au moteur, aucun repeint
+  DisplayPrefs::setReactive(false);
+  run(2);
+  const bool offStop = fm->traces().empty() && !fm->running() && !tel.netScopeWanted.load() && fm->sourceText().contains("OFF");
+  const int rOff = fm->repaintsAsked();
+  run(40);
+  const int idleOff = fm->repaintsAsked() - rOff;
+  DisplayPrefs::setReactive(true);
+  run(2);
+  // (f) sans note : le nuage s'éteint en 2 s, puis aucun repeint
+  {
+    juce::MidiBuffer off;
+    off.addEvent(juce::MidiMessage::noteOff(1, 48), 0);
+    rig.buf.clear();
+    rig.p->processBlock(rig.buf, off);
+    rig.simMs += 256.0 * 1000.0 / 48000.0;
+  }
+  run(800);  // 4,3 s : relâchement et péremption
+  const int rRest = fm->repaintsAsked();
+  run(60);
+  const int idleRest = fm->repaintsAsked() - rRest;
+  const bool restOk = fm->traces().empty() && idleRest == 0;
+  // (g) espace quitté et éditeur fermé : plus aucune capture demandée
+  rig.m->showSpace(1);
+  rig.m->refreshNow();
+  const bool hideOff = !tel.netScopeWanted.load();
+  rig.m->showSpace(0);
+  run(2, true);
+  const bool backOn = tel.netScopeWanted.load();
+  rig.close();
+  const bool closeOff = !tel.netScopeWanted.load();
+  const bool ok = askedOn && measured && cloudOk && lifeOk && fpsOk && pivotOk && offStop && idleOff == 0 && restOk && hideOff && backOn && closeOff;
+  TK_CHECK(ok);
+  tk::result("RK-FM-01", ok,
+             "onde FM mesuree : capture demandee au moteur a l'affichage %d, mention \"measured\" %d ; porteuse sinus seule : %d traces en regime (12 attendues), ecart a deux "
+             "periodes de sinusoide %.4f (0,02 admis), ecart entre traces %.4f (0,02 admis) ; duree de vie d'une trace %.0f ms (2000 +/- 10 %%), opacite decroissante %d ; %.1f "
+             "images par seconde en marche (20 visees) ; pivot : depart %.0f, +40 px = %.0f, double-clic %.0f, gestes %d, changements de parametre %d ; REACTIVE OFF : arrete et "
+             "capture coupee %d, %d repeint sur 40 ; sans note : nuage eteint et %d repeint sur 60 ; espace quitte : capture coupee %d, retour %d ; editeur ferme : capture coupee %d%s%s",
+             askedOn ? 1 : 0, measured ? 1 : 0, steady, sineWorst, spread, life, alphaDown ? 1 : 0, fps, static_cast<double>(pv0), static_cast<double>(pv1), static_cast<double>(pv2), gest,
+             chg, offStop ? 1 : 0, idleOff, idleRest, hideOff ? 1 : 0, backOn ? 1 : 0, closeOff ? 1 : 0, first.empty() ? "" : " ; premier : ", first.c_str());
+  (void)bornAt;
 }

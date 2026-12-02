@@ -242,7 +242,10 @@ void testB206Telemetry() {
       cdRows += cd.count(r[2]) ? 1 : 0;
       emptySrc += r[5].empty() || r[4].empty() ? 1 : 0;
       if (r[6] == "mesure" && r[0] != "TelemetryWatch.h")
-        measNoTap += (r[5].find("final output") == std::string::npos && r[5].find("last block") == std::string::npos) ? 1 : 0;
+        measNoTap += (r[5].find("final output") == std::string::npos && r[5].find("last block") == std::string::npos &&
+                      r[5].find("network output") == std::string::npos)  // R2-K (M-K5) : troisième point de prélèvement, sortie du réseau
+                         ? 1
+                         : 0;
     }
     int orphanScan = 0, orphanInv = 0;
     std::string firstOrphan;

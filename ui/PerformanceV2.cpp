@@ -185,7 +185,7 @@ class PerformanceView2 : public SpaceView {
         balPlate_("BALANCE", tok::cross),
         outPlate_("OUTPUT", tok::text),
         prism_(c.proc),
-        wave_("CARRIER  >  FM", juce::String::fromUTF8("FM wave screen: step K-5 of this lot.")),
+        wave_(c.proc),
         figure_("WT  x  FM", juce::String::fromUTF8("Cross figure screen: step K-6 of this lot.")),
         xy_(c.proc),
         net_(c.proc),
@@ -330,6 +330,7 @@ class PerformanceView2 : public SpaceView {
     applyTypeRules();
     monitor_.refresh();
     prism_.refresh();
+    wave_.refresh();
     xy_.refresh();
     net_.refresh();
     if (++n_ % 15 == 0) refreshState();
@@ -482,7 +483,8 @@ class PerformanceView2 : public SpaceView {
   Band filterBand_;
   GhostCell fdbkGhost_{"FM FDBK"};
   PrismScreen prism_;
-  PendingScreen wave_, figure_;
+  FmWaveScreen wave_;
+  PendingScreen figure_;
   XyScope xy_;
   NetworkView net_;
   MonitorPanel monitor_;

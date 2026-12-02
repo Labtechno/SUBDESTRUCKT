@@ -348,6 +348,7 @@ class Engine {
   double envBpm_ = 120.0;
   double tailEnergy_ = 0.0;
   std::uint32_t scopeCounter_ = 0;
+  bool netScopeOn_ = false;  // R2-K, M-K5 : captures des moteurs demandées pour ce bloc (Telemetry::netScopeWanted)
 
   // tests
   bool poison_ = false;

@@ -446,6 +446,7 @@ bool Engine::anyArmConfigured() const noexcept {
 void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* events, int numEvents,
                      double* preDcTap) noexcept SBD_NONBLOCKING {
   if (numSamples <= 0) return;
+  netScopeOn_ = telemetry_.netScopeWanted.load(std::memory_order_relaxed);  // R2-K, M-K5 : lu une fois par bloc hôte
   // TRANSPORT AUTHORIZATION (ARCH-G4.3) : évaluée une fois par bloc hôte ; un Panic du bloc domine toute autorisation
   {
     bool panicInBlock = false;
@@ -1448,6 +1449,10 @@ void Engine::tick(double& L, double& R) noexcept {
   evaluateModulation();
   double wt = 0.0, fmL = 0.0, fmR = 0.0;
   evaluateNetwork(wt, fmL, fmR);
+  if (netScopeOn_) {  // R2-K, M-K5 : lecture des signaux du réseau, sans effet sur le calcul
+    telemetry_.fmScope.push(static_cast<float>(0.5 * (fmL + fmR)));
+    telemetry_.wtScope.push(static_cast<float>(wt));
+  }
   if (pendingBank_) {  // fondu de sortie terminé : bascule de banque
     if (--bankFade_ <= 0) {
       BankRef* old = activeBankRef_;
@@ -1854,6 +1859,7 @@ void Engine::publishTelemetry() noexcept {
   t.taDropped.store(taLog_.dropped(), std::memory_order_relaxed);
   capturesPendingPub_.store(retained_ != nullptr && captureApplyPending_, std::memory_order_release);
   t.envelope.store(static_cast<float>(envs_[0].level()), std::memory_order_relaxed);
+  t.noteHz.store(gate_ || drone_ ? static_cast<float>(f0_) : 0.0f, std::memory_order_relaxed);  // R2-K, M-K5
   t.peakL.store(blockPeakL_, std::memory_order_relaxed);
   t.peakR.store(blockPeakR_, std::memory_order_relaxed);
   t.nonFiniteResets.store(nonFinite_, std::memory_order_relaxed);

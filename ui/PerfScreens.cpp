@@ -240,4 +240,159 @@ void PrismScreen::paint(juce::Graphics& g) {
   g.restoreState();
 }
 
+// ================================================================ onde FM (K-5)
+FmWaveScreen::FmWaveScreen(SubdestrucktProcessor& p) : proc_(p), clock_([] { return juce::Time::getMillisecondCounterHiRes(); }) {
+  setTooltip(juce::String::fromUTF8("FM wave: the FM engine signal measured at the network output (before amp envelope, filters and distortion), cut into "
+                                    "windows of two periods of the played note. Each new window is born face-on, tips backward and fades in 2 s. "
+                                    "Thin line: a sine at the note pitch. Drag sideways to turn, double-click for the front view."));
+  setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
+  setTitle("FM wave");
+}
+FmWaveScreen::~FmWaveScreen() { want(false); }
+void FmWaveScreen::setClock(std::function<double()> nowMs) {
+  clock_ = std::move(nowMs);
+  traces_.clear();  // dates d'une autre horloge
+  lastBirth_ = lastFrame_ = -1e9;
+}
+void FmWaveScreen::want(bool on) {
+  if (on == wanted_) return;
+  wanted_ = on;
+  proc_.telemetry().netScopeWanted.store(on, std::memory_order_relaxed);
+}
+void FmWaveScreen::visibilityChanged() {
+  if (!isVisible()) want(false);
+}
+juce::Rectangle<float> FmWaveScreen::plotBox() const { return sbd::r2::hudMountContent(getLocalBounds()).reduced(6.0f, 4.0f); }
+juce::String FmWaveScreen::sourceText() const {
+  if (!eff_) return "measured FM engine  OFF";
+  if (noteHz_ <= 0.0f) return "measured FM engine, network output  no note";
+  return "measured FM engine, network output  " + juce::String(noteHz_, 1) + " Hz  2 periods  drag: turn";
+}
+double FmWaveScreen::ageFraction(const Trace& t) const { return std::clamp((now_ - t.born) / kLifeMs, 0.0, 1.0); }
+float FmWaveScreen::traceAlpha(const Trace& t) const { return 0.70f * std::pow(1.0f - static_cast<float>(ageFraction(t)), 1.6f); }
+
+bool FmWaveScreen::capture(Trace& out) const {
+  auto& T = proc_.telemetry();
+  const double fsE = T.engineRate.load(std::memory_order_relaxed);
+  const float hz = T.noteHz.load(std::memory_order_relaxed);
+  if (fsE <= 0.0 || hz <= 0.0f) return false;
+  const auto& ring = T.fmScope;
+  const std::uint32_t w = ring.write.load(std::memory_order_acquire);
+  const double P = fsE / static_cast<double>(hz);
+  const double L = std::min(2.0 * P, static_cast<double>(ScopeRing::kSize - 64));
+  if (static_cast<double>(w) < L + 2.0) return false;
+  // début de fenêtre : multiple de la période dans le compteur d'échantillons (même calage pour toutes les traces)
+  const double S = std::floor((static_cast<double>(w) - L - 2.0) / P) * P;
+  if (static_cast<double>(w) - S > static_cast<double>(ScopeRing::kSize - 8)) return false;
+  for (int j = 0; j < kPoints; ++j) {
+    const double pos = S + L * static_cast<double>(j) / static_cast<double>(kPoints - 1);
+    const auto i0 = static_cast<std::uint32_t>(std::floor(pos));
+    const float f = static_cast<float>(pos - std::floor(pos));
+    const float a = ring.data[i0 % ScopeRing::kSize].load(std::memory_order_relaxed), b = ring.data[(i0 + 1) % ScopeRing::kSize].load(std::memory_order_relaxed);
+    out.v[static_cast<size_t>(j)] = std::isfinite(a) && std::isfinite(b) ? a + f * (b - a) : 0.0f;
+  }
+  return true;
+}
+
+void FmWaveScreen::refresh() {
+  const bool eff = DisplayPrefs::reactive();
+  const bool show = isShowing();
+  want(show && eff);  // aucune capture demandée au moteur quand l'écran est masqué ou en REACTIVE OFF
+  if (!isVisible()) return;
+  now_ = clock_();
+  const float hz = eff ? proc_.telemetry().noteHz.load(std::memory_order_relaxed) : 0.0f;
+  bool changed = eff != eff_ || std::abs(hz - noteHz_) > 0.05f;
+  eff_ = eff;
+  noteHz_ = hz;
+  if (!eff) {  // REACTIVE OFF : tambour arrêté, aucune trace
+    changed = changed || !traces_.empty() || running_;
+    traces_.clear();
+    running_ = false;
+  } else {
+    // péremption : une trace sort après kLifeMs
+    const auto before = traces_.size();
+    traces_.erase(std::remove_if(traces_.begin(), traces_.end(), [&](const Trace& t) { return now_ - t.born >= kLifeMs; }), traces_.end());
+    changed = changed || traces_.size() != before;
+    if (hz > 0.0f && now_ - lastBirth_ >= kBirthMs) {
+      Trace t;
+      if (capture(t)) {
+        t.born = now_;
+        traces_.push_back(t);
+        lastBirth_ = now_;
+        changed = true;
+        float pk = 0.0f;
+        for (const auto& q : traces_)
+          for (float v : q.v) pk = std::max(pk, std::abs(v));
+        scale_ = std::max(1.0f, pk);
+      }
+    }
+    running_ = !traces_.empty();
+  }
+  // 20 images par seconde tant que le tambour tourne ; au repos, aucun repeint
+  if (changed || (running_ && now_ - lastFrame_ >= kFrameMs - 1.0)) {
+    lastFrame_ = now_;
+    ++repaints_;
+    repaint();
+  }
+}
+
+void FmWaveScreen::mouseDown(const juce::MouseEvent&) { startPivot_ = pivot_; }
+void FmWaveScreen::mouseDrag(const juce::MouseEvent& e) {
+  const float a = juce::jlimit(-80.0f, 80.0f, startPivot_ + static_cast<float>(e.getDistanceFromDragStartX()) * 0.5f);
+  if (a == pivot_) return;
+  pivot_ = a;
+  ++repaints_;
+  repaint();
+}
+void FmWaveScreen::mouseDoubleClick(const juce::MouseEvent&) {
+  if (pivot_ == 0.0f) return;
+  pivot_ = 0.0f;
+  ++repaints_;
+  repaint();
+}
+
+void FmWaveScreen::paint(juce::Graphics& g) {
+  sbd::r2::HudMount mt;
+  mt.domain = sbd::r2::Domain::Fm;
+  mt.title = juce::String::fromUTF8("CARRIER  \xe2\x80\xba  FM");
+  mt.source = sourceText();
+  mt.natures = {eff_ ? sbd::r2::HudNature::Meas : sbd::r2::HudNature::State};
+  sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);
+  const auto a = plotBox();
+  g.saveState();
+  g.reduceClipRegion(a.toNearestInt());
+  const float half = a.getWidth() * 0.42f, amp = a.getHeight() * 0.42f;
+  const float pv = juce::degreesToRadians(pivot_), cp = std::cos(pv), sp = std::sin(pv);
+  // point 3D (t en -1..1, valeur, profondeur) : pivot autour de l'axe vertical, projection orthographique
+  const auto P = [&](float t, float y, float z) { return juce::Point<float>(a.getCentreX() + half * (t * cp + z * sp), a.getCentreY() - amp * y); };
+  g.setColour(tok::glassEdge);
+  g.drawLine(juce::Line<float>(P(-1.0f, 0.0f, 0.0f), P(1.0f, 0.0f, 0.0f)), 1.0f);
+  if (eff_ && noteHz_ > 0.0f) {
+    // nuage : de la plus ancienne (au fond) à la plus récente ; chaque trace tourne autour de l'axe du temps
+    for (const auto& t : traces_) {
+      const float q = static_cast<float>(ageFraction(t)) * juce::MathConstants<float>::halfPi;
+      const float cq = std::cos(q), sq = std::sin(q);
+      juce::Path path;
+      for (int j = 0; j < kPoints; ++j) {
+        const float tt = -1.0f + 2.0f * static_cast<float>(j) / static_cast<float>(kPoints - 1);
+        const float v = t.v[static_cast<size_t>(j)] / scale_;
+        const auto pt = P(tt, v * cq, v * sq * 0.6f);
+        j == 0 ? path.startNewSubPath(pt) : path.lineTo(pt);
+      }
+      g.setColour(tok::fm.withAlpha(traceAlpha(t)));
+      g.strokePath(path, juce::PathStrokeType(1.3f));
+    }
+    // repère : sinusoïde à la hauteur de la note, fixe, de face
+    juce::Path ref;
+    for (int j = 0; j < kPoints; ++j) {
+      const float tt = -1.0f + 2.0f * static_cast<float>(j) / static_cast<float>(kPoints - 1);
+      const auto pt = P(tt, std::sin(juce::MathConstants<float>::twoPi * (tt + 1.0f)) / scale_, 0.0f);
+      j == 0 ? ref.startNewSubPath(pt) : ref.lineTo(pt);
+    }
+    g.setColour(tok::text.withAlpha(0.85f));
+    g.strokePath(ref, juce::PathStrokeType(1.8f));
+  }
+  g.restoreState();
+}
+
 }  // namespace sbd::ui

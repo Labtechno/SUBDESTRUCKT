@@ -438,6 +438,77 @@ Rien d'autre ne change : ni le son, ni les paramètres, ni l'état sauvegardé, 
 | RK-ENG-03 | Aucune allocation ni verrou dans le thread audio (RealtimeSanitizer, G-18rt, en CI) ; surcoût mesuré du moteur avec captures demandées publié (information) | AUTO et mesure |
 | RK-ENG-04 | Inventaire de télémétrie à jour (TEL-INV) ; la référence du verrou de `source/` est mise à jour au registre après la mission | AUTO et document |
 
+### Mission M-K5 réalisée (2026-12-02 à 13 h 45, sous Linux)
+
+Changement du moteur, en entier (16 lignes ajoutées, aucune modifiée ni retirée) :
+
+- `source/engine/Telemetry.h` : deux anneaux `fmScope` et `wtScope`, la fréquence `noteHz`, le drapeau
+  `netScopeWanted` ;
+- `source/engine/Engine.h` : un booléen `netScopeOn_` ;
+- `source/engine/Engine.cpp` : le drapeau lu une fois par bloc hôte ; dans `tick()`, juste après le calcul du réseau,
+  deux écritures dans les anneaux si le drapeau est posé ; `noteHz` publié en fin de bloc.
+
+Résultats (Linux) :
+
+| Critère | Résultat | Mesure |
+|---|---|---|
+| RK-ENG-01 | PASS | 9 patchs (7 d'usine, morph spectral avec distorsions et filtre, CROSS au maximum) : sortie gauche et droite identiques au bit près avec et sans captures demandées |
+| RK-ENG-02 | PASS | porteuse sinus seule, note 69 : capture FM à 440,00 Hz (0,5 % admis), crête 1,000, écart à une sinusoïde 0,0000 ; capture WT à 439,97 Hz, écart à la forme stockée lue par le moteur 0,0007 (0,02 admis) ; fréquence publiée 440,00 Hz ; sans demande : rien d'écrit |
+| RK-ENG-03 | PASS (partie locale) | 0 allocation pendant `process` avec captures, 9 patchs ; RealtimeSanitizer (G-18rt) : en CI. Information : rendu de 1 s, médiane de 7, 22,93 ms sans captures, 19,19 ms avec (rapport 0,84) : le bruit de la machine dépasse l'effet, le surcoût n'est pas mesurable ainsi ; il sera relu dans la campagne GC-01 (séries ENG et PERF) |
+| RK-ENG-04 | PASS | TEL-INV PASS (49 champs, 76 lectures, 76 lignes d'inventaire) ; catalogue T-31 à T-34 ajouté à `R2-TELEMETRY-FEASIBILITY.md` |
+
+Suites complètes sous Linux : cœur 186 critères, mêmes résultats qu'avant la mission (les 8 échecs connus, plus ST-02 et
+ZC-03 et l'absence de D2R-03, propres à Linux et déjà constatés au lot R2-I) ; wrapper 300 critères, 299 PASS, 1 FAIL
+connu. La barrière locale qui inclut le cœur refuse sous Linux pour ces trois raisons connues ; le juge est le passage
+macOS (40 / 40 attendu pour ST-02, comme au lot R2-I).
+
+**Précisions de méthode (déclarées).**
+
+- Les deux anneaux étaient d'abord déclarés sur une même ligne ; le relevé automatique de TEL-INV ne reconnaît qu'un
+  anneau par ligne et ne voyait donc pas `fmScope`. Déclarés sur deux lignes : le relevé les voit. Changement de forme
+  seulement.
+- TEL-INV exige qu'une mesure nomme son point de prélèvement, et ne connaissait que « final output » et « last block ».
+  Ajout d'un troisième point reconnu, « network output » : le vocabulaire du test est étendu, la règle n'est pas
+  assouplie (une mesure sans point de prélèvement échoue toujours).
+- Le signal WT (T-32) est publié mais pas encore lu par l'interface : il servira à la figure croisée (K-6).
+
+**Nouvelle référence du verrou de `source/`** : le commit de cette mission (inscrite au registre après l'envoi). La
+règle redevient : `source/` identique à cette référence, sauf décision explicite du propriétaire.
+
+## K-5 : écran de l'onde FM (2026-12-02 à 13 h 45, sous Linux)
+
+Rendu réel : [l'écran agrandi](k05/ecran-onde-fm-agrandi.png), [1440 × 900](k05/r2k-performance-1440x900.png),
+[1920 × 1200](k05/r2k-performance-1920x1200.png). La capture utilise le patch initial avec le modulateur OP2 désaccordé de
+9 cents, pour que le nuage bouge d'une fenêtre à l'autre.
+
+Ce qui est fait (`FmWaveScreen`, `ui/PerfScreens.h/.cpp`) :
+
+- **le nuage est mesuré** : signal du moteur FM à la sortie du réseau (mission M-K5), découpé en fenêtres de deux
+  périodes de la note, toutes calées sur la note (même départ de période) ; une trace nouvelle toutes les 167 ms, soit
+  12 visibles ;
+- **tambour** : chaque trace naît de face, bascule vers l'arrière autour de l'axe du temps et s'efface en **2 s** ;
+  20 images par seconde tant qu'il tourne ;
+- **repère** fixe, de face : une sinusoïde à la hauteur de la note jouée (trait clair) ;
+- **pivot** à la souris (−80° à +80°, ouverture 25°), double-clic : de face ; aucun paramètre touché ;
+- le pied d'écran dit ce qui est montré (« measured FM engine, network output », la fréquence, ou « no note », ou
+  « OFF ») ;
+- **aucune capture demandée au moteur** quand l'écran est masqué, l'espace quitté, l'éditeur masqué ou fermé, ou en
+  REACTIVE OFF ; sans note, le nuage s'éteint en 2 s puis plus aucun repeint.
+
+Ce que l'écran ne montre pas : l'effet de l'enveloppe d'ampli, des filtres et des distorsions (le prélèvement est avant
+eux), ni les variations plus lentes que 2 s. L'échelle verticale suit la plus forte valeur du nuage, au moins 1.
+
+**Critère RK-FM-01 : PASS** à la première mesure. Capture demandée à l'affichage ; mention « measured » ; porteuse sinus
+seule : 12 traces en régime, écart à deux périodes de sinusoïde 0,0001, écart entre traces 0,0001 (calage exact) ; durée de
+vie d'une trace 2005 ms (2000 ± 10 %), opacité décroissante ; 22,9 images par seconde (pas de 5,3 ms du banc d'essai) ;
+pivot 25° puis 45° après 40 px, double-clic 0°, 0 geste et 0 changement de paramètre ; REACTIVE OFF : arrêté, capture
+coupée, 0 repeint sur 40 ; sans note : éteint, 0 repeint sur 60 ; espace quitté : capture coupée, rétablie au retour ;
+éditeur fermé : capture coupée.
+
+Écarts par rapport aux décisions, déclarés : 12 traces et 20 images par seconde comme prévu ; couleurs : nuage dans la
+couleur de la zone FM, repère en blanc (l'image d'oscilloscope du propriétaire avait un repère vert et un nuage jaune) ;
+prélèvement avant l'enveloppe et les filtres.
+
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
 Généraux : **RK-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` identique à `04b5123`, registre des 703

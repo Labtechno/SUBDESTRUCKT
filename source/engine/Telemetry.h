@@ -54,6 +54,15 @@ struct Telemetry {
   std::atomic<float> peakL{0.0f}, peakR{0.0f};
   ScopeRing scope;
 
+  // R2-K, mission M-K5 : signaux des deux moteurs à la sortie du réseau (avant enveloppe d'ampli, filtres et distorsions),
+  // un échantillon par tick du moteur (fréquence engineRate), écrits ensemble (même indice dans les deux anneaux) et
+  // seulement si l'interface les demande (netScopeWanted, lu une fois par bloc) ; fréquence de la note jouée (Hz, 0 sans
+  // note). Lecture seule : aucun effet sur le son.
+  std::atomic<bool> netScopeWanted{false};
+  ScopeRing fmScope;
+  ScopeRing wtScope;
+  std::atomic<float> noteHz{0.0f};
+
   // sûreté
   std::atomic<std::uint32_t> nonFiniteResets{0};
   std::atomic<std::uint32_t> outputClampHits{0};

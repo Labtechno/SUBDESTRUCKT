@@ -4,10 +4,16 @@
 //    phases sont celles que la banque stocke (WtBank::specMag, specPhase), combinées par la règle du moteur pour la
 //    position (bord, fondu Linear, Stepped ou Spectral ; Engine::spectralUpdate). De face : la forme ; de profil : le
 //    spectre. La rotation est un état d'affichage : aucun paramètre, aucun geste hôte. WT Z n'est pas représenté.
+//  - Onde FM (K-5) : signal du moteur FM MESURÉ à la sortie du réseau (mission M-K5 : Telemetry::fmScope, avant
+//    enveloppe, filtres et distorsions), découpé en fenêtres de deux périodes de la note jouée et calées sur elle ; les
+//    fenêtres successives forment un nuage qui tourne autour de l'axe du temps (« tambour ») : chaque trace naît de face,
+//    bascule vers l'arrière et s'efface en 2 s. Repère fixe : sinusoïde à la hauteur de la note. Pivot à la souris.
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <array>
+#include <functional>
+#include <vector>
 
 #include "dsp/WtBank.h"
 #include "plugin/PluginProcessor.h"
@@ -63,6 +69,55 @@ class PrismScreen : public juce::Component, public juce::SettableTooltipClient, 
   float x_ = -1.0f, y_ = -1.0f, angle_ = kDefaultAngle, startAngle_ = 0.0f;
   int modes_ = -1, repaints_ = 0;
   bool eff_ = true, fresh_ = false;
+};
+
+class FmWaveScreen : public juce::Component, public juce::SettableTooltipClient, public sbd::r2::HudMountOwner {
+ public:
+  static constexpr double kLifeMs = 2000.0;    // durée de vie d'une trace (décision du propriétaire : 2 s)
+  static constexpr double kBirthMs = 2000.0 / 12.0;  // une trace nouvelle toutes les 167 ms : 12 traces visibles
+  static constexpr double kFrameMs = 50.0;     // 20 images par seconde tant que le tambour tourne
+  static constexpr int kPoints = 161;          // points par trace (deux périodes de la note)
+  static constexpr float kDefaultPivot = 25.0f;  // degrés ; 0 = de face
+  struct Trace {
+    std::array<float, kPoints> v{};
+    double born = 0.0;  // ms (horloge de l'écran)
+  };
+  explicit FmWaveScreen(SubdestrucktProcessor& p);
+  ~FmWaveScreen() override;
+  // espace quitté ou éditeur masqué (l'éditeur rend alors les montures) : plus aucune capture demandée au moteur
+  void releaseMountCache() override {
+    mount_.release();
+    want(false);
+  }
+  bool captureWanted() const { return wanted_; }
+  bool holdsMountCache() const override { return mount_.holdsImage(); }
+  void refresh();                                // cadence de l'éditeur
+  void setClock(std::function<double()> nowMs);  // horloge injectée (tests) ; par défaut l'horloge système
+  const std::vector<Trace>& traces() const { return traces_; }
+  float pivotDegrees() const { return pivot_; }
+  bool running() const { return running_; }        // le tambour tourne (REACTIVE, note jouée, signal présent)
+  int repaintsAsked() const { return repaints_; }  // demandes de repeint (RK-FM-01, RK-COST-01)
+  juce::String sourceText() const;
+  juce::Rectangle<float> plotBox() const;
+  double ageFraction(const Trace& t) const;  // 0 à la naissance, 1 à l'effacement
+  float traceAlpha(const Trace& t) const;    // opacité dessinée de la trace
+  void mouseDown(const juce::MouseEvent&) override;
+  void mouseDrag(const juce::MouseEvent&) override;
+  void mouseDoubleClick(const juce::MouseEvent&) override;
+  void visibilityChanged() override;
+  void paint(juce::Graphics&) override;
+
+ private:
+  void want(bool on);
+  bool capture(Trace& out) const;  // dernière fenêtre complète de deux périodes, calée sur la note
+  SubdestrucktProcessor& proc_;
+  std::function<double()> clock_;
+  sbd::r2::HudMountCache mount_;
+  std::vector<Trace> traces_;
+  double lastBirth_ = -1e9, lastFrame_ = -1e9, now_ = 0.0;
+  float pivot_ = kDefaultPivot, startPivot_ = 0.0f, scale_ = 1.0f, noteHz_ = 0.0f;
+  int repaints_ = 0;
+  bool running_ = false, eff_ = true, wanted_ = false;
 };
 
 }  // namespace sbd::ui
