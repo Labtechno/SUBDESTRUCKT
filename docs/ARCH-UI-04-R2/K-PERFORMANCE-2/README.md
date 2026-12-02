@@ -475,6 +475,26 @@ macOS (40 / 40 attendu pour ST-02, comme au lot R2-I).
 **Nouvelle référence du verrou de `source/`** : le commit de cette mission (inscrite au registre après l'envoi). La
 règle redevient : `source/` identique à cette référence, sauf décision explicite du propriétaire.
 
+### Passages CI du commit de la mission (`14392b2`, lus le 2026-12-02 à 14 h 06)
+
+- **Preuves macOS, run 106** : wrapper 300 critères, 299 PASS, 1 FAIL connu, **barrière PASS** (RK-FM-01 compris).
+  Campagne GC-01 (2 exécutions de chaque, VM, non certifiante) : **GS-01 ÉCHEC au texte de campagne, sur trois séries
+  d'ENGINEERING** classées « reproductibles » : ENG-2 à 75 % (2,22), ENG-2 à 100 % (1,73), ENG-8 à 100 % (1,58). GS-02
+  (PERFORMANCE en service) 1,37, dans le seuil ; GS-05 1,25, non concluant. Le moteur modifié n'entre pas dans ces
+  séries (coût de dessin de l'interface, captures non demandées hors de la nouvelle vue). Troisième passage de suite avec
+  des séries d'ENGINEERING en dépassement « reproductible » : **point ouvert à instruire à part, signalé au
+  propriétaire**, hors du périmètre de R2-K.
+- **Preuves macOS, run 105** (commit `df15e9e`, K-4) : barrière **REFUS** sur RI-COL-05 (lot R2-I, colonnes de SOUND
+  DESIGN) : largeurs finales atteintes en 171 ms pour 160 ms admis, clause en temps réel sur la machine virtuelle,
+  observée par attente active de 2 ms. Le commit ne touche pas SOUND DESIGN ; au passage suivant (run 106), RI-COL-05 est
+  PASS. Lecture : sensibilité au temps de la VM d'une clause « sans marge » ; échec non reproduit, à surveiller ; le
+  critère n'est pas modifié.
+- **ARCH-G4, run 236** : construction, tests du cœur et du wrapper, barrière, paquets, pluginval : en succès. **Le job
+  RealtimeSanitizer (G-18rt) est en échec**, mais la suite est allée au bout sans violation : la garde de la CI cherche le
+  mot « RealtimeSanitizer » dans le journal, et le message de mon critère RK-ENG-03 contenait ce mot. **Erreur de ma
+  part, déclarée** : un texte de test a déclenché la garde. Mot retiré du message ; G-18rt sera relu au passage suivant.
+  Sous macOS : ST-02 et ZC-03 ne sont pas en échec (seuls les échecs connus) ; RK-ENG-01, 02, 03 PASS.
+
 ## K-5 : écran de l'onde FM (2026-12-02 à 13 h 45, sous Linux)
 
 Rendu réel : [l'écran agrandi](k05/ecran-onde-fm-agrandi.png), [1440 × 900](k05/r2k-performance-1440x900.png),

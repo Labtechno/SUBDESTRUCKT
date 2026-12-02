@@ -107,7 +107,7 @@ void testEng01() {
              patches, differ, first.empty() ? "" : " ; premier : ", first.c_str());
   const bool ok3 = allocs == 0;
   TK_CHECK(ok3);
-  tk::result("RK-ENG-03", ok3, "allocations pendant process avec captures demandees, %d patchs : %d (RealtimeSanitizer : G-18rt en CI)", patches, allocs);
+  tk::result("RK-ENG-03", ok3, "allocations pendant process avec captures demandees, %d patchs : %d (sanitizer temps reel : G-18rt, en CI)", patches, allocs);
 }
 
 void testEng02() {
