@@ -3,8 +3,8 @@
 Lot : nouvelle PERFORMANCE, étape 2 du plan d'action de la recette du 2026-12-01. Critères et décisions :
 [README du lot](README.md). Rédigé le 2026-12-02 à 9 h 05, avant l'envoi et avant la recette macOS.
 
-**État : code écrit, recette automatique passée sous Linux. La recette macOS (CI) et l'essai en main du propriétaire
-restent à faire. Lot ouvert.**
+**État au 2026-12-02, 9 h 36 : code écrit, recette automatique passée sous Linux puis sous macOS (section 8). L'essai en
+main du propriétaire reste à faire. Lot ouvert.**
 
 ## 1. Ce qui change à l'écran
 
@@ -128,3 +128,30 @@ en nuage de traces superposées ; la source du nuage (calculée ou mesurée) ser
 2. Compilation locale sur le Mac du propriétaire, essai en main dans Reason (avec la revérification des deux changements
    de R2-I : maintien de 1 s, NETWORK retiré du MONITOR).
 3. Lot suivant : selon les modifications que le propriétaire donnera.
+
+## 8. Recette macOS du code `b9d0f8e`
+
+Lue le 2026-12-02 à 9 h 35. Les trois passages de la CI sont en succès : ARCH-G4 run 228, preuves run 102, laboratoire
+run 85.
+
+- Barrière : PASS. 293 critères, 1 FAIL connu (AUT-02). Les sept lignes RJ-* sont PASS, avec les mêmes valeurs que sous
+  Linux (zone du réseau 422 × 412 px ; 33 cas, 168 liaisons, 0 sans étiquette).
+- Capture macOS de PERFORMANCE à 1440 × 900 regardée
+  (`B2-PRODUCTION-INTEGRATION/PB/runs/macos/run102-b9d0f8e/c03-performance-wide-1440x900.png`) : conforme à la capture
+  Linux validée.
+- **Campagne GC-01, cinq alternances (RJ-G04)** : **aucun dépassement reproductible** (GS-01 : 0 sur 42 séries ; GS-06 :
+  0 sur 5). Le critère est tenu à la lettre.
+
+**Ce que la campagne ne permet pas de dire.** Cette exécution est plus bruitée que la précédente : 19 séries GS-01 « non
+concluant » au lieu de 4 au run 101, et les cinq séries GS-06 non concluantes. La première alternance de chaque série est
+lente pour la référence comme pour le code courant (par exemple ENG-2 à 75 % : référence 10,36 puis 7,56 à 5,57). Les
+réserves connues sont toujours là, sans conclusion nouvelle : ENG-2 à 75 % 1,80 ; GS-06 1080 × 700 1,24 ; GS-05 1,27.
+
+**Point à surveiller, déclaré.** La série d'information GS-02 « PERF-dynamique-total » (p95) passe d'un rapport 0,99 au
+run 101 à **1,30** ici, verdict « non concluant ». Hors première alternance, les valeurs sont pourtant régulières :
+référence 19,3 / 20,1 / 18,5 / 18,4 ; code courant 32,2 / 24,5 / 25,2 / 24,5. PERF-0 à 100 % va dans le même sens (1,19,
+dans le seuil). Lecture prudente : la PERFORMANCE en mouvement coûte probablement un quart de plus à dessiner avec ce lot.
+Cause vraisemblable, **non mesurée** : les afficheurs agrandis (réseau FM de 256 × 250 à 422 × 412 px, afficheur XY
+élargi), redessinés quand le son bouge. Ce n'est pas un dépassement établi, mais ce n'est pas rien non plus : la mesure
+ciblée est à faire avant d'agrandir encore des afficheurs ou d'ajouter une animation permanente (demandes du lot suivant).
+

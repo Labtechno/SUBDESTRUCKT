@@ -5,8 +5,9 @@ modif il faut avancer ». Code de départ : `0908ac3` (lot R2-I). **Lot ouvert, 
 main du propriétaire dans Reason.
 
 **État au 2026-12-02, 9 h 05** : code écrit, recette automatique passée sous Linux (293 critères, 292 PASS, 1 FAIL connu ;
-sept critères RJ-* PASS). Détail, clauses remplacées et déclarations : [compte rendu](R2-J-REPORT.md). Restent la recette
-macOS et l'essai en main.
+sept critères RJ-* PASS). Détail, clauses remplacées et déclarations : [compte rendu](R2-J-REPORT.md).
+**9 h 36** : recette macOS du code `b9d0f8e` en succès (compte rendu, section 8), avec un point à surveiller sur le coût
+de dessin de PERFORMANCE en mouvement. Reste l'essai en main.
 
 État du lot R2-I au moment de l'ouverture : essai en main fait (sept points « Ça me va ») ; deux changements décidés à
 l'essai (maintien de 1 s, onglet NETWORK retiré du MONITOR) codés et envoyés (`0908ac3`) ; leur revérification en main et
