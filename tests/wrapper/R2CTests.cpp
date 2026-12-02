@@ -492,8 +492,9 @@ struct PerfRig {
     ticks();
   }
   R inView(juce::Component& c) const { return view->getLocalArea(&c, c.getLocalBounds()); }
-  juce::Component* part(const char* name) const {
-    for (const auto& q : probe->perfParts())
+  juce::Component* part(const char* name) const {  // R2-K (K-7) : sonde commune aux deux vues
+    if (parts == nullptr) return nullptr;
+    for (const auto& q : parts->namedParts())
       if (std::string(q.name) == name) return q.comp;
     return nullptr;
   }
@@ -1422,8 +1423,69 @@ void testR2CBar() {
 void testR2CInspectorDock() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-04b, Inspector ancre en PERFORMANCE]\n");
   PerfRig rig;
-  if (!rig.probeOk()) {
+  if (!rig.ok()) {
     tk::result("INS-DOCK", false, "editeur indisponible");
+    return;
+  }
+  if (rig.probe == nullptr) {
+    // R2-K (K-7, clauses remplacées et déclarées) : nouvelle PERFORMANCE, une seule disposition ; sous sa taille minimale
+    // elle défile (décision du propriétaire : « Défilement »). Clauses gardées : Inspector ancré à côté de la vue, aucune
+    // commande recouverte par lui ; commandes des rangs 4 à 9 et MONITOR présents et atteignables (dans la vue) ;
+    // « aucun défilement » et « plan XY d'au moins 300 px » ne s'appliquent plus (défilement décidé ; pad de R2-J retiré)
+    if (rig.parts == nullptr) {
+      tk::result("INS-DOCK", false, "editeur indisponible");
+      return;
+    }
+    auto* m = rig.m;
+    rig.addCarrierSelfLoop();
+    for (int k = 0; k < 16; ++k) rig.ticks(1);  // FM FDBK : relu par la vue tous les 15 rafraîchissements
+    int configs = 0, scrolled = 0, missing = 0, cover = 0, notDocked = 0, outside = 0;
+    std::string first;
+    for (int w : {1114, 1160, 1200, 1280, 1360, 1407})
+      for (int h : {640, 700, 812, 900}) {
+        rig.configure(w, h, 100, true);
+        for (int k = 0; k < 16; ++k) rig.ticks(1);
+        ++configs;
+        const std::string cfg = std::to_string(w) + "x" + std::to_string(h);
+        auto& insp = m->inspector();
+        auto& vp = m->viewport();
+        const auto cv = m->logicalCanvas();
+        if (!(insp.isShowing() && insp.getWidth() == tok::inspectorW && cv.x == w - tok::inspectorW)) {
+          ++notDocked;
+          if (first.empty()) first = cfg + " Inspector non ancre";
+        }
+        scrolled += vp.canScrollVertically() || vp.canScrollHorizontally() ? 1 : 0;
+        const auto inspInEditor = m->getLocalArea(&insp, insp.getLocalBounds());
+        const auto vpInEditor = m->getLocalArea(&vp, vp.getLocalBounds());
+        static const char* wanted[] = {"WT X", "WT Y", "WT Z", "FM INDEX", "FM FDBK", "M1", "M2", "M3", "M4", "BALANCE", "OUT GAIN", "Monitor panel", "Cross figure"};
+        for (const char* n : wanted) {
+          juce::Component* comp = nullptr;
+          for (const auto& q : rig.parts->namedParts())
+            if (std::string(q.name) == n) comp = q.comp;
+          if (comp == nullptr || !comp->isShowing()) {
+            ++missing;
+            if (first.empty()) first = cfg + " absent : " + n;
+            continue;
+          }
+          if (!rig.view->getLocalBounds().contains(rig.inView(*comp))) {
+            ++outside;
+            if (first.empty()) first = cfg + " hors de la vue (inatteignable) : " + n;
+          }
+          // partie réellement visible (coupée par la zone de défilement) : jamais sous l'Inspector
+          const auto vis = m->getLocalArea(comp, comp->getLocalBounds()).getIntersection(vpInEditor);
+          if (!vis.isEmpty() && vis.intersects(inspInEditor)) {
+            ++cover;
+            if (first.empty()) first = cfg + " recouvert par l'Inspector : " + n;
+          }
+        }
+      }
+    const bool ok = configs == 24 && notDocked == 0 && missing == 0 && outside == 0 && cover == 0;
+    TK_CHECK(ok);
+    tk::result("INS-DOCK", ok,
+               "nouvelle PERFORMANCE, Inspector ancre, 100 %% : %d fenetres (1114 a 1407 px x 640 a 900 px) : non ancre %d ; commandes des rangs 4 a 9, MONITOR et figure "
+               "croisee absents %d, hors de la vue %d, recouverts par l'Inspector %d ; defilement (decision du proprietaire) dans %d fenetres sur %d%s%s",
+               configs, notDocked, missing, outside, cover, scrolled, configs, first.empty() ? "" : " ; premier : ", first.c_str());
+    rig.configure(1440, 900, 100, true);
     return;
   }
   auto* m = rig.m;
@@ -1701,10 +1763,11 @@ void testR2CCore() {
 void testR2CTabOrder() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-06, ordre de tabulation]\n");
   PerfRig rig;
-  if (!rig.probeOk()) {
+  if (!rig.ok() || rig.parts == nullptr) {
     tk::result("AX-02", false, "editeur indisponible");
     return;
   }
+  const bool v2 = rig.probe == nullptr;  // R2-K (K-7) : nouvelle PERFORMANCE en service
   auto* m = rig.m;
   rig.addCarrierSelfLoop();
   rig.setParam(ParamId::WtX, 0.2f);  // une édition : UNDO actif
@@ -1713,6 +1776,36 @@ void testR2CTabOrder() {
     bool insp;
     const char* name;
   } disps[] = {{1440, 900, false, "WIDE"}, {1280, 812, false, "STANDARD"}, {960, 640, false, "COMPACT"}, {1440, 900, true, "STANDARD + Inspector"}};
+  // R2-K (K-7) : ordre visuel de la nouvelle PERFORMANCE, écrit ici (il n'est pas relu du produit) : colonne WAVETABLE
+  // (plaque WAVETABLE // POSITION · TONE, puis LFO 1 – 4), colonne centrale (SYMBIOTIC CORE, MONITOR, types de filtre,
+  // MOVEMENT · GLOBAL DISTORTION 1), colonne FM (FM // NETWORK · TONE, puis opérateurs), puis le bandeau ; dans chaque
+  // plaque, rangée par rangée, de gauche à droite. Les écrans ne prennent pas le focus : leurs paramètres ont des boutons.
+  const auto byId = [&](ParamId id) -> juce::Component* {
+    juce::Component* found = nullptr;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (auto* b = dynamic_cast<BoundControl*>(&c); b != nullptr && found == nullptr && b->boundId() == id) found = &c;
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    walk(*rig.view);
+    return found;
+  };
+  const auto v2Order = [&](std::vector<juce::Component*>& want) {
+    using P = ParamId;
+    for (const P id : {P::WtX, P::WtY, P::WtZ, P::WtLevel, P::WtCoarse, P::WtFine, P::FltWtCutoff, P::FltWtRes, P::WtChar, P::DstWt1Type, P::DstWt1Mix, P::DstWt1Out,
+                       P::Lfo1Rate, P::Lfo1Shape, P::Lfo1Phase, P::Lfo2Rate, P::Lfo2Shape, P::Lfo2Phase, P::Lfo3Rate, P::Lfo3Shape, P::Lfo3Phase, P::Lfo4Rate, P::Lfo4Shape,
+                       P::Lfo4Phase, P::CrossFwd, P::CrossRev, P::CrossMaster})
+      want.push_back(byId(id));
+    if (auto* mon = rig.part("Monitor panel"))
+      for (auto* ch : mon->getChildren())
+        if (dynamic_cast<ModeSelector*>(ch) != nullptr) want.push_back(ch);
+    for (const P id : {P::FltWtType, P::FltFmType, P::FltGlType, P::RndHoldRate, P::RndSmoothRate, P::ChaosRate, P::DstGl1Type, P::DstGl1Mix, P::DstGl1Out}) want.push_back(byId(id));
+    want.push_back(rig.part("FM INDEX"));
+    want.push_back(rig.part("FM FDBK"));
+    for (const P id : {P::FmCharMaster, P::FltFmCutoff, P::FltFmRes, P::FmFbMode, P::DstFm1Type, P::DstFm1Mix, P::DstFm1Out, P::Op1Ratio, P::Op1Fine, P::Op1Level, P::Op2Ratio,
+                       P::Op2Fine, P::Op2Level, P::Op3Ratio, P::Op3Fine, P::Op3Level, P::Op4Ratio, P::Op4Fine, P::Op4Level, P::AmpDelay, P::AmpAttack, P::AmpHold, P::AmpDecay,
+                       P::AmpSustain, P::AmpRelease, P::AmpCurve, P::FltGlCutoff, P::FltGlRes, P::Macro1, P::Macro2, P::Macro3, P::Macro4, P::PerfBalance, P::OutGain})
+      want.push_back(byId(id));
+  };
   int bad = 0, visited = 0;
   std::string first;
   const auto label = [&](juce::Component* c) -> std::string {
@@ -1732,6 +1825,9 @@ void testR2CTabOrder() {
         return ra != rb ? ra : a->getX() < b->getX();
       });
       for (auto* c : bar) want.push_back(c);
+      if (v2) {
+        v2Order(want);
+      } else {
       for (const char* n : {"WT X", "WT Y", "WT Z"}) want.push_back(rig.part(n));
       want.push_back(&rig.probe->perfCore());
       for (const char* n : {"Z CROSS LVL", "X field", "Y field", "Z field", "FM INDEX", "FM FDBK"}) want.push_back(rig.part(n));
@@ -1746,10 +1842,11 @@ void testR2CTabOrder() {
       if (!monitorLast) pushMonitor();
       for (const char* n : {"M1", "M2", "M3", "M4", "BALANCE", "OUT GAIN"}) want.push_back(rig.part(n));
       if (monitorLast) pushMonitor();
+      }
     }
     want.erase(std::remove_if(want.begin(), want.end(), [](juce::Component* c) { return c == nullptr || !c->isShowing() || !c->isEnabled() || !c->getWantsKeyboardFocus(); }),
                want.end());
-    if (want.size() < 20) {
+    if (want.size() < (v2 ? 70u : 20u)) {
       ++bad;
       if (first.empty()) first = std::string(d.name) + " : ordre attendu trop court";
       continue;

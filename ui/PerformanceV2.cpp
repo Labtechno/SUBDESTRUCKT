@@ -223,6 +223,14 @@ class PerformanceView2 : public SpaceView, public PerfParts {
       names_[k].onTextChange = [this, k] { ctx_.proc.setMacroName(k, names_[k].getText().toStdString()); };
       macroPlate_.addAndMakeVisible(names_[k]);
     }
+    // ordre de tabulation (AX-02) : colonne WAVETABLE, colonne centrale, colonne FM, puis le bandeau ; dans chaque plaque,
+    // l'ordre de lecture (rangée par rangée, de gauche à droite)
+    {
+      int order = 1;
+      for (juce::Component* pl : std::initializer_list<juce::Component*>{&prismPlate_, &wtPlate_, &lfoPlate_, &corePlate_, &monitorPlate_, &filterBand_, &movePlate_,
+                                                                       &wavePlate_, &fmPlate_, &opPlate_, &ampPlate_, &gfPlate_, &macroPlate_, &balPlate_, &outPlate_})
+        pl->setExplicitFocusOrder(order++);
+    }
     // repères critiques (OD-06, INT-08) : mêmes commandes que dans la vue de R2-J
     for (const auto id : {ParamId::WtX, ParamId::WtY, ParamId::WtZ, ParamId::CrossMaster})
       if (auto* c = control(id)) c->setCritical(true);

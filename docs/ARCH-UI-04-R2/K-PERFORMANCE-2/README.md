@@ -690,6 +690,16 @@ cinq alternances, essai en main dans Reason par le propriétaire.
   Clause précisée, déclarée : RI-NET-01 contrôlait que le texte d'une étiquette est la forme longue ; la forme courte
   (mêmes noms de nœuds, sans « OP », sans espaces) est admise. La question des trois emplacements libres de la plaque FM
   est close : il n'y en a plus.
+- 15 h 42 : **ordre de tabulation** de la nouvelle vue (produit) : colonne WAVETABLE, colonne centrale, colonne FM, puis le
+  bandeau ; dans chaque plaque, rangée par rangée. AX-02 écrit cet ordre dans le test (il n'est pas relu du produit) :
+  **AX-02 PASS**, 672 commandes parcourues dans l'ordre, 0 écart (Tab et Maj + Tab, 4 situations). **INS-DOCK PASS** :
+  Inspector ancré dans les 24 fenêtres, aucune commande recouverte, toutes atteignables. Avec la nouvelle vue en service :
+  plus que 31 critères en échec, tous prévus au plan (famille PLASMA, nomenclature et couverture, anciennes dispositions).
+
+  Clauses remplacées, déclarées (décision du propriétaire « Défilement ») : INS-DOCK « aucun défilement » et « plan XY d'au
+  moins 300 px » ne s'appliquent plus à la nouvelle vue ; ses autres clauses sont gardées. **RI-INSP-02** (R2-I : « à 960 ×
+  640, PERFORMANCE tient sans défilement ») est remplacé par RK-LAY-03 (tout atteignable en faisant défiler) ; la taille
+  d'ouverture du plugin reste 1440 × 900, sans défilement.
 
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
