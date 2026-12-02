@@ -9,7 +9,7 @@ clos.** Les rendus nouveaux restent « proposés » jusqu'à la validation du pr
 
 Périmètre, critères et protocoles : [`README.md`](README.md) (enregistrés avant mesure). Code de départ : `04b5123`.
 Les chiffres du §3 sont ceux de Linux (machine de développement, polices Liberation Sans et DejaVu Sans Mono ; macOS
-utilise Lucida Grande et Menlo) ; ceux de macOS sont au §9.
+utilise Lucida Grande et Menlo) ; ceux de macOS sont aux §9 et §10.
 
 ## 1. Ce qui change à l'écran
 
@@ -71,10 +71,11 @@ unique (`UiContext::reveal` : sélection, puis ouverture).
 l'événement) et la colonne **servie** (celle que la règle NEED-T sert en premier), qui ne change que si la colonne active
 défile à sa largeur du moment et y gagnerait. Place en trop : deux parts pour la colonne servie seulement si elle défile
 encore ; sinon parts égales, le reste de la division (2 px au plus) allant à la colonne servie. Transition de 120 ms,
-gelée pendant un geste ; l'ancien délai de 600 ms est supprimé. La disposition SOLO (vue de moins de 1 080 px) est
+gelée pendant un geste, avec une échéance de 160 ms depuis le second envoi (§9) ; l'ancien délai de 600 ms est supprimé. La disposition SOLO (vue de moins de 1 080 px) est
 inchangée.
 
-Étendue : 30 fichiers modifiés et 2 ajoutés (`ui/PeakHold.h`, `tests/wrapper/R2ITests.cpp`) ; `source/` et `plugin/`
+Étendue (code et tests, de `04b5123` à `a09558b`) : 29 fichiers modifiés et 2 ajoutés (`ui/PeakHold.h`,
+`tests/wrapper/R2ITests.cpp`) ; `source/` et `plugin/`
 non touchés.
 
 ## 3. Résultats des critères sous Linux
@@ -148,9 +149,9 @@ défaut.
   pas ces événements différés) ; une simulation de la règle sur les panneaux réels montre qu'il n'y a ni oscillation ni
   second changement. (c) RI-NET-01 : le test vérifie désormais que la zone de contenu des étiquettes est celle que le
   peintre de la monture dessine.
-- **D-4. Tolérance d'observation de RI-COL-05.** Le test échoue au-delà de 172 ms (160 ms du critère plus 12 ms, le pas
-  d'observation du test). Le critère reste 160 ms : la valeur mesurée, 128 ms, le respecte sans cette marge. Une valeur
-  rapportée entre 160 et 172 ms sur une autre machine serait déclarée « non démontrée », pas « conforme ».
+- **D-4. Tolérance d'observation de RI-COL-05.** Au premier envoi, le test n'échouait qu'au-delà de 172 ms (160 ms du
+  critère plus 12 ms, le pas d'observation du test), marge qui n'était pas écrite dans le critère. Elle est supprimée au
+  second envoi : le test échoue dès 160 ms (§9).
 - **D-5. Limite de RI-INSP-04.** Le test ne déroule pas le menu contextuel : il appelle l'action que l'entrée
   « Inspect / modulate » déclenche. Le bouton de la matrice, lui, reçoit un clic réel. L'entrée du menu est à vérifier à
   l'essai en main (E-01).
