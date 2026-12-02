@@ -125,6 +125,41 @@ Lecture :
 - Le prisme, la figure croisée et l'écran X-Y sont peu coûteux et ne se redessinent que sur changement.
 - 72 boutons à 0,06 ms : environ 4,3 ms quand toute la page est redessinée (ouverture, redimensionnement), rien au repos.
 
+### K-1 sous macOS (lu le 2026-12-02 à 11 h 53)
+
+Source : journal du passage ARCH-G4 run 233 (commit `5429156`, machine virtuelle macOS de GitHub, rendu CoreGraphics),
+lignes « K-1 ». Le passage des preuves (run 103), qui dépose le fichier CSV, a été **annulé côté GitHub au bout de
+15 minutes, sans étape ni journal** ; il est relancé. Les deux autres passages (ARCH-G4 run 233, laboratoire run 86) sont
+en succès : le rendu R1 du laboratoire n'a pas changé.
+
+| Élément | Taille | Médiane macOS | p95 macOS | Médiane Linux |
+|---|---|---|---|---|
+| PERFORMANCE entière, code `b9d0f8e`, note tenue | 1440 × 818 | 18,5 ms | 30,2 ms | 6,7 ms |
+| Réseau FM, taille du lot R2-J | 422 × 412 | 0,20 ms | 1,28 ms | 0,34 ms |
+| Réseau FM, taille d'avant R2-J | 256 × 250 | 0,14 ms | 0,17 ms | 0,17 ms |
+| Réseau FM, taille de la maquette n° 8 | 172 × 238 | 0,11 ms | 0,46 ms | 0,13 ms |
+| Afficheur XY du lot R2-J | 284 × 414 | 0,04 ms | 0,10 ms | 0,13 ms |
+| **MONITOR (oscilloscope)** | 422 × 202 | **3,68 ms** | 5,75 ms | 1,01 ms |
+| Un bouton NEXUS S | 84 × 96 | 0,10 ms | 0,32 ms | 0,06 ms |
+| **Tracé du type « tambour FM »** | 464 × 176 | **3,35 ms** | 5,83 ms | 1,36 ms |
+| Tracé du type « prisme » | 464 × 176 | 2,67 ms | 3,35 ms | 0,63 ms |
+| Tracé du type « figure croisée » | 308 × 308 | 0,51 ms | 1,07 ms | 0,27 ms |
+| Tracé du type « écran X-Y » | 172 × 238 | 0,20 ms | 0,24 ms | 0,16 ms |
+
+Lecture (une seule exécution, machine virtuelle : ordres de grandeur, pas des valeurs certifiées) :
+
+- Sous macOS, ce qui coûte, ce sont les **courbes longues tracées à chaque image** : l'oscilloscope (3,7 ms) pèse bien
+  plus que le réseau FM (0,2 ms). Le réseau agrandi par R2-J n'est donc **pas** la cause de la hausse relevée au run 102.
+  Piste restante, **non prouvée** : l'oscilloscope du MONITOR, plus large depuis R2-J (422 px). Dans la composition R2-K
+  il est moins haut (141 px de plaque), ce qui devrait réduire son coût ; à mesurer.
+- Le **tambour FM** coûterait autant que l'oscilloscope : 3,3 ms par image sur cette machine. À 30 images par seconde,
+  les deux ensemble occuperaient environ 7 ms sur les 33 ms d'une image. C'est tenable, mais cela double à peu près le
+  coût permanent de la page en mouvement.
+- Mesures prévues à l'étape K-5 pour alléger le tambour sans changer ce que voit le propriétaire : moins de traces
+  (une douzaine au lieu de 22), cadence de 20 images par seconde (suffisante pour une trace qui s'efface en 2 s), partie
+  fixe (repère, grille) gardée en image. Le résultat sera mesuré de la même façon, puis jugé par RK-FM-01 et RK-COST-01.
+- Le prisme coûte 2,7 ms, mais seulement quand la banque, la position ou l'angle change.
+
 ## K-2 : ossature (première version, 2026-12-02 à 11 h 17, sous Linux)
 
 Rendu réel : [1440 × 900](k02/r2k-performance-1440x900.png), [1920 × 1200](k02/r2k-performance-1920x1200.png).
