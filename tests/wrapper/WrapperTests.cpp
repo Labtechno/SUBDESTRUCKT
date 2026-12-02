@@ -1100,6 +1100,7 @@ void testR2DTypeChange();
 void testR2ICorrections();
 void captureR2J(const char* dir);
 void testR2JPerformance();
+void measureR2KDrawCost();
 
 int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
@@ -1211,6 +1212,7 @@ int main(int argc, char** argv) {
   std::fprintf(stderr, "[ARCH-UI-04-R2-I : corrections immediates]\n");
   testR2ICorrections();
   testR2JPerformance();
+  measureR2KDrawCost();  // R2-K, K-1 : information (aucun critère), écrit k01-draw-cost.csv
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

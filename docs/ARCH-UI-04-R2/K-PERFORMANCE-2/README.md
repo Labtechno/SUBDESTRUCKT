@@ -93,6 +93,38 @@ recette automatique ; le lot ne se clôt qu'après la recette macOS et l'essai e
 | K-6 | Figure croisée glissable |
 | K-7 | Petites fenêtres, migration des tests existants, recette macOS, essai en main |
 
+## K-1 : mesure ciblée du coût de dessin (faite le 2026-12-02 à 11 h 00, sous Linux, avant tout code de production)
+
+Mesure d'information, sans critère jugé (`tests/wrapper/R2KTests.cpp`, résultats bruts :
+[k01-draw-cost-linux.csv](k01/k01-draw-cost-linux.csv)). Médianes sur 120 à 200 répétitions, rendu logiciel de cette
+machine. **Ces durées ne se comparent pas à celles de macOS** : la même mesure tourne dans la CI et sera lue là-bas.
+
+| Élément | Taille | Médiane | p95 |
+|---|---|---|---|
+| PERFORMANCE entière, code `b9d0f8e`, note tenue | 1440 × 818 | 6,68 ms | 6,95 ms |
+| Réseau FM, taille du lot R2-J | 422 × 412 | 0,34 ms | 0,41 ms |
+| Réseau FM, taille d'avant R2-J | 256 × 250 | 0,17 ms | 0,20 ms |
+| Réseau FM, taille de la maquette n° 8 | 172 × 238 | 0,13 ms | 0,16 ms |
+| Afficheur XY du lot R2-J | 284 × 414 | 0,13 ms | 0,16 ms |
+| MONITOR (oscilloscope) | 422 × 202 | 1,01 ms | 1,08 ms |
+| Un bouton NEXUS S | 84 × 96 | 0,06 ms | 0,08 ms |
+| Tracé du type « tambour FM » (22 traces et le repère) | 464 × 176 | 1,36 ms | 1,75 ms |
+| Tracé du type « prisme » (12 harmoniques et la somme) | 464 × 176 | 0,63 ms | 0,93 ms |
+| Tracé du type « figure croisée » | 308 × 308 | 0,27 ms | 0,31 ms |
+| Tracé du type « écran X-Y » (trace de 110 segments) | 172 × 238 | 0,16 ms | 0,19 ms |
+
+Lecture :
+
+- Le réseau FM agrandi par R2-J coûte le double de l'ancien (0,34 contre 0,17 ms), mais l'écart est de 0,17 ms : sous
+  Linux, **il n'explique pas à lui seul** la hausse d'un quart relevée sous macOS (GS-02, run 102). La cause de cette
+  hausse reste **non établie** ; la lecture de la même mesure sous macOS est nécessaire avant de conclure.
+- L'oscilloscope du MONITOR est l'afficheur le plus cher de la page actuelle (1,0 ms).
+- Le **tambour FM** serait l'élément le plus cher de la nouvelle page : 1,4 ms par image, à redessiner environ 30 fois par
+  seconde tant qu'il tourne, soit environ 40 ms de dessin par seconde sur cette machine. C'est supportable, mais c'est un
+  coût permanent : il doit être mesuré sous macOS et s'arrêter en REACTIVE OFF (RK-FM-01, RK-COST-01).
+- Le prisme, la figure croisée et l'écran X-Y sont peu coûteux et ne se redessinent que sur changement.
+- 72 boutons à 0,06 ms : environ 4,3 ms quand toute la page est redessinée (ouverture, redimensionnement), rien au repos.
+
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
 Généraux : **RK-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` identique à `04b5123`, registre des 703
