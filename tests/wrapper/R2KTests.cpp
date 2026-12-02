@@ -195,3 +195,44 @@ void measureR2KDrawCost() {
   if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0)
     juce::File(juce::String::fromUTF8(dir)).getChildFile("k01-draw-cost.csv").replaceWithText(rows.joinIntoString("\n") + "\n", false, false, "\n");
 }
+
+// captures de la nouvelle PERFORMANCE en cours de réalisation (rendu réel de la vue, branchée par usePerformanceV2)
+void captureR2K(const char* dir) {
+  const juce::File out(juce::String::fromUTF8(dir));
+  out.createDirectory();
+  auto p = std::make_unique<SubdestrucktProcessor>();
+  p->prepareToPlay(48000.0, 256);
+  sbd::testsupport::TestHost host;
+  host.setBounds(0, 0, 1440, 900);
+  host.setVisible(true);
+  host.addToDesktop(0);
+  std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
+  auto* m = dynamic_cast<MainEditor*>(ed.get());
+  if (m != nullptr) {
+    host.addAndMakeVisible(*m);
+    m->setInspectorOpen(false);
+    m->usePerformanceV2();
+    juce::AudioBuffer<float> buf(2, 256);
+    for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}, {1180, 760}}) {
+      host.setBounds(0, 0, sz.x, sz.y);
+      m->setBounds(0, 0, sz.x, sz.y);
+      m->showSpace(0);
+      m->refreshLayout();
+      for (int k = 0; k < 60; ++k) {
+        buf.clear();
+        juce::MidiBuffer midi;
+        if (k == 0) midi.addEvent(juce::MidiMessage::noteOn(1, 48, 0.8f), 0);
+        p->processBlock(buf, midi);
+        if (k % 15 == 14) m->refreshNow();
+      }
+      const auto img = m->createComponentSnapshot(m->getLocalBounds(), true, 1.0f);
+      const auto f = out.getChildFile("r2k-performance-" + juce::String(sz.x) + "x" + juce::String(sz.y) + ".png");
+      f.deleteFile();
+      juce::FileOutputStream os(f);
+      if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+    }
+  }
+  if (ed) p->editorBeingDeleted(ed.get());
+  ed.reset();
+  host.removeFromDesktop();
+}

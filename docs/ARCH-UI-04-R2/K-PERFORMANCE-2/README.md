@@ -125,6 +125,39 @@ Lecture :
 - Le prisme, la figure croisée et l'écran X-Y sont peu coûteux et ne se redessinent que sur changement.
 - 72 boutons à 0,06 ms : environ 4,3 ms quand toute la page est redessinée (ouverture, redimensionnement), rien au repos.
 
+## K-2 : ossature (première version, 2026-12-02 à 11 h 17, sous Linux)
+
+Rendu réel : [1440 × 900](k02/r2k-performance-1440x900.png), [1920 × 1200](k02/r2k-performance-1920x1200.png).
+
+Ce qui est fait : la nouvelle vue (`ui/PerformanceV2.cpp`) avec sa disposition, les boutons NEXUS Micro à arc de valeur
+vif, les 72 commandes liées à leurs paramètres, les trois sélecteurs de type de filtre, l'afficheur XY pilotable et le
+réseau FM à leur nouvelle place, le MONITOR. Les écrans du prisme, de l'onde FM et de la figure croisée sont des
+emplacements annoncés (« step K-4 », « K-5 », « K-6 »), sans donnée simulée.
+
+**La nouvelle vue n'est pas en service.** Le plugin livré garde la vue PERFORMANCE du lot R2-J : `MainEditor::
+usePerformanceV2()` n'est appelée que par les captures du lot. La bascule se fera à l'étape K-7, avec la migration des
+tests. Conséquence : la barrière automatique ne juge pas encore la nouvelle vue (293 critères, 292 PASS, 1 FAIL connu,
+inchangés) ; les critères RK-* restent à mesurer.
+
+Écarts par rapport à la maquette n° 8, déclarés :
+
+- Les deux écrans du haut font **158 px** de haut à 1440 × 900 (176 sur la maquette) : la maquette comptait 4 px de moins
+  par rangée de boutons que le gabarit réel (cellule de 74 px, écart de 8 px, bandeau de 22 px).
+- L'écran de la figure croisée fait 304 px de côté (308 sur la maquette).
+- CURVE (enveloppe d'ampli) est un paramètre à choix : c'est un sélecteur, pas un bouton tournant.
+- Sélecteurs compacts (forme des LFO, types de distorsion, FB RESET, CURVE) : **composant nouveau** (« MicroChoice », cellule
+  de 64 × 74, liste au clic), dessiné sur la maquette mais absent du Design System R1 ; à valider par le propriétaire sur
+  capture, puis au laboratoire.
+- FM FDBK, quand la porteuse n'a pas d'auto-boucle : cellule grisée avec la raison en infobulle (« no self-loop on the
+  carrier »), au lieu d'un trou. Ce texte avait été retiré en R2-J faute d'emplacement.
+- Les sélecteurs de type de filtre font 139 px de large (gabarit Micro existant : 140 px).
+- Arc de valeur vif : option du peintre NEXUS, désactivée par défaut ; le rendu R1 du reste du plugin et du laboratoire
+  ne change pas.
+
+Reste pour finir K-2 : libellés validés (nomenclature) des nouvelles occurrences, accessibilité au clavier de l'ensemble,
+grisage de CUTOFF et RES quand le type de filtre est sur OFF (règle de SOUND DESIGN, RK-FLT-01), renommage des macros à
+vérifier, puis les tests RK-LAY-01, RK-LAY-02, RK-CTL-01, RK-KNOB-01, RK-FLT-01.
+
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
 Généraux : **RK-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` identique à `04b5123`, registre des 703

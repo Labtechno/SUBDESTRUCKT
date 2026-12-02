@@ -475,6 +475,13 @@ void MainEditor::selectParam(ParamId id) {
 }
 
 juce::Component* MainEditor::currentView() { return views_[space_].get(); }
+void MainEditor::usePerformanceV2() {
+  if (views_[0] != nullptr) views_[0]->cancelGestures();
+  vps_[0].setViewedComponent(nullptr, false);
+  views_[0] = makePerformanceView2(ctx_);
+  vps_[0].setViewedComponent(views_[0].get(), false);
+  refreshLayout();
+}
 int MainEditor::numTabs(int s) const { return views_[juce::jlimit(0, 2, s)]->numTabs(); }
 int MainEditor::numSubContexts(int s, int t) const { return views_[juce::jlimit(0, 2, s)]->numSubContexts(t); }
 juce::String MainEditor::contextName(int s, int t, int sub) const {

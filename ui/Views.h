@@ -107,6 +107,8 @@ struct PerfProbe {
 };
 
 std::unique_ptr<SpaceView> makePerformanceView(UiContext& c);
+// R2-K : nouvelle PERFORMANCE en cours de réalisation (maquette n° 8) ; hors service tant que l'étape K-7 n'est pas faite
+std::unique_ptr<SpaceView> makePerformanceView2(UiContext& c);
 std::unique_ptr<SpaceView> makeSoundDesignView(UiContext& c);
 std::unique_ptr<SpaceView> makeEngineeringView(UiContext& c);
 

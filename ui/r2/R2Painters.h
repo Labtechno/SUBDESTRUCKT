@@ -29,6 +29,9 @@ struct NexusView {
   std::vector<float> routeDepths;  // profondeurs signées des routes vers la destination (au plus quatre marques, puis +n)
   juce::String valueText;      // valeur Base formatée avec unité
   bool inactive = false, entry = false, disabled = false, hover = false, focus = false, pressed = false;
+  // R2-K (décision du propriétaire du 2026-12-02, niveau B) : arc de valeur épais dans la couleur de la zone ; corps, bord
+  // et index inchangés. Faux par défaut : le rendu R1 de référence ne change pas hors de la nouvelle PERFORMANCE.
+  bool vividArc = false;
   // mise en page du libellé déjà calculée par le consommateur (même règle : nexusLabelLayout) ; 0 : calculée par le peintre
   int labelLines = 0;   // 1 ou 2
   int labelSplit = -1;  // fittedSplit (si labelLines != 0)

@@ -1101,11 +1101,17 @@ void testR2ICorrections();
 void captureR2J(const char* dir);
 void testR2JPerformance();
 void measureR2KDrawCost();
+void captureR2K(const char* dir);
 
 int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
     captureR2J(only);
+    return 0;
+  }
+  if (const char* only = std::getenv("SBD_R2K_CAPTURES"); only != nullptr && *only != 0) {  // R2-K : captures de la nouvelle vue seules (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    captureR2K(only);
     return 0;
   }
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)

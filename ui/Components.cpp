@@ -588,6 +588,7 @@ void ContinuousControl::paint(juce::Graphics& g) {
     sbd::r2::NexusView v;  // vue du peintre partagé : données publiées seulement (Base, Effective, routes configurées)
     v.size = nexusSize(density_);
     v.domain = r2Domain(domainOf(id_));
+    v.vividArc = vivid_;
     v.label = caption_;
     v.labelPx = nexusLabelPx();
     v.labelLines = nexus_.lines;  // mise en page calculée au redimensionnement (même règle que le peintre)

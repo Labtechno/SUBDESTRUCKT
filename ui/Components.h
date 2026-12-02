@@ -216,6 +216,11 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   void resetToDefault();        // reset explicite (double-clic, Alt-clic, Suppr, menu)
   // repère critique (OD-06, INT-08) : sérigraphie au corps critique (12 px logiques, soit 9 px écran à 75 %)
   void setCritical(bool critical);
+  void setVividArc(bool v) {  // R2-K : arc de valeur épais dans la couleur de la zone (nouvelle PERFORMANCE)
+    vivid_ = v;
+    repaint();
+  }
+  bool vividArc() const { return vivid_; }
   float labelPxRequested() const;  // corps demandé pour la sérigraphie
   float labelPxUsed() const;       // corps réellement transmis au peintre (après la règle d'ajustement)
 
@@ -258,6 +263,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   Form form_;
   Density density_;
   bool critical_ = false;
+  bool vivid_ = false;
   ParamLink link_;
   juce::String caption_;
   float shown_ = 0.0f;

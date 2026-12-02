@@ -91,9 +91,11 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
     if (G.ticks > 0) draw::ticks(g, c, arcR + 3.0f, arcR + (v.size == NexusSize::XL ? 6.5f : 5.0f), kA0, kA1, G.ticks, t::textMute.withAlpha(0.7f), 1.0f);
     if (v.bipolar) draw::ticks(g, c, arcR + 2.5f, arcR + (v.size == NexusSize::Micro ? 5.0f : 8.0f), aZero, aZero, 2, t::text, 1.4f);
     // piste et arc de Base
-    draw::arc(g, c, arcR, kA0, kA1, G.arcW, t::track);
-    if (v.size == NexusSize::Micro) draw::arc(g, c, arcR, aZero, aV, G.arcW, accent);
-    else draw::glowArc(g, c, arcR, aZero, aV, G.arcW, accent);
+    const float arcW = v.vividArc ? std::max(3.2f, G.arcW * 1.7f) : G.arcW;  // R2-K : au moins 3 px (RK-KNOB-01)
+    const auto arcCol = v.vividArc ? accent.withMultipliedSaturation(1.2f).withMultipliedBrightness(1.15f) : accent;
+    draw::arc(g, c, arcR, kA0, kA1, arcW, t::track);
+    if (v.size == NexusSize::Micro) draw::arc(g, c, arcR, aZero, aV, arcW, arcCol);
+    else draw::glowArc(g, c, arcR, aZero, aV, arcW, arcCol);
     // marques de route (au plus quatre, puis +n ; aucune en Micro)
     const auto depths = v.routeDepths;
     if (v.size != NexusSize::Micro && !depths.empty()) {
