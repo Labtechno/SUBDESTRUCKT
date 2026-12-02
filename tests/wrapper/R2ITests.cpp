@@ -51,6 +51,14 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 double msBetween(Clock::time_point a, Clock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); }
+// Attente active. juce::Thread::sleep dépend de la précision des temporisations du système : sur les machines virtuelles
+// macOS de la CI, un sommeil de 8 ms dure souvent plusieurs dizaines de ms (constat rapporté par RI-COL-05), ce qui
+// fausse toute observation d'une durée courte.
+void spinFor(double ms) {
+  const auto t0 = Clock::now();
+  while (msBetween(t0, Clock::now()) < ms) {
+  }
+}
 
 // éditeur réel dans un hôte de test, dans son ÉTAT D'OUVERTURE (aucun réglage de l'Inspector), événements souris réels
 struct Rig {
@@ -1142,7 +1150,7 @@ void testColumns() {
     if (f.empty()) f = w;
   };
   int hovers = 0, caseA = 0, caseB = 0, caseC = 0, caseServed = 0, transitions = 0;
-  double slowest = 0.0;
+  double slowest = 0.0, longestRefresh = 0.0, longestGap = 0.0;
   struct Needy {
     int state, tab, k;
   };
@@ -1183,20 +1191,28 @@ void testColumns() {
               // RI-COL-05 : la transition démarre au traitement de l'événement
               if (!(pr->soundFocus() == k && pr->soundTransition())) fail(bad5, f5, where + " : transition non demarree a l'evenement");
               ++transitions;
-              // images de la transition : somme constante, puis largeurs finales en 160 ms au plus
+              // images de la transition : somme constante, puis largeurs finales en 160 ms au plus (temps réel). Observation
+              // par attente active de 2 ms entre deux rafraîchissements (précision du 2026-12-02, après le premier run
+              // macOS : la boucle d'origine dormait 8 ms, voir spinFor) ; critère appliqué sans marge d'observation
               bool sumOk = true, reached = false;
               double reachedAt = 0.0;
-              for (int i = 0; i < 40 && !reached; ++i) {
-                juce::Thread::sleep(8);
+              auto prev = Clock::now();
+              while (!reached && msBetween(t0, Clock::now()) < 500.0) {
+                spinFor(2.0);
+                const auto ta = Clock::now();
                 rig.m->refreshNow();
+                const auto tb = Clock::now();
+                longestRefresh = std::max(longestRefresh, msBetween(ta, tb));
+                longestGap = std::max(longestGap, msBetween(prev, tb));
+                prev = tb;
                 const auto w = cr.widths();
                 sumOk = sumOk && w[0] + w[1] + w[2] + 2 * tok::gap == cr.availW();
-                if (w == want && !pr->soundTransition()) reached = true, reachedAt = msBetween(t0, Clock::now());
+                if (w == want && !pr->soundTransition()) reached = true, reachedAt = msBetween(t0, tb);
               }
               slowest = std::max(slowest, reachedAt);
               if (!sumOk) fail(bad5, f5, where + " : somme des largeurs pendant la transition");
               if (!reached) fail(bad5, f5, where + " : largeurs finales non atteintes");
-              else if (reachedAt > 160.0 + 12.0) fail(bad5, f5, where + " : largeurs finales en " + std::to_string(reachedAt) + " ms");  // 12 ms : pas d'observation du test (sommeil de 8 ms et rafraîchissement)
+              else if (reachedAt > 160.0) fail(bad5, f5, where + " : largeurs finales en " + std::to_string(reachedAt) + " ms");
               if (cr.widths() != want) fail(bad2, f2, where + " : (b) largeurs finales differentes de NEED-T");
               if (record) needyCases.push_back({state, tab, k});
             } else {
@@ -1324,60 +1340,195 @@ void testColumns() {
   tk::result("RI-COL-04", bad4 == 0, "jamais pendant un geste, dispatch reel : glisser au-dessus d'une colonne qui defile, rien ne change, puis evaluation au relachement %d ; transition suspendue pendant un geste "
                                      "et reprise ensuite %d ; ecarts %d%s",
              gestureDone ? 1 : 0, pausedDone ? 1 : 0, bad4, first(f4).c_str());
+  // ---- RI-COL-05, compléments du 2026-12-02 (après le premier run macOS, enregistrés avant leur mesure) : (1) règle de la
+  // transition à l'horloge injectée, jugée ; (2) et (3) constats sur la boucle d'observation d'origine (sommeil de 8 ms)
+  // et sur la durée réelle de ce sommeil sur la machine d'exécution
+  bool ruleDone = false;
+  double origSlowest = 0.0, sleepMed = 0.0, sleepMax = 0.0;
+  int origCount = 0;
+  if (!needyCases.empty()) {
+    const auto nc = needyCases.back();
+    cr.loadChains(nc.state == 1);
+    rig.go(1, nc.tab);
+    auto* pr = cr.probe();
+    const int other = (nc.k + 1) % 3;
+    {  // (1) règle de la transition, horloge injectée. Trois cadences d'images :
+       //  (a) normale (une image toutes les 10 ms) : démarrée à l'événement, largeurs intermédiaires de somme constante qui
+       //      avancent vers la cible, encore en cours à 119 ms, largeurs finales à 120 ms ;
+       //  (b) machine lente (une image toutes les 50 ms) : en cours à 50 ms, largeurs finales dès 100 ms (échéance de
+       //      160 ms : l'image suivante arriverait trop tard) ;
+       //  (c) première image 70 ms après le départ : largeurs finales aussitôt.
+      double fake = 1000.0;
+      pr->setSoundClock([&fake] { return fake; });
+      const auto start = [&] {  // état de départ, puis survol de la colonne qui défile : transition démarrée
+        rig.park();
+        pr->setSoundFocus(other);
+        cr.hover(other);
+        fake += 500.0;
+        for (int i = 0; i < 3; ++i) rig.m->refreshNow();
+        const auto from = cr.widths();
+        cr.hover(nc.k);
+        return from;
+      };
+      const auto wTo = cr.target(nc.k).w;
+      const auto sumOk = [&](const std::array<int, 3>& w) { return w[0] + w[1] + w[2] + 2 * tok::gap == cr.availW(); };
+      const size_t kk = static_cast<size_t>(nc.k);
+      // (a)
+      const auto wFrom = start();
+      bool a = pr->soundTransition() && wFrom != wTo && wTo[kk] > wFrom[kk];
+      int prevW = wFrom[kk];
+      for (int t = 10; t <= 110; t += 10) {
+        fake += 10.0;
+        rig.m->refreshNow();
+        const auto w = cr.widths();
+        a = a && pr->soundTransition() && sumOk(w) && w[kk] >= prevW && w[kk] <= wTo[kk];
+        prevW = w[kk];
+      }
+      a = a && prevW > wFrom[kk];
+      fake += 9.0;  // 119 ms
+      rig.m->refreshNow();
+      a = a && pr->soundTransition();
+      fake += 1.0;  // 120 ms
+      rig.m->refreshNow();
+      a = a && !pr->soundTransition() && cr.widths() == wTo;
+      // (b)
+      const auto wFromB = start();
+      bool b = pr->soundTransition();
+      fake += 50.0;
+      rig.m->refreshNow();
+      b = b && pr->soundTransition() && cr.widths() != wFromB && cr.widths() != wTo && sumOk(cr.widths());
+      fake += 50.0;  // 100 ms
+      rig.m->refreshNow();
+      b = b && !pr->soundTransition() && cr.widths() == wTo;
+      // (c)
+      start();
+      bool c = pr->soundTransition();
+      fake += 70.0;
+      rig.m->refreshNow();
+      c = c && !pr->soundTransition() && cr.widths() == wTo;
+      pr->setSoundClock({});
+      if (!a) fail(bad5, f5, "regle a l'horloge injectee, cadence normale (10 ms) : en cours jusqu'a 119 ms, finale a 120 ms");
+      if (!b) fail(bad5, f5, "regle a l'horloge injectee, machine lente (50 ms) : finale a 100 ms");
+      if (!c) fail(bad5, f5, "regle a l'horloge injectee, premiere image a 70 ms : finale aussitot");
+      ruleDone = true;
+    }
+    for (int i = 0; i < 8; ++i) {  // (2) boucle d'origine : sommeil de 8 ms entre deux rafraîchissements
+      rig.park();
+      pr->setSoundFocus(other);
+      cr.hover(other);
+      cr.settle();
+      const auto want = cr.target(nc.k).w;
+      const auto t0 = Clock::now();
+      cr.hover(nc.k);
+      bool reached = false;
+      double at = 0.0;
+      for (int j = 0; j < 80 && !reached; ++j) {
+        juce::Thread::sleep(8);
+        rig.m->refreshNow();
+        if (cr.widths() == want && !pr->soundTransition()) reached = true, at = msBetween(t0, Clock::now());
+      }
+      if (reached) origSlowest = std::max(origSlowest, at), ++origCount;
+      cr.settle();
+    }
+    {  // (3) durée réelle de Thread::sleep(8)
+      std::vector<double> v;
+      for (int i = 0; i < 25; ++i) {
+        const auto a = Clock::now();
+        juce::Thread::sleep(8);
+        v.push_back(msBetween(a, Clock::now()));
+      }
+      std::sort(v.begin(), v.end());
+      sleepMed = v[v.size() / 2];
+      sleepMax = v.back();
+    }
+  }
+  if (!ruleDone) fail(bad5, f5, "regle a l'horloge injectee non exercee");
   const bool ok5 = bad5 == 0 && transitions > 0;
   TK_CHECK(ok5);
-  tk::result("RI-COL-05", ok5, "transition : %d, demarrees au traitement de l'evenement, somme des largeurs constante a chaque image, largeurs finales atteintes en %.0f ms au plus (160 ms attendus, pas "
-                               "d'observation de 12 ms) ; ecarts %d%s",
-             transitions, slowest, bad5, first(f5).c_str());
-  // ---- RI-COL-06 : coût d'une image de transition et d'une image de redimensionnement, même exécution
+  tk::result("RI-COL-05", ok5, "transition : %d, demarrees au traitement de l'evenement, somme des largeurs constante a chaque image, largeurs finales atteintes en %.0f ms au plus (160 ms au plus, temps "
+                               "reel, observation par attente active de 2 ms, sans marge) ; regle a l'horloge injectee (cadence de 10 ms : en cours jusqu'a 119 ms, finale a 120 ms ; cadence de 50 ms : finale a 100 ms ; premiere image a 70 ms : finale aussitot) %d ; ecarts %d%s ; constats : "
+                               "rafraichissement le plus long pendant une transition %.1f ms, plus long intervalle entre deux observations %.1f ms ; boucle d'origine (sommeil de 8 ms) : %.0f ms au plus "
+                               "sur %d transitions ; duree reelle de Thread::sleep(8) : mediane %.1f ms, maximum %.1f ms",
+             transitions, slowest, ruleDone ? 1 : 0, bad5, first(f5).c_str(), longestRefresh, longestGap, origSlowest, origCount, sleepMed, sleepMax);
+  // ---- RI-COL-06 : coût d'une image de transition et d'une image de redimensionnement, même exécution.
+  // Protocole précisé le 2026-12-02 après les deux premiers runs macOS (rapports 1,27 puis 0,79 sur le même code) :
+  //  - mesures ALTERNÉES (une image de transition, puis deux images de redimensionnement, quinze fois) au lieu de deux
+  //    séries l'une après l'autre : la dérive de la machine pèse sur les deux séries de la même façon ;
+  //  - milieu de transition obtenu par l'horloge injectée (40 ms sur 120), au lieu d'un sommeil de 40 ms dont la durée
+  //    réelle laissait la transition se terminer avant la mesure (4 mesures sur 9 perdues au run 222) ;
+  //  - un rendu avant chaque mesure : l'image mesurée part toujours d'un état déjà rendu (auparavant, l'image de
+  //    transition payait aussi le rendu de la remise en place de l'état de départ).
+  // Critère et seuil inchangés : médiane des images de transition <= 1,10 x médiane des images de redimensionnement.
   {
     bool measured = false;
-    double medT = 0.0, medR = 0.0;
+    double medT = 0.0, medR = 0.0, medTs = 0.0, medRs = 0.0;
+    size_t nT = 0, nR = 0;
     if (!needyCases.empty()) {
       const auto nc = needyCases.back();
       cr.loadChains(nc.state == 1);
       rig.go(1, nc.tab);
       auto* pr = cr.probe();
       const int other = (nc.k + 1) % 3;
-      std::vector<double> tr, rs;
+      std::vector<double> tr, rs, trStep, rsStep;
       const auto shot = [&] { return rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f); };
-      (void)shot();
-      for (int i = 0; i < 9; ++i) {
-        rig.park();
-        pr->setSoundFocus(other);
-        cr.hover(other);
-        cr.settle();
-        cr.hover(nc.k);  // transition démarrée
-        juce::Thread::sleep(40);
-        const auto t0 = Clock::now();
-        rig.m->refreshNow();  // une image de la transition (nouvelle disposition des colonnes)
-        const bool mid = pr->soundTransition();
+      double fake = 5000.0;
+      pr->setSoundClock([&fake] { return fake; });
+      const auto fsettle = [&] {  // au-delà de la durée de la transition, à l'horloge injectée
+        fake += 500.0;
+        for (int i = 0; i < 3; ++i) rig.m->refreshNow();
+      };
+      const auto resizeTo = [&](int w) {  // image de redimensionnement : taille changée de 2 px, puis rendu
         (void)shot();
-        const double ms = msBetween(t0, Clock::now());
-        if (mid) tr.push_back(ms);
-        cr.settle();
-      }
-      for (int i = 0; i < 9; ++i) {
-        const int w = i % 2 == 0 ? 1438 : 1440;
         const auto t0 = Clock::now();
         rig.host.setBounds(0, 0, w, 900);
         rig.m->setBounds(0, 0, w, 900);
         rig.m->refreshNow();
+        const double st = msBetween(t0, Clock::now());
         (void)shot();
         rs.push_back(msBetween(t0, Clock::now()));
+        rsStep.push_back(st);
+      };
+      (void)shot();
+      for (int i = 0; i < 15; ++i) {
+        // image de transition, à 1440 x 900 : état de départ rendu, survol, un tiers du parcours, puis une image
+        rig.park();
+        pr->setSoundFocus(other);
+        cr.hover(other);
+        fsettle();
+        (void)shot();
+        cr.hover(nc.k);  // transition démarrée
+        fake += 40.0;
+        const auto t0 = Clock::now();
+        rig.m->refreshNow();  // une image de la transition (nouvelle disposition des colonnes)
+        const double st = msBetween(t0, Clock::now());
+        const bool mid = pr->soundTransition();
+        (void)shot();
+        const double ms = msBetween(t0, Clock::now());
+        if (mid) tr.push_back(ms), trStep.push_back(st);
+        fsettle();
+        resizeTo(1438);
+        resizeTo(1440);
       }
+      pr->setSoundClock({});
       rig.size(1440, 900);
-      if (tr.size() >= 5 && rs.size() == 9) {
-        std::sort(tr.begin(), tr.end());
-        std::sort(rs.begin(), rs.end());
-        medT = tr[tr.size() / 2];
-        medR = rs[rs.size() / 2];
+      nT = tr.size();
+      nR = rs.size();
+      const auto median = [](std::vector<double> v) {
+        std::sort(v.begin(), v.end());
+        return v.empty() ? 0.0 : v[v.size() / 2];
+      };
+      if (tr.size() == 15 && rs.size() == 30) {
+        medT = median(tr);
+        medR = median(rs);
+        medTs = median(trStep);
+        medRs = median(rsStep);
         measured = true;
       }
       const bool ok = measured && medT <= 1.10 * medR;
       TK_CHECK(ok);
-      tk::result("RI-COL-06", ok, "cout a 1440 x 900, meme execution : image de transition %.2f ms (mediane de %d), image de redimensionnement %.2f ms (mediane de 9) ; rapport %.2f (1,10 au plus)", medT,
-                 static_cast<int>(tr.size()), medR, medR > 0.0 ? medT / medR : 0.0);
+      tk::result("RI-COL-06", ok, "cout a 1440 x 900, mesures alternees dans la meme execution : image de transition %.2f ms (mediane de %d, dont disposition %.2f ms), image de redimensionnement %.2f ms "
+                                  "(mediane de %d, dont disposition %.2f ms) ; rapport %.2f (1,10 au plus)",
+                 medT, static_cast<int>(nT), medTs, medR, static_cast<int>(nR), medRs, medR > 0.0 ? medT / medR : 0.0);
     } else {
       tk::result("RI-COL-06", false, "aucune colonne qui defile et y gagne : cout non mesure");
     }

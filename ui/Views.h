@@ -75,6 +75,8 @@ struct SoundProbe {
   // R2-I (INC-13) : colonne active (contour : survol ou focus clavier) et transition des largeurs
   virtual int soundActive() const = 0;
   virtual bool soundTransition() const = 0;
+  // horloge de la transition en ms, injectable pour les tests (vide : compteur haute résolution du système)
+  virtual void setSoundClock(std::function<double()> clock) = 0;
   virtual juce::Component* soundColumn(int k) = 0;    // colonne k de l'onglet courant
   virtual juce::Component* soundSelector() = 0;       // sélecteur SOLO
   virtual juce::String soundFlowText() const = 0;     // texte du flux de signal affiché dans PROCESS (WS-S03)

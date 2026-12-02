@@ -508,6 +508,8 @@ class SoundDesignView : public SpaceView, public SoundProbe {
   bool soundPending() const override { return tr_.on || pendingActive_ >= 0 || widthsDirty_; }
   int soundActive() const override { return active_[tab_]; }
   bool soundTransition() const override { return tr_.on; }
+  void setSoundClock(std::function<double()> clock) override { clock_ = std::move(clock); }
+  double nowMs() const { return clock_ ? clock_() : juce::Time::getMillisecondCounterHiRes(); }
   juce::Component* soundColumn(int k) override { return col(tab_, k); }
   juce::Component* soundSelector() override { return &solo_; }
   juce::String soundFlowText() const override { return flowText_; }
@@ -518,6 +520,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
   }
   static constexpr int kThreeMinW = 1080;   // largeur logique de la vue : trois colonnes au-dessus, un moteur à la fois en dessous
   static constexpr int kTransitionMs = 120;  // R2-I (INC-13) : durée du passage d'une répartition à l'autre (animation courte)
+  static constexpr int kTransitionDeadlineMs = 160;  // RI-COL-05 : largeurs finales au plus tard 160 ms après le départ
   juce::Point<int> minimumSize() const override { return {640, 300}; }  // 300 : 960 x 640 au zoom de 150 % avec la bande basse de l'Inspector (E-02c)
 
   // ---- R2-I (INC-13, décision du propriétaire du 2026-12-01). La colonne survolée, ou celle qui reçoit le focus
@@ -603,7 +606,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     tr_.on = true;
     tr_.from = from;
     tr_.to = to;
-    tr_.t0 = tr_.last = juce::Time::getMillisecondCounterHiRes();
+    tr_.t0 = tr_.last = nowMs();
     anim_.startTimerHz(60);
   }
   void stopTransition() {
@@ -613,14 +616,21 @@ class SoundDesignView : public SpaceView, public SoundProbe {
   // une image de la transition ; suspendue pendant un geste (les colonnes ne bougent pas sous la main)
   void stepTransition() {
     if (!tr_.on) return;
-    const double now = juce::Time::getMillisecondCounterHiRes();
+    const double now = nowMs();
     if (gestureOpen()) {
       tr_.t0 += now - tr_.last;
       tr_.last = now;
       return;
     }
+    const double gap = now - tr_.last;  // intervalle depuis l'image précédente (depuis le départ pour la première)
     tr_.last = now;
-    const double p = juce::jlimit(0.0, 1.0, (now - tr_.t0) / static_cast<double>(kTransitionMs));
+    const double el = now - tr_.t0;
+    // Échéance (RI-COL-05) : largeurs finales au plus tard kTransitionDeadlineMs après le départ, même sur une machine
+    // lente. Si l'image suivante (attendue dans `gap`) et son application (au plus `gap`) dépasseraient l'échéance, cette
+    // image est la dernière : la transition se termine un peu plus tôt au lieu de se terminer en retard. À la cadence
+    // normale (60 images par seconde) la règle ne joue pas avant la fin nominale.
+    const bool lastFrame = el >= static_cast<double>(kTransitionMs) || el + 2.0 * gap > static_cast<double>(kTransitionDeadlineMs);
+    const double p = lastFrame ? 1.0 : juce::jlimit(0.0, 1.0, el / static_cast<double>(kTransitionMs));
     const double e = 1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p);  // départ franc, arrivée douce
     std::array<int, 3> w{};
     w[0] = tr_.from[0] + juce::roundToInt(static_cast<double>(tr_.to[0] - tr_.from[0]) * e);
@@ -967,6 +977,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     std::array<int, 3> from{}, to{};
     double t0 = 0.0, last = 0.0;  // début (décalé pendant un geste) et dernière image, en ms
   } tr_;
+  std::function<double()> clock_;  // horloge de la transition (tests : horloge injectée) ; vide : compteur du système
   struct Anim : juce::Timer {  // images de la transition entre deux rafraîchissements de l'éditeur
     SoundDesignView* v = nullptr;
     void timerCallback() override {

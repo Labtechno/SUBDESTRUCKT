@@ -1,13 +1,15 @@
 # ARCH-UI-04-R2-I — Compte rendu d'exécution (avant l'essai en main)
 
-État au 2026-12-02. Le code des sept points du lot est écrit et la recette automatique est passée sous Linux. Il reste
-trois choses avant de proposer la clôture : la recette sous macOS par la CI (barrière, captures, campagne GC-01 à cinq
-alternances), puis **l'essai en main du propriétaire dans Reason**, qui est la condition de clôture (RI-G05). **Le lot
-n'est pas clos.** Les rendus nouveaux restent « proposés » jusqu'à la validation du propriétaire.
+État au 2026-12-02, 2 h 35. Le code des sept points du lot est écrit. **Le premier envoi (`d8ad83b`) a été refusé par
+la barrière sous macOS** : 24 lignes RI-* sur 26 sont PASS, RI-COL-05 et RI-COL-06 (durée et coût de la transition des
+colonnes) sont FAIL (§9). Un second envoi corrige la mesure de ces deux critères et donne à la transition une échéance
+garantie ; il doit repasser la CI macOS. Restent ensuite la lecture de la campagne GC-01 sur le code final, puis
+**l'essai en main du propriétaire dans Reason**, qui est la condition de clôture (RI-G05). **Le lot n'est pas clos.** Les
+rendus nouveaux restent « proposés » jusqu'à la validation du propriétaire.
 
 Périmètre, critères et protocoles : [`README.md`](README.md) (enregistrés avant mesure). Code de départ : `04b5123`.
-Les résultats macOS seront ajoutés à ce compte rendu après le run de la CI ; les chiffres ci-dessous sont ceux de Linux
-(machine de développement, polices Liberation Sans et DejaVu Sans Mono ; macOS utilise Lucida Grande et Menlo).
+Les chiffres du §3 sont ceux de Linux (machine de développement, polices Liberation Sans et DejaVu Sans Mono ; macOS
+utilise Lucida Grande et Menlo) ; ceux de macOS sont au §9.
 
 ## 1. Ce qui change à l'écran
 
@@ -99,8 +101,8 @@ Exécution finale du 2026-12-02 sur le binaire reconstruit après la dernière m
 | RI-COL-02 | PASS | (a) 72 survols d'une colonne entièrement visible : rien ne bouge ; (b) 26 colonnes qui défilent et y gagnent : servies aux largeurs NEED-T ; (c) 10 colonnes qui défilent sans gain : rien ne bouge |
 | RI-COL-03 | PASS | 9 288 cas : parts égales 5 254, partage 2 : 1 : 1 1 448, dispositions comparées 1 354 (2 px au plus) |
 | RI-COL-04 | PASS | Glisser au-dessus d'une colonne qui défile : rien ne change ; transition suspendue pendant un geste, reprise ensuite |
-| RI-COL-05 | PASS | 26 transitions, largeurs finales en 128 ms au plus (160 ms attendus) |
-| RI-COL-06 | PASS | Image de transition 17,4 ms, image de redimensionnement 27,5 ms : rapport 0,63 (1,10 au plus) |
+| RI-COL-05 | PASS (protocole corrigé, §9) | 26 transitions, largeurs finales en 123 ms au plus (160 ms, sans marge) ; règle à l'horloge injectée conforme aux trois cadences ; constats : `Thread::sleep(8)` dure 8,2 ms sous Linux, plus long rafraîchissement 1,2 ms |
+| RI-COL-06 | PASS (protocole corrigé, §9) | Mesures alternées : image de transition 16,9 ms (dont disposition 0,3 ms), image de redimensionnement 32,6 ms (dont disposition 10,7 ms) : rapport 0,52 (1,10 au plus) |
 | RI-COL-07 | PASS | SD-LAY, SD-SHARE, SD-PT02-INV, WS-S05, WS-S07, WS-S08, SD-SOLO-NAV, SD-RESIZE, SD-TYPE-GEST (non modifiés) |
 | RI-COL-08 | PASS | Souris immobile : 4 941 216 positions simulées sur les panneaux réels, dont 505 967 où la colonne servie change ; **aucune oscillation** ; constats : aucun second changement à la suite du premier ; aucune colonne plus étroite servie que non servie |
 
@@ -200,9 +202,9 @@ défaut.
 | ID | État | Preuve |
 |---|---|---|
 | RI-G01 | Conforme | `git diff d2d08ac -- source/` vide ; `plugin/` identique à `04b5123` ; tests du registre PASS |
-| RI-G02 | Linux : conforme pour la portée `wrapper` (285 résultats attendus produits une fois, seul FAIL : AUT-02 connu) ; portée `core` : voir D-7. **macOS : à lire** | `tools/check_results.sh` ; CI |
+| RI-G02 | Linux : conforme pour la portée `wrapper` (285 résultats attendus produits une fois, seul FAIL : AUT-02 connu) ; portée `core` : voir D-7. **macOS : REFUS au premier envoi** (`d8ad83b`, RI-COL-05 et RI-COL-06, §9) ; second envoi à lire | `tools/check_results.sh` ; CI |
 | RI-G03 | Conforme | clang 18.1.3, `-fsyntax-only`, 19 fichiers `.cpp` modifiés ou ajoutés (les en-têtes modifiés sont inclus par eux) : 0 erreur ; 17 avertissements, tous l'obsolescence connue de `createEditorIfNeeded` |
-| RI-G04 | **À faire** | Campagne GC-01 à cinq alternances du run macOS |
+| RI-G04 | Lue sur le premier envoi : aucun dépassement reproductible (§9). **À relire sur le code final** | Campagne GC-01 à cinq alternances (`gc01-campagne.txt`) |
 | RI-G05 | **À faire** | Essai en main du propriétaire (fiche E-01 à E-08 du README) |
 
 Inventaire INV-01 (tout identifiant de résultat des sources figure dans `tests/expected_results.txt`) : contrôlé en
@@ -210,8 +212,64 @@ local, aucun manquant.
 
 ## 8. Suite
 
-1. Run macOS de la CI sur le commit de ce compte rendu : barrière, captures de production, campagne GC-01 à cinq
-   alternances ; lecture de `gc01-campagne.txt` ; résultats ajoutés ici.
+1. Run macOS de la CI sur le second envoi : barrière, campagne GC-01 à cinq alternances sur le code final ; lecture de
+   `gc01-campagne.txt` ; résultats ajoutés ici.
 2. Build local sur le Mac du propriétaire, puis essai en main dans Reason avec la fiche E-01 à E-08.
 3. Clôture proposée seulement après sa décision ; les réserves qu'il formulerait sont reprises dans le lot ou reportées
    à l'étape suivante du plan, à son choix.
+
+## 9. Recette macOS du premier envoi (`d8ad83b`) et corrections
+
+Trois exécutions de la CI sur `d8ad83b` (VM GitHub macOS 15, arm64 : comparatif, non certifiant) :
+
+| Exécution | Résultat |
+|---|---|
+| ARCH-G4, run 222 | Compilation, tests du moteur (184 critères, 9 FAIL connus), RealtimeSanitizer, INV-01 : conformes. Suite du wrapper : 285 critères, 3 FAIL : AUT-02 (connu), **RI-COL-05**, **RI-COL-06**. **Barrière : REFUS** ; paquets et pluginval non exécutés (étapes sautées après le refus) |
+| Preuves, run 99 | Suite du wrapper : 285 critères, 2 FAIL : AUT-02 (connu), **RI-COL-05** ; RI-COL-06 PASS. **Barrière : REFUS**. Campagne GC-01 à cinq alternances et captures versées |
+| Laboratoire, run 82 | Succès : auto-tests, non-régression et VIS-01 inchangés (cohérent avec les planches identiques octet par octet sous Linux) |
+
+Les 24 autres lignes RI-* sont PASS sous macOS, avec ces valeurs propres à la plate-forme : RI-TIP-03, l'ancien calcul
+coupait 282 bulles sur 356 (le défaut vu par le propriétaire était donc général) ; RI-TIP-02, plus grande bulle
+369 × 87 px ; RI-NET-02, toutes les liaisons étiquetées à 1440 × 900 et 1920 × 1200, aucune à 960 × 640 ; RI-COL-02,
+76 survols (a), 26 (b), 6 (c) ; RI-COL-08, aucune oscillation ; RI-INSP-05, rendu Inspector fermé / ouvert :
+PERFORMANCE 11,4 / 11,9 ms, SOUND DESIGN 12,5 / 13,6 ms, ENGINEERING 6,4 / 5,5 ms.
+
+**RI-COL-06 (coût d'une image de transition) : erreur de méthode.** Run 222 : 37,8 ms contre 29,9 ms, rapport 1,27,
+FAIL. Run 99, même code : 32,8 ms contre 41,3 ms, rapport 0,79, PASS. Le verdict change d'une exécution à l'autre parce
+que les deux séries étaient mesurées l'une après l'autre : sur ces machines le coût d'une même image varie de plus de
+30 % d'une minute à l'autre. La mesure dépendait aussi d'un sommeil de 40 ms dont la durée réelle a laissé la transition
+se terminer avant la mesure quatre fois sur neuf. Correction (README, précisions de 2 h 21) : mesures alternées, milieu
+de transition fixé par l'horloge injectée, un rendu avant chaque mesure, 15 et 30 mesures. Seuil inchangé.
+
+**RI-COL-05 (largeurs finales en 160 ms au plus) : FAIL aux deux exécutions** (7 transitions sur 26 au-delà de 172 ms,
+200 ms au plus ; puis 4 sur 26, 198 ms au plus). Deux causes possibles, non départagées par ce premier run : la durée
+réelle du sommeil de 8 ms de la boucle d'observation, et la durée d'un rafraîchissement de l'éditeur sur une machine
+lente, qui peut retarder la dernière image. Les deux sont traitées, sans toucher au critère :
+
+- l'observation se fait par attente active de 2 ms et le test échoue dès 160 ms (la marge de 12 ms est supprimée) ; la
+  boucle d'origine et la durée réelle du sommeil sont rapportées comme constats, pour départager les causes au
+  prochain run ;
+- **le produit porte désormais une échéance** : si l'image suivante ne pouvait pas être appliquée avant 160 ms, l'image
+  en cours est la dernière. Sur une machine lente la transition finit un peu plus tôt, jamais en retard ; à 60 images
+  par seconde rien ne change (120 ms). Règle jugée à l'horloge injectée, à trois cadences.
+
+**Campagne GC-01 du run 99 (cinq alternances, `d8ad83b`), lue.** Aucun dépassement reproductible dans aucun groupe,
+comme à la clôture de R2-G (run 97). GS-01 : 42 séries, 26 dans le seuil, 16 non concluantes (18 au run 97). GS-03
+(zones invalidées au repos) PASS. Réserves connues relevées, non requalifiées : ENG-2 à 100 % (rapport médian 1,74 ;
+1,84 au run 97), GS-06 à 1080 × 700 (1,22 ; 1,35), GS-05 surcoût mémoire de l'éditeur (1,22 ; 1,27). Une série passe de
+« dans le seuil » à « non concluante » : SD-0 à 100 % (rapport médian 1,13 contre 1,22 au run 97 ; une exécution
+isolée à 52,8 ms disperse la série). Cette campagne porte sur le premier envoi : elle est à refaire sur le code final.
+
+**Captures macOS « après »** : `../B2-PRODUCTION-INTEGRATION/PB/runs/macos/run99-d8ad83b/` (fichiers `r2i-*.png`) et
+`../B2-PRODUCTION-INTEGRATION/CAPTURES/macos/run99-d8ad83b/` (captures de production). Le second envoi ne change aucun
+rendu (durée de la transition et outillage de test seulement).
+
+Déclarations ajoutées :
+
+- **D-11.** RI-COL-06 : séries non alternées et milieu de transition par sommeil (erreur de méthode, ci-dessus).
+- **D-12.** RI-COL-05 : boucle d'observation dépendante de la précision des temporisations du système ; borne de 160 ms
+  qui ne tenait qu'à la cadence des images. Corrigé dans le test et dans le produit.
+- **D-13.** Deux heures de précisions du README avaient encore été notées de mémoire (« 2 h 40 », « 2 h 30 ») ; elles ont
+  été corrigées à l'horloge réelle (2 h 21 et 2 h 26) avant l'envoi.
+- **D-14.** Le compte rendu du premier envoi annonçait RI-COL-05 et RI-COL-06 PASS : c'était vrai sous Linux seulement.
+  Les essais locaux (polices larges compris) n'avaient pas reproduit les conditions de temps de la VM macOS.

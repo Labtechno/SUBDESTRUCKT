@@ -226,6 +226,44 @@ Précisions du 2026-12-02 (1 h 40), après la première exécution des tests du 
 |---|---|---|
 | RI-COL-08 | Souris immobile : quand la colonne servie change, les bornes des colonnes se déplacent et JUCE renvoie un événement de survol à la position inchangée de la souris ; la colonne sous la souris peut donc changer sans que la main bouge. Pour toute colonne servie de départ et toute position de la souris (pas de 2 px), la suite des changements de colonne servie s'arrête sans jamais revenir à une colonne déjà quittée (aucune oscillation). Constats : nombre de positions où un second changement suit le premier ; nombre de cas où une colonne est plus étroite servie que non servie | AUTO, règle de production appliquée aux panneaux réels, mêmes cas que RI-COL-03 |
 
+Précisions du 2026-12-02 (2 h 21), après le premier envoi du code (`d8ad83b`) et ses deux exécutions macOS, enregistrées
+avant toute nouvelle mesure. Aucun critère ni aucun seuil n'est changé.
+
+Résultats macOS de `d8ad83b` : 24 lignes RI-* sur 26 sont PASS. **RI-COL-05 est FAIL aux deux exécutions** (CI ARCH-G4
+run 222 : 7 transitions sur 26 observées au-delà de 172 ms, 200 ms au plus ; preuves run 99 : 4 sur 26, 198 ms au plus).
+**RI-COL-06 est FAIL à l'une (rapport 1,27 : 37,8 ms contre 29,9 ms) et PASS à l'autre (0,79 : 32,8 ms contre 41,3 ms)**,
+sur le même code. La barrière est donc refusée pour ce commit.
+
+- **RI-COL-06 : erreur de méthode déclarée.** Les deux séries étaient mesurées l'une après l'autre (neuf images de
+  transition, puis neuf images de redimensionnement). Sur les machines virtuelles macOS, le coût d'une même image varie
+  de plus de 30 % d'une minute à l'autre : le rapport de deux séries successives mesure la dérive de la machine autant
+  que le code (c'est la raison pour laquelle GC-01 alterne référence et courant). De plus le milieu de transition était
+  obtenu par un sommeil de 40 ms, dont la durée réelle a laissé la transition se terminer avant la mesure quatre fois
+  sur neuf au run 222. Protocole corrigé : mesures **alternées** (une image de transition, puis deux images de
+  redimensionnement, quinze fois) ; milieu de transition fixé par l'horloge de la transition, injectée par le test
+  (40 ms sur 120) ; un rendu avant chaque mesure, pour que chaque image mesurée parte d'un état déjà rendu ; médianes de
+  15 et de 30 mesures. Seuil inchangé : 1,10.
+- **RI-COL-05 : observation corrigée, critère appliqué sans marge.** La boucle d'observation dormait 8 ms entre deux
+  rafraîchissements. Hypothèse, à vérifier par les constats ci-dessous : sur ces machines la durée réelle de ce sommeil
+  est très supérieure à 8 ms, et c'est elle, non le produit, qui retarde l'observation. La boucle attend désormais
+  2 ms par attente active (sans temporisation du système) et le test échoue dès 160 ms (la marge de 12 ms disparaît).
+  Ajouts : (1) jugé, la règle de la transition à l'horloge injectée : démarrée à l'événement, en cours à 60 ms avec des
+  largeurs intermédiaires de somme constante, encore en cours à 119 ms, largeurs finales à 120 ms ; (2) constats : durée
+  la plus longue obtenue avec la boucle d'origine (sommeil de 8 ms) sur huit transitions, durée réelle médiane et
+  maximale de ce sommeil, plus long rafraîchissement pendant une transition, plus long intervalle entre deux
+  observations. **Si l'attente active montre encore un dépassement de 160 ms, RI-COL-05 reste FAIL et c'est le produit
+  qui sera corrigé.**
+- **Code de production touché pour ces mesures** : l'horloge de la transition devient injectable
+  (`SoundProbe::setSoundClock`), comme celle du maintien de crête. Sans injection, le comportement est inchangé.
+- **Échéance ajoutée au produit (2 h 26, avant mesure).** La borne de 160 ms de RI-COL-05 ne dépendait que de la cadence
+  des images : sur une machine où chaque rafraîchissement de l'éditeur est long, la dernière image pouvait arriver
+  après 160 ms. La transition porte désormais sa propre échéance : si l'image suivante, attendue après le même
+  intervalle que la précédente, ne pouvait pas être appliquée avant 160 ms, l'image en cours est la dernière. Sur une
+  machine lente la transition se termine donc un peu plus tôt, jamais en retard ; à la cadence normale (60 images par
+  seconde) rien ne change et la durée reste de 120 ms. Règle jugée par RI-COL-05 à l'horloge injectée, à trois
+  cadences : une image toutes les 10 ms (en cours jusqu'à 119 ms, largeurs finales à 120 ms) ; une image toutes les
+  50 ms (largeurs finales à 100 ms) ; première image 70 ms après le départ (largeurs finales aussitôt).
+
 Clauses de SD-FOCUS remplacées par la décision INC-13 (l'identifiant est conservé dans l'inventaire) :
 
 | Clause d'origine (D-04) | Clause de remplacement |
