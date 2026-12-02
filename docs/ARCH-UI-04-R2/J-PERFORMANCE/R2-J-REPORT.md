@@ -118,6 +118,10 @@ questions posées sont restées sans réponse et seront reposées à l'ouverture
 signalées : l'interface ne lit pas aujourd'hui les formes d'onde de la banque (un accès en lecture toucherait `plugin/`,
 sous verrou) ; le moteur ne publie pas le signal FM seul.
 
+Écran FM, décisions du même matin (détail au README) : la piste « orbite FM » est refusée (« gadget ») ; le style retenu
+pour la maquette du lot suivant est celui de l'image de référence du propriétaire, une onde de repère nette et le son FM
+en nuage de traces superposées ; la source du nuage (calculée ou mesurée) sera décidée sur maquette.
+
 ## 7. Suite
 
 1. Envoi, recette macOS (CI), lecture de la campagne GC-01.
