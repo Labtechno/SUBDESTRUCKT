@@ -48,6 +48,7 @@ les lots de développement R2-B à R2-H, puis ARCH-UI-05 (Core 3D) et ARCH-UI-06
 | 23 | [H-VALIDATION/](H-VALIDATION/README.md) | R2-H : validation ; recette physique du 2026-12-01 ([bilan](H-VALIDATION/R2-H-BILAN-RECETTE-2026-12-01.md), [clôture](H-VALIDATION/R2-H-CLOSURE-REPORT.md)) |
 | 24 | [I-CORRECTIONS/](I-CORRECTIONS/README.md) | R2-I : corrections immédiates de l'interface issues de la recette (étape 1 du plan d'action) |
 | 25 | [J-PERFORMANCE/](J-PERFORMANCE/README.md) | R2-J : nouvelle PERFORMANCE (étape 2 du plan d'action) ; [compte rendu](J-PERFORMANCE/R2-J-REPORT.md) |
+| 26 | [K-PERFORMANCE-2/](K-PERFORMANCE-2/README.md) | R2-K : PERFORMANCE, deuxième passe (Core réduit, boutons Micro, réglages ajoutés, prisme, écran X-Y, écran FM) ; maquettes de disposition |
 
 ## Conventions
 
