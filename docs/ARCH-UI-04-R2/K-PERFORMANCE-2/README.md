@@ -509,6 +509,22 @@ coupée, 0 repeint sur 40 ; sans note : éteint, 0 repeint sur 60 ; espace quitt
 couleur de la zone FM, repère en blanc (l'image d'oscilloscope du propriétaire avait un repère vert et un nuage jaune) ;
 prélèvement avant l'enveloppe et les filtres.
 
+## K-6 : figure croisée (ouverte le 2026-12-02 à 13 h 51)
+
+**Deux clauses de RK-CORE-01 remplacées avant toute mesure, sur décision du propriétaire.**
+
+1. Source : réponse « Mesuré par le moteur » à la question sur la source de l'onde FM, dont le texte nommait aussi la
+   figure croisée. La figure est donc tracée avec les signaux mesurés de la mission M-K5 (WT à l'horizontale, FM à la
+   verticale), et non calculée d'après les réglages. La clause « la mention calculé est affichée » devient « la mention
+   measured est affichée ».
+2. Courbe « sans échange » : question posée, « La courbe pointillée « sans échange » ne peut pas être mesurée. Que
+   fait-on ? », options « Pas de pointillé (Recommandé) », « Pointillé calculé », « Figure au moment du réglage ».
+   Réponse cochée : **« Pas de pointillé »**. La clause « la courbe sans échange est tracée » devient « aucune courbe sans
+   échange ».
+
+Ces remplacements suivent des décisions du propriétaire ; ils ne rendent pas le critère plus facile : la figure doit
+maintenant être prouvée faite des signaux mesurés.
+
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
 Généraux : **RK-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` identique à `04b5123`, registre des 703
@@ -527,7 +543,7 @@ reproductible nouveau par rapport au run 102 ; **RK-G05** essai en main du propr
 | RK-XY-01 | Écran X-Y : le réticule se glisse (clauses de RJ-XY-01 reprises : un geste hôte par paramètre, Maj fin, double-clic, aucun geste laissé ouvert) ; le point est la position Effective publiée ; la trace ne contient que des positions réellement lues ; la grille a ~~nx + 1 et ny + 1~~ **nx et ny** lignes pour une banque nx × ny (prémisse corrigée, voir K-3) ; aucun repeint quand rien ne bouge ; trace arrêtée en REACTIVE OFF | AUTO |
 | RK-PRISM-01 | Prisme : sur une forme exacte de la banque, l'amplitude affichée des harmoniques 1 à N est celle de `specMag` à 1 % près, et la somme vue de face reproduit la forme stockée ; la rotation se fait à la souris sans aucun geste de paramètre ; double-clic : retour de face ; repeint seulement si la banque, la position ou l'angle change | AUTO |
 | RK-FM-01 | Écran de l'onde FM : repère net et nuage ; la mention « calculé » (ou « mesuré ») correspond à la source réelle ; pivot à la souris sans geste de paramètre ; tambour : une trace met 2 s (± 10 %) pour s'effacer, mesuré avec une horloge injectée ; tambour arrêté en REACTIVE OFF | AUTO |
-| RK-CORE-01 | Figure croisée : glisser à l'horizontale règle `cross.fwd`, à la verticale `cross.rev`, un geste hôte chacun ; les trois boutons pilotent `cross.fwd`, `cross.rev`, `cross.master` ; la courbe « sans échange » est tracée ; la mention « calculé » est affichée ; plus aucun anneau décoratif | AUTO |
+| RK-CORE-01 | Figure croisée : glisser à l'horizontale règle `cross.fwd`, à la verticale `cross.rev`, un geste hôte chacun ; les trois boutons pilotent `cross.fwd`, `cross.rev`, `cross.master` ; ~~la courbe « sans échange » est tracée ; la mention « calculé » est affichée~~ **la figure est faite des signaux mesurés (WT à l'horizontale, FM à la verticale) et la mention « measured » est affichée ; aucune courbe « sans échange »** (clauses remplacées le 2026-12-02, voir K-6) ; plus aucun anneau décoratif | AUTO |
 | RK-COST-01 | Aucun des nouveaux écrans ne repeint périodiquement quand le son et les réglages sont immobiles (hors tambour, qui tourne en REACTIVE) ; le coût de chaque écran est mesuré et publié dans le compte rendu | AUTO et mesure |
 
 Clauses d'anciens critères remplacées par les décisions du propriétaire (CORE-01 à CORE-10, PT-01, LAY-GEOM, RJ-LAY-*,
