@@ -118,6 +118,12 @@ questions posées sont restées sans réponse et seront reposées à l'ouverture
 signalées : l'interface ne lit pas aujourd'hui les formes d'onde de la banque (un accès en lecture toucherait `plugin/`,
 sous verrou) ; le moteur ne publie pas le signal FM seul.
 
+**Correction du 2026-12-02, 9 h 48 (erreur de ma part, déclarée).** La première contrainte est fausse. Vérifié dans le
+code : l'interface lit déjà la banque active (`resolveBank(proc.currentBank())`, déjà utilisé par l'afficheur XY) ; la
+banque donne ses formes (`sample`, `raw`) et le spectre de chaque forme (`specMag`, 1 024 harmoniques, préparé hors temps
+réel). Un écran de la wavetable ne demande donc **aucune** ouverture de `plugin/` ni de `source/`. Le propriétaire en a
+été informé vers 9 h 41. Ce qui reste vrai : l'effet de WT Z est calculé par le moteur et n'est pas dans la banque.
+
 Écran FM, décisions du même matin (détail au README) : la piste « orbite FM » est refusée (« gadget ») ; le style retenu
 pour la maquette du lot suivant est celui de l'image de référence du propriétaire, une onde de repère nette et le son FM
 en nuage de traces superposées ; la source du nuage (calculée ou mesurée) sera décidée sur maquette.
