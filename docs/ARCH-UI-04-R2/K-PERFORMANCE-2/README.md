@@ -34,7 +34,9 @@ Aucun code n'étant écrit, l'ordre « mesure avant le code » reste tenu.
 | Date | Maquette | Réponse du propriétaire |
 |---|---|---|
 | 2026-12-02, vers 10 h 27 | [n° 1](maquettes/maquette-1-1440x900.png) : prisme et écran FM en grand (464 × 382), Core 370 px, MONITOR sous le Core, 32 réglages | **« Oui, avec des retouches »** : « Pas besoin que l'onde soit si grande, je propose de diminuer de moitié. Le réseau peut rester petit comme sur la maquette, ce qui nous donne de la place pour d'autres contrôles. » Cases cochées ensuite : prisme **« Moitié aussi (Recommandé) »** ; réglages à ajouter : **accord des opérateurs FM, enveloppe complète, LFO complets** |
-| 2026-12-02, vers 10 h 33 | [n° 2](maquettes/maquette-2-1440x900.png) : écrans à mi-hauteur, troisième rangée (LFO 1 à 4 complets à gauche, opérateurs FM 1 à 4 à droite), enveloppe complète dans le bandeau, 52 réglages et 3 emplacements libres | **« Encore des retouches »** : en attente de ses indications |
+| 2026-12-02, vers 10 h 33 | [n° 2](maquettes/maquette-2-1440x900.png) : écrans à mi-hauteur, troisième rangée (LFO 1 à 4 complets à gauche, opérateurs FM 1 à 4 à droite), enveloppe complète dans le bandeau, 52 réglages et 3 emplacements libres | **« Encore des retouches »** : « monitor est trop grand, je pense qu'on peut diminuer la hauteur de 1/3 » |
+| 2026-12-02, vers 10 h 35 | [n° 3](maquettes/maquette-3-1440x900.png) : MONITOR de 212 à 141 px de haut ; bande libérée de 448 × 63 px, trop basse pour une rangée de boutons Micro (112 px avec le cadre). Trois usages proposés | **« Types de filtre (Recommandé) »** : trois sélecteurs à plat (type des filtres WT, FM, global) |
+| 2026-12-02, vers 10 h 36 | [n° 4](maquettes/maquette-4-1440x900.png) : les trois sélecteurs de type de filtre sous le MONITOR (`flt.wt.type`, `flt.fm.type`, `flt.gl.type`) | en attente |
 
 Choix faits par moi dans la maquette n° 2 et signalés au propriétaire, **non confirmés** : accord fin de chaque opérateur
 ajouté à côté du rapport ; bouton CHAR (`fm.char_master`) dans la plaque du réseau ; forme de LFO en sélecteur (paramètre
