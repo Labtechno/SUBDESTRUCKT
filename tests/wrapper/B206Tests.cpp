@@ -287,7 +287,12 @@ void testB206Telemetry() {
     };
     auto checkLive = [&](Phase& ph) {
       const float pk = std::max(t.peakL.load(), t.peakR.load());
-      ph.bar = m.peakDisplay().data().value == displayDbfs(toDb(pk)) && m.peakDisplay().data().unavailable.isEmpty() && m.peakDisplay().data().measure;
+      // R2-I (INC-10, clause remplacée) : la barre affiche la valeur tenue du moment, jamais inférieure à la crête du
+      // dernier bloc et égale à celle-ci après remise à zéro (auparavant : égale à la crête du dernier bloc)
+      const float held = m.context().peakHold.value();
+      const bool heldShown = m.peakDisplay().data().value == displayDbfs(held) && held >= toDb(pk) - 1.0e-3f;
+      m.resetPeakHold();
+      ph.bar = heldShown && m.peakDisplay().data().value == displayDbfs(toDb(pk)) && m.peakDisplay().data().unavailable.isEmpty() && m.peakDisplay().data().measure;
       auto* h = fx->hud(sbd::r2::HudVariant::Meter, "PEAK");
       ph.peak = h != nullptr && h->data().unavailable.isEmpty() && approx(h->data().peakL, toDb(t.peakL.load())) && approx(h->data().peakR, toDb(t.peakR.load()));
       if (auto* sv = fx->scope()) {
@@ -541,17 +546,26 @@ void testB206Telemetry() {
     };
     auto* pkHud = fx->hud(sbd::r2::HudVariant::Meter, "PEAK");
     const auto barRed = [&] { return m.peakDisplay().data().alert; };  // C-04 : afficheur HUD compact (rouge = alert)
+    m.resetPeakHold();  // R2-I (INC-10) : aucune crête tenue des phases précédentes
     setPeak(0.5f, 3);  // −6 dBFS, ELP 3
     // C-04 : le compteur ELP est dans l'infobulle de la crête et précède le message d'état de la barre
     const bool below = !barRed() && m.peakDisplay().getTooltip().contains("ELP 3") && m.statusLabel().getText().startsWith("ELP 3") && pkHud != nullptr && !pkHud->data().alert;
     setPeak(1.5f, 3);  // +3,5 dBFS
     const bool above = barRed() && pkHud != nullptr && pkHud->data().alert;
     setPeak(0.1f, 3);  // −20 dBFS, maintien de la crête précédente (1,5 s)
-    const bool hold = pkHud != nullptr && approx(pkHud->data().peakL, toDb(0.1f)) && pkHud->data().holdL >= toDb(1.5f) - 0.05f && !barRed();
-    const bool pOk = below && above && hold;
+    // R2-I (INC-10, clause remplacée, docs/ARCH-UI-04-R2/I-CORRECTIONS/README.md) : la barre du haut tient elle aussi
+    // +3,5 dBFS en rouge (auparavant : lecture du dernier bloc, « barre non rouge ») ; après remise à zéro du maintien,
+    // elle revient à la crête courante, non rouge
+    const bool hold = pkHud != nullptr && approx(pkHud->data().peakL, toDb(0.1f)) && pkHud->data().holdL >= toDb(1.5f) - 0.05f && barRed() &&
+                      m.peakDisplay().data().value == displayDbfs(toDb(1.5f));
+    m.resetPeakHold();
+    setPeak(0.1f, 3);
+    const bool back = !barRed() && m.peakDisplay().data().value == displayDbfs(toDb(0.1f)) && pkHud != nullptr && !pkHud->data().alert;
+    const bool pOk = below && above && hold && back;
     TK_CHECK(pOk);
-    tk::result("TEL-PEAK", pOk, "crete -6 dBFS avec ELP 3 : barre et PEAK non rouges %d ; +3.5 dBFS : rouges %d ; maintien interface (crete -20, maintien +3.5) et barre non rouge %d",
-               below, above, hold);
+    tk::result("TEL-PEAK", pOk, "crete -6 dBFS avec ELP 3 : barre et PEAK non rouges %d ; +3.5 dBFS : rouges %d ; maintien interface (crete -20, maintien +3.5), barre tenue en rouge %d ; apres remise a "
+                                "zero, barre a la crete courante, non rouge %d",
+               below, above, hold, back);
   }
 
   // ================================================================ TEL-CD

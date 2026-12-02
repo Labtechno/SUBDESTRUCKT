@@ -32,6 +32,7 @@
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/TelemetryWatch.h"
+#include "ui/PeakHold.h"
 #include "ui/r2/R2Hud.h"
 #include "ui/r2/R2Painters.h"
 
@@ -65,6 +66,13 @@ struct UiContext {
   // l'éditeur, comme le zoom et l'espace : jamais dans le preset ni dans le projet ; un éditeur neuf ouvre NEURAL.
   std::array<int, 3> netView{};
   std::array<NetPaintStats, 3> netPaint{};  // R2-F : coût de dessin des vues NEURAL (DIAGNOSTICS)
+  // R2-I (INC-10) : crête tenue, mise à jour une fois par rafraîchissement de l'éditeur ; lue par toutes les lectures
+  // chiffrées de la crête ; remise à zéro par un clic sur une lecture (resetPeakHold)
+  PeakHold peakHold;
+  std::function<void()> resetPeakHold;
+  // R2-I (INC-01) : demande explicite de l'Inspector (« Inspect / modulate », destination d'une ligne de la matrice) :
+  // sélectionne le paramètre et ouvre l'Inspector, fermé par défaut. select seul ne l'ouvre jamais.
+  SelectFn reveal;
 };
 
 // ---------------------------------------------------------------- utilitaires du registre

@@ -50,7 +50,9 @@ struct Data {
   float crossDepth = 0.0f;           // T-13 max |profondeur effective| des routes CROSS présentes / étendue du paramètre
   bool fmFade = false, crossFade = false;  // T-15 : une route du réseau en fondu (gain de transition publié < 1)
   std::optional<float> balanceEff, crossAmountEff, outGainEff;  // T-11 Effective normalisée (destination publiée modulée)
-  float peakDb = -120.0f;            // T-17 crête du dernier bloc, sortie finale (dBFS)
+  float peakDb = -120.0f;            // T-17 crête du dernier bloc, sortie finale (dBFS) : barre et lueur
+  // R2-I (INC-10) : crête tenue par l'interface (lecture chiffrée, mention HOLD) ; absente : la lecture montre peakDb
+  std::optional<float> peakHoldDb;
   bool limHit = false, elpHit = false, clipHit = false;  // T-20 : compteur augmenté depuis la lecture précédente
   // états (TEL-05) : trois sources distinctes, mêmes libellés qu'AUTONOMOUS STATES
   juce::String transportKey = "Transport", executionKey = "Execution", outputKey = "Output";

@@ -70,8 +70,11 @@ struct SoundProbe {
   virtual int soundColumnsTop() const = 0;         // ordonnée du haut des colonnes dans la vue (le bas est à gap du bord)
   // D-04 : répartition de production
   virtual bool soundSolo() const = 0;                 // vrai : un moteur à la fois (vue sous le seuil de largeur)
-  virtual int soundFocus() const = 0;                 // colonne en cours de l'onglet courant (0 gauche, 1 centre, 2 droite)
-  virtual bool soundPending() const = 0;              // changement de colonne en cours ou de largeurs en attente (geste, délai)
+  virtual int soundFocus() const = 0;                 // colonne servie de l'onglet courant (0 gauche, 1 centre, 2 droite)
+  virtual bool soundPending() const = 0;              // transition en cours, activation gardée pendant un geste, ou largeurs à recalculer
+  // R2-I (INC-13) : colonne active (contour : survol ou focus clavier) et transition des largeurs
+  virtual int soundActive() const = 0;
+  virtual bool soundTransition() const = 0;
   virtual juce::Component* soundColumn(int k) = 0;    // colonne k de l'onglet courant
   virtual juce::Component* soundSelector() = 0;       // sélecteur SOLO
   virtual juce::String soundFlowText() const = 0;     // texte du flux de signal affiché dans PROCESS (WS-S03)

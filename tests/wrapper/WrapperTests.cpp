@@ -1097,6 +1097,7 @@ void testR2GMock();
 void testR2GProdA();
 void testR2GProdB();
 void testR2DTypeChange();
+void testR2ICorrections();
 
 int main(int argc, char** argv) {
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)
@@ -1200,6 +1201,8 @@ int main(int argc, char** argv) {
   testR2EDiagnostics();
   testR2DMountTab();
   testR2DTypeChange();
+  std::fprintf(stderr, "[ARCH-UI-04-R2-I : corrections immediates]\n");
+  testR2ICorrections();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

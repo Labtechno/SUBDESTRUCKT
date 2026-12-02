@@ -6,6 +6,7 @@
 #include <array>
 #include <functional>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "ui/r2/R2Style.h"
@@ -16,6 +17,7 @@ struct DisplayData {
   bool demo = true;
   bool measure = false;  // la valeur numérique est une MESURE (ex. crête) et non un paramètre BASE / EFF
   bool alert = false;    // lecture compacte d'une mesure au-delà de 0 dBFS (CD-05 : rouge seulement dans ce cas)
+  bool held = false;     // R2-I (INC-10) : la valeur numérique est une crête tenue par l'interface (mention HOLD)
   juce::String title, source;  // titre (principal) et source de la donnée (secondaire, obligatoire)
   // valeur numérique (R1 : échelle instrumentale avec repères BASE et EFF)
   juce::String value, unit, secondary, effText, minText, maxText;
@@ -91,6 +93,9 @@ void paintHud(juce::Graphics& g, const HudView& v, HudMountCache* mount = nullpt
 constexpr float kHudBarTitlePx = 9.5f, kHudBarValuePx = 17.0f;        // afficheur Numeric de barre (PEAK)
 constexpr float kHudRowKeyPx = 9.5f, kHudRowPrimaryValuePx = 11.0f;   // ligne principale d'un afficheur à lignes (état d'autonomie)
 float hudBarValueWidth(juce::Rectangle<int> local, const DisplayData& d);
+// R2-I (INC-10) : afficheur de barre d'une crête tenue : places du titre (« PEAK ») et de la mention « HOLD », l'une
+// au-dessus de l'autre dans la zone du titre (la zone de la valeur est inchangée)
+std::pair<juce::Rectangle<float>, juce::Rectangle<float>> hudBarTitleLines(juce::Rectangle<int> local);
 
 // ---- lignes d'état et de diagnostic (variantes Autonomy et Diagnostic) : géométrie partagée par le peintre et par les
 // composants (invalidation ligne par ligne, indicateur de lignes masquées). R2-C (C-03, proposé) : sous kHudRowsCompactH de
@@ -128,6 +133,9 @@ struct HudMount {
 };
 // monture complète (en-tête, rails, pied SRC) ; renvoie la zone de contenu (mêmes marges que les variantes du peintre)
 juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m, HudMountCache* mount = nullptr);
+// R2-I (INC-04) : zone de contenu que paintHudMount renvoie pour ces bornes, sans rien dessiner (disposition calculée
+// hors du rendu, lue aussi par les tests)
+juce::Rectangle<float> hudMountContent(juce::Rectangle<int> local);
 // monture à géométrie conservée, pour les éditeurs et afficheurs existants : verre et encadrement, titre et nature dans la
 // bande d'en-tête de 14 px du contenu 0.4.1, source alignée à droite ; aucune zone de contenu réduite
 // R2-D (D-07, EC-42) : même image gardée que paintHudMount (cadre plat : toujours peint directement)

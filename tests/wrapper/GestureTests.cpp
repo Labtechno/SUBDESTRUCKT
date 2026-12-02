@@ -841,6 +841,10 @@ void runEnvelopeClose() {
 
 // ---------------------------------------------------------------- R2-D (D-04) : colonne en cours de SOUND DESIGN
 // SD-FOCUS et SD-RESIZE (critères enregistrés avant mesure : docs/ARCH-UI-04-R2/D-SOUND-DESIGN/README.md), dispatch JUCE réel.
+// R2-I (INC-13, décision du propriétaire du 2026-12-01) : clauses (a), (c) et (d) de SD-FOCUS remplacées, (b) et (e)
+// conservées (tableau : docs/ARCH-UI-04-R2/I-CORRECTIONS/README.md). La colonne survolée, ou qui reçoit le focus clavier,
+// est marquée sans délai ; elle n'est élargie que si son contenu défile ; rien ne bouge pendant un geste. Le détail de la
+// règle est jugé par RI-COL-01 à RI-COL-05 (tests/wrapper/R2ITests.cpp).
 void runSoundFocus() {
   const char* id = "SD-FOCUS";
   gJournal.scenario = id;
@@ -861,8 +865,12 @@ void runSoundFocus() {
     return nullptr;
   };
   const auto bounds = [&] { return std::array<juce::Rectangle<int>, 3>{pr->soundColumn(0)->getBounds(), pr->soundColumn(1)->getBounds(), pr->soundColumn(2)->getBounds()}; };
-  const auto settle = [&] {  // au-delà du délai d'application (600 ms), puis rafraîchissements
-    juce::Thread::sleep(700);
+  const auto marked = [&](int k) {
+    auto* pl = dynamic_cast<Plate*>(pr->soundColumn(k));
+    return pl != nullptr && pl->active();
+  };
+  const auto settle = [&] {  // au-delà de la durée de la transition (120 ms), puis rafraîchissements
+    juce::Thread::sleep(170);
     for (int i = 0; i < 4; ++i) r.m->refreshNow();
   };
   int bad = 0;
@@ -872,49 +880,55 @@ void runSoundFocus() {
     if (first.empty()) first = w;
   };
   settle();
-  // (a) clic puis glisser dans une colonne étroite : rien ne bouge pendant le geste ni juste après
+  // (a) survol de la colonne de droite : contour dans le traitement de l'événement ; élargie seulement si elle défile
   auto* knob = knobIn(2);
   if (knob == nullptr) return blocked(id, "commande rotative introuvable dans la colonne de droite");
   const auto b0 = bounds();
+  const int availH = r.m->currentView()->getHeight() - pr->soundColumnsTop() - tok::gap;
+  const bool scrolled = pr->soundColumns()[2].neededHeight(b0[2].getWidth()) > availH;
+  r.move(*knob, centre(*knob));
+  const bool markNow = pr->soundActive() == 2 && marked(2) && !marked(0) && !marked(1);
+  if (!markNow) fail("(a) contour de la colonne survolee non immediat");
+  settle();
+  const auto b1 = bounds();
+  const bool widened = b1 != b0;
+  if (widened && !(scrolled && pr->soundFocus() == 2 && b1[2].getWidth() > b0[2].getWidth())) fail("(a) colonnes deplacees sans necessite");
+  if (!widened && pr->soundFocus() != 0) fail("(a) colonne servie changee sans changement de largeur");
+  if (pr->soundPending()) fail("(a) changement encore en attente apres la transition");
+  // puis glisser dans cette colonne : rien ne bouge pendant le geste ni juste après
+  knob = knobIn(2);
+  if (knob == nullptr) return blocked(id, "commande rotative introuvable apres le survol");
   const auto pc = centre(*knob);
   const float v0 = r.base(knob->boundId());
   r.move(*knob, pc);
   r.down(*knob, pc);
   r.drag(*knob, pc + juce::Point<float>(0.0f, -24.0f));
   r.m->refreshNow();
-  const bool duringSame = bounds() == b0, pendingDuring = pr->soundPending();
+  const bool duringSame = bounds() == b1;
   r.up(*knob, pc + juce::Point<float>(0.0f, -24.0f));
   for (int i = 0; i < 3; ++i) r.m->refreshNow();
-  const bool afterSame = bounds() == b0;
+  const bool afterSame = bounds() == b1;
   const bool moved = r.base(knob->boundId()) != v0;
   if (!duringSame) fail("(a) colonnes deplacees pendant le glisser");
-  if (!pendingDuring) fail("(a) changement non mis en attente");
   if (!afterSame) fail("(a) colonnes deplacees juste apres le relachement");
   if (!moved) fail("(a) valeur non modifiee par le glisser");
-  // (b) double-clic dans la colonne étroite, avant le délai : retour à la valeur par défaut
+  // (b) double-clic : retour à la valeur par défaut, colonnes immobiles
   r.doubleClick(*knob, pc);
   for (int i = 0; i < 2; ++i) r.m->refreshNow();
   const float def = paramSpec(knob->boundId()).defaultValue;
   if (std::abs(r.base(knob->boundId()) - def) > 1.0e-6f) fail("(b) double-clic sans retour a la valeur par defaut");
-  if (bounds() != b0) fail("(b) colonnes deplacees pendant le double-clic");
-  // (c) après le délai : la colonne cliquée est la colonne en cours, élargie
-  settle();
-  const auto b1 = bounds();
-  const int focusAfter = pr->soundFocus();
-  if (focusAfter != 2 || pr->soundPending()) fail("(c) colonne cliquee non devenue colonne en cours apres le delai");
-  if (!(b1[2].getWidth() >= b0[2].getWidth() && b1 != b0)) fail("(c) largeurs inchangees");
-  if (auto* pl = dynamic_cast<Plate*>(pr->soundColumn(2)); pl == nullptr || !pl->active()) fail("(c) marque de la colonne en cours");
-  // (d) focus clavier amené dans une autre colonne
+  if (bounds() != b1) fail("(b) colonnes deplacees pendant le double-clic");
+  // (d) focus clavier amené dans une autre colonne : active au rafraîchissement suivant
   bool kbChecked = false;
   if (auto* k1 = knobIn(1)) {
     k1->grabKeyboardFocus();
     if (juce::Component::getCurrentlyFocusedComponent() == k1) {
       kbChecked = true;
-      settle();
-      if (pr->soundFocus() != 1) fail("(d) focus clavier sans effet");
+      r.m->refreshNow();
+      if (!(pr->soundActive() == 1 && marked(1))) fail("(d) focus clavier sans effet");
     }
   }
-  // (e) colonne en cours conservée par onglet
+  // (e) colonne servie et colonne active conservées par onglet
   pr->setSoundFocus(2);
   r.m->showSubTab(1, 2);
   r.m->refreshLayout();
@@ -923,16 +937,16 @@ void runSoundFocus() {
   if (pr2 != nullptr) pr2->setSoundFocus(1);
   r.m->showSubTab(1, 0);
   r.m->refreshLayout();
-  const int f0 = pr->soundFocus();
+  const int f0 = pr->soundFocus(), a0 = pr->soundActive();
   r.m->showSubTab(1, 2);
   r.m->refreshLayout();
-  const int f2b = pr->soundFocus();
-  if (!(f2 == 0 && f0 == 2 && f2b == 1)) fail("(e) colonne en cours non conservee par onglet");
+  const int f2b = pr->soundFocus(), a2b = pr->soundActive();
+  if (!(f2 == 0 && f0 == 2 && a0 == 2 && f2b == 1 && a2b == 1)) fail("(e) colonne non conservee par onglet");
   const bool pass = bad == 0 && kbChecked;
   TK_CHECK(pass);
-  tk::result(id, pass, "trois colonnes, dispatch JUCE reel : (a) glisser dans une colonne etroite, bornes inchangees pendant %d et juste apres %d, en attente %d ; (b) double-clic = valeur par defaut ; "
-                       "(c) colonne en cours apres 700 ms : %d (2 attendu) ; (d) focus clavier verifie %d ; (e) par onglet %d/%d/%d ; ecarts %d%s%s",
-             duringSame, afterSame, pendingDuring, focusAfter, kbChecked, f2, f0, f2b, bad, first.empty() ? "" : " ; premier : ", first.c_str());
+  tk::result(id, pass, "trois colonnes, dispatch JUCE reel (clauses remplacees par INC-13, lot R2-I) : (a) survol : contour immediat %d, colonne qui defile %d, elargie %d ; glisser : bornes inchangees "
+                       "pendant %d et juste apres %d ; (b) double-clic = valeur par defaut ; (d) focus clavier verifie %d ; (e) par onglet %d/%d/%d ; ecarts %d%s%s",
+             markNow, scrolled, widened, duringSame, afterSame, kbChecked, f2, f0, f2b, bad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
 void runSoundResize() {
@@ -1179,6 +1193,9 @@ void runJump(const char* id, ParamId pid, float start, const char* where, juce::
   gJournal.scenario = id;
   Rig r;
   if (!r.ok()) return blocked(id, "pair de test indisponible");
+  // R2-I (INC-01) : Inspector ouvert explicitement (il l'était par défaut à l'écriture de ce test) : les points de clic
+  // relatifs (labelLeft, valueRight) valent pour cette disposition ; critère inchangé
+  r.m->setInspectorOpen(true);
   r.m->showSpace(0);
   r.m->refreshLayout();
   auto* c = findControl(*r.m, pid);

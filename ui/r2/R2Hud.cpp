@@ -242,7 +242,14 @@ void paintHud(juce::Graphics& g, const HudView& hv, HudMountCache* mount) {
     const auto f = draw::hudTitleFont(kHudBarTitlePx);
     g.setFont(f);
     g.setColour(t::textDim);
-    g.drawText(hv.data.title, in.withWidth(48.0f), juce::Justification::centredLeft, false);
+    if (hv.data.held && hv.data.unavailable.isEmpty()) {  // R2-I (INC-10) : crête tenue, mention HOLD sous le titre
+      const auto two = hudBarTitleLines(hv.local);
+      g.drawText(hv.data.title, two.first, juce::Justification::centredLeft, false);
+      g.setColour(t::textMute);
+      g.drawText("HOLD", two.second, juce::Justification::centredLeft, false);
+    } else {
+      g.drawText(hv.data.title, in.withWidth(48.0f), juce::Justification::centredLeft, false);
+    }
     float x = in.getRight();
     if (hv.data.demo) {
       const Chip c{"DEMO", t::warn, 3};
@@ -287,6 +294,13 @@ void paintHud(juce::Graphics& g, const HudView& hv, HudMountCache* mount) {
     case HudVariant::Autonomy:
     case HudVariant::Diagnostic: r1Rows(g, hv, hudRowsLayout(hv.local, hv.data)); break;
   }
+}
+
+std::pair<juce::Rectangle<float>, juce::Rectangle<float>> hudBarTitleLines(juce::Rectangle<int> local) {
+  // zone du titre de l'afficheur de barre (48 px), étendue de 2 px en haut et en bas : deux lignes de 11 px
+  auto z = local.toFloat().reduced(1.0f).reduced(4.0f).reduced(11.0f, 8.0f).withWidth(48.0f).expanded(0.0f, 2.0f);
+  const auto top = z.removeFromTop(z.getHeight() * 0.5f);
+  return {top, z};
 }
 
 float hudBarValueWidth(juce::Rectangle<int> local, const DisplayData& d) {
@@ -337,9 +351,22 @@ void r1Numeric(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
     g.setFont(vf);
     g.setColour(hv.data.unavailable.isNotEmpty() ? t::textDim : (hv.data.alert ? t::alert : tok2::measure));  // B2-06 : état, pas mesure
     g.drawText(hv.data.value, r.withTrimmedRight(34.0f), juce::Justification::centredRight, false);
+    auto unit = r.withTrimmedLeft(r.getWidth() - 32.0f);
+    if (hv.data.held && hv.data.unavailable.isEmpty()) {
+      // R2-I (INC-10) : crête tenue : l'unité et la mention HOLD l'une sous l'autre, à droite de la lecture (la zone
+      // de la valeur est inchangée)
+      unit = unit.withSizeKeepingCentre(unit.getWidth(), std::max(unit.getHeight(), 21.0f));
+      g.setFont(labelFont(10.0f));
+      g.setColour(t::textDim);
+      g.drawText(hv.data.unit, unit.removeFromTop(unit.getHeight() * 0.5f), juce::Justification::centredLeft, false);
+      g.setFont(labelFont(kHudBarTitlePx, true));
+      g.setColour(t::textMute);
+      g.drawText("HOLD", unit, juce::Justification::centredLeft, false);
+      return;
+    }
     g.setFont(labelFont(10.0f));
     g.setColour(t::textDim);
-    g.drawText(hv.data.unit, r.withTrimmedLeft(r.getWidth() - 32.0f), juce::Justification::centredLeft, false);
+    g.drawText(hv.data.unit, unit, juce::Justification::centredLeft, false);
     return;
   }
   auto top = r.removeFromTop(r.getHeight() * 0.52f);
@@ -690,10 +717,21 @@ void r1Meter(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
     g.setColour(t::textDim);
     g.drawText(k == 0 ? "L" : "R", b.withHeight(11.0f).translated(0.0f, 2.0f), juce::Justification::centred, false);
   }
-  const float pk = std::max(hv.data.peakL, hv.data.peakR);
+  // R2-I (INC-10) : lecture chiffrée = valeur tenue quand l'interface la fournit (held) ; barres : crête du dernier bloc
+  const bool heldRead = hv.data.held && !na;
+  const float pk = heldRead ? std::max(hv.data.holdL, hv.data.holdR) : std::max(hv.data.peakL, hv.data.peakR);
   g.setFont(draw::hudTitleFont(9.0f));
   g.setColour(t::textDim);
-  g.drawText("PEAK", readout.removeFromLeft(40.0f), juce::Justification::centredLeft, false);
+  {
+    auto label = readout.removeFromLeft(40.0f);
+    if (heldRead) {
+      g.drawText("PEAK", label.removeFromTop(label.getHeight() * 0.5f), juce::Justification::centredLeft, false);
+      g.setColour(t::textMute);
+      g.drawText("HOLD", label, juce::Justification::centredLeft, false);
+    } else {
+      g.drawText("PEAK", label, juce::Justification::centredLeft, false);
+    }
+  }
   if (na) {
     g.setFont(valueFont(10.0f, true));
     g.setColour(t::textDim);
@@ -761,6 +799,11 @@ juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> loc
   juce::String key = juce::String("mount|") + juce::String(static_cast<int>(m.domain)) + (m.flat ? "|f|" : "|r|") + (m.demo ? "d|" : "-|") + (m.primary ? "p|" : "s|") + m.title + "|" + m.source;
   for (auto n : m.natures) key << "|" << static_cast<int>(n);
   return mount->paint(g, local, key, draw);
+}
+
+juce::Rectangle<float> hudMountContent(juce::Rectangle<int> local) {
+  // mêmes retraits que mountChrome : verre (1 + 4), marges (11, 8), en-tête 16 + 4 + 6, pied 12 + 6
+  return local.toFloat().reduced(1.0f).reduced(4.0f).reduced(11.0f, 8.0f).withTrimmedTop(26.0f).withTrimmedBottom(18.0f);
 }
 
 namespace {

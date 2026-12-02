@@ -377,7 +377,8 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     tabs_.setTabs({tabName(0), tabName(1), tabName(2)});
     tabs_.onChange = [this](int k) { showTab(k); };
     addAndMakeVisible(tabs_);
-    // D-04 : sélecteur SOLO (un moteur à la fois) et désignation de la colonne en cours par clic
+    // D-04 : sélecteur SOLO (un moteur à la fois) ; R2-I (INC-13) : colonne active au survol (écouteurs ci-dessous)
+    anim_.v = this;
     solo_.setTitle("Column selector");
     solo_.onChange = [this](int k) { setSoundFocus(k); };
     addChildComponent(solo_);
@@ -504,21 +505,132 @@ class SoundDesignView : public SpaceView, public SoundProbe {
   }
   bool soundSolo() const override { return soloMode_; }
   int soundFocus() const override { return focus_[tab_]; }
-  bool soundPending() const override { return want_[tab_] != focus_[tab_] || widthsDirty_; }
+  bool soundPending() const override { return tr_.on || pendingActive_ >= 0 || widthsDirty_; }
+  int soundActive() const override { return active_[tab_]; }
+  bool soundTransition() const override { return tr_.on; }
   juce::Component* soundColumn(int k) override { return col(tab_, k); }
   juce::Component* soundSelector() override { return &solo_; }
   juce::String soundFlowText() const override { return flowText_; }
-  void setSoundFocus(int k) override {
-    focus_[tab_] = want_[tab_] = juce::jlimit(0, 2, k);
+  void setSoundFocus(int k) override {  // navigation explicite (sélecteur SOLO, tests) : colonne servie et active, sans transition
+    focus_[tab_] = active_[tab_] = juce::jlimit(0, 2, k);
+    pendingActive_ = -1;
     resized();
   }
   static constexpr int kThreeMinW = 1080;   // largeur logique de la vue : trois colonnes au-dessus, un moteur à la fois en dessous
-  static constexpr int kFocusDelayMs = 600;  // délai après le dernier geste avant de changer les largeurs (double-clic préservé)
+  static constexpr int kTransitionMs = 120;  // R2-I (INC-13) : durée du passage d'une répartition à l'autre (animation courte)
   juce::Point<int> minimumSize() const override { return {640, 300}; }  // 300 : 960 x 640 au zoom de 150 % avec la bande basse de l'Inspector (E-02c)
-  // colonne en cours demandée (clic dans la colonne, focus clavier) : appliquée hors geste, après le délai (tick)
-  void wantFocus(int tab, int k) {
-    want_[juce::jlimit(0, 2, tab)] = juce::jlimit(0, 2, k);
-    lastBusyMs_ = juce::Time::getMillisecondCounter();
+
+  // ---- R2-I (INC-13, décision du propriétaire du 2026-12-01). La colonne survolée, ou celle qui reçoit le focus
+  // clavier, devient la colonne ACTIVE (contour) sans délai. Elle ne devient la colonne SERVIE (largeurs, règle NEED-T)
+  // que si son contenu défile à sa largeur du moment et qu'une largeur plus grande en montre davantage : sinon rien ne
+  // bouge. Pendant un geste rien ne change (WS-S02) : la demande est gardée, puis la colonne sous la souris est évaluée.
+  void requestActive(int tab, int k) {
+    if (tab != tab_ || soloMode_) return;
+    if (active_[tab_] == k && pendingActive_ < 0) return;  // survol dans la même colonne : rien à faire
+    if (gestureOpen()) {
+      pendingActive_ = k;
+      return;
+    }
+    activate(k);
+  }
+  void columnPressed(int tab, int k) {  // clic : contour tout de suite ; les largeurs attendent la fin du geste
+    if (tab != tab_ || soloMode_) return;
+    markActive(k);
+    pendingActive_ = k;
+  }
+  void columnReleased() {
+    if (pendingActive_ < 0 || soloMode_ || gestureOpen()) return;  // geste encore ouvert (molette, saisie) : tick
+    const int h = hoveredColumn();
+    activate(h >= 0 ? h : pendingActive_);
+  }
+  int hoveredColumn() {
+    for (int k = 0; k < 3; ++k)
+      if (col(tab_, k)->isMouseOver(true)) return k;
+    return -1;
+  }
+  void markActive(int k) {
+    if (active_[tab_] == k) return;
+    active_[tab_] = k;
+    for (int j = 0; j < 3; ++j) col(tab_, j)->setActive(j == k);
+  }
+  void activate(int k) {
+    pendingActive_ = -1;
+    const bool changed = active_[tab_] != k;
+    markActive(k);
+    if (changed || widthsDirty_) relayout();
+  }
+  std::array<SoundNeed, 3> needsOf(int tab) {
+    const auto cols = columnsOf(tab);
+    return {SoundNeed{cols[0].neededHeight, cols[0].tabsWidth}, SoundNeed{cols[1].neededHeight, cols[1].tabsWidth}, SoundNeed{cols[2].neededHeight, cols[2].tabsWidth}};
+  }
+  // la colonne k doit-elle être servie ? Oui si elle défile à sa largeur du moment (répartition de la colonne servie
+  // actuelle) et si la répartition qui la sert réduit sa hauteur nécessaire
+  bool wantsServing(int tab, int k, const std::array<SoundNeed, 3>& need, juce::Rectangle<int> a) const {
+    if (k == focus_[tab]) return false;
+    const auto cur = computeSoundColumnsNeedT(a.getWidth(), tok::gap, focus_[tab], a.getHeight(), need);
+    const int hk = need[static_cast<size_t>(k)].neededHeight(cur.w[static_cast<size_t>(k)]);
+    if (hk <= a.getHeight()) return false;
+    const auto cand = computeSoundColumnsNeedT(a.getWidth(), tok::gap, k, a.getHeight(), need);
+    return need[static_cast<size_t>(k)].neededHeight(cand.w[static_cast<size_t>(k)]) < hk;
+  }
+  // nouvelles largeurs de l'onglet affiché (colonne active évaluée, contenu changé), atteintes par une transition courte
+  void relayout() {
+    widthsDirty_ = false;
+    if (soloMode_ || colsArea_[tab_].isEmpty()) {
+      resized();
+      return;
+    }
+    const auto a = colsArea_[tab_];
+    const auto need = needsOf(tab_);
+    if (wantsServing(tab_, active_[tab_], need, a)) focus_[tab_] = active_[tab_];
+    startTransition(computeSoundColumnsNeedT(a.getWidth(), tok::gap, focus_[tab_], a.getHeight(), need).w);
+  }
+  void applyColumns(int tab, juce::Rectangle<int> a, const std::array<int, 3>& w) {
+    int x = a.getX();
+    for (int k = 0; k < 3; ++k) {
+      col(tab, k)->setBounds(x, a.getY(), w[static_cast<size_t>(k)], a.getHeight());
+      col(tab, k)->setActive(k == active_[tab]);
+      x += w[static_cast<size_t>(k)] + tok::gap;
+    }
+  }
+  void startTransition(const std::array<int, 3>& to) {
+    const std::array<int, 3> from{col(tab_, 0)->getWidth(), col(tab_, 1)->getWidth(), col(tab_, 2)->getWidth()};
+    if (from == to || from[0] + from[1] + from[2] != to[0] + to[1] + to[2]) {  // rien à animer, ou tailles incompatibles : direct
+      stopTransition();
+      applyColumns(tab_, colsArea_[tab_], to);
+      return;
+    }
+    tr_.on = true;
+    tr_.from = from;
+    tr_.to = to;
+    tr_.t0 = tr_.last = juce::Time::getMillisecondCounterHiRes();
+    anim_.startTimerHz(60);
+  }
+  void stopTransition() {
+    tr_.on = false;
+    anim_.stopTimer();
+  }
+  // une image de la transition ; suspendue pendant un geste (les colonnes ne bougent pas sous la main)
+  void stepTransition() {
+    if (!tr_.on) return;
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    if (gestureOpen()) {
+      tr_.t0 += now - tr_.last;
+      tr_.last = now;
+      return;
+    }
+    tr_.last = now;
+    const double p = juce::jlimit(0.0, 1.0, (now - tr_.t0) / static_cast<double>(kTransitionMs));
+    const double e = 1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p);  // départ franc, arrivée douce
+    std::array<int, 3> w{};
+    w[0] = tr_.from[0] + juce::roundToInt(static_cast<double>(tr_.to[0] - tr_.from[0]) * e);
+    w[1] = tr_.from[1] + juce::roundToInt(static_cast<double>(tr_.to[1] - tr_.from[1]) * e);
+    w[2] = tr_.to[0] + tr_.to[1] + tr_.to[2] - w[0] - w[1];  // somme constante : aucun défilement horizontal
+    if (p >= 1.0) {
+      w = tr_.to;
+      stopTransition();
+    }
+    applyColumns(tab_, colsArea_[tab_], w);
   }
   bool gestureOpen() {
     auto& desk = juce::Desktop::getInstance();
@@ -545,6 +657,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
   void showTab(int k) override {
     envEd_.closeGesture();  // ENV-11 : changement de sous-onglet pendant un glisser
     tab_ = juce::jlimit(0, 2, k);
+    pendingActive_ = -1;  // R2-I : une activation gardée pendant un geste ne suit pas un changement d'onglet
     tabs_.setCurrent(tab_);
     applyColumnVisibility();
     resized();  // D-04 : sélecteur SOLO et largeurs de l'onglet affiché
@@ -610,6 +723,10 @@ class SoundDesignView : public SpaceView, public SoundProbe {
       rnd_.refresh();
       syncLfoCurve();
     }
+    // R2-I (INC-13) : un changement de contenu constaté hors du tick (navigation, préréglage, annulation, retour à
+    // l'affichage) est mis en page tout de suite, sans transition : la vue paraît dans sa disposition finale. Constaté
+    // par le tick (vue affichée, contenu changé sous les yeux) : transition courte, au même tick. Jamais pendant un geste.
+    if (widthsDirty_ && !inTick_ && !gestureOpen()) resized();
   }
 
   // G-03a (TEL-04) : collecte des captures demandées, éditeur affiché ou masqué
@@ -623,23 +740,29 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     }
   }
   void tick() override {
-    if (++n_ % 6 == 0) refreshState();
+    if (++n_ % 6 == 0) {
+      inTick_ = true;
+      refreshState();
+      inTick_ = false;
+    }
     if (tab_ == 1 && flow_.isVisible()) flow_.tick();  // G-03b : SIGNAL FLOW de production (zones qui changent seulement)  // disposition contextuelle (algorithme changé par l'hôte, preset, Undo)
-    {  // D-04 : colonne en cours et largeurs, jamais pendant un geste (WS-S02), après le délai (double-clic préservé)
+    {  // R2-I (INC-13) : colonne active et largeurs, jamais pendant un geste (WS-S02), sans délai
       if (auto* fc = juce::Component::getCurrentlyFocusedComponent(); fc != lastFocused_) {
         lastFocused_ = fc;
         if (fc != nullptr && !soloMode_)
           for (int k = 0; k < 3; ++k)
-            if (col(tab_, k) == fc || col(tab_, k)->isParentOf(fc)) want_[tab_] = k;
+            if (col(tab_, k) == fc || col(tab_, k)->isParentOf(fc)) requestActive(tab_, k);  // focus clavier
       }
-      if (want_[tab_] != focus_[tab_] || widthsDirty_) {
-        const auto now = juce::Time::getMillisecondCounter();
-        if (gestureOpen()) lastBusyMs_ = now;
-        else if (now - lastBusyMs_ >= static_cast<juce::uint32>(kFocusDelayMs)) {
-          focus_[tab_] = want_[tab_];
-          resized();
+      if ((pendingActive_ >= 0 || widthsDirty_) && !gestureOpen()) {
+        if (pendingActive_ >= 0 && !soloMode_) {  // fin de geste : la colonne sous la souris, sinon celle du geste
+          const int h = hoveredColumn();
+          activate(h >= 0 ? h : pendingActive_);
+        } else {
+          pendingActive_ = -1;
+          relayout();  // contenu d'une colonne changé : nouvelles largeurs
         }
       }
+      stepTransition();
     }
     if (tab_ == 2) envEd_.refresh();
   }
@@ -669,7 +792,9 @@ class SoundDesignView : public SpaceView, public SoundProbe {
     solo_.setVisible(soloMode_);
     r.removeFromTop(tok::gap);
     colsTop_ = r.getY();
+    stopTransition();  // R2-I : une mise en page directe (taille, onglet, navigation) termine toute transition
     const auto place = [this](int tab, juce::Rectangle<int> a) {
+      colsArea_[tab] = a;
       if (soloMode_) {
         for (int k = 0; k < 3; ++k) {
           col(tab, k)->setBounds(a);
@@ -678,16 +803,10 @@ class SoundDesignView : public SpaceView, public SoundProbe {
         return;
       }
       if (tab != tab_) return;  // largeurs calculées pour l'onglet affiché seulement (showTab relance la mise en page) : EC-42
-      const auto cols = columnsOf(tab);
-      const std::array<SoundNeed, 3> need{SoundNeed{cols[0].neededHeight, cols[0].tabsWidth}, SoundNeed{cols[1].neededHeight, cols[1].tabsWidth},
-                                          SoundNeed{cols[2].neededHeight, cols[2].tabsWidth}};
-      const auto c = computeSoundColumnsNeedT(a.getWidth(), tok::gap, focus_[tab], a.getHeight(), need);
-      int x = a.getX();
-      for (int k = 0; k < 3; ++k) {
-        col(tab, k)->setBounds(x, a.getY(), c.w[static_cast<size_t>(k)], a.getHeight());
-        col(tab, k)->setActive(k == focus_[tab]);
-        x += c.w[static_cast<size_t>(k)] + tok::gap;
-      }
+      const auto need = needsOf(tab);
+      // R2-I (INC-13) : même règle qu'au survol : la colonne active est servie si elle défile et y gagne
+      if (wantsServing(tab, active_[tab], need, a)) focus_[tab] = active_[tab];
+      applyColumns(tab, a, computeSoundColumnsNeedT(a.getWidth(), tok::gap, focus_[tab], a.getHeight(), need).w);
     };
     place(0, r);  // MOTEURS : WT | CROSS (central) | FM
     {  // TRAITEMENTS
@@ -819,18 +938,41 @@ class SoundDesignView : public SpaceView, public SoundProbe {
   ActionCell crossReset_, excite_, capture_;
   int tab_ = 0, capturePending_ = 0, n_ = 0;
   // D-04 : répartition adaptative
+  // R2-I (INC-13) : survol (entrée, déplacement), clic et relâchement dans une colonne, enfants compris
   struct ColumnClick : juce::MouseListener {
     SoundDesignView* v = nullptr;
     int tab = 0, k = 0;
+    void hover(const juce::MouseEvent& e) {
+      if (v != nullptr && !e.mods.isAnyMouseButtonDown()) v->requestActive(tab, k);
+    }
+    void mouseEnter(const juce::MouseEvent& e) override { hover(e); }
+    void mouseMove(const juce::MouseEvent& e) override { hover(e); }
     void mouseDown(const juce::MouseEvent&) override {
-      if (v != nullptr) v->wantFocus(tab, k);
+      if (v != nullptr) v->columnPressed(tab, k);
+    }
+    void mouseUp(const juce::MouseEvent&) override {
+      if (v != nullptr) v->columnReleased();
     }
   };
   std::array<ColumnClick, 9> clicks_;
-  int focus_[3] = {0, 0, 0}, want_[3] = {0, 0, 0};  // colonne en cours appliquée et demandée, par onglet
+  int focus_[3] = {0, 0, 0};   // colonne servie (largeurs NEED-T), par onglet
+  int active_[3] = {0, 0, 0};  // R2-I (INC-13) : colonne active (contour : survol ou focus clavier), par onglet
+  int pendingActive_ = -1;     // activation reçue pendant un geste, appliquée à sa fin
   bool soloMode_ = false, widthsDirty_ = false;
+  bool inTick_ = false;        // refreshState appelé par le tick (contenu changé sous les yeux : transition)
   int colsTop_ = 0;
-  juce::uint32 lastBusyMs_ = 0;
+  juce::Rectangle<int> colsArea_[3];  // zone des trois colonnes de chaque onglet (dernière mise en page)
+  struct Transition {
+    bool on = false;
+    std::array<int, 3> from{}, to{};
+    double t0 = 0.0, last = 0.0;  // début (décalé pendant un geste) et dernière image, en ms
+  } tr_;
+  struct Anim : juce::Timer {  // images de la transition entre deux rafraîchissements de l'éditeur
+    SoundDesignView* v = nullptr;
+    void timerCallback() override {
+      if (v != nullptr) v->stepTransition();
+    }
+  } anim_;
   juce::Component* lastFocused_ = nullptr;
   juce::StringArray soloNames_;
   TabStrip solo_{tok::cross};

@@ -68,6 +68,38 @@ class XYView : public juce::Component, public sbd::r2::HudMountOwner {
   bool eff_ = true;     // G-03a : point Effective montré (REACTIVE) ; OFF : base seule
 };
 
+// R2-I (INC-04) : géométrie du réseau FM / CROSS et étiquettes des liaisons. Fonction pure (aucun composant, aucun
+// rendu) : ronds des nœuds, tracé de chaque liaison, étiquettes « SOURCE → DESTINATION » posées sans chevauchement.
+// Liaisons entre opérateurs (même axe vertical) : arcs distincts, l'aller d'un côté de l'axe et le retour de l'autre,
+// arc plus ample quand la liaison saute un opérateur. Liaisons avec WT : tracé 0.4.1 inchangé.
+struct NetworkLayout {
+  static constexpr float kNodeRadius = 13.0f;  // rond d'un nœud
+  static constexpr float kLabelPx = 10.0f;     // corps des étiquettes (plancher du Design System : 9,5 px)
+  static constexpr float kLabelH = 14.0f;
+  juce::Rectangle<float> content;                     // zone de contenu de la monture
+  std::array<juce::Point<float>, kNumNodes> nodes{};  // centres des ronds
+  struct Link {
+    juce::Point<float> from, ctrl, to;  // courbe quadratique
+    bool loop = false;                  // rétroaction d'un opérateur sur lui-même : cercle loopBox
+    juce::Rectangle<float> loopBox;
+    juce::Point<float> at(float t) const {  // point de la courbe, t de 0 (source) à 1 (destination)
+      const float u = 1.0f - t;
+      return from * (u * u) + ctrl * (2.0f * u * t) + to * (t * t);
+    }
+  };
+  std::vector<Link> links;  // une par route, dans le même ordre
+  struct Label {
+    int route = -1;  // indice de la route
+    juce::String text;
+    juce::Rectangle<float> box;
+  };
+  std::vector<Label> labels;       // étiquettes posées
+  int unlabelled = 0;              // liaisons sans place libre : indicateur « +N », jamais d'étiquette en chevauchement
+  juce::Rectangle<float> moreBox;  // emplacement réservé de l'indicateur « +N »
+};
+juce::String networkLinkText(const Route& r);  // « OP2 → OP1 », « OP1 → WT.FREQ »
+NetworkLayout computeNetworkLayout(juce::Rectangle<float> content, const std::vector<Route>& routes);
+
 class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
  public:
   void releaseMountCache() override { mount_.release(); }
@@ -76,6 +108,8 @@ class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
  public:
   explicit NetworkView(SubdestrucktProcessor& p) : proc_(p) {}
   void refresh();
+  // R2-I (INC-04) : disposition dessinée (routes et bornes courantes) ; recalculée seulement si le graphe ou la taille change
+  const NetworkLayout& layout() const;
   bool activityShown() const { return act_; }  // G-03a (RG-OFF) : profondeurs effectives et fondus dessinés
   void paint(juce::Graphics&) override;
   juce::String sourceText() const;  // source affichée (B2-06, TEL-SRC)
@@ -94,6 +128,10 @@ class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
   std::array<float, kMaxRoutes> depth_{}, gain_{};
   bool flat_ = false;
   bool act_ = true;  // G-03a : profondeurs effectives et fondus (REACTIVE) ; OFF : profondeurs configurées
+  // R2-I (INC-04) : disposition gardée tant que les routes et la zone de contenu ne changent pas
+  mutable NetworkLayout layout_;
+  mutable std::vector<Route> layoutRoutes_;
+  mutable bool layoutValid_ = false;
 };
 
 // Moniteur commutable Scope / Spectre / XY / Réseau.

@@ -336,8 +336,13 @@ class PerformanceView : public SpaceView, public PerfProbe {
     out_.setCaption("Output Gain");
     // EC-03 (CE-B2-05) : la mesure de crête n'est plus dessinée dans le canal du paramètre OUT GAIN ; elle est affichée
     // par l'afficheur PEAK (MEAS) adjacent, dans la même plaque (aucune réorganisation)
+    peak_.onClick = [this] {  // R2-I (INC-10) : un clic sur la lecture remet le maintien à zéro, pour toutes les lectures
+      if (ctx_.resetPeakHold) ctx_.resetPeakHold();
+    };
+    // textes M-1 validés conservés tels quels ; R2-I (INC-10) : phrase ajoutée sur la lecture tenue et le clic
     peak_.setTooltip(juce::String::fromUTF8("Sample peak of the final output (L and R), per block; 1.5 s hold computed by the interface. "
                                             "Red above 0 dBFS. A measurement, distinct from the Output Gain parameter.") +
+                     " The number shows the held peak, the bars the last block; click to reset the hold." +
                      " Read 30 times per second: the peak of a block between two reads is not shown. NO DATA when no audio block is processed.");
     monitor_.setWatch(&c.watch);  // B2-06 : disponibilité des mesures de l'oscilloscope et du spectre
     auto_.setTooltip((juce::String::fromUTF8("States published by the engine: Drone, armings, execution authorization, transport.") + " Output: SIGNAL or SILENCE from the measured peak only."));
@@ -591,7 +596,6 @@ class PerformanceView : public SpaceView, public PerfProbe {
       else if (statesPanel_.isVisible()) showStatesPanel(false);  // tout est de nouveau visible dans la plaque
     }
     if (!ctx_.watch.live()) {  // B2-06 (INT-10) : aucune mesure courante, état d'indisponibilité explicite
-      hold_[0] = hold_[1] = -120.0f;
       sbd::r2::DisplayData p;
       p.title = "PEAK";
       p.measure = true;
@@ -607,26 +611,22 @@ class PerformanceView : public SpaceView, public PerfProbe {
       const float l = t.peakL.load(), r = t.peakR.load();
       auto toDb = [](float v) { return v > 1e-6f ? 20.0f * std::log10(v) : -120.0f; };
       const float dl = toDb(l), dr = toDb(r);
-      const auto now = juce::Time::getMillisecondCounter();
-      for (int k = 0; k < 2; ++k) {
-        const float d = k == 0 ? dl : dr;
-        if (d >= hold_[k] || now - holdAt_[k] > 1500u) {
-          hold_[k] = d;
-          holdAt_[k] = now;
-        }
-      }
+      // R2-I (INC-10) : crête tenue commune à toutes les lectures (ctx_.peakHold, mise à jour par l'éditeur avant ce
+      // rafraîchissement) ; les barres L et R gardent la crête du dernier bloc
+      const auto& hold = ctx_.peakHold;
       sbd::r2::DisplayData p;
       p.title = "PEAK";
       p.measure = true;
-      const float held = std::max(hold_[0], hold_[1]);  // afficheur compact : crête maintenue (CD-05), rouge au-delà de 0 dBFS
+      const float held = hold.value();  // crête maintenue (CD-05), rouge au-delà de 0 dBFS
       p.value = displayDbfs(held);  // nomenclature §6 : dBFS (mesure)
       p.unit = "dBFS";
       p.alert = held > 0.0f;
+      p.held = true;
       p.source = "final output";  // détail dans l'infobulle
       p.peakL = dl;
       p.peakR = dr;
-      p.holdL = hold_[0];
-      p.holdR = hold_[1];
+      p.holdL = hold.held[0];
+      p.holdR = hold.held[1];
       peak_.setData(std::move(p));
       juce::String o;  // compteurs de sûreté (mêmes données que 0.4.1)
       o << "ELP " << static_cast<int>(t.elpHits.load()) << "  guard " << static_cast<int>(t.outputClampHits.load()) << "  lim. " << static_cast<int>(t.limiterHits.load());
@@ -759,8 +759,6 @@ class PerformanceView : public SpaceView, public PerfProbe {
     auto& t = ctx_.proc.telemetry();
     return std::max(t.peakL.load(), t.peakR.load()) > 1e-6f ? juce::String("SIGNAL") : juce::String("SILENCE");
   }
-  float hold_[2] = {-120.0f, -120.0f};
-  juce::uint32 holdAt_[2] = {0, 0};
   ActionCell authorize_;
   ParamId idxTarget_ = ParamId::Count, fbTarget_ = ParamId::Count;
   int n_ = 0;

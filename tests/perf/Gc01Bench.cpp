@@ -161,6 +161,11 @@ struct Rig {
   void openEditor(int w = 1440, int h = 900) {
     ed.reset(p->createEditorIfNeeded());
     m = dynamic_cast<MainEditor*>(ed.get());
+    // R2-I (INC-01) : l'Inspector est désormais fermé à l'ouverture. Le banc garde la configuration mesurée depuis la
+    // ligne de base 0.4.1 (Inspector ouvert), pour que les campagnes restent comparables entre elles et avec la
+    // référence ; sans effet sur la référence, où il est ouvert par défaut. Précision de méthode enregistrée avant la
+    // campagne : docs/ARCH-UI-04-R2/I-CORRECTIONS/README.md.
+    if (m != nullptr) m->setInspectorOpen(true);
     host.setBounds(0, 0, w, h);
     m->setBounds(0, 0, w, h);
     host.addAndMakeVisible(*m);

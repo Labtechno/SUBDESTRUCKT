@@ -37,6 +37,9 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   int zoomPercent() const { return static_cast<int>(zoomF_ * 100.0f + 0.5f); }
   juce::Point<int> logicalCanvas() const { return {content_.getWidth(), content_.getHeight()}; }  // canvas logique (R2-C, PT-01)
   void setInspectorOpen(bool open);
+  // R2-I (INC-10) : remise à zéro du maintien de crête (clic sur une lecture) ; horloge injectable pour les tests
+  void resetPeakHold();
+  void setPeakClock(std::function<unsigned()> clock) { peakClock_ = std::move(clock); }
   bool inspectorBand() const;  // E-02c : forme de l'Inspector pour la taille courante (règle unique, trois espaces)
   bool inspectorOpen() const { return inspectorOpen_; }
   UiContext& context() { return ctx_; }
@@ -63,6 +66,7 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   void refreshBar();
   void layoutBar();
   void refreshAutonomyDisplay();
+  void updatePeakHold();
   void layoutContent();
   SubdestrucktProcessor& proc_;
   SymbioticLook look_;
@@ -93,7 +97,8 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   std::unique_ptr<InspectorPanel> inspector_;
   int space_ = 0, barH_ = tok::barRowsH;
   float zoomF_ = 1.0f;
-  bool inspectorOpen_ = true;
+  bool inspectorOpen_ = false;  // R2-I (INC-01, décision du 2026-12-01) : toujours fermé à l'ouverture, rien n'est mémorisé
+  std::function<unsigned()> peakClock_;  // horloge du maintien de crête (tests : horloge injectée) ; vide : compteur système
   int presetIndex_ = 0, ticks_ = 0;
   bool hidden_ = false;  // G-03a (TEL-04) : éditeur masqué au dernier rafraîchissement
 };

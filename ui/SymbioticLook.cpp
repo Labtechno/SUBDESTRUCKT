@@ -175,12 +175,18 @@ void SymbioticLook::drawLinearSlider(juce::Graphics& g, int x, int y, int w, int
   if (s.hasKeyboardFocus(false)) d::focusRing(g, cur.expanded(2.0f), 3.0f);
 }
 
-juce::Rectangle<int> SymbioticLook::getTooltipBounds(const juce::String& t, juce::Point<int> p, juce::Rectangle<int> area) {
-  juce::TextLayout tl;
+juce::TextLayout SymbioticLook::tooltipLayout(const juce::String& t) {
   juce::AttributedString s;
   s.append(t, uiFont(tok::fontLabel), tok::text);
-  tl.createLayoutWithBalancedLineLengths(s, 360.0f);
-  const int w = static_cast<int>(tl.getWidth()) + 16, h = static_cast<int>(tl.getHeight()) + 10;
+  juce::TextLayout tl;
+  tl.createLayoutWithBalancedLineLengths(s, kTooltipTextMaxW);
+  return tl;
+}
+
+juce::Rectangle<int> SymbioticLook::getTooltipBounds(const juce::String& t, juce::Point<int> p, juce::Rectangle<int> area) {
+  // R2-I (INC-11 a) : bornes arrondies à l'entier supérieur ; le dessin reprend la même mise en page (tooltipLayout)
+  const auto tl = tooltipLayout(t);
+  const int w = static_cast<int>(std::ceil(tl.getWidth())) + 2 * kTooltipPadX, h = static_cast<int>(std::ceil(tl.getHeight())) + 2 * kTooltipPadY;
   return juce::Rectangle<int>(p.x > area.getCentreX() ? p.x - (w + 12) : p.x + 24, p.y > area.getCentreY() ? p.y - (h + 6) : p.y + 6, w, h)
       .constrainedWithin(area);
 }
@@ -190,11 +196,9 @@ void SymbioticLook::drawTooltip(juce::Graphics& g, const juce::String& t, int w,
   g.fillRoundedRectangle(0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), tok::radiusSmall);
   g.setColour(tok::glassEdge);
   g.drawRoundedRectangle(0.5f, 0.5f, static_cast<float>(w) - 1.0f, static_cast<float>(h) - 1.0f, tok::radiusSmall, 1.0f);
-  juce::AttributedString s;
-  s.append(t, uiFont(tok::fontLabel), tok::text);
-  juce::TextLayout tl;
-  tl.createLayoutWithBalancedLineLengths(s, static_cast<float>(w) - 16.0f);
-  tl.draw(g, juce::Rectangle<float>(8.0f, 5.0f, static_cast<float>(w) - 16.0f, static_cast<float>(h) - 10.0f));
+  const auto tl = tooltipLayout(t);  // même mise en page que getTooltipBounds, quelle que soit la largeur reçue
+  tl.draw(g, juce::Rectangle<float>(static_cast<float>(kTooltipPadX), static_cast<float>(kTooltipPadY), std::max(tl.getWidth(), static_cast<float>(w - 2 * kTooltipPadX)),
+                                    std::max(tl.getHeight(), static_cast<float>(h - 2 * kTooltipPadY))));
 }
 
 void SymbioticLook::drawCornerResizer(juce::Graphics& g, int w, int h, bool over, bool) {

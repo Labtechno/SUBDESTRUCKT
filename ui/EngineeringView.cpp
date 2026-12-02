@@ -161,8 +161,9 @@ class ModRow : public juce::Component {
     depth_.onValueChange = [this] {
       if (!depth_.isMouseButtonDown() && !updating_) push();
     };
-    dest_.onClick = [this] {
-      if (ctx_.select) ctx_.select(route_.dest);
+    dest_.onClick = [this] {  // « open in the Inspector » : R2-I (INC-01), l'Inspector fermé par défaut s'ouvre
+      if (ctx_.reveal) ctx_.reveal(route_.dest);
+      else if (ctx_.select) ctx_.select(route_.dest);
     };
     remove_.onClick = [this] { ctx_.proc.modRemove(id_); };
     sel_.onClick = [this] {
@@ -1660,7 +1661,21 @@ class EngineeringView : public SpaceView {
     row("CPU", cpu);
     row("Display", DisplayPrefs::reactive() ? juce::String("REACTIVE (computer preference)")
                                             : juce::String::fromUTF8("OFF (computer preference): flow, networks and Effective markers stopped; measures live"));
-    row(juce::String::fromUTF8("Network view"), netPaintText());  // R2-F (NN-25, réserve acceptée) : coût de dessin mesuré
+    {  // R2-F (NN-25, réserve acceptée) : coût de dessin mesuré. R2-I (R-10) : une ligne principale par vue dessinée
+       // (dernier, moyen, maximum) et une ligne secondaire (images, échelle, cible) ; la ligne unique était coupée
+      static const char* keys[3] = {"Network FM", "Network CROSS", "Network MOD"};
+      bool any = false;
+      for (size_t k = 0; k < 3; ++k) {
+        const auto& ns = ctx_.netPaint[k];
+        if (ns.frames == 0) continue;
+        any = true;
+        row(keys[k], "last " + juce::String(ns.lastMs, 2) + juce::String::fromUTF8(" \xc2\xb7 mean ") + juce::String(ns.sumMs / ns.frames, 2) + juce::String::fromUTF8(" \xc2\xb7 max ") +
+                         juce::String(ns.maxMs, 2) + " ms");
+        row("draw", juce::String(ns.frames) + juce::String::fromUTF8(ns.frames == 1 ? " frame \xc2\xb7 scale x" : " frames \xc2\xb7 scale x") + juce::String(ns.scale, 1) +
+                        juce::String::fromUTF8(" \xc2\xb7 target 2 ms"), 1);
+      }
+      if (!any) row(juce::String::fromUTF8("Network view"), netPaintText());
+    }
     counter("Non-finite", static_cast<int>(t.nonFiniteResets.load()));
     counter("Guard +30 dBFS", static_cast<int>(t.outputClampHits.load()));
     counter("PM bound", static_cast<int>(t.pmClampHits.load()));

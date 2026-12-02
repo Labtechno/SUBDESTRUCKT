@@ -1,5 +1,6 @@
 #include "Monitors.h"
 
+#include <algorithm>
 #include <cmath>
 #include <complex>
 
@@ -171,6 +172,117 @@ juce::String NetworkView::sourceText() const {
   return juce::String::fromUTF8("actual compiled graph; solid = Immediate, dashed = Delayed (T2)") + (act_ ? juce::String() : juce::String::fromUTF8("; configured depths (REACTIVE OFF)"));
 }
 
+// ================================================================ réseau FM / CROSS : géométrie et étiquettes (R2-I, INC-04)
+juce::String networkLinkText(const Route& r) {
+  return juce::String(nodeName(r.src)) + juce::String::fromUTF8(" \xe2\x86\x92 ") + juce::String(portName(r.dst));
+}
+
+NetworkLayout computeNetworkLayout(juce::Rectangle<float> content, const std::vector<Route>& routes) {
+  NetworkLayout L;
+  L.content = content;
+  const auto a = content.reduced(16.0f);
+  // WT à gauche, BUS à droite, OP1..OP4 en colonne centrale (CROSS au centre de la lecture)
+  L.nodes[kNodeWT] = {a.getX(), a.getCentreY()};
+  L.nodes[kNodeBUS] = {a.getRight(), a.getCentreY()};
+  for (int k = 0; k < 4; ++k) L.nodes[static_cast<size_t>(1 + k)] = {a.getCentreX(), a.getY() + a.getHeight() * static_cast<float>(k) / 3.0f};
+  L.moreBox = juce::Rectangle<float>(content.getRight() - 28.0f, content.getBottom() - NetworkLayout::kLabelH, 28.0f, NetworkLayout::kLabelH);
+  std::vector<int> side(routes.size(), 0);  // arcs entre opérateurs : +1 à droite de l'axe, -1 à gauche
+  for (size_t i = 0; i < routes.size(); ++i) {
+    const auto& rt = routes[i];
+    const int dn = portNode(rt.dst);
+    NetworkLayout::Link lk;
+    lk.from = L.nodes[static_cast<size_t>(rt.src)];
+    lk.to = L.nodes[static_cast<size_t>(dn)];
+    const auto mid = (lk.from + lk.to) * 0.5f;
+    if (rt.src == dn) {
+      lk.loop = true;
+      lk.loopBox = {lk.from.x + 8.0f, lk.from.y - 16.0f, 16.0f, 16.0f};
+      lk.ctrl = mid;
+    } else if (std::abs(lk.from.x - lk.to.x) < 0.5f) {
+      // deux opérateurs : arc de flèche 7 px (voisins) ou qui contourne les ronds sautés (18 px, puis 27 px)
+      const int span = std::abs(rt.src - dn);
+      const float dev = span <= 1 ? 7.0f : NetworkLayout::kNodeRadius + 5.0f + 9.0f * static_cast<float>(span - 2);
+      side[i] = rt.src > dn ? 1 : -1;
+      lk.ctrl = mid + juce::Point<float>(2.0f * dev * static_cast<float>(side[i]), 0.0f);
+    } else {
+      lk.ctrl = mid + juce::Point<float>(0.0f, rt.src < dn ? -14.0f : 14.0f);  // tracé 0.4.1
+    }
+    L.links.push_back(lk);
+  }
+  // ---- étiquettes : première place libre parmi des candidats le long de la liaison ; sinon aucune (compteur « +N »)
+  const auto font = uiFont(NetworkLayout::kLabelPx);
+  const auto hitsNode = [&L](juce::Rectangle<float> b) {
+    const float rr = NetworkLayout::kNodeRadius + 2.0f;
+    for (const auto& c : L.nodes) {
+      const float dx = std::max({b.getX() - c.x, 0.0f, c.x - b.getRight()}), dy = std::max({b.getY() - c.y, 0.0f, c.y - b.getBottom()});
+      if (dx * dx + dy * dy < rr * rr) return true;
+    }
+    return false;
+  };
+  const auto isFree = [&](juce::Rectangle<float> b) {
+    if (!content.contains(b) || hitsNode(b) || b.intersects(L.moreBox)) return false;
+    for (const auto& l : L.labels)
+      if (l.box.expanded(2.0f).intersects(b)) return false;
+    return true;
+  };
+  static constexpr float kT[] = {0.5f, 0.42f, 0.58f, 0.34f, 0.66f, 0.26f, 0.74f, 0.18f, 0.82f};
+  // deux passes : d'abord les liaisons entre opérateurs et les boucles (peu de places possibles, près de la colonne
+  // centrale), puis les liaisons avec WT (longues courbes, beaucoup de places) ; dans chaque passe, ordre des routes
+  std::vector<size_t> order;
+  for (int pass = 0; pass < 2; ++pass)
+    for (size_t i = 0; i < routes.size(); ++i)
+      if ((L.links[i].loop || side[i] != 0) == (pass == 0)) order.push_back(i);
+  for (const size_t i : order) {
+    const auto& lk = L.links[i];
+    const auto text = networkLinkText(routes[i]);
+    const float w = std::ceil(juce::GlyphArrangement::getStringWidth(font, text)) + 8.0f, h = NetworkLayout::kLabelH;
+    std::vector<juce::Rectangle<float>> cand;
+    const auto centred = [w, h](juce::Point<float> p) { return juce::Rectangle<float>(p.x - w * 0.5f, p.y - h * 0.5f, w, h); };
+    if (lk.loop) {
+      const auto c = lk.loopBox.getCentre();
+      cand.push_back({lk.loopBox.getRight() + 3.0f, c.y - h * 0.5f, w, h});
+      cand.push_back({c.x - w * 0.5f, lk.loopBox.getY() - 3.0f - h, w, h});
+      cand.push_back({lk.from.x - NetworkLayout::kNodeRadius - 3.0f - w, c.y - h * 0.5f, w, h});
+      cand.push_back({lk.loopBox.getRight() + 3.0f, c.y + h * 0.5f + 2.0f, w, h});
+    } else {
+      // places candidates, toujours contre la liaison (à 5 px au plus de sa courbe), de la plus naturelle à la moins
+      // naturelle : d'abord tous les points pour une même pose, puis la pose suivante
+      const auto poses = [&](juce::Point<float> p) {
+        std::vector<juce::Rectangle<float>> v;
+        const juce::Rectangle<float> right(p.x + 4.0f, p.y - h * 0.5f, w, h), left(p.x - 4.0f - w, p.y - h * 0.5f, w, h);
+        const juce::Rectangle<float> above(p.x - w * 0.5f, p.y - 3.0f - h, w, h), below(p.x - w * 0.5f, p.y + 3.0f, w, h);
+        if (side[i] > 0) v = {right, centred(p), right.translated(0.0f, -h * 0.5f - 2.0f), right.translated(0.0f, h * 0.5f + 2.0f), above, below};        // arc à droite de l'axe
+        else if (side[i] < 0) v = {left, centred(p), left.translated(0.0f, -h * 0.5f - 2.0f), left.translated(0.0f, h * 0.5f + 2.0f), above, below};  // arc à gauche
+        else v = {centred(p), above, below, right, left, above.translated(w * 0.5f + 4.0f, 0.0f), above.translated(-w * 0.5f - 4.0f, 0.0f), below.translated(w * 0.5f + 4.0f, 0.0f),
+                  below.translated(-w * 0.5f - 4.0f, 0.0f)};  // liaison avec WT
+        return v;
+      };
+      const size_t nPoses = poses(lk.at(0.5f)).size();
+      for (size_t k = 0; k < nPoses; ++k)
+        for (const float t : kT) cand.push_back(poses(lk.at(t))[k]);
+    }
+    bool done = false;
+    for (const auto& b : cand)
+      if (isFree(b)) {
+        L.labels.push_back({static_cast<int>(i), text, b});
+        done = true;
+        break;
+      }
+    if (!done) ++L.unlabelled;
+  }
+  return L;
+}
+
+const NetworkLayout& NetworkView::layout() const {
+  const auto content = sbd::r2::hudMountContent(getLocalBounds());
+  if (!layoutValid_ || content != layout_.content || routes_ != layoutRoutes_) {
+    layout_ = computeNetworkLayout(content, routes_);
+    layoutRoutes_ = routes_;
+    layoutValid_ = true;
+  }
+  return layout_;
+}
+
 void NetworkView::paint(juce::Graphics& g) {
   // monture Cybernetic HUD R1 (DB2-05) ; graphe 0.4.1 conservé dans la zone de contenu
   sbd::r2::HudMount mt;
@@ -183,28 +295,27 @@ void NetworkView::paint(juce::Graphics& g) {
   mt.natures = act_ ? std::vector<sbd::r2::HudNature>{sbd::r2::HudNature::Eff, sbd::r2::HudNature::State}
                     : std::vector<sbd::r2::HudNature>{sbd::r2::HudNature::Base, sbd::r2::HudNature::State};
   mt.flat = flat_;
-  auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);
-  auto a = r.reduced(16.0f);
-  // WT à gauche, BUS à droite, OP1..OP4 en colonne centrale (CROSS au centre de la lecture)
-  std::array<juce::Point<float>, kNumNodes> P;
-  P[kNodeWT] = {a.getX(), a.getCentreY()};
-  P[kNodeBUS] = {a.getRight(), a.getCentreY()};
-  for (int k = 0; k < 4; ++k) P[static_cast<size_t>(1 + k)] = {a.getCentreX(), a.getY() + a.getHeight() * k / 3.0f};
-  for (const auto& rt : routes_) {
+  sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);
+  // R2-I (INC-04) : géométrie et étiquettes calculées hors du rendu (computeNetworkLayout), gardées tant que le graphe et
+  // la taille ne changent pas
+  const auto& L = layout();
+  const auto colourOf = [](const Route& rt) {
     const int slot = routeSlot(rt.src, rt.dst);
-    const auto from = P[static_cast<size_t>(rt.src)], to = P[static_cast<size_t>(portNode(rt.dst))];
+    return (slot >= 0 ? routeSlotInfo(slot).kind : RouteKind::Internal) == RouteKind::Internal ? col::fm : col::cross;
+  };
+  for (size_t i = 0; i < routes_.size() && i < L.links.size(); ++i) {
+    const auto& rt = routes_[i];
+    const auto& lk = L.links[i];
+    const int slot = routeSlot(rt.src, rt.dst);
     const float d = std::fabs(slot >= 0 ? depth_[static_cast<size_t>(slot)] : 0.0f), gn = slot >= 0 ? gain_[static_cast<size_t>(slot)] : 0.0f;
-    const auto kind = slot >= 0 ? routeSlotInfo(slot).kind : RouteKind::Internal;
-    const juce::Colour c = kind == RouteKind::Internal ? col::fm : col::cross;
-    g.setColour(c.withAlpha(0.25f + 0.75f * juce::jlimit(0.0f, 1.0f, gn)));
-    if (rt.src == portNode(rt.dst)) {
-      g.drawEllipse(from.x + 8, from.y - 16, 16, 16, 1.0f + std::min(d, 4.0f));
+    g.setColour(colourOf(rt).withAlpha(0.25f + 0.75f * juce::jlimit(0.0f, 1.0f, gn)));
+    const float th = 1.0f + std::min(d, 4.0f);
+    if (lk.loop) {
+      g.drawEllipse(lk.loopBox, th);
     } else {
       juce::Path p;
-      const auto mid = (from + to) * 0.5f + juce::Point<float>(0.0f, rt.src < portNode(rt.dst) ? -14.0f : 14.0f);
-      p.startNewSubPath(from);
-      p.quadraticTo(mid, to);
-      const float th = 1.0f + std::min(d, 4.0f);
+      p.startNewSubPath(lk.from);
+      p.quadraticTo(lk.ctrl, lk.to);
       if (rt.cls == CausalClass::Delayed) {
         const float dash[2] = {5.0f, 4.0f};
         juce::Path dashed;
@@ -213,17 +324,32 @@ void NetworkView::paint(juce::Graphics& g) {
       } else {
         g.strokePath(p, juce::PathStrokeType(th));
       }
-      g.setFont(mono(9.0f));
-      g.drawText(juce::String(portName(rt.dst)) + (rt.cls == CausalClass::Delayed ? " D" : " I"), juce::Rectangle<float>(mid.x - 30, mid.y - 6, 60, 12), juce::Justification::centred);
     }
   }
   for (int n = 0; n < kNumNodes; ++n) {
-    const auto p = P[static_cast<size_t>(n)];
+    const auto p = L.nodes[static_cast<size_t>(n)];
+    const float rr = NetworkLayout::kNodeRadius;
     g.setColour(n == kNodeWT ? col::wt : (n == kNodeBUS ? col::cross : col::fm));
-    g.fillEllipse(p.x - 13, p.y - 13, 26, 26);
+    g.fillEllipse(p.x - rr, p.y - rr, 2.0f * rr, 2.0f * rr);
     g.setColour(col::display);
     g.setFont(sans(10.0f, true));
-    g.drawText(nodeName(n), juce::Rectangle<float>(p.x - 13, p.y - 7, 26, 14), juce::Justification::centred);
+    g.drawText(nodeName(n), juce::Rectangle<float>(p.x - rr, p.y - 7, 2.0f * rr, 14), juce::Justification::centred);
+  }
+  // étiquettes par-dessus les liaisons et jamais sous un rond : plaque sombre, filet à la couleur de la liaison
+  g.setFont(uiFont(NetworkLayout::kLabelPx));
+  for (const auto& lb : L.labels) {
+    const auto c = colourOf(routes_[static_cast<size_t>(lb.route)]);
+    g.setColour(col::display.withAlpha(0.92f));
+    g.fillRoundedRectangle(lb.box, 3.0f);
+    g.setColour(c.withAlpha(0.60f));
+    g.drawRoundedRectangle(lb.box.reduced(0.5f), 3.0f, 1.0f);
+    g.setColour(col::text);
+    g.drawText(lb.text, lb.box, juce::Justification::centred, false);
+  }
+  if (L.unlabelled > 0) {  // liaisons sans place libre pour leur étiquette (liste complète : ENGINEERING › NETWORK)
+    g.setColour(col::dim);
+    g.setFont(mono(tok::fontMicro, true));
+    g.drawText("+" + juce::String(L.unlabelled), L.moreBox, juce::Justification::centredRight, false);
   }
 }
 

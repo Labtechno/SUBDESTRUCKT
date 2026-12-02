@@ -189,7 +189,9 @@ Scene flowScene(juce::Rectangle<float> area, const Data& d, Mode mode) {
   const float needChain = 3.0f * cell + 2.0f * kChain;
   const float needXa = std::max({tw("CROSS", true, false) + ringNeed, tw("AUDIO", false, false), tw(modeWord(3, true), false, false)}) + 2.0f * kPad;
   const float needOut = std::max({tw("GAIN", true, false) + ringNeed, tw("-48 dB", false, true), tw("LIM OFF", false, false)}) + 2.0f * kPad;
-  const float needPeak = std::max({tw("OUTPUT", true, false), tw("-99.9 dBFS", false, true), chipW("LIM") + chipW("ELP") + chipW("CLIP") + 6.0f}) + 2.0f * kPad;
+  // R2-I (INC-10) : la ligne du titre porte aussi la mention HOLD de la crête tenue
+  const float needPeak = std::max({tw("OUTPUT", true, false) + kGapIn + tw("HOLD", false, false), tw("-99.9 dBFS", false, true),
+                                   chipW("LIM") + chipW("ELP") + chipW("CLIP") + 6.0f}) + 2.0f * kPad;
   enum { cVoice, gVE, cEng, gEB, cBal, gBC, cChain, gCX, cXa, gXG, cGlob, gGO, cOut, gOP, cPeak, kCols };
   const std::array<float, kCols> mn{needVoice, 6.0f, needEng, 8.0f, needBal, 6.0f, needChain, 8.0f, needXa, 6.0f, needChain, 6.0f, needOut, 8.0f, needPeak};
   std::array<float, kCols> mx{}, w{}, xs{};
@@ -332,12 +334,16 @@ Scene flowScene(juce::Rectangle<float> area, const Data& d, Mode mode) {
   b.link({right(cGlob), cm}, {ob.getX(), cm});
   const auto pb = tall(cPeak);
   b.box(pb, t::textDim);
-  b.text(pb, c1, "OUTPUT", true, false, t::text, Al::Left);
+  const auto outTitle = b.text(pb, c1, "OUTPUT", true, false, t::text, Al::Left);
   b.link({ob.getRight(), cm}, {pb.getX(), cm});
   if (mode == Mode::Reactive) {
     if (act) {
-      const juce::Colour pc = d.peakDb > -0.5f ? t::alert : tok2::measure;
-      b.text(pb, cm - 2.0f, peakText(d.peakDb), false, true, pc, Al::Left, Layer::Activity, "T-17 peak");
+      // R2-I (INC-10, RI-HOLD-04) : le chiffre est la crête tenue (lisible), la barre et la lueur suivent le dernier bloc ;
+      // rouge au-delà de 0 dBFS seulement (CD-05), chacun d'après sa propre valeur
+      const float shown = d.peakHoldDb.value_or(d.peakDb);
+      const juce::Colour pc = d.peakDb > 0.0f ? t::alert : tok2::measure, tc = shown > 0.0f ? t::alert : tok2::measure;
+      b.text(pb, cm - 2.0f, peakText(shown), false, true, tc, Al::Left, Layer::Activity, "T-17 peak");
+      if (d.peakHoldDb) b.textAt(pb, outTitle.getRight() + kGapIn, c1, "HOLD", false, false, t::textMute, Layer::Activity, "T-17 peak");
       b.bar({pb.getX() + kPad, cm + 6.0f, pb.getWidth() - 2.0f * kPad, 3.0f}, peakNorm(d.peakDb), pc, "T-17 peak");
       b.glow({ob.getRight(), cm}, {pb.getX(), cm}, t::text, peakNorm(d.peakDb), "T-17 peak");
       float cx = pb.getX() + kPad;

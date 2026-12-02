@@ -1081,12 +1081,20 @@ std::string scanText(const OffScan& o) {
          std::to_string(o.sceneAct) + "/" + std::to_string(o.scenes);
 }
 
+// R2-I (INC-10, clause remplacée, docs/ARCH-UI-04-R2/I-CORRECTIONS/README.md) : la barre affiche la valeur tenue du
+// moment, jamais inférieure à la crête du dernier bloc, et égale à celle-ci après remise à zéro du maintien
+// (auparavant : égale à la crête du dernier bloc)
 bool barPeakLive(MainEditor& m, SubdestrucktProcessor& p) {
-  const auto& d = m.peakDisplay().data();
   auto& t = p.telemetry();
   const float pk = std::max(t.peakL.load(), t.peakR.load());
   const float db = pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f;
-  return d.unavailable.isEmpty() && d.value == displayDbfs(db);
+  const float held = m.context().peakHold.value();
+  const bool heldShown = m.peakDisplay().data().unavailable.isEmpty() && m.peakDisplay().data().value == displayDbfs(held) && held >= db - 1.0e-3f;
+  m.resetPeakHold();
+  const bool reset = m.peakDisplay().data().unavailable.isEmpty() && m.peakDisplay().data().value == displayDbfs(db);
+  m.refreshNow();  // les autres lectures (PERFORMANCE › OUTPUT) suivent la remise à zéro au rafraîchissement suivant : fait ici,
+                   // pour que la phase « repos » qui suit ne compte pas ce changement provoqué par le test
+  return heldShown && reset;
 }
 
 // groupe 3 du contexte : oscilloscope ou spectre avec données ; AUTONOMOUS STATES avec la ligne Output

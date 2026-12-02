@@ -1141,11 +1141,18 @@ void testR2CBar() {
     const bool live = pk.data().unavailable.isEmpty() && pk.data().value == displayDbfs(20.0f * std::log10(0.5f)) && pk.data().unit.isNotEmpty() && !pk.data().alert;
     setPeak(1.5f);
     const bool red = pk.data().alert;
+    // R2-I (INC-10, clause remplacée, docs/ARCH-UI-04-R2/I-CORRECTIONS/README.md) : la lecture de la barre tient la crête
+    // 1,5 s ; sans remise à zéro, +3,5 dBFS reste affiché en rouge ; le contrôle « 0 dBFS exactement : pas rouge » se
+    // fait après remise à zéro du maintien
     setPeak(1.0f);
-    const bool zero = !pk.data().alert;  // 0 dBFS exactement : pas rouge
+    const bool heldRed = pk.data().alert && pk.data().value == displayDbfs(20.0f * std::log10(1.5f));
+    m->resetPeakHold();
+    setPeak(1.0f);
+    const bool zero = heldRed && !pk.data().alert && pk.data().value == displayDbfs(0.0f);  // 0 dBFS exactement : pas rouge
     // invalidation partielle (seule la zone de la lecture) et rendu gardé en image : mêmes pixels qu'un repeint complet
     int partialDiff = 0, partialSteps = 0;
     for (const float v : {0.5f, 1.5f, 0.000002f, 0.25f, 1.0f, 0.03f}) {
+      m->resetPeakHold();  // R2-I (INC-10) : chaque lecture de la série est affichée (sans maintien de la précédente)
       setPeak(v);
       const auto a = pk.createComponentSnapshot(pk.getLocalBounds(), true, 2.0f);
       pk.repaint();

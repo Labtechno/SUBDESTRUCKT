@@ -152,8 +152,8 @@ void InspectorPanel::refresh() {
     t << "\n" << nomenclatureText("inspector.effective", nomen::kField, "Effective").paddedRight(' ', 11) << "= "
       << nomenclatureText("inspector.base", nomen::kField, "Base") << " (not modulated)";  // M-1 (MainEditor.cpp 129)
   if (id_ == ParamId::OutGain) {
-    const float pk = std::max(tel.peakL.load(), tel.peakR.load());
-    if (ctx_.watch.live()) t << juce::String::fromUTF8("\nmeasure    peak ") << displayDbfs(pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f) << " dBFS (output)";
+    // R2-I (INC-10) : même crête tenue que la barre du haut
+    if (ctx_.watch.live()) t << juce::String::fromUTF8("\nmeasure    peak hold ") << displayDbfs(ctx_.peakHold.value()) << " dBFS (output)";
     else t << juce::String::fromUTF8("\nmeasure    peak ") << kTelNoData << " (" << availReason(ctx_.watch.state()) << ")";
   }
   t << "\n" << fRange.paddedRight(' ', 11) << fmtV(id_, s.minValue) << " .. " << fmtV(id_, s.maxValue) << "\n" << fUnit.paddedRight(' ', 11)
@@ -350,6 +350,12 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   DisplayPrefs::reload();  // G-03a : préférence REACTIVE / OFF de l'ordinateur relue à chaque ouverture d'éditeur
   ctx_.learnCc.fill(-1);
   ctx_.select = [this](ParamId id) { selectParam(id); };
+  ctx_.reveal = [this](ParamId id) {  // R2-I (INC-01) : demande explicite, l'Inspector s'ouvre sur le paramètre
+    selectParam(id);
+    setInspectorOpen(true);
+  };
+  ctx_.resetPeakHold = [this] { resetPeakHold(); };
+  peak_.onClick = [this] { resetPeakHold(); };  // R2-I (INC-10) : un clic sur la lecture remet le maintien à zéro
   ctx_.requestLearn = [this](ParamId id) { proc_.setMidiLearnTarget(idx(id)); };
   ctx_.navigate = [this](int s, int t) { showSubTab(s, t); };
   spaces_.setTabs({nomenclatureText("space.performance", nomen::kTitle, "PERFORMANCE"), nomenclatureText("space.sound", nomen::kTitle, "SOUND DESIGN"),
@@ -389,7 +395,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   panic_.setTooltip(juce::String::fromUTF8("PANIC: All Sound Off, disarms the Drone and revokes the authorization of autonomous states"));
   panic_.onClick = [this] { proc_.requestPanic(); };
   inspectorBtn_.setClickingTogglesState(true);
-  inspectorBtn_.setToggleState(true, juce::dontSendNotification);
+  inspectorBtn_.setToggleState(false, juce::dontSendNotification);  // R2-I (INC-01) : toujours fermé à l'ouverture
   inspectorBtn_.onClick = [this] { setInspectorOpen(inspectorBtn_.getToggleState()); };
   // bar.quality (validé : QUALITY) : libellé suivi de la valeur (nom de qualité inchangé)
   for (int q = 0; q < 3; ++q) quality_.addItem(nomenclatureText("bar.quality", nomen::kOut, "Quality Normal") + " " + qualityName(static_cast<Quality>(q)), q + 1);
@@ -719,18 +725,21 @@ void MainEditor::refreshBar() {
     d.measure = true;
     d.source = "final output";
     if (ctx_.watch.live()) {
-      const float pk = std::max(t.peakL.load(), t.peakR.load());
-      const float db = pk > 1e-6f ? 20.0f * std::log10(pk) : -120.0f;
+      const float db = ctx_.peakHold.value();  // R2-I (INC-10) : crête tenue 1,5 s (lisible), même valeur partout
       d.value = displayDbfs(db);
       d.unit = nomenclatureText("units.peak", nomen::kUnit, "dBFS");
       d.alert = db > 0.0f;
+      d.held = true;
     } else {
       d.value = kTelNoData;
       d.unavailable = kTelNoData;
     }
     peak_.setData(std::move(d));
   }
-  peak_.setTooltip(juce::String::fromUTF8("Sample peak of the last audio block, final output (after output gain, limiter and PANIC ramp), read 30 times per second; ") +
+  // R2-I (INC-10) : la bulle dit ce qui est mesuré, sans plus : le moteur publie la crête du dernier bloc, l'interface la
+  // lit 30 fois par seconde et tient la plus haute lecture 1,5 s (une crête tombée dans un bloc non lu n'est pas vue)
+  peak_.setTooltip(juce::String::fromUTF8("Peak hold: highest reading of the last 1.5 s. Each reading is the sample peak of the last audio block, final output (after output gain, "
+                                          "limiter and PANIC ramp), taken 30 times per second. Click to reset. ") +
                    (ctx_.watch.live() ? juce::String("live.") : juce::String(kTelNoData) + ": " + availReason(ctx_.watch.state()) + ".") +
                    (elp > 0 ? " ELP " + juce::String(static_cast<int>(elp)) + juce::String::fromUTF8(": engagements of the extreme level protection (cumulative).") : juce::String()));
   // C-04 (rang 3) : état d'autonomie, mêmes données publiées que la plaque AUTONOMOUS STATES de PERFORMANCE
@@ -786,6 +795,23 @@ std::vector<CriticalMark> MainEditor::barCriticalMarks() const {
   return v;
 }
 
+// R2-I (INC-10) : valeur tenue commune aux lectures chiffrées de la crête. Sans mesure courante : rien n'est tenu.
+void MainEditor::updatePeakHold() {
+  if (!ctx_.watch.live()) {
+    ctx_.peakHold.clear();
+    return;
+  }
+  auto& t = proc_.telemetry();
+  const auto toDb = [](float v) { return v > 1e-6f ? 20.0f * std::log10(v) : PeakHold::kFloorDb; };
+  ctx_.peakHold.update(toDb(t.peakL.load()), toDb(t.peakR.load()), peakClock_ ? peakClock_() : juce::Time::getMillisecondCounter());
+}
+
+void MainEditor::resetPeakHold() {
+  ctx_.peakHold.clear();
+  updatePeakHold();  // la crête du dernier bloc devient la valeur tenue ; les lectures suivent au rafraîchissement
+  refreshBar();
+}
+
 void MainEditor::refreshAutonomyDisplay() {
   sbd::r2::DisplayData a;
   a.title = "AUTONOMY";
@@ -797,6 +823,7 @@ void MainEditor::refreshAutonomyDisplay() {
 
 void MainEditor::timerCallback() {
   ctx_.watch.poll(proc_.telemetry());  // B2-06 : une lecture de disponibilité par tick, avant tout afficheur
+  updatePeakHold();                    // R2-I (INC-10) : crête tenue, avant tout afficheur
   for (auto& v : views_)  // G-03a (TEL-04) : tâches non visuelles de chaque espace (captures), affiché ou non
     if (v != nullptr) v->background();
   // G-03a (TEL-04) : éditeur masqué = attaché à une fenêtre et non affiché (fenêtre réduite ou cachée) : aucune animation

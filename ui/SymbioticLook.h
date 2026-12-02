@@ -30,6 +30,12 @@ class SymbioticLook : public juce::LookAndFeel_V4 {
                         juce::Slider&) override;
   juce::Rectangle<int> getTooltipBounds(const juce::String&, juce::Point<int>, juce::Rectangle<int>) override;
   void drawTooltip(juce::Graphics&, const juce::String&, int w, int h) override;
+  // R2-I (INC-11 a) : une seule mise en page du texte d'une bulle, pour ses bornes et pour son dessin. Auparavant le
+  // dessin refaisait la mise en page à la largeur de la bulle arrondie à l'entier inférieur : un mot passait à la
+  // ligne, la hauteur calculée ne suffisait plus et la dernière ligne était coupée.
+  static constexpr float kTooltipTextMaxW = 360.0f;
+  static constexpr int kTooltipPadX = 8, kTooltipPadY = 5;
+  static juce::TextLayout tooltipLayout(const juce::String& text);
   void drawCornerResizer(juce::Graphics&, int w, int h, bool over, bool down) override;
 };
 

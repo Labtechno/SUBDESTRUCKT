@@ -43,8 +43,57 @@ juce::Point<float> EnvelopeEditor::handlePosition(int handle) const {
   return p[static_cast<size_t>(juce::jlimit(0, 5, handle))];
 }
 
+juce::Rectangle<float> EnvelopeEditor::plotArea() const {
+  // haut : bande d'en-tête (19 px), puis une étiquette (11 px) au-dessus d'une poignée haute ;
+  // bas : une étiquette sous une poignée de la ligne de base, au-dessus du pied de l'encadrement de la monture
+  const auto b = getLocalBounds().toFloat();
+  const float top = kHeaderBottom + 1.0f + kLabelH + 1.5f + kHandleRadius, bottom = b.getBottom() - kFrameInset - 1.5f - kLabelH - 1.5f - kHandleRadius;
+  return {b.getX() + 10.0f, top, std::max(0.0f, b.getWidth() - 20.0f), std::max(0.0f, bottom - top)};
+}
+
+std::array<juce::Point<float>, 7> EnvelopeEditor::tracePoints() const {
+  std::array<juce::Point<float>, 6> p;
+  geometry(p);
+  const auto a = plotArea();
+  return {juce::Point<float>(a.getX(), a.getBottom()), p[0], p[1], p[2], p[3], p[4], p[5]};
+}
+
+std::vector<EnvelopeEditor::HandleLabel> EnvelopeEditor::handleLabels() const {
+  std::array<juce::Point<float>, 6> p;
+  geometry(p);
+  static const char* hn[6] = {"D", "A", "H", "D/S", "", "R"};
+  const auto font = numFont(kLabelPx);
+  const float gap = kHandleRadius + 1.5f;
+  std::vector<HandleLabel> v;
+  for (int i : {0, 1, 2, 3, 5}) {
+    const auto q = p[static_cast<size_t>(i)];
+    const float w = std::ceil(juce::GlyphArrangement::getStringWidth(font, hn[i])) + 4.0f;
+    juce::Rectangle<float> b;
+    if (i == 0 || i == 5) b = {q.x - w * 0.5f, q.y + gap, w, kLabelH};            // ligne de base : au-dessous
+    else if (i == 3) b = {q.x + kHandleRadius + 1.5f, q.y - 4.0f - kLabelH, w, kLabelH};  // Decay / Sustain : en haut à droite, au-dessus du palier
+    else b = {q.x - w * 0.5f, q.y - gap - kLabelH, w, kLabelH};                   // crête et fin du Hold : au-dessus
+    v.push_back({i, hn[i], b});
+  }
+  // entre les côtés de l'encadrement de la monture ; puis de gauche à droite : une étiquette qui toucherait une
+  // précédente est poussée à sa droite
+  const float minX = kFrameInset + 2.0f, maxX = static_cast<float>(getWidth()) - kFrameInset - 2.0f;
+  for (auto& l : v) l.box.setX(juce::jlimit(minX, std::max(minX, maxX - l.box.getWidth()), l.box.getX()));
+  const auto touches = [](const juce::Rectangle<float>& a, const juce::Rectangle<float>& b) { return a.expanded(1.0f).intersects(b); };
+  for (size_t i = 1; i < v.size(); ++i)
+    for (int pass = 0; pass < 4; ++pass)
+      for (size_t j = 0; j < i; ++j)
+        if (touches(v[j].box, v[i].box)) v[i].box.setX(v[j].box.getRight() + 2.0f);
+  // butée à droite : l'étiquette revient dans l'éditeur et repousse ses précédentes vers la gauche
+  for (size_t i = v.size(); i-- > 0;) {
+    if (v[i].box.getRight() > maxX) v[i].box.setX(maxX - v[i].box.getWidth());
+    for (size_t j = i; j-- > 0;)
+      if (touches(v[j].box, v[i].box)) v[j].box.setX(v[i].box.getX() - 2.0f - v[j].box.getWidth());
+  }
+  return v;
+}
+
 void EnvelopeEditor::geometry(std::array<juce::Point<float>, 6>& p) const {
-  auto a = getLocalBounds().toFloat().reduced(10.0f).withTrimmedTop(14.0f);
+  auto a = plotArea();
   const float seg = a.getWidth() / 5.6f;
   const float n[6] = {links_[0]->norm(), links_[1]->norm(), links_[2]->norm(), links_[3]->norm(), links_[4]->norm(), links_[5]->norm()};
   const float sus = n[4];
@@ -70,7 +119,7 @@ void EnvelopeEditor::paint(juce::Graphics& g) {
   }
   std::array<juce::Point<float>, 6> p;
   geometry(p);
-  auto a = getLocalBounds().toFloat().reduced(10.0f).withTrimmedTop(14.0f);
+  auto a = plotArea();
   juce::Path path;
   path.startNewSubPath(a.getX(), a.getBottom());
   for (auto& q : p) path.lineTo(q);
@@ -81,15 +130,15 @@ void EnvelopeEditor::paint(juce::Graphics& g) {
   g.fillPath(fill);
   g.setColour(tok::mod);
   g.strokePath(path, juce::PathStrokeType(2.0f));
-  static const char* hn[6] = {"D", "A", "H", "D/S", "", "R"};
   for (int i = 0; i < 6; ++i) {
     if (i == 4) continue;
     g.setColour(drag_ == i ? tok::text : tok::mod);
-    g.fillEllipse(p[static_cast<size_t>(i)].x - 4.5f, p[static_cast<size_t>(i)].y - 4.5f, 9.0f, 9.0f);
-    g.setColour(tok::textDim);
-    g.setFont(numFont(9.5f));
-    g.drawText(hn[i], juce::Rectangle<float>(p[static_cast<size_t>(i)].x - 14.0f, p[static_cast<size_t>(i)].y - 18.0f, 28.0f, 12.0f), juce::Justification::centred, false);
+    g.fillEllipse(p[static_cast<size_t>(i)].x - kHandleRadius, p[static_cast<size_t>(i)].y - kHandleRadius, 2.0f * kHandleRadius, 2.0f * kHandleRadius);
   }
+  // R2-I (INC-16 a) : étiquettes hors du tracé, hors de la bande de titre, sans chevauchement (handleLabels)
+  g.setColour(tok::textDim);
+  g.setFont(numFont(kLabelPx));
+  for (const auto& l : handleLabels()) g.drawText(l.text, l.box, juce::Justification::centred, false);
 }
 
 void EnvelopeEditor::mouseDown(const juce::MouseEvent& e) {
@@ -115,7 +164,7 @@ void EnvelopeEditor::mouseDown(const juce::MouseEvent& e) {
 
 void EnvelopeEditor::mouseDrag(const juce::MouseEvent& e) {
   if (drag_ < 0) return;
-  const auto a = getLocalBounds().toFloat().reduced(10.0f).withTrimmedTop(14.0f);
+  const auto a = plotArea();
   const float seg = a.getWidth() / 5.6f * (drag_ == 0 || drag_ == 2 ? 0.6f : 1.0f);
   const float fine = e.mods.isShiftDown() ? 0.1f : 1.0f;
   const int lx = drag_ == 0 ? 0 : drag_ == 1 ? 1 : drag_ == 2 ? 2 : drag_ == 3 ? 3 : 5;

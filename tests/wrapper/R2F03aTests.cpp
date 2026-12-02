@@ -318,7 +318,7 @@ void testR2F03a() {
       juce::ignoreUnused(img);
       paintsAfterSnapshot = t2->neural().paintCount();
     }
-    diagAfter = diagRow(*rig.m, "Network view");
+    diagAfter = diagRow(*rig.m, "Network FM");  // R2-I (R-10) : une ligne par vue dessinée (auparavant « Network view »)
   }
 
   Rig rig;
@@ -842,7 +842,7 @@ void testR2F03a() {
     t->clearSelection();
   };
   measure("S55p");
-  const auto diagLive = diagRow(*rig.m, "Network view");
+  const auto diagLive = diagRow(*rig.m, "Network FM");
   {
     // S0 (nouvel éditeur, même mesure) et capture S0 avec SHOW AVAILABLE
     Rig r0;
@@ -869,7 +869,7 @@ void testR2F03a() {
     }
   }
   if (shots) outDir.getChildFile("f03a-cost.csv").replaceWithText(csv);
-  const bool aOk = diagBefore.startsWith(u8("\xe2\x80\x94")) && diagAfter.contains("FM NEURAL: last ") && paintsAfterSnapshot > 0 && diagLive.contains("FM NEURAL");
+  const bool aOk = diagBefore.startsWith(u8("\xe2\x80\x94")) && diagAfter.startsWith("last ") && paintsAfterSnapshot > 0 && diagLive.startsWith("last ");
   const bool bOk = restRebuilds == 0 && restRequests == 0 && restPaints == 0;
   const bool cOk = effMoves > 0 && changedTicks >= effMoves && requestedOnChange == changedTicks && requestedWithoutChange == 0;
   tk::result("FA-PAINT", aOk && bOk && cOk,
@@ -956,7 +956,7 @@ void testR2F03b() {
         rig.m->showSubContext(2, 1, 0);
         const auto img = t->neural().createComponentSnapshot(t->neural().getLocalBounds(), true, 1.0f);
         juce::ignoreUnused(img);
-        diagCross = diagRow(*rig.m, "Network view");
+        diagCross = diagRow(*rig.m, "Network CROSS");  // R2-I (R-10)
       }
     }
     tk::result("FB-SWITCH", ok, "%s", why.toRawUTF8());
@@ -1552,7 +1552,7 @@ void testR2F03b() {
   }
   t->clearSelection();
   if (shots) outDir.getChildFile("f03b-cost.csv").replaceWithText(csv);
-  const bool aOk = diagCross.contains("CROSS NEURAL: last ");
+  const bool aOk = diagCross.startsWith("last ");
   tk::result("FB-PAINT", aOk && restR == 0 && restQ == 0 && restP == 0 && moves > 0 && changed >= moves && req == changed && reqNo == 0,
              "(a) DIAGNOSTICS \"%s\" ; (b) repos : %d reconstruction, %d demande, %d dessin ; (c) effectif WT -> OP1 deplace dans %d ticks, donnees changees %d, repeint demande %d, sans changement %d ; "
              "(d) releve non juge : %s",
@@ -1664,7 +1664,7 @@ void testR2F03c() {
       if (t != nullptr) {
         const auto img = t->neuralView().createComponentSnapshot(t->neuralView().getLocalBounds(), true, 1.0f);
         juce::ignoreUnused(img);
-        diagMod = diagRow(*rig.m, "Network view");
+        diagMod = diagRow(*rig.m, "Network MOD");  // R2-I (R-10)
         if (shots) {
           t = matrixTool(rig, 0);
           rig.m->refreshNow();
@@ -2124,7 +2124,7 @@ void testR2F03c() {
   }
   t->host().hostClearSelection();
   if (shots) outDir.getChildFile("f03c-cost.csv").replaceWithText(csv);
-  tk::result("FC-PAINT", diagMod.contains("MODULATION NEURAL: last ") && restR == 0 && restQ == 0 && restP == 0 && changed > 0 && req == changed && reqNo == 0,
+  tk::result("FC-PAINT", diagMod.startsWith("last ") && restR == 0 && restQ == 0 && restP == 0 && changed > 0 && req == changed && reqNo == 0,
              "(a) DIAGNOSTICS \"%s\" ; (b) repos : %d reconstruction, %d demande, %d dessin ; (c) sources publiees en mouvement : donnees changees %d ticks sur 30, repeint demande %d, sans changement %d ; (d) releve non juge : %s",
              diagMod.toRawUTF8(), restR, restQ, restP, changed, req, reqNo, cost.toRawUTF8());
 }

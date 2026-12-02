@@ -46,6 +46,7 @@ void FlowPanel::resized() { rebuild(true); }
 void FlowPanel::rebuild(bool force) {
   const auto mode = DisplayPrefs::reactive() ? fl::Mode::Reactive : fl::Mode::Off;
   data_ = reader_.read(ctx_.proc, ctx_.watch);
+  if (data_.live && ctx_.peakHold.live) data_.peakHoldDb = ctx_.peakHold.value();  // R2-I (INC-10) : même crête tenue que la barre du haut
   auto sc = fl::flowScene(content().toFloat(), data_, mode);
   const auto sig = fl::staticSignature(sc);
   lastZones_.clear();

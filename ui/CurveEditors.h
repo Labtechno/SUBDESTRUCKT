@@ -43,6 +43,20 @@ class EnvelopeEditor : public juce::Component, public juce::SettableTooltipClien
     repaint();
   }
   static std::vector<ParamId> paramsOf(int env);  // ordre : delay, attack, hold, decay, sustain, release
+  // R2-I (INC-16 a) : zone du tracé et étiquettes des poignées. La zone laisse une marge libre sous la bande de titre
+  // (étiquettes des poignées hautes) et sous la ligne de base (étiquettes des poignées basses) ; chaque étiquette est
+  // posée là où le tracé ne passe pas, puis décalée si elle toucherait sa voisine. Fonctions lues par les tests.
+  static constexpr float kHandleRadius = 4.5f, kLabelPx = 9.5f, kLabelH = 11.0f;
+  static constexpr float kHeaderBottom = 19.0f;  // bas de la bande d'en-tête de la monture (paintHudBezel)
+  static constexpr float kFrameInset = 11.0f;    // encadrement technique intérieur de la monture (côtés et pied, hudFrame)
+  juce::Rectangle<float> plotArea() const;
+  struct HandleLabel {
+    int handle = 0;  // 0 delay, 1 attack, 2 hold, 3 decay / sustain, 5 release
+    juce::String text;
+    juce::Rectangle<float> box;
+  };
+  std::vector<HandleLabel> handleLabels() const;
+  std::array<juce::Point<float>, 7> tracePoints() const;  // origine puis les six points du tracé
 
  private:
   struct Seg {

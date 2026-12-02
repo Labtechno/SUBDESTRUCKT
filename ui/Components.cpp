@@ -953,7 +953,11 @@ void ContinuousControl::showMenu() {
     if (r == 1) safe->beginNumericEntry();
     if (r == 2) safe->resetToDefault();
     if (r == 3 && safe->ctx_.requestLearn) safe->ctx_.requestLearn(safe->id_);
-    if (r == 4 && safe->ctx_.select) safe->ctx_.select(safe->id_);
+    // R2-I (INC-01) : demande explicite, l'Inspector (fermé par défaut) s'ouvre sur le paramètre
+    if (r == 4) {
+      if (safe->ctx_.reveal) safe->ctx_.reveal(safe->id_);
+      else if (safe->ctx_.select) safe->ctx_.select(safe->id_);
+    }
   });
 }
 
@@ -1854,7 +1858,8 @@ void HudDisplay::setData(sbd::r2::DisplayData d) {
   const bool sameHead = d.title == data_.title && d.source == data_.source && d.value == data_.value && d.unit == data_.unit &&
                         d.measure == data_.measure && d.alert == data_.alert && d.peakL == data_.peakL && d.peakR == data_.peakR &&
                         d.holdL == data_.holdL && d.holdR == data_.holdR && d.samples == data_.samples && d.spectrumDb == data_.spectrumDb &&
-                        d.unavailable == data_.unavailable;  // B2-06 : l'état d'indisponibilité est une donnée affichée
+                        d.unavailable == data_.unavailable &&  // B2-06 : l'état d'indisponibilité est une donnée affichée
+                        d.held == data_.held;                  // R2-I (INC-10) : mention HOLD
   const bool same = sameHead && sameRows(d.rows, data_.rows);
   const bool rowsOnly = sameHead && !same && d.rows.size() == data_.rows.size() &&
                         (variant_ == sbd::r2::HudVariant::Diagnostic || variant_ == sbd::r2::HudVariant::Autonomy);
@@ -1881,7 +1886,9 @@ void HudDisplay::setData(sbd::r2::DisplayData d) {
   // C-04 (GC-01) : afficheur de barre (Numeric de moins de 70 px) dont seule la lecture change (valeur, unité, alerte,
   // indisponibilité) : seule la zone de la valeur est invalidée, pas la monture ni le titre ni la pastille de nature
   const bool barReading = !same && variant_ == sbd::r2::HudVariant::Numeric && getHeight() < 70 && d.title == data_.title && d.source == data_.source &&
-                          d.measure == data_.measure && d.demo == data_.demo && sameRows(d.rows, data_.rows);
+                          d.measure == data_.measure && d.demo == data_.demo && sameRows(d.rows, data_.rows) &&
+                          // R2-I (INC-10) : la mention HOLD est dans la zone du titre ; elle paraît et disparaît avec la mesure
+                          (d.held && d.unavailable.isEmpty()) == (data_.held && data_.unavailable.isEmpty());
   if (barReading) {
     const auto in = getLocalBounds().toFloat().reduced(1.0f).reduced(4.0f).reduced(11.0f, 8.0f);
     sbd::r2::DisplayData withUnit = d;

@@ -39,12 +39,15 @@ une largeur plus grande en montre davantage. Si tout son contenu est déjà visi
 | Étape | Objet | État |
 |---|---|---|
 | I-01 | Ouverture, périmètre, critères et protocoles (ce document), registre des décisions | Fait |
-| I-02 | Défauts d'affichage : bulles entières (INC-11 a), étiquettes du réseau (INC-04), étiquettes de l'enveloppe (INC-16 a), lignes « Network » de DIAGNOSTICS (R-10) | À faire |
-| I-03 | Maintien de crête sur les lectures en dB (INC-10) | À faire |
-| I-04 | Inspector toujours fermé à l'ouverture (INC-01) | À faire |
-| I-05 | Colonnes de SOUND DESIGN : contour immédiat, élargissement au survol seulement si nécessaire (INC-13) | À faire |
-| I-06 | Recette automatique (Linux, puis macOS), campagne GC-01, captures macOS « après » | À faire |
+| I-02 | Défauts d'affichage : bulles entières (INC-11 a), étiquettes du réseau (INC-04), étiquettes de l'enveloppe (INC-16 a), lignes « Network » de DIAGNOSTICS (R-10) | Code écrit ; recette Linux passée |
+| I-03 | Maintien de crête sur les lectures en dB (INC-10) | Code écrit ; recette Linux passée |
+| I-04 | Inspector toujours fermé à l'ouverture (INC-01) | Code écrit ; recette Linux passée |
+| I-05 | Colonnes de SOUND DESIGN : contour immédiat, élargissement au survol seulement si nécessaire (INC-13) | Code écrit ; recette Linux passée |
+| I-06 | Recette automatique (Linux, puis macOS), campagne GC-01, captures macOS « après » | Linux : fait ; macOS : à lire sur la CI |
 | I-07 | Essai en main du propriétaire dans Reason ; revue courte des réserves ; clôture sur sa décision | À faire |
+
+Compte rendu d'exécution (ce qui a été fait, résultats, tests adaptés, déclarations de méthode, limites) :
+[`R2-I-REPORT.md`](R2-I-REPORT.md).
 
 ## Critères (enregistrés avant toute mesure)
 
@@ -90,6 +93,11 @@ saute un opérateur). Les liaisons avec WT gardent leur tracé. La classe Immedi
 | RI-NET-02 | Couverture : pour le patch initial et chacune des dix topologies FM d'usine, 100 % des liaisons portent leur étiquette à 1440 × 900 et à 1920 × 1200. Une liaison sans place libre n'est jamais étiquetée en chevauchement : son étiquette est omise et un indicateur « +N » (nombre de liaisons sans étiquette) est affiché. À 960 × 640 et dans les cas denses : constat du nombre | AUTO |
 | RI-NET-03 | Arcs distincts : entre deux mêmes opérateurs, l'aller et le retour passent de part et d'autre de l'axe (sommets distants d'au moins 12 px) ; une liaison qui saute un opérateur passe à au moins 2 px du rond intermédiaire | AUTO |
 | RI-NET-04 | Repeint conditionnel conservé (HUD-REPAINT-PANELS, GS-03) : aucune invalidation au repos ; la disposition des étiquettes n'est recalculée que si le graphe ou la taille change | AUTO (test existant inchangé) |
+
+Précision de RI-NET-01 (2026-12-02, 1 h 40, à la relecture du code). La « zone de contenu de l'afficheur » est calculée hors
+du rendu (`hudMountContent`). Le test vérifiait que la disposition utilisait cette zone, pas que cette zone était bien
+celle que le peintre de la monture dessine. Contrôle ajouté : la zone calculée égale celle que `paintHudMount` renvoie,
+cadre en relief et cadre plat, pour chaque vue réseau du relevé. Critère inchangé, preuve renforcée.
 
 ### INC-16 a — étiquettes et poignées de l'enveloppe
 
@@ -139,6 +147,15 @@ Clauses remplacées par la décision INC-10 (le reste de chaque test est inchang
 |---|---|---|
 | EC-25 | Après +3,5 dBFS, une crête à 0 dBFS exactement n'est pas rouge (lecture instantanée) | Même contrôle après remise à zéro du maintien ; sans remise à zéro, la lecture tient +3,5 dBFS en rouge pendant 1,5 s (RI-HOLD-01, RI-HOLD-04) |
 | TEL-PEAK | Après +3,5 dBFS puis −20 dBFS : la barre du haut n'est pas rouge (lecture instantanée) | La barre du haut tient +3,5 dBFS en rouge pendant 1,5 s, comme la lecture d'OUTPUT, puis revient à la crête courante |
+| TEL-AVAIL (mesure courante), RG-OFF (mesures vivantes en mode OFF), RG-HIDE (crête à jour au retour de l'éditeur masqué) | La lecture de la barre du haut égale la crête du dernier bloc | La lecture de la barre du haut égale la valeur tenue du moment ; celle-ci n'est jamais inférieure à la crête du dernier bloc et lui est égale après remise à zéro |
+
+Relevé fait à la lecture des tests, avant toute exécution (2026-12-01, 23 h 55) : ce sont les seuls contrôles existants qui
+comparent une lecture chiffrée de la crête à la valeur du dernier bloc (`peakDisplay()`, `barPeakLive`, `barRed`).
+
+Précision de RI-HOLD-04, avant mesure (2026-12-01, 23 h 55). Le SIGNAL FLOW colore aujourd'hui sa crête en rouge dès
+−0,5 dBFS (constante du peintre, sans critère enregistré), alors que CD-05 dit « rouge seulement au-delà de 0 dBFS ».
+RI-HOLD-04 s'applique aux quatre lectures : le texte de crête du SIGNAL FLOW passe donc au rouge au-delà de 0 dBFS, comme
+les autres (valeur tenue) ; sa barre garde sa couleur d'après la crête du dernier bloc, avec le même seuil.
 
 ### INC-01 — Inspector toujours fermé à l'ouverture
 
@@ -149,8 +166,18 @@ Clauses remplacées par la décision INC-10 (le reste de chaque test est inchang
 | RI-INSP-03 | La sélection d'un paramètre (clic sur une commande) n'ouvre pas l'Inspector d'elle-même ; ouvert à la demande, il montre le paramètre sélectionné entre-temps | AUTO |
 | RI-INSP-04 | « En cas de besoin » : les deux actions qui demandent explicitement l'Inspector l'ouvrent sur le paramètre visé : l'entrée « Inspect / modulate » du menu contextuel d'une commande, et le bouton de destination d'une ligne de la matrice de modulation (bulle « open in the Inspector ») | AUTO |
 
+| RI-INSP-05 | [Constat, non jugé ; ajouté le 2026-12-02 avant mesure] Coût d'un rendu complet de chaque espace à 1440 × 900, Inspector fermé (nouvel état d'ouverture) et ouvert | AUTO |
+
 Les tests existants qui supposaient l'Inspector ouvert par défaut l'ouvrent désormais explicitement (mise en place du
 test, critère inchangé) ; leur liste est donnée au compte rendu.
+
+Précision de méthode pour GC-01, enregistrée avant la campagne (2026-12-02). Le banc `tests/perf/Gc01Bench.cpp` ne fixait
+pas l'état de l'Inspector : il mesurait l'éditeur dans son état d'ouverture, donc Inspector ouvert, depuis la ligne de
+base 0.4.1. Avec INC-01, l'état d'ouverture change ; sans précaution, la campagne comparerait deux configurations
+différentes (courant fermé, référence ouverte) et ne dirait plus si le code a ralenti. Le banc ouvre donc
+l'Inspector explicitement : la configuration mesurée reste celle de toutes les campagnes précédentes, la référence
+n'est pas touchée (il y est ouvert par défaut), les seuils sont inchangés. Conséquence déclarée : GC-01 ne mesure pas
+le nouvel état d'ouverture (Inspector fermé) ; RI-INSP-05 en donne le coût de rendu à titre de constat.
 
 ### INC-13 — colonnes de SOUND DESIGN
 
@@ -171,11 +198,33 @@ trop n'est donnée en double part à la colonne servie que si celle-ci défile e
 |---|---|---|
 | RI-COL-01 | Contour immédiat (dispatch réel) : la colonne survolée est la colonne active dès le traitement de l'événement souris ; un clic l'active de même ; le focus clavier amené dans une colonne l'active au rafraîchissement suivant (34 ms au plus) | AUTO |
 | RI-COL-02 | Seulement si nécessaire : (a) survol d'une colonne dont tout le contenu est visible : aucune borne de colonne ne change ; (b) survol d'une colonne qui défile et qu'une largeur plus grande ferait moins défiler : elle devient la colonne servie et les largeurs finales sont celles de la règle NEED-T pour elle ; (c) si l'élargissement ne réduirait pas sa hauteur nécessaire : rien ne change | AUTO, sur les trois onglets, états du préréglage initial et « chargé » de SD-PT02 |
-| RI-COL-03 | Partage : colonne servie qui tient sans défiler : place en trop partagée à parts égales (écart d'au plus 2 px entre colonnes) et disposition identique quelle que soit la colonne servie ; colonne servie qui défile encore : deux parts pour elle (2 : 1 : 1, décision du 2026-11-29 conservée dans ce cas) ; somme des largeurs et des écarts toujours égale à la largeur disponible ; aucune colonne sous son plancher | AUTO, balayage de SD-PT02 |
+| RI-COL-03 | Partage : colonne servie qui tient sans défiler : place en trop partagée à parts égales (écart d'au plus 2 px entre colonnes) et disposition identique, à 2 px près, quelle que soit la colonne servie (voir la précision ci-dessous) ; colonne servie qui défile encore : deux parts pour elle (2 : 1 : 1, décision du 2026-11-29 conservée dans ce cas) ; somme des largeurs et des écarts toujours égale à la largeur disponible ; aucune colonne sous son plancher | AUTO, balayage de SD-PT02 |
 | RI-COL-04 | Jamais pendant un geste (dispatch réel) : pendant un glisser, le survol d'une autre colonne ne change ni le contour ni les largeurs ; une transition en cours est suspendue pendant un geste et reprend ensuite ; à la fin du geste, la colonne sous la souris est évaluée | AUTO |
 | RI-COL-05 | Transition : elle démarre au traitement de l'événement (aucune attente) ; durée nominale 120 ms ; largeurs finales atteintes au plus tard 160 ms après le survol, hors geste ; à chaque image, somme des largeurs et des écarts égale à la largeur disponible | AUTO |
 | RI-COL-06 | Coût : à 1440 × 900, une image de transition (nouvelle disposition des colonnes, puis rendu de l'éditeur) ne coûte pas plus de 1,10 fois une image de redimensionnement (taille de l'éditeur changée de 2 px, puis rendu de l'éditeur), les deux mesurées dans la même exécution (médianes de 9 mesures ; la marge de 10 % couvre le bruit de mesure, le rendu étant commun aux deux) | AUTO |
 | RI-COL-07 | Non-régression de D-04 : SD-LAY, SD-SHARE, SD-PT02-INV, WS-S05, WS-S07, WS-S08, SD-SOLO-NAV, SD-RESIZE et SD-TYPE-GEST passent sans modification | AUTO (tests existants) |
+
+Précision de RI-COL-03, avant mesure (2026-12-02, 0 h 02). Tel qu'enregistré à l'ouverture, RI-COL-03 demandait une
+disposition « identique » quelle que soit la colonne servie, et RI-COL-07 demande que SD-SHARE passe sans modification.
+Or SD-SHARE exige que la part de la colonne servie ne soit jamais inférieure à celle des deux autres : quand la place en
+trop n'est pas un multiple de trois, les deux exigences se contredisent au pixel près. Le reste de la division (2 px au
+plus) va donc à la colonne servie, SD-SHARE reste inchangé et RI-COL-03 se lit « identique à 2 px près ». Incohérence
+entre deux critères relevée à l'écriture du code, avant toute exécution des tests du lot.
+
+Précisions du 2026-12-02 (1 h 40), après la première exécution des tests du lot. Aucun critère n'est abaissé.
+
+- **Couverture de RI-COL-01, 02 et 05 étendue.** À 1440 × 900, aucun des 36 survols du protocole ne rencontrait la
+  clause (c) de RI-COL-02 : elle passait sans être exercée. Une sonde (non versée) a montré qu'elle se présente dans une
+  fenêtre plus petite. Le test parcourt désormais 1180 × 760, 1180 × 640 et 1440 × 900, et échoue si aucun cas (c) n'est
+  rencontré.
+- **Tolérance d'observation de RI-COL-05.** Le test n'échoue qu'au-delà de 172 ms : 160 ms du critère, plus 12 ms qui
+  sont le pas d'observation du test (sommeil de 8 ms, puis rafraîchissement). Cette marge n'était pas écrite dans le
+  critère. Le critère reste 160 ms : une valeur rapportée entre 160 et 172 ms sera déclarée « non démontrée ».
+- **RI-COL-08, critère ajouté à la relecture du code, avant sa mesure.**
+
+| ID | Critère | Preuve |
+|---|---|---|
+| RI-COL-08 | Souris immobile : quand la colonne servie change, les bornes des colonnes se déplacent et JUCE renvoie un événement de survol à la position inchangée de la souris ; la colonne sous la souris peut donc changer sans que la main bouge. Pour toute colonne servie de départ et toute position de la souris (pas de 2 px), la suite des changements de colonne servie s'arrête sans jamais revenir à une colonne déjà quittée (aucune oscillation). Constats : nombre de positions où un second changement suit le premier ; nombre de cas où une colonne est plus étroite servie que non servie | AUTO, règle de production appliquée aux panneaux réels, mêmes cas que RI-COL-03 |
 
 Clauses de SD-FOCUS remplacées par la décision INC-13 (l'identifiant est conservé dans l'inventaire) :
 
@@ -193,12 +242,12 @@ Build local du commit recetté du lot, installé par le propriétaire ; Claude p
 
 | # | Geste | Question posée |
 |---|---|---|
-| E-01 | Ouvrir la fenêtre de SUBDESTRUCKT | L'Inspector est-il fermé ? Le bouton INSPECTOR l'ouvre-t-il et le referme-t-il ? |
+| E-01 | Ouvrir la fenêtre de SUBDESTRUCKT ; puis clic droit sur une commande, « Inspect / modulate » | L'Inspector est-il fermé à l'ouverture ? Le bouton INSPECTOR l'ouvre-t-il et le referme-t-il ? « Inspect / modulate » l'ouvre-t-il sur la commande ? (entrée de menu non déroulée par les tests) |
 | E-02 | Jouer un son, regarder PEAK dans la barre du haut | Le chiffre se lit-il ? La mention HOLD est-elle claire ? Un clic le remet-il à zéro ? |
-| E-03 | PERFORMANCE, cadre FM : regarder le réseau (patch initial, puis une topologie FM d'usine) | Les étiquettes « OP2 → OP1 » se lisent-elles ? Comprend-on quelle liaison chacune désigne ? |
+| E-03 | PERFORMANCE, cadre FM : regarder le réseau (patch initial, puis une topologie FM d'usine) ; puis réduire la fenêtre à sa plus petite taille et regarder MONITOR › NETWORK | Les étiquettes « OP2 → OP1 » se lisent-elles ? Comprend-on quelle liaison chacune désigne ? À la plus petite taille il n'y a plus d'étiquette, seulement « +N » : est-ce acceptable ? |
 | E-04 | Laisser la souris sur plusieurs commandes | Les bulles d'aide s'affichent-elles en entier ? |
 | E-05 | SOUND DESIGN › MODULATION : enveloppe AMP avec des temps très courts | Les lettres des poignées se lisent-elles, sans se chevaucher ni passer sous le titre ? |
-| E-06 | SOUND DESIGN, les trois onglets : promener la souris d'une colonne à l'autre, puis régler des commandes | Le contour suit-il la souris sans retard ? Les colonnes ne bougent-elles que quand c'est utile ? Le mouvement gêne-t-il pour viser une commande ? |
+| E-06 | SOUND DESIGN, les trois onglets : promener la souris d'une colonne à l'autre, puis régler des commandes ; refaire l'essai dans PROCESS avec des chaînes chargées (les trois colonnes défilent : chaque survol déplace les colonnes) et dans une fenêtre réduite | Le contour suit-il la souris sans retard ? Les colonnes ne bougent-elles que quand c'est utile ? Le mouvement gêne-t-il pour viser une commande ? |
 | E-07 | ENGINEERING › DIAGNOSTICS après avoir ouvert les vues réseau | Les lignes « Network » sont-elles entières ? |
 | E-08 | Jugement d'ensemble | Le lot peut-il être clos ? Réserves ? |
 

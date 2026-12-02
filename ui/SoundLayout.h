@@ -92,7 +92,8 @@ inline SoundColumns computeSoundColumnsByNeed(int availW, int gap, int focus, in
 }
 
 // NEED-T (D-04) : NEED avec un plancher par colonne égal à la largeur de ses onglets locaux (au moins kSoundRailMin), tant
-// que la somme des trois planchers tient dans la largeur ; sinon NEED simple.
+// que la somme des trois planchers tient dans la largeur ; sinon NEED simple. focus = colonne servie (R2-I, INC-13 : elle
+// ne change que si la colonne active défile et qu'une largeur plus grande en montre davantage, voir SoundDesignView).
 inline SoundColumns computeSoundColumnsNeedT(int availW, int gap, int focus, int availH, const std::array<SoundNeed, 3>& need) {
   const int inner = availW - 2 * gap;
   std::array<int, 3> floor{};
@@ -111,9 +112,13 @@ inline SoundColumns computeSoundColumnsNeedT(int availW, int gap, int focus, int
   const int sum = want[0] + want[1] + want[2];
   c.need = want;
   if (sum <= inner) {
-    // place en trop partagée 2 : 1 : 1 (décision du propriétaire du 2026-11-29) : deux parts pour la colonne en cours
+    // place en trop : deux parts pour la colonne servie (2 : 1 : 1, décision du propriétaire du 2026-11-29) seulement
+    // si elle défile encore à sa largeur de besoin. R2-I (INC-13, décision du 2026-12-01 : pas d'élargissement si ce
+    // n'est pas nécessaire) : si elle tient sans défiler, parts égales, et la disposition ne dépend plus de la colonne
+    // servie (au reste de la division près, 2 px au plus, qui lui revient)
     c.surplus = inner - sum;
-    const int part = c.surplus / 4;
+    const bool servedScrolls = need[f].neededHeight(want[f]) > availH;
+    const int part = c.surplus / (servedScrolls ? 4 : 3);
     c.w = want;
     c.w[a] += part;
     c.w[b] += part;
