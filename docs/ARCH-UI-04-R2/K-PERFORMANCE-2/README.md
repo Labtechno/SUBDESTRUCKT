@@ -781,8 +781,21 @@ Points de méthode déclarés :
    seul échec connu), RK-* PASS. Les tâches macOS du commit `6f76b55` (ARCH-G4 et preuves) ont de nouveau été annulées
    par GitHub faute de machine ; elles sont refaites sur le commit de correction.
 
-Restent : passage macOS (tests du cœur, RTSan, pluginval), preuves macOS (barrière, campagne GC-01 à cinq alternances pour
-RK-G04, captures de production), passage du laboratoire, puis **essai en main dans Reason par le propriétaire (RK-G05)**.
+### Recette macOS du commit `565f426` (lue le 2026-12-02 à 17 h 31)
+
+- ARCH-G4 (build, tests du cœur et du wrapper, paquets, RTSan, contrôle INV-01) : **succès** ; Component Lab (commit
+  `6f76b55`, run 95) : 15 / 15 planches identiques aux références R1 (images entières).
+- Preuves macOS, run 113 : **BARRIÈRE PASS**, tous les RK-* PASS, captures de production publiées
+  (`PB/runs/macos/run113-565f426/`).
+- **GC-01, cinq alternances (RK-G04)** : GS-01 0 dépassement reproductible sur 42 séries (9 non concluantes, dont ENG-2 et
+  ENG-8, sujet ENGINEERING déjà signalé, hors R2-K) ; GS-06 0 dépassement reproductible sur 5 séries (4 non concluantes).
+  **RK-G04 PASS** : aucun dépassement reproductible nouveau par rapport au run 102.
+- **Point signalé (information, non jugé par RK-G04)** : GS-05 « surcoût de l'éditeur » (ouverture de l'éditeur) passe à
+  un rapport médian de **1,47** (garanti 1,32), contre 1,21 à 1,28 aux runs 102 à 111 avec l'ancienne vue. La nouvelle
+  PERFORMANCE (72 commandes, quatre écrans) coûte environ 15 % de plus à l'ouverture. À surveiller à l'essai en main ; à
+  mesurer et réduire dans un lot dédié si le propriétaire le juge gênant.
+
+Reste : **essai en main dans Reason par le propriétaire (RK-G05)**.
 
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
