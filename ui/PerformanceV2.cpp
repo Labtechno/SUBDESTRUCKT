@@ -355,13 +355,14 @@ class PerformanceView2 : public SpaceView, public PerfParts {
     }
     {
       auto c = fmPlate_.content();
-      const R g0 = c.removeFromRight(4 * kPitchX - kG);
+      const R g0 = c.removeFromRight(3 * kPitchX - kG);  // grille de 3 colonnes, réseau élargi (décision du propriétaire, K-7)
       net_.setBounds(c.withTrimmedRight(12));
-      // rangée 1 : FM INDEX, FM FDBK (contextuels), CUTOFF, RES ; rangée 2 : FM CHAR, FB RESET ; rangée 3 : distorsion FM 1
+      // rangée 1 : FM INDEX, FM FDBK (contextuels), FM CHAR ; rangée 2 : CUTOFF, RES, FB RESET ; rangée 3 : distorsion FM 1
       if (fmIndex_) fmIndex_->setBounds(cell(g0, 0, 0));
       if (fmFb_) fmFb_->setBounds(cell(g0, 1, 0));
       fdbkGhost_.setBounds(cell(g0, 1, 0));
-      const int at[7][2] = {{2, 0}, {3, 0}, {0, 1}, {1, 1}, {1, 2}, {2, 2}, {3, 2}};
+      // ordre de fm_ : CUTOFF, RES, FM CHAR, FB RESET, DST TYPE, DST MIX, DST GAIN
+      const int at[7][2] = {{0, 1}, {1, 1}, {2, 0}, {2, 1}, {0, 2}, {1, 2}, {2, 2}};
       for (size_t k = 0; k < fm_.size() && k < 7; ++k) fm_[k]->setBounds(cell(g0, at[k][0], at[k][1]));
     }
     grid(lfo_, centred(lfoPlate_.content(), 6 * kPitchX - kG + 16), 6, 16);

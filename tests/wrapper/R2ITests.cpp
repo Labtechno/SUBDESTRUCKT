@@ -293,7 +293,8 @@ void checkLayout(const NetworkLayout& L, const std::vector<Route>& routes, NetCh
       continue;
     }
     const auto& rt = routes[static_cast<size_t>(lb.route)];
-    if (lb.text != juce::String(nodeName(rt.src)) + arrow + juce::String(portName(rt.dst))) c.fail(where + " : texte " + lb.text.toStdString());
+    // R2-K (K-7, déclaré) : forme courte admise (« 2→1 ») quand la forme longue n'a pas de place (réseau réduit)
+    if (lb.text != juce::String(nodeName(rt.src)) + arrow + juce::String(portName(rt.dst)) && lb.text != networkLinkTextShort(rt)) c.fail(where + " : texte " + lb.text.toStdString());
     if (!L.content.contains(lb.box)) c.fail(where + " : hors de la zone de contenu : " + lb.text.toStdString());
     if (lb.box.getHeight() < NetworkLayout::kLabelPx) c.fail(where + " : etiquette plus basse que son corps");
     if (juce::GlyphArrangement::getStringWidth(uiFont(NetworkLayout::kLabelPx), lb.text) > lb.box.getWidth()) c.fail(where + " : texte plus large que son etiquette");

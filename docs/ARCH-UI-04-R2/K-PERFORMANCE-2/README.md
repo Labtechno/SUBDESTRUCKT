@@ -674,6 +674,22 @@ cinq alternances, essai en main dans Reason par le propriétaire.
     espaces) ;
   - INT-08 : la nouvelle vue n'a qu'une disposition ; ses 42 configurations sont toutes jugées, défilement compris (la vue
     de R2-J excluait les configurations à défilement).
+- 15 h 32 : **réseau FM, étiquettes des liaisons (RI-NET-02, lot R2-I).** Avec la nouvelle vue, le réseau de la maquette n° 8
+  (zone de contenu 140 × 168 px à 1440 × 900) laissait 24 liaisons sans étiquette sur 112 (patch initial et 10 topologies
+  d'usine). Deux changements :
+  1. *produit, pose des étiquettes* (`computeNetworkLayout`) : la pose de R2-I est gardée quand elle étiquette tout ;
+     sinon, la meilleure de quatre variantes (forme courte « 2→1 », « WT→1 » quand la forme longue n'a pas de place ;
+     deux positions de plus le long de la liaison). Résultat : 4 liaisons sans étiquette sur 112 ;
+  2. *disposition, décision du propriétaire* : question posée avec [deux captures réelles](k07/reseau-maquette-et-variante.png)
+     (« Réseau FM : quelle version garder ? »), options « Droite, réseau élargi (Recommandé) » et « Gauche, comme la
+     maquette ». Réponse cochée : **« Droite, réseau élargi »** : les 9 réglages de la plaque FM // NETWORK · TONE passent
+     sur 3 colonnes (FM INDEX, FM FDBK, FM CHAR ; CUTOFF, RES, FB RESET ; DST TYPE, DST MIX, DST GAIN), ce qui supprime les
+     trois cases vides, et le réseau gagne une colonne. Résultat : **RI-NET-02 PASS, 0 liaison sans étiquette sur 112**
+     (aussi 0 sur 56 à 960 × 640) ; RI-NET-01 et RI-NET-03 PASS ; RK-LAY-02 et RK-CTL-01 toujours PASS.
+
+  Clause précisée, déclarée : RI-NET-01 contrôlait que le texte d'une étiquette est la forme longue ; la forme courte
+  (mêmes noms de nœuds, sans « OP », sans espaces) est admise. La question des trois emplacements libres de la plaque FM
+  est close : il n'y en a plus.
 
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 

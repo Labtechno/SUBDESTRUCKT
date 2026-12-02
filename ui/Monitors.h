@@ -171,6 +171,7 @@ struct NetworkLayout {
   juce::Rectangle<float> moreBox;  // emplacement réservé de l'indicateur « +N »
 };
 juce::String networkLinkText(const Route& r);  // « OP2 → OP1 », « OP1 → WT.FREQ »
+juce::String networkLinkTextShort(const Route& r);  // R2-K : « 2→1 », « 1→WT.FREQ » (réseau réduit, forme longue sans place)
 NetworkLayout computeNetworkLayout(juce::Rectangle<float> content, const std::vector<Route>& routes);
 
 class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {

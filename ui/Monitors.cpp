@@ -384,8 +384,20 @@ juce::String NetworkView::sourceText() const {
 juce::String networkLinkText(const Route& r) {
   return juce::String(nodeName(r.src)) + juce::String::fromUTF8(" \xe2\x86\x92 ") + juce::String(portName(r.dst));
 }
+// R2-K (K-7) : forme courte, posée quand la forme longue ne trouve aucune place libre (réseau réduit de la nouvelle
+// PERFORMANCE) : « 2→1 » pour OP2 → OP1, « WT→1 », « 1→WT.FREQ » ; les ronds portent les noms complets
+juce::String networkLinkTextShort(const Route& r) {
+  const auto shortName = [](const char* n) {
+    const juce::String s(n);
+    return s.startsWith("OP") ? s.substring(2) : s;
+  };
+  return shortName(nodeName(r.src)) + juce::String::fromUTF8("\xe2\x86\x92") + shortName(portName(r.dst));
+}
 
-NetworkLayout computeNetworkLayout(juce::Rectangle<float> content, const std::vector<Route>& routes) {
+namespace {
+// variantes de pose (R2-K) : forme des étiquettes (0 : longue puis courte si aucune place ; 1 : courte d'emblée) et jeu
+// de positions le long de la liaison (0 : neuf positions de R2-I ; 1 : onze, jusqu'à 0,12 et 0,88 de la liaison)
+NetworkLayout layoutVariant(juce::Rectangle<float> content, const std::vector<Route>& routes, int form, int positions) {
   NetworkLayout L;
   L.content = content;
   const auto a = content.reduced(16.0f);
@@ -433,7 +445,8 @@ NetworkLayout computeNetworkLayout(juce::Rectangle<float> content, const std::ve
       if (l.box.expanded(2.0f).intersects(b)) return false;
     return true;
   };
-  static constexpr float kT[] = {0.5f, 0.42f, 0.58f, 0.34f, 0.66f, 0.26f, 0.74f, 0.18f, 0.82f};
+  static constexpr float kTAll[] = {0.5f, 0.42f, 0.58f, 0.34f, 0.66f, 0.26f, 0.74f, 0.18f, 0.82f, 0.12f, 0.88f};
+  const std::vector<float> kT(std::begin(kTAll), std::begin(kTAll) + (positions == 0 ? 9 : 11));
   // deux passes : d'abord les liaisons entre opérateurs et les boucles (peu de places possibles, près de la colonne
   // centrale), puis les liaisons avec WT (longues courbes, beaucoup de places) ; dans chaque passe, ordre des routes
   std::vector<size_t> order;
@@ -441,8 +454,10 @@ NetworkLayout computeNetworkLayout(juce::Rectangle<float> content, const std::ve
     for (size_t i = 0; i < routes.size(); ++i)
       if ((L.links[i].loop || side[i] != 0) == (pass == 0)) order.push_back(i);
   for (const size_t i : order) {
+   bool done = false;
+   for (int f = form; f < 2 && !done; ++f) {  // forme longue, puis forme courte (R2-K)
     const auto& lk = L.links[i];
-    const auto text = networkLinkText(routes[i]);
+    const auto text = f == 0 ? networkLinkText(routes[i]) : networkLinkTextShort(routes[i]);
     const float w = std::ceil(juce::GlyphArrangement::getStringWidth(font, text)) + 8.0f, h = NetworkLayout::kLabelH;
     std::vector<juce::Rectangle<float>> cand;
     const auto centred = [w, h](juce::Point<float> p) { return juce::Rectangle<float>(p.x - w * 0.5f, p.y - h * 0.5f, w, h); };
@@ -469,16 +484,29 @@ NetworkLayout computeNetworkLayout(juce::Rectangle<float> content, const std::ve
       for (size_t k = 0; k < nPoses; ++k)
         for (const float t : kT) cand.push_back(poses(lk.at(t))[k]);
     }
-    bool done = false;
     for (const auto& b : cand)
       if (isFree(b)) {
         L.labels.push_back({static_cast<int>(i), text, b});
         done = true;
         break;
       }
-    if (!done) ++L.unlabelled;
+   }
+   if (!done) ++L.unlabelled;
   }
   return L;
+}
+}  // namespace
+
+// R2-I (INC-04) ; R2-K (K-7) : la pose de R2-I (formes longues, neuf positions) est gardée si elle étiquette tout ; sinon la
+// variante qui laisse le moins de liaisons sans étiquette (à égalité, la première dans l'ordre : longues avant courtes)
+NetworkLayout computeNetworkLayout(juce::Rectangle<float> content, const std::vector<Route>& routes) {
+  NetworkLayout best = layoutVariant(content, routes, 0, 0);
+  for (const auto& [form, positions] : {std::pair<int, int>{0, 1}, {1, 0}, {1, 1}}) {
+    if (best.unlabelled == 0) break;
+    auto v = layoutVariant(content, routes, form, positions);
+    if (v.unlabelled < best.unlabelled) best = std::move(v);
+  }
+  return best;
 }
 
 const NetworkLayout& NetworkView::layout() const {
