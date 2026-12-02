@@ -24,7 +24,11 @@
 #include "support/HeadlessPeer.h"
 #include "ui/MainEditor.h"
 #include "ui/Monitors.h"
+#include "ui/Components.h"
+#include "ui/DesignTokens.h"
 #include "ui/DisplayPrefs.h"
+#include "ui/r2/R2Painters.h"
+#include "ui/r2/R2Style.h"
 #include "ui/Views.h"
 
 using namespace sbd;
@@ -223,6 +227,11 @@ void captureR2K(const char* dir) {
     p->setBank("factory:harmonic");
     set(ParamId::WtX, 0.45f);
     set(ParamId::WtY, 0.5f);
+    // un filtre et des distorsions choisis, pour montrer des réglages actifs et des noms de type sur deux lignes
+    set(ParamId::FltWtType, 1.0f);
+    set(ParamId::DstWt1Type, 7.0f);
+    set(ParamId::DstFm1Type, 1.0f);
+    set(ParamId::DstGl1Type, 4.0f);
     set(ParamId::Lfo1Rate, 0.4f);
     set(ParamId::Lfo2Rate, 0.6f);
     for (const auto& [src, dst, depth] : {std::tuple<ModSource, ParamId, float>{ModSource::Lfo1, ParamId::WtX, 0.25f}, {ModSource::Lfo2, ParamId::WtY, 0.3f}}) {
@@ -480,4 +489,413 @@ void testR2KXyScope() {
              "%d repeint sur 30 rafraichissements, trace restante %d ; REACTIVE OFF : sans trace ni point %d, %d repeint sur 20 ; aucun geste ouvert au masquage %d, a la fermeture %d",
              drag ? 1 : 0, fine ? 1 : 0, dbl ? 1 : 0, gridOk, trN, readN, foreign, point ? 1 : 0, XyScope::kTrailMs, expiry ? 1 : 0, idle,
              static_cast<int>(restTrail), off ? 1 : 0, idleOff, hide ? 1 : 0, close ? 1 : 0);
+}
+
+// ================================================================ K-2 : RK-LAY-02, RK-CTL-01, RK-KNOB-01, RK-FLT-01
+// La nouvelle vue n'est pas encore en service : ces tests la montent par usePerformanceV2(), comme les captures du lot.
+namespace {
+
+void walkK(juce::Component& c, const std::function<void(juce::Component&)>& f) {
+  f(c);
+  for (auto* ch : c.getChildren()) walkK(*ch, f);
+}
+
+std::vector<BoundControl*> boundK(RigK& rig) {
+  std::vector<BoundControl*> v;
+  if (rig.m != nullptr && rig.m->currentView() != nullptr)
+    walkK(*rig.m->currentView(), [&](juce::Component& c) {
+      if (auto* b = dynamic_cast<BoundControl*>(&c); b != nullptr && c.isShowing()) v.push_back(b);
+    });
+  return v;
+}
+
+void sizeK(RigK& rig, int w, int h) {
+  rig.host.setBounds(0, 0, w, h);
+  rig.m->setBounds(0, 0, w, h);
+  rig.m->setZoomPercent(100);
+  rig.m->setInspectorOpen(false);
+  rig.m->showSpace(0);
+  rig.m->refreshLayout();
+  for (int k = 0; k < 3; ++k) rig.m->refreshNow();
+}
+
+void carrierSelfLoopK(RigK& rig) {  // FM FDBK présent : auto-boucle sur la porteuse de la route interne principale
+  int carrier = -1;
+  for (const auto& r : rig.p->currentRoutes())
+    if (r.src >= kNodeOP1 && r.src <= kNodeOP4 && r.dst >= kNodeOP1 && r.dst <= kNodeOP4 && r.src != r.dst && carrier < 0) carrier = r.dst;
+  if (carrier >= 0) rig.p->applyTopology({RouteTable::Op::add(carrier, carrier)});
+  rig.blocks(4);
+  for (int k = 0; k < 16; ++k) rig.m->refreshNow();  // la vue relit l'état tous les 15 rafraîchissements
+}
+
+// table de la composition validée (maquette n° 8) : 70 paramètres fixes ; FM INDEX et FM FDBK sont contextuels
+const std::vector<ParamId>& tableK() {
+  using P = ParamId;
+  static const std::vector<ParamId> t = {
+      P::WtX, P::WtY, P::WtZ, P::WtLevel, P::WtCoarse, P::WtFine, P::FltWtCutoff, P::FltWtRes, P::WtChar, P::DstWt1Type, P::DstWt1Mix, P::DstWt1Out,
+      P::Lfo1Rate, P::Lfo1Shape, P::Lfo1Phase, P::Lfo2Rate, P::Lfo2Shape, P::Lfo2Phase, P::Lfo3Rate, P::Lfo3Shape, P::Lfo3Phase, P::Lfo4Rate, P::Lfo4Shape, P::Lfo4Phase,
+      P::CrossFwd, P::CrossRev, P::CrossMaster, P::RndHoldRate, P::RndSmoothRate, P::ChaosRate, P::DstGl1Type, P::DstGl1Mix, P::DstGl1Out,
+      P::FltFmCutoff, P::FltFmRes, P::FmCharMaster, P::FmFbMode, P::DstFm1Type, P::DstFm1Mix, P::DstFm1Out,
+      P::Op1Ratio, P::Op1Fine, P::Op1Level, P::Op2Ratio, P::Op2Fine, P::Op2Level, P::Op3Ratio, P::Op3Fine, P::Op3Level, P::Op4Ratio, P::Op4Fine, P::Op4Level,
+      P::AmpDelay, P::AmpAttack, P::AmpHold, P::AmpDecay, P::AmpSustain, P::AmpRelease, P::AmpCurve, P::FltGlCutoff, P::FltGlRes,
+      P::Macro1, P::Macro2, P::Macro3, P::Macro4, P::PerfBalance, P::OutGain, P::FltWtType, P::FltFmType, P::FltGlType};
+  return t;
+}
+
+// ---------------------------------------------------------------- RK-LAY-02
+void testLayout2K() {
+  RigK rig;
+  if (rig.m == nullptr) {
+    tk::result("RK-LAY-02", false, "editeur indisponible");
+    return;
+  }
+  carrierSelfLoopK(rig);
+  int rotaries = 0, notMicro = 0, cut = 0, titles = 0, titleCut = 0, plates = 0;
+  std::string first, cutNames;
+  const auto note = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  const juce::Point<int> sizes[3] = {{1440, 900}, {1920, 1200}, {2560, 1440}};
+  for (const auto sz : sizes) {
+    sizeK(rig, sz.x, sz.y);
+    const std::string cfg = std::to_string(sz.x) + "x" + std::to_string(sz.y);
+    for (auto* b : boundK(rig)) {
+      auto& c = b->asComponent();
+      if (auto* cc = dynamic_cast<ContinuousControl*>(&c); cc != nullptr && cc->form() == Form::Rotary) {
+        ++rotaries;
+        if (cc->density() != Density::Micro || c.getWidth() < tok::nexusMicro.w || c.getHeight() < tok::nexusMicro.h)
+          ++notMicro, note(cfg + " " + cc->labelShown().toStdString() + " " + std::to_string(c.getWidth()) + "x" + std::to_string(c.getHeight()));
+      }
+      if (!b->textFits()) {
+        if (sz.x == 1440)
+          for (const auto& o : b->optionsShown())
+            tk::info("RK-LAY-02 : %s, option '%s' : %.1f px en 9,5 gras, %.1f px en 9,5 maigre (case de %d px)", b->labelShown().toRawUTF8(), o.toRawUTF8(),
+                     static_cast<double>(juce::GlyphArrangement::getStringWidth(uiFont(9.5f, true), o)), static_cast<double>(juce::GlyphArrangement::getStringWidth(uiFont(9.5f), o)), c.getWidth());
+        ++cut, note(cfg + " libelle coupe : " + b->labelShown().toStdString());
+        if (cutNames.find(b->labelShown().toStdString()) == std::string::npos) cutNames += (cutNames.empty() ? "" : ", ") + b->labelShown().toStdString();
+      }
+    }
+    walkK(*rig.m->currentView(), [&](juce::Component& c) {
+      auto* pl = dynamic_cast<Plate*>(&c);
+      if (pl == nullptr || !c.isShowing()) return;
+      ++plates;
+      ++titles;
+      const float room = static_cast<float>(c.getWidth()) - 36.0f;  // bandeau de titre de la plaque (Plate::paint)
+      const float need = juce::GlyphArrangement::getStringWidth(uiFont(tok::fontTitle, true), pl->title()) +
+                         (pl->note().isNotEmpty() ? 8.0f + juce::GlyphArrangement::getStringWidth(uiFont(tok::fontLabel), pl->note()) : 0.0f);
+      if (need > room) ++titleCut, note(cfg + " titre coupe : " + pl->title().toStdString());
+    });
+  }
+  const bool ok = rotaries > 0 && rotaries % 3 == 0 && notMicro == 0 && cut == 0 && titleCut == 0 && plates == 3 * 14;
+  TK_CHECK(ok);
+  tk::result("RK-LAY-02", ok,
+             "1440 x 900, 1920 x 1200, 2560 x 1440 : %d commandes rotatives par taille, hors NEXUS Micro ou sous %d x %d px %d ; libelles ou valeurs coupes %d ; %d titres de plaque "
+             "(42 attendus), coupes %d%s%s%s%s",
+             rotaries / 3, tok::nexusMicro.w, tok::nexusMicro.h, notMicro, cut, titles, titleCut, cutNames.empty() ? "" : " ; commandes dont un texte est coupe : ", cutNames.c_str(),
+             first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ---------------------------------------------------------------- RK-CTL-01
+void testControlsK() {
+  RigK rig;
+  if (rig.m == nullptr) {
+    tk::result("RK-CTL-01", false, "editeur indisponible");
+    return;
+  }
+  sizeK(rig, 1440, 900);
+  const int initControls = static_cast<int>(boundK(rig).size());  // patch initial : FM FDBK absent si la porteuse n'a pas d'auto-boucle
+  carrierSelfLoopK(rig);
+  auto ctl = boundK(rig);
+  // (a) la table : 70 paramètres fixes, chacun une fois ; deux commandes contextuelles (profondeurs de routes FM internes)
+  int missing = 0, twice = 0, foreign = 0, contextual = 0;
+  std::string first;
+  const auto note = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  std::vector<int> seen(static_cast<size_t>(kNumParams), 0);
+  for (auto* b : ctl) ++seen[static_cast<size_t>(idx(b->boundId()))];
+  for (const auto id : tableK()) {
+    const int n = seen[static_cast<size_t>(idx(id))];
+    if (n == 0) ++missing, note(std::string("absent : ") + paramSpec(id).stableId);
+    if (n > 1) ++twice, note(std::string("deux fois : ") + paramSpec(id).stableId);
+  }
+  for (auto* b : ctl) {
+    const auto id = b->boundId();
+    if (std::find(tableK().begin(), tableK().end(), id) != tableK().end()) continue;
+    const std::string sid = paramSpec(id).stableId;
+    if (sid.rfind("fm.op", 0) == 0 && sid.size() > 6 && sid.compare(sid.size() - 6, 6, ".depth") == 0) ++contextual;  // profondeur d'une route FM interne
+    else ++foreign, note("hors table : " + sid);
+  }
+  // (b) chaque commande : un geste hôte, même valeur à la commande, au pont et chez l'hôte, un Undo qui rend la valeur
+  int gestures = 0, value = 0, undo = 0, tested = 0;
+  for (auto* b : ctl) {
+    const auto id = b->boundId();
+    const auto& sp = paramSpec(id);
+    auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(id)]);
+    if (hp == nullptr) {
+      ++value, note(std::string("sans parametre hote : ") + sp.stableId);
+      continue;
+    }
+    ++tested;
+    const float before = rig.base(id);
+    float target;
+    if (sp.type == ParamType::Choice || sp.type == ParamType::Bool || sp.type == ParamType::Int) {
+      target = before + 1.0f <= sp.maxValue ? before + 1.0f : before - 1.0f;
+    } else {
+      const float lo = sp.minValue + 0.3f * (sp.maxValue - sp.minValue), hi = sp.minValue + 0.7f * (sp.maxValue - sp.minValue);
+      target = std::abs(before - lo) > std::abs(before - hi) ? lo : hi;
+    }
+    GestK g;
+    hp->addListener(&g);
+    b->userSet(target);
+    hp->removeListener(&g);
+    rig.blocks(1);
+    rig.m->refreshNow();
+    const float now = rig.base(id), hostV = hp->convertFrom0to1(hp->getValue());
+    const float tol = std::max(1e-4f, 2e-3f * (sp.maxValue - sp.minValue));
+    if (g.begins != 1 || g.ends != 1 || g.open != 0) ++gestures, note(std::string("geste : ") + sp.stableId + " " + std::to_string(g.begins) + "/" + std::to_string(g.ends));
+    if (std::abs(now - target) > tol || std::abs(hostV - now) > tol || std::abs(b->shownBase() - now) > tol || std::abs(now - before) < tol)
+      ++value, note(std::string("valeur : ") + sp.stableId + " cible " + std::to_string(target) + " pont " + std::to_string(now) + " hote " + std::to_string(hostV) + " commande " +
+                    std::to_string(b->shownBase()));
+    const bool u = rig.p->undo();
+    rig.blocks(1);
+    rig.m->refreshNow();
+    if (!u || std::abs(rig.base(id) - before) > tol) ++undo, note(std::string("undo : ") + sp.stableId + " rend " + std::to_string(rig.base(id)) + " au lieu de " + std::to_string(before));
+  }
+  // (c) noms hôtes et identifiants : identiques à ceux d'un processeur sans éditeur
+  int names = 0;
+  {
+    SubdestrucktProcessor ref;
+    const auto& a = rig.p->getParameters();
+    const auto& r = ref.getParameters();
+    names += a.size() == r.size() ? 0 : 1;
+    for (int k = 0; k < std::min(a.size(), r.size()); ++k) {
+      auto* x = dynamic_cast<juce::AudioProcessorParameterWithID*>(a[k]);
+      auto* y = dynamic_cast<juce::AudioProcessorParameterWithID*>(r[k]);
+      if (x == nullptr || y == nullptr || x->paramID != y->paramID || x->getName(128) != y->getName(128)) ++names;
+    }
+  }
+  const int total = static_cast<int>(ctl.size());
+  const bool ok = total == 72 && missing == 0 && twice == 0 && foreign == 0 && contextual == 2 && tested == 72 && gestures == 0 && value == 0 && undo == 0 && names == 0;
+  TK_CHECK(ok);
+  tk::result("RK-CTL-01", ok,
+             "nouvelle PERFORMANCE a 1440 x 900 : %d commandes liees avec FM FDBK (72 attendues ; %d sur le patch initial) ; table de 70 parametres : absents %d, en double %d ; "
+             "contextuelles FM %d (2 attendues), hors table %d ; sur %d commandes : geste hote autre qu'un debut et une fin %d, valeur differente entre commande, pont et hote %d, "
+             "Undo qui ne rend pas la valeur %d ; noms hotes ou identifiants differents d'un processeur sans editeur %d%s%s",
+             total, initControls, missing, twice, contextual, foreign, tested, gestures, value, undo, names, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ---------------------------------------------------------------- RK-FLT-01
+void testFiltersK() {
+  RigK rig;
+  if (rig.m == nullptr) {
+    tk::result("RK-FLT-01", false, "editeur indisponible");
+    return;
+  }
+  sizeK(rig, 1440, 900);
+  using P = ParamId;
+  const struct {
+    P type, cutoff, res;
+  } f[3] = {{P::FltWtType, P::FltWtCutoff, P::FltWtRes}, {P::FltFmType, P::FltFmCutoff, P::FltFmRes}, {P::FltGlType, P::FltGlCutoff, P::FltGlRes}};
+  // noms des options en SOUND DESIGN (tous les onglets parcourus)
+  juce::StringArray sd[3];
+  rig.m->showSpace(1);
+  rig.m->refreshNow();
+  if (auto* v = dynamic_cast<SpaceView*>(rig.m->currentView()))
+    for (int tab = 0; tab < v->numTabs(); ++tab) {
+      v->showTab(tab);
+      rig.m->refreshNow();
+      walkK(*v, [&](juce::Component& c) {
+        if (auto* b = dynamic_cast<BoundControl*>(&c))
+          for (int k = 0; k < 3; ++k)
+            if (b->boundId() == f[k].type && sd[k].isEmpty()) sd[k] = b->optionsShown();
+      });
+    }
+  rig.m->showSpace(0);
+  rig.m->refreshNow();
+  int found = 0, count = 0, same = 0, fits = 0, drives = 0, cases = 0, rule = 0;
+  std::string first;
+  const auto note = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  for (int k = 0; k < 3; ++k) {
+    SynapticTrack* sel = nullptr;
+    ContinuousControl *cut = nullptr, *res = nullptr;
+    for (auto* b : boundK(rig)) {
+      if (b->boundId() == f[k].type) sel = dynamic_cast<SynapticTrack*>(&b->asComponent());
+      if (b->boundId() == f[k].cutoff) cut = dynamic_cast<ContinuousControl*>(&b->asComponent());
+      if (b->boundId() == f[k].res) res = dynamic_cast<ContinuousControl*>(&b->asComponent());
+    }
+    const std::string sid = paramSpec(f[k].type).stableId;
+    if (sel == nullptr || cut == nullptr || res == nullptr) {
+      note("absent : " + sid);
+      continue;
+    }
+    ++found;
+    const int n = choiceCount(f[k].type);
+    const auto shown = sel->optionsShown();
+    count += shown.size() == n ? 1 : 0;
+    if (shown == sd[k] && !sd[k].isEmpty()) ++same;
+    else note("noms differents de SOUND DESIGN : " + sid + " (" + shown.joinIntoString("|").toStdString() + " / " + sd[k].joinIntoString("|").toStdString() + ")");
+    if (sel->textFits()) ++fits;
+    else note("nom coupe : " + sid);
+    int ok = 0;
+    for (int t = 0; t < n; ++t) {
+      sel->userSet(static_cast<float>(t));
+      rig.blocks(1);
+      rig.m->refreshNow();
+      ok += static_cast<int>(rig.base(f[k].type) + 0.5f) == t ? 1 : 0;
+      const auto used = filterParamsFor(f[k].type, t);  // règle de SOUND DESIGN (ui/SoundDesignView.cpp)
+      for (auto* cc : {cut, res}) {
+        ++cases;
+        const bool active = std::find(used.begin(), used.end(), cc->boundId()) != used.end();
+        if (cc->inactive() == active) ++rule, note("disponibilite : " + sid + " type " + std::to_string(t) + " " + paramSpec(cc->boundId()).stableId);
+      }
+    }
+    drives += ok == n ? 1 : 0;
+  }
+  const bool ok = found == 3 && count == 3 && same == 3 && fits == 3 && drives == 3 && cases > 0 && rule == 0;
+  TK_CHECK(ok);
+  tk::result("RK-FLT-01", ok,
+             "selecteurs flt.wt.type, flt.fm.type, flt.gl.type : presents %d / 3 ; meme nombre d'options que le registre %d / 3 ; memes noms qu'en SOUND DESIGN %d / 3 ; sans nom coupe "
+             "%d / 3 ; chaque option regle le parametre %d / 3 ; CUTOFF et RES : %d cas (type x reglage), ecarts a la regle de SOUND DESIGN %d%s%s",
+             found, count, same, fits, drives, cases, rule, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ---------------------------------------------------------------- RK-KNOB-01 : mesure sur le rendu du peintre NEXUS Micro
+juce::Image knobK(sbd::r2::Domain d, float norm, bool vivid, std::optional<float> eff = {}) {
+  juce::Image img(juce::Image::ARGB, tok::nexusMicro.w, tok::nexusMicro.h, true);
+  juce::Graphics g(img);
+  g.fillAll(tok::panel);
+  sbd::r2::NexusView v;
+  v.size = sbd::r2::NexusSize::Micro;
+  v.domain = d;
+  v.label = "LEVEL";
+  v.norm = norm;
+  v.effective = eff;
+  v.valueText = "0.50";  // même texte pour toutes les valeurs : seule la géométrie du bouton change
+  v.vividArc = vivid;
+  sbd::r2::paintNexus(g, img.getBounds(), v);
+  return img;
+}
+
+struct DiffK {
+  int n = 0;
+  float rMin = 1e9f, rMax = 0.0f;
+  double hx = 0.0, hy = 0.0, sat = 0.0;  // teinte moyenne (vecteur) et saturation moyenne des pixels de l'image b
+  int thickTop = 0;                      // pixels différents sur la verticale du centre, au-dessus de lui
+  float topMin = 1e9f, topMax = 0.0f;    // rayons extrêmes dans le secteur du haut (± 0,5 rad) : l'arc seul, loin de l'index
+};
+
+// ring : si donné, seuls les pixels dont le rayon est dans [ring.first, ring.second] sont comptés
+DiffK diffK(const juce::Image& a, const juce::Image& b, juce::Point<float> c, std::optional<std::pair<float, float>> ring = {}) {
+  DiffK d;
+  for (int y = 0; y < a.getHeight(); ++y)
+    for (int x = 0; x < a.getWidth(); ++x) {
+      const auto p = a.getPixelAt(x, y), q = b.getPixelAt(x, y);
+      const int dv = std::abs(p.getRed() - q.getRed()) + std::abs(p.getGreen() - q.getGreen()) + std::abs(p.getBlue() - q.getBlue());
+      if (dv < 60) continue;  // franc : le lissage de bord ne compte pas
+      const float r = std::hypot(static_cast<float>(x) + 0.5f - c.x, static_cast<float>(y) + 0.5f - c.y);
+      if (ring && (r < ring->first || r > ring->second)) continue;
+      ++d.n;
+      if (std::abs(std::atan2(static_cast<float>(x) + 0.5f - c.x, c.y - static_cast<float>(y) - 0.5f)) < 0.5f) d.topMin = std::min(d.topMin, r), d.topMax = std::max(d.topMax, r);
+      d.rMin = std::min(d.rMin, r);
+      d.rMax = std::max(d.rMax, r);
+      d.hx += std::cos(q.getHue() * 2.0f * kPiK);
+      d.hy += std::sin(q.getHue() * 2.0f * kPiK);
+      d.sat += q.getSaturation();
+      if (x == static_cast<int>(c.x) && static_cast<float>(y) < c.y) ++d.thickTop;
+    }
+  return d;
+}
+
+float hueDistK(double hx, double hy, juce::Colour ref) {
+  const float h = static_cast<float>(std::atan2(hy, hx)) / (2.0f * kPiK);
+  float dh = std::abs(h - ref.getHue());
+  dh = dh - std::floor(dh);
+  return std::min(dh, 1.0f - dh);
+}
+
+void testKnobK() {
+  using D = sbd::r2::Domain;
+  const D domains[5] = {D::Wt, D::Fm, D::Cross, D::Mod, D::Neutral};
+  const auto ka = sbd::r2::nexusKnobArea(juce::Rectangle<int>(0, 0, tok::nexusMicro.w, tok::nexusMicro.h), sbd::r2::NexusSize::Micro, "LEVEL", 0.0f);
+  const auto c = ka.getCentre();
+  int hueBad = 0, thin = 0, prop = 0, outside = 0, effBad = 0;
+  float thickMin = 1e9f, hueMax = 0.0f, propMax = 0.0f, effKeepMin = 1e9f;
+  std::string first;
+  const auto note = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  for (const D d : domains) {
+    const auto zero = knobK(d, 0.0f, true);
+    const auto one = knobK(d, 1.0f, true);
+    // anneau de l'arc : rayons extrêmes des pixels changés entre 0 et 100 % dans le secteur du haut, où l'index ne passe pas
+    const auto all = diffK(zero, one, c);
+    const std::pair<float, float> ring{all.topMin - 0.75f, all.topMax + 0.75f};
+    const auto full = diffK(zero, one, c, ring);
+    // arc à 100 % : épaisseur et couleur de la zone
+    const float thick = all.topMax - all.topMin;
+    thickMin = std::min(thickMin, thick);
+    if (thick < 3.0f || all.thickTop < 3) ++thin, note("epaisseur " + std::to_string(thick) + " px, " + std::to_string(all.thickTop) + " px sur la verticale");
+    const auto zone = sbd::r2::domainColour(d);
+    if (zone.getSaturation() > 0.15f) {  // une zone neutre (gris) n'a pas de teinte à comparer
+      const float hd = hueDistK(full.hx, full.hy, zone);
+      hueMax = std::max(hueMax, hd);
+      if (hd > 0.03f || full.sat / std::max(1, full.n) < zone.getSaturation() * 0.9) ++hueBad, note("teinte a " + std::to_string(hd) + " de la zone");
+    }
+    // longueur proportionnelle à la valeur de base (pixels de l'anneau)
+    for (const float n : {0.25f, 0.5f, 0.75f}) {
+      const auto part = diffK(zero, knobK(d, n, true), c, ring);
+      const float ratio = static_cast<float>(part.n) / static_cast<float>(std::max(1, full.n));
+      propMax = std::max(propMax, std::abs(ratio - n));
+      if (std::abs(ratio - n) > 0.06f) ++prop, note("longueur " + std::to_string(ratio) + " pour une valeur de " + std::to_string(n));
+    }
+    // corps, bord et index inchangés : entre le rendu R1 et le rendu vif, seuls des pixels de l'anneau de l'arc changent
+    for (const float n : {0.0f, 0.5f, 1.0f}) {
+      const auto dv = diffK(knobK(d, n, false), knobK(d, n, true), c);
+      if (dv.n > 0 && (dv.rMin < ring.first || dv.rMax > ring.second)) ++outside, note("pixels modifies hors de l'anneau de l'arc (rayon " + std::to_string(dv.rMin) + " a " + std::to_string(dv.rMax) + ", anneau " + std::to_string(ring.first) + " a " + std::to_string(ring.second) + ")");
+    }
+    // repère Effective distinct de la base : présent, et pas moins visible que sur le rendu R1 (au-dessus et au-dessous de la base)
+    for (const float e : {0.75f, 0.15f}) {
+      const int vividN = diffK(knobK(d, 0.45f, true), knobK(d, 0.45f, true, e), c).n;
+      const int r1N = diffK(knobK(d, 0.45f, false), knobK(d, 0.45f, false, e), c).n;
+      const float keep = static_cast<float>(vividN) / static_cast<float>(std::max(1, r1N));
+      effKeepMin = std::min(effKeepMin, keep);
+      if (vividN < 4 || keep < 0.9f) ++effBad, note("repere Effective : " + std::to_string(vividN) + " pixels francs avec l'arc vif, " + std::to_string(r1N) + " sur le rendu R1");
+    }
+  }
+  // dans la vue : toute commande rotative porte l'arc vif
+  int rot = 0, notVivid = 0;
+  {
+    RigK rig;
+    if (rig.m != nullptr) {
+      sizeK(rig, 1440, 900);
+      carrierSelfLoopK(rig);
+      for (auto* b : boundK(rig))
+        if (auto* cc = dynamic_cast<ContinuousControl*>(&b->asComponent()); cc != nullptr && cc->form() == Form::Rotary) {
+          ++rot;
+          notVivid += cc->vividArc() ? 0 : 1;
+        }
+    }
+  }
+  const bool ok = hueBad == 0 && thin == 0 && prop == 0 && outside == 0 && effBad == 0 && rot > 0 && notVivid == 0;
+  TK_CHECK(ok);
+  tk::result("RK-KNOB-01", ok,
+             "arc de valeur du NEXUS Micro, mesure sur le rendu pour 5 zones (WT, FM, CROSS, MOD, neutre) : epaisseur a 100 %% %.1f px au moins (3 demandes), trop fin %d ; teinte a "
+             "%.3f de celle de la zone au plus (0,03 admis), ecarts %d ; longueur pour 25, 50 et 75 %% : ecart maximal %.3f (0,06 admis), ecarts %d ; pixels changes hors de l'anneau "
+             "de l'arc entre rendu R1 et rendu vif (corps, bord, index) %d ; repere Effective absent ou moins visible que sur le rendu R1 %d (au pire %.2f de ses pixels francs ; 0,90 demande) ; dans la vue : %d "
+             "commandes rotatives, sans arc vif %d%s%s",
+             static_cast<double>(thickMin), thin, static_cast<double>(hueMax), hueBad, static_cast<double>(propMax), prop, outside, effBad, static_cast<double>(effKeepMin), rot, notVivid,
+             first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+}  // namespace
+
+void testR2KSkeleton() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-K : K-2, ossature]\n");
+  testLayout2K();
+  testControlsK();
+  testKnobK();
+  testFiltersK();
 }

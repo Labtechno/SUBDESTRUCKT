@@ -481,3 +481,7 @@ wrapper RJ-XY-01
 wrapper RJ-MAC-01
 wrapper RJ-STATE-01
 wrapper RK-XY-01
+wrapper RK-LAY-02
+wrapper RK-CTL-01
+wrapper RK-KNOB-01
+wrapper RK-FLT-01

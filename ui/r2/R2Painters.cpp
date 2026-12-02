@@ -93,9 +93,13 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
     // piste et arc de Base
     const float arcW = v.vividArc ? std::max(3.2f, G.arcW * 1.7f) : G.arcW;  // R2-K : au moins 3 px (RK-KNOB-01)
     const auto arcCol = v.vividArc ? accent.withMultipliedSaturation(1.2f).withMultipliedBrightness(1.15f) : accent;
-    draw::arc(g, c, arcR, kA0, kA1, arcW, t::track);
-    if (v.size == NexusSize::Micro) draw::arc(g, c, arcR, aZero, aV, arcW, arcCol);
-    else draw::glowArc(g, c, arcR, aZero, aV, arcW, arcCol);
+    // l'arc vif s'épaissit vers l'intérieur seulement : son bord extérieur reste celui du rendu R1, donc l'anneau et le
+    // losange Effective, dessinés juste au-dehors, gardent leur écart (mesure RK-KNOB-01 : le repère restait à 80 % de ses
+    // pixels francs quand l'arc s'épaississait des deux côtés)
+    const float arcRv = arcR - (arcW - G.arcW) * 0.5f;
+    draw::arc(g, c, arcRv, kA0, kA1, arcW, t::track);
+    if (v.size == NexusSize::Micro) draw::arc(g, c, arcRv, aZero, aV, arcW, arcCol);
+    else draw::glowArc(g, c, arcRv, aZero, aV, arcW, arcCol);
     // marques de route (au plus quatre, puis +n ; aucune en Micro)
     const auto depths = v.routeDepths;
     if (v.size != NexusSize::Micro && !depths.empty()) {

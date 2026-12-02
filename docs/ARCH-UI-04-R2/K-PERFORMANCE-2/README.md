@@ -194,14 +194,93 @@ Ajout du 2026-12-02, 11 h 24 : les réglages qu'un type de filtre ou de distorsi
 (`filterParamsFor`, `destructionParamsFor`). Constat : avec le préréglage Init, où tous les types sont sur OFF, 12 des 72
 commandes sont inactives ; en cellule Micro, la mention INACTIVE est serrée contre le libellé. À montrer au propriétaire.
 
+### K-2 mesuré (2026-12-02 à 12 h 30, sous Linux)
+
+Quatre critères de l'ossature sont mesurés sur la nouvelle vue montée dans l'éditeur réel
+(`tests/wrapper/R2KTests.cpp`, `testR2KSkeleton`) :
+
+| Critère | Résultat | Mesure retenue |
+|---|---|---|
+| RK-LAY-02 | PASS | 1440 × 900, 1920 × 1200 et 2560 × 1440 : 60 boutons tournants, tous NEXUS Micro d'au moins 64 × 74 px ; 0 libellé ou valeur coupé ; 42 titres de plaque, 0 coupé |
+| RK-CTL-01 | PASS | 72 commandes liées (71 sur le patch initial, où FM FDBK n'a pas de cible) ; les 70 paramètres de la table présents une fois ; 2 commandes FM contextuelles ; pour chacune des 72 : un geste hôte, même valeur à la commande, au pont et chez l'hôte, un Undo qui rend la valeur ; noms hôtes et identifiants identiques à ceux d'un processeur sans éditeur |
+| RK-KNOB-01 | PASS (partie AUTO) | arc à 100 % : 5,3 px d'épaisseur ; teinte à 0,003 de celle de la zone ; longueur à 25, 50, 75 % : écart maximal 0,016 ; aucun pixel changé hors de l'anneau de l'arc entre le rendu R1 et le rendu vif ; repère Effective : 98 % au moins de ses pixels francs du rendu R1 ; les 60 boutons de la vue portent l'arc vif. **La planche du laboratoire reste à faire.** |
+| RK-FLT-01 | PASS | trois sélecteurs présents ; même nombre d'options que le registre ; mêmes noms que le sélecteur réel de SOUND DESIGN ; aucun nom coupé ; chaque option règle le paramètre ; CUTOFF et RES : 30 cas, 0 écart à la règle de SOUND DESIGN (`filterParamsFor`, la fonction que SOUND DESIGN utilise) |
+
+Wrapper : 298 critères, 297 PASS, 1 FAIL connu (AUT-02), barrière PASS. `source/` et `plugin/` inchangés.
+
+**RK-LAY-01 n'est pas mesuré.** Il demande qu'aucun emplacement vide ne soit dessiné, et la vue montre encore trois écrans
+annoncés (prisme, onde FM, figure croisée). Il sera mesuré après l'étape K-6, pas avant.
+
+**Première mesure en échec sur les quatre critères (déclaration).** Trois défauts étaient dans le produit, et sont
+corrigés ; les autres étaient dans le banc d'essai. Aucune clause n'a été abaissée.
+
+Défauts du produit trouvés par la mesure :
+
+1. *Disponibilité de CUTOFF et RES en retard* (RK-FLT-01, 15 écarts sur 30). La règle n'était relue que tous les
+   15 rafraîchissements : après un changement de type, les boutons gardaient l'ancien marquage pendant une demi-seconde
+   environ. Correction : la règle est réappliquée dès que l'un des six types change (`applyTypeRules`).
+2. *Repère Effective moins visible* (RK-KNOB-01). L'arc vif s'épaississait des deux côtés et mordait sur l'anneau
+   Effective, dessiné juste au-dehors : le repère ne gardait que 80 % de ses pixels francs. Correction : l'arc vif
+   s'épaissit **vers l'intérieur seulement** ; son bord extérieur est celui du rendu R1. Le rendu R1 (arc non vif) est
+   inchangé au calcul près : le décalage vaut zéro.
+3. *Noms d'option coupés dans le sélecteur compact* (RK-LAY-02 : DST TYPE et FB RESET). Les noms validés de la
+   nomenclature (« Y2 ENV SHAPER », 68 px ; « CONTINUOUS », 57 px) ne tenaient pas dans 52 px. Correction : le cadre prend
+   toute la cellule (62 px) et l'option s'écrit sur une ligne, sinon sur deux lignes coupées à l'espace : c'est la règle
+   du Design System pour les libellés (`fittedText`). Aucun nom nouveau n'a été inventé.
+
+Défauts du banc d'essai :
+
+- FM FDBK n'apparaît qu'à la relecture d'état de la vue : le banc attend maintenant 16 rafraîchissements après avoir
+  ajouté l'auto-boucle (chemin du produit) ;
+- les deux commandes FM contextuelles étaient cherchées sous un mauvais préfixe d'identifiant (`fm.op…depth`) ;
+- l'épaisseur et la longueur de l'arc étaient mesurées sur tous les pixels changés, index du bouton compris : elles le sont
+  maintenant dans l'anneau de l'arc, repéré dans le secteur du haut où l'index ne passe pas.
+
+**Précision apportée à RK-KNOB-01 après une première mesure (écart de méthode, déclaré).** « Le repère Effective reste
+distinct de la base » n'avait pas de mesure définie à l'enregistrement. La première tentative comparait les teintes : elle
+était fausse pour la zone MOD, dont la couleur est celle du repère Effective depuis le Design System R1. Définition
+retenue, plus exigeante sur ce que le lot change : le repère est présent (4 pixels francs au moins) et il garde au moins
+90 % des pixels francs qu'il a sur le rendu R1, au-dessus et au-dessous de la base, dans les cinq zones. C'est cette
+définition qui a révélé le défaut n° 2.
+
+Autres précisions : RK-LAY-02 est aussi mesuré à 2560 × 1440 (« et au-delà ») ; un titre de plaque est jugé non coupé
+quand sa largeur tient dans le bandeau que dessine `Plate::paint`.
+
+Écarts ajoutés par rapport à la maquette n° 8 : cadre du sélecteur compact de 62 px (58 avant), option sur deux lignes
+quand il le faut.
+
+### Passage des preuves macOS, run 103 relancé (lu le 2026-12-02 à 12 h 30)
+
+Le passage relancé est en succès sur le commit `5429156` (ossature K-2, nouvelle vue hors service) : wrapper 293 critères,
+292 PASS, 1 FAIL connu, **barrière PASS**. Le fichier `k01-draw-cost.csv` est versé
+(`B2-PRODUCTION-INTEGRATION/PB/runs/macos/run103.2-5429156/`) ; ses valeurs sont du même ordre que celles lues au journal
+du run 233 (vue entière 17,3 ms ; oscilloscope du MONITOR 2,9 ms ; tracé du type tambour 3,2 ms ; réseau FM 0,17 ms).
+
+Campagne GC-01 de ce passage (2 exécutions de la référence puis 2 du code courant, machine virtuelle, **non
+certifiante**), lue en entier :
+
+- **GS-01 : ÉCHEC au texte de campagne**, sur une série : ENG-2 à 100 %, rapport 1,89 (référence 8,12 et 7,48 ms ; courant
+  14,47 et 15,02 ms), classée « dépassement reproductible » ; 11 autres séries non concluantes.
+- **GS-05 : ÉCHEC**, surcoût mémoire de l'éditeur 1,27 pour un seuil de 1,25.
+- GS-02 (PERFORMANCE dynamique) : 1,24, dans le seuil (1,30 au passage 102).
+
+Lecture, sans conclusion au-delà des faits. Ces deux points sont les **réserves connues** des lots précédents, pas des
+nouveautés : ENG-2 à 100 % valait 1,69 (run 100), 1,53 (run 101), 1,61 (run 102), chaque fois « non concluant » parce que
+les exécutions se dispersaient ; ici les deux exécutions sont proches, donc la série passe en « reproductible ». GS-05
+valait 1,22 à 1,27 depuis le run 96. ENG-2 est une vue d'ENGINEERING, que ce lot ne touche pas, et la nouvelle PERFORMANCE
+n'était pas en service dans ce commit. Rien ne permet de dire que le lot R2-K en est la cause ; rien ne permet non plus
+de dire que la réserve est levée. Elle reste ouverte et sera relue à la campagne de cinq alternances de l'étape K-7.
+
 Reste pour finir K-2 : libellés validés (nomenclature) des nouvelles occurrences, accessibilité au clavier de l'ensemble,
-renommage des macros à vérifier, puis les tests RK-LAY-01, RK-LAY-02, RK-CTL-01, RK-KNOB-01, RK-FLT-01.
+renommage des macros à vérifier, planche du laboratoire pour l'arc vif et le sélecteur compact, RK-LAY-01 après K-6.
 
 ## K-3 : écran X-Y (2026-12-02 à 12 h 10, sous Linux)
 
 Rendu réel : [l'écran agrandi](k03/ecran-xy-agrandi.png), [1440 × 900](k03/r2k-performance-1440x900.png),
 [1920 × 1200](k03/r2k-performance-1920x1200.png). La capture utilise la banque `factory:harmonic` (16 formes × 4 tables)
-et deux LFO lents sur X et Y ; la courbe visible est faite des positions réellement publiées par le moteur.
+et deux LFO lents sur X et Y ; la courbe visible est faite des positions réellement publiées par le moteur. Depuis la
+mesure de K-2, la capture choisit aussi un filtre WT et trois distorsions, pour montrer des réglages actifs et un nom de
+type sur deux lignes.
 
 Ce qui est fait (`XyScope`, dans `ui/Monitors.h/.cpp`, monté dans la nouvelle vue) :
 

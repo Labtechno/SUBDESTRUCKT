@@ -10,6 +10,7 @@
 
 #include "Monitors.h"
 #include "Views.h"
+#include "ui/r2/R2Style.h"
 #include "ui/r2/Labels.h"
 
 namespace sbd::ui {
@@ -52,11 +53,13 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
   juce::String labelShown() const override { return caption_; }
   juce::StringArray optionsShown() const override { return options_; }
   int index() const { return juce::jlimit(0, options_.size() - 1, static_cast<int>(link_.base() + 0.5f)); }
-  juce::Rectangle<float> box() const { return juce::Rectangle<float>(3.0f, 24.0f, static_cast<float>(getWidth()) - 6.0f, 26.0f); }
+  juce::Rectangle<float> box() const { return juce::Rectangle<float>(1.0f, 24.0f, static_cast<float>(getWidth()) - 2.0f, 26.0f); }
+  juce::Rectangle<float> textBox() const { return box().reduced(2.0f, 1.0f); }
   bool textFits() const override {
+    // option : une ligne, sinon deux lignes coupées à l'espace (règle du Design System pour les libellés, fittedText)
     const auto f = uiFont(9.5f, true);
     for (const auto& o : options_)
-      if (juce::GlyphArrangement::getStringWidth(f, o) > box().getWidth() - 6.0f) return false;
+      if (!sbd::r2::draw::fitsText(f, o, textBox().getWidth(), true)) return false;
     return juce::GlyphArrangement::getStringWidth(uiFont(10.0f), caption_) <= static_cast<float>(getWidth()) - 2.0f;
   }
   void paint(juce::Graphics& g) override {
@@ -68,9 +71,7 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
     g.fillRoundedRectangle(b, 3.0f);
     g.setColour(hasKeyboardFocus(false) ? tok::focus : accent_.withAlpha(0.85f));
     g.drawRoundedRectangle(b.reduced(0.5f), 3.0f, 1.2f);
-    g.setColour(tok::text);
-    g.setFont(uiFont(9.5f, true));
-    g.drawFittedText(options_[index()], b.reduced(3.0f, 0.0f).toNearestInt(), juce::Justification::centred, 1, 0.75f);
+    sbd::r2::draw::fittedText(g, options_[index()], textBox(), uiFont(9.5f, true), tok::text, juce::Justification::centred, true);
     juce::Path tri;  // repère de liste
     const float cx = static_cast<float>(getWidth()) * 0.5f, y = b.getBottom() + 8.0f;
     tri.addTriangle(cx - 4.0f, y, cx + 4.0f, y, cx, y + 5.0f);
@@ -286,27 +287,8 @@ class PerformanceView2 : public SpaceView {
       fdbkGhost_.setVisible(fmFb_ == nullptr);
       resized();
     }
-    // RK-FLT-01 : CUTOFF, RES et les réglages de distorsion suivent la règle de disponibilité de SOUND DESIGN (un réglage
-    // que le type choisi n'utilise pas est marqué inactif, avec la raison ; il n'est jamais masqué ici)
-    {
-      using P = ParamId;
-      const struct {
-        P type;
-        bool filter;
-        P params[2];
-      } rules[6] = {{P::FltWtType, true, {P::FltWtCutoff, P::FltWtRes}},   {P::FltFmType, true, {P::FltFmCutoff, P::FltFmRes}},
-                    {P::FltGlType, true, {P::FltGlCutoff, P::FltGlRes}},   {P::DstWt1Type, false, {P::DstWt1Mix, P::DstWt1Out}},
-                    {P::DstFm1Type, false, {P::DstFm1Mix, P::DstFm1Out}}, {P::DstGl1Type, false, {P::DstGl1Mix, P::DstGl1Out}}};
-      for (const auto& r : rules) {
-        const int t = pv.choice(r.type);
-        const auto used = r.filter ? filterParamsFor(r.type, t) : destructionParamsFor(r.type, t);
-        for (P id : r.params)
-          if (auto* cc = control(id)) {
-            const bool on = std::find(used.begin(), used.end(), id) != used.end();
-            cc->setInactive(!on, on ? juce::String() : juce::String::fromUTF8(t == 0 ? "type is OFF" : "not used by this type"));
-          }
-      }
-    }
+    typeKey_ = -1;  // la règle de disponibilité est réappliquée au prochain passage
+    applyTypeRules();
     const auto names = ctx_.proc.macroNames();
     for (int k = 0; k < 4 && k < static_cast<int>(macro_.size()); ++k) {
       const juce::String nm(names[static_cast<size_t>(k)]);
@@ -315,7 +297,36 @@ class PerformanceView2 : public SpaceView {
     }
   }
 
+  // RK-FLT-01 : CUTOFF, RES et les réglages de distorsion suivent la règle de disponibilité de SOUND DESIGN (un réglage que
+  // le type choisi n'utilise pas est marqué inactif, avec la raison ; il n'est jamais masqué ici). Appliquée dès que l'un
+  // des six types change (comparaison de six entiers à chaque rafraîchissement), sans attendre la mise à jour d'état.
+  void applyTypeRules() {
+    using P = ParamId;
+    const auto pv = ctx_.proc.parameters().values();
+    static constexpr struct {
+      P type;
+      bool filter;
+      P params[2];
+    } rules[6] = {{P::FltWtType, true, {P::FltWtCutoff, P::FltWtRes}},   {P::FltFmType, true, {P::FltFmCutoff, P::FltFmRes}},
+                  {P::FltGlType, true, {P::FltGlCutoff, P::FltGlRes}},   {P::DstWt1Type, false, {P::DstWt1Mix, P::DstWt1Out}},
+                  {P::DstFm1Type, false, {P::DstFm1Mix, P::DstFm1Out}}, {P::DstGl1Type, false, {P::DstGl1Mix, P::DstGl1Out}}};
+    long key = 0;
+    for (const auto& r : rules) key = key * 16 + pv.choice(r.type);
+    if (key == typeKey_) return;
+    typeKey_ = key;
+    for (const auto& r : rules) {
+      const int t = pv.choice(r.type);
+      const auto used = r.filter ? filterParamsFor(r.type, t) : destructionParamsFor(r.type, t);
+      for (P id : r.params)
+        if (auto* cc = control(id)) {
+          const bool on = std::find(used.begin(), used.end(), id) != used.end();
+          cc->setInactive(!on, on ? juce::String() : juce::String::fromUTF8(t == 0 ? "type is OFF" : "not used by this type"));
+        }
+    }
+  }
+
   void tick() override {
+    applyTypeRules();
     monitor_.refresh();
     xy_.refresh();
     net_.refresh();
@@ -477,6 +488,7 @@ class PerformanceView2 : public SpaceView {
   ParamId idxTarget_ = ParamId::Count, fbTarget_ = ParamId::Count;
   juce::Label names_[4];
   int n_ = 0;
+  long typeKey_ = -1;
 };
 
 }  // namespace
