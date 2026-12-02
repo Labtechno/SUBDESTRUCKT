@@ -29,6 +29,9 @@ en main dans Reason par le propriétaire** (fiche d'essai en fin de document), e
 | 2026-12-01 (recette) | INC-11 a : bulles d'aide coupées | Défaut à corriger (« tout le texte n'est pas visible ») |
 | 2026-12-01 (recette) | INC-13 : colonnes de SOUND DESIGN qui bougent avec retard | « Garder, sans retard. La colonne active s'élargit, mais immédiatement lorsque je passe la souris au dessus, pas besoin de cliquer », puis « pas d'élargissement si ce n'est pas nécessaire » ; jamais pendant un geste ; animation courte ; contour actif immédiat |
 | 2026-12-01 (recette) | INC-16 a : étiquettes de l'enveloppe | **« Étiquettes lisibles »** (la refonte de l'éditeur, INC-16 b, relève de l'étape 3) |
+| 2026-12-02, 6 h 07 | Suite à donner après le compte rendu du lot (envoyé à 3 h 27 avec la planche avant / après) | « go » : préparer l'essai en main |
+| 2026-12-02, vers 6 h 38 | Moment de l'essai en main (l'écran du Mac n'était pas visible à distance ; la compilation se lance au clavier du Mac) | **« Plus tard »** : l'essai se fera quand le propriétaire sera devant le Mac ; le lot reste ouvert |
+| 2026-12-02, 6 h 39 | Commencer l'étape 2 du plan (maquettes de la nouvelle PERFORMANCE) en attendant l'essai ? | **« Non, attendez l'essai »** : aucun autre travail avant l'essai en main |
 
 Lecture retenue de « seulement si nécessaire » (INC-13), à juger par le propriétaire à l'essai en main : une colonne ne
 s'élargit au survol que si **son contenu n'est pas entièrement visible** à sa largeur du moment (elle défile) **et** si
@@ -44,7 +47,7 @@ une largeur plus grande en montre davantage. Si tout son contenu est déjà visi
 | I-04 | Inspector toujours fermé à l'ouverture (INC-01) | Code écrit ; recette Linux et macOS passée |
 | I-05 | Colonnes de SOUND DESIGN : contour immédiat, élargissement au survol seulement si nécessaire (INC-13) | Code écrit ; recette Linux et macOS passée |
 | I-06 | Recette automatique (Linux, puis macOS), campagne GC-01, captures macOS « après » | Fait sur le code final `a09558b` (CI ARCH-G4 run 223, preuves run 100, laboratoire run 83 : succès ; campagne GC-01 lue) ; premier envoi `d8ad83b` refusé sous macOS pour RI-COL-05 et RI-COL-06, corrigé (compte rendu, §9 et §10) |
-| I-07 | Essai en main du propriétaire dans Reason ; revue courte des réserves ; clôture sur sa décision | À faire |
+| I-07 | Essai en main du propriétaire dans Reason ; revue courte des réserves ; clôture sur sa décision | En attente du propriétaire : essai reporté par lui le 2026-12-02 (« Plus tard ») ; rien d'autre n'est engagé avant |
 
 Compte rendu d'exécution (ce qui a été fait, résultats, tests adaptés, déclarations de méthode, limites) :
 [`R2-I-REPORT.md`](R2-I-REPORT.md).
@@ -273,6 +276,20 @@ Clauses de SD-FOCUS remplacées par la décision INC-13 (l'identifiant est conse
 | (c) après 700 ms, la colonne cliquée est la colonne en cours, élargie et marquée | La colonne survolée est marquée sans délai (RI-COL-01) ; elle n'est élargie que si nécessaire (RI-COL-02) |
 | (d) focus clavier amené dans une autre colonne : elle devient la colonne en cours après le délai | Elle devient la colonne active au rafraîchissement suivant ; servie seulement si nécessaire |
 | (e) colonne en cours conservée par onglet | Conservée (colonne active et colonne servie, par onglet) |
+
+## Préparation de l'essai en main
+
+Code à essayer : `a09558b` (code final du lot ; les commits suivants ne portent que des preuves et des documents). Le
+propriétaire lance lui-même la compilation dans le Terminal de son Mac (Reason fermé), puis installe avec
+`SUBDESTRUCKT_Installer.pkg`, dont le script affiche le chemin à la fin :
+
+```
+cd ~/DEV/SUBDESTRUCKT && git fetch origin && tools/local-build/build_local_macos.sh --juce-licence=starter --commit=a09558b
+```
+
+Le script compile le commit demandé, rejoue toutes les suites de tests et pluginval sur le Mac, assemble la livraison
+et n'installe rien. L'accès de Claude au Terminal (lecture et clic seulement) et à Reason sert à suivre la compilation
+et à regarder le plugin pendant l'essai ; il se redemande à chaque séance.
 
 ## Fiche de l'essai en main (propriétaire, dans Reason, sur son Mac)
 
