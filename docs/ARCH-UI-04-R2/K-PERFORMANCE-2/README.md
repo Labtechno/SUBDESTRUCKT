@@ -410,6 +410,34 @@ de l'afficheur XY existant, suppose le mode de bord Clamp (formes sur les lignes
 place les formes autrement (n divisions, retour à la première). La grille est alors fausse. Défaut ancien, non corrigé
 ici ; à traiter avant la fin du lot.
 
+## Mission moteur M-K5 : publier le signal FM et le signal WT (ouverte le 2026-12-02 à 13 h 07)
+
+**Décision du propriétaire.** Question posée : « L'écran onde FM (et la figure croisée) ont besoin du signal FM seul. Le
+moteur ne le publie pas aujourd'hui. Quelle source ? » Options : « Calculé, aperçu (Recommandé) », « Mesuré par le
+moteur — Exact, mais il faut lever le verrou du moteur (source/) pour une petite mission dédiée », « Sortie finale
+mesurée ». Réponse cochée : **« Mesuré par le moteur »**. Le verrou de `source/` est donc levé, **pour cette mission
+seulement** ; la plage et le registre des paramètres restent gelés ; `plugin/` reste inchangé.
+
+**Périmètre, écrit avant tout code.** Le moteur publie, par la télémétrie existante :
+
+1. deux captures de lecture, comme l'oscilloscope du MONITOR : le signal du moteur FM (somme mono des sorties FM du
+   réseau) et le signal du moteur WT, **à la sortie du réseau, avant l'enveloppe d'ampli, les filtres et les
+   distorsions** ;
+2. la fréquence de la note jouée (pour replier les périodes en nuage) ;
+3. ces captures ne sont écrites que si un écran les demande (drapeau posé par l'interface) : aucun coût quand l'écran
+   est masqué, fermé ou en REACTIVE OFF.
+
+Rien d'autre ne change : ni le son, ni les paramètres, ni l'état sauvegardé, ni l'ordre des calculs.
+
+**Critères (enregistrés avant toute mesure).**
+
+| Critère | Contenu | Type |
+|---|---|---|
+| RK-ENG-01 | Sortie audio **identique au bit près** avec et sans captures demandées, sur au moins 6 patchs (dont FM avec auto-boucle, échanges CROSS, morph spectral, distorsions) ; suites existantes du cœur et du wrapper inchangées (mêmes résultats qu'avant la mission) | AUTO |
+| RK-ENG-02 | Les captures sont les bons signaux : patch FM d'une seule porteuse sinus sans modulation → capture FM = sinusoïde à la fréquence de la porteuse, à 0,5 % près en fréquence ; capture WT = forme stockée jouée ; fréquence publiée = fréquence de la note ; captures vides quand rien n'est demandé | AUTO |
+| RK-ENG-03 | Aucune allocation ni verrou dans le thread audio (RealtimeSanitizer, G-18rt, en CI) ; surcoût mesuré du moteur avec captures demandées publié (information) | AUTO et mesure |
+| RK-ENG-04 | Inventaire de télémétrie à jour (TEL-INV) ; la référence du verrou de `source/` est mise à jour au registre après la mission | AUTO et document |
+
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
 Généraux : **RK-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` identique à `04b5123`, registre des 703
