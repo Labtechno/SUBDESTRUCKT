@@ -455,6 +455,7 @@ class PerformanceView2 : public SpaceView {
     auto k = std::make_unique<ContinuousControl>(ctx_, id, Form::Rotary, Density::Micro);
     k->setCaption(caption);
     k->setVividArc(true);
+    k->setInactiveRedCap(true);
     plate.addAndMakeVisible(*k);
     return k;
   }

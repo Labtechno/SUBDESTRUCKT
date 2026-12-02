@@ -215,7 +215,9 @@ void PrismScreen::paint(juce::Graphics& g) {
   g.setColour(tok::glassEdge.withAlpha(0.6f));
   g.drawLine(juce::Line<float>(project(last / 2, 1.0f, 0.0f), project(last / 2, static_cast<float>(PrismModel::kHarmonics), 0.0f)), 1.0f);
   // harmoniques, de la plus lointaine à la plus proche : de vraies sinusoïdes, à l'amplitude et à la phase stockées
-  const juce::Colour harm(0xffef9f27);
+  // couleur : une déclinaison du vert WT (décision du propriétaire du 2026-12-02) : clair pour la première harmonique,
+  // plus profond et un peu plus bleu vers la seizième ; l'orange reste la couleur du moteur FM
+  const float hue = tok::wt.getHue();
   for (int h = PrismModel::kHarmonics; h >= 1; --h) {
     if (model_.mag[static_cast<size_t>(h - 1)] < 1e-4f * model_.peak) continue;  // harmonique absente : rien à tracer
     juce::Path path;
@@ -224,7 +226,7 @@ void PrismScreen::paint(juce::Graphics& g) {
       p == 0 ? path.startNewSubPath(q) : path.lineTo(q);
     }
     const float near = 1.0f - static_cast<float>(h - 1) / static_cast<float>(PrismModel::kHarmonics - 1);
-    g.setColour(harm.withAlpha(0.35f + 0.5f * near));
+    g.setColour(juce::Colour::fromHSV(hue + 0.045f * (1.0f - near), 0.26f + 0.46f * (1.0f - near), 0.98f - 0.32f * (1.0f - near), 0.55f + 0.37f * near));
     g.strokePath(path, juce::PathStrokeType(1.3f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
   }
   // la forme, devant

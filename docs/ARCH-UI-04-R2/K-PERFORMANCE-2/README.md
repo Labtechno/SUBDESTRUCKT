@@ -356,8 +356,35 @@ de la banque à la position, pas le son en sortie.
 
 Écarts par rapport à la maquette n° 8, déclarés : 16 harmoniques (12 dessinées sur la maquette ; la décision disait
 « 16 à 24 ») ; une harmonique d'amplitude nulle n'est pas tracée ; pied d'écran raccourci. Les couleurs sont celles de la
-maquette (harmoniques ambre, forme en couleur WT) ; l'ambre est proche de la couleur de la zone FM : à faire trancher par
-le propriétaire.
+maquette au premier rendu (harmoniques ambre) ; l'ambre étant la couleur de la zone FM, la question a été posée au
+propriétaire (voir ci-dessous).
+
+### Choix du propriétaire du 2026-12-02 (réponses lues à 13 h 05, appliqués)
+
+Questions posées avec un aperçu ([trois couleurs](k04/prisme-couleurs-proposees.png), recolorées à partir de la capture
+réelle). Réponses du propriétaire, telles qu'il les a écrites :
+
+| Question | Options proposées | Réponse |
+|---|---|---|
+| Couleur des harmoniques du prisme | B blanc (recommandé), A orange, C vert WT | « Pourquoi pas une déclinaisons du vert wt » |
+| Marquage d'un bouton inutilisé (CUTOFF quand le filtre est sur OFF) | hachures seules (recommandé), hachures et mot INACTIVE, juste grisé | « Capuchon du bouton rouge seulement » |
+
+Mise en œuvre ([rendu réel](k04/choix-appliques.png)) :
+
+- **Prisme** : harmoniques dans des teintes du vert WT, claires pour la première, plus profondes et un peu plus bleues vers
+  la seizième ; la forme reste le vert WT plein et le trait épais.
+- **Bouton inutilisé** : le dessus du bouton devient rouge ; ni hachures ni mot ; le libellé garde sa couleur normale ; la
+  raison reste dans l'infobulle. Option du peintre NEXUS (`inactiveRedCap`), active dans la nouvelle PERFORMANCE seulement ;
+  le reste du plugin et le laboratoire gardent le marquage R1. Le bouton reste réglable, comme avant.
+
+**Écart au Design System, déclaré.** `ui/DesignTokens.h` réserve le rouge « aux alertes et à Panic uniquement ». Le
+capuchon rouge l'utilise pour un état qui n'est pas une alerte. C'est la décision explicite du propriétaire ; elle est
+appliquée telle quelle et inscrite ici comme écart. Conséquence possible à surveiller à l'essai en main : le rouge de
+PANIC et celui d'un bouton inutilisé se ressemblent. Questions encore ouvertes sur ce point : faut-il le même capuchon
+dans SOUND DESIGN, et pour les sélecteurs compacts ? (non tranché, rien changé).
+
+Vérification : contrôle clang sans erreur ni avertissement ; wrapper 299 critères, 298 PASS, 1 FAIL connu, barrière
+PASS ; laboratoire construit ; `source/` et `plugin/` inchangés.
 
 **Critère RK-PRISM-01 : PASS**, après une première mesure en échec sur une clause (déclaration). Mesure retenue : 6 formes
 exactes de 3 banques ; amplitudes affichées contre `specMag` : 0 écart au-delà de 1 % ; forme de face contre les

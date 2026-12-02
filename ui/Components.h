@@ -221,6 +221,11 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
     repaint();
   }
   bool vividArc() const { return vivid_; }
+  void setInactiveRedCap(bool v) {  // R2-K : inactif = capuchon rouge seul (nouvelle PERFORMANCE)
+    redCap_ = v;
+    repaint();
+  }
+  bool inactiveRedCap() const { return redCap_; }
   float labelPxRequested() const;  // corps demandé pour la sérigraphie
   float labelPxUsed() const;       // corps réellement transmis au peintre (après la règle d'ajustement)
 
@@ -264,6 +269,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   Density density_;
   bool critical_ = false;
   bool vivid_ = false;
+  bool redCap_ = false;
   ParamLink link_;
   juce::String caption_;
   float shown_ = 0.0f;

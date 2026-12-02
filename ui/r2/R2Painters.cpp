@@ -73,7 +73,7 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
   const auto lf = labelFont(lp, v.size == NexusSize::XL);
   const bool two = v.labelLines != 0 ? v.labelLines == 2 : draw::textWidth(lf, v.label) > all.getWidth() - 4.0f;
   auto labelR = all.withHeight((two ? 2.0f : 1.0f) * std::round(lp * 1.2f) + 4.0f);
-  const auto labelCol = disabled ? t::textMute : (v.inactive ? tok2::inactive : t::text);
+  const auto labelCol = disabled ? t::textMute : (v.inactive && !v.inactiveRedCap ? tok2::inactive : t::text);
   if (v.labelLines != 0) draw::fittedTextSplit(g, v.label, labelR.reduced(2.0f, 0.0f), lf, labelCol, juce::Justification::centred, v.labelSplit);
   else draw::fittedText(g, v.label, labelR.reduced(2.0f, 0.0f), lf, labelCol, juce::Justification::centred, true);
 
@@ -140,6 +140,14 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
     g.drawEllipse(c.x - knobR - 3.0f, c.y - knobR - 3.0f, 2.0f * knobR + 6.0f, 2.0f * knobR + 6.0f, 1.0f);
   }
   draw::machinedKnob(g, c, knobR, G.knurls, hover, pressed, disabled);
+  if (v.inactive && v.inactiveRedCap && !disabled) {  // capuchon rouge : le dessus du bouton, sous l'index
+    const float rc = knobR * 0.78f;
+    juce::ColourGradient cap(t::alert.brighter(0.10f), c.x, c.y - rc, t::alert.darker(0.45f), c.x, c.y + rc, false);
+    g.setGradientFill(cap);
+    g.fillEllipse(c.x - rc, c.y - rc, 2.0f * rc, 2.0f * rc);
+    g.setColour(t::carbon.withAlpha(0.55f));
+    g.drawEllipse(c.x - rc, c.y - rc, 2.0f * rc, 2.0f * rc, 0.8f);
+  }
   if (!disabled) {
     const float s = std::sin(aV), co = -std::cos(aV);
     const float r0 = knobR * (v.size == NexusSize::XL ? 0.30f : 0.18f), r1 = knobR * (G.knurls > 0 ? 0.80f : 0.86f);
@@ -149,7 +157,7 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
     g.drawLine(c.x + r0 * s, c.y + r0 * co, c.x + r1 * s, c.y + r1 * co, G.indexW + (pressed ? 0.8f : 0.0f));
     if (v.size == NexusSize::XL) g.fillEllipse(c.x + r1 * s - 2.2f, c.y + r1 * co - 2.2f, 4.4f, 4.4f);
   }
-  if (v.inactive && !disabled) {
+  if (v.inactive && !v.inactiveRedCap && !disabled) {
     draw::hatch(g, ka.reduced(2.0f), tok2::inactive.withAlpha(0.28f), 4.0f);
     g.setFont(labelFont(8.5f, true));
     g.setColour(tok2::inactive);

@@ -32,6 +32,9 @@ struct NexusView {
   // R2-K (décision du propriétaire du 2026-12-02, niveau B) : arc de valeur épais dans la couleur de la zone ; corps, bord
   // et index inchangés. Faux par défaut : le rendu R1 de référence ne change pas hors de la nouvelle PERFORMANCE.
   bool vividArc = false;
+  // R2-K (décision du propriétaire du 2026-12-02) : état inactif marqué par le seul capuchon rouge du bouton, sans hachures
+  // ni mot. Faux par défaut : le marquage R1 (hachures et mention) reste celui du reste du plugin et du laboratoire.
+  bool inactiveRedCap = false;
   // mise en page du libellé déjà calculée par le consommateur (même règle : nexusLabelLayout) ; 0 : calculée par le peintre
   int labelLines = 0;   // 1 ou 2
   int labelSplit = -1;  // fittedSplit (si labelLines != 0)

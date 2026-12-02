@@ -589,6 +589,7 @@ void ContinuousControl::paint(juce::Graphics& g) {
     v.size = nexusSize(density_);
     v.domain = r2Domain(domainOf(id_));
     v.vividArc = vivid_;
+    v.inactiveRedCap = redCap_;
     v.label = caption_;
     v.labelPx = nexusLabelPx();
     v.labelLines = nexus_.lines;  // mise en page calculée au redimensionnement (même règle que le peintre)
