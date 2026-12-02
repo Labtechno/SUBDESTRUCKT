@@ -491,15 +491,33 @@ void CrossFigure::refresh() {
     lastTake_ = now;
     Window w;
     if (capture(w)) {
-      // une fenêtre identique à la précédente (son tenu, rapports entiers) n'est pas un changement
-      const bool same = !windows_.empty() && windows_.back().x == w.x && windows_.back().y == w.y;
+      // son stable : deux fenêtres calées sur la période ne diffèrent que par un décalage de moins d'un échantillon (les
+      // points restent des couples publiés, sans interpolation) ; un écart inférieur à 0,6 fois le plus grand pas entre
+      // deux points voisins n'est pas un changement du son : rien n'est ajouté, aucun repeint (RK-COST-01)
+      bool same = false;
+      if (!windows_.empty()) {
+        const auto& last = windows_.back();
+        float step = 0.0f, diff = 0.0f;
+        for (int j = 0; j + 1 < kPoints; ++j)
+          step = std::max({step, std::abs(w.x[static_cast<size_t>(j + 1)] - w.x[static_cast<size_t>(j)]), std::abs(w.y[static_cast<size_t>(j + 1)] - w.y[static_cast<size_t>(j)])});
+        for (int j = 0; j < kPoints; ++j)
+          diff = std::max({diff, std::abs(w.x[static_cast<size_t>(j)] - last.x[static_cast<size_t>(j)]), std::abs(w.y[static_cast<size_t>(j)] - last.y[static_cast<size_t>(j)])});
+        same = diff <= 0.6f * step + 1e-4f * scale_;
+      }
+      if (same) {
+        if (changed) {
+          ++repaints_;
+          repaint();
+        }
+        return;
+      }
       windows_.push_back(w);
       if (windows_.size() > static_cast<size_t>(kTrail)) windows_.erase(windows_.begin());
       float pk = 0.0f;
       for (const auto& q : windows_)
         for (int j = 0; j < kPoints; ++j) pk = std::max({pk, std::abs(q.x[static_cast<size_t>(j)]), std::abs(q.y[static_cast<size_t>(j)])});
       scale_ = std::max(1.0f, pk);
-      changed = changed || !same;
+      changed = true;
     }
   }
   if (changed) {

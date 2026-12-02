@@ -76,13 +76,16 @@ std::string k2(const std::string& a, const std::string& b) { return a + '\x1f' +
 const std::set<std::string>& retiredR2J() {
   static const std::set<std::string> s = [] {
     std::set<std::string> r;
-    const juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile("docs/ARCH-UI-04-R2/J-PERFORMANCE/R2-J-RETIRED-OCCURRENCES.csv");
-    juce::StringArray lines;
-    lines.addLines(f.loadFileAsString());
-    for (int i = 1; i < lines.size(); ++i) {
-      juce::StringArray c;
-      c.addTokens(lines[i], ";", "");
-      if (c.size() >= 5 && c[0].isNotEmpty()) r.insert(k2(k2(c[0].toStdString(), c[1].toStdString()), c[2].toStdString()));
+    // R2-K (K-7) : même règle pour les occurrences retirées par les décisions de R2-K (nouvelle PERFORMANCE)
+    for (const char* path : {"docs/ARCH-UI-04-R2/J-PERFORMANCE/R2-J-RETIRED-OCCURRENCES.csv", "docs/ARCH-UI-04-R2/K-PERFORMANCE-2/K-RETIRED-OCCURRENCES.csv"}) {
+      const juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(path);
+      juce::StringArray lines;
+      lines.addLines(f.loadFileAsString());
+      for (int i = 1; i < lines.size(); ++i) {
+        juce::StringArray c;
+        c.addTokens(lines[i], ";", "");
+        if (c.size() >= 5 && c[0].isNotEmpty()) r.insert(k2(k2(c[0].toStdString(), c[1].toStdString()), c[2].toStdString()));
+      }
     }
     return r;
   }();
@@ -418,11 +421,11 @@ void testB204Application() {
   {
     const int applied = p1.appliedCtl + p1.appliedVariant + p1.appliedOpt + p1.appliedOut;
     const bool closed = p1.deferredSeen == deferredP1();
-    const bool ok = invariants && p1.total == 324 + 2 && applied + p1.deferred + p1.retired == p1.total && p1.missing == 0 && p1.notApplied == 0 && closed && p1.retiredStill == 0;
+    const bool ok = invariants && p1.total == 324 + 2 + 9 /* R2-K : K-LABEL-ADDITIONS.csv, 9 P1 */ && applied + p1.deferred + p1.retired == p1.total && p1.missing == 0 && p1.notApplied == 0 && closed && p1.retiredStill == 0;
     TK_CHECK(ok);
     tk::result("P1-APPLY", ok,
                "%d occurrences P1 : appliquees %d (commandes %d dont %d par leur variante d'emplacement, options %d, textes hors registre %d), sans element de production %d "
-               "(liste fermee %d), retirees par decision R2-J %d (encore presentes %d), absentes %d%s%s, non appliquees %d%s%s ; %d contextes, %d etats explores, %d rendus, %d commandes ; noms hotes ou StableID "
+               "(liste fermee %d), retirees par decision R2-J ou R2-K %d (encore presentes %d), absentes %d%s%s, non appliquees %d%s%s ; %d contextes, %d etats explores, %d rendus, %d commandes ; noms hotes ou StableID "
                "modifies %d / %d, nombre d'options modifie %d ; boutons renommes hors gabarit %d / %d%s%s",
                p1.total, applied, p1.appliedCtl + p1.appliedVariant, p1.appliedVariant, p1.appliedOpt, p1.appliedOut, p1.deferred, closed ? 1 : 0, p1.retired, p1.retiredStill, p1.missing,
                p1.firstMissing.empty() ? "" : " premiere ", p1.firstMissing.c_str(), p1.notApplied, p1.firstNotApplied.empty() ? "" : " premiere ", p1.firstNotApplied.c_str(),
@@ -433,12 +436,12 @@ void testB204Application() {
     const int applied = all.appliedCtl + all.appliedVariant + all.appliedOpt + all.appliedOut;
     const bool closed = all.deferredSeen == deferredAll();
     const bool retiredClosed = all.retiredSeen == retiredR2J() && all.retiredStill == 0;  // liste R2-J fermée : chaque ligne retrouvée, absente
-    const bool ok = invariants && all.total == 2214 + 2 && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+    const bool ok = invariants && all.total == 2214 + 2 + 66 /* R2-K : K-LABEL-ADDITIONS.csv */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
                     held == 0 && retiredClosed;
     TK_CHECK(ok);
     tk::result("B204-APPLY", ok,
                "%d occurrences validees (D-1 a D-8, amendements) : appliquees %d (commandes %d dont %d par leur variante, options %d, textes hors registre %d), "
-               "sans element de production %d (liste fermee %d), retirees par decision R2-J %d (liste fermee %d), absentes %d%s%s, non appliquees %d%s%s ; libelles peints hors table %d%s%s ; arrets cibles %d",
+               "sans element de production %d (liste fermee %d), retirees par decision R2-J ou R2-K %d (liste fermee %d), absentes %d%s%s, non appliquees %d%s%s ; libelles peints hors table %d%s%s ; arrets cibles %d",
                all.total, applied, all.appliedCtl + all.appliedVariant, all.appliedVariant, all.appliedOpt, all.appliedOut, all.deferred, closed ? 1 : 0, all.retired, retiredClosed ? 1 : 0, all.missing,
                all.firstMissing.empty() ? "" : " premiere ", all.firstMissing.c_str(), all.notApplied, all.firstNotApplied.empty() ? "" : " premiere ",
                all.firstNotApplied.c_str(), outsideTable, firstOutside.empty() ? "" : " premier ", firstOutside.c_str(), held);

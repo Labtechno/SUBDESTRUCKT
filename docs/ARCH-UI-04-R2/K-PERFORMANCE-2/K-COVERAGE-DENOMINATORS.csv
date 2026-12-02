@@ -1,0 +1,10 @@
+famille;avant;apres;justification;reference;note
+NEXUS;2892;3480;R2-K : « Micro partout » ; la nouvelle PERFORMANCE porte 60 boutons NEXUS Micro (49 de plus que la vue de R2-J) dans chacune des 12 configurations : +588;J-COVERAGE-DENOMINATORS.csv (clôture R2-J);
+PLASMA;12;0;R2-K : plus aucun PLASMA dans le produit (le Z du Core était le dernier, -12) ; famille retirée, non exigée;J-COVERAGE-DENOMINATORS.csv (clôture R2-J);
+NEURAL CELL;532;532;;J-COVERAGE-DENOMINATORS.csv (clôture R2-J);
+ActionCell;4560;4560;;J-COVERAGE-DENOMINATORS.csv (clôture R2-J);
+PANIC;312;312;;J-COVERAGE-DENOMINATORS.csv (clôture R2-J);
+SYNAPTIC TRACK;816;852;R2-K : trois sélecteurs de type de filtre (WT, FM, GLOBAL) dans PERFORMANCE, 12 configurations : +36;J-COVERAGE-DENOMINATORS.csv (clôture R2-J);
+Onglets;1228;1228;;J-COVERAGE-DENOMINATORS.csv (clôture R2-J);
+Cybernetic HUD;840;828;R2-K : écrans de la nouvelle PERFORMANCE (prisme, X-Y, figure croisée, onde FM, réseau, MONITOR) : un afficheur de moins par configuration que la vue de R2-J (mesuré), -12;J-COVERAGE-DENOMINATORS.csv (clôture R2-J);
+VALUE FIELD;36;0;R2-K : plus de champs X, Y, Z du Core (VALUE FIELD) ; famille retirée du produit, non exigée;J-COVERAGE-DENOMINATORS.csv (clôture R2-J);

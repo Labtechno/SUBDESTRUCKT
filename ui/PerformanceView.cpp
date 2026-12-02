@@ -1,6 +1,8 @@
 // SUBDESTRUCKT — UI — espace PERFORMANCE (ARCH-UI-04) et SYMBIOTIC CORE (périmètre ARCH-UI-04 uniquement : commande
 // directe X = cross.fwd, Y = cross.rev, Z = cross.master ; rendu statique provisoire identifié ; aucun renderer 3D,
 // aucun morphing, aucun mapping multiparamétrique persistant, aucun nouveau paramètre — ARCH-UI-05).
+// R2-K (K-7, 2026-12-02) : vue remplacée dans l'éditeur par la nouvelle PERFORMANCE (PerformanceV2.cpp) ; gardée
+// compilée, non montée, pour un retour arrière en une ligne jusqu'à l'essai en main du propriétaire.
 #include "PerformanceLayout.h"
 #include "core/StateCodec.h"
 #include "Views.h"

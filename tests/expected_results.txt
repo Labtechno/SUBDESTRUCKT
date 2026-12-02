@@ -250,8 +250,6 @@ wrapper PB-01d
 wrapper PB-01e
 wrapper PB-01f
 wrapper PB-01m
-wrapper PLAS-Z
-wrapper EC19-FIX
 wrapper TRK-G
 wrapper TRK-MAP
 wrapper TRK-TABS
@@ -277,7 +275,6 @@ wrapper NX-CC
 wrapper NX-ROUTES
 wrapper NX-GEOM
 wrapper NX-CC-PLACE
-wrapper PLAS-G
 wrapper NC-G
 wrapper NC-STATES
 wrapper PANIC-CON
@@ -314,16 +311,6 @@ wrapper FIELD-01
 wrapper FIELD-AX
 wrapper FIELD-FIT
 wrapper FIELD-CAP
-wrapper LAY-GEOM
-wrapper CORE-04
-wrapper WS-P01
-wrapper WS-P02
-wrapper WS-P05
-wrapper CORE-07
-wrapper WS-P06
-wrapper WS-P04
-wrapper WS-P09
-wrapper CORE-10
 wrapper EC-25
 wrapper BAR-01
 wrapper BAR-R1
@@ -331,13 +318,6 @@ wrapper WS-P13
 wrapper WS-P15
 wrapper BAR-AUTO
 wrapper INS-DOCK
-wrapper CORE-06
-wrapper CORE-03
-wrapper CORE-12
-wrapper EC-13
-wrapper CORE-09
-wrapper CORE-13
-wrapper CORE-05
 wrapper MOUNT-ID
 wrapper MOUNT-REL
 wrapper INT-08
@@ -461,7 +441,6 @@ wrapper RI-HOLD-04
 wrapper RI-HOLD-05
 wrapper RI-HOLD-06
 wrapper RI-INSP-01
-wrapper RI-INSP-02
 wrapper RI-INSP-03
 wrapper RI-INSP-04
 wrapper RI-INSP-05
@@ -473,11 +452,7 @@ wrapper RI-COL-05
 wrapper RI-COL-06
 wrapper RI-COL-08
 wrapper RI-MON-01
-wrapper RJ-LAY-01
-wrapper RJ-LAY-02
-wrapper RJ-LAY-03
 wrapper RJ-MON-01
-wrapper RJ-XY-01
 wrapper RJ-MAC-01
 wrapper RJ-STATE-01
 wrapper RK-XY-01
@@ -491,3 +466,6 @@ core RK-ENG-02
 core RK-ENG-03
 wrapper RK-FM-01
 wrapper RK-CORE-01
+wrapper RK-LAY-01
+wrapper RK-LAY-03
+wrapper RK-COST-01

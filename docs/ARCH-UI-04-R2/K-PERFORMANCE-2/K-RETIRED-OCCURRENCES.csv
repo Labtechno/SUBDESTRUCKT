@@ -1,0 +1,11 @@
+reference;famille;libelle_valide;decision;remplacement
+cross.master;PLASMA V;CROSS LVL;R2-K : « Micro partout » (2026-12-02) ; plus aucun PLASMA dans PERFORMANCE;cross.master [NEXUS Micro] (CROSS LVL), K-LABEL-ADDITIONS.csv
+cross.master;PLASMA V;Z · CROSS LVL;R2-K : « Micro partout » et figure croisée (2026-12-02) ; plus de canal Z du Core;cross.master [NEXUS Micro] (CROSS LVL)
+out.gain;NEXUS S;OUT GAIN;R2-K : « Micro partout » (2026-12-02);out.gain [NEXUS Micro] (OUT GAIN)
+perf.balance;NEXUS S;BALANCE;R2-K : « Micro partout » (2026-12-02);perf.balance [NEXUS Micro] (BALANCE)
+cross.fwd;NEXUS S;X · WT→FM;R2-K : figure croisée (2026-12-02) ; plus d'axes X/Y/Z du Core ni de bouton NEXUS S dans PERFORMANCE;cross.fwd [NEXUS Micro] (WT→FM) ; l'entrée canonique NEXUS S (WT→FM) de SOUND DESIGN reste appliquée
+cross.rev;NEXUS S;Y · FM→WT;R2-K : figure croisée (2026-12-02);cross.rev [NEXUS Micro] (FM→WT)
+perf.core.status;Hors registre;STATIC PREVIEW;R2-K : figure croisée mesurée (2026-12-02) ; plus de rendu statique illustratif;mention « measured engines » du pied de la figure
+perf.core.x-axis;Hors registre;X · WT→FM;R2-K : figure croisée (2026-12-02) ; libellés d'axe WT et FM;axes « WT » et « FM » de la figure (repères critiques)
+perf.core.y-axis;Hors registre;Y · FM→WT;R2-K : figure croisée (2026-12-02);axes « WT » et « FM » de la figure
+perf.monitor.net;Hors registre;NETWORK;R2-K : réseau élargi (2026-12-02) ; le titre court n'est plus nécessaire (largeur >= 230 px à toutes les tailles);titre complet « FM / CROSS NETWORK »

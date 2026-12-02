@@ -1,6 +1,6 @@
 // SUBDESTRUCKT — UI — PERFORMANCE, deuxième passe (ARCH-UI-04-R2-K), composition validée par le propriétaire sur la
-// maquette n° 8 le 2026-12-02. Vue construite À CÔTÉ de la vue PERFORMANCE en service : le plugin garde l'ancienne vue
-// tant que les tests ne sont pas migrés (étape K-7) ; MainEditor::usePerformanceV2() ne sert qu'aux captures du lot.
+// maquette n° 8 le 2026-12-02. Vue PERFORMANCE en service depuis l'étape K-7 (MainEditor) ; l'ancienne vue de R2-J
+// (PerformanceView.cpp) reste compilée, non montée, pour un retour arrière en une ligne jusqu'à l'essai en main.
 //
 // Étape K-2 (ossature) : disposition, boutons NEXUS Micro à arc de valeur vif, 72 commandes liées à des paramètres
 // existants, trois sélecteurs de type de filtre. Les écrans du prisme, de l'onde FM et de la figure croisée sont des
@@ -36,7 +36,7 @@ constexpr int kMinH = 818;
 class MicroChoice : public juce::Component, public juce::SettableTooltipClient, public BoundControl {
  public:
   MicroChoice(UiContext& c, ParamId id, juce::String caption, juce::Colour accent)
-      : BoundControl(c), id_(id), caption_(std::move(caption)), accent_(accent), link_(c.proc, id, [this] { repaint(); }) {
+      : BoundControl(c), id_(id), caption_(nomenclatureCaption(id, "MICRO CHOICE", caption)), accent_(accent), link_(c.proc, id, [this] { repaint(); }) {
     const int n = std::max(1, choiceCount(id));
     for (int k = 0; k < n; ++k) options_.add(nomenclatureCaption(id, "SYNAPTIC TRACK", juce::String(choiceLabel(id, k)), k));
     const auto& s = paramSpec(id);
@@ -305,7 +305,7 @@ class PerformanceView2 : public SpaceView, public PerfParts {
       fmIndex_.reset();
       fmFb_.reset();
       if (index != ParamId::Count) fmIndex_ = knob(fmPlate_, index, nomenclatureText("perf.fm.index", nomen::kOut, "FM INDEX"));
-      if (feedback != ParamId::Count) fmFb_ = knob(fmPlate_, feedback, "FM FDBK");
+      if (feedback != ParamId::Count) fmFb_ = knob(fmPlate_, feedback, nomenclatureText("perf.fm.feedback", nomen::kOut, "FM FEEDBACK"));
       fdbkGhost_.setVisible(fmFb_ == nullptr);
       resized();
     }

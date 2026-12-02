@@ -52,8 +52,8 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   juce::Label& statusLabel() { return status_; }
   juce::Rectangle<int> brandBox() const { return brandBox_; }  // marque (rangée 1), vide si la place manque
   juce::Component* currentView();
-  // R2-K (réalisation en cours) : remplace la vue PERFORMANCE par la nouvelle composition. Sert aux captures et aux tests
-  // du lot ; le plugin livré ne l'appelle pas tant que l'étape K-7 n'est pas faite.
+  // R2-K : remonte une nouvelle PERFORMANCE neuve (la vue en service depuis K-7). Sert aux captures et aux tests du lot ;
+  // le plugin ne l'appelle pas.
   void usePerformanceV2();
   juce::Viewport& viewport() { return vps_[space_]; }
   InspectorPanel& inspector() { return *inspector_; }

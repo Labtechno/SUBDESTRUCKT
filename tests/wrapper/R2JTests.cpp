@@ -157,6 +157,10 @@ void testLayoutJ() {
   static const char* ids[3] = {"RJ-LAY-01", "RJ-LAY-02", "RJ-LAY-03"};  // RJ-MON-01 : testMonitorJ (R2-K, K-7)
   PerfJ t;
   if (!t.probeOk()) {
+    if (t.ok()) {  // R2-K (K-7) : disposition de R2-J hors service (K-RETIRED-CRITERIA.csv)
+      for (const char* id : ids) tk::info("RETIRE %s (R2-K) : disposition de la PERFORMANCE de R2-J, hors service ; voir K-RETIRED-CRITERIA.csv", id);
+      return;
+    }
     for (const char* id : ids) tk::result(id, false, "editeur ou vue PERFORMANCE indisponible");
     return;
   }
@@ -319,6 +323,10 @@ void testMonitorJ() {
 void testXyJ() {
   PerfJ t;
   auto* xy = t.ok() ? dynamic_cast<XYView*>((t.configure(1440, 900), t.part("WT display"))) : nullptr;
+  if (xy == nullptr && t.ok() && t.probe == nullptr) {  // R2-K (K-7) : afficheur XY de R2-J remplacé par l'écran X-Y (RK-XY-01)
+    tk::info("RETIRE RJ-XY-01 (R2-K) : afficheur XY de R2-J hors service, remplace par RK-XY-01 ; voir K-RETIRED-CRITERIA.csv");
+    return;
+  }
   if (xy == nullptr || !xy->pilot()) {
     tk::result("RJ-XY-01", false, "afficheur XY de WAVETABLE indisponible ou non pilotable");
     return;

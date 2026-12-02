@@ -1298,10 +1298,29 @@ float normOf(Rig& r, ParamId id) {
   return rp != nullptr ? rp->getValue() : -1.0f;
 }
 
+// R2-K (K-7) : la famille PLASMA n'existait que dans la PERFORMANCE de R2-J ; quand la nouvelle PERFORMANCE est en service,
+// les reproductions sur PLASMA sont retirées (K-PERFORMANCE-2/K-RETIRED-CRITERIA.csv)
+bool plasmaRetiredK() {
+  auto p = std::make_unique<SubdestrucktProcessor>();
+  std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
+  auto* m = dynamic_cast<MainEditor*>(ed.get());
+  bool retired = false;
+  if (m != nullptr) {
+    m->showSpace(0);
+    retired = dynamic_cast<PerfProbe*>(m->currentView()) == nullptr && dynamic_cast<PerfParts*>(m->currentView()) != nullptr;
+  }
+  if (ed) p->editorBeingDeleted(ed.get());
+  return retired;
+}
+
 // PLAS-Z : zones (libellé, valeur, hors canal, frontières), glisser commencé hors canal et dans le canal, clic absolu
 // aux extrémités, prise en main sans saut, focus ; trois PLASMA ; zooms 75, 100 et 150 %
 void runPlasmaZones() {
   const char* id = "PLAS-Z";
+  if (plasmaRetiredK()) {
+    tk::info("RETIRE PLAS-Z (R2-K) : plus aucun PLASMA dans le produit (nouvelle PERFORMANCE) ; voir K-RETIRED-CRITERIA.csv");
+    return;
+  }
   gJournal.scenario = id;
   int checks = 0, fails = 0;
   std::string first;
@@ -1417,6 +1436,10 @@ void runPlasmaZones() {
 // EC19-FIX : DB2-09 (B), liste de B2-00-ADDENDUM-B2-03.md §4
 void runPlasmaDoubleClickContract() {
   const char* id = "EC19-FIX";
+  if (plasmaRetiredK()) {
+    tk::info("RETIRE EC19-FIX (R2-K) : plus aucun PLASMA dans le produit (nouvelle PERFORMANCE) ; voir K-RETIRED-CRITERIA.csv");
+    return;
+  }
   gJournal.scenario = id;
   int checks = 0, fails = 0;
   std::string first;

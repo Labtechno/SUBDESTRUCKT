@@ -851,9 +851,14 @@ void testInspector() {
       state = small.m->space() == 0 && small.m->zoomPercent() == 100 && !small.m->inspectorOpen();
       ok = state && vw <= mw && vh <= mh && bars == 0;
     }
+    // R2-K (K-7) : remplacé par RK-LAY-03 (décision du propriétaire « Défilement ») quand la nouvelle PERFORMANCE est en service
+    const bool retiredK = small.ok() && dynamic_cast<PerfProbe*>(small.m->currentView()) == nullptr && dynamic_cast<PerfParts*>(small.m->currentView()) != nullptr;
+    if (retiredK) tk::info("RETIRE RI-INSP-02 (R2-K) : remplace par RK-LAY-03 (defilement decide par le proprietaire) ; vue %d x %d, zone visible %d x %d, ascenseurs %d", vw, vh, mw, mh, bars);
+    else {
     TK_CHECK(ok);
     tk::result("RI-INSP-02", ok, "960 x 640, etat d'ouverture (PERFORMANCE, zoom 100 %%, Inspector ferme) %d : vue %d x %d dans une zone visible de %d x %d, ascenseurs visibles %d", state ? 1 : 0, vw, vh, mw,
                mh, bars);
+    }
   }
   // ---- RI-INSP-03 : la sélection n'ouvre pas ; ouvert à la demande, il montre le paramètre sélectionné entre-temps
   {

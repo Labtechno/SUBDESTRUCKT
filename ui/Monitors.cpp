@@ -289,7 +289,7 @@ void XyScope::refresh() {
 void XyScope::paint(juce::Graphics& g) {
   sbd::r2::HudMount mt;
   mt.domain = sbd::r2::Domain::Wt;
-  mt.title = "X-Y";
+  mt.title = nomenclatureText("perf.monitor.xy", nomen::kOut, "XY");  // titre validé de l afficheur XY (R2-K, K-7)
   mt.source = sourceText();
   mt.natures = eff_ ? std::vector<sbd::r2::HudNature>{sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff} : std::vector<sbd::r2::HudNature>{sbd::r2::HudNature::Base};
   const auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);

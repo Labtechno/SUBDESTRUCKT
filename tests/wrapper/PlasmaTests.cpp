@@ -8,6 +8,8 @@
 #include "core/Parameters.h"
 #include "ui/Components.h"
 #include "ui/MainEditor.h"
+#include "ui/Views.h"
+#include "plugin/PluginProcessor.h"
 
 using namespace sbd;
 
@@ -84,6 +86,22 @@ void testPlasmaGeometry() {
     detail << id.c_str() << " :";
     for (const auto& v : vs) detail << " " << juce::String::fromUTF8(v.c_str()) << ";";
     detail << " ";
+  }
+  if (seen == 0) {  // R2-K (K-7) : plus aucun PLASMA dans le produit quand la nouvelle PERFORMANCE est en service
+    bool v2 = false;
+    {
+      auto p = std::make_unique<SubdestrucktProcessor>();
+      std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
+      if (auto* m = dynamic_cast<sbd::ui::MainEditor*>(ed.get())) {
+        m->showSpace(0);
+        v2 = dynamic_cast<sbd::ui::PerfProbe*>(m->currentView()) == nullptr && dynamic_cast<sbd::ui::PerfParts*>(m->currentView()) != nullptr;
+      }
+      if (ed) p->editorBeingDeleted(ed.get());
+    }
+    if (v2) {
+      tk::info("RETIRE PLAS-G (R2-K) : 0 PLASMA dans le produit (nouvelle PERFORMANCE) ; voir K-RETIRED-CRITERIA.csv");
+      return;
+    }
   }
   const bool ok = seen > 0 && r1 > 0 && bad == 0 && blockedNoReason == 0;
   TK_CHECK(ok);

@@ -1330,24 +1330,33 @@ void testR2KCrossFigure() {
     found->userSet(1.0f);
     run(1);
   }
-  // (c) la figure est faite des signaux mesurés : chaque point est un couple (WT, FM) publié au même indice
-  run(1, true);
-  run(200);  // ~1 s de son
-  const auto& ws = cf->windows();
-  const int nWin = static_cast<int>(ws.size()), points = nWin * CrossFigure::kPoints;  // relevés maintenant : la traîne se vide plus loin
-  // seules les fenêtres encore présentes dans les anneaux sont vérifiables : la plus récente au moins
-  int latestForeign = 0;
-  if (!ws.empty()) {
-    const auto& w = ws.back();
+  // (c) la figure est faite des signaux mesurés : chaque point est un couple (WT, FM) publié au même indice. Vérifié au
+  // moment où chaque fenêtre entre dans la figure (les anneaux ne gardent que 4096 échantillons ; depuis K-7, un son stable
+  // n'ajoute plus de fenêtre, RK-COST-01)
+  int latestForeign = 0, verified = 0;
+  std::uint32_t lastStart = 0xffffffffu;
+  const auto verify = [&] {
+    const auto& wv = cf->windows();
+    if (wv.empty() || wv.back().start == lastStart) return;
+    const auto& w = wv.back();
+    lastStart = w.start;
+    ++verified;
     for (int j = 0; j < CrossFigure::kPoints; ++j) {
       bool hit = false;
       for (std::uint32_t i = w.start; i <= w.start + static_cast<std::uint32_t>(ScopeRing::kSize) && !hit; ++i)
         hit = tel.wtScope.data[i % ScopeRing::kSize].load() == w.x[static_cast<size_t>(j)] && tel.fmScope.data[i % ScopeRing::kSize].load() == w.y[static_cast<size_t>(j)];
       latestForeign += hit ? 0 : 1;
     }
+  };
+  for (int k = 0; k < 201; ++k) {  // ~1 s de son
+    rig.blocks(1, k == 0);
+    rig.m->refreshNow();
+    verify();
   }
+  const auto& ws = cf->windows();
+  const int nWin = static_cast<int>(ws.size()), points = nWin * CrossFigure::kPoints;  // relevés maintenant : la traîne se vide plus loin
   const bool measured = cf->sourceText().startsWith("measured engines") && !cf->sourceText().containsIgnoreCase("calcul") && !cf->sourceText().containsIgnoreCase("computed");
-  const bool figureOk = !ws.empty() && latestForeign == 0 && measured && tel.netScopeWanted.load();
+  const bool figureOk = !ws.empty() && verified > 0 && latestForeign == 0 && measured && tel.netScopeWanted.load();
   // (d) plus aucun anneau décoratif : aucun ancien afficheur du SYMBIOTIC CORE (CorePad) dans la vue
   int oldPads = 0;
   {
@@ -1399,9 +1408,187 @@ void testR2KCrossFigure() {
   TK_CHECK(ok);
   tk::result("RK-CORE-01", ok,
              "figure croisee : glisser horizontale = WT>FM et verticale = FM>WT, un geste hote chacun %d ; Maj dix fois plus fin %d ; double-clic = defauts %d ; boutons WT>FM, FM>WT, "
-             "CROSS LVL %d / 3 ; figure mesuree : %d fenetres, %d points, derniere fenetre : points absents des anneaux (WT, FM au meme indice) %d, mention \"measured\" %d ; aucune "
+             "CROSS LVL %d / 3 ; figure mesuree : %d fenetres, %d points, %d fenetres verifiees a leur entree : points absents des anneaux (WT, FM au meme indice) %d, mention \"measured\" %d ; aucune "
              "courbe sans echange (decision) ; ancien afficheur a anneaux %d ; au repos %d repeint sur 60 ; REACTIVE OFF : vide et capture coupee %d, %d repeint sur 30 ; masquage : "
              "geste ferme et capture coupee %d ; fermeture %d",
-             drag ? 1 : 0, fine ? 1 : 0, dbl ? 1 : 0, knobs, nWin, points, latestForeign, measured ? 1 : 0, oldPads, idle, off ? 1 : 0, idleOff, hide ? 1 : 0,
+             drag ? 1 : 0, fine ? 1 : 0, dbl ? 1 : 0, knobs, nWin, points, verified, latestForeign, measured ? 1 : 0, oldPads, idle, off ? 1 : 0, idleOff, hide ? 1 : 0,
              close ? 1 : 0);
+}
+
+// ================================================================ K-7 : RK-LAY-01, RK-LAY-03, RK-COST-01
+namespace {
+struct PlateK {
+  std::string name;
+  juce::Component* c;
+};
+std::vector<PlateK> platesK(RigK& rig) {
+  std::vector<PlateK> v;
+  if (auto* pp = dynamic_cast<PerfParts*>(rig.m->currentView()))
+    for (const auto& q : pp->namedParts()) {
+      const std::string n(q.name);
+      for (const char* pl : {"Prism", "WT", "LFO", "Core", "Monitor", "Movement", "FM wave", "FM", "Operators", "Amp", "Global filter", "Macros", "Balance", "Output"})
+        if (n == pl) v.push_back({n, q.comp});
+    }
+  return v;
+}
+}  // namespace
+
+void testR2KLayoutAndCost() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-K : K-7, disposition et cout]\n");
+  // ---- RK-LAY-01 : 1440 x 900 et 1920 x 1200, Inspector fermé
+  {
+    RigK rig;
+    int plates = 0, overlap = 0, outside = 0, scroll = 0, ctl = 0, hidden = 0, empty = 0;
+    std::string first;
+    const auto note = [&](const std::string& t) {
+      if (first.empty()) first = t;
+    };
+    if (rig.m != nullptr) {
+      carrierSelfLoopK(rig);
+      for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}}) {
+        sizeK(rig, sz.x, sz.y);
+        for (int k = 0; k < 16; ++k) rig.m->refreshNow();
+        const std::string cfg = std::to_string(sz.x) + "x" + std::to_string(sz.y);
+        auto* view = rig.m->currentView();
+        auto& vp = rig.m->viewport();
+        if (vp.canScrollVertically() || vp.canScrollHorizontally()) ++scroll, note(cfg + " defilement");
+        const auto pl = platesK(rig);
+        plates += static_cast<int>(pl.size());
+        for (size_t a = 0; a < pl.size(); ++a) {
+          const auto ra = view->getLocalArea(pl[a].c, pl[a].c->getLocalBounds());
+          if (!pl[a].c->isShowing() || !view->getLocalBounds().contains(ra) || ra.isEmpty()) ++outside, note(cfg + " plaque hors vue : " + pl[a].name);
+          // aucun emplacement vide : chaque plaque montre au moins un composant
+          int shownKids = 0;
+          for (auto* ch : pl[a].c->getChildren()) shownKids += ch->isShowing() && !ch->getBounds().isEmpty() ? 1 : 0;
+          if (shownKids == 0) ++empty, note(cfg + " plaque vide : " + pl[a].name);
+          for (size_t b = a + 1; b < pl.size(); ++b)
+            if (ra.intersects(view->getLocalArea(pl[b].c, pl[b].c->getLocalBounds()))) ++overlap, note(cfg + " chevauchement " + pl[a].name + " / " + pl[b].name);
+        }
+        const auto vis = view->getLocalArea(&vp, vp.getLocalBounds());
+        for (auto* b : boundK(rig)) {
+          ++ctl;
+          auto& c = b->asComponent();
+          if (!vis.contains(view->getLocalArea(&c, c.getLocalBounds()))) ++hidden, note(cfg + " commande hors de la zone visible : " + std::string(paramSpec(b->boundId()).stableId));
+        }
+      }
+    }
+    const bool ok = rig.m != nullptr && plates == 2 * 14 && overlap == 0 && outside == 0 && scroll == 0 && ctl == 2 * 72 && hidden == 0 && empty == 0;
+    TK_CHECK(ok);
+    tk::result("RK-LAY-01", ok,
+               "1440 x 900 et 1920 x 1200, Inspector ferme : %d plaques (28 attendues), hors vue %d, chevauchements %d, plaques vides %d ; defilement %d ; %d commandes (144 attendues), "
+               "hors de la zone visible %d%s%s",
+               plates, outside, overlap, empty, scroll, ctl, hidden, first.empty() ? "" : " ; premier : ", first.c_str());
+  }
+  // ---- RK-LAY-03 : 960 x 640 et 1180 x 760 (règle écrite avant mesure : défilement, tout atteignable)
+  {
+    RigK rig;
+    int ctl = 0, unreachable = 0, overlap = 0, scrolls = 0;
+    std::string first;
+    if (rig.m != nullptr) {
+      carrierSelfLoopK(rig);
+      for (const juce::Point<int> sz : {juce::Point<int>{960, 640}, {1180, 760}}) {
+        sizeK(rig, sz.x, sz.y);
+        for (int k = 0; k < 16; ++k) rig.m->refreshNow();
+        const std::string cfg = std::to_string(sz.x) + "x" + std::to_string(sz.y);
+        auto* view = rig.m->currentView();
+        auto& vp = rig.m->viewport();
+        scrolls += vp.canScrollVertically() || vp.canScrollHorizontally() ? 1 : 0;
+        const auto ctls = boundK(rig);
+        std::vector<juce::Rectangle<int>> boxes;
+        for (auto* b : ctls) {
+          ++ctl;
+          auto& c = b->asComponent();
+          const auto r = view->getLocalArea(&c, c.getLocalBounds());
+          boxes.push_back(r);
+          // atteignable : on fait défiler pour l'amener dans la zone visible, où elle doit tenir entière
+          vp.setViewPosition(std::max(0, r.getX() - 8), std::max(0, r.getY() - 8));
+          const auto vis = juce::Rectangle<int>(vp.getViewPositionX(), vp.getViewPositionY(), vp.getViewWidth(), vp.getViewHeight());
+          if (!view->getLocalBounds().contains(r) || !vis.contains(r)) {
+            ++unreachable;
+            if (first.empty()) first = cfg + " " + paramSpec(b->boundId()).stableId;
+          }
+        }
+        vp.setViewPosition(0, 0);
+        for (size_t a = 0; a < boxes.size(); ++a)
+          for (size_t c = a + 1; c < boxes.size(); ++c)
+            if (boxes[a].intersects(boxes[c])) {
+              ++overlap;
+              if (first.empty()) first = cfg + " chevauchement de commandes";
+            }
+      }
+    }
+    const bool ok = rig.m != nullptr && ctl == 2 * 72 && unreachable == 0 && overlap == 0 && scrolls == 2;
+    TK_CHECK(ok);
+    tk::result("RK-LAY-03", ok,
+               "960 x 640 et 1180 x 760 (regle : defilement, decision du proprietaire) : %d commandes (144 attendues), inatteignables par defilement %d, chevauchements %d ; "
+               "defilement present %d / 2%s%s",
+               ctl, unreachable, overlap, scrolls, first.empty() ? "" : " ; premier : ", first.c_str());
+  }
+  // ---- RK-COST-01 : aucun repeint périodique au repos (hors tambour en REACTIVE), coût de chaque écran mesuré
+  {
+    RigK rig;
+    if (rig.m == nullptr) {
+      tk::result("RK-COST-01", false, "editeur indisponible");
+      return;
+    }
+    sizeK(rig, 1440, 900);
+    auto* xy = rig.find<XyScope>();
+    auto* pr = rig.find<PrismScreen>();
+    auto* fw = rig.find<FmWaveScreen>();
+    auto* cf = rig.find<CrossFigure>();
+    if (xy == nullptr || pr == nullptr || fw == nullptr || cf == nullptr) {
+      tk::result("RK-COST-01", false, "ecran introuvable dans la vue en service");
+      return;
+    }
+    for (auto* x : {static_cast<juce::Component*>(xy), static_cast<juce::Component*>(fw), static_cast<juce::Component*>(cf)}) (void)x;
+    xy->setClock([&rig] { return rig.simMs; });
+    fw->setClock([&rig] { return rig.simMs; });
+    cf->setClock([&rig] { return rig.simMs; });
+    const auto run = [&](int blocks, bool noteOn = false) {
+      for (int k = 0; k < blocks; ++k) {
+        rig.blocks(1, noteOn && k == 0);
+        rig.m->refreshNow();
+      }
+    };
+    // (a) sans note, réglages immobiles : aucun écran ne repeint
+    run(400);
+    const int a0[4] = {xy->repaintsAsked(), pr->repaintsAsked(), fw->repaintsAsked(), cf->repaintsAsked()};
+    run(60);
+    const int idleA[4] = {xy->repaintsAsked() - a0[0], pr->repaintsAsked() - a0[1], fw->repaintsAsked() - a0[2], cf->repaintsAsked() - a0[3]};
+    // (b) note tenue, son stable (patch initial, réglages immobiles, aucune modulation) : X-Y, prisme et figure ne
+    // repeignent pas ; le tambour tourne (exception écrite au critère)
+    rig.set(ParamId::AmpSustain, 1.0f);
+    run(1, true);
+    run(400);  // 2,1 s : attaque passée, régime établi
+    const int b0[4] = {xy->repaintsAsked(), pr->repaintsAsked(), fw->repaintsAsked(), cf->repaintsAsked()};
+    run(60);
+    const int idleB[4] = {xy->repaintsAsked() - b0[0], pr->repaintsAsked() - b0[1], fw->repaintsAsked() - b0[2], cf->repaintsAsked() - b0[3]};
+    // (c) coût de dessin de chaque écran à sa taille de 1440 x 900 (information publiée)
+    struct Cost {
+      const char* name;
+      juce::Component* c;
+      Stat st;
+    };
+    std::vector<Cost> costs{{"ecran X-Y", xy, {}}, {"prisme", pr, {}}, {"onde FM (tambour en marche)", fw, {}}, {"figure croisee", cf, {}}};
+    juce::StringArray rows{"ecran;taille;repetitions;mediane_ms;p95_ms"};
+    for (auto& c : costs) {
+      juce::Image img(juce::Image::ARGB, c.c->getWidth(), c.c->getHeight(), true);
+      c.st = timeIt(60, [&] {
+        juce::Graphics g(img);
+        c.c->paintEntireComponent(g, true);
+      });
+      rows.add(juce::String(c.name) + ";" + juce::String(c.c->getWidth()) + "x" + juce::String(c.c->getHeight()) + ";60;" + juce::String(c.st.median, 3) + ";" +
+               juce::String(c.st.p95, 3));
+      tk::info("RK-COST-01 : %s %d x %d : mediane %.3f ms, p95 %.3f ms", c.name, c.c->getWidth(), c.c->getHeight(), c.st.median, c.st.p95);
+    }
+    if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0)
+      juce::File(juce::String::fromUTF8(dir)).getChildFile("k07-screen-cost.csv").replaceWithText(rows.joinIntoString("\n") + "\n", false, false, "\n");
+    const bool drumRuns = idleB[2] > 0 && fw->running();
+    const bool ok = idleA[0] == 0 && idleA[1] == 0 && idleA[2] == 0 && idleA[3] == 0 && idleB[0] == 0 && idleB[1] == 0 && idleB[3] == 0 && drumRuns;
+    TK_CHECK(ok);
+    tk::result("RK-COST-01", ok,
+               "repeints sur 60 rafraichissements : sans note X-Y %d, prisme %d, onde FM %d, figure %d ; note tenue, son stable : X-Y %d, prisme %d, figure %d, tambour %d (en marche, "
+               "exception du critere) ; cout de dessin (mediane, ms) : X-Y %.3f, prisme %.3f, onde FM %.3f, figure %.3f (k07-screen-cost.csv)",
+               idleA[0], idleA[1], idleA[2], idleA[3], idleB[0], idleB[1], idleB[3], idleB[2], costs[0].st.median, costs[1].st.median, costs[2].st.median, costs[3].st.median);
+  }
 }

@@ -289,7 +289,8 @@ void testCoverageR1() {
   // R2-F (F-03a) : republication (avant = valeur publiée à la clôture de R2-E) : sous-contextes NEURAL et TABLE de FM NETWORK
   // R2-G (G-03a) : republication (avant = valeur publiée à la clôture de R2-F) : interrupteur REACTIVE DISPLAY de DIAGNOSTICS
   // R2-J : republication (avant = valeur publiée à la clôture de R2-G) : nouvelle composition de PERFORMANCE
-  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/J-PERFORMANCE/J-COVERAGE-DENOMINATORS.csv");
+  // R2-K (K-7) : republication (avant = valeur publiée à la clôture de R2-J) : nouvelle PERFORMANCE (maquette n° 8)
+  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/K-PERFORMANCE-2/K-COVERAGE-DENOMINATORS.csv");
   int denMismatch = 0, denUnjustified = 0, denRows = 0;
   std::string firstDen;
 #ifndef SBD_COV_BEFORE
@@ -314,7 +315,13 @@ void testCoverageR1() {
   }
 #endif
   bool allSeen = true;
-  for (int f = 0; f < nf; ++f) allSeen = allSeen && seen[f] > 0;
+  // R2-K (K-7) : une famille retirée du produit est publiée à 0 avec sa justification ; elle n'est plus exigée
+  const auto publishedZero = [&](int f) {
+    for (size_t i = 1; i < den.size(); ++i)
+      if (den[i].size() >= 4 && den[i][0] == famName(static_cast<Fam>(f))) return std::atoi(den[i][2].c_str()) == 0 && !den[i][3].empty();
+    return false;
+  };
+  for (int f = 0; f < nf; ++f) allSeen = allSeen && (seen[f] > 0 || publishedZero(f));
   const auto dir = juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {});
   if (dir.isNotEmpty()) {
     juce::StringArray rows{"famille;espace;zone;configuration;zoom;rendu;motif;lot;occurrences"};

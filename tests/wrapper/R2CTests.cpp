@@ -531,6 +531,12 @@ void testR2CPerformanceView() {
   static const char* ids[] = {"LAY-GEOM", "WS-P01", "WS-P02", "CORE-04", "WS-P05", "CORE-07", "WS-P06", "WS-P04", "WS-P09", "CORE-10"};
   PerfRig rig;
   if (!rig.probeOk()) {
+    // R2-K (K-7) : critères de la disposition de R2-J, retirés quand la nouvelle PERFORMANCE est en service
+    // (K-PERFORMANCE-2/K-RETIRED-CRITERIA.csv : raison et remplaçant de chacun)
+    if (rig.ok() && rig.parts != nullptr) {
+      for (const char* id : ids) tk::info("RETIRE %s (R2-K) : disposition de la PERFORMANCE de R2-J, hors service ; voir K-RETIRED-CRITERIA.csv", id);
+      return;
+    }
     for (const char* id : ids) tk::result(id, false, "editeur ou vue PERFORMANCE indisponible");
     return;
   }
@@ -1556,6 +1562,11 @@ void testR2CCore() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-05, enveloppe 2D du Core]\n");
   PerfRig rig;
   if (!rig.probeOk()) {
+    if (rig.ok() && rig.parts != nullptr) {  // R2-K (K-7) : Core de R2-J hors service (K-RETIRED-CRITERIA.csv)
+      for (const char* id : {"CORE-06", "CORE-03", "CORE-09", "CORE-12", "CORE-13", "EC-13", "CORE-05"})
+        tk::info("RETIRE %s (R2-K) : enveloppe 2D du Core de R2-J, hors service ; voir K-RETIRED-CRITERIA.csv", id);
+      return;
+    }
     for (const char* id : {"CORE-06", "CORE-03", "CORE-09", "CORE-12", "CORE-13", "EC-13", "CORE-05"}) tk::result(id, false, "editeur indisponible");
     return;
   }

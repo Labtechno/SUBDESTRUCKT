@@ -3,7 +3,8 @@
 Ouvert le 2026-12-02 vers 10 h 22 sur la case cochée par le propriétaire (« Ouvrir le lot (Recommandé) »), suivie de sa
 demande « je veux une maquette ». Code de départ : `b9d0f8e` (lot R2-J, recetté sous macOS, essai en main non fait).
 **Lot ouvert. Disposition validée le 2026-12-02 à 10 h 52 sur la maquette n° 8 (« Oui, on code ça »). Réalisation par
-étapes, ci-dessous.**
+étapes, ci-dessous. État au 2026-12-02, 16 h 20 : étapes K-1 à K-7 réalisées sous Linux, nouvelle PERFORMANCE en service
+dans le plugin, barrière PASS ; restent la recette macOS (dont GC-01 à cinq alternances) et l'essai en main dans Reason.**
 
 Le lot R2-J reste ouvert : son essai en main est reporté par le propriétaire (« Je continue mes modifs »).
 
@@ -707,11 +708,77 @@ cinq alternances, essai en main dans Reason par le propriétaire.
   PERFORMANCE de R2-J) et déclarée absente sinon. Avec la nouvelle vue en service : **AX-03, AX-MENU, NX-08 PASS**
   (MICRO CHOICE 4 / 4 touches, focus visible à 100 et 150 %). Reste : PLAS-Z, EC19-FIX, PLAS-G (PLASMA absent du produit :
   retrait), nomenclature et couverture, anciennes dispositions.
+- 15 h 53 : **libellés de la nouvelle page.** Le tableau des libellés de la nouvelle PERFORMANCE a été envoyé au
+  propriétaire ; réponse cochée (lue avant 15 h 54, heure d'écriture du statut dans le fichier) : **« Ceux de la nouvelle
+  page »**. Appliqué : 66 occurrences ajoutées à la nomenclature (`K-LABEL-ADDITIONS.csv` : 54 NEXUS Micro, 9 MICRO
+  CHOICE, 3 SYNAPTIC ; 9 en priorité P1, 57 en P2), validées par cette réponse ; 10 occurrences retirées
+  (`K-RETIRED-OCCURRENCES.csv` : les deux PLASMA du Core ; les NEXUS S de BALANCE, OUT GAIN, WT→FM et FM→WT ; les axes X et Y
+  du Core ; la mention STATIC PREVIEW ; le titre court NETWORK). Table des libellés
+  régénérée (`tools/gen_ui_labels.py` : 2 282 occurrences ; `--check` identique octet pour octet). Les totaux attendus de
+  LBL-TABLE, P1-APPLY et B204-APPLY augmentent des seules additions déclarées (2 214 + 2 + 66 ; P1 : 324 + 2 + 9) ; la
+  liste des occurrences retirées est lue dans les fichiers de R2-J et de R2-K.
+- 16 h 01 : **couverture R1 republiée** (`K-COVERAGE-DENOMINATORS.csv`, « avant » = clôture de R2-J) : NEXUS 2 892 → 3 480,
+  SYNAPTIC TRACK 816 → 852, Cybernetic HUD 840 → 828, PLASMA 12 → 0, VALUE FIELD 36 → 0 ; chaque écart justifié. Clause
+  précisée, déclarée : COV-R1 n'exige plus une famille publiée à 0 avec sa justification (PLASMA et VALUE FIELD n'existent
+  plus dans le produit) ; toutes les autres familles restent exigées.
+- 16 h 01 : **25 critères retirés** (`K-RETIRED-CRITERIA.csv`, une ligne par critère : lot, fichier, raison, remplaçant) :
+  LAY-GEOM, WS-P01, WS-P02, WS-P04, WS-P05, WS-P06, WS-P09, CORE-03 à CORE-07, CORE-09, CORE-10, CORE-12, CORE-13, EC-13,
+  RJ-LAY-01 à 03, RJ-XY-01, RI-INSP-02, PLAS-Z, EC19-FIX, PLAS-G. Ils jugeaient l'ancienne disposition ou un composant qui
+  n'existe plus dans le produit (PLASMA, VALUE FIELD, pad à anneaux) ; aucun n'est retiré sans remplaçant nommé ou raison
+  « sans objet ». Les trois points « non couverts » du plan le sont maintenant : clavier du Core par les boutons WT→FM, FM→WT
+  et CROSS LVL (AX-02, AX-03) ; saisie numérique par ces mêmes boutons (UI04-KEY, UI04-CORE) ; repère Effective par le
+  losange de la figure (RG-OFF). PLASMA reste au laboratoire. `tests/expected_results.txt` mis à jour ; `known_failures`
+  non modifié.
+- 16 h 07 à 16 h 18 : **RK-LAY-01, RK-LAY-03 et RK-COST-01 mesurés** (nouveau test du banc R2-K, éditeur réel, nouvelle vue) :
+  - **RK-LAY-01 PASS** : à 1440 × 900 et 1920 × 1200, Inspector fermé, 14 plaques par taille, aucune hors de la vue, aucun
+    chevauchement, aucune plaque vide, aucun défilement ; 72 commandes par taille (FM FDBK compris), toutes visibles ;
+  - **RK-LAY-03 PASS** : à 960 × 640 et 1180 × 760 (règle « Défilement »), les 72 commandes de chaque taille sont
+    atteignables en faisant défiler, sans chevauchement ; le défilement est bien présent aux deux tailles ;
+  - **RK-COST-01 PASS** : sur 60 rafraîchissements, sans note : 0 repeint pour l'écran X-Y, le prisme, l'onde FM et la
+    figure ; note tenue et son stable : 0 pour l'écran X-Y, le prisme et la figure ; le tambour de l'onde FM tourne
+    (8 repeints, exception écrite dans le critère). Coût de dessin sous Linux ([k07-screen-cost.csv](k07/k07-screen-cost.csv),
+    médiane / p95) : écran X-Y 0,056 / 0,076 ms ; prisme 1,038 / 1,189 ms ; onde FM, tambour en marche, 0,562 / 0,681 ms ;
+    figure croisée 0,317 / 0,440 ms.
+
+  **Défaut du produit trouvé par la première mesure de RK-COST-01, corrigé** : note tenue et son stable, la figure croisée
+  ajoutait une fenêtre et se redessinait toutes les 100 ms. Correction : une nouvelle fenêtre n'est gardée que si elle
+  diffère de la précédente (écart maximal au-dessus de 0,6 fois le plus grand pas entre deux points voisins, plus 1e-4 de
+  l'échelle) ; sinon rien n'est ajouté ni redessiné.
+
+  **Banc de RK-CORE-01 précisé, déclaré** : la vérification « chaque point de la figure vient des anneaux du moteur (WT et
+  FM au même indice) » se faisait à la fin du test, sur les anneaux du moment. Depuis la correction, une fenêtre gardée plus
+  longtemps peut avoir quitté les anneaux : chaque fenêtre est donc vérifiée à son entrée dans la figure, contre les
+  anneaux de ce moment-là. La clause est inchangée (0 point absent) ; RK-CORE-01 PASS (2 fenêtres, 482 points vérifiés).
+
+### Mise en service (2026-12-02, 16 h 20, sous Linux)
+
+La nouvelle PERFORMANCE remplace celle de R2-J dans l'éditeur (`ui/MainEditor.cpp`, une ligne). Suite complète du wrapper,
+nouvelle vue en service : **279 critères, 278 PASS, 1 échec connu (AUT-02), BARRIÈRE PASS** (301 critères avant la bascule,
+moins les 25 retirés, plus RK-LAY-01, RK-LAY-03 et RK-COST-01). Tous les RK-* PASS. Contrôle clang sans erreur (14 fichiers
+changés) ; laboratoire construit ; table des libellés identique ; `plugin/` identique à `04b5123` ; `source/` identique à
+`14392b2` (RK-G01).
+
+Captures du rendu réel, nouvelle vue en service, note tenue : [1440 × 900](k07/r2k-performance-1440x900.png),
+[1920 × 1200](k07/r2k-performance-1920x1200.png), [1180 × 760, avec défilement](k07/r2k-performance-1180x760.png) ;
+prisme [de face](k07/r2k-prisme-face.png), [ouvert](k07/r2k-prisme-ouverture.png), [de profil](k07/r2k-prisme-profil.png).
+
+Points de méthode déclarés :
+
+1. l'ancienne vue (`ui/PerformanceView.cpp`) reste compilée mais n'est plus montée : retour arrière possible en une ligne
+   jusqu'à l'essai en main ; sa suppression sera proposée au propriétaire après l'essai ;
+2. commit `5c3b007` (14 h 44) : les tâches ARCH-G4 (build, tests, paquets) et Component Lab ont été annulées par GitHub au
+   bout de 15 minutes sans avoir été prises par une machine (« The job was not acquired by Runner of type hosted even
+   after multiple attempts », capacité des machines macOS arm64) ; aucun code en cause ; toutes les tâches du commit
+   suivant (`a4ec147`) ont réussi.
+
+Restent : passage macOS (tests du cœur, RTSan, pluginval), preuves macOS (barrière, campagne GC-01 à cinq alternances pour
+RK-G04, captures de production), passage du laboratoire, puis **essai en main dans Reason par le propriétaire (RK-G05)**.
 
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
-Généraux : **RK-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` identique à `04b5123`, registre des 703
-StableID intact) ; **RK-G02** barrière (aucun critère retiré sans clause de remplacement déclarée ; `known_failures` non
+Généraux : **RK-G01** verrou DSP (~~`git diff d2d08ac -- source/` vide~~ **`git diff 14392b2 -- source/` vide**, nouvelle
+référence après la mission M-K5, décision du propriétaire du 2026-12-02 à 13 h 07 ; `plugin/` identique à `04b5123`,
+registre des 703 StableID intact) ; **RK-G02** barrière (aucun critère retiré sans clause de remplacement déclarée ; `known_failures` non
 modifié) ; **RK-G03** contrôle clang sans erreur ; **RK-G04** campagne GC-01 à cinq alternances : aucun dépassement
 reproductible nouveau par rapport au run 102 ; **RK-G05** essai en main du propriétaire.
 

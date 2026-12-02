@@ -431,7 +431,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   for (auto* c : std::initializer_list<juce::Component*>{&prev_, &next_, &open_, &save_, &undo_, &redo_, &spaces_, &peak_, &autoHud_, &drone_, &inspectorBtn_, &panic_, &authorize_})
     c->setBufferedToImage(true);
   addAndMakeVisible(bar_);
-  views_[0] = makePerformanceView(ctx_);
+  views_[0] = makePerformanceView2(ctx_);  // R2-K (K-7) : nouvelle PERFORMANCE en service (maquette n° 8, décisions du 2026-12-02)
   views_[1] = makeSoundDesignView(ctx_);
   views_[2] = makeEngineeringView(ctx_);
   inspector_ = std::make_unique<InspectorPanel>(ctx_);

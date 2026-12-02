@@ -9,6 +9,11 @@ Ajouts (R2-C) : docs/ARCH-UI-04-R2/C-PERFORMANCE/C-LABEL-ADDITIONS.csv ajoute de
 figé (aucune ligne de R1 n'est modifiée ni retirée). Un ajout ne crée pas de vocabulaire : sa référence et son libellé
 court doivent déjà exister, validés, dans R1 ; seuls la famille graphique et l'emplacement sont nouveaux, et la clé
 (référence, famille, libellé actuel) ne doit pas déjà exister. Les ajouts sont émis après les occurrences de R1.
+Ajouts (R2-K) : docs/ARCH-UI-04-R2/K-PERFORMANCE-2/K-LABEL-ADDITIONS.csv ajoute les occurrences de la nouvelle PERFORMANCE
+(NEXUS Micro, sélecteurs compacts MICRO CHOICE, types de filtre SYNAPTIC). Leur libellé peut être nouveau (ex. ATTACK, L1
+RATE) : il est validé par le propriétaire (2026-12-02, tableau des libellés de la nouvelle page, case « Ceux de la nouvelle
+page ») ; la référence doit exister dans R1, l'occurrence est une variante d'emplacement, le statut nomme cette validation,
+la clé (référence, famille, libellé actuel) ne doit pas déjà exister. Ces ajouts sont validés (validé = 1) par cette décision.
 Arrêts ciblés : B2-04-HOLDS.csv liste les occurrences validées dont l'application est suspendue jusqu'à l'arbitrage du
 propriétaire (validé = 0 dans la table générée : le libellé de production est conservé).
 Sorties :
@@ -30,6 +35,7 @@ CSV = ROOT / 'docs/ARCH-UI-04-R2/R2-CONTROL-LABELS-R1.csv'
 AMEND = ROOT / 'docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-AMENDMENTS.csv'
 HOLDS = ROOT / 'docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-HOLDS.csv'
 ADDS = ROOT / 'docs/ARCH-UI-04-R2/C-PERFORMANCE/C-LABEL-ADDITIONS.csv'
+KADDS = ROOT / 'docs/ARCH-UI-04-R2/K-PERFORMANCE-2/K-LABEL-ADDITIONS.csv'
 IDS = ROOT / 'ui/r2/ComponentIds.inc'
 LAB = ROOT / 'ui/r2/Labels.inc'
 CHECK = '--check' in sys.argv
@@ -62,6 +68,16 @@ for a in adds:  # un ajout reprend une référence et un libellé déjà validé
     assert not any(r[REF] == a['Référence'] and r['Famille graphique'] == a['Famille graphique'] and r['Libellé actuel'] == a['Libellé actuel']
                    for r in rows), f"ajout : occurrence deja presente ({a['Référence']} / {a['Famille graphique']})"
     rows.append({**{k: '' for k in rows[0]}, REF: a['Référence'], **{k: v for k, v in a.items() if k != 'Référence' and k in rows[0]}})
+kadds = list(csv.DictReader(open(KADDS, encoding='utf-8-sig')))
+K_STATUT = 'Validé par le propriétaire le 2026-12-02 (R2-K'
+for a in kadds:  # R2-K : occurrences de la nouvelle PERFORMANCE, libellés validés par le propriétaire (voir l'en-tête)
+    assert any(r[REF] == a['Référence'] for r in rows[:n_r1]), f"ajout R2-K sans reference dans R1 : {a['Référence']}"
+    assert a['Occurrence'] == "Variante d'emplacement" and '#' not in a['Référence'], f"ajout R2-K : variante de commande attendue ({a['Référence']})"
+    assert a['Statut'].startswith(K_STATUT), f"ajout R2-K : statut sans la validation du proprietaire ({a['Référence']})"
+    assert a['Libellé court proposé'].strip() != '', a['Référence']
+    assert not any(r[REF] == a['Référence'] and r['Famille graphique'] == a['Famille graphique'] and r['Libellé actuel'] == a['Libellé actuel']
+                   for r in rows), f"ajout R2-K : occurrence deja presente ({a['Référence']} / {a['Famille graphique']} / {a['Libellé actuel']})"
+    rows.append({**{k: '' for k in rows[0]}, REF: a['Référence'], **{k: v for k, v in a.items() if k != 'Référence' and k in rows[0]}, '_k': '1'})
 unused = sorted(set(amend) - {r[REF] for r in rows})
 assert not unused, f'amendements sans occurrence : {unused}'
 holds = {h['reference'] for h in csv.DictReader(open(HOLDS, encoding='utf-8-sig'))}
@@ -123,6 +139,8 @@ for r in rows:
     opt = int(suffix) if is_option else -1
     # P1 : lexique validé (LAB-A08) ; P2 / P3 : validation groupée B2-04 (DB2-03, addendum §4)
     validated = 1 if (r['Priorité'] == 'P1' and r['Statut'].startswith('Lexique validé')) or r['Priorité'] in ('P2', 'P3') else 0
+    if r.get('_k') == '1':
+        validated = 1  # R2-K : validé par le propriétaire le 2026-12-02 (K-LABEL-ADDITIONS.csv)
     if ref in holds:
         validated = 0  # arrêt ciblé : application suspendue (B2-04-HOLDS.csv)
     n_valid += validated
@@ -149,5 +167,5 @@ if CHECK:
 IDS.write_text(ids_txt, encoding='utf-8', newline='\n')
 LAB.write_text(lab_txt, encoding='utf-8', newline='\n')
 print(f'{len(ids)} identifiants ({sum(i.startswith("action:") for i in ids)} action, {sum(i.startswith("state:") for i in ids)} state, '
-      f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles dont {len(adds)} ajouts R2-C ({n_valid} valides, {len(amend)} amendements, '
+      f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles dont {len(adds)} ajouts R2-C et {len(kadds)} ajouts R2-K ({n_valid} valides, {len(amend)} amendements, '
       f'{len(holds)} arrets cibles)')

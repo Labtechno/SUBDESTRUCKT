@@ -1,0 +1,26 @@
+critere;lot;fichier_de_test;raison_du_retrait;remplacant
+LAY-GEOM;R2-C;R2CTests.cpp;disposition à trois formes (WIDE, STANDARD, COMPACT) de la PERFORMANCE de R2-C/R2-J ; la nouvelle vue a une seule disposition et défile sous sa taille minimale (décision « Défilement »);RK-LAY-01, RK-LAY-03
+WS-P01;R2-C;R2CTests.cpp;plaques et ordre de la PERFORMANCE de R2-C/R2-J;RK-LAY-01
+WS-P02;R2-C;R2CTests.cpp;commandes X, Y, Z et Core de la disposition de R2-J;RK-LAY-01, RK-CTL-01
+WS-P04;R2-C;R2CTests.cpp;largeurs de plaques de la disposition de R2-J;RK-LAY-01
+WS-P05;R2-C;R2CTests.cpp;changement de disposition différé pendant un geste (dispositions multiples de R2-J);sans objet : une seule disposition
+WS-P06;R2-C;R2CTests.cpp;hauteurs de rangées de la disposition de R2-J;RK-LAY-01, RK-LAY-02
+WS-P09;R2-C;R2CTests.cpp;champs X, Y, Z (VALUE FIELD) du Core de R2-J;RK-CTL-01 (une commande numérique par paramètre), UI04-CORE
+CORE-03;R2-C;R2CTests.cpp;pad XY à anneaux du Core de R2-J (décision « figure croisée »);RK-CORE-01
+CORE-04;R2-C;R2CTests.cpp;plan XY du Core d au moins 300 px (pad de R2-J);RK-CORE-01 ; sans objet pour la figure croisée
+CORE-05;R2-C;R2CTests.cpp;[information] côté du plan XY du Core de R2-J;sans objet
+CORE-06;R2-C;R2CTests.cpp;peinture propre du Core de R2-J (anneaux, états);RK-CORE-01
+CORE-07;R2-C;R2CTests.cpp;libellés d axe du Core de R2-J;INT-08 (axes WT et FM de la figure, repères critiques)
+CORE-09;R2-C;R2CTests.cpp;clavier du pad du Core de R2-J;AX-02, AX-03 : cross.fwd, cross.rev, cross.master au clavier par leurs boutons
+CORE-10;R2-C;R2CTests.cpp;saisie numérique des trois axes du Core (VALUE FIELD);saisie numérique des boutons WT>FM, FM>WT, CROSS LVL (UI04-KEY, UI04-CORE)
+CORE-12;R2-C;R2CTests.cpp;point Effective du pad de R2-J;RG-OFF (losange Effective de la figure, nouvelle vue)
+CORE-13;R2-C;R2CTests.cpp;réticule du pad de R2-J suivant l automation;UI04-ALIAS (pad de la nouvelle vue : même valeur que les boutons)
+EC-13;R2-C;R2CTests.cpp;libellé du canal Z (PLASMA V) du Core de R2-J;sans objet : plus de PLASMA
+RJ-LAY-01;R2-J;R2JTests.cpp;plaques de la PERFORMANCE de R2-J aux quatre tailles;RK-LAY-01, RK-LAY-03
+RJ-LAY-02;R2-J;R2JTests.cpp;WT X, WT Y, WT Z, FM INDEX, FM FDBK en NEXUS S (R2-J);RK-LAY-02 (NEXUS Micro partout, décision du propriétaire)
+RJ-LAY-03;R2-J;R2JTests.cpp;réseau FM de R2-J d au moins 380 × 300 px;RI-NET-02 (toutes les liaisons étiquetées, réseau élargi par décision du propriétaire)
+RJ-XY-01;R2-J;R2JTests.cpp;afficheur XY pilotable de R2-J;RK-XY-01
+RI-INSP-02;R2-I;R2ITests.cpp;« à 960 × 640, PERFORMANCE tient sans défilement » : contraire à la décision « Défilement » du 2026-12-02;RK-LAY-03
+PLAS-Z;B2;GestureTests.cpp;reproductions sur les PLASMA de PERFORMANCE ; plus aucun PLASMA dans le produit (« Micro partout »);sans objet ; PLASMA reste au laboratoire
+EC19-FIX;B2;GestureTests.cpp;double-clic des PLASMA de PERFORMANCE ; plus aucun PLASMA dans le produit;sans objet ; PLASMA reste au laboratoire
+PLAS-G;B2;PlasmaTests.cpp;gabarit des PLASMA visibles ; plus aucun PLASMA dans le produit;sans objet ; PLASMA reste au laboratoire
