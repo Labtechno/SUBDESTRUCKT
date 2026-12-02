@@ -769,7 +769,17 @@ Points de méthode déclarés :
 2. commit `5c3b007` (14 h 44) : les tâches ARCH-G4 (build, tests, paquets) et Component Lab ont été annulées par GitHub au
    bout de 15 minutes sans avoir été prises par une machine (« The job was not acquired by Runner of type hosted even
    after multiple attempts », capacité des machines macOS arm64) ; aucun code en cause ; toutes les tâches du commit
-   suivant (`a4ec147`) ont réussi.
+   suivant (`a4ec147`) ont réussi ;
+3. **erreur de méthode, corrigée** : au commit de la mise en service (`6f76b55`, 16 h 38), les 25 critères retirés
+   l'étaient de l'inventaire (`tests/expected_results.txt`) mais leur code de mesure restait dans les sources, en branches
+   devenues mortes. Le contrôle INV-01 de la CI (« tout critère des sources figure dans l'inventaire », tâche
+   local-build-script) l'a relevé. Correction (17 h 02), comme pour les retraits des lots précédents (F-03c : « retirés de
+   la barrière et des sources ») : le code de mesure des 25 critères est retiré des sources (il reste dans l'historique
+   git) ; chaque critère retiré laisse une ligne d'information « RETIRE » dans le journal (25 lignes) ; les aides devenues
+   inutiles sont retirées. Le composant PLASMA reste jugé par PB-J1 à PB-J4 (DB2-08, permanents) sur les sujets posés par
+   le test (méthode de R2-J). INV-01 refait localement : aucun identifiant manquant ; barrière PASS (279 critères, AUT-02
+   seul échec connu), RK-* PASS. Les tâches macOS du commit `6f76b55` (ARCH-G4 et preuves) ont de nouveau été annulées
+   par GitHub faute de machine ; elles sont refaites sur le commit de correction.
 
 Restent : passage macOS (tests du cœur, RTSan, pluginval), preuves macOS (barrière, campagne GC-01 à cinq alternances pour
 RK-G04, captures de production), passage du laboratoire, puis **essai en main dans Reason par le propriétaire (RK-G05)**.

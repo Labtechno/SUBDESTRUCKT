@@ -789,7 +789,7 @@ juce::Button* inspectorButton(MainEditor& m) {
 }
 
 void testInspector() {
-  const char* ids[4] = {"RI-INSP-01", "RI-INSP-02", "RI-INSP-03", "RI-INSP-04"};
+  const char* ids[3] = {"RI-INSP-01", "RI-INSP-03", "RI-INSP-04"};  // RI-INSP-02 retiré (R2-K, K-7)
   Rig rig;
   if (!rig.ok()) {
     for (const char* id : ids) tk::result(id, false, "editeur indisponible");
@@ -834,32 +834,13 @@ void testInspector() {
                                       "instance : ferme ; fichier de preference inchange %d : ecarts %d%s",
              leftOpen ? 1 : 0, prefSame ? 1 : 0, bad1, first(f1).c_str());
   if (!rig.ok()) {
-    for (const char* id : {"RI-INSP-02", "RI-INSP-03", "RI-INSP-04"}) tk::result(id, false, "editeur indisponible");
+    for (const char* id : {"RI-INSP-03", "RI-INSP-04"}) tk::result(id, false, "editeur indisponible");
     return;
   }
-  // ---- RI-INSP-02 : 960 x 640, zoom 100 %, état d'ouverture, PERFORMANCE sans défilement
-  {
-    Rig small(960, 640);
-    bool ok = small.ok();
-    int vw = 0, vh = 0, mw = 0, mh = 0, bars = 0;
-    bool state = false;
-    if (ok) {
-      auto& vp = small.m->viewport();
-      auto* view = small.m->currentView();
-      vw = view->getWidth(), vh = view->getHeight(), mw = vp.getMaximumVisibleWidth(), mh = vp.getMaximumVisibleHeight();
-      bars = (vp.getVerticalScrollBar().isVisible() ? 1 : 0) + (vp.getHorizontalScrollBar().isVisible() ? 1 : 0);
-      state = small.m->space() == 0 && small.m->zoomPercent() == 100 && !small.m->inspectorOpen();
-      ok = state && vw <= mw && vh <= mh && bars == 0;
-    }
-    // R2-K (K-7) : remplacé par RK-LAY-03 (décision du propriétaire « Défilement ») quand la nouvelle PERFORMANCE est en service
-    const bool retiredK = small.ok() && dynamic_cast<PerfProbe*>(small.m->currentView()) == nullptr && dynamic_cast<PerfParts*>(small.m->currentView()) != nullptr;
-    if (retiredK) tk::info("RETIRE RI-INSP-02 (R2-K) : remplace par RK-LAY-03 (defilement decide par le proprietaire) ; vue %d x %d, zone visible %d x %d, ascenseurs %d", vw, vh, mw, mh, bars);
-    else {
-    TK_CHECK(ok);
-    tk::result("RI-INSP-02", ok, "960 x 640, etat d'ouverture (PERFORMANCE, zoom 100 %%, Inspector ferme) %d : vue %d x %d dans une zone visible de %d x %d, ascenseurs visibles %d", state ? 1 : 0, vw, vh, mw,
-               mh, bars);
-    }
-  }
+  // ---- RI-INSP-02 : retiré de la barrière et des sources (R2-K, K-7, 2026-12-02) : « à 960 x 640, PERFORMANCE tient
+  // sans défilement » est contraire à la décision « Défilement » du propriétaire ; remplacé par RK-LAY-03
+  // (K-PERFORMANCE-2/K-RETIRED-CRITERIA.csv ; code de mesure : historique git, commit 6f76b55)
+  tk::info("RETIRE RI-INSP-02 (R2-K) : remplace par RK-LAY-03 (defilement decide par le proprietaire) ; voir K-RETIRED-CRITERIA.csv");
   // ---- RI-INSP-03 : la sélection n'ouvre pas ; ouvert à la demande, il montre le paramètre sélectionné entre-temps
   {
     rig.go(0, 0);

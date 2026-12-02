@@ -9,6 +9,7 @@
 //   RJ-XY-01   afficheur XY de WAVETABLE pilotable (événements souris réels)
 //   RJ-MAC-01  un seul nom par macro
 //   RJ-STATE-01 rien n'est perdu : AUTHORIZE dans la barre, états et compteurs dans ENGINEERING > DIAGNOSTICS
+// R2-K (K-7, 2026-12-02) : RJ-LAY-01 à 03 et RJ-XY-01 retirés de la barrière et des sources (K-RETIRED-CRITERIA.csv).
 // Captures de la proposition (rendu réel de l'éditeur de production) : captureR2J.
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -83,20 +84,6 @@ void savePngJ(const juce::File& f, const juce::Image& img) {
 }
 
 // ---- aides des critères RJ-*
-struct GestJ : juce::AudioProcessorParameter::Listener {
-  int begins = 0, ends = 0, open = 0;
-  void parameterValueChanged(int, float) override {}
-  void parameterGestureChanged(int, bool starting) override {
-    starting ? ++begins : ++ends;
-    open += starting ? 1 : -1;
-  }
-};
-
-juce::MouseEvent mouseJ(juce::Component& c, juce::Point<float> pos, juce::Point<float> downPos, bool shift, bool dragged, int clicks = 1) {
-  const auto mods = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | (shift ? juce::ModifierKeys::shiftModifier : 0));
-  const auto now = juce::Time::getCurrentTime();
-  return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), pos, mods, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, downPos, now, clicks, dragged);
-}
 
 void collectJ(juce::Component& c, std::vector<juce::Component*>& out) {
   for (auto* ch : c.getChildren()) {
@@ -152,126 +139,12 @@ const juce::Point<int> kSizesJ[4] = {{960, 640}, {1180, 760}, {1440, 900}, {1920
 
 std::string szJ(juce::Point<int> s) { return std::to_string(s.x) + "x" + std::to_string(s.y); }
 
-// ================================================================ RJ-LAY-01, RJ-LAY-02, RJ-LAY-03, RJ-MON-01
+// ================================================================ RJ-LAY-01, RJ-LAY-02, RJ-LAY-03 : retirés de la barrière et des
+// sources (R2-K, K-7, 2026-12-02) : ils jugeaient la disposition de la PERFORMANCE de R2-J, hors service. Raison et
+// remplaçant de chacun : K-PERFORMANCE-2/K-RETIRED-CRITERIA.csv ; code de mesure : historique git (commit 6f76b55).
 void testLayoutJ() {
-  static const char* ids[3] = {"RJ-LAY-01", "RJ-LAY-02", "RJ-LAY-03"};  // RJ-MON-01 : testMonitorJ (R2-K, K-7)
-  PerfJ t;
-  if (!t.probeOk()) {
-    if (t.ok()) {  // R2-K (K-7) : disposition de R2-J hors service (K-RETIRED-CRITERIA.csv)
-      for (const char* id : ids) tk::info("RETIRE %s (R2-K) : disposition de la PERFORMANCE de R2-J, hors service ; voir K-RETIRED-CRITERIA.csv", id);
-      return;
-    }
-    for (const char* id : ids) tk::result(id, false, "editeur ou vue PERFORMANCE indisponible");
-    return;
-  }
-  auto* m = t.rig.m;
-  t.addCarrierSelfLoop();  // FM FDBK présent
-  t.rig.blocks(4, false);
-  // ---- RJ-LAY-01
-  int states = 0, outputExtra = 0, overlap = 0, outside = 0, scroll = 0, platesSeen = 0;
-  // ---- RJ-LAY-02
-  int knobs = 0, notS = 0, fmText = 0;
-  std::string first1, first2;
-  const auto note = [](std::string& first, const std::string& s) {
-    if (first.empty()) first = s;
-  };
-  static const char* plateNames[7] = {"WT", "FM", "Core", "Monitor", "Macros", "Balance", "Output"};
-  for (const auto sz : kSizesJ) {
-    t.configure(sz.x, sz.y);
-    const std::string cfg = szJ(sz);
-    // aucune plaque ni afficheur des états autonomes dans la vue
-    std::vector<juce::Component*> all;
-    collectJ(*t.view, all);
-    for (auto* c : all) {
-      if (!c->isShowing()) continue;
-      if (auto* h = dynamic_cast<HudDisplay*>(c); h != nullptr && h->variant() == sbd::r2::HudVariant::Autonomy) ++states, note(first1, cfg + " afficheur Autonomy");
-      if (auto* pl = dynamic_cast<Plate*>(c); pl != nullptr && pl->title().containsIgnoreCase("AUTONOMOUS")) ++states, note(first1, cfg + " plaque " + pl->title().toStdString());
-    }
-    if (t.part("States") != nullptr || t.part("States display") != nullptr) ++states, note(first1, cfg + " partie States");
-    // OUTPUT : la seule commande OUT GAIN
-    auto* out = t.part("Output");
-    auto* gain = t.part("OUT GAIN");
-    if (out == nullptr || gain == nullptr || !gain->isShowing()) ++outputExtra, note(first1, cfg + " OUTPUT ou OUT GAIN absent");
-    else
-      for (auto* ch : out->getChildren())
-        if (ch->isVisible() && ch != gain) ++outputExtra, note(first1, cfg + " OUTPUT contient autre chose que OUT GAIN");
-    // plaques visibles : sans chevauchement, dans la vue
-    std::vector<std::pair<std::string, juce::Rectangle<int>>> plates;
-    for (const char* n : plateNames)
-      if (auto* c = t.part(n); c != nullptr && c->isShowing()) plates.push_back({n, t.inView(*c)});
-    platesSeen += static_cast<int>(plates.size());
-    for (size_t a = 0; a < plates.size(); ++a) {
-      if (!t.view->getLocalBounds().contains(plates[a].second) || plates[a].second.isEmpty()) ++outside, note(first1, cfg + " hors vue " + plates[a].first);
-      for (size_t b = a + 1; b < plates.size(); ++b)
-        if (plates[a].second.intersects(plates[b].second)) ++overlap, note(first1, cfg + " chevauchement " + plates[a].first + " / " + plates[b].first);
-    }
-    // aucun défilement
-    auto& vp = m->viewport();
-    const auto cv = m->logicalCanvas();
-    if (vp.canScrollVertically() || vp.canScrollHorizontally() || t.view->getWidth() != cv.x || t.view->getHeight() != cv.y) ++scroll, note(first1, cfg + " defilement");
-    // RJ-LAY-02
-    for (const char* n : {"WT X", "WT Y", "WT Z", "FM INDEX", "FM FDBK"}) {
-      auto* cc = dynamic_cast<ContinuousControl*>(t.part(n));
-      ++knobs;
-      const bool good = cc != nullptr && cc->isShowing() && cc->form() == Form::Rotary && cc->density() == Density::S && cc->getWidth() >= tok::nexusS.w &&
-                        cc->getHeight() >= tok::nexusS.h;
-      if (!good) ++notS, note(first2, cfg + " " + n);
-    }
-    if (auto* fm = t.part("FM"))
-      for (auto* ch : fm->getChildren())
-        if (auto* lab = dynamic_cast<juce::Label*>(ch); lab != nullptr && lab->isVisible() && lab->getText().isNotEmpty()) ++fmText, note(first2, cfg + " texte : " + lab->getText().toStdString());
-  }
-  {
-    const bool ok = states == 0 && outputExtra == 0 && overlap == 0 && outside == 0 && scroll == 0 && platesSeen == 4 * 7;
-    TK_CHECK(ok);
-    tk::result("RJ-LAY-01", ok,
-               "960 x 640, 1180 x 760, 1440 x 900, 1920 x 1200, Inspector ferme : plaque ou afficheur des etats autonomes %d ; OUTPUT autre que OUT GAIN %d ; %d plaques visibles (28 "
-               "attendues), chevauchements %d, hors vue %d ; defilement %d%s%s",
-               states, outputExtra, platesSeen, overlap, outside, scroll, first1.empty() ? "" : " ; premier : ", first1.c_str());
-  }
-  {
-    const bool ok = knobs == 20 && notS == 0 && fmText == 0;
-    TK_CHECK(ok);
-    tk::result("RJ-LAY-02", ok, "WT X, WT Y, WT Z, FM INDEX, FM FDBK aux quatre tailles : %d commandes, hors NEXUS S %d ; texte sous FM INDEX avec une route %d%s%s", knobs, notS, fmText,
-               first2.empty() ? "" : " ; premier : ", first2.c_str());
-  }
-  // ---- RJ-LAY-03 : zone du réseau, étiquettes
-  {
-    PerfJ n;  // patch initial, sans auto-boucle ajoutée
-    int zoneW = 0, zoneH = 0, links = 0, unl = 0, cases = 0;
-    std::string firstN;
-    if (n.ok()) {
-      n.configure(1440, 900);
-      if (auto* nv = n.part("FM display")) zoneW = nv->getWidth(), zoneH = nv->getHeight();
-      for (int topo = -1; topo < 10; ++topo) {  // -1 : patch initial ; 0 à 9 : topologies d'usine
-        if (topo >= 0) n.rig.p->applyFmTopology(topo);
-        n.rig.blocks(2, false);
-        for (const auto sz : {kSizesJ[1], kSizesJ[2], kSizesJ[3]}) {
-          n.configure(sz.x, sz.y);
-          auto* nv = dynamic_cast<NetworkView*>(n.part("FM display"));
-          ++cases;
-          if (nv == nullptr || !nv->isShowing()) {
-            ++unl;
-            if (firstN.empty()) firstN = szJ(sz) + " reseau absent";
-            continue;
-          }
-          nv->refresh();
-          const auto& L = nv->layout();
-          links += static_cast<int>(L.links.size());
-          unl += L.unlabelled;
-          if (L.unlabelled > 0) {
-            tk::info("RJ-LAY-03 : %s, %s : %d liaisons, sans etiquette %d (zone %d x %d)", szJ(sz).c_str(), topo < 0 ? "patch initial" : ("topologie " + std::to_string(topo)).c_str(),
-                     static_cast<int>(L.links.size()), L.unlabelled, nv->getWidth(), nv->getHeight());
-            if (firstN.empty()) firstN = szJ(sz) + (topo < 0 ? " patch initial" : " topologie " + std::to_string(topo));
-          }
-        }
-      }
-    }
-    const bool ok = n.ok() && zoneW >= 380 && zoneH >= 300 && cases == 33 && links > 0 && unl == 0;
-    TK_CHECK(ok);
-    tk::result("RJ-LAY-03", ok, "reseau FM de PERFORMANCE a 1440 x 900 : zone %d x %d px (au moins 380 x 300) ; patch initial et dix topologies d'usine a 1180 x 760, 1440 x 900 et 1920 x 1200 : %d cas, %d liaisons, sans etiquette %d%s%s",
-               zoneW, zoneH, cases, links, unl, firstN.empty() ? "" : " ; premier : ", firstN.c_str());
-  }
+  for (const char* id : {"RJ-LAY-01", "RJ-LAY-02", "RJ-LAY-03"})
+    tk::info("RETIRE %s (R2-K) : disposition de la PERFORMANCE de R2-J, hors service ; voir K-RETIRED-CRITERIA.csv", id);
 }
 
 // ================================================================ RJ-MON-01 (séparé du test de disposition de R2-J au lot R2-K, K-7 : le MONITOR
@@ -319,134 +192,11 @@ void testMonitorJ() {
   }
 }
 
-// ================================================================ RJ-XY-01 : afficheur XY de WAVETABLE pilotable
+// ================================================================ RJ-XY-01 : retiré de la barrière et des sources (R2-K, K-7,
+// 2026-12-02) : l'afficheur XY pilotable de R2-J est remplacé par l'écran X-Y (RK-XY-01). K-RETIRED-CRITERIA.csv ; code
+// de mesure : historique git (commit 6f76b55).
 void testXyJ() {
-  PerfJ t;
-  auto* xy = t.ok() ? dynamic_cast<XYView*>((t.configure(1440, 900), t.part("WT display"))) : nullptr;
-  if (xy == nullptr && t.ok() && t.probe == nullptr) {  // R2-K (K-7) : afficheur XY de R2-J remplacé par l'écran X-Y (RK-XY-01)
-    tk::info("RETIRE RJ-XY-01 (R2-K) : afficheur XY de R2-J hors service, remplace par RK-XY-01 ; voir K-RETIRED-CRITERIA.csv");
-    return;
-  }
-  if (xy == nullptr || !xy->pilot()) {
-    tk::result("RJ-XY-01", false, "afficheur XY de WAVETABLE indisponible ou non pilotable");
-    return;
-  }
-  GestJ gx, gy, gz;
-  t.host(ParamId::WtX)->addListener(&gx);
-  t.host(ParamId::WtY)->addListener(&gy);
-  t.host(ParamId::WtZ)->addListener(&gz);
-  const auto a = xy->plotBox();
-  const auto zb = xy->zBox();
-  const auto at = [&](float fx, float fy) { return juce::Point<float>(a.getX() + fx * a.getWidth(), a.getY() + fy * a.getHeight()); };
-  // (a) glisser dans le plan : X et Y, un geste par paramètre
-  const auto p0 = at(0.25f, 0.25f), p1 = at(0.75f, 0.60f);
-  xy->mouseDown(mouseJ(*xy, p0, p0, false, false));
-  const bool midOpen = gx.open == 1 && gy.open == 1 && gz.open == 0 && xy->inGesture();
-  xy->mouseDrag(mouseJ(*xy, p1, p0, false, true));
-  xy->mouseUp(mouseJ(*xy, p1, p0, false, true));
-  const bool plane = midOpen && gx.begins == 1 && gx.ends == 1 && gy.begins == 1 && gy.ends == 1 && gz.begins == 0 && std::abs(t.base(ParamId::WtX) - 0.75f) < 0.01f &&
-                     std::abs(t.base(ParamId::WtY) - 0.40f) < 0.01f && !xy->inGesture();
-  // (b) glisser sur la jauge : Z seul
-  const float z0 = t.base(ParamId::WtZ);
-  const juce::Point<float> q0(zb.getCentreX(), a.getY() + 0.50f * a.getHeight()), q1(zb.getCentreX(), a.getY() + 0.30f * a.getHeight());
-  xy->mouseDown(mouseJ(*xy, q0, q0, false, false));
-  xy->mouseDrag(mouseJ(*xy, q1, q0, false, true));
-  xy->mouseUp(mouseJ(*xy, q1, q0, false, true));
-  const bool gauge = gz.begins == 1 && gz.ends == 1 && gx.begins == 1 && gy.begins == 1 && std::abs(t.base(ParamId::WtZ) - 0.70f) < 0.01f && std::abs(t.base(ParamId::WtZ) - z0) > 0.01f;
-  // (c) Maj : dix fois plus fin (déplacement relatif)
-  const float xs = t.base(ParamId::WtX), ys = t.base(ParamId::WtY);
-  const auto s0 = at(0.50f, 0.50f), s1 = s0 + juce::Point<float>(0.20f * a.getWidth(), -0.20f * a.getHeight());
-  xy->mouseDown(mouseJ(*xy, s0, s0, true, false));
-  xy->mouseDrag(mouseJ(*xy, s1, s0, true, true));
-  const float dxFine = t.base(ParamId::WtX) - xs, dyFine = t.base(ParamId::WtY) - ys;
-  xy->mouseUp(mouseJ(*xy, s1, s0, true, true));
-  const bool fine = std::abs(dxFine - 0.02f) < 0.002f && std::abs(dyFine - 0.02f) < 0.002f && gx.begins == 2 && gx.ends == 2 && gy.begins == 2 && gy.ends == 2;
-  // (d) double-clic : valeurs par défaut (plan : X et Y ; jauge : Z)
-  const auto def = [&](ParamId id) {
-    auto* hp = dynamic_cast<juce::RangedAudioParameter*>(t.host(id));
-    return hp != nullptr ? hp->convertFrom0to1(hp->getDefaultValue()) : -1.0f;
-  };
-  xy->mouseDoubleClick(mouseJ(*xy, s0, s0, false, false, 2));
-  const bool dblPlane = std::abs(t.base(ParamId::WtX) - def(ParamId::WtX)) < 1e-5f && std::abs(t.base(ParamId::WtY) - def(ParamId::WtY)) < 1e-5f &&
-                        std::abs(t.base(ParamId::WtZ) - 0.70f) < 0.01f;
-  xy->mouseDoubleClick(mouseJ(*xy, q0, q0, false, false, 2));
-  const bool dbl = dblPlane && std::abs(t.base(ParamId::WtZ) - def(ParamId::WtZ)) < 1e-5f && gx.open == 0 && gy.open == 0 && gz.open == 0;
-  // (e) le changement de disposition attend la fin du geste
-  t.configure(1440, 900);
-  xy = dynamic_cast<XYView*>(t.part("WT display"));
-  bool dispo = false;
-  if (xy != nullptr && t.probe->perfLayout().disposition == PerfDisposition::Wide) {
-    const auto b = xy->plotBox();
-    const juce::Point<float> c0 = b.getCentre();
-    xy->mouseDown(mouseJ(*xy, c0, c0, false, false));
-    xy->mouseDrag(mouseJ(*xy, c0 + juce::Point<float>(10.0f, 10.0f), c0, false, true));
-    t.rig.m->setInspectorOpen(true);
-    t.ticks();
-    const auto cv = t.rig.m->logicalCanvas();
-    const auto want = computePerfLayout(cv.x, cv.y).disposition;
-    const bool held = want != PerfDisposition::Wide && t.probe->perfLayout().disposition == PerfDisposition::Wide && t.probe->perfLayoutPending() && xy->inGesture();
-    xy->mouseUp(mouseJ(*xy, c0 + juce::Point<float>(10.0f, 10.0f), c0, false, true));
-    t.ticks(1);
-    dispo = held && t.probe->perfLayout().disposition == want && !t.probe->perfLayoutPending() && gx.open == 0 && gy.open == 0;
-  }
-  // (f) aucun geste laissé ouvert au masquage de la vue
-  t.configure(1440, 900);
-  xy = dynamic_cast<XYView*>(t.part("WT display"));
-  bool hide = false;
-  if (xy != nullptr) {
-    const juce::Point<float> c0 = xy->plotBox().getCentre();
-    xy->mouseDown(mouseJ(*xy, c0, c0, false, false));
-    const bool opened = gx.open == 1 && gy.open == 1;
-    t.rig.m->showSpace(1);
-    t.ticks(1);
-    hide = opened && gx.open == 0 && gy.open == 0 && gz.open == 0;
-    t.rig.m->showSpace(0);
-    t.ticks(1);
-  }
-  // (g) ni à la fermeture de l'éditeur
-  bool close = false;
-  xy = dynamic_cast<XYView*>(t.part("WT display"));
-  if (xy != nullptr) {
-    const juce::Point<float> c0(xy->zBox().getCentreX(), xy->plotBox().getCentreY());
-    xy->mouseDown(mouseJ(*xy, c0, c0, false, false));
-    const bool opened = gz.open == 1;
-    t.rig.p->editorBeingDeleted(t.rig.ed.get());
-    t.rig.ed.reset();
-    t.rig.m = nullptr;
-    close = opened && gx.open == 0 && gy.open == 0 && gz.open == 0 && gx.begins == gx.ends && gy.begins == gy.ends && gz.begins == gz.ends;
-  }
-  t.host(ParamId::WtX)->removeListener(&gx);
-  t.host(ParamId::WtY)->removeListener(&gy);
-  t.host(ParamId::WtZ)->removeListener(&gz);
-  {  // information (hors critère) : annulation d'un glisser dans le plan, comme pour un glisser de bouton
-    PerfJ u;
-    auto* v = u.ok() ? dynamic_cast<XYView*>((u.configure(1440, 900), u.part("WT display"))) : nullptr;
-    if (v != nullptr) {
-      const float x0 = u.base(ParamId::WtX), y0 = u.base(ParamId::WtY);
-      const auto b = v->plotBox();
-      const juce::Point<float> c0(b.getX() + 0.3f * b.getWidth(), b.getY() + 0.3f * b.getHeight()), c1(b.getX() + 0.8f * b.getWidth(), b.getY() + 0.7f * b.getHeight());
-      v->mouseDown(mouseJ(*v, c0, c0, false, false));
-      v->mouseDrag(mouseJ(*v, c1, c0, false, true));
-      v->mouseUp(mouseJ(*v, c1, c0, false, true));
-      const float x1 = u.base(ParamId::WtX), y1 = u.base(ParamId::WtY);
-      int steps = 0;
-      bool back = false;
-      while (steps < 8 && !back && u.rig.p->undo()) {
-        ++steps;
-        back = std::abs(u.base(ParamId::WtX) - x0) < 1e-5f && std::abs(u.base(ParamId::WtY) - y0) < 1e-5f;
-      }
-      tk::info("RJ-XY-01 (information) : glisser dans le plan %.2f, %.2f -> %.2f, %.2f ; UNDO : valeurs de depart retrouvees %d, en %d pas", static_cast<double>(x0),
-               static_cast<double>(y0), static_cast<double>(x1), static_cast<double>(y1), back ? 1 : 0, steps);
-    }
-  }
-  const bool ok = plane && gauge && fine && dbl && dispo && hide && close;
-  TK_CHECK(ok);
-  tk::result("RJ-XY-01", ok,
-             "afficheur XY de WAVETABLE, evenements souris : glisser dans le plan = WT X et WT Y, un geste hote chacun %d ; glisser sur la jauge = WT Z %d ; Maj dix fois plus fin %d "
-             "(dx %.4f, dy %.4f pour 0.2 du plan) ; double-clic = valeurs par defaut %d ; disposition appliquee a la fin du geste %d ; aucun geste ouvert au masquage %d, a la "
-             "fermeture de l'editeur %d ; gestes X %d / %d, Y %d / %d, Z %d / %d",
-             plane ? 1 : 0, gauge ? 1 : 0, fine ? 1 : 0, static_cast<double>(dxFine), static_cast<double>(dyFine), dbl ? 1 : 0, dispo ? 1 : 0, hide ? 1 : 0, close ? 1 : 0, gx.begins,
-             gx.ends, gy.begins, gy.ends, gz.begins, gz.ends);
+  tk::info("RETIRE RJ-XY-01 (R2-K) : afficheur XY de R2-J hors service, remplace par RK-XY-01 ; voir K-RETIRED-CRITERIA.csv");
 }
 
 // ================================================================ RJ-MAC-01 : un seul nom par macro
