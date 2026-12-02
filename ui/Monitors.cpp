@@ -261,9 +261,14 @@ void XyScope::refresh() {
     trailMoved = !trail_.empty();
     trail_.clear();
   } else {
-    // une position n'entre dans la trace que si elle a été lue et diffère de la précédente (aucune interpolation)
+    // une position n'entre dans la trace que si elle a été lue et diffère de la précédente (aucune interpolation) ;
+    // position immobile depuis la lecture précédente : la trace se réduit au point (un seul repeint), puis plus aucun
+    // repeint tant que rien ne bouge (RG-REST : au repos, au plus une invalidation)
     if (trail_.empty() || std::abs(trail_.back().x - ex) > 1e-4f || std::abs(trail_.back().y - ey) > 1e-4f) {
       trail_.push_back({ex, ey, now});
+      trailMoved = true;
+    } else if (trail_.size() > 1) {
+      trail_.erase(trail_.begin(), trail_.end() - 1);
       trailMoved = true;
     }
     // péremption : on garde le dernier point (position courante), les autres sortent après kTrailMs
@@ -274,7 +279,7 @@ void XyScope::refresh() {
       trailMoved = true;
     }
   }
-  const bool fading = trail_.size() > 1;  // une trace qui s'efface doit être redessinée ; un point seul, non
+  const bool fading = trail_.size() > 1;  // une trace qui s'efface (position en mouvement) est redessinée ; un point seul, non
   if (fresh_ && !trailMoved && !fading && bx == bx_ && by == by_ && ex == ex_ && ey == ey_ && nx == nx_ && ny == ny_ && eff == eff_) return;
   fresh_ = true;
   bx_ = bx, by_ = by, ex_ = ex, ey_ = ey, nx_ = nx, ny_ = ny, eff_ = eff;

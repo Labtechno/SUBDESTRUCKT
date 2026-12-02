@@ -609,8 +609,34 @@ Classement provisoire, à confirmer critère par critère avant toute modificati
   et focus, liés en partie à l'absence de PLASMA), TEL-SRC et TEL-CD (sources des afficheurs, mention STATIC PREVIEW
   attendue), P1-APPLY, B204-APPLY et COV-R1 (nomenclature et couverture R1 des nouvelles occurrences).
 
-Ce travail est l'essentiel de K-7. Il se fait vue en service, critère par critère, sans abaisser de critère ; chaque
-clause remplacée est déclarée ici avant d'être mesurée.
+Ce travail est l'essentiel de K-7. Il se fait critère par critère, sans abaisser de critère ; chaque clause remplacée
+est déclarée ici avant d'être mesurée.
+
+**Méthode retenue pour K-7 (14 h 26).** Les bancs d'essai sont d'abord adaptés pour monter la nouvelle vue
+(`usePerformanceV2()`), la vue en service restant celle de R2-J : la branche reste verte à chaque envoi. La bascule
+(`MainEditor`, une ligne) se fait en dernier, quand la suite passe avec la nouvelle vue.
+
+**Premier défaut du produit corrigé (RG-REST).** L'écran X-Y redessinait à chaque rafraîchissement tant que sa trace
+s'effaçait, même position immobile (30 repeints sur 30 dans le contexte PERF-SCOPE de RG-REST, vue en service). Correction :
+dès que la position lue ne bouge plus, la trace se réduit au point en un seul repeint, puis plus aucun. Avec la vue en
+service (expérience locale), RG-REST passe : 16 contextes sur 16. RK-XY-01 reste PASS.
+
+**Plan par critère** (traitement prévu ; « retrait » = critère qui jugeait un composant de l'ancienne vue disparu, retiré
+avec son remplaçant nommé et sa justification dans `K-RETIRED-CRITERIA.csv`, à écrire avant la bascule) :
+
+| Fichier | Critères | Traitement prévu |
+|---|---|---|
+| R2CTests | BAR-01, BAR-R1, BAR-AUTO, WS-P13, WS-P15, EC-25, INS-DOCK, MOUNT-REL, AX-02, INT-08, INT-08-R | adapter le banc (plus de sonde de l'ancienne vue exigée) ; critères conservés tels quels |
+| R2CTests | LAY-GEOM, WS-P01, WS-P02, WS-P04, WS-P05, WS-P06, WS-P09, CORE-03 à CORE-07, CORE-09, CORE-10, CORE-12, CORE-13, EC-13 | retrait ; remplaçants : RK-LAY-01 à 03, RK-CORE-01, RK-XY-01 ; **non couverts par la nouvelle vue, à traiter** : clavier de la figure croisée (CORE-09), saisie numérique des axes (CORE-10 ; les boutons WT>FM, FM>WT l'offrent), repère Effective du Core (CORE-12) |
+| GestureTests, PlasmaTests | CORE-11, PB-02a/b/c/e, PLAS-Z, EC19-FIX, PLAS-G | même règle ; PLASMA n'existe plus dans PERFORMANCE : vérifier s'il reste ailleurs avant de retirer |
+| R2JTests | RJ-LAY-01 à 03, RJ-MON-01, RJ-XY-01, RJ-MAC-01, RJ-STATE-01 | RJ-MON-01, RJ-MAC-01, RJ-STATE-01 : adapter (MONITOR, macros et état existent dans la nouvelle vue) ; les autres : retrait (RK-LAY-*, RK-XY-01) |
+| Ui04Tests | UI04-ALIAS, UI04-UNDO, UI04-CORE, UI04-OPS | adapter : les mêmes règles valent pour la figure croisée et les boutons |
+| R2FTests, R2GTests, R2ITests | ROB-ASYNC, RG-OFF, RI-NET-02, RI-INSP-02 | adapter (VALUE FIELD, afficheurs nouveaux, réseau réduit) |
+| B204Tests, CoverageTests | P1-APPLY, B204-APPLY, COV-R1 | nomenclature des nouvelles occurrences et dénominateurs de couverture (fichier K, comme pour R2-J) |
+| B205Tests, B206Tests | AX-03, AX-MENU, NX-08, TEL-SRC, TEL-CD | accessibilité clavier des nouveaux composants (sélecteur compact, écrans) ; sources des nouveaux écrans |
+
+Restent ensuite : RK-LAY-01 et RK-LAY-03 (mesure), RK-COST-01 (coût de chaque écran), passage macOS et campagne GC-01 à
+cinq alternances, essai en main dans Reason par le propriétaire.
 
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
