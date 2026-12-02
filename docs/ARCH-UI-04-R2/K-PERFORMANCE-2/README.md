@@ -525,6 +525,42 @@ prélèvement avant l'enveloppe et les filtres.
 Ces remplacements suivent des décisions du propriétaire ; ils ne rendent pas le critère plus facile : la figure doit
 maintenant être prouvée faite des signaux mesurés.
 
+### K-6 réalisée (2026-12-02 à 14 h 03, sous Linux)
+
+Rendu réel : [la figure agrandie](k06/figure-croisee-agrandie.png), [1440 × 900](k06/r2k-performance-1440x900.png),
+[1920 × 1200](k06/r2k-performance-1920x1200.png), [1180 × 760](k06/r2k-performance-1180x760.png) (petites fenêtres :
+étape K-7, non jugées ici).
+
+Ce qui est fait (`CrossFigure`, `ui/PerfScreens.h/.cpp`) :
+
+- la courbe X-Y des **deux moteurs mesurés** : signal WT à l'horizontale, signal FM à la verticale, couples publiés au
+  même indice d'échantillon (mission M-K5), fenêtre de deux périodes de la note ; une fenêtre nouvelle toutes les
+  100 ms, les 5 précédentes s'estompent (traîne) ;
+- **glisser** : à l'horizontale CROSS WT>FM, à la verticale CROSS FM>WT, un geste hôte chacun ; Maj : dix fois plus
+  fin ; double-clic : valeurs par défaut ; le réglage est marqué par un petit réticule (0 à 1 sur le cadre) ;
+- les trois boutons WT>FM, FM>WT, CROSS LVL à côté, comme sur la maquette ;
+- pas de courbe « sans échange » (décision du propriétaire) ; plus d'anneaux décoratifs ni de mention « STATIC PREVIEW » ;
+- capture demandée au moteur seulement écran affiché et REACTIVE ; la demande est **partagée** avec l'écran de l'onde FM
+  (le drapeau du moteur reste posé tant qu'un des deux écrans la tient) ; aucun repeint au repos.
+
+**Critère RK-CORE-01 : PASS** (clauses remplacées comme ci-dessus). Glisser 1, Maj fin 1, double-clic 1 ; boutons 3 / 3 ;
+6 fenêtres, 1446 points ; dernière fenêtre : 0 point absent des anneaux (chaque point est un couple WT, FM réellement
+publié au même indice) ; mention « measured » ; aucun ancien afficheur à anneaux dans la vue ; au repos 0 repeint sur 60 ;
+REACTIVE OFF : vide, capture coupée, 0 repeint sur 30 ; masquage : geste refermé et capture coupée ; fermeture : idem.
+
+Première mesure : critère PASS, mais deux écarts du banc ou de l'inventaire, corrigés et déclarés :
+
+- le nombre de fenêtres était imprimé après que la traîne s'était vidée (« 0 fenêtres » dans le message alors que le
+  jugement, fait plus tôt, portait sur 6) : relevé déplacé au moment du jugement ;
+- TEL-INV : la lecture du signal WT par la figure n'était pas inventoriée ; ligne ajoutée (T-32).
+
+La clause « aucune courbe sans échange » est vérifiée par lecture du code (aucun tracé de référence dans `CrossFigure::
+paint`), pas par une mesure sur l'image.
+
+Wrapper : 301 critères, 300 PASS, 1 FAIL connu (AUT-02), barrière PASS ; laboratoire construit ; contrôle clang sans
+erreur ; `plugin/` inchangé. Les quatre écrans de la maquette n° 8 sont faits ; la vue n'est toujours pas en service
+(bascule à l'étape K-7).
+
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
 Généraux : **RK-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` identique à `04b5123`, registre des 703

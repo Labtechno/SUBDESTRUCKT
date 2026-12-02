@@ -8,6 +8,9 @@
 //    enveloppe, filtres et distorsions), découpé en fenêtres de deux périodes de la note jouée et calées sur elle ; les
 //    fenêtres successives forment un nuage qui tourne autour de l'axe du temps (« tambour ») : chaque trace naît de face,
 //    bascule vers l'arrière et s'efface en 2 s. Repère fixe : sinusoïde à la hauteur de la note. Pivot à la souris.
+//  - Figure croisée (K-6, SYMBIOTIC CORE) : courbe X-Y des deux moteurs MESURÉS (mission M-K5 : WT à l'horizontale, FM à
+//    la verticale, même indice d'échantillon), fenêtres de deux périodes de la note, traîne courte ; glisser règle
+//    CROSS WT>FM (horizontale) et FM>WT (verticale), un geste hôte chacun.
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -71,6 +74,10 @@ class PrismScreen : public juce::Component, public juce::SettableTooltipClient, 
   bool eff_ = true, fresh_ = false;
 };
 
+// Demande de captures des moteurs partagée entre écrans (fil message) : le drapeau du moteur est posé tant qu'au moins un
+// écran la tient, et retiré quand le dernier la rend.
+void setNetScopeDemand(SubdestrucktProcessor& p, const void* who, bool on);
+
 class FmWaveScreen : public juce::Component, public juce::SettableTooltipClient, public sbd::r2::HudMountOwner {
  public:
   static constexpr double kLifeMs = 2000.0;    // durée de vie d'une trace (décision du propriétaire : 2 s)
@@ -118,6 +125,52 @@ class FmWaveScreen : public juce::Component, public juce::SettableTooltipClient,
   float pivot_ = kDefaultPivot, startPivot_ = 0.0f, scale_ = 1.0f, noteHz_ = 0.0f;
   int repaints_ = 0;
   bool running_ = false, eff_ = true, wanted_ = false;
+};
+
+class CrossFigure : public juce::Component, public juce::SettableTooltipClient, public sbd::r2::HudMountOwner {
+ public:
+  static constexpr int kPoints = 241;         // points par fenêtre (deux périodes de la note)
+  static constexpr int kTrail = 6;            // fenêtres gardées (la plus récente pleine, les autres s'estompent)
+  static constexpr double kEveryMs = 100.0;   // une fenêtre nouvelle toutes les 100 ms : 10 images par seconde au plus
+  struct Window {
+    std::array<float, kPoints> x{}, y{};
+    std::uint32_t start = 0;  // indice d'échantillon du début (compteur des anneaux)
+  };
+  explicit CrossFigure(SubdestrucktProcessor& p);
+  ~CrossFigure() override;
+  void releaseMountCache() override {
+    mount_.release();
+    setNetScopeDemand(proc_, this, false);
+  }
+  bool holdsMountCache() const override { return mount_.holdsImage(); }
+  void refresh();
+  void setClock(std::function<double()> nowMs);
+  const std::vector<Window>& windows() const { return windows_; }
+  int repaintsAsked() const { return repaints_; }
+  bool inGesture() const { return dragging_; }
+  void closeGesture();
+  juce::Rectangle<float> plotBox() const;
+  juce::String sourceText() const;
+  void mouseDown(const juce::MouseEvent&) override;
+  void mouseDrag(const juce::MouseEvent&) override;
+  void mouseUp(const juce::MouseEvent&) override;
+  void mouseDoubleClick(const juce::MouseEvent&) override;
+  void visibilityChanged() override;
+  void paint(juce::Graphics&) override;
+
+ private:
+  struct Pilot;
+  bool capture(Window& w) const;
+  SubdestrucktProcessor& proc_;
+  std::unique_ptr<Pilot> pilot_;
+  std::function<double()> clock_;
+  sbd::r2::HudMountCache mount_;
+  std::vector<Window> windows_;
+  double lastTake_ = -1e9;
+  float fwd_ = -1.0f, rev_ = -1.0f, scale_ = 1.0f, noteHz_ = 0.0f, sx_ = 0.0f, sy_ = 0.0f;
+  juce::Point<float> start_;
+  int repaints_ = 0;
+  bool eff_ = true, dragging_ = false;
 };
 
 }  // namespace sbd::ui

@@ -105,29 +105,7 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
   ParamLink link_;
 };
 
-// Emplacement d'un écran à venir (K-4 à K-6) : monture sobre, titre et mention de l'étape. Aucune donnée simulée.
-class PendingScreen : public juce::Component {
- public:
-  PendingScreen(juce::String title, juce::String note) : title_(std::move(title)), note_(std::move(note)) {}
-  void paint(juce::Graphics& g) override {
-    const auto r = getLocalBounds().toFloat();
-    g.setColour(tok::glass);
-    g.fillRoundedRectangle(r, 3.0f);
-    g.setColour(tok::glassEdge);
-    g.drawRoundedRectangle(r.reduced(0.5f), 3.0f, 1.0f);
-    g.setColour(tok::text);
-    g.setFont(uiFont(10.0f, true));
-    g.drawText(title_, getLocalBounds().reduced(10, 6).removeFromTop(14), juce::Justification::centredLeft, false);
-    g.setColour(tok::textDim);
-    g.setFont(uiFont(11.0f));
-    g.drawFittedText(note_, getLocalBounds().reduced(16), juce::Justification::centred, 3);
-  }
-
- private:
-  juce::String title_, note_;
-};
-
-// Bande sans titre (types de filtre) : même fond qu'une plaque, sans bandeau
+// Bande des sélecteurs de type de filtre
 class Band : public juce::Component {
  public:
   void paint(juce::Graphics& g) override {
@@ -186,7 +164,7 @@ class PerformanceView2 : public SpaceView {
         outPlate_("OUTPUT", tok::text),
         prism_(c.proc),
         wave_(c.proc),
-        figure_("WT  x  FM", juce::String::fromUTF8("Cross figure screen: step K-6 of this lot.")),
+        figure_(c.proc),
         xy_(c.proc),
         net_(c.proc),
         monitor_(c.proc) {
@@ -251,7 +229,10 @@ class PerformanceView2 : public SpaceView {
   juce::String tabName(int) const override { return "PERFORMANCE"; }
   void showTab(int) override {}
   int currentTab() const override { return 0; }
-  void cancelGestures() override { xy_.closeGesture(); }
+  void cancelGestures() override {
+    xy_.closeGesture();
+    figure_.closeGesture();
+  }
   juce::Point<int> minimumSize() const override { return {geo::kMinW, geo::kMinH}; }
 
   void refreshState() override {
@@ -331,6 +312,7 @@ class PerformanceView2 : public SpaceView {
     monitor_.refresh();
     prism_.refresh();
     wave_.refresh();
+    figure_.refresh();
     xy_.refresh();
     net_.refresh();
     if (++n_ % 15 == 0) refreshState();
@@ -484,7 +466,7 @@ class PerformanceView2 : public SpaceView {
   GhostCell fdbkGhost_{"FM FDBK"};
   PrismScreen prism_;
   FmWaveScreen wave_;
-  PendingScreen figure_;
+  CrossFigure figure_;
   XyScope xy_;
   NetworkView net_;
   MonitorPanel monitor_;

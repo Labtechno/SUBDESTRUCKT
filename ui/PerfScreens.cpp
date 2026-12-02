@@ -3,11 +3,14 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <map>
+#include <set>
 #include <vector>
 
 #include "DesignTokens.h"
 #include "DisplayPrefs.h"
 #include "core/WtAssets.h"
+#include "Components.h"
 
 namespace sbd::ui {
 
@@ -240,6 +243,16 @@ void PrismScreen::paint(juce::Graphics& g) {
   g.restoreState();
 }
 
+// ================================================================ demande de captures des moteurs (M-K5)
+void setNetScopeDemand(SubdestrucktProcessor& p, const void* who, bool on) {
+  static std::map<const SubdestrucktProcessor*, std::set<const void*>> holders;  // fil message seulement
+  auto& h = holders[&p];
+  if (on) h.insert(who);
+  else h.erase(who);
+  p.telemetry().netScopeWanted.store(!h.empty(), std::memory_order_relaxed);
+  if (h.empty()) holders.erase(&p);
+}
+
 // ================================================================ onde FM (K-5)
 FmWaveScreen::FmWaveScreen(SubdestrucktProcessor& p) : proc_(p), clock_([] { return juce::Time::getMillisecondCounterHiRes(); }) {
   setTooltip(juce::String::fromUTF8("FM wave: the FM engine signal measured at the network output (before amp envelope, filters and distortion), cut into "
@@ -257,7 +270,7 @@ void FmWaveScreen::setClock(std::function<double()> nowMs) {
 void FmWaveScreen::want(bool on) {
   if (on == wanted_) return;
   wanted_ = on;
-  proc_.telemetry().netScopeWanted.store(on, std::memory_order_relaxed);
+  setNetScopeDemand(proc_, this, on);
 }
 void FmWaveScreen::visibilityChanged() {
   if (!isVisible()) want(false);
@@ -393,6 +406,175 @@ void FmWaveScreen::paint(juce::Graphics& g) {
     g.strokePath(ref, juce::PathStrokeType(1.8f));
   }
   g.restoreState();
+}
+
+// ================================================================ figure croisée (K-6)
+struct CrossFigure::Pilot {
+  explicit Pilot(SubdestrucktProcessor& p) : fwd(p, ParamId::CrossFwd, [] {}), rev(p, ParamId::CrossRev, [] {}) {}
+  ParamLink fwd, rev;
+};
+CrossFigure::CrossFigure(SubdestrucktProcessor& p) : proc_(p), pilot_(std::make_unique<Pilot>(p)), clock_([] { return juce::Time::getMillisecondCounterHiRes(); }) {
+  setTooltip(juce::String::fromUTF8("Cross figure: the WT engine (across) against the FM engine (up), measured at the network output, two periods of the "
+                                    "played note. Drag across: CROSS WT>FM; drag up: CROSS FM>WT. Shift: fine. Double-click: defaults."));
+  setMouseCursor(juce::MouseCursor::CrosshairCursor);
+  setTitle("Cross figure");
+}
+CrossFigure::~CrossFigure() {
+  closeGesture();
+  setNetScopeDemand(proc_, this, false);
+}
+void CrossFigure::setClock(std::function<double()> nowMs) {
+  clock_ = std::move(nowMs);
+  windows_.clear();
+  lastTake_ = -1e9;
+}
+void CrossFigure::visibilityChanged() {
+  if (!isVisible()) {
+    closeGesture();
+    setNetScopeDemand(proc_, this, false);
+  }
+}
+juce::Rectangle<float> CrossFigure::plotBox() const {
+  const auto c = sbd::r2::hudMountContent(getLocalBounds()).reduced(8.0f, 6.0f);
+  const float side = std::min(c.getWidth(), c.getHeight());
+  return c.withSizeKeepingCentre(side, side);
+}
+juce::String CrossFigure::sourceText() const {
+  const juce::String set = "WT>FM " + juce::String(fwd_, 2) + "  FM>WT " + juce::String(rev_, 2);
+  if (!eff_) return "measured engines  OFF  " + set;
+  if (noteHz_ <= 0.0f) return "measured engines  no note  " + set;
+  return "measured engines  WT across, FM up  " + set;
+}
+bool CrossFigure::capture(Window& out) const {
+  auto& T = proc_.telemetry();
+  const double fsE = T.engineRate.load(std::memory_order_relaxed);
+  const float hz = T.noteHz.load(std::memory_order_relaxed);
+  if (fsE <= 0.0 || hz <= 0.0f) return false;
+  const std::uint32_t w = T.wtScope.write.load(std::memory_order_acquire);
+  if (T.fmScope.write.load(std::memory_order_acquire) != w) return false;  // écriture en cours entre les deux anneaux : au prochain passage
+  const double P = fsE / static_cast<double>(hz);
+  const double L = std::min(2.0 * P, static_cast<double>(ScopeRing::kSize - 64));
+  if (static_cast<double>(w) < L + 2.0) return false;
+  const auto s0 = static_cast<std::uint32_t>(std::floor((static_cast<double>(w) - L - 2.0) / P) * P);
+  // un point par échantillon le long de la fenêtre (au plus kPoints, pas entier) : chaque point est un couple réellement publié
+  const double step = std::max(1.0, std::floor(L / static_cast<double>(kPoints - 1)));
+  for (int j = 0; j < kPoints; ++j) {
+    const std::uint32_t i = s0 + static_cast<std::uint32_t>(std::min(L, step * j));
+    const float a = T.wtScope.data[i % ScopeRing::kSize].load(std::memory_order_relaxed), b = T.fmScope.data[i % ScopeRing::kSize].load(std::memory_order_relaxed);
+    out.x[static_cast<size_t>(j)] = std::isfinite(a) ? a : 0.0f;
+    out.y[static_cast<size_t>(j)] = std::isfinite(b) ? b : 0.0f;
+  }
+  out.start = s0;
+  return true;
+}
+void CrossFigure::refresh() {
+  const bool eff = DisplayPrefs::reactive();
+  setNetScopeDemand(proc_, this, isShowing() && eff);
+  if (!isVisible()) return;
+  const double now = clock_();
+  const float fwd = proc_.parameters().base(idx(ParamId::CrossFwd)), rev = proc_.parameters().base(idx(ParamId::CrossRev));
+  const float hz = eff ? proc_.telemetry().noteHz.load(std::memory_order_relaxed) : 0.0f;
+  bool changed = fwd != fwd_ || rev != rev_ || eff != eff_ || std::abs(hz - noteHz_) > 0.05f;
+  fwd_ = fwd, rev_ = rev, eff_ = eff, noteHz_ = hz;
+  if (!eff || hz <= 0.0f) {
+    changed = changed || !windows_.empty();
+    windows_.clear();
+  } else if (now - lastTake_ >= kEveryMs) {
+    lastTake_ = now;
+    Window w;
+    if (capture(w)) {
+      // une fenêtre identique à la précédente (son tenu, rapports entiers) n'est pas un changement
+      const bool same = !windows_.empty() && windows_.back().x == w.x && windows_.back().y == w.y;
+      windows_.push_back(w);
+      if (windows_.size() > static_cast<size_t>(kTrail)) windows_.erase(windows_.begin());
+      float pk = 0.0f;
+      for (const auto& q : windows_)
+        for (int j = 0; j < kPoints; ++j) pk = std::max({pk, std::abs(q.x[static_cast<size_t>(j)]), std::abs(q.y[static_cast<size_t>(j)])});
+      scale_ = std::max(1.0f, pk);
+      changed = changed || !same;
+    }
+  }
+  if (changed) {
+    ++repaints_;
+    repaint();
+  }
+}
+void CrossFigure::closeGesture() {
+  if (!dragging_) return;
+  dragging_ = false;
+  pilot_->fwd.end();
+  pilot_->rev.end();
+}
+void CrossFigure::mouseDown(const juce::MouseEvent& e) {
+  if (dragging_ || e.mods.isPopupMenu() || !plotBox().expanded(6.0f).contains(e.position)) return;
+  start_ = e.position;
+  sx_ = pilot_->fwd.base();
+  sy_ = pilot_->rev.base();
+  dragging_ = true;
+  pilot_->fwd.begin();
+  pilot_->rev.begin();
+  mouseDrag(e);
+}
+void CrossFigure::mouseDrag(const juce::MouseEvent& e) {
+  if (!dragging_) return;
+  const auto a = plotBox();
+  const bool fine = e.mods.isShiftDown();
+  const float x = fine ? sx_ + 0.1f * (e.position.x - start_.x) / a.getWidth() : (e.position.x - a.getX()) / a.getWidth();
+  const float y = fine ? sy_ - 0.1f * (e.position.y - start_.y) / a.getHeight() : (a.getBottom() - e.position.y) / a.getHeight();
+  pilot_->fwd.during(juce::jlimit(0.0f, 1.0f, x));
+  pilot_->rev.during(juce::jlimit(0.0f, 1.0f, y));
+  refresh();
+}
+void CrossFigure::mouseUp(const juce::MouseEvent&) { closeGesture(); }
+void CrossFigure::mouseDoubleClick(const juce::MouseEvent& e) {
+  if (dragging_ || !plotBox().expanded(6.0f).contains(e.position)) return;
+  pilot_->fwd.complete(pilot_->fwd.fromNorm(pilot_->fwd.param().getDefaultValue()));
+  pilot_->rev.complete(pilot_->rev.fromNorm(pilot_->rev.param().getDefaultValue()));
+  refresh();
+}
+void CrossFigure::paint(juce::Graphics& g) {
+  sbd::r2::HudMount mt;
+  mt.domain = sbd::r2::Domain::Cross;
+  mt.title = juce::String::fromUTF8("WT  \xc3\x97  FM");
+  mt.source = sourceText();
+  mt.natures = {eff_ ? sbd::r2::HudNature::Meas : sbd::r2::HudNature::State, sbd::r2::HudNature::Base};
+  sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);
+  const auto a = plotBox();
+  // axes du signal (zéro) et cadre
+  g.setColour(tok::glassEdge);
+  g.drawRect(a, 1.0f);
+  g.setColour(tok::glassEdge.withAlpha(0.7f));
+  g.drawLine(a.getX(), a.getCentreY(), a.getRight(), a.getCentreY(), 1.0f);
+  g.drawLine(a.getCentreX(), a.getY(), a.getCentreX(), a.getBottom(), 1.0f);
+  g.setFont(uiFont(9.0f, true));
+  g.setColour(tok::wt);
+  g.drawText("WT", a.withTrimmedTop(a.getHeight() - 14.0f).withTrimmedLeft(a.getWidth() - 26.0f), juce::Justification::centred, false);
+  g.setColour(tok::fm);
+  g.drawText("FM", juce::Rectangle<float>(a.getX() + 2.0f, a.getY() + 2.0f, 22.0f, 12.0f), juce::Justification::centredLeft, false);
+  g.saveState();
+  g.reduceClipRegion(a.toNearestInt());
+  const auto P = [&](float x, float y) { return juce::Point<float>(a.getCentreX() + 0.47f * a.getWidth() * x / scale_, a.getCentreY() - 0.47f * a.getHeight() * y / scale_); };
+  for (size_t k = 0; k < windows_.size(); ++k) {
+    const auto& w = windows_[k];
+    juce::Path path;
+    for (int j = 0; j < kPoints; ++j) {
+      const auto q = P(w.x[static_cast<size_t>(j)], w.y[static_cast<size_t>(j)]);
+      j == 0 ? path.startNewSubPath(q) : path.lineTo(q);
+    }
+    const bool latest = k + 1 == windows_.size();
+    const float age = static_cast<float>(windows_.size() - 1 - k) / static_cast<float>(kTrail);
+    g.setColour(tok::cross.withAlpha(latest ? 0.95f : 0.45f * (1.0f - age)));
+    g.strokePath(path, juce::PathStrokeType(latest ? 1.8f : 1.1f));
+  }
+  g.restoreState();
+  // réglage : WT>FM à l'horizontale, FM>WT à la verticale (0 à 1 sur le cadre)
+  const juce::Point<float> r(a.getX() + fwd_ * a.getWidth(), a.getBottom() - rev_ * a.getHeight());
+  g.setColour(tok::text.withAlpha(dragging_ ? 1.0f : 0.8f));
+  g.drawEllipse(r.x - 5.0f, r.y - 5.0f, 10.0f, 10.0f, 1.4f);
+  g.drawLine(r.x - 9.0f, r.y, r.x - 6.0f, r.y, 1.2f);
+  g.drawLine(r.x + 6.0f, r.y, r.x + 9.0f, r.y, 1.2f);
+  g.drawLine(r.x, r.y - 9.0f, r.x, r.y - 6.0f, 1.2f);
+  g.drawLine(r.x, r.y + 6.0f, r.x, r.y + 9.0f, 1.2f);
 }
 
 }  // namespace sbd::ui

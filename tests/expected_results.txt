@@ -490,3 +490,4 @@ core RK-ENG-01
 core RK-ENG-02
 core RK-ENG-03
 wrapper RK-FM-01
+wrapper RK-CORE-01

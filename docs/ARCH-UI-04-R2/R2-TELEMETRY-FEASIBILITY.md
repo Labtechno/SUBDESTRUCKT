@@ -59,7 +59,7 @@ verrouillé.
 | T-29 | Présence d'un contenu capturé D2/S2 | B | État du processeur (captures), thread de contrôle | Événement | Oui | — |
 | T-30 | Lecture d'automation par l'hôte | D | Non exposé de façon fiable par l'API VST3 | — | **Non** | Pas d'indicateur « automation en cours » (OD-09) |
 | T-31 | Signal du moteur FM à la sortie du réseau (R2-K, mission M-K5) | A | `fmScope` (anneau), un échantillon par tick du moteur, écrit seulement sur demande | Continu | Oui | Avant enveloppe, filtres et distorsions ; somme mono des sorties FM |
-| T-32 | Signal du moteur WT à la sortie du réseau (R2-K, mission M-K5) | A | `wtScope` (anneau), même indice que `fmScope` | Continu | Oui | Avant enveloppe, filtres et distorsions ; publié, pas encore lu par l'interface |
+| T-32 | Signal du moteur WT à la sortie du réseau (R2-K, mission M-K5) | A | `wtScope` (anneau), même indice que `fmScope` | Continu | Oui | Avant enveloppe, filtres et distorsions ; lu par la figure croisée (K-6) |
 | T-33 | Fréquence de la note jouée (R2-K, mission M-K5) | A | `noteHz`, fin de bloc | Bloc | Oui | 0 sans note |
 | T-34 | Demande de capture des moteurs (R2-K, mission M-K5) | A | `netScopeWanted`, écrit par l'interface, lu une fois par bloc par le moteur | Bloc | Oui | Sens inverse des autres : aucune donnée audio, une demande |
 

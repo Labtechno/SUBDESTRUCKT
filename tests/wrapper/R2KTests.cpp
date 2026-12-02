@@ -259,6 +259,7 @@ void captureR2K(const char* dir) {
       std::function<void(juce::Component&)> hook = [&](juce::Component& c) {
         if (auto* xs = dynamic_cast<XyScope*>(&c)) xs->setClock([&simMs] { return simMs; });
         if (auto* fw = dynamic_cast<FmWaveScreen*>(&c)) fw->setClock([&simMs] { return simMs; });
+        if (auto* cf = dynamic_cast<CrossFigure*>(&c)) cf->setClock([&simMs] { return simMs; });
         for (auto* ch : c.getChildren()) hook(*ch);
       };
       hook(*m);
@@ -1266,4 +1267,141 @@ void testR2KFmWave() {
              askedOn ? 1 : 0, measured ? 1 : 0, steady, sineWorst, spread, life, alphaDown ? 1 : 0, fps, static_cast<double>(pv0), static_cast<double>(pv1), static_cast<double>(pv2), gest,
              chg, offStop ? 1 : 0, idleOff, idleRest, hideOff ? 1 : 0, backOn ? 1 : 0, closeOff ? 1 : 0, first.empty() ? "" : " ; premier : ", first.c_str());
   (void)bornAt;
+}
+
+// ================================================================ K-6 : RK-CORE-01
+void testR2KCrossFigure() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-K : K-6, figure croisee]\n");
+  RigK rig;
+  auto* cf = rig.find<CrossFigure>();
+  if (cf == nullptr) {
+    tk::result("RK-CORE-01", false, "figure croisee indisponible dans la nouvelle vue");
+    return;
+  }
+  cf->setClock([&rig] { return rig.simMs; });
+  auto& tel = rig.p->telemetry();
+  const auto run = [&](int blocks, bool noteOn = false) {
+    for (int k = 0; k < blocks; ++k) {
+      rig.blocks(1, noteOn && k == 0);
+      rig.m->refreshNow();
+    }
+  };
+  auto* pf = rig.p->getParameters()[idx(ParamId::CrossFwd)];
+  auto* pr = rig.p->getParameters()[idx(ParamId::CrossRev)];
+  GestK gf, gr;
+  pf->addListener(&gf);
+  pr->addListener(&gr);
+  // (a) glisser : horizontale = WT>FM, verticale = FM>WT ; un geste hôte chacun ; Maj fin ; double-clic : défauts
+  const auto a = cf->plotBox();
+  const auto at = [&](float fx, float fy) { return juce::Point<float>(a.getX() + fx * a.getWidth(), a.getBottom() - fy * a.getHeight()); };
+  const auto p0 = at(0.30f, 0.40f), p1 = at(0.65f, 0.20f);
+  cf->mouseDown(mouseK(*cf, p0, p0, false, false));
+  const bool midOpen = gf.open == 1 && gr.open == 1 && cf->inGesture();
+  cf->mouseDrag(mouseK(*cf, p1, p0, false, true));
+  cf->mouseUp(mouseK(*cf, p1, p0, false, true));
+  const bool drag = midOpen && gf.begins == 1 && gf.ends == 1 && gr.begins == 1 && gr.ends == 1 && std::abs(rig.base(ParamId::CrossFwd) - 0.65f) < 0.01f &&
+                    std::abs(rig.base(ParamId::CrossRev) - 0.20f) < 0.01f && !cf->inGesture();
+  const float fs = rig.base(ParamId::CrossFwd), rs = rig.base(ParamId::CrossRev);
+  const auto s0 = at(0.5f, 0.5f), s1 = s0 + juce::Point<float>(0.2f * a.getWidth(), -0.2f * a.getHeight());
+  cf->mouseDown(mouseK(*cf, s0, s0, true, false));
+  cf->mouseDrag(mouseK(*cf, s1, s0, true, true));
+  const float dF = rig.base(ParamId::CrossFwd) - fs, dR = rig.base(ParamId::CrossRev) - rs;
+  cf->mouseUp(mouseK(*cf, s1, s0, true, true));
+  const bool fine = std::abs(dF - 0.02f) < 0.002f && std::abs(dR - 0.02f) < 0.002f && gf.begins == 2 && gf.ends == 2;
+  cf->mouseDoubleClick(mouseK(*cf, s0, s0, false, false, 2));
+  const auto defv = [](juce::AudioProcessorParameter* q) {
+    auto* hp = dynamic_cast<juce::RangedAudioParameter*>(q);
+    return hp != nullptr ? hp->convertFrom0to1(hp->getDefaultValue()) : -1.0f;
+  };
+  const bool dbl = std::abs(rig.base(ParamId::CrossFwd) - defv(pf)) < 1e-5f && std::abs(rig.base(ParamId::CrossRev) - defv(pr)) < 1e-5f && gf.open == 0 && gr.open == 0;
+  // (b) les trois boutons du SYMBIOTIC CORE pilotent cross.fwd, cross.rev, cross.master
+  int knobs = 0;
+  for (const auto id : {ParamId::CrossFwd, ParamId::CrossRev, ParamId::CrossMaster}) {
+    ContinuousControl* found = nullptr;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (auto* cc = dynamic_cast<ContinuousControl*>(&c); cc != nullptr && cc->boundId() == id && cc->getParentComponent() == cf->getParentComponent()) found = cc;
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    walk(*rig.m->currentView());
+    if (found == nullptr) continue;
+    found->userSet(0.42f);
+    run(1);
+    knobs += std::abs(rig.base(id) - 0.42f) < 1e-4f ? 1 : 0;
+    found->userSet(1.0f);
+    run(1);
+  }
+  // (c) la figure est faite des signaux mesurés : chaque point est un couple (WT, FM) publié au même indice
+  run(1, true);
+  run(200);  // ~1 s de son
+  const auto& ws = cf->windows();
+  const int nWin = static_cast<int>(ws.size()), points = nWin * CrossFigure::kPoints;  // relevés maintenant : la traîne se vide plus loin
+  // seules les fenêtres encore présentes dans les anneaux sont vérifiables : la plus récente au moins
+  int latestForeign = 0;
+  if (!ws.empty()) {
+    const auto& w = ws.back();
+    for (int j = 0; j < CrossFigure::kPoints; ++j) {
+      bool hit = false;
+      for (std::uint32_t i = w.start; i <= w.start + static_cast<std::uint32_t>(ScopeRing::kSize) && !hit; ++i)
+        hit = tel.wtScope.data[i % ScopeRing::kSize].load() == w.x[static_cast<size_t>(j)] && tel.fmScope.data[i % ScopeRing::kSize].load() == w.y[static_cast<size_t>(j)];
+      latestForeign += hit ? 0 : 1;
+    }
+  }
+  const bool measured = cf->sourceText().startsWith("measured engines") && !cf->sourceText().containsIgnoreCase("calcul") && !cf->sourceText().containsIgnoreCase("computed");
+  const bool figureOk = !ws.empty() && latestForeign == 0 && measured && tel.netScopeWanted.load();
+  // (d) plus aucun anneau décoratif : aucun ancien afficheur du SYMBIOTIC CORE (CorePad) dans la vue
+  int oldPads = 0;
+  {
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (dynamic_cast<CorePad*>(&c) != nullptr) ++oldPads;
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    walk(*rig.m->currentView());
+  }
+  // (e) aucun repeint au repos (note relâchée, traîne vidée) ; REACTIVE OFF : rien, aucune capture demandée
+  {
+    juce::MidiBuffer off;
+    off.addEvent(juce::MidiMessage::noteOff(1, 48), 0);
+    rig.buf.clear();
+    rig.p->processBlock(rig.buf, off);
+  }
+  run(800);
+  const int r0 = cf->repaintsAsked();
+  run(60);
+  const int idle = cf->repaintsAsked() - r0;
+  DisplayPrefs::setReactive(false);
+  run(2);
+  const bool off = cf->windows().empty() && !tel.netScopeWanted.load();
+  const int r1 = cf->repaintsAsked();
+  run(30);
+  const int idleOff = cf->repaintsAsked() - r1;
+  DisplayPrefs::setReactive(true);
+  run(2);
+  // (f) aucun geste laissé ouvert au masquage ni à la fermeture
+  const auto c0 = cf->plotBox().getCentre();
+  cf->mouseDown(mouseK(*cf, c0, c0, false, false));
+  const bool opened = gf.open == 1 && gr.open == 1;
+  rig.m->showSpace(1);
+  rig.m->refreshNow();
+  const bool hide = opened && gf.open == 0 && gr.open == 0 && !tel.netScopeWanted.load();
+  rig.m->showSpace(0);
+  rig.m->refreshNow();
+  cf = rig.find<CrossFigure>();
+  bool close = false;
+  if (cf != nullptr) {
+    cf->mouseDown(mouseK(*cf, c0, c0, false, false));
+    const bool op2 = gf.open == 1 && gr.open == 1;
+    rig.close();
+    close = op2 && gf.open == 0 && gr.open == 0 && gf.begins == gf.ends && gr.begins == gr.ends && !tel.netScopeWanted.load();
+  }
+  pf->removeListener(&gf);
+  pr->removeListener(&gr);
+  const bool ok = drag && fine && dbl && knobs == 3 && figureOk && oldPads == 0 && idle == 0 && off && idleOff == 0 && hide && close;
+  TK_CHECK(ok);
+  tk::result("RK-CORE-01", ok,
+             "figure croisee : glisser horizontale = WT>FM et verticale = FM>WT, un geste hote chacun %d ; Maj dix fois plus fin %d ; double-clic = defauts %d ; boutons WT>FM, FM>WT, "
+             "CROSS LVL %d / 3 ; figure mesuree : %d fenetres, %d points, derniere fenetre : points absents des anneaux (WT, FM au meme indice) %d, mention \"measured\" %d ; aucune "
+             "courbe sans echange (decision) ; ancien afficheur a anneaux %d ; au repos %d repeint sur 60 ; REACTIVE OFF : vide et capture coupee %d, %d repeint sur 30 ; masquage : "
+             "geste ferme et capture coupee %d ; fermeture %d",
+             drag ? 1 : 0, fine ? 1 : 0, dbl ? 1 : 0, knobs, nWin, points, latestForeign, measured ? 1 : 0, oldPads, idle, off ? 1 : 0, idleOff, hide ? 1 : 0,
+             close ? 1 : 0);
 }
