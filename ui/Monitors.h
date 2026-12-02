@@ -115,6 +115,8 @@ class XyScope : public juce::Component, public sbd::r2::HudMountOwner {
   int gridRows() const { return ny_; }
   int repaintsAsked() const { return repaints_; }  // demandes de repeint faites par refresh (RK-XY-01, RK-COST-01)
   bool effectiveShown() const { return eff_; }
+  float shownX() const { return bx_; }  // réglage affiché par le réticule (Base), relu au dernier rafraîchissement
+  float shownY() const { return by_; }
   juce::String sourceText() const;
   void mouseDown(const juce::MouseEvent&) override;
   void mouseDrag(const juce::MouseEvent&) override;

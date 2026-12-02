@@ -652,6 +652,28 @@ cinq alternances, essai en main dans Reason par le propriétaire.
   en partageait la boucle). Avec la nouvelle vue en service (expérience locale) : **RJ-MON-01 et RJ-MAC-01 PASS**,
   RJ-STATE-01 PASS ; RJ-LAY-01 à 03 et RJ-XY-01 jugent l'ancienne disposition (retrait prévu). Vue de R2-J toujours en
   service : barrière PASS. Reste : 57 critères à migrer ou retirer (sur 60).
+- 15 h 16 : **la figure croisée devient le pad du SYMBIOTIC CORE** (interface `CorePad` : un déplacement complet = une
+  transaction pour cross.fwd et cross.rev ; titre accessible « Symbiotic Core: X = cross.fwd, Y = cross.rev ») et dessine
+  maintenant un **losange Effective** quand cross.fwd ou cross.rev est modulé (même règle que les boutons ; manque de
+  K-6 constaté par RG-OFF, corrigé) ; **repères critiques** (OD-06) posés dans la nouvelle vue sur les mêmes commandes
+  que R2-J (WT X, WT Y, WT Z, CROSS LVL, M1 à M4) et sur les libellés d'axe de la figure (12 px logiques). Avec la nouvelle
+  vue en service (expérience locale) : UI04-UNDO, UI04-CORE, UI04-OPS, UI04-ALIAS, RG-OFF, TEL-SRC, TEL-CD, ROB-ASYNC,
+  INT-08, INT-08-R, PB-02a/b/c/e et CORE-11 passent ; RK-* toujours PASS. Reste : 34 critères (sur 60).
+
+  Clauses précisées ou remplacées, déclarées (aucune n'abaisse l'exigence) :
+  - UI04-CORE : « au moins 4 commandes numériques » (propre à la disposition de R2-J : trois boutons et des champs) devient
+    « au moins une commande numérique par paramètre du Core (cross.fwd, cross.rev, cross.master), toutes cohérentes » ;
+  - UI04-ALIAS : les écrans pilotables (pad du Core, écran X-Y) comptent comme commandes de leurs paramètres ; contrôle
+    explicite dans PERFORMANCE : la commande règle la valeur, l'écran affiche la même ;
+  - RG-OFF : l'écran X-Y et l'onde FM de la nouvelle vue entrent dans le relevé (point joué, tambour) ;
+  - TEL-SRC : l'écran X-Y de la nouvelle vue vaut afficheur XY ; les sources du prisme, de l'onde FM et de la figure sont
+    relevées (non vides) ; TEL-CD : le contrôle des primitives CRT couvre aussi `ui/PerfScreens.cpp` ; CD-04 « Core STATIC
+    PREVIEW avec infobulle illustrative » devient, pour la nouvelle vue, « Core mesuré, dit dans son pied et son
+    infobulle, sans le mot illustrative » ;
+  - ROB-ASYNC : le cas VALUE FIELD est sans objet quand aucun VALUE FIELD n'existe dans le produit (vérifié dans les trois
+    espaces) ;
+  - INT-08 : la nouvelle vue n'a qu'une disposition ; ses 42 configurations sont toutes jugées, défilement compris (la vue
+    de R2-J excluait les configurations à défilement).
 
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 

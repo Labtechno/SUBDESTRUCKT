@@ -454,6 +454,7 @@ struct PerfRig {
   MainEditor* m = nullptr;
   juce::Component* view = nullptr;
   PerfProbe* probe = nullptr;
+  PerfParts* parts = nullptr;  // R2-K (K-7) : sonde commune aux deux vues
   PerfRig() {
     p->prepareToPlay(48000.0, 256);
     ed.reset(p->createEditorIfNeeded());
@@ -467,6 +468,7 @@ struct PerfRig {
     m->showSpace(0);
     view = m->currentView();
     probe = dynamic_cast<PerfProbe*>(view);
+    parts = dynamic_cast<PerfParts*>(view);
   }
   ~PerfRig() {
     if (ed) p->editorBeingDeleted(ed.get());
@@ -1951,7 +1953,7 @@ void testR2CMountRelease() {
 // ================================================================ C-07 : repères critiques dans la disposition de production (INT-08)
 void testR2CCriticalMarks() {
   PerfRig rig;
-  if (!rig.probeOk()) {
+  if (!rig.ok() || rig.parts == nullptr) {
     tk::result("INT-08", false, "editeur indisponible");
     tk::result("INT-08-R", false, "editeur indisponible");
     return;
@@ -1981,11 +1983,13 @@ void testR2CCriticalMarks() {
     for (int z : {75, 100, 150})
       for (bool insp : {false, true}) {
         rig.configure(sz.x, sz.y, z, insp);
-        const int disp = static_cast<int>(rig.probe->perfLayout().disposition);
-        if (disp > 2) continue;  // CONSTRAINED : défilement, hors critère
+        // R2-K (K-7, clause déclarée) : la nouvelle vue n'a qu'une disposition, avec défilement sous sa taille minimale
+        // (décision du propriétaire) ; toutes ses configurations sont jugées, défilement compris (notées WIDE)
+        const int disp = rig.probe != nullptr ? static_cast<int>(rig.probe->perfLayout().disposition) : 0;
+        if (disp > 2) continue;  // CONSTRAINED : défilement, hors critère (vue de R2-J)
         seen[disp] = true;
         ++configs;
-        for (const auto& m : rig.probe->perfCriticalMarks()) note(m, disp);
+        for (const auto& m : rig.parts->criticalMarks()) note(m, disp);
         for (const auto& m : rig.m->barCriticalMarks()) note(m, disp);
       }
   rig.configure(1440, 900, 100, false);
@@ -2012,7 +2016,7 @@ void testR2CCriticalMarks() {
     d.createDirectory();
     d.getChildFile("c07-int08.csv").replaceWithText(juce::String(csv));
   }
-  const bool all = seen[0] && seen[1] && seen[2];
+  const bool all = rig.probe != nullptr ? (seen[0] && seen[1] && seen[2]) : (seen[0] && configs == 42);  // R2-K : une disposition, 42 configurations
   const bool ok = all && !rows.empty() && under == 0;
   TK_CHECK(ok);
   tk::result("INT-08", ok,

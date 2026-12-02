@@ -20,6 +20,7 @@
 
 #include "dsp/WtBank.h"
 #include "plugin/PluginProcessor.h"
+#include "ui/Views.h"
 #include "ui/r2/R2Hud.h"
 
 namespace sbd::ui {
@@ -127,8 +128,16 @@ class FmWaveScreen : public juce::Component, public juce::SettableTooltipClient,
   bool running_ = false, eff_ = true, wanted_ = false;
 };
 
-class CrossFigure : public juce::Component, public juce::SettableTooltipClient, public sbd::r2::HudMountOwner {
+class CrossFigure : public juce::Component, public juce::SettableTooltipClient, public sbd::r2::HudMountOwner, public CorePad {
  public:
+  // CorePad (pad X/Y du SYMBIOTIC CORE, interface commune aux tests UI04-UNDO, UI04-CORE, RG-OFF) : un déplacement complet =
+  // une transaction pour cross.fwd et cross.rev ; repère Effective dessiné seulement si l'un des deux est modulé et publié
+  void userMove(float x, float y) override;
+  float shownX() const override { return fwd_; }
+  float shownY() const override { return rev_; }
+  juce::Rectangle<float> padBox() const override { return plotBox(); }
+  bool effectiveShown() const override { return effShown_; }
+  float axisLabelPx() const;  // corps des libellés d'axe WT et FM (repère critique, OD-06)
   static constexpr int kPoints = 241;         // points par fenêtre (deux périodes de la note)
   static constexpr int kTrail = 6;            // fenêtres gardées (la plus récente pleine, les autres s'estompent)
   static constexpr double kEveryMs = 100.0;   // une fenêtre nouvelle toutes les 100 ms : 10 images par seconde au plus
@@ -169,8 +178,9 @@ class CrossFigure : public juce::Component, public juce::SettableTooltipClient, 
   double lastTake_ = -1e9;
   float fwd_ = -1.0f, rev_ = -1.0f, scale_ = 1.0f, noteHz_ = 0.0f, sx_ = 0.0f, sy_ = 0.0f;
   juce::Point<float> start_;
+  float effX_ = -1.0f, effY_ = -1.0f;  // réglage Effective publié (normalisé), -1 si aucun des deux n'est modulé
   int repaints_ = 0;
-  bool eff_ = true, dragging_ = false;
+  bool eff_ = true, dragging_ = false, effShown_ = false;
 };
 
 }  // namespace sbd::ui

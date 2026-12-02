@@ -99,6 +99,8 @@ struct PerfPart {
 struct PerfParts {
   virtual ~PerfParts() = default;
   virtual std::vector<PerfPart> namedParts() = 0;
+  // repères critiques (OD-06, INT-08) visibles dans la disposition courante : corps lus sur les composants
+  virtual std::vector<CriticalMark> criticalMarks() = 0;
 };
 
 struct PerfProbe {

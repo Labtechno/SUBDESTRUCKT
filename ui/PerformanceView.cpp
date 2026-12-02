@@ -279,6 +279,7 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
 // ================================================================ PERFORMANCE
 class PerformanceView : public SpaceView, public PerfProbe, public PerfParts {
  public:
+  std::vector<CriticalMark> criticalMarks() override { return perfCriticalMarks(); }
   std::vector<PerfPart> namedParts() override {  // R2-K : sonde commune (mêmes noms que perfParts)
     std::vector<PerfPart> v;
     for (const auto& q : perfParts()) v.push_back({q.name, q.comp});

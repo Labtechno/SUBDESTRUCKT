@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "DesignTokens.h"
+#include "r2/R2Style.h"
 #include "DisplayPrefs.h"
 #include "core/WtAssets.h"
 #include "Components.h"
@@ -417,7 +418,7 @@ CrossFigure::CrossFigure(SubdestrucktProcessor& p) : proc_(p), pilot_(std::make_
   setTooltip(juce::String::fromUTF8("Cross figure: the WT engine (across) against the FM engine (up), measured at the network output, two periods of the "
                                     "played note. Drag across: CROSS WT>FM; drag up: CROSS FM>WT. Shift: fine. Double-click: defaults."));
   setMouseCursor(juce::MouseCursor::CrosshairCursor);
-  setTitle("Cross figure");
+  setTitle("Symbiotic Core: X = cross.fwd, Y = cross.rev (cross figure)");  // titre accessible du pad (même opération que R2-J)
 }
 CrossFigure::~CrossFigure() {
   closeGesture();
@@ -474,8 +475,15 @@ void CrossFigure::refresh() {
   const double now = clock_();
   const float fwd = proc_.parameters().base(idx(ParamId::CrossFwd)), rev = proc_.parameters().base(idx(ParamId::CrossRev));
   const float hz = eff ? proc_.telemetry().noteHz.load(std::memory_order_relaxed) : 0.0f;
-  bool changed = fwd != fwd_ || rev != rev_ || eff != eff_ || std::abs(hz - noteHz_) > 0.05f;
-  fwd_ = fwd, rev_ = rev, eff_ = eff, noteHz_ = hz;
+  // repère Effective du réglage CROSS (même règle que les boutons : REACTIVE, destination modulée, valeur publiée)
+  auto& T = proc_.telemetry();
+  const auto fi = static_cast<size_t>(idx(ParamId::CrossFwd)), ri = static_cast<size_t>(idx(ParamId::CrossRev));
+  const bool modF = T.modulated[fi].load(std::memory_order_relaxed) != 0, modR = T.modulated[ri].load(std::memory_order_relaxed) != 0;
+  const bool showEff = eff && (modF || modR);
+  const float ex = showEff ? juce::jlimit(0.0f, 1.0f, modF ? T.effective[fi].load(std::memory_order_relaxed) : fwd) : -1.0f;
+  const float ey = showEff ? juce::jlimit(0.0f, 1.0f, modR ? T.effective[ri].load(std::memory_order_relaxed) : rev) : -1.0f;
+  bool changed = fwd != fwd_ || rev != rev_ || eff != eff_ || std::abs(hz - noteHz_) > 0.05f || std::abs(ex - effX_) > 1e-4f || std::abs(ey - effY_) > 1e-4f;
+  fwd_ = fwd, rev_ = rev, eff_ = eff, noteHz_ = hz, effX_ = ex, effY_ = ey, effShown_ = showEff;
   if (!eff || hz <= 0.0f) {
     changed = changed || !windows_.empty();
     windows_.clear();
@@ -499,6 +507,7 @@ void CrossFigure::refresh() {
     repaint();
   }
 }
+float CrossFigure::axisLabelPx() const { return sbd::r2::tok2::fontCritical; }
 void CrossFigure::closeGesture() {
   if (!dragging_) return;
   dragging_ = false;
@@ -526,6 +535,16 @@ void CrossFigure::mouseDrag(const juce::MouseEvent& e) {
   refresh();
 }
 void CrossFigure::mouseUp(const juce::MouseEvent&) { closeGesture(); }
+void CrossFigure::userMove(float x, float y) {
+  closeGesture();
+  pilot_->fwd.begin();
+  pilot_->rev.begin();
+  pilot_->fwd.during(juce::jlimit(0.0f, 1.0f, x));
+  pilot_->rev.during(juce::jlimit(0.0f, 1.0f, y));
+  pilot_->fwd.end();
+  pilot_->rev.end();
+  refresh();
+}
 void CrossFigure::mouseDoubleClick(const juce::MouseEvent& e) {
   if (dragging_ || !plotBox().expanded(6.0f).contains(e.position)) return;
   pilot_->fwd.complete(pilot_->fwd.fromNorm(pilot_->fwd.param().getDefaultValue()));
@@ -546,11 +565,12 @@ void CrossFigure::paint(juce::Graphics& g) {
   g.setColour(tok::glassEdge.withAlpha(0.7f));
   g.drawLine(a.getX(), a.getCentreY(), a.getRight(), a.getCentreY(), 1.0f);
   g.drawLine(a.getCentreX(), a.getY(), a.getCentreX(), a.getBottom(), 1.0f);
-  g.setFont(uiFont(9.0f, true));
+  // libellés d'axe : repère critique (OD-06), corps de 12 px logiques
+  g.setFont(uiFont(axisLabelPx(), true));
   g.setColour(tok::wt);
-  g.drawText("WT", a.withTrimmedTop(a.getHeight() - 14.0f).withTrimmedLeft(a.getWidth() - 26.0f), juce::Justification::centred, false);
+  g.drawText("WT", a.withTrimmedTop(a.getHeight() - 17.0f).withTrimmedLeft(a.getWidth() - 30.0f), juce::Justification::centred, false);
   g.setColour(tok::fm);
-  g.drawText("FM", juce::Rectangle<float>(a.getX() + 2.0f, a.getY() + 2.0f, 22.0f, 12.0f), juce::Justification::centredLeft, false);
+  g.drawText("FM", juce::Rectangle<float>(a.getX() + 3.0f, a.getY() + 2.0f, 28.0f, 15.0f), juce::Justification::centredLeft, false);
   g.saveState();
   g.reduceClipRegion(a.toNearestInt());
   const auto P = [&](float x, float y) { return juce::Point<float>(a.getCentreX() + 0.47f * a.getWidth() * x / scale_, a.getCentreY() - 0.47f * a.getHeight() * y / scale_); };
@@ -569,6 +589,17 @@ void CrossFigure::paint(juce::Graphics& g) {
   g.restoreState();
   // réglage : WT>FM à l'horizontale, FM>WT à la verticale (0 à 1 sur le cadre)
   const juce::Point<float> r(a.getX() + fwd_ * a.getWidth(), a.getBottom() - rev_ * a.getHeight());
+  if (effShown_) {  // Effective : losange de la couleur de modulation, relié au réglage (Design System : jamais confondu avec la Base)
+    const juce::Point<float> e(a.getX() + effX_ * a.getWidth(), a.getBottom() - effY_ * a.getHeight());
+    g.setColour(tok::mod.withAlpha(0.55f));
+    g.drawLine(juce::Line<float>(r, e), 1.0f);
+    juce::Path dia;
+    dia.addQuadrilateral(e.x, e.y - 4.0f, e.x + 4.0f, e.y, e.x, e.y + 4.0f, e.x - 4.0f, e.y);
+    g.setColour(tok::mod);
+    g.fillPath(dia);
+    g.setColour(tok::carbon);
+    g.strokePath(dia, juce::PathStrokeType(0.8f));
+  }
   g.setColour(tok::text.withAlpha(dragging_ ? 1.0f : 0.8f));
   g.drawEllipse(r.x - 5.0f, r.y - 5.0f, 10.0f, 10.0f, 1.4f);
   g.drawLine(r.x - 9.0f, r.y, r.x - 6.0f, r.y, 1.2f);

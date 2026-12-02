@@ -256,7 +256,28 @@ void testR2FAsync() {
     rig.m->refreshNow();
     return firstShowing<ContinuousControl>(*rig.m->currentView());
   });
-  entryCase("VALUE FIELD", [](AsyncRig& rig) -> juce::Component* {
+  // R2-K (K-7, déclaré) : le VALUE FIELD n'existait que dans la PERFORMANCE de R2-J ; avec la nouvelle vue en service, il
+  // n'existe plus dans le produit (vérifié : aucun VALUE FIELD dans les trois espaces) et ce cas est sans objet
+  bool valueFieldInProduct = true;
+  {
+    AsyncRig probe;
+    if (probe.m != nullptr && dynamic_cast<PerfProbe*>(probe.m->currentView()) == nullptr) {
+      int found = 0;
+      for (int sp = 0; sp < 3; ++sp) {
+        probe.m->showSpace(sp);
+        probe.m->refreshNow();
+        std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+          if (dynamic_cast<ValueField*>(&c) != nullptr) ++found;
+          for (auto* ch : c.getChildren()) walk(*ch);
+        };
+        if (auto* v = probe.m->currentView()) walk(*v);
+      }
+      valueFieldInProduct = found > 0;
+      if (!valueFieldInProduct) tk::info("ROB-ASYNC : VALUE FIELD absent du produit (nouvelle PERFORMANCE de R2-K) : cas (b3) et (c3) sans objet");
+    }
+  }
+  if (valueFieldInProduct)
+    entryCase("VALUE FIELD", [](AsyncRig& rig) -> juce::Component* {
     rig.m->showSubTab(0, 0);
     for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}, {1280, 700}, {1180, 760}}) {
       rig.configure(sz.x, sz.y, true);

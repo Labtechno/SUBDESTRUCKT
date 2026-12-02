@@ -29,6 +29,7 @@
 #include "ui/Components.h"
 #include "ui/MainEditor.h"
 #include "ui/Monitors.h"
+#include "ui/PerfScreens.h"
 #include "ui/Views.h"
 
 using namespace sbd;
@@ -467,6 +468,15 @@ void testB206Telemetry() {
               note("xy", xy->sourceText());
               xySeen = true;  // R2-J (INC-02) : l'afficheur XY est celui de la plaque WAVETABLE (plus de mode XY au MONITOR)
               xySeen = true;  // R2-J (INC-02) : l'afficheur XY est celui de la plaque WAVETABLE
+            } else if (auto* xs = dynamic_cast<XyScope*>(c)) {  // R2-K : écran X-Y de la nouvelle PERFORMANCE
+              note("xy", xs->sourceText());
+              xySeen = true;
+            } else if (auto* pr = dynamic_cast<PrismScreen*>(c)) {  // R2-K : écrans de la nouvelle PERFORMANCE (source non vide)
+              note("prism", pr->sourceText());
+            } else if (auto* fw = dynamic_cast<FmWaveScreen*>(c)) {
+              note("fm wave", fw->sourceText());
+            } else if (auto* cf = dynamic_cast<CrossFigure*>(c)) {
+              note("cross figure", cf->sourceText());
             } else if (auto* nv = dynamic_cast<NetworkView*>(c)) {
               note("network", nv->sourceText());
             } else if (auto* od = dynamic_cast<OpticalDisplay*>(c)) {
@@ -576,14 +586,14 @@ void testB206Telemetry() {
   {
     // CD-03 : aucune primitive de trame, balayage, grain ou rémanence dans les peintres (code, commentaires exclus)
     int crt = 0;
-    for (const char* f : {"ui/r2/R2Hud.cpp", "ui/r2/R2Painters.cpp", "ui/r2/R2Style.cpp", "ui/Monitors.cpp", "ui/CurveEditors.cpp"}) {
+    for (const char* f : {"ui/r2/R2Hud.cpp", "ui/r2/R2Painters.cpp", "ui/r2/R2Style.cpp", "ui/Monitors.cpp", "ui/CurveEditors.cpp", "ui/PerfScreens.cpp"}) {
       const std::string s = stripComments(repoText(f));
       std::string low(s);
       std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
       for (const char* w : {"random", "scanline", "noise", "grain", "phosphor", "persist", "afterglow", "flicker"}) crt += low.find(w) != std::string::npos ? 1 : 0;
     }
     // CD-04 : Core STATIC PREVIEW ; aucune donnée B approximative (aucune mention ESTIMATE requise en B2)
-    const bool coreStatic = nomenclatureText("perf.core.status", nomen::kOut,
+    bool coreStatic = nomenclatureText("perf.core.status", nomen::kOut,
                                              juce::String::fromUTF8("RENDU STATIQUE PROVISOIRE · illustratif · moteur 3D : ARCH-UI-05"))
                                 .contains("STATIC PREVIEW");
     int estimateRows = 0;
@@ -600,6 +610,15 @@ void testB206Telemetry() {
     for (auto* c : findAll<juce::Component>(m))
       if (auto* tc = dynamic_cast<juce::SettableTooltipClient*>(c))
         if (tc->getTooltip().startsWith("SYMBIOTIC CORE")) coreTip = tc->getTooltip().contains("illustrative");
+    // R2-K (K-7, clause CD-04 remplacée et déclarée) : la nouvelle PERFORMANCE n'a plus de rendu statique illustratif ; son
+    // SYMBIOTIC CORE montre des signaux mesurés, ce que son pied et son infobulle disent, sans le mot « illustrative »
+    bool newCore = false;
+    for (auto* cf : findAll<CrossFigure>(m)) {
+      newCore = true;
+      coreStatic = cf->sourceText().startsWith("measured") && !cf->getTooltip().containsIgnoreCase("illustrative") && cf->getTooltip().contains("measured");
+      coreTip = coreStatic;
+    }
+    (void)newCore;
     // CD-06 : INDICATIVE et bande (processeur préparé à 48 kHz : 20 Hz – 12,0 kHz)
     fx->audio(4);
     for (int k = 0; k < 2; ++k) m.refreshNow();

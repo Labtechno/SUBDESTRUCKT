@@ -35,6 +35,7 @@
 #include "core/StateCodec.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/MainEditor.h"
+#include "ui/Monitors.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -283,6 +284,24 @@ void testUi04Coverage(const std::string& mapPath) {
           ++n;
           aliasOk = aliasOk && std::abs(a->shownBase() - after[pid]) <= tolOf(pid);
         }
+      // R2-K (K-7) : les écrans pilotables de la nouvelle PERFORMANCE sont aussi des commandes de leurs paramètres (pad du
+      // SYMBIOTIC CORE : cross.fwd, cross.rev ; écran X-Y : WT X, WT Y) ; leur réglage affiché compte comme un alias
+      if (pid == ParamId::CrossFwd || pid == ParamId::CrossRev || pid == ParamId::WtX || pid == ParamId::WtY) {
+        m.refreshNow();
+        std::vector<juce::Component*> all;
+        collect(m, all);
+        for (auto* c : all) {
+          if (!m.isVisibleInEditor(c)) continue;
+          if (auto* cp = dynamic_cast<CorePad*>(c); cp != nullptr && (pid == ParamId::CrossFwd || pid == ParamId::CrossRev)) {
+            ++n;
+            aliasOk = aliasOk && std::abs((pid == ParamId::CrossFwd ? cp->shownX() : cp->shownY()) - after[pid]) <= tolOf(pid);
+          }
+          if (auto* xs = dynamic_cast<XyScope*>(c); xs != nullptr && (pid == ParamId::WtX || pid == ParamId::WtY)) {
+            ++n;
+            aliasOk = aliasOk && std::abs((pid == ParamId::WtX ? xs->shownX() : xs->shownY()) - after[pid]) <= tolOf(pid);
+          }
+        }
+      }
       if (n > 1) ++aliasParams;
       aliasFail += !aliasOk;
       auto* b2 = visibleControl(m, pid);
@@ -302,6 +321,35 @@ void testUi04Coverage(const std::string& mapPath) {
   TK_CHECK(bind);
   tk::result("UI04-BIND", bind, "%d/%d StableID edites par leur commande (Base hote = cible, aucune autre ecriture, retour) ; echecs %d, ecritures annexes %d, retours %d%s%s", bindOk, kNumParams,
              bindFail, sideWrites, restoreFail, firstFail.empty() ? "" : " ; premier ", firstFail.c_str());
+  // R2-K (K-7) : pads de la nouvelle PERFORMANCE (le paramètre peut être d'abord trouvé dans un autre espace par la boucle
+  // ci-dessus) : dans PERFORMANCE, la commande règle la valeur, le pad affiche la même
+  {
+    show(m, {0, 0, 0});
+    std::vector<juce::Component*> all;
+    collect(m, all);
+    CorePad* pad = nullptr;
+    XyScope* xs = nullptr;
+    for (auto* c : all) {
+      if (!m.isVisibleInEditor(c)) continue;  // même règle de visibilité que visibleControls (éditeur sans fenêtre)
+      if (auto* cp = dynamic_cast<CorePad*>(c)) pad = cp;
+      if (auto* x = dynamic_cast<XyScope*>(c)) xs = x;
+    }
+    for (const auto pid : {ParamId::CrossFwd, ParamId::CrossRev, ParamId::WtX, ParamId::WtY}) {
+      const bool isCore = pid == ParamId::CrossFwd || pid == ParamId::CrossRev;
+      if ((isCore && pad == nullptr) || (!isCore && xs == nullptr)) continue;
+      auto* b = visibleControl(m, pid);
+      if (b == nullptr) continue;
+      const float orig = p.parameters().base(idx(pid));
+      const float target = 0.2718f;
+      b->userSet(target);
+      m.refreshNow();
+      const float shown = isCore ? (pid == ParamId::CrossFwd ? pad->shownX() : pad->shownY()) : (pid == ParamId::WtX ? xs->shownX() : xs->shownY());
+      ++aliasParams;
+      aliasFail += std::abs(shown - p.parameters().base(idx(pid))) <= tolOf(pid) && std::abs(b->shownBase() - p.parameters().base(idx(pid))) <= tolOf(pid) ? 0 : 1;
+      b->userSet(orig);
+      m.refreshNow();
+    }
+  }
   const bool alias = aliasFail == 0 && aliasParams > 0;
   TK_CHECK(alias);
   tk::result("UI04-ALIAS", alias, "%d StableID presentes par plusieurs commandes simultanees : valeurs affichees identiques (echecs %d)", aliasParams, aliasFail);
@@ -600,15 +648,17 @@ void testUi04Behaviour() {
       int others = 0;
       for (int i = 0; i < kNumParams; ++i)
         if (i != idx(ParamId::CrossFwd) && i != idx(ParamId::CrossRev) && i != idx(ParamId::CrossMaster) && before.v[static_cast<size_t>(i)] != after.v[static_cast<size_t>(i)]) ++others;
-      int numeric = 0;
+      int numeric = 0, nF = 0, nR = 0, nM = 0;
       bool numOk = true;
       for (auto* b : m.visibleControls())
         if (b->boundId() == ParamId::CrossFwd || b->boundId() == ParamId::CrossRev || b->boundId() == ParamId::CrossMaster) {
           ++numeric;
+          nF += b->boundId() == ParamId::CrossFwd, nR += b->boundId() == ParamId::CrossRev, nM += b->boundId() == ParamId::CrossMaster;
           numOk = numOk && std::abs(b->shownBase() - after[b->boundId()]) < 1e-4f;
         }
+      numOk = numOk && nF >= 1 && nR >= 1 && nM >= 1;  // R2-K (K-7) : chaque paramètre du Core a sa commande numérique
       ok = std::abs(after[ParamId::CrossFwd] - 0.3f) < 1e-4f && std::abs(after[ParamId::CrossRev] - 0.6f) < 1e-4f && std::abs(after[ParamId::CrossMaster] - 0.5f) < 1e-4f &&
-           others == 0 && numeric >= 4 && numOk && std::abs(pad->shownX() - 0.3f) < 1e-4f;
+           others == 0 && numeric >= 3 && numOk && std::abs(pad->shownX() - 0.3f) < 1e-4f;  // R2-K (K-7) : une commande numérique par paramètre au moins (clause déclarée)
       tk::info("UI04-CORE : X/Y/Z %g %g %g, autres parametres modifies %d, commandes numeriques %d coherentes %d", after[ParamId::CrossFwd], after[ParamId::CrossRev],
                after[ParamId::CrossMaster], others, numeric, numOk);
     }

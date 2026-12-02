@@ -223,6 +223,11 @@ class PerformanceView2 : public SpaceView, public PerfParts {
       names_[k].onTextChange = [this, k] { ctx_.proc.setMacroName(k, names_[k].getText().toStdString()); };
       macroPlate_.addAndMakeVisible(names_[k]);
     }
+    // repères critiques (OD-06, INT-08) : mêmes commandes que dans la vue de R2-J
+    for (const auto id : {ParamId::WtX, ParamId::WtY, ParamId::WtZ, ParamId::CrossMaster})
+      if (auto* c = control(id)) c->setCritical(true);
+    for (auto& m : macro_)
+      if (auto* c = dynamic_cast<ContinuousControl*>(m.get())) c->setCritical(true);
     refreshState();
   }
   int numTabs() const override { return 1; }
@@ -416,6 +421,25 @@ class PerformanceView2 : public SpaceView, public PerfParts {
     for (auto* c : controls())
       if (auto* cc = dynamic_cast<ContinuousControl*>(c); cc != nullptr && cc->boundId() == id) return cc;
     return nullptr;
+  }
+  // R2-K (K-7) : repères critiques (OD-06, INT-08), mêmes repères que la vue de R2-J : WT X, WT Y, WT Z, le niveau CROSS et
+  // les quatre macros (corps critique de 12 px logiques), libellés d'axe de la figure croisée
+  std::vector<CriticalMark> criticalMarks() override {
+    std::vector<CriticalMark> v;
+    const auto cc = [&v](const char* name, ContinuousControl* c) {
+      if (c != nullptr && c->isShowing()) v.push_back({name, c->labelPxUsed(), c->labelPxRequested(), true});
+    };
+    cc("WT X", control(ParamId::WtX));
+    cc("WT Y", control(ParamId::WtY));
+    cc("WT Z", control(ParamId::WtZ));
+    cc("CROSS LVL", control(ParamId::CrossMaster));
+    static const char* kM[4] = {"M1", "M2", "M3", "M4"};
+    for (int k = 0; k < 4 && k < static_cast<int>(macro_.size()); ++k) cc(kM[k], dynamic_cast<ContinuousControl*>(macro_[static_cast<size_t>(k)].get()));
+    if (figure_.isShowing()) {
+      v.push_back({"Core axis X", figure_.axisLabelPx(), sbd::r2::tok2::fontCritical, true});
+      v.push_back({"Core axis Y", figure_.axisLabelPx(), sbd::r2::tok2::fontCritical, true});
+    }
+    return v;
   }
   // R2-K (K-7) : parties nommées, mêmes noms que la vue de R2-J pour ce qui existe encore
   std::vector<PerfPart> namedParts() override {

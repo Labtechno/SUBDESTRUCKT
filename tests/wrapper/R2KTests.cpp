@@ -1352,7 +1352,7 @@ void testR2KCrossFigure() {
   int oldPads = 0;
   {
     std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
-      if (dynamic_cast<CorePad*>(&c) != nullptr) ++oldPads;
+      if (dynamic_cast<CorePad*>(&c) != nullptr && dynamic_cast<CrossFigure*>(&c) == nullptr) ++oldPads;  // la figure est le pad du Core depuis K-7
       for (auto* ch : c.getChildren()) walk(*ch);
     };
     walk(*rig.m->currentView());

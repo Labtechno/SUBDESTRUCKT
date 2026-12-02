@@ -43,6 +43,7 @@
 #include "ui/FlowPanel.h"
 #include "ui/MainEditor.h"
 #include "ui/Monitors.h"
+#include "ui/PerfScreens.h"
 #include "ui/NeuralViews.h"
 #include "ui/TelemetryWatch.h"
 #include "ui/Views.h"
@@ -1058,6 +1059,14 @@ OffScan scanShown(MainEditor& m) {
     if (auto* xy = dynamic_cast<XYView*>(&c)) {
       ++o.xy;
       o.xyEff += xy->effectiveShown() ? 1 : 0;
+    }
+    if (auto* xs = dynamic_cast<XyScope*>(&c)) {  // R2-K : écran X-Y de la nouvelle PERFORMANCE (point joué = Effective)
+      ++o.xy;
+      o.xyEff += xs->effectiveShown() ? 1 : 0;
+    }
+    if (auto* fw = dynamic_cast<FmWaveScreen*>(&c)) {  // R2-K : onde FM mesurée (activité = tambour en marche)
+      ++o.nets;
+      o.netAct += fw->running() ? 1 : 0;
     }
     if (auto* cp = dynamic_cast<CorePad*>(&c)) {
       ++o.cores;
