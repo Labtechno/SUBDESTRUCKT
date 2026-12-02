@@ -3,9 +3,9 @@
 Rédigé le 2026-12-02 vers 23 h 20, sur le choix coché par le propriétaire : « Cahier des charges d'abord (Recommandé) :
 j'écris la mission moteur (R-30 en premier) ; vous validez avant tout code. Verrou maintenu d'ici là. »
 
-**Statut : projet. Aucun code. Le verrou du moteur reste en place** (`git diff 14392b2 -- source/` vide, `plugin/`
-identique à `04b5123`, registre des 703 StableID et plages figés). Rien de ce document n'est validé tant que le
-propriétaire ne l'a pas coché.
+**Statut : validé par le propriétaire le 2026-12-02 vers 23 h 12 (cases cochées, voir §5). Verrou levé pour MM-1 seul.**
+Pour tout le reste, le verrou reste en place (`git diff 14392b2 -- source/` vide hors MM-1, `plugin/` identique à
+`04b5123`, registre des 703 StableID et plages figés).
 
 ## 1. Sources
 
@@ -46,3 +46,12 @@ propriétaire ne l'a pas coché.
 4. MM-2 à MM-4 : accepter que le registre dépasse 703 paramètres (environ 35 à 40 nouveaux), ce qui change aussi le
    nombre de paramètres vus par Reason pour l'automation.
 5. Ordre de la mission par rapport à l'interface (R2-M SOUND DESIGN, étape 4 modulation) : en parallèle ou après.
+
+## 5. Décisions du propriétaire (2026-12-02, cases cochées entre 23 h 10 et 23 h 12)
+
+| Question | Réponse |
+|---|---|
+| Verrou : lever pour quoi ? | **« MM-1 (R-30) seul (Recommandé) »** |
+| R-30 corrigé : les anciens morceaux changent de son ? | **« Oui, corriger partout (Recommandé) »** |
+| Plus de 703 paramètres pour MM-2 à MM-4 ? | **« Oui, ajouter (Recommandé) »** (ajoutés à la fin ; les sous-lots MM-2 à MM-4 attendent leur propre levée du verrou) |
+| Cahier des charges | **« Oui, validé (Recommandé) »** |

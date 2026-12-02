@@ -1,0 +1,207 @@
+diff --git a/source/dsp/Destruction.cpp b/source/dsp/Destruction.cpp
+index 7070c7c3..78c81565 100644
+--- a/source/dsp/Destruction.cpp
++++ b/source/dsp/Destruction.cpp
+@@ -130,6 +130,8 @@ void DestructionSlot::configure(double fs, std::uint64_t seed, Quality q) {
+     s.phase.assign(kMaxFft / 2 + 1, 0.0);
+     s.inPhase.assign(kMaxFft / 2 + 1, 0.0);
+     s.held.assign(kMaxFft / 2 + 1, 0.0);
++    s.out2.assign(kMaxFft / 2 + 1, 0.0);
++    s.lobe.assign(kMaxFft / 2 + 1, -1);
+   }
+   work_.assign(kMaxFft, std::complex<double>(0.0, 0.0));
+   window_.assign(kMaxFft, 0.0);
+@@ -531,15 +533,65 @@ void DestructionSlot::s2Frame(int ch, const double* P, bool freeze) noexcept {
+       m = s.mag[kk];
+     }
+     if (tilt != 0.0 && k > 0) m *= std::pow(10.0, tilt * std::log2(std::max(k * fs_ / N, 10.0) / 1000.0) / 20.0);
++    s.out2[kk] = m;
++  }
++  // MM-1 (mission moteur, R-30) : spectre gelé, chaque pic est resynthétisé à sa fréquence vraie (interpolation
++  // parabolique du logarithme des amplitudes autour du pic), et non plus au centre de son bin ; les bins du lobe d'un pic
++  // tournent avec lui, déphasés de π par bin comme le lobe d'une sinusoïde fenêtrée (verrouillage de phase).
++  int peaks = 0;
++  if (freeze) {
++    int prevPeak = -1, prevMin = 0;
++    for (int k = 0; k <= B; ++k) s.lobe[static_cast<size_t>(k)] = -1;
++    const auto& a = s.out2;
++    double top = 0.0;
++    for (int k = 0; k <= B; ++k) top = std::max(top, a[static_cast<size_t>(k)]);
++    const double floor = top * 1e-7;
++    for (int k = 1; k < B; ++k) {
++      const auto kk = static_cast<size_t>(k);
++      if (!(a[kk] > a[kk - 1] && a[kk] >= a[kk + 1] && a[kk] > floor)) continue;
++      // frontière avec le pic précédent : le minimum entre les deux
++      int lo = prevMin;
++      if (prevPeak >= 0) {
++        lo = prevPeak + 1;
++        for (int j = prevPeak + 1; j < k; ++j)
++          if (a[static_cast<size_t>(j)] < a[static_cast<size_t>(lo)]) lo = j;
++        for (int j = prevPeak + 1; j < lo; ++j) s.lobe[static_cast<size_t>(j)] = prevPeak;
++      }
++      for (int j = lo; j <= k; ++j) s.lobe[static_cast<size_t>(j)] = k;
++      prevPeak = k;
++      prevMin = lo;
++      ++peaks;
++    }
++    if (prevPeak >= 0)
++      for (int j = prevPeak + 1; j <= B; ++j) s.lobe[static_cast<size_t>(j)] = prevPeak;
++    for (int k = 1; k < B; ++k) {
++      if (s.lobe[static_cast<size_t>(k)] != k) continue;
++      const auto kk = static_cast<size_t>(k);
++      const double y0 = std::log(a[kk - 1] + 1e-300), y1 = std::log(a[kk] + 1e-300), y2 = std::log(a[kk + 1] + 1e-300);
++      const double den = y0 - 2.0 * y1 + y2;
++      const double dlt = den < 0.0 ? std::clamp(0.5 * (y0 - y2) / den, -0.5, 0.5) : 0.0;
++      s.phase[kk] += kTwoPi * (k + dlt) * H / N + drift * kPi * rng_.bipolar();
++      s.phase[kk] -= kTwoPi * std::floor(s.phase[kk] / kTwoPi);
++    }
++  }
++  for (int k = 0; k <= B; ++k) {
++    const auto kk = static_cast<size_t>(k);
++    const double m = s.out2[kk];
+     double ph;
+     if (transparent) {
+       ph = s.inPhase[kk];
++      s.phase[kk] = ph;
++    } else if (peaks > 0 && s.lobe[kk] >= 0 && s.lobe[kk] != k) {
++      const int pk = s.lobe[kk];
++      ph = s.phase[static_cast<size_t>(pk)] - kPi * (k - pk);
++      s.phase[kk] = ph - kTwoPi * std::floor(ph / kTwoPi);
++    } else if (peaks > 0 && s.lobe[kk] == k) {
++      ph = s.phase[kk];
+     } else {
+       s.phase[kk] += kTwoPi * k * H / N + drift * kPi * rng_.bipolar();
+       s.phase[kk] -= kTwoPi * std::floor(s.phase[kk] / kTwoPi);
+       ph = s.phase[kk];
+     }
+-    if (transparent) s.phase[kk] = ph;
+     work_[kk] = std::polar(m, ph);
+   }
+   for (int k = 1; k < B; ++k) work_[static_cast<size_t>(N - k)] = std::conj(work_[static_cast<size_t>(k)]);
+diff --git a/source/dsp/Destruction.h b/source/dsp/Destruction.h
+index 57f6f9fd..8f4d788b 100644
+--- a/source/dsp/Destruction.h
++++ b/source/dsp/Destruction.h
+@@ -166,6 +166,8 @@ class DestructionSlot {
+   struct S2State {
+     std::vector<double> in, out, dry;
+     std::vector<double> mag, phase, inPhase, held;
++    std::vector<double> out2;  // MM-1 : amplitudes de synthèse de la trame (après décalage et inclinaison)
++    std::vector<int> lobe;     // MM-1 : pic auquel chaque bin est rattaché (gel), -1 sans pic
+     int inPos = 0, outPos = 0, dryPos = 0, hop = 0;
+   };
+   std::array<S2State, 2> s2_{};
+diff --git a/tests/core/test_g43_ta.cpp b/tests/core/test_g43_ta.cpp
+index 654eb239..3956912f 100644
+--- a/tests/core/test_g43_ta.cpp
++++ b/tests/core/test_g43_ta.cpp
+@@ -1075,6 +1075,100 @@ void testR2Resolution() {
+              combos, worstTotal, worstWeighted, worstStrong, exact, listing.c_str(), fails.empty() ? "" : (" ; ECHECS :" + fails).c_str());
+ }
+ 
++
++// ------------------------------------------------------------------ MM-1 (mission moteur, R-30) : grave principal du gel S2
++// Critères enregistrés avant mesure (N-MISSION-MOTEUR/CAHIER-DES-CHARGES.md) : MM1-01 grave principal à ±1 % de la note
++// jouée, capture faite à Fc et restituée à Fr (44,1 / 48 / 88,2 / 96 kHz, Fr = Fc compris), scie et Metal ; MM1-03 niveau
++// (énergie toutes bandes 50 Hz - 0,45 Fs) à ±0,5 dB de la restitution à la même fréquence ; MM1-04 coût du gel S2 (temps
++// de traitement d'un moteur gelé) <= +10 % par rapport à la référence de mesure 14392b2, relevée par MM1-04-REF.
++// « Grave principal » : pic le plus fort entre 0,5 et 1,5 fois la note, sur 1 s de sortie à partir de 0,2 s après
++// l'activation (Hann, zéro-padding x2, interpolation parabolique).
++double mainLow(const std::vector<float>& L, const std::vector<float>& R, size_t a, size_t n, double fs, double f0) {
++  size_t N = 1;
++  while (N < 2 * n) N <<= 1;
++  std::vector<std::complex<double>> b(N);
++  std::vector<double> p(N / 2 + 1, 0.0);
++  for (const auto* x : {&L, &R}) {
++    std::fill(b.begin(), b.end(), std::complex<double>(0.0, 0.0));
++    for (size_t i = 0; i < n && a + i < x->size(); ++i) b[i] = (*x)[a + i] * (0.5 - 0.5 * std::cos(2.0 * an::kPi * i / n));
++    an::fft(b);
++    for (size_t k = 0; k <= N / 2; ++k) p[k] += std::norm(b[k]);
++  }
++  const size_t lo = static_cast<size_t>(0.5 * f0 * N / fs), hi = static_cast<size_t>(1.5 * f0 * N / fs);
++  size_t best = lo;
++  for (size_t k = lo; k <= hi && k + 1 < p.size(); ++k)
++    if (p[k] > p[best]) best = k;
++  const double y0 = std::log(p[best - 1] + 1e-30), y1 = std::log(p[best] + 1e-30), y2 = std::log(p[best + 1] + 1e-30);
++  const double den = y0 - 2.0 * y1 + y2, dlt = den != 0.0 ? 0.5 * (y0 - y2) / den : 0.0;
++  return (static_cast<double>(best) + dlt) * fs / static_cast<double>(N);
++}
++
++double allBandsDb(const std::vector<float>& L, const std::vector<float>& R, size_t a, size_t n, double fs, double fmax) {
++  const auto b = bands(L, R, a, n, fs);
++  double e = 0.0;
++  for (size_t k = 0; k < b.size(); ++k) {
++    const double fcb = 1000.0 * std::pow(2.0, (static_cast<int>(k) - 13) / 3.0);
++    if (fcb * std::pow(2.0, 1.0 / 6.0) > fmax) continue;
++    e += b[k] / static_cast<double>(n);
++  }
++  return 10.0 * std::log10(e + 1e-30);
++}
++
++void testMM1Pitch() {
++  const double rates[4] = {44100.0, 48000.0, 88200.0, 96000.0};
++  struct Src {
++    const char* name;
++    const char* bank;
++    int note;
++  };
++  const Src srcs[2] = {{"scie", "factory:saw", 45}, {"Metal", "factory:metal", 52}};
++  double worstPitch = 0.0, worstLevel = 0.0;
++  std::string detail;
++  for (const auto& src : srcs) {
++    const double f0 = 440.0 * std::pow(2.0, (src.note - 69) / 12.0);
++    for (double fc : rates) {
++      const CaptureAsset c = makeS2Capture(fc, 1.0, src.bank, src.note);
++      double refDb = 0.0;
++      for (int pass = 0; pass < 2; ++pass)
++        for (double fr : rates) {
++          if ((pass == 0) != (fr == fc)) continue;  // la restitution à Fc d'abord (référence de niveau)
++          Rig o(s2Params(1.0, true), fr, 256, Quality::Normal, src.bank);
++          publish(*o.e, {c}, true);
++          o.run(static_cast<int>(1.4 * fr / 256), tinfo(TransportObs::Stopped));
++          const size_t oa = activation(o) + static_cast<size_t>(0.2 * fr), on = static_cast<size_t>(1.0 * fr);
++          const double f = mainLow(o.L, o.R, oa, on, fr, f0), err = 100.0 * std::fabs(f / f0 - 1.0);
++          const double db = allBandsDb(o.L, o.R, oa, static_cast<size_t>(0.1 * fr), fr, 0.45 * std::min(fc, fr));
++          if (fr == fc) refDb = db;
++          worstPitch = std::max(worstPitch, err);
++          if (fr != fc) worstLevel = std::max(worstLevel, std::fabs(db - refDb));
++          char b[160];
++          std::snprintf(b, sizeof b, " [%s %.1f->%.1f kHz : %.2f Hz (%.2f %%), niveau %+.2f dB]", src.name, fc / 1000.0, fr / 1000.0, f, err,
++                        fr == fc ? 0.0 : db - refDb);
++          detail += b;
++        }
++    }
++  }
++  tk::result("MM1-01", worstPitch <= 1.0, "grave principal du gel S2 restitue (2 sources, 32 couples Fc->Fr, Fr = Fc compris) : pire ecart %.2f %% (<= 1 %%) ;%s",
++             worstPitch, detail.c_str());
++  tk::result("MM1-03", worstLevel <= 0.5, "niveau du gel S2 restitue a une autre frequence (toutes bandes 50 Hz - 0,45 Fs) : pire ecart %.2f dB a la restitution a Fc (<= 0,5 dB)",
++             worstLevel);
++}
++
++// MM1-04 : coût d'un moteur dont le gel S2 est actif (2 voix gelées : une capture, 10 s de sortie à 48 kHz), meilleur de 5
++double frozenCostMs() {
++  const CaptureAsset c = makeS2Capture(48000.0, 1.0);
++  double best = 1e30;
++  for (int rep = 0; rep < 5; ++rep) {
++    Rig o(s2Params(1.0, true), 48000.0);
++    publish(*o.e, {c}, true);
++    o.run(20, tinfo(TransportObs::Stopped));
++    const auto t0 = std::chrono::steady_clock::now();
++    o.run(static_cast<int>(10.0 * 48000.0 / 256), tinfo(TransportObs::Stopped));
++    best = std::min(best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
++  }
++  return best;
++}
++
+ }  // namespace
+ 
+ void runG43TaTests() {
+@@ -1087,5 +1181,8 @@ void runG43TaTests() {
+   std::printf("[ARCH-G4.3 : captures R2]\n");
+   testR2();
+   testR2Resolution();
++  std::printf("[MM-1 : grave du gel S2]\n");
++  testMM1Pitch();
++  if (std::getenv("SBD_MM1_COST")) std::printf("MM1-04-COUT %.1f ms\n", frozenCostMs());
+ }
+ 
