@@ -78,6 +78,7 @@ target_sources(sbd_lab_compare PRIVATE
   ${SBD_ROOT}/ui/SymbioticLook.cpp
   ${SBD_ROOT}/ui/CurveEditors.cpp
   ${SBD_ROOT}/ui/Monitors.cpp
+  ${SBD_ROOT}/ui/PerfScreens.cpp
   ${SBD_ROOT}/ui/PerformanceView.cpp
   ${SBD_ROOT}/ui/PerformanceV2.cpp
   ${SBD_ROOT}/ui/SoundDesignView.cpp

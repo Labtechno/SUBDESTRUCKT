@@ -10,6 +10,7 @@
 
 #include "Monitors.h"
 #include "Views.h"
+#include "ui/PerfScreens.h"
 #include "ui/r2/R2Style.h"
 #include "ui/r2/Labels.h"
 
@@ -183,7 +184,7 @@ class PerformanceView2 : public SpaceView {
         macroPlate_("MACROS", tok::mod),
         balPlate_("BALANCE", tok::cross),
         outPlate_("OUTPUT", tok::text),
-        prism_("WAVE  >  HARMONICS", juce::String::fromUTF8("Prism screen: step K-4 of this lot.")),
+        prism_(c.proc),
         wave_("CARRIER  >  FM", juce::String::fromUTF8("FM wave screen: step K-5 of this lot.")),
         figure_("WT  x  FM", juce::String::fromUTF8("Cross figure screen: step K-6 of this lot.")),
         xy_(c.proc),
@@ -328,6 +329,7 @@ class PerformanceView2 : public SpaceView {
   void tick() override {
     applyTypeRules();
     monitor_.refresh();
+    prism_.refresh();
     xy_.refresh();
     net_.refresh();
     if (++n_ % 15 == 0) refreshState();
@@ -478,7 +480,8 @@ class PerformanceView2 : public SpaceView {
   Plate prismPlate_, wtPlate_, lfoPlate_, corePlate_, monitorPlate_, movePlate_, wavePlate_, fmPlate_, opPlate_, ampPlate_, gfPlate_, macroPlate_, balPlate_, outPlate_;
   Band filterBand_;
   GhostCell fdbkGhost_{"FM FDBK"};
-  PendingScreen prism_, wave_, figure_;
+  PrismScreen prism_;
+  PendingScreen wave_, figure_;
   XyScope xy_;
   NetworkView net_;
   MonitorPanel monitor_;

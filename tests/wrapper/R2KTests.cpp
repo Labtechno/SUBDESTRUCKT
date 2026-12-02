@@ -24,6 +24,8 @@
 #include "support/HeadlessPeer.h"
 #include "ui/MainEditor.h"
 #include "ui/Monitors.h"
+#include "ui/PerfScreens.h"
+#include "core/WtAssets.h"
 #include "ui/Components.h"
 #include "ui/DesignTokens.h"
 #include "ui/DisplayPrefs.h"
@@ -204,6 +206,10 @@ void measureR2KDrawCost() {
 }
 
 // captures de la nouvelle PERFORMANCE en cours de réalisation (rendu réel de la vue, branchée par usePerformanceV2)
+namespace {
+juce::MouseEvent mouseK(juce::Component& c, juce::Point<float> pos, juce::Point<float> downPos, bool shift, bool dragged, int clicks = 1);
+}
+
 void captureR2K(const char* dir) {
   const juce::File out(juce::String::fromUTF8(dir));
   out.createDirectory();
@@ -265,6 +271,36 @@ void captureR2K(const char* dir) {
       f.deleteFile();
       juce::FileOutputStream os(f);
       if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+      if (sz.x == 1440) {  // K-4 : le prisme de face, à l'angle d'ouverture et de profil (rotation à la souris)
+        PrismScreen* prism = nullptr;
+        std::function<void(juce::Component&)> findP = [&](juce::Component& c) {
+          if (prism == nullptr) prism = dynamic_cast<PrismScreen*>(&c);
+          for (auto* ch : c.getChildren()) findP(*ch);
+        };
+        findP(*m);
+        if (prism != nullptr) {
+          const auto c0 = prism->getLocalBounds().getCentre().toFloat();
+          const struct {
+            const char* name;
+            float angle;
+          } views[3] = {{"face", 0.0f}, {"ouverture", PrismScreen::kDefaultAngle}, {"profil", 90.0f}};
+          for (const auto& v : views) {
+            prism->mouseDoubleClick(mouseK(*prism, c0, c0, false, false, 2));  // de face
+            prism->mouseDown(mouseK(*prism, c0, c0, false, false));
+            const auto c1 = c0 + juce::Point<float>(v.angle / 0.6f, 0.0f);
+            prism->mouseDrag(mouseK(*prism, c1, c0, false, true));
+            prism->mouseUp(mouseK(*prism, c1, c0, false, true));
+            const auto pi = prism->createComponentSnapshot(prism->getLocalBounds(), true, 2.0f);
+            const auto pf = out.getChildFile(juce::String("r2k-prisme-") + v.name + ".png");
+            pf.deleteFile();
+            juce::FileOutputStream ps(pf);
+            if (ps.openedOk()) juce::PNGImageFormat().writeImageToStream(pi, ps);
+          }
+          prism->mouseDoubleClick(mouseK(*prism, c0, c0, false, false, 2));
+          prism->mouseDown(mouseK(*prism, c0, c0, false, false));
+          prism->mouseDrag(mouseK(*prism, c0 + juce::Point<float>(PrismScreen::kDefaultAngle / 0.6f, 0.0f), c0, false, true));
+        }
+      }
     }
   }
   if (ed) p->editorBeingDeleted(ed.get());
@@ -288,7 +324,7 @@ struct GestK : juce::AudioProcessorParameter::Listener {
   }
 };
 
-juce::MouseEvent mouseK(juce::Component& c, juce::Point<float> pos, juce::Point<float> downPos, bool shift, bool dragged, int clicks = 1) {
+juce::MouseEvent mouseK(juce::Component& c, juce::Point<float> pos, juce::Point<float> downPos, bool shift, bool dragged, int clicks) {
   const auto mods = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | (shift ? juce::ModifierKeys::shiftModifier : 0));
   const auto now = juce::Time::getCurrentTime();
   return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), pos, mods, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, downPos, now, clicks, dragged);
@@ -898,4 +934,172 @@ void testR2KSkeleton() {
   testControlsK();
   testKnobK();
   testFiltersK();
+}
+
+// ================================================================ K-4 : RK-PRISM-01
+namespace {
+struct AnyGestK : juce::AudioProcessorParameter::Listener {
+  int gestures = 0, changes = 0;
+  void parameterValueChanged(int, float) override { ++changes; }
+  void parameterGestureChanged(int, bool) override { ++gestures; }
+};
+}  // namespace
+
+void testR2KPrism() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-K : K-4, prisme]\n");
+  RigK rig;
+  auto* prism = rig.find<PrismScreen>();
+  if (prism == nullptr) {
+    tk::result("RK-PRISM-01", false, "prisme indisponible dans la nouvelle vue");
+    return;
+  }
+  const auto look = [&](int n = 1) {
+    for (int k = 0; k < n; ++k) {
+      rig.blocks(1);
+      rig.m->refreshNow();
+    }
+  };
+  std::string first;
+  const auto note = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  // ---- (a) sur des formes exactes de trois banques : amplitudes = specMag à 1 % près ; la forme de face = échantillons
+  //          stockés ; chaque sinusoïde tracée est la composante de la forme stockée (projection sur elle = son amplitude)
+  int shapes = 0, magBad = 0, frontBad = 0, sineBad = 0, notExact = 0;
+  double magWorst = 0.0, frontWorst = 0.0, sineWorst = 0.0;
+  const struct {
+    const char* id;
+    float x, y;
+  } cases[6] = {{"factory:saw", 0.0f, 0.0f}, {"factory:pwm", 0.0f, 0.0f}, {"factory:pwm", 1.0f, 0.0f}, {"factory:harmonic", 0.0f, 0.0f},
+                {"factory:harmonic", 1.0f, 1.0f}, {"factory:harmonic", 5.0f / 15.0f, 2.0f / 3.0f}};
+  for (const auto& cse : cases) {
+    rig.p->setBank(cse.id);
+    rig.set(ParamId::WtX, cse.x);
+    rig.set(ParamId::WtY, cse.y);
+    look(40);  // le lissage du réglage est passé : la position publiée est la position demandée
+    const auto bank = resolveBank(cse.id);
+    const auto& md = prism->model();
+    if (bank == nullptr) {
+      ++notExact, note(std::string("banque introuvable : ") + cse.id);
+      continue;
+    }
+    ++shapes;
+    const int wave = static_cast<int>(std::lround(cse.y * static_cast<float>(bank->ny() - 1))) * bank->nx() + static_cast<int>(std::lround(cse.x * static_cast<float>(bank->nx() - 1)));
+    int dom = 0;
+    for (int k = 1; k < 4; ++k)
+      if (md.weights[k] > md.weights[dom]) dom = k;
+    if (!md.exact || md.waves[dom] != wave || md.nx != bank->nx() || md.ny != bank->ny()) {
+      ++notExact, note(std::string(cse.id) + " : forme " + std::to_string(md.waves[dom]) + " au lieu de " + std::to_string(wave) + (md.exact ? "" : ", position non exacte"));
+      continue;
+    }
+    float ref = 0.0f;  // l'écart d'amplitude se rapporte à la plus forte harmonique de la forme
+    for (int h = 1; h <= PrismModel::kHarmonics; ++h) ref = std::max(ref, bank->specMag(wave)[h - 1]);
+    for (int h = 1; h <= PrismModel::kHarmonics; ++h) {
+      const double want = bank->specMag(wave)[h - 1], got = md.mag[static_cast<size_t>(h - 1)];
+      const double err = std::abs(got - want) / std::max(1e-9, std::max(want, 0.01 * static_cast<double>(ref)));
+      magWorst = std::max(magWorst, err);
+      if (err > 0.01) ++magBad, note(std::string(cse.id) + " harmonique " + std::to_string(h) + " : " + std::to_string(got) + " au lieu de " + std::to_string(want));
+      // projection de la forme stockée (2048 échantillons) sur la sinusoïde tracée, prolongée à tous les échantillons
+      double proj = 0.0;
+      const double ph = md.phase[static_cast<size_t>(h - 1)];
+      for (int n = 0; n < WtBank::kLength; ++n) proj += bank->sample(wave, 0, n) * std::cos(2.0 * 3.14159265358979323846 * h * n / WtBank::kLength + ph);
+      proj *= 2.0 / WtBank::kLength;
+      const double se = std::abs(proj - want) / std::max(1e-9, std::max(want, 0.01 * static_cast<double>(ref)));
+      if (want > 0.01 * ref) sineWorst = std::max(sineWorst, se);
+      if (want > 0.01 * ref && se > 0.01) ++sineBad, note(std::string(cse.id) + " harmonique " + std::to_string(h) + " : phase tracee, projection " + std::to_string(proj) + " au lieu de " + std::to_string(want));
+      // la valeur tracée au point p est bien cette sinusoïde
+      for (int pnt : {0, 7, 100, PrismModel::kPoints - 1}) {
+        const double v = got * std::cos(2.0 * 3.14159265358979323846 * h * (pnt * PrismModel::kStep) / WtBank::kLength + ph);
+        if (std::abs(v - md.harmonic(h, pnt)) > 1e-3 * std::max(1.0, static_cast<double>(ref))) ++sineBad, note(std::string(cse.id) + " harmonique " + std::to_string(h) + " : valeur tracee au point " + std::to_string(pnt));
+      }
+    }
+    for (int pnt = 0; pnt < PrismModel::kPoints; ++pnt) {
+      const double want = bank->sample(wave, 0, (pnt * PrismModel::kStep) % WtBank::kLength), got = md.front[static_cast<size_t>(pnt)];
+      frontWorst = std::max(frontWorst, std::abs(got - want));
+      if (std::abs(got - want) > 1e-4) ++frontBad, note(std::string(cse.id) + " forme de face, point " + std::to_string(pnt) + " : " + std::to_string(got) + " au lieu de " + std::to_string(want));
+    }
+    // de face, la forme est tracée telle quelle : abscisses croissantes, ordonnée proportionnelle à l'échantillon
+  }
+  // ---- (b) rotation à la souris : aucun geste ni changement de paramètre ; double-clic : de face
+  std::vector<std::unique_ptr<AnyGestK>> ls;
+  for (auto* q : rig.p->getParameters()) {
+    ls.push_back(std::make_unique<AnyGestK>());
+    q->addListener(ls.back().get());
+  }
+  const auto c0 = prism->getLocalBounds().getCentre().toFloat();
+  const float a0 = prism->angleDegrees();
+  prism->mouseDown(mouseK(*prism, c0, c0, false, false));
+  prism->mouseDrag(mouseK(*prism, c0 + juce::Point<float>(50.0f, 0.0f), c0, false, true));
+  prism->mouseUp(mouseK(*prism, c0 + juce::Point<float>(50.0f, 0.0f), c0, false, true));
+  const float a1 = prism->angleDegrees();
+  prism->mouseDown(mouseK(*prism, c0, c0, false, false));
+  prism->mouseDrag(mouseK(*prism, c0 + juce::Point<float>(900.0f, 0.0f), c0, false, true));
+  prism->mouseUp(mouseK(*prism, c0 + juce::Point<float>(900.0f, 0.0f), c0, false, true));
+  const float a2 = prism->angleDegrees();
+  // de profil : tous les points d'une harmonique ont la même abscisse (une barre), chaque harmonique a la sienne
+  bool profile = a2 == 90.0f;
+  for (int h = 1; h <= PrismModel::kHarmonics && profile; ++h) {
+    profile = std::abs(prism->project(0, static_cast<float>(h), 0.0f).x - prism->project(PrismModel::kPoints - 1, static_cast<float>(h), 0.0f).x) < 0.01f;
+    if (h > 1) profile = profile && prism->project(0, static_cast<float>(h), 0.0f).x > prism->project(0, static_cast<float>(h - 1), 0.0f).x + 1.0f;
+  }
+  prism->mouseDoubleClick(mouseK(*prism, c0, c0, false, false, 2));
+  const float a3 = prism->angleDegrees();
+  // de face : toutes les profondeurs se superposent, les abscisses suivent le temps
+  bool face = a3 == 0.0f;
+  for (int pnt : {0, 50, PrismModel::kPoints - 1})
+    face = face && std::abs(prism->project(pnt, 0.0f, 0.0f).x - prism->project(pnt, static_cast<float>(PrismModel::kHarmonics), 0.0f).x) < 0.01f;
+  face = face && prism->project(PrismModel::kPoints - 1, 0.0f, 0.0f).x > prism->project(0, 0.0f, 0.0f).x + 50.0f;
+  int gest = 0, chg = 0;
+  {
+    int k = 0;
+    for (auto* q : rig.p->getParameters()) {
+      gest += ls[static_cast<size_t>(k)]->gestures;
+      chg += ls[static_cast<size_t>(k)]->changes;
+      q->removeListener(ls[static_cast<size_t>(k)].get());
+      ++k;
+    }
+  }
+  const bool rot = std::abs(a0 - PrismScreen::kDefaultAngle) < 1e-3f && std::abs(a1 - (a0 + 30.0f)) < 0.01f && profile && face && gest == 0 && chg == 0;
+  // ---- (c) repeint seulement si la banque, la position ou l'angle change
+  look(40);
+  const int r0 = prism->repaintsAsked();
+  look(30);
+  const int idle = prism->repaintsAsked() - r0;
+  rig.set(ParamId::WtX, 0.2f);
+  look(40);
+  const int onPos = prism->repaintsAsked() - r0 - idle;
+  const int r1 = prism->repaintsAsked();
+  look(30);
+  const int idle2 = prism->repaintsAsked() - r1;
+  rig.p->setBank("factory:pwm");
+  look(4);
+  const int onBank = prism->repaintsAsked() - r1 - idle2;
+  const int r2 = prism->repaintsAsked();
+  prism->mouseDown(mouseK(*prism, c0, c0, false, false));
+  prism->mouseDrag(mouseK(*prism, c0 + juce::Point<float>(20.0f, 0.0f), c0, false, true));
+  prism->mouseUp(mouseK(*prism, c0 + juce::Point<float>(20.0f, 0.0f), c0, false, true));
+  const int onAngle = prism->repaintsAsked() - r2;
+  const int r3 = prism->repaintsAsked();
+  look(30);
+  const int idle3 = prism->repaintsAsked() - r3;
+  // REACTIVE OFF : la position montrée est le réglage ; au repos, toujours aucun repeint
+  DisplayPrefs::setReactive(false);
+  look(3);
+  const bool offBase = !prism->playedShown();
+  const int r4 = prism->repaintsAsked();
+  look(20);
+  const int idleOff = prism->repaintsAsked() - r4;
+  DisplayPrefs::setReactive(true);
+  look(2);
+  const bool paintOk = idle == 0 && idle2 == 0 && idle3 == 0 && idleOff == 0 && onPos >= 1 && onBank >= 1 && onAngle == 1 && offBase;
+  const bool ok = shapes == 6 && notExact == 0 && magBad == 0 && frontBad == 0 && sineBad == 0 && rot && paintOk;
+  TK_CHECK(ok);
+  tk::result("RK-PRISM-01", ok,
+             "prisme, %d formes exactes de 3 banques (6 attendues ; position non exacte %d) : amplitude affichee des harmoniques 1 a %d contre specMag, ecarts au-dela de 1 %% %d (pire %.4f) ; "
+             "forme de face contre les echantillons stockes, ecarts %d (pire %.6f) ; chaque sinusoide tracee = composante de la forme stockee, ecarts %d (pire %.4f) ; rotation a la "
+             "souris : angle d'ouverture %.0f, +50 px = %.0f, butee %.0f (profil : une barre par harmonique %d), double-clic %.0f (face %d), gestes de parametre %d, changements de "
+             "parametre %d ; repeints : au repos %d, %d, %d ; apres un changement de position %d, de banque %d, d'angle %d ; REACTIVE OFF : reglage montre %d, au repos %d%s%s",
+             shapes, notExact, PrismModel::kHarmonics, magBad, magWorst, frontBad, frontWorst, sineBad, sineWorst, static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2),
+             profile ? 1 : 0, static_cast<double>(a3), face ? 1 : 0, gest, chg, idle, idle2, idle3, onPos, onBank, onAngle, offBase ? 1 : 0, idleOff, first.empty() ? "" : " ; premier : ",
+             first.c_str());
 }

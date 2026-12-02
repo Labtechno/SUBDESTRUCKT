@@ -35,6 +35,7 @@ set(SUBDESTRUCKT_WRAPPER_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/FlowReader.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/FlowPanel.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/Monitors.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui/PerfScreens.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/PerformanceView.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/PerformanceV2.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/SoundDesignView.cpp

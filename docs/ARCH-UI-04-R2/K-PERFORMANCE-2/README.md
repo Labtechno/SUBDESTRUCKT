@@ -274,6 +274,21 @@ de dire que la réserve est levée. Elle reste ouverte et sera relue à la campa
 Reste pour finir K-2 : libellés validés (nomenclature) des nouvelles occurrences, accessibilité au clavier de l'ensemble,
 renommage des macros à vérifier, planche du laboratoire pour l'arc vif et le sélecteur compact, RK-LAY-01 après K-6.
 
+### Passage des preuves macOS, run 104 (lu le 2026-12-02 à 12 h 48)
+
+Commit `838cc61` (K-2 mesuré et K-3). Wrapper sous macOS : 298 critères, 297 PASS, 1 FAIL connu, **barrière PASS** ; les
+cinq critères RK-LAY-02, RK-CTL-01, RK-KNOB-01, RK-FLT-01 et RK-XY-01 passent donc aussi sous macOS. Laboratoire (run 87) :
+succès, le rendu R1 de référence n'a pas changé.
+
+Campagne GC-01 (2 exécutions de chaque, machine virtuelle, non certifiante), lue en entier : **GS-01 ÉCHEC au texte de
+campagne**, sur une série, ENG-8 à 100 % : rapport 1,70 (référence 7,87 et 8,81 ms ; courant 14,16 et 14,18 ms) ; 7 séries
+non concluantes. GS-05 : 1,21, dans le seuil. Au passage précédent, la série en dépassement était ENG-2 à
+100 % ; celle-ci est ENG-8. Les deux sont des vues d'ENGINEERING, que ce lot ne touche pas. Même lecture qu'au run 103 :
+réserve connue d'ENGINEERING (rapport de 1,4 à 2,0 depuis le run 95), ni levée ni aggravée de façon démontrée. **Deux
+passages de suite la classent « reproductible », sur deux séries différentes** : c'est un point à instruire à part (coût
+de dessin d'ENGINEERING face à la référence), à signaler au propriétaire. GS-02 (PERFORMANCE en service, celle du lot
+R2-J) : 1,42, non concluant (1,24 au run 103, 1,30 au run 102).
+
 ## K-3 : écran X-Y (2026-12-02 à 12 h 10, sous Linux)
 
 Rendu réel : [l'écran agrandi](k03/ecran-xy-agrandi.png), [1440 × 900](k03/r2k-performance-1440x900.png),
@@ -315,6 +330,58 @@ sur 20, aucun geste ouvert au masquage ni à la fermeture. Wrapper : 294 critèr
 barrière PASS. `source/` et `plugin/` inchangés. La vue reste hors service (bascule à l'étape K-7).
 
 À dire au propriétaire : sur l'écran, **les lignes** sont les formes et les tables de la banque, pas les cases.
+
+## K-4 : écran prisme (2026-12-02 à 12 h 48, sous Linux)
+
+Rendu réel : [le prisme sous trois angles](k04/prisme-3-angles.png) (de face, à l'ouverture, de profil),
+[1440 × 900](k04/r2k-performance-1440x900.png), [1920 × 1200](k04/r2k-performance-1920x1200.png).
+
+Ce qui est fait (`ui/PerfScreens.h/.cpp`, monté dans la nouvelle vue) :
+
+- la **forme d'onde à la position jouée** (trait épais, couleur WT) et ses **16 premières harmoniques** (traits fins),
+  chacune tracée comme une vraie sinusoïde, à l'amplitude et à la phase que la banque stocke (`specMag`, `specPhase`) ;
+- entre deux formes, la combinaison suit **la règle du moteur** (bord Clamp, Wrap ou Mirror ; fondu Linear, Stepped ou
+  Spectral), recopiée de `Engine::spectralUpdate` ; le moteur n'est pas modifié ;
+- **de face**, les harmoniques se superposent à la forme ; **de profil**, chaque harmonique devient une barre : c'est le
+  spectre ;
+- rotation en glissant la souris à l'horizontale, de −90° à +90°, 0,6° par pixel ; double-clic : de face ; ouverture à
+  30° comme sur la maquette. L'angle est un état d'affichage : aucun paramètre, aucun geste hôte, rien dans le preset ;
+- en REACTIVE, la position est celle que le moteur publie (jouée) ; en REACTIVE OFF, c'est le réglage ; le pied de
+  l'écran le dit (« played position » ou « set position ») ;
+- repeint seulement si la banque, la position, un mode ou l'angle change.
+
+Ce que l'écran ne montre pas, pour ne pas le lui faire dire : WT Z (décision du propriétaire), la limitation de bande
+que le moteur applique selon la hauteur de la note, et les harmoniques au-delà de la 16ᵉ. Le prisme montre le contenu
+de la banque à la position, pas le son en sortie.
+
+Écarts par rapport à la maquette n° 8, déclarés : 16 harmoniques (12 dessinées sur la maquette ; la décision disait
+« 16 à 24 ») ; une harmonique d'amplitude nulle n'est pas tracée ; pied d'écran raccourci. Les couleurs sont celles de la
+maquette (harmoniques ambre, forme en couleur WT) ; l'ambre est proche de la couleur de la zone FM : à faire trancher par
+le propriétaire.
+
+**Critère RK-PRISM-01 : PASS**, après une première mesure en échec sur une clause (déclaration). Mesure retenue : 6 formes
+exactes de 3 banques ; amplitudes affichées contre `specMag` : 0 écart au-delà de 1 % ; forme de face contre les
+échantillons stockés : 0 écart ; chaque sinusoïde tracée, projetée sur la forme stockée complète, redonne son amplitude
+(la phase tracée est donc la bonne) : 0 écart ; rotation : ouverture 30°, +50 px = 60°, butée 90° (une barre par
+harmonique), double-clic 0° ; 0 geste et 0 changement de paramètre ; repeints au repos 0, 0 et 0 ; 4 après un changement
+de position, 1 après un changement de banque, 1 après un changement d'angle ; REACTIVE OFF : réglage montré, 0 repeint
+au repos.
+
+- *Clause en échec à la première mesure* : la position 5/15 d'une banque de 16 formes n'était pas reconnue comme « forme
+  exacte ». Défaut du produit : le seuil demandait une égalité à 1e-9, qu'une position publiée en simple précision
+  n'atteint pas. Seuil porté à 1e-4 (bien en dessous de ce qui se voit). Le test n'a pas changé.
+- *Autre échec révélé par la suite* : TEL-INV (lot B2-06). L'écran lit deux valeurs publiées par le moteur (position X
+  et Y) qui n'étaient pas à l'inventaire de télémétrie. Deux lignes ajoutées à `B2-06-TELEMETRY-INVENTORY.csv`, et la
+  description des deux lignes de l'écran X-Y complétée. La règle « toute lecture est inventoriée » a joué son rôle.
+
+Wrapper : 299 critères, 298 PASS, 1 FAIL connu (AUT-02), barrière PASS. `source/` et `plugin/` inchangés. Laboratoire :
+se construit. Coût de dessin de l'écran réel : à mesurer et publier à l'étape K-7 (RK-COST-01) ; le tracé d'essai de K-1
+donnait 2,4 ms sous macOS.
+
+**Limite connue de l'écran X-Y, constatée en écrivant le prisme (déclaration).** La grille de l'écran X-Y, comme celle
+de l'afficheur XY existant, suppose le mode de bord Clamp (formes sur les lignes, de 0 à 1). En mode Wrap, le moteur
+place les formes autrement (n divisions, retour à la première). La grille est alors fausse. Défaut ancien, non corrigé
+ici ; à traiter avant la fin du lot.
 
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 

@@ -1,0 +1,68 @@
+// SUBDESTRUCKT — UI — écrans de la PERFORMANCE (lot ARCH-UI-04-R2-K) : données réelles uniquement, calcul et dessin hors
+// thread audio, cadence de l'éditeur, aucun repeint quand rien de ce qui est affiché ne change.
+//  - Prisme (K-4) : la forme d'onde à la position jouée, décomposée en ses premières harmoniques. Les amplitudes et les
+//    phases sont celles que la banque stocke (WtBank::specMag, specPhase), combinées par la règle du moteur pour la
+//    position (bord, fondu Linear, Stepped ou Spectral ; Engine::spectralUpdate). De face : la forme ; de profil : le
+//    spectre. La rotation est un état d'affichage : aucun paramètre, aucun geste hôte. WT Z n'est pas représenté.
+#pragma once
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include <array>
+
+#include "dsp/WtBank.h"
+#include "plugin/PluginProcessor.h"
+#include "ui/r2/R2Hud.h"
+
+namespace sbd::ui {
+
+// Modèle du prisme : fonction pure de la banque, de la position et des modes (aucun composant, lue par les tests).
+struct PrismModel {
+  static constexpr int kHarmonics = 16;                                  // harmoniques 1 à 16
+  static constexpr int kStep = 16;                                       // un point tous les 16 échantillons de la forme
+  static constexpr int kPoints = 3 * WtBank::kLength / (2 * kStep) + 1;  // 1,5 cycle : 193 points
+  int nx = 1, ny = 1;
+  int waves[4] = {0, 0, 0, 0};                 // formes combinées (ordre du moteur)
+  float weights[4] = {1.0f, 0.0f, 0.0f, 0.0f};  // poids de chacune (somme 1)
+  bool spectral = false;                       // fondu Spectral actif entre des formes différentes
+  bool exact = true;                           // la position tombe sur une forme stockée
+  std::array<float, kHarmonics> mag{}, phase{};
+  std::array<float, kPoints> front{};  // la forme à la position, aux échantillons 0, 16, 32, ... (1,5 cycle)
+  float peak = 1.0f;                   // plus grande valeur absolue affichée (échelle verticale commune)
+  // valeur de l'harmonique h (1..kHarmonics) au point p (0..kPoints-1) : mag cos(2 pi h n / 2048 + phase), n = 16 p
+  float harmonic(int h, int p) const noexcept;
+};
+// xBound, yBound : 0 Clamp, 1 Wrap, 2 Mirror ; xMorph, yMorph : 0 Linear, 1 Stepped, 2 Spectral (registre des paramètres)
+PrismModel buildPrism(const WtBank& bank, float x, float y, int xBound, int yBound, int xMorph, int yMorph);
+
+class PrismScreen : public juce::Component, public juce::SettableTooltipClient, public sbd::r2::HudMountOwner {
+ public:
+  static constexpr float kDefaultAngle = 30.0f;  // degrés ; 0 = de face (la forme), 90 = de profil (le spectre)
+  explicit PrismScreen(SubdestrucktProcessor& p);
+  void releaseMountCache() override { mount_.release(); }
+  bool holdsMountCache() const override { return mount_.holdsImage(); }
+  void refresh();  // cadence de l'éditeur
+  const PrismModel& model() const { return model_; }
+  float angleDegrees() const { return angle_; }
+  bool playedShown() const { return eff_; }        // vrai : position jouée (Effective publiée) ; faux : réglage (REACTIVE OFF)
+  int repaintsAsked() const { return repaints_; }  // demandes de repeint (RK-PRISM-01, RK-COST-01)
+  juce::Rectangle<float> plotBox() const;
+  juce::String sourceText() const;
+  // position à l'écran du point p de la profondeur z (0 = la forme, h = l'harmonique h) pour la valeur v
+  juce::Point<float> project(int p, float depth, float v) const;
+  void mouseDown(const juce::MouseEvent&) override;
+  void mouseDrag(const juce::MouseEvent&) override;
+  void mouseDoubleClick(const juce::MouseEvent&) override;
+  void paint(juce::Graphics&) override;
+
+ private:
+  void setAngle(float degrees);
+  SubdestrucktProcessor& proc_;
+  sbd::r2::HudMountCache mount_;
+  PrismModel model_;
+  const WtBank* bank_ = nullptr;  // identité de la banque du dernier calcul (jamais déréférencée)
+  float x_ = -1.0f, y_ = -1.0f, angle_ = kDefaultAngle, startAngle_ = 0.0f;
+  int modes_ = -1, repaints_ = 0;
+  bool eff_ = true, fresh_ = false;
+};
+
+}  // namespace sbd::ui

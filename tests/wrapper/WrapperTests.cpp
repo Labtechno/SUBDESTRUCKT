@@ -1104,6 +1104,7 @@ void measureR2KDrawCost();
 void captureR2K(const char* dir);
 void testR2KXyScope();
 void testR2KSkeleton();
+void testR2KPrism();
 
 int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
@@ -1223,6 +1224,7 @@ int main(int argc, char** argv) {
   measureR2KDrawCost();  // R2-K, K-1 : information (aucun critère), écrit k01-draw-cost.csv
   testR2KSkeleton();
   testR2KXyScope();
+  testR2KPrism();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

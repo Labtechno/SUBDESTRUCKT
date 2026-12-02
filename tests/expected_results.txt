@@ -485,3 +485,4 @@ wrapper RK-LAY-02
 wrapper RK-CTL-01
 wrapper RK-KNOB-01
 wrapper RK-FLT-01
+wrapper RK-PRISM-01

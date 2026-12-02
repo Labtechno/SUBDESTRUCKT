@@ -35,8 +35,8 @@ Monitors.cpp;edgeGain;T-15;A;Moniteur RÉSEAU (PERFORMANCE) ; ENGINEERING › FM
 Monitors.cpp;effectiveDepth;T-13;A;Moniteur RÉSEAU (PERFORMANCE) ; ENGINEERING › FM et CROSS depuis R2-F : NeuralViews.cpp;actual compiled graph;état;"épaisseur des arêtes ; profondeur, pas niveau"
 Monitors.cpp;hostRate;T-01;A;Spectre (bande affichée);interface FFT, decimated final output, 20 Hz – fs/4;état;fréquence inconnue : aucune bande (B2-06)
 Monitors.cpp;scope;T-18;A;Oscilloscope et spectre (T-19, B);final output, mono (L+R)/2, every 2nd sample;mesure;"spectre INDICATIVE (C03) ; NO DATA sans bloc traité"
-Monitors.cpp;wtX;T-12;A;PERFORMANCE › WAVETABLE, afficheur XY (R2-J : le mode XY a quitté le MONITOR) (point Effective);● Effective (engine);état;
-Monitors.cpp;wtY;T-12;A;PERFORMANCE › WAVETABLE, afficheur XY (R2-J : le mode XY a quitté le MONITOR) (point Effective);● Effective (engine);état;
+Monitors.cpp;wtX;T-12;A;PERFORMANCE › WAVETABLE, afficheur XY (R2-J : le mode XY a quitté le MONITOR) (point Effective) ; R2-K : écran X-Y de la nouvelle PERFORMANCE (point joué et trace), vue non encore en service;● Effective (engine);état;
+Monitors.cpp;wtY;T-12;A;PERFORMANCE › WAVETABLE, afficheur XY (R2-J : le mode XY a quitté le MONITOR) (point Effective) ; R2-K : écran X-Y de la nouvelle PERFORMANCE (point joué et trace), vue non encore en service;● Effective (engine);état;
 Monitors.cpp;wtZ;T-12;A;PERFORMANCE › WAVETABLE, afficheur XY (R2-J : le mode XY a quitté le MONITOR) (barre Z);Z (Effective, engine);état;
 PerformanceView.cpp;effective;T-11;A;SYMBIOTIC CORE (repères Effective X/Y);"rendu statique provisoire ; repères Effective (engine)";état;Core STATIC PREVIEW (CD-04)
 PerformanceView.cpp;modulated;T-11;A;SYMBIOTIC CORE (présence des repères Effective);Effective (engine);état;
@@ -69,3 +69,5 @@ FlowReader.cpp;autonomyLatched;T-05;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (ét
 EngineeringView.cpp;autonomyAuthorized;T-05;A;ENGINEERING › Diagnostics (Authorization, Drone, armements ; R2-J : états autonomes venus de PERFORMANCE, INC-09);engine telemetry and registry (published states);état;lu seulement si la télémétrie est publiée, sinon registre du processeur
 EngineeringView.cpp;peakL;T-17;A;ENGINEERING › Diagnostics (Output : SIGNAL / SILENCE ; R2-J, INC-09);final output (peak of the last block);mesure;NO DATA sans bloc traité ; la lecture PEAK chiffrée reste dans la barre (CD-05)
 EngineeringView.cpp;peakR;T-17;A;ENGINEERING › Diagnostics (Output : SIGNAL / SILENCE ; R2-J, INC-09);final output (peak of the last block);mesure;idem
+PerfScreens.cpp;wtX;T-12;A;PERFORMANCE › WAVETABLE // PRISM, prisme (R2-K, vue non encore en service) : position jouée de la forme décomposée;played position (SRC de l'écran);état;REACTIVE seulement ; en OFF, le réglage de base
+PerfScreens.cpp;wtY;T-12;A;PERFORMANCE › WAVETABLE // PRISM, prisme (R2-K, vue non encore en service) : position jouée de la forme décomposée;played position (SRC de l'écran);état;REACTIVE seulement ; en OFF, le réglage de base
