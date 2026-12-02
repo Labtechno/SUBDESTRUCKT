@@ -108,14 +108,17 @@ void collectJ(juce::Component& c, std::vector<juce::Component*>& out) {
 struct PerfJ {
   RigJ rig;
   juce::Component* view = nullptr;
-  PerfProbe* probe = nullptr;
+  PerfProbe* probe = nullptr;  // vue de R2-J seulement
+  PerfParts* parts = nullptr;  // R2-K (K-7) : parties nommées, communes aux deux vues
   PerfJ() { bind(); }
-  bool ok() const { return rig.m != nullptr && view != nullptr && probe != nullptr; }
+  bool ok() const { return rig.m != nullptr && view != nullptr && parts != nullptr; }
+  bool probeOk() const { return ok() && probe != nullptr; }
   void bind() {
     if (rig.m == nullptr) return;
     rig.m->showSpace(0);
     view = rig.m->currentView();
     probe = dynamic_cast<PerfProbe*>(view);
+    parts = dynamic_cast<PerfParts*>(view);
   }
   void ticks(int n = 3) {
     for (int k = 0; k < n; ++k) rig.m->refreshNow();
@@ -130,7 +133,7 @@ struct PerfJ {
     ticks();
   }
   juce::Component* part(const char* name) const {
-    for (const auto& q : probe->perfParts())
+    for (const auto& q : parts->namedParts())
       if (std::string(q.name) == name) return q.comp;
     return nullptr;
   }
@@ -151,9 +154,9 @@ std::string szJ(juce::Point<int> s) { return std::to_string(s.x) + "x" + std::to
 
 // ================================================================ RJ-LAY-01, RJ-LAY-02, RJ-LAY-03, RJ-MON-01
 void testLayoutJ() {
-  static const char* ids[4] = {"RJ-LAY-01", "RJ-LAY-02", "RJ-LAY-03", "RJ-MON-01"};
+  static const char* ids[3] = {"RJ-LAY-01", "RJ-LAY-02", "RJ-LAY-03"};  // RJ-MON-01 : testMonitorJ (R2-K, K-7)
   PerfJ t;
-  if (!t.ok()) {
+  if (!t.probeOk()) {
     for (const char* id : ids) tk::result(id, false, "editeur ou vue PERFORMANCE indisponible");
     return;
   }
@@ -164,9 +167,7 @@ void testLayoutJ() {
   int states = 0, outputExtra = 0, overlap = 0, outside = 0, scroll = 0, platesSeen = 0;
   // ---- RJ-LAY-02
   int knobs = 0, notS = 0, fmText = 0;
-  // ---- RJ-MON-01
-  int monShown = 0, monForeign = 0, monModes = 0;
-  std::string first1, first2, firstM;
+  std::string first1, first2;
   const auto note = [](std::string& first, const std::string& s) {
     if (first.empty()) first = s;
   };
@@ -215,27 +216,6 @@ void testLayoutJ() {
     if (auto* fm = t.part("FM"))
       for (auto* ch : fm->getChildren())
         if (auto* lab = dynamic_cast<juce::Label*>(ch); lab != nullptr && lab->isVisible() && lab->getText().isNotEmpty()) ++fmText, note(first2, cfg + " texte : " + lab->getText().toStdString());
-    // RJ-MON-01
-    auto* mon = dynamic_cast<MonitorPanel*>(t.part("Monitor panel"));
-    if (mon != nullptr && mon->isShowing() && mon->selector().isShowing() && !mon->getBounds().isEmpty()) ++monShown;
-    else note(firstM, cfg + " MONITOR absent");
-    if (mon != nullptr) {
-      std::vector<juce::Component*> inside;
-      collectJ(*mon, inside);
-      for (auto* c : inside)
-        if (dynamic_cast<XYView*>(c) != nullptr || dynamic_cast<NetworkView*>(c) != nullptr) ++monForeign, note(firstM, cfg + " vue XY ou reseau dans le MONITOR");
-      // les deux modes s'affichent : SCOPE (indice 0), SPECTRE (indice 1)
-      int shown = 0;
-      for (int k = 0; k < ModeSelector::kModes; ++k) {
-        mon->selector().setIndex(k);
-        if (mon->selector().onChange) mon->selector().onChange(k);
-        t.ticks(1);
-        shown += mon->selector().index() == k && !mon->selector().segmentBox(k).isEmpty() ? 1 : 0;
-      }
-      mon->selector().setIndex(0);
-      if (mon->selector().onChange) mon->selector().onChange(0);
-      monModes += shown == 2 ? 1 : 0;
-    }
   }
   {
     const bool ok = states == 0 && outputExtra == 0 && overlap == 0 && outside == 0 && scroll == 0 && platesSeen == 4 * 7;
@@ -250,12 +230,6 @@ void testLayoutJ() {
     TK_CHECK(ok);
     tk::result("RJ-LAY-02", ok, "WT X, WT Y, WT Z, FM INDEX, FM FDBK aux quatre tailles : %d commandes, hors NEXUS S %d ; texte sous FM INDEX avec une route %d%s%s", knobs, notS, fmText,
                first2.empty() ? "" : " ; premier : ", first2.c_str());
-  }
-  {
-    const bool ok = monShown == 4 && monForeign == 0 && monModes == 4 && ModeSelector::kModes == 2;
-    TK_CHECK(ok);
-    tk::result("RJ-MON-01", ok, "MONITOR : %d modes (SCOPE, SPECTRE) ; present %d / 4 tailles ; les deux modes s'affichent %d / 4 ; vue XY ou reseau dans le MONITOR %d%s%s",
-               ModeSelector::kModes, monShown, monModes, monForeign, firstM.empty() ? "" : " ; premier : ", firstM.c_str());
   }
   // ---- RJ-LAY-03 : zone du réseau, étiquettes
   {
@@ -293,6 +267,51 @@ void testLayoutJ() {
     TK_CHECK(ok);
     tk::result("RJ-LAY-03", ok, "reseau FM de PERFORMANCE a 1440 x 900 : zone %d x %d px (au moins 380 x 300) ; patch initial et dix topologies d'usine a 1180 x 760, 1440 x 900 et 1920 x 1200 : %d cas, %d liaisons, sans etiquette %d%s%s",
                zoneW, zoneH, cases, links, unl, firstN.empty() ? "" : " ; premier : ", firstN.c_str());
+  }
+}
+
+// ================================================================ RJ-MON-01 (séparé du test de disposition de R2-J au lot R2-K, K-7 : le MONITOR
+// existe dans les deux vues ; la mesure lit les parties nommées communes)
+void testMonitorJ() {
+  PerfJ t;
+  if (!t.ok()) {
+    tk::result("RJ-MON-01", false, "editeur ou vue PERFORMANCE indisponible");
+    return;
+  }
+  int monShown = 0, monForeign = 0, monModes = 0;
+  std::string firstM;
+  const auto note = [](std::string& first, const std::string& s) {
+    if (first.empty()) first = s;
+  };
+  for (const auto sz : kSizesJ) {
+    t.configure(sz.x, sz.y);
+    const std::string cfg = szJ(sz);
+    auto* mon = dynamic_cast<MonitorPanel*>(t.part("Monitor panel"));
+    if (mon != nullptr && mon->isShowing() && mon->selector().isShowing() && !mon->getBounds().isEmpty()) ++monShown;
+    else note(firstM, cfg + " MONITOR absent");
+    if (mon != nullptr) {
+      std::vector<juce::Component*> inside;
+      collectJ(*mon, inside);
+      for (auto* c : inside)
+        if (dynamic_cast<XYView*>(c) != nullptr || dynamic_cast<NetworkView*>(c) != nullptr) ++monForeign, note(firstM, cfg + " vue XY ou reseau dans le MONITOR");
+      // les deux modes s'affichent : SCOPE (indice 0), SPECTRE (indice 1)
+      int shown = 0;
+      for (int k = 0; k < ModeSelector::kModes; ++k) {
+        mon->selector().setIndex(k);
+        if (mon->selector().onChange) mon->selector().onChange(k);
+        t.ticks(1);
+        shown += mon->selector().index() == k && !mon->selector().segmentBox(k).isEmpty() ? 1 : 0;
+      }
+      mon->selector().setIndex(0);
+      if (mon->selector().onChange) mon->selector().onChange(0);
+      monModes += shown == 2 ? 1 : 0;
+    }
+  }
+  {
+    const bool ok = monShown == 4 && monForeign == 0 && monModes == 4 && ModeSelector::kModes == 2;
+    TK_CHECK(ok);
+    tk::result("RJ-MON-01", ok, "MONITOR : %d modes (SCOPE, SPECTRE) ; present %d / 4 tailles ; les deux modes s'affichent %d / 4 ; vue XY ou reseau dans le MONITOR %d%s%s",
+               ModeSelector::kModes, monShown, monModes, monForeign, firstM.empty() ? "" : " ; premier : ", firstM.c_str());
   }
 }
 
@@ -432,7 +451,7 @@ void testMacroJ() {
   t.configure(1440, 900);
   const auto nameLabels = [&] {
     std::vector<juce::Label*> v;
-    for (const auto& q : t.probe->perfParts())
+    for (const auto& q : t.parts->namedParts())
       if (std::string(q.name) == "macro name") v.push_back(dynamic_cast<juce::Label*>(q.comp));
     return v;
   };
@@ -564,6 +583,7 @@ void testStateJ() {
 void testR2JPerformance() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-J : nouvelle PERFORMANCE]\n");
   testLayoutJ();
+  testMonitorJ();
   testXyJ();
   testMacroJ();
   testStateJ();

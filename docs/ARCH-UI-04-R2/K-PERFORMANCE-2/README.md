@@ -647,6 +647,11 @@ cinq alternances, essai en main dans Reason par le propriétaire.
 - 14 h 32 : banc R2-C séparé en « éditeur présent » et « sonde de l'ancienne vue présente ». Avec la nouvelle vue en service
   (expérience locale), BAR-01, BAR-R1, BAR-AUTO, WS-P13, WS-P15, EC-25 et MOUNT-REL passent sans autre changement :
   7 critères conservés tels quels. Vue de R2-J toujours en service : barrière PASS.
+- 14 h 44 : sonde commune des parties nommées (`PerfParts`, `ui/Views.h`) implémentée par les deux vues ; la nouvelle vue ne
+  nomme que des composants qui existent. Banc R2-J branché dessus ; RJ-MON-01 séparé du test de disposition de R2-J (il
+  en partageait la boucle). Avec la nouvelle vue en service (expérience locale) : **RJ-MON-01 et RJ-MAC-01 PASS**,
+  RJ-STATE-01 PASS ; RJ-LAY-01 à 03 et RJ-XY-01 jugent l'ancienne disposition (retrait prévu). Vue de R2-J toujours en
+  service : barrière PASS. Reste : 57 critères à migrer ou retirer (sur 60).
 
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 

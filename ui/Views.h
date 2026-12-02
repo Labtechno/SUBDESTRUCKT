@@ -90,6 +90,17 @@ struct CriticalMark {
   bool zoomed = true;  // vrai : dans la vue (corps écran = corps x zoom) ; faux : dans la barre (non zoomée)
 };
 
+// Parties nommées d'une vue PERFORMANCE (tests et captures) : sonde commune à la vue de R2-J et à la nouvelle vue de R2-K.
+// Une vue ne nomme que des composants qui existent ; une partie absente n'est pas listée.
+struct PerfPart {
+  const char* name;
+  juce::Component* comp;
+};
+struct PerfParts {
+  virtual ~PerfParts() = default;
+  virtual std::vector<PerfPart> namedParts() = 0;
+};
+
 struct PerfProbe {
   struct Part {
     const char* name;      // nom de la plaque ou de la cellule (ceux de PT-01)

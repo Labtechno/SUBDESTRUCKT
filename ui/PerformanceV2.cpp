@@ -144,7 +144,7 @@ struct Item {
   const char* caption;  // nullptr : libellé de la nomenclature (NEXUS Micro), sinon libellé posé
 };
 
-class PerformanceView2 : public SpaceView {
+class PerformanceView2 : public SpaceView, public PerfParts {
  public:
   explicit PerformanceView2(UiContext& c)
       : SpaceView(c),
@@ -416,6 +416,25 @@ class PerformanceView2 : public SpaceView {
     for (auto* c : controls())
       if (auto* cc = dynamic_cast<ContinuousControl*>(c); cc != nullptr && cc->boundId() == id) return cc;
     return nullptr;
+  }
+  // R2-K (K-7) : parties nommées, mêmes noms que la vue de R2-J pour ce qui existe encore
+  std::vector<PerfPart> namedParts() override {
+    std::vector<PerfPart> v = {{"WT", &wtPlate_},          {"FM", &fmPlate_},          {"Core", &corePlate_},       {"Monitor", &monitorPlate_},
+                               {"Macros", &macroPlate_},   {"Balance", &balPlate_},    {"Output", &outPlate_},      {"Monitor panel", &monitor_},
+                               {"FM display", &net_},      {"WT display", &xy_},       {"Prism", &prismPlate_},     {"FM wave", &wavePlate_},
+                               {"LFO", &lfoPlate_},        {"Operators", &opPlate_},   {"Amp", &ampPlate_},         {"Global filter", &gfPlate_},
+                               {"Movement", &movePlate_},  {"Prism display", &prism_}, {"FM wave display", &wave_}, {"Cross figure", &figure_}};
+    static const char* kMacro[4] = {"M1", "M2", "M3", "M4"};
+    for (int k = 0; k < 4 && k < static_cast<int>(macro_.size()); ++k) v.push_back({kMacro[k], macro_[static_cast<size_t>(k)].get()});
+    for (auto& n : names_) v.push_back({"macro name", &n});
+    if (!bal_.empty()) v.push_back({"BALANCE", bal_.front().get()});
+    if (!out_.empty()) v.push_back({"OUT GAIN", out_.front().get()});
+    if (auto* c = control(ParamId::WtX)) v.push_back({"WT X", c});
+    if (auto* c = control(ParamId::WtY)) v.push_back({"WT Y", c});
+    if (auto* c = control(ParamId::WtZ)) v.push_back({"WT Z", c});
+    if (fmIndex_) v.push_back({"FM INDEX", fmIndex_.get()});
+    if (fmFb_) v.push_back({"FM FDBK", fmFb_.get()});
+    return v;
   }
   // sonde des tests et des captures du lot
   std::vector<juce::Component*> controls() {

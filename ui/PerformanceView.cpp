@@ -277,8 +277,13 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
 };
 
 // ================================================================ PERFORMANCE
-class PerformanceView : public SpaceView, public PerfProbe {
+class PerformanceView : public SpaceView, public PerfProbe, public PerfParts {
  public:
+  std::vector<PerfPart> namedParts() override {  // R2-K : sonde commune (mêmes noms que perfParts)
+    std::vector<PerfPart> v;
+    for (const auto& q : perfParts()) v.push_back({q.name, q.comp});
+    return v;
+  }
   explicit PerformanceView(UiContext& c)
       : SpaceView(c),
         wtPlate_("WAVETABLE  //  X Y Z", tok::wt),
