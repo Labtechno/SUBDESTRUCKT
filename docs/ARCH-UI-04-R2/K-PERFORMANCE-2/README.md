@@ -2,7 +2,8 @@
 
 Ouvert le 2026-12-02 vers 10 h 22 sur la case cochée par le propriétaire (« Ouvrir le lot (Recommandé) »), suivie de sa
 demande « je veux une maquette ». Code de départ : `b9d0f8e` (lot R2-J, recetté sous macOS, essai en main non fait).
-**Lot ouvert. Aucun code écrit. La disposition n'est pas encore validée.**
+**Lot ouvert. Disposition validée le 2026-12-02 à 10 h 52 sur la maquette n° 8 (« Oui, on code ça »). Réalisation par
+étapes, ci-dessous.**
 
 Le lot R2-J reste ouvert : son essai en main est reporté par le propriétaire (« Je continue mes modifs »).
 
@@ -42,7 +43,7 @@ Aucun code n'étant écrit, l'ordre « mesure avant le code » reste tenu.
 | 2026-12-02 | [n° 6](maquettes/maquette-6-1440x900.png) : proposition pour les 9 emplacements : mouvement (`rnd.hold.rate`, `rnd.smooth.rate`, `chaos.rate`), distorsion globale 1 (`dst.gl1.type/mix/out`), côté FM `fm.fb_mode` et enveloppe du FM (à vérifier) | « dans wavetable position tone et fm network tone, il y a de l'espace en dessous des potards » |
 | 2026-12-02 | [n° 7](maquettes/maquette-7-1440x900.png) : troisième rangée dans ces deux plaques (18 px pris aux écrans du haut : 194 → 176 px) : `wt.char` et distorsion WT 1 ; distorsion FM 1 ; **enveloppe du FM retirée** après vérification (source de modulation : sans effet tant qu'aucun lien ne l'utilise) ; 3 emplacements libres côté FM ; 72 réglages | « la couleur des potards mérite d'être plus vive » |
 | 2026-12-02 | Quatre niveaux de couleur montrés en croquis (actuel, arc de valeur, arc et index colorés, bouton teinté). Dit : nouvel arbitrage du Design System R1 gelé, références visuelles du laboratoire à refaire | **« B · Arc de valeur »** : seul l'arc de valeur devient épais et prend la couleur de la zone |
-| 2026-12-02, vers 10 h 50 | [n° 8](maquettes/maquette-8-1440x900.png) : boutons au niveau B | en attente |
+| 2026-12-02, vers 10 h 50 | [n° 8](maquettes/maquette-8-1440x900.png) : boutons au niveau B | **« Oui, on code ça »** (10 h 52) : **disposition validée** |
 
 Choix faits par moi dans la maquette n° 2 et signalés au propriétaire, **non confirmés** : accord fin de chaque opérateur
 ajouté à côté du rapport ; bouton CHAR (`fm.char_master`) dans la plaque du réseau ; forme de LFO en sélecteur (paramètre
@@ -61,6 +62,57 @@ fois).
   aucune ouverture de `plugin/` ni de `source/`.
 - Le moteur ne publie pas le signal FM seul : un nuage FM mesuré demanderait la mission moteur.
 
-## Critères
+## Composition validée (maquette n° 8, fenêtre 1440 × 900)
 
-À enregistrer **avant toute mesure**, une fois la disposition validée par le propriétaire.
+| Zone | Contenu |
+|---|---|
+| Gauche, haut | WAVETABLE // PRISM : écran du prisme (464 × 176 px) |
+| Gauche, milieu | WAVETABLE // POSITION · TONE : écran X-Y (172 px de large) et 12 commandes : X, Y, WT Z, LEVEL ; COARSE, FINE, CUTOFF, RES ; WT CHAR, DST TYPE, DST MIX, DST GAIN (distorsion WT 1) |
+| Gauche, bas | LFO 1 à 4 : RATE, SHAPE, PHASE pour chacun (12 commandes) |
+| Centre, haut | SYMBIOTIC CORE : figure croisée (écran carré de 308 px, glissable) et WT→FM, FM→WT, CROSS LVL |
+| Centre | MONITOR (141 px de haut), puis les trois types de filtre (WT, FM, global), puis MOVEMENT (S&H RATE, SMOOTH, CHAOS) et GLOBAL DISTORTION 1 (TYPE, MIX, GAIN) |
+| Droite, haut | FM // WAVE : écran de l'onde FM (464 × 176 px) |
+| Droite, milieu | FM // NETWORK · TONE : réseau (172 px de large) et 9 commandes : FM INDEX, FM FDBK, CUTOFF, RES ; FM CHAR, FB RESET ; DST TYPE, DST MIX, DST GAIN (distorsion FM 1) ; 3 emplacements laissés libres |
+| Droite, bas | FM // OPERATORS 1 à 4 : RATIO, FINE, LVL pour chacun (12 commandes) |
+| Bandeau | AMP ENVELOPE (DELAY, ATTACK, HOLD, DECAY, SUSTAIN, RELEASE, CURVE), GLOBAL FILTER (CUTOFF, RES), MACROS (4), BALANCE, OUTPUT |
+
+72 commandes, toutes sur des paramètres existants. Boutons NEXUS Micro, arc de valeur épais dans la couleur de la zone.
+
+## Étapes de réalisation
+
+Chaque étape se termine par des captures du rendu réel montrées au propriétaire. Aucune étape n'est « finie » sans la
+recette automatique ; le lot ne se clôt qu'après la recette macOS et l'essai en main.
+
+| Étape | Contenu |
+|---|---|
+| K-1 | Mesure ciblée du coût de dessin : afficheurs actuels de PERFORMANCE et tracés du type des futurs écrans (avant tout code de production) |
+| K-2 | Ossature : nouvelle disposition, boutons Micro à arc coloré, les 72 commandes liées, sélecteurs de type de filtre ; écrans actuels gardés à leur nouvelle place en attendant |
+| K-3 | Écran X-Y (réticule, point, trace rémanente, grille de la banque) |
+| K-4 | Prisme |
+| K-5 | Écran de l'onde FM (repère, nuage, pivot, tambour) ; décision du propriétaire sur la source du nuage |
+| K-6 | Figure croisée glissable |
+| K-7 | Petites fenêtres, migration des tests existants, recette macOS, essai en main |
+
+## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
+
+Généraux : **RK-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` identique à `04b5123`, registre des 703
+StableID intact) ; **RK-G02** barrière (aucun critère retiré sans clause de remplacement déclarée ; `known_failures` non
+modifié) ; **RK-G03** contrôle clang sans erreur ; **RK-G04** campagne GC-01 à cinq alternances : aucun dépassement
+reproductible nouveau par rapport au run 102 ; **RK-G05** essai en main du propriétaire.
+
+| ID | Critère | Preuve |
+|---|---|---|
+| RK-LAY-01 | À 1440 × 900 et 1920 × 1200, Inspector fermé : les plaques de la composition validée sont toutes visibles, sans chevauchement, dans la vue, sans défilement ; les 72 commandes de la table ci-dessus sont visibles ; aucun emplacement vide n'est dessiné | AUTO, éditeur réel |
+| RK-LAY-02 | Toute commande rotative de PERFORMANCE est un NEXUS Micro d'au moins 64 × 74 px ; aucun libellé ni titre de plaque n'est coupé à 1440 × 900 et au-delà | AUTO |
+| RK-LAY-03 | À 960 × 640 et 1180 × 760 : toute commande reste atteignable (repli ou défilement admis), sans chevauchement ; la règle retenue est écrite dans le compte rendu avant sa mesure | AUTO |
+| RK-CTL-01 | Chaque commande pilote le paramètre existant de la table (même valeur, un geste hôte par réglage, même Undo qu'ailleurs) ; noms hôtes et StableID inchangés | AUTO |
+| RK-KNOB-01 | Arc de valeur : couleur de la zone, au moins 3 px d'épaisseur à 100 %, longueur proportionnelle à la valeur de base ; corps, bord et index inchangés ; le repère Effective reste distinct de la base | AUTO (mesure sur le rendu) et planche du laboratoire |
+| RK-FLT-01 | Les trois sélecteurs pilotent `flt.wt.type`, `flt.fm.type`, `flt.gl.type` avec le même nombre d'options et les mêmes noms qu'en SOUND DESIGN, sans nom coupé ; les boutons CUTOFF et RES suivent la même règle de disponibilité qu'en SOUND DESIGN | AUTO |
+| RK-XY-01 | Écran X-Y : le réticule se glisse (clauses de RJ-XY-01 reprises : un geste hôte par paramètre, Maj fin, double-clic, aucun geste laissé ouvert) ; le point est la position Effective publiée ; la trace ne contient que des positions réellement lues ; la grille a nx + 1 et ny + 1 lignes pour une banque nx × ny ; aucun repeint quand rien ne bouge ; trace arrêtée en REACTIVE OFF | AUTO |
+| RK-PRISM-01 | Prisme : sur une forme exacte de la banque, l'amplitude affichée des harmoniques 1 à N est celle de `specMag` à 1 % près, et la somme vue de face reproduit la forme stockée ; la rotation se fait à la souris sans aucun geste de paramètre ; double-clic : retour de face ; repeint seulement si la banque, la position ou l'angle change | AUTO |
+| RK-FM-01 | Écran de l'onde FM : repère net et nuage ; la mention « calculé » (ou « mesuré ») correspond à la source réelle ; pivot à la souris sans geste de paramètre ; tambour : une trace met 2 s (± 10 %) pour s'effacer, mesuré avec une horloge injectée ; tambour arrêté en REACTIVE OFF | AUTO |
+| RK-CORE-01 | Figure croisée : glisser à l'horizontale règle `cross.fwd`, à la verticale `cross.rev`, un geste hôte chacun ; les trois boutons pilotent `cross.fwd`, `cross.rev`, `cross.master` ; la courbe « sans échange » est tracée ; la mention « calculé » est affichée ; plus aucun anneau décoratif | AUTO |
+| RK-COST-01 | Aucun des nouveaux écrans ne repeint périodiquement quand le son et les réglages sont immobiles (hors tambour, qui tourne en REACTIVE) ; le coût de chaque écran est mesuré et publié dans le compte rendu | AUTO et mesure |
+
+Clauses d'anciens critères remplacées par les décisions du propriétaire (CORE-01 à CORE-10, PT-01, LAY-GEOM, RJ-LAY-*,
+occurrences de nomenclature, etc.) : listées dans le compte rendu du lot à mesure de l'adaptation des tests.
