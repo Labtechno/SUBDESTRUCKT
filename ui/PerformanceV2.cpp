@@ -6,6 +6,8 @@
 // existants, trois sélecteurs de type de filtre. Les écrans du prisme, de l'onde FM et de la figure croisée sont des
 // emplacements annoncés comme tels (étapes K-4 à K-6) ; l'écran X-Y est pour l'instant l'afficheur XY pilotable de R2-J
 // (étape K-3). Aucun paramètre nouveau, aucun accès au moteur.
+#include <algorithm>
+
 #include "Monitors.h"
 #include "Views.h"
 #include "ui/r2/Labels.h"
@@ -285,6 +287,27 @@ class PerformanceView2 : public SpaceView {
       fdbkGhost_.setVisible(fmFb_ == nullptr);
       resized();
     }
+    // RK-FLT-01 : CUTOFF, RES et les réglages de distorsion suivent la règle de disponibilité de SOUND DESIGN (un réglage
+    // que le type choisi n'utilise pas est marqué inactif, avec la raison ; il n'est jamais masqué ici)
+    {
+      using P = ParamId;
+      const struct {
+        P type;
+        bool filter;
+        P params[2];
+      } rules[6] = {{P::FltWtType, true, {P::FltWtCutoff, P::FltWtRes}},   {P::FltFmType, true, {P::FltFmCutoff, P::FltFmRes}},
+                    {P::FltGlType, true, {P::FltGlCutoff, P::FltGlRes}},   {P::DstWt1Type, false, {P::DstWt1Mix, P::DstWt1Out}},
+                    {P::DstFm1Type, false, {P::DstFm1Mix, P::DstFm1Out}}, {P::DstGl1Type, false, {P::DstGl1Mix, P::DstGl1Out}}};
+      for (const auto& r : rules) {
+        const int t = pv.choice(r.type);
+        const auto used = r.filter ? filterParamsFor(r.type, t) : destructionParamsFor(r.type, t);
+        for (P id : r.params)
+          if (auto* cc = control(id)) {
+            const bool on = std::find(used.begin(), used.end(), id) != used.end();
+            cc->setInactive(!on, on ? juce::String() : juce::String::fromUTF8(t == 0 ? "type is OFF" : "not used by this type"));
+          }
+      }
+    }
     const auto names = ctx_.proc.macroNames();
     for (int k = 0; k < 4 && k < static_cast<int>(macro_.size()); ++k) {
       const juce::String nm(names[static_cast<size_t>(k)]);
@@ -394,6 +417,11 @@ class PerformanceView2 : public SpaceView {
     }
   }
 
+  ContinuousControl* control(ParamId id) {
+    for (auto* c : controls())
+      if (auto* cc = dynamic_cast<ContinuousControl*>(c); cc != nullptr && cc->boundId() == id) return cc;
+    return nullptr;
+  }
   // sonde des tests et des captures du lot
   std::vector<juce::Component*> controls() {
     std::vector<juce::Component*> v;

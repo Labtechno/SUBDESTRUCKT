@@ -154,9 +154,13 @@ inchangés) ; les critères RK-* restent à mesurer.
 - Arc de valeur vif : option du peintre NEXUS, désactivée par défaut ; le rendu R1 du reste du plugin et du laboratoire
   ne change pas.
 
+Ajout du 2026-12-02, 11 h 24 : les réglages qu'un type de filtre ou de distorsion n'utilise pas sont marqués inactifs
+(hachures et mention INACTIVE du Design System, raison en infobulle), d'après les règles de SOUND DESIGN
+(`filterParamsFor`, `destructionParamsFor`). Constat : avec le préréglage Init, où tous les types sont sur OFF, 12 des 72
+commandes sont inactives ; en cellule Micro, la mention INACTIVE est serrée contre le libellé. À montrer au propriétaire.
+
 Reste pour finir K-2 : libellés validés (nomenclature) des nouvelles occurrences, accessibilité au clavier de l'ensemble,
-grisage de CUTOFF et RES quand le type de filtre est sur OFF (règle de SOUND DESIGN, RK-FLT-01), renommage des macros à
-vérifier, puis les tests RK-LAY-01, RK-LAY-02, RK-CTL-01, RK-KNOB-01, RK-FLT-01.
+renommage des macros à vérifier, puis les tests RK-LAY-01, RK-LAY-02, RK-CTL-01, RK-KNOB-01, RK-FLT-01.
 
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
