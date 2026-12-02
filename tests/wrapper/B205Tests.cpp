@@ -356,6 +356,26 @@ T* firstVisible(MainEditor& m, std::function<bool(T&)> ok = {}) {
 
 juce::KeyPress key(int code, int mods = 0) { return juce::KeyPress(code, juce::ModifierKeys(mods), 0); }
 
+// R2-K (K-7) : la famille PLASMA n'existait que dans la PERFORMANCE de R2-J ; elle est jugée tant qu'une occurrence existe
+// dans un contexte du produit, sinon déclarée absente. Le sélecteur compact (famille MICRO CHOICE, nouvelle PERFORMANCE)
+// est jugé comme les autres familles focalisables.
+bool isPlasma(ContinuousControl& c) { return c.form() != Form::Rotary; }
+bool isMicroChoice(juce::Component& c) {
+  auto* b = dynamic_cast<BoundControl*>(&c);
+  return b != nullptr && std::string(b->labelFamily()) == "MICRO CHOICE";
+}
+template <class T>
+T* firstAnywhere(MainEditor& m, std::function<bool(T&)> ok) {  // le contexte trouvé reste affiché
+  for (int s = 0; s < 3; ++s)
+    for (int t = 0; t < m.numTabs(s); ++t)
+      for (int k = 0; k < m.numSubContexts(s, t); ++k) {
+        m.showSubContext(s, t, k);
+        m.refreshLayout();
+        if (auto* x = firstVisible<T>(m, ok)) return x;
+      }
+  return nullptr;
+}
+
 // première liste SYNAPTIC visible d'au moins n options, en parcourant les contextes ; le contexte trouvé reste affiché
 SynapticTrack* findTrack(MainEditor& m, int n) {
   for (int s = 0; s < 3; ++s)
@@ -459,7 +479,7 @@ void testB205Accessibility() {
               for (auto* c : all) {
                 if (!m.isVisibleInEditor(c)) continue;
                 const bool fam = dynamic_cast<ContinuousControl*>(c) || dynamic_cast<SynapticTrack*>(c) || dynamic_cast<NeuralCell*>(c) ||
-                                 dynamic_cast<ActionCell*>(c) || dynamic_cast<TabStrip*>(c) || dynamic_cast<ModeSelector*>(c);
+                                 dynamic_cast<ActionCell*>(c) || dynamic_cast<TabStrip*>(c) || dynamic_cast<ModeSelector*>(c) || isMicroChoice(*c);
                 if (!fam) continue;
                 ++seenOcc;
                 if (!c->isEnabled()) {
@@ -500,7 +520,28 @@ void testB205Accessibility() {
       expect(fam, std::abs(c->shownBase() - s.defaultValue) < 1e-3f * (s.maxValue - s.minValue) + 1e-6f, "Suppr");
     };
     continuousKeys("NEXUS", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() == Form::Rotary; }));
-    continuousKeys("PLASMA", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() != Form::Rotary; }));
+    auto* plasma = firstAnywhere<ContinuousControl>(m, isPlasma);
+    const bool plasmaInProduct = plasma != nullptr;
+    if (plasmaInProduct) continuousKeys("PLASMA", plasma);
+    m.showSpace(0);
+    m.refreshLayout();
+    juce::Component* micro = firstAnywhere<juce::Component>(m, isMicroChoice);
+    if (micro == nullptr) {
+      if (!plasmaInProduct) expect("MICRO CHOICE", false, "introuvable");  // l'une des deux familles existe dans le produit
+    } else {
+      auto* b = dynamic_cast<BoundControl*>(micro);
+      const int n = static_cast<int>(b->optionsShown().size());
+      micro->keyPressed(key(juce::KeyPress::homeKey));
+      expect("MICRO CHOICE", b->shownBase() == 0.0f, "Debut");
+      micro->keyPressed(key(juce::KeyPress::rightKey));
+      expect("MICRO CHOICE", b->shownBase() == 1.0f, "fleche droite");
+      micro->keyPressed(key(juce::KeyPress::endKey));
+      expect("MICRO CHOICE", b->shownBase() == static_cast<float>(n - 1), "Fin");
+      micro->keyPressed(key(juce::KeyPress::deleteKey));
+      expect("MICRO CHOICE", std::abs(b->shownBase() - paramSpec(b->boundId()).defaultValue) < 0.5f, "Suppr");
+    }
+    m.showSpace(0);
+    m.refreshLayout();
     {
       auto* t = findTrack(m, 3);
       if (t == nullptr) expect("SYNAPTIC", false, "introuvable");
@@ -573,7 +614,7 @@ void testB205Accessibility() {
     }
     int okN = 0, badN = 0;
     juce::String fams;
-    for (const auto* f : {"NEXUS", "PLASMA", "SYNAPTIC", "NEURAL CELL", "ActionCell", "PANIC", "Onglets", "Moniteur"}) {
+    for (const auto* f : {"NEXUS", "PLASMA", "MICRO CHOICE", "SYNAPTIC", "NEURAL CELL", "ActionCell", "PANIC", "Onglets", "Moniteur"}) {
       okN += famOk[f];
       badN += famBad[f];
       fams << f << " " << famOk[f] << "/" << famOk[f] + famBad[f] << " ; ";
@@ -601,11 +642,15 @@ void testB205Accessibility() {
         }
         return juce::PopupMenu::dismissAllActiveMenus();
       };
+      m.showSpace(0);
+      m.refreshLayout();
       std::vector<std::pair<std::string, juce::Component*>> targets{
           {"NEXUS", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() == Form::Rotary; })},
-          {"PLASMA", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() != Form::Rotary; })},
+          {plasmaInProduct ? "PLASMA" : "MICRO CHOICE", nullptr},
           {"SYNAPTIC", nullptr}};
       for (auto& [name, c] : targets) {
+        if (name == "PLASMA") c = firstAnywhere<ContinuousControl>(m, isPlasma);
+        if (name == "MICRO CHOICE") c = firstAnywhere<juce::Component>(m, isMicroChoice);
         if (name == "SYNAPTIC") c = findTrack(m, 2);
         ++cases;
         const bool kb = c != nullptr && menuBy(*c, true), mouse = c != nullptr && menuBy(*c, false);
@@ -616,8 +661,8 @@ void testB205Accessibility() {
       }
       const bool okM = bad == 0 && cases == 3;
       TK_CHECK(okM);
-      tk::result("AX-MENU", okM, "menu contextuel par Maj + F10 et par clic droit (meme fonction) : %d familles, ecarts %d%s%s", cases, bad,
-                 firstM.empty() ? "" : " premier ", firstM.c_str());
+      tk::result("AX-MENU", okM, "menu contextuel par Maj + F10 et par clic droit (meme fonction) : %d familles (NEXUS, %s, SYNAPTIC), ecarts %d%s%s", cases,
+                 plasmaInProduct ? "PLASMA" : "MICRO CHOICE ; PLASMA absent du produit", bad, firstM.empty() ? "" : " premier ", firstM.c_str());
     }
   }
   // ---- NX-08 : focus visible, par famille, zooms 100 et 150 %
@@ -637,8 +682,10 @@ void testB205Accessibility() {
         juce::Component* c;
         int space;
       };
+      juce::Component* plasmaC = firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() != Form::Rotary; });
+      juce::Component* microC = firstVisible<juce::Component>(m, isMicroChoice);
       std::vector<F> fam{{"NEXUS", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() == Form::Rotary; }), 0},
-                         {"PLASMA", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() != Form::Rotary; }), 0},
+                         {plasmaC != nullptr || microC == nullptr ? "PLASMA" : "MICRO CHOICE", plasmaC != nullptr || microC == nullptr ? plasmaC : microC, 0},
                          {"ActionCell", firstVisible<ActionCell>(m, [&m](ActionCell& a) { return &a != &m.panicButton(); }), 0},
                          {"PANIC", &m.panicButton(), 0},
                          {"Onglets", firstVisible<TabStrip>(m), 0},

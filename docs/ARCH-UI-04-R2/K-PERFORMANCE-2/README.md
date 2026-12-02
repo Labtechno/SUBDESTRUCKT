@@ -700,6 +700,13 @@ cinq alternances, essai en main dans Reason par le propriétaire.
   moins 300 px » ne s'appliquent plus à la nouvelle vue ; ses autres clauses sont gardées. **RI-INSP-02** (R2-I : « à 960 ×
   640, PERFORMANCE tient sans défilement ») est remplacé par RK-LAY-03 (tout atteignable en faisant défiler) ; la taille
   d'ouverture du plugin reste 1440 × 900, sans défilement.
+- 15 h 49 : **sélecteur compact accessible** (produit) : mêmes touches que SYNAPTIC TRACK (flèches, Début, Fin, Suppr =
+  défaut, Entrée ou Espace = liste), liste par Maj + F10 comme au clic droit, focus pris au clic, rôle d'accessibilité
+  « liste déroulante » avec l'option affichée pour valeur. AX-03, AX-MENU et NX-08 jugent maintenant la famille MICRO
+  CHOICE ; la famille PLASMA est jugée tant qu'une occurrence existe dans le produit (elle n'existait que dans la
+  PERFORMANCE de R2-J) et déclarée absente sinon. Avec la nouvelle vue en service : **AX-03, AX-MENU, NX-08 PASS**
+  (MICRO CHOICE 4 / 4 touches, focus visible à 100 et 150 %). Reste : PLAS-Z, EC19-FIX, PLAS-G (PLASMA absent du produit :
+  retrait), nomenclature et couverture, anciennes dispositions.
 
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 

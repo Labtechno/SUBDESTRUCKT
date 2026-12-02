@@ -79,7 +79,8 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
     g.setColour(tok::textDim);
     g.fillPath(tri);
   }
-  void mouseDown(const juce::MouseEvent&) override {
+  // liste des options : clic (gauche ou droit), Entrée, Espace, Maj + F10 (même fonction, AX-MENU)
+  void openList() {
     if (ctx_.select) ctx_.select(id_);
     juce::PopupMenu m;
     for (int k = 0; k < options_.size(); ++k) m.addItem(k + 1, options_[k], true, k == index());
@@ -88,11 +89,37 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
       if (self != nullptr && r > 0) self->link_.complete(static_cast<float>(r - 1));
     });
   }
+  void mouseDown(const juce::MouseEvent&) override {
+    grabKeyboardFocus();
+    openList();
+  }
+  // clavier : mêmes touches que SYNAPTIC TRACK (AX-03)
   bool keyPressed(const juce::KeyPress& k) override {
-    const int n = options_.size();
-    if (k == juce::KeyPress::upKey || k == juce::KeyPress::leftKey) return link_.complete(static_cast<float>(std::max(0, index() - 1))), true;
-    if (k == juce::KeyPress::downKey || k == juce::KeyPress::rightKey) return link_.complete(static_cast<float>(std::min(n - 1, index() + 1))), true;
+    const int n = options_.size(), code = k.getKeyCode();
+    if (code == juce::KeyPress::upKey || code == juce::KeyPress::leftKey) return link_.complete(static_cast<float>(std::max(0, index() - 1))), true;
+    if (code == juce::KeyPress::downKey || code == juce::KeyPress::rightKey) return link_.complete(static_cast<float>(std::min(n - 1, index() + 1))), true;
+    if (code == juce::KeyPress::homeKey) return link_.complete(0.0f), true;
+    if (code == juce::KeyPress::endKey) return link_.complete(static_cast<float>(n - 1)), true;
+    if (code == juce::KeyPress::returnKey || code == juce::KeyPress::spaceKey) return openList(), true;
+    if (code == juce::KeyPress::F10Key && k.getModifiers().isShiftDown()) return openList(), true;
+    if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) return link_.complete(paramSpec(id_).defaultValue), true;
     return false;
+  }
+  // accessibilité : liste déroulante, valeur = option affichée (modifiable par son nom)
+  std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override {
+    struct Value : juce::AccessibilityTextValueInterface {
+      explicit Value(MicroChoice& c) : c_(c) {}
+      bool isReadOnly() const override { return false; }
+      juce::String getCurrentValueAsString() const override { return c_.options_[c_.index()]; }
+      void setValueAsString(const juce::String& v) override {
+        const int k = c_.options_.indexOf(v, true);
+        if (k >= 0) c_.link_.complete(static_cast<float>(k));
+      }
+      MicroChoice& c_;
+    };
+    return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::comboBox, juce::AccessibilityActions().addAction(
+                                                                                                        juce::AccessibilityActionType::press, [this] { openList(); }),
+                                                        juce::AccessibilityHandler::Interfaces{std::make_unique<Value>(*this)});
   }
   void focusGained(FocusChangeType) override { repaint(); }
   void focusLost(FocusChangeType) override { repaint(); }
