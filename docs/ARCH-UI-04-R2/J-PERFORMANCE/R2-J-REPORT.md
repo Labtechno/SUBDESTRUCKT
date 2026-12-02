@@ -100,6 +100,12 @@ nommée ici. « Mise en place » veut dire que seule la façon d'atteindre l'obj
   aucun dépassement reproductible ; réserves connues inchangées (ENG-2 à 75 % : 1,66 ; GS-06 1080 × 700 : 1,33 ;
   GS-05 : 1,27).
 
+- **D-8. Envoi fait pendant qu'une CI tournait (erreur de méthode).** Le 2026-12-02 à 10 h 06, l'envoi du commit de
+  documentation `4bc0a3f` est parti alors que le run 230 (documentation aussi) était en cours : la vérification « CI au
+  repos » et l'envoi étaient dans la même commande, et la condition ne couvrait que la récupération, pas l'envoi. Aucun
+  code n'est concerné, et le run 231 s'est mis en file normalement. La règle reste : vérifier dans une commande séparée,
+  puis envoyer.
+
 ## 5. Limites à connaître
 
 - Les critères RJ-* sont mesurés sous Linux seulement à ce stade.
