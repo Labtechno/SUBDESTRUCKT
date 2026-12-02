@@ -594,6 +594,24 @@ de RK-LAY-03 à 960 × 640 et 1180 × 760 : chaque commande et chaque écran est
 visible pour une position de défilement au moins, sans chevauchement ; aucune commande coupée par le bord de la vue. À
 1440 × 900 et au-delà, aucun défilement (RK-LAY-01). Le minimum de la fenêtre du plugin reste 960 × 640.
 
+**Mesure d'impact de la mise en service (expérience locale, non conservée, 14 h 14).** La nouvelle vue mise à la place de
+l'ancienne dans l'éditeur, la suite du wrapper donne 301 critères dont **61 en échec** (60 nouveaux, plus AUT-02 connu).
+Classement provisoire, à confirmer critère par critère avant toute modification :
+
+- *tests écrits pour l'ancienne disposition* (parties nommées, carré du SYMBIOTIC CORE, PLASMA, plaques d'R2-C et
+  R2-J) : LAY-GEOM, WS-P01, WS-P02, WS-P04, WS-P05, WS-P06, WS-P09, WS-P13, WS-P15, CORE-03 à CORE-07, CORE-09 à
+  CORE-13, CORE-11, EC-13, EC-25, EC19-FIX, PLAS-Z, PLAS-G, PB-02a, PB-02b, PB-02c, PB-02e, UI04-CORE, UI04-OPS,
+  UI04-ALIAS, UI04-UNDO, BAR-01, BAR-R1, BAR-AUTO, INS-DOCK, RJ-LAY-01 à 03, RJ-MON-01, RJ-XY-01, RJ-MAC-01, RJ-STATE-01,
+  RI-NET-02, RI-INSP-02, MOUNT-REL, INT-08, INT-08-R, AX-02 : à migrer vers la nouvelle vue, ou à retirer quand un
+  critère RK-* les remplace (clauses remplacées déclarées) ;
+- *défauts possibles du produit, à instruire* : **RG-REST** (l'écran X-Y redessine à chaque rafraîchissement pendant
+  que sa trace s'efface, 30 fois sur 30 au repos), RG-OFF, ROB-ASYNC, AX-03, AX-MENU et NX-08 (accessibilité au clavier
+  et focus, liés en partie à l'absence de PLASMA), TEL-SRC et TEL-CD (sources des afficheurs, mention STATIC PREVIEW
+  attendue), P1-APPLY, B204-APPLY et COV-R1 (nomenclature et couverture R1 des nouvelles occurrences).
+
+Ce travail est l'essentiel de K-7. Il se fait vue en service, critère par critère, sans abaisser de critère ; chaque
+clause remplacée est déclarée ici avant d'être mesurée.
+
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
 Généraux : **RK-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` identique à `04b5123`, registre des 703
