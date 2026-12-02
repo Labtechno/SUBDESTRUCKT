@@ -147,6 +147,78 @@ void XYView::paint(juce::Graphics& g) {
   g.fillRect(zb.withTrimmedTop(zb.getHeight() * (1.0f - juce::jlimit(0.0f, 1.0f, z_))));
 }
 
+// ---- R2-J (INC-02) : afficheur XY pilotable
+struct XYView::Pilot {
+  explicit Pilot(SubdestrucktProcessor& p) : x(p, ParamId::WtX, [] {}), y(p, ParamId::WtY, [] {}), z(p, ParamId::WtZ, [] {}) {}
+  ParamLink x, y, z;
+};
+XYView::XYView(SubdestrucktProcessor& p) : proc_(p) {}
+XYView::~XYView() { closeGesture(); }
+void XYView::enablePilot() {
+  if (pilot_ == nullptr) pilot_ = std::make_unique<Pilot>(proc_);
+  setMouseCursor(juce::MouseCursor::CrosshairCursor);
+}
+juce::Rectangle<float> XYView::plotBox() const { return sbd::r2::hudMountContent(getLocalBounds()).reduced(6.0f).withTrimmedRight(22.0f); }
+juce::Rectangle<float> XYView::zBox() const {
+  const auto r = sbd::r2::hudMountContent(getLocalBounds()).reduced(6.0f);
+  return r.withLeft(r.getRight() - 20.0f);
+}
+void XYView::closeGesture() {
+  if (pilot_ == nullptr || drag_ == 0) return;
+  if (drag_ == 1) {
+    pilot_->x.end();
+    pilot_->y.end();
+  } else {
+    pilot_->z.end();
+  }
+  drag_ = 0;
+}
+void XYView::mouseDown(const juce::MouseEvent& e) {
+  if (pilot_ == nullptr || drag_ != 0 || e.mods.isPopupMenu()) return;
+  const auto a = plotBox(), zb = zBox();
+  start_ = e.position;
+  sx_ = pilot_->x.base();
+  sy_ = pilot_->y.base();
+  sz_ = pilot_->z.base();
+  if (zb.contains(e.position)) {
+    drag_ = 2;
+    pilot_->z.begin();
+  } else if (a.expanded(4.0f).contains(e.position)) {
+    drag_ = 1;
+    pilot_->x.begin();
+    pilot_->y.begin();
+  } else {
+    return;
+  }
+  mouseDrag(e);
+}
+void XYView::mouseDrag(const juce::MouseEvent& e) {
+  if (pilot_ == nullptr || drag_ == 0) return;
+  const auto a = plotBox();
+  const bool fine = e.mods.isShiftDown();  // Maj : déplacement relatif, dix fois plus fin
+  if (drag_ == 1) {
+    const float x = fine ? sx_ + 0.1f * (e.position.x - start_.x) / a.getWidth() : (e.position.x - a.getX()) / a.getWidth();
+    const float y = fine ? sy_ - 0.1f * (e.position.y - start_.y) / a.getHeight() : (a.getBottom() - e.position.y) / a.getHeight();
+    pilot_->x.during(juce::jlimit(0.0f, 1.0f, x));
+    pilot_->y.during(juce::jlimit(0.0f, 1.0f, y));
+  } else {
+    const float z = fine ? sz_ - 0.1f * (e.position.y - start_.y) / a.getHeight() : (a.getBottom() - e.position.y) / a.getHeight();
+    pilot_->z.during(juce::jlimit(0.0f, 1.0f, z));
+  }
+  refresh();
+}
+void XYView::mouseUp(const juce::MouseEvent&) { closeGesture(); }
+void XYView::mouseDoubleClick(const juce::MouseEvent& e) {
+  if (pilot_ == nullptr || drag_ != 0) return;
+  if (zBox().contains(e.position)) {
+    pilot_->z.complete(pilot_->z.fromNorm(pilot_->z.param().getDefaultValue()));
+  } else if (plotBox().expanded(4.0f).contains(e.position)) {
+    pilot_->x.complete(pilot_->x.fromNorm(pilot_->x.param().getDefaultValue()));
+    pilot_->y.complete(pilot_->y.fromNorm(pilot_->y.param().getDefaultValue()));
+  }
+  refresh();
+}
+
 void NetworkView::refresh() {
   if (!isVisible()) return;
   auto routes = proc_.currentRoutes();
@@ -364,8 +436,8 @@ sbd::r2::TrackView ModeSelector::view() const {
   v.domain = sbd::r2::Domain::Neutral;
   // R2-I (INC-03, essai en main du 2026-12-02) : le réseau n'est plus dans le MONITOR (doublon du cadre FM ; il reste aussi
   // dans ENGINEERING › NETWORK)
-  v.options = {nomenclatureText("perf.monitor.scope", nomen::kOut, "SCOPE"), nomenclatureText("perf.monitor.spectrum", nomen::kOut, "SPECTRE"),
-               nomenclatureText("perf.monitor.xy", nomen::kOut, "XY")};
+  // R2-J (INC-02) : l'afficheur XY n'est plus dans le MONITOR non plus (doublon de celui de WAVETABLE)
+  v.options = {nomenclatureText("perf.monitor.scope", nomen::kOut, "SCOPE"), nomenclatureText("perf.monitor.spectrum", nomen::kOut, "SPECTRE")};
   v.index = index_;
   v.hover = hover_;
   v.focus = hasKeyboardFocus(false);
@@ -444,11 +516,10 @@ bool ModeSelector::keyPressed(const juce::KeyPress& k) {
   return true;
 }
 
-MonitorPanel::MonitorPanel(SubdestrucktProcessor& p) : scope_(p), xy_(p) {
+MonitorPanel::MonitorPanel(SubdestrucktProcessor& p) : scope_(p) {
   modes_.onChange = [this](int k) { show(k); };
   addAndMakeVisible(modes_);
   addAndMakeVisible(scope_);
-  addChildComponent(xy_);
   show(0);
 }
 
@@ -456,25 +527,28 @@ void MonitorPanel::show(int k) {
   k = juce::jlimit(0, ModeSelector::kModes - 1, k);
   mode_ = k;
   modes_.setIndex(k);
-  scope_.setVisible(k <= 1);
   scope_.setSpectrum(k == 1);
-  xy_.setVisible(k == 2);
 }
 
 void MonitorPanel::refresh() {
-  if (mode_ <= 1) scope_.refresh();
-  else xy_.refresh();
+  scope_.refresh();
 }
 
 void MonitorPanel::resized() {
+  if (header_) {  // R2-J : sélecteur dans la ligne du titre de la plaque, oscilloscope sur tout le reste
+    auto r = getLocalBounds();
+    modes_.setBounds(r.removeFromTop(26).withTrimmedLeft(titleW_).reduced(4, 2));
+    scope_.setBounds(r.reduced(6, 2).withTrimmedBottom(4));
+    return;
+  }
   auto r = getLocalBounds().reduced(4);
   modes_.setBounds(r.removeFromTop(26));
   r.removeFromTop(4);
   scope_.setBounds(r);
-  xy_.setBounds(r);
 }
 
 void MonitorPanel::paint(juce::Graphics& g) {
+  if (header_) return;  // la plaque porte le fond et le titre
   g.setColour(col::panel);
   g.fillRoundedRectangle(getLocalBounds().toFloat(), 4.0f);
 }

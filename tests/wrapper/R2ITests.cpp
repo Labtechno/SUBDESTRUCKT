@@ -648,10 +648,8 @@ void testPeakHold() {
     if (barValue() != want || bar.data().alert != red || !bar.data().held) fail(bad2, f2, std::string(when) + " : barre du haut " + barValue().toStdString());
     // PERFORMANCE › OUTPUT
     rig.go(0, 0);
-    if (auto* o = hr.outputPeak()) {
-      if (o->data().value != want || !o->data().held || o->data().alert != red) fail(bad2, f2, std::string(when) + " : OUTPUT " + o->data().value.toStdString());
-      if (displayDbfs(std::max(o->data().holdL, o->data().holdR)) != want) fail(bad2, f2, std::string(when) + " : OUTPUT, valeur tenue du vumetre");
-    } else fail(bad2, f2, std::string(when) + " : lecture d'OUTPUT introuvable");
+    // R2-J (INC-12, clause remplacée) : plus de lecture PEAK dans OUTPUT (trois lectures au lieu de quatre)
+    if (hr.outputPeak() != nullptr) fail(bad2, f2, std::string(when) + " : une lecture PEAK reste dans OUTPUT");
     // Inspector (paramètre Output Gain)
     m->setInspectorOpen(true);
     m->selectParam(ParamId::OutGain);
@@ -676,10 +674,7 @@ void testPeakHold() {
   };
   readAll(v35, true, "tenue apres -20 dBFS");
   {  // RI-HOLD-05 : barres rapides
-    if (auto* o = hr.outputPeak()) {
-      if (std::abs(o->data().peakL - toDb(0.1f)) > 0.05f || std::abs(o->data().peakR - toDb(0.1f)) > 0.05f) fail(bad5, f5, "barres du vumetre : " + std::to_string(o->data().peakL));
-      if (o->data().holdL < toDb(1.5f) - 0.05f) fail(bad5, f5, "repere de maintien du vumetre");
-    } else fail(bad5, f5, "lecture d'OUTPUT introuvable");
+    // R2-J (INC-12, clause remplacée) : le vumètre d'OUTPUT n'existe plus ; reste la barre du SIGNAL FLOW
     rig.go(1, 1);
     for (int k = 0; k < 2; ++k) m->refreshNow();
     bool barOk = false;
@@ -705,7 +700,7 @@ void testPeakHold() {
     t.elpHits.store(elp0 + 3);
     hr.peak(0.5f, 112000);  // au-delà du maintien : −6 dBFS, compteur ELP non nul
     if (bar.data().alert) fail(bad4, f4, "rouge a -6 dBFS avec un compteur ELP non nul");
-    if (auto* o = hr.outputPeak(); o == nullptr || o->data().alert) fail(bad4, f4, "OUTPUT rouge a -6 dBFS avec un compteur ELP non nul");
+    if (bar.data().alert) fail(bad4, f4, "barre rouge a -6 dBFS avec un compteur ELP non nul");
     t.elpHits.store(elp0);
   }
   hr.peak(1.5f, 114000);
@@ -716,19 +711,23 @@ void testPeakHold() {
   rig.click(bar, centre(bar));
   hr.peak(0.1f, 114200);
   if (barValue() != v20 || bar.data().alert) fail(bad6, f6, "apres le clic sur la barre : " + barValue().toStdString());
-  if (auto* o = hr.outputPeak(); o == nullptr || o->data().value != v20) fail(bad6, f6, "OUTPUT apres le clic sur la barre");
   hr.peak(1.5f, 114300);
   hr.peak(0.1f, 114400);
-  if (auto* o = hr.outputPeak()) {
-    rig.click(*o, centre(*o));
+  {  // R2-J (INC-12, clause remplacée) : second clic sur la barre (la lecture d'OUTPUT n'existe plus) ; l'Inspector suit
+    if (barValue() != v35) fail(bad6, f6, "avant le second clic : " + barValue().toStdString());
+    rig.click(bar, centre(bar));
     hr.peak(0.1f, 114500);
-    if (o->data().value != v20 || barValue() != v20) fail(bad6, f6, "apres le clic sur OUTPUT : " + barValue().toStdString());
-  } else fail(bad6, f6, "lecture d'OUTPUT introuvable");
+    if (barValue() != v20) fail(bad6, f6, "apres le second clic sur la barre : " + barValue().toStdString());
+    m->setInspectorOpen(true);
+    m->selectParam(ParamId::OutGain);
+    for (int k = 0; k < 4; ++k) m->refreshNow();
+    if (!hr.inspectorText().contains("peak hold " + v20 + " dBFS")) fail(bad6, f6, "Inspector apres le clic sur la barre");
+    m->setInspectorOpen(false);
+  }
   // ---- RI-HOLD-03 : traitement arrêté : NO DATA, rien de tenu ; à la reprise, la crête courante seule
   hr.peak(1.5f, 115000);
   for (int k = 0; k < TelemetryWatch::kStalePolls + 2; ++k) m->refreshNow();
   if (!(bar.data().unavailable.isNotEmpty() && !bar.data().held && bar.data().value == juce::String(kTelNoData) && !bar.data().alert && !m->context().peakHold.live)) fail(bad3, f3, "traitement arrete : barre");
-  if (auto* o = hr.outputPeak(); o == nullptr || o->data().unavailable.isEmpty() || o->data().held) fail(bad3, f3, "traitement arrete : OUTPUT");
   hr.peak(0.1f, 115050);  // 50 ms d'horloge après le +3,5 dBFS d'avant l'arrêt
   if (barValue() != v20 || bar.data().alert) fail(bad3, f3, "a la reprise : " + barValue().toStdString());
   // ---- mention HOLD dessinée (peintre) : les trois formes de la lecture diffèrent avec et sans la mention
@@ -765,7 +764,7 @@ void testPeakHold() {
       fail(bad2, f2, "places du titre et de la mention HOLD dans l'afficheur de barre");
   }
   TK_CHECK(bad2 == 0);
-  tk::result("RI-HOLD-02", bad2 == 0, "meme valeur tenue et mention HOLD sur les quatre lectures (barre du haut, PERFORMANCE > OUTPUT, ligne measure de l'Inspector, SIGNAL FLOW), tenue puis expiree ; "
+  tk::result("RI-HOLD-02", bad2 == 0, "[R2-J : lecture d'OUTPUT retiree] meme valeur tenue et mention HOLD sur les trois lectures (barre du haut, ligne measure de l'Inspector, SIGNAL FLOW), tenue puis expiree ; "
                                       "mention dessinee sur les trois formes de la lecture : ecarts %d%s",
              bad2, first(f2).c_str());
   TK_CHECK(bad3 == 0);
@@ -774,9 +773,9 @@ void testPeakHold() {
   TK_CHECK(bad4 == 0);
   tk::result("RI-HOLD-04", bad4 == 0, "rouge si et seulement si la valeur affichee depasse 0 dBFS (0 dBFS exactement : pas rouge ; compteur ELP sans effet) : ecarts %d%s", bad4, first(f4).c_str());
   TK_CHECK(bad5 == 0);
-  tk::result("RI-HOLD-05", bad5 == 0, "barres rapides : barres L et R du vumetre et barre du SIGNAL FLOW a la crete du dernier bloc pendant que le chiffre est tenu : ecarts %d%s", bad5, first(f5).c_str());
+  tk::result("RI-HOLD-05", bad5 == 0, "[R2-J : vumetre d'OUTPUT retire] barre rapide : barre du SIGNAL FLOW a la crete du dernier bloc pendant que le chiffre est tenu : ecarts %d%s", bad5, first(f5).c_str());
   TK_CHECK(bad6 == 0);
-  tk::result("RI-HOLD-06", bad6 == 0, "clic reel sur la lecture de la barre du haut, puis sur celle d'OUTPUT : maintien remis a zero pour toutes les lectures : ecarts %d%s", bad6, first(f6).c_str());
+  tk::result("RI-HOLD-06", bad6 == 0, "[R2-J : lecture d'OUTPUT retiree] clic reel sur la lecture de la barre du haut, deux fois : maintien remis a zero pour toutes les lectures : ecarts %d%s", bad6, first(f6).c_str());
 }
 
 // ================================================================================================ RI-INSP : Inspector
@@ -1553,8 +1552,6 @@ void captures() {
     for (int k = 0; k < 3; ++k) rig.m->refreshNow();
     savePng(out.getChildFile("r2i-performance-ouverture-1440x900.png"), whole(rig));
     savePng(out.getChildFile("r2i-barre-peak-hold-x3.png"), close(rig.m->peakDisplay(), 3.0f));
-    for (auto* h : showing<HudDisplay>(*rig.m))
-      if (h != &rig.m->peakDisplay() && h->data().title == "PEAK") savePng(out.getChildFile("r2i-output-peak-hold-x3.png"), close(*h, 3.0f));
     for (int topo : {-1, 6, 9}) {  // patch initial, Dual Cross, Hybrid Mesh
       if (topo >= 0) rig.p->applyFmTopology(topo);
       for (int k = 0; k < 3; ++k) rig.m->refreshNow();
@@ -1677,24 +1674,24 @@ void testMonitor() {
       ++panels;
       auto& sel = mp->selector();
       // trois segments : les clics réels sur chacun donnent les modes 0, 1, 2 ; le clavier tourne sur trois positions
-      if (ModeSelector::kModes != 3) fail(where + " : nombre de modes");
+      if (ModeSelector::kModes != 2) fail(where + " : nombre de modes");
       if (!sel.listMode())
-        for (int k = 0; k < 3; ++k) {
+        for (int k = 0; k < 2; ++k) {
           const auto pt = sel.segmentBox(k).getCentre();
           if (!sel.getLocalBounds().toFloat().contains(pt)) fail(where + " : segment " + std::to_string(k) + " hors du selecteur");
         }
-      sel.setIndex(2);
-      if (sel.onChange) sel.onChange(2);
+      sel.setIndex(1);
+      if (sel.onChange) sel.onChange(1);
       sel.keyPressed(juce::KeyPress(juce::KeyPress::rightKey));
-      if (sel.index() != 0) fail(where + " : clavier, apres XY on revient a SCOPE");
+      if (sel.index() != 0) fail(where + " : clavier, apres SPECTRE on revient a SCOPE");
       sel.keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
-      if (sel.index() != 2) fail(where + " : clavier, avant SCOPE on revient a XY");
+      if (sel.index() != 1) fail(where + " : clavier, avant SCOPE on revient a SPECTRE");
       for (int k = 0; k < 4; ++k) {  // aucun mode, même hors limites, ne montre un réseau dans le MONITOR
         sel.setIndex(k);
         if (sel.onChange) sel.onChange(k);
         rig.m->refreshNow();
         walk(*mp, [&](juce::Component& c) {
-          if (dynamic_cast<NetworkView*>(&c) != nullptr) fail(where + " : vue reseau dans le MONITOR");
+          if (dynamic_cast<NetworkView*>(&c) != nullptr || dynamic_cast<XYView*>(&c) != nullptr) fail(where + " : vue reseau ou XY dans le MONITOR");
         });
       }
       sel.setIndex(0);
@@ -1704,7 +1701,7 @@ void testMonitor() {
   }
   const bool ok = bad == 0 && panels > 0;
   TK_CHECK(ok);
-  tk::result("RI-MON-01", ok, "MONITOR de PERFORMANCE : SCOPE, SPECTRE, XY (3 segments, clavier sur 3 positions), aucune vue reseau quel que soit le mode : %d panneaux sur 3 tailles, ecarts %d%s%s ; "
+  tk::result("RI-MON-01", ok, "[R2-J, INC-02 : XY retire aussi] MONITOR de PERFORMANCE : SCOPE, SPECTRE (2 segments, clavier sur 2 positions), aucune vue reseau ni XY quel que soit le mode : %d panneaux sur 3 tailles, ecarts %d%s%s ; "
                               "constat, vues reseau visibles sur PERFORMANCE : %s",
              panels, bad, firstBad.empty() ? "" : " ; premier : ", firstBad.c_str(), perSize.c_str());
 }

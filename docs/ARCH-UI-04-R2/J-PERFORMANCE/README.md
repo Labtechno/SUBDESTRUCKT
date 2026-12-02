@@ -1,0 +1,74 @@
+# ARCH-UI-04-R2-J — Nouvelle PERFORMANCE (étape 2 du plan d'action de la recette)
+
+Ouvert le 2026-12-02 à 8 h 00 sur la demande du propriétaire : « On verra les tests plus tard, passons à toutes les autre
+modif il faut avancer ». Code de départ : `0908ac3` (lot R2-I). **Lot ouvert, non clos** : la clôture demande l'essai en
+main du propriétaire dans Reason.
+
+**État au 2026-12-02, 9 h 05** : code écrit, recette automatique passée sous Linux (293 critères, 292 PASS, 1 FAIL connu ;
+sept critères RJ-* PASS). Détail, clauses remplacées et déclarations : [compte rendu](R2-J-REPORT.md). Restent la recette
+macOS et l'essai en main.
+
+État du lot R2-I au moment de l'ouverture : essai en main fait (sept points « Ça me va ») ; deux changements décidés à
+l'essai (maintien de 1 s, onglet NETWORK retiré du MONITOR) codés et envoyés (`0908ac3`) ; leur revérification en main et
+le jugement d'ensemble (E-08) sont **reportés par le propriétaire** ; R2-I reste ouvert jusque-là.
+
+## Méthode retenue pour aller vite (déclarée)
+
+Le plan prévoyait une maquette validée sur capture avant la production. Ici la proposition est codée directement dans le
+plugin et montrée par des captures du rendu réel ; le propriétaire valide sur ces captures, puis juge en main. Le risque
+est de reprendre du code si la disposition est refusée ; il a été jugé acceptable parce que les décisions de la recette
+fixent déjà presque tout.
+
+## Périmètre (décisions du propriétaire à la recette du 2026-12-01, bilan R2-H)
+
+| Point | Décision |
+|---|---|
+| INC-02 | Onglet XY retiré du MONITOR ; l'afficheur XY de WAVETABLE devient pilotable à la souris (même automation, même Undo que les boutons) |
+| INC-03 | Onglet NETWORK retiré du MONITOR (fait dans R2-I) |
+| INC-06 | Cadre BALANCE réduit ; place rendue pour agrandir le réseau |
+| INC-07 | MACROS compactées, un seul nom par macro |
+| INC-08 | NEXUS S pour WT X, Y, Z et FM INDEX (nouvel arbitrage du Design System R1) ; texte technique sous FM INDEX retiré |
+| INC-09 | Cadre AUTONOMOUS STATES retiré de PERFORMANCE (détail dans DIAGNOSTICS ; AUTHORIZE reste visible dans la barre) |
+| INC-12 | PEAK et compteurs retirés d'OUTPUT (OUT GAIN seul) |
+
+Hors périmètre : INC-05 (réseau modifiable sur place), reporté à l'étape 4 avec le réseau d'ENGINEERING (décision
+ci-dessous).
+
+## Décisions du propriétaire dans ce lot
+
+| Date | Question | Réponse |
+|---|---|---|
+| 2026-12-02, 8 h 00 | Suite à donner | « On verra les tests plus tard, passons à toutes les autre modif il faut avancer » |
+| 2026-12-02, vers 8 h 20 | Disposition proposée (captures du rendu réel, 1440 × 900 et 960 × 640) | **« Oui, avec des retouches »** |
+| 2026-12-02, vers 8 h 20 | INC-05, réseau modifiable dans PERFORMANCE : quand ? | **« Avec la modulation (Recommandé) »** : étape 4 |
+| 2026-12-02, vers 8 h 22 | Retouches (cases cochées) | **« Afficheur XY trop étroit »** et **« Cadre BALANCE encore vide »** : XY plus large et plus carré ; BALANCE réduite à un bouton, sa place donnée aux macros |
+| 2026-12-02, 8 h 58 | Demande nouvelle : SYMBIOTIC CORE réduit d'un tiers, pour préparer un graphique spectral 3D de la wavetable et un écran de la forme d'onde FM. Avis donné, quatre questions posées (quand, quelle mesure, usage de la place, date des écrans) | **« Finis ton lot en cours pour le moment, nous ferons un autre lot après car je n'ai pas fini de te donner des modifs »** ; les trois autres questions sont restées sans réponse : **rien n'est décidé**, elles seront reposées au lot suivant |
+
+## Composition
+
+- **Grande fenêtre (WIDE, STANDARD)** : WAVETABLE (afficheur XY pilotable, X, Y, WT Z) | SYMBIOTIC CORE | colonne de droite
+  sur toute la hauteur : FM (réseau agrandi, FM INDEX, FM FDBK) puis MONITOR (SCOPE, SPECTRE). Bandeau sous WAVETABLE et
+  le Core : MACROS, BALANCE (un bouton), OUTPUT (OUT GAIN).
+- **Petite fenêtre (COMPACT)** : WAVETABLE | Core | FM ; bandeau sur toute la largeur : MACROS, BALANCE, OUTPUT, MONITOR
+  (sélecteur dans la ligne du titre).
+- NEXUS S partout : WIDE et STANDARD ont désormais la même composition.
+
+## Critères (enregistrés le 2026-12-02 à 8 h 19, avant leur mesure)
+
+Généraux : **RJ-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` inchangé, registre intact) ; **RJ-G02**
+barrière (aucun critère retiré sans clause de remplacement déclarée ici ; `known_failures` non modifié) ; **RJ-G03**
+contrôle clang sans erreur ; **RJ-G04** campagne GC-01 à cinq alternances, aucun dépassement reproductible nouveau par
+rapport au run 100 ; **RJ-G05** essai en main du propriétaire.
+
+| ID | Critère | Preuve |
+|---|---|---|
+| RJ-LAY-01 | À 960 × 640, 1180 × 760, 1440 × 900 et 1920 × 1200 (Inspector fermé) : aucune plaque AUTONOMOUS STATES ; OUTPUT ne contient que OUT GAIN ; les plaques visibles ne se chevauchent pas et tiennent dans la vue ; aucun défilement | AUTO, éditeur réel |
+| RJ-LAY-02 | WT X, WT Y, WT Z, FM INDEX et FM FDBK sont en NEXUS S à toutes les tailles ; aucun texte technique sous FM INDEX quand une route existe | AUTO |
+| RJ-LAY-03 | Réseau FM de PERFORMANCE : à 1440 × 900, zone d'au moins 380 × 300 px (elle était de 256 × 250 px environ) ; à 1180 × 760 et au-delà, toutes les liaisons du patch initial et des dix topologies d'usine sont étiquetées | AUTO |
+| RJ-MON-01 | MONITOR : deux modes, SCOPE et SPECTRE ; aucune vue XY ni réseau dedans ; présent aux quatre tailles | AUTO (reprend et étend RI-MON-01, qui reste produit dans la barrière) |
+| RJ-XY-01 | Afficheur XY de WAVETABLE, événements souris réels : un glisser dans le plan règle WT X et WT Y en un seul geste hôte par paramètre ; un glisser sur la jauge règle WT Z ; Maj : dix fois plus fin ; double-clic : valeurs par défaut ; aucun geste laissé ouvert au masquage de la vue ni à la fermeture de l'éditeur ; le changement de disposition attend la fin du geste | AUTO |
+| RJ-MAC-01 | Un seul nom par macro : le nom est affiché à la place du libellé de la commande, se renomme par double-clic, et le renommage est enregistré dans le préréglage ; aucun second libellé « M1 » à « M4 » | AUTO |
+| RJ-STATE-01 | Rien n'est perdu : quand l'exécution autonome est suspendue, l'action d'autorisation est visible dans la barre à toutes les tailles ; ENGINEERING › DIAGNOSTICS donne Drone, armements et modules armés, exécution et sa source, transport, sortie, et les compteurs de sûreté (ELP, guard, limiteur) | AUTO |
+
+Clauses d'anciens critères remplacées par les décisions ci-dessus : listées dans le compte rendu du lot au fur et à mesure
+de l'adaptation des tests (chaque adaptation y est nommée, avec sa nature : clause remplacée ou mise en place).

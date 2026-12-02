@@ -70,6 +70,25 @@ const std::set<std::string>& deferredAll() {
 
 std::string k2(const std::string& a, const std::string& b) { return a + '\x1f' + b; }
 
+// R2-J : occurrences validées retirées par une décision du propriétaire (recette R2-H, lot R2-J). Liste déclarée, fermée :
+// chaque ligne doit être réellement absente de la production (sinon la liste est fausse et le critère échoue), et toute
+// occurrence absente qui n'y figure pas reste un échec. Clé : (référence, famille, libellé validé).
+const std::set<std::string>& retiredR2J() {
+  static const std::set<std::string> s = [] {
+    std::set<std::string> r;
+    const juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile("docs/ARCH-UI-04-R2/J-PERFORMANCE/R2-J-RETIRED-OCCURRENCES.csv");
+    juce::StringArray lines;
+    lines.addLines(f.loadFileAsString());
+    for (int i = 1; i < lines.size(); ++i) {
+      juce::StringArray c;
+      c.addTokens(lines[i], ";", "");
+      if (c.size() >= 5 && c[0].isNotEmpty()) r.insert(k2(k2(c[0].toStdString(), c[1].toStdString()), c[2].toStdString()));
+    }
+    return r;
+  }();
+  return s;
+}
+
 void collectAll(juce::Component& c, std::vector<juce::Component*>& out) {
   for (auto* ch : c.getChildren()) {
     out.push_back(ch);
@@ -267,9 +286,9 @@ void testB204Application() {
       validatedOfRef[e.option >= 0 ? k2(e.ref, std::to_string(e.option)) : k2(e.ref, e.family)].insert(e.current);
     }
   struct Eval {
-    int total = 0, appliedCtl = 0, appliedVariant = 0, appliedOpt = 0, appliedOut = 0, deferred = 0, missing = 0, notApplied = 0;
-    std::string firstMissing, firstNotApplied;
-    std::set<std::string> deferredSeen;
+    int total = 0, appliedCtl = 0, appliedVariant = 0, appliedOpt = 0, appliedOut = 0, deferred = 0, missing = 0, notApplied = 0, retired = 0, retiredStill = 0;
+    std::string firstMissing, firstNotApplied, firstRetiredStill;
+    std::set<std::string> deferredSeen, retiredSeen;
   };
   // p1Only : occurrences P1 seulement (P1-APPLY) ; sinon toutes les occurrences validées (B204-APPLY)
   auto evaluate = [&](bool p1Only, const std::set<std::string>& deferredSet, const char* tag) {
@@ -279,6 +298,21 @@ void testB204Application() {
       if (!e.validated || (p1Only && std::string(e.priority) != "P1")) continue;
       ++ev.total;
       const std::string ref(e.ref), fam(e.family), lab(e.shortLabel), cur(e.current);
+      if (const auto rk = k2(k2(ref, fam), lab); e.option < 0 && retiredR2J().count(rk) > 0) {
+        // retirée par décision : elle doit être absente (texte hors registre jamais demandé avec ce libellé, ou aucune
+        // commande de cette famille ne peignant ce libellé)
+        bool still = false;
+        if (outOfRegistry(fam)) still = trace.count(k2(ref, lab)) > 0;
+        else if (auto it = shown.find(k2(ref, fam)); it != shown.end()) still = it->second.count(lab) > 0;
+        if (still) {
+          ++ev.retiredStill;
+          if (ev.firstRetiredStill.empty()) ev.firstRetiredStill = ref + " [" + fam + "] (" + lab + ")";
+        } else {
+          ++ev.retired;
+          ev.retiredSeen.insert(rk);
+        }
+        continue;
+      }
       if (outOfRegistry(fam)) {
         if (deferredSet.count(ref) > 0) {
           ++ev.deferred;
@@ -341,11 +375,16 @@ void testB204Application() {
   for (const auto& tr : trace) outTexts.insert(tr.substr(tr.find('\x1f') + 1));
   int outsideTable = 0;
   std::string firstOutside;
+  const auto macroNames = p.macroNames();
   for (const auto* pool : {&shown, &optShown})
     for (const auto& [key, labs] : *pool)
       for (const auto& l : labs) {
         auto v = validatedOfRef.find(key);
         if ((v != validatedOfRef.end() && v->second.count(l) > 0) || outTexts.count(l) > 0) continue;
+        // R2-J (INC-07) : la commande de macro peint le nom saisi par l'utilisateur (contenu, pas un libellé de la table)
+        if (const std::string r0 = key.substr(0, key.find('\x1f')); r0.rfind("macro", 0) == 0 && r0.size() == 6 && r0[5] >= '1' && r0[5] <= '4' &&
+                                                                    l == macroNames[static_cast<size_t>(r0[5] - '1')])
+          continue;
         ++outsideTable;
         if (firstOutside.empty()) firstOutside = key.substr(0, key.find('\x1f')) + " (" + l + ")";
         tk::info("B204-APPLY : libelle peint hors table %s (%s)", key.substr(0, key.find('\x1f')).c_str(), l.c_str());
@@ -379,13 +418,13 @@ void testB204Application() {
   {
     const int applied = p1.appliedCtl + p1.appliedVariant + p1.appliedOpt + p1.appliedOut;
     const bool closed = p1.deferredSeen == deferredP1();
-    const bool ok = invariants && p1.total == 324 + 2 && applied + p1.deferred == p1.total && p1.missing == 0 && p1.notApplied == 0 && closed;
+    const bool ok = invariants && p1.total == 324 + 2 && applied + p1.deferred + p1.retired == p1.total && p1.missing == 0 && p1.notApplied == 0 && closed && p1.retiredStill == 0;
     TK_CHECK(ok);
     tk::result("P1-APPLY", ok,
                "%d occurrences P1 : appliquees %d (commandes %d dont %d par leur variante d'emplacement, options %d, textes hors registre %d), sans element de production %d "
-               "(liste fermee %d), absentes %d%s%s, non appliquees %d%s%s ; %d contextes, %d etats explores, %d rendus, %d commandes ; noms hotes ou StableID "
+               "(liste fermee %d), retirees par decision R2-J %d (encore presentes %d), absentes %d%s%s, non appliquees %d%s%s ; %d contextes, %d etats explores, %d rendus, %d commandes ; noms hotes ou StableID "
                "modifies %d / %d, nombre d'options modifie %d ; boutons renommes hors gabarit %d / %d%s%s",
-               p1.total, applied, p1.appliedCtl + p1.appliedVariant, p1.appliedVariant, p1.appliedOpt, p1.appliedOut, p1.deferred, closed ? 1 : 0, p1.missing,
+               p1.total, applied, p1.appliedCtl + p1.appliedVariant, p1.appliedVariant, p1.appliedOpt, p1.appliedOut, p1.deferred, closed ? 1 : 0, p1.retired, p1.retiredStill, p1.missing,
                p1.firstMissing.empty() ? "" : " premiere ", p1.firstMissing.c_str(), p1.notApplied, p1.firstNotApplied.empty() ? "" : " premiere ", p1.firstNotApplied.c_str(),
                contexts, states, renders, controls, hostBad, params.size(), optionCountBad, buttonsBad, buttonsChecked, firstButtonBad.empty() ? "" : " premier ",
                firstButtonBad.c_str());
@@ -393,13 +432,14 @@ void testB204Application() {
   {
     const int applied = all.appliedCtl + all.appliedVariant + all.appliedOpt + all.appliedOut;
     const bool closed = all.deferredSeen == deferredAll();
-    const bool ok = invariants && all.total == 2214 + 2 && applied + all.deferred == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
-                    held == 0;
+    const bool retiredClosed = all.retiredSeen == retiredR2J() && all.retiredStill == 0;  // liste R2-J fermée : chaque ligne retrouvée, absente
+    const bool ok = invariants && all.total == 2214 + 2 && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+                    held == 0 && retiredClosed;
     TK_CHECK(ok);
     tk::result("B204-APPLY", ok,
                "%d occurrences validees (D-1 a D-8, amendements) : appliquees %d (commandes %d dont %d par leur variante, options %d, textes hors registre %d), "
-               "sans element de production %d (liste fermee %d), absentes %d%s%s, non appliquees %d%s%s ; libelles peints hors table %d%s%s ; arrets cibles %d",
-               all.total, applied, all.appliedCtl + all.appliedVariant, all.appliedVariant, all.appliedOpt, all.appliedOut, all.deferred, closed ? 1 : 0, all.missing,
+               "sans element de production %d (liste fermee %d), retirees par decision R2-J %d (liste fermee %d), absentes %d%s%s, non appliquees %d%s%s ; libelles peints hors table %d%s%s ; arrets cibles %d",
+               all.total, applied, all.appliedCtl + all.appliedVariant, all.appliedVariant, all.appliedOpt, all.appliedOut, all.deferred, closed ? 1 : 0, all.retired, retiredClosed ? 1 : 0, all.missing,
                all.firstMissing.empty() ? "" : " premiere ", all.firstMissing.c_str(), all.notApplied, all.firstNotApplied.empty() ? "" : " premiere ",
                all.firstNotApplied.c_str(), outsideTable, firstOutside.empty() ? "" : " premier ", firstOutside.c_str(), held);
   }
@@ -576,6 +616,27 @@ void testB204Microcopy() {
     for (size_t i = 1; i < sup.size(); ++i)
       if (sup[i].size() >= 3) superseded[sup[i][0] + '\x1f' + sup[i][1]] = sup[i][2];
   }
+  // R2-J : texte validé retiré de son fichier par une décision du propriétaire (recette R2-H), ou déplacé dans un autre
+  // fichier. Liste déclarée et fermée : « déplacé » exige le littéral dans le nouveau fichier ; chaque ligne doit servir.
+  std::map<std::string, std::string> retiredJ;  // (fichier, texte validé) -> nouveau fichier ("" : retiré)
+  std::set<std::string> retiredUsed;
+  int retiredRows = 0, retiredBad = 0, retiredM1 = 0;
+  {
+    const auto ret = readCsv("docs/ARCH-UI-04-R2/J-PERFORMANCE/R2-J-M1-RETIRED.csv");
+    for (size_t i = 1; i < ret.size(); ++i)
+      if (ret[i].size() >= 6) retiredJ[ret[i][0] + '\x1f' + ret[i][1]] = ret[i][4];
+  }
+  const auto retired = [&](const std::string& file, const std::string& validated) {
+    const auto it = retiredJ.find(file + '\x1f' + validated);
+    if (it == retiredJ.end()) return false;
+    retiredUsed.insert(it->first);
+    ++retiredRows;
+    if (!it->second.empty() && text(it->second).find('"' + validated + '"') == std::string::npos) {
+      ++retiredBad;
+      tk::info("M1-APPLY : texte declare deplace mais absent de %s : %s", it->second.c_str(), validated.c_str());
+    }
+    return true;
+  };
   int rowsM1 = 0, applied = 0, identical = 0, coveredRows = 0, residual = 0, missingProposal = 0, supersededRows = 0;
   std::string firstResidual, firstMissing;
   for (size_t i = 1; i < m1.size(); ++i) {
@@ -601,6 +662,9 @@ void testB204Microcopy() {
     } else if (!propHere && superseded.count(file + '\x1f' + harmonized(r[4])) > 0 && s.find('"' + superseded[file + '\x1f' + harmonized(r[4])] + '"') != std::string::npos) {
       ++supersededRows;
       tk::info("M1-APPLY : proposition remplacee (B2-06) %s : %s", file.c_str(), harmonized(r[4]).c_str());
+    } else if (!propHere && retired(file, harmonized(r[4]))) {
+      ++retiredM1;
+      tk::info("M1-APPLY : proposition retiree ou deplacee (R2-J) %s : %s", file.c_str(), harmonized(r[4]).c_str());
     } else if (!propHere) {
       ++missingProposal;
       if (firstMissing.empty()) firstMissing = file + " : " + harmonized(r[4]);
@@ -613,7 +677,8 @@ void testB204Microcopy() {
     if (r.size() < 3) continue;
     ++compRows;
     const auto& s = text(r[0]);
-    const bool ok = displayedOccurrences(s, '"' + r[1] + '"') == 0 && s.find('"' + r[2] + '"') != std::string::npos;
+    bool ok = displayedOccurrences(s, '"' + r[1] + '"') == 0 && s.find('"' + r[2] + '"') != std::string::npos;
+    if (!ok && displayedOccurrences(s, '"' + r[1] + '"') == 0 && retired(r[0], r[2])) ok = true;  // R2-J : retiré ou déplacé, déclaré
     ++(ok ? compApplied : compBad);
     if (!ok) tk::info("M1-APPLY : complement non applique %s : %s", r[0].c_str(), r[1].c_str());
   }
@@ -665,13 +730,14 @@ void testB204Microcopy() {
       }
     }
   }
-  const bool ok = rowsM1 == 211 && residual == 0 && missingProposal == 0 && applied + identical + coveredRows + supersededRows == rowsM1 && compBad == 0 && compRows > 0 &&
-                  rejectedForms == 0 && frenchLeft == 0 && scanned > 0;
+  const bool retiredClosed = retiredUsed.size() == retiredJ.size() && retiredBad == 0;  // chaque ligne déclarée sert, tout texte déplacé est retrouvé
+  const bool ok = rowsM1 == 211 && residual == 0 && missingProposal == 0 && applied + identical + coveredRows + supersededRows + retiredM1 == rowsM1 && compBad == 0 && compRows > 0 &&
+                  rejectedForms == 0 && frenchLeft == 0 && scanned > 0 && retiredClosed;
   TK_CHECK(ok);
   tk::result("M1-APPLY", ok,
-             "%d lignes M-1 : appliquees %d, identiques %d, couvertes par P1/P2/P3 %d, remplacees par une correction B2-06 %d, litteraux restants %d%s%s, propositions absentes %d%s%s ; complement "
+             "%d lignes M-1 : appliquees %d, identiques %d, couvertes par P1/P2/P3 %d, remplacees par une correction B2-06 %d, retirees ou deplacees par decision R2-J %d (liste de %d lignes, fermee %d, deplacements introuvables %d), litteraux restants %d%s%s, propositions absentes %d%s%s ; complement "
              "d'inventaire %d / %d applique (a confirmer) ; formes ecartees presentes %d ; audit : %d litteraux, francais affiches restants %d%s%s",
-             rowsM1, applied, identical, coveredRows, supersededRows, residual, firstResidual.empty() ? "" : " premier ", firstResidual.c_str(), missingProposal,
+             rowsM1, applied, identical, coveredRows, supersededRows, retiredM1, static_cast<int>(retiredJ.size()), retiredClosed ? 1 : 0, retiredBad, residual, firstResidual.empty() ? "" : " premier ", firstResidual.c_str(), missingProposal,
              firstMissing.empty() ? "" : " premiere ", firstMissing.c_str(), compApplied, compRows, rejectedForms, scanned, frenchLeft,
              firstFrench.empty() ? "" : " premier ", firstFrench.c_str());
 }

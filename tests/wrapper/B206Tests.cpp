@@ -127,12 +127,27 @@ struct Fx {
       if (m->isVisibleInEditor(s)) return s;
     return nullptr;
   }
+  // R2-J (INC-09, clause remplacée) : la plaque AUTONOMOUS STATES de PERFORMANCE n'existe plus ; les mêmes états publiés
+  // sont lus dans ENGINEERING › DIAGNOSTICS (la ligne d'exécution y est la ligne « Authorization »). La vue PERFORMANCE
+  // est réaffichée ensuite.
+  std::map<juce::String, sbd::r2::DisplayData::Row> diagRows_;
   const sbd::r2::DisplayData::Row* autonomyRow(const juce::String& key) {
-    auto* h = hud(sbd::r2::HudVariant::Autonomy);
-    if (h == nullptr) return nullptr;
-    for (const auto& r : h->data().rows)
-      if (r.key == key) return &r;
-    return nullptr;
+    juce::String k = key;
+    if (key == nomenclatureText("perf.auth.exec", nomen::kOut, juce::String::fromUTF8("Exécution"))) k = "Authorization";
+    else if (key == nomenclatureText("perf.auth.transport", nomen::kOut, "Transport")) k = "Transport";
+    m->showSubTab(2, 8);
+    for (int i = 0; i < 2; ++i) m->refreshNow();
+    const sbd::r2::DisplayData::Row* out = nullptr;
+    if (auto* h = hud(sbd::r2::HudVariant::Diagnostic))
+      for (const auto& r : h->data().rows)
+        if (r.key == k) {
+          diagRows_[key] = r;
+          out = &diagRows_[key];
+        }
+    m->showSubContext(0, 0, 0);
+    m->refreshLayout();
+    m->refreshNow();
+    return out;
   }
   juce::String inspectorText() {
     for (auto* l : findAll<juce::Label>(m->inspector()))
@@ -269,8 +284,7 @@ void testB206Telemetry() {
     const auto noData = juce::String(kTelNoData);
     auto checkNa = [&](Phase& ph, bool neverPublished) {
       ph.bar = m.peakDisplay().data().value == noData && m.peakDisplay().data().unavailable.isNotEmpty() && m.peakDisplay().data().unit.isEmpty() && !m.peakDisplay().data().alert;
-      auto* pk = fx->hud(sbd::r2::HudVariant::Meter, "PEAK");
-      ph.peak = pk != nullptr && pk->data().value == noData && pk->data().unavailable.isNotEmpty() && !pk->data().alert;
+      ph.peak = fx->hud(sbd::r2::HudVariant::Meter, "PEAK") == nullptr;  // R2-J (INC-12, clause remplacée) : plus de lecture PEAK dans OUTPUT
       if (auto* sv = fx->scope()) {
         sv->setSpectrum(false);
         const auto a = sv->hudData();
@@ -293,8 +307,7 @@ void testB206Telemetry() {
       const bool heldShown = m.peakDisplay().data().value == displayDbfs(held) && held >= toDb(pk) - 1.0e-3f;
       m.resetPeakHold();
       ph.bar = heldShown && m.peakDisplay().data().value == displayDbfs(toDb(pk)) && m.peakDisplay().data().unavailable.isEmpty() && m.peakDisplay().data().measure;
-      auto* h = fx->hud(sbd::r2::HudVariant::Meter, "PEAK");
-      ph.peak = h != nullptr && h->data().unavailable.isEmpty() && approx(h->data().peakL, toDb(t.peakL.load())) && approx(h->data().peakR, toDb(t.peakR.load()));
+      ph.peak = fx->hud(sbd::r2::HudVariant::Meter, "PEAK") == nullptr;  // R2-J (INC-12, clause remplacée)
       if (auto* sv = fx->scope()) {
         sv->setSpectrum(false);
         const auto a = sv->hudData();
@@ -401,7 +414,7 @@ void testB206Telemetry() {
     availOk = all(before) && all(live) && all(stale) && staleReason && all(back) && cpuLive && cpuStale && fsUnknown && paintOk && naRepaints == 0;
     TK_CHECK(availOk);
     tk::result("TEL-AVAIL", availOk,
-               "avant bloc (barre %d PEAK %d scope %d spectre %d sortie %d Inspector %d) ; bloc traite (%d %d %d %d %d %d) ; 1 s sans bloc (%d %d %d %d %d %d, motif %d) ; "
+               "[R2-J : PEAK = aucune lecture PEAK dans OUTPUT ; sortie lue dans DIAGNOSTICS] avant bloc (barre %d PEAK %d scope %d spectre %d sortie %d Inspector %d) ; bloc traite (%d %d %d %d %d %d) ; 1 s sans bloc (%d %d %d %d %d %d, motif %d) ; "
                "reprise (%d %d %d %d %d %d) ; CPU courant %d / indisponible %d ; Fs inconnue sans bande %d, rendu %d ; invalidations en NO DATA %d",
                before.bar, before.peak, before.scope, before.spec, before.out, before.insp, live.bar, live.peak, live.scope, live.spec, live.out, live.insp, stale.bar, stale.peak,
                stale.scope, stale.spec, stale.out, stale.insp, staleReason, back.bar, back.peak, back.scope, back.spec, back.out, back.insp, cpuLive, cpuStale, fsUnknown, paintOk,
@@ -449,32 +462,18 @@ void testB206Telemetry() {
               sv->setSpectrum(false);
             } else if (auto* xy = dynamic_cast<XYView*>(c)) {
               note("xy", xy->sourceText());
+              xySeen = true;  // R2-J (INC-02) : l'afficheur XY est celui de la plaque WAVETABLE (plus de mode XY au MONITOR)
+              xySeen = true;  // R2-J (INC-02) : l'afficheur XY est celui de la plaque WAVETABLE
             } else if (auto* nv = dynamic_cast<NetworkView*>(c)) {
               note("network", nv->sourceText());
             } else if (auto* od = dynamic_cast<OpticalDisplay*>(c)) {
               note("optical", od->tap());
             }
           }
-          if (s == 0 && tb == 0 && k == 0) {  // moniteur : mode XY (une seule vue visible à la fois)
-            for (auto* sel : findAll<ModeSelector>(m))
-              if (m.isVisibleInEditor(sel) && sel->onChange) {
-                sel->setIndex(2);
-                sel->onChange(2);
-                m.refreshNow();
-                for (auto* xy : findAll<XYView>(m))
-                  if (m.isVisibleInEditor(xy)) {
-                    note("xy", xy->sourceText());
-                    xySeen = true;
-                  }
-                sel->setIndex(0);
-                sel->onChange(0);
-              }
-          }
         }
     tapBar = m.peakDisplay().getTooltip().contains("final output") && m.peakDisplay().data().source.isNotEmpty();
     const bool needKinds = kinds.count("scope") && kinds.count("spectrum") && kinds.count("network") && kinds.count("optical") && xySeen &&
-                           kinds.count("hud:peak") &&
-                           kinds.count(std::string("hud:") + std::to_string(static_cast<int>(sbd::r2::HudVariant::Autonomy))) &&
+                           kinds.count("hud:peak") &&  // R2-J (INC-09) : plus d'afficheur Autonomy dans les vues (états dans DIAGNOSTICS)
                            kinds.count(std::string("hud:") + std::to_string(static_cast<int>(sbd::r2::HudVariant::Diagnostic)));
     const bool ok = needKinds && empty == 0 && tapPeak && tapScope && tapSpec && tapBar;
     TK_CHECK(ok);
@@ -494,7 +493,7 @@ void testB206Telemetry() {
     const juce::String transportKey = nomenclatureText("perf.auth.transport", nomen::kOut, "Transport");
     const juce::String execKey = nomenclatureText("perf.auth.exec", nomen::kOut, juce::String::fromUTF8("Exécution"));
     const juce::String granted = nomenclatureText("state.authorized", nomen::kState, juce::String::fromUTF8("autorisée"));
-    const juce::String suspended = nomenclatureText("state.suspended", nomen::kState, "suspendue");
+    const juce::String diagGranted = nomenclatureText("state.authorized", nomen::kState, juce::String::fromUTF8("accordée"));
     int combos = 0, good = 0;
     std::string firstBad;
     for (int ts : {1, 2})
@@ -513,7 +512,8 @@ void testB206Telemetry() {
           const auto* ex = fx->autonomyRow(execKey);
           const auto* ou = fx->autonomyRow("Output");
           const bool rowsOk = tr != nullptr && ex != nullptr && ou != nullptr && tr != ex && ex != ou && tr != ou;
-          const bool v = rowsOk && tr->value.startsWith(ts == 1 ? "STOPPED" : "PLAYING") && ex->value == (auth ? granted : suspended) &&
+          // R2-J (clause remplacée) : ligne d'exécution = ligne « Authorization » de DIAGNOSTICS (accordée… / withdrawn…)
+          const bool v = rowsOk && tr->value.startsWith(ts == 1 ? "STOPPED" : "PLAYING") && ex->value.startsWith(auth ? diagGranted : juce::String("withdrawn")) &&
                          ou->value == (pk > 0.0f ? "SIGNAL" : "SILENCE");
           good += v ? 1 : 0;
           if (!v && firstBad.empty())
@@ -544,26 +544,27 @@ void testB206Telemetry() {
       t.elpHits.store(elp);
       m.refreshNow();
     };
-    auto* pkHud = fx->hud(sbd::r2::HudVariant::Meter, "PEAK");
+    // R2-J (INC-12, clause remplacée) : plus de lecture PEAK dans OUTPUT ; les clauses portent sur la barre du haut, seule
+    // lecture de crête de PERFORMANCE (valeur tenue : contexte de l'éditeur)
+    const bool noOutputPeak = fx->hud(sbd::r2::HudVariant::Meter, "PEAK") == nullptr;
     const auto barRed = [&] { return m.peakDisplay().data().alert; };  // C-04 : afficheur HUD compact (rouge = alert)
     m.resetPeakHold();  // R2-I (INC-10) : aucune crête tenue des phases précédentes
     setPeak(0.5f, 3);  // −6 dBFS, ELP 3
     // C-04 : le compteur ELP est dans l'infobulle de la crête et précède le message d'état de la barre
-    const bool below = !barRed() && m.peakDisplay().getTooltip().contains("ELP 3") && m.statusLabel().getText().startsWith("ELP 3") && pkHud != nullptr && !pkHud->data().alert;
+    const bool below = !barRed() && m.peakDisplay().getTooltip().contains("ELP 3") && m.statusLabel().getText().startsWith("ELP 3") && noOutputPeak;
     setPeak(1.5f, 3);  // +3,5 dBFS
-    const bool above = barRed() && pkHud != nullptr && pkHud->data().alert;
+    const bool above = barRed();
     setPeak(0.1f, 3);  // −20 dBFS, maintien de la crête précédente (1,5 s)
     // R2-I (INC-10, clause remplacée, docs/ARCH-UI-04-R2/I-CORRECTIONS/README.md) : la barre du haut tient elle aussi
     // +3,5 dBFS en rouge (auparavant : lecture du dernier bloc, « barre non rouge ») ; après remise à zéro du maintien,
     // elle revient à la crête courante, non rouge
-    const bool hold = pkHud != nullptr && approx(pkHud->data().peakL, toDb(0.1f)) && pkHud->data().holdL >= toDb(1.5f) - 0.05f && barRed() &&
-                      m.peakDisplay().data().value == displayDbfs(toDb(1.5f));
+    const bool hold = m.context().peakHold.held[0] >= toDb(1.5f) - 0.05f && barRed() && m.peakDisplay().data().value == displayDbfs(toDb(1.5f));
     m.resetPeakHold();
     setPeak(0.1f, 3);
-    const bool back = !barRed() && m.peakDisplay().data().value == displayDbfs(toDb(0.1f)) && pkHud != nullptr && !pkHud->data().alert;
+    const bool back = !barRed() && m.peakDisplay().data().value == displayDbfs(toDb(0.1f));
     const bool pOk = below && above && hold && back;
     TK_CHECK(pOk);
-    tk::result("TEL-PEAK", pOk, "crete -6 dBFS avec ELP 3 : barre et PEAK non rouges %d ; +3.5 dBFS : rouges %d ; maintien interface (crete -20, maintien +3.5), barre tenue en rouge %d ; apres remise a "
+    tk::result("TEL-PEAK", pOk, "[R2-J : plus de lecture PEAK dans OUTPUT, barre seule] crete -6 dBFS avec ELP 3 : barre non rouge %d ; +3.5 dBFS : rouges %d ; maintien interface (crete -20, maintien +3.5), barre tenue en rouge %d ; apres remise a "
                                 "zero, barre a la crete courante, non rouge %d",
                below, above, hold, back);
   }

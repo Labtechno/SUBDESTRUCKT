@@ -142,7 +142,10 @@ struct Rig {
     destroyEditor();
     host->removeFromDesktop();
   }
+  // R2-J : sujets PLASMA posés par le test dans l'éditeur réel (voir plasmaSubject) ; détruits avant l'éditeur
+  std::vector<std::unique_ptr<ContinuousControl>> subjects;
   void destroyEditor() {
+    subjects.clear();
     if (ed) {
       p->editorBeingDeleted(ed.get());  // protocole de l'hôte (wrapper VST3)
       ed.reset();
@@ -203,6 +206,27 @@ ContinuousControl* findControl(MainEditor& m, ParamId id) {
     if (b->boundId() == id)
       if (auto* cc = dynamic_cast<ContinuousControl*>(&b->asComponent())) return cc;
   return nullptr;
+}
+
+// R2-J (mise en place déclarée, docs/ARCH-UI-04-R2/J-PERFORMANCE) : depuis la nouvelle PERFORMANCE, OUT GAIN et BALANCE
+// sont des NEXUS S ; la glissière verticale (PLASMA V) et la glissière horizontale (PLASMA H) n'ont plus d'occurrence
+// pour ces paramètres dans l'éditeur. Les tests permanents du composant PLASMA (DB2-08, DB2-09, EC-19) gardent leur
+// sujet : une commande de production réelle, liée au même paramètre du même processeur, posée par le test dans la vue
+// réelle (donc sous le zoom de l'éditeur), aux dimensions qu'elle avait dans PERFORMANCE. Critères inchangés.
+ContinuousControl* findPlasma(MainEditor& m, ParamId id);
+ContinuousControl* plasmaSubject(Rig& r, ParamId id) {
+  if (auto* c = findPlasma(*r.m, id)) return c;
+  if (id != ParamId::OutGain && id != ParamId::PerfBalance) return nullptr;
+  auto* view = r.m->currentView();
+  if (view == nullptr) return nullptr;
+  const bool horizontal = id == ParamId::PerfBalance;
+  auto c = std::make_unique<ContinuousControl>(r.m->context(), id, horizontal ? Form::LinearH : Form::LinearV, Density::S);
+  c->setCaption(horizontal ? juce::String::fromUTF8("WT ‹ › FM") : juce::String("Output Gain"));
+  view->addAndMakeVisible(*c);
+  c->setBounds(horizontal ? juce::Rectangle<int>(330, 60, 356, 48) : juce::Rectangle<int>(340, 60, 96, 150));
+  c->toFront(false);
+  r.subjects.push_back(std::move(c));
+  return r.subjects.back().get();
 }
 
 template <class T>
@@ -1198,7 +1222,7 @@ void runJump(const char* id, ParamId pid, float start, const char* where, juce::
   r.m->setInspectorOpen(true);
   r.m->showSpace(0);
   r.m->refreshLayout();
-  auto* c = findControl(*r.m, pid);
+  auto* c = plasmaSubject(r, pid);  // R2-J : sujet PLASMA posé par le test (PERFORMANCE n'a plus ces glissières)
   if (c == nullptr) return blocked(id, std::string("commande introuvable : ") + paramSpec(pid).stableId);
   r.hostSet(pid, start);
   UiLog log(paramSpec(pid).stableId);
@@ -1296,7 +1320,7 @@ void runPlasmaZones() {
       r.m->setZoomPercent(z);
       r.m->showSpace(0);
       r.m->refreshLayout();
-      auto* c = findPlasma(*r.m, pc.id);
+      auto* c = plasmaSubject(r, pc.id);
       const std::string tag = std::string(paramSpec(pc.id).stableId) + " @" + std::to_string(z) + "%";
       if (c == nullptr) return blocked(id, "PLASMA introuvable : " + tag);
       rendered[paramSpec(pc.id).stableId].insert(c->plasmaR1() ? std::string("R1 ") + (c->form() == Form::LinearH ? "HORIZONTAL" : c->plasmaCompact() ? "COMPACT" : "STANDARD")
@@ -1417,7 +1441,7 @@ void runPlasmaDoubleClickContract() {
         r.m->setZoomPercent(z);
         r.m->showSpace(0);
         r.m->refreshLayout();
-        auto* c = findPlasma(*r.m, pc.id);
+        auto* c = plasmaSubject(r, pc.id);
         if (c != nullptr) r.hostSet(pc.id, pc.start);
         return c;
       };
@@ -1563,8 +1587,8 @@ void runPlasmaDoubleClickContract() {
       rg->hostSet(ParamId::OutGain, 0.0f);
     }
     Probe pa(*a.p), pb(*b.p);
-    auto* ca = findPlasma(*a.m, ParamId::OutGain);
-    auto* cb = findPlasma(*b.m, ParamId::OutGain);
+    auto* ca = plasmaSubject(a, ParamId::OutGain);
+    auto* cb = plasmaSubject(b, ParamId::OutGain);
     a.doubleClick(*ca, chanAt(*ca, 0.3f));
     const float bUntouched = normOf(b, ParamId::OutGain);
     b.doubleClick(*cb, chanAt(*cb, 0.6f));

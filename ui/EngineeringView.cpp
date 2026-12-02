@@ -1637,8 +1637,11 @@ class EngineeringView : public SpaceView {
     // de la ligne suit M-1
     const juce::String granted = nomenclatureText("state.authorized", nomen::kState, juce::String::fromUTF8("accordée"));
     const juce::String render = t.offline.load() ? "  " + nomenclatureText("state.render", nomen::kState, juce::String::fromUTF8("hors temps réel (transport)")) : juce::String();
+    // R2-J : état publié par le moteur dès qu'un bloc a été traité (même source que l'ancienne plaque AUTONOMOUS STATES de
+    // PERFORMANCE, TEL-05) ; avant tout bloc : état du processeur
+    const bool authShown = ctx_.watch.published() ? t.autonomyAuthorized.load() : engineAuth;
     const juce::String authText =
-        (engineAuth ? granted : juce::String::fromUTF8("withdrawn")) +
+        (authShown ? granted : juce::String::fromUTF8("withdrawn")) +
         (ctx_.watch.published() ? " (source " + engineText(authSourceName(static_cast<AuthSource>(t.autonomySource.load()))) + ")" + (t.autonomyLatched.load() ? "  Panic latch" : "")
                                 : juce::String(" (") + kTelNoBlock + ")");
     d << "\n\nAUTHORIZATION  " << authText << "\ntransport      " << juce::String::fromUTF8(tn[ts])
@@ -1683,8 +1686,30 @@ class EngineeringView : public SpaceView {
     counter("ELP +24 dBFS", static_cast<int>(t.elpHits.load()));
     counter(juce::String::fromUTF8("Dropped events"), static_cast<int>(t.droppedEvents.load()));
     counter("Panic", static_cast<int>(t.panics.load()));
-    row("Authorization", authText, 0, engineAuth ? 2 : 0, tok::warn);
+    {  // R2-J (INC-09) : états autonomes, auparavant dans la plaque AUTONOMOUS STATES de PERFORMANCE (mêmes données publiées)
+      static const struct {
+        ParamId id;
+        const char* name;
+      } arms[9] = {{ParamId::FltWtArm, "FLT WT"},   {ParamId::FltFmArm, "FLT FM"},   {ParamId::FltGlArm, "FLT GL"},
+                   {ParamId::DstWt1Arm, "DST WT1"}, {ParamId::DstWt2Arm, "DST WT2"}, {ParamId::DstFm1Arm, "DST FM1"},
+                   {ParamId::DstFm2Arm, "DST FM2"}, {ParamId::DstGl1Arm, "DST GL1"}, {ParamId::DstGl2Arm, "DST GL2"}};
+      const auto pvals = ctx_.proc.parameters().values();
+      juce::String armed;
+      int na = 0;
+      for (const auto& a : arms)
+        if (pvals.flag(a.id)) armed << (na++ ? ", " : "") << a.name;
+      const bool drone = ctx_.proc.drone();
+      const juce::String droneState = drone ? (authShown ? nomenclatureText("state.active", nomen::kState, "ACTIF")
+                                                          : nomenclatureText("state.configured", nomen::kState, juce::String::fromUTF8("CONFIGURÉ · SUSPENDU")))
+                                            : nomenclatureText("state.off", nomen::kState, "OFF");
+      row("Drone", droneState, 0, drone ? (authShown ? 2 : 1) : 0, tok::warn);
+      row(nomenclatureText("perf.auth.armed", nomen::kOut, "Armements"), juce::String(na), 0, na > 0 ? (authShown ? 2 : 1) : 0, tok::warn);
+      if (na > 0) row("Modules", armed, 1);
+    }
+    row("Authorization", authText, 0, authShown ? 2 : 0, tok::warn);
     row("Transport", juce::String::fromUTF8(tn[ts]) + render);
+    // sortie : déduite de la seule crête mesurée du dernier bloc (TEL-05) ; sans bloc traité : indisponible
+    row("Output", !ctx_.watch.live() ? juce::String(kTelNoData) : (std::max(t.peakL.load(), t.peakR.load()) > 1e-6f ? juce::String("SIGNAL") : juce::String("SILENCE")));
     row("TA log", juce::String(static_cast<int>(t.authGrants.load())) + juce::String::fromUTF8(" authorizations, ") + juce::String(static_cast<int>(t.authRevocations.load())) +
                           juce::String::fromUTF8(" revocations, generation ") + juce::String(static_cast<int>(t.authGeneration.load())) + ", dropped " +
                           juce::String(static_cast<int>(t.taDropped.load())));

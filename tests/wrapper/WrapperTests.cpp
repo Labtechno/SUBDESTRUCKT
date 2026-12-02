@@ -1098,8 +1098,15 @@ void testR2GProdA();
 void testR2GProdB();
 void testR2DTypeChange();
 void testR2ICorrections();
+void captureR2J(const char* dir);
+void testR2JPerformance();
 
 int main(int argc, char** argv) {
+  if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    captureR2J(only);
+    return 0;
+  }
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)
   // profil MIDI Learn isolé : les tests n'écrivent jamais dans le profil réel de l'utilisateur
   const std::string learnProfile =
@@ -1203,6 +1210,7 @@ int main(int argc, char** argv) {
   testR2DTypeChange();
   std::fprintf(stderr, "[ARCH-UI-04-R2-I : corrections immediates]\n");
   testR2ICorrections();
+  testR2JPerformance();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

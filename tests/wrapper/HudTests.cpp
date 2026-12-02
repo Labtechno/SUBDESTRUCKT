@@ -99,12 +99,13 @@ void testHudIntegration() {
     }
     sv->setSpectrum(false);
   }
-  ui::HudDisplay *peak = nullptr, *autonomy = nullptr;
-  for (auto* h : findAll<ui::HudDisplay>(m)) {
-    if (h->data().title == "PEAK") peak = h;
-    if (h->variant() == sbd::r2::HudVariant::Autonomy) autonomy = h;
-  }
-  for (auto* h : {peak, autonomy})
+  // R2-J (INC-09, INC-12, clauses remplacées) : PERFORMANCE n'a plus d'afficheur PEAK dans OUTPUT ni d'afficheur Autonomy ;
+  // la lecture de crête est celle de la barre du haut, les états autonomes sont des lignes de l'afficheur Diagnostic
+  ui::HudDisplay* peak = &m.peakDisplay();
+  int perfPeakOrAutonomy = 0;
+  for (auto* h : findAll<ui::HudDisplay>(m))
+    if (h != peak && h != &m.autonomyDisplay() && m.isVisibleInEditor(h) && (h->data().title == "PEAK" || h->variant() == sbd::r2::HudVariant::Autonomy)) ++perfPeakOrAutonomy;
+  for (auto* h : {peak})
     if (h != nullptr) {
       ++hudSeen;
       srcBad += (h->data().title.isEmpty() || h->data().source.isEmpty()) ? 1 : 0;
@@ -115,30 +116,19 @@ void testHudIntegration() {
   for (auto* c : findAll<ui::ContinuousControl>(m))
     if (c->boundId() == ParamId::OutGain) {
       outNoMeter = !c->hasMeter();
-      peakSamePlate = peak != nullptr && peak->getParentComponent() == c->getParentComponent();
+      peakSamePlate = perfPeakOrAutonomy == 0 && m.isVisibleInEditor(peak);  // R2-J : une seule lecture PEAK (MEAS), dans la barre
     }
   // ---- HUD-DATA : PEAK
   const auto toDb = [](float v) { return v > 1e-6f ? 20.0f * std::log10(v) : -120.0f; };
   auto& t = fx->p.telemetry();
   m.refreshNow();
   bool peakOk = false;
-  if (peak != nullptr) {
+  {  // R2-J : lecture de la barre = crête tenue par l'interface, jamais inférieure à la crête du dernier bloc
     const auto& d = peak->data();
-    const float held = std::max(d.holdL, d.holdR);
-    peakOk = d.measure && std::abs(d.peakL - toDb(t.peakL.load())) < 0.05f && std::abs(d.peakR - toDb(t.peakR.load())) < 0.05f && d.holdL >= d.peakL - 1e-3f &&
-             d.holdR >= d.peakR - 1e-3f && d.unit == "dBFS" && d.alert == (held > 0.0f) &&
-             d.value == ui::displayDbfs(held);  // B2-04 : format §6 (une décimale, signe moins typographique), critère inchangé
+    const float held = m.context().peakHold.value(), last = std::max(toDb(t.peakL.load()), toDb(t.peakR.load()));
+    peakOk = d.measure && d.held && held >= last - 1e-3f && d.unit == "dBFS" && d.alert == (held > 0.0f) && d.value == ui::displayDbfs(held);
   }
-  // ---- HUD-DATA : Autonomy et Diagnostic
   bool autoOk = false;
-  if (autonomy != nullptr) {
-    const auto& rows = autonomy->data().rows;
-    const bool auth = t.autonomyAuthorized.load();
-    bool exec = false;
-    for (const auto& r : rows)
-      if (r.key == "AUTONOMY") exec = r.value == (auth ? juce::String("AUTHORIZED") : r.value);  // libellés P1 (B2-04)
-    autoOk = rows.size() >= 5 && rows[0].key == "Drone" && exec;
-  }
   m.showSubContext(2, 8, 0);  // ENGINEERING > Diagnostics
   m.refreshLayout();
   for (int k = 0; k < 2; ++k) m.refreshNow();
@@ -155,9 +145,19 @@ void testHudIntegration() {
         if (r.key == "ELP +24 dBFS") found += r.value == juce::String(static_cast<int>(t.elpHits.load())) ? 1 : 0;
       }
       diagOk = found == 3 && !h->data().demo && h->data().source.isNotEmpty();
+      {  // R2-J (INC-09) : états autonomes dans DIAGNOSTICS (Drone, armements, autorisation, transport, sortie)
+        int keys = 0;
+        bool exec = false;
+        const bool auth = t.autonomyAuthorized.load();
+        for (const auto& r : rows) {
+          for (const char* k : {"Drone", "Authorization", "Transport", "Output"}) keys += r.key == k ? 1 : 0;
+          if (r.key == "Authorization") exec = !auth || !r.value.startsWith("withdrawn");
+        }
+        autoOk = keys == 4 && exec;
+      }
       ++hudSeen;
     }
-  const bool srcOk = hudSeen >= 5 && srcBad == 0 && demoBad == 0 && scopeMeas;
+  const bool srcOk = hudSeen >= 4 && srcBad == 0 && demoBad == 0 && scopeMeas;  // R2-J : Scope, Spectre, PEAK (barre), Diagnostic
   TK_CHECK(srcOk);
   tk::result("HUD-SRC", srcOk, "%d afficheurs HUD (Scope, Spectre, PEAK, Autonomy, Diagnostic) : source ou titre absents %d, DEMO DATA %d", hudSeen, srcBad, demoBad);
   TK_CHECK(ec01 && ec02);
@@ -165,11 +165,11 @@ void testHudIntegration() {
              ec02);
   const bool ec03 = outNoMeter && peakSamePlate && peakOk;
   TK_CHECK(ec03);
-  tk::result("EC03-FIX", ec03, "canal OUT GAIN sans mesure : %d ; afficheur PEAK (MEAS) dans la meme plaque : %d ; crete L/R = telemetrie, maintien >= crete : %d", outNoMeter,
+  tk::result("EC03-FIX", ec03, "[R2-J : PEAK retire d'OUTPUT] canal OUT GAIN sans mesure : %d ; une seule lecture PEAK (MEAS), dans la barre : %d ; valeur tenue >= crete du dernier bloc : %d", outNoMeter,
              peakSamePlate, peakOk);
   const bool dataOk = peakOk && autoOk && diagOk && diagSeen == 1;
   TK_CHECK(dataOk);
-  tk::result("HUD-DATA", dataOk, "PEAK conforme %d ; Autonomy (4 lignes, autorisation) %d ; Diagnostic (compteurs = telemetrie) %d (afficheurs visibles %d)", peakOk, autoOk, diagOk,
+  tk::result("HUD-DATA", dataOk, "[R2-J : etats autonomes lus dans DIAGNOSTICS] PEAK conforme %d ; etats autonomes (4 lignes, autorisation) %d ; Diagnostic (compteurs = telemetrie) %d (afficheurs visibles %d)", peakOk, autoOk, diagOk,
              diagSeen);
 
   // ---- HUD-REPAINT
@@ -294,7 +294,7 @@ void testHudIntegration() {
     sel->setIndex(0);
     if (sel->onChange) sel->onChange(0);
   }
-  const bool selOk = selChecks == ui::ModeSelector::kModes && ui::ModeSelector::kModes == 3 && selBad == 0;
+  const bool selOk = selChecks == ui::ModeSelector::kModes && ui::ModeSelector::kModes == 2 && selBad == 0;  // R2-J (INC-02) : SCOPE, SPECTRE
   TK_CHECK(selOk);
   tk::result("MON-SEL", selOk, "selecteur du moniteur (SYNAPTIC segments) : %d segments, mode different du segment clique %d", selChecks, selBad);
 

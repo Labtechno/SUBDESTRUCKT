@@ -1,0 +1,15 @@
+fichier,texte_valide,origine,sort,nouveau_fichier,decision
+ui/PerformanceView.cpp,AUTONOMOUS STATES,M-1,retiré,,INC-09 : la plaque des états autonomes quitte PERFORMANCE ; les états sont lus dans ENGINEERING › DIAGNOSTICS et dans la barre
+ui/PerformanceView.cpp,Autonomous states suspended: authorize their execution in this instance (explicit action),M-1,retiré,,INC-09 : le bouton AUTHORIZE de la plaque disparaît avec elle ; celui de la barre reste
+ui/PerformanceView.cpp,"States published by the engine: Drone, armings, execution authorization, transport.",M-1,retiré,,INC-09 : infobulle de la plaque retirée
+ui/PerformanceView.cpp,\nArmed modules: ,M-1,retiré,,INC-09 : la liste des modules armés est une ligne de DIAGNOSTICS (« Modules »)
+ui/PerformanceView.cpp,engine telemetry and registry (published states),M-1,retiré,,INC-09 : mention de source de la plaque retirée
+ui/PerformanceView.cpp,STOPPED,M-1,déplacé,ui/EngineeringView.cpp,INC-09 : état du transport lu dans DIAGNOSTICS
+ui/PerformanceView.cpp,never observed,M-1,déplacé,ui/EngineeringView.cpp,INC-09 : état du transport lu dans DIAGNOSTICS
+ui/PerformanceView.cpp,PLAYING,complément,déplacé,ui/EngineeringView.cpp,INC-09 : état du transport lu dans DIAGNOSTICS
+ui/PerformanceView.cpp,"Red above 0 dBFS. A measurement, distinct from the Output Gain parameter.",M-1,retiré,,INC-12 : plus de lecture PEAK dans OUTPUT ; la lecture de la barre garde sa propre infobulle
+ui/PerformanceView.cpp,"Sample peak of the final output (L and R), per block; 1.5 s hold computed by the interface. ",M-1,retiré,,INC-12 : plus de lecture PEAK dans OUTPUT (le remplacement R2-I « 1 s hold » disparaît avec elle)
+ui/PerformanceView.cpp,final output,M-1,déplacé,ui/MainEditor.cpp,"INC-12 : mention de source de la seule lecture PEAK restante, dans la barre"
+ui/PerformanceView.cpp,  guard ,complément,retiré,,INC-12 : compteurs de sûreté lus dans DIAGNOSTICS
+ui/PerformanceView.cpp,BALANCE  //  pre-chain,complément,retiré,,"INC-06 et retouche du 2026-12-02 : titre de plaque « BALANCE », la précision passe dans l'infobulle du bouton"
+ui/PerformanceView.cpp,no self-loop on the carrier,M-1,retiré,,"INC-08 : les deux boutons FM sont groupés au centre, plus d'emplacement vide à expliquer ; à reprendre avec le réseau modifiable (INC-05, étape 4)"

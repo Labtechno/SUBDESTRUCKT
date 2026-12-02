@@ -35,21 +35,11 @@ Monitors.cpp;edgeGain;T-15;A;Moniteur RÉSEAU (PERFORMANCE) ; ENGINEERING › FM
 Monitors.cpp;effectiveDepth;T-13;A;Moniteur RÉSEAU (PERFORMANCE) ; ENGINEERING › FM et CROSS depuis R2-F : NeuralViews.cpp;actual compiled graph;état;"épaisseur des arêtes ; profondeur, pas niveau"
 Monitors.cpp;hostRate;T-01;A;Spectre (bande affichée);interface FFT, decimated final output, 20 Hz – fs/4;état;fréquence inconnue : aucune bande (B2-06)
 Monitors.cpp;scope;T-18;A;Oscilloscope et spectre (T-19, B);final output, mono (L+R)/2, every 2nd sample;mesure;"spectre INDICATIVE (C03) ; NO DATA sans bloc traité"
-Monitors.cpp;wtX;T-12;A;Moniteur XY (point Effective);● Effective (engine);état;
-Monitors.cpp;wtY;T-12;A;Moniteur XY (point Effective);● Effective (engine);état;
-Monitors.cpp;wtZ;T-12;A;Moniteur XY (barre Z);Z (Effective, engine);état;
-PerformanceView.cpp;autonomyAuthorized;T-05;A;PERFORMANCE › Autonomy (Exécution, Drone);engine telemetry and registry (published states);état;ligne Exécution (TEL-05)
-PerformanceView.cpp;autonomyLatched;T-05;A;PERFORMANCE › Autonomy (Exécution);engine telemetry and registry;état;
-PerformanceView.cpp;autonomySource;T-05;A;PERFORMANCE › Autonomy (Source);engine telemetry and registry;état;
+Monitors.cpp;wtX;T-12;A;PERFORMANCE › WAVETABLE, afficheur XY (R2-J : le mode XY a quitté le MONITOR) (point Effective);● Effective (engine);état;
+Monitors.cpp;wtY;T-12;A;PERFORMANCE › WAVETABLE, afficheur XY (R2-J : le mode XY a quitté le MONITOR) (point Effective);● Effective (engine);état;
+Monitors.cpp;wtZ;T-12;A;PERFORMANCE › WAVETABLE, afficheur XY (R2-J : le mode XY a quitté le MONITOR) (barre Z);Z (Effective, engine);état;
 PerformanceView.cpp;effective;T-11;A;SYMBIOTIC CORE (repères Effective X/Y);"rendu statique provisoire ; repères Effective (engine)";état;Core STATIC PREVIEW (CD-04)
-PerformanceView.cpp;elpHits;T-20;A;PERFORMANCE › OUTPUT (compteurs);ELP, guard, lim. (compteurs cumulés);état;
-PerformanceView.cpp;limiterHits;T-20;A;PERFORMANCE › OUTPUT (compteurs);compteurs cumulés;état;
 PerformanceView.cpp;modulated;T-11;A;SYMBIOTIC CORE (présence des repères Effective);Effective (engine);état;
-PerformanceView.cpp;offline;T-14;A;PERFORMANCE › Autonomy (Transport, hors temps réel);engine telemetry and registry;état;
-PerformanceView.cpp;outputClampHits;T-20;A;PERFORMANCE › OUTPUT (compteurs);compteurs cumulés;état;
-PerformanceView.cpp;peakL;T-17;A;PERFORMANCE › PEAK (MEAS) et Autonomy (Output);final output;mesure;"maintien 1,5 s côté interface (CD-05) ; Output = SIGNAL / SILENCE de la seule crête (TEL-05)"
-PerformanceView.cpp;peakR;T-17;A;PERFORMANCE › PEAK (MEAS) et Autonomy (Output);final output;mesure;idem
-PerformanceView.cpp;transportState;T-05;A;PERFORMANCE › Autonomy (Transport);engine telemetry and registry (dernier état observé);état;ligne Transport (TEL-05)
 TelemetryWatch.h;scope;T-18;B;Disponibilité des mesures (NO DATA);no audio block processed / audio processing stopped;mesure;dérivation interface : avancée de l'anneau entre deux lectures
 NeuralViews.cpp;edgeGain;T-15;A;ENGINEERING › FM NETWORK et CROSS NETWORK (R2-F) : vue NEURAL (opacité des liaisons), TABLE et carte (état FADE);compiled routes (Topology) + depth parameters;état;fondu d'ajout ou de retrait ; lu seulement si la télémétrie est publiée
 NeuralViews.cpp;effectiveDepth;T-13;A;ENGINEERING › FM NETWORK et CROSS NETWORK (R2-F, la cellule de route d'EngineeringView.cpp est retirée) : vue NEURAL (trait intérieur), carte de focus (EFFECTIVE);inner trace = Effective (engine, when published);état;profondeur, pas niveau de signal ; lu seulement si la télémétrie est publiée
@@ -76,3 +66,6 @@ FlowReader.cpp;transportState;T-05;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (éta
 FlowReader.cpp;offline;T-14;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (état Transport, hors temps réel);engine telemetry (SRC du flux);état;aussi en OFF
 FlowReader.cpp;autonomyAuthorized;T-05;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (état d'autonomie, TEL-05);engine telemetry (SRC du flux);état;aussi en OFF
 FlowReader.cpp;autonomyLatched;T-05;A;SOUND DESIGN › PROCESS, SIGNAL FLOW (état d'autonomie : verrou Panic);engine telemetry (SRC du flux);état;aussi en OFF
+EngineeringView.cpp;autonomyAuthorized;T-05;A;ENGINEERING › Diagnostics (Authorization, Drone, armements ; R2-J : états autonomes venus de PERFORMANCE, INC-09);engine telemetry and registry (published states);état;lu seulement si la télémétrie est publiée, sinon registre du processeur
+EngineeringView.cpp;peakL;T-17;A;ENGINEERING › Diagnostics (Output : SIGNAL / SILENCE ; R2-J, INC-09);final output (peak of the last block);mesure;NO DATA sans bloc traité ; la lecture PEAK chiffrée reste dans la barre (CD-05)
+EngineeringView.cpp;peakR;T-17;A;ENGINEERING › Diagnostics (Output : SIGNAL / SILENCE ; R2-J, INC-09);final output (peak of the last block);mesure;idem

@@ -31,9 +31,10 @@ struct PerfThresholds {
 };
 // R2-WORKSPACE-SPEC §2.4 (seuils candidats, calculés pour la composition 0.4.1)
 inline constexpr PerfThresholds kPerfThresholdsSpec{1280, 812, 1080, 812, 940, 540};
-// proposition PT-01 pour la composition en miroir : plus petit canvas de chaque disposition pour un pad >= 300 px, afficheurs
-// visibles (valeurs balayées par le test PT-01, qui vérifie qu'elles restent égales au balayage ; à valider : OD-04)
-inline constexpr PerfThresholds kPerfThresholdsMirror{1300, 662, 1108, 626, 814, 552};
+// seuils de la composition R2-J : plus petit canvas de STANDARD et de COMPACT pour un pad >= 300 px, afficheurs visibles
+// (valeurs balayées par le test PT-01, qui vérifie qu'elles restent égales au balayage). WIDE et STANDARD ont la même
+// composition depuis R2-J (NEXUS S partout) : le seuil WIDE est gardé par convention, il ne change plus la disposition.
+inline constexpr PerfThresholds kPerfThresholdsMirror{1300, 662, 940, 564, 814, 530};
 
 inline PerfDisposition perfDisposition(int w, int h, const PerfThresholds& t) {
   if (w >= t.wideW && h >= t.wideH) return PerfDisposition::Wide;
@@ -59,7 +60,7 @@ struct PerfLayout {
   std::array<R, 2> fmKnobs;          // FM INDEX, FM FDBK
   R pad, zChannel, yLabel, xLabel, crossStrip;  // Core : plan XY carré, canal Z, libellés, ligne numérique / bandeau CROSS
   std::array<R, 4> macroKnobs, macroNames;
-  R balanceControl, outGain, peak;
+  R balanceControl, outGain, peak;   // peak : vide depuis R2-J (INC-12 : PEAK reste dans la barre du haut)
   int padSide = 0;
 };
 
@@ -75,92 +76,86 @@ inline constexpr int kYLabel = 18, kXLabel = 14;
 inline constexpr int kCrossStrip = 44, kNumericLine = 24;
 inline constexpr int kDisplayMin = 96;              // hauteur minimale d'un afficheur ajouté (sinon omis)
 inline constexpr int kMonitorMinW = 180, kMonitorMinH = 120, kStatesMinH = 110, kFoldH = 22;
+inline constexpr int kStrip = kHead + 2 * kP + tok::nexusS.h;  // 134 : bandeau R2-J (NEXUS S, nom de macro dans la sérigraphie)
+inline constexpr int kLeftExtra = 108;                          // élargissement possible de la colonne WT (192 à 300)
+inline constexpr int kRightMinW = 300, kRightMaxW = 520;       // colonne de droite (réseau FM, MONITOR) en WIDE / STANDARD
 inline juce::Rectangle<int> content(juce::Rectangle<int> plate) { return plate.reduced(kP).withTrimmedTop(kHead); }
 }  // namespace perfgeo
 
-// géométrie d'une disposition donnée pour une taille de vue donnée (CONSTRAINED = géométrie COMPACT)
+// géométrie d'une disposition donnée pour une taille de vue donnée (CONSTRAINED = géométrie COMPACT).
+// R2-J (étape 2 du plan de la recette, décisions du propriétaire du 2026-12-01) :
+//   - NEXUS S partout (INC-08) ; plus de plaque AUTONOMOUS STATES (INC-09) ; OUTPUT = OUT GAIN seul (INC-12) ;
+//   - macros compactes, un seul nom (INC-07) ; BALANCE réduite, sa place rendue au réseau FM (INC-06) ;
+//   - WIDE / STANDARD : colonne de droite sur toute la hauteur (réseau FM agrandi, FM INDEX et FM FDBK, puis MONITOR) ;
+//     le bandeau (macros, BALANCE, OUTPUT) ne passe plus que sous WT et le Core ;
+//   - COMPACT : colonnes WT | Core | FM ; bandeau sur toute la largeur, MONITOR à sa droite.
 inline PerfLayout perfLayoutFor(PerfDisposition d, int vw, int vh) {
   using namespace perfgeo;
   using R = juce::Rectangle<int>;
   PerfLayout L;
   L.disposition = d;
   const bool compact = d == PerfDisposition::Compact || d == PerfDisposition::Constrained;
-  L.xl = d == PerfDisposition::Wide;
+  L.xl = false;
   L.hudColumn = !compact;
   L.axisLabelsInNumericLine = compact;
   L.view = {0, 0, vw, vh};
-  const tok::Cell cell = L.xl ? tok::nexusXL : tok::nexusS;
-  const int colW = 2 * cell.w + kG + 2 * kP;  // deux commandes côte à côte : 288 (XL) ou 192 (S)
+  const tok::Cell cell = tok::nexusS;
+  const int colW = 2 * cell.w + kG + 2 * kP;  // deux commandes côte à côte : 192
 
   auto r = L.view.reduced(kG);
-  auto strip = r.removeFromBottom(compact ? kStripCompact : kStripFull);
-  r.removeFromBottom(kG);
-  auto left = r.removeFromLeft(colW);
-  r.removeFromLeft(kG);
-  R hud;
-  if (L.hudColumn) {
-    hud = r.removeFromRight(kHudW);
+  R rightCol;
+  int leftW = colW;
+  if (!compact) {  // le Core garde la largeur d'un plan carré à cette hauteur ; la colonne de droite prend le reste (bornée)
+    const int coreH = r.getHeight() - kStrip - kG;
+    const int side = std::max(0, coreH - (kHead + 2 * kP + kCrossStrip + 6 + kXLabel + 4));
+    const int coreNeed = side + kZCol + kYLabel + kP + 2 * kP;
+    // largeur libre une fois le Core servi : d'abord la colonne de droite à son minimum, puis la colonne WT (afficheur XY
+    // pilotable plus large et plus carré : retouche du propriétaire du 2026-12-02), puis la colonne de droite jusqu'à son
+    // maximum ; le reste revient au Core
+    const int spare = r.getWidth() - colW - coreNeed - 2 * kG;
+    leftW += std::clamp(spare - kRightMinW, 0, kLeftExtra);
+    const int wr = std::clamp(spare - (leftW - colW), kRightMinW, kRightMaxW);
+    rightCol = r.removeFromRight(wr);
     r.removeFromRight(kG);
   }
-  auto right = r.removeFromRight(colW);
-  r.removeFromRight(kG);
+  auto strip = r.removeFromBottom(kStrip);
+  r.removeFromBottom(kG);
+  auto left = r.removeFromLeft(leftW);
+  r.removeFromLeft(kG);
+  if (compact) {
+    rightCol = r.removeFromRight(colW);
+    r.removeFromRight(kG);
+  }
   L.core = r;
 
-  // ---- colonne WT : [afficheur de position] puis X, Y sur une rangée et WT Z dessous
-  const int wtKnobsH = 2 * cell.h + (L.xl ? 0 : kG);
-  const int fmKnobsH = cell.h;
-  const auto column = [&](R col, int knobsH, R& plate, R& display, R& rest) {
-    const int plain = kHead + 2 * kP + knobsH;
-    int h = plain;
-    if (!compact) h = col.getHeight();  // WIDE / STANDARD : la plaque prend la colonne
-    plate = col.removeFromTop(std::min(h, col.getHeight()));
+  // ---- plaque de colonne : commandes en bas, afficheur au-dessus s'il a la hauteur
+  const auto column = [&](R plate, int knobsH, R& display) {
     auto c = content(plate);
     auto knobs = c.removeFromBottom(std::min(knobsH, c.getHeight()));
-    if (!compact && c.getHeight() - kG >= kDisplayMin) display = c.withTrimmedBottom(kG);
-    rest = col;
+    if (c.getHeight() - kG >= kDisplayMin) display = c.withTrimmedBottom(kG);
     return knobs;
   };
-  R restL, restR;
-  {
-    auto k = column(left, wtKnobsH, L.wt, L.wtDisplay, restL);
+  {  // WT : afficheur XY, puis X et Y sur une rangée, WT Z dessous
+    L.wt = left;
+    auto k = column(L.wt, 2 * cell.h + kG, L.wtDisplay);
     auto row = k.removeFromTop(cell.h);
     L.wtKnobs[0] = row.removeFromLeft(row.getWidth() / 2).withSizeKeepingCentre(cell.w, cell.h);
     L.wtKnobs[1] = row.withSizeKeepingCentre(cell.w, cell.h);
-    if (!L.xl) k.removeFromTop(kG);
+    k.removeFromTop(kG);
     L.wtKnobs[2] = k.removeFromTop(cell.h).withSizeKeepingCentre(cell.w, cell.h);
   }
-  {  // colonne FM : afficheur du réseau à la hauteur de celui de WT, puis FM INDEX et FM FDBK ; le reste : texte contextuel
-    R unused;
-    column(right, fmKnobsH, L.fm, unused, restR);
-    auto c = content(L.fm);
-    if (!L.wtDisplay.isEmpty()) {
-      L.fmDisplay = c.removeFromTop(L.wtDisplay.getHeight());
-      c.removeFromTop(kG);
+  {  // FM : réseau, puis FM INDEX et FM FDBK ; WIDE / STANDARD : MONITOR sous la plaque FM
+    L.fm = rightCol;
+    if (!compact) {
+      const int mh = std::clamp(rightCol.getHeight() * 30 / 100, kMonitorMinH + kHead + 2 * kP + 30, 250);
+      L.monitor = L.fm.removeFromBottom(mh);
+      L.fm.removeFromBottom(kG);
     }
-    auto row = c.removeFromTop(cell.h);
-    L.fmKnobs[0] = row.removeFromLeft(row.getWidth() / 2).withSizeKeepingCentre(cell.w, cell.h);
+    auto row = column(L.fm, cell.h, L.fmDisplay);
+    const int half = std::min(row.getWidth() / 2, cell.w + 3 * kG);  // les deux commandes restent groupées au centre
+    row = row.withSizeKeepingCentre(2 * half, row.getHeight());
+    L.fmKnobs[0] = row.removeFromLeft(half).withSizeKeepingCentre(cell.w, cell.h);
     L.fmKnobs[1] = row.withSizeKeepingCentre(cell.w, cell.h);
-  }
-
-  // ---- HUD : colonne (moniteur 58 %, états) ou, en COMPACT, sous les colonnes (états sous WT, moniteur sous FM)
-  const auto place = [](R area, int minW, int minH, R& out, bool& folded) {
-    if (area.getWidth() >= minW && area.getHeight() >= minH) {
-      out = area;
-      folded = false;
-    } else {
-      out = area.removeFromTop(std::min(kFoldH, std::max(0, area.getHeight())));
-      folded = true;
-    }
-  };
-  if (L.hudColumn) {
-    L.monitor = hud.removeFromTop(hud.getHeight() * 58 / 100);
-    hud.removeFromTop(kG);
-    L.states = hud;
-  } else {
-    restL.removeFromTop(kG);
-    restR.removeFromTop(kG);
-    place(restL, kMonitorMinW, kStatesMinH, L.states, L.statesFolded);
-    place(restR, kMonitorMinW, kMonitorMinH, L.monitor, L.monitorFolded);
   }
 
   // ---- Core : plan XY carré, canal Z à droite, libellés d'axe, bandeau CROSS (ligne numérique en COMPACT)
@@ -182,35 +177,34 @@ inline PerfLayout perfLayoutFor(PerfDisposition d, int vw, int vh) {
     if (!compact) L.xLabel = L.xLabel.withX(L.pad.getX()).withWidth(L.padSide).withY(L.pad.getBottom() + 2);  // contre l'axe (CORE-03)
   }
 
-  // ---- bandeau : macros, BALANCE, OUTPUT
+  // ---- bandeau : macros (un seul nom, dans la sérigraphie de la commande), BALANCE et OUTPUT réduits à leur commande
+  // (retouche du propriétaire du 2026-12-02 : la place de BALANCE va aux macros) ; COMPACT : MONITOR à droite
   {
-    const int macroCellW = tok::nexusS.w + (compact ? kG : 26);
-    L.macros = strip.removeFromLeft(4 * macroCellW + 2 * kP);
+    const int knobPlate = cell.w + 2 * kP;
+    if (compact) {
+      L.macros = strip.removeFromLeft(4 * (cell.w + kG) + 2 * kP);
+      strip.removeFromLeft(kG);
+      L.balance = strip.removeFromLeft(knobPlate);
+      strip.removeFromLeft(kG);
+      L.output = strip.removeFromLeft(knobPlate);
+      strip.removeFromLeft(kG);
+      if (strip.getWidth() >= kMonitorMinW) L.monitor = strip;  // sinon : pas de moniteur à cette taille (PEAK reste dans la barre)
+      else L.monitorFolded = true;
+    } else {
+      L.output = strip.removeFromRight(knobPlate);
+      strip.removeFromRight(kG);
+      L.balance = strip.removeFromRight(knobPlate);
+      strip.removeFromRight(kG);
+      L.macros = strip;
+    }
     auto c = content(L.macros);
     const int w = c.getWidth() / 4;
     for (int k = 0; k < 4; ++k) {
       auto cellR = c.removeFromLeft(w);
-      L.macroNames[static_cast<size_t>(k)] = cellR.removeFromBottom(22).reduced(4, 1);
-      L.macroKnobs[static_cast<size_t>(k)] = cellR.withSizeKeepingCentre(tok::nexusS.w, std::min(cellR.getHeight(), tok::nexusS.h));
+      L.macroKnobs[static_cast<size_t>(k)] = cellR.withSizeKeepingCentre(cell.w, std::min(cellR.getHeight(), cell.h));
     }
-    strip.removeFromLeft(kG);
-    if (compact) {  // BALANCE et OUT GAIN en NEXUS S (R2-WORKSPACE-SPEC §2.3), crête en lecture compacte
-      L.balance = strip.removeFromLeft(tok::nexusS.w + 2 * kP);
-      L.balanceControl = content(L.balance).withSizeKeepingCentre(tok::nexusS.w, tok::nexusS.h);
-      strip.removeFromLeft(kG);
-      L.output = strip;
-      auto o = content(L.output);
-      L.outGain = o.removeFromLeft(tok::nexusS.w).withSizeKeepingCentre(tok::nexusS.w, tok::nexusS.h);
-      L.peak = o.withTrimmedLeft(kG);
-    } else {
-      L.output = strip.removeFromRight(250);
-      strip.removeFromRight(kG);
-      L.balance = strip;
-      L.balanceControl = content(L.balance).removeFromTop(48);  // PLASMA H R1 : hauteur 44 au moins, largeur de la cellule
-      auto o = content(L.output);
-      L.outGain = o.removeFromLeft(96).withSizeKeepingCentre(tok::plasmaV.w, std::min(o.getHeight(), tok::plasmaV.h));
-      L.peak = o;
-    }
+    L.balanceControl = content(L.balance).withSizeKeepingCentre(cell.w, cell.h);
+    L.outGain = content(L.output).withSizeKeepingCentre(cell.w, cell.h);
   }
   return L;
 }

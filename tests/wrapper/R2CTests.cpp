@@ -44,25 +44,21 @@ struct Named {
   int minW, minH;  // gabarit R1 minimal de la cellule (0 : plaque ou zone libre)
 };
 
+// R2-J (clauses remplacées par les décisions de la recette) : NEXUS S partout (INC-08), BALANCE et OUT GAIN en NEXUS S
+// (INC-06, INC-12), plus de lecture PEAK dans OUTPUT (INC-12), plus de plaque des états (INC-09), nom de macro porté par
+// la sérigraphie de la commande (INC-07)
 std::vector<Named> cells(const PerfLayout& L) {
-  const auto k = L.xl ? tok::nexusXL : tok::nexusS;
-  const bool compact = !L.hudColumn;
-  std::vector<Named> v = {
-      {"WT X", L.wtKnobs[0], k.w, k.h},           {"WT Y", L.wtKnobs[1], k.w, k.h},          {"WT Z", L.wtKnobs[2], k.w, k.h},
-      {"FM INDEX", L.fmKnobs[0], k.w, k.h},       {"FM FDBK", L.fmKnobs[1], k.w, k.h},       {"Core pad", L.pad, 1, 1},
-      {"Z CROSS LVL", L.zChannel, tok::plasmaV.w, 1}, {"CROSS / ligne numerique", L.crossStrip, 3 * 60, perfgeo::kNumericLine},
-      {"M1", L.macroKnobs[0], tok::nexusS.w, tok::nexusS.h}, {"M2", L.macroKnobs[1], tok::nexusS.w, tok::nexusS.h},
-      {"M3", L.macroKnobs[2], tok::nexusS.w, tok::nexusS.h}, {"M4", L.macroKnobs[3], tok::nexusS.w, tok::nexusS.h},
-      {"BALANCE", L.balanceControl, compact ? tok::nexusS.w : tok::plasmaH.w, compact ? tok::nexusS.h : 44},
-      {"OUT GAIN", L.outGain, compact ? tok::nexusS.w : tok::plasmaV.w, compact ? tok::nexusS.h : tok::plasmaV.h},
-      {"PEAK", L.peak, 96, 44}};
-  for (int i = 0; i < 4; ++i) v.push_back({"macro name", L.macroNames[static_cast<size_t>(i)], 60, 18});
-  return v;
+  const auto k = tok::nexusS;
+  return {{"WT X", L.wtKnobs[0], k.w, k.h},     {"WT Y", L.wtKnobs[1], k.w, k.h},   {"WT Z", L.wtKnobs[2], k.w, k.h},
+          {"FM INDEX", L.fmKnobs[0], k.w, k.h}, {"FM FDBK", L.fmKnobs[1], k.w, k.h}, {"Core pad", L.pad, 1, 1},
+          {"Z CROSS LVL", L.zChannel, tok::plasmaV.w, 1}, {"CROSS / ligne numerique", L.crossStrip, 3 * 60, perfgeo::kNumericLine},
+          {"M1", L.macroKnobs[0], k.w, k.h},    {"M2", L.macroKnobs[1], k.w, k.h},  {"M3", L.macroKnobs[2], k.w, k.h},
+          {"M4", L.macroKnobs[3], k.w, k.h},    {"BALANCE", L.balanceControl, k.w, k.h}, {"OUT GAIN", L.outGain, k.w, k.h}};
 }
 
 std::vector<Named> plates(const PerfLayout& L) {
-  return {{"WT", L.wt, 0, 0},           {"FM", L.fm, 0, 0},         {"Core", L.core, 0, 0},     {"Monitor", L.monitor, 0, 0},
-          {"States", L.states, 0, 0},   {"Macros", L.macros, 0, 0}, {"Balance", L.balance, 0, 0}, {"Output", L.output, 0, 0}};
+  return {{"WT", L.wt, 0, 0},         {"FM", L.fm, 0, 0},           {"Core", L.core, 0, 0},     {"Monitor", L.monitor, 0, 0},
+          {"Macros", L.macros, 0, 0}, {"Balance", L.balance, 0, 0}, {"Output", L.output, 0, 0}};
 }
 
 struct Check {
@@ -139,7 +135,7 @@ Check structure(const PerfLayout& L) {
 juce::Point<int> minimumFor(PerfDisposition d, int side, bool needDisplays) {
   const auto good = [&](int w, int h) {
     const auto L = perfLayoutFor(d, w, h);
-    return L.padSide >= side && structure(L).ok() && (!needDisplays || (!L.wtDisplay.isEmpty() && !L.fmDisplay.isEmpty())) && !L.monitorFolded && !L.statesFolded;
+    return L.padSide >= side && structure(L).ok() && (!needDisplays || (!L.wtDisplay.isEmpty() && !L.fmDisplay.isEmpty())) && !L.monitorFolded;
   };
   int w = 600, h = 400;
   while (w < 3000 && !good(w, 2000)) w += 2;
@@ -221,7 +217,9 @@ void testR2CPerformanceLayout() {
     std::ofstream(d.getChildFile("pt01-dispositions.csv").getFullPathName().toStdString(), std::ios::binary) << csv;
     std::ofstream(d.getChildFile("pt01-minimums.csv").getFullPathName().toStdString(), std::ios::binary) << scan;
   }
-  const bool thresholdsMatchScan = kPerfThresholdsMirror.wideW == mw.x && kPerfThresholdsMirror.wideH == mw.y && kPerfThresholdsMirror.standardW == ms.x &&
+  // R2-J : WIDE et STANDARD ont la même composition (NEXUS S partout) ; le seuil WIDE est gardé par convention (nom de la
+  // disposition des grandes fenêtres), il doit seulement ne pas être inférieur au minimum balayé
+  const bool thresholdsMatchScan = kPerfThresholdsMirror.wideW >= mw.x && kPerfThresholdsMirror.wideH >= mw.y && mw == ms && kPerfThresholdsMirror.standardW == ms.x &&
                                    kPerfThresholdsMirror.standardH == ms.y && kPerfThresholdsMirror.compactW == mc.x && kPerfThresholdsMirror.compactH == mc.y;
   const bool ok = configs == 36 && structBadMirror == 0 && thresholdsMatchScan;
   TK_CHECK(ok);
@@ -576,16 +574,16 @@ void testR2CPerformanceView() {
             note(cfg + " taille de vue " + std::to_string(vw) + "x" + std::to_string(vh) + " canvas " + std::to_string(cv.x) + "x" + std::to_string(cv.y));
           }
           const auto E = constrained ? perfLayoutFor(PerfDisposition::Compact, vw, vh) : E0;
-          const bool compact = !E.hudColumn;
-          std::map<std::string, R> exact = {{"WT", E.wt},           {"FM", E.fm},           {"Core", E.core},          {"Monitor", E.monitor},   {"States", E.states},
+          std::map<std::string, R> exact = {{"WT", E.wt},           {"FM", E.fm},           {"Core", E.core},          {"Monitor", E.monitor},
                                             {"Macros", E.macros},   {"Balance", E.balance}, {"Output", E.output},      {"WT X", E.wtKnobs[0]},   {"WT Y", E.wtKnobs[1]},
                                             {"WT Z", E.wtKnobs[2]}, {"FM INDEX", E.fmKnobs[0]}, {"FM FDBK", E.fmKnobs[1]}, {"Z CROSS LVL", E.zChannel}, {"M1", E.macroKnobs[0]},
                                             {"M2", E.macroKnobs[1]}, {"M3", E.macroKnobs[2]}, {"M4", E.macroKnobs[3]},   {"BALANCE", E.balanceControl}, {"OUT GAIN", E.outGain},
                                             {"WT display", E.wtDisplay}, {"FM display", E.fmDisplay}};
-          std::map<std::string, R> inside = {{"X field", E.crossStrip}, {"Y field", E.crossStrip}, {"Z field", E.crossStrip}, {"PEAK", E.peak},
-                                             {"Monitor panel", E.monitor}, {"States display", E.states}};
+          std::map<std::string, R> inside = {{"X field", E.crossStrip}, {"Y field", E.crossStrip}, {"Z field", E.crossStrip},
+                                             {"Monitor panel", E.monitor}};
           std::vector<std::pair<std::string, R>> cellsReal;  // commandes et afficheurs (hors plaques) : recouvrements
           int nameIdx = 0;
+          std::vector<R> macroNamesReal;
           bool wtDisp = false, fmDisp = false;
           for (const auto& q : rig.probe->perfParts()) {
             ++parts;
@@ -599,7 +597,14 @@ void testR2CPerformanceView() {
             wtDisp = wtDisp || name == "WT display";
             fmDisp = fmDisp || name == "FM display";
             bool good = true;
-            if (name == "macro name") good = r == E.macroNames[static_cast<size_t>(nameIdx++)];
+            // R2-J (INC-07) : le nom de la macro est porté par la sérigraphie de sa commande (libellé posé dans sa cellule)
+            const bool macroName = name == "macro name";
+            // (au plus le demi-écart de part et d'autre : deux noms voisins ne se recouvrent pas)
+            if (macroName) {
+              good = !r.isEmpty() && E.macroKnobs[static_cast<size_t>(nameIdx++)].expanded(tok::gap / 2, 0).contains(r);
+              for (const auto& prev : macroNamesReal) good = good && !prev.intersects(r);
+              macroNamesReal.push_back(r);
+            }
             else if (auto it = exact.find(name); it != exact.end()) good = r == it->second;
             else if (auto it2 = inside.find(name); it2 != inside.end()) good = it2->second.contains(r) && !r.isEmpty();
             else good = false;
@@ -607,9 +612,9 @@ void testR2CPerformanceView() {
               ++boundsBad;
               note(cfg + " bornes " + name + " " + r.toString().toStdString());
             }
-            const bool plate = exact.count(name) > 0 && (name == "WT" || name == "FM" || name == "Core" || name == "Monitor" || name == "States" || name == "Macros" ||
+            const bool plate = exact.count(name) > 0 && (name == "WT" || name == "FM" || name == "Core" || name == "Monitor" || name == "Macros" ||
                                                          name == "Balance" || name == "Output");
-            if (!plate) cellsReal.push_back({name, r});
+            if (!plate && !macroName) cellsReal.push_back({name, r});
             // gabarit R1 de la commande
             if (auto* cc = dynamic_cast<ContinuousControl*>(q.comp)) {
               bool r1 = true;
@@ -617,9 +622,8 @@ void testR2CPerformanceView() {
                 const bool major = name.rfind("WT ", 0) == 0 || name.rfind("FM ", 0) == 0;
                 const auto k = (major && E.xl) ? tok::nexusXL : tok::nexusS;
                 r1 = r.getWidth() >= k.w && r.getHeight() >= k.h && cc->density() == ((major && E.xl) ? Density::XL : Density::S);
-                if (name == "BALANCE" || name == "OUT GAIN") r1 = r1 && compact;  // NEXUS S seulement en COMPACT
               } else {
-                r1 = cc->plasmaR1() && !(compact && (name == "BALANCE" || name == "OUT GAIN"));
+                r1 = cc->plasmaR1() && name != "BALANCE" && name != "OUT GAIN";  // R2-J (INC-06, INC-12) : NEXUS S partout
               }
               if (!r1) {
                 ++underR1;
@@ -743,7 +747,9 @@ void testR2CPerformanceView() {
     const auto want = rig.expected() == PerfDisposition::Constrained ? PerfDisposition::Compact : rig.expected();
     const bool coreOk = startWide && held == steps && finite && after == want && after != PerfDisposition::Wide && !rig.probe->perfLayoutPending() && gx.begins == 1 && gx.ends == 1 &&
                         gy.begins == 1 && gy.ends == 1;
-    // (b) glisser d'un NEXUS (WT X, gabarit XL), puis Inspector ancré : le NEXUS XL reste en place jusqu'au relâchement
+    // (b) glisser d'un NEXUS (WT X), puis Inspector ancré : la commande reste en place jusqu'au relâchement. R2-J (INC-08) :
+    // il n'y a plus de gabarit XL, la même commande NEXUS S sert toutes les dispositions ; la clause « remplacée par une
+    // commande S au relâchement » devient « même commande, déplacée au relâchement, un seul geste ».
     rig.configure(1440, 900, 100, false);
     auto* knob = dynamic_cast<ContinuousControl*>(rig.part("WT X"));
     bool nexusOk = false;
@@ -764,8 +770,8 @@ void testR2CPerformanceView() {
       auto* now = dynamic_cast<ContinuousControl*>(rig.part("WT X"));
       nb = gk.begins;
       ne = gk.ends;
-      nexusOk = heldK && rig.probe->perfLayout().disposition == PerfDisposition::Standard && !rig.probe->perfLayoutPending() && now != nullptr && now != knob && now->isShowing() &&
-                !knob->isVisible() && now->density() == Density::S && gk.begins == 1 && gk.ends == 1 && std::abs(rig.base(ParamId::WtX) - mid) < 1e-6f &&
+      nexusOk = heldK && rig.probe->perfLayout().disposition == PerfDisposition::Standard && !rig.probe->perfLayoutPending() && now == knob && now->isShowing() &&
+                !now->inGesture() && now->density() == Density::S && gk.begins == 1 && gk.ends == 1 && std::abs(rig.base(ParamId::WtX) - mid) < 1e-6f &&
                 std::abs(now->shownBase() - mid) < 1e-6f;
     }
     prm.param(idx(ParamId::CrossFwd))->removeListener(&gx);
@@ -776,7 +782,7 @@ void testR2CPerformanceView() {
     for (const char* id : {"WS-P05", "CORE-07"})
       tk::result(id, ok,
                  "glisser du Core en WIDE puis Inspector ancre, fenetre 960 x 640 et zoom 150 %% : disposition conservee %d / %d etapes, valeurs finies %d, appliquee au relachement "
-                 "(%s) %d, gestes hote cross.fwd %d / %d, cross.rev %d / %d ; glisser d'un NEXUS XL (WT X) puis Inspector ancre : %d (gestes %d / %d)",
+                 "(%s) %d, gestes hote cross.fwd %d / %d, cross.rev %d / %d ; glisser d'un NEXUS (WT X) puis Inspector ancre : %d (gestes %d / %d)",
                  held, steps, finite ? 1 : 0, dispName(after), coreOk ? 1 : 0, gx.begins, gx.ends, gy.begins, gy.ends, nexusOk ? 1 : 0, nb, ne);
   }
 
@@ -839,59 +845,15 @@ void testR2CPerformanceView() {
       for (int h = 360; h <= 1800; h += 2) {
         const auto L = computePerfLayout(w, h);
         ++scanned;
-        if (L.monitorFolded || L.statesFolded || L.monitor.getHeight() < perfgeo::kMonitorMinH || L.monitor.getWidth() < perfgeo::kMonitorMinW ||
-            L.states.getHeight() < perfgeo::kStatesMinH) {
+        // R2-J (INC-09, clause remplacée) : plus de plaque des états ; le moniteur n'est jamais replié
+        if (L.monitorFolded || L.monitor.getHeight() < perfgeo::kMonitorMinH || L.monitor.getWidth() < perfgeo::kMonitorMinW) {
           ++folded;
           if (first.empty()) first = std::to_string(w) + "x" + std::to_string(h);
         }
       }
-    // état chargé : un module armé et le Drone configuré, restaurés sans autorisation (exécution suspendue : bouton
-    // Authorize affiché, ligne Modules présente). C'est l'état le plus haut de l'afficheur.
-    const auto measure = [&](int w, int h, bool insp, int& hidden, int& rows) {
-      rig.configure(w, h, 100, insp);
-      rig.blocks(4);
-      rig.ticks(32);
-      auto* d = dynamic_cast<HudDisplay*>(rig.part("States display"));
-      hidden = rig.probe->perfStatesHidden();
-      rows = d != nullptr ? static_cast<int>(d->data().rows.size()) : -1;
-      return d;
-    };
-    int hid[2][3] = {{-1, -1, -1}, {-1, -1, -1}}, rows[2][3] = {{0, 0, 0}, {0, 0, 0}};
-    const struct {
-      int w, h;
-      bool insp;
-    } disp[3] = {{1440, 900, false}, {1440, 900, true}, {960, 640, false}};
-    for (int k = 0; k < 3; ++k) measure(disp[k].w, disp[k].h, disp[k].insp, hid[0][k], rows[0][k]);
-    rig.setParam(ParamId::FltWtType, 1.0f);
-    rig.setParam(ParamId::FltWtArm, 1.0f);
-    rig.p->setDroneRestore(true);
-    rig.p->setDrone(true);
-    {
-      juce::MemoryBlock blob;
-      rig.p->getStateInformation(blob);
-      rig.p->setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
-    }
-    HudDisplay* compactDisplay = nullptr;
-    for (int k = 0; k < 3; ++k) compactDisplay = measure(disp[k].w, disp[k].h, disp[k].insp, hid[1][k], rows[1][k]);
-    const bool suspended = rig.p->autonomySuspended();
-    // en COMPACT, état chargé : lignes masquées signalées, panneau complet en un clic, refermé en un clic
-    bool indicator = false, opened = false, complete = false, inside = false, closed = false, noSpurious = false;
-    if (compactDisplay != nullptr) {
-      indicator = hid[1][2] > 0 && compactDisplay->hiddenRows() == hid[1][2] && compactDisplay->getTooltip().contains("click to show all states");
-      const juce::Point<float> c(compactDisplay->getWidth() * 0.5f, compactDisplay->getHeight() * 0.5f);
-      noSpurious = rig.probe->perfStatesPanel() == nullptr;
-      compactDisplay->mouseUp(mouseAt(*compactDisplay, c, c, false, false));  // un clic
-      auto* panel = dynamic_cast<HudDisplay*>(rig.probe->perfStatesPanel());
-      opened = panel != nullptr && panel->isShowing();
-      if (opened) {
-        rig.ticks(2);
-        complete = panel->hiddenRows() == 0 && static_cast<int>(panel->data().rows.size()) == rows[1][2] && rows[1][2] >= 7;
-        inside = rig.view->getLocalBounds().contains(rig.inView(*panel));
-        const juce::Point<float> pc(panel->getWidth() * 0.5f, panel->getHeight() * 0.5f);
-        panel->mouseUp(mouseAt(*panel, pc, pc, false, false));
-        closed = rig.probe->perfStatesPanel() == nullptr;
-      }
-    }
+    // R2-J (INC-09) : la clause (2) (lignes d'état masquées, indicateur « +N », panneau complet en un clic) n'a plus
+    // d'objet : la plaque AUTONOMOUS STATES est retirée de PERFORMANCE ; ses lignes sont dans ENGINEERING › DIAGNOSTICS,
+    // qui défile (critère RJ-STATE-01)
     // sélecteur du moniteur : segments ou liste, jamais de libellé tronqué
     int selChecked = 0, selTrunc = 0, selList = 0, selFitted = 0;
     for (const auto& sz : sizes)
@@ -921,23 +883,12 @@ void testR2CPerformanceView() {
               }
             }
         }
-    // retour à l'état initial du banc (autorisation donnée, armement et Drone retirés)
-    rig.p->authorizeAutonomy();
-    rig.setParam(ParamId::FltWtArm, 0.0f);
-    rig.setParam(ParamId::FltWtType, 0.0f);
-    rig.p->setDrone(false);
-    rig.blocks(4);
-    rig.ticks(32);
-    const bool roomy = hid[0][0] == 0 && hid[0][1] == 0 && hid[1][0] == 0 && hid[1][1] == 0;  // WIDE, STANDARD : tout est affiché
-    const bool ok = folded == 0 && suspended && roomy && indicator && noSpurious && opened && complete && inside && closed && selChecked == 36 && selTrunc == 0;
+    const bool ok = folded == 0 && selChecked == 36 && selTrunc == 0;
     TK_CHECK(ok);
     tk::result("WS-P04", ok,
-               "%d canvas balayes (600 x 360 a 2800 x 1800) : plaque Monitor ou States repliee %d%s%s ; lignes d'etat masquees (etat initial / etat charge : module arme, Drone, "
-               "execution suspendue %d) : WIDE %d / %d, STANDARD %d / %d, COMPACT 960 x 640 %d / %d sur %d / %d lignes ; en COMPACT charge : indicateur +N et infobulle %d, "
-               "panneau complet ouvert en un clic %d (toutes les lignes %d, dans la vue %d), referme en un clic %d ; selecteur du moniteur : %d configurations, libelles "
-               "tronques %d, segments egaux %d, segments proportionnels %d, liste R1 %d",
-               scanned, folded, first.empty() ? "" : " premier ", first.c_str(), suspended ? 1 : 0, hid[0][0], hid[1][0], hid[0][1], hid[1][1], hid[0][2], hid[1][2], rows[0][2],
-               rows[1][2], indicator ? 1 : 0, opened ? 1 : 0, complete ? 1 : 0, inside ? 1 : 0, closed ? 1 : 0, selChecked, selTrunc, selChecked - selList - selFitted, selFitted, selList);
+               "[R2-J : plaque des etats retiree de PERFORMANCE (INC-09), clause des lignes masquees sans objet] %d canvas balayes (600 x 360 a 2800 x 1800) : moniteur replie ou sous sa taille "
+               "minimale %d%s%s ; selecteur du moniteur : %d configurations, libelles tronques %d, segments egaux %d, segments proportionnels %d, liste R1 %d",
+               scanned, folded, first.empty() ? "" : " premier ", first.c_str(), selChecked, selTrunc, selChecked - selList - selFitted, selFitted, selList);
   }
 
   // ---- WS-P09, CORE-10 : rangs 4 à 9 au clavier dans chaque disposition ; saisie numérique des trois axes du Core
@@ -1071,17 +1022,7 @@ void testR2CPerformanceView() {
         cap.p->setStateInformation(blob.getData(), static_cast<int>(blob.getSize()));
       }
       shot(960, 640, false, "c03-performance-compact-960x640-suspended.png");
-      if (auto* disp = cap.part("States display")) {
-        const juce::Point<float> c(disp->getWidth() * 0.5f, disp->getHeight() * 0.5f);
-        disp->mouseUp(mouseAt(*disp, c, c, false, false));
-        const auto img = cap.m->createComponentSnapshot(cap.m->getLocalBounds(), true, 1.0f);
-        juce::FileOutputStream out(d.getChildFile("c03-performance-compact-960x640-states-panel.png"));
-        if (out.openedOk()) {
-          out.setPosition(0);
-          out.truncate();
-          juce::PNGImageFormat().writeImageToStream(img, out);
-        }
-      }
+      // R2-J (INC-09) : le panneau des états a quitté PERFORMANCE, sa capture est sans objet
     }
   }
 }
@@ -1317,8 +1258,12 @@ void testR2CBar() {
           s.suspended = rig.p->autonomySuspended();
           s.led = ah.data().rows.empty() ? -1 : ah.data().rows[0].led;
           seen[std::string(stateName) + "@" + std::to_string(sz.x)] = s;
-          // même nombre de modules armés que la plaque AUTONOMOUS STATES de PERFORMANCE
+          // même nombre de modules armés que l'afficheur des états autonomes. R2-J (INC-09) : cet afficheur a quitté
+          // PERFORMANCE pour ENGINEERING > DIAGNOSTICS ; la comparaison se fait avec lui
           if (s.full) {
+            m->showSubContext(2, 8, 0);
+            m->refreshLayout();
+            rig.ticks(2);
             std::vector<juce::Component*> all;
             std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
               for (auto* ch : c.getChildren()) {
@@ -1326,13 +1271,16 @@ void testR2CBar() {
                 walk(*ch);
               }
             };
-            walk(*rig.view);
+            walk(*m);
             juce::String plate;
             for (auto* c : all)
-              if (auto* h = dynamic_cast<HudDisplay*>(c); h != nullptr && h->variant() == sbd::r2::HudVariant::Autonomy && h->isShowing())
+              if (auto* h = dynamic_cast<HudDisplay*>(c); h != nullptr && h->variant() == sbd::r2::HudVariant::Diagnostic && m->isVisibleInEditor(h))
                 for (const auto& r : h->data().rows)
                   if (r.key == nomenclatureText("perf.auth.armed", nomen::kOut, "Armements")) plate = r.value;
             autoCountBad += (plate.isNotEmpty() && text.endsWith(" " + plate)) ? 0 : 1;
+            m->showSpace(0);
+            m->refreshLayout();
+            rig.ticks(1);
           }
         } else if (text != autoText0) {
           ++autoSpaceBad;
@@ -1429,7 +1377,7 @@ void testR2CBar() {
     tk::result("BAR-AUTO", ok,
                "etat d'autonomie de la barre : initial 1440 px (%s) %d ; module arme et autorise (%s, temoin plein, visible a 960 px) %d ; suspendu 1440 px (%s, temoin anneau, AUTHORIZE "
                "visible) %d ; 960 px : indicateur initial %d, suspendu : indicateur %d et AUTHORIZE %d ; rendu hors temps reel (%s) %d ; Panic (%s) %d ; differences entre espaces %d, "
-               "compte different de la plaque de PERFORMANCE %d, AUTHORIZE different de l'etat suspendu %d",
+               "compte different de l'afficheur DIAGNOSTICS %d, AUTHORIZE different de l'etat suspendu %d",
                i1440.text.toRawUTF8(), initial ? 1 : 0, armedText.toRawUTF8(), active ? 1 : 0, s1440.text.toRawUTF8(), susp ? 1 : 0, i960.shown ? 1 : 0, s960.shown ? 1 : 0,
                s960.authorize ? 1 : 0, renderText.toRawUTF8(), render ? 1 : 0, panicText.toRawUTF8(), panic ? 1 : 0, autoSpaceBad, autoCountBad, authBad);
   }
@@ -1499,7 +1447,7 @@ void testR2CInspectorDock() {
       const auto inspInEditor = m->getLocalArea(&insp, insp.getLocalBounds());
       for (const auto& q : rig.probe->perfParts()) {
         const std::string name(q.name);
-        static const char* wanted[] = {"WT X", "WT Y", "WT Z", "FM INDEX", "FM FDBK", "Z CROSS LVL", "M1", "M2", "M3", "M4", "BALANCE", "OUT GAIN", "Monitor panel", "States display"};
+        static const char* wanted[] = {"WT X", "WT Y", "WT Z", "FM INDEX", "FM FDBK", "Z CROSS LVL", "M1", "M2", "M3", "M4", "BALANCE", "OUT GAIN", "Monitor panel"};  // R2-J (INC-09) : plus d'afficheur des états dans PERFORMANCE
         bool want = false;
         for (const char* n : wanted) want = want || name == n;
         if (!want) continue;
@@ -1782,10 +1730,17 @@ void testR2CTabOrder() {
       for (const char* n : {"WT X", "WT Y", "WT Z"}) want.push_back(rig.part(n));
       want.push_back(&rig.probe->perfCore());
       for (const char* n : {"Z CROSS LVL", "X field", "Y field", "Z field", "FM INDEX", "FM FDBK"}) want.push_back(rig.part(n));
-      if (auto* mon = rig.part("Monitor panel"))
-        for (auto* ch : mon->getChildren())
-          if (dynamic_cast<ModeSelector*>(ch) != nullptr) want.push_back(ch);
+      // R2-J : ordre visuel de la nouvelle composition. WIDE et STANDARD : le MONITOR est sous le FM, dans la colonne de
+      // droite, avant le bandeau ; COMPACT : le MONITOR ferme le bandeau, après OUT GAIN
+      const bool monitorLast = rig.probe->perfLayout().disposition == PerfDisposition::Compact;
+      const auto pushMonitor = [&] {
+        if (auto* mon = rig.part("Monitor panel"))
+          for (auto* ch : mon->getChildren())
+            if (dynamic_cast<ModeSelector*>(ch) != nullptr) want.push_back(ch);
+      };
+      if (!monitorLast) pushMonitor();
       for (const char* n : {"M1", "M2", "M3", "M4", "BALANCE", "OUT GAIN"}) want.push_back(rig.part(n));
+      if (monitorLast) pushMonitor();
     }
     want.erase(std::remove_if(want.begin(), want.end(), [](juce::Component* c) { return c == nullptr || !c->isShowing() || !c->isEnabled() || !c->getWantsKeyboardFocus(); }),
                want.end());
@@ -1980,7 +1935,9 @@ void testR2CMountRelease() {
     for (int x = 0; x < before.getWidth(); ++x) diff += before.getPixelAt(x, y) != after.getPixelAt(x, y) ? 1 : 0;
   int ownersBack = 0;
   const int heldBack = count(*rig.view, ownersBack);
-  const bool ok = owners >= 4 && heldShown >= 3 && heldHidden == 0 && heldBack == heldShown && diff == 0;
+  // R2-J (INC-02, INC-03) : trois afficheurs à monture dans PERFORMANCE (XY de WAVETABLE, réseau FM, oscilloscope) ; les
+  // vues XY et réseau du MONITOR n'existent plus
+  const bool ok = owners >= 3 && heldShown >= 3 && heldHidden == 0 && heldBack == heldShown && diff == 0;
   TK_CHECK(ok);
   tk::result("MOUNT-REL", ok, "PERFORMANCE : %d afficheurs a monture, images gardees espace affiche %d, espace masque %d, au retour %d ; pixels differents au retour %d", owners, heldShown,
              heldHidden, heldBack, diff);

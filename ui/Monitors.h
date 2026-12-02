@@ -53,8 +53,24 @@ class XYView : public juce::Component, public sbd::r2::HudMountOwner {
   bool holdsMountCache() const override { return mount_.holdsImage(); }
 
  public:
-  explicit XYView(SubdestrucktProcessor& p) : proc_(p) {}
+  explicit XYView(SubdestrucktProcessor& p);
+  ~XYView() override;
   void refresh();
+  // R2-J (INC-02) : afficheur pilotable. Glisser dans le plan : WT X et WT Y en un geste ; glisser sur la jauge : WT Z ;
+  // Maj : fin ; double-clic : valeurs par défaut. Mêmes gestes hôte (automation, Undo) que les commandes.
+  void enablePilot();
+  bool pilot() const { return pilot_ != nullptr; }
+  bool inGesture() const { return drag_ != 0; }
+  void closeGesture();
+  juce::Rectangle<float> plotBox() const;  // plan XY (coordonnées locales)
+  juce::Rectangle<float> zBox() const;     // zone active de la jauge Z
+  void mouseDown(const juce::MouseEvent&) override;
+  void mouseDrag(const juce::MouseEvent&) override;
+  void mouseUp(const juce::MouseEvent&) override;
+  void mouseDoubleClick(const juce::MouseEvent&) override;
+  void visibilityChanged() override {
+    if (!isVisible()) closeGesture();
+  }
   bool effectiveShown() const { return eff_; }  // G-03a (RG-OFF) : point Effective dessiné
   void paint(juce::Graphics&) override;
   juce::String sourceText() const;  // source affichée (B2-06, TEL-SRC)
@@ -66,6 +82,11 @@ class XYView : public juce::Component, public sbd::r2::HudMountOwner {
   int nx_ = 1, ny_ = 1;
   bool fresh_ = false;  // au moins un rafraîchissement fait (premier rendu toujours invalidé)
   bool eff_ = true;     // G-03a : point Effective montré (REACTIVE) ; OFF : base seule
+  struct Pilot;  // liaisons de paramètre WT X, Y, Z (définies dans Monitors.cpp)
+  std::unique_ptr<Pilot> pilot_;
+  int drag_ = 0;  // 0 : aucun geste ; 1 : plan XY ; 2 : jauge Z
+  juce::Point<float> start_;
+  float sx_ = 0.0f, sy_ = 0.0f, sz_ = 0.0f;
 };
 
 // R2-I (INC-04) : géométrie du réseau FM / CROSS et étiquettes des liaisons. Fonction pure (aucun composant, aucun
@@ -138,7 +159,7 @@ class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
 // Sélecteur de mode (M21) : SYNAPTIC TRACK en segments (une sélection, pas une action) ; navigation sans écriture
 class ModeSelector : public juce::Component {
  public:
-  static constexpr int kModes = 3;  // SCOPE, SPECTRE, XY (R2-I, INC-03 : plus de réseau)
+  static constexpr int kModes = 2;  // SCOPE, SPECTRE (R2-I, INC-03 : plus de réseau ; R2-J, INC-02 : plus de XY)
   ModeSelector();
   std::function<void(int)> onChange;
   void setIndex(int k);
@@ -166,14 +187,22 @@ class MonitorPanel : public juce::Component {
   void resized() override;
   void paint(juce::Graphics&) override;
   ModeSelector& selector() { return modes_; }
+  // R2-J : en COMPACT le panneau couvre toute la plaque ; le sélecteur prend place dans la ligne du titre, à droite
+  void setHeaderMode(bool on, int titleW) {
+    header_ = on;
+    titleW_ = titleW;
+    resized();
+    repaint();
+  }
   void setWatch(const TelemetryWatch* w) { scope_.setWatch(w); }
 
  private:
   void show(int k);
   ModeSelector modes_;
   ScopeView scope_;
-  XYView xy_;
   int mode_ = 0;
+  bool header_ = false;
+  int titleW_ = 0;
 };
 
 }  // namespace sbd::ui

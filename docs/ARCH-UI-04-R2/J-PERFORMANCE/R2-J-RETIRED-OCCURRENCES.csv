@@ -1,0 +1,12 @@
+reference;famille;libelle_valide;decision;remplacement
+out.gain;PLASMA V;OUT GAIN;INC-12 : OUT GAIN devient un bouton rotatif;out.gain [NEXUS S] (OUT GAIN), occurrence déjà validée (PERFORMANCE COMPACT)
+perf.balance;PLASMA H;BALANCE;INC-06 : BALANCE devient un bouton rotatif;perf.balance [NEXUS S] (BALANCE), occurrence déjà validée (PERFORMANCE COMPACT)
+perf.balance.note;Hors registre;PRE-CHAIN;INC-06 et retouche du 2026-12-02 (cadre BALANCE réduit au bouton);nom complet « Audio balance before WT/FM chains » porté par l'infobulle de BALANCE
+wt.x;NEXUS XL;X;INC-08 : plus de grand bouton, NEXUS S partout;wt.x [NEXUS S] (X), occurrence déjà validée
+wt.y;NEXUS XL;Y;INC-08 : plus de grand bouton, NEXUS S partout;wt.y [NEXUS S] (Y), occurrence déjà validée
+wt.z;NEXUS XL;WT Z;INC-08 : plus de grand bouton, NEXUS S partout;wt.z [NEXUS S], occurrence déjà validée
+fm.op2_op1.depth;NEXUS XL;FM INDEX;INC-08 : plus de grand bouton, NEXUS S partout;texte hors registre perf.fm.index (FM INDEX) sur la commande NEXUS S de la route principale
+macro1;NEXUS S;M1;INC-07 : un seul nom par macro, celui que l'utilisateur donne;nom saisi par l'utilisateur (perf.macro.name), « Macro 1 » par défaut
+macro2;NEXUS S;M2;INC-07 : un seul nom par macro, celui que l'utilisateur donne;nom saisi par l'utilisateur (perf.macro.name), « Macro 2 » par défaut
+macro3;NEXUS S;M3;INC-07 : un seul nom par macro, celui que l'utilisateur donne;nom saisi par l'utilisateur (perf.macro.name), « Macro 3 » par défaut
+macro4;NEXUS S;M4;INC-07 : un seul nom par macro, celui que l'utilisateur donne;nom saisi par l'utilisateur (perf.macro.name), « Macro 4 » par défaut

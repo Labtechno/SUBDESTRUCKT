@@ -1,0 +1,10 @@
+famille;avant;apres;justification;reference;note
+NEXUS;2880;2892;R2-J (INC-06, INC-12) : BALANCE et OUT GAIN sont des NEXUS S dans toutes les dispositions (ils ne l'étaient qu'en COMPACT) : +6 chacun;G-COVERAGE-DENOMINATORS.csv (clôture R2-G);
+PLASMA;24;12;R2-J (INC-06, INC-12) : plus de PLASMA H (BALANCE) ni de PLASMA V (OUT GAIN) dans PERFORMANCE : -6 chacun ; reste le Z du Core;G-COVERAGE-DENOMINATORS.csv (clôture R2-G);
+NEURAL CELL;532;532;;G-COVERAGE-DENOMINATORS.csv (clôture R2-G);
+ActionCell;4560;4560;;G-COVERAGE-DENOMINATORS.csv (clôture R2-G);
+PANIC;312;312;;G-COVERAGE-DENOMINATORS.csv (clôture R2-G);
+SYNAPTIC TRACK;816;816;;G-COVERAGE-DENOMINATORS.csv (clôture R2-G);
+Onglets;1228;1228;;G-COVERAGE-DENOMINATORS.csv (clôture R2-G);
+Cybernetic HUD;852;840;R2-J : afficheur des états autonomes retiré de PERFORMANCE (INC-09, -12), lecture PEAK d'OUTPUT retirée (INC-12, -12), afficheurs XY de WAVETABLE et réseau de FM visibles aussi en COMPACT (+6 chacun);G-COVERAGE-DENOMINATORS.csv (clôture R2-G);
+VALUE FIELD;36;36;;G-COVERAGE-DENOMINATORS.csv (clôture R2-G);

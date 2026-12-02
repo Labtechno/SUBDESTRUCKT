@@ -103,9 +103,7 @@ struct PerfProbe {
   virtual float perfAxisFontHeight() const = 0;     // corps des libellés d'axe peints par le Core (0 : portés par la ligne numérique, COMPACT)
   virtual bool perfAxisLabelsFit() const = 0;       // libellés d'axe entiers, hors du plan XY
   virtual int perfTitlesTruncated() const = 0;      // titres de plaque qui ne tiennent pas dans leur bandeau
-  virtual int perfStatesHidden() const = 0;         // lignes d'état masquées par l'afficheur de la plaque (indicateur « +N »)
   virtual std::vector<CriticalMark> perfCriticalMarks() = 0;  // repères critiques visibles dans la disposition courante
-  virtual juce::Component* perfStatesPanel() = 0;   // panneau complet des états ouvert en un clic (nullptr : fermé)
 };
 
 std::unique_ptr<SpaceView> makePerformanceView(UiContext& c);

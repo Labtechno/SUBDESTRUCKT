@@ -473,3 +473,10 @@ wrapper RI-COL-05
 wrapper RI-COL-06
 wrapper RI-COL-08
 wrapper RI-MON-01
+wrapper RJ-LAY-01
+wrapper RJ-LAY-02
+wrapper RJ-LAY-03
+wrapper RJ-MON-01
+wrapper RJ-XY-01
+wrapper RJ-MAC-01
+wrapper RJ-STATE-01
