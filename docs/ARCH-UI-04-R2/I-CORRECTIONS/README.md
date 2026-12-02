@@ -39,11 +39,11 @@ une largeur plus grande en montre davantage. Si tout son contenu est déjà visi
 | Étape | Objet | État |
 |---|---|---|
 | I-01 | Ouverture, périmètre, critères et protocoles (ce document), registre des décisions | Fait |
-| I-02 | Défauts d'affichage : bulles entières (INC-11 a), étiquettes du réseau (INC-04), étiquettes de l'enveloppe (INC-16 a), lignes « Network » de DIAGNOSTICS (R-10) | Code écrit ; recette Linux passée |
-| I-03 | Maintien de crête sur les lectures en dB (INC-10) | Code écrit ; recette Linux passée |
-| I-04 | Inspector toujours fermé à l'ouverture (INC-01) | Code écrit ; recette Linux passée |
-| I-05 | Colonnes de SOUND DESIGN : contour immédiat, élargissement au survol seulement si nécessaire (INC-13) | Code écrit ; recette Linux passée |
-| I-06 | Recette automatique (Linux, puis macOS), campagne GC-01, captures macOS « après » | Linux : fait ; macOS : à lire sur la CI |
+| I-02 | Défauts d'affichage : bulles entières (INC-11 a), étiquettes du réseau (INC-04), étiquettes de l'enveloppe (INC-16 a), lignes « Network » de DIAGNOSTICS (R-10) | Code écrit ; recette Linux et macOS passée |
+| I-03 | Maintien de crête sur les lectures en dB (INC-10) | Code écrit ; recette Linux et macOS passée |
+| I-04 | Inspector toujours fermé à l'ouverture (INC-01) | Code écrit ; recette Linux et macOS passée |
+| I-05 | Colonnes de SOUND DESIGN : contour immédiat, élargissement au survol seulement si nécessaire (INC-13) | Code écrit ; recette Linux et macOS passée |
+| I-06 | Recette automatique (Linux, puis macOS), campagne GC-01, captures macOS « après » | Fait sur le code final `a09558b` (CI ARCH-G4 run 223, preuves run 100, laboratoire run 83 : succès ; campagne GC-01 lue) ; premier envoi `d8ad83b` refusé sous macOS pour RI-COL-05 et RI-COL-06, corrigé (compte rendu, §9 et §10) |
 | I-07 | Essai en main du propriétaire dans Reason ; revue courte des réserves ; clôture sur sa décision | À faire |
 
 Compte rendu d'exécution (ce qui a été fait, résultats, tests adaptés, déclarations de méthode, limites) :
