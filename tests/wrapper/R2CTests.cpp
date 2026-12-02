@@ -913,7 +913,7 @@ void testR2CPerformanceView() {
               selFitted += ms->fittedMode() ? 1 : 0;
               if (!ms->listMode()) {
                 const auto f = sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true);
-                for (int k = 0; k < 4; ++k) {
+                for (int k = 0; k < ModeSelector::kModes; ++k) {  // trois modes depuis R2-I (INC-03 : RESEAU retiré)
                   static const char* refs[] = {"perf.monitor.scope", "perf.monitor.spectrum", "perf.monitor.xy", "perf.monitor.net"};
                   static const char* cur[] = {"SCOPE", "SPECTRE", "XY", "RESEAU"};
                   selTrunc += juce::GlyphArrangement::getStringWidth(f, nomenclatureText(refs[k], nomen::kOut, cur[k])) > ms->segmentBox(k).getWidth() - 6.0f ? 1 : 0;

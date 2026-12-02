@@ -241,7 +241,7 @@ juce::String originsText(const Measure& m) {
 void testR2GInventory() {
   const auto outDir = juce::File(juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {}));
   const bool write = outDir != juce::File() && outDir.isDirectory();
-  const Ctx ctxs[] = {{"PERF-SCOPE", 0, 0, 0},     {"PERF-SPECTRUM", 0, 0, 1}, {"PERF-XY", 0, 0, 2},    {"PERF-NETWORK", 0, 0, 3},  {"SD-ENGINES", 1, 0, -1},
+  const Ctx ctxs[] = {{"PERF-SCOPE", 0, 0, 0},     {"PERF-SPECTRUM", 0, 0, 1}, {"PERF-XY", 0, 0, 2},    {"SD-ENGINES", 1, 0, -1},  // PERF-NETWORK retiré (R2-I, INC-03)
                       {"SD-PROCESS", 1, 1, -1},    {"SD-MODULATION", 1, 2, -1}, {"ENG-0", 2, 0, -1},     {"ENG-1", 2, 1, -1},       {"ENG-2", 2, 2, -1},
                       {"ENG-3", 2, 3, -1},         {"ENG-4", 2, 4, -1},        {"ENG-5", 2, 5, -1},     {"ENG-6", 2, 6, -1},       {"ENG-7", 2, 7, -1},
                       {"ENG-8", 2, 8, -1},         {"ENG-9", 2, 9, -1}};
@@ -982,7 +982,7 @@ void testR2GMock() {
 // (TEL-04), repeints au repos. Protocole : README de R2-G, section G-03a (enregistré avant mesure).
 namespace {
 
-const Ctx kCtx17[] = {{"PERF-SCOPE", 0, 0, 0}, {"PERF-SPECTRUM", 0, 0, 1}, {"PERF-XY", 0, 0, 2}, {"PERF-NETWORK", 0, 0, 3}, {"SD-ENGINES", 1, 0, -1},
+const Ctx kCtx17[] = {{"PERF-SCOPE", 0, 0, 0}, {"PERF-SPECTRUM", 0, 0, 1}, {"PERF-XY", 0, 0, 2}, {"SD-ENGINES", 1, 0, -1},  // PERF-NETWORK retiré (R2-I, INC-03)
                       {"SD-PROCESS", 1, 1, -1}, {"SD-MODULATION", 1, 2, -1}, {"ENG-0", 2, 0, -1},     {"ENG-1", 2, 1, -1},       {"ENG-2", 2, 2, -1},
                       {"ENG-3", 2, 3, -1},     {"ENG-4", 2, 4, -1},       {"ENG-5", 2, 5, -1},       {"ENG-6", 2, 6, -1},       {"ENG-7", 2, 7, -1},
                       {"ENG-8", 2, 8, -1},     {"ENG-9", 2, 9, -1}};
@@ -1336,7 +1336,7 @@ void testR2GProdA() {
       applyPatchA(*rig.p);
       setParamG(*rig.p, dstParam(0, 0, DstOff::Type), 6.0f);
       rig.blocks(40, true);
-      showContext(rig, kCtx17[5]);
+      showContext(rig, kCtx17[4]);
       for (int k = 0; k < 3; ++k) {
         rig.blocks(6, false);
         rig.m->refreshNow();
@@ -1459,7 +1459,7 @@ void testR2GProdB() {
     rig.host.setSize(sz.w, sz.h);
     rig.m->setSize(sz.w, sz.h);
     rig.m->setInspectorOpen(sz.insp);
-    showContext(rig, kCtx17[5]);  // SD-PROCESS
+    showContext(rig, kCtx17[4]);  // SD-PROCESS
     for (int k = 0; k < 3; ++k) {
       rig.blocks(6, false);
       rig.m->refreshNow();
@@ -1599,7 +1599,7 @@ void testR2GProdB() {
     Rig rig;
     if (rig.m != nullptr) {
       rig.blocks(20, true);
-      showContext(rig, kCtx17[15]);  // ENG-8
+      showContext(rig, kCtx17[14]);  // ENG-8
       rig.m->refreshNow();
       captureHost(rig, capDir.getChildFile("g03-diagnostics-1440x900-reactive.png"));
       if (auto* cell = dynamic_cast<NeuralCell*>(findById(*rig.m, "action:eng.diag.reactive"))) {

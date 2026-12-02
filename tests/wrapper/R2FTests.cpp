@@ -300,6 +300,15 @@ void testR2FAsync() {
                return c;
              }
            }
+         // R2-I (INC-03) : avec trois modes, le sélecteur ne passe plus en liste à ces tailles. Mise en place : le
+         // sélecteur est rétréci pour exercer le même chemin (menu asynchrone de la liste R1)
+         if (auto* c = firstShowing<ModeSelector>(*rig.m->currentView())) {
+           c->setSize(60, c->getHeight());
+           if (c->listMode()) {
+             leftClick(*c, c->getLocalBounds().getCentre().toFloat());
+             return c;
+           }
+         }
          return nullptr;
        }},
       {"menu de l'editeur de courbe",

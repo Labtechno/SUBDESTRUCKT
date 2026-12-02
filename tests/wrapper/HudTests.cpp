@@ -283,7 +283,7 @@ void testHudIntegration() {
   m.refreshLayout();
   int selBad = 0, selChecks = 0;
   for (auto* sel : findAll<ui::ModeSelector>(m)) {
-    for (int k = 0; k < 4; ++k) {
+    for (int k = 0; k < ui::ModeSelector::kModes; ++k) {  // trois modes depuis R2-I (INC-03)
       const auto pt = sel->segmentBox(k).getCentre();
       const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), pt, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, sel, sel, juce::Time::getCurrentTime(), pt,
                                juce::Time::getCurrentTime(), 1, false);
@@ -294,7 +294,7 @@ void testHudIntegration() {
     sel->setIndex(0);
     if (sel->onChange) sel->onChange(0);
   }
-  const bool selOk = selChecks == 4 && selBad == 0;
+  const bool selOk = selChecks == ui::ModeSelector::kModes && ui::ModeSelector::kModes == 3 && selBad == 0;
   TK_CHECK(selOk);
   tk::result("MON-SEL", selOk, "selecteur du moniteur (SYNAPTIC segments) : %d segments, mode different du segment clique %d", selChecks, selBad);
 

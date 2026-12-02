@@ -340,7 +340,7 @@ class PerformanceView : public SpaceView, public PerfProbe {
       if (ctx_.resetPeakHold) ctx_.resetPeakHold();
     };
     // textes M-1 validés conservés tels quels ; R2-I (INC-10) : phrase ajoutée sur la lecture tenue et le clic
-    peak_.setTooltip(juce::String::fromUTF8("Sample peak of the final output (L and R), per block; 1.5 s hold computed by the interface. "
+    peak_.setTooltip(juce::String::fromUTF8("Sample peak of the final output (L and R), per block; 1 s hold computed by the interface. "
                                             "Red above 0 dBFS. A measurement, distinct from the Output Gain parameter.") +
                      " The number shows the held peak, the bars the last block; click to reset the hold." +
                      " Read 30 times per second: the peak of a block between two reads is not shown. NO DATA when no audio block is processed.");

@@ -32,6 +32,9 @@ en main dans Reason par le propriétaire** (fiche d'essai en fin de document), e
 | 2026-12-02, 6 h 07 | Suite à donner après le compte rendu du lot (envoyé à 3 h 27 avec la planche avant / après) | « go » : préparer l'essai en main |
 | 2026-12-02, vers 6 h 38 | Moment de l'essai en main (l'écran du Mac n'était pas visible à distance ; la compilation se lance au clavier du Mac) | **« Plus tard »** : l'essai se fera quand le propriétaire sera devant le Mac ; le lot reste ouvert |
 | 2026-12-02, 6 h 39 | Commencer l'étape 2 du plan (maquettes de la nouvelle PERFORMANCE) en attendant l'essai ? | **« Non, attendez l'essai »** : aucun autre travail avant l'essai en main |
+| 2026-12-02, 7 h 21 à 7 h 37 | Essai en main sur son Mac (build local de `a09558b` : barrière PASS, 459 critères PASS, 10 FAIL connus, pluginval rigueur 10 PASS ; installé par le propriétaire ; Reason 14) | Verdicts ci-dessous (« Essai en main du 2026-12-02 ») |
+| 2026-12-02, vers 7 h 35 | INC-10 : durée du maintien, après l'essai (« Ça marche mais maintient trop long d une demi seconde ») | **« Oui, 1 s dans ce lot (Recommandé) »** : maintien de 1 s au lieu de 1,5 s |
+| 2026-12-02, vers 7 h 35 | INC-03 : l'onglet NETWORK du MONITOR, dont le retrait (bilan R2-H) était rangé à l'étape 2 (« Je pensais que tu devais retirer network du monitor ») | **« Retirer maintenant (Recommandé) »** : retiré dans ce lot ; XY, AUTONOMOUS STATES et OUTPUT restent pour l'étape 2 |
 
 Lecture retenue de « seulement si nécessaire » (INC-13), à juger par le propriétaire à l'essai en main : une colonne ne
 s'élargit au survol que si **son contenu n'est pas entièrement visible** à sa largeur du moment (elle défile) **et** si
@@ -290,6 +293,33 @@ cd ~/DEV/SUBDESTRUCKT && git fetch origin && tools/local-build/build_local_macos
 Le script compile le commit demandé, rejoue toutes les suites de tests et pluginval sur le Mac, assemble la livraison
 et n'installe rien. L'accès de Claude au Terminal (lecture et clic seulement) et à Reason sert à suivre la compilation
 et à regarder le plugin pendant l'essai ; il se redemande à chaque séance.
+
+## Essai en main du 2026-12-02 (propriétaire, Reason 14, Mac Studio M4 Max)
+
+| # | Verdict coché | Suite |
+|---|---|---|
+| E-01 Inspector | « Ça me va » | — |
+| E-02 Crête en dB | « Ça marche mais maintient trop long d une demi seconde » | Maintien ramené à 1 s (décision ci-dessus) ; à revérifier |
+| E-03 Réseau FM | « Ça me va » | — |
+| E-03 suite, petite taille | « Je pensais que tu devais retirer network du monitor » | Onglet NETWORK retiré du MONITOR (décision ci-dessus) ; à revérifier |
+| E-04 Bulles d'aide | « Ça me va » | — |
+| E-05 Enveloppe | « Ça me va » | — |
+| E-06 Colonnes de SOUND DESIGN | « Ça me va » | — |
+| E-07 DIAGNOSTICS | « Ça me va » | — |
+| E-08 Jugement d'ensemble | Non posé : après les deux changements et leur revérification | — |
+
+Changements décidés à l'essai, enregistrés avant leur mesure (2026-12-02, 7 h 39). Aucun critère n'est abaissé.
+
+- **RI-HOLD-01, clause « 1 500 ms » remplacée par « 1 000 ms »** (décision du propriétaire). Les autres critères RI-HOLD
+  sont inchangés ; leurs instants de test suivent la nouvelle durée. Les bulles d'aide disent « 1 s ».
+- **Critère ajouté RI-MON-01 (INC-03)** : le sélecteur du MONITOR de PERFORMANCE n'offre plus que SCOPE, SPECTRE et XY
+  (trois segments, clavier sur trois positions) ; aucune vue réseau n'est dans le MONITOR, à 960 × 640, 1440 × 900 et
+  1920 × 1200 ; le réseau reste dans le cadre FM de PERFORMANCE (quand la taille le permet) et dans ENGINEERING › NETWORK.
+  Constat rapporté : nombre de vues réseau visibles sur PERFORMANCE à chaque taille.
+- **Clauses remplacées par INC-03** : MON-SEL (quatre segments → trois) ; le contexte « PERF-NETWORK » des relevés de
+  R2-G (RG-INV, RG-OFF, RG-HIDE, RG-REST : 17 contextes → 16) disparaît avec l'onglet ; TEL-INV ne relève plus de vue
+  réseau dans le MONITOR (celle du cadre FM reste relevée) ; RI-NET-01 à 03 mesurent les vues réseau du cadre FM et
+  d'ENGINEERING au lieu de celle du MONITOR.
 
 ## Fiche de l'essai en main (propriétaire, dans Reason, sur son Mac)
 

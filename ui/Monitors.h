@@ -138,6 +138,7 @@ class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
 // Sélecteur de mode (M21) : SYNAPTIC TRACK en segments (une sélection, pas une action) ; navigation sans écriture
 class ModeSelector : public juce::Component {
  public:
+  static constexpr int kModes = 3;  // SCOPE, SPECTRE, XY (R2-I, INC-03 : plus de réseau)
   ModeSelector();
   std::function<void(int)> onChange;
   void setIndex(int k);
@@ -172,7 +173,6 @@ class MonitorPanel : public juce::Component {
   ModeSelector modes_;
   ScopeView scope_;
   XYView xy_;
-  NetworkView net_;
   int mode_ = 0;
 };
 

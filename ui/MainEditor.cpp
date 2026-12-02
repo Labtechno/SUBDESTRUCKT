@@ -725,7 +725,7 @@ void MainEditor::refreshBar() {
     d.measure = true;
     d.source = "final output";
     if (ctx_.watch.live()) {
-      const float db = ctx_.peakHold.value();  // R2-I (INC-10) : crête tenue 1,5 s (lisible), même valeur partout
+      const float db = ctx_.peakHold.value();  // R2-I (INC-10) : crête tenue 1 s (lisible), même valeur partout
       d.value = displayDbfs(db);
       d.unit = nomenclatureText("units.peak", nomen::kUnit, "dBFS");
       d.alert = db > 0.0f;
@@ -737,8 +737,8 @@ void MainEditor::refreshBar() {
     peak_.setData(std::move(d));
   }
   // R2-I (INC-10) : la bulle dit ce qui est mesuré, sans plus : le moteur publie la crête du dernier bloc, l'interface la
-  // lit 30 fois par seconde et tient la plus haute lecture 1,5 s (une crête tombée dans un bloc non lu n'est pas vue)
-  peak_.setTooltip(juce::String::fromUTF8("Peak hold: highest reading of the last 1.5 s. Each reading is the sample peak of the last audio block, final output (after output gain, "
+  // lit 30 fois par seconde et tient la plus haute lecture 1 s (une crête tombée dans un bloc non lu n'est pas vue)
+  peak_.setTooltip(juce::String::fromUTF8("Peak hold: highest reading of the last second. Each reading is the sample peak of the last audio block, final output (after output gain, "
                                           "limiter and PANIC ramp), taken 30 times per second. Click to reset. ") +
                    (ctx_.watch.live() ? juce::String("live.") : juce::String(kTelNoData) + ": " + availReason(ctx_.watch.state()) + ".") +
                    (elp > 0 ? " ELP " + juce::String(static_cast<int>(elp)) + juce::String::fromUTF8(": engagements of the extreme level protection (cumulative).") : juce::String()));

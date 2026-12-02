@@ -9,7 +9,7 @@
 namespace sbd::ui {
 
 struct PeakHold {
-  static constexpr unsigned kHoldMs = 1500;     // durée du maintien (décision INC-10 : environ 1,5 s)
+  static constexpr unsigned kHoldMs = 1000;     // durée du maintien (INC-10 ; 1 s, décision de l'essai en main du 2026-12-02)
   static constexpr float kFloorDb = -120.0f;    // seuil d'affichage « −inf »
   float held[2] = {kFloorDb, kFloorDb};         // valeur tenue par canal (dBFS)
   unsigned at[2] = {0, 0};                      // instant de la prise (ms, compteur monotone ; différences modulo 2^32)

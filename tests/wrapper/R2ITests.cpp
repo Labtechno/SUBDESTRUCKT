@@ -322,11 +322,7 @@ void testNetwork() {
     const auto routes = rig.p->currentRoutes();
     for (const auto sz : kSizes) {
       rig.size(sz.x, sz.y);
-      rig.go(0, 0);
-      if (auto mp = showing<MonitorPanel>(*rig.m); !mp.empty()) {  // MONITOR › NETWORK
-        mp[0]->selector().setIndex(3);
-        if (mp[0]->selector().onChange) mp[0]->selector().onChange(3);
-      }
+      rig.go(0, 0);  // vues réseau de PERFORMANCE : cadre FM (le MONITOR n'en a plus depuis INC-03)
       for (int k = 0; k < 3; ++k) rig.m->refreshNow();
       for (auto* nv : showing<NetworkView>(*rig.m)) {
         ++views;
@@ -398,7 +394,7 @@ void testNetwork() {
   const bool ok1 = views > 0 && all.labels > 0 && all.bad == 0 && dense.bad == 0 && contentMatches && NetworkLayout::kLabelPx >= tok::fontMicro;
   TK_CHECK(ok1);
   tk::result("RI-NET-01", ok1,
-             "patch initial et 10 topologies FM d'usine, 3 tailles : %d vues reseau (plaque FM de PERFORMANCE et MONITOR > NETWORK), %d etiquettes, corps %.1f px (plancher %.1f) ; texte, zone de contenu, "
+             "patch initial et 10 topologies FM d'usine, 3 tailles : %d vues reseau (plaque FM de PERFORMANCE ; le MONITOR n'en a plus depuis INC-03), %d etiquettes, corps %.1f px (plancher %.1f) ; texte, zone de contenu, "
              "ronds ou chevauchements en ecart : %d%s ; cas denses de synthese : %d etiquettes, ecarts %d%s",
              views, all.labels, static_cast<double>(NetworkLayout::kLabelPx), static_cast<double>(tok::fontMicro), all.bad, first(all.first).c_str(), dense.labels, dense.bad, first(dense.first).c_str());
   const bool ok2 = big.links > 0 && big.unlabelled == 0 && big.bad == 0;
@@ -595,10 +591,10 @@ void testPeakHold() {
     expect(h.held[0] == 3.5f && h.held[1] == -9.0f);  // supérieure : aussitôt ; inférieure : tenue (par canal)
     h.update(3.5f, -9.0f, 1200);
     expect(h.held[0] == 3.5f && h.at[0] == 1200 && h.at[1] == 1200);  // égale : reprise (le délai repart)
-    h.update(-20.0f, -20.0f, 2700);
-    expect(h.held[0] == 3.5f && h.held[1] == -9.0f);  // 1 500 ms exactement après la prise : encore tenue
-    h.update(-20.0f, -20.0f, 2701);
-    expect(h.held[0] == -20.0f && h.held[1] == -20.0f);  // au-delà de 1 500 ms : la crête courante
+    h.update(-20.0f, -20.0f, 2200);
+    expect(h.held[0] == 3.5f && h.held[1] == -9.0f);  // 1 000 ms exactement après la prise : encore tenue
+    h.update(-20.0f, -20.0f, 2201);
+    expect(h.held[0] == -20.0f && h.held[1] == -20.0f);  // au-delà de 1 000 ms : la crête courante
     h.update(-30.0f, -30.0f, 2800);
     expect(h.value() == -20.0f);
     h.clear();
@@ -613,7 +609,7 @@ void testPeakHold() {
       w.update(-10.0f, -10.0f, 0x00000600u);  // 1 792 ms après la prise
       expect(w.value() == -10.0f);
     }
-    const bool ok = bad == 0 && PeakHold::kHoldMs == 1500;
+    const bool ok = bad == 0 && PeakHold::kHoldMs == 1000;  // 1 000 ms : décision de l'essai en main du 2026-12-02
     TK_CHECK(ok);
     tk::result("RI-HOLD-01", ok, "regle de maintien, horloge injectee : superieure ou egale aussitot, inferieure tenue %u ms, crete courante au-dela, remise a zero, par canal, compteur reboucle : ecarts %d",
                PeakHold::kHoldMs, bad);
@@ -696,9 +692,9 @@ void testPeakHold() {
     if (!barOk) fail(bad5, f5, "SIGNAL FLOW : barre a la crete du dernier bloc, non rouge");
     rig.go(0, 0);
   }
-  hr.peak(0.1f, 100100 + 1500);  // 1 500 ms après la prise : encore tenue
-  if (barValue() != v35) fail(bad2, f2, "a 1 500 ms : " + barValue().toStdString());
-  hr.peak(0.1f, 100100 + 1501);  // au-delà : crête courante
+  hr.peak(0.1f, 100100 + 1000);  // 1 000 ms après la prise : encore tenue
+  if (barValue() != v35) fail(bad2, f2, "a 1 000 ms : " + barValue().toStdString());
+  hr.peak(0.1f, 100100 + 1001);  // au-delà : crête courante
   readAll(v20, false, "apres expiration");
   // ---- RI-HOLD-04 : 0 dBFS exactement, pas rouge ; ELP sans effet sur la couleur
   hr.peak(1.0f, 110000);
@@ -1565,12 +1561,8 @@ void captures() {
       if (auto nv = showing<NetworkView>(*rig.m); !nv.empty())
         savePng(out.getChildFile(juce::String("r2i-reseau-") + (topo < 0 ? "patch-initial" : juce::String(fmTopologyName(topo)).toLowerCase().replaceCharacter(' ', '-')) + "-x2.png"), close(*nv[0], 2.0f));
     }
-    if (auto mp = showing<MonitorPanel>(*rig.m); !mp.empty()) {
-      mp[0]->selector().setIndex(3);
-      if (mp[0]->selector().onChange) mp[0]->selector().onChange(3);
-      for (int k = 0; k < 3; ++k) rig.m->refreshNow();
-      savePng(out.getChildFile("r2i-performance-hybrid-mesh-monitor-network-1440x900.png"), whole(rig));
-    }
+    for (int k = 0; k < 3; ++k) rig.m->refreshNow();
+    savePng(out.getChildFile("r2i-performance-hybrid-mesh-1440x900.png"), whole(rig));
     // DIAGNOSTICS après ouverture des trois vues réseau
     for (int tool : {0, 1, 2}) {
       rig.go(2, tool);
@@ -1663,6 +1655,60 @@ void captures() {
 
 }  // namespace
 
+// ================================================================ RI-MON-01 (INC-03, essai en main du 2026-12-02)
+void testMonitor() {
+  Rig rig;
+  if (!rig.ok()) {
+    tk::result("RI-MON-01", false, "editeur indisponible");
+    return;
+  }
+  int bad = 0, panels = 0;
+  std::string firstBad, perSize;
+  const auto fail = [&](const std::string& w) {
+    ++bad;
+    if (firstBad.empty()) firstBad = w;
+  };
+  for (const auto sz : kSizes) {
+    rig.size(sz.x, sz.y);
+    rig.go(0, 0);
+    for (int k = 0; k < 3; ++k) rig.m->refreshNow();
+    const std::string where = std::to_string(sz.x) + " x " + std::to_string(sz.y);
+    for (auto* mp : showing<MonitorPanel>(*rig.m)) {
+      ++panels;
+      auto& sel = mp->selector();
+      // trois segments : les clics réels sur chacun donnent les modes 0, 1, 2 ; le clavier tourne sur trois positions
+      if (ModeSelector::kModes != 3) fail(where + " : nombre de modes");
+      if (!sel.listMode())
+        for (int k = 0; k < 3; ++k) {
+          const auto pt = sel.segmentBox(k).getCentre();
+          if (!sel.getLocalBounds().toFloat().contains(pt)) fail(where + " : segment " + std::to_string(k) + " hors du selecteur");
+        }
+      sel.setIndex(2);
+      if (sel.onChange) sel.onChange(2);
+      sel.keyPressed(juce::KeyPress(juce::KeyPress::rightKey));
+      if (sel.index() != 0) fail(where + " : clavier, apres XY on revient a SCOPE");
+      sel.keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
+      if (sel.index() != 2) fail(where + " : clavier, avant SCOPE on revient a XY");
+      for (int k = 0; k < 4; ++k) {  // aucun mode, même hors limites, ne montre un réseau dans le MONITOR
+        sel.setIndex(k);
+        if (sel.onChange) sel.onChange(k);
+        rig.m->refreshNow();
+        walk(*mp, [&](juce::Component& c) {
+          if (dynamic_cast<NetworkView*>(&c) != nullptr) fail(where + " : vue reseau dans le MONITOR");
+        });
+      }
+      sel.setIndex(0);
+      if (sel.onChange) sel.onChange(0);
+    }
+    perSize += (perSize.empty() ? "" : ", ") + where + " : " + std::to_string(showing<NetworkView>(*rig.m).size());
+  }
+  const bool ok = bad == 0 && panels > 0;
+  TK_CHECK(ok);
+  tk::result("RI-MON-01", ok, "MONITOR de PERFORMANCE : SCOPE, SPECTRE, XY (3 segments, clavier sur 3 positions), aucune vue reseau quel que soit le mode : %d panneaux sur 3 tailles, ecarts %d%s%s ; "
+                              "constat, vues reseau visibles sur PERFORMANCE : %s",
+             panels, bad, firstBad.empty() ? "" : " ; premier : ", firstBad.c_str(), perSize.c_str());
+}
+
 void testR2ICorrections() {
   std::fprintf(stderr, "[R2-I : bulles d'aide]\n");
   testTooltips();
@@ -1672,6 +1718,8 @@ void testR2ICorrections() {
   testEnvelope();
   std::fprintf(stderr, "[R2-I : lignes Network de DIAGNOSTICS]\n");
   testDiagnostics();
+  std::fprintf(stderr, "[R2-I : MONITOR sans reseau]\n");
+  testMonitor();
   std::fprintf(stderr, "[R2-I : maintien de crete]\n");
   testPeakHold();
   std::fprintf(stderr, "[R2-I : Inspector]\n");

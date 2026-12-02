@@ -362,8 +362,10 @@ sbd::r2::TrackView ModeSelector::view() const {
   sbd::r2::TrackView v;
   v.mode = sbd::r2::TrackMode::Segments;
   v.domain = sbd::r2::Domain::Neutral;
+  // R2-I (INC-03, essai en main du 2026-12-02) : le réseau n'est plus dans le MONITOR (doublon du cadre FM ; il reste aussi
+  // dans ENGINEERING › NETWORK)
   v.options = {nomenclatureText("perf.monitor.scope", nomen::kOut, "SCOPE"), nomenclatureText("perf.monitor.spectrum", nomen::kOut, "SPECTRE"),
-               nomenclatureText("perf.monitor.xy", nomen::kOut, "XY"), nomenclatureText("perf.monitor.net", nomen::kOut, "RESEAU")};
+               nomenclatureText("perf.monitor.xy", nomen::kOut, "XY")};
   v.index = index_;
   v.hover = hover_;
   v.focus = hasKeyboardFocus(false);
@@ -409,7 +411,7 @@ void ModeSelector::mouseDown(const juce::MouseEvent& e) {
     });
     return;
   }
-  for (int k = 0; k < 4; ++k)
+  for (int k = 0; k < kModes; ++k)
     if (segmentBox(k).contains(e.position)) {
       setIndex(k);
       if (onChange) onChange(k);
@@ -419,7 +421,7 @@ void ModeSelector::mouseMove(const juce::MouseEvent& e) {
   int h = -1;
   if (view().mode == sbd::r2::TrackMode::List) h = 0;
   else
-    for (int k = 0; k < 4; ++k)
+    for (int k = 0; k < kModes; ++k)
       if (segmentBox(k).contains(e.position)) h = k;
   if (h != hover_) {
     hover_ = h;
@@ -437,33 +439,31 @@ bool ModeSelector::keyPressed(const juce::KeyPress& k) {
   if (k.getKeyCode() == juce::KeyPress::rightKey) d = 1;
   if (k.getKeyCode() == juce::KeyPress::leftKey) d = -1;
   if (d == 0) return false;
-  setIndex((index_ + d + 4) % 4);
+  setIndex((index_ + d + kModes) % kModes);
   if (onChange) onChange(index_);
   return true;
 }
 
-MonitorPanel::MonitorPanel(SubdestrucktProcessor& p) : scope_(p), xy_(p), net_(p) {
+MonitorPanel::MonitorPanel(SubdestrucktProcessor& p) : scope_(p), xy_(p) {
   modes_.onChange = [this](int k) { show(k); };
   addAndMakeVisible(modes_);
   addAndMakeVisible(scope_);
   addChildComponent(xy_);
-  addChildComponent(net_);
   show(0);
 }
 
 void MonitorPanel::show(int k) {
+  k = juce::jlimit(0, ModeSelector::kModes - 1, k);
   mode_ = k;
   modes_.setIndex(k);
   scope_.setVisible(k <= 1);
   scope_.setSpectrum(k == 1);
   xy_.setVisible(k == 2);
-  net_.setVisible(k == 3);
 }
 
 void MonitorPanel::refresh() {
   if (mode_ <= 1) scope_.refresh();
-  else if (mode_ == 2) xy_.refresh();
-  else net_.refresh();
+  else xy_.refresh();
 }
 
 void MonitorPanel::resized() {
@@ -472,7 +472,6 @@ void MonitorPanel::resized() {
   r.removeFromTop(4);
   scope_.setBounds(r);
   xy_.setBounds(r);
-  net_.setBounds(r);
 }
 
 void MonitorPanel::paint(juce::Graphics& g) {
