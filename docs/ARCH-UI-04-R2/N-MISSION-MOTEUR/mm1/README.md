@@ -54,3 +54,8 @@ continuée et une trajectoire restaurée (R2-01) dépendent encore de la façon 
 redescendre sous +10 %. Prochaine étape : mesurer précisément d'où vient l'énergie de ces bandes dans la référence (le
 résidu au centre des bins, c'est-à-dire le défaut lui-même, ou la fuite des partielles), puis décider avec le
 propriétaire si un critère écrit pour l'ancien comportement doit être relu (jamais abaissé sans sa décision).
+
+**Erreur de méthode déclarée (2026-12-02, 23 h 41)** : le commit `4bdc0aae` (documentation seule) a été poussé alors
+qu'une exécution de la CI était encore en cours : la boucle d'attente s'est arrêtée au bout de dix minutes sans
+retrouver la CI au repos, et l'envoi a suivi dans la même commande au lieu d'être refait après une vérification séparée.
+Aucun code n'était concerné. Règle rappelée : vérifier la CI au repos dans une commande séparée, puis pousser.
