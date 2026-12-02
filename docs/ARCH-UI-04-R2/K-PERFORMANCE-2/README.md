@@ -581,6 +581,19 @@ Wrapper : 301 critères, 300 PASS, 1 FAIL connu (AUT-02), barrière PASS ; labor
 erreur ; `plugin/` inchangé. Les quatre écrans de la maquette n° 8 sont faits ; la vue n'est toujours pas en service
 (bascule à l'étape K-7).
 
+## K-7 : petites fenêtres, mise en service, recette (ouverte le 2026-12-02 à 14 h 12)
+
+**Règle des petites fenêtres, écrite avant toute mesure de RK-LAY-03.** Question posée au propriétaire : « Nouvelle
+PERFORMANCE dans une petite fenêtre du plugin (plus petite que 1440 × 820) : que doit-elle faire ? » ; options
+« Défilement (Recommandé) », « Réduction automatique », « Fenêtre plus grande imposée ». Réponse cochée :
+**« Défilement »**.
+
+Règle retenue : sous la taille minimale de la vue (1440 × 818 logiques), la nouvelle PERFORMANCE garde sa disposition et
+la taille de toutes ses commandes ; la zone de la vue défile (horizontalement et verticalement selon le besoin). Mesure
+de RK-LAY-03 à 960 × 640 et 1180 × 760 : chaque commande et chaque écran est atteignable en faisant défiler, entièrement
+visible pour une position de défilement au moins, sans chevauchement ; aucune commande coupée par le bord de la vue. À
+1440 × 900 et au-delà, aucun défilement (RK-LAY-01). Le minimum de la fenêtre du plugin reste 960 × 640.
+
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
 Généraux : **RK-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` identique à `04b5123`, registre des 703
