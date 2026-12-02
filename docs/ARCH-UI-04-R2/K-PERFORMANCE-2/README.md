@@ -494,6 +494,10 @@ règle redevient : `source/` identique à cette référence, sauf décision expl
   mot « RealtimeSanitizer » dans le journal, et le message de mon critère RK-ENG-03 contenait ce mot. **Erreur de ma
   part, déclarée** : un texte de test a déclenché la garde. Mot retiré du message ; G-18rt sera relu au passage suivant.
   Sous macOS : ST-02 et ZC-03 ne sont pas en échec (seuls les échecs connus) ; RK-ENG-01, 02, 03 PASS.
+- **Passage suivant, commit `e52d4cb` (lu à 14 h 27)** : ARCH-G4 run en succès complet, **G-18rt PASS** (RealtimeSanitizer,
+  0 violation dans `Engine::process` sur toute la suite du cœur, mission M-K5 comprise) ; preuves macOS run 107 :
+  barrière PASS ; GC-01 : aucun dépassement reproductible (18 séries non concluantes). **Mission M-K5 close** :
+  RK-ENG-01 à 04 PASS sous Linux et macOS. Nouvelle référence du verrou de `source/` : `14392b2` (inscrite au registre).
 
 ## K-5 : écran de l'onde FM (2026-12-02 à 13 h 45, sous Linux)
 
