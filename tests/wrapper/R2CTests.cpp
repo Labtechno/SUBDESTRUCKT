@@ -473,7 +473,10 @@ struct PerfRig {
     ed.reset();
     host->removeFromDesktop();
   }
-  bool ok() const { return m != nullptr && view != nullptr && probe != nullptr; }
+  // R2-K (K-7) : la barre, l'Inspector et les montures ne dépendent pas de la disposition de PERFORMANCE ; seuls les tests de
+  // l'ancienne disposition exigent sa sonde (probeOk)
+  bool ok() const { return m != nullptr && view != nullptr; }
+  bool probeOk() const { return ok() && probe != nullptr; }
   void ticks(int n = 3) {
     for (int k = 0; k < n; ++k) m->refreshNow();
   }
@@ -524,7 +527,7 @@ void testR2CPerformanceView() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-03, composition en miroir dans PerformanceView]\n");
   static const char* ids[] = {"LAY-GEOM", "WS-P01", "WS-P02", "CORE-04", "WS-P05", "CORE-07", "WS-P06", "WS-P04", "WS-P09", "CORE-10"};
   PerfRig rig;
-  if (!rig.ok()) {
+  if (!rig.probeOk()) {
     for (const char* id : ids) tk::result(id, false, "editeur ou vue PERFORMANCE indisponible");
     return;
   }
@@ -1417,7 +1420,7 @@ void testR2CBar() {
 void testR2CInspectorDock() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-04b, Inspector ancre en PERFORMANCE]\n");
   PerfRig rig;
-  if (!rig.ok()) {
+  if (!rig.probeOk()) {
     tk::result("INS-DOCK", false, "editeur indisponible");
     return;
   }
@@ -1488,7 +1491,7 @@ void testR2CInspectorDock() {
 void testR2CCore() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-05, enveloppe 2D du Core]\n");
   PerfRig rig;
-  if (!rig.ok()) {
+  if (!rig.probeOk()) {
     for (const char* id : {"CORE-06", "CORE-03", "CORE-09", "CORE-12", "CORE-13", "EC-13", "CORE-05"}) tk::result(id, false, "editeur indisponible");
     return;
   }
@@ -1696,7 +1699,7 @@ void testR2CCore() {
 void testR2CTabOrder() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-C : C-06, ordre de tabulation]\n");
   PerfRig rig;
-  if (!rig.ok()) {
+  if (!rig.probeOk()) {
     tk::result("AX-02", false, "editeur indisponible");
     return;
   }
@@ -1948,7 +1951,7 @@ void testR2CMountRelease() {
 // ================================================================ C-07 : repères critiques dans la disposition de production (INT-08)
 void testR2CCriticalMarks() {
   PerfRig rig;
-  if (!rig.ok()) {
+  if (!rig.probeOk()) {
     tk::result("INT-08", false, "editeur indisponible");
     tk::result("INT-08-R", false, "editeur indisponible");
     return;

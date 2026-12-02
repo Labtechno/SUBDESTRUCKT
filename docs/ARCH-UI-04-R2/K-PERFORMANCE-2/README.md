@@ -642,6 +642,12 @@ avec son remplaçant nommé et sa justification dans `K-RETIRED-CRITERIA.csv`, �
 Restent ensuite : RK-LAY-01 et RK-LAY-03 (mesure), RK-COST-01 (coût de chaque écran), passage macOS et campagne GC-01 à
 cinq alternances, essai en main dans Reason par le propriétaire.
 
+**Avancement de K-7.**
+
+- 14 h 32 : banc R2-C séparé en « éditeur présent » et « sonde de l'ancienne vue présente ». Avec la nouvelle vue en service
+  (expérience locale), BAR-01, BAR-R1, BAR-AUTO, WS-P13, WS-P15, EC-25 et MOUNT-REL passent sans autre changement :
+  7 critères conservés tels quels. Vue de R2-J toujours en service : barrière PASS.
+
 ## Critères (enregistrés le 2026-12-02 à 10 h 52, avant toute mesure et avant tout code)
 
 Généraux : **RK-G01** verrou DSP (`git diff d2d08ac -- source/` vide, `plugin/` identique à `04b5123`, registre des 703
