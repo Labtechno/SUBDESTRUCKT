@@ -1,0 +1,4 @@
+echec connu (documente) : wrapper:AUT-02
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT RI-COL-05 FAIL transition : 26, demarrees au traitement de l'evenement, somme des largeurs constante a chaque image, largeurs finales atteintes en 171 ms au plus (160 ms au plus, temps reel, observation par attente active de 2 ms, sans marge) ; regle a l'horloge injectee (cadence de 10 ms : en cours jusqu'a 119 ms, finale a 120 ms ; cadence de 50 ms : finale a 100 ms ; premiere image a 70 m
+wrapper : 299 criteres (2 FAIL), synthese 'wrapper_tests : 211 controles, 4 echecs, 299 criteres rapportes', code 1
+BARRIERE : REFUS

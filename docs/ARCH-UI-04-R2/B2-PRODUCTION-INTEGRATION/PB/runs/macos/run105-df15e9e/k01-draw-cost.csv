@@ -1,0 +1,12 @@
+mesure;taille;repetitions;mediane_ms;p95_ms;note
+PERFORMANCE entiere (b9d0f8e);1440x818;40;25.105;61.270;vue complete, note tenue
+reseau FM;422x412;120;0.180;0.444;taille du lot R2-J
+reseau FM;256x250;120;0.155;0.524;taille d'avant R2-J
+reseau FM;172x238;120;0.122;0.417;taille de la maquette 8
+afficheur XY;284x414;120;0.046;0.165;taille du lot R2-J
+moniteur (oscilloscope);422x202;120;5.675;9.521;taille du lot R2-J
+un bouton NEXUS S;84x96;120;0.123;0.564;repere : une commande
+trace type tambour FM;464x176;200;3.936;11.075;une image du tambour : a redessiner 30 fois par seconde tant qu'il tourne
+trace type prisme;464x176;200;3.200;5.765;redessine seulement si la banque, la position ou l'angle change
+trace type figure croisee;308x308;200;0.514;1.468;redessine seulement si un reglage change
+trace type ecran X-Y;172x238;200;0.213;0.615;redessine tant que la position jouee bouge
