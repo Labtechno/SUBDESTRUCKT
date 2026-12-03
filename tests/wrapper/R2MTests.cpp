@@ -197,6 +197,28 @@ void captureR2M(const char* dir) {
     juce::FileOutputStream os(f);
     if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
   }
+  // ENGINES avec les noms de type Z les plus longs (Spectral Mutation, Phase Scatter) et la courbe Logarithmic : pièce de
+  // la décision Z-NAMES / DB2-13 et du texte LOG (M-6)
+  {
+    const auto set = [&](ParamId id, float v) {
+      if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+    };
+    set(ParamId::WtZAType, 3.0f);
+    set(ParamId::WtZBType, 8.0f);
+    set(ParamId::WtZACurve, 2.0f);
+    set(ParamId::WtZBCurve, 3.0f);
+    host.setBounds(0, 0, 1440, 900);
+    m->setBounds(0, 0, 1440, 900);
+    m->showSpace(1);
+    m->showSubTab(1, 0);
+    for (int i = 0; i < 8; ++i) m->refreshNow();
+    m->refreshLayout();
+    const auto img = m->createComponentSnapshot(m->getLocalBounds(), true, 1.0f);
+    const auto f = out.getChildFile("r2m-engines-types-z-1440x900.png");
+    f.deleteFile();
+    juce::FileOutputStream os(f);
+    if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+  }
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
   host.removeFromDesktop();

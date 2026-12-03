@@ -252,7 +252,7 @@ enregistré. Chaque banc garde sa mesure d'origine tant que l'ancienne vue est e
 | Largeur du SIGNAL FLOW | RG-FLOW (a) | Remplacer les largeurs de G-02 par la pleine largeur de la page (maquette PROCESS validée) ? |
 | Textes trop longs | UI04-CLIP | « LOGARITHMIC » → « LOG » (courbes ZA et ZB) ; « -6.00 dB/oct » → « −6.0 dB/oct » (TILT de S2) ([détail](m6/r2m-hors-gabarit.txt)) |
 | Nouveaux libellés | P1-APPLY, B204-APPLY, COV-R1 | Valider [M-NOUVEAUX-TEXTES.csv](M-NOUVEAUX-TEXTES.csv) ; les occurrences de l'ancienne vue sont retirées et les dénominateurs republiés au basculement |
-| Types Z | Z-NAMES | DB2-13 = A (listes à 180 px) : passer les types Z en listes, ou garder le sélecteur compact ? |
+| Types Z | Z-NAMES | DB2-13 = A (listes à 180 px) : passer les types Z en listes, ou garder le sélecteur compact, où le nom tient sur deux lignes ([capture](m6/r2m-engines-types-z-1440x900.png)) ? |
 | Réglages ON / OFF | — | Interrupteurs montrés en sélecteur compact ; la famille NEURAL CELL ne garde que ARM |
 | Phase des LFO | RM-LFO-01 | Lever le verrou de `source/` pour une publication en lecture seule (son inchangé) ? |
 | Écarts aux maquettes | — | Intitulés en anglais ; ordre Z sous les opérateurs ; pages en pile sous 1440 px |
