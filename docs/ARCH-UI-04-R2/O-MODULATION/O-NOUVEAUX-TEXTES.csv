@@ -13,3 +13,21 @@ Links n / 64;en-tête de la plaque LFO (MODULATION);compteur de liaisons de la m
 Unipolar;sous-menu d'une liaison (O-1i);la course part de la valeur de base, d'un seul côté (coché si c'est le mode de la liaison);validé par le propriétaire le 2026-12-03 à 16 h 29 (O-1i : « Oui, valider (Recommandé) »)
 Bipolar;sous-menu d'une liaison (O-1i);la course est centrée sur la valeur de base, anneau des deux côtés (coché si c'est le mode de la liaison);validé par le propriétaire le 2026-12-03 à 16 h 29 (O-1i : « Oui, valider (Recommandé) »)
 already linked;barre d'état, après le dépôt d'une source déjà reliée au bouton (O-1k);signale que la liaison existe déjà et qu'aucune deuxième n'est créée;proposé, à valider par le propriétaire
+MATRIX;cinquième onglet du SOUND DESIGN et titre de la plaque du tableau (O-2);nom de la page;proposé, à valider par le propriétaire
+NETWORK;titre de la plaque du réseau, à droite ou sous le tableau (O-2);nom de la plaque;proposé, à valider par le propriétaire
+ON · SOURCE · AMOUNT · DESTINATION · MODE · CURVE · VIA;en-têtes des colonnes du tableau (O-2 ; sur deux lignes en petite fenêtre : DESTINATION et VIA en bas);noms des colonnes;proposé, à valider par le propriétaire
++  Add link;dernière rangée du tableau (O-2b);ajouter une liaison : source, puis destination (25 %);proposé, à valider par le propriétaire
++  <source> → …;dernière rangée, source choisie, destination à choisir (O-2b);étape en cours de l'ajout;proposé, à valider par le propriétaire
+not shown on a page;cellule DESTINATION pendant 3 s après un clic (O-2d);la destination n'a pas de bouton visible dans le produit : rien ne bouge;proposé, à valider par le propriétaire
+<page> › <nom>;cellule DESTINATION (ex. ENGINES › WT X ; nom seul si aucun bouton ne la montre) (O-2a);où se trouve la commande;proposé, à valider par le propriétaire
+None;liste VIA (O-2b);aucune source de contrôle de la quantité;proposé, à valider par le propriétaire
+25 % · 50 % · 75 % · 100 %;liste VIA, sous les sources (O-2b);part de la source VIA;proposé, à valider par le propriétaire
+<source> · 100 %;cellule VIA (O-2a);source VIA et sa part;proposé, à valider par le propriétaire
+OTHER;liste DESTINATION, destinations sans page (O-2b);regroupement;proposé, à valider par le propriétaire
+Smooth (0 ms · 5 ms · 20 ms · 50 ms · 200 ms);menu « … » d'une rangée (O-2b);lissage de la liaison;proposé, à valider par le propriétaire
+Audio rate;menu « … » d'une rangée (O-2b), coché si la liaison suit le rythme audio;rythme de la liaison;proposé, à valider par le propriétaire
+Lock (Randomize);menu « … » d'une rangée (O-2b), coché si verrouillée;la liaison n'est pas touchée par Randomize;proposé, à valider par le propriétaire
+Remove;menu « … » d'une rangée (O-2b) (même mot qu'O-1, déjà validé);retirer la liaison;validé avec O-1 (même mot)
+<source> → <destination> · −25 % · <courbe>;libellé de la liaison choisie ou survolée dans le réseau de la page MATRIX (O-2e, MX-NET-01);mêmes mots que le tableau;proposé, à valider par le propriétaire
+off · inactive;fin du libellé du réseau quand la liaison ne joue pas (éteinte ; refusée par la destination ou le moteur) (O-2e);état de la liaison;proposé, à valider par le propriétaire
+matrix of this instance, sources on the left, controls on the right;ligne SRC sous le réseau de la page MATRIX (O-2a);dire ce que montre le réseau;proposé, à valider par le propriétaire
