@@ -234,7 +234,9 @@ void testB206Telemetry() {
     const auto csv = readSemi(kInv);
     std::set<std::pair<std::string, std::string>> inv;
     int badClass = 0, cdRows = 0, emptySrc = 0, measNoTap = 0;
-    const std::set<std::string> cd = {"T-08", "T-10", "T-23", "T-24", "T-25", "T-26", "T-27", "T-30"};
+    // données C/D du catalogue (R2-TELEMETRY-FEASIBILITY.md) ; T-10 (phase des LFO) est de classe A depuis R2-M (M-7) :
+    // publiée par le moteur, verrou de source/ levé pour cela seul (décision du propriétaire du 2026-12-03, 13 h 19)
+    const std::set<std::string> cd = {"T-08", "T-23", "T-24", "T-25", "T-26", "T-27", "T-30"};
     for (size_t i = 1; i < csv.size(); ++i) {
       const auto& r = csv[i];
       if (r.size() < 7) continue;

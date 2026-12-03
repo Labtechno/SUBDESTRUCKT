@@ -466,14 +466,35 @@ void testR2MEnvelope() {
              ticksChecked, ticksBad, worstTickPx, timeBad, worstTimeErr, drags, dragBad, worstHandlePx, wrongParam, gestureBad, curveBad);
 }
 
-// ================================================================ RM-LFO-01 : aperçu des LFO (M-2), partie interface
-// Le critère enregistré exige que l'aperçu suive la phase PUBLIÉE PAR LE MOTEUR ; le moteur ne publie pas encore la phase
-// des LFO (publication à décider par le propriétaire : verrou de source/). Tant qu'elle manque, ce banc mesure la partie
-// interface et l'écrit en information, sans résultat RM-LFO-01 : formes de l'aperçu = formules du moteur (Lfo du cœur),
-// éditeur Custom visible pour chaque LFO en Custom, conversion d'une autre forme en Custom par un glisser, repère de phase
-// placé à ±1 px d'une phase fournie.
+// ================================================================ RM-LFO-01 : aperçu des LFO (M-2, M-7)
+// Critère enregistré le 2026-12-03 à 9 h 30 ; mesure enregistrée à 13 h 46 (README de R2-M, étape M-7), avant la
+// publication de la phase par le moteur (verrou de source/ levé pour cela seul, décision du propriétaire, 13 h 19).
+// (a) formes de l'aperçu = formules du moteur ; (b) éditeur Custom visible si et seulement si Custom ; (c) conversion par
+// un glisser ; (d) phase publiée = phase de lecture du dernier échantillon du bloc : (d1) cohérence avec la valeur publiée,
+// (d2) avance en libre, (d3) verrouillage sur le transport ; (e) repère de la vue en service à la phase publiée (±1 px),
+// absent avant le premier bloc, gardé après 1 s sans bloc (état du moteur, règle B2-06).
+namespace {
+struct HeadM : juce::AudioPlayHead {
+  bool playing = false;
+  double bpm = 120.0, ppq = 0.0;
+  juce::Optional<PositionInfo> getPosition() const override {
+    PositionInfo i;
+    i.setIsPlaying(playing);
+    i.setBpm(bpm);
+    i.setPpqPosition(ppq);
+    i.setTimeInSeconds(ppq * 60.0 / bpm);
+    return i;
+  }
+};
+double frac1(double x) { return x - std::floor(x); }
+double cycDist(double a, double b) {  // écart sur le cercle des phases
+  const double d = frac1(a - b);
+  return std::min(d, 1.0 - d);
+}
+}  // namespace
+
 void testR2MLfo() {
-  std::fprintf(stderr, "[R2-M : apercu des LFO (RM-LFO-01, partie interface)]\n");
+  std::fprintf(stderr, "[R2-M : apercu des LFO (RM-LFO-01)]\n");
   RigM r;
   auto screens = r.find<LfoScreen>();
   TK_CHECK(screens.size() == 4);
@@ -521,10 +542,11 @@ void testR2MLfo() {
     convPx = best;
     convBad += best <= 1.0f ? 0 : 1;
   }
-  // repère de phase : placé à la phase fournie, absent sans phase
+  // repère de phase : placé à la phase fournie, absent sans phase (puis source de la vue en service rétablie)
   int markBad = 0;
   {
     auto* s = screens[1];
+    const auto keep = s->phaseSource;
     const auto a = s->editor().plotArea();
     s->phaseSource = [] { return 0.3; };
     s->tick();
@@ -532,13 +554,154 @@ void testR2MLfo() {
     s->phaseSource = [] { return -1.0; };
     s->tick();
     markBad += s->phaseMarkerX() < 0.0f ? 0 : 1;
-    s->phaseSource = nullptr;
+    s->phaseSource = keep;
     s->tick();
   }
-  tk::info("RM-LFO-01 (partie interface, sans resultat tant que le moteur ne publie pas la phase) : formes 0 a 4 = moteur, ecart max %.1e ; "
-           "editeur Custom visible si et seulement si Custom, erreurs %d / 16 ; sinus tire -> Custom a 8 points, point sous la souris a %.2f px, "
-           "erreurs %d ; repere de phase a la phase fournie, erreurs %d ; phase publiee par le moteur : ABSENTE (a decider)",
-           worst, visBad, static_cast<double>(convPx), convBad, markBad);
+
+  // (d) et (e) : phase publiée par le moteur, repère de la vue en service
+  auto& tel = r.p->telemetry();
+  HeadM head;
+  r.p->setPlayHead(&head);
+  juce::AudioBuffer<float> buf(2, 256);
+  juce::MidiBuffer midi;
+  int wiredBad = 0, beforeBad = 0;  // repère branché sur chaque écran ; aucun repère avant le premier bloc
+  for (auto* s : screens) {
+    wiredBad += s->phaseSource ? 0 : 1;
+    beforeBad += s->phaseMarkerX() < 0.0f ? 0 : 1;
+  }
+  r.m->refreshNow();
+  for (auto* s : screens) beforeBad += s->phaseMarkerX() < 0.0f ? 0 : 1;
+  const auto block = [&] {
+    buf.clear();
+    r.p->processBlock(buf, midi);
+    if (head.playing) head.ppq += 256.0 * head.bpm / 60.0 / 48000.0;
+  };
+  const auto L = [](ParamId p1, int j) { return static_cast<ParamId>(idx(p1) + (idx(ParamId::Lfo2Shape) - idx(ParamId::Lfo1Shape)) * j); };
+  // courbes Custom du moteur : cinq points, différentes pour chaque LFO
+  for (int j = 0; j < 4; ++j) {
+    CurvePoints cp;
+    cp.n = 5;
+    const float xs[5] = {0.0f, 0.2f, 0.45f, 0.8f, 1.0f};
+    for (int i = 0; i < 5; ++i) cp.x[static_cast<size_t>(i)] = xs[i], cp.y[static_cast<size_t>(i)] = static_cast<float>(std::sin(1.3 * i + 0.7 * j));
+    r.p->setLfoCurve(j, cp);
+  }
+  const double kDivBeatsM[4] = {1.0, 0.5, 2.0 / 3.0, 1.5};  // divisions 1/4, 1/8, 1/4T, 1/4D (table kDivBeats du moteur)
+  const int kDivIndex[4] = {5, 6, 9, 12};
+  const float rates[4] = {0.37f, 1.3f, 4.5f, 13.0f}, phases[4] = {0.0f, 0.25f, 0.5f, 0.9f};
+  int d1n = 0, d1Bad = 0, d2n = 0, d2Bad = 0, d3n = 0, d3Bad = 0, en = 0, eBad = 0;
+  double d1Worst = 0.0, d2Worst = 0.0, d3Worst = 0.0, eWorst = 0.0;
+  const auto curveOf = [&](int j) {
+    sbd::LfoCurve lc;
+    const auto c = r.p->lfoCurves()[static_cast<size_t>(j)];
+    lc.n = c.n;
+    for (int i = 0; i < c.n; ++i) lc.x[static_cast<size_t>(i)] = c.x[static_cast<size_t>(i)], lc.y[static_cast<size_t>(i)] = c.y[static_cast<size_t>(i)];
+    return lc;
+  };
+  const auto measure = [&](int shape, bool sync) {
+    double prev[4] = {-1.0, -1.0, -1.0, -1.0};
+    sbd::LfoCurve curves[4];
+    for (int j = 0; j < 4; ++j) curves[j] = curveOf(j);
+    for (int b = 0; b < 20; ++b) {
+      const double ppq0 = head.ppq;
+      block();
+      r.m->refreshNow();
+      const int ne = 256 * tel.oversampling.load();
+      const double fsE = tel.engineRate.load();
+      const auto pv = r.p->parameters().values();
+      for (int j = 0; j < 4; ++j) {
+        const double p = tel.lfoPhase[static_cast<size_t>(j)].load();
+        const double v = tel.sources[static_cast<size_t>(static_cast<int>(ModSource::Lfo1) + j)].load();
+        // (d1) la forme du moteur à la phase publiée redonne la valeur publiée
+        sbd::Lfo probe;
+        probe.setPhase(p);
+        const double y = probe.next(shape, 0.0, 0.0, &curves[j]);
+        const double e1 = std::abs(y - v);
+        d1Worst = std::max(d1Worst, e1);
+        ++d1n;
+        d1Bad += (p >= 0.0 && p < 1.0 && e1 <= 1e-6) ? 0 : 1;
+        const double ph = pv.v[static_cast<size_t>(idx(L(ParamId::Lfo1Phase, j)))];
+        if (!sync) {  // (d2) avance de n x f / Fs moteur d'un bloc au suivant
+          if (prev[j] >= 0.0) {
+            const double f = pv.v[static_cast<size_t>(idx(L(ParamId::Lfo1Rate, j)))];
+            const double e2 = cycDist(p - prev[j], frac1(ne * f / fsE));
+            d2Worst = std::max(d2Worst, e2);
+            ++d2n;
+            d2Bad += e2 <= 1e-9 ? 0 : 1;
+          }
+        } else {  // (d3) phase = position du transport au dernier échantillon moteur / division + PHASE
+          const double ppqLast = ppq0 + (ne - 1) * head.bpm / 60.0 / fsE;
+          const double e3 = cycDist(p, ppqLast / kDivBeatsM[j] + ph);
+          d3Worst = std::max(d3Worst, e3);
+          ++d3n;
+          d3Bad += e3 <= 1e-9 ? 0 : 1;
+        }
+        prev[j] = p;
+        // (e) repère de la vue en service à la phase publiée
+        auto* s = screens[static_cast<size_t>(j)];
+        const auto a = s->editor().plotArea();
+        const double want = a.getX() + p * a.getWidth();
+        const double ee = s->phaseMarkerX() < 0.0f ? 1e9 : std::abs(s->phaseMarkerX() - want);
+        eWorst = std::max(eWorst, ee);
+        ++en;
+        eBad += ee <= 1.0 ? 0 : 1;
+      }
+    }
+  };
+  for (bool sync : {false, true})
+    for (double bpm : sync ? std::vector<double>{120.0, 97.0} : std::vector<double>{120.0})
+      for (int shape : {0, 1, 2, 3, 4, 7}) {
+        head.playing = sync;
+        head.bpm = bpm;
+        for (int j = 0; j < 4; ++j) {
+          r.set(L(ParamId::Lfo1Shape, j), static_cast<float>(shape));
+          r.set(L(ParamId::Lfo1Rate, j), rates[j]);
+          r.set(L(ParamId::Lfo1Phase, j), phases[j]);
+          r.set(L(ParamId::Lfo1Sync, j), sync ? 1.0f : 0.0f);
+          r.set(L(ParamId::Lfo1Div, j), static_cast<float>(kDivIndex[j]));
+          r.set(L(ParamId::Lfo1Retrig, j), 0.0f);
+        }
+        for (int b = 0; b < 40; ++b) block();  // rampes des réglages terminées (20 ms), courbes reçues
+        measure(shape, sync);
+      }
+  // (e) après 1 s sans bloc : le repère reste à la dernière phase publiée (état du moteur)
+  int keepBad = 0;
+  for (int k = 0; k < 31; ++k) r.m->refreshNow();
+  for (int j = 0; j < 4; ++j) {
+    auto* s = screens[static_cast<size_t>(j)];
+    const auto a = s->editor().plotArea();
+    const double want = a.getX() + tel.lfoPhase[static_cast<size_t>(j)].load() * a.getWidth();
+    keepBad += (s->phaseMarkerX() >= 0.0f && std::abs(s->phaseMarkerX() - want) <= 1.0) ? 0 : 1;
+  }
+  // capture pour le propriétaire (M-7) : quatre formes en libre, repères à la phase publiée
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) {
+    head.playing = false;
+    const int shapes[4] = {0, 1, 4, 7};
+    for (int j = 0; j < 4; ++j) {
+      r.set(L(ParamId::Lfo1Shape, j), static_cast<float>(shapes[j]));
+      r.set(L(ParamId::Lfo1Sync, j), 0.0f);
+    }
+    for (int b = 0; b < 61; ++b) block();
+    r.m->refreshNow();
+    const auto img = r.m->createComponentSnapshot(r.m->getLocalBounds(), true, 1.0f);
+    const auto f = juce::File(juce::String::fromUTF8(dir)).getChildFile("m7-lfo-reperes-1440x900.png");
+    f.deleteFile();
+    juce::FileOutputStream os(f);
+    if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+  }
+  r.p->setPlayHead(nullptr);
+
+  const bool ok = worst <= 1e-9 && visBad == 0 && convBad == 0 && markBad == 0 && wiredBad == 0 && beforeBad == 0 && d1n == 1440 && d1Bad == 0 &&
+                  d2n == 456 && d2Bad == 0 && d3n == 960 && d3Bad == 0 && en == 1440 && eBad == 0 && keepBad == 0;
+  TK_CHECK(ok);
+  tk::result("RM-LFO-01", ok,
+             "(a) formes 0 a 4 = moteur, ecart max %.1e ; (b) editeur Custom visible si et seulement si Custom, erreurs %d / 16 ; (c) sinus tire -> Custom "
+             "a 8 points, point sous la souris a %.2f px, erreurs %d ; repere a une phase fournie, erreurs %d ; (d1) forme a la phase publiee = valeur "
+             "publiee : %d mesures, hors tolerance %d (pire %.1e <= 1e-6) ; (d2) avance libre n x f / Fs : %d, hors tolerance %d (pire %.1e <= 1e-9) ; "
+             "(d3) transport en lecture (120 et 97 BPM, 1/4, 1/8, 1/4T, 1/4D) : %d, hors tolerance %d (pire %.1e <= 1e-9) ; (e) repere de la vue en "
+             "service a la phase publiee : %d, hors tolerance %d (pire %.2f px <= 1), branche %d / 4, absent avant le premier bloc (erreurs %d), garde "
+             "apres 1 s sans bloc (erreurs %d)",
+             worst, visBad, static_cast<double>(convPx), convBad, markBad, d1n, d1Bad, d1Worst, d2n, d2Bad, d2Worst, d3n, d3Bad, d3Worst, en, eBad,
+             eWorst, 4 - wiredBad, beforeBad, keepBad);
 }
 
 // ================================================================ RM-FLOW-01 : SIGNAL FLOW cliquable (M-3)
@@ -990,7 +1153,7 @@ void testR2MCost() {
   static const char* kPages[4] = {"ENGINES", "CROSS", "PROCESS", "MODULATION"};
   juce::StringArray rows{"page;taille;repetitions;mediane_ms;p95_ms;repeints_au_repos_sur_60"};
   int restBad = 0;
-  std::array<int, 4> rest{};
+  std::array<int, 4> rest{}, animated{};
   std::array<Stat2, 4> cost{};
   for (int tab = 0; tab < 4; ++tab) {
     r.m->showSpace(1);
@@ -1005,8 +1168,19 @@ void testR2MCost() {
     }
     blocks(60);
     if (peer != nullptr) {
-      for (const auto& c : peer->calls)
-        if (c.intersects(area)) ++rest[static_cast<size_t>(tab)];
+      // écrans animés (texte du critère : « hors écrans animés ») : depuis M-7, l'aperçu de chaque LFO suit la phase publiée
+      // par le moteur (RM-LFO-01) ; un repeint confiné à la bande du repère d'un aperçu (5 px de large au plus) est compté
+      // à part ; tout autre repeint de la vue, aperçus compris, reste un repeint au repos
+      std::vector<juce::Rectangle<int>> lfoAreas;
+      if (tab == 3)
+        for (auto* l : r.find<LfoScreen>())
+          if (l->isShowing()) lfoAreas.push_back(r.host.getLocalArea(l, l->getLocalBounds()));
+      for (const auto& c : peer->calls) {
+        if (!c.intersects(area)) continue;
+        bool band = false;
+        for (const auto& la : lfoAreas) band = band || (la.contains(c) && c.getWidth() <= 5);
+        ++(band ? animated[static_cast<size_t>(tab)] : rest[static_cast<size_t>(tab)]);
+      }
       peer->recordCalls = false;
     }
     restBad += rest[static_cast<size_t>(tab)] != 0 ? 1 : 0;
@@ -1019,15 +1193,17 @@ void testR2MCost() {
     });
     rows.add(juce::String(kPages[tab]) + ";" + juce::String(page->getWidth()) + "x" + juce::String(page->getHeight()) + ";30;" +
              juce::String(cost[static_cast<size_t>(tab)].median, 3) + ";" + juce::String(cost[static_cast<size_t>(tab)].p95, 3) + ";" + juce::String(rest[static_cast<size_t>(tab)]));
-    tk::info("RM-COST-01 : %s : repeints au repos %d / 60 rafraichissements ; dessin de la page %d x %d : mediane %.2f ms, p95 %.2f ms", kPages[tab], rest[static_cast<size_t>(tab)],
-             page->getWidth(), page->getHeight(), cost[static_cast<size_t>(tab)].median, cost[static_cast<size_t>(tab)].p95);
+    tk::info("RM-COST-01 : %s : repeints au repos %d / 60 rafraichissements (bandes de repere des apercus de LFO, ecrans animes : %d) ; dessin de la page %d x %d : "
+             "mediane %.2f ms, p95 %.2f ms",
+             kPages[tab], rest[static_cast<size_t>(tab)], animated[static_cast<size_t>(tab)], page->getWidth(), page->getHeight(), cost[static_cast<size_t>(tab)].median,
+             cost[static_cast<size_t>(tab)].p95);
   }
   if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0)
     juce::File(juce::String::fromUTF8(dir)).getChildFile("m5-page-cost.csv").replaceWithText(rows.joinIntoString("\n") + "\n", false, false, "\n");
   const bool ok = peer != nullptr && restBad == 0;
   TK_CHECK(ok);
   tk::result("RM-COST-01", ok,
-             "repeints de la vue au repos (sans note, reglages immobiles, 60 rafraichissements) : ENGINES %d, CROSS %d, PROCESS %d, MODULATION %d ; cout de dessin publie "
-             "(mediane, ms, 1440 x 900) : %.2f, %.2f, %.2f, %.2f (m5-page-cost.csv)",
-             rest[0], rest[1], rest[2], rest[3], cost[0].median, cost[1].median, cost[2].median, cost[3].median);
+             "repeints de la vue au repos (sans note, reglages immobiles, 60 rafraichissements) : ENGINES %d, CROSS %d, PROCESS %d, MODULATION %d (hors ecrans "
+             "animes : bandes de repere des apercus de LFO, 5 px au plus, %d) ; cout de dessin publie (mediane, ms, 1440 x 900) : %.2f, %.2f, %.2f, %.2f (m5-page-cost.csv)",
+             rest[0], rest[1], rest[2], rest[3], animated[3], cost[0].median, cost[1].median, cost[2].median, cost[3].median);
 }

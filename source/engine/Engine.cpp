@@ -1876,6 +1876,7 @@ void Engine::publishTelemetry() noexcept {
   t.wtY.store(static_cast<float>(e(ParamId::WtY)), std::memory_order_relaxed);
   t.wtZ.store(static_cast<float>(e(ParamId::WtZ)), std::memory_order_relaxed);
   for (int s = 0; s < kNumModSources; ++s) t.sources[static_cast<size_t>(s)].store(static_cast<float>(src_[static_cast<size_t>(s)]), std::memory_order_relaxed);
+  for (int k = 0; k < 4; ++k) t.lfoPhase[static_cast<size_t>(k)].store(lfos_[static_cast<size_t>(k)].readPhase(), std::memory_order_relaxed);  // R2-M (RM-LFO-01)
   for (int k = 0; k < mod_->numDests; ++k) {
     const auto d = static_cast<size_t>(mod_->dests[static_cast<size_t>(k)]);
     t.effective[d].store(static_cast<float>(eff_[d]), std::memory_order_relaxed);

@@ -550,8 +550,14 @@ void LfoScreen::tick() {
     }
   }
   if ((x < 0.0f) != (markerX_ < 0.0f) || std::abs(x - markerX_) >= 1.0f) {
+    // écran animé (M-7) : seules les bandes de l'ancien et du nouveau repère sont repeintes
+    const auto a = editor_.plotArea();
+    const auto band = [&a](float mx) {
+      return juce::Rectangle<int>(juce::roundToInt(mx) - 2, static_cast<int>(std::floor(a.getY())) - 3, 5, static_cast<int>(std::ceil(a.getHeight())) + 6);
+    };
+    if (markerX_ >= 0.0f) repaint(band(markerX_));
     markerX_ = x;
-    repaint();
+    if (markerX_ >= 0.0f) repaint(band(markerX_));
   }
 }
 

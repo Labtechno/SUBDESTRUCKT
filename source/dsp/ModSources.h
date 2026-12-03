@@ -167,9 +167,13 @@ class Lfo {
   void resetPhase(double p) noexcept { phase_ = p - std::floor(p); }
   void setPhase(double p) noexcept { phase_ = p - std::floor(p); }
   double phase() const noexcept { return phase_; }
+  // R2-M (RM-LFO-01) : phase de lecture du dernier échantillon calculé (phase + décalage, dans [0, 1)), publiée en
+  // télémétrie pour l'aperçu de l'interface. Lecture seule : aucun effet sur la sortie.
+  double readPhase() const noexcept { return read_; }
   double next(int shape, double inc, double offset, const LfoCurve* curve) noexcept {
     double p = phase_ + offset;
     p -= std::floor(p);
+    read_ = p;
     double y = 0.0;
     switch (shape) {
       case 0: y = std::sin(kTwoPi * p); break;
@@ -196,7 +200,7 @@ class Lfo {
   }
 
  private:
-  double phase_ = 0.0, a_ = 0.0, b_ = 0.0;
+  double phase_ = 0.0, a_ = 0.0, b_ = 0.0, read_ = 0.0;
   RngStream rng_;
 };
 

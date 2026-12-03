@@ -1,0 +1,48 @@
+# RM-LFO-01 (f) son inchange : empreintes FNV-1a des sorties L et R (12 configurations, 1,5 s a 48 kHz chacune)
+# harnais : lfo-son-harnais.cpp, compile (gcc -O2) contre libsubdestruckt_core.a (Linux, Release -O3) avant (source/ = 9274b068) puis apres la publication
+# controles de sensibilite : sans les quatre routes des LFO, et PHASE du LFO1 + 0,01 cycle
+
+== rendu : avant | apres
+config  0  f4fd16a71e52058f|config  0  f4fd16a71e52058f
+config  1  3f8a90120408386f|config  1  3f8a90120408386f
+config  2  db6d38fb3aea5547|config  2  db6d38fb3aea5547
+config  3  eb32a19f78f046b3|config  3  eb32a19f78f046b3
+config  4  42c0260606e643a3|config  4  42c0260606e643a3
+config  5  70d4112e5b55011b|config  5  70d4112e5b55011b
+config  6  a64814fc51e5aeab|config  6  a64814fc51e5aeab
+config  7  67efc97b5450b90b|config  7  67efc97b5450b90b
+config  8  b1e54d8ec1e6fb87|config  8  b1e54d8ec1e6fb87
+config  9  cb68e6c6d8ce59e3|config  9  cb68e6c6d8ce59e3
+config 10  6d368c985e9a99bb|config 10  6d368c985e9a99bb
+config 11  ab79be82e209643f|config 11  ab79be82e209643f
+non finis 0 ; crete minimale 0.311|non finis 0 ; crete minimale 0.311
+
+== rendu-sans-routes : avant | apres
+config  0  f8e0690571993cc3|config  0  f8e0690571993cc3
+config  1  f8e0690571993cc3|config  1  f8e0690571993cc3
+config  2  f8e0690571993cc3|config  2  f8e0690571993cc3
+config  3  f8e0690571993cc3|config  3  f8e0690571993cc3
+config  4  f8e0690571993cc3|config  4  f8e0690571993cc3
+config  5  f8e0690571993cc3|config  5  f8e0690571993cc3
+config  6  f8e0690571993cc3|config  6  f8e0690571993cc3
+config  7  f8e0690571993cc3|config  7  f8e0690571993cc3
+config  8  f8e0690571993cc3|config  8  f8e0690571993cc3
+config  9  f8e0690571993cc3|config  9  f8e0690571993cc3
+config 10  f8e0690571993cc3|config 10  f8e0690571993cc3
+config 11  f8e0690571993cc3|config 11  f8e0690571993cc3
+non finis 0 ; crete minimale 0.455|non finis 0 ; crete minimale 0.455
+
+== rendu-phase : avant | apres
+config  0  feb6dea6fe141333|config  0  feb6dea6fe141333
+config  1  d207adf7e8cee537|config  1  d207adf7e8cee537
+config  2  076f1af1d8d2a8c3|config  2  076f1af1d8d2a8c3
+config  3  cc5bcc8152e8a717|config  3  cc5bcc8152e8a717
+config  4  6e8f3cf463f34843|config  4  6e8f3cf463f34843
+config  5  70d4112e5b55011b|config  5  70d4112e5b55011b
+config  6  a64814fc51e5aeab|config  6  a64814fc51e5aeab
+config  7  54c1969549f4d6b3|config  7  54c1969549f4d6b3
+config  8  0c57914a44f2a603|config  8  0c57914a44f2a603
+config  9  a3553f8e690bed13|config  9  a3553f8e690bed13
+config 10  326b77ff812baed3|config 10  326b77ff812baed3
+config 11  3a02e3b549d3afbb|config 11  3a02e3b549d3afbb
+non finis 0 ; crete minimale 0.311|non finis 0 ; crete minimale 0.311

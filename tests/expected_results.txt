@@ -467,3 +467,4 @@ wrapper RM-LAY-02
 wrapper RM-TAB-01
 wrapper RM-CTL-01
 wrapper RM-COST-01
+wrapper RM-LFO-01

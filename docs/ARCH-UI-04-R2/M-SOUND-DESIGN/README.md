@@ -2,9 +2,9 @@
 
 Préparé le 2026-12-02 à partir de 22 h 50, sur l'ordre du propriétaire (« reprend le travail », puis « INC-22 puis SOUND
 DESIGN (Recommandé) »). Statut : **maquettes n° 1 validées par le propriétaire le 2026-12-02 vers 23 h 12 (« OK, on code ça », case cochée) ; CROSS sur sa propre page (« Oui, page à part (Recommandé) ») ; étapes M-1 à M-5 faites et mise en service préparée
-(M-6) le 2026-12-03 ; **mise en service le 2026-12-03 sur décision du propriétaire (13 h 19)**, essai en main dans Reason à
-faire.**
-`source/` et `plugin/` inchangés.
+(M-6) le 2026-12-03 ; **mise en service le 2026-12-03 sur décision du propriétaire (13 h 19)** ; phase des LFO publiée par
+le moteur (M-7, RM-LFO-01 PASS, son inchangé) ; essai en main dans Reason à faire.**
+`plugin/` inchangé ; `source/` modifié pour la seule publication de la phase des LFO (M-7, verrou levé pour cela seul).
 
 Périmètre (décisions du propriétaire, bilan R2-H) : INC-14 (pas d'onglets tant que la place suffit ; onglets seulement
 si les commandes remplissent tout), INC-15 (SIGNAL FLOW cliquable : FLT, DST1, DST2 ouvrent le menu du type), INC-16 b
@@ -306,6 +306,41 @@ l'éditeur Custom reste visible pour chaque LFO ». Résultat **PASS** si toutes
   12 configurations où les quatre LFO modulent le son (8 formes, libre et synchronisé, RETRIG, PHASE) ; suite du cœur :
   mêmes résultats, critère par critère.
 
+### Réalisation (2026-12-03, de 13 h 47 à 14 h 15)
+
+- `source/`, trois fichiers : `dsp/ModSources.h` (le LFO garde la phase de lecture de son dernier échantillon : une
+  affectation, aucun calcul du son ne change), `engine/Telemetry.h` (champ `lfoPhase[4]`), `engine/Engine.cpp`
+  (écriture en fin de bloc, avec les autres valeurs publiées). `plugin/` inchangé.
+- Interface : chaque aperçu de LFO de SOUND DESIGN › MODULATION lit cette phase ; aucun repère avant le premier bloc
+  publié. Un repère qui bouge ne repeint que deux bandes de 5 px (ancienne et nouvelle position), pas tout l'aperçu.
+- Télémétrie : T-10 (phase des LFO) passe de la classe C à la classe A dans le catalogue
+  ([R2-TELEMETRY-FEASIBILITY.md](../R2-TELEMETRY-FEASIBILITY.md)) ; inventaire de B2-06 : une lecture de plus.
+
+### Mesures (Linux)
+
+| Critère | Résultat |
+|---|---|
+| **RM-LFO-01** | **PASS** : (a) écart 0 ; (b) 0 erreur sur 16 ; (c) point sous la souris à 0,00 px ; (d1) 1 440 mesures, pire écart 3,0e-8 (≤ 1e-6) ; (d2) 456 mesures, pire 8,5e-15 (≤ 1e-9) ; (d3) 960 mesures, pire 1,8e-13 (≤ 1e-9) ; (e) 1 440 mesures, pire 0,99 px (≤ 1), repère branché sur les 4 aperçus, absent avant le premier bloc, gardé après 1 s sans bloc |
+| **(f) son inchangé** | **PASS** : 12 configurations, empreintes identiques bit à bit avant et après. Contrôles de sensibilité du harnais, eux aussi identiques avant et après : sans les routes des LFO, les 12 empreintes changent ; PHASE du LFO1 + 0,01 cycle, 10 changent (les 2 autres ont le LFO1 en Random Hold ou Random Smooth, formes que PHASE ne décale pas dans le moteur). [Empreintes](m7/lfo-son-avant-apres.txt), [harnais](m7/lfo-son-harnais.cpp). Suite du cœur : 188 critères, mêmes statuts ; 8 lignes diffèrent, toutes par des temps machine (ns, facteur temps réel) ([comparaison](m7/coeur-avant-apres.txt)) |
+| **RM-COST-01** | **PASS** (banc complété, ci-dessous) : aucun repeint au repos sur les quatre pages ; MODULATION : 240 repeints de bandes de repère (écrans animés) en 60 rafraîchissements ; coût de dessin (médiane) 9,3 / 5,0 / 2,5 / 6,7 ms |
+| **TEL-INV** | **PASS** : 50 champs publiés, 80 lectures, 80 lignes d'inventaire, aucune donnée C/D lue |
+
+Suite du wrapper et barrière **PASS** (276 critères, AUT-02 seul échec connu). Contrôle clang : 0 erreur ; un
+avertissement de clang déjà présent, hors de ce lot : champ `tailEnergy_` inutilisé dans `source/engine/Engine.h`
+(depuis `f103fd3f` ; fichier non modifié, gcc ne le signale pas ; non corrigé, verrou). Capture :
+[m7/m7-lfo-reperes-1440x900.png](m7/m7-lfo-reperes-1440x900.png).
+
+Changements de banc, déclarés :
+
+1. **RM-COST-01** : le texte du critère exclut les écrans animés (« aucun repeint à l'arrêt hors écrans animés ») ;
+   SOUND DESIGN n'en avait pas jusqu'ici. Depuis M-7, l'aperçu de chaque LFO avance avec le LFO dès que l'hôte traite
+   l'audio, même sans note (les LFO tournent librement). Le banc compte donc à part un repeint confiné à la bande du
+   repère d'un aperçu (5 px de large au plus) ; tout autre repeint de la vue, aperçus compris, reste un repeint au
+   repos (0 exigé, 0 mesuré).
+2. **TEL-INV** : la liste des données C/D du banc suit le catalogue ; T-10 en sort, puisqu'elle est publiée.
+
+Reste : recette macOS (CI), puis nouvelle référence du verrou de `source/` consignée ; essai en main dans Reason.
+
 ### Essai en main dans Reason (après la mise en service)
 
 À faire par le propriétaire sur la compilation qui suit le basculement, fenêtre de SUBDESTRUCKT d'abord grande, puis
@@ -318,7 +353,8 @@ petite (moins de 1440 px de large) :
    la page.
 3. **MODULATION** : tirer un point d'une enveloppe (le réglage suit), tirer un segment vers le haut ou le bas (LIN /
    EXP), molette pour zoomer, double-clic pour revenir au cadrage automatique ; dessiner une forme de LFO (elle passe
-   en Custom).
+   en Custom) ; dans chaque aperçu de LFO, un trait vertical avance avec le LFO (plus vite quand RATE monte ; en SYNC,
+   calé sur le tempo quand Reason joue).
 4. **Gestes** : glisser, Maj + glisser, double-clic (valeur par défaut), clic droit (menu) sur quelques boutons ; Undo
    et Redo de Reason ; l'automation d'un réglage depuis Reason ne fait pas bouger la page.
 5. **Son** : un preset enregistré avant le changement sonne pareil.

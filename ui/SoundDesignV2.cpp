@@ -757,6 +757,11 @@ class SoundDesignView2 : public SpaceView {
       row.tag = &own<RowTag>(lfoPlate_, "LFO" + juce::String(k + 1), tok::mod, false);
       if (k > 0) row.rule = &own<Rule>(lfoPlate_);
       lfoEd_[static_cast<size_t>(k)] = std::make_unique<LfoScreen>(ctx_, k);
+      // RM-LFO-01 (M-7) : repère sur la phase de lecture publiée par le moteur (T-10, fin de bloc) ; c'est un état du
+      // moteur (règle B2-06) : aucun repère tant qu'aucun bloc n'est publié, puis la dernière phase publiée
+      lfoEd_[static_cast<size_t>(k)]->phaseSource = [this, k] {
+        return ctx_.watch.published() ? ctx_.proc.telemetry().lfoPhase[static_cast<size_t>(k)].load(std::memory_order_relaxed) : -1.0;
+      };
       lfoPlate_.addAndMakeVisible(*lfoEd_[static_cast<size_t>(k)]);
       const auto L = [k](ParamId p1) { return static_cast<ParamId>(idx(p1) + (idx(ParamId::Lfo2Shape) - idx(ParamId::Lfo1Shape)) * k); };
       fill(lfoPlate_, row.knobs, tok::mod,
