@@ -675,3 +675,22 @@ questions de mise en service au propriétaire, après son essai d'O-1.
   run 127). **Constat consigné sans conclusion** : campagne à cinq alternances lancée sur le même code (commit de ce
   constat, marqué pour la campagne) ; si SD-0 reste au-dessus du seuil, la mesure ciblée de la page ENGINES déjà prévue
   sera proposée au propriétaire.
+
+## Essai dans Reason fait par Claude à la demande du propriétaire (2026-12-03, 20 h 30 – 20 h 38)
+
+À 20 h 30 le propriétaire a écrit « tu peux faire les tests ». Claude a fait l'essai sur le Mac du propriétaire (Reason 14, Apple M4 Max, macOS 26.5.2), par commande de l'écran, sur la version installée par le propriétaire : ENGINEERING › DIAGNOSTICS affiche `0.5.0-b263371856 commit 49b12a2bda10`. Ce n'est **pas** l'essai en main du propriétaire : les jugements de confort, de lisibilité et d'écoute lui restent, et la clôture d'O-1 attend toujours sa main.
+
+| Point | Fait | Constat |
+|---|---|---|
+| 1 Quatre pages | ENGINES, CROSS, PROCESS, MODULATION ouvertes | Affichées. Fenêtre petite et défilement vertical non essayés (Claude n'a pas redimensionné la fenêtre de Reason). |
+| 2 PROCESS › SIGNAL FLOW | clic sur FLT, DST1, DST2 de la voie WT | La liste du type s'ouvre à chaque fois, type en place coché (F3 DRIVE, N1 FOLD, OFF). |
+| 3 MODULATION | point de l'enveloppe WT déplacé ; LFO2 dessiné | DEC 300 → 635 ms ; UNDO puis REDO puis UNDO en un pas chacun. LFO2 passe à CUSTOM (aussi en PERFORMANCE). Les lignes de phase des LFO avancent (LFO libres). La note du clavier à l'écran de Reason n'est pas arrivée au plugin (crête à −inf) : relance de phase sur note non vue. |
+| 4 Gestes, automation, ancien preset | UNDO/REDO seulement | Automation et « ancien preset, même son » non faits (écoute). |
+| 5 Glisser la poignée LFO1 | poignée « drag » de LFO1 déposée sur Chaos RATE | Cibles éclairées pendant le glisser ; « Modulation added », compteur Links 1 / 64. Glisser l'anneau non fait (anneau trop fin pour être visé sûrement à distance). |
+| 6 Clic droit | menu du bouton modulé | « LFO1 +25 % » : Depth −100…+100 %, Unipolar, Bipolar (coché), Invert, Remove. Unipolar puis Invert cochés et repris dans le libellé « (inverted) » ; Depth +50 % ; « Modulate by » liste toutes les sources ; Remove → « Modulation removed », Links 0 / 64. UNDO défait chaque pas jusqu'à retirer le lien, REDO le remet. |
+| 7 Raccourcis | Maj+Alt+clic | Bascule Unipolar → Bipolar (« Modulation edited »). Alt+glisser et Maj en cours de geste **non faits** : l'outil de Claude ne sait pas tenir une touche pendant un glisser. Couverts par MO-ALT-01 et GEST-FINE-01 au banc, restent à la main du propriétaire. |
+| 8 Proposition d'enregistrement | type du filtre WT changé, puis Reason › Quitter | Reason demande « Souhaitez-vous enregistrer les modifications… « Sans titre » ? » ; Claude a choisi **Annuler**, Reason reste ouvert. Réserve : le morceau sans titre contenait déjà d'autres réglages, la preuve que ce seul changement suffit demande un morceau enregistré puis rouvert. |
+| 9 Filtre WT OFF | PERFORMANCE › WT FILTER TYPE › OFF | CUTOFF et RES affichent « OFF ». |
+| 10 Gel S2 à une autre fréquence | non fait | Écoute : au propriétaire. |
+
+État laissé dans le morceau ouvert du propriétaire : filtre WT sur OFF, LFO2 dessiné, aucun lien. Rien n'a été enregistré.
