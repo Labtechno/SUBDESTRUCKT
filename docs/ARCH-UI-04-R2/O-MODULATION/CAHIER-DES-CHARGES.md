@@ -120,7 +120,12 @@ Ordre : O-1 après la mise en service du nouveau SOUND DESIGN (faite le 2026-12-
 
 ## 8. O-2, page MATRIX : détail (projet rédigé le 2026-12-03 à 17 h 17, à valider)
 
-Rien n'est codé. La maquette sera faite sur la disposition choisie, avec les vrais éléments du produit.
+Rien n'est codé dans le produit. Maquette de la disposition recommandée (2026-12-03, 17 h 30), faite avec les vrais
+éléments du produit (barre, onglets, plaques, réseau NEURAL de la matrice avec la liaison choisie allumée, couleurs des
+sources, courbes du moteur) ; le tableau est dessiné pour la maquette et les textes de destination sont écrits à la main.
+Le réseau est celui d'ENGINEERING tel quel : ses mots (« control », « #3 ») seront revus avec ce lot et O-3.
+
+![Maquette de la page MATRIX](o2/r2o-o2-maquette-matrix-1440x900.png)
 
 ### Ce qui existe
 

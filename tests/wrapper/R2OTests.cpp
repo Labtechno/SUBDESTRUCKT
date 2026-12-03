@@ -21,6 +21,7 @@
 #include "ui/DesignTokens.h"
 #include "ui/MainEditor.h"
 #include "ui/MicroChoice.h"
+#include "ui/NeuralViews.h"
 #include "ui/ModEditors.h"
 #include "ui/Monitors.h"
 #include "ui/DisplayPrefs.h"
@@ -60,6 +61,7 @@ void label(juce::Graphics& g, const juce::String& t, juce::Rectangle<int> r, boo
 }  // namespace
 
 void captureR2OProduct(const juce::File& out);
+void captureR2O2Mock(const juce::File& out);  // O-2 : maquette de la page MATRIX (projet)
 
 void captureR2O(const char* dir) {
   const juce::File out(juce::String::fromUTF8(dir));
@@ -219,6 +221,7 @@ void captureR2O(const char* dir) {
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
   captureR2OProduct(out);
+  captureR2O2Mock(out);
 }
 
 // R2-O (O-1a) : anneaux du produit (interrupteur du lot allumé), éditeur réel, routes réelles de la matrice : SOUND DESIGN
@@ -1814,4 +1817,255 @@ void testGestFine() {
              "Maj pris puis lache en cours de glisser (%s) : %d commandes, en ecart %d (pire %.1e <= 1e-4 : aucun saut au changement, rythme fin "
              "x%.1f entre les deux)%s%s",
              names.c_str(), subjects, bad, worst, f, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ================================================================ O-2 : maquette de la page MATRIX (projet, captures seules)
+// Disposition recommandée du cahier des charges (§8) : cinquième onglet du SOUND DESIGN, tableau à gauche, réseau à
+// droite. Vrais éléments du produit : barre et onglets (TabStrip), plaques (Plate), réseau NEURAL de la matrice (vue
+// d'ENGINEERING, liaison choisie allumée), couleurs des sources, courbes du moteur. Le tableau est dessiné pour la
+// maquette ; les textes de destination sont écrits à la main (page › module › commande).
+void captureR2O2Mock(const juce::File& out) {
+  RigO o;
+  if (!o.open()) return;
+  struct L {
+    ModSource s;
+    ParamId d;
+    float depth;
+    ModCurve c;
+    bool other;  // mode autre que le mode naturel de la source
+    ModSource via;
+    float viaAmt;
+    const char* dest;
+  };
+  const L ls[] = {
+      {ModSource::Lfo1, ParamId::WtX, 0.25f, ModCurve::Linear, false, ModSource::None, 1.0f, "ENGINES \xe2\x80\xba WT \xe2\x80\xba X"},
+      {ModSource::EnvAux1, ParamId::CrossMaster, -0.40f, ModCurve::Exponential, false, ModSource::None, 1.0f, "CROSS \xe2\x80\xba Master"},
+      {ModSource::Lfo2, ParamId::WtY, 0.20f, ModCurve::SCurve, false, ModSource::ModWheel, 1.0f, "ENGINES \xe2\x80\xba WT \xe2\x80\xba Y"},
+      {ModSource::Macro1, ParamId::Op1Ratio, 0.25f, ModCurve::Linear, false, ModSource::None, 1.0f, "ENGINES \xe2\x80\xba FM \xe2\x80\xba OP1 Ratio"},
+      {ModSource::Velocity, ParamId::AmpAttack, -0.10f, ModCurve::Logarithmic, false, ModSource::None, 1.0f, "MODULATION \xe2\x80\xba ENV Amp \xe2\x80\xba Attack"},
+      {ModSource::RandomHold, ParamId::Op2Level, 0.50f, ModCurve::Stepped, false, ModSource::None, 1.0f, "ENGINES \xe2\x80\xba FM \xe2\x80\xba OP2 Level"},
+      {ModSource::Chaos, ParamId::WtLevel, -0.30f, ModCurve::Linear, true, ModSource::None, 1.0f, "ENGINES \xe2\x80\xba WT \xe2\x80\xba Level"},
+      {ModSource::ModWheel, ParamId::Lfo1Rate, 0.35f, ModCurve::Linear, false, ModSource::None, 1.0f, "MODULATION \xe2\x80\xba LFO1 \xe2\x80\xba Rate"},
+      {ModSource::Follower1, ParamId::FltWtCutoff, 0.30f, ModCurve::Linear, true, ModSource::Macro2, 0.5f, "PROCESS \xe2\x80\xba FLT \xe2\x80\xba Cutoff"},
+      {ModSource::PitchBend, ParamId::Op1Pan, 0.30f, ModCurve::Linear, false, ModSource::None, 1.0f, "ENGINES \xe2\x80\xba FM \xe2\x80\xba OP1 Pan"},
+  };
+  for (const auto& l : ls) {
+    ModRoute r;
+    r.source = l.s;
+    r.dest = l.d;
+    r.depth = l.depth;
+    r.curve = l.c;
+    r.via = l.via;
+    r.viaAmount = l.viaAmt;
+    if (l.other) r = modWithSpan(r, !modSourceBipolar(l.s));
+    o.p->modAdd(r);
+  }
+  o.blocks(8);
+  const auto mod = o.p->currentMod();
+  const int sel = 2;  // ligne choisie : LFO2 -> WT Y
+  const auto findShowing = [&](auto* tag) {
+    using T = std::remove_pointer_t<decltype(tag)>;
+    T* f = nullptr;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (auto* x = dynamic_cast<T*>(&c); x != nullptr && f == nullptr && c.isShowing()) f = x;
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    walk(*o.m);
+    return f;
+  };
+  // 1. réseau réel de la matrice (ENGINEERING › MODULATION, vue NEURAL), liaison de la ligne choisie allumée
+  juce::Image net;
+  const juce::Point<int> netSize(780, 930);  // rendu de la vue à une largeur où tout le réseau tient, réduit ensuite dans la plaque de droite
+  o.m->showSpace(2);
+  o.m->showSubTab(2, 2);
+  o.m->refreshLayout();
+  for (int i = 0; i < 6; ++i) o.m->refreshNow();
+  if (auto* nv = findShowing(static_cast<NeuralView*>(nullptr))) {
+    auto sc = nv->scene();
+    if (sel < static_cast<int>(mod.routes.size())) sc.focusLink = mod.routes[static_cast<size_t>(sel)].id;
+    nv->setScene(sc);
+    const auto keep = nv->getBounds();
+    nv->setSize(netSize.x, netSize.y);
+    net = nv->createComponentSnapshot(nv->getLocalBounds(), true, 1.0f);
+    nv->setBounds(keep);
+  }
+  // 2. fond réel : SOUND DESIGN, barre et onglets
+  o.m->showSpace(1);
+  o.m->showSubTab(1, 3);
+  o.m->refreshLayout();
+  for (int i = 0; i < 6; ++i) o.m->refreshNow();
+  auto* view = o.m->currentView();
+  TabStrip* tabs = nullptr;  // onglets des pages du SOUND DESIGN (quatre), pas la barre des espaces
+  if (view != nullptr) {
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (auto* x = dynamic_cast<TabStrip*>(&c); x != nullptr && tabs == nullptr && c.isShowing() && x->count() == 4) tabs = x;
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    walk(*view);
+  }
+  if (tabs == nullptr || view == nullptr) return;
+  auto img = o.m->createComponentSnapshot(o.m->getLocalBounds(), true, 1.0f);
+  const auto vb = o.m->getLocalArea(view, view->getLocalBounds());
+  const auto tb = o.m->getLocalArea(tabs, tabs->getLocalBounds());
+  const auto bg = img.getPixelAt(vb.getX() + 3, tb.getBottom() + 3);
+  {
+    juce::Graphics g(img);
+    // onglets : cinq, MATRIX choisi (même composant, même couleur que la page)
+    TabStrip t5(tok::cross);
+    t5.setTabs({tabs->name(0), tabs->name(1), tabs->name(2), tabs->name(3), "MATRIX"});
+    t5.setCurrent(4);
+    t5.setBounds(juce::Rectangle<int>(0, 0, std::max(tb.getWidth(), t5.preferredWidth()), tb.getHeight()));
+    g.setColour(bg);
+    g.fillRect(tb.withWidth(t5.getWidth()));
+    {
+      juce::Graphics::ScopedSaveState ss(g);
+      g.setOrigin(tb.getPosition());
+      t5.paintEntireComponent(g, false);
+    }
+    // page : deux plaques
+    const auto page = juce::Rectangle<int>(vb.getX(), tb.getBottom() + 4, vb.getWidth(), vb.getBottom() - tb.getBottom() - 4);
+    g.setColour(bg);
+    g.fillRect(page);
+    auto area = page.reduced(10, 6);
+    const auto left = area.removeFromLeft(juce::roundToInt(static_cast<float>(area.getWidth()) * 0.57f));
+    area.removeFromLeft(10);
+    const auto right = area;
+    Plate pm("MATRIX", tok::mod), pn("NETWORK", tok::mod);
+    pm.setBounds(left);
+    pn.setBounds(right);
+    for (auto* pl : {&pm, &pn}) {
+      juce::Graphics::ScopedSaveState ss(g);
+      g.setOrigin(pl->getPosition());
+      pl->paintEntireComponent(g, false);
+    }
+    // réseau : image du produit dans la plaque de droite
+    const auto nc = pn.content() + right.getPosition();
+    if (net.isValid()) g.drawImage(net, nc.toFloat(), juce::RectanglePlacement(juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize));
+    // tableau
+    auto tc = pm.content() + left.getPosition();
+    const auto txt = [&](const juce::String& t, juce::Rectangle<int> r, juce::Colour col, float px = tok::fontLabel, bool bold = false,
+                         juce::Justification j = juce::Justification::centredLeft) {
+      g.setFont(uiFont(px, bold));
+      g.setColour(col);
+      g.drawText(t, r, j, true);
+    };
+    auto top = tc.removeFromTop(26);
+    {  // filtre et compteur
+      auto f = top.removeFromLeft(300).reduced(0, 2);
+      g.setColour(tok::glass);
+      g.fillRoundedRectangle(f.toFloat(), 3.0f);
+      g.setColour(tok::glassEdge);
+      g.drawRoundedRectangle(f.toFloat().reduced(0.5f), 3.0f, 1.0f);
+      txt(juce::String::fromUTF8("Filter source / destination\xe2\x80\xa6"), f.reduced(8, 0), tok::textMute);
+      txt("Links " + juce::String(static_cast<int>(mod.routes.size())) + " / 64", top, tok::textDim, tok::fontMicro + 0.5f, true, juce::Justification::centredRight);
+    }
+    tc.removeFromTop(6);
+    // colonnes : ON, SOURCE, AMOUNT, DESTINATION, MODE, CURVE, VIA, ...
+    const int cw[8] = {36, 122, 150, 0, 70, 56, 124, 22};
+    int fixed = 0;
+    for (int k = 0; k < 8; ++k) fixed += cw[k];
+    const int destW = std::max(160, tc.getWidth() - fixed);
+    const auto cols = [&](juce::Rectangle<int> row) {
+      std::array<juce::Rectangle<int>, 8> c;
+      for (int k = 0; k < 8; ++k) c[static_cast<size_t>(k)] = row.removeFromLeft(k == 3 ? destW : cw[k]);
+      return c;
+    };
+    {
+      const auto h = cols(tc.removeFromTop(20));
+      const char* names[8] = {"ON", "SOURCE", "AMOUNT", "DESTINATION", "MODE", "CURVE", "VIA", ""};
+      for (int k = 0; k < 8; ++k) txt(names[k], h[static_cast<size_t>(k)].reduced(4, 0), tok::textMute, tok::fontMicro + 0.5f, true);
+      g.setColour(tok::panelEdge);
+      g.drawHorizontalLine(tc.getY(), static_cast<float>(tc.getX()), static_cast<float>(tc.getRight()));
+    }
+    const int rowH = 36;
+    for (size_t i = 0; i < mod.routes.size(); ++i) {
+      const auto& r = mod.routes[i];
+      auto row = tc.removeFromTop(rowH);
+      if (static_cast<int>(i) == sel) {
+        g.setColour(tok::mod.withAlpha(0.13f));
+        g.fillRect(row);
+        g.setColour(tok::mod);
+        g.fillRect(row.withWidth(3));
+      }
+      const auto c = cols(row);
+      const auto col = modSourceColour(r.source);
+      {  // ON : interrupteur
+        auto b = c[0].withSizeKeepingCentre(22, 12).toFloat();
+        g.setColour(r.enabled ? tok::mod.withAlpha(0.35f) : tok::track);
+        g.fillRoundedRectangle(b, 6.0f);
+        g.setColour(r.enabled ? tok::text : tok::textMute);
+        g.fillEllipse((r.enabled ? b.removeFromRight(12.0f) : b.removeFromLeft(12.0f)).reduced(2.0f));
+      }
+      {  // SOURCE
+        auto b = c[1].reduced(4, 0);
+        g.setColour(col);
+        g.fillEllipse(b.removeFromLeft(9).withSizeKeepingCentre(9, 9).toFloat());
+        b.removeFromLeft(7);
+        txt(modSourceLabel(r.source), b.withTrimmedRight(14), tok::text);
+        txt(juce::String::fromUTF8("\xe2\x96\xbe"), b.removeFromRight(12), tok::textMute);
+      }
+      {  // AMOUNT : barre centrée sur zéro
+        auto b = c[2].reduced(4, 0);
+        const auto val = b.removeFromRight(52);
+        const auto bar = b.withSizeKeepingCentre(b.getWidth() - 6, 6).toFloat();
+        g.setColour(tok::track);
+        g.fillRoundedRectangle(bar, 3.0f);
+        const float mid = bar.getCentreX(), w = bar.getWidth() * 0.5f * juce::jlimit(-1.0f, 1.0f, r.depth);
+        g.setColour(col);
+        g.fillRoundedRectangle(juce::Rectangle<float>(std::min(mid, mid + w), bar.getY(), std::abs(w), bar.getHeight()), 3.0f);
+        g.setColour(tok::textMute);
+        g.fillRect(juce::Rectangle<float>(mid - 0.5f, bar.getY() - 3.0f, 1.0f, bar.getHeight() + 6.0f));
+        const int pct = juce::roundToInt(r.depth * 100.0f);
+        txt((pct > 0 ? juce::String("+") : (pct < 0 ? juce::String::fromUTF8("\xe2\x88\x92") : juce::String())) + juce::String(std::abs(pct)) + " %", val, tok::text,
+            tok::fontLabel, false, juce::Justification::centredRight);
+      }
+      {  // DESTINATION
+        auto b = c[3].reduced(8, 0);
+        std::string dest = "?";
+        for (const auto& l : ls)
+          if (l.d == r.dest && l.s == r.source) dest = l.dest;
+        txt(juce::String::fromUTF8(dest.c_str()), b.withTrimmedRight(14), tok::text);
+        txt(juce::String::fromUTF8("\xe2\x96\xbe"), b.removeFromRight(12), tok::textMute);
+      }
+      {  // MODE
+        const auto sp = modSpan(r);
+        txt(sp == ModSpan::Bipolar ? "Bipolar" : (sp == ModSpan::Unipolar ? "Unipolar" : "Custom"), c[4].reduced(4, 0), tok::textDim);
+      }
+      {  // CURVE : vignette de la courbe du moteur
+        const auto b = c[5].withSizeKeepingCentre(44, 22);
+        g.setColour(tok::glass);
+        g.fillRoundedRectangle(b.toFloat(), 2.0f);
+        g.setColour(tok::glassEdge);
+        g.drawRoundedRectangle(b.toFloat().reduced(0.5f), 2.0f, 1.0f);
+        const auto in = b.toFloat().reduced(4.0f, 3.0f);
+        juce::Path p;
+        for (int k = 0; k <= 32; ++k) {
+          const float x = static_cast<float>(k) / 32.0f;
+          const float y = modCurveValue(r.curve, r.numPoints, r.px.data(), r.py.data(), x);
+          const juce::Point<float> pt(in.getX() + x * in.getWidth(), in.getBottom() - y * in.getHeight());
+          if (k == 0) p.startNewSubPath(pt);
+          else p.lineTo(pt);
+        }
+        g.setColour(col);
+        g.strokePath(p, juce::PathStrokeType(1.3f));
+      }
+      {  // VIA
+        if (r.via == ModSource::None) txt(juce::String::fromUTF8("\xe2\x80\x94"), c[6].reduced(4, 0), tok::textMute);
+        else
+          txt(juce::String(modSourceLabel(r.via)) + juce::String::fromUTF8(" \xc2\xb7 ") + juce::String(juce::roundToInt(r.viaAmount * 100.0f)) + " %", c[6].reduced(4, 0),
+              tok::textDim);
+      }
+      txt(juce::String::fromUTF8("\xe2\x80\xa6"), c[7], tok::textMute, tok::fontTitle, true, juce::Justification::centred);  // « … » : lissage, rythme audio, verrou, retrait
+      g.setColour(tok::panelEdge.withAlpha(0.6f));
+      g.drawHorizontalLine(row.getBottom() - 1, static_cast<float>(row.getX()), static_cast<float>(row.getRight()));
+    }
+    tc.removeFromTop(6);
+    txt("+  Add link", tc.removeFromTop(28).withTrimmedLeft(10), tok::mod, tok::fontLabel, true);
+    txt(juce::String::fromUTF8("AMOUNT: drag like a ring (the sound follows, one Undo) \xc2\xb7 Shift: fine \xc2\xb7 double-click: type \xc2\xb7 click a destination: shows its knob"),
+        tc.removeFromBottom(18).withTrimmedLeft(6), tok::textMute, tok::fontMicro + 0.5f);
+  }
+  const auto f = out.getChildFile("r2o-o2-maquette-matrix-1440x900.png");
+  f.deleteFile();
+  juce::FileOutputStream os(f);
+  if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
 }
