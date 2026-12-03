@@ -1110,6 +1110,7 @@ void testR2KCrossFigure();
 void testR2KLayoutAndCost();
 void testR2KOffText();
 void testR2LHostDirty();
+void captureR2M(const char* dir);
 
 int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
@@ -1120,6 +1121,11 @@ int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2K_CAPTURES"); only != nullptr && *only != 0) {  // R2-K : captures de la nouvelle vue seules (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
     captureR2K(only);
+    return 0;
+  }
+  if (const char* only = std::getenv("SBD_R2M_CAPTURES"); only != nullptr && *only != 0) {  // R2-M : captures du nouveau SOUND DESIGN seules (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    captureR2M(only);
     return 0;
   }
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)

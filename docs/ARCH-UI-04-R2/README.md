@@ -49,6 +49,9 @@ les lots de développement R2-B à R2-H, puis ARCH-UI-05 (Core 3D) et ARCH-UI-06
 | 24 | [I-CORRECTIONS/](I-CORRECTIONS/README.md) | R2-I : corrections immédiates de l'interface issues de la recette (étape 1 du plan d'action) |
 | 25 | [J-PERFORMANCE/](J-PERFORMANCE/README.md) | R2-J : nouvelle PERFORMANCE (étape 2 du plan d'action) ; [compte rendu](J-PERFORMANCE/R2-J-REPORT.md) |
 | 26 | [K-PERFORMANCE-2/](K-PERFORMANCE-2/README.md) | R2-K : PERFORMANCE, deuxième passe (Core réduit, boutons Micro, réglages ajoutés, prisme, écran X-Y, écran FM) ; maquettes de disposition ; nouvelle PERFORMANCE en service depuis K-7 (2026-12-02), recette macOS et essai en main à faire |
+| 27 | [L-INC22-SAUVEGARDE/](L-INC22-SAUVEGARDE/README.md) | INC-22 : le plugin signale à l'hôte chaque changement d'état de l'utilisateur (Reason propose d'enregistrer) ; correction dans `plugin/` sur décision du propriétaire, essai L-06 dans Reason à faire |
+| 28 | [M-SOUND-DESIGN/](M-SOUND-DESIGN/README.md) | R2-M : nouveau SOUND DESIGN (étape 3 du plan d'action) ; maquettes n° 1 validées le 2026-12-02 ; étape M-1 (ossature, quatre pages sans sous-onglets) faite le 2026-12-03, vue pas encore en service |
+| 29 | [N-MISSION-MOTEUR/](N-MISSION-MOTEUR/CAHIER-DES-CHARGES.md) | Mission moteur : cahier des charges validé ; MM-1 (R-30, hauteur du gel S2) faite ; MM-2 à MM-5 à venir, chacune sur levée du verrou de `source/` |
 
 ## Conventions
 

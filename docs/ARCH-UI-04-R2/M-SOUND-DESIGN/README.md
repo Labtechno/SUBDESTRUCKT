@@ -26,3 +26,72 @@ Lecture de la règle INC-14 retenue pour ces maquettes, à juger par le proprié
 171 commandes) ne tient pas sur une page avec des boutons lisibles ; plutôt que des sous-onglets dans chaque cadre, le
 CROSS devient une quatrième page de SOUND DESIGN (ENGINES, CROSS, PROCESS, MODULATION). Les valeurs affichées sur les
 maquettes sont des exemples.
+
+## Plan de réalisation (écrit le 2026-12-03 à 9 h 30, avant tout code)
+
+Même méthode que R2-K : nouvelle vue construite **à côté** de l'actuelle (`ui/SoundDesignV2.cpp`), essayée par les
+captures et les tests, puis mise en service en une ligne ; l'ancienne vue reste compilée jusqu'à l'essai en main.
+`source/` et `plugin/` non touchés par ce lot.
+
+| Étape | Contenu | Captures |
+|---|---|---|
+| M-1 | Ossature : quatre pages (ENGINES, CROSS, PROCESS, MODULATION), plaques aux tailles des maquettes, toutes les commandes en NEXUS Micro et sélecteurs compacts (MicroChoice), sans sous-onglets ; défilement sous 1440 × 818 (règle « Défilement » de R2-K) | Les quatre pages à 1440 × 900 |
+| M-2 | MODULATION : éditeur d'enveloppe en vrai temps par rangée (axe en ms / s, zoom, points déplaçables, courbe à la souris dans les limites des réglages existants : LIN / EXP) ; aperçu des LFO sur la phase réelle publiée ; éditeur Custom toujours visible | Rangées, éditeur en cours de geste |
+| M-3 | PROCESS : SIGNAL FLOW cliquable (FLT, DST1, DST2 ouvrent le menu du type, même commande que le sélecteur) ; chaque module ne montre que les réglages de son type actif | Menu ouvert, types variés |
+| M-4 | ENGINES et CROSS : tableau « source → destination » du CROSS, opérateurs côte à côte, matrice 4 × 4 | Les deux pages |
+| M-5 | Tests : migration des bancs qui visent l'ancien SOUND DESIGN (R2-D, R2-I colonnes, R2-E, gestes, B2-05, R2-G), retrait déclaré des critères de l'ancienne disposition avec remplaçant ; nomenclature des nouveaux textes (validation du propriétaire) ; coût de dessin (RM-COST) | — |
+| M-6 | Mise en service, recette macOS (GC-01), essai en main dans Reason | Pages en service |
+
+Critères enregistrés avant mesure :
+
+- **RM-LAY-01** à 1440 × 900 et 1920 × 1200, Inspector fermé : chaque page tient sans défilement, aucune plaque hors de la
+  vue, aucun chevauchement, aucune commande coupée ; **RM-LAY-02** à 1180 × 760 et 960 × 640 : toutes les commandes
+  atteignables par défilement, sans chevauchement.
+- **RM-CTL-01** chaque paramètre affiché par l'ancien SOUND DESIGN l'est aussi par le nouveau (aucun réglage perdu),
+  avec le même identifiant d'hôte, le même geste, la même valeur et le même Undo.
+- **RM-TAB-01** (INC-14) aucun sous-onglet dans une page dont les commandes tiennent ; **RM-FLOW-01** (INC-15) un clic sur
+  FLT, DST1 ou DST2 du SIGNAL FLOW ouvre la liste du type du module visé et le choix agit comme le sélecteur ;
+  **RM-ENV-01** (INC-16 b) l'éditeur d'enveloppe montre le temps réel (graduations en ms / s exactes à ±1 px) et un
+  point déplacé change le bon paramètre d'une valeur cohérente avec la position ; **RM-LFO-01** (INC-17) l'aperçu suit la
+  phase publiée par le moteur et l'éditeur Custom reste visible pour chaque LFO.
+- **RM-COST-01** aucun repeint à l'arrêt hors écrans animés ; coût de dessin publié pour chaque page.
+
+## Étape M-1 : ossature (2026-12-03, matin)
+
+Réalisée sous Linux ; la vue n'est pas en service (le plugin monte toujours l'ancien SOUND DESIGN).
+
+- `ui/SoundDesignV2.cpp` : quatre pages ENGINES, CROSS, PROCESS, MODULATION, sans sous-onglets ; plaques aux tailles des
+  maquettes à 1440 × 900 ; commandes en NEXUS Micro (arc vif, dessus rouge des boutons inutilisés comme en PERFORMANCE)
+  et sélecteurs compacts ; défilement sous 1440 × 818 (règle de R2-K).
+- `ui/MicroChoice.h` : le sélecteur compact de R2-K sort de `ui/PerformanceV2.cpp` (fichier partagé, sans changement de
+  rendu) et accepte aussi un interrupteur du registre (OFF / ON).
+- `MainEditor::useSoundDesignV2()` monte la nouvelle vue pour les captures et les tests ; le plugin ne l'appelle pas.
+- `tests/wrapper/R2MTests.cpp` : captures du lot (`SBD_R2M_CAPTURES=<dossier>`), aucune mesure de critère à ce stade.
+
+Captures (dossier [m1/](m1/)) : les quatre pages à 1440 × 900 et 1920 × 1200, ENGINES à 1180 × 760 (défilement),
+PROCESS au pire cas de hauteur ([r2m-process-pire-cas-1440x900.png](m1/r2m-process-pire-cas-1440x900.png) : F4 Modal,
+Y1 et D2 dans les trois chaînes ; tout tient, rien n'est coupé).
+
+Écarts aux maquettes, à juger par le propriétaire :
+
+| Page | Écart | Raison |
+|---|---|---|
+| Toutes | Intitulés de section en anglais (« Position and level », « Matrix (source → destination) », « before Cross Audio »…) au lieu du français des maquettes | Règle de langue de l'interface (audit M1-APPLY de la nomenclature : aucun texte français affiché hors nomenclature) ; les sérigraphies des boutons sont celles des maquettes |
+| PROCESS | OUTPUT SAFETY (LIMITER, CEILING) passe de la chaîne GLOBAL à la rangée du SIGNAL FLOW | Le filtre F4 Modal porte 16 réglages (trois rangées) : une chaîne F4 + Y1 + D2 remplit déjà toute la hauteur à 1440 × 900 ; la maquette montrait F4 avec 11 réglages (erreur de ma part dans la maquette) |
+| PROCESS | EXCITE et CAPTURE gardés, à droite du SIGNAL FLOW | Absents de la maquette, présents dans le SOUND DESIGN en service (aucune action perdue) |
+| PROCESS | ARM est la cellule d'armement du registre (ARM · OFF) | Même commande que dans le SOUND DESIGN en service |
+| ENGINES | La place libre sous les opérateurs montre le réseau FM / CROSS actuel (lecture seule) | En attendant le réseau modifiable sur place (étape 4, INC-05) |
+| CROSS, MODULATION | Places « libre » laissées vides | Réservées aux étapes suivantes |
+| MODULATION | Éditeurs d'enveloppe et de LFO actuels | Remplacés à l'étape M-2 (INC-16 b, INC-17) |
+| PROCESS | SIGNAL FLOW pas encore cliquable | Étape M-3 (INC-15) |
+
+Inventaire préliminaire (le critère RM-CTL-01 sera mesuré à l'étape M-5) : l'ancien SOUND DESIGN lie 239 paramètres en
+parcourant tous ses onglets et sous-contextes (état par défaut), le nouveau 265 ; aucun paramètre de l'ancien n'est
+absent du nouveau. Les 26 ajoutés sont des réglages que l'ancien ne montrait que dans leur contexte (DIV des LFO, phase
+et source de synchro de la WT, profondeur, courbe et forme des transformations ZA / ZB, FIXED, WT X et WT Y des
+opérateurs, AM DIR, CEILING) ; le nouveau les montre toujours. Les réglages des modules de PROCESS viennent des mêmes
+fonctions de liste que l'ancien (`filterParamsFor`, `destructionParamsFor`). Détail : [m1/r2m-inventaire.txt](m1/r2m-inventaire.txt).
+
+Vérifications : compilation du plugin, des tests et du Component Lab ; contrôle clang des fichiers C++ changés (0
+erreur, 0 avertissement) ; suite du wrapper complète et barrière **PASS** (282 critères, AUT-02 seul échec connu).
+`source/` et `plugin/` inchangés.

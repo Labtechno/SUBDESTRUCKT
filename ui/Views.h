@@ -123,6 +123,8 @@ std::unique_ptr<SpaceView> makePerformanceView(UiContext& c);
 // R2-K : nouvelle PERFORMANCE en cours de réalisation (maquette n° 8) ; hors service tant que l'étape K-7 n'est pas faite
 std::unique_ptr<SpaceView> makePerformanceView2(UiContext& c);
 std::unique_ptr<SpaceView> makeSoundDesignView(UiContext& c);
+// R2-M : nouveau SOUND DESIGN en cours de réalisation (maquettes n° 1 validées) ; hors service tant que le lot n'est pas basculé
+std::unique_ptr<SpaceView> makeSoundDesignView2(UiContext& c);
 std::unique_ptr<SpaceView> makeEngineeringView(UiContext& c);
 
 // Destination Inspector : contexte du paramètre sélectionné (Base / Effective / unités / plage / défaut / automation /

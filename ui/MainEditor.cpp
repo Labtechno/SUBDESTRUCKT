@@ -482,6 +482,13 @@ void MainEditor::usePerformanceV2() {
   vps_[0].setViewedComponent(views_[0].get(), false);
   refreshLayout();
 }
+void MainEditor::useSoundDesignV2() {
+  if (views_[1] != nullptr) views_[1]->cancelGestures();
+  vps_[1].setViewedComponent(nullptr, false);
+  views_[1] = makeSoundDesignView2(ctx_);
+  vps_[1].setViewedComponent(views_[1].get(), false);
+  refreshLayout();
+}
 int MainEditor::numTabs(int s) const { return views_[juce::jlimit(0, 2, s)]->numTabs(); }
 int MainEditor::numSubContexts(int s, int t) const { return views_[juce::jlimit(0, 2, s)]->numSubContexts(t); }
 juce::String MainEditor::contextName(int s, int t, int sub) const {

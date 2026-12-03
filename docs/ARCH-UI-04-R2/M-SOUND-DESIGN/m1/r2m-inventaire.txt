@@ -1,0 +1,3 @@
+ancien 239 / nouveau 265
+absents du nouveau : 
+ajoutes : lfo1.div lfo2.div lfo3.div lfo4.div wt.phase wt.sync_src wt.za.depth wt.za.curve wt.zb.depth wt.zb.curve op1.fixed op1.wt_x op1.wt_y op2.fixed op2.wt_x op2.wt_y op3.fixed op3.wt_x op3.wt_y op4.fixed op4.wt_x op4.wt_y cross.audio.am_dir out.ceiling wt.za.shape wt.zb.shape
