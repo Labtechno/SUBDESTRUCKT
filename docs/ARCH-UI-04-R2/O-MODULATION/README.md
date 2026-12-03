@@ -433,6 +433,13 @@ Captures (anneau de LFO1 sur WT X, ×3) : [Bipolar](o1i/r2o-o1i-wt-x-lfo1-bipola
 
 Reste : recette macOS (CI du commit), essai en main dans Reason (points 6 à 8 de la liste ci-dessus).
 
+Recette macOS d'O-1i (CI du commit `83d87334`, lue le 2026-12-03 à 17 h 25) : job principal **PASS** (cœur 189 critères
+et wrapper 284, échecs tous connus, barrière PASS ; RealtimeSanitizer 0 violation, contrôle négatif détecté ; pluginval
+PASS, rigueur 10 ; paquet construit) ; preuves R2-B2 (run 128) : barrière **PASS**, **MO-ALT-01 et MO-POL-01 PASS sur
+Mac**, captures versées ; Component Lab : succès. GC-01, cinq alternances : GS-01 non concluant, 0 dépassement
+reproductible sur 42 séries (ENG-2 1,38 à 1,65 ; ENG-8 à 150 % 1,49 ; page ENGINES 1,34 et 1,63, tous non concluants) ;
+GS-06 non concluant, 0 dépassement reproductible ; GS-05 1,35 (plage d'avant le lot 1,30–1,52 ; 1,39 au run 127).
+
 ## O-1j : Maj pris en cours de geste (défaut préexistant trouvé pendant O-1i)
 
 Constat du 2026-12-03 vers 16 h 55, en relisant le code des gestes : sur les boutons NEXUS et les curseurs PLASMA, la
