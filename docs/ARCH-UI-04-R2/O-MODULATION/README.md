@@ -584,3 +584,19 @@ maintenant le mode avec la règle du codage déclaré (O-1i). Le produit n'a pas
 Suite du wrapper : **287 critères, AUT-02 seul échec connu, barrière PASS** ; contrôle clang 0 erreur, 0 avertissement ;
 INV-01 0 manquant ; laboratoire et toutes les cibles construits ; `source/` et `plugin/` inchangés. Capture :
 [r2o-o2b-matrix-1440x900.png](o2/r2o-o2b-matrix-1440x900.png).
+
+## O-2c : synchronisation du tableau et du réseau
+
+### Précisions de MX-SYNC-01, écrites le 2026-12-03 à 18 h 29, avant tout code (le critère, enregistré à 17 h 46, ne change pas)
+
+- Rangée choisie (clic, flèches) → sa liaison seule est allumée dans le réseau (liaison au focus de la scène).
+- Réseau → tableau : un clic sur une liaison choisit sa rangée et la fait défiler dans la vue si elle est cachée ; un
+  clic sur une source marque les rangées de cette source (cahier : « la ou les lignes ») ; un clic dans le vide efface
+  le choix.
+- Changement fait ailleurs (anneau, dépôt, clic droit, Undo, autre page) : rangées et réseau le montrent au
+  rafraîchissement suivant ; le choix est gardé si la liaison existe encore, effacé sinon.
+- Mesure : (a) chaque rangée choisie, liaison au focus = la sienne et une seule liaison de la scène porte cet
+  identifiant ; (b) chaque liaison du réseau choisie, rangée choisie = la sienne et visible dans la vue du tableau
+  (64 liaisons, défilement) ; (c) source choisie dans le réseau : rangées marquées = celles de cette source ; (d) ajout,
+  réglage, retrait et Undo faits par le processeur : après le rafraîchissement, rangées et liaisons de la scène
+  (identifiants) = matrice, choix gardé ou effacé selon le cas.
