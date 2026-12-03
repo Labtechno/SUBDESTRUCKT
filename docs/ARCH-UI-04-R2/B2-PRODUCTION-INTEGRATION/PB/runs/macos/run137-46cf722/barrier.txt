@@ -1,0 +1,4 @@
+echec connu (documente) : wrapper:AUT-02
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT MX-COST-01 FAIL (a) repos (1440 x 900, 64 liaisons, 60 rafraichissements, blocs sans note) : zones invalidees dans la page 0 ; (b) cout de dessin publie, page entiere, mediane de 30 : 1 liaison(s) x1 8.59 ms, 1 liaison(s) x2 34.53 ms, 64 liaison(s) x1 15.43 ms, 64 liaison(s) x2 46.24 ms ; (c) reseau, 64 liaisons, echelle 2 : 8.58 ms (cible 2 ms ; macOS : verdict) ; (d) ENG-2, GS-05, GS-06 :
+wrapper : 300 criteres (2 FAIL), synthese 'wrapper_tests : 219 controles, 4 echecs, 300 criteres rapportes', code 1
+BARRIERE : REFUS
