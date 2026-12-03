@@ -834,3 +834,8 @@ occurrences de nomenclature, etc.) : listées dans le compte rendu du lot à mes
 
 Reste pour clore R2-K : l'affichage « OFF » sous un bouton sans effet ; la discussion sur les quatre écrans est
 reportée à la demande du propriétaire.
+- 2026-12-03, 7 h : **affichage « OFF » réalisé** (demande du point 1). Critère RK-OFF-01, enregistré avant la mesure : un
+  bouton sans effet (capuchon rouge) affiche « OFF » dans sa fenêtre ; pendant le geste ou la saisie, la valeur réglée
+  revient ; un bouton actif garde sa valeur. **RK-OFF-01 PASS** (5 cas, 0 écart ; PERFORMANCE réelle, filtre WT coupé :
+  12 boutons sans effet à capuchon rouge). Suite du wrapper : 280 critères, AUT-02 seul échec connu, BARRIÈRE PASS ;
+  clang 0 erreur. À voir dans Reason à la prochaine livraison locale.

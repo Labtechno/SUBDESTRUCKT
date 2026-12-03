@@ -1592,3 +1592,42 @@ void testR2KLayoutAndCost() {
                idleA[0], idleA[1], idleA[2], idleA[3], idleB[0], idleB[1], idleB[3], idleB[2], costs[0].st.median, costs[1].st.median, costs[2].st.median, costs[3].st.median);
   }
 }
+
+// ---------------------------------------------------------------- RK-OFF-01 (retour d'essai du propriétaire, 2026-12-02)
+// Critère enregistré avant mesure : un bouton sans effet (capuchon rouge) affiche « OFF » dans sa fenêtre ; pendant le
+// geste ou la saisie, la valeur réglée revient ; un bouton actif, ou inactif sans capuchon rouge, garde sa valeur ; et
+// dans la nouvelle PERFORMANCE réelle, au moins un bouton passe bien à l'état « sans effet » avec capuchon rouge.
+void testR2KOffText() {
+  std::fprintf(stderr, "[R2-K : affichage OFF sous un bouton sans effet]\n");
+  sbd::r2::NexusView v;
+  v.valueText = "0.50";
+  int bad = 0;
+  std::string why;
+  auto expect = [&](bool inactive, bool cap, bool pressed, bool entry, const juce::String& want) {
+    v.inactive = inactive;
+    v.inactiveRedCap = cap;
+    v.entry = entry;
+    const auto got = sbd::r2::nexusShownValue(v, pressed);
+    if (got != want) ++bad, why += " [" + got.toStdString() + " au lieu de " + want.toStdString() + "]";
+  };
+  expect(true, true, false, false, "OFF");
+  expect(true, true, true, false, "0.50");
+  expect(true, true, false, true, "0.50_");
+  expect(false, true, false, false, "0.50");
+  expect(true, false, false, false, "0.50");
+  // nouvelle PERFORMANCE réelle : filtre WT coupé -> CUTOFF et RES sans effet, capuchon rouge
+  RigK rig;
+  int capped = 0;
+  if (rig.m != nullptr) {
+    sizeK(rig, 1440, 900);
+    rig.set(ParamId::FltWtType, 0.0f);
+    rig.blocks(2);
+    rig.m->refreshNow();
+    for (auto* b : boundK(rig))
+      if (auto* cc = dynamic_cast<ContinuousControl*>(&b->asComponent()); cc != nullptr && cc->inactive() && cc->inactiveRedCap()) ++capped;
+  }
+  const bool ok = bad == 0 && capped > 0;
+  TK_CHECK(ok);
+  tk::result("RK-OFF-01", ok, "fenetre d'un bouton sans effet : 5 cas, %d ecart(s)%s ; PERFORMANCE reelle, filtre WT coupe : %d bouton(s) sans effet a capuchon rouge (> 0)",
+             bad, why.c_str(), capped);
+}

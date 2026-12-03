@@ -1108,6 +1108,7 @@ void testR2KPrism();
 void testR2KFmWave();
 void testR2KCrossFigure();
 void testR2KLayoutAndCost();
+void testR2KOffText();
 
 int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
@@ -1231,6 +1232,7 @@ int main(int argc, char** argv) {
   testR2KFmWave();
   testR2KCrossFigure();
   testR2KLayoutAndCost();
+  testR2KOffText();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

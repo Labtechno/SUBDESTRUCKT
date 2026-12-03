@@ -172,9 +172,16 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
   g.drawRoundedRectangle(va.reduced(0.5f), 2.5f, pressed ? 1.2f : 0.8f);
   g.setFont(valueFont(G.valuePx));
   g.setColour(disabled ? t::textMute : (pressed ? t::text.brighter(0.2f) : t::text));
-  g.drawText(disabled ? juce::String::fromUTF8("\xe2\x80\x94") : (v.entry ? v.valueText + "_" : v.valueText), va,
-             juce::Justification::centred, false);
+  g.drawText(disabled ? juce::String::fromUTF8("\xe2\x80\x94") : nexusShownValue(v, pressed), va, juce::Justification::centred, false);
   if (focus) draw::focusRing(g, ka.withSizeKeepingCentre(knobR * 2.0f + 2.0f * G.ring + 6.0f, knobR * 2.0f + 2.0f * G.ring + 6.0f), 6.0f);
+}
+
+// R2-K (retour d'essai du propriétaire, 2026-12-02) : un bouton sans effet (capuchon rouge) affiche « OFF » dans sa
+// fenêtre ; la valeur réglée revient pendant la saisie ou le geste, pour qu'on voie ce qu'on règle.
+juce::String nexusShownValue(const NexusView& v, bool pressed) {
+  if (v.entry) return v.valueText + "_";
+  if (v.inactive && v.inactiveRedCap && !pressed) return "OFF";
+  return v.valueText;
 }
 
 // ================================================================ VALUE FIELD (R2-C, proposé)
