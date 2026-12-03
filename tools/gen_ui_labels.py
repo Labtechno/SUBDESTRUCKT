@@ -14,6 +14,11 @@ Ajouts (R2-K) : docs/ARCH-UI-04-R2/K-PERFORMANCE-2/K-LABEL-ADDITIONS.csv ajoute 
 RATE) : il est validé par le propriétaire (2026-12-02, tableau des libellés de la nouvelle page, case « Ceux de la nouvelle
 page ») ; la référence doit exister dans R1, l'occurrence est une variante d'emplacement, le statut nomme cette validation,
 la clé (référence, famille, libellé actuel) ne doit pas déjà exister. Ces ajouts sont validés (validé = 1) par cette décision.
+Ajouts (R2-M) : docs/ARCH-UI-04-R2/M-SOUND-DESIGN/M-LABEL-ADDITIONS.csv ajoute les occurrences du nouveau SOUND DESIGN
+(NEXUS Micro, sélecteurs compacts MICRO CHOICE), mêmes règles que R2-K ; seules les lignes dont le statut nomme la
+validation du propriétaire (« Validé par le propriétaire le … (R2-M ») sont lues, les lignes « Proposé » sont ignorées
+(liste préparée avant la décision, sans effet sur la table). Amendements (R2-M) : M-AMENDMENTS.csv remplace le libellé
+validé d'une référence (ex. option LOG), même règle de statut.
 Arrêts ciblés : B2-04-HOLDS.csv liste les occurrences validées dont l'application est suspendue jusqu'à l'arbitrage du
 propriétaire (validé = 0 dans la table générée : le libellé de production est conservé).
 Sorties :
@@ -36,6 +41,9 @@ AMEND = ROOT / 'docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-AMENDME
 HOLDS = ROOT / 'docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-HOLDS.csv'
 ADDS = ROOT / 'docs/ARCH-UI-04-R2/C-PERFORMANCE/C-LABEL-ADDITIONS.csv'
 KADDS = ROOT / 'docs/ARCH-UI-04-R2/K-PERFORMANCE-2/K-LABEL-ADDITIONS.csv'
+MADDS = ROOT / 'docs/ARCH-UI-04-R2/M-SOUND-DESIGN/M-LABEL-ADDITIONS.csv'
+MAMEND = ROOT / 'docs/ARCH-UI-04-R2/M-SOUND-DESIGN/M-AMENDMENTS.csv'
+M_VALIDE = re.compile(r'^Validé par le propriétaire le 2026-\d\d-\d\d.*\(R2-M')
 IDS = ROOT / 'ui/r2/ComponentIds.inc'
 LAB = ROOT / 'ui/r2/Labels.inc'
 CHECK = '--check' in sys.argv
@@ -56,6 +64,13 @@ def c_str(s):
 rows = list(csv.DictReader(open(CSV, encoding='utf-8-sig')))
 REF = next(k for k in rows[0] if k.lstrip('﻿').startswith('R'))
 amend = {a['reference']: a['libelle_valide'] for a in csv.DictReader(open(AMEND, encoding='utf-8-sig'))}
+m_amend_pending = 0
+if MAMEND.exists():  # R2-M : amendements validés par le propriétaire seulement (voir l'en-tête)
+    for a in csv.DictReader(open(MAMEND, encoding='utf-8-sig')):
+        if M_VALIDE.match(a['statut']):
+            amend[a['reference']] = a['libelle_valide']
+        else:
+            m_amend_pending += 1
 n_r1 = len(rows)
 adds = list(csv.DictReader(open(ADDS, encoding='utf-8-sig')))
 for a in adds:  # un ajout reprend une référence et un libellé déjà validés dans R1 : il n'ajoute qu'une forme et un emplacement
@@ -78,6 +93,19 @@ for a in kadds:  # R2-K : occurrences de la nouvelle PERFORMANCE, libellés vali
     assert not any(r[REF] == a['Référence'] and r['Famille graphique'] == a['Famille graphique'] and r['Libellé actuel'] == a['Libellé actuel']
                    for r in rows), f"ajout R2-K : occurrence deja presente ({a['Référence']} / {a['Famille graphique']} / {a['Libellé actuel']})"
     rows.append({**{k: '' for k in rows[0]}, REF: a['Référence'], **{k: v for k, v in a.items() if k != 'Référence' and k in rows[0]}, '_k': '1'})
+madds, m_pending = [], 0
+if MADDS.exists():
+    for a in csv.DictReader(open(MADDS, encoding='utf-8-sig')):
+        if not M_VALIDE.match(a['Statut']):
+            m_pending += 1  # proposé : sans effet tant que le propriétaire n'a pas validé
+            continue
+        assert any(r[REF] == a['Référence'] for r in rows[:n_r1]), f"ajout R2-M sans reference dans R1 : {a['Référence']}"
+        assert a['Occurrence'] == "Variante d'emplacement" and '#' not in a['Référence'], f"ajout R2-M : variante de commande attendue ({a['Référence']})"
+        assert a['Libellé court proposé'].strip() != '', a['Référence']
+        assert not any(r[REF] == a['Référence'] and r['Famille graphique'] == a['Famille graphique'] and r['Libellé actuel'] == a['Libellé actuel']
+                       for r in rows), f"ajout R2-M : occurrence deja presente ({a['Référence']} / {a['Famille graphique']} / {a['Libellé actuel']})"
+        madds.append(a)
+        rows.append({**{k: '' for k in rows[0]}, REF: a['Référence'], **{k: v for k, v in a.items() if k != 'Référence' and k in rows[0]}, '_k': '1'})
 unused = sorted(set(amend) - {r[REF] for r in rows})
 assert not unused, f'amendements sans occurrence : {unused}'
 holds = {h['reference'] for h in csv.DictReader(open(HOLDS, encoding='utf-8-sig'))}
@@ -167,5 +195,5 @@ if CHECK:
 IDS.write_text(ids_txt, encoding='utf-8', newline='\n')
 LAB.write_text(lab_txt, encoding='utf-8', newline='\n')
 print(f'{len(ids)} identifiants ({sum(i.startswith("action:") for i in ids)} action, {sum(i.startswith("state:") for i in ids)} state, '
-      f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles dont {len(adds)} ajouts R2-C et {len(kadds)} ajouts R2-K ({n_valid} valides, {len(amend)} amendements, '
-      f'{len(holds)} arrets cibles)')
+      f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles dont {len(adds)} ajouts R2-C, {len(kadds)} ajouts R2-K et {len(madds)} ajouts R2-M ({n_valid} valides, '
+      f'{len(amend)} amendements, {len(holds)} arrets cibles) ; R2-M en attente de validation : {m_pending} ajouts, {m_amend_pending} amendements')
