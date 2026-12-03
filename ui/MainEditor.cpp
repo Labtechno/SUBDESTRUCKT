@@ -93,7 +93,7 @@ InspectorPanel::InspectorPanel(UiContext& c) : impl_(std::make_unique<Impl>(c)),
     r.dest = id_;
     r.depth = static_cast<float>(impl_->depth.getValue());
     r.rate = impl_->rate.getSelectedId() == 2 ? ModRate::Audio : ModRate::Control;
-    ctx_.proc.modAdd(r);
+    if (modLinkedId(ctx_.proc.currentMod(), r.source, r.dest) == 0) ctx_.proc.modAdd(r);  // O-1k (MO-DUP-01)
     refresh();
   };
   for (auto* x : std::initializer_list<juce::Component*>{&m.title, &m.info, &m.mods, &m.tech, &m.pin, &m.lock, &m.reset, &m.learn, &m.entry, &m.add, &m.src, &m.rate, &m.depth})
@@ -382,6 +382,7 @@ class ModDropOverlay : public juce::Component {
 MainEditor::MainEditor(SubdestrucktProcessor& p)
     : juce::AudioProcessorEditor(p), proc_(p), ctx_{p, nullptr, RandomOptions{}, {}, {}, {}, {}, ParamId::WtX, {}}, drone_(ctx_, nomenclatureText("bar.drone", nomen::kOut, "Drone"), tok::warn) {
   setLookAndFeel(&look_);
+  focusVis_ = std::make_unique<FocusVisibility>(*this);  // R2-O (O-1k, UI-FOCUS-01)
   DisplayPrefs::reload();  // G-03a : préférence REACTIVE / OFF de l'ordinateur relue à chaque ouverture d'éditeur
   ctx_.learnCc.fill(-1);
   // R2-O (O-1h) : modulation à la Serum en service (anneaux, poignées, glisser-déposer, clic droit, compteur), décision du
@@ -835,6 +836,10 @@ void MainEditor::itemDropped(const SourceDetails& d) {
   r.source = s;
   r.dest = b->boundId();
   r.depth = 0.25f;  // décision du propriétaire du 2026-12-03 : 25 % au dépôt
+  if (modLinkedId(proc_.currentMod(), r.source, r.dest) != 0) {  // O-1k (MO-DUP-01) : l'existante est reprise
+    note("already linked");
+    return;
+  }
   if (proc_.modAdd(r).ok) {
     ctx_.mod = proc_.currentMod();
     ++ctx_.modRevision;

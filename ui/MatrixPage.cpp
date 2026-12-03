@@ -1,5 +1,6 @@
 // R2-O (O-2a) : page MATRIX du SOUND DESIGN, tableau en lecture et réseau (voir MatrixPage.h).
 #include "ui/MatrixPage.h"
+#include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
 #include <algorithm>
 #include <array>
@@ -133,6 +134,9 @@ struct MatrixPage::Impl {
       auto& fr = o_.focusRow;
       auto& fc = o_.focusCol;
       const int code = k.getKeyCode();
+      if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey || code == juce::KeyPress::tabKey || code == juce::KeyPress::leftKey ||
+          code == juce::KeyPress::rightKey)
+        sbd::ui::focusNoteKeyboard();  // O-1k (UI-FOCUS-01) : navigation au clavier dans le tableau, cadre montré
       if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey) {
         fr = juce::jlimit(0, n, fr + (code == juce::KeyPress::upKey ? -1 : 1));
         if (fr < n) o_.page.selectLink(o_.rows[static_cast<size_t>(fr)].r.id);
@@ -452,7 +456,7 @@ struct MatrixPage::Impl {
                                                 : juce::String("+  ") + modSourceLabel(pendingSource) + juce::String::fromUTF8(" \xe2\x86\x92 \xe2\x80\xa6"),
                add.withTrimmedLeft(10), juce::Justification::centredLeft, true);
     // cellule courante du clavier (focus)
-    if (table.hasKeyboardFocus(true) && focusRow >= 0 && focusRow <= static_cast<int>(rows.size())) {
+    if (sbd::ui::focusShown(table, true) && focusRow >= 0 && focusRow <= static_cast<int>(rows.size())) {
       g.setColour(tok::focus);
       const auto f = focusRow == static_cast<int>(rows.size()) ? add : cellRect(focusRow, focusCol);
       g.drawRect(f.reduced(1), 1);
@@ -680,6 +684,11 @@ void MatrixPage::cellMenuChosen(int row, int column, int res) {
       r.dest = static_cast<ParamId>(res - kMenuDest);
       r.depth = 0.25f;  // décision du propriétaire pour O-1 : 25 % au dépôt
       o.pendingSource = ModSource::None;
+      if (const auto id = modLinkedId(ctx_.proc.currentMod(), r.source, r.dest); id != 0) {  // O-1k (MO-DUP-01)
+        selectLink(id);  // l'existante est reprise
+        o.table.repaint();
+        return;
+      }
       const auto tx = ctx_.proc.modAdd(r);
       if (tx.ok) {
         o.changed();

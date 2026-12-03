@@ -3,6 +3,7 @@
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
+#include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
 #include <algorithm>
 
@@ -60,7 +61,7 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
     const auto b = box();
     g.setColour(tok::carbon);
     g.fillRoundedRectangle(b, 3.0f);
-    g.setColour(hasKeyboardFocus(false) ? tok::focus : accent_.withAlpha(0.85f));
+    g.setColour(sbd::ui::focusShown(*this, false) ? tok::focus : accent_.withAlpha(0.85f));
     g.drawRoundedRectangle(b.reduced(0.5f), 3.0f, 1.2f);
     sbd::r2::draw::fittedText(g, options_[index()], textBox(), uiFont(9.5f, true), tok::text, juce::Justification::centred, true);
     juce::Path tri;  // repère de liste

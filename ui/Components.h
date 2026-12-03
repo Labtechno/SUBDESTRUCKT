@@ -108,6 +108,9 @@ struct ModCourse {
   float lo = 0.0f, hi = 1.0f, atMax = 1.0f;
 };
 ModCourse modCourse(const ModRoute& r);
+// R2-O (O-1k, MO-DUP-01, décision du propriétaire du 2026-12-03) : identifiant de la liaison source -> destination déjà
+// présente dans la matrice, sinon 0 ; un ajout d'une source déjà reliée à la même destination reprend l'existante.
+std::uint32_t modLinkedId(const ModMatrixState& m, ModSource src, ParamId dest);
 enum class ModSpan { Unipolar, Bipolar, Other };
 ModSpan modSpan(const ModRoute& r);
 ModRoute modWithSpan(ModRoute r, bool bipolar);
@@ -372,6 +375,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
  public:
   // R2-O (O-1b) : anneau sous un point (coordonnées locales), -1 si aucun ; même géométrie que le peintre
   int ringAt(juce::Point<float> p) const;
+  int nearestRing(juce::Point<float> p) const;  // O-1k (MO-ALT-02) : anneau au tracé le plus proche du pointeur
   int heldRing() const { return heldRing_; }
  private:
   std::uint64_t routeRevision_ = ~std::uint64_t(0);

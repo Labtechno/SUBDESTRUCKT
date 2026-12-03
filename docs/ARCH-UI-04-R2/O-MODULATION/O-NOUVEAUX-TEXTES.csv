@@ -12,3 +12,4 @@ Remove;sous-menu d'une liaison;retirer la liaison;validé par le propriétaire l
 Links n / 64;en-tête de la plaque LFO (MODULATION);compteur de liaisons de la matrice;validé par le propriétaire le 2026-12-03 (R2-O : « Oui, tout valider (Recommandé) »)
 Unipolar;sous-menu d'une liaison (O-1i);la course part de la valeur de base, d'un seul côté (coché si c'est le mode de la liaison);validé par le propriétaire le 2026-12-03 à 16 h 29 (O-1i : « Oui, valider (Recommandé) »)
 Bipolar;sous-menu d'une liaison (O-1i);la course est centrée sur la valeur de base, anneau des deux côtés (coché si c'est le mode de la liaison);validé par le propriétaire le 2026-12-03 à 16 h 29 (O-1i : « Oui, valider (Recommandé) »)
+already linked;barre d'état, après le dépôt d'une source déjà reliée au bouton (O-1k);signale que la liaison existe déjà et qu'aucune deuxième n'est créée;proposé, à valider par le propriétaire

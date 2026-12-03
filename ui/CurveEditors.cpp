@@ -1,4 +1,5 @@
 #include "CurveEditors.h"
+#include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
 #include "ui/r2/R2Hud.h"
 
@@ -344,7 +345,7 @@ void PointCurveEditor::paint(juce::Graphics& g) {
       g.setColour(tok::text);
       g.drawRect(juce::Rectangle<float>(q.x - 6.0f, q.y - 6.0f, 12.0f, 12.0f), 1.0f);
     }
-    if (hasKeyboardFocus(false) && i == sel_) {  // point sélectionné au clavier (EC-31, proposé)
+    if (sbd::ui::focusShown(*this, false) && i == sel_) {  // point sélectionné au clavier (EC-31, proposé)
       g.setColour(tok::focus);
       g.drawEllipse(q.x - 6.5f, q.y - 6.5f, 13.0f, 13.0f, 1.5f);
     }
@@ -356,7 +357,7 @@ void PointCurveEditor::paint(juce::Graphics& g) {
     g.setColour(tok::text.withAlpha(0.6f));
     g.drawRect(band, 1.0f);
   }
-  if (hasKeyboardFocus(false)) {
+  if (sbd::ui::focusShown(*this, false)) {
     g.setColour(tok::focus);
     g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1.5f), tok::radiusSmall, 1.0f);
   }

@@ -24,6 +24,7 @@
 #include "core/StateCodec.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/Components.h"
+#include "ui/FocusVisible.h"
 #include "ui/EngineText.h"
 #include "ui/MainEditor.h"
 #include "ui/MicroChoice.h"
@@ -745,11 +746,13 @@ void testB205Accessibility() {
         m.refreshLayout();
         juce::Component::unfocusAllComponents();
         const auto a = c->createComponentSnapshot(c->getLocalBounds(), true, 2.0f);
+        sbd::ui::focusNoteKeyboard();  // O-1k (UI-FOCUS-01) : focus pris au clavier (Tab), seul cas où le cadre est peint
         c->grabKeyboardFocus();
         const bool has = c->hasKeyboardFocus(false);
         const auto b = c->createComponentSnapshot(c->getLocalBounds(), true, 2.0f);
         const int d = pixelDiff(a, b);
         juce::Component::unfocusAllComponents();
+        sbd::ui::focusNoteMouse();
         detail += (detail.empty() ? "" : " ; ") + name + "@" + std::to_string(z) + " " + std::to_string(d) + " px";
         if (!has || d <= 0) {
           ++bad;

@@ -6,6 +6,7 @@
 // Préférences de présentation (espace, zoom, Inspector) : propres à l'éditeur, jamais écrites dans l'état sonore.
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "FocusVisible.h"
 
 #include <memory>
 
@@ -125,6 +126,7 @@ class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropCo
   BoundControl* dragOver_ = nullptr;
   BoundControl* dragRefused_ = nullptr;
   std::unique_ptr<juce::Component> dropOverlay_;
+  std::unique_ptr<FocusVisibility> focusVis_;  // R2-O (O-1k, UI-FOCUS-01) : cadre de sélection au clavier seulement
   juce::String note_;
   juce::uint32 noteUntil_ = 0;
   int space_ = 0, barH_ = tok::barRowsH;

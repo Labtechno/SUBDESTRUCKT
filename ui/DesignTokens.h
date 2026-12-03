@@ -29,7 +29,9 @@ inline const juce::Colour textDim{0xff98a5ae};    // texte secondaire (contraste
 inline const juce::Colour textMute{0xff7d8a93};   // libellés inactifs (≥ 3:1 sur panel)
 inline const juce::Colour track{0xff10151a};      // piste des arcs et rails
 inline const juce::Colour focus{0xffdce4e9};      // anneau de focus clavier (texte, non chromatique)
-inline const juce::Colour warn{0xffe6c35a};       // état ARMED (attente d'autorisation) — distinct du rouge
+inline const juce::Colour warn{0xffe6c35a};
+inline const juce::Colour modRing{0xfff050b8};   // R2-O (O-1k, décision du propriétaire du 2026-12-03) : anneaux de modulation, magenta unique
+       // état ARMED (attente d'autorisation) — distinct du rouge
 
 // ---------------------------------------------------------------- grille et espacements (px logiques, zoom 100 %)
 constexpr int unit = 4;           // module de base

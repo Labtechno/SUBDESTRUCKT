@@ -4,6 +4,7 @@
 // R2-K (K-7, 2026-12-02) : vue remplacée dans l'éditeur par la nouvelle PERFORMANCE (PerformanceV2.cpp) ; gardée
 // compilée, non montée, pour un retour arrière en une ligne jusqu'à l'essai en main du propriétaire.
 #include "PerformanceLayout.h"
+#include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 #include "core/StateCodec.h"
 #include "Views.h"
 #include "ui/DisplayPrefs.h"
@@ -151,7 +152,7 @@ class SymbioticCore : public juce::Component, public juce::SettableTooltipClient
     g.drawRoundedRectangle(pad_.reduced(0.5f), tok::radius, 1.2f);
     // CORE-06 : le plan XY est la seule zone de rendu ; tout ce qui dépend des valeurs est rogné à son carré
     juce::Graphics::ScopedSaveState renderClip(g);
-    const bool focusRing = hasKeyboardFocus(false);
+    const bool focusRing = sbd::ui::focusShown(*this, false);
     if (focusRing) {  // cadre de focus : hors du rendu, autour du plan (peint avant le rognage)
       g.setColour(tok::focus);
       g.drawRoundedRectangle(pad_.expanded(2.0f), tok::radius, 1.0f);

@@ -18,6 +18,7 @@
 #include "plugin/PluginProcessor.h"
 #include "core/Parameters.h"
 #include "ui/Components.h"
+#include "ui/FocusVisible.h"
 #include "ui/CurveEditors.h"
 #include "ui/DesignTokens.h"
 #include "ui/FlowPanel.h"
@@ -1139,9 +1140,11 @@ void testR2DCurveKeyboard() {
         // rendu avec et sans focus
         const auto shot = [&] { return ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f); };
         const auto a = shot();
+        sbd::ui::focusNoteKeyboard();  // O-1k (UI-FOCUS-01) : focus pris au clavier, seul cas où le cadre est peint
         ed->grabKeyboardFocus();
         const bool focused = juce::Component::getCurrentlyFocusedComponent() == ed;
         const auto b = shot();
+        sbd::ui::focusNoteMouse();
         int diff = 0;
         for (int y = 0; y < a.getHeight(); ++y)
           for (int x = 0; x < a.getWidth(); ++x) diff += a.getPixelAt(x, y) != b.getPixelAt(x, y) ? 1 : 0;

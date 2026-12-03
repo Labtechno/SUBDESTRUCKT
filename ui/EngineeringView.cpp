@@ -3,6 +3,7 @@
 // distincte des routes spécialisées), Bank Laboratory, Voice/Tuning, Presets/State, Randomize/Mutate/Evolve, MIDI Learn,
 // Diagnostics, Captures/Assets. Aucune action autonome déclenchée par la navigation.
 #include "BuildInfo.h"
+#include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 #include "Views.h"
 #include "ui/DisplayPrefs.h"
 #include "ui/EngineText.h"
@@ -120,7 +121,7 @@ class KeySlider : public juce::Slider {
   void focusLost(FocusChangeType) override { repaint(); }
   void paint(juce::Graphics& g) override {
     juce::Slider::paint(g);
-    if (hasKeyboardFocus(true)) {
+    if (sbd::ui::focusShown(*this, true)) {
       g.setColour(tok::focus.withAlpha(0.8f));
       g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f), tok::radiusSmall, 1.2f);
     }
@@ -295,7 +296,7 @@ class ModMatrixPage : public juce::Component {
       r.dest = static_cast<ParamId>(dst_.getSelectedId() - 1);
       r.depth = static_cast<float>(depth_.getValue());
       r.rate = rate_.getSelectedId() == 2 ? ModRate::Audio : ModRate::Control;
-      ctx_.proc.modAdd(r);
+      if (modLinkedId(ctx_.proc.currentMod(), r.source, r.dest) == 0) ctx_.proc.modAdd(r);  // O-1k (MO-DUP-01)
       rebuild(true);
     };
     curveEd_.onCommit = [this](int n, const float* x, const float* y) {
@@ -1091,7 +1092,7 @@ class WaveEditor : public juce::Component {
     g.setColour(tok::textDim);
     g.setFont(uiFont(10.0f));
     g.drawText(juce::String::fromUTF8("draw with the mouse  (shape ") + juce::String(static_cast<int>(wave_.getValue())) + ")", a.reduced(8.0f).toNearestInt(), juce::Justification::topLeft);
-    if (hasKeyboardFocus(false)) {  // E-06 : focus visible, point sélectionné, aide clavier
+    if (sbd::ui::focusShown(*this, false)) {  // E-06 : focus visible, point sélectionné, aide clavier
       g.setColour(tok::focus);
       g.drawRoundedRectangle(a.reduced(1.0f), tok::radius, 2.0f);
       const float x = a.getX() + a.getWidth() * (static_cast<float>(sel_) + 0.5f) / static_cast<float>(kPoints);

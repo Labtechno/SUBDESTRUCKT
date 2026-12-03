@@ -481,3 +481,7 @@ wrapper MX-TAB-01
 wrapper MX-EDIT-01
 wrapper MX-SYNC-01
 wrapper MX-NAV-01
+wrapper MO-ALT-02
+wrapper MO-DUP-01
+wrapper UI-FOCUS-01
+wrapper MO-COL-01

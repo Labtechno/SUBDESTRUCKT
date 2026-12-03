@@ -702,3 +702,59 @@ La campagne attendue sur 07bb89c n'a pas eu lieu. Le flux « R2-B2 preuves macOS
 Reprise : un commit porteur du marqueur, puis un lancement manuel du flux sur ce commit (`workflow_dispatch`, le flux lit le message du commit de tête), poussé et lancé seulement CI au repos.
 
 Même commit 07bb89c, flux ARCH-G4 : `build-test-package`, `manual-playwright` et `local-build-script` réussis ; le travail `RealtimeSanitizer (Engine::process)` est annulé au bout de 15 minutes exactement (18 h 45 → 19 h 00 UTC), comme à 17 h 35 ; même motif que les annulations de capacité déjà relevées (machines macOS non attribuées), sans lien avec ce commit qui ne touche que la documentation. Le run suivant (d469940) le rejoue.
+
+## Essai en main du propriétaire (2026-12-03, message de 20 h 59) et O-1k
+
+Constats du propriétaire, dans Reason, sur 49b12a2bda10 :
+
+| Geste | Constat |
+|---|---|
+| Alt + glisser sur un bouton modulé par une enveloppe | fonctionne |
+| Alt + glisser sur un bouton modulé par un LFO | **ne fonctionne pas** : la profondeur ne bouge pas |
+| Un seul UNDO après Alt + glisser | OK |
+| Alt + clic sans modulation : défaut | OK |
+| Maj pris en cours de geste (plus fin, sans saut, retour sans saut) | OK |
+| Glisser l'anneau (ENV et LFO), « Modulation edited », un seul UNDO | OK |
+
+Défauts ajoutés par le propriétaire : le carré blanc de sélection autour d'un bouton cliqué encombre le réglage de modulation ; l'anneau de modulation a le même bleu que l'arc de la valeur.
+
+Diagnostic (Claude, 21 h 04, sans changer le code) : le bouton essayé, Amp Attack, porte trois liaisons (ENGINEERING › MODULATION › TABLE : #2 ENV Amp, #3 LFO1, #4 LFO1). Alt + glisser règle par construction la **première** liaison (O-1i), ici l'enveloppe : les anneaux des LFO ne bougent pas. Au banc, MO-ALT-01 rejoué avec LFO1 seul comme source passe (essai local, non poussé). Le code suit la règle écrite ; c'est la règle qui ne convient pas sur un bouton à plusieurs liaisons. Le doublon LFO1 → Amp Attack montre aussi qu'une même source peut être reliée deux fois au même bouton.
+
+Décisions du propriétaire (réponses cochées, 21 h 04) :
+
+1. Alt + glisser règle la liaison dont l'anneau est **le plus proche du pointeur** au clic.
+2. Glisser (ou choisir au menu) une source **déjà reliée** au même bouton : pas de deuxième liaison, **l'existante est reprise**.
+3. Le carré de sélection n'apparaît **qu'au clavier** (Tab), jamais après un clic souris.
+4. Anneaux de modulation en **magenta**, une seule couleur pour toutes les sources ; captures envoyées au propriétaire avant de figer.
+
+Critères enregistrés avant tout code (21 h 04), jamais abaissés :
+
+- **MO-ALT-02** : sur un bouton à trois liaisons, pour chacune k, un Alt + clic hors de toute tolérance d'anneau mais au plus près (distance radiale) de l'anneau k, puis un glisser vertical, change la profondeur de la liaison k selon la règle de MO-ALT-01 et laisse les deux autres inchangées à 1e-6 ; centre du bouton : anneau intérieur ; un seul Undo rend la matrice d'avant ; aucun geste hôte ; vérifié sur le bouton du produit et les tailles XL et S. MO-ALT-01 reste PASS.
+- **MO-DUP-01** : pour chaque chemin d'ajout (dépôt de la poignée, « Modulate by », page MATRIX « + Add link », Inspector « + LINK », vue TABLE « + LINK »), ajouter une source déjà reliée à la même destination ne crée aucune liaison (nombre inchangé, matrice identique, aucune entrée d'Undo) ; dans « Modulate by » les sources déjà reliées sont cochées ; une source non reliée s'ajoute toujours (contrôle). Le moteur (`source/`, verrouillé) n'est pas touché.
+- **UI-FOCUS-01** : pour chaque contrôle qui dessine un cadre de sélection (bouton rotatif, glissière, champ de valeur, liste), après un clic souris aucun pixel du cadre de sélection (couleur `tok::focus`) n'est peint ; après un passage au clavier (Tab), le cadre est peint ; le focus clavier lui-même (flèches, Entrée) reste disponible après le clic.
+- **MO-COL-01** : tous les anneaux de modulation et leur « +n » sont peints d'une seule couleur magenta ; écart de teinte d'au moins 60° avec l'arc de valeur de chaque domaine (WT, FM, CROSS, MOD, ENGINEERING) et contraste d'au moins 3:1 avec le fond des plaques ; mesuré sur les pixels d'une capture.
+
+Clôture : essai en main du propriétaire dans Reason ; la couleur est figée seulement après son accord sur captures.
+
+### O-1k : réalisation (2026-12-03, de 21 h 05 à 21 h 32)
+
+Précision déclarée de MO-ALT-02 (avant toute mesure) : « au plus près (distance radiale) » est remplacé par « au plus près du **tracé** de l'anneau (course et point) », lecture fidèle de la décision « l'anneau le plus près de la souris » ; elle coïncide avec la distance radiale là où le pointeur fait face à la course de l'anneau. Au centre du bouton, l'anneau intérieur (inchangé).
+
+Ce qui change :
+
+- **Alt + glisser** (et Maj + Alt + clic) hors d'un anneau prend l'anneau dont le tracé est le plus proche du pointeur (`ContinuousControl::nearestRing`), au lieu de la première liaison. Sur un anneau, inchangé.
+- **Doublons** : `modLinkedId` (UI seule, `source/` intact) ; le dépôt d'une source déjà reliée n'ajoute rien et affiche « already linked » (nouveau texte, proposé dans O-NOUVEAUX-TEXTES.csv) ; « Modulate by » coche les sources déjà reliées et n'ajoute rien si l'on en choisit une ; Inspector et TABLE n'ajoutent rien ; page MATRIX « + Add link » sélectionne la liaison existante. Reste possible, non couvert par MO-DUP-01 : changer la source ou la destination d'une liaison existante (menus des cellules) vers un couple déjà relié.
+- **Cadre de sélection** : `ui/FocusVisible.h` ; toutes les commandes peignent le cadre par `focusShown` au lieu de `hasKeyboardFocus` ; un clic souris (écoute globale) le cache, Tab arrivé à l'éditeur ou une navigation dans le tableau de la page MATRIX le montre ; le focus clavier lui-même reste donné au clic. Aussi appliqué à MICRO CHOICE, ActionCell, onglets, moniteurs, éditeurs de courbe et vues réseau, par cohérence.
+- **Couleur** : `tok::modRing` = #F050B8, tous les anneaux et leur « +n ». Capture `o1k-anneaux-magenta.png` (rendu réel agrandi ×3) envoyée au propriétaire ; **figée par le propriétaire** pendant la réalisation (réponse cochée « Oui, figer (Recommandé) »).
+
+Bancs existants adaptés (critères inchangés), déclarés : NX-08 et EC31-KB mesurent le « focus clavier visible » ; le banc donne désormais le focus comme au clavier (`focusNoteKeyboard`) puis rend l'état. MO-RING-01 et MO-POL-01 repéraient les anneaux par la couleur de leur source ; ils les repèrent par `tok::modRing`. Premier passage : NX-08, EC31-KB, MO-RING-01, MO-POL-01 en FAIL pour ces raisons, puis PASS.
+
+Défauts du banc trouvés pendant la mesure, déclarés : MO-DUP-01 comptait aussi les boutons REMOVE des rangées de la TABLE comme boutons d'ajout (11 chemins au lieu de 5, un REMOVE retirait la liaison) ; corrigé en ne prenant que les deux boutons d'ajout par leur texte. MO-ALT-02 visait d'abord des points là où les trois courses se superposent (l'anneau intérieur y est réellement le plus proche) puis des points trop près du centre ; corrigé : liaisons aux courses distinctes (Macro1 +0,2, Macro2 −0,2, LFO1 ±0,45), point juste à l'intérieur de l'anneau intérieur, hors tolérance, face à la course visée (bout de course pour l'anneau 2, seul à cet endroit).
+
+Mesures (suite complète, Linux, `/tmp/k62`) : barrière **PASS**, 293 critères, seul échec connu AUT-02. MO-ALT-02 PASS (12 cas, 0 erreur) ; MO-DUP-01 PASS (5 chemins, 0 ajout, contrôle LFO2 ajouté) ; UI-FOCUS-01 PASS (4 commandes, 0 cadre après clic, 0 absence après Tab, branchement 1) ; MO-COL-01 PASS (683 pixels francs d'anneau, 679 magenta, écart de teinte minimal 66°, contraste 5,06:1, saturation 0,67 contre 0,06) ; MO-ALT-01, MO-POL-01, MO-RING-01, NX-08, EC31-KB PASS. Contrôle clang 0 erreur, aucun avertissement hors obsolescences connues ; INV-01 local PASS ; laboratoire et toutes les cibles construits ; `source/` et `plugin/` inchangés (27974a80, 808edb47).
+
+Limite du banc : l'écoute globale de la souris par le Desktop JUCE n'est pas déclenchée par les événements simulés ; le banc appelle l'objet branché directement. La preuve en vrai est l'essai en main.
+
+À l'essai du propriétaire : Alt + glisser sur Amp Attack (trois liaisons) en visant chaque anneau ; déposer LFO1 une deuxième fois (« already linked », rien d'ajouté) ; clic sur un bouton (pas de carré), puis Tab (carré) ; couleur magenta.
+
+Campagne GC-01 : la reprise prévue pour 07bb89c (lancement manuel) est remplacée par ce commit, qui touche `ui/` (le flux R2-B2 part donc sur le push) et porte le marqueur `[gc01-campagne]` : cinq alternances sur le code d'O-1k, comparées à la référence 0517426a. La question de SD-0 (ENGINES à 75 %) y est lue sur le code courant, qui change le dessin des boutons.

@@ -1,4 +1,5 @@
 #include "Monitors.h"
+#include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
 #include <algorithm>
 #include <cmath>
@@ -604,7 +605,7 @@ sbd::r2::TrackView ModeSelector::view() const {
   v.options = {nomenclatureText("perf.monitor.scope", nomen::kOut, "SCOPE"), nomenclatureText("perf.monitor.spectrum", nomen::kOut, "SPECTRE")};
   v.index = index_;
   v.hover = hover_;
-  v.focus = hasKeyboardFocus(false);
+  v.focus = sbd::ui::focusShown(*this, false);
   // R2-C : aucun libellé tronqué. Segments égaux (R1) s'ils tiennent tous ; sinon segments proportionnels au libellé si
   // la piste est assez large (colonne HUD de 268 px) ; sinon liste R1 (mode affiché et rang ; clic : menu ; flèches
   // inchangées), en COMPACT.

@@ -1130,6 +1130,10 @@ void testR2OMatrixTable();  // O-2a : page MATRIX, tableau (MX-TAB-01)
 void testR2OMatrixEdit();   // O-2b : page MATRIX, réglages (MX-EDIT-01)
 void testR2OMatrixSync();   // O-2c : page MATRIX, synchronisation (MX-SYNC-01)
 void testR2OMatrixNav();    // O-2d : page MATRIX, clic sur une destination (MX-NAV-01)
+void testR2OAltNearest();   // O-1k : Alt + glisser, anneau le plus proche (MO-ALT-02)
+void testR2ONoDuplicate();  // O-1k : source deja reliee reprise (MO-DUP-01)
+void testR2OFocusKeyboardOnly();  // O-1k : cadre de selection au clavier seulement (UI-FOCUS-01)
+void testR2ORingColour();   // O-1k : anneaux magenta (MO-COL-01)
 void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
 
@@ -1303,6 +1307,10 @@ int main(int argc, char** argv) {
   testR2OMatrixEdit();
   testR2OMatrixSync();
   testR2OMatrixNav();
+  testR2OAltNearest();
+  testR2ONoDuplicate();
+  testR2OFocusKeyboardOnly();
+  testR2ORingColour();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

@@ -1,4 +1,5 @@
 #include "Components.h"
+#include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
 #include <cmath>
 #include <cstring>
@@ -581,7 +582,7 @@ void ContinuousControl::paint(juce::Graphics& g) {
     v.valueText = displayValue(id_, shown_);
     v.disabled = !isEnabled();
     v.hover = isMouseOverOrDragging();
-    v.focus = hasKeyboardFocus(false);
+    v.focus = sbd::ui::focusShown(*this, false);
     v.pressed = dragging_ || wheelGesture_;
     sbd::r2::paintPlasma(g, plasma_.tpl, v);
     return;
@@ -609,7 +610,7 @@ void ContinuousControl::paint(juce::Graphics& g) {
         const auto& c = routeCourse_[k];
         sbd::r2::NexusView::Ring ring;
         ring.toNorm = link_.toNorm(modReach(id_, shown_, c.atMax * d));
-        ring.colour = modSourceColour(routeSources_[k]);
+        ring.colour = tok::modRing;  // O-1k (MO-COL-01) : une seule couleur, qui tranche avec les arcs de valeur
         ring.loNorm = link_.toNorm(modReach(id_, shown_, std::min(c.lo * d, c.hi * d)));
         ring.hiNorm = link_.toNorm(modReach(id_, shown_, std::max(c.lo * d, c.hi * d)));
         v.rings.push_back(ring);
@@ -622,7 +623,7 @@ void ContinuousControl::paint(juce::Graphics& g) {
     v.entry = false;  // la saisie numérique est un champ de texte posé sur la fenêtre de valeur
     v.disabled = !isEnabled();
     v.hover = isMouseOverOrDragging();
-    v.focus = hasKeyboardFocus(false);
+    v.focus = sbd::ui::focusShown(*this, false);
     v.pressed = dragging_ || wheelGesture_;
     sbd::r2::paintNexus(g, getLocalBounds(), v);
     // CE-B2-08 : indicateur MIDI Learn conservé (donnée de 0.4.1), corps 8,5 gras des marqueurs R1 (« +n », « INACTIVE »),
@@ -646,8 +647,8 @@ void ContinuousControl::paint(juce::Graphics& g) {
   const auto va = valueArea();
   g.setColour(tok::glass);
   g.fillRoundedRectangle(va, tok::radiusSmall);
-  g.setColour(hasKeyboardFocus(false) ? tok::focus : tok::glassEdge);
-  g.drawRoundedRectangle(va.reduced(0.5f), tok::radiusSmall, hasKeyboardFocus(false) ? 1.4f : 1.0f);
+  g.setColour(sbd::ui::focusShown(*this, false) ? tok::focus : tok::glassEdge);
+  g.drawRoundedRectangle(va.reduced(0.5f), tok::radiusSmall, sbd::ui::focusShown(*this, false) ? 1.4f : 1.0f);
   g.setColour(on ? tok::text : tok::textMute);
   g.setFont(numFont(valueFont(density_)));
   g.drawText(displayValue(id_, shown_), va, juce::Justification::centred, false);
@@ -709,7 +710,7 @@ void ContinuousControl::paintRotary(juce::Graphics& g, juce::Rectangle<float> a)
     g.strokePath(e, juce::PathStrokeType(1.6f));
     g.fillEllipse(c.x + r * std::sin(ea) - 2.6f, c.y - r * std::cos(ea) - 2.6f, 5.2f, 5.2f);
   }
-  if (hasKeyboardFocus(false)) {
+  if (sbd::ui::focusShown(*this, false)) {
     g.setColour(tok::focus);
     g.drawEllipse(c.x - r - 1.5f, c.y - r - 1.5f, 2 * r + 3, 2 * r + 3, 1.0f);
   }
@@ -759,7 +760,7 @@ void ContinuousControl::paintLinear(juce::Graphics& g, juce::Rectangle<float> a)
     if (vert) g.fillRect(rail.getRight() + 2.0f, e - 1.5f, 6.0f, 3.0f);
     else g.fillRect(e - 1.5f, rail.getBottom() + 2.0f, 3.0f, 6.0f);
   }
-  if (hasKeyboardFocus(false)) {
+  if (sbd::ui::focusShown(*this, false)) {
     g.setColour(tok::focus);
     g.drawRoundedRectangle(rail.expanded(2.0f), 3.0f, 1.0f);
   }
@@ -823,6 +824,12 @@ float courseFactor(const ModRoute& r, float s) {
   return c + r.offset;
 }
 }  // namespace
+
+std::uint32_t modLinkedId(const ModMatrixState& m, ModSource src, ParamId dest) {
+  for (const auto& r : m.routes)
+    if (r.source == src && r.dest == dest) return r.id;
+  return 0;
+}
 
 ModCourse modCourse(const ModRoute& r) {
   const float s0 = modSourceBipolar(r.source) ? -1.0f : 0.0f;
@@ -992,6 +999,29 @@ int ContinuousControl::ringAt(juce::Point<float> p) const {
   return best;
 }
 
+int ContinuousControl::nearestRing(juce::Point<float> p) const {
+  // R2-O (O-1k, MO-ALT-02, décision du propriétaire du 2026-12-03) : anneau dont le tracé (course et point) est le plus
+  // proche du pointeur ; au centre du bouton, l'anneau intérieur
+  if (!ctx_.modRings || form_ != Form::Rotary || routeRaw_.empty()) return -1;
+  const auto ka = knobArea();
+  const auto size = nexusSize(density_);
+  int best = -1;
+  float bestD = 1e9f;
+  for (int k = 0; k < std::min(sbd::r2::kNexusRingsShown, static_cast<int>(routeRaw_.size())); ++k) {
+    const auto rg = sbd::r2::nexusRingGeo(ka, size, k);
+    float aLo = 0.0f, aHi = 0.0f, aDot = 0.0f;
+    ringAngles(static_cast<size_t>(k), routeRaw_[static_cast<size_t>(k)], aLo, aHi, aDot);
+    const float lo = std::min(aLo, aDot), hi = std::max(aHi, aDot);
+    const float r = p.getDistanceFrom(rg.centre);
+    const float a = r > 1e-3f ? std::atan2(p.x - rg.centre.x, -(p.y - rg.centre.y)) : 0.5f * (lo + hi);
+    const float ac = juce::jlimit(lo, hi, a);
+    const juce::Point<float> q(rg.centre.x + rg.radius * std::sin(ac), rg.centre.y - rg.radius * std::cos(ac));
+    const float d = r > 1e-3f ? p.getDistanceFrom(q) : rg.radius;
+    if (d < bestD - 1e-4f) bestD = d, best = k;
+  }
+  return best;
+}
+
 void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
   closeWheelGesture();  // PB-01e
   if (ctx_.select) ctx_.select(id_);
@@ -1006,13 +1036,13 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
   const bool modulated = ctx_.modRings && form_ == Form::Rotary && !routeRaw_.empty();
   const bool alt = e.mods.isAltDown() && !e.mods.isCommandDown();
   if (modulated && alt && e.mods.isShiftDown()) {
-    toggleSpan(ring >= 0 ? ring : 0);
+    toggleSpan(ring >= 0 ? ring : std::max(0, nearestRing(e.position)));  // O-1k : même règle que Alt + glisser
     return;
   }
   // R2-O (O-1b) : un anneau pris à la souris règle la profondeur de sa liaison ; aucun geste sur la valeur de base.
   // O-1g (décision du propriétaire) : geste de la matrice, le son suit la souris, une transaction au relâchement.
   if (ring >= 0 || (modulated && alt)) {
-    const int k = ring >= 0 ? ring : 0;
+    const int k = ring >= 0 ? ring : std::max(0, nearestRing(e.position));  // O-1k : l'anneau le plus proche du pointeur
     heldRing_ = k;
     heldStartRaw_ = heldRaw_ = routeRaw_[static_cast<size_t>(k)];
     heldStart_ = e.position;
@@ -1225,7 +1255,8 @@ juce::PopupMenu ContinuousControl::buildMenu() {
   if (ctx_.modRings && paramModulatable(id_)) {  // R2-O (O-1d) : modulation au clic droit
     m.addSeparator();
     juce::PopupMenu by;
-    for (int src = 1; src < kNumModSources; ++src) by.addItem(kMenuModBy + src, modSourceLabel(static_cast<ModSource>(src)));
+    for (int src = 1; src < kNumModSources; ++src)  // O-1k (MO-DUP-01) : sources déjà reliées à ce bouton cochées
+      by.addItem(kMenuModBy + src, modSourceLabel(static_cast<ModSource>(src)), true, modLinkedId(ctx_.mod, static_cast<ModSource>(src), id_) != 0);
     m.addSubMenu("Modulate by", by);
     int k = 0;
     for (const auto& r : ctx_.mod.routes) {
@@ -1263,7 +1294,8 @@ void ContinuousControl::menuChosen(int r) {
     nr.source = static_cast<ModSource>(r - kMenuModBy);
     nr.dest = id_;
     nr.depth = 0.25f;  // décision du propriétaire : 25 % (comme au dépôt)
-    changed = ctx_.proc.modAdd(nr).ok;
+    // O-1k (MO-DUP-01) : source déjà reliée : l'existante est reprise, aucune deuxième liaison
+    if (modLinkedId(ctx_.proc.currentMod(), nr.source, id_) == 0) changed = ctx_.proc.modAdd(nr).ok;
   } else if (r >= kMenuRoute) {
     const int k = (r - kMenuRoute) / 16, a = (r - kMenuRoute) % 16;
     int i = 0;
@@ -1364,7 +1396,7 @@ sbd::r2::TrackView SynapticTrack::r1View() const {
   v.index = juce::jlimit(0, count_ - 1, index_);
   v.hover = v.mode == sbd::r2::TrackMode::Segments ? hover_ : (hover_ >= 0 ? 0 : -1);
   v.disabled = !isEnabled();
-  v.focus = hasKeyboardFocus(false);
+  v.focus = sbd::ui::focusShown(*this, false);
   return v;
 }
 
@@ -1441,8 +1473,8 @@ void SynapticTrack::paint(juce::Graphics& g) {
   const auto b = bodyArea();
   g.setColour(tok::carbon);
   g.fillRoundedRectangle(b, tok::radiusSmall);
-  g.setColour(hasKeyboardFocus(false) ? tok::focus : tok::glassEdge);
-  g.drawRoundedRectangle(b.reduced(0.5f), tok::radiusSmall, hasKeyboardFocus(false) ? 1.4f : 1.0f);
+  g.setColour(sbd::ui::focusShown(*this, false) ? tok::focus : tok::glassEdge);
+  g.drawRoundedRectangle(b.reduced(0.5f), tok::radiusSmall, sbd::ui::focusShown(*this, false) ? 1.4f : 1.0f);
   g.setFont(uiFont(tok::fontLabel, false));
   if (segmented()) {
     const float w = b.getWidth() / static_cast<float>(count_);
@@ -1678,7 +1710,7 @@ void NeuralCell::paintButton(juce::Graphics& g, bool over, bool down) {
     v.disabled = !isEnabled() || state_ == CellState::Disabled;
     v.hover = over;
     v.pressed = down;
-    v.focus = hasKeyboardFocus(false);
+    v.focus = sbd::ui::focusShown(*this, false);
     sbd::r2::paintCell(g, getLocalBounds(), v);
     return;
   }
@@ -1708,7 +1740,7 @@ void NeuralCell::paintButton(juce::Graphics& g, bool over, bool down) {
   g.setColour(lit ? tok::text : tok::textDim);
   g.drawText(st, juce::Rectangle<float>(text.getRight(), text.getY(), sw, text.getHeight()), juce::Justification::centredRight, false);
   drawLabel(g, caption_, text, 2, tok::fontLabel, isEnabled() ? tok::text : tok::textMute, juce::Justification::centredLeft);
-  if (hasKeyboardFocus(false)) {
+  if (sbd::ui::focusShown(*this, false)) {
     g.setColour(tok::focus);
     g.drawRoundedRectangle(r.expanded(1.0f), tok::radiusSmall, 1.0f);
   }
@@ -1775,7 +1807,7 @@ void ActionCell::paintButton(juce::Graphics& g, bool over, bool down) {
     v.disabled = !isEnabled();
     v.hover = over;
     v.pressed = down;
-    v.focus = hasKeyboardFocus(false);
+    v.focus = sbd::ui::focusShown(*this, false);
     sbd::r2::paintCell(g, getLocalBounds(), v);
     return;
   }
@@ -1793,7 +1825,7 @@ void ActionCell::paintButton(juce::Graphics& g, bool over, bool down) {
     g.setColour(c.withAlpha(isEnabled() ? 0.95f : 0.35f));
     g.fillRect(r.getX() + 5.0f, r.getBottom() - 3.0f, 10.0f, 1.6f);  // repère d'action (momentané)
   }
-  if (hasKeyboardFocus(false)) {
+  if (sbd::ui::focusShown(*this, false)) {
     g.setColour(tok::focus);
     g.drawRoundedRectangle(r.expanded(1.0f), tok::radiusSmall, 1.0f);
   }
@@ -1823,7 +1855,7 @@ sbd::r2::TrackView TabStrip::r1View() const {
   v.index = juce::jlimit(0, std::max(0, names_.size() - 1), current_);
   v.hover = hover_;
   v.disabled = !isEnabled();
-  v.focus = hasKeyboardFocus(false);
+  v.focus = sbd::ui::focusShown(*this, false);
   return v;
 }
 bool TabStrip::r1() const {
@@ -1895,7 +1927,7 @@ void TabStrip::paint(juce::Graphics& g) {
     g.setFont(uiFont(tok::fontLabel, true));
     g.drawText(names_[k], r, juce::Justification::centred, false);
   }
-  if (hasKeyboardFocus(false)) {
+  if (sbd::ui::focusShown(*this, false)) {
     g.setColour(tok::focus);
     g.drawRoundedRectangle(tabRect(current_).reduced(0.5f), tok::radiusSmall, 1.0f);
   }
@@ -2053,7 +2085,7 @@ sbd::r2::FieldView ValueField::view() const {
   v.entry = entry_ != nullptr;
   v.disabled = !isEnabled();
   v.hover = hover_;
-  v.focus = hasKeyboardFocus(false);
+  v.focus = sbd::ui::focusShown(*this, false);
   v.pressed = dragging_;
   return v;
 }

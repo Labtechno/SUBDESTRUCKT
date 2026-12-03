@@ -1,4 +1,5 @@
 #include "ui/NeuralViews.h"
+#include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
 #include <algorithm>
 #include <cmath>
@@ -62,7 +63,7 @@ void NeuralView::paint(juce::Graphics& g) {
   const auto t0 = juce::Time::getHighResolutionTicks();
   sbd::r2::paintHudMount(g, getLocalBounds(), mount_);
   net::paintScene(g, scene_);
-  if (hasKeyboardFocus(false)) {
+  if (sbd::ui::focusShown(*this, false)) {
     g.setColour(tok::focus.withAlpha(0.7f));
     g.drawRoundedRectangle(area_.expanded(4.0f), tok::radiusSmall, 1.2f);
   }

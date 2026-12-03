@@ -24,6 +24,9 @@
 #include "ui/Views.h"
 #include "ui/MatrixPage.h"
 #include "ui/MicroChoice.h"
+#include "ui/FocusVisible.h"
+#include "ui/r2/R2Style.h"
+#include "ui/r2/Labels.h"
 #include "ui/NeuralViews.h"
 #include "ui/ModEditors.h"
 #include "ui/Monitors.h"
@@ -429,7 +432,7 @@ void testR2ORings() {
     p->processBlock(buf, midi);
   }
   auto& tel = p->telemetry();
-  const auto macroCol = modSourceColour(ModSource::Macro1);
+  const auto macroCol = tok::modRing;  // O-1k (MO-COL-01, décision du 2026-12-03) : couleur unique des anneaux
   int endN = 0, endBad = 0, fourN = 0, fourBad = 0, plainN = 0, plainBad = 0;
   double worst = 0.0;
   std::string first;
@@ -467,14 +470,14 @@ void testR2ORings() {
       for (int r = 0; r < 3; ++r) {
         const auto rg = sbd::r2::nexusRingGeo(ka, size, r);
         double far = 0.0;
-        drawn += scanCircle(img, rg.centre, rg.radius, modSourceColour(four[r]), 1, far) > 0 ? 1 : 0;
+        drawn += scanCircle(img, rg.centre, rg.radius, tok::modRing, 1, far) > 0 ? 1 : 0;
       }
       const auto r3 = sbd::r2::nexusRingGeo(ka, size, 2);
       double far = 0.0;
-      const int beyond = scanCircle(img, r3.centre, r3.radius + 3.4f, modSourceColour(four[3]), 1, far);
+      const int beyond = scanCircle(img, r3.centre, r3.radius + 3.4f, tok::modRing, 1, far);
       int plus = 0;  // texte « +1 » en haut à droite (couleur de modulation)
       for (int y = 0; y < std::min(18, img.getHeight()); ++y)
-        for (int x = std::max(0, img.getWidth() - 22); x < img.getWidth(); ++x) plus += nearCol(img.getPixelAt(x, y), tok::mod, 60) ? 1 : 0;
+        for (int x = std::max(0, img.getWidth() - 22); x < img.getWidth(); ++x) plus += nearCol(img.getPixelAt(x, y), tok::modRing, 60) ? 1 : 0;
       if (drawn != 3 || beyond != 0 || plus < 3) {
         ++fourBad;
         if (first.empty()) first = "WT Y : anneaux " + std::to_string(drawn) + ", au-dela " + std::to_string(beyond) + ", +n " + std::to_string(plus);
@@ -485,7 +488,7 @@ void testR2ORings() {
       for (int r = 0; r < 3; ++r) {
         const auto rg = sbd::r2::nexusRingGeo(ka, size, r);
         double far = 0.0;
-        for (const auto src : four) hits += scanCircle(img, rg.centre, rg.radius, modSourceColour(src), 1, far);
+        hits += scanCircle(img, rg.centre, rg.radius, tok::modRing, 1, far);  // O-1k : couleur unique
       }
       if (hits != 0) {
         ++plainBad;
@@ -1690,7 +1693,7 @@ void testR2OPolarity() {
         const auto img = k->createComponentSnapshot(k->getLocalBounds(), true, 1.0f);
         const auto size = k->density() == Density::XL ? sbd::r2::NexusSize::XL : (k->density() == Density::Micro ? sbd::r2::NexusSize::Micro : sbd::r2::NexusSize::S);
         const auto rg = sbd::r2::nexusRingGeo(k->knobBox(), size, 0);
-        const auto col = modSourceColour(cs.src);
+        const auto col = tok::modRing;  // O-1k (MO-COL-01)
         double cw = 0.0, ccw = 0.0;
         const int n = scanSweep(img, rg.centre, rg.radius, col, 1, cw) + scanSweep(img, rg.centre, rg.radius, col, -1, ccw);
         const double dotA = static_cast<double>(rg.dot) / rg.radius;
@@ -2774,4 +2777,383 @@ void testR2OMatrixNav() {
              "1440 x 900 et 960 x 640 : destinations d'ENGINES, MODULATION et PROCESS (%d pages trouvees) : %d clics, mauvais onglet %d, commande hors de "
              "la fenetre %d, cadre de reperage absent %d ; destination sans commande visible : %d clics, onglet change ou rangee muette %d%s%s",
              pagesSeen, cases, tabBad, visBad, flashBad, noneN, noneBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ---------------------------------------------------------------------------------------------------------------- O-1k
+// Essai en main du propriétaire du 2026-12-03 (20 h 59) et décisions de 21 h 04 ; critères écrits avant le code dans
+// O-MODULATION/README.md (O-1k).
+namespace {
+// point du tracé de l'anneau k (dans sa course), à l'intérieur du bouton (rayon r) : loin de toute tolérance d'anneau
+juce::Point<float> insidePointOf(ContinuousControl& k, int ring, float frac) {
+  const auto ka = k.knobBox();
+  const auto c = ka.getCentre();
+  // angles de la course : on cherche dans les angles du bouton le point où ringAt rendrait k au rayon de l'anneau
+  float best = 0.0f;
+  int hits = 0;
+  float sum = 0.0f;
+  const float rOut = std::min(ka.getWidth(), ka.getHeight()) * 0.5f + 12.0f;
+  for (int i = 0; i <= 720; ++i) {
+    const float a = -2.4f + 4.8f * static_cast<float>(i) / 720.0f;
+    for (float rr = rOut * 0.6f; rr <= rOut; rr += 0.25f) {
+      const juce::Point<float> p(c.x + rr * std::sin(a), c.y - rr * std::cos(a));
+      if (k.ringAt(p) == ring) {
+        sum += a;
+        ++hits;
+        if (hits == 1) best = a;
+        break;
+      }
+    }
+  }
+  const float a = hits > 0 ? (frac < 0.0f ? best : sum / static_cast<float>(hits)) : 0.0f;
+  // juste à l'intérieur de l'anneau intérieur, hors de sa tolérance (là où l'on vise un anneau sans le toucher)
+  const auto size = k.density() == Density::XL ? sbd::r2::NexusSize::XL : (k.density() == Density::Micro ? sbd::r2::NexusSize::Micro : sbd::r2::NexusSize::S);
+  const auto g0 = sbd::r2::nexusRingGeo(ka, size, 0);
+  const float r = g0.radius - std::max(2.5f, g0.thickness) - 2.0f;
+  return {c.x + r * std::sin(a), c.y - r * std::cos(a)};
+}
+}  // namespace
+
+void testR2OAltNearest() {
+  std::fprintf(stderr, "[R2-O : Alt + glisser, anneau le plus proche (MO-ALT-02)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO-ALT-02", false, "editeur indisponible");
+    return;
+  }
+  o.set(ParamId::WtX, 0.5f);
+  // trois liaisons aux courses disjointes (angles différents) : Macro1 vers le haut, Macro2 vers le bas (profondeur
+  // négative), LFO1 bipolaire étroit autour de la Base ; l'ordre des anneaux est l'ordre de la matrice
+  const struct {
+    ModSource s;
+    float d;
+  } ls[] = {{ModSource::Macro1, 0.2f}, {ModSource::Macro2, -0.2f}, {ModSource::Lfo1, 0.45f}};  // LFO1 : course la plus large, seul au-delà de ±0,2
+  for (const auto& l : ls) {
+    ModRoute r;
+    r.source = l.s;
+    r.dest = ParamId::WtX;
+    r.depth = l.d;
+    o.p->modAdd(r);
+  }
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  std::vector<std::pair<ContinuousControl*, std::string>> knobs;
+  if (auto* k = o.product(ParamId::WtX)) knobs.push_back({k, "produit"});
+  const bool prod = !knobs.empty();
+  knobs.push_back({o.sheet(ParamId::WtX, Density::XL), "XL"});
+  knobs.push_back({o.sheet(ParamId::WtX, Density::S), "S"});
+  auto* hp = o.param(ParamId::WtX);
+  GestO gest;
+  hp->addListener(&gest);
+  const auto depths = [&] {
+    std::vector<float> d;
+    for (const auto& r : o.p->currentMod().routes)
+      if (r.dest == ParamId::WtX) d.push_back(r.depth);
+    return d;
+  };
+  int cases = 0, pickBad = 0, otherBad = 0, depthBad = 0, undoBad = 0, gestBad = 0, ringBad = 0, centreBad = 0;
+  std::string first;
+  const auto fail = [&](const std::string& s) {
+    if (first.empty()) first = s;
+  };
+  for (auto& [k, tag] : knobs) {
+    for (int ring = 0; ring < 3; ++ring) {
+      o.refresh(k);
+      // anneaux 0 et 1 : milieu de leur course (un seul côté de la Base) ; anneau 2 : bout de sa course, où il est seul
+      const auto p = insidePointOf(*k, ring, ring == 2 ? -1.0f : 0.0f);
+      ++cases;
+      if (k->ringAt(p) >= 0) {
+        ++ringBad, fail(tag + " : point de l'anneau " + std::to_string(ring) + " dans la tolerance d'un anneau");
+        continue;
+      }
+      const auto before = o.p->currentMod();
+      const auto d0 = depths();
+      gest.n = 0;
+      k->mouseDown(mouseMods(*k, p, p, false, kAlt));
+      if (k->heldRing() != ring) ++pickBad, fail(tag + " : anneau " + std::to_string(ring) + " vise, " + std::to_string(k->heldRing()) + " pris");
+      k->mouseDrag(mouseMods(*k, p + juce::Point<float>(0.0f, -30.0f), p, true, kAlt));
+      k->mouseUp(mouseMods(*k, p + juce::Point<float>(0.0f, -30.0f), p, true, kAlt));
+      const auto d1 = depths();
+      const float want = juce::jlimit(-1.0f, 1.0f, d0[static_cast<size_t>(ring)] + static_cast<float>(30.0 / tok::dragPixelsFull));
+      if (std::abs(d1[static_cast<size_t>(ring)] - want) > 1e-3f) ++depthBad, fail(tag + " : profondeur de l'anneau " + std::to_string(ring) + " " + std::to_string(d1[static_cast<size_t>(ring)]));
+      for (int j = 0; j < 3; ++j)
+        if (j != ring && std::abs(d1[static_cast<size_t>(j)] - d0[static_cast<size_t>(j)]) > 1e-6f) ++otherBad, fail(tag + " : anneau " + std::to_string(j) + " change");
+      if (gest.n != 0) ++gestBad;
+      o.p->undo();
+      if (!(o.p->currentMod() == before)) ++undoBad, fail(tag + " : un Undo ne rend pas la matrice");
+    }
+    // centre du bouton : anneau intérieur
+    o.refresh(k);
+    const auto c = k->knobBox().getCentre();
+    ++cases;
+    const auto before = o.p->currentMod();
+    k->mouseDown(mouseMods(*k, c, c, false, kAlt));
+    if (k->heldRing() != 0) ++centreBad, fail(tag + " : centre, anneau " + std::to_string(k->heldRing()));
+    k->mouseUp(mouseMods(*k, c, c, false, kAlt));
+    if (!(o.p->currentMod() == before)) ++centreBad, fail(tag + " : Alt + clic au centre a change la matrice");
+  }
+  hp->removeListener(&gest);
+  const bool ok = prod && cases == 12 && pickBad == 0 && otherBad == 0 && depthBad == 0 && undoBad == 0 && gestBad == 0 && ringBad == 0 && centreBad == 0;
+  TK_CHECK(ok);
+  tk::result("MO-ALT-02", ok,
+             "WT X a trois liaisons (Macro1, Macro2, LFO1), bouton du produit %d, XL et S : %d cas ; Alt + clic dans le bouton face a la course de "
+             "l'anneau k : point dans une tolerance d'anneau %d, mauvais anneau pris %d, profondeur de k fausse %d, autre liaison changee %d, un Undo "
+             "insuffisant %d, gestes hote %d ; centre : anneau interieur manque ou matrice changee %d%s%s",
+             prod ? 1 : 0, cases, ringBad, pickBad, depthBad, otherBad, undoBad, gestBad, centreBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+void testR2ONoDuplicate() {
+  std::fprintf(stderr, "[R2-O : source deja reliee, l'existante est reprise (MO-DUP-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO-DUP-01", false, "editeur indisponible");
+    return;
+  }
+  o.m->context().matrixPage = true;
+  o.m->setInspectorOpen(true);
+  o.m->inspector().show(ParamId::WtX);
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  ModRoute r0;
+  r0.source = ModSource::Lfo1;
+  r0.dest = ParamId::WtX;
+  r0.depth = 0.25f;
+  const std::uint32_t id0 = o.p->modAdd(r0).id;
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  int paths = 0, dupBad = 0, tickBad = 0, ctrlBad = 0;
+  std::string first;
+  const auto fail = [&](const std::string& s) {
+    if (first.empty()) first = s;
+  };
+  // un Redo en attente : toute nouvelle transaction l'effacerait (aucune entrée d'Undo = Redo encore possible)
+  const auto armRedo = [&] {
+    ModRoute x;
+    x.source = ModSource::Macro4;
+    x.dest = ParamId::WtLevel;
+    x.depth = 0.1f;
+    o.p->modAdd(x);
+    o.p->undo();
+  };
+  const auto attempt = [&](const std::string& name, const std::function<void()>& act) {
+    ++paths;
+    armRedo();
+    const auto before = o.p->currentMod();
+    act();
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    if (!(o.p->currentMod() == before) || !o.p->canRedo()) ++dupBad, fail(name + " : liaison ajoutee ou transaction");
+  };
+  // (1) dépôt de la poignée LFO1 sur WT X (page ENGINES)
+  auto* knob = o.product(ParamId::WtX);
+  if (knob == nullptr) {
+    tk::result("MO-DUP-01", false, "bouton WT X absent");
+    return;
+  }
+  const auto pos = o.m->getLocalArea(knob, knob->getLocalBounds()).getCentre();
+  attempt("depot", [&] { o.m->itemDropped(juce::DragAndDropTarget::SourceDetails(modDragDescription(ModSource::Lfo1), nullptr, pos)); });
+  // (2) « Modulate by » : LFO1 coché, et le choisir n'ajoute rien
+  knob->tick();
+  int lfo1Id = 0, lfo2Id = 0;
+  bool lfo1Ticked = false, lfo2Ticked = true;
+  std::function<void(const juce::PopupMenu&, bool)> find = [&](const juce::PopupMenu& mm, bool inBy) {
+    for (juce::PopupMenu::MenuItemIterator it(mm); it.next();) {
+      const auto& item = it.getItem();
+      if (inBy && item.text == "LFO1") lfo1Id = item.itemID, lfo1Ticked = item.isTicked;
+      if (inBy && item.text == "LFO2") lfo2Id = item.itemID, lfo2Ticked = item.isTicked;
+      if (item.subMenu != nullptr) find(*item.subMenu, item.text == "Modulate by");
+    }
+  };
+  find(knob->buildMenu(), false);
+  if (!lfo1Ticked || lfo2Ticked) ++tickBad, fail("Modulate by : LFO1 coche " + std::string(lfo1Ticked ? "oui" : "non") + ", LFO2 coche " + (lfo2Ticked ? "oui" : "non"));
+  if (lfo1Id > 0) attempt("Modulate by", [&] { knob->menuChosen(lfo1Id); });
+  else ++dupBad, fail("Modulate by : LFO1 absent");
+  // (3) Inspector et (4) vue TABLE de l'ENGINEERING : boutons d'ajout dont la liste de sources est sur LFO1 et la
+  // destination sur WT X (réglages par défaut des deux panneaux)
+  o.m->showSpace(2);
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  std::vector<ActionCell*> adds;
+  std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+    if (auto* b = dynamic_cast<ActionCell*>(&c); b != nullptr && c.getParentComponent() != nullptr) {
+      bool lfo = false;
+      for (auto* sib : c.getParentComponent()->getChildren())
+        if (auto* cb = dynamic_cast<juce::ComboBox*>(sib); cb != nullptr && cb->getSelectedId() == static_cast<int>(ModSource::Lfo1) && cb->getText() == "LFO1") lfo = true;
+      // boutons d'ajout seulement (les rangées de la TABLE ont aussi une liste de sources et des boutons REMOVE)
+      const auto t = b->getButtonText();
+      const bool isAdd = t == nomenclatureText("inspector.add", nomen::kOut, "+ Modulation") || t == nomenclatureText("eng.mod.add", nomen::kOut, "Ajouter");
+      if (lfo && isAdd && b->onClick) adds.push_back(b);
+    }
+    for (auto* ch : c.getChildren()) walk(*ch);
+  };
+  walk(*o.m);
+  if (adds.size() != 2) ++dupBad, fail("boutons d'ajout de l'Inspector et de la TABLE : " + std::to_string(adds.size()) + " trouves");
+  for (auto* b : adds) attempt("bouton " + b->getButtonText().toStdString(), [&] { b->onClick(); });
+  // (5) page MATRIX, « + Add link » : LFO1 puis WT X ; l'existante est sélectionnée
+  o.m->showSpace(1);
+  o.m->showSubTab(1, 4);
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  auto* page = matrixPageOf(*o.m);
+  const auto itemOf = [&](const juce::PopupMenu& mm, const juce::String& text) {
+    int id = 0;
+    std::function<void(const juce::PopupMenu&)> f = [&](const juce::PopupMenu& m2) {
+      for (juce::PopupMenu::MenuItemIterator it(m2); it.next();) {
+        if (id == 0 && it.getItem().text == text) id = it.getItem().itemID;
+        if (it.getItem().subMenu != nullptr) f(*it.getItem().subMenu);
+      }
+    };
+    f(mm);
+    return id;
+  };
+  if (page == nullptr) {
+    ++dupBad, fail("page MATRIX absente");
+  } else {
+    attempt("MATRIX + Add link", [&] {
+      const int row = page->rowCount();
+      if (const int s = itemOf(page->cellMenu(row, 1), "LFO1"); s > 0) page->cellMenuChosen(row, 1, s);
+      if (const int d = itemOf(page->cellMenu(row, 3), paramSpec(ParamId::WtX).name); d > 0) page->cellMenuChosen(row, 3, d);
+    });
+    if (page->selectedLink() != id0) ++dupBad, fail("MATRIX : l'existante n'est pas selectionnee");
+  }
+  // contrôle : une source non reliée s'ajoute toujours (dépôt de LFO2)
+  o.m->showSpace(1);
+  o.m->showSubTab(1, 0);
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  if (auto* k2 = o.product(ParamId::WtX)) {
+    const auto pos2 = o.m->getLocalArea(k2, k2->getLocalBounds()).getCentre();
+    const auto n0 = o.p->currentMod().routes.size();
+    o.m->itemDropped(juce::DragAndDropTarget::SourceDetails(modDragDescription(ModSource::Lfo2), nullptr, pos2));
+    if (o.p->currentMod().routes.size() != n0 + 1) ++ctrlBad, fail("controle : LFO2 non ajoute");
+  } else {
+    ++ctrlBad, fail("controle : bouton WT X absent");
+  }
+  const bool ok = paths == 5 && dupBad == 0 && tickBad == 0 && ctrlBad == 0;
+  TK_CHECK(ok);
+  tk::result("MO-DUP-01", ok,
+             "LFO1 deja relie a WT X : %d chemins d'ajout (depot, Modulate by, Inspector, TABLE, MATRIX + Add link), liaison ajoutee ou transaction %d ; "
+             "Modulate by sans LFO1 coche ou avec LFO2 coche %d ; controle (LFO2 non relie s'ajoute) %d%s%s",
+             paths, dupBad, tickBad, ctrlBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+void testR2OFocusKeyboardOnly() {
+  std::fprintf(stderr, "[R2-O : cadre de selection au clavier seulement (UI-FOCUS-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("UI-FOCUS-01", false, "editeur indisponible");
+    return;
+  }
+  auto& ctx = o.m->context();
+  std::vector<std::pair<std::unique_ptr<juce::Component>, std::string>> cs;
+  cs.push_back({std::make_unique<ContinuousControl>(ctx, ParamId::WtX, Form::Rotary, Density::S), "bouton rotatif"});
+  cs.push_back({std::make_unique<ContinuousControl>(ctx, ParamId::WtLevel, Form::LinearV, Density::S), "glissiere"});
+  cs.push_back({std::make_unique<ValueField>(ctx, ParamId::WtY, "Y", sbd::r2::Domain::Wt), "champ de valeur"});
+  cs.push_back({std::make_unique<SynapticTrack>(ctx, ParamId::Lfo1Shape), "liste"});
+  int n = 0, clickBad = 0, kbBad = 0, focusLost = 0, wired = 0;
+  std::string first;
+  const auto fail = [&](const std::string& s) {
+    if (first.empty()) first = s;
+  };
+  const auto snap = [](juce::Component& c) { return c.createComponentSnapshot(c.getLocalBounds(), true, 1.0f); };
+  const auto same = [](const juce::Image& a, const juce::Image& b) {
+    if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) return false;
+    for (int y = 0; y < a.getHeight(); ++y)
+      for (int x = 0; x < a.getWidth(); ++x)
+        if (a.getPixelAt(x, y) != b.getPixelAt(x, y)) return false;
+    return true;
+  };
+  for (auto& [c, tag] : cs) {
+    o.host.addAndMakeVisible(*c);
+    c->setBounds(10, 10, tok::nexusS.w + 60, tok::nexusS.h);
+    c->toFront(false);
+    ++n;
+    sbd::ui::focusNoteMouse();
+    o.host.grabKeyboardFocus();
+    const auto plain = snap(*c);
+    // clic souris : JUCE donne le focus au clic puis appelle l'écoute globale (focusNoteMouse)
+    c->grabKeyboardFocus();
+    sbd::ui::focusNoteMouse();
+    if (!c->hasKeyboardFocus(false)) ++focusLost, fail(tag + " : pas de focus clavier apres le clic");
+    if (!same(plain, snap(*c))) ++clickBad, fail(tag + " : cadre peint apres un clic souris");
+    // Tab
+    sbd::ui::focusNoteKeyboard();
+    if (same(plain, snap(*c))) ++kbBad, fail(tag + " : aucun cadre apres Tab");
+    sbd::ui::focusNoteMouse();
+    c->setVisible(false);
+  }
+  // branchement : l'objet posé sur l'éditeur cache le cadre à un clic et le montre à Tab, sans consommer la touche
+  {
+    sbd::ui::FocusVisibility fv(*o.m);
+    sbd::ui::focusNoteMouse();
+    const bool consumed = fv.keyPressed(juce::KeyPress(juce::KeyPress::tabKey), o.m);
+    const bool shownAfterTab = sbd::ui::focusvis::shown();
+    fv.mouseDown(mouseMods(*o.m, {5.0f, 5.0f}, {5.0f, 5.0f}, false, 0));
+    const bool hiddenAfterClick = !sbd::ui::focusvis::shown();
+    wired = !consumed && shownAfterTab && hiddenAfterClick ? 1 : 0;
+    if (!wired) fail("branchement : Tab consommee " + std::string(consumed ? "oui" : "non") + ", montre " + (shownAfterTab ? "oui" : "non") + ", cache au clic " + (hiddenAfterClick ? "oui" : "non"));
+  }
+  const bool ok = n == 4 && clickBad == 0 && kbBad == 0 && focusLost == 0 && wired == 1;
+  TK_CHECK(ok);
+  tk::result("UI-FOCUS-01", ok,
+             "%d commandes (bouton rotatif, glissiere, champ de valeur, liste) : cadre peint apres un clic souris %d, aucun cadre apres Tab %d, focus clavier "
+             "perdu au clic %d ; branchement sur l'editeur (clic cache, Tab montre sans etre consommee) %d%s%s",
+             n, clickBad, kbBad, focusLost, wired, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+void testR2ORingColour() {
+  std::fprintf(stderr, "[R2-O : anneaux magenta (MO-COL-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO-COL-01", false, "editeur indisponible");
+    return;
+  }
+  // quatre liaisons de familles différentes sur WT X (trois anneaux et « +1 »)
+  const ModSource srcs[] = {ModSource::EnvAmp, ModSource::Lfo1, ModSource::Macro1, ModSource::Velocity};
+  for (auto s : srcs) {
+    ModRoute r;
+    r.source = s;
+    r.dest = ParamId::WtX;
+    r.depth = 0.3f;
+    o.p->modAdd(r);
+  }
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  auto* k = o.sheet(ParamId::WtX, Density::XL);
+  o.refresh(k);
+  const auto img = k->createComponentSnapshot(k->getLocalBounds(), true, 1.0f);
+  const auto ringCol = tok::modRing;
+  // pixels des anneaux : sur le rayon de chaque anneau, dans la course
+  int ringPx = 0, magentaPx = 0, otherSrcPx = 0;
+  const auto ka = k->knobBox();
+  for (int y = 0; y < img.getHeight(); ++y)
+    for (int x = 0; x < img.getWidth(); ++x) {
+      const juce::Point<float> p(static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f);
+      if (k->ringAt(p) < 0 || ka.reduced(2.0f).contains(p) && p.getDistanceFrom(ka.getCentre()) < ka.getWidth() * 0.3f) continue;
+      const auto px = img.getPixelAt(x, y);
+      if (px.getSaturation() < 0.25f || px.getBrightness() < 0.25f) continue;  // fond et bords d'anticrénelage
+      ++ringPx;
+      if (std::abs(px.getHue() - ringCol.getHue()) < 0.03f || std::abs(px.getHue() - ringCol.getHue()) > 0.97f) ++magentaPx;
+      for (auto s : srcs)
+        if (std::abs(px.getHue() - modSourceColour(s).getHue()) < 0.02f && modSourceColour(s).getSaturation() > 0.2f) ++otherSrcPx;
+    }
+  // écarts de teinte avec les arcs de valeur des domaines chromatiques, contraste avec la plaque
+  const auto hueDeg = [](juce::Colour c) { return c.getHue() * 360.0f; };
+  const auto dist = [](float a, float b) {
+    const float d = std::abs(a - b);
+    return std::min(d, 360.0f - d);
+  };
+  float minHue = 360.0f;
+  for (auto d : {sbd::r2::Domain::Wt, sbd::r2::Domain::Fm, sbd::r2::Domain::Cross, sbd::r2::Domain::Mod})
+    minHue = std::min(minHue, dist(hueDeg(ringCol), hueDeg(sbd::r2::domainColour(d))));
+  const auto lum = [](juce::Colour c) {
+    const auto ch = [](float v) { return v <= 0.03928f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
+    return 0.2126f * ch(c.getFloatRed()) + 0.7152f * ch(c.getFloatGreen()) + 0.0722f * ch(c.getFloatBlue());
+  };
+  const float contrast = (lum(ringCol) + 0.05f) / (lum(tok::panel) + 0.05f);
+  const float neutralSat = sbd::r2::domainColour(sbd::r2::Domain::Neutral).getSaturation();
+  const bool pixOk = ringPx > 40 && magentaPx * 100 >= ringPx * 95;
+  const bool ok = pixOk && minHue >= 60.0f && contrast >= 3.0f && ringCol.getSaturation() > neutralSat + 0.4f;
+  TK_CHECK(ok);
+  tk::result("MO-COL-01", ok,
+             "bouton XL, quatre liaisons (enveloppe, LFO, macro, MIDI) : %d pixels francs d'anneau, dont magenta %d (seuil 95 %%) ; couleur %s : ecart de "
+             "teinte minimal avec les arcs WT, FM, CROSS, MOD %.0f deg (seuil 60), contraste sur la plaque %.2f:1 (seuil 3), saturation %.2f contre %.2f "
+             "pour le domaine neutre (achromatique)",
+             ringPx, magentaPx, ringCol.toDisplayString(false).toRawUTF8(), static_cast<double>(minHue), static_cast<double>(contrast),
+             static_cast<double>(ringCol.getSaturation()), static_cast<double>(neutralSat));
+  (void)otherSrcPx;
 }

@@ -133,7 +133,7 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
       }
       if (static_cast<int>(v.rings.size()) > kNexusRingsShown) {  // « +n » en haut à droite, comme sur la maquette
         g.setFont(labelFont(G.labelPx < 10.5f ? G.labelPx : 9.5f, true));
-        g.setColour(t::mod);
+        g.setColour(t::modRing);  // O-1k (MO-COL-01)
         g.drawText("+" + juce::String(static_cast<int>(v.rings.size()) - kNexusRingsShown), all.withTrimmedLeft(all.getWidth() - 21.0f).withHeight(14.0f).translated(-1.0f, 2.0f),
                    juce::Justification::centredRight, false);
       }

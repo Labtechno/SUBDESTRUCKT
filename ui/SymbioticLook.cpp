@@ -1,4 +1,5 @@
 #include "SymbioticLook.h"
+#include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
 #include "ui/r2/R2Style.h"
 
@@ -68,7 +69,7 @@ void SymbioticLook::drawButtonBackground(juce::Graphics& g, juce::Button& b, con
   } else {  // action : touche en titane usiné, course physique à l'appui (NEURAL CELL, LAB-A02)
     d::titaniumKey(g, r, t2::titaniumFace, true, down, over);
   }
-  if (b.hasKeyboardFocus(false)) d::focusRing(g, r.expanded(2.0f), tok::radiusSmall + 2.0f);
+  if (sbd::ui::focusShown(b, false)) d::focusRing(g, r.expanded(2.0f), tok::radiusSmall + 2.0f);
 }
 
 void SymbioticLook::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool, bool down) {
@@ -90,7 +91,7 @@ void SymbioticLook::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, b
   g.setColour(b.isEnabled() ? tok::text : tok::textMute);
   g.setFont(uiFont(tok::fontLabel));
   g.drawFittedText(b.getButtonText(), r.withTrimmedLeft(6.0f).toNearestInt(), juce::Justification::centredLeft, 2, 1.0f);
-  if (b.hasKeyboardFocus(false)) d::focusRing(g, b.getLocalBounds().toFloat().reduced(0.5f), tok::radiusSmall);
+  if (sbd::ui::focusShown(b, false)) d::focusRing(g, b.getLocalBounds().toFloat().reduced(0.5f), tok::radiusSmall);
 }
 
 void SymbioticLook::drawComboBox(juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& c) {
@@ -110,7 +111,7 @@ void SymbioticLook::drawComboBox(juce::Graphics& g, int w, int h, bool, int, int
   g.setColour(enabled ? tok::textDim : tok::textMute);
   g.fillPath(tri);
   if (!enabled) d::hatch(g, r.reduced(2.0f), tok::panelEdge.withAlpha(0.5f), 6.0f);
-  if (c.hasKeyboardFocus(true)) d::focusRing(g, r.expanded(1.5f), tok::radiusSmall + 1.5f);
+  if (sbd::ui::focusShown(c, true)) d::focusRing(g, r.expanded(1.5f), tok::radiusSmall + 1.5f);
 }
 
 void SymbioticLook::positionComboBoxText(juce::ComboBox& c, juce::Label& l) {
@@ -141,7 +142,7 @@ void SymbioticLook::fillTextEditorBackground(juce::Graphics& g, int w, int h, ju
 }
 
 void SymbioticLook::drawTextEditorOutline(juce::Graphics& g, int w, int h, juce::TextEditor& e) {
-  const bool focus = e.hasKeyboardFocus(true);
+  const bool focus = sbd::ui::focusShown(e, true);
   g.setColour(focus ? tok::focus : tok::glassEdge);
   g.drawRoundedRectangle(0.5f, 0.5f, static_cast<float>(w) - 1.0f, static_cast<float>(h) - 1.0f, 2.5f, focus ? 1.5f : 0.8f);
 }
@@ -172,7 +173,7 @@ void SymbioticLook::drawLinearSlider(juce::Graphics& g, int x, int y, int w, int
   g.setColour(s.isEnabled() ? tok::text : tok::textMute);
   if (vert) g.drawLine(cur.getX() + 2.0f, c.y, cur.getRight() - 2.0f, c.y, 1.4f);
   else g.drawLine(c.x, cur.getY() + 2.0f, c.x, cur.getBottom() - 2.0f, 1.4f);
-  if (s.hasKeyboardFocus(false)) d::focusRing(g, cur.expanded(2.0f), 3.0f);
+  if (sbd::ui::focusShown(s, false)) d::focusRing(g, cur.expanded(2.0f), 3.0f);
 }
 
 juce::TextLayout SymbioticLook::tooltipLayout(const juce::String& t) {
