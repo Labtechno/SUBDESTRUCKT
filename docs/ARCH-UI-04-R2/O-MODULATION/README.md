@@ -617,3 +617,17 @@ INV-01 0 manquant ; laboratoire et toutes les cibles construits ; `source/` et `
 CI du commit `2b7fd4a0` (O-2a) : preuves R2-B2 réussies (compilation et suite du wrapper sur Mac) ; job principal et
 Component Lab **non exécutés**, aucune machine macOS attribuée (« The job was not acquired by Runner of type hosted
 even after multiple attempts », comme le commit de documents `0f369213`) ; le run suivant les couvre.
+
+## O-2d : clic sur une destination
+
+### Précisions de MX-NAV-01, écrites le 2026-12-03 à 18 h 35, avant tout code (le critère, enregistré à 17 h 46, ne change pas)
+
+- Un clic sur le **nom** de la destination (le « ▾ » ouvre la liste, O-2b) ouvre la page du SOUND DESIGN où sa commande
+  est montrée, fait défiler la vue jusqu'à elle en petite fenêtre, et la signale par un cadre de la couleur de
+  modulation qui s'efface en 1,5 s (signal de repérage).
+- Une commande cachée (module d'un autre type, par exemple) ne compte pas : nom et clic suivent les commandes visibles.
+- Destination sans commande visible dans les pages : rien ne bouge, et la rangée le dit pendant 3 s à la place du nom
+  (« not shown on a page », texte à valider en O-2e).
+- Mesure : destinations d'ENGINES, de MODULATION et de PROCESS, en grande fenêtre (1440 × 900) et en petite (960 × 640,
+  pages en pile) : onglet ouvert = page de la commande, commande visible dans la fenêtre, cadre visible autour d'elle ;
+  destination sans commande : onglet MATRIX gardé, rangée qui le dit.
