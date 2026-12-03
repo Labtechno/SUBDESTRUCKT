@@ -1030,6 +1030,7 @@ void ContinuousControl::stepNorm(double delta) {
 
 bool ContinuousControl::keyPressed(const juce::KeyPress& k) {
   closeWheelGesture();  // PB-01e
+  if (k.getKeyCode() == juce::KeyPress::F10Key && k.getModifiers().isShiftDown()) return showMenu(), true;  // R2-O (O-1d) : menu au clavier
   const double f = k.getModifiers().isShiftDown() ? tok::fineFactor : 1.0;
   const int code = k.getKeyCode();
   if (code == juce::KeyPress::upKey || code == juce::KeyPress::rightKey) return stepNorm(tok::keyStep * f), true;
@@ -1082,7 +1083,16 @@ void ContinuousControl::beginNumericEntry() {
   ed->onFocusLost = [finish] { finish(true); };
 }
 
-void ContinuousControl::showMenu() {
+namespace {
+// R2-O (O-1d) : identifiants du menu de modulation
+constexpr int kMenuModBy = 100;          // + source
+constexpr int kMenuRoute = 1000;         // + 16 x liaison + action
+constexpr int kRouteDepth0 = 0;          // + préréglage de profondeur (0 à 5)
+constexpr int kRouteInvert = 8, kRouteRemove = 9;
+constexpr float kDepthPresets[6] = {-1.0f, -0.5f, -0.25f, 0.25f, 0.5f, 1.0f};
+}  // namespace
+
+juce::PopupMenu ContinuousControl::buildMenu() {
   const auto& s = paramSpec(id_);
   juce::PopupMenu m;
   m.addSectionHeader(juce::String(s.name) + "  (" + s.stableId + ")");
@@ -1090,17 +1100,78 @@ void ContinuousControl::showMenu() {
   m.addItem(2, juce::String::fromUTF8("Reset (default ") + displayValue(id_, s.defaultValue) + ")");
   if (MidiLearnMap::learnableParam(idx(id_))) m.addItem(3, "MIDI Learn");
   m.addItem(4, "Inspect / modulate");
-  juce::Component::SafePointer<ContinuousControl> safe(this);
-  m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [safe](int r) {
-    if (safe == nullptr) return;
-    if (r == 1) safe->beginNumericEntry();
-    if (r == 2) safe->resetToDefault();
-    if (r == 3 && safe->ctx_.requestLearn) safe->ctx_.requestLearn(safe->id_);
-    // R2-I (INC-01) : demande explicite, l'Inspector (fermé par défaut) s'ouvre sur le paramètre
-    if (r == 4) {
-      if (safe->ctx_.reveal) safe->ctx_.reveal(safe->id_);
-      else if (safe->ctx_.select) safe->ctx_.select(safe->id_);
+  if (ctx_.modRings && paramModulatable(id_)) {  // R2-O (O-1d) : modulation au clic droit
+    m.addSeparator();
+    juce::PopupMenu by;
+    for (int src = 1; src < kNumModSources; ++src) by.addItem(kMenuModBy + src, modSourceLabel(static_cast<ModSource>(src)));
+    m.addSubMenu("Modulate by", by);
+    int k = 0;
+    for (const auto& r : ctx_.mod.routes) {
+      if (r.dest != id_) continue;
+      juce::PopupMenu one;
+      for (int d = 0; d < 6; ++d)
+        one.addItem(kMenuRoute + 16 * k + kRouteDepth0 + d, "Depth " + juce::String(juce::roundToInt(kDepthPresets[d] * 100.0f)) + " %", true,
+                    std::abs(r.depth - kDepthPresets[d]) < 1e-4f);
+      one.addSeparator();
+      one.addItem(kMenuRoute + 16 * k + kRouteInvert, "Invert", true, r.invert);
+      one.addItem(kMenuRoute + 16 * k + kRouteRemove, "Remove");
+      const int pct = juce::roundToInt(r.depth * 100.0f);
+      m.addSubMenu(juce::String(modSourceLabel(r.source)) + "  " + (pct > 0 ? "+" : "") + juce::String(pct) + " %" + (r.invert ? "  (inverted)" : ""), one);
+      ++k;
     }
+  }
+  return m;
+}
+
+void ContinuousControl::menuChosen(int r) {
+  if (r == 1) beginNumericEntry();
+  if (r == 2) resetToDefault();
+  if (r == 3 && ctx_.requestLearn) ctx_.requestLearn(id_);
+  // R2-I (INC-01) : demande explicite, l'Inspector (fermé par défaut) s'ouvre sur le paramètre
+  if (r == 4) {
+    if (ctx_.reveal) ctx_.reveal(id_);
+    else if (ctx_.select) ctx_.select(id_);
+  }
+  // R2-O (O-1d) : chaque choix de modulation = une transaction de la matrice
+  bool changed = false;
+  if (r > kMenuModBy && r < kMenuModBy + kNumModSources) {
+    ModRoute nr;
+    nr.source = static_cast<ModSource>(r - kMenuModBy);
+    nr.dest = id_;
+    nr.depth = 0.25f;  // décision du propriétaire : 25 % (comme au dépôt)
+    changed = ctx_.proc.modAdd(nr).ok;
+  } else if (r >= kMenuRoute) {
+    const int k = (r - kMenuRoute) / 16, a = (r - kMenuRoute) % 16;
+    int i = 0;
+    for (auto rt : ctx_.mod.routes) {
+      if (rt.dest != id_) continue;
+      if (i++ != k) continue;
+      if (a >= kRouteDepth0 && a < kRouteDepth0 + 6) {
+        rt.depth = kDepthPresets[a - kRouteDepth0];
+        changed = ctx_.proc.modUpdate(rt).ok;
+      } else if (a == kRouteInvert) {
+        rt.invert = !rt.invert;
+        changed = ctx_.proc.modUpdate(rt).ok;
+      } else if (a == kRouteRemove) {
+        changed = ctx_.proc.modRemove(rt.id).ok;
+      }
+      break;
+    }
+  }
+  if (changed) {  // copie de l'éditeur relue tout de suite (même règle qu'O-1b)
+    ctx_.mod = ctx_.proc.currentMod();
+    ++ctx_.modRevision;
+    routeRevision_ = ctx_.modRevision;
+    refreshRouteDepths();
+    repaint();
+  }
+}
+
+void ContinuousControl::showMenu() {
+  ++menuOpens_;
+  juce::Component::SafePointer<ContinuousControl> safe(this);
+  buildMenu().showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [safe](int r) {
+    if (safe != nullptr) safe->menuChosen(r);
   });
 }
 

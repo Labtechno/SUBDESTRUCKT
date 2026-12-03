@@ -6,7 +6,7 @@ puis « +n »), profondeur de 25 % au dépôt, profondeur réglée en tirant l'a
 Micro. Critères MO-DND-01, MO-RING-01, MO-RING-02, MO-MENU-01, MO-LIM-01 et MO-COST-01 enregistrés à cette date.
 Maquette validée : [r2o-maquette-anneaux.png](r2o-maquette-anneaux.png), variante A.
 
-**Statut : O-1a, O-1b et O-1c faits (MO-RING-01, MO-RING-02 et MO-DND-01 PASS sous Linux) ; O-1d à O-1f à faire. Rien n'est en service (interrupteur éteint).**
+**Statut : O-1a à O-1d faits (MO-RING-01, MO-RING-02, MO-DND-01 et MO-MENU-01 PASS sous Linux) ; O-1e et O-1f à faire. Rien n'est en service (interrupteur éteint).**
 
 ## Plan de réalisation (écrit le 2026-12-03 à 14 h 30, avant tout code)
 
@@ -150,6 +150,37 @@ service dans chaque emplacement pour la mesure).
 sur des réglages de paramètre (commandes du registre de l'éditeur). Critère inchangé.
 
 Captures : [o1c/](o1c/) (poignées de MODULATION, Y2 de PROCESS, glisser de LFO1 sur ENGINES avec la surbrillance).
+
+## O-1d : clic droit
+
+### Mesure de MO-MENU-01, enregistrée le 2026-12-03 à 15 h 24, avant tout code et toute mesure
+
+Interrupteur allumé ; bouton du produit (ENGINES, Micro) et boutons autonomes XL et S d'un paramètre modulable.
+
+- (a) **Sources** : le menu d'un bouton modulable contient « Modulate by » avec toutes les sources (33), chacune sous son
+  libellé d'interface (`modSourceLabel`, celui de l'Inspector) ; aucun nom interne (`modSourceName` : « lfo1 »,
+  « env.amp »…) n'apparaît dans le menu.
+- (b) **Transactions** : choisir une source ajoute exactement une liaison (25 %) ; pour une liaison du bouton, choisir une
+  profondeur, l'inversion puis la suppression donnent chacune exactement une transaction (un Undo rend la matrice
+  d'avant ce choix) et l'effet attendu (profondeur, inversion basculée, liaison retirée).
+- (c) **Clavier** : Maj + F10 sur le bouton qui a le focus ouvre le même menu.
+- (d) Un bouton non modulable n'a pas « Modulate by ».
+
+### Réalisation et mesure (2026-12-03, de 15 h 24 à 15 h 29)
+
+- Menu d'un bouton modulable (interrupteur allumé) : sous-menu « Modulate by » (les 33 sources, libellés de
+  l'Inspector), puis un sous-menu par liaison du bouton (« LFO2  +25 % ») avec six profondeurs (−100 %, −50 %, −25 %,
+  +25 %, +50 %, +100 %), « Invert » et « Remove ». Maj + F10 ouvre le menu. Chaque choix = une transaction ; la copie de
+  la matrice de l'éditeur est relue tout de suite.
+
+| Critère | Résultat (Linux) |
+|---|---|
+| **MO-MENU-01** | **PASS** (première mesure) : produit (ENGINES, Micro), XL et S ; toutes les sources, aucun nom interne ; 12 choix (ajouter, profondeur, inverser, supprimer), chacun une transaction et son effet ; Maj + F10 ouvre le menu ; 3 boutons non modulables sans « Modulate by » |
+
+CI du commit `2fbde204` (O-1a, O-1b) : le job principal a été annulé sans machine (file d'attente macOS, aucun test
+exécuté) ; preuves R2-B2 (run 124) : barrière PASS, GC-01 lu (aucun dépassement reproductible ; ENG-2 1,47 à 1,60, page
+ENGINES 1,13 à 1,35, GS-05 1,31, GS-06 non concluant : dans les plages des runs précédents). Le run suivant (O-1c) couvre
+le tout.
 
 ### Couleurs des familles de sources (proposition, visible sur les captures avant validation)
 

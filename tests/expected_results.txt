@@ -471,3 +471,4 @@ wrapper RM-LFO-01
 wrapper MO-RING-01
 wrapper MO-RING-02
 wrapper MO-DND-01
+wrapper MO-MENU-01

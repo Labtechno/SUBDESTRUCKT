@@ -281,6 +281,13 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   void layoutNexus();
   void refreshRouteDepths();      // décalages des routes globales vers ce paramètre (configuration publiée)
   void showMenu();
+ public:
+  // R2-O (O-1d) : menu contextuel construit à part (tests MO-MENU-01) ; menuChosen applique un choix comme le menu affiché
+  juce::PopupMenu buildMenu();
+  void menuChosen(int result);
+  int menuOpens() const { return menuOpens_; }
+ private:
+  int menuOpens_ = 0;
   void stepNorm(double delta);
   juce::Rectangle<float> knobArea() const;
   juce::Rectangle<float> valueArea() const;

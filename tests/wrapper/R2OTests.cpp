@@ -1,7 +1,7 @@
 // SUBDESTRUCKT — ARCH-UI-04-R2-O : modulation à la Serum (étape 4). Maquette des anneaux de profondeur et du
 // glisser-déposer pour les choix d'O-1 (cahier des charges : docs/ARCH-UI-04-R2/O-MODULATION/) : captures
 // (SBD_R2O_CAPTURES=<dossier>) ; la maquette dessine les anneaux par-dessus de vrais NEXUS Micro, les captures du produit
-// les montrent dessinés par le peintre partagé (interrupteur du lot allumé). Critères du lot O-1 : MO-RING-01 (O-1a), MO-RING-02 (O-1b), MO-DND-01 (O-1c).
+// les montrent dessinés par le peintre partagé (interrupteur du lot allumé). Critères du lot O-1 : MO-RING-01 (O-1a), MO-RING-02 (O-1b), MO-DND-01 (O-1c), MO-MENU-01 (O-1d).
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -854,6 +854,163 @@ void testR2ODragDrop() {
              static_cast<int>(found.size()), static_cast<int>(expected.size()), gripBad, targets, static_cast<int>(spacesCovered.size()), drops, dropBad, undoBad, refusals,
              refuseBad, markCtx, markBad,
              first.empty() ? "" : " ; premier : ", first.c_str());
+  if (ed) p->editorBeingDeleted(ed.get());
+  ed.reset();
+  host.removeFromDesktop();
+}
+
+// ================================================================ MO-MENU-01 (O-1d) : clic droit
+// Mesure enregistrée le 2026-12-03 à 15 h 24 (O-MODULATION/README.md).
+namespace {
+struct MenuItemO {
+  int id;
+  juce::String text, path;
+  bool header;
+};
+void flattenMenu(const juce::PopupMenu& m, const juce::String& path, std::vector<MenuItemO>& out) {
+  for (juce::PopupMenu::MenuItemIterator it(m); it.next();) {
+    const auto& item = it.getItem();
+    out.push_back({item.itemID, item.text, path, item.isSectionHeader});
+    if (item.subMenu != nullptr) flattenMenu(*item.subMenu, path + "/" + item.text, out);
+  }
+}
+}  // namespace
+
+void testR2OMenu() {
+  std::fprintf(stderr, "[R2-O : clic droit (MO-MENU-01)]\n");
+  auto p = std::make_unique<SubdestrucktProcessor>();
+  p->prepareToPlay(48000.0, 256);
+  sbd::testsupport::TestHost host;
+  host.setBounds(0, 0, 1440, 900);
+  host.setVisible(true);
+  host.addToDesktop(0);
+  std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorAndMakeActive());
+  auto* m = dynamic_cast<MainEditor*>(ed.get());
+  if (m == nullptr) {
+    tk::result("MO-MENU-01", false, "editeur indisponible");
+    return;
+  }
+  host.addAndMakeVisible(*m);
+  m->setInspectorOpen(false);
+  m->setBounds(0, 0, 1440, 900);
+  m->context().modRings = true;
+  m->showSpace(1);
+  m->showSubTab(1, 0);
+  m->refreshLayout();
+  for (int i = 0; i < 4; ++i) m->refreshNow();
+  ContinuousControl* prod = nullptr;
+  std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+    if (auto* k = dynamic_cast<ContinuousControl*>(&c); k != nullptr && prod == nullptr && k->boundId() == ParamId::WtX && c.isShowing()) prod = k;
+    for (auto* ch : c.getChildren()) walk(*ch);
+  };
+  walk(*m);
+  std::vector<std::unique_ptr<ContinuousControl>> own;
+  std::vector<ContinuousControl*> knobs;
+  if (prod != nullptr) knobs.push_back(prod);
+  for (Density d : {Density::XL, Density::S}) {
+    auto k = std::make_unique<ContinuousControl>(m->context(), ParamId::WtX, Form::Rotary, d);
+    host.addAndMakeVisible(*k);
+    const auto cell = d == Density::XL ? tok::nexusXL : tok::nexusS;
+    k->setBounds(10, 10, cell.w, cell.h);
+    knobs.push_back(k.get());
+    own.push_back(std::move(k));
+  }
+  const auto refresh = [&](ContinuousControl* k) {
+    for (int i = 0; i < 4; ++i) m->refreshNow();
+    k->tick();
+  };
+  int srcBad = 0, internalBad = 0, txBad = 0, effBad = 0, kbBad = 0, tx = 0;
+  std::string first;
+  for (auto* k : knobs) {
+    refresh(k);
+    // (a) toutes les sources, libellés d'interface, aucun nom interne de source
+    std::vector<MenuItemO> items;
+    flattenMenu(k->buildMenu(), "", items);
+    int sources = 0;
+    for (int src = 1; src < kNumModSources; ++src) {
+      bool ok = false;
+      for (const auto& it : items) ok = ok || (it.path == "/Modulate by" && it.text == modSourceLabel(static_cast<ModSource>(src)));
+      sources += ok ? 1 : 0;
+    }
+    if (sources != kNumModSources - 1) {
+      ++srcBad;
+      if (first.empty()) first = "sources du menu " + std::to_string(sources);
+    }
+    for (const auto& it : items) {
+      if (it.header) continue;  // en-tête : identité du paramètre, pas une source
+      for (int src = 1; src < kNumModSources; ++src)
+        if (it.text.contains(modSourceName(static_cast<ModSource>(src)))) {
+          ++internalBad;
+          if (first.empty()) first = std::string("nom interne dans le menu : ") + it.text.toStdString();
+        }
+    }
+    // (b) une transaction par choix : ajouter, profondeur, inversion, suppression
+    const auto choose = [&](const juce::String& pathEnd, const juce::String& text) {
+      std::vector<MenuItemO> its;
+      flattenMenu(k->buildMenu(), "", its);
+      for (const auto& it : its)
+        if (it.text == text && it.path.endsWith(pathEnd) && it.id > 0) {
+          k->menuChosen(it.id);
+          return true;
+        }
+      return false;
+    };
+    const auto step = [&](const juce::String& pathEnd, const juce::String& text, std::function<bool(const ModMatrixState&)> effect) {
+      const auto before = p->currentMod();
+      ++tx;
+      if (!choose(pathEnd, text)) {
+        ++txBad;
+        if (first.empty()) first = "article absent : " + text.toStdString();
+        return;
+      }
+      const auto after = p->currentMod();
+      if (!effect(after)) {
+        ++effBad;
+        if (first.empty()) first = "effet absent : " + text.toStdString();
+      }
+      p->undo();
+      if (!(p->currentMod() == before)) {
+        ++txBad;
+        if (first.empty()) first = "un Undo ne rend pas la matrice d'avant : " + text.toStdString();
+      }
+      p->redo();  // l'état choisi reste pour l'étape suivante
+      refresh(k);
+    };
+    const auto routeOf = [](const ModMatrixState& s, ModSource src) -> const ModRoute* {
+      for (const auto& r : s.routes)
+        if (r.dest == ParamId::WtX && r.source == src) return &r;
+      return nullptr;
+    };
+    step("/Modulate by", "LFO2", [&](const ModMatrixState& s) { auto* r = routeOf(s, ModSource::Lfo2); return r != nullptr && std::abs(r->depth - 0.25f) < 1e-6f; });
+    const juce::String sub = juce::String("/LFO2  +25 %");
+    step(sub, "Depth 50 %", [&](const ModMatrixState& s) { auto* r = routeOf(s, ModSource::Lfo2); return r != nullptr && std::abs(r->depth - 0.5f) < 1e-6f; });
+    step("/LFO2  +50 %", "Invert", [&](const ModMatrixState& s) { auto* r = routeOf(s, ModSource::Lfo2); return r != nullptr && r->invert; });
+    step("/LFO2  +50 %  (inverted)", "Remove", [&](const ModMatrixState& s) { return routeOf(s, ModSource::Lfo2) == nullptr; });
+    // (c) Maj + F10 ouvre le menu
+    const int opens = k->menuOpens();
+    k->keyPressed(juce::KeyPress(juce::KeyPress::F10Key, juce::ModifierKeys::shiftModifier, 0));
+    if (k->menuOpens() != opens + 1) ++kbBad;
+  }
+  juce::PopupMenu::dismissAllActiveMenus();
+  // (d) un bouton non modulable n'a pas « Modulate by »
+  int plain = 0, plainBad = 0;
+  for (int i = 0; i < kNumParams && plain < 3; ++i) {
+    const auto id = static_cast<ParamId>(i);
+    if (paramSpec(id).type != ParamType::Float || paramModulatable(id)) continue;
+    auto k = std::make_unique<ContinuousControl>(m->context(), id, Form::Rotary, Density::Micro);
+    std::vector<MenuItemO> items;
+    flattenMenu(k->buildMenu(), "", items);
+    ++plain;
+    for (const auto& it : items) plainBad += it.text == "Modulate by" ? 1 : 0;
+  }
+  own.clear();
+  const bool ok = prod != nullptr && knobs.size() == 3 && srcBad == 0 && internalBad == 0 && tx == 12 && txBad == 0 && effBad == 0 && kbBad == 0 && plainBad == 0;
+  TK_CHECK(ok);
+  tk::result("MO-MENU-01", ok,
+             "boutons : produit (ENGINES, Micro) %d, XL et S ; (a) menus sans toutes les sources %d, noms internes de source %d ; (b) %d choix (ajouter, profondeur, "
+             "inverser, supprimer) : transaction absente ou multiple %d, effet absent %d ; (c) Maj + F10 sans menu %d ; (d) boutons non modulables %d, avec "
+             "« Modulate by » %d%s%s",
+             prod != nullptr ? 1 : 0, srcBad, internalBad, tx, txBad, effBad, kbBad, plain, plainBad, first.empty() ? "" : " ; premier : ", first.c_str());
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
   host.removeFromDesktop();
