@@ -6,6 +6,7 @@
 #include "dsp/Filters.h"
 #include "Views.h"
 #include "ui/FlowPanel.h"
+#include "ui/ZOrderDisplay.h"
 #include "ui/r2/Labels.h"
 
 namespace sbd::ui {
@@ -44,6 +45,64 @@ std::vector<ParamId> destructionParamsFor(ParamId typeParam, int type) {
     ids.push_back(static_cast<ParamId>(idx(ParamId::DstWt1D2FbMode) + slot));
   }
   return ids;
+}
+
+// ================================================================ Z : ordre effectif (moteur), jamais idéalisé
+// (classe déclarée dans ui/ZOrderDisplay.h, partagée avec le nouveau SOUND DESIGN, R2-M ; textes gardés ici : nomenclature M-1)
+int zDomain(int type) { return type == 0 ? -1 : type == 1 ? 3 : (type == 2 || type == 3) ? 1 : 0; }  // 0 spectral, 1 phase, 3 forme
+
+ZOrderDisplay::ZOrderDisplay(UiContext& c)
+    : OpticalDisplay(nomenclatureText("sound.wtz.order", nomen::kOut, "ORDRE EFFECTIF DES TRANSFORMATIONS Z"), juce::String::fromUTF8("computed from parameters: engine composition order (Z-CONTRACT §3)")), ctx_(c) {  // B2-06 : T-28 (B), EC-33
+  setHud(sbd::r2::Domain::Wt, {sbd::r2::HudNature::State});  // ordre réel du moteur (T-28) ; restriction OD-16 signalée non arbitrée
+}
+
+void ZOrderDisplay::refresh() {
+  const auto pv = ctx_.proc.parameters().values();
+  const int a = pv.choice(ParamId::WtZAType), b = pv.choice(ParamId::WtZBType), ord = pv.choice(ParamId::WtZOrder);
+  const juce::String na = juce::String(choiceLabel(ParamId::WtZAType, a)), nb = juce::String(choiceLabel(ParamId::WtZBType, b));
+  // composition du moteur : spectral (table) -> phase (Warp, Mutation) -> lecture -> forme d'onde (Fold) ;
+  // A>B / B>A ne s'applique qu'entre transformations d'un même domaine (Z-CONTRACT §3, §3 ter)
+  juce::StringArray stages[4];
+  const int da = zDomain(a), db = zDomain(b);
+  auto put = [&](int d, const juce::String& s) {
+    if (d >= 0) stages[d].add(s);
+  };
+  if (da == db && da >= 0) {
+    if (ord == 0) put(da, "A " + na), put(db, "B " + nb);
+    else put(db, "B " + nb), put(da, "A " + na);
+  } else {
+    put(da, "A " + na);
+    put(db, "B " + nb);
+  }
+  juce::String t = juce::String::fromUTF8("spectral [") + stages[0].joinIntoString(" > ") + juce::String::fromUTF8("]  ›  phase [") +
+                   stages[1].joinIntoString(" > ") + juce::String::fromUTF8("]  ›  read  ›  shape [") + stages[3].joinIntoString(" > ") + "]";
+  juce::String note;
+  if (da >= 0 && db >= 0 && da != db)
+    note = juce::String::fromUTF8("A and B in different domains: the A>B / B>A order has NO EFFECT (fixed engine order). "
+                                  "Restriction NOT arbitrated (Z-CONTRACT §3 ter).");
+  else if (da >= 0 && db >= 0)
+    note = juce::String::fromUTF8("Same domain: the order ") + (ord == 0 ? "A>B" : "B>A") + juce::String::fromUTF8(" is applied.");
+  else
+    note = juce::String::fromUTF8("Only one active slot: the A/B order does not apply.");
+  note << juce::String::fromUTF8("  Spectral: resynthesis ≤ 1/128 engine samples (audio-rate modulation attenuated).");
+  if (t != text_ || note != note_) {
+    text_ = t;
+    note_ = note;
+    setDescription(text_ + "  " + note_);  // B2-06 (CD-08) : ordre et restriction lisibles par l'accessibilité et les tests
+    repaint();
+  }
+}
+
+void ZOrderDisplay::paint(juce::Graphics& g) {
+  OpticalDisplay::paint(g);
+  auto r = content().toFloat();
+  g.setFont(numFont(10.5f));
+  g.setColour(tok::wt);
+  g.drawFittedText(text_, r.removeFromTop(16.0f).toNearestInt(), juce::Justification::centredLeft, 1, 0.85f);
+  g.setFont(uiFont(10.0f));
+  g.setColour(note_.contains("NO EFFECT") ? tok::warn : tok::textDim);
+  // R2-M : autant de lignes que la hauteur en offre (trois au moins, comme le bandeau de 78 px de l'ancienne vue)
+  g.drawFittedText(note_, r.toNearestInt(), juce::Justification::topLeft, std::max(3, static_cast<int>(r.getHeight() / 12.0f)), 1.0f);
 }
 
 namespace {
@@ -156,69 +215,6 @@ class ContextColumn : public Plate {
   std::vector<Groups> last_;
   juce::Component *header_ = nullptr, *banner_ = nullptr;
   int headerH_ = 0, bannerH_ = 0;
-};
-
-// ================================================================ Z : ordre effectif (moteur), jamais idéalisé
-int zDomain(int type) { return type == 0 ? -1 : type == 1 ? 3 : (type == 2 || type == 3) ? 1 : 0; }  // 0 spectral, 1 phase, 3 forme
-
-class ZOrderDisplay : public OpticalDisplay {
- public:
-  explicit ZOrderDisplay(UiContext& c)
-      : OpticalDisplay(nomenclatureText("sound.wtz.order", nomen::kOut, "ORDRE EFFECTIF DES TRANSFORMATIONS Z"), juce::String::fromUTF8("computed from parameters: engine composition order (Z-CONTRACT §3)")), ctx_(c) {  // B2-06 : T-28 (B), EC-33
-    setHud(sbd::r2::Domain::Wt, {sbd::r2::HudNature::State});  // ordre réel du moteur (T-28) ; restriction OD-16 signalée non arbitrée
-  }
-  void refresh() {
-    const auto pv = ctx_.proc.parameters().values();
-    const int a = pv.choice(ParamId::WtZAType), b = pv.choice(ParamId::WtZBType), ord = pv.choice(ParamId::WtZOrder);
-    const juce::String na = juce::String(choiceLabel(ParamId::WtZAType, a)), nb = juce::String(choiceLabel(ParamId::WtZBType, b));
-    // composition du moteur : spectral (table) -> phase (Warp, Mutation) -> lecture -> forme d'onde (Fold) ;
-    // A>B / B>A ne s'applique qu'entre transformations d'un même domaine (Z-CONTRACT §3, §3 ter)
-    juce::StringArray stages[4];
-    const int da = zDomain(a), db = zDomain(b);
-    auto put = [&](int d, const juce::String& s) {
-      if (d >= 0) stages[d].add(s);
-    };
-    if (da == db && da >= 0) {
-      if (ord == 0) put(da, "A " + na), put(db, "B " + nb);
-      else put(db, "B " + nb), put(da, "A " + na);
-    } else {
-      put(da, "A " + na);
-      put(db, "B " + nb);
-    }
-    juce::String t = juce::String::fromUTF8("spectral [") + stages[0].joinIntoString(" > ") + juce::String::fromUTF8("]  ›  phase [") +
-                     stages[1].joinIntoString(" > ") + juce::String::fromUTF8("]  ›  read  ›  shape [") + stages[3].joinIntoString(" > ") + "]";
-    juce::String note;
-    if (da >= 0 && db >= 0 && da != db)
-      note = juce::String::fromUTF8("A and B in different domains: the A>B / B>A order has NO EFFECT (fixed engine order). "
-                                    "Restriction NOT arbitrated (Z-CONTRACT §3 ter).");
-    else if (da >= 0 && db >= 0)
-      note = juce::String::fromUTF8("Same domain: the order ") + (ord == 0 ? "A>B" : "B>A") + juce::String::fromUTF8(" is applied.");
-    else
-      note = juce::String::fromUTF8("Only one active slot: the A/B order does not apply.");
-    note << juce::String::fromUTF8("  Spectral: resynthesis ≤ 1/128 engine samples (audio-rate modulation attenuated).");
-    if (t != text_ || note != note_) {
-      text_ = t;
-      note_ = note;
-      setDescription(text_ + "  " + note_);  // B2-06 (CD-08) : ordre et restriction lisibles par l'accessibilité et les tests
-      repaint();
-    }
-  }
-  const juce::String& pipeline() const { return text_; }
-  const juce::String& note() const { return note_; }
-  void paint(juce::Graphics& g) override {
-    OpticalDisplay::paint(g);
-    auto r = content().toFloat();
-    g.setFont(numFont(10.5f));
-    g.setColour(tok::wt);
-    g.drawFittedText(text_, r.removeFromTop(16.0f).toNearestInt(), juce::Justification::centredLeft, 1, 0.85f);
-    g.setFont(uiFont(10.0f));
-    g.setColour(note_.contains("NO EFFECT") ? tok::warn : tok::textDim);
-    g.drawFittedText(note_, r.toNearestInt(), juce::Justification::topLeft, 3, 1.0f);
-  }
-
- private:
-  UiContext& ctx_;
-  juce::String text_, note_;
 };
 
 // ================================================================ chaînes de traitement

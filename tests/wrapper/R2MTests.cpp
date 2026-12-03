@@ -21,9 +21,11 @@
 #include "support/HeadlessPeer.h"
 #include "ui/FlowPanel.h"
 #include "ui/MainEditor.h"
+#include "ui/MicroChoice.h"
 #include "ui/Monitors.h"
 #include "ui/ModEditors.h"
 #include "ui/Views.h"
+#include "ui/r2/R2Painters.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -62,6 +64,41 @@ void captureR2M(const char* dir) {
       if (id < idx(ParamId::Count) && after.count(id) == 0) lost.add(paramSpec(static_cast<ParamId>(id)).stableId);
     for (int id : after)
       if (id < idx(ParamId::Count) && before.count(id) == 0) added.add(paramSpec(static_cast<ParamId>(id)).stableId);
+    // libellés qui ne tiennent pas dans leur commande (sélecteurs compacts : options ; boutons : sérigraphie)
+    {
+      juce::StringArray bad;
+      const auto scan = [&] {
+        for (auto* b : m->context().registry) {
+          if (!m->currentView()->isParentOf(&b->asComponent()) || b->textFits()) continue;
+          juce::String line = juce::String(paramSpec(b->boundId()).stableId) + " [" + b->labelFamily() + "] " + b->labelShown() + " :";
+          for (const auto& o : b->optionsShown()) line << " | " << o;
+          bad.addIfNotAlreadyThere(line);
+        }
+      };
+      scan();
+      static const ParamId kTypes[9] = {ParamId::FltWtType, ParamId::DstWt1Type, ParamId::DstWt2Type, ParamId::FltFmType, ParamId::DstFm1Type,
+                                        ParamId::DstFm2Type, ParamId::FltGlType, ParamId::DstGl1Type, ParamId::DstGl2Type};
+      for (const auto t : kTypes) {
+        for (int k = 1; k < choiceCount(t); ++k) {
+          if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(t)])) hp->setValueNotifyingHost(hp->convertTo0to1(static_cast<float>(k)));
+          m->refreshNow();
+          scan();
+        }
+        if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(t)])) hp->setValueNotifyingHost(hp->convertTo0to1(0.0f));
+        m->refreshNow();
+      }
+      // largeur des candidats de format pour dB/oct dans la fenêtre de valeur d'un NEXUS Micro
+      for (auto* b : m->context().registry)
+        if (auto* cc = dynamic_cast<ContinuousControl*>(&b->asComponent()); cc != nullptr && cc->getWidth() == 64) {
+          const auto f = sbd::r2::valueFont(sbd::r2::nexusValuePx(sbd::r2::NexusSize::Micro));
+          juce::String line = "fenetre de valeur Micro " + juce::String(cc->valueBox().getWidth(), 1) + " px :";
+          for (const char* cand : {"-6.00 dB/oct", "\xe2\x88\x92" "6.0 dB/oct", "\xe2\x88\x92" "6.0 dB/o", "\xe2\x88\x92" "6 dB/oct", "+6.0 dB/oct", "\xe2\x88\x92" "6.0dB/oct"})
+            line << " [" << juce::String::fromUTF8(cand) << " " << juce::String(sbd::r2::draw::textWidth(f, juce::String::fromUTF8(cand)), 1) << "]";
+          bad.add(line);
+          break;
+        }
+      out.getChildFile("r2m-hors-gabarit.txt").replaceWithText(bad.joinIntoString("\n") + "\n");
+    }
     out.getChildFile("r2m-inventaire.txt").replaceWithText("ancien " + juce::String(static_cast<int>(before.size())) + " / nouveau " + juce::String(static_cast<int>(after.size())) +
                                                             "\nabsents du nouveau : " + lost.joinIntoString(" ") + "\najoutes : " + added.joinIntoString(" ") + "\n");
     const auto set = [&](ParamId id, float v) {
@@ -85,7 +122,7 @@ void captureR2M(const char* dir) {
       m->setBounds(0, 0, sz.x, sz.y);
       m->showSpace(1);
       for (int tab = 0; tab < 4; ++tab) {
-        if (sz.x == 1180 && tab != 0) break;  // fenêtre réduite : une page suffit (défilement)
+
         m->showSubTab(1, tab);
         m->refreshLayout();
         for (int k = 0; k < 60; ++k) {
@@ -96,8 +133,10 @@ void captureR2M(const char* dir) {
           if (k % 6 == 5) m->refreshNow();
         }
         static const char* names[4] = {"engines", "cross", "process", "modulation"};
-        const auto img = m->createComponentSnapshot(m->getLocalBounds(), true, 1.0f);
-        const auto f = out.getChildFile(juce::String("r2m-") + names[tab] + "-" + juce::String(sz.x) + "x" + juce::String(sz.y) + ".png");
+        // fenêtre réduite : la page entière (pile, défilement en hauteur), telle que la vue la dispose
+        auto* view = m->currentView();
+        const auto img = sz.x == 1180 && view != nullptr ? view->createComponentSnapshot(view->getLocalBounds(), true, 1.0f) : m->createComponentSnapshot(m->getLocalBounds(), true, 1.0f);
+        const auto f = out.getChildFile(juce::String("r2m-") + names[tab] + "-" + juce::String(sz.x) + "x" + juce::String(sz.y) + (sz.x == 1180 ? "-page-entiere" : "") + ".png");
         f.deleteFile();
         juce::FileOutputStream os(f);
         if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
@@ -686,7 +725,7 @@ void testR2MLayout() {
              "plaques hors de la vue %d (au moins %d commandes par page)%s%s",
              cases1, scroll1, over1, cut1, plates1, minCtl, first1.empty() ? "" : " ; premier : ", first1.c_str());
   // RM-LAY-02 : 1180 x 760 et 960 x 640 : tout atteignable par défilement, sans chevauchement
-  int cases2 = 0, over2 = 0, out2 = 0, noScroll2 = 0;
+  int cases2 = 0, over2 = 0, out2 = 0, noScroll2 = 0, wide2 = 0;
   std::string first2;
   for (const juce::Point<int> sz : {juce::Point<int>{1180, 760}, {960, 640}})
     for (int tab = 0; tab < 4; ++tab) {
@@ -703,16 +742,57 @@ void testR2MLayout() {
         ++out2;
         continue;
       }
-      // la vue garde sa taille minimale et défile dans sa fenêtre ; toute commande est dans la vue (donc atteignable)
-      if (!(vp.canScrollHorizontally() || vp.canScrollVertically())) ++noScroll2;
+      // toute commande est dans la vue ; une vue plus grande que sa fenêtre y défile (correction déclarée du banc, 2026-12-03 :
+      // la première version exigeait un défilement même quand la page tient, ce que le critère ne demande pas)
+      const bool bigger = view->getWidth() > vp.getMaximumVisibleWidth() || view->getHeight() > vp.getMaximumVisibleHeight();
+      if (bigger && !(vp.canScrollHorizontally() || vp.canScrollVertically())) {
+        ++noScroll2;
+        tk::info("RM-LAY-02 : %s a %d x %d sans defilement : vue %d x %d, fenetre %d x %d", kPages[tab], sz.x, sz.y, view->getWidth(), view->getHeight(), vp.getWidth(),
+                 vp.getHeight());
+      }
+      // décision R2-D du 2026-11-29 : tout tenir en largeur, défilement vertical seul admis
+      if (view->getWidth() > vp.getMaximumVisibleWidth() || vp.canScrollHorizontally()) {
+        ++wide2;
+        tk::info("RM-LAY-02 : %s a %d x %d defile en largeur : vue %d, fenetre %d", kPages[tab], sz.x, sz.y, view->getWidth(), vp.getMaximumVisibleWidth());
+      }
       const auto lc = layoutOf(*page, *view);
       over2 += lc.overlaps, out2 += lc.cut;
       if (first2.empty() && !lc.first.empty()) first2 = std::string(kPages[tab]) + " " + std::to_string(sz.x) + " : " + lc.first;
     }
-  const bool ok2 = cases2 == 8 && over2 == 0 && out2 == 0 && noScroll2 == 0;
+  // PROCESS en pile, types des modules changés pendant l'affichage par le seul rafraîchissement de l'éditeur (choix dans
+  // la liste ou automation, sans remise en page par l'hôte) : la pile et la hauteur de la vue suivent (ajout du 2026-12-03)
+  for (const juce::Point<int> sz : {juce::Point<int>{1180, 760}, {960, 640}}) {
+    r.host.setBounds(0, 0, sz.x, sz.y);
+    r.m->setBounds(0, 0, sz.x, sz.y);
+    r.m->showSpace(1);
+    r.m->showSubTab(1, 2);
+    worstProcess(r, false);
+    r.m->refreshLayout();
+    worstProcess(r, true);
+    for (int i = 0; i < 8; ++i) r.m->refreshNow();
+    auto& vp = r.m->viewport();
+    auto* view = r.m->currentView();
+    auto* page = visiblePage(*r.m);
+    ++cases2;
+    if (view == nullptr || page == nullptr) {
+      ++out2;
+      continue;
+    }
+    const bool bigger = view->getWidth() > vp.getMaximumVisibleWidth() || view->getHeight() > vp.getMaximumVisibleHeight();
+    if (bigger && !(vp.canScrollHorizontally() || vp.canScrollVertically())) ++noScroll2;
+    if (view->getWidth() > vp.getMaximumVisibleWidth() || vp.canScrollHorizontally()) ++wide2;
+    const auto lc = layoutOf(*page, *view);
+    over2 += lc.overlaps, out2 += lc.cut;
+    if (first2.empty() && !lc.first.empty()) first2 = "PROCESS " + std::to_string(sz.x) + " apres changement de type : " + lc.first;
+    worstProcess(r, false);
+  }
+  const bool ok2 = cases2 == 10 && over2 == 0 && out2 == 0 && noScroll2 == 0 && wide2 == 0;
   TK_CHECK(ok2);
-  tk::result("RM-LAY-02", ok2, "%d cas (4 pages a 1180 x 760 et 960 x 640) : sans defilement %d, chevauchements %d, commandes hors de la vue %d%s%s", cases2, noScroll2,
-             over2, out2, first2.empty() ? "" : " ; premier : ", first2.c_str());
+  tk::result("RM-LAY-02", ok2,
+             "%d cas (4 pages a 1180 x 760 et 960 x 640, PROCESS aussi apres changement de type a l'affichage) : vue plus grande que sa fenetre sans defilement %d, "
+             "defilement en largeur %d (R2-D : vertical seul), "
+             "chevauchements %d, commandes hors de la vue %d%s%s",
+             cases2, noScroll2, wide2, over2, out2, first2.empty() ? "" : " ; premier : ", first2.c_str());
   // RM-TAB-01 : aucun sous-onglet (pages qui tiennent : RM-LAY-01) ; une seule rangée d'onglets, celle des quatre pages
   r.host.setBounds(0, 0, 1440, 900);
   r.m->setBounds(0, 0, 1440, 900);
@@ -751,6 +831,7 @@ void testR2MControls() {
       host2.addAndMakeVisible(*m2);
       m2->setInspectorOpen(false);
       m2->setBounds(0, 0, 1440, 900);
+      m2->useSoundDesignV1();  // l'ancien SOUND DESIGN, quelle que soit la vue en service
       m2->showSpace(1);
       for (int t = 0; t < m2->numTabs(1); ++t)
         for (int sub = 0; sub < std::max(1, m2->numSubContexts(1, t)); ++sub) {

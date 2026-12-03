@@ -33,6 +33,7 @@
 #include "ui/DisplayPrefs.h"
 #include "ui/FlowPanel.h"
 #include "ui/MainEditor.h"
+#include "ui/ModEditors.h"
 #include "ui/Monitors.h"
 #include "ui/NeuralViews.h"
 #include "ui/PeakHold.h"
@@ -43,6 +44,7 @@
 #include "ui/r2/R2Flow.h"
 #include "ui/r2/R2Hud.h"
 #include "ui/r2/R2Painters.h"
+#include "SoundTabs.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -105,6 +107,7 @@ struct Rig {
     m->refreshNow();
   }
   void go(int space, int tab, int sub = -1) {
+    if (space == 1) tab = sbd::testsupport::soundTabOld(*m, tab);  // R2-M : pages du SOUND DESIGN trouvées par leur nom
     m->showSubTab(space, tab);
     if (sub >= 0) m->showSubContext(space, tab, sub);
     m->refreshLayout();
@@ -409,12 +412,105 @@ void testNetwork() {
 }
 
 // ================================================================================================ RI-ENV : enveloppe
+// R2-M (M-6) : nouvelle vue SOUND DESIGN : RI-ENV-01 remesuré sur l'éditeur en vrai temps (TimeEnvelopeEditor, cinq
+// éditeurs dans la page MODULATION) avec le texte enregistré : poignées hors de la bande d'en-tête ; étiquettes (temps)
+// deux à deux disjointes, hors de toute poignée, non traversées par le tracé, dans l'éditeur ; corps >= 9,5 px. Même
+// grille de valeurs que la mesure de R2-I, éditeur synchronisé ou non.
+void testEnvelopeV2(Rig& rig) {
+  int cases = 0, bad = 0, editors = 0;
+  std::set<int> widths;
+  std::string firstBad;
+  static const ParamId kSync[5] = {ParamId::AmpSync, ParamId::EnvWtSync, ParamId::EnvFmSync, ParamId::EnvAux1Sync, ParamId::EnvAux2Sync};
+  for (const auto sz : kSizes) {
+    rig.size(sz.x, sz.y);
+    rig.go(1, 2);  // MODULATION (ancien numérotage, traduit par nom)
+    const auto eds = showing<TimeEnvelopeEditor>(*rig.m);
+    for (auto* ed : eds) {
+      ++editors;
+      widths.insert(ed->getWidth());
+      const int env = ed->envelope();
+      const auto ids = EnvelopeEditor::paramsOf(env);  // delay, attack, hold, decay, sustain, release
+      const auto lo = [&](int k) { return paramSpec(ids[static_cast<size_t>(k)]).minValue; };
+      const auto hi = [&](int k) { return paramSpec(ids[static_cast<size_t>(k)]).maxValue; };
+      std::vector<std::array<float, 6>> grid;
+      for (int bits = 0; bits < 32; ++bits)
+        for (float sus : {0.0f, 0.5f, 1.0f}) {
+          std::array<float, 6> v{};
+          const int times[5] = {0, 1, 2, 3, 5};
+          for (int b = 0; b < 5; ++b) v[static_cast<size_t>(times[b])] = (bits >> b) & 1 ? hi(times[b]) : lo(times[b]);
+          v[4] = lo(4) + (hi(4) - lo(4)) * sus;
+          grid.push_back(v);
+        }
+      {
+        std::array<float, 6> v{};
+        for (int k = 0; k < 6; ++k) v[static_cast<size_t>(k)] = paramSpec(ids[static_cast<size_t>(k)]).defaultValue;
+        grid.push_back(v);
+      }
+      for (int sync = 0; sync < 2; ++sync) {
+        rig.hostSet(kSync[env], static_cast<float>(sync));
+        for (const auto& v : grid) {
+          for (int k = 0; k < 6; ++k) rig.hostSet(ids[static_cast<size_t>(k)], v[static_cast<size_t>(k)]);
+          rig.m->refreshNow();
+          ++cases;
+          const auto labels = ed->timeLabels();
+          const auto header = ed->headerBand();
+          const auto inside = ed->getLocalBounds().toFloat();
+          const auto lv = ed->traceLevels(200);
+          const auto a = ed->plotArea();
+          std::vector<juce::Point<float>> trace;
+          for (size_t j = 0; j < lv.size(); ++j) trace.push_back({a.getX() + a.getWidth() * static_cast<float>(j) / 200.0f, ed->levelToY(lv[j])});
+          std::string why;
+          if (labels.size() < 2) why = "moins de deux etiquettes";
+          std::vector<juce::Point<float>> handles;
+          for (int hnd : {0, 1, 2, 3, 5}) {
+            const auto q = ed->handlePosition(hnd);
+            if (q.x > a.getRight() + 1.0f) continue;  // hors de la fenêtre : non peint
+            handles.push_back(q);
+            if (why.empty() && circleHitsRect(q, TimeEnvelopeEditor::kHandleRadius, header)) why = "poignee dans la bande d'en-tete";
+          }
+          for (size_t i = 0; i < labels.size() && why.empty(); ++i) {
+            const auto& l = labels[i];
+            if (l.box.intersects(header)) why = "etiquette dans la bande d'en-tete : " + l.text.toStdString();
+            else if (!inside.contains(l.box)) why = "etiquette hors de l'editeur : " + l.text.toStdString();
+            else if (l.box.getHeight() < tok::fontMicro || juce::GlyphArrangement::getStringWidth(numFont(tok::fontMicro), l.text) > l.box.getWidth()) why = "etiquette trop petite pour son texte";
+            for (size_t j = i + 1; j < labels.size() && why.empty(); ++j)
+              if (l.box.intersects(labels[j].box)) why = "chevauchement " + l.text.toStdString() + " / " + labels[j].text.toStdString();
+            for (const auto& q : handles)
+              if (why.empty() && circleHitsRect(q, TimeEnvelopeEditor::kHandleRadius, l.box)) why = "etiquette " + l.text.toStdString() + " sur une poignee";
+            for (size_t k = 0; k + 1 < trace.size() && why.empty(); ++k)
+              if (l.box.intersects(juce::Line<float>(trace[k], trace[k + 1]))) why = "etiquette " + l.text.toStdString() + " traversee par le trace";
+          }
+          if (!why.empty()) {
+            ++bad;
+            if (firstBad.empty())
+              firstBad = why + " (" + std::to_string(sz.x) + "x" + std::to_string(sz.y) + ", enveloppe " + std::to_string(env) + (sync ? " synchronisee" : "") + ", editeur " +
+                         std::to_string(ed->getWidth()) + " px, valeurs " + std::to_string(v[0]) + " " + std::to_string(v[1]) + " " + std::to_string(v[2]) + " " + std::to_string(v[3]) +
+                         " " + std::to_string(v[4]) + " " + std::to_string(v[5]) + ")";
+          }
+        }
+      }
+      rig.hostSet(kSync[env], paramSpec(kSync[env]).defaultValue);
+      for (int k = 0; k < 6; ++k) rig.hostSet(ids[static_cast<size_t>(k)], paramSpec(ids[static_cast<size_t>(k)]).defaultValue);
+    }
+  }
+  std::string ws;
+  for (int w : widths) ws += (ws.empty() ? "" : ", ") + std::to_string(w);
+  const bool ok = editors == 15 && cases > 0 && bad == 0 && tok::fontMicro >= 9.5f;
+  TK_CHECK(ok);
+  tk::result("RI-ENV-01", ok,
+             "nouvelle vue (editeur en vrai temps) : 5 enveloppes x 3 tailles (%d editeurs, largeurs %s px), %d cas (minima, maxima, Sustain 0 / 0,5 / 1, valeurs par defaut ; "
+             "synchronise ou non), corps %.1f px : bande d'en-tete, chevauchement, poignee, trace ou editeur en ecart : %d%s",
+             editors, ws.c_str(), cases, static_cast<double>(tok::fontMicro), bad, first(firstBad).c_str());
+}
+
 void testEnvelope() {
   Rig rig;
   if (!rig.ok()) {
     tk::result("RI-ENV-01", false, "editeur indisponible");
     return;
   }
+  rig.go(1, 2);
+  if (dynamic_cast<SoundProbe*>(rig.m->currentView()) == nullptr) return testEnvelopeV2(rig);  // R2-M : nouvelle vue
   int cases = 0, bad = 0, editors = 0;
   std::set<int> widths;
   std::string firstBad;
@@ -1000,6 +1096,11 @@ void testColumns() {
     ColRig cr;
     if (!cr.rig.ok()) {
       for (const char* id : ids) tk::result(id, false, "editeur indisponible");
+      return;
+    }
+    cr.rig.go(1, 0);
+    if (cr.probe() == nullptr) {  // R2-M : SOUND DESIGN sans colonnes (nouvelle vue) : critères traités en M-6
+      for (const char* id : ids) tk::result(id, false, "SOUND DESIGN sans colonnes de R2-D (a traiter en M-6)");
       return;
     }
     int cases = 0, surplusFit = 0, surplusScroll = 0, bad = 0, canon = 0;
@@ -1623,6 +1724,7 @@ void captures() {
     cr.loadChains(true);
     cr.rig.go(1, 1);
     cr.rig.park();
+    if (cr.probe() == nullptr) return;  // R2-M : nouveau SOUND DESIGN sans colonnes
     cr.probe()->setSoundFocus(0);
     cr.settle();
     savePng(out.getChildFile("r2i-process-charge-colonne-0-servie-1440x900.png"), whole(cr.rig));

@@ -41,6 +41,7 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
   juce::String labelShown() const override { return caption_; }
   juce::StringArray optionsShown() const override { return options_; }
   int index() const { return juce::jlimit(0, options_.size() - 1, static_cast<int>(link_.base() + 0.5f)); }
+  juce::String shownOption() const { return options_[index()]; }  // option peinte (accessibilité, AX-01)
   juce::Rectangle<float> box() const { return juce::Rectangle<float>(1.0f, 24.0f, static_cast<float>(getWidth()) - 2.0f, 26.0f); }
   juce::Rectangle<float> textBox() const { return box().reduced(2.0f, 1.0f); }
   bool textFits() const override {
@@ -97,7 +98,7 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
     struct Value : juce::AccessibilityTextValueInterface {
       explicit Value(MicroChoice& c) : c_(c) {}
       bool isReadOnly() const override { return false; }
-      juce::String getCurrentValueAsString() const override { return c_.options_[c_.index()]; }
+      juce::String getCurrentValueAsString() const override { return c_.shownOption(); }
       void setValueAsString(const juce::String& v) override {
         const int k = c_.options_.indexOf(v, true);
         if (k >= 0) c_.link_.complete(static_cast<float>(k));

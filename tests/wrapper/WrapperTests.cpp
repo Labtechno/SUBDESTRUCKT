@@ -1142,6 +1142,8 @@ int main(int argc, char** argv) {
     testR2MLayout();
     testR2MControls();
     testR2MCost();
+    testR2DLayout();           // M-6 : critères généraux de R2-D (WS-S05, WS-S07, WS-S08) sur la vue en service
+    testR2DContextAndOrder();  // M-6 : WS-S01, WS-S03
     return 0;
   }
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)

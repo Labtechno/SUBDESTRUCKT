@@ -1,0 +1,9 @@
+wt.za.curve [MICRO CHOICE] CURVE : | LIN | EXP | LOGARITHMIC | S-CURVE
+wt.zb.curve [MICRO CHOICE] CURVE : | LIN | EXP | LOGARITHMIC | S-CURVE
+dst.wt1.s2.tilt [NEXUS Micro] TILT :
+dst.wt2.s2.tilt [NEXUS Micro] TILT :
+dst.fm1.s2.tilt [NEXUS Micro] TILT :
+dst.fm2.s2.tilt [NEXUS Micro] TILT :
+dst.gl1.s2.tilt [NEXUS Micro] TILT :
+dst.gl2.s2.tilt [NEXUS Micro] TILT :
+fenetre de valeur Micro 58.0 px : [-6.00 dB/oct 62.1] [−6.0 dB/oct 56.9] [−6.0 dB/o 46.5] [−6 dB/oct 46.5] [+6.0 dB/oct 56.9] [−6.0dB/oct 51.7]

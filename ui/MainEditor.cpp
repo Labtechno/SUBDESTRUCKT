@@ -358,6 +358,12 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   peak_.onClick = [this] { resetPeakHold(); };  // R2-I (INC-10) : un clic sur la lecture remet le maintien à zéro
   ctx_.requestLearn = [this](ParamId id) { proc_.setMidiLearnTarget(idx(id)); };
   ctx_.navigate = [this](int s, int t) { showSubTab(s, t); };
+  ctx_.relayout = [this] {  // remise en page sans navigation : chaque espace garde sa position de défilement (WS-S01)
+    juce::Point<int> pos[3];
+    for (int i = 0; i < 3; ++i) pos[i] = vps_[i].getViewPosition();
+    layoutContent();
+    for (int i = 0; i < 3; ++i) vps_[i].setViewPosition(pos[i]);  // ramenée dans les bornes si le contenu a raccourci
+  };
   spaces_.setTabs({nomenclatureText("space.performance", nomen::kTitle, "PERFORMANCE"), nomenclatureText("space.sound", nomen::kTitle, "SOUND DESIGN"),
                    nomenclatureText("space.engineering", nomen::kTitle, "ENGINEERING")});
   spaces_.onChange = [this](int k) { showSpace(k); };
@@ -486,6 +492,13 @@ void MainEditor::useSoundDesignV2() {
   if (views_[1] != nullptr) views_[1]->cancelGestures();
   vps_[1].setViewedComponent(nullptr, false);
   views_[1] = makeSoundDesignView2(ctx_);
+  vps_[1].setViewedComponent(views_[1].get(), false);
+  refreshLayout();
+}
+void MainEditor::useSoundDesignV1() {
+  if (views_[1] != nullptr) views_[1]->cancelGestures();
+  vps_[1].setViewedComponent(nullptr, false);
+  views_[1] = makeSoundDesignView(ctx_);
   vps_[1].setViewedComponent(views_[1].get(), false);
   refreshLayout();
 }

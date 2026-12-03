@@ -1,7 +1,8 @@
 # R2-M — Nouveau SOUND DESIGN (étape 3 du plan d'action de la recette du 2026-12-01)
 
 Préparé le 2026-12-02 à partir de 22 h 50, sur l'ordre du propriétaire (« reprend le travail », puis « INC-22 puis SOUND
-DESIGN (Recommandé) »). Statut : **maquettes n° 1 validées par le propriétaire le 2026-12-02 vers 23 h 12 (« OK, on code ça », case cochée) ; CROSS sur sa propre page (« Oui, page à part (Recommandé) ») ; code à venir.**
+DESIGN (Recommandé) »). Statut : **maquettes n° 1 validées par le propriétaire le 2026-12-02 vers 23 h 12 (« OK, on code ça », case cochée) ; CROSS sur sa propre page (« Oui, page à part (Recommandé) ») ; étapes M-1 à M-5 faites et mise en service préparée
+(M-6) le 2026-12-03 ; vue hors service jusqu'aux décisions du propriétaire (fin du document).**
 `source/` et `plugin/` inchangés.
 
 Périmètre (décisions du propriétaire, bilan R2-H) : INC-14 (pas d'onglets tant que la place suffit ; onglets seulement
@@ -77,8 +78,8 @@ Y1 et D2 dans les trois chaînes ; tout tient, rien n'est coupé).
 | Page | Écart | Raison |
 |---|---|---|
 | Toutes | Intitulés de section en anglais (« Position and level », « Matrix (source → destination) », « before Cross Audio »…) au lieu du français des maquettes | Règle de langue de l'interface (audit M1-APPLY de la nomenclature : aucun texte français affiché hors nomenclature) ; les sérigraphies des boutons sont celles des maquettes |
-| PROCESS | OUTPUT SAFETY (LIMITER, CEILING) passe de la chaîne GLOBAL à la rangée du SIGNAL FLOW | Le filtre F4 Modal porte 16 réglages (trois rangées) : une chaîne F4 + Y1 + D2 remplit déjà toute la hauteur à 1440 × 900 ; la maquette montrait F4 avec 11 réglages (erreur de ma part dans la maquette) |
-| PROCESS | EXCITE et CAPTURE gardés, à droite du SIGNAL FLOW | Absents de la maquette, présents dans le SOUND DESIGN en service (aucune action perdue) |
+| PROCESS | OUTPUT SAFETY (LIMITER, CEILING) sort de la chaîne GLOBAL et passe dans une colonne étroite juste après elle (modifié en M-6 : d'abord placé à côté du SIGNAL FLOW, ce qui contredisait WS-S03) ; les chaînes montrent six réglages par rangée au lieu de sept à 1440 px | Le filtre F4 Modal porte 16 réglages (trois rangées) : une chaîne F4 + Y1 + D2 remplit déjà toute la hauteur à 1440 × 900 ; la maquette montrait F4 avec 11 réglages (erreur de ma part dans la maquette) |
+| PROCESS | EXCITE et CAPTURE gardés, sous OUTPUT SAFETY dans la même colonne (modifié en M-6) | Absents de la maquette, présents dans le SOUND DESIGN en service (aucune action perdue) |
 | PROCESS | ARM est la cellule d'armement du registre (ARM · OFF) | Même commande que dans le SOUND DESIGN en service |
 | ENGINES | La place libre sous les opérateurs montre le réseau FM / CROSS actuel (lecture seule) | En attendant le réseau modifiable sur place (étape 4, INC-05) |
 | CROSS, MODULATION | Places « libre » laissées vides | Réservées aux étapes suivantes |
@@ -154,7 +155,7 @@ Critères enregistrés avant mesure (plan du 2026-12-03, 9 h 30), mesurés sur l
 | Critère | Résultat |
 |---|---|
 | **RM-LAY-01** | **PASS** : 10 cas (4 pages à 1440 × 900 et 1920 × 1200, PROCESS aussi au pire cas F4 + Y1 + D2 dans les trois chaînes) ; aucune page qui défile, aucun chevauchement, aucune commande coupée, aucune plaque hors de la vue |
-| **RM-LAY-02** | **PASS** : 8 cas (4 pages à 1180 × 760 et 960 × 640) : la vue défile, aucun chevauchement, toute commande dans la vue (atteignable) |
+| **RM-LAY-02** | **PASS** : 8 cas (4 pages à 1180 × 760 et 960 × 640) : la vue défile, aucun chevauchement, toute commande dans la vue (atteignable) ; **remesuré en M-6** sur la disposition en pile (voir plus bas) |
 | **RM-TAB-01** | **PASS** : 4 pages, aucun sous-onglet, une seule rangée d'onglets (celle des pages) ; pages tenues sans défilement (RM-LAY-01) |
 | **RM-CTL-01** | **PASS** : l'ancien SOUND DESIGN (tous onglets et sous-contextes) lie 239 paramètres, tous présents dans le nouveau (265) ; tous les réglages des domaines du SOUND DESIGN sont montrés ; 69 états de type des 9 modules : tous les réglages de chaque type montrés ; 265 commandes : un geste hôte chacune, même valeur, Undo qui rend la valeur |
 | **RM-COST-01** | **PASS** : aucun repeint de la vue au repos (60 rafraîchissements, chaque page) ; coût de dessin publié (page entière 1424 × 780, médiane sous Linux) : ENGINES 7,6 ms, CROSS 4,9 ms, PROCESS 2,3 ms, MODULATION 6,6 ms (`m5-page-cost.csv` de la CI) |
@@ -168,3 +169,79 @@ retrait déclaré des critères de l'ancienne disposition avec remplaçant (banc
 R2-G qui visent l'ancien SOUND DESIGN), recette macOS (GC-01) et essai en main dans Reason.
 
 Suite du wrapper et barrière **PASS** (289 critères, AUT-02 seul échec connu).
+
+## Étape M-6 : préparation de la mise en service (2026-12-03, fin de matinée)
+
+La vue reste hors service dans ce qui est envoyé : la mise en service attend les décisions du propriétaire ci-dessous.
+Les mesures « nouvelle vue en service » viennent d'une bascule d'essai locale (une ligne du constructeur de l'éditeur),
+jamais envoyée.
+
+### Erreurs de méthode, déclarées
+
+1. **Règle de défilement du plan (M-1).** Le plan disait « défilement sous 1440 × 818 (règle « Défilement » de R2-K) ».
+   Cela contredisait la décision du propriétaire du 2026-11-29 (R2-D) : « Tout tenir en largeur… défilement vertical
+   seul admis (WS-S08 devient une exigence du lot) ». Corrigé : sous la largeur des maquettes (page de 1424 px, vue de
+   1440 px), les plaques s'empilent et la page ne défile qu'en hauteur ([captures en pile](m6/)).
+2. **OUTPUT SAFETY à côté du SIGNAL FLOW (M-1).** Cela contredisait WS-S03 (« GLOBAL CHAIN après, puis OUTPUT
+   SAFETY »). Corrigé : OUTPUT SAFETY est dans une colonne étroite juste après GLOBAL CHAIN, avec EXCITE et CAPTURE ; le
+   SIGNAL FLOW reprend toute la largeur, comme sur la maquette. Les chaînes passent de sept à six réglages par rangée à
+   1440 px ; le pire cas reste à sept rangées et tient ([pire cas](m6/r2m-process-pire-cas-1440x900.png)).
+3. **Banc de RM-LAY-02 (M-5).** Il exigeait un défilement même quand la page tient, ce que le critère ne demande pas.
+   Corrigé : une vue plus grande que sa fenêtre doit défiler. Ajouté au banc : aucun défilement en largeur (R2-D), et
+   PROCESS après un changement de type pendant l'affichage.
+4. **Ordre Z absent de M-1.** Le banc TEL-CD l'a vu : l'afficheur de l'ordre effectif des transformations Z manquait.
+   Il est ajouté sous les opérateurs (ENGINES) ; il est vérifié par TEL-CD et WS-S03.
+5. RM-LFO-01 demande la phase des LFO publiée par le moteur, qui n'existe pas (déclaré en M-2).
+
+### Défauts trouvés par les bancs, corrigés (nouvelle vue)
+
+| Banc | Défaut | Correction |
+|---|---|---|
+| RM-LAY-02 (ajout) | En pile, un changement de type dans PROCESS (liste, SIGNAL FLOW ou automation) appliquait la disposition pleine largeur : 93 commandes hors de la vue | Remise en pile et nouvelle hauteur de la vue, sans navigation (`UiContext::relayout`) |
+| WS-S01 | Cette remise en page ramenait la page en haut | Chaque espace garde sa position de défilement |
+| SD-TYPE-K | Avec les chaînes plus étroites, le sélecteur de type changeait de largeur selon que le type a une cellule ARM | Place d'ARM toujours réservée |
+| RI-ENV-01 | Éditeur d'enveloppe synchronisé, temps très courts : fenêtre de 0,1 noire, sans aucune graduation | Fenêtre minimale d'une double croche (0,25 noire) ; tracé et étiquettes écartés de 2 px (un point survolé ne touche ni la bande d'en-tête ni les étiquettes) |
+
+### Critères généraux remesurés sur la nouvelle vue
+
+Les critères de R2-D et R2-I qui ne dépendent pas des colonnes sont mesurés sur la nouvelle vue avec leur texte
+enregistré. Chaque banc garde sa mesure d'origine tant que l'ancienne vue est en service.
+
+| Critère | Nouvelle vue en service (essai local) |
+|---|---|
+| WS-S01 | **PASS** : 7 cas (4 pages pleine largeur ; PROCESS et MODULATION en pile, défilés à mi-course), 719 vérifications, 698 automations de l'hôte, Undo et Redo : contexte (espace, page, rangée des pages, défilement) jamais changé sans action ; contre-épreuve (clic sur la rangée des pages) |
+| WS-S03 | **PASS** : WT CHAIN, FM CHAIN (before Cross Audio), GLOBAL CHAIN (after Cross Audio), puis OUTPUT SAFETY, à 1440 × 900 et en pile ; modules dans l'ordre réel, filtre en Pre puis en Post ; texte du flux ; ordre Z affiché (25 vérifications) |
+| WS-S05 | **PASS** : 265 commandes ; mêmes composants et mêmes parents après les quatre pages et pleine largeur → pile → pleine largeur |
+| WS-S07 | **PASS** : aucune vue plus large que sa fenêtre au nominal ; aucune zone interne qui défile en largeur |
+| WS-S08 | **PASS** : 24 configurations (4 fenêtres × Inspector × zooms 75, 100, 150 %), 96 cas : aucun défilement en largeur |
+| SD-FOCUS | **PASS** sur ses clauses générales (8 commandes, dispatch réel) : rien ne bouge pendant un glisser ni juste après ; double-clic = valeur par défaut ; clauses de colonne sans objet (voir le retrait) |
+| SD-RESIZE | **PASS** : passage pleine largeur → pile pendant un glisser : 1 début, 1 fin, 1 Undo |
+| SD-SOLO-NAV (WS-S09) | **PASS** : quatre pages atteintes au clic et au clavier (960 × 640 et 1440 × 900) ; aller-retour sans perte ; nom accessible. WT et FM ensemble sur ENGINES ; CROSS sur sa propre page (décision du propriétaire du 2026-12-02) |
+| RI-ENV-01 | **PASS** : 15 éditeurs (182, 244 et 360 px), 2910 cas (minima, maxima, Sustain 0 / 0,5 / 1, défauts ; synchronisé ou non) : étiquettes et points sans chevauchement ni débordement, corps 9,5 px |
+| SD-TYPE-K | **PASS** : 9 commandes qui recomposent leur module : aucune ne bouge, ni ne perd le focus |
+| RM-LAY-01, RM-LAY-02 | **PASS** (10 cas chacun ; RM-LAY-02 avec le changement de type pendant l'affichage) |
+
+### Bilan
+
+- **Ancienne vue en service (ce qui est envoyé)** : suite du wrapper et barrière **PASS** (289 critères, AUT-02 seul
+  échec connu) ; contrôle clang 0 erreur (seuls avertissements : l'obsolescence connue de `createEditorIfNeeded`).
+- **Nouvelle vue en service (essai local)** : 289 critères, 21 en échec :
+  - AUT-02, échec connu ;
+  - 14 critères de l'ancienne disposition en colonnes, à retirer au basculement avec leurs remplaçants :
+    [M-RETIRED-CRITERIA.csv](M-RETIRED-CRITERIA.csv) ;
+  - 6 critères qui attendent une décision du propriétaire, listés ci-dessous.
+
+### Décisions du propriétaire à prendre avant la mise en service
+
+| Sujet | Critère | Question |
+|---|---|---|
+| OUTPUT SAFETY | WS-S03 | Garder la colonne étroite après GLOBAL CHAIN (ordre du moteur tenu) ? |
+| Largeur du SIGNAL FLOW | RG-FLOW (a) | Remplacer les largeurs de G-02 par la pleine largeur de la page (maquette PROCESS validée) ? |
+| Textes trop longs | UI04-CLIP | « LOGARITHMIC » → « LOG » (courbes ZA et ZB) ; « -6.00 dB/oct » → « −6.0 dB/oct » (TILT de S2) ([détail](m6/r2m-hors-gabarit.txt)) |
+| Nouveaux libellés | P1-APPLY, B204-APPLY, COV-R1 | Valider [M-NOUVEAUX-TEXTES.csv](M-NOUVEAUX-TEXTES.csv) ; les occurrences de l'ancienne vue sont retirées et les dénominateurs republiés au basculement |
+| Types Z | Z-NAMES | DB2-13 = A (listes à 180 px) : passer les types Z en listes, ou garder le sélecteur compact ? |
+| Réglages ON / OFF | — | Interrupteurs montrés en sélecteur compact ; la famille NEURAL CELL ne garde que ARM |
+| Phase des LFO | RM-LFO-01 | Lever le verrou de `source/` pour une publication en lecture seule (son inchangé) ? |
+| Écarts aux maquettes | — | Intitulés en anglais ; ordre Z sous les opérateurs ; pages en pile sous 1440 px |
+
+Ensuite : basculement (une ligne), retrait des critères listés, recette macOS (GC-01) et essai en main dans Reason.

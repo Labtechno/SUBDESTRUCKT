@@ -26,6 +26,7 @@
 #include "ui/Components.h"
 #include "ui/EngineText.h"
 #include "ui/MainEditor.h"
+#include "ui/MicroChoice.h"
 #include "ui/Views.h"
 #include "ui/Monitors.h"
 
@@ -328,6 +329,14 @@ std::string axCheck(BoundControl& b) {  // vide si conforme (AX-01)
       return "valeur \"" + vi->getCurrentValueAsString().toStdString() + "\" / option \"" + st->shownLabel().toStdString() + "\"";
     return {};
   }
+  if (auto* mc = dynamic_cast<MicroChoice*>(&c)) {  // R2-K / R2-M : sélecteur compact (liste ou interrupteur OFF / ON)
+    if (h->getRole() != juce::AccessibilityRole::comboBox) return "role (liste compacte)";
+    auto* vi = h->getValueInterface();
+    if (vi == nullptr) return "aucune valeur";
+    if (vi->getCurrentValueAsString().isEmpty() || vi->getCurrentValueAsString() != mc->shownOption())
+      return "valeur \"" + vi->getCurrentValueAsString().toStdString() + "\" / option \"" + mc->shownOption().toStdString() + "\"";
+    return {};
+  }
   if (auto* nc = dynamic_cast<NeuralCell*>(&c)) {
     if (h->getRole() != juce::AccessibilityRole::toggleButton) return "role (booleen)";
     const auto st = h->getCurrentState();
@@ -564,6 +573,20 @@ void testB205Accessibility() {
           m.refreshLayout();
           n = firstVisible<NeuralCell>(m, [](NeuralCell& x) { return x.boundId() != ParamId::Count && !isAutonomyArm(x.boundId()); });
         }
+      // R2-M (déclaré au README du lot) : le nouveau SOUND DESIGN montre les interrupteurs du registre en MICRO CHOICE (OFF /
+      // ON, maquette validée) ; il ne reste de NEURAL CELL du registre que les armements autonomes (ARM des modules de
+      // PROCESS, visibles quand un type est chargé). Sans autre NEURAL CELL du registre dans le produit, la famille est
+      // jugée sur un ARM (mêmes touches : Espace bascule, Entrée rebascule).
+      if (n == nullptr) {
+        auto* q = r.p->parameters().param(idx(ParamId::FltWtType));
+        q->setValueNotifyingHost(q->convertTo0to1(1.0f));
+        for (int tb = 0; tb < m.numTabs(1) && n == nullptr; ++tb) {
+          m.showSubContext(1, tb, 0);
+          m.refreshLayout();
+          m.refreshNow();
+          n = firstVisible<NeuralCell>(m, [](NeuralCell& x) { return x.boundId() != ParamId::Count; });
+        }
+      }
       if (n == nullptr) expect("NEURAL CELL", false, "introuvable");
       else {
         const float b0 = n->shownBase();
@@ -694,8 +717,23 @@ void testB205Accessibility() {
       m.refreshLayout();
       // R2-D (D-04) : en SOLO (vue étroite), la colonne FM porte une liste et une cellule ; navigation explicite
       if (auto* sp = dynamic_cast<SoundProbe*>(m.currentView()); sp != nullptr && sp->soundSolo()) sp->setSoundFocus(2);
-      fam.push_back({"SYNAPTIC", firstVisible<SynapticTrack>(m), 1});
-      fam.push_back({"NEURAL CELL", firstVisible<NeuralCell>(m, [](NeuralCell& n) { return n.boundId() != ParamId::Count; }), 1});
+      // R2-M : première page du SOUND DESIGN qui montre une SYNAPTIC TRACK (PROCESS dans la nouvelle vue)
+      SynapticTrack* trk = firstVisible<SynapticTrack>(m);
+      for (int t = 0; t < m.numTabs(1) && trk == nullptr; ++t) {
+        m.showSubTab(1, t);
+        m.refreshLayout();
+        trk = firstVisible<SynapticTrack>(m);
+      }
+      fam.push_back({"SYNAPTIC", trk, 1});
+      NeuralCell* cell = firstVisible<NeuralCell>(m, [](NeuralCell& n) { return n.boundId() != ParamId::Count; });
+      if (cell == nullptr) {  // R2-M : seul l'ARM d'un module chargé reste une NEURAL CELL du registre dans le SOUND DESIGN
+        auto* q = r.p->parameters().param(idx(ParamId::FltWtType));
+        q->setValueNotifyingHost(q->convertTo0to1(1.0f));
+        m.refreshNow();
+        m.refreshLayout();
+        cell = firstVisible<NeuralCell>(m, [](NeuralCell& n) { return n.boundId() != ParamId::Count; });
+      }
+      fam.push_back({"NEURAL CELL", cell, 1});
       for (auto& [name, c, space] : fam) {
         ++cases;
         if (c == nullptr) {

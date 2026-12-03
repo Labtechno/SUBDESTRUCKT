@@ -59,6 +59,9 @@ struct UiContext {
   std::function<void(ParamId)> requestLearn;    // MIDI Learn depuis le menu contextuel
   ParamId inspected = ParamId::WtX;             // paramètre affiché par l'Inspector
   std::function<void(int space, int tab)> navigate;  // navigation (Ouvrir/Enregistrer, liens d'aide)
+  // R2-M (M-6) : remise en page de l'éditeur sans navigation, pour une vue dont la hauteur nécessaire change d'elle-même
+  // (SOUND DESIGN en pile : type d'un module de PROCESS changé) ; la position de défilement est gardée
+  std::function<void()> relayout;
   ModMatrixState mod;            // configuration publiée de la matrice (copie rafraîchie à 10 Hz par l'éditeur, fil message)
   std::uint64_t modRevision = 0;  // incrémenté à chaque changement de `mod` (marques de routes des NEXUS)
   TelemetryWatch watch;           // B2-06 : disponibilité des mesures (lue une fois par tick de l'éditeur)
@@ -363,6 +366,8 @@ class NeuralCell : public juce::ToggleButton, public BoundControl {
   void tick() override;
   bool textFits() const override;
   int r1Width() const;  // plus petite largeur du composant qui tient le gabarit R1 avec son libellé (R2-C : barre)
+  // même largeur pour un libellé donné, sans composant (place réservée d'avance : SOUND DESIGN, en-tête des modules)
+  static int r1WidthFor(const juce::String& caption, bool autonomyArm);
   void setCellState(CellState s);
   CellState cellState() const { return state_; }
   void setCaption(const juce::String& c) {

@@ -55,7 +55,7 @@ void TimeEnvelopeEditor::setEnvelope(int k) {
   curve_ = std::make_unique<ParamLink>(ctx_.proc, curveOf(env_), [this] { repaint(); });
   sync_ = std::make_unique<ParamLink>(ctx_.proc, syncOf(env_), [this] { repaint(); });
   loop_ = env_ == 0 ? nullptr : std::make_unique<ParamLink>(ctx_.proc, loopOf(env_), [this] { repaint(); });
-  setTitle(juce::String("Envelope ") + kEnvNames[env_] + " (real time)");
+  setTitle(juce::String("Envelope editor ") + kEnvNames[env_] + " (real time)");  // titre accessible : opération « Envelope editor » (M-1)
   repaint();
 }
 
@@ -91,25 +91,29 @@ TimeEnvelopeEditor::Shape TimeEnvelopeEditor::shapeFor(double w) const {
   return s;
 }
 
+// plus petite fenêtre : 20 ms ; synchronisée, une double croche (0,25 noire), la plus petite qui garde des graduations
+// musicales (pas de 1/16 de noire, au moins deux et demie par fenêtre : RI-ENV-01 remesuré, M-6)
+double TimeEnvelopeEditor::minWindow() const { return sync_->base() >= 0.5f ? 0.25 : 0.02; }
+
 double TimeEnvelopeEditor::autoWindowFor(const Shape& s) const {
-  // 100 ms (ou une triple croche synchronisée) multiplié par 2 jusqu'à ce que les segments tenus en temps occupent au plus
+  // 100 ms (synchronisée : une double croche) multiplié par 2 jusqu'à ce que les segments tenus en temps occupent au plus
   // les trois quarts de la fenêtre (le dernier quart montre le sustain)
   const double timed = s.t[3] + (s.t[5] - s.t[4]);
-  double w = 0.1;
+  double w = s.sync ? 0.25 : 0.1;
   while (w < timed / 0.75 && w < 51.2) w *= 2.0;
   return w;
 }
 
 double TimeEnvelopeEditor::window() const {
   if (drag_ != Drag::None) return dragWindow_;
-  if (manualWindow_ > 0.0) return manualWindow_;
+  if (manualWindow_ > 0.0) return std::max(manualWindow_, minWindow());
   return autoWindowFor(shapeFor(0.0));
 }
 
 TimeEnvelopeEditor::Shape TimeEnvelopeEditor::shape() const { return shapeFor(window()); }
 
 void TimeEnvelopeEditor::setWindow(double w) {
-  manualWindow_ = juce::jlimit(0.02, 60.0, w);
+  manualWindow_ = juce::jlimit(minWindow(), 60.0, w);
   repaint();
 }
 
@@ -118,9 +122,30 @@ void TimeEnvelopeEditor::resetWindow() {
   repaint();
 }
 
+// tracé sous la bande d'en-tête (repères sur 3 à 15 px) avec la place d'un point survolé (4,5 px), et au-dessus des
+// étiquettes du temps (5 px sous le tracé, 12 px de haut)
 juce::Rectangle<float> TimeEnvelopeEditor::plotArea() const {
   const auto b = getLocalBounds().toFloat();
-  return {b.getX() + 8.0f, b.getY() + 18.0f, std::max(1.0f, b.getWidth() - 18.0f), std::max(1.0f, b.getHeight() - 36.0f)};
+  return {b.getX() + 8.0f, b.getY() + 20.0f, std::max(1.0f, b.getWidth() - 18.0f), std::max(1.0f, b.getHeight() - 38.0f)};
+}
+juce::Rectangle<float> TimeEnvelopeEditor::headerBand() const {
+  const auto b = getLocalBounds().toFloat();
+  return {b.getX(), b.getY() + 3.0f, b.getWidth(), 12.0f};
+}
+std::vector<TimeEnvelopeEditor::TimeLabel> TimeEnvelopeEditor::timeLabels() const {
+  const auto b = getLocalBounds().toFloat();
+  const auto a = plotArea();
+  const auto f = numFont(tok::fontMicro);
+  const float ly = a.getBottom() + 5.0f;
+  std::vector<TimeLabel> v;
+  v.push_back({juce::Rectangle<float>(a.getX() - 3.0f, ly, juce::GlyphArrangement::getStringWidth(f, "0") + 2.0f, 12.0f), "0"});
+  for (const auto& t : ticks()) {
+    const float w = juce::GlyphArrangement::getStringWidth(f, t.label) + 2.0f;
+    const juce::Rectangle<float> box(juce::jlimit(b.getX() + 2.0f, b.getRight() - 2.0f - w, t.x - w / 2.0f), ly, w, 12.0f);
+    if (box.getX() < v.back().box.getRight() + 3.0f) continue;  // toucherait la précédente : trait seul
+    v.push_back({box, t.label});
+  }
+  return v;
 }
 float TimeEnvelopeEditor::timeToX(double t) const {
   const auto a = plotArea();
@@ -405,7 +430,7 @@ void TimeEnvelopeEditor::paint(juce::Graphics& g) {
     const auto q = handlePosition(h);
     if (q.x > a.getRight() + 1.0f) continue;
     const bool hot = h == hover_ || (drag_ == Drag::Handle && h == handle_);
-    const float r = hot ? 4.5f : 3.5f;
+    const float r = hot ? kHandleRadius : 3.5f;
     g.setColour(hot ? tok::text : tok::mod);
     g.fillEllipse(q.x - r, q.y - r, 2.0f * r, 2.0f * r);
     g.setColour(tok::glass);
@@ -414,24 +439,19 @@ void TimeEnvelopeEditor::paint(juce::Graphics& g) {
   // étiquettes du temps (plancher de 9,5 px du Design System)
   g.setFont(numFont(tok::fontMicro));
   g.setColour(tok::textDim);
-  const float ly = a.getBottom() + 3.0f;
-  g.drawText("0", juce::Rectangle<float>(a.getX() - 3.0f, ly, 20.0f, 12.0f), juce::Justification::centredLeft, false);
-  for (const auto& t : tk) {
-    const float w = juce::GlyphArrangement::getStringWidth(numFont(tok::fontMicro), t.label) + 2.0f;
-    const float x = juce::jlimit(b.getX() + 2.0f, b.getRight() - 2.0f - w, t.x - w / 2.0f);
-    g.drawText(t.label, juce::Rectangle<float>(x, ly, w, 12.0f), juce::Justification::centred, false);
-  }
+  for (const auto& l : timeLabels()) g.drawText(l.text, l.box, juce::Justification::centred, false);
   // repères : zoom (manuel ou auto), synchronisation, boucle
+  const auto hb = headerBand();
   g.setFont(uiFont(tok::fontMicro));
   g.drawText(juce::String::fromUTF8(autoZoom() ? "zoom \xe2\x86\x94" : "zoom \xe2\x86\x94  \xc2\xb7  double-click: fit"),
-             juce::Rectangle<float>(b.getX() + 6.0f, b.getY() + 3.0f, b.getWidth() - 12.0f, 12.0f), juce::Justification::centredRight, false);
+             hb.withTrimmedLeft(6.0f).withTrimmedRight(6.0f), juce::Justification::centredRight, false);
   juce::String tags;
   if (s.sync) tags << "SYNC";
   if (s.loop) tags << (tags.isEmpty() ? "" : "  ") << "LOOP";
   if (tags.isNotEmpty()) {
     g.setColour(tok::mod);
     g.setFont(uiFont(tok::fontMicro, true));
-    g.drawText(tags, juce::Rectangle<float>(b.getX() + 8.0f, b.getY() + 3.0f, 90.0f, 12.0f), juce::Justification::centredLeft, false);
+    g.drawText(tags, juce::Rectangle<float>(hb.getX() + 8.0f, hb.getY(), 90.0f, hb.getHeight()), juce::Justification::centredLeft, false);
   }
 }
 
@@ -450,7 +470,7 @@ LfoScreen::LfoScreen(UiContext& ctx, int lfo)
     ctx_.proc.setLfoCurve(lfo_, cp);
   };
   addChildComponent(editor_);
-  setTitle("LFO" + juce::String(lfo_ + 1) + " wave");
+  setTitle("LFO CUSTOM SHAPE LFO" + juce::String(lfo_ + 1) + " (wave preview, drag = Custom)");  // titre accessible : opération « LFO CUSTOM SHAPE » (M-1)
   setTooltip(juce::String::fromUTF8("LFO wave preview. Drag the wave: it becomes Custom (points). Custom: drag the points; "
                                     "double-click: add or remove a point."));
   shapeChanged();
@@ -465,7 +485,11 @@ void LfoScreen::shapeChanged() {
   repaint();
 }
 
-void LfoScreen::setCurve(const CurvePoints& c) { editor_.setPoints(c.n, c.x.data(), c.y.data()); }
+void LfoScreen::setCurve(const CurvePoints& c) {
+  bool same = editor_.numPoints() == c.n;
+  for (int i = 0; same && i < c.n; ++i) same = editor_.pointX(i) == c.x[static_cast<size_t>(i)] && editor_.pointY(i) == c.y[static_cast<size_t>(i)];
+  if (!same) editor_.setPoints(c.n, c.x.data(), c.y.data());  // cadence lente de la vue : aucun repeint si rien ne change
+}
 
 void LfoScreen::resized() { editor_.setBounds(getLocalBounds()); }
 

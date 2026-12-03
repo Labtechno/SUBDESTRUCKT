@@ -4,10 +4,11 @@
 // Toutes les commandes en NEXUS Micro et sélecteurs compacts (gabarit de R2-K). Vue construite À CÔTÉ du SOUND DESIGN en
 // service (étape M-1) : MainEditor::useSoundDesignV2() ne sert qu'aux captures et aux tests du lot.
 //
-// Écart à la maquette PROCESS, déclaré au README du lot : OUTPUT SAFETY (LIMITER, CEILING) passe de la chaîne GLOBAL à la
-// rangée du SIGNAL FLOW, à côté de EXCITE et CAPTURE (absents de la maquette) ; raison : le filtre F4 Modal porte 16
-// réglages (trois rangées de sept), et une chaîne F4 + deux destructions de dix réglages remplit déjà la hauteur à
-// 1440 x 900.
+// Écart à la maquette PROCESS, déclaré au README du lot : OUTPUT SAFETY (LIMITER, CEILING) sort de la chaîne GLOBAL et
+// passe dans une colonne étroite juste après elle (ordre du moteur gardé, WS-S03), avec EXCITE et CAPTURE (absents de la
+// maquette) ; raison : le filtre F4 Modal porte 16 réglages (trois rangées), et une chaîne F4 + deux destructions de
+// dix réglages remplit déjà la hauteur à 1440 x 900. Les chaînes passent de sept à six réglages par rangée à 1440 px
+// (le pire cas reste à sept rangées).
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <algorithm>
@@ -28,6 +29,7 @@
 #include "ui/MicroChoice.h"
 #include "ui/r2/Labels.h"
 #include "ui/r2/R2Style.h"
+#include "ui/ZOrderDisplay.h"
 
 namespace sbd::ui {
 
@@ -150,11 +152,16 @@ class SoundDesignView2 : public SpaceView {
         lfoPlate_("LFO", tok::mod),
         rndPlate_(juce::String::fromUTF8("RANDOM \xc2\xb7 CHAOS \xc2\xb7 FOLLOW"), tok::mod),
         net_(c.proc),
+        zDisp_(c),
         crossReset_(nomenclatureText("sound.cross.reset", nomen::kOut, "Cross Reset"), tok::cross),
         excite_(nomenclatureText("sound.chain.excite", nomen::kOut, "Excitation"), tok::text),
         capture_(nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels"), tok::warn) {
     nav_.setTabs({"ENGINES", "CROSS", "PROCESS", "MODULATION"});
-    nav_.onChange = [this](int k) { showTab(k); };
+    nav_.setTitle("SOUND DESIGN pages");  // nom accessible (WS-S09, comme le sélecteur de colonnes de l'ancienne vue)
+    nav_.onChange = [this](int k) {  // par l'éditeur : remise en page (en pile, la hauteur dépend de la page)
+      if (ctx_.navigate) ctx_.navigate(1, k);
+      else showTab(k);
+    };
     addAndMakeVisible(nav_);
     for (auto& p : pages_) addChildComponent(p);
     buildEngines();
@@ -171,13 +178,28 @@ class SoundDesignView2 : public SpaceView {
     return n[juce::jlimit(0, 3, k)];
   }
   void showTab(int k) override {
+    if (juce::jlimit(0, 3, k) != tab_) cancelGestures();  // ENV-11 : page masquée = geste refermé
     tab_ = juce::jlimit(0, 3, k);
     nav_.setCurrent(tab_);
     for (int i = 0; i < 4; ++i) pages_[static_cast<size_t>(i)].setVisible(i == tab_);
     resized();
   }
   int currentTab() const override { return tab_; }
-  juce::Point<int> minimumSize() const override { return {sg::kMinW, sg::kMinH}; }
+  // R2-D (décision du propriétaire du 2026-11-29, WS-S07 / WS-S08) : le SOUND DESIGN tient toujours en largeur ; sous la
+  // largeur des maquettes (page de 1424 px, vue de 1440), les plaques s'empilent et la page défile en hauteur seulement.
+  // 620 : 640 px logiques moins la barre de défilement verticale (même règle qu'ENGINEERING)
+  juce::Point<int> minimumSize() const override { return {620, minimumHeightFor(std::max(620, getWidth()))}; }
+  int minimumHeightFor(int width) const override {
+    using namespace sg;
+    const int pw = width - 2 * kMarginX;
+    if (full(pw)) return kMinH;
+    auto* self = const_cast<SoundDesignView2*>(this);  // mise en page de mesure (mêmes règles que resized)
+    const juce::Rectangle<int> page(0, 0, pw, 1 << 20);  // coordonnées de la page, comme resized
+    const int h = tab_ == 0 ? self->stackEngines(page) : tab_ == 1 ? self->stackCross(page) : tab_ == 2 ? self->stackProcess(page) : self->stackModulation(page);
+    return 2 * kMarginY + kNavH + kNavGap + h;
+  }
+  static constexpr int kFullPageW = 1424;  // largeur de page des maquettes (vue de 1440 px)
+  static bool full(int pageW) { return pageW >= kFullPageW; }
   void cancelGestures() override {
     for (auto& e : envEd_) e->closeGesture();
   }
@@ -193,11 +215,18 @@ class SoundDesignView2 : public SpaceView {
       }
     for (size_t k = 0; k < bankIds_.size(); ++k)
       if (bankIds_[k] == cur) bank_.setSelectedId(static_cast<int>(k) + 1, juce::dontSendNotification);
-    // modules de PROCESS : réglages du type actif
+    // modules de PROCESS : réglages du type actif, dans l'ordre réel de chaque chaîne (filtre avant ou après les
+    // destructions) ; rien ne change dans une chaîne pendant un geste sur une de ses commandes (WS-S02) : différé au tick
     bool rebuilt = false;
-    for (auto& m : modules_) {
-      const int t = pv.choice(m.typeId);
-      if (t != m.shownType) buildModule(m, t), rebuilt = true;
+    for (int ch = 0; ch < 3; ++ch) {
+      if (chainInGesture(ch)) continue;
+      const bool post = pv.choice(static_cast<ParamId>(idx(modules_[static_cast<size_t>(ch * 3)].typeId) + static_cast<int>(FltOff::Pos))) == 1;
+      if (post != post_[static_cast<size_t>(ch)]) post_[static_cast<size_t>(ch)] = post, rebuilt = true;
+      for (int k = 0; k < 3; ++k) {
+        auto& m = modules_[static_cast<size_t>(ch * 3 + k)];
+        const int t = pv.choice(m.typeId);
+        if (t != m.shownType) buildModule(m, t), rebuilt = true;
+      }
     }
     // LFO : courbes Custom
     const auto curves = ctx_.proc.lfoCurves();
@@ -206,6 +235,7 @@ class SoundDesignView2 : public SpaceView {
       lfoEd_[static_cast<size_t>(k)]->setCurve(cv);
     }
     net_.refresh();
+    zDisp_.refresh();
     // texte du SIGNAL FLOW conservé pour l'accessibilité (même texte que le SOUND DESIGN en service)
     const juce::String text = juce::String::fromUTF8("( WT \xe2\x80\xba balance \xe2\x80\xba [WT chain] )  +  ( FM \xe2\x80\xba balance \xe2\x80\xba [FM chain] )  \xe2\x80\xba  Cross Audio (") +
                               juce::String(choiceLabel(ParamId::CrossAudioMode, pv.choice(ParamId::CrossAudioMode))) +
@@ -215,18 +245,41 @@ class SoundDesignView2 : public SpaceView {
       flowText_ = text;
       flow_.setDescription(flowText_);
     }
-    if (rebuilt) layoutProcess(pages_[2].getLocalBounds());
+    if (rebuilt) {
+      if (full(pages_[2].getWidth())) layoutProcess(pages_[2].getLocalBounds());
+      else {  // en pile, la hauteur de la page dépend des types : la vue est remise à sa nouvelle hauteur (RM-LAY-02)
+        stackProcess({0, 0, pages_[2].getWidth(), 1 << 20});
+        if (tab_ == 2 && ctx_.relayout) ctx_.relayout();
+      }
+    }
+  }
+  // G-03a (TEL-04) : collecte des captures demandées, éditeur affiché ou masqué
+  void background() override {
+    if (capturePending_ > 0) {
+      --capturePending_;
+      ctx_.proc.collectCaptures(0x3Fu);
+      const int n = static_cast<int>(ctx_.proc.captures().size());
+      const auto label = nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels");
+      capture_.setButtonText(n > 0 ? label + " (" + juce::String(n) + ")" : label);
+    }
   }
   void tick() override {
+    if (++ticks_ % 6 == 0) refreshState();  // cadence lente : état changé hors de l'hôte (préréglage, Undo, automation)
+    if (tab_ == 0) {  // réseau (profondeurs effectives, mode OFF) et ordre Z : repeints seulement s'ils changent
+      net_.refresh();
+      zDisp_.refresh();
+    }
     if (tab_ == 2) flow_.tick();
     if (tab_ == 3)
       for (auto& l : lfoEd_) l->tick();  // repère de phase (repeint seulement s'il bouge)
     const auto pv = ctx_.proc.parameters().values();
-    for (const auto& m : modules_)
-      if (pv.choice(m.typeId) != m.shownType) {
-        refreshState();
-        break;
-      }
+    bool stale = false;
+    for (int ch = 0; ch < 3 && !stale; ++ch) {
+      if (chainInGesture(ch)) continue;
+      stale = (pv.choice(static_cast<ParamId>(idx(modules_[static_cast<size_t>(ch * 3)].typeId) + static_cast<int>(FltOff::Pos))) == 1) != post_[static_cast<size_t>(ch)];
+      for (int k = 0; k < 3 && !stale; ++k) stale = pv.choice(modules_[static_cast<size_t>(ch * 3 + k)].typeId) != modules_[static_cast<size_t>(ch * 3 + k)].shownType;
+    }
+    if (stale) refreshState();
   }
 
   void resized() override {
@@ -235,10 +288,18 @@ class SoundDesignView2 : public SpaceView {
     nav_.setBounds(r.removeFromTop(kNavH));
     r.removeFromTop(kNavGap);
     for (auto& p : pages_) p.setBounds(r);
-    layoutEngines(pages_[0].getLocalBounds());
-    layoutCross(pages_[1].getLocalBounds());
-    layoutProcess(pages_[2].getLocalBounds());
-    layoutModulation(pages_[3].getLocalBounds());
+    if (full(r.getWidth())) {
+      layoutEngines(pages_[0].getLocalBounds());
+      layoutCross(pages_[1].getLocalBounds());
+      layoutProcess(pages_[2].getLocalBounds());
+      layoutModulation(pages_[3].getLocalBounds());
+    } else {
+      const juce::Rectangle<int> page(0, 0, r.getWidth(), 1 << 20);
+      stackEngines(page);
+      stackCross(page);
+      stackProcess(page);
+      stackModulation(page);
+    }
   }
 
  private:
@@ -343,6 +404,9 @@ class SoundDesignView2 : public SpaceView {
       topo_.setSelectedId(0, juce::dontSendNotification);
     };
     fmPlate_.addAndMakeVisible(topo_);
+    // place libre sous les opérateurs : ordre effectif des transformations Z de la WT (repris du SOUND DESIGN en service,
+    // aucune autre place à 1440 x 900) et réseau FM / CROSS en lecture (en attendant le réseau modifiable, étape 4)
+    fmPlate_.addAndMakeVisible(zDisp_);
     fmPlate_.addAndMakeVisible(net_);
   }
   void layoutEngines(juce::Rectangle<int> r) {
@@ -389,8 +453,9 @@ class SoundDesignView2 : public SpaceView {
       const int cy = ty + kSecH + 6 + 4 * 78 + 4;
       commonLabel_->setBounds(mx, cy, c.getRight() - mx, kSecH);
       grid(fmCommon_, mx, cy + kSecH + 4, 4, px, 78);
-      const int ny = gy + 6 * 78 + 6;
-      net_.setBounds(c.getX(), ny, 4 * opW + 3 * gop, std::max(0, c.getBottom() - ny));
+      const int ny = gy + 6 * 78 + 6, nh = std::max(0, c.getBottom() - ny), zw = std::min(340, (4 * opW + 3 * gop) * 2 / 5);
+      zDisp_.setBounds(c.getX(), ny, zw, nh);
+      net_.setBounds(c.getX() + zw + 8, ny, 4 * opW + 3 * gop - zw - 8, nh);
     }
   }
 
@@ -451,6 +516,10 @@ class SoundDesignView2 : public SpaceView {
         y += rows(s.items, 4) * 82 + 6;
       }
     }
+    layoutCrossGrid();
+  }
+  void layoutCrossGrid() {
+    using namespace sg;
     {
       auto c = inner(crossGrid_);
       const int tagW = 76, cw = std::max(kCellW + 4, (c.getWidth() - tagW - 8) / 7);
@@ -500,10 +569,11 @@ class SoundDesignView2 : public SpaceView {
     capture_.setTitle(juce::String::fromUTF8(labels::fullName("sound.chain.capture", nomen::kOut)));
     capture_.onClick = [this] {
       for (int k = 0; k < 6; ++k) ctx_.proc.requestCapture(k);
+      capturePending_ = 20;  // collecte aux rafraîchissements suivants (un bloc audio est requis)
     };
     pg.addAndMakeVisible(excite_);
     pg.addAndMakeVisible(capture_);
-    // OUTPUT SAFETY : à côté du SIGNAL FLOW (écart déclaré, voir l'en-tête du fichier)
+    // OUTPUT SAFETY : après GLOBAL CHAIN, dans la colonne de droite (écart déclaré, voir l'en-tête du fichier)
     safetyBox_ = &own<ModuleBox>(pg);
     safetyTag_ = &own<RowTag>(pg, "OUTPUT SAFETY", tok::text, false);
     fill(pg, safety_, tok::text, {{ParamId::OutLimiter, "LIMITER"}, {ParamId::OutCeiling, "CEILING"}});
@@ -532,6 +602,12 @@ class SoundDesignView2 : public SpaceView {
     }
   }
   static bool isArm(ParamId id) { return juce::String(paramSpec(id).stableId).endsWith(".arm"); }
+  bool chainInGesture(int ch) const {
+    for (int k = 0; k < 3; ++k)
+      for (const auto& c : modules_[static_cast<size_t>(ch * 3 + k)].params)
+        if (auto* cc = dynamic_cast<ContinuousControl*>(c.get()); cc != nullptr && cc->inGesture()) return true;
+    return false;
+  }
   // sérigraphie courte des réglages d'un module (maquette PROCESS n° 1), par position dans le bloc du module
   static juce::String moduleCaption(ParamId typeParam, ParamId id, bool filter) {
     static const char* kFlt[] = {"TYPE", "POS", "STEREO", "MODE", "CUTOFF", "RES", "KEY", "DRIVE", "BIAS", "CHAR", "MODE", "FB", "DAMP",
@@ -567,25 +643,45 @@ class SoundDesignView2 : public SpaceView {
       m.params.push_back(make(*m.host, id, moduleCaption(m.typeId, id, filter), accent));
     }
   }
+  static constexpr int kHeadH = 26, kBoxPad = 4, kModGap = 4;
+  // OUTPUT SAFETY : boîte de module (étiquette + deux cellules) placée après GLOBAL CHAIN, dernier étage du moteur
+  // (WS-S03 : « GLOBAL CHAIN après, puis OUTPUT SAFETY ») ; actions EXCITE et CAPTURE à côté
+  static constexpr int kSideW = 2 * sg::kCellW + 4 + 16;              // 148 px
+  static constexpr int kSafetyH = kHeadH + sg::kCellH + kBoxPad;       // 104 px
+  void layoutSafety(juce::Rectangle<int> r) {
+    using namespace sg;
+    safetyBox_->setBounds(r);
+    safetyTag_->setBounds(r.getX() + 8, r.getY() + 4, r.getWidth() - 16, 18);
+    grid(safety_, r.getX() + 8, r.getY() + kHeadH, 2, kCellW + 4, kCellH);
+  }
   void layoutProcess(juce::Rectangle<int> r) {
     using namespace sg;
-    auto top = r.removeFromTop(kFlowRowH);
-    auto actions = top.removeFromRight(150);
-    excite_.setBounds(actions.removeFromTop(36));
-    actions.removeFromTop(8);
-    capture_.setBounds(actions.removeFromTop(36));
-    top.removeFromRight(8);
-    auto safety = top.removeFromRight(2 * kCellW + 4 + 16);
-    top.removeFromRight(8);
-    flow_.setBounds(top);
-    safetyBox_->setBounds(safety);
-    safetyTag_->setBounds(safety.getX() + 8, safety.getY() + 6, safety.getWidth() - 16, 18);
-    grid(safety_, safety.getX() + 8, safety.getY() + 30, 2, kCellW + 4, kCellH);
+    flow_.setBounds(r.removeFromTop(kFlowRowH));  // SIGNAL FLOW sur toute la largeur (maquette PROCESS n° 1)
     r.removeFromTop(8);
+    // colonne de droite, après GLOBAL CHAIN : OUTPUT SAFETY à la hauteur des premiers modules, puis les actions
+    auto side = r.removeFromRight(kSideW);
+    r.removeFromRight(8);
+    side.removeFromTop(tok::sectionHead + 4);
+    layoutSafety(side.removeFromTop(kSafetyH));
+    side.removeFromTop(16);
+    excite_.setBounds(side.removeFromTop(36));
+    side.removeFromTop(8);
+    capture_.setBounds(side.removeFromTop(36));
     const int pw = (r.getWidth() - 16) / 3;
     for (int k = 0; k < 3; ++k) chains_[static_cast<size_t>(k)]->setBounds(r.getX() + k * (pw + 8), r.getY(), pw, r.getHeight());
-    constexpr int kHeadH = 26, kBoxPad = 4, kModGap = 4;
-    for (int ch = 0; ch < 3; ++ch) {
+    for (int ch = 0; ch < 3; ++ch) layoutChain(ch);
+  }
+  static int chainCols(int innerW) { return std::max(1, (innerW - 4) / sg::kCellW); }
+  // hauteur d'une chaîne au pas de 78 pour une largeur intérieure donnée (pile)
+  int chainHeight(int ch, int innerW) const {
+    const int cols = chainCols(innerW);
+    int h = 0;
+    for (int k = 0; k < 3; ++k) h += kHeadH + rows(modules_[static_cast<size_t>(ch * 3 + k)].params, cols) * 78 + kBoxPad + (k < 2 ? kModGap : 0);
+    return tok::sectionHead + 4 + h + 6;
+  }
+  void layoutChain(int ch) {
+    using namespace sg;
+    {
       auto c = inner(*chains_[static_cast<size_t>(ch)]);
       // sept colonnes jointives à 1440 (maquette : pas de 64), davantage sur un grand écran
       const int cols = std::max(1, (c.getWidth() - 4) / kCellW);
@@ -597,12 +693,14 @@ class SoundDesignView2 : public SpaceView {
       const int fixed = nMods * (kHeadH + kBoxPad) + (nMods - 1) * kModGap;
       const int py = nRows > 0 ? std::clamp((c.getHeight() - fixed) / nRows, kCellH, 78) : 78;
       int y = c.getY();
-      for (auto& m : modules_) {
-        if (m.chain != ch) continue;
+      const bool post = post_[static_cast<size_t>(ch)];
+      for (const int k : post ? std::array<int, 3>{1, 2, 0} : std::array<int, 3>{0, 1, 2}) {
+        auto& m = modules_[static_cast<size_t>(ch * 3 + k)];
         const int h = kHeadH + rows(m.params, cols) * py + kBoxPad;
         m.box->setBounds(c.getX(), y, c.getWidth(), h);
         m.tag->setBounds(c.getX() + 8, y + 4, 100, 18);
-        const int armW = m.arm != nullptr ? m.arm->r1Width() : 0;
+        // place d'ARM réservée même sans ARM : le sélecteur de type ne bouge pas quand le type change (SD-TYPE-K)
+        const int armW = NeuralCell::r1WidthFor("ARM", true);
         m.type->setBounds(c.getX() + 108, y + 1, std::min(200, c.getWidth() - 108 - armW - 16), 24);
         if (m.arm != nullptr) m.arm->setBounds(c.getRight() - armW - 6, y + 2, armW, 22);
         grid(m.params, c.getX() + 2, y + kHeadH, cols, px, py);
@@ -670,22 +768,34 @@ class SoundDesignView2 : public SpaceView {
     rsec("Follower 3", {{P::Fol3Attack, "ATK"}, {P::Fol3Release, "REL"}});
   }
   void layoutModulation(juce::Rectangle<int> r) {
-    using namespace sg;
     rndPlate_.setBounds(r.removeFromBottom(144));
     r.removeFromBottom(8);
     lfoPlate_.setBounds(r.removeFromRight(420 + std::max(0, (r.getWidth() - 1424) / 4)));
     r.removeFromRight(8);
     envPlate_.setBounds(r);
-    {
-      auto c = inner(envPlate_);
-      const int rh = c.getHeight() / 5;
-      const int kp = kCellW, cp = kCellW + 2;  // pas des boutons et des sélecteurs
-      const int edW = std::clamp(c.getWidth() - 7 * kp - 4 * cp - 24, 200, 360);
-      for (int e = 0; e < 5; ++e) {
-        auto& row = env_[static_cast<size_t>(e)];
-        const int y = c.getY() + e * rh;
-        if (row.rule != nullptr) row.rule->setBounds(c.getX(), y - 3, c.getWidth(), 3);
-        row.tag->setBounds(c.getX(), y + 2, 80, 18);
+    layoutEnvPlate();
+    layoutLfoPlate();
+    layoutRndPlate();
+  }
+  // enveloppes : une ligne par enveloppe (éditeur puis réglages) si la largeur le permet ; sinon l'éditeur sur toute la
+  // largeur et les réglages en dessous, en flux
+  static constexpr int kEnvLineW = 180 + 12 + 7 * sg::kCellW + 12 + 4 * (sg::kCellW + 2);  // 916
+  static int envCellsPerLine(int innerW) { return std::max(1, (innerW + 2) / (sg::kCellW + 2)); }
+  static int envRowHNarrow(int innerW) { return 22 + 88 + ((11 + envCellsPerLine(innerW) - 1) / envCellsPerLine(innerW)) * 78 + 10; }
+  static int envPlateHeight(int innerW) { return tok::sectionHead + 4 + 5 * (innerW >= kEnvLineW ? 119 : envRowHNarrow(innerW)) + 6; }
+  void layoutEnvPlate() {
+    using namespace sg;
+    auto c = inner(envPlate_);
+    const bool line = c.getWidth() >= kEnvLineW;
+    const int rh = line ? c.getHeight() / 5 : envRowHNarrow(c.getWidth());
+    const int kp = kCellW, cp = kCellW + 2;  // pas des boutons et des sélecteurs
+    const int edW = line ? std::clamp(c.getWidth() - 7 * kp - 4 * cp - 24, 180, 360) : c.getWidth();
+    for (int e = 0; e < 5; ++e) {
+      auto& row = env_[static_cast<size_t>(e)];
+      const int y = c.getY() + e * rh;
+      if (row.rule != nullptr) row.rule->setBounds(c.getX(), y - 3, c.getWidth(), 3);
+      row.tag->setBounds(c.getX(), y + 2, 80, 18);
+      if (line) {
         envEd_[static_cast<size_t>(e)]->setBounds(c.getX(), y + 22, edW, rh - 26);
         const int ky = y + 22 + (rh - 26 - kCellH) / 2;
         int x = c.getX() + edW + 12;
@@ -695,31 +805,176 @@ class SoundDesignView2 : public SpaceView {
           const size_t slot = (e == 0 && k == 2) ? 3 : k;  // AMP n'a pas de LOOP : SYNC reste dans sa colonne
           row.choices[k]->setBounds(x + static_cast<int>(slot) * cp, ky, kCellW, kCellH);
         }
+      } else {  // pile : éditeur sur la largeur, puis les onze réglages en flux
+        envEd_[static_cast<size_t>(e)]->setBounds(c.getX(), y + 22, edW, 84);
+        const int per = envCellsPerLine(c.getWidth());
+        int i = 0;
+        for (auto* g : {&row.knobs, &row.choices})
+          for (auto& k : *g) {
+            k->setBounds(c.getX() + (i % per) * cp, y + 22 + 88 + (i / per) * 78, kCellW, kCellH);
+            ++i;
+          }
       }
     }
-    {
-      auto c = inner(lfoPlate_);
-      const int rh = c.getHeight() / 4;
-      const int edW = std::clamp(c.getWidth() - 3 * 68 - 12, 160, 300);
-      for (int k = 0; k < 4; ++k) {
-        auto& row = lfo_[static_cast<size_t>(k)];
-        const int y = c.getY() + k * rh;
-        if (row.rule != nullptr) row.rule->setBounds(c.getX(), y - 3, c.getWidth(), 3);
-        row.tag->setBounds(c.getX(), y + 2, 80, 18);
-        lfoEd_[static_cast<size_t>(k)]->setBounds(c.getX(), y + 22, edW, rh - 26);
-        grid(row.knobs, c.getX() + edW + 12, y + 2, 3, 68, std::max(kCellH, (rh - 4) / 2));
-      }
+  }
+  void layoutLfoPlate() {
+    using namespace sg;
+    auto c = inner(lfoPlate_);
+    const int rh = c.getHeight() / 4;
+    const int edW = std::clamp(c.getWidth() - 3 * 68 - 12, 160, 300);
+    for (int k = 0; k < 4; ++k) {
+      auto& row = lfo_[static_cast<size_t>(k)];
+      const int y = c.getY() + k * rh;
+      if (row.rule != nullptr) row.rule->setBounds(c.getX(), y - 3, c.getWidth(), 3);
+      row.tag->setBounds(c.getX(), y + 2, 80, 18);
+      lfoEd_[static_cast<size_t>(k)]->setBounds(c.getX(), y + 22, edW, rh - 26);
+      grid(row.knobs, c.getX() + edW + 12, y + 2, 3, 68, std::max(kCellH, (rh - 4) / 2));
     }
-    {
-      auto c = inner(rndPlate_);
-      int x = c.getX() + 4;
-      for (auto& s : rndSecs_) {
-        const int w = static_cast<int>(s.items.size()) * 68 - 4;
-        s.label->setBounds(x, c.getY() + 4, std::max(w, 90), kSecH);
-        grid(s.items, x, c.getY() + kSecH + 10, static_cast<int>(s.items.size()), 68, kCellH);
-        x += std::max(w, 90) + 26;
-      }
+  }
+  // aléatoire et suiveurs : groupes en flux (une rangée à 1440, plusieurs sur une page étroite)
+  int rndContentHeight(int innerW) const {
+    Flow f(0, 0, innerW, 26);
+    for (const auto& sct : rndSecs_) f.place(std::max(static_cast<int>(sct.items.size()) * 68 - 4, 90), sg::kSecH + 10 + sg::kCellH);
+    return f.bottom();
+  }
+  void layoutRndPlate() {
+    using namespace sg;
+    auto c = inner(rndPlate_);
+    Flow f(c.getX() + 4, c.getY() + 4, c.getWidth() - 4, 26);
+    for (auto& sct : rndSecs_) {
+      const int w = std::max(static_cast<int>(sct.items.size()) * 68 - 4, 90);
+      const auto b = f.place(w, kSecH + 10 + kCellH);
+      sct.label->setBounds(b.getX(), b.getY(), w, kSecH);
+      grid(sct.items, b.getX(), b.getY() + kSecH + 6, static_cast<int>(sct.items.size()), 68, kCellH);
     }
+  }
+
+  // ------------------------------------------------------------------ pile : page plus étroite que les maquettes
+  // (Inspector ancré, petite fenêtre, zoom) : plaques empilées sur toute la largeur, défilement en hauteur seulement
+  struct Flow {
+    int x0, w, gap, x, y, rowH = 0;
+    Flow(int x0_, int y0, int w_, int gap_) : x0(x0_), w(w_), gap(gap_), x(x0_), y(y0) {}
+    juce::Rectangle<int> place(int bw, int bh) {
+      if (x > x0 && x + bw > x0 + w) x = x0, y += rowH + gap, rowH = 0;
+      const juce::Rectangle<int> r(x, y, bw, bh);
+      x += bw + gap;
+      rowH = std::max(rowH, bh);
+      return r;
+    }
+    int bottom() const { return y + rowH; }
+  };
+  int stackEngines(juce::Rectangle<int> r) {
+    using namespace sg;
+    const int W = r.getWidth(), x0 = r.getX();
+    int y = r.getY();
+    {  // WAVETABLE : sections côte à côte (quatre colonnes au pas de 80), banque en tête
+      const int innerW = W - 16, secW = 3 * 80 + kCellW;
+      Flow f(0, 0, innerW, 16);
+      std::vector<juce::Rectangle<int>> pos;
+      for (const auto& sct : wtSecs_) pos.push_back(f.place(secW, kSecH + rows(sct.items, 4) * 76));
+      const int h = tok::sectionHead + 4 + 30 + f.bottom() + 6;
+      wtPlate_.setBounds(x0, y, W, h);
+      auto c = inner(wtPlate_);
+      bank_.setBounds(c.getX(), c.getY(), std::min(c.getWidth(), 420), 24);
+      for (size_t k = 0; k < wtSecs_.size(); ++k) {
+        const auto p = pos[k].translated(c.getX(), c.getY() + 30);
+        wtSecs_[k].label->setBounds(p.getX() + 2, p.getY(), p.getWidth() - 2, kSecH);
+        grid(wtSecs_[k].items, p.getX() + 2, p.getY() + kSecH, 4, 80, 76);
+      }
+      y += h + 8;
+    }
+    {  // FM / PM : opérateurs et matrice en flux, puis ordre Z et réseau
+      const int innerW = W - 16, px = kCellW + 2, opW = 2 * px + kCellW, matW = 3 * px + kCellW;
+      const int opH = 30 + 6 * 78, matH = kSecH + 6 + 4 * 78 + 4 + kSecH + 4 + 78, zh = 220;
+      Flow f(0, 0, innerW, 12);
+      std::array<juce::Rectangle<int>, 4> opPos;
+      for (auto& o : opPos) o = f.place(opW, opH);
+      const auto matPos = f.place(matW, matH);
+      const int zy = f.bottom() + 8;
+      const int h = tok::sectionHead + 4 + 34 + zy + zh + 6;
+      fmPlate_.setBounds(x0, y, W, h);
+      auto c = inner(fmPlate_);
+      topo_.setBounds(c.getX(), c.getY(), std::min(420, c.getWidth()), 24);
+      const int oy = c.getY() + 34;
+      for (size_t n = 0; n < 4; ++n) {
+        const auto p = opPos[n].translated(c.getX(), oy);
+        opTag_[n]->setBounds(p.getX(), p.getY(), opW, 22);
+        grid(ops_[n], p.getX(), p.getY() + 30, 3, px, 78);
+      }
+      const auto mp = matPos.translated(c.getX(), oy);
+      matrixLabel_->setBounds(mp.getX(), mp.getY(), mp.getWidth(), kSecH);
+      grid(matrix_, mp.getX(), mp.getY() + kSecH + 6, 4, px, 78);
+      const int cy = mp.getY() + kSecH + 6 + 4 * 78 + 4;
+      commonLabel_->setBounds(mp.getX(), cy, mp.getWidth(), kSecH);
+      grid(fmCommon_, mp.getX(), cy + kSecH + 4, 4, px, 78);
+      const int zw = std::min(340, c.getWidth() * 2 / 5);
+      zDisp_.setBounds(c.getX(), oy + zy, zw, zh);
+      net_.setBounds(c.getX() + zw + 8, oy + zy, c.getWidth() - zw - 8, zh);
+      y += h;
+    }
+    return y - r.getY();
+  }
+  int stackCross(juce::Rectangle<int> r) {
+    using namespace sg;
+    const int W = r.getWidth(), x0 = r.getX();
+    int y = r.getY();
+    const int lpx = 78, secW = 3 * lpx + kCellW;
+    {  // direct, WT -> opérateurs, bus, CROSS AUDIO : sections côte à côte
+      Flow f(0, 0, W - 16, 16);
+      std::vector<juce::Rectangle<int>> pos;
+      for (const auto& sct : crossSecs_) pos.push_back(f.place(secW, kSecH + 2 + rows(sct.items, 4) * 82));
+      const int h = tok::sectionHead + 4 + 36 + f.bottom() + 6;
+      crossLeft_.setBounds(x0, y, W, h);
+      auto c = inner(crossLeft_);
+      crossReset_.setBounds(c.getX(), c.getY(), std::min(c.getWidth(), 340), 26);
+      for (size_t k = 0; k < crossSecs_.size(); ++k) {
+        const auto p = pos[k].translated(c.getX(), c.getY() + 36);
+        crossSecs_[k].label->setBounds(p.getX() + 2, p.getY(), p.getWidth() - 2, kSecH);
+        grid(crossSecs_[k].items, p.getX(), p.getY() + kSecH + 2, 4, lpx, 82);
+      }
+      y += h + 8;
+    }
+    const int h = tok::sectionHead + 4 + 30 + 5 * 108 + 96 + 6;
+    crossGrid_.setBounds(x0, y, W, h);
+    layoutCrossGrid();
+    y += h;
+    return y - r.getY();
+  }
+  int stackProcess(juce::Rectangle<int> r) {
+    using namespace sg;
+    const int W = r.getWidth(), x0 = r.getX();
+    int y = r.getY();
+    flow_.setBounds(x0, y, W, kFlowRowH);
+    y += kFlowRowH + 8;
+    for (int ch = 0; ch < 3; ++ch) {
+      const int h = chainHeight(ch, W - 16);
+      chains_[static_cast<size_t>(ch)]->setBounds(x0, y, W, h);
+      layoutChain(ch);
+      y += h + 8;
+    }
+    // après GLOBAL CHAIN (ordre du moteur) : OUTPUT SAFETY, actions à côté
+    layoutSafety({x0, y, kSideW, kSafetyH});
+    excite_.setBounds(x0 + kSideW + 8, y + 8, kSideW, 36);
+    capture_.setBounds(x0 + kSideW + 8, y + 52, kSideW, 36);
+    y += kSafetyH;
+    return y - r.getY();
+  }
+  int stackModulation(juce::Rectangle<int> r) {
+    const int W = r.getWidth(), x0 = r.getX();
+    int y = r.getY();
+    const int envH = envPlateHeight(W - 16);
+    envPlate_.setBounds(x0, y, W, envH);
+    layoutEnvPlate();
+    y += envH + 8;
+    const int lfoH = tok::sectionHead + 4 + 4 * 148 + 6;
+    lfoPlate_.setBounds(x0, y, W, lfoH);
+    layoutLfoPlate();
+    y += lfoH + 8;
+    const int rndH = tok::sectionHead + 4 + 4 + rndContentHeight(W - 20) + 6;
+    rndPlate_.setBounds(x0, y, W, std::max(144, rndH));
+    layoutRndPlate();
+    y += std::max(144, rndH);
+    return y - r.getY();
   }
 
   // ------------------------------------------------------------------ état
@@ -740,6 +995,7 @@ class SoundDesignView2 : public SpaceView {
   std::array<Rule*, 4> rowRule_{};
   Caption* freqNote_ = nullptr;
   NetworkView net_;
+  ZOrderDisplay zDisp_;
   ActionCell crossReset_, excite_, capture_;
   FlowPanel flow_{ctx_, nomenclatureText("sound.flow", nomen::kTitle, "FLUX DU SIGNAL"), juce::String::fromUTF8("actual engine order")};
   juce::String flowText_;
@@ -747,6 +1003,8 @@ class SoundDesignView2 : public SpaceView {
   RowTag* safetyTag_ = nullptr;
   std::array<std::unique_ptr<Plate>, 3> chains_;
   std::vector<Module> modules_;
+  std::array<bool, 3> post_{};  // filtre de chaque chaîne après les destructions (ordre réel du moteur)
+  int capturePending_ = 0, ticks_ = 0;
   std::array<EnvRow, 5> env_;
   std::array<std::unique_ptr<TimeEnvelopeEditor>, 5> envEd_;
   std::array<LfoRow, 4> lfo_;

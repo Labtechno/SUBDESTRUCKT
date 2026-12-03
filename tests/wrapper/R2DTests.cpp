@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -19,10 +20,14 @@
 #include "ui/Components.h"
 #include "ui/CurveEditors.h"
 #include "ui/DesignTokens.h"
+#include "ui/FlowPanel.h"
 #include "ui/MainEditor.h"
+#include "ui/ModEditors.h"
 #include "ui/SoundLayout.h"
 #include "ui/Views.h"
 #include "ui/r2/R2Hud.h"
+#include "ui/ZOrderDisplay.h"
+#include "SoundTabs.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -74,6 +79,451 @@ std::string zoneName(juce::Component& vp) {
   for (auto& ch : name)
     if (ch == ',') ch = ' ';
   return name;
+}
+
+
+// ---------------------------------------------------------------- R2-M (M-6) : critères généraux de R2-D sur la nouvelle vue
+// La nouvelle vue SOUND DESIGN (ui/SoundDesignV2.cpp) n'a ni colonnes ni sous-onglets : quatre pages (ENGINES, CROSS,
+// PROCESS, MODULATION) qui tiennent en largeur et s'empilent sous la largeur des maquettes (décision R2-D du 2026-11-29).
+// WS-S01, WS-S03, WS-S05, WS-S07 et WS-S08 y sont remesurés avec le texte enregistré de R2-WORKSPACE-SPEC.md.
+
+juce::Viewport* enclosingViewport(juce::Component& view) {
+  for (auto* a = view.getParentComponent(); a != nullptr; a = a->getParentComponent())
+    if (auto* v = dynamic_cast<juce::Viewport*>(a)) return v;
+  return nullptr;
+}
+
+TabStrip* pageStrip(juce::Component& view) {  // rangée des quatre pages de la nouvelle vue
+  TabStrip* t = nullptr;
+  walk(view, [&](juce::Component& c) {
+    if (auto* s = dynamic_cast<TabStrip*>(&c); t == nullptr && s != nullptr && s->isVisible() && s->count() == 4) t = s;
+  });
+  return t;
+}
+
+// WS-S07, WS-S08 et WS-S05 sur la nouvelle vue
+void wsLayoutV2(SdRig& rig) {
+  {
+    int configs = 0, cases = 0, hOver = 0, hOverNominal = 0, innerH = 0, belowMin = 0;
+    std::string first;
+    const juce::Point<int> sizes[] = {{1920, 1200}, {1440, 900}, {1180, 760}, {960, 640}};
+    for (const auto sz : sizes)
+      for (bool insp : {false, true})
+        for (int z : {75, 100, 150}) {
+          rig.configure(sz.x, sz.y, insp, z);
+          ++configs;
+          for (int tab = 0; tab < rig.m->numTabs(1); ++tab) {
+            rig.m->showSubTab(1, tab);
+            rig.m->refreshLayout();
+            auto* view = rig.m->currentView();
+            if (view == nullptr) continue;
+            auto* outer = enclosingViewport(*view);
+            const int logicalW = outer != nullptr ? outer->getWidth() : view->getWidth();
+            if (logicalW < 640) {  // sous le minimum de la vue : défilement de la vue admis, hors critère (même règle que R2-D)
+              ++belowMin;
+              continue;
+            }
+            ++cases;
+            if (outer != nullptr && (view->getWidth() > outer->getMaximumVisibleWidth() || outer->canScrollHorizontally())) {
+              ++hOver;
+              hOverNominal += (sz.x == 1440 && insp && z == 100) ? 1 : 0;
+              if (first.empty())
+                first = std::to_string(sz.x) + "x" + std::to_string(sz.y) + (insp ? " Inspector" : "") + " zoom " + std::to_string(z) + " page " + std::to_string(tab) + " : vue " +
+                        std::to_string(view->getWidth()) + " px, fenetre " + std::to_string(outer->getMaximumVisibleWidth()) + " px";
+            }
+            walk(*view, [&](juce::Component& c) {
+              if (auto* vp = dynamic_cast<juce::Viewport*>(&c); vp != nullptr && vp->isShowing() && vp->getViewedComponent() != nullptr &&
+                                                               vp->getViewedComponent()->getWidth() > vp->getMaximumVisibleWidth())
+                ++innerH;
+            });
+          }
+        }
+    const bool ok7 = cases > 0 && hOverNominal == 0 && innerH == 0;
+    TK_CHECK(ok7);
+    tk::result("WS-S07", ok7,
+               "nouvelle vue (4 pages) : nominal 1440x900, Inspector ancre, zoom 100 : vue plus large que sa fenetre %d cas ; zones internes a defilement horizontal (toutes configurations) %d",
+               hOverNominal, innerH);
+    const bool ok8 = cases > 0 && hOver == 0 && innerH == 0;
+    TK_CHECK(ok8);
+    tk::result("WS-S08", ok8,
+               "nouvelle vue : %d configurations (4 fenetres x Inspector x zooms 75, 100, 150), %d cas de largeur logique >= 640 px (4 pages) : vue plus large que sa fenetre ou "
+               "defilement horizontal %d ; zones internes a defilement horizontal %d ; sous 640 px (hors critere) %d%s%s",
+               configs, cases, hOver, innerH, belowMin, first.empty() ? "" : " ; premier : ", first.c_str());
+  }
+  // WS-S05 : aucune commande recréée ni reparentée par un changement de page ou le passage pleine largeur -> pile -> pleine largeur
+  const auto snapshot = [&] {
+    std::vector<std::pair<juce::Component*, juce::Component*>> v;
+    if (auto* view = rig.m->currentView())
+      walk(*view, [&](juce::Component& c) {
+        if (dynamic_cast<BoundControl*>(&c) != nullptr) v.push_back({&c, c.getParentComponent()});
+      });
+    std::sort(v.begin(), v.end());
+    return v;
+  };
+  const auto pages = [&] {
+    for (int t = 0; t < 4; ++t) {
+      rig.m->showSubTab(1, t);
+      rig.m->refreshLayout();
+    }
+  };
+  rig.configure(1440, 900, false);
+  rig.m->showSubTab(1, 0);
+  rig.m->refreshLayout();
+  const auto before = snapshot();
+  pages();
+  rig.configure(960, 640, false);
+  pages();
+  rig.configure(1180, 760, true);
+  pages();
+  rig.configure(1440, 900, false);
+  rig.m->showSubTab(1, 0);
+  rig.m->refreshLayout();
+  const auto after = snapshot();
+  const bool ok5 = !before.empty() && before == after;
+  TK_CHECK(ok5);
+  tk::result("WS-S05", ok5,
+             "nouvelle vue : quatre pages, puis pleine largeur -> pile (960x640, 1180x760 Inspector) -> pleine largeur : commandes avant %d, apres %d, memes composants et memes parents %d",
+             static_cast<int>(before.size()), static_cast<int>(after.size()), before == after ? 1 : 0);
+}
+
+// SD-SOLO-NAV (WS-S09) sur la nouvelle vue : WT et FM ensemble sur ENGINES, CROSS sur sa propre page (décision du
+// propriétaire du 2026-12-02) ; chaque page atteinte par la rangée des pages au clic et au clavier (960 x 640 et
+// 1440 x 900) ; aller-retour sans perte (mêmes composants, zoom choisi d'un éditeur d'enveloppe gardé) ; nom accessible
+void soloNavV2(SdRig& rig) {
+  int bad = 0, clicks = 0, keys = 0;
+  std::string first;
+  const auto fail = [&](const std::string& w) {
+    ++bad;
+    if (first.empty()) first = w;
+  };
+  const auto tabNow = [&] {
+    auto* sv = dynamic_cast<SpaceView*>(rig.m->currentView());
+    return sv != nullptr ? sv->currentTab() : -1;
+  };
+  for (const juce::Point<int> sz : {juce::Point<int>{960, 640}, {1440, 900}}) {
+    const std::string at = " a " + std::to_string(sz.x) + "x" + std::to_string(sz.y);
+    rig.configure(sz.x, sz.y, false);
+    rig.m->showSubTab(1, 0);
+    rig.m->refreshLayout();
+    auto* view = rig.m->currentView();
+    auto* strip = view != nullptr ? pageStrip(*view) : nullptr;
+    if (strip == nullptr) {
+      fail("rangee des pages introuvable" + at);
+      continue;
+    }
+    if (strip->getTitle().isEmpty()) fail("nom accessible de la rangee des pages" + at);
+    if (!strip->isShowing() || strip->getRight() > view->getWidth() || !strip->textFits()) fail("rangee des pages coupee" + at);
+    for (int k = 0; k < 4; ++k) {  // au clic
+      const auto c = strip->tabBox(k).getCentre();
+      const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), c, juce::ModifierKeys::leftButtonModifier, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, strip, strip,
+                               juce::Time::getCurrentTime(), c, juce::Time::getCurrentTime(), 1, false);
+      strip->mouseDown(e);
+      rig.m->refreshLayout();
+      ++clicks;
+      if (tabNow() != k || strip->current() != k) fail("page " + std::to_string(k) + " au clic" + at);
+    }
+    rig.m->showSubTab(1, 0);
+    rig.m->refreshLayout();
+    strip->grabKeyboardFocus();
+    for (int k = 1; k < 4; ++k) {  // au clavier : flèche droite, puis retour à gauche
+      strip->keyPressed(juce::KeyPress(juce::KeyPress::rightKey));
+      rig.m->refreshLayout();
+      ++keys;
+      if (tabNow() != k) fail("page " + std::to_string(k) + " au clavier" + at);
+    }
+    for (int k = 2; k >= 0; --k) {
+      strip->keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
+      rig.m->refreshLayout();
+      ++keys;
+      if (tabNow() != k) fail("page " + std::to_string(k) + " au clavier (gauche)" + at);
+    }
+  }
+  // WT et FM ensemble sur ENGINES ; CROSS sur sa page
+  rig.configure(1440, 900, false);
+  const auto domainsShown = [&](int page) {
+    rig.m->showSubTab(1, page);
+    rig.m->refreshLayout();
+    std::set<int> d;
+    for (auto* b : rig.m->visibleControls()) d.insert(static_cast<int>(domainOf(b->boundId())));
+    return d;
+  };
+  const auto eng = domainsShown(0), crs = domainsShown(1);
+  if (eng.count(static_cast<int>(Domain3::Wt)) == 0 || eng.count(static_cast<int>(Domain3::Fm)) == 0) fail("WT et FM pas ensemble sur ENGINES");
+  if (crs.count(static_cast<int>(Domain3::Cross)) == 0) fail("CROSS absent de sa page");
+  // aller-retour sans perte : composants, zoom choisi
+  rig.m->showSubTab(1, 3);
+  rig.m->refreshLayout();
+  std::vector<juce::Component*> before;
+  walk(*rig.m->currentView(), [&](juce::Component& c) {
+    if (dynamic_cast<BoundControl*>(&c) != nullptr) before.push_back(&c);
+  });
+  TimeEnvelopeEditor* ed = nullptr;
+  walk(*rig.m->currentView(), [&](juce::Component& c) {
+    if (auto* t = dynamic_cast<TimeEnvelopeEditor*>(&c); ed == nullptr && t != nullptr && t->isShowing()) ed = t;
+  });
+  if (ed == nullptr) fail("editeur d'enveloppe introuvable");
+  else {
+    ed->setWindow(2.9);
+    for (int page : {1, 0, 2, 3}) {
+      rig.m->showSubTab(1, page);
+      rig.m->refreshLayout();
+      rig.m->refreshNow();
+    }
+    if (ed->autoZoom() || std::abs(ed->window() - 2.9) > 1.0e-9) fail("zoom choisi perdu apres aller-retour");
+    ed->resetWindow();
+  }
+  std::vector<juce::Component*> after;
+  walk(*rig.m->currentView(), [&](juce::Component& c) {
+    if (dynamic_cast<BoundControl*>(&c) != nullptr) after.push_back(&c);
+  });
+  if (before.empty() || before != after) fail("commandes recreees apres aller-retour");
+  const bool ok = bad == 0 && clicks == 8 && keys == 12;
+  TK_CHECK(ok);
+  tk::result("SD-SOLO-NAV", ok,
+             "nouvelle vue (WS-S09) : WT et FM ensemble sur ENGINES, CROSS sur sa page (decision du proprietaire du 2026-12-02) ; quatre pages atteintes par la rangee des pages "
+             "au clic (%d) et au clavier (%d) a 960x640 et 1440x900 ; aller-retour sans perte (memes composants, zoom choisi garde) ; nom accessible : ecarts %d%s%s",
+             clicks, keys, bad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// WS-S01 et WS-S03 sur la nouvelle vue
+void wsContextOrderV2(SdRig& rig) {
+  const auto settle = [&rig](int n = 8) {
+    for (int i = 0; i < n; ++i) rig.m->refreshNow();
+  };
+  const auto hostSet = [&rig](ParamId id, float v) {
+    if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+  };
+  // ---- WS-S01 : le contexte (espace, page, rangée des pages, position de défilement) ne change que par une action explicite
+  {
+    const auto context = [&] {  // espace, page, rangée des pages, défilement horizontal
+      std::vector<int> c;
+      auto* view = rig.m->currentView();
+      auto* sv = dynamic_cast<SpaceView*>(view);
+      c.push_back(rig.m->space());
+      c.push_back(sv != nullptr ? sv->currentTab() : -1);
+      auto* strip = view != nullptr ? pageStrip(*view) : nullptr;
+      c.push_back(strip != nullptr ? strip->current() : -1);
+      c.push_back(rig.m->viewport().getViewPositionX());
+      return c;
+    };
+    int steps = 0, bad = 0, automated = 0, scrolled = 0, clamped = 0;
+    std::string first;
+    struct Case {
+      int w, h, tab;
+    };
+    // pleine largeur : les quatre pages ; en pile : PROCESS (hauteur qui dépend des types) et MODULATION, défilées à
+    // mi-course
+    const Case cases[] = {{1440, 900, 0}, {1440, 900, 1}, {1440, 900, 2}, {1440, 900, 3}, {1180, 760, 2}, {960, 640, 2}, {960, 640, 3}};
+    for (const auto& cs : cases) {
+      rig.configure(cs.w, cs.h, false);
+      rig.m->showSubTab(1, cs.tab);
+      rig.m->refreshLayout();
+      settle();
+      auto& vp = rig.m->viewport();
+      const auto maxY = [&] { return std::max(0, rig.m->currentView()->getHeight() - vp.getMaximumVisibleHeight()); };
+      if (maxY() > 0) {
+        vp.setViewPosition(0, maxY() / 2);
+        ++scrolled;
+      }
+      const auto c0 = context();
+      // position de défilement gardée ; seul recalage admis : contenu devenu plus court que la position (la fenêtre de
+      // défilement la ramène alors au plus bas possible, et elle y reste)
+      int expectY = vp.getViewPositionY();
+      const auto check = [&](const std::string& what) {
+        ++steps;
+        if (maxY() < expectY) expectY = maxY(), ++clamped;
+        if (context() != c0 || vp.getViewPositionY() != expectY) {
+          ++bad;
+          if (first.empty())
+            first = what + " (" + std::to_string(cs.w) + "x" + std::to_string(cs.h) + ", page " + std::to_string(cs.tab) + ", defilement " +
+                    std::to_string(vp.getViewPositionY()) + " pour " + std::to_string(expectY) + ")";
+        }
+      };
+      settle(200);
+      check("200 rafraichissements");
+      std::vector<ParamId> ids;
+      if (auto* view = rig.m->currentView())
+        walk(*view, [&](juce::Component& x) {
+          if (auto* b = dynamic_cast<BoundControl*>(&x); b != nullptr && x.isShowing()) {
+            const auto& sp = paramSpec(b->boundId());
+            if (sp.type == ParamType::Choice || sp.type == ParamType::Bool) ids.push_back(b->boundId());
+          }
+        });
+      std::sort(ids.begin(), ids.end());
+      ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+      for (ParamId id : ids) {
+        const auto& sp = paramSpec(id);
+        const float orig = rig.p->parameters().base(idx(id));
+        for (float v = sp.minValue; v <= sp.maxValue + 0.5f; v += 1.0f) {
+          hostSet(id, v);
+          settle(2);
+          ++automated;
+          check(std::string("automation ") + sp.stableId);
+        }
+        hostSet(id, orig);
+        settle(2);
+      }
+      // édition par l'utilisateur puis Undo et Redo (une commande de choix de la page)
+      for (ParamId id : ids) {
+        BoundControl* bc = nullptr;
+        if (auto* view = rig.m->currentView())
+          walk(*view, [&](juce::Component& x) {
+            if (auto* b = dynamic_cast<BoundControl*>(&x); bc == nullptr && b != nullptr && x.isShowing() && b->boundId() == id) bc = b;
+          });
+        if (bc == nullptr) continue;
+        const auto& sp = paramSpec(id);
+        const float orig = rig.p->parameters().base(idx(id));
+        bc->userSet(orig < sp.maxValue - 0.5f ? orig + 1.0f : orig - 1.0f);
+        settle();
+        rig.p->undo();
+        settle();
+        check("Undo");
+        rig.p->redo();
+        settle();
+        check("Redo");
+        rig.p->undo();
+        settle();
+        break;
+      }
+    }
+    // contre-épreuve : un clic sur la rangée des pages change bien le contexte
+    rig.configure(1440, 900, false);
+    rig.m->showSubTab(1, 0);
+    rig.m->refreshLayout();
+    settle();
+    bool counter = false;
+    if (auto* view = rig.m->currentView())
+      if (auto* strip = pageStrip(*view)) {
+        const auto c0 = context();
+        const auto b = strip->tabBox(2);
+        const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), b.getCentre(), juce::ModifierKeys::leftButtonModifier, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, strip, strip,
+                                 juce::Time::getCurrentTime(), b.getCentre(), juce::Time::getCurrentTime(), 1, false);
+        strip->mouseDown(e);
+        rig.m->refreshLayout();
+        counter = context() != c0 && dynamic_cast<SpaceView*>(rig.m->currentView())->currentTab() == 2;
+      }
+    while (rig.p->undo()) {
+    }
+    const bool ok = steps > 0 && bad == 0 && counter && scrolled > 0;
+    TK_CHECK(ok);
+    tk::result("WS-S01", ok,
+               "nouvelle vue : contexte (espace, page, rangee des pages, position de defilement) releve dans %d cas (4 pages pleine largeur ; PROCESS et MODULATION en pile, %d "
+               "defiles a mi-course) : %d verifications apres 200 rafraichissements, %d automations de choix ou d'interrupteur par l'hote, Undo et Redo ; changements de contexte "
+               "sans action %d%s%s (recalages du defilement sur un contenu devenu plus court, admis : %d) ; contre-epreuve (clic sur la rangee des pages) %d",
+               static_cast<int>(std::size(cases)), scrolled, steps, automated, bad, first.empty() ? "" : " ; premier : ", first.c_str(), clamped, counter ? 1 : 0);
+  }
+  // ---- WS-S03 : ordre affiché = ordre du moteur : WT CHAIN et FM CHAIN avant Cross Audio, GLOBAL CHAIN après, puis
+  // OUTPUT SAFETY ; modules de chaque chaîne dans l'ordre réel (filtre en Pre puis en Post) ; ordre Z effectif affiché
+  {
+    int bad = 0, checks = 0;
+    std::string first;
+    const auto fail = [&](const std::string& w) {
+      ++bad;
+      if (first.empty()) first = w;
+    };
+    // ordre de lecture : bande plus haute d'abord (sans recouvrement vertical), sinon de gauche à droite
+    const auto before = [](juce::Rectangle<int> a, juce::Rectangle<int> b) {
+      if (a.getBottom() <= b.getY()) return true;
+      if (b.getBottom() <= a.getY()) return false;
+      return a.getRight() <= b.getX();
+    };
+    static constexpr ParamId kF[3] = {ParamId::FltWtType, ParamId::FltFmType, ParamId::FltGlType};
+    static constexpr ParamId kD1[3] = {ParamId::DstWt1Type, ParamId::DstFm1Type, ParamId::DstGl1Type};
+    static constexpr ParamId kD2[3] = {ParamId::DstWt2Type, ParamId::DstFm2Type, ParamId::DstGl2Type};
+    const char* want[3] = {"WT CHAIN", "FM CHAIN", "GLOBAL CHAIN"};
+    const char* note[3] = {"before Cross Audio", "before Cross Audio", "after Cross Audio"};
+    for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {960, 640}}) {
+      const std::string at = " a " + std::to_string(sz.x) + "x" + std::to_string(sz.y);
+      rig.configure(sz.x, sz.y, false);
+      rig.m->showSubTab(1, 2);
+      rig.m->refreshLayout();
+      settle();
+      auto* view = rig.m->currentView();
+      if (view == nullptr) {
+        fail("vue absente" + at);
+        continue;
+      }
+      // (a) plaques des chaînes et mentions
+      Plate* chain[3] = {nullptr, nullptr, nullptr};
+      walk(*view, [&](juce::Component& c) {
+        if (auto* pl = dynamic_cast<Plate*>(&c); pl != nullptr && pl->isShowing())
+          for (int k = 0; k < 3; ++k)
+            if (pl->title() == want[k]) chain[k] = pl;
+      });
+      const auto area = [view](juce::Component* c) { return view->getLocalArea(c, c->getLocalBounds()); };
+      for (int k = 0; k < 3; ++k) {
+        ++checks;
+        if (chain[k] == nullptr || chain[k]->note() != note[k]) fail(std::string(want[k]) + " : plaque ou mention" + at);
+        if (k > 0 && chain[k] != nullptr && chain[k - 1] != nullptr && !before(area(chain[k - 1]), area(chain[k]))) fail(std::string("ordre ") + want[k - 1] + " / " + want[k] + at);
+      }
+      // (b) OUTPUT SAFETY après GLOBAL CHAIN
+      juce::Component* safety[2] = {nullptr, nullptr};
+      walk(*view, [&](juce::Component& c) {
+        if (auto* b = dynamic_cast<BoundControl*>(&c); b != nullptr && c.isShowing()) {
+          if (b->boundId() == ParamId::OutLimiter) safety[0] = &c;
+          if (b->boundId() == ParamId::OutCeiling) safety[1] = &c;
+        }
+      });
+      for (auto* sc : safety) {
+        ++checks;
+        if (sc == nullptr) fail("OUTPUT SAFETY introuvable" + at);
+        else if (chain[2] != nullptr && !before(area(chain[2]), area(sc)))
+          fail("OUTPUT SAFETY (" + sc->getTitle().toStdString() + ") affiche avant la fin de GLOBAL CHAIN" + at);
+      }
+      // (c) modules de chaque chaîne, filtre en Pre puis en Post
+      for (int k = 0; k < 3 && chain[k] != nullptr; ++k) {
+        const auto posId = static_cast<ParamId>(idx(kF[k]) + static_cast<int>(FltOff::Pos));
+        for (int post = 0; post < 2; ++post) {
+          hostSet(posId, static_cast<float>(post));
+          settle();
+          std::vector<std::pair<int, int>> mods;  // (y dans la vue, rang : 0 filtre, 1 DESTRUCT 1, 2 DESTRUCT 2)
+          walk(*chain[k], [&](juce::Component& c) {
+            if (auto* b = dynamic_cast<BoundControl*>(&c); b != nullptr && c.isShowing()) {
+              const int rank = b->boundId() == kF[k] ? 0 : b->boundId() == kD1[k] ? 1 : b->boundId() == kD2[k] ? 2 : -1;
+              if (rank >= 0) mods.push_back({area(&c).getY(), rank});
+            }
+          });
+          std::sort(mods.begin(), mods.end());
+          std::vector<int> got;
+          for (const auto& m : mods) got.push_back(m.second);
+          const std::vector<int> exp = post == 1 ? std::vector<int>{1, 2, 0} : std::vector<int>{0, 1, 2};
+          ++checks;
+          if (got != exp) fail(std::string(want[k]) + (post ? " Post" : " Pre") + " : ordre des modules" + at);
+        }
+        hostSet(posId, paramSpec(posId).defaultValue);
+        settle();
+      }
+      // (d) texte du flux (accessibilité)
+      FlowPanel* flow = nullptr;
+      walk(*view, [&](juce::Component& c) {
+        if (auto* f = dynamic_cast<FlowPanel*>(&c); flow == nullptr && f != nullptr && f->isShowing()) flow = f;
+      });
+      ++checks;
+      const auto text = flow != nullptr ? flow->getDescription() : juce::String();
+      const int a = text.indexOf("[WT chain]"), b = text.indexOf("[FM chain]"), c = text.indexOf("Cross Audio"), d = text.indexOf("[global chain]"), e = text.indexOf("output");
+      if (!(a >= 0 && a < b && b < c && c < d && d < e)) fail("texte du flux" + at);
+    }
+    // (e) ordre Z effectif affiché (page ENGINES)
+    rig.configure(1440, 900, false);
+    rig.m->showSubTab(1, 0);
+    rig.m->refreshLayout();
+    settle();
+    ZOrderDisplay* z = nullptr;
+    if (auto* view = rig.m->currentView())
+      walk(*view, [&](juce::Component& c) {
+        if (auto* d = dynamic_cast<ZOrderDisplay*>(&c); z == nullptr && d != nullptr && d->isShowing()) z = d;
+      });
+    ++checks;
+    if (z == nullptr || z->pipeline().isEmpty()) fail("ordre Z absent de ENGINES");
+    const bool ok = checks > 0 && bad == 0;
+    TK_CHECK(ok);
+    tk::result("WS-S03", ok,
+               "nouvelle vue (PROCESS a 1440x900 et 960x640, ENGINES) : plaques WT, FM, GLOBAL et mentions before / after Cross Audio, puis OUTPUT SAFETY ; modules de chaque "
+               "chaine en Pre et en Post ; texte du flux ; ordre Z affiche : %d verifications, ecarts %d%s%s",
+               checks, bad, first.empty() ? "" : " ; premier : ", first.c_str());
+  }
+  rig.configure(1440, 900, true);
+  rig.m->showSpace(0);
 }
 
 }  // namespace
@@ -465,6 +915,13 @@ void testR2DLayout() {
     return;
   }
   const auto probeOf = [&rig] { return dynamic_cast<SoundProbe*>(rig.m->currentView()); };
+  rig.m->showSpace(1);
+  if (probeOf() == nullptr) {  // R2-M : nouvelle vue (sans colonnes) : critères généraux remesurés, disposition en colonnes absente
+    tk::result("SD-LAY", false, "disposition en colonnes de R2-D absente de la nouvelle vue : retrait declare au basculement (remplace par RM-LAY-01, RM-LAY-02, RM-TAB-01)");
+    wsLayoutV2(rig);
+    soloNavV2(rig);
+    return;
+  }
   const auto go = [&rig](int tab, int sub) {
     rig.m->showSubTab(1, tab);
     rig.m->showSubContext(1, tab, sub);
@@ -969,6 +1426,11 @@ void testR2DContextAndOrder() {
     for (int i = 0; i < n; ++i) rig.m->refreshNow();
   };
   const auto probeOf = [&rig] { return dynamic_cast<SoundProbe*>(rig.m->currentView()); };
+  rig.m->showSpace(1);
+  if (probeOf() == nullptr) {  // R2-M : nouvelle vue : WS-S01 et WS-S03 remesurés sur ses quatre pages
+    wsContextOrderV2(rig);
+    return;
+  }
   const auto hostSet = [&rig](ParamId id, float v) {
     if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
   };
@@ -1085,7 +1547,7 @@ void testR2DContextAndOrder() {
       if (first.empty()) first = w;
     };
     rig.configure(1440, 900, false);
-    rig.m->showSubTab(1, 1);
+    rig.m->showSubTab(1, sbd::testsupport::soundTabOld(*rig.m, 1));
     rig.m->refreshLayout();
     settle();
     auto* pr = probeOf();
@@ -1133,7 +1595,7 @@ void testR2DContextAndOrder() {
       if (!(a >= 0 && a < b && b < c && c < d && d < e)) fail("texte du flux");
       // sélecteur SOLO : même ordre
       rig.configure(960, 640, false);
-      rig.m->showSubTab(1, 1);
+      rig.m->showSubTab(1, sbd::testsupport::soundTabOld(*rig.m, 1));
       rig.m->refreshLayout();
       settle();
       auto* sel = dynamic_cast<TabStrip*>(probeOf()->soundSelector());
@@ -1211,8 +1673,8 @@ void testR2DCurveKeyboard() {
     else {
       rig.configure(1440, 900, false);
       if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(ParamId::Lfo1Shape)])) hp->setValueNotifyingHost(hp->convertTo0to1(7.0f));
-      rig.m->showSubTab(1, 2);
-      rig.m->showSubContext(1, 2, 0);
+      rig.m->showSubTab(1, sbd::testsupport::soundTabOld(*rig.m, 2));
+      rig.m->showSubContext(1, sbd::testsupport::soundTabOld(*rig.m, 2), 0);
       rig.m->refreshLayout();
       for (int i = 0; i < 8; ++i) rig.m->refreshNow();
       PointCurveEditor* ed = nullptr;

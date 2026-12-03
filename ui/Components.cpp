@@ -1312,10 +1312,10 @@ juce::String NeuralCell::r1BlockReason() const {
   return {};
 }
 bool NeuralCell::r1() const { return r1BlockReason().isEmpty(); }
-int NeuralCell::r1Width() const {
-  const bool arm = id_ != ParamId::Count && isAutonomyArm(id_);
-  const float lw = sbd::r2::draw::textWidth(sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true), caption_);
-  return static_cast<int>(std::ceil(lw)) + 26 + 19 + (arm ? 50 : 30) + 1;
+int NeuralCell::r1Width() const { return r1WidthFor(caption_, id_ != ParamId::Count && isAutonomyArm(id_)); }
+int NeuralCell::r1WidthFor(const juce::String& caption, bool autonomyArm) {
+  const float lw = sbd::r2::draw::textWidth(sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true), caption);
+  return static_cast<int>(std::ceil(lw)) + 26 + 19 + (autonomyArm ? 50 : 30) + 1;
 }
 juce::String NeuralCell::stateText() const { return cellStateText(state_, id_ != ParamId::Count && isAutonomyArm(id_)); }
 

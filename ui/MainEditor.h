@@ -58,6 +58,8 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   // R2-M : remplace le SOUND DESIGN par le nouveau (étapes M-1 à M-6). Sert aux captures et aux tests du lot ; le plugin
   // ne l'appelle pas.
   void useSoundDesignV2();
+  // R2-M : remonte l'ancien SOUND DESIGN (comparaison RM-CTL-01 après la mise en service du nouveau) ; tests seulement
+  void useSoundDesignV1();
   juce::Viewport& viewport() { return vps_[space_]; }
   InspectorPanel& inspector() { return *inspector_; }
   int barHeight() const { return barH_; }

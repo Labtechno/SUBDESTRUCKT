@@ -34,7 +34,9 @@
 #include "support/HeadlessPeer.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/CurveEditors.h"
+#include "ui/ModEditors.h"
 #include "ui/MainEditor.h"
+#include "SoundTabs.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -237,6 +239,26 @@ T* findShowing(juce::Component& root) {
     if (auto* x = dynamic_cast<T*>(c))
       if (c->isShowing()) return x;
   return nullptr;
+}
+
+// R2-M : éditeur d'enveloppe de la vue montée (ancien SOUND DESIGN : EnvelopeEditor ; nouveau : TimeEnvelopeEditor, en vrai
+// temps, mêmes poignées 0 à 3 et 5 et mêmes règles de fermeture des gestes)
+struct EnvAny {
+  juce::Component* c = nullptr;
+  EnvelopeEditor* a = nullptr;
+  TimeEnvelopeEditor* b = nullptr;
+  juce::Point<float> handlePosition(int h) const { return a != nullptr ? a->handlePosition(h) : b->handlePosition(h); }
+  bool inGesture() const { return a != nullptr ? a->inGesture() : b->inGesture(); }
+  void setEnvelope(int k) {
+    if (a != nullptr) a->setEnvelope(k);
+    else b->setEnvelope(k);
+  }
+};
+EnvAny findEnvelope(juce::Component& root) {
+  EnvAny e;
+  if ((e.a = findShowing<EnvelopeEditor>(root)) != nullptr) e.c = e.a;
+  else if ((e.b = findShowing<TimeEnvelopeEditor>(root)) != nullptr) e.c = e.b;
+  return e;
 }
 
 juce::Point<float> centre(juce::Component& c) { return {c.getWidth() * 0.5f, c.getHeight() * 0.5f}; }
@@ -723,9 +745,9 @@ void runEnvelope() {
   {
     Rig x;
     if (!x.ok()) return blocked(id, "pair de test indisponible");
-    x.m->showSubTab(1, 2);
+    x.m->showSubTab(1, sbd::testsupport::soundTabOld(*x.m, 2));
     x.m->refreshLayout();
-    if (auto* env = findShowing<EnvelopeEditor>(*x.m)) {
+    if (auto* env = findEnvelope(*x.m).c) {
       Probe px(*x.p);
       for (int gy = 1; gy < 40 && handle.x < 0; ++gy)
         for (int gx = 1; gx < 120 && handle.x < 0; ++gx) {
@@ -744,9 +766,9 @@ void runEnvelope() {
   Rig r;
   if (!r.ok()) return blocked(id, "pair de test indisponible");
   if (handle.x < 0) return blocked(id, "poignee d'enveloppe introuvable par balayage");
-  r.m->showSubTab(1, 2);
+  r.m->showSubTab(1, sbd::testsupport::soundTabOld(*r.m, 2));
   r.m->refreshLayout();
-  auto* env = findShowing<EnvelopeEditor>(*r.m);
+  auto* env = findEnvelope(*r.m).c;
   if (env == nullptr) return blocked(id, "EnvelopeEditor introuvable");
   UiLog log("envelope");
   env->addMouseListener(&log, false);
@@ -792,12 +814,13 @@ void runEnvelopeClose() {
       for (ParamId pid : EnvelopeEditor::paramsOf(0))
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*>(r.p->getParameters()[idx(pid)])) rp->setValueNotifyingHost(0.4f);
       r.m->refreshNow();
-      r.m->showSubTab(1, 2);
+      r.m->showSubTab(1, sbd::testsupport::soundTabOld(*r.m, 2));
       r.m->refreshLayout();
-      auto* env = findShowing<EnvelopeEditor>(*r.m);
+      auto envA = findEnvelope(*r.m);
+      auto* env = envA.c;
       if (env == nullptr) return blocked(id, "EnvelopeEditor introuvable");
-      env->setEnvelope(0);
-      const auto h = env->handlePosition(handle);
+      envA.setEnvelope(0);
+      const auto h = envA.handlePosition(handle);
       const auto to = h + juce::Point<float>(6.0f, handle == 3 ? 5.0f : 0.0f);
       const auto releasePeer = r.toPeer(*env, to);
       Probe pr(*r.p);
@@ -805,7 +828,7 @@ void runEnvelopeClose() {
       r.down(*env, h);
       r.drag(*env, to);
       const int began = Probe::total(pr.begins);
-      if (began == 0 || !env->inGesture()) {
+      if (began == 0 || !envA.inGesture()) {
         ++blockedCases;
         continue;
       }
@@ -826,8 +849,8 @@ void runEnvelopeClose() {
         case C::HideTab:
         case C::SetEnvelope: {
           if (cut == C::HideSpace) r.m->showSpace(0);
-          else if (cut == C::HideTab) r.m->showSubTab(1, 0);
-          else env->setEnvelope(1);
+          else if (cut == C::HideTab) r.m->showSubTab(1, sbd::testsupport::soundTabOld(*r.m, 0));
+          else envA.setEnvelope(1);
           r.m->refreshLayout();
           openAtCut = pr.open();
           const int e0 = endsNow();
@@ -869,17 +892,143 @@ void runEnvelopeClose() {
 // conservées (tableau : docs/ARCH-UI-04-R2/I-CORRECTIONS/README.md). La colonne survolée, ou qui reçoit le focus clavier,
 // est marquée sans délai ; elle n'est élargie que si son contenu défile ; rien ne bouge pendant un geste. Le détail de la
 // règle est jugé par RI-COL-01 à RI-COL-05 (tests/wrapper/R2ITests.cpp).
+// R2-M (M-6) : nouvelle vue SOUND DESIGN (quatre pages, sans colonnes). Clauses générales de SD-FOCUS remesurées : rien
+// ne bouge pendant un glisser ni juste après (WS-S02), double-clic = valeur par défaut sans mouvement. Clauses de colonne
+// ((a) survol et colonne marquée, (d) focus clavier qui active une colonne, (e) colonne par onglet) sans objet : retrait
+// déclaré au basculement, remplacées par RM-TAB-01 (aucune colonne ni sous-contexte).
+void runSoundFocusV2(Rig& r, const char* id) {
+  int bad = 0, cases = 0;
+  std::string first;
+  const auto fail = [&](const std::string& w) {
+    ++bad;
+    if (first.empty()) first = w;
+  };
+  const auto layoutNow = [&] {  // bornes, dans la vue, de tout composant affiché
+    std::vector<std::pair<juce::Component*, juce::Rectangle<int>>> v;
+    if (auto* view = r.m->currentView()) {
+      std::vector<juce::Component*> all;
+      collect(*view, all);
+      for (auto* c : all)
+        if (c->isShowing()) v.push_back({c, view->getLocalArea(c, c->getLocalBounds())});
+    }
+    return v;
+  };
+  static const char* kPage[4] = {"ENGINES", "CROSS", "PROCESS", "MODULATION"};
+  for (int page = 0; page < 4; ++page) {
+    r.m->showSubTab(1, page);
+    r.m->refreshLayout();
+    for (int i = 0; i < 4; ++i) r.m->refreshNow();
+    // première et dernière commande rotative de la page (en haut à gauche, en bas à droite)
+    std::vector<ContinuousControl*> knobs;
+    {
+      std::vector<juce::Component*> all;
+      collect(*r.m->currentView(), all);
+      for (auto* c : all)
+        if (auto* cc = dynamic_cast<ContinuousControl*>(c); cc != nullptr && cc->isShowing() && cc->form() == Form::Rotary) knobs.push_back(cc);
+    }
+    if (knobs.empty()) {
+      fail(std::string("aucune commande rotative : ") + kPage[page]);
+      continue;
+    }
+    for (auto* knob : {knobs.front(), knobs.back()}) {
+      ++cases;
+      const std::string where = std::string(kPage[page]) + " " + knob->getTitle().toStdString();
+      const auto l0 = layoutNow();
+      const auto pc = centre(*knob);
+      const float v0 = r.base(knob->boundId());
+      const auto& sp = paramSpec(knob->boundId());
+      const float dy = (v0 - sp.minValue) > 0.5f * (sp.maxValue - sp.minValue) ? 24.0f : -24.0f;  // vers la borne la plus lointaine
+      r.move(*knob, pc);
+      r.down(*knob, pc);
+      r.drag(*knob, pc + juce::Point<float>(0.0f, dy));
+      r.m->refreshNow();
+      if (layoutNow() != l0) fail("glisser : disposition changee pendant le geste (" + where + ")");
+      r.up(*knob, pc + juce::Point<float>(0.0f, dy));
+      for (int i = 0; i < 3; ++i) r.m->refreshNow();
+      if (layoutNow() != l0) fail("glisser : disposition changee juste apres le relachement (" + where + ")");
+      if (r.base(knob->boundId()) == v0) fail("glisser : valeur non modifiee (" + where + ")");
+      r.pause();
+      r.doubleClick(*knob, pc);
+      for (int i = 0; i < 2; ++i) r.m->refreshNow();
+      if (std::abs(r.base(knob->boundId()) - paramSpec(knob->boundId()).defaultValue) > 1.0e-6f) fail("(b) double-clic sans retour a la valeur par defaut (" + where + ")");
+      if (layoutNow() != l0) fail("(b) disposition changee par le double-clic (" + where + ")");
+      r.pause();
+    }
+  }
+  const bool pass = cases == 8 && bad == 0;
+  TK_CHECK(pass);
+  tk::result(id, pass,
+             "nouvelle vue (4 pages, dispatch JUCE reel) : %d commandes (premiere et derniere commande rotative de chaque page) : glisser : disposition inchangee pendant et juste apres, "
+             "valeur modifiee ; (b) double-clic = valeur par defaut sans mouvement ; ecarts %d%s%s ; clauses de colonne (a : survol et colonne marquee, d, e) sans objet : retrait "
+             "declare au basculement (remplacees par RM-TAB-01)",
+             cases, bad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// R2-M (M-6) : SD-RESIZE sur la nouvelle vue : le seuil est la largeur des maquettes (pleine largeur -> pile)
+void runSoundResizeV2(Rig& r, const char* id) {
+  r.hostSet(ParamId::FltWtType, 1.0f);  // un filtre WT en service (processeur neuf : modules à OFF), posé par l'hôte (sans Undo)
+  r.m->showSubTab(1, 2);  // PROCESS : chaînes côte à côte à 1440, empilées sous le seuil
+  r.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) r.m->refreshNow();
+  ContinuousControl* knob = nullptr;
+  Plate* chain[2] = {nullptr, nullptr};
+  {
+    std::vector<juce::Component*> all;
+    collect(*r.m->currentView(), all);
+    for (auto* c : all) {
+      if (auto* pl = dynamic_cast<Plate*>(c); pl != nullptr && pl->isShowing()) {
+        if (pl->title() == "WT CHAIN") chain[0] = pl;
+        if (pl->title() == "FM CHAIN") chain[1] = pl;
+      }
+    }
+    if (chain[0] != nullptr) {
+      std::vector<juce::Component*> in;
+      collect(*chain[0], in);
+      for (auto* c : in)
+        if (auto* cc = dynamic_cast<ContinuousControl*>(c); knob == nullptr && cc != nullptr && cc->isShowing() && cc->form() == Form::Rotary) knob = cc;
+    }
+  }
+  if (knob == nullptr || chain[1] == nullptr) return blocked(id, "commande rotative de WT CHAIN introuvable");
+  const bool sideBySide = chain[1]->getX() > chain[0]->getX();
+  Probe pb(*r.p);
+  const auto pc = centre(*knob);
+  const float v0 = r.base(knob->boundId());
+  r.move(*knob, pc);
+  r.down(*knob, pc);
+  r.drag(*knob, pc + juce::Point<float>(0.0f, -12.0f));
+  const auto peerPos = r.toPeer(*knob, pc + juce::Point<float>(0.0f, -30.0f));
+  r.host->setSize(1000, 700);  // franchit le seuil : plaques empilées
+  r.m->setSize(1000, 700);
+  r.m->refreshLayout();
+  const bool stackedNow = chain[1]->getY() > chain[0]->getY() && chain[1]->getX() == chain[0]->getX();
+  r.at(peerPos, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier));
+  r.at(peerPos, juce::ModifierKeys());
+  const int begins = Probe::total(pb.begins), ends = Probe::total(pb.ends), open = pb.open();
+  const bool moved = r.base(knob->boundId()) != v0;
+  pb.userPhase = false;
+  const int undo = r.countUndo();
+  r.host->setSize(1440, 900);
+  r.m->setSize(1440, 900);
+  const bool pass = sideBySide && stackedNow && begins == 1 && ends == 1 && open == 0 && moved && undo == 1;
+  TK_CHECK(pass);
+  tk::result(id, pass,
+             "nouvelle vue : redimensionnement 1440 x 900 -> 1000 x 700 pendant un glisser dans PROCESS (chaines cote a cote %d -> empilees %d) : debuts %d, fins %d, ouverts %d, "
+             "valeur modifiee %d, transactions Undo %d (1 attendue)",
+             sideBySide, stackedNow, begins, ends, open, moved, undo);
+}
+
 void runSoundFocus() {
   const char* id = "SD-FOCUS";
   gJournal.scenario = id;
   Rig r;
   if (!r.ok()) return blocked(id, "pair de test indisponible");
   r.m->setInspectorOpen(false);
-  r.m->showSubTab(1, 0);
+  r.m->showSubTab(1, sbd::testsupport::soundTabOld(*r.m, 0));
   r.m->refreshLayout();
   r.m->refreshNow();
   auto* pr = dynamic_cast<SoundProbe*>(r.m->currentView());
-  if (pr == nullptr || pr->soundSolo()) return blocked(id, "trois colonnes attendues a 1440 x 900");
+  if (pr == nullptr) return runSoundFocusV2(r, id);  // R2-M : nouvelle vue
+  if (pr->soundSolo()) return blocked(id, "trois colonnes attendues a 1440 x 900");
   pr->setSoundFocus(0);
   const auto knobIn = [&](int k) -> ContinuousControl* {
     std::vector<juce::Component*> all;
@@ -954,15 +1103,15 @@ void runSoundFocus() {
   }
   // (e) colonne servie et colonne active conservées par onglet
   pr->setSoundFocus(2);
-  r.m->showSubTab(1, 2);
+  r.m->showSubTab(1, sbd::testsupport::soundTabOld(*r.m, 2));
   r.m->refreshLayout();
   auto* pr2 = dynamic_cast<SoundProbe*>(r.m->currentView());
   const int f2 = pr2 != nullptr ? pr2->soundFocus() : -1;
   if (pr2 != nullptr) pr2->setSoundFocus(1);
-  r.m->showSubTab(1, 0);
+  r.m->showSubTab(1, sbd::testsupport::soundTabOld(*r.m, 0));
   r.m->refreshLayout();
   const int f0 = pr->soundFocus(), a0 = pr->soundActive();
-  r.m->showSubTab(1, 2);
+  r.m->showSubTab(1, sbd::testsupport::soundTabOld(*r.m, 2));
   r.m->refreshLayout();
   const int f2b = pr->soundFocus(), a2b = pr->soundActive();
   if (!(f2 == 0 && f0 == 2 && a0 == 2 && f2b == 1 && a2b == 1)) fail("(e) colonne non conservee par onglet");
@@ -979,10 +1128,11 @@ void runSoundResize() {
   Rig r;
   if (!r.ok()) return blocked(id, "pair de test indisponible");
   r.m->setInspectorOpen(false);
-  r.m->showSubTab(1, 0);
+  r.m->showSubTab(1, sbd::testsupport::soundTabOld(*r.m, 0));
   r.m->refreshLayout();
   auto* pr = dynamic_cast<SoundProbe*>(r.m->currentView());
-  if (pr == nullptr || pr->soundSolo()) return blocked(id, "trois colonnes attendues a 1440 x 900");
+  if (pr == nullptr) return runSoundResizeV2(r, id);  // R2-M : nouvelle vue
+  if (pr->soundSolo()) return blocked(id, "trois colonnes attendues a 1440 x 900");
   pr->setSoundFocus(0);
   ContinuousControl* knob = nullptr;
   {
@@ -1028,7 +1178,7 @@ void runSoundTypeGesture() {
     if (!r.ok()) return blocked(id, "pair de test indisponible");
     r.m->setInspectorOpen(false);
     r.hostSet(ParamId::FltWtType, 1.0f);
-    r.m->showSubTab(1, 1);
+    r.m->showSubTab(1, sbd::testsupport::soundTabOld(*r.m, 1));
     r.m->refreshLayout();
     for (int i = 0; i < 8; ++i) r.m->refreshNow();
     const auto target = static_cast<ParamId>(idx(ParamId::FltWtType) + static_cast<int>(variant == 0 ? FltOff::Cutoff : FltOff::Res));

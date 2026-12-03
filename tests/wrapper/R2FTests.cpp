@@ -36,6 +36,7 @@
 #include "ui/Views.h"
 #include "ui/r2/R2Hud.h"
 #include "ui/r2/R2Network.h"
+#include "SoundTabs.h"
 
 #if !JUCE_MAC
 // Traitement d'un message de la file système, défini par JUCE (juce_Messaging_linux.cpp, juce_Messaging_windows.cpp) et
@@ -304,9 +305,14 @@ void testR2FAsync() {
        }},
       {"liste SYNAPTIC TRACK",
        [](AsyncRig& rig) -> juce::Component* {
-         rig.m->showSubTab(1, 0);
-         rig.m->refreshNow();
-         auto* c = firstShowing<SynapticTrack>(*rig.m->currentView());
+         // R2-M : la première page du SOUND DESIGN qui montre une SYNAPTIC TRACK (ENGINES dans l'ancienne vue, PROCESS dans
+         // la nouvelle : sélecteurs de type des modules)
+         SynapticTrack* c = nullptr;
+         for (int t = 0; t < rig.m->numTabs(1) && c == nullptr; ++t) {
+           rig.m->showSubTab(1, t);
+           rig.m->refreshNow();
+           c = firstShowing<SynapticTrack>(*rig.m->currentView());
+         }
          if (c != nullptr) c->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
          return c;
        }},

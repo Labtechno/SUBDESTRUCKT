@@ -50,6 +50,7 @@
 #include "ui/r2/R2Flow.h"
 #include "ui/r2/R2Hud.h"
 #include "ui/r2/R2Network.h"
+#include "SoundTabs.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -261,7 +262,7 @@ void testR2GInventory() {
       continue;
     }
     rig.m->showSpace(c.space);
-    rig.m->showSubTab(c.space, c.tab);
+    rig.m->showSubTab(c.space, c.space == 1 ? sbd::testsupport::soundTabOld(*rig.m, c.tab) : c.tab);
     if (c.monitor >= 0)
       walk(*rig.m, [&](juce::Component& x) {
         if (auto* mp = dynamic_cast<MonitorPanel*>(&x)) {
@@ -801,7 +802,7 @@ void testR2GMock() {
     rd.poll(*rig.p);
     rig.blocks(40, true);
     rig.m->showSpace(1);
-    rig.m->showSubTab(1, 1);
+    rig.m->showSubTab(1, sbd::testsupport::soundTabOld(*rig.m, 1));
     for (auto& sz : sizes) {
       rig.host.setSize(sz.w, sz.h);
       rig.m->setSize(sz.w, sz.h);
@@ -990,7 +991,7 @@ const Ctx kCtx17[] = {{"PERF-SCOPE", 0, 0, 0}, {"PERF-SPECTRUM", 0, 0, 1}, {"PER
 
 void showContext(Rig& rig, const Ctx& c) {
   rig.m->showSpace(c.space);
-  rig.m->showSubTab(c.space, c.tab);
+  rig.m->showSubTab(c.space, c.space == 1 ? sbd::testsupport::soundTabOld(*rig.m, c.tab) : c.tab);
   if (c.monitor >= 0)
     walk(*rig.m, [&](juce::Component& x) {
       if (auto* mp = dynamic_cast<MonitorPanel*>(&x)) {

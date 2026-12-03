@@ -42,7 +42,8 @@ class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipC
   Shape shape() const;
   double window() const;                // durée visible
   bool autoZoom() const { return manualWindow_ <= 0.0; }
-  void setWindow(double w);             // zoom manuel (bornes 0,02 à 60)
+  void setWindow(double w);             // zoom manuel (bornes minWindow() à 60)
+  double minWindow() const;             // 0,02 s ; synchronisée : 0,25 noire
   void resetWindow();                   // cadrage automatique
   juce::Rectangle<float> plotArea() const;
   float timeToX(double t) const;
@@ -58,6 +59,16 @@ class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipC
   static juce::String timeLabel(double t, bool sync);  // « 400 ms », « 1.2 s » ; synchronisée : « 1/8 », « 1/4 », « 1 bar »
   static double parseTimeLabel(const juce::String& s);  // inverse de timeLabel (tests)
   juce::Point<float> handlePosition(int h) const;      // 0 délai, 1 attaque, 2 maintien, 3 décroissance / sustain, 5 relâchement
+  // RI-ENV-01 remesuré sur cet éditeur (R2-M, M-6) : rectangles réellement peints des étiquettes du temps (origine « 0 »
+  // comprise ; une étiquette qui toucherait la précédente n'est pas peinte, son trait reste), bande des repères d'en-tête
+  // (zoom, SYNC, LOOP) et rayon des points (survolé ou tiré)
+  struct TimeLabel {
+    juce::Rectangle<float> box;
+    juce::String text;
+  };
+  std::vector<TimeLabel> timeLabels() const;
+  juce::Rectangle<float> headerBand() const;
+  static constexpr float kHandleRadius = 4.5f;
   std::vector<float> traceLevels(int n) const;          // niveaux du moteur simulé en n + 1 points de la fenêtre (tests)
 
   void paint(juce::Graphics&) override;
