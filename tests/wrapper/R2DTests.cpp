@@ -87,6 +87,16 @@ std::string zoneName(juce::Component& vp) {
 // PROCESS, MODULATION) qui tiennent en largeur et s'empilent sous la largeur des maquettes (décision R2-D du 2026-11-29).
 // WS-S01, WS-S03, WS-S05, WS-S07 et WS-S08 y sont remesurés avec le texte enregistré de R2-WORKSPACE-SPEC.md.
 
+// R2-M (M-6) : critères de l'ancienne disposition en colonnes retirés au basculement (M-RETIRED-CRITERIA.csv) : ils ne
+// sont mesurés et rapportés que tant que l'ancienne vue est en service
+bool oldSoundDesign(MainEditor& m) {
+  const int space = m.space();
+  m.showSpace(1);
+  const bool old = dynamic_cast<SoundProbe*>(m.currentView()) != nullptr;
+  m.showSpace(space);
+  return old;
+}
+
 juce::Viewport* enclosingViewport(juce::Component& view) {
   for (auto* a = view.getParentComponent(); a != nullptr; a = a->getParentComponent())
     if (auto* v = dynamic_cast<juce::Viewport*>(a)) return v;
@@ -534,6 +544,7 @@ void testR2DInventory() {
     tk::result("SD-INV", false, "editeur indisponible");
     return;
   }
+  if (!oldSoundDesign(*rig.m)) return;  // R2-M : SD-INV retiré avec l'ancienne vue
   static const char* kTab[] = {"ENGINES", "PROCESS", "MODULATION"};
   struct Sum {
     int zones = 0, scrolling = 0, hScroll = 0, controls = 0, hidden = 0;
@@ -679,6 +690,7 @@ void testR2DPrototype() {
     tk::result("SD-PT01", false, "editeur indisponible");
     return;
   }
+  if (!oldSoundDesign(*rig.m)) return;  // R2-M : SD-PT01 et SD-PT01-NEED retirés avec l'ancienne vue
   static const char* kTab[] = {"ENGINES", "PROCESS", "MODULATION"};
   static const char* kRule[] = {"EQ", "F50", "F60", "NEED", "SOLO"};
   struct Sum {
@@ -783,6 +795,7 @@ void testR2DThreshold() {
     tk::result("SD-PT02", false, "editeur indisponible");
     return;
   }
+  if (!oldSoundDesign(*rig.m)) return;  // R2-M : SD-PT02, SD-SHARE et SD-PT02-INV retirés avec l'ancienne vue
   const auto set = [&rig](ParamId id, float v) {
     if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
   };
@@ -916,8 +929,7 @@ void testR2DLayout() {
   }
   const auto probeOf = [&rig] { return dynamic_cast<SoundProbe*>(rig.m->currentView()); };
   rig.m->showSpace(1);
-  if (probeOf() == nullptr) {  // R2-M : nouvelle vue (sans colonnes) : critères généraux remesurés, disposition en colonnes absente
-    tk::result("SD-LAY", false, "disposition en colonnes de R2-D absente de la nouvelle vue : retrait declare au basculement (remplace par RM-LAY-01, RM-LAY-02, RM-TAB-01)");
+  if (probeOf() == nullptr) {  // R2-M : nouvelle vue (sans colonnes) : critères généraux remesurés ; SD-LAY retiré avec l'ancienne vue
     wsLayoutV2(rig);
     soloNavV2(rig);
     return;

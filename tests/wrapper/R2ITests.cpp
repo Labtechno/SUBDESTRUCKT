@@ -1099,10 +1099,7 @@ void testColumns() {
       return;
     }
     cr.rig.go(1, 0);
-    if (cr.probe() == nullptr) {  // R2-M : SOUND DESIGN sans colonnes (nouvelle vue) : critères traités en M-6
-      for (const char* id : ids) tk::result(id, false, "SOUND DESIGN sans colonnes de R2-D (a traiter en M-6)");
-      return;
-    }
+    if (cr.probe() == nullptr) return;  // R2-M (M-6) : nouvelle vue sans colonnes : RI-COL-01 à 06 et 08 retirés avec l'ancienne vue
     int cases = 0, surplusFit = 0, surplusScroll = 0, bad = 0, canon = 0;
     std::string firstBad;
     // RI-COL-08 : souris immobile (voir plus bas)
