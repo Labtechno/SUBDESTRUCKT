@@ -3,7 +3,7 @@
 Rédigé le 2026-12-02 vers 23 h 20, sur le choix coché par le propriétaire : « Cahier des charges d'abord (Recommandé) :
 j'écris la mission moteur (R-30 en premier) ; vous validez avant tout code. Verrou maintenu d'ici là. »
 
-**Statut : validé par le propriétaire le 2026-12-02 vers 23 h 12 (cases cochées, voir §5). Verrou levé pour MM-1 seul. MM-1 réalisé le 2026-12-03 (`mm1/README.md`) : MM1-01 à MM1-04 PASS, écoute MM1-05 à faire ; le verrou de `source/` est remis avec pour référence le commit de MM-1. Verrou levé ensuite pour la seule publication de la phase des LFO (§6), faite le 2026-12-03 (R2-M, étape M-7) ; il est remis, la nouvelle référence est consignée à la recette macOS.**
+**Statut : validé par le propriétaire le 2026-12-02 vers 23 h 12 (cases cochées, voir §5). Verrou levé pour MM-1 seul. MM-1 réalisé le 2026-12-03 (`mm1/README.md`) : MM1-01 à MM1-04 PASS, écoute MM1-05 à faire ; le verrou de `source/` est remis avec pour référence le commit de MM-1. Verrou levé ensuite pour la seule publication de la phase des LFO (§6), faite le 2026-12-03 (R2-M, étape M-7) ; il est remis, référence `27974a80`.**
 Pour tout le reste, le verrou reste en place (`git diff 14392b2 -- source/` vide hors MM-1 et M-7, `plugin/` identique à
 `04b5123`, registre des 703 StableID et plages figés).
 
@@ -67,5 +67,6 @@ Pour tout le reste, le verrou reste en place (`git diff 14392b2 -- source/` vide
 Phase des LFO, réalisée le 2026-12-03 de 13 h 47 à 14 h 15 (`M-SOUND-DESIGN/README.md`, étape M-7) : trois fichiers de
 `source/` (le LFO garde la phase de lecture de son dernier échantillon ; champ `lfoPhase[4]` de la télémétrie, écrit en
 fin de bloc). Son inchangé : 12 rendus où les quatre LFO modulent le son, identiques bit à bit avant et après ; suite du
-cœur : mêmes statuts pour les 188 critères. RM-LFO-01 PASS sous Linux ; recette macOS et nouvelle référence du verrou à
-consigner.
+cœur : mêmes statuts pour les 188 critères. RM-LFO-01 PASS sous Linux et sous macOS (CI du commit `2ff43f83`, run
+47115510760 : barrière PASS, RealtimeSanitizer 0 violation). Verrou remis : **nouvelle référence de `source/` :
+`27974a80`**.

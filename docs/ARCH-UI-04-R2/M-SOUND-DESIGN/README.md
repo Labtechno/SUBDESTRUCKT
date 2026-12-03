@@ -355,7 +355,12 @@ Changements de banc, déclarés :
    repos (0 exigé, 0 mesuré).
 2. **TEL-INV** : la liste des données C/D du banc suit le catalogue ; T-10 en sort, puisqu'elle est publiée.
 
-Reste : recette macOS (CI), puis nouvelle référence du verrou de `source/` consignée ; essai en main dans Reason.
+Recette macOS (CI du commit `2ff43f83`, qui porte la mise en service, M-7 et le retrait des sources, run 47115510760,
+2026-12-03) : workflow ARCH-G4 **succès** ; barrière **PASS** (cœur 189 critères, 8 échecs connus ; wrapper 276
+critères, AUT-02 seul) ; **RM-LFO-01 PASS** ; TEL-INV PASS ; R2-02R PASS ; RealtimeSanitizer : 0 violation dans
+`Engine::process` (G-18rt) ; pluginval rigueur 10 PASS (G-23) ; bundle livré 0.5.0 build 260 (G-24). **Nouvelle
+référence du verrou de `source/` : `27974a80`** (commit de M-7 ; `git diff 27974a80 -- source/` vide depuis). Reste :
+essai en main dans Reason.
 
 ### Essai en main dans Reason (après la mise en service)
 

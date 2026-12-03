@@ -64,6 +64,9 @@ struct UiContext {
   std::function<void()> relayout;
   ModMatrixState mod;            // configuration publiée de la matrice (copie rafraîchie à 10 Hz par l'éditeur, fil message)
   std::uint64_t modRevision = 0;  // incrémenté à chaque changement de `mod` (marques de routes des NEXUS)
+  // R2-O (O-1) : interrupteur du lot (anneaux de profondeur, glisser-déposer, menu de modulation). Éteint dans le plugin
+  // jusqu'à la validation des nouveaux textes par le propriétaire ; allumé par les bancs.
+  bool modRings = false;
   TelemetryWatch watch;           // B2-06 : disponibilité des mesures (lue une fois par tick de l'éditeur)
   // R2-F (NN-23) : vue choisie par outil réseau (0 FM, 1 CROSS, 2 MODULATION ; 0 NEURAL, 1 TABLE). État d'interface de
   // l'éditeur, comme le zoom et l'espace : jamais dans le preset ni dans le projet ; un éditeur neuf ouvre NEURAL.
@@ -85,6 +88,11 @@ std::string shortLabel(ParamId id);   // libellé contextuel (préfixes de group
 // actuel inchangé. famille = colonne « Famille graphique » du référentiel (NEXUS S, NEXUS XL, NEXUS Micro, PLASMA V,
 // PLASMA H, NEURAL, SYNAPTIC) ; option = indice d'option (-1 : libellé de la commande). Le nom hôte ne change jamais.
 juce::String nomenclatureCaption(ParamId id, const char* family, const juce::String& current, int option = -1);
+// R2-O (O-1) : couleur d'une source de modulation (une teinte par famille, autour de la couleur de modulation tok::mod,
+// comme sur la maquette validée) ; valeur atteinte par une liaison de profondeur signée (règle de finalisation du moteur :
+// multiplicative en octaves et en temps, additive ailleurs ; bornée à la plage du paramètre)
+juce::Colour modSourceColour(ModSource s);
+float modReach(ParamId dest, float base, float signedDepth);
 // Texte hors registre (barre, titres, états, champs, unités) : référence du référentiel et libellé actuel. Pour un texte
 // composé, passer le libellé actuel exact du référentiel puis composer (repli sur l'entrée unique de la référence).
 juce::String nomenclatureText(const char* ref, const char* family, const juce::String& current);
@@ -287,6 +295,11 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   juce::Point<float> dragStart_;
   std::unique_ptr<juce::TextEditor> entry_;
   std::vector<float> routeOffsets_;          // décalages en unités du domaine (profondeur x modScale), signés
+  std::vector<float> routeSigned_;           // R2-O : profondeur signée de chaque liaison (inversion comprise)
+  std::vector<ModSource> routeSources_;      // R2-O : source de chaque liaison (couleur de l'anneau)
+  std::vector<std::uint32_t> routeIds_;      // R2-O : identifiant de chaque liaison (anneau tiré, menu)
+  int heldRing_ = -1;                        // R2-O (O-1b) : anneau tiré (-1 : aucun)
+  float heldDepth_ = 0.0f;                   // R2-O (O-1b) : profondeur signée en aperçu pendant le glisser
   std::uint64_t routeRevision_ = ~std::uint64_t(0);
 };
 

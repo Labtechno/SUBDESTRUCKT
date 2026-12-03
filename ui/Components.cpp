@@ -601,6 +601,14 @@ void ContinuousControl::paint(juce::Graphics& g) {
     v.zeroNorm = v.bipolar ? link_.toNorm(0.0f) : 0.0f;
     const auto& spec = paramSpec(id_);
     for (float off : routeOffsets_) v.routeDepths.push_back(link_.toNorm(juce::jlimit(spec.minValue, spec.maxValue, shown_ + off)) - v.norm);
+    if (ctx_.modRings) {  // R2-O (O-1) : un anneau par liaison, de la Base à la valeur atteinte
+      v.modRings = true;
+      for (size_t k = 0; k < routeSigned_.size(); ++k) {
+        const float d = (heldRing_ == static_cast<int>(k)) ? heldDepth_ : routeSigned_[k];
+        v.rings.push_back({link_.toNorm(modReach(id_, shown_, d)), modSourceColour(routeSources_[k])});
+      }
+      v.heldRing = heldRing_;
+    }
     v.valueText = displayValue(id_, shown_);
     v.inactive = inactive_;
     v.inactiveText = nomenclatureText("state.inactive", nomen::kState, "INACTIF");  // validé : INACTIVE (B2-04)
@@ -752,9 +760,45 @@ void ContinuousControl::paintLinear(juce::Graphics& g, juce::Rectangle<float> a)
 
 void ContinuousControl::refreshRouteDepths() {
   routeOffsets_.clear();
+  routeSigned_.clear();
+  routeSources_.clear();
+  routeIds_.clear();
   const auto& spec = paramSpec(id_);
   for (const auto& r : ctx_.mod.routes)
-    if (r.dest == id_ && r.enabled) routeOffsets_.push_back((r.invert ? -r.depth : r.depth) * spec.modScale);
+    if (r.dest == id_ && r.enabled) {
+      const float d = r.invert ? -r.depth : r.depth;
+      routeOffsets_.push_back(d * spec.modScale);  // marques R1 (inchangées)
+      // R2-O : profondeur atteinte selon la règle du moteur (Engine::evaluateModulation) : l'inversion d'une source
+      // unipolaire donne 1 - s (même étendue, sens de parcours inversé), celle d'une source bipolaire -s ; en polarité
+      // libre, le décalage s'ajoute à la source
+      const float reach = (r.polarity == ModPolarity::Free ? 1.0f + r.offset : 1.0f) * ((r.invert && modSourceBipolar(r.source)) ? -r.depth : r.depth);
+      routeSigned_.push_back(reach);
+      routeSources_.push_back(r.source);
+      routeIds_.push_back(r.id);
+    }
+}
+
+juce::Colour modSourceColour(ModSource s) {  // teintes de la maquette validée (LFO, enveloppes, aléatoires, macros) ; trois de plus
+  const int i = static_cast<int>(s);
+  if (i >= static_cast<int>(ModSource::Velocity) && i <= static_cast<int>(ModSource::Sustain)) return juce::Colour(0xffb8c4d6);  // MIDI
+  if (i >= static_cast<int>(ModSource::EnvAmp) && i <= static_cast<int>(ModSource::EnvAux2)) return juce::Colour(0xff9fd0ff);
+  if (i >= static_cast<int>(ModSource::Lfo1) && i <= static_cast<int>(ModSource::Lfo4)) return tok::mod;
+  if (i >= static_cast<int>(ModSource::RandomHold) && i <= static_cast<int>(ModSource::Chaos)) return juce::Colour(0xff5b7fd0);
+  if (i >= static_cast<int>(ModSource::Macro1) && i <= static_cast<int>(ModSource::Macro4)) return juce::Colour(0xffc6b4ff);
+  if (i >= static_cast<int>(ModSource::Follower1) && i <= static_cast<int>(ModSource::Follower3)) return juce::Colour(0xff86c5e0);
+  return juce::Colour(0xffb0a0e8);  // Y2
+}
+
+float modReach(ParamId dest, float base, float signedDepth) {
+  const auto& sp = paramSpec(dest);
+  const double acc = static_cast<double>(signedDepth) * sp.modScale;
+  double v;
+  switch (sp.domain) {
+    case Domain::Oct:
+    case Domain::Time: v = base * std::exp2(acc); break;
+    default: v = base + acc; break;
+  }
+  return static_cast<float>(juce::jlimit(static_cast<double>(sp.minValue), static_cast<double>(sp.maxValue), v));
 }
 
 void ContinuousControl::tick() {

@@ -39,7 +39,27 @@ struct NexusView {
   int labelLines = 0;   // 1 ou 2
   int labelSplit = -1;  // fittedSplit (si labelLines != 0)
   juce::String inactiveText = "INACTIVE";  // marqueur d'état inactif (nomenclature : la production garde son texte jusqu'à B2-04)
+  // R2-O (O-1, maquette validée le 2026-12-03, variante A) : anneaux de profondeur, un par liaison vers ce paramètre, dans
+  // l'ordre de la matrice : extrémité normalisée (Base + profondeur x échelle de modulation, bornée) et couleur de la
+  // source ; trois dessinés au plus, puis « +n ». Dessinés seulement si modRings, à la place des marques de route ; faux
+  // par défaut : rendu R1 inchangé hors du lot.
+  struct Ring {
+    float toNorm = 0.0f;
+    juce::Colour colour;
+  };
+  std::vector<Ring> rings;
+  bool modRings = false;
+  int heldRing = -1;  // anneau tiré (O-1b) : dessiné plus épais, l'extrémité suit la souris (aperçu)
 };
+
+// R2-O (O-1) : géométrie de l'anneau k (0 à 2) d'un NEXUS dont la zone du bouton est knobArea (nexusKnobAreaLines) ;
+// même définition pour le rendu et la prise à la souris (DB2-08)
+struct NexusRingGeo {
+  juce::Point<float> centre;
+  float radius = 0.0f, thickness = 0.0f, dot = 0.0f;
+};
+constexpr int kNexusRingsShown = 3;
+NexusRingGeo nexusRingGeo(juce::Rectangle<float> knobArea, NexusSize size, int k);
 
 float nexusAngle(float norm);
 float nexusFamilyLabelPx(NexusSize size);  // corps de sérigraphie de la famille (XL 12,5 gras, S 11, Micro 10)

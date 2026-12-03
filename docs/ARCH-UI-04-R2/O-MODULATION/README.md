@@ -6,7 +6,7 @@ puis « +n »), profondeur de 25 % au dépôt, profondeur réglée en tirant l'a
 Micro. Critères MO-DND-01, MO-RING-01, MO-RING-02, MO-MENU-01, MO-LIM-01 et MO-COST-01 enregistrés à cette date.
 Maquette validée : [r2o-maquette-anneaux.png](r2o-maquette-anneaux.png), variante A.
 
-**Statut : plan écrit, réalisation en cours. Rien n'est en service.**
+**Statut : O-1a fait (MO-RING-01 PASS sous Linux) ; O-1b à O-1f à faire. Rien n'est en service (interrupteur éteint).**
 
 ## Plan de réalisation (écrit le 2026-12-03 à 14 h 30, avant tout code)
 
@@ -35,6 +35,46 @@ Maquette validée : [r2o-maquette-anneaux.png](r2o-maquette-anneaux.png), varian
 
 Puis : liste des nouveaux textes et questions au propriétaire (textes, profondeur en direct, mise en service), mise en
 service, recette macOS et essai en main dans Reason.
+
+### Mesure de MO-RING-01, enregistrée le 2026-12-03 à 14 h 35, avant toute mesure
+
+Interrupteur du lot allumé, mode REACTIVE éteint pendant le rendu (sinon le losange Effective, dessiné par-dessus,
+masque l'extrémité de l'anneau quand la source est au maximum). Liaisons depuis Macro 1, réglée à 1 : la valeur
+Effective publiée par le moteur pour chaque destination est alors la valeur atteinte, **calculée par le moteur** (et
+non par l'interface). Destinations choisies pour couvrir les domaines (linéaire, octaves, temps), le signe (profondeur
+négative), un paramètre bipolaire, les trois tailles présentes (S, XL, Micro) et un bouton à quatre liaisons.
+
+- (a) Pour chaque bouton affiché d'une destination à une seule liaison : extrémité de l'anneau relevée sur l'image
+  (dernier pixel de la couleur de la source le long du cercle de l'anneau, moins le rayon du point) ; écart à la
+  position de la valeur Effective publiée ≤ 1 px.
+- (b) Bouton à quatre liaisons : trois anneaux dessinés, aux rayons de la géométrie partagée, et « +1 ».
+- (c) Aucun anneau (aucun pixel des couleurs de source sur les cercles des anneaux) sur un bouton non modulé.
+- (d) Interrupteur éteint : le peintre ignore les anneaux ; image de chaque bouton mesuré (trois tailles, avec et sans
+  liaison) identique pixel pour pixel à celle d'une vue sans anneaux, marques de route R1 comprises.
+
+## O-1a : anneaux (2026-12-03, de 14 h 35 à 14 h 55)
+
+- Peintre partagé des NEXUS (`ui/r2/R2Painters`) : champs `rings`, `modRings` et `heldRing` de la vue, géométrie
+  `nexusRingGeo` (rendu et prise à la souris). Anneau k à arcR + 2 + 2,6 k (Micro, comme la maquette), trait de 1,8 px,
+  point de 4,4 px ; S et XL à la même échelle. Sans l'interrupteur, rien ne change (marques de route R1).
+- Commandes (`ui/Components`) : un anneau par liaison active, dans l'ordre de la matrice, jusqu'à la valeur atteinte
+  selon la règle du moteur : multiplicative en octaves et en temps, additive ailleurs, bornée à la plage ; l'inversion
+  d'une source unipolaire garde la même étendue (le moteur prend 1 − s), celle d'une source bipolaire la retourne ; en
+  polarité libre, le décalage s'ajoute.
+- Interrupteur `UiContext::modRings`, éteint dans le plugin.
+
+| Critère | Résultat (Linux) |
+|---|---|
+| **MO-RING-01** | **PASS** : (a) 24 boutons : 9 du produit et 15 boutons autonomes (5 destinations aux tailles XL, S et Micro), extrémité à la valeur Effective publiée par le moteur, pire écart 0,57 px (≤ 1) ; (b) quatre liaisons : 5 boutons, trois anneaux, aucun quatrième, « +1 » ; (c) 283 boutons non modulés, aucun anneau ; (d) interrupteur éteint : 6 images identiques au pixel près |
+
+**Première mesure en échec, déclarée** (banc, pas produit) : la couleur des anneaux était reconnue avec une tolérance
+de 40 par composante et sans condition de couverture. Le banc prenait alors pour des anneaux le texte gris clair, les
+hachures INACTIVE, le halo des arcs violets de CROSS et les bords presque transparents du point. Il arrondissait aussi
+les coordonnées au pixel le plus proche au lieu de prendre le pixel qui contient le point (écart d'un demi-pixel).
+Corrigé : tolérance de 20, pixel couvert à plus de moitié, pixel qui contient le point. Seuil de 1 px inchangé.
+
+Captures (interrupteur allumé) : SOUND DESIGN › ENGINES et PERFORMANCE, avec des agrandissements ×3 :
+[o1a/](o1a/).
 
 ### Couleurs des familles de sources (proposition, visible sur les captures avant validation)
 

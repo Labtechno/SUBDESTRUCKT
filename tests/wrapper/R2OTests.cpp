@@ -1,12 +1,15 @@
 // SUBDESTRUCKT — ARCH-UI-04-R2-O : modulation à la Serum (étape 4). Maquette des anneaux de profondeur et du
-// glisser-déposer pour les choix d'O-1 (cahier des charges : docs/ARCH-UI-04-R2/O-MODULATION/) : captures seules
-// (SBD_R2O_CAPTURES=<dossier>), aucun critère. Les boutons sont de vrais NEXUS Micro du produit ; les anneaux, la poignée
-// et la surbrillance de dépôt sont dessinés par-dessus (proposition, pas encore dans le produit).
+// glisser-déposer pour les choix d'O-1 (cahier des charges : docs/ARCH-UI-04-R2/O-MODULATION/) : captures
+// (SBD_R2O_CAPTURES=<dossier>) ; la maquette dessine les anneaux par-dessus de vrais NEXUS Micro, les captures du produit
+// les montrent dessinés par le peintre partagé (interrupteur du lot allumé). Critères du lot O-1 : MO-RING-01 (O-1a).
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <cmath>
+#include <functional>
 #include <memory>
+#include <set>
+#include <string>
 #include <vector>
 
 #include "core/Parameters.h"
@@ -15,6 +18,10 @@
 #include "ui/DesignTokens.h"
 #include "ui/MainEditor.h"
 #include "ui/MicroChoice.h"
+#include "ui/DisplayPrefs.h"
+#include "ui/r2/R2Painters.h"
+#include "TestKit.h"
+#include "support/HeadlessPeer.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -46,6 +53,8 @@ void label(juce::Graphics& g, const juce::String& t, juce::Rectangle<int> r, boo
 }
 
 }  // namespace
+
+void captureR2OProduct(const juce::File& out);
 
 void captureR2O(const char* dir) {
   const juce::File out(juce::String::fromUTF8(dir));
@@ -204,4 +213,307 @@ void captureR2O(const char* dir) {
   refuseOwner.reset();
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
+  captureR2OProduct(out);
+}
+
+// R2-O (O-1a) : anneaux du produit (interrupteur du lot allumé), éditeur réel, routes réelles de la matrice : SOUND DESIGN
+// › ENGINES (NEXUS Micro) et PERFORMANCE, page entière et agrandissements x3 de quelques boutons
+void captureR2OProduct(const juce::File& out) {
+  auto p = std::make_unique<SubdestrucktProcessor>();
+  p->prepareToPlay(48000.0, 256);
+  sbd::testsupport::TestHost host;
+  host.setBounds(0, 0, 1440, 900);
+  host.setVisible(true);
+  host.addToDesktop(0);
+  std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorAndMakeActive());
+  auto* m = dynamic_cast<MainEditor*>(ed.get());
+  if (m == nullptr) return;
+  host.addAndMakeVisible(*m);
+  m->setInspectorOpen(false);
+  m->setBounds(0, 0, 1440, 900);
+  m->context().modRings = true;
+  const auto set = [&](ParamId id, float v) {
+    if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+  };
+  set(ParamId::WtX, 0.35f);
+  set(ParamId::WtY, 0.6f);
+  set(ParamId::CrossMaster, 0.55f);
+  const auto route = [&](ModSource s, ParamId d, float depth) {
+    ModRoute r;
+    r.source = s;
+    r.dest = d;
+    r.depth = depth;
+    p->modAdd(r);
+  };
+  route(ModSource::Lfo1, ParamId::WtX, 0.25f);
+  route(ModSource::Lfo1, ParamId::CrossMaster, 0.25f);
+  route(ModSource::EnvAux1, ParamId::CrossMaster, -0.40f);
+  route(ModSource::Lfo2, ParamId::WtY, 0.20f);
+  route(ModSource::EnvAux2, ParamId::WtY, -0.30f);
+  route(ModSource::RandomHold, ParamId::WtY, 0.15f);
+  route(ModSource::Macro1, ParamId::WtY, 0.10f);
+  route(ModSource::Lfo3, ParamId::Op1Ratio, 0.25f);
+  route(ModSource::Chaos, ParamId::Op2Level, 0.5f);
+  route(ModSource::Follower1, ParamId::WtLevel, -0.3f);
+  const auto save = [&](const juce::Image& img, const juce::String& name) {
+    const auto f = out.getChildFile(name);
+    f.deleteFile();
+    juce::FileOutputStream os(f);
+    if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+  };
+  const auto shoot = [&](int space, int tab, const juce::String& name) {
+    m->showSpace(space);
+    m->showSubTab(space, tab);
+    m->refreshLayout();
+    for (int i = 0; i < 6; ++i) m->refreshNow();
+    save(m->createComponentSnapshot(m->getLocalBounds(), true, 1.0f), name + "-1440x900.png");
+    // agrandissements x3 des boutons modulés visibles
+    int n = 0;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (auto* k = dynamic_cast<ContinuousControl*>(&c); k != nullptr && c.isShowing() && n < 6)
+        for (ParamId id : {ParamId::WtX, ParamId::WtY, ParamId::CrossMaster, ParamId::Op1Ratio, ParamId::Op2Level, ParamId::WtLevel})
+          if (k->boundId() == id) {
+            save(c.createComponentSnapshot(c.getLocalBounds(), true, 3.0f), name + "-x3-" + juce::String(paramSpec(id).stableId).replaceCharacter('.', '-') + ".png");
+            ++n;
+          }
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    walk(*m);
+  };
+  shoot(1, 0, "r2o-o1a-sound-engines");
+  shoot(0, 0, "r2o-o1a-performance");
+  if (ed) p->editorBeingDeleted(ed.get());
+  ed.reset();
+  host.removeFromDesktop();
+}
+
+// ================================================================ MO-RING-01 (O-1a) : anneaux de profondeur
+// Mesure enregistrée le 2026-12-03 à 14 h 35 (O-MODULATION/README.md) : valeur atteinte calculée par le moteur (Macro 1
+// réglée à 1, valeur Effective publiée), extrémité de l'anneau relevée sur l'image du bouton.
+namespace {
+// tolérance de 20 par composante et pixel couvert à plus de moitié : la première mesure (40, sans condition de couverture)
+// prenait pour des anneaux le texte gris clair, les hachures INACTIVE, le halo des arcs violets (CROSS) et les bords
+// presque transparents du point (l'image d'un composant seul est transparente autour du dessin) : faux positifs du banc,
+// déclarés
+bool nearCol(juce::Colour a, juce::Colour b, int tol = 20) {
+  return a.getAlpha() >= 128 && std::abs(a.getRed() - b.getRed()) <= tol && std::abs(a.getGreen() - b.getGreen()) <= tol && std::abs(a.getBlue() - b.getBlue()) <= tol;
+}
+// pixels de la couleur col sur le cercle (centre, rayon) : nombre, et angle extrême du côté de dir (+1 : sens horaire)
+int scanCircle(const juce::Image& img, juce::Point<float> c, float r, juce::Colour col, int dir, double& far) {
+  int n = 0;
+  far = std::nan("");
+  for (double a = -2.75; a <= 2.75; a += 0.002) {
+    // un point (x, y) est dans le pixel (floor x, floor y) : le pixel (i, j) couvre [i, i + 1[ x [j, j + 1[
+    const int x = static_cast<int>(std::floor(c.x + r * static_cast<float>(std::sin(a)))), y = static_cast<int>(std::floor(c.y - r * static_cast<float>(std::cos(a))));
+    if (x < 0 || y < 0 || x >= img.getWidth() || y >= img.getHeight()) continue;
+    if (!nearCol(img.getPixelAt(x, y), col)) continue;
+    ++n;
+    if (std::isnan(far) || (dir > 0 ? a > far : a < far)) far = a;
+  }
+  return n;
+}
+}  // namespace
+
+void testR2ORings() {
+  std::fprintf(stderr, "[R2-O : anneaux de profondeur (MO-RING-01)]\n");
+  auto p = std::make_unique<SubdestrucktProcessor>();
+  p->prepareToPlay(48000.0, 256);
+  sbd::testsupport::TestHost host;
+  host.setBounds(0, 0, 1440, 900);
+  host.setVisible(true);
+  host.addToDesktop(0);
+  std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorAndMakeActive());
+  auto* m = dynamic_cast<MainEditor*>(ed.get());
+  if (m == nullptr) {
+    tk::result("MO-RING-01", false, "editeur indisponible");
+    return;
+  }
+  host.addAndMakeVisible(*m);
+  m->setInspectorOpen(false);
+  m->setBounds(0, 0, 1440, 900);
+  m->context().modRings = true;
+  DisplayPrefs::setReactive(false);
+  const auto set = [&](ParamId id, float v) {
+    if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+  };
+  const auto norm = [&](ParamId id, float v) {
+    auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)]);
+    return hp != nullptr ? hp->convertTo0to1(v) : 0.0f;
+  };
+  set(ParamId::WtX, 0.35f);
+  set(ParamId::CrossMaster, 0.55f);
+  set(ParamId::WtY, 0.6f);
+  for (ParamId mac : {ParamId::Macro1, ParamId::Macro2, ParamId::Macro3, ParamId::Macro4}) set(mac, 1.0f);
+  struct One {
+    ParamId dest;
+    float depth;
+  };
+  // domaines linéaire (WT X, CROSS Master : profondeur négative), octaves (OP1 Ratio), temps (Amp Attack), bipolaire (OP1 Pan)
+  const One singles[] = {{ParamId::WtX, 0.25f}, {ParamId::CrossMaster, -0.40f}, {ParamId::Op1Ratio, 0.25f}, {ParamId::AmpAttack, 0.10f}, {ParamId::Op1Pan, 0.30f}};
+  for (const auto& o : singles) {
+    ModRoute r;
+    r.source = ModSource::Macro1;
+    r.dest = o.dest;
+    r.depth = o.depth;
+    p->modAdd(r);
+  }
+  const ModSource four[4] = {ModSource::Macro1, ModSource::Macro2, ModSource::Macro3, ModSource::Macro4};
+  const float fourDepth[4] = {0.20f, -0.30f, 0.15f, 0.10f};
+  for (int k = 0; k < 4; ++k) {
+    ModRoute r;
+    r.source = four[k];
+    r.dest = ParamId::WtY;
+    r.depth = fourDepth[k];
+    p->modAdd(r);
+  }
+  juce::AudioBuffer<float> buf(2, 256);
+  juce::MidiBuffer midi;
+  for (int b = 0; b < 40; ++b) {  // rampes des macros (20 ms) et des routes terminées ; valeurs Effective publiées
+    buf.clear();
+    p->processBlock(buf, midi);
+  }
+  auto& tel = p->telemetry();
+  const auto macroCol = modSourceColour(ModSource::Macro1);
+  int endN = 0, endBad = 0, fourN = 0, fourBad = 0, plainN = 0, plainBad = 0;
+  double worst = 0.0;
+  std::string first;
+  std::set<int> sizesSeen;
+  const auto measure = [&](ContinuousControl& k) {
+    const auto id = k.boundId();
+    const auto img = k.createComponentSnapshot(k.getLocalBounds(), true, 1.0f);
+    const auto ka = k.knobBox();
+    const auto size = k.density() == Density::XL ? sbd::r2::NexusSize::XL : (k.density() == Density::Micro ? sbd::r2::NexusSize::Micro : sbd::r2::NexusSize::S);
+    const float aBase = sbd::r2::nexusAngle(norm(id, k.shownBase()));
+    bool single = false;
+    float depth = 0.0f;
+    for (const auto& o : singles)
+      if (o.dest == id) single = true, depth = o.depth;
+    if (single) {  // (a) extrémité de l'anneau à la valeur Effective publiée par le moteur
+      sizesSeen.insert(static_cast<int>(k.density()));
+      const float aExp = sbd::r2::nexusAngle(norm(id, tel.effective[static_cast<size_t>(idx(id))].load()));
+      const auto rg = sbd::r2::nexusRingGeo(ka, size, 0);
+      double far = 0.0;
+      const int dir = aExp >= aBase ? 1 : -1;
+      const int n = scanCircle(img, rg.centre, rg.radius, macroCol, dir, far);
+      const double end = far - dir * static_cast<double>(rg.dot) / rg.radius;
+      const double err = n > 0 ? rg.radius * std::abs(end - aExp) : 1e9;
+      worst = std::max(worst, err);
+      ++endN;
+      if (!(err <= 1.0) || tel.modulated[static_cast<size_t>(idx(id))].load() == 0) {
+        ++endBad;
+        if (first.empty())
+          first = std::string(paramSpec(id).stableId) + " (taille " + std::to_string(static_cast<int>(k.density())) + ", ecart " + std::to_string(err) + " px, profondeur " +
+                  std::to_string(depth) + ")";
+      }
+    } else if (id == ParamId::WtY) {  // (b) quatre liaisons : trois anneaux, pas de quatrième, « +1 »
+      ++fourN;
+      int drawn = 0;
+      for (int r = 0; r < 3; ++r) {
+        const auto rg = sbd::r2::nexusRingGeo(ka, size, r);
+        double far = 0.0;
+        drawn += scanCircle(img, rg.centre, rg.radius, modSourceColour(four[r]), 1, far) > 0 ? 1 : 0;
+      }
+      const auto r3 = sbd::r2::nexusRingGeo(ka, size, 2);
+      double far = 0.0;
+      const int beyond = scanCircle(img, r3.centre, r3.radius + 3.4f, modSourceColour(four[3]), 1, far);
+      int plus = 0;  // texte « +1 » en haut à droite (couleur de modulation)
+      for (int y = 0; y < std::min(18, img.getHeight()); ++y)
+        for (int x = std::max(0, img.getWidth() - 22); x < img.getWidth(); ++x) plus += nearCol(img.getPixelAt(x, y), tok::mod, 60) ? 1 : 0;
+      if (drawn != 3 || beyond != 0 || plus < 3) {
+        ++fourBad;
+        if (first.empty()) first = "WT Y : anneaux " + std::to_string(drawn) + ", au-dela " + std::to_string(beyond) + ", +n " + std::to_string(plus);
+      }
+    } else {  // (c) bouton non modulé : aucun pixel de couleur de source sur les cercles des anneaux
+      ++plainN;
+      int hits = 0;
+      for (int r = 0; r < 3; ++r) {
+        const auto rg = sbd::r2::nexusRingGeo(ka, size, r);
+        double far = 0.0;
+        for (const auto src : four) hits += scanCircle(img, rg.centre, rg.radius, modSourceColour(src), 1, far);
+      }
+      if (hits != 0) {
+        ++plainBad;
+        if (first.empty()) first = std::string("anneau sur un bouton non module : ") + paramSpec(id).stableId;
+      }
+    }
+  };
+  std::set<const juce::Component*> seen;
+  for (int sp = 0; sp < 3; ++sp)
+    for (int t = 0; t < m->numTabs(sp); ++t)
+      for (int sub = 0; sub < std::max(1, m->numSubContexts(sp, t)); ++sub) {
+        m->showSubContext(sp, t, sub);
+        m->refreshLayout();
+        for (int i = 0; i < 4; ++i) m->refreshNow();
+        std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+          if (auto* k = dynamic_cast<ContinuousControl*>(&c); k != nullptr && k->form() == Form::Rotary && c.isShowing() && m->isVisibleInEditor(&c) &&
+                                                               seen.insert(&c).second)
+            measure(*k);
+          for (auto* ch : c.getChildren()) walk(*ch);
+        };
+        walk(*m);
+      }
+  // tailles absentes du produit : boutons autonomes de chaque taille, mêmes destinations
+  std::vector<std::unique_ptr<ContinuousControl>> sheet;
+  for (Density d : {Density::XL, Density::S, Density::Micro})
+    for (const auto& o : singles) {
+      auto k = std::make_unique<ContinuousControl>(m->context(), o.dest, Form::Rotary, d);
+      host.addAndMakeVisible(*k);
+      const auto cell = d == Density::XL ? tok::nexusXL : (d == Density::Micro ? tok::nexusMicro : tok::nexusS);
+      k->setBounds(10, 10, cell.w, cell.h);
+      k->toFront(false);
+      k->tick();
+      measure(*k);
+      sheet.push_back(std::move(k));
+    }
+  for (Density d : {Density::XL, Density::S, Density::Micro}) {  // (b) aux trois tailles
+    auto k = std::make_unique<ContinuousControl>(m->context(), ParamId::WtY, Form::Rotary, d);
+    host.addAndMakeVisible(*k);
+    const auto cell = d == Density::XL ? tok::nexusXL : (d == Density::Micro ? tok::nexusMicro : tok::nexusS);
+    k->setBounds(10, 10, cell.w, cell.h);
+    k->toFront(false);
+    k->tick();
+    measure(*k);
+    sheet.push_back(std::move(k));
+  }
+  // (d) interrupteur éteint : le peintre ignore les anneaux (image identique à une vue sans anneaux, marques R1 comprises)
+  int gateN = 0, gateBad = 0;
+  for (auto size : {sbd::r2::NexusSize::XL, sbd::r2::NexusSize::S, sbd::r2::NexusSize::Micro})
+    for (bool routed : {false, true}) {
+      sbd::r2::NexusView v;
+      v.size = size;
+      v.label = "TEST";
+      v.norm = 0.4f;
+      v.valueText = "0.40";
+      if (routed) v.routeDepths = {0.2f, -0.1f};
+      const juce::Rectangle<int> lb(0, 0, size == sbd::r2::NexusSize::XL ? tok::nexusXL.w : (size == sbd::r2::NexusSize::S ? tok::nexusS.w : tok::nexusMicro.w),
+                                    size == sbd::r2::NexusSize::XL ? tok::nexusXL.h : (size == sbd::r2::NexusSize::S ? tok::nexusS.h : tok::nexusMicro.h));
+      juce::Image a(juce::Image::ARGB, lb.getWidth(), lb.getHeight(), true), b(juce::Image::ARGB, lb.getWidth(), lb.getHeight(), true);
+      {
+        juce::Graphics g(a);
+        sbd::r2::paintNexus(g, lb, v);
+      }
+      v.rings = {{0.6f, modSourceColour(ModSource::Lfo1)}, {0.2f, modSourceColour(ModSource::Macro1)}};
+      v.modRings = false;
+      {
+        juce::Graphics g(b);
+        sbd::r2::paintNexus(g, lb, v);
+      }
+      ++gateN;
+      bool same = true;
+      for (int y = 0; y < a.getHeight() && same; ++y)
+        for (int x = 0; x < a.getWidth() && same; ++x) same = a.getPixelAt(x, y) == b.getPixelAt(x, y);
+      gateBad += same ? 0 : 1;
+    }
+  sheet.clear();
+  DisplayPrefs::setReactive(true);
+  const bool ok = endN > 0 && endBad == 0 && fourN >= 3 && fourBad == 0 && plainN > 0 && plainBad == 0 && gateN == 6 && gateBad == 0 && sizesSeen.size() == 3;
+  TK_CHECK(ok);
+  tk::result("MO-RING-01", ok,
+             "(a) extremite de l'anneau a la valeur Effective publiee par le moteur (Macro 1 a 1 ; lineaire, profondeur negative, octaves, temps, bipolaire) : %d "
+             "boutons, hors tolerance %d (pire %.2f px <= 1), tailles mesurees %d / 3 ; (b) quatre liaisons : %d boutons, erreurs %d (3 anneaux, aucun quatrieme, "
+             "+1) ; (c) boutons non modules sans anneau : %d, erreurs %d ; (d) interrupteur eteint, image identique sans anneaux : %d cas, erreurs %d%s%s",
+             endN, endBad, worst, static_cast<int>(sizesSeen.size()), fourN, fourBad, plainN, plainBad, gateN, gateBad, first.empty() ? "" : " ; premier : ", first.c_str());
+  if (ed) p->editorBeingDeleted(ed.get());
+  ed.reset();
+  host.removeFromDesktop();
 }

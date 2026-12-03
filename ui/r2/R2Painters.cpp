@@ -28,6 +28,20 @@ Geo nexusGeo(NexusSize s) {
 
 // ================================================================ NEXUS Hybrid (LAB-A01, gelé)
 float nexusAngle(float norm) { return kA0 + (kA1 - kA0) * juce::jlimit(0.0f, 1.0f, norm); }
+
+NexusRingGeo nexusRingGeo(juce::Rectangle<float> ka, NexusSize size, int k) {
+  const auto G = nexusGeo(size);
+  const float arcR = std::min(ka.getWidth(), ka.getHeight()) * 0.5f - G.ring;
+  NexusRingGeo r;
+  r.centre = ka.getCentre();
+  // maquette validée (Micro) : anneau k à arcR + 2 + 2,6 k, trait de 1,8 px, point de 4,4 px ; S et XL à la même échelle
+  const float first = size == NexusSize::XL ? 3.0f : (size == NexusSize::S ? 2.5f : 2.0f);
+  const float gap = size == NexusSize::XL ? 3.4f : (size == NexusSize::S ? 3.0f : 2.6f);
+  r.thickness = size == NexusSize::XL ? 2.0f : 1.8f;
+  r.dot = size == NexusSize::XL ? 2.6f : (size == NexusSize::S ? 2.4f : 2.2f);
+  r.radius = arcR + first + static_cast<float>(juce::jlimit(0, kNexusRingsShown - 1, k)) * gap;
+  return r;
+}
 float nexusFamilyLabelPx(NexusSize size) { return nexusGeo(size).labelPx; }
 float nexusValuePx(NexusSize size) { return nexusGeo(size).valuePx; }
 
@@ -100,9 +114,30 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
     draw::arc(g, c, arcRv, kA0, kA1, arcW, t::track);
     if (v.size == NexusSize::Micro) draw::arc(g, c, arcRv, aZero, aV, arcW, arcCol);
     else draw::glowArc(g, c, arcRv, aZero, aV, arcW, arcCol);
+    // R2-O (O-1) : anneaux de profondeur, un par liaison (trois au plus, puis « +n »), à la place des marques de route
+    if (v.modRings && !v.rings.empty()) {
+      const int shown = std::min(kNexusRingsShown, static_cast<int>(v.rings.size()));
+      for (int k = 0; k < shown; ++k) {
+        const auto rg = nexusRingGeo(ka, v.size, k);
+        const auto& ring = v.rings[static_cast<size_t>(k)];
+        const float aT = nexusAngle(ring.toNorm);
+        const float w = rg.thickness + (v.heldRing == k ? 0.8f : 0.0f);
+        if (std::abs(aT - aV) > 1e-4f) draw::arc(g, c, rg.radius, std::min(aV, aT), std::max(aV, aT), w, ring.colour);
+        const float s = std::sin(aT), co = -std::cos(aT);
+        const float d = rg.dot + (v.heldRing == k ? 0.6f : 0.0f);
+        g.setColour(ring.colour);
+        g.fillEllipse(c.x + rg.radius * s - d, c.y + rg.radius * co - d, 2.0f * d, 2.0f * d);
+      }
+      if (static_cast<int>(v.rings.size()) > kNexusRingsShown) {  // « +n » en haut à droite, comme sur la maquette
+        g.setFont(labelFont(G.labelPx < 10.5f ? G.labelPx : 9.5f, true));
+        g.setColour(t::mod);
+        g.drawText("+" + juce::String(static_cast<int>(v.rings.size()) - kNexusRingsShown), all.withTrimmedLeft(all.getWidth() - 21.0f).withHeight(14.0f).translated(-1.0f, 2.0f),
+                   juce::Justification::centredRight, false);
+      }
+    }
     // marques de route (au plus quatre, puis +n ; aucune en Micro)
     const auto depths = v.routeDepths;
-    if (v.size != NexusSize::Micro && !depths.empty()) {
+    if (!v.modRings && v.size != NexusSize::Micro && !depths.empty()) {
       const float rr = arcR + G.ring - 1.0f;
       for (size_t k = 0; k < std::min<size_t>(4, depths.size()); ++k) {
         const float a = nexusAngle(norm + depths[k]);
