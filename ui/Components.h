@@ -95,6 +95,19 @@ juce::String nomenclatureCaption(ParamId id, const char* family, const juce::Str
 // multiplicative en octaves et en temps, additive ailleurs ; bornée à la plage du paramètre)
 juce::Colour modSourceColour(ModSource s);
 float modReach(ParamId dest, float base, float signedDepth);
+// R2-O (O-1i, gestes de Serum ; définitions d'O-MODULATION/README.md, écrites avant le code) : course d'une liaison
+// selon la règle du moteur (Engine::evaluateModulation : inversion, courbe, polarité, décalage), en facteurs de la
+// profondeur : plus petite et plus grande valeur sur toute la plage de la source, et valeur à son maximum (valeur
+// atteinte = modReach(dest, base, facteur x profondeur)). Unipolar / Bipolar (courbe linéaire, aux extrêmes de la
+// source), codés avec les réglages existants : mode naturel de la source = Centered ; l'autre = Free, décalage +1 (source
+// bipolaire) ou -0,5 (source unipolaire).
+struct ModCourse {
+  float lo = 0.0f, hi = 1.0f, atMax = 1.0f;
+};
+ModCourse modCourse(const ModRoute& r);
+enum class ModSpan { Unipolar, Bipolar, Other };
+ModSpan modSpan(const ModRoute& r);
+ModRoute modWithSpan(ModRoute r, bool bipolar);
 // R2-O (O-1e) : compteur de liaisons de la matrice (« Links n / 64 », copie de la matrice de l'éditeur) ; visible
 // seulement avec l'interrupteur du lot ; refresh() à la cadence de la vue
 class ModLinksCounter : public juce::Component {
@@ -340,14 +353,18 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   juce::Point<float> dragStart_;
   std::unique_ptr<juce::TextEditor> entry_;
   std::vector<float> routeOffsets_;          // décalages en unités du domaine (profondeur x modScale), signés
-  std::vector<float> routeSigned_;           // R2-O : profondeur signée de chaque liaison (inversion comprise)
+  std::vector<ModCourse> routeCourse_;       // R2-O (O-1i) : course de chaque liaison, en facteurs de sa profondeur
   std::vector<ModSource> routeSources_;      // R2-O : source de chaque liaison (couleur de l'anneau)
   std::vector<std::uint32_t> routeIds_;      // R2-O : identifiant de chaque liaison (anneau tiré, menu)
   int heldRing_ = -1;                        // R2-O (O-1b) : anneau tiré (-1 : aucun)
-  float heldDepth_ = 0.0f;                   // R2-O (O-1b) : profondeur signée en aperçu pendant le glisser
-  std::vector<float> routeRaw_, routeMul_;   // R2-O : profondeur de la liaison et facteur d'affichage (atteinte = facteur x profondeur)
+  std::vector<float> routeRaw_;              // R2-O : profondeur de chaque liaison
   float heldRaw_ = 0.0f, heldStartRaw_ = 0.0f;  // R2-O (O-1b) : profondeur de la liaison tirée (aperçu) et au départ
   juce::Point<float> heldStart_;
+  bool heldFine_ = false;  // O-1i : Maj tenu pendant le geste de l'anneau (changement : repartir de la position)
+  // R2-O (O-1i) : angles de la course de la liaison k (de la plus petite à la plus grande valeur atteinte) et de son point
+  void ringAngles(size_t k, float depth, float& aLo, float& aHi, float& aDot) const;
+  void toggleSpan(int k);  // O-1i : Maj + Alt + clic, Bipolar <-> Unipolar, une transaction
+  void matrixChanged();    // copie de la matrice relue tout de suite après une transaction (règle d'O-1b)
  public:
   // R2-O (O-1b) : anneau sous un point (coordonnées locales), -1 si aucun ; même géométrie que le peintre
   int ringAt(juce::Point<float> p) const;

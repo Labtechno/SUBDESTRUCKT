@@ -602,11 +602,17 @@ void ContinuousControl::paint(juce::Graphics& g) {
     v.zeroNorm = v.bipolar ? link_.toNorm(0.0f) : 0.0f;
     const auto& spec = paramSpec(id_);
     for (float off : routeOffsets_) v.routeDepths.push_back(link_.toNorm(juce::jlimit(spec.minValue, spec.maxValue, shown_ + off)) - v.norm);
-    if (ctx_.modRings) {  // R2-O (O-1) : un anneau par liaison, de la Base à la valeur atteinte
+    if (ctx_.modRings) {  // R2-O (O-1, O-1i) : un anneau par liaison, sur toute sa course ; point à la valeur atteinte
       v.modRings = true;
-      for (size_t k = 0; k < routeSigned_.size(); ++k) {
-        const float d = (heldRing_ == static_cast<int>(k)) ? heldDepth_ : routeSigned_[k];
-        v.rings.push_back({link_.toNorm(modReach(id_, shown_, d)), modSourceColour(routeSources_[k])});
+      for (size_t k = 0; k < routeRaw_.size(); ++k) {
+        const float d = (heldRing_ == static_cast<int>(k)) ? heldRaw_ : routeRaw_[k];
+        const auto& c = routeCourse_[k];
+        sbd::r2::NexusView::Ring ring;
+        ring.toNorm = link_.toNorm(modReach(id_, shown_, c.atMax * d));
+        ring.colour = modSourceColour(routeSources_[k]);
+        ring.loNorm = link_.toNorm(modReach(id_, shown_, std::min(c.lo * d, c.hi * d)));
+        ring.hiNorm = link_.toNorm(modReach(id_, shown_, std::max(c.lo * d, c.hi * d)));
+        v.rings.push_back(ring);
       }
       v.heldRing = heldRing_;
     }
@@ -761,26 +767,97 @@ void ContinuousControl::paintLinear(juce::Graphics& g, juce::Rectangle<float> a)
 
 void ContinuousControl::refreshRouteDepths() {
   routeOffsets_.clear();
-  routeSigned_.clear();
+  routeCourse_.clear();
   routeSources_.clear();
   routeIds_.clear();
   routeRaw_.clear();
-  routeMul_.clear();
   const auto& spec = paramSpec(id_);
   for (const auto& r : ctx_.mod.routes)
     if (r.dest == id_ && r.enabled) {
       const float d = r.invert ? -r.depth : r.depth;
       routeOffsets_.push_back(d * spec.modScale);  // marques R1 (inchangées)
-      // R2-O : profondeur atteinte selon la règle du moteur (Engine::evaluateModulation) : l'inversion d'une source
-      // unipolaire donne 1 - s (même étendue, sens de parcours inversé), celle d'une source bipolaire -s ; en polarité
-      // libre, le décalage s'ajoute à la source
-      const float mul = (r.polarity == ModPolarity::Free ? 1.0f + r.offset : 1.0f) * ((r.invert && modSourceBipolar(r.source)) ? -1.0f : 1.0f);
-      routeSigned_.push_back(mul * r.depth);
+      // R2-O (O-1i) : course selon la règle du moteur (inversion, courbe, polarité, décalage), en facteurs de la profondeur
+      routeCourse_.push_back(modCourse(r));
       routeRaw_.push_back(r.depth);
-      routeMul_.push_back(mul);
       routeSources_.push_back(r.source);
       routeIds_.push_back(r.id);
     }
+}
+
+void ContinuousControl::ringAngles(size_t k, float depth, float& aLo, float& aHi, float& aDot) const {
+  const auto& c = routeCourse_[k];
+  aLo = sbd::r2::nexusAngle(link_.toNorm(modReach(id_, shown_, std::min(c.lo * depth, c.hi * depth))));
+  aHi = sbd::r2::nexusAngle(link_.toNorm(modReach(id_, shown_, std::max(c.lo * depth, c.hi * depth))));
+  aDot = sbd::r2::nexusAngle(link_.toNorm(modReach(id_, shown_, c.atMax * depth)));
+}
+
+void ContinuousControl::matrixChanged() {
+  ctx_.mod = ctx_.proc.currentMod();
+  ++ctx_.modRevision;
+  routeRevision_ = ctx_.modRevision;
+  refreshRouteDepths();
+  repaint();
+}
+
+void ContinuousControl::toggleSpan(int k) {
+  if (k < 0 || k >= static_cast<int>(routeIds_.size())) return;
+  for (const auto& r : ctx_.mod.routes)
+    if (r.id == routeIds_[static_cast<size_t>(k)]) {
+      if (ctx_.proc.modUpdate(modWithSpan(r, modSpan(r) != ModSpan::Bipolar)).ok) matrixChanged();
+      return;
+    }
+}
+
+namespace {
+// R2-O (O-1i) : valeur de la liaison pour une valeur s de la source, en facteur de la profondeur ; même ordre que le
+// moteur (Engine::evaluateModulation) : inversion, puis courbe selon la polarité, puis décalage en polarité libre
+float courseFactor(const ModRoute& r, float s) {
+  const bool bip = modSourceBipolar(r.source);
+  if (r.invert) s = bip ? -s : 1.0f - s;
+  if (r.polarity == ModPolarity::Centered) {
+    const float c = modCurveValue(r.curve, r.numPoints, r.px.data(), r.py.data(), std::fabs(s));
+    return s < 0.0f ? -c : c;
+  }
+  const float c = bip ? 2.0f * modCurveValue(r.curve, r.numPoints, r.px.data(), r.py.data(), 0.5f * (s + 1.0f)) - 1.0f
+                      : modCurveValue(r.curve, r.numPoints, r.px.data(), r.py.data(), s);
+  return c + r.offset;
+}
+}  // namespace
+
+ModCourse modCourse(const ModRoute& r) {
+  const float s0 = modSourceBipolar(r.source) ? -1.0f : 0.0f;
+  ModCourse c;
+  c.atMax = courseFactor(r, 1.0f);
+  c.lo = c.hi = c.atMax;
+  constexpr int kSteps = 256;  // courbes non monotones (Fold, Custom, Stepped) : extrêmes cherchés sur toute la plage
+  for (int i = 0; i <= kSteps; ++i) {
+    const float v = courseFactor(r, s0 + (1.0f - s0) * static_cast<float>(i) / static_cast<float>(kSteps));
+    c.lo = std::min(c.lo, v);
+    c.hi = std::max(c.hi, v);
+  }
+  return c;
+}
+
+ModSpan modSpan(const ModRoute& r) {
+  ModRoute lin = r;
+  lin.curve = ModCurve::Linear;
+  const float a = courseFactor(lin, modSourceBipolar(r.source) ? -1.0f : 0.0f), b = courseFactor(lin, 1.0f);
+  const float lo = std::min(a, b), hi = std::max(a, b);
+  if (std::abs(lo + hi) < 1e-3f) return ModSpan::Bipolar;
+  if (std::abs(lo) < 1e-3f || std::abs(hi) < 1e-3f) return ModSpan::Unipolar;
+  return ModSpan::Other;
+}
+
+ModRoute modWithSpan(ModRoute r, bool bipolar) {
+  const bool bipSrc = modSourceBipolar(r.source);
+  if (bipolar == bipSrc) {  // mode naturel de la source
+    r.polarity = ModPolarity::Centered;
+    r.offset = 0.0f;
+  } else {  // l'autre mode : même étendue, glissée de la moitié de son étendue
+    r.polarity = ModPolarity::Free;
+    r.offset = bipSrc ? 1.0f : -0.5f;
+  }
+  return r;
 }
 
 juce::Colour modSourceColour(ModSource s) {  // teintes de la maquette validée (LFO, enveloppes, aléatoires, macros) ; trois de plus
@@ -896,20 +973,20 @@ void ContinuousControl::closeWheelGesture() {
 }
 
 int ContinuousControl::ringAt(juce::Point<float> p) const {
-  if (!ctx_.modRings || form_ != Form::Rotary || routeSigned_.empty()) return -1;
+  if (!ctx_.modRings || form_ != Form::Rotary || routeRaw_.empty()) return -1;
   const auto ka = knobArea();
   const auto size = nexusSize(density_);
   int best = -1;
   float bestD = 1e9f;
-  const float aV = sbd::r2::nexusAngle(link_.toNorm(shown_));
-  for (int k = 0; k < std::min(sbd::r2::kNexusRingsShown, static_cast<int>(routeSigned_.size())); ++k) {
+  for (int k = 0; k < std::min(sbd::r2::kNexusRingsShown, static_cast<int>(routeRaw_.size())); ++k) {
     const auto rg = sbd::r2::nexusRingGeo(ka, size, k);
     const float dr = std::abs(p.getDistanceFrom(rg.centre) - rg.radius);
     if (dr > std::max(2.5f, rg.thickness)) continue;
-    const float aT = sbd::r2::nexusAngle(link_.toNorm(modReach(id_, shown_, routeSigned_[static_cast<size_t>(k)])));
+    float aLo = 0.0f, aHi = 0.0f, aDot = 0.0f;  // O-1i : toute la course de la liaison, point compris
+    ringAngles(static_cast<size_t>(k), routeRaw_[static_cast<size_t>(k)], aLo, aHi, aDot);
     const float a = std::atan2(p.x - rg.centre.x, -(p.y - rg.centre.y));
     const float slack = (rg.dot + 2.0f) / rg.radius;
-    if (a < std::min(aV, aT) - slack || a > std::max(aV, aT) + slack) continue;
+    if (a < std::min(aLo, aDot) - slack || a > std::max(aHi, aDot) + slack) continue;
     if (dr < bestD) bestD = dr, best = k;
   }
   return best;
@@ -922,13 +999,24 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
     showMenu();
     return;
   }
+  const int ring = ringAt(e.position);
+  // O-1i (gestes de Serum, décision du propriétaire du 2026-12-03) : sur un bouton modulé, Maj + Alt + clic bascule la
+  // liaison sous la souris (sinon la première) entre Bipolar et Unipolar ; Alt + glisser règle la profondeur de la
+  // première liaison. Sans modulation, Alt + clic remet le défaut (inchangé) ; Cmd / Ctrl + clic le remet partout.
+  const bool modulated = ctx_.modRings && form_ == Form::Rotary && !routeRaw_.empty();
+  const bool alt = e.mods.isAltDown() && !e.mods.isCommandDown();
+  if (modulated && alt && e.mods.isShiftDown()) {
+    toggleSpan(ring >= 0 ? ring : 0);
+    return;
+  }
   // R2-O (O-1b) : un anneau pris à la souris règle la profondeur de sa liaison ; aucun geste sur la valeur de base.
   // O-1g (décision du propriétaire) : geste de la matrice, le son suit la souris, une transaction au relâchement.
-  if (const int k = ringAt(e.position); k >= 0) {
+  if (ring >= 0 || (modulated && alt)) {
+    const int k = ring >= 0 ? ring : 0;
     heldRing_ = k;
     heldStartRaw_ = heldRaw_ = routeRaw_[static_cast<size_t>(k)];
-    heldDepth_ = routeSigned_[static_cast<size_t>(k)];
     heldStart_ = e.position;
+    heldFine_ = e.mods.isShiftDown();
     ctx_.proc.modGestureBegin();
     repaint();
     return;
@@ -963,9 +1051,13 @@ void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
     const double fine = e.mods.isShiftDown() ? tok::fineFactor : 1.0;
     const auto k = static_cast<size_t>(heldRing_);
     const float raw = juce::jlimit(-1.0f, 1.0f, heldStartRaw_ + static_cast<float>(-(e.position.y - heldStart_.y) / tok::dragPixelsFull * fine));
+    if (e.mods.isShiftDown() != heldFine_) {  // O-1i : Maj pris ou lâché pendant le geste : repartir de la position (pas de saut)
+      heldFine_ = e.mods.isShiftDown();
+      heldStart_ = e.position;
+      heldStartRaw_ = raw;
+    }
     if (raw != heldRaw_) {
       heldRaw_ = raw;
-      heldDepth_ = routeMul_[k] * heldRaw_;
       for (auto r : ctx_.mod.routes)
         if (r.id == routeIds_[k]) {
           r.depth = heldRaw_;
@@ -997,11 +1089,7 @@ void ContinuousControl::mouseUp(const juce::MouseEvent&) {
     ctx_.proc.modGestureEnd();
     // copie de la matrice rafraîchie tout de suite (une seule source de vérité : une copie locale de la profondeur restait
     // périmée après un Undo fait avant le rafraîchissement suivant, défaut trouvé par MO-RING-02)
-    ctx_.mod = ctx_.proc.currentMod();
-    ++ctx_.modRevision;
-    routeRevision_ = ctx_.modRevision;
-    refreshRouteDepths();
-    repaint();
+    matrixChanged();
     return;
   }
   if (!dragging_) return;
@@ -1110,6 +1198,7 @@ constexpr int kMenuModBy = 100;          // + source
 constexpr int kMenuRoute = 1000;         // + 16 x liaison + action
 constexpr int kRouteDepth0 = 0;          // + préréglage de profondeur (0 à 5)
 constexpr int kRouteInvert = 8, kRouteRemove = 9;
+constexpr int kRouteUnipolar = 10, kRouteBipolar = 11;  // O-1i (textes validés le 2026-12-03 à 16 h 29)
 constexpr float kDepthPresets[6] = {-1.0f, -0.5f, -0.25f, 0.25f, 0.5f, 1.0f};
 // profondeur en pourcentage signé : « +25 % », vrai signe moins « −40 % » (règle des valeurs signées du produit)
 juce::String signedPercent(float depth) {
@@ -1137,6 +1226,10 @@ juce::PopupMenu ContinuousControl::buildMenu() {
       juce::PopupMenu one;
       for (int d = 0; d < 6; ++d)
         one.addItem(kMenuRoute + 16 * k + kRouteDepth0 + d, "Depth " + signedPercent(kDepthPresets[d]), true, std::abs(r.depth - kDepthPresets[d]) < 1e-4f);
+      one.addSeparator();
+      const auto span = modSpan(r);  // O-1i : mode de la liaison, coché (Maj + Alt + clic sur le bouton : le même changement)
+      one.addItem(kMenuRoute + 16 * k + kRouteUnipolar, "Unipolar", true, span == ModSpan::Unipolar);
+      one.addItem(kMenuRoute + 16 * k + kRouteBipolar, "Bipolar", true, span == ModSpan::Bipolar);
       one.addSeparator();
       one.addItem(kMenuRoute + 16 * k + kRouteInvert, "Invert", true, r.invert);
       one.addItem(kMenuRoute + 16 * k + kRouteRemove, "Remove");
@@ -1178,17 +1271,14 @@ void ContinuousControl::menuChosen(int r) {
         changed = ctx_.proc.modUpdate(rt).ok;
       } else if (a == kRouteRemove) {
         changed = ctx_.proc.modRemove(rt.id).ok;
+      } else if (a == kRouteUnipolar || a == kRouteBipolar) {  // O-1i : aucune transaction si la liaison est déjà dans ce mode
+        const auto n = modWithSpan(rt, a == kRouteBipolar);
+        if (!(n == rt) && modSpan(rt) != (a == kRouteBipolar ? ModSpan::Bipolar : ModSpan::Unipolar)) changed = ctx_.proc.modUpdate(n).ok;
       }
       break;
     }
   }
-  if (changed) {  // copie de l'éditeur relue tout de suite (même règle qu'O-1b)
-    ctx_.mod = ctx_.proc.currentMod();
-    ++ctx_.modRevision;
-    routeRevision_ = ctx_.modRevision;
-    refreshRouteDepths();
-    repaint();
-  }
+  if (changed) matrixChanged();  // copie de l'éditeur relue tout de suite (même règle qu'O-1b)
 }
 
 void ContinuousControl::showMenu() {

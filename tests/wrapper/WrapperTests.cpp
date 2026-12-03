@@ -1123,6 +1123,8 @@ void testR2ODragDrop();
 void testR2OMenu();
 void testR2OLimit();
 void testR2OCost();
+void testR2OAlt();       // O-1i (gestes de Serum) : MO-ALT-01
+void testR2OPolarity();  // O-1i (gestes de Serum) : MO-POL-01
 void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
 
@@ -1289,6 +1291,8 @@ int main(int argc, char** argv) {
   testR2OMenu();
   testR2OLimit();
   testR2OCost();
+  testR2OAlt();
+  testR2OPolarity();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

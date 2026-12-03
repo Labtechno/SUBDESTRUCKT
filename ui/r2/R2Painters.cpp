@@ -122,7 +122,10 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
         const auto& ring = v.rings[static_cast<size_t>(k)];
         const float aT = nexusAngle(ring.toNorm);
         const float w = rg.thickness + (v.heldRing == k ? 0.8f : 0.0f);
-        if (std::abs(aT - aV) > 1e-4f) draw::arc(g, c, rg.radius, std::min(aV, aT), std::max(aV, aT), w, ring.colour);
+        // O-1i : toute la course de la liaison (des deux côtés de la Base en Bipolar) ; sinon de la Base au point (O-1)
+        const bool course = ring.loNorm >= 0.0f && ring.hiNorm >= 0.0f;
+        const float aA = course ? nexusAngle(ring.loNorm) : std::min(aV, aT), aB = course ? nexusAngle(ring.hiNorm) : std::max(aV, aT);
+        if (aB - aA > 1e-4f) draw::arc(g, c, rg.radius, aA, aB, w, ring.colour);
         const float s = std::sin(aT), co = -std::cos(aT);
         const float d = rg.dot + (v.heldRing == k ? 0.6f : 0.0f);
         g.setColour(ring.colour);

@@ -6,7 +6,7 @@ puis « +n »), profondeur de 25 % au dépôt, profondeur réglée en tirant l'a
 Micro. Critères MO-DND-01, MO-RING-01, MO-RING-02, MO-MENU-01, MO-LIM-01 et MO-COST-01 enregistrés à cette date.
 Maquette validée : [r2o-maquette-anneaux.png](r2o-maquette-anneaux.png), variante A.
 
-**Statut : O-1 fait et mis en service le 2026-12-03 (réponses du propriétaire lues à 16 h 02 : textes validés, profondeur en direct avec le verrou de `plugin/` levé pour ce seul geste, mise en service pour l'essai du lendemain). MO-RING-01, MO-RING-02, MO-DND-01, MO-MENU-01, MO-LIM-01 PASS ; MO-COST-01 (a, b) PASS, (c) à la recette macOS ; essai en main dans Reason à faire.**
+**Statut : O-1 fait et mis en service le 2026-12-03 (réponses du propriétaire lues à 16 h 02 : textes validés, profondeur en direct avec le verrou de `plugin/` levé pour ce seul geste, mise en service pour l'essai du lendemain). MO-RING-01, MO-RING-02, MO-DND-01, MO-MENU-01, MO-LIM-01 et MO-COST-01 PASS (c compris, recette macOS de `808edb47`). Gestes de Serum ajoutés le soir même à la demande du propriétaire (O-1i : Alt + glisser, Maj + Alt + clic, Unipolar / Bipolar ; MO-ALT-01 et MO-POL-01 PASS sous Linux). Essai en main dans Reason à faire.**
 
 ## Plan de réalisation (écrit le 2026-12-03 à 14 h 30, avant tout code)
 
@@ -288,6 +288,26 @@ inchangé : une transaction par geste, aucun geste hôte, valeur de base inchang
 - Reste : recette macOS de la compilation, **MO-COST-01 (c)** (GC-01 sur Mac, anneaux dessinés), nouvelle référence du
   verrou de `plugin/`, essai en main dans Reason.
 
+### Recette macOS de la mise en service (CI du commit `808edb47`, lue le 2026-12-03 à 16 h 50)
+
+- Preuves R2-B2 (run 127) : barrière **PASS** (282 critères, AUT-02 seul échec connu) ; MO-RING-01, MO-RING-02,
+  MO-DND-01, MO-MENU-01, MO-LIM-01 et MO-COST-01 (a, b) PASS sur Mac, lot en service. Component Lab : succès (il couvre
+  aussi le run manqué de `28826f79`).
+- Job principal (compilation, tests du cœur, pluginval, paquet) et RealtimeSanitizer : **non exécutés**, aucune machine
+  macOS attribuée en 15 minutes (« The job was not acquired by Runner of type hosted even after multiple attempts »,
+  capacité de GitHub). Le run du commit suivant (O-1i) les couvre.
+- **MO-COST-01 (c) PASS**, campagne GC-01 à cinq alternances, anneaux dessinés, lue avec la règle déjà appliquée au run 125
+  (chaque série dans la plage des runs d'avant le lot, 115 à 123, et aucun dépassement reproductible) : ENG-2 1,67 / 1,87 /
+  1,26 à 75 / 100 / 150 % (non concluants ; plage d'avant le lot 1,13–2,09 / 1,11–1,90 / 0,88–1,37) ; GS-06 non
+  concluant, 0 dépassement reproductible (comme 6 des 8 runs d'avant le lot) ; GS-05 1,39 (plage d'avant le lot
+  1,30–1,52 ; 1,47 en R2-K, jugé sans gêne par le propriétaire). **Point signalé** : GS-05 est plus haut qu'aux runs 124 à
+  126 du lot, interrupteur éteint (1,30–1,31 ; environ 8 Mo de plus à l'ouverture de l'éditeur) ; cause non isolée, à
+  suivre aux runs suivants.
+- GS-01 non concluant, **0 dépassement reproductible** sur 42 séries : ENG-8 à 150 % revient à 1,26 (le 1,70 du run 126,
+  sur deux alternances, ne se reproduit pas) ; page ENGINES 1,31 et 1,68, non concluants (tendance déjà signalée).
+- Nouvelle référence du verrou de `plugin/` : **`808edb47`** (`git diff 808edb47 -- plugin/` vide ; MM-2 à MM-4 demandent
+  chacun leur propre levée).
+
 ### Essai en main dans Reason (avec celui du SOUND DESIGN)
 
 1. **Glisser** la poignée « drag » d'un LFO (SOUND DESIGN › MODULATION) sur un bouton : les boutons modulables
@@ -297,6 +317,10 @@ inchangé : une transaction par geste, aucun geste hôte, valeur de base inchang
 3. **Clic droit** sur un bouton : « Modulate by » (toutes les sources) ; pour une liaison : profondeur, Invert, Remove.
 4. **Compteur** « Links n / 64 » en haut de la plaque LFO.
 5. Les **macros** (PERFORMANCE) et les **Y2** (PROCESS, DESTRUCT en Y2) ont aussi leur poignée.
+6. **Alt + glisser** sur un bouton modulé (hors anneau) : la profondeur de la première liaison suit la souris, comme
+   dans Serum ; un seul Undo. Sur un bouton sans modulation, Alt + clic remet toujours la valeur par défaut. (O-1i)
+7. **Maj + Alt + clic** sur un bouton modulé : la liaison passe de Bipolar (anneau des deux côtés) à Unipolar (anneau
+   d'un seul côté) et retour ; le clic droit propose aussi « Unipolar » et « Bipolar ». (O-1i)
 
 ### Couleurs des familles de sources (proposition, visible sur les captures avant validation)
 
@@ -373,3 +397,36 @@ a déjà les réglages nécessaires et le geste de la matrice existe (O-1g).
   côtés de la valeur de base.
 - Repassés sans changement : MO-RING-01, MO-RING-02, MO-DND-01, MO-MENU-01, MO-LIM-01, MO-COST-01 et le banc de
   SERUM-RESET (clause Alt remplacée ci-dessus) ; barrière.
+
+### Réalisation (2026-12-03, de 16 h 31 à 16 h 46)
+
+- `ui/Components` : `modCourse` (course d'une liaison, règle du moteur, 257 points pour les courbes non monotones),
+  `modSpan` et `modWithSpan` (Unipolar / Bipolar, codage déclaré ci-dessus) ; l'anneau couvre la course et son point
+  reste à la valeur atteinte source au maximum ; prise à la souris sur toute la course. Alt + glisser hors anneau sur un
+  bouton modulé = geste de l'anneau intérieur ; Maj + Alt + clic = bascule de la liaison sous la souris (sinon la
+  première) ; Maj pris ou lâché pendant un geste d'anneau : la profondeur repart de la position (pas de saut). Clic
+  droit : « Unipolar » et « Bipolar », mode coché ; un choix déjà coché ne fait aucune transaction.
+- `ui/r2/R2Painters` : l'anneau reçoit sa course (bouts bas et haut) ; sans course, rendu d'O-1 inchangé.
+- `source/` et `plugin/` inchangés (`git diff 27974a80 -- source/` et `git diff 808edb47 -- plugin/` vides).
+
+### Mesures (Linux, 2026-12-03 : première mesure à 16 h 42, en échec ; seconde à 16 h 46)
+
+| Critère | Résultat (Linux) |
+|---|---|
+| **MO-ALT-01** | **PASS** : bouton du produit (ENGINES, Micro), XL et S ; 6 gestes Alt + glisser (normal et fin, Maj pris pendant le glisser) : la profondeur de la première liaison suit la souris pendant le geste, une transaction (un Undo rend la matrice d'avant), aucun geste hôte, base inchangée ; Alt + clic sans mouvement sur un bouton modulé : rien (3 / 3) ; sans modulation : retour au défaut (3 / 3) |
+| **MO-POL-01** | **PASS** : (a) Maj + Alt + clic, Macro 1 et Pitch Bend, aller et retour : 4 clics, codage exact, une transaction, reste de la liaison et base inchangés ; clic droit : 4 menus, mode coché juste, l'autre choix = une transaction, le choix coché = aucune ; (b) Effective aux deux extrêmes, deux modes : 8 mesures, pire écart 6e-8 ; (c) anneau : 16 images, bouts à 0,51 px au pire, Bipolar des deux côtés de la base |
+
+**Première mesure en échec, déclarée (banc)** : MO-ALT-01 et MO-POL-01 ont d'abord échoué (profondeur lue 0, codage
+« faux ») : l'aide du banc gardait un pointeur vers la matrice rendue par `currentMod()`, un objet temporaire détruit
+aussitôt ; la lecture tombait dans une mémoire libérée. Le banc garde maintenant une copie. Le produit n'a pas changé
+entre les deux mesures.
+
+Suite du wrapper : **284 critères, AUT-02 seul échec connu, barrière PASS** ; MO-RING-01 (pire 0,57 px), MO-RING-02,
+MO-DND-01, MO-MENU-01, MO-LIM-01, MO-COST-01, SERUM-RESET et les autres bancs SERUM PASS. Contrôle clang des fichiers
+modifiés : 0 erreur ; 7 avertissements, tous préexistants (obsolescence de `createEditorIfNeeded` dans
+`WrapperTests.cpp`, lignes non touchées). INV-01 local : 0 manquant. Laboratoire et toutes les cibles construits.
+
+Captures (anneau de LFO1 sur WT X, ×3) : [Bipolar](o1i/r2o-o1i-wt-x-lfo1-bipolar-x3.png),
+[Unipolar](o1i/r2o-o1i-wt-x-lfo1-unipolar-x3.png).
+
+Reste : recette macOS (CI du commit), essai en main dans Reason (points 6 et 7 de la liste ci-dessus).

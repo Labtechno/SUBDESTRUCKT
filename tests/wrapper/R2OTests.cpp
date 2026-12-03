@@ -10,6 +10,7 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -307,6 +308,27 @@ void captureR2OProduct(const juce::File& out) {
     if (over != nullptr) m->itemDragMove(juce::DragAndDropTarget::SourceDetails(desc, nullptr, m->getLocalArea(over, over->getLocalBounds()).getCentre()));
     save(m->createComponentSnapshot(m->getLocalBounds(), true, 1.0f), "r2o-o1c-glisser-lfo1-1440x900.png");
     m->dragOperationEnded(juce::DragAndDropTarget::SourceDetails(desc, nullptr, {}));
+  }
+  // O-1i : la liaison LFO1 -> WT X en Bipolar (mode naturel du LFO, anneau des deux côtés) puis en Unipolar
+  {
+    m->showSpace(1);
+    m->showSubTab(1, 0);
+    m->refreshLayout();
+    for (int i = 0; i < 6; ++i) m->refreshNow();
+    ContinuousControl* wx = nullptr;
+    std::function<void(juce::Component&)> find = [&](juce::Component& c) {
+      if (auto* k = dynamic_cast<ContinuousControl*>(&c); k != nullptr && wx == nullptr && k->boundId() == ParamId::WtX && c.isShowing()) wx = k;
+      for (auto* ch : c.getChildren()) find(*ch);
+    };
+    find(*m);
+    if (wx != nullptr) {
+      save(wx->createComponentSnapshot(wx->getLocalBounds(), true, 3.0f), "r2o-o1i-wt-x-lfo1-bipolar-x3.png");
+      for (const auto& r : p->currentMod().routes)
+        if (r.dest == ParamId::WtX) p->modUpdate(modWithSpan(r, false));
+      for (int i = 0; i < 6; ++i) m->refreshNow();
+      wx->tick();
+      save(wx->createComponentSnapshot(wx->getLocalBounds(), true, 3.0f), "r2o-o1i-wt-x-lfo1-unipolar-x3.png");
+    }
   }
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
@@ -1257,4 +1279,429 @@ void testR2OCost() {
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
   host.removeFromDesktop();
+}
+
+// ================================================================ MO-ALT-01 et MO-POL-01 (O-1i) : gestes de Serum
+// Mesures enregistrées le 2026-12-03 à 16 h 31 (O-MODULATION/README.md, O-1i), avant tout code et toute mesure, après
+// les réponses du propriétaire (Alt + glisser sur un bouton modulé ; Maj + Alt + clic et clic droit Unipolar / Bipolar).
+namespace {
+juce::MouseEvent mouseMods(juce::Component& c, juce::Point<float> pos, juce::Point<float> downPos, bool dragged, int mods) {
+  const auto now = juce::Time::getCurrentTime();
+  return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), pos, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | mods), 0.0f, 0.0f,
+                          0.0f, 0.0f, 0.0f, &c, &c, now, downPos, now, 1, dragged);
+}
+constexpr int kAlt = juce::ModifierKeys::altModifier, kShift = juce::ModifierKeys::shiftModifier;
+
+struct RigO {  // processeur, éditeur (interrupteur du lot allumé), page ENGINES ; boutons autonomes des trois tailles
+  std::unique_ptr<SubdestrucktProcessor> p = std::make_unique<SubdestrucktProcessor>();
+  sbd::testsupport::TestHost host;
+  std::unique_ptr<juce::AudioProcessorEditor> ed;
+  MainEditor* m = nullptr;
+  std::vector<std::unique_ptr<ContinuousControl>> own;
+  bool open() {
+    p->prepareToPlay(48000.0, 256);
+    host.setBounds(0, 0, 1440, 900);
+    host.setVisible(true);
+    host.addToDesktop(0);
+    ed.reset(p->createEditorAndMakeActive());
+    m = dynamic_cast<MainEditor*>(ed.get());
+    if (m == nullptr) return false;
+    host.addAndMakeVisible(*m);
+    m->setInspectorOpen(false);
+    m->setBounds(0, 0, 1440, 900);
+    m->context().modRings = true;
+    m->showSpace(1);
+    m->showSubTab(1, 0);
+    m->refreshLayout();
+    for (int i = 0; i < 4; ++i) m->refreshNow();
+    return true;
+  }
+  ~RigO() {
+    own.clear();
+    if (ed) p->editorBeingDeleted(ed.get());
+    ed.reset();
+    host.removeFromDesktop();
+  }
+  juce::RangedAudioParameter* param(ParamId id) { return dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)]); }
+  void set(ParamId id, float v) { param(id)->setValueNotifyingHost(param(id)->convertTo0to1(v)); }
+  float value(ParamId id) { return param(id)->convertFrom0to1(param(id)->getValue()); }
+  ContinuousControl* product(ParamId id) {
+    ContinuousControl* f = nullptr;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (auto* k = dynamic_cast<ContinuousControl*>(&c); k != nullptr && f == nullptr && k->boundId() == id && k->form() == Form::Rotary && c.isShowing()) f = k;
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    walk(*m);
+    return f;
+  }
+  ContinuousControl* sheet(ParamId id, Density d) {
+    auto k = std::make_unique<ContinuousControl>(m->context(), id, Form::Rotary, d);
+    host.addAndMakeVisible(*k);
+    const auto cell = d == Density::XL ? tok::nexusXL : (d == Density::Micro ? tok::nexusMicro : tok::nexusS);
+    k->setBounds(10, 10, cell.w, cell.h);
+    k->toFront(false);
+    k->tick();
+    own.push_back(std::move(k));
+    return own.back().get();
+  }
+  void refresh(ContinuousControl* k) {
+    for (int i = 0; i < 4; ++i) m->refreshNow();
+    k->tick();
+  }
+  void blocks(int n, int bend = -1) {  // blocs audio sans note ; pitch bend brut (0 à 16383) au premier bloc si demandé
+    juce::AudioBuffer<float> buf(2, 256);
+    for (int b = 0; b < n; ++b) {
+      juce::MidiBuffer midi;
+      if (b == 0 && bend >= 0) midi.addEvent(juce::MidiMessage::pitchWheel(1, bend), 0);
+      buf.clear();
+      p->processBlock(buf, midi);
+    }
+  }
+};
+// copie de la première liaison vers dest (currentMod() rend un temporaire : un pointeur vers lui pendrait)
+std::optional<ModRoute> routeTo(const ModMatrixState& s, ParamId dest) {
+  for (const auto& r : s.routes)
+    if (r.dest == dest) return r;
+  return std::nullopt;
+}
+}  // namespace
+
+void testR2OAlt() {
+  std::fprintf(stderr, "[R2-O : Alt + glisser (MO-ALT-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO-ALT-01", false, "editeur indisponible");
+    return;
+  }
+  o.set(ParamId::WtX, 0.35f);
+  ModRoute r0;
+  r0.source = ModSource::Macro1;
+  r0.dest = ParamId::WtX;
+  r0.depth = 0.25f;
+  o.p->modAdd(r0);
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  std::vector<ContinuousControl*> knobs;
+  if (auto* k = o.product(ParamId::WtX)) knobs.push_back(k);
+  const bool prod = !knobs.empty();
+  knobs.push_back(o.sheet(ParamId::WtX, Density::XL));
+  knobs.push_back(o.sheet(ParamId::WtX, Density::S));
+  auto* hp = o.param(ParamId::WtX);
+  GestO gest;
+  hp->addListener(&gest);
+  const auto depthNow = [&] {
+    const auto r = routeTo(o.p->currentMod(), ParamId::WtX);
+    return r ? r->depth : -9.0f;
+  };
+  int cases = 0, liveBad = 0, txBad = 0, undoBad = 0, gestBad = 0, baseBad = 0, clickBad = 0, plainBad = 0, plainN = 0;
+  double worst = 0.0;
+  std::string first;
+  for (auto* k : knobs)
+    for (bool fine : {false, true}) {
+      o.refresh(k);
+      const auto before = o.p->currentMod();
+      const float base = o.value(ParamId::WtX);
+      const float d0 = depthNow();
+      const auto c = k->knobBox().getCentre();
+      ++cases;
+      if (k->ringAt(c) >= 0) {
+        ++txBad;
+        if (first.empty()) first = "centre du bouton pris pour un anneau";
+        continue;
+      }
+      gest.n = 0;
+      // (a) Alt + glisser hors anneau : profondeur de la première liaison, dans le geste de la matrice ; (c) Maj pris
+      // pendant le glisser (Maj + Alt à l'appui bascule la polarité : MO-POL-01)
+      k->mouseDown(mouseMods(*k, c, c, false, kAlt));
+      const int dm = kAlt | (fine ? kShift : 0);
+      const double per = 1.0 / tok::dragPixelsFull * (fine ? tok::fineFactor : 1.0);
+      k->mouseDrag(mouseMods(*k, c + juce::Point<float>(0.0f, -44.0f), c, true, dm));
+      if (std::abs(depthNow() - juce::jlimit(-1.0f, 1.0f, d0 + static_cast<float>(44.0 * per))) > 1e-3 || k->heldRing() != 0) ++liveBad;
+      k->mouseDrag(mouseMods(*k, c + juce::Point<float>(0.0f, -88.0f), c, true, dm));
+      if (std::abs(depthNow() - juce::jlimit(-1.0f, 1.0f, d0 + static_cast<float>(88.0 * per))) > 1e-3 || k->heldRing() != 0) ++liveBad;
+      k->mouseUp(mouseMods(*k, c + juce::Point<float>(0.0f, -88.0f), c, true, dm));
+      const float want = juce::jlimit(-1.0f, 1.0f, d0 + static_cast<float>(88.0 * per));
+      const double err = std::abs(depthNow() - want);
+      worst = std::max(worst, err);
+      if (err > 1e-3) {
+        ++txBad;
+        if (first.empty()) first = "profondeur " + std::to_string(depthNow()) + " au lieu de " + std::to_string(want);
+      }
+      if (gest.n != 0) ++gestBad;  // (b)
+      if (std::abs(o.value(ParamId::WtX) - base) > 1e-6f) ++baseBad;
+      o.p->undo();  // un seul Undo rend la matrice d'avant le geste
+      if (!(o.p->currentMod() == before)) {
+        ++undoBad;
+        if (first.empty()) first = "un Undo ne rend pas la matrice d'avant le geste";
+      }
+      if (std::abs(o.value(ParamId::WtX) - base) > 1e-6f) ++baseBad;
+    }
+  // (d) Alt + clic sans mouvement sur un bouton modulé : matrice et valeur inchangées, aucune transaction (une transaction
+  // annulée juste avant laisse un Redo possible, qu'une nouvelle transaction effacerait)
+  for (auto* k : knobs) {
+    ModRoute extra;
+    extra.source = ModSource::Macro2;
+    extra.dest = ParamId::WtY;
+    extra.depth = 0.1f;
+    o.p->modAdd(extra);
+    o.p->undo();
+    o.refresh(k);
+    const auto before = o.p->currentMod();
+    const float base = o.value(ParamId::WtX);
+    const auto c = k->knobBox().getCentre();
+    gest.n = 0;
+    k->mouseDown(mouseMods(*k, c, c, false, kAlt));
+    k->mouseUp(mouseMods(*k, c, c, false, kAlt));
+    if (!(o.p->currentMod() == before) || std::abs(o.value(ParamId::WtX) - base) > 1e-6f || !o.p->canRedo() || gest.n != 0) {
+      ++clickBad;
+      if (first.empty()) first = "Alt + clic sur un bouton module a change quelque chose";
+    }
+  }
+  hp->removeListener(&gest);
+  // (e) bouton sans modulation : Alt + clic remet la valeur par défaut (WT Y, défaut 0)
+  for (Density d : {Density::XL, Density::S, Density::Micro}) {
+    o.set(ParamId::WtY, 0.6f);
+    auto* k = o.sheet(ParamId::WtY, d);
+    o.refresh(k);
+    const auto c = k->knobBox().getCentre();
+    ++plainN;
+    k->mouseDown(mouseMods(*k, c, c, false, kAlt));
+    k->mouseUp(mouseMods(*k, c, c, false, kAlt));
+    if (std::abs(o.value(ParamId::WtY) - paramSpec(ParamId::WtY).defaultValue) > 1e-5f) {
+      ++plainBad;
+      if (first.empty()) first = "Alt + clic sans modulation : WT Y " + std::to_string(o.value(ParamId::WtY));
+    }
+  }
+  const bool ok = prod && cases == 6 && liveBad == 0 && txBad == 0 && undoBad == 0 && gestBad == 0 && baseBad == 0 && clickBad == 0 && plainN == 3 && plainBad == 0;
+  TK_CHECK(ok);
+  tk::result("MO-ALT-01", ok,
+             "bouton du produit (ENGINES, Micro) %d, boutons XL et S ; %d gestes Alt + glisser (normal et fin, Maj pris pendant le glisser) : (a) profondeur "
+             "de la premiere liaison qui ne suit pas la souris %d, apres le geste hors tolerance %d (pire %.1e <= 1e-3), un Undo ne rendant pas la matrice "
+             "d'avant %d ; (b) gestes hote sur WT X %d, valeur de base changee %d ; (d) Alt + clic sans mouvement qui change quelque chose %d / %d ; (e) "
+             "bouton sans modulation : Alt + clic sans retour au defaut %d / %d%s%s",
+             prod ? 1 : 0, cases, liveBad, txBad, worst, undoBad, gestBad, baseBad, clickBad, static_cast<int>(knobs.size()), plainBad, plainN,
+             first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+namespace {
+struct MenuItemP {
+  int id;
+  juce::String text, path;
+  bool ticked;
+};
+void flattenTicked(const juce::PopupMenu& m, const juce::String& path, std::vector<MenuItemP>& out) {
+  for (juce::PopupMenu::MenuItemIterator it(m); it.next();) {
+    const auto& item = it.getItem();
+    out.push_back({item.itemID, item.text, path, item.isTicked});
+    if (item.subMenu != nullptr) flattenTicked(*item.subMenu, path + "/" + item.text, out);
+  }
+}
+// pixels de la couleur col sur le cercle, limités au balayage du bouton (le libellé, sous le bouton, est hors balayage) ;
+// angle extrême du côté de dir (+1 : sens horaire)
+int scanSweep(const juce::Image& img, juce::Point<float> c, float r, juce::Colour col, int dir, double& far) {
+  int n = 0;
+  far = std::nan("");
+  for (double a = kA0 - 0.12; a <= kA1 + 0.12; a += 0.002) {
+    const int x = static_cast<int>(std::floor(c.x + r * static_cast<float>(std::sin(a)))), y = static_cast<int>(std::floor(c.y - r * static_cast<float>(std::cos(a))));
+    if (x < 0 || y < 0 || x >= img.getWidth() || y >= img.getHeight()) continue;
+    if (!nearCol(img.getPixelAt(x, y), col)) continue;
+    ++n;
+    if (std::isnan(far) || (dir > 0 ? a > far : a < far)) far = a;
+  }
+  return n;
+}
+}  // namespace
+
+void testR2OPolarity() {
+  std::fprintf(stderr, "[R2-O : unipolaire / bipolaire (MO-POL-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO-POL-01", false, "editeur indisponible");
+    return;
+  }
+  DisplayPrefs::setReactive(false);  // repère Effective éteint (comme MO-RING-01) : il masquerait un bout de l'anneau
+  o.set(ParamId::WtX, 0.35f);
+  o.set(ParamId::WtY, 0.5f);
+  o.set(ParamId::Macro1, 0.0f);
+  struct Case {
+    ModSource src;
+    ParamId dest;
+    float depth;
+  };
+  const Case cases[2] = {{ModSource::Macro1, ParamId::WtX, 0.25f}, {ModSource::PitchBend, ParamId::WtY, 0.20f}};
+  for (const auto& cs : cases) {
+    ModRoute r;
+    r.source = cs.src;
+    r.dest = cs.dest;
+    r.depth = cs.depth;
+    o.p->modAdd(r);
+  }
+  o.blocks(4);
+  // codage déclaré (README, O-1i) : mode naturel = Centered ; l'autre = Free, décalage +1 (source bipolaire) ou -0,5
+  const auto coded = [](const ModRoute& r, bool bipolar) {
+    const bool bipSrc = modSourceBipolar(r.source);
+    if (bipolar == bipSrc) return r.polarity == ModPolarity::Centered;
+    return r.polarity == ModPolarity::Free && std::abs(r.offset - (bipSrc ? 1.0f : -0.5f)) < 1e-6f;
+  };
+  const auto sameElse = [](const ModRoute& a, const ModRoute& b) {  // tout sauf polarité et décalage
+    return a.id == b.id && a.source == b.source && a.dest == b.dest && a.depth == b.depth && a.curve == b.curve && a.invert == b.invert && a.via == b.via &&
+           a.viaAmount == b.viaAmount && a.smoothMs == b.smoothMs && a.rate == b.rate && a.enabled == b.enabled;
+  };
+  int gestN = 0, gestBad = 0, menuN = 0, menuBad = 0, effN = 0, effBad = 0, ringN = 0, ringBad = 0, sideBad = 0;
+  double effWorst = 0.0, ringWorst = 0.0;
+  std::string first;
+  const auto fail = [&](const std::string& s) {
+    if (first.empty()) first = s;
+  };
+  // (a) Maj + Alt + clic, puis clic droit, sur un bouton de chaque liaison (produit si présent, sinon S autonome)
+  for (const auto& cs : cases) {
+    ContinuousControl* k = o.product(cs.dest);
+    if (k == nullptr) k = o.sheet(cs.dest, Density::S);
+    const bool natBip = modSourceBipolar(cs.src);
+    const float base = o.value(cs.dest);
+    for (int click = 0; click < 2; ++click) {  // aller (mode naturel -> l'autre) puis retour
+      o.refresh(k);
+      const auto before = o.p->currentMod();
+      const ModRoute r0 = *routeTo(before, cs.dest);
+      const bool wantBip = click == 0 ? !natBip : natBip;
+      const auto c = k->knobBox().getCentre();
+      ++gestN;
+      k->mouseDown(mouseMods(*k, c, c, false, kAlt | kShift));
+      k->mouseUp(mouseMods(*k, c, c, false, kAlt | kShift));
+      const auto r1 = routeTo(o.p->currentMod(), cs.dest);
+      bool ok1 = r1 && coded(*r1, wantBip) && sameElse(*r1, r0) && std::abs(o.value(cs.dest) - base) < 1e-6f;
+      if (click == 0) {  // une transaction : un Undo rend la liaison d'avant ; Redo la remet
+        o.p->undo();
+        ok1 = ok1 && o.p->currentMod() == before;
+        o.p->redo();
+        const auto r2 = routeTo(o.p->currentMod(), cs.dest);
+        ok1 = ok1 && r2 && coded(*r2, wantBip);
+      } else {
+        ok1 = ok1 && r1->polarity == ModPolarity::Centered && r1->offset == 0.0f;  // retour exact au mode naturel
+      }
+      if (!ok1) {
+        ++gestBad;
+        fail(std::string("Maj + Alt + clic, ") + modSourceLabel(cs.src) + " (clic " + std::to_string(click + 1) + ")");
+      }
+    }
+    // clic droit : « Unipolar » et « Bipolar », le mode actuel coché ; l'autre choix = le même changement, une transaction ;
+    // le choix déjà coché : aucune transaction
+    for (int pass = 0; pass < 2; ++pass) {
+      o.refresh(k);
+      std::vector<MenuItemP> items;
+      flattenTicked(k->buildMenu(), "", items);
+      const MenuItemP *uni = nullptr, *bi = nullptr;
+      for (const auto& it : items)
+        if (it.path.startsWith(juce::String("/") + modSourceLabel(cs.src))) {
+          if (it.text == "Unipolar") uni = &it;
+          if (it.text == "Bipolar") bi = &it;
+        }
+      ++menuN;
+      const auto before = o.p->currentMod();
+      const ModRoute r0 = *routeTo(before, cs.dest);
+      const bool isBip = coded(r0, true);
+      if (uni == nullptr || bi == nullptr || uni->ticked == bi->ticked || bi->ticked != isBip) {
+        ++menuBad;
+        fail(std::string("menu sans Unipolar / Bipolar coche juste, ") + modSourceLabel(cs.src));
+        continue;
+      }
+      // choix déjà coché : aucune transaction (un Redo préparé reste possible)
+      ModRoute extra;
+      extra.source = ModSource::Macro4;
+      extra.dest = ParamId::CrossMaster;
+      extra.depth = 0.1f;
+      o.p->modAdd(extra);
+      o.p->undo();
+      k->menuChosen(isBip ? bi->id : uni->id);
+      bool okm = o.p->currentMod() == before && o.p->canRedo();
+      // l'autre choix : le changement codé, une transaction
+      o.refresh(k);
+      k->menuChosen(isBip ? uni->id : bi->id);
+      const auto r1 = routeTo(o.p->currentMod(), cs.dest);
+      okm = okm && r1 && coded(*r1, !isBip) && sameElse(*r1, r0);
+      o.p->undo();
+      okm = okm && o.p->currentMod() == before;
+      if (pass == 0) o.p->redo();  // second passage depuis l'autre mode
+      if (!okm) {
+        ++menuBad;
+        fail(std::string("choix du menu, ") + modSourceLabel(cs.src) + " (passage " + std::to_string(pass + 1) + ")");
+      }
+    }
+  }
+  // (b) effet dans le moteur et (c) anneaux : chaque liaison, chaque mode, la source aux deux extrêmes
+  auto& tel = o.p->telemetry();
+  for (const auto& cs : cases) {
+    const bool bipSrc = modSourceBipolar(cs.src);
+    const float base = o.value(cs.dest);
+    auto* hp = o.param(cs.dest);
+    for (bool bipolar : {false, true}) {
+      ModRoute r = *routeTo(o.p->currentMod(), cs.dest);
+      r.polarity = bipolar == bipSrc ? ModPolarity::Centered : ModPolarity::Free;
+      r.offset = bipolar == bipSrc ? 0.0f : (bipSrc ? 1.0f : -0.5f);
+      o.p->modUpdate(r);
+      float eff[2] = {0.0f, 0.0f};
+      for (int at = 0; at < 2; ++at) {  // 0 : source au minimum, 1 : au maximum
+        if (cs.src == ModSource::Macro1) {
+          o.set(ParamId::Macro1, at == 0 ? 0.0f : 1.0f);
+          o.blocks(40);
+        } else {
+          o.blocks(40, at == 0 ? 0 : 16383);
+        }
+        const float s = tel.sources[static_cast<size_t>(cs.src)].load();
+        eff[at] = tel.effective[static_cast<size_t>(idx(cs.dest))].load();
+        // définition (README, O-1i), écrite sans le code du moteur : position u de la source dans sa plage, étendue 2
+        // (source bipolaire) ou 1 (unipolaire) ; Unipolar : de la base ; Bipolar : centrée sur la base
+        const double u = bipSrc ? 0.5 * (s + 1.0) : s;
+        const double f = (bipSrc ? 2.0 : 1.0) * (u - (bipolar ? 0.5 : 0.0));
+        const float want = modReach(cs.dest, base, static_cast<float>(f * cs.depth));
+        const double e = std::abs(hp->convertTo0to1(eff[at]) - hp->convertTo0to1(want));
+        effWorst = std::max(effWorst, e);
+        ++effN;
+        if (!(e <= 1e-3) || tel.modulated[static_cast<size_t>(idx(cs.dest))].load() == 0) {
+          ++effBad;
+          fail(std::string("Effective, ") + modSourceLabel(cs.src) + (bipolar ? " Bipolar" : " Unipolar") + (at ? " max" : " min") + " : " +
+               std::to_string(eff[at]) + " au lieu de " + std::to_string(want));
+        }
+      }
+      // (c) anneau : ses deux bouts aux valeurs atteintes aux deux extrêmes, point au bout de la source au maximum
+      const float aBase = sbd::r2::nexusAngle(hp->convertTo0to1(base));
+      const float aLo = sbd::r2::nexusAngle(hp->convertTo0to1(std::min(eff[0], eff[1]))), aHi = sbd::r2::nexusAngle(hp->convertTo0to1(std::max(eff[0], eff[1])));
+      const bool dotHigh = eff[1] >= eff[0];
+      std::vector<ContinuousControl*> knobs;
+      if (auto* k = o.product(cs.dest)) knobs.push_back(k);
+      for (Density d : {Density::XL, Density::S, Density::Micro}) knobs.push_back(o.sheet(cs.dest, d));
+      for (auto* k : knobs) {
+        o.refresh(k);
+        const auto img = k->createComponentSnapshot(k->getLocalBounds(), true, 1.0f);
+        const auto size = k->density() == Density::XL ? sbd::r2::NexusSize::XL : (k->density() == Density::Micro ? sbd::r2::NexusSize::Micro : sbd::r2::NexusSize::S);
+        const auto rg = sbd::r2::nexusRingGeo(k->knobBox(), size, 0);
+        const auto col = modSourceColour(cs.src);
+        double cw = 0.0, ccw = 0.0;
+        const int n = scanSweep(img, rg.centre, rg.radius, col, 1, cw) + scanSweep(img, rg.centre, rg.radius, col, -1, ccw);
+        const double dotA = static_cast<double>(rg.dot) / rg.radius;
+        const double hiEnd = dotHigh ? cw - dotA : cw, loEnd = dotHigh ? ccw : ccw + dotA;
+        const double err = n > 0 ? rg.radius * std::max(std::abs(hiEnd - aHi), std::abs(loEnd - aLo)) : 1e9;
+        ringWorst = std::max(ringWorst, err);
+        ++ringN;
+        if (!(err <= 1.0)) {
+          ++ringBad;
+          fail(std::string("anneau, ") + modSourceLabel(cs.src) + (bipolar ? " Bipolar" : " Unipolar") + " (taille " + std::to_string(static_cast<int>(k->density())) +
+               ", ecart " + std::to_string(err) + " px)");
+        }
+        // en Bipolar : anneau des deux côtés de la base (au moins 1 px de chaque côté)
+        if (bipolar && n > 0 && !(rg.radius * (aBase - loEnd) >= 1.0 && rg.radius * (hiEnd - aBase) >= 1.0)) {
+          ++sideBad;
+          fail(std::string("anneau Bipolar d'un seul cote, ") + modSourceLabel(cs.src));
+        }
+      }
+    }
+  }
+  DisplayPrefs::setReactive(true);
+  const bool ok = gestN == 4 && gestBad == 0 && menuN == 4 && menuBad == 0 && effN == 8 && effBad == 0 && ringN >= 12 && ringBad == 0 && sideBad == 0;
+  TK_CHECK(ok);
+  tk::result("MO-POL-01", ok,
+             "(a) Maj + Alt + clic, Macro 1 et Pitch Bend, aller et retour : %d clics, erreurs %d (codage, une transaction, reste de la liaison et base "
+             "inchanges) ; clic droit Unipolar / Bipolar : %d menus, erreurs %d (mode coche, autre choix = une transaction, choix coche = aucune) ; (b) "
+             "Effective aux deux extremes, deux modes : %d mesures, hors tolerance %d (pire %.1e <= 1e-3) ; (c) anneau aux deux bouts : %d images, hors "
+             "tolerance %d (pire %.2f px <= 1), Bipolar d'un seul cote %d%s%s",
+             gestN, gestBad, menuN, menuBad, effN, effBad, effWorst, ringN, ringBad, ringWorst, sideBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }

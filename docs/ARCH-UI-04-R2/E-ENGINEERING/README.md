@@ -504,6 +504,11 @@ Ajouts inspirés de Serum, enregistrés ici avant d'être codés :
 Non repris de Serum (hors périmètre de la finition, à proposer plus tard si souhaité) : grille aimantée, sélection
 multiple de points, menu Flip, Maj + Alt + clic pour basculer une modulation en bipolaire.
 
+**Suite (2026-12-03, R2-O, O-1i, décision du propriétaire)** : Maj + Alt + clic (Unipolar / Bipolar) et Alt + glisser
+sur un bouton modulé (profondeur) sont repris de Serum ; la clause « Alt + clic (existant) inchangé » de SERUM-RESET ne
+vaut plus que pour les boutons sans modulation. Critères MO-ALT-01 et MO-POL-01 :
+[O-MODULATION/README.md](../O-MODULATION/README.md), section O-1i.
+
 ### E-06 — résultats Linux
 
 Code : `ui/EngineeringView.cpp` (`WaveEditor` : focus, `keyPressed`, description accessible, Maj + glisser),

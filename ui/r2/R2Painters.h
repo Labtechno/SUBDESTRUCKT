@@ -43,9 +43,12 @@ struct NexusView {
   // l'ordre de la matrice : extrémité normalisée (Base + profondeur x échelle de modulation, bornée) et couleur de la
   // source ; trois dessinés au plus, puis « +n ». Dessinés seulement si modRings, à la place des marques de route ; faux
   // par défaut : rendu R1 inchangé hors du lot.
+  // O-1i (gestes de Serum) : course de la liaison, loNorm à hiNorm (négatifs : de la Base à toNorm, rendu d'O-1) ; le
+  // point reste à toNorm (valeur atteinte, source au maximum)
   struct Ring {
     float toNorm = 0.0f;
     juce::Colour colour;
+    float loNorm = -1.0f, hiNorm = -1.0f;
   };
   std::vector<Ring> rings;
   bool modRings = false;
