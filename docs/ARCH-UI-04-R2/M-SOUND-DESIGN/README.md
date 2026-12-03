@@ -277,6 +277,22 @@ enregistré. Chaque banc garde sa mesure d'origine tant que l'ancienne vue est e
 - Hors du lot, sur décision du même moment : R2-02R est retiré de `tests/known_failures.txt`. Il passe depuis MM-1.
 - Phase des LFO : sous-lot suivant, avec le verrou levé pour cette publication seulement.
 
+### Recette macOS de la mise en service (commit `79f04322`)
+
+- **Erreur de méthode, déclarée** : le code de mesure des 14 critères retirés est resté dans les sources, en branches
+  mortes. Le contrôle INV-01 de la CI (tout identifiant de résultat écrit dans les sources figure dans l'inventaire) a
+  donc échoué (run 47107598474) : compilation, tests et paquets macOS annulés. **C'est la même erreur qu'en R2-K** (K-7,
+  commit `6f76b55`), déjà déclarée alors : la leçon n'avait pas été appliquée. Corrigé : le code des 14 critères est
+  retiré des sources (une ligne RETIRE par critère, code dans l'historique git) ; INV-01 est désormais contrôlé sous
+  Linux avant chaque envoi. Sans effet sur ce qui est mesuré.
+- Preuves macOS du wrapper (run 122, même commit) : **barrière PASS**. Campagne GC-01 à 5 alternances (VM de la CI,
+  comparative, non certifiante), lue : aucune série en dépassement reproductible au GS-01 ; ENG-2 (rapports 1,37 à
+  1,68), GS-05 (surcoût de l'éditeur, rapport 1,37) et GS-06 (non concluant, 1,44 au pire) restent dans leurs plages
+  des runs 115 à 121. **Point à surveiller** : la page ENGINES (série SD-0) se dessine plus lentement que l'ancienne
+  page ENGINES à 75 % (médiane 42 ms contre 27 ms, rapport 1,56, non concluant à cause de la dispersion) et à 100 %
+  (1,22) ; égale à 150 % (0,98). PROCESS (SD-2) est plus rapide (0,60 à 0,73). Les séries SD-1 à SD-3 ne comparent
+  plus les mêmes pages (CROSS est une page de plus).
+
 ## Étape M-7 : phase des LFO publiée par le moteur (sous-lot, 2026-12-03 après-midi)
 
 Verrou de `source/` levé pour cette publication seulement (décision du propriétaire, 13 h 19 : « Oui, pour ça seul
