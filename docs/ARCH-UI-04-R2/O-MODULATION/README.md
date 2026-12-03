@@ -478,3 +478,27 @@ après 30 px) ; MO-ALT-01, banc précisé, en échec aussi (anneau). Sur le code
 Suite du wrapper : **285 critères, AUT-02 seul échec connu, barrière PASS** ; contrôle clang des fichiers modifiés 0
 erreur, 0 avertissement ; INV-01 local 0 manquant ; laboratoire et toutes les cibles construits ; `source/` et `plugin/`
 inchangés.
+
+# R2-O, O-2 — page MATRIX
+
+Cahier des charges validé le 2026-12-03 (réponses lues à 17 h 46, [CAHIER-DES-CHARGES.md](CAHIER-DES-CHARGES.md) §8) :
+cinquième onglet du SOUND DESIGN, tableau à gauche et réseau à droite, l'essentiel visible et le reste sous « … », clic
+sur une destination = sa page et son bouton. Critères MX-TAB-01, MX-EDIT-01, MX-SYNC-01, MX-LAY-01, MX-COST-01 et
+MX-NAV-01 enregistrés à 17 h 46.
+
+## Plan de réalisation (écrit le 2026-12-03 à 17 h 52, avant tout code)
+
+- `source/` et `plugin/` ne sont pas touchés : la matrice a déjà ses transactions (`modAdd`, `modUpdate`, `modRemove`)
+  et le geste de la quantité tirée existe (O-1g : `modGestureBegin`, `modUpdateLive`, `modGestureEnd`).
+- Tout le lot est derrière un **interrupteur de l'éditeur** (`UiContext::matrixPage`), éteint dans le plugin, allumé par
+  les bancs ; éteint, le SOUND DESIGN garde ses quatre onglets (aucun changement des bancs et de GC-01).
+- Le réseau réutilise ce qui existe : vue `NeuralView` et scène `sbd::r2::net::matrixScene` (outil MODULATION
+  d'ENGINEERING), avec un hôte propre à la page ; le tableau est nouveau (rangées façon Serum).
+
+| # | Contenu | Critères |
+|---|---|---|
+| O-2a | Interrupteur, cinquième onglet MATRIX, deux plaques ; tableau en lecture (une rangée par liaison : marche, source, quantité, destination, mode, courbe, via, « … ») ; compteur « Links n / 64 » ; réseau à droite | MX-TAB-01, MX-LAY-01 (première partie) |
+| O-2b | Réglages dans les rangées (marche, source, quantité tirée avec le geste de la matrice, saisie, destination, mode, courbe, via et sa part ; sous « … » : lissage, rythme audio, verrou, retrait) ; « + Add link » | MX-EDIT-01 |
+| O-2c | Synchronisation : rangée choisie ⇄ liaison allumée dans le réseau ; changements faits ailleurs | MX-SYNC-01 |
+| O-2d | Clic sur une destination : sa page s'ouvre, le bouton est montré | MX-NAV-01 |
+| O-2e | Coût, mise en page complète (petites fenêtres, zooms), nouveaux textes à valider, questions de mise en service | MX-COST-01, MX-LAY-01 |
