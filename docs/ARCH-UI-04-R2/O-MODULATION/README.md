@@ -541,3 +541,21 @@ Suite du wrapper : **286 critères, AUT-02 seul échec connu, barrière PASS** (
 touché) ; contrôle clang 0 erreur, 0 avertissement ; INV-01 0 manquant ; laboratoire et toutes les cibles construits ;
 `source/` et `plugin/` inchangés. Capture de la page réelle (mêmes liaisons que la maquette) :
 [r2o-o2a-matrix-1440x900.png](o2/r2o-o2a-matrix-1440x900.png).
+
+## O-2b : réglages dans les rangées
+
+### Précisions de MX-EDIT-01, écrites le 2026-12-03 à 18 h 13, avant tout code (le critère, enregistré à 17 h 46, ne change pas)
+
+- **Souris**, une transaction par choix : marche (clic sur l'interrupteur) ; source (liste des sources par famille ; le
+  mode Unipolar / Bipolar de la liaison est gardé) ; quantité (glisser horizontal avec le geste de la matrice : le son
+  suit, une transaction au relâchement, Maj fin sans saut ; double-clic : saisie en pourcentage) ; destination (le
+  « ▾ » ouvre la liste des destinations modulables par page ; un clic sur le nom relève d'O-2d) ; mode (clic : Unipolar
+  ⇄ Bipolar) ; courbe (liste des courbes) ; via (liste des sources avec « None », puis part : 25, 50, 75 ou 100 %) ;
+  « … » : lissage (0, 5, 20, 50, 200 ms), rythme audio (marche / arrêt), verrou contre Randomize (marche / arrêt),
+  retrait. « + Add link » : source puis destination, liaison ajoutée à 25 % (comme le dépôt d'O-1).
+- **Clavier**, la page ayant le focus : flèches haut / bas = rangée ; gauche / droite = quantité (Maj : fin), une
+  transaction par appui ; Espace = marche ; Entrée = liste de la cellule courante ; Tab / Maj + Tab = cellule suivante
+  / précédente ; Suppr = retrait de la liaison.
+- Mesure : chaque réglage fait sur une liaison de chaque mode, effet relu dans la matrice du processeur, un Undo rend la
+  matrice d'avant ; quantité tirée : la matrice suit pendant le geste, une seule transaction ; aucun geste hôte sur une
+  valeur de base.
