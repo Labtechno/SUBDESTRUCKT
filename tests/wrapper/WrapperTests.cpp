@@ -1137,6 +1137,7 @@ void testR2ORingColour();   // O-1k : anneaux magenta (MO-COL-01)
 void testMM2Ui();           // MM-2 : attaque a 0 ms, boutons et hote (MM2-04)
 void testPresetNotDirtyAfterLoad();  // Q-1 : preset non marque modifie apres chargement (PRE-DIRTY-01)
 void testNoDuplicateByEdit();  // Q-2 : pas de doublon par changement de source ou de destination (MO-DUP-02)
+void testSpectrumAxisFixed();  // Q-3 : axe du SPECTRUM independant de la frequence d'echantillonnage (SPEC-AX-01)
 void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
 
@@ -1317,6 +1318,7 @@ int main(int argc, char** argv) {
   testMM2Ui();
   testPresetNotDirtyAfterLoad();
   testNoDuplicateByEdit();
+  testSpectrumAxisFixed();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

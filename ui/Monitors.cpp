@@ -74,7 +74,7 @@ sbd::r2::DisplayData ScopeView::hudData() const {
     if (d.unavailable.isEmpty()) d.spectrumDb = mag_;
     d.title = nomenclatureText("perf.monitor.spectrum", nomen::kOut, "SPECTRE");
     d.source = juce::String::fromUTF8("interface FFT, decimated final output, 20 Hz – ") +
-               (fsDec > 0 ? juce::String(fsDec / 2000.0, 1) + " kHz" : juce::String::fromUTF8("fs/4 (host rate unknown)"));
+               (fsDec > 0 ? juce::String(std::min(fsDec / 2.0, 20000.0) / 1000.0, 1) + " kHz" : juce::String::fromUTF8("fs/4 (host rate unknown)"));
   }
   return d;
 }

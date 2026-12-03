@@ -3447,3 +3447,132 @@ void testNoDuplicateByEdit() {
              "controles vers un couple libre refuses %d%s%s",
              paths, dupBad, ctrlBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
+
+// ---------------------------------------------------------------------------------------------------------------- Q-3
+// SPEC-AX-01 (critère écrit avant le code : docs/ARCH-UI-04-R2/Q-DEFAUTS-3-DEC/README.md)
+void testSpectrumAxisFixed() {
+  std::fprintf(stderr, "[Q-3 : axe du SPECTRUM independant de la frequence d'echantillonnage (SPEC-AX-01)]\n");
+  SubdestrucktProcessor p;
+  ScopeView sv(p);
+  sv.setVisible(true);
+  sv.setSize(640, 220);
+  sv.setSpectrum(true);
+  auto& ring = p.telemetry().scope;
+  // capture décimée (une valeur sur deux) : sinus de fréquence f à fs/2, ou bruit, ou silence ; 40 rafraîchissements
+  const auto feed = [&](double fsHost, int kind, double f) {
+    const double fsDec = fsHost / 2.0;
+    double ph = 0.0;
+    juce::Random rnd(7);
+    for (int it = 0; it < 48; ++it) {
+      for (int i = 0; i < (it == 0 ? ScopeRing::kSize : 96); ++i) {
+        float v = 0.0f;
+        if (kind == 1) v = static_cast<float>(0.5 * std::sin(ph));
+        if (kind == 2) v = 0.05f * (rnd.nextFloat() * 2.0f - 1.0f);
+        ph += 2.0 * 3.14159265358979323846 * f / fsDec;
+        ring.push(v);
+      }
+      sv.refresh();
+    }
+    return sv.createComponentSnapshot(sv.getLocalBounds(), true, 1.0f);
+  };
+  const auto same = [](juce::Colour a, juce::Colour b) {
+    return std::abs(a.getRed() - b.getRed()) + std::abs(a.getGreen() - b.getGreen()) + std::abs(a.getBlue() - b.getBlue()) <= 6;
+  };
+  // colonnes de la grille forte (bords, 100, 1k, 10k) : couleur gridStrong sur >= 60 % des lignes de la bande médiane
+  const auto gridCols = [&](const juce::Image& im) {
+    std::vector<int> cols;
+    const int y0 = im.getHeight() * 40 / 100, y1 = im.getHeight() * 70 / 100;
+    for (int x = 0; x < im.getWidth(); ++x) {
+      int n = 0;
+      for (int y = y0; y < y1; ++y)
+        if (same(im.getPixelAt(x, y), sbd::r2::tok2::gridStrong)) ++n;
+      if (n * 10 >= (y1 - y0) * 6) cols.push_back(x);
+    }
+    return cols;
+  };
+  // sommet de la trace : plus haut pixel différent de l'image silencieuse (moyenne des colonnes à cette hauteur)
+  const auto peakCol = [&](const juce::Image& a, const juce::Image& s) {
+    for (int y = 0; y < a.getHeight(); ++y) {
+      int sum = 0, n = 0;
+      for (int x = 0; x < a.getWidth(); ++x)
+        if (!same(a.getPixelAt(x, y), s.getPixelAt(x, y))) sum += x, ++n;
+      if (n > 0) return static_cast<double>(sum) / n;
+    }
+    return -1.0;
+  };
+  const double rates[] = {44100.0, 48000.0, 88200.0, 96000.0};
+  const double freqs[] = {1000.0, 5000.0, 10000.0};
+  std::vector<std::vector<int>> grids;
+  double worstA = 0.0, worstB = 0.0;
+  int beyond = 0;
+  std::string detail;
+  std::vector<std::array<double, 3>> peaks;
+  for (double fs : rates) {
+    p.prepareToPlay(fs, 256);
+    const auto silent = feed(fs, 0, 0.0);
+    const auto g = gridCols(silent);
+    grids.push_back(g);
+    // traits majeurs : les colonnes de grille internes (hors bords), regroupées si un trait couvre 2 colonnes
+    std::vector<double> major;
+    for (size_t i = 0; i < g.size(); ++i) {
+      if (!major.empty() && g[i] - static_cast<int>(major.back()) <= 1) continue;
+      major.push_back(g[i]);
+    }
+    // attendu : bord gauche, 100, 1k, 10k, bord droit
+    const bool gridOk = major.size() == 5;
+    const double x1k = gridOk ? major[2] : 0.0, x10k = gridOk ? major[3] : 0.0;
+    if (!gridOk && detail.empty()) detail = "grille non reconnue a " + std::to_string(static_cast<int>(fs)) + " Hz (" + std::to_string(major.size()) + " traits)";
+    std::array<double, 3> pk{};
+    for (int i = 0; i < 3; ++i) {
+      const auto img = feed(fs, 1, freqs[i]);
+      pk[static_cast<size_t>(i)] = peakCol(img, silent);
+      if (const char* out = std::getenv("SBD_B2_OUT"); out != nullptr && *out != 0 && i == 0) {  // preuve visuelle : 1 kHz
+        juce::PNGImageFormat png;
+        juce::FileOutputStream os(juce::File(juce::String(out)).getChildFile("q3-spectre-1k-" + juce::String(static_cast<int>(fs)) + ".png"));
+        if (os.openedOk()) {
+          os.setPosition(0);
+          os.truncate();
+          png.writeImageToStream(img, os);
+        }
+      }
+      if (gridOk) {
+        const double expect = x1k + (x10k - x1k) * std::log10(freqs[i] / 1000.0);
+        worstA = std::max(worstA, std::abs(pk[static_cast<size_t>(i)] - expect));
+      }
+    }
+    peaks.push_back(pk);
+    // (d) au-delà de fs/4 : aucun pixel de trace (bruit large bande contre silence)
+    if (gridOk && fs / 4.0 < 20000.0) {
+      const auto noise = feed(fs, 2, 0.0);
+      if (const char* out = std::getenv("SBD_B2_OUT"); out != nullptr && *out != 0) {  // preuve visuelle (jugement du propriétaire)
+        juce::PNGImageFormat png;
+        juce::FileOutputStream os(juce::File(juce::String(out)).getChildFile("q3-spectre-bruit-" + juce::String(static_cast<int>(fs)) + ".png"));
+        if (os.openedOk()) {
+          os.setPosition(0);
+          os.truncate();
+          png.writeImageToStream(noise, os);
+        }
+      }
+      const int xl = static_cast<int>(std::ceil(x1k + (x10k - x1k) * std::log10(fs / 4.0 / 1000.0))) + 2;
+      for (int x = xl; x < static_cast<int>(major[4]); ++x)
+        for (int y = 0; y < noise.getHeight(); ++y)
+          if (!same(noise.getPixelAt(x, y), silent.getPixelAt(x, y))) ++beyond;
+    }
+  }
+  for (int i = 0; i < 3; ++i) {
+    double lo = 1e9, hi = -1e9;
+    for (const auto& pk : peaks) lo = std::min(lo, pk[static_cast<size_t>(i)]), hi = std::max(hi, pk[static_cast<size_t>(i)]);
+    worstB = std::max(worstB, hi - lo);
+  }
+  bool gridSame = true;
+  for (const auto& g : grids) gridSame = gridSame && g == grids.front();
+  const bool ok = detail.empty() && worstA <= 2.0 && worstB <= 2.0 && gridSame && beyond == 0;
+  TK_CHECK(ok);
+  char cols[160];
+  std::snprintf(cols, sizeof cols, "1k %.1f/%.1f/%.1f/%.1f ; 10k %.1f/%.1f/%.1f/%.1f", peaks[0][0], peaks[1][0], peaks[2][0], peaks[3][0], peaks[0][2], peaks[1][2],
+                peaks[2][2], peaks[3][2]);
+  tk::result("SPEC-AX-01", ok,
+             "ScopeView 640 x 220, sinus 1k / 5k / 10k a 44,1 / 48 / 88,2 / 96 kHz : (a) pire ecart a l'axe %.1f px (<= 2) ; (b) pire ecart entre "
+             "frequences d'hote %.1f px (<= 2) [sommets : %s] ; (c) grille identique aux 4 frequences : %s ; (d) pixels de trace au-dela de fs/4 : %d%s%s",
+             worstA, worstB, cols, gridSame ? "oui" : "non", beyond, detail.empty() ? "" : " ; ", detail.c_str());
+}

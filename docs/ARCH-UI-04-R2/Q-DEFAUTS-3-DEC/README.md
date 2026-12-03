@@ -45,3 +45,39 @@ même garde, la liste Source revient à l'ancienne source sans notification.
 
 Mesure (23 h 06) : MO-DUP-02 **PASS** au banc — 3 chemins vers un couple déjà relié : doublon ou transaction 0 ;
 contrôles vers un couple libre refusés 0. Reste à voir dans Reason (essai délégué).
+
+## Q-3 : moniteur SPECTRUM décalé selon la fréquence d'échantillonnage
+
+Cause (lecture du code, 23 h 19) : l'axe des fréquences va de 20 Hz à fs/4 (limite de la capture décimée) ; l'échelle
+change donc avec la fréquence de l'hôte (11,0 kHz à 44,1 kHz, 12,0 kHz à 48 kHz, 24,0 kHz à 96 kHz) et une même
+fréquence est dessinée ailleurs, d'autant plus loin qu'elle est aiguë — ce qui a été vu le 3 déc. (aigus 3 à 4 px,
+fondamental 1 px). Second écart, mineur : la fréquence d'un bin est comptée sur n − 1 au lieu de n (0,1 %).
+
+Décision de Claude (propriétaire absent, réversible, signalée dans le résumé du matin) : axe **fixe 20 Hz – 20 kHz** à
+toutes les fréquences ; au-delà de la limite mesurée (fs/4), aucune trace, zone grisée et limite indiquée. La capture
+moteur n'est pas touchée (`source/` hors MM-2 à MM-5).
+
+Critère **SPEC-AX-01** (écrit avant le code, 23 h 20) : `ScopeView` réel en mode SPECTRUM, 640 × 220 px, capture
+alimentée par un sinus pur à 44,1 / 48 / 88,2 / 96 kHz :
+- (a) pour 1 kHz, 5 kHz et 10 kHz, la colonne du sommet de la trace est à ±2 px de l'abscisse de cette fréquence sur
+  l'axe fixe (repère : traits de graduation 1k et 10k relevés sur l'image ; 5 kHz : entre les deux, au prorata
+  logarithmique) ;
+- (b) pour chacune de ces fréquences, les colonnes du sommet aux 4 fréquences d'hôte sont à ±2 px les unes des autres ;
+- (c) la grille (traits 100, 1k, 10k et bords) est aux mêmes colonnes aux 4 fréquences d'hôte ;
+- (d) au-delà de fs/4, aucun pixel de trace (44,1 et 48 kHz, seules concernées sous 20 kHz).
+
+Précision déclarée avant le code : sous 1 kHz, la résolution de l'analyse (bins de 10,8 à 23,4 Hz selon la fréquence)
+dépasse 2 px sur l'échelle logarithmique ; ce n'est pas mesuré ici et n'est pas corrigé (affichage « INDICATIVE »).
+
+Mesure avant correctif (entre 23 h 20 et 23 h 23) : SPEC-AX-01 **FAIL** — (a) 1,0 px ; (b) **63,0 px** (sommet du 1 kHz en 401,5 / 396,5 /
+365,0 / 363,0 px aux 4 fréquences) ; (c) grille différente ; (d) 0. Le défaut vu dans Reason est reproduit.
+
+Correctif (`ui/r2/R2Hud.cpp`, `r1Spectrum`) : axe fixe 20 Hz – 20 kHz, zone grisée au-delà de fs/4, fréquence du bin
+k = fData · k / n ; graduation « 20k » au bord droit. `ui/Monitors.cpp` : la ligne SRC annonce la bande affichée,
+plafonnée à 20 kHz (« 20 Hz – 20.0 kHz » à 88,2 et 96 kHz au lieu de 22,1 et 24,0).
+
+Mesure après correctif (entre 23 h 23 et 23 h 25 ; heures corrigées, d'abord écrites en avance sur l'horloge) : SPEC-AX-01 **PASS** — (a) 1,5 px ; (b) 1,5 px (1 kHz : 370,5 / 370,0 / 369,5 / 371,0 px ;
+10 kHz : 564,5 px aux 4) ; (c) grille identique ; (d) 0 pixel de trace au-delà de fs/4. Porte locale : mêmes écarts de
+base Linux que précédemment, interface 297 critères, seul AUT-02 (connu). Clang 0 erreur, INV-01 PASS.
+Capture : `q3-spectre-44k-96k.png` (1 kHz à 44,1 puis 96 kHz, bruit à 44,1 kHz avec zone grisée). Reste l'essai dans
+Reason (délégué).

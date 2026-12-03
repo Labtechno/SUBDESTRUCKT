@@ -449,8 +449,11 @@ void r1Spectrum(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) 
   const auto accent = domainColour(hv.domain);
   auto lab = r.removeFromLeft(24.0f);
   auto fl = r.removeFromBottom(11.0f);
-  const float fMax = hv.data.decimatedRate * 0.5f, fMin = 20.0f;
-  if (fMax <= fMin) {  // B2-06 (CD-06) : fréquence hôte inconnue, aucune bande ni graduation inventée
+  // Q-3 (SPEC-AX-01) : axe fixe 20 Hz – 20 kHz à toutes les fréquences d'hôte (auparavant 20 Hz – fs/4 : l'échelle
+  // changeait avec la fréquence et une même note était dessinée ailleurs) ; la capture décimée s'arrête à fs/4 :
+  // au-delà, aucune trace, zone grisée
+  const float fData = hv.data.decimatedRate * 0.5f, fMin = 20.0f, fMax = 20000.0f;
+  if (fData <= fMin) {  // B2-06 (CD-06) : fréquence hôte inconnue, aucune bande ni graduation inventée
     g.setColour(tok2::gridStrong);
     g.drawRect(r, 1.0f);
     unavailableText(g, hv.data.unavailable.isNotEmpty() ? hv.data.unavailable : juce::String("host rate unknown"), r);
@@ -458,6 +461,10 @@ void r1Spectrum(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) 
   }
   const auto xOf = [&](float f) { return r.getX() + r.getWidth() * std::log(f / fMin) / std::log(fMax / fMin); };
   const auto yOf = [&](float db) { return r.getY() + r.getHeight() * juce::jlimit(0.0f, 1.0f, -db / 100.0f); };
+  if (fData < fMax) {
+    g.setColour(tok2::grid.withAlpha(0.30f));
+    g.fillRect(juce::Rectangle<float>(xOf(fData), r.getY(), r.getRight() - xOf(fData), r.getHeight()));
+  }
   g.setColour(tok2::gridStrong);
   g.drawRect(r, 1.0f);
   for (float db = 0.0f; db >= -80.0f; db -= 20.0f) {
@@ -467,7 +474,6 @@ void r1Spectrum(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) 
               juce::Justification::centredRight);
   }
   for (float f : {50.0f, 100.0f, 200.0f, 500.0f, 1000.0f, 2000.0f, 5000.0f, 10000.0f}) {
-    if (f >= fMax) continue;
     const bool major = f == 100.0f || f == 1000.0f || f == 10000.0f;
     g.setColour(major ? tok2::gridStrong : tok2::grid.withAlpha(0.6f));
     g.drawVerticalLine(juce::roundToInt(xOf(f)), r.getY(), r.getBottom());
@@ -475,17 +481,20 @@ void r1Spectrum(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) 
       scaleText(g, f >= 1000.0f ? juce::String(static_cast<int>(f / 1000.0f)) + "k" : juce::String(static_cast<int>(f)),
                 fl.withWidth(30.0f).withCentre({xOf(f), fl.getCentreY()}), juce::Justification::centred);
   }
-  if (fMax >= 10000.0f && xOf(fMax) - xOf(10000.0f) < 40.0f) {
-  } else scaleText(g, juce::String(fMax / 1000.0f, 1) + "k", fl.withTrimmedLeft(fl.getWidth() - 34.0f), juce::Justification::centredRight);
+  scaleText(g, "20k", fl.withTrimmedLeft(fl.getWidth() - 34.0f), juce::Justification::centredRight);
   if (hv.data.unavailable.isNotEmpty()) unavailableText(g, hv.data.unavailable, r);
   const auto n = hv.data.spectrumDb.size();
   if (n > 2) {
     juce::Path line, fill;
     bool started = false;
+    float lastX = r.getX();
     for (size_t k = 1; k < n; ++k) {
-      const float f = fMax * static_cast<float>(k) / static_cast<float>(n - 1);
+      // bin k d'une FFT de 2n points : k · (fs décimée) / 2n = fData · k / n
+      const float f = fData * static_cast<float>(k) / static_cast<float>(n);
       if (f < fMin) continue;
+      if (f > fMax) break;
       const float x = xOf(f), y = yOf(hv.data.spectrumDb[k]);
+      lastX = x;
       if (!started) {
         line.startNewSubPath(x, y);
         fill.startNewSubPath(x, r.getBottom());
@@ -496,7 +505,7 @@ void r1Spectrum(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) 
         fill.lineTo(x, y);
       }
     }
-    fill.lineTo(r.getRight(), r.getBottom());
+    fill.lineTo(lastX, r.getBottom());
     fill.closeSubPath();
     g.setColour(accent.withAlpha(0.10f));
     g.fillPath(fill);
