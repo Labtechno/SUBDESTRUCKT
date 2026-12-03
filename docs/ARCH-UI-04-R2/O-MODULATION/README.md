@@ -782,3 +782,16 @@ Sur la version installée (49b12a2bda10, pas encore O-1k), dans le morceau ouver
 Le propriétaire a fait les trois écoutes demandées, dans le projet d'essai : même hauteur d'un si (B2) à 44,1 et 48 kHz, gel S2 (hauteur de la note jouée, sans artefact), automation du CUTOFF du filtre WT (le son suit en douceur). Réponse cochée : « Faites, les 3 sont OK ». Le décalage des aigus vu sur le spectre entre 44,1 et 48 kHz est donc un défaut d'affichage du moniteur SPECTRUM (« INDICATIVE »), pas de hauteur : noté pour un lot ultérieur. Ancien preset : **sans objet**, le propriétaire n'a ni ancien morceau ni ancien preset (message de 21 h 57) ; la compatibilité des anciens états reste couverte par les bancs.
 
 Restent ouverts : défaut « preset marqué modifié dès le chargement » ; décalage d'affichage du SPECTRUM selon la fréquence ; essai en main d'O-1k (version 32a7783, à recompiler et installer par le propriétaire).
+
+### CI macOS de 32a7783 (O-1k, marqueur `[gc01-campagne]`), lue le 2026-12-03 à 22 h 37
+
+- **R2-B2 preuves macOS** (run 47197039308) : barrière wrapper **PASS** (293 critères, AUT-02 connu) ; MO-ALT-02, MO-DUP-01,
+  UI-FOCUS-01 et MO-COL-01 **PASS sur macOS** (MO-COL-01 : 712 pixels francs, 701 magenta).
+- **Campagne GC-01 à cinq alternances** (référence 0517426a) : GS-01 ECHEC par **une** série, **ENG-2@100**
+  (ENGINEERING › MODULATION en vue réseau) : médiane ×2,07, garanti ×1,56, dépassement reproductible — réserve ENG-2
+  connue (×1,62 à ×1,67 sur le Mac le 2026-12-01), à traiter avec O-3 (réseaux). **SD-0@75 : non concluant** (médiane
+  ×1,67, garanti ×1,21) : pas de dépassement reproductible de la page ENGINES, **aucune mesure ciblée nécessaire**. Autres
+  séries : 30 non concluantes, 11 dans le seuil. GS-06 non concluant. GS-05 (info) ×1,31 reproductible, réserve connue.
+- **ARCH-G4** (run 47197039292) : `build-test-package` et `RealtimeSanitizer` **annulés au bout de 15 minutes** (machines
+  macOS non attribuées, même motif que plus tôt) : pas de verdict de barrière macOS pour 32a7783 ; le run suivant le
+  donnera. `d469940` (même code d'interface que 32a7783 moins O-1k) : ARCH-G4 réussi.
