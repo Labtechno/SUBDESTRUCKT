@@ -70,3 +70,11 @@ fin de bloc). Son inchangé : 12 rendus où les quatre LFO modulent le son, iden
 cœur : mêmes statuts pour les 188 critères. RM-LFO-01 PASS sous Linux et sous macOS (CI du commit `2ff43f83`, run
 47115510760 : barrière PASS, RealtimeSanitizer 0 violation). Verrou remis : **nouvelle référence de `source/` :
 `27974a80`**.
+
+## MM-2 : décisions du propriétaire (2026-12-03, cases cochées à 22 h 00)
+
+Question du propriétaire à 21 h 59 : « qu'en est-il du paramétrage 0 pour l'attack des enveloppes ? ». Réponses cochées :
+
+1. Méthode : **« Élargir les 5 boutons (Recommandé) »** — les attaques existantes AMP, ENV WT, ENV FM, ENV AUX1, ENV AUX2 (`amp.attack`, `env.wt.attack`, `env.fm.attack`, `env.aux1.attack`, `env.aux2.attack`) descendent à 0 ms. Dérogation explicite du propriétaire à la règle 3 du §2 (« aucun StableID ne change de plage ») pour ces cinq réglages seulement, prise en sachant que les presets gardent leurs valeurs (état enregistré en valeurs réelles) et que seules d'anciennes automations d'hôte (valeurs normalisées) bougeraient ; le propriétaire n'a ni ancien morceau ni produit publié.
+2. Anti-clic : **« Oui, sans clic (Recommandé) »** — à 0 ms, fondu d'entrée de moins d'1 ms, inaudible comme attaque, qui satisfait MM2-01.
+3. Quand : **« Demain »** — le verrou de `source/` reste en place ce soir (référence `27974a80`) ; MM-2 commencera par l'écriture des critères avant tout code, puis la levée du verrou pour MM-2 seul.

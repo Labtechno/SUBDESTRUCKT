@@ -220,3 +220,4 @@ ou un critère antérieur** sont reprises ici ; les autres sont dans le bilan.
 | Décision | Choix | Contenu |
 |---|---|---|
 | DB2-12 (sortie) | Garder le cadre plat | Après l'échec mesuré de la monture R1 à surface bornée (run 70 : GS-01 ENG-8 ×3,5 à ×4,6 reproductible ; GS-05 +7,9 MiB), le cadre plat de l'option B devient définitif sur les trois panneaux pleine page d'ENGINEERING. Case cochée par le propriétaire. |
+| MM-2, attaque à 0 ms (2026-12-03, 22 h 00, cases cochées) | Élargir les cinq attaques existantes jusqu'à 0 ms (dérogation à la règle « plage d'un StableID figée » pour ces cinq-là) ; fondu anti-clic de moins d'1 ms ; réalisation demain, verrou maintenu ce soir | Règle 3 du cahier MM (plages figées) | `N-MISSION-MOTEUR/CAHIER-DES-CHARGES.md`, section MM-2 |
