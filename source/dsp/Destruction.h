@@ -166,6 +166,12 @@ class DestructionSlot {
   struct S2State {
     std::vector<double> in, out, dry;
     std::vector<double> mag, phase, inPhase, held;
+    // MM-1 (R-30) : spectre gelé resynthétisé en partielles à leur fréquence vraie + résidu (tableaux préalloués)
+    std::vector<double> amp2, modelE;            // amplitudes de synthèse de la trame ; énergie du modèle de partielles
+    std::vector<double> pf, pa, ps;              // partielles : position (bins), amplitude du lobe, |sin(π·δ)|
+    std::vector<int> pk, plo;                    // partielles : bin du pic ; premier bin de la région de chaque pic
+    std::vector<std::complex<double>> pz, rz;    // phaseurs : partielle (par bin du pic), résidu (par bin)
+    bool seeded = false;                         // phaseurs initialisés pour le gel en cours
     int inPos = 0, outPos = 0, dryPos = 0, hop = 0;
   };
   std::array<S2State, 2> s2_{};

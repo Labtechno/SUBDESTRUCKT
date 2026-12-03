@@ -91,6 +91,6 @@ Redo) ; jamais pendant `setStateInformation` (drapeau `restoringFromHost_`).
 - Suite du wrapper : 282 critères, AUT-02 seul échec connu, BARRIÈRE PASS ; clang 0 erreur. `source/` inchangé.
 - Limite déclarée : une capture D2 / S2 qui arrive du moteur (thread audio puis message) n'envoie pas encore le signal ;
   à traiter si le propriétaire le souhaite.
-- **Nouvelle référence du verrou de `plugin/`** : le commit de cette correction (remplace `04b5123`).
+- **Nouvelle référence du verrou de `plugin/`** : `9efb24e5` (commit de cette correction ; remplace `04b5123`).
 - Reste **L-06** dans Reason : refaire L-02 (type de filtre puis quitter : Reason doit proposer d'enregistrer) et le
   témoin (rouvrir sans geste puis quitter : pas de proposition).

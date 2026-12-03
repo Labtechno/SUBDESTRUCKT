@@ -170,6 +170,8 @@ core ZC-13R
 core ZA-01
 core ZA-02
 core R2-02R
+core MM1-01
+core MM1-03
 wrapper G-18w
 wrapper G-06w
 wrapper G-21w

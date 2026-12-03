@@ -3,7 +3,7 @@
 Rédigé le 2026-12-02 vers 23 h 20, sur le choix coché par le propriétaire : « Cahier des charges d'abord (Recommandé) :
 j'écris la mission moteur (R-30 en premier) ; vous validez avant tout code. Verrou maintenu d'ici là. »
 
-**Statut : validé par le propriétaire le 2026-12-02 vers 23 h 12 (cases cochées, voir §5). Verrou levé pour MM-1 seul.**
+**Statut : validé par le propriétaire le 2026-12-02 vers 23 h 12 (cases cochées, voir §5). Verrou levé pour MM-1 seul. MM-1 réalisé le 2026-12-03 (`mm1/README.md`) : MM1-01 à MM1-04 PASS, écoute MM1-05 à faire ; le verrou de `source/` est remis avec pour référence le commit de MM-1.**
 Pour tout le reste, le verrou reste en place (`git diff 14392b2 -- source/` vide hors MM-1, `plugin/` identique à
 `04b5123`, registre des 703 StableID et plages figés).
 

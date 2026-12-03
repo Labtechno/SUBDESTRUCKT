@@ -1,6 +1,7 @@
 #include "Destruction.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cmath>
 
 #include "Decimator.h"
@@ -130,6 +131,15 @@ void DestructionSlot::configure(double fs, std::uint64_t seed, Quality q) {
     s.phase.assign(kMaxFft / 2 + 1, 0.0);
     s.inPhase.assign(kMaxFft / 2 + 1, 0.0);
     s.held.assign(kMaxFft / 2 + 1, 0.0);
+    s.amp2.assign(kMaxFft / 2 + 1, 0.0);
+    s.modelE.assign(kMaxFft / 2 + 1, 0.0);
+    s.pf.assign(kMaxFft / 2 + 1, 0.0);
+    s.pa.assign(kMaxFft / 2 + 1, 0.0);
+    s.ps.assign(kMaxFft / 2 + 1, 0.0);
+    s.pk.assign(kMaxFft / 2 + 1, 0);
+    s.plo.assign(kMaxFft / 2 + 2, 0);
+    s.pz.assign(kMaxFft / 2 + 1, std::complex<double>(1.0, 0.0));
+    s.rz.assign(kMaxFft / 2 + 1, std::complex<double>(1.0, 0.0));
   }
   work_.assign(kMaxFft, std::complex<double>(0.0, 0.0));
   window_.assign(kMaxFft, 0.0);
@@ -168,6 +178,9 @@ void DestructionSlot::resetStates() noexcept {
     std::fill(s.mag.begin(), s.mag.end(), 0.0);
     std::fill(s.phase.begin(), s.phase.end(), 0.0);
     std::fill(s.held.begin(), s.held.end(), 0.0);
+    std::fill(s.pz.begin(), s.pz.end(), std::complex<double>(1.0, 0.0));
+    std::fill(s.rz.begin(), s.rz.end(), std::complex<double>(1.0, 0.0));
+    s.seeded = false;
     s.inPos = s.outPos = s.dryPos = s.hop = 0;
   }
   rng_.init(seed_, StreamId::Destruction);
@@ -487,6 +500,129 @@ void DestructionSlot::y2(double& L, double& R, const double* P) noexcept {
   R *= g;
 }
 
+// ---------------------------------------------------------------- MM-1 : modèle de partielles du spectre gelé
+namespace {
+// Noyau de la fenêtre de Hann (module normalisé, 1 en 0) : |W(x)| / |W(0)| = sinc(x) / (1 - x²), positif dans le lobe
+// principal |x| < 2 ; calculé à partir de |sin(π·x)|, qui vaut |sin(π·δ)| pour tous les bins entiers d'une partielle
+// f = p + δ (une seule évaluation du sinus par partielle).
+inline double hannKernelS(double x, double sabs) noexcept {
+  const double ax = std::fabs(x);
+  if (ax >= 2.0) return 0.0;
+  if (ax < 1e-9) return 1.0;
+  if (std::fabs(ax - 1.0) < 1e-9) return 0.5;
+  return sabs / (kPi * ax) / std::fabs(1.0 - ax * ax);
+}
+// Position fractionnaire d'un pic (formule exacte de Grandke pour la fenêtre de Hann, sinusoïde isolée)
+double hannOffset(double am, double a0, double ap) noexcept {
+  if (a0 <= 0.0) return 0.0;
+  if (ap >= am) {
+    const double r = ap / a0;
+    return std::clamp((2.0 * r - 1.0) / (r + 1.0), 0.0, 0.5);
+  }
+  const double r = am / a0;
+  return -std::clamp((2.0 * r - 1.0) / (r + 1.0), 0.0, 0.5);
+}
+// Relevé des partielles d'un spectre d'amplitudes analysé avec une fenêtre de Hann : pics locaux au-dessus de
+// floorRel x le maximum, position fractionnaire de Grandke puis deux passes de correction où l'énergie des lobes voisins
+// (modèle des autres partielles) est retirée des trois bins du pic avant de réestimer ; amplitude du lobe. Sans
+// allocation : les tableaux pk, pf, pa (n éléments au moins) sont fournis par l'appelant.
+constexpr double kPartialFloor = 1e-4;  // partielles relevées au-dessus de -80 dB du maximum de la trame ; le reste va au résidu
+constexpr double kPartialGain = 0.81649658092772603;  // √(2/3)
+
+template <typename T>
+int estimatePartials(const T* a, int n, double floorRel, int* pk, double* pf, double* pa, double* ps) noexcept {
+  double top = 0.0;
+  for (int k = 0; k < n; ++k) top = std::max(top, static_cast<double>(a[k]));
+  const double floor = top * floorRel;
+  int np = 0;
+  for (int p = 1; p + 1 < n; ++p) {
+    const double am = a[p - 1], a0 = a[p], ap = a[p + 1];
+    if (!(a0 > am && a0 >= ap && a0 > floor)) continue;
+    const double d = hannOffset(am, a0, ap);
+    pk[np] = p;
+    pf[np] = p + d;
+    ps[np] = std::fabs(std::sin(kPi * d));
+    pa[np] = a0 / std::max(hannKernelS(d, ps[np]), 1e-6);
+    ++np;
+  }
+  for (int pass = 0; pass < 2; ++pass)
+    for (int q = 0; q < np; ++q) {
+      const int p = pk[q];
+      double c[3];
+      for (int j = -1; j <= 1; ++j) {
+        const int k = p + j;
+        double e = static_cast<double>(a[k]) * static_cast<double>(a[k]);
+        for (int r = q - 1; r >= 0 && pf[r] > k - 2.0; --r) {
+          const double g = pa[r] * hannKernelS(k - pf[r], ps[r]);
+          e -= g * g;
+        }
+        for (int r = q + 1; r < np && pf[r] < k + 2.0; ++r) {
+          const double g = pa[r] * hannKernelS(k - pf[r], ps[r]);
+          e -= g * g;
+        }
+        c[j + 1] = std::sqrt(std::max(e, 0.0));
+      }
+      if (c[1] <= 0.0) continue;
+      const double d = hannOffset(c[0], c[1], c[2]);
+      pf[q] = p + d;
+      ps[q] = std::fabs(std::sin(kPi * d));
+      // amplitude au sens des moindres carrés sur les trois bins du pic (un pic étroit n'est pas pris pour un lobe entier)
+      double num = 0.0, den = 0.0;
+      for (int j = -1; j <= 1; ++j) {
+        const double kj = hannKernelS(j - d, ps[q]);
+        num += c[j + 1] * kj;
+        den += kj * kj;
+      }
+      pa[q] = den > 0.0 ? num / den : 0.0;
+    }
+  return np;
+}
+
+// Résidu d'un spectre d'amplitudes après retrait des partielles, région par région (une région va du minimum qui suit
+// un pic au minimum qui précède le suivant) : l'énergie de chaque région est conservée. Si les partielles expliquent moins
+// que l'énergie de la région, le résidu reçoit exactement le reste (les écarts négatifs du modèle ne sont pas comptés deux
+// fois) ; si elles en expliquent plus, leur amplitude est réduite et le résidu est nul. Sortie : res[k] = énergie du résidu
+// au bin k ; pa est modifié en place. Sans allocation (res et lo fournis, n et np + 1 éléments au moins).
+template <typename T>
+void partialResidual(const T* a, int n, int np, const int* pk, const double* pf, double* pa, const double* ps, int* lo, double* res) noexcept {
+  for (int k = 0; k < n; ++k) res[k] = 0.0;
+  for (int q = 0; q < np; ++q) {  // énergie du modèle (lobes principaux)
+    const double f = pf[q];
+    for (int k = std::max(0, static_cast<int>(std::ceil(f - 2.0))); k <= std::min(n - 1, static_cast<int>(std::floor(f + 2.0))); ++k) {
+      const double g = pa[q] * hannKernelS(k - f, ps[q]);
+      res[k] += g * g;
+    }
+  }
+  lo[0] = 0;
+  for (int q = 1; q < np; ++q) {
+    int m = pk[q - 1] + 1;
+    for (int j = m; j < pk[q]; ++j)
+      if (a[j] < a[m]) m = j;
+    lo[q] = m;
+  }
+  lo[np] = n;
+  if (np == 0) {
+    for (int k = 0; k < n; ++k) res[k] = static_cast<double>(a[k]) * static_cast<double>(a[k]);
+    return;
+  }
+  for (int q = 0; q < np; ++q) {
+    double ea = 0.0, em = 0.0, ep = 0.0;
+    for (int k = lo[q]; k < lo[q + 1]; ++k) {
+      const double e = static_cast<double>(a[k]) * static_cast<double>(a[k]);
+      ea += e;
+      em += res[k];
+      ep += std::max(0.0, e - res[k]);
+    }
+    const double c = ea > em && ep > 0.0 ? (ea - em) / ep : 0.0;
+    if (ea < em && em > 0.0) pa[q] *= std::sqrt(ea / em);
+    for (int k = lo[q]; k < lo[q + 1]; ++k) {
+      const double e = static_cast<double>(a[k]) * static_cast<double>(a[k]);
+      res[k] = c * std::max(0.0, e - res[k]);
+    }
+  }
+}
+}  // namespace
+
 // ---------------------------------------------------------------- S2 Spectral Freeze
 void DestructionSlot::s2Frame(int ch, const double* P, bool freeze) noexcept {
   auto& s = s2_[static_cast<size_t>(ch)];
@@ -531,16 +667,74 @@ void DestructionSlot::s2Frame(int ch, const double* P, bool freeze) noexcept {
       m = s.mag[kk];
     }
     if (tilt != 0.0 && k > 0) m *= std::pow(10.0, tilt * std::log2(std::max(k * fs_ / N, 10.0) / 1000.0) / 20.0);
-    double ph;
-    if (transparent) {
-      ph = s.inPhase[kk];
-    } else {
-      s.phase[kk] += kTwoPi * k * H / N + drift * kPi * rng_.bipolar();
-      s.phase[kk] -= kTwoPi * std::floor(s.phase[kk] / kTwoPi);
-      ph = s.phase[kk];
+    s.amp2[kk] = m;
+  }
+  if (freeze) {
+    // MM-1 (mission moteur, R-30) : le spectre gelé est resynthétisé comme une somme de partielles à leur fréquence vraie
+    // (relevé des pics, noyau exact de la fenêtre de Hann, phaseur qui tourne de 2π·f·H/N par trame), plus un résidu (la
+    // part du spectre que les partielles n'expliquent pas) au centre des bins, comme avant. Avant MM-1, tout le spectre
+    // était resynthétisé au centre des bins : une partielle grave tombait sur le centre d'un bin voisin (110 Hz -> 117 Hz).
+    const auto& a = s.amp2;
+    if (!s.seeded) {  // début d'un gel depuis le son en cours : phaseurs repris des phases de la dernière analyse
+      for (int k = 0; k <= B; ++k) {
+        const auto kk = static_cast<size_t>(k);
+        s.rz[kk] = std::polar(1.0, s.phase[kk]);
+        s.pz[kk] = (k & 1) ? -s.rz[kk] : s.rz[kk];  // ψ = φ + π·f : (-1)^p·e^{iφ_p}
+      }
+      s.seeded = true;
     }
-    if (transparent) s.phase[kk] = ph;
-    work_[kk] = std::polar(m, ph);
+    for (int k = 0; k <= B; ++k) work_[static_cast<size_t>(k)] = std::complex<double>(0.0, 0.0);
+    const int np = estimatePartials(a.data(), B + 1, kPartialFloor, s.pk.data(), s.pf.data(), s.pa.data(), s.ps.data());
+    partialResidual(a.data(), B + 1, np, s.pk.data(), s.pf.data(), s.pa.data(), s.ps.data(), s.plo.data(), s.modelE.data());  // modelE := résidu
+    for (int q = 0; q < np; ++q) {
+      const auto qq = static_cast<size_t>(q);
+      const int p = s.pk[qq];
+      // gain de synthèse d'une partielle : un lobe resynthétisé de façon cohérente rend toute la puissance de la sinusoïde,
+      // alors que le résidu (bins indépendants, comme avant MM-1) en rend 2/3 (Hann, recouvrement 75 % : somme des K² =
+      // 1,5) ; le facteur √(2/3) garde le niveau du gel d'avant MM-1 et le même gain pour les deux parts du spectre.
+      const double f = s.pf[qq], A = s.pa[qq] * kPartialGain;
+      auto& z = s.pz[static_cast<size_t>(p)];
+      z *= std::polar(1.0, kTwoPi * f * H / N + (drift > 0.0 ? drift * kPi * rng_.bipolar() : 0.0));
+      z /= std::abs(z);
+      const int k0 = std::max(0, static_cast<int>(std::ceil(f - 2.0))), k1 = std::min(B, static_cast<int>(std::floor(f + 2.0)));
+      const double sf = s.ps[qq];
+      // X_k = A·K(k - f)·e^{i(φ - π(k - f))} = A·K(k - f)·(-1)^k·e^{iψ}, ψ = φ + π·f
+      std::complex<double> rot = (k0 & 1) ? -z : z;
+      for (int k = k0; k <= k1; ++k, rot = -rot) {
+        const double ax = std::fabs(k - f);
+        // noyau positif dans tout le lobe principal : |sin(π·x)| / (π·|x|) / |1 - x²| (|sin(π·x)| = |sin(π·δ)| pour tout bin)
+        const double ker = ax < 1e-9 ? 1.0 : (std::fabs(ax - 1.0) < 1e-9 ? 0.5 : sf / (kPi * ax) / std::fabs(1.0 - ax * ax));
+        work_[static_cast<size_t>(k)] += A * ker * rot;
+      }
+    }
+    // résidu : phaseur du bin qui tourne de 2π·k·H/N = k·π/2 par trame (multiplication exacte par i^k)
+    for (int k = 0; k <= B; ++k) {
+      const auto kk = static_cast<size_t>(k);
+      auto& z = s.rz[kk];
+      switch (k & 3) {
+        case 1: z = {-z.imag(), z.real()}; break;
+        case 2: z = -z; break;
+        case 3: z = {z.imag(), -z.real()}; break;
+        default: break;
+      }
+      if (drift > 0.0) z *= std::polar(1.0, drift * kPi * rng_.bipolar());
+      if (s.modelE[kk] > 0.0) work_[kk] += std::sqrt(s.modelE[kk]) * z;
+    }
+  } else {
+    for (int k = 0; k <= B; ++k) {
+      const auto kk = static_cast<size_t>(k);
+      double ph;
+      if (transparent) {
+        ph = s.inPhase[kk];
+      } else {
+        s.phase[kk] += kTwoPi * k * H / N + drift * kPi * rng_.bipolar();
+        s.phase[kk] -= kTwoPi * std::floor(s.phase[kk] / kTwoPi);
+        ph = s.phase[kk];
+      }
+      if (transparent) s.phase[kk] = ph;
+      work_[kk] = std::polar(s.amp2[kk], ph);
+    }
+    s.seeded = false;
   }
   for (int k = 1; k < B; ++k) work_[static_cast<size_t>(N - k)] = std::conj(work_[static_cast<size_t>(k)]);
   work_[0] = std::complex<double>(work_[0].real(), 0.0);
@@ -633,6 +827,11 @@ void DestructionSlot::restoreFrom(const float* src, int frames, int kind, double
       // ARCH-G4.3 (R2-02) : grille différente (fréquence moteur ou taille FFT) : rééchantillonnage en énergie — la
       // puissance par Hz de la capture est intégrée sur la bande de chaque bin cible, puis normalisée à la taille FFT
       // (amplitude d'un bin proportionnelle à N) ; la puissance par bande est conservée.
+      // MM-1 : les partielles (pics) sont d'abord relevées sur la grille de la capture (fréquence vraie, amplitude) et
+      // redessinées sur la grille cible avec le noyau de Hann ; seul le résidu est rééchantillonné en énergie.
+      const double scale = fftSize_ / srcN;
+      const int np = estimatePartials(m0, frames, kPartialFloor, st.pk.data(), st.pf.data(), st.pa.data(), st.ps.data());
+      partialResidual(m0, frames, np, st.pk.data(), st.pf.data(), st.pa.data(), st.ps.data(), st.plo.data(), st.modelE.data());  // modelE := résidu
       int j = 0;
       for (int k = 0; k < B; ++k) {
         const double lo = (k - 0.5) * wDst, hi = (k + 0.5) * wDst;
@@ -642,11 +841,36 @@ void DestructionSlot::restoreFrom(const float* src, int frames, int kind, double
           const double sl = (i - 0.5) * wSrc, sh = (i + 0.5) * wSrc;
           if (sl >= hi) break;
           const double ov = std::min(hi, sh) - std::max(lo, sl);
-          if (ov > 0.0) acc += static_cast<double>(m0[i]) * m0[i] * ov / wSrc;
+          if (ov > 0.0) acc += st.modelE[static_cast<size_t>(i)] * ov / wSrc;
         }
-        st.held[static_cast<size_t>(k)] = st.mag[static_cast<size_t>(k)] = std::sqrt(acc) * fftSize_ / srcN;
+        st.held[static_cast<size_t>(k)] = acc;  // énergie du résidu (provisoire, unités de la capture)
       }
+      for (int q = 0; q < np; ++q) {
+        const double f = st.pf[static_cast<size_t>(q)] * wSrc / wDst, A = st.pa[static_cast<size_t>(q)];  // position cible (bins)
+        const double sf = std::fabs(std::sin(kPi * (f - std::floor(f))));
+        for (int k = std::max(0, static_cast<int>(std::ceil(f - 2.0))); k <= std::min(B - 1, static_cast<int>(std::floor(f + 2.0))); ++k) {
+          const double g = A * hannKernelS(k - f, sf);
+          st.held[static_cast<size_t>(k)] += g * g;
+        }
+      }
+      for (int k = 0; k < B; ++k)
+        st.held[static_cast<size_t>(k)] = st.mag[static_cast<size_t>(k)] = std::sqrt(st.held[static_cast<size_t>(k)]) * scale;
     }
+    // MM-1 : phaseurs du gel remis à un état fixe à l'application d'une capture : une capture restituée donne le même son
+    // quel que soit le moment où elle est appliquée (référence, restauration suspendue, rendu hors temps réel).
+    // Phases de départ du résidu : suite fixe et dispersée (nombre d'or), pour que le résidu d'un bin ne s'ajoute pas en
+    // phase avec la partielle voisine de même fréquence (la puissance s'additionne alors, comme pour des sons indépendants).
+    for (auto& st : s2_) {
+      std::fill(st.pz.begin(), st.pz.end(), std::complex<double>(1.0, 0.0));
+      for (size_t k = 0; k < st.rz.size(); ++k) {
+        const double u = static_cast<double>(k) * 0.6180339887498949;
+        st.rz[k] = std::polar(1.0, kTwoPi * (u - std::floor(u)));
+      }
+      st.seeded = true;
+    }
+    // les trames de synthèse repartent de l'activation (prochaine trame au prochain échantillon) : même grille de trames
+    // pour une capture appliquée à n'importe quel moment (R2-01)
+    s2_[0].hop = fftSize_ / 4 - 1;
   }
 }
 
