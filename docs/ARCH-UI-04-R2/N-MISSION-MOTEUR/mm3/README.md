@@ -1,0 +1,82 @@
+# MM-3 — courbure par segment d'enveloppe, comme Serum
+
+Demande de la recette (1er déc.), cahier des charges validé le 2 déc. (§3), ajout de paramètres accepté (« Oui,
+ajouter (Recommandé) », 2 déc.), verrou de `source/` levé pour MM-2 à MM-5 (3 déc., 22 h 08). Travail de nuit
+(« J'avance cette nuit ») : code et tests automatiques seulement, rien de publié.
+
+## 1. Conception (écrite le 2026-12-03 à 23 h 49, avant tout code)
+
+Choix de Claude, réversibles tant que rien n'est publié, présentés au propriétaire dans le résumé du matin :
+
+- **15 nouveaux paramètres**, ajoutés **après les 703** (indices 703 à 717), version 5 : pour chacune des cinq
+  enveloppes (AMP, ENV WT, ENV FM, ENV AUX1, ENV AUX2), courbure de l'attaque, de la décroissance et du relâchement.
+  StableID `amp.attack.curve`, `amp.decay.curve`, `amp.release.curve`, `env.wt.attack.curve`, … ,
+  `env.aux2.release.curve` ; noms « Amp Attack Curve », « ENV WT Decay Curve », etc. Plage −1 à +1 (affichée
+  −100 % à +100 %), défaut 0, lissage 20 ms, automatisables, modulables (rythme de contrôle).
+  **Non touchés par Randomize / Mutate** (pour que ces fonctions donnent, sur un preset, exactement le même résultat
+  qu'avant MM-3) ; à revoir avec le propriétaire.
+- **Courbure 0 = l'enveloppe actuelle au bit près** (LIN ou EXP selon CURVE) : le code actuel est gardé tel quel pour
+  un segment de courbure nulle.
+- **Courbure non nulle** : le segment suit `niveau = départ + (arrivée − départ) × f(p)`, où `p` est l'avancement du
+  segment (0 → 1, à la même vitesse que l'enveloppe actuelle : **la durée du segment ne change pas**), et
+  `f(p) = base(w(p))` : `base` est la forme actuelle normalisée (droite en LIN ; exponentielle en EXP, mêmes constantes
+  que le moteur), `w(p) = (e^{a·p} − 1) / (e^{a} − 1)` avec `a = ±8 × courbure` (signe choisi pour que **une courbure
+  positive bombe toujours le segment vers le haut** et une courbure négative vers le bas, comme on tire le milieu du
+  segment à la souris dans Serum). L'arrivée de la décroissance est le sustain lu à chaque échantillon (un sustain
+  modulé déplace la fin du segment sans saut).
+- Attaques de moins d'1 ms (fondu anti-clic de MM-2) : la courbure d'attaque n'y joue pas. Retrigger : le segment
+  repart du niveau courant, comme aujourd'hui.
+- Interface : un bouton par courbure dans le SOUND DESIGN (plaque de chaque enveloppe), et dans l'éditeur d'enveloppe
+  de R2-M, tirer verticalement le milieu d'un segment règle sa courbure (même geste que Serum).
+
+## 2. Critères (écrits le 2026-12-03 à 23 h 49, avant tout code ; ceux du cahier, précisés)
+
+- **MM3-01** (cahier) : courbure 0 = son actuel à l'échantillon près. Mesure : copie figée de l'enveloppe d'avant MM-3
+  dans le banc ; 10 000 configurations tirées (comme MM2-02) : sorties identiques au bit ; et suite du cœur : mêmes
+  statuts que la base (rendus figés, ST-02, REG-ID aux seuls ajouts déclarés).
+- **MM3-02** (cahier) : monotonie et continuité de chaque segment. Mesure : courbures −1, −0,5, −0,1, +0,1, +0,5, +1 ;
+  LIN et EXP ; 44,1 / 48 / 96 kHz ; attaque, décroissance, relâchement, relances depuis un niveau non nul :
+  (a) chaque segment monotone (montée sans descente, descente sans remontée) ; (b) aucun pas entre deux échantillons
+  plus grand que 9 fois le pas d'une droite de même durée et même amplitude (pente maximale de `w` pour |a| = 8 :
+  8,003), ni aux jonctions ; (c) durée du segment égale à celle de la courbure 0 à ±1 échantillon ; (d) au milieu du
+  segment, niveau au-dessus de la droite pour une courbure positive, au-dessous pour une négative (en LIN).
+- **MM3-03** (cahier) : modulable et automatisable. Mesure : les 15 paramètres sont automatisables (vus par l'hôte),
+  modulables (destination de la matrice) ; une modulation (LFO → courbure) et une automation d'hôte changent la sortie
+  de l'enveloppe ; à courbure modulée nulle, rien ne change.
+- **MM3-04** (interface) : chaque courbure a un bouton visible (UI04-COV à 718 / 718) ; dans l'éditeur d'enveloppe,
+  tirer le milieu d'un segment vers le haut augmente sa courbure, vers le bas la diminue, en une transaction Undo ;
+  dessin de la courbe = sortie du moteur (même règle que l'éditeur de R2-M).
+- **MM3-05** : écoute (déléguée ; le jugement d'oreille reste signalé comme tel).
+
+Bancs dont la valeur attendue « 703 » change (ajout accepté le 2 déc.) : déclarés au journal ci-dessous, un par un.
+
+## 3. Journal
+
+- **Correction de MM3-02 (b), avant tout code (23 h 50)** : la borne « 9 fois le pas d'une droite » est fausse en EXP,
+  où la forme actuelle (courbure 0) a déjà des pas jusqu'à environ 11,5 fois ceux d'une droite (début d'une
+  décroissance exponentielle). Formulation retenue, qui garde le sens du critère : **aucun pas plus grand que 9 fois le
+  plus grand pas du même segment à courbure 0** (même départ, même arrivée, mêmes temps) ; en LIN c'est la droite,
+  donc la borne d'origine.
+- **Moteur (de 23 h 52 à 00 h 05)** : `source/dsp/ModSources.h` (segment courbé à part, code d'avant gardé pour une
+  courbure nulle), 15 paramètres en fin de `ParamTable.inc` (version 5), lecture par `Engine::applyEnvelopeParameters`.
+- **Format d'état 5 (00 h 05)** : le codec refusait un paramètre plus récent que le format de l'état (sept allers-retours
+  du cœur en échec : G-03a, ST-01, PRE-01, WTA-01, CAP-01, WT-ED-01, TA-18). Même mécanisme qu'au format 4 : un état de
+  format ≤ 4 charge les courbures à 0 (même son) ; un état de format 5 est refusé par une version plus ancienne.
+- **Valeurs attendues changées, déclarées (00 h 08)** : `tests/core/expected_param_ids.txt` et
+  `tests/host/expected_vst3_param_ids.txt` (15 lignes ajoutées en fin, identifiants VST3 calculés par la formule du
+  fichier, vérifiée sur deux entrées existantes) ; D2R-01 et ZC-01 (703 → 718) ; D2R-02 : le preset de format 3 fabriqué
+  par le banc retire aussi les courbures (un vrai format 3 n'en a pas). Côté interface (pas encore fait) : UI04-INV et
+  ID-UNIQ (703 → 718).
+- **Défaut existant trouvé par MM3-03 (00 h 12)** : le moteur réglait les enveloppes avec les valeurs de **Base**, jamais
+  avec les valeurs modulées. Une liaison vers un réglage d'enveloppe (par exemple LFO → Amp Attack) montrait son anneau
+  mais **ne changeait pas le son**. Correction (00 h 15) : un réglage d'enveloppe modulé est relu au rythme de contrôle ;
+  sans liaison vers une enveloppe, rien ne change au bit près. **Effet : un projet ou un preset qui module déjà un temps
+  d'enveloppe sonnera autrement (la modulation agit enfin)** — décision du propriétaire demandée.
+- **Mesure (00 h 12 à 00 h 19)** : MM3-01 **PASS** (10 000 configurations, 40 960 000 échantillons, 0 écart) ;
+  MM3-02 **PASS** (180 cas, 0 écart sur les quatre clauses) ; MM3-03 **PASS** après la correction (FAIL avant : la
+  modulation ne changeait pas la sortie). Suite du cœur : tous les statuts identiques à la base, plus MM3-01 à 03
+  (195 critères).
+- **Interface : arrêt sur décision (00 h 25)**. Suite du wrapper : UI04-COV, UI04-BIND et AX-01 en échec (15 courbures
+  sans réglage visible) ; UI04-INV et ID-UNIQ (703). La page MODULATION du SOUND DESIGN (maquette validée) n'a pas la
+  place pour 15 réglages de plus sans défiler à 1440 × 900 (RM-LAY-01) : où les mettre est une décision de disposition
+  du propriétaire. Travail gardé sur une branche locale `mm3-moteur-local`, **non publiée** (la CI resterait rouge).

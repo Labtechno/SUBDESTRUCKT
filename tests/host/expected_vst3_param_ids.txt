@@ -704,3 +704,19 @@ dst.gl1.d2.fb_mode 1733606449
 dst.gl2.d2.fb_mode 1862689168
 wt.za.shape 1836211723
 wt.zb.shape 576231756
+# MM-3 (2026-12-03) : courbure par segment d'enveloppe, ajoutée en fin (décision du propriétaire du 2026-12-02)
+amp.attack.curve 1155708339
+amp.decay.curve 82050193
+amp.release.curve 2101936542
+env.wt.attack.curve 672194105
+env.wt.decay.curve 1521199947
+env.wt.release.curve 2145380824
+env.fm.attack.curve 57560207
+env.fm.decay.curve 1432099381
+env.fm.release.curve 271599170
+env.aux1.attack.curve 1512097129
+env.aux1.decay.curve 1617567259
+env.aux1.release.curve 265087144
+env.aux2.attack.curve 1006538504
+env.aux2.decay.curve 1324164252
+env.aux2.release.curve 1772638953

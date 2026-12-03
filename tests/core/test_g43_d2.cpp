@@ -115,7 +115,7 @@ void testD2Regenerative() {
   // D2R-01 : registre
   {
     const char* want[6] = {"dst.wt1.d2.fb_mode", "dst.wt2.d2.fb_mode", "dst.fm1.d2.fb_mode", "dst.fm2.d2.fb_mode", "dst.gl1.d2.fb_mode", "dst.gl2.d2.fb_mode"};
-    bool ok = kNumParams == 703 && idx(ParamId::DstWt1D2FbMode) == 695;
+    bool ok = kNumParams == 718 && idx(ParamId::DstWt1D2FbMode) == 695;  // MM-3 : 15 courbures ajoutées après les 703 (déclaré)
     for (int k = 0; k < 6; ++k)
       ok = ok && std::string(paramSpec(695 + k).stableId) == want[k] && paramSpec(695 + k).type == ParamType::Choice && paramSpec(695 + k).version == 4 &&
            std::string(choiceLabel(static_cast<ParamId>(695 + k), 0)) == "Legacy" && std::string(choiceLabel(static_cast<ParamId>(695 + k), 1)) == "Regenerative";
@@ -146,6 +146,8 @@ void testD2Regenerative() {
       while (std::getline(ls, line)) {
         if (line.rfind("SUBDESTRUCKT_STATE", 0) == 0) line = "SUBDESTRUCKT_STATE 3";
         if (line.find(".d2.fb_mode ") != std::string::npos || line.find("param wt.za.shape ") != std::string::npos || line.find("param wt.zb.shape ") != std::string::npos) continue;
+        // MM-3 (déclaré) : un vrai preset de format 3 ne contient pas non plus les courbures d'enveloppe (version 5)
+        if (line.find(".attack.curve ") != std::string::npos || line.find(".decay.curve ") != std::string::npos || line.find(".release.curve ") != std::string::npos) continue;
         v3 += line + "\n";
       }
     }
@@ -164,7 +166,7 @@ void testD2Regenerative() {
     const bool explicitInPreset = pt.find("param dst.wt1.d2.fb_mode ") != std::string::npos;
     const bool ok = files == 3 && legacy == 18 && presetOk && regen == 6 && rt && explicitInPreset;
     TK_CHECK(ok);
-    tk::result("D2R-02", ok, "migration : etats v3 0.3.1 -> LEGACY %d/18 ; preset fichier v3 -> LEGACY %d ; instance neuve -> REGENERATIVE %d/6 ; aller-retour format 4 exact %d ; preset sauvegarde : valeur explicite %d",
+    tk::result("D2R-02", ok, "migration : etats v3 0.3.1 -> LEGACY %d/18 ; preset fichier v3 -> LEGACY %d ; instance neuve -> REGENERATIVE %d/6 ; aller-retour au format courant exact %d ; preset sauvegarde : valeur explicite %d",
                legacy, presetOk, regen, rt, explicitInPreset);
   }
   // D2R-04 : Feedback = 0, REGENERATIVE = LEGACY (30 configurations)

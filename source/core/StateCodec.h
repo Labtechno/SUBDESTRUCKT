@@ -36,7 +36,7 @@
 
 namespace sbd {
 
-constexpr int kStateVersion = 4;  // 4 : ARCH-G4.3 (modes D2, Shape Z) ; < 4 : D2 migré en Legacy
+constexpr int kStateVersion = 5;  // 5 : MM-3 (courbures d'enveloppe ; absentes d'un état plus ancien : 0) ; 4 : ARCH-G4.3 (modes D2, Shape Z) ; < 4 : D2 migré en Legacy
 
 
 struct CurvePoints {

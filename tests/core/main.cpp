@@ -42,6 +42,7 @@ void runG43R1Tests();
 void runUi04R1Tests();
 void runR2KMk5Tests();
 void runMM2Tests();
+void runMM3Tests();
 int main() {
   std::printf("SUBDESTRUCKT ARCH-G3 — tests natifs du coeur\n");
   // SBD_ONLY=<groupe> : exécution ciblée pendant le développement (la CI exécute toujours la suite complète)
@@ -70,5 +71,6 @@ int main() {
   run("perf", runPerfTests);
   run("r2k", runR2KMk5Tests);
   run("mm2", runMM2Tests);
+  run("mm3", runMM3Tests);
   return tk::finish("core_tests");
 }

@@ -456,6 +456,9 @@ core MM2-01
 core MM2-02
 core MM2-03
 core MM2-04c
+core MM3-01
+core MM3-02
+core MM3-03
 wrapper RK-FM-01
 wrapper RK-CORE-01
 wrapper RK-LAY-01

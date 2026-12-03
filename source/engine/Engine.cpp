@@ -353,6 +353,7 @@ void Engine::setModMatrixImmediate(const CompiledMod& mod) {
   *mod_ = mod;
   modulated_.fill(false);
   for (int k = 0; k < mod_->numDests; ++k) modulated_[static_cast<size_t>(mod_->dests[static_cast<size_t>(k)])] = true;
+  envModulated_ = anyEnvelopeModulated();
   routeSmooth_.fill(0.0);
   routeCtl_.fill(0.0);
   routeCtlStep_.fill(0.0);
@@ -374,26 +375,53 @@ void Engine::setLfoCurves(const std::array<CurvePoints, 4>& curves) {
   }
 }
 
+// MM-3 (MM3-03) : un réglage des cinq enveloppes (temps, sustain, courbures) est-il une destination de la matrice ?
+bool Engine::anyEnvelopeModulated() const noexcept {
+  static constexpr ParamId kAmp[6] = {ParamId::AmpDelay, ParamId::AmpAttack, ParamId::AmpHold, ParamId::AmpDecay, ParamId::AmpSustain, ParamId::AmpRelease};
+  for (auto id : kAmp)
+    if (modulated_[static_cast<size_t>(idx(id))]) return true;
+  static constexpr ParamId kFirst[4] = {ParamId::EnvWtDelay, ParamId::EnvFmDelay, ParamId::EnvAux1Delay, ParamId::EnvAux2Delay};
+  for (auto f : kFirst)
+    for (int d = 0; d < 6; ++d)
+      if (modulated_[static_cast<size_t>(idx(f) + d)]) return true;
+  for (int i = idx(ParamId::AmpAttackCurve); i <= idx(ParamId::EnvAux2ReleaseCurve); ++i)
+    if (modulated_[static_cast<size_t>(i)]) return true;
+  return false;
+}
+
 // Synchronisation tempo optionnelle (règle ARCH-G4.1, provisoire) : les durées Delay/Attack/Hold/Decay/Release sont
 // lues en noires (1 = une noire) et converties au tempo courant ; un changement de BPM est pris en compte au bloc
 // suivant (sans saut de niveau : seules les pentes changent). Sans transport valide : 120 bpm.
 void Engine::applyEnvelopeParameters() noexcept {
   const auto& b = base_;
+  // MM-3 (MM3-03) : valeur modulée si le réglage est une destination de la matrice, Base sinon (au bit près comme avant)
+  const auto m = [this](ParamId id) -> double {
+    const auto i = static_cast<size_t>(idx(id));
+    return modulated_[i] ? eff_[i] : static_cast<double>(base_.v[i]);
+  };
   const double spb = 60.0 / (transport_.bpm > 1.0 ? transport_.bpm : 120.0);
   const double ka = b.flag(ParamId::AmpSync) ? spb : 1.0;
   if (ka == 1.0)
-    envs_[0].setParameters(b[ParamId::AmpDelay], b[ParamId::AmpAttack], b[ParamId::AmpHold], b[ParamId::AmpDecay],
-                           b[ParamId::AmpSustain], b[ParamId::AmpRelease], b.choice(ParamId::AmpCurve) == 1, false);
+    envs_[0].setParameters(m(ParamId::AmpDelay), m(ParamId::AmpAttack), m(ParamId::AmpHold), m(ParamId::AmpDecay),
+                           m(ParamId::AmpSustain), m(ParamId::AmpRelease), b.choice(ParamId::AmpCurve) == 1, false);
   else
-    envs_[0].setParameters(ka * b[ParamId::AmpDelay], ka * b[ParamId::AmpAttack], ka * b[ParamId::AmpHold], ka * b[ParamId::AmpDecay],
-                           b[ParamId::AmpSustain], ka * b[ParamId::AmpRelease], b.choice(ParamId::AmpCurve) == 1, false);
+    envs_[0].setParameters(ka * m(ParamId::AmpDelay), ka * m(ParamId::AmpAttack), ka * m(ParamId::AmpHold), ka * m(ParamId::AmpDecay),
+                           m(ParamId::AmpSustain), ka * m(ParamId::AmpRelease), b.choice(ParamId::AmpCurve) == 1, false);
   static constexpr ParamId kFirst[4] = {ParamId::EnvWtDelay, ParamId::EnvFmDelay, ParamId::EnvAux1Delay, ParamId::EnvAux2Delay};
   static constexpr ParamId kSync[4] = {ParamId::EnvWtSync, ParamId::EnvFmSync, ParamId::EnvAux1Sync, ParamId::EnvAux2Sync};
   for (int k = 0; k < 4; ++k) {
     const int o = idx(kFirst[k]);
     const double kt = b.flag(kSync[k]) ? spb : 1.0;
     auto v = [&](int d) { return static_cast<double>(b.v[static_cast<size_t>(o + d)]); };
-    envs_[static_cast<size_t>(k + 1)].setParameters(kt * v(0), kt * v(1), kt * v(2), kt * v(3), v(4), kt * v(5), v(6) >= 0.5, v(7) >= 0.5);
+    auto vm = [&](int d) { return m(static_cast<ParamId>(o + d)); };  // MM-3 : temps et sustain modulés
+    envs_[static_cast<size_t>(k + 1)].setParameters(kt * vm(0), kt * vm(1), kt * vm(2), kt * vm(3), vm(4), kt * vm(5), v(6) >= 0.5, v(7) >= 0.5);
+  }
+  // MM-3 : courbures par segment (0 = formes d'avant au bit près)
+  static constexpr ParamId kCurve[5] = {ParamId::AmpAttackCurve, ParamId::EnvWtAttackCurve, ParamId::EnvFmAttackCurve, ParamId::EnvAux1AttackCurve,
+                                        ParamId::EnvAux2AttackCurve};
+  for (int k = 0; k < 5; ++k) {
+    const int o = idx(kCurve[k]);  // attaque, décroissance, relâchement : trois paramètres consécutifs
+    envs_[static_cast<size_t>(k)].setCurves(eff_[static_cast<size_t>(o)], eff_[static_cast<size_t>(o + 1)], eff_[static_cast<size_t>(o + 2)]);  // lissées et modulées
   }
   // suiveurs d'enveloppe : temps d'attaque/relâchement (correctif ARCH-G4.1 : paramètres auparavant non appliqués,
   // suiveurs instantanés ; détecté par l'audit AUD-01)
@@ -624,6 +652,8 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
         eff_[d] = cur_[d];
       }
       for (int k = 0; k < mod_->numDests; ++k) modulated_[static_cast<size_t>(mod_->dests[static_cast<size_t>(k)])] = true;
+      if (envModulated_) applyEnvelopeParameters();  // MM-3 : liaisons retirées, retour aux valeurs de base
+      envModulated_ = anyEnvelopeModulated();
       modExchange_.retire(old);
     }
   }
@@ -884,6 +914,9 @@ void Engine::evaluateModulation() noexcept {
     const int d = M.dests[static_cast<size_t>(k)];
     eff_[static_cast<size_t>(d)] = finalize(d, destAcc_[static_cast<size_t>(k)]);
   }
+  // MM-3 (MM3-03) : un réglage d'enveloppe modulé est relu au rythme de contrôle (auparavant la modulation était calculée
+  // mais les enveloppes lisaient la Base : sans effet sur le son) ; aucun réglage d'enveloppe modulé : rien ne change
+  if (ctlTick && envModulated_) applyEnvelopeParameters();
 }
 
 bool Engine::spectralActive() const noexcept {

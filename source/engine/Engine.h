@@ -236,6 +236,8 @@ class Engine {
   std::array<double, kNumParams> cur_{};  // Base lissée
   std::array<double, kNumParams> eff_{};  // Effective
   std::array<bool, kNumParams> modulated_{};
+  bool envModulated_ = false;  // MM-3 : un réglage d'enveloppe est modulé (relu au rythme de contrôle)
+  bool anyEnvelopeModulated() const noexcept;
   LinearRamp outGain_;
 
   // modulation

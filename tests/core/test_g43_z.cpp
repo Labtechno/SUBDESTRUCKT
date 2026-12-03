@@ -112,7 +112,8 @@ double aliasDb(const std::vector<float>& L, double fs, int note) {
 void testZ() {
   // ZC-01 : registre
   {
-    bool ok = kNumParams == 703 && choiceCount(ParamId::WtZAType) == 9 && choiceCount(ParamId::WtZBType) == 9 &&
+    bool ok = kNumParams == 718 && choiceCount(ParamId::WtZAType) == 9  // MM-3 : 15 courbures ajoutées après les 703 (déclaré)
+              && choiceCount(ParamId::WtZBType) == 9 &&
               std::string(paramSpec(ParamId::WtZAShape).stableId) == "wt.za.shape" && idx(ParamId::WtZAShape) == 701 && idx(ParamId::WtZBShape) == 702;
     const char* names[9] = {"Off", "Harmonic Fold", "Phase Warp", "Spectral Mutation", "Harmonic Tilt", "Harmonic Mask", "Harmonic Focus", "Harmonic Shift", "Phase Scatter"};
     for (int k = 0; k < 9; ++k) ok = ok && std::string(choiceLabel(ParamId::WtZAType, k)) == names[k] && std::string(choiceLabel(ParamId::WtZBType, k)) == names[k];

@@ -20,6 +20,10 @@ namespace sbd {
 // MM-2 (décision du propriétaire du 2026-12-03) : une attaque de moins d'1 ms est un fondu en cosinus surélevé de durée
 // max(attaque ; 0,8 ms), depuis le niveau courant jusqu'à 1 (Linear et Exponential) : attaque perçue instantanée, sans
 // clic. Une attaque d'1 ms ou plus est inchangée au bit près.
+// MM-3 (2026-12-03) : courbure par segment (attaque, décroissance, relâchement), -1..+1. Courbure 0 : code d'avant, au bit
+// près. Courbure non nulle : niveau = départ + (arrivée - départ) x base(w(p)), p = avancement du segment à la vitesse
+// d'avant (durée inchangée), base = forme d'avant normalisée (droite ou exponentielle), w(p) = expm1(a p) / expm1(a),
+// a = 8 x courbure, de signe tel qu'une courbure positive bombe le segment vers le haut (docs N-MISSION-MOTEUR/mm3).
 class Envelope {
  public:
   enum class Stage { Idle = 0, Delay, Attack, Hold, Decay, Sustain, Release };
@@ -48,7 +52,14 @@ class Envelope {
       releaseCoef_ = 1.0 - std::exp(-6.9 / (std::fmax(releaseS, 1e-6) * fs_));
     }
   }
+  // MM-3 : courbures de l'attaque, de la décroissance et du relâchement (-1..+1 ; 0 = forme d'avant au bit près)
+  void setCurves(double attackCurve, double decayCurve, double releaseCurve) noexcept {
+    curve_[0] = std::fmin(std::fmax(attackCurve, -1.0), 1.0);
+    curve_[1] = std::fmin(std::fmax(decayCurve, -1.0), 1.0);
+    curve_[2] = std::fmin(std::fmax(releaseCurve, -1.0), 1.0);
+  }
   void noteOn() noexcept {
+    segStage_ = Stage::Idle;  // MM-3 : un segment courbé repart du niveau courant
     fading_ = false;  // MM-2 : une relance repart du niveau courant
     if (delaySamples_ > 0) {
       stage_ = Stage::Delay;
@@ -58,6 +69,7 @@ class Envelope {
     }
   }
   void noteOff() noexcept {
+    segStage_ = Stage::Idle;
     fading_ = false;
     if (stage_ != Stage::Idle) stage_ = Stage::Release;
   }
@@ -65,6 +77,7 @@ class Envelope {
     stage_ = Stage::Idle;
     level_ = 0.0;
     fading_ = false;
+    segStage_ = Stage::Idle;
   }
   double next() noexcept {
     switch (stage_) {
@@ -73,6 +86,7 @@ class Envelope {
         if (--counter_ <= 0) stage_ = Stage::Attack;
         break;
       case Stage::Attack:
+        if (shortAttack_ || curve_[0] == 0.0) segStage_ = Stage::Idle;  // MM-3 : chemin d'avant, aucun segment courbé en cours
         if (shortAttack_) {  // MM-2 : fondu en cosinus surélevé
           if (!fading_) {
             fading_ = true;
@@ -86,6 +100,8 @@ class Envelope {
             const double x = static_cast<double>(fadeK_) / static_cast<double>(fadeSamples_);
             level_ = fadeFrom_ + (1.0 - fadeFrom_) * (0.5 - 0.5 * std::cos(kPi * x));
           }
+        } else if (curve_[0] != 0.0) {  // MM-3 : attaque courbée
+          curvedStep(Stage::Attack, 1.0);
         } else if (exp_) {
           level_ += (1.2 - level_) * attackCoef_;
         } else {
@@ -106,7 +122,13 @@ class Envelope {
         if (--counter_ <= 0) stage_ = Stage::Decay;
         break;
       case Stage::Decay:
-        if (level_ > sustain_) {
+        if (curve_[1] == 0.0) segStage_ = Stage::Idle;
+        if (level_ > sustain_ && curve_[1] != 0.0) {  // MM-3 : décroissance courbée
+          if (curvedStep(Stage::Decay, sustain_)) {
+            level_ = sustain_;
+            stage_ = Stage::Sustain;
+          }
+        } else if (level_ > sustain_) {
           if (exp_) {
             level_ += (sustain_ - level_) * decayCoef_;
             if (level_ - sustain_ <= 1e-5) {
@@ -138,7 +160,13 @@ class Envelope {
         }
         break;
       case Stage::Release:
-        if (exp_) {
+        if (curve_[2] == 0.0) segStage_ = Stage::Idle;
+        if (curve_[2] != 0.0) {  // MM-3 : relâchement courbé
+          if (curvedStep(Stage::Release, 0.0)) {
+            level_ = 0.0;
+            stage_ = Stage::Idle;
+          }
+        } else if (exp_) {
           level_ -= level_ * releaseCoef_;
           if (level_ <= 1e-5) {
             level_ = 0.0;
@@ -158,8 +186,61 @@ class Envelope {
   double level() const noexcept { return level_; }
   Stage stage() const noexcept { return stage_; }
   bool active() const noexcept { return stage_ != Stage::Idle; }
+  // MM-3 : déformation de l'avancement (expm1(a p) / expm1(a), w(p) = p pour a nul)
+  static double warp(double p, double a) noexcept { return std::fabs(a) < 1e-9 ? p : std::expm1(a * p) / std::expm1(a); }
 
  private:
+  // MM-3 : un échantillon d'un segment courbé vers `target` (1 pour l'attaque, le sustain lu à chaque échantillon pour la
+  // décroissance, 0 pour le relâchement) ; renvoie vrai à la fin du segment (le niveau est alors fixé par l'appelant,
+  // sauf l'attaque qui le compare à 1 comme avant). Durées et formes de base identiques au code d'avant.
+  bool curvedStep(Stage st, double target) noexcept {
+    const int k = st == Stage::Attack ? 0 : (st == Stage::Decay ? 1 : 2);
+    if (segStage_ != st) {  // début du segment (ou relance) : départ = niveau courant
+      segStage_ = st;
+      segFrom_ = level_;
+      segP_ = 0.0;
+      segK_ = 0.0;
+      if (exp_) {
+        if (st == Stage::Attack) segK_ = std::log((1.2 - std::fmin(segFrom_, 1.0)) / 0.2);
+        else segK_ = std::log(std::fmax(std::fabs(segFrom_ - target), 1e-5) / 1e-5);
+      }
+    }
+    const double range = st == Stage::Attack ? 1.0 - segFrom_ : segFrom_ - target;
+    if (!(range > 0.0)) {
+      level_ = target;
+      segStage_ = Stage::Idle;
+      return true;
+    }
+    // avancement par échantillon : même durée que le segment d'avant (pente en LIN ; constante de temps en EXP)
+    double dp;
+    if (exp_) {
+      const double coef = st == Stage::Attack ? attackCoef_ : (st == Stage::Decay ? decayCoef_ : releaseCoef_);
+      dp = segK_ > 0.0 ? -std::log1p(-coef) / segK_ : 1.0;
+    } else {
+      const double step = st == Stage::Attack ? attackStep_ : (st == Stage::Decay ? decayStep_ : releaseStep_);
+      dp = step / range;
+    }
+    segP_ += dp;
+    if (segP_ >= 1.0) {
+      level_ = target;
+      segStage_ = Stage::Idle;
+      return true;
+    }
+    // bombé vers le haut pour une courbure positive : montée concave (a < 0), descente convexe (a > 0)
+    const double a = (st == Stage::Attack ? -8.0 : 8.0) * curve_[static_cast<size_t>(k)];
+    const double q = warp(segP_, a);
+    double f;  // fraction parcourue de départ vers arrivée
+    if (!exp_) {
+      f = q;
+    } else if (st == Stage::Attack) {
+      f = (1.2 - segFrom_) * (-std::expm1(-segK_ * q)) / range;  // 1,2 - (1,2 - départ) e^(-K q), normalisé
+    } else {
+      f = 1.0 - (std::exp(-segK_ * q) - std::exp(-segK_)) / (-std::expm1(-segK_));  // reste normalisé à 0 en fin
+    }
+    level_ = st == Stage::Attack ? segFrom_ + range * f : target + range * (1.0 - f);
+    return false;
+  }
+
   double fs_ = 48000.0;
   double attackStep_ = 1.0, decayStep_ = 1.0, sustain_ = 1.0, releaseStep_ = 1.0;
   double attackCoef_ = 1.0, decayCoef_ = 1.0, releaseCoef_ = 1.0;
@@ -170,6 +251,10 @@ class Envelope {
   bool shortAttack_ = false, fading_ = false;
   long long fadeSamples_ = 1, fadeK_ = 0;
   double fadeFrom_ = 0.0, sustainUpStep_ = 1.0;
+  // MM-3 : courbures et état du segment courbé en cours
+  std::array<double, 3> curve_{0.0, 0.0, 0.0};
+  Stage segStage_ = Stage::Idle;
+  double segFrom_ = 0.0, segP_ = 0.0, segK_ = 0.0;
   double level_ = 0.0;
   Stage stage_ = Stage::Idle;
 };

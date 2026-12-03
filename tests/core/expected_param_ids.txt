@@ -703,3 +703,19 @@ dst.gl1.d2.fb_mode Choice 4
 dst.gl2.d2.fb_mode Choice 4
 wt.za.shape Float 4
 wt.zb.shape Float 4
+# MM-3 (2026-12-03) : courbure par segment d'enveloppe, ajoutée en fin (décision du propriétaire du 2026-12-02)
+amp.attack.curve Float 5
+amp.decay.curve Float 5
+amp.release.curve Float 5
+env.wt.attack.curve Float 5
+env.wt.decay.curve Float 5
+env.wt.release.curve Float 5
+env.fm.attack.curve Float 5
+env.fm.decay.curve Float 5
+env.fm.release.curve Float 5
+env.aux1.attack.curve Float 5
+env.aux1.decay.curve Float 5
+env.aux1.release.curve Float 5
+env.aux2.attack.curve Float 5
+env.aux2.decay.curve Float 5
+env.aux2.release.curve Float 5
