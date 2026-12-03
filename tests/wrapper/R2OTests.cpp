@@ -2506,3 +2506,138 @@ void testR2OMatrixEdit() {
              "souris %d, menus incomplets %d, clavier %d, saisie %d%s%s",
              actions, effectBad, undoBad, liveBad, menuBad, keyBad, entryBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
+
+// ================================================================ MX-SYNC-01 (O-2c) : tableau et réseau synchronisés
+// Critère enregistré le 2026-12-03 à 17 h 46 ; précisions écrites à 18 h 29, avant tout code.
+void testR2OMatrixSync() {
+  std::fprintf(stderr, "[R2-O : page MATRIX, synchronisation (MX-SYNC-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MX-SYNC-01", false, "editeur indisponible");
+    return;
+  }
+  o.m->context().matrixPage = true;
+  const auto refresh = [&] {
+    for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  };
+  refresh();
+  o.m->showSubTab(1, 4);
+  o.m->refreshLayout();
+  auto* page = matrixPageOf(*o.m);
+  if (page == nullptr) {
+    tk::result("MX-SYNC-01", false, "page MATRIX absente");
+    return;
+  }
+  const auto dests = matrixDests();
+  const auto fill = [&](int n) {
+    for (const auto& r : o.p->currentMod().routes) o.p->modRemove(r.id);
+    for (int k = 0; k < n; ++k) {
+      ModRoute r;
+      r.source = static_cast<ModSource>(1 + (k * 7) % (kNumModSources - 1));
+      r.dest = dests[static_cast<size_t>(k)];
+      r.depth = 0.2f + 0.01f * static_cast<float>(k % 10);
+      o.p->modAdd(r);
+    }
+    refresh();
+  };
+  const auto linksWith = [&](std::uint32_t id) {
+    int n = 0;
+    for (const auto& l : page->network().scene().links) n += l.id == id ? 1 : 0;
+    return n;
+  };
+  int aN = 0, aBad = 0, bN = 0, bBad = 0, bScrolled = 0, cN = 0, cBad = 0, dBad = 0;
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  // (a) rangée choisie -> sa liaison seule au focus (20 liaisons : aucun faisceau)
+  fill(20);
+  for (int k = 0; k < page->rowCount(); ++k) {
+    ++aN;
+    const auto id = page->rowId(k);
+    page->selectLink(id);
+    if (page->network().scene().focusLink != id || linksWith(id) != 1) {
+      ++aBad;
+      fail("rangee " + std::to_string(k) + " : liaison au focus " + std::to_string(page->network().scene().focusLink));
+    }
+  }
+  // (b) liaison choisie dans le réseau -> sa rangée, visible (64 liaisons : défilement)
+  fill(64);
+  page->selectLink(page->rowId(0));
+  std::vector<std::uint32_t> single;  // liaisons seules de la scène (un faisceau met sa source au focus, règle NN-13)
+  for (const auto& l : page->network().scene().links)
+    if (l.id != 0 && l.bundle <= 1) single.push_back(l.id);
+  for (const auto id : single) {
+    int i = -1;  // indice dans la scène courante (elle est reconstruite à chaque choix)
+    const auto& now = page->network().scene().links;
+    for (size_t j = 0; j < now.size(); ++j)
+      if (now[j].id == id && now[j].bundle <= 1) i = static_cast<int>(j);
+    if (i < 0) continue;
+    ++bN;
+    page->hostSelectLink(i, false);
+    int row = -1;
+    for (int k = 0; k < page->rowCount(); ++k)
+      if (page->rowId(k) == id) row = k;
+    if (page->selectedLink() != id || row < 0 || !page->rowVisible(row)) {
+      ++bBad;
+      fail("liaison " + std::to_string(id) + " choisie dans le reseau : rangee " + std::to_string(row) + (row >= 0 && !page->rowVisible(row) ? " cachee" : ""));
+    }
+    if (row >= 18) ++bScrolled;  // rangée hors de la première vue
+  }
+  // (c) source choisie dans le réseau -> rangées de cette source marquées, et elles seules
+  for (int s : {static_cast<int>(ModSource::Lfo1), static_cast<int>(ModSource::Macro2), static_cast<int>(ModSource::Velocity)}) {
+    page->hostFocusNode(s);
+    for (int k = 0; k < page->rowCount(); ++k) {
+      ++cN;
+      ModSource src = ModSource::None;
+      for (const auto& r : o.p->currentMod().routes)
+        if (r.id == page->rowId(k)) src = r.source;
+      if (page->rowMarked(k) != (static_cast<int>(src) == s)) {
+        ++cBad;
+        fail("source " + std::to_string(s) + " : rangee " + std::to_string(k) + " marquee a tort ou oubliee");
+      }
+    }
+  }
+  page->hostClearSelection();
+  // (d) changements faits par le processeur : ajout, réglage, retrait, Undo
+  fill(10);
+  const auto matches = [&]() {
+    const auto m = o.p->currentMod();
+    if (page->rowCount() != static_cast<int>(m.routes.size())) return false;
+    for (size_t k = 0; k < m.routes.size(); ++k)
+      if (page->rowId(static_cast<int>(k)) != m.routes[k].id || linksWith(m.routes[k].id) != 1) return false;
+    return true;
+  };
+  page->selectLink(page->rowId(3));
+  const auto keep = page->selectedLink();
+  ModRoute add;
+  add.source = ModSource::Lfo4;
+  add.dest = dests[40];
+  add.depth = 0.3f;
+  const auto tx = o.p->modAdd(add);
+  refresh();
+  if (!tx.ok || !matches() || page->selectedLink() != keep) ++dBad, fail("ajout fait ailleurs");
+  auto r3 = *routeTo(o.p->currentMod(), o.p->currentMod().routes[3].dest);
+  for (const auto& r : o.p->currentMod().routes)
+    if (r.id == keep) r3 = r;
+  r3.depth = -0.45f;
+  o.p->modUpdate(r3);
+  refresh();
+  bool depthShown = false;
+  for (int k = 0; k < page->rowCount(); ++k)
+    if (page->rowId(k) == keep) depthShown = page->cell(k, 2) == juce::String::fromUTF8("\xe2\x88\x92" "45 %");
+  if (!matches() || page->selectedLink() != keep || !depthShown) ++dBad, fail("reglage fait ailleurs");
+  o.p->modRemove(keep);
+  refresh();
+  if (!matches() || page->selectedLink() != 0) ++dBad, fail("retrait fait ailleurs : choix garde");
+  o.p->undo();
+  refresh();
+  if (!matches() || linksWith(keep) != 1) ++dBad, fail("Undo : liaison non revenue");
+  const bool ok = aN == 20 && aBad == 0 && bN > 0 && bBad == 0 && bScrolled > 0 && cN > 0 && cBad == 0 && dBad == 0;
+  TK_CHECK(ok);
+  tk::result("MX-SYNC-01", ok,
+             "(a) rangee choisie, sa liaison seule au focus : %d rangees, ecarts %d ; (b) liaison choisie dans le reseau, sa rangee choisie et visible : %d "
+             "liaisons (dont %d hors de la premiere vue), ecarts %d ; (c) source choisie, rangees marquees : %d controles, ecarts %d ; (d) ajout, reglage, "
+             "retrait et Undo faits ailleurs, rangees et reseau a jour, choix garde ou efface : ecarts %d%s%s",
+             aN, aBad, bN, bScrolled, bBad, cN, cBad, dBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}

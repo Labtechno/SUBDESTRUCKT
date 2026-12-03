@@ -600,3 +600,20 @@ INV-01 0 manquant ; laboratoire et toutes les cibles construits ; `source/` et `
   (64 liaisons, défilement) ; (c) source choisie dans le réseau : rangées marquées = celles de cette source ; (d) ajout,
   réglage, retrait et Undo faits par le processeur : après le rafraîchissement, rangées et liaisons de la scène
   (identifiants) = matrice, choix gardé ou effacé selon le cas.
+
+### Réalisation et mesure (2026-12-03, de 18 h 29 à 18 h 33)
+
+- `ui/MatrixPage` : une rangée choisie est amenée dans la vue du tableau (défilement) ; une source choisie dans le
+  réseau marque ses rangées (fond et filet plus légers que la rangée choisie) ; le reste existait depuis O-2a (rangée →
+  liaison au focus, liaison → rangée, relecture de la matrice à chaque changement).
+
+| Critère | Résultat (Linux, première mesure, 18 h 31) |
+|---|---|
+| **MX-SYNC-01** | **PASS** : (a) 20 rangées choisies, chacune avec sa seule liaison au focus ; (b) 38 liaisons choisies dans le réseau (64 liaisons), chacune avec sa rangée choisie et visible, dont 25 hors de la première vue ; (c) trois sources choisies, 192 contrôles de marque, aucun écart ; (d) ajout, réglage, retrait et Undo faits par le processeur : rangées et réseau à jour, choix gardé puis effacé au retrait |
+
+Suite du wrapper : **288 critères, AUT-02 seul échec connu, barrière PASS** ; contrôle clang 0 erreur, 0 avertissement ;
+INV-01 0 manquant ; laboratoire et toutes les cibles construits ; `source/` et `plugin/` inchangés.
+
+CI du commit `2b7fd4a0` (O-2a) : preuves R2-B2 réussies (compilation et suite du wrapper sur Mac) ; job principal et
+Component Lab **non exécutés**, aucune machine macOS attribuée (« The job was not acquired by Runner of type hosted
+even after multiple attempts », comme le commit de documents `0f369213`) ; le run suivant les couvre.

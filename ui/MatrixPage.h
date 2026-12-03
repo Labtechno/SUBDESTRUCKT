@@ -42,6 +42,8 @@ class MatrixPage : public juce::Component, public NeuralHost {
   juce::Rectangle<int> networkBounds() const;        // vue du réseau, coordonnées de la page
   std::uint32_t selectedLink() const;
   void selectLink(std::uint32_t id);                 // choix d'une rangée (même effet qu'un clic sur elle)
+  bool rowMarked(int row) const;                     // O-2c : rangée de la source choisie dans le réseau
+  bool rowVisible(int row) const;                    // O-2c : rangée entière dans la vue du tableau (défilement)
   NeuralView& network();
 
   // ---- réglages (O-2b, MX-EDIT-01). Colonnes des menus : 1 source, 3 destination (« ▾ »), 5 courbe, 6 via, 7 « … » ;

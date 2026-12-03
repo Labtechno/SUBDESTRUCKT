@@ -363,6 +363,11 @@ struct MatrixPage::Impl {
         g.fillRect(rr);
         g.setColour(tok::mod);
         g.fillRect(rr.withWidth(3));
+      } else if (focusKey > 0 && static_cast<int>(r.source) == focusKey) {  // O-2c : source choisie dans le réseau
+        g.setColour(tok::mod.withAlpha(0.07f));
+        g.fillRect(rr);
+        g.setColour(tok::mod.withAlpha(0.6f));
+        g.fillRect(rr.withWidth(2));
       }
       const auto c = columns(rr);
       const auto col = modSourceColour(r.source);
@@ -540,8 +545,25 @@ void MatrixPage::selectLink(std::uint32_t id) {
   o.selected = id;
   o.focusKey = -1;
   o.focusDomain = -1;
+  if (const int row = o.rowOf(id); row >= 0) {  // O-2c : la rangée choisie est amenée dans la vue
+    o.focusRow = row;
+    const int y0 = row * kRowH, y1 = y0 + kRowH, top = o.viewport.getViewPositionY(), h = o.viewport.getMaximumVisibleHeight();
+    if (y0 < top) o.viewport.setViewPosition(0, y0);
+    else if (y1 > top + h) o.viewport.setViewPosition(0, y1 - h);
+  }
   o.table.repaint();
   o.rebuildScene();
+}
+
+bool MatrixPage::rowMarked(int row) const {
+  if (row < 0 || row >= rowCount()) return false;
+  return d_->focusKey > 0 && static_cast<int>(d_->rows[static_cast<size_t>(row)].r.source) == d_->focusKey;
+}
+
+bool MatrixPage::rowVisible(int row) const {
+  if (row < 0 || row >= rowCount()) return false;
+  const int y0 = row * kRowH, top = d_->viewport.getViewPositionY();
+  return y0 >= top && y0 + kRowH <= top + d_->viewport.getMaximumVisibleHeight();
 }
 
 NeuralView& MatrixPage::network() { return d_->neural; }
@@ -712,7 +734,7 @@ void MatrixPage::hostFocusNode(int key) {
     o.focusDomain = -1;
   }
   o.selected = 0;
-  o.table.repaint();
+  o.table.repaint();  // O-2c : rangées de la source marquées
   o.rebuildScene();
 }
 
