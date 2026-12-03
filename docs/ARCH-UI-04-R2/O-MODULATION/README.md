@@ -233,6 +233,18 @@ RealtimeSanitizer 0 violation ; pluginval PASS. GC-01 (run 125), lu : GS-01 en �
 (rapport 1,77, réserve connue, dans la plage des runs 115 à 124) ; page ENGINES 1,48 et 1,12 (non concluant, dans le
 seuil) ; GS-05 1,30 ; GS-06 non concluant. Le plugin mesuré n'a pas encore les anneaux (interrupteur éteint).
 
+Recette macOS d'O-1d à O-1f (CI du commit `28826f79`, lue le 2026-12-03 à 16 h 19) : barrière **PASS** (282 critères,
+AUT-02 seul échec connu) ; MO-MENU-01, MO-LIM-01 et MO-COST-01 (a, b) PASS, MO-RING-01, MO-RING-02 et MO-DND-01
+toujours PASS ; RealtimeSanitizer 0 violation (contrôle négatif détecté) ; pluginval PASS (rigueur 10). Le Component Lab
+n'a pas tourné : aucune machine macOS attribuée en 15 minutes (« The job was not acquired by Runner of type hosted even
+after multiple attempts », capacité de GitHub), aucun test exécuté ; le run suivant le couvre. GC-01 (run 126, deux
+alternances), lu : GS-01 en échec sur la seule série **ENG-8 à 150 %** (DIAGNOSTICS, rendu de l'éditeur entier ;
+rapport 1,70, dépassement reproductible ; 13,5 à 13,7 ms contre 7,7 à 8,4 ms pour la référence), au-dessus de sa plage
+de vigilance (×1,2 à ×1,6, revue des réserves du 2026-11-30 ; 1,75 non concluant au run 125) ; ENG-2 à 100 % 1,59 et
+page ENGINES 1,44 à 1,51 non concluants ; GS-05 1,30 ; GS-06 PASS. Aucun fichier du lot ne touche le panneau
+DIAGNOSTICS (texte du HUD) ; la surcouche du dépôt n'est créée qu'au premier glisser. Constat consigné sans
+conclusion : à relire dans la campagne à cinq alternances de la mise en service.
+
 ## Nouveaux textes, à valider par le propriétaire avant la mise en service
 
 [O-NOUVEAUX-TEXTES.csv](O-NOUVEAUX-TEXTES.csv) : « drag » des poignées, infobulle des poignées, « not modulatable »,
