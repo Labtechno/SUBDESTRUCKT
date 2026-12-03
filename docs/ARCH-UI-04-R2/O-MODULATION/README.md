@@ -758,3 +758,15 @@ Limite du banc : l'écoute globale de la souris par le Desktop JUCE n'est pas d�
 À l'essai du propriétaire : Alt + glisser sur Amp Attack (trois liaisons) en visant chaque anneau ; déposer LFO1 une deuxième fois (« already linked », rien d'ajouté) ; clic sur un bouton (pas de carré), puis Tab (carré) ; couleur magenta.
 
 Campagne GC-01 : la reprise prévue pour 07bb89c (lancement manuel) est remplacée par ce commit, qui touche `ui/` (le flux R2-B2 part donc sur le push) et porte le marqueur `[gc01-campagne]` : cinq alternances sur le code d'O-1k, comparées à la référence 0517426a. La question de SD-0 (ENGINES à 75 %) y est lue sur le code courant, qui change le dessin des boutons.
+
+## Essais restants faits par Claude à la demande du propriétaire (2026-12-03, de 21 h 37 à 21 h 44)
+
+Sur la version installée (49b12a2bda10, pas encore O-1k), dans le morceau ouvert du propriétaire, fenêtre du plugin réduite par lui (environ 920 × 590).
+
+| Essai | Constat |
+|---|---|
+| Petite fenêtre | SOUND DESIGN › PROCESS et MODULATION : barre de défilement verticale ; tout est atteint en faisant défiler, avec et sans Inspector ouvert, jusqu'à OUTPUT SAFETY et CAPTURE ; rien de coupé. Il faut beaucoup de crans de molette. La molette au-dessus d'un bouton règle ce bouton : Claude a vérifié qu'aucune valeur n'a changé pendant ses défilements. |
+| Phase d'un LFO sur une note | Piste SUBDESTRUCKT 1 sélectionnée, clavier à l'écran de Reason en mode Souris : la note arrive (crête −2,9 dBFS). RETRIG FREE : le trait avance en continu. RETRIG NOTE : le trait repart au début à chaque note puis avance. RETRIG remis sur FREE. |
+| Automation | Enregistrement (bouton rouge de Reason) d'un geste sur LFO1 RATE : Reason inscrit « Enregistrement de la piste ». À la lecture le bouton du plugin bouge seul (1,00 → 5,16 Hz). Mais la courbe rejouée ne suit pas le geste : elle reste vers 5,2 Hz au lieu de redescendre ; un deuxième geste plus lent (montée puis descente jusqu'à 0,37 Hz) n'a pas été vu à la lecture. Les gestes de Claude sont des déplacements synthétiques très rapides et la piste d'automation n'a pas pu être regardée (séquenceur trop petit) : **non conclu**, à refaire à la main par le propriétaire en regardant la piste. Les deux enregistrements et un changement de paramètre fait entre eux ont été annulés dans Reason (Édition › Annuler, libellés vérifiés) ; LFO1 RATE remis à 1,00 Hz. |
+| Ancien preset | **Non fait** : charger un preset aurait remplacé le patch en cours du propriétaire, non enregistré (9 liaisons). |
+| Gel S2, son qui suit l'automation, même son de l'ancien preset | Écoute : au propriétaire. |
