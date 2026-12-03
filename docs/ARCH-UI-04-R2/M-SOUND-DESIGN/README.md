@@ -258,3 +258,20 @@ enregistré. Chaque banc garde sa mesure d'origine tant que l'ancienne vue est e
 | Écarts aux maquettes | — | Intitulés en anglais ; ordre Z sous les opérateurs ; pages en pile sous 1440 px |
 
 Ensuite : basculement (une ligne), retrait des critères listés, recette macOS (GC-01) et essai en main dans Reason.
+
+### Essai en main dans Reason (après la mise en service)
+
+À faire par le propriétaire sur la compilation qui suit le basculement, fenêtre de SUBDESTRUCKT d'abord grande, puis
+petite (moins de 1440 px de large) :
+
+1. **Les quatre pages** : ENGINES, CROSS, PROCESS, MODULATION ; tout est visible sans onglet caché ; en petite fenêtre,
+   les cadres s'empilent et la page défile seulement de haut en bas.
+2. **PROCESS** : un clic sur FLT, DST1 ou DST2 du SIGNAL FLOW ouvre la liste du type ; choisir un type change le module
+   et ses réglages ; OUTPUT SAFETY est juste après GLOBAL CHAIN ; en petite fenêtre, changer un type ne fait pas sauter
+   la page.
+3. **MODULATION** : tirer un point d'une enveloppe (le réglage suit), tirer un segment vers le haut ou le bas (LIN /
+   EXP), molette pour zoomer, double-clic pour revenir au cadrage automatique ; dessiner une forme de LFO (elle passe
+   en Custom).
+4. **Gestes** : glisser, Maj + glisser, double-clic (valeur par défaut), clic droit (menu) sur quelques boutons ; Undo
+   et Redo de Reason ; l'automation d'un réglage depuis Reason ne fait pas bouger la page.
+5. **Son** : un preset enregistré avant le changement sonne pareil.
