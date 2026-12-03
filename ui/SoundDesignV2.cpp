@@ -148,15 +148,15 @@ class SoundDesignView2 : public SpaceView {
         fmPlate_("FM / PM", tok::fm),
         crossLeft_(juce::String::fromUTF8("CROSS  //  direct"), tok::cross),
         crossGrid_(juce::String::fromUTF8("FM \xe2\x86\x92 WT  //  which source modulates what"), tok::cross),
-        envPlate_("ENVELOPES", tok::mod),
+        envPlate_(nomenclatureText("sound.mod.env", nomen::kTitle, "ENVELOPES"), tok::mod),
         lfoPlate_("LFO", tok::mod),
-        rndPlate_(juce::String::fromUTF8("RANDOM \xc2\xb7 CHAOS \xc2\xb7 FOLLOW"), tok::mod),
+        rndPlate_(nomenclatureText("sound.mod.rnd", nomen::kTitle, juce::String::fromUTF8("RANDOM \xc2\xb7 CHAOS \xc2\xb7 FOLLOW")), tok::mod),
         net_(c.proc),
         zDisp_(c),
         crossReset_(nomenclatureText("sound.cross.reset", nomen::kOut, "Cross Reset"), tok::cross),
         excite_(nomenclatureText("sound.chain.excite", nomen::kOut, "Excitation"), tok::text),
         capture_(nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels"), tok::warn) {
-    nav_.setTabs({"ENGINES", "CROSS", "PROCESS", "MODULATION"});
+    nav_.setTabs({tabName(0), tabName(1), tabName(2), tabName(3)});  // titres validés de la nomenclature (CROSS : nouveau texte)
     nav_.setTitle("SOUND DESIGN pages");  // nom accessible (WS-S09, comme le sélecteur de colonnes de l'ancienne vue)
     nav_.onChange = [this](int k) {  // par l'éditeur : remise en page (en pile, la hauteur dépend de la page)
       if (ctx_.navigate) ctx_.navigate(1, k);
@@ -174,8 +174,12 @@ class SoundDesignView2 : public SpaceView {
 
   int numTabs() const override { return 4; }
   juce::String tabName(int k) const override {
-    static const char* n[4] = {"ENGINES", "CROSS", "PROCESS", "MODULATION"};
-    return n[juce::jlimit(0, 3, k)];
+    switch (juce::jlimit(0, 3, k)) {
+      case 0: return nomenclatureText("sound.tab.engines", nomen::kTitle, "ENGINES");
+      case 1: return "CROSS";  // page nouvelle (R2-M), texte à valider (M-NOUVEAUX-TEXTES.csv)
+      case 2: return nomenclatureText("sound.tab.process", nomen::kTitle, "PROCESS");
+      default: return nomenclatureText("sound.tab.mod", nomen::kTitle, "MODULATION");
+    }
   }
   void showTab(int k) override {
     if (juce::jlimit(0, 3, k) != tab_) cancelGestures();  // ENV-11 : page masquée = geste refermé
@@ -470,7 +474,9 @@ class SoundDesignView2 : public SpaceView {
     crossLeft_.addAndMakeVisible(crossReset_);
     const auto sec = [this](const char* t, std::initializer_list<Item> items) {
       Section s;
-      s.label = &own<SectionLabel>(crossLeft_, juce::String::fromUTF8(t));
+      // CROSS AUDIO : titre validé de la nomenclature ; les autres intitulés sont nouveaux (M-NOUVEAUX-TEXTES.csv)
+      const auto text = std::string(t) == "CROSS AUDIO" ? nomenclatureText("sound.cross.section.audio", nomen::kTitle, "CROSS AUDIO") : juce::String::fromUTF8(t);
+      s.label = &own<SectionLabel>(crossLeft_, text);
       fill(crossLeft_, s.items, tok::cross, items);
       crossSecs_.push_back(std::move(s));
     };
@@ -575,9 +581,10 @@ class SoundDesignView2 : public SpaceView {
     pg.addAndMakeVisible(capture_);
     // OUTPUT SAFETY : après GLOBAL CHAIN, dans la colonne de droite (écart déclaré, voir l'en-tête du fichier)
     safetyBox_ = &own<ModuleBox>(pg);
-    safetyTag_ = &own<RowTag>(pg, "OUTPUT SAFETY", tok::text, false);
+    safetyTag_ = &own<RowTag>(pg, nomenclatureText("sound.chain.output", nomen::kTitle, "OUTPUT SAFETY"), tok::text, false);
     fill(pg, safety_, tok::text, {{ParamId::OutLimiter, "LIMITER"}, {ParamId::OutCeiling, "CEILING"}});
-    static const char* titles[3] = {"WT CHAIN", "FM CHAIN", "GLOBAL CHAIN"};
+    const juce::String titles[3] = {nomenclatureText("sound.chain.wt", nomen::kTitle, "WT CHAIN"), nomenclatureText("sound.chain.fm", nomen::kTitle, "FM CHAIN"),
+                                    nomenclatureText("sound.chain.gl", nomen::kTitle, "GLOBAL CHAIN")};
     static const char* notes[3] = {"before Cross Audio", "before Cross Audio", "after Cross Audio"};
     static const juce::Colour* acc[3] = {&tok::wt, &tok::fm, &tok::text};
     for (int k = 0; k < 3; ++k) {
@@ -595,7 +602,7 @@ class SoundDesignView2 : public SpaceView {
       m.typeId = id;
       m.host = chains_[static_cast<size_t>(ch)].get();
       m.box = &own<ModuleBox>(*m.host);
-      m.tag = &own<RowTag>(*m.host, name, *acc[ch], false);
+      m.tag = &own<RowTag>(*m.host, std::string(name) == "FILTER" ? nomenclatureText("sound.chain.filter", nomen::kTitle, "FILTER") : juce::String(name), *acc[ch], false);
       m.type = std::make_unique<SynapticTrack>(ctx_, id);
       m.host->addAndMakeVisible(*m.type);
       modules_.push_back(std::move(m));

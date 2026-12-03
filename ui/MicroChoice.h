@@ -39,7 +39,9 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
   float shownBase() const override { return link_.base(); }
   const char* labelFamily() const override { return "MICRO CHOICE"; }
   juce::String labelShown() const override { return caption_; }
-  juce::StringArray optionsShown() const override { return options_; }
+  // interrupteur (R2-M) : OFF / ON sont des états, comme sur une NEURAL CELL, pas des options du registre (un Bool n'en a
+  // aucune : choiceCount = 0) ; un choix montre exactement les options du registre (P1-APPLY, nombre d'options)
+  juce::StringArray optionsShown() const override { return paramSpec(id_).type == ParamType::Bool ? juce::StringArray() : options_; }
   int index() const { return juce::jlimit(0, options_.size() - 1, static_cast<int>(link_.base() + 0.5f)); }
   juce::String shownOption() const { return options_[index()]; }  // option peinte (accessibilité, AX-01)
   juce::Rectangle<float> box() const { return juce::Rectangle<float>(1.0f, 24.0f, static_cast<float>(getWidth()) - 2.0f, 26.0f); }

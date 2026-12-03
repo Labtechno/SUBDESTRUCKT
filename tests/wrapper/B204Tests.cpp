@@ -390,7 +390,10 @@ void testB204Application() {
           continue;
         ++outsideTable;
         if (firstOutside.empty()) firstOutside = key.substr(0, key.find('\x1f')) + " (" + l + ")";
-        tk::info("B204-APPLY : libelle peint hors table %s (%s)", key.substr(0, key.find('\x1f')).c_str(), l.c_str());
+        // famille (commande) ou rang d'option : de quoi dresser la liste des occurrences à valider (R2-M, M-6)
+        const std::string second = key.substr(key.find('\x1f') + 1);
+        tk::info("B204-APPLY : libelle peint hors table %s %s (%s)", key.substr(0, key.find('\x1f')).c_str(),
+                 (pool == &shown ? "[" + second + "]" : "#" + second).c_str(), l.c_str());
       }
   // arrêts ciblés restants (B2-04-HOLDS.csv) : aucun depuis DB2-13 = A
   int held = 0;

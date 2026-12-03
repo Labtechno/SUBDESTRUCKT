@@ -32,7 +32,7 @@ toutes;sérigraphies des commandes (maquettes);X · Y · Z · LVL · COARSE · F
 PROCESS;sérigraphies des filtres;POS · STEREO · MODE · CUTOFF · RES · KEY · DRIVE · BIAS · CHAR · FB · DAMP · DETUNE · SPREAD · MODAL · MODES · DECAY · BRIGHT · INHARM · FREEZE · EXC · EXC LVL · MIX · OUT · ARM;
 PROCESS;sérigraphies des destructions;MIX · OUT · ARM · DRIVE · FOLD · BIAS · SYM · STAGES · TONE · BITS · RATE · JITTER · MODE · HOLD · THRESH · RATIO · ATTACK · RELEASE · KNEE · GATE · TRANS. · MAKEUP · FREQ · SHIFT · CARRIER · PHASE · STEREO · FB · DELAY · DAMP · RES · SELF OSC · SIZE · SPEED · REPEAT · POS · XFADE · FREEZE · SENS · CURVE · DEPTH · DETECT · FFT · DECAY · BLUR · TILT · DRIFT · FB MODE;
 MODULATION;repères des écrans;zoom ↔ · double-click: fit · SYNC · LOOP · drag = Custom · random (illustration) · CUSTOM;
-MODULATION;graduations synchronisées;1/16 · 1/8 · 1/4 · 1/2 · 3/4 · 1 bar · 2 bars;valeurs de note (1/4 = une noire)
+MODULATION;graduations synchronisées;1/64 · 1/32 · 3/64 · 1/16 · 1/8 · 1/4 · 1/2 · 3/4 · 1 bar · 2 bars;valeurs de note (1/4 = une noire) ; 1/64 à 3/64 depuis M-6 (fenêtre minimale d'une double croche)
 ENGINES;sérigraphies des opérateurs;LVL · RATIO · TUNING · COARSE · FINE · FIXED · OFFSET · WAVE · CHAR · WT X · WT Y · PAN · MOD · COUPL. · PH MODE · SYNC · MUTE · ENABLE;
 ENGINES;sérigraphies de la matrice;1→1 · 1→2 … 4→4;source → destination
 CROSS;sérigraphies directes;CROSS LVL · WT→FM · FM→WT · DIR;
@@ -40,3 +40,6 @@ CROSS;sérigraphies du tableau;OP1→WT · OP1→FREQ · OP1→X … BUS→CHAR;
 PROCESS;sérigraphies OUTPUT SAFETY;LIMITER · CEILING;
 MODULATION;sérigraphies des enveloppes;DLY · ATK · HOLD · DEC · SUS · REL · VEL · CURVE · TRIG · LOOP · SYNC;
 MODULATION;sérigraphies des LFO;SHAPE · RATE · SYNC · PHASE · DIV · RETRIG;
+ENGINES;option des courbes ZA et ZB (sélecteur compact);LOG;au lieu de LOGARITHMIC, coupé dans la cellule (UI04-CLIP, ajouté en M-6)
+PROCESS;format de valeur de TILT (S2);−6.0 dB/oct · +6.0 dB/oct;une décimale et vrai signe moins, au lieu de -6.00 dB/oct qui dépasse la fenêtre de valeur (UI04-CLIP, ajouté en M-6)
+toutes;nom accessible de la rangée des pages;SOUND DESIGN pages;non affiché (lecteurs d'écran), ajouté en M-6

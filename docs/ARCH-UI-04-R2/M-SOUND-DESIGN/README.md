@@ -231,6 +231,19 @@ enregistré. Chaque banc garde sa mesure d'origine tant que l'ancienne vue est e
     [M-RETIRED-CRITERIA.csv](M-RETIRED-CRITERIA.csv) ;
   - 6 critères qui attendent une décision du propriétaire, listés ci-dessous.
 
+### Nomenclature préparée pour le basculement (après midi)
+
+- La nouvelle vue demande ses titres validés à la nomenclature (onglets ENGINES, PROCESS, MODULATION ; WT CHAIN,
+  FM CHAIN, GLOBAL CHAIN ; FILTER ; OUTPUT SAFETY ; ENVELOPES ; RANDOM · CHAOS · FOLLOW ; CROSS AUDIO), comme
+  l'ancienne : ils comptent désormais comme appliqués.
+- Un interrupteur montré en sélecteur compact n'annonce plus d'options (OFF / ON sont des états, comme sur une NEURAL
+  CELL) : P1-APPLY ne relève plus de nombre d'options modifié.
+- Listes en projet, à valider avec les nouveaux textes, puis appliquées au basculement comme pour R2-K :
+  [M-LABEL-ADDITIONS.csv](M-LABEL-ADDITIONS.csv) (630 occurrences de la nouvelle vue : 467 NEXUS Micro, 163 sélecteurs
+  compacts, dont 89 de priorité P1) et [M-RETIRED-OCCURRENCES.csv](M-RETIRED-OCCURRENCES.csv) (670 occurrences de
+  l'ancienne vue : 488 NEXUS S, 131 SYNAPTIC, 41 NEURAL, 10 titres de sous-onglets). Les dénominateurs de COV-R1 seront
+  republiés à la même occasion.
+
 ### Décisions du propriétaire à prendre avant la mise en service
 
 | Sujet | Critère | Question |
