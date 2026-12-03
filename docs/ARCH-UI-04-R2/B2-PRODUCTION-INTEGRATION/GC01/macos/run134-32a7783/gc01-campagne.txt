@@ -1,0 +1,29 @@
+GC-01 campagne ciblee (CE-B2-10) : run134-32a7783 ; 5 execution(s) reference, 5 execution(s) courant ; VM : comparatif, NON certifiant
+ordre : ref-0517426-1, ref-0517426-2, ref-0517426-3, ref-0517426-4, ref-0517426-5 / cur-32a7783-1, cur-32a7783-2, cur-32a7783-3, cur-32a7783-4, cur-32a7783-5 ; bruit A/A : run5-0d576ed
+
+GS-01 : ECHEC (42 series ; depassement reproductible 1, non concluant 30, dans le seuil 11)
+  ENG-2@100                                median ratio 2.07  garanti 1.56  extreme 2.82  dispersion 0.46  A/A 0.01  DEPASSEMENT REPRODUCTIBLE ref [7.67 6.44 6.96 6.19 6.86] cur [17.46 11.97 13.83 14.23 14.52]
+  ENG-8@100                                median ratio 1.76  garanti 1.44  extreme 2.71  dispersion 0.63  A/A 0.02  NON CONCLUANT             ref [6.50 6.60 6.43 7.22 6.25] cur [16.93 11.70 11.24 10.37 11.41]
+  SD-0@75                                  median ratio 1.67  garanti 1.21  extreme 2.26  dispersion 0.38  A/A 0.09  NON CONCLUANT             ref [27.62 26.18 26.78 36.08 27.45] cur [59.29 43.81 44.40 45.92 54.60]
+  ENG-2@75                                 median ratio 1.58  garanti 0.75  extreme 2.92  dispersion 1.04  A/A 0.06  NON CONCLUANT             ref [6.90 7.88 6.64 13.58 7.38] cur [19.40 11.51 10.17 11.62 13.68]
+  ENG-8@150                                median ratio 1.51  garanti 1.03  extreme 2.56  dispersion 0.66  A/A 0.02  NON CONCLUANT             ref [10.29 8.32 7.56 7.81 6.90] cur [17.63 10.61 15.04 11.76 11.80]
+  ENG-2@150                                median ratio 1.44  garanti 1.25  extreme 2.54  dispersion 0.63  A/A 0.11  NON CONCLUANT             ref [7.11 8.91 7.86 8.66 8.09] cur [18.07 11.70 11.66 11.44 11.09]
+  ENG-8@75                                 median ratio 1.41  garanti 1.07  extreme 2.94  dispersion 1.10  A/A 0.02  NON CONCLUANT             ref [8.18 7.69 6.91 9.01 8.14] cur [20.33 10.24 9.66 12.18 11.48]
+  SD-0@100                                 median ratio 1.37  garanti 0.98  extreme 1.77  dispersion 0.40  A/A 0.09  NON CONCLUANT             ref [34.18 30.56 26.40 29.36 31.70] cur [46.82 33.36 41.39 41.77 41.93]
+  ENG-7@75                                 median ratio 1.31  garanti 0.84  extreme 2.54  dispersion 1.35  A/A 0.27  NON CONCLUANT             ref [7.79 6.38 6.06 6.16 7.07] cur [15.41 7.13 6.57 8.35 8.64]
+  PERF-0@100                               median ratio 1.30  garanti 1.04  extreme 1.73  dispersion 0.35  A/A 0.05  NON CONCLUANT             ref [36.06 32.72 29.38 31.57 34.46] cur [50.74 37.53 42.57 42.21 47.01]
+  PERF-0@75                                median ratio 1.26  garanti 1.07  extreme 1.87  dispersion 0.38  A/A 0.21  NON CONCLUANT             ref [41.00 33.64 39.56 42.83 40.19] cur [62.89 45.63 50.62 48.46 57.93]
+  ENG-4@100                                median ratio 1.23  garanti 0.82  extreme 1.78  dispersion 0.71  A/A 0.00  NON CONCLUANT             ref [11.79 9.27 10.02 9.44 9.73] cur [16.49 10.40 12.06 9.66 11.94]
+
+GS-06 : NON CONCLUANT (5 series ; depassement reproductible 0, non concluant 3, dans le seuil 2)
+  NEXUS-glisser-traitement+rendu           p95    ratio 1.55  garanti 0.56  extreme 1.91  dispersion 1.09  A/A 0.02  NON CONCLUANT             ref [1.26 1.23 1.63 2.00 1.29] cur [2.35 1.17 2.00 1.13 2.00]
+  1080x700                                 p95    ratio 1.44  garanti 1.10  extreme 1.97  dispersion 0.51  A/A 0.14  NON CONCLUANT             ref [23.28 27.58 24.85 24.38 24.87] cur [44.12 30.35 35.84 32.80 45.85]
+  1440x900                                 p95    ratio 1.19  garanti 0.60  extreme 1.91  dispersion 1.06  A/A 0.38  NON CONCLUANT             ref [73.76 46.98 45.32 35.87 38.10] cur [68.50 43.98 48.10 58.27 54.07]
+  1920x1200                                p95    ratio 1.10  garanti 0.62  extreme 1.49  dispersion 0.78  A/A 0.32  DANS LE SEUIL             ref [122.91 77.09 78.92 68.97 73.62] cur [102.89 75.67 85.62 84.59 76.75]
+  2560x1440                                p95    ratio 1.06  garanti 0.68  extreme 1.18  dispersion 0.44  A/A 0.27  DANS LE SEUIL             ref [170.50 126.62 135.94 121.98 118.75] cur [133.65 117.37 138.43 140.18 116.77]
+
+GS-02 (info) : INFORMATION (1 series ; depassement reproductible 0, non concluant 0, dans le seuil 1)
+  PERF-dynamique-total                     p95    ratio 0.90  garanti 0.55  extreme 1.06  dispersion 0.51  A/A 0.26  DANS LE SEUIL             ref [29.85 19.73 24.42 21.37 21.39] cur [19.51 17.81 20.98 16.29 19.25]
+
+GS-05 (info) : INFORMATION (1 series ; depassement reproductible 1, non concluant 0, dans le seuil 0)
+  surcout-editeur                          median ratio 1.31  garanti 1.27  extreme 1.47  dispersion 0.10  A/A 0.02  DEPASSEMENT REPRODUCTIBLE ref [93.08 92.23 89.09 90.56 93.52] cur [121.05 120.53 118.70 123.92 130.56]

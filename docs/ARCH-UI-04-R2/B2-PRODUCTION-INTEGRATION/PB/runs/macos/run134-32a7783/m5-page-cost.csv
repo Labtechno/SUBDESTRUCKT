@@ -1,0 +1,5 @@
+page;taille;repetitions;mediane_ms;p95_ms;repeints_au_repos_sur_60
+ENGINES;1424x780;30;24.375;54.754;0
+CROSS;1424x780;30;12.719;16.733;0
+PROCESS;1424x780;30;6.334;8.471;0
+MODULATION;1424x780;30;18.180;24.924;0
