@@ -694,3 +694,11 @@ questions de mise en service au propriétaire, après son essai d'O-1.
 | 10 Gel S2 à une autre fréquence | non fait | Écoute : au propriétaire. |
 
 État laissé dans le morceau ouvert du propriétaire : filtre WT sur OFF, LFO2 dessiné, aucun lien. Rien n'a été enregistré.
+
+## Campagne GC-01 à cinq alternances de 07bb89c : n'a pas tourné (lecture du 2026-12-03, 20 h 43)
+
+La campagne attendue sur 07bb89c n'a pas eu lieu. Le flux « R2-B2 preuves macOS » ne part sur un push que si celui-ci touche `tests/wrapper/`, `tests/perf/`, `tests/support/`, `ui/` ou son propre fichier ; 07bb89c ne touchait que ce README. Le marqueur `[gc01-campagne]` était donc sans effet. Erreur de Claude, déclarée ici. La question de SD-0 (ENGINES à 75 %, 1.99 au run 133) reste ouverte : aucune nouvelle mesure.
+
+Reprise : un commit porteur du marqueur, puis un lancement manuel du flux sur ce commit (`workflow_dispatch`, le flux lit le message du commit de tête), poussé et lancé seulement CI au repos.
+
+Même commit 07bb89c, flux ARCH-G4 : `build-test-package`, `manual-playwright` et `local-build-script` réussis ; le travail `RealtimeSanitizer (Engine::process)` est annulé au bout de 15 minutes exactement (18 h 45 → 19 h 00 UTC), comme à 17 h 35 ; même motif que les annulations de capacité déjà relevées (machines macOS non attribuées), sans lien avec ce commit qui ne touche que la documentation. Le run suivant (d469940) le rejoue.
