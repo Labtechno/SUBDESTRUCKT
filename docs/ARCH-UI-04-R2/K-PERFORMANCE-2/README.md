@@ -821,3 +821,16 @@ reproductible nouveau par rapport au run 102 ; **RK-G05** essai en main du propr
 
 Clauses d'anciens critères remplacées par les décisions du propriétaire (CORE-01 à CORE-10, PT-01, LAY-GEOM, RJ-LAY-*,
 occurrences de nomenclature, etc.) : listées dans le compte rendu du lot à mesure de l'adaptation des tests.
+
+### Essai en main dans Reason (RK-G05), retours du propriétaire
+
+- 2026-12-02, 19 h 20 : (1) capuchon rouge des boutons sans effet : « ça passe bien, c'était une bonne idée, c'est
+  propre », **avec une demande : quand le bouton est OFF, le petit afficheur en dessous doit afficher « OFF »** ;
+  (2) sélecteurs compacts : validés (« propre et fonctionnel », finitions plus tard) ; (3) écrans à faire glisser :
+  « ça fonctionne », mais **à rediscuter** (améliorations ou changements à prévoir, le propriétaire n'est pas totalement
+  satisfait ; il reviendra plus tard après d'autres tests).
+- 2026-12-03, 6 h 47 : (4) petite fenêtre, défilement et (5) temps d'ouverture de l'interface : **« aucun problème,
+  c'est rapide et fluide »**. La réserve d'information GS-05 (surcoût d'ouverture 1,47) est donc sans gêne ressentie.
+
+Reste pour clore R2-K : l'affichage « OFF » sous un bouton sans effet ; la discussion sur les quatre écrans est
+reportée à la demande du propriétaire.
