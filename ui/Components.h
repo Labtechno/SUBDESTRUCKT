@@ -300,6 +300,14 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   std::vector<std::uint32_t> routeIds_;      // R2-O : identifiant de chaque liaison (anneau tiré, menu)
   int heldRing_ = -1;                        // R2-O (O-1b) : anneau tiré (-1 : aucun)
   float heldDepth_ = 0.0f;                   // R2-O (O-1b) : profondeur signée en aperçu pendant le glisser
+  std::vector<float> routeRaw_, routeMul_;   // R2-O : profondeur de la liaison et facteur d'affichage (atteinte = facteur x profondeur)
+  float heldRaw_ = 0.0f, heldStartRaw_ = 0.0f;  // R2-O (O-1b) : profondeur de la liaison tirée (aperçu) et au départ
+  juce::Point<float> heldStart_;
+ public:
+  // R2-O (O-1b) : anneau sous un point (coordonnées locales), -1 si aucun ; même géométrie que le peintre
+  int ringAt(juce::Point<float> p) const;
+  int heldRing() const { return heldRing_; }
+ private:
   std::uint64_t routeRevision_ = ~std::uint64_t(0);
 };
 

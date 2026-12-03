@@ -362,6 +362,12 @@ critères, AUT-02 seul) ; **RM-LFO-01 PASS** ; TEL-INV PASS ; R2-02R PASS ; Real
 référence du verrou de `source/` : `27974a80`** (commit de M-7 ; `git diff 27974a80 -- source/` vide depuis). Reste :
 essai en main dans Reason.
 
+GC-01 du même commit (preuves, run 123, 2 alternances, VM bruitée : 21 séries non concluantes sur 42), lu : aucune
+série en dépassement reproductible ; GS-05 1,31 (dans sa plage) ; ENG-2 (2,09 à 75 %, dispersion 1,10) et GS-06 (1,43 au
+pire) non concluants ; **page ENGINES (SD-0) de nouveau au-dessus de 1** (1,44 à 1,68, non concluant) : le point à
+surveiller se confirme d'un run à l'autre. Le propriétaire est prévenu ; une mesure ciblée du coût de dessin
+d'ENGINES est à proposer après son essai.
+
 ### Essai en main dans Reason (après la mise en service)
 
 À faire par le propriétaire sur la compilation qui suit le basculement, fenêtre de SUBDESTRUCKT d'abord grande, puis

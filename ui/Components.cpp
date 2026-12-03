@@ -763,6 +763,8 @@ void ContinuousControl::refreshRouteDepths() {
   routeSigned_.clear();
   routeSources_.clear();
   routeIds_.clear();
+  routeRaw_.clear();
+  routeMul_.clear();
   const auto& spec = paramSpec(id_);
   for (const auto& r : ctx_.mod.routes)
     if (r.dest == id_ && r.enabled) {
@@ -771,8 +773,10 @@ void ContinuousControl::refreshRouteDepths() {
       // R2-O : profondeur atteinte selon la règle du moteur (Engine::evaluateModulation) : l'inversion d'une source
       // unipolaire donne 1 - s (même étendue, sens de parcours inversé), celle d'une source bipolaire -s ; en polarité
       // libre, le décalage s'ajoute à la source
-      const float reach = (r.polarity == ModPolarity::Free ? 1.0f + r.offset : 1.0f) * ((r.invert && modSourceBipolar(r.source)) ? -r.depth : r.depth);
-      routeSigned_.push_back(reach);
+      const float mul = (r.polarity == ModPolarity::Free ? 1.0f + r.offset : 1.0f) * ((r.invert && modSourceBipolar(r.source)) ? -1.0f : 1.0f);
+      routeSigned_.push_back(mul * r.depth);
+      routeRaw_.push_back(r.depth);
+      routeMul_.push_back(mul);
       routeSources_.push_back(r.source);
       routeIds_.push_back(r.id);
     }
@@ -838,11 +842,40 @@ void ContinuousControl::closeWheelGesture() {
   link_.end();
 }
 
+int ContinuousControl::ringAt(juce::Point<float> p) const {
+  if (!ctx_.modRings || form_ != Form::Rotary || routeSigned_.empty()) return -1;
+  const auto ka = knobArea();
+  const auto size = nexusSize(density_);
+  int best = -1;
+  float bestD = 1e9f;
+  const float aV = sbd::r2::nexusAngle(link_.toNorm(shown_));
+  for (int k = 0; k < std::min(sbd::r2::kNexusRingsShown, static_cast<int>(routeSigned_.size())); ++k) {
+    const auto rg = sbd::r2::nexusRingGeo(ka, size, k);
+    const float dr = std::abs(p.getDistanceFrom(rg.centre) - rg.radius);
+    if (dr > std::max(2.5f, rg.thickness)) continue;
+    const float aT = sbd::r2::nexusAngle(link_.toNorm(modReach(id_, shown_, routeSigned_[static_cast<size_t>(k)])));
+    const float a = std::atan2(p.x - rg.centre.x, -(p.y - rg.centre.y));
+    const float slack = (rg.dot + 2.0f) / rg.radius;
+    if (a < std::min(aV, aT) - slack || a > std::max(aV, aT) + slack) continue;
+    if (dr < bestD) bestD = dr, best = k;
+  }
+  return best;
+}
+
 void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
   closeWheelGesture();  // PB-01e
   if (ctx_.select) ctx_.select(id_);
   if (e.mods.isPopupMenu()) {
     showMenu();
+    return;
+  }
+  // R2-O (O-1b) : un anneau pris à la souris règle la profondeur de sa liaison ; aucun geste sur la valeur de base
+  if (const int k = ringAt(e.position); k >= 0) {
+    heldRing_ = k;
+    heldStartRaw_ = heldRaw_ = routeRaw_[static_cast<size_t>(k)];
+    heldDepth_ = routeSigned_[static_cast<size_t>(k)];
+    heldStart_ = e.position;
+    repaint();
     return;
   }
   if (e.mods.isAltDown() || e.mods.isCommandDown()) {  // R2-E (E-06) : Cmd / Ctrl + clic = défaut (convention Serum), comme Alt + clic
@@ -871,6 +904,14 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
 }
 
 void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
+  if (heldRing_ >= 0) {  // R2-O (O-1b) : aperçu ; la profondeur part au moteur au relâchement (une transaction)
+    const double fine = e.mods.isShiftDown() ? tok::fineFactor : 1.0;
+    const auto k = static_cast<size_t>(heldRing_);
+    heldRaw_ = juce::jlimit(-1.0f, 1.0f, heldStartRaw_ + static_cast<float>(-(e.position.y - heldStart_.y) / tok::dragPixelsFull * fine));
+    heldDepth_ = routeMul_[k] * heldRaw_;
+    repaint();
+    return;
+  }
   if (!dragging_) return;
   const double fine = e.mods.isShiftDown() ? tok::fineFactor : 1.0;
   const auto d = e.position - dragStart_;
@@ -887,6 +928,26 @@ void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
 }
 
 void ContinuousControl::mouseUp(const juce::MouseEvent&) {
+  if (heldRing_ >= 0) {  // R2-O (O-1b) : une transaction de la matrice par geste
+    const auto k = static_cast<size_t>(heldRing_);
+    heldRing_ = -1;
+    if (heldRaw_ != heldStartRaw_)
+      for (auto r : ctx_.mod.routes)
+        if (r.id == routeIds_[k]) {
+          r.depth = heldRaw_;
+          if (ctx_.proc.modUpdate(r).ok) {
+            // copie de la matrice rafraîchie tout de suite (une seule source de vérité : une copie locale de la profondeur
+            // restait périmée après un Undo fait avant le rafraîchissement suivant, défaut trouvé par MO-RING-02)
+            ctx_.mod = ctx_.proc.currentMod();
+            ++ctx_.modRevision;
+            routeRevision_ = ctx_.modRevision;
+            refreshRouteDepths();
+          }
+          break;
+        }
+    repaint();
+    return;
+  }
   if (!dragging_) return;
   dragging_ = false;
   link_.end();

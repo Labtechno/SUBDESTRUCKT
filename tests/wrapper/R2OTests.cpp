@@ -1,7 +1,7 @@
 // SUBDESTRUCKT — ARCH-UI-04-R2-O : modulation à la Serum (étape 4). Maquette des anneaux de profondeur et du
 // glisser-déposer pour les choix d'O-1 (cahier des charges : docs/ARCH-UI-04-R2/O-MODULATION/) : captures
 // (SBD_R2O_CAPTURES=<dossier>) ; la maquette dessine les anneaux par-dessus de vrais NEXUS Micro, les captures du produit
-// les montrent dessinés par le peintre partagé (interrupteur du lot allumé). Critères du lot O-1 : MO-RING-01 (O-1a).
+// les montrent dessinés par le peintre partagé (interrupteur du lot allumé). Critères du lot O-1 : MO-RING-01 (O-1a), MO-RING-02 (O-1b).
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -513,6 +513,146 @@ void testR2ORings() {
              "boutons, hors tolerance %d (pire %.2f px <= 1), tailles mesurees %d / 3 ; (b) quatre liaisons : %d boutons, erreurs %d (3 anneaux, aucun quatrieme, "
              "+1) ; (c) boutons non modules sans anneau : %d, erreurs %d ; (d) interrupteur eteint, image identique sans anneaux : %d cas, erreurs %d%s%s",
              endN, endBad, worst, static_cast<int>(sizesSeen.size()), fourN, fourBad, plainN, plainBad, gateN, gateBad, first.empty() ? "" : " ; premier : ", first.c_str());
+  if (ed) p->editorBeingDeleted(ed.get());
+  ed.reset();
+  host.removeFromDesktop();
+}
+
+// ================================================================ MO-RING-02 (O-1b) : tirer un anneau
+// Mesure enregistrée le 2026-12-03 à 14 h 54 (O-MODULATION/README.md).
+namespace {
+juce::MouseEvent mouseO(juce::Component& c, juce::Point<float> pos, juce::Point<float> downPos, bool dragged, bool shift) {
+  const auto mods = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | (shift ? juce::ModifierKeys::shiftModifier : 0));
+  const auto now = juce::Time::getCurrentTime();
+  return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), pos, mods, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, downPos, now, 1, dragged);
+}
+struct GestO : juce::AudioProcessorParameter::Listener {
+  int n = 0;
+  void parameterValueChanged(int, float) override {}
+  void parameterGestureChanged(int, bool) override { ++n; }
+};
+}  // namespace
+
+void testR2ORingDrag() {
+  std::fprintf(stderr, "[R2-O : tirer un anneau (MO-RING-02)]\n");
+  auto p = std::make_unique<SubdestrucktProcessor>();
+  p->prepareToPlay(48000.0, 256);
+  sbd::testsupport::TestHost host;
+  host.setBounds(0, 0, 1440, 900);
+  host.setVisible(true);
+  host.addToDesktop(0);
+  std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorAndMakeActive());
+  auto* m = dynamic_cast<MainEditor*>(ed.get());
+  if (m == nullptr) {
+    tk::result("MO-RING-02", false, "editeur indisponible");
+    return;
+  }
+  host.addAndMakeVisible(*m);
+  m->setInspectorOpen(false);
+  m->setBounds(0, 0, 1440, 900);
+  m->context().modRings = true;
+  auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(ParamId::WtX)]);
+  hp->setValueNotifyingHost(hp->convertTo0to1(0.35f));
+  ModRoute r0;
+  r0.source = ModSource::Macro1;
+  r0.dest = ParamId::WtX;
+  r0.depth = 0.25f;
+  p->modAdd(r0);
+  m->showSpace(1);
+  m->showSubTab(1, 0);
+  m->refreshLayout();
+  for (int i = 0; i < 4; ++i) m->refreshNow();
+  ContinuousControl* prod = nullptr;
+  std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+    if (auto* k = dynamic_cast<ContinuousControl*>(&c); k != nullptr && prod == nullptr && k->boundId() == ParamId::WtX && c.isShowing()) prod = k;
+    for (auto* ch : c.getChildren()) walk(*ch);
+  };
+  walk(*m);
+  std::vector<std::unique_ptr<ContinuousControl>> own;
+  std::vector<ContinuousControl*> knobs;
+  if (prod != nullptr) knobs.push_back(prod);
+  for (Density d : {Density::XL, Density::S}) {
+    auto k = std::make_unique<ContinuousControl>(m->context(), ParamId::WtX, Form::Rotary, d);
+    host.addAndMakeVisible(*k);
+    const auto cell = d == Density::XL ? tok::nexusXL : tok::nexusS;
+    k->setBounds(10, 10, cell.w, cell.h);
+    k->toFront(false);
+    k->tick();
+    knobs.push_back(k.get());
+    own.push_back(std::move(k));
+  }
+  GestO gest;
+  hp->addListener(&gest);
+  const auto depthNow = [&] {
+    for (const auto& r : p->currentMod().routes)
+      if (r.dest == ParamId::WtX) return r.depth;
+    return -9.0f;
+  };
+  int cases = 0, txBad = 0, undoBad = 0, gestBad = 0, previewBad = 0, baseBad = 0, plainBad = 0;
+  double worst = 0.0;
+  std::string first;
+  for (auto* k : knobs)
+    for (bool fine : {false, true}) {
+      for (int i = 0; i < 4; ++i) m->refreshNow();
+      k->tick();
+      const auto before = p->currentMod();
+      const float base = hp->convertFrom0to1(hp->getValue());
+      const float d0 = depthNow();
+      const auto size = k->density() == Density::XL ? sbd::r2::NexusSize::XL : (k->density() == Density::Micro ? sbd::r2::NexusSize::Micro : sbd::r2::NexusSize::S);
+      const auto rg = sbd::r2::nexusRingGeo(k->knobBox(), size, 0);
+      const float aT = sbd::r2::nexusAngle(hp->convertTo0to1(modReach(ParamId::WtX, base, d0)));
+      const juce::Point<float> dot(rg.centre.x + rg.radius * std::sin(aT), rg.centre.y - rg.radius * std::cos(aT));
+      ++cases;
+      if (k->ringAt(dot) != 0) {
+        ++txBad;
+        if (first.empty()) first = "point de l'anneau non pris (taille " + std::to_string(static_cast<int>(k->density())) + ")";
+        continue;
+      }
+      gest.n = 0;
+      k->mouseDown(mouseO(*k, dot, dot, false, fine));
+      k->mouseDrag(mouseO(*k, dot + juce::Point<float>(0.0f, -44.0f), dot, true, fine));
+      k->mouseDrag(mouseO(*k, dot + juce::Point<float>(0.0f, -88.0f), dot, true, fine));
+      // (c) pendant le glisser : matrice du moteur inchangée, anneau tiré en aperçu
+      if (!(p->currentMod() == before) || k->heldRing() != 0) ++previewBad;
+      k->mouseUp(mouseO(*k, dot + juce::Point<float>(0.0f, -88.0f), dot, true, fine));
+      const float want = juce::jlimit(-1.0f, 1.0f, d0 + static_cast<float>(88.0 / tok::dragPixelsFull * (fine ? tok::fineFactor : 1.0)));
+      const double err = std::abs(depthNow() - want);
+      worst = std::max(worst, err);
+      if (err > 1e-3) {
+        ++txBad;
+        if (first.empty()) first = "profondeur " + std::to_string(depthNow()) + " au lieu de " + std::to_string(want);
+      }
+      if (gest.n != 0) ++gestBad;
+      if (std::abs(hp->convertFrom0to1(hp->getValue()) - base) > 1e-6f) ++baseBad;
+      // (a) un seul Undo rend exactement la matrice d'avant le geste
+      p->undo();
+      if (!(p->currentMod() == before)) {
+        ++undoBad;
+        if (first.empty()) first = "un Undo ne rend pas la matrice d'avant le geste";
+      }
+      if (std::abs(hp->convertFrom0to1(hp->getValue()) - base) > 1e-6f) ++baseBad;
+    }
+  // (d) clic hors des anneaux : geste sur la valeur de base (un début et une fin)
+  for (auto* k : knobs) {
+    for (int i = 0; i < 4; ++i) m->refreshNow();
+    k->tick();
+    const auto c = k->knobBox().getCentre();
+    gest.n = 0;
+    k->mouseDown(mouseO(*k, c, c, false, false));
+    k->mouseDrag(mouseO(*k, c + juce::Point<float>(0.0f, -20.0f), c, true, false));
+    k->mouseUp(mouseO(*k, c + juce::Point<float>(0.0f, -20.0f), c, true, false));
+    if (gest.n != 2) ++plainBad;
+    p->undo();
+  }
+  hp->removeListener(&gest);
+  own.clear();
+  const bool ok = prod != nullptr && cases == 6 && txBad == 0 && undoBad == 0 && gestBad == 0 && previewBad == 0 && baseBad == 0 && plainBad == 0;
+  TK_CHECK(ok);
+  tk::result("MO-RING-02", ok,
+             "bouton du produit (ENGINES, Micro) %d, boutons XL et S ; %d gestes (normal et fin) : (a) profondeur apres le geste hors tolerance %d (pire %.1e <= 1e-3), "
+             "un Undo ne rendant pas la matrice d'avant %d ; (b) gestes hote sur WT X %d, valeur de base changee %d ; (c) apercu (matrice du moteur changee pendant le "
+             "glisser ou anneau non tenu) %d ; (d) clic hors des anneaux sans geste de base %d%s%s",
+             prod != nullptr ? 1 : 0, cases, txBad, worst, undoBad, gestBad, baseBad, previewBad, plainBad, first.empty() ? "" : " ; premier : ", first.c_str());
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
   host.removeFromDesktop();

@@ -6,7 +6,7 @@ puis « +n »), profondeur de 25 % au dépôt, profondeur réglée en tirant l'a
 Micro. Critères MO-DND-01, MO-RING-01, MO-RING-02, MO-MENU-01, MO-LIM-01 et MO-COST-01 enregistrés à cette date.
 Maquette validée : [r2o-maquette-anneaux.png](r2o-maquette-anneaux.png), variante A.
 
-**Statut : O-1a fait (MO-RING-01 PASS sous Linux) ; O-1b à O-1f à faire. Rien n'est en service (interrupteur éteint).**
+**Statut : O-1a et O-1b faits (MO-RING-01 et MO-RING-02 PASS sous Linux) ; O-1c à O-1f à faire. Rien n'est en service (interrupteur éteint).**
 
 ## Plan de réalisation (écrit le 2026-12-03 à 14 h 30, avant tout code)
 
@@ -75,6 +75,38 @@ Corrigé : tolérance de 20, pixel couvert à plus de moitié, pixel qui contien
 
 Captures (interrupteur allumé) : SOUND DESIGN › ENGINES et PERFORMANCE, avec des agrandissements ×3 :
 [o1a/](o1a/).
+
+## O-1b : tirer un anneau
+
+### Mesure de MO-RING-02, enregistrée le 2026-12-03 à 14 h 54, avant toute mesure
+
+Interrupteur allumé ; une liaison Macro 1 → WT X (profondeur 0,25) ; bouton du produit (SOUND DESIGN › ENGINES, Micro)
+et boutons autonomes S et XL. Événements souris réels sur le bouton : prise sur le point de l'anneau, glisser de 88 px
+vers le haut, relâchement ; puis le même geste avec Maj (réglage fin).
+
+- (a) Une transaction par geste : après le geste, la profondeur vaut 0,25 + 88 / 220 = 0,65 (fin : 0,25 + 0,04) à 1e-3
+  près ; un seul Undo rend exactement la matrice d'avant le geste.
+- (b) Aucun geste hôte sur WT X pendant le geste (écouteur du paramètre hôte), valeur de base inchangée.
+- (c) Pendant le glisser, la matrice du moteur ne change pas (conséquence déclarée : aperçu, envoi au relâchement) et
+  l'anneau tiré suit la souris (aperçu dessiné).
+- (d) Un clic hors des anneaux reste un geste sur la valeur de base (comportement d'avant le lot).
+
+### Réalisation et mesure (2026-12-03, de 14 h 54 à 15 h 00)
+
+- `ContinuousControl::ringAt` (même géométrie que le peintre) ; un appui sur un anneau ou son point tient l'anneau :
+  le glisser vertical règle la profondeur de la liaison (220 px pour une profondeur de 1, Maj pour le réglage fin,
+  comme la valeur de base) ; l'anneau tiré est dessiné plus épais et suit la souris ; au relâchement, une seule
+  transaction `modUpdate`.
+
+| Critère | Résultat (Linux) |
+|---|---|
+| **MO-RING-02** | **PASS** : bouton du produit (ENGINES, Micro) et boutons XL et S, 6 gestes (normal et fin) : profondeur exacte après le geste (écart 0), un Undo rend exactement la matrice d'avant ; aucun geste hôte sur WT X, valeur de base inchangée ; matrice du moteur inchangée pendant le glisser ; un clic hors des anneaux reste un geste sur la valeur de base |
+
+**Première mesure en échec, déclarée : défaut du produit trouvé par le banc et corrigé.** Après un geste, la commande
+gardait sa propre copie de la profondeur jusqu'au rafraîchissement suivant de la matrice (10 Hz). Si un Undo arrivait
+avant ce rafraîchissement, la copie de l'éditeur ne changeait pas et l'anneau restait sur la profondeur annulée ; le
+geste suivant partait de là (0,69 au lieu de 0,29). Corrigé : après la transaction, la copie de la matrice de l'éditeur
+est relue tout de suite ; plus de copie locale.
 
 ### Couleurs des familles de sources (proposition, visible sur les captures avant validation)
 

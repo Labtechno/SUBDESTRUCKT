@@ -1118,6 +1118,7 @@ void testR2MLayout();
 void testR2MControls();
 void testR2MCost();
 void testR2ORings();
+void testR2ORingDrag();
 void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
 
@@ -1279,6 +1280,7 @@ int main(int argc, char** argv) {
   testR2MControls();
   testR2MCost();
   testR2ORings();
+  testR2ORingDrag();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);
