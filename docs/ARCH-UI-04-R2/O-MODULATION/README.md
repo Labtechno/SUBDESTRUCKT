@@ -228,6 +228,11 @@ animés ») mais n'en nommait que les bandes des LFO ; l'oscilloscope du MONITOR
 sortie à chaque bloc (silence compris), comptait donc 60 repeints. Il est exclu comme écran animé ; aucun repeint d'un
 bouton, d'un anneau, d'une poignée ou du compteur.
 
+Recette macOS d'O-1a à O-1c (CI du commit `66e34118`) : barrière **PASS** ; MO-RING-01, MO-RING-02 et MO-DND-01 PASS ;
+RealtimeSanitizer 0 violation ; pluginval PASS. GC-01 (run 125), lu : GS-01 en échec sur la seule série ENG-2 à 75 %
+(rapport 1,77, réserve connue, dans la plage des runs 115 à 124) ; page ENGINES 1,48 et 1,12 (non concluant, dans le
+seuil) ; GS-05 1,30 ; GS-06 non concluant. Le plugin mesuré n'a pas encore les anneaux (interrupteur éteint).
+
 ## Nouveaux textes, à valider par le propriétaire avant la mise en service
 
 [O-NOUVEAUX-TEXTES.csv](O-NOUVEAUX-TEXTES.csv) : « drag » des poignées, infobulle des poignées, « not modulatable »,
