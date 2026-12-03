@@ -1117,6 +1117,7 @@ void testR2MFlow();
 void testR2MLayout();
 void testR2MControls();
 void testR2MCost();
+void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
 
 int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
@@ -1132,6 +1133,11 @@ int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2M_CAPTURES"); only != nullptr && *only != 0) {  // R2-M : captures du nouveau SOUND DESIGN seules (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
     captureR2M(only);
+    return 0;
+  }
+  if (const char* only = std::getenv("SBD_R2P_CAPTURES"); only != nullptr && *only != 0) {  // R2-P : échantillon des bulles d'aide (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    captureR2P(only);
     return 0;
   }
   if (const char* only = std::getenv("SBD_R2M_TESTS"); only != nullptr && *only != 0) {  // R2-M : bancs du lot seuls (mise au point)

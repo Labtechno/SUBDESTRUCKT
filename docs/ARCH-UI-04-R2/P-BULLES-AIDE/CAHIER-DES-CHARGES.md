@@ -1,0 +1,63 @@
+# R2-P — Bulles d'aide : cahier des charges et échantillon (projet, à valider par le propriétaire)
+
+Rédigé le 2026-12-03 en début d'après-midi, étape 5 du plan d'action de la recette du 2026-12-01 : « échantillon
+français et anglais à valider, puis rédaction complète ; choix dans l'installateur ». Rien n'est codé dans le produit :
+l'échantillon est une maquette dessinée avec les polices, couleurs et marges de la vraie bulle.
+
+**Statut : projet.** `source/` et `plugin/` ne sont pas touchés.
+
+## 1. Demande
+
+Recette du 2026-12-01, **INC-11 (b)** : « Bulles d'aide techniques (noms internes) ». Demandé : **nom + phrase +
+gestes** ; langue des bulles **français ou anglais** (les noms des commandes restent en anglais), **choisie dans
+l'installateur** et modifiable dans ENGINEERING. La partie (a) (bulles qui coupaient leur texte) est faite (R2-I).
+
+Aujourd'hui, une bulle montre le nom de l'hôte et l'identifiant interne (« WT X », « wt.x ») : c'est la plainte.
+
+## 2. Proposition
+
+![Échantillon](r2p-bulles-echantillon.png)
+
+Une bulle a trois lignes :
+
+1. **Le nom**, en gras : le libellé de la commande, puis son nom complet (« WT X — position X dans la table d'ondes »).
+2. **Une phrase** : ce que fait le réglage pour le son, avec sa plage quand elle aide (« de 1 ms à 5 s »). Aucun nom
+   interne, aucun identifiant.
+3. **Les gestes**, en texte secondaire : ceux de la famille de la commande (bouton, sélecteur compact, cellule),
+   vérifiés dans le code.
+
+Même fond, même bord, mêmes marges et même largeur maximale (360 px de texte) que la bulle d'aujourd'hui.
+
+Langue :
+
+- français ou anglais, pour les bulles seulement ; les noms des commandes restent en anglais dans les deux langues ;
+- choisie à l'installation : une page de l'installateur macOS propose « Français » ou « English » et écrit la
+  préférence dans le dossier de l'utilisateur, comme la préférence d'affichage REACTIVE / OFF (jamais dans un preset ni
+  dans un projet) ;
+- modifiable dans ENGINEERING par un sélecteur « Help language » ; les éditeurs ouverts suivent au rafraîchissement.
+
+## 3. Rédaction complète (après validation de l'échantillon)
+
+- Une bulle par réglage du registre (703) et par bouton d'action, en français et en anglais, rangées dans un fichier
+  versionné (une ligne par référence : nom, phrase, gestes de la famille), relu par le propriétaire par lots (une page à
+  la fois).
+- Règles d'écriture : une seule phrase, mots de musicien, plage seulement si elle aide, aucun nom interne ; une phrase
+  dit ce qu'on entend ou ce qui change, jamais comment c'est codé.
+- Le texte de chaque bulle est vérifié contre le moteur (plages et unités du registre, comportements lus dans le code),
+  comme pour l'échantillon (par exemple : avec SYNC, la vitesse d'un LFO vient de DIV et du tempo de l'hôte).
+
+## 4. Critères (enregistrés à la validation, avant toute mesure)
+
+- **RP-TXT-01** : chaque commande visible a sa bulle dans les deux langues ; aucune bulle ne contient d'identifiant
+  interne (StableID) ni de nom de l'hôte non traduit.
+- **RP-FIT-01** : aucune bulle coupée (bornes = mise en page, comme R2-I) ; largeur maximale tenue.
+- **RP-LANG-01** : la langue choisie (installateur ou ENGINEERING) s'applique à toutes les bulles des éditeurs ouverts ;
+  sans préférence, anglais ; un preset ou un projet ne la change jamais.
+- **RP-GEST-01** : la ligne des gestes de chaque famille correspond au comportement réel (mesuré : glisser, Maj,
+  molette, double-clic, clic droit, clavier).
+
+## 5. Décisions à prendre par le propriétaire
+
+1. Valider la forme de la bulle (trois lignes) et le ton des phrases, sur l'échantillon.
+2. Langue par défaut sans préférence : anglais (recommandé, comme les commandes) ou français.
+3. Ordre : rédaction complète après la mise en service du nouveau SOUND DESIGN (recommandé : les libellés y changent).
