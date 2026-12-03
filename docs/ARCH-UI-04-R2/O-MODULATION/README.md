@@ -302,3 +302,74 @@ inchangé : une transaction par geste, aucun geste hôte, valeur de base inchang
 
 Enveloppes, LFO, aléatoires et chaos, macros, suiveurs, Y2, MIDI : une teinte par famille, prise dans la palette du
 Design System ; la forme (anneau, point, « +n ») porte l'information, la couleur n'est jamais seule (règle R1).
+
+## O-1i : gestes de Serum (demande du 2026-12-03 à 16 h 20)
+
+Question du propriétaire : « Est ce que avec ces nouvelles fonctionnalités inspirer de serum, les raccourcis clavier
+sérum ont il également été repris ? » Constat : en partie. Repris : glisser la poignée d'une source sur un bouton,
+tirer l'anneau, clic droit pour choisir une source, Maj pour le réglage fin, molette, Cmd / Ctrl + clic pour la valeur
+par défaut (SERUM-RESET, R2-E). Manquaient : Alt + glisser sur un bouton modulé (profondeur), Maj + Alt + clic
+(unipolaire / bipolaire, écarté en R2-E) et le double-clic de Serum 2 (saisie d'une valeur).
+
+### Réponses du propriétaire (cases cochées, lues à 16 h 28 et 16 h 29)
+
+| Question | Réponse |
+|---|---|
+| Serum règle la profondeur avec Alt + glisser sur le bouton ; ici Alt + clic remet le défaut. Reprendre ? | **« Oui, boutons modulés (Recommandé) »** : Alt + glisser règle la profondeur ; sur un bouton sans modulation, Alt + clic remet encore le défaut |
+| Maj + Alt + clic bascule unipolaire / bipolaire ; le reprendre, et l'ajouter au clic droit ? | **« Oui, geste et clic droit (Recommandé) »** |
+| Double-clic = saisir une valeur (Serum 2) au lieu du retour au défaut ? | **« Garder comme aujourd'hui (Recommandé) »** |
+| Quand ? | **« Ce soir, pour l'essai de demain (Recommandé) »** |
+| Textes « Unipolar » et « Bipolar » au clic droit (en bipolaire, l'anneau s'étend des deux côtés du bouton, comme dans Serum) | **« Oui, valider (Recommandé) »** |
+
+Conséquence : la clause de SERUM-RESET (R2-E) « Alt + clic (existant) inchangé » est remplacée par décision du
+propriétaire : Alt + clic remet le défaut sur un bouton sans modulation ; sur un bouton modulé, Alt + glisser règle la
+profondeur. Cmd / Ctrl + clic remet toujours le défaut, partout. `source/` et `plugin/` ne sont pas touchés : le moteur
+a déjà les réglages nécessaires et le geste de la matrice existe (O-1g).
+
+### Définitions (écrites le 2026-12-03 à 16 h 31, avant tout code)
+
+- **Course d'une liaison** : valeurs prises par la destination quand la source parcourt toute sa plage (source
+  bipolaire : −1 à 1 ; unipolaire : 0 à 1), selon la règle du moteur (inversion, courbe, polarité, décalage), à
+  profondeur donnée. Sources bipolaires du moteur : Note (keytrack), Pitch Bend, LFO1 à LFO4, Random Hold, Random
+  Smooth, Chaos ; les autres sont unipolaires.
+- **Bipolar** : la course est centrée sur la valeur de base. **Unipolar** : elle part de la valeur de base, d'un seul
+  côté. Une liaison neuve garde le mode naturel de sa source (bipolaire ou unipolaire).
+- **Codage, avec les réglages existants du moteur** : mode naturel = polarité « Centered » (décalage 0) ; source
+  bipolaire en Unipolar = polarité « Free », décalage +1 ; source unipolaire en Bipolar = « Free », décalage −0,5.
+  Profondeur, courbe, inversion, via et rythme inchangés : l'étendue de la course ne change pas, elle glisse de la
+  moitié de son étendue. Avec une courbe non linéaire, la règle du moteur s'applique telle quelle (en « Free », la
+  courbe porte sur toute la course).
+- **Anneau** : il couvre toute la course (de la plus petite à la plus grande valeur atteinte, courbe comprise) ; le
+  point marque la valeur atteinte quand la source est à son maximum (règle de MO-RING-01, inchangée). Conséquences
+  déclarées : l'anneau d'une liaison bipolaire s'étend des deux côtés du bouton (annoncé au propriétaire avec les
+  textes) ; celui d'une source unipolaire inversée a son point sur la base (la source au maximum ramène le bouton à la
+  base).
+- **Alt + glisser** : sur un bouton modulé, hors anneau, règle la profondeur de la première liaison (anneau
+  intérieur) avec le geste de l'anneau tiré (O-1g : le son suit la souris, une transaction au relâchement ; Maj pendant
+  le glisser = réglage fin). Alt + clic sans mouvement sur un bouton modulé : rien. Bouton sans modulation : Alt + clic
+  remet le défaut (inchangé).
+- **Maj + Alt + clic** sur un bouton modulé : bascule la liaison sous la souris (sinon la première) entre Bipolar et
+  Unipolar (une liaison ni l'un ni l'autre, réglée ailleurs avec un autre décalage, passe en Bipolar) ; une
+  transaction. **Clic droit** : « Unipolar » et « Bipolar » pour chaque liaison, le mode actuel coché ; une
+  transaction par choix.
+
+### Critères (enregistrés le 2026-12-03 à 16 h 31, avant tout code et toute mesure)
+
+- **MO-ALT-01** : sur un bouton modulé de chaque taille (Micro du produit, page ENGINES ; S et XL autonomes), geste
+  normal et geste fin : (a) Alt + glisser change la profondeur de la première liaison dans la matrice du processeur
+  pendant le geste (deux relevés par geste, valeur attendue à 1e-3), sans transaction intermédiaire ; au relâchement,
+  une transaction, et un Undo rend la matrice d'avant ; (b) aucun geste hôte sur la valeur de base, valeur de base
+  inchangée ; (c) Maj tenu : variation divisée par le facteur fin ; (d) Alt + clic sans mouvement sur un bouton
+  modulé : matrice et valeur inchangées, aucune transaction ; (e) sur un bouton sans modulation, Alt + clic remet la
+  valeur par défaut.
+- **MO-POL-01** : (a) Maj + Alt + clic sur un bouton modulé fait passer sa liaison de Bipolar à Unipolar puis retour
+  (source bipolaire et source unipolaire) : une transaction par clic, un Undo rend la liaison d'avant ; valeur de
+  base, profondeur, courbe, inversion et via inchangées ; au clic droit, « Unipolar » et « Bipolar » pour chaque
+  liaison, le mode actuel coché, chaque choix faisant le même changement en une transaction ; (b) effet dans le
+  moteur, courbe linéaire, Macro 1 (à 0 puis à 1) et Pitch Bend (aux deux butées) : valeurs Effective publiées aux
+  deux extrêmes de la source = course définie ci-dessus, calculée à partir de la valeur de la source publiée par le
+  moteur (écart ≤ 1e-3 de la plage normalisée), dans les deux modes ; (c) anneau : ses deux bouts aux positions des
+  valeurs atteintes aux deux extrêmes, ±1 px, point au bout de la source au maximum ; en Bipolar, anneau des deux
+  côtés de la valeur de base.
+- Repassés sans changement : MO-RING-01, MO-RING-02, MO-DND-01, MO-MENU-01, MO-LIM-01, MO-COST-01 et le banc de
+  SERUM-RESET (clause Alt remplacée ci-dessus) ; barrière.
