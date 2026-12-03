@@ -35,6 +35,7 @@
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/MainEditor.h"
+#include "ui/MicroChoice.h"
 #include "ui/r2/Labels.h"
 
 using namespace sbd;
@@ -77,7 +78,9 @@ const std::set<std::string>& retiredR2J() {
   static const std::set<std::string> s = [] {
     std::set<std::string> r;
     // R2-K (K-7) : même règle pour les occurrences retirées par les décisions de R2-K (nouvelle PERFORMANCE)
-    for (const char* path : {"docs/ARCH-UI-04-R2/J-PERFORMANCE/R2-J-RETIRED-OCCURRENCES.csv", "docs/ARCH-UI-04-R2/K-PERFORMANCE-2/K-RETIRED-OCCURRENCES.csv"}) {
+    // R2-M (M-6) : même règle pour les occurrences de l'ancien SOUND DESIGN, retirées au basculement
+    for (const char* path : {"docs/ARCH-UI-04-R2/J-PERFORMANCE/R2-J-RETIRED-OCCURRENCES.csv", "docs/ARCH-UI-04-R2/K-PERFORMANCE-2/K-RETIRED-OCCURRENCES.csv",
+                             "docs/ARCH-UI-04-R2/M-SOUND-DESIGN/M-RETIRED-OCCURRENCES.csv"}) {
       const juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(path);
       juce::StringArray lines;
       lines.addLines(f.loadFileAsString());
@@ -147,13 +150,20 @@ void testB204Application() {
   auto record = [&](BoundControl* b) {
     ++controls;
     const std::string ref = paramSpec(b->boundId()).stableId;
-    if (b->boundId() == ParamId::WtZAType || b->boundId() == ParamId::WtZBType)
+    if (b->boundId() == ParamId::WtZAType || b->boundId() == ParamId::WtZBType) {
       if (auto* st = dynamic_cast<SynapticTrack*>(&b->asComponent())) {
         ++zSeen;
         zR1 += st->r1() ? 1 : 0;
         zFitsBad += st->textFits() ? 0 : 1;
         if (!st->r1()) ++zBlock[st->r1BlockReason().toStdString() + " (" + std::to_string(st->getWidth()) + " px)"];
+      } else if (auto* mc = dynamic_cast<MicroChoice*>(&b->asComponent())) {
+        // R2-M (M-6, décision du propriétaire) : nouveau SOUND DESIGN, types Z en sélecteur compact (gabarit MICRO CHOICE
+        // de R2-K) ; chaque nom complet tient, sur deux lignes au plus, sans troncature
+        ++zSeen;
+        ++zR1;
+        zFitsBad += mc->textFits() ? 0 : 1;
       }
+    }
     shown[k2(ref, b->labelFamily())].insert(b->labelShown().toStdString());
     const auto opts = b->optionsShown();
     if (!opts.isEmpty()) {
@@ -424,11 +434,11 @@ void testB204Application() {
   {
     const int applied = p1.appliedCtl + p1.appliedVariant + p1.appliedOpt + p1.appliedOut;
     const bool closed = p1.deferredSeen == deferredP1();
-    const bool ok = invariants && p1.total == 324 + 2 + 9 /* R2-K : K-LABEL-ADDITIONS.csv, 9 P1 */ && applied + p1.deferred + p1.retired == p1.total && p1.missing == 0 && p1.notApplied == 0 && closed && p1.retiredStill == 0;
+    const bool ok = invariants && p1.total == 324 + 2 + 9 /* R2-K : K-LABEL-ADDITIONS.csv, 9 P1 */ + 89 /* R2-M : M-LABEL-ADDITIONS.csv, 89 P1 */ && applied + p1.deferred + p1.retired == p1.total && p1.missing == 0 && p1.notApplied == 0 && closed && p1.retiredStill == 0;
     TK_CHECK(ok);
     tk::result("P1-APPLY", ok,
                "%d occurrences P1 : appliquees %d (commandes %d dont %d par leur variante d'emplacement, options %d, textes hors registre %d), sans element de production %d "
-               "(liste fermee %d), retirees par decision R2-J ou R2-K %d (encore presentes %d), absentes %d%s%s, non appliquees %d%s%s ; %d contextes, %d etats explores, %d rendus, %d commandes ; noms hotes ou StableID "
+               "(liste fermee %d), retirees par decision R2-J, R2-K ou R2-M %d (encore presentes %d), absentes %d%s%s, non appliquees %d%s%s ; %d contextes, %d etats explores, %d rendus, %d commandes ; noms hotes ou StableID "
                "modifies %d / %d, nombre d'options modifie %d ; boutons renommes hors gabarit %d / %d%s%s",
                p1.total, applied, p1.appliedCtl + p1.appliedVariant, p1.appliedVariant, p1.appliedOpt, p1.appliedOut, p1.deferred, closed ? 1 : 0, p1.retired, p1.retiredStill, p1.missing,
                p1.firstMissing.empty() ? "" : " premiere ", p1.firstMissing.c_str(), p1.notApplied, p1.firstNotApplied.empty() ? "" : " premiere ", p1.firstNotApplied.c_str(),
@@ -439,12 +449,12 @@ void testB204Application() {
     const int applied = all.appliedCtl + all.appliedVariant + all.appliedOpt + all.appliedOut;
     const bool closed = all.deferredSeen == deferredAll();
     const bool retiredClosed = all.retiredSeen == retiredR2J() && all.retiredStill == 0;  // liste R2-J fermée : chaque ligne retrouvée, absente
-    const bool ok = invariants && all.total == 2214 + 2 + 66 /* R2-K : K-LABEL-ADDITIONS.csv */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+    const bool ok = invariants && all.total == 2214 + 2 + 66 /* R2-K : K-LABEL-ADDITIONS.csv */ + 630 /* R2-M : M-LABEL-ADDITIONS.csv */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
                     held == 0 && retiredClosed;
     TK_CHECK(ok);
     tk::result("B204-APPLY", ok,
                "%d occurrences validees (D-1 a D-8, amendements) : appliquees %d (commandes %d dont %d par leur variante, options %d, textes hors registre %d), "
-               "sans element de production %d (liste fermee %d), retirees par decision R2-J ou R2-K %d (liste fermee %d), absentes %d%s%s, non appliquees %d%s%s ; libelles peints hors table %d%s%s ; arrets cibles %d",
+               "sans element de production %d (liste fermee %d), retirees par decision R2-J, R2-K ou R2-M %d (liste fermee %d), absentes %d%s%s, non appliquees %d%s%s ; libelles peints hors table %d%s%s ; arrets cibles %d",
                all.total, applied, all.appliedCtl + all.appliedVariant, all.appliedVariant, all.appliedOpt, all.appliedOut, all.deferred, closed ? 1 : 0, all.retired, retiredClosed ? 1 : 0, all.missing,
                all.firstMissing.empty() ? "" : " premiere ", all.firstMissing.c_str(), all.notApplied, all.firstNotApplied.empty() ? "" : " premiere ",
                all.firstNotApplied.c_str(), outsideTable, firstOutside.empty() ? "" : " premier ", firstOutside.c_str(), held);
@@ -454,8 +464,8 @@ void testB204Application() {
     TK_CHECK(ok);
     for (const auto& [why, n] : zBlock) tk::info("Z-NAMES : liste de type Z en rendu 0.4.1 (%d releves) : %s", n, why.c_str());
     tk::result("Z-NAMES", ok,
-               "DB2-13 = A (listes de type Z a 180 px) : %d options de type Z (16 noms complets et OFF x 2), nom valide peint %d, ecarts %d%s%s ; listes Z relevees %d, "
-               "gabarit R1 %d, troncatures %d",
+               "DB2-13 = A (listes de type Z a 180 px ; nouveau SOUND DESIGN : selecteur compact, decision R2-M) : %d options de type Z (16 noms complets et OFF x 2), "
+               "nom valide peint %d, ecarts %d%s%s ; selecteurs Z releves %d, gabarit R1 ou MICRO CHOICE %d, troncatures %d",
                zOptions, zOptions - zNameBad, zNameBad, firstZBad.empty() ? "" : " premier ", firstZBad.c_str(), zSeen, zR1, zFitsBad);
   }
 }

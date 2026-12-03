@@ -4,7 +4,8 @@ Rédigé le 2026-12-03 vers midi, étape 4 du plan d'action de la recette du 202
 DESIGN (R2-M) attend les décisions de mise en service. Rien n'est codé : ce document est à valider avant toute
 maquette.
 
-**Statut : projet.** `source/` et `plugin/` ne sont pas touchés par ce lot. Le moteur sait déjà tout faire :
+**Statut : validé par le propriétaire le 2026-12-03 à 13 h 20 (cases cochées, voir §7) ; critères MO-* enregistrés à
+cette date, avant toute mesure.** `source/` et `plugin/` ne sont pas touchés par ce lot. Le moteur sait déjà tout faire :
 64 liaisons au plus, dont 16 au rythme audio. Les transactions de la matrice (`modAdd`, `modUpdate`, `modRemove`)
 passent par l'Undo. Le lot ne change que la façon de s'en servir.
 
@@ -104,3 +105,15 @@ Maquette (vrais boutons NEXUS Micro du produit, anneaux et poignée dessinés pa
 1. Valider ce cahier des charges (ou le corriger), puis les quatre choix d'O-1 (tableau du §4).
 2. Ordre : O-1 après la mise en service du nouveau SOUND DESIGN (recommandé, les anneaux Micro en dépendent), ou en
    parallèle.
+
+## 7. Décisions du propriétaire (2026-12-03, cases cochées vers 13 h 20)
+
+| Question | Réponse |
+|---|---|
+| Valider ce cahier des charges ? | **« Oui, valider (Recommandé) »** |
+| Plusieurs sources sur un bouton | **« Un anneau par source (Recommandé) »** : trois au plus, puis « +n » |
+| Profondeur au dépôt | **« 25 % (Recommandé) »** |
+| Régler la profondeur | **« Tirer sur l'anneau (Recommandé) »** |
+| Boutons Micro | **« Oui, anneau fin (Recommandé) »** |
+
+Ordre : O-1 après la mise en service du nouveau SOUND DESIGN (faite le 2026-12-03), puis O-2 et O-3.

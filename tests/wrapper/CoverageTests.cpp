@@ -290,7 +290,8 @@ void testCoverageR1() {
   // R2-G (G-03a) : republication (avant = valeur publiée à la clôture de R2-F) : interrupteur REACTIVE DISPLAY de DIAGNOSTICS
   // R2-J : republication (avant = valeur publiée à la clôture de R2-G) : nouvelle composition de PERFORMANCE
   // R2-K (K-7) : republication (avant = valeur publiée à la clôture de R2-J) : nouvelle PERFORMANCE (maquette n° 8)
-  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/K-PERFORMANCE-2/K-COVERAGE-DENOMINATORS.csv");
+  // R2-M (M-6) : republication (avant = valeur publiée à la clôture de R2-K) : nouveau SOUND DESIGN en service
+  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/M-SOUND-DESIGN/M-COVERAGE-DENOMINATORS.csv");
   int denMismatch = 0, denUnjustified = 0, denRows = 0;
   std::string firstDen;
 #ifndef SBD_COV_BEFORE

@@ -4,7 +4,8 @@ Rédigé le 2026-12-03 en début d'après-midi, étape 5 du plan d'action de la 
 français et anglais à valider, puis rédaction complète ; choix dans l'installateur ». Rien n'est codé dans le produit :
 l'échantillon est une maquette dessinée avec les polices, couleurs et marges de la vraie bulle.
 
-**Statut : projet.** `source/` et `plugin/` ne sont pas touchés.
+**Statut : forme de la bulle validée par le propriétaire le 2026-12-03 vers 13 h 20 (voir §6) ; rédaction complète à
+faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -61,3 +62,12 @@ Langue :
 1. Valider la forme de la bulle (trois lignes) et le ton des phrases, sur l'échantillon.
 2. Langue par défaut sans préférence : anglais (recommandé, comme les commandes) ou français.
 3. Ordre : rédaction complète après la mise en service du nouveau SOUND DESIGN (recommandé : les libellés y changent).
+
+## 6. Décisions du propriétaire (2026-12-03, cases cochées vers 13 h 20)
+
+| Question | Réponse |
+|---|---|
+| Forme de la bulle (nom, une phrase, gestes) | **« Oui, cette forme (Recommandé) »** |
+| Langue sans préférence | **« Anglais (Recommandé) »** |
+
+Critères RP-* enregistrés à cette date, avant toute mesure.

@@ -438,7 +438,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
     c->setBufferedToImage(true);
   addAndMakeVisible(bar_);
   views_[0] = makePerformanceView2(ctx_);  // R2-K (K-7) : nouvelle PERFORMANCE en service (maquette n° 8, décisions du 2026-12-02)
-  views_[1] = makeSoundDesignView(ctx_);
+  views_[1] = makeSoundDesignView2(ctx_);  // R2-M (M-6) : nouveau SOUND DESIGN en service ; l'ancien reste compilé (useSoundDesignV1)
   views_[2] = makeEngineeringView(ctx_);
   inspector_ = std::make_unique<InspectorPanel>(ctx_);
   inspector_->onHeightChanged = [this] { resized(); };

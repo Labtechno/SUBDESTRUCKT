@@ -118,6 +118,7 @@ juce::String displayValue(ParamId id, float value) {
     return fmtNum(v, 2, u == "bip") + (shown.isEmpty() ? juce::String() : " " + shown);
   }
   if (u == ":1") return fmtNum(v, 2, false) + " : 1";
+  if (u == "dB/oct") return fmtNum(v, 1, true) + " dB/oct";  // R2-M (M-6, décision du propriétaire) : une décimale, vrai signe moins
   return juce::String(formatValue(id, value));
 }
 

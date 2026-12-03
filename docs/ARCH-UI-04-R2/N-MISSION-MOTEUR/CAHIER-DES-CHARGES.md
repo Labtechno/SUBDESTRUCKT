@@ -55,3 +55,11 @@ Pour tout le reste, le verrou reste en place (`git diff 14392b2 -- source/` vide
 | R-30 corrigé : les anciens morceaux changent de son ? | **« Oui, corriger partout (Recommandé) »** |
 | Plus de 703 paramètres pour MM-2 à MM-4 ? | **« Oui, ajouter (Recommandé) »** (ajoutés à la fin ; les sous-lots MM-2 à MM-4 attendent leur propre levée du verrou) |
 | Cahier des charges | **« Oui, validé (Recommandé) »** |
+
+## 6. Décisions du propriétaire du 2026-12-03 (cases cochées vers 13 h 20)
+
+| Question | Réponse |
+|---|---|
+| Phase des LFO (aperçu du nouveau SOUND DESIGN, critère RM-LFO-01) : lever le verrou de `source/` pour la publier en lecture seule (son inchangé) ? | **« Oui, pour ça seul (Recommandé) »** : verrou levé pour cette publication seulement |
+| R2-02R passe depuis MM-1 : le retirer de `tests/known_failures.txt` ? | **« Oui, retirer (Recommandé) »** |
+| Rendre automatisables dans Reason les menus de type de filtre et de distorsion (9 réglages ; il faudrait figer la liste des types pour toujours) ? | **« Non, laisser comme ça »** : ces réglages restent non automatisables (décision DT-01 inchangée) |

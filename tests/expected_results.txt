@@ -324,13 +324,7 @@ wrapper MOUNT-ID
 wrapper MOUNT-REL
 wrapper INT-08
 wrapper INT-08-R
-wrapper SD-INV
 wrapper SD-PT01-INV
-wrapper SD-PT01
-wrapper SD-PT01-NEED
-wrapper SD-PT02
-wrapper SD-PT02-INV
-wrapper SD-LAY
 wrapper WS-S07
 wrapper WS-S08
 wrapper SD-SOLO-NAV
@@ -346,7 +340,6 @@ wrapper WS-S01
 wrapper WS-S03
 wrapper EC31-KB
 wrapper MOUNT-TAB
-wrapper SD-SHARE
 wrapper ENG-INV
 wrapper INS-INV
 wrapper INS-ORD
@@ -446,13 +439,6 @@ wrapper RI-INSP-01
 wrapper RI-INSP-03
 wrapper RI-INSP-04
 wrapper RI-INSP-05
-wrapper RI-COL-01
-wrapper RI-COL-02
-wrapper RI-COL-03
-wrapper RI-COL-04
-wrapper RI-COL-05
-wrapper RI-COL-06
-wrapper RI-COL-08
 wrapper RI-MON-01
 wrapper RJ-MON-01
 wrapper RJ-MAC-01

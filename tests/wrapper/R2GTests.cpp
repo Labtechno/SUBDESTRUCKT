@@ -1481,7 +1481,10 @@ void testR2GProdB() {
     }
     const std::string tag = std::string(sz.name) + " ";
     // (a) taille
-    if (fp->getHeight() != 124 || fp->getWidth() != sz.expect) bad.push_back(tag + "(a) panneau " + std::to_string(fp->getWidth()) + " x " + std::to_string(fp->getHeight()));
+    // R2-M (M-6, décision du propriétaire) : nouveau SOUND DESIGN, SIGNAL FLOW sur toute la largeur de la page PROCESS
+    // (maquette n° 1 validée) au lieu des largeurs de G-02 (ancienne disposition) ; hauteur 124 inchangée
+    const int expectW = fp->getParentComponent() != nullptr ? fp->getParentComponent()->getWidth() : sz.expect;
+    if (fp->getHeight() != 124 || fp->getWidth() != expectW) bad.push_back(tag + "(a) panneau " + std::to_string(fp->getWidth()) + " x " + std::to_string(fp->getHeight()));
     // (b) contrôles de RG-MOCK sur la scène de production, REACTIVE
     {
       const auto c = checkScene(fp->scene(), fp->data(), *rig.p);

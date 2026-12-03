@@ -1,0 +1,10 @@
+famille;avant;apres;justification;reference;note
+NEXUS;3480;3672;R2-M : nouveau SOUND DESIGN, boutons NEXUS Micro sur quatre pages sans sous-contexte (mesuré : +192 sur 12 configurations);K-COVERAGE-DENOMINATORS.csv (clôture R2-K);216 contextes au lieu de 312 (18 au lieu de 26 par configuration)
+PLASMA;0;0;famille retirée du produit depuis R2-K, non exigée (inchangé);K-COVERAGE-DENOMINATORS.csv (clôture R2-K);
+NEURAL CELL;532;240;R2-M : interrupteurs du SOUND DESIGN en sélecteur compact (MICRO CHOICE, hors de ce décompte), seules les cellules ARM restent ; 96 contextes de moins (mesuré : -292);K-COVERAGE-DENOMINATORS.csv (clôture R2-K);
+ActionCell;4560;3468;R2-M : 96 contextes de moins (les actions de la barre sont comptées dans chaque contexte) ; actions du SOUND DESIGN sur leur page (mesuré : -1092);K-COVERAGE-DENOMINATORS.csv (clôture R2-K);
+PANIC;312;216;R2-M : un PANIC par contexte, 216 contextes au lieu de 312 (-96);K-COVERAGE-DENOMINATORS.csv (clôture R2-K);
+SYNAPTIC TRACK;852;192;R2-M : listes de l'ancien SOUND DESIGN remplacées par des sélecteurs compacts ; restent les neuf types de module de PROCESS et les types de filtre de PERFORMANCE (mesuré : -660);K-COVERAGE-DENOMINATORS.csv (clôture R2-K);
+Onglets;1228;720;R2-M : plus de sous-onglets dans SOUND DESIGN (une seule rangée, les quatre pages) et 96 contextes de moins (mesuré : -508);K-COVERAGE-DENOMINATORS.csv (clôture R2-K);
+Cybernetic HUD;828;588;R2-M : afficheurs du nouveau SOUND DESIGN (SIGNAL FLOW, ordre Z, réseau) et 96 contextes de moins (mesuré : -240);K-COVERAGE-DENOMINATORS.csv (clôture R2-K);
+VALUE FIELD;0;0;famille retirée du produit depuis R2-K, non exigée (inchangé);K-COVERAGE-DENOMINATORS.csv (clôture R2-K);

@@ -2,7 +2,8 @@
 
 Préparé le 2026-12-02 à partir de 22 h 50, sur l'ordre du propriétaire (« reprend le travail », puis « INC-22 puis SOUND
 DESIGN (Recommandé) »). Statut : **maquettes n° 1 validées par le propriétaire le 2026-12-02 vers 23 h 12 (« OK, on code ça », case cochée) ; CROSS sur sa propre page (« Oui, page à part (Recommandé) ») ; étapes M-1 à M-5 faites et mise en service préparée
-(M-6) le 2026-12-03 ; vue hors service jusqu'aux décisions du propriétaire (fin du document).**
+(M-6) le 2026-12-03 ; **mise en service le 2026-12-03 sur décision du propriétaire (13 h 19)**, essai en main dans Reason à
+faire.**
 `source/` et `plugin/` inchangés.
 
 Périmètre (décisions du propriétaire, bilan R2-H) : INC-14 (pas d'onglets tant que la place suffit ; onglets seulement
@@ -244,20 +245,37 @@ enregistré. Chaque banc garde sa mesure d'origine tant que l'ancienne vue est e
   l'ancienne vue : 488 NEXUS S, 131 SYNAPTIC, 41 NEURAL, 10 titres de sous-onglets). Les dénominateurs de COV-R1 seront
   republiés à la même occasion.
 
-### Décisions du propriétaire à prendre avant la mise en service
+### Décisions du propriétaire (2026-12-03, cases cochées entre 13 h 18 et 13 h 20)
 
-| Sujet | Critère | Question |
-|---|---|---|
-| OUTPUT SAFETY | WS-S03 | Garder la colonne étroite après GLOBAL CHAIN (ordre du moteur tenu) ? |
-| Largeur du SIGNAL FLOW | RG-FLOW (a) | Remplacer les largeurs de G-02 par la pleine largeur de la page (maquette PROCESS validée) ? |
-| Textes trop longs | UI04-CLIP | « LOGARITHMIC » → « LOG » (courbes ZA et ZB) ; « -6.00 dB/oct » → « −6.0 dB/oct » (TILT de S2) ([détail](m6/r2m-hors-gabarit.txt)) |
-| Nouveaux libellés | P1-APPLY, B204-APPLY, COV-R1 | Valider [M-NOUVEAUX-TEXTES.csv](M-NOUVEAUX-TEXTES.csv) ; les occurrences de l'ancienne vue sont retirées et les dénominateurs republiés au basculement |
-| Types Z | Z-NAMES | DB2-13 = A (listes à 180 px) : passer les types Z en listes, ou garder le sélecteur compact, où le nom tient sur deux lignes ([capture](m6/r2m-engines-types-z-1440x900.png)) ? |
-| Réglages ON / OFF | — | Interrupteurs montrés en sélecteur compact ; la famille NEURAL CELL ne garde que ARM |
-| Phase des LFO | RM-LFO-01 | Lever le verrou de `source/` pour une publication en lecture seule (son inchangé) ? |
-| Écarts aux maquettes | — | Intitulés en anglais ; ordre Z sous les opérateurs ; pages en pile sous 1440 px |
+| Sujet | Critère | Question posée | Réponse |
+|---|---|---|---|
+| OUTPUT SAFETY | WS-S03 | Garder la colonne juste après GLOBAL CHAIN ? | **« Oui, garder (Recommandé) »** |
+| Écarts aux maquettes | — | Titres en anglais, ordre Z sous les opérateurs, cadres empilés sous 1440 px ? | **« Oui, valider (Recommandé) »** |
+| Libellés | P1-APPLY, B204-APPLY, UI04-CLIP | Valider les 630 libellés, avec LOG et « −6.0 dB/oct » ? | **« Oui, tout valider (Recommandé) »** |
+| Types Z | Z-NAMES | Garder le petit sélecteur (nom sur deux lignes) au lieu des listes de 180 px (DB2-13) ? | **« Oui, petit sélecteur (Recommandé) »** |
+| SIGNAL FLOW | RG-FLOW (a) | Remplacer les largeurs de G-02 par « toute la largeur de la page » ? | **« Oui, remplacer (Recommandé) »** |
+| Réglages ON / OFF | — | Petit sélecteur OFF / ON, cellules NEURAL pour ARM seulement ? | **« Oui, garder (Recommandé) »** |
+| Phase des LFO | RM-LFO-01 | Lever le verrou de `source/` pour la publication de la phase seule ? | **« Oui, pour ça seul (Recommandé) »** |
+| Mise en service | — | Mettre le nouveau SOUND DESIGN en service, 14 critères retirés ? | **« Oui, mettre en service (Recommandé) »** |
 
-Ensuite : basculement (une ligne), retrait des critères listés, recette macOS (GC-01) et essai en main dans Reason.
+### Mise en service (2026-12-03, après les réponses)
+
+- Le constructeur de l'éditeur monte la nouvelle vue ; l'ancienne reste compilée (`useSoundDesignV1()`, utilisée par
+  RM-CTL-01) jusqu'à l'essai en main.
+- Les 14 critères de l'ancienne disposition sont retirés de l'inventaire ([M-RETIRED-CRITERIA.csv](M-RETIRED-CRITERIA.csv)).
+- Les libellés sont validés et ajoutés à la table ([M-LABEL-ADDITIONS.csv](M-LABEL-ADDITIONS.csv), 630 occurrences ;
+  [M-AMENDMENTS.csv](M-AMENDMENTS.csv), LOG). Les 670 occurrences de l'ancienne vue sont retirées
+  ([M-RETIRED-OCCURRENCES.csv](M-RETIRED-OCCURRENCES.csv)).
+- COV-R1 : dénominateurs republiés ([M-COVERAGE-DENOMINATORS.csv](M-COVERAGE-DENOMINATORS.csv), 216 contextes au
+  lieu de 312).
+- Clauses remplacées par décision du propriétaire :
+  - RG-FLOW (a) : le SIGNAL FLOW occupe toute la largeur de la page PROCESS, au lieu des largeurs de G-02 ;
+  - Z-NAMES : sélecteur compact au lieu des listes de 180 px de DB2-13 (noms complets, deux lignes au plus, sans
+    troncature) ;
+  - WS-S09 : WT et FM restent ensemble sur ENGINES ; CROSS est sur sa propre page (décision du 2026-12-02).
+- Format de valeur ajouté : les dB/oct ont une décimale et le vrai signe moins.
+- Hors du lot, sur décision du même moment : R2-02R est retiré de `tests/known_failures.txt`. Il passe depuis MM-1.
+- Phase des LFO : sous-lot suivant, avec le verrou levé pour cette publication seulement.
 
 ### Essai en main dans Reason (après la mise en service)
 

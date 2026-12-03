@@ -1,15 +1,15 @@
 critere;lot;ce qu'il mesurait;pourquoi il ne s'applique plus;remplacant(s) mesure(s) sur la nouvelle vue;application
-SD-INV;R2-D (D-02);etat des lieux des zones defilantes de l'ecran herite (constat sans seuil);l'ecran herite est remplace, la nouvelle vue n'a aucune zone defilante interne;WS-S08 (zones internes a defilement horizontal 0), RM-LAY-02;au basculement
-SD-PT01;R2-D (D-03);prototype de repartition des trois colonnes (constat);plus de colonnes;RM-LAY-01, RM-LAY-02;au basculement
-SD-PT01-NEED;R2-D (D-03);regle NEED du prototype de colonnes;plus de colonnes;RM-LAY-01, RM-LAY-02;au basculement
-SD-PT02;R2-D (D-03);balayage de largeur de la repartition en colonnes;plus de colonnes;RM-LAY-01, RM-LAY-02, WS-S08;au basculement
-SD-PT02-INV;R2-D (D-04);invariants de la regle NEED-T sur les panneaux reels;plus de colonnes;RM-LAY-01, RM-LAY-02;au basculement
-SD-SHARE;R2-D (D-04);partage 2 : 1 : 1 de la place en trop entre colonnes;plus de colonnes;RM-LAY-01, RM-LAY-02;au basculement
-SD-LAY;R2-D (D-04);trois colonnes si la largeur suffit, sinon SOLO;plus de colonnes : pages pleine largeur, empilees sous la largeur des maquettes (decision R2-D du 2026-11-29);RM-LAY-01, RM-LAY-02, WS-S08, RM-TAB-01;au basculement
-RI-COL-01;R2-I (INC-13);contour immediat de la colonne survolee;plus de colonnes;RM-TAB-01 (aucune colonne ni sous-contexte);au basculement
-RI-COL-02;R2-I (INC-13);colonne elargie seulement si elle defile;plus de colonnes;RM-LAY-01, RM-LAY-02;au basculement
-RI-COL-03;R2-I (INC-13);partage de la place entre colonnes;plus de colonnes;RM-LAY-01, RM-LAY-02;au basculement
-RI-COL-04;R2-I (INC-13);jamais de changement de colonne pendant un geste;plus de colonnes (la regle generale reste mesuree);SD-FOCUS (clauses generales remesurees), SD-TYPE-GEST (WS-S02), SD-RESIZE;au basculement
-RI-COL-05;R2-I (INC-13);transition de colonnes en 160 ms au plus;plus de transition de colonnes;RM-TAB-01, RM-LAY-01;au basculement
-RI-COL-06;R2-I (INC-13);cout d'une image de transition de colonnes;plus de transition de colonnes;RM-COST-01 (aucun repeint au repos, cout de dessin publie);au basculement
-RI-COL-08;R2-I (INC-13);souris immobile : la colonne servie se stabilise;plus de colonnes;RM-TAB-01;au basculement
+SD-INV;R2-D (D-02);etat des lieux des zones defilantes de l'ecran herite (constat sans seuil);l'ecran herite est remplace, la nouvelle vue n'a aucune zone defilante interne;WS-S08 (zones internes a defilement horizontal 0), RM-LAY-02;appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+SD-PT01;R2-D (D-03);prototype de repartition des trois colonnes (constat);plus de colonnes;RM-LAY-01, RM-LAY-02;appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+SD-PT01-NEED;R2-D (D-03);regle NEED du prototype de colonnes;plus de colonnes;RM-LAY-01, RM-LAY-02;appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+SD-PT02;R2-D (D-03);balayage de largeur de la repartition en colonnes;plus de colonnes;RM-LAY-01, RM-LAY-02, WS-S08;appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+SD-PT02-INV;R2-D (D-04);invariants de la regle NEED-T sur les panneaux reels;plus de colonnes;RM-LAY-01, RM-LAY-02;appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+SD-SHARE;R2-D (D-04);partage 2 : 1 : 1 de la place en trop entre colonnes;plus de colonnes;RM-LAY-01, RM-LAY-02;appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+SD-LAY;R2-D (D-04);trois colonnes si la largeur suffit, sinon SOLO;plus de colonnes : pages pleine largeur, empilees sous la largeur des maquettes (decision R2-D du 2026-11-29);RM-LAY-01, RM-LAY-02, WS-S08, RM-TAB-01;appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+RI-COL-01;R2-I (INC-13);contour immediat de la colonne survolee;plus de colonnes;RM-TAB-01 (aucune colonne ni sous-contexte);appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+RI-COL-02;R2-I (INC-13);colonne elargie seulement si elle defile;plus de colonnes;RM-LAY-01, RM-LAY-02;appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+RI-COL-03;R2-I (INC-13);partage de la place entre colonnes;plus de colonnes;RM-LAY-01, RM-LAY-02;appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+RI-COL-04;R2-I (INC-13);jamais de changement de colonne pendant un geste;plus de colonnes (la regle generale reste mesuree);SD-FOCUS (clauses generales remesurees), SD-TYPE-GEST (WS-S02), SD-RESIZE;appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+RI-COL-05;R2-I (INC-13);transition de colonnes en 160 ms au plus;plus de transition de colonnes;RM-TAB-01, RM-LAY-01;appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+RI-COL-06;R2-I (INC-13);cout d'une image de transition de colonnes;plus de transition de colonnes;RM-COST-01 (aucun repeint au repos, cout de dessin publie);appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
+RI-COL-08;R2-I (INC-13);souris immobile : la colonne servie se stabilise;plus de colonnes;RM-TAB-01;appliqué le 2026-12-03 à la mise en service (décision du propriétaire, 13 h 19)
