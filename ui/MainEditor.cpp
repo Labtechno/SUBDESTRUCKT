@@ -344,6 +344,41 @@ void InspectorPanel::paint(juce::Graphics& g) {
 }
 
 // ================================================================ éditeur principal
+namespace {
+// R2-O (O-1c) : calque de dépôt, au-dessus de tout, transparent aux clics : pendant le glisser d'une source, marque chaque
+// bouton modulable visible (cadre de la couleur de la source ; plein sous la souris) et le réglage non modulable survolé
+// (voile gris et « not modulatable »)
+class ModDropOverlay : public juce::Component {
+ public:
+  explicit ModDropOverlay(MainEditor& e) : ed_(e) { setInterceptsMouseClicks(false, false); }
+  void paint(juce::Graphics& g) override {
+    const auto src = ed_.modDragActive();
+    if (src == ModSource::None) return;
+    const auto col = modSourceColour(src);
+    const auto* over = ed_.modDropOver();
+    for (const auto& r : ed_.modDropMarks()) {
+      const auto f = r.toFloat().expanded(3.0f);
+      const bool hot = over != nullptr && ed_.getLocalArea(&const_cast<BoundControl*>(over)->asComponent(), const_cast<BoundControl*>(over)->asComponent().getLocalBounds()) == r;
+      g.setColour(col.withAlpha(hot ? 0.24f : 0.10f));
+      g.fillRoundedRectangle(f, 5.0f);
+      g.setColour(col.withAlpha(hot ? 1.0f : 0.7f));
+      g.drawRoundedRectangle(f, 5.0f, hot ? 1.6f : 1.0f);
+    }
+    if (auto* no = ed_.modDropRefused()) {
+      const auto r = ed_.getLocalArea(&no->asComponent(), no->asComponent().getLocalBounds()).toFloat().expanded(3.0f);
+      g.setColour(tok::textMute.withAlpha(0.55f));
+      g.fillRoundedRectangle(r, 5.0f);
+      g.setColour(tok::text);
+      g.setFont(uiFont(tok::fontMicro + 0.5f, true));
+      g.drawText("not modulatable", r.withY(r.getBottom() + 2.0f).withHeight(14.0f).expanded(30.0f, 0.0f), juce::Justification::centred, false);
+    }
+  }
+
+ private:
+  MainEditor& ed_;
+};
+}  // namespace
+
 MainEditor::MainEditor(SubdestrucktProcessor& p)
     : juce::AudioProcessorEditor(p), proc_(p), ctx_{p, nullptr, RandomOptions{}, {}, {}, {}, {}, ParamId::WtX, {}}, drone_(ctx_, nomenclatureText("bar.drone", nomen::kOut, "Drone"), tok::warn) {
   setLookAndFeel(&look_);
@@ -358,6 +393,10 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   peak_.onClick = [this] { resetPeakHold(); };  // R2-I (INC-10) : un clic sur la lecture remet le maintien à zéro
   ctx_.requestLearn = [this](ParamId id) { proc_.setMidiLearnTarget(idx(id)); };
   ctx_.navigate = [this](int s, int t) { showSubTab(s, t); };
+  ctx_.startModDrag = [this](ModSource s, juce::Component* from) {  // R2-O (O-1c) : poignée -> glisser de l'éditeur
+    dragAsked_ = s;
+    if (!isDragAndDropActive()) startDragging(modDragDescription(s), from);
+  };
   ctx_.relayout = [this] {  // remise en page sans navigation : chaque espace garde sa position de défilement (WS-S01)
     juce::Point<int> pos[3];
     for (int i = 0; i < 3; ++i) pos[i] = vps_[i].getViewPosition();
@@ -724,6 +763,100 @@ void MainEditor::layoutContent() {
 void MainEditor::resized() {
   layoutBar();
   layoutContent();
+  if (dropOverlay_ != nullptr) dropOverlay_->setBounds(getLocalBounds());
+}
+
+// ================================================================ R2-O (O-1c) : glisser-déposer d'une source
+bool MainEditor::modulatable(BoundControl* b) {
+  return b != nullptr && dynamic_cast<ContinuousControl*>(&b->asComponent()) != nullptr && b->boundId() != ParamId::Count && paramModulatable(b->boundId());
+}
+
+BoundControl* MainEditor::controlAt(juce::Point<int> pos) {
+  for (auto* b : ctx_.registry) {
+    auto& c = b->asComponent();
+    if (!c.isShowing() || !isVisibleInEditor(&c)) continue;
+    if (getLocalArea(&c, c.getLocalBounds()).contains(pos)) return b;
+  }
+  return nullptr;
+}
+
+std::vector<juce::Rectangle<int>> MainEditor::modDropMarks() {
+  std::vector<juce::Rectangle<int>> v;
+  if (dragSrc_ == ModSource::None) return v;
+  for (auto* b : ctx_.registry) {
+    auto& c = b->asComponent();
+    if (modulatable(b) && c.isShowing() && isVisibleInEditor(&c)) v.push_back(getLocalArea(&c, c.getLocalBounds()));
+  }
+  return v;
+}
+
+void MainEditor::note(const juce::String& text) {
+  note_ = text;
+  noteUntil_ = juce::Time::getMillisecondCounter() + 4000;
+  refreshBar();
+}
+
+bool MainEditor::isInterestedInDragSource(const SourceDetails& d) {
+  ModSource s;
+  return ctx_.modRings && modDragSource(d.description, s);
+}
+
+void MainEditor::itemDragMove(const SourceDetails& d) {
+  auto* b = controlAt(d.localPosition.toInt());
+  auto* over = modulatable(b) ? b : nullptr;
+  auto* refused = (b != nullptr && !modulatable(b)) ? b : nullptr;
+  if (over != dragOver_ || refused != dragRefused_) {
+    dragOver_ = over;
+    dragRefused_ = refused;
+    if (dropOverlay_ != nullptr) dropOverlay_->repaint();
+  }
+}
+
+void MainEditor::itemDragExit(const SourceDetails&) {
+  dragOver_ = dragRefused_ = nullptr;
+  if (dropOverlay_ != nullptr) dropOverlay_->repaint();
+}
+
+void MainEditor::itemDropped(const SourceDetails& d) {
+  ModSource s;
+  if (!modDragSource(d.description, s)) return;
+  auto* b = controlAt(d.localPosition.toInt());
+  dragOver_ = dragRefused_ = nullptr;
+  if (dropOverlay_ != nullptr) dropOverlay_->repaint();
+  if (b == nullptr) return;
+  if (!modulatable(b)) {
+    note("not modulatable");
+    return;
+  }
+  ModRoute r;
+  r.source = s;
+  r.dest = b->boundId();
+  r.depth = 0.25f;  // décision du propriétaire du 2026-12-03 : 25 % au dépôt
+  if (proc_.modAdd(r).ok) {
+    ctx_.mod = proc_.currentMod();
+    ++ctx_.modRevision;
+    b->tick();
+  }
+  refreshBar();
+}
+
+void MainEditor::dragOperationStarted(const SourceDetails& d) {
+  ModSource s;
+  if (!modDragSource(d.description, s)) return;
+  dragSrc_ = s;
+  if (dropOverlay_ == nullptr) {
+    dropOverlay_ = std::make_unique<ModDropOverlay>(*this);
+    addAndMakeVisible(*dropOverlay_);
+  }
+  dropOverlay_->setBounds(getLocalBounds());
+  dropOverlay_->toFront(false);
+  dropOverlay_->repaint();
+}
+
+void MainEditor::dragOperationEnded(const SourceDetails&) {
+  dragSrc_ = ModSource::None;
+  dragOver_ = dragRefused_ = nullptr;
+  if (dropOverlay_ != nullptr) dropOverlay_->repaint();
 }
 
 void MainEditor::refreshBar() {
@@ -797,7 +930,8 @@ void MainEditor::refreshBar() {
                         juce::String::fromUTF8(". ARMED = armed modules. Details: PERFORMANCE, AUTONOMOUS STATES."));
   }
   {  // message d'état ; le compteur ELP (cumulatif) le précède quand il n'est pas nul
-    const juce::String msg = (elp > 0 ? "ELP " + juce::String(static_cast<int>(elp)) + "   " : juce::String()) + engineMessage(proc_.lastMessage());
+    const bool noted = note_.isNotEmpty() && juce::Time::getMillisecondCounter() < noteUntil_;  // R2-O : message de l'interface
+    const juce::String msg = (elp > 0 ? "ELP " + juce::String(static_cast<int>(elp)) + "   " : juce::String()) + (noted ? note_ : engineMessage(proc_.lastMessage()));
     status_.setText(msg, juce::dontSendNotification);
     status_.setColour(juce::Label::textColourId, elp > 0 ? tok::alert : tok::textDim);
     status_.setTooltip(msg);

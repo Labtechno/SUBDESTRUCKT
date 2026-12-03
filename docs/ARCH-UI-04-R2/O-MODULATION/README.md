@@ -6,7 +6,7 @@ puis « +n »), profondeur de 25 % au dépôt, profondeur réglée en tirant l'a
 Micro. Critères MO-DND-01, MO-RING-01, MO-RING-02, MO-MENU-01, MO-LIM-01 et MO-COST-01 enregistrés à cette date.
 Maquette validée : [r2o-maquette-anneaux.png](r2o-maquette-anneaux.png), variante A.
 
-**Statut : O-1a et O-1b faits (MO-RING-01 et MO-RING-02 PASS sous Linux) ; O-1c à O-1f à faire. Rien n'est en service (interrupteur éteint).**
+**Statut : O-1a, O-1b et O-1c faits (MO-RING-01, MO-RING-02 et MO-DND-01 PASS sous Linux) ; O-1d à O-1f à faire. Rien n'est en service (interrupteur éteint).**
 
 ## Plan de réalisation (écrit le 2026-12-03 à 14 h 30, avant tout code)
 
@@ -107,6 +107,49 @@ gardait sa propre copie de la profondeur jusqu'au rafraîchissement suivant de l
 avant ce rafraîchissement, la copie de l'éditeur ne changeait pas et l'anneau restait sur la profondeur annulée ; le
 geste suivant partait de là (0,69 au lieu de 0,29). Corrigé : après la transaction, la copie de la matrice de l'éditeur
 est relue tout de suite ; plus de copie locale.
+
+## O-1c : poignées et dépôt
+
+### Mesure de MO-DND-01, enregistrée le 2026-12-03 à 15 h 02, avant tout code et toute mesure
+
+Interrupteur allumé. Poignées attendues : MODULATION (AMP, WT, FM, AUX1, AUX2, LFO1 à LFO4, Random Hold, Random
+Smooth, Chaos, Follower 1 à 3), PERFORMANCE (Macro 1 à 4), PROCESS (chaque module Y2 en service ; un Y2 est mis en
+service dans chaque emplacement pour la mesure).
+
+- (a) **Poignées** : chaque poignée attendue est affichée dans son espace ; un glisser réel sur elle (événements souris)
+  ouvre une opération de glisser de l'éditeur qui décrit sa source, et aucune autre.
+- (b) **Dépôt** : pour chaque source, dépôt sur un bouton modulable de chaque taille présente dans chaque espace
+  (PERFORMANCE, SOUND DESIGN, ENGINEERING) : exactement une liaison de plus (bonne source, bon paramètre, profondeur
+  0,25) et une transaction (un Undo rend la matrice d'avant).
+- (c) **Refus** : dépôt sur un réglage non modulable (sélecteur, interrupteur, bouton d'un paramètre non modulable) :
+  aucune liaison ; refus visible (message qui dit « not modulatable », réglage marqué pendant le survol).
+- (d) **Surbrillance** : pendant le glisser, chaque bouton modulable visible est marqué, et lui seul ; plus rien après
+  la fin du glisser.
+
+### Réalisation et mesure (2026-12-03, de 15 h 02 à 15 h 17)
+
+- Poignée `ModGrip` (« ✥ drag » dans un cadre de la couleur de la source, comme la maquette ; signe seul dans les
+  plaques serrées : aléatoires, chaos, suiveurs, macros), visible seulement avec l'interrupteur du lot : 5 enveloppes
+  et 4 LFO (MODULATION, à droite de l'étiquette de la rangée), Random Hold, Random Smooth, Chaos, Follower 1 à 3
+  (intitulés des sections), Macro 1 à 4 (PERFORMANCE, coin du bouton), Y2 WT1 à GL2 (PROCESS, en-tête d'un DESTRUCT
+  réglé en Y2).
+- L'éditeur est conteneur et cible du glisser : un calque au-dessus de tout, transparent aux clics, marque les boutons
+  modulables visibles (cadre de la couleur de la source, plein sous la souris) et, sur un réglage non modulable, un
+  voile gris avec « not modulatable » ; dépôt = `modAdd` à 25 % (une transaction) ; refus = message dans la barre
+  (« not modulatable »), aucune liaison.
+- Le glisser du système ne peut pas être simulé sans écran : le banc envoie de vrais événements souris à la poignée,
+  qui doit demander à l'éditeur l'opération de sa source ; le survol, le dépôt, le début et la fin sont les appels que le
+  conteneur de JUCE fait à l'éditeur. Le glisser réel sera vu à l'essai en main dans Reason.
+
+| Critère | Résultat (Linux) |
+|---|---|
+| **MO-DND-01** | **PASS** : (a) 25 poignées sur 25, chacune demande l'opération de sa source ; (b) 4 boutons cibles (espace × taille, les 3 espaces), 100 dépôts : une liaison exacte chaque fois (source, paramètre, 25 %), un Undo rend la matrice d'avant ; (c) 6 refus : réglage marqué au survol, aucune liaison, message « not modulatable » ; (d) surbrillance exacte dans 18 contextes, plus rien après la fin |
+
+**Première mesure en échec, déclarée (banc)** : pour le refus, le banc prenait aussi une cellule d'action sans paramètre
+(DRONE de la barre), qui n'est pas un réglage et que l'éditeur ne connaît pas comme tel. Corrigé : le refus est mesuré
+sur des réglages de paramètre (commandes du registre de l'éditeur). Critère inchangé.
+
+Captures : [o1c/](o1c/) (poignées de MODULATION, Y2 de PROCESS, glisser de LFO1 sur ENGINES avec la surbrillance).
 
 ### Couleurs des familles de sources (proposition, visible sur les captures avant validation)
 

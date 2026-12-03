@@ -67,6 +67,8 @@ struct UiContext {
   // R2-O (O-1) : interrupteur du lot (anneaux de profondeur, glisser-déposer, menu de modulation). Éteint dans le plugin
   // jusqu'à la validation des nouveaux textes par le propriétaire ; allumé par les bancs.
   bool modRings = false;
+  // R2-O (O-1c) : demande d'ouverture d'un glisser de source (poignée -> conteneur de l'éditeur)
+  std::function<void(ModSource, juce::Component*)> startModDrag;
   TelemetryWatch watch;           // B2-06 : disponibilité des mesures (lue une fois par tick de l'éditeur)
   // R2-F (NN-23) : vue choisie par outil réseau (0 FM, 1 CROSS, 2 MODULATION ; 0 NEURAL, 1 TABLE). État d'interface de
   // l'éditeur, comme le zoom et l'espace : jamais dans le preset ni dans le projet ; un éditeur neuf ouvre NEURAL.
@@ -93,6 +95,29 @@ juce::String nomenclatureCaption(ParamId id, const char* family, const juce::Str
 // multiplicative en octaves et en temps, additive ailleurs ; bornée à la plage du paramètre)
 juce::Colour modSourceColour(ModSource s);
 float modReach(ParamId dest, float base, float signedDepth);
+// R2-O (O-1c) : glisser-déposer d'une source de modulation (description « sbd-mod:<n> »)
+juce::var modDragDescription(ModSource s);
+bool modDragSource(const juce::var& description, ModSource& out);
+// R2-O (O-1c) : poignée d'une source (maquette validée : « drag » dans un cadre de la couleur de la source) ; un glisser
+// demande à l'éditeur d'ouvrir une opération de glisser qui décrit la source. Visible seulement avec l'interrupteur du
+// lot (syncVisible, appelé par la vue qui la porte).
+class ModGrip : public juce::Component, public juce::SettableTooltipClient {
+ public:
+  ModGrip(UiContext& ctx, ModSource s, bool compact = false);  // compact : signe seul (plaques serrées), source en infobulle
+  ModSource source() const { return src_; }
+  void syncVisible() {
+    if (isVisible() != ctx_.modRings) setVisible(ctx_.modRings);
+  }
+  void paint(juce::Graphics&) override;
+  void mouseDrag(const juce::MouseEvent&) override;
+  void mouseEnter(const juce::MouseEvent&) override { repaint(); }
+  void mouseExit(const juce::MouseEvent&) override { repaint(); }
+
+ private:
+  UiContext& ctx_;
+  ModSource src_;
+  bool compact_;
+};
 // Texte hors registre (barre, titres, états, champs, unités) : référence du référentiel et libellé actuel. Pour un texte
 // composé, passer le libellé actuel exact du référentiel puis composer (repli sur l'entrée unique de la référence).
 juce::String nomenclatureText(const char* ref, const char* family, const juce::String& current);

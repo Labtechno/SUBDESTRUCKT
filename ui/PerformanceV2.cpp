@@ -149,6 +149,8 @@ class PerformanceView2 : public SpaceView, public PerfParts {
       names_[k].setTitle("Macro name " + juce::String(k + 1));
       names_[k].onTextChange = [this, k] { ctx_.proc.setMacroName(k, names_[k].getText().toStdString()); };
       macroPlate_.addAndMakeVisible(names_[k]);
+      macroGrips_[k] = std::make_unique<ModGrip>(ctx_, static_cast<ModSource>(static_cast<int>(ModSource::Macro1) + k), true);
+      macroPlate_.addChildComponent(*macroGrips_[k]);
     }
     // ordre de tabulation (AX-02) : colonne WAVETABLE, colonne centrale, colonne FM, puis le bandeau ; dans chaque plaque,
     // l'ordre de lecture (rangée par rangée, de gauche à droite)
@@ -248,6 +250,7 @@ class PerformanceView2 : public SpaceView, public PerfParts {
   }
 
   void tick() override {
+    for (auto& g : macroGrips_) g->syncVisible();  // R2-O (O-1c) : interrupteur du lot
     applyTypeRules();
     monitor_.refresh();
     prism_.refresh();
@@ -349,6 +352,8 @@ class PerformanceView2 : public SpaceView, public PerfParts {
         const auto b = macro_[static_cast<size_t>(k)]->getBounds();
         names_[k].setBounds(b.getX() - kG / 2, b.getY(), b.getWidth() + kG, 14);
         names_[k].toFront(false);
+        macroGrips_[k]->setBounds(b.getRight() - 16, b.getY() - 1, 18, 16);  // coin haut droit du bouton
+        macroGrips_[k]->toFront(false);
       }
     }
   }
@@ -454,6 +459,7 @@ class PerformanceView2 : public SpaceView, public PerfParts {
   std::unique_ptr<juce::Component> fmIndex_, fmFb_;
   ParamId idxTarget_ = ParamId::Count, fbTarget_ = ParamId::Count;
   juce::Label names_[4];
+  std::unique_ptr<ModGrip> macroGrips_[4];  // R2-O (O-1c) : poignées des macros (visibles avec l'interrupteur du lot)
   int n_ = 0;
   long typeKey_ = -1;
 };

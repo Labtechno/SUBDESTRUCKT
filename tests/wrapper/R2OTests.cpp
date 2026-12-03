@@ -1,10 +1,11 @@
 // SUBDESTRUCKT — ARCH-UI-04-R2-O : modulation à la Serum (étape 4). Maquette des anneaux de profondeur et du
 // glisser-déposer pour les choix d'O-1 (cahier des charges : docs/ARCH-UI-04-R2/O-MODULATION/) : captures
 // (SBD_R2O_CAPTURES=<dossier>) ; la maquette dessine les anneaux par-dessus de vrais NEXUS Micro, les captures du produit
-// les montrent dessinés par le peintre partagé (interrupteur du lot allumé). Critères du lot O-1 : MO-RING-01 (O-1a), MO-RING-02 (O-1b).
+// les montrent dessinés par le peintre partagé (interrupteur du lot allumé). Critères du lot O-1 : MO-RING-01 (O-1a), MO-RING-02 (O-1b), MO-DND-01 (O-1c).
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <memory>
@@ -282,6 +283,28 @@ void captureR2OProduct(const juce::File& out) {
   };
   shoot(1, 0, "r2o-o1a-sound-engines");
   shoot(0, 0, "r2o-o1a-performance");
+  // O-1c : poignées (MODULATION, PROCESS avec Y2, PERFORMANCE) et glisser en cours (surbrillance des boutons modulables)
+  for (ParamId t : {ParamId::DstWt1Type, ParamId::DstFm2Type})
+    set(t, 7.0f);  // Y2
+  shoot(1, 3, "r2o-o1c-modulation");
+  shoot(1, 2, "r2o-o1c-process-y2");
+  {
+    m->showSpace(1);
+    m->showSubTab(1, 0);
+    m->refreshLayout();
+    for (int i = 0; i < 6; ++i) m->refreshNow();
+    const auto desc = modDragDescription(ModSource::Lfo1);
+    m->dragOperationStarted(juce::DragAndDropTarget::SourceDetails(desc, nullptr, {}));
+    ContinuousControl* over = nullptr;
+    std::function<void(juce::Component&)> find = [&](juce::Component& c) {
+      if (auto* k = dynamic_cast<ContinuousControl*>(&c); k != nullptr && over == nullptr && k->boundId() == ParamId::Op1Ratio && c.isShowing()) over = k;
+      for (auto* ch : c.getChildren()) find(*ch);
+    };
+    find(*m);
+    if (over != nullptr) m->itemDragMove(juce::DragAndDropTarget::SourceDetails(desc, nullptr, m->getLocalArea(over, over->getLocalBounds()).getCentre()));
+    save(m->createComponentSnapshot(m->getLocalBounds(), true, 1.0f), "r2o-o1c-glisser-lfo1-1440x900.png");
+    m->dragOperationEnded(juce::DragAndDropTarget::SourceDetails(desc, nullptr, {}));
+  }
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
   host.removeFromDesktop();
@@ -653,6 +676,184 @@ void testR2ORingDrag() {
              "un Undo ne rendant pas la matrice d'avant %d ; (b) gestes hote sur WT X %d, valeur de base changee %d ; (c) apercu (matrice du moteur changee pendant le "
              "glisser ou anneau non tenu) %d ; (d) clic hors des anneaux sans geste de base %d%s%s",
              prod != nullptr ? 1 : 0, cases, txBad, worst, undoBad, gestBad, baseBad, previewBad, plainBad, first.empty() ? "" : " ; premier : ", first.c_str());
+  if (ed) p->editorBeingDeleted(ed.get());
+  ed.reset();
+  host.removeFromDesktop();
+}
+
+// ================================================================ MO-DND-01 (O-1c) : poignées et dépôt
+// Mesure enregistrée le 2026-12-03 à 15 h 02 (O-MODULATION/README.md). Le glisser réel du système ne peut pas être
+// simulé sans écran : la poignée reçoit de vrais événements souris et doit demander à l'éditeur une opération de glisser
+// de sa source ; le dépôt, le survol et les début et fin d'opération sont les appels du conteneur de glisser de JUCE à
+// l'éditeur, cible de dépôt.
+void testR2ODragDrop() {
+  std::fprintf(stderr, "[R2-O : poignees et depot (MO-DND-01)]\n");
+  auto p = std::make_unique<SubdestrucktProcessor>();
+  p->prepareToPlay(48000.0, 256);
+  sbd::testsupport::TestHost host;
+  host.setBounds(0, 0, 1440, 900);
+  host.setVisible(true);
+  host.addToDesktop(0);
+  std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorAndMakeActive());
+  auto* m = dynamic_cast<MainEditor*>(ed.get());
+  if (m == nullptr) {
+    tk::result("MO-DND-01", false, "editeur indisponible");
+    return;
+  }
+  host.addAndMakeVisible(*m);
+  m->setInspectorOpen(false);
+  m->setBounds(0, 0, 1440, 900);
+  m->context().modRings = true;
+  for (ParamId t : {ParamId::DstWt1Type, ParamId::DstWt2Type, ParamId::DstFm1Type, ParamId::DstFm2Type, ParamId::DstGl1Type, ParamId::DstGl2Type})
+    if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(t)])) hp->setValueNotifyingHost(hp->convertTo0to1(7.0f));  // Y2
+  const auto showCtx = [&](int sp, int t, int sub) {
+    m->showSubContext(sp, t, sub);
+    m->refreshLayout();
+    for (int i = 0; i < 4; ++i) m->refreshNow();
+    m->refreshLayout();
+    for (int i = 0; i < 2; ++i) m->refreshNow();
+  };
+  const auto shown = [&](auto pred) {
+    std::vector<juce::Component*> v;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (c.isShowing() && pred(c)) v.push_back(&c);
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    walk(*m);
+    return v;
+  };
+  const auto modulatable = [](juce::Component& c) {
+    auto* k = dynamic_cast<ContinuousControl*>(&c);
+    return k != nullptr && paramModulatable(k->boundId());
+  };
+  // (a) poignées : toutes les sources attendues, un vrai glisser sur chacune demande l'opération de sa source
+  std::set<int> expected;
+  for (int k = 0; k < 5; ++k) expected.insert(static_cast<int>(ModSource::EnvAmp) + k);
+  for (int k = 0; k < 4; ++k) expected.insert(static_cast<int>(ModSource::Lfo1) + k), expected.insert(static_cast<int>(ModSource::Macro1) + k);
+  for (ModSource x : {ModSource::RandomHold, ModSource::RandomSmooth, ModSource::Chaos, ModSource::Follower1, ModSource::Follower2, ModSource::Follower3})
+    expected.insert(static_cast<int>(x));
+  for (int k = 0; k < 6; ++k) expected.insert(static_cast<int>(ModSource::Y2Wt1) + k);
+  std::set<int> found;
+  int gripBad = 0;
+  std::string first;
+  for (int sp = 0; sp < 3; ++sp)
+    for (int t = 0; t < m->numTabs(sp); ++t)
+      for (int sub = 0; sub < std::max(1, m->numSubContexts(sp, t)); ++sub) {
+        showCtx(sp, t, sub);
+        for (auto* c : shown([](juce::Component& x) { return dynamic_cast<ModGrip*>(&x) != nullptr; })) {
+          auto* g = dynamic_cast<ModGrip*>(c);
+          const auto at = g->getLocalBounds().getCentre().toFloat();
+          g->mouseDown(mouseO(*g, at, at, false, false));
+          g->mouseDrag(mouseO(*g, at + juce::Point<float>(12.0f, 6.0f), at, true, false));
+          g->mouseUp(mouseO(*g, at + juce::Point<float>(12.0f, 6.0f), at, true, false));
+          if (m->lastModDragRequest() != g->source()) {
+            ++gripBad;
+            if (first.empty()) first = std::string("poignee ") + modSourceLabel(g->source()) + " : demande " + modSourceLabel(m->lastModDragRequest());
+          }
+          found.insert(static_cast<int>(g->source()));
+        }
+      }
+  int missing = 0;
+  for (int x : expected)
+    if (found.count(x) == 0) {
+      ++missing;
+      if (first.empty()) first = std::string("poignee absente : ") + modSourceLabel(static_cast<ModSource>(x));
+    }
+  // (b) dépôts : chaque source, sur un bouton modulable de chaque taille présente dans chaque espace
+  int drops = 0, dropBad = 0, undoBad = 0, targets = 0;
+  std::set<std::pair<int, int>> spaceSize;
+  // (c) refus et (d) surbrillance
+  int refusals = 0, refuseBad = 0, markCtx = 0, markBad = 0;
+  for (int sp = 0; sp < 3; ++sp)
+    for (int t = 0; t < m->numTabs(sp); ++t)
+      for (int sub = 0; sub < std::max(1, m->numSubContexts(sp, t)); ++sub) {
+        showCtx(sp, t, sub);
+        std::vector<ContinuousControl*> pick;
+        for (auto* c : shown(modulatable)) {
+          auto* k = dynamic_cast<ContinuousControl*>(c);
+          if (!m->isVisibleInEditor(c) || k->form() != Form::Rotary) continue;
+          if (spaceSize.insert({sp, static_cast<int>(k->density())}).second) pick.push_back(k);
+        }
+        for (auto* k : pick) {
+          ++targets;
+          const auto pos = m->getLocalArea(k, k->getLocalBounds()).getCentre();
+          for (int x : expected) {
+            const auto src = static_cast<ModSource>(x);
+            const auto before = p->currentMod();
+            m->itemDropped(juce::DragAndDropTarget::SourceDetails(modDragDescription(src), nullptr, pos));
+            const auto after = p->currentMod();
+            ++drops;
+            int added = 0, right = 0;
+            for (const auto& r : after.routes) {
+              bool old = false;
+              for (const auto& o : before.routes) old = old || o.id == r.id;
+              if (old) continue;
+              ++added;
+              right += (r.source == src && r.dest == k->boundId() && std::abs(r.depth - 0.25f) < 1e-6f) ? 1 : 0;
+            }
+            if (added != 1 || right != 1 || after.routes.size() != before.routes.size() + 1) {
+              ++dropBad;
+              if (first.empty()) first = std::string("depot ") + modSourceLabel(src) + " sur " + paramSpec(k->boundId()).stableId;
+            }
+            p->undo();
+            if (!(p->currentMod() == before)) ++undoBad;
+          }
+          for (int i = 0; i < 3; ++i) m->refreshNow();
+        }
+        // (c) un réglage non modulable visible de ce contexte : survol marqué, dépôt refusé avec message
+        // réglage d'un paramètre (commande du registre de l'éditeur ; les cellules d'action sans paramètre, comme DRONE, n'en
+        // sont pas : la première mesure les prenait, erreur du banc déclarée)
+        const auto& reg = m->context().registry;
+        for (auto* c : shown([&](juce::Component& x) {
+               auto* b = dynamic_cast<BoundControl*>(&x);
+               return b != nullptr && b->boundId() != ParamId::Count && std::find(reg.begin(), reg.end(), b) != reg.end() && !modulatable(x) && m->isVisibleInEditor(&x);
+             })) {
+          const auto pos = m->getLocalArea(c, c->getLocalBounds()).getCentre();
+          const auto desc = modDragDescription(ModSource::Lfo1);
+          m->dragOperationStarted(juce::DragAndDropTarget::SourceDetails(desc, nullptr, {}));
+          m->itemDragMove(juce::DragAndDropTarget::SourceDetails(desc, nullptr, pos));
+          const bool marked = m->modDropRefused() != nullptr && &m->modDropRefused()->asComponent() == c;
+          const auto before = p->currentMod();
+          m->itemDropped(juce::DragAndDropTarget::SourceDetails(desc, nullptr, pos));
+          m->dragOperationEnded(juce::DragAndDropTarget::SourceDetails(desc, nullptr, {}));
+          ++refusals;
+          if (!marked || !(p->currentMod() == before) || !m->statusLabel().getText().contains("not modulatable")) {
+            ++refuseBad;
+            if (first.empty()) first = std::string("refus sur ") + paramSpec(dynamic_cast<BoundControl*>(c)->boundId()).stableId;
+          }
+          break;  // un réglage par contexte
+        }
+        // (d) pendant le glisser : chaque bouton modulable visible marqué, et lui seul ; rien après la fin
+        {
+          const auto desc = modDragDescription(ModSource::Macro1);
+          m->dragOperationStarted(juce::DragAndDropTarget::SourceDetails(desc, nullptr, {}));
+          std::set<std::tuple<int, int, int, int>> want, got;
+          for (auto* c : shown(modulatable))
+            if (m->isVisibleInEditor(c)) {
+              const auto r = m->getLocalArea(c, c->getLocalBounds());
+              want.insert({r.getX(), r.getY(), r.getWidth(), r.getHeight()});
+            }
+          for (const auto& r : m->modDropMarks()) got.insert({r.getX(), r.getY(), r.getWidth(), r.getHeight()});
+          m->dragOperationEnded(juce::DragAndDropTarget::SourceDetails(desc, nullptr, {}));
+          ++markCtx;
+          if (want != got || !m->modDropMarks().empty() || m->modDragActive() != ModSource::None) {
+            ++markBad;
+            if (first.empty()) first = "surbrillance : " + std::to_string(want.size()) + " attendus, " + std::to_string(got.size()) + " marques";
+          }
+        }
+      }
+  std::set<int> spacesCovered;
+  for (const auto& ss : spaceSize) spacesCovered.insert(ss.first);
+  const bool ok = missing == 0 && gripBad == 0 && found.size() == expected.size() && spacesCovered.size() == 3 && dropBad == 0 && undoBad == 0 && refusals > 0 &&
+                  refuseBad == 0 && markBad == 0;
+  TK_CHECK(ok);
+  tk::result("MO-DND-01", ok,
+             "(a) poignees : %d sources trouvees sur %d attendues (MODULATION, PERFORMANCE, PROCESS en Y2), demande de glisser d'une autre source %d ; (b) %d boutons "
+             "cibles (espace x taille, %d espaces sur 3), %d depots : liaison absente, en trop ou fausse %d, Undo ne rendant pas la matrice d'avant %d ; (c) %d refus : "
+             "survol non marque, liaison creee ou message absent %d ; (d) surbrillance dans %d contextes, ecarts %d%s%s",
+             static_cast<int>(found.size()), static_cast<int>(expected.size()), gripBad, targets, static_cast<int>(spacesCovered.size()), drops, dropBad, undoBad, refusals,
+             refuseBad, markCtx, markBad,
+             first.empty() ? "" : " ; premier : ", first.c_str());
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
   host.removeFromDesktop();

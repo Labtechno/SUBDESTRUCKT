@@ -470,3 +470,4 @@ wrapper RM-COST-01
 wrapper RM-LFO-01
 wrapper MO-RING-01
 wrapper MO-RING-02
+wrapper MO-DND-01

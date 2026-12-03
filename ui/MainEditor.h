@@ -16,7 +16,7 @@
 
 namespace sbd::ui {
 
-class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
+class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, public juce::DragAndDropTarget, private juce::Timer {
  public:
   explicit MainEditor(SubdestrucktProcessor& p);
   ~MainEditor() override;
@@ -69,7 +69,25 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   std::vector<BoundControl*> visibleControls();
   bool isVisibleInEditor(const juce::Component* c) const;
 
+  // ---- R2-O (O-1c) : glisser-déposer d'une source de modulation (l'éditeur est conteneur et cible ; interrupteur du lot)
+  bool isInterestedInDragSource(const SourceDetails&) override;
+  void itemDragEnter(const SourceDetails& d) override { itemDragMove(d); }
+  void itemDragMove(const SourceDetails&) override;
+  void itemDragExit(const SourceDetails&) override;
+  void itemDropped(const SourceDetails&) override;
+  void dragOperationStarted(const SourceDetails&) override;
+  void dragOperationEnded(const SourceDetails&) override;
+  ModSource modDragActive() const { return dragSrc_; }        // source en cours de glisser (None : aucune)
+  ModSource lastModDragRequest() const { return dragAsked_; }  // dernière demande d'une poignée (tests)
+  std::vector<juce::Rectangle<int>> modDropMarks();            // boutons modulables marqués (coordonnées de l'éditeur)
+  BoundControl* modDropRefused() const { return dragRefused_; }  // réglage non modulable survolé (refus marqué)
+  BoundControl* modDropOver() const { return dragOver_; }
+  // message d'état de l'interface, affiché quelques secondes à la place du message du moteur
+  void note(const juce::String& text);
+
  private:
+  BoundControl* controlAt(juce::Point<int> editorPos);
+  static bool modulatable(BoundControl* b);
   void timerCallback() override;
   void refreshBar();
   void layoutBar();
@@ -103,6 +121,12 @@ class MainEditor : public juce::AudioProcessorEditor, private juce::Timer {
   juce::Viewport vps_[3];
   std::unique_ptr<SpaceView> views_[3];
   std::unique_ptr<InspectorPanel> inspector_;
+  ModSource dragSrc_ = ModSource::None, dragAsked_ = ModSource::None;
+  BoundControl* dragOver_ = nullptr;
+  BoundControl* dragRefused_ = nullptr;
+  std::unique_ptr<juce::Component> dropOverlay_;
+  juce::String note_;
+  juce::uint32 noteUntil_ = 0;
   int space_ = 0, barH_ = tok::barRowsH;
   float zoomF_ = 1.0f;
   bool inspectorOpen_ = false;  // R2-I (INC-01, décision du 2026-12-01) : toujours fermé à l'ouverture, rien n'est mémorisé

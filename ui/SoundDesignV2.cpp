@@ -268,6 +268,12 @@ class SoundDesignView2 : public SpaceView {
     }
   }
   void tick() override {
+    for (auto* g : grips_) g->syncVisible();  // R2-O (O-1c) : interrupteur du lot
+    for (auto& m : modules_)                   // poignée Y2 : seulement pour un DESTRUCT en Y2
+      if (m.grip != nullptr) {
+        const bool v = ctx_.modRings && m.shownType == kDstY2;
+        if (m.grip->isVisible() != v) m.grip->setVisible(v);
+      }
     if (++ticks_ % 6 == 0) refreshState();  // cadence lente : état changé hors de l'hôte (préréglage, Undo, automation)
     if (tab_ == 0) {  // réseau (profondeurs effectives, mode OFF) et ordre Z : repeints seulement s'ils changent
       net_.refresh();
@@ -346,6 +352,7 @@ class SoundDesignView2 : public SpaceView {
   struct Section {
     SectionLabel* label = nullptr;
     Group items;
+    std::vector<ModGrip*> grips;  // R2-O (O-1c) : poignées des sources de la section (aléatoires, chaos, suiveurs)
   };
   void buildEngines() {
     auto& pg = pages_[0];
@@ -555,7 +562,9 @@ class SoundDesignView2 : public SpaceView {
     int shownType = -1;
     int chain = 0;
     Plate* host = nullptr;
+    ModGrip* grip = nullptr;  // R2-O (O-1c) : poignée de la source Y2 du module (DESTRUCT en Y2, interrupteur du lot)
   };
+  static constexpr int kDstY2 = 7;  // DstType::Y2 (liste Off, N1, D1, Y1, S1, N2, D2, Y2, S2)
   void buildProcess() {
     auto& pg = pages_[2];
     pg.addAndMakeVisible(flow_);
@@ -605,6 +614,11 @@ class SoundDesignView2 : public SpaceView {
       m.tag = &own<RowTag>(*m.host, std::string(name) == "FILTER" ? nomenclatureText("sound.chain.filter", nomen::kTitle, "FILTER") : juce::String(name), *acc[ch], false);
       m.type = std::make_unique<SynapticTrack>(ctx_, id);
       m.host->addAndMakeVisible(*m.type);
+      if (std::string(name) != "FILTER") {  // Y2 : sources Y2 WT1 à Y2 GL2, deux par chaîne
+        const int slot = std::string(name) == "DESTRUCT 1" ? 0 : 1;
+        m.grip = &own<ModGrip>(*m.host, ctx_, static_cast<ModSource>(static_cast<int>(ModSource::Y2Wt1) + ch * 2 + slot));
+        m.grip->setVisible(false);
+      }
       modules_.push_back(std::move(m));
     }
   }
@@ -708,8 +722,10 @@ class SoundDesignView2 : public SpaceView {
         m.tag->setBounds(c.getX() + 8, y + 4, 100, 18);
         // place d'ARM réservée même sans ARM : le sélecteur de type ne bouge pas quand le type change (SD-TYPE-K)
         const int armW = NeuralCell::r1WidthFor("ARM", true);
-        m.type->setBounds(c.getX() + 108, y + 1, std::min(200, c.getWidth() - 108 - armW - 16), 24);
+        const int typeW = std::min(200, c.getWidth() - 108 - armW - 16);
+        m.type->setBounds(c.getX() + 108, y + 1, typeW, 24);
         if (m.arm != nullptr) m.arm->setBounds(c.getRight() - armW - 6, y + 2, armW, 22);
+        if (m.grip != nullptr) m.grip->setBounds(c.getX() + 108 + typeW + 8, y + 2, 58, 20);
         grid(m.params, c.getX() + 2, y + kHeadH, cols, px, py);
         y += h + kModGap;
       }
@@ -720,11 +736,13 @@ class SoundDesignView2 : public SpaceView {
   struct EnvRow {
     RowTag* tag = nullptr;
     Rule* rule = nullptr;
+    ModGrip* grip = nullptr;  // R2-O (O-1c) : poignée de la source
     Group knobs, choices;
   };
   struct LfoRow {
     RowTag* tag = nullptr;
     Rule* rule = nullptr;
+    ModGrip* grip = nullptr;
     Group knobs;
   };
   void buildModulation() {
@@ -735,6 +753,9 @@ class SoundDesignView2 : public SpaceView {
     for (int e = 0; e < 5; ++e) {
       auto& row = env_[static_cast<size_t>(e)];
       row.tag = &own<RowTag>(envPlate_, envNames[e], tok::mod, false);
+      row.grip = &own<ModGrip>(envPlate_, ctx_, static_cast<ModSource>(static_cast<int>(ModSource::EnvAmp) + e));
+      row.grip->setVisible(ctx_.modRings);
+      grips_.push_back(row.grip);
       if (e > 0) row.rule = &own<Rule>(envPlate_);
       envEd_[static_cast<size_t>(e)] = std::make_unique<TimeEnvelopeEditor>(ctx_);
       envEd_[static_cast<size_t>(e)]->setEnvelope(e);
@@ -755,6 +776,9 @@ class SoundDesignView2 : public SpaceView {
     for (int k = 0; k < 4; ++k) {
       auto& row = lfo_[static_cast<size_t>(k)];
       row.tag = &own<RowTag>(lfoPlate_, "LFO" + juce::String(k + 1), tok::mod, false);
+      row.grip = &own<ModGrip>(lfoPlate_, ctx_, static_cast<ModSource>(static_cast<int>(ModSource::Lfo1) + k));
+      row.grip->setVisible(ctx_.modRings);
+      grips_.push_back(row.grip);
       if (k > 0) row.rule = &own<Rule>(lfoPlate_);
       lfoEd_[static_cast<size_t>(k)] = std::make_unique<LfoScreen>(ctx_, k);
       // RM-LFO-01 (M-7) : repère sur la phase de lecture publiée par le moteur (T-10, fin de bloc) ; c'est un état du
@@ -767,17 +791,23 @@ class SoundDesignView2 : public SpaceView {
       fill(lfoPlate_, row.knobs, tok::mod,
            {{L(P::Lfo1Shape), "SHAPE"}, {L(P::Lfo1Rate), "RATE"}, {L(P::Lfo1Sync), "SYNC"}, {L(P::Lfo1Phase), "PHASE"}, {L(P::Lfo1Div), "DIV"}, {L(P::Lfo1Retrig), "RETRIG"}});
     }
-    const auto rsec = [this](const char* t, std::initializer_list<Item> items) {
+    const auto rsec = [this](const char* t, std::initializer_list<Item> items, std::initializer_list<ModSource> srcs) {
       Section s;
       s.label = &own<SectionLabel>(rndPlate_, juce::String::fromUTF8(t));
       fill(rndPlate_, s.items, tok::mod, items);
+      for (const auto src : srcs) {
+        s.grips.push_back(&own<ModGrip>(rndPlate_, ctx_, src, true));
+        s.grips.back()->setVisible(ctx_.modRings);
+        grips_.push_back(s.grips.back());
+      }
       rndSecs_.push_back(std::move(s));
     };
-    rsec("Random", {{P::RndHoldRate, "S&H RATE"}, {P::RndSmoothRate, "SMOOTH"}});
-    rsec("Chaos", {{P::ChaosRate, "RATE"}});
-    rsec("Follower 1", {{P::Fol1Attack, "ATK"}, {P::Fol1Release, "REL"}});
-    rsec("Follower 2", {{P::Fol2Attack, "ATK"}, {P::Fol2Release, "REL"}});
-    rsec("Follower 3", {{P::Fol3Attack, "ATK"}, {P::Fol3Release, "REL"}});
+    using MS = ModSource;
+    rsec("Random", {{P::RndHoldRate, "S&H RATE"}, {P::RndSmoothRate, "SMOOTH"}}, {MS::RandomHold, MS::RandomSmooth});
+    rsec("Chaos", {{P::ChaosRate, "RATE"}}, {MS::Chaos});
+    rsec("Follower 1", {{P::Fol1Attack, "ATK"}, {P::Fol1Release, "REL"}}, {MS::Follower1});
+    rsec("Follower 2", {{P::Fol2Attack, "ATK"}, {P::Fol2Release, "REL"}}, {MS::Follower2});
+    rsec("Follower 3", {{P::Fol3Attack, "ATK"}, {P::Fol3Release, "REL"}}, {MS::Follower3});
   }
   void layoutModulation(juce::Rectangle<int> r) {
     rndPlate_.setBounds(r.removeFromBottom(144));
@@ -807,6 +837,7 @@ class SoundDesignView2 : public SpaceView {
       const int y = c.getY() + e * rh;
       if (row.rule != nullptr) row.rule->setBounds(c.getX(), y - 3, c.getWidth(), 3);
       row.tag->setBounds(c.getX(), y + 2, 80, 18);
+      row.grip->setBounds(c.getX() + 84, y + 1, 58, 20);
       if (line) {
         envEd_[static_cast<size_t>(e)]->setBounds(c.getX(), y + 22, edW, rh - 26);
         const int ky = y + 22 + (rh - 26 - kCellH) / 2;
@@ -839,6 +870,7 @@ class SoundDesignView2 : public SpaceView {
       const int y = c.getY() + k * rh;
       if (row.rule != nullptr) row.rule->setBounds(c.getX(), y - 3, c.getWidth(), 3);
       row.tag->setBounds(c.getX(), y + 2, 80, 18);
+      row.grip->setBounds(c.getX() + 84, y + 1, 58, 20);
       lfoEd_[static_cast<size_t>(k)]->setBounds(c.getX(), y + 22, edW, rh - 26);
       grid(row.knobs, c.getX() + edW + 12, y + 2, 3, 68, std::max(kCellH, (rh - 4) / 2));
     }
@@ -858,6 +890,8 @@ class SoundDesignView2 : public SpaceView {
       const auto b = f.place(w, kSecH + 10 + kCellH);
       sct.label->setBounds(b.getX(), b.getY(), w, kSecH);
       grid(sct.items, b.getX(), b.getY() + kSecH + 6, static_cast<int>(sct.items.size()), 68, kCellH);
+      for (size_t k = 0; k < sct.grips.size(); ++k)  // à droite de l'intitulé, dans sa rangée
+        sct.grips[k]->setBounds(b.getRight() - static_cast<int>(sct.grips.size() - k) * 20, b.getY() - 1, 18, 16);
     }
   }
 
@@ -996,6 +1030,7 @@ class SoundDesignView2 : public SpaceView {
   std::vector<std::unique_ptr<juce::Component>> deco_;  // intitulés, filets, fonds (non interactifs)
   Plate wtPlate_, fmPlate_, crossLeft_, crossGrid_, envPlate_, lfoPlate_, rndPlate_;
   std::vector<Section> wtSecs_, crossSecs_, rndSecs_;
+  std::vector<ModGrip*> grips_;  // R2-O (O-1c) : toutes les poignées de la vue (visibles avec l'interrupteur du lot)
   juce::ComboBox bank_, topo_;
   std::vector<std::string> bankIds_;
   std::array<RowTag*, 4> opTag_{};

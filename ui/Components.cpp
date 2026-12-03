@@ -793,6 +793,41 @@ juce::Colour modSourceColour(ModSource s) {  // teintes de la maquette validée 
   return juce::Colour(0xffb0a0e8);  // Y2
 }
 
+juce::var modDragDescription(ModSource s) { return juce::var("sbd-mod:" + juce::String(static_cast<int>(s))); }
+
+bool modDragSource(const juce::var& description, ModSource& out) {
+  const auto t = description.toString();
+  if (!t.startsWith("sbd-mod:")) return false;
+  const int v = t.fromFirstOccurrenceOf(":", false, false).getIntValue();
+  if (v <= static_cast<int>(ModSource::None) || v >= kNumModSources) return false;
+  out = static_cast<ModSource>(v);
+  return true;
+}
+
+ModGrip::ModGrip(UiContext& ctx, ModSource s, bool compact) : ctx_(ctx), src_(s), compact_(compact) {
+  const auto t = juce::String("Drag ") + modSourceLabel(s) + " onto a knob to modulate it";
+  setTitle(t);
+  setTooltip(t);
+  setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+}
+
+void ModGrip::paint(juce::Graphics& g) {
+  if (!ctx_.modRings) return;
+  const auto r = getLocalBounds().toFloat().reduced(0.5f);
+  const auto col = modSourceColour(src_);
+  g.setColour(col.withAlpha(isMouseOverOrDragging() ? 0.34f : 0.22f));
+  g.fillRoundedRectangle(r, 4.0f);
+  g.setColour(col);
+  g.drawRoundedRectangle(r, 4.0f, 1.2f);
+  g.setFont(uiFont(tok::fontMicro + 0.5f, true));
+  g.drawText(juce::String::fromUTF8(compact_ ? "\xe2\x9c\xa5" : "\xe2\x9c\xa5 drag"), r, juce::Justification::centred, false);
+}
+
+void ModGrip::mouseDrag(const juce::MouseEvent& e) {
+  if (!ctx_.modRings || e.getDistanceFromDragStart() < 4 || !ctx_.startModDrag) return;
+  ctx_.startModDrag(src_, this);
+}
+
 float modReach(ParamId dest, float base, float signedDepth) {
   const auto& sp = paramSpec(dest);
   const double acc = static_cast<double>(signedDepth) * sp.modScale;
