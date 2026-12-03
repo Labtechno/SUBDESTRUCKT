@@ -3235,3 +3235,215 @@ void testMM2Ui() {
              hostBad, rtN, rtBad, rtWorst, dragBad, textBad, entryBad, static_cast<double>(eff), static_cast<double>(reach), ringErr,
              first.empty() ? "" : " ; premier : ", first.c_str());
 }
+
+// ---------------------------------------------------------------------------------------------------------------- Q-1
+// PRE-DIRTY-01 (critère écrit avant la correction : docs/ARCH-UI-04-R2/Q-DEFAUTS-3-DEC/README.md)
+void testPresetNotDirtyAfterLoad() {
+  std::fprintf(stderr, "[Q-1 : preset non marque modifie apres chargement (PRE-DIRTY-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("PRE-DIRTY-01", false, "editeur indisponible");
+    return;
+  }
+  int n = 0, dirtyBad = 0, ctrlBad = 0;
+  std::string first;
+  for (const auto& info : o.p->presets()) {
+    if (!info.factory) continue;
+    ++n;
+    if (!o.p->loadPreset(info)) {
+      ++dirtyBad;
+      if (first.empty()) first = info.name + " : chargement refuse";
+      continue;
+    }
+    o.blocks(20);
+    for (int i = 0; i < 10; ++i) o.m->refreshNow();
+    if (o.p->dirty()) {
+      ++dirtyBad;
+      if (first.empty()) first = info.name + " : marque modifie sans reglage";
+    }
+  }
+  // (b) l'hôte renvoie à l'identique la valeur de chaque paramètre ; (c) il renvoie une valeur différente
+  int echoBad = 0, diffBad = 0;
+  for (const auto& info : o.p->presets()) {
+    if (!info.factory) continue;
+    o.p->loadPreset(info);
+    for (auto* prm : o.p->getParameters()) {
+      const float v = prm->getValue();
+      prm->setValue(v);
+      prm->sendValueChangedMessageToListeners(v);  // comme le fait l'enveloppe VST3 de JUCE pour une valeur venue de l'hôte
+    }
+    if (o.p->dirty()) {
+      ++echoBad;
+      if (first.empty()) first = info.name + " : marque modifie par un renvoi a l'identique";
+    }
+    auto* prm = o.param(ParamId::WtX);
+    const float v = prm->getValue() < 0.5f ? prm->getValue() + 0.1f : prm->getValue() - 0.1f;
+    prm->setValue(v);
+    prm->sendValueChangedMessageToListeners(v);
+    if (!o.p->dirty()) {
+      ++diffBad;
+      if (first.empty()) first = info.name + " : valeur differente renvoyee par l'hote, non marque";
+    }
+  }
+  // contrôle : un réglage de l'utilisateur marque le preset modifié
+  o.p->loadPreset(o.p->presets().front());
+  if (auto* k = o.product(ParamId::WtX)) {
+    o.refresh(k);
+    const auto c = k->knobBox().getCentre();
+    k->mouseDown(mouseMods(*k, c, c, false, 0));
+    k->mouseDrag(mouseMods(*k, c + juce::Point<float>(0.0f, -30.0f), c, true, 0));
+    k->mouseUp(mouseMods(*k, c + juce::Point<float>(0.0f, -30.0f), c, true, 0));
+    if (!o.p->dirty()) ++ctrlBad;
+  } else {
+    ++ctrlBad;
+  }
+  const bool ok = n > 0 && dirtyBad == 0 && echoBad == 0 && diffBad == 0 && ctrlBad == 0;
+  TK_CHECK(ok);
+  tk::result("PRE-DIRTY-01", ok,
+             "%d presets d'usine charges, editeur ouvert, 20 blocs et 10 rafraichissements : marques modifies sans reglage %d ; "
+             "(b) renvoi a l'identique de chaque parametre par l'hote : marques %d ; (c) valeur differente renvoyee : non marques %d ; "
+             "controle (bouton tourne ensuite : marque modifie) %s%s%s",
+             n, dirtyBad, echoBad, diffBad, ctrlBad == 0 ? "oui" : "NON", first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ---------------------------------------------------------------------------------------------------------------- Q-2
+// MO-DUP-02 (critère écrit avant le code : docs/ARCH-UI-04-R2/Q-DEFAUTS-3-DEC/README.md)
+void testNoDuplicateByEdit() {
+  std::fprintf(stderr, "[Q-2 : pas de doublon par changement de source ou de destination (MO-DUP-02)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO-DUP-02", false, "editeur indisponible");
+    return;
+  }
+  o.m->context().matrixPage = true;
+  const auto add = [&](ModSource s, ParamId d) {
+    ModRoute r;
+    r.source = s;
+    r.dest = d;
+    r.depth = 0.2f;
+    return o.p->modAdd(r).id;
+  };
+  add(ModSource::Lfo1, ParamId::WtX);
+  const auto idB = add(ModSource::Lfo2, ParamId::WtX);
+  add(ModSource::Lfo1, ParamId::WtY);
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  int paths = 0, dupBad = 0, ctrlBad = 0;
+  std::string first;
+  const auto fail = [&](const std::string& s) {
+    if (first.empty()) first = s;
+  };
+  const auto armRedo = [&] {
+    ModRoute x;
+    x.source = ModSource::Macro4;
+    x.dest = ParamId::WtLevel;
+    x.depth = 0.1f;
+    o.p->modAdd(x);
+    o.p->undo();
+  };
+  const auto refused = [&](const std::string& name, const std::function<void()>& act) {
+    ++paths;
+    armRedo();
+    const auto before = o.p->currentMod();
+    act();
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    if (!(o.p->currentMod() == before) || !o.p->canRedo()) ++dupBad, fail(name + " : doublon cree ou transaction");
+  };
+  const auto accepted = [&](const std::string& name, const std::function<void()>& act, const std::function<bool()>& done) {
+    const auto before = o.p->currentMod();
+    act();
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    if (!done()) ++ctrlBad, fail(name + " : changement libre refuse");
+    if (!(o.p->currentMod() == before)) o.p->undo();
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+  };
+  const auto routeOf = [&](std::uint32_t id) {
+    std::optional<ModRoute> r;
+    for (const auto& x : o.p->currentMod().routes)
+      if (x.id == id) r = x;
+    return r;
+  };
+  // page MATRIX
+  o.m->showSpace(1);
+  o.m->showSubTab(1, 4);
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  auto* page = matrixPageOf(*o.m);
+  const auto itemOf = [&](const juce::PopupMenu& mm, const juce::String& text) {
+    int id = 0;
+    std::function<void(const juce::PopupMenu&)> f = [&](const juce::PopupMenu& m2) {
+      for (juce::PopupMenu::MenuItemIterator it(m2); it.next();) {
+        if (id == 0 && it.getItem().text == text) id = it.getItem().itemID;
+        if (it.getItem().subMenu != nullptr) f(*it.getItem().subMenu);
+      }
+    };
+    f(mm);
+    return id;
+  };
+  const auto rowOf = [&](std::uint32_t id) {
+    for (int r = 0; r < page->rowCount(); ++r)
+      if (page->rowId(r) == id) return r;
+    return -1;
+  };
+  if (page == nullptr) {
+    ++dupBad, fail("page MATRIX absente");
+  } else {
+    // Source : LFO2 -> WT X devient LFO1 -> WT X (déjà relié) ; contrôle : LFO3
+    refused("MATRIX Source", [&] {
+      const int row = rowOf(idB);
+      page->cellMenuChosen(row, 1, itemOf(page->cellMenu(row, 1), "LFO1"));
+    });
+    accepted("MATRIX Source", [&] {
+      const int row = rowOf(idB);
+      page->cellMenuChosen(row, 1, itemOf(page->cellMenu(row, 1), "LFO3"));
+    }, [&] { auto r = routeOf(idB); return r && r->source == ModSource::Lfo3; });
+    // Destination : LFO2 -> WT X devient LFO2 -> ... : on part de LFO1 -> WT Y vers WT X (déjà relié) ; contrôle : WT Z
+    std::uint32_t idC = 0;
+    for (const auto& x : o.p->currentMod().routes)
+      if (x.source == ModSource::Lfo1 && x.dest == ParamId::WtY) idC = x.id;
+    refused("MATRIX Destination", [&] {
+      const int row = rowOf(idC);
+      page->cellMenuChosen(row, 3, itemOf(page->cellMenu(row, 3), paramSpec(ParamId::WtX).name));
+    });
+    accepted("MATRIX Destination", [&] {
+      const int row = rowOf(idC);
+      page->cellMenuChosen(row, 3, itemOf(page->cellMenu(row, 3), paramSpec(ParamId::WtZ).name));
+    }, [&] { auto r = routeOf(idC); return r && r->dest == ParamId::WtZ; });
+  }
+  // ENGINEERING › MODULATION › TABLE : liste Source de la rangée LFO2 -> WT X
+  o.m->showSpace(2);
+  o.m->showSubTab(2, 1);
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  std::function<void(juce::Component&)> tabs = [&](juce::Component& c) {
+    if (auto* t = dynamic_cast<TabStrip*>(&c); t != nullptr && c.getComponentID() == "eng.view" && t->onChange) t->onChange(1);
+    for (auto* ch : c.getChildren()) tabs(*ch);
+  };
+  tabs(*o.m);
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  const auto sourceBox = [&]() -> juce::ComboBox* {
+    juce::ComboBox* f = nullptr;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (auto* cb = dynamic_cast<juce::ComboBox*>(&c); cb != nullptr && f == nullptr && cb->getTitle() == "Source" && cb->getSelectedId() == static_cast<int>(ModSource::Lfo2))
+        f = cb;
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    walk(*o.m);
+    return f;
+  };
+  if (auto* cb = sourceBox()) {
+    refused("TABLE Source", [&] { cb->setSelectedId(static_cast<int>(ModSource::Lfo1), juce::sendNotificationSync); });
+    if (auto* cb2 = sourceBox())
+      accepted("TABLE Source", [&] { cb2->setSelectedId(static_cast<int>(ModSource::Lfo4), juce::sendNotificationSync); },
+               [&] { auto r = routeOf(idB); return r && r->source == ModSource::Lfo4; });
+    else
+      ++ctrlBad, fail("TABLE : liste Source de LFO2 absente apres le refus (liste non remise)");
+  } else {
+    ++dupBad, fail("TABLE : liste Source de la rangee LFO2 introuvable");
+  }
+  const bool ok = paths == 3 && dupBad == 0 && ctrlBad == 0;
+  TK_CHECK(ok);
+  tk::result("MO-DUP-02", ok,
+             "%d chemins (MATRIX Source, MATRIX Destination, TABLE Source) vers un couple deja relie : doublon ou transaction %d ; "
+             "controles vers un couple libre refuses %d%s%s",
+             paths, dupBad, ctrlBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}

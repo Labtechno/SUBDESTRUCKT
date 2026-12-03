@@ -255,6 +255,16 @@ class ModRow : public juce::Component {
     r.depth = static_cast<float>(depth_.getValue());
     r.enabled = on_.getToggleState();
     r.locked = lock_.getToggleState();
+    // Q-2 (MO-DUP-02) : une source déjà reliée à la même destination n'est pas reprise une deuxième fois
+    if (r.source != route_.source) {
+      const auto other = modLinkedId(ctx_.proc.currentMod(), r.source, r.dest);
+      if (other != 0 && other != route_.id) {
+        updating_ = true;
+        src_.setSelectedId(static_cast<int>(route_.source), juce::dontSendNotification);
+        updating_ = false;
+        return;
+      }
+    }
     if (!(r == route_)) ctx_.proc.modUpdate(r);
   }
   UiContext& ctx_;

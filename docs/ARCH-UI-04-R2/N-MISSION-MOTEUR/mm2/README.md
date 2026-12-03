@@ -86,3 +86,14 @@ Barrière, INV-01, contrôle clang, RTSan et pluginval comme d'habitude ; GC-01 
 Contrôle clang des fichiers changés : 0 erreur, 0 avertissement nouveau. INV-01 PASS. Laboratoire et toutes les cibles
 construits. `source/` modifié (MM-2, verrou levé à 22 h 08) ; `plugin/` modifié pour la seule correspondance hôte des
 attaques (déclaré au §2).
+
+### Lecture CI de 0503f2c (23 h 17)
+
+- ARCH-G4 macOS (build-test-package) : **BARRIÈRE PASS** — MM2-01 (pire crête −63,4 dBFS), MM2-02, MM2-03, MM2-04c et
+  MM2-04 (wrapper) PASS ; ST-02 40/40, ZC-03 20/20 et D2R-03 10/10 PASS sur macOS : les écarts vus sous Linux sont bien
+  ceux de l'environnement, MM2-02 (c) est donc **PASS** ; REG-ID PASS avec le seul écart déclaré.
+- ARCH-G4 RealtimeSanitizer : **échec de compilation** du banc `tests/core/test_mm2.cpp` (`std::llabs` sans
+  `<cstdlib>`, toléré par la bibliothèque Linux, refusé sur macOS). Défaut du banc, pas du moteur ; corrigé dans le commit
+  suivant (inclusion ajoutée), à relire à la prochaine CI.
+- R2-B2 : **annulé sans avoir démarré** (aucun runner macOS arm64 obtenu, capacité GitHub) — aucune mesure ; à relire au
+  prochain passage.

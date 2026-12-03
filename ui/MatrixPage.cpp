@@ -725,6 +725,15 @@ void MatrixPage::cellMenuChosen(int row, int column, int res) {
   } else {
     return;
   }
+  // Q-2 (MO-DUP-02) : vers un couple source -> destination déjà relié, pas de doublon ; l'existante est reprise
+  if (const auto& was = o.rows[static_cast<size_t>(row)].r; r.source != was.source || r.dest != was.dest) {
+    const auto other = modLinkedId(ctx_.proc.currentMod(), r.source, r.dest);
+    if (other != 0 && other != was.id) {
+      selectLink(other);
+      o.table.repaint();
+      return;
+    }
+  }
   if (!(r == o.rows[static_cast<size_t>(row)].r)) o.apply(r);  // un choix déjà en place : aucune transaction
 }
 

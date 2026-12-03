@@ -181,7 +181,9 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   bool savePreset(const std::string& name, const std::vector<std::string>& tags);
   bool setPresetFavorite(const PresetInfo& info, bool fav);
   std::string presetName() const;
-  bool dirty() const noexcept { return dirty_.load(); }
+  // Q-1 (2026-12-03) : preset modifié = une transaction de l'utilisateur depuis le chargement, ou une valeur de paramètre
+  // différente de celles du preset chargé ou enregistré (un hôte qui renvoie les valeurs à l'identique ne compte pas)
+  bool dirty() const;
   std::string presetDirectory() const { return library_.directory(); }
 
   Telemetry& telemetry() noexcept { return engine_.telemetry(); }
@@ -203,7 +205,7 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   // gestes hôte/UI : un geste continu = une transaction Undo (arbitrage 5B)
   struct GestureListener : juce::AudioProcessorParameter::Listener {
     SubdestrucktProcessor* owner = nullptr;
-    void parameterValueChanged(int, float) override { owner->dirty_.store(true, std::memory_order_relaxed); }  // RT-safe
+    void parameterValueChanged(int, float) override { owner->paramTouched_.store(true, std::memory_order_relaxed); }  // RT-safe (Q-1)
     void parameterGestureChanged(int index, bool starting) override;
   } gestures_;
   UndoStack undo_;
@@ -222,6 +224,9 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   PresetLibrary library_;
   std::string presetName_ = "Init (0.1.0-b5)";
   std::atomic<bool> dirty_{false};
+  std::atomic<bool> paramTouched_{false};  // Q-1 : un paramètre a été signalé changé depuis le chargement
+  std::vector<float> presetParams_;        // Q-1 : valeurs normalisées du preset chargé ou enregistré (fil message)
+  void rememberPresetParams();
 
   ParameterBridge bridge_;
   Engine engine_;

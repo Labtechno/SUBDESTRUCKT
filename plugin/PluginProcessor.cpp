@@ -560,6 +560,23 @@ bool SubdestrucktProcessor::loadPreset(const PresetInfo& info) {
   return applyPresetState(std::move(s), info.name);
 }
 
+bool SubdestrucktProcessor::dirty() const {
+  if (dirty_.load()) return true;
+  if (!paramTouched_.load(std::memory_order_relaxed)) return false;
+  const auto& ps = getParameters();
+  if (presetParams_.size() != static_cast<size_t>(ps.size())) return true;  // aucun preset de référence : ancien comportement
+  for (int i = 0; i < ps.size(); ++i)
+    if (std::abs(ps[i]->getValue() - presetParams_[static_cast<size_t>(i)]) > 1.0e-6f) return true;
+  return false;
+}
+
+void SubdestrucktProcessor::rememberPresetParams() {
+  const auto& ps = getParameters();
+  presetParams_.resize(static_cast<size_t>(ps.size()));
+  for (int i = 0; i < ps.size(); ++i) presetParams_[static_cast<size_t>(i)] = ps[i]->getValue();
+  paramTouched_.store(false);
+}
+
 bool SubdestrucktProcessor::applyPresetState(PluginState s, const std::string& name) {
   // un preset externe ne peut jamais armer un comportement autonome (filtres auto-oscillants, gels D2/S2/N2)
   const bool hadArms = anyArmed(s);
@@ -577,6 +594,7 @@ bool SubdestrucktProcessor::applyPresetState(PluginState s, const std::string& n
     presetName_ = name;
   }
   dirty_.store(false);
+  rememberPresetParams();  // Q-1
   notifyState();
   return true;
 }
@@ -594,6 +612,7 @@ bool SubdestrucktProcessor::savePreset(const std::string& name, const std::vecto
     lastMessage_ = "Preset sauvegarde : " + presetName_;
   }
   dirty_.store(false);
+  rememberPresetParams();  // Q-1
   notifyState();
   return true;
 }
