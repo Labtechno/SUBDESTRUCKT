@@ -795,3 +795,47 @@ Restent ouverts : défaut « preset marqué modifié dès le chargement » ; dé
 - **ARCH-G4** (run 47197039292) : `build-test-package` et `RealtimeSanitizer` **annulés au bout de 15 minutes** (machines
   macOS non attribuées, même motif que plus tôt) : pas de verdict de barrière macOS pour 32a7783 ; le run suivant le
   donnera. `d469940` (même code d'interface que 32a7783 moins O-1k) : ARCH-G4 réussi.
+
+## O-2e : mise en page, coût, textes (mission « passer tout au vert », nuit du 3 au 4 déc.)
+
+### Précisions de MX-LAY-01, écrites le 2026-12-03 à 23 h 27, avant toute mesure et tout code (le critère, enregistré à 17 h 46, ne change pas)
+
+- Cas : fenêtres 1920 × 1200, 1440 × 900, 1180 × 760 et 960 × 640 (les tailles de RM-LAY), zooms 75, 100 et 150 %,
+  Inspector fermé, page MATRIX du SOUND DESIGN (interrupteur allumé) ; deux matrices : 64 liaisons aux textes les plus
+  longs (destinations aux noms les plus longs de chaque page, sources, via et quantités à trois chiffres) et 1 liaison.
+- (a) aucun texte coupé : chaque cellule de chaque rangée (`cellFits`, à la police dessinée), les en-têtes de colonnes,
+  le compteur « Links n / 64 » et « + Add link » ;
+- (b) aucun chevauchement de commandes et aucune commande hors de sa plaque (règle `layoutOf` des bancs R2-M) ;
+- (c) aucun défilement horizontal (décision R2-D du 29 nov.) ; toute rangée et le réseau atteignables par défilement
+  vertical ;
+- (d) le réseau garde une surface utile d'au moins 240 × 180 px (coordonnées logiques).
+- Pour tenir sous 760 px de large, rangées sur deux lignes admises (déjà envisagé) ; aucune police sous le plancher du
+  produit.
+
+### Mesure avant code (entre 23 h 28 et 23 h 30)
+
+MX-LAY-01 **FAIL** : 24 cas, **698 cellules coupées** ; en-têtes, compteur, « + Add link », chevauchements, plaques,
+défilement horizontal, accès aux rangées et taille du réseau : 0 écart. Relevé par colonne : VIA coupée dans tous les
+cas (43 rangées sur 64 ; colonne fixe de 116 px pour « Random Smooth · 100 % ») ; à 1180 × 760 en 150 % (tableau de
+744 px) 18 destinations ; à 960 × 640 en 150 % (598 px) 64 sources, 64 destinations, 64 via.
+
+### Réalisation (de 23 h 30 à 23 h 33)
+
+- `ui/MatrixPage.cpp` : largeurs de colonnes calculées sur le contenu des rangées (source, destination et via au plus
+  long texte présent, mode au plus long de ses deux mots) au lieu de largeurs fixes ; la quantité cède de 150 à 104 px ;
+  si une ligne ne suffit toujours pas, **chaque rangée passe sur deux lignes** (marche, source, quantité, mode, courbe,
+  « … » en haut ; destination et via en bas ; en-têtes sur deux lignes aussi). Même police partout.
+- En pile, la hauteur de la page suit les rangées : la page demande la remise en page du parent quand elle change (même
+  règle que PROCESS) ; auparavant, ajouter une liaison en pile n'agrandissait la page qu'à la remise en page suivante.
+- Instrumentation de mesure : `headerFits`, `addLinkFits`.
+
+### Mesure après code (23 h 33)
+
+| Critère | Résultat (Linux) |
+|---|---|
+| **MX-LAY-01** | **PASS** : 24 cas, cellules coupées 0, en-têtes 0, compteur et « + Add link » 0, chevauchements 0, hors plaque 0, défilement horizontal 0, inatteignable 0, réseau sous 240 × 180 0 |
+| MX-TAB-01, MX-EDIT-01, MX-SYNC-01, MX-NAV-01, MO-DUP-01, MO-DUP-02 | PASS (inchangés) |
+
+Suite du wrapper : 298 critères, AUT-02 seul échec connu ; clang 0 erreur ; INV-01 PASS ; laboratoire construit.
+Captures : [une ligne, 1440 × 900 à 100 %](o2/r2o-o2e-matrix-1440x900-100.png) ;
+[deux lignes, 960 × 640 à 150 %](o2/r2o-o2e-matrix-960x640-150.png). Interrupteur toujours éteint dans le plugin.

@@ -29,26 +29,6 @@ juce::String signedPercent(float v) {
 
 juce::String dash() { return juce::String::fromUTF8("\xe2\x80\x94"); }
 
-// largeurs des colonnes pour une largeur de tableau (la destination prend le reste)
-std::array<int, 8> columnWidths(int width) {
-  std::array<int, 8> w{36, 122, 150, 0, 76, 58, 116, 22};
-  int fixed = 0;
-  for (size_t k = 0; k < w.size(); ++k) fixed += w[k];
-  int dest = width - fixed;
-  if (dest < 160) {  // tableau étroit : source, quantité et via cèdent d'abord
-    const int lack = 160 - dest;
-    const int take = std::min(lack, 24 + 40 + 40);
-    w[1] -= std::min(24, take);
-    w[2] -= std::min(40, std::max(0, take - 24));
-    w[6] -= std::min(40, std::max(0, take - 64));
-    fixed = 0;
-    for (size_t k = 0; k < w.size(); ++k) fixed += w[k];
-    dest = std::max(120, width - fixed);
-  }
-  w[3] = dest;
-  return w;
-}
-
 }  // namespace
 
 // O-2b : identifiants des menus des cellules
@@ -262,7 +242,7 @@ struct MatrixPage::Impl {
 
   // ---- géométrie des cellules (coordonnées du composant des rangées)
   juce::Rectangle<int> cellRect(int row, int column) const {
-    const auto c = columns({0, row * kRowH, table.getWidth(), kRowH});
+    const auto c = columns({0, row * lay.rowH, table.getWidth(), lay.rowH});
     return c[static_cast<size_t>(juce::jlimit(0, 7, column))];
   }
   juce::Rectangle<int> amountBar(int row) const {
@@ -271,8 +251,9 @@ struct MatrixPage::Impl {
     return b.withSizeKeepingCentre(std::max(10, b.getWidth() - 6), 6);
   }
   std::pair<int, int> cellAt(juce::Point<int> p) const {
-    const int row = p.y / kRowH;
-    if (p.y < 0 || row > static_cast<int>(rows.size())) return {-1, -1};
+    const int n = static_cast<int>(rows.size());
+    if (p.y < 0 || p.y >= n * lay.rowH + kRowH) return {-1, -1};
+    const int row = p.y < n * lay.rowH ? p.y / lay.rowH : n;  // « + Add link » : dernière ligne, une seule hauteur
     for (int c = 0; c < 8; ++c)
       if (cellRect(row, c).contains(p)) return {row, c};
     return {row, -1};
@@ -322,7 +303,11 @@ struct MatrixPage::Impl {
       rows.push_back(std::move(row));
     }
     if (selected != 0 && find(selected) == nullptr) selected = 0;  // liaison retirée ailleurs
-    table.setSize(std::max(1, viewport.getMaximumVisibleWidth()), (static_cast<int>(rows.size()) + 1) * kRowH);
+    const Lay before = lay;
+    relayoutTable(viewport.getMaximumVisibleWidth());
+    if ((lay.two != before.two || lay.colH != before.colH) && page.getWidth() > 0) page.resized();  // en-têtes : autre hauteur
+    // en pile, la hauteur de la page suit les rangées : remise en page du parent (même règle que PROCESS)
+    if (page.getWidth() > 0 && !MatrixPage::sideBySide(page.getWidth()) && page.stackedHeight(page.getWidth()) != page.getHeight() && ctx.relayout) ctx.relayout();
     table.repaint();
   }
 
@@ -342,22 +327,77 @@ struct MatrixPage::Impl {
     neural.setScene(std::move(s));
   }
 
+  // O-2e (MX-LAY-01) : largeurs calculées sur le contenu des rangées (auparavant fixes : VIA coupait « Random Smooth ·
+  // 100 % » à toutes les tailles) ; la quantité cède jusqu'à 104 px, puis, si une ligne ne suffit pas, chaque rangée passe
+  // sur deux lignes : marche, source, quantité, mode, courbe, « … » en haut ; destination et via en bas
+  struct Lay {
+    std::array<int, 8> w{36, 122, 150, 0, 76, 58, 116, 22};
+    bool two = false;
+    int rowH = kRowH, colH = kColH;
+  };
+  Lay lay;
+  Lay computeLayout(int width) const {
+    Lay L;
+    const auto f = cellFont();
+    const auto hf = headerFont();
+    const auto sw = [](const juce::Font& ft, const juce::String& t) { return juce::GlyphArrangement::getStringWidthInt(ft, t); };
+    int S = std::max(96, sw(hf, "SOURCE") + 8), D = std::max({140, sw(hf, "DESTINATION") + 8, sw(f, "not shown on a page") + 28}),
+        V = std::max(60, sw(hf, "VIA") + 8);
+    for (const auto& row : rows) {
+      S = std::max(S, sw(f, row.cells[1]) + 38);  // pastille, marges et « ▾ »
+      D = std::max(D, sw(f, row.cells[3]) + 28);  // marges et « ▾ »
+      V = std::max(V, sw(f, row.cells[6]) + 8);
+    }
+    const int M = std::max({76, sw(f, "Unipolar") + 8, sw(f, "Bipolar") + 8, sw(hf, "MODE") + 8});
+    constexpr int kOn = 36, kCurve = 58, kMore = 22, kAmt = 150, kAmtMin = 104;
+    const int fixed = kOn + M + kCurve + kMore;
+    const int A = width - fixed - S - D - V;
+    if (A >= kAmtMin) {  // une ligne : la destination prend le reste
+      L.w = {kOn, S, std::min(A, kAmt), 0, M, kCurve, V, kMore};
+      L.w[3] = width - (kOn + S + L.w[2] + M + kCurve + V + kMore);
+      return L;
+    }
+    L.two = true;
+    L.rowH = 52;
+    L.colH = 34;
+    L.w = {kOn, S, std::max(kAmtMin, width - fixed - S), 0, M, kCurve, V, kMore};
+    L.w[3] = std::max(60, width - kOn - V);
+    return L;
+  }
+  int rowsHeight() const { return static_cast<int>(rows.size()) * lay.rowH + kRowH; }  // rangées et « + Add link »
+  void relayoutTable(int width) {
+    lay = computeLayout(width);
+    table.setSize(std::max(1, width), rowsHeight());
+  }
+
   std::array<juce::Rectangle<int>, 8> columns(juce::Rectangle<int> row) const {
-    const auto w = columnWidths(row.getWidth());
     std::array<juce::Rectangle<int>, 8> c;
-    for (size_t k = 0; k < c.size(); ++k) c[k] = row.removeFromLeft(w[k]);
+    if (!lay.two) {
+      for (size_t k = 0; k < c.size(); ++k) c[k] = row.removeFromLeft(lay.w[k]);
+      return c;
+    }
+    auto top = row.removeFromTop(row.getHeight() / 2);
+    for (size_t k : {size_t(0), size_t(1), size_t(2), size_t(4), size_t(5), size_t(7)}) c[k] = top.removeFromLeft(lay.w[k]);
+    row.removeFromLeft(lay.w[0]);
+    c[6] = row.removeFromRight(lay.w[6]);
+    c[3] = row;
     return c;
   }
 
   static juce::Font cellFont() { return uiFont(tok::fontLabel); }
+  static juce::Font headerFont() { return uiFont(tok::fontMicro + 0.5f, true); }
+  static constexpr const char* kHeaderNames[8] = {"ON", "SOURCE", "AMOUNT", "DESTINATION", "MODE", "CURVE", "VIA", ""};
+  juce::String addLinkText() const {
+    return pendingSource == ModSource::None ? juce::String("+  Add link")
+                                            : juce::String("+  ") + modSourceLabel(pendingSource) + juce::String::fromUTF8(" \xe2\x86\x92 \xe2\x80\xa6");
+  }
 
   void paintHeader(juce::Graphics& g) const {
     if (header.isEmpty()) return;
     const auto c = columns(header);
-    static const char* names[8] = {"ON", "SOURCE", "AMOUNT", "DESTINATION", "MODE", "CURVE", "VIA", ""};
-    g.setFont(uiFont(tok::fontMicro + 0.5f, true));
+    g.setFont(headerFont());
     g.setColour(tok::textMute);
-    for (size_t k = 0; k < c.size(); ++k) g.drawText(names[k], c[k].reduced(4, 0), juce::Justification::centredLeft, false);
+    for (size_t k = 0; k < c.size(); ++k) g.drawText(kHeaderNames[k], c[k].reduced(4, 0), juce::Justification::centredLeft, false);
     g.setColour(tok::panelEdge);
     g.fillRect(header.getX(), header.getBottom() - 1, header.getWidth(), 1);
   }
@@ -366,7 +406,7 @@ struct MatrixPage::Impl {
     for (size_t i = 0; i < rows.size(); ++i) {
       const auto& row = rows[i];
       const auto& r = row.r;
-      const juce::Rectangle<int> rr(area.getX(), static_cast<int>(i) * kRowH, area.getWidth(), kRowH);
+      const juce::Rectangle<int> rr(area.getX(), static_cast<int>(i) * lay.rowH, area.getWidth(), lay.rowH);
       if (r.id == selected) {
         g.setColour(tok::mod.withAlpha(0.13f));
         g.fillRect(rr);
@@ -449,12 +489,10 @@ struct MatrixPage::Impl {
       g.fillRect(rr.getX(), rr.getBottom() - 1, rr.getWidth(), 1);
     }
     // O-2b : « + Add link » (source, puis destination ; ajout à 25 %, comme le dépôt d'O-1)
-    const juce::Rectangle<int> add(area.getX(), static_cast<int>(rows.size()) * kRowH, area.getWidth(), kRowH);
+    const juce::Rectangle<int> add(area.getX(), static_cast<int>(rows.size()) * lay.rowH, area.getWidth(), kRowH);
     g.setFont(uiFont(tok::fontLabel, true));
     g.setColour(tok::mod);
-    g.drawText(pendingSource == ModSource::None ? juce::String("+  Add link")
-                                                : juce::String("+  ") + modSourceLabel(pendingSource) + juce::String::fromUTF8(" \xe2\x86\x92 \xe2\x80\xa6"),
-               add.withTrimmedLeft(10), juce::Justification::centredLeft, true);
+    g.drawText(addLinkText(), add.withTrimmedLeft(10), juce::Justification::centredLeft, true);
     // cellule courante du clavier (focus)
     if (sbd::ui::focusShown(table, true) && focusRow >= 0 && focusRow <= static_cast<int>(rows.size())) {
       g.setColour(tok::focus);
@@ -474,9 +512,9 @@ MatrixPage::~MatrixPage() = default;
 bool MatrixPage::sideBySide(int width) { return width >= kSideBySideW; }
 
 int MatrixPage::stackedHeight(int width) const {
-  juce::ignoreUnused(width);
-  const int rowsH = (static_cast<int>(d_->rows.size()) + 1) * kRowH;  // rangées et « + Add link »
-  return tok::pad * 2 + tok::sectionHead + kHeadH + kColH + rowsH + 10 + kNetStackH;
+  const auto L = d_->computeLayout(width - 2 * tok::pad);  // largeur du tableau en pile : contenu de la plaque
+  const int rowsH = static_cast<int>(d_->rows.size()) * L.rowH + kRowH;  // rangées et « + Add link »
+  return tok::pad * 2 + tok::sectionHead + kHeadH + L.colH + rowsH + 10 + kNetStackH;
 }
 
 void MatrixPage::refresh() {
@@ -497,13 +535,14 @@ void MatrixPage::resized() {
   auto& o = *d_;
   auto r = getLocalBounds();
   juce::Rectangle<int> left, right;
-  if (sideBySide(r.getWidth())) {
+  const bool side = sideBySide(r.getWidth());
+  if (side) {
     left = r.removeFromLeft(juce::roundToInt(static_cast<float>(r.getWidth()) * 0.59f));
     r.removeFromLeft(10);
     right = r;
   } else {  // en pile : le tableau entier (sans défilement interne), puis le réseau
-    const int rowsH = (static_cast<int>(o.rows.size()) + 1) * kRowH;
-    left = r.removeFromTop(tok::pad * 2 + tok::sectionHead + kHeadH + kColH + rowsH);
+    o.lay = o.computeLayout(r.getWidth() - 2 * tok::pad);
+    left = r.removeFromTop(tok::pad * 2 + tok::sectionHead + kHeadH + o.lay.colH + o.rowsHeight());
     r.removeFromTop(10);
     right = r.withHeight(std::min(r.getHeight(), kNetStackH));
   }
@@ -512,9 +551,13 @@ void MatrixPage::resized() {
   auto tc = o.tablePlate.content() + left.getPosition();
   auto top = tc.removeFromTop(kHeadH);
   o.counter.setBounds(top.removeFromRight(160));
-  o.header = tc.removeFromTop(kColH);
+  if (side) {  // côte à côte : défilement interne ; la barre verticale est réservée si les rangées ne tiennent pas
+    o.lay = o.computeLayout(tc.getWidth());
+    if (o.rowsHeight() > tc.getHeight() - o.lay.colH) o.lay = o.computeLayout(tc.getWidth() - o.viewport.getScrollBarThickness());
+  }
+  o.header = tc.removeFromTop(o.lay.colH);
   o.viewport.setBounds(tc);
-  o.table.setSize(std::max(1, o.viewport.getMaximumVisibleWidth()), (static_cast<int>(o.rows.size()) + 1) * kRowH);
+  o.relayoutTable(o.viewport.getMaximumVisibleWidth());
   o.neural.setBounds(o.netPlate.content() + right.getPosition());
   o.rebuildScene();
   repaint();
@@ -534,7 +577,7 @@ juce::String MatrixPage::cell(int row, int column) const {
 bool MatrixPage::cellFits(int row, int column) const {
   if (row < 0 || row >= rowCount() || column < 0 || column >= kColumns) return false;
   if (column == 0 || column == 5) return true;  // interrupteur et vignette : aucun texte dessiné
-  const auto c = d_->columns({0, 0, d_->table.getWidth(), kRowH});
+  const auto c = d_->columns({0, 0, d_->table.getWidth(), d_->lay.rowH});
   int room = c[static_cast<size_t>(column)].getWidth() - (column == 3 ? 16 + 12 : 8);  // destination : marges et « ▾ »
   if (column == 1) room -= 16 + 14;  // pastille de la source et « ▾ »
   if (column == 2) room = 50;   // valeur à droite de la barre
@@ -542,9 +585,19 @@ bool MatrixPage::cellFits(int row, int column) const {
   return juce::GlyphArrangement::getStringWidthInt(f, cell(row, column)) <= room;
 }
 
+bool MatrixPage::headerFits(int column) const {
+  if (column < 0 || column >= 8 || d_->header.isEmpty()) return false;
+  const auto c = d_->columns(d_->header);
+  return juce::GlyphArrangement::getStringWidthInt(Impl::headerFont(), Impl::kHeaderNames[column]) <= c[static_cast<size_t>(column)].getWidth() - 8;
+}
+
+bool MatrixPage::addLinkFits() const {
+  return juce::GlyphArrangement::getStringWidthInt(uiFont(tok::fontLabel, true), d_->addLinkText()) <= d_->table.getWidth() - 10;
+}
+
 juce::Rectangle<int> MatrixPage::rowBounds(int row) const {
   if (row < 0 || row >= rowCount()) return {};
-  return getLocalArea(&d_->table, juce::Rectangle<int>(0, row * kRowH, d_->table.getWidth(), kRowH));
+  return getLocalArea(&d_->table, juce::Rectangle<int>(0, row * d_->lay.rowH, d_->table.getWidth(), d_->lay.rowH));
 }
 
 juce::Rectangle<int> MatrixPage::tableBounds() const { return d_->tablePlate.content() + d_->tablePlate.getPosition(); }
@@ -561,7 +614,7 @@ void MatrixPage::selectLink(std::uint32_t id) {
   o.focusDomain = -1;
   if (const int row = o.rowOf(id); row >= 0) {  // O-2c : la rangée choisie est amenée dans la vue
     o.focusRow = row;
-    const int y0 = row * kRowH, y1 = y0 + kRowH, top = o.viewport.getViewPositionY(), h = o.viewport.getMaximumVisibleHeight();
+    const int y0 = row * o.lay.rowH, y1 = y0 + o.lay.rowH, top = o.viewport.getViewPositionY(), h = o.viewport.getMaximumVisibleHeight();
     if (y0 < top) o.viewport.setViewPosition(0, y0);
     else if (y1 > top + h) o.viewport.setViewPosition(0, y1 - h);
   }
@@ -594,8 +647,8 @@ bool MatrixPage::rowMarked(int row) const {
 
 bool MatrixPage::rowVisible(int row) const {
   if (row < 0 || row >= rowCount()) return false;
-  const int y0 = row * kRowH, top = d_->viewport.getViewPositionY();
-  return y0 >= top && y0 + kRowH <= top + d_->viewport.getMaximumVisibleHeight();
+  const int y0 = row * d_->lay.rowH, top = d_->viewport.getViewPositionY();
+  return y0 >= top && y0 + d_->lay.rowH <= top + d_->viewport.getMaximumVisibleHeight();
 }
 
 NeuralView& MatrixPage::network() { return d_->neural; }

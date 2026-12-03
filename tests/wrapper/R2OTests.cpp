@@ -3576,3 +3576,179 @@ void testSpectrumAxisFixed() {
              "frequences d'hote %.1f px (<= 2) [sommets : %s] ; (c) grille identique aux 4 frequences : %s ; (d) pixels de trace au-dela de fs/4 : %d%s%s",
              worstA, worstB, cols, gridSame ? "oui" : "non", beyond, detail.empty() ? "" : " ; ", detail.c_str());
 }
+
+// ================================================================ MX-LAY-01 (O-2e) : mise en page de la page MATRIX
+// Critère enregistré le 2026-12-03 à 17 h 46 ; précisions écrites à 23 h 27, avant toute mesure et tout code
+// (O-MODULATION/README.md, « O-2e »).
+void testR2OMatrixLayout() {
+  std::fprintf(stderr, "[R2-O : page MATRIX, mise en page a toutes les tailles et tous les zooms (MX-LAY-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MX-LAY-01", false, "editeur indisponible");
+    return;
+  }
+  o.m->context().matrixPage = true;
+  o.m->showSubTab(1, 4);
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  auto* page = matrixPageOf(*o.m);
+  if (page == nullptr) {
+    tk::result("MX-LAY-01", false, "page MATRIX absente");
+    return;
+  }
+  const auto cellFont = uiFont(tok::fontLabel);
+  const auto width = [&](const juce::String& t) { return juce::GlyphArrangement::getStringWidthInt(cellFont, t); };
+  // sources aux noms les plus longs
+  std::vector<ModSource> srcs;
+  for (int s = 1; s < kNumModSources; ++s) srcs.push_back(static_cast<ModSource>(s));
+  std::stable_sort(srcs.begin(), srcs.end(), [&](ModSource a, ModSource b) { return width(modSourceLabel(a)) > width(modSourceLabel(b)); });
+  // destinations aux textes les plus longs, relevés tels que la page les écrit (par paquets de 64)
+  const auto all = matrixDests();
+  std::vector<std::pair<int, ParamId>> dw;
+  const auto clear = [&] {
+    for (const auto& r : o.p->currentMod().routes) o.p->modRemove(r.id);
+  };
+  for (size_t at = 0; at < all.size(); at += 64) {
+    clear();
+    for (size_t k = at; k < std::min(all.size(), at + 64); ++k) {
+      ModRoute r;
+      r.source = ModSource::Lfo1;
+      r.dest = all[k];
+      r.depth = 0.25f;
+      o.p->modAdd(r);
+    }
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    for (int row = 0; row < page->rowCount(); ++row)
+      for (const auto& r : o.p->currentMod().routes)
+        if (r.id == page->rowId(row)) dw.push_back({width(page->cell(row, 3)), r.dest});
+  }
+  std::stable_sort(dw.begin(), dw.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+  const auto fill = [&](int n) {
+    clear();
+    for (int k = 0; k < n && k < static_cast<int>(dw.size()); ++k) {
+      ModRoute r;
+      r.source = srcs[static_cast<size_t>(k) % 3];
+      r.dest = dw[static_cast<size_t>(k)].second;
+      r.depth = k % 2 == 0 ? -1.0f : 1.0f;  // « −100 % » / « +100 % »
+      r.via = srcs[static_cast<size_t>(k + 1) % 3];
+      r.viaAmount = 1.0f;  // « … · 100 % »
+      o.p->modAdd(r);
+    }
+    for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  };
+  struct Sz {
+    int w, h;
+  };
+  const Sz sizes[] = {{1920, 1200}, {1440, 900}, {1180, 760}, {960, 640}};
+  const int zooms[] = {75, 100, 150};
+  int cases = 0, cutCells = 0, cutHead = 0, cutOther = 0, overlaps = 0, outOfPlate = 0, hScroll = 0, unreachable = 0, netSmall = 0;
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  for (int n : {64, 1}) {
+    fill(n);
+    for (const auto& sz : sizes)
+      for (int z : zooms) {
+        o.host.setBounds(0, 0, sz.w, sz.h);
+        o.m->setBounds(0, 0, sz.w, sz.h);
+        o.m->setZoomPercent(z);
+        o.m->showSpace(1);
+        o.m->showSubTab(1, 4);
+        o.m->refreshLayout();
+        for (int i = 0; i < 3; ++i) o.m->refreshNow();
+        ++cases;
+        const std::string where = std::to_string(sz.w) + " x " + std::to_string(sz.h) + " a " + std::to_string(z) + " %, " + std::to_string(n) + " liaison(s)";
+        if (!page->isShowing()) {
+          ++unreachable;
+          fail("page cachee, " + where);
+          continue;
+        }
+        // (a) textes entiers
+        int byCol[MatrixPage::kColumns] = {};
+        for (int row = 0; row < page->rowCount(); ++row)
+          for (int c = 0; c < MatrixPage::kColumns; ++c)
+            if (!page->cellFits(row, c)) {
+              ++cutCells;
+              ++byCol[c];
+              fail("cellule coupee (" + std::to_string(c) + ") '" + page->cell(row, c).toStdString() + "', " + where);
+            }
+        if (byCol[1] + byCol[2] + byCol[3] + byCol[4] + byCol[6] > 0)
+          tk::info("MX-LAY-01 : %s, tableau %d px : coupees source %d, quantite %d, destination %d, mode %d, via %d", where.c_str(), page->tableBounds().getWidth(),
+                   byCol[1], byCol[2], byCol[3], byCol[4], byCol[6]);
+        for (int c = 0; c < 7; ++c)
+          if (!page->headerFits(c)) ++cutHead, fail("en-tete " + std::to_string(c) + " coupe, " + where);
+        if (!page->addLinkFits()) ++cutOther, fail("+ Add link coupe, " + where);
+        ModLinksCounter* counter = nullptr;
+        std::vector<juce::Component*> parts;
+        std::vector<juce::Component*> plates;
+        for (auto* ch : page->getChildren()) {
+          if (!ch->isVisible()) continue;
+          if (auto* k = dynamic_cast<ModLinksCounter*>(ch)) counter = k;
+          if (dynamic_cast<Plate*>(ch) != nullptr) plates.push_back(ch);
+          else parts.push_back(ch);
+        }
+        if (counter != nullptr &&
+            juce::GlyphArrangement::getStringWidthInt(uiFont(tok::fontMicro + 0.5f, true), counter->text()) > counter->getWidth())
+          ++cutOther, fail("compteur coupe, " + where);
+        // (b) aucun chevauchement, chaque partie dans une plaque, plaques dans la page
+        for (size_t i = 0; i < parts.size(); ++i) {
+          bool inPlate = false;
+          for (auto* pl : plates) inPlate = inPlate || pl->getBounds().contains(parts[i]->getBounds());
+          if (!inPlate) ++outOfPlate, fail("hors plaque : " + parts[i]->getTitle().toStdString() + " " + parts[i]->getBounds().toString().toStdString() + ", " + where);
+          for (size_t j = i + 1; j < parts.size(); ++j)
+            if (parts[i]->getBounds().intersects(parts[j]->getBounds())) ++overlaps, fail("chevauchement, " + where);
+        }
+        for (auto* pl : plates)
+          if (!page->getLocalBounds().contains(pl->getBounds())) ++outOfPlate, fail("plaque hors de la page, " + where);
+        // (c) aucun défilement horizontal ; toute rangée et le réseau atteignables par défilement vertical
+        auto& vp = o.m->viewport();
+        auto* view = o.m->currentView();
+        if (view != nullptr && (view->getWidth() > vp.getMaximumVisibleWidth() || vp.canScrollHorizontally())) ++hScroll, fail("defilement horizontal, " + where);
+        for (int row = 0; row < page->rowCount(); ++row) {
+          const auto rb = page->rowBounds(row), tb = page->tableBounds();
+          if (rb.getX() < tb.getX() || rb.getRight() > tb.getRight()) {
+            ++hScroll;
+            fail("rangee plus large que le tableau, " + where);
+            break;
+          }
+        }
+        if (view != nullptr) {
+          const bool fits = view->getHeight() <= vp.getMaximumVisibleHeight();
+          if (!fits && !vp.canScrollVertically()) ++unreachable, fail("page plus haute que la fenetre sans defilement, " + where);
+          if (!view->getLocalBounds().contains(view->getLocalArea(page, page->getLocalBounds()))) ++unreachable, fail("page hors de la vue, " + where);
+        }
+        if (page->rowCount() > 0) {
+          for (int row : {page->rowCount() - 1, 0}) {
+            page->selectLink(page->rowId(row));
+            for (int i = 0; i < 2; ++i) o.m->refreshNow();
+            if (!page->rowVisible(row)) ++unreachable, fail("rangee " + std::to_string(row) + " inatteignable, " + where);
+          }
+        }
+        if (const char* out = std::getenv("SBD_B2_OUT"); out != nullptr && *out != 0 && n == 64 && ((sz.w == 1440 && z == 100) || (sz.w == 960 && z == 150))) {
+          page->selectLink(page->rowId(0));  // preuve visuelle (jugement du propriétaire) : haut du tableau
+          for (int i = 0; i < 2; ++i) o.m->refreshNow();
+          juce::PNGImageFormat png;
+          juce::FileOutputStream os(juce::File(juce::String(out)).getChildFile("mx-lay-" + juce::String(sz.w) + "-" + juce::String(z) + ".png"));
+          if (os.openedOk()) {
+            os.setPosition(0);
+            os.truncate();
+            png.writeImageToStream(o.m->createComponentSnapshot(o.m->getLocalBounds()), os);
+          }
+        }
+        const auto nb = page->networkBounds();
+        if (nb.getWidth() < 240 || nb.getHeight() < 180 || !page->getLocalBounds().contains(nb)) {
+          ++netSmall;
+          fail("reseau " + nb.toString().toStdString() + ", " + where);
+        }
+      }
+  }
+  o.m->setZoomPercent(100);
+  const bool ok = cases == 24 && cutCells == 0 && cutHead == 0 && cutOther == 0 && overlaps == 0 && outOfPlate == 0 && hScroll == 0 && unreachable == 0 && netSmall == 0;
+  TK_CHECK(ok);
+  tk::result("MX-LAY-01", ok,
+             "%d cas (1920 x 1200, 1440 x 900, 1180 x 760, 960 x 640 ; zooms 75, 100, 150 %% ; 64 liaisons aux textes les plus longs et 1) : cellules coupees %d, "
+             "en-tetes coupes %d, compteur ou + Add link coupes %d, chevauchements %d, hors plaque %d, defilement horizontal %d, inatteignable %d, "
+             "reseau sous 240 x 180 %d%s%s",
+             cases, cutCells, cutHead, cutOther, overlaps, outOfPlate, hScroll, unreachable, netSmall, first.empty() ? "" : " ; premier : ", first.c_str());
+}

@@ -37,6 +37,8 @@ class MatrixPage : public juce::Component, public NeuralHost {
   std::uint32_t rowId(int row) const;
   juce::String cell(int row, int column) const;
   bool cellFits(int row, int column) const;          // texte entier dans sa colonne, à la police dessinée
+  bool headerFits(int column) const;                 // O-2e (MX-LAY-01) : en-tête entier dans sa colonne
+  bool addLinkFits() const;                          // O-2e (MX-LAY-01) : « + Add link » (ou source en attente) entier
   juce::Rectangle<int> rowBounds(int row) const;     // coordonnées de la page
   juce::Rectangle<int> tableBounds() const;          // contenu de la plaque du tableau, coordonnées de la page
   juce::Rectangle<int> networkBounds() const;        // vue du réseau, coordonnées de la page
