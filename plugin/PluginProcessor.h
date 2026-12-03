@@ -99,6 +99,12 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   ModTxResult modAdd(const ModRoute& r);
   ModTxResult modUpdate(const ModRoute& r);
   ModTxResult modRemove(std::uint32_t id);
+  // R2-O (O-1g, décision du propriétaire du 2026-12-03, verrou de plugin/ levé pour ce seul geste) : geste de la matrice.
+  // Entre le début et la fin, modUpdateLive applique une liaison au moteur sans transaction (le son suit la souris) ; la
+  // fin enregistre une seule transaction Undo (état d'avant le début -> état final) si la matrice a changé.
+  void modGestureBegin();
+  ModTxResult modUpdateLive(const ModRoute& r);
+  void modGestureEnd();
   ModMatrixState currentMod() const;
   bool setBank(const std::string& id);
   // Import WAV (cycles de `cycleLength` échantillons) -> banque utilisateur immuable (id SHA-256), sélectionnée.
@@ -205,6 +211,7 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   bool restoringFromHost_ = false;  // INC-22 : restauration par l'hôte en cours, le morceau ne doit pas être marqué modifié
   void markHostDirty();             // INC-22 : signale à l'hôte que l'état du plugin a changé (setDirty en VST3)
   std::unique_ptr<PluginState> gestureBefore_;
+  std::unique_ptr<PluginState> modGestureBefore_;  // R2-O (O-1g) : état d'avant le geste de la matrice en cours
   int gestureDepth_ = 0;
   std::string gestureCause_;
   Evolver evolver_;

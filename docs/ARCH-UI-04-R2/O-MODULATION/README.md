@@ -6,7 +6,7 @@ puis « +n »), profondeur de 25 % au dépôt, profondeur réglée en tirant l'a
 Micro. Critères MO-DND-01, MO-RING-01, MO-RING-02, MO-MENU-01, MO-LIM-01 et MO-COST-01 enregistrés à cette date.
 Maquette validée : [r2o-maquette-anneaux.png](r2o-maquette-anneaux.png), variante A.
 
-**Statut : O-1a à O-1f faits ; MO-RING-01, MO-RING-02, MO-DND-01, MO-MENU-01, MO-LIM-01 PASS sous Linux, MO-COST-01 (a) et (b) PASS, (c) à la mise en service. Rien n'est en service (interrupteur éteint) : nouveaux textes et questions au propriétaire.**
+**Statut : O-1 fait et mis en service le 2026-12-03 (réponses du propriétaire lues à 16 h 02 : textes validés, profondeur en direct avec le verrou de `plugin/` levé pour ce seul geste, mise en service pour l'essai du lendemain). MO-RING-01, MO-RING-02, MO-DND-01, MO-MENU-01, MO-LIM-01 PASS ; MO-COST-01 (a, b) PASS, (c) à la recette macOS ; essai en main dans Reason à faire.**
 
 ## Plan de réalisation (écrit le 2026-12-03 à 14 h 30, avant tout code)
 
@@ -240,13 +240,51 @@ seuil) ; GS-05 1,30 ; GS-06 non concluant. Le plugin mesuré n'a pas encore les 
 repris sans changement : libellés des sources (ceux de l'Inspector) et message de limite du moteur
 (« Modulation rejected: matrix: more than 64 connections », table déjà validée).
 
-## Questions au propriétaire (à poser à la fin d'O-1)
+## Questions au propriétaire et réponses (cases cochées le 2026-12-03, réponses lues à 16 h 02)
 
-1. Valider les nouveaux textes.
-2. Entendre la profondeur changer pendant qu'on tire l'anneau, comme Serum : il faut un « geste de matrice » dans
-   `plugin/` (une transaction au relâchement, mais le son suit la souris) ; aujourd'hui, la profondeur part au
-   relâchement.
-3. Mise en service d'O-1 (l'interrupteur s'allume dans le plugin), après la validation des textes.
+| Question | Réponse |
+|---|---|
+| Valider les nouveaux textes (« drag », « not modulatable », « Modulate by », « +25 % » et « −40 % », « Invert », « Remove », « Links 12 / 64 ») ? | **« Oui, tout valider (Recommandé) »** |
+| Entendre la profondeur changer pendant qu'on tire l'anneau, comme dans Serum (toucher `plugin/` pour garder un seul Undo par geste) ? | **« Oui, lever le verrou pour ça seul (Recommandé) »** |
+| Mettre l'étape 4 en service dans le plugin ? | **« Oui, pour l'essai de demain (Recommandé) »** |
+
+Conséquences : [O-NOUVEAUX-TEXTES.csv](O-NOUVEAUX-TEXTES.csv) passe au statut « validé » ; le verrou de `plugin/` est
+levé pour le seul geste de la matrice (O-1g ci-dessous) ; l'interrupteur du lot s'allume dans le plugin (O-1h). La clause
+(c) de la mesure de MO-RING-02 (« pendant le glisser, la matrice du moteur ne change pas ») n'était que la conséquence
+déclarée du verrou ; elle est remplacée par décision du propriétaire : **pendant le glisser, la profondeur de la
+liaison dans la matrice du processeur suit la souris, sans transaction intermédiaire** (le reste du critère est
+inchangé : une transaction par geste, aucun geste hôte, valeur de base inchangée).
+
+## O-1g : geste de la matrice (verrou de `plugin/` levé pour ce seul geste)
+
+- `plugin/PluginProcessor` (31 lignes ajoutées) : `modGestureBegin()` garde l'état d'avant ; `modUpdateLive()` applique
+  la liaison au moteur sans transaction ; `modGestureEnd()` enregistre une seule transaction Undo (« matrice :
+  modification ») si la matrice a changé, et signale à l'hôte l'état modifié (INC-22).
+- Anneau tiré : début du geste à l'appui, la profondeur part au moteur à chaque mouvement (le son suit la souris), fin
+  du geste au relâchement ; un geste interrompu (commande détruite) est fermé.
+- **MO-RING-02 PASS** avec la clause (c) remplacée par décision du propriétaire : pendant le glisser, la profondeur de
+  la matrice du processeur suit la souris (deux relevés par geste, 6 gestes), sans transaction intermédiaire (un seul
+  Undo rend la matrice d'avant le geste).
+
+## O-1h : mise en service (2026-12-03, après les réponses de 16 h 02)
+
+- L'interrupteur du lot est allumé dans le plugin (`MainEditor`, une ligne) : anneaux, poignées, glisser-déposer, clic
+  droit et compteur sont en service.
+- Suite du wrapper, lot en service : **282 critères, AUT-02 seul échec connu, barrière PASS** (aucun autre banc touché :
+  UI04-CLIP, P1-APPLY, B204-APPLY, TEL-SRC, RK-COST-01, RM-LAY-01, RM-COST-01 PASS) ; contrôle clang 0 erreur, 0
+  avertissement ; laboratoire et toutes les cibles construits. `source/` inchangé.
+- Reste : recette macOS de la compilation, **MO-COST-01 (c)** (GC-01 sur Mac, anneaux dessinés), nouvelle référence du
+  verrou de `plugin/`, essai en main dans Reason.
+
+### Essai en main dans Reason (avec celui du SOUND DESIGN)
+
+1. **Glisser** la poignée « drag » d'un LFO (SOUND DESIGN › MODULATION) sur un bouton : les boutons modulables
+   s'allument ; au dépôt, un anneau apparaît (25 %) ; Undo l'enlève. Déposer sur un sélecteur : « not modulatable ».
+2. **Tirer l'anneau** vers le haut ou le bas : le son suit la souris ; au relâchement, un seul Undo rend la profondeur
+   d'avant.
+3. **Clic droit** sur un bouton : « Modulate by » (toutes les sources) ; pour une liaison : profondeur, Invert, Remove.
+4. **Compteur** « Links n / 64 » en haut de la plaque LFO.
+5. Les **macros** (PERFORMANCE) et les **Y2** (PROCESS, DESTRUCT en Y2) ont aussi leur poignée.
 
 ### Couleurs des familles de sources (proposition, visible sur les captures avant validation)
 

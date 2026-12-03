@@ -679,6 +679,30 @@ ModTxResult SubdestrucktProcessor::modUpdate(const ModRoute& r) {
   return res;
 }
 
+void SubdestrucktProcessor::modGestureBegin() {
+  if (!modGestureBefore_) modGestureBefore_ = std::make_unique<PluginState>(snapshotState());
+}
+
+ModTxResult SubdestrucktProcessor::modUpdateLive(const ModRoute& r) {
+  ModTxResult res;
+  std::lock_guard<std::mutex> lock(controlMutex_);
+  res = sbd::modUpdate(mod_, r);
+  if (res.ok) publishModLocked();
+  return res;
+}
+
+void SubdestrucktProcessor::modGestureEnd() {
+  if (!modGestureBefore_) return;
+  const auto before = std::move(modGestureBefore_);
+  if (before->mod == currentMod()) return;  // rien n'a changé pendant le geste : aucune transaction
+  {
+    std::lock_guard<std::mutex> lock(controlMutex_);
+    lastMessage_ = "Modulation modifiee";
+  }
+  record(*before, "matrice : modification");
+  notifyState();
+}
+
 ModTxResult SubdestrucktProcessor::modRemove(std::uint32_t id) {
   ModTxResult res;
   const PluginState before = snapshotState();

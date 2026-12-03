@@ -300,6 +300,7 @@ ContinuousControl::ContinuousControl(UiContext& ctx, ParamId id, Form form, Dens
 
 ContinuousControl::~ContinuousControl() {
   if (dragging_ || wheelGesture_) link_.end();
+  if (heldRing_ >= 0) ctx_.proc.modGestureEnd();  // R2-O (O-1g) : geste de la matrice interrompu, fermé (une transaction)
 }
 
 void ContinuousControl::setInactive(bool inactive, const juce::String& why) {
@@ -921,12 +922,14 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
     showMenu();
     return;
   }
-  // R2-O (O-1b) : un anneau pris à la souris règle la profondeur de sa liaison ; aucun geste sur la valeur de base
+  // R2-O (O-1b) : un anneau pris à la souris règle la profondeur de sa liaison ; aucun geste sur la valeur de base.
+  // O-1g (décision du propriétaire) : geste de la matrice, le son suit la souris, une transaction au relâchement.
   if (const int k = ringAt(e.position); k >= 0) {
     heldRing_ = k;
     heldStartRaw_ = heldRaw_ = routeRaw_[static_cast<size_t>(k)];
     heldDepth_ = routeSigned_[static_cast<size_t>(k)];
     heldStart_ = e.position;
+    ctx_.proc.modGestureBegin();
     repaint();
     return;
   }
@@ -956,12 +959,21 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
 }
 
 void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
-  if (heldRing_ >= 0) {  // R2-O (O-1b) : aperçu ; la profondeur part au moteur au relâchement (une transaction)
+  if (heldRing_ >= 0) {  // R2-O (O-1b, O-1g) : la profondeur suit la souris, dans le geste de la matrice (aucune transaction)
     const double fine = e.mods.isShiftDown() ? tok::fineFactor : 1.0;
     const auto k = static_cast<size_t>(heldRing_);
-    heldRaw_ = juce::jlimit(-1.0f, 1.0f, heldStartRaw_ + static_cast<float>(-(e.position.y - heldStart_.y) / tok::dragPixelsFull * fine));
-    heldDepth_ = routeMul_[k] * heldRaw_;
-    repaint();
+    const float raw = juce::jlimit(-1.0f, 1.0f, heldStartRaw_ + static_cast<float>(-(e.position.y - heldStart_.y) / tok::dragPixelsFull * fine));
+    if (raw != heldRaw_) {
+      heldRaw_ = raw;
+      heldDepth_ = routeMul_[k] * heldRaw_;
+      for (auto r : ctx_.mod.routes)
+        if (r.id == routeIds_[k]) {
+          r.depth = heldRaw_;
+          ctx_.proc.modUpdateLive(r);
+          break;
+        }
+      repaint();
+    }
     return;
   }
   if (!dragging_) return;
@@ -980,23 +992,15 @@ void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
 }
 
 void ContinuousControl::mouseUp(const juce::MouseEvent&) {
-  if (heldRing_ >= 0) {  // R2-O (O-1b) : une transaction de la matrice par geste
-    const auto k = static_cast<size_t>(heldRing_);
+  if (heldRing_ >= 0) {  // R2-O (O-1b, O-1g) : fin du geste de la matrice : une seule transaction si la profondeur a changé
     heldRing_ = -1;
-    if (heldRaw_ != heldStartRaw_)
-      for (auto r : ctx_.mod.routes)
-        if (r.id == routeIds_[k]) {
-          r.depth = heldRaw_;
-          if (ctx_.proc.modUpdate(r).ok) {
-            // copie de la matrice rafraîchie tout de suite (une seule source de vérité : une copie locale de la profondeur
-            // restait périmée après un Undo fait avant le rafraîchissement suivant, défaut trouvé par MO-RING-02)
-            ctx_.mod = ctx_.proc.currentMod();
-            ++ctx_.modRevision;
-            routeRevision_ = ctx_.modRevision;
-            refreshRouteDepths();
-          }
-          break;
-        }
+    ctx_.proc.modGestureEnd();
+    // copie de la matrice rafraîchie tout de suite (une seule source de vérité : une copie locale de la profondeur restait
+    // périmée après un Undo fait avant le rafraîchissement suivant, défaut trouvé par MO-RING-02)
+    ctx_.mod = ctx_.proc.currentMod();
+    ++ctx_.modRevision;
+    routeRevision_ = ctx_.modRevision;
+    refreshRouteDepths();
     repaint();
     return;
   }

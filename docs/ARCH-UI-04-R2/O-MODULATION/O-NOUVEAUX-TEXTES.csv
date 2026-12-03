@@ -1,12 +1,12 @@
 texte;où;rôle;statut
-✥ drag;poignée des sources : rangées des enveloppes et des LFO (MODULATION);prendre la source pour la déposer sur un bouton (maquette validée);à valider
-✥;poignées compactes : Random Hold, Random Smooth, Chaos, Follower 1 à 3 (MODULATION), Macro 1 à 4 (PERFORMANCE), Y2 (PROCESS);même rôle, plaques serrées;à valider
-Drag <source> onto a knob to modulate it;infobulle et titre accessible de chaque poignée (<source> : libellé de l'Inspector, ex. LFO1, ENV Amp);dire ce que fait la poignée;à valider
-not modulatable;calque pendant le glisser (réglage survolé) et barre d'état (dépôt refusé);refus visible;à valider
-Modulate by;menu du clic droit d'un bouton modulable;sous-menu des 33 sources (libellés de l'Inspector);à valider
-<source>  +25 %;menu du clic droit, une entrée par liaison du bouton (signe +, vrai signe moins);profondeur de la liaison;à valider
-Depth −100 % / −50 % / −25 % / +25 % / +50 % / +100 %;sous-menu d'une liaison;régler la profondeur;à valider
-Invert;sous-menu d'une liaison (coché si inversée);inverser la source;à valider
-(inverted);titre de l'entrée d'une liaison inversée;état;à valider
-Remove;sous-menu d'une liaison;retirer la liaison;à valider
-Links n / 64;en-tête de la plaque LFO (MODULATION);compteur de liaisons de la matrice;à valider
+✥ drag;poignée des sources : rangées des enveloppes et des LFO (MODULATION);prendre la source pour la déposer sur un bouton (maquette validée);validé par le propriétaire le 2026-12-03 (R2-O : « Oui, tout valider (Recommandé) »)
+✥;poignées compactes : Random Hold, Random Smooth, Chaos, Follower 1 à 3 (MODULATION), Macro 1 à 4 (PERFORMANCE), Y2 (PROCESS);même rôle, plaques serrées;validé par le propriétaire le 2026-12-03 (R2-O : « Oui, tout valider (Recommandé) »)
+Drag <source> onto a knob to modulate it;infobulle et titre accessible de chaque poignée (<source> : libellé de l'Inspector, ex. LFO1, ENV Amp);dire ce que fait la poignée;validé par le propriétaire le 2026-12-03 (R2-O : « Oui, tout valider (Recommandé) »)
+not modulatable;calque pendant le glisser (réglage survolé) et barre d'état (dépôt refusé);refus visible;validé par le propriétaire le 2026-12-03 (R2-O : « Oui, tout valider (Recommandé) »)
+Modulate by;menu du clic droit d'un bouton modulable;sous-menu des 33 sources (libellés de l'Inspector);validé par le propriétaire le 2026-12-03 (R2-O : « Oui, tout valider (Recommandé) »)
+<source>  +25 %;menu du clic droit, une entrée par liaison du bouton (signe +, vrai signe moins);profondeur de la liaison;validé par le propriétaire le 2026-12-03 (R2-O : « Oui, tout valider (Recommandé) »)
+Depth −100 % / −50 % / −25 % / +25 % / +50 % / +100 %;sous-menu d'une liaison;régler la profondeur;validé par le propriétaire le 2026-12-03 (R2-O : « Oui, tout valider (Recommandé) »)
+Invert;sous-menu d'une liaison (coché si inversée);inverser la source;validé par le propriétaire le 2026-12-03 (R2-O : « Oui, tout valider (Recommandé) »)
+(inverted);titre de l'entrée d'une liaison inversée;état;validé par le propriétaire le 2026-12-03 (R2-O : « Oui, tout valider (Recommandé) »)
+Remove;sous-menu d'une liaison;retirer la liaison;validé par le propriétaire le 2026-12-03 (R2-O : « Oui, tout valider (Recommandé) »)
+Links n / 64;en-tête de la plaque LFO (MODULATION);compteur de liaisons de la matrice;validé par le propriétaire le 2026-12-03 (R2-O : « Oui, tout valider (Recommandé) »)

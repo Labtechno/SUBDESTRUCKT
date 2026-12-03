@@ -384,6 +384,9 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   setLookAndFeel(&look_);
   DisplayPrefs::reload();  // G-03a : préférence REACTIVE / OFF de l'ordinateur relue à chaque ouverture d'éditeur
   ctx_.learnCc.fill(-1);
+  // R2-O (O-1h) : modulation à la Serum en service (anneaux, poignées, glisser-déposer, clic droit, compteur), décision du
+  // propriétaire du 2026-12-03 (« Oui, pour l'essai de demain (Recommandé) », réponse lue à 16 h 02)
+  ctx_.modRings = true;
   ctx_.select = [this](ParamId id) { selectParam(id); };
   ctx_.reveal = [this](ParamId id) {  // R2-I (INC-01) : demande explicite, l'Inspector s'ouvre sur le paramètre
     selectParam(id);

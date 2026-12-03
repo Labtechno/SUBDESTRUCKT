@@ -545,7 +545,8 @@ void testR2ORings() {
 }
 
 // ================================================================ MO-RING-02 (O-1b) : tirer un anneau
-// Mesure enregistrée le 2026-12-03 à 14 h 54 (O-MODULATION/README.md).
+// Mesure enregistrée le 2026-12-03 à 14 h 54 (O-MODULATION/README.md) ; clause (c) remplacée par décision du propriétaire
+// (geste de la matrice, réponses lues à 16 h 02).
 namespace {
 juce::MouseEvent mouseO(juce::Component& c, juce::Point<float> pos, juce::Point<float> downPos, bool dragged, bool shift) {
   const auto mods = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | (shift ? juce::ModifierKeys::shiftModifier : 0));
@@ -636,10 +637,13 @@ void testR2ORingDrag() {
       }
       gest.n = 0;
       k->mouseDown(mouseO(*k, dot, dot, false, fine));
+      // (c) remplacée par décision du propriétaire (2026-12-03, « Oui, lever le verrou pour ça seul ») : pendant le glisser,
+      // la profondeur de la liaison dans la matrice du processeur suit la souris, sans transaction intermédiaire
+      const double per = 1.0 / tok::dragPixelsFull * (fine ? tok::fineFactor : 1.0);
       k->mouseDrag(mouseO(*k, dot + juce::Point<float>(0.0f, -44.0f), dot, true, fine));
+      if (std::abs(depthNow() - juce::jlimit(-1.0f, 1.0f, d0 + static_cast<float>(44.0 * per))) > 1e-3 || k->heldRing() != 0) ++previewBad;
       k->mouseDrag(mouseO(*k, dot + juce::Point<float>(0.0f, -88.0f), dot, true, fine));
-      // (c) pendant le glisser : matrice du moteur inchangée, anneau tiré en aperçu
-      if (!(p->currentMod() == before) || k->heldRing() != 0) ++previewBad;
+      if (std::abs(depthNow() - juce::jlimit(-1.0f, 1.0f, d0 + static_cast<float>(88.0 * per))) > 1e-3 || k->heldRing() != 0) ++previewBad;
       k->mouseUp(mouseO(*k, dot + juce::Point<float>(0.0f, -88.0f), dot, true, fine));
       const float want = juce::jlimit(-1.0f, 1.0f, d0 + static_cast<float>(88.0 / tok::dragPixelsFull * (fine ? tok::fineFactor : 1.0)));
       const double err = std::abs(depthNow() - want);
@@ -676,8 +680,8 @@ void testR2ORingDrag() {
   TK_CHECK(ok);
   tk::result("MO-RING-02", ok,
              "bouton du produit (ENGINES, Micro) %d, boutons XL et S ; %d gestes (normal et fin) : (a) profondeur apres le geste hors tolerance %d (pire %.1e <= 1e-3), "
-             "un Undo ne rendant pas la matrice d'avant %d ; (b) gestes hote sur WT X %d, valeur de base changee %d ; (c) apercu (matrice du moteur changee pendant le "
-             "glisser ou anneau non tenu) %d ; (d) clic hors des anneaux sans geste de base %d%s%s",
+             "un Undo ne rendant pas la matrice d'avant %d ; (b) gestes hote sur WT X %d, valeur de base changee %d ; (c) profondeur de la matrice qui ne suit pas "
+             "la souris pendant le glisser (geste de la matrice) %d ; (d) clic hors des anneaux sans geste de base %d%s%s",
              prod != nullptr ? 1 : 0, cases, txBad, worst, undoBad, gestBad, baseBad, previewBad, plainBad, first.empty() ? "" : " ; premier : ", first.c_str());
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
