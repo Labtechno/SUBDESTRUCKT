@@ -3847,3 +3847,113 @@ void testR2OMatrixCost() {
              "entiere, mediane de 30 : %s ; (c) reseau, 64 liaisons, echelle 2 : %.2f ms (cible 2 ms ; %s) ; (d) ENG-2, GS-05, GS-06 : GC-01 a la mise en service",
              rest, cost.c_str(), net2, platform);
 }
+
+// ================================================================ MX-NET-01 (O-2e) : mots et place du libellé du réseau
+// Critère écrit le 2026-12-03 à 23 h 38, avant le code (O-MODULATION/README.md).
+void testR2OMatrixNetWords() {
+  std::fprintf(stderr, "[R2-O : page MATRIX, libelle de liaison du reseau (MX-NET-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MX-NET-01", false, "editeur indisponible");
+    return;
+  }
+  o.m->context().matrixPage = true;
+  o.m->showSpace(1);
+  o.m->showSubTab(1, 4);
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  auto* page = matrixPageOf(*o.m);
+  if (page == nullptr) {
+    tk::result("MX-NET-01", false, "page MATRIX absente");
+    return;
+  }
+  const auto dests = matrixDests();
+  for (int k = 0; k < 64 && k < static_cast<int>(dests.size()); ++k) {
+    ModRoute r;
+    r.source = static_cast<ModSource>(1 + k % (kNumModSources - 1));
+    r.dest = dests[static_cast<size_t>(k)];
+    r.depth = static_cast<float>((k % 9) - 4) * 0.25f;
+    r.curve = static_cast<ModCurve>(k % 7);
+    if (k % 6 == 5) r.rate = ModRate::Audio;
+    o.p->modAdd(r);
+  }
+  const auto mod = o.p->currentMod();
+  const auto status = modRouteStatus(mod);
+  int checked = 0, wordsBad = 0, placeBad = 0, missing = 0, engBad = 0;
+  bool shotNear = false, shotBand = false;
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {960, 640}}) {
+    o.host.setBounds(0, 0, sz.x, sz.y);
+    o.m->setBounds(0, 0, sz.x, sz.y);
+    o.m->showSubTab(1, 4);
+    o.m->refreshLayout();
+    for (int i = 0; i < 4; ++i) o.m->refreshNow();
+    for (size_t ri = 0; ri < mod.routes.size(); ++ri) {
+      const auto& r = mod.routes[ri];
+      const auto st = ri < status.size() ? status[ri] : ModInactive::Active;
+      page->selectLink(r.id);
+      for (int i = 0; i < 2; ++i) o.m->refreshNow();
+      const auto& sc = page->network().scene();
+      const sbd::r2::net::Link* l = nullptr;
+      for (const auto& x : sc.links)
+        if (x.id == r.id && !x.ghost) l = &x;
+      ++checked;
+      if (l == nullptr) {
+        ++missing;
+        fail("liaison " + std::to_string(r.id) + " absente du reseau");
+        continue;
+      }
+      const juce::String want = juce::String(modSourceLabel(r.source)) + juce::String::fromUTF8(" \xe2\x86\x92 ") + paramSpec(r.dest).name +
+                                juce::String::fromUTF8(" \xc2\xb7 ") + pctText(r.depth) + juce::String::fromUTF8(" \xc2\xb7 ") + modCurveName(r.curve) +
+                                (st == ModInactive::Active ? juce::String() : juce::String::fromUTF8(" \xc2\xb7 ") + (st == ModInactive::Disabled ? "off" : "inactive"));
+      if (l->text != want || l->text.contains("control") || l->text.contains("audio") || l->text.contains("#")) {
+        ++wordsBad;
+        fail("libelle '" + l->text.toStdString() + "' au lieu de '" + want.toStdString() + "'");
+      }
+      const auto chip = sbd::r2::net::linkChipRect(sc, *l);
+      bool clear = sc.area.contains(chip);
+      for (const auto& n : sc.nodes) clear = clear && !chip.intersects(n.box);
+      for (const auto& h : sc.headers) clear = clear && !chip.intersects(h.box);
+      if (!clear) {
+        ++placeBad;
+        fail("libelle sur un noeud ou hors de la vue (" + std::to_string(sz.x) + " px) : " + l->text.toStdString());
+      }
+      // preuves visuelles (1440 x 900) : un libellé près de son tracé, un libellé dans le bandeau du bas
+      const bool inBand = chip.getY() > sc.area.getBottom() - 30.0f;
+      if (const char* out = std::getenv("SBD_B2_OUT"); out != nullptr && *out != 0 && sz.x == 1440 && !(inBand ? shotBand : shotNear)) {
+        (inBand ? shotBand : shotNear) = true;
+        juce::PNGImageFormat png;
+        juce::FileOutputStream os(juce::File(juce::String(out)).getChildFile(inBand ? "mx-net-bandeau.png" : "mx-net-trace.png"));
+        if (os.openedOk()) {
+          os.setPosition(0);
+          os.truncate();
+          png.writeImageToStream(o.m->createComponentSnapshot(o.m->getLocalBounds()), os);
+        }
+      }
+    }
+  }
+  // (c) ENGINEERING : même matrice, libellés d'origine (identifiant et rythme)
+  {
+    sbd::r2::net::MatrixData data;
+    data.state = mod;
+    data.status = modRouteStatus(mod);
+    sbd::r2::net::MatrixLayout lay;
+    lay.sync(mod);
+    sbd::r2::net::ViewState v;
+    const auto sc = sbd::r2::net::matrixScene({0.0f, 0.0f, 900.0f, 700.0f}, data, lay, v);
+    for (const auto& l : sc.links) {
+      if (l.ghost || l.id == 0) continue;
+      const bool ok = l.text.contains(juce::String::fromUTF8(" \xc2\xb7 #") + juce::String(static_cast<int>(l.id))) && (l.text.contains("control") || l.text.contains("audio"));
+      if (!ok) ++engBad, fail("ENGINEERING : libelle change '" + l.text.toStdString() + "'");
+    }
+  }
+  const bool ok = checked == 128 && missing == 0 && wordsBad == 0 && placeBad == 0 && engBad == 0;
+  TK_CHECK(ok);
+  tk::result("MX-NET-01", ok,
+             "64 liaisons, 1440 x 900 et 960 x 640, chacune choisie : %d libelles ; absents du reseau %d ; (a) mots d'ENGINEERING ou format faux %d ; (b) sur un noeud, un "
+             "en-tete ou hors de la vue %d ; (c) ENGINEERING, libelles changes %d%s%s",
+             checked, missing, wordsBad, placeBad, engBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}

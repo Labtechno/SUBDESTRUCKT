@@ -320,6 +320,7 @@ struct MatrixPage::Impl {
     v.focusKey = focusKey;
     v.focusDomain = focusDomain;
     v.focusRoute = selected;
+    v.plainWords = true;  // O-2e (MX-NET-01) : mots du tableau, libellé hors des nœuds
     auto s = sbd::r2::net::matrixScene(neural.sceneArea(), data, layout, v);
     s.hoverLink = -1;
     for (size_t k = 0; k < s.links.size(); ++k)

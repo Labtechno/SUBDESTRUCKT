@@ -458,6 +458,7 @@ Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewStat
 // ============================================================================ matrice globale : sources | domaines | destinations
 Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout& layout, const ViewState& v) {
   Scene s;
+  s.chipAvoid = v.plainWords;
   s.network = Network::Matrix;
   s.style = v.style;
   s.area = area;
@@ -474,7 +475,8 @@ Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout
   s.visibleLinks = static_cast<int>(vis.size());
   s.bundled = s.visibleLinks > v.bundleAbove;
   // ---- colonne des sources, par famille (positions fixes : les 32 sources, liées ou non)
-  const float top = area.getY() + 10.0f, bottom = area.getBottom() - 6.0f;
+  // page MATRIX (MX-NET-01) : bandeau de 26 px réservé en bas pour le libellé de la liaison choisie, s'il ne tient pas près du tracé
+  const float top = area.getY() + 10.0f, bottom = area.getBottom() - (v.plainWords ? 32.0f : 6.0f);
   const float units = static_cast<float>(kNumModSources - 1) + kSourceFamilies * 1.0f;
   float rowH = (bottom - top) / units;
   s.compact = rowH < 14.0f;  // libellé de 12 px logiques dans une rangée de 14 px au moins (NN-16) ; sinon familles repliées
@@ -543,6 +545,14 @@ Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout
     const ModInactive st = k < d.status.size() ? d.status[k] : ModInactive::Active;
     l.inactive = st != ModInactive::Active;
     l.colour = t::mod;
+    if (v.plainWords) {  // page MATRIX (O-2e, MX-NET-01) : mêmes mots que le tableau
+      const int pct = juce::roundToInt(r.depth * 100.0f);
+      const auto amount = (pct > 0 ? juce::String("+") : (pct < 0 ? juce::String::fromUTF8("\xe2\x88\x92") : juce::String())) + juce::String(std::abs(pct)) + " %";
+      l.text = juce::String(modSourceLabel(r.source)) + juce::String::fromUTF8(" \xe2\x86\x92 ") + paramSpec(r.dest).name + juce::String::fromUTF8(" \xc2\xb7 ") + amount +
+               juce::String::fromUTF8(" \xc2\xb7 ") + modCurveName(r.curve) +
+               (l.inactive ? juce::String::fromUTF8(" \xc2\xb7 ") + (st == ModInactive::Disabled ? "off" : "inactive") : juce::String());
+      return l;
+    }
     l.text = juce::String(modSourceLabel(r.source)) + juce::String::fromUTF8(" \xe2\x86\x92 ") + paramSpec(r.dest).name + juce::String::fromUTF8(" \xc2\xb7 ") + signed2(r.depth) +
              juce::String::fromUTF8(" \xc2\xb7 ") + modCurveName(r.curve) + juce::String::fromUTF8(" \xc2\xb7 ") + (r.rate == ModRate::Audio ? "audio" : "control") +
              juce::String::fromUTF8(" \xc2\xb7 #") + juce::String(static_cast<int>(r.id)) + (l.inactive ? juce::String::fromUTF8(" \xc2\xb7 ") + modInactiveText(st) : juce::String());
@@ -633,7 +643,8 @@ Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout
       const auto& r = d.state.routes[k];
       const bool bySource = v.focusKey >= 0 && (static_cast<int>(r.source) == v.focusKey || (s.compact && 1000 + sourceFamily(r.source) == v.focusKey));
       const bool byDomain = v.focusDomain >= 0 && MatrixLayout::domainOf(r.dest) == v.focusDomain;
-      if (bySource || byDomain) unfold.push_back(k);
+      const bool chosen = v.plainWords && v.focusRoute != 0 && r.id == v.focusRoute;  // page MATRIX (MX-NET-01) : rangée choisie dépliée
+      if (bySource || byDomain || chosen) unfold.push_back(k);
     }
     std::map<int, int> rowsOf;
     if (!unfold.empty()) {
@@ -1092,12 +1103,8 @@ void paintScene(juce::Graphics& g, const Scene& s, Layer layer) {
   for (size_t k = 0; k < s.nodes.size(); ++k) paintNode(g, s.nodes[k], static_cast<int>(k) == s.focusNode);
   // libellés de liaison (NN-14) : liaison sélectionnée (focus) et liaison survolée seulement
   auto chipOf = [&](const Link& l) {
-    const Trace tr = traceOf(s, l);
-    const P m = tr.path.getPointAlongPath(tr.path.getLength() * 0.5f);
     const auto f = valueFont(11.0f);
-    const float tw = draw::textWidth(f, l.text) + 16.0f;
-    juce::Rectangle<float> chip(m.x - tw * 0.5f, m.y - 26.0f, tw, 20.0f);
-    chip = chip.constrainedWithin(s.area.reduced(4.0f));
+    const auto chip = linkChipRect(s, l);
     g.setColour(t::carbon.withAlpha(0.94f));
     g.fillRoundedRectangle(chip, 4.0f);
     g.setColour(l.ghost ? t::textMute : l.colour);
@@ -1109,6 +1116,34 @@ void paintScene(juce::Graphics& g, const Scene& s, Layer layer) {
   if (s.hoverLink >= 0 && s.hoverLink < static_cast<int>(s.links.size()) && s.hoverLink != selIndex && linkDrawn(s, s.links[static_cast<size_t>(s.hoverLink)]))
     chipOf(s.links[static_cast<size_t>(s.hoverLink)]);
   if (sel != nullptr) chipOf(*sel);
+}
+
+juce::Rectangle<float> linkChipRect(const Scene& s, const Link& l) {
+  const Trace tr = traceOf(s, l);
+  const float len = tr.path.getLength();
+  const auto f = valueFont(11.0f);
+  const float tw = draw::textWidth(f, l.text) + 16.0f;
+  const auto at = [&](float frac, float dy) {
+    const P m = tr.path.getPointAlongPath(len * frac);
+    return juce::Rectangle<float>(m.x - tw * 0.5f, m.y + dy, tw, 20.0f).constrainedWithin(s.area.reduced(4.0f));
+  };
+  const auto first = at(0.5f, -26.0f);
+  if (!s.chipAvoid) return first;
+  // O-2e (MX-NET-01) : premier emplacement le long du tracé, au-dessus puis au-dessous, qui ne touche ni nœud ni en-tête
+  const auto clear = [&](const juce::Rectangle<float>& c) {
+    for (const auto& n : s.nodes)
+      if (c.intersects(n.box)) return false;
+    for (const auto& h : s.headers)
+      if (c.intersects(h.box)) return false;
+    return true;
+  };
+  for (float frac : {0.5f, 0.4f, 0.6f, 0.3f, 0.7f, 0.2f, 0.8f, 0.1f, 0.9f})
+    for (float dy : {-26.0f, 6.0f, -48.0f, 28.0f}) {
+      const auto c = at(frac, dy);
+      if (clear(c)) return c;
+    }
+  // aucun emplacement libre le long du tracé : bandeau réservé en bas de la vue (matrixScene, plainWords), sous les nœuds
+  return juce::Rectangle<float>(s.area.getCentreX() - tw * 0.5f, s.area.getBottom() - 26.0f, tw, 20.0f).constrainedWithin(s.area.reduced(4.0f));
 }
 
 // ============================================================================ lecture (F-03)

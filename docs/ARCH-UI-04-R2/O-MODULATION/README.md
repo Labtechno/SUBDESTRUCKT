@@ -854,3 +854,32 @@ Même règle que MO-COST-01 (O-1) et RG-COST-P :
 Mesure (Linux, 23 h 36) : **MX-COST-01 (a) PASS** — 0 zone invalidée au repos ; (b) publié, page entière : 1 liaison
 3,52 ms (×1) et 8,43 ms (×2), 64 liaisons 7,12 ms (×1) et 14,44 ms (×2) ; (c) réseau 64 liaisons à l'échelle 2 :
 5,55 ms sous Linux (rendu logiciel, information) — **verdict à lire sur macOS** ; (d) à la mise en service.
+
+### Mots du réseau de la page MATRIX — critère MX-NET-01, écrit le 2026-12-03 à 23 h 38, avant le code
+
+Constat d'O-2a : le libellé de la liaison choisie (ou survolée) dans le réseau garde les mots d'ENGINEERING
+(« control », « #3 ») et peut chevaucher un nom de destination.
+
+**MX-NET-01** : page MATRIX, 64 liaisons, 1440 × 900 et 960 × 640, chaque liaison choisie à tour de rôle :
+- (a) libellé = « source → destination · quantité · courbe » avec la quantité écrite comme dans le tableau
+  (« −25 % ») ; aucun mot ni signe d'ENGINEERING (« control », « audio », « # » suivi de l'identifiant) ;
+- (b) le libellé ne chevauche aucun nœud ni aucun en-tête de domaine du réseau, et reste dans la vue ;
+- (c) ENGINEERING inchangé : le libellé de l'outil MODULATION d'ENGINEERING garde son texte d'origine (identifiant et
+  rythme compris).
+Choix de Claude (réversible, au résumé du matin) : la page MATRIX parle comme le tableau ; ENGINEERING garde ses mots
+d'expert jusqu'à O-3.
+
+Mesure avant code (libellés d'origine, 23 h 40) : MX-NET-01 **FAIL** — 128 cas : **86 liaisons choisies absentes du
+réseau** (au-delà de 24 liaisons, regroupées en faisceaux ; choisir une rangée ne les dépliait pas) ; (a) 42 ;
+(b) 42 ; (c) 0. Défaut de banc déclaré : la première version de la valeur attendue oubliait le suffixe des liaisons
+inactives (rythme audio refusé par la destination) ; corrigé avant la mesure finale.
+
+Réalisation (de 23 h 39 à 23 h 43) : `ViewState::plainWords` (page MATRIX seule) — libellé « source → destination ·
+quantité · courbe » écrit comme le tableau (« off » ou « inactive » si la liaison ne joue pas) ; la liaison choisie est
+dépliée hors de son faisceau ; le libellé se place le long du tracé hors des nœuds et des en-têtes, sinon dans un
+bandeau de 26 px réservé en bas du réseau (`linkChipRect`, partagé avec le dessin). ENGINEERING : rien ne change.
+
+Mesure après code (23 h 43) : **MX-NET-01 PASS** — 128 libellés, absents 0, mots ou format 0, chevauchements 0,
+ENGINEERING changés 0. Suite du wrapper : 300 critères, AUT-02 seul échec connu ; clang 0 ; laboratoire construit.
+Capture : [près du tracé, puis dans le bandeau](o2/r2o-o2e-libelle-reseau.png). Reste noté pour O-3 : le tiroir du
+réseau écrit la quantité « −1.00 » (ENGINEERING) au lieu de « −100 % ».

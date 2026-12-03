@@ -70,6 +70,7 @@ struct Scene {
     juce::Colour colour;
   };
   std::vector<Header> headers;  // bloc WT de CROSS, familles et domaines de la matrice
+  bool chipAvoid = false;       // O-2e (MX-NET-01) : libellé de liaison placé hors des nœuds et des en-têtes
   struct Fan {  // éventail d'un moyeu de faisceaux vers les membres du groupe d'arrivée (ports de WT, opérateurs)
     juce::Point<float> hub;
     std::vector<juce::Point<float>> ends;
@@ -113,6 +114,7 @@ struct ViewState {
   float fade = 0.25f;
   int bundleAbove = 24;
   juce::String filter;          // filtre texte (NN-11) ; vide : aucun
+  bool plainWords = false;      // page MATRIX (O-2e, MX-NET-01) : libellés du tableau, sans mots d'ENGINEERING ; libellé hors des nœuds
 };
 
 // Ordre stable des destinations de la matrice (NN-10) : une destination nouvelle est ajoutée en fin de son domaine ; une
@@ -138,6 +140,8 @@ constexpr int kSourceFamilies = 7;
 Scene fmScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& v);
 Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& v);
 Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout& layout, const ViewState& v);
+// libellé d'une liaison (choisie ou survolée) : rectangle où il est dessiné (NN-14 ; O-2e : hors des nœuds si chipAvoid)
+juce::Rectangle<float> linkChipRect(const Scene& s, const Link& l);
 
 // Dessin d'une scène (fond, liaisons, nœuds, libellés). Libellés de liaison au focus seulement (NN-14).
 // Couches (PT-03, mise en cache des parties fixes) : Static = en-têtes et éventails, sous les liaisons ; Links = liaisons ;
