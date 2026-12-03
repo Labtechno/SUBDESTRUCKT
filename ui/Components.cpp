@@ -1031,6 +1031,7 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
     if (!manipulationArea().contains(e.position)) return;
     dragging_ = true;
     dragStart_ = e.position;
+    dragFine_ = e.mods.isShiftDown();
     link_.begin();
     // clic = position absolue (DB2-02), rapportée au canal ; aucune écriture si la valeur ne change pas
     const auto a = channelArea();
@@ -1042,13 +1043,16 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
   if (valueArea().contains(e.position)) return;  // double-clic sur la valeur = saisie
   dragging_ = true;
   dragStart_ = e.position;
+  dragFine_ = e.mods.isShiftDown();
   dragStartNorm_ = link_.norm();
   link_.begin();
 }
 
 void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
   if (heldRing_ >= 0) {  // R2-O (O-1b, O-1g) : la profondeur suit la souris, dans le geste de la matrice (aucune transaction)
-    const double fine = e.mods.isShiftDown() ? tok::fineFactor : 1.0;
+    // O-1j (GEST-FINE-01) : le déplacement jusqu'à cet événement compte au rythme d'avant ; si Maj change, on repart de la
+    // position (aucun saut)
+    const double fine = heldFine_ ? tok::fineFactor : 1.0;
     const auto k = static_cast<size_t>(heldRing_);
     const float raw = juce::jlimit(-1.0f, 1.0f, heldStartRaw_ + static_cast<float>(-(e.position.y - heldStart_.y) / tok::dragPixelsFull * fine));
     if (e.mods.isShiftDown() != heldFine_) {  // O-1i : Maj pris ou lâché pendant le geste : repartir de la position (pas de saut)
@@ -1069,7 +1073,9 @@ void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
     return;
   }
   if (!dragging_) return;
-  const double fine = e.mods.isShiftDown() ? tok::fineFactor : 1.0;
+  // O-1j (GEST-FINE-01) : la règle ci-dessous ne s'appliquait jamais (Maj comparé à lui-même) et prendre Maj en cours de
+  // geste faisait sauter la valeur ; le déplacement jusqu'à cet événement compte au rythme d'avant
+  const double fine = dragFine_ ? tok::fineFactor : 1.0;
   const auto d = e.position - dragStart_;
   double delta = 0.0;
   if (form_ == Form::Rotary) delta = (-d.y + d.x * 0.5) / tok::dragPixelsFull;
@@ -1077,7 +1083,8 @@ void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
   else delta = d.x / std::max(20.0, static_cast<double>(channelArea().getWidth()));
   const float n = juce::jlimit(0.0f, 1.0f, static_cast<float>(dragStartNorm_ + delta * fine));
   link_.during(link_.fromNorm(n));
-  if (e.mods.isShiftDown() != (fine < 1.0)) {  // changement de mode fin en cours de geste : repartir de la position
+  if (e.mods.isShiftDown() != dragFine_) {  // changement de mode fin en cours de geste : repartir de la position
+    dragFine_ = e.mods.isShiftDown();
     dragStart_ = e.position;
     dragStartNorm_ = n;
   }
@@ -2059,14 +2066,22 @@ void ValueField::mouseDown(const juce::MouseEvent& e) {
   dragging_ = true;
   startY_ = e.y;
   startNorm_ = link_.norm();
+  dragFine_ = e.mods.isShiftDown();
   link_.begin();
   repaint();
 }
 
 void ValueField::mouseDrag(const juce::MouseEvent& e) {
   if (!dragging_) return;
-  const float f = e.mods.isShiftDown() ? static_cast<float>(tok::fineFactor) : 1.0f;
-  link_.during(sanitize(id_, link_.fromNorm(juce::jlimit(0.0f, 1.0f, startNorm_ + static_cast<float>(startY_ - e.y) / 160.0f * f))));
+  // O-1j (GEST-FINE-01) : rythme d'avant jusqu'à cet événement ; Maj pris ou lâché : repartir de la position (aucun saut)
+  const float f = dragFine_ ? static_cast<float>(tok::fineFactor) : 1.0f;
+  const float n = juce::jlimit(0.0f, 1.0f, startNorm_ + static_cast<float>(startY_ - e.y) / 160.0f * f);
+  link_.during(sanitize(id_, link_.fromNorm(n)));
+  if (e.mods.isShiftDown() != dragFine_) {
+    dragFine_ = e.mods.isShiftDown();
+    startY_ = e.y;
+    startNorm_ = n;
+  }
 }
 
 void ValueField::mouseUp(const juce::MouseEvent&) { closeGesture(); }

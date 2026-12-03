@@ -349,6 +349,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   float meterDb_ = -120.0f;
   std::function<float()> meter_;
   bool dragging_ = false, wheelGesture_ = false, inactive_ = false;
+  bool dragFine_ = false;  // O-1j (GEST-FINE-01) : mode fin en vigueur dans le glisser (Maj), pour repartir sans saut
   float dragStartNorm_ = 0.0f;
   juce::Point<float> dragStart_;
   std::unique_ptr<juce::TextEditor> entry_;
@@ -593,6 +594,7 @@ class ValueField : public juce::Component, public juce::SettableTooltipClient, p
   float shown_ = 0.0f, startNorm_ = 0.0f;
   int startY_ = 0;
   bool dragging_ = false, hover_ = false, modulated_ = false;
+  bool dragFine_ = false;  // O-1j (GEST-FINE-01) : mode fin en vigueur dans le glisser (Maj)
   std::unique_ptr<juce::TextEditor> entry_;
 };
 

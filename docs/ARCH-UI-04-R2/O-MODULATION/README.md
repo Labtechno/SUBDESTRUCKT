@@ -6,7 +6,7 @@ puis « +n »), profondeur de 25 % au dépôt, profondeur réglée en tirant l'a
 Micro. Critères MO-DND-01, MO-RING-01, MO-RING-02, MO-MENU-01, MO-LIM-01 et MO-COST-01 enregistrés à cette date.
 Maquette validée : [r2o-maquette-anneaux.png](r2o-maquette-anneaux.png), variante A.
 
-**Statut : O-1 fait et mis en service le 2026-12-03 (réponses du propriétaire lues à 16 h 02 : textes validés, profondeur en direct avec le verrou de `plugin/` levé pour ce seul geste, mise en service pour l'essai du lendemain). MO-RING-01, MO-RING-02, MO-DND-01, MO-MENU-01, MO-LIM-01 et MO-COST-01 PASS (c compris, recette macOS de `808edb47`). Gestes de Serum ajoutés le soir même à la demande du propriétaire (O-1i : Alt + glisser, Maj + Alt + clic, Unipolar / Bipolar ; MO-ALT-01 et MO-POL-01 PASS sous Linux). Essai en main dans Reason à faire.**
+**Statut : O-1 fait et mis en service le 2026-12-03 (réponses du propriétaire lues à 16 h 02 : textes validés, profondeur en direct avec le verrou de `plugin/` levé pour ce seul geste, mise en service pour l'essai du lendemain). MO-RING-01, MO-RING-02, MO-DND-01, MO-MENU-01, MO-LIM-01 et MO-COST-01 PASS (c compris, recette macOS de `808edb47`). Gestes de Serum ajoutés le soir même à la demande du propriétaire (O-1i : Alt + glisser, Maj + Alt + clic, Unipolar / Bipolar ; MO-ALT-01 et MO-POL-01 PASS sous Linux) ; défaut préexistant corrigé (O-1j : Maj pris en cours de glisser faisait sauter la valeur ; GEST-FINE-01 PASS). Essai en main dans Reason à faire.**
 
 ## Plan de réalisation (écrit le 2026-12-03 à 14 h 30, avant tout code)
 
@@ -321,6 +321,8 @@ inchangé : une transaction par geste, aucun geste hôte, valeur de base inchang
    dans Serum ; un seul Undo. Sur un bouton sans modulation, Alt + clic remet toujours la valeur par défaut. (O-1i)
 7. **Maj + Alt + clic** sur un bouton modulé : la liaison passe de Bipolar (anneau des deux côtés) à Unipolar (anneau
    d'un seul côté) et retour ; le clic droit propose aussi « Unipolar » et « Bipolar ». (O-1i)
+8. **Maj en cours de glisser** (bouton, curseur, case de valeur, anneau) : le réglage devient fin sans que la valeur
+   saute ; lâcher Maj revient au rythme normal sans saut. (O-1j)
 
 ### Couleurs des familles de sources (proposition, visible sur les captures avant validation)
 
@@ -429,4 +431,43 @@ modifiés : 0 erreur ; 7 avertissements, tous préexistants (obsolescence de `cr
 Captures (anneau de LFO1 sur WT X, ×3) : [Bipolar](o1i/r2o-o1i-wt-x-lfo1-bipolar-x3.png),
 [Unipolar](o1i/r2o-o1i-wt-x-lfo1-unipolar-x3.png).
 
-Reste : recette macOS (CI du commit), essai en main dans Reason (points 6 et 7 de la liste ci-dessus).
+Reste : recette macOS (CI du commit), essai en main dans Reason (points 6 à 8 de la liste ci-dessus).
+
+## O-1j : Maj pris en cours de geste (défaut préexistant trouvé pendant O-1i)
+
+Constat du 2026-12-03 vers 16 h 55, en relisant le code des gestes : sur les boutons NEXUS et les curseurs PLASMA, la
+règle écrite dans le code (« changement de mode fin en cours de geste : repartir de la position ») ne s'applique jamais
+(la condition compare Maj à elle-même) ; la case de valeur n'a pas cette règle. Conséquence : prendre Maj **pendant** un
+glisser recalcule tout le déplacement au rythme fin et la valeur **saute** vers son point de départ (Maj tenu dès l'appui
+marche). L'anneau tiré d'O-1i (premier code de 16 h 46) avait le même saut au moment du changement. Or Serum, et ce
+qu'on a dit au propriétaire (« Maj pour le réglage fin »), supposent qu'on peut prendre Maj en cours de route. Correction
+sans choix de conception (la règle écrite dans le code est rétablie), déclarée ici.
+
+### Critère (enregistré le 2026-12-03 à 16 h 59, avant tout code et toute mesure)
+
+- **GEST-FINE-01** : pendant un glisser sur un bouton NEXUS (produit), un curseur PLASMA, une case de valeur et un
+  anneau (profondeur, Alt + glisser), prendre puis lâcher Maj ne fait pas sauter la valeur : à l'événement où Maj
+  change, la valeur prolonge le mode d'avant (écart ≤ 1e-4, plage normalisée) ; ensuite la variation suit le nouveau
+  rythme (fin : facteur fin, à 1 % près). Maj tenu dès l'appui : bancs existants inchangés (MO-RING-02, MO-ALT-01 et les
+  bancs de glisser des commandes).
+
+### Correction et mesures (2026-12-03, de 16 h 59 à 17 h 11)
+
+- `ui/Components` : bouton NEXUS, curseur PLASMA, case de valeur et anneau gardent le mode fin en vigueur dans le
+  geste ; le déplacement jusqu'à l'événement où Maj change compte au rythme d'avant, puis le geste repart de cette
+  position au nouveau rythme. Maj tenu dès l'appui : inchangé.
+- Banc de MO-ALT-01 précisé (clause (c) inchangée) : le geste fin prend Maj **en cours** de glisser, comme un
+  musicien, au lieu de l'avoir à l'événement suivant l'appui ; il vérifie aussi l'absence de saut.
+
+| Critère | Résultat (Linux) |
+|---|---|
+| **GEST-FINE-01** | **PASS** (17 h 05, revu à 17 h 11) : bouton du produit, PLASMA, case de valeur et anneau (Alt + glisser) : aucun saut quand Maj est pris puis lâché, rythme fin ×0,1 entre les deux ; pire écart 4,4e-8 |
+| MO-ALT-01 (banc précisé) | PASS |
+
+**Preuve du défaut** : le même banc, sur le code d'avant la correction (commit `83d87334`), est en **échec** :
+« bouton (produit) : événement 2, 0,218 au lieu de 0,382 » (la valeur retombait de 16 % de la plage quand Maj était pris
+après 30 px) ; MO-ALT-01, banc précisé, en échec aussi (anneau). Sur le code corrigé : PASS.
+
+Suite du wrapper : **285 critères, AUT-02 seul échec connu, barrière PASS** ; contrôle clang des fichiers modifiés 0
+erreur, 0 avertissement ; INV-01 local 0 manquant ; laboratoire et toutes les cibles construits ; `source/` et `plugin/`
+inchangés.

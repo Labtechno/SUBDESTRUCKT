@@ -1410,16 +1410,24 @@ void testR2OAlt() {
       }
       gest.n = 0;
       // (a) Alt + glisser hors anneau : profondeur de la première liaison, dans le geste de la matrice ; (c) Maj pris
-      // pendant le glisser (Maj + Alt à l'appui bascule la polarité : MO-POL-01)
+      // pendant le glisser (Maj + Alt à l'appui bascule la polarité : MO-POL-01). Geste fin (banc précisé avec O-1j,
+      // GEST-FINE-01) : 44 px au rythme normal, Maj pris à l'événement suivant (le déplacement jusqu'à lui compte au rythme
+      // d'avant, aucun saut), puis 44 px au rythme fin
       k->mouseDown(mouseMods(*k, c, c, false, kAlt));
-      const int dm = kAlt | (fine ? kShift : 0);
-      const double per = 1.0 / tok::dragPixelsFull * (fine ? tok::fineFactor : 1.0);
-      k->mouseDrag(mouseMods(*k, c + juce::Point<float>(0.0f, -44.0f), c, true, dm));
-      if (std::abs(depthNow() - juce::jlimit(-1.0f, 1.0f, d0 + static_cast<float>(44.0 * per))) > 1e-3 || k->heldRing() != 0) ++liveBad;
-      k->mouseDrag(mouseMods(*k, c + juce::Point<float>(0.0f, -88.0f), c, true, dm));
-      if (std::abs(depthNow() - juce::jlimit(-1.0f, 1.0f, d0 + static_cast<float>(88.0 * per))) > 1e-3 || k->heldRing() != 0) ++liveBad;
-      k->mouseUp(mouseMods(*k, c + juce::Point<float>(0.0f, -88.0f), c, true, dm));
-      const float want = juce::jlimit(-1.0f, 1.0f, d0 + static_cast<float>(88.0 * per));
+      const double px = 1.0 / tok::dragPixelsFull, fpx = px * tok::fineFactor;
+      struct StepA {
+        float y;
+        int mods;
+        double want;
+      };
+      const std::vector<StepA> steps = fine ? std::vector<StepA>{{-44.0f, kAlt, 44.0 * px}, {-66.0f, kAlt | kShift, 66.0 * px}, {-110.0f, kAlt | kShift, 66.0 * px + 44.0 * fpx}}
+                                            : std::vector<StepA>{{-44.0f, kAlt, 44.0 * px}, {-88.0f, kAlt, 88.0 * px}};
+      for (const auto& st : steps) {
+        k->mouseDrag(mouseMods(*k, c + juce::Point<float>(0.0f, st.y), c, true, st.mods));
+        if (std::abs(depthNow() - juce::jlimit(-1.0f, 1.0f, d0 + static_cast<float>(st.want))) > 1e-3 || k->heldRing() != 0) ++liveBad;
+      }
+      k->mouseUp(mouseMods(*k, c + juce::Point<float>(0.0f, steps.back().y), c, true, steps.back().mods));
+      const float want = juce::jlimit(-1.0f, 1.0f, d0 + static_cast<float>(steps.back().want));
       const double err = std::abs(depthNow() - want);
       worst = std::max(worst, err);
       if (err > 1e-3) {
@@ -1474,7 +1482,7 @@ void testR2OAlt() {
   const bool ok = prod && cases == 6 && liveBad == 0 && txBad == 0 && undoBad == 0 && gestBad == 0 && baseBad == 0 && clickBad == 0 && plainN == 3 && plainBad == 0;
   TK_CHECK(ok);
   tk::result("MO-ALT-01", ok,
-             "bouton du produit (ENGINES, Micro) %d, boutons XL et S ; %d gestes Alt + glisser (normal et fin, Maj pris pendant le glisser) : (a) profondeur "
+             "bouton du produit (ENGINES, Micro) %d, boutons XL et S ; %d gestes Alt + glisser (normal, et fin avec Maj pris en cours de glisser, sans saut) : (a) profondeur "
              "de la premiere liaison qui ne suit pas la souris %d, apres le geste hors tolerance %d (pire %.1e <= 1e-3), un Undo ne rendant pas la matrice "
              "d'avant %d ; (b) gestes hote sur WT X %d, valeur de base changee %d ; (d) Alt + clic sans mouvement qui change quelque chose %d / %d ; (e) "
              "bouton sans modulation : Alt + clic sans retour au defaut %d / %d%s%s",
@@ -1704,4 +1712,106 @@ void testR2OPolarity() {
              "Effective aux deux extremes, deux modes : %d mesures, hors tolerance %d (pire %.1e <= 1e-3) ; (c) anneau aux deux bouts : %d images, hors "
              "tolerance %d (pire %.2f px <= 1), Bipolar d'un seul cote %d%s%s",
              gestN, gestBad, menuN, menuBad, effN, effBad, effWorst, ringN, ringBad, ringWorst, sideBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ================================================================ GEST-FINE-01 (O-1j) : Maj pris en cours de geste
+// Mesure enregistrée le 2026-12-03 à 16 h 59 (O-MODULATION/README.md, O-1j), avant tout code. Glisser vers le haut :
+// 30 px au rythme normal, Maj pris à l'événement suivant (+10 px : comptés au rythme d'avant, aucun saut), 40 px au
+// rythme fin, Maj lâché à l'événement suivant (+10 px : rythme fin d'avant), 30 px au rythme normal. Pas de chaque
+// commande : bouton 1 / 220 par pixel, case de valeur 1 / 160, PLASMA 1 / hauteur du canal, anneau 1 / 220 (profondeur).
+void testGestFine() {
+  std::fprintf(stderr, "[O-1j : Maj pris en cours de geste (GEST-FINE-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("GEST-FINE-01", false, "editeur indisponible");
+    return;
+  }
+  o.set(ParamId::WtX, 0.2f);
+  o.set(ParamId::WtY, 0.35f);
+  ModRoute r0;
+  r0.source = ModSource::Macro1;
+  r0.dest = ParamId::WtY;
+  r0.depth = 0.2f;
+  o.p->modAdd(r0);
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  auto* hx = o.param(ParamId::WtX);
+  const double f = tok::fineFactor;
+  struct Seg {
+    float dy;   // déplacement de l'événement (px, vers le haut négatif)
+    bool shift;  // Maj porté par l'événement
+  };
+  const Seg segs[5] = {{-30.0f, false}, {-10.0f, true}, {-40.0f, true}, {-10.0f, false}, {-30.0f, false}};
+  // rythme appliqué au déplacement de chaque événement : celui d'avant l'événement (aucun saut au changement)
+  const bool rateFine[5] = {false, false, true, true, false};
+  int subjects = 0, bad = 0;
+  double worst = 0.0;
+  std::string first, names;
+  const auto run = [&](const char* name, juce::Component& c, juce::Point<float> p0, int downMods, double perPx, double scale, const std::function<double()>& read) {
+    ++subjects;
+    names += (names.empty() ? "" : ", ") + std::string(name);
+    auto* mc = &c;
+    mc->mouseDown(mouseMods(c, p0, p0, false, downMods));
+    double want = read();  // valeur après l'appui (PLASMA : position absolue du clic)
+    juce::Point<float> p = p0;
+    bool okc = true;
+    for (int i = 0; i < 5; ++i) {
+      p += juce::Point<float>(0.0f, static_cast<float>(segs[i].dy * scale));
+      mc->mouseDrag(mouseMods(c, p, p0, true, (downMods & kAlt) | (segs[i].shift ? kShift : 0)));
+      want += -segs[i].dy * scale * perPx * (rateFine[i] ? f : 1.0);
+      const double got = read();
+      const double e = std::abs(got - want);
+      worst = std::max(worst, e);
+      if (!(e <= 1e-4) || got <= 1e-3 || got >= 0.999) {
+        okc = false;
+        if (first.empty()) first = std::string(name) + " : evenement " + std::to_string(i + 1) + ", " + std::to_string(got) + " au lieu de " + std::to_string(want);
+      }
+    }
+    mc->mouseUp(mouseMods(c, p, p0, true, downMods & kAlt));
+    if (!okc) ++bad;
+  };
+  // bouton NEXUS du produit (ENGINES, Micro), WT X
+  if (auto* k = o.product(ParamId::WtX)) {
+    o.refresh(k);
+    run("bouton (produit)", *k, k->knobBox().getCentre(), 0, 1.0 / tok::dragPixelsFull, 1.0, [&] { return static_cast<double>(hx->getValue()); });
+    o.p->undo();
+  }
+  // curseur PLASMA vertical, WT X (taille de PERFORMANCE) : clic au bas du canal, pas réduit si le canal est court
+  {
+    auto pl = std::make_unique<ContinuousControl>(o.m->context(), ParamId::WtX, Form::LinearV, Density::S);
+    o.host.addAndMakeVisible(*pl);
+    pl->setBounds(340, 60, 96, 150);
+    pl->toFront(false);
+    pl->tick();
+    const auto ch = pl->channelBox();
+    const double h = std::max(20.0, static_cast<double>(ch.getHeight()));
+    const double sc = std::min(1.0, 0.55 * h / 75.0);  // 75 px au rythme normal en tout : au plus 55 % du canal
+    run("PLASMA", *pl, {ch.getCentreX(), ch.getBottom() - 0.2f * ch.getHeight()}, 0, 1.0 / h, sc, [&] { return static_cast<double>(hx->getValue()); });
+    o.p->undo();
+    o.own.push_back(std::move(pl));
+  }
+  // case de valeur, WT X
+  {
+    o.set(ParamId::WtX, 0.2f);
+    auto vf = std::make_unique<ValueField>(o.m->context(), ParamId::WtX, "X", sbd::r2::Domain::Wt);
+    o.host.addAndMakeVisible(*vf);
+    vf->setBounds(10, 300, 176, 24);
+    run("case de valeur", *vf, {100.0f, 12.0f}, 0, 1.0 / 160.0, 1.0, [&] { return static_cast<double>(hx->getValue()); });
+    o.p->undo();
+  }
+  // anneau : Alt + glisser sur un bouton modulé (WT Y, Macro 1 à 20 %), profondeur de la liaison
+  {
+    auto* k = o.sheet(ParamId::WtY, Density::S);
+    o.refresh(k);
+    run("anneau (Alt + glisser)", *k, k->knobBox().getCentre(), kAlt, 1.0 / tok::dragPixelsFull, 1.0, [&] {
+      const auto r = routeTo(o.p->currentMod(), ParamId::WtY);
+      return r ? static_cast<double>(r->depth) : -9.0;
+    });
+    o.p->undo();
+  }
+  const bool ok = subjects == 4 && bad == 0;
+  TK_CHECK(ok);
+  tk::result("GEST-FINE-01", ok,
+             "Maj pris puis lache en cours de glisser (%s) : %d commandes, en ecart %d (pire %.1e <= 1e-4 : aucun saut au changement, rythme fin "
+             "x%.1f entre les deux)%s%s",
+             names.c_str(), subjects, bad, worst, f, first.empty() ? "" : " ; premier : ", first.c_str());
 }
