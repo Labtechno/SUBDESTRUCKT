@@ -140,6 +140,43 @@ class ModuleBox : public juce::Component {
   }
 };
 
+// R2-O (O-2d) : cadre de repérage d'une commande montrée depuis la page MATRIX ; s'efface en 1,5 s (aucun repeint ensuite)
+class LocatorFlash : public juce::Component, private juce::Timer {
+ public:
+  LocatorFlash() {
+    setInterceptsMouseClicks(false, false);
+    setComponentID("sd.locator");  // bancs (MX-NAV-01)
+  }
+  void show(juce::Rectangle<int> r) {
+    setBounds(r);
+    start_ = juce::Time::getMillisecondCounter();
+    setVisible(true);
+    toFront(false);
+    startTimerHz(30);
+    repaint();
+  }
+  float level() const {
+    const auto t = static_cast<float>(juce::Time::getMillisecondCounter() - start_) / 1500.0f;
+    return juce::jlimit(0.0f, 1.0f, 1.0f - t);
+  }
+  void paint(juce::Graphics& g) override {
+    const float a = level();
+    if (a <= 0.0f) return;
+    g.setColour(tok::mod.withAlpha(0.9f * a));
+    g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1.5f), 5.0f, 2.5f);
+  }
+
+ private:
+  void timerCallback() override {
+    if (level() <= 0.0f) {
+      stopTimer();
+      setVisible(false);
+    }
+    repaint();
+  }
+  juce::uint32 start_ = 0;
+};
+
 class SoundDesignView2 : public SpaceView {
  public:
   explicit SoundDesignView2(UiContext& c)
@@ -171,6 +208,7 @@ class SoundDesignView2 : public SpaceView {
     buildModulation();
     // R2-O (O-2) : page MATRIX, derrière l'interrupteur de l'éditeur (cinquième onglet seulement s'il est allumé)
     matrixPage_ = std::make_unique<MatrixPage>(ctx_, [this](ParamId id) { return locateText(id); });
+    matrixPage_->setReveal([this](ParamId id) { return revealParam(id); });  // O-2d : clic sur une destination
     addChildComponent(*matrixPage_);
     showTab(0);
     refreshState();
@@ -207,22 +245,55 @@ class SoundDesignView2 : public SpaceView {
     if (tab_ >= navTabs_) showTab(0);
     else nav_.setCurrent(tab_);
   }
-  // R2-O (O-2) : nom lisible d'une destination avec la page où se trouve sa commande (« ENGINES › WT X ») ; sans
-  // commande dans les pages : vide (la page MATRIX montre alors le nom hôte seul)
-  juce::String locateText(ParamId id) const {
+  // R2-O (O-2) : commande visible d'une destination dans les quatre pages (page k), nullptr si aucune ; une commande
+  // cachée (module d'un autre type, par exemple) ne compte pas (O-2d)
+  juce::Component* findControl(ParamId id, int& page) const {
     for (int k = 0; k < 4; ++k) {
-      bool found = false;
-      std::function<void(const juce::Component&)> walk = [&](const juce::Component& c) {
-        if (found) return;
-        if (const auto* b = dynamic_cast<const BoundControl*>(&c); b != nullptr && b->boundId() == id) found = true;
+      juce::Component* hit = nullptr;
+      std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+        if (hit != nullptr) return;
+        if (auto* b = dynamic_cast<BoundControl*>(&c); b != nullptr && b->boundId() == id) hit = &c;
         for (auto* ch : c.getChildren())
-          if (!found) walk(*ch);
+          if (hit == nullptr && ch->isVisible()) walk(*ch);
       };
-      walk(pages_[static_cast<size_t>(k)]);
-      if (found) return tabName(k) + juce::String::fromUTF8(" \xe2\x80\xba ") + paramSpec(id).name;
+      for (auto* ch : pages_[static_cast<size_t>(k)].getChildren())
+        if (hit == nullptr && ch->isVisible()) walk(*ch);
+      if (hit != nullptr) {
+        page = k;
+        return hit;
+      }
     }
-    return {};
+    return nullptr;
   }
+  // R2-O (O-2) : nom lisible d'une destination avec la page où se trouve sa commande (« ENGINES › WT X ») ; sans
+  // commande visible dans les pages : vide (la page MATRIX montre alors le nom hôte seul)
+  juce::String locateText(ParamId id) const {
+    int k = -1;
+    if (findControl(id, k) == nullptr) return {};
+    return tabName(k) + juce::String::fromUTF8(" \xe2\x80\xba ") + paramSpec(id).name;
+  }
+  // R2-O (O-2d, MX-NAV-01) : ouvre la page de la commande, la fait défiler dans la vue et la signale ; faux si aucune
+  // commande visible ne montre ce paramètre
+  bool revealParam(ParamId id) {
+    int k = -1;
+    if (findControl(id, k) == nullptr) return false;
+    if (ctx_.navigate) ctx_.navigate(1, k);
+    else showTab(k);
+    auto* hit = findControl(id, k);  // après la navigation : mise en page à jour
+    if (hit == nullptr) return false;
+    if (auto* vp = findParentComponentOfClass<juce::Viewport>(); vp != nullptr && vp->getViewedComponent() != nullptr) {
+      const auto r = vp->getViewedComponent()->getLocalArea(hit, hit->getLocalBounds());
+      const int top = vp->getViewPositionY(), h = vp->getMaximumVisibleHeight();
+      if (r.getY() < top || r.getBottom() > top + h) vp->setViewPosition(vp->getViewPositionX(), std::max(0, r.getCentreY() - h / 2));
+    }
+    if (flash_ == nullptr) {
+      flash_ = std::make_unique<LocatorFlash>();
+      addChildComponent(*flash_);
+    }
+    flash_->show(getLocalArea(hit, hit->getLocalBounds()).expanded(4));
+    return true;
+  }
+  const juce::Component* locatorFlash() const { return flash_.get(); }  // bancs (MX-NAV-01)
   int currentTab() const override { return tab_; }
   // R2-D (décision du propriétaire du 2026-11-29, WS-S07 / WS-S08) : le SOUND DESIGN tient toujours en largeur ; sous la
   // largeur des maquettes (page de 1424 px, vue de 1440), les plaques s'empilent et la page défile en hauteur seulement.
@@ -1075,6 +1146,7 @@ class SoundDesignView2 : public SpaceView {
   int tab_ = 0;
   int navTabs_ = 4;                          // R2-O (O-2) : onglets montrés (cinq avec l'interrupteur de la page MATRIX)
   std::unique_ptr<MatrixPage> matrixPage_;   // R2-O (O-2) : page MATRIX (cinquième onglet)
+  std::unique_ptr<LocatorFlash> flash_;      // R2-O (O-2d) : cadre de repérage
   std::vector<std::unique_ptr<juce::Component>> deco_;  // intitulés, filets, fonds (non interactifs)
   Plate wtPlate_, fmPlate_, crossLeft_, crossGrid_, envPlate_, lfoPlate_, rndPlate_;
   std::vector<Section> wtSecs_, crossSecs_, rndSecs_;

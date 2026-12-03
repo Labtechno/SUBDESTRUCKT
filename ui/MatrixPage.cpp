@@ -94,7 +94,8 @@ struct MatrixPage::Impl {
         case 2: beginGesture(row, e); break;
         case 3:
           if (e.x >= o_.cellRect(row, 3).getRight() - 18) o_.showMenu(row, 3);  // « ▾ » : liste des destinations
-          break;                                                                 // le nom : O-2d
+          else o_.page.revealRow(row);                                          // le nom : sa page (O-2d)
+          break;
         case 4: o_.page.toggleMode(row); break;
         case 5: o_.showMenu(row, 5); break;
         case 6: o_.showMenu(row, 6); break;
@@ -295,6 +296,10 @@ struct MatrixPage::Impl {
   }
   void chosen(int row, int column, int res) { page.cellMenuChosen(row, column, res); }
   ModSource pendingSource = ModSource::None;  // « + Add link » : source choisie, destination à choisir
+  std::function<bool(ParamId)> reveal;        // O-2d : page de la commande d'une destination
+  std::uint32_t noteId = 0;                   // O-2d : rangée qui dit « not shown on a page », jusqu'à noteUntil
+  juce::uint32 noteUntil = 0;
+  bool noteShown() const { return noteId != 0 && juce::Time::getMillisecondCounter() < noteUntil; }
   int focusRow = 0, focusCol = 1;
 
   void rebuildRows() {
@@ -407,8 +412,9 @@ struct MatrixPage::Impl {
         auto b = c[3].reduced(8, 0);
         g.setColour(tok::textMute);
         g.drawText(juce::String::fromUTF8("\xe2\x96\xbe"), b.removeFromRight(12), juce::Justification::centred, false);
-        g.setColour(tok::text);
-        g.drawText(row.cells[3], b, juce::Justification::centredLeft, true);
+        const bool note = noteShown() && r.id == noteId;  // O-2d : aucune commande visible ne la montre
+        g.setColour(note ? tok::warn : tok::text);
+        g.drawText(note ? juce::String("not shown on a page") : row.cells[3], b, juce::Justification::centredLeft, true);
       }
       g.setColour(tok::textDim);
       g.drawText(row.cells[4], c[4].reduced(4, 0), juce::Justification::centredLeft, true);
@@ -472,6 +478,10 @@ int MatrixPage::stackedHeight(int width) const {
 void MatrixPage::refresh() {
   auto& o = *d_;
   o.counter.refresh();
+  if (o.noteId != 0 && !o.noteShown()) {  // O-2d : fin de la note de rangée
+    o.noteId = 0;
+    o.table.repaint();
+  }
   if (ctx_.modRevision == o.revision) return;
   o.revision = ctx_.modRevision;
   o.state = ctx_.mod;
@@ -553,6 +563,24 @@ void MatrixPage::selectLink(std::uint32_t id) {
   }
   o.table.repaint();
   o.rebuildScene();
+}
+
+void MatrixPage::setReveal(std::function<bool(ParamId)> reveal) { d_->reveal = std::move(reveal); }
+
+bool MatrixPage::revealRow(int row) {
+  auto& o = *d_;
+  if (row < 0 || row >= rowCount()) return false;
+  const auto& r = o.rows[static_cast<size_t>(row)].r;
+  if (o.reveal && o.reveal(r.dest)) return true;
+  o.noteId = r.id;  // rien ne bouge ; la rangée le dit pendant 3 s
+  o.noteUntil = juce::Time::getMillisecondCounter() + 3000;
+  o.table.repaint();
+  return false;
+}
+
+juce::String MatrixPage::rowNote(int row) const {
+  if (row < 0 || row >= rowCount() || !d_->noteShown() || d_->rows[static_cast<size_t>(row)].r.id != d_->noteId) return {};
+  return "not shown on a page";
 }
 
 bool MatrixPage::rowMarked(int row) const {

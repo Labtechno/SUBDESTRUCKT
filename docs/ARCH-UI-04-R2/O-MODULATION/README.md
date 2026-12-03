@@ -631,3 +631,18 @@ even after multiple attempts », comme le commit de documents `0f369213`) ; le r
 - Mesure : destinations d'ENGINES, de MODULATION et de PROCESS, en grande fenêtre (1440 × 900) et en petite (960 × 640,
   pages en pile) : onglet ouvert = page de la commande, commande visible dans la fenêtre, cadre visible autour d'elle ;
   destination sans commande : onglet MATRIX gardé, rangée qui le dit.
+
+### Réalisation et mesure (2026-12-03, de 18 h 35 à 18 h 40)
+
+- `ui/SoundDesignV2` : recherche des commandes **visibles** seulement (le nom des destinations et le clic suivent la
+  même règle) ; `revealParam` ouvre la page de la commande (navigation de l'éditeur), fait défiler la vue jusqu'à elle
+  et pose un cadre de repérage de la couleur de modulation qui s'efface en 1,5 s.
+- `ui/MatrixPage` : clic sur le nom de la destination = sa page ; sans commande visible, la rangée dit « not shown on a
+  page » pendant 3 s à la place du nom (texte à valider en O-2e).
+
+| Critère | Résultat (Linux, première mesure, 18 h 38) |
+|---|---|
+| **MX-NAV-01** | **PASS** : en 1440 × 900 et en 960 × 640 (pages en pile), une destination d'ENGINES, de MODULATION et de PROCESS : 6 clics, onglet de la commande ouvert, commande visible dans la fenêtre, cadre de repérage autour d'elle ; destination sans commande visible : 2 clics, onglet MATRIX gardé, rangée qui le dit |
+
+Suite du wrapper : **289 critères, AUT-02 seul échec connu, barrière PASS** ; contrôle clang 0 erreur, 0 avertissement ;
+INV-01 0 manquant ; laboratoire et toutes les cibles construits ; `source/` et `plugin/` inchangés.

@@ -43,6 +43,11 @@ class MatrixPage : public juce::Component, public NeuralHost {
   std::uint32_t selectedLink() const;
   void selectLink(std::uint32_t id);                 // choix d'une rangée (même effet qu'un clic sur elle)
   bool rowMarked(int row) const;                     // O-2c : rangée de la source choisie dans le réseau
+  // O-2d (MX-NAV-01) : clic sur le nom d'une destination ; reveal ouvre la page de sa commande (faux : aucune commande
+  // visible, et la rangée le dit pendant 3 s)
+  void setReveal(std::function<bool(ParamId)> reveal);
+  bool revealRow(int row);
+  juce::String rowNote(int row) const;
   bool rowVisible(int row) const;                    // O-2c : rangée entière dans la vue du tableau (défilement)
   NeuralView& network();
 

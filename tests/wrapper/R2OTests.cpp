@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cmath>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -20,6 +21,7 @@
 #include "ui/Components.h"
 #include "ui/DesignTokens.h"
 #include "ui/MainEditor.h"
+#include "ui/Views.h"
 #include "ui/MatrixPage.h"
 #include "ui/MicroChoice.h"
 #include "ui/NeuralViews.h"
@@ -2640,4 +2642,136 @@ void testR2OMatrixSync() {
              "liaisons (dont %d hors de la premiere vue), ecarts %d ; (c) source choisie, rangees marquees : %d controles, ecarts %d ; (d) ajout, reglage, "
              "retrait et Undo faits ailleurs, rangees et reseau a jour, choix garde ou efface : ecarts %d%s%s",
              aN, aBad, bN, bScrolled, bBad, cN, cBad, dBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ================================================================ MX-NAV-01 (O-2d) : clic sur une destination
+// Critère enregistré le 2026-12-03 à 17 h 46 ; précisions écrites à 18 h 35, avant tout code.
+namespace {
+juce::Component* findById(juce::Component& root, const juce::String& id) {
+  if (root.getComponentID() == id) return &root;
+  for (auto* ch : root.getChildren())
+    if (auto* f = findById(*ch, id)) return f;
+  return nullptr;
+}
+}  // namespace
+
+void testR2OMatrixNav() {
+  std::fprintf(stderr, "[R2-O : page MATRIX, clic sur une destination (MX-NAV-01)]\n");
+  int cases = 0, tabBad = 0, visBad = 0, flashBad = 0, noneN = 0, noneBad = 0, pagesSeen = 0;
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  for (const auto sz : {juce::Point<int>(1440, 900), juce::Point<int>(960, 640)}) {
+    RigO o;
+    if (!o.open()) {
+      tk::result("MX-NAV-01", false, "editeur indisponible");
+      return;
+    }
+    o.host.setBounds(0, 0, sz.x, sz.y);
+    o.m->setBounds(0, 0, sz.x, sz.y);
+    o.m->context().matrixPage = true;
+    const auto refresh = [&] {
+      for (int i = 0; i < 4; ++i) o.m->refreshNow();
+    };
+    refresh();
+    o.m->showSubTab(1, 4);
+    o.m->refreshLayout();
+    refresh();
+    auto* page = matrixPageOf(*o.m);
+    if (page == nullptr) {
+      tk::result("MX-NAV-01", false, "page MATRIX absente");
+      return;
+    }
+    // une destination par page (ENGINES, MODULATION, PROCESS) et une sans commande visible, trouvées par la page
+    const auto dests = matrixDests();
+    std::map<juce::String, ParamId> byPage;
+    ParamId none = ParamId::Count;
+    for (size_t at = 0; at < dests.size() && (byPage.size() < 3 || none == ParamId::Count); at += 60) {
+      for (const auto& r : o.p->currentMod().routes) o.p->modRemove(r.id);
+      for (size_t k = at; k < std::min(dests.size(), at + 60); ++k) {
+        ModRoute r;
+        r.source = ModSource::Lfo1;
+        r.dest = dests[k];
+        r.depth = 0.2f;
+        o.p->modAdd(r);
+      }
+      refresh();
+      const auto mod = o.p->currentMod();
+      for (int k = 0; k < page->rowCount(); ++k) {
+        const auto cell = page->cell(k, 3);
+        const auto dest = mod.routes[static_cast<size_t>(k)].dest;
+        for (const char* pg : {"ENGINES", "MODULATION", "PROCESS"})
+          if (cell.startsWith(juce::String(pg) + juce::String::fromUTF8(" \xe2\x80\xba ")) && byPage.find(pg) == byPage.end()) byPage[pg] = dest;
+        if (none == ParamId::Count && cell == juce::String(paramSpec(dest).name)) none = dest;
+      }
+    }
+    pagesSeen = std::max(pagesSeen, static_cast<int>(byPage.size()));
+    for (const auto& r : o.p->currentMod().routes) o.p->modRemove(r.id);
+    std::vector<std::pair<ParamId, int>> want;  // destination, onglet attendu (-1 : aucune commande visible)
+    for (const auto& [pg, id] : byPage) want.push_back({id, pg == juce::String("ENGINES") ? 0 : (pg == juce::String("PROCESS") ? 2 : 3)});
+    if (none != ParamId::Count) want.push_back({none, -1});
+    for (const auto& w : want) {
+      ModRoute r;
+      r.source = ModSource::Lfo2;
+      r.dest = w.first;
+      r.depth = 0.3f;
+      o.p->modAdd(r);
+    }
+    for (const auto& w : want) {
+      o.m->showSubTab(1, 4);
+      o.m->refreshLayout();
+      refresh();
+      int row = -1;
+      const auto mod = o.p->currentMod();
+      for (int k = 0; k < page->rowCount(); ++k)
+        if (mod.routes[static_cast<size_t>(k)].dest == w.first) row = k;
+      if (row < 0) {
+        ++tabBad;
+        fail("rangee absente");
+        continue;
+      }
+      auto& t = page->tableComponent();
+      const auto cell = page->cellBounds(row, 3);
+      const juce::Point<float> pc(static_cast<float>(cell.getX() + 24), static_cast<float>(cell.getCentreY()));
+      t.mouseDown(mouseMods(t, pc, pc, false, 0));
+      t.mouseUp(mouseMods(t, pc, pc, false, 0));
+      refresh();
+      auto* view = dynamic_cast<SpaceView*>(o.m->currentView());
+      const int tab = view != nullptr ? view->currentTab() : -9;
+      const std::string tag = std::string(paramSpec(w.first).name) + " (" + std::to_string(sz.x) + " x " + std::to_string(sz.y) + ")";
+      if (w.second < 0) {  // aucune commande visible : onglet MATRIX gardé, la rangée le dit
+        ++noneN;
+        if (tab != 4 || page->rowNote(row) != "not shown on a page") ++noneBad, fail("destination sans commande : " + tag);
+        continue;
+      }
+      ++cases;
+      if (tab != w.second) {
+        ++tabBad;
+        fail("onglet " + std::to_string(tab) + " au lieu de " + std::to_string(w.second) + " : " + tag);
+        continue;
+      }
+      juce::Component* ctl = nullptr;
+      std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+        if (auto* b = dynamic_cast<BoundControl*>(&c); b != nullptr && ctl == nullptr && b->boundId() == w.first && c.isShowing()) ctl = &c;
+        for (auto* ch : c.getChildren()) walk(*ch);
+      };
+      walk(*o.m);
+      if (ctl == nullptr || !o.m->isVisibleInEditor(ctl)) {
+        ++visBad;
+        fail("commande hors de la fenetre : " + tag);
+      }
+      auto* fl = view != nullptr ? findById(*view, "sd.locator") : nullptr;
+      if (fl == nullptr || !fl->isVisible() || ctl == nullptr || !fl->getBounds().contains(view->getLocalArea(ctl, ctl->getLocalBounds()))) {
+        ++flashBad;
+        fail("cadre de reperage absent ou mal place : " + tag);
+      }
+    }
+  }
+  const bool ok = pagesSeen == 3 && cases == 6 && tabBad == 0 && visBad == 0 && flashBad == 0 && noneN == 2 && noneBad == 0;
+  TK_CHECK(ok);
+  tk::result("MX-NAV-01", ok,
+             "1440 x 900 et 960 x 640 : destinations d'ENGINES, MODULATION et PROCESS (%d pages trouvees) : %d clics, mauvais onglet %d, commande hors de "
+             "la fenetre %d, cadre de reperage absent %d ; destination sans commande visible : %d clics, onglet change ou rangee muette %d%s%s",
+             pagesSeen, cases, tabBad, visBad, flashBad, noneN, noneBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
