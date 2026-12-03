@@ -6,7 +6,7 @@ puis « +n »), profondeur de 25 % au dépôt, profondeur réglée en tirant l'a
 Micro. Critères MO-DND-01, MO-RING-01, MO-RING-02, MO-MENU-01, MO-LIM-01 et MO-COST-01 enregistrés à cette date.
 Maquette validée : [r2o-maquette-anneaux.png](r2o-maquette-anneaux.png), variante A.
 
-**Statut : O-1a à O-1d faits (MO-RING-01, MO-RING-02, MO-DND-01 et MO-MENU-01 PASS sous Linux) ; O-1e et O-1f à faire. Rien n'est en service (interrupteur éteint).**
+**Statut : O-1a à O-1f faits ; MO-RING-01, MO-RING-02, MO-DND-01, MO-MENU-01, MO-LIM-01 PASS sous Linux, MO-COST-01 (a) et (b) PASS, (c) à la mise en service. Rien n'est en service (interrupteur éteint) : nouveaux textes et questions au propriétaire.**
 
 ## Plan de réalisation (écrit le 2026-12-03 à 14 h 30, avant tout code)
 
@@ -181,6 +181,67 @@ CI du commit `2fbde204` (O-1a, O-1b) : le job principal a été annulé sans mac
 exécuté) ; preuves R2-B2 (run 124) : barrière PASS, GC-01 lu (aucun dépassement reproductible ; ENG-2 1,47 à 1,60, page
 ENGINES 1,13 à 1,35, GS-05 1,31, GS-06 non concluant : dans les plages des runs précédents). Le run suivant (O-1c) couvre
 le tout.
+
+## O-1e : compteur et limite
+
+### Mesure de MO-LIM-01, enregistrée le 2026-12-03 à 15 h 34, avant tout code et toute mesure
+
+Interrupteur allumé ; page MODULATION affichée.
+
+- (a) **Compteur exact** : avec 0, 5, 63 puis 64 liaisons dans la matrice, le compteur de la page MODULATION, visible,
+  affiche « Links n / 64 » avec n = nombre de liaisons de la matrice du processeur.
+- (b) **Limite** : à 64 liaisons, un dépôt sur un bouton modulable et un choix « Modulate by » n'ajoutent rien (64
+  liaisons, matrice inchangée) et la barre affiche un message qui nomme la limite (« 64 »). À 63, un dépôt ajoute la
+  64e liaison.
+
+### Réalisation et mesure de MO-LIM-01 (2026-12-03, de 15 h 34 à 15 h 38)
+
+- Compteur `ModLinksCounter` dans l'en-tête de la plaque LFO (page MODULATION), visible avec l'interrupteur ; couleur
+  d'alerte à 64 (le texte dit le nombre). La limite est celle du moteur : à 64, `modAdd` refuse et la barre affiche
+  « Modulation rejected: matrix: more than 64 connections » (texte déjà validé, table des messages du moteur).
+
+| Critère | Résultat (Linux) |
+|---|---|
+| **MO-LIM-01** | **PASS** (première mesure) : compteur exact à 0, 5, 63 et 64 liaisons ; à 64, dépôt et menu refusés, message qui dit « 64 » ; à 63, le dépôt ajoute la 64e |
+
+## O-1f : coût
+
+### Mesure de MO-COST-01, enregistrée le 2026-12-03 à 15 h 38, avant toute mesure
+
+- (a) **Aucun repeint au repos** : interrupteur allumé, liaisons depuis les macros (sources immobiles sans geste) sur des
+  boutons visibles des quatre pages du SOUND DESIGN et de la PERFORMANCE, blocs audio traités sans note, 60
+  rafraîchissements par page : aucun repeint de la vue, hors bandes de repère des aperçus de LFO (règle de RM-COST-01).
+- (b) **Coût de dessin publié** : pour chacune de ces pages, médiane de 30 dessins de la page entière avec les anneaux
+  et sans (interrupteur éteint), mêmes liaisons ; publié, sans seuil.
+- (c) **ENG-2, GS-05 et GS-06 pas pires qu'avant le lot** (GC-01, mêmes bancs, même machine) : mesurables seulement
+  quand le plugin dessine les anneaux, c'est-à-dire à la mise en service ; d'ici là l'interrupteur est éteint et le
+  produit mesuré par GC-01 est celui d'avant le lot. Résultat attendu à la mise en service.
+
+### Réalisation et mesure de MO-COST-01 (2026-12-03, de 15 h 38 à 15 h 46)
+
+| Critère | Résultat (Linux) |
+|---|---|
+| **MO-COST-01** | **(a) et (b) PASS** : aucun repeint au repos sur ENGINES, CROSS, PROCESS, MODULATION et PERFORMANCE (hors écrans animés : bandes de repère des LFO, oscilloscope du MONITOR) ; coût de dessin publié, médiane avec / sans anneaux : ENGINES 9,9 / 9,9 ms, CROSS 7,5 / 6,8, PROCESS 5,4 / 5,4, MODULATION 10,5 / 9,2, PERFORMANCE 10,5 / 15,9 (mesures de la machine de travail, bruitées). **(c) à la mise en service** (GC-01 sur Mac, anneaux dessinés). |
+
+**Première mesure en échec, déclarée (banc)** : la clause (a) écrite à 15 h 38 citait la règle de RM-COST-01 (« hors écrans
+animés ») mais n'en nommait que les bandes des LFO ; l'oscilloscope du MONITOR de la PERFORMANCE, qui trace le signal de
+sortie à chaque bloc (silence compris), comptait donc 60 repeints. Il est exclu comme écran animé ; aucun repeint d'un
+bouton, d'un anneau, d'une poignée ou du compteur.
+
+## Nouveaux textes, à valider par le propriétaire avant la mise en service
+
+[O-NOUVEAUX-TEXTES.csv](O-NOUVEAUX-TEXTES.csv) : « drag » des poignées, infobulle des poignées, « not modulatable »,
+« Modulate by », profondeurs signées (+25 %, −40 %), « Invert », « Remove », « (inverted) », « Links n / 64 ». Textes
+repris sans changement : libellés des sources (ceux de l'Inspector) et message de limite du moteur
+(« Modulation rejected: matrix: more than 64 connections », table déjà validée).
+
+## Questions au propriétaire (à poser à la fin d'O-1)
+
+1. Valider les nouveaux textes.
+2. Entendre la profondeur changer pendant qu'on tire l'anneau, comme Serum : il faut un « geste de matrice » dans
+   `plugin/` (une transaction au relâchement, mais le son suit la souris) ; aujourd'hui, la profondeur part au
+   relâchement.
+3. Mise en service d'O-1 (l'interrupteur s'allume dans le plugin), après la validation des textes.
 
 ### Couleurs des familles de sources (proposition, visible sur les captures avant validation)
 

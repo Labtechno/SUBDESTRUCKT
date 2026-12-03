@@ -95,6 +95,19 @@ juce::String nomenclatureCaption(ParamId id, const char* family, const juce::Str
 // multiplicative en octaves et en temps, additive ailleurs ; bornée à la plage du paramètre)
 juce::Colour modSourceColour(ModSource s);
 float modReach(ParamId dest, float base, float signedDepth);
+// R2-O (O-1e) : compteur de liaisons de la matrice (« Links n / 64 », copie de la matrice de l'éditeur) ; visible
+// seulement avec l'interrupteur du lot ; refresh() à la cadence de la vue
+class ModLinksCounter : public juce::Component {
+ public:
+  explicit ModLinksCounter(UiContext& ctx) : ctx_(ctx) { setInterceptsMouseClicks(false, false); }
+  void refresh();
+  juce::String text() const;
+  void paint(juce::Graphics&) override;
+
+ private:
+  UiContext& ctx_;
+  int shown_ = -1;
+};
 // R2-O (O-1c) : glisser-déposer d'une source de modulation (description « sbd-mod:<n> »)
 juce::var modDragDescription(ModSource s);
 bool modDragSource(const juce::var& description, ModSource& out);

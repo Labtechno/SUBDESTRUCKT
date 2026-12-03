@@ -793,6 +793,23 @@ juce::Colour modSourceColour(ModSource s) {  // teintes de la maquette validée 
   return juce::Colour(0xffb0a0e8);  // Y2
 }
 
+void ModLinksCounter::refresh() {
+  if (isVisible() != ctx_.modRings) setVisible(ctx_.modRings);
+  const int n = static_cast<int>(ctx_.mod.routes.size());
+  if (n != shown_) {
+    shown_ = n;
+    repaint();
+  }
+}
+
+juce::String ModLinksCounter::text() const { return "Links " + juce::String(std::max(0, shown_)) + " / " + juce::String(kMaxModRoutes); }
+
+void ModLinksCounter::paint(juce::Graphics& g) {
+  g.setFont(uiFont(tok::fontMicro + 0.5f, true));
+  g.setColour(shown_ >= kMaxModRoutes ? tok::alert : tok::textDim);  // limite atteinte : couleur d'alerte, le texte dit le nombre
+  g.drawText(text(), getLocalBounds(), juce::Justification::centredRight, false);
+}
+
 juce::var modDragDescription(ModSource s) { return juce::var("sbd-mod:" + juce::String(static_cast<int>(s))); }
 
 bool modDragSource(const juce::var& description, ModSource& out) {
@@ -1090,6 +1107,11 @@ constexpr int kMenuRoute = 1000;         // + 16 x liaison + action
 constexpr int kRouteDepth0 = 0;          // + préréglage de profondeur (0 à 5)
 constexpr int kRouteInvert = 8, kRouteRemove = 9;
 constexpr float kDepthPresets[6] = {-1.0f, -0.5f, -0.25f, 0.25f, 0.5f, 1.0f};
+// profondeur en pourcentage signé : « +25 % », vrai signe moins « −40 % » (règle des valeurs signées du produit)
+juce::String signedPercent(float depth) {
+  const int pct = juce::roundToInt(depth * 100.0f);
+  return (pct > 0 ? juce::String("+") : (pct < 0 ? juce::String::fromUTF8("\xe2\x88\x92") : juce::String())) + juce::String(std::abs(pct)) + " %";
+}
 }  // namespace
 
 juce::PopupMenu ContinuousControl::buildMenu() {
@@ -1110,13 +1132,11 @@ juce::PopupMenu ContinuousControl::buildMenu() {
       if (r.dest != id_) continue;
       juce::PopupMenu one;
       for (int d = 0; d < 6; ++d)
-        one.addItem(kMenuRoute + 16 * k + kRouteDepth0 + d, "Depth " + juce::String(juce::roundToInt(kDepthPresets[d] * 100.0f)) + " %", true,
-                    std::abs(r.depth - kDepthPresets[d]) < 1e-4f);
+        one.addItem(kMenuRoute + 16 * k + kRouteDepth0 + d, "Depth " + signedPercent(kDepthPresets[d]), true, std::abs(r.depth - kDepthPresets[d]) < 1e-4f);
       one.addSeparator();
       one.addItem(kMenuRoute + 16 * k + kRouteInvert, "Invert", true, r.invert);
       one.addItem(kMenuRoute + 16 * k + kRouteRemove, "Remove");
-      const int pct = juce::roundToInt(r.depth * 100.0f);
-      m.addSubMenu(juce::String(modSourceLabel(r.source)) + "  " + (pct > 0 ? "+" : "") + juce::String(pct) + " %" + (r.invert ? "  (inverted)" : ""), one);
+      m.addSubMenu(juce::String(modSourceLabel(r.source)) + "  " + signedPercent(r.depth) + (r.invert ? "  (inverted)" : ""), one);
       ++k;
     }
   }

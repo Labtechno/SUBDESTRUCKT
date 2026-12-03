@@ -269,6 +269,7 @@ class SoundDesignView2 : public SpaceView {
   }
   void tick() override {
     for (auto* g : grips_) g->syncVisible();  // R2-O (O-1c) : interrupteur du lot
+    if (links_ != nullptr) links_->refresh();  // R2-O (O-1e)
     for (auto& m : modules_)                   // poignée Y2 : seulement pour un DESTRUCT en Y2
       if (m.grip != nullptr) {
         const bool v = ctx_.modRings && m.shownType == kDstY2;
@@ -748,6 +749,8 @@ class SoundDesignView2 : public SpaceView {
   void buildModulation() {
     auto& pg = pages_[3];
     for (auto* p : {&envPlate_, &lfoPlate_, &rndPlate_}) pg.addAndMakeVisible(*p);
+    links_ = std::make_unique<ModLinksCounter>(ctx_);
+    lfoPlate_.addChildComponent(*links_);
     using P = ParamId;
     static const char* envNames[5] = {"AMP", "WT", "FM", "AUX1", "AUX2"};
     for (int e = 0; e < 5; ++e) {
@@ -863,6 +866,7 @@ class SoundDesignView2 : public SpaceView {
   void layoutLfoPlate() {
     using namespace sg;
     auto c = inner(lfoPlate_);
+    if (links_ != nullptr) links_->setBounds(lfoPlate_.getWidth() - tok::pad - 120, tok::pad, 120, tok::sectionHead - 4);
     const int rh = c.getHeight() / 4;
     const int edW = std::clamp(c.getWidth() - 3 * 68 - 12, 160, 300);
     for (int k = 0; k < 4; ++k) {
@@ -1031,6 +1035,7 @@ class SoundDesignView2 : public SpaceView {
   Plate wtPlate_, fmPlate_, crossLeft_, crossGrid_, envPlate_, lfoPlate_, rndPlate_;
   std::vector<Section> wtSecs_, crossSecs_, rndSecs_;
   std::vector<ModGrip*> grips_;  // R2-O (O-1c) : toutes les poignées de la vue (visibles avec l'interrupteur du lot)
+  std::unique_ptr<ModLinksCounter> links_;  // R2-O (O-1e) : « Links n / 64 », en-tête de la plaque LFO
   juce::ComboBox bank_, topo_;
   std::vector<std::string> bankIds_;
   std::array<RowTag*, 4> opTag_{};

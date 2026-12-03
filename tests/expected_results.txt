@@ -472,3 +472,5 @@ wrapper MO-RING-01
 wrapper MO-RING-02
 wrapper MO-DND-01
 wrapper MO-MENU-01
+wrapper MO-LIM-01
+wrapper MO-COST-01

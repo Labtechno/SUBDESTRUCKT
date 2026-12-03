@@ -1,11 +1,12 @@
 // SUBDESTRUCKT — ARCH-UI-04-R2-O : modulation à la Serum (étape 4). Maquette des anneaux de profondeur et du
 // glisser-déposer pour les choix d'O-1 (cahier des charges : docs/ARCH-UI-04-R2/O-MODULATION/) : captures
 // (SBD_R2O_CAPTURES=<dossier>) ; la maquette dessine les anneaux par-dessus de vrais NEXUS Micro, les captures du produit
-// les montrent dessinés par le peintre partagé (interrupteur du lot allumé). Critères du lot O-1 : MO-RING-01 (O-1a), MO-RING-02 (O-1b), MO-DND-01 (O-1c), MO-MENU-01 (O-1d).
+// les montrent dessinés par le peintre partagé (interrupteur du lot allumé). Critères du lot O-1 : MO-RING-01 (O-1a), MO-RING-02 (O-1b), MO-DND-01 (O-1c), MO-MENU-01 (O-1d), MO-LIM-01 (O-1e), MO-COST-01 (O-1f).
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <functional>
 #include <memory>
@@ -19,6 +20,8 @@
 #include "ui/DesignTokens.h"
 #include "ui/MainEditor.h"
 #include "ui/MicroChoice.h"
+#include "ui/ModEditors.h"
+#include "ui/Monitors.h"
 #include "ui/DisplayPrefs.h"
 #include "ui/r2/R2Painters.h"
 #include "TestKit.h"
@@ -983,7 +986,7 @@ void testR2OMenu() {
     };
     step("/Modulate by", "LFO2", [&](const ModMatrixState& s) { auto* r = routeOf(s, ModSource::Lfo2); return r != nullptr && std::abs(r->depth - 0.25f) < 1e-6f; });
     const juce::String sub = juce::String("/LFO2  +25 %");
-    step(sub, "Depth 50 %", [&](const ModMatrixState& s) { auto* r = routeOf(s, ModSource::Lfo2); return r != nullptr && std::abs(r->depth - 0.5f) < 1e-6f; });
+    step(sub, "Depth +50 %", [&](const ModMatrixState& s) { auto* r = routeOf(s, ModSource::Lfo2); return r != nullptr && std::abs(r->depth - 0.5f) < 1e-6f; });
     step("/LFO2  +50 %", "Invert", [&](const ModMatrixState& s) { auto* r = routeOf(s, ModSource::Lfo2); return r != nullptr && r->invert; });
     step("/LFO2  +50 %  (inverted)", "Remove", [&](const ModMatrixState& s) { return routeOf(s, ModSource::Lfo2) == nullptr; });
     // (c) Maj + F10 ouvre le menu
@@ -1011,6 +1014,242 @@ void testR2OMenu() {
              "inverser, supprimer) : transaction absente ou multiple %d, effet absent %d ; (c) Maj + F10 sans menu %d ; (d) boutons non modulables %d, avec "
              "« Modulate by » %d%s%s",
              prod != nullptr ? 1 : 0, srcBad, internalBad, tx, txBad, effBad, kbBad, plain, plainBad, first.empty() ? "" : " ; premier : ", first.c_str());
+  if (ed) p->editorBeingDeleted(ed.get());
+  ed.reset();
+  host.removeFromDesktop();
+}
+
+// ================================================================ MO-LIM-01 (O-1e) : compteur et limite de 64
+// Mesure enregistrée le 2026-12-03 à 15 h 34 (O-MODULATION/README.md).
+void testR2OLimit() {
+  std::fprintf(stderr, "[R2-O : compteur et limite (MO-LIM-01)]\n");
+  auto p = std::make_unique<SubdestrucktProcessor>();
+  p->prepareToPlay(48000.0, 256);
+  sbd::testsupport::TestHost host;
+  host.setBounds(0, 0, 1440, 900);
+  host.setVisible(true);
+  host.addToDesktop(0);
+  std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorAndMakeActive());
+  auto* m = dynamic_cast<MainEditor*>(ed.get());
+  if (m == nullptr) {
+    tk::result("MO-LIM-01", false, "editeur indisponible");
+    return;
+  }
+  host.addAndMakeVisible(*m);
+  m->setInspectorOpen(false);
+  m->setBounds(0, 0, 1440, 900);
+  m->context().modRings = true;
+  const auto page = [&](int tab) {
+    m->showSpace(1);
+    m->showSubTab(1, tab);
+    m->refreshLayout();
+    for (int i = 0; i < 4; ++i) m->refreshNow();
+  };
+  page(3);
+  const auto counter = [&]() -> ModLinksCounter* {
+    ModLinksCounter* c = nullptr;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& x) {
+      if (auto* k = dynamic_cast<ModLinksCounter*>(&x); k != nullptr && x.isShowing()) c = k;
+      for (auto* ch : x.getChildren()) walk(*ch);
+    };
+    walk(*m);
+    return c;
+  };
+  // destinations modulables distinctes, source LFO1
+  std::vector<ParamId> dests;
+  for (int i = 0; i < kNumParams && static_cast<int>(dests.size()) < 70; ++i)
+    if (paramModulatable(static_cast<ParamId>(i)) && static_cast<ParamId>(i) != ParamId::WtX) dests.push_back(static_cast<ParamId>(i));
+  int filled = 0;
+  const auto fillTo = [&](int n) {
+    while (static_cast<int>(p->currentMod().routes.size()) < n && filled < static_cast<int>(dests.size())) {
+      ModRoute r;
+      r.source = ModSource::Lfo1;
+      r.dest = dests[static_cast<size_t>(filled++)];
+      r.depth = 0.1f;
+      p->modAdd(r);
+    }
+  };
+  int cntN = 0, cntBad = 0;
+  std::string first;
+  for (int n : {0, 5, 63, 64}) {
+    fillTo(n);
+    page(3);
+    auto* c = counter();
+    const int real = static_cast<int>(p->currentMod().routes.size());
+    ++cntN;
+    if (c == nullptr || real != n || c->text() != "Links " + juce::String(n) + " / 64") {
+      ++cntBad;
+      if (first.empty()) first = "compteur a " + std::to_string(n) + " : " + (c != nullptr ? c->text().toStdString() : std::string("absent"));
+    }
+  }
+  // (b) à 64 : dépôt et menu refusés, message qui nomme la limite ; à 63 : le dépôt ajoute la 64e
+  page(0);
+  ContinuousControl* knob = nullptr;
+  std::function<void(juce::Component&)> walk = [&](juce::Component& x) {
+    if (auto* k = dynamic_cast<ContinuousControl*>(&x); k != nullptr && knob == nullptr && k->boundId() == ParamId::WtX && x.isShowing()) knob = k;
+    for (auto* ch : x.getChildren()) walk(*ch);
+  };
+  walk(*m);
+  int limBad = 0;
+  if (knob == nullptr) {
+    ++limBad;
+    first = "bouton WT X absent";
+  } else {
+    const auto pos = m->getLocalArea(knob, knob->getLocalBounds()).getCentre();
+    const auto before = p->currentMod();
+    m->itemDropped(juce::DragAndDropTarget::SourceDetails(modDragDescription(ModSource::Lfo2), nullptr, pos));
+    for (int i = 0; i < 2; ++i) m->refreshNow();
+    const bool dropRefused = p->currentMod() == before && m->statusLabel().getText().contains("64");
+    knob->tick();
+    int byId = 0;
+    std::function<void(const juce::PopupMenu&)> find = [&](const juce::PopupMenu& mm) {
+      for (juce::PopupMenu::MenuItemIterator it(mm); it.next();) {
+        if (it.getItem().text == "LFO3") byId = it.getItem().itemID;
+        if (it.getItem().subMenu != nullptr) find(*it.getItem().subMenu);
+      }
+    };
+    find(knob->buildMenu());
+    if (byId > 0) knob->menuChosen(byId);
+    for (int i = 0; i < 2; ++i) m->refreshNow();
+    const bool menuRefused = byId > 0 && p->currentMod() == before && m->statusLabel().getText().contains("64");
+    // à 63 : retirer une liaison, puis un dépôt ajoute la 64e
+    p->modRemove(p->currentMod().routes.back().id);
+    for (int i = 0; i < 4; ++i) m->refreshNow();
+    m->itemDropped(juce::DragAndDropTarget::SourceDetails(modDragDescription(ModSource::Lfo2), nullptr, pos));
+    const bool at63 = p->currentMod().routes.size() == 64;
+    if (!dropRefused || !menuRefused || !at63) {
+      ++limBad;
+      if (first.empty())
+        first = std::string("limite : depot refuse ") + (dropRefused ? "oui" : "non") + ", menu refuse " + (menuRefused ? "oui" : "non") + ", a 63 " + (at63 ? "oui" : "non") +
+                " ; barre : " + m->statusLabel().getText().toStdString();
+    }
+  }
+  const bool ok = cntN == 4 && cntBad == 0 && limBad == 0;
+  TK_CHECK(ok);
+  tk::result("MO-LIM-01", ok,
+             "(a) compteur de la page MODULATION a 0, 5, 63 et 64 liaisons : %d mesures, ecarts %d ; (b) a 64 : depot et menu refuses avec un message qui nomme la "
+             "limite, a 63 le depot ajoute la 64e : erreurs %d%s%s",
+             cntN, cntBad, limBad, first.empty() ? "" : " ; premier : ", first.c_str());
+  if (ed) p->editorBeingDeleted(ed.get());
+  ed.reset();
+  host.removeFromDesktop();
+}
+
+// ================================================================ MO-COST-01 (O-1f) : repeints au repos et coût de dessin
+// Mesure enregistrée le 2026-12-03 à 15 h 38 (O-MODULATION/README.md) ; la clause GC-01 (c) est mesurée à la mise en service.
+void testR2OCost() {
+  std::fprintf(stderr, "[R2-O : repeints au repos et cout de dessin (MO-COST-01)]\n");
+  auto p = std::make_unique<SubdestrucktProcessor>();
+  p->prepareToPlay(48000.0, 256);
+  sbd::testsupport::TestHost host;
+  host.setBounds(0, 0, 1440, 900);
+  host.setVisible(true);
+  host.addToDesktop(0);
+  std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorAndMakeActive());
+  auto* m = dynamic_cast<MainEditor*>(ed.get());
+  if (m == nullptr) {
+    tk::result("MO-COST-01", false, "editeur indisponible");
+    return;
+  }
+  host.addAndMakeVisible(*m);
+  m->setInspectorOpen(false);
+  m->setBounds(0, 0, 1440, 900);
+  auto* peer = dynamic_cast<sbd::testsupport::TestPeer*>(host.getPeer());
+  const auto set = [&](ParamId id, float v) {
+    if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+  };
+  set(ParamId::FltWtType, 1.0f);
+  for (ParamId mac : {ParamId::Macro1, ParamId::Macro2, ParamId::Macro3, ParamId::Macro4}) set(mac, 0.5f);
+  int k = 0;
+  for (ParamId d : {ParamId::WtX, ParamId::WtY, ParamId::Op1Ratio, ParamId::CrossMaster, ParamId::FltWtCutoff, ParamId::AmpAttack, ParamId::Lfo1Rate, ParamId::OutGain}) {
+    ModRoute r;
+    r.source = static_cast<ModSource>(static_cast<int>(ModSource::Macro1) + (k++ % 4));
+    r.dest = d;
+    r.depth = 0.2f;
+    p->modAdd(r);
+  }
+  juce::AudioBuffer<float> buf(2, 256);
+  const auto blocks = [&](int n) {
+    for (int b = 0; b < n; ++b) {
+      buf.clear();
+      juce::MidiBuffer midi;
+      p->processBlock(buf, midi);
+      m->refreshNow();
+    }
+  };
+  struct PageM {
+    int space, tab;
+    const char* name;
+  };
+  const PageM pages[5] = {{1, 0, "ENGINES"}, {1, 1, "CROSS"}, {1, 2, "PROCESS"}, {1, 3, "MODULATION"}, {0, 0, "PERFORMANCE"}};
+  int restBad = 0;
+  std::string rest, cost;
+  for (const auto& pg : pages) {
+    m->context().modRings = true;
+    m->showSpace(pg.space);
+    m->showSubTab(pg.space, pg.tab);
+    m->refreshLayout();
+    blocks(40);
+    auto* view = m->currentView();
+    const auto area = host.getLocalArea(view, view->getLocalBounds());
+    int n = 0, animated = 0;
+    if (peer != nullptr) {
+      // écrans animés (règle de RM-COST-01, « hors écrans animés ») : bandes de repère des aperçus de LFO, et l'oscilloscope
+      // du MONITOR de la PERFORMANCE, qui trace le signal de sortie (silence compris) ; la première mesure ne l'excluait
+      // pas (clause écrite trop étroite, déclarée)
+      std::vector<juce::Rectangle<int>> lfoAreas, scopeAreas;
+      std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+        if (dynamic_cast<LfoScreen*>(&c) != nullptr && c.isShowing()) lfoAreas.push_back(host.getLocalArea(&c, c.getLocalBounds()));
+        if (dynamic_cast<ScopeView*>(&c) != nullptr && c.isShowing()) scopeAreas.push_back(host.getLocalArea(&c, c.getLocalBounds()));
+        for (auto* ch : c.getChildren()) walk(*ch);
+      };
+      walk(*m);
+      peer->recordCalls = true;
+      peer->calls.clear();
+      blocks(60);
+      for (const auto& c : peer->calls) {
+        if (!c.intersects(area)) continue;
+        bool band = false;
+        for (const auto& la : lfoAreas) band = band || (la.contains(c) && c.getWidth() <= 5);
+        bool scope = false;
+        for (const auto& sa : scopeAreas) scope = scope || sa.contains(c);
+        animated += (band || scope) ? 1 : 0;
+        n += (band || scope) ? 0 : 1;
+      }
+      peer->recordCalls = false;
+    }
+    restBad += n != 0 ? 1 : 0;
+    // coût : page entière avec et sans anneaux, médianes de 30 dessins
+    const auto timePaint = [&] {
+      juce::Image img(juce::Image::ARGB, std::max(1, view->getWidth()), std::max(1, view->getHeight()), true);
+      std::vector<double> t;
+      for (int i = 0; i < 32; ++i) {
+        const auto t0 = std::chrono::steady_clock::now();
+        {
+          juce::Graphics g(img);
+          view->paintEntireComponent(g, true);
+        }
+        if (i >= 2) t.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+      }
+      std::sort(t.begin(), t.end());
+      return t[t.size() / 2];
+    };
+    const double with = timePaint();
+    m->context().modRings = false;
+    for (int i = 0; i < 4; ++i) m->refreshNow();
+    const double without = timePaint();
+    char line[160];
+    std::snprintf(line, sizeof line, "%s%s %d (ecrans animes %d)", rest.empty() ? "" : ", ", pg.name, n, animated);
+    rest += line;
+    std::snprintf(line, sizeof line, "%s%s %.2f / %.2f ms", cost.empty() ? "" : ", ", pg.name, with, without);
+    cost += line;
+  }
+  const bool ok = peer != nullptr && restBad == 0;
+  TK_CHECK(ok);
+  tk::result("MO-COST-01", ok,
+             "(a) repeints au repos (interrupteur allume, liaisons depuis les macros, 60 rafraichissements, hors ecrans animes) : %s ; (b) cout de dessin "
+             "publie, mediane avec / sans anneaux : %s ; (c) GC-01 (ENG-2, GS-05, GS-06) : a la mise en service",
+             rest.c_str(), cost.c_str());
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
   host.removeFromDesktop();
