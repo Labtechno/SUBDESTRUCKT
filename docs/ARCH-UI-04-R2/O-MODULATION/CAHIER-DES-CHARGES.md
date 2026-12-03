@@ -63,6 +63,10 @@ tests et barrière ; GC-01 ; essai en main dans Reason pour le clore.
 5. **Limite de 64.** Un compteur « Links 12 / 64 » est visible sur la page MODULATION. À 64, le dépôt et le menu
    refusent avec un message qui nomme la limite.
 
+Maquette (vrais boutons NEXUS Micro du produit, anneaux et poignée dessinés par-dessus) :
+
+![Maquette des anneaux et du glisser-déposer](r2o-maquette-anneaux.png)
+
 ### Choix à faire (cases à cocher, recommandation en premier)
 
 | Question | Options |

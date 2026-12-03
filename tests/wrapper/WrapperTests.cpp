@@ -1118,6 +1118,7 @@ void testR2MLayout();
 void testR2MControls();
 void testR2MCost();
 void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
+void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
 
 int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
@@ -1133,6 +1134,11 @@ int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2M_CAPTURES"); only != nullptr && *only != 0) {  // R2-M : captures du nouveau SOUND DESIGN seules (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
     captureR2M(only);
+    return 0;
+  }
+  if (const char* only = std::getenv("SBD_R2O_CAPTURES"); only != nullptr && *only != 0) {  // R2-O : maquette des anneaux (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    captureR2O(only);
     return 0;
   }
   if (const char* only = std::getenv("SBD_R2P_CAPTURES"); only != nullptr && *only != 0) {  // R2-P : échantillon des bulles d'aide (aucun test)
