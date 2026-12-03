@@ -58,6 +58,7 @@ sbd::r2::DisplayData ScopeView::hudData() const {
   const double fsHost = proc_.telemetry().hostRate.load();
   const double fsDec = fsHost > 0 ? fsHost / 2.0 : 0.0;  // B2-06 : fréquence inconnue = aucune bande affichée (CD-06)
   d.decimatedRate = static_cast<float>(fsDec);
+  d.fixedFreqAxis = true;  // Q-3 (SPEC-AX-01) : même note au même endroit à toutes les fréquences d'échantillonnage
   const TelAvail a = avail();
   if (a != TelAvail::Live) d.unavailable = juce::String(kTelNoData) + ": " + availReason(a);
   if (!spectrum_) {

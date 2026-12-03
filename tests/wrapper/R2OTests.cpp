@@ -3833,14 +3833,16 @@ void testR2OMatrixCost() {
     }
     if (n == 64) net2 = median(page->network(), 2.0f);
   }
+  // (c) cible NN-25 (2 ms) : réserve acceptée par le propriétaire le 2026-11-30 — non tenue sur la machine virtuelle de la
+  // CI, verdict à la recette physique (Mac du propriétaire) ; la mesure est publiée ici, sans verdict (correction déclarée
+  // le 2026-12-04 : la précision du 2026-12-03 à 23 h 35 demandait par erreur le verdict sur la CI)
 #if JUCE_MAC
-  const bool verdict = net2 <= 2.0;
-  const char* platform = "macOS : verdict";
+  const char* platform = net2 <= 2.0 ? "tenu sur la VM de la CI ; verdict a la recette physique (reserve NN-25)"
+                                     : "NON TENU sur la VM de la CI ; verdict a la recette physique (reserve NN-25)";
 #else
-  const bool verdict = true;
-  const char* platform = "Linux : information, verdict sous macOS";
+  const char* platform = "Linux : information ; verdict a la recette physique (reserve NN-25)";
 #endif
-  const bool ok = rest == 0 && verdict;
+  const bool ok = rest == 0;
   TK_CHECK(ok);
   tk::result("MX-COST-01", ok,
              "(a) repos (1440 x 900, 64 liaisons, 60 rafraichissements, blocs sans note) : zones invalidees dans la page %d ; (b) cout de dessin publie, page "

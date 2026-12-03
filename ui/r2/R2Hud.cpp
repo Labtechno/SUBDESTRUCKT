@@ -445,7 +445,68 @@ void r1Scope(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
 }
 
 // 3. spectre : INDICATIVE dans toute la bande affichée (décimation sans filtre anti-repliement, C03)
-void r1Spectrum(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
+// dessin R1 d'origine (axe 20 Hz – fs/4) : planches de référence du Component Lab, inchangées
+void r1SpectrumR1(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
+  const auto accent = domainColour(hv.domain);
+  auto lab = r.removeFromLeft(24.0f);
+  auto fl = r.removeFromBottom(11.0f);
+  const float fMax = hv.data.decimatedRate * 0.5f, fMin = 20.0f;
+  if (fMax <= fMin) {  // B2-06 (CD-06) : fréquence hôte inconnue, aucune bande ni graduation inventée
+    g.setColour(tok2::gridStrong);
+    g.drawRect(r, 1.0f);
+    unavailableText(g, hv.data.unavailable.isNotEmpty() ? hv.data.unavailable : juce::String("host rate unknown"), r);
+    return;
+  }
+  const auto xOf = [&](float f) { return r.getX() + r.getWidth() * std::log(f / fMin) / std::log(fMax / fMin); };
+  const auto yOf = [&](float db) { return r.getY() + r.getHeight() * juce::jlimit(0.0f, 1.0f, -db / 100.0f); };
+  g.setColour(tok2::gridStrong);
+  g.drawRect(r, 1.0f);
+  for (float db = 0.0f; db >= -80.0f; db -= 20.0f) {
+    g.setColour(tok2::grid.withAlpha(0.8f));
+    g.drawHorizontalLine(juce::roundToInt(yOf(db)), r.getX(), r.getRight());
+    scaleText(g, db == 0.0f ? juce::String("0") : minusSign() + juce::String(static_cast<int>(-db)), lab.withHeight(10.0f).withCentre({lab.getCentreX(), yOf(db)}),
+              juce::Justification::centredRight);
+  }
+  for (float f : {50.0f, 100.0f, 200.0f, 500.0f, 1000.0f, 2000.0f, 5000.0f, 10000.0f}) {
+    if (f >= fMax) continue;
+    const bool major = f == 100.0f || f == 1000.0f || f == 10000.0f;
+    g.setColour(major ? tok2::gridStrong : tok2::grid.withAlpha(0.6f));
+    g.drawVerticalLine(juce::roundToInt(xOf(f)), r.getY(), r.getBottom());
+    if (major)
+      scaleText(g, f >= 1000.0f ? juce::String(static_cast<int>(f / 1000.0f)) + "k" : juce::String(static_cast<int>(f)),
+                fl.withWidth(30.0f).withCentre({xOf(f), fl.getCentreY()}), juce::Justification::centred);
+  }
+  if (fMax >= 10000.0f && xOf(fMax) - xOf(10000.0f) < 40.0f) {
+  } else scaleText(g, juce::String(fMax / 1000.0f, 1) + "k", fl.withTrimmedLeft(fl.getWidth() - 34.0f), juce::Justification::centredRight);
+  if (hv.data.unavailable.isNotEmpty()) unavailableText(g, hv.data.unavailable, r);
+  const auto n = hv.data.spectrumDb.size();
+  if (n > 2) {
+    juce::Path line, fill;
+    bool started = false;
+    for (size_t k = 1; k < n; ++k) {
+      const float f = fMax * static_cast<float>(k) / static_cast<float>(n - 1);
+      if (f < fMin) continue;
+      const float x = xOf(f), y = yOf(hv.data.spectrumDb[k]);
+      if (!started) {
+        line.startNewSubPath(x, y);
+        fill.startNewSubPath(x, r.getBottom());
+        fill.lineTo(x, y);
+        started = true;
+      } else {
+        line.lineTo(x, y);
+        fill.lineTo(x, y);
+      }
+    }
+    fill.lineTo(r.getRight(), r.getBottom());
+    fill.closeSubPath();
+    g.setColour(accent.withAlpha(0.10f));
+    g.fillPath(fill);
+    g.setColour(accent.withAlpha(0.85f));
+    g.strokePath(line, juce::PathStrokeType(1.1f));
+  }
+}
+
+void r1SpectrumFixed(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
   const auto accent = domainColour(hv.domain);
   auto lab = r.removeFromLeft(24.0f);
   auto fl = r.removeFromBottom(11.0f);
@@ -512,6 +573,12 @@ void r1Spectrum(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) 
     g.setColour(accent.withAlpha(0.85f));
     g.strokePath(line, juce::PathStrokeType(1.1f));
   }
+}
+
+// Q-3 (SPEC-AX-01) : le moniteur du produit demande l'axe fixe (fixedFreqAxis) ; tout autre appelant garde le dessin R1
+void r1Spectrum(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
+  if (hv.data.fixedFreqAxis) r1SpectrumFixed(g, hv, r);
+  else r1SpectrumR1(g, hv, r);
 }
 
 // 4. wavetable : trames en perspective, rail de position X avec repères BASE (triangle) et EFF (losange)

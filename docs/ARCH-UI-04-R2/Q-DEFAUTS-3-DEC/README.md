@@ -81,3 +81,9 @@ Mesure après correctif (entre 23 h 23 et 23 h 25 ; heures corrigées, d'abord �
 base Linux que précédemment, interface 297 critères, seul AUT-02 (connu). Clang 0 erreur, INV-01 PASS.
 Capture : `q3-spectre-44k-96k.png` (1 kHz à 44,1 puis 96 kHz, bruit à 44,1 kHz avec zone grisée). Reste l'essai dans
 Reason (délégué).
+
+Effet de bord trouvé par la CI de 46cf722 (lu le 2026-12-04 à 00 h 27) : le peintre R1 du spectre est aussi celui des
+planches du Component Lab, comparées pixel à pixel aux références R1 historiques ; les planches 01, 05a et 05b
+différaient (12 / 15 identiques au lieu de 15 / 15). Correction (00 h 30) : l'axe fixe devient une option des données
+d'afficheur (`fixedFreqAxis`), demandée par le seul moniteur du produit (`ScopeView`) ; tout autre appelant garde le
+dessin R1 d'origine, vérifié identique au texte près. SPEC-AX-01 mesure le moniteur du produit : inchangé.

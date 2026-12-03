@@ -883,3 +883,20 @@ Mesure après code (23 h 43) : **MX-NET-01 PASS** — 128 libellés, absents 0, 
 ENGINEERING changés 0. Suite du wrapper : 300 critères, AUT-02 seul échec connu ; clang 0 ; laboratoire construit.
 Capture : [près du tracé, puis dans le bandeau](o2/r2o-o2e-libelle-reseau.png). Reste noté pour O-3 : le tiroir du
 réseau écrit la quantité « −1.00 » (ENGINEERING) au lieu de « −100 % ».
+
+### CI macOS de 46cf722 (O-2e, Q-1 à Q-3), lue le 2026-12-04 à 00 h 27
+
+- Job principal : **barrière REFUS** sur un seul critère, **MX-COST-01** : (a) 0 zone invalidée au repos ; (b) publié
+  (page entière 1 liaison 6,82 / 25,75 ms, 64 liaisons 11,07 / 34,13 ms, échelles 1 / 2) ; **(c) réseau 64 liaisons à
+  l'échelle 2 : 9,27 ms pour une cible de 2 ms**. Tout le reste conforme : MX-LAY-01, MX-NET-01, SPEC-AX-01,
+  PRE-DIRTY-01, MO-DUP-02, MM2-01 à 04, MX-TAB/EDIT/SYNC/NAV PASS sur Mac ; RealtimeSanitizer **PASS** (le correctif
+  `<cstdlib>` du banc MM-2 est bon) ; échecs connus seulement par ailleurs.
+- R2-B2 : même refus (MX-COST-01). Component Lab : planches 01, 05a et 05b différentes des références R1 (voir Q-3).
+
+**Correction déclarée de la précision de MX-COST-01 (c), le 2026-12-04 à 00 h 37** : la cible de 2 ms du réseau est
+celle de **NN-25**, pour laquelle le propriétaire a accepté le 2026-11-30 qu'elle ne soit pas tenue sur la machine
+virtuelle de la CI et soit vérifiée à la recette physique (réserve nommée à la clôture de R2-F). Ma précision du
+2026-12-03 à 23 h 35 demandait par erreur le verdict sur la CI. Le banc publie désormais la mesure de la CI sans
+verdict (« NON TENU sur la VM de la CI ; verdict à la recette physique ») ; le seuil ne change pas. **MX-COST-01 (c)
+reste ouvert** : à mesurer sur le Mac du propriétaire (lecture du temps de dessin du réseau dans DIAGNOSTICS) avant la
+mise en service de la page MATRIX ; s'il dépasse 2 ms, une optimisation du dessin du réseau sera nécessaire.
