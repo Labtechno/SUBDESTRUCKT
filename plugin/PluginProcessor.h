@@ -202,6 +202,8 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   } gestures_;
   UndoStack undo_;
   bool applyingHistory_ = false;
+  bool restoringFromHost_ = false;  // INC-22 : restauration par l'hôte en cours, le morceau ne doit pas être marqué modifié
+  void markHostDirty();             // INC-22 : signale à l'hôte que l'état du plugin a changé (setDirty en VST3)
   std::unique_ptr<PluginState> gestureBefore_;
   int gestureDepth_ = 0;
   std::string gestureCause_;

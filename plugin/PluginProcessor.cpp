@@ -372,7 +372,9 @@ void SubdestrucktProcessor::setStateInformation(const void* data, int sizeInByte
   // Drone : `drone_restore` décide de restaurer la configuration du Drone, jamais son exécution (RF-03).
   const bool autonomous = anyArmed(s) || !s.captures.empty() || (s.hasInstance && s.instance.droneRestore && s.instance.drone);
   if (autonomous) engine_.setAutonomyAuthorized(false);
+  restoringFromHost_ = true;
   applyState(s, false);
+  restoringFromHost_ = false;
   if (autonomous) {
     std::lock_guard<std::mutex> lock(controlMutex_);
     lastMessage_ += " ; etats autonomes suspendus jusqu'a la lecture (ou Autoriser)";
@@ -447,6 +449,16 @@ void SubdestrucktProcessor::record(const PluginState& before, const std::string&
   if (applyingHistory_) return;
   undo_.push(before, snapshotState(), cause);
   dirty_.store(true);
+  markHostDirty();
+}
+
+// INC-22 (2026-12-03, décision du propriétaire « Partout, touche plugin/ ») : un réglage non automatisable (type de
+// filtre, FREEZE…) ou un état sans paramètre (nom de macro, courbe, banque, réseau, matrice) ne marquait pas le morceau
+// modifié : Reason quittait sans proposer d'enregistrer. Chaque transaction de l'utilisateur et chaque changement d'état
+// non hôte le signalent maintenant à l'hôte ; jamais pendant la restauration d'un projet par l'hôte.
+void SubdestrucktProcessor::markHostDirty() {
+  if (restoringFromHost_) return;
+  updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));
 }
 
 void SubdestrucktProcessor::GestureListener::parameterGestureChanged(int, bool starting) {
@@ -992,6 +1004,7 @@ void SubdestrucktProcessor::setStateListener(std::function<void()> f) {
 }
 
 void SubdestrucktProcessor::notifyState() {
+  markHostDirty();
   std::function<void()> f;
   {
     std::lock_guard<std::mutex> lock(controlMutex_);

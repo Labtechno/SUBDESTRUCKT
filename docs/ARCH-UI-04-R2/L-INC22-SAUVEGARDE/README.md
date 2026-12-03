@@ -57,3 +57,40 @@ dans l'éditeur sur un paramètre non automatisable, un nom de macro et une cour
 modifié » ; **L-05** la restauration d'un état par l'hôte (`setStateInformation`) ne le produit pas ; **L-06** dans
 Reason, après la correction, L-02 et L-03 proposent d'enregistrer, et un morceau rouvert sans geste n'est pas marqué
 modifié.
+
+## Essai de confirmation (2026-12-03, 7 h 50 à 8 h 05, fait par Claude dans Reason 14 sur le Mac du propriétaire, à sa demande : « fais le toi-même », écran confié par case cochée)
+
+Copie du morceau de test enregistrée sous `~/Desktop/tests/INC22.reason` (l'original `R2H-MOTEUR-01.reason` n'a pas
+été modifié ; ses changements n'ont pas été enregistrés).
+
+| # | Geste, puis « Quitter Reason » | Résultat |
+|---|---|---|
+| Témoin | INC22 rouvert, aucun geste | **Ne propose pas** d'enregistrer (le morceau n'est pas marqué modifié à l'ouverture) |
+| **L-02** | INC22 rouvert, interface ouverte, **type du filtre WT : OFF → F1 MULTI** | **Ne propose pas** : Reason quitte, le réglage est perdu. **Défaut reproduit.** |
+| L-01 | Bouton WT X tourné | Non fait : une fenêtre système du Mac a bloqué l'écran au relancement de Reason ; le propriétaire a choisi d'arrêter l'essai là |
+| L-03 | Nom de macro | Non fait (même raison) |
+
+Observation annexe : le morceau `R2H-MOTEUR-01.reason`, enregistré avec une version précédente du plugin, est marqué
+modifié **dès son ouverture**, sans aucun geste (Reason propose d'enregistrer en quittant). À examiner avec la correction
+(critère L-05 : la restauration par l'hôte ne doit pas marquer le morceau modifié).
+
+**Conclusion** : la perte du réglage est reproduite sur un paramètre non automatisable, comme le décrivait l'hypothèse.
+La correction (option A ou B ci-dessus) peut être décidée.
+
+## Correction (2026-12-03, vers 8 h 30)
+
+Décision du propriétaire (case cochée) : **« Partout, touche plugin/ (Recommandé) »** : le verrou de `plugin/` est levé
+pour cette correction seule. Réalisation (`plugin/PluginProcessor.{h,cpp}`, 15 lignes) : `markHostDirty()` envoie à l'hôte
+le signal « état modifié » (`updateHostDisplay(ChangeDetails().withNonParameterStateChanged(true))`, `setDirty` en VST3)
+à chaque transaction de l'utilisateur enregistrée dans l'historique (gestes sur tous les paramètres, presets, réseau,
+matrice, banque, nom de macro) et à chaque changement d'état hors hôte (courbes, qualité, Drone, autorisation, Undo /
+Redo) ; jamais pendant `setStateInformation` (drapeau `restoringFromHost_`).
+
+- **L-04 PASS** : geste sur `flt.wt.type` (non automatisable) 1 signal, nom de macro 2, courbe Custom LFO1 1.
+- **L-05 PASS** : restauration par l'hôte, 0 signal.
+- Suite du wrapper : 282 critères, AUT-02 seul échec connu, BARRIÈRE PASS ; clang 0 erreur. `source/` inchangé.
+- Limite déclarée : une capture D2 / S2 qui arrive du moteur (thread audio puis message) n'envoie pas encore le signal ;
+  à traiter si le propriétaire le souhaite.
+- **Nouvelle référence du verrou de `plugin/`** : le commit de cette correction (remplace `04b5123`).
+- Reste **L-06** dans Reason : refaire L-02 (type de filtre puis quitter : Reason doit proposer d'enregistrer) et le
+  témoin (rouvrir sans geste puis quitter : pas de proposition).
