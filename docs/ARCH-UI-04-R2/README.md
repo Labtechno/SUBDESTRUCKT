@@ -52,6 +52,7 @@ les lots de développement R2-B à R2-H, puis ARCH-UI-05 (Core 3D) et ARCH-UI-06
 | 27 | [L-INC22-SAUVEGARDE/](L-INC22-SAUVEGARDE/README.md) | INC-22 : le plugin signale à l'hôte chaque changement d'état de l'utilisateur (Reason propose d'enregistrer) ; correction dans `plugin/` sur décision du propriétaire, essai L-06 dans Reason à faire |
 | 28 | [M-SOUND-DESIGN/](M-SOUND-DESIGN/README.md) | R2-M : nouveau SOUND DESIGN (étape 3 du plan d'action) ; maquettes n° 1 validées le 2026-12-02 ; étapes M-1 à M-5 faites le 2026-12-03 et mise en service préparée (M-6 : critères généraux de R2-D et R2-I remesurés sur la nouvelle vue, retraits déclarés) ; vue hors service jusqu'aux décisions du propriétaire |
 | 29 | [N-MISSION-MOTEUR/](N-MISSION-MOTEUR/CAHIER-DES-CHARGES.md) | Mission moteur : cahier des charges validé ; MM-1 (R-30, hauteur du gel S2) faite ; MM-2 à MM-5 à venir, chacune sur levée du verrou de `source/` |
+| 30 | [O-MODULATION/](O-MODULATION/CAHIER-DES-CHARGES.md) | R2-O : modulation à la Serum (étape 4 du plan d'action : INC-18, INC-20, INC-19, INC-05) ; cahier des charges en projet, à valider par le propriétaire |
 
 ## Conventions
 
