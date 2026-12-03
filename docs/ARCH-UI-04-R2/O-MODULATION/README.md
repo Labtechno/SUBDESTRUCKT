@@ -479,6 +479,14 @@ Suite du wrapper : **285 critères, AUT-02 seul échec connu, barrière PASS** ;
 erreur, 0 avertissement ; INV-01 local 0 manquant ; laboratoire et toutes les cibles construits ; `source/` et `plugin/`
 inchangés.
 
+Recette macOS d'O-1j (CI du commit `49b12a2b`, version de l'essai du lendemain, lue le 2026-12-03 à 17 h 56) : job
+principal **PASS** (cœur 189 critères et wrapper 285, échecs tous connus, barrière PASS ; RealtimeSanitizer 0 violation ;
+pluginval PASS, rigueur 10 ; paquet construit) ; preuves R2-B2 (run 129) : barrière **PASS**, **GEST-FINE-01,
+MO-ALT-01 et MO-POL-01 PASS sur Mac** ; Component Lab : succès. GC-01, cinq alternances : GS-01 non concluant, 0
+dépassement reproductible (ENG-2 1,43 à 1,75 ; ENG-8 à 150 % 1,55 ; page ENGINES 1,39 et 1,72) ; GS-06 non concluant,
+0 dépassement reproductible ; GS-05 1,40 (plage d'avant le lot 1,30–1,52). Commande d'installation envoyée au
+propriétaire avec la liste d'essai (version `49b12a2b`).
+
 # R2-O, O-2 — page MATRIX
 
 Cahier des charges validé le 2026-12-03 (réponses lues à 17 h 46, [CAHIER-DES-CHARGES.md](CAHIER-DES-CHARGES.md) §8) :
