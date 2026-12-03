@@ -118,7 +118,7 @@ Maquette (vrais boutons NEXUS Micro du produit, anneaux et poignée dessinés pa
 
 Ordre : O-1 après la mise en service du nouveau SOUND DESIGN (faite le 2026-12-03), puis O-2 et O-3.
 
-## 8. O-2, page MATRIX : détail (projet rédigé le 2026-12-03 à 17 h 17, à valider)
+## 8. O-2, page MATRIX : détail (rédigé le 2026-12-03 à 17 h 17 ; validé par le propriétaire, réponses lues à 17 h 46)
 
 Rien n'est codé dans le produit. Maquette de la disposition recommandée (2026-12-03, 17 h 30), faite avec les vrais
 éléments du produit (barre, onglets, plaques, réseau NEURAL de la matrice avec la liaison choisie allumée, couleurs des
@@ -165,7 +165,16 @@ synchronisés, sans noms internes (INC-18, INC-20).
 L'onglet MODULATION d'ENGINEERING reste en place jusqu'à l'étape 7 (ENGINEERING : moins de jargon), qui décidera de son
 sort.
 
-### Critères (à enregistrer à la validation, avant toute mesure)
+### Décisions du propriétaire (2026-12-03, cases cochées, réponses lues à 17 h 46)
+
+| Question | Réponse |
+|---|---|
+| Place de la page MATRIX | **« 5e onglet du SOUND DESIGN (Recommandé) »** |
+| Disposition | **« Tableau à gauche, réseau à droite (Recommandé) »** |
+| Colonnes | **« L'essentiel, le reste sous « … » (Recommandé) »** |
+| Clic sur une destination | **« Ouvre sa page, montre le bouton (Recommandé) »** |
+
+### Critères (enregistrés le 2026-12-03 à 17 h 46, à la validation, avant tout code et toute mesure)
 
 - **MX-TAB-01** : une ligne par liaison de la matrice du processeur, dans son ordre, à 0, 1, 32 et 64 liaisons ; source,
   quantité signée, destination, mode, courbe et via exacts ; aucun nom interne.
@@ -177,3 +186,9 @@ sort.
 - **MX-LAY-01** : règles de mise en page du produit (aucun texte coupé, petites fenêtres, zooms 75 / 100 / 150 %).
 - **MX-COST-01** : aucun repeint au repos ; coût de dessin publié ; réseau sous sa cible de 2 ms ; ENG-2, GS-05 et
   GS-06 pas pires qu'avant le lot.
+- **MX-NAV-01** : un clic sur la destination d'une ligne ouvre la page de son bouton (espace et onglet) et le montre
+  (bouton visible dans la fenêtre, signal de repérage) ; destination sans bouton visible dans le produit : rien ne
+  bouge et la ligne le dit.
+
+Comme pour O-1 : nouveaux textes listés pour validation avant la mise en service ; tout le lot derrière l'interrupteur
+de l'éditeur, éteint dans le plugin jusqu'à la mise en service ; essai en main dans Reason pour le clore.
