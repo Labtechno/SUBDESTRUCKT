@@ -206,10 +206,6 @@ class SoundDesignView2 : public SpaceView {
     buildCross();
     buildProcess();
     buildModulation();
-    // R2-O (O-2) : page MATRIX, derrière l'interrupteur de l'éditeur (cinquième onglet seulement s'il est allumé)
-    matrixPage_ = std::make_unique<MatrixPage>(ctx_, [this](ParamId id) { return locateText(id); });
-    matrixPage_->setReveal([this](ParamId id) { return revealParam(id); });  // O-2d : clic sur une destination
-    addChildComponent(*matrixPage_);
     showTab(0);
     refreshState();
   }
@@ -239,6 +235,12 @@ class SoundDesignView2 : public SpaceView {
   void syncTabs() {
     if (navTabs_ == numTabs()) return;
     navTabs_ = numTabs();
+    if (navTabs_ == 5 && matrixPage_ == nullptr) {  // R2-O (O-2) : page créée à l'allumage seulement (aucun coût éteinte)
+      matrixPage_ = std::make_unique<MatrixPage>(ctx_, [this](ParamId id) { return locateText(id); });
+      matrixPage_->setReveal([this](ParamId id) { return revealParam(id); });  // O-2d : clic sur une destination
+      addChildComponent(*matrixPage_);
+      resized();
+    }
     juce::StringArray t;
     for (int k = 0; k < navTabs_; ++k) t.add(tabName(k));
     nav_.setTabs(t);
@@ -309,7 +311,8 @@ class SoundDesignView2 : public SpaceView {
                   : tab_ == 1 ? self->stackCross(page)
                   : tab_ == 2 ? self->stackProcess(page)
                   : tab_ == 3 ? self->stackModulation(page)
-                              : matrixPage_->stackedHeight(pw);  // R2-O (O-2) : tableau entier, puis réseau
+                  : matrixPage_ != nullptr    ? matrixPage_->stackedHeight(pw)  // R2-O (O-2) : tableau entier, puis réseau
+                                              : self->stackModulation(page);
     return 2 * kMarginY + kNavH + kNavGap + h;
   }
   static constexpr int kFullPageW = 1424;  // largeur de page des maquettes (vue de 1440 px)

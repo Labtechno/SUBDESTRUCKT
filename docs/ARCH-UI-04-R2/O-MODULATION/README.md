@@ -646,3 +646,14 @@ even after multiple attempts », comme le commit de documents `0f369213`) ; le r
 
 Suite du wrapper : **289 critères, AUT-02 seul échec connu, barrière PASS** ; contrôle clang 0 erreur, 0 avertissement ;
 INV-01 0 manquant ; laboratoire et toutes les cibles construits ; `source/` et `plugin/` inchangés.
+
+Complément (18 h 43) : la page MATRIX n'est plus créée qu'à l'allumage de son interrupteur (éteint dans le plugin :
+aucune commande, aucune mémoire, aucun coût de plus, donc rien de changé pour GC-01 tant qu'elle est éteinte). Suite du
+wrapper repassée : 289 critères, AUT-02 seul échec connu, barrière PASS ; MX-TAB-01, MX-EDIT-01, MX-SYNC-01 et
+MX-NAV-01 PASS ; contrôle clang 0 erreur ; laboratoire et toutes les cibles construits.
+
+Reste d'O-2 (O-2e) : mise en page à toutes les tailles et à tous les zooms (MX-LAY-01 ; sous 760 px de large, rangées
+sur deux lignes envisagées pour ne couper aucun texte), coût (MX-COST-01, GC-01 sur Mac à la mise en service), mots du
+réseau (« control », « #3 »), liste des nouveaux textes (« MATRIX », « NETWORK », en-têtes de colonnes, « + Add link »,
+« not shown on a page », ligne de source du réseau, menus « Smooth », « Audio rate », « Lock (Randomize) »), puis
+questions de mise en service au propriétaire, après son essai d'O-1.
