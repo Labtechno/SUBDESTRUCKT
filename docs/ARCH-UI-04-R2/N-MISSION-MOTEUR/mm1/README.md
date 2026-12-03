@@ -109,3 +109,11 @@ Points déclarés :
   change (aligné sur l'application).
 - MM1-04 n'est pas un critère de la CI (temps dépendant de la machine) : mesure locale déclarée.
 - **MM1-05 (écoute A/B dans Reason par le propriétaire) reste à faire** : clôture de MM-1.
+
+### Recette macOS (CI du commit `9274b068`, run 47065198013, 2026-12-03)
+
+Workflow ARCH-G4 (macos-15 arm64) : **succès** ; barrière **PASS**. Tests du cœur (job principal et passage sous
+RTSan) : **MM1-01 PASS 0,08 %**, **MM1-03 PASS 0,03 dB**, **R2-02R PASS** ((a) 0,68 dB, (b) 0,12 dB), mêmes valeurs
+que sous Linux ; R2-02 reste un échec connu (2,285 dB, bande de 250 Hz à 96 kHz, comme sous Linux). La barrière écrit
+« information : l'échec connu core:R2-02R passe désormais (liste à revoir) » : retrait de la liste à décider par le
+propriétaire. Nouvelle référence du verrou de `source/` : `9274b068`.

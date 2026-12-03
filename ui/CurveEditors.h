@@ -102,6 +102,11 @@ class PointCurveEditor : public juce::Component, public juce::SettableTooltipCli
   int selectedCount() const;
   juce::PopupMenu contextMenu();                       // Flip Vertical, Flip Horizontal, Select All Points
   juce::Rectangle<float> plotArea() const { return area(); }
+  // R2-M (M-2) : verre simple sans monture HUD (nouveau SOUND DESIGN, même géométrie d'édition), marque CUSTOM en haut
+  void setPlain(bool plain) {
+    plain_ = plain;
+    repaint();
+  }
 
  private:
   juce::Rectangle<float> area() const { return getLocalBounds().toFloat().reduced(8.0f).withTrimmedTop(14.0f); }
@@ -118,6 +123,7 @@ class PointCurveEditor : public juce::Component, public juce::SettableTooltipCli
   void describeSelection();
   void commit();
   sbd::r2::HudMountCache mount_;  // D-07 (EC-42)
+  bool plain_ = false;
   std::array<float, 8> x_{0.0f, 1.0f}, y_{0.0f, 1.0f};
 };
 

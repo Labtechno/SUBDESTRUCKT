@@ -305,7 +305,15 @@ juce::Point<float> PointCurveEditor::toScreen(float x, float y) const {
 
 void PointCurveEditor::paint(juce::Graphics& g) {
   auto r = getLocalBounds().toFloat().reduced(1.0f);
-  {  // monture Cybernetic HUD R1 à géométrie conservée (DB2-05) : points, gestes et zone d'édition inchangés
+  if (plain_) {  // R2-M (M-2) : verre simple, même zone d'édition
+    g.setColour(tok::glass);
+    g.fillRoundedRectangle(r.reduced(-0.5f), tok::radiusSmall);
+    g.setColour(tok::glassEdge);
+    g.drawRoundedRectangle(r.reduced(-0.5f), tok::radiusSmall, 1.0f);
+    g.setColour(accent_);
+    g.setFont(uiFont(tok::fontMicro, true));
+    g.drawText("CUSTOM", r.reduced(5.0f, 2.0f).removeFromTop(12.0f), juce::Justification::centredRight, false);
+  } else {  // monture Cybernetic HUD R1 à géométrie conservée (DB2-05) : points, gestes et zone d'édition inchangés
     sbd::r2::HudMount m;
     m.domain = sbd::r2::Domain::Mod;
     m.title = title_;

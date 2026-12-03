@@ -77,6 +77,7 @@ target_sources(sbd_lab_compare PRIVATE
   ${SBD_ROOT}/ui/EngineText.cpp
   ${SBD_ROOT}/ui/SymbioticLook.cpp
   ${SBD_ROOT}/ui/CurveEditors.cpp
+  ${SBD_ROOT}/ui/ModEditors.cpp
   ${SBD_ROOT}/ui/Monitors.cpp
   ${SBD_ROOT}/ui/PerfScreens.cpp
   ${SBD_ROOT}/ui/PerformanceView.cpp

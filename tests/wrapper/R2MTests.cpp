@@ -6,15 +6,20 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <cmath>
+#include <functional>
 #include <memory>
 #include <set>
 #include <tuple>
+#include <vector>
 
 #include "TestKit.h"
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
+#include "dsp/ModSources.h"
 #include "support/HeadlessPeer.h"
 #include "ui/MainEditor.h"
+#include "ui/ModEditors.h"
 #include "ui/Views.h"
 
 using namespace sbd;
@@ -96,6 +101,36 @@ void captureR2M(const char* dir) {
       }
     }
   }
+  // MODULATION (M-2) : AMP en Exponential, WT synchronisée au tempo (graduations en valeurs de note), AUX1 en boucle,
+  // LFO en triangle, carré et aléatoire
+  if (m != nullptr) {
+    const auto set = [&](ParamId id, float v) {
+      if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+    };
+    set(ParamId::AmpCurve, 1.0f);
+    set(ParamId::AmpAttack, 0.08f);
+    set(ParamId::EnvWtSync, 1.0f);
+    set(ParamId::EnvWtDecay, 1.0f);
+    set(ParamId::EnvWtRelease, 2.0f);
+    set(ParamId::EnvAux1Loop, 1.0f);
+    set(ParamId::EnvAux1Attack, 0.06f);
+    set(ParamId::EnvAux1Sustain, 0.3f);
+    set(ParamId::EnvAux1Decay, 0.15f);
+    set(ParamId::Lfo1Shape, 1.0f);
+    set(ParamId::Lfo3Shape, 4.0f);
+    set(ParamId::Lfo4Shape, 6.0f);
+    host.setBounds(0, 0, 1440, 900);
+    m->setBounds(0, 0, 1440, 900);
+    m->showSpace(1);
+    m->showSubTab(1, 3);
+    m->refreshNow();
+    m->refreshLayout();
+    const auto img = m->createComponentSnapshot(m->getLocalBounds(), true, 1.0f);
+    const auto f = out.getChildFile("r2m-modulation-etats-1440x900.png");
+    f.deleteFile();
+    juce::FileOutputStream os(f);
+    if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+  }
   // PROCESS au pire cas de hauteur : F4 Modal (16 réglages, trois rangées) suivi de deux destructions de dix réglages
   if (m != nullptr) {
     const auto set = [&](ParamId id, float v) {
@@ -123,4 +158,321 @@ void captureR2M(const char* dir) {
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
   host.removeFromDesktop();
+}
+
+// ================================================================ RM-ENV-01 : éditeur d'enveloppe en vrai temps (M-2)
+// Critère enregistré le 2026-12-03 à 9 h 30 (README du lot) : « l'éditeur d'enveloppe montre le temps réel (graduations
+// en ms / s exactes à ±1 px) et un point déplacé change le bon paramètre d'une valeur cohérente avec la position ».
+// Mesure : (a) chaque graduation est à la position de son temps à ±1 px, et son libellé dit ce temps ; (b) les instants
+// dessinés (crête d'attaque, fin de décroissance, fin du relâchement) sont ceux du moteur : classe Envelope du cœur à
+// 48 kHz, Linear et Exponential ; (c) chaque point tiré change son paramètre (et lui seul ; sustain en plus pour le point
+// de décroissance) et se redessine sous la souris à ±1 px, en un geste hôte ; (d) un segment tiré choisit Linear /
+// Exponential.
+namespace {
+
+juce::MouseEvent mouseM(juce::Component& c, juce::Point<float> pos, juce::Point<float> downPos, bool dragged) {
+  const auto mods = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier);
+  const auto now = juce::Time::getCurrentTime();
+  return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), pos, mods, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, downPos, now, 1, dragged);
+}
+
+struct GestM : juce::AudioProcessorParameter::Listener {
+  int begins = 0, ends = 0;
+  void parameterValueChanged(int, float) override {}
+  void parameterGestureChanged(int, bool starting) override { starting ? ++begins : ++ends; }
+};
+
+struct RigM {
+  std::unique_ptr<SubdestrucktProcessor> p = std::make_unique<SubdestrucktProcessor>();
+  sbd::testsupport::TestHost host;
+  std::unique_ptr<juce::AudioProcessorEditor> ed;
+  MainEditor* m = nullptr;
+  RigM() {
+    p->prepareToPlay(48000.0, 256);
+    host.setBounds(0, 0, 1440, 900);
+    host.setVisible(true);
+    host.addToDesktop(0);
+    ed.reset(p->createEditorAndMakeActive());
+    m = dynamic_cast<MainEditor*>(ed.get());
+    if (m == nullptr) return;
+    host.addAndMakeVisible(*m);
+    m->setInspectorOpen(false);
+    m->setBounds(0, 0, 1440, 900);
+    m->useSoundDesignV2();
+    m->showSpace(1);
+    m->showSubTab(1, 3);
+    m->refreshLayout();
+  }
+  ~RigM() {
+    if (ed) p->editorBeingDeleted(ed.get());
+    ed.reset();
+    host.removeFromDesktop();
+  }
+  template <typename T>
+  std::vector<T*> find() {
+    std::vector<T*> v;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (auto* t = dynamic_cast<T*>(&c)) v.push_back(t);
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    if (m != nullptr) walk(*m);
+    return v;
+  }
+  void set(ParamId id, float v) {
+    if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+  }
+  float get(ParamId id) {
+    auto* hp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)]);
+    return hp != nullptr ? hp->convertFrom0to1(hp->getValue()) : 0.0f;
+  }
+};
+
+// instants du moteur à 48 kHz : crête de l'attaque, fin de décroissance (-60 dB du parcours en Exponential), fin du
+// relâchement (-60 dB du niveau de départ en Exponential), note relâchée à noteOff secondes
+struct EngineTimes {
+  double peak = -1.0, decayEnd = -1.0, releaseEnd = -1.0;
+};
+EngineTimes engineTimes(const TimeEnvelopeEditor::Shape& s, double noteOff) {
+  sbd::Envelope env;
+  const double fs = 48000.0;
+  env.setSampleRate(fs);
+  env.setParameters(s.delay, s.attack, s.hold, s.decay, s.sustain, s.release, s.exp, false);
+  env.reset();
+  env.noteOn();
+  EngineTimes t;
+  const long long off = std::llround(noteOff * fs);
+  double startRel = -1.0;
+  for (long long i = 1; i < static_cast<long long>(fs * 60.0); ++i) {
+    if (i - 1 == off) env.noteOff();
+    const double v = env.next(), now = static_cast<double>(i) / fs;
+    if (t.peak < 0.0 && v >= 1.0 - 1e-12) t.peak = now;
+    if (t.peak >= 0.0 && t.decayEnd < 0.0 && i - 1 < off) {
+      const double rest = (v - s.sustain) / std::max(1e-12, 1.0 - s.sustain);  // part du parcours qui reste
+      if (s.exp ? rest <= 1e-3 : v <= s.sustain + 1e-12) t.decayEnd = now;
+    }
+    if (i - 1 >= off) {
+      if (startRel < 0.0) startRel = std::max(1e-12, v);
+      if (t.releaseEnd < 0.0 && (s.exp ? v <= startRel * 1e-3 : v <= 1e-12)) t.releaseEnd = now;
+    }
+    if (t.releaseEnd >= 0.0) break;
+  }
+  return t;
+}
+
+}  // namespace
+
+void testR2MEnvelope() {
+  std::fprintf(stderr, "[R2-M : editeur d'enveloppe en vrai temps (RM-ENV-01)]\n");
+  RigM r;
+  auto eds = r.find<TimeEnvelopeEditor>();
+  TK_CHECK(eds.size() == 5);
+  if (eds.size() != 5) {
+    tk::result("RM-ENV-01", false, "editeurs d'enveloppe trouves %d (5 attendus)", static_cast<int>(eds.size()));
+    return;
+  }
+  // (a) graduations : quatre fenêtres (cadrage automatique, deux zooms, synchronisée), cinq enveloppes
+  int ticksChecked = 0, ticksBad = 0;
+  double worstTickPx = 0.0;
+  for (auto* e : eds) {
+    const auto sync = e->envelope() == 0 ? ParamId::AmpSync : static_cast<ParamId>(idx(ParamId::EnvWtSync) + 2 * (e->envelope() - 1));
+    for (int mode = 0; mode < 4; ++mode) {
+      r.set(sync, mode == 3 ? 1.0f : 0.0f);
+      if (mode == 0) e->resetWindow();
+      if (mode == 1) e->setWindow(0.37);
+      if (mode == 2) e->setWindow(2.9);
+      if (mode == 3) e->setWindow(6.0);  // six noires
+      const auto tk = e->ticks();
+      if (tk.size() < 2 || tk.size() > 9) ++ticksBad;
+      for (const auto& t : tk) {
+        ++ticksChecked;
+        const double said = TimeEnvelopeEditor::parseTimeLabel(t.label);
+        const double px = std::abs(static_cast<double>(e->timeToX(said) - t.x));
+        worstTickPx = std::max(worstTickPx, px);
+        if (px > 1.0 || std::abs(said - t.t) > 1e-6 * std::max(1.0, t.t)) {
+          ++ticksBad;
+          tk::info("RM-ENV-01 : graduation %s a x=%.1f (temps %.6f)", t.label.toRawUTF8(), static_cast<double>(t.x), t.t);
+        }
+      }
+    }
+    r.set(sync, 0.0f);
+    e->resetWindow();
+  }
+  // (b) instants dessinés = instants du moteur (48 kHz), Linear et Exponential, enveloppe AMP
+  auto* amp = eds[0];
+  double worstTimeErr = 0.0;
+  int timeBad = 0;
+  for (int curve = 0; curve < 2; ++curve) {
+    r.set(ParamId::AmpCurve, static_cast<float>(curve));
+    r.set(ParamId::AmpDelay, 0.05f);
+    r.set(ParamId::AmpAttack, 0.12f);
+    r.set(ParamId::AmpHold, 0.03f);
+    r.set(ParamId::AmpDecay, 0.4f);
+    r.set(ParamId::AmpSustain, 0.6f);
+    r.set(ParamId::AmpRelease, 0.5f);
+    amp->resetWindow();
+    const auto s = amp->shape();
+    const auto et = engineTimes(s, s.t[4]);
+    const double tol = 2.0 / 48000.0 + 1e-6;
+    const double e1 = std::abs(et.peak - s.t[1]), e3 = std::abs(et.decayEnd - s.t[3]), e5 = std::abs(et.releaseEnd - s.t[5]);
+    // Exponential : le seuil de -60 dB du moteur tombe entre deux échantillons ; écart admis 0,5 % du segment
+    const double tol1 = curve == 1 ? 0.005 * s.attack + tol : tol, tol3 = curve == 1 ? 0.005 * s.decay + tol : tol, tol5 = curve == 1 ? 0.005 * s.release + tol : tol;
+    worstTimeErr = std::max({worstTimeErr, e1, e3, e5});
+    if (e1 > tol1 || e3 > tol3 || e5 > tol5) {
+      ++timeBad;
+      tk::info("RM-ENV-01 : instants %s editeur %.5f %.5f %.5f / moteur %.5f %.5f %.5f", curve ? "EXP" : "LIN", s.t[1], s.t[3], s.t[5], et.peak, et.decayEnd, et.releaseEnd);
+    }
+  }
+  r.set(ParamId::AmpCurve, 0.0f);
+  // (c) points tirés : chaque point, Linear puis Exponential, sur les cinq enveloppes ; fenêtre fixe (zoom manuel)
+  int drags = 0, dragBad = 0, wrongParam = 0, gestureBad = 0;
+  double worstHandlePx = 0.0;
+  for (auto* e : eds) {
+    const auto ids = EnvelopeEditor::paramsOf(e->envelope());
+    const auto curveId = e->envelope() == 0 ? ParamId::AmpCurve : static_cast<ParamId>(idx(ParamId::EnvWtCurve) + 8 * (e->envelope() - 1));
+    for (int curve = 0; curve < 2; ++curve) {
+      r.set(curveId, static_cast<float>(curve));
+      const float start[6] = {0.04f, 0.1f, 0.05f, 0.3f, 0.5f, 0.4f};
+      for (size_t i = 0; i < 6; ++i) r.set(ids[i], start[i]);
+      e->setWindow(1.6);
+      for (int h : {0, 1, 2, 3, 5}) {
+        for (size_t i = 0; i < 6; ++i) r.set(ids[i], start[i]);
+        std::array<float, 6> before{};
+        for (size_t i = 0; i < 6; ++i) before[i] = r.get(ids[i]);
+        GestM g;
+        for (const auto id : ids) r.p->getParameters()[idx(id)]->addListener(&g);
+        const auto from = e->handlePosition(h);
+        const auto to = from + juce::Point<float>(23.0f, h == 3 ? -11.0f : 0.0f);
+        e->mouseDown(mouseM(*e, from, from, false));
+        e->mouseDrag(mouseM(*e, from + juce::Point<float>(9.0f, 0.0f), from, true));
+        e->mouseDrag(mouseM(*e, to, from, true));
+        e->mouseUp(mouseM(*e, to, from, true));
+        for (const auto id : ids) r.p->getParameters()[idx(id)]->removeListener(&g);
+        ++drags;
+        const auto at = e->handlePosition(h);
+        const double px = static_cast<double>(at.getDistanceFrom(to));
+        worstHandlePx = std::max(worstHandlePx, px);
+        if (px > 1.0) {
+          ++dragBad;
+          tk::info("RM-ENV-01 : env %d %s point %d sous la souris a %.2f px", e->envelope(), curve ? "EXP" : "LIN", h, px);
+        }
+        for (size_t i = 0; i < 6; ++i) {
+          const bool target = static_cast<int>(i) == h || (h == 3 && i == 4);
+          const bool changed = std::abs(r.get(ids[i]) - before[i]) > 1e-6f;
+          if (changed != target) {
+            ++wrongParam;
+            tk::info("RM-ENV-01 : env %d point %d : parametre %d %s", e->envelope(), h, static_cast<int>(i), changed ? "change a tort" : "inchange");
+          }
+        }
+        const int expected = h == 3 ? 2 : 1;
+        if (g.begins != expected || g.ends != expected) ++gestureBad;
+      }
+      e->resetWindow();
+    }
+    r.set(curveId, 0.0f);
+  }
+  // (d) segments tirés : attaque vers le haut = Exponential, décroissance vers le haut = Linear (enveloppe WT)
+  int curveBad = 0;
+  {
+    auto* e = eds[1];
+    const auto ids = EnvelopeEditor::paramsOf(1);
+    const float start[6] = {0.0f, 0.2f, 0.0f, 0.3f, 0.4f, 0.3f};
+    for (size_t i = 0; i < 6; ++i) r.set(ids[i], start[i]);
+    r.set(ParamId::EnvWtCurve, 0.0f);
+    e->setWindow(1.6);
+    const auto s = e->shape();
+    const juce::Point<float> atk(e->timeToX(0.5 * (s.t[0] + s.t[1])), e->levelToY(0.4));
+    e->mouseDown(mouseM(*e, atk, atk, false));
+    e->mouseDrag(mouseM(*e, atk + juce::Point<float>(0.0f, -16.0f), atk, true));
+    e->mouseUp(mouseM(*e, atk + juce::Point<float>(0.0f, -16.0f), atk, true));
+    curveBad += r.get(ParamId::EnvWtCurve) < 0.5f ? 1 : 0;
+    const auto s2 = e->shape();
+    const juce::Point<float> dec(e->timeToX(s2.t[2] + 0.5 * (s2.t[3] - s2.t[2])), e->levelToY(0.7));
+    e->mouseDown(mouseM(*e, dec, dec, false));
+    e->mouseDrag(mouseM(*e, dec + juce::Point<float>(0.0f, -16.0f), dec, true));
+    e->mouseUp(mouseM(*e, dec + juce::Point<float>(0.0f, -16.0f), dec, true));
+    curveBad += r.get(ParamId::EnvWtCurve) > 0.5f ? 1 : 0;
+    e->resetWindow();
+  }
+  const bool ok = ticksChecked > 0 && ticksBad == 0 && timeBad == 0 && drags == 50 && dragBad == 0 && wrongParam == 0 && gestureBad == 0 && curveBad == 0;
+  TK_CHECK(ok);
+  tk::result("RM-ENV-01", ok,
+             "graduations %d controlees, hors tolerance %d (pire %.2f px <= 1) ; instants du moteur (48 kHz, LIN et EXP) hors tolerance %d "
+             "(pire %.2e s) ; points tires %d / 50, sous la souris a plus de 1 px %d (pire %.2f px), mauvais parametre %d, gestes hote "
+             "desequilibres %d ; courbe a la souris (attaque vers le haut = EXP, decroissance vers le haut = LIN) erreurs %d",
+             ticksChecked, ticksBad, worstTickPx, timeBad, worstTimeErr, drags, dragBad, worstHandlePx, wrongParam, gestureBad, curveBad);
+}
+
+// ================================================================ RM-LFO-01 : aperçu des LFO (M-2), partie interface
+// Le critère enregistré exige que l'aperçu suive la phase PUBLIÉE PAR LE MOTEUR ; le moteur ne publie pas encore la phase
+// des LFO (publication à décider par le propriétaire : verrou de source/). Tant qu'elle manque, ce banc mesure la partie
+// interface et l'écrit en information, sans résultat RM-LFO-01 : formes de l'aperçu = formules du moteur (Lfo du cœur),
+// éditeur Custom visible pour chaque LFO en Custom, conversion d'une autre forme en Custom par un glisser, repère de phase
+// placé à ±1 px d'une phase fournie.
+void testR2MLfo() {
+  std::fprintf(stderr, "[R2-M : apercu des LFO (RM-LFO-01, partie interface)]\n");
+  RigM r;
+  auto screens = r.find<LfoScreen>();
+  TK_CHECK(screens.size() == 4);
+  if (screens.size() != 4) return;
+  // formes de l'aperçu = formules du moteur (formes déterministes 0 à 4)
+  double worst = 0.0;
+  for (int shape = 0; shape <= 4; ++shape)
+    for (int k = 0; k < 1000; ++k) {
+      const double ph = k / 1000.0;
+      sbd::Lfo lfo;
+      lfo.setPhase(ph);
+      worst = std::max(worst, std::abs(lfo.next(shape, 0.0, 0.0, nullptr) - LfoScreen::shapeValue(shape, ph)));
+    }
+  // éditeur Custom visible exactement quand la forme est Custom, pour chaque LFO
+  int visBad = 0;
+  for (int k = 0; k < 4; ++k)
+    for (int shape : {0, 7, 2, 7}) {
+      r.set(static_cast<ParamId>(idx(ParamId::Lfo1Shape) + 6 * k), static_cast<float>(shape));
+      r.m->refreshNow();
+      auto* s = screens[static_cast<size_t>(k)];
+      if (s->custom() != (shape == 7) || s->editor().isVisible() != (shape == 7)) ++visBad;
+    }
+  // conversion : LFO1 en sinus, la crête tirée de 20 px vers le bas devient un point Custom sous la souris
+  int convBad = 0;
+  double convPx = 0.0;
+  {
+    r.set(ParamId::Lfo1Shape, 0.0f);
+    r.m->refreshNow();
+    auto* s = screens[0];
+    const auto a = s->editor().plotArea();
+    const juce::Point<float> peak(a.getX() + 0.25f * a.getWidth(), a.getY());
+    const auto to = peak + juce::Point<float>(2.0f, 20.0f);
+    s->mouseDown(mouseM(*s, peak, peak, false));
+    s->mouseDrag(mouseM(*s, peak + juce::Point<float>(0.0f, 6.0f), peak, true));
+    s->mouseDrag(mouseM(*s, to, peak, true));
+    s->mouseUp(mouseM(*s, to, peak, true));
+    const auto c = r.p->lfoCurves()[0];
+    convBad += s->custom() ? 0 : 1;
+    convBad += c.n == 8 ? 0 : 1;
+    float best = 1e9f;
+    for (int i = 0; i < c.n; ++i) {
+      const juce::Point<float> q(a.getX() + c.x[static_cast<size_t>(i)] * a.getWidth(), a.getBottom() - (c.y[static_cast<size_t>(i)] + 1.0f) * 0.5f * a.getHeight());
+      best = std::min(best, q.getDistanceFrom(to));
+    }
+    convPx = best;
+    convBad += best <= 1.0f ? 0 : 1;
+  }
+  // repère de phase : placé à la phase fournie, absent sans phase
+  int markBad = 0;
+  {
+    auto* s = screens[1];
+    const auto a = s->editor().plotArea();
+    s->phaseSource = [] { return 0.3; };
+    s->tick();
+    markBad += std::abs(s->phaseMarkerX() - (a.getX() + 0.3f * a.getWidth())) <= 1.0f ? 0 : 1;
+    s->phaseSource = [] { return -1.0; };
+    s->tick();
+    markBad += s->phaseMarkerX() < 0.0f ? 0 : 1;
+    s->phaseSource = nullptr;
+    s->tick();
+  }
+  tk::info("RM-LFO-01 (partie interface, sans resultat tant que le moteur ne publie pas la phase) : formes 0 a 4 = moteur, ecart max %.1e ; "
+           "editeur Custom visible si et seulement si Custom, erreurs %d / 16 ; sinus tire -> Custom a 8 points, point sous la souris a %.2f px, "
+           "erreurs %d ; repere de phase a la phase fournie, erreurs %d ; phase publiee par le moteur : ABSENTE (a decider)",
+           worst, visBad, static_cast<double>(convPx), convBad, markBad);
 }

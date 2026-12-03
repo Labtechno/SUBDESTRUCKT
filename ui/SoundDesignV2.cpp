@@ -18,6 +18,7 @@
 
 #include "CurveEditors.h"
 #include "FlowPanel.h"
+#include "ModEditors.h"
 #include "Monitors.h"
 #include "Views.h"
 #include "core/Topology.h"
@@ -59,7 +60,7 @@ class SectionLabel : public juce::Component {
   explicit SectionLabel(juce::String t) : text_(std::move(t)) { setInterceptsMouseClicks(false, false); }
   void paint(juce::Graphics& g) override {
     g.setColour(tok::textDim);
-    g.setFont(uiFont(9.0f, true));
+    g.setFont(uiFont(tok::fontMicro, true));
     g.drawText(juce::String::fromUTF8("\xe2\x80\x94 ") + text_, getLocalBounds(), juce::Justification::centredLeft, false);
   }
   const juce::String& text() const { return text_; }
@@ -202,7 +203,7 @@ class SoundDesignView2 : public SpaceView {
     const auto curves = ctx_.proc.lfoCurves();
     for (int k = 0; k < 4; ++k) {
       const auto& cv = curves[static_cast<size_t>(k)];
-      lfoEd_[static_cast<size_t>(k)]->setPoints(cv.n, cv.x.data(), cv.y.data());
+      lfoEd_[static_cast<size_t>(k)]->setCurve(cv);
     }
     net_.refresh();
     // texte du SIGNAL FLOW conservé pour l'accessibilité (même texte que le SOUND DESIGN en service)
@@ -218,6 +219,8 @@ class SoundDesignView2 : public SpaceView {
   }
   void tick() override {
     if (tab_ == 2) flow_.tick();
+    if (tab_ == 3)
+      for (auto& l : lfoEd_) l->tick();  // repère de phase (repeint seulement s'il bouge)
     const auto pv = ctx_.proc.parameters().values();
     for (const auto& m : modules_)
       if (pv.choice(m.typeId) != m.shownType) {
@@ -428,7 +431,7 @@ class SoundDesignView2 : public SpaceView {
         crossTable_.push_back(make(crossGrid_, table[r][c], juce::String(src[r]) + juce::String::fromUTF8("\xe2\x86\x92") + dst[c], tok::cross));
     }
     fill(crossGrid_, freqMode_, tok::cross, {{P::CrossWtFreqMode, "FREQ MODE"}});
-    freqNote_ = &own<Caption>(crossGrid_, juce::String::fromUTF8("applies to the FREQ column"), 9.0f, false, tok::textDim, juce::Justification::centredLeft);
+    freqNote_ = &own<Caption>(crossGrid_, juce::String::fromUTF8("applies to the FREQ column"), tok::fontMicro, false, tok::textDim, juce::Justification::centredLeft);
   }
   void layoutCross(juce::Rectangle<int> r) {
     using namespace sg;
@@ -620,7 +623,7 @@ class SoundDesignView2 : public SpaceView {
       auto& row = env_[static_cast<size_t>(e)];
       row.tag = &own<RowTag>(envPlate_, envNames[e], tok::mod, false);
       if (e > 0) row.rule = &own<Rule>(envPlate_);
-      envEd_[static_cast<size_t>(e)] = std::make_unique<EnvelopeEditor>(ctx_);
+      envEd_[static_cast<size_t>(e)] = std::make_unique<TimeEnvelopeEditor>(ctx_);
       envEd_[static_cast<size_t>(e)]->setEnvelope(e);
       envPlate_.addAndMakeVisible(*envEd_[static_cast<size_t>(e)]);
       const auto ps = EnvelopeEditor::paramsOf(e);  // delay, attack, hold, decay, sustain, release
@@ -640,13 +643,7 @@ class SoundDesignView2 : public SpaceView {
       auto& row = lfo_[static_cast<size_t>(k)];
       row.tag = &own<RowTag>(lfoPlate_, "LFO" + juce::String(k + 1), tok::mod, false);
       if (k > 0) row.rule = &own<Rule>(lfoPlate_);
-      lfoEd_[static_cast<size_t>(k)] = std::make_unique<PointCurveEditor>("LFO" + juce::String(k + 1) + " CUSTOM", tok::mod, true);
-      lfoEd_[static_cast<size_t>(k)]->onCommit = [this, k](int n, const float* x, const float* y) {
-        CurvePoints cp;
-        cp.n = static_cast<std::uint8_t>(n);
-        for (int i = 0; i < n; ++i) cp.x[static_cast<size_t>(i)] = x[i], cp.y[static_cast<size_t>(i)] = y[i];
-        ctx_.proc.setLfoCurve(k, cp);
-      };
+      lfoEd_[static_cast<size_t>(k)] = std::make_unique<LfoScreen>(ctx_, k);
       lfoPlate_.addAndMakeVisible(*lfoEd_[static_cast<size_t>(k)]);
       const auto L = [k](ParamId p1) { return static_cast<ParamId>(idx(p1) + (idx(ParamId::Lfo2Shape) - idx(ParamId::Lfo1Shape)) * k); };
       fill(lfoPlate_, row.knobs, tok::mod,
@@ -743,9 +740,9 @@ class SoundDesignView2 : public SpaceView {
   std::array<std::unique_ptr<Plate>, 3> chains_;
   std::vector<Module> modules_;
   std::array<EnvRow, 5> env_;
-  std::array<std::unique_ptr<EnvelopeEditor>, 5> envEd_;
+  std::array<std::unique_ptr<TimeEnvelopeEditor>, 5> envEd_;
   std::array<LfoRow, 4> lfo_;
-  std::array<std::unique_ptr<PointCurveEditor>, 4> lfoEd_;
+  std::array<std::unique_ptr<LfoScreen>, 4> lfoEd_;
 };
 
 }  // namespace

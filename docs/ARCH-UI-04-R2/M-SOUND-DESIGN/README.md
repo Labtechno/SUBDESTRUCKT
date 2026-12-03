@@ -95,3 +95,32 @@ fonctions de liste que l'ancien (`filterParamsFor`, `destructionParamsFor`). Dé
 Vérifications : compilation du plugin, des tests et du Component Lab ; contrôle clang des fichiers C++ changés (0
 erreur, 0 avertissement) ; suite du wrapper complète et barrière **PASS** (282 critères, AUT-02 seul échec connu).
 `source/` et `plugin/` inchangés.
+
+## Étape M-2 : MODULATION (2026-12-03, matin)
+
+- **Enveloppes en vrai temps** (INC-16 b, `ui/ModEditors.cpp`, `TimeEnvelopeEditor`) : le tracé est celui du moteur
+  (la classe `Envelope` du cœur, simulée sur la fenêtre affichée, Linear, Exponential et boucle compris) ; axe des temps
+  en ms / s, ou en valeurs de note quand l'enveloppe est synchronisée au tempo (1/4 = une noire) ; zoom à la molette,
+  double-clic = cadrage automatique ; les cinq points se tirent (délai, attaque, maintien, décroissance avec le sustain,
+  relâchement), un geste hôte par point ; un segment tiré vers le haut ou le bas choisit Linear ou Exponential (réglage
+  CURVE existant, en attendant les courbures par segment de MM-3).
+  À savoir pour la lecture : en Linear, DECAY et RELEASE sont des temps de parcours pleine échelle (règle du moteur) ;
+  la décroissance de 1 au sustain dure donc (1 - S) x DECAY, et le relâchement S x RELEASE : c'est ce que montre l'axe.
+- **LFO** (INC-17, `LfoScreen`) : aperçu de l'onde de chaque LFO (mêmes formules que le moteur ; formes aléatoires
+  montrées en illustration) ; l'éditeur Custom est toujours disponible : tirer l'onde d'une autre forme la convertit en
+  Custom (points approchant la forme, le point le plus proche suit la souris) ; en Custom, les points se tirent comme
+  avant (grille, Alt, menu, clavier : éditeur de R2-E, verre simple).
+- **Repère de phase des LFO : en attente.** Le moteur ne publie pas la phase des LFO (la télémétrie publie leur valeur,
+  pas leur phase). Le repère est prêt côté interface ; il faut une publication en lecture seule dans le moteur (son
+  inchangé), donc une levée du verrou de `source/` : **décision du propriétaire à demander**.
+
+Mesures (sous Linux) :
+
+| Critère | Résultat |
+|---|---|
+| **RM-ENV-01** | **PASS** : 65 graduations contrôlées, toutes à leur temps exact (0,00 px ≤ 1) et libellées de ce temps ; instants dessinés = instants du moteur à 48 kHz (crête d'attaque, fin de décroissance, fin du relâchement ; Linear et Exponential), pire écart 0,58 ms (seuil de -60 dB de l'Exponential) ; 50 points tirés sur les cinq enveloppes (Linear et Exponential) : chacun change son paramètre et lui seul (sustain en plus pour la décroissance), se redessine sous la souris (0,00 px ≤ 1), en un geste hôte ; segments tirés : attaque vers le haut = Exponential, décroissance vers le haut = Linear |
+| RM-LFO-01 | **Partie interface mesurée, sans résultat** (le critère exige la phase publiée par le moteur) : formes 0 à 4 de l'aperçu = moteur (écart 0) ; éditeur Custom visible si et seulement si Custom (16 / 16) ; sinus tiré → Custom à 8 points, point sous la souris (0,00 px) ; repère placé à la phase fournie (±1 px) |
+
+Captures : [m2/](m2/) (page à 1440 × 900 et 1920 × 1200 ; états : AMP en Exponential, WT synchronisée, AUX1 en boucle,
+LFO en triangle, carré et aléatoire lissé). Suite du wrapper et barrière **PASS** (283 critères, AUT-02 seul échec
+connu) ; contrôle clang 0 erreur, 0 avertissement. `source/` et `plugin/` inchangés.

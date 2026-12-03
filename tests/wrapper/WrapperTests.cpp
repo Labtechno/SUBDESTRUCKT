@@ -1111,6 +1111,8 @@ void testR2KLayoutAndCost();
 void testR2KOffText();
 void testR2LHostDirty();
 void captureR2M(const char* dir);
+void testR2MEnvelope();
+void testR2MLfo();
 
 int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
@@ -1126,6 +1128,12 @@ int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2M_CAPTURES"); only != nullptr && *only != 0) {  // R2-M : captures du nouveau SOUND DESIGN seules (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
     captureR2M(only);
+    return 0;
+  }
+  if (const char* only = std::getenv("SBD_R2M_TESTS"); only != nullptr && *only != 0) {  // R2-M : bancs du lot seuls (mise au point)
+    juce::ScopedJuceInitialiser_GUI gui;
+    testR2MEnvelope();
+    testR2MLfo();
     return 0;
   }
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)
@@ -1241,6 +1249,8 @@ int main(int argc, char** argv) {
   testR2KLayoutAndCost();
   testR2KOffText();
   testR2LHostDirty();
+  testR2MEnvelope();
+  testR2MLfo();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

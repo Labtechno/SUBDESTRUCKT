@@ -1,0 +1,603 @@
+#include "ModEditors.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "dsp/ModSources.h"
+
+namespace sbd::ui {
+
+namespace {
+constexpr int kSimSteps = 2048;       // pas de simulation du moteur sur la fenêtre affichée
+constexpr float kHandleHit = 9.0f;    // rayon de prise d'un point
+constexpr float kCurveDragPx = 10.0f;  // course verticale qui choisit Linear / Exponential
+const char* const kEnvNames[5] = {"AMP", "WT", "FM", "AUX1", "AUX2"};
+
+ParamId curveOf(int e) {
+  return e == 0 ? ParamId::AmpCurve : static_cast<ParamId>(idx(ParamId::EnvWtCurve) + (e - 1) * (idx(ParamId::EnvFmDelay) - idx(ParamId::EnvWtDelay)));
+}
+ParamId loopOf(int e) {
+  return e == 0 ? ParamId::Count : static_cast<ParamId>(idx(ParamId::EnvWtLoop) + (e - 1) * (idx(ParamId::EnvFmDelay) - idx(ParamId::EnvWtDelay)));
+}
+ParamId syncOf(int e) {
+  return e == 0 ? ParamId::AmpSync : static_cast<ParamId>(idx(ParamId::EnvWtSync) + (e - 1) * (idx(ParamId::EnvFmSync) - idx(ParamId::EnvWtSync)));
+}
+
+void paintScreen(juce::Graphics& g, juce::Rectangle<float> b) {
+  g.setColour(tok::glass);
+  g.fillRoundedRectangle(b.reduced(0.5f), tok::radiusSmall);
+  g.setColour(tok::glassEdge);
+  g.drawRoundedRectangle(b.reduced(0.5f), tok::radiusSmall, 1.0f);
+}
+
+// valeurs d'illustration des formes aléatoires (aucun tirage : l'aperçu montre le principe, pas le tirage du moteur)
+constexpr float kRandomIllustration[8] = {0.6f, -0.3f, 0.9f, -0.8f, 0.2f, -0.55f, 0.75f, -0.1f};
+}  // namespace
+
+// ================================================================ TimeEnvelopeEditor
+TimeEnvelopeEditor::TimeEnvelopeEditor(UiContext& ctx) : ctx_(ctx) {
+  setEnvelope(0);
+  setTooltip(juce::String::fromUTF8("Real-time envelope. Drag a point: time and level (host gesture, one Undo per gesture). "
+                                    "Drag a segment up or down: Linear / Exponential. Mouse wheel: zoom; double-click: fit."));
+}
+
+TimeEnvelopeEditor::~TimeEnvelopeEditor() { closeGesture(); }
+
+void TimeEnvelopeEditor::visibilityChanged() {
+  if (!isVisible()) closeGesture();
+}
+
+void TimeEnvelopeEditor::setEnvelope(int k) {
+  closeGesture();
+  env_ = juce::jlimit(0, 4, k);
+  const auto ids = EnvelopeEditor::paramsOf(env_);
+  for (size_t i = 0; i < 6; ++i) links_[i] = std::make_unique<ParamLink>(ctx_.proc, ids[i], [this] { repaint(); });
+  curve_ = std::make_unique<ParamLink>(ctx_.proc, curveOf(env_), [this] { repaint(); });
+  sync_ = std::make_unique<ParamLink>(ctx_.proc, syncOf(env_), [this] { repaint(); });
+  loop_ = env_ == 0 ? nullptr : std::make_unique<ParamLink>(ctx_.proc, loopOf(env_), [this] { repaint(); });
+  setTitle(juce::String("Envelope ") + kEnvNames[env_] + " (real time)");
+  repaint();
+}
+
+void TimeEnvelopeEditor::closeGesture() {
+  if (drag_ == Drag::Handle && handle_ >= 0) {
+    const int li = handle_;
+    drag_ = Drag::None;  // avant les fins : une fin ne doit pas pouvoir rouvrir ce chemin
+    links_[static_cast<size_t>(li)]->end();
+    if (li == 3) links_[4]->end();
+  }
+  drag_ = Drag::None;
+  handle_ = segment_ = -1;
+  repaint();
+}
+
+TimeEnvelopeEditor::Shape TimeEnvelopeEditor::shapeFor(double w) const {
+  Shape s;
+  s.delay = std::max(0.0, static_cast<double>(links_[0]->base()));
+  s.attack = static_cast<double>(links_[1]->base());
+  s.hold = std::max(0.0, static_cast<double>(links_[2]->base()));
+  s.decay = static_cast<double>(links_[3]->base());
+  s.sustain = juce::jlimit(0.0, 1.0, static_cast<double>(links_[4]->base()));
+  s.release = static_cast<double>(links_[5]->base());
+  s.exp = curve_->base() >= 0.5f;
+  s.sync = sync_->base() >= 0.5f;
+  s.loop = loop_ != nullptr && loop_->base() >= 0.5f;
+  s.t[0] = s.delay;
+  s.t[1] = s.t[0] + (s.exp ? s.attack * std::log(6.0) / 2.0 : s.attack);  // Exponential : 1,2 - 1,2 e^(-2t/A) atteint 1
+  s.t[2] = s.t[1] + s.hold;
+  s.t[3] = s.t[2] + (s.exp ? s.decay : (1.0 - s.sustain) * s.decay);
+  s.t[4] = s.t[3] + 0.25 * w;
+  s.t[5] = s.t[4] + (s.exp ? s.release : s.sustain * s.release);
+  return s;
+}
+
+double TimeEnvelopeEditor::autoWindowFor(const Shape& s) const {
+  // 100 ms (ou une triple croche synchronisée) multiplié par 2 jusqu'à ce que les segments tenus en temps occupent au plus
+  // les trois quarts de la fenêtre (le dernier quart montre le sustain)
+  const double timed = s.t[3] + (s.t[5] - s.t[4]);
+  double w = 0.1;
+  while (w < timed / 0.75 && w < 51.2) w *= 2.0;
+  return w;
+}
+
+double TimeEnvelopeEditor::window() const {
+  if (drag_ != Drag::None) return dragWindow_;
+  if (manualWindow_ > 0.0) return manualWindow_;
+  return autoWindowFor(shapeFor(0.0));
+}
+
+TimeEnvelopeEditor::Shape TimeEnvelopeEditor::shape() const { return shapeFor(window()); }
+
+void TimeEnvelopeEditor::setWindow(double w) {
+  manualWindow_ = juce::jlimit(0.02, 60.0, w);
+  repaint();
+}
+
+void TimeEnvelopeEditor::resetWindow() {
+  manualWindow_ = 0.0;
+  repaint();
+}
+
+juce::Rectangle<float> TimeEnvelopeEditor::plotArea() const {
+  const auto b = getLocalBounds().toFloat();
+  return {b.getX() + 8.0f, b.getY() + 18.0f, std::max(1.0f, b.getWidth() - 18.0f), std::max(1.0f, b.getHeight() - 36.0f)};
+}
+float TimeEnvelopeEditor::timeToX(double t) const {
+  const auto a = plotArea();
+  return a.getX() + static_cast<float>(t / window()) * a.getWidth();
+}
+double TimeEnvelopeEditor::xToTime(float x) const {
+  const auto a = plotArea();
+  return static_cast<double>((x - a.getX()) / a.getWidth()) * window();
+}
+float TimeEnvelopeEditor::levelToY(double v) const {
+  const auto a = plotArea();
+  return a.getBottom() - static_cast<float>(v) * a.getHeight();
+}
+double TimeEnvelopeEditor::yToLevel(float y) const {
+  const auto a = plotArea();
+  return static_cast<double>((a.getBottom() - y) / a.getHeight());
+}
+
+juce::String TimeEnvelopeEditor::timeLabel(double t, bool sync) {
+  if (sync) {  // t en noires ; libellé en valeur de note (fraction de ronde) ou en mesures de 4/4
+    const double whole = t / 4.0;
+    if (whole >= 1.0 - 1e-9 && std::abs(whole - std::round(whole)) < 1e-9) {
+      const int bars = static_cast<int>(std::lround(whole));
+      return juce::String(bars) + (bars == 1 ? " bar" : " bars");
+    }
+    for (int den : {1, 2, 4, 8, 16, 32, 64, 128}) {
+      const double num = whole * den;
+      if (std::abs(num - std::round(num)) < 1e-9) return juce::String(static_cast<int>(std::lround(num))) + "/" + juce::String(den);
+    }
+    return juce::String(t, 3) + " q";
+  }
+  if (t < 1.0 - 1e-9) {
+    const double ms = t * 1000.0;
+    if (std::abs(ms - std::round(ms)) < 1e-6) return juce::String(static_cast<int>(std::lround(ms))) + " ms";
+    return juce::String(ms, 1) + " ms";
+  }
+  if (std::abs(t - std::round(t)) < 1e-9) return juce::String(static_cast<int>(std::lround(t))) + " s";
+  if (std::abs(t * 10.0 - std::round(t * 10.0)) < 1e-6) return juce::String(t, 1) + " s";
+  return juce::String(t, 2) + " s";
+}
+
+double TimeEnvelopeEditor::parseTimeLabel(const juce::String& s) {
+  const auto v = s.trim();
+  if (v.endsWith(" ms")) return v.dropLastCharacters(3).getDoubleValue() / 1000.0;
+  if (v.endsWith(" s")) return v.dropLastCharacters(2).getDoubleValue();
+  if (v.endsWith(" bars") || v.endsWith(" bar")) return 4.0 * v.upToFirstOccurrenceOf(" ", false, false).getDoubleValue();
+  if (v.endsWith(" q")) return v.dropLastCharacters(2).getDoubleValue();
+  if (v.containsChar('/')) {
+    const double num = v.upToFirstOccurrenceOf("/", false, false).getDoubleValue(), den = v.fromFirstOccurrenceOf("/", false, false).getDoubleValue();
+    return den > 0.0 ? 4.0 * num / den : 0.0;
+  }
+  return v.getDoubleValue();
+}
+
+std::vector<TimeEnvelopeEditor::Tick> TimeEnvelopeEditor::ticks() const {
+  const double w = window();
+  const bool sync = sync_->base() >= 0.5f;
+  // pas « rond » qui donne au plus près de quatre graduations (au moins deux et demie, au plus six et demie)
+  double step = 0.0, best = 1e9;
+  if (sync) {
+    for (double c = 1.0 / 16.0; c <= 64.0; c *= 2.0) {
+      const double n = w / c;
+      if (n >= 2.5 && n <= 8.5 && std::abs(n - 4.0) < best) best = std::abs(n - 4.0), step = c;
+    }
+  } else {
+    for (int e = -3; e <= 2; ++e)
+      for (double c : {1.0, 2.0, 2.5, 4.0, 5.0, 8.0}) {
+        const double st = c * std::pow(10.0, e);
+        const double n = w / st;
+        if (n >= 2.5 && n <= 6.5 && std::abs(n - 4.0) < best - 1e-9) best = std::abs(n - 4.0), step = st;
+      }
+  }
+  std::vector<Tick> v;
+  if (step <= 0.0) return v;
+  for (int m = 1; m * step <= w * (1.0 + 1e-9); ++m) {
+    const double t = m * step;
+    v.push_back({t, timeToX(t), timeLabel(t, sync)});
+  }
+  return v;
+}
+
+juce::Point<float> TimeEnvelopeEditor::handlePosition(int h) const {
+  const auto s = shape();
+  const int k = juce::jlimit(0, 5, h);
+  const double level = k == 0 || k == 5 ? 0.0 : (k == 1 || k == 2 ? 1.0 : s.sustain);
+  return {timeToX(s.t[static_cast<size_t>(k)]), levelToY(level)};
+}
+
+std::vector<float> TimeEnvelopeEditor::traceLevels(int n) const {
+  // tracé du moteur : la classe Envelope du cœur, simulée sur la fenêtre (note relâchée à l'instant 4)
+  const double w = window();
+  const auto s = shapeFor(w);
+  const double fs = kSimSteps / w;
+  Envelope env;
+  env.setSampleRate(fs);
+  env.setParameters(s.delay, s.attack, s.hold, s.decay, s.sustain, s.release, s.exp, s.loop);
+  env.reset();
+  env.noteOn();
+  const long long off = std::llround(s.t[4] * fs);
+  std::vector<float> lv(static_cast<size_t>(kSimSteps) + 1);
+  lv[0] = 0.0f;
+  for (int i = 1; i <= kSimSteps; ++i) {
+    if (i - 1 == off) env.noteOff();
+    lv[static_cast<size_t>(i)] = static_cast<float>(env.next());
+  }
+  n = std::max(1, n);
+  std::vector<float> out(static_cast<size_t>(n) + 1);
+  for (int j = 0; j <= n; ++j) out[static_cast<size_t>(j)] = lv[static_cast<size_t>(std::lround(static_cast<double>(j) * kSimSteps / n))];
+  return out;
+}
+
+int TimeEnvelopeEditor::handleAt(juce::Point<float> p) const {
+  // le plus proche dans le rayon ; points confondus (maintien nul, délai nul…) : celui d'après si l'on prend à droite,
+  // celui d'avant si l'on prend à gauche
+  int best = -1;
+  float bd = kHandleHit;
+  for (int h : {0, 1, 2, 3, 5}) {
+    const auto q = handlePosition(h);
+    const float d = q.getDistanceFrom(p);
+    if (d > kHandleHit) continue;
+    if (best >= 0 && std::abs(q.x - handlePosition(best).x) < 2.0f && std::abs(q.y - handlePosition(best).y) < 2.0f) {
+      if (p.x > q.x) best = h;  // h vient après best : prise à droite = le suivant
+      continue;
+    }
+    if (d < bd) bd = d, best = h;
+  }
+  return best;
+}
+
+int TimeEnvelopeEditor::segmentAt(juce::Point<float> p) const {
+  if (!plotArea().expanded(0.0f, 6.0f).contains(p)) return -1;
+  const auto s = shape();
+  const double t = xToTime(p.x);
+  if (t >= s.t[0] && t <= s.t[1]) return 1;
+  if (t >= s.t[2] && t <= s.t[3]) return 3;
+  if (t >= s.t[4] && t <= s.t[5]) return 5;
+  return -1;
+}
+
+void TimeEnvelopeEditor::setFromTime(int h, double t, double level) {
+  const auto s = shapeFor(dragWindow_);
+  const auto set = [this](int i, double v) {
+    auto& L = *links_[static_cast<size_t>(i)];
+    const auto& r = L.param().getNormalisableRange();
+    L.during(static_cast<float>(juce::jlimit(static_cast<double>(r.start), static_cast<double>(r.end), v)));
+  };
+  t = std::max(0.0, t);
+  switch (h) {
+    case 0: set(0, t); break;
+    case 1: {
+      const double u = t - s.t[0];
+      set(1, s.exp ? u * 2.0 / std::log(6.0) : u);
+      break;
+    }
+    case 2: set(2, t - s.t[1]); break;
+    case 3: {
+      const double sus = juce::jlimit(0.0, 1.0, level);
+      set(4, sus);
+      const double u = t - s.t[2];
+      if (s.exp) set(3, u);
+      else if (1.0 - sus > 1e-3) set(3, u / (1.0 - sus));  // sustain plein : la décroissance n'a pas de longueur
+      break;
+    }
+    case 5: {
+      const double u = t - s.t[4];
+      if (s.exp) set(5, u);
+      else if (s.sustain > 1e-3) set(5, u / s.sustain);  // sustain nul : le relâchement n'a pas de longueur
+      break;
+    }
+    default: break;
+  }
+}
+
+void TimeEnvelopeEditor::mouseMove(const juce::MouseEvent& e) {
+  const int h = handleAt(e.position);
+  setMouseCursor(h >= 0 ? juce::MouseCursor::DraggingHandCursor
+                        : (segmentAt(e.position) >= 0 ? juce::MouseCursor::UpDownResizeCursor : juce::MouseCursor::NormalCursor));
+  if (h != hover_) {
+    hover_ = h;
+    repaint();
+  }
+}
+
+void TimeEnvelopeEditor::mouseExit(const juce::MouseEvent&) {
+  if (hover_ >= 0) {
+    hover_ = -1;
+    repaint();
+  }
+}
+
+void TimeEnvelopeEditor::mouseDown(const juce::MouseEvent& e) {
+  closeGesture();
+  const double w = window();
+  const int h = handleAt(e.position);
+  if (h >= 0) {
+    dragWindow_ = w;
+    drag_ = Drag::Handle;
+    handle_ = h;
+    links_[static_cast<size_t>(h)]->begin();
+    if (h == 3) links_[4]->begin();
+    if (ctx_.select) ctx_.select(EnvelopeEditor::paramsOf(env_)[static_cast<size_t>(h)]);
+    repaint();
+    return;
+  }
+  const int seg = segmentAt(e.position);
+  if (seg >= 0) {
+    dragWindow_ = w;
+    drag_ = Drag::Curve;
+    segment_ = seg;
+    curveDone_ = false;
+    start_ = e.position;
+    if (ctx_.select) ctx_.select(curveOf(env_));
+  }
+}
+
+void TimeEnvelopeEditor::mouseDrag(const juce::MouseEvent& e) {
+  if (drag_ == Drag::Handle) {
+    setFromTime(handle_, xToTime(e.position.x), yToLevel(e.position.y));
+    return;
+  }
+  if (drag_ == Drag::Curve && !curveDone_) {
+    const float dy = e.position.y - start_.y;
+    if (std::abs(dy) < kCurveDragPx) return;
+    // Exponential : l'attaque monte vite (segment tiré vers le haut), les décroissances tombent vite (tirées vers le bas)
+    const bool wantExp = segment_ == 1 ? dy < 0.0f : dy > 0.0f;
+    if ((curve_->base() >= 0.5f) != wantExp) curve_->complete(wantExp ? 1.0f : 0.0f);
+    curveDone_ = true;
+  }
+}
+
+void TimeEnvelopeEditor::mouseUp(const juce::MouseEvent&) { closeGesture(); }
+
+void TimeEnvelopeEditor::mouseDoubleClick(const juce::MouseEvent& e) {
+  if (handleAt(e.position) < 0) resetWindow();
+}
+
+void TimeEnvelopeEditor::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) {
+  if (wheel.deltaY == 0.0f || drag_ != Drag::None) return;
+  setWindow(window() * (wheel.deltaY > 0.0f ? 1.0 / 1.25 : 1.25));
+}
+
+void TimeEnvelopeEditor::paint(juce::Graphics& g) {
+  const auto b = getLocalBounds().toFloat();
+  paintScreen(g, b);
+  const auto a = plotArea();
+  const auto s = shape();
+  const auto tk = ticks();
+  // graduations et ligne de base
+  g.setColour(tok::glassEdge);
+  for (const auto& t : tk) g.drawVerticalLine(juce::roundToInt(t.x), a.getY(), a.getBottom());
+  g.drawHorizontalLine(juce::roundToInt(a.getBottom()), a.getX(), a.getRight());
+  // note relâchée (position d'affichage) : tirets
+  {
+    const float xo = timeToX(s.t[4]);
+    if (xo <= a.getRight()) {
+      const float dash[2] = {3.0f, 3.0f};
+      g.setColour(tok::textMute.withAlpha(0.6f));
+      g.drawDashedLine(juce::Line<float>(xo, a.getY(), xo, a.getBottom()), dash, 2, 1.0f);
+    }
+  }
+  // tracé du moteur, aire pleine
+  {
+    const int n = std::max(16, static_cast<int>(a.getWidth() * 2.0f));
+    const auto lv = traceLevels(n);
+    juce::Path p;
+    for (int j = 0; j <= n; ++j) {
+      const float x = a.getX() + a.getWidth() * static_cast<float>(j) / static_cast<float>(n);
+      const float y = levelToY(lv[static_cast<size_t>(j)]);
+      j == 0 ? p.startNewSubPath(x, y) : p.lineTo(x, y);
+    }
+    juce::Path fillP(p);
+    fillP.lineTo(a.getRight(), a.getBottom());
+    fillP.lineTo(a.getX(), a.getBottom());
+    fillP.closeSubPath();
+    g.setColour(tok::mod.withAlpha(0.16f));
+    g.fillPath(fillP);
+    g.setColour(tok::mod);
+    g.strokePath(p, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved));
+  }
+  // points
+  for (int h : {0, 1, 2, 3, 5}) {
+    const auto q = handlePosition(h);
+    if (q.x > a.getRight() + 1.0f) continue;
+    const bool hot = h == hover_ || (drag_ == Drag::Handle && h == handle_);
+    const float r = hot ? 4.5f : 3.5f;
+    g.setColour(hot ? tok::text : tok::mod);
+    g.fillEllipse(q.x - r, q.y - r, 2.0f * r, 2.0f * r);
+    g.setColour(tok::glass);
+    g.drawEllipse(q.x - r, q.y - r, 2.0f * r, 2.0f * r, 1.0f);
+  }
+  // étiquettes du temps (plancher de 9,5 px du Design System)
+  g.setFont(numFont(tok::fontMicro));
+  g.setColour(tok::textDim);
+  const float ly = a.getBottom() + 3.0f;
+  g.drawText("0", juce::Rectangle<float>(a.getX() - 3.0f, ly, 20.0f, 12.0f), juce::Justification::centredLeft, false);
+  for (const auto& t : tk) {
+    const float w = juce::GlyphArrangement::getStringWidth(numFont(tok::fontMicro), t.label) + 2.0f;
+    const float x = juce::jlimit(b.getX() + 2.0f, b.getRight() - 2.0f - w, t.x - w / 2.0f);
+    g.drawText(t.label, juce::Rectangle<float>(x, ly, w, 12.0f), juce::Justification::centred, false);
+  }
+  // repères : zoom (manuel ou auto), synchronisation, boucle
+  g.setFont(uiFont(tok::fontMicro));
+  g.drawText(juce::String::fromUTF8(autoZoom() ? "zoom \xe2\x86\x94" : "zoom \xe2\x86\x94  \xc2\xb7  double-click: fit"),
+             juce::Rectangle<float>(b.getX() + 6.0f, b.getY() + 3.0f, b.getWidth() - 12.0f, 12.0f), juce::Justification::centredRight, false);
+  juce::String tags;
+  if (s.sync) tags << "SYNC";
+  if (s.loop) tags << (tags.isEmpty() ? "" : "  ") << "LOOP";
+  if (tags.isNotEmpty()) {
+    g.setColour(tok::mod);
+    g.setFont(uiFont(tok::fontMicro, true));
+    g.drawText(tags, juce::Rectangle<float>(b.getX() + 8.0f, b.getY() + 3.0f, 90.0f, 12.0f), juce::Justification::centredLeft, false);
+  }
+}
+
+// ================================================================ LfoScreen
+LfoScreen::LfoScreen(UiContext& ctx, int lfo)
+    : ctx_(ctx),
+      lfo_(juce::jlimit(0, 3, lfo)),
+      shapeLink_(ctx.proc, static_cast<ParamId>(idx(ParamId::Lfo1Shape) + (idx(ParamId::Lfo2Shape) - idx(ParamId::Lfo1Shape)) * juce::jlimit(0, 3, lfo)),
+                 [this] { shapeChanged(); }),
+      editor_("LFO" + juce::String(juce::jlimit(0, 3, lfo) + 1) + " CUSTOM", tok::mod, true) {
+  editor_.setPlain(true);
+  editor_.onCommit = [this](int n, const float* x, const float* y) {
+    CurvePoints cp;
+    cp.n = static_cast<std::uint8_t>(n);
+    for (int i = 0; i < n; ++i) cp.x[static_cast<size_t>(i)] = x[i], cp.y[static_cast<size_t>(i)] = y[i];
+    ctx_.proc.setLfoCurve(lfo_, cp);
+  };
+  addChildComponent(editor_);
+  setTitle("LFO" + juce::String(lfo_ + 1) + " wave");
+  setTooltip(juce::String::fromUTF8("LFO wave preview. Drag the wave: it becomes Custom (points). Custom: drag the points; "
+                                    "double-click: add or remove a point."));
+  shapeChanged();
+}
+
+LfoScreen::~LfoScreen() = default;
+
+int LfoScreen::shape() const { return juce::jlimit(0, kCustom, juce::roundToInt(shapeLink_.base())); }
+
+void LfoScreen::shapeChanged() {
+  editor_.setVisible(custom());
+  repaint();
+}
+
+void LfoScreen::setCurve(const CurvePoints& c) { editor_.setPoints(c.n, c.x.data(), c.y.data()); }
+
+void LfoScreen::resized() { editor_.setBounds(getLocalBounds()); }
+
+double LfoScreen::shapeValue(int shape, double p) {
+  p -= std::floor(p);
+  switch (shape) {  // mêmes formules que Lfo::next du cœur
+    case 0: return std::sin(2.0 * juce::MathConstants<double>::pi * p);
+    case 1: return p < 0.25 ? 4.0 * p : (p < 0.75 ? 2.0 - 4.0 * p : 4.0 * p - 4.0);
+    case 2: return 2.0 * p - 1.0;
+    case 3: return 1.0 - 2.0 * p;
+    case 4: return p < 0.5 ? 1.0 : -1.0;
+    case 5: return kRandomIllustration[juce::jlimit(0, 7, static_cast<int>(p * 8.0))];
+    case 6: {
+      const int k = juce::jlimit(0, 7, static_cast<int>(p * 8.0));
+      const double u = p * 8.0 - k, t = 0.5 - 0.5 * std::cos(juce::MathConstants<double>::pi * u);
+      return kRandomIllustration[k] + t * (kRandomIllustration[(k + 1) % 8] - kRandomIllustration[k]);
+    }
+    default: return 0.0;
+  }
+}
+
+CurvePoints LfoScreen::approximation(int shape) {
+  CurvePoints c;
+  const auto put = [&c](std::initializer_list<std::pair<float, float>> pts) {
+    c.n = static_cast<std::uint8_t>(pts.size());
+    size_t i = 0;
+    for (const auto& [x, y] : pts) c.x[i] = x, c.y[i] = y, ++i;
+  };
+  switch (shape) {
+    case 0: {  // sinus : huit points, crêtes comprises (le zéro du milieu tombe entre 3/8 et 5/8)
+      const float xs[8] = {0.0f, 0.125f, 0.25f, 0.375f, 0.625f, 0.75f, 0.875f, 1.0f};
+      c.n = 8;
+      for (size_t i = 0; i < 8; ++i) c.x[i] = xs[i], c.y[i] = static_cast<float>(std::sin(2.0 * juce::MathConstants<double>::pi * xs[i]));
+      c.y[0] = c.y[7] = 0.0f;
+      break;
+    }
+    case 1: put({{0.0f, 0.0f}, {0.25f, 1.0f}, {0.75f, -1.0f}, {1.0f, 0.0f}}); break;
+    case 2: put({{0.0f, -1.0f}, {1.0f, 1.0f}}); break;
+    case 3: put({{0.0f, 1.0f}, {1.0f, -1.0f}}); break;
+    case 4: put({{0.0f, 1.0f}, {0.49f, 1.0f}, {0.51f, -1.0f}, {1.0f, -1.0f}}); break;
+    case 5:
+    case 6:
+      c.n = 8;
+      for (size_t i = 0; i < 8; ++i) c.x[i] = static_cast<float>(i) / 7.0f, c.y[i] = kRandomIllustration[i];
+      break;
+    default: put({{0.0f, -1.0f}, {1.0f, 1.0f}}); break;
+  }
+  return c;
+}
+
+void LfoScreen::tick() {
+  float x = -1.0f;
+  if (phaseSource) {
+    const double p = phaseSource();
+    if (p >= 0.0) {
+      const auto a = editor_.plotArea();
+      x = a.getX() + static_cast<float>(p - std::floor(p)) * a.getWidth();
+    }
+  }
+  if ((x < 0.0f) != (markerX_ < 0.0f) || std::abs(x - markerX_) >= 1.0f) {
+    markerX_ = x;
+    repaint();
+  }
+}
+
+void LfoScreen::paint(juce::Graphics& g) {
+  if (custom()) return;  // l'éditeur Custom (visible) peint tout
+  const auto b = getLocalBounds().toFloat();
+  paintScreen(g, b);
+  const auto a = editor_.plotArea();
+  g.setColour(tok::glassEdge.withAlpha(0.35f));  // même grille que l'éditeur Custom
+  for (int k = 1; k < PointCurveEditor::kGrid; ++k) {
+    g.drawVerticalLine(juce::roundToInt(a.getX() + a.getWidth() * static_cast<float>(k) / PointCurveEditor::kGrid), a.getY(), a.getBottom());
+    g.drawHorizontalLine(juce::roundToInt(a.getY() + a.getHeight() * static_cast<float>(k) / PointCurveEditor::kGrid), a.getX(), a.getRight());
+  }
+  g.setColour(tok::glassEdge);
+  g.drawHorizontalLine(static_cast<int>(a.getCentreY()), a.getX(), a.getRight());
+  const int sh = shape();
+  const int n = std::max(16, static_cast<int>(a.getWidth()));
+  juce::Path p;
+  for (int j = 0; j <= n; ++j) {
+    const double ph = static_cast<double>(j) / n;
+    const double v = shapeValue(sh, std::min(ph, 1.0 - 1e-9));
+    const float x = a.getX() + a.getWidth() * static_cast<float>(ph);
+    const float y = a.getCentreY() - static_cast<float>(v) * a.getHeight() * 0.5f;
+    j == 0 ? p.startNewSubPath(x, y) : p.lineTo(x, y);
+  }
+  g.setColour(tok::mod);
+  g.strokePath(p, juce::PathStrokeType(1.8f));
+  g.setColour(tok::textDim);
+  g.setFont(uiFont(tok::fontMicro));
+  g.drawText(juce::String::fromUTF8(sh == 5 || sh == 6 ? "random (illustration)  \xc2\xb7  drag = Custom" : "drag = Custom"),
+             juce::Rectangle<float>(b.getX() + 6.0f, b.getY() + 3.0f, b.getWidth() - 12.0f, 12.0f), juce::Justification::centredRight, false);
+}
+
+void LfoScreen::paintOverChildren(juce::Graphics& g) {
+  if (markerX_ < 0.0f) return;
+  const auto a = editor_.plotArea();
+  g.setColour(tok::text.withAlpha(0.55f));
+  g.drawVerticalLine(juce::roundToInt(markerX_), a.getY() - 2.0f, a.getBottom() + 2.0f);
+}
+
+void LfoScreen::mouseDown(const juce::MouseEvent& e) {
+  down_ = e.position;
+  converting_ = forwarding_ = false;
+}
+
+void LfoScreen::mouseDrag(const juce::MouseEvent& e) {
+  if (!forwarding_ && !custom() && e.getDistanceFromDragStart() >= 3) {
+    // une autre forme tirée devient Custom : la courbe approchée d'abord (aucun saut quand la forme bascule), puis la forme
+    const auto cp = approximation(shape());
+    ctx_.proc.setLfoCurve(lfo_, cp);
+    editor_.setPoints(cp.n, cp.x.data(), cp.y.data());
+    shapeLink_.complete(static_cast<float>(kCustom));
+    editor_.setVisible(true);
+    // le point approché le plus proche de la prise suit la souris
+    const auto a = editor_.plotArea();
+    juce::Point<float> grab;
+    float bd = 1e9f;
+    for (int i = 0; i < cp.n; ++i) {
+      const juce::Point<float> q(a.getX() + cp.x[static_cast<size_t>(i)] * a.getWidth(), a.getBottom() - (cp.y[static_cast<size_t>(i)] + 1.0f) * 0.5f * a.getHeight());
+      if (q.getDistanceFrom(down_) < bd) bd = q.getDistanceFrom(down_), grab = q;
+    }
+    editor_.mouseDown(e.withNewPosition(grab).getEventRelativeTo(&editor_));
+    forwarding_ = converting_ = true;
+  }
+  if (forwarding_) editor_.mouseDrag(e.getEventRelativeTo(&editor_));
+}
+
+void LfoScreen::mouseUp(const juce::MouseEvent& e) {
+  if (forwarding_) editor_.mouseUp(e.getEventRelativeTo(&editor_));
+  forwarding_ = false;
+}
+
+}  // namespace sbd::ui
