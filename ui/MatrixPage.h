@@ -5,7 +5,8 @@
 // la matrice à droite (vue NEURAL et scène de l'outil MODULATION d'ENGINEERING, avec un hôte propre à la page).
 // Derrière l'interrupteur UiContext::matrixPage, éteint dans le plugin jusqu'à la mise en service.
 //
-// O-2a : lecture seulement (le tableau montre la matrice publiée ; choisir une rangée allume sa liaison dans le réseau).
+// O-2a : lecture (le tableau montre la matrice publiée ; choisir une rangée allume sa liaison dans le réseau).
+// O-2b : réglages dans les rangées, à la souris et au clavier (précisions de MX-EDIT-01, O-MODULATION/README.md).
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -42,6 +43,19 @@ class MatrixPage : public juce::Component, public NeuralHost {
   std::uint32_t selectedLink() const;
   void selectLink(std::uint32_t id);                 // choix d'une rangée (même effet qu'un clic sur elle)
   NeuralView& network();
+
+  // ---- réglages (O-2b, MX-EDIT-01). Colonnes des menus : 1 source, 3 destination (« ▾ »), 5 courbe, 6 via, 7 « … » ;
+  // la rangée rowCount() est « + Add link » (colonne 1 : source, puis colonne 3 : destination). Un clic sur la cellule
+  // montre le même menu et applique le choix par cellMenuChosen : une transaction par choix.
+  juce::PopupMenu cellMenu(int row, int column);
+  void cellMenuChosen(int row, int column, int result);
+  void toggleOn(int row);                            // marche / arrêt (clic sur l'interrupteur, Espace)
+  void toggleMode(int row);                          // Unipolar <-> Bipolar (clic sur le mode)
+  void setAmountText(int row, const juce::String& text);  // saisie de la quantité en pourcentage (double-clic, Entrée)
+  juce::Component& tableComponent();                 // rangées (souris et clavier des bancs)
+  juce::Rectangle<int> cellBounds(int row, int column) const;  // coordonnées du composant des rangées
+  int focusRow() const;                              // cellule courante du clavier
+  int focusColumn() const;
 
   // ---- hôte de la vue NEURAL
   UiContext& context() override { return ctx_; }

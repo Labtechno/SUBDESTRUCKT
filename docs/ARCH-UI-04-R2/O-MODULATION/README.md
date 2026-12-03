@@ -559,3 +559,28 @@ touché) ; contrôle clang 0 erreur, 0 avertissement ; INV-01 0 manquant ; labor
 - Mesure : chaque réglage fait sur une liaison de chaque mode, effet relu dans la matrice du processeur, un Undo rend la
   matrice d'avant ; quantité tirée : la matrice suit pendant le geste, une seule transaction ; aucun geste hôte sur une
   valeur de base.
+
+### Réalisation et mesures (2026-12-03, de 18 h 13 à 18 h 27)
+
+- `ui/MatrixPage` : clic sur une cellule = son réglage (interrupteur, listes des sources par famille, des destinations
+  par page, des courbes et des via avec leur part, menu « … » : Smooth, Audio rate, Lock (Randomize), Remove) ;
+  quantité tirée à l'horizontale dans le geste de la matrice (règle sans saut d'O-1j pour Maj), double-clic : saisie
+  en pourcentage (vrai signe moins accepté) ; clavier (flèches, Tab, Entrée, Espace, Suppr) ; « + Add link » (source
+  puis destination, 25 %) ; un choix déjà en place ne fait aucune transaction ; « ▾ » dessiné sur les cellules source
+  et destination (listes).
+- Colonnes rééquilibrées (quantité, via et source un peu plus étroites, tableau à 59 % de la page) : à 1440 × 900, plus
+  aucun texte coupé (22 coupés après l'ajout des « ▾ », 6 en O-2a).
+
+| Critère | Résultat (Linux) |
+|---|---|
+| **MX-EDIT-01** | **PASS** (seconde mesure, 18 h 19, revue à 18 h 25) : deux liaisons, une par mode ; 32 réglages (marche, source avec mode gardé, quantité tirée, saisie, destination, mode, courbe, via et sa part, lissage, rythme audio, verrou, retrait, ajout, clavier) : chaque effet relu dans la matrice du processeur, un Undo rend la matrice d'avant ; la quantité suit la souris pendant le geste, une seule transaction ; aucun geste hôte ; choix déjà en place sans transaction |
+| MX-TAB-01 | PASS (inchangé) |
+
+**Première mesure en échec, déclarée (banc)** : à 18 h 17, MX-EDIT-01 refusait le changement de mode de la liaison Macro 1
+(Bipolar ⇄ Unipolar) : l'expression du banc qui lit le mode d'une liaison codée était fausse pour une source
+unipolaire (le banc confondait « Free » et le mode naturel) ; le produit donnait bien Unipolar. Le banc lit
+maintenant le mode avec la règle du codage déclaré (O-1i). Le produit n'a pas changé entre les deux mesures.
+
+Suite du wrapper : **287 critères, AUT-02 seul échec connu, barrière PASS** ; contrôle clang 0 erreur, 0 avertissement ;
+INV-01 0 manquant ; laboratoire et toutes les cibles construits ; `source/` et `plugin/` inchangés. Capture :
+[r2o-o2b-matrix-1440x900.png](o2/r2o-o2b-matrix-1440x900.png).

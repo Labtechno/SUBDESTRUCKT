@@ -2267,3 +2267,242 @@ void captureR2O2Page(const juce::File& out) {
   juce::FileOutputStream os(f);
   if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
 }
+
+// ================================================================ MX-EDIT-01 (O-2b) : réglages dans les rangées
+// Critère enregistré le 2026-12-03 à 17 h 46 ; précisions (souris, clavier, mesure) écrites à 18 h 13, avant tout code.
+// Chaque réglage sur une liaison de chaque mode : effet relu dans la matrice du processeur, un Undo rend la matrice
+// d'avant ; quantité tirée : la matrice suit pendant le geste, une seule transaction ; aucun geste hôte.
+void testR2OMatrixEdit() {
+  std::fprintf(stderr, "[R2-O : page MATRIX, reglages (MX-EDIT-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MX-EDIT-01", false, "editeur indisponible");
+    return;
+  }
+  o.m->context().matrixPage = true;
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  o.m->showSubTab(1, 4);
+  o.m->refreshLayout();
+  ModRoute a;  // source bipolaire, mode naturel (Bipolar)
+  a.source = ModSource::Lfo1;
+  a.dest = ParamId::WtX;
+  a.depth = 0.25f;
+  ModRoute b;  // source unipolaire dans l'autre mode (Bipolar : Free, décalage -0,5)
+  b.source = ModSource::Macro1;
+  b.dest = ParamId::CrossMaster;
+  b.depth = -0.30f;
+  b.polarity = ModPolarity::Free;
+  b.offset = -0.5f;
+  o.p->modAdd(a);
+  o.p->modAdd(b);
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  auto* page = matrixPageOf(*o.m);
+  if (page == nullptr || page->rowCount() != 2) {
+    tk::result("MX-EDIT-01", false, "page MATRIX absente ou rangees %d", page != nullptr ? page->rowCount() : -1);
+    return;
+  }
+  GestO gx, gc;
+  o.param(ParamId::WtX)->addListener(&gx);
+  o.param(ParamId::CrossMaster)->addListener(&gc);
+  int actions = 0, effectBad = 0, undoBad = 0, liveBad = 0, menuBad = 0, keyBad = 0, entryBad = 0;
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  const auto refresh = [&] {
+    for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  };
+  const auto routeById = [&](std::uint32_t id) -> std::optional<ModRoute> {
+    for (const auto& r : o.p->currentMod().routes)
+      if (r.id == id) return r;
+    return std::nullopt;
+  };
+  // id d'un élément du menu d'une cellule, par son texte (et son chemin de sous-menu si donné)
+  const auto itemId = [&](int row, int col, const juce::String& text, const juce::String& under = {}) {
+    std::vector<MenuItemP> items;
+    flattenTicked(page->cellMenu(row, col), "", items);
+    for (const auto& it : items)
+      if (it.text == text && it.id != 0 && (under.isEmpty() || it.path.contains(under))) return it.id;
+    return 0;
+  };
+  // une action : effet attendu, puis un Undo rend la matrice d'avant
+  const auto check = [&](const std::string& what, const std::function<void()>& act, const std::function<bool(const ModMatrixState&)>& effect) {
+    refresh();
+    const auto before = o.p->currentMod();
+    ++actions;
+    act();
+    refresh();
+    if (!effect(o.p->currentMod())) {
+      ++effectBad;
+      fail("effet absent : " + what);
+    }
+    o.p->undo();
+    refresh();
+    if (!(o.p->currentMod() == before)) {
+      ++undoBad;
+      fail("un Undo ne rend pas la matrice d'avant : " + what);
+    }
+  };
+  for (int row = 0; row < 2; ++row) {
+    refresh();
+    const auto id = page->rowId(row);
+    const auto r0 = *routeById(id);
+    const std::string tag = std::string(" (") + modSourceLabel(r0.source) + ")";
+    // mode d'une liaison codée (README, O-1i) : Bipolar = Centered avec une source bipolaire, ou Free avec une unipolaire
+    const auto isBip = [](const ModRoute& r) { return (r.polarity == ModPolarity::Centered) == modSourceBipolar(r.source); };
+    const bool bip0 = isBip(r0);
+    check("marche" + tag, [&] { page->toggleOn(page->rowCount() > row ? row : 0); },
+          [&](const ModMatrixState&) { auto r = routeById(id); return r && r->enabled == !r0.enabled; });
+    {  // source : menu, mode gardé
+      const auto newSrc = r0.source == ModSource::Lfo2 ? ModSource::Lfo3 : ModSource::Lfo2;
+      const int mid = itemId(row, 1, modSourceLabel(newSrc));
+      if (mid == 0) ++menuBad, fail("source absente du menu");
+      check("source" + tag, [&] { page->cellMenuChosen(row, 1, mid); },
+            [&](const ModMatrixState&) {
+              auto r = routeById(id);
+              return r && r->source == newSrc && isBip(*r) == bip0;
+            });
+    }
+    {  // quantité tirée : la matrice suit pendant le geste, une transaction
+      refresh();
+      auto& t = page->tableComponent();
+      const auto cell = page->cellBounds(row, 2);
+      const juce::Point<float> p0(static_cast<float>(cell.getX() + 30), static_cast<float>(cell.getCentreY()));
+      const auto before = o.p->currentMod();
+      gx.n = gc.n = 0;
+      ++actions;
+      t.mouseDown(mouseMods(t, p0, p0, false, 0));
+      t.mouseDrag(mouseMods(t, p0 + juce::Point<float>(20.0f, 0.0f), p0, true, 0));
+      const auto mid = routeById(id);
+      t.mouseDrag(mouseMods(t, p0 + juce::Point<float>(40.0f, 0.0f), p0, true, 0));
+      const auto late = routeById(id);
+      t.mouseUp(mouseMods(t, p0 + juce::Point<float>(40.0f, 0.0f), p0, true, 0));
+      refresh();
+      const auto after = routeById(id);
+      if (!mid || !late || !(mid->depth > r0.depth) || !(late->depth > mid->depth)) ++liveBad, fail("la quantite ne suit pas la souris" + tag);
+      if (!after || std::abs(after->depth - late->depth) > 1e-6f) ++effectBad, fail("quantite apres le geste" + tag);
+      if (gx.n != 0 || gc.n != 0) ++effectBad, fail("geste hote pendant le reglage de la quantite");
+      o.p->undo();
+      refresh();
+      if (!(o.p->currentMod() == before)) ++undoBad, fail("quantite tiree : plus d'une transaction" + tag);
+    }
+    {  // saisie (double-clic : champ ; Entrée : quantité)
+      refresh();
+      auto& t = page->tableComponent();
+      const auto cell = page->cellBounds(row, 2);
+      const juce::Point<float> pc(static_cast<float>(cell.getCentreX()), static_cast<float>(cell.getCentreY()));
+      t.mouseDoubleClick(mouseMods(t, pc, pc, false, 0));
+      bool editor = false;
+      for (auto* ch : t.getChildren()) editor = editor || dynamic_cast<juce::TextEditor*>(ch) != nullptr;
+      if (!editor) ++entryBad, fail("double-clic sans champ de saisie" + tag);
+      for (auto* ch : t.getChildren())
+        if (auto* te = dynamic_cast<juce::TextEditor*>(ch)) te->setText("", false);
+      check("saisie" + tag, [&] { page->setAmountText(row, juce::String::fromUTF8("\xe2\x88\x92" "40")); },
+            [&](const ModMatrixState&) { auto r = routeById(id); return r && std::abs(r->depth + 0.40f) < 1e-5f; });
+    }
+    {  // destination : menu par page
+      const auto newDest = r0.dest == ParamId::WtY ? ParamId::WtLevel : ParamId::WtY;
+      const int mid = itemId(row, 3, paramSpec(newDest).name);
+      if (mid == 0) ++menuBad, fail("destination absente du menu");
+      check("destination" + tag, [&] { page->cellMenuChosen(row, 3, mid); },
+            [&](const ModMatrixState&) { auto r = routeById(id); return r && r->dest == newDest; });
+    }
+    check("mode" + tag, [&] { page->toggleMode(row); },
+          [&](const ModMatrixState&) {
+            auto r = routeById(id);
+            return r && isBip(*r) == !bip0;
+          });
+    {  // courbe
+      const int mid = itemId(row, 5, "S-Curve");
+      if (mid == 0) ++menuBad, fail("courbe absente du menu");
+      check("courbe" + tag, [&] { page->cellMenuChosen(row, 5, mid); }, [&](const ModMatrixState&) { auto r = routeById(id); return r && r->curve == ModCurve::SCurve; });
+    }
+    {  // via et sa part
+      const int mid = itemId(row, 6, "Mod Wheel");
+      if (mid == 0) ++menuBad, fail("via absent du menu");
+      check("via" + tag, [&] { page->cellMenuChosen(row, 6, mid); }, [&](const ModMatrixState&) { auto r = routeById(id); return r && r->via == ModSource::ModWheel; });
+      refresh();
+      page->cellMenuChosen(row, 6, mid);  // via en place (une transaction), puis la part
+      refresh();
+      const int part = itemId(row, 6, "50 %");
+      if (part == 0) ++menuBad, fail("part du via absente du menu");
+      check("part du via" + tag, [&] { page->cellMenuChosen(row, 6, part); },
+            [&](const ModMatrixState&) { auto r = routeById(id); return r && std::abs(r->viaAmount - 0.5f) < 1e-6f; });
+      o.p->undo();  // retire le via mis en place
+      refresh();
+    }
+    {  // « … » : lissage, rythme audio, verrou, retrait
+      const int sm = itemId(row, 7, "20 ms", "Smooth");
+      const int au = itemId(row, 7, "Audio rate");
+      const int lk = itemId(row, 7, "Lock (Randomize)");
+      const int rm = itemId(row, 7, "Remove");
+      if (sm == 0 || au == 0 || lk == 0 || rm == 0) ++menuBad, fail("reglage absent du menu « … »");
+      check("lissage" + tag, [&] { page->cellMenuChosen(row, 7, sm); }, [&](const ModMatrixState&) { auto r = routeById(id); return r && std::abs(r->smoothMs - 20.0f) < 1e-4f; });
+      check("rythme audio" + tag, [&] { page->cellMenuChosen(row, 7, au); },
+            [&](const ModMatrixState&) { auto r = routeById(id); return r && r->rate != r0.rate; });
+      check("verrou" + tag, [&] { page->cellMenuChosen(row, 7, lk); }, [&](const ModMatrixState&) { auto r = routeById(id); return r && r->locked != r0.locked; });
+      check("retrait" + tag, [&] { page->cellMenuChosen(row, 7, rm); }, [&](const ModMatrixState&) { return !routeById(id).has_value(); });
+    }
+    {  // choix déjà en place (courbe actuelle) : aucune transaction (un Redo préparé reste possible)
+      refresh();
+      ModRoute extra;
+      extra.source = ModSource::Macro4;
+      extra.dest = ParamId::WtLevel;
+      extra.depth = 0.1f;
+      o.p->modAdd(extra);
+      o.p->undo();
+      refresh();
+      const auto before = o.p->currentMod();
+      page->cellMenuChosen(row, 5, itemId(row, 5, modCurveName(r0.curve)));
+      refresh();
+      if (!(o.p->currentMod() == before) || !o.p->canRedo()) ++effectBad, fail("choix deja en place : transaction" + tag);
+    }
+  }
+  {  // « + Add link » : source puis destination, ajout à 25 %
+    refresh();
+    const int n = page->rowCount();
+    const int src = itemId(n, 1, "LFO3");
+    check("ajout", [&] {
+      page->cellMenuChosen(n, 1, src);
+      page->cellMenuChosen(n, 3, itemId(n, 3, paramSpec(ParamId::Op1Ratio).name));
+    },
+          [&](const ModMatrixState& s) {
+            for (const auto& r : s.routes)
+              if (r.source == ModSource::Lfo3 && r.dest == ParamId::Op1Ratio && std::abs(r.depth - 0.25f) < 1e-6f) return static_cast<int>(s.routes.size()) == n + 1;
+            return false;
+          });
+  }
+  {  // clavier : rangée, quantité (pas et pas fin), marche, cellule suivante, Entrée sur le mode, retrait
+    refresh();
+    auto& t = page->tableComponent();
+    t.keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+    t.keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+    if (page->focusRow() != 0 || page->selectedLink() != page->rowId(0)) ++keyBad, fail("fleches : rangee");
+    const auto id = page->rowId(0);
+    const float d0 = routeById(id)->depth;
+    check("clavier droite", [&] { t.keyPressed(juce::KeyPress(juce::KeyPress::rightKey)); },
+          [&](const ModMatrixState&) { auto r = routeById(id); return r && std::abs(r->depth - (d0 + 0.01f)) < 1e-5f; });
+    check("clavier Maj + gauche", [&] { t.keyPressed(juce::KeyPress(juce::KeyPress::leftKey, juce::ModifierKeys::shiftModifier, 0)); },
+          [&](const ModMatrixState&) { auto r = routeById(id); return r && std::abs(r->depth - (d0 - 0.001f)) < 1e-5f; });
+    check("clavier Espace", [&] { t.keyPressed(juce::KeyPress(juce::KeyPress::spaceKey)); }, [&](const ModMatrixState&) { auto r = routeById(id); return r && !r->enabled; });
+    const int c0 = page->focusColumn();
+    t.keyPressed(juce::KeyPress(juce::KeyPress::tabKey));
+    if (page->focusColumn() != (c0 + 1) % 8) ++keyBad, fail("Tab : cellule suivante");
+    t.keyPressed(juce::KeyPress(juce::KeyPress::tabKey, juce::ModifierKeys::shiftModifier, 0));
+    if (page->focusColumn() != c0) ++keyBad, fail("Maj + Tab : cellule precedente");
+    while (page->focusColumn() != 4) t.keyPressed(juce::KeyPress(juce::KeyPress::tabKey));
+    const auto r0 = *routeById(id);
+    check("clavier Entree (mode)", [&] { t.keyPressed(juce::KeyPress(juce::KeyPress::returnKey)); },
+          [&](const ModMatrixState&) { auto r = routeById(id); return r && !(r->polarity == r0.polarity && r->offset == r0.offset); });
+    check("clavier Suppr", [&] { t.keyPressed(juce::KeyPress(juce::KeyPress::deleteKey)); }, [&](const ModMatrixState&) { return !routeById(id).has_value(); });
+  }
+  o.param(ParamId::WtX)->removeListener(&gx);
+  o.param(ParamId::CrossMaster)->removeListener(&gc);
+  const bool ok = actions >= 30 && effectBad == 0 && undoBad == 0 && liveBad == 0 && menuBad == 0 && keyBad == 0 && entryBad == 0;
+  TK_CHECK(ok);
+  tk::result("MX-EDIT-01", ok,
+             "deux liaisons (une par mode) : %d reglages (marche, source, quantite tiree et saisie, destination, mode, courbe, via et sa part, lissage, "
+             "rythme audio, verrou, retrait, ajout, clavier) : effet absent %d, Undo ne rendant pas la matrice d'avant %d, quantite qui ne suit pas la "
+             "souris %d, menus incomplets %d, clavier %d, saisie %d%s%s",
+             actions, effectBad, undoBad, liveBad, menuBad, keyBad, entryBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}

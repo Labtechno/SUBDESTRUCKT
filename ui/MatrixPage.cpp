@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <vector>
 
 #include "ui/DesignTokens.h"
@@ -29,7 +30,7 @@ juce::String dash() { return juce::String::fromUTF8("\xe2\x80\x94"); }
 
 // largeurs des colonnes pour une largeur de tableau (la destination prend le reste)
 std::array<int, 8> columnWidths(int width) {
-  std::array<int, 8> w{36, 128, 168, 0, 76, 58, 128, 22};
+  std::array<int, 8> w{36, 122, 150, 0, 76, 58, 116, 22};
   int fixed = 0;
   for (size_t k = 0; k < w.size(); ++k) fixed += w[k];
   int dest = width - fixed;
@@ -49,6 +50,16 @@ std::array<int, 8> columnWidths(int width) {
 
 }  // namespace
 
+// O-2b : identifiants des menus des cellules
+constexpr int kMenuSource = 100;    // + source
+constexpr int kMenuDest = 1000;     // + indice du paramètre
+constexpr int kMenuCurve = 300;     // + courbe
+constexpr int kMenuVia = 400;       // + source (400 : None)
+constexpr int kMenuViaPart = 480;   // + 1..4 : 25, 50, 75, 100 %
+constexpr int kMenuSmooth = 600;    // + 0..4 : 0, 5, 20, 50, 200 ms
+constexpr int kMoreAudio = 610, kMoreLock = 611, kMoreRemove = 612;
+constexpr float kSmoothMs[5] = {0.0f, 5.0f, 20.0f, 50.0f, 200.0f};
+
 struct MatrixPage::Impl {
   struct Row {
     ModRoute r;
@@ -60,16 +71,148 @@ struct MatrixPage::Impl {
    public:
     explicit Table(Impl& o) : o_(o) {
       setTitle("Modulation links");
-      setWantsKeyboardFocus(false);
+      setWantsKeyboardFocus(true);
     }
+    ~Table() override { closeGesture(); }
     void paint(juce::Graphics& g) override { o_.paintRows(g, getLocalBounds()); }
+    // O-2b : clic sur une cellule = son réglage ; quantité = glisser horizontal dans le geste de la matrice
     void mouseDown(const juce::MouseEvent& e) override {
-      const int k = e.y / kRowH;
-      if (k >= 0 && k < static_cast<int>(o_.rows.size())) o_.page.selectLink(o_.rows[static_cast<size_t>(k)].r.id);
+      grabKeyboardFocus();
+      const auto [row, col] = o_.cellAt(e.getPosition());
+      if (row < 0) return;
+      o_.focusRow = row;
+      o_.focusCol = std::max(0, col);
+      if (row == static_cast<int>(o_.rows.size())) {  // « + Add link »
+        o_.showMenu(row, 1);
+        return;
+      }
+      o_.page.selectLink(o_.rows[static_cast<size_t>(row)].r.id);
+      if (e.getNumberOfClicks() > 1) return;  // double-clic : saisie (mouseDoubleClick)
+      switch (col) {
+        case 0: o_.page.toggleOn(row); break;
+        case 1: o_.showMenu(row, 1); break;
+        case 2: beginGesture(row, e); break;
+        case 3:
+          if (e.x >= o_.cellRect(row, 3).getRight() - 18) o_.showMenu(row, 3);  // « ▾ » : liste des destinations
+          break;                                                                 // le nom : O-2d
+        case 4: o_.page.toggleMode(row); break;
+        case 5: o_.showMenu(row, 5); break;
+        case 6: o_.showMenu(row, 6); break;
+        case 7: o_.showMenu(row, 7); break;
+        default: break;
+      }
+      repaint();
+    }
+    void mouseDrag(const juce::MouseEvent& e) override {
+      if (dragRow_ < 0) return;
+      // même règle que l'anneau (O-1j) : le déplacement jusqu'à cet événement compte au rythme d'avant
+      const double fine = dragFine_ ? tok::fineFactor : 1.0;
+      const float raw = juce::jlimit(-1.0f, 1.0f, dragStartDepth_ + static_cast<float>((e.position.x - dragStart_.x) * perPx_ * fine));
+      if (e.mods.isShiftDown() != dragFine_) {
+        dragFine_ = e.mods.isShiftDown();
+        dragStart_ = e.position;
+        dragStartDepth_ = raw;
+      }
+      if (raw == dragDepth_) return;
+      dragDepth_ = raw;
+      auto r = o_.rows[static_cast<size_t>(dragRow_)].r;
+      r.depth = raw;
+      o_.ctx.proc.modUpdateLive(r);
+      o_.rows[static_cast<size_t>(dragRow_)].r.depth = raw;  // aperçu de la rangée pendant le geste
+      o_.rows[static_cast<size_t>(dragRow_)].cells[2] = signedPercent(raw);
+      repaint();
+    }
+    void mouseUp(const juce::MouseEvent&) override { closeGesture(); }
+    void mouseDoubleClick(const juce::MouseEvent& e) override {
+      const auto [row, col] = o_.cellAt(e.getPosition());
+      if (row >= 0 && row < static_cast<int>(o_.rows.size()) && col == 2) beginEntry(row);
+    }
+    bool keyPressed(const juce::KeyPress& k) override {
+      const int n = static_cast<int>(o_.rows.size());
+      auto& fr = o_.focusRow;
+      auto& fc = o_.focusCol;
+      const int code = k.getKeyCode();
+      if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey) {
+        fr = juce::jlimit(0, n, fr + (code == juce::KeyPress::upKey ? -1 : 1));
+        if (fr < n) o_.page.selectLink(o_.rows[static_cast<size_t>(fr)].r.id);
+        repaint();
+        return true;
+      }
+      if (code == juce::KeyPress::tabKey) {
+        fc = (fc + (k.getModifiers().isShiftDown() ? 7 : 1)) % 8;
+        repaint();
+        return true;
+      }
+      if (fr < 0 || fr > n) return false;
+      if (code == juce::KeyPress::returnKey) {
+        if (fr == n) o_.showMenu(fr, 1);
+        else if (fc == 0) o_.page.toggleOn(fr);
+        else if (fc == 2) beginEntry(fr);
+        else if (fc == 4) o_.page.toggleMode(fr);
+        else o_.showMenu(fr, fc == 3 || fc == 5 || fc == 6 || fc == 7 ? fc : 1);
+        return true;
+      }
+      if (fr == n) return false;
+      if (code == juce::KeyPress::spaceKey) return o_.page.toggleOn(fr), true;
+      if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) return o_.chosen(fr, 7, kMoreRemove), true;
+      if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey) {  // quantité : un pas, une transaction
+        auto r = o_.rows[static_cast<size_t>(fr)].r;
+        const float step = static_cast<float>((k.getModifiers().isShiftDown() ? tok::fineFactor : 1.0) * 0.01);
+        r.depth = juce::jlimit(-1.0f, 1.0f, r.depth + (code == juce::KeyPress::rightKey ? step : -step));
+        o_.apply(r);
+        return true;
+      }
+      return false;
+    }
+    void focusLost(FocusChangeType) override { repaint(); }
+    void closeGesture() {
+      if (dragRow_ < 0) return;
+      dragRow_ = -1;
+      o_.ctx.proc.modGestureEnd();  // une seule transaction si la quantité a changé
+      o_.changed();
+    }
+    void closeEntry() {
+      if (entry_ == nullptr) return;
+      auto e = std::move(entry_);
+      removeChildComponent(e.get());
     }
 
    private:
+    void beginGesture(int row, const juce::MouseEvent& e) {
+      const auto bar = o_.amountBar(row);
+      perPx_ = 2.0 / std::max(20.0, static_cast<double>(bar.getWidth()));  // barre entière = -100 % à +100 %
+      dragRow_ = row;
+      dragStart_ = e.position;
+      dragFine_ = e.mods.isShiftDown();
+      dragStartDepth_ = dragDepth_ = o_.rows[static_cast<size_t>(row)].r.depth;
+      o_.ctx.proc.modGestureBegin();
+    }
+    void beginEntry(int row) {
+      closeEntry();
+      entry_ = std::make_unique<juce::TextEditor>();
+      auto* ed = entry_.get();
+      addAndMakeVisible(*ed);
+      ed->setBounds(o_.cellRect(row, 2).reduced(2, 4));
+      ed->setFont(uiFont(tok::fontLabel));
+      ed->setText(juce::String(juce::roundToInt(o_.rows[static_cast<size_t>(row)].r.depth * 100.0f)), false);
+      ed->selectAll();
+      const auto id = o_.rows[static_cast<size_t>(row)].r.id;
+      ed->onReturnKey = [this, id] {
+        const auto t = entry_ != nullptr ? entry_->getText() : juce::String();
+        closeEntry();
+        if (const int r = o_.rowOf(id); r >= 0) o_.page.setAmountText(r, t);
+      };
+      ed->onEscapeKey = [this] { closeEntry(); };
+      ed->onFocusLost = [this] { closeEntry(); };
+      ed->grabKeyboardFocus();
+    }
     Impl& o_;
+    int dragRow_ = -1;
+    juce::Point<float> dragStart_;
+    bool dragFine_ = false;
+    float dragStartDepth_ = 0.0f, dragDepth_ = 0.0f;
+    double perPx_ = 0.01;
+    std::unique_ptr<juce::TextEditor> entry_;
   };
 
   Impl(MatrixPage& p, UiContext& c, std::function<juce::String(ParamId)> loc)
@@ -112,6 +255,48 @@ struct MatrixPage::Impl {
     return t.isNotEmpty() ? t : juce::String(paramSpec(id).name);
   }
 
+  // ---- géométrie des cellules (coordonnées du composant des rangées)
+  juce::Rectangle<int> cellRect(int row, int column) const {
+    const auto c = columns({0, row * kRowH, table.getWidth(), kRowH});
+    return c[static_cast<size_t>(juce::jlimit(0, 7, column))];
+  }
+  juce::Rectangle<int> amountBar(int row) const {
+    auto b = cellRect(row, 2).reduced(4, 0);
+    b.removeFromRight(50);
+    return b.withSizeKeepingCentre(std::max(10, b.getWidth() - 6), 6);
+  }
+  std::pair<int, int> cellAt(juce::Point<int> p) const {
+    const int row = p.y / kRowH;
+    if (p.y < 0 || row > static_cast<int>(rows.size())) return {-1, -1};
+    for (int c = 0; c < 8; ++c)
+      if (cellRect(row, c).contains(p)) return {row, c};
+    return {row, -1};
+  }
+  int rowOf(std::uint32_t id) const {
+    for (size_t k = 0; k < rows.size(); ++k)
+      if (rows[k].r.id == id) return static_cast<int>(k);
+    return -1;
+  }
+
+  // ---- transactions : chaque réglage passe par la matrice du processeur (une transaction Undo), puis la page relit
+  void changed() {
+    ctx.mod = ctx.proc.currentMod();
+    ++ctx.modRevision;
+    page.refresh();
+  }
+  void apply(const ModRoute& r) {
+    if (ctx.proc.modUpdate(r).ok) changed();
+  }
+  void showMenu(int row, int column) {
+    juce::Component::SafePointer<MatrixPage> safe(&page);
+    page.cellMenu(row, column).showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&table), [safe, row, column](int res) {
+      if (safe != nullptr && res != 0) safe->cellMenuChosen(row, column, res);
+    });
+  }
+  void chosen(int row, int column, int res) { page.cellMenuChosen(row, column, res); }
+  ModSource pendingSource = ModSource::None;  // « + Add link » : source choisie, destination à choisir
+  int focusRow = 0, focusCol = 1;
+
   void rebuildRows() {
     rows.clear();
     for (const auto& r : state.routes) {
@@ -128,7 +313,7 @@ struct MatrixPage::Impl {
       rows.push_back(std::move(row));
     }
     if (selected != 0 && find(selected) == nullptr) selected = 0;  // liaison retirée ailleurs
-    table.setSize(std::max(1, viewport.getMaximumVisibleWidth()), std::max(1, static_cast<int>(rows.size()) * kRowH));
+    table.setSize(std::max(1, viewport.getMaximumVisibleWidth()), (static_cast<int>(rows.size()) + 1) * kRowH);
     table.repaint();
   }
 
@@ -194,6 +379,8 @@ struct MatrixPage::Impl {
         g.setColour(col);
         g.fillEllipse(b.removeFromLeft(9).withSizeKeepingCentre(9, 9).toFloat());
         b.removeFromLeft(7);
+        g.setColour(tok::textMute);  // « ▾ » : liste des sources (O-2b)
+        g.drawText(juce::String::fromUTF8("\xe2\x96\xbe"), b.removeFromRight(14), juce::Justification::centred, false);
         g.setColour(tok::text);
         g.drawText(row.cells[1], b, juce::Justification::centredLeft, true);
       }
@@ -211,8 +398,13 @@ struct MatrixPage::Impl {
         g.setColour(tok::text);
         g.drawText(row.cells[2], val, juce::Justification::centredRight, true);
       }
-      g.setColour(tok::text);
-      g.drawText(row.cells[3], c[3].reduced(8, 0), juce::Justification::centredLeft, true);
+      {  // destination : nom (O-2d : clic = sa page), « ▾ » à droite = liste des destinations (O-2b)
+        auto b = c[3].reduced(8, 0);
+        g.setColour(tok::textMute);
+        g.drawText(juce::String::fromUTF8("\xe2\x96\xbe"), b.removeFromRight(12), juce::Justification::centred, false);
+        g.setColour(tok::text);
+        g.drawText(row.cells[3], b, juce::Justification::centredLeft, true);
+      }
       g.setColour(tok::textDim);
       g.drawText(row.cells[4], c[4].reduced(4, 0), juce::Justification::centredLeft, true);
       {  // courbe : vignette de la courbe du moteur
@@ -241,6 +433,19 @@ struct MatrixPage::Impl {
       g.setColour(tok::panelEdge.withAlpha(0.6f));
       g.fillRect(rr.getX(), rr.getBottom() - 1, rr.getWidth(), 1);
     }
+    // O-2b : « + Add link » (source, puis destination ; ajout à 25 %, comme le dépôt d'O-1)
+    const juce::Rectangle<int> add(area.getX(), static_cast<int>(rows.size()) * kRowH, area.getWidth(), kRowH);
+    g.setFont(uiFont(tok::fontLabel, true));
+    g.setColour(tok::mod);
+    g.drawText(pendingSource == ModSource::None ? juce::String("+  Add link")
+                                                : juce::String("+  ") + modSourceLabel(pendingSource) + juce::String::fromUTF8(" \xe2\x86\x92 \xe2\x80\xa6"),
+               add.withTrimmedLeft(10), juce::Justification::centredLeft, true);
+    // cellule courante du clavier (focus)
+    if (table.hasKeyboardFocus(true) && focusRow >= 0 && focusRow <= static_cast<int>(rows.size())) {
+      g.setColour(tok::focus);
+      const auto f = focusRow == static_cast<int>(rows.size()) ? add : cellRect(focusRow, focusCol);
+      g.drawRect(f.reduced(1), 1);
+    }
   }
 };
 
@@ -255,7 +460,7 @@ bool MatrixPage::sideBySide(int width) { return width >= kSideBySideW; }
 
 int MatrixPage::stackedHeight(int width) const {
   juce::ignoreUnused(width);
-  const int rowsH = std::max(1, static_cast<int>(d_->rows.size())) * kRowH;
+  const int rowsH = (static_cast<int>(d_->rows.size()) + 1) * kRowH;  // rangées et « + Add link »
   return tok::pad * 2 + tok::sectionHead + kHeadH + kColH + rowsH + 10 + kNetStackH;
 }
 
@@ -274,11 +479,11 @@ void MatrixPage::resized() {
   auto r = getLocalBounds();
   juce::Rectangle<int> left, right;
   if (sideBySide(r.getWidth())) {
-    left = r.removeFromLeft(juce::roundToInt(static_cast<float>(r.getWidth()) * 0.57f));
+    left = r.removeFromLeft(juce::roundToInt(static_cast<float>(r.getWidth()) * 0.59f));
     r.removeFromLeft(10);
     right = r;
   } else {  // en pile : le tableau entier (sans défilement interne), puis le réseau
-    const int rowsH = std::max(1, static_cast<int>(o.rows.size())) * kRowH;
+    const int rowsH = (static_cast<int>(o.rows.size()) + 1) * kRowH;
     left = r.removeFromTop(tok::pad * 2 + tok::sectionHead + kHeadH + kColH + rowsH);
     r.removeFromTop(10);
     right = r.withHeight(std::min(r.getHeight(), kNetStackH));
@@ -290,7 +495,7 @@ void MatrixPage::resized() {
   o.counter.setBounds(top.removeFromRight(160));
   o.header = tc.removeFromTop(kColH);
   o.viewport.setBounds(tc);
-  o.table.setSize(std::max(1, o.viewport.getMaximumVisibleWidth()), std::max(1, static_cast<int>(o.rows.size()) * kRowH));
+  o.table.setSize(std::max(1, o.viewport.getMaximumVisibleWidth()), (static_cast<int>(o.rows.size()) + 1) * kRowH);
   o.neural.setBounds(o.netPlate.content() + right.getPosition());
   o.rebuildScene();
   repaint();
@@ -311,8 +516,8 @@ bool MatrixPage::cellFits(int row, int column) const {
   if (row < 0 || row >= rowCount() || column < 0 || column >= kColumns) return false;
   if (column == 0 || column == 5) return true;  // interrupteur et vignette : aucun texte dessiné
   const auto c = d_->columns({0, 0, d_->table.getWidth(), kRowH});
-  int room = c[static_cast<size_t>(column)].getWidth() - (column == 3 ? 16 : 8);
-  if (column == 1) room -= 16;  // pastille de la source
+  int room = c[static_cast<size_t>(column)].getWidth() - (column == 3 ? 16 + 12 : 8);  // destination : marges et « ▾ »
+  if (column == 1) room -= 16 + 14;  // pastille de la source et « ▾ »
   if (column == 2) room = 50;   // valeur à droite de la barre
   const auto f = Impl::cellFont();
   return juce::GlyphArrangement::getStringWidthInt(f, cell(row, column)) <= room;
@@ -340,6 +545,161 @@ void MatrixPage::selectLink(std::uint32_t id) {
 }
 
 NeuralView& MatrixPage::network() { return d_->neural; }
+
+// ---- réglages (O-2b, MX-EDIT-01)
+juce::PopupMenu MatrixPage::cellMenu(int row, int column) {
+  auto& o = *d_;
+  juce::PopupMenu m;
+  const bool add = row == rowCount();
+  if (row < 0 || row > rowCount()) return m;
+  const ModRoute* r = add ? nullptr : &o.rows[static_cast<size_t>(row)].r;
+  const auto sourcesMenu = [](int base, ModSource current, bool none) {
+    juce::PopupMenu sm;
+    if (none) sm.addItem(base, "None", true, current == ModSource::None);
+    static const struct {
+      const char* family;
+      ModSource first, last;
+    } fam[] = {{"MIDI", ModSource::Velocity, ModSource::Sustain},       {"ENV", ModSource::EnvAmp, ModSource::EnvAux2},
+               {"LFO", ModSource::Lfo1, ModSource::Lfo4},               {"RANDOM / CHAOS", ModSource::RandomHold, ModSource::Chaos},
+               {"MACRO", ModSource::Macro1, ModSource::Macro4},         {"FOLLOWER", ModSource::Follower1, ModSource::Follower3},
+               {"Y2", ModSource::Y2Wt1, ModSource::Y2Gl2}};
+    for (const auto& f : fam) {
+      sm.addSectionHeader(f.family);
+      for (int s = static_cast<int>(f.first); s <= static_cast<int>(f.last); ++s)
+        sm.addItem(base + s, modSourceLabel(static_cast<ModSource>(s)), true, current == static_cast<ModSource>(s));
+    }
+    return sm;
+  };
+  switch (column) {
+    case 1:
+      if (add && o.pendingSource != ModSource::None) return cellMenu(row, 3);  // source déjà choisie : la destination
+      return sourcesMenu(kMenuSource, r != nullptr ? r->source : ModSource::None, false);
+    case 3: {  // destinations modulables, rangées par page (commande dans le SOUND DESIGN), puis les autres
+      std::map<juce::String, juce::PopupMenu> pages;
+      std::vector<juce::String> order;
+      for (int i = 0; i < kNumParams; ++i) {
+        const auto id = static_cast<ParamId>(i);
+        if (!paramModulatable(id)) continue;
+        const auto where = o.locate ? o.locate(id) : juce::String();
+        const auto page = where.isNotEmpty() ? where.upToFirstOccurrenceOf(juce::String::fromUTF8(" \xe2\x80\xba "), false, false) : juce::String("OTHER");
+        if (pages.find(page) == pages.end()) order.push_back(page);
+        pages[page].addItem(kMenuDest + i, paramSpec(id).name, true, r != nullptr && r->dest == id);
+      }
+      for (const auto& pg : order) m.addSubMenu(pg, pages[pg]);
+      return m;
+    }
+    case 5:
+      if (r == nullptr) return m;
+      for (int c = 0; c < static_cast<int>(ModCurve::Count); ++c) m.addItem(kMenuCurve + c, modCurveName(static_cast<ModCurve>(c)), true, r->curve == static_cast<ModCurve>(c));
+      return m;
+    case 6:
+      if (r == nullptr) return m;
+      m = sourcesMenu(kMenuVia, r->via, true);
+      m.addSeparator();
+      for (int k = 1; k <= 4; ++k) m.addItem(kMenuViaPart + k, juce::String(k * 25) + " %", r->via != ModSource::None, std::abs(r->viaAmount - static_cast<float>(k) * 0.25f) < 1e-4f);
+      return m;
+    case 7:
+      if (r == nullptr) return m;
+      {
+        juce::PopupMenu sm;
+        for (int k = 0; k < 5; ++k) sm.addItem(kMenuSmooth + k, juce::String(juce::roundToInt(kSmoothMs[k])) + " ms", true, std::abs(r->smoothMs - kSmoothMs[k]) < 1e-3f);
+        m.addSubMenu("Smooth", sm);
+      }
+      m.addItem(kMoreAudio, "Audio rate", true, r->rate == ModRate::Audio);
+      m.addItem(kMoreLock, "Lock (Randomize)", true, r->locked);
+      m.addSeparator();
+      m.addItem(kMoreRemove, "Remove");
+      return m;
+    default: return m;
+  }
+}
+
+void MatrixPage::cellMenuChosen(int row, int column, int res) {
+  auto& o = *d_;
+  if (res == 0 || row < 0 || row > rowCount()) return;
+  if (row == rowCount()) {  // « + Add link »
+    if (res >= kMenuSource && res < kMenuSource + kNumModSources && o.pendingSource == ModSource::None) {
+      o.pendingSource = static_cast<ModSource>(res - kMenuSource);
+      o.table.repaint();
+      if (isShowing()) o.showMenu(row, 3);  // à la souris : la liste des destinations suit
+      return;
+    }
+    if (res >= kMenuDest && res < kMenuDest + kNumParams && o.pendingSource != ModSource::None) {
+      ModRoute r;
+      r.source = o.pendingSource;
+      r.dest = static_cast<ParamId>(res - kMenuDest);
+      r.depth = 0.25f;  // décision du propriétaire pour O-1 : 25 % au dépôt
+      o.pendingSource = ModSource::None;
+      const auto tx = ctx_.proc.modAdd(r);
+      if (tx.ok) {
+        o.changed();
+        selectLink(tx.id);
+      } else {
+        o.table.repaint();
+      }
+    }
+    return;
+  }
+  auto r = o.rows[static_cast<size_t>(row)].r;
+  if (column == 7 && res == kMoreRemove) {
+    if (ctx_.proc.modRemove(r.id).ok) o.changed();
+    return;
+  }
+  if (res >= kMenuSource && res < kMenuSource + kNumModSources) {  // le mode de la liaison est gardé
+    const bool bip = modSpan(r) == ModSpan::Bipolar;
+    r.source = static_cast<ModSource>(res - kMenuSource);
+    r = modWithSpan(r, bip);
+  } else if (res >= kMenuDest && res < kMenuDest + kNumParams) {
+    r.dest = static_cast<ParamId>(res - kMenuDest);
+  } else if (res >= kMenuCurve && res < kMenuCurve + static_cast<int>(ModCurve::Count)) {
+    r.curve = static_cast<ModCurve>(res - kMenuCurve);
+  } else if (res >= kMenuVia && res < kMenuVia + kNumModSources) {
+    r.via = static_cast<ModSource>(res - kMenuVia);
+  } else if (res > kMenuViaPart && res <= kMenuViaPart + 4) {
+    r.viaAmount = static_cast<float>(res - kMenuViaPart) * 0.25f;
+  } else if (res >= kMenuSmooth && res < kMenuSmooth + 5) {
+    r.smoothMs = kSmoothMs[res - kMenuSmooth];
+  } else if (res == kMoreAudio) {
+    r.rate = r.rate == ModRate::Audio ? ModRate::Control : ModRate::Audio;
+  } else if (res == kMoreLock) {
+    r.locked = !r.locked;
+  } else {
+    return;
+  }
+  if (!(r == o.rows[static_cast<size_t>(row)].r)) o.apply(r);  // un choix déjà en place : aucune transaction
+}
+
+void MatrixPage::toggleOn(int row) {
+  if (row < 0 || row >= rowCount()) return;
+  auto r = d_->rows[static_cast<size_t>(row)].r;
+  r.enabled = !r.enabled;
+  d_->apply(r);
+}
+
+void MatrixPage::toggleMode(int row) {
+  if (row < 0 || row >= rowCount()) return;
+  const auto& r = d_->rows[static_cast<size_t>(row)].r;
+  d_->apply(modWithSpan(r, modSpan(r) != ModSpan::Bipolar));
+}
+
+void MatrixPage::setAmountText(int row, const juce::String& text) {
+  if (row < 0 || row >= rowCount()) return;
+  const auto t = text.retainCharacters("0123456789.,-+").replaceCharacter(',', '.') + (text.containsChar(juce::juce_wchar(0x2212)) ? "" : "");
+  if (t.isEmpty()) return;
+  double v = t.getDoubleValue();
+  if (text.containsChar(juce::juce_wchar(0x2212))) v = -std::abs(v);  // vrai signe moins accepté
+  auto r = d_->rows[static_cast<size_t>(row)].r;
+  r.depth = juce::jlimit(-1.0f, 1.0f, static_cast<float>(v / 100.0));
+  if (r.depth != d_->rows[static_cast<size_t>(row)].r.depth) d_->apply(r);
+}
+
+juce::Component& MatrixPage::tableComponent() { return d_->table; }
+
+juce::Rectangle<int> MatrixPage::cellBounds(int row, int column) const { return d_->cellRect(row, column); }
+
+int MatrixPage::focusRow() const { return d_->focusRow; }
+
+int MatrixPage::focusColumn() const { return d_->focusCol; }
 
 // ---- hôte de la vue NEURAL (mêmes règles que l'outil MODULATION d'ENGINEERING)
 void MatrixPage::hostFocusNode(int key) {

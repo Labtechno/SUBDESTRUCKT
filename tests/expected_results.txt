@@ -478,3 +478,4 @@ wrapper MO-ALT-01
 wrapper MO-POL-01
 wrapper GEST-FINE-01
 wrapper MX-TAB-01
+wrapper MX-EDIT-01

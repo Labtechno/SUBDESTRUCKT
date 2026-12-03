@@ -1127,6 +1127,7 @@ void testR2OAlt();       // O-1i (gestes de Serum) : MO-ALT-01
 void testR2OPolarity();  // O-1i (gestes de Serum) : MO-POL-01
 void testGestFine();     // O-1j : Maj pris en cours de geste (GEST-FINE-01)
 void testR2OMatrixTable();  // O-2a : page MATRIX, tableau (MX-TAB-01)
+void testR2OMatrixEdit();   // O-2b : page MATRIX, réglages (MX-EDIT-01)
 void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
 
@@ -1297,6 +1298,7 @@ int main(int argc, char** argv) {
   testR2OPolarity();
   testGestFine();
   testR2OMatrixTable();
+  testR2OMatrixEdit();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);
