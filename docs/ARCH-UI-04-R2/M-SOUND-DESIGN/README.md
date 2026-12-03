@@ -277,6 +277,35 @@ enregistré. Chaque banc garde sa mesure d'origine tant que l'ancienne vue est e
 - Hors du lot, sur décision du même moment : R2-02R est retiré de `tests/known_failures.txt`. Il passe depuis MM-1.
 - Phase des LFO : sous-lot suivant, avec le verrou levé pour cette publication seulement.
 
+## Étape M-7 : phase des LFO publiée par le moteur (sous-lot, 2026-12-03 après-midi)
+
+Verrou de `source/` levé pour cette publication seulement (décision du propriétaire, 13 h 19 : « Oui, pour ça seul
+(Recommandé) »). Le son ne doit pas changer : le moteur écrit une valeur de plus en télémétrie, rien d'autre.
+
+### Mesure de RM-LFO-01, enregistrée le 2026-12-03 à 13 h 46, avant tout code et toute mesure
+
+Texte du critère inchangé (enregistré le 2026-12-03 à 9 h 30) : « l'aperçu suit la phase publiée par le moteur et
+l'éditeur Custom reste visible pour chaque LFO ». Résultat **PASS** si toutes les clauses passent.
+
+- **(a) Formes** : formes 0 à 4 de l'aperçu = formules du moteur (`Lfo` du cœur), écart ≤ 1e-9 (déjà mesuré en M-2).
+- **(b) Éditeur Custom** : visible si et seulement si la forme est Custom, pour chaque LFO (16 cas sur 16, M-2).
+- **(c) Conversion** : un sinus tiré devient Custom à 8 points, le point tiré sous la souris à 1 px près (M-2).
+- **(d) Publication** : en fin de bloc, le moteur publie pour chaque LFO la phase de lecture du dernier échantillon
+  calculé (phase + PHASE effective, ramenée dans [0, 1)). Banc : processeur réel, 48 kHz, blocs de 256 :
+  - (d1) **cohérence** : la forme évaluée à la phase publiée redonne la valeur publiée du LFO (T-09) à 1e-6 près, à
+    chaque bloc mesuré (formes 0 à 4 et Custom, 4 LFO, en libre puis en synchronisé) ;
+  - (d2) **libre** : d'un bloc au suivant, la phase publiée avance de n × f / Fs moteur (modulo 1) à 1e-9 près
+    (4 vitesses, 4 valeurs de PHASE) ;
+  - (d3) **synchronisé, transport en lecture** : phase publiée = (position du transport au dernier échantillon moteur
+    du bloc / durée de la division + PHASE), modulo 1, à 1e-9 près (2 tempos, 4 divisions).
+- **(e) Repère dans la vue en service** (SOUND DESIGN › MODULATION) : après chaque bloc et un rafraîchissement de
+  l'éditeur, le repère de chaque LFO est à la phase publiée à 1 px près (mêmes conditions que (d)) ; aucun repère tant
+  qu'aucun bloc n'est publié ; après 1 s sans bloc, le repère reste à la dernière phase publiée (c'est l'état réel du
+  moteur : règle des états de B2-06, comme les valeurs des sources T-09).
+- **(f) Son inchangé** (mesure du sous-lot, hors CI) : rendus identiques bit à bit avant et après la publication, sur
+  12 configurations où les quatre LFO modulent le son (8 formes, libre et synchronisé, RETRIG, PHASE) ; suite du cœur :
+  mêmes résultats, critère par critère.
+
 ### Essai en main dans Reason (après la mise en service)
 
 À faire par le propriétaire sur la compilation qui suit le basculement, fenêtre de SUBDESTRUCKT d'abord grande, puis
