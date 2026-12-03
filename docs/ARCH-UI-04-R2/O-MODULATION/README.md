@@ -657,3 +657,21 @@ sur deux lignes envisagées pour ne couper aucun texte), coût (MX-COST-01, GC-0
 réseau (« control », « #3 »), liste des nouveaux textes (« MATRIX », « NETWORK », en-têtes de colonnes, « + Add link »,
 « not shown on a page », ligne de source du réseau, menus « Smooth », « Audio rate », « Lock (Randomize) »), puis
 questions de mise en service au propriétaire, après son essai d'O-1.
+
+### Recette macOS d'O-2a à O-2d (CI du commit `1d14198`, lue le 2026-12-03 à 19 h 44)
+
+- Job principal **PASS** : cœur 189 critères et wrapper 289, échecs tous connus, barrière PASS ; RealtimeSanitizer 0
+  violation ; pluginval PASS, rigueur 10. Component Lab : succès. Les runs d'`ae432c41` (O-2b, O-2c) n'avaient pas
+  tourné (aucune machine macOS attribuée) : celui-ci les couvre.
+- Preuves R2-B2 (run 133) : barrière **PASS** ; **MX-TAB-01, MX-EDIT-01, MX-SYNC-01 et MX-NAV-01 PASS sur Mac**
+  (interrupteur allumé par les bancs) ; MO-ALT-01, MO-POL-01 et GEST-FINE-01 toujours PASS.
+- GC-01 (run 133, **deux** alternances), lu : **GS-01 en échec sur trois séries**, page ENGINES du SOUND DESIGN à 75 %
+  (SD-0, rapport 1,99, garanti 1,59), DIAGNOSTICS à 100 % (ENG-8, 1,88, garanti 1,60) et ENG-2 à 75 % (1,83, garanti
+  1,60) ; GS-06 non concluant (0 dépassement reproductible) ; GS-05 1,32 (non concluant). Le produit mesuré a la page
+  MATRIX éteinte et **non créée** : rien de ce lot n'entre dans ces rendus (GP-01 rend l'éditeur sans aucune liaison ;
+  les liaisons du banc ne sont ajoutées qu'après). Sur les runs 124 à 133, SD-0 à 75 % va de 1,35 à 1,99, ENG-8 à 100 %
+  de 1,17 à 1,88, ENG-2 à 75 % de 1,10 à 2,28 : séries connues pour bouger d'un run à l'autre, et deux alternances ont
+  déjà donné des dépassements que la campagne suivante n'a pas confirmés (ENG-8 à 150 % : 1,70 au run 126, 1,26 au
+  run 127). **Constat consigné sans conclusion** : campagne à cinq alternances lancée sur le même code (commit de ce
+  constat, marqué pour la campagne) ; si SD-0 reste au-dessus du seuil, la mesure ciblée de la page ENGINES déjà prévue
+  sera proposée au propriétaire.
