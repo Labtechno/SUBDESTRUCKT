@@ -839,3 +839,18 @@ cas (43 rangées sur 64 ; colonne fixe de 116 px pour « Random Smooth · 100 % 
 Suite du wrapper : 298 critères, AUT-02 seul échec connu ; clang 0 erreur ; INV-01 PASS ; laboratoire construit.
 Captures : [une ligne, 1440 × 900 à 100 %](o2/r2o-o2e-matrix-1440x900-100.png) ;
 [deux lignes, 960 × 640 à 150 %](o2/r2o-o2e-matrix-960x640-150.png). Interrupteur toujours éteint dans le plugin.
+
+### Précisions de MX-COST-01, écrites le 2026-12-03 à 23 h 35, avant tout banc (le critère, enregistré à 17 h 46, ne change pas)
+
+Même règle que MO-COST-01 (O-1) et RG-COST-P :
+- (a) aucun repeint au repos : page MATRIX affichée à 1440 × 900, 64 liaisons, blocs audio traités sans note,
+  60 rafraîchissements de l'éditeur après 40 de mise en route : 0 zone invalidée dans la page (relevé du pair de test) ;
+- (b) coût de dessin publié : médiane de 30 dessins de la page entière à 1440 × 900, échelles 1 et 2, 1 et 64 liaisons ;
+- (c) réseau sous sa cible : médiane de 30 dessins de la vue du réseau (64 liaisons, échelle 2) ≤ 2 ms — **verdict sous
+  macOS** (CI), information sous Linux ;
+- (d) ENG-2, GS-05 et GS-06 pas pires qu'avant le lot : mesurés par GC-01 sur Mac **à la mise en service**
+  (interrupteur éteint et page non créée d'ici là : rien de ce lot n'entre dans les rendus de GC-01).
+
+Mesure (Linux, 23 h 36) : **MX-COST-01 (a) PASS** — 0 zone invalidée au repos ; (b) publié, page entière : 1 liaison
+3,52 ms (×1) et 8,43 ms (×2), 64 liaisons 7,12 ms (×1) et 14,44 ms (×2) ; (c) réseau 64 liaisons à l'échelle 2 :
+5,55 ms sous Linux (rendu logiciel, information) — **verdict à lire sur macOS** ; (d) à la mise en service.

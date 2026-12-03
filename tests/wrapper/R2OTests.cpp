@@ -3752,3 +3752,98 @@ void testR2OMatrixLayout() {
              "reseau sous 240 x 180 %d%s%s",
              cases, cutCells, cutHead, cutOther, overlaps, outOfPlate, hScroll, unreachable, netSmall, first.empty() ? "" : " ; premier : ", first.c_str());
 }
+
+// ================================================================ MX-COST-01 (O-2e) : coût de la page MATRIX
+// Critère enregistré le 2026-12-03 à 17 h 46 ; précisions écrites à 23 h 35, avant le banc (O-MODULATION/README.md).
+void testR2OMatrixCost() {
+  std::fprintf(stderr, "[R2-O : page MATRIX, cout (MX-COST-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MX-COST-01", false, "editeur indisponible");
+    return;
+  }
+  auto* peer = dynamic_cast<sbd::testsupport::TestPeer*>(o.host.getPeer());
+  o.m->context().matrixPage = true;
+  o.m->showSpace(1);
+  o.m->showSubTab(1, 4);
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  auto* page = matrixPageOf(*o.m);
+  if (page == nullptr || peer == nullptr) {
+    tk::result("MX-COST-01", false, "page MATRIX ou pair de test absents");
+    return;
+  }
+  const auto dests = matrixDests();
+  const auto fill = [&](int n) {
+    for (const auto& r : o.p->currentMod().routes) o.p->modRemove(r.id);
+    for (int k = 0; k < n && k < static_cast<int>(dests.size()); ++k) {
+      ModRoute r;
+      r.source = static_cast<ModSource>(1 + k % (kNumModSources - 1));
+      r.dest = dests[static_cast<size_t>(k)];
+      r.depth = 0.2f;
+      o.p->modAdd(r);
+    }
+    o.m->refreshLayout();
+    for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  };
+  juce::AudioBuffer<float> buf(2, 256);
+  const auto blocks = [&](int n) {
+    for (int b = 0; b < n; ++b) {
+      buf.clear();
+      juce::MidiBuffer midi;
+      o.p->processBlock(buf, midi);
+      o.m->refreshNow();
+    }
+  };
+  const auto median = [](juce::Component& c, float scale) {
+    juce::Image img(juce::Image::ARGB, std::max(1, juce::roundToInt(static_cast<float>(c.getWidth()) * scale)), std::max(1, juce::roundToInt(static_cast<float>(c.getHeight()) * scale)), true);
+    std::vector<double> t;
+    for (int i = 0; i < 32; ++i) {
+      const auto t0 = std::chrono::steady_clock::now();
+      {
+        juce::Graphics g(img);
+        g.addTransform(juce::AffineTransform::scale(scale));
+        c.paintEntireComponent(g, true);
+      }
+      if (i >= 2) t.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+    }
+    std::sort(t.begin(), t.end());
+    return t[t.size() / 2];
+  };
+  // (a) repos : 64 liaisons, blocs sans note
+  fill(64);
+  blocks(40);
+  const auto area = o.host.getLocalArea(page, page->getLocalBounds());
+  peer->recordCalls = true;
+  peer->calls.clear();
+  blocks(60);
+  int rest = 0;
+  for (const auto& c : peer->calls)
+    if (c.intersects(area)) ++rest;
+  peer->recordCalls = false;
+  // (b) coût publié ; (c) réseau, échelle 2
+  std::string cost;
+  double net2 = 0.0;
+  for (int n : {1, 64}) {
+    fill(n);
+    for (float sc : {1.0f, 2.0f}) {
+      char line[96];
+      std::snprintf(line, sizeof line, "%s%d liaison(s) x%.0f %.2f ms", cost.empty() ? "" : ", ", n, static_cast<double>(sc), median(*page, sc));
+      cost += line;
+    }
+    if (n == 64) net2 = median(page->network(), 2.0f);
+  }
+#if JUCE_MAC
+  const bool verdict = net2 <= 2.0;
+  const char* platform = "macOS : verdict";
+#else
+  const bool verdict = true;
+  const char* platform = "Linux : information, verdict sous macOS";
+#endif
+  const bool ok = rest == 0 && verdict;
+  TK_CHECK(ok);
+  tk::result("MX-COST-01", ok,
+             "(a) repos (1440 x 900, 64 liaisons, 60 rafraichissements, blocs sans note) : zones invalidees dans la page %d ; (b) cout de dessin publie, page "
+             "entiere, mediane de 30 : %s ; (c) reseau, 64 liaisons, echelle 2 : %.2f ms (cible 2 ms ; %s) ; (d) ENG-2, GS-05, GS-06 : GC-01 a la mise en service",
+             rest, cost.c_str(), net2, platform);
+}
