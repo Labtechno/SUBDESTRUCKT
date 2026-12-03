@@ -1134,6 +1134,7 @@ void testR2OAltNearest();   // O-1k : Alt + glisser, anneau le plus proche (MO-A
 void testR2ONoDuplicate();  // O-1k : source deja reliee reprise (MO-DUP-01)
 void testR2OFocusKeyboardOnly();  // O-1k : cadre de selection au clavier seulement (UI-FOCUS-01)
 void testR2ORingColour();   // O-1k : anneaux magenta (MO-COL-01)
+void testMM2Ui();           // MM-2 : attaque a 0 ms, boutons et hote (MM2-04)
 void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
 
@@ -1311,6 +1312,7 @@ int main(int argc, char** argv) {
   testR2ONoDuplicate();
   testR2OFocusKeyboardOnly();
   testR2ORingColour();
+  testMM2Ui();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

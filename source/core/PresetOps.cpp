@@ -24,14 +24,25 @@ double profileScale(RandomProfile p) noexcept {
   }
 }
 bool logDomain(const ParamSpec& s) noexcept { return (s.domain == Domain::Oct || s.domain == Domain::Time) && s.minValue > 0.0f; }
+// MM-2 : durée dont la plage commence à 0 (attaques) : 0 à 1 ms sur le premier 1/32 de la course, puis logarithmique
+constexpr double kZeroTimeFloor = 0.001, kZeroTimeKnee = 1.0 / 32.0;
+bool zeroFloorTime(const ParamSpec& s) noexcept { return s.domain == Domain::Time && s.minValue <= 0.0f && s.maxValue > kZeroTimeFloor; }
 // position normalisée [0,1] dans le domaine du paramètre (logarithmique pour fréquences/durées)
 double toNorm(const ParamSpec& s, double v) noexcept {
   if (logDomain(s)) return std::log(v / s.minValue) / std::log(s.maxValue / s.minValue);
+  if (zeroFloorTime(s)) {
+    if (v <= kZeroTimeFloor) return std::max(0.0, v) / kZeroTimeFloor * kZeroTimeKnee;
+    return kZeroTimeKnee + (1.0 - kZeroTimeKnee) * std::log(v / kZeroTimeFloor) / std::log(s.maxValue / kZeroTimeFloor);
+  }
   return (v - s.minValue) / (s.maxValue - s.minValue);
 }
 double fromNorm(const ParamSpec& s, double n) noexcept {
   n = std::min(1.0, std::max(0.0, n));
   if (logDomain(s)) return s.minValue * std::pow(s.maxValue / s.minValue, n);
+  if (zeroFloorTime(s)) {
+    if (n <= kZeroTimeKnee) return n / kZeroTimeKnee * kZeroTimeFloor;
+    return kZeroTimeFloor * std::pow(s.maxValue / kZeroTimeFloor, (n - kZeroTimeKnee) / (1.0 - kZeroTimeKnee));
+  }
   return s.minValue + n * (s.maxValue - s.minValue);
 }
 bool eligible(ParamId id, const RandomOptions& opt) {

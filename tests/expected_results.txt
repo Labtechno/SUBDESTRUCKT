@@ -452,6 +452,10 @@ wrapper RK-PRISM-01
 core RK-ENG-01
 core RK-ENG-02
 core RK-ENG-03
+core MM2-01
+core MM2-02
+core MM2-03
+core MM2-04c
 wrapper RK-FM-01
 wrapper RK-CORE-01
 wrapper RK-LAY-01
@@ -485,3 +489,4 @@ wrapper MO-ALT-02
 wrapper MO-DUP-01
 wrapper UI-FOCUS-01
 wrapper MO-COL-01
+wrapper MM2-04

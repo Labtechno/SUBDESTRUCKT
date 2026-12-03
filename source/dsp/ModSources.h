@@ -1,6 +1,7 @@
 // SUBDESTRUCKT — L3 — sources de modulation : enveloppes DAHDSR, LFO, aléatoires, chaos, suiveurs.
 // Toutes déterministes, sans allocation, au rythme moteur.
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -16,6 +17,9 @@ namespace sbd {
 //    seuil de fin à -100 dB) ; le temps réglé correspond à environ -60 dB du parcours.
 //  - Loop : tant que le gate est tenu, le cycle Attack-Hold-Decay redémarre à l'arrivée au sustain.
 // Note-on relance depuis le niveau courant (pas de saut à zéro) ; note-off passe en relâchement depuis le niveau courant.
+// MM-2 (décision du propriétaire du 2026-12-03) : une attaque de moins d'1 ms est un fondu en cosinus surélevé de durée
+// max(attaque ; 0,8 ms), depuis le niveau courant jusqu'à 1 (Linear et Exponential) : attaque perçue instantanée, sans
+// clic. Une attaque d'1 ms ou plus est inchangée au bit près.
 class Envelope {
  public:
   enum class Stage { Idle = 0, Delay, Attack, Hold, Decay, Sustain, Release };
@@ -25,6 +29,14 @@ class Envelope {
     delaySamples_ = static_cast<long long>(std::llround(std::fmax(delayS, 0.0) * fs_));
     holdSamples_ = static_cast<long long>(std::llround(std::fmax(holdS, 0.0) * fs_));
     attackStep_ = 1.0 / (std::fmax(attackS, 1e-6) * fs_);
+    // MM-2 : attaque courte (< 1 ms) = fondu ; le suivi d'un sustain qui monte garde la pente d'une attaque d'1 ms
+    shortAttack_ = attackS < kShortAttackS;
+    if (shortAttack_) {
+      fadeSamples_ = std::max<long long>(1, std::llround(std::fmax(attackS, kAntiClickS) * fs_));
+      sustainUpStep_ = 1.0 / (kShortAttackS * fs_);
+    } else {
+      sustainUpStep_ = attackStep_;
+    }
     decayStep_ = 1.0 / (std::fmax(decayS, 1e-6) * fs_);
     sustain_ = std::fmin(std::fmax(sustain, 0.0), 1.0);
     releaseStep_ = 1.0 / (std::fmax(releaseS, 1e-6) * fs_);
@@ -37,6 +49,7 @@ class Envelope {
     }
   }
   void noteOn() noexcept {
+    fading_ = false;  // MM-2 : une relance repart du niveau courant
     if (delaySamples_ > 0) {
       stage_ = Stage::Delay;
       counter_ = delaySamples_;
@@ -45,11 +58,13 @@ class Envelope {
     }
   }
   void noteOff() noexcept {
+    fading_ = false;
     if (stage_ != Stage::Idle) stage_ = Stage::Release;
   }
   void reset() noexcept {
     stage_ = Stage::Idle;
     level_ = 0.0;
+    fading_ = false;
   }
   double next() noexcept {
     switch (stage_) {
@@ -58,13 +73,27 @@ class Envelope {
         if (--counter_ <= 0) stage_ = Stage::Attack;
         break;
       case Stage::Attack:
-        if (exp_) {
+        if (shortAttack_) {  // MM-2 : fondu en cosinus surélevé
+          if (!fading_) {
+            fading_ = true;
+            fadeK_ = 0;
+            fadeFrom_ = level_;
+          }
+          ++fadeK_;
+          if (fadeK_ >= fadeSamples_) {
+            level_ = 1.0;
+          } else {
+            const double x = static_cast<double>(fadeK_) / static_cast<double>(fadeSamples_);
+            level_ = fadeFrom_ + (1.0 - fadeFrom_) * (0.5 - 0.5 * std::cos(kPi * x));
+          }
+        } else if (exp_) {
           level_ += (1.2 - level_) * attackCoef_;
         } else {
           level_ += attackStep_;
         }
         if (level_ >= 1.0) {
           level_ = 1.0;
+          fading_ = false;
           if (holdSamples_ > 0) {
             stage_ = Stage::Hold;
             counter_ = holdSamples_;
@@ -105,7 +134,7 @@ class Envelope {
         if (level_ > sustain_) {
           level_ = std::fmax(sustain_, level_ - decayStep_);
         } else if (level_ < sustain_) {
-          level_ = std::fmin(sustain_, level_ + attackStep_);
+          level_ = std::fmin(sustain_, level_ + sustainUpStep_);  // MM-2 : identique à attackStep_ dès 1 ms
         }
         break;
       case Stage::Release:
@@ -136,6 +165,11 @@ class Envelope {
   double attackCoef_ = 1.0, decayCoef_ = 1.0, releaseCoef_ = 1.0;
   long long delaySamples_ = 0, holdSamples_ = 0, counter_ = 0;
   bool exp_ = false, loop_ = false;
+  // MM-2 : attaque courte en fondu
+  static constexpr double kShortAttackS = 0.001, kAntiClickS = 0.0008, kPi = 3.14159265358979323846;
+  bool shortAttack_ = false, fading_ = false;
+  long long fadeSamples_ = 1, fadeK_ = 0;
+  double fadeFrom_ = 0.0, sustainUpStep_ = 1.0;
   double level_ = 0.0;
   Stage stage_ = Stage::Idle;
 };

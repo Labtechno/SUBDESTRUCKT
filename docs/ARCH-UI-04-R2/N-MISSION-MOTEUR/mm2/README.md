@@ -45,3 +45,44 @@ Ouvert le 2026-12-03 à 22 h 12. Demande de la recette du 2026-12-01 (catégorie
   sur un son percussif : attaque franche, sans clic.
 
 Barrière, INV-01, contrôle clang, RTSan et pluginval comme d'habitude ; GC-01 lu.
+
+## Journal
+
+- **22 h 13 à 22 h 20** : code écrit (plage des cinq attaques, fondu, modulation, normalisation de Randomize, courbure
+  hôte).
+- **22 h 27** : premier passage des tests du cœur sous Linux. Écarts : REG-ID, ST-02, ZC-03 ; D2R-03 absent.
+  Diagnostic d'abord **erroné** de Claude : ST-02 (39/40) attribué à MM-2. Le passage du code d'avant MM-2 sur la même
+  machine (`63cdb7f`, changements mis de côté) donne **aussi** ST-02 39/40, ZC-03 en échec (empreintes absentes pour la
+  plate-forme « other ») et D2R-03 absent : ces trois-là sont propres à cette machine Linux, pas à MM-2 ; la CI macOS
+  reste juge. Seul **REG-ID** change avec MM-2.
+- Pendant ce diagnostic, un vrai défaut de conception a été vu et corrigé **avant toute mesure de MM2-02** : l'ancienne
+  borne de 1 ms empêchait une modulation de faire descendre une attaque sous 1 ms ; avec la plage à 0, un ancien projet
+  dont une modulation pousse l'attaque sous 1 ms aurait changé de son. Règle de modulation précisée (§4 ci-dessus
+  remplacé) : **plancher min(Base ; 1 ms)** — identique au bit près à l'ancienne borne pour toute Base ≥ 1 ms ; depuis
+  une Base plus courte, une modulation positive agit, une négative ne descend pas sous la Base.
+- **Test modifié, déclaré avant modification (22 h 38)** : REG-ID compare les 22 paramètres v1 à l'oracle 0.1.0-b5,
+  minimum compris. `amp.attack` (v1) passe de 0,001 à 0 par décision du propriétaire (22 h 00) : REG-ID accepte cet
+  **unique** écart (minimum d'`amp.attack` = 0), tous les autres champs et paramètres restant comparés à l'identique.
+  Le message du test le dit.
+- **Défaut du banc déclaré (22 h 40)** : MM2-03 a d'abord échoué sur la relance (36 cas) parce que le banc continuait de
+  regarder après l'arrivée à 1 et prenait la décroissance normale qui suit pour une « descente ». Banc corrigé (montée
+  seulement, jusqu'à 1) ; aucun changement du code de l'enveloppe.
+- **MM2-04 (22 h 45)** : premier passage FAIL sur un seul point, l'aller-retour valeur → position → valeur à quelques
+  microsecondes (pire 1,5e-6, seuil 1e-6), dû aux calculs en simple précision de JUCE sur la courbure. Seuil inchangé :
+  la même courbe (√(1 ms × max)) est calculée en double précision dans `plugin/` (fonctions de correspondance de
+  `NormalisableRange`) ; pire écart 3,7e-7.
+
+## Mesures (Linux, 2026-12-03, 22 h 56)
+
+| Critère | Verdict | Valeurs |
+|---|---|---|
+| MM2-01 | **PASS** | 108 cas ; pire crête −63,4 dBFS (96 kHz, Linear) ; information : rampe linéaire d'1 ms (ancien minimum) −45,7 dBFS |
+| MM2-02 (a, b) | **PASS** | 10 000 configurations, 40 960 000 échantillons, 0 écart ; 100 000 tirages de modulation, 0 écart |
+| MM2-02 (c) | **PASS sous Linux** | barrière : mêmes écarts que le code d'avant MM-2 sur cette machine (ST-02 39/40, ZC-03, D2R-03 absent) ; aucune valeur attendue changée hors REG-ID déclaré ; wrapper 294 critères, seul AUT-02 connu. CI macOS à lire |
+| MM2-03 | **PASS** | 36 cas, 0 écart (durée, monotonie, dépassement, relance) |
+| MM2-04 | **PASS** | interface (wrapper) : plage hôte à 0, 1 005 allers-retours (pire 3,7e-7), bouton en bas = 0, « 0 ms », saisie de 0, anneau = moteur depuis une Base 0 (0,007409 s des deux côtés) ; moteur (MM2-04c) : plages et modulation depuis 0 |
+| MM2-05 | **à faire** | écoute dans Reason après compilation et installation de cette version |
+
+Contrôle clang des fichiers changés : 0 erreur, 0 avertissement nouveau. INV-01 PASS. Laboratoire et toutes les cibles
+construits. `source/` modifié (MM-2, verrou levé à 22 h 08) ; `plugin/` modifié pour la seule correspondance hôte des
+attaques (déclaré au §2).

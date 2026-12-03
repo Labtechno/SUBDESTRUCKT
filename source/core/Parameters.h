@@ -7,6 +7,7 @@
 // (état éditable / hôte) ; les valeurs Effective sont calculées par le moteur sans réécrire la Base (C24).
 #pragma once
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -66,6 +67,17 @@ struct ParamSpec {
 };
 
 const ParamSpec& paramSpec(ParamId id) noexcept;
+// MM-2 (2026-12-03) : modulation d'une durée dont la plage commence à 0 (les cinq attaques d'enveloppe). Base ≥ 1 ms :
+// Base × 2^acc ; sous 1 ms : Base + 1 ms × (2^acc − 1), continu à 1 ms, pour qu'une modulation agisse aussi depuis 0.
+// Plancher min(Base ; 1 ms) : une modulation ne descend jamais sous 1 ms depuis une Base d'1 ms ou plus, exactement
+// comme l'ancienne borne (anciens projets identiques au bit près, ST-02), ni sous la Base quand elle est plus courte.
+// Les autres durées gardent Base × 2^acc.
+inline double modulateZeroFloorTime(double base, double acc) noexcept {
+  constexpr double kFloor = 0.001;
+  const double g = std::exp2(acc);
+  const double v = base >= kFloor ? base * g : base + kFloor * (g - 1.0);
+  return v < (base < kFloor ? base : kFloor) ? (base < kFloor ? base : kFloor) : v;
+}
 inline const ParamSpec& paramSpec(int index) noexcept { return paramSpec(static_cast<ParamId>(index)); }
 // Recherche par StableID ; retourne false si inconnu.
 bool findParam(std::string_view stableId, ParamId& out) noexcept;

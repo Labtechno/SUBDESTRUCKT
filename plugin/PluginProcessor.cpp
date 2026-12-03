@@ -40,8 +40,25 @@ std::unique_ptr<juce::RangedAudioParameter> makeParameter(int i) {
   juce::NormalisableRange<float> range(s.minValue, s.maxValue);
   // Paramètres v1 : correspondance normalisée linéaire de 0.1.0-b5 conservée (automation existante). Nouveaux
   // paramètres en fréquence/durée : correspondance logarithmique centrée sur la moyenne géométrique.
+  // MM-2 (2026-12-03) : les attaques v2 dont la plage commence désormais à 0 gardent leur courbure, centrée comme
+  // avant sur √(1 ms × max).
   if (s.version > 1 && (s.domain == Domain::Oct || s.domain == Domain::Time) && s.minValue > 0.0f)
     range.setSkewForCentre(std::sqrt(s.minValue * s.maxValue));
+  else if (s.version > 1 && s.domain == Domain::Time && s.minValue <= 0.0f && s.maxValue > 0.001f) {
+    // même courbe que setSkewForCentre(√(1 ms × max)), calculée en double : une durée de quelques microsecondes fait
+    // l'aller-retour valeur -> position -> valeur à 1e-6 près (MM2-04)
+    const double skew = std::log(0.5) / std::log(std::sqrt(0.001 * static_cast<double>(s.maxValue)) / static_cast<double>(s.maxValue));
+    range = juce::NormalisableRange<float>(
+        s.minValue, s.maxValue,
+        [skew](float start, float end, float n) {
+          const double p = juce::jlimit(0.0, 1.0, static_cast<double>(n));
+          return static_cast<float>(start + (static_cast<double>(end) - start) * (p > 0.0 ? std::exp(std::log(p) / skew) : 0.0));
+        },
+        [skew](float start, float end, float v) {
+          const double r = juce::jlimit(0.0, 1.0, (static_cast<double>(v) - start) / (static_cast<double>(end) - start));
+          return static_cast<float>(r > 0.0 ? std::pow(r, skew) : 0.0);
+        });
+  }
   return std::make_unique<juce::AudioParameterFloat>(
       pid, s.name, range, s.defaultValue,
       juce::AudioParameterFloatAttributes().withLabel(s.unit).withAutomatable(s.automatable).withStringFromValueFunction(

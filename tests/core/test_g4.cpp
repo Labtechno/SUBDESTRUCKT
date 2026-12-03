@@ -58,7 +58,10 @@ void testRegistry() {
   for (int i = 0; i < kNumV1Params && v1; ++i) {
     const auto& a = paramSpec(i);
     const auto& b = sbd_b5::paramSpec(i);
-    v1 = std::strcmp(a.stableId, b.stableId) == 0 && a.minValue == b.minValue && a.maxValue == b.maxValue &&
+    // MM-2 (décision du propriétaire du 2026-12-03) : seul écart admis, le minimum d'amp.attack passe de 0,001 à 0
+    const bool mm2 = std::strcmp(a.stableId, "amp.attack") == 0;
+    v1 = std::strcmp(a.stableId, b.stableId) == 0 && (mm2 ? (a.minValue == 0.0f && b.minValue == 0.001f) : a.minValue == b.minValue) &&
+         a.maxValue == b.maxValue &&
          a.defaultValue == b.defaultValue && a.smoothingMs == b.smoothingMs && std::strcmp(a.unit, b.unit) == 0 &&
          a.version == 1;
   }
@@ -74,7 +77,7 @@ void testRegistry() {
   TK_CHECK(ok && v1 && meta);
   tk::result("REG-ID", ok && v1 && meta,
              "%d StableID figes (liste de reference, ordre, type, version), uniques ; 22 parametres v1 identiques a "
-             "l'oracle b5 : %s ; metadonnees C26 coherentes : %s",
+             "l'oracle b5 (seul ecart admis : minimum d'amp.attack 0 au lieu de 0,001, MM-2) : %s ; metadonnees C26 coherentes : %s",
              kNumParams, v1 ? "oui" : "NON", meta ? "oui" : "NON");
 }
 

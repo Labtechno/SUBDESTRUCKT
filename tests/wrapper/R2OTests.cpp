@@ -3157,3 +3157,81 @@ void testR2ORingColour() {
              static_cast<double>(ringCol.getSaturation()), static_cast<double>(neutralSat));
   (void)otherSrcPx;
 }
+
+// ---------------------------------------------------------------------------------------------------------------- MM-2
+// MM2-04, partie interface (critères : docs/ARCH-UI-04-R2/N-MISSION-MOTEUR/mm2/README.md, écrits avant le code)
+void testMM2Ui() {
+  std::fprintf(stderr, "[MM-2 : attaque a 0 ms, boutons et hote (MM2-04)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MM2-04", false, "editeur indisponible");
+    return;
+  }
+  const ParamId ids[] = {ParamId::AmpAttack, ParamId::EnvWtAttack, ParamId::EnvFmAttack, ParamId::EnvAux1Attack, ParamId::EnvAux2Attack};
+  int hostBad = 0, rtN = 0, rtBad = 0, dragBad = 0, textBad = 0, entryBad = 0, ringBad = 0;
+  double rtWorst = 0.0;
+  std::string first;
+  const auto fail = [&](const std::string& s) {
+    if (first.empty()) first = s;
+  };
+  for (auto id : ids) {
+    const auto& sp = paramSpec(id);
+    auto* hp = o.param(id);
+    const std::string sid = sp.stableId;
+    // plage hôte commençant à 0
+    if (hp->getNormalisableRange().start != 0.0f || hp->convertFrom0to1(0.0f) != 0.0f) ++hostBad, fail(sid + " : plage hote");
+    // aller-retour valeur -> position -> valeur sur toute la plage (relatif 1e-6 ; absolu pour 0)
+    for (int k = 0; k <= 200; ++k) {
+      const double v = k == 0 ? 0.0 : 1e-6 * std::pow(static_cast<double>(sp.maxValue) / 1e-6, static_cast<double>(k) / 200.0);
+      const float n = hp->convertTo0to1(static_cast<float>(v));
+      const double back = hp->convertFrom0to1(n);
+      const double err = v == 0.0 ? std::abs(back) : std::abs(back - v) / v;
+      rtWorst = std::max(rtWorst, err);
+      ++rtN;
+      if (err > 1e-6) ++rtBad, fail(sid + " : aller-retour a " + std::to_string(v) + " s (ecart " + std::to_string(err) + ")");
+    }
+    // bouton tiré tout en bas : 0, affiché « 0 ms »
+    o.set(id, 0.3f * sp.maxValue);
+    auto* k = o.sheet(id, Density::S);
+    o.refresh(k);
+    const auto c = k->knobBox().getCentre();
+    k->mouseDown(mouseMods(*k, c, c, false, 0));
+    k->mouseDrag(mouseMods(*k, c + juce::Point<float>(0.0f, 2000.0f), c, true, 0));
+    k->mouseUp(mouseMods(*k, c + juce::Point<float>(0.0f, 2000.0f), c, true, 0));
+    if (o.value(id) != 0.0f) ++dragBad, fail(sid + " : bouton en bas = " + std::to_string(o.value(id)));
+    if (displayValue(id, 0.0f) != "0 ms") ++textBad, fail(sid + " : affichage de 0 = " + displayValue(id, 0.0f).toStdString());
+    // saisie de 0
+    o.set(id, 0.3f * sp.maxValue);
+    o.refresh(k);
+    k->beginNumericEntry();
+    bool typed = false;
+    for (auto* ch : k->getChildren())
+      if (auto* te = dynamic_cast<juce::TextEditor*>(ch)) {
+        te->setText("0", false);
+        if (te->onReturnKey) te->onReturnKey();
+        typed = true;
+      }
+    if (!typed || o.value(id) != 0.0f) ++entryBad, fail(sid + " : saisie de 0 = " + std::to_string(o.value(id)));
+  }
+  // modulation depuis une Base 0 : valeur Effective du moteur = extrémité calculée pour l'anneau (modReach)
+  o.set(ParamId::AmpAttack, 0.0f);
+  o.set(ParamId::Macro1, 1.0f);
+  ModRoute r;
+  r.source = ModSource::Macro1;
+  r.dest = ParamId::AmpAttack;
+  r.depth = 0.25f;
+  o.p->modAdd(r);
+  o.blocks(40);
+  const float eff = o.p->telemetry().effective[static_cast<size_t>(idx(ParamId::AmpAttack))].load();
+  const float reach = modReach(ParamId::AmpAttack, 0.0f, 0.25f);
+  const double ringErr = std::abs(static_cast<double>(eff) - reach) / std::max(1e-9, static_cast<double>(reach));
+  if (!(eff > 0.0f) || ringErr > 1e-6) ++ringBad, fail("anneau depuis 0 : moteur " + std::to_string(eff) + " s, anneau " + std::to_string(reach) + " s");
+  const bool ok = hostBad == 0 && rtN == 1005 && rtBad == 0 && dragBad == 0 && textBad == 0 && entryBad == 0 && ringBad == 0;
+  TK_CHECK(ok);
+  tk::result("MM2-04", ok,
+             "5 attaques : plage hote non nulle en bas %d ; aller-retour valeur -> position -> valeur %d points, hors 1e-6 %d (pire %.1e) ; "
+             "bouton tire en bas different de 0 %d ; affichage de 0 different de \"0 ms\" %d ; saisie de 0 refusee %d ; modulation +25 %% "
+             "depuis 0 : moteur %.6f s, anneau %.6f s, ecart relatif %.1e (<= 1e-6)%s%s",
+             hostBad, rtN, rtBad, rtWorst, dragBad, textBad, entryBad, static_cast<double>(eff), static_cast<double>(reach), ringErr,
+             first.empty() ? "" : " ; premier : ", first.c_str());
+}

@@ -809,7 +809,7 @@ double Engine::finalize(int dest, double acc) const noexcept {
   double v;
   switch (sp.domain) {
     case Domain::Oct:
-    case Domain::Time: v = b * std::exp2(acc); break;
+    case Domain::Time: v = sp.minValue <= 0.0f ? modulateZeroFloorTime(b, acc) : b * std::exp2(acc); break;  // MM-2
     case Domain::Cyc: v = b + acc; v -= std::floor(v); return v;
     default: v = b + acc; break;
   }

@@ -935,8 +935,8 @@ float modReach(ParamId dest, float base, float signedDepth) {
   const double acc = static_cast<double>(signedDepth) * sp.modScale;
   double v;
   switch (sp.domain) {
-    case Domain::Oct:
-    case Domain::Time: v = base * std::exp2(acc); break;
+    case Domain::Oct: v = base * std::exp2(acc); break;
+    case Domain::Time: v = sp.minValue <= 0.0f ? modulateZeroFloorTime(base, acc) : base * std::exp2(acc); break;  // MM-2 : règle du moteur
     default: v = base + acc; break;
   }
   return static_cast<float>(juce::jlimit(static_cast<double>(sp.minValue), static_cast<double>(sp.maxValue), v));
