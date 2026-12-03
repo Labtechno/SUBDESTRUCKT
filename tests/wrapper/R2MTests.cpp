@@ -6,6 +6,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <memory>
@@ -20,6 +21,7 @@
 #include "support/HeadlessPeer.h"
 #include "ui/FlowPanel.h"
 #include "ui/MainEditor.h"
+#include "ui/Monitors.h"
 #include "ui/ModEditors.h"
 #include "ui/Views.h"
 
@@ -557,4 +559,372 @@ void testR2MFlow() {
              "clics sur les etages %d / 18 (9 etages, filtre global Pre puis Post), selecteurs introuvables %d, liste ouverte ailleurs ou absente %d ; "
              "choix dans la liste -> type du module %d erreurs, gestes hote desequilibres %d ; reglages du type choisi non affiches %d",
              clicks, missing, openBad, chooseBad, gestureBad, shownBad);
+}
+
+// ================================================================ M-5 : disposition, commandes, onglets, coût (RM-LAY, RM-CTL, RM-TAB, RM-COST)
+// Critères enregistrés le 2026-12-03 à 9 h 30 (README du lot), mesurés sur la nouvelle vue (pas encore en service).
+namespace {
+
+struct Stat2 {
+  double median = 0.0, p95 = 0.0;
+};
+Stat2 timeM(int reps, const std::function<void()>& f) {
+  std::vector<double> v;
+  for (int k = 0; k < 6; ++k) f();
+  for (int k = 0; k < reps; ++k) {
+    const double t0 = juce::Time::getMillisecondCounterHiRes();
+    f();
+    v.push_back(juce::Time::getMillisecondCounterHiRes() - t0);
+  }
+  std::sort(v.begin(), v.end());
+  return {v[v.size() / 2], v[static_cast<size_t>(static_cast<double>(v.size()) * 0.95)]};
+}
+
+juce::Component* visiblePage(MainEditor& m) {
+  auto* view = m.currentView();
+  if (view == nullptr) return nullptr;
+  for (auto* c : view->getChildren())
+    if (c->isVisible() && dynamic_cast<TabStrip*>(c) == nullptr) return c;
+  return nullptr;
+}
+
+// commandes : composants qu'on manipule (paramètres liés, boutons, listes, éditeurs, écrans cliquables)
+bool interactive(juce::Component& c) {
+  return dynamic_cast<BoundControl*>(&c) != nullptr || dynamic_cast<juce::Button*>(&c) != nullptr || dynamic_cast<juce::ComboBox*>(&c) != nullptr ||
+         dynamic_cast<TimeEnvelopeEditor*>(&c) != nullptr || dynamic_cast<LfoScreen*>(&c) != nullptr || dynamic_cast<FlowPanel*>(&c) != nullptr ||
+         dynamic_cast<NetworkView*>(&c) != nullptr;
+}
+
+struct LayCount {
+  int controls = 0, overlaps = 0, cut = 0, platesOut = 0;
+  std::string first;
+};
+LayCount layoutOf(juce::Component& page, juce::Component& clipTo) {
+  LayCount r;
+  std::vector<juce::Component*> ctl;
+  std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+    for (auto* ch : c.getChildren()) {
+      if (!ch->isVisible()) continue;
+      if (interactive(*ch)) ctl.push_back(ch);
+      if (dynamic_cast<Plate*>(ch) != nullptr && !page.getLocalBounds().contains(ch->getBounds())) ++r.platesOut;
+      walk(*ch);
+    }
+  };
+  walk(page);
+  r.controls = static_cast<int>(ctl.size());
+  std::vector<juce::Rectangle<int>> box;
+  for (auto* c : ctl) box.push_back(clipTo.getLocalArea(c, c->getLocalBounds()));
+  for (size_t i = 0; i < ctl.size(); ++i) {
+    auto* parent = ctl[i]->getParentComponent();
+    const bool inParent = parent == nullptr || parent->getLocalBounds().contains(ctl[i]->getBounds());
+    if (!inParent || !clipTo.getLocalBounds().contains(box[i])) {
+      ++r.cut;
+      if (r.first.empty()) r.first = "coupee : " + ctl[i]->getTitle().toStdString() + " " + box[i].toString().toStdString();
+    }
+    for (size_t j = i + 1; j < ctl.size(); ++j) {
+      if (ctl[i]->isParentOf(ctl[j]) || ctl[j]->isParentOf(ctl[i])) continue;
+      const auto x = box[i].getIntersection(box[j]);
+      if (x.getWidth() > 0 && x.getHeight() > 0) {
+        ++r.overlaps;
+        if (r.first.empty()) r.first = "chevauchement : " + ctl[i]->getTitle().toStdString() + " / " + ctl[j]->getTitle().toStdString();
+      }
+    }
+  }
+  return r;
+}
+
+void worstProcess(RigM& r, bool worst) {
+  static const ParamId kF[3] = {ParamId::FltWtType, ParamId::FltFmType, ParamId::FltGlType};
+  static const ParamId kD1[3] = {ParamId::DstWt1Type, ParamId::DstFm1Type, ParamId::DstGl1Type};
+  static const ParamId kD2[3] = {ParamId::DstWt2Type, ParamId::DstFm2Type, ParamId::DstGl2Type};
+  for (int k = 0; k < 3; ++k) {
+    r.set(kF[k], worst ? 4.0f : 0.0f);
+    r.set(kD1[k], worst ? 3.0f : 0.0f);
+    r.set(kD2[k], worst ? 6.0f : 0.0f);
+  }
+  r.m->refreshNow();
+}
+
+}  // namespace
+
+void testR2MLayout() {
+  std::fprintf(stderr, "[R2-M : disposition, onglets (RM-LAY-01, RM-LAY-02, RM-TAB-01)]\n");
+  RigM r;
+  if (r.m == nullptr) return;
+  static const char* kPages[4] = {"ENGINES", "CROSS", "PROCESS", "MODULATION"};
+  // RM-LAY-01 : 1440 x 900 et 1920 x 1200, Inspector fermé ; PROCESS aussi au pire cas de hauteur
+  int cases1 = 0, scroll1 = 0, over1 = 0, cut1 = 0, plates1 = 0, minCtl = 1 << 30;
+  std::string first1;
+  for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}})
+    for (int tab = 0; tab < 4; ++tab)
+      for (int worst = 0; worst < (tab == 2 ? 2 : 1); ++worst) {
+        worstProcess(r, worst == 1);
+        r.host.setBounds(0, 0, sz.x, sz.y);
+        r.m->setBounds(0, 0, sz.x, sz.y);
+        r.m->showSpace(1);
+        r.m->showSubTab(1, tab);
+        r.m->refreshNow();
+        r.m->refreshLayout();
+        auto& vp = r.m->viewport();
+        auto* view = r.m->currentView();
+        auto* page = visiblePage(*r.m);
+        ++cases1;
+        if (view == nullptr || page == nullptr) {
+          ++cut1;
+          continue;
+        }
+        if (view->getWidth() > vp.getMaximumVisibleWidth() || view->getHeight() > vp.getMaximumVisibleHeight()) ++scroll1;
+        const auto lc = layoutOf(*page, *page);
+        over1 += lc.overlaps, cut1 += lc.cut, plates1 += lc.platesOut, minCtl = std::min(minCtl, lc.controls);
+        if (first1.empty() && !lc.first.empty()) first1 = std::string(kPages[tab]) + " " + std::to_string(sz.x) + " : " + lc.first;
+      }
+  worstProcess(r, false);
+  const bool ok1 = cases1 == 10 && scroll1 == 0 && over1 == 0 && cut1 == 0 && plates1 == 0 && minCtl > 0;
+  TK_CHECK(ok1);
+  tk::result("RM-LAY-01", ok1,
+             "%d cas (4 pages a 1440 x 900 et 1920 x 1200, PROCESS aussi au pire cas F4 + Y1 + D2) : page qui defile %d, chevauchements %d, commandes coupees %d, "
+             "plaques hors de la vue %d (au moins %d commandes par page)%s%s",
+             cases1, scroll1, over1, cut1, plates1, minCtl, first1.empty() ? "" : " ; premier : ", first1.c_str());
+  // RM-LAY-02 : 1180 x 760 et 960 x 640 : tout atteignable par défilement, sans chevauchement
+  int cases2 = 0, over2 = 0, out2 = 0, noScroll2 = 0;
+  std::string first2;
+  for (const juce::Point<int> sz : {juce::Point<int>{1180, 760}, {960, 640}})
+    for (int tab = 0; tab < 4; ++tab) {
+      r.host.setBounds(0, 0, sz.x, sz.y);
+      r.m->setBounds(0, 0, sz.x, sz.y);
+      r.m->showSpace(1);
+      r.m->showSubTab(1, tab);
+      r.m->refreshLayout();
+      auto& vp = r.m->viewport();
+      auto* view = r.m->currentView();
+      auto* page = visiblePage(*r.m);
+      ++cases2;
+      if (view == nullptr || page == nullptr) {
+        ++out2;
+        continue;
+      }
+      // la vue garde sa taille minimale et défile dans sa fenêtre ; toute commande est dans la vue (donc atteignable)
+      if (!(vp.canScrollHorizontally() || vp.canScrollVertically())) ++noScroll2;
+      const auto lc = layoutOf(*page, *view);
+      over2 += lc.overlaps, out2 += lc.cut;
+      if (first2.empty() && !lc.first.empty()) first2 = std::string(kPages[tab]) + " " + std::to_string(sz.x) + " : " + lc.first;
+    }
+  const bool ok2 = cases2 == 8 && over2 == 0 && out2 == 0 && noScroll2 == 0;
+  TK_CHECK(ok2);
+  tk::result("RM-LAY-02", ok2, "%d cas (4 pages a 1180 x 760 et 960 x 640) : sans defilement %d, chevauchements %d, commandes hors de la vue %d%s%s", cases2, noScroll2,
+             over2, out2, first2.empty() ? "" : " ; premier : ", first2.c_str());
+  // RM-TAB-01 : aucun sous-onglet (pages qui tiennent : RM-LAY-01) ; une seule rangée d'onglets, celle des quatre pages
+  r.host.setBounds(0, 0, 1440, 900);
+  r.m->setBounds(0, 0, 1440, 900);
+  r.m->refreshLayout();
+  int subTabs = 0, strips = 0;
+  for (int tab = 0; tab < r.m->numTabs(1); ++tab) subTabs += r.m->numSubContexts(1, tab) > 1 ? 1 : 0;
+  std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+    for (auto* ch : c.getChildren()) {
+      if (dynamic_cast<TabStrip*>(ch) != nullptr) ++strips;
+      walk(*ch);
+    }
+  };
+  if (auto* view = r.m->currentView()) walk(*view);
+  const bool ok3 = r.m->numTabs(1) == 4 && subTabs == 0 && strips == 1 && ok1;
+  TK_CHECK(ok3);
+  tk::result("RM-TAB-01", ok3, "pages %d (4 attendues), pages a sous-contextes %d, rangees d'onglets dans la vue %d (1 attendue : les pages) ; pages tenues sans defilement : %s",
+             r.m->numTabs(1), subTabs, strips, ok1 ? "oui (RM-LAY-01)" : "NON");
+}
+
+void testR2MControls() {
+  std::fprintf(stderr, "[R2-M : aucun reglage perdu (RM-CTL-01)]\n");
+  RigM r;
+  if (r.m == nullptr) return;
+  // (a) ancien SOUND DESIGN : tous ses onglets et sous-contextes, état par défaut
+  r.m->showSpace(1);
+  std::set<int> before;
+  {  // un second éditeur, qui monte l'ancien SOUND DESIGN (celui en service)
+    auto p2 = std::make_unique<SubdestrucktProcessor>();
+    p2->prepareToPlay(48000.0, 256);
+    sbd::testsupport::TestHost host2;
+    host2.setBounds(0, 0, 1440, 900);
+    host2.setVisible(true);
+    host2.addToDesktop(0);
+    std::unique_ptr<juce::AudioProcessorEditor> ed2(p2->createEditorAndMakeActive());
+    if (auto* m2 = dynamic_cast<MainEditor*>(ed2.get())) {
+      host2.addAndMakeVisible(*m2);
+      m2->setInspectorOpen(false);
+      m2->setBounds(0, 0, 1440, 900);
+      m2->showSpace(1);
+      for (int t = 0; t < m2->numTabs(1); ++t)
+        for (int sub = 0; sub < std::max(1, m2->numSubContexts(1, t)); ++sub) {
+          m2->showSubContext(1, t, sub);
+          m2->refreshLayout();
+          for (auto* b : m2->visibleControls())
+            if (m2->currentView()->isParentOf(&b->asComponent())) before.insert(idx(b->boundId()));
+        }
+    }
+    if (ed2) p2->editorBeingDeleted(ed2.get());
+    ed2.reset();
+    host2.removeFromDesktop();
+  }
+  // (b) nouveau : paramètres liés dans ses quatre pages (état par défaut)
+  const auto boundNew = [&] {
+    std::set<int> v;
+    for (auto* b : r.m->context().registry)
+      if (r.m->currentView()->isParentOf(&b->asComponent())) v.insert(idx(b->boundId()));
+    return v;
+  };
+  const auto after = boundNew();
+  int lost = 0;
+  std::string first;
+  for (int id : before)
+    if (after.count(id) == 0) {
+      ++lost;
+      if (first.empty()) first = std::string("absent : ") + paramSpec(static_cast<ParamId>(id)).stableId;
+    }
+  // (c) tout réglage que l'ancien pouvait montrer selon le contexte : domaines du SOUND DESIGN montrés en entier, et
+  // réglages de chaque type de chaque module après le choix de ce type
+  int scopeMissing = 0, typeMissing = 0, typeStates = 0;
+  for (int i = 0; i < kNumParams; ++i) {
+    const std::string sc = paramSpec(static_cast<ParamId>(i)).presetScope;
+    const bool sd = sc == "wt" || sc == "fm" || sc == "fm.matrix" || sc == "cross" || sc.rfind("op", 0) == 0 || sc.rfind("env.", 0) == 0 || sc.rfind("lfo", 0) == 0 ||
+                    sc == "random" || sc == "follower";
+    if (sd && after.count(i) == 0) {
+      ++scopeMissing;
+      if (first.empty()) first = std::string("domaine non montre : ") + paramSpec(static_cast<ParamId>(i)).stableId;
+    }
+  }
+  if (after.count(idx(ParamId::OutLimiter)) == 0 || after.count(idx(ParamId::OutCeiling)) == 0) ++scopeMissing;
+  static const ParamId kTypes[9] = {ParamId::FltWtType, ParamId::DstWt1Type, ParamId::DstWt2Type, ParamId::FltFmType, ParamId::DstFm1Type,
+                                    ParamId::DstFm2Type, ParamId::FltGlType, ParamId::DstGl1Type, ParamId::DstGl2Type};
+  for (int k = 0; k < 9; ++k) {
+    const int n = choiceCount(kTypes[k]);
+    for (int t = 0; t < n; ++t) {
+      r.set(kTypes[k], static_cast<float>(t));
+      r.m->refreshNow();
+      ++typeStates;
+      const auto now = boundNew();
+      const auto ids = k % 3 == 0 ? filterParamsFor(kTypes[k], t) : destructionParamsFor(kTypes[k], t);
+      for (const auto id : ids)
+        if (now.count(idx(id)) == 0) {
+          ++typeMissing;
+          if (first.empty()) first = std::string("type ") + std::to_string(t) + " : " + paramSpec(id).stableId;
+        }
+    }
+    r.set(kTypes[k], 0.0f);
+    r.m->refreshNow();
+  }
+  // (d) chaque commande de la nouvelle vue (état par défaut) : un geste hôte, même valeur, un Undo qui rend la valeur ;
+  // les sélecteurs de type en dernier (un type changé reconstruit les réglages de son module)
+  std::vector<BoundControl*> ctl, types;
+  for (auto* b : r.m->context().registry)
+    if (r.m->currentView()->isParentOf(&b->asComponent())) {
+      const bool isType = std::find(std::begin(kTypes), std::end(kTypes), b->boundId()) != std::end(kTypes);
+      (isType ? types : ctl).push_back(b);
+    }
+  ctl.insert(ctl.end(), types.begin(), types.end());
+  int tested = 0, gestures = 0, value = 0, undo = 0;
+  for (auto* b : ctl) {
+    const auto id = b->boundId();
+    const auto& sp = paramSpec(id);
+    auto* hp = dynamic_cast<juce::RangedAudioParameter*>(r.p->getParameters()[idx(id)]);
+    if (hp == nullptr) {
+      ++value;
+      continue;
+    }
+    ++tested;
+    const float before = r.get(id);
+    float target;
+    if (sp.type == ParamType::Choice || sp.type == ParamType::Bool || sp.type == ParamType::Int) {
+      target = before + 1.0f <= sp.maxValue ? before + 1.0f : before - 1.0f;
+    } else {
+      const float lo = sp.minValue + 0.3f * (sp.maxValue - sp.minValue), hi = sp.minValue + 0.7f * (sp.maxValue - sp.minValue);
+      target = std::abs(before - lo) > std::abs(before - hi) ? lo : hi;
+    }
+    GestM g;
+    hp->addListener(&g);
+    b->userSet(target);
+    hp->removeListener(&g);
+    const float now = r.get(id), tol = std::max(1e-4f, 2e-3f * (sp.maxValue - sp.minValue));
+    if (g.begins != 1 || g.ends != 1) {
+      ++gestures;
+      if (first.empty()) first = std::string("geste : ") + sp.stableId;
+    }
+    if (std::abs(now - target) > tol || std::abs(b->shownBase() - now) > tol) {
+      ++value;
+      if (first.empty()) first = std::string("valeur : ") + sp.stableId;
+    }
+    const bool isType = std::find(std::begin(kTypes), std::end(kTypes), id) != std::end(kTypes);
+    const bool u = r.p->undo();
+    if (!u || std::abs(r.get(id) - before) > tol) {
+      ++undo;
+      if (first.empty()) first = std::string("undo : ") + sp.stableId;
+    }
+    if (isType) r.m->refreshNow();  // les réglages du module suivent (les commandes testées avant ne servent plus)
+  }
+  const bool ok = !before.empty() && lost == 0 && scopeMissing == 0 && typeMissing == 0 && typeStates > 0 && tested == static_cast<int>(ctl.size()) && gestures == 0 &&
+                  value == 0 && undo == 0;
+  TK_CHECK(ok);
+  tk::result("RM-CTL-01", ok,
+             "ancien SOUND DESIGN (tous onglets et sous-contextes) %d parametres, nouveau %d : absents du nouveau %d ; domaines du SOUND DESIGN non montres en entier %d ; "
+             "%d etats de type (9 modules) : reglage du type non montre %d ; %d commandes : geste hote autre qu'un debut et une fin %d, valeur differente %d, Undo qui ne rend "
+             "pas la valeur %d%s%s",
+             static_cast<int>(before.size()), static_cast<int>(after.size()), lost, scopeMissing, typeStates, typeMissing, tested, gestures, value, undo,
+             first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+void testR2MCost() {
+  std::fprintf(stderr, "[R2-M : repeints au repos et cout de dessin (RM-COST-01)]\n");
+  RigM r;
+  if (r.m == nullptr) return;
+  auto* peer = dynamic_cast<sbd::testsupport::TestPeer*>(r.host.getPeer());
+  juce::AudioBuffer<float> buf(2, 256);
+  const auto blocks = [&](int n) {
+    for (int k = 0; k < n; ++k) {
+      buf.clear();
+      juce::MidiBuffer midi;
+      r.p->processBlock(buf, midi);
+      r.m->refreshNow();
+    }
+  };
+  static const char* kPages[4] = {"ENGINES", "CROSS", "PROCESS", "MODULATION"};
+  juce::StringArray rows{"page;taille;repetitions;mediane_ms;p95_ms;repeints_au_repos_sur_60"};
+  int restBad = 0;
+  std::array<int, 4> rest{};
+  std::array<Stat2, 4> cost{};
+  for (int tab = 0; tab < 4; ++tab) {
+    r.m->showSpace(1);
+    r.m->showSubTab(1, tab);
+    r.m->refreshLayout();
+    blocks(40);  // mise en route : dernière mise à jour de tout ce qui suit l'état
+    auto* view = r.m->currentView();
+    const auto area = r.host.getLocalArea(view, view->getLocalBounds());
+    if (peer != nullptr) {
+      peer->recordCalls = true;
+      peer->calls.clear();
+    }
+    blocks(60);
+    if (peer != nullptr) {
+      for (const auto& c : peer->calls)
+        if (c.intersects(area)) ++rest[static_cast<size_t>(tab)];
+      peer->recordCalls = false;
+    }
+    restBad += rest[static_cast<size_t>(tab)] != 0 ? 1 : 0;
+    auto* page = visiblePage(*r.m);
+    if (page == nullptr) continue;
+    juce::Image img(juce::Image::ARGB, page->getWidth(), page->getHeight(), true);
+    cost[static_cast<size_t>(tab)] = timeM(30, [&] {
+      juce::Graphics g(img);
+      page->paintEntireComponent(g, true);
+    });
+    rows.add(juce::String(kPages[tab]) + ";" + juce::String(page->getWidth()) + "x" + juce::String(page->getHeight()) + ";30;" +
+             juce::String(cost[static_cast<size_t>(tab)].median, 3) + ";" + juce::String(cost[static_cast<size_t>(tab)].p95, 3) + ";" + juce::String(rest[static_cast<size_t>(tab)]));
+    tk::info("RM-COST-01 : %s : repeints au repos %d / 60 rafraichissements ; dessin de la page %d x %d : mediane %.2f ms, p95 %.2f ms", kPages[tab], rest[static_cast<size_t>(tab)],
+             page->getWidth(), page->getHeight(), cost[static_cast<size_t>(tab)].median, cost[static_cast<size_t>(tab)].p95);
+  }
+  if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0)
+    juce::File(juce::String::fromUTF8(dir)).getChildFile("m5-page-cost.csv").replaceWithText(rows.joinIntoString("\n") + "\n", false, false, "\n");
+  const bool ok = peer != nullptr && restBad == 0;
+  TK_CHECK(ok);
+  tk::result("RM-COST-01", ok,
+             "repeints de la vue au repos (sans note, reglages immobiles, 60 rafraichissements) : ENGINES %d, CROSS %d, PROCESS %d, MODULATION %d ; cout de dessin publie "
+             "(mediane, ms, 1440 x 900) : %.2f, %.2f, %.2f, %.2f (m5-page-cost.csv)",
+             rest[0], rest[1], rest[2], rest[3], cost[0].median, cost[1].median, cost[2].median, cost[3].median);
 }

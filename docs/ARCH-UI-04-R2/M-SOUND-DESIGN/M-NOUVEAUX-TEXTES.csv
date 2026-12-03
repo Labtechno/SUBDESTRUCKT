@@ -1,0 +1,42 @@
+page;element;texte propose;remarque
+ENGINES;titre de plaque;WAVETABLE;
+ENGINES;titre de plaque;FM / PM;
+CROSS;titre de plaque;CROSS  //  direct;
+CROSS;titre de plaque;FM → WT  //  which source modulates what;
+PROCESS;titre de plaque;WT CHAIN  (before Cross Audio);
+PROCESS;titre de plaque;FM CHAIN  (before Cross Audio);
+PROCESS;titre de plaque;GLOBAL CHAIN  (after Cross Audio);
+MODULATION;titre de plaque;ENVELOPES;
+MODULATION;titre de plaque;LFO;
+MODULATION;titre de plaque;RANDOM · CHAOS · FOLLOW;
+ENGINES;intitulé de section (WAVETABLE);Position and level;maquette : français
+ENGINES;intitulé de section (WAVETABLE);Pitch and playback;maquette : français
+ENGINES;intitulé de section (WAVETABLE);Bounds and morphing;maquette : français
+ENGINES;intitulé de section (WAVETABLE);Phase and sync;maquette : français
+ENGINES;intitulé de section (WAVETABLE);Character and Z;maquette : français
+ENGINES;intitulé de section (WAVETABLE);ZA transform;maquette : français
+ENGINES;intitulé de section (WAVETABLE);ZB transform;maquette : français
+ENGINES;intitulé de section (FM);Matrix (source → destination);maquette : Matrice
+ENGINES;intitulé de section (FM);Common;maquette : Commun
+CROSS;intitulé de section;Direct;maquette : français
+CROSS;intitulé de section;WT → FM operators;maquette : français
+CROSS;intitulé de section;Operator bus to WT;maquette : français
+CROSS;intitulé de section;CROSS AUDIO;maquette : français
+CROSS;en-têtes de colonnes;WT (audio) · FREQ · X · Y · Z · LEVEL · CHAR;
+CROSS;note;applies to the FREQ column;maquette : s'applique à la colonne FREQ
+PROCESS;module;FILTER · DESTRUCT 1 · DESTRUCT 2 · OUTPUT SAFETY;
+MODULATION;intitulé de section;Random;
+MODULATION;intitulé de section;Chaos;
+MODULATION;intitulé de section;Follower 1 · Follower 2 · Follower 3;
+toutes;sérigraphies des commandes (maquettes);X · Y · Z · LVL · COARSE · FINE · INTERP · RENDER · X BOUND · Y BOUND · X MORPH · Y MORPH · PH MODE · PHASE · SYNC · SRC · CHAR · PROFILE · ORDER · KEEP F0 · GAIN CMP · TYPE · DEPTH · CURVE · SHAPE · RATIO · TUNING · FIXED · OFFSET · WAVE · WT X · WT Y · PAN · MOD · COUPL. · MUTE · ENABLE · CHAR M · FB RESET · CROSS LVL · FM→WT · DIR · WT→OP1 · WT→OP2 · WT→OP3 · WT→OP4 · OP1 W · OP2 W · OP3 W · OP4 W · BUS MODE · MODE · AMOUNT · AM DIR · FREQ MODE · TRIG · S&H RATE · SMOOTH · RATE · ATK · REL;
+PROCESS;sérigraphies des filtres;POS · STEREO · MODE · CUTOFF · RES · KEY · DRIVE · BIAS · CHAR · FB · DAMP · DETUNE · SPREAD · MODAL · MODES · DECAY · BRIGHT · INHARM · FREEZE · EXC · EXC LVL · MIX · OUT · ARM;
+PROCESS;sérigraphies des destructions;MIX · OUT · ARM · DRIVE · FOLD · BIAS · SYM · STAGES · TONE · BITS · RATE · JITTER · MODE · HOLD · THRESH · RATIO · ATTACK · RELEASE · KNEE · GATE · TRANS. · MAKEUP · FREQ · SHIFT · CARRIER · PHASE · STEREO · FB · DELAY · DAMP · RES · SELF OSC · SIZE · SPEED · REPEAT · POS · XFADE · FREEZE · SENS · CURVE · DEPTH · DETECT · FFT · DECAY · BLUR · TILT · DRIFT · FB MODE;
+MODULATION;repères des écrans;zoom ↔ · double-click: fit · SYNC · LOOP · drag = Custom · random (illustration) · CUSTOM;
+MODULATION;graduations synchronisées;1/16 · 1/8 · 1/4 · 1/2 · 3/4 · 1 bar · 2 bars;valeurs de note (1/4 = une noire)
+ENGINES;sérigraphies des opérateurs;LVL · RATIO · TUNING · COARSE · FINE · FIXED · OFFSET · WAVE · CHAR · WT X · WT Y · PAN · MOD · COUPL. · PH MODE · SYNC · MUTE · ENABLE;
+ENGINES;sérigraphies de la matrice;1→1 · 1→2 … 4→4;source → destination
+CROSS;sérigraphies directes;CROSS LVL · WT→FM · FM→WT · DIR;
+CROSS;sérigraphies du tableau;OP1→WT · OP1→FREQ · OP1→X … BUS→CHAR;source → destination
+PROCESS;sérigraphies OUTPUT SAFETY;LIMITER · CEILING;
+MODULATION;sérigraphies des enveloppes;DLY · ATK · HOLD · DEC · SUS · REL · VEL · CURVE · TRIG · LOOP · SYNC;
+MODULATION;sérigraphies des LFO;SHAPE · RATE · SYNC · PHASE · DIV · RETRIG;

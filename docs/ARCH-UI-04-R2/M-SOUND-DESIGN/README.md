@@ -140,3 +140,31 @@ connu) ; contrôle clang 0 erreur, 0 avertissement. `source/` et `plugin/` incha
 Fichiers touchés hors de la nouvelle vue (sans effet sur l'interface en service) : `ui/r2/R2Flow` (identifiant d'étage sur
 les blocs), `ui/FlowPanel` (clic optionnel), `ui/Components` (la liste du sélecteur s'ouvre aussi sous une autre zone).
 Suite du wrapper et barrière **PASS** (284 critères, AUT-02 seul échec connu) ; contrôle clang 0 erreur, 0 avertissement.
+
+## Étape M-4 : ENGINES et CROSS
+
+Faite dans l'ossature (M-1) : tableau « source → destination » du CROSS (OP1 à OP4 et BUS vers WT, FREQ, X, Y, Z, LEVEL,
+CHAR), quatre opérateurs côte à côte (18 réglages chacun), matrice 4 × 4. Rien d'autre à faire à cette étape ; le réseau
+modifiable sur place reste à l'étape 4 du plan d'action (INC-05).
+
+## Étape M-5 : mesures (2026-12-03, fin de matinée)
+
+Critères enregistrés avant mesure (plan du 2026-12-03, 9 h 30), mesurés sur la nouvelle vue (pas encore en service) :
+
+| Critère | Résultat |
+|---|---|
+| **RM-LAY-01** | **PASS** : 10 cas (4 pages à 1440 × 900 et 1920 × 1200, PROCESS aussi au pire cas F4 + Y1 + D2 dans les trois chaînes) ; aucune page qui défile, aucun chevauchement, aucune commande coupée, aucune plaque hors de la vue |
+| **RM-LAY-02** | **PASS** : 8 cas (4 pages à 1180 × 760 et 960 × 640) : la vue défile, aucun chevauchement, toute commande dans la vue (atteignable) |
+| **RM-TAB-01** | **PASS** : 4 pages, aucun sous-onglet, une seule rangée d'onglets (celle des pages) ; pages tenues sans défilement (RM-LAY-01) |
+| **RM-CTL-01** | **PASS** : l'ancien SOUND DESIGN (tous onglets et sous-contextes) lie 239 paramètres, tous présents dans le nouveau (265) ; tous les réglages des domaines du SOUND DESIGN sont montrés ; 69 états de type des 9 modules : tous les réglages de chaque type montrés ; 265 commandes : un geste hôte chacune, même valeur, Undo qui rend la valeur |
+| **RM-COST-01** | **PASS** : aucun repeint de la vue au repos (60 rafraîchissements, chaque page) ; coût de dessin publié (page entière 1424 × 780, médiane sous Linux) : ENGINES 7,6 ms, CROSS 4,9 ms, PROCESS 2,3 ms, MODULATION 6,6 ms (`m5-page-cost.csv` de la CI) |
+| **RM-ENV-01** | **PASS** (M-2) |
+| **RM-FLOW-01** | **PASS** (M-3) |
+| RM-LFO-01 | Partie interface mesurée (M-2) ; phase publiée par le moteur : **décision du propriétaire à demander** |
+
+Restent pour la mise en service (M-6) : **décisions du propriétaire** (écarts aux maquettes ci-dessus, liste des nouveaux
+textes [M-NOUVEAUX-TEXTES.csv](M-NOUVEAUX-TEXTES.csv), publication de la phase des LFO), puis bascule en une ligne,
+retrait déclaré des critères de l'ancienne disposition avec remplaçant (bancs R2-D, R2-I colonnes, R2-E, gestes, B2-05,
+R2-G qui visent l'ancien SOUND DESIGN), recette macOS (GC-01) et essai en main dans Reason.
+
+Suite du wrapper et barrière **PASS** (289 critères, AUT-02 seul échec connu).
