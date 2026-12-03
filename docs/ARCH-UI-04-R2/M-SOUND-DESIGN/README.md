@@ -124,3 +124,19 @@ Mesures (sous Linux) :
 Captures : [m2/](m2/) (page à 1440 × 900 et 1920 × 1200 ; états : AMP en Exponential, WT synchronisée, AUX1 en boucle,
 LFO en triangle, carré et aléatoire lissé). Suite du wrapper et barrière **PASS** (283 critères, AUT-02 seul échec
 connu) ; contrôle clang 0 erreur, 0 avertissement. `source/` et `plugin/` inchangés.
+
+## Étape M-3 : PROCESS (2026-12-03, matin)
+
+- **SIGNAL FLOW cliquable** (INC-15) : un clic sur FLT, DST1 ou DST2 d'une des trois chaînes ouvre la liste du type de
+  ce module, sous le bloc cliqué ; le choix passe par le sélecteur du module (même commande, un geste hôte). Les blocs
+  savent quel module ils montrent (place réelle : le filtre global avant ou après les destructions). Le SOUND DESIGN en
+  service n'en est pas changé (sans rappel, le clic ne fait rien, comme avant).
+- Chaque module ne montre que les réglages de son type actif (fait dès M-1, mêmes fonctions de liste que l'ancien).
+
+| Critère | Résultat |
+|---|---|
+| **RM-FLOW-01** | **PASS** : 18 clics (9 étages, filtre global Pre puis Post) ; chaque clic ouvre une liste, celle du sélecteur du module visé et d'aucun autre ; le choix change le type du module en un geste hôte complet ; les réglages du type choisi s'affichent |
+
+Fichiers touchés hors de la nouvelle vue (sans effet sur l'interface en service) : `ui/r2/R2Flow` (identifiant d'étage sur
+les blocs), `ui/FlowPanel` (clic optionnel), `ui/Components` (la liste du sélecteur s'ouvre aussi sous une autre zone).
+Suite du wrapper et barrière **PASS** (284 critères, AUT-02 seul échec connu) ; contrôle clang 0 erreur, 0 avertissement.

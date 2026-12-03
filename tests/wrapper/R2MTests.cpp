@@ -18,6 +18,7 @@
 #include "plugin/PluginProcessor.h"
 #include "dsp/ModSources.h"
 #include "support/HeadlessPeer.h"
+#include "ui/FlowPanel.h"
 #include "ui/MainEditor.h"
 #include "ui/ModEditors.h"
 #include "ui/Views.h"
@@ -475,4 +476,85 @@ void testR2MLfo() {
            "editeur Custom visible si et seulement si Custom, erreurs %d / 16 ; sinus tire -> Custom a 8 points, point sous la souris a %.2f px, "
            "erreurs %d ; repere de phase a la phase fournie, erreurs %d ; phase publiee par le moteur : ABSENTE (a decider)",
            worst, visBad, static_cast<double>(convPx), convBad, markBad);
+}
+
+// ================================================================ RM-FLOW-01 : SIGNAL FLOW cliquable (M-3)
+// Critère enregistré le 2026-12-03 à 9 h 30 : « un clic sur FLT, DST1 ou DST2 du SIGNAL FLOW ouvre la liste du type du
+// module visé et le choix agit comme le sélecteur ». Mesure : neuf étages (trois chaînes), en placement Pre puis Post du
+// filtre global ; chaque clic ouvre une liste, celle du sélecteur du module visé et d'aucun autre ; le choix (rappel de
+// la liste) change le type du module en un geste hôte complet, comme le sélecteur ; les réglages affichés suivent.
+void testR2MFlow() {
+  std::fprintf(stderr, "[R2-M : SIGNAL FLOW cliquable (RM-FLOW-01)]\n");
+  RigM r;
+  if (r.m == nullptr) return;
+  r.m->showSubTab(1, 2);
+  r.m->refreshNow();
+  r.m->refreshLayout();
+  auto flows = r.find<FlowPanel>();
+  auto tracks = r.find<SynapticTrack>();
+  FlowPanel* flow = nullptr;
+  for (auto* f : flows)
+    if (f->isShowing()) flow = f;
+  TK_CHECK(flow != nullptr);
+  if (flow == nullptr) return;
+  // sélecteurs de type des neuf modules : paramètre du type -> sélecteur
+  static const ParamId kTypes[9] = {ParamId::FltWtType, ParamId::DstWt1Type, ParamId::DstWt2Type, ParamId::FltFmType, ParamId::DstFm1Type,
+                                    ParamId::DstFm2Type, ParamId::FltGlType, ParamId::DstGl1Type, ParamId::DstGl2Type};
+  std::array<SynapticTrack*, 9> sel{};
+  for (auto* t : tracks)
+    for (size_t k = 0; k < 9; ++k)
+      if (t->boundId() == kTypes[k] && t->isShowing()) sel[k] = t;
+  int missing = 0;
+  for (auto* t : sel) missing += t == nullptr ? 1 : 0;
+  int clicks = 0, openBad = 0, chooseBad = 0, gestureBad = 0, shownBad = 0;
+  for (int post = 0; post < 2 && missing == 0; ++post) {
+    r.set(ParamId::FltGlPos, static_cast<float>(post));  // filtre global avant / après les destructions : places échangées
+    r.m->refreshNow();
+    flow->tick();
+    for (int st = 0; st < 9; ++st) {
+      const auto box = flow->stageBox(st);
+      if (box.isEmpty()) {
+        ++openBad;
+        tk::info("RM-FLOW-01 : etage %d absent du dessin", st);
+        continue;
+      }
+      std::array<int, 9> before{};
+      for (size_t k = 0; k < 9; ++k) before[k] = sel[k]->listsOpened();
+      const auto c = box.getCentre();
+      flow->mouseDown(mouseM(*flow, c, c, false));
+      ++clicks;
+      const bool menu = juce::PopupMenu::dismissAllActiveMenus();
+      for (size_t k = 0; k < 9; ++k) {
+        const int opened = sel[k]->listsOpened() - before[k];
+        if (opened != (static_cast<int>(k) == st ? 1 : 0)) ++openBad;
+      }
+      if (!menu) ++openBad;
+      // choix dans la liste : type 2 (résultat de menu 3), puis retour au type d'origine
+      const int orig = juce::roundToInt(r.get(kTypes[st]));
+      GestM g;
+      r.p->getParameters()[idx(kTypes[st])]->addListener(&g);
+      sel[static_cast<size_t>(st)]->chooseFromList(3);
+      r.p->getParameters()[idx(kTypes[st])]->removeListener(&g);
+      if (juce::roundToInt(r.get(kTypes[st])) != 2) ++chooseBad;
+      if (g.begins != 1 || g.ends != 1) ++gestureBad;
+      r.m->refreshNow();
+      // réglages affichés : ceux du type choisi (même liste que le SOUND DESIGN en service)
+      const bool filter = st % 3 == 0;
+      const auto ids = filter ? filterParamsFor(kTypes[st], 2) : destructionParamsFor(kTypes[st], 2);
+      std::set<int> shown;
+      for (auto* b : r.m->context().registry)
+        if (b->asComponent().isShowing()) shown.insert(idx(b->boundId()));
+      for (const auto id : ids)
+        if (shown.count(idx(id)) == 0) ++shownBad;
+      sel[static_cast<size_t>(st)]->chooseFromList(orig + 1);
+      r.m->refreshNow();
+    }
+  }
+  r.set(ParamId::FltGlPos, 0.0f);
+  const bool ok = missing == 0 && clicks == 18 && openBad == 0 && chooseBad == 0 && gestureBad == 0 && shownBad == 0;
+  TK_CHECK(ok);
+  tk::result("RM-FLOW-01", ok,
+             "clics sur les etages %d / 18 (9 etages, filtre global Pre puis Post), selecteurs introuvables %d, liste ouverte ailleurs ou absente %d ; "
+             "choix dans la liste -> type du module %d erreurs, gestes hote desequilibres %d ; reglages du type choisi non affiches %d",
+             clicks, missing, openBad, chooseBad, gestureBad, shownBad);
 }

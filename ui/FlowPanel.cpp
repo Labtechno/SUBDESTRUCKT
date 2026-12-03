@@ -89,6 +89,28 @@ void FlowPanel::rebuild(bool force) {
   scene_ = std::move(sc);
 }
 
+int FlowPanel::stageAt(juce::Point<float> p) const {
+  for (const auto& it : scene_.items)
+    if (it.kind == fl::Item::Kind::Box && it.stage >= 0 && it.box.contains(p)) return it.stage;
+  return -1;
+}
+
+juce::Rectangle<float> FlowPanel::stageBox(int stage) const {
+  for (const auto& it : scene_.items)
+    if (it.kind == fl::Item::Kind::Box && it.stage == stage) return it.box;
+  return {};
+}
+
+void FlowPanel::mouseMove(const juce::MouseEvent& e) {
+  setMouseCursor(onStageClick && stageAt(e.position) >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+}
+
+void FlowPanel::mouseDown(const juce::MouseEvent& e) {
+  if (!onStageClick) return;
+  const int st = stageAt(e.position);
+  if (st >= 0) onStageClick(st);
+}
+
 void FlowPanel::paint(juce::Graphics& g) {
   if (!built_) {
     OpticalDisplay::paint(g);

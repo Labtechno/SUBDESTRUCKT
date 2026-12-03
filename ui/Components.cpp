@@ -1159,14 +1159,21 @@ void SynapticTrack::mouseDown(const juce::MouseEvent& e) {
     }
 }
 
-void SynapticTrack::openList() {
+void SynapticTrack::openList(juce::Rectangle<int> screenArea) {
   juce::PopupMenu m;
   m.addSectionHeader(juce::String(paramSpec(id_).name));
   for (int k = 0; k < count_; ++k) m.addItem(k + 1, labels_[k], true, k == index_);
   juce::Component::SafePointer<SynapticTrack> safe(this);
-  m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMinimumWidth(getWidth()), [safe](int r) {
-    if (safe != nullptr && r > 0) safe->userSet(static_cast<float>(r - 1));
+  auto opt = juce::PopupMenu::Options().withMinimumWidth(getWidth());
+  opt = screenArea.isEmpty() ? opt.withTargetComponent(this) : opt.withTargetScreenArea(screenArea);
+  ++listsOpened_;
+  m.showMenuAsync(opt, [safe](int r) {
+    if (safe != nullptr) safe->chooseFromList(r);
   });
+}
+
+void SynapticTrack::chooseFromList(int menuResult) {
+  if (menuResult > 0) userSet(static_cast<float>(menuResult - 1));
 }
 
 bool SynapticTrack::keyPressed(const juce::KeyPress& k) {

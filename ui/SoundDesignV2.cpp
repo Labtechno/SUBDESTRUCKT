@@ -484,6 +484,14 @@ class SoundDesignView2 : public SpaceView {
   void buildProcess() {
     auto& pg = pages_[2];
     pg.addAndMakeVisible(flow_);
+    // INC-15 : un clic sur FLT, DST1 ou DST2 du SIGNAL FLOW ouvre la liste du type de ce module, sous le bloc cliqué ; le
+    // choix passe par le sélecteur du module (même commande). Étages numérotés dans l'ordre de modules_.
+    flow_.onStageClick = [this](int st) {
+      if (st < 0 || st >= static_cast<int>(modules_.size())) return;
+      const auto area = flow_.localAreaToGlobal(flow_.stageBox(st).getSmallestIntegerContainer());
+      modules_[static_cast<size_t>(st)].type->openList(area);
+    };
+    flow_.setHelpText(juce::String::fromUTF8("Click FLT, DST1 or DST2 to choose the module type"));
     excite_.setTooltip(juce::String::fromUTF8("Manual excitation of the F4 filters (momentary action)"));
     excite_.onClick = [this] { ctx_.proc.requestManualExcite(); };
     capture_.setTooltip(juce::String::fromUTF8("Captures the Glitch D2 content and the Freeze S2 spectrum of active slots (saved with preset/project)"));

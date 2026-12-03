@@ -325,6 +325,11 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
   void mouseDown(const juce::MouseEvent&) override;
   void mouseMove(const juce::MouseEvent&) override;
   void mouseExit(const juce::MouseEvent&) override;
+  // R2-M (M-3, INC-15) : la liste du sélecteur, ouverte ici ou sous une autre zone de l'écran (bloc du SIGNAL FLOW) ; le
+  // choix passe par la même commande (userSet : un geste hôte complet)
+  void openList(juce::Rectangle<int> screenArea = {});
+  void chooseFromList(int menuResult);  // rappel du menu (résultat 0 : rien)
+  int listsOpened() const { return listsOpened_; }
   bool keyPressed(const juce::KeyPress&) override;
   void focusGained(FocusChangeType) override { repaint(); }
   void focusLost(FocusChangeType) override { repaint(); }
@@ -334,7 +339,7 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
   sbd::r2::TrackView r1View() const;
   int hover_ = -1;
   juce::Rectangle<float> bodyArea() const;
-  void openList();
+  int listsOpened_ = 0;
   ParamId id_;
   ParamLink link_;
   juce::String caption_;

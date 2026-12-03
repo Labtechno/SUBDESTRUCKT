@@ -61,11 +61,12 @@ struct Builder {
 
   explicit Builder(Scene& sc) : s(sc) {}
 
-  void box(juce::Rectangle<float> r, juce::Colour edge, bool hatched = false) {
+  void box(juce::Rectangle<float> r, juce::Colour edge, bool hatched = false, int stage = -1) {
     Item it;
     it.kind = Item::Kind::Box;
     it.box = r;
     it.colour = edge;
+    it.stage = stage;
     boxes.push_back(it);
     if (hatched) {  // étage sans effet (type Off)
       Item h;
@@ -287,12 +288,13 @@ Scene flowScene(juce::Rectangle<float> area, const Data& d, Mode mode) {
   }
 
   // ---- chaînes : étages dans l'ordre réel, type chargé, Effective du premier paramètre modulé (T-11)
-  const auto chain = [&](const std::array<Stage, 3>& st, int col, float cy, juce::Colour lane) {
+  const auto chain = [&](const std::array<Stage, 3>& st, int col, float cy, juce::Colour lane, int chainIdx) {
     const float cw = (w[static_cast<size_t>(col)] - 2.0f * kChain) / 3.0f;
     float cx = xs[static_cast<size_t>(col)];
     for (size_t k = 0; k < 3; ++k) {
       const juce::Rectangle<float> cb{cx, cy - 14.0f, cw, 28.0f};
-      b.box(cb, st[k].off ? t::textMute : lane, st[k].off);
+      const int slot = st[k].slot == "FLT" ? 0 : (st[k].slot == "DST1" ? 1 : 2);  // ordre réel : la place dépend de Pre / Post
+      b.box(cb, st[k].off ? t::textMute : lane, st[k].off, chainIdx * 3 + slot);
       b.text(cb, cy - 6.5f, st[k].slot, false, false, t::textDim, Al::Left);
       b.text(cb, cy + 6.5f, st[k].type, true, false, st[k].off ? t::textMute : lane, Al::Left);
       if (act && !st[k].off && st[k].eff) b.ring(ringAt(cb, cy + 6.5f), *st[k].eff, st[k].effParam, "T-11 effective");
@@ -300,8 +302,8 @@ Scene flowScene(juce::Rectangle<float> area, const Data& d, Mode mode) {
       cx += cw + kChain;
     }
   };
-  chain(d.wt, cChain, c1, t::wt);
-  chain(d.fm, cChain, c2, t::fm);
+  chain(d.wt, cChain, c1, t::wt, 0);
+  chain(d.fm, cChain, c2, t::fm, 1);
   b.link({bb.getRight(), c1}, {xs[cChain], c1});
   b.link({bb.getRight(), c2}, {xs[cChain], c2});
 
@@ -320,7 +322,7 @@ Scene flowScene(juce::Rectangle<float> area, const Data& d, Mode mode) {
   b.link({right(cChain), c2}, {xb.getX(), c2});
 
   // ---- chaîne globale, gain de sortie et limiteur, sortie
-  chain(d.gl, cGlob, cm, t::text);
+  chain(d.gl, cGlob, cm, t::text, 2);
   b.link({xb.getRight(), cm}, {xs[cGlob], cm});
   const auto ob = tall(cOut);
   b.box(ob, t::textDim);

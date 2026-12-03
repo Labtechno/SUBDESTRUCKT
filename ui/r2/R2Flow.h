@@ -78,6 +78,7 @@ struct Item {
   std::array<float, 3> values{};        // Bars3
   bool on = false;                      // pastille et témoin allumés ; barre en fondu (hachurée)
   int param = -1;                       // anneau : ParamId lu
+  int stage = -1;                       // bloc d'étage : chaîne x 3 + étage (0 FLT, 1 DST1, 2 DST2) ; chaînes 0 WT, 1 FM, 2 GLOBAL (R2-M, M-3)
   const char* source = "registry";      // champ lu (« T-06 envelope »…), contrôle de provenance
 };
 

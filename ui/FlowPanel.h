@@ -5,6 +5,7 @@
 // (préférence de l'ordinateur) : aucune couche d'activité. Éditeur masqué : tick() n'est pas appelé (G-03a, TEL-04).
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 #include "ui/Components.h"
@@ -28,6 +29,13 @@ class FlowPanel : public OpticalDisplay, public sbd::r2::HudMountOwner {
   int fullRepaints() const { return full_; }
   int zoneRepaints() const { return zones_; }
   const std::vector<juce::Rectangle<int>>& lastZones() const { return lastZones_; }
+  // R2-M (M-3, INC-15) : étages cliquables (FLT, DST1, DST2 des trois chaînes). Sans rappel (SOUND DESIGN en service),
+  // un clic ne fait rien, comme avant. stage = chaîne x 3 + étage (0 FLT, 1 DST1, 2 DST2) ; chaînes 0 WT, 1 FM, 2 GLOBAL.
+  std::function<void(int stage)> onStageClick;
+  int stageAt(juce::Point<float> p) const;
+  juce::Rectangle<float> stageBox(int stage) const;  // vide si l'étage n'est pas dessiné
+  void mouseMove(const juce::MouseEvent&) override;
+  void mouseDown(const juce::MouseEvent&) override;
 
  private:
   void rebuild(bool force);

@@ -1113,6 +1113,7 @@ void testR2LHostDirty();
 void captureR2M(const char* dir);
 void testR2MEnvelope();
 void testR2MLfo();
+void testR2MFlow();
 
 int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
@@ -1134,6 +1135,7 @@ int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI gui;
     testR2MEnvelope();
     testR2MLfo();
+    testR2MFlow();
     return 0;
   }
   juce::ScopedJuceInitialiser_GUI juceInit;  // MessageManager (timers du processeur)
@@ -1251,6 +1253,7 @@ int main(int argc, char** argv) {
   testR2LHostDirty();
   testR2MEnvelope();
   testR2MLfo();
+  testR2MFlow();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);
