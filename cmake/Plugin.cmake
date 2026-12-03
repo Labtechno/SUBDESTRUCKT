@@ -41,6 +41,7 @@ set(SUBDESTRUCKT_WRAPPER_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/PerformanceV2.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/SoundDesignView.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/SoundDesignV2.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui/MatrixPage.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/EngineeringView.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/NeuralViews.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/MainEditor.cpp

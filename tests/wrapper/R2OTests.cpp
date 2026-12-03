@@ -20,6 +20,7 @@
 #include "ui/Components.h"
 #include "ui/DesignTokens.h"
 #include "ui/MainEditor.h"
+#include "ui/MatrixPage.h"
 #include "ui/MicroChoice.h"
 #include "ui/NeuralViews.h"
 #include "ui/ModEditors.h"
@@ -62,6 +63,7 @@ void label(juce::Graphics& g, const juce::String& t, juce::Rectangle<int> r, boo
 
 void captureR2OProduct(const juce::File& out);
 void captureR2O2Mock(const juce::File& out);  // O-2 : maquette de la page MATRIX (projet)
+void captureR2O2Page(const juce::File& out);  // O-2a : page réelle, mêmes liaisons que la maquette
 
 void captureR2O(const char* dir) {
   const juce::File out(juce::String::fromUTF8(dir));
@@ -222,6 +224,7 @@ void captureR2O(const char* dir) {
   ed.reset();
   captureR2OProduct(out);
   captureR2O2Mock(out);
+  captureR2O2Page(out);
 }
 
 // R2-O (O-1a) : anneaux du produit (interrupteur du lot allumé), éditeur réel, routes réelles de la matrice : SOUND DESIGN
@@ -2065,6 +2068,201 @@ void captureR2O2Mock(const juce::File& out) {
         tc.removeFromBottom(18).withTrimmedLeft(6), tok::textMute, tok::fontMicro + 0.5f);
   }
   const auto f = out.getChildFile("r2o-o2-maquette-matrix-1440x900.png");
+  f.deleteFile();
+  juce::FileOutputStream os(f);
+  if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+}
+
+// ================================================================ MX-TAB-01 (O-2a) : tableau de la page MATRIX
+// Mesure enregistrée le 2026-12-03 à 17 h 46 (CAHIER-DES-CHARGES.md §8, à la validation), avant tout code : une rangée
+// par liaison de la matrice du processeur, dans son ordre, à 0, 1, 32 et 64 liaisons ; source, quantité signée,
+// destination, mode, courbe et via exacts ; aucun nom interne. Valeurs attendues écrites ici sans le code de la page.
+namespace {
+MatrixPage* matrixPageOf(MainEditor& m) {
+  MatrixPage* f = nullptr;
+  std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+    if (auto* x = dynamic_cast<MatrixPage*>(&c); x != nullptr && f == nullptr) f = x;
+    for (auto* ch : c.getChildren()) walk(*ch);
+  };
+  walk(m);
+  return f;
+}
+juce::String pctText(float v) {  // pourcentage signé, vrai signe moins
+  const int pct = juce::roundToInt(v * 100.0f);
+  return (pct > 0 ? juce::String("+") : (pct < 0 ? juce::String::fromUTF8("\xe2\x88\x92") : juce::String())) + juce::String(std::abs(pct)) + " %";
+}
+// destinations : paramètres continus modulables, hors macros (une macro modulée par une macro pourrait faire un cycle)
+std::vector<ParamId> matrixDests() {
+  std::vector<ParamId> d;
+  for (int i = 0; i < kNumParams; ++i) {
+    const auto id = static_cast<ParamId>(i);
+    const bool macro = id == ParamId::Macro1 || id == ParamId::Macro2 || id == ParamId::Macro3 || id == ParamId::Macro4;
+    if (paramModulatable(id) && paramSpec(id).type == ParamType::Float && !macro) d.push_back(id);
+  }
+  return d;
+}
+}  // namespace
+
+void testR2OMatrixTable() {
+  std::fprintf(stderr, "[R2-O : page MATRIX, tableau (MX-TAB-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MX-TAB-01", false, "editeur indisponible");
+    return;
+  }
+  o.m->context().matrixPage = true;
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  const int tabs = o.m->numTabs(1);
+  o.m->showSubTab(1, 4);
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  auto* page = matrixPageOf(*o.m);
+  if (page == nullptr || !page->isShowing()) {
+    tk::result("MX-TAB-01", false, "page MATRIX absente ou cachee (onglets du SOUND DESIGN %d)", tabs);
+    return;
+  }
+  const auto dests = matrixDests();
+  std::vector<ModSource> srcs;
+  for (int s = 1; s < kNumModSources; ++s) srcs.push_back(static_cast<ModSource>(s));
+  int sets = 0, rowBad = 0, cellBad = 0, internalBad = 0, rejected = 0, fitBad = 0, layBad = 0, checked = 0;
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  for (int n : {0, 1, 32, 64}) {
+    for (const auto& r : o.p->currentMod().routes) o.p->modRemove(r.id);
+    for (int k = 0; k < n && k < static_cast<int>(dests.size()); ++k) {
+      ModRoute r;
+      r.source = srcs[static_cast<size_t>(k) % srcs.size()];
+      r.dest = dests[static_cast<size_t>(k)];
+      r.depth = static_cast<float>((k % 9) - 4) * 0.2f;
+      r.curve = static_cast<ModCurve>(k % 7);
+      if (k % 4 == 3) {
+        r.via = ModSource::Macro2;
+        r.viaAmount = 0.5f;
+      }
+      r.enabled = k % 5 != 4;
+      if (k % 3 == 2) {  // l'autre mode, codage déclaré (README, O-1i)
+        r.polarity = ModPolarity::Free;
+        r.offset = modSourceBipolar(r.source) ? 1.0f : -0.5f;
+      }
+      if (!o.p->modAdd(r).ok) ++rejected;
+    }
+    for (int i = 0; i < 4; ++i) o.m->refreshNow();
+    ++sets;
+    const auto mod = o.p->currentMod();
+    if (static_cast<int>(mod.routes.size()) != n) fail("matrice de " + std::to_string(mod.routes.size()) + " liaisons au lieu de " + std::to_string(n));
+    if (page->rowCount() != static_cast<int>(mod.routes.size())) {
+      ++rowBad;
+      fail("rangees " + std::to_string(page->rowCount()) + " pour " + std::to_string(mod.routes.size()) + " liaisons");
+      continue;
+    }
+    for (size_t k = 0; k < mod.routes.size(); ++k) {
+      const auto& r = mod.routes[k];
+      const int row = static_cast<int>(k);
+      ++checked;
+      if (page->rowId(row) != r.id) {
+        ++rowBad;
+        fail("ordre : rangee " + std::to_string(k));
+      }
+      const bool bipSrc = modSourceBipolar(r.source);
+      const bool other = r.polarity == ModPolarity::Free && std::abs(r.offset - (bipSrc ? 1.0f : -0.5f)) < 1e-6f;
+      const bool bip = r.polarity == ModPolarity::Centered ? bipSrc : (other ? !bipSrc : bipSrc);
+      const juce::String want[7] = {r.enabled ? "on" : "off",
+                                    modSourceLabel(r.source),
+                                    pctText(r.depth),
+                                    juce::String(),  // destination : vérifiée à part
+                                    bip ? "Bipolar" : "Unipolar",
+                                    modCurveName(r.curve),
+                                    r.via == ModSource::None ? juce::String::fromUTF8("\xe2\x80\x94")
+                                                             : juce::String(modSourceLabel(r.via)) + juce::String::fromUTF8(" \xc2\xb7 ") + juce::String(juce::roundToInt(r.viaAmount * 100.0f)) + " %"};
+      for (int c = 0; c < 7; ++c) {
+        if (c == 3) continue;
+        if (page->cell(row, c) != want[c]) {
+          ++cellBad;
+          fail("rangee " + std::to_string(k) + ", colonne " + std::to_string(c) + " : '" + page->cell(row, c).toStdString() + "' au lieu de '" + want[c].toStdString() + "'");
+        }
+      }
+      // destination : nom hôte, précédé de la page de sa commande si elle a une commande dans le SOUND DESIGN
+      const auto dest = page->cell(row, 3);
+      const juce::String name = paramSpec(r.dest).name;
+      const bool okDest = dest == name || dest.endsWith(juce::String::fromUTF8(" \xe2\x80\xba ") + name);
+      if (!okDest) {
+        ++cellBad;
+        fail("destination '" + dest.toStdString() + "' pour " + name.toStdString());
+      }
+      // aucun nom interne : ni StableID de la destination ni nom interne des sources
+      for (int c = 0; c < 7; ++c) {
+        const auto t = page->cell(row, c);
+        if (t.contains(paramSpec(r.dest).stableId) || t.contains(modSourceName(r.source)) || (r.via != ModSource::None && t.contains(modSourceName(r.via)))) {
+          ++internalBad;
+          fail("nom interne dans la rangee " + std::to_string(k) + " : '" + t.toStdString() + "'");
+        }
+      }
+      for (int c = 0; c < 7; ++c)
+        if (!page->cellFits(row, c)) {
+          ++fitBad;
+          tk::info("MX-TAB-01 : texte coupe, rangee %d colonne %d : %s", row, c, page->cell(row, c).toRawUTF8());
+        }
+      // 1440 x 900 : rangée dans la plaque du tableau (en largeur)
+      const auto rb = page->rowBounds(row), tb = page->tableBounds();
+      if (rb.getX() < tb.getX() || rb.getRight() > tb.getRight()) ++layBad;
+    }
+  }
+  const auto nb = page->networkBounds(), tb = page->tableBounds();
+  if (nb.isEmpty() || nb.intersects(tb) || !page->getLocalBounds().contains(nb)) ++layBad;
+  const bool ok = tabs == 5 && sets == 4 && rejected == 0 && rowBad == 0 && cellBad == 0 && internalBad == 0;
+  TK_CHECK(ok);
+  tk::info("MX-TAB-01 : 1440 x 900, textes coupes %d, rangees hors plaque ou reseau mal place %d (constat ; MX-LAY-01 complet en O-2e)", fitBad, layBad);
+  tk::result("MX-TAB-01", ok,
+             "onglets du SOUND DESIGN avec l'interrupteur %d ; matrices de 0, 1, 32 et 64 liaisons (%d ensembles, ajouts refuses %d) : %d rangees verifiees, "
+             "ordre ou nombre faux %d, cellules fausses %d (source, quantite signee, destination, mode, courbe, via, marche), noms internes %d%s%s",
+             tabs, sets, rejected, checked, rowBad, cellBad, internalBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// O-2a : capture de la page réelle (mêmes dix liaisons que la maquette), pour comparaison
+void captureR2O2Page(const juce::File& out) {
+  RigO o;
+  if (!o.open()) return;
+  o.m->context().matrixPage = true;
+  struct L {
+    ModSource s;
+    ParamId d;
+    float depth;
+    ModCurve c;
+    bool other;
+    ModSource via;
+    float viaAmt;
+  };
+  const L ls[] = {{ModSource::Lfo1, ParamId::WtX, 0.25f, ModCurve::Linear, false, ModSource::None, 1.0f},
+                  {ModSource::EnvAux1, ParamId::CrossMaster, -0.40f, ModCurve::Exponential, false, ModSource::None, 1.0f},
+                  {ModSource::Lfo2, ParamId::WtY, 0.20f, ModCurve::SCurve, false, ModSource::ModWheel, 1.0f},
+                  {ModSource::Macro1, ParamId::Op1Ratio, 0.25f, ModCurve::Linear, false, ModSource::None, 1.0f},
+                  {ModSource::Velocity, ParamId::AmpAttack, -0.10f, ModCurve::Logarithmic, false, ModSource::None, 1.0f},
+                  {ModSource::RandomHold, ParamId::Op2Level, 0.50f, ModCurve::Stepped, false, ModSource::None, 1.0f},
+                  {ModSource::Chaos, ParamId::WtLevel, -0.30f, ModCurve::Linear, true, ModSource::None, 1.0f},
+                  {ModSource::ModWheel, ParamId::Lfo1Rate, 0.35f, ModCurve::Linear, false, ModSource::None, 1.0f},
+                  {ModSource::Follower1, ParamId::FltWtCutoff, 0.30f, ModCurve::Linear, true, ModSource::Macro2, 0.5f},
+                  {ModSource::PitchBend, ParamId::Op1Pan, 0.30f, ModCurve::Linear, false, ModSource::None, 1.0f}};
+  for (const auto& l : ls) {
+    ModRoute r;
+    r.source = l.s;
+    r.dest = l.d;
+    r.depth = l.depth;
+    r.curve = l.c;
+    r.via = l.via;
+    r.viaAmount = l.viaAmt;
+    if (l.other) r = modWithSpan(r, !modSourceBipolar(l.s));
+    o.p->modAdd(r);
+  }
+  o.blocks(8);
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  o.m->showSubTab(1, 4);
+  o.m->refreshLayout();
+  for (int i = 0; i < 6; ++i) o.m->refreshNow();
+  if (auto* page = matrixPageOf(*o.m); page != nullptr && page->rowCount() > 2) page->selectLink(page->rowId(2));
+  const auto img = o.m->createComponentSnapshot(o.m->getLocalBounds(), true, 1.0f);
+  const auto f = out.getChildFile("r2o-o2a-matrix-1440x900.png");
   f.deleteFile();
   juce::FileOutputStream os(f);
   if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);

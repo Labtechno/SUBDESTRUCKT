@@ -1,0 +1,64 @@
+#pragma once
+// R2-O (O-2) : page MATRIX du SOUND DESIGN. Cahier des charges validé par le propriétaire le 2026-12-03 (réponses lues à
+// 17 h 46, docs/ARCH-UI-04-R2/O-MODULATION/CAHIER-DES-CHARGES.md §8) ; plan de réalisation O-2a à O-2e
+// (O-MODULATION/README.md). Tableau des liaisons à gauche, une rangée par liaison dans l'ordre de la matrice ; réseau de
+// la matrice à droite (vue NEURAL et scène de l'outil MODULATION d'ENGINEERING, avec un hôte propre à la page).
+// Derrière l'interrupteur UiContext::matrixPage, éteint dans le plugin jusqu'à la mise en service.
+//
+// O-2a : lecture seulement (le tableau montre la matrice publiée ; choisir une rangée allume sa liaison dans le réseau).
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <cstdint>
+#include <functional>
+#include <memory>
+
+#include "ui/Components.h"
+#include "ui/NeuralViews.h"
+
+namespace sbd::ui {
+
+class MatrixPage : public juce::Component, public NeuralHost {
+ public:
+  // locate : nom lisible de la destination avec sa page (« ENGINES › WT X »), fourni par le SOUND DESIGN ; vide : nom hôte
+  MatrixPage(UiContext& ctx, std::function<juce::String(ParamId)> locate);
+  ~MatrixPage() override;
+
+  void refresh();                         // cadence de la vue : relit la matrice publiée si elle a changé
+  void resized() override;
+  void paintOverChildren(juce::Graphics& g) override;  // en-têtes des colonnes, au-dessus de la plaque
+  static bool sideBySide(int width);      // tableau et réseau côte à côte à partir de cette largeur
+  int stackedHeight(int width) const;     // en pile (petites fenêtres) : tableau, puis réseau
+
+  // ---- lecture (bancs MX-*) ; colonnes : 0 marche, 1 source, 2 quantité, 3 destination, 4 mode, 5 courbe, 6 via
+  static constexpr int kColumns = 7;
+  int rowCount() const;
+  std::uint32_t rowId(int row) const;
+  juce::String cell(int row, int column) const;
+  bool cellFits(int row, int column) const;          // texte entier dans sa colonne, à la police dessinée
+  juce::Rectangle<int> rowBounds(int row) const;     // coordonnées de la page
+  juce::Rectangle<int> tableBounds() const;          // contenu de la plaque du tableau, coordonnées de la page
+  juce::Rectangle<int> networkBounds() const;        // vue du réseau, coordonnées de la page
+  std::uint32_t selectedLink() const;
+  void selectLink(std::uint32_t id);                 // choix d'une rangée (même effet qu'un clic sur elle)
+  NeuralView& network();
+
+  // ---- hôte de la vue NEURAL
+  UiContext& context() override { return ctx_; }
+  int toolIndex() const override { return 2; }
+  void hostFocusNode(int key) override;
+  void hostSelectLink(int linkIndex, bool keepNode) override;
+  void hostClearLink() override;
+  void hostClearSelection() override;
+  void hostSetHover(int linkIndex) override;
+  bool hostLinkPresent(int linkIndex) const override;
+  void hostActivate(int linkIndex) override;
+  void hostRemove(int linkIndex) override;
+
+ private:
+  struct Impl;
+  UiContext& ctx_;
+  std::unique_ptr<Impl> d_;
+};
+
+}  // namespace sbd::ui

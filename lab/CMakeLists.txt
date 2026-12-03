@@ -84,6 +84,7 @@ target_sources(sbd_lab_compare PRIVATE
   ${SBD_ROOT}/ui/PerformanceV2.cpp
   ${SBD_ROOT}/ui/SoundDesignView.cpp
   ${SBD_ROOT}/ui/SoundDesignV2.cpp
+  ${SBD_ROOT}/ui/MatrixPage.cpp
   ${SBD_ROOT}/ui/EngineeringView.cpp
   ${SBD_ROOT}/ui/NeuralViews.cpp
   ${SBD_ROOT}/ui/r2/R2Network.cpp

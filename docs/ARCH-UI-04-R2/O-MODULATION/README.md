@@ -510,3 +510,34 @@ MX-NAV-01 enregistrés à 17 h 46.
 | O-2c | Synchronisation : rangée choisie ⇄ liaison allumée dans le réseau ; changements faits ailleurs | MX-SYNC-01 |
 | O-2d | Clic sur une destination : sa page s'ouvre, le bouton est montré | MX-NAV-01 |
 | O-2e | Coût, mise en page complète (petites fenêtres, zooms), nouveaux textes à valider, questions de mise en service | MX-COST-01, MX-LAY-01 |
+
+## O-2a : page, tableau en lecture, réseau (2026-12-03, de 17 h 58 à 18 h 12)
+
+- `ui/MatrixPage` (nouveau) : deux plaques (MATRIX à gauche, NETWORK à droite) ; une rangée par liaison, dans l'ordre de
+  la matrice publiée : marche (interrupteur), source (pastille de sa famille et nom), quantité (barre centrée sur zéro,
+  « +25 % »), destination (page de sa commande et nom hôte, « ENGINES › WT X » ; nom hôte seul si aucune commande ne la
+  montre), mode (Unipolar / Bipolar, définitions d'O-1i), courbe (vignette de la courbe du moteur), via (« Mod Wheel ·
+  100 % » ou « — »), « … » (réglages en O-2b) ; compteur « Links n / 64 ». Réseau : vue NEURAL et scène de l'outil
+  MODULATION d'ENGINEERING, hôte propre à la page ; choisir une rangée allume sa liaison.
+- `ui/SoundDesignV2` : cinquième onglet MATRIX quand l'interrupteur `UiContext::matrixPage` est allumé (éteint dans le
+  plugin) ; éteint, quatre onglets comme avant. Nom lisible des destinations cherché dans les quatre pages.
+- Listes de compilation : `cmake/Plugin.cmake` et `lab/CMakeLists.txt`.
+
+| Critère | Résultat (Linux, première mesure, 18 h 06) |
+|---|---|
+| **MX-TAB-01** | **PASS** : cinq onglets avec l'interrupteur ; matrices de 0, 1, 32 et 64 liaisons (aucun ajout refusé) : 97 rangées vérifiées, ordre et nombre exacts, cellules exactes (marche, source, quantité signée, destination, mode, courbe, via), aucun nom interne |
+
+Constats déclarés :
+- Défaut vu sur la première capture, avant toute mesure : le séparateur « › » des destinations s'affichait en caractères
+  faux (un texte UTF-8 réencodé lors de l'écriture du code) ; corrigé avant la mesure. Le banc aurait refusé la
+  destination.
+- Le laboratoire ne se liait plus (liste de sources sans la nouvelle page) ; corrigé.
+- À 1440 × 900, 6 destinations sur 97 sont coupées dans leur colonne (par exemple « MODULATION › ENV AUX1 Sustain ») :
+  constat consigné, à corriger avec MX-LAY-01 (O-2e).
+- Le libellé de la liaison choisie dans le réseau garde les mots d'ENGINEERING (« control », « #3 ») et peut chevaucher
+  un nom de destination : à revoir en O-2e (et O-3).
+
+Suite du wrapper : **286 critères, AUT-02 seul échec connu, barrière PASS** (interrupteur éteint : aucun autre banc
+touché) ; contrôle clang 0 erreur, 0 avertissement ; INV-01 0 manquant ; laboratoire et toutes les cibles construits ;
+`source/` et `plugin/` inchangés. Capture de la page réelle (mêmes liaisons que la maquette) :
+[r2o-o2a-matrix-1440x900.png](o2/r2o-o2a-matrix-1440x900.png).

@@ -67,6 +67,9 @@ struct UiContext {
   // R2-O (O-1) : interrupteur du lot (anneaux de profondeur, glisser-déposer, menu de modulation). Éteint dans le plugin
   // jusqu'à la validation des nouveaux textes par le propriétaire ; allumé par les bancs.
   bool modRings = false;
+  // R2-O (O-2) : interrupteur de la page MATRIX (cinquième onglet du SOUND DESIGN). Éteint dans le plugin jusqu'à la mise
+  // en service ; allumé par les bancs. Éteint, le SOUND DESIGN garde ses quatre onglets.
+  bool matrixPage = false;
   // R2-O (O-1c) : demande d'ouverture d'un glisser de source (poignée -> conteneur de l'éditeur)
   std::function<void(ModSource, juce::Component*)> startModDrag;
   TelemetryWatch watch;           // B2-06 : disponibilité des mesures (lue une fois par tick de l'éditeur)

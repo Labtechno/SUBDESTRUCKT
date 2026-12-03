@@ -26,6 +26,7 @@
 #include "core/WtAssets.h"
 #include "dsp/Destruction.h"
 #include "dsp/Filters.h"
+#include "ui/MatrixPage.h"
 #include "ui/MicroChoice.h"
 #include "ui/r2/Labels.h"
 #include "ui/r2/R2Style.h"
@@ -168,25 +169,59 @@ class SoundDesignView2 : public SpaceView {
     buildCross();
     buildProcess();
     buildModulation();
+    // R2-O (O-2) : page MATRIX, derrière l'interrupteur de l'éditeur (cinquième onglet seulement s'il est allumé)
+    matrixPage_ = std::make_unique<MatrixPage>(ctx_, [this](ParamId id) { return locateText(id); });
+    addChildComponent(*matrixPage_);
     showTab(0);
     refreshState();
   }
 
-  int numTabs() const override { return 4; }
+  int numTabs() const override { return ctx_.matrixPage ? 5 : 4; }
   juce::String tabName(int k) const override {
-    switch (juce::jlimit(0, 3, k)) {
+    switch (juce::jlimit(0, numTabs() - 1, k)) {
       case 0: return nomenclatureText("sound.tab.engines", nomen::kTitle, "ENGINES");
       case 1: return "CROSS";  // page nouvelle (R2-M), texte à valider (M-NOUVEAUX-TEXTES.csv)
       case 2: return nomenclatureText("sound.tab.process", nomen::kTitle, "PROCESS");
-      default: return nomenclatureText("sound.tab.mod", nomen::kTitle, "MODULATION");
+      case 3: return nomenclatureText("sound.tab.mod", nomen::kTitle, "MODULATION");
+      default: return "MATRIX";  // R2-O (O-2), page nouvelle : texte à valider avant la mise en service
     }
   }
   void showTab(int k) override {
-    if (juce::jlimit(0, 3, k) != tab_) cancelGestures();  // ENV-11 : page masquée = geste refermé
-    tab_ = juce::jlimit(0, 3, k);
+    syncTabs();
+    const int t = juce::jlimit(0, numTabs() - 1, k);
+    if (t != tab_) cancelGestures();  // ENV-11 : page masquée = geste refermé
+    tab_ = t;
     nav_.setCurrent(tab_);
     for (int i = 0; i < 4; ++i) pages_[static_cast<size_t>(i)].setVisible(i == tab_);
+    if (matrixPage_ != nullptr) matrixPage_->setVisible(tab_ == 4);
     resized();
+    if (tab_ == 4 && matrixPage_ != nullptr) matrixPage_->refresh();
+  }
+  // R2-O (O-2) : onglets suivis de l'interrupteur de la page MATRIX (éteint : quatre onglets, comme avant le lot)
+  void syncTabs() {
+    if (navTabs_ == numTabs()) return;
+    navTabs_ = numTabs();
+    juce::StringArray t;
+    for (int k = 0; k < navTabs_; ++k) t.add(tabName(k));
+    nav_.setTabs(t);
+    if (tab_ >= navTabs_) showTab(0);
+    else nav_.setCurrent(tab_);
+  }
+  // R2-O (O-2) : nom lisible d'une destination avec la page où se trouve sa commande (« ENGINES › WT X ») ; sans
+  // commande dans les pages : vide (la page MATRIX montre alors le nom hôte seul)
+  juce::String locateText(ParamId id) const {
+    for (int k = 0; k < 4; ++k) {
+      bool found = false;
+      std::function<void(const juce::Component&)> walk = [&](const juce::Component& c) {
+        if (found) return;
+        if (const auto* b = dynamic_cast<const BoundControl*>(&c); b != nullptr && b->boundId() == id) found = true;
+        for (auto* ch : c.getChildren())
+          if (!found) walk(*ch);
+      };
+      walk(pages_[static_cast<size_t>(k)]);
+      if (found) return tabName(k) + juce::String::fromUTF8(" \xe2\x80\xba ") + paramSpec(id).name;
+    }
+    return {};
   }
   int currentTab() const override { return tab_; }
   // R2-D (décision du propriétaire du 2026-11-29, WS-S07 / WS-S08) : le SOUND DESIGN tient toujours en largeur ; sous la
@@ -199,7 +234,11 @@ class SoundDesignView2 : public SpaceView {
     if (full(pw)) return kMinH;
     auto* self = const_cast<SoundDesignView2*>(this);  // mise en page de mesure (mêmes règles que resized)
     const juce::Rectangle<int> page(0, 0, pw, 1 << 20);  // coordonnées de la page, comme resized
-    const int h = tab_ == 0 ? self->stackEngines(page) : tab_ == 1 ? self->stackCross(page) : tab_ == 2 ? self->stackProcess(page) : self->stackModulation(page);
+    const int h = tab_ == 0 ? self->stackEngines(page)
+                  : tab_ == 1 ? self->stackCross(page)
+                  : tab_ == 2 ? self->stackProcess(page)
+                  : tab_ == 3 ? self->stackModulation(page)
+                              : matrixPage_->stackedHeight(pw);  // R2-O (O-2) : tableau entier, puis réseau
     return 2 * kMarginY + kNavH + kNavGap + h;
   }
   static constexpr int kFullPageW = 1424;  // largeur de page des maquettes (vue de 1440 px)
@@ -268,6 +307,8 @@ class SoundDesignView2 : public SpaceView {
     }
   }
   void tick() override {
+    syncTabs();                                // R2-O (O-2) : interrupteur de la page MATRIX
+    if (tab_ == 4 && matrixPage_ != nullptr) matrixPage_->refresh();
     for (auto* g : grips_) g->syncVisible();  // R2-O (O-1c) : interrupteur du lot
     if (links_ != nullptr) links_->refresh();  // R2-O (O-1e)
     for (auto& m : modules_)                   // poignée Y2 : seulement pour un DESTRUCT en Y2
@@ -299,6 +340,7 @@ class SoundDesignView2 : public SpaceView {
     nav_.setBounds(r.removeFromTop(kNavH));
     r.removeFromTop(kNavGap);
     for (auto& p : pages_) p.setBounds(r);
+    if (matrixPage_ != nullptr) matrixPage_->setBounds(full(r.getWidth()) ? r : r.withHeight(matrixPage_->stackedHeight(r.getWidth())));
     if (full(r.getWidth())) {
       layoutEngines(pages_[0].getLocalBounds());
       layoutCross(pages_[1].getLocalBounds());
@@ -1031,6 +1073,8 @@ class SoundDesignView2 : public SpaceView {
   TabStrip nav_;
   std::array<juce::Component, 4> pages_;
   int tab_ = 0;
+  int navTabs_ = 4;                          // R2-O (O-2) : onglets montrés (cinq avec l'interrupteur de la page MATRIX)
+  std::unique_ptr<MatrixPage> matrixPage_;   // R2-O (O-2) : page MATRIX (cinquième onglet)
   std::vector<std::unique_ptr<juce::Component>> deco_;  // intitulés, filets, fonds (non interactifs)
   Plate wtPlate_, fmPlate_, crossLeft_, crossGrid_, envPlate_, lfoPlate_, rndPlate_;
   std::vector<Section> wtSecs_, crossSecs_, rndSecs_;
