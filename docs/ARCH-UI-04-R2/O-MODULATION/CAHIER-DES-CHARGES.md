@@ -117,3 +117,58 @@ Maquette (vrais boutons NEXUS Micro du produit, anneaux et poignée dessinés pa
 | Boutons Micro | **« Oui, anneau fin (Recommandé) »** |
 
 Ordre : O-1 après la mise en service du nouveau SOUND DESIGN (faite le 2026-12-03), puis O-2 et O-3.
+
+## 8. O-2, page MATRIX : détail (projet rédigé le 2026-12-03 à 17 h 17, à valider)
+
+Rien n'est codé. La maquette sera faite sur la disposition choisie, avec les vrais éléments du produit.
+
+### Ce qui existe
+
+ENGINEERING › MODULATION montre déjà la matrice, en deux vues à basculer (NEURAL : le réseau ; TABLE : le tableau),
+avec un vocabulaire de développeur (« SOURCE → DEST », « RATE Control / Audio », « (none) », « #12 active »,
+« STATUS »). La recette du 2026-12-01 demande une page MATRIX visible, un tableau façon Serum et le réseau côte à côte,
+synchronisés, sans noms internes (INC-18, INC-20).
+
+### Ce que fait le musicien
+
+1. **Ouvrir MATRIX** : toutes les liaisons, une ligne chacune, dans l'ordre de la matrice, avec le compteur
+   « Links n / 64 ».
+2. **Lire et régler une ligne**, comme dans Serum : marche / arrêt ; **source** (pastille de la couleur de sa famille,
+   nom lisible, liste pour en changer) ; **quantité** (barre centrée sur zéro, « +25 % », à tirer avec le geste de
+   l'anneau : le son suit, un seul Undo ; Maj fin ; double-clic pour taper) ; **destination** (page › module ›
+   commande, liste rangée par page) ; **Unipolar / Bipolar** (icône à basculer) ; **courbe** (vignette ; clic :
+   éditeur de courbe existant) ; **via** (source qui dose la quantité, avec sa part, « — » sinon). Le reste (lissage,
+   rythme audio, verrou contre Randomize, suppression) sous « ⋯ ».
+3. **Ajouter** : ligne « + Add link » en bas (source puis destination) ; à 64, refus avec le message de la limite.
+4. **Retrouver un bouton** : cliquer la destination ouvre sa page et fait clignoter le bouton.
+5. **Réseau à côté** : sources à gauche, destinations à droite ; choisir une ligne allume sa liaison ; cliquer une
+   liaison ou une source dans le réseau choisit la ou les lignes ; tout changement fait ailleurs (anneau, dépôt, clic
+   droit, Undo) apparaît aussitôt dans les deux.
+6. **Mots** : aucun nom interne ; un état n'apparaît que si une liaison ne marche pas, en mots simples (par exemple
+   « off », « source not running », « not modulatable », « audio-rate limit (16) »), textes à valider avant la mise en
+   service.
+
+### Choix à faire (cases à cocher, recommandation en premier)
+
+| Question | Options |
+|---|---|
+| Place de la page | **Cinquième onglet du SOUND DESIGN, après MODULATION (Recommandé)** ; onglet d'ENGINEERING ; les deux |
+| Disposition | **Tableau à gauche, réseau à droite (Recommandé)** ; tableau seul, réseau sur un bouton ; réseau en haut, tableau en dessous |
+| Colonnes | **L'essentiel visible, le reste sous « ⋯ » (Recommandé)** ; tout visible, comme la vue TABLE d'aujourd'hui |
+| Cliquer une destination | **Ouvre sa page et montre le bouton (Recommandé)** ; rien |
+
+L'onglet MODULATION d'ENGINEERING reste en place jusqu'à l'étape 7 (ENGINEERING : moins de jargon), qui décidera de son
+sort.
+
+### Critères (à enregistrer à la validation, avant toute mesure)
+
+- **MX-TAB-01** : une ligne par liaison de la matrice du processeur, dans son ordre, à 0, 1, 32 et 64 liaisons ; source,
+  quantité signée, destination, mode, courbe et via exacts ; aucun nom interne.
+- **MX-EDIT-01** : chaque réglage d'une ligne (marche, source, quantité, destination, mode, courbe, via et sa part,
+  lissage, rythme audio, verrou, suppression, ajout) = une transaction et son effet ; quantité tirée : le son suit, un
+  Undo ; clavier complet (Tab, flèches, Entrée, Suppr).
+- **MX-SYNC-01** : ligne choisie ⇄ liaison allumée dans le réseau (et elle seule) ; un changement fait ailleurs
+  apparaît au rafraîchissement suivant dans le tableau et le réseau.
+- **MX-LAY-01** : règles de mise en page du produit (aucun texte coupé, petites fenêtres, zooms 75 / 100 / 150 %).
+- **MX-COST-01** : aucun repeint au repos ; coût de dessin publié ; réseau sous sa cible de 2 ms ; ENG-2, GS-05 et
+  GS-06 pas pires qu'avant le lot.
