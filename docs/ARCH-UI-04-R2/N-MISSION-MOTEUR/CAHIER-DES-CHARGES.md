@@ -78,3 +78,11 @@ Question du propriétaire à 21 h 59 : « qu'en est-il du paramétrage 0 pour l'
 1. Méthode : **« Élargir les 5 boutons (Recommandé) »** — les attaques existantes AMP, ENV WT, ENV FM, ENV AUX1, ENV AUX2 (`amp.attack`, `env.wt.attack`, `env.fm.attack`, `env.aux1.attack`, `env.aux2.attack`) descendent à 0 ms. Dérogation explicite du propriétaire à la règle 3 du §2 (« aucun StableID ne change de plage ») pour ces cinq réglages seulement, prise en sachant que les presets gardent leurs valeurs (état enregistré en valeurs réelles) et que seules d'anciennes automations d'hôte (valeurs normalisées) bougeraient ; le propriétaire n'a ni ancien morceau ni produit publié.
 2. Anti-clic : **« Oui, sans clic (Recommandé) »** — à 0 ms, fondu d'entrée de moins d'1 ms, inaudible comme attaque, qui satisfait MM2-01.
 3. Quand : **« Demain »** — le verrou de `source/` reste en place ce soir (référence `27974a80`) ; MM-2 commencera par l'écriture des critères avant tout code, puis la levée du verrou pour MM-2 seul.
+
+## Levée du verrou pour MM-2 à MM-5 (2026-12-03, case cochée à 22 h 08)
+
+« Une fois, MM-2 à MM-5 (Recommandé) » : le verrou de `source/` est levé pour les sous-lots MM-2 (attaque à 0 ms), MM-3
+(courbure par segment), MM-4 (options des LFO) et MM-5 (réécoute du F4), enchaînés sans nouvelle question ; chacun garde
+ses critères écrits avant le code et se clôt sur une écoute (déléguée à Claude le même soir pour les essais en main ; le
+jugement d'oreille reste signalé comme tel). Référence de départ de `source/` : `27974a80`. MM-2 commence le soir même,
+sur l'ordre « ce qui débloque vos essais » (la décision « Demain » de 22 h 00 est remplacée).
