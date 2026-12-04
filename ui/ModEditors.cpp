@@ -238,6 +238,35 @@ void TimeEnvelopeEditor::tick() {
     ++effRepaints_;
     repaint();
   }
+  // Q-9 : tête de lecture sur la courbe réglée. Étape publiée (Envelope::Stage : 1 délai, 2 attaque, 3 maintien,
+  // 4 décroissance, 5 sustain, 6 relâchement) et temps passé (secondes, converti en noires si synchronisée) ; le point
+  // part du début de l'étape sur la courbe réglée et s'arrête à sa fin (sustain : au trait de note relâchée)
+  const auto e = static_cast<size_t>(env_);
+  const int st = reactive ? static_cast<int>(t.envStage[e].load(std::memory_order_relaxed)) : 0;
+  bool show = st >= 1 && st <= 6;
+  juce::Point<float> pt;
+  double tt = 0.0;
+  if (show) {
+    const double w = window();
+    const auto s = shapeFor(w);
+    double el = static_cast<double>(t.envStageTime[e].load(std::memory_order_relaxed));
+    if (s.sync) el *= static_cast<double>(t.envBpm.load(std::memory_order_relaxed)) / 60.0;
+    static constexpr int kFrom[7] = {0, -1, 0, 1, 2, 3, 4};  // indice de s.t au début de l'étape (-1 : origine)
+    const double t0 = kFrom[st] < 0 ? 0.0 : s.t[static_cast<size_t>(kFrom[st])];
+    const double t1 = std::max(t0, s.t[static_cast<size_t>(kFrom[st] + 1)]);
+    tt = std::min(t0 + std::max(0.0, el), t1);
+    const auto lv = simulate(s, w, kSimSteps);
+    const auto j = static_cast<size_t>(juce::jlimit(0, kSimSteps, static_cast<int>(std::lround(tt / w * kSimSteps))));
+    pt = {timeToX(tt), levelToY(lv[j])};
+    show = tt <= w;  // au-delà de la fenêtre affichée : pas de point
+  }
+  if (show != playShown_ || (show && pt.getDistanceFrom(playPt_) > 0.25f)) {
+    playShown_ = show;
+    playPt_ = pt;
+    playT_ = tt;
+    ++playRepaints_;
+    repaint();
+  }
 }
 
 TimeEnvelopeEditor::Shape TimeEnvelopeEditor::effectiveShape() const {
@@ -647,6 +676,13 @@ void TimeEnvelopeEditor::paint(juce::Graphics& g) {
     g.fillEllipse(q.x - r, q.y - r, 2.0f * r, 2.0f * r);
     g.setColour(tok::glass);
     g.drawEllipse(q.x - r, q.y - r, 2.0f * r, 2.0f * r, 1.0f);
+  }
+  // Q-9 : tête de lecture, point clair avec un halo, au-dessus des points de réglage
+  if (playShown_) {
+    g.setColour(tok::text.withAlpha(0.22f));
+    g.fillEllipse(playPt_.x - 6.5f, playPt_.y - 6.5f, 13.0f, 13.0f);
+    g.setColour(tok::text);
+    g.fillEllipse(playPt_.x - 3.0f, playPt_.y - 3.0f, 6.0f, 6.0f);
   }
   // étiquettes du temps (plancher de 9,5 px du Design System)
   g.setFont(numFont(tok::fontMicro));

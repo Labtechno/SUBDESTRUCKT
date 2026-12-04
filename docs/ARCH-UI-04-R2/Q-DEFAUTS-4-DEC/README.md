@@ -291,3 +291,26 @@ Conception (choix de Claude, réversibles) :
   tracé de la courbe réglée et à l'abscisse attendue (±1 px) ; (c) enveloppe modulée (2e courbe affichée, sustain
   modulé) : le point reste sur la courbe réglée ; (d) REACTIVE coupé : aucun point ; (e) télémétrie inchangée : aucun
   repeint au tick suivant.
+
+**Verrou de `source/` (14 h 13, case « Oui, pour ça seul (Recommandé) »)** : levé pour la seule publication, en lecture
+seule, de l'étape et du temps passé de chacune des 5 enveloppes (et du tempo des enveloppes synchronisées). T-08 passe en
+classe A (`R2-TELEMETRY-FEASIBILITY.md`) ; TEL-INV et l'inventaire B2-06 suivent (3 lignes `ModEditors.cpp`). Le verrou
+est remis après cette publication.
+
+Réalisation (14 h 13 à 14 h 40) :
+- `Envelope` (cœur) compte les échantillons passés dans l'étape courante (relance à chaque note et au relâchement) ;
+  aucun effet sur le niveau. Le moteur publie `envStage[5]`, `envStageTime[5]` (secondes) et `envBpm` en fin de bloc.
+- `TimeEnvelopeEditor::tick` place le point (instant de début de l'étape sur la courbe réglée + temps passé, borné à la
+  fin de l'étape ; enveloppe synchronisée : temps converti en noires) ; `paint` dessine un point clair de 6 px avec un
+  halo, au-dessus des points de réglage. Repeint seulement si le point bouge de plus de 0,25 px.
+- **Précision déclarée de ENV-PLAY-01 (d)** : « sortie identique au bit près à celle d'avant » est mesurée par les
+  rendus figés de la suite (ST-02 et oracles bit à bit), inchangés ; le test ne peut pas rendre la version d'avant dans
+  le même binaire.
+- ENV-PLAY-01 **PASS** (696 lectures hors frontières, 0 étape fausse, 0 temps hors 2 blocs, 0 repos faux). Premier essai
+  en échec : erreur du test (réglages AMP pris par décalage d'indice, alors que l'ordre du registre de l'AMP diffère),
+  corrigée avant le résultat.
+- ENV-PLAY-02 **PASS** (5 éditeurs, 30 points à mi-étape : pire écart au tracé 0,19 px, en abscisse 0,00 px ; aucun
+  point au repos ni en REACTIVE coupé ; enveloppe modulée : point sur la courbe réglée ; aucun repeint sans changement).
+- Suites Linux : wrapper 307 critères, seul AUT-02 (connu) ; TEL-INV, ENV-EFF-01, MM3-04 PASS ; cœur 202 critères,
+  échecs connus plus ST-02 (39/40, comme avant) et ZC-03, D2R-03 absent (environnement Linux, comme avant) ; clang 0
+  nouvel avertissement ; INV-01 PASS.

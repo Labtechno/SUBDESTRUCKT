@@ -81,3 +81,6 @@ PerfScreens.cpp;modulated;T-11;A;PERFORMANCE › SYMBIOTIC CORE, figure croisée
 SoundDesignV2.cpp;lfoPhase;T-10;A;SOUND DESIGN › MODULATION (R2-M, M-7) : repère de phase de l'aperçu de chaque LFO;LFO reading phase (engine, last block);état;publiée par le moteur depuis R2-M (verrou de source/ levé pour cela seul, décision du propriétaire du 2026-12-03) ; aucun repère avant le premier bloc publié
 ModEditors.cpp;effective;T-11;A;Éditeur d'enveloppe (courbe jouée, Q-7);Effective (engine) : deuxième courbe, distincte de la courbe réglée (Base);état;réglages modulés seulement, REACTIVE seulement (décision du propriétaire du 2026-12-04)
 ModEditors.cpp;modulated;T-11;A;Éditeur d'enveloppe (présence de la courbe jouée, Q-7);Effective (engine);état;sans réglage modulé : aucune deuxième courbe
+ModEditors.cpp;envStage;T-08;A;Éditeur d'enveloppe (tête de lecture, Q-9);envelope stage (engine, last block);état;REACTIVE seulement ; au repos : aucun point (décision du propriétaire du 2026-12-04)
+ModEditors.cpp;envStageTime;T-08;A;Éditeur d'enveloppe (tête de lecture, Q-9);time in envelope stage (engine, last block);état;point posé sur la courbe réglée, borné à la fin de l'étape
+ModEditors.cpp;envBpm;T-08;A;Éditeur d'enveloppe (tête de lecture, Q-9, enveloppes synchronisées);tempo applied to synced envelopes (engine, last block);état;conversion du temps en noires

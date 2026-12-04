@@ -83,6 +83,12 @@ struct Telemetry {
   // R2-M (RM-LFO-01) : phase de lecture de chaque LFO au dernier échantillon du bloc (phase + PHASE effective, dans
   // [0, 1)), écrite en fin de bloc. Lecture seule : aucun effet sur le son.
   std::array<std::atomic<double>, 4> lfoPhase{};
+  // Q-9 (tête de lecture des enveloppes, décision du propriétaire du 2026-12-04) : étape de chacune des 5 enveloppes
+  // (Amp, WT, FM, AUX1, AUX2 ; Envelope::Stage, 0 = repos) et temps passé dans cette étape (secondes), au dernier
+  // échantillon du bloc ; tempo appliqué aux enveloppes synchronisées (noires par minute). Lecture seule.
+  std::array<std::atomic<std::uint8_t>, 5> envStage{};
+  std::array<std::atomic<float>, 5> envStageTime{};
+  std::atomic<float> envBpm{120.0f};
   std::array<std::atomic<float>, kNumParams> effective{};       // valeur Effective des destinations modulées
   std::array<std::atomic<std::uint8_t>, kNumParams> modulated{};  // 1 si la destination est modulée (matrice active)
 

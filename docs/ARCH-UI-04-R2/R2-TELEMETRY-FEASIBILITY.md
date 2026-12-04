@@ -35,7 +35,7 @@ verrouillé.
 | T-05 | Autonomie : suspendue, autorisée, verrou PANIC, source, transport, hors ligne, compteurs | A | `autonomySuspended`, `autonomyAuthorized`, `autonomyLatched`, `autonomySource`, `transportState`, `offline`, `authGrants`, `authRevocations`, `authGeneration`, `taDropped` | Bloc | Oui | Le transport est le dernier état observé |
 | T-06 | Niveau de l'enveloppe AMP | A | `envelope` (`envs_[0].level()`) | Bloc | Oui | — |
 | T-07 | Niveaux des enveloppes WT, FM, AUX1, AUX2 | A | `sources[EnvWt…EnvAux2]` | Bloc | Oui | Valeur de source de modulation |
-| T-08 | Étape courante d'une enveloppe (D, A, H, D, S, R) | C | `Envelope::stage()`, exposé seulement par un accesseur de test (`testEnvStage`) | — | **Non** | Pas de curseur d'étape sans autorisation |
+| T-08 | Étape courante d'une enveloppe (D, A, H, D, S, R) | **A depuis Q-9** ; C avant | `envStage[5]`, `envStageTime[5]`, `envBpm` : étape et temps passé dans l'étape de chacune des 5 enveloppes au dernier échantillon du bloc, tempo des enveloppes synchronisées. Publication ajoutée le 2026-12-04 pour la tête de lecture des enveloppes, verrou de `source/` levé pour cela seul (décision du propriétaire, 14 h 13) ; avant : accesseur de test `testEnvStage` seulement | Bloc | Oui | Sans effet sur le son (ENV-PLAY-01 (d)) ; `stage()` interne toujours interdit à l'interface (TEL-03) |
 | T-09 | Valeurs des LFO, aléatoires, chaos, macros, suiveurs, Y2 | A | `sources[kNumModSources]` | Bloc | Oui | Valeur seule |
 | T-10 | Phase des LFO | **A depuis R2-M (M-7)** ; C avant | `lfoPhase[4]` : phase de lecture du dernier échantillon du bloc (phase + PHASE effective), publiée en fin de bloc. Publication ajoutée le 2026-12-03, verrou de `source/` levé pour cela seul (décision du propriétaire, 13 h 19) ; avant : `phase()` interne seulement | Bloc | Oui | Sans effet sur le son : rendus identiques bit à bit avant et après (RM-LFO-01 (f), `M-SOUND-DESIGN/m7/`) ; `phase()` interne toujours interdit à l'interface (TEL-03) |
 | T-11 | Valeur Effective des destinations modulées | A | `effective[703]`, `modulated[703]` | Bloc | Oui | Uniquement les destinations modulées par la matrice active |
@@ -70,7 +70,7 @@ verrouillé.
 | Valeur Effective des NEXUS | T-11 | **Oui** (destinations modulées) |
 | Marqueurs PLASMA CHANNEL | T-11 | **Oui** |
 | Activité des routes | T-13 profondeur effective, T-15 fondus (A) ; T-23 contribution (B, ESTIMATE) ; T-24 niveau de signal (D) | **Partielle** : structure et profondeur effective oui, niveau de signal non |
-| Progression des enveloppes | T-06, T-07 niveaux (A) ; T-08 étape (C) | **Partielle** : niveau oui, étape non |
+| Progression des enveloppes | T-06, T-07 niveaux (A) ; T-08 étape (A depuis Q-9) | **Oui** depuis Q-9 (avant : niveau oui, étape non) |
 | Phase des LFO | T-09 valeur (A) ; T-10 phase (A depuis R2-M, M-7) | **Oui** depuis R2-M (avant : valeur oui, phase non) |
 | Réactivité du Core | T-11, T-12, T-17, T-09 (A) | **Oui**, sur données publiées |
 | Télémétrie des OPTICAL DISPLAY | T-01…T-05, T-17…T-21 (A/B) | **Oui** |

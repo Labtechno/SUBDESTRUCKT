@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 #include <random>
 #include <string>
 #include <vector>
@@ -474,6 +475,75 @@ void testEnvModulation() {
              "valeur efficace max / min sur 100 ms : sustain module %.3f (> 1,2), sans liaison %.3f (< 1,05)%s%s",
              same, zeroDiff, rSus, rPlain, first.empty() ? "" : " ; premier : ", first.c_str());
 }
+// ENV-PLAY-01 (Q-9, critère écrit le 2026-12-04 à 14 h 06, avant le code) : étape et temps publiés des enveloppes AMP et WT
+void testEnvPlayhead() {
+  using sbd::ParamId;
+  constexpr long long kFs = 48000;
+  th::Scenario s;
+  s.samples = 2 * kFs;
+  // AMP : réglages nommés (ordre du registre différent) ; WT : délai, attaque, maintien, décroissance, sustain, relâchement
+  const ParamId amp[6] = {ParamId::AmpDelay, ParamId::AmpAttack, ParamId::AmpHold, ParamId::AmpDecay, ParamId::AmpSustain, ParamId::AmpRelease};
+  const float v[6] = {0.1f, 0.2f, 0.1f, 0.3f, 0.5f, 0.4f};
+  for (int d = 0; d < 6; ++d) {
+    s.params[amp[d]] = v[d];
+    s.params[static_cast<ParamId>(idx(ParamId::EnvWtDelay) + d)] = v[d];
+  }
+  s.events.push_back(MidiEvent::noteOn(0, 57, 100));
+  s.events.push_back(MidiEvent::noteOff(kFs, 57));
+  struct Read {
+    long long pos;
+    int stage[2];
+    float time[2];
+  };
+  auto reads = std::make_shared<std::vector<Read>>();
+  s.beforeBlock = [reads](Engine& e, ParamValues&, RouteTable&, long long pos) {
+    if (pos == 0) return;
+    auto& t = e.telemetry();
+    Read r{pos, {t.envStage[0].load(), t.envStage[1].load()}, {t.envStageTime[0].load(), t.envStageTime[1].load()}};
+    reads->push_back(r);
+  };
+  th::render(s);
+  // instants (Linear) : délai 0,1 ; attaque 0,2 -> 0,3 ; maintien 0,1 -> 0,4 ; décroissance (1 - S) x D = 0,15 -> 0,55 ;
+  // sustain jusqu'à 1,0 ; relâchement S x R = 0,2 -> 1,2 ; repos ensuite
+  const double edge[7] = {0.0, 0.1, 0.3, 0.4, 0.55, 1.0, 1.2};
+  const auto expected = [&](double t) {
+    for (int k = 5; k >= 0; --k)
+      if (t >= edge[k]) return k + 1;  // 1 délai .. 6 relâchement
+    return 0;
+  };
+  const double tol = 2.0 * 256.0 / kFs;
+  int checked = 0, stageBad = 0, timeBad = 0, idleBad = 0;
+  std::string first;
+  for (const auto& r : *reads) {
+    const double t = static_cast<double>(r.pos) / kFs;
+    bool nearEdge = false;
+    for (double ed : edge) nearEdge = nearEdge || std::fabs(t - ed) < tol;
+    if (nearEdge) continue;
+    const int want = t > edge[6] ? 0 : expected(t);
+    for (int k = 0; k < 2; ++k) {
+      ++checked;
+      if (r.stage[k] != want) {
+        (want == 0 ? idleBad : stageBad) += 1;
+        if (first.empty()) first = "t " + std::to_string(t) + " s, enveloppe " + std::to_string(k) + " : etape " + std::to_string(r.stage[k]) + " au lieu de " + std::to_string(want);
+        continue;
+      }
+      if (want >= 1 && std::fabs(static_cast<double>(r.time[k]) - (t - edge[want - 1])) > tol) {
+        ++timeBad;
+        if (first.empty()) first = "t " + std::to_string(t) + " s, enveloppe " + std::to_string(k) + " : temps " + std::to_string(r.time[k]);
+      }
+    }
+  }
+  const bool ok = checked > 600 && stageBad == 0 && timeBad == 0 && idleBad == 0;
+  TK_CHECK(ok);
+  tk::result("ENV-PLAY-01", ok,
+             "AMP et WT (0,1 / 0,2 / 0,1 / 0,3 s, S 0,5, R 0,4 s, Linear), note de 0 a 1 s, blocs de 256 a 48 kHz : %d lectures hors frontieres ; (a) etape "
+             "fausse %d ; (b) temps dans l'etape hors 2 blocs %d ; (c) repos apres 1,2 s faux %d ; (d) son : rendus figes de la suite inchanges (ST-02, "
+             "oracles)%s%s",
+             checked, stageBad, timeBad, idleBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
 }  // namespace
 
-void runEnvModulationTests() { testEnvModulation(); }
+void runEnvModulationTests() {
+  testEnvModulation();
+  testEnvPlayhead();
+}

@@ -460,6 +460,7 @@ core MM3-01
 core MM3-02
 core MM3-03
 core ENV-MOD-01
+core ENV-PLAY-01
 core MM4-01
 core MM4-02
 core MM4-03
@@ -509,5 +510,6 @@ wrapper MM3-04
 wrapper MAC-NAME-01
 wrapper SPEC-DB-01
 wrapper ENV-EFF-01
+wrapper ENV-PLAY-02
 wrapper MO-RING-GAP-01
 wrapper MM4-05

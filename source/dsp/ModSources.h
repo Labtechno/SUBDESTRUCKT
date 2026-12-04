@@ -68,19 +68,33 @@ class Envelope {
     } else {
       stage_ = Stage::Attack;
     }
+    lastStage_ = stage_;  // Q-9 : une note relance le compte de l'étape, même si l'étape ne change pas
+    stageSamples_ = 0;
   }
   void noteOff() noexcept {
     segStage_ = Stage::Idle;
     fading_ = false;
     if (stage_ != Stage::Idle) stage_ = Stage::Release;
+    lastStage_ = stage_;
+    stageSamples_ = 0;
   }
   void reset() noexcept {
     stage_ = Stage::Idle;
     level_ = 0.0;
     fading_ = false;
     segStage_ = Stage::Idle;
+    lastStage_ = Stage::Idle;
+    stageSamples_ = 0;
   }
   double next() noexcept {
+    // Q-9 (tête de lecture des enveloppes, télémétrie seule : aucun effet sur le niveau) : échantillons déjà passés dans
+    // l'étape courante
+    if (stage_ == lastStage_) {
+      ++stageSamples_;
+    } else {
+      lastStage_ = stage_;
+      stageSamples_ = 0;
+    }
     switch (stage_) {
       case Stage::Idle: level_ = 0.0; break;
       case Stage::Delay:
@@ -186,6 +200,7 @@ class Envelope {
   }
   double level() const noexcept { return level_; }
   Stage stage() const noexcept { return stage_; }
+  long long stageSamples() const noexcept { return stageSamples_; }  // Q-9 : temps passé dans l'étape (échantillons)
   bool active() const noexcept { return stage_ != Stage::Idle; }
   // MM-3 : déformation de l'avancement (expm1(a p) / expm1(a), w(p) = p pour a nul)
   static double warp(double p, double a) noexcept { return std::fabs(a) < 1e-9 ? p : std::expm1(a * p) / std::expm1(a); }
@@ -258,6 +273,8 @@ class Envelope {
   double segFrom_ = 0.0, segP_ = 0.0, segK_ = 0.0;
   double level_ = 0.0;
   Stage stage_ = Stage::Idle;
+  Stage lastStage_ = Stage::Idle;  // Q-9 : étape du dernier échantillon compté
+  long long stageSamples_ = 0;     // Q-9 : échantillons passés dans l'étape courante (télémétrie)
 };
 
 // MM-4 (2026-12-04) : options d'un LFO, appliquées après sa forme, dans cet ordre : une fois (un seul cycle après la

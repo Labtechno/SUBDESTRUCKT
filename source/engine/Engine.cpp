@@ -1930,6 +1930,11 @@ void Engine::publishTelemetry() noexcept {
   t.wtZ.store(static_cast<float>(e(ParamId::WtZ)), std::memory_order_relaxed);
   for (int s = 0; s < kNumModSources; ++s) t.sources[static_cast<size_t>(s)].store(static_cast<float>(src_[static_cast<size_t>(s)]), std::memory_order_relaxed);
   for (int k = 0; k < 4; ++k) t.lfoPhase[static_cast<size_t>(k)].store(lfos_[static_cast<size_t>(k)].readPhase(), std::memory_order_relaxed);  // R2-M (RM-LFO-01)
+  for (size_t k = 0; k < envs_.size(); ++k) {  // Q-9 : tête de lecture des enveloppes
+    t.envStage[k].store(static_cast<std::uint8_t>(envs_[k].stage()), std::memory_order_relaxed);
+    t.envStageTime[k].store(static_cast<float>(static_cast<double>(envs_[k].stageSamples()) / setup_.engineRate), std::memory_order_relaxed);
+  }
+  t.envBpm.store(static_cast<float>(transport_.bpm > 1.0 ? transport_.bpm : 120.0), std::memory_order_relaxed);
   for (int k = 0; k < mod_->numDests; ++k) {
     const auto d = static_cast<size_t>(mod_->dests[static_cast<size_t>(k)]);
     t.effective[d].store(static_cast<float>(eff_[d]), std::memory_order_relaxed);

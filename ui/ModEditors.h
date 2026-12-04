@@ -109,6 +109,12 @@ class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipC
   Shape effectiveShape() const;                         // forme jouée, dans la fenêtre de la courbe réglée
   std::vector<float> effectiveTraceLevels(int n) const;
   int effectiveRepaints() const { return effRepaints_; }  // tests (repos : aucun repeint)
+  // Q-9 (décision du propriétaire du 2026-12-04, 13 h 45) : tête de lecture, un point qui glisse sur la courbe réglée,
+  // placé d'après l'étape et le temps publiés par le moteur ; au repos ou REACTIVE coupé : aucun point (tick)
+  bool playheadShown() const { return playShown_; }
+  juce::Point<float> playheadPoint() const { return playPt_; }
+  int playheadRepaints() const { return playRepaints_; }      // tests (télémétrie inchangée : aucun repeint)
+  double playheadTime() const { return playT_; }              // instant sur la courbe réglée (unité de la fenêtre)
 
   void paint(juce::Graphics&) override;
   void resized() override { layoutHandles(); }
@@ -132,6 +138,10 @@ class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipC
   std::array<double, 9> effVals_{};  // Q-7 : six temps et niveau, trois courbures (Effective si modulé, sinon Base)
   bool effShown_ = false;
   int effRepaints_ = 0;
+  bool playShown_ = false;   // Q-9
+  juce::Point<float> playPt_;
+  double playT_ = 0.0;
+  int playRepaints_ = 0;
   int handleAt(juce::Point<float> p) const;
   int segmentAt(juce::Point<float> p) const;  // 1 attaque, 3 décroissance, 5 relâchement ; -1 ailleurs
   void setFromTime(int h, double t, double level);

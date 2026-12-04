@@ -4421,6 +4421,124 @@ void testEnvEffectiveTrace() {
 }
 
 
+// ================================================================ ENV-PLAY-02 (Q-9, décision du propriétaire du 4 déc. à 13 h 45) :
+// tête de lecture des enveloppes, un point sur la courbe réglée. Critère écrit le 2026-12-04 à 14 h 06, avant le code.
+void testEnvPlayhead() {
+  std::fprintf(stderr, "[Q-9 : tete de lecture des enveloppes (ENV-PLAY-02)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("ENV-PLAY-02", false, "editeur indisponible");
+    return;
+  }
+  DisplayPrefs::setReactive(true);
+  o.m->showSpace(1);
+  o.m->showSubTab(1, 3);  // MODULATION
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  std::vector<TimeEnvelopeEditor*> eds;
+  std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+    if (auto* e = dynamic_cast<TimeEnvelopeEditor*>(&c); e != nullptr && e->isShowing()) eds.push_back(e);
+    for (auto* ch : c.getChildren()) walk(*ch);
+  };
+  walk(*o.m);
+  auto& tel = o.p->telemetry();
+  tel.envBpm.store(120.0f);
+  for (int i = 0; i < kNumParams; ++i) tel.modulated[static_cast<size_t>(i)].store(0);
+  // distance du point au tracé de la courbe réglée (ligne brisée, 2 points par pixel comme le dessin)
+  const auto distToBase = [](TimeEnvelopeEditor& ed, juce::Point<float> p) {
+    const auto a = ed.plotArea();
+    const int n = std::max(16, static_cast<int>(a.getWidth() * 2.0f));
+    const auto lv = ed.traceLevels(n);
+    float best = 1e9f;
+    for (int j = 0; j < n; ++j) {
+      const juce::Point<float> p0(a.getX() + a.getWidth() * static_cast<float>(j) / static_cast<float>(n), ed.levelToY(lv[static_cast<size_t>(j)]));
+      const juce::Point<float> p1(a.getX() + a.getWidth() * static_cast<float>(j + 1) / static_cast<float>(n), ed.levelToY(lv[static_cast<size_t>(j + 1)]));
+      juce::Point<float> q;
+      best = std::min(best, juce::Line<float>(p0, p1).getDistanceFromPoint(p, q));
+    }
+    return best;
+  };
+  int aBad = 0, bBad = 0, cBad = 0, dBad = 0, eBad = 0, points = 0, checked = 0;
+  float worstD = 0.0f, worstX = 0.0f;
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  static const char* kStage[7] = {"repos", "delai", "attaque", "maintien", "decroissance", "sustain", "relachement"};
+  for (auto* ed : eds) {
+    ++checked;
+    const int env = ed->envelope();
+    const auto e = static_cast<size_t>(env);
+    const std::string nm = "enveloppe " + std::to_string(env);
+    // (a) repos
+    tel.envStage[e].store(0);
+    tel.envStageTime[e].store(0.0f);
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    if (ed->playheadShown()) ++aBad, fail(nm + " : point au repos");
+    // (b) mi-étape de chaque étape
+    const auto s = ed->shape();
+    const double w = ed->window();
+    static constexpr int kFrom[7] = {0, -1, 0, 1, 2, 3, 4};
+    for (int st = 1; st <= 6; ++st) {
+      const double t0 = kFrom[st] < 0 ? 0.0 : s.t[static_cast<size_t>(kFrom[st])];
+      const double t1 = std::max(t0, s.t[static_cast<size_t>(kFrom[st] + 1)]);
+      const double mid = 0.5 * (t0 + t1);
+      const double secs = s.sync ? (mid - t0) * 60.0 / 120.0 : (mid - t0);
+      tel.envStage[e].store(static_cast<std::uint8_t>(st));
+      tel.envStageTime[e].store(static_cast<float>(secs));
+      for (int i = 0; i < 2; ++i) o.m->refreshNow();
+      if (mid > w) {
+        if (ed->playheadShown()) ++bBad, fail(nm + " " + kStage[st] + " : point hors fenetre affiche");
+        continue;
+      }
+      ++points;
+      if (!ed->playheadShown()) {
+        ++bBad, fail(nm + " " + kStage[st] + " : point absent");
+        continue;
+      }
+      const auto p = ed->playheadPoint();
+      const float d = distToBase(*ed, p), dx = std::abs(p.x - ed->timeToX(mid));
+      worstD = std::max(worstD, d);
+      worstX = std::max(worstX, dx);
+      if (d > 1.5f || dx > 1.0f) ++bBad, fail(nm + " " + kStage[st] + " : point a " + std::to_string(d) + " px du trace, " + std::to_string(dx) + " px en x");
+      // (e) télémétrie inchangée : aucun repeint
+      const int r0 = ed->playheadRepaints();
+      o.m->refreshNow();
+      if (ed->playheadRepaints() != r0) ++eBad, fail(nm + " " + kStage[st] + " : repeint sans changement");
+    }
+    // (c) enveloppe modulée : la 2e courbe s'affiche, le point reste sur la courbe réglée
+    {
+      const auto ids = EnvelopeEditor::paramsOf(env);
+      tel.effective[static_cast<size_t>(idx(ids[4]))].store(0.2f);
+      tel.modulated[static_cast<size_t>(idx(ids[4]))].store(1);
+      tel.effective[static_cast<size_t>(idx(ids[3]))].store(static_cast<float>(s.decay * 0.5));
+      tel.modulated[static_cast<size_t>(idx(ids[3]))].store(1);
+      const double t0 = s.t[2], t1 = std::max(t0, s.t[3]), mid = 0.5 * (t0 + t1);
+      tel.envStage[e].store(4);
+      tel.envStageTime[e].store(static_cast<float>(s.sync ? (mid - t0) * 0.5 : mid - t0));
+      for (int i = 0; i < 2; ++i) o.m->refreshNow();
+      if (!ed->effectiveShown() || !ed->playheadShown() || distToBase(*ed, ed->playheadPoint()) > 1.5f) ++cBad, fail(nm + " : point hors de la courbe reglee (module)");
+      tel.modulated[static_cast<size_t>(idx(ids[4]))].store(0);
+      tel.modulated[static_cast<size_t>(idx(ids[3]))].store(0);
+    }
+    // (d) REACTIVE coupé
+    DisplayPrefs::setReactive(false);
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    if (ed->playheadShown()) ++dBad, fail(nm + " : point en REACTIVE coupe");
+    DisplayPrefs::setReactive(true);
+    tel.envStage[e].store(0);
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+  }
+  const bool ok = eds.size() == 5 && checked == 5 && points >= 25 && aBad == 0 && bBad == 0 && cBad == 0 && dBad == 0 && eBad == 0;
+  TK_CHECK(ok);
+  tk::result("ENV-PLAY-02", ok,
+             "MODULATION 1440 x 900, %d editeurs, %d points (mi-etape, 6 etapes) : (a) point au repos %d ; (b) absent, hors du trace (> 1,5 px) ou mal place "
+             "(> 1 px) %d, pires ecarts %.2f px / %.2f px ; (c) enveloppe modulee, point hors courbe reglee %d ; (d) REACTIVE coupe, point present %d ; (e) "
+             "repeint sans changement %d%s%s",
+             checked, points, aBad, bBad, worstD, worstX, cBad, dBad, eBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+
 // ================================================================ MO-RING-GAP-01 (Q-8, décision du propriétaire du 4 déc. à 09 h 50) :
 // anneaux espacés (variante B), nom sous le bouton. Critère écrit le 2026-12-04 à 09 h 51, avant le code (Q-DEFAUTS-4-DEC).
 void testRingGap() {
