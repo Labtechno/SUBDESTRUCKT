@@ -192,3 +192,86 @@ sort.
 
 Comme pour O-1 : nouveaux textes listés pour validation avant la mise en service ; tout le lot derrière l'interrupteur
 de l'éditeur, éteint dans le plugin jusqu'à la mise en service ; essai en main dans Reason pour le clore.
+
+## 9. O-3, réseaux modifiables sur place : détail (rédigé le 2026-12-04 à 17 h 53, à valider)
+
+Demandes : **INC-19** (réseau d'ENGINEERING : tirer d'un opérateur à l'autre pour relier, profondeur sur la flèche,
+moins de jargon) et **INC-05** (réseau de PERFORMANCE modifiable sur place). Lignes 29 et 22 du tableau de suivi.
+`source/` et `plugin/` ne sont pas touchés : les routes passent par les transactions existantes (`applyTopology`, avec
+Undo, classe calculée par le moteur) et la profondeur par le paramètre de profondeur de chaque route (geste hôte).
+
+### Ce qui existe
+
+- **ENGINEERING › FM NETWORK et CROSS NETWORK** : ronds fixes ; on choisit une route au clic ; ajout et retrait par la
+  touche « + ROUTE » / « − ROUTE » de la carte FOCUS, Entrée, Suppr ou double-clic ; profondeur par le bouton de la
+  carte ou de la vue TABLE. Mots de développeur : « D (T2) », « ADD: I », « INACTIVE » pour un emplacement libre,
+  « SHOW AVAILABLE », « NEURAL / TABLE », compteur « FM 2 / 16 routes · 0 D (T2) · all networks 5 / 55 », lignes
+  NODES / ROUTES / SELECT, ligne SRC (« compiled routes (Topology) + depth parameters… »).
+- **PERFORMANCE › FM / CROSS NETWORK** : lecture seule (aucun geste).
+
+Captures de l'état actuel : [FM](o3/r2o3-actuel-eng-fm.png), [CROSS](o3/r2o3-actuel-eng-cross.png),
+[PERFORMANCE](o3/r2o3-actuel-performance.png).
+
+### Ce que fait le musicien (proposé)
+
+1. **Relier en tirant.** Appuyer sur un rond (opérateur, WT, BUS), tirer : un trait suit la souris ; les ronds qui
+   peuvent recevoir s'allument. Lâcher sur un rond : la liaison est créée (une transaction, une annulation). Lâcher sur
+   le même opérateur : rétroaction (OP1 → OP1…). Lâcher ailleurs : rien. Paire déjà reliée : aucun doublon, la liaison
+   existante est choisie (même règle qu'O-1 et O-2).
+2. **Entrées de WT.** Dans CROSS NETWORK d'ENGINEERING, les entrées de WT sont déjà séparées (PHASE, FREQ, X, Y, Z, LVL,
+   CHAR) : on lâche sur l'entrée voulue. Dans PERFORMANCE, WT est un seul rond : au lâcher, une liste demande l'entrée ;
+   les entrées déjà reliées depuis cette source sont cochées.
+3. **Profondeur sur la flèche.** ENGINEERING : la valeur de chaque liaison est écrite au milieu de sa flèche ; on la
+   tire vers le haut ou le bas (Maj : fin ; double-clic : saisir), un seul Undo par geste, sans toucher les autres
+   réglages. PERFORMANCE (réseau petit) : la valeur apparaît sur l'étiquette survolée, qu'on tire de la même façon.
+4. **Retirer.** Clic droit sur une liaison : « Set depth… », « Remove » (et, dans PERFORMANCE, « Open in ENGINEERING ») ;
+   la touche Suppr reste.
+5. **Moins de jargon** (dans ces trois réseaux seulement ; le reste d'ENGINEERING est l'étape 7) : mots proposés
+   GRAPH / LIST, ALL / CONNECTED / FREE / LOOPS, SHOW FREE, compteur « 2 connections · 14 free », aide en clair dans la
+   carte FOCUS et la ligne du clavier, ligne SRC « solid: immediate · dashed: one sample later (loop) ». Plus de
+   « D (T2) », de « ADD: I » ni de numéro de route à l'écran. Les textes exacts sont listés pour validation avant la mise
+   en service (comme pour O-2).
+6. **Profondeur à la création** (choix ci-dessous) : recommandé, la valeur déjà réglée sur le bouton de cette liaison,
+   ou 25 % de sa plage si elle est à zéro (sinon la liaison créée ne s'entendrait pas).
+
+Maquettes (vrais éléments du produit ; gestes et mots proposés dessinés par-dessus, annotations en jaune) :
+
+![Maquette O-3 : ENGINEERING › FM NETWORK](o3/r2o3-maquette-engineering-1440x900.png)
+
+![Maquette O-3 : PERFORMANCE › FM / CROSS NETWORK](o3/r2o3-maquette-performance.png)
+
+### Choix à faire (cases à cocher, recommandation en premier)
+
+| Question | Options |
+|---|---|
+| Valider O-3 tel que décrit | **Oui (Recommandé)** ; corriger d'abord |
+| Profondeur à la création | **Valeur du bouton, 25 % si elle est à zéro (Recommandé)** ; toujours 25 % ; toujours 0 |
+| Valeur dans le réseau de PERFORMANCE | **Au survol (Recommandé)** ; toujours affichée (étiquettes plus longues, forme courte plus souvent) |
+| Mots | **Partir des mots proposés, textes exacts validés ensuite (Recommandé)** ; garder les mots actuels |
+
+### Critères (proposés ; enregistrés à la validation, avant tout code et toute mesure)
+
+- **MO3-DRAG-01** : dans chacun des trois réseaux, pour chaque paire autorisée (55 emplacements, chacun dans le réseau
+  qui le montre) : appuyer sur la source, tirer, lâcher sur la cible → exactement une route de cette paire, une
+  transaction (l'Undo la retire), classe donnée par le moteur ; lâcher sur une cible interdite ou dans le vide : aucune
+  route, aucune transaction ; paire déjà reliée : aucune route de plus, la route existante est choisie.
+- **MO3-SELF-01** : lâcher un opérateur sur lui-même → rétroaction de cet opérateur, classe « retardée ».
+- **MO3-PORT-01** : PERFORMANCE, lâcher sur WT → liste des 7 entrées de WT ; les entrées déjà reliées depuis cette
+  source sont cochées ; chaque choix crée la bonne route ; une entrée cochée ne crée rien et choisit l'existante.
+- **MO3-DEPTH-01** : tirer la valeur d'une flèche (ENGINEERING) ou l'étiquette survolée (PERFORMANCE) : le paramètre de
+  profondeur suit le geste dans le bon sens, un seul geste hôte (début / fin) et un seul Undo par geste ; Maj plus fin ;
+  double-clic → saisie ; la valeur affichée est le texte du paramètre ; aucun autre paramètre ne bouge.
+- **MO3-NEW-01** : profondeur à la création selon le choix validé ; vérifiée pour une paire à zéro et une paire déjà
+  réglée.
+- **MO3-MENU-01** : clic droit sur une liaison → menu ; « Remove » = une transaction ; « Set depth… » ouvre la saisie ;
+  la touche Suppr et Entrée restent (accès au clavier complet conservé).
+- **MO3-WORDS-01** : aucun mot de développeur visible dans les trois réseaux (liste vérifiée sur les textes dessinés :
+  « D (T2) », « T2 », « ADD: », « INACTIVE » pour un emplacement libre, « SHOW AVAILABLE », « NEURAL », « Topology »,
+  numéros de route) ; les mots viennent des textes validés.
+- **MO3-LAY-01** : règles de mise en page du produit (aucun texte coupé, petites fenêtres, zooms 75 / 100 / 150 %) ;
+  valeurs sur les flèches sans chevauchement d'un rond.
+- **MO3-COST-01** : aucun repeint au repos ; pendant un tirage, seul le réseau concerné se redessine ; coût de dessin
+  publié ; ENG-2, GS-05 et GS-06 pas pires qu'avant le lot.
+
+Comme pour O-1 et O-2 : tout le lot derrière un interrupteur de l'éditeur, éteint dans le plugin jusqu'à la mise en
+service ; nouveaux textes listés pour validation ; essai en main dans Reason pour le clore.

@@ -1150,6 +1150,7 @@ void testR2OMatrixLayout();  // O-2e : mise en page de la page MATRIX (MX-LAY-01
 void testSpectrumAxisFixed();  // Q-3 : axe du SPECTRUM independant de la frequence d'echantillonnage (SPEC-AX-01)
 void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
+void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette (captures seules)
 
 int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
@@ -1170,6 +1171,11 @@ int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2O_CAPTURES"); only != nullptr && *only != 0) {  // R2-O : maquette des anneaux (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
     captureR2O(only);
+    return 0;
+  }
+  if (const char* only = std::getenv("SBD_R2O3_CAPTURES"); only != nullptr && *only != 0) {  // R2-O (O-3) : réseaux et maquette (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    captureR2O3(only);
     return 0;
   }
   if (const char* only = std::getenv("SBD_R2P_CAPTURES"); only != nullptr && *only != 0) {  // R2-P : échantillon des bulles d'aide (aucun test)

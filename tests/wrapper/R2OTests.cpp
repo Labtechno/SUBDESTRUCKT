@@ -69,6 +69,7 @@ void label(juce::Graphics& g, const juce::String& t, juce::Rectangle<int> r, boo
 void captureR2OProduct(const juce::File& out);
 void captureR2O2Mock(const juce::File& out);  // O-2 : maquette de la page MATRIX (projet)
 void captureR2O2Page(const juce::File& out);  // O-2a : page réelle, mêmes liaisons que la maquette
+void captureR2O3(const char* dir);  // O-3 : réseaux actuels et maquette (projet, captures seules)
 
 void captureR2O(const char* dir) {
   const juce::File out(juce::String::fromUTF8(dir));
@@ -4779,4 +4780,434 @@ void testMM4Options() {
              "1440 x 900, 1920 x 1200, 1180 x 760, 960 x 640 : defilement interdit %d, chevauchements %d, commandes coupees %d ; (a) couverture : UI04-COV, UI04-BIND, "
              "AX-01%s%s",
              toggles, toggleBad, otherBad, writeBad, axBad, scrollBad, overBad, cutBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ================================================================ O-3 : maquette (projet, captures seules)
+// Vrais éléments du produit (éditeur réel, réseau NEURAL d'ENGINEERING, réseau de PERFORMANCE) ; les gestes proposés
+// (liaison en cours de tirage, valeur de profondeur sur chaque flèche, liste des entrées de WT, menu du clic droit) et les
+// mots proposés sont dessinés par-dessus. Annotations en français, en jaune (tok::warn), hors du produit.
+namespace {
+template <typename T>
+T* o3Showing(juce::Component& root) {
+  T* f = nullptr;
+  std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+    if (auto* x = dynamic_cast<T*>(&c); x != nullptr && f == nullptr && c.isShowing()) f = x;
+    for (auto* ch : c.getChildren()) walk(*ch);
+  };
+  walk(root);
+  return f;
+}
+juce::String o3u(const char* t) { return juce::String::fromUTF8(t); }
+void o3Text(juce::Graphics& g, const juce::String& t, juce::Rectangle<float> r, juce::Colour c, float px, bool bold = false,
+            juce::Justification j = juce::Justification::centredLeft) {
+  g.setFont(uiFont(px, bold));
+  g.setColour(c);
+  g.drawText(t, r, j, true);
+}
+// pastille de valeur sur une flèche : verre, bord de la couleur du réseau, valeur et poignée ↕
+juce::Rectangle<float> o3Chip(juce::Graphics& g, juce::Point<float> c, const juce::String& t, juce::Colour edge, float px, bool hot) {
+  const float w = static_cast<float>(juce::GlyphArrangement::getStringWidthInt(numFont(px), t)) + 26.0f, h = px + 9.0f;
+  const auto r = juce::Rectangle<float>(w, h).withCentre(c);
+  g.setColour(tok::glass.withAlpha(0.96f));
+  g.fillRoundedRectangle(r, h * 0.5f);
+  g.setColour(hot ? edge : edge.withAlpha(0.75f));
+  g.drawRoundedRectangle(r.reduced(0.5f), h * 0.5f, hot ? 1.6f : 1.0f);
+  g.setFont(numFont(px, hot));
+  g.setColour(tok::text);
+  g.drawText(t, r.withTrimmedLeft(9.0f).withTrimmedRight(15.0f), juce::Justification::centred, false);
+  g.setFont(uiFont(px));
+  g.setColour(edge);
+  g.drawText(o3u("\xe2\x86\x95"), r.withLeft(r.getRight() - 16.0f).translated(-3.0f, 0.0f), juce::Justification::centred, false);
+  return r;
+}
+void o3Callout(juce::Graphics& g, juce::Point<float> c, int n) {
+  const auto r = juce::Rectangle<float>(20.0f, 20.0f).withCentre(c);
+  g.setColour(tok::warn);
+  g.fillEllipse(r);
+  g.setColour(tok::carbon);
+  g.setFont(uiFont(12.0f, true));
+  g.drawText(juce::String(n), r, juce::Justification::centred, false);
+}
+void o3Arrow(juce::Graphics& g, juce::Point<float> a, juce::Point<float> b, juce::Colour c, float w, bool dashed) {
+  juce::Path p;
+  p.startNewSubPath(a);
+  const auto mid = (a + b) * 0.5f + juce::Point<float>(-(b.y - a.y), b.x - a.x) * 0.12f;
+  p.quadraticTo(mid, b);
+  g.setColour(c);
+  if (dashed) {
+    juce::Path d;
+    const float dash[2] = {7.0f, 5.0f};
+    juce::PathStrokeType(w).createDashedStroke(d, p, dash, 2);
+    g.fillPath(d);
+  } else {
+    g.strokePath(p, juce::PathStrokeType(w));
+  }
+  const auto dir = (b - mid);
+  const float len = std::max(1.0f, std::hypot(dir.x, dir.y));
+  const juce::Point<float> u(dir.x / len, dir.y / len), nrm(-u.y, u.x);
+  juce::Path head;
+  head.addTriangle(b, b - u * 11.0f + nrm * 5.5f, b - u * 11.0f - nrm * 5.5f);
+  g.fillPath(head);
+}
+void o3Cursor(juce::Graphics& g, juce::Point<float> p) {  // flèche de souris
+  juce::Path c;
+  c.startNewSubPath(p);
+  c.lineTo(p + juce::Point<float>(0.0f, 17.0f));
+  c.lineTo(p + juce::Point<float>(4.5f, 13.0f));
+  c.lineTo(p + juce::Point<float>(8.0f, 20.0f));
+  c.lineTo(p + juce::Point<float>(10.5f, 19.0f));
+  c.lineTo(p + juce::Point<float>(7.0f, 12.0f));
+  c.lineTo(p + juce::Point<float>(12.5f, 12.0f));
+  c.closeSubPath();
+  g.setColour(juce::Colours::white);
+  g.fillPath(c);
+  g.setColour(juce::Colours::black);
+  g.strokePath(c, juce::PathStrokeType(1.0f));
+}
+// menu proposé (même allure que les menus du produit : fond sombre, texte clair, coche)
+juce::Rectangle<float> o3Menu(juce::Graphics& g, juce::Point<float> tl, const juce::String& title, const std::vector<std::pair<juce::String, bool>>& items, float px,
+                              int hot = -1) {
+  const float rowH = px + 9.0f, w = 190.0f;
+  const auto r = juce::Rectangle<float>(tl.x, tl.y, w, rowH * static_cast<float>(items.size() + 1) + 8.0f);
+  g.setColour(juce::Colours::black.withAlpha(0.35f));
+  g.fillRoundedRectangle(r.translated(3.0f, 4.0f), 4.0f);
+  g.setColour(juce::Colour(0xff22272b));
+  g.fillRoundedRectangle(r, 4.0f);
+  g.setColour(tok::panelEdge);
+  g.drawRoundedRectangle(r.reduced(0.5f), 4.0f, 1.0f);
+  auto in = r.reduced(4.0f);
+  o3Text(g, title, in.removeFromTop(rowH).withTrimmedLeft(8.0f), tok::textDim, px - 1.0f, true);
+  for (size_t i = 0; i < items.size(); ++i) {
+    auto row = in.removeFromTop(rowH);
+    if (static_cast<int>(i) == hot) {
+      g.setColour(tok::text.withAlpha(0.14f));
+      g.fillRoundedRectangle(row, 3.0f);
+    }
+    if (items[i].second) o3Text(g, o3u("\xe2\x9c\x93"), row.removeFromLeft(20.0f).translated(6.0f, 0.0f), tok::text, px);
+    else row.removeFromLeft(20.0f);
+    o3Text(g, items[i].first, row.withTrimmedLeft(6.0f), tok::text, px);
+  }
+  return r;
+}
+void o3Save(const juce::Image& img, const juce::File& f) {
+  f.deleteFile();
+  juce::FileOutputStream os(f);
+  if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+}
+}  // namespace
+
+static void captureR2O3Mock(RigO& o, const juce::File& out) {
+  const auto routes = o.p->currentRoutes();
+  const auto depthText = [&](int src, int dst) {
+    const int sl = routeSlot(src, dst);
+    if (sl < 0) return juce::String();
+    const auto id = routeSlotInfo(sl).depthParam;
+    return displayValue(id, o.value(id));
+  };
+  // ---------------------------------------------------------------- planche 1 : ENGINEERING › FM NETWORK
+  {
+    o.m->showSpace(2);
+    o.m->showSubTab(2, 0);
+    o.m->refreshLayout();
+    for (int i = 0; i < 6; ++i) o.m->refreshNow();
+    auto* tool = o3Showing<NetworkTool>(*o.m);
+    auto* nv = o3Showing<NeuralView>(*o.m);
+    if (tool == nullptr || nv == nullptr) return;
+    const auto sc = nv->scene();
+    const auto base = o.m->createComponentSnapshot(o.m->getLocalBounds(), true, 1.0f);
+    const int bandH = 150;
+    juce::Image img(juce::Image::ARGB, base.getWidth(), base.getHeight() + bandH, true);
+    juce::Graphics g(img);
+    g.fillAll(tok::chassis);
+    g.drawImageAt(base, 0, 0);
+    const auto ed = [&](juce::Component& c) { return o.m->getLocalArea(&c, c.getLocalBounds()).toFloat(); };
+    const auto sp = [&](juce::Point<float> p) { return o.m->getLocalPoint(nv, p); };
+    const auto nodeOf = [&](int key) {
+      for (const auto& n : sc.nodes)
+        if (n.key == key) return n.box;
+      return juce::Rectangle<float>();
+    };
+    const auto bgAt = [&](juce::Rectangle<float> r) { return base.getPixelAt(juce::roundToInt(r.getRight()) - 2, juce::roundToInt(r.getBottom()) - 2); };
+    // (4) barre : mêmes composants, mots proposés
+    {
+      const auto vb = ed(tool->viewSwitch());
+      TabStrip t(tok::fm);
+      t.setTabs({"GRAPH", "LIST"});
+      t.setCurrent(0);
+      t.setBounds(vb.toNearestInt().withX(0).withY(0));
+      g.setColour(bgAt(vb));
+      g.fillRect(vb);
+      {
+        juce::Graphics::ScopedSaveState ss(g);
+        g.setOrigin(vb.getPosition().toInt());
+        t.paintEntireComponent(g, false);
+      }
+      const auto stb = ed(tool->stateTabs());
+      TabStrip s2(tok::fm);
+      s2.setTabs({"ALL", "CONNECTED", "FREE", "LOOPS"});
+      s2.setCurrent(0);
+      s2.setBounds(stb.toNearestInt().withX(0).withY(0).withWidth(std::max(juce::roundToInt(stb.getWidth()), s2.preferredWidth())));
+      g.setColour(bgAt(stb));
+      g.fillRect(stb.withWidth(static_cast<float>(s2.getWidth())));
+      {
+        juce::Graphics::ScopedSaveState ss(g);
+        g.setOrigin(stb.getPosition().toInt());
+        s2.paintEntireComponent(g, false);
+      }
+      const auto ab = ed(tool->availableKey());
+      ActionCell a(o3u("SHOW FREE"), tok::fm);
+      a.setClickingTogglesState(true);
+      a.setToggleState(false, juce::dontSendNotification);
+      a.setBounds(ab.toNearestInt().withX(0).withY(0));
+      a.setIcon(ActionCell::Icon::None);
+      g.setColour(bgAt(ab));
+      g.fillRect(ab.expanded(2.0f));
+      {
+        juce::Graphics::ScopedSaveState ss(g);
+        g.setOrigin(ab.getPosition().toInt());
+        a.paintEntireComponent(g, false);
+      }
+      const auto cb = ed(tool->counter());
+      g.setColour(bgAt(cb));
+      g.fillRect(cb);
+      int present = 0, free = 0;
+      for (int x : tool->slots()) (tool->present(x) ? present : free)++;
+      o3Text(g, juce::String(present) + o3u(" connections \xc2\xb7 ") + juce::String(free) + " free", cb, tok::textDim, 10.5f, false, juce::Justification::centredRight);
+      o3Callout(g, {vb.getX() - 1.0f, vb.getY() - 4.0f}, 4);
+    }
+    // (1) liaison en cours de tirage : OP4 → OP1, cible allumée, curseur, aide au curseur
+    const auto op4 = nodeOf(4), op1 = nodeOf(1);
+    juce::Point<float> cursorAt;
+    if (!op4.isEmpty() && !op1.isEmpty()) {
+      const auto a = sp(op4.getCentre()), b1 = sp(op1.getCentre());
+      const auto r1 = o.m->getLocalArea(nv, op1.toNearestInt()).toFloat();
+      const auto dir = (a - b1);
+      const float len = std::max(1.0f, std::hypot(dir.x, dir.y));
+      const auto end = b1 + juce::Point<float>(dir.x / len, dir.y / len) * (r1.getWidth() * 0.5f + 7.0f);
+      g.setColour(tok::fm.withAlpha(0.22f));
+      g.fillEllipse(r1.expanded(13.0f));
+      g.setColour(tok::fm);
+      g.drawEllipse(r1.expanded(7.0f), 2.5f);
+      o3Arrow(g, a + juce::Point<float>(dir.x / len, dir.y / len) * -(r1.getWidth() * 0.5f + 2.0f), end, tok::fm.withAlpha(0.95f), 2.2f, true);
+      cursorAt = end + juce::Point<float>(-6.0f, 4.0f);
+      const auto help = o3u("OP4 \xe2\x86\x92 OP1 \xc2\xb7 release to connect");
+      const float w = static_cast<float>(juce::GlyphArrangement::getStringWidthInt(uiFont(11.0f, true), help)) + 20.0f;
+      const auto hr = juce::Rectangle<float>(cursorAt.x - w - 18.0f, cursorAt.y + 22.0f, w, 22.0f);
+      g.setColour(tok::glass.withAlpha(0.96f));
+      g.fillRoundedRectangle(hr, 4.0f);
+      g.setColour(tok::fm);
+      g.drawRoundedRectangle(hr.reduced(0.5f), 4.0f, 1.0f);
+      o3Text(g, help, hr, tok::text, 11.0f, true, juce::Justification::centred);
+      o3Callout(g, {hr.getX() - 14.0f, hr.getCentreY()}, 1);
+    }
+    // (2) profondeur sur chaque flèche présente (valeur du paramètre de profondeur, texte du produit)
+    juce::Rectangle<float> hotChip;
+    for (size_t k = 0; k < sc.links.size(); ++k) {
+      const auto& l = sc.links[k];
+      if (l.id == 0 || l.slot < 0) continue;
+      const auto& info = routeSlotInfo(l.slot);
+      const bool hot = info.src == kNodeOP2 && info.dst == kNodeOP1;
+      const auto c = sp(sbd::r2::net::linkPoint(sc, static_cast<int>(k), 0.5f));
+      const auto r = o3Chip(g, c, displayValue(info.depthParam, o.value(info.depthParam)), tok::fm, 11.0f, hot);
+      if (hot) hotChip = r;
+    }
+    if (!hotChip.isEmpty()) {
+      const auto tip = o3u("drag \xe2\x86\x95 depth \xc2\xb7 Shift: fine \xc2\xb7 double-click: type");
+      const float w = static_cast<float>(juce::GlyphArrangement::getStringWidthInt(uiFont(10.5f), tip)) + 18.0f;
+      const auto tr = juce::Rectangle<float>(hotChip.getRight() + 10.0f, hotChip.getY() - 2.0f, w, 22.0f);
+      g.setColour(tok::glass.withAlpha(0.96f));
+      g.fillRoundedRectangle(tr, 4.0f);
+      g.setColour(tok::panelEdge);
+      g.drawRoundedRectangle(tr.reduced(0.5f), 4.0f, 1.0f);
+      o3Text(g, tip, tr, tok::textDim, 10.5f, false, juce::Justification::centred);
+      o3Callout(g, {hotChip.getX() - 16.0f, hotChip.getCentreY()}, 2);
+    }
+    if (!cursorAt.isOrigin()) o3Cursor(g, cursorAt);
+    // (3) clic droit sur une liaison : menu (OP3 → OP2)
+    for (size_t k = 0; k < sc.links.size(); ++k) {
+      const auto& l = sc.links[k];
+      if (l.id == 0 || l.slot < 0) continue;
+      const auto& info = routeSlotInfo(l.slot);
+      if (!(info.src == kNodeOP3 && info.dst == kNodeOP2)) continue;
+      const auto c = sp(sbd::r2::net::linkPoint(sc, static_cast<int>(k), 0.5f));
+      const auto m = o3Menu(g, c + juce::Point<float>(28.0f, 18.0f), o3u("OP3 \xe2\x86\x92 OP2 \xc2\xb7 ") + depthText(kNodeOP3, kNodeOP2),
+                            {{o3u("Set depth\xe2\x80\xa6"), false}, {"Remove", false}}, 11.0f, 1);
+      o3Callout(g, {m.getRight() + 16.0f, m.getY() + 10.0f}, 3);
+      o3Cursor(g, m.getPosition() + juce::Point<float>(118.0f, 52.0f));
+    }
+    // (4) carte FOCUS et lignes d'aide : mots proposés
+    {
+      auto& card = tool->card();
+      const auto cr = ed(card);
+      const auto rows = juce::Rectangle<float>(cr.getX() + 12.0f, cr.getY() + 72.0f, cr.getWidth() - 24.0f, 66.0f);
+      g.setColour(bgAt(rows));
+      g.fillRect(rows);
+      const char* k[4] = {"CONNECT", "FEEDBACK", "DEPTH", "REMOVE"};
+      const juce::String vs[4] = {"drag from an operator to another", "drop an operator on itself", o3u("drag the value on a link \xe2\x86\x95"), "right-click a link"};
+      for (int i = 0; i < 4; ++i) {
+        const auto row = rows.withHeight(17.0f).translated(0.0f, 17.0f * static_cast<float>(i) - 4.0f);
+        o3Text(g, k[i], row.withWidth(86.0f).withTrimmedLeft(10.0f), tok::textDim, 9.5f, true);
+        o3Text(g, vs[i], row.withTrimmedLeft(96.0f), tok::text, 10.5f);
+      }
+      // ligne SRC de la monture du réseau et ligne d'aide clavier
+      const auto nb = ed(*nv);
+      const auto src = juce::Rectangle<float>(nb.getX() + 36.0f, nb.getBottom() - 25.0f, 640.0f, 14.0f);
+      g.setColour(bgAt(src));
+      g.fillRect(src);
+      o3Text(g, o3u("solid: immediate \xc2\xb7 \xe2\x86\xba loop: one sample later \xc2\xb7 inner trace: what the engine plays"), src, tok::textMute, 9.5f);
+      const auto kb = juce::Rectangle<float>(0.0f, static_cast<float>(base.getHeight()) - 30.0f, static_cast<float>(base.getWidth()), 22.0f);
+      g.setColour(bgAt(kb.withWidth(30.0f)));
+      g.fillRect(kb);
+      o3Text(g, o3u("Keyboard: arrows: from operator to operator \xc2\xb7 Enter: depth or connect \xc2\xb7 Delete: remove (Undo) \xc2\xb7 Esc: leave"), kb.withTrimmedLeft(13.0f),
+             tok::textMute, 10.5f);
+      o3Callout(g, {cr.getX() + 4.0f, rows.getY() + 4.0f}, 4);
+    }
+    // bande d'annotations (français, hors produit)
+    auto band = juce::Rectangle<float>(0.0f, static_cast<float>(base.getHeight()), static_cast<float>(img.getWidth()), static_cast<float>(bandH)).reduced(24.0f, 12.0f);
+    g.setColour(tok::panelEdge);
+    g.drawHorizontalLine(base.getHeight(), 0.0f, static_cast<float>(img.getWidth()));
+    o3Text(g, o3u("O-3 \xe2\x80\x94 ENGINEERING \xe2\x80\xba FM NETWORK : maquette (vrais \xc3\xa9l\xc3\xa9ments du produit ; gestes et mots propos\xc3\xa9s dessin\xc3\xa9s par-dessus)"),
+           band.removeFromTop(24.0f), tok::warn, 13.0f, true);
+    const char* lines[4] = {
+        ("1  Relier : appuyer sur un op\xc3\xa9rateur, tirer jusqu'\xc3\xa0 un autre, l\xc3\xa2" "cher : la liaison est cr\xc3\xa9\xc3\xa9" "e (une annulation). L\xc3\xa2" "cher sur le m\xc3\xaame "
+        "op\xc3\xa9rateur : r\xc3\xa9troaction. D\xc3\xa9j\xc3\xa0 reli\xc3\xa9s : aucun doublon, la liaison existante est choisie."),
+        ("2  Profondeur sur la fl\xc3\xa8" "che : la valeur est \xc3\xa9" "crite au milieu de chaque liaison ; la tirer vers le haut ou le bas (Maj : fin ; double-clic : saisir)."),
+        ("3  Retirer : clic droit sur la liaison, puis Remove (ou touche Suppr). Le clic droit permet aussi de saisir la profondeur."),
+        ("4  Mots simplifi\xc3\xa9s (proposition ; les textes exacts seront valid\xc3\xa9s ensuite) : GRAPH / LIST, CONNECTED / FREE / LOOPS, compteur et aide en clair, sans \xc2\xab D (T2) \xc2\xbb ni num\xc3\xa9ros."),
+    };
+    for (const auto* l : lines) o3Text(g, o3u(l), band.removeFromTop(26.0f), tok::text, 12.0f);
+    o3Save(img, out.getChildFile("r2o3-maquette-engineering-1440x900.png"));
+  }
+  // ---------------------------------------------------------------- planche 2 : PERFORMANCE, réseau agrandi
+  {
+    o.m->showSpace(0);
+    o.m->refreshLayout();
+    for (int i = 0; i < 6; ++i) o.m->refreshNow();
+    auto* nvw = o3Showing<NetworkView>(*o.m);
+    if (nvw == nullptr) return;
+    const auto area = o.m->getLocalArea(nvw, nvw->getLocalBounds());
+    const float k = 2.4f;
+    const auto shot = o.m->createComponentSnapshot(area, true, k);
+    const auto& lay = nvw->layout();
+    const int W = 1440, H = 760;
+    juce::Image img(juce::Image::ARGB, W, H, true);
+    juce::Graphics g(img);
+    g.fillAll(tok::chassis);
+    const juce::Point<float> org(24.0f, 64.0f);
+    g.drawImageAt(shot, juce::roundToInt(org.x), juce::roundToInt(org.y));
+    const auto P = [&](juce::Point<float> p) { return org + p * k; };  // coordonnées de la vue -> planche
+    o3Text(g, o3u("O-3 \xe2\x80\x94 PERFORMANCE \xe2\x80\xba FM / CROSS NETWORK, agrandi \xc3\x97 2,4 : maquette (vrai r\xc3\xa9seau du produit ; gestes propos\xc3\xa9s par-dessus)"),
+           {24.0f, 18.0f, 1300.0f, 26.0f}, tok::warn, 14.0f, true);
+    // ligne SRC : mots proposés
+    {
+      const auto src = juce::Rectangle<float>(org.x + 92.0f, org.y + static_cast<float>(shot.getHeight()) - 58.0f, static_cast<float>(shot.getWidth()) - 125.0f, 30.0f);
+      g.setColour(shot.getPixelAt(juce::roundToInt(src.getX() - org.x) + 4, juce::roundToInt(src.getY() - org.y) + 2));
+      g.fillRect(src);
+      o3Text(g, o3u("solid: immediate \xc2\xb7 dashed: one sample later (loop)"), src, tok::textMute, 20.0f);
+    }
+    // étiquette survolée (OP2 → OP1) : la profondeur apparaît sur l'étiquette, qu'on tire
+    juce::Rectangle<float> hot;
+    for (const auto& lb : lay.labels) {
+      if (lb.route < 0) continue;
+      for (const auto& r : routes) {
+        if (!(r.src == kNodeOP2 && r.dst == kNodeOP1) || (networkLinkText(r) != lb.text && networkLinkTextShort(r) != lb.text)) continue;
+        const auto b = juce::Rectangle<float>(lb.box.getX() * k, lb.box.getY() * k, lb.box.getWidth() * k, lb.box.getHeight() * k) + org;
+        const auto t = lb.text + o3u(" \xc2\xb7 ") + depthText(r.src, r.dst);
+        const float w = static_cast<float>(juce::GlyphArrangement::getStringWidthInt(uiFont(22.0f), t)) + 44.0f;
+        hot = juce::Rectangle<float>(b.getX() - 4.0f, b.getY() - 2.0f, w, b.getHeight() + 4.0f);
+        g.setColour(tok::glass);
+        g.fillRoundedRectangle(hot, 5.0f);
+        g.setColour(tok::fm);
+        g.drawRoundedRectangle(hot.reduced(1.0f), 5.0f, 2.2f);
+        o3Text(g, t, hot.withTrimmedLeft(10.0f).withTrimmedRight(28.0f), tok::text, 22.0f);
+        o3Text(g, o3u("\xe2\x86\x95"), hot.withLeft(hot.getRight() - 30.0f), tok::fm, 22.0f, true, juce::Justification::centred);
+        o3Callout(g, {hot.getRight() + 16.0f, hot.getCentreY()}, 2);
+      }
+    }
+    // tirage OP3 → WT : cible allumée, liste des entrées de WT au lâcher (déjà reliées : cochées)
+    const auto wt = P(lay.nodes[kNodeWT]), op3 = P(lay.nodes[kNodeOP3]);
+    const float rad = NetworkLayout::kNodeRadius * k;
+    g.setColour(tok::wt.withAlpha(0.22f));
+    g.fillEllipse(juce::Rectangle<float>(rad * 2.0f + 26.0f, rad * 2.0f + 26.0f).withCentre(wt));
+    g.setColour(tok::wt);
+    g.drawEllipse(juce::Rectangle<float>(rad * 2.0f + 14.0f, rad * 2.0f + 14.0f).withCentre(wt), 2.5f);
+    juce::Point<float> drop;
+    {
+      const auto d = wt - op3;
+      const float len = std::max(1.0f, std::hypot(d.x, d.y));
+      const juce::Point<float> u(d.x / len, d.y / len);
+      o3Arrow(g, op3 + u * (rad + 3.0f), wt - u * (rad + 9.0f), tok::cross, 2.4f, true);
+      drop = wt - u * (rad + 4.0f) + juce::Point<float>(-4.0f, 2.0f);
+    }
+    std::vector<std::pair<juce::String, bool>> ports;
+    const int pp[7] = {kPortWtPhase, kPortWtFreq, kPortWtX, kPortWtY, kPortWtZ, kPortWtLevel, kPortWtChar};
+    const char* pn[7] = {"PHASE", "FREQ", "X", "Y", "Z", "LVL", "CHAR"};
+    for (int i = 0; i < 7; ++i) {
+      bool linked = false;
+      for (const auto& r : routes) linked = linked || (r.src == kNodeOP3 && r.dst == pp[i]);
+      ports.push_back({pn[i], linked});
+    }
+    const auto m = o3Menu(g, {wt.x - 52.0f, wt.y + rad + 12.0f}, o3u("Connect OP3 to WT \xe2\x80\xba"), ports, 13.0f, 2);
+    o3Cursor(g, {m.getX() + 70.0f, m.getY() + 4.0f + 22.0f * 3.0f + 4.0f});
+    o3Callout(g, {m.getRight() + 16.0f, m.getY() + 12.0f}, 1);
+    // menu du clic droit d'une étiquette (OP2 → OP1), à droite, relié à l'étiquette
+    const auto menuAt = juce::Point<float>(org.x + static_cast<float>(shot.getWidth()) + 40.0f, org.y + 150.0f);
+    const auto m2 = o3Menu(g, menuAt, o3u("OP2 \xe2\x86\x92 OP1 \xc2\xb7 ") + depthText(kNodeOP2, kNodeOP1),
+                           {{o3u("Set depth\xe2\x80\xa6"), false}, {"Remove", false}, {o3u("Open in ENGINEERING"), false}}, 13.0f, 1);
+    if (!hot.isEmpty()) {
+      g.setColour(tok::warn.withAlpha(0.7f));
+      g.drawLine(juce::Line<float>({hot.getRight() + 30.0f, hot.getCentreY()}, {m2.getX() - 4.0f, m2.getY() + 12.0f}), 1.2f);
+    }
+    o3Callout(g, {m2.getRight() + 18.0f, m2.getY() + 12.0f}, 3);
+    // annotations
+    auto ann = juce::Rectangle<float>(m2.getRight() + 50.0f, org.y + 10.0f, static_cast<float>(W) - m2.getRight() - 74.0f, 640.0f);
+    const char* notes[] = {
+        ("1  M\xc3\xaame geste qu'ENGINEERING : tirer d'un rond \xc3\xa0 un autre. Sur WT, une liste demande l'entr\xc3\xa9" "e (PHASE \xc3\xa0 CHAR) ; "
+        "les entr\xc3\xa9" "es d\xc3\xa9j\xc3\xa0 reli\xc3\xa9" "es sont coch\xc3\xa9" "es (aucun doublon)."),
+        ("2  Au survol, l'\xc3\xa9tiquette d'une liaison montre sa profondeur ; la tirer vers le haut ou le bas (Maj : fin ; double-clic : saisir). "
+        "(Ici le r\xc3\xa9seau est petit : valeur au survol plut\xc3\xb4t que toujours affich\xc3\xa9" "e, choix \xc3\xa0 confirmer.)"),
+        ("3  Clic droit sur une liaison : saisir la profondeur, retirer, ou ouvrir le r\xc3\xa9seau complet dans ENGINEERING."),
+        ("Dans ENGINEERING \xe2\x80\xba CROSS NETWORK, les entr\xc3\xa9" "es de WT sont d\xc3\xa9j\xc3\xa0 s\xc3\xa9par\xc3\xa9" "es : on l\xc3\xa2" "che directement sur l'entr\xc3\xa9" "e voulue."),
+        ("Profondeur \xc3\xa0 la cr\xc3\xa9" "ation : valeur du bouton correspondant, ou 25 % si elle est \xc3\xa0 z\xc3\xa9ro (choix \xc3\xa0 confirmer)."),
+    };
+    for (const auto* n : notes) {
+      juce::AttributedString as;
+      as.append(o3u(n), uiFont(13.0f), tok::text);
+      as.setWordWrap(juce::AttributedString::byWord);
+      juce::TextLayout tl;
+      tl.createLayout(as, ann.getWidth());
+      tl.draw(g, ann.withHeight(tl.getHeight()));
+      ann.removeFromTop(tl.getHeight() + 14.0f);
+    }
+    o3Save(img, out.getChildFile("r2o3-maquette-performance.png"));
+  }
+}
+
+// ================================================================ O-3 : réseaux modifiables sur place (projet, captures seules)
+// Étape 1 : état actuel des trois réseaux (ENGINEERING › FM NETWORK, CROSS NETWORK, PERFORMANCE), éditeur réel à
+// 1440 x 900, routes du preset par défaut plus OP3 → OP2 et OP1 → WT X (exemples).
+void captureR2O3(const char* dir) {
+  const juce::File out(juce::String::fromUTF8(dir));
+  out.createDirectory();
+  RigO o;
+  if (!o.open()) return;
+  o.p->applyTopology({RouteTable::Op::add(kNodeOP3, kNodeOP2), RouteTable::Op::add(kNodeOP1, kPortWtX)});
+  o.set(ParamId::DepthOp3Op2, 1.6f);
+  o.set(ParamId::DepthOp1WtX, 0.4f);
+  o.blocks(8);
+  const auto shot = [&](int space, int tab, const char* name) {
+    o.m->showSpace(space);
+    if (tab >= 0) o.m->showSubTab(space, tab);
+    o.m->refreshLayout();
+    for (int i = 0; i < 6; ++i) o.m->refreshNow();
+    const auto img = o.m->createComponentSnapshot(o.m->getLocalBounds(), true, 1.0f);
+    const auto f = out.getChildFile(name);
+    f.deleteFile();
+    juce::FileOutputStream os(f);
+    if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+  };
+  shot(2, 0, "r2o3-actuel-eng-fm.png");
+  shot(2, 1, "r2o3-actuel-eng-cross.png");
+  shot(0, -1, "r2o3-actuel-performance.png");
+  captureR2O3Mock(o, out);
 }
