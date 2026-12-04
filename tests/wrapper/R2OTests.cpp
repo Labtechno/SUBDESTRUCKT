@@ -3959,3 +3959,167 @@ void testR2OMatrixNetWords() {
              "en-tete ou hors de la vue %d ; (c) ENGINEERING, libelles changes %d%s%s",
              checked, missing, wordsBad, placeBad, engBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
+
+// ================================================================ MM3-04 (MM-3) : poignées de courbure de l'éditeur d'enveloppe
+// Précisions écrites le 2026-12-04 à 07 h 00, avant le code (N-MISSION-MOTEUR/mm3/README.md).
+void testMM3Handles() {
+  std::fprintf(stderr, "[MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MM3-04", false, "editeur indisponible");
+    return;
+  }
+  o.m->showSpace(1);
+  o.m->showSubTab(1, 3);  // MODULATION
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  std::vector<TimeEnvelopeEditor*> eds;
+  std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+    if (auto* e = dynamic_cast<TimeEnvelopeEditor*>(&c); e != nullptr && e->isShowing()) eds.push_back(e);
+    for (auto* ch : c.getChildren()) walk(*ch);
+  };
+  walk(*o.m);
+  const auto setP = [&](ParamId id, float v) {
+    if (auto* hp = dynamic_cast<juce::RangedAudioParameter*>(o.p->getParameters()[idx(id)])) hp->setValueNotifyingHost(hp->convertTo0to1(v));
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+  };
+  const auto base = [&](ParamId id) { return o.p->parameters().base(idx(id)); };
+  int gestures = 0, upBad = 0, downBad = 0, undoBad = 0, dblBad = 0, onTrace = 0, traceBad = 0, engineBad = 0, missing = 0;
+  double worstTrace = 0.0;
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  // geste vertical de dy px (vers le haut si négatif) sur la poignée, en coordonnées de l'éditeur
+  const auto drag = [&](CurveHandle& h, float dy) {
+    const auto c = h.getLocalBounds().toFloat().getCentre();
+    const float parentY = c.y + static_cast<float>(h.getY());
+    h.mouseDown(mouseMods(h, c, c, false, 0));
+    for (int s = 1; s <= 4; ++s) {
+      const float py = parentY + dy * static_cast<float>(s) / 4.0f;
+      const juce::Point<float> p(c.x, py - static_cast<float>(h.getY()));
+      h.mouseDrag(mouseMods(h, p, c, true, 0));
+    }
+    h.mouseUp(mouseMods(h, {c.x, parentY + dy - static_cast<float>(h.getY())}, c, true, 0));
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+  };
+  if (eds.size() != 5) fail("editeurs d'enveloppe visibles : " + std::to_string(eds.size()) + " au lieu de 5");
+  for (auto* ed : eds) {
+    for (int k = 0; k < 3; ++k) {
+      auto* h = ed->curveHandle(k);
+      if (h == nullptr || !h->isShowing()) {
+        ++missing;
+        fail("poignee absente ou cachee");
+        continue;
+      }
+      const ParamId id = h->boundId();
+      const std::string nm = paramSpec(id).name;
+      // (b) vers le haut, Undo ; vers le bas, Undo ; double-clic
+      setP(id, 0.0f);
+      ++gestures;
+      drag(*h, -20.0f);
+      if (!(base(id) > 0.0f)) ++upBad, fail(nm + " : vers le haut " + std::to_string(base(id)));
+      o.p->undo();
+      for (int i = 0; i < 2; ++i) o.m->refreshNow();
+      if (base(id) != 0.0f) ++undoBad, fail(nm + " : Undo apres le geste vers le haut " + std::to_string(base(id)));
+      drag(*h, 20.0f);
+      if (!(base(id) < 0.0f)) ++downBad, fail(nm + " : vers le bas " + std::to_string(base(id)));
+      o.p->undo();
+      for (int i = 0; i < 2; ++i) o.m->refreshNow();
+      if (base(id) != 0.0f) ++undoBad, fail(nm + " : Undo apres le geste vers le bas " + std::to_string(base(id)));
+      setP(id, 0.5f);
+      h->mouseDoubleClick(mouseMods(*h, h->getLocalBounds().toFloat().getCentre(), h->getLocalBounds().toFloat().getCentre(), false, 0));
+      for (int i = 0; i < 2; ++i) o.m->refreshNow();
+      const bool zero = base(id) == 0.0f;
+      o.p->undo();
+      for (int i = 0; i < 2; ++i) o.m->refreshNow();
+      if (!zero || std::abs(base(id) - 0.5f) > 1e-6f) ++dblBad, fail(nm + " : double-clic (0 puis Undo -> 0,5)");
+      setP(id, 0.0f);
+    }
+  }
+  // (c) poignée sur le tracé et (d) dessin = moteur : courbures -1, 0, +1 (et +-0,5 pour d), LIN et EXP, premier éditeur de chaque enveloppe
+  for (auto* ed : eds) {
+    const int env = ed->envelope();
+    const ParamId curveSel = env == 0 ? ParamId::AmpCurve : static_cast<ParamId>(idx(ParamId::EnvWtCurve) + (idx(ParamId::EnvFmDelay) - idx(ParamId::EnvWtDelay)) * (env - 1));
+    for (int expo = 0; expo < 2; ++expo)
+      for (float cv : {-1.0f, -0.5f, 0.0f, 0.5f, 1.0f}) {
+        setP(curveSel, static_cast<float>(expo));
+        for (int k = 0; k < 3; ++k) setP(ed->curveHandle(k)->boundId(), cv);
+        // (d) niveaux dessinés = classe Envelope du moteur avec les mêmes réglages
+        const double w = ed->window();
+        const auto s = ed->shape();
+        constexpr int kSteps = 2048;
+        const double fs = kSteps / w;
+        Envelope env2;
+        env2.setSampleRate(fs);
+        env2.setParameters(s.delay, s.attack, s.hold, s.decay, s.sustain, s.release, s.exp, s.loop);
+        env2.setCurves(cv, cv, cv);
+        env2.reset();
+        env2.noteOn();
+        const long long off = std::llround(s.t[4] * fs);
+        std::vector<float> ref(kSteps + 1, 0.0f);
+        for (int i = 1; i <= kSteps; ++i) {
+          if (i - 1 == off) env2.noteOff();
+          ref[static_cast<size_t>(i)] = static_cast<float>(env2.next());
+        }
+        const auto drawn = ed->traceLevels(kSteps);
+        for (int i = 0; i <= kSteps; ++i)
+          if (drawn[static_cast<size_t>(i)] != ref[static_cast<size_t>(i)]) {
+            ++engineBad;
+            fail("trace differente du moteur, courbure " + std::to_string(cv));
+            break;
+          }
+        if (cv == -0.5f || cv == 0.5f) continue;
+        // (c) centre de chaque poignée à +-2 px du tracé à son abscisse
+        constexpr int n = 2048;
+        const auto lv = ed->traceLevels(n);
+        for (int k = 0; k < 3; ++k) {
+          auto* h = ed->curveHandle(k);
+          const auto c = h->getBounds().toFloat().getCentre();
+          const double t = ed->xToTime(c.x);
+          const int j = juce::jlimit(0, n, static_cast<int>(std::lround(t / w * n)));
+          const double d = std::abs(c.y - ed->levelToY(lv[static_cast<size_t>(j)]));
+          ++onTrace;
+          worstTrace = std::max(worstTrace, d);
+          if (d > 2.0) ++traceBad, fail(std::string(paramSpec(h->boundId()).name) + " : poignee a " + std::to_string(d) + " px du trace");
+        }
+      }
+    setP(curveSel, 0.0f);
+    for (int k = 0; k < 3; ++k) setP(ed->curveHandle(k)->boundId(), 0.0f);
+  }
+  // (e) rien d'autre ne change : chaque point de temps ou de niveau reste saisissable (l'éditeur reçoit le clic, pas une poignée)
+  int pointsTried = 0, pointsTaken = 0;
+  for (auto* ed : eds)
+    for (int hpt : {0, 1, 2, 3, 5}) {
+      const auto p = ed->handlePosition(hpt);
+      if (!ed->getLocalBounds().toFloat().contains(p)) continue;
+      ++pointsTried;
+      if (ed->getComponentAt(p.roundToInt()) != ed) ++pointsTaken, fail("point " + std::to_string(hpt) + " couvert par une poignee de courbure");
+    }
+  if (const char* out = std::getenv("SBD_B2_OUT"); out != nullptr && *out != 0) {  // preuve visuelle : courbures +0,6 / -0,6 / +0,4
+    for (auto* ed : eds) {
+      setP(ed->curveHandle(0)->boundId(), 0.6f);
+      setP(ed->curveHandle(1)->boundId(), -0.6f);
+      setP(ed->curveHandle(2)->boundId(), 0.4f);
+    }
+    juce::PNGImageFormat png;
+    juce::FileOutputStream os(juce::File(juce::String(out)).getChildFile("mm3-courbures-modulation-1440x900.png"));
+    if (os.openedOk()) {
+      os.setPosition(0);
+      os.truncate();
+      png.writeImageToStream(o.m->createComponentSnapshot(o.m->getLocalBounds()), os);
+    }
+    for (auto* ed : eds)
+      for (int k = 0; k < 3; ++k) setP(ed->curveHandle(k)->boundId(), 0.0f);
+  }
+  const bool ok = eds.size() == 5 && missing == 0 && gestures == 15 && upBad == 0 && downBad == 0 && undoBad == 0 && dblBad == 0 && traceBad == 0 && engineBad == 0 &&
+                  pointsTaken == 0;
+  TK_CHECK(ok);
+  tk::result("MM3-04", ok,
+             "MODULATION 1440 x 900 : %zu editeurs, poignees absentes %d ; (b) %d poignees : vers le haut sans courbure > 0 %d, vers le bas sans courbure < 0 %d, "
+             "Undo qui ne remet pas 0 %d, double-clic (0 en une transaction) faux %d ; (c) %d poignees sur le trace (courbures -1, 0, +1, LIN et EXP) : pire ecart "
+             "%.2f px (<= 2), hors %d ; (d) dessin different du moteur %d (courbures -1, -0,5, 0, +0,5, +1) ; (e) points de temps et de niveau couverts par une poignee "
+             "%d / %d ; (a) couverture : UI04-COV, UI04-BIND, AX-01%s%s",
+             eds.size(), missing, gestures, upBad, downBad, undoBad, dblBad, onTrace, worstTrace, traceBad, engineBad, pointsTaken, pointsTried,
+             first.empty() ? "" : " ; premier : ", first.c_str());
+}

@@ -20,6 +20,37 @@
 
 namespace sbd::ui {
 
+// MM-3 (décision du propriétaire du 2026-12-04) : poignée de courbure d'un segment d'enveloppe (attaque, décroissance ou
+// relâchement), posée sur le tracé au milieu du segment ; tirer vers le haut / le bas = courbure (Maj : fin), double-clic
+// = 0 ; une transaction Undo par geste. Commande liée accessible (rôle slider, titre = nom du registre, valeur « +25 % »).
+class CurveHandle : public juce::Component, public juce::SettableTooltipClient, public BoundControl {
+ public:
+  CurveHandle(UiContext& ctx, ParamId id);
+  ~CurveHandle() override;
+  ParamId boundId() const override { return id_; }
+  juce::Component& asComponent() override { return *this; }
+  void userSet(float base) override { link_.complete(juce::jlimit(-1.0f, 1.0f, base)); }
+  float shownBase() const override { return link_.base(); }
+  juce::String valueText() const;  // « +25 % », « −50 % », « 0 % »
+  static constexpr int kSize = 16;  // zone de prise (px)
+  static constexpr float kPxPerUnit = 100.0f;  // 100 px de glisser = courbure 1 (Maj : 5 fois plus fin)
+  void paint(juce::Graphics&) override;
+  bool hitTest(int x, int y) override;  // un point de temps ou de niveau sous la souris garde la priorité (rien d'autre ne change)
+  void mouseEnter(const juce::MouseEvent&) override;
+  void mouseExit(const juce::MouseEvent&) override;
+  void mouseDown(const juce::MouseEvent&) override;
+  void mouseDrag(const juce::MouseEvent&) override;
+  void mouseUp(const juce::MouseEvent&) override;
+  void mouseDoubleClick(const juce::MouseEvent&) override;
+  std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
+ private:
+  ParamId id_;
+  ParamLink link_;
+  bool hover_ = false, dragging_ = false;
+  float startValue_ = 0.0f, startY_ = 0.0f;
+};
+
 class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipClient {
  public:
   explicit TimeEnvelopeEditor(UiContext& ctx);
@@ -36,6 +67,7 @@ class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipC
   // (décroissance de 1 au sustain en (1 - S) x DECAY, relâchement du sustain à 0 en S x RELEASE), comme le moteur.
   struct Shape {
     double delay = 0.0, attack = 0.0, hold = 0.0, decay = 0.0, sustain = 0.0, release = 0.0;
+    double bend[3] = {0.0, 0.0, 0.0};  // MM-3 : courbures de l'attaque, de la décroissance et du relâchement
     bool exp = false, loop = false, sync = false;
     std::array<double, 6> t{};
   };
@@ -72,6 +104,10 @@ class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipC
   std::vector<float> traceLevels(int n) const;          // niveaux du moteur simulé en n + 1 points de la fenêtre (tests)
 
   void paint(juce::Graphics&) override;
+  void resized() override { layoutHandles(); }
+  CurveHandle* curveHandle(int k) const { return k >= 0 && k < 3 ? bendHandles_[static_cast<size_t>(k)].get() : nullptr; }  // MM-3 (tests)
+  juce::Point<float> curveHandleTarget(int k) const;  // MM-3 : point du tracé au milieu (en temps) du segment k
+  bool pointAt(juce::Point<float> p) const { return handleAt(p) >= 0; }  // MM-3 : un point de temps ou de niveau est-il sous p ?
   void mouseMove(const juce::MouseEvent&) override;
   void mouseExit(const juce::MouseEvent&) override;
   void mouseDown(const juce::MouseEvent&) override;
@@ -91,6 +127,9 @@ class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipC
   int env_ = 0;
   std::array<std::unique_ptr<ParamLink>, 6> links_;  // délai, attaque, maintien, décroissance, sustain, relâchement
   std::unique_ptr<ParamLink> curve_, sync_, loop_;     // loop_ absent pour AMP
+  std::array<std::unique_ptr<ParamLink>, 3> bend_;      // MM-3 : courbures (tracé)
+  std::array<std::unique_ptr<CurveHandle>, 3> bendHandles_;
+  void layoutHandles();
   Drag drag_ = Drag::None;
   int handle_ = -1, segment_ = -1, hover_ = -1;
   bool curveDone_ = false;

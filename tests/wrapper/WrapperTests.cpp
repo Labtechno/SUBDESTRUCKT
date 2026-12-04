@@ -1137,6 +1137,7 @@ void testR2ORingColour();   // O-1k : anneaux magenta (MO-COL-01)
 void testMM2Ui();           // MM-2 : attaque a 0 ms, boutons et hote (MM2-04)
 void testPresetNotDirtyAfterLoad();  // Q-1 : preset non marque modifie apres chargement (PRE-DIRTY-01)
 void testNoDuplicateByEdit();  // Q-2 : pas de doublon par changement de source ou de destination (MO-DUP-02)
+void testMM3Handles();  // MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)
 void testR2OMatrixNetWords();  // O-2e : libelle de liaison du reseau de la page MATRIX (MX-NET-01)
 void testR2OMatrixCost();  // O-2e : cout de la page MATRIX (MX-COST-01)
 void testR2OMatrixLayout();  // O-2e : mise en page de la page MATRIX (MX-LAY-01)
@@ -1325,6 +1326,7 @@ int main(int argc, char** argv) {
   testR2OMatrixLayout();
   testR2OMatrixCost();
   testR2OMatrixNetWords();
+  testMM3Handles();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

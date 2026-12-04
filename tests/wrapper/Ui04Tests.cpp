@@ -168,7 +168,7 @@ void testUi04Coverage(const std::string& mapPath) {
       same = same && k < kNumParams && id == paramSpec(k).stableId;
       ++listed, ++k;
     }
-    const bool ok = kNumParams == 703 && static_cast<int>(ids.size()) == kNumParams && listed == kNumParams && same;
+    const bool ok = kNumParams == 718 && static_cast<int>(ids.size()) == kNumParams && listed == kNumParams && same;  // MM-3 : 703 + 15 (déclaré)
     TK_CHECK(ok);
     tk::result("UI04-INV", ok, "registre compile : %d parametres, %zu StableID uniques ; liste figee : %d, identique (ordre) %d", kNumParams, ids.size(), listed, same);
   }

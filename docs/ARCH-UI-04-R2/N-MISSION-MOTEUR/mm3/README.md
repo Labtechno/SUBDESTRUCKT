@@ -101,3 +101,31 @@ valeur affichée « +25 % »). Rien d'autre ne change dans la page (gestes exist
 - (d) **dessin = moteur** : niveaux dessinés (`traceLevels`) égaux à ceux de la classe `Envelope` du moteur avec les
   mêmes courbures (règle existante de l'éditeur), courbures ±0,5 et ±1 ;
 - (e) **rien d'autre ne change** : bancs de disposition et de l'éditeur (RM-LAY-01/02, RM-ENV-*) inchangés.
+
+### Interface (2026-12-04, de 07 h 01 à 07 h 23)
+
+- `ui/ModEditors` : classe `CurveHandle` (commande liée accessible, losange de 16 px, tirer vers le haut ou le bas,
+  Maj fin, double-clic = 0, une transaction Undo par geste) ; trois poignées par `TimeEnvelopeEditor`, posées sur le
+  tracé au milieu (en temps) de chaque segment ; le tracé passe les courbures à la classe `Envelope` du moteur (dessin
+  = moteur). Les gestes existants de l'éditeur restent (points de temps et de niveau ; segment tiré = LIN / EXP).
+- **Défaut vu sur la première capture, corrigé avant la mesure finale** : avec une attaque courte (AMP, 5 ms), le
+  losange se posait sur les points de temps et les aurait rendus insaisissables. Correction : un point de temps ou de
+  niveau sous la souris garde la priorité (la poignée laisse passer le clic). Mesure ajoutée à MM3-04 (e) en même temps
+  que la correction (aucune mesure d'avant).
+- **Première mesure de MM3-04 en échec (c), 07 h 12** : 20 poignées sur 90 jusqu'à 15 px du tracé : sur un segment
+  raide, la position arrondie au pixel après coup s'écartait du tracé. Correction : colonne de pixels choisie d'abord,
+  niveau du tracé à cette colonne ensuite.
+- Bancs adaptés (déclaré) : AX-01 reconnaît `CurveHandle` avec les exigences d'un réglage continu (rôle slider, titre =
+  nom du registre, valeur affichée identique, plage valide) ; UI04-INV et ID-UNIQ à 718.
+
+| Critère | Résultat (Linux, 07 h 22) |
+|---|---|
+| **MM3-04** | **PASS** : 5 éditeurs, 15 poignées ; (b) vers le haut > 0, vers le bas < 0, Undo remet 0, double-clic 0 en une transaction : 0 écart ; (c) 90 poignées, pire écart 0,50 px ; (d) dessin = moteur, 0 écart ; (e) 25 points saisissables, 0 couvert |
+| UI04-COV, UI04-BIND, AX-01 | **PASS à 718 / 718** |
+| UI04-INV, ID-UNIQ | PASS à 718 |
+| RM-LAY-01, RM-LAY-02 | PASS (disposition inchangée) |
+| MM3-01 à 03 | PASS ; suite du cœur : statuts de la base, plus MM3-01 à 03 (195 critères) |
+
+Suite du wrapper : 301 critères, AUT-02 seul échec connu ; clang 0 erreur (seul avertissement : `tailEnergy_`,
+antérieur) ; INV-01 PASS ; laboratoire construit. Capture : [courbures +0,6 / −0,6 / +0,4](mm3-courbures-modulation.png).
+Reste : CI macOS, puis l'écoute (MM3-05) et l'essai en main dans Reason.

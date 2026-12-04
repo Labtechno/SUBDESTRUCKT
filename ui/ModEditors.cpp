@@ -34,6 +34,99 @@ void paintScreen(juce::Graphics& g, juce::Rectangle<float> b) {
 constexpr float kRandomIllustration[8] = {0.6f, -0.3f, 0.9f, -0.8f, 0.2f, -0.55f, 0.75f, -0.1f};
 }  // namespace
 
+// ================================================================ CurveHandle (MM-3)
+CurveHandle::CurveHandle(UiContext& ctx, ParamId id) : BoundControl(ctx), id_(id), link_(ctx.proc, id, [this] { repaint(); }) {
+  setTitle(paramSpec(id).name);
+  setTooltip(juce::String(paramSpec(id).name) + juce::String::fromUTF8(": drag up or down to bend the segment; double-click: straight."));
+}
+
+CurveHandle::~CurveHandle() {
+  if (dragging_) link_.end();
+}
+
+juce::String CurveHandle::valueText() const {
+  const int pct = juce::roundToInt(shownBase() * 100.0f);
+  return (pct > 0 ? juce::String("+") : (pct < 0 ? juce::String::fromUTF8("\xe2\x88\x92") : juce::String())) + juce::String(std::abs(pct)) + " %";
+}
+
+void CurveHandle::paint(juce::Graphics& g) {
+  const auto c = getLocalBounds().toFloat().getCentre();
+  const float r = hover_ || dragging_ ? 5.5f : 4.5f;
+  juce::Path d;  // losange : se distingue des points de temps et de niveau (ronds)
+  d.addQuadrilateral(c.x, c.y - r, c.x + r, c.y, c.x, c.y + r, c.x - r, c.y);
+  g.setColour(hover_ || dragging_ ? tok::mod : tok::glass);
+  g.fillPath(d);
+  g.setColour(tok::mod);
+  g.strokePath(d, juce::PathStrokeType(1.2f));
+}
+
+bool CurveHandle::hitTest(int x, int y) {
+  if (auto* ed = dynamic_cast<TimeEnvelopeEditor*>(getParentComponent()))
+    if (ed->pointAt(juce::Point<float>(static_cast<float>(x + getX()), static_cast<float>(y + getY())))) return false;
+  return juce::Component::hitTest(x, y);
+}
+
+void CurveHandle::mouseEnter(const juce::MouseEvent&) {
+  hover_ = true;
+  repaint();
+}
+
+void CurveHandle::mouseExit(const juce::MouseEvent&) {
+  hover_ = false;
+  repaint();
+}
+
+void CurveHandle::mouseDown(const juce::MouseEvent& e) {
+  if (e.getNumberOfClicks() > 1) return;  // double-clic : mouseDoubleClick (une seule transaction)
+  if (ctx_.select) ctx_.select(id_);
+  startValue_ = link_.base();
+  startY_ = e.position.y + static_cast<float>(getY());  // coordonnées du parent : la poignée suit le tracé pendant le geste
+  dragging_ = true;
+  link_.begin();
+  repaint();
+}
+
+void CurveHandle::mouseDrag(const juce::MouseEvent& e) {
+  if (!dragging_) return;
+  const float y = e.position.y + static_cast<float>(getY());
+  const float fine = e.mods.isShiftDown() ? 5.0f : 1.0f;
+  link_.during(juce::jlimit(-1.0f, 1.0f, startValue_ + (startY_ - y) / (kPxPerUnit * fine)));
+}
+
+void CurveHandle::mouseUp(const juce::MouseEvent&) {
+  if (!dragging_) return;
+  dragging_ = false;
+  link_.end();
+  repaint();
+}
+
+void CurveHandle::mouseDoubleClick(const juce::MouseEvent&) {
+  if (dragging_) {
+    dragging_ = false;
+    link_.end();
+  }
+  if (link_.base() != 0.0f) link_.complete(0.0f);
+  repaint();
+}
+
+std::unique_ptr<juce::AccessibilityHandler> CurveHandle::createAccessibilityHandler() {
+  struct Value : juce::AccessibilityValueInterface {
+    explicit Value(CurveHandle& h) : h_(h) {}
+    bool isReadOnly() const override { return false; }
+    double getCurrentValue() const override { return h_.shownBase(); }
+    void setValue(double v) override { h_.userSet(static_cast<float>(v)); }
+    juce::String getCurrentValueAsString() const override { return h_.valueText(); }
+    void setValueAsString(const juce::String& t) override {  // « +25 % », « −50 », « 0 »
+      const auto clean = t.replace(juce::String::fromUTF8("\xe2\x88\x92"), "-").removeCharacters("%+ ");
+      if (clean.containsOnly("-0123456789.") && clean.isNotEmpty()) h_.userSet(clean.getFloatValue() / 100.0f);
+    }
+    AccessibleValueRange getRange() const override { return {{-1.0, 1.0}, 0.01}; }
+    CurveHandle& h_;
+  };
+  return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
+                                                      juce::AccessibilityHandler::Interfaces{std::make_unique<Value>(*this)});
+}
+
 // ================================================================ TimeEnvelopeEditor
 TimeEnvelopeEditor::TimeEnvelopeEditor(UiContext& ctx) : ctx_(ctx) {
   setEnvelope(0);
@@ -55,6 +148,18 @@ void TimeEnvelopeEditor::setEnvelope(int k) {
   curve_ = std::make_unique<ParamLink>(ctx_.proc, curveOf(env_), [this] { repaint(); });
   sync_ = std::make_unique<ParamLink>(ctx_.proc, syncOf(env_), [this] { repaint(); });
   loop_ = env_ == 0 ? nullptr : std::make_unique<ParamLink>(ctx_.proc, loopOf(env_), [this] { repaint(); });
+  // MM-3 : courbures (attaque, décroissance, relâchement : trois paramètres consécutifs par enveloppe) et leurs poignées
+  for (size_t k = 0; k < 3; ++k) {
+    const auto id = static_cast<ParamId>(idx(ParamId::AmpAttackCurve) + 3 * env_ + static_cast<int>(k));
+    bend_[k] = std::make_unique<ParamLink>(ctx_.proc, id, [this] {
+      layoutHandles();
+      repaint();
+    });
+    if (bendHandles_[k] != nullptr) removeChildComponent(bendHandles_[k].get());
+    bendHandles_[k] = std::make_unique<CurveHandle>(ctx_, id);
+    addAndMakeVisible(*bendHandles_[k]);
+  }
+  layoutHandles();
   setTitle(juce::String("Envelope editor ") + kEnvNames[env_] + " (real time)");  // titre accessible : opération « Envelope editor » (M-1)
   repaint();
 }
@@ -80,6 +185,7 @@ TimeEnvelopeEditor::Shape TimeEnvelopeEditor::shapeFor(double w) const {
   s.sustain = juce::jlimit(0.0, 1.0, static_cast<double>(links_[4]->base()));
   s.release = static_cast<double>(links_[5]->base());
   s.exp = curve_->base() >= 0.5f;
+  for (size_t k = 0; k < 3; ++k) s.bend[k] = bend_[k] != nullptr ? static_cast<double>(bend_[k]->base()) : 0.0;
   s.sync = sync_->base() >= 0.5f;
   s.loop = loop_ != nullptr && loop_->base() >= 0.5f;
   s.t[0] = s.delay;
@@ -114,12 +220,42 @@ TimeEnvelopeEditor::Shape TimeEnvelopeEditor::shape() const { return shapeFor(wi
 
 void TimeEnvelopeEditor::setWindow(double w) {
   manualWindow_ = juce::jlimit(minWindow(), 60.0, w);
+  layoutHandles();
   repaint();
 }
 
 void TimeEnvelopeEditor::resetWindow() {
   manualWindow_ = 0.0;
+  layoutHandles();
   repaint();
+}
+
+// MM-3 : point du tracé au milieu (en temps) de l'attaque (0), de la décroissance (1) ou du relâchement (2). La colonne
+// de pixels est choisie d'abord (entière, dans l'éditeur), puis le niveau du tracé à cette colonne : sur un segment raide,
+// un arrondi après coup écarterait la poignée du tracé de plusieurs pixels (MM3-04 c)
+juce::Point<float> TimeEnvelopeEditor::curveHandleTarget(int k) const {
+  const double w = window();
+  const auto s = shapeFor(w);
+  const double a = k == 0 ? s.t[0] : (k == 1 ? s.t[2] : s.t[4]), b = k == 0 ? s.t[1] : (k == 1 ? s.t[3] : s.t[5]);
+  const double t = juce::jlimit(0.0, w, 0.5 * (a + b));
+  const int half = CurveHandle::kSize / 2;
+  const int x = juce::jlimit(half, std::max(half, getWidth() - half), juce::roundToInt(timeToX(t)));
+  const auto lv = traceLevels(kSimSteps);
+  const double tx = juce::jlimit(0.0, w, xToTime(static_cast<float>(x)));
+  const float level = lv[static_cast<size_t>(juce::jlimit(0, kSimSteps, static_cast<int>(std::lround(tx / w * kSimSteps))))];
+  return {static_cast<float>(x), levelToY(level)};
+}
+
+void TimeEnvelopeEditor::layoutHandles() {
+  if (getWidth() <= 0 || getHeight() <= 0) return;
+  const int half = CurveHandle::kSize / 2;
+  for (int k = 0; k < 3; ++k) {
+    auto* h = bendHandles_[static_cast<size_t>(k)].get();
+    if (h == nullptr) continue;
+    const auto c = curveHandleTarget(k);
+    const int x = juce::roundToInt(c.x), y = juce::jlimit(half, std::max(half, getHeight() - half), juce::roundToInt(c.y));
+    h->setBounds(x - half, y - half, CurveHandle::kSize, CurveHandle::kSize);
+  }
 }
 
 // tracé sous la bande d'en-tête (repères sur 3 à 15 px) avec la place d'un point survolé (4,5 px), et au-dessus des
@@ -242,6 +378,7 @@ std::vector<float> TimeEnvelopeEditor::traceLevels(int n) const {
   Envelope env;
   env.setSampleRate(fs);
   env.setParameters(s.delay, s.attack, s.hold, s.decay, s.sustain, s.release, s.exp, s.loop);
+  env.setCurves(s.bend[0], s.bend[1], s.bend[2]);  // MM-3 : dessin = moteur, courbures comprises
   env.reset();
   env.noteOn();
   const long long off = std::llround(s.t[4] * fs);

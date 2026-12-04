@@ -19,6 +19,7 @@
 #include <typeinfo>
 #include <vector>
 
+#include "ui/ModEditors.h"
 #include "TestKit.h"
 #include "core/Parameters.h"
 #include "core/StateCodec.h"
@@ -336,6 +337,15 @@ std::string axCheck(BoundControl& b) {  // vide si conforme (AX-01)
     if (vi == nullptr) return "aucune valeur";
     if (vi->getCurrentValueAsString().isEmpty() || vi->getCurrentValueAsString() != mc->shownOption())
       return "valeur \"" + vi->getCurrentValueAsString().toStdString() + "\" / option \"" + mc->shownOption().toStdString() + "\"";
+    return {};
+  }
+  if (auto* ch = dynamic_cast<CurveHandle*>(&c)) {  // MM-3 : poignée de courbure (mêmes exigences qu'un réglage continu, déclaré)
+    if (h->getRole() != juce::AccessibilityRole::slider) return "role (poignee de courbure)";
+    auto* vi = h->getValueInterface();
+    if (vi == nullptr) return "aucune valeur";
+    if (vi->getCurrentValueAsString().isEmpty() || vi->getCurrentValueAsString() != ch->valueText())
+      return "valeur \"" + vi->getCurrentValueAsString().toStdString() + "\" / affichee \"" + ch->valueText().toStdString() + "\"";
+    if (!vi->getRange().isValid()) return "plage";
     return {};
   }
   if (auto* nc = dynamic_cast<NeuralCell*>(&c)) {
