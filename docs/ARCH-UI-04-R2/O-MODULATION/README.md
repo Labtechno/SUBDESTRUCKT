@@ -928,3 +928,30 @@ avant de valider. Débloque les lignes 28 et 53 du tableau de suivi.
 - Reste : CI macOS ; compilation et installation par le propriétaire ; **MX-COST-01 (c)** mesuré sur son Mac (temps de
   dessin du réseau, cible 2 ms) ; essai de la page et du cas du tableau de la ligne 53 (changer la source ou la
   destination d'une rangée sans créer de liaison en double).
+
+### Essai et mesure dans Reason (version 3e19896, installée le 2026-12-04 à 17 h 09)
+
+Essai fait par Claude sur délégation (mission « passer tout au vert ») de 17 h 13 à 17 h 20, dans Reason sur le Mac du
+propriétaire, morceau de test non enregistré :
+
+- **Page MATRIX** : cinquième onglet du SOUND DESIGN ; 21 liaisons ajoutées par « + Add link » (source, puis
+  destination), compteur « Links 21 / 64 », réseau à droite avec les sources reliées en surbrillance et les
+  destinations à droite.
+- **Cas du tableau (ligne 53)** : source de la rangée LFO2 → WT Y changée en LFO1 alors que LFO1 → WT Y existe déjà,
+  puis destination de la rangée LFO1 → WT Y changée en WT X alors que LFO1 → WT X existe déjà → dans les deux cas,
+  aucune liaison en double (toujours 21), la rangée reste inchangée et la liaison existante est sélectionnée
+  (comportement Q-2, MO-DUP-02).
+- **MX-COST-01 (c), mesure physique** (ENGINEERING > TOOLS > DIAGNOSTICS, ligne « Network MOD », éditeur rouvert pour
+  remettre les compteurs à zéro) : 21 liaisons, échelle x1.0 (écran du propriétaire), **moyenne 1,24 ms, dernier
+  1,08 ms, maximum 2,06 ms** (premier affichage de la page), 25 images. Au repos, aucun redessin : 2 images seulement
+  en 15 s DRONE allumé ; le réseau se redessine au survol, au choix d'une liaison et quand une liaison change
+  (cohérent avec MX-COST-01 (a), 0 zone invalidée au repos).
+- Banc de la compilation locale du même jour (Mac du propriétaire, hors écran) : 64 liaisons, échelle 2 : 3,52 ms.
+
+**Décision du propriétaire (case cochée, réponse lue le 2026-12-04 à 17 h 22)** : **« Accepter tel quel
+(Recommandé) »**, comme pour les autres réseaux (réserve NN-25). **Écart déclaré** à ma phrase du 2026-12-04 à
+00 h 37 (« s'il dépasse 2 ms, une optimisation du dessin du réseau sera nécessaire ») : le maximum mesuré (2,06 ms, au
+premier affichage) et le pire cas du banc (3,52 ms à 64 liaisons sur Retina) dépassent la cible ; le propriétaire a
+choisi de ne pas optimiser, en connaissant ces deux chiffres (ils figuraient dans la question). Les autres options
+proposées étaient : mesurer d'abord à 64 liaisons dans Reason, ou optimiser le dessin. MX-COST-01 (c) est clos par
+cette décision ; lignes 28 et 53 du tableau de suivi : « Fait – validé ».
