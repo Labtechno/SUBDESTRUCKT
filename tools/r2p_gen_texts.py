@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # R2-P (étape 5, bulles d'aide) : écrit docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv, textes des bulles en français et
-# en anglais (nom complet, phrase), page par page : PERFORMANCE (validée), puis SOUND DESIGN › ENGINES (à relire). Une
+# en anglais (nom complet, phrase), page par page : PERFORMANCE, puis SOUND DESIGN › ENGINES (validées). Une
 # bulle par réglage : un réglage déjà rédigé sur une page précédente garde son texte (seul le libellé, lu sur la commande,
 # change). Les textes sont vérifiés contre le moteur (plages et unités du registre, comportement lu dans le code) ; le CSV
 # fait foi, ce script garde la trace des motifs (OPn, Ln, chaînes, ZA / ZB).
@@ -12,8 +12,20 @@ rows = []
 PAGE = "PERFORMANCE"
 STATUT = {
     "PERFORMANCE": "validé par le propriétaire le 2026-12-04 à 23 h 42 (R2-P, page PERFORMANCE : « Oui, tout valider (Recommandé) »)",
-    "SOUND DESIGN / ENGINES": "à relire (proposé le 2026-12-05, R2-P, page SOUND DESIGN › ENGINES)",
+    "SOUND DESIGN / ENGINES": "validé par le propriétaire le 2026-12-05 à 00 h 04 (R2-P, page SOUND DESIGN › ENGINES : « Oui, tout valider (Recommandé) »)",
 }
+# statut propre à une référence (texte validé puis complété sur décision du propriétaire)
+STATUT_REF = {}
+# 16 profondeurs FM : fin de phrase ajoutée sur décision du propriétaire (2026-12-05, 00 h 04, « Oui, compléter
+# (Recommandé) ») : la matrice d'ENGINES montre les 16 profondeurs, liaison ou pas, et une profondeur sans liaison n'agit pas
+SANS_FR = " ; sans effet tant que la liaison n'existe pas dans le réseau"
+SANS_EN = "; no effect until the link exists in the network"
+for a in range(1, 5):
+    for b in range(1, 5):
+        STATUT_REF[f"fm.op{a}_op{b}.depth"] = (
+            "validé par le propriétaire le 2026-12-04 à 23 h 42 (R2-P, page PERFORMANCE : « Oui, tout valider (Recommandé) ») ; "
+            "fin de phrase « sans effet tant que la liaison n'existe pas dans le réseau » ajoutée sur sa décision du 2026-12-05 à "
+            "00 h 04 (« Oui, compléter (Recommandé) »)")
 def add(ref, cadre, lib, fam, nfr, pfr, nen, pen):
     rows.append([ref, PAGE, cadre, lib, fam, nfr, pfr, nen, pen])
 
@@ -107,14 +119,14 @@ for a in range(1, 5):
     for b in range(1, 5):
         if a == b:
             add(f"fm.op{a}_op{a}.depth", C3, "FM FEEDBACK", NX, f"rétroaction de OP{a}",
-                f"Force avec laquelle OP{a} se module lui-même, de 0 à 8 rad : un peu ajoute des harmoniques, beaucoup rend le son bruité.",
+                f"Force avec laquelle OP{a} se module lui-même, de 0 à 8 rad : un peu ajoute des harmoniques, beaucoup rend le son bruité{SANS_FR}.",
                 f"OP{a} feedback",
-                f"How strongly OP{a} modulates itself, from 0 to 8 rad: a little adds harmonics, a lot makes the sound noisy.")
+                f"How strongly OP{a} modulates itself, from 0 to 8 rad: a little adds harmonics, a lot makes the sound noisy{SANS_EN}.")
         else:
             add(f"fm.op{a}_op{b}.depth", C3, "FM INDEX", NX, f"modulation de OP{b} par OP{a}",
-                f"Force avec laquelle OP{a} module OP{b}, de 0 à 8 rad : plus haut, plus d'harmoniques et un son plus brillant.",
+                f"Force avec laquelle OP{a} module OP{b}, de 0 à 8 rad : plus haut, plus d'harmoniques et un son plus brillant{SANS_FR}.",
                 f"OP{a} → OP{b} modulation",
-                f"How strongly OP{a} modulates OP{b}, from 0 to 8 rad: higher gives more harmonics and a brighter sound.")
+                f"How strongly OP{a} modulates OP{b}, from 0 to 8 rad: higher gives more harmonics and a brighter sound{SANS_EN}.")
 add("fm.char_master", C3, "FM CHAR", NX, "grain numérique général du FM",
     "Dose le grain numérique de chaque opérateur (son CHAR, réglé dans SOUND DESIGN) ; à 0, les opérateurs restent purs.",
     "FM digital grit master",
@@ -434,5 +446,5 @@ with open(out, "w", encoding="utf-8", newline="") as f:
     w = csv.writer(f, delimiter=";", lineterminator="\n")
     w.writerow(["ref", "page", "cadre", "libellé", "famille", "nom (fr)", "phrase (fr)", "nom (en)", "phrase (en)", "statut"])
     for r in rows:
-        w.writerow(r + [STATUT[r[1]]])
+        w.writerow(r + [STATUT_REF.get(r[0], STATUT[r[1]])])
 print(len(rows), "lignes :", ", ".join(f"{p} {sum(1 for r in rows if r[1] == p)}" for p in STATUT))

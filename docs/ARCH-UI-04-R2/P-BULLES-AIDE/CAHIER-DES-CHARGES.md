@@ -5,8 +5,8 @@ français et anglais à valider, puis rédaction complète ; choix dans l'instal
 l'échantillon est une maquette dessinée avec les polices, couleurs et marges de la vraie bulle.
 
 **Statut : forme de la bulle validée par le propriétaire le 2026-12-03 vers 13 h 20 (voir §6) ; page PERFORMANCE rédigée
-et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédigée le 2026-12-05, à relire (§8) ; autres
-pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
+et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédigée et validée le 2026-12-05 à
+0 h 04 (§8) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -94,12 +94,13 @@ Unipolar » (EN « Alt+drag: modulation depth · Shift+Alt+click: Bipolar / Unip
 Maj+glisser : fin · Double-clic : X et Y par défaut » ; nom de macro « Double-clic : renommer » ; poignée de macro
 « Glisser sur un bouton : le relier ».
 
-## 8. Rédaction, page 2 : SOUND DESIGN › ENGINES (2026-12-05, à relire)
+## 8. Rédaction, page 2 : SOUND DESIGN › ENGINES (2026-12-05, validée)
 
 Rédigée à la suite de la validation de PERFORMANCE (« je rédige la page suivante (SOUND DESIGN) »). Une bulle par
 réglage : les 37 commandes d'ENGINES déjà rédigées pour PERFORMANCE (X, Y, Z, LVL, COARSE, FINE et CHAR de la table
 d'ondes ; LVL, RATIO et FINE des opérateurs ; les 16 profondeurs de la matrice ; CHAR M ; FB RESET) gardent leur texte
-validé, seul le libellé lu sur la commande change. 84 nouvelles bulles dans `R2P-TEXTES.csv` (statut « à relire ») :
+validé, seul le libellé lu sur la commande change. 84 nouvelles bulles dans `R2P-TEXTES.csv` (relues par le propriétaire dans le document « Bulles d'aide — SOUND
+DESIGN › ENGINES ») :
 22 réglages de la table d'ondes, 15 par opérateur (60), la liste des banques et la liste des topologies. Le générateur
 s'appelle désormais `tools/r2p_gen_texts.py` ; il réécrit les lignes de PERFORMANCE à l'identique (vérifié octet par
 octet) et refuse une référence en double ou un identifiant interne dans un nom ou une phrase.
@@ -146,3 +147,10 @@ CCn » quand un CC est appris ; la nouvelle bulle gardera ces deux états, tradu
 
 Observation hors bulles : l'écran EFFECTIVE Z ORDER affiche des renvois internes en anglais (« Restriction NOT
 arbitrated (Z-CONTRACT §3 ter) », « resynthesis ≤ 1/128 engine samples ») ; à reprendre avec la nomenclature.
+
+**Décisions du propriétaire (2026-12-05, cases cochées, réponses lues à 0 h 04)** : textes d'ENGINES : **« Oui, tout
+valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; profondeurs FM : **« Oui, compléter
+(Recommandé) »** : les 16 textes se terminent par « ; sans effet tant que la liaison n'existe pas dans le réseau » (EN
+« ; no effect until the link exists in the network »), leur statut le dit ; gestes des listes : **« Oui, les ajouter
+(Recommandé) »** ; TOPOLOGY… au clavier : **« Corriger avec les bulles (Recommandé) »** : les flèches n'appliqueront
+plus aucune topologie, correction faite et essayée avec le lot de code des bulles.
