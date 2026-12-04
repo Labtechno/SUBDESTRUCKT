@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>  // std::llabs (libc++ ne l'apporte pas par <cmath>)
 #include <random>
 #include <string>
 
