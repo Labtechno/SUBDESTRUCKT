@@ -4283,3 +4283,124 @@ void testSpectrumDbLabels() {
              "1440 x 900 et 1920 x 1080 : %d vues, %d graduations, chevauchements %d ; (d) vue 640 x 220 : %zu graduations%s%s",
              heights, overlapAny, stepBad, monitors, monitorLabels, monitorBad, big.size(), first.empty() ? "" : " ; premier : ", first.c_str());
 }
+
+// ================================================================ ENV-EFF-01 (Q-7, décision du propriétaire du 4 déc. à 09 h 33) :
+// deuxième courbe, l'enveloppe jouée. Critère écrit le 2026-12-04 à 09 h 35, avant le code (Q-DEFAUTS-4-DEC/README.md).
+void testEnvEffectiveTrace() {
+  std::fprintf(stderr, "[Q-7 : enveloppe jouee dans l'editeur (ENV-EFF-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("ENV-EFF-01", false, "editeur indisponible");
+    return;
+  }
+  DisplayPrefs::setReactive(true);
+  o.m->showSpace(1);
+  o.m->showSubTab(1, 3);  // MODULATION
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  std::vector<TimeEnvelopeEditor*> eds;
+  std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+    if (auto* e = dynamic_cast<TimeEnvelopeEditor*>(&c); e != nullptr && e->isShowing()) eds.push_back(e);
+    for (auto* ch : c.getChildren()) walk(*ch);
+  };
+  walk(*o.m);
+  auto& tel = o.p->telemetry();
+  const auto publish = [&](ParamId id, float v) {
+    tel.effective[static_cast<size_t>(idx(id))].store(v);
+    tel.modulated[static_cast<size_t>(idx(id))].store(1);
+  };
+  const auto clearAll = [&] {
+    for (int i = 0; i < kNumParams; ++i) tel.modulated[static_cast<size_t>(i)].store(0);
+  };
+  const auto magentaInPlot = [&](TimeEnvelopeEditor& ed) {
+    const auto img = ed.createComponentSnapshot(ed.getLocalBounds(), true, 1.0f);
+    const auto a = ed.plotArea().toNearestInt();
+    int n = 0;
+    for (int y = a.getY(); y < a.getBottom(); ++y)
+      for (int x = a.getX(); x < a.getRight(); ++x) n += nearCol(img.getPixelAt(x, y), tok::modRing, 40) ? 1 : 0;
+    return n;
+  };
+  int aBad = 0, bBad = 0, baseMoved = 0, cBad = 0, restRepaints = 0, eBad = 0, checked = 0;
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  clearAll();
+  for (int i = 0; i < 2; ++i) o.m->refreshNow();
+  for (auto* ed : eds) {
+    ++checked;
+    const int env = ed->envelope();
+    const std::string nm = "enveloppe " + std::to_string(env);
+    const auto ids = EnvelopeEditor::paramsOf(env);
+    const ParamId bend0 = static_cast<ParamId>(idx(ParamId::AmpAttackCurve) + 3 * env);
+    // (a) sans modulation
+    if (ed->effectiveShown() || magentaInPlot(*ed) > 0) ++aBad, fail(nm + " : courbe jouee sans modulation");
+    // (b) liaisons sur attaque, décroissance, sustain, relâchement et la courbure d'attaque
+    const auto base0 = ed->traceLevels(512);
+    std::array<juce::Rectangle<int>, 3> h0{};
+    for (int k = 0; k < 3; ++k) h0[static_cast<size_t>(k)] = ed->curveHandle(k)->getBounds();
+    const auto s0 = ed->shape();
+    publish(ids[1], static_cast<float>(s0.attack * 1.8 + 0.01));
+    publish(ids[3], static_cast<float>(s0.decay * 0.6));
+    publish(ids[4], 0.3f);
+    publish(ids[5], static_cast<float>(s0.release * 1.5));
+    publish(bend0, 0.5f);
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    if (!ed->effectiveShown() || magentaInPlot(*ed) == 0) ++bBad, fail(nm + " : courbe jouee absente");
+    if (const char* out = std::getenv("SBD_B2_OUT"); out != nullptr && *out != 0 && env == 0) {  // preuve visuelle (AMP)
+      juce::PNGImageFormat png;
+      juce::FileOutputStream os(juce::File(juce::String(out)).getChildFile("env-eff-amp-1440x900.png"));
+      if (os.openedOk()) {
+        os.setPosition(0);
+        os.truncate();
+        png.writeImageToStream(o.m->createComponentSnapshot(o.m->getLocalBounds()), os);
+      }
+    }
+    {
+      const double w = ed->window();
+      const auto es = ed->effectiveShape();
+      constexpr int kSteps = 2048;
+      const double fs = kSteps / w;
+      Envelope ref;
+      ref.setSampleRate(fs);
+      ref.setParameters(es.delay, es.attack, es.hold, es.decay, es.sustain, es.release, es.exp, es.loop);
+      ref.setCurves(es.bend[0], es.bend[1], es.bend[2]);
+      ref.reset();
+      ref.noteOn();
+      const long long off = std::llround(es.t[4] * fs);
+      const auto drawn = ed->effectiveTraceLevels(kSteps);
+      bool same = std::abs(es.sustain - 0.3) < 1e-6 && std::abs(es.bend[0] - 0.5) < 1e-6;
+      for (int i = 1; i <= kSteps && same; ++i) {
+        if (i - 1 == off) ref.noteOff();
+        same = drawn[static_cast<size_t>(i)] == static_cast<float>(ref.next());
+      }
+      if (!same) ++bBad, fail(nm + " : courbe jouee differente du moteur");
+    }
+    bool moved = ed->traceLevels(512) != base0;
+    for (int k = 0; k < 3; ++k) moved = moved || ed->curveHandle(k)->getBounds() != h0[static_cast<size_t>(k)];
+    if (moved) ++baseMoved, fail(nm + " : courbe reglee, points ou losanges deplaces");
+    // (c) nouvelle valeur Effective du sustain
+    publish(ids[4], 0.7f);
+    o.m->refreshNow();
+    if (std::abs(ed->effectiveShape().sustain - 0.7) > 1e-6) ++cBad, fail(nm + " : nouvelle valeur Effective non suivie");
+    // (d) repos
+    const int r0 = ed->effectiveRepaints();
+    for (int i = 0; i < 30; ++i) o.m->refreshNow();
+    restRepaints += ed->effectiveRepaints() - r0;
+    // (e) REACTIVE coupé
+    DisplayPrefs::setReactive(false);
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    if (ed->effectiveShown() || magentaInPlot(*ed) > 0) ++eBad, fail(nm + " : courbe jouee en REACTIVE coupe");
+    DisplayPrefs::setReactive(true);
+    clearAll();
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+  }
+  const bool ok = eds.size() == 5 && checked == 5 && aBad == 0 && bBad == 0 && baseMoved == 0 && cBad == 0 && restRepaints == 0 && eBad == 0;
+  TK_CHECK(ok);
+  tk::result("ENV-EFF-01", ok,
+             "MODULATION 1440 x 900, %d editeurs : (a) courbe jouee sans modulation %d ; (b) absente ou differente du moteur %d, courbe reglee, points ou "
+             "losanges deplaces %d ; (c) nouvelle valeur non suivie %d ; (d) repeints au repos (30 rafraichissements) %d ; (e) REACTIVE coupe, courbe "
+             "presente %d ; (f) MM3-04, RM-LAY-01, SD-FOCUS%s%s",
+             checked, aBad, bBad, baseMoved, cBad, restRepaints, eBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+

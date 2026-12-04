@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "DisplayPrefs.h"
 #include "dsp/ModSources.h"
 
 namespace sbd::ui {
@@ -195,14 +196,66 @@ TimeEnvelopeEditor::Shape TimeEnvelopeEditor::shapeFor(double w) const {
   for (size_t k = 0; k < 3; ++k) s.bend[k] = bend_[k] != nullptr ? static_cast<double>(bend_[k]->base()) : 0.0;
   s.sync = sync_->base() >= 0.5f;
   s.loop = loop_ != nullptr && loop_->base() >= 0.5f;
+  finishTimes(s, w);
+  return s;
+}
+
+void TimeEnvelopeEditor::finishTimes(Shape& s, double w) {
   s.t[0] = s.delay;
   s.t[1] = s.t[0] + (s.exp ? s.attack * std::log(6.0) / 2.0 : s.attack);  // Exponential : 1,2 - 1,2 e^(-2t/A) atteint 1
   s.t[2] = s.t[1] + s.hold;
   s.t[3] = s.t[2] + (s.exp ? s.decay : (1.0 - s.sustain) * s.decay);
   s.t[4] = s.t[3] + 0.25 * w;
   s.t[5] = s.t[4] + (s.exp ? s.release : s.sustain * s.release);
+}
+
+// Q-7 (ENV-EFF-01) : la télémétrie publie la valeur Effective de chaque destination modulée ; seuls les réglages
+// modulés prennent leur valeur Effective, les autres gardent la Base ; REACTIVE coupé : aucune courbe jouée (G-03a)
+void TimeEnvelopeEditor::tick() {
+  if (links_[0] == nullptr) return;
+  auto& t = ctx_.proc.telemetry();
+  const bool reactive = DisplayPrefs::reactive();
+  const auto ids = EnvelopeEditor::paramsOf(env_);
+  std::array<double, 9> v{};
+  bool any = false;
+  const auto read = [&](ParamId id, double base) {
+    const auto i = static_cast<size_t>(idx(id));
+    const bool m = reactive && t.modulated[i].load(std::memory_order_relaxed) != 0;
+    any = any || m;
+    return m ? static_cast<double>(t.effective[i].load(std::memory_order_relaxed)) : base;
+  };
+  for (size_t i = 0; i < 6; ++i) v[i] = read(ids[i], static_cast<double>(links_[i]->base()));
+  for (size_t k = 0; k < 3; ++k) {
+    const auto id = static_cast<ParamId>(idx(ParamId::AmpAttackCurve) + 3 * env_ + static_cast<int>(k));
+    v[6 + k] = read(id, bend_[k] != nullptr ? static_cast<double>(bend_[k]->base()) : 0.0);
+  }
+  bool changed = any != effShown_;
+  if (any)
+    for (size_t j = 0; j < v.size() && !changed; ++j) changed = std::abs(v[j] - effVals_[j]) > 1e-4 * std::max(1.0, std::abs(v[j]));
+  effVals_ = v;
+  if (changed) {
+    effShown_ = any;
+    ++effRepaints_;
+    repaint();
+  }
+}
+
+TimeEnvelopeEditor::Shape TimeEnvelopeEditor::effectiveShape() const {
+  const double w = window();
+  auto s = shapeFor(w);
+  if (!effShown_) return s;
+  s.delay = std::max(0.0, effVals_[0]);
+  s.attack = effVals_[1];
+  s.hold = std::max(0.0, effVals_[2]);
+  s.decay = effVals_[3];
+  s.sustain = juce::jlimit(0.0, 1.0, effVals_[4]);
+  s.release = effVals_[5];
+  for (size_t k = 0; k < 3; ++k) s.bend[k] = effVals_[6 + k];
+  finishTimes(s, w);
   return s;
 }
+
+std::vector<float> TimeEnvelopeEditor::effectiveTraceLevels(int n) const { return simulate(effectiveShape(), window(), n); }
 
 // plus petite fenêtre : 20 ms ; synchronisée, une double croche (0,25 noire), la plus petite qui garde des graduations
 // musicales (pas de 1/16 de noire, au moins deux et demie par fenêtre : RI-ENV-01 remesuré, M-6)
@@ -378,9 +431,12 @@ juce::Point<float> TimeEnvelopeEditor::handlePosition(int h) const {
 }
 
 std::vector<float> TimeEnvelopeEditor::traceLevels(int n) const {
-  // tracé du moteur : la classe Envelope du cœur, simulée sur la fenêtre (note relâchée à l'instant 4)
   const double w = window();
-  const auto s = shapeFor(w);
+  return simulate(shapeFor(w), w, n);
+}
+
+std::vector<float> TimeEnvelopeEditor::simulate(const Shape& s, double w, int n) const {
+  // tracé du moteur : la classe Envelope du cœur, simulée sur la fenêtre (note relâchée à l'instant 4)
   const double fs = kSimSteps / w;
   Envelope env;
   env.setSampleRate(fs);
@@ -568,6 +624,18 @@ void TimeEnvelopeEditor::paint(juce::Graphics& g) {
     g.fillPath(fillP);
     g.setColour(tok::mod);
     g.strokePath(p, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved));
+    // Q-7 (ENV-EFF-01) : enveloppe jouée, trait fin magenta (couleur de la modulation, O-1k), sans aire
+    if (effShown_) {
+      const auto ev = effectiveTraceLevels(n);
+      juce::Path pe;
+      for (int j = 0; j <= n; ++j) {
+        const float x = a.getX() + a.getWidth() * static_cast<float>(j) / static_cast<float>(n);
+        const float y = levelToY(ev[static_cast<size_t>(j)]);
+        j == 0 ? pe.startNewSubPath(x, y) : pe.lineTo(x, y);
+      }
+      g.setColour(tok::modRing);
+      g.strokePath(pe, juce::PathStrokeType(1.2f, juce::PathStrokeType::curved));
+    }
   }
   // points
   for (int h : {0, 1, 2, 3, 5}) {

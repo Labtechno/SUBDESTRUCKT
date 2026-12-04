@@ -124,3 +124,51 @@ Le sustain modulé, lui, faisait bien varier le niveau (rapport 2312).
 - sans liaison, rapport sous 1,05 ; (a), (b) et le seuil modulé (> 1,2) inchangés.
 
 L'affichage de la modulation dans l'éditeur est une décision de présentation, posée au propriétaire.
+
+**Décision du propriétaire (09 h 33).** « 2e courbe qui bouge » : la courbe réglée garde ses points à tirer ; une
+deuxième courbe, fine et magenta, montre en direct l'enveloppe jouée, comme les repères BASE / EFF du plugin.
+
+**Critère ENV-EFF-01** (wrapper, écrit à 09 h 35, avant le code). Page MODULATION, 1440 × 900, les cinq éditeurs. Les
+valeurs Effective sont publiées dans la télémétrie, comme le moteur le fait.
+- (a) **Sans modulation** : pas de deuxième courbe (aucun pixel de la couleur de modulation dans la zone du tracé).
+- (b) **Avec des liaisons sur les réglages de l'enveloppe** (attaque, décroissance, sustain, relâchement, une
+  courbure) : la deuxième courbe est dessinée. Elle est égale, en tout point, à la classe `Envelope` du moteur réglée
+  avec les valeurs Effective, dans la même fenêtre. La courbe réglée, ses points et ses losanges sont inchangés.
+- (c) **Valeurs Effective nouvelles** : la deuxième courbe les suit au rafraîchissement suivant.
+- (d) **Au repos** (valeurs Effective constantes, 30 rafraîchissements) : aucun repeint demandé par la deuxième courbe.
+- (e) **Affichage REACTIVE coupé** : pas de deuxième courbe (règle G-03a : le repère Effective n'existe qu'en REACTIVE).
+- (f) MM3-04, RM-LAY-01, SD-FOCUS : inchangés et PASS.
+
+## Q-8 — plusieurs anneaux sur un bouton : illisibles (vidéo du propriétaire, 09 h 27)
+
+**Constat du propriétaire.** Avec plusieurs liaisons sur un même bouton, les anneaux sont trop proches. Il suggère un
+petit espace entre le bouton et les anneaux, et entre les anneaux.
+
+**Mesure de l'existant** (bouton Micro, le seul du produit) :
+- arc de valeur jusqu'à arcR + 1,4 ;
+- anneau k centré à arcR + 2 + 2,6 k, trait de 1,8 px : le premier anneau touche l'arc, et il ne reste que 0,8 px
+  entre deux anneaux.
+
+**Essai en image** (09 h 45). Bouton DEC de l'enveloppe AMP, 1 à 3 liaisons, quatre variantes : l'actuelle, A, B et C.
+
+**Décision du propriétaire (09 h 50).**
+- Variante **B**, la plus aérée : anneau k à arcR + 3,8 + 3,4 k, trait de 1,6 px, point de 2 px.
+- **Nom sous le bouton**, au-dessus de la valeur ; **bouton remonté** dans sa case, pour que le nom ait sa place.
+
+**Étendue.** Le produit n'utilise que des boutons Micro : tous changent, pour rester cohérents. Le dessin R1 du
+laboratoire de composants (planches de référence, NEXUS gelé) ne change pas : le nouveau placement est une option de
+la vue, allumée par les commandes du produit.
+
+**Critère MO-RING-GAP-01** (écrit à 09 h 51, avant le code). Tous les boutons rotatifs du produit, sur toutes les
+pages, à 1440 × 900, chacun avec trois liaisons.
+- (a) **Espaces** (mesurés sur la géométrie dessinée) : au moins 1,5 px entre le bord extérieur de l'arc de valeur et
+  le bord intérieur du premier anneau ; au moins 1,5 px entre deux anneaux voisins.
+- (b) **Dans la case** : les trois anneaux, points compris, restent dans les bornes de la commande.
+- (c) **Nom** : sous le bouton, au-dessus de la valeur ; son cadre ne coupe ni le disque du bouton ni le cadre de la
+  valeur ; le texte tient dans son cadre, une ligne ou deux.
+- (d) **Nom et anneaux** : au moins 1 px entre le cadre du nom et les anneaux et leurs points, pour chaque bouton,
+  liaisons à leur course la plus grande. Cette clause ne tranche que l'existant : un échec y est rapporté au
+  propriétaire, pas contourné.
+- (e) Les critères existants des anneaux et des boutons (MO-RING-01, MO-RING-02, NEXUS, RK-KNOB-01) restent PASS. S'ils
+  mesurent l'ancienne position du nom, l'adaptation est déclarée.
+- (f) Les planches R1 du laboratoire sont identiques (chaîne R2-B1 et comparaison aux références).

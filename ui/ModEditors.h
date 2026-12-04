@@ -102,6 +102,13 @@ class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipC
   juce::Rectangle<float> headerBand() const;
   static constexpr float kHandleRadius = 4.5f;
   std::vector<float> traceLevels(int n) const;          // niveaux du moteur simulé en n + 1 points de la fenêtre (tests)
+  // Q-7 (ENV-EFF-01, décision du propriétaire du 2026-12-04) : deuxième courbe, l'enveloppe jouée (valeurs Effective
+  // publiées par le moteur pour les réglages modulés), en REACTIVE seulement ; la courbe réglée garde ses points
+  void tick();                                          // lecture de la télémétrie ; repeint seulement si elle change
+  bool effectiveShown() const { return effShown_; }
+  Shape effectiveShape() const;                         // forme jouée, dans la fenêtre de la courbe réglée
+  std::vector<float> effectiveTraceLevels(int n) const;
+  int effectiveRepaints() const { return effRepaints_; }  // tests (repos : aucun repeint)
 
   void paint(juce::Graphics&) override;
   void resized() override { layoutHandles(); }
@@ -120,6 +127,11 @@ class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipC
   enum class Drag { None, Handle, Curve };
   double autoWindowFor(const Shape& s) const;
   Shape shapeFor(double w) const;
+  static void finishTimes(Shape& s, double w);           // instants t[0..5] d'une forme (mêmes formules pour les deux courbes)
+  std::vector<float> simulate(const Shape& s, double w, int n) const;
+  std::array<double, 9> effVals_{};  // Q-7 : six temps et niveau, trois courbures (Effective si modulé, sinon Base)
+  bool effShown_ = false;
+  int effRepaints_ = 0;
   int handleAt(juce::Point<float> p) const;
   int segmentAt(juce::Point<float> p) const;  // 1 attaque, 3 décroissance, 5 relâchement ; -1 ailleurs
   void setFromTime(int h, double t, double level);

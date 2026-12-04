@@ -396,8 +396,11 @@ class SoundDesignView2 : public SpaceView {
       zDisp_.refresh();
     }
     if (tab_ == 2) flow_.tick();
-    if (tab_ == 3)
+    if (tab_ == 3) {
       for (auto& l : lfoEd_) l->tick();  // repère de phase (repeint seulement s'il bouge)
+      for (auto& e : envEd_)
+        if (e != nullptr) e->tick();  // Q-7 (ENV-EFF-01) : enveloppe jouée (repeinte seulement si elle change)
+    }
     const auto pv = ctx_.proc.parameters().values();
     bool stale = false;
     for (int ch = 0; ch < 3 && !stale; ++ch) {
