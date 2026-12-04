@@ -8,7 +8,8 @@ l'échantillon est une maquette dessinée avec les polices, couleurs et marges d
 et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédigée et validée le 2026-12-05 à
 0 h 04 (§8) ; onglet CROSS rédigé et validé le 2026-12-05 à 0 h 10 (§9) ; onglet PROCESS rédigé et validé le 2026-12-05 à 0 h 50
 (§10) ; onglet MODULATION rédigé et validé le 2026-12-05
-à 0 h 56 (§11) ; onglet MATRIX rédigé, à relire (§12) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
+à 0 h 56 (§11) ; onglet MATRIX rédigé et validé le 2026-12-05 à 0 h 59 (§12) ;
+autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -248,7 +249,7 @@ menu ». OPTIONS suit la ligne de l'interrupteur, les poignées celle de la poig
 valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; gestes : **« Oui, les ajouter (Recommandé) »** :
 écran d'enveloppe, poignée de courbure, écran de LFO.
 
-## 12. Rédaction, page 6 : SOUND DESIGN › MATRIX (2026-12-05, à relire)
+## 12. Rédaction, page 6 : SOUND DESIGN › MATRIX (2026-12-05, validée)
 
 La page MATRIX n'a aucun réglage du registre en propre, et son tableau n'a pas de bulle aujourd'hui : c'est un seul
 composant dessiné, sans bulle par cellule. 10 textes proposés, un par colonne (ON, SOURCE, AMOUNT, DESTINATION, MODE,
@@ -265,3 +266,7 @@ Entrée : liste » ; AMOUNT « Glisser à l'horizontale · Maj+glisser : fin · 
 gauche / droite : ±1 % » ; DESTINATION « Clic sur le nom : aller au réglage · Clic sur ▾ ou Entrée : liste » ; MODE
 « Clic ou Entrée : Bipolar / Unipolar » ; « + Add link » « Clic ou Entrée : la source, puis la destination » ; en-têtes
 « Haut / Bas : rangée · Tab : colonne · Suppr : supprimer la liaison ».
+
+**Décisions du propriétaire (2026-12-05, cases cochées, réponses lues à 0 h 59)** : textes de MATRIX : **« Oui, tout
+valider (Recommandé) »** ; gestes du tableau : **« Oui, les ajouter (Recommandé) »** (une bulle par cellule avec le
+code).
