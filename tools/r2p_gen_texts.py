@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # R2-P (étape 5, bulles d'aide) : écrit docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv, textes des bulles en français et
-# en anglais (nom complet, phrase), page par page : PERFORMANCE, SOUND DESIGN › ENGINES, SOUND DESIGN › CROSS (validées). Une
+# en anglais (nom complet, phrase), page par page : PERFORMANCE, SOUND DESIGN › ENGINES, SOUND DESIGN › CROSS (validées), puis SOUND DESIGN ›
+# PROCESS (à relire). Une
 # bulle par réglage : un réglage déjà rédigé sur une page précédente garde son texte (seul le libellé, lu sur la commande,
 # change). Les textes sont vérifiés contre le moteur (plages et unités du registre, comportement lu dans le code) ; le CSV
 # fait foi, ce script garde la trace des motifs (OPn, Ln, chaînes, ZA / ZB).
@@ -14,6 +15,7 @@ STATUT = {
     "PERFORMANCE": "validé par le propriétaire le 2026-12-04 à 23 h 42 (R2-P, page PERFORMANCE : « Oui, tout valider (Recommandé) »)",
     "SOUND DESIGN / ENGINES": "validé par le propriétaire le 2026-12-05 à 00 h 04 (R2-P, page SOUND DESIGN › ENGINES : « Oui, tout valider (Recommandé) »)",
     "SOUND DESIGN / CROSS": "validé par le propriétaire le 2026-12-05 à 00 h 10 (R2-P, page SOUND DESIGN › CROSS : « Oui, tout valider (Recommandé) »)",
+    "SOUND DESIGN / PROCESS": "à relire (proposé le 2026-12-05, R2-P, page SOUND DESIGN › PROCESS)",
 }
 # statut propre à une référence (texte validé puis complété sur décision du propriétaire)
 STATUT_REF = {}
@@ -517,6 +519,295 @@ add("ui.sd.cross_reset", f"{CR} (en haut à gauche)", "CROSS RESET", "BOUTON D'A
     "Efface la mémoire des liaisons CROSS : les boucles entre table d'ondes et FM repartent de zéro, sans toucher aux réglages, aux phases ni aux effets.",
     "cross reset",
     "Clears the memory of the CROSS links: loops between the wavetable and the FM start again from zero, without touching settings, phases or effects.")
+
+
+# ======================================================================================== SOUND DESIGN › PROCESS
+# Trois chaînes (WT, FM, globale) : FILTER, DESTRUCT 1, DESTRUCT 2 ; OUTPUT SAFETY ; EXCITE, CAPTURE ; schéma SIGNAL FLOW.
+# Déjà rédigés pour PERFORMANCE : CUTOFF, RES et TYPE des filtres, TYPE, MIX et OUT de DESTRUCT 1. Lu dans le moteur
+# (source/engine/Chain.cpp, source/dsp/Filters.cpp, source/dsp/Destruction.cpp, source/engine/Engine.cpp) :
+#   chaîne : POS = PRE (filtre, DST1, DST2) ou POST (DST1, DST2, filtre) ; EXC : impulsion d'EXC LVL ajoutée à l'entrée
+#   du filtre à chaque note déclenchée (NOTE) ou au bouton EXCITE (MANUAL) ; KEY : coupure x (note / do central)^KEY ;
+#   DUAL : SPREAD écarte gauche et droite (±1/2 octave), DETUNE (F2) ±25 cents ; F4 n'utilise qu'une fréquence ;
+#   F3 : DRIVE 0..36 dB (compensé), BIAS asymétrie, CHAR saturation de l'état de résonance ; F2 : FB ±0,999, négatif =
+#   série impaire une octave plus bas, DAMP passe-bas dans la boucle ; F4 : modèles harmonique, barre, membrane, série
+#   étirée (k^1,37), 1..16 modes, DECAY = T60 du premier mode, DAMP raccourcit les modes hauts (jusqu'à /9), BRIGHT
+#   amplitude 1/k² (0) à égale (1), INHARM sqrt(1+Bk²), FREEZE (avec ARM) : modes sans perte et sans entrée ;
+#   ARM : valeur effective = réglage x autorisation (clic sur ARM, lecture ou enregistrement de l'hôte ; PANIC retire) ;
+#   sans ARM, la queue d'un module est effacée 10 s après la fin de la voix ;
+#   N1 : gain -24..+36 dB, courbe tanh (0) à sinus (1), BIAS et SYM asymétrie, 1..4 étages, TONE passe-bas 200 Hz..25 kHz ;
+#   D1 : maintien de 1 à 128 échantillons, 2..16 bits, JITTER ±50 % de la période, CTRL = préfiltre, SMOOTH = interpolé ;
+#   Y1 : compresseur (seuil, taux, genou, attaque, relâchement), porte (-90 dB = coupée), transitoires ±, makeup ;
+#   S1 : RING (sinus, triangle, carré, 0,1 Hz..8 kHz) ou SHIFT (Hilbert, ±5000 Hz) ; PHASE décalage, STEREO décalage
+#   du canal droit ; N2 : boucle de 0,1 à 50 ms (hauteur 1000 / ms Hz), FB jusqu'à 0,95 (1,3 en SELF OSC armé), DAMP,
+#   BIAS, RES passe-bande à la fréquence de boucle ; D2 : segments de 10 ms à 2 s, vitesse ±4, REPEAT = probabilité de
+#   boucler à chaque segment, POS recul dans l'enregistrement, FB, XFADE 0..50 ms, FREEZE (enregistrement arrêté),
+#   REGEN = l'entrée s'ajoute à la boucle lue ; Y2 : détecteur crête ou RMS (10 ms), gain 1 + 2 x DEPTH x enveloppe
+#   (0 à x3), CURVE exposant 2^(-2 c), HOLD, enveloppe exposée comme source ; S2 : STFT 512..4096 (latence), FREEZE,
+#   DECAY (traînée ; gelé : demi-vie 0,1..30 s, infinie à 1), BLUR (8 passes au plus), TILT autour de 1 kHz, DRIFT
+#   phases aléatoires, SHIFT ±24 demi-tons ; LIMITER : attaque immédiate, relâchement 100 ms, plafond CEILING.
+PAGE = "SOUND DESIGN / PROCESS"
+PR = "PROCESS"
+ARM_FR = "une fois autorisé par ce clic ou la lecture ; OFF : il s'éteint 10 s après la dernière note."
+ARM_EN = "once allowed by this click or host playback; OFF: it fades out 10 s after the last note."
+for ch, (fr, en, _) in CH.items():
+    CF = f"{PR} › {en.upper()} › FILTER"
+    def f(key, lab, fam, nfr, pfr, nen, pen):
+        add(f"flt.{ch}.{key}", CF, lab, fam, nfr, pfr, nen, pen)
+    f("pos", "POS", MC, f"place du filtre de la {fr}",
+      "PRE : le filtre passe avant les deux destructions de la chaîne ; POST : après elles.",
+      f"{en} filter position",
+      "PRE: the filter comes before the chain's two destructions; POST: after them.")
+    f("stereo", "STEREO", MC, f"stéréo du filtre de la {fr}",
+      "LINK : les deux canaux sont filtrés pareil ; DUAL : chaque canal a son réglage, écarté par SPREAD (et par DETUNE pour F2 COMB).",
+      f"{en} filter stereo",
+      "LINK: both channels are filtered the same; DUAL: each channel has its own setting, set apart by SPREAD (and by DETUNE for F2 COMB).")
+    f("f1_mode", "MODE", MC, f"forme du filtre multimode de la {fr}",
+      "Forme de F1 MULTI : passe-bas (LP), passe-bande (BP) ou passe-haut (HP), en pente douce (12 dB/oct) ou raide (24), ou NOTCH, qui creuse autour de CUTOFF.",
+      f"{en} multimode filter shape",
+      "Shape of F1 MULTI: low-pass (LP), band-pass (BP) or high-pass (HP), with a gentle (12 dB/oct) or steep (24) slope, or NOTCH, which cuts around CUTOFF.")
+    f("key", "KEY", NX, f"suivi de clavier du filtre de la {fr}",
+      "Fait suivre la note jouée à CUTOFF, de 0 (fixe) à 1 (une octave plus haut, une fréquence deux fois plus haute), autour du do central.",
+      f"{en} filter key tracking",
+      "Makes CUTOFF follow the played note, from 0 (fixed) to 1 (one octave up, twice the frequency), around middle C.")
+    f("drive", "DRIVE", NX, f"saturation d'entrée du filtre de la {fr}",
+      "Pousse le son dans F3 DRIVE, de 0 à 36 dB : plus haut, plus de saturation ; le volume est en partie compensé.",
+      f"{en} filter drive",
+      "Drives the sound into F3 DRIVE, from 0 to 36 dB: higher gives more saturation; the volume is partly compensated.")
+    f("bias", "BIAS", NX, f"asymétrie du filtre de la {fr}",
+      "Rend la saturation de F3 DRIVE asymétrique, de -1 à +1 : des harmoniques paires, un son plus chaud.",
+      f"{en} filter bias",
+      "Makes the F3 DRIVE saturation asymmetric, from -1 to +1: even harmonics, a warmer sound.")
+    f("char", "CHAR", NX, f"saturation interne du filtre de la {fr}",
+      "Sature la résonance à l'intérieur de F3 DRIVE, de 0 à 1 : elle s'arrondit et s'épaissit au lieu de siffler.",
+      f"{en} filter character",
+      "Saturates the resonance inside F3 DRIVE, from 0 to 1: it rounds off and thickens instead of whistling.")
+    f("f3_mode", "MODE", MC, f"forme du filtre saturé de la {fr}",
+      "Forme de F3 DRIVE : passe-bas (LP), passe-bande (BP) ou passe-haut (HP).",
+      f"{en} saturated filter shape",
+      "Shape of F3 DRIVE: low-pass (LP), band-pass (BP) or high-pass (HP).")
+    f("comb_fb", "FB", NX, f"réinjection du peigne de la {fr}",
+      "Réinjection de F2 COMB, de -1 à +1 : plus forte, une résonance accordée sur CUTOFF qui tient ; négative, un son creux une octave plus bas.",
+      f"{en} comb feedback",
+      "F2 COMB feedback, from -1 to +1: stronger gives a resonance tuned to CUTOFF that rings on; negative gives a hollow sound an octave lower.")
+    f("comb_damp", "DAMP", NX, f"amortissement du peigne de la {fr}",
+      "Assombrit la résonance de F2 COMB à chaque passage, de 0 à 1 : plus haut, un son plus doux dont les aigus s'éteignent plus vite.",
+      f"{en} comb damping",
+      "Darkens the F2 COMB resonance on each pass, from 0 to 1: higher gives a softer sound whose highs die away faster.")
+    f("detune", "DETUNE", NX, f"désaccord stéréo du peigne de la {fr}",
+      "Désaccorde les deux canaux de F2 COMB l'un par rapport à l'autre, de 0 à 50 cents, en STEREO DUAL seulement : un son plus large.",
+      f"{en} comb stereo detune",
+      "Detunes the two F2 COMB channels from each other, from 0 to 50 cents, in STEREO DUAL only: a wider sound.")
+    f("spread", "SPREAD", NX, f"écart stéréo du filtre de la {fr}",
+      "Écarte la fréquence du filtre entre gauche et droite, jusqu'à une octave, en STEREO DUAL seulement ; sans effet sur F4 MODAL.",
+      f"{en} filter stereo spread",
+      "Spreads the filter frequency between left and right, up to one octave, in STEREO DUAL only; no effect on F4 MODAL.")
+    f("modal", "MODAL", MC, f"modèle des résonateurs de la {fr}",
+      "Matière imitée par F4 MODAL : HARM (corde, harmonique), METAL (barre de métal), MEMBRANE (peau de tambour), INHARM (série étirée).",
+      f"{en} resonator model",
+      "Material imitated by F4 MODAL: HARM (string, harmonic), METAL (metal bar), MEMBRANE (drum skin), INHARM (stretched series).")
+    f("modes", "MODES", NX, f"nombre de résonateurs de la {fr}",
+      "Nombre de résonateurs de F4 MODAL, de 1 à 16 : plus il y en a, plus le timbre est riche.",
+      f"{en} number of resonators",
+      "Number of F4 MODAL resonators, from 1 to 16: more gives a richer tone.")
+    f("decay", "DECAY", NX, f"durée de résonance de la {fr}",
+      "Temps pendant lequel F4 MODAL résonne, de 0,01 à 20 s.",
+      f"{en} resonator decay",
+      "How long F4 MODAL rings, from 0.01 to 20 s.")
+    f("damp", "DAMP", NX, f"amortissement des résonateurs aigus de la {fr}",
+      "Raccourcit la résonance des résonateurs aigus de F4 MODAL, de 0 à 1 : plus haut, un son plus mat, comme du bois.",
+      f"{en} high resonator damping",
+      "Shortens the ringing of the higher F4 MODAL resonators, from 0 to 1: higher gives a duller, wood-like sound.")
+    f("bright", "BRIGHT", NX, f"brillance des résonateurs de la {fr}",
+      "Équilibre des résonateurs de F4 MODAL, de 0 (les graves dominent, son sombre) à 1 (tous au même niveau, son brillant).",
+      f"{en} resonator brightness",
+      "Balance of the F4 MODAL resonators, from 0 (the low ones dominate, dark sound) to 1 (all at the same level, bright sound).")
+    f("inharm", "INHARM", NX, f"inharmonicité des résonateurs de la {fr}",
+      "Étire les résonateurs aigus de F4 MODAL vers le haut, de 0 à 1, comme une corde de piano raide.",
+      f"{en} resonator inharmonicity",
+      "Stretches the higher F4 MODAL resonators upward, from 0 to 1, like a stiff piano string.")
+    f("freeze", "FREEZE", MC, f"gel des résonateurs de la {fr}",
+      "ON, avec ARM : les résonateurs de F4 MODAL sonnent sans fin et n'écoutent plus le son entrant ; sans ARM, sans effet.",
+      f"{en} resonator freeze",
+      "ON, with ARM: the F4 MODAL resonators ring forever and ignore the incoming sound; without ARM, no effect.")
+    f("exc", "EXC", MC, f"excitation du filtre de la {fr}",
+      "Envoie une impulsion dans le filtre pour le faire tinter : NOTE à chaque note déclenchée, MANUAL au bouton EXCITE, OFF jamais.",
+      f"{en} filter excitation",
+      "Sends an impulse into the filter to make it ring: NOTE at each triggered note, MANUAL with the EXCITE button, OFF never.")
+    f("exc_level", "EXC LVL", NX, f"force de l'excitation de la {fr}",
+      "Force de l'impulsion envoyée par EXC, de 0 à 1.",
+      f"{en} excitation level",
+      "Strength of the impulse sent by EXC, from 0 to 1.")
+    f("mix", "MIX", NX, f"dosage du filtre de la {fr}",
+      "Mélange le son direct et le son filtré : 0 = son direct, 1 = filtre seul.",
+      f"{en} filter mix",
+      "Blends the dry and the filtered sound: 0 = dry, 1 = filter only.")
+    f("out", "OUT", NX, f"volume après le filtre de la {fr}",
+      "Rattrape le niveau après le filtre, de -24 à +24 dB.",
+      f"{en} filter output",
+      "Makes up the level after the filter, from -24 to +24 dB.")
+    f("arm", "ARM", "INTERRUPTEUR", f"armement du filtre de la {fr}",
+      f"ON : le filtre peut sonner seul après les notes (auto-oscillation, FREEZE), {ARM_FR}",
+      f"{en} filter arming",
+      f"ON: the filter can keep sounding on its own after the notes (self-oscillation, FREEZE), {ARM_EN}")
+
+SLOTS = {"1": ("première", "first"), "2": ("deuxième", "second")}
+for ch, (fr, en, _) in CH.items():
+    for sl, (sfr, sen) in SLOTS.items():
+        key = f"{ch}{sl}"
+        CD = f"{PR} › {en.upper()} › DESTRUCT {sl}"
+        if sl == "2":
+            add(f"dst.{key}.type", CD, "TYPE", "SÉLECTEUR", f"deuxième destruction de la {fr}",
+                "Placée après DESTRUCT 1 ; au choix : repli d'onde, réduction d'échantillonnage, destruction des transitoires, modulation en anneau… ; OFF la coupe.",
+                f"{en} second destruction",
+                "Placed after DESTRUCT 1; choose a wavefolder, crusher, transient destroyer, ring modulator…; OFF bypasses it.")
+            add(f"dst.{key}.mix", CD, "MIX", NX, f"dosage de la deuxième destruction de la {fr}",
+                "Mélange le son direct et le son détruit : 0 = son direct, 1 = effet seul.",
+                f"{en} second destruction mix",
+                "Blends the dry and the destroyed sound: 0 = dry, 1 = effect only.")
+            add(f"dst.{key}.out", CD, "OUT", NX, f"volume après la deuxième destruction de la {fr}",
+                "Rattrape le niveau, de -24 à +24 dB, pour comparer à volume égal.",
+                f"{en} second destruction output",
+                "Makes up the level, from -24 to +24 dB, to compare at equal volume.")
+        add(f"dst.{key}.arm", CD, "ARM", "INTERRUPTEUR", f"armement de la {sfr} destruction de la {fr}",
+            f"ON : le module peut sonner seul après les notes (SELF OSC de N2, FREEZE de D2 et S2), {ARM_FR}",
+            f"{en} {sen} destruction arming",
+            f"ON: the module can keep sounding on its own after the notes (N2 SELF OSC, D2 and S2 FREEZE), {ARM_EN}")
+        T = [  # (suffixe, libellé, famille, nom fr, phrase fr, nom en, phrase en)
+            ("n1.drive", "DRIVE", NX, "gain d'entrée du repli", "Pousse le son dans le repli, de -24 à +36 dB : plus haut, plus de replis et d'harmoniques.",
+             "fold drive", "Drives the sound into the folder, from -24 to +36 dB: higher gives more folds and harmonics."),
+            ("n1.fold", "FOLD", NX, "caractère du repli", "Courbe du repli, de 0 (saturation douce) à 1 (repli en sinus, plus métallique).",
+             "fold character", "Shape of the folding curve, from 0 (soft saturation) to 1 (sine folding, more metallic)."),
+            ("n1.bias", "BIAS", NX, "décalage avant le repli", "Décale l'onde avant le repli, de -1 à +1 : des harmoniques paires, un son plus asymétrique.",
+             "fold bias", "Offsets the wave before folding, from -1 to +1: even harmonics, a more lopsided sound."),
+            ("n1.sym", "SYM", NX, "asymétrie du repli", "Rend le repli différent entre le haut et le bas de l'onde, de -1 à +1 : des harmoniques paires.",
+             "fold symmetry", "Makes the folding differ between the top and bottom of the wave, from -1 to +1: even harmonics."),
+            ("n1.stages", "STAGES", NX, "nombre d'étages de repli", "Nombre de replis en série, de 1 à 4 : plus d'étages, un son plus dense.",
+             "fold stages", "Number of folders in series, from 1 to 4: more stages give a denser sound."),
+            ("n1.tone", "TONE", NX, "tonalité après le repli", "Adoucit les aigus après le repli, de 0 (coupure à 200 Hz) à 1 (ouvert).",
+             "fold tone", "Softens the highs after folding, from 0 (cut at 200 Hz) to 1 (open)."),
+            ("d1.bits", "BITS", NX, "résolution du broyeur", "Nombre de bits gardés, de 16 (propre) à 2 (très granuleux).",
+             "crusher bit depth", "Number of bits kept, from 16 (clean) to 2 (very grainy)."),
+            ("d1.rate", "RATE", NX, "réduction d'échantillonnage", "Divise la fréquence d'échantillonnage, de 1 à 128 fois : plus haut, un son plus métallique et plus sale.",
+             "crusher rate reduction", "Divides the sample rate, from 1 to 128 times: higher gives a more metallic, dirtier sound."),
+            ("d1.jitter", "JITTER", NX, "irrégularité de l'échantillonnage", "Fait varier au hasard la durée de chaque échantillon tenu, de 0 à 1 (jusqu'à ±50 %) : un grain moins régulier.",
+             "crusher jitter", "Randomly varies how long each held sample lasts, from 0 to 1 (up to ±50%): a less regular grit."),
+            ("d1.mode", "MODE", MC, "mode du broyeur", "RAW : repliement libre, plus agressif ; CTRL : filtré avant la réduction, plus propre.",
+             "crusher mode", "RAW: free aliasing, harsher; CTRL: filtered before the reduction, cleaner."),
+            ("d1.hold", "HOLD", MC, "maintien des échantillons", "STEP : chaque échantillon est tenu en marche d'escalier ; SMOOTH : glisse d'un échantillon au suivant, plus doux.",
+             "crusher hold", "STEP: each sample is held as a stair step; SMOOTH: glides from one sample to the next, softer."),
+            ("y1.thresh", "THRESH", NX, "seuil du compresseur", "Niveau au-dessus duquel le son est compressé, de -60 à 0 dB.",
+             "compressor threshold", "Level above which the sound is compressed, from -60 to 0 dB."),
+            ("y1.ratio", "RATIO", NX, "taux de compression", "Force de la compression au-dessus de THRESH, de 1:1 (aucune) à 20:1 (écrasé).",
+             "compression ratio", "Strength of the compression above THRESH, from 1:1 (none) to 20:1 (squashed)."),
+            ("y1.attack", "ATTACK", NX, "attaque du compresseur", "Vitesse de réaction du compresseur, de 0,1 à 100 ms : courte, elle écrase les attaques ; longue, elle les laisse passer.",
+             "compressor attack", "How fast the compressor reacts, from 0.1 to 100 ms: short squashes the attacks; long lets them through."),
+            ("y1.release", "RELEASE", NX, "relâchement du compresseur", "Temps de retour du compresseur après un pic, de 5 à 1000 ms.",
+             "compressor release", "How long the compressor takes to let go after a peak, from 5 to 1000 ms."),
+            ("y1.knee", "KNEE", NX, "genou du compresseur", "Entrée en compression autour de THRESH, de 0 dB (franche) à 24 dB (progressive).",
+             "compressor knee", "How compression starts around THRESH, from 0 dB (abrupt) to 24 dB (gradual)."),
+            ("y1.gate", "GATE", NX, "seuil de la porte", "Coupe le son sous ce niveau, de -90 dB (porte inactive) à -20 dB.",
+             "gate threshold", "Mutes the sound below this level, from -90 dB (gate off) to -20 dB."),
+            ("y1.transient", "TRANS.", NX, "accentuation des attaques", "Accentue (vers +1) ou adoucit (vers -1) les attaques ; 0 : sans effet.",
+             "transient emphasis", "Emphasizes (toward +1) or softens (toward -1) the attacks; 0: no effect."),
+            ("y1.makeup", "MAKEUP", NX, "gain de rattrapage", "Gain après la compression, de 0 à 36 dB, pour retrouver le volume.",
+             "makeup gain", "Gain after compression, from 0 to 36 dB, to bring the volume back."),
+            ("s1.mode", "MODE", MC, "mode anneau ou décalage", "RING multiplie le son par une onde (FREQ, CARRIER) : son de cloche ; SHIFT décale toutes ses fréquences de SHIFT hertz : son inharmonique.",
+             "ring or shift mode", "RING multiplies the sound by a wave (FREQ, CARRIER): bell-like tones; SHIFT moves all its frequencies by SHIFT hertz: inharmonic tones."),
+            ("s1.freq", "FREQ", NX, "fréquence de l'anneau", "Fréquence de l'onde de RING, de 0,1 Hz à 8 kHz : très basse, un trémolo ; plus haute, un son de cloche.",
+             "ring frequency", "Frequency of the RING wave, from 0.1 Hz to 8 kHz: very low gives a tremolo; higher gives bell-like tones."),
+            ("s1.shift", "SHIFT", NX, "décalage de fréquence", "Décalage de toutes les fréquences en SHIFT, de -5000 à +5000 Hz : quelques hertz mêlés au son direct (MIX) font un phasing ; davantage, un son inharmonique.",
+             "frequency shift", "Shift of all frequencies in SHIFT mode, from -5000 to +5000 Hz: a few hertz blended with the dry sound (MIX) give phasing; more gives inharmonic tones."),
+            ("s1.carrier", "CARRIER", MC, "onde de l'anneau", "Forme de l'onde de RING : SINE, la plus douce, TRI, ou SQR, plus dure et plus riche.",
+             "ring carrier", "Shape of the RING wave: SINE, the softest, TRI, or SQR, harder and richer."),
+            ("s1.phase", "PHASE", NX, "phase de l'onde", "Décale l'onde de RING ou de SHIFT, de 0 à 1 cycle : utile surtout modulé ou à très basse fréquence.",
+             "carrier phase", "Shifts the RING or SHIFT wave, from 0 to 1 cycle: useful mainly when modulated or at very low frequency."),
+            ("s1.stereo", "STEREO", NX, "décalage stéréo de l'onde", "Décale l'onde du canal droit par rapport au gauche, de 0 à 1 cycle : un son plus large, qui bouge entre les côtés.",
+             "carrier stereo offset", "Offsets the right channel's wave from the left one, from 0 to 1 cycle: a wider sound that moves between the sides."),
+            ("n2.fb", "FB", NX, "réinjection de la boucle", "Quantité de son renvoyée dans la boucle saturée, de 0 à 1 : plus haut, une résonance métallique qui tient.",
+             "loop feedback", "How much sound goes back into the saturated loop, from 0 to 1: higher gives a metallic resonance that rings on."),
+            ("n2.delay", "DELAY", NX, "longueur de la boucle", "Longueur de la boucle, de 0,1 à 50 ms : elle fixe la hauteur de la résonance (1 ms = 1000 Hz).",
+             "loop length", "Length of the loop, from 0.1 to 50 ms: it sets the pitch of the resonance (1 ms = 1000 Hz)."),
+            ("n2.damp", "DAMP", NX, "amortissement de la boucle", "Assombrit la boucle à chaque passage, de 0 à 1 : une résonance plus sourde et plus courte.",
+             "loop damping", "Darkens the loop on each pass, from 0 to 1: a duller, shorter resonance."),
+            ("n2.bias", "BIAS", NX, "asymétrie de la boucle", "Rend la saturation de la boucle asymétrique, de -1 à +1 : des harmoniques paires.",
+             "loop bias", "Makes the loop saturation asymmetric, from -1 to +1: even harmonics."),
+            ("n2.res", "RES", NX, "résonance de la boucle", "Accentue la hauteur de la boucle, de 0 à 1 : un son plus résonant, plus accordé.",
+             "loop resonance", "Emphasizes the loop pitch, from 0 to 1: a more resonant, more tuned sound."),
+            ("n2.selfosc", "SELF OSC", MC, "auto-oscillation de la boucle", "ON, avec ARM : la boucle peut s'entretenir seule et sonner sans son entrant ; sans ARM, sans effet.",
+             "loop self-oscillation", "ON, with ARM: the loop can sustain itself and sound with no input; without ARM, no effect."),
+            ("d2.size", "SIZE", NX, "taille des segments", "Durée des segments enregistrés puis rejoués, de 10 à 2000 ms.",
+             "segment size", "Length of the recorded and replayed segments, from 10 to 2000 ms."),
+            ("d2.speed", "SPEED", NX, "vitesse de lecture", "Vitesse de lecture des segments, de -4 à +4 : négative, à l'envers ; 2 = une octave plus haut.",
+             "playback speed", "Playback speed of the segments, from -4 to +4: negative plays backwards; 2 = one octave up."),
+            ("d2.repeat", "REPEAT", NX, "probabilité de répétition", "Chance, à chaque segment, que le module se mette à boucler ou continue, de 0 à 1 : plus haut, plus de bégaiements.",
+             "repeat chance", "Chance, at each segment, that the module starts or keeps looping, from 0 to 1: higher gives more stutters."),
+            ("d2.pos", "POS", NX, "point de départ des boucles", "Jusqu'où remonter dans l'enregistrement pour la boucle, de 0 (le plus récent) à 1 (le plus ancien).",
+             "loop start point", "How far back in the recording the loop starts, from 0 (most recent) to 1 (oldest)."),
+            ("d2.fb", "FB", NX, "réinjection du glitch", "Renvoie la boucle dans l'enregistrement, de 0 à 1 : les répétitions s'accumulent et se dégradent.",
+             "glitch feedback", "Feeds the loop back into the recording, from 0 to 1: repeats pile up and degrade."),
+            ("d2.xfade", "XFADE", NX, "fondu des segments", "Fondu au début et à la fin de chaque boucle, de 0 à 50 ms : court, des clics francs ; long, des raccords doux.",
+             "segment crossfade", "Fade at the start and end of each loop, from 0 to 50 ms: short gives hard clicks; long gives smooth joins."),
+            ("d2.freeze", "FREEZE", MC, "gel du glitch", "ON : l'enregistrement s'arrête et la boucle en cours tourne sans fin ; elle continue après les notes seulement avec ARM.",
+             "glitch freeze", "ON: recording stops and the current loop plays on endlessly; it continues after the notes only with ARM."),
+            ("d2.fb_mode", "FB MODE", MC, "mode de réinjection du glitch", "LEGACY : la boucle repasse dans l'enregistrement avec le son entrant ; REGEN : le son entrant s'ajoute aussi à la boucle en cours, qui évolue à chaque passage.",
+             "glitch feedback mode", "LEGACY: the loop goes back into the recording with the incoming sound; REGEN: the incoming sound is also layered into the loop being played, which evolves on each pass."),
+            ("y2.attack", "ATTACK", NX, "attaque du détecteur", "Vitesse à laquelle le détecteur saisit une attaque, de 0,1 à 200 ms.",
+             "detector attack", "How fast the detector catches an attack, from 0.1 to 200 ms."),
+            ("y2.release", "RELEASE", NX, "relâchement du détecteur", "Vitesse à laquelle le détecteur retombe après une attaque, de 5 à 2000 ms.",
+             "detector release", "How fast the detector falls back after an attack, from 5 to 2000 ms."),
+            ("y2.sens", "SENS", NX, "sensibilité du détecteur", "Sensibilité aux attaques, de 0 à 1 : plus haut, même les attaques faibles comptent.",
+             "detector sensitivity", "Sensitivity to attacks, from 0 to 1: higher makes even weak attacks count."),
+            ("y2.curve", "CURVE", NX, "courbe du détecteur", "Réponse du détecteur, de -1 (seules les attaques fortes comptent) à +1 (réagit vite aux plus petites).",
+             "detector curve", "Detector response, from -1 (only strong attacks count) to +1 (reacts readily to small ones)."),
+            ("y2.depth", "DEPTH", NX, "profondeur du façonnage", "Effet sur les attaques, de -1 (les efface) à +1 (les triple) ; 0 : sans effet.",
+             "shaping depth", "Effect on the attacks, from -1 (removes them) to +1 (triples them); 0: no effect."),
+            ("y2.hold", "HOLD", NX, "maintien du détecteur", "Garde le détecteur au maximum après une attaque, de 0 à 500 ms.",
+             "detector hold", "Holds the detector at its peak after an attack, from 0 to 500 ms."),
+            ("y2.detect", "DETECT", MC, "type de détection", "PEAK suit chaque crête, réactif ; RMS suit le niveau moyen (10 ms), plus doux.",
+             "detection type", "PEAK follows every peak, responsive; RMS follows the average level (10 ms), smoother."),
+            ("s2.fft", "FFT", MC, "finesse de l'analyse spectrale", "De 512 à 4096 : plus grand, des fréquences plus précises mais des attaques plus floues et plus de latence.",
+             "spectral analysis size", "From 512 to 4096: larger gives finer frequencies but blurrier attacks and more latency."),
+            ("s2.freeze", "FREEZE", MC, "gel du spectre", "ON : fige le spectre du moment et le fait sonner en continu ; il continue après les notes seulement avec ARM.",
+             "spectral freeze", "ON: freezes the current spectrum and keeps it sounding; it continues after the notes only with ARM."),
+            ("s2.decay", "DECAY", NX, "traînée du spectre", "Sans FREEZE, fait traîner le spectre ; avec FREEZE, règle la tenue du son gelé, d'une demi-vie de 0,1 s à 30 s, sans fin à 1.",
+             "spectral decay", "Without FREEZE, makes the spectrum linger; with FREEZE, sets how long the frozen sound lasts, from a 0.1 s to 30 s half-life, endless at 1."),
+            ("s2.blur", "BLUR", NX, "flou spectral", "Étale chaque fréquence sur ses voisines, de 0 à 1 : un son plus diffus, plus soufflé.",
+             "spectral blur", "Smears each frequency onto its neighbours, from 0 to 1: a more diffuse, breathier sound."),
+            ("s2.tilt", "TILT", NX, "pente du spectre", "Incline le spectre autour de 1 kHz, de -6 dB/oct (plus sombre) à +6 dB/oct (plus brillant).",
+             "spectral tilt", "Tilts the spectrum around 1 kHz, from -6 dB/oct (darker) to +6 dB/oct (brighter)."),
+            ("s2.drift", "DRIFT", NX, "dérive des phases", "Fait bouger les phases au hasard, de 0 à 1 : le son scintille au lieu de rester figé, surtout gelé.",
+             "phase drift", "Moves the phases randomly, from 0 to 1: the sound shimmers instead of staying static, especially when frozen."),
+            ("s2.shift", "SHIFT", NX, "transposition du spectre", "Transpose le spectre de -24 à +24 demi-tons, sans changer la durée.",
+             "spectral shift", "Transposes the spectrum from -24 to +24 semitones, without changing the timing."),
+        ]
+        for suf, lab, fam, nfr, pfr, nen, pen in T:
+            add(f"dst.{key}.{suf}", CD, lab, fam, nfr, pfr, nen, pen)
+
+PO = f"{PR} › OUTPUT SAFETY"
+add("out.limiter", PO, "LIMITER", MC, "limiteur de sortie",
+    "ON : un limiteur empêche la sortie de dépasser CEILING (attaque immédiate, relâchement de 100 ms) ; OFF : pas de limiteur.",
+    "output limiter",
+    "ON: a limiter keeps the output below CEILING (instant attack, 100 ms release); OFF: no limiter.")
+add("out.ceiling", PO, "CEILING", NX, "plafond du limiteur",
+    "Niveau que la sortie ne dépasse pas quand LIMITER est sur ON, de -24 à 0 dB.",
+    "limiter ceiling",
+    "Level the output never exceeds when LIMITER is ON, from -24 to 0 dB.")
+add("ui.sd.excite", f"{PR} (à droite)", "EXCITE", "BOUTON D'ACTION", "excitation manuelle",
+    "Envoie une impulsion dans les filtres dont EXC est sur MANUAL, pour les faire tinter.",
+    "manual excitation",
+    "Sends an impulse into the filters whose EXC is MANUAL, to make them ring.")
+add("ui.sd.capture", f"{PR} (à droite)", "CAPTURE", "BOUTON D'ACTION", "capture des glitchs et des spectres",
+    "Capture le contenu des modules D2 GLITCH et le spectre des modules S2 SPECTRAL actifs ; la capture est enregistrée avec le preset et le projet.",
+    "glitch and spectrum capture",
+    "Captures the content of the active D2 GLITCH modules and the spectrum of the active S2 SPECTRAL modules; the capture is saved with the preset and project.")
+add("ui.sd.y2_grip", f"{PR} › DESTRUCT (type Y2)", "poignée Y2", "POIGNÉE", "poignée de l'enveloppe Y2",
+    "À glisser sur un bouton pour qu'il suive l'enveloppe des attaques de ce module.",
+    "Y2 envelope handle",
+    "Drag it onto a knob to make it follow this module's attack envelope.")
+add("ui.sd.flow", f"{PR} (en haut)", "SIGNAL FLOW", "SCHÉMA", "flux du signal",
+    "Montre l'ordre réel du moteur, de la voix à la sortie ; un clic sur FLT, DST1 ou DST2 ouvre la liste des types de ce module.",
+    "signal flow",
+    "Shows the engine's actual order, from the voice to the output; click FLT, DST1 or DST2 to open that module's type list.")
 
 # contrôles : une bulle par référence ; aucun identifiant interne (StableID) dans un nom ou une phrase (RP-TXT-01)
 import re

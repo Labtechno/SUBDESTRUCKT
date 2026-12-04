@@ -6,7 +6,8 @@ l'échantillon est une maquette dessinée avec les polices, couleurs et marges d
 
 **Statut : forme de la bulle validée par le propriétaire le 2026-12-03 vers 13 h 20 (voir §6) ; page PERFORMANCE rédigée
 et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédigée et validée le 2026-12-05 à
-0 h 04 (§8) ; onglet CROSS rédigé et validé le 2026-12-05 à 0 h 10 (§9) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
+0 h 04 (§8) ; onglet CROSS rédigé et validé le 2026-12-05 à 0 h 10 (§9) ; onglet PROCESS rédigé, à relire (§10) ; autres
+pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -184,3 +185,32 @@ droit) : lancer · Entrée ou Espace : lancer » (EN « Click (left or right): r
 **Décisions du propriétaire (2026-12-05, cases cochées, réponses lues à 0 h 10)** : textes de CROSS : **« Oui, tout
 valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; geste des boutons d'action : **« Oui, l'ajouter
 (Recommandé) »** (« Clic (gauche ou droit) : lancer · Entrée ou Espace : lancer »).
+
+## 10. Rédaction, page 4 : SOUND DESIGN › PROCESS (2026-12-05, à relire)
+
+Lancée après la validation de CROSS (« je rédige l'onglet suivant (PROCESS) »). 411 nouvelles bulles, pour 82 textes
+distincts : les 407 réglages de la page (24 par filtre, 53 par emplacement de destruction selon son type, ARM, TYPE, MIX
+et OUT de DESTRUCT 2, LIMITER et CEILING), les boutons EXCITE et CAPTURE, la poignée de l'enveloppe Y2 et le schéma
+SIGNAL FLOW. CUTOFF, RES et TYPE des filtres, TYPE, MIX et OUT de DESTRUCT 1 gardent leur texte de PERFORMANCE. Les noms
+des réglages d'un filtre nomment la chaîne, comme sur PERFORMANCE ; ceux d'un module de destruction ne nomment que la
+fonction (la boîte du module dit la chaîne et l'emplacement).
+
+Vérifié dans le code (`source/engine/Chain.cpp`, `source/dsp/Filters.cpp`, `source/dsp/Destruction.cpp`,
+`source/engine/Engine.cpp`) : ordre PRE (filtre, DST1, DST2) ou POST (DST1, DST2, filtre) ; excitation = impulsion
+d'EXC LVL à chaque note déclenchée (NOTE) ou au bouton EXCITE (MANUAL), sur tous les types de filtre (la bulle actuelle
+d'EXCITE ne cite que F4) ; KEY autour du do central ; SPREAD jusqu'à une octave et DETUNE jusqu'à 50 cents en DUAL,
+SPREAD sans effet sur F4 ; F2 négatif = son creux une octave plus bas ; F4 : modèles corde, barre, membrane, série
+étirée, DECAY 0,01 à 20 s, DAMP jusqu'à 9 fois plus court pour les modes hauts, FREEZE seulement armé ; ARM : valeur
+effective = réglage × autorisation (clic sur ARM, lecture ou enregistrement de l'hôte ; PANIC la retire), queue effacée
+10 s après la fin de la voix sans ARM ; plages et comportements de N1, D1, Y1, S1, N2, D2, Y2, S2 relus un par un (par
+exemple : porte de Y1 inactive à -90 dB, DEPTH de Y2 de « efface » à « triple », DECAY de S2 = demi-vie de 0,1 à 30 s
+une fois gelé, sans fin à 1) ; LIMITER à attaque immédiate et relâchement de 100 ms sous CEILING.
+
+Couverture : les 407 réglages que la carte de l'essai complet range sous « SOUND DESIGN / PROCESS » ont un texte ;
+aucune phrase au-delà de trois lignes. Restent 110 réglages, sur MODULATION (92) et ENGINEERING › VOICE / TUNING (18).
+
+Gestes : sélecteurs de type (liste) identiques au sélecteur compact, vérifié dans le code ; deux lignes proposées :
+interrupteur ARM « Clic (gauche ou droit) : activer / désactiver · Entrée ou Espace : activer / désactiver » (EN
+« Click (left or right): on / off · Return or Space: on / off ») ; schéma SIGNAL FLOW « Clic sur FLT, DST1 ou DST2 :
+liste du module » (EN « Click FLT, DST1 or DST2: module list »). SIGNAL FLOW n'a pas de bulle aujourd'hui : le code des
+bulles lui en ajoutera une.
