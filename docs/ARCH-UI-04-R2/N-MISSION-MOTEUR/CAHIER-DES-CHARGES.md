@@ -86,3 +86,13 @@ Question du propriétaire à 21 h 59 : « qu'en est-il du paramétrage 0 pour l'
 ses critères écrits avant le code et se clôt sur une écoute (déléguée à Claude le même soir pour les essais en main ; le
 jugement d'oreille reste signalé comme tel). Référence de départ de `source/` : `27974a80`. MM-2 commence le soir même,
 sur l'ordre « ce qui débloque vos essais » (la décision « Demain » de 22 h 00 est remplacée).
+
+## Décisions du propriétaire du 2026-12-04 (cases cochées, réponses lues à 06 h 59)
+
+Questions posées à 01 h 04 dans le résumé de la nuit :
+
+| Question | Réponse |
+|---|---|
+| MM-3 : où régler les 15 courbures (la page MODULATION n'a pas la place pour 15 boutons sans défiler à 1440 × 900) ? | **« Dans l'éditeur, comme Serum (Recommandé) »** : une poignée au milieu de chaque segment de l'éditeur d'enveloppe ; tirer vers le haut ou le bas, double-clic pour revenir droit ; rien d'autre ne change |
+| Défaut trouvé par MM3-03 : une liaison vers un réglage d'enveloppe montre son anneau mais ne change pas le son. Corriger ? | **« Oui, corriger (Recommandé) »** : la modulation agit enfin ; un projet qui en contient déjà sonnera autrement |
+| MM-4 : ajouter aussi un mode unipolaire au LFO (il existe déjà par liaison) ? | **« Non, garder celui des liaisons (Recommandé) »** : 4 options par LFO (délai, montée progressive, lissage, une fois), soit 16 nouveaux paramètres au lieu de 20 |
