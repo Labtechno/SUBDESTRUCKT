@@ -80,3 +80,24 @@ Bancs dont la valeur attendue « 703 » change (ajout accepté le 2 déc.) : dé
   sans réglage visible) ; UI04-INV et ID-UNIQ (703). La page MODULATION du SOUND DESIGN (maquette validée) n'a pas la
   place pour 15 réglages de plus sans défiler à 1440 × 900 (RM-LAY-01) : où les mettre est une décision de disposition
   du propriétaire. Travail gardé sur une branche locale `mm3-moteur-local`, **non publiée** (la CI resterait rouge).
+- **Décisions du propriétaire (lues le 2026-12-04 à 06 h 59)** : courbures **dans l'éditeur, comme Serum** ; correction
+  de la modulation des réglages d'enveloppe **acceptée** (voir le cahier des charges).
+
+### Précisions de MM3-04, écrites le 2026-12-04 à 07 h 00, avant le code de l'interface
+
+Réalisation retenue (décision du propriétaire) : dans chaque éditeur d'enveloppe (`TimeEnvelopeEditor`), trois poignées
+de courbure, une au milieu (en temps) de l'attaque, de la décroissance et du relâchement, posées sur le tracé ; tirer
+vers le haut augmente la courbure, vers le bas la diminue (Maj : réglage fin) ; double-clic : courbure 0 ; une
+transaction Undo par geste. Chaque poignée est une commande liée accessible (rôle « slider », titre = nom du registre,
+valeur affichée « +25 % »). Rien d'autre ne change dans la page (gestes existants de l'éditeur compris).
+
+- (a) **couverture** : UI04-COV, UI04-BIND et AX-01 à 718 / 718 (la nouvelle classe de poignée y est reconnue avec les
+  mêmes exigences qu'un réglage continu : rôle, titre, valeur affichée, plage valide — adaptation déclarée des bancs) ;
+  UI04-INV et ID-UNIQ à 718 (ajout accepté le 2 déc.) ;
+- (b) **geste** : pour les 5 éditeurs × 3 poignées, depuis 0 : tirer de 20 px vers le haut donne une courbure > 0, vers
+  le bas < 0 ; une seule transaction Undo par geste (Undo remet 0) ; double-clic remet 0 en une transaction ;
+- (c) **poignée sur le tracé** : centre de la poignée à ±2 px du tracé dessiné à son abscisse, courbures −1, 0 et +1,
+  LIN et EXP ;
+- (d) **dessin = moteur** : niveaux dessinés (`traceLevels`) égaux à ceux de la classe `Envelope` du moteur avec les
+  mêmes courbures (règle existante de l'éditeur), courbures ±0,5 et ±1 ;
+- (e) **rien d'autre ne change** : bancs de disposition et de l'éditeur (RM-LAY-01/02, RM-ENV-*) inchangés.
