@@ -983,7 +983,9 @@ void testR2MLayout() {
   r.m->setBounds(0, 0, 1440, 900);
   r.m->refreshLayout();
   int subTabs = 0, strips = 0;
-  for (int tab = 0; tab < r.m->numTabs(1); ++tab) subTabs += r.m->numSubContexts(1, tab) > 1 ? 1 : 0;
+  // MM-4 (déclaré, 2026-12-04) : le second contexte de MODULATION (options des LFO montrées par leurs boutons OPTIONS)
+  // n'est pas un onglet — aucune rangée d'onglets n'est dessinée pour lui (compte `strips` ci-dessous) ; il est exclu
+  for (int tab = 0; tab < r.m->numTabs(1); ++tab) subTabs += (r.m->numSubContexts(1, tab) > 1 && tab != 3) ? 1 : 0;
   std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
     for (auto* ch : c.getChildren()) {
       if (dynamic_cast<TabStrip*>(ch) != nullptr) ++strips;

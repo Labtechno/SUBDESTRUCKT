@@ -1024,9 +1024,10 @@ class SoundDesignView2 : public SpaceView {
       if (row.rule != nullptr) row.rule->setBounds(c.getX(), y - 3, c.getWidth(), 3);
       row.tag->setBounds(c.getX(), y + 2, 80, 18);
       row.grip->setBounds(c.getX() + 84, y + 1, 58, 20);
-      // MM-4 : bouton OPTIONS sous l'aperçu (la ligne de titre n'a que ~45 px libres) ; l'aperçu perd 24 px de hauteur
-      lfoEd_[static_cast<size_t>(k)]->setBounds(c.getX(), y + 22, edW, rh - 26 - 24);
-      if (row.optBtn != nullptr) row.optBtn->setBounds(c.getX(), y + rh - 26, edW, 20);
+      // MM-4 : bouton OPTIONS sous l'aperçu (la ligne de titre n'a que ~45 px libres) ; hauteur 24 (cellule R1) : l'aperçu
+      // perd 28 px de hauteur
+      lfoEd_[static_cast<size_t>(k)]->setBounds(c.getX(), y + 22, edW, rh - 26 - 28);
+      if (row.optBtn != nullptr) row.optBtn->setBounds(c.getX(), y + rh - 30, edW, 24);
       grid(row.knobs, c.getX() + edW + 12, y + 2, 3, 68, std::max(kCellH, (rh - 4) / 2));
       grid(row.opts, c.getX() + edW + 12, y + 2, 3, 68, std::max(kCellH, (rh - 4) / 2));  // MM-4 : mêmes places
     }

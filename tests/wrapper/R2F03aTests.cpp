@@ -1576,7 +1576,9 @@ MatrixToolApi* matrixTool(Rig& rig, int sub = -1) {
 // S64 (même construction qu'en F-01 et F-02) : 64 liens vers 64 destinations distinctes
 void buildS64(Rig& rig) {
   std::vector<ParamId> modDest;
-  for (int i = 0; i < kNumParams; ++i)
+  // S64 est défini sur le registre d'origine (703 paramètres, F-01 / F-02) : les paramètres ajoutés ensuite (MM-3, MM-4)
+  // n'y entrent pas, sinon la répartition des 64 destinations change et le scénario perd ses faisceaux (déclaré, 2026-12-04)
+  for (int i = 0; i < std::min(kNumParams, 703); ++i)
     if (paramModulatable(static_cast<ParamId>(i))) modDest.push_back(static_cast<ParamId>(i));
   std::set<int> used;
   int added = 0, audioAsked = 0;

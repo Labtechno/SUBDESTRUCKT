@@ -83,3 +83,9 @@ contexte « options montrées » (mécanisme des sous-contextes déjà utilisé 
   dénominateurs publiés) ; B204-APPLY (DELAY, RISE, SMOOTH, ONE SHOT hors de la table des libellés) ; FC-BUNDLE et
   FD-CREATE-MOD (réseau d'ENGINEERING, cause à établir). Suite : remplacer le second contexte par une exploration qui
   clique les boutons OPTIONS (adaptation déclarée d'UI04-COV et d'AX-01), libellés à faire valider, enquête réseau.
+- **Suite (08 h 00 à 08 h 07)** : S64 (FC-BUNDLE, FD-CREATE-MOD) ramené au registre d'origine de 703 paramètres, sa
+  définition en F-01 / F-02 (déclaré) : PASS ; bouton OPTIONS passé à 24 px (cellule R1 ; l'aperçu perd 28 px) ;
+  RM-TAB-01 exclut le contexte OPTIONS, qui n'est pas un onglet (aucune rangée d'onglets dessinée : déclaré) : PASS.
+  **Restent** : COV-R1 (republication des dénominateurs : 228 contextes au lieu de 216, précédent de R2-F) et
+  B204-APPLY (DELAY, RISE, SMOOTH, ONE SHOT à valider puis à inscrire dans la table des libellés). Interrompu à 08 h 07
+  pour les essais dans Reason (version dfd1008 installée par le propriétaire).
