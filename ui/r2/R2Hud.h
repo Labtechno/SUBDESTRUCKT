@@ -137,6 +137,12 @@ juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> loc
 // R2-I (INC-04) : zone de contenu que paintHudMount renvoie pour ces bornes, sans rien dessiner (disposition calculée
 // hors du rendu, lue aussi par les tests)
 juce::Rectangle<float> hudMountContent(juce::Rectangle<int> local);
+// Q-6 (SPEC-DB-01) : graduations en dB du spectre à axe fixe (r : zone passée au dessin, colonne des graduations comprise)
+struct SpectrumDbLabel {
+  float db;
+  juce::Rectangle<float> box;
+};
+std::vector<SpectrumDbLabel> spectrumDbLabels(juce::Rectangle<float> r);
 // monture à géométrie conservée, pour les éditeurs et afficheurs existants : verre et encadrement, titre et nature dans la
 // bande d'en-tête de 14 px du contenu 0.4.1, source alignée à droite ; aucune zone de contenu réduite
 // R2-D (D-07, EC-42) : même image gardée que paintHudMount (cadre plat : toujours peint directement)

@@ -144,10 +144,16 @@ void TimeEnvelopeEditor::setEnvelope(int k) {
   closeGesture();
   env_ = juce::jlimit(0, 4, k);
   const auto ids = EnvelopeEditor::paramsOf(env_);
-  for (size_t i = 0; i < 6; ++i) links_[i] = std::make_unique<ParamLink>(ctx_.proc, ids[i], [this] { repaint(); });
-  curve_ = std::make_unique<ParamLink>(ctx_.proc, curveOf(env_), [this] { repaint(); });
-  sync_ = std::make_unique<ParamLink>(ctx_.proc, syncOf(env_), [this] { repaint(); });
-  loop_ = env_ == 0 ? nullptr : std::make_unique<ParamLink>(ctx_.proc, loopOf(env_), [this] { repaint(); });
+  // tout changement de la forme (temps, niveaux, LIN / EXP, rythme, boucle) replace aussi les poignées de courbure MM-3 :
+  // sans cela, un point déplacé à la souris (fenêtre figée pendant le geste) les laissait hors du tracé (essai du 4 déc.)
+  const auto shapeChanged = [this] {
+    layoutHandles();
+    repaint();
+  };
+  for (size_t i = 0; i < 6; ++i) links_[i] = std::make_unique<ParamLink>(ctx_.proc, ids[i], shapeChanged);
+  curve_ = std::make_unique<ParamLink>(ctx_.proc, curveOf(env_), shapeChanged);
+  sync_ = std::make_unique<ParamLink>(ctx_.proc, syncOf(env_), shapeChanged);
+  loop_ = env_ == 0 ? nullptr : std::make_unique<ParamLink>(ctx_.proc, loopOf(env_), shapeChanged);
   // MM-3 : courbures (attaque, décroissance, relâchement : trois paramètres consécutifs par enveloppe) et leurs poignées
   for (size_t k = 0; k < 3; ++k) {
     const auto id = static_cast<ParamId>(idx(ParamId::AmpAttackCurve) + 3 * env_ + static_cast<int>(k));
@@ -173,6 +179,7 @@ void TimeEnvelopeEditor::closeGesture() {
   }
   drag_ = Drag::None;
   handle_ = segment_ = -1;
+  layoutHandles();  // fin de geste : la fenêtre figée pendant le geste redevient automatique, les poignées la suivent
   repaint();
 }
 

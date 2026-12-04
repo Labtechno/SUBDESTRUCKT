@@ -350,9 +350,11 @@ class PerformanceView2 : public SpaceView, public PerfParts {
       }
       for (int k = 0; k < 4 && k < static_cast<int>(macro_.size()); ++k) {
         const auto b = macro_[static_cast<size_t>(k)]->getBounds();
-        names_[k].setBounds(b.getX() - kG / 2, b.getY(), b.getWidth() + kG, 14);
+        const juce::Rectangle<int> grip(b.getRight() - 16, b.getY() - 1, 18, 16);  // coin haut droit du bouton
+        // Q-5 (MAC-NAME-01) : le nom s'arrête avant la poignée de glisser, qui en couvrait le chiffre (essai du 4 déc.)
+        names_[k].setBounds(b.getX() - kG / 2, b.getY(), grip.getX() - 1 - (b.getX() - kG / 2), 14);
         names_[k].toFront(false);
-        macroGrips_[k]->setBounds(b.getRight() - 16, b.getY() - 1, 18, 16);  // coin haut droit du bouton
+        macroGrips_[k]->setBounds(grip);
         macroGrips_[k]->toFront(false);
       }
     }

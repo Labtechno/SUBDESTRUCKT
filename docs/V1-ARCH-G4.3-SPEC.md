@@ -251,6 +251,7 @@ R19 passe à PASS si les cinq transformations sont implémentées et ZC-01..18 P
 | LB-11 | Variable de filtrage (`SBD_ONLY`) présente : refus de livrer (suite partielle détectée et refusée) |
 | LB-12 | Symlinks et collisions : `local-build/` ou une sortie symbolique ⇒ refus ; livraison existante de même version et build ⇒ refus (aucun écrasement) ; ZIP final réextrait et vérifié fichier par fichier contre SHA256SUMS |
 | LB-13 | LB-01..07 inchangés et PASS |
+| LB-14 | Tests du cœur lancés depuis les sources exportées du commit compilé (comme la CI, depuis la racine du dépôt), jamais depuis le dossier courant : leurs références (`tests/core/...`) sont celles du commit (ajouté le 2026-12-04 après un REG-ID en échec sur le Mac du propriétaire, copie de travail en retard) |
 
 ## 9. Compatibilité et non-régression
 

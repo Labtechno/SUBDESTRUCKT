@@ -4096,6 +4096,43 @@ void testMM3Handles() {
       ++pointsTried;
       if (ed->getComponentAt(p.roundToInt()) != ed) ++pointsTaken, fail("point " + std::to_string(hpt) + " couvert par une poignee de courbure");
     }
+  // (f) ajouté le 2026-12-04 à 09 h 05 après l'essai délégué dans Reason (défaut : après un point déplacé à la souris, les
+  // poignées restaient à leur ancienne place, hors du tracé) : point de décroissance / sustain tiré de (+14, -16) px,
+  // courbures 0,6 ; chaque poignée à +-2 px du tracé pendant le geste et après
+  int movedChecked = 0, movedBad = 0, notMoved = 0;
+  double worstMoved = 0.0;
+  const auto handlesOnTrace = [&](TimeEnvelopeEditor& ed, const char* when) {
+    constexpr int n = 2048;
+    const double w = ed.window();
+    const auto lv = ed.traceLevels(n);
+    for (int k = 0; k < 3; ++k) {
+      auto* h = ed.curveHandle(k);
+      const auto c = h->getBounds().toFloat().getCentre();
+      const int j = juce::jlimit(0, n, static_cast<int>(std::lround(ed.xToTime(c.x) / w * n)));
+      const double d = std::abs(c.y - ed.levelToY(lv[static_cast<size_t>(j)]));
+      ++movedChecked;
+      worstMoved = std::max(worstMoved, d);
+      if (d > 2.0) ++movedBad, fail(std::string(paramSpec(h->boundId()).name) + " : poignee a " + std::to_string(d) + " px du trace " + when + " un point deplace");
+    }
+  };
+  for (auto* ed : eds) {
+    const auto ids = EnvelopeEditor::paramsOf(ed->envelope());
+    const float dec0 = base(ids[3]), sus0 = base(ids[4]);
+    for (int k = 0; k < 3; ++k) setP(ed->curveHandle(k)->boundId(), 0.6f);
+    const auto p0 = ed->handlePosition(3);
+    const juce::Point<float> p1 = p0 + juce::Point<float>(14.0f, -16.0f);
+    ed->mouseDown(mouseMods(*ed, p0, p0, false, 0));
+    for (int s = 1; s <= 4; ++s) ed->mouseDrag(mouseMods(*ed, p0 + (p1 - p0) * (static_cast<float>(s) / 4.0f), p0, true, 0));
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    handlesOnTrace(*ed, "pendant");
+    ed->mouseUp(mouseMods(*ed, p1, p0, true, 0));
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    handlesOnTrace(*ed, "apres");
+    if (base(ids[3]) == dec0 && base(ids[4]) == sus0) ++notMoved, fail("enveloppe " + std::to_string(ed->envelope()) + " : point non deplace");
+    setP(ids[3], dec0);
+    setP(ids[4], sus0);
+    for (int k = 0; k < 3; ++k) setP(ed->curveHandle(k)->boundId(), 0.0f);
+  }
   if (const char* out = std::getenv("SBD_B2_OUT"); out != nullptr && *out != 0) {  // preuve visuelle : courbures +0,6 / -0,6 / +0,4
     for (auto* ed : eds) {
       setP(ed->curveHandle(0)->boundId(), 0.6f);
@@ -4113,13 +4150,136 @@ void testMM3Handles() {
       for (int k = 0; k < 3; ++k) setP(ed->curveHandle(k)->boundId(), 0.0f);
   }
   const bool ok = eds.size() == 5 && missing == 0 && gestures == 15 && upBad == 0 && downBad == 0 && undoBad == 0 && dblBad == 0 && traceBad == 0 && engineBad == 0 &&
-                  pointsTaken == 0;
+                  pointsTaken == 0 && movedChecked == 30 && movedBad == 0 && notMoved == 0;
   TK_CHECK(ok);
   tk::result("MM3-04", ok,
              "MODULATION 1440 x 900 : %zu editeurs, poignees absentes %d ; (b) %d poignees : vers le haut sans courbure > 0 %d, vers le bas sans courbure < 0 %d, "
              "Undo qui ne remet pas 0 %d, double-clic (0 en une transaction) faux %d ; (c) %d poignees sur le trace (courbures -1, 0, +1, LIN et EXP) : pire ecart "
              "%.2f px (<= 2), hors %d ; (d) dessin different du moteur %d (courbures -1, -0,5, 0, +0,5, +1) ; (e) points de temps et de niveau couverts par une poignee "
-             "%d / %d ; (a) couverture : UI04-COV, UI04-BIND, AX-01%s%s",
-             eds.size(), missing, gestures, upBad, downBad, undoBad, dblBad, onTrace, worstTrace, traceBad, engineBad, pointsTaken, pointsTried,
+             "%d / %d ; (f) point deplace a la souris : %d poignees verifiees pendant et apres le geste, pire ecart %.2f px, hors %d, point non deplace %d ; "
+             "(a) couverture : UI04-COV, UI04-BIND, AX-01%s%s",
+             eds.size(), missing, gestures, upBad, downBad, undoBad, dblBad, onTrace, worstTrace, traceBad, engineBad, pointsTaken, pointsTried, movedChecked,
+             worstMoved, movedBad, notMoved,
              first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ================================================================ Q-DEFAUTS-4-DEC : défauts trouvés dans Reason le 4 déc.
+// Critères écrits le 2026-12-04 à 09 h 09, avant le code (Q-DEFAUTS-4-DEC/README.md).
+void testMacroNameClear() {
+  std::fprintf(stderr, "[Q-5 : nom des macros degage de la poignee de glisser (MAC-NAME-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MAC-NAME-01", false, "editeur indisponible");
+    return;
+  }
+  int checked = 0, hidden = 0, overlap = 0, squeezed = 0;
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1080}}) {
+    o.host.setBounds(0, 0, sz.x, sz.y);
+    o.m->setBounds(0, 0, sz.x, sz.y);
+    o.m->showSpace(0);
+    o.m->refreshLayout();
+    for (int i = 0; i < 4; ++i) o.m->refreshNow();
+    std::vector<juce::Label*> labels;
+    std::vector<ModGrip*> grips;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && l->isShowing() && l->getTitle().startsWith("Macro name ")) labels.push_back(l);
+      if (auto* g = dynamic_cast<ModGrip*>(&c); g != nullptr && g->isShowing()) grips.push_back(g);
+      for (auto* ch : c.getChildren()) walk(*ch);
+    };
+    walk(*o.m);
+    for (int k = 0; k < 4; ++k) {
+      ++checked;
+      juce::Label* lab = nullptr;
+      ModGrip* grip = nullptr;
+      for (auto* l : labels)
+        if (l->getTitle() == "Macro name " + juce::String(k + 1)) lab = l;
+      for (auto* g : grips)
+        if (g->source() == static_cast<ModSource>(static_cast<int>(ModSource::Macro1) + k)) grip = g;
+      const std::string where = "Macro " + std::to_string(k + 1) + " a " + std::to_string(sz.x) + " px";
+      if (lab == nullptr || grip == nullptr) {
+        ++hidden;
+        fail(where + " : nom ou poignee absent");
+        continue;
+      }
+      if (lab->getScreenBounds().intersects(grip->getScreenBounds())) ++overlap, fail(where + " : le nom touche la poignee");
+      const auto area = lab->getBorderSize().subtractedFrom(lab->getLocalBounds());
+      const float tw = juce::GlyphArrangement::getStringWidth(lab->getFont(), lab->getText());
+      if (tw > static_cast<float>(area.getWidth())) ++squeezed, fail(where + " : texte de " + std::to_string(tw) + " px pour " + std::to_string(area.getWidth()) + " px");
+    }
+  }
+  const bool ok = checked == 8 && hidden == 0 && overlap == 0 && squeezed == 0;
+  TK_CHECK(ok);
+  tk::result("MAC-NAME-01", ok,
+             "PERFORMANCE 1440 x 900 et 1920 x 1080, poignees visibles : %d noms ; absents %d ; (a) nom qui touche sa poignee %d ; (b) nom par defaut plus large que "
+             "sa zone de texte %d ; (c) RJ-MAC-01%s%s",
+             checked, hidden, overlap, squeezed, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+void testSpectrumDbLabels() {
+  std::fprintf(stderr, "[Q-6 : graduations en dB du spectre sans chevauchement (SPEC-DB-01)]\n");
+  int heights = 0, overlapAny = 0, stepBad = 0;
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  const auto overlapping = [](const std::vector<sbd::r2::SpectrumDbLabel>& v) {
+    for (size_t i = 0; i + 1 < v.size(); ++i)
+      if (v[i + 1].box.getY() - v[i].box.getBottom() < 1.0f) return true;
+    return false;
+  };
+  // (a) et (b) : hauteurs de zone de 10 à 400 px (zone passée au dessin : 11 px de fréquences en bas comprises)
+  for (int h = 10; h <= 400; ++h) {
+    ++heights;
+    const juce::Rectangle<float> r(0.0f, 0.0f, 300.0f, static_cast<float>(h) + 11.0f);
+    const auto v = sbd::r2::spectrumDbLabels(r);
+    if (overlapping(v)) ++overlapAny, fail("hauteur " + std::to_string(h) + " : graduations qui se chevauchent");
+    float want = 0.0f;
+    for (float st : {20.0f, 40.0f, 80.0f})
+      if (static_cast<float>(h) * st / 100.0f >= 11.0f) {
+        want = st;
+        break;
+      }
+    const size_t n = want > 0.0f ? static_cast<size_t>(80.0f / want) + 1 : 0;
+    bool good = v.size() == n;
+    for (size_t i = 0; good && i < v.size(); ++i) good = v[i].db == -want * static_cast<float>(i);
+    if (!good) ++stepBad, fail("hauteur " + std::to_string(h) + " : pas attendu " + std::to_string(want) + " dB, " + std::to_string(v.size()) + " graduations");
+  }
+  // (c) MONITOR de PERFORMANCE (même zone que le dessin : contenu de la monture)
+  int monitors = 0, monitorBad = 0, monitorLabels = 0;
+  {
+    RigO o;
+    if (o.open()) {
+      for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1080}}) {
+        o.host.setBounds(0, 0, sz.x, sz.y);
+        o.m->setBounds(0, 0, sz.x, sz.y);
+        o.m->showSpace(0);
+        o.m->refreshLayout();
+        for (int i = 0; i < 4; ++i) o.m->refreshNow();
+        std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+          if (auto* sv = dynamic_cast<ScopeView*>(&c); sv != nullptr && sv->isShowing()) {
+            ++monitors;
+            const auto v = sbd::r2::spectrumDbLabels(sbd::r2::hudMountContent(sv->getLocalBounds()));
+            monitorLabels += static_cast<int>(v.size());
+            if (overlapping(v)) ++monitorBad, fail("MONITOR a " + std::to_string(sz.x) + " px : graduations qui se chevauchent");
+          }
+          for (auto* ch : c.getChildren()) walk(*ch);
+        };
+        walk(*o.m);
+      }
+    }
+  }
+  // (d) vue de 640 x 220 (SPEC-AX-01) : cinq graduations
+  const auto big = sbd::r2::spectrumDbLabels(sbd::r2::hudMountContent({0, 0, 640, 220}));
+  const bool bigOk = big.size() == 5 && !overlapping(big);
+  if (!bigOk) fail("vue 640 x 220 : " + std::to_string(big.size()) + " graduations au lieu de 5");
+  const bool ok = heights == 391 && overlapAny == 0 && stepBad == 0 && monitors == 2 && monitorBad == 0 && bigOk;
+  TK_CHECK(ok);
+  tk::result("SPEC-DB-01", ok,
+             "(a) %d hauteurs de 10 a 400 px : chevauchements %d ; (b) pas different du plus fin possible (20, 40, 80 dB) %d ; (c) MONITOR de PERFORMANCE "
+             "1440 x 900 et 1920 x 1080 : %d vues, %d graduations, chevauchements %d ; (d) vue 640 x 220 : %zu graduations%s%s",
+             heights, overlapAny, stepBad, monitors, monitorLabels, monitorBad, big.size(), first.empty() ? "" : " ; premier : ", first.c_str());
 }

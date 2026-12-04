@@ -119,7 +119,9 @@ cmake --build "$BLD" > "$OUT/build.log" 2>&1 || die 4 "compilation en echec ($OU
 
 # ---- 4. tests obligatoires et bloquants (LB-03, LB-10) : mêmes exécutables et même barrière que la CI
 set +e
-"$BLD/subdestruckt_core_tests" > "$OUT/core_tests.log" 2>&1; core=$?
+# depuis les sources exportées, comme la CI (racine du dépôt) : les tests lisent leurs références (tests/core/...) en
+# chemin relatif ; lancés depuis le dossier courant, ils lisaient celles de la copie de travail, pas celles du commit
+(cd "$SRC" && "$BLD/subdestruckt_core_tests") > "$OUT/core_tests.log" 2>&1; core=$?
 (cd "$SRC" && "$BLD/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests" tests/host/expected_vst3_param_ids.txt "$OUT/ui.png") > "$OUT/wrapper_tests.log" 2>&1; wrap=$?
 bash "$SRC/tools/check_results.sh" "$SRC/tests/expected_results.txt" "$SRC/tests/known_failures.txt" \
   "core=$OUT/core_tests.log:$core" "wrapper=$OUT/wrapper_tests.log:$wrap" > "$OUT/gate.log" 2>&1; gate=$?

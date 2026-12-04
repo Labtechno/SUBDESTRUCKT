@@ -903,13 +903,16 @@ void runSoundFocusV2(Rig& r, const char* id) {
     ++bad;
     if (first.empty()) first = w;
   };
-  const auto layoutNow = [&] {  // bornes, dans la vue, de tout composant affiché
+  // bornes, dans la vue, de tout composant affiché. Adaptation déclarée le 2026-12-04 (Q-DEFAUTS-4-DEC, Q-4) : les
+  // losanges de courbure de MM-3 (CurveHandle) sont des repères posés sur le tracé, qu'ils suivent comme le tracé
+  // lui-même ; ils sont hors de la disposition. Leur place est jugée par MM3-04 (c) et (f).
+  const auto layoutNow = [&] {
     std::vector<std::pair<juce::Component*, juce::Rectangle<int>>> v;
     if (auto* view = r.m->currentView()) {
       std::vector<juce::Component*> all;
       collect(*view, all);
       for (auto* c : all)
-        if (c->isShowing()) v.push_back({c, view->getLocalArea(c, c->getLocalBounds())});
+        if (c->isShowing() && dynamic_cast<CurveHandle*>(c) == nullptr) v.push_back({c, view->getLocalArea(c, c->getLocalBounds())});
     }
     return v;
   };

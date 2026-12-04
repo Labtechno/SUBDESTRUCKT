@@ -506,8 +506,29 @@ void r1SpectrumR1(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r
   }
 }
 
+std::vector<SpectrumDbLabel> spectrumDbLabels(juce::Rectangle<float> r) {
+  // mêmes retraits que r1SpectrumFixed : colonne des graduations (24 px) à gauche, fréquences (11 px) en bas ; pas le
+  // plus fin parmi 20, 40 et 80 dB qui laisse au moins 1 px entre deux cadres de 10 px, sinon aucune graduation
+  const auto lab = r.removeFromLeft(24.0f);
+  r.removeFromBottom(11.0f);
+  float step = 0.0f;
+  for (float st : {20.0f, 40.0f, 80.0f})
+    if (r.getHeight() * st / 100.0f >= 11.0f) {
+      step = st;
+      break;
+    }
+  std::vector<SpectrumDbLabel> v;
+  if (step <= 0.0f) return v;
+  for (float db = 0.0f; db >= -80.0f; db -= step) {
+    const float y = r.getY() + r.getHeight() * juce::jlimit(0.0f, 1.0f, -db / 100.0f);
+    v.push_back({db, lab.withHeight(10.0f).withCentre({lab.getCentreX(), y})});
+  }
+  return v;
+}
+
 void r1SpectrumFixed(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
   const auto accent = domainColour(hv.domain);
+  const auto full = r;
   auto lab = r.removeFromLeft(24.0f);
   auto fl = r.removeFromBottom(11.0f);
   // Q-3 (SPEC-AX-01) : axe fixe 20 Hz – 20 kHz à toutes les fréquences d'hôte (auparavant 20 Hz – fs/4 : l'échelle
@@ -531,9 +552,9 @@ void r1SpectrumFixed(juce::Graphics& g, const HudView& hv, juce::Rectangle<float
   for (float db = 0.0f; db >= -80.0f; db -= 20.0f) {
     g.setColour(tok2::grid.withAlpha(0.8f));
     g.drawHorizontalLine(juce::roundToInt(yOf(db)), r.getX(), r.getRight());
-    scaleText(g, db == 0.0f ? juce::String("0") : minusSign() + juce::String(static_cast<int>(-db)), lab.withHeight(10.0f).withCentre({lab.getCentreX(), yOf(db)}),
-              juce::Justification::centredRight);
   }
+  for (const auto& l : spectrumDbLabels(full))  // Q-6 (SPEC-DB-01) : graduations qui ne se chevauchent pas
+    scaleText(g, l.db == 0.0f ? juce::String("0") : minusSign() + juce::String(static_cast<int>(-l.db)), l.box, juce::Justification::centredRight);
   for (float f : {50.0f, 100.0f, 200.0f, 500.0f, 1000.0f, 2000.0f, 5000.0f, 10000.0f}) {
     const bool major = f == 100.0f || f == 1000.0f || f == 10000.0f;
     g.setColour(major ? tok2::gridStrong : tok2::grid.withAlpha(0.6f));

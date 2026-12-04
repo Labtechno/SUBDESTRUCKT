@@ -459,6 +459,7 @@ core MM2-04c
 core MM3-01
 core MM3-02
 core MM3-03
+core ENV-MOD-01
 wrapper RK-FM-01
 wrapper RK-CORE-01
 wrapper RK-LAY-01
@@ -500,3 +501,5 @@ wrapper MX-LAY-01
 wrapper MX-COST-01
 wrapper MX-NET-01
 wrapper MM3-04
+wrapper MAC-NAME-01
+wrapper SPEC-DB-01

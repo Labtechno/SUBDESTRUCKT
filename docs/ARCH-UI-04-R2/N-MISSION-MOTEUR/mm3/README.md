@@ -129,3 +129,24 @@ valeur affichée « +25 % »). Rien d'autre ne change dans la page (gestes exist
 Suite du wrapper : 301 critères, AUT-02 seul échec connu ; clang 0 erreur (seul avertissement : `tailEnergy_`,
 antérieur) ; INV-01 PASS ; laboratoire construit. Capture : [courbures +0,6 / −0,6 / +0,4](mm3-courbures-modulation.png).
 Reste : CI macOS, puis l'écoute (MM3-05) et l'essai en main dans Reason.
+
+### CI macOS de `dfd10083` (lue le 2026-12-04)
+
+Trois chaînes en succès :
+- ARCH-G4 build, tests, paquets (run 47281428203) ;
+- R2-B2 preuves macOS (run 47281428291) ;
+- R2-B1 Component Lab (run 47281428199).
+
+Version compilée sur le Mac du propriétaire (barrière PASS, pluginval PASS), installée et confirmée par le journal
+d'installation (0.5.0-b263380817, `dfd10083`) et par DIAGNOSTICS dans Reason.
+
+### Essai délégué dans Reason (2026-12-04, 08 h 52 à 09 h 03)
+
+- Losange au milieu de chaque segment ; tirer vers le haut ou le bas courbe le segment ; double-clic = droit.
+- Anciens presets droits (courbure 0).
+- Morceau enregistré avec l'état 4, relu et mis à jour (« State v4 migrated and loaded »).
+- **Défaut trouvé (Q-4)** : après un point déplacé à la souris, les losanges restaient à leur ancienne place, jusqu'à
+  40 px du tracé. Corrigé : tout changement de la forme replace les poignées, et la fin d'un geste aussi. Le critère
+  MM3-04 reçoit un point (f), vérifié en échec sans la correction (11 poignées sur 30 hors du tracé), PASS avec
+  (pire écart 0,48 px). Détail : [Q-DEFAUTS-4-DEC](../../Q-DEFAUTS-4-DEC/README.md).
+- Reste l'écoute (MM3-05), par le propriétaire.

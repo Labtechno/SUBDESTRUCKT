@@ -311,7 +311,7 @@ jobs:
           done
           if [ "$miss" = 0 ]; then echo "RESULT INV-01 PASS identifiants des sources presents dans l'inventaire" | tee -a "$GITHUB_STEP_SUMMARY"; else echo "RESULT INV-01 FAIL inventaire incomplet"; fi
           exit $miss
-      - name: Harnais build_local_macos.sh (LB-01..13)
+      - name: Harnais build_local_macos.sh (LB-01..14)
         shell: bash
         run: |
           set -o pipefail

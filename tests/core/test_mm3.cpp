@@ -411,3 +411,69 @@ void runMM3Tests() {
   testMM3Shape();
   testMM3Params();
 }
+
+// ================================================================ ENV-MOD-01 (Q-DEFAUTS-4-DEC, Q-7) : modulation des
+// temps et du sustain de l'enveloppe AMP (critère écrit le 2026-12-04 à 09 h 31, avant ce code)
+namespace {
+void testEnvModulation() {
+  using sbd::ParamId;
+  static const ParamId amp[6] = {ParamId::AmpDelay, ParamId::AmpAttack, ParamId::AmpHold, ParamId::AmpDecay, ParamId::AmpSustain, ParamId::AmpRelease};
+  const auto run = [](ParamId dest, float depth) {
+    th::Scenario s;
+    s.samples = 108000;
+    s.params[ParamId::AmpDelay] = 0.05f;
+    s.params[ParamId::AmpAttack] = 0.2f;
+    s.params[ParamId::AmpHold] = 0.05f;
+    s.params[ParamId::AmpDecay] = 0.3f;
+    s.params[ParamId::AmpSustain] = 0.5f;
+    s.params[ParamId::AmpRelease] = 0.4f;
+    s.events.push_back(MidiEvent::noteOn(12000, 57, 100));  // 0,25 s : LFO1 (1 Hz, sinus) à son sommet
+    s.events.push_back(MidiEvent::noteOff(84000, 57));
+    if (depth >= 0.0f) {
+      s.beforeBlock = [dest, depth](Engine& e, ParamValues&, RouteTable&, long long pos) {
+        if (pos != 0) return;
+        ModMatrixState m;
+        ModRoute r;
+        r.id = 1;
+        r.source = ModSource::Lfo1;
+        r.dest = dest;
+        r.depth = depth;
+        m.routes.push_back(r);
+        m.nextId = 2;
+        auto cm = compileModMatrix(m);
+        e.setModMatrixImmediate(*cm);
+      };
+    }
+    return th::render(s);
+  };
+  const auto plain = run(ParamId::AmpAttack, -1.0f);
+  int same = 0, zeroDiff = 0;
+  std::string first;
+  for (auto id : amp) {
+    const auto mod = run(id, 0.5f), zero = run(id, 0.0f);
+    if (th::sameFloats(plain.L, mod.L)) ++same, first = first.empty() ? std::string(paramSpec(id).name) + " : sortie inchangee" : first;
+    if (!th::sameFloats(plain.L, zero.L)) ++zeroDiff, first = first.empty() ? std::string(paramSpec(id).name) + " : profondeur 0 change la sortie" : first;
+  }
+  // (c) tremolo du sustain : valeurs efficaces sur 100 ms pendant la note tenue (0,95 à 1,7 s)
+  const auto ratio = [](const std::vector<float>& x) {
+    double lo = 1e30, hi = 0.0;
+    for (long long w = 45600; w + 4800 <= 81600; w += 4800) {
+      double acc = 0.0;
+      for (long long i = w; i < w + 4800; ++i) acc += static_cast<double>(x[static_cast<size_t>(i)]) * x[static_cast<size_t>(i)];
+      const double rms = std::sqrt(acc / 4800.0);
+      lo = std::min(lo, rms);
+      hi = std::max(hi, rms);
+    }
+    return lo > 0.0 ? hi / lo : 0.0;
+  };
+  const double rPlain = ratio(plain.L), rSus = ratio(run(ParamId::AmpSustain, 0.5f).L);
+  const bool ok = same == 0 && zeroDiff == 0 && rSus > 1.2 && rPlain < 1.05 && rPlain > 0.0;
+  TK_CHECK(ok);
+  tk::result("ENV-MOD-01", ok,
+             "enveloppe AMP, LFO1 1 Hz, note a 0,25 s : (a) 6 reglages lies (profondeur 0,5), sortie inchangee %d ; (b) profondeur 0, sortie changee %d ; (c) note tenue, "
+             "valeur efficace max / min sur 100 ms : sustain module %.3f (> 1,2), sans liaison %.3f (< 1,05)%s%s",
+             same, zeroDiff, rSus, rPlain, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+}  // namespace
+
+void runEnvModulationTests() { testEnvModulation(); }

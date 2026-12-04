@@ -78,6 +78,7 @@ if [ "$1" = "--build" ]; then
   cat > "$B/subdestruckt_core_tests" <<'EOT'
 #!/bin/bash
 # résultats simulés : G-01 et K-01 (inventaire) ; variables FAKE_* : échec, doublon, absence, crash, troncature
+pwd -P > "$(dirname "$0")/core_cwd.txt"  # LB-14 : dossier depuis lequel les tests du cœur sont lancés
 lines=("RESULT G-01 PASS simule")
 [ -z "${FAKE_DROP_K01-}" ] && lines+=("RESULT K-01 ${FAKE_K01:-PASS} simule")
 [ -n "${FAKE_DUP-}" ] && lines+=("RESULT G-01 PASS doublon")
@@ -330,8 +331,18 @@ fi
 mv "$T/lb-real" "$R/local-build"
 result LB-12 "$([ $first = 0 ] && [ $coll = 9 ] && [ $kept = 1 ] && [ $sym = 3 ] && echo 1 || echo 0)" "meme version et meme build : 1er code $first, 2e code $coll (9 : aucun ecrasement), livraison existante conservee $kept ; local-build symbolique : $symnote ; ZIP reextrait et verifie : LB-09"
 
+# ---------------------------------------------------------------- LB-14 : tests du cœur lancés depuis les sources exportées
+# (ajouté le 2026-12-04 : lancés depuis le dossier courant, ils lisaient les références de la copie de travail et non
+# celles du commit compilé ; REG-ID en échec sur le Mac du propriétaire avec une copie de travail en retard)
+run X=1 -- --juce-licence=agplv3; a=$RC
+cwd="$(cat "$R"/local-build/build-*/core_cwd.txt 2>/dev/null | head -1)"
+src="$(cd "$R/local-build" && ls -d "$PWD"/src-* 2>/dev/null | head -1)"
+[ -n "$src" ] && src="$(cd "$src" && pwd -P)"
+clean
+result LB-14 "$([ "$a" = 0 ] && [ -n "$cwd" ] && [ "$cwd" = "$src" ] && echo 1 || echo 0)" "code $a ; tests du coeur lances depuis '${cwd:-?}' (attendu : sources exportees '${src:-?}')"
+
 # ---------------------------------------------------------------- LB-13 : non-régression LB-01..07
-result LB-13 "$([ "$fails" = 0 ] && echo 1 || echo 0)" "LB-01..12 : $fails echec(s) avant ce controle"
+result LB-13 "$([ "$fails" = 0 ] && echo 1 || echo 0)" "LB-01..12 et LB-14 : $fails echec(s) avant ce controle"
 
 echo "test_build_local : $fails echec(s)"
 [ "$fails" = 0 ]
