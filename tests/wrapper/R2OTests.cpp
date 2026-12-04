@@ -473,11 +473,27 @@ void testR2ORings() {
         drawn += scanCircle(img, rg.centre, rg.radius, tok::modRing, 1, far) > 0 ? 1 : 0;
       }
       const auto r3 = sbd::r2::nexusRingGeo(ka, size, 2);
-      double far = 0.0;
-      const int beyond = scanCircle(img, r3.centre, r3.radius + 3.4f, tok::modRing, 1, far);
-      int plus = 0;  // texte « +1 » en haut à droite (couleur de modulation)
-      for (int y = 0; y < std::min(18, img.getHeight()); ++y)
-        for (int x = std::max(0, img.getWidth() - 22); x < img.getWidth(); ++x) plus += nearCol(img.getPixelAt(x, y), tok::modRing, 60) ? 1 : 0;
+      // place d'un quatrième anneau : un pas d'anneau au-delà du troisième (Q-8 : pas de la variante B ; auparavant 3,4 px fixes)
+      const float step = r3.radius - sbd::r2::nexusRingGeo(ka, size, 1).radius;
+      // texte « +1 » (couleur de modulation) : en haut à droite ; boutons du produit (Micro, nom sous le bouton, Q-8,
+      // adaptation déclarée) : au bout de la ligne du nom, le troisième anneau passant désormais dans le coin
+      juce::Rectangle<int> plusBox(std::max(0, img.getWidth() - 22), 0, 22, std::min(18, img.getHeight()));
+      if (size == sbd::r2::NexusSize::Micro) {
+        int lines = 1, split = -1;
+        sbd::r2::nexusLabelLayout(k.getLocalBounds(), size, k.labelShown(), k.labelPxUsed(), lines, split);
+        plusBox = sbd::r2::nexusPlusArea(sbd::r2::nexusLabelArea(k.getLocalBounds(), size, lines == 2, k.labelPxUsed(), true)).toNearestInt();
+      }
+      // même balayage que scanCircle, hors de la case du « +1 » (le texte n'est pas un quatrième anneau)
+      int beyond = 0;
+      for (double a = -2.75; a <= 2.75; a += 0.002) {
+        const float rr = r3.radius + step;
+        const int x = static_cast<int>(std::floor(r3.centre.x + rr * static_cast<float>(std::sin(a)))), y = static_cast<int>(std::floor(r3.centre.y - rr * static_cast<float>(std::cos(a))));
+        if (x < 0 || y < 0 || x >= img.getWidth() || y >= img.getHeight() || plusBox.contains(x, y)) continue;
+        beyond += nearCol(img.getPixelAt(x, y), tok::modRing) ? 1 : 0;
+      }
+      int plus = 0;
+      for (int y = std::max(0, plusBox.getY()); y < std::min(img.getHeight(), plusBox.getBottom()); ++y)
+        for (int x = std::max(0, plusBox.getX()); x < std::min(img.getWidth(), plusBox.getRight()); ++x) plus += nearCol(img.getPixelAt(x, y), tok::modRing, 60) ? 1 : 0;
       if (drawn != 3 || beyond != 0 || plus < 3) {
         ++fourBad;
         if (first.empty()) first = "WT Y : anneaux " + std::to_string(drawn) + ", au-dela " + std::to_string(beyond) + ", +n " + std::to_string(plus);
@@ -4403,4 +4419,129 @@ void testEnvEffectiveTrace() {
              "presente %d ; (f) MM3-04, RM-LAY-01, SD-FOCUS%s%s",
              checked, aBad, bBad, baseMoved, cBad, restRepaints, eBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
+
+
+// ================================================================ MO-RING-GAP-01 (Q-8, décision du propriétaire du 4 déc. à 09 h 50) :
+// anneaux espacés (variante B), nom sous le bouton. Critère écrit le 2026-12-04 à 09 h 51, avant le code (Q-DEFAUTS-4-DEC).
+void testRingGap() {
+  std::fprintf(stderr, "[Q-8 : anneaux espaces, nom sous le bouton (MO-RING-GAP-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO-RING-GAP-01", false, "editeur indisponible");
+    return;
+  }
+  int knobs = 0, gapBad = 0, outBad = 0, labelBad = 0, crossed = 0;
+  float worstGap = 1e9f;
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  std::set<const juce::Component*> seen;
+  for (int sp = 0; sp < 3; ++sp)
+    for (int st = 0; st < 6; ++st) {
+      o.m->showSpace(sp);
+      o.m->showSubTab(sp, st);
+      o.m->refreshLayout();
+      for (int i = 0; i < 2; ++i) o.m->refreshNow();
+      std::vector<ContinuousControl*> v;
+      std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+        if (auto* k = dynamic_cast<ContinuousControl*>(&c); k != nullptr && k->isShowing() && k->form() == Form::Rotary && k->density() == Density::Micro) v.push_back(k);
+        for (auto* ch : c.getChildren()) walk(*ch);
+      };
+      walk(*o.m);
+      for (auto* k : v) {
+        if (!seen.insert(k).second) continue;
+        ++knobs;
+        const std::string nm = std::string(paramSpec(k->boundId()).stableId);
+        const auto ka = k->knobBox();
+        const auto kg = sbd::r2::nexusKnobGeo(ka, sbd::r2::NexusSize::Micro, k->vividArc());
+        std::array<sbd::r2::NexusRingGeo, 3> rg{};
+        for (int r = 0; r < 3; ++r) rg[static_cast<size_t>(r)] = sbd::r2::nexusRingGeo(ka, sbd::r2::NexusSize::Micro, r);
+        // (a) espaces
+        float g0 = rg[0].radius - rg[0].thickness * 0.5f - kg.arcOuter;
+        for (int r = 0; r < 2; ++r)
+          g0 = std::min(g0, (rg[static_cast<size_t>(r + 1)].radius - rg[static_cast<size_t>(r + 1)].thickness * 0.5f) -
+                                (rg[static_cast<size_t>(r)].radius + rg[static_cast<size_t>(r)].thickness * 0.5f));
+        worstGap = std::min(worstGap, g0);
+        if (g0 < 1.5f - 1e-4f) ++gapBad, fail(nm + " : espace " + std::to_string(g0) + " px");
+        // (b) trois anneaux dans la commande : traits partout ; points sur les côtés et en bas (en haut, au ras du bord
+        // depuis la demande du propriétaire de 10 h 15 : le point peut y déborder de son rayon au plus)
+        const float Rs = rg[2].radius + rg[2].thickness * 0.5f, R = rg[2].radius + rg[2].dot;
+        const auto c = kg.centre;
+        const float tail = c.y + R * 0.70710678f + rg[2].dot;
+        if (c.y - Rs < -0.01f || c.y - R < -rg[2].dot - 0.01f || c.x - R < -0.01f || c.x + R > static_cast<float>(k->getWidth()) + 0.01f ||
+            tail > static_cast<float>(k->getHeight()) + 0.01f)
+          ++outBad, fail(nm + " : anneaux hors de la commande");
+        // (c) nom sous le disque, au-dessus de la valeur, texte entier
+        const float px = k->labelPxUsed();
+        int lines = 1, split = -1;
+        sbd::r2::nexusLabelLayout(k->getLocalBounds(), sbd::r2::NexusSize::Micro, k->labelShown(), px, lines, split);
+        const auto la = sbd::r2::nexusLabelArea(k->getLocalBounds(), sbd::r2::NexusSize::Micro, lines == 2, px, true);
+        const bool fits = sbd::r2::draw::fitsText(sbd::r2::labelFont(px, false), k->labelShown(), la.getWidth() - 4.0f, lines == 2);
+        if (la.getY() < c.y + kg.faceR - 0.01f || la.getBottom() > k->valueBox().getY() + 0.01f || !fits)
+          ++labelBad, fail(nm + " : nom sur le disque, sur la valeur ou coupe");
+        // (d) bouts des anneaux (course la plus grande) sur le texte du nom (largeur réelle, centrée) : relevé, rapporté
+        const float tw = std::min(la.getWidth(), juce::GlyphArrangement::getStringWidth(sbd::r2::labelFont(px, false), k->labelShown()) + 2.0f);
+        const auto textBox = la.withSizeKeepingCentre(lines == 2 ? la.getWidth() : tw, la.getHeight());
+        for (int r = 0; r < 3; ++r) {
+          const float rr = rg[static_cast<size_t>(r)].radius + rg[static_cast<size_t>(r)].dot;
+          const float dy = rr * 0.70710678f;
+          const float d = rg[static_cast<size_t>(r)].dot;
+          const juce::Rectangle<float> left(c.x - dy - d, c.y + dy - d, 2.0f * d, 2.0f * d), right(c.x + dy - d, c.y + dy - d, 2.0f * d, 2.0f * d);
+          if (textBox.expanded(1.0f).intersects(left) || textBox.expanded(1.0f).intersects(right)) {
+            ++crossed;
+            break;
+          }
+        }
+      }
+    }
+  // (d) nom lisible : bouton DEC avec trois liaisons ; à 1 px ou moins d'un pixel du texte, aucun pixel des anneaux
+  int haloBad = 0, textPx = 0;
+  {
+    o.m->showSpace(1);
+    o.m->showSubTab(1, 3);
+    o.m->refreshLayout();
+    for (const auto& r0 : o.p->currentMod().routes) o.p->modRemove(r0.id);
+    const ModSource srcs[3] = {ModSource::Lfo1, ModSource::Lfo2, ModSource::EnvAux1};
+    const float depths[3] = {-0.9f, 0.9f, -0.6f};
+    for (int n = 0; n < 3; ++n) {
+      ModRoute r;
+      r.source = srcs[n];
+      r.dest = ParamId::AmpDecay;
+      r.depth = depths[n];
+      o.p->modAdd(r);
+    }
+    for (int i = 0; i < 4; ++i) o.m->refreshNow();
+    if (auto* k = o.product(ParamId::AmpDecay)) {
+      constexpr float kSc = 3.0f;  // texte de 10 px : capture agrandie pour avoir des pixels de texte francs
+      const auto img = k->createComponentSnapshot(k->getLocalBounds(), true, kSc);
+      int lines = 1, split = -1;
+      sbd::r2::nexusLabelLayout(k->getLocalBounds(), sbd::r2::NexusSize::Micro, k->labelShown(), k->labelPxUsed(), lines, split);
+      const auto la = (sbd::r2::nexusLabelArea(k->getLocalBounds(), sbd::r2::NexusSize::Micro, lines == 2, k->labelPxUsed(), true) * kSc).toNearestInt();
+      for (int y = std::max(1, la.getY()); y < std::min(img.getHeight() - 1, la.getBottom()); ++y)
+        for (int x = std::max(1, la.getX()); x < std::min(img.getWidth() - 1, la.getRight()); ++x) {
+          const auto p = img.getPixelAt(x, y);
+          if (p.getBrightness() < 0.70f || p.getSaturation() > 0.20f) continue;  // pixel du texte (clair, neutre)
+          ++textPx;
+          for (int dy = -3; dy <= 3; ++dy)  // 1 px logique = 3 px de la capture
+            for (int dx = -3; dx <= 3; ++dx) {
+              const int xx = x + dx, yy = y + dy;
+              if (xx >= 0 && yy >= 0 && xx < img.getWidth() && yy < img.getHeight()) haloBad += nearCol(img.getPixelAt(xx, yy), tok::modRing, 60) ? 1 : 0;
+            }
+        }
+    } else {
+      ++haloBad;
+      fail("bouton DEC introuvable");
+    }
+    for (const auto& r0 : o.p->currentMod().routes) o.p->modRemove(r0.id);
+  }
+  const bool ok = knobs >= 100 && gapBad == 0 && outBad == 0 && labelBad == 0 && textPx > 20 && haloBad == 0;
+  TK_CHECK(ok);
+  tk::result("MO-RING-GAP-01", ok,
+             "%d boutons du produit (toutes les pages, 1440 x 900, trois liaisons) : (a) espace < 1,5 px %d (plus petit %.2f px) ; (b) anneaux hors de la commande %d ; "
+             "(c) nom sur le disque, sur la valeur ou coupe %d ; (d) noms traverses par les bouts des anneaux (course maximale) %d, rapportes au proprietaire ; "
+             "contour du nom (DEC, trois liaisons) : %d pixels de texte, anneau a 1 px ou moins %d ; (e) MO-RING-01, MO-RING-02, NEXUS, RK-KNOB-01%s%s",
+             knobs, gapBad, worstGap, outBad, labelBad, crossed, textPx, haloBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
 

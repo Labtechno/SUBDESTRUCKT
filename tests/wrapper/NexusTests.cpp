@@ -279,7 +279,15 @@ void testNexusGeometry() {
     writesBeforeEntry += prm->getValue() == before ? 0 : 1;
     if (ed != nullptr && ed->onEscapeKey) ed->onEscapeKey();  // abandon de la saisie (aucune écriture)
     // double-clic sur le bouton : retour au défaut (contrat NEXUS 0.4.1 inchangé)
-    geomBad += c.knobBox() == sbd::r2::nexusKnobArea(c.getLocalBounds(), r2Size(k), juce::String(ui::shortLabel(ParamId::WtX)), 0.0f) ? 0 : 1;
+    // Q-8 (décision du propriétaire du 2026-12-04, adaptation déclarée) : bouton Micro du produit, nom sous le bouton,
+    // bouton remonté (nexusKnobAreaLines avec labelBelow) ; XL et S inchangés
+    if (r2Size(k) == sbd::r2::NexusSize::Micro) {
+      int lines = 1, split = -1;
+      sbd::r2::nexusLabelLayout(c.getLocalBounds(), sbd::r2::NexusSize::Micro, c.labelShown(), c.labelPxUsed(), lines, split);
+      geomBad += c.knobBox() == sbd::r2::nexusKnobAreaLines(c.getLocalBounds(), sbd::r2::NexusSize::Micro, lines == 2, c.labelPxUsed(), true) ? 0 : 1;
+    } else {
+      geomBad += c.knobBox() == sbd::r2::nexusKnobArea(c.getLocalBounds(), r2Size(k), juce::String(ui::shortLabel(ParamId::WtX)), 0.0f) ? 0 : 1;
+    }
     host.doubleClick(c, c.knobBox().getCentre());
     resetBad += std::abs(prm->getValue() - prm->getDefaultValue()) < 1.0e-6f ? 0 : 1;
   }

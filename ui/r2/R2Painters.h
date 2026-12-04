@@ -53,6 +53,9 @@ struct NexusView {
   std::vector<Ring> rings;
   bool modRings = false;
   int heldRing = -1;  // anneau tiré (O-1b) : dessiné plus épais, l'extrémité suit la souris (aperçu)
+  // Q-8 (décision du propriétaire du 2026-12-04) : nom sous le bouton, au-dessus de la valeur, bouton remonté pour que
+  // trois anneaux espacés tiennent au-dessus. Faux par défaut : le rendu R1 (nom en haut) ne change pas hors du produit.
+  bool labelBelow = false;
 };
 
 // R2-O (O-1) : géométrie de l'anneau k (0 à 2) d'un NEXUS dont la zone du bouton est knobArea (nexusKnobAreaLines) ;
@@ -69,7 +72,17 @@ float nexusFamilyLabelPx(NexusSize size);  // corps de sérigraphie de la famill
 float nexusValuePx(NexusSize size);        // corps de la valeur (XL 14, S 11, Micro 10)
 juce::Rectangle<float> nexusValueArea(juce::Rectangle<int> localBounds, NexusSize size);
 juce::Rectangle<float> nexusKnobArea(juce::Rectangle<int> localBounds, NexusSize size, const juce::String& label, float labelPx);
-juce::Rectangle<float> nexusKnobAreaLines(juce::Rectangle<int> localBounds, NexusSize size, bool twoLabelLines, float labelPx);
+juce::Rectangle<float> nexusKnobAreaLines(juce::Rectangle<int> localBounds, NexusSize size, bool twoLabelLines, float labelPx, bool labelBelow = false);
+// cadre du nom (Q-8 : sous le bouton si labelBelow, sinon en haut comme en R1)
+juce::Rectangle<float> nexusLabelArea(juce::Rectangle<int> localBounds, NexusSize size, bool twoLabelLines, float labelPx, bool labelBelow);
+float nexusRingOuter(NexusSize size);
+juce::Rectangle<float> nexusPlusArea(juce::Rectangle<float> labelArea);  // Q-8 : « +n » au bout de la ligne du nom  // Q-8 : rayon extérieur du troisième anneau, point compris, au-delà de l'arc
+// Q-8 (MO-RING-GAP-01) : géométrie dessinée du bouton (centre, rayon de l'arc, bord extérieur de l'arc, rayon du disque)
+struct NexusKnobGeo {
+  juce::Point<float> centre;
+  float arcR = 0.0f, arcOuter = 0.0f, faceR = 0.0f;
+};
+NexusKnobGeo nexusKnobGeo(juce::Rectangle<float> knobArea, NexusSize size, bool vividArc);
 // mise en page du libellé selon la règle du peintre : lines = 1 ou 2 (hauteur de la sérigraphie), split = fittedSplit
 void nexusLabelLayout(juce::Rectangle<int> localBounds, NexusSize size, const juce::String& label, float labelPx, int& lines, int& split);
 juce::String nexusShownValue(const NexusView& v, bool pressed);  // texte de la fenêtre (« OFF » si capuchon rouge)

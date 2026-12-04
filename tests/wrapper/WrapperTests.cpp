@@ -1140,6 +1140,7 @@ void testNoDuplicateByEdit();  // Q-2 : pas de doublon par changement de source 
 void testMM3Handles();  // MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)
 void testMacroNameClear();    // Q-5 (Q-DEFAUTS-4-DEC) : nom des macros degage de la poignee (MAC-NAME-01)
 void testSpectrumDbLabels();  // Q-6 (Q-DEFAUTS-4-DEC) : graduations en dB du spectre (SPEC-DB-01)
+void testRingGap();  // Q-8 (Q-DEFAUTS-4-DEC) : anneaux espaces, nom sous le bouton (MO-RING-GAP-01)
 void testEnvEffectiveTrace(); // Q-7 (Q-DEFAUTS-4-DEC) : enveloppe jouee dans l'editeur (ENV-EFF-01)
 void testR2OMatrixNetWords();  // O-2e : libelle de liaison du reseau de la page MATRIX (MX-NET-01)
 void testR2OMatrixCost();  // O-2e : cout de la page MATRIX (MX-COST-01)
@@ -1333,6 +1334,7 @@ int main(int argc, char** argv) {
   testMacroNameClear();
   testSpectrumDbLabels();
   testEnvEffectiveTrace();
+  testRingGap();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

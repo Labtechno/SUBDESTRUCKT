@@ -34,11 +34,13 @@ NexusRingGeo nexusRingGeo(juce::Rectangle<float> ka, NexusSize size, int k) {
   const float arcR = std::min(ka.getWidth(), ka.getHeight()) * 0.5f - G.ring;
   NexusRingGeo r;
   r.centre = ka.getCentre();
-  // maquette validée (Micro) : anneau k à arcR + 2 + 2,6 k, trait de 1,8 px, point de 4,4 px ; S et XL à la même échelle
-  const float first = size == NexusSize::XL ? 3.0f : (size == NexusSize::S ? 2.5f : 2.0f);
-  const float gap = size == NexusSize::XL ? 3.4f : (size == NexusSize::S ? 3.0f : 2.6f);
-  r.thickness = size == NexusSize::XL ? 2.0f : 1.8f;
-  r.dot = size == NexusSize::XL ? 2.6f : (size == NexusSize::S ? 2.4f : 2.2f);
+  // Q-8 (décision du propriétaire du 2026-12-04, variante B) : anneau k à arcR + 3,8 + 3,4 k, trait de 1,6 px, point de
+  // 2 px (Micro) : 1,5 px au moins entre l'arc et le premier anneau, et entre deux anneaux ; S et XL à la même échelle.
+  // Auparavant (maquette O-1) : arcR + 2 + 2,6 k, trait de 1,8 px, le premier anneau touchait l'arc.
+  const float first = size == NexusSize::XL ? 4.8f : (size == NexusSize::S ? 4.3f : 3.8f);
+  const float gap = size == NexusSize::XL ? 4.2f : (size == NexusSize::S ? 3.8f : 3.4f);
+  r.thickness = size == NexusSize::XL ? 1.8f : 1.6f;
+  r.dot = size == NexusSize::XL ? 2.4f : (size == NexusSize::S ? 2.2f : 2.0f);
   r.radius = arcR + first + static_cast<float>(juce::jlimit(0, kNexusRingsShown - 1, k)) * gap;
   return r;
 }
@@ -58,13 +60,54 @@ juce::Rectangle<float> nexusKnobArea(juce::Rectangle<int> lb, NexusSize size, co
   return nexusKnobAreaLines(lb, size, two, labelPx);
 }
 
-juce::Rectangle<float> nexusKnobAreaLines(juce::Rectangle<int> lb, NexusSize size, bool two, float labelPx) {
+NexusKnobGeo nexusKnobGeo(juce::Rectangle<float> ka, NexusSize size, bool vividArc) {
+  // mêmes formules que paintNexus : arc vif épaissi vers l'intérieur seulement, bord extérieur inchangé
+  const auto G = nexusGeo(size);
+  NexusKnobGeo k;
+  k.centre = ka.getCentre();
+  k.arcR = std::min(ka.getWidth(), ka.getHeight()) * 0.5f - G.ring;
+  const float arcW = vividArc ? std::max(3.2f, G.arcW * 1.7f) : G.arcW;
+  k.arcOuter = (k.arcR - (arcW - G.arcW) * 0.5f) + arcW * 0.5f;
+  k.faceR = k.arcR - G.knobInset;
+  return k;
+}
+
+juce::Rectangle<float> nexusPlusArea(juce::Rectangle<float> labelArea) { return labelArea.withTrimmedLeft(labelArea.getWidth() - 19.0f).translated(-1.0f, 0.0f); }
+
+float nexusRingOuter(NexusSize size) {
+  const auto rg = nexusRingGeo({0.0f, 0.0f, 100.0f, 100.0f}, size, kNexusRingsShown - 1);
+  const float arcR = 50.0f - nexusGeo(size).ring;
+  return rg.radius - arcR + rg.thickness * 0.5f + rg.dot;
+}
+
+juce::Rectangle<float> nexusKnobAreaLines(juce::Rectangle<int> lb, NexusSize size, bool two, float labelPx, bool labelBelow) {
   const auto G = nexusGeo(size);
   const float lp = labelPx > 0.0f ? labelPx : G.labelPx;
   auto r = lb.toFloat();
   r.removeFromBottom(G.valuePx + 9.0f);
   r.removeFromTop((two ? 2.0f : 1.0f) * std::round(lp * 1.2f) + 4.0f);
-  return r;
+  if (!labelBelow) return r;
+  // Q-8 : même taille de bouton ; centre remonté au plus haut que permettent trois anneaux : le trait du troisième au
+  // ras du bord (demande du propriétaire, 10 h 15 : « remonter un peu plus pour équilibrer l'espace » ; son point ne peut
+  // déborder qu'en haut de la course, de la moitié de son diamètre au plus) ; jamais plus bas qu'avant ; nom dessous
+  const float arcR = std::min(r.getWidth(), r.getHeight()) * 0.5f - G.ring;
+  const auto rg = nexusRingGeo(r, size, kNexusRingsShown - 1);
+  const float cy = std::min(r.getCentreY(), static_cast<float>(lb.getY()) + (rg.radius - arcR) + rg.thickness * 0.5f + arcR);
+  return r.withCentre({r.getCentreX(), cy});
+}
+
+juce::Rectangle<float> nexusLabelArea(juce::Rectangle<int> lb, NexusSize size, bool two, float labelPx, bool labelBelow) {
+  const auto G = nexusGeo(size);
+  const float lp = labelPx > 0.0f ? labelPx : G.labelPx;
+  const auto all = lb.toFloat();
+  if (!labelBelow) return all.withHeight((two ? 2.0f : 1.0f) * std::round(lp * 1.2f) + 4.0f);
+  // Q-8 : sous le disque du bouton, au-dessus de la fenêtre de valeur (remonté contre le disque s'il manque de place)
+  const auto ka = nexusKnobAreaLines(lb, size, two, labelPx, true);
+  const float arcR = std::min(ka.getWidth(), ka.getHeight()) * 0.5f - G.ring;
+  const float h = (two ? 2.0f : 1.0f) * std::round(lp * 1.2f) + 2.0f;
+  const float valueTop = nexusValueArea(lb, size).getY() - 1.0f;
+  const float top = std::min(ka.getCentreY() + arcR - G.knobInset + 1.0f, valueTop - h);
+  return {all.getX(), top, all.getWidth(), h};
 }
 
 void nexusLabelLayout(juce::Rectangle<int> lb, NexusSize size, const juce::String& label, float labelPx, int& lines, int& split) {
@@ -86,13 +129,17 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
   auto all = lb.toFloat();
   const auto lf = labelFont(lp, v.size == NexusSize::XL);
   const bool two = v.labelLines != 0 ? v.labelLines == 2 : draw::textWidth(lf, v.label) > all.getWidth() - 4.0f;
-  auto labelR = all.withHeight((two ? 2.0f : 1.0f) * std::round(lp * 1.2f) + 4.0f);
+  auto labelR = nexusLabelArea(lb, v.size, two, v.labelPx, v.labelBelow);
   const auto labelCol = disabled ? t::textMute : (v.inactive && !v.inactiveRedCap ? tok2::inactive : t::text);
-  if (v.labelLines != 0) draw::fittedTextSplit(g, v.label, labelR.reduced(2.0f, 0.0f), lf, labelCol, juce::Justification::centred, v.labelSplit);
-  else draw::fittedText(g, v.label, labelR.reduced(2.0f, 0.0f), lf, labelCol, juce::Justification::centred, true);
+  const auto drawLabel = [&](juce::Rectangle<float> r, juce::Colour col) {
+    if (v.labelLines != 0) draw::fittedTextSplit(g, v.label, r, lf, col, juce::Justification::centred, v.labelSplit);
+    else draw::fittedText(g, v.label, r, lf, col, juce::Justification::centred, true);
+  };
+  // Q-8 : nom sous le bouton, dessiné après les anneaux (fin du dessin) ; sinon en haut, ici, comme en R1
+  if (!v.labelBelow) drawLabel(labelR.reduced(2.0f, 0.0f), labelCol);
 
   // géométrie du bouton
-  const auto ka = nexusKnobAreaLines(lb, v.size, two, v.labelPx);
+  const auto ka = nexusKnobAreaLines(lb, v.size, two, v.labelPx, v.labelBelow);
   const auto c = ka.getCentre();
   const float arcR = std::min(ka.getWidth(), ka.getHeight()) * 0.5f - G.ring;
   const float knobR = arcR - G.knobInset;
@@ -131,7 +178,7 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
         g.setColour(ring.colour);
         g.fillEllipse(c.x + rg.radius * s - d, c.y + rg.radius * co - d, 2.0f * d, 2.0f * d);
       }
-      if (static_cast<int>(v.rings.size()) > kNexusRingsShown) {  // « +n » en haut à droite, comme sur la maquette
+      if (static_cast<int>(v.rings.size()) > kNexusRingsShown && !v.labelBelow) {  // « +n » en haut à droite, comme sur la maquette
         g.setFont(labelFont(G.labelPx < 10.5f ? G.labelPx : 9.5f, true));
         g.setColour(t::modRing);  // O-1k (MO-COL-01)
         g.drawText("+" + juce::String(static_cast<int>(v.rings.size()) - kNexusRingsShown), all.withTrimmedLeft(all.getWidth() - 21.0f).withHeight(14.0f).translated(-1.0f, 2.0f),
@@ -200,6 +247,27 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
     g.setFont(labelFont(8.5f, true));
     g.setColour(tok2::inactive);
     g.drawText(v.inactiveText, ka.withHeight(11.0f).withTrimmedRight(2.0f), juce::Justification::centredRight, false);
+  }
+
+  // Q-8 : nom sous le bouton, par-dessus les bouts des anneaux. Avec des anneaux, un contour sombre (couleur du carbone)
+  // détache le nom des traits qui passent dessous, sans couper les anneaux (leur angle reste la valeur)
+  if (v.labelBelow) {
+    if (v.modRings && !v.rings.empty() && !disabled)
+      for (const auto& o : {juce::Point<float>(-1.2f, 0.0f), {1.2f, 0.0f}, {0.0f, -1.2f}, {0.0f, 1.2f}, {-1.0f, -1.0f}, {1.0f, -1.0f}, {-1.0f, 1.0f}, {1.0f, 1.0f}})
+        drawLabel(labelR.reduced(2.0f, 0.0f).translated(o.x, o.y), t::carbon);
+    drawLabel(labelR.reduced(2.0f, 0.0f), labelCol);
+    // « +n » (plus de trois liaisons) : au bout de la ligne du nom, à droite, avec le même contour ; en haut à droite, le
+    // troisième anneau passe désormais dans le coin (bouton remonté, Q-8)
+    if (v.modRings && static_cast<int>(v.rings.size()) > kNexusRingsShown && !disabled) {
+      const auto plusR = nexusPlusArea(labelR);
+      const juce::String plus = "+" + juce::String(static_cast<int>(v.rings.size()) - kNexusRingsShown);
+      g.setFont(labelFont(G.labelPx < 10.5f ? G.labelPx : 9.5f, true));
+      g.setColour(t::carbon);
+      for (const auto& o : {juce::Point<float>(-1.2f, 0.0f), {1.2f, 0.0f}, {0.0f, -1.2f}, {0.0f, 1.2f}})
+        g.drawText(plus, plusR.translated(o.x, o.y), juce::Justification::centredRight, false);
+      g.setColour(t::modRing);  // O-1k (MO-COL-01)
+      g.drawText(plus, plusR, juce::Justification::centredRight, false);
+    }
   }
 
   // affichage numérique (Base) dans une fenêtre optique

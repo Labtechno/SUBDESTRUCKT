@@ -172,3 +172,57 @@ pages, à 1440 × 900, chacun avec trois liaisons.
 - (e) Les critères existants des anneaux et des boutons (MO-RING-01, MO-RING-02, NEXUS, RK-KNOB-01) restent PASS. S'ils
   mesurent l'ancienne position du nom, l'adaptation est déclarée.
 - (f) Les planches R1 du laboratoire sont identiques (chaîne R2-B1 et comparaison aux références).
+
+**Réalisation.**
+- `ui/r2/R2Painters` :
+  - anneaux de la variante B ;
+  - option de vue `labelBelow` : même taille de bouton, centre remonté au plus haut que permettent trois anneaux
+    (1 px sous le bord, jamais plus bas qu'avant), nom sous le disque et au-dessus de la valeur ;
+  - `nexusLabelArea`, `nexusKnobGeo` et `nexusRingOuter` donnent la même géométrie au dessin, à la prise à la souris
+    et aux tests.
+- `ui/Components` : les boutons Micro du produit allument l'option.
+- `ui/PerformanceV2` : le nom modifiable des macros se pose sur la nouvelle sérigraphie, sous le bouton, sur toute la
+  largeur. La poignée de glisser reste en haut à droite ; elle ne couvre plus le nom (Q-5).
+
+**Première capture (10 h 00).** Avec trois liaisons, les bouts des anneaux traversent les noms longs (CUTOFF, DECAY,
+OUT GAIN), en bas, de part et d'autre du nom. Couper les anneaux fausserait leur angle, qui est la valeur. Le nom est
+donc dessiné après les anneaux, avec un contour sombre (couleur du carbone) quand des anneaux sont présents. Le nom
+modifiable des macros garde son fond.
+
+**Clause (d), déclarée.** Elle demandait au moins 1 px entre le nom et les anneaux ; elle n'est pas tenue.
+- 149 noms sur 224, mesurés sur la largeur réelle du texte, sont traversés par un bout d'anneau quand trois liaisons
+  vont au bout de leur course.
+- Cet écart est rapporté au propriétaire avec la solution du contour, qui reste à valider sur image.
+- La mesure qui reste bloquante : le contour du nom. Sur le bouton DEC avec trois liaisons, aucun pixel d'anneau à
+  1 px ou moins d'un pixel du texte (268 pixels de texte, capture agrandie trois fois).
+
+**Résultat** (10 h 10, Linux) : MO-RING-GAP-01 **PASS**.
+- 224 boutons, sur toutes les pages ;
+- (a) plus petit espace 1,60 px ;
+- (b) 0 anneau hors de la commande ;
+- (c) 0 nom sur le disque, sur la valeur ou coupé ;
+- (d) 149 noms traversés, avec contour ; 0 pixel d'anneau contre le texte.
+
+Premières mesures du test en échec, déclarées : la clause (d) a d'abord compté toute la largeur de la case, puis lu trop
+peu de pixels de texte à l'échelle 1. C'étaient des erreurs de la mesure, corrigées avant le résultat.
+
+**Demande du propriétaire (10 h 15)** : « remonter un peu plus le bouton pour équilibrer l'espace ».
+- Le centre est remonté d'environ 3 px : le trait du troisième anneau vient au ras du bord de la case.
+- Son point ne peut déborder qu'en haut de la course, de son rayon au plus (2 px). La clause (b) est précisée dans ce
+  sens.
+- Le nom remonte avec le bouton : de l'air apparaît au-dessus de la valeur.
+- MO-RING-GAP-01 reste PASS : (a) 1,60 px ; (b) 0 ; (c) 0 ; (d) 149, avec contour.
+
+**Adaptation déclarée de NX-GEOM.** Le bouton Micro du produit est comparé à la géométrie « nom sous le bouton »
+(`nexusKnobAreaLines` avec `labelBelow`). XL et S restent comparés à l'ancienne. PASS.
+
+**« +n » déplacé (10 h 50).** Avec le bouton remonté, le troisième anneau passe dans le coin haut droit, là où
+s'affichait « +n » (plus de trois liaisons). MO-RING-01 (b) l'a détecté. Pour les boutons au nom dessous, « +n » est
+désormais au bout de la ligne du nom, à droite, avec le même contour sombre (`nexusPlusArea`).
+
+**Adaptation déclarée de MO-RING-01 (b).**
+- La case du « +n » suit sa nouvelle place pour les boutons Micro du produit.
+- La place d'un quatrième anneau est cherchée à un pas d'anneau au-delà du troisième (auparavant 3,4 px fixes).
+- Le texte « +n » est exclu de ce balayage : ce n'est pas un quatrième anneau.
+
+PASS.

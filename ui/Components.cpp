@@ -391,7 +391,7 @@ void ContinuousControl::layoutNexus() {
       break;
     }
   sbd::r2::nexusLabelLayout(nexus_.bounds, size, caption_, nexus_.px, nexus_.lines, nexus_.split);
-  nexus_.knob = sbd::r2::nexusKnobAreaLines(nexus_.bounds, size, nexus_.lines == 2, nexus_.px);
+  nexus_.knob = sbd::r2::nexusKnobAreaLines(nexus_.bounds, size, nexus_.lines == 2, nexus_.px, size == sbd::r2::NexusSize::Micro);  // Q-8
 }
 
 void ContinuousControl::layoutPlasma() {
@@ -595,6 +595,7 @@ void ContinuousControl::paint(juce::Graphics& g) {
     v.inactiveRedCap = redCap_;
     v.label = caption_;
     v.labelPx = nexusLabelPx();
+    v.labelBelow = v.size == sbd::r2::NexusSize::Micro;  // Q-8 (décision du 2026-12-04) : boutons du produit, nom dessous
     v.labelLines = nexus_.lines;  // mise en page calculée au redimensionnement (même règle que le peintre)
     v.labelSplit = nexus_.split;
     v.norm = link_.toNorm(shown_);
