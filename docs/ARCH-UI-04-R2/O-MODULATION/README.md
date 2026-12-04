@@ -1048,7 +1048,8 @@ les mots validés (aucun comportement ne change). **Adaptations déclarées** (m
     retirée (« 1 connection · 15 free ») ; REDO deux fois : liaison puis 3,74 rad rétablies.
   - CROSS NETWORK : OP3 → entrée FREQ : liaison à **2.00 x** (25 % de 0..8) ; à rebours, entrée Y → OP4 : liaison
     OP4 → WT Y à **0.25** ; pastille tirée : 0.25 → 0.54.
-- **Deux défauts trouvés par l'essai, corrigés** (`ui/` seulement ; à compiler et installer) :
+- **Deux défauts trouvés par l'essai, corrigés** (`ui/` seulement, version aa60f63 ; à compiler et installer avec la
+  correction du message ci-dessous) :
   1. **Lâcher sur le point d'une entrée de WT ne reliait pas toujours** : ce point est posé sur le bord droit de la
      rangée et en dépasse de moitié ; un lâcher sur sa moitié droite tombait hors de la rangée (premier essai perdu dans
      Reason, deuxième réussi en visant le milieu de la rangée). Le point compte maintenant pour sa rangée (rayon de prise
@@ -1064,11 +1065,18 @@ les mots validés (aucun comportement ne change). **Adaptations déclarées** (m
      échec : 31 libellés, 17 touchant encore leur pastille ou un nœud). Même scène avant et après :
      [avant](o3/r2o3-essai-fm-libelle-avant-x2.png), [après](o3/r2o3-essai-fm-libelle-apres-x2.png) (seule la place du
      libellé change). Les autres captures du produit sont identiques octet pour octet.
-- Suite complète du wrapper après les corrections (Linux) : 316 critères, AUT-02 seul (connu), **barrière PASS** ;
-  contrôle clang 0 avertissement ; INV-01 PASS ; libellés identiques ; laboratoire compilé.
-- **Remarque hors lot** (`plugin/` verrouillé) : après chaque transaction (relier, retirer, Annuler, Rétablir…), la
-  barre d'état affiche « State loaded » : `transact` applique l'état complet (`applyState`), qui pose ce message.
-  Comportement ancien, commun à toutes les transactions, sans effet sur le son.
+- Suite complète du wrapper après les trois corrections (Linux) : **317 critères** (MO3-MSG-01 en plus), AUT-02 seul
+  (connu, inchangé), **barrière PASS** ; verdicts identiques à ceux d'avant la correction du message, sauf MO3-MSG-01 ;
+  contrôle clang sans avertissement nouveau ; INV-01 PASS ; libellés identiques ; laboratoire compilé.
+- **Message « State loaded » après une modification** : après chaque transaction (relier, retirer…), Annuler ou
+  Rétablir, la barre d'état affichait « State loaded », comme si un preset avait été rechargé : `transact` et
+  l'historique appliquent l'état complet (`applyState`), qui pose ce message (avant O-3, « + ROUTE » passait par
+  `applyTopology` et affichait « Transaction applied »). **Décision du propriétaire** (réponse lue à 22 h 43 :
+  « Corriger, même version (Recommandé) », verrou `plugin/` levé pour cette seule correction) :
+  `SubdestrucktProcessor::quietStateLoaded()` efface « Etat charge » après une transaction, Annuler ou Rétablir ; la barre
+  reste vide ; le chargement d'un preset ou d'un projet l'annonce toujours ; un avertissement de l'état (banque absente)
+  est gardé tel quel. Critère **MO3-MSG-01** (barre lue après chaque pas : preset, relier en tirant, Annuler, Rétablir,
+  projet relu) : avant la correction, **3 fautes** (« State loaded » après relier, Annuler, Rétablir) ; après, **0**.
 - **Reste à essayer**, écran du Mac déverrouillé (vers 22 h 15 il était verrouillé ; les menus de JUCE ne s'ouvrent pas en
   arrière-plan) : clic droit sur une liaison (Set depth…, Remove) ; PERFORMANCE : lâcher sur WT et choisir une entrée
   dans la liste, valeur à l'étiquette survolée, étiquette tirée, clic droit et « Open in ENGINEERING ». Ces gestes sont

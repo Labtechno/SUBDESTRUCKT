@@ -287,5 +287,9 @@ installation et essai ») : **MO3-DRAG-01** couvre aussi le lâcher et le dépar
 qui dépasse du cadre de sa rangée ; **MO3-LAY-01** vérifie aussi que le libellé de la liaison choisie ne touche ni sa
 pastille de valeur (à 2 px près) ni un nœud (vue minuscule de 348 × 178 px : relevé sans échec).
 
+- **MO3-MSG-01** (enregistré à la décision du propriétaire du 2026-12-04, réponse lue à 22 h 43, « Corriger, même
+  version ») : après une modification (relier en tirant, Annuler, Rétablir), la barre d'état n'annonce pas
+  « State loaded » ; au chargement d'un preset ou d'un projet, elle l'annonce.
+
 Comme pour O-1 et O-2 : tout le lot derrière un interrupteur de l'éditeur, éteint dans le plugin jusqu'à la mise en
 service ; nouveaux textes listés pour validation ; essai en main dans Reason pour le clore.

@@ -458,8 +458,20 @@ bool SubdestrucktProcessor::transact(const std::function<bool(PluginState&)>& ed
   }
   s.hasInstance = false;  // une transaction d'édition ne modifie pas la préférence d'instance
   const bool ok = applyState(s, true);
-  if (ok) record(before, cause);
+  if (ok) {
+    record(before, cause);
+    quietStateLoaded();
+  }
   return ok;
+}
+
+// R2-O (décision du propriétaire du 2026-12-04 : « Corriger, même version », verrou plugin/ levé pour cette seule
+// correction) : une modification (transaction, Annuler, Rétablir) applique l'état complet, mais n'annonce plus
+// « Etat charge », réservé au chargement d'un preset ou d'un projet ; la barre reste vide. Un avertissement de l'état
+// (banque absente) est gardé tel quel.
+void SubdestrucktProcessor::quietStateLoaded() {
+  std::lock_guard<std::mutex> lock(controlMutex_);
+  if (lastMessage_ == "Etat charge") lastMessage_.clear();
 }
 
 void SubdestrucktProcessor::record(const PluginState& before, const std::string& cause) {
@@ -496,6 +508,7 @@ bool SubdestrucktProcessor::undo() {
   applyingHistory_ = true;
   const bool ok = applyState(copy, true);
   applyingHistory_ = false;
+  if (ok) quietStateLoaded();
   return ok;
 }
 
@@ -506,6 +519,7 @@ bool SubdestrucktProcessor::redo() {
   applyingHistory_ = true;
   const bool ok = applyState(copy, true);
   applyingHistory_ = false;
+  if (ok) quietStateLoaded();
   return ok;
 }
 

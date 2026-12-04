@@ -1152,6 +1152,7 @@ void testR2O3Depth();    // O-3 : profondeur sur la flèche (MO3-DEPTH-01, MO3-N
 void testR2O3Menu();     // O-3 : clic droit et clavier (MO3-MENU-01)
 void testR2O3Words();    // O-3 : mots des réseaux (MO3-WORDS-01)
 void testR2O3Layout();   // O-3 : mise en page et coût (MO3-LAY-01, MO3-COST-01)
+void testR2O3Message();  // O-3 : message d'état après une modification (MO3-MSG-01)
 void testSpectrumAxisFixed();  // Q-3 : axe du SPECTRUM independant de la frequence d'echantillonnage (SPEC-AX-01)
 void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
@@ -1185,6 +1186,7 @@ int main(int argc, char** argv) {
     testR2O3Menu();
     testR2O3Words();
     testR2O3Layout();
+    testR2O3Message();
     return 0;
   }
   if (const char* only = std::getenv("SBD_R2O3_CAPTURES"); only != nullptr && *only != 0) {  // R2-O (O-3) : réseaux et maquette (aucun test)
@@ -1355,6 +1357,7 @@ int main(int argc, char** argv) {
   testR2O3Menu();
   testR2O3Words();
   testR2O3Layout();
+  testR2O3Message();
   testR2OMatrixCost();
   testR2OMatrixNetWords();
   testMM3Handles();

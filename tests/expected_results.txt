@@ -522,3 +522,4 @@ wrapper MO3-MENU-01
 wrapper MO3-WORDS-01
 wrapper MO3-LAY-01
 wrapper MO3-COST-01
+wrapper MO3-MSG-01

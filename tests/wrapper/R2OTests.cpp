@@ -6172,3 +6172,59 @@ void testR2O3Layout() {
              "(10 pas) : zones invalidees hors du reseau %d ; (c) cout de dessin publie (mediane de 30) : %s ; (d) ENG-2, GS-05, GS-06 : GC-01 a la mise en service",
              restEng, restPerf, outside, cost.c_str());
 }
+
+// MO3-MSG-01 (décision du propriétaire du 2026-12-04, réponse lue à 22 h 43 : « Corriger, même version », verrou plugin/
+// levé pour cette seule correction) : après une modification (relier en tirant, Annuler, Rétablir), la barre d'état
+// n'annonce plus « State loaded » ; au chargement d'un preset ou d'un projet, si (le message reste le même).
+void testR2O3Message() {
+  std::fprintf(stderr, "[R2-O : O-3, message d'etat apres une modification (MO3-MSG-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO3-MSG-01", false, "editeur indisponible");
+    return;
+  }
+  o.m->context().netEdit = true;
+  int bad = 0, steps = 0;
+  std::string first, seen;
+  const auto expect = [&](const char* what, bool loaded) {
+    ++steps;
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    const auto t = o.m->statusLabel().getText();
+    if (t.contains("State loaded") != loaded) {
+      ++bad;
+      if (first.empty()) first = std::string(what) + " : \"" + t.toStdString() + "\"";
+    }
+    seen += std::string(seen.empty() ? "" : " ; ") + what + " \"" + t.toStdString() + "\"";
+  };
+  o.p->loadDefaultPreset();
+  expect("preset", true);
+  auto* tool = o3Tool(o, 0);
+  juce::Point<float> a, b;
+  if (tool != nullptr && o3Node(tool->neural().scene(), kNodeOP3, a) && o3Node(tool->neural().scene(), kNodeOP1, b) &&
+      !o3Has(o.p->currentRoutes(), kNodeOP3, kNodeOP1)) {
+    o3DragOn(tool->neural(), a, b);  // relier OP3 -> OP1 en tirant (ENGINEERING > FM NETWORK)
+    o.m->refreshNow();
+    if (!o3Has(o.p->currentRoutes(), kNodeOP3, kNodeOP1)) {
+      ++bad;
+      if (first.empty()) first = "liaison OP3 -> OP1 non creee";
+    }
+    expect("relier", false);
+    o.p->undo();
+    expect("Annuler", false);
+    o.p->redo();
+    expect("Retablir", false);
+  } else {
+    ++bad;
+    if (first.empty()) first = "outil ou noeuds absents, ou liaison deja presente";
+  }
+  juce::MemoryBlock mb;  // projet : état relu par l'hôte
+  o.p->getStateInformation(mb);
+  o.p->setStateInformation(mb.getData(), static_cast<int>(mb.getSize()));
+  expect("projet", true);
+  const bool ok = bad == 0 && steps == 5;
+  TK_CHECK(ok);
+  tk::result("MO3-MSG-01", ok,
+             "barre d'etat apres chaque pas (attendu : State loaded au chargement d'un preset ou d'un projet, jamais apres relier, Annuler, Retablir) : %s ; "
+             "fautes %d%s%s",
+             seen.c_str(), bad, first.empty() ? "" : " ; premier : ", first.c_str());
+}

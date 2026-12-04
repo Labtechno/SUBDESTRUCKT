@@ -201,6 +201,7 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   void updateLatency();
   void notifyState();
   void record(const PluginState& before, const std::string& cause);  // transaction Undo (hors application d'historique)
+  void quietStateLoaded();  // R2-O : une modification (transaction, Annuler, Rétablir) n'annonce pas « Etat charge »
 
   // gestes hôte/UI : un geste continu = une transaction Undo (arbitrage 5B)
   struct GestureListener : juce::AudioProcessorParameter::Listener {
