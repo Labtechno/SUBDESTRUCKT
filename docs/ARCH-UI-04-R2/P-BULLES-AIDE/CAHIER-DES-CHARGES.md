@@ -6,7 +6,7 @@ l'échantillon est une maquette dessinée avec les polices, couleurs et marges d
 
 **Statut : forme de la bulle validée par le propriétaire le 2026-12-03 vers 13 h 20 (voir §6) ; page PERFORMANCE rédigée
 et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédigée et validée le 2026-12-05 à
-0 h 04 (§8) ; onglet CROSS rédigé, à relire (§9) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
+0 h 04 (§8) ; onglet CROSS rédigé et validé le 2026-12-05 à 0 h 10 (§9) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -155,7 +155,7 @@ valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; profon
 (Recommandé) »** ; TOPOLOGY… au clavier : **« Corriger avec les bulles (Recommandé) »** : les flèches n'appliqueront
 plus aucune topologie, correction faite et essayée avec le lot de code des bulles.
 
-## 9. Rédaction, page 3 : SOUND DESIGN › CROSS (2026-12-05, à relire)
+## 9. Rédaction, page 3 : SOUND DESIGN › CROSS (2026-12-05, validée)
 
 Lancée après la validation d'ENGINES (« je rédige l'onglet suivant (CROSS) »). 50 nouvelles bulles : DIR, les 4
 liaisons WT → OP, les 4 parts et le mode du bus, les 3 réglages de CROSS AUDIO, les 35 profondeurs du tableau FM → WT
@@ -180,3 +180,7 @@ Couverture : les 49 réglages que la carte de l'essai complet range sous « SOUN
 phrase au-delà de trois lignes. Gestes : une ligne proposée pour le bouton d'action CROSS RESET, lue dans le code (un
 bouton de JUCE réagit au clic gauche comme au droit ; Entrée et Espace valent un clic depuis AX-03) : « Clic (gauche ou
 droit) : lancer · Entrée ou Espace : lancer » (EN « Click (left or right): run · Return or Space: run »).
+
+**Décisions du propriétaire (2026-12-05, cases cochées, réponses lues à 0 h 10)** : textes de CROSS : **« Oui, tout
+valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; geste des boutons d'action : **« Oui, l'ajouter
+(Recommandé) »** (« Clic (gauche ou droit) : lancer · Entrée ou Espace : lancer »).
