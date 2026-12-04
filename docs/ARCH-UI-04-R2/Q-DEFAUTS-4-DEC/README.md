@@ -314,3 +314,6 @@ Réalisation (14 h 13 à 14 h 40) :
 - Suites Linux : wrapper 307 critères, seul AUT-02 (connu) ; TEL-INV, ENV-EFF-01, MM3-04 PASS ; cœur 202 critères,
   échecs connus plus ST-02 (39/40, comme avant) et ZC-03, D2R-03 absent (environnement Linux, comme avant) ; clang 0
   nouvel avertissement ; INV-01 PASS.
+- **Essai du propriétaire (version 2d560ea, 15 h 09)** : point clair qui glisse sur la courbe des enveloppes pendant la
+  note, puis disparaît : « Oui, ça me va ». CI macOS de 2d560ea verte. Ligne 62 : Fait – validé. Verrou de `source/`
+  remis (référence 2d560ea).

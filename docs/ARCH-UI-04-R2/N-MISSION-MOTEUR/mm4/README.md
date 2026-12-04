@@ -170,3 +170,11 @@ MM4-04 (classe seule) reste inchangé.
   montée et cycle unique. **MM4-06 PASS** ((a) à (d)) ; MM4-01 à MM4-04 inchangés, PASS. Suites Linux : cœur 201
   critères, échecs connus plus ST-02 et ZC-03 (environnement Linux) ; wrapper 306 critères, seul AUT-02 (connu) ;
   clang 0 nouvel avertissement ; INV-01 PASS.
+
+### Écoute du propriétaire (version 2d560ea, 4 déc., 15 h 09)
+
+Installation vérifiée à 14 h 51 (`0.5.0-b263381443 (2d560ea1…)`) ; CI macOS de 2d560ea verte (trois chaînes). Projet
+préparé par Claude dans Reason : LFO1 relié à SUS de l'enveloppe AMP, RATE 3,97 Hz, DELAY 1,62 s. Réponses cochées :
+**« FREE : OK »** (l'ondulation part après Play et continue pendant les notes) et **« NOTE : OK »** (chaque note tenue
+attend le délai). RISE, SMOOTH et ONE SHOT suivent la même règle de relance ; ils sont couverts par MM4-02 à MM4-06 mais
+n'ont pas été écoutés séparément. Ligne 39 du tableau : Fait – validé.
