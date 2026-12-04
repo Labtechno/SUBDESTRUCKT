@@ -1032,3 +1032,44 @@ les mots validés (aucun comportement ne change). **Adaptations déclarées** (m
   MODULATION d'ENGINEERING (hors O-3, étape 7) les montre toujours (premier essai de liste corrigé, P1-APPLY l'a refusé).
 - UI04-OPS (opérations présentes dans la production) : l'opération d'ajout de route se lit « CONNECT » au lieu de
   « + ROUTE ».
+
+### Compilation, installation et essai dans Reason (version 3188552, 2026-12-04)
+
+- **Compilation locale du propriétaire** (3188552) : barrière PASS ; cœur 203 critères (8 échecs connus) ; wrapper 316
+  (AUT-02 seul, connu) ; pluginval PASS ; MO3-* PASS sur macOS. **Installation vérifiée à 19 h 22**
+  (0.5.0-b263381914).
+- **CI de 3188552e** : R2-B1 et R2-B2 réussis ; ARCH-G4 : compilation, tests et paquet réussis ; le job
+  RealtimeSanitizer avait été annulé sans machine (aucune étape lancée) ; relancé, réussi à 22 h 22 (0 violation,
+  contrôle négatif détecté).
+- **Essai par Claude sur délégation**, Reason 14, après l'installation, ENGINEERING :
+  - FM NETWORK : tirer OP3 → OP1 crée la liaison à **2,00 rad** (25 % de la plage, profondeur à zéro), compteur
+    « 2 connections · 14 free », carte TYPE direct, STATE on, ENGINE PLAYS 2.00 rad ; tirer la pastille vers le haut :
+    **3,74 rad**, la carte et ENGINE PLAYS suivent ; UNDO : retour à 2,00 rad (un geste, une annulation), UNDO : liaison
+    retirée (« 1 connection · 15 free ») ; REDO deux fois : liaison puis 3,74 rad rétablies.
+  - CROSS NETWORK : OP3 → entrée FREQ : liaison à **2.00 x** (25 % de 0..8) ; à rebours, entrée Y → OP4 : liaison
+    OP4 → WT Y à **0.25** ; pastille tirée : 0.25 → 0.54.
+- **Deux défauts trouvés par l'essai, corrigés** (`ui/` seulement ; à compiler et installer) :
+  1. **Lâcher sur le point d'une entrée de WT ne reliait pas toujours** : ce point est posé sur le bord droit de la
+     rangée et en dépasse de moitié ; un lâcher sur sa moitié droite tombait hors de la rangée (premier essai perdu dans
+     Reason, deuxième réussi en visant le milieu de la rangée). Le point compte maintenant pour sa rangée (rayon de prise
+     de 9 px, `net::kPortDotHit`), au lâcher comme au départ d'un tirage. MO3-DRAG-01 complété : 16 tirages sur la
+     moitié du point hors du cadre (7 entrées et la sortie de WT, avec OP2, dans les deux sens) : **16 fautes avant la
+     correction, 0 après**.
+  2. **Le libellé de la liaison choisie touchait sa pastille de valeur** (« OP3 → OP1 · 3.74 rad » juste au-dessus de
+     « 3.74 rad ↕ », 3,5 px de chevauchement). Il ne touche plus sa pastille (3 px d'écart au moins,
+     `net::kLabelChipGap`) ni un nœud ou un en-tête ; il évite aussi les autres pastilles quand la place le permet.
+     MO3-LAY-01 complété : libellé de chaque liaison choisie (FM et CROSS, 1440 × 900 et 960 × 640, zooms 75 / 100 /
+     150 %, hors vue minuscule) : avant la correction, **112 sur sa pastille et 27 sur un nœud** ; après, **0 et 0**. Vue minuscule (960 × 640 à 150 %, réseau de 348 × 178 px) :
+     un libellé de 120 à 200 px n'a nulle part où se poser à l'écart ; la place la moins chargée est prise (relevé sans
+     échec : 31 libellés, 17 touchant encore leur pastille ou un nœud). Même scène avant et après :
+     [avant](o3/r2o3-essai-fm-libelle-avant-x2.png), [après](o3/r2o3-essai-fm-libelle-apres-x2.png) (seule la place du
+     libellé change). Les autres captures du produit sont identiques octet pour octet.
+- Suite complète du wrapper après les corrections (Linux) : 316 critères, AUT-02 seul (connu), **barrière PASS** ;
+  contrôle clang 0 avertissement ; INV-01 PASS ; libellés identiques ; laboratoire compilé.
+- **Remarque hors lot** (`plugin/` verrouillé) : après chaque transaction (relier, retirer, Annuler, Rétablir…), la
+  barre d'état affiche « State loaded » : `transact` applique l'état complet (`applyState`), qui pose ce message.
+  Comportement ancien, commun à toutes les transactions, sans effet sur le son.
+- **Reste à essayer**, écran du Mac déverrouillé (vers 22 h 15 il était verrouillé ; les menus de JUCE ne s'ouvrent pas en
+  arrière-plan) : clic droit sur une liaison (Set depth…, Remove) ; PERFORMANCE : lâcher sur WT et choisir une entrée
+  dans la liste, valeur à l'étiquette survolée, étiquette tirée, clic droit et « Open in ENGINEERING ». Ces gestes sont
+  couverts par MO3-PORT-01, MO3-DEPTH-01 et MO3-MENU-01 (PASS sur Linux et macOS), pas encore vus dans Reason.

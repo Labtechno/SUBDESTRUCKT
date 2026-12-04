@@ -145,7 +145,9 @@ constexpr int kSourceFamilies = 7;
 Scene fmScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& v);
 Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& v);
 Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout& layout, const ViewState& v);
-// libellé d'une liaison (choisie ou survolée) : rectangle où il est dessiné (NN-14 ; O-2e : hors des nœuds si chipAvoid)
+// libellé d'une liaison (choisie ou survolée) : rectangle où il est dessiné (NN-14 ; O-2e : hors des nœuds si chipAvoid ;
+// O-3 : avec les pastilles de profondeur, hors des nœuds, des en-têtes et à kLabelChipGap px au moins de toute pastille)
+inline constexpr float kLabelChipGap = 3.0f;
 juce::Rectangle<float> linkChipRect(const Scene& s, const Link& l);
 // O-3 : pastille de profondeur d'une liaison (milieu du tracé) ; vide si la liaison n'en porte pas
 juce::Rectangle<float> valueChipRect(const Scene& s, int index);
@@ -187,7 +189,8 @@ bool linkDrawn(const Scene& s, const Link& l);                       // liaison 
 int selectedLink(const Scene& s);                                     // indice de la liaison sélectionnée (-1 : aucune)
 float linkOpacity(const Scene& s, int index);                         // facteur d'estompage appliqué (NN-12) : 1 ou s.fade
 int labelChips(const Scene& s);                                       // pastilles de libellé de liaison dessinées (NN-14)
-int hitNode(const Scene& s, juce::Point<float> p);                    // nœud sous le point (-1 : aucun)
+inline constexpr float kPortDotHit = 9.0f;                            // O-3 : rayon de prise du point d'une rangée de WT (dessiné : 4 px)
+int hitNode(const Scene& s, juce::Point<float> p);                    // nœud sous le point (-1 : aucun) ; rangée de WT : cadre ou son point
 int hitLink(const Scene& s, juce::Point<float> p, float tolerance);   // liaison dessinée la plus proche à moins de `tolerance` px
 juce::Point<float> linkPoint(const Scene& s, int index, float t);     // point du tracé (t de 0 à 1, longueur)
 std::vector<int> nodeLinkOrder(const Scene& s, int node);              // liaisons dessinées qui touchent le nœud, par emplacement

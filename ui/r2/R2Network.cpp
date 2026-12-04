@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <map>
 #include <set>
 
@@ -1185,27 +1186,83 @@ juce::Rectangle<float> linkChipRect(const Scene& s, const Link& l) {
   const float len = tr.path.getLength();
   const auto f = valueFont(11.0f);
   const float tw = draw::textWidth(f, l.text) + 16.0f;
-  const auto at = [&](float frac, float dy) {
-    const P m = tr.path.getPointAlongPath(len * frac);
-    return juce::Rectangle<float>(m.x - tw * 0.5f, m.y + dy, tw, 20.0f).constrainedWithin(s.area.reduced(4.0f));
+  const auto box = [&](P m, float dx, float dy) {
+    return juce::Rectangle<float>(m.x - tw * 0.5f + dx, m.y + dy, tw, 20.0f).constrainedWithin(s.area.reduced(4.0f));
   };
-  const auto first = at(0.5f, -26.0f);
-  if (!s.chipAvoid) return first;
-  // O-2e (MX-NET-01) : premier emplacement le long du tracé, au-dessus puis au-dessous, qui ne touche ni nœud ni en-tête
-  const auto clear = [&](const juce::Rectangle<float>& c) {
+  const auto at = [&](float frac, float dy) { return box(tr.path.getPointAlongPath(len * frac), 0.0f, dy); };
+  const auto band = [&] {  // bandeau réservé en bas de la vue (matrixScene, plainWords), sous les nœuds
+    return juce::Rectangle<float>(s.area.getCentreX() - tw * 0.5f, s.area.getBottom() - 26.0f, tw, 20.0f).constrainedWithin(s.area.reduced(4.0f));
+  };
+  const auto offNodes = [&](const juce::Rectangle<float>& c) {
     for (const auto& n : s.nodes)
       if (c.intersects(n.box)) return false;
     for (const auto& h : s.headers)
       if (c.intersects(h.box)) return false;
     return true;
   };
+  if (s.valueChips) {
+    // O-3 (essai dans Reason du 2026-12-04) : le libellé touchait la pastille de profondeur de sa liaison (au milieu du
+    // tracé, juste dessous). Il ne touche jamais sa pastille ni un nœud ou un en-tête ; il évite aussi les autres pastilles
+    // quand une place le permet (sinon il les couvre, dessiné au-dessus, le temps du choix ou du survol). Au plus près du
+    // milieu : au-dessus, au-dessous, puis à côté du tracé ; points du tracé calculés à la demande (coût du dessin, MO3-COST-01)
+    static const float kFr[] = {0.5f, 0.42f, 0.58f, 0.34f, 0.66f, 0.26f, 0.74f, 0.18f, 0.82f, 0.1f, 0.9f};
+    static const float kDy[] = {-26.0f, -34.0f, 14.0f, -48.0f, 28.0f, -62.0f, 42.0f};
+    P pts[std::size(kFr)];
+    bool have[std::size(kFr)] = {};
+    const auto pt = [&](size_t i) {  // calculé à la première demande : le premier essai suffit d'ordinaire
+      if (!have[i]) {
+        pts[i] = tr.path.getPointAlongPath(len * kFr[i]);
+        have[i] = true;
+      }
+      return pts[i];
+    };
+    const auto clear = [&](const juce::Rectangle<float>& c, bool others) {
+      if (!offNodes(c)) return false;
+      for (const auto& o : s.links) {
+        const bool own = &o == &l || (o.slot >= 0 && o.slot == l.slot);
+        if ((own || others) && !o.valueBox.isEmpty() && c.intersects(o.valueBox.expanded(kLabelChipGap))) return false;
+      }
+      return true;
+    };
+    for (int pass = 0; pass < 2; ++pass)
+      for (size_t i = 0; i < std::size(kFr); ++i)
+        for (float dy : kDy)
+          for (float side : {0.0f, -1.0f, 1.0f})
+            if (const auto c = box(pt(i), side * (tw * 0.5f + 14.0f), dy); clear(c, pass == 0)) return c;
+    // aucune place nette (vue minuscule) : la place la moins chargée (nœuds et sa pastille d'abord, puis les autres)
+    const auto cost = [&](const juce::Rectangle<float>& c) {
+      float k = 0.0f;
+      const auto over = [&](const juce::Rectangle<float>& r) {
+        const auto i = c.getIntersection(r);
+        return i.getWidth() * i.getHeight();
+      };
+      for (const auto& n : s.nodes) k += 4.0f * over(n.box);
+      for (const auto& h : s.headers) k += 4.0f * over(h.box);
+      for (const auto& o : s.links)
+        if (!o.valueBox.isEmpty()) k += ((&o == &l || (o.slot >= 0 && o.slot == l.slot)) ? 4.0f : 1.0f) * over(o.valueBox.expanded(kLabelChipGap));
+      return k;
+    };
+    auto best = band();
+    float bestCost = cost(best);
+    for (size_t i = 0; i < std::size(kFr) && bestCost > 0.0f; ++i)
+      for (float dy : kDy)
+        for (float side : {0.0f, -1.0f, 1.0f})
+          if (const auto c = box(pt(i), side * (tw * 0.5f + 14.0f), dy); cost(c) < bestCost) {
+            best = c;
+            bestCost = cost(c);
+          }
+    return best;
+  }
+  const auto first = at(0.5f, -26.0f);
+  if (!s.chipAvoid) return first;
+  // O-2e (MX-NET-01) : premier emplacement le long du tracé, au-dessus puis au-dessous, qui ne touche ni nœud ni en-tête
   for (float frac : {0.5f, 0.4f, 0.6f, 0.3f, 0.7f, 0.2f, 0.8f, 0.1f, 0.9f})
     for (float dy : {-26.0f, 6.0f, -48.0f, 28.0f}) {
       const auto c = at(frac, dy);
-      if (clear(c)) return c;
+      if (offNodes(c)) return c;
     }
-  // aucun emplacement libre le long du tracé : bandeau réservé en bas de la vue (matrixScene, plainWords), sous les nœuds
-  return juce::Rectangle<float>(s.area.getCentreX() - tw * 0.5f, s.area.getBottom() - 26.0f, tw, 20.0f).constrainedWithin(s.area.reduced(4.0f));
+  // aucun emplacement libre le long du tracé
+  return band();
 }
 
 // ============================================================================ lecture (F-03)
@@ -1260,7 +1317,10 @@ int hitNode(const Scene& s, juce::Point<float> p) {
   int hit = -1;
   for (size_t k = 0; k < s.nodes.size(); ++k) {
     const auto& n = s.nodes[k];
-    const bool in = n.shape == Node::Shape::Operator ? p.getDistanceFrom(n.box.getCentre()) <= n.box.getWidth() * 0.5f + 3.0f : n.box.contains(p);
+    // O-3 (essai dans Reason du 2026-12-04) : le point d'une rangée de WT est posé sur le bord droit du cadre et en dépasse
+    // de moitié ; lâcher (ou partir) sur ce point compte pour la rangée, sinon un tirage lâché sur le point visible était perdu
+    const bool dot = n.shape == Node::Shape::Port && n.label.isNotEmpty() && p.getDistanceFrom(n.in) <= kPortDotHit;
+    const bool in = n.shape == Node::Shape::Operator ? p.getDistanceFrom(n.box.getCentre()) <= n.box.getWidth() * 0.5f + 3.0f : (n.box.contains(p) || dot);
     if (in) hit = static_cast<int>(k);
   }
   return hit;

@@ -5191,6 +5191,7 @@ void captureR2O3(const char* dir) {
   out.createDirectory();
   RigO o;
   if (!o.open()) return;
+  o.m->context().netEdit = false;  // état d'avant O-3 (le plugin l'allume depuis la mise en service du 2026-12-04)
   o.p->applyTopology({RouteTable::Op::add(kNodeOP3, kNodeOP2), RouteTable::Op::add(kNodeOP1, kPortWtX)});
   o.set(ParamId::DepthOp3Op2, 1.6f);
   o.set(ParamId::DepthOp1WtX, 0.4f);
@@ -5266,6 +5267,24 @@ void captureR2O3(const char* dir) {
       if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
     }
   }
+  // essai dans Reason du 2026-12-04 : liaison choisie OP3 -> OP1 à 3,74 rad (comme dans l'essai) ; le libellé de la
+  // liaison et sa pastille de valeur (avant la correction, le libellé touchait la pastille, dessinée juste dessous)
+  {
+    o.p->applyTopology({RouteTable::Op::add(kNodeOP3, kNodeOP1)});
+    o.set(ParamId::DepthOp3Op1, 3.74f);
+    o.blocks(4);
+    o.m->showSpace(2);
+    o.m->showSubTab(2, 0);
+    o.m->refreshLayout();
+    for (int i = 0; i < 6; ++i) o.m->refreshNow();
+    if (auto* tool = o3Showing<NetworkTool>(*o.m)) {
+      tool->selectSlot(routeSlot(kNodeOP3, kNodeOP1));
+      for (int i = 0; i < 4; ++i) o.m->refreshNow();
+      auto& nv = tool->neural();
+      const auto area = o.m->getLocalArea(&nv, nv.getLocalBounds());
+      o3Save(o.m->createComponentSnapshot(area, true, 2.0f), out.getChildFile("r2o3-essai-fm-libelle-x2.png"));
+    }
+  }
 }
 
 // ================================================================ O-3 : réseaux modifiables sur place (critères MO3-*)
@@ -5334,6 +5353,7 @@ void testR2O3Connect() {
   }
   o.m->context().netEdit = true;
   int cases = 0, addBad = 0, classBad = 0, undoBad = 0, dupBad = 0, selfCases = 0, selfBad = 0, forbidBad = 0, revBad = 0, missing = 0;
+  int dotCases = 0, dotBad = 0;
   std::string first;
   const auto note = [&](const juce::String& t) {
     if (first.empty()) first = t.toStdString();
@@ -5406,6 +5426,35 @@ void testR2O3Connect() {
     } else {
       ++revBad;
     }
+    // essai dans Reason du 2026-12-04 : le point d'une rangée de WT dépasse du cadre de moitié ; lâcher sur sa moitié droite
+    // (hors du cadre), ou partir de là, relie aussi (les 7 entrées et la sortie de WT, avec OP2, dans les deux sens)
+    std::vector<std::pair<int, juce::Point<float>>> dots;  // copie : la scène est reconstruite à chaque liaison
+    for (const auto& n : cross->neural().scene().nodes)
+      if (n.shape == sbd::r2::net::Node::Shape::Port && n.label.isNotEmpty()) dots.push_back({n.key, n.in});
+    for (const auto& [key, at] : dots)
+      for (int dir = 0; dir < 2 && okN; ++dir) {
+        const auto tip = at + juce::Point<float>(3.0f, 0.0f);
+        const int slot = cross->hostConnectSlot(kNodeOP2, key);
+        if (slot < 0) {
+          ++dotBad;
+          note("point de rangee sans emplacement, cle " + juce::String(key));
+          continue;
+        }
+        const auto& info = routeSlotInfo(slot);
+        if (o3Has(o.p->currentRoutes(), info.src, info.dst)) continue;
+        ++dotCases;
+        const auto st = o.p->snapshotState();
+        if (dir == 0) o3DragOn(cross->neural(), p2, tip);
+        else o3DragOn(cross->neural(), tip, p2);
+        o.m->refreshNow();
+        if (!o3Has(o.p->currentRoutes(), info.src, info.dst)) {
+          ++dotBad;
+          note(juce::String(dir == 0 ? "lacher" : "depart") + " sur le point de rangee non relie, cle " + juce::String(key));
+        }
+        o.p->undo();
+        o.m->refreshNow();
+        if (!(o.p->snapshotState().routes == st.routes)) ++dotBad;
+      }
     const auto st0 = o.p->snapshotState();
     if (okN) {
       o3DragOn(cross->neural(), p1, p2);  // OP1 -> OP2 : pas une liaison CROSS
@@ -5489,13 +5538,15 @@ void testR2O3Connect() {
   } else {
     ++missing;
   }
-  const bool okDrag = missing == 0 && cases == 55 && addBad == 0 && classBad == 0 && undoBad == 0 && dupBad == 0 && revBad == 0 && forbidBad == 0 && perfCases == 55 && perfBad == 0;
+  const bool okDrag = missing == 0 && cases == 55 && addBad == 0 && classBad == 0 && undoBad == 0 && dupBad == 0 && revBad == 0 && forbidBad == 0 && perfCases == 55 &&
+                      perfBad == 0 && dotCases == 16 && dotBad == 0;
   TK_CHECK(okDrag);
   tk::result("MO3-DRAG-01", okDrag,
              "ENGINEERING (FM et CROSS) : %d emplacements tires d'un noeud a l'autre : liaison non creee %d, classe differente de celle du moteur %d, Undo ne rendant "
-             "pas l'etat d'avant %d, doublon ou existante non choisie %d ; tirage a rebours (entree de WT -> OP2) faux %d ; interdits et vide avec effet %d ; "
-             "PERFORMANCE : %d paires, fautes %d ; composants absents %d%s%s",
-             cases, addBad, classBad, undoBad, dupBad, revBad, forbidBad, perfCases, perfBad, missing, first.empty() ? "" : " ; premier : ", first.c_str());
+             "pas l'etat d'avant %d, doublon ou existante non choisie %d ; tirage a rebours (entree de WT -> OP2) faux %d ; point d'une rangee de WT (moitie hors du "
+             "cadre, lacher et depart) : %d tirages, fautes %d ; interdits et vide avec effet %d ; PERFORMANCE : %d paires, fautes %d ; composants absents %d%s%s",
+             cases, addBad, classBad, undoBad, dupBad, revBad, dotCases, dotBad, forbidBad, perfCases, perfBad, missing, first.empty() ? "" : " ; premier : ",
+             first.c_str());
   const bool okSelf = selfCases == 4 && selfBad == 0;
   TK_CHECK(okSelf);
   tk::result("MO3-SELF-01", okSelf, "lacher un operateur sur lui-meme : %d retroactions creees, classe non retardee %d", selfCases, selfBad);
@@ -5922,7 +5973,7 @@ void testR2O3Layout() {
   }
   for (const auto& op : ops) o.p->applyTopology({op});
   for (int x = 0; x < kMaxRoutes; ++x) o.set(routeSlotInfo(x).depthParam, paramSpec(routeSlotInfo(x).depthParam).maxValue * 0.3f);
-  int cases = 0, chipNode = 0, chipOut = 0, cut = 0, chipsSeen = 0;
+  int cases = 0, chipNode = 0, chipOut = 0, cut = 0, chipsSeen = 0, labels = 0, labelChip = 0, labelNode = 0, labelOther = 0, labelNoChip = 0, labelTiny = 0, labelTinyHit = 0;
   std::string first;
   const auto note = [&](const juce::String& t) {
     if (first.empty()) first = t.toStdString();
@@ -5966,6 +6017,45 @@ void testR2O3Layout() {
             }
           }
         };
+        // libellé de la liaison choisie (essai dans Reason du 2026-12-04) : jamais sur sa pastille de profondeur (à 2 px près)
+        // ni sur un nœud ; il ne couvre une autre pastille que faute de place (compté, sans échec)
+        for (int x = 0; x < kMaxRoutes; ++x) {
+          if (!tool->belongs(x) || !tool->present(x)) continue;
+          tool->selectSlot(x);
+          const int sel = sbd::r2::net::selectedLink(sc);
+          if (sel < 0) continue;
+          ++labels;
+          const auto lab = sbd::r2::net::linkChipRect(sc, sc.links[static_cast<size_t>(sel)]);
+          const auto own = sbd::r2::net::valueChipRect(sc, sel);
+          // vue minuscule (960 x 640 à 150 % : réseau de 348 x 178 px) : un libellé de 120 à 200 px n'a nulle part où se
+          // poser à l'écart ; la place la moins chargée est prise, relevée sans échec
+          if (sc.area.getHeight() < 220.0f || sc.area.getWidth() < 420.0f) {
+            ++labelTiny;
+            bool hit = !own.isEmpty() && lab.intersects(own.expanded(2.0f));
+            for (const auto& n : sc.nodes) hit = hit || lab.intersects(n.box);
+            labelTinyHit += hit ? 1 : 0;
+            continue;
+          }
+          if (own.isEmpty()) {
+            ++labelNoChip;  // pastille absente faute de place (permis, MO3-LAY-01) : rien à toucher
+          } else if (lab.intersects(own.expanded(2.0f))) {
+            ++labelChip;
+            note("libelle sur sa pastille, emplacement " + juce::String(x) + " " + juce::String(sz.w) + "x" + juce::String(sz.h) + " " + juce::String(z) + " %");
+          }
+          for (size_t k = 0; k < sc.links.size(); ++k) {
+            const auto r = sbd::r2::net::valueChipRect(sc, static_cast<int>(k));
+            if (static_cast<int>(k) != sel && !r.isEmpty() && lab.intersects(r)) {
+              ++labelOther;
+              break;
+            }
+          }
+          for (const auto& n : sc.nodes)
+            if (lab.intersects(n.box)) {
+              ++labelNode;
+              note("libelle sur un noeud (" + n.label + "), emplacement " + juce::String(x) + " " + juce::String(sz.w) + "x" + juce::String(sz.h) + " " + juce::String(z) + " %");
+              break;
+            }
+        }
         tool->clearSelection();
         cardRows("sans choix");
         tool->focusNode(kNodeOP2);
@@ -5986,12 +6076,14 @@ void testR2O3Layout() {
     }
   o.m->setZoomPercent(100);
   o.m->setBounds(0, 0, 1440, 900);
-  const bool okLay = cases == 12 && chipsSeen > 0 && chipNode == 0 && chipOut == 0 && cut == 0;
+  const bool okLay = cases == 12 && chipsSeen > 0 && chipNode == 0 && chipOut == 0 && cut == 0 && labels > 0 && labelChip == 0 && labelNode == 0;
   TK_CHECK(okLay);
   tk::result("MO3-LAY-01", okLay,
-             "%d cas (1440 x 900 et 960 x 640, zooms 75 / 100 / 150 %%, FM 16 liaisons et CROSS) : %d pastilles, sur un noeud %d, hors de la vue %d ; aide ou "
-             "compteur coupes %d%s%s",
-             cases, chipsSeen, chipNode, chipOut, cut, first.empty() ? "" : " ; premier : ", first.c_str());
+             "%d cas (1440 x 900 et 960 x 640, zooms 75 / 100 / 150 %%, FM 16 liaisons et CROSS) : %d pastilles, sur un noeud %d, hors de la vue %d ; libelles de "
+             "la liaison choisie %d, sur sa pastille (a 2 px pres) %d, sur un noeud %d (releves sans echec : sans pastille faute de place %d ; couvrant une "
+             "autre pastille faute de place %d ; vue minuscule 348 x 178 px %d, dont touchant sa pastille ou un noeud %d) ; aide ou compteur coupes %d%s%s",
+             cases, chipsSeen, chipNode, chipOut, labels, labelChip, labelNode, labelNoChip, labelOther, labelTiny, labelTinyHit, cut,
+             first.empty() ? "" : " ; premier : ", first.c_str());
   // ---- MO3-COST-01
   auto* peer = dynamic_cast<sbd::testsupport::TestPeer*>(o.host.getPeer());
   juce::AudioBuffer<float> buf(2, 256);

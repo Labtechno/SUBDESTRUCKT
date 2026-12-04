@@ -282,5 +282,10 @@ Maquettes (vrais éléments du produit ; gestes et mots proposés dessinés par-
 - **MO3-COST-01** : aucun repeint au repos ; pendant un tirage, seul le réseau concerné se redessine ; coût de dessin
   publié ; ENG-2, GS-05 et GS-06 pas pires qu'avant le lot.
 
+Critères complétés le 2026-12-04 après l'essai dans Reason (mêmes noms, plus stricts ; README, « Compilation,
+installation et essai ») : **MO3-DRAG-01** couvre aussi le lâcher et le départ sur la moitié du point d'une entrée de WT
+qui dépasse du cadre de sa rangée ; **MO3-LAY-01** vérifie aussi que le libellé de la liaison choisie ne touche ni sa
+pastille de valeur (à 2 px près) ni un nœud (vue minuscule de 348 × 178 px : relevé sans échec).
+
 Comme pour O-1 et O-2 : tout le lot derrière un interrupteur de l'éditeur, éteint dans le plugin jusqu'à la mise en
 service ; nouveaux textes listés pour validation ; essai en main dans Reason pour le clore.
