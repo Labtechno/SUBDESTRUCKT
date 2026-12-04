@@ -900,3 +900,10 @@ virtuelle de la CI et soit vérifiée à la recette physique (réserve nommée �
 verdict (« NON TENU sur la VM de la CI ; verdict à la recette physique ») ; le seuil ne change pas. **MX-COST-01 (c)
 reste ouvert** : à mesurer sur le Mac du propriétaire (lecture du temps de dessin du réseau dans DIAGNOSTICS) avant la
 mise en service de la page MATRIX ; s'il dépasse 2 ms, une optimisation du dessin du réseau sera nécessaire.
+
+### CI macOS de 7d81f7e, lue le 2026-12-04 à 01 h 03
+
+Les trois chaînes sont **vertes** : job principal barrière **PASS** (MX-COST-01 PASS : 0 repeint au repos ; réseau
+publié, non tenu sur la VM, verdict à la recette physique) ; R2-B2 **PASS** ; Component Lab **PASS** (15 / 15 planches
+identiques aux références R1). Reste ouvert avant la mise en service de MATRIX : MX-COST-01 (c) sur le Mac du
+propriétaire, textes à valider, décision de mise en service, essai.
