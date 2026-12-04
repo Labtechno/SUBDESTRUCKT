@@ -1,0 +1,44 @@
+# MM-4 — options des LFO : délai, montée progressive, lissage, une fois
+
+Demande de la recette (1er déc.), cahier des charges validé le 2 déc., ajout de paramètres accepté le 2 déc., verrou de
+`source/` levé pour MM-2 à MM-5 le 3 déc. (22 h 08). Décision du 4 déc. (lue à 06 h 59) : **pas de mode unipolaire au
+LFO** (celui des liaisons suffit) ; 4 options par LFO, **16 nouveaux paramètres**.
+
+## 1. Conception (écrite le 2026-12-04 à 07 h 28, avant tout code)
+
+Choix de Claude, réversibles tant que rien n'est publié :
+
+- Paramètres ajoutés après les 718 (indices 718 à 733), version 5 (format d'état 5 de MM-3) : pour chaque LFO,
+  `lfoN.delay` « LFOn Delay » (0 à 10 s), `lfoN.rise` « LFOn Rise » (0 à 10 s), `lfoN.smooth` « LFOn Smooth » (0 à
+  1 s), `lfoN.oneshot` « LFOn One Shot » (Off / On). Défauts 0 / Off. Les trois durées sont automatisables et
+  modulables, comme les autres durées ; « One Shot » suit Sync et Retrigger (non automatisable). Hors Randomize /
+  Mutate, comme MM-3.
+- Tout est appliqué **après** la forme du LFO, dans cet ordre : une fois (valeur tenue) → délai et montée (gain) →
+  lissage. Classe à part (`LfoShaper`) ; **toutes les options à 0 / Off : la sortie du LFO est celle d'avant, au bit
+  près** (aucun calcul).
+- Déclenchement : la note qui relance déjà les LFO en mode « Note » (même événement) relance aussi le délai, la montée
+  et le cycle unique, en mode Free comme en mode Note.
+- Délai : sortie 0 (le centre d'un LFO bipolaire) pendant le délai. Montée : gain linéaire de 0 à 1 sur la durée.
+  Lissage : filtre à un pôle de constante de temps « Smooth » (aucun dépassement par construction). Une fois : à la
+  note, la phase repart de l'offset de phase, le LFO fait **un seul cycle**, puis garde sa dernière valeur jusqu'à la
+  note suivante.
+
+## 2. Critères (écrits le 2026-12-04 à 07 h 28, avant tout code ; ceux du cahier, précisés)
+
+- **MM4-01** (cahier) : réglages à 0 / Off = son actuel à l'échantillon près. Mesure : (a) `LfoShaper` à 0 / Off rend
+  son entrée au bit près sur 10 000 suites tirées (formes, relances) ; (b) suite du cœur : statuts de la base (rendus
+  figés des LFO compris, RM-LFO-01).
+- **MM4-02** (cahier) : une fois = un seul cycle puis valeur tenue. Mesure : formes Sine, Triangle, Saw Up, Saw Down,
+  Square et Custom ; 0,5 / 2 / 20 Hz ; 44,1 / 48 / 96 kHz (fréquence moteur) : après la note, la sortie suit le LFO
+  pendant une période (fs / fréquence, ±1 échantillon) puis reste constante, égale à sa dernière valeur du cycle ; la
+  note suivante relance un cycle.
+- **MM4-03** (cahier) : lissage sans dépassement. Mesure : entrée carrée ±1, lissages 1 ms à 1 s : sortie toujours dans
+  [−1 ; +1], chaque transition monotone, 63 % du saut atteint en une constante de temps (±1 échantillon) ; lissage 0 =
+  entrée au bit près.
+- **MM4-04** (délai et montée) : sortie exactement 0 pendant le délai (délai × fs ±1 échantillon) ; pendant la montée,
+  gain = temps écoulé / montée (écart ≤ 1e-9) ; relance à chaque note.
+- **MM4-05** (interface) : selon la décision du propriétaire sur la place des 16 réglages (la plaque LFO de la page
+  MODULATION est pleine) — question posée avant tout code d'interface.
+- **MM4-06** : écoute (déléguée ; le jugement d'oreille reste signalé comme tel).
+
+## 3. Journal
