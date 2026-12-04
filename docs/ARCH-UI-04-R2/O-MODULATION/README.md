@@ -901,7 +901,7 @@ verdict (« NON TENU sur la VM de la CI ; verdict à la recette physique ») ; l
 reste ouvert** : à mesurer sur le Mac du propriétaire (lecture du temps de dessin du réseau dans DIAGNOSTICS) avant la
 mise en service de la page MATRIX ; s'il dépasse 2 ms, une optimisation du dessin du réseau sera nécessaire.
 
-### CI macOS de 7d81f7e, lue le 2026-12-04 à 01 h 03
+### CI macOS de 7d81f7e, lue le 2026-12-04 à 01 h 02 (heure corrigée : d'abord écrite 01 h 03, en avance sur l'horloge)
 
 Les trois chaînes sont **vertes** : job principal barrière **PASS** (MX-COST-01 PASS : 0 repeint au repos ; réseau
 publié, non tenu sur la VM, verdict à la recette physique) ; R2-B2 **PASS** ; Component Lab **PASS** (15 / 15 planches
