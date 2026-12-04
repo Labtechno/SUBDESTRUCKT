@@ -19,6 +19,10 @@ Pour chaque cas :
     cache la géométrie des tracés répétés), pas du composant de production. Exige --outil ;
   - DONNEE NON EQUIVALENTE : la valeur normalisée affichée par la production n'a pas pu être rendue exactement égale à
     celle de la référence (correspondance non injective) : le cas est hors comparaison, listé, jamais déclaré conforme ;
+  - ECART DECIDE : écart voulu par une décision du propriétaire, liste fermée (DECIDED ci-dessous) ; jamais déclaré
+    conforme à R1, listé avec sa planche d'écart. Seul cas à ce jour : bouton NEXUS Micro, décision Q-8 du 2026-12-04
+    (nom sous le bouton, bouton remonté, anneaux espacés ; Q-DEFAUTS-4-DEC/README.md), à la condition que la fenêtre de
+    valeur reste identique au pixel ; la nouvelle géométrie est mesurée par NX-GEOM et MO-RING-GAP-01 (tests du wrapper) ;
   - DIFFERENTE : tout autre cas (à analyser, jamais déclaré conforme).
 
 Usage : py -3.11 lab/tools/vis01_compare.py <dossier rendu> <plateforme> <dossier de sortie>
@@ -37,6 +41,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 REF = ROOT / 'docs/ARCH-UI-04-R2/B1-R1-FINAL-ARTISTIC-REFINEMENT/CAPTURES'
 # zones de production déclarées (coordonnées logiques) : contenu qui évolue avec l'intégration B2-03, exclu du contrôle
 PRODUCTION_ZONES = {'12-compare-041-r2.png': [(16, 76, 596, 880)]}  # plaque gauche du comparatif (composants de production)
+# écarts décidés par le propriétaire (liste fermée) : (famille, gabarit) -> décision. Condition commune : fenêtre de valeur
+# identique au pixel (seuls le nom, le bouton et ses anneaux ont bougé)
+DECIDED = {('NEXUS', 'Micro'): 'Q-8, decision du proprietaire du 2026-12-04 (9 h 50, 10 h 15) : nom sous le bouton, bouton remonte'}
 
 opts = {a.split('=', 1)[0][2:]: a.split('=', 1)[1] for a in sys.argv[1:] if a.startswith('--') and '=' in a}
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
@@ -137,6 +144,9 @@ for image, cs in by_image.items():
             # (monture, verre, rails, marges, zones de données, typographie, couleurs, titre, source) est identique au pixel
             status = 'STRUCTURE IDENTIQUE'
             note = f'rangee de pastilles masquee : {n_val} px ; pastilles reference [{c["texte_reference"]}], production [{c["texte_production"]}]'
+        elif (c['famille'], c['gabarit']) in DECIDED and n_val == 0:
+            status = 'ECART DECIDE'
+            note = DECIDED[(c['famille'], c['gabarit'])] + f' ; fenetre de valeur identique, {n_rest} px hors valeur'
         elif n_rest == 0 and texts_differ:
             status = 'TEXTE DE VALEUR'
         elif 'outil' in opts:
@@ -175,7 +185,7 @@ with open(out / 'vis01-controle.csv', 'w', encoding='utf-8', newline='') as f:
     w.writerow(['image', 'planche', 'controle', 'pixels_differents_hors_substitution', 'pixels_controles'])
     w.writerows(controls)
 lines = [f'VIS-01 {platform} : {len(results)} cas, {len(controls)} images']
-for st in ('IDENTIQUE', 'TEXTE DE VALEUR', 'STRUCTURE IDENTIQUE', 'ETAT DU RENDU', 'DONNEE NON EQUIVALENTE', 'DIFFERENTE', 'ERREUR'):
+for st in ('IDENTIQUE', 'TEXTE DE VALEUR', 'STRUCTURE IDENTIQUE', 'ETAT DU RENDU', 'DONNEE NON EQUIVALENTE', 'ECART DECIDE', 'DIFFERENTE', 'ERREUR'):
     lines.append(f'  {st:16s} {sum(r[17] == st for r in results)}')
 lines.append(f"  controles valides {sum(c[2] == 'IDENTIQUE' for c in controls)}/{len(controls)}")
 for r in results:

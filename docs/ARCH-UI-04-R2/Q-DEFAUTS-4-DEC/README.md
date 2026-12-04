@@ -246,3 +246,20 @@ indicative, aucune précision de réglage n'en dépend.
 
 Limite de l'essai : les captures de l'outil sont réduites (environ 1 pixel d'écran sur 2). L'espace entre anneaux et
 l'absence d'anneau sur le texte se voient à cette échelle ; le détail au pixel reste couvert par MO-RING-GAP-01.
+
+## Chaîne « Component Lab » en échec depuis 37cc01f : VIS-01 et la décision Q-8
+
+Constat (4 déc., vers 12 h 10, en lisant la CI de 3f1492b) : la chaîne R2-B1 Component Lab est **en échec depuis 37cc01f**
+(runs 121 et 122). Je ne l'avais pas relevé au moment de Q-8 : la ligne 61 du tableau disait « CI en cours » sans
+résultat ensuite. Les chaînes ARCH-G4 (build, tests, paquets) et R2-B2 étaient vertes.
+
+Cause : VIS-01 compare chaque composant de production à la référence R1 historique. Les 9 cas de bouton NEXUS Micro sont
+« DIFFERENTE » : la référence a le nom au-dessus du bouton, la production (Q-8, décision du propriétaire) l'a dessous
+et le bouton remonté. La fenêtre de valeur est identique au pixel dans les 9 cas (planches d'écart du run 122, par
+exemple `ecarts/vis01-01-op1.level-Micro-958-290.png`).
+
+**Adaptation déclarée de VIS-01** (`lab/tools/vis01_compare.py`) : nouveau statut **ECART DECIDE**, liste fermée
+(`DECIDED`), un seul cas : NEXUS Micro, décision Q-8, **à la condition que la fenêtre de valeur reste identique au
+pixel**. Ce statut n'est jamais « conforme à R1 » ; il est listé dans le bilan avec sa planche d'écart. Tout autre écart
+reste DIFFERENTE et fait échouer la chaîne. La nouvelle géométrie Micro est mesurée par NX-GEOM et MO-RING-GAP-01.
+Relecture des résultats publiés du run 122 avec la nouvelle règle : 9 ECART DECIDE, 0 DIFFERENTE.
