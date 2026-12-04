@@ -5210,4 +5210,873 @@ void captureR2O3(const char* dir) {
   shot(2, 1, "r2o3-actuel-eng-cross.png");
   shot(0, -1, "r2o3-actuel-performance.png");
   captureR2O3Mock(o, out);
+  // produit réel, interrupteur allumé : ENGINEERING (tirage OP4 -> OP1 en cours, pastille survolée), CROSS, PERFORMANCE
+  o.m->context().netEdit = true;
+  {
+    o.m->showSpace(2);
+    o.m->showSubTab(2, 0);
+    o.m->refreshLayout();
+    for (int i = 0; i < 6; ++i) o.m->refreshNow();
+    if (auto* tool = o3Showing<NetworkTool>(*o.m)) {
+      auto& nv = tool->neural();
+      const auto& sc = nv.scene();
+      juce::Point<float> a, b;
+      for (const auto& n : sc.nodes) {
+        if (n.key == kNodeOP4) a = n.box.getCentre();
+        if (n.key == kNodeOP1) b = n.box.getCentre();
+      }
+      const auto mk = [&](juce::Point<float> p, juce::Point<float> d, bool dragged) {
+        return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), p, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                &nv, &nv, juce::Time::getCurrentTime(), d, juce::Time::getCurrentTime(), 1, dragged);
+      };
+      for (size_t k = 0; k < sc.links.size(); ++k)
+        if (sc.links[k].slot == routeSlot(kNodeOP2, kNodeOP1)) {
+          const auto c = sbd::r2::net::valueChipRect(sc, static_cast<int>(k)).getCentre();
+          nv.mouseMove(mk(c, c, false));
+        }
+      nv.mouseDown(mk(a, a, false));
+      nv.mouseDrag(mk(a + (b - a) * 0.5f, a, true));
+      nv.mouseDrag(mk(b + juce::Point<float>(0.0f, 4.0f), a, true));
+      shot(2, -1, "r2o3-produit-eng-fm.png");
+      nv.mouseUp(mk(a, a, true));  // lâché sur le nœud de départ : aucune liaison (OP4 -> OP4 non voulu ici)
+    }
+  }
+  if (o.p->currentRoutes().size() != 0) {
+    for (const auto& r : o.p->currentRoutes())
+      if (r.src == kNodeOP4 && r.dst == kNodeOP4) o.p->applyTopology({RouteTable::Op::remove(r.id)});
+  }
+  shot(2, 1, "r2o3-produit-eng-cross.png");
+  {
+    o.m->showSpace(0);
+    o.m->refreshLayout();
+    for (int i = 0; i < 6; ++i) o.m->refreshNow();
+    if (auto* nw = o3Showing<NetworkView>(*o.m)) {
+      const auto rs = nw->routes();
+      for (const auto& lb : nw->layout().labels)
+        if (lb.route >= 0 && rs[static_cast<size_t>(lb.route)].src == kNodeOP2 && rs[static_cast<size_t>(lb.route)].dst == kNodeOP1) {
+          const auto c = lb.box.getCentre();
+          nw->mouseMove(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), c, juce::ModifierKeys(), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, nw, nw,
+                                         juce::Time::getCurrentTime(), c, juce::Time::getCurrentTime(), 0, false));
+        }
+      const auto area = o.m->getLocalArea(nw, nw->getLocalBounds());
+      const auto img = o.m->createComponentSnapshot(area, true, 2.4f);
+      const auto f = out.getChildFile("r2o3-produit-performance-x2.png");
+      f.deleteFile();
+      juce::FileOutputStream os(f);
+      if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+    }
+  }
+}
+
+// ================================================================ O-3 : réseaux modifiables sur place (critères MO3-*)
+// Critères enregistrés le 2026-12-04 à 17 h 58, à la validation du propriétaire, avant tout code (CAHIER-DES-CHARGES.md §9).
+namespace {
+juce::MouseEvent mouseO3(juce::Component& c, juce::Point<float> pos, juce::Point<float> downPos, bool dragged, bool shift, bool right = false) {
+  const auto mods = juce::ModifierKeys((right ? juce::ModifierKeys::rightButtonModifier : juce::ModifierKeys::leftButtonModifier) |
+                                       (shift ? juce::ModifierKeys::shiftModifier : 0));
+  const auto now = juce::Time::getCurrentTime();
+  return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), pos, mods, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, now, downPos, now, 1, dragged);
+}
+void o3DragOn(juce::Component& c, juce::Point<float> a, juce::Point<float> b) {
+  c.mouseDown(mouseO3(c, a, a, false, false));
+  c.mouseDrag(mouseO3(c, a + (b - a) * 0.5f + juce::Point<float>(0.0f, 0.01f), a, true, false));
+  c.mouseDrag(mouseO3(c, b, a, true, false));
+  c.mouseUp(mouseO3(c, b, a, true, false));
+}
+NetworkTool* o3Tool(RigO& o, int tab) {
+  o.m->showSpace(2);
+  o.m->showSubTab(2, tab);
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  return o3Showing<NetworkTool>(*o.m);
+}
+NetworkView* o3Perf(RigO& o) {
+  o.m->showSpace(0);
+  o.m->refreshLayout();
+  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  return o3Showing<NetworkView>(*o.m);
+}
+bool o3Node(const sbd::r2::net::Scene& s, int key, juce::Point<float>& at) {
+  for (const auto& n : s.nodes)
+    if (n.key == key) {
+      at = n.box.getCentre();
+      return true;
+    }
+  return false;
+}
+bool o3Has(const std::vector<Route>& rs, int src, int dst) {
+  for (const auto& r : rs)
+    if (r.src == src && r.dst == dst) return true;
+  return false;
+}
+CausalClass o3Class(const std::vector<Route>& rs, int src, int dst) {
+  for (const auto& r : rs)
+    if (r.src == src && r.dst == dst) return r.cls;
+  return CausalClass::Immediate;
+}
+CausalClass o3Expected(const std::vector<Route>& before, std::uint32_t next, int src, int dst) {
+  RouteTable t;
+  std::string err;
+  t.assign(before, next, err);
+  return t.classify(src, dst);
+}
+}  // namespace
+
+// MO3-DRAG-01, MO3-SELF-01, MO3-PORT-01
+void testR2O3Connect() {
+  std::fprintf(stderr, "[R2-O : O-3, relier en tirant (MO3-DRAG-01, MO3-SELF-01, MO3-PORT-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO3-DRAG-01", false, "editeur indisponible");
+    tk::result("MO3-SELF-01", false, "editeur indisponible");
+    tk::result("MO3-PORT-01", false, "editeur indisponible");
+    return;
+  }
+  o.m->context().netEdit = true;
+  int cases = 0, addBad = 0, classBad = 0, undoBad = 0, dupBad = 0, selfCases = 0, selfBad = 0, forbidBad = 0, revBad = 0, missing = 0;
+  std::string first;
+  const auto note = [&](const juce::String& t) {
+    if (first.empty()) first = t.toStdString();
+  };
+  // ---- ENGINEERING : FM NETWORK (16) et CROSS NETWORK (39)
+  for (int tab = 0; tab < 2; ++tab) {
+    for (int x = 0; x < kMaxRoutes; ++x) {
+      auto* tool = o3Tool(o, tab);
+      if (tool == nullptr) {
+        ++missing;
+        break;
+      }
+      if (!tool->belongs(x)) continue;
+      ++cases;
+      const auto& info = routeSlotInfo(x);
+      const auto before = o.p->currentRoutes();
+      const auto next = o.p->currentNextRouteId();
+      const auto stBefore = o.p->snapshotState();
+      const bool was = tool->present(x);
+      const auto [ka, kb] = tool->endKeys(x);
+      juce::Point<float> pa, pb;
+      if (!o3Node(tool->neural().scene(), ka, pa) || !o3Node(tool->neural().scene(), kb, pb)) {
+        ++missing;
+        note("noeud absent, emplacement " + juce::String(x));
+        continue;
+      }
+      if (ka == kb) pb = pa + juce::Point<float>(12.0f, 0.0f);  // rétroaction : lâcher sur le même opérateur
+      o3DragOn(tool->neural(), pa, pb);
+      o.m->refreshNow();
+      const auto after = o.p->currentRoutes();
+      if (was) {
+        if (!(after == before) || tool->selectedSlot() != x) {
+          ++dupBad;
+          note("doublon ou liaison existante non choisie, emplacement " + juce::String(x));
+        }
+        continue;
+      }
+      if (after.size() != before.size() + 1 || !o3Has(after, info.src, info.dst)) {
+        ++addBad;
+        note("liaison non creee, emplacement " + juce::String(x));
+        continue;
+      }
+      if (o3Class(after, info.src, info.dst) != o3Expected(before, next, info.src, info.dst)) {
+        ++classBad;
+        note("classe, emplacement " + juce::String(x));
+      }
+      if (info.src == portNode(info.dst)) {
+        ++selfCases;
+        if (o3Class(after, info.src, info.dst) != CausalClass::Delayed) ++selfBad;
+      }
+      o.p->undo();
+      o.m->refreshNow();
+      if (!(o.p->snapshotState().routes == stBefore.routes) || !(o.p->snapshotState().params == stBefore.params)) {
+        ++undoBad;
+        note("Undo, emplacement " + juce::String(x));
+      }
+    }
+  }
+  // tirage à rebours (entrée de WT -> opérateur) et paires interdites, lâcher dans le vide
+  if (auto* cross = o3Tool(o, 1)) {
+    juce::Point<float> py, p2, p1;
+    const bool okN = o3Node(cross->neural().scene(), 100 + kPortWtY, py) && o3Node(cross->neural().scene(), kNodeOP2, p2) && o3Node(cross->neural().scene(), kNodeOP1, p1);
+    const auto before = o.p->currentRoutes();
+    if (okN && !o3Has(before, kNodeOP2, kPortWtY)) {
+      o3DragOn(cross->neural(), py, p2);
+      o.m->refreshNow();
+      if (!o3Has(o.p->currentRoutes(), kNodeOP2, kPortWtY)) ++revBad;
+      o.p->undo();
+      o.m->refreshNow();
+    } else {
+      ++revBad;
+    }
+    const auto st0 = o.p->snapshotState();
+    if (okN) {
+      o3DragOn(cross->neural(), p1, p2);  // OP1 -> OP2 : pas une liaison CROSS
+      o.m->refreshNow();
+      o3DragOn(cross->neural(), p1, cross->neural().sceneArea().getTopLeft() + juce::Point<float>(3.0f, 3.0f));  // dans le vide
+      o.m->refreshNow();
+    }
+    if (!(o.p->snapshotState() == st0)) ++forbidBad;
+  }
+  // ---- PERFORMANCE : 55 paires sur le réseau réduit ; entrées de WT par la liste (MO3-PORT-01)
+  int perfCases = 0, perfBad = 0, portBad = 0, portCases = 0;
+  if (auto* nw = o3Perf(o)) {
+    std::vector<std::pair<juce::PopupMenu, std::function<void(int)>>> menus;
+    nw->menuHook = [&](juce::PopupMenu m, std::function<void(int)> cb) { menus.emplace_back(std::move(m), std::move(cb)); };
+    for (int x = 0; x < kMaxRoutes; ++x) {
+      const auto& info = routeSlotInfo(x);
+      const auto& L = nw->layout();
+      const int from = info.kind == RouteKind::CrossForward ? kNodeWT : info.src;
+      const int to = info.kind == RouteKind::CrossReverse ? kNodeWT : portNode(info.dst);
+      auto pa = L.nodes[static_cast<size_t>(from)], pb = L.nodes[static_cast<size_t>(to)];
+      if (from == to) pb = pa + juce::Point<float>(7.0f, 0.0f);
+      const auto before = o.p->currentRoutes();
+      const auto stBefore = o.p->snapshotState();
+      const bool was = o3Has(before, info.src, info.dst);
+      ++perfCases;
+      menus.clear();
+      o3DragOn(*nw, pa, pb);
+      if (info.kind == RouteKind::CrossReverse) {  // sur WT : liste des entrées
+        ++portCases;
+        if (menus.size() != 1) {
+          ++portBad;
+          note("PERFORMANCE : liste des entrees de WT absente, emplacement " + juce::String(x));
+          continue;
+        }
+        int items = 0, tickBad = 0;
+        bool hasPort = false;
+        for (juce::PopupMenu::MenuItemIterator it(menus[0].first); it.next();) {
+          const auto& item = it.getItem();
+          if (item.itemID <= 0) continue;
+          ++items;
+          const int port = item.itemID - 1;
+          if (item.isTicked != o3Has(before, info.src, port)) ++tickBad;
+          hasPort = hasPort || port == info.dst;
+        }
+        if (items != 7 || tickBad != 0 || !hasPort) {
+          ++portBad;
+          note("PERFORMANCE : liste " + juce::String(items) + " entrees, coches fausses " + juce::String(tickBad));
+        }
+        menus[0].second(info.dst + 1);
+      }
+      o.m->refreshNow();
+      const auto after = o.p->currentRoutes();
+      if (was) {
+        if (!(after == before)) {
+          ++perfBad;
+          note("PERFORMANCE : doublon, emplacement " + juce::String(x));
+        }
+        continue;
+      }
+      if (after.size() != before.size() + 1 || !o3Has(after, info.src, info.dst)) {
+        ++perfBad;
+        note("PERFORMANCE : liaison non creee, emplacement " + juce::String(x));
+        continue;
+      }
+      o.p->undo();
+      o.m->refreshNow();
+      if (!(o.p->snapshotState().routes == stBefore.routes) || !(o.p->snapshotState().params == stBefore.params)) {
+        ++undoBad;
+        note("PERFORMANCE : Undo, emplacement " + juce::String(x));
+      }
+    }
+    // interdits : vers BUS, BUS -> opérateur
+    menus.clear();
+    const auto st0 = o.p->snapshotState();
+    const auto& L = nw->layout();
+    o3DragOn(*nw, L.nodes[kNodeOP1], L.nodes[kNodeBUS]);
+    o3DragOn(*nw, L.nodes[kNodeBUS], L.nodes[kNodeOP2]);
+    o.m->refreshNow();
+    if (!(o.p->snapshotState() == st0) || !menus.empty()) ++forbidBad;
+    nw->menuHook = nullptr;
+  } else {
+    ++missing;
+  }
+  const bool okDrag = missing == 0 && cases == 55 && addBad == 0 && classBad == 0 && undoBad == 0 && dupBad == 0 && revBad == 0 && forbidBad == 0 && perfCases == 55 && perfBad == 0;
+  TK_CHECK(okDrag);
+  tk::result("MO3-DRAG-01", okDrag,
+             "ENGINEERING (FM et CROSS) : %d emplacements tires d'un noeud a l'autre : liaison non creee %d, classe differente de celle du moteur %d, Undo ne rendant "
+             "pas l'etat d'avant %d, doublon ou existante non choisie %d ; tirage a rebours (entree de WT -> OP2) faux %d ; interdits et vide avec effet %d ; "
+             "PERFORMANCE : %d paires, fautes %d ; composants absents %d%s%s",
+             cases, addBad, classBad, undoBad, dupBad, revBad, forbidBad, perfCases, perfBad, missing, first.empty() ? "" : " ; premier : ", first.c_str());
+  const bool okSelf = selfCases == 4 && selfBad == 0;
+  TK_CHECK(okSelf);
+  tk::result("MO3-SELF-01", okSelf, "lacher un operateur sur lui-meme : %d retroactions creees, classe non retardee %d", selfCases, selfBad);
+  const bool okPort = portCases == 35 && portBad == 0;
+  TK_CHECK(okPort);
+  tk::result("MO3-PORT-01", okPort, "PERFORMANCE, lacher sur WT : %d tirages, liste fausse (7 entrees, coches = deja reliees, entree attendue) ou absente %d", portCases, portBad);
+}
+
+// MO3-DEPTH-01, MO3-NEW-01
+void testR2O3Depth() {
+  std::fprintf(stderr, "[R2-O : O-3, profondeur sur la fleche (MO3-DEPTH-01, MO3-NEW-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO3-DEPTH-01", false, "editeur indisponible");
+    tk::result("MO3-NEW-01", false, "editeur indisponible");
+    return;
+  }
+  o.m->context().netEdit = true;
+  int bad = 0;
+  std::string first;
+  const auto fail = [&](const juce::String& t) {
+    ++bad;
+    if (first.empty()) first = t.toStdString();
+  };
+  const auto others = [&](ParamId keep) {
+    std::vector<float> v;
+    for (int i = 0; i < kNumParams; ++i)
+      if (i != idx(keep)) v.push_back(o.p->parameters().base(i));
+    return v;
+  };
+  // ---- ENGINEERING : pastille de OP2 -> OP1
+  const auto id = ParamId::DepthOp2Op1;
+  const int slot = routeSlot(kNodeOP2, kNodeOP1);
+  double normD = 0.0, fineD = 0.0;
+  int gestures = 0, chips = 0;
+  if (auto* tool = o3Tool(o, 0)) {
+    for (bool fine : {false, true}) {
+      const auto& sc = tool->neural().scene();
+      int k = -1;
+      for (size_t i = 0; i < sc.links.size(); ++i)
+        if (sc.links[i].slot == slot) k = static_cast<int>(i);
+      const auto r = sbd::r2::net::valueChipRect(sc, k);
+      if (r.isEmpty()) {
+        fail("pastille absente");
+        break;
+      }
+      ++chips;
+      if (sc.links[static_cast<size_t>(k)].value != displayValue(id, o.value(id))) fail("valeur affichee differente du texte du parametre");
+      GestO gl;
+      o.param(id)->addListener(&gl);
+      const float v0 = o.param(id)->getValue();
+      const auto oth = others(id);
+      auto& nv = tool->neural();
+      const auto c = r.getCentre();
+      nv.mouseMove(mouseO3(nv, c, c, false, fine));
+      nv.mouseDown(mouseO3(nv, c, c, false, fine));
+      nv.mouseDrag(mouseO3(nv, c + juce::Point<float>(0.0f, -22.0f), c, true, fine));
+      nv.mouseDrag(mouseO3(nv, c + juce::Point<float>(0.0f, -44.0f), c, true, fine));
+      nv.mouseUp(mouseO3(nv, c + juce::Point<float>(0.0f, -44.0f), c, true, fine));
+      o.param(id)->removeListener(&gl);
+      o.m->refreshNow();
+      const double d = static_cast<double>(o.param(id)->getValue() - v0);
+      (fine ? fineD : normD) = d;
+      gestures += gl.n;
+      if (gl.n != 2) fail("gestes hote " + juce::String(gl.n) + " (attendu 2)");
+      if (!(others(id) == oth)) fail("un autre parametre a bouge");
+      o.p->undo();
+      o.m->refreshNow();
+      if (std::fabs(o.param(id)->getValue() - v0) > 1.0e-6f) fail("Undo ne rend pas la profondeur");
+    }
+    if (std::fabs(normD - 44.0 / tok::dragPixelsFull) > 0.01) fail("course normale " + juce::String(normD, 4));
+    if (std::fabs(fineD - 44.0 / tok::dragPixelsFull * tok::fineFactor) > 0.002) fail("course fine " + juce::String(fineD, 4));
+    // double-clic : saisie
+    {
+      const auto& sc = tool->neural().scene();
+      int k = -1;
+      for (size_t i = 0; i < sc.links.size(); ++i)
+        if (sc.links[i].slot == slot) k = static_cast<int>(i);
+      const auto c = sbd::r2::net::valueChipRect(sc, k).getCentre();
+      tool->neural().mouseDoubleClick(mouseO3(tool->neural(), c, c, false, false));
+      bool entry = false;
+      if (auto* d = tool->card().depth())
+        for (auto* ch : d->getChildren()) entry = entry || (dynamic_cast<juce::TextEditor*>(ch) != nullptr && ch->isVisible());
+      if (!entry) fail("double-clic sans saisie");
+    }
+  } else {
+    fail("FM NETWORK absent");
+  }
+  // ---- PERFORMANCE : étiquette survolée de OP2 -> OP1
+  int perfGest = 0;
+  double perfD = 0.0;
+  bool perfEntry = false;
+  if (auto* nw = o3Perf(o)) {
+    int route = -1;
+    const auto rs = nw->routes();
+    for (size_t i = 0; i < rs.size(); ++i)
+      if (rs[i].src == kNodeOP2 && rs[i].dst == kNodeOP1) route = static_cast<int>(i);
+    juce::Rectangle<float> box;
+    for (const auto& lb : nw->layout().labels)
+      if (lb.route == route) box = lb.box;
+    if (box.isEmpty()) {
+      fail("PERFORMANCE : etiquette absente");
+    } else {
+      GestO gl;
+      o.param(id)->addListener(&gl);
+      const float v0 = o.param(id)->getValue();
+      const auto oth = others(id);
+      const auto c = box.getCentre();
+      nw->mouseMove(mouseO3(*nw, c, c, false, false));
+      if (nw->hoverRoute() != route) fail("PERFORMANCE : survol non pris");
+      nw->mouseDown(mouseO3(*nw, c, c, false, false));
+      nw->mouseDrag(mouseO3(*nw, c + juce::Point<float>(0.0f, -44.0f), c, true, false));
+      nw->mouseUp(mouseO3(*nw, c + juce::Point<float>(0.0f, -44.0f), c, true, false));
+      o.param(id)->removeListener(&gl);
+      perfGest = gl.n;
+      perfD = static_cast<double>(o.param(id)->getValue() - v0);
+      if (gl.n != 2) fail("PERFORMANCE : gestes hote " + juce::String(gl.n));
+      if (std::fabs(perfD - 44.0 / tok::dragPixelsFull) > 0.01) fail("PERFORMANCE : course " + juce::String(perfD, 4));
+      if (!(others(id) == oth)) fail("PERFORMANCE : un autre parametre a bouge");
+      o.p->undo();
+      o.m->refreshNow();
+      if (std::fabs(o.param(id)->getValue() - v0) > 1.0e-6f) fail("PERFORMANCE : Undo");
+      // double-clic : saisie, puis Entrée
+      nw->mouseMove(mouseO3(*nw, c, c, false, false));
+      nw->mouseDoubleClick(mouseO3(*nw, c, c, false, false));
+      if (auto* e = nw->depthEntry()) {
+        perfEntry = true;
+        e->setText("1.5", juce::dontSendNotification);
+        if (e->onReturnKey) e->onReturnKey();
+        if (std::fabs(o.value(id) - 1.5f) > 1.0e-3f) fail("PERFORMANCE : saisie non appliquee");
+        o.p->undo();
+      } else {
+        fail("PERFORMANCE : double-clic sans saisie");
+      }
+    }
+  } else {
+    fail("PERFORMANCE : reseau absent");
+  }
+  const bool okDepth = bad == 0 && chips == 2;
+  TK_CHECK(okDepth);
+  tk::result("MO3-DEPTH-01", okDepth,
+             "ENGINEERING, pastille de OP2 -> OP1 (%d gestes) : course normale %.4f (attendu %.4f), fine %.4f (attendu %.4f), gestes hote %d (attendu 4) ; "
+             "PERFORMANCE, etiquette survolee : course %.4f, gestes hote %d, saisie %d ; fautes %d%s%s",
+             chips, normD, 44.0 / tok::dragPixelsFull, fineD, 44.0 / tok::dragPixelsFull * tok::fineFactor, gestures, perfD, perfGest, perfEntry ? 1 : 0, bad,
+             first.empty() ? "" : " ; premier : ", first.c_str());
+  // ---- MO3-NEW-01 : profondeur à la création
+  int newBad = 0;
+  std::string newFirst;
+  const auto nfail = [&](const juce::String& t) {
+    ++newBad;
+    if (newFirst.empty()) newFirst = t.toStdString();
+  };
+  struct C {
+    int tab, src, dst;
+    float preset;  // < -5 : laissé tel quel (zéro par défaut)
+    float expect;
+  };
+  const C cs[] = {{0, kNodeOP3, kNodeOP1, -9.0f, 0.25f * 8.0f}, {0, kNodeOP4, kNodeOP1, 1.3f, 1.3f}, {1, kNodeOP1, kPortWtY, -9.0f, 0.25f * 1.0f}, {1, kNodeOP2, kPortWtZ, -0.4f, -0.4f}};
+  for (const auto& c : cs) {
+    const auto dp = routeSlotInfo(routeSlot(c.src, c.dst)).depthParam;
+    if (c.preset > -5.0f) o.set(dp, c.preset);
+    const float pre = o.value(dp);
+    if (c.preset < -5.0f && std::fabs(pre) > 1.0e-6f) nfail("profondeur de depart non nulle");
+    auto* tool = o3Tool(o, c.tab);
+    if (tool == nullptr) {
+      nfail("outil absent");
+      continue;
+    }
+    const auto [ka, kb] = tool->endKeys(routeSlot(c.src, c.dst));
+    juce::Point<float> pa, pb;
+    if (!o3Node(tool->neural().scene(), ka, pa) || !o3Node(tool->neural().scene(), kb, pb)) {
+      nfail("noeud absent");
+      continue;
+    }
+    o3DragOn(tool->neural(), pa, pb);
+    o.m->refreshNow();
+    if (!o3Has(o.p->currentRoutes(), c.src, c.dst)) nfail("liaison non creee");
+    if (std::fabs(o.value(dp) - c.expect) > 1.0e-4f) nfail("profondeur " + juce::String(o.value(dp), 3) + " au lieu de " + juce::String(c.expect, 3));
+    o.p->undo();  // une seule annulation : route et profondeur
+    o.m->refreshNow();
+    if (o3Has(o.p->currentRoutes(), c.src, c.dst) || std::fabs(o.value(dp) - pre) > 1.0e-5f) nfail("Undo unique ne rend pas route et profondeur");
+  }
+  const bool okNew = newBad == 0;
+  TK_CHECK(okNew);
+  tk::result("MO3-NEW-01", okNew,
+             "4 creations (FM et CROSS ; profondeur a zero : 25 %% de la plage positive, 2,00 rad et +0,25 ; deja reglee : gardee, 1,30 rad et -0,40) : fautes %d "
+             "(route et profondeur dans une seule annulation)%s%s",
+             newBad, newFirst.empty() ? "" : " ; premier : ", newFirst.c_str());
+}
+
+// MO3-MENU-01
+void testR2O3Menu() {
+  std::fprintf(stderr, "[R2-O : O-3, clic droit et clavier (MO3-MENU-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO3-MENU-01", false, "editeur indisponible");
+    return;
+  }
+  o.m->context().netEdit = true;
+  int bad = 0;
+  std::string first;
+  const auto fail = [&](const juce::String& t) {
+    ++bad;
+    if (first.empty()) first = t.toStdString();
+  };
+  const int slot = routeSlot(kNodeOP2, kNodeOP1);
+  std::vector<std::pair<juce::PopupMenu, std::function<void(int)>>> menus;
+  const auto items = [](const juce::PopupMenu& m) {
+    juce::StringArray t;
+    for (juce::PopupMenu::MenuItemIterator it(m); it.next();)
+      if (it.getItem().itemID > 0) t.add(juce::String(it.getItem().itemID) + ":" + it.getItem().text);
+    return t;
+  };
+  if (auto* tool = o3Tool(o, 0)) {
+    tool->menuHook = [&](juce::PopupMenu m, std::function<void(int)> cb) { menus.emplace_back(std::move(m), std::move(cb)); };
+    const auto chipAt = [&] {
+      const auto& sc = tool->neural().scene();
+      for (size_t i = 0; i < sc.links.size(); ++i)
+        if (sc.links[i].slot == slot) return sbd::r2::net::valueChipRect(sc, static_cast<int>(i)).getCentre();
+      return juce::Point<float>();
+    };
+    auto c = chipAt();
+    tool->neural().mouseDown(mouseO3(tool->neural(), c, c, false, false, true));
+    tool->neural().mouseUp(mouseO3(tool->neural(), c, c, false, false, true));
+    if (menus.size() != 1) {
+      fail("clic droit sans menu");
+    } else {
+      const auto t = items(menus[0].first);
+      if (t.size() != 2 || t[0] != juce::String::fromUTF8("1:Set depth\xe2\x80\xa6") || t[1] != "2:Remove") fail("menu : " + t.joinIntoString(", "));
+      const auto before = o.p->snapshotState();
+      menus[0].second(2);
+      o.m->refreshNow();
+      if (o3Has(o.p->currentRoutes(), kNodeOP2, kNodeOP1)) fail("Remove sans effet");
+      o.p->undo();
+      o.m->refreshNow();
+      if (!(o.p->snapshotState().routes == before.routes)) fail("Remove : une annulation ne rend pas la route");
+      tool->linkMenuAction(slot, 1);
+      bool entry = false;
+      if (auto* d = tool->card().depth())
+        for (auto* ch : d->getChildren()) entry = entry || (dynamic_cast<juce::TextEditor*>(ch) != nullptr && ch->isVisible());
+      if (!entry) fail("Set depth sans saisie");
+    }
+    // clavier : Suppr sur la liaison choisie
+    tool->selectSlot(slot);
+    tool->neural().keyPressed(juce::KeyPress(juce::KeyPress::deleteKey));
+    o.m->refreshNow();
+    if (o3Has(o.p->currentRoutes(), kNodeOP2, kNodeOP1)) fail("Suppr sans effet");
+    o.p->undo();
+    o.m->refreshNow();
+    tool->menuHook = nullptr;
+  } else {
+    fail("FM NETWORK absent");
+  }
+  menus.clear();
+  if (auto* nw = o3Perf(o)) {
+    nw->menuHook = [&](juce::PopupMenu m, std::function<void(int)> cb) { menus.emplace_back(std::move(m), std::move(cb)); };
+    int route = -1;
+    const auto rs = nw->routes();
+    for (size_t i = 0; i < rs.size(); ++i)
+      if (rs[i].src == kNodeOP2 && rs[i].dst == kNodeOP1) route = static_cast<int>(i);
+    juce::Point<float> c;
+    for (const auto& lb : nw->layout().labels)
+      if (lb.route == route) c = lb.box.getCentre();
+    nw->mouseDown(mouseO3(*nw, c, c, false, false, true));
+    nw->mouseUp(mouseO3(*nw, c, c, false, false, true));
+    if (menus.size() != 1) {
+      fail("PERFORMANCE : clic droit sans menu");
+    } else {
+      const auto t = items(menus[0].first);
+      if (t.size() != 3 || t[2] != "3:Open in ENGINEERING") fail("PERFORMANCE : menu " + t.joinIntoString(", "));
+      menus[0].second(1);
+      if (nw->depthEntry() == nullptr) fail("PERFORMANCE : Set depth sans saisie");
+      const auto before = o.p->snapshotState();
+      nw->routeMenuAction(route, 2);
+      o.m->refreshNow();
+      if (o3Has(o.p->currentRoutes(), kNodeOP2, kNodeOP1)) fail("PERFORMANCE : Remove sans effet");
+      o.p->undo();
+      o.m->refreshNow();
+      if (!(o.p->snapshotState().routes == before.routes)) fail("PERFORMANCE : Remove, une annulation");
+      // Open in ENGINEERING : FM NETWORK montré
+      auto* nw2 = o3Perf(o);
+      if (nw2 != nullptr) {
+        const auto rs2 = nw2->routes();
+        int r2 = -1;
+        for (size_t i = 0; i < rs2.size(); ++i)
+          if (rs2[i].src == kNodeOP2 && rs2[i].dst == kNodeOP1) r2 = static_cast<int>(i);
+        nw2->routeMenuAction(r2, 3);
+        o.m->refreshNow();
+        auto* t2 = o3Showing<NetworkTool>(*o.m);
+        if (o.m->space() != 2 || t2 == nullptr || t2->kind() != NetworkTool::Kind::Fm) fail("PERFORMANCE : Open in ENGINEERING");
+      }
+    }
+    if (auto* nw3 = o3Perf(o)) nw3->menuHook = nullptr;
+  } else {
+    fail("PERFORMANCE : reseau absent");
+  }
+  const bool ok = bad == 0;
+  TK_CHECK(ok);
+  tk::result("MO3-MENU-01", ok,
+             "clic droit sur une liaison (ENGINEERING : Set depth..., Remove ; PERFORMANCE : en plus Open in ENGINEERING) : menu, Remove = une transaction "
+             "(une annulation), Set depth ouvre la saisie, Suppr garde son effet : fautes %d%s%s",
+             bad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// MO3-WORDS-01
+void testR2O3Words() {
+  std::fprintf(stderr, "[R2-O : O-3, mots des reseaux (MO3-WORDS-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO3-WORDS-01", false, "editeur indisponible");
+    return;
+  }
+  const char* forbidden[] = {"D (T2)", "T2", "ADD:", "INACTIVE", "SHOW AVAILABLE", "NEURAL", "Topology", "StableRouteID", "STABLE ID", "ROUTE ID", "Immediate", "Delayed"};
+  int texts = 0, hits = 0, offBad = 0;
+  std::string first;
+  const auto check = [&](const juce::String& t, const char* where) {
+    if (t.isEmpty()) return;
+    ++texts;
+    bool bad = false;
+    for (const auto* w : forbidden) bad = bad || t.contains(w);
+    for (int i = 0; i + 1 < t.length(); ++i) bad = bad || (t[i] == '#' && juce::CharacterFunctions::isDigit(t[i + 1]));
+    if (bad) {
+      ++hits;
+      if (first.empty()) first = (juce::String(where) + " : " + t).toStdString();
+    }
+  };
+  o.m->context().netEdit = true;
+  o.p->applyTopology({RouteTable::Op::add(kNodeOP1, kNodeOP1), RouteTable::Op::add(kNodeOP2, kPortWtX)});  // une boucle, une entrée de WT
+  for (int tab = 0; tab < 2; ++tab) {
+    auto* tool = o3Tool(o, tab);
+    if (tool == nullptr) {
+      ++hits;
+      continue;
+    }
+    for (int show = 0; show < 2; ++show) {
+      if ((tool->availableKey().getToggleState() ? 1 : 0) != show) tool->availableKey().triggerClick();
+      o.m->refreshNow();
+      for (int k = 0; k < tool->viewSwitch().count(); ++k) check(tool->viewSwitch().name(k), "vues");
+      for (int k = 0; k < tool->stateTabs().count(); ++k) check(tool->stateTabs().name(k), "filtres");
+      check(tool->availableKey().getButtonText(), "bascule");
+      check(tool->counter().getText(), "compteur");
+      check(tool->hint().getText(), "aide");
+      check(tool->neural().mount().title, "titre");
+      check(tool->neural().mount().source, "SRC");
+      for (const auto& l : tool->neural().scene().links) {
+        check(l.text, "liaison");
+        check(l.value, "valeur");
+      }
+      // carte : sans choix, nœud, liaison présente, emplacement libre
+      tool->clearSelection();
+      check(tool->card().title(), "carte");
+      for (const auto& [k, v] : tool->card().rows()) check(k + " " + v, "carte");
+      tool->focusNode(tab == 0 ? kNodeOP1 : kNodeOP2);
+      for (const auto& [k, v] : tool->card().rows()) check(k + " " + v, "carte noeud");
+      for (int x : tool->slots()) {
+        tool->selectSlot(x);
+        check(tool->card().title(), "carte liaison");
+        for (const auto& [k, v] : tool->card().rows()) check(k + " " + v, "carte liaison");
+        check(tool->card().routeKey().getButtonText(), "touche");
+      }
+      tool->clearSelection();
+    }
+    // vue LIST
+    tool->setView(1);
+    o.m->refreshNow();
+    for (const auto& h : RouteTableView::headers(true)) check(h, "en-tetes");
+    for (auto* r : tool->table().rows()) {
+      check(r->routeText(), "rangee");
+      check(r->classText(), "rangee");
+      check(r->statusText(), "rangee");
+      check(r->idText(), "rangee");
+      check(r->action().getButtonText(), "rangee");
+    }
+    check(tool->hint().getText(), "aide LIST");
+    tool->setView(0);
+  }
+  if (auto* nw = o3Perf(o)) {
+    check(nw->sourceText(), "PERFORMANCE SRC");
+    for (size_t i = 0; i < nw->routes().size(); ++i) {
+      const auto m = nw->routeMenu(static_cast<int>(i));  // le menu doit vivre pendant le parcours
+      for (juce::PopupMenu::MenuItemIterator it(m); it.next();) check(it.getItem().text, "PERFORMANCE menu");
+    }
+    for (int src = kNodeOP1; src <= kNodeBUS; ++src) {
+      const auto m = nw->portMenu(src);
+      for (juce::PopupMenu::MenuItemIterator it(m); it.next();) check(it.getItem().text, "PERFORMANCE entrees");
+    }
+  } else {
+    ++hits;
+  }
+  // interrupteur éteint : mots d'avant inchangés
+  o.m->context().netEdit = false;
+  if (auto* tool = o3Tool(o, 0)) {
+    tool->clearSelection();
+    if (tool->viewSwitch().name(0) == "GRAPH" || tool->stateTabs().name(3) != "D (T2)" || !tool->counter().getText().contains("routes")) ++offBad;
+  } else {
+    ++offBad;
+  }
+  if (auto* nw = o3Perf(o))
+    if (!nw->sourceText().contains("Delayed (T2)")) ++offBad;
+  const bool ok = hits == 0 && offBad == 0 && texts > 200;
+  TK_CHECK(ok);
+  tk::result("MO3-WORDS-01", ok,
+             "interrupteur allume : %d textes lus (FM et CROSS : barre, compteur, aide, titre et SRC, liaisons, valeurs, carte sans choix, noeud, chaque "
+             "emplacement, vue LIST ; PERFORMANCE : SRC, menus) : mots de developpeur %d ; interrupteur eteint, mots d'avant absents %d%s%s",
+             texts, hits, offBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// MO3-LAY-01, MO3-COST-01
+void testR2O3Layout() {
+  std::fprintf(stderr, "[R2-O : O-3, mise en page et cout (MO3-LAY-01, MO3-COST-01)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MO3-LAY-01", false, "editeur indisponible");
+    tk::result("MO3-COST-01", false, "editeur indisponible");
+    return;
+  }
+  o.m->context().netEdit = true;
+  // FM : les 16 liaisons ; CROSS : 12 liaisons de plus (avant, arrière, BUS)
+  std::vector<RouteTable::Op> ops;
+  for (int x = 0; x < kMaxRoutes; ++x) {
+    const auto& i = routeSlotInfo(x);
+    if (o3Has(o.p->currentRoutes(), i.src, i.dst)) continue;
+    if (i.kind == RouteKind::Internal || i.dst == kPortWtFreq || i.dst == kPortWtChar || (i.kind == RouteKind::CrossForward)) ops.push_back(RouteTable::Op::add(i.src, i.dst));
+  }
+  for (const auto& op : ops) o.p->applyTopology({op});
+  for (int x = 0; x < kMaxRoutes; ++x) o.set(routeSlotInfo(x).depthParam, paramSpec(routeSlotInfo(x).depthParam).maxValue * 0.3f);
+  int cases = 0, chipNode = 0, chipOut = 0, cut = 0, chipsSeen = 0;
+  std::string first;
+  const auto note = [&](const juce::String& t) {
+    if (first.empty()) first = t.toStdString();
+  };
+  struct Sz {
+    int w, h;
+  };
+  for (const Sz sz : {Sz{1440, 900}, Sz{960, 640}})
+    for (int z : {75, 100, 150}) {
+      o.m->setBounds(0, 0, sz.w, sz.h);
+      o.m->setZoomPercent(z);
+      for (int tab = 0; tab < 2; ++tab) {
+        auto* tool = o3Tool(o, tab);
+        if (tool == nullptr) continue;
+        ++cases;
+        const auto& sc = tool->neural().scene();
+        for (size_t k = 0; k < sc.links.size(); ++k) {
+          const auto r = sbd::r2::net::valueChipRect(sc, static_cast<int>(k));
+          if (r.isEmpty()) continue;
+          ++chipsSeen;
+          if (!sc.area.contains(r)) {
+            ++chipOut;
+            note("pastille hors de la vue " + juce::String(sz.w) + "x" + juce::String(sz.h) + " " + juce::String(z) + " %");
+          }
+          for (const auto& n : sc.nodes)
+            if (r.intersects(n.box)) {
+              ++chipNode;
+              note("pastille sur un noeud (" + n.label + ") " + juce::String(sz.w) + "x" + juce::String(sz.h) + " " + juce::String(z) + " %");
+            }
+        }
+        // carte : valeurs entières (corps de la carte, réduction permise jusqu'à 0,85 comme le dessin) ; sans choix, nœud, liaison
+        const auto cardRows = [&](const char* what) {
+          const float avail = tool->card().valueWidth();
+          for (const auto& [k, v] : tool->card().rows()) {
+            const float tw = juce::GlyphArrangement::getStringWidth(sbd::r2::valueFont(11.0f), v) * 0.85f;
+            if (v.isNotEmpty() && tw > avail + 0.5f) {
+              ++cut;
+              note(juce::String("carte (") + what + ") coupee " + juce::String(sz.w) + "x" + juce::String(sz.h) + " " + juce::String(z) + " % : " + k + " " + v);
+              std::fprintf(stderr, "  MO3-LAY-01 carte (%s) %dx%d %d %% : %s %s (%.0f > %.0f)\n", what, sz.w, sz.h, z, k.toRawUTF8(), v.toRawUTF8(), static_cast<double>(tw),
+                           static_cast<double>(avail));
+            }
+          }
+        };
+        tool->clearSelection();
+        cardRows("sans choix");
+        tool->focusNode(kNodeOP2);
+        cardRows("noeud");
+        tool->selectSlot(tab == 0 ? routeSlot(kNodeOP2, kNodeOP1) : routeSlot(kNodeOP1, kPortWtX));
+        cardRows("liaison");
+        tool->clearSelection();
+        // textes : aide et compteur entiers (corps de la police des étiquettes de l'outil)
+        for (auto* l : {&tool->hint(), &tool->counter()}) {
+          const float tw = juce::GlyphArrangement::getStringWidth(l->getFont(), l->getText());
+          if (tw > static_cast<float>(l->getWidth()) + 0.5f) {
+            ++cut;
+            std::fprintf(stderr, "  MO3-LAY-01 texte %dx%d %d %% : %s (%.0f > %d)\n", sz.w, sz.h, z, l->getText().toRawUTF8(), static_cast<double>(tw), l->getWidth());
+            note("texte coupe " + juce::String(sz.w) + "x" + juce::String(sz.h) + " " + juce::String(z) + " % (" + juce::String(tw, 0) + " > " + juce::String(l->getWidth()) + ") : " + l->getText());
+          }
+        }
+      }
+    }
+  o.m->setZoomPercent(100);
+  o.m->setBounds(0, 0, 1440, 900);
+  const bool okLay = cases == 12 && chipsSeen > 0 && chipNode == 0 && chipOut == 0 && cut == 0;
+  TK_CHECK(okLay);
+  tk::result("MO3-LAY-01", okLay,
+             "%d cas (1440 x 900 et 960 x 640, zooms 75 / 100 / 150 %%, FM 16 liaisons et CROSS) : %d pastilles, sur un noeud %d, hors de la vue %d ; aide ou "
+             "compteur coupes %d%s%s",
+             cases, chipsSeen, chipNode, chipOut, cut, first.empty() ? "" : " ; premier : ", first.c_str());
+  // ---- MO3-COST-01
+  auto* peer = dynamic_cast<sbd::testsupport::TestPeer*>(o.host.getPeer());
+  juce::AudioBuffer<float> buf(2, 256);
+  const auto blocks = [&](int n) {
+    for (int b = 0; b < n; ++b) {
+      buf.clear();
+      juce::MidiBuffer midi;
+      o.p->processBlock(buf, midi);
+      o.m->refreshNow();
+    }
+  };
+  const auto median = [](juce::Component& c, float scale) {
+    juce::Image img(juce::Image::ARGB, std::max(1, juce::roundToInt(static_cast<float>(c.getWidth()) * scale)), std::max(1, juce::roundToInt(static_cast<float>(c.getHeight()) * scale)), true);
+    std::vector<double> t;
+    for (int i = 0; i < 32; ++i) {
+      const auto t0 = std::chrono::steady_clock::now();
+      {
+        juce::Graphics g(img);
+        g.addTransform(juce::AffineTransform::scale(scale));
+        c.paintEntireComponent(g, true);
+      }
+      if (i >= 2) t.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+    }
+    std::sort(t.begin(), t.end());
+    return t[t.size() / 2];
+  };
+  int restEng = -1, restPerf = -1, outside = -1;
+  std::string cost;
+  if (peer != nullptr) {
+    if (auto* tool = o3Tool(o, 0)) {
+      blocks(30);
+      const auto area = o.host.getLocalArea(tool, tool->getLocalBounds());
+      peer->recordCalls = true;
+      peer->calls.clear();
+      blocks(60);
+      restEng = 0;
+      for (const auto& c : peer->calls)
+        if (c.intersects(area)) ++restEng;
+      // pendant un tirage : seul le réseau se redessine
+      juce::Point<float> a, b;
+      auto& nv = tool->neural();
+      if (o3Node(nv.scene(), kNodeOP3, a) && o3Node(nv.scene(), kNodeOP1, b)) {
+        nv.mouseDown(mouseO3(nv, a, a, false, false));
+        o.m->refreshNow();
+        peer->calls.clear();
+        const auto nvArea = o.host.getLocalArea(&nv, nv.getLocalBounds());
+        for (int s = 1; s <= 10; ++s) {
+          nv.mouseDrag(mouseO3(nv, a + (b - a) * (static_cast<float>(s) / 10.0f), a, true, false));
+          o.m->refreshNow();
+        }
+        outside = 0;
+        for (const auto& c : peer->calls)
+          if (!nvArea.contains(c)) ++outside;
+        nv.mouseUp(mouseO3(nv, a + juce::Point<float>(1.0f, 1.0f), a, false, false));  // lâché hors cible : aucune liaison
+        o.m->refreshNow();
+      }
+      peer->recordCalls = false;
+      char line[160];
+      std::snprintf(line, sizeof line, "FM 16 liaisons et pastilles x1 %.2f ms, x2 %.2f ms", median(tool->neural(), 1.0f), median(tool->neural(), 2.0f));
+      cost += line;
+    }
+    if (auto* tool = o3Tool(o, 1)) {
+      char line[96];
+      std::snprintf(line, sizeof line, " ; CROSS x1 %.2f ms, x2 %.2f ms", median(tool->neural(), 1.0f), median(tool->neural(), 2.0f));
+      cost += line;
+    }
+    if (auto* nw = o3Perf(o)) {
+      blocks(30);
+      const auto area = o.host.getLocalArea(nw, nw->getLocalBounds());
+      peer->recordCalls = true;
+      peer->calls.clear();
+      blocks(60);
+      restPerf = 0;
+      for (const auto& c : peer->calls)
+        if (c.intersects(area)) ++restPerf;
+      peer->recordCalls = false;
+      char line[96];
+      std::snprintf(line, sizeof line, " ; PERFORMANCE x1 %.2f ms, x2 %.2f ms", median(*nw, 1.0f), median(*nw, 2.0f));
+      cost += line;
+    }
+  }
+  const bool okCost = restEng == 0 && restPerf == 0 && outside == 0;
+  TK_CHECK(okCost);
+  tk::result("MO3-COST-01", okCost,
+             "(a) repos (60 rafraichissements, blocs sans note) : zones invalidees dans FM NETWORK %d, dans le reseau de PERFORMANCE %d ; (b) pendant un tirage "
+             "(10 pas) : zones invalidees hors du reseau %d ; (c) cout de dessin publie (mediane de 30) : %s ; (d) ENG-2, GS-05, GS-06 : GC-01 a la mise en service",
+             restEng, restPerf, outside, cost.c_str());
 }

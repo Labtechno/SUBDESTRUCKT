@@ -955,3 +955,54 @@ premier affichage) et le pire cas du banc (3,52 ms à 64 liaisons sur Retina) d�
 choisi de ne pas optimiser, en connaissant ces deux chiffres (ils figuraient dans la question). Les autres options
 proposées étaient : mesurer d'abord à 64 liaisons dans Reason, ou optimiser le dessin. MX-COST-01 (c) est clos par
 cette décision ; lignes 28 et 53 du tableau de suivi : « Fait – validé ».
+
+## O-3 — réseaux modifiables sur place (réalisation du 2026-12-04, derrière l'interrupteur)
+
+Cahier : `CAHIER-DES-CHARGES.md` §9 (validé par le propriétaire, réponses lues à 17 h 58 ; critères MO3-* enregistrés
+avant tout code). Tout le lot est derrière **`UiContext::netEdit`**, éteint dans le plugin jusqu'à la mise en service ;
+les bancs l'allument. `source/` et `plugin/` ne sont pas touchés.
+
+### Ce qui est fait
+
+- **Relier en tirant** (`NeuralView` d'ENGINEERING, `NetworkView` de PERFORMANCE et d'ENGINES) : appuyer sur un rond,
+  tirer (au-delà de 4 px), lâcher sur un rond permis → `netConnect` : route et profondeur de départ dans **une seule
+  transaction** (`transact`, une annulation). Même opérateur : rétroaction. Paire déjà reliée : rien n'est créé, la liaison
+  existante est choisie. ENGINEERING › CROSS : on peut aussi tirer d'une entrée de WT vers un opérateur (la paire n'existe
+  que dans l'autre sens). PERFORMANCE : lâcher sur WT ouvre la liste des 7 entrées, cochées si déjà reliées.
+- **Profondeur à la création** (décision du 2026-12-04) : valeur du paramètre de profondeur si elle n'est pas nulle,
+  sinon **25 % de la plage positive** (FM et CROSS avant/phase : 2,00 rad sur 0..8 ; entrées X, Y, Z, LEVEL, CHAR, FREQ :
+  +0,25 sur −1..+1). Précision déclarée : « 25 % de sa plage » est lu comme 25 % de l'écart entre 0 et le maximum, comme
+  le 25 % du dépôt d'O-1 (profondeur 0,25 sur −1..+1).
+- **Profondeur sur la flèche** : ENGINEERING, pastille « valeur ↕ » au milieu de chaque liaison présente
+  (`net::placeValueChips` : au plus près du milieu, jamais sur un nœud, un en-tête ou une autre pastille ; une liaison
+  sans place libre n'a pas de pastille, sa valeur reste dans la carte et dans le libellé). PERFORMANCE : l'étiquette
+  survolée montre « nom · valeur ↕ ». Tirer : `ParamLink` (un geste hôte, une annulation), course de
+  `tok::dragPixelsFull`, Maj ×0,1 ; double-clic : saisie.
+- **Clic droit** sur une liaison : « Set depth… », « Remove » (PERFORMANCE : en plus « Open in ENGINEERING »). Suppr et
+  Entrée restent.
+- **Mots simplifiés** (les trois réseaux seulement) : liste complète dans `o3/O3-NOUVEAUX-TEXTES.csv`, **à valider**.
+  Carte FOCUS étroite (petite fenêtre, grand zoom) : la valeur passe sous le nom pour qu'aucun texte ne soit coupé.
+
+Fichiers : `ui/Components.h` (interrupteur), `ui/r2/R2Network.*` (pastilles, marque « ↺ »), `ui/NeuralViews.*`
+(gestes, hôte, mots, `netConnect`), `ui/Monitors.*` (réseau de PERFORMANCE et d'ENGINES), `ui/PerformanceV2.cpp`,
+`ui/SoundDesignV2.cpp` (contexte passé au réseau), bancs dans `tests/wrapper/R2OTests.cpp`.
+
+Captures du produit réel (interrupteur allumé) : [FM, tirage en cours](o3/r2o3-produit-eng-fm.png),
+[CROSS](o3/r2o3-produit-eng-cross.png), [PERFORMANCE, étiquette survolée](o3/r2o3-produit-performance-x2.png).
+
+### Bancs (Linux, 2026-12-04)
+
+MO3-DRAG-01, MO3-SELF-01, MO3-PORT-01, MO3-DEPTH-01, MO3-NEW-01, MO3-MENU-01, MO3-WORDS-01, MO3-LAY-01 et MO3-COST-01 :
+**PASS** (55 emplacements dans ENGINEERING et 55 paires dans PERFORMANCE, classe donnée par le moteur, Undo rendant
+l'état d'avant ; 4 rétroactions ; 35 lâchers sur WT ; course normale 0,2000 et fine 0,0200 pour 44 px ; 1149 textes
+lus sans mot de développeur ; 12 cas de mise en page sans pastille sur un nœud ni texte coupé ; aucun repeint au repos,
+tirage confiné au réseau). Coût publié (Linux) : FM 16 liaisons avec pastilles ×1 ≈ 2,5 ms ; PERFORMANCE ×1 ≈ 0,8 ms.
+
+Défaut trouvé par la suite complète et corrigé : la cause de la transaction était un mot français (« liaison ») ; M1-APPLY
+(aucun français affiché dans l'interface) l'a refusé ; elle est en anglais (« connection »).
+
+### Reste
+
+Validation des textes (`o3/O3-NOUVEAUX-TEXTES.csv`) ; mise en service (interrupteur allumé dans l'éditeur, adaptations
+déclarées des bancs qui lisent les anciens mots) ; CI macOS ; compilation et installation par le propriétaire ; essai en
+main dans Reason ; GC-01 (ENG-2, GS-05, GS-06).

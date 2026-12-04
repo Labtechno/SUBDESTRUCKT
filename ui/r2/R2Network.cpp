@@ -846,7 +846,7 @@ void paintLink(juce::Graphics& g, const Scene& s, const Link& l, float alpha, bo
     g.setColour(c);
     g.drawEllipse(badge, 1.0f);
     g.setFont(valueFont(9.5f, true));
-    g.drawText("D", badge, juce::Justification::centred, false);
+    g.drawText(s.plainLoop ? juce::String::fromUTF8("\xe2\x86\xba") : juce::String("D"), badge, juce::Justification::centred, false);  // O-3 : « ↺ »
     if (!l.ghost) {
       const P pip = tr.end - tr.tangent * (9.0f + 0.9f * w) - perp(tr.tangent) * (5.0f + w * 0.5f);
       g.drawEllipse(pip.x - 2.6f, pip.y - 2.6f, 5.2f, 5.2f, 1.2f);
@@ -1113,9 +1113,71 @@ void paintScene(juce::Graphics& g, const Scene& s, Layer layer) {
     g.setFont(f);
     g.drawText(l.text, chip, juce::Justification::centred, false);
   };
+  // O-3 : profondeur écrite au milieu de chaque liaison présente (pastille à tirer), sous les libellés de focus
+  if (s.valueChips)
+    for (size_t k = 0; k < s.links.size(); ++k) {
+      const auto r = valueChipRect(s, static_cast<int>(k));
+      if (r.isEmpty()) continue;
+      const auto& l = s.links[k];
+      const bool hot = static_cast<int>(k) == s.hotValue;
+      const float fa = (!focusOn || l.touchesFocus || hot) ? 1.0f : s.fade;
+      g.setColour(t::carbon.withAlpha(0.94f * fa));
+      g.fillRoundedRectangle(r, r.getHeight() * 0.5f);
+      g.setColour(l.colour.withAlpha((hot ? 1.0f : 0.75f) * fa));
+      g.drawRoundedRectangle(r.reduced(0.5f), r.getHeight() * 0.5f, hot ? 1.6f : 1.0f);
+      g.setColour(t::text.withAlpha(fa));
+      g.setFont(valueFont(11.0f, hot));
+      g.drawText(l.value, r.withTrimmedLeft(8.0f).withTrimmedRight(16.0f), juce::Justification::centred, false);
+      g.setColour(l.colour.withAlpha(fa));
+      g.setFont(labelFont(11.0f));
+      g.drawText(juce::String::fromUTF8("\xe2\x86\x95"), r.withLeft(r.getRight() - 18.0f), juce::Justification::centred, false);
+    }
   if (s.hoverLink >= 0 && s.hoverLink < static_cast<int>(s.links.size()) && s.hoverLink != selIndex && linkDrawn(s, s.links[static_cast<size_t>(s.hoverLink)]))
     chipOf(s.links[static_cast<size_t>(s.hoverLink)]);
   if (sel != nullptr) chipOf(*sel);
+}
+
+juce::Rectangle<float> valueChipRect(const Scene& s, int index) {
+  if (!s.valueChips || index < 0 || index >= static_cast<int>(s.links.size())) return {};
+  return s.links[static_cast<size_t>(index)].valueBox;
+}
+
+void placeValueChips(Scene& s) {
+  std::vector<juce::Rectangle<float>> placed;
+  const auto free = [&](const juce::Rectangle<float>& r) {
+    if (!s.area.reduced(2.0f).contains(r)) return false;
+    for (const auto& n : s.nodes)
+      if (r.intersects(n.box.expanded(2.0f))) return false;
+    for (const auto& h : s.headers)
+      if (r.intersects(h.box)) return false;
+    for (const auto& p : placed)
+      if (r.intersects(p.expanded(2.0f))) return false;
+    return true;
+  };
+  for (size_t k = 0; k < s.links.size(); ++k) {
+    auto& l = s.links[k];
+    l.valueBox = {};
+    if (!s.valueChips || l.value.isEmpty() || l.id == 0 || l.ghost || l.bundle > 1 || !linkDrawn(s, l)) continue;
+    const float w = draw::textWidth(valueFont(11.0f, true), l.value) + 28.0f, h = 19.0f;
+    bool done = false;
+    for (float t : {0.5f, 0.42f, 0.58f, 0.34f, 0.66f, 0.26f, 0.74f, 0.18f, 0.82f})
+      for (float dy : {0.0f, -16.0f, 16.0f, -30.0f, 30.0f}) {
+        if (done) break;
+        const auto c = linkPoint(s, static_cast<int>(k), t) + juce::Point<float>(0.0f, dy);
+        const auto r = juce::Rectangle<float>(w, h).withCentre(c);
+        if (free(r)) {
+          l.valueBox = r;
+          placed.push_back(r);
+          done = true;
+        }
+      }
+  }
+}
+
+int hitValueChip(const Scene& s, juce::Point<float> p) {
+  for (int k = static_cast<int>(s.links.size()) - 1; k >= 0; --k)
+    if (valueChipRect(s, k).expanded(2.0f).contains(p)) return k;
+  return -1;
 }
 
 juce::Rectangle<float> linkChipRect(const Scene& s, const Link& l) {

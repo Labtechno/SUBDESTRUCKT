@@ -70,6 +70,10 @@ struct UiContext {
   // R2-O (O-2) : interrupteur de la page MATRIX (cinquième onglet du SOUND DESIGN). Éteint dans le plugin jusqu'à la mise
   // en service ; allumé par les bancs. Éteint, le SOUND DESIGN garde ses quatre onglets.
   bool matrixPage = false;
+  // R2-O (O-3) : interrupteur des réseaux modifiables sur place (relier en tirant, profondeur sur la flèche, clic droit,
+  // mots simplifiés) dans ENGINEERING › FM et CROSS NETWORK et dans le réseau FM / CROSS de PERFORMANCE et d'ENGINES.
+  // Éteint dans le plugin jusqu'à la mise en service ; allumé par les bancs.
+  bool netEdit = false;
   // R2-O (O-1c) : demande d'ouverture d'un glisser de source (poignée -> conteneur de l'éditeur)
   std::function<void(ModSource, juce::Component*)> startModDrag;
   TelemetryWatch watch;           // B2-06 : disponibilité des mesures (lue une fois par tick de l'éditeur)

@@ -10,6 +10,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <array>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -31,6 +32,12 @@ juce::String netPortHeader(int port);       // « WT FREQ », « WT X »…
 juce::String netRouteTip(bool present);     // infobulle des touches de route (retrait ou ajout, transaction validée)
 juce::String netNoRouteText();              // « no route: depth kept, no effect » (profondeur d'une route absente)
 
+// R2-O (O-3) : crée la route src -> port avec sa profondeur de départ (valeur du paramètre, ou 25 % de la plage positive
+// s'il est à zéro ; décision du propriétaire du 2026-12-04), en une seule transaction (une annulation). Paire déjà reliée :
+// rien n'est créé (retour faux). Paire interdite : faux.
+bool netConnect(SubdestrucktProcessor& p, int src, int port);
+float netStartDepth(SubdestrucktProcessor& p, ParamId depth);  // profondeur de départ (règle ci-dessus)
+
 // Hôte d'une vue NEURAL (outil FM ou CROSS, ou matrice de MODULATION) : la vue lit la scène et délègue sélection et
 // écritures ; les indices de liaison sont ceux de la scène affichée.
 class NeuralHost {
@@ -46,6 +53,20 @@ class NeuralHost {
   virtual bool hostLinkPresent(int linkIndex) const = 0;  // faux : liaison libre (fantôme)
   virtual void hostActivate(int linkIndex) = 0;           // Entrée, double-clic : éditer la profondeur ou ajouter
   virtual void hostRemove(int linkIndex) = 0;             // Suppr : retrait par transaction validée
+  // R2-O (O-3) : réseau modifiable sur place (faux par défaut : la vue de la matrice garde ses gestes)
+  virtual bool hostEditable() const { return false; }
+  // emplacement que crée un tirage du nœud `fromKey` vers le nœud `toKey` (clés de scène) ; -1 : paire interdite
+  virtual int hostConnectSlot(int fromKey, int toKey) const {
+    (void)fromKey;
+    (void)toKey;
+    return -1;
+  }
+  virtual void hostConnect(int slot) { (void)slot; }  // crée la route (une transaction), ou choisit l'existante
+  virtual ParamId hostDepthParam(int slot) const {     // paramètre de profondeur tiré sur la flèche
+    (void)slot;
+    return ParamId::Count;
+  }
+  virtual void hostLinkMenu(int linkIndex) { (void)linkIndex; }  // clic droit sur une liaison présente
 };
 
 // ---------------------------------------------------------------- vue NEURAL
@@ -53,6 +74,7 @@ class NeuralView : public juce::Component {
  public:
   NeuralView(NeuralHost& host, const juce::String& title);
   void setMount(const sbd::r2::HudMount& m);
+  const sbd::r2::HudMount& mount() const { return mount_; }
   juce::Rectangle<float> sceneArea() const { return area_; }  // zone de la scène (contenu de la monture, marges retirées)
   void setScene(sbd::r2::net::Scene s);
   const sbd::r2::net::Scene& scene() const { return scene_; }
@@ -68,13 +90,31 @@ class NeuralView : public juce::Component {
   bool keyPressed(const juce::KeyPress&) override;
   void focusGained(FocusChangeType) override { repaint(); }
   void focusLost(FocusChangeType) override { repaint(); }
+  // R2-O (O-3) : tirer d'un nœud à un autre (aperçu), tirer la pastille de profondeur
+  void mouseDrag(const juce::MouseEvent&) override;
+  void mouseUp(const juce::MouseEvent&) override;
+  bool connecting() const { return dragging_; }
+  int connectFrom() const { return dragFromKey_; }
+  int connectTarget() const { return dragSlot_; }  // emplacement que créerait le lâcher (-1 : aucun)
+  bool depthGesture() const { return depthLink_ != nullptr; }
 
  private:
+  void endDepthGesture();
   NeuralHost& tool_;
   sbd::r2::HudMount mount_;
   juce::Rectangle<float> area_;
   sbd::r2::net::Scene scene_;
   int paints_ = 0, requests_ = 0;
+  // O-3 : tirage d'une liaison
+  int dragFromKey_ = -1, dragFromNode_ = -1, dragOverNode_ = -1, dragSlot_ = -1;
+  bool dragging_ = false;
+  juce::Point<float> downPos_, dragPos_;
+  // O-3 : geste de profondeur sur une pastille (un geste hôte, une annulation)
+  std::unique_ptr<ParamLink> depthLink_;
+  int hotSlot_ = -1;
+  juce::Point<float> depthStart_;
+  float depthStartNorm_ = 0.0f;
+  bool depthFine_ = false;
 };
 
 // ---------------------------------------------------------------- carte de focus
@@ -85,6 +125,8 @@ class RouteFocusCard : public juce::Component {
   const juce::String& title() const { return title_; }
   const std::vector<std::pair<juce::String, juce::String>>& rows() const { return rows_; }
   juce::String row(const juce::String& key) const;
+  float valueWidth() const;  // largeur où la valeur d'une rangée est écrite (bancs : textes entiers, MO3-LAY-01)
+  bool stacked() const;      // O-3 : carte étroite, valeur sous le nom
   ContinuousControl* depth() { return depth_.get(); }  // commande liée de la route sélectionnée (nullptr : aucune)
   ActionCell& editKey() { return edit_; }
   ActionCell& routeKey() { return route_; }
@@ -136,7 +178,7 @@ class RouteRow : public juce::Component {
 class RouteTableView : public juce::Component {
  public:
   explicit RouteTableView(NetworkTool& tool);
-  static juce::StringArray headers();  // SOURCE → DEST, DEPTH, CLASS, STATUS, ID, (action)
+  static juce::StringArray headers(bool plain = false);  // SOURCE → DEST, DEPTH, CLASS, STATUS, ID, (action) ; O-3 : mots simplifiés
   static std::array<float, 6> columns(float width);  // largeurs des colonnes (partagées par l'en-tête et les rangées)
   int columnCount() const { return cols_; }          // une liste, ou deux côte à côte quand la largeur le permet
   void update();                                      // textes, sélection, filtres (rangées masquées)
@@ -249,6 +291,17 @@ class NetworkTool : public juce::Component, public NeuralHost {
   bool hostLinkPresent(int linkIndex) const override;
   void hostActivate(int linkIndex) override;
   void hostRemove(int linkIndex) override;
+  // R2-O (O-3) : réseau modifiable sur place (interrupteur UiContext::netEdit)
+  bool hostEditable() const override { return ctx_.netEdit; }
+  int hostConnectSlot(int fromKey, int toKey) const override;
+  void hostConnect(int slot) override;
+  ParamId hostDepthParam(int slot) const override;
+  void hostLinkMenu(int linkIndex) override;
+  juce::PopupMenu linkMenu(int slot) const;  // menu du clic droit (Set depth…, Remove) ; lu par les tests
+  void linkMenuAction(int slot, int item);   // 1 : saisir la profondeur ; 2 : retirer
+  bool plainWords() const { return words_; }
+  // bancs : reçoit le menu au lieu de l'ouvrir (le rappel applique le choix) ; vide dans le produit
+  std::function<void(juce::PopupMenu, std::function<void(int)>)> menuHook;
   int stateFilter() const { return stateFilter_; }
   bool showAvailable() const { return showAvail_; }
   int rebuilds() const { return rebuilds_; }
@@ -276,8 +329,10 @@ class NetworkTool : public juce::Component, public NeuralHost {
   void syncInspector();   // NN-19 : paramètre de profondeur de l'emplacement sélectionné
   int layoutBar(juce::Rectangle<int>* area, bool apply);  // barre en rangées ; renvoie sa hauteur
 
+  void applyWords();  // O-3 : mots simplifiés quand l'interrupteur est allumé (relu à chaque reconstruction)
   UiContext& ctx_;
   Kind kind_;
+  bool words_ = false;  // mots appliqués (O-3)
   int view_ = 0, slot_ = -1, focusKey_ = -1, hover_ = -1, stateFilter_ = 0, rebuilds_ = 0, revision_ = 0;
   bool showAvail_ = false, pending_ = false;  // pending_ : reconstruction différée tant que l'outil est masqué (GC-01, GP-06)
   ParamId lastInspected_ = ParamId::Count;

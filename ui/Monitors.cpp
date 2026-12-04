@@ -7,6 +7,7 @@
 
 #include "Components.h"
 #include "DesignTokens.h"
+#include "NeuralViews.h"  // R2-O (O-3) : netConnect
 #include "DisplayPrefs.h"
 #include "core/WtAssets.h"
 #include "dsp/Fft.h"
@@ -379,7 +380,303 @@ void NetworkView::refresh() {
 }
 
 juce::String NetworkView::sourceText() const {
+  if (editable())  // R2-O (O-3) : mots simplifiés
+    return juce::String::fromUTF8("solid: immediate \xc2\xb7 dashed: one sample later (loop)") + (act_ ? juce::String() : juce::String::fromUTF8("; set depths (display OFF)"));
   return juce::String::fromUTF8("actual compiled graph; solid = Immediate, dashed = Delayed (T2)") + (act_ ? juce::String() : juce::String::fromUTF8("; configured depths (REACTIVE OFF)"));
+}
+
+// ================================================================ R2-O (O-3) : réseau modifiable sur place
+NetworkView::NetworkView(SubdestrucktProcessor& p) : proc_(p) {}
+NetworkView::NetworkView(UiContext& c) : proc_(c.proc), ctx_(&c) {}
+NetworkView::~NetworkView() {
+  if (depthLink_ != nullptr) depthLink_->end();
+}
+
+bool NetworkView::editable() const { return ctx_ != nullptr && ctx_->netEdit; }
+
+namespace {
+const int kWtPorts[7] = {kPortWtPhase, kPortWtFreq, kPortWtX, kPortWtY, kPortWtZ, kPortWtLevel, kPortWtChar};
+const char* const kWtPortNames[7] = {"PHASE", "FREQ", "X", "Y", "Z", "LVL", "CHAR"};  // mêmes noms que CROSS NETWORK
+juce::String routeTitle(const Route& r) { return networkLinkText(r); }
+}  // namespace
+
+int NetworkView::nodeAt(juce::Point<float> p) const {
+  const auto& L = layout();
+  for (int n = 0; n < kNumNodes; ++n)
+    if (L.nodes[static_cast<size_t>(n)].getDistanceFrom(p) <= NetworkLayout::kNodeRadius + 2.0f) return n;
+  return -1;
+}
+
+int NetworkView::labelAt(juce::Point<float> p) const {
+  const auto& L = layout();
+  for (const auto& lb : L.labels)
+    if (lb.box.expanded(1.0f).contains(p)) return lb.route;
+  return -1;
+}
+
+int NetworkView::routeAt(juce::Point<float> p) const {
+  const int l = labelAt(p);
+  if (l >= 0 || nodeAt(p) >= 0) return l;
+  const auto& L = layout();
+  int best = -1;
+  float bestD = 6.0f;
+  for (size_t i = 0; i < L.links.size() && i < routes_.size(); ++i) {
+    const auto& lk = L.links[i];
+    if (lk.loop) {
+      const float d = std::fabs(lk.loopBox.getCentre().getDistanceFrom(p) - lk.loopBox.getWidth() * 0.5f);
+      if (d < bestD) bestD = d, best = static_cast<int>(i);
+      continue;
+    }
+    for (int k = 0; k <= 32; ++k) {
+      const float d = lk.at(static_cast<float>(k) / 32.0f).getDistanceFrom(p);
+      if (d < bestD) bestD = d, best = static_cast<int>(i);
+    }
+  }
+  return best;
+}
+
+int NetworkView::connectPort(int from, int to) const {
+  if (from < 0 || to < 0 || from >= kNumNodes || to >= kNumNodes) return -1;
+  if (from == kNodeWT) return to >= kNodeOP1 && to <= kNodeOP4 && routeSlot(kNodeWT, to) >= 0 ? to : -1;  // sortie de WT -> opérateur
+  if (to == kNodeWT) return from >= kNodeOP1 && from <= kNodeBUS ? kNumPorts : -1;                       // entrée de WT à choisir
+  if (from == kNodeBUS || to == kNodeBUS) return -1;                                                     // BUS : vers WT seulement
+  return routeSlot(from, to) >= 0 ? to : -1;                                                             // FM, rétroaction comprise
+}
+
+juce::PopupMenu NetworkView::portMenu(int src) const {
+  juce::PopupMenu m;
+  if (src < kNodeOP1 || src > kNodeBUS) return m;
+  m.addSectionHeader("Connect " + juce::String(nodeName(src)) + juce::String::fromUTF8(" to WT \xe2\x80\xba"));
+  for (int i = 0; i < 7; ++i) {
+    const int port = kWtPorts[i];
+    if (routeSlot(src, port) < 0) continue;
+    bool linked = false;
+    for (const auto& r : routes_) linked = linked || (r.src == src && r.dst == port);
+    m.addItem(port + 1, kWtPortNames[i], true, linked);
+  }
+  return m;
+}
+
+void NetworkView::connectTo(int src, int port) {
+  netConnect(proc_, src, port);  // une transaction ; déjà reliés : rien
+  refresh();
+}
+
+void NetworkView::portMenuAction(int src, int item) {
+  const int port = item - 1;
+  if (port < 0 || routeSlot(src, port) < 0) return;
+  connectTo(src, port);
+}
+
+juce::PopupMenu NetworkView::routeMenu(int route) const {
+  juce::PopupMenu m;
+  if (route < 0 || route >= static_cast<int>(routes_.size())) return m;
+  const auto& r = routes_[static_cast<size_t>(route)];
+  const int slot = routeSlot(r.src, r.dst);
+  if (slot < 0) return m;
+  const auto id = routeSlotInfo(slot).depthParam;
+  m.addSectionHeader(routeTitle(r) + juce::String::fromUTF8(" \xc2\xb7 ") + displayValue(id, proc_.parameters().base(idx(id))));
+  m.addItem(1, juce::String::fromUTF8("Set depth\xe2\x80\xa6"));
+  m.addItem(2, "Remove");
+  if (ctx_ != nullptr && ctx_->navigate) m.addItem(3, "Open in ENGINEERING");
+  return m;
+}
+
+void NetworkView::routeMenuAction(int route, int item) {
+  if (route < 0 || route >= static_cast<int>(routes_.size())) return;
+  const auto r = routes_[static_cast<size_t>(route)];
+  if (item == 1) {
+    beginDepthEntry(route);
+  } else if (item == 2) {
+    proc_.applyTopology({RouteTable::Op::remove(r.id)});  // transaction validée (Undo)
+    hover_ = -1;
+    refresh();
+  } else if (item == 3 && ctx_ != nullptr && ctx_->navigate) {
+    const int slot = routeSlot(r.src, r.dst);
+    ctx_->navigate(2, slot >= 0 && routeSlotInfo(slot).kind == RouteKind::Internal ? 0 : 1);  // FM NETWORK ou CROSS NETWORK
+  }
+}
+
+void NetworkView::beginDepthEntry(int route) {
+  if (route < 0 || route >= static_cast<int>(routes_.size())) return;
+  const auto& r = routes_[static_cast<size_t>(route)];
+  const int slot = routeSlot(r.src, r.dst);
+  if (slot < 0) return;
+  const auto id = routeSlotInfo(slot).depthParam;
+  juce::Rectangle<float> at = juce::Rectangle<float>(90.0f, 20.0f).withCentre(getLocalBounds().toFloat().getCentre());
+  for (const auto& lb : layout().labels)
+    if (lb.route == route) at = lb.box.withWidth(std::max(lb.box.getWidth(), 90.0f)).withHeight(20.0f);
+  entry_ = std::make_unique<juce::TextEditor>();
+  entryRoute_ = route;
+  addAndMakeVisible(*entry_);
+  entry_->setBounds(at.constrainedWithin(getLocalBounds().toFloat()).toNearestInt());
+  entry_->setFont(numFont(11.0f));
+  entry_->setJustification(juce::Justification::centred);
+  entry_->setText(juce::String(proc_.parameters().base(idx(id)), 2), juce::dontSendNotification);
+  entry_->setTitle(juce::String::fromUTF8("Depth ") + routeTitle(r));
+  entry_->selectAll();
+  const auto close = [this, id](bool commit) {
+    if (entry_ == nullptr) return;
+    if (commit) {
+      const auto t = entry_->getText().trim().replaceCharacter(',', '.').retainCharacters("0123456789.-+");
+      if (t.isNotEmpty()) {
+        const auto& spec = paramSpec(id);
+        ParamLink link(proc_, id, nullptr);
+        link.complete(juce::jlimit(spec.minValue, spec.maxValue, t.getFloatValue()));  // un geste, une annulation
+      }
+    }
+    juce::Component::SafePointer<NetworkView> safe(this);
+    juce::MessageManager::callAsync([safe] {  // jamais détruit dans son propre rappel
+      if (safe != nullptr) {
+        safe->entry_.reset();
+        safe->entryRoute_ = -1;
+        safe->refresh();
+        safe->repaint();
+      }
+    });
+  };
+  entry_->onReturnKey = [close] { close(true); };
+  entry_->onEscapeKey = [close] { close(false); };
+  entry_->onFocusLost = [close] { close(false); };
+  entry_->grabKeyboardFocus();
+}
+
+void NetworkView::mouseMove(const juce::MouseEvent& e) {
+  if (!editable()) return;
+  const int l = labelAt(e.position);
+  const int keep = hover_ >= 0 && l < 0 && hoverBox().contains(e.position) ? hover_ : l;  // étiquette agrandie au survol
+  if (keep != hover_) {
+    hover_ = keep;
+    repaint();
+  }
+  setMouseCursor(hover_ >= 0 ? juce::MouseCursor::UpDownResizeCursor : (nodeAt(e.position) >= 0 ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor));
+}
+
+void NetworkView::mouseExit(const juce::MouseEvent&) {
+  if (hover_ >= 0 && depthLink_ == nullptr) {
+    hover_ = -1;
+    repaint();
+  }
+}
+
+void NetworkView::mouseDown(const juce::MouseEvent& e) {
+  dragging_ = false;
+  dragFrom_ = dragOver_ = dragPort_ = -1;
+  if (!editable()) return;
+  if (e.mods.isPopupMenu()) {  // clic droit : menu de la liaison
+    const int rt = hover_ >= 0 && hoverBox().contains(e.position) ? hover_ : routeAt(e.position);
+    auto m = routeMenu(rt);
+    if (m.getNumItems() == 0) return;
+    juce::Component::SafePointer<NetworkView> safe(this);
+    if (menuHook) {
+      menuHook(m, [safe, rt](int res) {
+        if (safe != nullptr && res > 0) safe->routeMenuAction(rt, res);
+      });
+      return;
+    }
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMousePosition(), [safe, rt](int res) {
+      if (safe != nullptr && res > 0) safe->routeMenuAction(rt, res);
+    });
+    return;
+  }
+  const int l = hover_ >= 0 && hoverBox().contains(e.position) ? hover_ : labelAt(e.position);
+  if (l >= 0 && l < static_cast<int>(routes_.size())) {  // profondeur : tirer l'étiquette (un geste hôte, une annulation)
+    const auto& r = routes_[static_cast<size_t>(l)];
+    const int slot = routeSlot(r.src, r.dst);
+    if (slot < 0) return;
+    depthLink_ = std::make_unique<ParamLink>(proc_, routeSlotInfo(slot).depthParam, nullptr);
+    depthLink_->begin();
+    depthRoute_ = hover_ = l;
+    depthStart_ = e.position;
+    depthStartNorm_ = depthLink_->norm();
+    depthFine_ = e.mods.isShiftDown();
+    repaint();
+    return;
+  }
+  const int n = nodeAt(e.position);
+  if (n >= 0) {
+    dragFrom_ = n;
+    downPos_ = dragPos_ = e.position;
+  }
+}
+
+void NetworkView::mouseDrag(const juce::MouseEvent& e) {
+  if (depthLink_ != nullptr) {
+    const double fine = depthFine_ ? tok::fineFactor : 1.0;
+    const float n = juce::jlimit(0.0f, 1.0f, depthStartNorm_ + static_cast<float>(-(e.position.y - depthStart_.y) / tok::dragPixelsFull * fine));
+    depthLink_->during(depthLink_->fromNorm(n));
+    if (e.mods.isShiftDown() != depthFine_) {
+      depthFine_ = e.mods.isShiftDown();
+      depthStart_ = e.position;
+      depthStartNorm_ = n;
+    }
+    repaint();
+    return;
+  }
+  if (dragFrom_ < 0) return;
+  if (!dragging_ && e.position.getDistanceFrom(downPos_) < 4.0f) return;
+  dragging_ = true;
+  dragPos_ = e.position;
+  dragOver_ = nodeAt(e.position);
+  dragPort_ = connectPort(dragFrom_, dragOver_);
+  repaint();
+}
+
+void NetworkView::mouseUp(const juce::MouseEvent&) {
+  if (depthLink_ != nullptr) {
+    depthLink_->end();
+    depthLink_.reset();
+    depthRoute_ = -1;
+    refresh();
+    repaint();
+    return;
+  }
+  const bool was = dragging_;
+  const int from = dragFrom_, port = dragPort_;
+  dragging_ = false;
+  dragFrom_ = dragOver_ = dragPort_ = -1;
+  if (!was) return;
+  repaint();
+  if (port == kNumPorts) {  // sur WT : la liste des entrées
+    auto m = portMenu(from);
+    juce::Component::SafePointer<NetworkView> safe(this);
+    if (menuHook) {
+      menuHook(m, [safe, from](int res) {
+        if (safe != nullptr && res > 0) safe->portMenuAction(from, res);
+      });
+      return;
+    }
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMousePosition(), [safe, from](int res) {
+      if (safe != nullptr && res > 0) safe->portMenuAction(from, res);
+    });
+  } else if (port >= 0) {
+    connectTo(from, port);
+  }
+}
+
+void NetworkView::mouseDoubleClick(const juce::MouseEvent& e) {
+  if (!editable()) return;
+  if (depthLink_ != nullptr) {
+    depthLink_->end();
+    depthLink_.reset();
+  }
+  const int l = hover_ >= 0 && hoverBox().contains(e.position) ? hover_ : labelAt(e.position);
+  if (l >= 0) beginDepthEntry(l);
+}
+
+juce::Rectangle<float> NetworkView::hoverBox() const {
+  if (hover_ < 0 || hover_ >= static_cast<int>(routes_.size())) return {};
+  for (const auto& lb : layout().labels) {
+    if (lb.route != hover_) continue;
+    const auto& r = routes_[static_cast<size_t>(hover_)];
+    const int slot = routeSlot(r.src, r.dst);
+    if (slot < 0) return {};
+    const auto id = routeSlotInfo(slot).depthParam;
+    const auto t = lb.text + juce::String::fromUTF8(" \xc2\xb7 ") + displayValue(id, proc_.parameters().base(idx(id)));
+    const float w = std::ceil(juce::GlyphArrangement::getStringWidth(uiFont(NetworkLayout::kLabelPx), t)) + 24.0f;
+    return juce::Rectangle<float>(lb.box.getX(), lb.box.getY(), w, lb.box.getHeight()).constrainedWithin(layout().content);
+  }
+  return {};
 }
 
 // ================================================================ réseau FM / CROSS : géométrie et étiquettes (R2-I, INC-04)
@@ -583,6 +880,47 @@ void NetworkView::paint(juce::Graphics& g) {
     g.drawRoundedRectangle(lb.box.reduced(0.5f), 3.0f, 1.0f);
     g.setColour(col::text);
     g.drawText(lb.text, lb.box, juce::Justification::centred, false);
+  }
+  if (editable() && hover_ >= 0 && hover_ < static_cast<int>(routes_.size())) {  // O-3 : profondeur sur l'étiquette survolée
+    const auto b = hoverBox();
+    const auto& r = routes_[static_cast<size_t>(hover_)];
+    const int slot = routeSlot(r.src, r.dst);
+    if (!b.isEmpty() && slot >= 0) {
+      const auto id = routeSlotInfo(slot).depthParam;
+      juce::String name;
+      for (const auto& lb : L.labels)
+        if (lb.route == hover_) name = lb.text;
+      const auto c = colourOf(r);
+      g.setColour(col::display);
+      g.fillRoundedRectangle(b, 3.0f);
+      g.setColour(c);
+      g.drawRoundedRectangle(b.reduced(0.5f), 3.0f, 1.4f);
+      g.setColour(col::text);
+      g.setFont(uiFont(NetworkLayout::kLabelPx));
+      g.drawText(name + juce::String::fromUTF8(" \xc2\xb7 ") + displayValue(id, proc_.parameters().base(idx(id))), b.withTrimmedLeft(4.0f).withTrimmedRight(14.0f),
+                 juce::Justification::centredLeft, false);
+      g.setColour(c);
+      g.drawText(juce::String::fromUTF8("\xe2\x86\x95"), b.withLeft(b.getRight() - 14.0f), juce::Justification::centred, false);
+    }
+  }
+  if (dragging_ && dragFrom_ >= 0) {  // O-3 : liaison en cours de tirage, cible permise allumée
+    const auto from = L.nodes[static_cast<size_t>(dragFrom_)];
+    const auto accent = dragFrom_ == kNodeWT || dragOver_ == kNodeWT || dragFrom_ == kNodeBUS ? col::cross : col::fm;
+    if (dragOver_ >= 0 && dragPort_ >= 0) {
+      const auto to = L.nodes[static_cast<size_t>(dragOver_)];
+      const float rr = NetworkLayout::kNodeRadius;
+      g.setColour(accent.withAlpha(0.25f));
+      g.fillEllipse(to.x - rr - 6.0f, to.y - rr - 6.0f, 2.0f * rr + 12.0f, 2.0f * rr + 12.0f);
+      g.setColour(accent);
+      g.drawEllipse(to.x - rr - 3.0f, to.y - rr - 3.0f, 2.0f * rr + 6.0f, 2.0f * rr + 6.0f, 1.8f);
+    }
+    juce::Path p, d;
+    p.startNewSubPath(from);
+    p.lineTo(dragPos_);
+    const float dash[2] = {5.0f, 4.0f};
+    juce::PathStrokeType(1.6f).createDashedStroke(d, p, dash, 2);
+    g.setColour(accent.withAlpha(dragPort_ >= 0 || dragOver_ < 0 ? 0.95f : 0.4f));
+    g.fillPath(d);
   }
   if (L.unlabelled > 0) {  // liaisons sans place libre pour leur étiquette (liste complète : ENGINEERING › NETWORK)
     g.setColour(col::dim);

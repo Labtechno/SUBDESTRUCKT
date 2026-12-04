@@ -94,7 +94,7 @@ class PerformanceView2 : public SpaceView, public PerfParts {
         wave_(c.proc),
         figure_(c.proc),
         xy_(c.proc),
-        net_(c.proc),
+        net_(c),
         monitor_(c.proc) {
     for (auto* p : plates()) addAndMakeVisible(*p);
     addAndMakeVisible(filterBand_);

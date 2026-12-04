@@ -55,6 +55,8 @@ struct Link {
   bool touchesFocus = false;       // liaison du nœud au focus (NN-12)
   float lane = -1.0f;              // couloir vertical du tracé orthogonal (abscisse) ; < 0 : calculé au dessin
   juce::String text;               // libellé de focus : identité, profondeur, classe
+  juce::String value;              // O-3 : profondeur écrite au milieu de la flèche (route présente ; vide : rien)
+  juce::Rectangle<float> valueBox; // O-3 : place de la pastille (placeValueChips) ; vide : pas de pastille
   juce::Colour colour;
 };
 
@@ -86,6 +88,9 @@ struct Scene {
   int visibleLinks = 0;         // liaisons visibles avant regroupement
   bool bundled = false;         // au-delà du seuil de NN-13
   bool compact = false;         // matrice : familles de sources repliées (hauteur insuffisante pour 12 px)
+  bool valueChips = false;      // O-3 : pastille de profondeur au milieu de chaque liaison présente (Link::value)
+  int hotValue = -1;            // O-3 : liaison dont la pastille est saisie ou survolée (bord plein)
+  bool plainLoop = false;       // O-3 : marque des liaisons retardées « ↺ » au lieu de « D » (mots simplifiés)
 };
 
 // Entrées : modèle réel, lu par le consommateur (aucune écriture).
@@ -142,6 +147,12 @@ Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewStat
 Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout& layout, const ViewState& v);
 // libellé d'une liaison (choisie ou survolée) : rectangle où il est dessiné (NN-14 ; O-2e : hors des nœuds si chipAvoid)
 juce::Rectangle<float> linkChipRect(const Scene& s, const Link& l);
+// O-3 : pastille de profondeur d'une liaison (milieu du tracé) ; vide si la liaison n'en porte pas
+juce::Rectangle<float> valueChipRect(const Scene& s, int index);
+int hitValueChip(const Scene& s, juce::Point<float> p);  // pastille de profondeur sous le point (-1 : aucune)
+// O-3 (MO3-LAY-01) : place les pastilles le long de chaque liaison, au plus près du milieu, sans toucher un nœud, un
+// en-tête ni une autre pastille ; une liaison sans place libre n'a pas de pastille (sa valeur reste dans la carte et le libellé)
+void placeValueChips(Scene& s);
 
 // Dessin d'une scène (fond, liaisons, nœuds, libellés). Libellés de liaison au focus seulement (NN-14).
 // Couches (PT-03, mise en cache des parties fixes) : Static = en-têtes et éventails, sous les liaisons ; Links = liaisons ;

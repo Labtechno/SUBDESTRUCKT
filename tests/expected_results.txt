@@ -513,3 +513,12 @@ wrapper ENV-EFF-01
 wrapper ENV-PLAY-02
 wrapper MO-RING-GAP-01
 wrapper MM4-05
+wrapper MO3-DRAG-01
+wrapper MO3-SELF-01
+wrapper MO3-PORT-01
+wrapper MO3-DEPTH-01
+wrapper MO3-NEW-01
+wrapper MO3-MENU-01
+wrapper MO3-WORDS-01
+wrapper MO3-LAY-01
+wrapper MO3-COST-01

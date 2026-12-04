@@ -9,6 +9,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <array>
+#include <functional>
+#include <memory>
 #include <vector>
 
 #include "plugin/PluginProcessor.h"
@@ -174,14 +176,43 @@ juce::String networkLinkText(const Route& r);  // « OP2 → OP1 », « OP1 → 
 juce::String networkLinkTextShort(const Route& r);  // R2-K : « 2→1 », « 1→WT.FREQ » (réseau réduit, forme longue sans place)
 NetworkLayout computeNetworkLayout(juce::Rectangle<float> content, const std::vector<Route>& routes);
 
+struct UiContext;
+class ParamLink;
+
 class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
  public:
   void releaseMountCache() override { mount_.release(); }
   bool holdsMountCache() const override { return mount_.holdsImage(); }
 
  public:
-  explicit NetworkView(SubdestrucktProcessor& p) : proc_(p) {}
+  explicit NetworkView(SubdestrucktProcessor& p);
+  explicit NetworkView(UiContext& c);  // R2-O (O-3) : modifiable sur place quand l'interrupteur netEdit est allumé
+  ~NetworkView() override;
   void refresh();
+  // ---- R2-O (O-3) : gestes (tirer d'un rond à un autre, profondeur sur l'étiquette survolée, clic droit)
+  bool editable() const;
+  int nodeAt(juce::Point<float> p) const;   // rond sous le point (nœud du graphe, -1 : aucun)
+  int labelAt(juce::Point<float> p) const;  // route dont l'étiquette est sous le point (indice de route, -1 : aucune)
+  int routeAt(juce::Point<float> p) const;  // route dont l'étiquette ou le tracé est sous le point (-1 : aucune)
+  const std::vector<Route>& routes() const { return routes_; }
+  // tirage de `from` vers `to` (nœuds du graphe) : port créé ; kNumPorts : WT, entrée à choisir dans une liste ; -1 : interdit
+  int connectPort(int from, int to) const;
+  juce::PopupMenu portMenu(int src) const;  // entrées de WT (7), cochées si déjà reliées depuis `src` ; identifiant = port + 1
+  void portMenuAction(int src, int item);   // crée la route src -> port (une transaction) ; cochée : rien
+  juce::PopupMenu routeMenu(int route) const;  // clic droit : Set depth…, Remove, Open in ENGINEERING
+  void routeMenuAction(int route, int item);
+  void beginDepthEntry(int route);             // saisie de la profondeur sur l'étiquette
+  juce::TextEditor* depthEntry() { return entry_.get(); }
+  int hoverRoute() const { return hover_; }
+  bool connecting() const { return dragging_; }
+  void mouseMove(const juce::MouseEvent&) override;
+  void mouseExit(const juce::MouseEvent&) override;
+  void mouseDown(const juce::MouseEvent&) override;
+  void mouseDrag(const juce::MouseEvent&) override;
+  void mouseUp(const juce::MouseEvent&) override;
+  void mouseDoubleClick(const juce::MouseEvent&) override;
+  // bancs : reçoit le menu au lieu de l'ouvrir (le rappel applique le choix) ; vide dans le produit
+  std::function<void(juce::PopupMenu, std::function<void(int)>)> menuHook;
   // R2-I (INC-04) : disposition dessinée (routes et bornes courantes) ; recalculée seulement si le graphe ou la taille change
   const NetworkLayout& layout() const;
   bool activityShown() const { return act_; }  // G-03a (RG-OFF) : profondeurs effectives et fondus dessinés
@@ -196,7 +227,21 @@ class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
   bool flatMount() const { return flat_; }
 
  private:
+  void connectTo(int src, int port);
+  juce::Rectangle<float> hoverBox() const;  // étiquette survolée agrandie (nom et profondeur)
   SubdestrucktProcessor& proc_;
+  UiContext* ctx_ = nullptr;
+  // O-3 : état des gestes (jamais sauvé)
+  int hover_ = -1, dragFrom_ = -1, dragOver_ = -1, dragPort_ = -1;
+  bool dragging_ = false;
+  juce::Point<float> downPos_, dragPos_;
+  std::unique_ptr<ParamLink> depthLink_;
+  int depthRoute_ = -1;
+  juce::Point<float> depthStart_;
+  float depthStartNorm_ = 0.0f;
+  bool depthFine_ = false;
+  std::unique_ptr<juce::TextEditor> entry_;
+  int entryRoute_ = -1;
   std::vector<Route> routes_;
   sbd::r2::HudMountCache mount_;  // monture gardée en image (C-07, GC-01)
   std::array<float, kMaxRoutes> depth_{}, gain_{};

@@ -1147,6 +1147,11 @@ void testEnvPlayhead();       // Q-9 (Q-DEFAUTS-4-DEC) : tete de lecture des env
 void testR2OMatrixNetWords();  // O-2e : libelle de liaison du reseau de la page MATRIX (MX-NET-01)
 void testR2OMatrixCost();  // O-2e : cout de la page MATRIX (MX-COST-01)
 void testR2OMatrixLayout();  // O-2e : mise en page de la page MATRIX (MX-LAY-01)
+void testR2O3Connect();  // O-3 : relier en tirant (MO3-DRAG-01, MO3-SELF-01, MO3-PORT-01)
+void testR2O3Depth();    // O-3 : profondeur sur la flèche (MO3-DEPTH-01, MO3-NEW-01)
+void testR2O3Menu();     // O-3 : clic droit et clavier (MO3-MENU-01)
+void testR2O3Words();    // O-3 : mots des réseaux (MO3-WORDS-01)
+void testR2O3Layout();   // O-3 : mise en page et coût (MO3-LAY-01, MO3-COST-01)
 void testSpectrumAxisFixed();  // Q-3 : axe du SPECTRUM independant de la frequence d'echantillonnage (SPEC-AX-01)
 void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
@@ -1171,6 +1176,15 @@ int main(int argc, char** argv) {
   if (const char* only = std::getenv("SBD_R2O_CAPTURES"); only != nullptr && *only != 0) {  // R2-O : maquette des anneaux (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
     captureR2O(only);
+    return 0;
+  }
+  if (const char* only = std::getenv("SBD_R2O3_TESTS"); only != nullptr && *only != 0) {  // R2-O (O-3) : bancs du lot seuls (mise au point)
+    juce::ScopedJuceInitialiser_GUI gui;
+    testR2O3Connect();
+    testR2O3Depth();
+    testR2O3Menu();
+    testR2O3Words();
+    testR2O3Layout();
     return 0;
   }
   if (const char* only = std::getenv("SBD_R2O3_CAPTURES"); only != nullptr && *only != 0) {  // R2-O (O-3) : réseaux et maquette (aucun test)
@@ -1336,6 +1350,11 @@ int main(int argc, char** argv) {
   testNoDuplicateByEdit();
   testSpectrumAxisFixed();
   testR2OMatrixLayout();
+  testR2O3Connect();  // O-3 (réseaux modifiables sur place)
+  testR2O3Depth();
+  testR2O3Menu();
+  testR2O3Words();
+  testR2O3Layout();
   testR2OMatrixCost();
   testR2OMatrixNetWords();
   testMM3Handles();

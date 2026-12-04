@@ -189,7 +189,7 @@ class SoundDesignView2 : public SpaceView {
         envPlate_(nomenclatureText("sound.mod.env", nomen::kTitle, "ENVELOPES"), tok::mod),
         lfoPlate_("LFO", tok::mod),
         rndPlate_(nomenclatureText("sound.mod.rnd", nomen::kTitle, juce::String::fromUTF8("RANDOM \xc2\xb7 CHAOS \xc2\xb7 FOLLOW")), tok::mod),
-        net_(c.proc),
+        net_(c),
         zDisp_(c),
         crossReset_(nomenclatureText("sound.cross.reset", nomen::kOut, "Cross Reset"), tok::cross),
         excite_(nomenclatureText("sound.chain.excite", nomen::kOut, "Excitation"), tok::text),

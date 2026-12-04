@@ -17,6 +17,7 @@ namespace net = sbd::r2::net;
 namespace {
 
 juce::String u8(const char* s) { return juce::String::fromUTF8(s); }
+std::vector<long long> signatureOf(const sbd::r2::net::RouteData& d);  // défini plus bas
 
 // aide clavier (maquettes validées en F-02) ; le choix de vue n'est pas sauvé dans le preset (NN-23)
 juce::String hintNeural() {
@@ -25,6 +26,13 @@ juce::String hintNeural() {
 }
 juce::String hintTable() {
   return u8("Keyboard: Tab / Shift+Tab cells \xc2\xb7 Enter edit depth \xc2\xb7 Space add / remove the route (validated, Undo) \xc2\xb7 the view choice is not saved in the preset");
+}
+// R2-O (O-3) : mots simplifiés (proposés le 2026-12-04, liste exacte soumise au propriétaire avant la mise en service)
+juce::String hintNeuralPlain() {
+  return u8("Drag node to node: connect \xc2\xb7 drag a value \xe2\x86\x95: depth \xc2\xb7 right-click: menu \xc2\xb7 Delete: remove \xc2\xb7 Esc: leave");
+}
+juce::String hintTablePlain() {
+  return u8("Keyboard: Tab / Shift+Tab: cells \xc2\xb7 Enter: depth \xc2\xb7 Space: connect or remove (Undo)");
 }
 
 // zone de contenu d'une monture (même géométrie que le peintre ; dessin sur une image d'un pixel, rien n'est gardé)
@@ -62,7 +70,30 @@ void NeuralView::setScene(net::Scene s) {
 void NeuralView::paint(juce::Graphics& g) {
   const auto t0 = juce::Time::getHighResolutionTicks();
   sbd::r2::paintHudMount(g, getLocalBounds(), mount_);
+  scene_.hotValue = -1;
+  if (hotSlot_ >= 0)
+    for (size_t k = 0; k < scene_.links.size(); ++k)
+      if (scene_.links[k].slot == hotSlot_) scene_.hotValue = static_cast<int>(k);
   net::paintScene(g, scene_);
+  if (dragging_ && dragFromNode_ >= 0 && dragFromNode_ < static_cast<int>(scene_.nodes.size())) {
+    // O-3 : liaison en cours de tirage (pointillé), cible permise allumée
+    const auto accent = scene_.network == net::Network::Cross ? tok::cross : tok::fm;
+    const auto from = scene_.nodes[static_cast<size_t>(dragFromNode_)].box;
+    if (dragSlot_ >= 0 && dragOverNode_ >= 0) {
+      const auto to = scene_.nodes[static_cast<size_t>(dragOverNode_)].box;
+      g.setColour(accent.withAlpha(0.22f));
+      g.fillRoundedRectangle(to.expanded(9.0f), std::min(to.getWidth(), to.getHeight()) * 0.5f + 9.0f);
+      g.setColour(accent);
+      g.drawRoundedRectangle(to.expanded(5.0f), std::min(to.getWidth(), to.getHeight()) * 0.5f + 5.0f, 2.2f);
+    }
+    juce::Path p, d;
+    p.startNewSubPath(from.getCentre());
+    p.lineTo(dragPos_);
+    const float dash[2] = {7.0f, 5.0f};
+    juce::PathStrokeType(2.0f).createDashedStroke(d, p, dash, 2);
+    g.setColour(accent.withAlpha(dragSlot_ >= 0 || dragOverNode_ < 0 ? 0.95f : 0.4f));
+    g.fillPath(d);
+  }
   if (sbd::ui::focusShown(*this, false)) {
     g.setColour(tok::focus.withAlpha(0.7f));
     g.drawRoundedRectangle(area_.expanded(4.0f), tok::radiusSmall, 1.2f);
@@ -78,14 +109,72 @@ void NeuralView::paint(juce::Graphics& g) {
   ++paints_;
 }
 
-void NeuralView::mouseMove(const juce::MouseEvent& e) { tool_.hostSetHover(net::hitNode(scene_, e.position) >= 0 ? -1 : net::hitLink(scene_, e.position, 6.0f)); }
+void NeuralView::mouseMove(const juce::MouseEvent& e) {
+  if (tool_.hostEditable()) {  // O-3 : pastille de profondeur survolée (bord plein, curseur ↕) ; nœud : curseur de tirage
+    const int chip = net::hitValueChip(scene_, e.position);
+    const int hot = chip >= 0 ? scene_.links[static_cast<size_t>(chip)].slot : -1;
+    if (hot != hotSlot_ && depthLink_ == nullptr) {
+      hotSlot_ = hot;
+      repaint();
+    }
+    setMouseCursor(chip >= 0 ? juce::MouseCursor::UpDownResizeCursor
+                             : (net::hitNode(scene_, e.position) >= 0 ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor));
+    if (chip >= 0) {
+      tool_.hostSetHover(-1);
+      return;
+    }
+  }
+  tool_.hostSetHover(net::hitNode(scene_, e.position) >= 0 ? -1 : net::hitLink(scene_, e.position, 6.0f));
+}
 
-void NeuralView::mouseExit(const juce::MouseEvent&) { tool_.hostSetHover(-1); }
+void NeuralView::mouseExit(const juce::MouseEvent&) {
+  if (hotSlot_ >= 0 && depthLink_ == nullptr) {
+    hotSlot_ = -1;
+    repaint();
+  }
+  tool_.hostSetHover(-1);
+}
 
 void NeuralView::mouseDown(const juce::MouseEvent& e) {
   grabKeyboardFocus();
+  dragging_ = false;
+  dragFromKey_ = dragFromNode_ = dragOverNode_ = dragSlot_ = -1;
+  if (tool_.hostEditable()) {
+    // O-3 : clic droit sur une liaison présente (ou sa pastille) : menu (saisir la profondeur, retirer)
+    if (e.mods.isPopupMenu()) {
+      int l = net::hitValueChip(scene_, e.position);
+      if (l < 0 && net::hitNode(scene_, e.position) < 0) l = net::hitLink(scene_, e.position, 6.0f);
+      if (l >= 0 && scene_.links[static_cast<size_t>(l)].bundle == 1 && tool_.hostLinkPresent(l)) {
+        tool_.hostSelectLink(l, true);
+        tool_.hostLinkMenu(net::selectedLink(scene_));
+      }
+      return;
+    }
+    // O-3 : pastille de profondeur : un geste hôte, la valeur suit la souris (vers le haut : plus), Maj : fin
+    const int chip = net::hitValueChip(scene_, e.position);
+    if (chip >= 0) {
+      const int slot = scene_.links[static_cast<size_t>(chip)].slot;
+      tool_.hostSelectLink(chip, true);
+      const auto id = tool_.hostDepthParam(slot);
+      if (id != ParamId::Count) {
+        depthLink_ = std::make_unique<ParamLink>(tool_.context().proc, id, nullptr);
+        depthLink_->begin();
+        depthStart_ = e.position;
+        depthStartNorm_ = depthLink_->norm();
+        depthFine_ = e.mods.isShiftDown();
+        hotSlot_ = slot;
+        repaint();
+      }
+      return;
+    }
+  }
   const int n = net::hitNode(scene_, e.position);
   if (n >= 0) {
+    if (tool_.hostEditable()) {  // O-3 : départ possible d'un tirage (au-delà de 4 px)
+      dragFromNode_ = n;
+      dragFromKey_ = scene_.nodes[static_cast<size_t>(n)].key;
+      downPos_ = dragPos_ = e.position;
+    }
     tool_.hostFocusNode(scene_.nodes[static_cast<size_t>(n)].key);
     return;
   }
@@ -97,7 +186,62 @@ void NeuralView::mouseDown(const juce::MouseEvent& e) {
   tool_.hostClearSelection();
 }
 
+void NeuralView::mouseDrag(const juce::MouseEvent& e) {
+  if (depthLink_ != nullptr) {  // O-3 : profondeur (règle des boutons : course de tok::dragPixelsFull, Maj : fin)
+    const double fine = depthFine_ ? tok::fineFactor : 1.0;
+    const float n = juce::jlimit(0.0f, 1.0f, depthStartNorm_ + static_cast<float>(-(e.position.y - depthStart_.y) / tok::dragPixelsFull * fine));
+    depthLink_->during(depthLink_->fromNorm(n));
+    if (e.mods.isShiftDown() != depthFine_) {  // Maj pris ou lâché : repartir de la position (aucun saut)
+      depthFine_ = e.mods.isShiftDown();
+      depthStart_ = e.position;
+      depthStartNorm_ = n;
+    }
+    return;
+  }
+  if (dragFromKey_ < 0) return;
+  if (!dragging_ && e.position.getDistanceFrom(downPos_) < 4.0f) return;
+  dragging_ = true;
+  dragPos_ = e.position;
+  const int over = net::hitNode(scene_, e.position);
+  const int slot = over >= 0 ? tool_.hostConnectSlot(dragFromKey_, scene_.nodes[static_cast<size_t>(over)].key) : -1;
+  dragOverNode_ = over;
+  dragSlot_ = slot;
+  repaint();
+}
+
+void NeuralView::endDepthGesture() {
+  if (depthLink_ == nullptr) return;
+  depthLink_->end();
+  depthLink_.reset();
+  repaint();
+}
+
+void NeuralView::mouseUp(const juce::MouseEvent& e) {
+  if (depthLink_ != nullptr) {
+    endDepthGesture();
+    hotSlot_ = net::hitValueChip(scene_, e.position) >= 0 ? hotSlot_ : -1;
+    return;
+  }
+  const bool wasDragging = dragging_;
+  const int slot = dragSlot_;
+  dragging_ = false;
+  dragFromKey_ = dragFromNode_ = dragOverNode_ = dragSlot_ = -1;
+  if (wasDragging) {
+    repaint();
+    if (slot >= 0) tool_.hostConnect(slot);  // une transaction (ou la liaison existante choisie)
+  }
+}
+
 void NeuralView::mouseDoubleClick(const juce::MouseEvent& e) {
+  if (tool_.hostEditable()) {  // O-3 : double-clic sur la pastille : saisie de la profondeur
+    const int chip = net::hitValueChip(scene_, e.position);
+    if (chip >= 0) {
+      endDepthGesture();
+      tool_.hostSelectLink(chip, true);
+      tool_.hostActivate(net::selectedLink(scene_));
+      return;
+    }
+  }
   if (net::hitNode(scene_, e.position) >= 0) return;
   const int l = net::hitLink(scene_, e.position, 6.0f);
   if (l < 0 || scene_.links[static_cast<size_t>(l)].bundle > 1) return;
@@ -245,8 +389,44 @@ void RouteFocusCard::update() {
         if (b == key) in.add(tool_.routeName(x));
         if (a == key && b != key) out.add(tool_.routeName(x));
       }
-      auto list = [](const juce::StringArray& l) { return juce::String(l.size()) + (l.size() == 1 ? " route" : " routes") + (l.isEmpty() ? juce::String() : " (" + l.joinIntoString(", ") + ")"); };
-      rows_ = {{"IN", list(in)}, {"OUT", list(out)}, {"AVAILABLE", juce::String(avail) + u8(" free slots (dotted when shown)")}, {"KEYS", u8("Tab: links of the node \xc2\xb7 Esc: leave")}};
+      const bool plain = tool_.plainWords();
+      auto list = [&](const juce::StringArray& l) { return juce::String(l.size()) + (l.size() == 1 ? " route" : " routes") + (l.isEmpty() ? juce::String() : " (" + l.joinIntoString(", ") + ")"); };
+      if (plain) {  // O-3 : mots simplifiés ; autre extrémité seulement (« 3 · OP1 OP3 OP4 », « 2 · WT: FREQ CHAR »), 5 mots au plus
+        auto ends = [&](bool incoming) {
+          juce::StringArray ops, ports;
+          for (int x : tool_.slots()) {
+            if (!tool_.present(x)) continue;
+            const auto [a, b] = tool_.endKeys(x);
+            if (incoming ? b != key : a != key) continue;
+            const int other = incoming ? a : b;
+            if (other >= 100 && other < 120) ports.add(tool_.nodeTitle(other).fromFirstOccurrenceOf("WT ", false, false));
+            else ops.add(tool_.nodeTitle(other));
+          }
+          juce::StringArray names = ops;
+          if (!ports.isEmpty()) names.add("WT: " + ports.joinIntoString(" "));
+          const int n = ops.size() + ports.size();
+          juce::String t = juce::String(n);
+          if (n > 0) {
+            juce::StringArray words;
+            words.addTokens(names.joinIntoString(" "), " ", "");
+            const int keep = std::min(words.size(), 5);
+            juce::StringArray shown;
+            for (int i = 0; i < keep; ++i) shown.add(words[i]);
+            t += u8(" \xc2\xb7 ") + shown.joinIntoString(" ") + (words.size() > keep ? " +" + juce::String(words.size() - keep) : juce::String());
+          }
+          return t;
+        };
+        rows_ = {{"IN", ends(true)}, {"OUT", ends(false)}, {"FREE", juce::String(avail)}, {"KEYS", u8("Tab \xc2\xb7 Esc")}};
+      } else {
+        rows_ = {{"IN", list(in)}, {"OUT", list(out)}, {"AVAILABLE", juce::String(avail) + u8(" free slots (dotted when shown)")}, {"KEYS", u8("Tab: links of the node \xc2\xb7 Esc: leave")}};
+      }
+    } else if (tool_.plainWords()) {  // O-3 : ce que fait la souris
+      title_ = "NO SELECTION";
+      const bool fm = tool_.kind() == NetworkTool::Kind::Fm;
+      rows_ = {{"CONNECT", fm ? u8("drag operator to operator") : u8("drag operator to a WT input")}};
+      if (fm) rows_.push_back({"FEEDBACK", u8("drop an operator on itself")});
+      rows_.push_back({"DEPTH", u8("drag the value on a link \xe2\x86\x95")});
+      rows_.push_back({"REMOVE", u8("right-click a link")});
     } else {
       title_ = "NO SELECTION";
       const bool fm = tool_.kind() == NetworkTool::Kind::Fm;
@@ -263,16 +443,26 @@ void RouteFocusCard::update() {
     const juce::String cls = tool_.classToken(slot_);
     juce::String eff = u8("\xe2\x80\x94 (no route)");
     if (p) eff = d.effective ? juce::String((*d.effective)[static_cast<size_t>(slot_)], 2) + " " + juce::String(spec.unit) + " (engine)" : u8("\xe2\x80\x94 (no block published)");
-    rows_.push_back({"ROUTE ID", p ? "#" + juce::String(static_cast<int>(tool_.routeId(slot_))) + "  (StableRouteID)" : u8("\xe2\x80\x94 (absent)")});
-    rows_.push_back({"CLASS", p ? cls + (tool_.delayed(slot_) ? "  Delayed, sticky" : "  Immediate, sticky") : cls + "  (computed before adding)"});
-    rows_.push_back({"STATUS", tool_.statusToken(slot_)});
-    rows_.push_back({"DEPTH", {}});
-    depthRow_ = 3;
-    rows_.push_back({"STABLE ID", spec.stableId});
-    rows_.push_back({"EFFECTIVE", eff});
+    if (tool_.plainWords()) {  // O-3 : mots simplifiés, aucun numéro
+      if (p) eff = d.effective ? displayValue(routeSlotInfo(slot_).depthParam, (*d.effective)[static_cast<size_t>(slot_)]) : u8("\xe2\x80\x94 (no sound yet)");
+      rows_.push_back({"TYPE", tool_.delayed(slot_) ? u8("loop \xe2\x86\xba (one sample later)") : juce::String("direct")});
+      rows_.push_back({"STATE", tool_.statusToken(slot_)});
+      rows_.push_back({"DEPTH", {}});
+      depthRow_ = 2;
+      rows_.push_back({"ENGINE PLAYS", p ? eff : u8("\xe2\x80\x94 (not connected)")});
+    } else {
+      rows_.push_back({"ROUTE ID", p ? "#" + juce::String(static_cast<int>(tool_.routeId(slot_))) + "  (StableRouteID)" : u8("\xe2\x80\x94 (absent)")});
+      rows_.push_back({"CLASS", p ? cls + (tool_.delayed(slot_) ? "  Delayed, sticky" : "  Immediate, sticky") : cls + "  (computed before adding)"});
+      rows_.push_back({"STATUS", tool_.statusToken(slot_)});
+      rows_.push_back({"DEPTH", {}});
+      depthRow_ = 3;
+      rows_.push_back({"STABLE ID", spec.stableId});
+      rows_.push_back({"EFFECTIVE", eff});
+    }
     edit_.setVisible(p);
     route_.setVisible(true);
-    route_.setButtonText(p ? netRouteRemoveText() + " (Delete)" : netRouteAddText() + " (Enter)");
+    if (tool_.plainWords()) route_.setButtonText(p ? juce::String("REMOVE (Delete)") : juce::String("CONNECT (Enter)"));
+    else route_.setButtonText(p ? netRouteRemoveText() + " (Delete)" : netRouteAddText() + " (Enter)");
     route_.setTooltip(netRouteTip(p));
     if (depth_ != nullptr) depth_->setInactive(!p, netNoRouteText());
   }
@@ -293,19 +483,27 @@ sbd::r2::HudMount cardMount() {
 constexpr float kCardTitleH = 22.0f, kCardRowH = 19.0f, kCardDepthH = 76.0f;
 }  // namespace
 
+// O-3 (MO3-LAY-01) : carte étroite (petite fenêtre, grand zoom) avec les mots simplifiés : la valeur passe sous le nom
+bool RouteFocusCard::stacked() const { return tool_.plainWords() && mountContent(getLocalBounds(), cardMount()).reduced(8.0f, 6.0f).getWidth() - 86.0f < 140.0f; }
+float RouteFocusCard::valueWidth() const {
+  const float w = mountContent(getLocalBounds(), cardMount()).reduced(8.0f, 6.0f).getWidth();
+  return stacked() ? w : w - 86.0f;
+}
+
 void RouteFocusCard::resized() {
   auto c = mountContent(getLocalBounds(), cardMount()).reduced(8.0f, 6.0f);
   auto keys = c;
   for (auto* k : {&route_, &edit_})
     if (k->isVisible()) k->setBounds(keys.removeFromBottom(30.0f).reduced(0.0f, 2.0f).toNearestInt());
   c.removeFromTop(kCardTitleH + 6.0f);
+  const bool st = stacked();
   for (int i = 0; i < static_cast<int>(rows_.size()); ++i) {
     if (i == depthRow_ && depth_ != nullptr) {  // NEXUS Micro (64 x 74) à droite du nom de la rangée
       auto r = c.removeFromTop(kCardDepthH);
-      depth_->setBounds(r.withTrimmedLeft(86.0f).withWidth(static_cast<float>(tok::nexusMicro.w)).withHeight(static_cast<float>(tok::nexusMicro.h)).toNearestInt());
+      depth_->setBounds(r.withTrimmedLeft(st ? 0.0f : 86.0f).withWidth(static_cast<float>(tok::nexusMicro.w)).withHeight(static_cast<float>(tok::nexusMicro.h)).toNearestInt());
       continue;
     }
-    c.removeFromTop(kCardRowH);
+    c.removeFromTop(st ? 2.0f * kCardRowH : kCardRowH);
   }
 }
 
@@ -315,13 +513,15 @@ void RouteFocusCard::paint(juce::Graphics& g) {
   g.setFont(sbd::r2::labelFont(13.0f, true));
   g.drawFittedText(title_, c.removeFromTop(kCardTitleH).toNearestInt(), juce::Justification::centredLeft, 1, 1.0f);
   c.removeFromTop(6.0f);
+  const bool st = stacked();
   for (int i = 0; i < static_cast<int>(rows_.size()); ++i) {
-    auto r = c.removeFromTop(i == depthRow_ && depth_ != nullptr ? kCardDepthH : kCardRowH);
-    if (i == depthRow_ && depth_ != nullptr) r = r.withHeight(kCardRowH);
+    const bool knob = i == depthRow_ && depth_ != nullptr;
+    auto r = c.removeFromTop(knob ? kCardDepthH : (st ? 2.0f * kCardRowH : kCardRowH));
+    if (knob) r = r.withHeight(kCardRowH);
     g.setFont(sbd::r2::labelFont(10.5f, true));
     g.setColour(tok::textDim);
     // rangée DEPTH : le NEXUS porte son libellé validé (« DEPTH ») ; le nom de rangée n'est pas répété
-    if (i != depthRow_ || depth_ == nullptr) g.drawText(rows_[static_cast<size_t>(i)].first, r.removeFromLeft(86.0f), juce::Justification::centredLeft, false);
+    if (!knob) g.drawText(rows_[static_cast<size_t>(i)].first, st ? r.removeFromTop(kCardRowH) : r.removeFromLeft(86.0f), juce::Justification::centredLeft, false);
     g.setFont(sbd::r2::valueFont(11.0f));
     g.setColour(tok::text);
     g.drawFittedText(rows_[static_cast<size_t>(i)].second, r.toNearestInt(), juce::Justification::centredLeft, 1, 0.85f);
@@ -347,9 +547,9 @@ void RouteRow::update() {
   route_ = tool_.routeName(slot_);
   cls_ = tool_.classToken(slot_);
   status_ = tool_.statusToken(slot_);
-  id_ = present_ ? "#" + juce::String(static_cast<int>(tool_.routeId(slot_))) : u8("\xe2\x80\x94");
+  id_ = tool_.plainWords() ? juce::String() : (present_ ? "#" + juce::String(static_cast<int>(tool_.routeId(slot_))) : u8("\xe2\x80\x94"));
   selected_ = tool_.selectedSlot() == slot_;
-  action_.setButtonText(present_ ? netRouteRemoveText() : netRouteAddText());
+  action_.setButtonText(tool_.plainWords() ? (present_ ? juce::String("REMOVE") : juce::String("CONNECT")) : (present_ ? netRouteRemoveText() : netRouteAddText()));
   action_.setTooltip(netRouteTip(present_));
   action_.setTitle((present_ ? u8("Remove the route ") : u8("Add the route ")) + route_);
   depth_->setInactive(!present_, netNoRouteText());
@@ -406,7 +606,10 @@ RouteTableView::RouteTableView(NetworkTool& tool) : tool_(tool) {
   addAndMakeVisible(vp_);
 }
 
-juce::StringArray RouteTableView::headers() { return {u8("SOURCE \xe2\x86\x92 DEST"), "DEPTH", "CLASS", "STATUS", "ID", ""}; }
+juce::StringArray RouteTableView::headers(bool plain) {
+  if (plain) return {"CONNECTION", "DEPTH", "TYPE", "STATE", "", ""};  // O-3 : mots simplifiés (aucun numéro de route)
+  return {u8("SOURCE \xe2\x86\x92 DEST"), "DEPTH", "CLASS", "STATUS", "ID", ""};
+}
 
 std::array<float, 6> RouteTableView::columns(float width) {
   const float action = 104.0f, depth = static_cast<float>(tok::nexusMicro.w) + 16.0f;
@@ -474,7 +677,7 @@ void RouteTableView::paint(juce::Graphics& g) {
   const float inner = head.getWidth() - static_cast<float>(vp_.getScrollBarThickness()) - 2.0f, gap = cols_ > 1 ? 16.0f : 0.0f;
   const float cw = (inner - gap) / static_cast<float>(cols_);
   const auto w = columns(cw);
-  const auto names = headers();
+  const auto names = headers(tool_.plainWords());
   g.setFont(sbd::r2::labelFont(10.5f, true));
   for (int c = 0; c < cols_; ++c) {  // en-tête répété au-dessus de chaque colonne
     float x = head.getX() + static_cast<float>(c) * (cw + gap);
@@ -577,7 +780,7 @@ void NetworkTool::setView(int v) {
   card_.setVisible(view_ == 0);
   table_.setVisible(view_ == 1);
   avail_.setEnabled(view_ == 0);  // TABLE liste tous les emplacements autorisés
-  hint_.setText(view_ == 0 ? hintNeural() : hintTable(), juce::dontSendNotification);
+  hint_.setText(view_ == 0 ? (words_ ? hintNeuralPlain() : hintNeural()) : (words_ ? hintTablePlain() : hintTable()), juce::dontSendNotification);
   resized();
   if (view_ == 1) table_.scrollToSlot(slot_);
 }
@@ -630,11 +833,17 @@ bool NetworkTool::delayed(int slot) const {
 }
 
 juce::String NetworkTool::classToken(int slot) const {
+  if (words_) return delayed(slot) ? u8("loop \xe2\x86\xba") : juce::String("direct");  // O-3
   const juce::String c = delayed(slot) ? "D (T2)" : "I";
   return present(slot) ? c : "ADD: " + c;
 }
 
 juce::String NetworkTool::statusToken(int slot) const {
+  if (words_) {  // O-3
+    if (!present(slot)) return "free";
+    if (data_.gain && (*data_.gain)[static_cast<size_t>(slot)] < 0.999f) return "fading";
+    return std::fabs(data_.base[static_cast<size_t>(slot)]) < 0.005f ? u8("on \xc2\xb7 depth 0") : juce::String("on");
+  }
   if (!present(slot)) return netPreviewText(delayed(slot));  // texte validé « OFF · ADD: D » (spec §2)
   if (data_.gain && (*data_.gain)[static_cast<size_t>(slot)] < 0.999f) return "FADE";
   if (std::fabs(data_.base[static_cast<size_t>(slot)]) < 0.005f) return u8("ON \xc2\xb7 0");
@@ -646,17 +855,140 @@ juce::String NetworkTool::routeName(int slot) const {
   if (kind_ == Kind::Cross)
     return juce::String(nodeName(i.src)) + u8(" \xe2\x86\x92 ") + (i.kind == RouteKind::CrossReverse ? netPortHeader(i.dst) : juce::String(portName(i.dst)));
   const bool self = i.src == portNode(i.dst);
+  if (self && words_) return juce::String(nodeName(i.src)) + " feedback";  // O-3
   return juce::String(nodeName(i.src)) + u8(" \xe2\x86\x92 ") + (self ? juce::String("FB") : juce::String(portName(i.dst)));
 }
 
 juce::String NetworkTool::linkText(int slot) const {
   const auto& spec = paramSpec(routeSlotInfo(slot).depthParam);
   const juce::String dot = u8(" \xc2\xb7 ");
-  if (!present(slot)) return routeName(slot) + dot + statusToken(slot);
+  if (!present(slot)) return routeName(slot) + dot + statusToken(slot) + (words_ ? u8(" \xc2\xb7 drag or double-click to connect") : juce::String());
   const float v = data_.base[static_cast<size_t>(slot)];
   const juce::String val = spec.minValue < 0.0f ? (v < 0.0f ? u8("\xe2\x88\x92") : juce::String("+")) + juce::String(std::fabs(v), 2) : juce::String(v, 2);
+  if (words_) return routeName(slot) + dot + displayValue(routeSlotInfo(slot).depthParam, v) + (delayed(slot) ? dot + classToken(slot) : juce::String());  // O-3
   return routeName(slot) + dot + val + (spec.unit[0] != 0 ? " " + juce::String(spec.unit) : juce::String()) + dot + classToken(slot) + dot + "#" +
          juce::String(static_cast<int>(routeId(slot)));
+}
+
+// ---- R2-O (O-3) : réseau modifiable sur place
+float netStartDepth(SubdestrucktProcessor& p, ParamId depth) {
+  const float cur = p.parameters().base(idx(depth));
+  return std::fabs(cur) > 1.0e-6f ? cur : 0.25f * paramSpec(depth).maxValue;
+}
+
+bool netConnect(SubdestrucktProcessor& p, int src, int port) {
+  const int slot = routeSlot(src, port);
+  if (slot < 0) return false;
+  for (const auto& r : p.currentRoutes())
+    if (r.src == src && r.dst == port) return false;  // déjà reliés : aucun doublon
+  const auto id = routeSlotInfo(slot).depthParam;
+  const float depth = netStartDepth(p, id);
+  return p.transact(
+      [&](PluginState& st) {
+        RouteTable t;
+        std::string err;
+        if (!t.assign(st.routes, st.nextRouteId, err)) return false;
+        if (!t.apply({RouteTable::Op::add(src, port)}).ok) return false;
+        st.routes = t.routes();
+        st.nextRouteId = t.nextRouteId();
+        st.params[id] = depth;
+        return true;
+      },
+      "connection");  // cause de la transaction (Undo), en anglais comme les textes affichés (M1-APPLY)
+}
+
+int NetworkTool::hostConnectSlot(int fromKey, int toKey) const {
+  if (fromKey < 0 || toKey < 0) return -1;
+  for (int x : slots())
+    if (endKeys(x) == std::pair<int, int>{fromKey, toKey}) return x;
+  // tirage à rebours (d'une entrée de WT vers un opérateur, de l'opérateur vers la sortie de WT) : sans ambiguïté, la
+  // paire inverse n'existant pas dans ce sens
+  for (int x : slots())
+    if (endKeys(x) == std::pair<int, int>{toKey, fromKey}) return x;
+  return -1;
+}
+
+ParamId NetworkTool::hostDepthParam(int slot) const { return belongs(slot) && present(slot) ? routeSlotInfo(slot).depthParam : ParamId::Count; }
+
+void NetworkTool::hostConnect(int slot) {
+  if (!belongs(slot)) return;
+  if (present(slot)) {  // déjà reliés : aucun doublon, la liaison existante est choisie
+    selectSlot(slot);
+    return;
+  }
+  const auto& i = routeSlotInfo(slot);
+  netConnect(ctx_.proc, i.src, i.dst);
+  readData(data_);
+  signature_ = signatureOf(data_);
+  slot_ = slot;
+  const auto [a, b] = endKeys(slot);
+  if (!(focusKey_ == a || focusKey_ == b)) focusKey_ = a;
+  syncInspector();
+  rebuild();
+}
+
+juce::PopupMenu NetworkTool::linkMenu(int slot) const {
+  juce::PopupMenu m;
+  if (!belongs(slot) || !present(slot)) return m;
+  m.addSectionHeader(routeName(slot) + u8(" \xc2\xb7 ") + displayValue(routeSlotInfo(slot).depthParam, data_.base[static_cast<size_t>(slot)]));
+  m.addItem(1, u8("Set depth\xe2\x80\xa6"));
+  m.addItem(2, "Remove");
+  return m;
+}
+
+void NetworkTool::linkMenuAction(int slot, int item) {
+  if (!belongs(slot) || !present(slot)) return;
+  if (item == 1) {
+    selectSlot(slot, true);
+    editDepth();
+  } else if (item == 2) {
+    removeRoute(slot);
+  }
+}
+
+void NetworkTool::hostLinkMenu(int linkIndex) {
+  const auto& sc = neural_.scene();
+  if (linkIndex < 0 || linkIndex >= static_cast<int>(sc.links.size())) return;
+  const int slot = sc.links[static_cast<size_t>(linkIndex)].slot;
+  auto m = linkMenu(slot);
+  if (m.getNumItems() == 0) return;
+  juce::Component::SafePointer<NetworkTool> safe(this);
+  if (menuHook) {
+    menuHook(m, [safe, slot](int res) {
+      if (safe != nullptr && res > 0) safe->linkMenuAction(slot, res);
+    });
+    return;
+  }
+  m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&neural_).withMousePosition(), [safe, slot](int res) {
+    if (safe != nullptr && res > 0) safe->linkMenuAction(slot, res);
+  });
+}
+
+void NetworkTool::applyWords() {
+  const bool plain = ctx_.netEdit;
+  if (plain == words_) return;
+  words_ = plain;
+  if (plain) {
+    viewTabs_.setTabs({"GRAPH", "LIST"});
+    stateTabs_.setTabs({"ALL", "CONNECTED", "FREE", "LOOPS"});
+    avail_.setButtonText("SHOW FREE");
+    avail_.setTitle("Show free connections");
+  } else {
+    viewTabs_.setTabs({nomenclatureText("eng.view.neural", nomen::kTitle, "NEURAL"), nomenclatureText("eng.view.table", nomen::kTitle, "TABLE")});
+    stateTabs_.setTabs({"ALL", "ACTIVE", "INACTIVE", "D (T2)"});
+    avail_.setButtonText(u8("SHOW AVAILABLE"));
+    avail_.setTitle("Show available routes");
+  }
+  viewTabs_.setCurrent(view_);
+  stateTabs_.setCurrent(stateFilter_);
+  auto m = neural_.mount();
+  const juce::String net = kind_ == Kind::Fm ? "FM NETWORK" : "CROSS NETWORK";
+  m.title = net + u8("  \xc2\xb7  ") + (plain ? "GRAPH" : "NEURAL");
+  m.source = plain ? u8("solid: immediate \xc2\xb7 \xe2\x86\xba loop: one sample later \xc2\xb7 inner trace: what the engine plays")
+                   : juce::String("compiled routes (Topology) + depth parameters; inner trace = Effective (engine, when published)");
+  neural_.setMount(m);
+  hint_.setText(view_ == 0 ? (plain ? hintNeuralPlain() : hintNeural()) : (plain ? hintTablePlain() : hintTable()), juce::dontSendNotification);
+  resized();
 }
 
 bool NetworkTool::passesFilters(int slot) const {
@@ -740,6 +1072,7 @@ void NetworkTool::tick() {
 void NetworkTool::rebuild() {
   pending_ = false;
   ++rebuilds_;
+  applyWords();
   net::ViewState v;
   v.focusKey = focusKey_;
   v.focusSlot = slot_;
@@ -751,7 +1084,14 @@ void NetworkTool::rebuild() {
   for (size_t k = 0; k < s.links.size(); ++k) {
     if (s.links[k].slot >= 0) s.links[k].text = linkText(s.links[k].slot);  // textes validés, mêmes noms que la TABLE et la carte
     if (hover_ >= 0 && s.links[k].slot == hover_) s.hoverLink = static_cast<int>(k);
+    if (words_ && s.links[k].slot >= 0 && present(s.links[k].slot)) {  // O-3 : profondeur écrite sur la flèche
+      const auto id = routeSlotInfo(s.links[k].slot).depthParam;
+      s.links[k].value = displayValue(id, data_.base[static_cast<size_t>(s.links[k].slot)]);
+    }
   }
+  s.valueChips = words_;
+  s.plainLoop = words_;
+  net::placeValueChips(s);  // O-3 (MO3-LAY-01) : jamais sur un nœud
   neural_.setScene(std::move(s));
   card_.update();
   table_.update();
@@ -761,6 +1101,12 @@ void NetworkTool::rebuild() {
       ++fm;
       d2 += delayed(x) ? 1 : 0;
     }
+  if (words_) {  // O-3 : « 2 connections · 14 free »
+    counter_.setText(juce::String(fm) + (fm == 1 ? " connection" : " connections") + u8(" \xc2\xb7 ") + juce::String(static_cast<int>(slots().size()) - fm) + " free" +
+                         (neural_.scene().bundled ? u8(" \xc2\xb7 grouped above 24") : juce::String()),
+                     juce::dontSendNotification);
+    return;
+  }
   counter_.setText(juce::String(kind_ == Kind::Fm ? "FM " : "CROSS ") + juce::String(fm) + " / " + juce::String(static_cast<int>(slots().size())) + u8(" routes \xc2\xb7 ") +
                        juce::String(d2) + u8(" D (T2) \xc2\xb7 all networks ") + juce::String(static_cast<int>(data_.routes.size())) + " / " + juce::String(kMaxRoutes) +
                        (neural_.scene().bundled ? u8(" \xc2\xb7 bundled above 24") : juce::String()),
