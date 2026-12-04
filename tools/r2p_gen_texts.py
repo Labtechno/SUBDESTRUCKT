@@ -925,7 +925,7 @@ for n, (sfr, sen) in FOL.items():
         f"Vitesse à laquelle le suiveur {n} redescend quand {sfr} baisse, de 5 ms à 5 s.",
         f"follower {n} release", f"How fast follower {n} falls back when {sen} drops, from 5 ms to 5 s.")
     add(f"ui.sd.grip.fol{n}", CRN, "poignée", "POIGNÉE", f"poignée du suiveur {n}",
-        f"À glisser sur un bouton pour qu'il suive le volume de {sfr}.",
+        "À glisser sur un bouton pour qu'il suive le volume " + ("du " + sfr[3:]) + ".",
         f"follower {n} handle", f"Drag it onto a knob to make it follow the level of {sen}.")
 
 # contrôles : une bulle par référence ; aucun identifiant interne (StableID) dans un nom ou une phrase (RP-TXT-01)
