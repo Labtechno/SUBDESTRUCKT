@@ -1081,3 +1081,25 @@ les mots validés (aucun comportement ne change). **Adaptations déclarées** (m
   arrière-plan) : clic droit sur une liaison (Set depth…, Remove) ; PERFORMANCE : lâcher sur WT et choisir une entrée
   dans la liste, valeur à l'étiquette survolée, étiquette tirée, clic droit et « Open in ENGINEERING ». Ces gestes sont
   couverts par MO3-PORT-01, MO3-DEPTH-01 et MO3-MENU-01 (PASS sur Linux et macOS), pas encore vus dans Reason.
+
+### Essai complet dans Reason (version d920e98, 2026-12-04, 23 h 21 à 23 h 25)
+
+- **Compilation locale du propriétaire** (d920e98) : barrière PASS ; cœur 203 (8 échecs connus) ; wrapper **317**
+  (AUT-02 seul) ; pluginval PASS ; les 10 critères MO3-* PASS sur macOS (dont MO3-MSG-01, MO3-DRAG-01 et MO3-LAY-01
+  complétés). **Installation vérifiée à 23 h 21** (0.5.0-b263382315). CI de d920e983 : ARCH-G4 et R2-B2 réussis.
+- **Essai par Claude sur délégation** (Reason 14, nouveau morceau, SUBDESTRUCKT ajouté ; prise de l'écran acceptée par le
+  propriétaire pour les menus de JUCE) :
+  - PERFORMANCE : tirer OP3 sur WT ouvre la liste « Connect OP3 to WT › » (PHASE, FREQ, X, Y, Z, LVL, CHAR) ; X choisi :
+    liaison OP3 → WT X à **0.25** ; au survol, l'étiquette montre « OP3 → WT X · 0.25 ↕ » ; tirée vers le haut :
+    **0.60** ; clic droit : en-tête « OP3 → WT X · 0.60 », « Set depth… », « Remove », « Open in ENGINEERING » ;
+    « Set depth… » : saisie, 0.4 tapé : **0.40** ; « Open in ENGINEERING » ouvre ENGINEERING › CROSS NETWORK.
+  - ENGINEERING › CROSS : clic droit sur la liaison : en-tête, « Set depth… », « Remove » ; « Remove » : liaison retirée
+    (« 2 connections · 37 free ») ; UNDO : rétablie (« 3 connections · 36 free », 0.40) ; libellé de la liaison choisie
+    au-dessus de sa pastille, **écart visible** ; tirage OP4 lâché sur la moitié droite du point de l'entrée Z (hors du
+    cadre de la rangée) : **liaison créée** (OP4 → WT Z, 0.25).
+  - Barre d'état : **vide** après relier, retirer par la liste, Annuler (plus de « State loaded ») ; le retrait par le
+    menu passe par `applyTopology` et affiche « Transaction applied » (message de toujours de cette opération).
+- **Observations** (sans défaut fonctionnel) : dans le petit réseau de PERFORMANCE, l'étiquette survolée s'élargit
+  (« nom · valeur ↕ ») et couvre le rond voisin le temps du survol (exemple : « OP1 → WT · 0.50 rad ↕ » sur OP2) ; la place
+  manque des deux côtés (WT à gauche, colonne des opérateurs à droite). « Open in ENGINEERING » ouvre le bon onglet sans
+  choisir la liaison (le cahier ne demande que l'ouverture).
