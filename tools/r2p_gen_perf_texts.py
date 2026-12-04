@@ -236,5 +236,5 @@ with open(out, "w", encoding="utf-8", newline="") as f:
     w = csv.writer(f, delimiter=";", lineterminator="\n")
     w.writerow(["ref", "page", "cadre", "libellé", "famille", "nom (fr)", "phrase (fr)", "nom (en)", "phrase (en)", "statut"])
     for r in rows:
-        w.writerow(r + ["à relire par le propriétaire (page PERFORMANCE)"])
+        w.writerow(r + ["validé par le propriétaire le 2026-12-04 à 23 h 42 (R2-P, page PERFORMANCE : « Oui, tout valider (Recommandé) »)"])
 print(len(rows), "lignes")

@@ -4,8 +4,8 @@ Rédigé le 2026-12-03 en début d'après-midi, étape 5 du plan d'action de la 
 français et anglais à valider, puis rédaction complète ; choix dans l'installateur ». Rien n'est codé dans le produit :
 l'échantillon est une maquette dessinée avec les polices, couleurs et marges de la vraie bulle.
 
-**Statut : forme de la bulle validée par le propriétaire le 2026-12-03 vers 13 h 20 (voir §6) ; rédaction complète à
-faire.** `source/` et `plugin/` ne sont pas touchés.
+**Statut : forme de la bulle validée par le propriétaire le 2026-12-03 vers 13 h 20 (voir §6) ; page PERFORMANCE rédigée
+et validée le 2026-12-04 à 23 h 42 (§7) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -74,7 +74,7 @@ Critères RP-* enregistrés à cette date, avant toute mesure.
 
 ## 7. Rédaction, page 1 : PERFORMANCE (2026-12-04, à relire)
 
-Lot lancé par le propriétaire le 2026-12-04 à 23 h 31 (« Bulles d'aide (Recommandé) », première page : PERFORMANCE).
+Lot lancé par le propriétaire le 2026-12-04 vers 23 h 30 (« Bulles d'aide (Recommandé) », première page : PERFORMANCE).
 Textes dans `R2P-TEXTES.csv` (une ligne par référence : nom et phrase en français et en anglais ; écrit par
 `tools/r2p_gen_perf_texts.py`) : les 71 réglages de PERFORMANCE, les 16 profondeurs FM (FM INDEX et FM FEEDBACK suivent
 la topologie : liaison principale vers la porteuse et boucle de celle-ci), le pavé XY, la case FM FDBK, les noms et les
@@ -84,3 +84,10 @@ sans effet sur une banque d'une seule rangée ; ATTACK descend à 0 ms depuis MM
 revérifiées dans le code ; nouvelles lignes proposées pour le bouton modulé (Alt+glisser, Maj+Alt+clic), le pavé XY, le
 nom et la poignée de macro. Relecture par le propriétaire : document « Bulles d'aide — page PERFORMANCE (à relire) ».
 Rien n'est codé dans le produit à ce stade.
+
+**Décisions du propriétaire (2026-12-04, cases cochées, réponses lues à 23 h 42)** : textes de la page PERFORMANCE :
+**« Oui, tout valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; gestes : **« Oui, les ajouter
+(Recommandé) »** : sur un bouton modulé, en plus « Alt+glisser : profondeur de la modulation · Maj+Alt+clic : Bipolar /
+Unipolar » (EN « Alt+drag: modulation depth · Shift+Alt+click: Bipolar / Unipolar ») ; pavé XY « Clic ou glisser : placer ·
+Maj+glisser : fin · Double-clic : X et Y par défaut » ; nom de macro « Double-clic : renommer » ; poignée de macro
+« Glisser sur un bouton : le relier ».
