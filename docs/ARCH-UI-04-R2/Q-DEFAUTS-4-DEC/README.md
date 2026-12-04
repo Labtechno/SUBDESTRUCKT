@@ -317,3 +317,9 @@ Réalisation (14 h 13 à 14 h 40) :
 - **Essai du propriétaire (version 2d560ea, 15 h 09)** : point clair qui glisse sur la courbe des enveloppes pendant la
   note, puis disparaît : « Oui, ça me va ». CI macOS de 2d560ea verte. Ligne 62 : Fait – validé. Verrou de `source/`
   remis (référence 2d560ea).
+
+## Avis du propriétaire du 4 déc., 15 h 17 (cases cochées)
+
+- Contour sombre du nom (Q-8, MO-RING-GAP-01 (d)) : **« Oui, ça me va »** ; ligne 61 validée.
+- Maintien de crête de 1 s (ligne 14) : **« 1 s, c'est bien »**.
+- Cadre BALANCE à un seul bouton (lignes 18 et 47) : **« Ça me va tel quel »**.
