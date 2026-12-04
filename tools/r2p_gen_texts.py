@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # R2-P (étape 5, bulles d'aide) : écrit docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv, textes des bulles en français et
-# en anglais (nom complet, phrase), page par page : PERFORMANCE, puis SOUND DESIGN › ENGINES, CROSS et PROCESS (validées). Une
+# en anglais (nom complet, phrase), page par page : PERFORMANCE, puis SOUND DESIGN › ENGINES, CROSS et PROCESS (validées), MODULATION (à relire). Une
 # bulle par réglage : un réglage déjà rédigé sur une page précédente garde son texte (seul le libellé, lu sur la commande,
 # change). Les textes sont vérifiés contre le moteur (plages et unités du registre, comportement lu dans le code) ; le CSV
 # fait foi, ce script garde la trace des motifs (OPn, Ln, chaînes, ZA / ZB).
@@ -15,6 +15,7 @@ STATUT = {
     "SOUND DESIGN / ENGINES": "validé par le propriétaire le 2026-12-05 à 00 h 04 (R2-P, page SOUND DESIGN › ENGINES : « Oui, tout valider (Recommandé) »)",
     "SOUND DESIGN / CROSS": "validé par le propriétaire le 2026-12-05 à 00 h 10 (R2-P, page SOUND DESIGN › CROSS : « Oui, tout valider (Recommandé) »)",
     "SOUND DESIGN / PROCESS": "validé par le propriétaire le 2026-12-05 à 00 h 50 (R2-P, page SOUND DESIGN › PROCESS : « Oui, tout valider (Recommandé) »)",
+    "SOUND DESIGN / MODULATION": "à relire (proposé le 2026-12-05, R2-P, page SOUND DESIGN › MODULATION)",
 }
 # statut propre à une référence (texte validé puis complété sur décision du propriétaire)
 STATUT_REF = {}
@@ -807,6 +808,125 @@ add("ui.sd.flow", f"{PR} (en haut)", "SIGNAL FLOW", "SCHÉMA", "flux du signal",
     "Montre l'ordre réel du moteur, de la voix à la sortie ; un clic sur FLT, DST1 ou DST2 ouvre la liste des types de ce module.",
     "signal flow",
     "Shows the engine's actual order, from the voice to the output; click FLT, DST1 or DST2 to open that module's type list.")
+
+
+# ======================================================================================== SOUND DESIGN › MODULATION
+# Enveloppes AMP, WT, FM, AUX1, AUX2 (réglages, écran, poignées de courbure), LFO 1 à 4 (réglages, options, écran),
+# aléatoires, chaos, suiveurs, poignées des sources. Déjà rédigés pour PERFORMANCE : DLY..REL et CURVE de l'enveloppe
+# de volume, SHAPE, RATE et PHASE des LFO, vitesses des aléatoires et du chaos. Lu dans le moteur (source/dsp/ModSources.h,
+# source/engine/Engine.cpp) : enveloppe DAHDSR, LIN ou EXP ; LOOP = attaque-maintien-déclin repris tant que la note est
+# tenue ; courbure par segment -1..+1 (positive : bombée vers le haut), durée inchangée, 0 = forme de CURVE ; TRIG : VOICE
+# = règle de la voix (MONO : chaque note ; LEGATO : pas une note liée), NOTE = toute nouvelle note, GATE = première
+# touche après relâchement de toutes ; SYNC : durées x (60 / tempo) ; VEL : gain 1 - v + v x vélocité / 127 ; LFO : SYNC
+# -> DIV (8/1 = 32 temps .. 1/32, triolets, pointés) ; RETRIG NOTE relance phase, délai, montée et cycle unique, FREE :
+# la lecture de l'hôte les relance ; options : cycle unique puis dernière valeur, délai (sortie 0), montée linéaire,
+# lissage un pôle ; suiveurs : 1 = son WT après sa chaîne, 2 = son FM après sa chaîne, 3 = son après la chaîne globale.
+PAGE = "SOUND DESIGN / MODULATION"
+MD = "MODULATION"
+ENVS = [("amp", "AMP", "l'enveloppe de volume", "amp envelope"), ("wt", "WT", "l'enveloppe WT", "WT envelope"),
+        ("fm", "FM", "l'enveloppe FM", "FM envelope"), ("aux1", "AUX1", "l'enveloppe AUX1", "AUX1 envelope"),
+        ("aux2", "AUX2", "l'enveloppe AUX2", "AUX2 envelope")]
+def de(fr):  # « de l'enveloppe … »
+    return "de " + fr
+for key, lab, fr, en in ENVS:
+    CE = f"{MD} › ENVELOPES › {lab}"
+    pre = "amp" if key == "amp" else f"env.{key}"
+    if key != "amp":
+        add(f"{pre}.delay", CE, "DLY", NX, f"délai {de(fr)}", "Attente avant que l'enveloppe ne monte, de 0 à 10 s après le début de la note.",
+            f"{en} delay", "Wait before the envelope starts rising, from 0 to 10 s after the note starts.")
+        add(f"{pre}.attack", CE, "ATK", NX, f"attaque {de(fr)}", "Temps de montée de l'enveloppe à chaque note, de 0 à 20 s.",
+            f"{en} attack", "How long the envelope takes to rise at each note, from 0 to 20 s.")
+        add(f"{pre}.hold", CE, "HOLD", NX, f"maintien {de(fr)}", "Temps pendant lequel l'enveloppe reste au maximum après l'attaque, de 0 à 10 s.",
+            f"{en} hold", "How long the envelope stays at its peak after the attack, from 0 to 10 s.")
+        add(f"{pre}.decay", CE, "DEC", NX, f"déclin {de(fr)}", "Temps de descente du maximum vers le niveau SUS, de 1 ms à 20 s.",
+            f"{en} decay", "Time to fall from the peak to the SUS level, from 1 ms to 20 s.")
+        add(f"{pre}.sustain", CE, "SUS", NX, f"niveau tenu {de(fr)}", "Niveau gardé tant que la note est tenue, de 0 à 1.",
+            f"{en} sustain", "Level kept while the note is held, from 0 to 1.")
+        add(f"{pre}.release", CE, "REL", NX, f"relâchement {de(fr)}", "Temps de retour à zéro après le relâchement de la note, de 1 ms à 20 s.",
+            f"{en} release", "How long the envelope takes to return to zero after the note is released, from 1 ms to 20 s.")
+        add(f"{pre}.curve", CE, "CURVE", MC, f"courbe {de(fr)}", "LIN : montées et descentes en ligne droite ; EXP : courbes exponentielles, plus naturelles à l'oreille.",
+            f"{en} curve", "LIN: straight rises and falls; EXP: exponential curves, more natural to the ear.")
+        add(f"{pre}.loop", CE, "LOOP", MC, f"boucle {de(fr)}",
+            "LOOP : tant que la note est tenue, l'enveloppe reprend attaque, maintien et déclin en boucle, comme un LFO ; OFF : elle se pose sur SUS.",
+            f"{en} loop", "LOOP: while the note is held, the envelope repeats attack, hold and decay in a loop, like an LFO; OFF: it settles on SUS.")
+    else:
+        add("amp.velocity", CE, "VEL", NX, "sensibilité du volume à la vélocité",
+            "Part de la vélocité dans le volume, de 0 (toutes les notes au même volume) à 1 (le volume suit la force de frappe).",
+            "amp velocity sensitivity", "How much velocity affects the volume, from 0 (all notes at the same volume) to 1 (the volume follows how hard you play).")
+    add(f"{pre}.trigger", CE, "TRIG", MC, f"déclenchement {de(fr)}",
+        "Quand l'enveloppe repart : VOICE selon le mode de voix (MONO à chaque note, LEGATO pas sur une note liée), NOTE à chaque nouvelle note, GATE à la première touche après avoir tout relâché.",
+        f"{en} trigger", "When the envelope restarts: VOICE follows the voice mode (MONO at each note, LEGATO not on a tied note), NOTE at each new note, GATE on the first key after all were released.")
+    add(f"{pre}.sync", CE, "SYNC", MC, f"synchro au tempo {de(fr)}",
+        "ON : DLY, ATK, HOLD, DEC et REL se comptent en temps au tempo de l'hôte (1 = une noire) au lieu de secondes.",
+        f"{en} tempo sync", "ON: DLY, ATK, HOLD, DEC and REL count in beats at the host tempo (1 = one quarter note) instead of seconds.")
+    for seg, sfr, sen in (("attack", "l'attaque", "attack"), ("decay", "le déclin", "decay"), ("release", "le relâchement", "release")):
+        add(f"{pre}.{seg}.curve", CE, "poignée de courbure (" + {"attack": "attaque", "decay": "déclin", "release": "relâchement"}[seg] + ")", "POIGNÉE DE COURBE", f"courbure {de(sfr)} {de(fr)}".replace("de le ", "du "),
+            f"Bombe {sfr} vers le haut (vers +1) ou le creuse (vers -1), sans changer sa durée ; 0 : forme de CURVE.".replace("Bombe l'attaque vers le haut (vers +1) ou le creuse", "Bombe l'attaque vers le haut (vers +1) ou la creuse"),
+            f"{en} {sen} curve", f"Bows the {sen} upward (toward +1) or sags it (toward -1), without changing its length; 0: the CURVE shape.")
+    quoi_fr = "elle règle le volume de chaque note" if key == "amp" else "elle n'agit que sur les réglages qui lui sont reliés"
+    quoi_en = "it sets the volume of each note" if key == "amp" else "it only acts on the controls linked to it"
+    add(f"ui.sd.env_screen.{key}", CE, "écran", "ÉCRAN D'ENVELOPPE", f"écran {de(fr)}",
+        f"Montre l'enveloppe telle que le moteur la joue et permet de la dessiner : ses points règlent temps et niveaux ; {quoi_fr}.",
+        f"{en} display", f"Shows the envelope as the engine plays it and lets you draw it: its points set times and levels; {quoi_en}.")
+    add(f"ui.sd.grip.env_{key}", CE, "poignée", "POIGNÉE", f"poignée {de(fr)}",
+        "À glisser sur un bouton pour que cette enveloppe le module à chaque note.",
+        f"{en} handle", "Drag it onto a knob so this envelope modulates it at each note.")
+
+for n in range(1, 5):
+    CL = f"{MD} › LFO › LFO{n}"
+    add(f"lfo{n}.sync", CL, "SYNC", MC, f"synchro du LFO {n} au tempo",
+        "ON : la vitesse vient de DIV, en valeurs de note au tempo de l'hôte, et RATE n'agit plus.",
+        f"LFO {n} tempo sync", "ON: the speed comes from DIV, in note values at the host tempo, and RATE no longer acts.")
+    add(f"lfo{n}.div", CL, "DIV", MC, f"division du LFO {n}",
+        "Durée d'un cycle quand SYNC est sur ON, de 8/1 (huit rondes) à 1/32 ; T : triolet, D : pointé.",
+        f"LFO {n} division", "Length of one cycle when SYNC is ON, from 8/1 (eight whole notes) to 1/32; T: triplet, D: dotted.")
+    add(f"lfo{n}.retrig", CL, "RETRIG", MC, f"relance du LFO {n}",
+        "NOTE : chaque note déclenchée relance le LFO depuis PHASE, avec ses options ; FREE : il tourne sans repartir (la lecture de l'hôte le relance).",
+        f"LFO {n} retrigger", "NOTE: each triggered note restarts the LFO from PHASE, with its options; FREE: it runs on without restarting (host playback restarts it).")
+    add(f"lfo{n}.delay", CL, "DELAY", NX, f"délai du LFO {n}",
+        "Silence du LFO au départ, de 0 à 10 s, avant qu'il ne commence à moduler.",
+        f"LFO {n} delay", "How long the LFO stays silent at the start, from 0 to 10 s, before it begins to modulate.")
+    add(f"lfo{n}.rise", CL, "RISE", NX, f"montée du LFO {n}",
+        "Temps pour que le LFO atteigne toute son ampleur après DELAY, de 0 à 10 s.",
+        f"LFO {n} rise", "Time for the LFO to reach its full depth after DELAY, from 0 to 10 s.")
+    add(f"lfo{n}.smooth", CL, "SMOOTH", NX, f"lissage du LFO {n}",
+        "Arrondit les angles de la forme, de 0 à 1 s : un carré ou un aléatoire tenu glissent au lieu de sauter.",
+        f"LFO {n} smoothing", "Rounds off the shape's corners, from 0 to 1 s: a square or held random glides instead of jumping.")
+    add(f"lfo{n}.oneshot", CL, "ONE SHOT", MC, f"cycle unique du LFO {n}",
+        "ON : après chaque relance, le LFO fait un seul cycle puis garde sa dernière valeur, comme une enveloppe.",
+        f"LFO {n} one shot", "ON: after each restart, the LFO runs a single cycle then holds its last value, like an envelope.")
+    add(f"ui.sd.lfo_options.{n}", CL, "OPTIONS", "INTERRUPTEUR", f"options du LFO {n}",
+        "Montre DELAY, RISE, SMOOTH et ONE SHOT à la place des réglages principaux du LFO ; un second clic revient.",
+        f"LFO {n} options", "Shows DELAY, RISE, SMOOTH and ONE SHOT in place of the LFO's main controls; click again to go back.")
+    add(f"ui.sd.lfo_screen.{n}", CL, "écran", "ÉCRAN DE LFO", f"écran du LFO {n}",
+        "Montre la forme du LFO et sa position ; tirer l'onde la change en forme dessinée (CUSTOM), dont on déplace les points.",
+        f"LFO {n} display", "Shows the LFO shape and its position; dragging the wave turns it into a drawn shape (CUSTOM) whose points you can move.")
+    add(f"ui.sd.grip.lfo{n}", CL, "poignée", "POIGNÉE", f"poignée du LFO {n}",
+        "À glisser sur un bouton pour que ce LFO le module.",
+        f"LFO {n} handle", "Drag it onto a knob so this LFO modulates it.")
+
+CRN = f"{MD} › RANDOM · CHAOS · FOLLOW"
+add("ui.sd.grip.rnd_hold", CRN, "poignée", "POIGNÉE", "poignée de l'aléatoire tenu",
+    "À glisser sur un bouton pour qu'il saute d'une valeur au hasard à l'autre, au rythme de S&H RATE.",
+    "held random handle", "Drag it onto a knob to make it jump between random values, at the S&H RATE pace.")
+add("ui.sd.grip.rnd_smooth", CRN, "poignée", "POIGNÉE", "poignée de l'aléatoire lissé",
+    "À glisser sur un bouton pour qu'il glisse d'une valeur au hasard à l'autre, au rythme de SMOOTH.",
+    "smooth random handle", "Drag it onto a knob to make it glide between random values, at the SMOOTH pace.")
+add("ui.sd.grip.chaos", CRN, "poignée", "POIGNÉE", "poignée de la source chaotique",
+    "À glisser sur un bouton pour qu'il suive un mouvement chaotique, imprévisible sans être un bruit.",
+    "chaos source handle", "Drag it onto a knob to make it follow a chaotic motion, unpredictable but not noise.")
+FOL = {1: ("le son de la table d'ondes", "the wavetable sound"), 2: ("le son du FM", "the FM sound"),
+       3: ("le son mélangé, après la chaîne globale", "the mixed sound, after the global chain")}
+for n, (sfr, sen) in FOL.items():
+    add(f"fol{n}.attack", CRN, "ATK", NX, f"attaque du suiveur {n}",
+        f"Vitesse à laquelle le suiveur {n} réagit quand {sfr} monte, de 0,5 ms à 1 s.",
+        f"follower {n} attack", f"How fast follower {n} reacts when {sen} rises, from 0.5 ms to 1 s.")
+    add(f"fol{n}.release", CRN, "REL", NX, f"relâchement du suiveur {n}",
+        f"Vitesse à laquelle le suiveur {n} redescend quand {sfr} baisse, de 5 ms à 5 s.",
+        f"follower {n} release", f"How fast follower {n} falls back when {sen} drops, from 5 ms to 5 s.")
+    add(f"ui.sd.grip.fol{n}", CRN, "poignée", "POIGNÉE", f"poignée du suiveur {n}",
+        f"À glisser sur un bouton pour qu'il suive le volume de {sfr}.",
+        f"follower {n} handle", f"Drag it onto a knob to make it follow the level of {sen}.")
 
 # contrôles : une bulle par référence ; aucun identifiant interne (StableID) dans un nom ou une phrase (RP-TXT-01)
 import re

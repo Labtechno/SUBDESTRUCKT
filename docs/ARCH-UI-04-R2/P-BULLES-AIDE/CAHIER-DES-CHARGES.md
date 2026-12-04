@@ -7,7 +7,7 @@ l'échantillon est une maquette dessinée avec les polices, couleurs et marges d
 **Statut : forme de la bulle validée par le propriétaire le 2026-12-03 vers 13 h 20 (voir §6) ; page PERFORMANCE rédigée
 et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédigée et validée le 2026-12-05 à
 0 h 04 (§8) ; onglet CROSS rédigé et validé le 2026-12-05 à 0 h 10 (§9) ; onglet PROCESS rédigé et validé le 2026-12-05 à 0 h 50
-(§10) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
+(§10) ; onglet MODULATION rédigé, à relire (§11) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -218,3 +218,27 @@ bulles lui en ajoutera une.
 **Décisions du propriétaire (2026-12-05, cases cochées, réponses lues à 0 h 50)** : textes de PROCESS : **« Oui, tout
 valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; gestes : **« Oui, les ajouter (Recommandé) »** :
 interrupteur ARM et schéma SIGNAL FLOW, qui recevra sa bulle avec le code.
+
+## 11. Rédaction, page 5 : SOUND DESIGN › MODULATION (2026-12-05, à relire)
+
+Lancée après la validation de PROCESS. 120 nouvelles bulles : les 92 réglages de la page (enveloppes WT, FM, AUX1 et
+AUX2, VEL, TRIG, SYNC et courbures de l'enveloppe de volume, SYNC, DIV, RETRIG et options des LFO, suiveurs), les cinq
+écrans d'enveloppe, les quatre écrans de LFO, les quatre boutons OPTIONS et les quinze poignées de source. Déjà rédigés
+pour PERFORMANCE : DELAY à RELEASE et CURVE de l'enveloppe de volume, SHAPE, RATE et PHASE des LFO, vitesses des
+aléatoires et du chaos.
+
+Vérifié dans le code (`source/dsp/ModSources.h`, `source/engine/Engine.cpp`, `ui/ModEditors.cpp`,
+`ui/CurveEditors.cpp`) : LOOP reprend attaque, maintien et déclin tant que la note est tenue ; courbure par segment de -1
+à +1, positive bombée vers le haut, durée inchangée, 0 = forme de CURVE ; TRIG : VOICE suit le mode de voix (MONO,
+LEGATO), NOTE toute nouvelle note, GATE la première touche après relâchement de toutes ; SYNC des enveloppes : durées en
+temps au tempo de l'hôte ; VEL : gain 1 - VEL + VEL × vélocité ; DIV de 8/1 (32 temps) à 1/32, triolets et pointés ;
+RETRIG NOTE relance phase, délai, montée et cycle unique, FREE les laisse à la lecture de l'hôte ; suiveurs 1, 2 et 3 =
+son WT, son FM, son après la chaîne globale. Couverture : les 92 réglages de la carte rangés sous « SOUND DESIGN /
+MODULATION » ont un texte ; aucune phrase au-delà de trois lignes. Restent dans le registre : les 18 réglages de
+ENGINEERING › VOICE / TUNING.
+
+Gestes : trois lignes proposées, lues dans le code : écran d'enveloppe « Glisser un point : temps et niveau · Glisser un
+segment vers le haut ou le bas : LIN / EXP · Molette : zoom · Double-clic : tout afficher » ; poignée de courbure
+« Glisser vers le haut ou le bas : courber · Maj+glisser : fin · Double-clic : droit » ; écran de LFO « Glisser l'onde :
+forme dessinée (CUSTOM) · En CUSTOM : glisser un point, double-clic : ajouter ou retirer (8 au plus), clic droit :
+menu ». OPTIONS suit la ligne de l'interrupteur, les poignées celle de la poignée.
