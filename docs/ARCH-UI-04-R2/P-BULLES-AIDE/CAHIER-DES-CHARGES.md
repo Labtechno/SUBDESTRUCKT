@@ -6,7 +6,7 @@ l'échantillon est une maquette dessinée avec les polices, couleurs et marges d
 
 **Statut : forme de la bulle validée par le propriétaire le 2026-12-03 vers 13 h 20 (voir §6) ; page PERFORMANCE rédigée
 et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédigée et validée le 2026-12-05 à
-0 h 04 (§8) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
+0 h 04 (§8) ; onglet CROSS rédigé, à relire (§9) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -154,3 +154,29 @@ valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; profon
 « ; no effect until the link exists in the network »), leur statut le dit ; gestes des listes : **« Oui, les ajouter
 (Recommandé) »** ; TOPOLOGY… au clavier : **« Corriger avec les bulles (Recommandé) »** : les flèches n'appliqueront
 plus aucune topologie, correction faite et essayée avec le lot de code des bulles.
+
+## 9. Rédaction, page 3 : SOUND DESIGN › CROSS (2026-12-05, à relire)
+
+Lancée après la validation d'ENGINES (« je rédige l'onglet suivant (CROSS) »). 50 nouvelles bulles : DIR, les 4
+liaisons WT → OP, les 4 parts et le mode du bus, les 3 réglages de CROSS AUDIO, les 35 profondeurs du tableau FM → WT
+(5 sources × 7 destinations), FREQ MODE et le bouton CROSS RESET ; CROSS LVL, WT→FM et FM→WT gardent leur texte de
+PERFORMANCE. Les 39 profondeurs se terminent, comme les profondeurs FM depuis la décision de 0 h 04, par « sans effet
+tant que la liaison n'existe pas dans le réseau ».
+
+Vérifié dans le code (`source/engine/Engine.cpp`, `source/core/Topology.cpp`) :
+
+- WT → OPn : liaisons « avant », dosées par WT→FM et CROSS LVL, coupées par DIR = REV ; OPn et BUS → table d'ondes
+  (phase, FREQ, X, Y, Z, LEVEL, CHAR) : liaisons « arrière », dosées par FM→WT et CROSS LVL, coupées par DIR = FWD ;
+- X, Y, Z, LEVEL et CHAR : la modulation s'ajoute au réglage, au rythme de l'onde de la source ; FREQ suit FREQ MODE
+  (LIN FM bornée à 0, TZFM, EXP FM en octaves, bornée à ±4) ;
+- bus : somme des sorties de modulation des opérateurs, pondérées par OPn W ; NORM la ramène à l'ampleur d'un
+  opérateur ;
+- CROSS AUDIO, après les chaînes WT et FM et avant la chaîne globale : MIX additionne, XFADE va de la table d'ondes
+  seule (0) au FM seul (1) en passant par les deux (0,5), RING va vers le produit, AM suit AM DIR ; AMOUNT 0 = simple
+  mélange ;
+- CROSS RESET vide les historiques des liaisons CROSS et garde phases, rétroaction FM interne, effets et Drone.
+
+Couverture : les 49 réglages que la carte de l'essai complet range sous « SOUND DESIGN / CROSS » ont un texte ; aucune
+phrase au-delà de trois lignes. Gestes : une ligne proposée pour le bouton d'action CROSS RESET, lue dans le code (un
+bouton de JUCE réagit au clic gauche comme au droit ; Entrée et Espace valent un clic depuis AX-03) : « Clic (gauche ou
+droit) : lancer · Entrée ou Espace : lancer » (EN « Click (left or right): run · Return or Space: run »).

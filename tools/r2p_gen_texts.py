@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # R2-P (étape 5, bulles d'aide) : écrit docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv, textes des bulles en français et
-# en anglais (nom complet, phrase), page par page : PERFORMANCE, puis SOUND DESIGN › ENGINES (validées). Une
+# en anglais (nom complet, phrase), page par page : PERFORMANCE, SOUND DESIGN › ENGINES (validées), puis SOUND DESIGN › CROSS (à relire). Une
 # bulle par réglage : un réglage déjà rédigé sur une page précédente garde son texte (seul le libellé, lu sur la commande,
 # change). Les textes sont vérifiés contre le moteur (plages et unités du registre, comportement lu dans le code) ; le CSV
 # fait foi, ce script garde la trace des motifs (OPn, Ln, chaînes, ZA / ZB).
@@ -13,6 +13,7 @@ PAGE = "PERFORMANCE"
 STATUT = {
     "PERFORMANCE": "validé par le propriétaire le 2026-12-04 à 23 h 42 (R2-P, page PERFORMANCE : « Oui, tout valider (Recommandé) »)",
     "SOUND DESIGN / ENGINES": "validé par le propriétaire le 2026-12-05 à 00 h 04 (R2-P, page SOUND DESIGN › ENGINES : « Oui, tout valider (Recommandé) »)",
+    "SOUND DESIGN / CROSS": "à relire (proposé le 2026-12-05, R2-P, page SOUND DESIGN › CROSS)",
 }
 # statut propre à une référence (texte validé puis complété sur décision du propriétaire)
 STATUT_REF = {}
@@ -432,6 +433,90 @@ add("ui.sd.topology", f"{F} (en haut)", "TOPOLOGY…", "LISTE (action)", "topolo
     "Remplace les liaisons entre opérateurs par un schéma tout fait (Cascade, Diamond, Parallel…) ; les liaisons avec la table d'ondes restent, et UNDO revient en arrière.",
     "FM topology preset",
     "Replaces the links between operators with a ready-made layout (Cascade, Diamond, Parallel…); links with the wavetable stay, and UNDO reverts it.")
+
+
+# ======================================================================================== SOUND DESIGN › CROSS
+# Nouveaux réglages de la page ; CROSS LVL, WT→FM et FM→WT gardent leur texte de PERFORMANCE. Lu dans le moteur
+# (source/engine/Engine.cpp, source/core/Topology.cpp) : WT → OPn = liaisons « avant » (x WT→FM x CROSS LVL, coupées
+# par DIR = REV) ; OPn et BUS → ports de la table d'ondes (phase, FREQ, X, Y, Z, LEVEL, CHAR) = liaisons « arrière »
+# (x FM→WT x CROSS LVL, coupées par DIR = FWD) ; une profondeur n'agit que si sa liaison existe (arête du réseau) ;
+# X, Y, Z, LEVEL, CHAR : la modulation s'ajoute au réglage (bornée) ; FREQ : LIN FM (bornée à 0), TZFM, EXP FM (octaves,
+# bornée à ±4) ; bus = somme des sorties de modulation des opérateurs pondérées par OPn W, NORM divise par la somme des
+# |poids| quand elle dépasse 1 ; CROSS AUDIO après les chaînes WT et FM, avant la chaîne globale : MIX = somme, XFADE
+# (0 = WT seule, 0.5 = les deux, 1 = FM seul), RING = mélange vers produit x2, AM = volume de l'un modulé par l'autre
+# (AMOUNT 0 = simple somme) ; CROSS RESET purge les historiques des liaisons CROSS, phases, rétroaction FM interne,
+# effets et Drone gardés.
+PAGE = "SOUND DESIGN / CROSS"
+SANS_FR2 = " ; sans effet tant que la liaison n'existe pas dans le réseau"
+CR = "CROSS"
+CD = f"{CR} › Direct"
+add("cross.dir", CD, "DIR", MC, "sens du CROSS",
+    "BOTH : les liaisons CROSS agissent dans les deux sens ; FWD : seulement de la table d'ondes vers le FM ; REV : seulement du FM vers la table d'ondes.",
+    "cross-modulation direction",
+    "BOTH: CROSS links act both ways; FWD: only from the wavetable to the FM; REV: only from the FM to the wavetable.")
+CF = f"{CR} › WT → FM operators"
+for n in range(1, 5):
+    add(f"cross.wt_op{n}.depth", CF, f"WT→OP{n}", NX, f"modulation de l'opérateur {n} par la table d'ondes",
+        f"Force avec laquelle la table d'ondes module l'opérateur {n}, de 0 à 8 rad, selon son MOD ; dosée par WT→FM et CROSS LVL{SANS_FR2}.",
+        f"wavetable-to-operator {n} modulation",
+        f"How strongly the wavetable modulates operator {n}, from 0 to 8 rad, according to its MOD; scaled by WT→FM and CROSS LVL{SANS_EN}.")
+CB = f"{CR} › Operator bus to WT"
+for n in range(1, 5):
+    add(f"cross.bus.w{n}", CB, f"OP{n} W", NX, f"part de l'opérateur {n} dans le bus",
+        f"Part de l'opérateur {n} dans le bus des opérateurs, de -1 à +1 (négatif : inversée) ; le bus module la table d'ondes par la rangée BUS du tableau.",
+        f"operator {n} bus weight",
+        f"Share of operator {n} in the operator bus, from -1 to +1 (negative: inverted); the bus modulates the wavetable through the BUS row of the table.")
+add("cross.bus.mode", CB, "BUS MODE", MC, "mode du bus des opérateurs",
+    "RAW additionne les opérateurs selon OP1 W à OP4 W ; NORM réduit la somme pour qu'elle ne dépasse jamais un opérateur seul.",
+    "operator bus mode",
+    "RAW adds the operators according to OP1 W to OP4 W; NORM scales the sum down so it never exceeds a single operator.")
+CA = f"{CR} › CROSS AUDIO"
+add("cross.audio.mode", CA, "MODE", MC, "mélange audio de la table d'ondes et du FM",
+    "Réunit les deux sons avant la chaîne globale : MIX les additionne, XFADE passe de l'un à l'autre, RING les multiplie (son de cloche), AM fait moduler le volume de l'un par l'autre.",
+    "wavetable and FM audio blend",
+    "Joins the two sounds before the global chain: MIX adds them, XFADE fades from one to the other, RING multiplies them (bell-like tones), AM lets one modulate the other's volume.")
+add("cross.audio.amount", CA, "AMOUNT", NX, "dosage du mélange audio",
+    "XFADE : 0 = table d'ondes seule, 0.5 = les deux, 1 = FM seul ; RING et AM : de 0 (simple mélange) à 1 (effet entier) ; sans effet en MIX.",
+    "audio blend amount",
+    "XFADE: 0 = wavetable only, 0.5 = both, 1 = FM only; RING and AM: from 0 (plain mix) to 1 (full effect); no effect in MIX.")
+add("cross.audio.am_dir", CA, "AM DIR", MC, "sens de la modulation d'amplitude",
+    "En mode AM : WT→FM, la table d'ondes module le volume du FM ; FM→WT, l'inverse ; sans effet dans les autres modes.",
+    "AM direction",
+    "In AM mode: WT→FM, the wavetable modulates the FM's volume; FM→WT, the reverse; no effect in the other modes.")
+CT = f"{CR} › tableau FM → WT (rangée : source, colonne : destination)"
+SRC = [(f"op{n}", f"OP{n}", f"l'opérateur {n}", f"L'opérateur {n}", f"operator {n}", f"Operator {n}") for n in range(1, 5)]
+SRC.append(("bus", "BUS", "le bus", "Le bus", "the bus", "The bus"))
+for key, lab, fr, Fr, en, En in SRC:
+    add(f"cross.{key}_wt.depth", CT, f"{lab}→WT", NX, f"modulation de phase de la table d'ondes par {fr}",
+        f"Force avec laquelle {fr} module la phase de la table d'ondes, de 0 à 8 rad : plus haut, plus d'harmoniques ; dosée par FM→WT et CROSS LVL{SANS_FR2}.",
+        f"wavetable phase modulation by {en}",
+        f"How strongly {en} modulates the phase of the wavetable, from 0 to 8 rad: higher gives more harmonics; scaled by FM→WT and CROSS LVL{SANS_EN}.")
+    add(f"cross.{key}_wt_freq.depth", CT, f"{lab}→FREQ", NX, f"modulation de fréquence de la table d'ondes par {fr}",
+        f"Force avec laquelle {fr} fait varier la fréquence de la table d'ondes, de 0 à 8, de la façon choisie par FREQ MODE ; dosée par FM→WT et CROSS LVL{SANS_FR2}.",
+        f"wavetable frequency modulation by {en}",
+        f"How strongly {en} varies the wavetable frequency, from 0 to 8, in the way set by FREQ MODE; scaled by FM→WT and CROSS LVL{SANS_EN}.")
+    for port, PORT, quoi_fr, quoi_en in (("x", "X", "la position X de la table d'ondes", "the wavetable X position"),
+                                         ("y", "Y", "la position Y de la table d'ondes", "the wavetable Y position"),
+                                         ("z", "Z", "l'intensité des transformations Z", "the amount of the Z transforms"),
+                                         ("level", "LEVEL", "le volume de la table d'ondes", "the wavetable volume"),
+                                         ("char", "CHAR", "le grain numérique de la table d'ondes", "the wavetable digital grit")):
+        nom_fr = {"x": "de la position X", "y": "de la position Y", "z": "des transformations Z", "level": "du volume de la table d'ondes",
+                  "char": "du grain de la table d'ondes"}[port]
+        nom_en = {"x": "X position", "y": "Y position", "z": "Z transform", "level": "wavetable volume", "char": "wavetable grit"}[port]
+        bout_fr = " (1 = toute la banque)" if port in ("x", "y") else ""
+        bout_en = " (1 = the whole bank)" if port in ("x", "y") else ""
+        add(f"cross.{key}_wt_{port}.depth", CT, f"{lab}→{PORT}", NX, f"modulation {nom_fr} par {fr}",
+            f"Ampleur avec laquelle {fr} fait varier {quoi_fr}, au rythme de son onde, de -1 à +1{bout_fr} ; dosée par FM→WT et CROSS LVL{SANS_FR2}.",
+            f"{nom_en} modulation by {en}",
+            f"How much {en} varies {quoi_en}, at the rate of its wave, from -1 to +1{bout_en}; scaled by FM→WT and CROSS LVL{SANS_EN}.")
+add("cross.wt_fmode", CT, "FREQ MODE", MC, "type de modulation de fréquence de la table d'ondes",
+    "Pour la colonne FREQ : LIN FM pousse la fréquence sans descendre sous zéro, TZFM passe par zéro (hauteur plus stable), EXP FM agit en octaves, comme un vibrato.",
+    "wavetable frequency modulation type",
+    "For the FREQ column: LIN FM pushes the frequency without going below zero, TZFM goes through zero (steadier pitch), EXP FM works in octaves, like a vibrato.")
+add("ui.sd.cross_reset", f"{CR} (en haut à gauche)", "CROSS RESET", "BOUTON D'ACTION", "remise à zéro du CROSS",
+    "Efface la mémoire des liaisons CROSS : les boucles entre table d'ondes et FM repartent de zéro, sans toucher aux réglages, aux phases ni aux effets.",
+    "cross reset",
+    "Clears the memory of the CROSS links: loops between the wavetable and the FM start again from zero, without touching settings, phases or effects.")
 
 # contrôles : une bulle par référence ; aucun identifiant interne (StableID) dans un nom ou une phrase (RP-TXT-01)
 import re
