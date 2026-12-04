@@ -241,7 +241,8 @@ par Claude dans Reason 14 vers 11 h, sur délégation du propriétaire, dans un 
 | 61 (Q-8) | 3 liaisons sur DEC (MODULATION et PERFORMANCE), 3 macros sur SUSTAIN | anneaux espacés, nom sous le bouton au-dessus de la valeur, aucun anneau sur le texte. Reste l'avis du propriétaire sur le contour sombre du nom |
 
 Remarque : si la modulation allonge beaucoup le decay, la 2e courbe sort du cadre de l'éditeur (le cadre suit la
-courbe réglée). Signalé au propriétaire, pas de changement sans sa décision.
+courbe réglée). **Décision du propriétaire (11 h 18)** : laisser tel quel, sans flèche au bord ; la 2e courbe est
+indicative, aucune précision de réglage n'en dépend.
 
 Limite de l'essai : les captures de l'outil sont réduites (environ 1 pixel d'écran sur 2). L'espace entre anneaux et
 l'absence d'anneau sur le texte se voient à cette échelle ; le détail au pixel reste couvert par MO-RING-GAP-01.
