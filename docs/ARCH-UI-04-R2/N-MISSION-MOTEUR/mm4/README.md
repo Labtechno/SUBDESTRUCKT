@@ -54,3 +54,6 @@ Choix de Claude, réversibles tant que rien n'est publié :
 - **Interface : question au propriétaire (07 h 44)** : la plaque LFO de la page MODULATION est pleine (6 réglages par
   LFO) ; la place des 16 réglages lui revient. Branche locale `mm4-local`, non publiée tant que la couverture
   (UI04-COV, AX-01) n'est pas tenue.
+- **Décision du propriétaire (lue le 2026-12-04 à 07 h 47)** : **« Bouton OPTIONS par LFO (Recommandé) »** — un clic
+  remplace les 6 réglages du LFO par ses 4 options (DELAY, RISE, SMOOTH, ONE SHOT), un autre clic revient ; rien d'autre
+  ne bouge.
