@@ -993,9 +993,10 @@ void testR2MLayout() {
     }
   };
   if (auto* view = r.m->currentView()) walk(*view);
-  const bool ok3 = r.m->numTabs(1) == 4 && subTabs == 0 && strips == 1 && ok1;
+  // R2-O (O-2, déclaré) : page MATRIX en service (décision du propriétaire du 2026-12-04, 15 h 57) : cinq pages
+  const bool ok3 = r.m->numTabs(1) == 5 && subTabs == 0 && strips == 1 && ok1;
   TK_CHECK(ok3);
-  tk::result("RM-TAB-01", ok3, "pages %d (4 attendues), pages a sous-contextes %d, rangees d'onglets dans la vue %d (1 attendue : les pages) ; pages tenues sans defilement : %s",
+  tk::result("RM-TAB-01", ok3, "pages %d (5 attendues, MATRIX en service), pages a sous-contextes %d, rangees d'onglets dans la vue %d (1 attendue : les pages) ; pages tenues sans defilement : %s",
              r.m->numTabs(1), subTabs, strips, ok1 ? "oui (RM-LAY-01)" : "NON");
 }
 

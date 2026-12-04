@@ -388,6 +388,9 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   // R2-O (O-1h) : modulation à la Serum en service (anneaux, poignées, glisser-déposer, clic droit, compteur), décision du
   // propriétaire du 2026-12-03 (« Oui, pour l'essai de demain (Recommandé) », réponse lue à 16 h 02)
   ctx_.modRings = true;
+  // R2-O (O-2) : page MATRIX (cinquième onglet du SOUND DESIGN) en service, décision du propriétaire du 2026-12-04
+  // (« Mettre MATRIX en service (Recommandé) », réponse lue à 15 h 57) ; coût du réseau mesuré ensuite sur son Mac
+  ctx_.matrixPage = true;
   ctx_.select = [this](ParamId id) { selectParam(id); };
   ctx_.reveal = [this](ParamId id) {  // R2-I (INC-01) : demande explicite, l'Inspector s'ouvre sur le paramètre
     selectParam(id);

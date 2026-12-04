@@ -83,10 +83,12 @@ juce::Viewport* enclosingViewport(juce::Component& view) {
   return nullptr;
 }
 
-TabStrip* pageStrip(juce::Component& view) {  // rangée des quatre pages de la nouvelle vue
+// R2-O (O-2, déclaré) : cinq pages depuis la mise en service de MATRIX (décision du propriétaire du 2026-12-04, 15 h 57)
+constexpr int kSdPages = 5;
+TabStrip* pageStrip(juce::Component& view) {  // rangée des pages de la nouvelle vue
   TabStrip* t = nullptr;
   walk(view, [&](juce::Component& c) {
-    if (auto* s = dynamic_cast<TabStrip*>(&c); t == nullptr && s != nullptr && s->isVisible() && s->count() == 4) t = s;
+    if (auto* s = dynamic_cast<TabStrip*>(&c); t == nullptr && s != nullptr && s->isVisible() && s->count() == kSdPages) t = s;
   });
   return t;
 }
@@ -203,7 +205,7 @@ void soloNavV2(SdRig& rig) {
     }
     if (strip->getTitle().isEmpty()) fail("nom accessible de la rangee des pages" + at);
     if (!strip->isShowing() || strip->getRight() > view->getWidth() || !strip->textFits()) fail("rangee des pages coupee" + at);
-    for (int k = 0; k < 4; ++k) {  // au clic
+    for (int k = 0; k < kSdPages; ++k) {  // au clic
       const auto c = strip->tabBox(k).getCentre();
       const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), c, juce::ModifierKeys::leftButtonModifier, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, strip, strip,
                                juce::Time::getCurrentTime(), c, juce::Time::getCurrentTime(), 1, false);
@@ -215,13 +217,13 @@ void soloNavV2(SdRig& rig) {
     rig.m->showSubTab(1, 0);
     rig.m->refreshLayout();
     strip->grabKeyboardFocus();
-    for (int k = 1; k < 4; ++k) {  // au clavier : flèche droite, puis retour à gauche
+    for (int k = 1; k < kSdPages; ++k) {  // au clavier : flèche droite, puis retour à gauche
       strip->keyPressed(juce::KeyPress(juce::KeyPress::rightKey));
       rig.m->refreshLayout();
       ++keys;
       if (tabNow() != k) fail("page " + std::to_string(k) + " au clavier" + at);
     }
-    for (int k = 2; k >= 0; --k) {
+    for (int k = kSdPages - 2; k >= 0; --k) {
       strip->keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
       rig.m->refreshLayout();
       ++keys;
@@ -267,10 +269,10 @@ void soloNavV2(SdRig& rig) {
     if (dynamic_cast<BoundControl*>(&c) != nullptr) after.push_back(&c);
   });
   if (before.empty() || before != after) fail("commandes recreees apres aller-retour");
-  const bool ok = bad == 0 && clicks == 8 && keys == 12;
+  const bool ok = bad == 0 && clicks == 2 * kSdPages && keys == 4 * (kSdPages - 1);
   TK_CHECK(ok);
   tk::result("SD-SOLO-NAV", ok,
-             "nouvelle vue (WS-S09) : WT et FM ensemble sur ENGINES, CROSS sur sa page (decision du proprietaire du 2026-12-02) ; quatre pages atteintes par la rangee des pages "
+             "nouvelle vue (WS-S09) : WT et FM ensemble sur ENGINES, CROSS sur sa page (decision du proprietaire du 2026-12-02) ; cinq pages (MATRIX en service) atteintes par la rangee des pages "
              "au clic (%d) et au clavier (%d) a 960x640 et 1440x900 ; aller-retour sans perte (memes composants, zoom choisi garde) ; nom accessible : ecarts %d%s%s",
              clicks, keys, bad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
@@ -303,7 +305,8 @@ void wsContextOrderV2(SdRig& rig) {
     };
     // pleine largeur : les quatre pages ; en pile : PROCESS (hauteur qui dépend des types) et MODULATION, défilées à
     // mi-course
-    const Case cases[] = {{1440, 900, 0}, {1440, 900, 1}, {1440, 900, 2}, {1440, 900, 3}, {1180, 760, 2}, {960, 640, 2}, {960, 640, 3}};
+    // R2-O (O-2, déclaré) : la page MATRIX (4) est relevée aussi depuis sa mise en service
+    const Case cases[] = {{1440, 900, 0}, {1440, 900, 1}, {1440, 900, 2}, {1440, 900, 3}, {1440, 900, 4}, {1180, 760, 2}, {960, 640, 2}, {960, 640, 3}};
     for (const auto& cs : cases) {
       rig.configure(cs.w, cs.h, false);
       rig.m->showSubTab(1, cs.tab);
@@ -397,7 +400,7 @@ void wsContextOrderV2(SdRig& rig) {
     const bool ok = steps > 0 && bad == 0 && counter && scrolled > 0;
     TK_CHECK(ok);
     tk::result("WS-S01", ok,
-               "nouvelle vue : contexte (espace, page, rangee des pages, position de defilement) releve dans %d cas (4 pages pleine largeur ; PROCESS et MODULATION en pile, %d "
+               "nouvelle vue : contexte (espace, page, rangee des pages, position de defilement) releve dans %d cas (5 pages pleine largeur ; PROCESS et MODULATION en pile, %d "
                "defiles a mi-course) : %d verifications apres 200 rafraichissements, %d automations de choix ou d'interrupteur par l'hote, Undo et Redo ; changements de contexte "
                "sans action %d%s%s (recalages du defilement sur un contenu devenu plus court, admis : %d) ; contre-epreuve (clic sur la rangee des pages) %d",
                static_cast<int>(std::size(cases)), scrolled, steps, automated, bad, first.empty() ? "" : " ; premier : ", first.c_str(), clamped, counter ? 1 : 0);

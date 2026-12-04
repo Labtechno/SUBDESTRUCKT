@@ -907,3 +907,24 @@ Les trois chaînes sont **vertes** : job principal barrière **PASS** (MX-COST-0
 publié, non tenu sur la VM, verdict à la recette physique) ; R2-B2 **PASS** ; Component Lab **PASS** (15 / 15 planches
 identiques aux références R1). Reste ouvert avant la mise en service de MATRIX : MX-COST-01 (c) sur le Mac du
 propriétaire, textes à valider, décision de mise en service, essai.
+
+## Mise en service de la page MATRIX (décision du propriétaire du 2026-12-04, 15 h 57)
+
+Case cochée : **« Mettre MATRIX en service (Recommandé) »** — la page apparaît dans la version locale ; le coût du
+réseau (MX-COST-01 (c), cible 2 ms, NN-25) est mesuré ensuite sur le Mac du propriétaire, avec correction si besoin
+avant de valider. Débloque les lignes 28 et 53 du tableau de suivi.
+
+- `ui/MainEditor.cpp` : `ctx_.matrixPage = true` (interrupteur du lot allumé dans le plugin, comme `modRings` en O-1h).
+- Suite du wrapper, lot en service (16 h 10) : 4 critères à adapter, tous parce que le SOUND DESIGN a désormais cinq
+  pages. **Adaptations déclarées** :
+  - RM-TAB-01 : cinq pages attendues (au lieu de quatre) ; toujours une seule rangée d'onglets, aucun sous-onglet ;
+  - SD-SOLO-NAV : chaque page, MATRIX comprise, atteinte au clic et au clavier (10 clics, 16 touches au lieu de 8 et 12) ;
+  - WS-S01 : la rangée des pages est cherchée à cinq onglets ; la page MATRIX est relevée aussi (8 cas au lieu de 7) ;
+  - COV-R1 : dénominateurs republiés dans `o2/O2-COVERAGE-DENOMINATORS.csv` (240 contextes au lieu de 228), chaque
+    écart justifié composant par composant (`cov-r1-composants.csv` avant / après).
+- Suite du wrapper après adaptations (16 h 18) : 307 critères, seul AUT-02 (connu) ; RM-TAB-01, SD-SOLO-NAV, WS-S01,
+  COV-R1 PASS ; MX-COST-01 (a) et (b) PASS. Cœur non touché (interface seule). clang 0 nouvel avertissement ; INV-01
+  PASS ; banc de comparaison (lab) compilé.
+- Reste : CI macOS ; compilation et installation par le propriétaire ; **MX-COST-01 (c)** mesuré sur son Mac (temps de
+  dessin du réseau, cible 2 ms) ; essai de la page et du cas du tableau de la ligne 53 (changer la source ou la
+  destination d'une rangée sans créer de liaison en double).
