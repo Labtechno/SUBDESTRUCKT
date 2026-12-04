@@ -1103,3 +1103,6 @@ les mots validés (aucun comportement ne change). **Adaptations déclarées** (m
   (« nom · valeur ↕ ») et couvre le rond voisin le temps du survol (exemple : « OP1 → WT · 0.50 rad ↕ » sur OP2) ; la place
   manque des deux côtés (WT à gauche, colonne des opérateurs à droite). « Open in ENGINEERING » ouvre le bon onglet sans
   choisir la liaison (le cahier ne demande que l'ouverture).
+- **Décision du propriétaire** (réponse lue à 23 h 28) sur l'étiquette survolée de PERFORMANCE : **« Laisser tel quel
+  (Recommandé) »** (le rond n'est couvert que pendant le survol, comme par une bulle d'aide ; texte validé inchangé).
+  Lot O-3 : essais faits, lignes 22 et 29 du tracker « Fait – validé ».
