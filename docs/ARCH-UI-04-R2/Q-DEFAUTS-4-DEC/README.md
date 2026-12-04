@@ -263,3 +263,31 @@ exemple `ecarts/vis01-01-op1.level-Micro-958-290.png`).
 pixel**. Ce statut n'est jamais « conforme à R1 » ; il est listé dans le bilan avec sa planche d'écart. Tout autre écart
 reste DIFFERENTE et fait échouer la chaîne. La nouvelle géométrie Micro est mesurée par NX-GEOM et MO-RING-GAP-01.
 Relecture des résultats publiés du run 122 avec la nouvelle règle : 9 ECART DECIDE, 0 DIFFERENTE.
+
+## Q-9 — tête de lecture des enveloppes (demande du propriétaire, 13 h 39)
+
+Demande : « je veux une tête de lecture pour les enveloppes ». Choix du propriétaire (13 h 45, cases cochées) :
+**point sur la courbe** ; **les 5 enveloppes** (AMP, WT, FM, AUX1, AUX2, page MODULATION du SOUND DESIGN) ; le point
+suit **la courbe réglée** (bleue), même quand l'enveloppe est modulée.
+
+Conception (choix de Claude, réversibles) :
+- Le moteur publie, au dernier échantillon de chaque bloc, l'étape de chaque enveloppe (repos, délai, attaque,
+  maintien, décroissance, sustain, relâchement) et le temps passé dans cette étape, ainsi que le tempo utilisé pour les
+  enveloppes synchronisées. Lecture seule : aucun effet sur le son (même sortie au bit près).
+- L'éditeur place le point à l'instant correspondant de la courbe réglée : début de l'étape sur la courbe + temps passé,
+  borné à la fin de l'étape (une enveloppe modulée plus lente que la courbe réglée attend au bout du segment) ; en sustain,
+  le point avance sur le palier et s'arrête au trait de note relâchée ; au repos, pas de point. Hauteur : la courbe
+  réglée elle-même, à cet instant.
+- REACTIVE DISPLAY coupé : pas de point (même règle que la 2e courbe). Repeint seulement si le point bouge.
+
+**Critères (écrits le 2026-12-04 à 14 h 06, avant le code)** :
+- **ENV-PLAY-01** (cœur) : enveloppe AMP et enveloppe WT, délai 0,1 s, attaque 0,2 s, maintien 0,1 s, décroissance
+  0,3 s, sustain 0,5, relâchement 0,4 s, Linear ; note de 0 à 1,0 s, rendu de 2 s, blocs de 256 à 48 kHz : (a) étape
+  publiée = étape attendue d'après les instants (0,1 / 0,3 / 0,4 / 0,55 / 1,0 / 1,2 s) dans tous les blocs à plus de
+  2 blocs d'une frontière ; (b) temps publié = instant du bloc moins début de l'étape, à 2 blocs près ; (c) repos après
+  1,2 s (+2 blocs) et avant la note ; (d) sortie audio identique au bit près à celle d'avant (télémétrie seule).
+- **ENV-PLAY-02** (wrapper) : pour chacune des 5 enveloppes, télémétrie posée sur 7 états (repos, délai, attaque,
+  maintien, décroissance, sustain, relâchement à mi-étape) : (a) aucun point au repos ; (b) point à moins de 1,5 px du
+  tracé de la courbe réglée et à l'abscisse attendue (±1 px) ; (c) enveloppe modulée (2e courbe affichée, sustain
+  modulé) : le point reste sur la courbe réglée ; (d) REACTIVE coupé : aucun point ; (e) télémétrie inchangée : aucun
+  repeint au tick suivant.
