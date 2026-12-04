@@ -5,7 +5,8 @@ français et anglais à valider, puis rédaction complète ; choix dans l'instal
 l'échantillon est une maquette dessinée avec les polices, couleurs et marges de la vraie bulle.
 
 **Statut : forme de la bulle validée par le propriétaire le 2026-12-03 vers 13 h 20 (voir §6) ; page PERFORMANCE rédigée
-et validée le 2026-12-04 à 23 h 42 (§7) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
+et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédigée le 2026-12-05, à relire (§8) ; autres
+pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -76,7 +77,8 @@ Critères RP-* enregistrés à cette date, avant toute mesure.
 
 Lot lancé par le propriétaire le 2026-12-04 vers 23 h 30 (« Bulles d'aide (Recommandé) », première page : PERFORMANCE).
 Textes dans `R2P-TEXTES.csv` (une ligne par référence : nom et phrase en français et en anglais ; écrit par
-`tools/r2p_gen_perf_texts.py`) : les 71 réglages de PERFORMANCE, les 16 profondeurs FM (FM INDEX et FM FEEDBACK suivent
+`tools/r2p_gen_texts.py`, alors nommé
+`r2p_gen_perf_texts.py`) : les 71 réglages de PERFORMANCE, les 16 profondeurs FM (FM INDEX et FM FEEDBACK suivent
 la topologie : liaison principale vers la porteuse et boucle de celle-ci), le pavé XY, la case FM FDBK, les noms et les
 poignées des macros. Chaque texte est vérifié contre le moteur : plages et unités du registre, comportement lu dans le
 code (exemples : LEVEL et OPn LVL ne changent que le son entendu, pas la modulation ; RES n'agit que sur F1 et F3 ; Y est
@@ -91,3 +93,56 @@ Rien n'est codé dans le produit à ce stade.
 Unipolar » (EN « Alt+drag: modulation depth · Shift+Alt+click: Bipolar / Unipolar ») ; pavé XY « Clic ou glisser : placer ·
 Maj+glisser : fin · Double-clic : X et Y par défaut » ; nom de macro « Double-clic : renommer » ; poignée de macro
 « Glisser sur un bouton : le relier ».
+
+## 8. Rédaction, page 2 : SOUND DESIGN › ENGINES (2026-12-05, à relire)
+
+Rédigée à la suite de la validation de PERFORMANCE (« je rédige la page suivante (SOUND DESIGN) »). Une bulle par
+réglage : les 37 commandes d'ENGINES déjà rédigées pour PERFORMANCE (X, Y, Z, LVL, COARSE, FINE et CHAR de la table
+d'ondes ; LVL, RATIO et FINE des opérateurs ; les 16 profondeurs de la matrice ; CHAR M ; FB RESET) gardent leur texte
+validé, seul le libellé lu sur la commande change. 84 nouvelles bulles dans `R2P-TEXTES.csv` (statut « à relire ») :
+22 réglages de la table d'ondes, 15 par opérateur (60), la liste des banques et la liste des topologies. Le générateur
+s'appelle désormais `tools/r2p_gen_texts.py` ; il réécrit les lignes de PERFORMANCE à l'identique (vérifié octet par
+octet) et refuse une référence en double ou un identifiant interne dans un nom ou une phrase.
+
+Vérifié dans le code du moteur (`source/engine/Engine.cpp`, `source/dsp/WtBank.cpp`, `source/dsp/ZSpectral.h`) :
+
+- bords : CLAMP borne la position, WRAP reprend à l'autre bout, MIRROR revient en arrière ; morphing : STEP prend la
+  forme la plus proche sans fondu, SPECTRAL mélange les harmoniques ; CLEAN limite la bande selon la hauteur, RAW lit la
+  forme entière (repliement) ; CUBIC = interpolation d'Hermite ;
+- départ de phase à chaque note déclenchée (pas en note liée) : RETRIG au début, FIXED au point PHASE, RAND au hasard ;
+  synchro HARD = cycle relancé, SOFT = sens de lecture inversé, INT = fréquence de la note ;
+- profils de grain : phase en 2048 à 8 marches, 16 à 2 bits, maintien de 1 à 64 échantillons ;
+- Z : part effective = DEPTH × courbe(Z) (LIN, x², 1 − (1 − x)², courbe en S) ; l'ordre A>B / B>A ne compte qu'entre
+  transformations d'un même stade (harmoniques, lecture, repli), comme l'écran EFFECTIVE Z ORDER ; SHAPE agit sur TILT
+  (pente), MASK (période de 2 à 8 rangs), FOCUS (rang 1 à 128), SHIFT (−8 à +16 rangs), SCATTER (motif), sur aucun
+  autre type ; KEEP F0 restitue la fondamentale après les transformations d'harmoniques et empêche la dérive de hauteur
+  de MUTATION ; GAIN CMP borne la correction à ×0,25 … ×4 (±12 dB) ;
+- opérateurs : fréquence = (FIXED, ou note × RATIO) transposée par COARSE et FINE, plus OFFSET en Hz ; MUTE et PAN ne
+  touchent que la sortie audio ; ENABLE sur OFF coupe aussi la modulation ; AC retire la part de la modulation envoyée
+  sous 5 Hz ; MOD : PM, LIN FM (fréquence bornée à 0), TZFM (passe par 0), EXP FM (en octaves) ; SYNC WT relance le cycle
+  à chaque cycle de la table d'ondes ; CHAR lit l'onde en marches, multiplié par CHAR M ; WAVE WT lit la banque commune,
+  sans les transformations Z.
+
+Couverture : les 121 commandes de la page ont un texte, y compris les 97 réglages que la carte de l'essai complet range
+sous « SOUND DESIGN / ENGINES ». Longueur : aucune phrase au-delà de trois lignes à 360 px (estimation avec une police
+plus large que celle du Mac), comme sur PERFORMANCE.
+
+Gestes : boutons et sélecteurs compacts inchangés (KEEP F0, GAIN CMP, MUTE et ENABLE sont des sélecteurs compacts
+OFF / ON). Deux lignes proposées pour les listes du haut, lues dans le code de JUCE (un clic droit n'y ouvre rien) :
+liste des banques « Clic : liste · Flèches : banque précédente / suivante » (EN « Click: list · Arrows: previous / next
+bank ») ; liste des topologies « Clic : liste » (EN « Click: list »).
+
+Points soumis au propriétaire avec la relecture :
+
+1. la matrice d'ENGINES montre les 16 profondeurs FM, liaison ou pas, et une profondeur sans liaison n'agit pas sans
+   que le bouton le montre : compléter leurs 16 textes (validés sur PERFORMANCE) par « ; sans effet tant que la liaison
+   n'existe pas dans le réseau » (EN « ; no effect until the link exists in the network ») ;
+2. TOPOLOGY… au clavier : liste au focus, la flèche bas applique tout de suite la première topologie (Cascade), à chaque
+   appui (annulable), la flèche haut ne fait rien (comportement des listes de JUCE, la liste revenant à « aucune » après
+   chaque choix) ; proposé : corriger avec le code des bulles (les flèches n'appliquent plus rien).
+
+Pour la phase de code : la bulle actuelle d'un bouton ajoute « INACTIVE: … » quand il est sans effet et « MIDI Learn:
+CCn » quand un CC est appris ; la nouvelle bulle gardera ces deux états, traduits, sur une ligne de plus.
+
+Observation hors bulles : l'écran EFFECTIVE Z ORDER affiche des renvois internes en anglais (« Restriction NOT
+arbitrated (Z-CONTRACT §3 ter) », « resynthesis ≤ 1/128 engine samples ») ; à reprendre avec la nomenclature.
