@@ -1,0 +1,3 @@
+run      : https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47307737041
+commit   : 37cc01f24af000342ea77e4116fb40700ae09778
+macOS    : macOS 15.8.2 (24H232), arm64, VM GitHub
