@@ -7,7 +7,8 @@ l'échantillon est une maquette dessinée avec les polices, couleurs et marges d
 **Statut : forme de la bulle validée par le propriétaire le 2026-12-03 vers 13 h 20 (voir §6) ; page PERFORMANCE rédigée
 et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédigée et validée le 2026-12-05 à
 0 h 04 (§8) ; onglet CROSS rédigé et validé le 2026-12-05 à 0 h 10 (§9) ; onglet PROCESS rédigé et validé le 2026-12-05 à 0 h 50
-(§10) ; onglet MODULATION rédigé, à relire (§11) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
+(§10) ; onglet MODULATION rédigé et validé le 2026-12-05
+à 0 h 56 (§11) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -219,7 +220,7 @@ bulles lui en ajoutera une.
 valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; gestes : **« Oui, les ajouter (Recommandé) »** :
 interrupteur ARM et schéma SIGNAL FLOW, qui recevra sa bulle avec le code.
 
-## 11. Rédaction, page 5 : SOUND DESIGN › MODULATION (2026-12-05, à relire)
+## 11. Rédaction, page 5 : SOUND DESIGN › MODULATION (2026-12-05, validée)
 
 Lancée après la validation de PROCESS. 120 nouvelles bulles : les 92 réglages de la page (enveloppes WT, FM, AUX1 et
 AUX2, VEL, TRIG, SYNC et courbures de l'enveloppe de volume, SYNC, DIV, RETRIG et options des LFO, suiveurs), les cinq
@@ -242,3 +243,7 @@ segment vers le haut ou le bas : LIN / EXP · Molette : zoom · Double-clic : to
 « Glisser vers le haut ou le bas : courber · Maj+glisser : fin · Double-clic : droit » ; écran de LFO « Glisser l'onde :
 forme dessinée (CUSTOM) · En CUSTOM : glisser un point, double-clic : ajouter ou retirer (8 au plus), clic droit :
 menu ». OPTIONS suit la ligne de l'interrupteur, les poignées celle de la poignée.
+
+**Décisions du propriétaire (2026-12-05, cases cochées, réponses lues à 0 h 56)** : textes de MODULATION : **« Oui, tout
+valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; gestes : **« Oui, les ajouter (Recommandé) »** :
+écran d'enveloppe, poignée de courbure, écran de LFO.

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # R2-P (étape 5, bulles d'aide) : écrit docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv, textes des bulles en français et
-# en anglais (nom complet, phrase), page par page : PERFORMANCE, puis SOUND DESIGN › ENGINES, CROSS et PROCESS (validées), MODULATION (à relire). Une
+# en anglais (nom complet, phrase), page par page : PERFORMANCE, puis SOUND DESIGN › ENGINES, CROSS, PROCESS et MODULATION (validées). Une
 # bulle par réglage : un réglage déjà rédigé sur une page précédente garde son texte (seul le libellé, lu sur la commande,
 # change). Les textes sont vérifiés contre le moteur (plages et unités du registre, comportement lu dans le code) ; le CSV
 # fait foi, ce script garde la trace des motifs (OPn, Ln, chaînes, ZA / ZB).
@@ -15,7 +15,7 @@ STATUT = {
     "SOUND DESIGN / ENGINES": "validé par le propriétaire le 2026-12-05 à 00 h 04 (R2-P, page SOUND DESIGN › ENGINES : « Oui, tout valider (Recommandé) »)",
     "SOUND DESIGN / CROSS": "validé par le propriétaire le 2026-12-05 à 00 h 10 (R2-P, page SOUND DESIGN › CROSS : « Oui, tout valider (Recommandé) »)",
     "SOUND DESIGN / PROCESS": "validé par le propriétaire le 2026-12-05 à 00 h 50 (R2-P, page SOUND DESIGN › PROCESS : « Oui, tout valider (Recommandé) »)",
-    "SOUND DESIGN / MODULATION": "à relire (proposé le 2026-12-05, R2-P, page SOUND DESIGN › MODULATION)",
+    "SOUND DESIGN / MODULATION": "validé par le propriétaire le 2026-12-05 à 00 h 56 (R2-P, page SOUND DESIGN › MODULATION : « Oui, tout valider (Recommandé) »)",
 }
 # statut propre à une référence (texte validé puis complété sur décision du propriétaire)
 STATUT_REF = {}
