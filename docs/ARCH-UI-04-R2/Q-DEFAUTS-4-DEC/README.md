@@ -226,3 +226,22 @@ désormais au bout de la ligne du nom, à droite, avec le même contour sombre (
 - Le texte « +n » est exclu de ce balayage : ce n'est pas un quatrième anneau.
 
 PASS.
+
+## Essais délégués de la version 37cc01f (tableau de suivi, révision 19)
+
+Installation vérifiée le 4 déc. à 10 h 56 : `installation verifiee : 0.5.0-b263381048 (37cc01f24af0…)`. Essais faits
+par Claude dans Reason 14 vers 11 h, sur délégation du propriétaire, dans un projet sans titre non enregistré.
+
+| Ligne | Essai | Résultat |
+| --- | --- | --- |
+| 19 et 58 (Q-5) | PERFORMANCE, cadre MACROS | « Macro 1 » à « Macro 4 » en entier sous le bouton, rien de caché par le bouton de glisser. Fait – validé |
+| 59 (Q-6) | PERFORMANCE, MONITOR, SPECTRUM | deux graduations lisibles, 0 et −80 dB, sans chevauchement. Fait – validé |
+| 60 (Q-7) | LFO1, LFO2 et ENV WT glissés sur DEC de l'enveloppe AMP (« Links 3 / 64 ») | 2e courbe magenta qui bouge d'une capture à l'autre ; la courbe réglée garde ses points ; pas de 2e courbe sur une enveloppe sans modulation. Fait – validé |
+| 38 (Q-4) | point de fin de decay de l'enveloppe WT tiré (+14, −16) | DEC 1,06 s, SUS 0,81 ; les deux losanges restent sur la courbe. Reste l'écoute du propriétaire |
+| 61 (Q-8) | 3 liaisons sur DEC (MODULATION et PERFORMANCE), 3 macros sur SUSTAIN | anneaux espacés, nom sous le bouton au-dessus de la valeur, aucun anneau sur le texte. Reste l'avis du propriétaire sur le contour sombre du nom |
+
+Remarque : si la modulation allonge beaucoup le decay, la 2e courbe sort du cadre de l'éditeur (le cadre suit la
+courbe réglée). Signalé au propriétaire, pas de changement sans sa décision.
+
+Limite de l'essai : les captures de l'outil sont réduites (environ 1 pixel d'écran sur 2). L'espace entre anneaux et
+l'absence d'anneau sur le texte se voient à cette échelle ; le détail au pixel reste couvert par MO-RING-GAP-01.
