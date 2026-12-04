@@ -71,3 +71,16 @@ Langue :
 | Langue sans préférence | **« Anglais (Recommandé) »** |
 
 Critères RP-* enregistrés à cette date, avant toute mesure.
+
+## 7. Rédaction, page 1 : PERFORMANCE (2026-12-04, à relire)
+
+Lot lancé par le propriétaire le 2026-12-04 à 23 h 31 (« Bulles d'aide (Recommandé) », première page : PERFORMANCE).
+Textes dans `R2P-TEXTES.csv` (une ligne par référence : nom et phrase en français et en anglais ; écrit par
+`tools/r2p_gen_perf_texts.py`) : les 71 réglages de PERFORMANCE, les 16 profondeurs FM (FM INDEX et FM FEEDBACK suivent
+la topologie : liaison principale vers la porteuse et boucle de celle-ci), le pavé XY, la case FM FDBK, les noms et les
+poignées des macros. Chaque texte est vérifié contre le moteur : plages et unités du registre, comportement lu dans le
+code (exemples : LEVEL et OPn LVL ne changent que le son entendu, pas la modulation ; RES n'agit que sur F1 et F3 ; Y est
+sans effet sur une banque d'une seule rangée ; ATTACK descend à 0 ms depuis MM-2). Gestes : lignes de l'échantillon validé,
+revérifiées dans le code ; nouvelles lignes proposées pour le bouton modulé (Alt+glisser, Maj+Alt+clic), le pavé XY, le
+nom et la poignée de macro. Relecture par le propriétaire : document « Bulles d'aide — page PERFORMANCE (à relire) ».
+Rien n'est codé dans le produit à ce stade.
