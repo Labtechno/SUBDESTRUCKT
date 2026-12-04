@@ -124,3 +124,15 @@ contexte « options montrées » (mécanisme des sous-contextes déjà utilisé 
     `gen_ui_labels.py --check` identique ; banc de comparaison (lab) compilé.
 - **Publication** : les commits MM-4 rejoignent `feature/arch-g4-full-development` (avance rapide, sans fusion vers
   main). Reste l'écoute du propriétaire (délai, montée, lissage, une fois) après installation d'une version locale.
+
+### Installation et essai délégué (4 déc., 13 h)
+
+- Compilation locale du propriétaire (089ddf0) : BARRIÈRE PASS (cœur 201 critères, 8 échecs connus ; wrapper 306,
+  AUT-02 connu), pluginval rigueur 10 PASS. Installation vérifiée à 13 h 01 : `0.5.0-b263381254 (089ddf01…)`.
+- CI macOS de 089ddf0 : ARCH-G4 (build, tests, paquets, RTSan, script local) et Component Lab verts.
+- Essai par Claude dans Reason 14, sur délégation : bouton OPTIONS sous l'aperçu de chacun des 4 LFO (titre
+  accessible « LFO1 options ») ; un clic montre DELAY, RISE, SMOOTH, ONE SHOT (noms accessibles « LFO1 Delay »,
+  « LFO1 Rise », « LFO1 Smooth », « LFO1 One Shot ») à la place des 6 réglages, les 3 autres LFO inchangés ; DELAY
+  réglé à 4,23 s, valeur gardée après retour aux réglages et réouverture. La liste ONE SHOT n'a pas été ouverte (menu
+  impossible à ouvrir en arrière-plan) ; son comportement est couvert par MM4-01 à MM4-05.
+- Reste : l'écoute du propriétaire (délai, montée, lissage, une fois).
