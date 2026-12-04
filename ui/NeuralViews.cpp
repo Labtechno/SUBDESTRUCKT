@@ -338,7 +338,9 @@ std::unique_ptr<ContinuousControl> makeDepthControl(UiContext& c, int slot) {
 }
 
 // ============================================================================ carte de focus
-RouteFocusCard::RouteFocusCard(NetworkTool& tool) : tool_(tool), edit_(u8("EDIT DEPTH (Enter)"), accentOf(tool.kind())), route_(netRouteAddText() + " (Enter)", accentOf(tool.kind())) {
+// O-3 : avec les mots simplifiés en service, les textes retirés (« + ROUTE ») ne sont plus demandés au référentiel
+RouteFocusCard::RouteFocusCard(NetworkTool& tool)
+    : tool_(tool), edit_(u8("EDIT DEPTH (Enter)"), accentOf(tool.kind())), route_((tool.context().netEdit ? juce::String("CONNECT") : netRouteAddText()) + " (Enter)", accentOf(tool.kind())) {
   edit_.setComponentID("action:eng.view.editdepth");
   route_.setComponentID("action:eng.view.route");
   edit_.onClick = [this] { tool_.editDepth(); };
@@ -530,7 +532,7 @@ void RouteFocusCard::paint(juce::Graphics& g) {
 
 // ============================================================================ vue TABLE
 RouteRow::RouteRow(NetworkTool& tool, int slot)
-    : tool_(tool), slot_(slot), depth_(makeDepthControl(tool.context(), slot)), action_(netRouteAddText(), accentOf(tool.kind())) {
+    : tool_(tool), slot_(slot), depth_(makeDepthControl(tool.context(), slot)), action_(tool.context().netEdit ? juce::String("CONNECT") : netRouteAddText(), accentOf(tool.kind())) {
   action_.setComponentID("action:eng.view.row.route");
   action_.onClick = [this] {
     tool_.selectSlot(slot_);
@@ -701,7 +703,8 @@ NetworkTool::NetworkTool(UiContext& c, Kind kind)
       neural_(*this, kind == Kind::Fm ? "FM network, NEURAL view" : "CROSS network, NEURAL view"),
       card_(*this),
       table_(*this) {
-  viewTabs_.setTabs({nomenclatureText("eng.view.neural", nomen::kTitle, "NEURAL"), nomenclatureText("eng.view.table", nomen::kTitle, "TABLE")});
+  // O-3 : mots simplifiés en service (GRAPH / LIST, applyWords) : les titres retirés ne sont plus demandés au référentiel
+  if (!c.netEdit) viewTabs_.setTabs({nomenclatureText("eng.view.neural", nomen::kTitle, "NEURAL"), nomenclatureText("eng.view.table", nomen::kTitle, "TABLE")});
   viewTabs_.setComponentID("eng.view");
   viewTabs_.setTitle("View: NEURAL or TABLE");
   viewTabs_.onChange = [this](int k) { setView(k); };
@@ -740,6 +743,7 @@ NetworkTool::NetworkTool(UiContext& c, Kind kind)
   readData(data_);
   hasData_ = true;
   lastInspected_ = ctx_.inspected;
+  applyWords();  // O-3 : mots simplifiés dès la construction quand l'interrupteur est allumé
   setView(ctx_.netView[static_cast<size_t>(toolIndex())]);
 }
 

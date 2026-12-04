@@ -1006,3 +1006,29 @@ Défaut trouvé par la suite complète et corrigé : la cause de la transaction 
 Validation des textes (`o3/O3-NOUVEAUX-TEXTES.csv`) ; mise en service (interrupteur allumé dans l'éditeur, adaptations
 déclarées des bancs qui lisent les anciens mots) ; CI macOS ; compilation et installation par le propriétaire ; essai en
 main dans Reason ; GC-01 (ENG-2, GS-05, GS-06).
+
+### Mise en service (décision du propriétaire du 2026-12-04, réponses lues à 18 h 38)
+
+Cases cochées : **« Oui, tout valider (Recommandé) »** pour les textes (`o3/O3-NOUVEAUX-TEXTES.csv`, statut « validé ») et
+**« Oui, mettre en service (Recommandé) »**. `ui/MainEditor.cpp` : `ctx_.netEdit = true` après `ctx_.matrixPage`.
+
+Suite du wrapper, lot en service (18 h 45) : 9 critères à adapter, tous parce que les réseaux parlent maintenant avec
+les mots validés (aucun comportement ne change). **Adaptations déclarées** (mêmes vérifications, mots en service) :
+
+- FA-KEYS, FB-KEYS, FA-GHOST, FB-GHOST : « classe annoncée = classe obtenue » ; un emplacement libre annonce
+  maintenant directement son type (« direct » ou « loop ↺ ») au lieu de « ADD: I » ou « ADD: D (T2) ».
+- FA-ID, FB-ID : plus d'identifiant de route ni de StableID dans la carte et la liste (décision : « plus de
+  numéros ») ; on vérifie leur absence, puis que le type et l'état sont identiques dans la carte et la rangée, que le
+  type est la classe du moteur, et que l'Inspector montre la bonne profondeur avec son StableID (inchangé).
+- FA-COLS (en-têtes de la liste) : en-têtes montrés par la production (CONNECTION, DEPTH, TYPE, STATE) ; le banc lisait
+  la forme fixe, sans lien avec l'écran.
+- FB-STATES, FD-STATES-FM : mêmes six (cinq) états et mêmes styles du peintre ; jetons « free », « on · depth 0 », « on »,
+  « loop ↺ », « fading » au lieu de « OFF · ADD: D », « ON · 0 », « ON », « D (T2) », « FADE ».
+- B204-APPLY : trois textes validés retirés par la décision du 2026-12-04 — « + ROUTE », « − ROUTE », « OFF · ADD: D »
+  (eng.matrix.add, .remove, .preview) — inscrits dans la liste fermée `o3/O3-RETIRED-OCCURRENCES.csv` (même règle que
+  R2-J, R2-K et R2-M : chaque ligne doit être réellement absente de la production). Défaut trouvé par ce banc et corrigé :
+  l'outil réseau et sa carte demandaient encore « + ROUTE » au référentiel à leur construction (puis le remplaçaient) ;
+  avec l'interrupteur allumé, il n'est plus demandé. Les titres « NEURAL » et « TABLE » ne sont pas retirés : l'onglet
+  MODULATION d'ENGINEERING (hors O-3, étape 7) les montre toujours (premier essai de liste corrigé, P1-APPLY l'a refusé).
+- UI04-OPS (opérations présentes dans la production) : l'opération d'ajout de route se lit « CONNECT » au lieu de
+  « + ROUTE ».

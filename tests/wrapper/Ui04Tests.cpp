@@ -849,7 +849,7 @@ void testUi04Operations() {
   // B2-04 : libellés validés (P1, puis P2 / P3) et titres accessibles de M-1 ; les deux captures partagent le libellé
   // CAPTURE et sont identifiées par leur identifiant de composant (OD-01)
   const char* ops[] = {"PRESETS", "SAVE…", "UNDO", "REDO", "PANIC", "DRONE", "AUTHORIZE", "INSPECTOR", "CROSS RESET", "EXCITE", "action:sound.chain.capture",
-                       "IMPORT WAV…", "EXPORT WAV…", "APPLY WAVE", "REVERT", "SAVE .SDWT", "LOAD", "FAVORITE", "+ ROUTE", "+ LINK", "RANDOMIZE", "MUTATE", "EVOLVE",
+                       "IMPORT WAV…", "EXPORT WAV…", "APPLY WAVE", "REVERT", "SAVE .SDWT", "LOAD", "FAVORITE", "CONNECT" /* R2-O (O-3) : « + ROUTE » remplacé par le mot validé le 2026-12-04 (adaptation déclarée) */, "+ LINK", "RANDOMIZE", "MUTATE", "EVOLVE",
                        "STOP", "RESET", "COMMIT", "CLEAR LOCKS", "CANCEL", "action:eng.captures.now", "CLEAR WT1", "CLEAR GL2", "LOCK",
                        "LEARN", "ENTER", "+ MOD", "Quality", "Zoom", "Wavetable bank", "Evolve rate (Hz)", "Profile", "CURVE",
                        "RESTORE DRONE"};

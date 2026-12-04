@@ -79,8 +79,11 @@ const std::set<std::string>& retiredR2J() {
     std::set<std::string> r;
     // R2-K (K-7) : même règle pour les occurrences retirées par les décisions de R2-K (nouvelle PERFORMANCE)
     // R2-M (M-6) : même règle pour les occurrences de l'ancien SOUND DESIGN, retirées au basculement
+    // R2-O (O-3) : même règle pour les touches de route remplacées par les mots simplifiés des réseaux (mise en service)
     for (const char* path : {"docs/ARCH-UI-04-R2/J-PERFORMANCE/R2-J-RETIRED-OCCURRENCES.csv", "docs/ARCH-UI-04-R2/K-PERFORMANCE-2/K-RETIRED-OCCURRENCES.csv",
-                             "docs/ARCH-UI-04-R2/M-SOUND-DESIGN/M-RETIRED-OCCURRENCES.csv"}) {
+                             "docs/ARCH-UI-04-R2/M-SOUND-DESIGN/M-RETIRED-OCCURRENCES.csv",
+                             // R2-O (O-3) : touches « + ROUTE » et « − ROUTE » remplacées par les mots validés le 2026-12-04
+                             "docs/ARCH-UI-04-R2/O-MODULATION/o3/O3-RETIRED-OCCURRENCES.csv"}) {
       const juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(path);
       juce::StringArray lines;
       lines.addLines(f.loadFileAsString());

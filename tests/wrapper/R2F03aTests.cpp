@@ -445,7 +445,8 @@ void testR2F03a() {
     t->selectSlot(ghost, true);
     const auto announced = t->classToken(ghost);
     key(view, juce::KeyPress::returnKey);
-    expect(t->present(ghost) && announced == "ADD: " + t->classToken(ghost), "Entree sur fantome ajoute (classe annoncee)");
+    // O-3 (mots simplifiés validés le 2026-12-04) : l'emplacement libre annonce directement son type (« direct », « loop ↺ »)
+    expect(t->present(ghost) && announced == (t->plainWords() ? t->classToken(ghost) : "ADD: " + t->classToken(ghost)), "Entree sur fantome ajoute (classe annoncee)");
     rig.p->undo();
     rig.m->refreshNow();
     // Échap : liaison, noeud, puis rien ; Tab passe alors a la commande suivante
@@ -586,7 +587,17 @@ void testR2F03a() {
       auto* row = t->table().rowFor(s);
       const juce::String cardId = t->card().row("ROUTE ID"), cardCls = t->card().row("CLASS").upToFirstOccurrenceOf("  ", false, false), cardStable = t->card().row("STABLE ID");
       bool ok = row != nullptr;
-      if (ok) {
+      if (ok && t->plainWords()) {
+        // O-3 (adaptation déclarée, mots simplifiés validés le 2026-12-04 : « plus de numéros ») : aucun identifiant de route ni
+        // StableID dans la carte et la liste ; type et état identiques dans la carte et la rangée, type = classe du moteur
+        // (annoncée pour un emplacement libre) ; l'Inspector montre toujours la profondeur et son StableID
+        bool delayedNow = t->delayed(s);
+        for (const auto& r : rig.p->currentRoutes())
+          if (r.src == routeSlotInfo(s).src && r.dst == routeSlotInfo(s).dst) delayedNow = r.cls == CausalClass::Delayed;
+        const juce::String expType = delayedNow ? u8("loop \xe2\x86\xba") : juce::String("direct");
+        ok = row->idText().isEmpty() && cardId.isEmpty() && cardStable.isEmpty() && t->card().row("TYPE").startsWith(row->classText()) && row->classText() == expType &&
+             t->card().row("STATE") == row->statusText() && rig.m->inspector().current() == routeSlotInfo(s).depthParam && inspectorStable(*rig.m).contains(spec.stableId);
+      } else if (ok) {
         const bool p = t->present(s);
         const juce::String expId = p ? "#" + juce::String(static_cast<int>(t->routeId(s))) : u8("\xe2\x80\x94");
         juce::String expCls;
@@ -603,8 +614,10 @@ void testR2F03a() {
   auto colsCheck = [&](juce::StringArray& bad) {
     rig.m->showSubContext(2, 0, 1);
     rig.m->refreshNow();
-    const auto h = RouteTableView::headers();
-    if (!(h.size() == 6 && h[0] == u8("SOURCE \xe2\x86\x92 DEST") && h[1] == "DEPTH" && h[2] == "CLASS" && h[3] == "STATUS" && h[4] == "ID")) bad.add("en-tetes");
+    const auto h = RouteTableView::headers(t->plainWords());  // O-3 : en-têtes montrés par la production (mots simplifiés validés)
+    if (t->plainWords() ? !(h.size() == 6 && h[0] == "CONNECTION" && h[1] == "DEPTH" && h[2] == "TYPE" && h[3] == "STATE" && h[4].isEmpty())
+                        : !(h.size() == 6 && h[0] == u8("SOURCE \xe2\x86\x92 DEST") && h[1] == "DEPTH" && h[2] == "CLASS" && h[3] == "STATUS" && h[4] == "ID"))
+      bad.add("en-tetes");
     const auto rows = t->table().rows();
     if (rows.size() != 16) bad.add("rangees " + juce::String(static_cast<int>(rows.size())));
     auto all = juce::KeyboardFocusTraverser().getAllComponents(rig.m);
@@ -674,7 +687,7 @@ void testR2F03a() {
       key(view, juce::KeyPress::returnKey);
       if (t->present(s)) {
         ++added;
-        classOk += announced == "ADD: " + t->classToken(s) ? 1 : 0;
+        classOk += announced == (t->plainWords() ? t->classToken(s) : "ADD: " + t->classToken(s)) ? 1 : 0;  // O-3 : type annoncé = type obtenu
         rig.p->undo();
         rig.m->refreshNow();
       }
@@ -1072,7 +1085,7 @@ void testR2F03b() {
     t->selectSlot(ghost, true);
     const auto announced = t->classToken(ghost);
     key(view, juce::KeyPress::returnKey);
-    expect(t->present(ghost) && announced == "ADD: " + t->classToken(ghost), "Entree sur fantome ajoute");
+    expect(t->present(ghost) && announced == (t->plainWords() ? t->classToken(ghost) : "ADD: " + t->classToken(ghost)), "Entree sur fantome ajoute");  // O-3
     rig.p->undo();
     rig.m->refreshNow();
     t->selectSlot(fwd);
@@ -1201,7 +1214,15 @@ void testR2F03b() {
       auto* row = t->table().rowFor(s);
       const juce::String cardId = t->card().row("ROUTE ID"), cardCls = t->card().row("CLASS").upToFirstOccurrenceOf("  ", false, false);
       bool ok = row != nullptr;
-      if (ok) {
+      if (ok && t->plainWords()) {  // O-3 (adaptation déclarée, même règle que FA-ID)
+        bool delayedNow = t->delayed(s);
+        for (const auto& r : rig.p->currentRoutes())
+          if (r.src == routeSlotInfo(s).src && r.dst == routeSlotInfo(s).dst) delayedNow = r.cls == CausalClass::Delayed;
+        const juce::String expType = delayedNow ? u8("loop \xe2\x86\xba") : juce::String("direct");
+        ok = row->idText().isEmpty() && cardId.isEmpty() && t->card().row("STABLE ID").isEmpty() && t->card().row("TYPE").startsWith(row->classText()) &&
+             row->classText() == expType && t->card().row("STATE") == row->statusText() && rig.m->inspector().current() == routeSlotInfo(s).depthParam &&
+             inspectorStable(*rig.m).contains(spec.stableId);
+      } else if (ok) {
         const bool p = t->present(s);
         const juce::String expId = p ? "#" + juce::String(static_cast<int>(t->routeId(s))) : u8("\xe2\x80\x94");
         ok = row->idText() == expId && (p ? cardId.startsWith(expId + " ") : cardId.startsWith(u8("\xe2\x80\x94"))) && cardCls == row->classText() && row->classText() == t->classToken(s) &&
@@ -1285,7 +1306,7 @@ void testR2F03b() {
       key(view, juce::KeyPress::returnKey);
       if (t->present(s)) {
         ++added;
-        classOk += announced == "ADD: " + t->classToken(s) ? 1 : 0;
+        classOk += announced == (t->plainWords() ? t->classToken(s) : "ADD: " + t->classToken(s)) ? 1 : 0;  // O-3 : type annoncé = type obtenu
         rig.p->undo();
         rig.m->refreshNow();
       }
@@ -1346,7 +1367,7 @@ void testR2F03b() {
     t->availableKey().onClick();
     const auto kFree = lookOfSlot(bip);
     note("libre", kFree);
-    if (!(kFree.dotted && kFree.chevron && t->statusToken(bip).startsWith("OFF"))) bad.add("libre");
+    if (!(kFree.dotted && kFree.chevron && (t->plainWords() ? t->statusToken(bip) == "free" : t->statusToken(bip).startsWith("OFF")))) bad.add("libre");  // O-3
     t->addRoute(bip);  // present, profondeur 0 par defaut ?
     auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(routeSlotInfo(bip).depthParam)]);
     auto setDepth = [&](float v) {
@@ -1357,18 +1378,18 @@ void testR2F03b() {
     setDepth(0.0f);
     const auto kZero = lookOfSlot(bip);
     note("active a 0", kZero);
-    if (!(!kZero.dotted && !kZero.longDash && kZero.width <= 1.0f && std::fabs(kZero.alpha - 0.30f) < 0.02f && t->statusToken(bip) == u8("ON \xc2\xb7 0"))) bad.add("active a 0");
+    if (!(!kZero.dotted && !kZero.longDash && kZero.width <= 1.0f && std::fabs(kZero.alpha - 0.30f) < 0.02f && t->statusToken(bip) == (t->plainWords() ? u8("on \xc2\xb7 depth 0") : u8("ON \xc2\xb7 0")))) bad.add("active a 0");
     setDepth(0.6f);
     const auto kPos = lookOfSlot(bip);
     note("positive", kPos);
-    if (!(!kPos.dotted && !kPos.longDash && !kPos.hollowArrow && kPos.width > 1.0f && t->statusToken(bip) == "ON")) bad.add("positive");
+    if (!(!kPos.dotted && !kPos.longDash && !kPos.hollowArrow && kPos.width > 1.0f && t->statusToken(bip) == (t->plainWords() ? "on" : "ON"))) bad.add("positive");
     setDepth(-0.6f);
     const auto kNeg = lookOfSlot(bip);
     note("negative", kNeg);
     if (!(kNeg.longDash && kNeg.hollowArrow && t->linkText(bip).contains(u8("\xe2\x88\x92")))) bad.add("negative");
     const auto kDel = lookOfSlot(crossSlot(kNodeOP1, kPortWtPhase));  // S0 : OP1 -> WT (D)
     note("retard", kDel);
-    if (!(kDel.badgeD && t->classToken(crossSlot(kNodeOP1, kPortWtPhase)) == "D (T2)")) bad.add("retard");
+    if (!(kDel.badgeD && t->classToken(crossSlot(kNodeOP1, kPortWtPhase)) == (t->plainWords() ? u8("loop \xe2\x86\xba") : juce::String("D (T2)")))) bad.add("retard");
     // transition : retrait puis un bloc, fondu d'arete en cours
     float gainSeen = 1.0f, fadeBase = 0.92f;
     juce::String fadeText;
@@ -1388,7 +1409,7 @@ void testR2F03b() {
       if (const int li = linkIndex(view.scene(), s); li >= 0) fadeBase = view.scene().links[static_cast<size_t>(li)].amount <= 0.0f ? 0.30f : 0.92f;
       note("transition", kFade);
     }
-    const bool fadeOk = gainSeen > 0.0f && gainSeen < 0.999f && fadeText == "FADE" && std::fabs(kFade.alpha - fadeBase * gainSeen) < 0.03f;
+    const bool fadeOk = gainSeen > 0.0f && gainSeen < 0.999f && fadeText == (t->plainWords() ? "fading" : "FADE") && std::fabs(kFade.alpha - fadeBase * gainSeen) < 0.03f;
     if (!fadeOk) bad.add("transition");
     std::set<std::tuple<bool, bool, bool, bool, bool, int, int>> distinct;
     for (const auto& [k, v] : looks) distinct.insert(v);
@@ -2364,7 +2385,7 @@ void testR2F03d() {
       const int g = slotOf(kNodeOP3, kNodeOP1);
       const auto kFree = lookOf(g);
       looks["libre"] = lookKey(kFree);
-      if (!(kFree.dotted && kFree.chevron && t->statusToken(g).startsWith("OFF"))) bad.add("libre");
+      if (!(kFree.dotted && kFree.chevron && (t->plainWords() ? t->statusToken(g) == "free" : t->statusToken(g).startsWith("OFF")))) bad.add("libre");  // O-3
       t->addRoute(g);
       rig.blocks(40);
       rig.m->refreshNow();
@@ -2376,11 +2397,11 @@ void testR2F03d() {
       setDepth(0.0f);
       const auto kZero = lookOf(g);
       looks["active a 0"] = lookKey(kZero);
-      if (!(!kZero.dotted && !kZero.longDash && kZero.width <= 1.0f && std::fabs(kZero.alpha - 0.30f) < 0.02f && t->statusToken(g) == u8("ON \xc2\xb7 0"))) bad.add("active a 0");
+      if (!(!kZero.dotted && !kZero.longDash && kZero.width <= 1.0f && std::fabs(kZero.alpha - 0.30f) < 0.02f && t->statusToken(g) == (t->plainWords() ? u8("on \xc2\xb7 depth 0") : u8("ON \xc2\xb7 0")))) bad.add("active a 0");
       setDepth(2.0f);
       const auto kPos = lookOf(g);
       looks["positive"] = lookKey(kPos);
-      if (!(!kPos.dotted && !kPos.longDash && !kPos.hollowArrow && kPos.width > 1.0f && t->statusToken(g) == "ON")) bad.add("positive");
+      if (!(!kPos.dotted && !kPos.longDash && !kPos.hollowArrow && kPos.width > 1.0f && t->statusToken(g) == (t->plainWords() ? "on" : "ON"))) bad.add("positive");
       int dslot = -1;
       for (int s : t->slots())
         if (dslot < 0 && !t->present(s) && t->delayed(s)) dslot = s;
@@ -2392,7 +2413,7 @@ void testR2F03d() {
         rig.m->refreshNow();
         const auto kDel = lookOf(dslot);
         looks["retard"] = lookKey(kDel);
-        if (!(kDel.badgeD && t->classToken(dslot) == "D (T2)")) bad.add("retard");
+        if (!(kDel.badgeD && t->classToken(dslot) == (t->plainWords() ? u8("loop \xe2\x86\xba") : juce::String("D (T2)")))) bad.add("retard");
       }
       int fslot = -1;
       for (int s : t->slots())
@@ -2411,7 +2432,7 @@ void testR2F03d() {
         if (const int li = linkIndex(view.scene(), fslot); li >= 0) fadeBase = view.scene().links[static_cast<size_t>(li)].amount <= 0.0f ? 0.30f : 0.92f;
         looks["transition"] = lookKey(kFade);
       }
-      if (!(gainSeen > 0.0f && gainSeen < 0.999f && fadeText == "FADE" && std::fabs(kFade.alpha - fadeBase * gainSeen) < 0.03f)) bad.add("transition");
+      if (!(gainSeen > 0.0f && gainSeen < 0.999f && fadeText == (t->plainWords() ? "fading" : "FADE") && std::fabs(kFade.alpha - fadeBase * gainSeen) < 0.03f)) bad.add("transition");
       std::set<Look> distinct;
       for (const auto& [k, v] : looks) distinct.insert(v);
       if (distinct.size() != looks.size() || looks.size() != 5) bad.add("styles non distincts");

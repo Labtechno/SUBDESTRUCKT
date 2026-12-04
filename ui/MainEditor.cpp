@@ -391,6 +391,10 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   // R2-O (O-2) : page MATRIX (cinquième onglet du SOUND DESIGN) en service, décision du propriétaire du 2026-12-04
   // (« Mettre MATRIX en service (Recommandé) », réponse lue à 15 h 57) ; coût du réseau mesuré ensuite sur son Mac
   ctx_.matrixPage = true;
+  // R2-O (O-3) : réseaux modifiables sur place (ENGINEERING › FM et CROSS NETWORK, réseau FM / CROSS de PERFORMANCE et
+  // d'ENGINES) et mots simplifiés, décision du propriétaire du 2026-12-04 (« Oui, mettre en service (Recommandé) » et
+  // « Oui, tout valider (Recommandé) » pour les textes, réponses lues à 18 h 38)
+  ctx_.netEdit = true;
   ctx_.select = [this](ParamId id) { selectParam(id); };
   ctx_.reveal = [this](ParamId id) {  // R2-I (INC-01) : demande explicite, l'Inspector s'ouvre sur le paramètre
     selectParam(id);
