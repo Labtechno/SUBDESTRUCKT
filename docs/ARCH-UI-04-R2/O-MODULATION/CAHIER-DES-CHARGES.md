@@ -193,7 +193,7 @@ sort.
 Comme pour O-1 : nouveaux textes listés pour validation avant la mise en service ; tout le lot derrière l'interrupteur
 de l'éditeur, éteint dans le plugin jusqu'à la mise en service ; essai en main dans Reason pour le clore.
 
-## 9. O-3, réseaux modifiables sur place : détail (rédigé le 2026-12-04 à 17 h 53, à valider)
+## 9. O-3, réseaux modifiables sur place : détail (rédigé le 2026-12-04 à 17 h 53 ; validé par le propriétaire, réponses lues à 17 h 58)
 
 Demandes : **INC-19** (réseau d'ENGINEERING : tirer d'un opérateur à l'autre pour relier, profondeur sur la flèche,
 moins de jargon) et **INC-05** (réseau de PERFORMANCE modifiable sur place). Lignes 29 et 22 du tableau de suivi.
@@ -249,7 +249,16 @@ Maquettes (vrais éléments du produit ; gestes et mots proposés dessinés par-
 | Valeur dans le réseau de PERFORMANCE | **Au survol (Recommandé)** ; toujours affichée (étiquettes plus longues, forme courte plus souvent) |
 | Mots | **Partir des mots proposés, textes exacts validés ensuite (Recommandé)** ; garder les mots actuels |
 
-### Critères (proposés ; enregistrés à la validation, avant tout code et toute mesure)
+### Décisions du propriétaire (2026-12-04, cases cochées, réponses lues à 17 h 58)
+
+| Question | Réponse |
+|---|---|
+| Valider O-3 tel que décrit | **« Oui, valider (Recommandé) »** |
+| Profondeur à la création | **« Bouton, ou 25 % si zéro (Recommandé) »** |
+| Valeur dans le réseau de PERFORMANCE | **« Au survol (Recommandé) »** |
+| Mots | **« Partir de ces mots (Recommandé) »** : liste exacte des textes soumise ensuite |
+
+### Critères (enregistrés le 2026-12-04 à 17 h 58, à la validation, avant tout code et toute mesure)
 
 - **MO3-DRAG-01** : dans chacun des trois réseaux, pour chaque paire autorisée (55 emplacements, chacun dans le réseau
   qui le montre) : appuyer sur la source, tirer, lâcher sur la cible → exactement une route de cette paire, une
