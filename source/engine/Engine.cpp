@@ -564,6 +564,11 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
   muteRest_ = false;
   blockPeakL_ = blockPeakR_ = 0.0f;
   ppqAtSample_ = transport_.ppq;
+  if (lfoPlayStart_) {  // MM-4 : Play relance délai, montée et cycle unique des LFO en RETRIG FREE (la note ne le fait pas)
+    lfoPlayStart_ = false;
+    for (int k = 0; k < 4; ++k)
+      if (eff_[static_cast<size_t>(idx(ParamId::Lfo1Shape) + 6 * k + 5)] < 0.5) lfoShapers_[static_cast<size_t>(k)].trigger();
+  }
   if (purgeRequested_) {
     purgeStates();
     purgeRequested_ = false;
@@ -1695,10 +1700,12 @@ void Engine::triggerVoice(bool retrigger, bool gateOpened, bool newNote) noexcep
   noteOnEdge_ = true;  // excitation « Note » des filtres/résonateurs
   for (int k = 0; k < 4; ++k) {
     const int o = idx(ParamId::Lfo1Shape) + 6 * k;
-    // MM-4 : « une fois » relance aussi la phase (un cycle depuis l'offset de phase) ; délai et montée repartent
-    const bool oneShot = eff_[static_cast<size_t>(idx(ParamId::Lfo1OneShot) + 4 * k)] >= 0.5;
-    if (eff_[static_cast<size_t>(o + 5)] >= 0.5 || oneShot) lfos_[static_cast<size_t>(k)].resetPhase(0.0);
-    lfoShapers_[static_cast<size_t>(k)].trigger();
+    // MM-4 (décision du propriétaire du 2026-12-04, 13 h 35, « Selon RETRIG ») : en RETRIG NOTE, la note relance la phase,
+    // le délai, la montée et le cycle unique ; en FREE, rien ne repart à la note (Play les relance : processChunk)
+    if (eff_[static_cast<size_t>(o + 5)] >= 0.5) {
+      lfos_[static_cast<size_t>(k)].resetPhase(0.0);
+      lfoShapers_[static_cast<size_t>(k)].trigger();
+    }
   }
   switch (ch(ParamId::WtPhaseMode)) {
     case 1: oscPhase_[kNodeWT] = 0.0; break;

@@ -132,7 +132,12 @@ class Engine {
 
   // ---- RT
   void setParameters(const ParamValues& base) noexcept;  // valeurs Base -> cibles des rampes
-  void setTransport(const TransportInfo& t) noexcept { transport_ = t; }
+  void setTransport(const TransportInfo& t) noexcept {
+    // MM-4 (décision du propriétaire du 2026-12-04) : départ de la lecture (Play) : délai, montée et cycle unique des LFO
+    // en RETRIG FREE repartent (appliqué au début du prochain segment, processChunk)
+    if (t.valid && t.playing && !(transport_.valid && transport_.playing)) lfoPlayStart_ = true;
+    transport_ = t;
+  }
   void process(float* outL, float* outR, int numSamples, const MidiEvent* events, int numEvents,
                double* preDcTap = nullptr) noexcept SBD_NONBLOCKING;
 
@@ -249,6 +254,7 @@ class Engine {
   std::array<Envelope, 5> envs_{};  // Amp, WT, FM, AUX1, AUX2
   std::array<Lfo, 4> lfos_{};
   std::array<LfoShaper, 4> lfoShapers_{};  // MM-4 : délai, montée, lissage, une fois (0 / Off : sortie du LFO au bit près)
+  bool lfoPlayStart_ = false;              // MM-4 : Play reçu, options des LFO en RETRIG FREE à relancer
   std::array<LfoCurve, 4> lfoCurves_{};
   RandomSource rndHold_, rndSmooth_;
   Chaos chaos_;

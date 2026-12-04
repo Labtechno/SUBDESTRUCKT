@@ -3,15 +3,24 @@
 //  MM4-02  une fois : un cycle après la note (période +-1 échantillon), puis dernière valeur tenue ; relance à la note
 //  MM4-03  lissage : aucun dépassement, transitions monotones, 63 % en une constante de temps (+-1 échantillon)
 //  MM4-04  délai : sortie 0 (délai x fs +-1) ; montée : gain = temps / montée (<= 1e-9) ; relance à la note
+//  MM4-06  moteur complet (décision du propriétaire du 2026-12-04, « Selon RETRIG ») : RETRIG NOTE, chaque note relance le
+//          délai ; RETRIG FREE, la note ne relance rien, Play relance délai et montée (mm4/README.md, critère de 13 h 37)
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>  // std::llabs (libc++ ne l'apporte pas par <cmath>)
+#include <memory>
 #include <random>
 #include <string>
+#include <utility>
+#include <vector>
 
+#include "RenderHelper.h"
 #include "TestKit.h"
+#include "core/ModMatrix.h"
+#include "core/Parameters.h"
 #include "dsp/ModSources.h"
+#include "engine/ModRuntime.h"
 
 using namespace sbd;
 
@@ -197,6 +206,85 @@ void testMM4DelayRise() {
              cases, delayBad, riseBad, afterBad, retrigBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
+// MM4-06 : LFO1 sinus 4 Hz -> Amp Sustain (profondeur 0,5), DELAY 1 s ; notes de 0,2 s toutes les 0,25 s de 0,25 s à 2,75 s
+void testMM4Retrig() {
+  using sbd::ParamId;
+  constexpr long long kFs = 48000;
+  enum class Play { Always, Stopped, Restart };
+  struct Out {
+    std::vector<float> L;
+    std::vector<std::pair<long long, float>> eff;  // (fin du bloc précédent, valeur effective d'Amp Sustain)
+  };
+  const auto run = [](bool linked, bool retrigNote, Play play) {
+    th::Scenario s;
+    s.samples = 3 * kFs;
+    s.params[ParamId::AmpSustain] = 0.5f;
+    s.params[ParamId::Lfo1Shape] = 0.0f;
+    s.params[ParamId::Lfo1Rate] = 4.0f;
+    s.params[ParamId::Lfo1Retrig] = retrigNote ? 1.0f : 0.0f;
+    s.params[ParamId::Lfo1Delay] = 1.0f;
+    for (long long t = kFs / 4; t <= 11 * kFs / 4; t += kFs / 4) {
+      s.events.push_back(MidiEvent::noteOn(t, 57, 100));
+      s.events.push_back(MidiEvent::noteOff(t + kFs / 5, 57));
+    }
+    auto eff = std::make_shared<std::vector<std::pair<long long, float>>>();
+    s.beforeBlock = [linked, play, eff](Engine& e, ParamValues&, RouteTable&, long long pos) {
+      if (pos == 0 && linked) {
+        ModMatrixState m;
+        ModRoute r;
+        r.id = 1;
+        r.source = ModSource::Lfo1;
+        r.dest = ParamId::AmpSustain;
+        r.depth = 0.5f;
+        m.routes.push_back(r);
+        m.nextId = 2;
+        auto cm = compileModMatrix(m);
+        e.setModMatrixImmediate(*cm);
+      }
+      if (pos > 0) eff->push_back({pos, e.telemetry().effective[static_cast<size_t>(idx(ParamId::AmpSustain))].load()});
+      TransportInfo t;
+      t.valid = true;
+      t.bpm = 120.0;
+      t.ppq = static_cast<double>(pos) / kFs * 2.0;
+      t.playing = play == Play::Always || (play == Play::Restart && (pos < 3 * kFs / 2 || pos >= 8 * kFs / 5));
+      e.setTransport(t);
+    };
+    Out o;
+    o.L = th::render(s).L;
+    o.eff = *eff;
+    return o;
+  };
+  const auto ref = run(false, false, Play::Always);
+  const auto same = [&](const std::vector<float>& x, long long a, long long b) {
+    for (long long i = a; i < b; ++i)
+      if (x[static_cast<size_t>(i)] != ref.L[static_cast<size_t>(i)]) return false;
+    return true;
+  };
+  const auto a = run(true, true, Play::Always);
+  const auto b = run(true, false, Play::Always);
+  const auto c = run(true, false, Play::Stopped);
+  const auto d = run(true, false, Play::Restart);
+  const bool okA = same(a.L, 0, 3 * kFs);
+  const bool okB = same(b.L, 0, 95 * kFs / 100) && !same(b.L, 105 * kFs / 100, 275 * kFs / 100);
+  const bool okC = !same(c.L, kFs / 4, 95 * kFs / 100);
+  int dHeld = 0, dHeldBad = 0, dMoving = 0;
+  for (const auto& [pos, v] : d.eff) {
+    if (pos > 8 * kFs / 5 + 256 && pos <= 255 * kFs / 100) {
+      ++dHeld;
+      dHeldBad += std::fabs(v - 0.5f) > 1e-6f ? 1 : 0;
+    }
+    if (pos >= 265 * kFs / 100 && pos <= 275 * kFs / 100) dMoving += std::fabs(v - 0.5f) > 1e-3f ? 1 : 0;
+  }
+  const bool okD = dHeld > 0 && dHeldBad == 0 && dMoving > 0;
+  const bool ok = okA && okB && okC && okD;
+  TK_CHECK(ok);
+  tk::result("MM4-06", ok,
+             "LFO1 4 Hz -> Amp Sustain, DELAY 1 s, notes de 0,2 s toutes les 0,25 s : (a) RETRIG NOTE, lecture : identique a la reference %d ; (b) RETRIG FREE, "
+             "lecture depuis 0 : identique avant 0,95 s et module apres 1,05 s %d ; (c) FREE, transport a l'arret : module des la 1re note %d ; (d) Play relance a "
+             "1,6 s : valeur effective tenue jusqu'a 2,55 s (%d blocs, %d ecarts) puis modulee apres 2,65 s (%d blocs) %d",
+             okA, okB, okC, dHeld, dHeldBad, dMoving, okD);
+}
+
 }  // namespace
 
 void runMM4Tests() {
@@ -205,4 +293,5 @@ void runMM4Tests() {
   testMM4OneShot();
   testMM4Smooth();
   testMM4DelayRise();
+  testMM4Retrig();
 }

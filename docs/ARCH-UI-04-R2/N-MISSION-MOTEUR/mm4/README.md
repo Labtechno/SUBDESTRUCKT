@@ -136,3 +136,37 @@ contexte « options montrées » (mécanisme des sous-contextes déjà utilisé 
   réglé à 4,23 s, valeur gardée après retour aux réglages et réouverture. La liste ONE SHOT n'a pas été ouverte (menu
   impossible à ouvrir en arrière-plan) ; son comportement est couvert par MM4-01 à MM4-05.
 - Reste : l'écoute du propriétaire (délai, montée, lissage, une fois).
+
+### Écoute du propriétaire (13 h 25) : DELAY « ne fonctionne pas » ; décision de 13 h 35
+
+- **Constat du propriétaire** : le LFO agit tant qu'aucune note ne joue, puis s'arrête dès qu'on joue (clavier, puis
+  MATRIX de Reason qui envoie notes et gates).
+- **Reproduit par Claude dans Reason (13 h 30)** : MATRIX en lecture, LFO1 relié à SUS de l'enveloppe AMP, DELAY 1,5 s :
+  la 2e courbe de l'enveloppe ne bouge pas ; DELAY ramené à 0 : elle bouge. Cause : chaque note relançait délai et
+  montée (choix de conception de 07 h 28, « en mode Free comme en mode Note ») ; avec des notes plus courtes que le
+  délai, le LFO reste à 0. Les tests MM4-02 à MM4-04 vérifiaient la classe seule, pas ce comportement dans le moteur.
+- **Décision du propriétaire (case « Selon RETRIG (Recommandé) »)** : RETRIG sur NOTE, chaque note relance délai et
+  montée (vibrato retardé) ; RETRIG sur FREE, le LFO ne repart jamais : délai et montée comptent une seule fois depuis
+  Play. Lecture retenue pour ONE SHOT (même règle, « le LFO ne repart jamais ») : en FREE, le cycle unique part de
+  Play, pas de la note ; la phase n'est plus relancée par la note en FREE (elle l'était quand ONE SHOT était allumé).
+  Sans transport en lecture (clavier, Reason à l'arrêt), en FREE, délai et montée ne s'appliquent pas.
+
+**Critère MM4-06 (écrit le 2026-12-04 à 13 h 37, avant le code)** — moteur complet, 48 kHz, LFO1 sinus 4 Hz relié à
+Amp Sustain (profondeur 0,5), DELAY 1 s, notes de 0,2 s toutes les 0,25 s de 0,25 s à 2,75 s, rendu de 3 s ; référence :
+même rendu sans liaison :
+- (a) RETRIG NOTE, transport en lecture depuis 0 : chaque note relance le délai ; sortie identique à la référence sur
+  tout le rendu (échantillon pour échantillon) ;
+- (b) RETRIG FREE, transport en lecture depuis 0 : identique à la référence avant 0,95 s ; différente de la référence
+  entre 1,05 s et 2,75 s (le LFO tourne malgré les notes) ;
+- (c) RETRIG FREE, transport valide à l'arrêt (aucun Play) : délai non appliqué, sortie différente de la référence
+  dès la première note (0,25 s à 0,95 s) ;
+- (d) Play relancé (arrêt à 1,5 s, lecture à 1,6 s) en FREE : valeur effective d'Amp Sustain (télémétrie, fin de
+  bloc) égale à la valeur réglée (écart <= 1e-6) dans tous les blocs entre 1,6 s et 2,55 s, et différente (> 1e-3)
+  dans au moins un bloc entre 2,65 s et 2,75 s (la sortie audio garde l'état de l'enveloppe : elle n'est pas comparée
+  ici).
+MM4-04 (classe seule) reste inchangé.
+- **Correction (13 h 37 à 14 h 15)** : `Engine::triggerVoice` ne relance plus la phase, le délai, la montée ni le cycle
+  unique qu'en RETRIG NOTE ; en FREE, `setTransport` repère le départ de la lecture et le segment suivant relance délai,
+  montée et cycle unique. **MM4-06 PASS** ((a) à (d)) ; MM4-01 à MM4-04 inchangés, PASS. Suites Linux : cœur 201
+  critères, échecs connus plus ST-02 et ZC-03 (environnement Linux) ; wrapper 306 critères, seul AUT-02 (connu) ;
+  clang 0 nouvel avertissement ; INV-01 PASS.
