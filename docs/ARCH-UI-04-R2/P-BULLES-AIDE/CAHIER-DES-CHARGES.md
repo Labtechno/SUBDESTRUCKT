@@ -6,8 +6,8 @@ l'échantillon est une maquette dessinée avec les polices, couleurs et marges d
 
 **Statut : forme de la bulle validée par le propriétaire le 2026-12-03 vers 13 h 20 (voir §6) ; page PERFORMANCE rédigée
 et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédigée et validée le 2026-12-05 à
-0 h 04 (§8) ; onglet CROSS rédigé et validé le 2026-12-05 à 0 h 10 (§9) ; onglet PROCESS rédigé, à relire (§10) ; autres
-pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
+0 h 04 (§8) ; onglet CROSS rédigé et validé le 2026-12-05 à 0 h 10 (§9) ; onglet PROCESS rédigé et validé le 2026-12-05 à 0 h 50
+(§10) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -186,7 +186,7 @@ droit) : lancer · Entrée ou Espace : lancer » (EN « Click (left or right): r
 valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; geste des boutons d'action : **« Oui, l'ajouter
 (Recommandé) »** (« Clic (gauche ou droit) : lancer · Entrée ou Espace : lancer »).
 
-## 10. Rédaction, page 4 : SOUND DESIGN › PROCESS (2026-12-05, à relire)
+## 10. Rédaction, page 4 : SOUND DESIGN › PROCESS (2026-12-05, validée)
 
 Lancée après la validation de CROSS (« je rédige l'onglet suivant (PROCESS) »). 411 nouvelles bulles, pour 82 textes
 distincts : les 407 réglages de la page (24 par filtre, 53 par emplacement de destruction selon son type, ARM, TYPE, MIX
@@ -214,3 +214,7 @@ interrupteur ARM « Clic (gauche ou droit) : activer / désactiver · Entrée ou
 « Click (left or right): on / off · Return or Space: on / off ») ; schéma SIGNAL FLOW « Clic sur FLT, DST1 ou DST2 :
 liste du module » (EN « Click FLT, DST1 or DST2: module list »). SIGNAL FLOW n'a pas de bulle aujourd'hui : le code des
 bulles lui en ajoutera une.
+
+**Décisions du propriétaire (2026-12-05, cases cochées, réponses lues à 0 h 50)** : textes de PROCESS : **« Oui, tout
+valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; gestes : **« Oui, les ajouter (Recommandé) »** :
+interrupteur ARM et schéma SIGNAL FLOW, qui recevra sa bulle avec le code.
