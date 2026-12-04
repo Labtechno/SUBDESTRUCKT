@@ -8,7 +8,7 @@ l'échantillon est une maquette dessinée avec les polices, couleurs et marges d
 et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédigée et validée le 2026-12-05 à
 0 h 04 (§8) ; onglet CROSS rédigé et validé le 2026-12-05 à 0 h 10 (§9) ; onglet PROCESS rédigé et validé le 2026-12-05 à 0 h 50
 (§10) ; onglet MODULATION rédigé et validé le 2026-12-05
-à 0 h 56 (§11) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
+à 0 h 56 (§11) ; onglet MATRIX rédigé, à relire (§12) ; autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -247,3 +247,21 @@ menu ». OPTIONS suit la ligne de l'interrupteur, les poignées celle de la poig
 **Décisions du propriétaire (2026-12-05, cases cochées, réponses lues à 0 h 56)** : textes de MODULATION : **« Oui, tout
 valider (Recommandé) »** (statut « validé » dans `R2P-TEXTES.csv`) ; gestes : **« Oui, les ajouter (Recommandé) »** :
 écran d'enveloppe, poignée de courbure, écran de LFO.
+
+## 12. Rédaction, page 6 : SOUND DESIGN › MATRIX (2026-12-05, à relire)
+
+La page MATRIX n'a aucun réglage du registre en propre, et son tableau n'a pas de bulle aujourd'hui : c'est un seul
+composant dessiné, sans bulle par cellule. 10 textes proposés, un par colonne (ON, SOURCE, AMOUNT, DESTINATION, MODE,
+CURVE, VIA, « … »), un pour « + Add link » et un pour les en-têtes du tableau ; le code des bulles donnera à chaque
+cellule la bulle de sa colonne. Le réseau de droite garde ses étiquettes au survol (validées avec O-3).
+
+Vérifié dans le code (`ui/MatrixPage.cpp`, `ui/Components.cpp`, `source/engine/Engine.cpp`) : quantité de -100 à
++100 % ; Bipolar = de part et d'autre de la valeur du bouton, Unipolar = d'un côté ; courbes Linear à Custom ; VIA
+multiplie la modulation par (1 - part) + part × source, part de 25 à 100 % ; « … » : lissage de 5 à 200 ms, Audio rate,
+Lock (protégée de RANDOMIZE et MUTATE), Remove.
+
+Gestes proposés, lus dans le code : ON « Clic ou Espace : marche / arrêt » ; SOURCE, CURVE, VIA et « … » « Clic ou
+Entrée : liste » ; AMOUNT « Glisser à l'horizontale · Maj+glisser : fin · Double-clic ou Entrée : saisir · Flèches
+gauche / droite : ±1 % » ; DESTINATION « Clic sur le nom : aller au réglage · Clic sur ▾ ou Entrée : liste » ; MODE
+« Clic ou Entrée : Bipolar / Unipolar » ; « + Add link » « Clic ou Entrée : la source, puis la destination » ; en-têtes
+« Haut / Bas : rangée · Tab : colonne · Suppr : supprimer la liaison ».

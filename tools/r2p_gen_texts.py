@@ -16,6 +16,7 @@ STATUT = {
     "SOUND DESIGN / CROSS": "validé par le propriétaire le 2026-12-05 à 00 h 10 (R2-P, page SOUND DESIGN › CROSS : « Oui, tout valider (Recommandé) »)",
     "SOUND DESIGN / PROCESS": "validé par le propriétaire le 2026-12-05 à 00 h 50 (R2-P, page SOUND DESIGN › PROCESS : « Oui, tout valider (Recommandé) »)",
     "SOUND DESIGN / MODULATION": "validé par le propriétaire le 2026-12-05 à 00 h 56 (R2-P, page SOUND DESIGN › MODULATION : « Oui, tout valider (Recommandé) »)",
+    "SOUND DESIGN / MATRIX": "à relire (proposé le 2026-12-05, R2-P, page SOUND DESIGN › MATRIX)",
 }
 # statut propre à une référence (texte validé puis complété sur décision du propriétaire)
 STATUT_REF = {}
@@ -927,6 +928,49 @@ for n, (sfr, sen) in FOL.items():
     add(f"ui.sd.grip.fol{n}", CRN, "poignée", "POIGNÉE", f"poignée du suiveur {n}",
         "À glisser sur un bouton pour qu'il suive le volume " + ("du " + sfr[3:]) + ".",
         f"follower {n} handle", f"Drag it onto a knob to make it follow the level of {sen}.")
+
+
+# ======================================================================================== SOUND DESIGN › MATRIX
+# Tableau des liaisons (une rangée par liaison) et réseau de la matrice ; les cellules n'ont pas de bulle aujourd'hui (un
+# seul composant dessiné) : le code des bulles en donnera une par colonne. Lu dans ui/MatrixPage.cpp,
+# ui/Components.cpp (modSpan, modWithSpan), source/engine/Engine.cpp (évaluation) : quantité -100..+100 %, glisser
+# horizontal (Maj : fin), double-clic : saisie, flèches : ±1 % ; MODE : Bipolar = de part et d'autre de la valeur,
+# Unipolar = d'un côté ; CURVE : Linear, Exponential, Logarithmic, S-Curve, Stepped, Fold, Custom ; VIA : modulation
+# x ((1 - part) + part x source) avec part 25, 50, 75 ou 100 % ; « … » : Smooth 0, 5, 20, 50, 200 ms, Audio rate,
+# Lock (Randomize) = protégée de RANDOMIZE et MUTATE, Remove ; « + Add link » : source puis destination.
+PAGE = "SOUND DESIGN / MATRIX"
+MX = "MATRIX › tableau des liaisons"
+FAM = "CELLULE DE MATRICE"
+add("ui.mx.table", MX, "en-têtes du tableau", FAM, "tableau des liaisons",
+    "Une rangée par liaison, dans l'ordre de la matrice ; choisir une rangée allume sa liaison dans le réseau, à droite.",
+    "link table", "One row per link, in matrix order; choosing a row lights up its link in the network on the right.")
+add("ui.mx.on", MX, "ON", FAM, "marche de la liaison",
+    "Coupe la liaison ou la rétablit, sans la supprimer.",
+    "link on/off", "Switches the link off or back on, without deleting it.")
+add("ui.mx.source", MX, "SOURCE", FAM, "source de la liaison",
+    "Ce qui module : MIDI, enveloppes, LFO, aléatoires, chaos, macros, suiveurs ou enveloppes Y2.",
+    "link source", "What modulates: MIDI, envelopes, LFOs, randoms, chaos, macros, followers or Y2 envelopes.")
+add("ui.mx.amount", MX, "AMOUNT", FAM, "quantité de la liaison",
+    "Force et sens de la modulation, de -100 % à +100 %.",
+    "link amount", "Strength and direction of the modulation, from -100% to +100%.")
+add("ui.mx.dest", MX, "DESTINATION", FAM, "destination de la liaison",
+    "Réglage modulé ; un clic sur son nom ouvre sa page et le montre, la flèche ▾ ouvre la liste des destinations.",
+    "link destination", "The modulated control; click its name to open its page and show it, the ▾ arrow opens the list of destinations.")
+add("ui.mx.mode", MX, "MODE", FAM, "sens de la liaison",
+    "Bipolar : la modulation va de part et d'autre de la valeur du bouton ; Unipolar : d'un seul côté.",
+    "link mode", "Bipolar: the modulation swings both ways around the knob's value; Unipolar: to one side only.")
+add("ui.mx.curve", MX, "CURVE", FAM, "courbe de la liaison",
+    "Façonne la réponse de la source : linéaire, exponentielle, logarithmique, en S, en marches, repliée ou dessinée (Custom).",
+    "link curve", "Shapes how the source responds: linear, exponential, logarithmic, S-shaped, stepped, folded or drawn (Custom).")
+add("ui.mx.via", MX, "VIA", FAM, "source qui dose la liaison",
+    "Une seconde source fait varier la quantité : à 100 %, elle l'ouvre et la ferme en entier ; à 25 %, un peu ; None : aucune.",
+    "link via source", "A second source varies the amount: at 100% it opens and closes it fully; at 25%, slightly; None: no via.")
+add("ui.mx.more", MX, "…", FAM, "autres réglages de la liaison",
+    "Smooth (lissage de 5 à 200 ms), Audio rate (modulation au rythme audio), Lock (protégée de RANDOMIZE) et Remove (supprimer).",
+    "more link settings", "Smooth (5 to 200 ms smoothing), Audio rate (modulation at audio rate), Lock (protected from RANDOMIZE) and Remove (delete).")
+add("ui.mx.add", MX, "+ Add link", FAM, "nouvelle liaison",
+    "Crée une liaison : choisir sa source, puis sa destination.",
+    "new link", "Creates a link: choose its source, then its destination.")
 
 # contrôles : une bulle par référence ; aucun identifiant interne (StableID) dans un nom ou une phrase (RP-TXT-01)
 import re
