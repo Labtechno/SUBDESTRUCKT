@@ -53,16 +53,20 @@ void testR2B2Foundation() {
     int n = 0, validated = 0, validatedP1 = 0, validatedP2P3 = 0, empty = 0, emptyUnits = 0, paramRefs = 0, unknownParam = 0, options = 0, held = 0, heldOther = 0;
     // R2-C : 2 occurrences ajoutées au référentiel R1 figé (C-PERFORMANCE/C-LABEL-ADDITIONS.csv : BALANCE et OUT GAIN en
     // NEXUS S, disposition COMPACT). Elles reprennent une référence et un libellé P1 déjà validés ; le générateur le vérifie.
-    int addsR2C = 0, addsR2K = 0, addsR2M = 0;
+    int addsR2C = 0, addsR2K = 0, addsR2M = 0, addsMM4 = 0;
     // R2-K (K-7) : 66 occurrences de la nouvelle PERFORMANCE (K-PERFORMANCE-2/K-LABEL-ADDITIONS.csv : 9 P1, 57 P2), libellés
     // validés par le propriétaire le 2026-12-02 ; le générateur vérifie références, statut et unicité
     constexpr int kAddsK = 66, kAddsKP1 = 9, kAddsKOther = 57;
     constexpr int kAddsM = 630, kAddsMP1 = 89, kAddsMOther = 541;  // R2-M (M-6) : M-LABEL-ADDITIONS.csv, validé au basculement
+    // MM-4 (adaptation déclarée) : 20 occurrences nouvelles, P2, validées par le propriétaire le 2026-12-04 à 11 h 27
+    // (mm4/MM4-LABEL-ADDITIONS.csv : DELAY, RISE, SMOOTH, ONE SHOT des 4 LFO et les 4 boutons OPTIONS)
+    constexpr int kAddsMM4 = 20;
     for (const auto& e : ui::labels::table()) {
       ++n;
       addsR2C += std::string(e.location).find("(COMPACT)") != std::string::npos ? 1 : 0;
       addsR2K += std::string(e.location).find("(R2-K)") != std::string::npos ? 1 : 0;
       addsR2M += std::string(e.location).find("(R2-M)") != std::string::npos ? 1 : 0;
+      addsMM4 += std::string(e.location).find("(MM-4)") != std::string::npos ? 1 : 0;
       validated += e.validated ? 1 : 0;
       validatedP1 += (e.validated && std::string(e.priority) == "P1") ? 1 : 0;
       validatedP2P3 += (e.validated && std::string(e.priority) != "P1") ? 1 : 0;
@@ -88,12 +92,12 @@ void testR2B2Foundation() {
                           ? 1
                           : 0;
     }
-    const bool ok = n == 2214 + 2 + kAddsK + kAddsM && addsR2C == 2 && addsR2K == kAddsK && addsR2M == kAddsM && validated == n &&
-                    validatedP1 == 324 + 2 + kAddsKP1 + kAddsMP1 && validatedP2P3 == 1890 + kAddsKOther + kAddsMOther && held == 0 && heldOther == 0 && empty == 0 &&
+    const bool ok = n == 2214 + 2 + kAddsK + kAddsM + kAddsMM4 && addsR2C == 2 && addsR2K == kAddsK && addsR2M == kAddsM && addsMM4 == kAddsMM4 &&
+                    validated == n && validatedP1 == 324 + 2 + kAddsKP1 + kAddsMP1 && validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 && held == 0 && heldOther == 0 && empty == 0 &&
                     emptyUnits == 3 && paramRefs > 0 && options == 537;
     TK_CHECK(ok);
-    tk::result("LBL-TABLE", ok, "table des libelles : %d occurrences (R1 2214 + ajouts R2-C %d + ajouts R2-K %d + ajouts R2-M %d) dont %d options de liste, %d validees (P1 %d, P2/P3 %d, validation groupee B2-04), en arret cible %d "
+    tk::result("LBL-TABLE", ok, "table des libelles : %d occurrences (R1 2214 + ajouts R2-C %d + ajouts R2-K %d + ajouts R2-M %d + ajouts MM-4 %d) dont %d options de liste, %d validees (P1 %d, P2/P3 %d, validation groupee B2-04), en arret cible %d "
                "(options de type Z ; autres %d), vides ou mal indexees %d, unites validees sans affichage %d, references parametriques %d, references non resolues (information) %d",
-               n, addsR2C, addsR2K, addsR2M, options, validated, validatedP1, validatedP2P3, held, heldOther, empty, emptyUnits, paramRefs, unknownParam);
+               n, addsR2C, addsR2K, addsR2M, addsMM4, options, validated, validatedP1, validatedP2P3, held, heldOther, empty, emptyUnits, paramRefs, unknownParam);
   }
 }

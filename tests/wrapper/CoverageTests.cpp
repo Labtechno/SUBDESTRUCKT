@@ -291,7 +291,8 @@ void testCoverageR1() {
   // R2-J : republication (avant = valeur publiée à la clôture de R2-G) : nouvelle composition de PERFORMANCE
   // R2-K (K-7) : republication (avant = valeur publiée à la clôture de R2-J) : nouvelle PERFORMANCE (maquette n° 8)
   // R2-M (M-6) : republication (avant = valeur publiée à la clôture de R2-K) : nouveau SOUND DESIGN en service
-  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/M-SOUND-DESIGN/M-COVERAGE-DENOMINATORS.csv");
+  // MM-4 : republication (avant = valeur publiée à la clôture de R2-M) : second contexte « options montrées » de MODULATION
+  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/N-MISSION-MOTEUR/mm4/MM4-COVERAGE-DENOMINATORS.csv");
   int denMismatch = 0, denUnjustified = 0, denRows = 0;
   std::string firstDen;
 #ifndef SBD_COV_BEFORE

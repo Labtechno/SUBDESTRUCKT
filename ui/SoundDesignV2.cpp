@@ -936,10 +936,12 @@ class SoundDesignView2 : public SpaceView {
       const auto LO = [k](ParamId p1) { return static_cast<ParamId>(idx(p1) + 4 * k); };
       fill(lfoPlate_, row.opts, tok::mod, {{LO(P::Lfo1Delay), "DELAY"}, {LO(P::Lfo1Rise), "RISE"}, {LO(P::Lfo1Smooth), "SMOOTH"}, {LO(P::Lfo1OneShot), "ONE SHOT"}});
       for (auto& c : row.opts) c->setVisible(false);
-      row.optBtn = &own<ActionCell>(lfoPlate_, juce::String("OPTIONS"), tok::mod);
+      // libellé et nom complet validés le 2026-12-04 (MM4-LABEL-ADDITIONS.csv)
+      const std::string optRef = "sound.mod.lfo" + std::to_string(k + 1) + ".options";
+      row.optBtn = &own<ActionCell>(lfoPlate_, nomenclatureText(optRef.c_str(), nomen::kOut, "OPTIONS"), tok::mod);
       row.optBtn->setClickingTogglesState(true);
-      row.optBtn->setComponentID("action:sound.mod.lfo" + juce::String(k + 1) + ".options");
-      row.optBtn->setTitle("LFO" + juce::String(k + 1) + " options");
+      row.optBtn->setComponentID(juce::String("action:") + optRef);
+      row.optBtn->setTitle(juce::String::fromUTF8(labels::fullName(optRef.c_str(), nomen::kOut)));
       row.optBtn->setTooltip("LFO" + juce::String(k + 1) + juce::String::fromUTF8(": show DELAY, RISE, SMOOTH and ONE SHOT in place of the main controls; click again to return."));
       row.optBtn->onClick = [this, k] { setLfoOptions(k, lfo_[static_cast<size_t>(k)].optBtn->getToggleState()); };
     }

@@ -89,3 +89,38 @@ contexte « options montrées » (mécanisme des sous-contextes déjà utilisé 
   **Restent** : COV-R1 (republication des dénominateurs : 228 contextes au lieu de 216, précédent de R2-F) et
   B204-APPLY (DELAY, RISE, SMOOTH, ONE SHOT à valider puis à inscrire dans la table des libellés). Interrompu à 08 h 07
   pour les essais dans Reason (version dfd1008 installée par le propriétaire).
+
+### Décisions du propriétaire du 2026-12-04 à 11 h 27 (cases à cocher)
+
+- Noms des options : **DELAY, RISE, SMOOTH, ONE SHOT** (« DELAY, RISE, SMOOTH, ONE SHOT (Recommandé) »).
+- Nom du bouton : **OPTIONS** (« OPTIONS (Recommandé) »).
+- Aperçu de l'onde **28 px moins haut** sur la page MODULATION pour loger le bouton : accepté (« Accepter
+  (Recommandé) »). L'écart à « rien d'autre ne bouge » est levé par cette décision.
+
+### Reprise (11 h 27 à 11 h 50)
+
+- **Mise à jour sur la branche publiée** (`feature/arch-g4-full-development`, après Q-8 et les essais du 4 déc.).
+  Conflits d'ajouts côte à côte seulement (`tests/core/main.cpp`, `tests/expected_results.txt`,
+  `tests/wrapper/WrapperTests.cpp`, `tests/wrapper/R2OTests.cpp`) : les deux côtés gardés.
+- **Libellés** : `MM4-LABEL-ADDITIONS.csv` (20 occurrences : DELAY, RISE, SMOOTH, ONE SHOT des 4 LFO et les 4 boutons
+  OPTIONS), lu par `tools/gen_ui_labels.py`. Seul fichier d'ajouts dont la référence est nouvelle (paramètres créés
+  par MM-4) : le générateur vérifie qu'elle n'existe pas dans R1, que l'occurrence est canonique (paramètre) ou hors
+  registre (bouton), et que le statut nomme la validation du propriétaire du 2026-12-04 (MM-4). Le bouton OPTIONS lit
+  son libellé et son nom complet dans la table (`nomenclatureText`, `labels::fullName`). Les 4 identifiants
+  `action:sound.mod.lfoN.options` sont désormais générés (fin du registre, ajout seul) : `gen_ui_labels.py --check`
+  identique octet pour octet.
+- **Adaptations déclarées** : LBL-TABLE compte les 20 ajouts MM-4 (2932 occurrences, toutes validées, P2) ;
+  B204-APPLY attend 2932 occurrences (+20). P1-APPLY inchangé (aucun P1).
+- **COV-R1** : dénominateurs republiés dans `MM4-COVERAGE-DENOMINATORS.csv` (avant = clôture R2-M ; après = mesure
+  sur 228 contextes), chaque écart justifié ; `CoverageTests.cpp` lit ce fichier (même règle que R2-C à R2-M).
+- **Suite complète Linux (11 h 33)** : B204-APPLY, P1-APPLY, LBL-TABLE, MM4-05 **PASS** ; COV-R1 en échec avant la
+  republication (6 familles mesurées différentes de la publication de R2-M), seule cause ; AUT-02 (connu).
+- **Suites complètes Linux après republication (11 h 44 à 12 h 00)** :
+  - wrapper : 306 critères, seul échec AUT-02 (connu) ; COV-R1 **PASS** (228 contextes, 9 familles publiées, 0 écart,
+    0 écart sans justification) ; B204-APPLY, P1-APPLY, LBL-TABLE, MM4-05, MM3-04, ENV-EFF-01, MO-RING-GAP-01 PASS ;
+  - cœur : 200 critères ; MM4-01 à MM4-04 et ENV-MOD-01 PASS ; échecs = liste connue, plus ST-02 et ZC-03, propres à
+    l'environnement Linux (empreintes de la plate-forme « other »), comme avant MM-4 ;
+  - clang : 0 erreur, 0 avertissement hors obsolescence connue (`createEditorIfNeeded`) ; INV-01 PASS ;
+    `gen_ui_labels.py --check` identique ; banc de comparaison (lab) compilé.
+- **Publication** : les commits MM-4 rejoignent `feature/arch-g4-full-development` (avance rapide, sans fusion vers
+  main). Reste l'écoute du propriétaire (délai, montée, lissage, une fois) après installation d'une version locale.
