@@ -201,6 +201,10 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q) {
   outGain_.setLength(std::max(1, static_cast<int>(std::lround(kSmoothingSeconds * hostRate))));
   outGain_.reset(dbToGain(base_[ParamId::OutGain]));
   for (auto& en : envs_) en.setSampleRate(fsE);
+  for (auto& sh : lfoShapers_) {  // MM-4
+    sh.setSampleRate(fsE);
+    sh.reset();
+  }
   applyEnvelopeParameters();
   for (auto& en : envs_) en.reset();
   transitionLength_ = kTransitionHostSamples * setup_.oversampling;
@@ -686,6 +690,7 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
     if (panicActive_ && panicLeft_ <= 0) {  // fin de rampe : purge à une frontière de segment
       purgeStates();
       for (auto& en : envs_) en.reset();
+      for (auto& sh : lfoShapers_) sh.reset();  // MM-4
       chainWt_.reset();
       chainFm_.reset();
       chainGl_.reset();
@@ -818,8 +823,12 @@ void Engine::updateSources() noexcept {
     } else {
       inc = eff_[static_cast<size_t>(o + 1)] / fsE;
     }
-    S(static_cast<ModSource>(static_cast<int>(ModSource::Lfo1) + k)) =
-        lfo.next(shape, inc, phase, &lfoCurves_[static_cast<size_t>(k)]);
+    const double y = lfo.next(shape, inc, phase, &lfoCurves_[static_cast<size_t>(k)]);
+    // MM-4 : options du LFO (délai, montée, lissage, une fois) ; toutes à 0 / Off : y au bit près
+    auto& sh = lfoShapers_[static_cast<size_t>(k)];
+    const int q = idx(ParamId::Lfo1Delay) + 4 * k;
+    sh.setParameters(eff_[static_cast<size_t>(q)], eff_[static_cast<size_t>(q + 1)], eff_[static_cast<size_t>(q + 2)], eff_[static_cast<size_t>(q + 3)] >= 0.5);
+    S(static_cast<ModSource>(static_cast<int>(ModSource::Lfo1) + k)) = sh.bypass() ? y : sh.process(y, inc);
   }
   S(ModSource::RandomHold) = rndHold_.next(e(ParamId::RndHoldRate) / fsE, false);
   S(ModSource::RandomSmooth) = rndSmooth_.next(e(ParamId::RndSmoothRate) / fsE, true);
@@ -1686,7 +1695,10 @@ void Engine::triggerVoice(bool retrigger, bool gateOpened, bool newNote) noexcep
   noteOnEdge_ = true;  // excitation « Note » des filtres/résonateurs
   for (int k = 0; k < 4; ++k) {
     const int o = idx(ParamId::Lfo1Shape) + 6 * k;
-    if (eff_[static_cast<size_t>(o + 5)] >= 0.5) lfos_[static_cast<size_t>(k)].resetPhase(0.0);
+    // MM-4 : « une fois » relance aussi la phase (un cycle depuis l'offset de phase) ; délai et montée repartent
+    const bool oneShot = eff_[static_cast<size_t>(idx(ParamId::Lfo1OneShot) + 4 * k)] >= 0.5;
+    if (eff_[static_cast<size_t>(o + 5)] >= 0.5 || oneShot) lfos_[static_cast<size_t>(k)].resetPhase(0.0);
+    lfoShapers_[static_cast<size_t>(k)].trigger();
   }
   switch (ch(ParamId::WtPhaseMode)) {
     case 1: oscPhase_[kNodeWT] = 0.0; break;
@@ -1829,6 +1841,7 @@ void Engine::resetAfterRender() noexcept {
   sustainPedal_ = false;
   gate_ = false;
   for (auto& en : envs_) en.reset();
+  for (auto& sh : lfoShapers_) sh.reset();  // MM-4
   purgeStates();
   chainWt_.reset();
   chainFm_.reset();

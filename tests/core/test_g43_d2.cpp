@@ -115,7 +115,7 @@ void testD2Regenerative() {
   // D2R-01 : registre
   {
     const char* want[6] = {"dst.wt1.d2.fb_mode", "dst.wt2.d2.fb_mode", "dst.fm1.d2.fb_mode", "dst.fm2.d2.fb_mode", "dst.gl1.d2.fb_mode", "dst.gl2.d2.fb_mode"};
-    bool ok = kNumParams == 718 && idx(ParamId::DstWt1D2FbMode) == 695;  // MM-3 : 15 courbures ajoutées après les 703 (déclaré)
+    bool ok = kNumParams == 734 && idx(ParamId::DstWt1D2FbMode) == 695;  // MM-3 : +15 courbures, MM-4 : +16 options des LFO (déclaré)
     for (int k = 0; k < 6; ++k)
       ok = ok && std::string(paramSpec(695 + k).stableId) == want[k] && paramSpec(695 + k).type == ParamType::Choice && paramSpec(695 + k).version == 4 &&
            std::string(choiceLabel(static_cast<ParamId>(695 + k), 0)) == "Legacy" && std::string(choiceLabel(static_cast<ParamId>(695 + k), 1)) == "Regenerative";
@@ -148,6 +148,9 @@ void testD2Regenerative() {
         if (line.find(".d2.fb_mode ") != std::string::npos || line.find("param wt.za.shape ") != std::string::npos || line.find("param wt.zb.shape ") != std::string::npos) continue;
         // MM-3 (déclaré) : un vrai preset de format 3 ne contient pas non plus les courbures d'enveloppe (version 5)
         if (line.find(".attack.curve ") != std::string::npos || line.find(".decay.curve ") != std::string::npos || line.find(".release.curve ") != std::string::npos) continue;
+        // MM-4 (déclaré) : ni les options des LFO (version 5)
+        if (line.rfind("param lfo", 0) == 0 && (line.find(".delay ") != std::string::npos || line.find(".rise ") != std::string::npos ||
+                                                 line.find(".smooth ") != std::string::npos || line.find(".oneshot ") != std::string::npos)) continue;
         v3 += line + "\n";
       }
     }

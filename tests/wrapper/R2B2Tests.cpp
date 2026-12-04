@@ -39,7 +39,7 @@ void testR2B2Foundation() {
       dup += all.insert(id.toStdString()).second ? 0 : 1;
       ++reg;
     }
-    const bool ok = params == 718 && reg > 0  // MM-3 : 703 + 15 (déclaré)
+    const bool ok = params == 734 && reg > 0  // MM-3 : 703 + 15 ; MM-4 : + 16 (déclaré)
                     && bad == 0 && dup == 0 && ui::ids::isRegistered("action:bar.panic") &&
                     ui::ids::isRegistered("action:bar.authorize") && ui::ids::isRegistered("action:bar.drone") &&
                     !ui::ids::isWellFormed("PANIC") && !ui::ids::isWellFormed("action:Bar.Panic");

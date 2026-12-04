@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 
 #include "DspConstants.h"
 #include "Rng.h"
@@ -257,6 +258,77 @@ class Envelope {
   double segFrom_ = 0.0, segP_ = 0.0, segK_ = 0.0;
   double level_ = 0.0;
   Stage stage_ = Stage::Idle;
+};
+
+// MM-4 (2026-12-04) : options d'un LFO, appliquées après sa forme, dans cet ordre : une fois (un seul cycle après la
+// note, puis dernière valeur tenue), délai (sortie 0) et montée (gain linéaire 0 -> 1), lissage (un pôle, sans
+// dépassement). Toutes à 0 / Off : la sortie est l'entrée au bit près (aucun calcul ; docs N-MISSION-MOTEUR/mm4).
+class LfoShaper {
+ public:
+  void setSampleRate(double fs) noexcept { fs_ = fs > 0.0 ? fs : 48000.0; }
+  void setParameters(double delayS, double riseS, double smoothS, bool oneShot) noexcept {
+    delaySamples_ = std::llround(std::fmax(delayS, 0.0) * fs_);
+    riseSamples_ = std::llround(std::fmax(riseS, 0.0) * fs_);
+    if (smoothS != smoothS_) {  // coefficient recalculé au seul changement
+      smoothS_ = smoothS;
+      smoothCoef_ = smoothS > 0.0 ? -std::expm1(-1.0 / (smoothS * fs_)) : 1.0;
+    }
+    oneShot_ = oneShot;
+    const bool was = active_;
+    active_ = oneShot_ || delaySamples_ > 0 || riseSamples_ > 0 || smoothS_ > 0.0;
+    if (active_ && !was) primed_ = false;  // options allumées : le lissage part de la prochaine entrée
+  }
+  bool bypass() const noexcept { return !active_; }
+  // note qui relance : délai, montée et cycle unique repartent (la phase du LFO est relancée par l'appelant)
+  void trigger() noexcept {
+    elapsed_ = 0;
+    cycle_ = 0.0;
+    done_ = false;
+  }
+  void reset() noexcept {
+    elapsed_ = std::numeric_limits<long long>::max() / 2;  // aucune note depuis la remise à zéro : délai et montée passés
+    cycle_ = 0.0;
+    done_ = true;
+    first_ = true;
+    primed_ = false;
+  }
+  // y : sortie de la forme ; inc : avance de phase de cet échantillon (cycles)
+  double process(double y, double inc) noexcept {
+    if (!active_) return y;
+    double v = y;
+    if (oneShot_) {
+      if (first_) {  // aucune note depuis la remise à zéro : valeur de départ tenue
+        held_ = y;
+        first_ = false;
+      }
+      if (!done_) {
+        cycle_ += inc;
+        if (cycle_ >= 1.0) done_ = true;  // le cycle est fini : on garde la dernière valeur du cycle
+        else held_ = y;
+      }
+      v = held_;
+    }
+    if (elapsed_ < delaySamples_) {
+      v = 0.0;
+    } else if (riseSamples_ > 0 && elapsed_ - delaySamples_ < riseSamples_) {
+      v *= static_cast<double>(elapsed_ - delaySamples_) / static_cast<double>(riseSamples_);
+    }
+    if (elapsed_ < std::numeric_limits<long long>::max() / 2) ++elapsed_;
+    if (smoothS_ > 0.0) {
+      if (!primed_) {
+        z_ = v;
+        primed_ = true;
+      }
+      z_ += (v - z_) * smoothCoef_;
+      v = z_;
+    }
+    return v;
+  }
+
+ private:
+  double fs_ = 48000.0, smoothS_ = 0.0, smoothCoef_ = 1.0, z_ = 0.0, held_ = 0.0, cycle_ = 0.0;
+  long long delaySamples_ = 0, riseSamples_ = 0, elapsed_ = std::numeric_limits<long long>::max() / 2;
+  bool oneShot_ = false, active_ = false, done_ = true, first_ = true, primed_ = false;
 };
 
 // Courbe personnalisée d'un LFO (2..8 points), y dans [-1,1].

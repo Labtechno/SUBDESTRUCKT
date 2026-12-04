@@ -42,3 +42,15 @@ Choix de Claude, réversibles tant que rien n'est publié :
 - **MM4-06** : écoute (déléguée ; le jugement d'oreille reste signalé comme tel).
 
 ## 3. Journal
+- **Moteur (de 07 h 29 à 07 h 33)** : classe `LfoShaper` (`source/dsp/ModSources.h`) ; 16 paramètres en fin de
+  `ParamTable.inc` (version 5) ; `Engine` : options lues sur les valeurs effectives (modulées), appliquées après la forme
+  de chaque LFO ; la note qui relance les LFO relance aussi délai, montée et cycle unique (« une fois » relance la phase).
+- **Valeurs attendues changées, déclarées (07 h 35)** : listes figées d'identifiants (+16, identifiants VST3 par la
+  formule du fichier), D2R-01 et ZC-01 (718 → 734), D2R-02 (le preset de format 3 du banc retire aussi les options des
+  LFO), UI04-INV et ID-UNIQ (718 → 734).
+- **Mesure (07 h 34 à 07 h 43)** : MM4-01 **PASS** ((a) 10 000 suites, 5 120 000 échantillons, 0 écart ; (b) suite du
+  cœur : statuts de la base plus MM3 et MM4, 199 critères) ; MM4-02 **PASS** (54 cas, 0 écart) ; MM4-03 **PASS**
+  (4 lissages, 0 dépassement) ; MM4-04 **PASS** (8 cas, 0 écart).
+- **Interface : question au propriétaire (07 h 44)** : la plaque LFO de la page MODULATION est pleine (6 réglages par
+  LFO) ; la place des 16 réglages lui revient. Branche locale `mm4-local`, non publiée tant que la couverture
+  (UI04-COV, AX-01) n'est pas tenue.

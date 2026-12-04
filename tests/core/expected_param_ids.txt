@@ -719,3 +719,20 @@ env.aux1.release.curve Float 5
 env.aux2.attack.curve Float 5
 env.aux2.decay.curve Float 5
 env.aux2.release.curve Float 5
+# MM-4 (2026-12-04) : options des LFO, ajoutées en fin (décisions du propriétaire des 2 et 4 déc.)
+lfo1.delay Float 5
+lfo1.rise Float 5
+lfo1.smooth Float 5
+lfo1.oneshot Bool 5
+lfo2.delay Float 5
+lfo2.rise Float 5
+lfo2.smooth Float 5
+lfo2.oneshot Bool 5
+lfo3.delay Float 5
+lfo3.rise Float 5
+lfo3.smooth Float 5
+lfo3.oneshot Bool 5
+lfo4.delay Float 5
+lfo4.rise Float 5
+lfo4.smooth Float 5
+lfo4.oneshot Bool 5

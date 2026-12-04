@@ -720,3 +720,20 @@ env.aux1.release.curve 265087144
 env.aux2.attack.curve 1006538504
 env.aux2.decay.curve 1324164252
 env.aux2.release.curve 1772638953
+# MM-4 (2026-12-04) : options des LFO, ajoutées en fin (décisions du propriétaire des 2 et 4 déc.)
+lfo1.delay 555967921
+lfo1.rise 918913243
+lfo1.smooth 492064576
+lfo1.oneshot 986070798
+lfo2.delay 1443471602
+lfo2.rise 947542394
+lfo2.smooth 87391263
+lfo2.oneshot 1326099983
+lfo3.delay 183491635
+lfo3.rise 976171545
+lfo3.smooth 1830201598
+lfo3.oneshot 1666129168
+lfo4.delay 1070995316
+lfo4.rise 1004800696
+lfo4.smooth 1425528285
+lfo4.oneshot 2006158353

@@ -460,6 +460,10 @@ core MM3-01
 core MM3-02
 core MM3-03
 core ENV-MOD-01
+core MM4-01
+core MM4-02
+core MM4-03
+core MM4-04
 wrapper RK-FM-01
 wrapper RK-CORE-01
 wrapper RK-LAY-01

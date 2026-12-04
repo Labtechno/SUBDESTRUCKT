@@ -248,6 +248,7 @@ class Engine {
   int controlCounter_ = 0, controlPeriod_ = 48;
   std::array<Envelope, 5> envs_{};  // Amp, WT, FM, AUX1, AUX2
   std::array<Lfo, 4> lfos_{};
+  std::array<LfoShaper, 4> lfoShapers_{};  // MM-4 : délai, montée, lissage, une fois (0 / Off : sortie du LFO au bit près)
   std::array<LfoCurve, 4> lfoCurves_{};
   RandomSource rndHold_, rndSmooth_;
   Chaos chaos_;
