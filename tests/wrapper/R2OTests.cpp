@@ -4545,3 +4545,120 @@ void testRingGap() {
 }
 
 
+// ================================================================ MM4-05 (MM-4) : bouton OPTIONS des LFO
+// Précisions écrites le 2026-12-04 à 07 h 47, avant le code (N-MISSION-MOTEUR/mm4/README.md).
+void testMM4Options() {
+  std::fprintf(stderr, "[MM-4 : bouton OPTIONS des LFO (MM4-05)]\n");
+  RigO o;
+  if (!o.open()) {
+    tk::result("MM4-05", false, "editeur indisponible");
+    return;
+  }
+  const auto go = [&](int w, int h) {
+    o.host.setBounds(0, 0, w, h);
+    o.m->setBounds(0, 0, w, h);
+    o.m->showSpace(1);
+    o.m->showSubTab(1, 3);
+    o.m->refreshLayout();
+    for (int i = 0; i < 3; ++i) o.m->refreshNow();
+  };
+  go(1440, 900);
+  std::string first;
+  const auto fail = [&](const std::string& t) {
+    if (first.empty()) first = t;
+  };
+  const auto visibleIds = [&](int k) {  // réglages visibles du LFO k (6 principaux, 4 options)
+    int main = 0, opt = 0;
+    const int m0 = idx(ParamId::Lfo1Shape) + 6 * k, o0 = idx(ParamId::Lfo1Delay) + 4 * k;
+    for (auto* b : o.m->visibleControls()) {
+      const int i = idx(b->boundId());
+      main += (i >= m0 && i < m0 + 6) ? 1 : 0;
+      opt += (i >= o0 && i < o0 + 4) ? 1 : 0;
+    }
+    return std::make_pair(main, opt);
+  };
+  // (b) bascule de chaque LFO, sans écriture de paramètre ; (d) bouton accessible
+  int toggles = 0, toggleBad = 0, otherBad = 0, writeBad = 0, axBad = 0;
+  for (int k = 0; k < 4; ++k) {
+    auto* btn = dynamic_cast<ActionCell*>(findById(*o.m, "action:sound.mod.lfo" + juce::String(k + 1) + ".options"));
+    if (btn == nullptr || !btn->isShowing()) {
+      ++toggleBad;
+      fail("bouton OPTIONS du LFO" + std::to_string(k + 1) + " absent ou cache");
+      continue;
+    }
+    // (d) montage sans fenêtre native : JUCE n'y crée pas de gestionnaire d'accessibilité ; on mesure ce dont il le
+    // construit pour un bouton (titre, bascule -> rôle toggleButton, état coché = état de bascule) — précision déclarée
+    if (btn->getTitle() != "LFO" + juce::String(k + 1) + " options" || !btn->getClickingTogglesState())
+      ++axBad, fail("bouton du LFO" + std::to_string(k + 1) + " : titre ou bascule");
+    const auto before = o.p->parameters().values();
+    ++toggles;
+    btn->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    const auto on = visibleIds(k);
+    if (on.first != 0 || on.second != 4 || !btn->getToggleState()) ++toggleBad, fail("LFO" + std::to_string(k + 1) + " : options non montrees");
+    if (!btn->getToggleState()) ++axBad, fail("bouton du LFO" + std::to_string(k + 1) + " : etat coche absent");
+    for (int j = 0; j < 4; ++j)
+      if (j != k) {
+        const auto v = visibleIds(j);
+        if (v.first != 6 || v.second != 0) ++otherBad, fail("LFO" + std::to_string(j + 1) + " change par le bouton du LFO" + std::to_string(k + 1));
+      }
+    btn->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    const auto off = visibleIds(k);
+    if (off.first != 6 || off.second != 0 || btn->getToggleState()) ++toggleBad, fail("LFO" + std::to_string(k + 1) + " : retour aux reglages principaux");
+    if (o.p->parameters().values() != before) ++writeBad, fail("parametre ecrit par le bouton du LFO" + std::to_string(k + 1));
+  }
+  // (c) disposition, options montrées : aucune page qui défile (1440 et 1920), aucun chevauchement, rien de coupé
+  int cases = 0, scrollBad = 0, overBad = 0, cutBad = 0;
+  for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}, {1180, 760}, {960, 640}}) {
+    go(sz.x, sz.y);
+    o.m->showSubContext(1, 3, 1);  // contexte « options montrées »
+    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    ++cases;
+    auto& vp = o.m->viewport();
+    auto* view = o.m->currentView();
+    if (view == nullptr) {
+      ++cutBad;
+      continue;
+    }
+    if (view->getWidth() > vp.getMaximumVisibleWidth()) ++scrollBad, fail("defilement horizontal a " + std::to_string(sz.x));
+    if (sz.x >= 1440 && view->getHeight() > vp.getMaximumVisibleHeight()) ++scrollBad, fail("page qui defile a " + std::to_string(sz.x));
+    std::vector<juce::Component*> ctl;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+      for (auto* ch : c.getChildren()) {
+        if (!ch->isVisible()) continue;
+        if (dynamic_cast<BoundControl*>(ch) != nullptr || dynamic_cast<juce::Button*>(ch) != nullptr || dynamic_cast<LfoScreen*>(ch) != nullptr) ctl.push_back(ch);
+        walk(*ch);
+      }
+    };
+    walk(*view);
+    for (size_t i = 0; i < ctl.size(); ++i) {
+      auto* par = ctl[i]->getParentComponent();
+      if (par != nullptr && !par->getLocalBounds().contains(ctl[i]->getBounds())) ++cutBad, fail("coupe : " + ctl[i]->getTitle().toStdString() + " a " + std::to_string(sz.x));
+      const auto bi = view->getLocalArea(ctl[i], ctl[i]->getLocalBounds());
+      for (size_t j = i + 1; j < ctl.size(); ++j) {
+        if (ctl[i]->isParentOf(ctl[j]) || ctl[j]->isParentOf(ctl[i])) continue;
+        const auto x = bi.getIntersection(view->getLocalArea(ctl[j], ctl[j]->getLocalBounds()));
+        if (x.getWidth() > 0 && x.getHeight() > 0) ++overBad, fail("chevauchement " + ctl[i]->getTitle().toStdString() + " / " + ctl[j]->getTitle().toStdString() + " a " + std::to_string(sz.x));
+      }
+    }
+    if (sz.x == 1440)
+      if (const char* out = std::getenv("SBD_B2_OUT"); out != nullptr && *out != 0) {  // preuve visuelle
+        juce::PNGImageFormat png;
+        juce::FileOutputStream os(juce::File(juce::String(out)).getChildFile("mm4-options-1440x900.png"));
+        if (os.openedOk()) {
+          os.setPosition(0);
+          os.truncate();
+          png.writeImageToStream(o.m->createComponentSnapshot(o.m->getLocalBounds()), os);
+        }
+      }
+    o.m->showSubContext(1, 3, 0);
+  }
+  const bool ok = toggles == 4 && toggleBad == 0 && otherBad == 0 && writeBad == 0 && axBad == 0 && cases == 4 && scrollBad == 0 && overBad == 0 && cutBad == 0;
+  TK_CHECK(ok);
+  tk::result("MM4-05", ok,
+             "(b) %d boutons OPTIONS : bascule fausse %d, autre LFO change %d, parametre ecrit %d ; (d) role, titre ou etat coche faux %d ; (c) options montrees a "
+             "1440 x 900, 1920 x 1200, 1180 x 760, 960 x 640 : defilement interdit %d, chevauchements %d, commandes coupees %d ; (a) couverture : UI04-COV, UI04-BIND, "
+             "AX-01%s%s",
+             toggles, toggleBad, otherBad, writeBad, axBad, scrollBad, overBad, cutBad, first.empty() ? "" : " ; premier : ", first.c_str());
+}

@@ -1137,6 +1137,7 @@ void testR2ORingColour();   // O-1k : anneaux magenta (MO-COL-01)
 void testMM2Ui();           // MM-2 : attaque a 0 ms, boutons et hote (MM2-04)
 void testPresetNotDirtyAfterLoad();  // Q-1 : preset non marque modifie apres chargement (PRE-DIRTY-01)
 void testNoDuplicateByEdit();  // Q-2 : pas de doublon par changement de source ou de destination (MO-DUP-02)
+void testMM4Options();  // MM-4 : bouton OPTIONS des LFO (MM4-05)
 void testMM3Handles();  // MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)
 void testMacroNameClear();    // Q-5 (Q-DEFAUTS-4-DEC) : nom des macros degage de la poignee (MAC-NAME-01)
 void testSpectrumDbLabels();  // Q-6 (Q-DEFAUTS-4-DEC) : graduations en dB du spectre (SPEC-DB-01)
@@ -1335,6 +1336,7 @@ int main(int argc, char** argv) {
   testSpectrumDbLabels();
   testEnvEffectiveTrace();
   testRingGap();
+  testMM4Options();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

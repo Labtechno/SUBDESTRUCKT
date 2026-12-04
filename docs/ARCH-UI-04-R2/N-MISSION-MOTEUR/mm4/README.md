@@ -57,3 +57,29 @@ Choix de Claude, réversibles tant que rien n'est publié :
 - **Décision du propriétaire (lue le 2026-12-04 à 07 h 47)** : **« Bouton OPTIONS par LFO (Recommandé) »** — un clic
   remplace les 6 réglages du LFO par ses 4 options (DELAY, RISE, SMOOTH, ONE SHOT), un autre clic revient ; rien d'autre
   ne bouge.
+
+### Précisions de MM4-05, écrites le 2026-12-04 à 07 h 47, avant le code de l'interface
+
+Réalisation retenue (décision du propriétaire) : dans chaque rangée LFO de la page MODULATION, un bouton **OPTIONS**
+(dans la ligne de titre de la rangée, à droite) ; un clic remplace les 6 réglages de ce LFO (SHAPE, RATE, SYNC, PHASE,
+DIV, RETRIG) par ses 4 options (DELAY, RISE, SMOOTH, ONE SHOT) aux mêmes places ; un autre clic revient. État de
+l'éditeur seulement (ni preset ni projet), comme le zoom. Pour la couverture, la page MODULATION expose un second
+contexte « options montrées » (mécanisme des sous-contextes déjà utilisé par ENGINEERING).
+
+- (a) **couverture** : UI04-COV, UI04-BIND et AX-01 à 734 / 734 ; UI04-INV et ID-UNIQ à 734 ;
+- (b) **bascule** : pour chaque LFO, un clic montre ses 4 options et cache ses 6 réglages, les autres LFO ne changent
+  pas, un second clic revient ; aucun paramètre écrit (valeurs identiques avant et après) ;
+- (c) **disposition** : options montrées, aux tailles et règles de RM-LAY-01 (1440 × 900, 1920 × 1200 : aucune
+  page qui défile, aucun chevauchement, aucune commande coupée) et RM-LAY-02 (1180 × 760, 960 × 640) ;
+- (d) **bouton accessible** : rôle bouton, titre « LFOn options », état coché quand les options sont montrées ;
+  identifiants `action:sound.mod.lfoN.options` enregistrés.
+- **Interface, premier jet (07 h 48 à 07 h 57)** : bouton OPTIONS (bascule) par LFO, **sous l'aperçu** — la ligne de
+  titre n'a qu'environ 45 px libres entre la poignée « drag » et la grille ; **l'aperçu perd 24 px de hauteur** (écart
+  à « rien d'autre ne bouge », à signaler au propriétaire). Les 4 options prennent les places des 6 réglages.
+  MM4-05 **PASS** au banc ciblé ((d) mesuré sur le titre et l'état de bascule : ce montage sans fenêtre native n'a pas
+  de gestionnaire d'accessibilité, précision déclarée).
+- **Suite complète (07 h 58)** : couverture 734 / 734 (UI04-COV, UI04-BIND, AX-01), mais 5 nouveaux échecs :
+  RM-TAB-01 et COV-R1 (le second contexte « options montrées » de la page compte comme un sous-onglet et change les
+  dénominateurs publiés) ; B204-APPLY (DELAY, RISE, SMOOTH, ONE SHOT hors de la table des libellés) ; FC-BUNDLE et
+  FD-CREATE-MOD (réseau d'ENGINEERING, cause à établir). Suite : remplacer le second contexte par une exploration qui
+  clique les boutons OPTIONS (adaptation déclarée d'UI04-COV et d'AX-01), libellés à faire valider, enquête réseau.

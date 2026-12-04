@@ -211,6 +211,13 @@ class SoundDesignView2 : public SpaceView {
   }
 
   int numTabs() const override { return ctx_.matrixPage ? 5 : 4; }
+  // MM-4 : MODULATION a un second contexte, options des LFO montrées (exploration des commandes, UI04-COV / AX-01)
+  int numSubContexts(int tab) const override { return tab == 3 ? 2 : 1; }
+  juce::String subContextName(int tab, int sub) const override { return tab == 3 && sub == 1 ? juce::String("OPTIONS") : juce::String(); }
+  void showSubContext(int tab, int sub) override {
+    if (tab != 3) return;
+    for (int k = 0; k < 4; ++k) setLfoOptions(k, sub == 1);
+  }
   juce::String tabName(int k) const override {
     switch (juce::jlimit(0, numTabs() - 1, k)) {
       case 0: return nomenclatureText("sound.tab.engines", nomen::kTitle, "ENGINES");
@@ -864,7 +871,20 @@ class SoundDesignView2 : public SpaceView {
     Rule* rule = nullptr;
     ModGrip* grip = nullptr;
     Group knobs;
+    Group opts;                  // MM-4 : DELAY, RISE, SMOOTH, ONE SHOT (aux places des réglages, derrière OPTIONS)
+    ActionCell* optBtn = nullptr;
+    bool showOpts = false;       // état de l'éditeur seulement (ni preset ni projet)
   };
+  // MM-4 (décision du propriétaire du 2026-12-04) : un clic sur OPTIONS remplace les 6 réglages du LFO par ses 4 options
+  void setLfoOptions(int k, bool on) {
+    auto& row = lfo_[static_cast<size_t>(k)];
+    row.showOpts = on;
+    for (auto& c : row.knobs) c->setVisible(!on);
+    for (auto& c : row.opts) c->setVisible(on);
+    if (row.optBtn != nullptr) row.optBtn->setToggleState(on, juce::dontSendNotification);
+    layoutLfoPlate();
+  }
+  bool lfoOptionsShown(int k) const { return lfo_[static_cast<size_t>(juce::jlimit(0, 3, k))].showOpts; }
   void buildModulation() {
     auto& pg = pages_[3];
     for (auto* p : {&envPlate_, &lfoPlate_, &rndPlate_}) pg.addAndMakeVisible(*p);
@@ -912,6 +932,16 @@ class SoundDesignView2 : public SpaceView {
       const auto L = [k](ParamId p1) { return static_cast<ParamId>(idx(p1) + (idx(ParamId::Lfo2Shape) - idx(ParamId::Lfo1Shape)) * k); };
       fill(lfoPlate_, row.knobs, tok::mod,
            {{L(P::Lfo1Shape), "SHAPE"}, {L(P::Lfo1Rate), "RATE"}, {L(P::Lfo1Sync), "SYNC"}, {L(P::Lfo1Phase), "PHASE"}, {L(P::Lfo1Div), "DIV"}, {L(P::Lfo1Retrig), "RETRIG"}});
+      // MM-4 : options du LFO, cachées tant qu'OPTIONS n'est pas allumé
+      const auto LO = [k](ParamId p1) { return static_cast<ParamId>(idx(p1) + 4 * k); };
+      fill(lfoPlate_, row.opts, tok::mod, {{LO(P::Lfo1Delay), "DELAY"}, {LO(P::Lfo1Rise), "RISE"}, {LO(P::Lfo1Smooth), "SMOOTH"}, {LO(P::Lfo1OneShot), "ONE SHOT"}});
+      for (auto& c : row.opts) c->setVisible(false);
+      row.optBtn = &own<ActionCell>(lfoPlate_, juce::String("OPTIONS"), tok::mod);
+      row.optBtn->setClickingTogglesState(true);
+      row.optBtn->setComponentID("action:sound.mod.lfo" + juce::String(k + 1) + ".options");
+      row.optBtn->setTitle("LFO" + juce::String(k + 1) + " options");
+      row.optBtn->setTooltip("LFO" + juce::String(k + 1) + juce::String::fromUTF8(": show DELAY, RISE, SMOOTH and ONE SHOT in place of the main controls; click again to return."));
+      row.optBtn->onClick = [this, k] { setLfoOptions(k, lfo_[static_cast<size_t>(k)].optBtn->getToggleState()); };
     }
     const auto rsec = [this](const char* t, std::initializer_list<Item> items, std::initializer_list<ModSource> srcs) {
       Section s;
@@ -994,8 +1024,11 @@ class SoundDesignView2 : public SpaceView {
       if (row.rule != nullptr) row.rule->setBounds(c.getX(), y - 3, c.getWidth(), 3);
       row.tag->setBounds(c.getX(), y + 2, 80, 18);
       row.grip->setBounds(c.getX() + 84, y + 1, 58, 20);
-      lfoEd_[static_cast<size_t>(k)]->setBounds(c.getX(), y + 22, edW, rh - 26);
+      // MM-4 : bouton OPTIONS sous l'aperçu (la ligne de titre n'a que ~45 px libres) ; l'aperçu perd 24 px de hauteur
+      lfoEd_[static_cast<size_t>(k)]->setBounds(c.getX(), y + 22, edW, rh - 26 - 24);
+      if (row.optBtn != nullptr) row.optBtn->setBounds(c.getX(), y + rh - 26, edW, 20);
       grid(row.knobs, c.getX() + edW + 12, y + 2, 3, 68, std::max(kCellH, (rh - 4) / 2));
+      grid(row.opts, c.getX() + edW + 12, y + 2, 3, 68, std::max(kCellH, (rh - 4) / 2));  // MM-4 : mêmes places
     }
   }
   // aléatoire et suiveurs : groupes en flux (une rangée à 1440, plusieurs sur une page étroite)
