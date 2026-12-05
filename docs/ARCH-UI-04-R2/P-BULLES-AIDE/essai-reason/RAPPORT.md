@@ -33,4 +33,5 @@ pendant l'essai en main du propriétaire.
 
 ## Suite
 
-Essai en main du propriétaire. Le morceau d'essai « Sans titre » reste ouvert dans Reason, sans enregistrement.
+Essai en main du propriétaire, sur le morceau d'essai « Sans titre » (non enregistré) : **« Validé »** (réponse lue le
+2026-12-05 à 20 h 44).
