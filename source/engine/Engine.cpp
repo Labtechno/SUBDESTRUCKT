@@ -200,6 +200,8 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q) {
   applyAutonomyMask();
   outGain_.setLength(std::max(1, static_cast<int>(std::lround(kSmoothingSeconds * hostRate))));
   outGain_.reset(dbToGain(base_[ParamId::OutGain]));
+  fmVol_.setLength(smoothLen);
+  fmVol_.reset(dbToGain(base_[ParamId::FmVolume]));
   for (auto& en : envs_) en.setSampleRate(fsE);
   for (auto& sh : lfoShapers_) {  // MM-4
     sh.setSampleRate(fsE);
@@ -443,6 +445,10 @@ void Engine::setParameters(const ParamValues& base) noexcept {
     const double v = base.v[ii];
     if (static_cast<ParamId>(i) == ParamId::OutGain) {
       outGain_.setTarget(dbToGain(v));
+    } else if (static_cast<ParamId>(i) == ParamId::FmVolume) {  // R2-T (T-1) : rampe en gain linéaire (cible exacte)
+      fmVol_.setTarget(dbToGain(v));
+      cur_[ii] = v;
+      if (!modulated_[ii]) eff_[ii] = v;
     } else if (spec.smoothingMs > 0.0f) {
       auto& r = ramps_[ii];
       if (v != r.target()) {
@@ -1520,6 +1526,18 @@ void Engine::tick(double& L, double& R) noexcept {
   const double g = env * velGain;
   double wL = wt * g, wR = wL;
   double fL = fmL * g, fR = fmR * g;
+  // R2-T (T-1) : FM VOLUME, gain du moteur FM avant BALANCE et la chaîne locale FM (comme LEVEL pour la table d'ondes) ;
+  // 0 dB est un gain de 1 exact (la rampe atteint exactement sa cible) : le calcul est alors sauté, sortie identique au
+  // bit près ; modulation au rythme de contrôle, comme OUT GAIN. Sans effet sur la modulation et l'écran CARRIER.
+  {
+    double fv = fmVol_.next();
+    const auto fvi = static_cast<size_t>(idx(ParamId::FmVolume));
+    if (modulated_[fvi]) fv *= dbToGain(eff_[fvi] - base_[ParamId::FmVolume]);
+    if (fv != 1.0) {
+      fL *= fv;
+      fR *= fv;
+    }
+  }
   // Balance WT/FM (Performance) : gains audio des moteurs, sans effet sur la modulation, la topologie ni les phases.
   // Centre = mixage existant (aucune opération) ; -1 = WT seule ; +1 = FM seul ; jamais d'amplification (gains <= 1).
   const double bal = e(ParamId::PerfBalance);

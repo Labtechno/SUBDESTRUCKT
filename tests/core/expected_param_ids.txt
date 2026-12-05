@@ -736,3 +736,4 @@ lfo4.delay Float 5
 lfo4.rise Float 5
 lfo4.smooth Float 5
 lfo4.oneshot Bool 5
+fm.volume Float 6

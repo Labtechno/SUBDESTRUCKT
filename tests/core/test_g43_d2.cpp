@@ -115,7 +115,7 @@ void testD2Regenerative() {
   // D2R-01 : registre
   {
     const char* want[6] = {"dst.wt1.d2.fb_mode", "dst.wt2.d2.fb_mode", "dst.fm1.d2.fb_mode", "dst.fm2.d2.fb_mode", "dst.gl1.d2.fb_mode", "dst.gl2.d2.fb_mode"};
-    bool ok = kNumParams == 734 && idx(ParamId::DstWt1D2FbMode) == 695;  // MM-3 : +15 courbures, MM-4 : +16 options des LFO (déclaré)
+    bool ok = kNumParams == 735 && idx(ParamId::DstWt1D2FbMode) == 695;  // MM-3 : +15 courbures, MM-4 : +16 options des LFO, R2-T : +1 FM VOLUME (déclaré)
     for (int k = 0; k < 6; ++k)
       ok = ok && std::string(paramSpec(695 + k).stableId) == want[k] && paramSpec(695 + k).type == ParamType::Choice && paramSpec(695 + k).version == 4 &&
            std::string(choiceLabel(static_cast<ParamId>(695 + k), 0)) == "Legacy" && std::string(choiceLabel(static_cast<ParamId>(695 + k), 1)) == "Regenerative";
@@ -151,6 +151,8 @@ void testD2Regenerative() {
         // MM-4 (déclaré) : ni les options des LFO (version 5)
         if (line.rfind("param lfo", 0) == 0 && (line.find(".delay ") != std::string::npos || line.find(".rise ") != std::string::npos ||
                                                  line.find(".smooth ") != std::string::npos || line.find(".oneshot ") != std::string::npos)) continue;
+        // R2-T (déclaré) : ni FM VOLUME (version 6)
+        if (line.rfind("param fm.volume ", 0) == 0) continue;
         v3 += line + "\n";
       }
     }

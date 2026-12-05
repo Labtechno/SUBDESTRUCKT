@@ -739,3 +739,4 @@ SBD_PARAM(Lfo4Delay, "lfo4.delay", "LFO4 Delay", ParamType::Float, "s", 0.0f, 10
 SBD_PARAM(Lfo4Rise, "lfo4.rise", "LFO4 Rise", ParamType::Float, "s", 0.0f, 10.0f, 0.0f, 0.0f, true, 5, Domain::Time, kRateControl, false, 13.287712379549449f, 0.0f, 10.0f, "", "lfo4", 0)
 SBD_PARAM(Lfo4Smooth, "lfo4.smooth", "LFO4 Smooth", ParamType::Float, "s", 0.0f, 1.0f, 0.0f, 0.0f, true, 5, Domain::Time, kRateControl, false, 9.965784284662087f, 0.0f, 1.0f, "", "lfo4", 0)
 SBD_PARAM(Lfo4OneShot, "lfo4.oneshot", "LFO4 One Shot", ParamType::Bool, "", 0.0f, 1.0f, 0.0f, 0.0f, false, 5, Domain::Disc, kRateEvent, false, 0.0f, 0.0f, 1.0f, "", "lfo4", 0)
+SBD_PARAM(FmVolume, "fm.volume", "FM Volume", ParamType::Float, "dB", -48.0f, 6.0f, 0.0f, 20.0f, true, 6, Domain::Db, kRateControl, false, 54.0f, -48.0f, 6.0f, "", "fm", 2)

@@ -244,6 +244,7 @@ class Engine {
   bool envModulated_ = false;  // MM-3 : un réglage d'enveloppe est modulé (relu au rythme de contrôle)
   bool anyEnvelopeModulated() const noexcept;
   LinearRamp outGain_;
+  LinearRamp fmVol_;  // R2-T (T-1) : FM VOLUME, gain linéaire lissé au rythme moteur
 
   // modulation
   CompiledMod* mod_ = nullptr;

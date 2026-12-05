@@ -466,6 +466,8 @@ core MM4-02
 core MM4-03
 core MM4-04
 core MM4-06
+core RT-FMVOL-01
+core RT-FMVOL-02
 core BL-MEM-01a
 wrapper RK-FM-01
 wrapper RK-CORE-01
