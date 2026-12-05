@@ -1,0 +1,4 @@
+echec connu (documente) : wrapper:AUT-02
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT BL-FLUID-01 FAIL 64 x 16 : operation la plus lente 43.7 ms (echanger, dessin de la grille compris) ; plus long arret de l'interface pendant APPLY 24.3 ms, pendant CREATE 58.1 ms (seuil 50) ; ecarts 1
+wrapper : 334 criteres (2 FAIL), synthese 'wrapper_tests : 253 controles, 4 echecs, 334 criteres rapportes', code 1
+BARRIERE : REFUS
