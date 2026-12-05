@@ -1,0 +1,495 @@
+// SUBDESTRUCKT — R2-S (étape 7, ENGINEERING, A-10, INC-14) : bancs de la nouvelle ENGINEERING (subdestruckt_wrapper_tests).
+// Critères enregistrés avant mesure (docs/ARCH-UI-04-R2/S-ENGINEERING/CAHIER-DES-CHARGES.md §4, validé par le propriétaire
+// le 2026-12-05 à 12 h 15). La nouvelle ENGINEERING est essayée interrupteur allumé (eng7ForTests avant la construction de
+// l'éditeur) ; le plugin garde l'ancienne tant que la mise en service n'est pas décidée.
+//  S-TAB-01   une rangée de 6 onglets ; les 10 adresses d'outil ouvrent la bonne page et la bonne section
+//  S-SAME-01  chaque commande des 10 outils existe toujours, même identifiant, même action (inventaire avant / après)
+//  S-FIT-01   SETUP et TOOLS sans chevauchement ni débordement ; à 1440 x 900 (zooms 75 et 100 %) sans défilement
+//  S-TXT-01   aucun nom interne ni mot de la liste de jargon dans les textes visibles d'ENGINEERING et de l'Inspector
+//  S-KEY-01   ordre de tabulation de SETUP et de TOOLS : de haut en bas, section par section ; focus visible
+//  S-COST-01  dessin de SETUP et de TOOLS : 2 ms au plus (médiane de 31)
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+#include <iterator>
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "TestKit.h"
+#include "plugin/PluginProcessor.h"
+#include "ui/Components.h"
+#include "ui/MainEditor.h"
+#include "ui/Views.h"
+
+#if JUCE_MAC
+#include <CoreFoundation/CoreFoundation.h>
+#endif
+#if !JUCE_MAC
+namespace juce::detail {
+bool dispatchNextMessageOnSystemQueue(bool returnIfNoPendingMessages);
+}  // namespace juce::detail
+#endif
+
+using namespace sbd;
+using namespace sbd::ui;
+
+namespace {
+
+void walk(juce::Component& c, const std::function<void(juce::Component&)>& f) {
+  f(c);
+  for (auto* ch : c.getChildren()) walk(*ch, f);
+}
+
+double nowMs() { return juce::Time::getMillisecondCounterHiRes(); }
+
+// éditeur sur le bureau (comme dans un hôte), nouvelle ENGINEERING allumée ou non
+struct Rig {
+  std::unique_ptr<SubdestrucktProcessor> p = std::make_unique<SubdestrucktProcessor>();
+  std::unique_ptr<juce::Component> host = std::make_unique<juce::Component>();
+  std::unique_ptr<juce::AudioProcessorEditor> ed;
+  MainEditor* m = nullptr;
+  explicit Rig(bool eng7 = true, int w = 1440, int h = 900) {
+    p->prepareToPlay(48000.0, 256);
+    const bool before = eng7ForTests();  // une simulation de mise en service (SBD_ENG7_ON) garde son réglage
+    eng7ForTests() = eng7;
+    ed.reset(p->createEditorIfNeeded());
+    eng7ForTests() = before;
+    m = dynamic_cast<MainEditor*>(ed.get());
+    if (m == nullptr) return;
+    host->setBounds(40, 40, w, h);
+    m->setBounds(0, 0, w, h);
+    host->addAndMakeVisible(*m);
+    host->setVisible(true);
+    host->addToDesktop(0);
+    m->setInspectorOpen(false);
+    m->showSubTab(2, 0);
+    settle();
+  }
+  ~Rig() {
+    if (ed) p->editorBeingDeleted(ed.get());
+    ed.reset();
+    host->removeFromDesktop();
+  }
+  void settle(int n = 4) {
+    for (int i = 0; i < n; ++i) m->refreshNow();
+  }
+  void size(int w, int h) {
+    host->setSize(w, h);
+    m->setSize(w, h);
+    m->refreshLayout();
+    settle();
+  }
+  void open(int tool) {
+    m->showSubTab(2, tool);
+    m->refreshLayout();
+    settle(3);
+  }
+};
+
+}  // namespace
+
+// captures des pages SETUP et TOOLS (aucun test)
+void captureS7(const char* dir) {
+  const juce::File out(juce::String::fromUTF8(dir));
+  out.createDirectory();
+  auto save = [&](juce::Component& c, const juce::String& name) {
+    const auto img = c.createComponentSnapshot(c.getLocalBounds(), true, 1.0f);
+    juce::File f = out.getChildFile(name);
+    f.deleteFile();
+    juce::FileOutputStream os(f);
+    juce::PNGImageFormat png;
+    if (os.openedOk()) png.writeImageToStream(img, os);
+    std::printf("capture %s\n", f.getFullPathName().toRawUTF8());
+  };
+  Rig rig(true);
+  if (rig.m == nullptr) return;
+  struct Shot {
+    int w, h;
+    bool insp;
+    const char* tag;
+  } shots[] = {{1440, 900, false, "1440x900"}, {1440, 900, true, "1440x900-inspector"}, {1180, 760, false, "1180x760"}};
+  for (const auto& s : shots) {
+    rig.size(s.w, s.h);
+    rig.m->setInspectorOpen(s.insp);
+    rig.m->refreshLayout();
+    for (int tool : {5, 8, 0}) {
+      rig.open(tool);
+      save(*rig.m, juce::String("s7-") + (tool == 5 ? "setup" : tool == 8 ? "tools" : "fm") + "-" + s.tag + ".png");
+    }
+  }
+}
+
+namespace {
+
+// commandes montrées d'une page : paramètre, identifiant, ou genre + texte (renommages validés le 2026-12-05 à 12 h 15)
+std::string commandKey(juce::Component& c) {
+  static const std::map<std::string, std::string> renamed = {{"LEARN TARGET", "LEARN"}, {"COMMIT", "KEEP"}, {"RESET", "BACK TO START"}, {"CAPTURE", "CAPTURE NOW"}};
+  if (auto* b = dynamic_cast<BoundControl*>(&c); b != nullptr && b->boundId() != ParamId::Count) return "param:" + std::string(paramSpec(b->boundId()).stableId);
+  const auto id = c.getComponentID().toStdString();
+  const bool interactive = dynamic_cast<juce::Button*>(&c) != nullptr || dynamic_cast<juce::ComboBox*>(&c) != nullptr || dynamic_cast<juce::Slider*>(&c) != nullptr ||
+                           dynamic_cast<juce::TextEditor*>(&c) != nullptr || dynamic_cast<BoundControl*>(&c) != nullptr;
+  if (!interactive) return {};
+  if (!id.empty()) return "id:" + id;
+  if (auto* cb = dynamic_cast<juce::ComboBox*>(&c)) return "list:" + (cb->getTitle().isNotEmpty() ? cb->getTitle() : cb->getItemText(0)).toStdString();
+  if (auto* sl = dynamic_cast<juce::Slider*>(&c)) return "slider:" + sl->getTitle().toStdString();
+  if (auto* te = dynamic_cast<juce::TextEditor*>(&c)) return "field:" + te->getTextToShowWhenEmpty().toStdString();
+  if (auto* bt = dynamic_cast<juce::Button*>(&c)) {
+    auto t = bt->getButtonText().toStdString();
+    if (auto it = renamed.find(t); it != renamed.end()) t = it->second;
+    return "button:" + t;
+  }
+  return {};
+}
+
+std::multiset<std::string> inventory(Rig& rig, int tool) {
+  rig.open(tool);
+  std::multiset<std::string> out;
+  if (auto* v = rig.m->currentView())
+    walk(*v, [&](juce::Component& c) {
+      if (!c.isShowing()) return;
+      if (auto k = commandKey(c); !k.empty()) out.insert(k);
+    });
+  return out;
+}
+
+juce::Viewport* outerViewport(juce::Component* view) {
+  for (auto* a = view != nullptr ? view->getParentComponent() : nullptr; a != nullptr; a = a->getParentComponent())
+    if (auto* vp = dynamic_cast<juce::Viewport*>(a)) return vp;
+  return nullptr;
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------- S-TAB-01
+void testS7Tab01() {
+  int bad = 0, checks = 0;
+  std::string first;
+  auto expect = [&](bool ok, const std::string& what) {
+    ++checks;
+    if (!ok && bad++ == 0) first = what;
+  };
+  Rig rig(true);
+  if (rig.m == nullptr) {
+    tk::result("S-TAB-01", false, "editeur introuvable");
+    return;
+  }
+  TabStrip* pages = nullptr;
+  TabStrip* tools = nullptr;
+  rig.open(0);
+  walk(*rig.m->currentView(), [&](juce::Component& c) {
+    if (c.getComponentID() == "eng.groups") pages = dynamic_cast<TabStrip*>(&c);
+    if (c.getComponentID() == "eng.tools") tools = dynamic_cast<TabStrip*>(&c);
+  });
+  static const char* names[6] = {"FM NETWORK", "CROSS NETWORK", "MODULATION", "BANK LAB", "SETUP", "TOOLS"};
+  expect(pages != nullptr && pages->count() == 6, "rangee de 6 onglets");
+  if (pages != nullptr && pages->count() == 6)
+    for (int k = 0; k < 6; ++k) expect(pages->name(k) == names[k], std::string("onglet ") + names[k]);
+  expect(tools == nullptr || !tools->isShowing(), "rangee des outils cachee");
+  // une adresse d'outil ouvre sa page ; son contenu est montre
+  static const int pageOf[10] = {0, 1, 2, 3, 4, 4, 5, 4, 5, 4};
+  static const char* marker[10] = {"", "", "", "", "param:voice.mode", "list:Presets", "button:RANDOMIZE", "button:LEARN", "id:action:eng.diag.reactive", "id:action:eng.captures.now"};
+  for (int t = 0; t < 10; ++t) {
+    const auto inv = inventory(rig, t);
+    auto* v = dynamic_cast<SpaceView*>(rig.m->currentView());
+    expect(v != nullptr && v->currentTab() == t, "adresse " + std::to_string(t) + " gardee");
+    expect(pages != nullptr && pages->current() == pageOf[t], "adresse " + std::to_string(t) + " : page " + std::to_string(pageOf[t]));
+    if (*marker[t] != 0) expect(inv.count(marker[t]) > 0, "adresse " + std::to_string(t) + " : " + marker[t] + " montre");
+    if (pageOf[t] == 4)  // SETUP : les quatre anciens outils sont montres ensemble
+      for (const char* m : {"param:voice.mode", "list:Presets", "button:LEARN", "id:action:eng.captures.now"}) expect(inv.count(m) > 0, std::string("SETUP montre ") + m);
+    if (pageOf[t] == 5)
+      for (const char* m : {"button:RANDOMIZE", "id:action:eng.diag.reactive"}) expect(inv.count(m) > 0, std::string("TOOLS montre ") + m);
+  }
+  // clic sur un onglet : la page s'ouvre (SETUP puis TOOLS, puis retour a FM NETWORK)
+  if (pages != nullptr && pages->onChange) {
+    for (int p : {4, 5, 0}) {
+      pages->onChange(p);
+      rig.m->refreshLayout();
+      rig.settle(2);
+      auto* v = dynamic_cast<SpaceView*>(rig.m->currentView());
+      expect(v != nullptr && pageOf[v->currentTab()] == p, "clic sur l'onglet " + std::to_string(p));
+    }
+  }
+  TK_CHECK(bad == 0);
+  tk::result("S-TAB-01", bad == 0, "%d verifications : rangee de 6 onglets (FM NETWORK, CROSS NETWORK, MODULATION, BANK LAB, SETUP, TOOLS), 10 adresses d'outil -> page et contenu, clics sur les onglets ; ecarts %d%s%s",
+             checks, bad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ---------------------------------------------------------------- S-SAME-01
+void testS7Same01() {
+  std::multiset<std::string> before, after;
+  {
+    Rig old(false);
+    if (old.m != nullptr)
+      for (int t = 0; t < 10; ++t) {
+        const auto inv = inventory(old, t);
+        before.insert(inv.begin(), inv.end());
+      }
+  }
+  {
+    Rig rig(true);
+    if (rig.m != nullptr)
+      for (int page : {0, 1, 2, 3, 4, 6}) {  // une adresse par page
+        const auto inv = inventory(rig, page);
+        after.insert(inv.begin(), inv.end());
+      }
+  }
+  std::vector<std::string> missing, extra;
+  std::set_difference(before.begin(), before.end(), after.begin(), after.end(), std::back_inserter(missing));
+  std::set_difference(after.begin(), after.end(), before.begin(), before.end(), std::back_inserter(extra));
+  const bool ok = !before.empty() && missing.empty() && extra.empty();
+  TK_CHECK(ok);
+  tk::result("S-SAME-01", ok, "commandes des 10 outils : avant %d, apres %d ; disparues %d%s%s, en plus %d%s%s (renommages valides : LEARN, KEEP, BACK TO START, CAPTURE NOW)",
+             static_cast<int>(before.size()), static_cast<int>(after.size()), static_cast<int>(missing.size()), missing.empty() ? "" : " premiere ",
+             missing.empty() ? "" : missing.front().c_str(), static_cast<int>(extra.size()), extra.empty() ? "" : " premiere ", extra.empty() ? "" : extra.front().c_str());
+}
+
+// ---------------------------------------------------------------- S-FIT-01
+void testS7Fit01() {
+  int bad = 0, cases = 0, scrolled = 0;
+  std::string first;
+  Rig rig(true);
+  if (rig.m == nullptr) {
+    tk::result("S-FIT-01", false, "editeur introuvable");
+    return;
+  }
+  struct Case {
+    int w, h;
+    bool insp;
+    int zoom;
+    bool noScroll;
+  } cs[] = {{1440, 900, false, 100, true}, {1440, 900, true, 100, true}, {1440, 900, false, 75, true}, {1440, 900, true, 75, true},
+            {1180, 760, false, 100, false}, {1180, 760, true, 100, false}, {960, 640, false, 100, false}, {960, 640, true, 100, false}};
+  for (const auto& c : cs)
+    for (int tool : {5, 8}) {
+      ++cases;
+      rig.size(c.w, c.h);
+      rig.m->setZoomPercent(c.zoom);
+      rig.m->setInspectorOpen(c.insp);
+      rig.m->refreshLayout();
+      rig.open(tool);
+      auto* view = rig.m->currentView();
+      auto* sv = dynamic_cast<SpaceView*>(view);
+      const std::string where = std::to_string(c.w) + "x" + std::to_string(c.h) + (c.insp ? " Inspector" : "") + " zoom " + std::to_string(c.zoom) + (tool == 5 ? " SETUP" : " TOOLS");
+      if (view == nullptr || sv == nullptr) {
+        ++bad;
+        continue;
+      }
+      std::vector<juce::Component*> kids;
+      for (auto* k : view->getChildren())  // le message d'une liste vide est posé dans le cadre de sa liste (E-05)
+        if (k->isVisible() && !k->getBounds().isEmpty() && k->getComponentID() != "eng.empty") kids.push_back(k);
+      for (size_t i = 0; i < kids.size(); ++i) {
+        if (!view->getLocalBounds().contains(kids[i]->getBounds())) {
+          if (bad++ == 0) first = where + " : hors de la vue " + kids[i]->getComponentID().toStdString() + " " + kids[i]->getTitle().toStdString();
+        }
+        for (size_t j = i + 1; j < kids.size(); ++j)
+          if (kids[i]->getBounds().intersects(kids[j]->getBounds()) && (bad < 8 ? (tk::info("S-FIT-01 : %s : %s/%s x %s/%s", where.c_str(), kids[i]->getComponentID().toRawUTF8(),
+                                                                                              kids[i]->getTitle().toRawUTF8(), kids[j]->getComponentID().toRawUTF8(), kids[j]->getTitle().toRawUTF8()), true) : true) && bad++ == 0)
+            first = where + " : " + kids[i]->getComponentID().toStdString() + "/" + kids[i]->getTitle().toStdString() + " x " + kids[j]->getComponentID().toStdString() + "/" +
+                    kids[j]->getTitle().toStdString();
+      }
+      auto* vp = outerViewport(view);
+      const bool scrolls = vp != nullptr && view->getHeight() > vp->getMaximumVisibleHeight();
+      scrolled += scrolls ? 1 : 0;
+      if (c.noScroll && scrolls && bad++ == 0) first = where + " : la page defile";
+      if (view->getHeight() < sv->minimumHeightFor(view->getWidth()) && bad++ == 0) first = where + " : vue plus basse que sa hauteur necessaire";
+    }
+  rig.m->setZoomPercent(100);
+  TK_CHECK(bad == 0);
+  tk::result("S-FIT-01", bad == 0, "SETUP et TOOLS, %d cas (1440 x 900 zooms 75 et 100 %%, 1180 x 760, 960 x 640, Inspector ferme ou ouvert) : chevauchements, debordements ou defilement a 1440 x 900 %d ; defilement sous 1440 x 900 : %d cas%s%s",
+             cases, bad, scrolled, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ---------------------------------------------------------------- S-TXT-01
+void testS7Txt01() {
+  static const char* banned[] = {"StableModRouteID", "published sources", "(validated, Undo)", "not saved in the preset", "per-user", "reserved CCs", "autonomous armings",
+                                 "(wt.", "wt.x", "Learning:", "assignment(s)", "Evolve counters", "(unchanged)", "R2 CAPTURES", "AND authorized", "factory:", ".sdwt",
+                                 "user banks", "parameter(s)", "Inspector \xe2\x80\xba Randomize lock", "T2 (D)", "Thiran", "engine Fs", "Non-finite", "Guard +30",
+                                 "PM bound", "ELP +24", "TA log", "generation ", "source=", "decimated", "STABLE ID", "StableID", "RATES:", "path       ",
+                                 "COMMIT", "LEARN TARGET"};
+  int texts = 0, bad = 0;
+  std::string first;
+  auto scan = [&](const juce::String& s, const std::string& where) {
+    if (s.isEmpty()) return;
+    ++texts;
+    for (const char* w : banned)
+      if (s.contains(juce::String::fromUTF8(w))) {
+        if (bad < 12) tk::info("S-TXT-01 : %s : %s dans \"%s\"", where.c_str(), w, s.substring(0, 120).toRawUTF8());
+        if (bad++ == 0) first = where + " : " + w + " dans \"" + s.substring(0, 90).toStdString() + "\"";
+      }
+  };
+  Rig rig(true);
+  if (rig.m == nullptr) {
+    tk::result("S-TXT-01", false, "editeur introuvable");
+    return;
+  }
+  rig.m->setInspectorOpen(true);
+  rig.m->refreshLayout();
+  static const char* pageName[6] = {"FM NETWORK", "CROSS NETWORK", "MODULATION", "BANK LAB", "SETUP", "TOOLS"};
+  const int tools[6] = {0, 1, 2, 3, 4, 6};
+  for (int p = 0; p < 6; ++p) {
+    rig.open(tools[p]);
+    walk(*rig.m, [&](juce::Component& c) {
+      if (!c.isShowing()) return;
+      const std::string where = pageName[p];
+      if (auto* l = dynamic_cast<juce::Label*>(&c)) scan(l->getText(), where);
+      if (auto* b = dynamic_cast<juce::Button*>(&c)) scan(b->getButtonText(), where);
+      if (auto* cb = dynamic_cast<juce::ComboBox*>(&c)) {
+        scan(cb->getText(), where);
+        for (int i = 0; i < cb->getNumItems(); ++i) scan(cb->getItemText(i), where);
+      }
+      if (auto* te = dynamic_cast<juce::TextEditor*>(&c)) scan(te->getTextToShowWhenEmpty(), where);
+      // infobulles : remplacées par les bulles d'aide (phase S-4, reste de R2-P), hors de ce critère
+      scan(c.getTitle(), where + " (titre)");
+      if (auto* h = dynamic_cast<HudDisplay*>(&c)) {
+        scan(h->data().title, where + " (afficheur)");
+        scan(h->data().source, where + " (afficheur)");
+        for (const auto& r : h->data().rows) {
+          scan(r.key, where + " (afficheur)");
+          scan(r.value, where + " (afficheur)");
+        }
+      }
+    });
+  }
+  TK_CHECK(bad == 0);
+  tk::result("S-TXT-01", bad == 0, "%d textes visibles des 6 pages d'ENGINEERING et de l'Inspector examines (libelles, boutons, listes, champs, titres, afficheurs ; infobulles : avec les bulles d'aide) : mots de jargon %d%s%s",
+             texts, bad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ---------------------------------------------------------------- S-KEY-01
+void testS7Key01() {
+  int bad = 0, steps = 0, diff = 0;
+  std::string first;
+  Rig rig(true);
+  if (rig.m == nullptr) {
+    tk::result("S-KEY-01", false, "editeur introuvable");
+    return;
+  }
+  for (int tool : {5, 8}) {
+    rig.open(tool);
+    auto* view = rig.m->currentView();
+    // sections dans l'ordre de lecture : rectangles des plaques (titres des sections montrés)
+    std::vector<juce::Rectangle<int>> plates;
+    walk(*view, [&](juce::Component& c) {
+      if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && l->isShowing() && l->getParentComponent() == view)
+        for (const char* t : {"VOICE", "TUNING", "PRESETS", "MIDI LEARN", "CAPTURES", "RANDOMIZE", "DIAGNOSTICS"})
+          if (l->getText() == t) plates.push_back(l->getBounds());
+    });
+    std::sort(plates.begin(), plates.end(), [](auto a, auto b) { return a.getY() < b.getY(); });
+    auto sectionOf = [&](juce::Component& c) {  // colonne : le titre le plus à droite qui commence avant la commande ; puis le plus proche au-dessus
+      const auto p = view->getLocalArea(&c, c.getLocalBounds()).getCentre();
+      int col = -1;
+      for (const auto& t : plates)
+        if (t.getX() <= p.x + 4) col = std::max(col, t.getX());
+      int best = -1, bestY = -1;
+      for (size_t k = 0; k < plates.size(); ++k)
+        if (plates[k].getX() == col && plates[k].getY() <= p.y && plates[k].getY() > bestY) best = static_cast<int>(k), bestY = plates[k].getY();
+      return best;
+    };
+    // ordre de tabulation de la page (traverseur du clavier de JUCE), commandes montrées seulement
+    std::vector<juce::Component*> order;
+    if (auto trav = view->createKeyboardFocusTraverser())
+      for (auto* c : trav->getAllComponents(view))
+        if (c->isShowing() && view->isParentOf(c) && commandKey(*c).size() > 0) order.push_back(c);
+    // une section n'est jamais reprise après l'avoir quittée (de haut en bas, section par section)
+    std::set<int> done;
+    int cur = -2;
+    for (auto* c : order) {
+      ++steps;
+      const int s = sectionOf(*c);
+      if (std::getenv("SBD_S7_KEYTRACE") != nullptr) std::printf("  ordre %s : %s -> section %d\n", tool == 5 ? "SETUP" : "TOOLS", commandKey(*c).c_str(), s);
+      if (s == cur) continue;
+      if (done.count(s) > 0 && bad++ == 0) first = std::string(tool == 5 ? "SETUP" : "TOOLS") + " : section reprise apres l'avoir quittee (" + commandKey(*c) + ")";
+      if (cur != -2) done.insert(cur);
+      cur = s;
+    }
+    // focus visible : une commande au clavier se dessine autrement
+    if (!order.empty()) {
+      auto* c = order.front();
+      focusvis::shown() = false;
+      const auto off = c->createComponentSnapshot(c->getLocalBounds(), true, 1.0f);
+      focusNoteKeyboard();
+      c->grabKeyboardFocus();
+      const auto on = c->createComponentSnapshot(c->getLocalBounds(), true, 1.0f);
+      int d = 0;
+      for (int y = 0; y < std::min(off.getHeight(), on.getHeight()); ++y)
+        for (int x = 0; x < std::min(off.getWidth(), on.getWidth()); ++x) d += off.getPixelAt(x, y) != on.getPixelAt(x, y) ? 1 : 0;
+      diff += d;
+      if (d < 20 && bad++ == 0) first = std::string(tool == 5 ? "SETUP" : "TOOLS") + " : focus invisible sur " + commandKey(*c);
+      focusvis::shown() = false;
+    }
+  }
+  TK_CHECK(bad == 0);
+  tk::result("S-KEY-01", bad == 0, "SETUP et TOOLS : %d pas de tabulation, aucune section reprise apres l'avoir quittee, focus visible (%d pixels changes) ; ecarts %d%s%s", steps, diff,
+             bad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// ---------------------------------------------------------------- S-COST-01
+void testS7Cost01() {
+  Rig rig(true);
+  if (rig.m == nullptr) {
+    tk::result("S-COST-01", false, "editeur introuvable");
+    return;
+  }
+  double worst = 0.0;
+  juce::String detail;
+  for (int tool : {5, 8}) {
+    rig.open(tool);
+    auto* view = rig.m->currentView();
+    juce::Image img(juce::Image::ARGB, std::max(1, view->getWidth()), std::max(1, view->getHeight()), true);
+    for (int i = 0; i < 3; ++i) {
+      juce::Graphics g(img);
+      view->paintEntireComponent(g, true);
+    }
+    std::vector<double> t;
+    for (int i = 0; i < 31; ++i) {
+      const double t0 = nowMs();
+      {
+        juce::Graphics g(img);
+        view->paintEntireComponent(g, true);
+      }
+      t.push_back(nowMs() - t0);
+    }
+    std::sort(t.begin(), t.end());
+    const double med = t[t.size() / 2];
+    if (std::getenv("SBD_S7_PROFILE") != nullptr) {  // mise au point : coût de chaque enfant de la vue
+      for (auto* c : view->getChildren()) {
+        if (!c->isVisible() || c->getWidth() <= 0 || c->getHeight() <= 0) continue;
+        juce::Image im(juce::Image::ARGB, c->getWidth(), c->getHeight(), true);
+        const double t0 = nowMs();
+        for (int i = 0; i < 10; ++i) {
+          juce::Graphics g(im);
+          c->paintEntireComponent(g, true);
+        }
+        const double dt = (nowMs() - t0) / 10.0;
+        if (dt > 0.05) std::printf("  profil %-34s %-28s %dx%d %.3f ms\n", c->getComponentID().toRawUTF8(), c->getTitle().substring(0, 28).toRawUTF8(), c->getWidth(), c->getHeight(), dt);
+      }
+      juce::Image im(juce::Image::ARGB, view->getWidth(), view->getHeight(), true);
+      const double t0 = nowMs();
+      for (int i = 0; i < 10; ++i) {
+        juce::Graphics g(im);
+        view->paint(g);
+      }
+      std::printf("  profil vue seule %.3f ms\n", (nowMs() - t0) / 10.0);
+    }
+    worst = std::max(worst, med);
+    detail << (tool == 5 ? "SETUP " : "  TOOLS ") << juce::String(med, 2) << " ms (plus long " << juce::String(t.back(), 2) << ")";
+  }
+  TK_CHECK(worst <= 2.0);
+  tk::result("S-COST-01", worst <= 2.0, "dessin de la page, mediane de 31 : %s ; seuil 2 ms", detail.toRawUTF8());
+}
+
+void runR2STests() {
+  testS7Tab01();
+  testS7Same01();
+  testS7Fit01();
+  testS7Txt01();
+  testS7Key01();
+  testS7Cost01();
+}

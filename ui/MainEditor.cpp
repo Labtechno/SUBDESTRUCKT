@@ -143,13 +143,16 @@ void InspectorPanel::refresh() {
                      fDefault = rud.size() == 3 ? rud[2] : juce::String("DEFAULT");
   t << nomenclatureText("inspector.base", nomen::kField, "Base").paddedRight(' ', 11) << fmtV(id_, base);
   auto& tel = ctx_.proc.telemetry();
+  // R2-S (étape 7, décision du propriétaire du 2026-12-05, 12 h 15, « Oui (Recommandé) ») : « NOW … (what the engine
+  // plays) » au lieu de « EFFECTIVE … (engine, decimated sample) » ; cadences, chemin et StableID retirés de l'Inspector
+  const juce::String effKey = ctx_.eng7 ? juce::String("NOW") : nomenclatureText("inspector.effective", nomen::kField, "Effective");
   if (!ctx_.watch.published())  // B2-06 : aucun bloc publié, l'état « non modulé » serait une déduction sans donnée
-    t << "\n" << nomenclatureText("inspector.effective", nomen::kField, "Effective").paddedRight(' ', 11) << kTelNoData << " (" << kTelNoBlock << ")";
+    t << "\n" << effKey.paddedRight(' ', 11) << kTelNoData << " (" << kTelNoBlock << ")";
   else if (tel.modulated[static_cast<size_t>(idx(id_))].load())
-    t << "\n" << nomenclatureText("inspector.effective", nomen::kField, "Effective").paddedRight(' ', 11) << fmtV(id_, tel.effective[static_cast<size_t>(idx(id_))].load())
-      << juce::String::fromUTF8("  (engine, decimated sample)");
+    t << "\n" << effKey.paddedRight(' ', 11) << fmtV(id_, tel.effective[static_cast<size_t>(idx(id_))].load())
+      << (ctx_.eng7 ? juce::String("  (what the engine plays)") : juce::String::fromUTF8("  (engine, decimated sample)"));
   else
-    t << "\n" << nomenclatureText("inspector.effective", nomen::kField, "Effective").paddedRight(' ', 11) << "= "
+    t << "\n" << effKey.paddedRight(' ', 11) << "= "
       << nomenclatureText("inspector.base", nomen::kField, "Base") << " (not modulated)";  // M-1 (MainEditor.cpp 129)
   if (id_ == ParamId::OutGain) {
     // R2-I (INC-10) : même crête tenue que la barre du haut
@@ -165,7 +168,7 @@ void InspectorPanel::refresh() {
   for (int cc = 0; cc < 128; ++cc)
     if (ml.ccToParam[static_cast<size_t>(cc)] == idx(id_)) t2 << "\nMIDI       CC" << cc;
   if (ctx_.proc.midiLearnTarget() == idx(id_)) t2 << juce::String::fromUTF8("\nMIDI       waiting for a CC…");
-  {  // rang 7 : inspector.cadence (validé : « RATES: CONTROL, AUDIO ») : une cadence par mot, dans l'ordre E, C, A ; chemin
+  if (!ctx_.eng7) {  // rang 7 : inspector.cadence (validé : « RATES: CONTROL, AUDIO ») : une cadence par mot, dans l'ordre E, C, A ; chemin
     juce::StringArray rates;
     if (s.rates & kRateEvent) rates.add("EVENT");
     if (s.rates & kRateControl) rates.add("CONTROL");
@@ -173,9 +176,11 @@ void InspectorPanel::refresh() {
     const auto head = nomenclatureText("inspector.cadence", nomen::kField, "cadences C A").upToFirstOccurrenceOf(":", true, false);
     t2 << "\n" << head << " " << rates.joinIntoString(", ");
   }
-  t2 << "\npath       " << s.group;
-  // rang 8 : STABLE ID, dernière ligne
-  t2 << "\n" << nomenclatureText("inspector.stableid", nomen::kField, "StableID").paddedRight(' ', 11) << s.stableId;
+  if (!ctx_.eng7) {
+    t2 << "\npath       " << s.group;
+    // rang 8 : STABLE ID, dernière ligne
+    t2 << "\n" << nomenclatureText("inspector.stableid", nomen::kField, "StableID").paddedRight(' ', 11) << s.stableId;
+  }
   m.tech.setText(t2, juce::dontSendNotification);
   // bande basse : rangs 6 à 8 repliés, donnés par l'infobulle et la description accessible du nom (E-02c)
   m.title.setTooltip(band_ ? t2 : juce::String());
@@ -399,6 +404,9 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   // R2-R (étape 6, INC-21) : nouvelle page BANK LAB en service, décision du propriétaire du 2026-12-05 (« Oui, pour
   // l'essai (Recommandé) », réponse lue à 8 h 54 ; textes validés le même jour à 8 h 54) ; l'ancienne page est retirée
   ctx_.bankLab = true;
+  // R2-S (étape 7) : nouvelle ENGINEERING derrière son interrupteur, éteint dans le plugin jusqu'à la mise en service ;
+  // allumé seulement par les bancs (eng7ForTests)
+  ctx_.eng7 = eng7ForTests();
   ctx_.select = [this](ParamId id) { selectParam(id); };
   ctx_.reveal = [this](ParamId id) {  // R2-I (INC-01) : demande explicite, l'Inspector s'ouvre sur le paramètre
     selectParam(id);

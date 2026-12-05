@@ -541,3 +541,9 @@ wrapper BL-COST-01
 wrapper BL-MEM-01
 wrapper BL-TXT-01
 wrapper BL-FIT-01
+wrapper S-TAB-01
+wrapper S-SAME-01
+wrapper S-FIT-01
+wrapper S-TXT-01
+wrapper S-KEY-01
+wrapper S-COST-01

@@ -1156,6 +1156,8 @@ void testBlTxtFit01();   // R2-R : BL-TXT-01, BL-FIT-01
 void captureR2R(const char* dir);  // R2-R : captures de la nouvelle page BANK LAB
 void probeR2R();  // R2-R : relevé des hauteurs de BANK LAB (ENG-VS)
 void releveS7();  // étape 7 (ENGINEERING) : relevé des textes visibles et de la place occupée (aucun test)
+void captureS7(const char* dir);  // R2-S : captures de SETUP et de TOOLS (aucun test)
+void runR2STests();  // R2-S (étape 7) : S-TAB-01, S-SAME-01, S-FIT-01, S-TXT-01, S-KEY-01, S-COST-01
 void testMM3Handles();  // MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)
 void testMacroNameClear();    // Q-5 (Q-DEFAUTS-4-DEC) : nom des macros degage de la poignee (MAC-NAME-01)
 void testSpectrumDbLabels();  // Q-6 (Q-DEFAUTS-4-DEC) : graduations en dB du spectre (SPEC-DB-01)
@@ -1179,6 +1181,8 @@ void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation 
 void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette (captures seules)
 
 int main(int argc, char** argv) {
+  // R2-S : simulation de la mise en service de la nouvelle ENGINEERING (tous les éditeurs construits avec l'interrupteur)
+  if (const char* on = std::getenv("SBD_ENG7_ON"); on != nullptr && *on != 0) sbd::ui::eng7ForTests() = true;
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
     captureR2J(only);
@@ -1250,6 +1254,22 @@ int main(int argc, char** argv) {
     testBlMem01();
     testBlTxtFit01();
     return tk::finish("wrapper_tests_r2r");
+  }
+  if (const char* only = std::getenv("SBD_S7_TESTS"); only != nullptr && *only != 0) {  // R2-S : bancs du lot seuls (mise au point)
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display.txt").getFullPathName().toStdString());
+    sbd::ui::help::Prefs::setPathOverride(tmp.getChildFile("sbd_test_help_language.txt").getFullPathName().toStdString());
+    MidiLearnMap::setPathOverride(tmp.getChildFile("sbd_test_midi_learn.txt").getFullPathName().toStdString());
+    runR2STests();
+    return tk::finish("wrapper_tests_r2s");
+  }
+  if (const char* only = std::getenv("SBD_S7_CAPTURES"); only != nullptr && *only != 0) {  // R2-S : captures (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display.txt").getFullPathName().toStdString());
+    captureS7(only);
+    return 0;
   }
   if (const char* only = std::getenv("SBD_S7_RELEVE"); only != nullptr && *only != 0) {  // étape 7 : relevé d'ENGINEERING (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
@@ -1474,6 +1494,7 @@ int main(int argc, char** argv) {
   testBlFluid01();
   testBlMem01();
   testBlTxtFit01();
+  runR2STests();  // R2-S (étape 7) : nouvelle ENGINEERING, interrupteur allumé par les bancs
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

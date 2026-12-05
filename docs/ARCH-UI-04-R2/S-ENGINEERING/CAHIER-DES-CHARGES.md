@@ -67,7 +67,7 @@ FM NETWORK, CROSS NETWORK, MODULATION (hors deux lignes de texte) et BANK LAB ga
 | S-TAB-01 | Une rangée de 6 onglets ; les 10 adresses d'outil ouvrent la bonne page et la bonne section | Banc |
 | S-SAME-01 | Chaque commande des 10 outils existe toujours, même identifiant, même action (inventaire avant / après identique) | Banc |
 | S-FIT-01 | SETUP et TOOLS : ni chevauchement ni débordement ; à 1440 × 900 aux zooms 75 et 100 %, ni défilement (ENG-VS) ; en dessous, défilement selon la règle de R2-K | Banc, puis Mac |
-| S-TXT-01 | Aucun nom interne ni mot de la liste de jargon (§1) dans les textes visibles d'ENGINEERING | Banc |
+| S-TXT-01 | Aucun nom interne ni mot de la liste de jargon (§1) dans les textes visibles d'ENGINEERING (libellés, boutons, listes, champs, titres, afficheurs ; les infobulles, qui n'étaient pas dans le relevé, sont remplacées par les bulles d'aide en S-4) | Banc |
 | S-KEY-01 | Ordre de tabulation dans SETUP et TOOLS : de haut en bas, section par section ; focus visible | Banc |
 | S-COST-01 | Dessin de SETUP et de TOOLS ≤ 2 ms (médiane de 31), comme BL-COST-01 | Banc, puis Mac |
 
@@ -77,7 +77,8 @@ retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaq
 ## 5. Phases
 
 1. S-1 : rangée d'onglets et page SETUP ; S-2 : page TOOLS ; derrière un interrupteur éteint dans le plugin.
-2. S-3 : mots de la liste validée ; retrait du code de l'ancienne page BANK LAB et des occurrences retirées.
+2. S-3 : mots de la liste validée ; « A4 REFERENCE » et « BEND DOWN » (libellés de la table, seul emplacement : SETUP) changés
+   à la mise en service ; retrait du code de l'ancienne page BANK LAB et des occurrences retirées.
 3. S-4 : textes des bulles d'aide d'ENGINEERING (reste de R2-P), à faire valider.
 4. Mise en service sur décision du propriétaire, construction sur le Mac, essai dans Reason par Claude, puis en main.
 
@@ -86,3 +87,11 @@ retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaq
 1. La disposition : une rangée de 6 onglets, SETUP et TOOLS comme sur les maquettes ?
 2. Les mots de `S-NOUVEAUX-TEXTES.csv` (sauf l'Inspector) ?
 3. L'Inspector : appliquer aussi la règle à ses quatre lignes techniques ?
+
+## 7. Avancement
+
+- 2026-12-05, 12 h 15 : disposition, 37 textes et lignes de l'Inspector validés par le propriétaire.
+- S-1 et S-2 faits derrière l'interrupteur `UiContext::eng7` (éteint dans le plugin ; les bancs l'allument avant de
+  construire l'éditeur, `eng7ForTests`) : rangée de 6 onglets, SETUP et TOOLS en sections, textes validés, quatre lignes
+  de l'Inspector. Bancs `tests/wrapper/R2STests.cpp` : S-TAB-01, S-SAME-01 (88 commandes avant et après), S-FIT-01,
+  S-TXT-01, S-KEY-01, S-COST-01 (commandes de SETUP et de TOOLS gardées en image, comme BANK LAB).

@@ -11,6 +11,10 @@
 #include "ui/NeuralViews.h"
 #include "ui/r2/Labels.h"
 
+#include <array>
+#include <tuple>
+#include <vector>
+
 namespace sbd::ui {
 
 namespace {
@@ -50,6 +54,23 @@ inline void frameList(juce::Graphics& g, juce::Rectangle<int> list) {
   g.setColour(tok::glassEdge);
   g.drawRoundedRectangle(list.toFloat().reduced(0.5f), tok::radiusSmall, 1.0f);
 }
+
+// R2-S (étape 7, décisions du propriétaire du 2026-12-05, 12 h 15) : une rangée de 6 pages ; adresse d'outil (0 à 9,
+// stable) -> page ; sections de SETUP (VOICE, TUNING, PRESETS, MIDI LEARN, CAPTURES) et de TOOLS (RANDOMIZE, DIAGNOSTICS)
+constexpr int kPages = 6, kSections = 7;
+constexpr int kPageOf[10] = {0, 1, 2, 3, 4, 4, 5, 4, 5, 4};
+constexpr const char* kPageName[kPages] = {"FM NETWORK", "CROSS NETWORK", "MODULATION", "BANK LAB", "SETUP", "TOOLS"};
+enum Section { SecVoice, SecTuning, SecPresets, SecMidi, SecCaptures, SecRandom, SecDiag };
+constexpr const char* kSectionTitle[kSections] = {"VOICE", "TUNING", "PRESETS", "MIDI LEARN", "CAPTURES", "RANDOMIZE", "DIAGNOSTICS"};
+constexpr const char* kSectionSub[kSections] = {"how notes are played",
+                                                "reference pitch, scale and note offsets",
+                                                "load, save, favorites",
+                                                "control the plugin from your MIDI knobs",
+                                                "the frozen sound, kept with the preset and the project",
+                                                "new sounds from the current one",
+                                                "what the plugin is doing, for checks and bug reports"};
+// hauteur d'un afficheur de diagnostic de n rangées (en-tête et pied du peintre R1 : 70 px ; rangée : 18 px)
+constexpr int hudRowsH(int n) { return 72 + 18 * n; }
 
 // R2-E (E-03) : rangée de commandes à largeur fixe, repliée sur plusieurs lignes quand la largeur manque (aucun défilement
 // horizontal, aucun recouvrement). Une largeur négative : l'élément prend le reste de sa ligne (au moins -largeur).
@@ -654,7 +675,8 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
     sbd::r2::HudMount m;
     m.domain = sbd::r2::Domain::Mod;
     m.title = juce::String::fromUTF8("MODULATION  \xc2\xb7  NEURAL");
-    m.source = "global matrix (StableModRouteID) ; node activity = published sources (engine)";
+    m.source = ctx_.eng7 ? juce::String::fromUTF8("One matrix for the whole sound \xc2\xb7 a lit source is moving now")  // R2-S : mots validés
+                         : juce::String("global matrix (StableModRouteID) ; node activity = published sources (engine)");
     m.natures = {sbd::r2::HudNature::State, sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
     m.flat = true;
     neural_.setMount(m);
@@ -708,8 +730,10 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
     link_.setVisible(view_ == 0);
     filter_.setVisible(view_ == 0);  // TABLE : champ de filtre de la liste (même texte)
     page_.setVisible(view_ == 1);
-    hint_.setText(view_ == 0 ? juce::String::fromUTF8("Keyboard: arrows node to node \xc2\xb7 Tab links of the node \xc2\xb7 Enter edit depth \xc2\xb7 Delete remove (validated, Undo) \xc2\xb7 "
-                                                      "Esc leave \xc2\xb7 + LINK: selector in TABLE \xc2\xb7 the view choice is not saved in the preset")
+    hint_.setText(view_ == 0 ? (ctx_.eng7 ? juce::String::fromUTF8("Keyboard: arrows move between nodes \xc2\xb7 Tab: links of the node \xc2\xb7 Enter: depth \xc2\xb7 "
+                                                                    "Delete: remove (Undo) \xc2\xb7 Esc: leave")  // R2-S : mots validés
+                                          : juce::String::fromUTF8("Keyboard: arrows node to node \xc2\xb7 Tab links of the node \xc2\xb7 Enter edit depth \xc2\xb7 Delete remove (validated, Undo) \xc2\xb7 "
+                                                                   "Esc leave \xc2\xb7 + LINK: selector in TABLE \xc2\xb7 the view choice is not saved in the preset"))
                              : juce::String::fromUTF8("Keyboard: Tab / Shift+Tab cells \xc2\xb7 arrows and Enter on DEPTH \xc2\xb7 LOCK protects the link from Randomize / Mutate \xc2\xb7 "
                                                       "the view choice is not saved in the preset"),
                   juce::dontSendNotification);
@@ -1218,6 +1242,7 @@ class EngineeringView : public SpaceView {
         modTool_(c),
         waveEd_(c),
         voice_(c, Density::S),
+        tune_(c, Density::S),
         import_(nomenclatureText("eng.bank.import", nomen::kOut, "Importer WAV..."), tok::wt),
         export_(nomenclatureText("eng.bank.export", nomen::kOut, "Exporter WAV..."), tok::wt),
         load_(nomenclatureText("eng.state.load", nomen::kOut, "Charger"), tok::text),
@@ -1242,7 +1267,10 @@ class EngineeringView : public SpaceView {
                      nomenclatureText("eng.group.tools", nomen::kTitle, "TOOLS")});
     groups_.setComponentID("eng.groups");
     tabs_.setComponentID("eng.tools");
-    groups_.onChange = [this](int g) { openTool(lastTool_[static_cast<size_t>(juce::jlimit(0, 4, g))]); };
+    groups_.onChange = [this](int g) {
+      if (ctx_.eng7) openTool(lastPageTool_[static_cast<size_t>(juce::jlimit(0, 5, g))]);  // R2-S : une rangée, 6 pages
+      else openTool(lastTool_[static_cast<size_t>(juce::jlimit(0, 4, g))]);
+    };
     tabs_.onChange = [this](int k) {
       const auto& t = groupTools(kGroupOf[tab_]);
       openTool(t[static_cast<size_t>(juce::jlimit(0, static_cast<int>(t.size()) - 1, k))]);
@@ -1282,8 +1310,13 @@ class EngineeringView : public SpaceView {
     };
     styled(banks_, 10.5f);
     // voix / accordage
-    voice_.panel.setGroups({{"Voice", range(ParamId::VoiceMode, ParamId::BendDown)}, {"Tuning", {ParamId::TuneA4, ParamId::TuneScale}},
-                            {juce::String::fromUTF8("Micro-tuning (pitch classes, ct)"), range(ParamId::TunePc0, ParamId::TunePc11)}});
+    if (ctx_.eng7) {  // R2-S : VOICE et TUNING sont deux sections de SETUP ; leurs titres sont ceux des sections
+      voice_.panel.setGroups({{juce::String(), range(ParamId::VoiceMode, ParamId::BendDown)}});
+      tune_.panel.setGroups({{juce::String(), {ParamId::TuneA4, ParamId::TuneScale}}, {"NOTE OFFSETS (cents)", range(ParamId::TunePc0, ParamId::TunePc11)}});
+    } else {
+      voice_.panel.setGroups({{"Voice", range(ParamId::VoiceMode, ParamId::BendDown)}, {"Tuning", {ParamId::TuneA4, ParamId::TuneScale}},
+                              {juce::String::fromUTF8("Micro-tuning (pitch classes, ct)"), range(ParamId::TunePc0, ParamId::TunePc11)}});
+    }
     // presets / état
     presets_.setTitle("Presets");
     load_.onClick = [this] {
@@ -1386,6 +1419,40 @@ class EngineeringView : public SpaceView {
       capClear_[k] = std::make_unique<ActionCell>(clear + " " + sn[k], tok::text);
       capClear_[k]->onClick = [this, k] { ctx_.proc.clearCapture(k); };
     }
+    if (ctx_.eng7) {  // R2-S (étape 7) : textes validés par le propriétaire le 2026-12-05 à 12 h 15 (S-NOUVEAUX-TEXTES.csv)
+      learnSel_.setButtonText("LEARN");
+      evoCommit_.setButtonText("KEEP");
+      evoReset_.setButtonText("BACK TO START");
+      for (auto* b : {&learnSel_, &evoCommit_, &evoReset_}) b->setTitle(b->getButtonText());  // nom accessible = texte montré
+      capNow_.setButtonText("CAPTURE NOW");
+      restore_.setCaption("RESTORE DRONE WITH THE PROJECT");
+      styleEmptyHint(learnEmpty_, "No MIDI assignment yet.\n1. Select a control: it shows in the Inspector.\n2. Press LEARN, then move a knob or a fader on your MIDI controller.\n"
+                                  "3. Click an assignment to remove it.");
+      tuneHint_.setFont(uiFont(10.0f));
+      tuneHint_.setColour(juce::Label::textColourId, tok::textDim);
+      tuneHint_.setJustificationType(juce::Justification::centredRight);
+      tuneHint_.setText("CUSTOM uses the note offsets below.", juce::dontSendNotification);
+      for (int k = 0; k < kSections; ++k) {
+        secTitle_[k].setFont(uiFont(11.5f, true));
+        secTitle_[k].setColour(juce::Label::textColourId, tok::text);
+        secTitle_[k].setText(kSectionTitle[k], juce::dontSendNotification);
+        secSub_[k].setFont(uiFont(9.5f));
+        secSub_[k].setColour(juce::Label::textColourId, tok::textDim);
+        secSub_[k].setText(kSectionSub[k], juce::dontSendNotification);
+        for (auto* l : {&secTitle_[k], &secSub_[k]}) {
+          l->setJustificationType(juce::Justification::centredLeft);
+          l->setInterceptsMouseClicks(false, false);
+          l->setBorderSize({});
+          addChildComponent(*l);
+        }
+      }
+      for (auto* h : {&diagSafety_, &diagState_, &diagPreset_, &diagFiles_}) {
+        h->setFlatMount(true);
+        addChildComponent(*h);
+      }
+      addChildComponent(tune_);
+      addChildComponent(tuneHint_);
+    }
     std::vector<juce::Component*> all{&fmTool_, &netInfo_, &crossTool_, &modTool_, &waveEd_, &cycle_, &import_, &export_, &banks_, &voice_, &presets_, &load_, &fav_,
                                       &saveName_, &saveTags_, &save_, &restore_, &state_, &profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_,
                                       &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_, &learnSel_, &learnCancel_, &learnInfo_, &learnVp_, &diag_, &diagHud_, &reactive_, &caps_, &capNow_,
@@ -1393,11 +1460,27 @@ class EngineeringView : public SpaceView {
     for (auto& f : fam_) all.push_back(&f);
     for (auto& cc : capClear_) all.push_back(cc.get());
     for (auto* x : all) addChildComponent(*x);
+    if (ctx_.eng7) {  // R2-S (S-COST-01) : commandes de SETUP et de TOOLS gardées en image (comme BANK LAB) ; une commande
+                      // qui change se redessine seule
+      std::vector<juce::Component*> cached{&voice_, &tune_, &tuneHint_, &presets_, &load_, &fav_, &save_, &restore_, &state_, &learnSel_, &learnCancel_, &learnInfo_,
+                                           &capNow_, &caps_, &profile_, &intensity_, &rnd_, &mut_, &clearLocks_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_,
+                                           &evoCommit_, &rndInfo_, &reactive_, &diagHud_, &diagSafety_, &diagState_, &diagPreset_, &diagFiles_, &groups_,
+                                           &learnEmpty_};
+      for (auto& f : fam_) cached.push_back(&f);
+      for (auto& cc : capClear_) cached.push_back(cc.get());
+      for (int k = 0; k < kSections; ++k) cached.push_back(&secTitle_[k]), cached.push_back(&secSub_[k]);
+      for (auto* x : cached) x->setBufferedToImage(true);
+    }
     for (int g = 0; g < 5; ++g) {
       juce::StringArray names;
       for (int t : groupTools(g)) names.add(tabName(t));
       tabs_.setTabs(names);
       toolsWidth_ = std::max(toolsWidth_, tabs_.r1Width());
+    }
+    if (ctx_.eng7) {  // R2-S : une seule rangée de 6 pages (la rangée des outils n'est plus montrée)
+      juce::StringArray pages;
+      for (const char* n : kPageName) pages.add(n);
+      groups_.setTabs(pages);
     }
     refreshPresets();
     showTab(0);
@@ -1424,7 +1507,7 @@ class EngineeringView : public SpaceView {
   // R2-E (E-04) : hauteur nécessaire à l'outil ouvert pour la largeur donnée (mêmes règles de repli que resized)
   int minimumHeightFor(int width) const override {
     const int w = width - 2 * tok::gap;
-    const int strips = groups_.r1Width() + tok::gap * 2 + toolsWidth_ <= w ? 1 : 2;
+    const int strips = ctx_.eng7 ? 1 : (groups_.r1Width() + tok::gap * 2 + toolsWidth_ <= w ? 1 : 2);  // R2-S : une rangée
     const int head = 2 * tok::gap + strips * tok::tabH + tok::gap;
     const bool narrow = w < 900;
     int body = 300 - head;
@@ -1437,6 +1520,10 @@ class EngineeringView : public SpaceView {
       const int ew = narrow ? w - 4 : w * 58 / 100 - 4;
       body = 32 * flowRows(w, {130, 150, 150}) + 4 + 18 + 30 * flowRows(ew, {260, 150, 100}) + 150 + 32 * (flowRows(ew, {150, 90, 150, 150, 108}) + flowRows(ew, {180, 140, 220, 90})) +
              (narrow ? 60 : 0);
+    } else if (ctx_.eng7 && kPageOf[tab_] == 4) {  // R2-S : SETUP (passe à blanc de sa disposition)
+      body = std::max(body, const_cast<EngineeringView*>(this)->layoutSetup({0, 0, w, 0}, false));
+    } else if (ctx_.eng7 && kPageOf[tab_] == 5) {  // R2-S : TOOLS
+      body = std::max(body, const_cast<EngineeringView*>(this)->layoutTools({0, 0, w, 0}, false));
     } else if (tab_ == 5) {
       body = narrow ? 116 + 120 : 150;
     } else if (tab_ == 6) {
@@ -1460,19 +1547,27 @@ class EngineeringView : public SpaceView {
   NetworkTool& fmTool() { return fmTool_; }
   NetworkTool& crossTool() { return crossTool_; }
   MatrixTool& modTool() { return modTool_; }
+  // R2-S : l'outil d'adresse `tool` est-il montré ? (sans l'interrupteur : l'outil ouvert ; avec : tous ceux de sa page)
+  bool on(int tool) const { return ctx_.eng7 ? kPageOf[tool] == kPageOf[tab_] : tool == tab_; }
   void showTab(int k) override {
     tab_ = juce::jlimit(0, 9, k);
     const int g = kGroupOf[tab_];
     lastTool_[static_cast<size_t>(g)] = tab_;
-    juce::StringArray names;
-    int local = 0;
-    for (size_t i = 0; i < groupTools(g).size(); ++i) {
-      names.add(tabName(groupTools(g)[i]));
-      if (groupTools(g)[i] == tab_) local = static_cast<int>(i);
+    if (ctx_.eng7) {  // R2-S : une rangée de 6 pages ; une adresse d'outil ouvre sa page (SETUP et TOOLS en sections)
+      lastPageTool_[static_cast<size_t>(kPageOf[tab_])] = tab_;
+      groups_.setCurrent(kPageOf[tab_]);
+      tabs_.setVisible(false);
+    } else {
+      juce::StringArray names;
+      int local = 0;
+      for (size_t i = 0; i < groupTools(g).size(); ++i) {
+        names.add(tabName(groupTools(g)[i]));
+        if (groupTools(g)[i] == tab_) local = static_cast<int>(i);
+      }
+      groups_.setCurrent(g);
+      tabs_.setTabs(names);
+      tabs_.setCurrent(local);
     }
-    groups_.setCurrent(g);
-    tabs_.setTabs(names);
-    tabs_.setCurrent(local);
     auto vis = [](std::initializer_list<juce::Component*> l, bool v) {
       for (auto* x : l) x->setVisible(v);
     };
@@ -1486,29 +1581,52 @@ class EngineeringView : public SpaceView {
       addChildComponent(*bankLab_);
     }
     if (bankLab_) bankLab_->setVisible(tab_ == 3 && ctx_.bankLab);
-    vis({&voice_}, tab_ == 4);
-    vis({&presets_, &load_, &fav_, &saveName_, &saveTags_, &save_, &restore_, &state_}, tab_ == 5);
-    vis({&profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_}, tab_ == 6);
-    for (auto& f : fam_) f.setVisible(tab_ == 6);
-    vis({&learnSel_, &learnCancel_, &learnInfo_, &learnVp_}, tab_ == 7);
-    learnEmpty_.setVisible(tab_ == 7 && learnCcs_.empty());
-    vis({&diagHud_, &reactive_}, tab_ == 8);
-    vis({&helpLangTitle_, &helpLang_}, tab_ == 8 && ctx_.helpBubbles);  // R2-P : avec l'interrupteur des nouvelles bulles
+    vis({&voice_}, on(4));
+    vis({&tune_, &tuneHint_}, ctx_.eng7 && on(4));  // R2-S : section TUNING
+    vis({&presets_, &load_, &fav_, &saveName_, &saveTags_, &save_, &restore_, &state_}, on(5));
+    vis({&profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_}, on(6));
+    for (auto& f : fam_) f.setVisible(on(6));
+    vis({&learnSel_, &learnCancel_, &learnInfo_, &learnVp_}, on(7));
+    learnEmpty_.setVisible(on(7) && learnCcs_.empty());
+    vis({&diagHud_, &reactive_}, on(8));
+    vis({&diagSafety_, &diagState_, &diagPreset_, &diagFiles_}, ctx_.eng7 && on(8));  // R2-S : colonnes de DIAGNOSTICS
+    vis({&helpLangTitle_, &helpLang_}, on(8) && ctx_.helpBubbles);  // R2-P : avec l'interrupteur des nouvelles bulles
     diag_.setVisible(false);  // texte conservé hors écran (accessibilité) ; affichage : HUD Diagnostic
-    vis({&caps_, &capNow_}, tab_ == 9);
-    for (auto& cc : capClear_) cc->setVisible(tab_ == 9);
-    if (tab_ == 5) refreshPresets();
+    vis({&caps_, &capNow_}, on(9));
+    for (auto& cc : capClear_) cc->setVisible(on(9));
+    for (int k = 0; k < kSections; ++k) {  // R2-S : titres des sections de la page ouverte
+      const bool shown = ctx_.eng7 && kPageOf[tab_] == (k <= SecCaptures ? 4 : 5);
+      secTitle_[k].setVisible(shown);
+      secSub_[k].setVisible(shown);
+    }
+    if (on(5)) refreshPresets();
     if (tab_ == 2) modTool_.page().rebuild(false);  // navigation : aucune destruction de composant (reconstruction seulement si les routes changent)
     resized();
     tick();
   }
   void refreshState() override {
-    if (tab_ == 5) refreshPresets();
+    if (on(5)) refreshPresets();
     tick();
   }
   void refreshPresets() {
     presets_.clear(juce::dontSendNotification);
     int k = 1;
+    if (ctx_.eng7) {  // R2-S : « Init (0.1.0-b5)      factory » ; les étiquettes passent dans l'infobulle de la liste
+      juce::StringArray tips;
+      for (const auto& p : ctx_.proc.presets()) {
+        juce::String n = p.name;
+        if (p.factory) n << "      factory";
+        if (p.favorite) n << "  *";
+        presets_.addItem(n, k++);
+        if (!p.tags.empty()) {
+          juce::StringArray t;
+          for (const auto& s : p.tags) t.add(s);
+          tips.add(juce::String(p.name) + ": " + t.joinIntoString(", "));
+        }
+      }
+      presets_.setTooltip(tips.isEmpty() ? juce::String() : juce::String::fromUTF8("Tags  \xe2\x80\x94  ") + tips.joinIntoString(juce::String::fromUTF8("  \xc2\xb7  ")));
+      return;
+    }
     for (const auto& p : ctx_.proc.presets()) {
       juce::String n = p.name;
       if (p.factory) n << juce::String::fromUTF8("  [factory]");
@@ -1555,7 +1673,15 @@ class EngineeringView : public SpaceView {
       banks_.setText(t, juce::dontSendNotification);
       waveEd_.refresh();
     }
-    if (tab_ == 5) {
+    if (on(5) && ctx_.eng7) {  // R2-S : une ligne simple ; graine, compteurs, format et dossier sont dans DIAGNOSTICS
+      juce::String t;
+      t << ctx_.proc.presetName() << (ctx_.proc.dirty() ? ", modified" : "") << juce::String::fromUTF8("    \xc2\xb7    Undo: ")
+        << (ctx_.proc.canUndo() ? engineText(ctx_.proc.undoLabel()) : juce::String::fromUTF8("\xe2\x80\x94")) << juce::String::fromUTF8("    \xc2\xb7    Redo: ")
+        << (ctx_.proc.canRedo() ? engineText(ctx_.proc.redoLabel()) : juce::String::fromUTF8("\xe2\x80\x94"));  // texte du moteur traduit (EC-29)
+      state_.setText(t, juce::dontSendNotification);
+      restore_.setToggleState(ctx_.proc.droneRestore(), juce::dontSendNotification);
+      restore_.setCellState(ctx_.proc.droneRestore() ? CellState::Active : CellState::Off);
+    } else if (on(5)) {
       const auto s = ctx_.proc.snapshotState();
       juce::String t;
       t << "preset   " << ctx_.proc.presetName() << (ctx_.proc.dirty() ? juce::String::fromUTF8("  (modified)") : juce::String()) << "\n";
@@ -1569,7 +1695,16 @@ class EngineeringView : public SpaceView {
       restore_.setToggleState(ctx_.proc.droneRestore(), juce::dontSendNotification);
       restore_.setCellState(ctx_.proc.droneRestore() ? CellState::Active : CellState::Off);
     }
-    if (tab_ == 6) {
+    if (on(6) && ctx_.eng7) {  // R2-S : phrase simple ; les réglages verrouillés sont nommés comme dans l'Inspector
+      juce::String t;
+      t << "Locked controls: " << static_cast<int>(ctx_.random.locks.size()) << "  (lock them in the Inspector)";
+      juce::StringArray names;
+      for (auto id : ctx_.random.locks)
+        if (names.size() < 12) names.add(paramSpec(id).name);
+      if (!names.isEmpty()) t << juce::String::fromUTF8("    \xc2\xb7    ") << names.joinIntoString(", ");
+      t << "\nEvolve: " << (ctx_.proc.evolveRunning() ? "running" : "stopped");
+      rndInfo_.setText(t, juce::dontSendNotification);
+    } else if (on(6)) {
       juce::String t;
       t << "locks: " << static_cast<int>(ctx_.random.locks.size()) << juce::String::fromUTF8(" parameter(s) (Inspector › Randomize lock)");
       int n = 0;
@@ -1578,9 +1713,23 @@ class EngineeringView : public SpaceView {
       t << "\nEvolve: " << (ctx_.proc.evolveRunning() ? juce::String::fromUTF8("RUNNING (temporary layer, Base unchanged)") : juce::String::fromUTF8("stopped"));
       rndInfo_.setText(t, juce::dontSendNotification);
     }
-    if (tab_ == 7) refreshLearn();
-    if (tab_ == 8) refreshDiag();
-    if (tab_ == 9) {
+    if (on(7)) refreshLearn();
+    if (on(8)) refreshDiag();
+    if (on(9) && ctx_.eng7) {  // R2-S : captures en mots simples ; les banques sont dans DIAGNOSTICS › SOUND FILES
+      static const char* sn[6] = {"WT1", "WT2", "FM1", "FM2", "GL1", "GL2"};
+      const auto caps = ctx_.proc.captures();
+      juce::String t;
+      if (caps.empty()) t << "No capture yet.\n";
+      for (const auto& c : caps)
+        t << sn[juce::jlimit(0, 5, c.slot)] << juce::String::fromUTF8("    \xc2\xb7    ") << (c.kind == 0 ? "D2 audio" : "S2 spectrum") << juce::String::fromUTF8("    \xc2\xb7    ")
+          << juce::String(c.sampleRate, 0) << " Hz\n";
+      t << "A capture plays back only once its freeze is armed and authorized.";
+      caps_.setText(t, juce::dontSendNotification);
+      if (static_cast<int>(caps.size()) != capsShown_) {  // la hauteur de la section suit le nombre de captures
+        capsShown_ = static_cast<int>(caps.size());
+        resized();
+      }
+    } else if (on(9)) {
       static const char* sn[6] = {"WT1", "WT2", "FM1", "FM2", "GL1", "GL2"};
       juce::String t = juce::String::fromUTF8("R2 CAPTURES (creative content, saved with the preset and the project; applied only if the slot is armed AND authorized)\n\n");
       const auto caps = ctx_.proc.captures();
@@ -1603,8 +1752,10 @@ class EngineeringView : public SpaceView {
       learnRows_.clear();
       int y = 0;
       for (int cc : ccs) {
-        auto row = std::make_unique<ActionCell>("CC" + juce::String(cc) + juce::String::fromUTF8("  ›  ") + paramSpec(ml.ccToParam[static_cast<size_t>(cc)]).name +
-                                                    "  (" + paramSpec(ml.ccToParam[static_cast<size_t>(cc)]).stableId + juce::String::fromUTF8(")   — remove"),
+        const auto& spec = paramSpec(ml.ccToParam[static_cast<size_t>(cc)]);
+        // R2-S : sans identifiant interne avec l'interrupteur
+        auto row = std::make_unique<ActionCell>("CC" + juce::String(cc) + juce::String::fromUTF8("  ›  ") + spec.name +
+                                                    (ctx_.eng7 ? juce::String::fromUTF8("   — remove") : "  (" + juce::String(spec.stableId) + juce::String::fromUTF8(")   — remove")),
                                                 tok::mod);
         row->onClick = [this, cc] { ctx_.proc.clearMidiLearn(cc); };
         row->setBounds(0, y, 620, 28);
@@ -1615,8 +1766,17 @@ class EngineeringView : public SpaceView {
       learnList_.setSize(640, std::max(40, y));
       resized();
     }
-    learnEmpty_.setVisible(tab_ == 7 && ccs.empty());
+    learnEmpty_.setVisible(on(7) && ccs.empty());
     const int tgt = ctx_.proc.midiLearnTarget();
+    if (ctx_.eng7) {  // R2-S : la cible, l'attente d'un bouton MIDI, et où l'affectation est gardée
+      juce::String t;
+      t << "Target: " << paramSpec(ctx_.inspected).name << (MidiLearnMap::learnableParam(idx(ctx_.inspected)) ? "" : juce::String::fromUTF8("  — not learnable"));
+      if (tgt >= 0) t << juce::String::fromUTF8("    \xc2\xb7    Move a knob on your MIDI controller\xe2\x80\xa6");
+      t << "\nKept on this computer for all your projects, never in a preset.";
+      learnInfo_.setText(t, juce::dontSendNotification);
+      learnSel_.setEnabled(MidiLearnMap::learnableParam(idx(ctx_.inspected)));
+      return;
+    }
     juce::String t = juce::String::fromUTF8("MIDI Learn: GLOBAL per-user mapping, never stored in a preset; reserved CCs excluded; autonomous armings cannot be learned.\n");
     t << juce::String::fromUTF8("Inspector: ") << paramSpec(ctx_.inspected).name << " (" << paramSpec(ctx_.inspected).stableId << ")"
       << (MidiLearnMap::learnableParam(idx(ctx_.inspected)) ? "" : juce::String::fromUTF8("  — not learnable")) << "\n";
@@ -1686,6 +1846,87 @@ class EngineeringView : public SpaceView {
     const auto ev = ctx_.proc.taRecentEvents();
     for (size_t i = ev.size() > 8 ? ev.size() - 8 : 0; i < ev.size(); ++i) d << "\n  " << engineText(ev[i]);
     diag_.setText(d, juce::dontSendNotification);  // texte conservé (accessibilité, copie) ; affichage : HUD Diagnostic
+    if (ctx_.eng7) {  // R2-S (étape 7) : trois colonnes nommées et deux tableaux de détails, mots validés le 2026-12-05 à 12 h 15
+      using Rows = std::vector<std::tuple<juce::String, juce::String, int, int, juce::Colour>>;
+      auto hud = [](HudDisplay& target, const char* title, const char* source, const Rows& rows) {
+        sbd::r2::DisplayData x;
+        x.title = title;
+        x.source = juce::String::fromUTF8(source);
+        for (const auto& r : rows) x.rows.push_back({std::get<0>(r), std::get<1>(r), std::get<2>(r), std::get<3>(r), std::get<4>(r)});
+        target.setData(std::move(x));
+      };
+      const auto counted = [](const char* k, int v) { return std::make_tuple(juce::String(k), juce::String(v), 0, v > 0 ? 2 : 0, v > 0 ? tok::alert : tok::textDim); };
+      const auto plain = [](const juce::String& k, const juce::String& v, int level = 0) { return std::make_tuple(k, v, level, -1, juce::Colour()); };
+      Rows engine{plain("Version", juce::String(SUBDESTRUCKT_BUILD_ID) + juce::String::fromUTF8("  \xc2\xb7  commit ") + juce::String(SUBDESTRUCKT_COMMIT).substring(0, 12)),
+                  plain("Sample rate", hz(t.hostRate.load()) + juce::String::fromUTF8(" (host)  \xc2\xb7  ") + hz(t.engineRate.load()) + " (engine)"),
+                  plain("Quality", juce::String(qualityName(ctx_.proc.quality())) + (prepared ? juce::String::fromUTF8("  (\xc3\x97") + kText + ")" : juce::String())),
+                  plain("Feedback delay", prepared ? juce::String(t.delaySamples.load(), 2) + " engine samples" : notPrepared),
+                  plain("Host latency", juce::String(ctx_.proc.getLatencySamples()) + " samples"),
+                  plain("CPU", ctx_.watch.live() ? juce::String(100.0 * t.cpuLoad.load(), 1) + " % of a block (this computer)" : cpuNa),
+                  plain("Display", DisplayPrefs::reactive() ? juce::String("REACTIVE (computer preference)")
+                                                            : juce::String::fromUTF8("OFF (computer preference): flow, networks and Effective markers stopped; measures live"))};
+      {
+        static const char* keys[3] = {"FM network drawing", "CROSS network drawing", "MODULATION drawing"};
+        bool any = false;
+        for (size_t k = 0; k < 3; ++k) {
+          const auto& ns = ctx_.netPaint[k];
+          if (ns.frames == 0) continue;
+          any = true;
+          engine.push_back(plain(keys[k], juce::String(ns.lastMs, 2) + " ms  (mean " + juce::String(ns.sumMs / ns.frames, 2) + ", max " + juce::String(ns.maxMs, 2) + ")"));
+        }
+        if (!any) engine.push_back(plain("Network drawing", juce::String::fromUTF8("\xe2\x80\x94 (no network view drawn yet)")));
+      }
+      hud(diagHud_, "ENGINE", "engine telemetry (last block), instance configuration", engine);
+      hud(diagSafety_, "SAFETY COUNTERS", "engine telemetry (cumulative counters)",
+          {counted("Invalid values reset", static_cast<int>(t.nonFiniteResets.load())), counted("Output guard (+30 dBFS)", static_cast<int>(t.outputClampHits.load())),
+           counted("FM depth limit", static_cast<int>(t.pmClampHits.load())), counted("Limiter", static_cast<int>(t.limiterHits.load())),
+           counted("Soft clip (+24 dBFS)", static_cast<int>(t.elpHits.load())), counted("Dropped events", static_cast<int>(t.droppedEvents.load())),
+           counted("Panic", static_cast<int>(t.panics.load()))});
+      {
+        static const struct {
+          ParamId id;
+          const char* name;
+        } arms[9] = {{ParamId::FltWtArm, "FLT WT"},   {ParamId::FltFmArm, "FLT FM"},   {ParamId::FltGlArm, "FLT GL"},
+                     {ParamId::DstWt1Arm, "DST WT1"}, {ParamId::DstWt2Arm, "DST WT2"}, {ParamId::DstFm1Arm, "DST FM1"},
+                     {ParamId::DstFm2Arm, "DST FM2"}, {ParamId::DstGl1Arm, "DST GL1"}, {ParamId::DstGl2Arm, "DST GL2"}};
+        const auto pvals = ctx_.proc.parameters().values();
+        juce::String armed;
+        int na = 0;
+        for (const auto& a : arms)
+          if (pvals.flag(a.id)) armed << (na++ ? ", " : "") << a.name;
+        const bool drone = ctx_.proc.drone();
+        const juce::String droneState = drone ? (authShown ? nomenclatureText("state.active", nomen::kState, "ACTIF")
+                                                            : nomenclatureText("state.configured", nomen::kState, juce::String::fromUTF8("CONFIGURÉ · SUSPENDU")))
+                                              : nomenclatureText("state.off", nomen::kState, "OFF");
+        Rows state{std::make_tuple(juce::String("Drone"), droneState, 0, drone ? (authShown ? 2 : 1) : 0, tok::warn),
+                   std::make_tuple(nomenclatureText("perf.auth.armed", nomen::kOut, "Armements"), juce::String(na), 0, na > 0 ? (authShown ? 2 : 1) : 0, tok::warn)};
+        if (na > 0) state.push_back(plain("Modules", armed, 1));
+        state.push_back(std::make_tuple(juce::String("Authorization"), authText, 0, authShown ? 2 : 0, tok::warn));
+        state.push_back(plain("Transport", juce::String::fromUTF8(tn[ts]) + render));
+        state.push_back(plain("Output", !ctx_.watch.live() ? juce::String(kTelNoData)
+                                                            : (std::max(t.peakL.load(), t.peakR.load()) > 1e-6f ? juce::String("SIGNAL") : juce::String("SILENCE"))));
+        state.push_back(plain("Authorizations", juce::String(static_cast<int>(t.authGrants.load())) + juce::String::fromUTF8(" given  \xc2\xb7  ") +
+                                                    juce::String(static_cast<int>(t.authRevocations.load())) + " withdrawn"));
+        state.push_back(plain("Last message", engineMessage(ctx_.proc.lastMessage())));
+        hud(diagState_, "STATE", "engine telemetry (last block)", state);
+      }
+      {
+        const auto st2 = ctx_.proc.snapshotState();
+        hud(diagPreset_, "PRESET DETAILS", "sound state of this instance",
+            {plain("Seed", juce::String::toHexString(static_cast<juce::int64>(st2.seed))),
+             plain(juce::String::fromUTF8("Randomize \xc2\xb7 Mutate \xc2\xb7 Evolve"),
+                   juce::String(static_cast<juce::int64>(st2.streamCounters[0])) + juce::String::fromUTF8(" \xc2\xb7 ") + juce::String(static_cast<juce::int64>(st2.streamCounters[1])) +
+                       juce::String::fromUTF8(" \xc2\xb7 ") + juce::String(static_cast<juce::int64>(st2.streamCounters[2]))),
+             plain("State format", "version 4"), plain("Preset folder", juce::String(ctx_.proc.presetDirectory()))});
+        const auto b = resolveBank(ctx_.proc.currentBank());
+        const bool factory = ctx_.proc.currentBank().rfind("factory:", 0) == 0;
+        hud(diagFiles_, "SOUND FILES", "banks of this instance and library",
+            {plain("Bank playing", b ? juce::String(b->name()) + (factory ? " (factory)" : "") : juce::String::fromUTF8("\xe2\x80\x94")),
+             plain("Banks made in BANK LAB", juce::String(static_cast<int>(UserBanks::ids().size()))),
+             plain("Banks saved in the library", juce::String(static_cast<int>(ctx_.proc.bankLibrary().size())))});
+      }
+      return;
+    }
     sbd::r2::DisplayData h;
     h.title = "DIAGNOSTICS";
     h.source = juce::String::fromUTF8("engine telemetry (cumulative counters, last block), instance configuration");
@@ -1765,11 +2006,144 @@ class EngineeringView : public SpaceView {
     return parts.isEmpty() ? juce::String::fromUTF8("\xe2\x80\x94 (no network view drawn yet)") : parts.joinIntoString("; ");
   }
   void paint(juce::Graphics& g) override {
-    if (tab_ == 7) frameList(g, learnVp_.getBounds().expanded(1));  // E-05 : cadre de la liste des affectations
+    if (ctx_.eng7) {  // R2-S : plaques des sections de SETUP et de TOOLS (titres et sous-titres : libellés)
+      static const juce::Colour accent[kSections] = {tok::wt, tok::wt, tok::mod, tok::mod, tok::warn, tok::cross, tok::mod};
+      for (int k = 0; k < kSections; ++k) {
+        if (!secTitle_[k].isVisible() || secPlate_[static_cast<size_t>(k)].isEmpty()) continue;
+        const auto r = secPlate_[static_cast<size_t>(k)].toFloat();
+        g.setColour(tok::panel);
+        g.fillRoundedRectangle(r, tok::radius);
+        g.setColour(tok::panelEdge);
+        g.drawRoundedRectangle(r.reduced(0.5f), tok::radius, 1.0f);
+        g.setColour(accent[k]);
+        g.fillRect(r.getX() + 8.0f, r.getY() + 9.0f, 3.0f, 12.0f);
+      }
+    }
+    if (on(7)) frameList(g, learnVp_.getBounds().expanded(1));  // E-05 : cadre de la liste des affectations
+  }
+  // R2-S : plaque d'une section (titre, sous-titre) ; renvoie la zone du contenu et descend `y`
+  juce::Rectangle<int> placeSection(int sec, int x, int& y, int w, int innerH, bool apply) {
+    const juce::Rectangle<int> plate(x, y, w, 30 + innerH + 10);
+    if (apply) {
+      secPlate_[static_cast<size_t>(sec)] = plate;
+      const int tw = static_cast<int>(juce::GlyphArrangement::getStringWidth(uiFont(11.5f, true), kSectionTitle[sec])) + 6;
+      secTitle_[sec].setBounds(x + 16, y + 6, tw, 18);
+      secSub_[sec].setBounds(x + 16 + tw + 4, y + 6, std::max(0, w - tw - 40), 18);
+    }
+    y += plate.getHeight() + tok::gap;
+    return {x + 14, plate.getY() + 30, w - 28, innerH};
+  }
+  // R2-S (maquette n° 1) : SETUP en deux colonnes (VOICE, TUNING | PRESETS, MIDI LEARN, CAPTURES), une seule sous 900 px ;
+  // renvoie la hauteur nécessaire
+  int layoutSetup(juce::Rectangle<int> r, bool apply) {
+    const bool one = r.getWidth() < 900;
+    const int colW = one ? r.getWidth() : (r.getWidth() - tok::gap) / 2, inW = colW - 28;
+    int yL = r.getY(), yR = r.getY();
+    int& y1 = yL;
+    int& y2 = one ? yL : yR;
+    const int x1 = r.getX(), x2 = one ? r.getX() : r.getX() + colW + tok::gap;
+    // VOICE et TUNING : panneaux de réglages (hauteur : celle de leur disposition)
+    auto a = placeSection(SecVoice, x1, y1, colW, voice_.panel.preferredHeight(std::max(60, inW - 10)) + 4, apply);
+    if (apply) voice_.setBounds(a);
+    a = placeSection(SecTuning, x1, y1, colW, 20 + tune_.panel.preferredHeight(std::max(60, inW - 10)) + 4, apply);
+    if (apply) {  // « CUSTOM uses the note offsets below. » : première ligne de la section, le panneau dessous
+      tuneHint_.setBounds(a.removeFromTop(20));
+      tuneHint_.setJustificationType(juce::Justification::centredLeft);
+      tune_.setBounds(a);
+    }
+    // PRESETS
+    a = placeSection(SecPresets, x2, y2, colW, 32 + 32 + 8 + 32 + 24, apply);
+    if (apply) {
+      auto l1 = a.removeFromTop(32);
+      presets_.setBounds(l1.removeFromLeft(l1.getWidth() - 204).reduced(2));
+      load_.setBounds(l1.removeFromLeft(95).reduced(2));
+      fav_.setBounds(l1.reduced(2));
+      auto l2 = a.removeFromTop(32);
+      save_.setBounds(l2.removeFromRight(110).reduced(2));
+      saveName_.setBounds(l2.removeFromLeft(l2.getWidth() * 10 / 21).reduced(2));
+      saveTags_.setBounds(l2.reduced(2));
+      a.removeFromTop(8);
+      restore_.setBounds(a.removeFromTop(32).withWidth(std::min(a.getWidth(), std::max(330, restore_.r1Width()))).reduced(2));
+      state_.setBounds(a.removeFromTop(24).reduced(2, 2));
+    }
+    // MIDI LEARN
+    a = placeSection(SecMidi, x2, y2, colW, 32 + 40 + 110, apply);
+    if (apply) {
+      flowRow(a, {{&learnSel_, 160}, {&learnCancel_, 120}});
+      learnInfo_.setBounds(a.removeFromTop(40));
+      learnVp_.setBounds(a.reduced(1));
+      placeEmptyHint(learnEmpty_, learnVp_.getBounds());
+      const int lw = std::max(200, std::min(640, a.getWidth() - learnVp_.getScrollBarThickness()));
+      for (auto& row : learnRows_) row->setSize(lw - 20, 28);
+      learnList_.setSize(lw, learnList_.getHeight());
+    }
+    // CAPTURES (une ligne par capture, plus la ligne d'armement)
+    const int caps = std::max(1, static_cast<int>(ctx_.proc.captures().size()));
+    const int clearRows = flowRows(inW, {110, 110, 110, 110, 110, 110});
+    a = placeSection(SecCaptures, x2, y2, colW, 32 + 32 * clearRows + 15 * (caps + 1) + 10, apply);
+    if (apply) {
+      flowRow(a, {{&capNow_, 180}});
+      flowRow(a, {{capClear_[0].get(), 110}, {capClear_[1].get(), 110}, {capClear_[2].get(), 110}, {capClear_[3].get(), 110}, {capClear_[4].get(), 110},
+                  {capClear_[5].get(), 110}});
+      caps_.setBounds(a.reduced(2, 2));
+    }
+    return std::max(yL, yR) - tok::gap - r.getY();
+  }
+  // R2-S (maquette n° 2) : TOOLS = RANDOMIZE puis DIAGNOSTICS (trois colonnes, puis les deux tableaux de détails ; une
+  // colonne sous 900 px) ; renvoie la hauteur nécessaire
+  int layoutTools(juce::Rectangle<int> r, bool apply) {
+    int y = r.getY();
+    const int x = r.getX(), w = r.getWidth(), inW = w - 28;
+    const int per = std::max(1, inW / 118), n = static_cast<int>(RandomFamily::Count);
+    const int famRows = (n + per - 1) / per;
+    const int hr = 32 * flowRows(inW, {160, 260, 130, 130, 150}) + 32 * famRows + 32 * flowRows(inW, {130, 220, 110, 80, 140, 90}) + 36;
+    auto a = placeSection(SecRandom, x, y, w, hr, apply);
+    if (apply) {
+      flowRow(a, {{&profile_, 160}, {&intensity_, 260}, {&rnd_, 130}, {&mut_, 130}, {&clearLocks_, 150}});
+      for (int f = 0; f < n; ++f) fam_[f].setBounds(juce::Rectangle<int>(a.getX() + (f % per) * 118, a.getY() + (f / per) * 32, 118, 32).reduced(2));
+      a.removeFromTop(32 * famRows);
+      flowRow(a, {{&evoMode_, 130}, {&evoRate_, 220}, {&evoStart_, 110}, {&evoStop_, 80}, {&evoReset_, 140}, {&evoCommit_, 90}});
+      rndInfo_.setBounds(a.removeFromTop(36).reduced(2, 2));
+    }
+    const bool one = inW < 860;
+    const int top = one ? 32 : 0;  // étroit : l'interrupteur et la langue des bulles passent sur leur propre rangée
+    const int hEngine = hudRowsH(10), hSafety = hudRowsH(7), hState = hudRowsH(9), hPreset = hudRowsH(4), hFiles = hudRowsH(3);
+    const int hd = top + (one ? hEngine + hSafety + hState + hPreset + hFiles + 4 * tok::gap : std::max({hEngine, hSafety, hState}) + tok::gap + std::max(hPreset, hFiles));
+    a = placeSection(SecDiag, x, y, w, hd, apply);
+    if (apply) {
+      const auto& pl = secPlate_[SecDiag];
+      auto bar = one ? a.removeFromTop(top) : juce::Rectangle<int>(pl.getX(), pl.getY() + 3, pl.getWidth() - 10, 24);
+      helpLang_.setBounds(bar.removeFromRight(130).reduced(2, 1));
+      helpLangTitle_.setBounds(bar.removeFromRight(110));
+      reactive_.setBounds(bar.removeFromRight(std::min(bar.getWidth(), std::max(220, reactive_.r1Width()))).reduced(2, 0));
+      if (!one) {  // le sous-titre s'arrête avant l'interrupteur
+        auto& sub = secSub_[SecDiag];
+        sub.setBounds(sub.getBounds().withRight(std::max(sub.getX(), reactive_.getX() - 8)));
+      }
+      diag_.setBounds(a);
+      if (one) {
+        for (auto [hud, h] : {std::pair<HudDisplay*, int>{&diagHud_, hEngine}, {&diagSafety_, hSafety}, {&diagState_, hState}, {&diagPreset_, hPreset}, {&diagFiles_, hFiles}}) {
+          hud->setBounds(a.removeFromTop(h));
+          a.removeFromTop(tok::gap);
+        }
+      } else {
+        const int cw = (a.getWidth() - 2 * tok::gap) / 3, h1 = std::max({hEngine, hSafety, hState});
+        diagHud_.setBounds(a.getX(), a.getY(), cw, h1);
+        diagSafety_.setBounds(a.getX() + cw + tok::gap, a.getY(), cw, h1);
+        diagState_.setBounds(a.getX() + 2 * (cw + tok::gap), a.getY(), a.getWidth() - 2 * (cw + tok::gap), h1);
+        const int y2 = a.getY() + h1 + tok::gap, h2 = std::max(hPreset, hFiles);
+        diagPreset_.setBounds(a.getX(), y2, cw, h2);
+        diagFiles_.setBounds(a.getX() + cw + tok::gap, y2, cw, h2);
+      }
+    }
+    return y - tok::gap - r.getY();
   }
   void resized() override {
     auto r = getLocalBounds().reduced(tok::gap);
-    {  // groupes à gauche, outils du groupe à droite ; deux rangées quand la largeur manque (E-03)
+    if (ctx_.eng7) {  // R2-S : une seule rangée de 6 pages
+      groups_.setBounds(r.removeFromTop(tok::tabH).removeFromLeft(std::min(groups_.r1Width(), r.getWidth())));
+      tabs_.setBounds({});
+    } else {  // groupes à gauche, outils du groupe à droite ; deux rangées quand la largeur manque (E-03)
       const int gw = groups_.r1Width(), tw = toolsWidth_;
       if (gw + tok::gap * 2 + tw <= r.getWidth()) {
         auto row = r.removeFromTop(tok::tabH);
@@ -1797,6 +2171,11 @@ class EngineeringView : public SpaceView {
         waveEd_.setBounds(a.removeFromLeft(a.getWidth() * 58 / 100).reduced(2));
         banks_.setBounds(a.reduced(8, 2));
       }
+    }
+    if (ctx_.eng7) {  // R2-S : SETUP et TOOLS en sections (les anciens outils sont des sections)
+      layoutSetup(r, true);
+      layoutTools(r, true);
+      return;
     }
     voice_.setBounds(r);
     voice_.resized();
@@ -1868,6 +2247,7 @@ class EngineeringView : public SpaceView {
   std::unique_ptr<BankLabPage> bankLab_;  // R2-R : nouvelle page (interrupteur UiContext::bankLab)
   juce::ComboBox cycle_;
   ScrollPanel voice_;
+  ScrollPanel tune_;  // R2-S : section TUNING de SETUP (A4, gamme, décalages des notes) ; vide sans l'interrupteur
   ActionCell import_, export_;
   juce::Label banks_;
   juce::ComboBox presets_;
@@ -1895,6 +2275,15 @@ class EngineeringView : public SpaceView {
   std::unique_ptr<ActionCell> capClear_[6];
   std::unique_ptr<juce::FileChooser> chooser_;
   int tab_ = 0, capPending_ = 0;
+  // R2-S (étape 7) : sections de SETUP et de TOOLS (titre, sous-titre, plaque peinte), colonnes de DIAGNOSTICS
+  juce::Label tuneHint_, secTitle_[kSections], secSub_[kSections];
+  std::array<juce::Rectangle<int>, kSections> secPlate_{};
+  HudDisplay diagSafety_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
+  HudDisplay diagState_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
+  HudDisplay diagPreset_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
+  HudDisplay diagFiles_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
+  std::array<int, 6> lastPageTool_{{0, 1, 2, 3, 4, 6}};  // dernière adresse d'outil ouverte par page (jamais persistée)
+  int capsShown_ = -1;                                   // nombre de captures affichées (la hauteur de CAPTURES en dépend)
 };
 
 }  // namespace
