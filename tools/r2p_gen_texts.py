@@ -1080,10 +1080,13 @@ for key, lab, fr, en in (("engines", "ENGINES", "Tous les réglages de la table 
 # sélecteur. Lus dans le code : ui/PerfScreens.cpp (PrismScreen, FmWaveScreen, CrossFigure), ui/Monitors.cpp (ScopeView,
 # ModeSelector) ; libellés lus sur l'écran (titres des cadres, titre du HUD de la figure).
 PAGE = "PERFORMANCE / ÉCRANS"
+# R2-T : texte revu pour la vue 3D (validé par le propriétaire le 2026-12-05 à 23 h 00)
 add("ui.perf.prism", "WAVETABLE // PRISM", "PRISM", "ÉCRAN TOURNANT", "prisme de la table d'ondes",
-    "La forme d'onde à la position jouée et ses 16 premiers harmoniques, tels que la banque les contient : de face la forme, de profil le spectre ; WT Z n'y figure pas.",
+    "La forme d'onde à la position jouée et ses 16 premiers harmoniques, tels que la banque les contient, en 3D : la forme devant, les harmoniques en profondeur, le plan marque la position X ; WT Z n'y figure pas.",
     "wavetable prism",
-    "The waveform at the played position and its first 16 harmonics, as stored in the bank: face-on the shape, side-on the spectrum; WT Z is not shown.")
+    "The waveform at the played position and its first 16 harmonics, as stored in the bank, in 3D: the shape in front, the harmonics in depth, the plane marks the X position; WT Z is not shown.")
+STATUT_REF["ui.perf.prism"] = ("validé par le propriétaire le 2026-12-05 à 01 h 40 (R2-P, écrans de PERFORMANCE) ; texte revu pour la vue 3D, "
+                               "validé le 2026-12-05 à 23 h 00 (R2-T : « Oui, tout valider (Recommandé) »)")
 add("ui.perf.fm_wave", "FM // WAVE", "FM WAVE", "ÉCRAN TOURNANT", "onde du FM",
     "Le son du moteur FM à la sortie du réseau (avant enveloppe, filtres et distorsion), sur deux périodes de la note jouée ; trait fin : une sinusoïde à sa hauteur.",
     "FM wave",
@@ -1557,6 +1560,14 @@ add("ui.insp.remove", C, "REMOVE #…", "BOUTON D'ACTION", "supprimer cette modu
     "Supprime la liaison de ce numéro qui module ce réglage, en un pas d'UNDO.",
     "delete this modulation",
     "Deletes the link with this number that modulates this control, in one UNDO step.")
+
+# ---------------------------------------------------------------- R2-T : FM VOLUME (réglage nouveau du moteur)
+PAGE = "PERFORMANCE"
+add("fm.volume", "FM // TONE", "FM VOLUME", NX, "volume du moteur FM",
+    "Règle le volume du moteur FM avant BALANCE, son filtre et sa distorsion, sans toucher à la modulation ; 0 dB : volume d'origine.",
+    "FM engine volume",
+    "Sets the FM engine's volume before BALANCE, its filter and its distortion, without touching the modulation; 0 dB: original volume.")
+STATUT_REF["fm.volume"] = "validé par le propriétaire le 2026-12-05 à 23 h 00 (R2-T, FM VOLUME : « Oui, tout valider (Recommandé) »)"
 
 # contrôles : une bulle par référence ; aucun identifiant interne (StableID) dans un nom ou une phrase (RP-TXT-01)
 import re

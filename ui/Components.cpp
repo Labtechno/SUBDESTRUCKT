@@ -1249,7 +1249,7 @@ juce::String signedPercent(float depth) {
 juce::PopupMenu ContinuousControl::buildMenu() {
   const auto& s = paramSpec(id_);
   juce::PopupMenu m;
-  m.addSectionHeader(juce::String(s.name) + "  (" + s.stableId + ")");
+  m.addSectionHeader(juce::String(s.name));  // R2-T (validé le 2026-12-05, 21 h 53) : sans identifiant interne
   m.addItem(1, juce::String::fromUTF8("Type a value…"));
   m.addItem(2, juce::String::fromUTF8("Reset (default ") + displayValue(id_, s.defaultValue) + ")");
   if (MidiLearnMap::learnableParam(idx(id_))) m.addItem(3, "MIDI Learn");

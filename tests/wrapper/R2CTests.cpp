@@ -23,6 +23,8 @@
 #include "TestKit.h"
 #include "plugin/PluginProcessor.h"
 #include "core/Parameters.h"
+#include "dsp/Destruction.h"
+#include "dsp/Filters.h"
 #include "ui/Components.h"
 #include "ui/MainEditor.h"
 #include "ui/Monitors.h"
@@ -1093,21 +1095,38 @@ void testR2CTabOrder() {
     walk(*rig.view);
     return found;
   };
+  // R2-T (2026-12-05) : ordre visuel de la troisième PERFORMANCE (maquette n° 1, version 4, validée à 22 h 13), écrit ici :
+  // colonne de gauche (WAVETABLE, MACROS), colonne centrale (SYMBIOTIC CORE, MONITOR, GLOBAL, MIX, OUTPUT), colonne de
+  // droite (FM // TONE, OPERATORS) ; dans chaque plaque, rangée par rangée, de gauche à droite ; les réglages du type
+  // choisi (types sur OFF : ceux du premier type) suivent leur menu TYPE (T-REPRISES-DES-BANCS.csv)
   const auto v2Order = [&](std::vector<juce::Component*>& want) {
     using P = ParamId;
-    for (const P id : {P::WtX, P::WtY, P::WtZ, P::WtLevel, P::WtCoarse, P::WtFine, P::FltWtCutoff, P::FltWtRes, P::WtChar, P::DstWt1Type, P::DstWt1Mix, P::DstWt1Out,
-                       P::Lfo1Rate, P::Lfo1Shape, P::Lfo1Phase, P::Lfo2Rate, P::Lfo2Shape, P::Lfo2Phase, P::Lfo3Rate, P::Lfo3Shape, P::Lfo3Phase, P::Lfo4Rate, P::Lfo4Shape,
-                       P::Lfo4Phase, P::CrossFwd, P::CrossRev, P::CrossMaster})
-      want.push_back(byId(id));
+    const auto off = [](P type, int o) { return static_cast<P>(idx(type) + o); };
+    const auto filt = [&](P type, P cut, P res) {
+      for (const P id : {type, cut, res, off(type, static_cast<int>(FltOff::F1Mode)), off(type, static_cast<int>(FltOff::Mix))}) want.push_back(byId(id));
+    };
+    const auto dst = [&](P type, P mix, P out) {
+      for (const P id : {type, mix, out, off(type, static_cast<int>(DstOff::N1Drive)), off(type, static_cast<int>(DstOff::N1Fold)), off(type, static_cast<int>(DstOff::N1Sym))})
+        want.push_back(byId(id));
+    };
+    for (const P id : {P::WtX, P::WtY, P::WtZ, P::WtLevel, P::WtCoarse, P::WtFine, P::WtSync, P::WtChar, P::WtCharMode}) want.push_back(byId(id));
+    filt(P::FltWtType, P::FltWtCutoff, P::FltWtRes);
+    dst(P::DstWt1Type, P::DstWt1Mix, P::DstWt1Out);
+    for (const P id : {P::Macro1, P::Macro2, P::Macro3, P::Macro4, P::CrossFwd, P::CrossRev, P::CrossMaster}) want.push_back(byId(id));
     if (auto* mon = rig.part("Monitor panel"))
       for (auto* ch : mon->getChildren())
         if (dynamic_cast<ModeSelector*>(ch) != nullptr) want.push_back(ch);
-    for (const P id : {P::FltWtType, P::FltFmType, P::FltGlType, P::RndHoldRate, P::RndSmoothRate, P::ChaosRate, P::DstGl1Type, P::DstGl1Mix, P::DstGl1Out}) want.push_back(byId(id));
+    filt(P::FltGlType, P::FltGlCutoff, P::FltGlRes);
+    dst(P::DstGl1Type, P::DstGl1Mix, P::DstGl1Out);
+    for (const P id : {P::PerfBalance, P::CrossAudioMode, P::CrossAudioAmount, P::OutLimiter, P::OutGain, P::FmVolume}) want.push_back(byId(id));
     want.push_back(rig.part("FM INDEX"));
     want.push_back(rig.part("FM FDBK"));
-    for (const P id : {P::FmCharMaster, P::FltFmCutoff, P::FltFmRes, P::FmFbMode, P::DstFm1Type, P::DstFm1Mix, P::DstFm1Out, P::Op1Ratio, P::Op1Fine, P::Op1Level, P::Op2Ratio,
-                       P::Op2Fine, P::Op2Level, P::Op3Ratio, P::Op3Fine, P::Op3Level, P::Op4Ratio, P::Op4Fine, P::Op4Level, P::AmpDelay, P::AmpAttack, P::AmpHold, P::AmpDecay,
-                       P::AmpSustain, P::AmpRelease, P::AmpCurve, P::FltGlCutoff, P::FltGlRes, P::Macro1, P::Macro2, P::Macro3, P::Macro4, P::PerfBalance, P::OutGain})
+    for (const P id : {P::FmFbMode, P::FmCharMaster}) want.push_back(byId(id));
+    want.push_back(rig.part("MOD TYPE"));
+    filt(P::FltFmType, P::FltFmCutoff, P::FltFmRes);
+    dst(P::DstFm1Type, P::DstFm1Mix, P::DstFm1Out);
+    for (const P id : {P::Op1Ratio, P::Op1Fine, P::Op1Level, P::Op2Ratio, P::Op2Fine, P::Op2Level, P::Op3Ratio, P::Op3Fine, P::Op3Level, P::Op4Ratio, P::Op4Fine, P::Op4Level,
+                       P::Op1Wave, P::Op2Wave, P::Op3Wave, P::Op4Wave})
       want.push_back(byId(id));
   };
   int bad = 0, visited = 0;

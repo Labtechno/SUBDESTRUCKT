@@ -941,7 +941,10 @@ void testR2PGestures() {
   } else {
     g.ok("nom de macro", false, "introuvable");
   }
-  // ---------------------------------------------------------------------------- poignée (macro 1)
+  // ---------------------------------------------------------------------------- poignée
+  // R2-T (remontée n° 10) : plus de poignées dans PERFORMANCE ; la poignée est mesurée dans SOUND DESIGN › MODULATION
+  // (première poignée visible), puis retour à PERFORMANCE (T-REPRISES-DES-BANCS.csv)
+  rig.go(1, soundTabNamed(*rig.m, "MODULATION"));
   if (auto* grip = firstShowingP<ModGrip>(*rig.m)) {
     const auto c = grip->getLocalBounds().getCentre().toFloat();
     rig.move(*grip, c);
@@ -954,16 +957,23 @@ void testR2PGestures() {
   } else {
     g.ok("poignee", false, "introuvable");
   }
-  // ---------------------------------------------------------------------------- écrans tournants (PRISM, FM WAVE)
+  rig.go(0, 0);
+  // ---------------------------------------------------------------------------- écran en 3D (PRISM, R2-T : ligne gest.orbit3d)
   if (auto* pr = firstShowingP<PrismScreen>(*rig.m)) {
-    const float a0 = pr->angleDegrees();
-    rig.dragBy(*pr, pr->getLocalBounds().getCentre().toFloat(), {40.0f, 0.0f});
-    g.ok("ecran tournant", !near(pr->angleDegrees(), a0), "Glisser de cote : tourner (PRISM)");
-    rig.doubleClick(*pr, pr->getLocalBounds().getCentre().toFloat());
-    g.ok("ecran tournant", near(pr->angleDegrees(), 0.0f), "Double-clic : vue de face (PRISM)");
+    const auto c = pr->getLocalBounds().getCentre().toFloat();
+    const float a0 = pr->angleDegrees(), p0 = pr->pitchDegrees();
+    rig.dragBy(*pr, c, {40.0f, -20.0f});
+    g.ok("ecran 3D", !near(pr->angleDegrees(), a0) && !near(pr->pitchDegrees(), p0), "Glisser : tourner (PRISM)");
+    const float d0 = pr->distance();
+    rig.wheel(*pr, c, 0.25f);
+    rig.pause();
+    g.ok("ecran 3D", !near(pr->distance(), d0), "Molette : zoom (PRISM)");
+    rig.doubleClick(*pr, c);
+    g.ok("ecran 3D", near(pr->angleDegrees(), 0.0f) && near(pr->pitchDegrees(), 0.0f), "Double-clic : vue de face (PRISM)");
   } else {
-    g.ok("ecran tournant", false, "PRISM introuvable");
+    g.ok("ecran 3D", false, "PRISM introuvable");
   }
+  // ---------------------------------------------------------------------------- écran tournant (FM WAVE)
   if (auto* fw = firstShowingP<FmWaveScreen>(*rig.m)) {
     rig.dragBy(*fw, fw->getLocalBounds().getCentre().toFloat(), {40.0f, 0.0f});
     g.ok("ecran tournant", !near(fw->pivotDegrees(), 0.0f), "Glisser de cote : tourner (FM WAVE)");
@@ -1003,6 +1013,22 @@ void testR2PGestures() {
     g.ok("selecteur du moniteur", ms->index() != i0, "Fleches gauche / droite : option voisine");
   } else {
     g.ok("selecteur du moniteur", false, "introuvable");
+  }
+  // ---------------------------------------------------------------------------- écran agrandi (MONITOR, R2-T : ligne gest.enlarge)
+  if (auto* mp = firstShowingP<MonitorPanel>(*rig.m)) {
+    auto& disp = mp->display();
+    const auto c = disp.getLocalBounds().getCentre().toFloat();
+    const int h0 = mp->getScreenBounds().getHeight();
+    const auto* cf0 = firstShowingP<CrossFigure>(*rig.m);
+    rig.doubleClick(disp, c);
+    rig.m->refreshNow();
+    const int h1 = mp->getScreenBounds().getHeight();
+    g.ok("ecran agrandi", h1 >= 3 * h0 && cf0 != nullptr && firstShowingP<CrossFigure>(*rig.m) == nullptr, "Double-clic : agrandir a la place de SYMBIOTIC CORE");
+    rig.doubleClick(mp->display(), mp->display().getLocalBounds().getCentre().toFloat());
+    rig.m->refreshNow();
+    g.ok("ecran agrandi", mp->getScreenBounds().getHeight() == h0 && firstShowingP<CrossFigure>(*rig.m) != nullptr, "Double-clic : revenir");
+  } else {
+    g.ok("ecran agrandi", false, "MONITOR introuvable");
   }
   // ---------------------------------------------------------------------------- barre : PEAK, liste QUALITY, onglets
   if (auto* pk = taggedAs(*rig.m, "ui.bar.peak")) {

@@ -87,7 +87,10 @@ const std::set<std::string>& retiredR2J() {
                              "docs/ARCH-UI-04-R2/O-MODULATION/o3/O3-RETIRED-OCCURRENCES.csv",
                              // R2-S (étape 7) : lignes de l'Inspector et libellés de l'ancienne ENGINEERING retirés ou renommés
                              // (décisions du 2026-12-05 : mots simples à 12 h 15, ménage du code)
-                             "docs/ARCH-UI-04-R2/S-ENGINEERING/S-RETIRED-OCCURRENCES.csv"}) {
+                             "docs/ARCH-UI-04-R2/S-ENGINEERING/S-RETIRED-OCCURRENCES.csv",
+                             // R2-T : occurrences de la PERFORMANCE de R2-K retirées par la troisième PERFORMANCE (maquette n° 1
+                             // version 4, validée le 2026-12-05 : plus de LFO, d'enveloppe d'amplitude ni de CHAOS dans la page)
+                             "docs/ARCH-UI-04-R2/T-PERFORMANCE-3/T-RETIRED-OCCURRENCES.csv"}) {
       const juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(path);
       juce::StringArray lines;
       lines.addLines(f.loadFileAsString());
@@ -457,7 +460,7 @@ void testB204Application() {
     const bool closed = all.deferredSeen == deferredAll();
     const bool retiredClosed = all.retiredSeen == retiredR2J() && all.retiredStill == 0;  // liste R2-J fermée : chaque ligne retrouvée, absente
     const bool ok = invariants && all.total == 2214 + 2 + 66 /* R2-K : K-LABEL-ADDITIONS.csv */ + 630 /* R2-M : M-LABEL-ADDITIONS.csv */ +
-                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
                     held == 0 && retiredClosed;
     TK_CHECK(ok);
     tk::result("B204-APPLY", ok,

@@ -290,6 +290,8 @@ juce::String gestures(Gest g, Lang l) {
     case Gest::MacroName: return line("gest.macro_name", l);
     case Gest::Grip: return line("gest.grip", l);
     case Gest::Rotate: return line("gest.rotate", l);
+    case Gest::Orbit3D: return line("gest.orbit3d", l);  // R2-T (validé le 2026-12-05 à 23 h 00)
+    case Gest::Enlarge: return line("gest.enlarge", l);
     case Gest::CrossPad: return line("gest.cross_pad", l);
     case Gest::Modes: return line("gest.modes", l);
     case Gest::ModesList: return line("gest.modes_list", l);

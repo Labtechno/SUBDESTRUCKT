@@ -299,6 +299,7 @@ class MonitorPanel : public juce::Component {
     repaint();
   }
   void setWatch(const TelemetryWatch* w) { scope_.setWatch(w); }
+  juce::Component& display() { return scope_; }  // R2-T : écran (SCOPE ou SPECTRUM), double-clic de PERFORMANCE
 
  private:
   void show(int k);

@@ -627,104 +627,21 @@ void testLayout2K() {
       if (need > room) ++titleCut, note(cfg + " titre coupe : " + pl->title().toStdString());
     });
   }
-  const bool ok = rotaries > 0 && rotaries % 3 == 0 && notMicro == 0 && cut == 0 && titleCut == 0 && plates == 3 * 14;
+  // R2-T : 11 plaques par taille (maquette n° 1 version 4 validée, avec MIX et OUTPUT ; RT-LAY-01) au lieu de 14
+  // (T-REPRISES-DES-BANCS.csv) ; les autres clauses sont inchangées
+  const bool ok = rotaries > 0 && rotaries % 3 == 0 && notMicro == 0 && cut == 0 && titleCut == 0 && plates == 3 * 11;
   TK_CHECK(ok);
   tk::result("RK-LAY-02", ok,
              "1440 x 900, 1920 x 1200, 2560 x 1440 : %d commandes rotatives par taille, hors NEXUS Micro ou sous %d x %d px %d ; libelles ou valeurs coupes %d ; %d titres de plaque "
-             "(42 attendus), coupes %d%s%s%s%s",
+             "(33 attendus depuis R2-T), coupes %d%s%s%s%s",
              rotaries / 3, tok::nexusMicro.w, tok::nexusMicro.h, notMicro, cut, titles, titleCut, cutNames.empty() ? "" : " ; commandes dont un texte est coupe : ", cutNames.c_str(),
              first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
-// ---------------------------------------------------------------- RK-CTL-01
-void testControlsK() {
-  RigK rig;
-  if (rig.m == nullptr) {
-    tk::result("RK-CTL-01", false, "editeur indisponible");
-    return;
-  }
-  sizeK(rig, 1440, 900);
-  const int initControls = static_cast<int>(boundK(rig).size());  // patch initial : FM FDBK absent si la porteuse n'a pas d'auto-boucle
-  carrierSelfLoopK(rig);
-  auto ctl = boundK(rig);
-  // (a) la table : 70 paramètres fixes, chacun une fois ; deux commandes contextuelles (profondeurs de routes FM internes)
-  int missing = 0, twice = 0, foreign = 0, contextual = 0;
-  std::string first;
-  const auto note = [&](const std::string& t) {
-    if (first.empty()) first = t;
-  };
-  std::vector<int> seen(static_cast<size_t>(kNumParams), 0);
-  for (auto* b : ctl) ++seen[static_cast<size_t>(idx(b->boundId()))];
-  for (const auto id : tableK()) {
-    const int n = seen[static_cast<size_t>(idx(id))];
-    if (n == 0) ++missing, note(std::string("absent : ") + paramSpec(id).stableId);
-    if (n > 1) ++twice, note(std::string("deux fois : ") + paramSpec(id).stableId);
-  }
-  for (auto* b : ctl) {
-    const auto id = b->boundId();
-    if (std::find(tableK().begin(), tableK().end(), id) != tableK().end()) continue;
-    const std::string sid = paramSpec(id).stableId;
-    if (sid.rfind("fm.op", 0) == 0 && sid.size() > 6 && sid.compare(sid.size() - 6, 6, ".depth") == 0) ++contextual;  // profondeur d'une route FM interne
-    else ++foreign, note("hors table : " + sid);
-  }
-  // (b) chaque commande : un geste hôte, même valeur à la commande, au pont et chez l'hôte, un Undo qui rend la valeur
-  int gestures = 0, value = 0, undo = 0, tested = 0;
-  for (auto* b : ctl) {
-    const auto id = b->boundId();
-    const auto& sp = paramSpec(id);
-    auto* hp = dynamic_cast<juce::RangedAudioParameter*>(rig.p->getParameters()[idx(id)]);
-    if (hp == nullptr) {
-      ++value, note(std::string("sans parametre hote : ") + sp.stableId);
-      continue;
-    }
-    ++tested;
-    const float before = rig.base(id);
-    float target;
-    if (sp.type == ParamType::Choice || sp.type == ParamType::Bool || sp.type == ParamType::Int) {
-      target = before + 1.0f <= sp.maxValue ? before + 1.0f : before - 1.0f;
-    } else {
-      const float lo = sp.minValue + 0.3f * (sp.maxValue - sp.minValue), hi = sp.minValue + 0.7f * (sp.maxValue - sp.minValue);
-      target = std::abs(before - lo) > std::abs(before - hi) ? lo : hi;
-    }
-    GestK g;
-    hp->addListener(&g);
-    b->userSet(target);
-    hp->removeListener(&g);
-    rig.blocks(1);
-    rig.m->refreshNow();
-    const float now = rig.base(id), hostV = hp->convertFrom0to1(hp->getValue());
-    const float tol = std::max(1e-4f, 2e-3f * (sp.maxValue - sp.minValue));
-    if (g.begins != 1 || g.ends != 1 || g.open != 0) ++gestures, note(std::string("geste : ") + sp.stableId + " " + std::to_string(g.begins) + "/" + std::to_string(g.ends));
-    if (std::abs(now - target) > tol || std::abs(hostV - now) > tol || std::abs(b->shownBase() - now) > tol || std::abs(now - before) < tol)
-      ++value, note(std::string("valeur : ") + sp.stableId + " cible " + std::to_string(target) + " pont " + std::to_string(now) + " hote " + std::to_string(hostV) + " commande " +
-                    std::to_string(b->shownBase()));
-    const bool u = rig.p->undo();
-    rig.blocks(1);
-    rig.m->refreshNow();
-    if (!u || std::abs(rig.base(id) - before) > tol) ++undo, note(std::string("undo : ") + sp.stableId + " rend " + std::to_string(rig.base(id)) + " au lieu de " + std::to_string(before));
-  }
-  // (c) noms hôtes et identifiants : identiques à ceux d'un processeur sans éditeur
-  int names = 0;
-  {
-    SubdestrucktProcessor ref;
-    const auto& a = rig.p->getParameters();
-    const auto& r = ref.getParameters();
-    names += a.size() == r.size() ? 0 : 1;
-    for (int k = 0; k < std::min(a.size(), r.size()); ++k) {
-      auto* x = dynamic_cast<juce::AudioProcessorParameterWithID*>(a[k]);
-      auto* y = dynamic_cast<juce::AudioProcessorParameterWithID*>(r[k]);
-      if (x == nullptr || y == nullptr || x->paramID != y->paramID || x->getName(128) != y->getName(128)) ++names;
-    }
-  }
-  const int total = static_cast<int>(ctl.size());
-  const bool ok = total == 72 && missing == 0 && twice == 0 && foreign == 0 && contextual == 2 && tested == 72 && gestures == 0 && value == 0 && undo == 0 && names == 0;
-  TK_CHECK(ok);
-  tk::result("RK-CTL-01", ok,
-             "nouvelle PERFORMANCE a 1440 x 900 : %d commandes liees avec FM FDBK (72 attendues ; %d sur le patch initial) ; table de 70 parametres : absents %d, en double %d ; "
-             "contextuelles FM %d (2 attendues), hors table %d ; sur %d commandes : geste hote autre qu'un debut et une fin %d, valeur differente entre commande, pont et hote %d, "
-             "Undo qui ne rend pas la valeur %d ; noms hotes ou identifiants differents d'un processeur sans editeur %d%s%s",
-             total, initControls, missing, twice, contextual, foreign, tested, gestures, value, undo, names, first.empty() ? "" : " ; premier : ", first.c_str());
-}
+// ---------------------------------------------------------------- RK-CTL-01 : retiré de la barrière et des sources (R2-T,
+// 2026-12-05) : il jugeait la composition de la PERFORMANCE de R2-K, hors service. Remplaçant : RT-CTL-01 (mêmes clauses,
+// nouvelle table) ; raison : T-PERFORMANCE-3/T-RETIRED-CRITERIA.csv ; code de mesure : historique git (commit b1460ec0).
+void testControlsK() { tk::info("RETIRE RK-CTL-01 (R2-T) : composition de la PERFORMANCE de R2-K, hors service ; voir T-RETIRED-CRITERIA.csv"); }
 
 // ---------------------------------------------------------------- RK-FLT-01
 void testFiltersK() {
@@ -1041,18 +958,17 @@ void testR2KPrism() {
   prism->mouseDrag(mouseK(*prism, c0 + juce::Point<float>(900.0f, 0.0f), c0, false, true));
   prism->mouseUp(mouseK(*prism, c0 + juce::Point<float>(900.0f, 0.0f), c0, false, true));
   const float a2 = prism->angleDegrees();
-  // de profil : tous les points d'une harmonique ont la même abscisse (une barre), chaque harmonique a la sienne
-  bool profile = a2 == 90.0f;
-  for (int h = 1; h <= PrismModel::kHarmonics && profile; ++h) {
-    profile = std::abs(prism->project(0, static_cast<float>(h), 0.0f).x - prism->project(PrismModel::kPoints - 1, static_cast<float>(h), 0.0f).x) < 0.01f;
-    if (h > 1) profile = profile && prism->project(0, static_cast<float>(h), 0.0f).x > prism->project(0, static_cast<float>(h - 1), 0.0f).x + 1.0f;
-  }
+  // R2-T (maquette n° 2 « 3D HARMONICS », validée le 2026-12-05 à 21 h 35) : la vue est en perspective ; la butée du lacet
+  // est kMaxYaw (80) ; les clauses de projection orthogonale (profil à 90 : une barre par harmonique ; face : profondeurs
+  // superposées) sont remplacées par RT-PRISM-01 (T-REPRISES-DES-BANCS.csv). Restent : butée, et de face, à chaque
+  // profondeur, des abscisses qui suivent le temps.
+  bool profile = a2 == PrismScreen::kMaxYaw;
   prism->mouseDoubleClick(mouseK(*prism, c0, c0, false, false, 2));
   const float a3 = prism->angleDegrees();
-  // de face : toutes les profondeurs se superposent, les abscisses suivent le temps
-  bool face = a3 == 0.0f;
-  for (int pnt : {0, 50, PrismModel::kPoints - 1})
-    face = face && std::abs(prism->project(pnt, 0.0f, 0.0f).x - prism->project(pnt, static_cast<float>(PrismModel::kHarmonics), 0.0f).x) < 0.01f;
+  bool face = a3 == 0.0f && prism->pitchDegrees() == 0.0f;
+  for (int h = 0; h <= PrismModel::kHarmonics && face; ++h)
+    for (int pnt = 1; pnt < PrismModel::kPoints && face; ++pnt)
+      face = prism->project(pnt, static_cast<float>(h), 0.0f).x > prism->project(pnt - 1, static_cast<float>(h), 0.0f).x;
   face = face && prism->project(PrismModel::kPoints - 1, 0.0f, 0.0f).x > prism->project(0, 0.0f, 0.0f).x + 50.0f;
   int gest = 0, chg = 0;
   {
@@ -1102,7 +1018,7 @@ void testR2KPrism() {
   tk::result("RK-PRISM-01", ok,
              "prisme, %d formes exactes de 3 banques (6 attendues ; position non exacte %d) : amplitude affichee des harmoniques 1 a %d contre specMag, ecarts au-dela de 1 %% %d (pire %.4f) ; "
              "forme de face contre les echantillons stockes, ecarts %d (pire %.6f) ; chaque sinusoide tracee = composante de la forme stockee, ecarts %d (pire %.4f) ; rotation a la "
-             "souris : angle d'ouverture %.0f, +50 px = %.0f, butee %.0f (profil : une barre par harmonique %d), double-clic %.0f (face %d), gestes de parametre %d, changements de "
+             "souris : angle d'ouverture %.0f, +50 px = %.0f, butee %.0f (80 depuis R2-T : %d), double-clic %.0f (face, abscisses qui suivent le temps a chaque profondeur %d), gestes de parametre %d, changements de "
              "parametre %d ; repeints : au repos %d, %d, %d ; apres un changement de position %d, de banque %d, d'angle %d ; REACTIVE OFF : reglage montre %d, au repos %d%s%s",
              shapes, notExact, PrismModel::kHarmonics, magBad, magWorst, frontBad, frontWorst, sineBad, sineWorst, static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2),
              profile ? 1 : 0, static_cast<double>(a3), face ? 1 : 0, gest, chg, idle, idle2, idle3, onPos, onBank, onAngle, offBase ? 1 : 0, idleOff, first.empty() ? "" : " ; premier : ",
@@ -1187,8 +1103,12 @@ void testR2KFmWave() {
         if (t.born == target) {
           found = true;
           const float al = fm->traceAlpha(t);
-          alphaDown = alphaDown && al <= alphaPrev + 1e-6f;
-          alphaPrev = al;
+          // R2-T (correctif CARRIER, validé le 2026-12-05 à 21 h 53) : une trace apparaît en kFadeInMs (250 ms) ; l'opacité
+          // doit décroître ensuite (T-REPRISES-DES-BANCS.csv ; la montée est bornée par RT-CAR-01)
+          if (rig.simMs - target >= FmWaveScreen::kFadeInMs) {
+            alphaDown = alphaDown && al <= alphaPrev + 1e-6f;
+            alphaPrev = al;
+          }
         }
       if (!found) life = rig.simMs - target;
     }
@@ -1261,7 +1181,7 @@ void testR2KFmWave() {
   TK_CHECK(ok);
   tk::result("RK-FM-01", ok,
              "onde FM mesuree : capture demandee au moteur a l'affichage %d, mention \"measured\" %d ; porteuse sinus seule : %d traces en regime (12 attendues), ecart a deux "
-             "periodes de sinusoide %.4f (0,02 admis), ecart entre traces %.4f (0,02 admis) ; duree de vie d'une trace %.0f ms (2000 +/- 10 %%), opacite decroissante %d ; %.1f "
+             "periodes de sinusoide %.4f (0,02 admis), ecart entre traces %.4f (0,02 admis) ; duree de vie d'une trace %.0f ms (2000 +/- 10 %%), opacite decroissante apres l'apparition de 250 ms %d ; %.1f "
              "images par seconde en marche (20 visees) ; pivot : depart %.0f, +40 px = %.0f, double-clic %.0f, gestes %d, changements de parametre %d ; REACTIVE OFF : arrete et "
              "capture coupee %d, %d repeint sur 40 ; sans note : nuage eteint et %d repeint sur 60 ; espace quitte : capture coupee %d, retour %d ; editeur ferme : capture coupee %d%s%s",
              askedOn ? 1 : 0, measured ? 1 : 0, steady, sineWorst, spread, life, alphaDown ? 1 : 0, fps, static_cast<double>(pv0), static_cast<double>(pv1), static_cast<double>(pv2), gest,
@@ -1435,95 +1355,11 @@ std::vector<PlateK> platesK(RigK& rig) {
 
 void testR2KLayoutAndCost() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-K : K-7, disposition et cout]\n");
-  // ---- RK-LAY-01 : 1440 x 900 et 1920 x 1200, Inspector fermé
-  {
-    RigK rig;
-    int plates = 0, overlap = 0, outside = 0, scroll = 0, ctl = 0, hidden = 0, empty = 0;
-    std::string first;
-    const auto note = [&](const std::string& t) {
-      if (first.empty()) first = t;
-    };
-    if (rig.m != nullptr) {
-      carrierSelfLoopK(rig);
-      for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}}) {
-        sizeK(rig, sz.x, sz.y);
-        for (int k = 0; k < 16; ++k) rig.m->refreshNow();
-        const std::string cfg = std::to_string(sz.x) + "x" + std::to_string(sz.y);
-        auto* view = rig.m->currentView();
-        auto& vp = rig.m->viewport();
-        if (vp.canScrollVertically() || vp.canScrollHorizontally()) ++scroll, note(cfg + " defilement");
-        const auto pl = platesK(rig);
-        plates += static_cast<int>(pl.size());
-        for (size_t a = 0; a < pl.size(); ++a) {
-          const auto ra = view->getLocalArea(pl[a].c, pl[a].c->getLocalBounds());
-          if (!pl[a].c->isShowing() || !view->getLocalBounds().contains(ra) || ra.isEmpty()) ++outside, note(cfg + " plaque hors vue : " + pl[a].name);
-          // aucun emplacement vide : chaque plaque montre au moins un composant
-          int shownKids = 0;
-          for (auto* ch : pl[a].c->getChildren()) shownKids += ch->isShowing() && !ch->getBounds().isEmpty() ? 1 : 0;
-          if (shownKids == 0) ++empty, note(cfg + " plaque vide : " + pl[a].name);
-          for (size_t b = a + 1; b < pl.size(); ++b)
-            if (ra.intersects(view->getLocalArea(pl[b].c, pl[b].c->getLocalBounds()))) ++overlap, note(cfg + " chevauchement " + pl[a].name + " / " + pl[b].name);
-        }
-        const auto vis = view->getLocalArea(&vp, vp.getLocalBounds());
-        for (auto* b : boundK(rig)) {
-          ++ctl;
-          auto& c = b->asComponent();
-          if (!vis.contains(view->getLocalArea(&c, c.getLocalBounds()))) ++hidden, note(cfg + " commande hors de la zone visible : " + std::string(paramSpec(b->boundId()).stableId));
-        }
-      }
-    }
-    const bool ok = rig.m != nullptr && plates == 2 * 14 && overlap == 0 && outside == 0 && scroll == 0 && ctl == 2 * 72 && hidden == 0 && empty == 0;
-    TK_CHECK(ok);
-    tk::result("RK-LAY-01", ok,
-               "1440 x 900 et 1920 x 1200, Inspector ferme : %d plaques (28 attendues), hors vue %d, chevauchements %d, plaques vides %d ; defilement %d ; %d commandes (144 attendues), "
-               "hors de la zone visible %d%s%s",
-               plates, outside, overlap, empty, scroll, ctl, hidden, first.empty() ? "" : " ; premier : ", first.c_str());
-  }
-  // ---- RK-LAY-03 : 960 x 640 et 1180 x 760 (règle écrite avant mesure : défilement, tout atteignable)
-  {
-    RigK rig;
-    int ctl = 0, unreachable = 0, overlap = 0, scrolls = 0;
-    std::string first;
-    if (rig.m != nullptr) {
-      carrierSelfLoopK(rig);
-      for (const juce::Point<int> sz : {juce::Point<int>{960, 640}, {1180, 760}}) {
-        sizeK(rig, sz.x, sz.y);
-        for (int k = 0; k < 16; ++k) rig.m->refreshNow();
-        const std::string cfg = std::to_string(sz.x) + "x" + std::to_string(sz.y);
-        auto* view = rig.m->currentView();
-        auto& vp = rig.m->viewport();
-        scrolls += vp.canScrollVertically() || vp.canScrollHorizontally() ? 1 : 0;
-        const auto ctls = boundK(rig);
-        std::vector<juce::Rectangle<int>> boxes;
-        for (auto* b : ctls) {
-          ++ctl;
-          auto& c = b->asComponent();
-          const auto r = view->getLocalArea(&c, c.getLocalBounds());
-          boxes.push_back(r);
-          // atteignable : on fait défiler pour l'amener dans la zone visible, où elle doit tenir entière
-          vp.setViewPosition(std::max(0, r.getX() - 8), std::max(0, r.getY() - 8));
-          const auto vis = juce::Rectangle<int>(vp.getViewPositionX(), vp.getViewPositionY(), vp.getViewWidth(), vp.getViewHeight());
-          if (!view->getLocalBounds().contains(r) || !vis.contains(r)) {
-            ++unreachable;
-            if (first.empty()) first = cfg + " " + paramSpec(b->boundId()).stableId;
-          }
-        }
-        vp.setViewPosition(0, 0);
-        for (size_t a = 0; a < boxes.size(); ++a)
-          for (size_t c = a + 1; c < boxes.size(); ++c)
-            if (boxes[a].intersects(boxes[c])) {
-              ++overlap;
-              if (first.empty()) first = cfg + " chevauchement de commandes";
-            }
-      }
-    }
-    const bool ok = rig.m != nullptr && ctl == 2 * 72 && unreachable == 0 && overlap == 0 && scrolls == 2;
-    TK_CHECK(ok);
-    tk::result("RK-LAY-03", ok,
-               "960 x 640 et 1180 x 760 (regle : defilement, decision du proprietaire) : %d commandes (144 attendues), inatteignables par defilement %d, chevauchements %d ; "
-               "defilement present %d / 2%s%s",
-               ctl, unreachable, overlap, scrolls, first.empty() ? "" : " ; premier : ", first.c_str());
-  }
+  // ---- RK-LAY-01 et RK-LAY-03 : retirés de la barrière et des sources (R2-T, 2026-12-05) : ils jugeaient la disposition de
+  // la PERFORMANCE de R2-K, hors service. Remplaçants : RT-LAY-01 (avec la clause « plaques vides ») et RT-LAY-03 ; raison :
+  // T-PERFORMANCE-3/T-RETIRED-CRITERIA.csv ; code de mesure : historique git (commit b1460ec0).
+  for (const char* id : {"RK-LAY-01", "RK-LAY-03"})
+    tk::info("RETIRE %s (R2-T) : disposition de la PERFORMANCE de R2-K, hors service ; voir T-RETIRED-CRITERIA.csv", id);
   // ---- RK-COST-01 : aucun repeint périodique au repos (hors tambour en REACTIVE), coût de chaque écran mesuré
   {
     RigK rig;

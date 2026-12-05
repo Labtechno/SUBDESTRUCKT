@@ -319,7 +319,7 @@ void testNetwork() {
     const auto routes = rig.p->currentRoutes();
     for (const auto sz : kSizes) {
       rig.size(sz.x, sz.y);
-      rig.go(0, 0);  // vues réseau de PERFORMANCE : cadre FM (le MONITOR n'en a plus depuis INC-03)
+      rig.go(1, 0);  // R2-T : le réseau a quitté PERFORMANCE (remontée n° 4) ; vue mesurée dans SOUND DESIGN › ENGINES (T-REPRISES-DES-BANCS.csv)
       for (int k = 0; k < 3; ++k) rig.m->refreshNow();
       for (auto* nv : showing<NetworkView>(*rig.m)) {
         ++views;
@@ -391,7 +391,7 @@ void testNetwork() {
   const bool ok1 = views > 0 && all.labels > 0 && all.bad == 0 && dense.bad == 0 && contentMatches && NetworkLayout::kLabelPx >= tok::fontMicro;
   TK_CHECK(ok1);
   tk::result("RI-NET-01", ok1,
-             "patch initial et 10 topologies FM d'usine, 3 tailles : %d vues reseau (plaque FM de PERFORMANCE ; le MONITOR n'en a plus depuis INC-03), %d etiquettes, corps %.1f px (plancher %.1f) ; texte, zone de contenu, "
+             "patch initial et 10 topologies FM d'usine, 3 tailles : %d vues reseau (SOUND DESIGN > ENGINES depuis R2-T ; PERFORMANCE n'en a plus), %d etiquettes, corps %.1f px (plancher %.1f) ; texte, zone de contenu, "
              "ronds ou chevauchements en ecart : %d%s ; cas denses de synthese : %d etiquettes, ecarts %d%s",
              views, all.labels, static_cast<double>(NetworkLayout::kLabelPx), static_cast<double>(tok::fontMicro), all.bad, first(all.first).c_str(), dense.labels, dense.bad, first(dense.first).c_str());
   const bool ok2 = big.links > 0 && big.unlabelled == 0 && big.bad == 0;

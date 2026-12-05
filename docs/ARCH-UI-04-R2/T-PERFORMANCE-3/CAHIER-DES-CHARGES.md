@@ -135,6 +135,10 @@ Les réglages ajoutés existent déjà dans SOUND DESIGN avec un texte validé :
 nouveaux ou revus, à faire valider par le propriétaire avant compilation : `fm.volume` ; `ui.perf.prism` (gestes de la
 3D) ; `ui.perf.monitor` (double-clic) ; `ui.perf.fm_wave` si son texte décrit le clignotement corrigé.
 
+État (2026-12-05, 23 h 00) : quatre textes soumis (FM VOLUME ; texte du PRISM en 3D ; lignes de gestes gest.orbit3d du
+PRISM et gest.enlarge du MONITOR), validés par le propriétaire : « Oui, tout valider (Recommandé) ». Le texte de
+`ui.perf.fm_wave` ne décrit pas le clignotement : inchangé.
+
 ## 7. Ce qui ne change pas
 
 SOUND DESIGN et ENGINEERING (sauf le titre du menu du clic droit, §4.4) ; identifiants d'automation et noms hôtes des

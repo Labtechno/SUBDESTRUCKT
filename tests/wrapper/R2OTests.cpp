@@ -33,6 +33,7 @@
 #include "ui/DisplayPrefs.h"
 #include "ui/r2/R2Painters.h"
 #include "TestKit.h"
+#include "SoundTabs.h"
 #include "support/HeadlessPeer.h"
 
 using namespace sbd;
@@ -786,7 +787,9 @@ void testR2ODragDrop() {
   // (a) poignées : toutes les sources attendues, un vrai glisser sur chacune demande l'opération de sa source
   std::set<int> expected;
   for (int k = 0; k < 5; ++k) expected.insert(static_cast<int>(ModSource::EnvAmp) + k);
-  for (int k = 0; k < 4; ++k) expected.insert(static_cast<int>(ModSource::Lfo1) + k), expected.insert(static_cast<int>(ModSource::Macro1) + k);
+  // R2-T (remontée n° 10 du propriétaire) : plus de poignées de macro (elles n'existaient que dans PERFORMANCE) ; les
+  // macros restent des sources par le menu « Modulate by » de chaque bouton et par la matrice (T-REPRISES-DES-BANCS.csv)
+  for (int k = 0; k < 4; ++k) expected.insert(static_cast<int>(ModSource::Lfo1) + k);
   for (ModSource x : {ModSource::RandomHold, ModSource::RandomSmooth, ModSource::Chaos, ModSource::Follower1, ModSource::Follower2, ModSource::Follower3})
     expected.insert(static_cast<int>(x));
   for (int k = 0; k < 6; ++k) expected.insert(static_cast<int>(ModSource::Y2Wt1) + k);
@@ -905,7 +908,7 @@ void testR2ODragDrop() {
                   refuseBad == 0 && markBad == 0;
   TK_CHECK(ok);
   tk::result("MO-DND-01", ok,
-             "(a) poignees : %d sources trouvees sur %d attendues (MODULATION, PERFORMANCE, PROCESS en Y2), demande de glisser d'une autre source %d ; (b) %d boutons "
+             "(a) poignees : %d sources trouvees sur %d attendues (MODULATION, PROCESS en Y2 ; macros par le menu Modulate by depuis R2-T), demande de glisser d'une autre source %d ; (b) %d boutons "
              "cibles (espace x taille, %d espaces sur 3), %d depots : liaison absente, en trop ou fausse %d, Undo ne rendant pas la matrice d'avant %d ; (c) %d refus : "
              "survol non marque, liaison creee ou message absent %d ; (d) surbrillance dans %d contextes, ecarts %d%s%s",
              static_cast<int>(found.size()), static_cast<int>(expected.size()), gripBad, targets, static_cast<int>(spacesCovered.size()), drops, dropBad, undoBad, refusals,
@@ -4189,7 +4192,7 @@ void testMacroNameClear() {
     tk::result("MAC-NAME-01", false, "editeur indisponible");
     return;
   }
-  int checked = 0, hidden = 0, overlap = 0, squeezed = 0;
+  int checked = 0, hidden = 0, overlap = 0, squeezed = 0, gripsSeen = 0;
   std::string first;
   const auto fail = [&](const std::string& t) {
     if (first.empty()) first = t;
@@ -4208,21 +4211,22 @@ void testMacroNameClear() {
       for (auto* ch : c.getChildren()) walk(*ch);
     };
     walk(*o.m);
+    gripsSeen += static_cast<int>(grips.size());
     for (int k = 0; k < 4; ++k) {
       ++checked;
       juce::Label* lab = nullptr;
-      ModGrip* grip = nullptr;
       for (auto* l : labels)
         if (l->getTitle() == "Macro name " + juce::String(k + 1)) lab = l;
-      for (auto* g : grips)
-        if (g->source() == static_cast<ModSource>(static_cast<int>(ModSource::Macro1) + k)) grip = g;
       const std::string where = "Macro " + std::to_string(k + 1) + " a " + std::to_string(sz.x) + " px";
-      if (lab == nullptr || grip == nullptr) {
+      if (lab == nullptr) {
         ++hidden;
-        fail(where + " : nom ou poignee absent");
+        fail(where + " : nom absent");
         continue;
       }
-      if (lab->getScreenBounds().intersects(grip->getScreenBounds())) ++overlap, fail(where + " : le nom touche la poignee");
+      // R2-T (remontée n° 10) : les poignées de macro ont quitté PERFORMANCE (RT-GRIP-01 vérifie leur absence) ; la clause
+      // (a) porte désormais sur toute poignée visible de la page, quelle que soit sa source (T-REPRISES-DES-BANCS.csv)
+      for (auto* g : grips)
+        if (lab->getScreenBounds().intersects(g->getScreenBounds())) ++overlap, fail(where + " : le nom touche une poignee");
       const auto area = lab->getBorderSize().subtractedFrom(lab->getLocalBounds());
       const float tw = juce::GlyphArrangement::getStringWidth(lab->getFont(), lab->getText());
       if (tw > static_cast<float>(area.getWidth())) ++squeezed, fail(where + " : texte de " + std::to_string(tw) + " px pour " + std::to_string(area.getWidth()) + " px");
@@ -4231,9 +4235,9 @@ void testMacroNameClear() {
   const bool ok = checked == 8 && hidden == 0 && overlap == 0 && squeezed == 0;
   TK_CHECK(ok);
   tk::result("MAC-NAME-01", ok,
-             "PERFORMANCE 1440 x 900 et 1920 x 1080, poignees visibles : %d noms ; absents %d ; (a) nom qui touche sa poignee %d ; (b) nom par defaut plus large que "
-             "sa zone de texte %d ; (c) RJ-MAC-01%s%s",
-             checked, hidden, overlap, squeezed, first.empty() ? "" : " ; premier : ", first.c_str());
+             "PERFORMANCE 1440 x 900 et 1920 x 1080 : %d noms ; absents %d ; (a) nom qui touche une poignee visible (%d poignees ; celles des macros retirees par R2-T) %d ; "
+             "(b) nom par defaut plus large que sa zone de texte %d ; (c) RJ-MAC-01%s%s",
+             checked, hidden, gripsSeen, overlap, squeezed, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
 void testSpectrumDbLabels() {
@@ -5309,8 +5313,11 @@ NetworkTool* o3Tool(RigO& o, int tab) {
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   return o3Showing<NetworkTool>(*o.m);
 }
+// R2-T (2026-12-05, remontée n° 4 du propriétaire) : le réseau n'est plus dans PERFORMANCE ; la même vue (NetworkView,
+// mêmes gestes, mêmes menus) est mesurée dans SOUND DESIGN › ENGINES, son autre emplacement (T-REPRISES-DES-BANCS.csv)
 NetworkView* o3Perf(RigO& o) {
-  o.m->showSpace(0);
+  o.m->showSpace(1);
+  o.m->showSubTab(1, sbd::testsupport::soundTabOld(*o.m, 0));  // ENGINES, trouvé par son nom
   o.m->refreshLayout();
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   return o3Showing<NetworkView>(*o.m);
@@ -5464,7 +5471,7 @@ void testR2O3Connect() {
     }
     if (!(o.p->snapshotState() == st0)) ++forbidBad;
   }
-  // ---- PERFORMANCE : 55 paires sur le réseau réduit ; entrées de WT par la liste (MO3-PORT-01)
+  // ---- réseau réduit (dans SOUND DESIGN › ENGINES depuis R2-T) : 55 paires ; entrées de WT par la liste (MO3-PORT-01)
   int perfCases = 0, perfBad = 0, portBad = 0, portCases = 0;
   if (auto* nw = o3Perf(o)) {
     std::vector<std::pair<juce::PopupMenu, std::function<void(int)>>> menus;
@@ -5486,7 +5493,7 @@ void testR2O3Connect() {
         ++portCases;
         if (menus.size() != 1) {
           ++portBad;
-          note("PERFORMANCE : liste des entrees de WT absente, emplacement " + juce::String(x));
+          note("SOUND DESIGN : liste des entrees de WT absente, emplacement " + juce::String(x));
           continue;
         }
         int items = 0, tickBad = 0;
@@ -5501,7 +5508,7 @@ void testR2O3Connect() {
         }
         if (items != 7 || tickBad != 0 || !hasPort) {
           ++portBad;
-          note("PERFORMANCE : liste " + juce::String(items) + " entrees, coches fausses " + juce::String(tickBad));
+          note("SOUND DESIGN : liste " + juce::String(items) + " entrees, coches fausses " + juce::String(tickBad));
         }
         menus[0].second(info.dst + 1);
       }
@@ -5510,20 +5517,20 @@ void testR2O3Connect() {
       if (was) {
         if (!(after == before)) {
           ++perfBad;
-          note("PERFORMANCE : doublon, emplacement " + juce::String(x));
+          note("SOUND DESIGN : doublon, emplacement " + juce::String(x));
         }
         continue;
       }
       if (after.size() != before.size() + 1 || !o3Has(after, info.src, info.dst)) {
         ++perfBad;
-        note("PERFORMANCE : liaison non creee, emplacement " + juce::String(x));
+        note("SOUND DESIGN : liaison non creee, emplacement " + juce::String(x));
         continue;
       }
       o.p->undo();
       o.m->refreshNow();
       if (!(o.p->snapshotState().routes == stBefore.routes) || !(o.p->snapshotState().params == stBefore.params)) {
         ++undoBad;
-        note("PERFORMANCE : Undo, emplacement " + juce::String(x));
+        note("SOUND DESIGN : Undo, emplacement " + juce::String(x));
       }
     }
     // interdits : vers BUS, BUS -> opérateur
@@ -5544,7 +5551,7 @@ void testR2O3Connect() {
   tk::result("MO3-DRAG-01", okDrag,
              "ENGINEERING (FM et CROSS) : %d emplacements tires d'un noeud a l'autre : liaison non creee %d, classe differente de celle du moteur %d, Undo ne rendant "
              "pas l'etat d'avant %d, doublon ou existante non choisie %d ; tirage a rebours (entree de WT -> OP2) faux %d ; point d'une rangee de WT (moitie hors du "
-             "cadre, lacher et depart) : %d tirages, fautes %d ; interdits et vide avec effet %d ; PERFORMANCE : %d paires, fautes %d ; composants absents %d%s%s",
+             "cadre, lacher et depart) : %d tirages, fautes %d ; interdits et vide avec effet %d ; SOUND DESIGN > ENGINES (R2-T) : %d paires, fautes %d ; composants absents %d%s%s",
              cases, addBad, classBad, undoBad, dupBad, revBad, dotCases, dotBad, forbidBad, perfCases, perfBad, missing, first.empty() ? "" : " ; premier : ",
              first.c_str());
   const bool okSelf = selfCases == 4 && selfBad == 0;
@@ -5552,7 +5559,7 @@ void testR2O3Connect() {
   tk::result("MO3-SELF-01", okSelf, "lacher un operateur sur lui-meme : %d retroactions creees, classe non retardee %d", selfCases, selfBad);
   const bool okPort = portCases == 35 && portBad == 0;
   TK_CHECK(okPort);
-  tk::result("MO3-PORT-01", okPort, "PERFORMANCE, lacher sur WT : %d tirages, liste fausse (7 entrees, coches = deja reliees, entree attendue) ou absente %d", portCases, portBad);
+  tk::result("MO3-PORT-01", okPort, "SOUND DESIGN > ENGINES (R2-T), lacher sur WT : %d tirages, liste fausse (7 entrees, coches = deja reliees, entree attendue) ou absente %d", portCases, portBad);
 }
 
 // MO3-DEPTH-01, MO3-NEW-01
@@ -5648,7 +5655,7 @@ void testR2O3Depth() {
     for (const auto& lb : nw->layout().labels)
       if (lb.route == route) box = lb.box;
     if (box.isEmpty()) {
-      fail("PERFORMANCE : etiquette absente");
+      fail("SOUND DESIGN : etiquette absente");
     } else {
       GestO gl;
       o.param(id)->addListener(&gl);
@@ -5656,19 +5663,19 @@ void testR2O3Depth() {
       const auto oth = others(id);
       const auto c = box.getCentre();
       nw->mouseMove(mouseO3(*nw, c, c, false, false));
-      if (nw->hoverRoute() != route) fail("PERFORMANCE : survol non pris");
+      if (nw->hoverRoute() != route) fail("SOUND DESIGN : survol non pris");
       nw->mouseDown(mouseO3(*nw, c, c, false, false));
       nw->mouseDrag(mouseO3(*nw, c + juce::Point<float>(0.0f, -44.0f), c, true, false));
       nw->mouseUp(mouseO3(*nw, c + juce::Point<float>(0.0f, -44.0f), c, true, false));
       o.param(id)->removeListener(&gl);
       perfGest = gl.n;
       perfD = static_cast<double>(o.param(id)->getValue() - v0);
-      if (gl.n != 2) fail("PERFORMANCE : gestes hote " + juce::String(gl.n));
-      if (std::fabs(perfD - 44.0 / tok::dragPixelsFull) > 0.01) fail("PERFORMANCE : course " + juce::String(perfD, 4));
-      if (!(others(id) == oth)) fail("PERFORMANCE : un autre parametre a bouge");
+      if (gl.n != 2) fail("SOUND DESIGN : gestes hote " + juce::String(gl.n));
+      if (std::fabs(perfD - 44.0 / tok::dragPixelsFull) > 0.01) fail("SOUND DESIGN : course " + juce::String(perfD, 4));
+      if (!(others(id) == oth)) fail("SOUND DESIGN : un autre parametre a bouge");
       o.p->undo();
       o.m->refreshNow();
-      if (std::fabs(o.param(id)->getValue() - v0) > 1.0e-6f) fail("PERFORMANCE : Undo");
+      if (std::fabs(o.param(id)->getValue() - v0) > 1.0e-6f) fail("SOUND DESIGN : Undo");
       // double-clic : saisie, puis Entrée
       nw->mouseMove(mouseO3(*nw, c, c, false, false));
       nw->mouseDoubleClick(mouseO3(*nw, c, c, false, false));
@@ -5676,20 +5683,20 @@ void testR2O3Depth() {
         perfEntry = true;
         e->setText("1.5", juce::dontSendNotification);
         if (e->onReturnKey) e->onReturnKey();
-        if (std::fabs(o.value(id) - 1.5f) > 1.0e-3f) fail("PERFORMANCE : saisie non appliquee");
+        if (std::fabs(o.value(id) - 1.5f) > 1.0e-3f) fail("SOUND DESIGN : saisie non appliquee");
         o.p->undo();
       } else {
-        fail("PERFORMANCE : double-clic sans saisie");
+        fail("SOUND DESIGN : double-clic sans saisie");
       }
     }
   } else {
-    fail("PERFORMANCE : reseau absent");
+    fail("SOUND DESIGN : reseau absent");
   }
   const bool okDepth = bad == 0 && chips == 2;
   TK_CHECK(okDepth);
   tk::result("MO3-DEPTH-01", okDepth,
              "ENGINEERING, pastille de OP2 -> OP1 (%d gestes) : course normale %.4f (attendu %.4f), fine %.4f (attendu %.4f), gestes hote %d (attendu 4) ; "
-             "PERFORMANCE, etiquette survolee : course %.4f, gestes hote %d, saisie %d ; fautes %d%s%s",
+             "SOUND DESIGN > ENGINES (R2-T), etiquette survolee : course %.4f, gestes hote %d, saisie %d ; fautes %d%s%s",
              chips, normD, 44.0 / tok::dragPixelsFull, fineD, 44.0 / tok::dragPixelsFull * tok::fineFactor, gestures, perfD, perfGest, perfEntry ? 1 : 0, bad,
              first.empty() ? "" : " ; premier : ", first.c_str());
   // ---- MO3-NEW-01 : profondeur à la création
@@ -5813,19 +5820,19 @@ void testR2O3Menu() {
     nw->mouseDown(mouseO3(*nw, c, c, false, false, true));
     nw->mouseUp(mouseO3(*nw, c, c, false, false, true));
     if (menus.size() != 1) {
-      fail("PERFORMANCE : clic droit sans menu");
+      fail("SOUND DESIGN : clic droit sans menu");
     } else {
       const auto t = items(menus[0].first);
-      if (t.size() != 3 || t[2] != "3:Open in ENGINEERING") fail("PERFORMANCE : menu " + t.joinIntoString(", "));
+      if (t.size() != 3 || t[2] != "3:Open in ENGINEERING") fail("SOUND DESIGN : menu " + t.joinIntoString(", "));
       menus[0].second(1);
-      if (nw->depthEntry() == nullptr) fail("PERFORMANCE : Set depth sans saisie");
+      if (nw->depthEntry() == nullptr) fail("SOUND DESIGN : Set depth sans saisie");
       const auto before = o.p->snapshotState();
       nw->routeMenuAction(route, 2);
       o.m->refreshNow();
-      if (o3Has(o.p->currentRoutes(), kNodeOP2, kNodeOP1)) fail("PERFORMANCE : Remove sans effet");
+      if (o3Has(o.p->currentRoutes(), kNodeOP2, kNodeOP1)) fail("SOUND DESIGN : Remove sans effet");
       o.p->undo();
       o.m->refreshNow();
-      if (!(o.p->snapshotState().routes == before.routes)) fail("PERFORMANCE : Remove, une annulation");
+      if (!(o.p->snapshotState().routes == before.routes)) fail("SOUND DESIGN : Remove, une annulation");
       // Open in ENGINEERING : FM NETWORK montré
       auto* nw2 = o3Perf(o);
       if (nw2 != nullptr) {
@@ -5836,17 +5843,17 @@ void testR2O3Menu() {
         nw2->routeMenuAction(r2, 3);
         o.m->refreshNow();
         auto* t2 = o3Showing<NetworkTool>(*o.m);
-        if (o.m->space() != 2 || t2 == nullptr || t2->kind() != NetworkTool::Kind::Fm) fail("PERFORMANCE : Open in ENGINEERING");
+        if (o.m->space() != 2 || t2 == nullptr || t2->kind() != NetworkTool::Kind::Fm) fail("SOUND DESIGN : Open in ENGINEERING");
       }
     }
     if (auto* nw3 = o3Perf(o)) nw3->menuHook = nullptr;
   } else {
-    fail("PERFORMANCE : reseau absent");
+    fail("SOUND DESIGN : reseau absent");
   }
   const bool ok = bad == 0;
   TK_CHECK(ok);
   tk::result("MO3-MENU-01", ok,
-             "clic droit sur une liaison (ENGINEERING : Set depth..., Remove ; PERFORMANCE : en plus Open in ENGINEERING) : menu, Remove = une transaction "
+             "clic droit sur une liaison (ENGINEERING : Set depth..., Remove ; SOUND DESIGN > ENGINES depuis R2-T : en plus Open in ENGINEERING) : menu, Remove = une transaction "
              "(une annulation), Set depth ouvre la saisie, Suppr garde son effet : fautes %d%s%s",
              bad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
@@ -5924,14 +5931,14 @@ void testR2O3Words() {
     tool->setView(0);
   }
   if (auto* nw = o3Perf(o)) {
-    check(nw->sourceText(), "PERFORMANCE SRC");
+    check(nw->sourceText(), "SOUND DESIGN SRC");
     for (size_t i = 0; i < nw->routes().size(); ++i) {
       const auto m = nw->routeMenu(static_cast<int>(i));  // le menu doit vivre pendant le parcours
-      for (juce::PopupMenu::MenuItemIterator it(m); it.next();) check(it.getItem().text, "PERFORMANCE menu");
+      for (juce::PopupMenu::MenuItemIterator it(m); it.next();) check(it.getItem().text, "SOUND DESIGN menu");
     }
     for (int src = kNodeOP1; src <= kNodeBUS; ++src) {
       const auto m = nw->portMenu(src);
-      for (juce::PopupMenu::MenuItemIterator it(m); it.next();) check(it.getItem().text, "PERFORMANCE entrees");
+      for (juce::PopupMenu::MenuItemIterator it(m); it.next();) check(it.getItem().text, "SOUND DESIGN entrees");
     }
   } else {
     ++hits;
@@ -5950,7 +5957,7 @@ void testR2O3Words() {
   TK_CHECK(ok);
   tk::result("MO3-WORDS-01", ok,
              "interrupteur allume : %d textes lus (FM et CROSS : barre, compteur, aide, titre et SRC, liaisons, valeurs, carte sans choix, noeud, chaque "
-             "emplacement, vue LIST ; PERFORMANCE : SRC, menus) : mots de developpeur %d ; interrupteur eteint, mots d'avant absents %d%s%s",
+             "emplacement, vue LIST ; SOUND DESIGN > ENGINES depuis R2-T : SRC, menus) : mots de developpeur %d ; interrupteur eteint, mots d'avant absents %d%s%s",
              texts, hits, offBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
@@ -6161,14 +6168,14 @@ void testR2O3Layout() {
         if (c.intersects(area)) ++restPerf;
       peer->recordCalls = false;
       char line[96];
-      std::snprintf(line, sizeof line, " ; PERFORMANCE x1 %.2f ms, x2 %.2f ms", median(*nw, 1.0f), median(*nw, 2.0f));
+      std::snprintf(line, sizeof line, " ; SOUND DESIGN x1 %.2f ms, x2 %.2f ms", median(*nw, 1.0f), median(*nw, 2.0f));
       cost += line;
     }
   }
   const bool okCost = restEng == 0 && restPerf == 0 && outside == 0;
   TK_CHECK(okCost);
   tk::result("MO3-COST-01", okCost,
-             "(a) repos (60 rafraichissements, blocs sans note) : zones invalidees dans FM NETWORK %d, dans le reseau de PERFORMANCE %d ; (b) pendant un tirage "
+             "(a) repos (60 rafraichissements, blocs sans note) : zones invalidees dans FM NETWORK %d, dans le reseau de SOUND DESIGN > ENGINES (R2-T) %d ; (b) pendant un tirage "
              "(10 pas) : zones invalidees hors du reseau %d ; (c) cout de dessin publie (mediane de 30) : %s ; (d) ENG-2, GS-05, GS-06 : GC-01 a la mise en service",
              restEng, restPerf, outside, cost.c_str());
 }

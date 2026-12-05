@@ -236,7 +236,12 @@ void XyScope::setClock(std::function<double()> nowMs) {
   trail_.clear();  // les dates déjà prises appartiennent à l'ancienne horloge : elles ne se comparent plus
   fresh_ = false;
 }
-juce::Rectangle<float> XyScope::plotBox() const { return sbd::r2::hudMountContent(getLocalBounds()).reduced(8.0f); }
+juce::Rectangle<float> XyScope::plotBox() const {
+  // R2-T (remontée du 2026-12-05, 22 h 07) : pavé carré, centré dans le cadre
+  const auto r = sbd::r2::hudMountContent(getLocalBounds()).reduced(8.0f);
+  const float side = std::min(r.getWidth(), r.getHeight());
+  return r.withSizeKeepingCentre(side, side);
+}
 juce::String XyScope::sourceText() const {
   return "bank " + juce::String(nx_) + "x" + juce::String(ny_) +
          juce::String::fromUTF8(eff_ ? "  \xe2\x97\x8b set  \xe2\x97\x8f played" : "  \xe2\x97\x8b set  \xc2\xb7  OFF");
@@ -696,7 +701,9 @@ juce::String networkLinkTextShort(const Route& r) {
 namespace {
 // variantes de pose (R2-K) : forme des étiquettes (0 : longue puis courte si aucune place ; 1 : courte d'emblée) et jeu
 // de positions le long de la liaison (0 : neuf positions de R2-I ; 1 : onze, jusqu'à 0,12 et 0,88 de la liaison)
-NetworkLayout layoutVariant(juce::Rectangle<float> content, const std::vector<Route>& routes, int form, int positions) {
+// R2-T : loopsLast : les arcs entre opérateurs passent avant les boucles (une boucle a des places hors de l'intervalle
+// entre deux ronds, un arc n'en a pas ; cas de « Recursive Stack » dans le réseau de SOUND DESIGN à 1440 x 900)
+NetworkLayout layoutVariant(juce::Rectangle<float> content, const std::vector<Route>& routes, int form, int positions, bool loopsLast = false) {
   NetworkLayout L;
   L.content = content;
   const auto a = content.reduced(16.0f);
@@ -749,9 +756,18 @@ NetworkLayout layoutVariant(juce::Rectangle<float> content, const std::vector<Ro
   // deux passes : d'abord les liaisons entre opérateurs et les boucles (peu de places possibles, près de la colonne
   // centrale), puis les liaisons avec WT (longues courbes, beaucoup de places) ; dans chaque passe, ordre des routes
   std::vector<size_t> order;
-  for (int pass = 0; pass < 2; ++pass)
+  if (!loopsLast) {
+    for (int pass = 0; pass < 2; ++pass)
+      for (size_t i = 0; i < routes.size(); ++i)
+        if ((L.links[i].loop || side[i] != 0) == (pass == 0)) order.push_back(i);
+  } else {
     for (size_t i = 0; i < routes.size(); ++i)
-      if ((L.links[i].loop || side[i] != 0) == (pass == 0)) order.push_back(i);
+      if (side[i] != 0) order.push_back(i);
+    for (size_t i = 0; i < routes.size(); ++i)
+      if (L.links[i].loop) order.push_back(i);
+    for (size_t i = 0; i < routes.size(); ++i)
+      if (!L.links[i].loop && side[i] == 0) order.push_back(i);
+  }
   for (const size_t i : order) {
    bool done = false;
    for (int f = form; f < 2 && !done; ++f) {  // forme longue, puis forme courte (R2-K)
@@ -798,13 +814,16 @@ NetworkLayout layoutVariant(juce::Rectangle<float> content, const std::vector<Ro
 
 // R2-I (INC-04) ; R2-K (K-7) : la pose de R2-I (formes longues, neuf positions) est gardée si elle étiquette tout ; sinon la
 // variante qui laisse le moins de liaisons sans étiquette (à égalité, la première dans l'ordre : longues avant courtes)
+// R2-T : puis les mêmes variantes, boucles après les arcs (une pose qui étiquetait déjà tout ne change pas)
 NetworkLayout computeNetworkLayout(juce::Rectangle<float> content, const std::vector<Route>& routes) {
   NetworkLayout best = layoutVariant(content, routes, 0, 0);
-  for (const auto& [form, positions] : {std::pair<int, int>{0, 1}, {1, 0}, {1, 1}}) {
-    if (best.unlabelled == 0) break;
-    auto v = layoutVariant(content, routes, form, positions);
-    if (v.unlabelled < best.unlabelled) best = std::move(v);
-  }
+  for (const bool loopsLast : {false, true})
+    for (const auto& [form, positions] : {std::pair<int, int>{0, 0}, {0, 1}, {1, 0}, {1, 1}}) {
+      if (best.unlabelled == 0) return best;
+      if (!loopsLast && form == 0 && positions == 0) continue;  // déjà calculée
+      auto v = layoutVariant(content, routes, form, positions, loopsLast);
+      if (v.unlabelled < best.unlabelled) best = std::move(v);
+    }
   return best;
 }
 
@@ -1022,7 +1041,7 @@ bool ModeSelector::keyPressed(const juce::KeyPress& k) {
 
 MonitorPanel::MonitorPanel(SubdestrucktProcessor& p) : scope_(p) {
   modes_.onChange = [this](int k) { show(k); };
-  help::tag(scope_, "ui.perf.monitor", help::Gest::None, "MONITOR");  // R2-P (texte validé le 2026-12-05 à 1 h 40)
+  help::tag(scope_, "ui.perf.monitor", help::Gest::Enlarge, "MONITOR");  // R2-P (texte validé le 2026-12-05 à 1 h 40) ; R2-T : geste (23 h 00)
   addAndMakeVisible(modes_);
   addAndMakeVisible(scope_);
   show(0);

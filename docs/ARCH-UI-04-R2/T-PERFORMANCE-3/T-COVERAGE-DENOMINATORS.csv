@@ -1,0 +1,10 @@
+famille;avant;apres;justification;reference;note
+NEXUS;4852;4816;R2-T : troisième PERFORMANCE (maquette n° 1 version 4, validée le 2026-12-05, 22 h 13) : 56 commandes rotatives sur le patch initial au lieu de 59, vues dans les 12 configurations (−36) ; retirées 17 (LFO 1 à 4 RATE et PHASE, S&H, SMOOTH, CHAOS, enveloppe d'amplitude DELAY, ATTACK, HOLD, DECAY, SUSTAIN, RELEASE) ; ajoutées 14 (AMOUNT de MIX, FM VOLUME et 12 réglages du type choisi des types du patch initial : FLT MIX des trois filtres, DRIVE, FOLD et SYM des trois distorsions);S-COVERAGE-DENOMINATORS.csv (R2-S);mesure de COV-R1 ; même méthode de comptage ; 60 → 57 avec l'auto-boucle de la porteuse (RK-LAY-02)
+PLASMA;0;0;famille retirée du produit depuis R2-K, non exigée (inchangé);S-COVERAGE-DENOMINATORS.csv (R2-S);
+NEURAL CELL;324;324;inchangé;S-COVERAGE-DENOMINATORS.csv (R2-S);
+ActionCell;4464;4464;inchangé;S-COVERAGE-DENOMINATORS.csv (R2-S);
+PANIC;240;240;inchangé;S-COVERAGE-DENOMINATORS.csv (R2-S);
+SYNAPTIC TRACK;300;300;inchangé;S-COVERAGE-DENOMINATORS.csv (R2-S);
+Onglets;612;612;inchangé;S-COVERAGE-DENOMINATORS.csv (R2-S);
+Cybernetic HUD;756;744;R2-T : le réseau FM (vue NETWORK, monture R1) a quitté PERFORMANCE (remontée n° 4 du propriétaire), vu dans les 12 configurations (−12) ; il reste dans SOUND DESIGN › ENGINES et ENGINEERING;S-COVERAGE-DENOMINATORS.csv (R2-S);R1 540 → 528 (même retrait)
+VALUE FIELD;0;0;famille retirée du produit depuis R2-K, non exigée (inchangé);S-COVERAGE-DENOMINATORS.csv (R2-S);

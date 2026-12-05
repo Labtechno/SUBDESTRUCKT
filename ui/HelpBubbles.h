@@ -85,6 +85,8 @@ enum class Gest {
   BankDraw,      // R2-R : zone de dessin de BANK LAB
   Slider,        // R2-R : curseur à l'horizontale avec sa valeur (SEED, INTENSITY)
   TextField,     // R2-R : champ de texte (nom dans la bibliothèque)
+  Orbit3D,       // R2-T : écran en 3D (prisme) : tourner, zoom à la molette, vue de face
+  Enlarge,       // R2-T : écran agrandi au double-clic (MONITOR)
   Count
 };
 juce::String gestures(Gest g, Lang l);

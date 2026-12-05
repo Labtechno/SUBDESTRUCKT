@@ -47,3 +47,5 @@ SBD_HELP_LINE("gest.bank_header", "Clic : choisir \302\267 Maj+clic : plusieurs 
 SBD_HELP_LINE("gest.bank_draw", "Glisser : dessiner \302\267 Maj+glisser : ligne plate \302\267 Fl\303\250ches : point par point (Maj : grand pas) \302\267 Suppr : z\303\251ro", "Drag: draw \302\267 Shift+drag: flat line \302\267 Arrows: point by point (Shift: big step) \302\267 Delete: zero")
 SBD_HELP_LINE("gest.slider", "Glisser \303\240 l'horizontale \302\267 Clic sur la valeur : la saisir", "Drag sideways \302\267 Click the value: type it")
 SBD_HELP_LINE("gest.text_field", "Clic : \303\251crire", "Click: type")
+SBD_HELP_LINE("gest.orbit3d", "Glisser : tourner \302\267 Molette : zoom \302\267 Double-clic : vue de face", "Drag: rotate \302\267 Mouse wheel: zoom \302\267 Double-click: front view")
+SBD_HELP_LINE("gest.enlarge", "Double-clic : agrandir \303\240 la place de SYMBIOTIC CORE \302\267 Double-clic : revenir", "Double-click: enlarge in place of SYMBIOTIC CORE \302\267 Double-click: back")

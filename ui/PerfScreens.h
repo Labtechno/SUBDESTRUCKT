@@ -46,31 +46,43 @@ PrismModel buildPrism(const WtBank& bank, float x, float y, int xBound, int yBou
 
 class PrismScreen : public juce::Component, public juce::SettableTooltipClient, public sbd::r2::HudMountOwner {
  public:
-  static constexpr float kDefaultAngle = 30.0f;  // degrés ; 0 = de face (la forme), 90 = de profil (le spectre)
+  // R2-T (maquette n° 2, validée le 2026-12-05 à 21 h 35) : vue de modélisation 3D. Caméra en perspective : lacet (glisser
+  // à l'horizontale), tangage (glisser à la verticale), distance (molette) ; double-clic : vue de face.
+  static constexpr float kDefaultAngle = 30.0f;  // lacet, degrés ; 0 = de face
+  static constexpr float kDefaultPitch = 20.0f;  // tangage, degrés ; 0 = à hauteur de la forme
+  static constexpr float kMaxYaw = 80.0f, kMaxPitch = 60.0f;
+  static constexpr float kDefaultDist = 5.6f, kMinDist = 3.4f, kMaxDist = 12.0f;  // distance de la caméra (unités de la scène)
   explicit PrismScreen(SubdestrucktProcessor& p);
   void releaseMountCache() override { mount_.release(); }
   bool holdsMountCache() const override { return mount_.holdsImage(); }
   void refresh();  // cadence de l'éditeur
   const PrismModel& model() const { return model_; }
-  float angleDegrees() const { return angle_; }
+  float angleDegrees() const { return angle_; }   // lacet
+  float pitchDegrees() const { return pitch_; }   // tangage
+  float distance() const { return dist_; }        // distance de la caméra
+  float positionShown() const { return x_; }      // position X jouée (ou réglée), marquée par le plan de la scène
   bool playedShown() const { return eff_; }        // vrai : position jouée (Effective publiée) ; faux : réglage (REACTIVE OFF)
-  int repaintsAsked() const { return repaints_; }  // demandes de repeint (RK-PRISM-01, RK-COST-01)
+  int repaintsAsked() const { return repaints_; }  // demandes de repeint (RK-PRISM-01, RT-PRISM-01, RK-COST-01)
   juce::Rectangle<float> plotBox() const;
   juce::String sourceText() const;
   // position à l'écran du point p de la profondeur z (0 = la forme, h = l'harmonique h) pour la valeur v
   juce::Point<float> project(int p, float depth, float v) const;
+  // point de la scène (x : 0 à 1 le long des 1,5 cycle ; y : -1 à 1, amplitude rapportée au plus grand pic ; z : 0 la
+  // forme, 1 la seizième harmonique) vu par la caméra ; profondeur en retour (plus grande = plus loin)
+  juce::Point<float> project3(float x, float y, float z, float* depth = nullptr) const;
   void mouseDown(const juce::MouseEvent&) override;
   void mouseDrag(const juce::MouseEvent&) override;
   void mouseDoubleClick(const juce::MouseEvent&) override;
+  void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
   void paint(juce::Graphics&) override;
 
  private:
-  void setAngle(float degrees);
+  void setView(float yaw, float pitch, float dist);
   SubdestrucktProcessor& proc_;
   sbd::r2::HudMountCache mount_;
   PrismModel model_;
   const WtBank* bank_ = nullptr;  // identité de la banque du dernier calcul (jamais déréférencée)
-  float x_ = -1.0f, y_ = -1.0f, angle_ = kDefaultAngle, startAngle_ = 0.0f;
+  float x_ = -1.0f, y_ = -1.0f, angle_ = kDefaultAngle, pitch_ = kDefaultPitch, dist_ = kDefaultDist, startAngle_ = 0.0f, startPitch_ = 0.0f;
   int modes_ = -1, repaints_ = 0;
   bool eff_ = true, fresh_ = false;
 };
@@ -86,9 +98,17 @@ class FmWaveScreen : public juce::Component, public juce::SettableTooltipClient,
   static constexpr double kFrameMs = 50.0;     // 20 images par seconde tant que le tambour tourne
   static constexpr int kPoints = 161;          // points par trace (deux périodes de la note)
   static constexpr float kDefaultPivot = 25.0f;  // degrés ; 0 = de face
+  // R2-T (correctif validé le 2026-12-05, 21 h 53) : sans effet stroboscopique. Une trace naît en fondu (opacité qui monte
+  // en kFadeInMs : moins de 0,15 par image), l'échelle du dessin suit les traces en douceur (montée en quelques images,
+  // descente avec une constante de temps kScaleReleaseMs : moins de 5 % par image) et la fenêtre est calée sur un passage
+  // à zéro montant du signal mesuré (repli : calage sur la période de la note).
+  static constexpr double kFadeInMs = 250.0;
+  static constexpr double kScaleReleaseMs = 1000.0;
   struct Trace {
     std::array<float, kPoints> v{};
     double born = 0.0;  // ms (horloge de l'écran)
+    double start = 0.0;  // début de la fenêtre dans le compteur d'échantillons du moteur (diagnostic, RT-CAR-01)
+    bool zeroLocked = false;  // fenêtre calée sur un passage à zéro montant du signal
   };
   explicit FmWaveScreen(SubdestrucktProcessor& p);
   ~FmWaveScreen() override;
@@ -109,6 +129,8 @@ class FmWaveScreen : public juce::Component, public juce::SettableTooltipClient,
   juce::Rectangle<float> plotBox() const;
   double ageFraction(const Trace& t) const;  // 0 à la naissance, 1 à l'effacement
   float traceAlpha(const Trace& t) const;    // opacité dessinée de la trace
+  float scale() const { return scale_; }      // échelle courante du dessin (RT-CAR-01)
+  float scaleTarget() const { return scaleTarget_; }
   void mouseDown(const juce::MouseEvent&) override;
   void mouseDrag(const juce::MouseEvent&) override;
   void mouseDoubleClick(const juce::MouseEvent&) override;
@@ -123,7 +145,8 @@ class FmWaveScreen : public juce::Component, public juce::SettableTooltipClient,
   sbd::r2::HudMountCache mount_;
   std::vector<Trace> traces_;
   double lastBirth_ = -1e9, lastFrame_ = -1e9, now_ = 0.0;
-  float pivot_ = kDefaultPivot, startPivot_ = 0.0f, scale_ = 1.0f, noteHz_ = 0.0f;
+  float pivot_ = kDefaultPivot, startPivot_ = 0.0f, scale_ = 1.0f, scaleTarget_ = 1.0f, noteHz_ = 0.0f;
+  double lastScaleMs_ = -1e9;
   int repaints_ = 0;
   bool running_ = false, eff_ = true, wanted_ = false;
 };

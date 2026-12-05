@@ -145,17 +145,18 @@ PrismModel buildPrism(const WtBank& B, float x, float y, int xBound, int yBound,
 
 // ================================================================ écran
 PrismScreen::PrismScreen(SubdestrucktProcessor& p) : proc_(p) {
-  setTooltip(juce::String::fromUTF8("Prism: the wave at the played position and its first 16 harmonics, as stored in the bank. Front: the waveform. "
-                                    "Side: the spectrum. Drag sideways to rotate, double-click for the front view. WT Z is not shown."));
-  setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
+  setTooltip(juce::String::fromUTF8("Prism: the wave at the played position and its first 16 harmonics, as stored in the bank, in 3D. Drag to rotate, "
+                                    "mouse wheel to zoom, double-click for the front view. WT Z is not shown."));
+  setMouseCursor(juce::MouseCursor::DraggingHandCursor);
   setTitle("Wavetable prism");
 }
 
 juce::Rectangle<float> PrismScreen::plotBox() const { return sbd::r2::hudMountContent(getLocalBounds()).reduced(6.0f, 4.0f); }
 
 juce::String PrismScreen::sourceText() const {
-  return "bank " + juce::String(model_.nx) + "x" + juce::String(model_.ny) + "  stored harmonics 1-" + juce::String(PrismModel::kHarmonics) +
-         (eff_ ? "  played position" : "  set position") + (model_.spectral ? "  spectral morph" : "") + "  drag: rotate";
+  return "bank " + juce::String(model_.nx) + "x" + juce::String(model_.ny) + "  harmonics 1-" + juce::String(PrismModel::kHarmonics) +
+         (eff_ ? "  played position" : "  set position") + (model_.spectral ? "  spectral morph" : "") +
+         juce::String::fromUTF8("  drag: rotate \xc2\xb7 wheel: zoom \xc2\xb7 double-click: front");
 }
 
 void PrismScreen::refresh() {
@@ -169,7 +170,7 @@ void PrismScreen::refresh() {
   const int modes = xb + 4 * yb + 16 * xm + 64 * ym;
   const auto bank = resolveBank(proc_.currentBank());
   if (bank == nullptr) return;
-  // repeint seulement si la banque, la position ou les modes changent (l'angle repeint depuis la souris)
+  // repeint seulement si la banque, la position ou les modes changent (la caméra repeint depuis la souris)
   if (fresh_ && bank.get() == bank_ && std::abs(x - x_) < 5e-4f && std::abs(y - y_) < 5e-4f && modes == modes_ && eff == eff_) return;
   fresh_ = true;
   bank_ = bank.get();
@@ -179,26 +180,45 @@ void PrismScreen::refresh() {
   repaint();
 }
 
-void PrismScreen::setAngle(float degrees) {
-  const float a = juce::jlimit(-90.0f, 90.0f, degrees);
-  if (a == angle_) return;
-  angle_ = a;
+void PrismScreen::setView(float yaw, float pitch, float dist) {
+  const float a = juce::jlimit(-kMaxYaw, kMaxYaw, yaw), b = juce::jlimit(0.0f, kMaxPitch, pitch), d = juce::jlimit(kMinDist, kMaxDist, dist);
+  if (a == angle_ && b == pitch_ && d == dist_) return;
+  angle_ = a, pitch_ = b, dist_ = d;
   ++repaints_;
   repaint();
 }
-void PrismScreen::mouseDown(const juce::MouseEvent&) { startAngle_ = angle_; }
-void PrismScreen::mouseDrag(const juce::MouseEvent& e) { setAngle(startAngle_ + static_cast<float>(e.getDistanceFromDragStartX()) * 0.6f); }
-void PrismScreen::mouseDoubleClick(const juce::MouseEvent&) { setAngle(0.0f); }
+void PrismScreen::mouseDown(const juce::MouseEvent&) {
+  startAngle_ = angle_;
+  startPitch_ = pitch_;
+}
+void PrismScreen::mouseDrag(const juce::MouseEvent& e) {
+  setView(startAngle_ + static_cast<float>(e.getDistanceFromDragStartX()) * 0.6f, startPitch_ - static_cast<float>(e.getDistanceFromDragStartY()) * 0.4f, dist_);
+}
+void PrismScreen::mouseDoubleClick(const juce::MouseEvent&) { setView(0.0f, 0.0f, kDefaultDist); }
+void PrismScreen::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& w) {
+  // molette vers soi (deltaY < 0) : la scène s'éloigne ; vers l'écran : elle s'approche
+  const float dy = w.isReversed ? -w.deltaY : w.deltaY;
+  if (dy != 0.0f) setView(angle_, pitch_, dist_ * std::exp(-dy * 0.8f));
+}
+
+juce::Point<float> PrismScreen::project3(float x, float y, float z, float* depth) const {
+  const auto a = plotBox();
+  // repère de la scène : largeur 2,4, hauteur 0,92, profondeur 1,9 (proportions de la maquette n° 2)
+  float X = (x - 0.5f) * 2.4f, Y = y * 0.46f, Z = (z - 0.45f) * 1.9f;
+  const float yaw = juce::degreesToRadians(angle_), pit = juce::degreesToRadians(pitch_);
+  const float cy = std::cos(yaw), sy = std::sin(yaw), cp = std::cos(pit), sp = std::sin(pit);
+  const float x1 = X * cy - Z * sy, z1 = X * sy + Z * cy;
+  const float y2 = Y * cp - z1 * sp, z2 = Y * sp + z1 * cp + dist_;
+  if (depth != nullptr) *depth = z2;
+  const float f = 2.4f / std::max(0.2f, z2);
+  const float scale = std::min(a.getWidth() * 0.70f, a.getHeight() * 1.45f);  // la scène remplit l'écran à la vue par défaut
+  return {a.getCentreX() + x1 * f * scale, a.getCentreY() + 0.06f * a.getHeight() - y2 * f * scale};
+}
 
 juce::Point<float> PrismScreen::project(int p, float depth, float v) const {
-  const auto a = plotBox();
-  const float W = a.getWidth(), half = 0.33f * W;
-  const float total = 0.56f * W, dz = total / (static_cast<float>(PrismModel::kHarmonics) + 0.6f);
-  const float z = depth <= 0.0f ? 0.0f : (depth + 0.6f) * dz;  // la forme devant, puis un vide, puis les harmoniques
-  const float th = juce::degreesToRadians(angle_);
-  const float t = -half + 2.0f * half * static_cast<float>(p) / static_cast<float>(PrismModel::kPoints - 1);
-  const float hs = a.getHeight() * 0.5f * 0.92f;
-  return {a.getCentreX() + t * std::cos(th) + (z - total * 0.5f) * std::sin(th), a.getCentreY() - hs * v / model_.peak};
+  const float x = static_cast<float>(p) / static_cast<float>(PrismModel::kPoints - 1);
+  const float z = depth <= 0.0f ? 0.0f : 0.06f + depth / static_cast<float>(PrismModel::kHarmonics) * 0.95f;
+  return project3(x, model_.peak > 0.0f ? v / model_.peak : 0.0f, z);
 }
 
 void PrismScreen::paint(juce::Graphics& g) {
@@ -213,34 +233,91 @@ void PrismScreen::paint(juce::Graphics& g) {
   g.saveState();
   g.reduceClipRegion(a.toNearestInt());
   const int last = PrismModel::kPoints - 1;
-  // ligne de base de la forme, et axe de la profondeur (de l'harmonique 1 à la 16)
-  g.setColour(tok::glassEdge);
-  g.drawLine(juce::Line<float>(project(0, 0.0f, 0.0f), project(last, 0.0f, 0.0f)), 1.0f);
-  g.setColour(tok::glassEdge.withAlpha(0.6f));
-  g.drawLine(juce::Line<float>(project(last / 2, 1.0f, 0.0f), project(last / 2, static_cast<float>(PrismModel::kHarmonics), 0.0f)), 1.0f);
-  // harmoniques, de la plus lointaine à la plus proche : de vraies sinusoïdes, à l'amplitude et à la phase stockées
-  // couleur : une déclinaison du vert WT (décision du propriétaire du 2026-12-02) : clair pour la première harmonique,
-  // plus profond et un peu plus bleu vers la seizième ; l'orange reste la couleur du moteur FM
+  const float floorY = -1.05f;
+  const juce::Colour grid = tok::glassEdge;
+  // sol quadrillé en perspective (plan y = -1,05) : lignes plus marquées tous les quarts
+  for (int i = 0; i <= 20; ++i) {
+    const float u = static_cast<float>(i) / 20.0f;
+    g.setColour(grid.withAlpha(i % 5 == 0 ? 0.55f : 0.28f));
+    g.drawLine(juce::Line<float>(project3(u, floorY, 0.0f), project3(u, floorY, 1.05f)), 1.0f);
+  }
+  for (int j = 0; j <= 16; ++j) {
+    const float v = static_cast<float>(j) / 16.0f * 1.05f;
+    g.setColour(grid.withAlpha(j % 4 == 0 ? 0.55f : 0.28f));
+    g.drawLine(juce::Line<float>(project3(0.0f, floorY, v), project3(1.0f, floorY, v)), 1.0f);
+  }
+  // harmoniques, de la plus lointaine à la plus proche : de vraies sinusoïdes, à l'amplitude et à la phase stockées ;
+  // tubes ombrés (ombre, corps, reflet) qui pâlissent avec la profondeur ; ombre portée sur le sol
   const float hue = tok::wt.getHue();
   for (int h = PrismModel::kHarmonics; h >= 1; --h) {
     if (model_.mag[static_cast<size_t>(h - 1)] < 1e-4f * model_.peak) continue;  // harmonique absente : rien à tracer
-    juce::Path path;
+    juce::Path path, shadow;
     for (int p = 0; p <= last; ++p) {
       const auto q = project(p, static_cast<float>(h), model_.harmonic(h, p));
       p == 0 ? path.startNewSubPath(q) : path.lineTo(q);
+      const auto f = project3(static_cast<float>(p) / static_cast<float>(last), floorY, 0.06f + static_cast<float>(h) / PrismModel::kHarmonics * 0.95f);
+      p == 0 ? shadow.startNewSubPath(f) : shadow.lineTo(f);
     }
     const float near = 1.0f - static_cast<float>(h - 1) / static_cast<float>(PrismModel::kHarmonics - 1);
-    g.setColour(juce::Colour::fromHSV(hue + 0.045f * (1.0f - near), 0.26f + 0.46f * (1.0f - near), 0.98f - 0.32f * (1.0f - near), 0.55f + 0.37f * near));
-    g.strokePath(path, juce::PathStrokeType(1.3f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    const juce::Colour body = juce::Colour::fromHSV(hue + 0.045f * (1.0f - near), 0.30f + 0.42f * (1.0f - near), 0.98f - 0.40f * (1.0f - near), 1.0f);
+    const float w = 1.1f + 1.9f * near;
+    g.setColour(tok::wt.withAlpha(0.10f + 0.12f * near));
+    g.strokePath(shadow, juce::PathStrokeType(1.0f));
+    g.setColour(juce::Colours::black.withAlpha(0.55f));
+    g.strokePath(path, juce::PathStrokeType(w + 1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour(body.withAlpha(0.45f + 0.50f * near));
+    g.strokePath(path, juce::PathStrokeType(w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour(juce::Colours::white.withAlpha(0.10f + 0.30f * near));
+    g.strokePath(path, juce::PathStrokeType(std::max(0.6f, 0.3f * w), juce::PathStrokeType::curved), juce::AffineTransform::translation(0.0f, -0.3f * w));
   }
-  // la forme, devant
+  // plan de la position jouée (X), qui traverse les couches
+  {
+    const float px = juce::jlimit(0.0f, 1.0f, x_);
+    juce::Path plane;
+    plane.startNewSubPath(project3(px, floorY, -0.05f));
+    plane.lineTo(project3(px, 1.10f, -0.05f));
+    plane.lineTo(project3(px, 1.10f, 1.05f));
+    plane.lineTo(project3(px, floorY, 1.05f));
+    plane.closeSubPath();
+    g.setColour(tok::wt.withAlpha(0.10f));
+    g.fillPath(plane);
+    g.setColour(tok::wt.brighter(0.4f).withAlpha(0.45f));
+    g.strokePath(plane, juce::PathStrokeType(1.0f));
+    g.setFont(uiFont(10.0f, true));
+    g.setColour(tok::wt.brighter(0.5f).withAlpha(0.9f));
+    const auto tag = project3(px, 1.10f, -0.05f);
+    g.drawText("X " + juce::String(px, 2), juce::Rectangle<float>(tag.x + 4.0f, tag.y - 6.0f, 60.0f, 14.0f), juce::Justification::centredLeft, false);
+  }
+  // la forme, devant : lumineuse (halo, corps, reflet)
   juce::Path front;
   for (int p = 0; p <= last; ++p) {
     const auto q = project(p, 0.0f, model_.front[static_cast<size_t>(p)]);
     p == 0 ? front.startNewSubPath(q) : front.lineTo(q);
   }
-  g.setColour(tok::wt);
-  g.strokePath(front, juce::PathStrokeType(2.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+  g.setColour(tok::wt.withAlpha(0.16f));
+  g.strokePath(front, juce::PathStrokeType(9.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+  g.setColour(tok::wt.withAlpha(0.28f));
+  g.strokePath(front, juce::PathStrokeType(5.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+  g.setColour(tok::wt.brighter(0.35f));
+  g.strokePath(front, juce::PathStrokeType(2.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+  // numéros de couches (1, 4, 8, 16) à gauche, repère d'axes en bas à gauche
+  g.setFont(uiFont(9.0f));
+  for (int h : {1, 4, 8, 16}) {
+    const auto q = project3(-0.02f, 0.0f, 0.06f + static_cast<float>(h) / PrismModel::kHarmonics * 0.95f);
+    g.setColour(tok::textDim.withAlpha(0.85f));
+    g.drawText("H" + juce::String(h), juce::Rectangle<float>(q.x - 30.0f, q.y - 6.0f, 27.0f, 12.0f), juce::Justification::centredRight, false);
+  }
+  {
+    const juce::Point<float> o(a.getX() + 16.0f, a.getBottom() - 14.0f);
+    const auto axis = [&](juce::Point<float> d, juce::Colour c, const char* t) {
+      g.setColour(c);
+      g.drawLine(juce::Line<float>(o, o + d), 1.6f);
+      g.drawText(t, juce::Rectangle<float>(o.x + d.x * 1.3f - 5.0f, o.y + d.y * 1.3f - 5.0f, 10.0f, 10.0f), juce::Justification::centred, false);
+    };
+    axis({12.0f, 0.0f}, juce::Colour(230, 90, 80), "X");
+    axis({0.0f, -12.0f}, juce::Colour(120, 210, 110), "Y");
+    axis({-7.0f, 6.0f}, juce::Colour(100, 150, 240), "Z");
+  }
   g.restoreState();
 }
 
@@ -283,7 +360,11 @@ juce::String FmWaveScreen::sourceText() const {
   return "measured FM engine, network output  " + juce::String(noteHz_, 1) + " Hz  2 periods  drag: turn";
 }
 double FmWaveScreen::ageFraction(const Trace& t) const { return std::clamp((now_ - t.born) / kLifeMs, 0.0, 1.0); }
-float FmWaveScreen::traceAlpha(const Trace& t) const { return 0.70f * std::pow(1.0f - static_cast<float>(ageFraction(t)), 1.6f); }
+float FmWaveScreen::traceAlpha(const Trace& t) const {
+  // R2-T : naissance en fondu (plus d'apparition brusque de face), puis extinction en 2 s comme avant
+  const float in = static_cast<float>(std::clamp((now_ - t.born) / kFadeInMs, 0.0, 1.0));
+  return 0.70f * in * std::pow(1.0f - static_cast<float>(ageFraction(t)), 1.6f);
+}
 
 bool FmWaveScreen::capture(Trace& out) const {
   auto& T = proc_.telemetry();
@@ -296,8 +377,32 @@ bool FmWaveScreen::capture(Trace& out) const {
   const double L = std::min(2.0 * P, static_cast<double>(ScopeRing::kSize - 64));
   if (static_cast<double>(w) < L + 2.0) return false;
   // début de fenêtre : multiple de la période dans le compteur d'échantillons (même calage pour toutes les traces)
-  const double S = std::floor((static_cast<double>(w) - L - 2.0) / P) * P;
+  double S = std::floor((static_cast<double>(w) - L - 2.0) / P) * P;
   if (static_cast<double>(w) - S > static_cast<double>(ScopeRing::kSize - 8)) return false;
+  // R2-T : calage sur le signal lui-même, comme un oscilloscope : dans la période qui précède, le passage à zéro montant
+  // le plus raide (position au sous-échantillon) ; stable même quand le son ne suit pas exactement la note jouée
+  out.zeroLocked = false;
+  {
+    const double lo = std::max(1.0, S - P), hi = S;
+    if (static_cast<double>(w) - lo < static_cast<double>(ScopeRing::kSize - 8)) {
+      float bestSlope = 0.0f;
+      double best = -1.0;
+      for (auto i = static_cast<std::uint32_t>(std::ceil(lo)); static_cast<double>(i) + 1.0 <= hi; ++i) {
+        const float a = ring.data[i % ScopeRing::kSize].load(std::memory_order_relaxed), b = ring.data[(i + 1) % ScopeRing::kSize].load(std::memory_order_relaxed);
+        if (!std::isfinite(a) || !std::isfinite(b) || !(a < 0.0f && b >= 0.0f)) continue;
+        const float slope = b - a;
+        if (slope >= bestSlope) {  // à pente égale, le plus récent
+          bestSlope = slope;
+          best = static_cast<double>(i) + static_cast<double>(-a / slope);
+        }
+      }
+      if (best >= 0.0 && bestSlope > 1e-6f) {
+        S = best;
+        out.zeroLocked = true;
+      }
+    }
+  }
+  out.start = S;
   for (int j = 0; j < kPoints; ++j) {
     const double pos = S + L * static_cast<double>(j) / static_cast<double>(kPoints - 1);
     const auto i0 = static_cast<std::uint32_t>(std::floor(pos));
@@ -334,13 +439,20 @@ void FmWaveScreen::refresh() {
         traces_.push_back(t);
         lastBirth_ = now_;
         changed = true;
-        float pk = 0.0f;
-        for (const auto& q : traces_)
-          for (float v : q.v) pk = std::max(pk, std::abs(v));
-        scale_ = std::max(1.0f, pk);
       }
     }
     running_ = !traces_.empty();
+    // R2-T : échelle lissée (montée rapide, descente lente), plus de saut quand une trace forte s'efface
+    float pk = 0.0f;
+    for (const auto& q : traces_)
+      for (float v : q.v) pk = std::max(pk, std::abs(v));
+    scaleTarget_ = std::max(1.0f, pk);
+    const double dt = std::clamp(now_ - lastScaleMs_, 0.0, 1000.0);
+    lastScaleMs_ = now_;
+    const float scaleBefore = scale_;
+    if (scaleTarget_ > scale_) scale_ = traces_.size() <= 1 ? scaleTarget_ : scale_ + (scaleTarget_ - scale_) * 0.5f;
+    else scale_ = scaleTarget_ + (scale_ - scaleTarget_) * static_cast<float>(std::exp(-dt / kScaleReleaseMs));
+    if (std::abs(scale_ - scaleBefore) > 1e-4f * scale_) changed = changed || !traces_.empty();
   }
   // 20 images par seconde tant que le tambour tourne ; au repos, aucun repeint
   if (changed || (running_ && now_ - lastFrame_ >= kFrameMs - 1.0)) {

@@ -24,6 +24,11 @@ paramètres des LFO (lfoN.delay, lfoN.rise, lfoN.smooth, lfoN.oneshot) et des bo
 cas où la référence est nouvelle : elle ne doit pas exister dans R1 (nouveau vocabulaire, validé par le propriétaire le
 2026-12-04) ; occurrence canonique (paramètre) ou hors registre (bouton) ; seules les lignes dont le statut nomme cette
 validation (« Validé par le propriétaire le 2026-12-04 (MM-4 ») sont lues ; clé unique, libellé non vide.
+Ajouts (R2-T) : docs/ARCH-UI-04-R2/T-PERFORMANCE-3/T-LABEL-ADDITIONS.csv ajoute les occurrences de la troisième PERFORMANCE
+(réglages du type choisi, FLT MIX, MOD TYPE, OP1 à OP4 WAVE, CHAR MODE, FM VOLUME) : variante d'emplacement d'une référence
+de R1, ou, pour un paramètre nouveau du moteur (fm.volume), occurrence canonique d'une référence absente de R1 mais
+présente au registre des paramètres (source/core/ParamTable.inc) ; seules les lignes dont le statut nomme la validation du
+propriétaire (« Validé par le propriétaire le 2026-12-05 (R2-T ») sont lues ; clé unique, libellé non vide.
 Arrêts ciblés : B2-04-HOLDS.csv liste les occurrences validées dont l'application est suspendue jusqu'à l'arbitrage du
 propriétaire (validé = 0 dans la table générée : le libellé de production est conservé).
 Sorties :
@@ -55,6 +60,9 @@ SAMEND = ROOT / 'docs/ARCH-UI-04-R2/S-ENGINEERING/S-AMENDMENTS.csv'
 S_VALIDE = re.compile(r'^Validé par le propriétaire le 2026-\d\d-\d\d.*\(R2-S.*mis en service le 2026-\d\d-\d\d')
 MM4ADDS = ROOT / 'docs/ARCH-UI-04-R2/N-MISSION-MOTEUR/mm4/MM4-LABEL-ADDITIONS.csv'
 MM4_VALIDE = re.compile(r'^Validé par le propriétaire le 2026-12-04 \(MM-4')
+TADDS = ROOT / 'docs/ARCH-UI-04-R2/T-PERFORMANCE-3/T-LABEL-ADDITIONS.csv'
+T_VALIDE = re.compile(r'^Validé par le propriétaire le 2026-12-05 \(R2-T')
+PARAMS = ROOT / 'source/core/ParamTable.inc'
 IDS = ROOT / 'ui/r2/ComponentIds.inc'
 LAB = ROOT / 'ui/r2/Labels.inc'
 CHECK = '--check' in sys.argv
@@ -138,6 +146,25 @@ if MM4ADDS.exists():  # MM-4 : nouvelles références (paramètres des LFO, bout
                        for r in rows), f"ajout MM-4 : occurrence deja presente ({a['Référence']})"
         mm4adds.append(a)
         rows.append({**{k: '' for k in rows[0]}, REF: a['Référence'], **{k: v for k, v in a.items() if k != 'Référence' and k in rows[0]}, '_k': '1'})
+tadds, t_pending = [], 0
+if TADDS.exists():  # R2-T : occurrences de la troisième PERFORMANCE, validées par le propriétaire (voir l'en-tête)
+    registered = set(re.findall(r'SBD_PARAM\(\w+,\s*"([^"]+)"', PARAMS.read_text(encoding='utf-8')))
+    for a in csv.DictReader(open(TADDS, encoding='utf-8-sig')):
+        if not T_VALIDE.match(a['Statut']):
+            t_pending += 1
+            continue
+        in_r1 = any(r[REF] == a['Référence'] for r in rows[:n_r1])
+        if in_r1:
+            assert a['Occurrence'] == "Variante d'emplacement", f"ajout R2-T : variante d'emplacement attendue ({a['Référence']})"
+        else:
+            assert a['Occurrence'] == 'Paramètre (canonique)' and a['Référence'] in registered, \
+                f"ajout R2-T : reference hors R1 qui n'est pas un parametre du registre ({a['Référence']})"
+        assert '#' not in a['Référence'] and a['Libellé court proposé'].strip() != '', a['Référence']
+        assert '(R2-T)' in a['Emplacement'], f"ajout R2-T : emplacement sans (R2-T) ({a['Référence']})"
+        assert not any(r[REF] == a['Référence'] and r['Famille graphique'] == a['Famille graphique'] and r['Libellé actuel'] == a['Libellé actuel']
+                       for r in rows), f"ajout R2-T : occurrence deja presente ({a['Référence']} / {a['Famille graphique']} / {a['Libellé actuel']})"
+        tadds.append(a)
+        rows.append({**{k: '' for k in rows[0]}, REF: a['Référence'], **{k: v for k, v in a.items() if k != 'Référence' and k in rows[0]}, '_k': '1'})
 unused = sorted(set(amend) - {r[REF] for r in rows})
 assert not unused, f'amendements sans occurrence : {unused}'
 holds = {h['reference'] for h in csv.DictReader(open(HOLDS, encoding='utf-8-sig'))}
@@ -200,7 +227,7 @@ for r in rows:
     # P1 : lexique validé (LAB-A08) ; P2 / P3 : validation groupée B2-04 (DB2-03, addendum §4)
     validated = 1 if (r['Priorité'] == 'P1' and r['Statut'].startswith('Lexique validé')) or r['Priorité'] in ('P2', 'P3') else 0
     if r.get('_k') == '1':
-        validated = 1  # R2-K, R2-M, MM-4 : validé par le propriétaire (fichiers d'ajouts, voir l'en-tête)
+        validated = 1  # R2-K, R2-M, MM-4, R2-T : validé par le propriétaire (fichiers d'ajouts, voir l'en-tête)
     if ref in holds:
         validated = 0  # arrêt ciblé : application suspendue (B2-04-HOLDS.csv)
     n_valid += validated
@@ -229,4 +256,5 @@ LAB.write_text(lab_txt, encoding='utf-8', newline='\n')
 print(f'{len(ids)} identifiants ({sum(i.startswith("action:") for i in ids)} action, {sum(i.startswith("state:") for i in ids)} state, '
       f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles dont {len(adds)} ajouts R2-C, {len(kadds)} ajouts R2-K et {len(madds)} ajouts R2-M ({n_valid} valides, '
       f'{len(amend)} amendements, {len(holds)} arrets cibles) ; R2-M en attente de validation : {m_pending} ajouts, {m_amend_pending} amendements ; '
-      f'ajouts MM-4 : {len(mm4adds)} (en attente {mm4_pending}) ; R2-S en attente de mise en service : {s_amend_pending} amendements')
+      f'ajouts MM-4 : {len(mm4adds)} (en attente {mm4_pending}) ; ajouts R2-T : {len(tadds)} (en attente {t_pending}) ; '
+      f'R2-S en attente de mise en service : {s_amend_pending} amendements')

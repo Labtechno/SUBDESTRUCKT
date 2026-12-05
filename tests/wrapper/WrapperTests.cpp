@@ -1161,6 +1161,8 @@ void probeS7Diag();  // R2-S : mise au point des tables de DIAGNOSTICS
 void probeS7Nav();   // R2-S : mise au point, SETUP après TOOLS
 void snapAll(const char* dir);  // ménage du code : photographie de toutes les pages
 void runR2STests();  // R2-S (étape 7) : S-TAB-01, S-SAME-01, S-FIT-01, S-TXT-01, S-KEY-01, S-COST-01
+void testR2T();                    // R2-T : PERFORMANCE, troisième version (RT-*)
+void captureR2T(const char* dir);  // R2-T : captures du lot (aucun test)
 void testMM3Handles();  // MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)
 void testMacroNameClear();    // Q-5 (Q-DEFAUTS-4-DEC) : nom des macros degage de la poignee (MAC-NAME-01)
 void testSpectrumDbLabels();  // Q-6 (Q-DEFAUTS-4-DEC) : graduations en dB du spectre (SPEC-DB-01)
@@ -1257,6 +1259,24 @@ int main(int argc, char** argv) {
     testBlTxtFit01();
     return tk::finish("wrapper_tests_r2r");
   }
+  if (const char* only = std::getenv("SBD_R2T_TESTS"); only != nullptr && *only != 0) {  // R2-T : bancs du lot seuls (mise au point)
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display.txt").getFullPathName().toStdString());
+    sbd::ui::help::Prefs::setPathOverride(tmp.getChildFile("sbd_test_help_language.txt").getFullPathName().toStdString());
+    MidiLearnMap::setPathOverride(tmp.getChildFile("sbd_test_midi_learn.txt").getFullPathName().toStdString());
+    testR2T();
+    return tk::finish("wrapper_tests_r2t");
+  }
+  if (const char* only = std::getenv("SBD_R2T_CAPTURES"); only != nullptr && *only != 0) {  // R2-T : captures du lot (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display_r2t.txt").getFullPathName().toStdString());
+    sbd::ui::help::Prefs::setPathOverride(tmp.getChildFile("sbd_test_help_language_r2t.txt").getFullPathName().toStdString());
+    MidiLearnMap::setPathOverride(tmp.getChildFile("sbd_test_midi_learn_r2t.txt").getFullPathName().toStdString());
+    captureR2T(only);
+    return 0;
+  }
   if (const char* only = std::getenv("SBD_S7_TESTS"); only != nullptr && *only != 0) {  // R2-S : bancs du lot seuls (mise au point)
     juce::ScopedJuceInitialiser_GUI gui;
     const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
@@ -1276,7 +1296,11 @@ int main(int argc, char** argv) {
                                                       {"B204", testB204Application}, {"COV", testCoverageR1}, {"TEL", testB206Telemetry}, {"INSORD", testR2EInspectorOrder},
                                                       {"INSFORM", testR2EInspectorForm}, {"WB", testR2EWorkbench}, {"EMPTY", testR2EEmptyLists}, {"KEYS", testR2EHudKeys},
                                                       {"DIAG", testR2EDiagnostics}, {"R2I", testR2ICorrections}, {"R2J", testR2JPerformance}, {"RP", testR2PText},
-                                                      {"S7", runR2STests}, {"PROBE", probeS7Diag}, {"NAV", probeS7Nav}, {"R2GA", testR2GProdA}, {"ASYNC", testR2FAsync}};
+                                                      {"S7", runR2STests}, {"PROBE", probeS7Diag}, {"NAV", probeS7Nav}, {"R2GA", testR2GProdA}, {"ASYNC", testR2FAsync},
+                                                      // R2-T : bancs existants repris pour la nouvelle PERFORMANCE (mise au point)
+                                                      {"R2K", testR2KSkeleton}, {"PRISM", testR2KPrism}, {"FMW", testR2KFmWave}, {"KLAY", testR2KLayoutAndCost},
+                                                      {"DND", testR2ODragDrop}, {"MAC", testMacroNameClear}, {"RPG", testR2PGestures}, {"AX", testR2CTabOrder},
+                                                      {"O3", [] { testR2O3Connect(); testR2O3Depth(); testR2O3Menu(); testR2O3Words(); testR2O3Layout(); testR2O3Message(); }}};
     const juce::StringArray want = juce::StringArray::fromTokens(juce::String(only), ",", "");
     for (const auto& [name, fn] : fns)
       if (want.contains(name) || want.contains("ALL")) fn();
@@ -1526,6 +1550,7 @@ int main(int argc, char** argv) {
   testBlMem01();
   testBlTxtFit01();
   runR2STests();  // R2-S (étape 7) : nouvelle ENGINEERING, interrupteur allumé par les bancs
+  testR2T();      // R2-T : PERFORMANCE, troisième version
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

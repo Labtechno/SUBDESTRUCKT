@@ -120,3 +120,25 @@ de FM // TONE. Les libellés suivront la nomenclature de SOUND DESIGN (`R2-CONTR
 
 « Oui, 20 % (Recommandé) » ; OP1 à OP4 WAVE et MOD TYPE : « Oui (Recommandé) » ; CHAR MODE : « Oui (Recommandé) ».
 La version 4 est la maquette de référence du lot ; construction lancée (« on construit », 22 h 07).
+
+## Construction (2026-12-05, à partir de 22 h 13)
+
+Cahier des charges : `CAHIER-DES-CHARGES.md` (critères écrits avant mesure, §8).
+
+- **Moteur (T-1)** : FM VOLUME (`fm.volume`, dB, −48 à +6, 0 par défaut, format d'état 6) ; 0 dB est un gain de 1
+  exact, son des projets existants identique au bit près (RT-FMVOL-01, RT-FMVOL-02).
+- **Page (T-2 à T-5)** : `ui/PerformanceV2.cpp` (composition de la version 4, réglages du type choisi, MOD TYPE, OP1 à
+  OP4 WAVE, CHAR MODE, SYNC, MIX, OUTPUT, plus de poignées de macro) ; `ui/PerfScreens.cpp` (PRISM en 3D, correctif
+  CARRIER) ; `ui/Monitors.cpp` (MONITOR agrandi au double-clic, pavé XY carré) ; `ui/Components.cpp` (titre du menu du
+  clic droit sans identifiant interne).
+- **Bulles (T-6)** : quatre textes validés le 2026-12-05 à 23 h 00 (« Oui, tout valider (Recommandé) »).
+- **Bancs (T-7)** : `tests/wrapper/R2TTests.cpp` (RT-CTL-01, RT-CTX-01, RT-LAY-01, RT-LAY-03, RT-SIZE-01, RT-MON-01,
+  RT-PRISM-01, RT-CAR-01, RT-MENU-01, RT-GRIP-01) et `tests/core/test_r2t.cpp` (RT-FMVOL-01, RT-FMVOL-02).
+- **Bancs existants** : retirés (`T-RETIRED-CRITERIA.csv` : RK-CTL-01, RK-LAY-01, RK-LAY-03, chacun avec son
+  remplaçant) ; repris (`T-REPRISES-DES-BANCS.csv` : fondement et exigence de chaque reprise, aucune exigence abaissée) ;
+  libellés ajoutés (`T-LABEL-ADDITIONS.csv`, 25 occurrences validées) et retirés (`T-RETIRED-OCCURRENCES.csv`, 18
+  occurrences de la PERFORMANCE de R2-K) ; dénominateurs de couverture republiés (`T-COVERAGE-DENOMINATORS.csv`).
+- **Produit corrigé pendant la reprise** : le réseau de SOUND DESIGN › ENGINES laissait une liaison sans étiquette à
+  1440 x 900 (Recursive Stack, OP4 → OP3) ; `computeNetworkLayout` essaie désormais, en dernier recours, les mêmes poses
+  avec les boucles après les arcs (une pose qui étiquetait déjà tout ne change pas). RI-NET-02 : 0 liaison sans
+  étiquette sur 112 (et 0 sur 56 à 960 x 640).

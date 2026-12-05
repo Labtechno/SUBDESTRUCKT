@@ -445,7 +445,6 @@ wrapper RJ-MAC-01
 wrapper RJ-STATE-01
 wrapper RK-XY-01
 wrapper RK-LAY-02
-wrapper RK-CTL-01
 wrapper RK-KNOB-01
 wrapper RK-FLT-01
 wrapper RK-PRISM-01
@@ -471,8 +470,6 @@ core RT-FMVOL-02
 core BL-MEM-01a
 wrapper RK-FM-01
 wrapper RK-CORE-01
-wrapper RK-LAY-01
-wrapper RK-LAY-03
 wrapper RK-COST-01
 wrapper RK-OFF-01
 wrapper L-04
@@ -551,3 +548,13 @@ wrapper S-KEY-01
 wrapper S-COST-01
 wrapper S-PAINT-01
 wrapper S-DIAG-01
+wrapper RT-CTL-01
+wrapper RT-CTX-01
+wrapper RT-LAY-01
+wrapper RT-LAY-03
+wrapper RT-SIZE-01
+wrapper RT-MON-01
+wrapper RT-PRISM-01
+wrapper RT-CAR-01
+wrapper RT-MENU-01
+wrapper RT-GRIP-01
