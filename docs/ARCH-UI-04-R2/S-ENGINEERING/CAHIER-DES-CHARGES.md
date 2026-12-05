@@ -1,0 +1,88 @@
+# R2-S — ENGINEERING : moins d'onglets, moins de jargon (étape 7 du plan d'action, A-10)
+
+Étape 7 du plan d'action de la recette du 2026-12-01 (`H-VALIDATION/R2-H-BILAN-RECETTE-2026-12-01.md` §3) :
+« ENGINEERING fait console de développeur » (A-10) ; remèdes retenus : règle des onglets (INC-14) et moins de jargon.
+Méthode du projet : relevé, puis cahier des charges et maquettes **validés par le propriétaire avant tout code** ; critères
+enregistrés avant mesure ; tests, barrière, CI macOS ; essai dans Reason par Claude puis en main par le propriétaire.
+
+Rédigé le 2026-12-05, après la validation de BANK LAB (étape 6, 11 h 56).
+
+## 1. Relevé (build 0.5.0-b263391004, 1440 × 900)
+
+Captures du Mac (`local-build/out-78729a32357b-263391004/ui_ui04_eng_*.png`) et relevé des textes visibles par le banc
+(`SBD_S7_RELEVE=1`, fonction `releveS7` de `tests/wrapper/R2RTests.cpp`).
+
+Navigation actuelle : deux rangées d'onglets, 5 groupes (NETWORK, MODULATION, BANK LAB, STATE, TOOLS) et 10 outils.
+
+| Outil (groupe) | Contenu | Place occupée | Jargon relevé |
+|---|---|---|---|
+| FM NETWORK (NETWORK) | réseau, GRAPH / LIST, filtres | toute la page | déjà simplifié en O-3 |
+| CROSS NETWORK (NETWORK) | réseau, GRAPH / LIST, filtres | toute la page | déjà simplifié en O-3 |
+| MODULATION (MODULATION) | matrice NEURAL / TABLE | toute la page | « global matrix (StableModRouteID) · mode activity = published sources (engine) », « (validated, Undo) », « the view choice is not saved in the preset » |
+| MIDI LEARN (MODULATION) | 2 boutons, un message | un quart de page | « GLOBAL per-user mapping », « reserved CCs excluded », « autonomous armings cannot be learned », « WT X (wt.x) », « Learning: INACTIVE », « 0 assignment(s) » |
+| BANK LAB | refait à l'étape 6 | toute la page | — |
+| VOICE / TUNING (STATE) | 18 commandes | moitié haute | « A4 REF », « BEND DN », « Micro-tuning (pitch classes, ct) » |
+| PRESETS / STATE (STATE) | liste, 3 boutons, 2 champs, 1 interrupteur | un quart de page | « seed 5b0d5eed », « Randomize/Mutate/Evolve counters », « State format: version 4 (unchanged) », dossier complet, « [factory] #init » |
+| CAPTURES / ASSETS (STATE) | 7 boutons, un message | un dixième de page | « R2 CAPTURES », « slot is armed AND authorized », « factory:saw », « .sdwt library », « user banks » |
+| RANDOMIZE (TOOLS) | 2 listes, 2 valeurs, 7 boutons, 8 cases | un tiers de page | « COMMIT », « locks: 0 parameter(s) (Inspector › Randomize lock) » |
+| DIAGNOSTICS (TOOLS) | 23 rangées, 2 préférences | toute la page | « T2 (D) », « Thiran a= », « host / engine Fs », « Non-finite », « Guard », « PM bound », « ELP », « TA log », « event 0x… » |
+| INSPECTOR (tous les espaces) | réglage choisi | colonne de droite | « EFFECTIVE (engine, decimated sample) », « RATES: CONTROL, AUDIO », « path wt », « STABLE ID wt.x » |
+
+Quatre outils sont presque vides (MIDI LEARN, PRESETS / STATE, CAPTURES / ASSETS, RANDOMIZE) et un l'est à moitié
+(VOICE / TUNING) : la règle INC-14 (« pas d'onglets tant que la place suffit ») demande de les réunir.
+
+## 2. Proposition
+
+### 2.1 Onglets (maquettes n° 1 et n° 2)
+
+Une seule rangée de 6 onglets, sans second niveau : **FM NETWORK · CROSS NETWORK · MODULATION · BANK LAB · SETUP ·
+TOOLS**.
+
+- **SETUP** réunit, en sections titrées : VOICE, TUNING, PRESETS, MIDI LEARN, CAPTURES (maquette n° 1).
+- **TOOLS** réunit RANDOMIZE et DIAGNOSTICS (maquette n° 2).
+- Les 10 adresses d'outil restent les adresses internes stables (navigation de l'Inspector, liens « reveal », bancs) :
+  ouvrir l'adresse de PRESETS ouvre SETUP sur sa section.
+
+### 2.2 Mots (A-10)
+
+Liste complète, ancien texte et texte proposé : [S-NOUVEAUX-TEXTES.csv](S-NOUVEAUX-TEXTES.csv) (40 lignes). Règles :
+plus de noms internes (identifiants, chemins de code, formats), plus d'abréviations de développeur, des phrases courtes
+de musicien. Les détails techniques utiles à un rapport de bug (graine, compteurs, format d'état, dossier des presets,
+banques) **ne disparaissent pas** : ils passent dans DIAGNOSTICS.
+
+### 2.3 INSPECTOR (option)
+
+Même règle pour quatre lignes de l'Inspector (« EFFECTIVE … (engine, decimated sample) », « RATES », « path »,
+« STABLE ID ») : proposition à part, parce que l'Inspector sert dans les trois espaces.
+
+## 3. Ce qui ne change pas
+
+Commandes, comportement, paramètres et identifiants d'automation (StableID), format du preset et de l'état, sons ;
+FM NETWORK, CROSS NETWORK, MODULATION (hors deux lignes de texte) et BANK LAB gardent leur page.
+
+## 4. Critères (enregistrés avant toute mesure)
+
+| Critère | Exigence | Mesure |
+|---|---|---|
+| S-TAB-01 | Une rangée de 6 onglets ; les 10 adresses d'outil ouvrent la bonne page et la bonne section | Banc |
+| S-SAME-01 | Chaque commande des 10 outils existe toujours, même identifiant, même action (inventaire avant / après identique) | Banc |
+| S-FIT-01 | SETUP et TOOLS : ni chevauchement ni débordement ; à 1440 × 900 aux zooms 75 et 100 %, ni défilement (ENG-VS) ; en dessous, défilement selon la règle de R2-K | Banc, puis Mac |
+| S-TXT-01 | Aucun nom interne ni mot de la liste de jargon (§1) dans les textes visibles d'ENGINEERING | Banc |
+| S-KEY-01 | Ordre de tabulation dans SETUP et TOOLS : de haut en bas, section par section ; focus visible | Banc |
+| S-COST-01 | Dessin de SETUP et de TOOLS ≤ 2 ms (médiane de 31), comme BL-COST-01 | Banc, puis Mac |
+
+Bancs existants touchés : ENG-VS, ENG-LAY, COV-R1 (dénominateurs republiés), B204-APPLY et M1-APPLY (occurrences
+retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaque reprise est déclarée, jamais abaissée.
+
+## 5. Phases
+
+1. S-1 : rangée d'onglets et page SETUP ; S-2 : page TOOLS ; derrière un interrupteur éteint dans le plugin.
+2. S-3 : mots de la liste validée ; retrait du code de l'ancienne page BANK LAB et des occurrences retirées.
+3. S-4 : textes des bulles d'aide d'ENGINEERING (reste de R2-P), à faire valider.
+4. Mise en service sur décision du propriétaire, construction sur le Mac, essai dans Reason par Claude, puis en main.
+
+## 6. Questions au propriétaire
+
+1. La disposition : une rangée de 6 onglets, SETUP et TOOLS comme sur les maquettes ?
+2. Les mots de `S-NOUVEAUX-TEXTES.csv` (sauf l'Inspector) ?
+3. L'Inspector : appliquer aussi la règle à ses quatre lignes techniques ?

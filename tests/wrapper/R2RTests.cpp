@@ -1121,6 +1121,50 @@ void captureR2R(const char* dir) {
 
 // ---------------------------------------------------------------- relevé (aucun test) : SBD_R2R_PROBE=1 — hauteur visible de
 // la vue BANK LAB dans les configurations d'ENG-VS (4 fenêtres x Inspector x zooms 75, 100, 150)
+// Étape 7 (ENGINEERING, A-10) : relevé des textes visibles de chaque outil d'ENGINEERING et de l'INSPECTOR (aucun test).
+// Une ligne par texte : outil ; genre ; identifiant ; texte. Hauteur occupée par les commandes de l'outil, pour la règle
+// des onglets (INC-14).
+void releveS7() {
+  Rig rig;
+  if (rig.m == nullptr) return;
+  rig.m->setInspectorOpen(true);
+  rig.m->refreshLayout();
+  static const char* names[10] = {"FM NETWORK", "CROSS NETWORK", "MODULATION", "BANK LAB", "VOICE / TUNING", "PRESETS / STATE", "RANDOMIZE", "MIDI LEARN", "DIAGNOSTICS", "CAPTURES / ASSETS"};
+  auto clean = [](juce::String t) { return t.replace("\n", " / ").replace(";", ",").trim(); };
+  for (int tool = 0; tool < 10; ++tool) {
+    rig.m->showSubTab(2, tool);
+    rig.m->refreshLayout();
+    rig.settle(3);
+    auto* view = rig.m->currentView();
+    if (view == nullptr) continue;
+    int bottom = 0, top = 1 << 30;
+    std::set<std::string> seen;
+    auto emit = [&](const char* kind, juce::Component& c, const juce::String& t) {
+      const auto x = clean(t);
+      if (x.isEmpty()) return;
+      const std::string key = std::string(kind) + "|" + x.toStdString();
+      if (!seen.insert(key).second) return;
+      std::printf("S7;%s;%s;%s;%s\n", names[tool], kind, c.getComponentID().toRawUTF8(), x.toRawUTF8());
+    };
+    walk(*view, [&](juce::Component& c) {
+      if (!c.isShowing()) return;
+      const auto b = view->getLocalArea(&c, c.getLocalBounds());
+      if (c.getNumChildComponents() == 0 && b.getHeight() > 0) bottom = std::max(bottom, b.getBottom()), top = std::min(top, b.getY());
+      if (auto* l = dynamic_cast<juce::Label*>(&c)) emit("texte", c, l->getText());
+      if (auto* bt = dynamic_cast<juce::Button*>(&c)) emit("bouton", c, bt->getButtonText());
+      if (auto* cb = dynamic_cast<juce::ComboBox*>(&c)) {
+        emit("liste", c, cb->getText());
+        for (int i = 0; i < cb->getNumItems(); ++i) emit("choix", c, cb->getItemText(i));
+      }
+      if (auto* te = dynamic_cast<juce::TextEditor*>(&c)) emit("champ", c, te->getTextToShowWhenEmpty());
+      emit("titre", c, c.getTitle());
+      if (auto* tc = dynamic_cast<juce::TooltipClient*>(&c)) emit("infobulle", c, tc->getTooltip());
+    });
+    std::printf("S7H;%s;vue %d x %d ; commandes de %d a %d px (%.0f %% de la hauteur)\n", names[tool], view->getWidth(), view->getHeight(), top, bottom,
+                view->getHeight() > 0 ? 100.0 * (bottom - std::min(top, bottom)) / view->getHeight() : 0.0);
+  }
+}
+
 void probeR2R() {
   Rig rig;
   if (rig.page == nullptr) return;

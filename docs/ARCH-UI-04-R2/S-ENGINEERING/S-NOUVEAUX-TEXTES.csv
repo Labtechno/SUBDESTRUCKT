@@ -1,0 +1,41 @@
+ref;page;actuel;propose;statut
+eng.group.network;onglets;NETWORK (groupe) puis FM NETWORK / CROSS NETWORK (outils);FM NETWORK · CROSS NETWORK (deux onglets de la rangée unique);à valider
+eng.group.modulation;onglets;MODULATION (groupe) puis MODULATION / MIDI LEARN (outils);MODULATION (onglet) | MIDI LEARN passe dans SETUP;à valider
+eng.group.state;onglets;STATE (groupe) puis VOICE / TUNING, PRESETS / STATE, CAPTURES / ASSETS (outils);SETUP (onglet, sections VOICE, TUNING, PRESETS, MIDI LEARN, CAPTURES);à valider
+eng.group.tools;onglets;TOOLS (groupe) puis RANDOMIZE / DIAGNOSTICS (outils);TOOLS (onglet, sections RANDOMIZE et DIAGNOSTICS);à valider
+eng.setup.voice;SETUP;(titre de section absent | « Voice »);VOICE — how notes are played;à valider
+eng.setup.tuning;SETUP;(titre de section absent | « Tuning », « Micro-tuning (pitch classes, ct) »);TUNING — reference pitch, scale and note offsets | NOTE OFFSETS (cents) | CUSTOM uses the note offsets below.;à valider
+eng.voice.a4;SETUP;A4 REF;A4 REFERENCE;à valider
+eng.voice.bend_dn;SETUP;BEND DN;BEND DOWN;à valider
+eng.setup.presets;SETUP;PRESETS / STATE;PRESETS — load, save, favorites;à valider
+eng.presets.info;SETUP;preset Init (0.1.0-b5) (modified) / seed 5b0d5eed / Randomize/Mutate/Evolve counters 0 / 0 / 0 / Undo … / Redo … / folder … / State format: version 4 (unchanged), interface preferences (space, zoom, Inspector) are not saved in the sound state.;Init (0.1.0-b5), modified · Undo: add link · Redo: — (graine, compteurs, format et dossier passent dans DIAGNOSTICS);à valider
+eng.presets.list;SETUP;Init (0.1.0-b5)  [factory]  #init;Init (0.1.0-b5)      factory (étiquettes dans l'infobulle);à valider
+eng.presets.restore_drone;SETUP;RESTORE DRONE;RESTORE DRONE WITH THE PROJECT;à valider
+eng.setup.midi;SETUP;MIDI LEARN (outil);MIDI LEARN — control the plugin from your MIDI knobs;à valider
+eng.midi.learn;SETUP;LEARN TARGET;LEARN;à valider
+eng.midi.info;SETUP;MIDI Learn: GLOBAL per-user mapping, never stored in a preset, reserved CCs excluded, autonomous armings cannot be learned. / Inspector: WT X (wt.x) / Learning: INACTIVE / 0 assignment(s);Target: WT X | Kept on this computer for all your projects, never in a preset. | pendant l'apprentissage : Move a knob on your MIDI controller…;à valider
+eng.midi.empty;SETUP;NO MIDI ASSIGNMENT YET / 1. Select a control: it appears in the Inspector. / 2. Press LEARN TARGET, then move a knob or a fader on your MIDI controller. / The assignment is listed here. Click it to remove it.;No MIDI assignment yet. / 1. Select a control: it shows in the Inspector. / 2. Press LEARN, then move a knob or a fader on your MIDI controller. / 3. Click an assignment to remove it.;à valider
+eng.setup.captures;SETUP;R2 CAPTURES (creative content, saved with the preset and the project, applied only if the slot is armed AND authorized);CAPTURES — the frozen sound, kept with the preset and the project | A capture plays back only once its freeze is armed and authorized.;à valider
+eng.captures.now;SETUP;CAPTURE;CAPTURE NOW;à valider
+eng.captures.empty;SETUP;no capture;No capture yet.;à valider
+eng.captures.assets;SETUP;ASSETS / active bank factory:saw / user banks 0 / .sdwt library 0 file(s);(retiré de SETUP) DIAGNOSTICS › SOUND FILES : Bank playing Saw (factory) · Banks made in BANK LAB 0 · Banks saved in the library 0;à valider
+eng.tools.randomize;TOOLS;RANDOMIZE (outil);RANDOMIZE — new sounds from the current one;à valider
+eng.random.commit;TOOLS;COMMIT;KEEP;à valider
+eng.random.reset;TOOLS;RESET;BACK TO START;à valider
+eng.random.info;TOOLS;locks: 0 parameter(s) (Inspector › Randomize lock) / Evolve: stopped;Locked controls: 0 (lock them in the Inspector) | Evolve: stopped;à valider
+eng.tools.diagnostics;TOOLS;DIAGNOSTICS (outil);DIAGNOSTICS — what the plugin is doing, for checks and bug reports | colonnes ENGINE, SAFETY COUNTERS, STATE, PRESET DETAILS, SOUND FILES;à valider
+eng.diag.build;TOOLS;Build;Version;à valider
+eng.diag.fs;TOOLS;host / engine Fs;Sample rate;à valider
+eng.diag.t2;TOOLS;T2 (D) — 1.8375 engine samples · Thiran a=0.088435;Feedback delay — 1.84 engine samples;à valider
+eng.diag.nonfinite;TOOLS;Non-finite;Invalid values reset;à valider
+eng.diag.guard;TOOLS;Guard +30 dBFS;Output guard (+30 dBFS);à valider
+eng.diag.pm;TOOLS;PM bound;FM depth limit;à valider
+eng.diag.elp;TOOLS;ELP +24 dBFS;Soft clip (+24 dBFS);à valider
+eng.diag.ta;TOOLS;TA log — 0 authorizations, 0 revocations, generation 0, dropped 0;Authorizations — 0 given · 0 withdrawn;à valider
+eng.diag.draw;TOOLS;draw — 3 frames · scale x1.0 · target 2 ms | Network view — last … mean … max … ms;Network drawing — 0.67 ms (mean 0.60, max 0.72);à valider
+eng.diag.event;TOOLS;event — 0x2ff00000 C=0 transport stopped source=none generation=0 fs=44100;(code brut retiré) Last message — en mots;à valider
+eng.mod.footer;MODULATION;global matrix (StableModRouteID) · mode activity = published sources (engine);One matrix for the whole sound · a lit source is moving now;à valider
+eng.mod.keys;MODULATION;Keyboard: arrows node to node · Tab links of the node · Enter edit depth · Delete remove (validated, Undo) · Esc leave · + LINK: selector in TABLE · the view choice is not saved in the preset;Keyboard: arrows move between nodes · Tab: links of the node · Enter: depth · Delete: remove (Undo) · Esc: leave;à valider
+inspector.effective;INSPECTOR (option);EFFECTIVE -0.19 (engine, decimated sample);NOW -0.19 (what the engine plays);à valider (option)
+inspector.cadence;INSPECTOR (option);RATES: CONTROL, AUDIO;(retiré de l'Inspector) | reste dans DIAGNOSTICS si utile;à valider (option)
+inspector.path;INSPECTOR (option);path wt / STABLE ID wt.x;(retiré de l'Inspector) | l'identifiant reste celui de l'automation, inchangé;à valider (option)
