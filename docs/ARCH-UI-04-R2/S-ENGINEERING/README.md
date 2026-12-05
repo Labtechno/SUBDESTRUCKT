@@ -12,4 +12,8 @@ code fait (S-1, S-2, S-3) ; bancs existants passés interrupteur allumé (repris
 [S-REPRISES-DES-BANCS.csv](S-REPRISES-DES-BANCS.csv)) ; **mise en service décidée par le propriétaire le 2026-12-05**
 (« Oui, mettre en service (Recommandé) », réponse lue à 15 h 53 ; licence JUCE déclarée pour la construction locale :
 Starter, comme avant) ; « A4 REFERENCE » et « BEND DOWN » appliqués à la table ([S-AMENDMENTS.csv](S-AMENDMENTS.csv)).
-Reste : construction sur le Mac, essai dans Reason par Claude puis en main ; bulles d'ENGINEERING (S-4, à valider).
+Essai dans Reason par Claude le même jour (16 h 36 à 17 h 01) : 10 contrôles réussis, 2 défauts corrigés avec 2 critères
+ajoutés (S-PAINT-01, S-DIAG-01) : [essai-reason/RAPPORT.md](essai-reason/RAPPORT.md). Version corrigée b218e42 (CI
+verte), construite et installée par le propriétaire (licence Starter). **Essai en main du propriétaire : « Validé »**
+(réponse lue le 2026-12-05 à 17 h 57). Étape 7 close. Reste : bulles d'ENGINEERING (S-4, textes à faire valider, avec
+la ligne R2-P du suivi).

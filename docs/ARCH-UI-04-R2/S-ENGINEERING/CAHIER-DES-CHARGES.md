@@ -122,3 +122,5 @@ retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaq
 - Suite de l'essai (16 h 57 à 17 h 01, écran déverrouillé) : Inspector, MIDI LEARN, bouton PRESETS, corrections D-BL-1 et
   D-BL-3 de BANK LAB, RANDOMIZE puis UNDO conformes ; défaut D-S-2 (ligne Version coupée, Inspector ouvert) corrigé,
   critère S-DIAG-01 ajouté avant la mesure (en échec avec l'ancien format, réussi avec le nouveau).
+- Version corrigée b218e42 (CI verte), construite et installée par le propriétaire ; son essai en main : « Validé »
+  (réponse lue le 2026-12-05 à 17 h 57). Étape 7 close.

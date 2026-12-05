@@ -61,3 +61,10 @@ le nouveau, aucune valeur coupée.
 
 **O-1** — STATE › « Last message » restait vide avant le premier message ; il montre désormais « — », comme les autres
 lignes sans valeur.
+
+## Suite
+
+Version corrigée b218e4288650b302e97e1b5f566ac9d6e817d718 (D-S-1, D-S-2, O-1) : CI macOS verte (ARCH-G4, R2-B2) ;
+construite sur le Mac par le propriétaire (build 263391747, licence déclarée : starter ; barrière PASS ; S-PAINT-01 et
+S-DIAG-01 réussis sur ce Mac ; BL-FLUID-01 : arrêt de 14,2 ms pendant APPLY), installée par lui (bundle 263391747,
+commit b218e428). Essai en main du propriétaire : **« Validé »** (réponse lue le 2026-12-05 à 17 h 57).
