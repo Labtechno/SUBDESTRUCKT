@@ -24,3 +24,32 @@ Trouvé par Claude pendant le relevé : le menu du clic droit d'un bouton montre
 Maquettes : `maquettes/t1-performance-1440x900.png` (composée à partir de la capture réelle, `python3
 t1-performance.py`), `maquettes/t2-harmonics-3d.png` (`python3 t2-harmonics-3d.py`), capture d'avant
 `maquettes/perf-avant-1440x900.png`.
+
+## Réponse du propriétaire (2026-12-05, lue vers 21 h 35) et version 2 de la maquette n° 1
+
+- Maquette n° 2 (WAVE › HARMONICS en 3D) : « ok pour la maquette 2 » : retenue.
+- Maquette n° 1 : « il y a beaucoup trop d'espace libre. Propose-moi d'ajouter des potards pertinents pour cette
+  vue. » : version 2 ci-dessous.
+- Sans réponse : accord pour FM VOLUME, taille et geste du MONITOR. Non cochés : correctif de CARRIER, menu sans
+  identifiant. Hypothèses prises en attendant : FM VOLUME n'est pas ajouté au moteur sans un oui écrit (zone
+  protégée) ; MONITOR à la place de SYMBIOTIC CORE, refermé par double-clic (choix recommandés) ; correctif de
+  CARRIER et menu pas faits sans accord. Tout est redemandé avec la version 2.
+
+### Version 2 (`maquettes/t1-performance-v2-1440x900.png`, `python3 t1-performance-v2.py`)
+
+Sept commandes ajoutées (repère « + » jaune), toutes des réglages qui existent déjà dans le moteur : leur valeur ne
+change pas, le son des projets non plus.
+
+| Commande | Réglage du moteur | Cadre |
+|---|---|---|
+| DRIVE | `flt.wt.drive` (0 à 36 dB) | WAVETABLE, rangée du filtre |
+| DRIVE | `flt.fm.drive` (0 à 36 dB) | FM // TONE, rangée du filtre |
+| DRIVE | `flt.gl.drive` (0 à 36 dB) | GLOBAL, rangée du filtre |
+| SYNC | `wt.sync` (Off, Hard, Soft ; la source reste dans SOUND DESIGN) | WAVETABLE, à côté de COARSE et FINE |
+| MODE | `cross.audio.mode` (Mix, Crossfade, Ring, AM) | MIX, cadre nouveau avec BALANCE |
+| AMOUNT | `cross.audio.amount` (sans effet en mode Mix) | MIX |
+| LIMITER | `out.limiter` (interrupteur, OFF par défaut) | OUTPUT, à côté d'OUT GAIN |
+
+Retouches de place : WT CHAR remonte à côté de SYNC ; WT FILTER TYPE passe sous le pavé XY ; FB RESET passe à côté de
+FM FDBK (FM // TONE sur cinq colonnes) ; BALANCE rejoint MODE et AMOUNT dans MIX. Restent dans SOUND DESIGN : CEILING
+du limiteur (place) et AM DIR (direction du mode AM).
