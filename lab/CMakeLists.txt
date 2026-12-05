@@ -89,6 +89,7 @@ target_sources(sbd_lab_compare PRIVATE
   ${SBD_ROOT}/ui/NeuralViews.cpp
   ${SBD_ROOT}/ui/r2/R2Network.cpp
   ${SBD_ROOT}/ui/DisplayPrefs.cpp
+  ${SBD_ROOT}/ui/HelpBubbles.cpp
   ${SBD_ROOT}/ui/FlowReader.cpp
   ${SBD_ROOT}/ui/FlowPanel.cpp
   ${SBD_ROOT}/ui/r2/R2Flow.cpp

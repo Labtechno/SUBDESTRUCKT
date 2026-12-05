@@ -10,8 +10,8 @@ et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédi
 (§10) ; onglet MODULATION rédigé et validé le 2026-12-05
 à 0 h 56 (§11) ; onglet MATRIX rédigé et validé le 2026-12-05 à 0 h 59 (§12) ;
 VOICE / TUNING et barre du haut rédigés et validés le 2026-12-05 à 1 h 08 (§13) ; phase de code faite derrière
-l'interrupteur, écrans de PERFORMANCE et lignes nouvelles validés à 1 h 40 (§14) ; mise en service et essai dans Reason à
-décider ; reste d'ENGINEERING et INSPECTOR avec les étapes 6 et 7.** `source/` et `plugin/` ne sont pas touchés.
+l'interrupteur, écrans de PERFORMANCE et lignes nouvelles validés à 1 h 40 (§14) ; mise en service : « Pas encore »
+(réponse lue à 7 h 19), interrupteur éteint ; reste d'ENGINEERING et INSPECTOR avec les étapes 6 et 7.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -366,4 +366,9 @@ RP-OFF-01 (interrupteur éteint : infobulles actuelles, rien d'autre). Mesure lo
 
 Captures (bulles réelles dans l'éditeur, `SBD_R2P_BUBBLES`) : `r2p-bulles-fr.png`, `r2p-bulles-en.png`.
 
-Reste : la mise en service (décision du propriétaire), la construction sur le Mac et l'essai dans Reason.
+CI du commit a6a5f897 (macos-15 arm64) : barrière PASS, les six critères RP-* PASS ; paquets : SBX-14, SBX-15, PKG-07-en
+et PKG-07-fr PASS (Installer réel de la VM, case cochée par `-applyChoiceChangesXML`).
+
+**Décision du propriétaire (2026-12-05, case cochée, réponse lue à 7 h 19)** : mise en service pour l'essai dans Reason :
+**« Pas encore »**. L'interrupteur reste éteint dans le plugin, qui garde les infobulles actuelles ; la correction de
+TOPOLOGY… et la case de l'installateur sont, elles, en place. La mise en service et l'essai dans Reason restent à décider.
