@@ -124,3 +124,7 @@ retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaq
   critère S-DIAG-01 ajouté avant la mesure (en échec avec l'ancien format, réussi avec le nouveau).
 - Version corrigée b218e42 (CI verte), construite et installée par le propriétaire ; son essai en main : « Validé »
   (réponse lue le 2026-12-05 à 17 h 57). Étape 7 close.
+- Ménage du code (choix du propriétaire, réponse lue le 2026-12-05 vers 18 h 00) : l'ancienne ENGINEERING et les deux
+  interrupteurs (`UiContext::eng7`, `UiContext::bankLab`) sont retirés ; S-SAME-01 relit l'inventaire figé avant le
+  retrait ([S-INVENTAIRE-AVANT.txt](S-INVENTAIRE-AVANT.txt)) ; 0 image différente sur 114 :
+  [MENAGE-DU-CODE.md](MENAGE-DU-CODE.md).

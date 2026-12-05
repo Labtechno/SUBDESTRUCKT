@@ -1,7 +1,7 @@
 // SUBDESTRUCKT — R2-R (étape 6, BANK LAB, INC-21) : bancs de la nouvelle page (subdestruckt_wrapper_tests).
 // Critères enregistrés avant mesure (docs/ARCH-UI-04-R2/R-BANK-LAB/CAHIER-DES-CHARGES.md §5, validé par le propriétaire le
-// 2026-12-05 à 7 h 55). La page est essayée interrupteur allumé (UiContext::bankLab) ; le plugin garde l'ancienne page
-// tant que la mise en service n'est pas décidée.
+// 2026-12-05 à 7 h 55). La page est en service (décision du 2026-12-05 à 8 h 54) ; l'ancienne page a été retirée du code
+// (ménage du code, même jour).
 //  BL-GRID-01  autant de vignettes que de formes, dans l'ordre du moteur, numérotées à partir de 1, chacune trace sa forme
 //  BL-OPS-01   chaque opération donne la banque attendue, limites comprises (comparaison exacte)
 //  BL-APPLY-01 avant APPLY ni banque nouvelle ni changement de son ; APPLY = un pas d'UNDO ; UNDO, REDO, REVERT
@@ -89,7 +89,6 @@ struct Rig {
     host->setVisible(true);
     host->addToDesktop(0);
     m->setInspectorOpen(false);
-    m->context().bankLab = true;
     m->showSubTab(2, 3);
     settle();
     walk(*m, [this](juce::Component& c) {

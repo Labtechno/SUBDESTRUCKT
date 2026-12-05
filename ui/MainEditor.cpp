@@ -145,12 +145,12 @@ void InspectorPanel::refresh() {
   auto& tel = ctx_.proc.telemetry();
   // R2-S (étape 7, décision du propriétaire du 2026-12-05, 12 h 15, « Oui (Recommandé) ») : « NOW … (what the engine
   // plays) » au lieu de « EFFECTIVE … (engine, decimated sample) » ; cadences, chemin et StableID retirés de l'Inspector
-  const juce::String effKey = ctx_.eng7 ? juce::String("NOW") : nomenclatureText("inspector.effective", nomen::kField, "Effective");
+  const juce::String effKey("NOW");
   if (!ctx_.watch.published())  // B2-06 : aucun bloc publié, l'état « non modulé » serait une déduction sans donnée
     t << "\n" << effKey.paddedRight(' ', 11) << kTelNoData << " (" << kTelNoBlock << ")";
   else if (tel.modulated[static_cast<size_t>(idx(id_))].load())
     t << "\n" << effKey.paddedRight(' ', 11) << fmtV(id_, tel.effective[static_cast<size_t>(idx(id_))].load())
-      << (ctx_.eng7 ? juce::String("  (what the engine plays)") : juce::String::fromUTF8("  (engine, decimated sample)"));
+      << "  (what the engine plays)";
   else
     t << "\n" << effKey.paddedRight(' ', 11) << "= "
       << nomenclatureText("inspector.base", nomen::kField, "Base") << " (not modulated)";  // M-1 (MainEditor.cpp 129)
@@ -168,19 +168,6 @@ void InspectorPanel::refresh() {
   for (int cc = 0; cc < 128; ++cc)
     if (ml.ccToParam[static_cast<size_t>(cc)] == idx(id_)) t2 << "\nMIDI       CC" << cc;
   if (ctx_.proc.midiLearnTarget() == idx(id_)) t2 << juce::String::fromUTF8("\nMIDI       waiting for a CC…");
-  if (!ctx_.eng7) {  // rang 7 : inspector.cadence (validé : « RATES: CONTROL, AUDIO ») : une cadence par mot, dans l'ordre E, C, A ; chemin
-    juce::StringArray rates;
-    if (s.rates & kRateEvent) rates.add("EVENT");
-    if (s.rates & kRateControl) rates.add("CONTROL");
-    if (s.rates & kRateAudio) rates.add("AUDIO");
-    const auto head = nomenclatureText("inspector.cadence", nomen::kField, "cadences C A").upToFirstOccurrenceOf(":", true, false);
-    t2 << "\n" << head << " " << rates.joinIntoString(", ");
-  }
-  if (!ctx_.eng7) {
-    t2 << "\npath       " << s.group;
-    // rang 8 : STABLE ID, dernière ligne
-    t2 << "\n" << nomenclatureText("inspector.stableid", nomen::kField, "StableID").paddedRight(' ', 11) << s.stableId;
-  }
   m.tech.setText(t2, juce::dontSendNotification);
   // bande basse : rangs 6 à 8 repliés, donnés par l'infobulle et la description accessible du nom (E-02c)
   m.title.setTooltip(band_ ? t2 : juce::String());
@@ -402,11 +389,10 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   // « Oui, tout valider (Recommandé) » pour les textes, réponses lues à 18 h 38)
   ctx_.netEdit = true;
   // R2-R (étape 6, INC-21) : nouvelle page BANK LAB en service, décision du propriétaire du 2026-12-05 (« Oui, pour
-  // l'essai (Recommandé) », réponse lue à 8 h 54 ; textes validés le même jour à 8 h 54) ; l'ancienne page est retirée
-  ctx_.bankLab = true;
-  // R2-S (étape 7) : nouvelle ENGINEERING en service (kEng7InService, décision du 2026-12-05, réponse lue à 15 h 53) ;
-  // les bancs peuvent encore construire l'ancienne pour comparaison (eng7ForTests)
-  ctx_.eng7 = eng7Enabled();
+  // l'essai (Recommandé) », réponse lue à 8 h 54 ; textes validés le même jour à 8 h 54)
+  // R2-S (étape 7) : nouvelle ENGINEERING en service (décision du 2026-12-05, réponse lue à 15 h 53)
+  // Ménage du code (choix du propriétaire du 2026-12-05, réponse lue vers 18 h 00) : l'ancienne page BANK LAB, l'ancienne
+  // ENGINEERING et les anciennes lignes de l'Inspector sont retirées du code (aucun interrupteur ne reste)
   ctx_.select = [this](ParamId id) { selectParam(id); };
   ctx_.reveal = [this](ParamId id) {  // R2-I (INC-01) : demande explicite, l'Inspector s'ouvre sur le paramètre
     selectParam(id);

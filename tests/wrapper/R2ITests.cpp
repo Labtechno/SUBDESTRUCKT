@@ -615,8 +615,7 @@ void testDiagnostics() {
           for (size_t n = 0; n < rl.shown.size(); ++n) {
             const auto& row = d.rows[rl.shown[n]];
             // R2-S (reprise déclarée) : lignes « FM network drawing », « CROSS network drawing », « MODULATION drawing »
-            const bool net = sbd::s7::on() ? (row.key == sbd::s7::diagKey("Network FM") || row.key == sbd::s7::diagKey("Network CROSS") || row.key == sbd::s7::diagKey("Network MOD"))
-                                           : (row.key.startsWith("Network") || row.key == "draw");
+            const bool net = row.key == sbd::s7::diagKey("Network FM") || row.key == sbd::s7::diagKey("Network CROSS") || row.key == sbd::s7::diagKey("Network MOD");
             if (!net) continue;
             ++here;
             const bool primary = row.level == 0;

@@ -1,7 +1,7 @@
 // SUBDESTRUCKT — R2-S (étape 7, ENGINEERING, A-10, INC-14) : bancs de la nouvelle ENGINEERING (subdestruckt_wrapper_tests).
 // Critères enregistrés avant mesure (docs/ARCH-UI-04-R2/S-ENGINEERING/CAHIER-DES-CHARGES.md §4, validé par le propriétaire
-// le 2026-12-05 à 12 h 15). La nouvelle ENGINEERING est essayée interrupteur allumé (eng7ForTests avant la construction de
-// l'éditeur) ; le plugin garde l'ancienne tant que la mise en service n'est pas décidée.
+// le 2026-12-05 à 12 h 15). La nouvelle ENGINEERING est en service (décision du 2026-12-05 à 15 h 53) ; l'ancienne a été
+// retirée du code (ménage du code, même jour) : S-SAME-01 compare avec l'inventaire figé juste avant ce retrait.
 //  S-TAB-01   une rangée de 6 onglets ; les 10 adresses d'outil ouvrent la bonne page et la bonne section
 //  S-SAME-01  chaque commande des 10 outils existe toujours, même identifiant, même action (inventaire avant / après)
 //  S-FIT-01   SETUP et TOOLS sans chevauchement ni débordement ; à 1440 x 900 (zooms 75 et 100 %) sans défilement
@@ -57,18 +57,15 @@ void walk(juce::Component& c, const std::function<void(juce::Component&)>& f) {
 
 double nowMs() { return juce::Time::getMillisecondCounterHiRes(); }
 
-// éditeur sur le bureau (comme dans un hôte), nouvelle ENGINEERING allumée ou non
+// éditeur sur le bureau (comme dans un hôte)
 struct Rig {
   std::unique_ptr<SubdestrucktProcessor> p = std::make_unique<SubdestrucktProcessor>();
   std::unique_ptr<juce::Component> host = std::make_unique<juce::Component>();
   std::unique_ptr<juce::AudioProcessorEditor> ed;
   MainEditor* m = nullptr;
-  explicit Rig(bool eng7 = true, int w = 1440, int h = 900) {
+  explicit Rig(int w = 1440, int h = 900) {
     p->prepareToPlay(48000.0, 256);
-    const int before = eng7ForTests();  // une simulation de mise en service (SBD_ENG7_ON) garde son réglage
-    eng7ForTests() = eng7 ? 1 : 0;
     ed.reset(p->createEditorIfNeeded());
-    eng7ForTests() = before;
     m = dynamic_cast<MainEditor*>(ed.get());
     if (m == nullptr) return;
     host->setBounds(40, 40, w, h);
@@ -116,7 +113,7 @@ void captureS7(const char* dir) {
     if (os.openedOk()) png.writeImageToStream(img, os);
     std::printf("capture %s\n", f.getFullPathName().toRawUTF8());
   };
-  Rig rig(true);
+  Rig rig;
   if (rig.m == nullptr) return;
   struct Shot {
     int w, h;
@@ -183,7 +180,7 @@ void testS7Tab01() {
     ++checks;
     if (!ok && bad++ == 0) first = what;
   };
-  Rig rig(true);
+  Rig rig;
   if (rig.m == nullptr) {
     tk::result("S-TAB-01", false, "editeur introuvable");
     return;
@@ -231,17 +228,17 @@ void testS7Tab01() {
 
 // ---------------------------------------------------------------- S-SAME-01
 void testS7Same01() {
+  // avant : inventaire de l'ancienne ENGINEERING (10 outils), figé juste avant le retrait de son code (ménage du code du
+  // 2026-12-05) ; une clé par ligne, répétitions gardées
   std::multiset<std::string> before, after;
   {
-    Rig old(false);
-    if (old.m != nullptr)
-      for (int t = 0; t < 10; ++t) {
-        const auto inv = inventory(old, t);
-        before.insert(inv.begin(), inv.end());
-      }
+    juce::StringArray lines;
+    lines.addLines(juce::File::getCurrentWorkingDirectory().getChildFile("docs/ARCH-UI-04-R2/S-ENGINEERING/S-INVENTAIRE-AVANT.txt").loadFileAsString());
+    for (const auto& l : lines)
+      if (l.isNotEmpty()) before.insert(l.toStdString());
   }
   {
-    Rig rig(true);
+    Rig rig;
     if (rig.m != nullptr)
       for (int page : {0, 1, 2, 3, 4, 6}) {  // une adresse par page
         const auto inv = inventory(rig, page);
@@ -262,7 +259,7 @@ void testS7Same01() {
 void testS7Fit01() {
   int bad = 0, cases = 0, scrolled = 0;
   std::string first;
-  Rig rig(true);
+  Rig rig;
   if (rig.m == nullptr) {
     tk::result("S-FIT-01", false, "editeur introuvable");
     return;
@@ -332,7 +329,7 @@ void testS7Txt01() {
         if (bad++ == 0) first = where + " : " + w + " dans \"" + s.substring(0, 90).toStdString() + "\"";
       }
   };
-  Rig rig(true);
+  Rig rig;
   if (rig.m == nullptr) {
     tk::result("S-TXT-01", false, "editeur introuvable");
     return;
@@ -374,7 +371,7 @@ void testS7Txt01() {
 void testS7Key01() {
   int bad = 0, steps = 0, diff = 0;
   std::string first;
-  Rig rig(true);
+  Rig rig;
   if (rig.m == nullptr) {
     tk::result("S-KEY-01", false, "editeur introuvable");
     return;
@@ -440,7 +437,7 @@ void testS7Key01() {
 
 // ---------------------------------------------------------------- S-COST-01
 void testS7Cost01() {
-  Rig rig(true);
+  Rig rig;
   if (rig.m == nullptr) {
     tk::result("S-COST-01", false, "editeur introuvable");
     return;
@@ -510,12 +507,9 @@ void testS7Paint01() {
   // l'invalidation est jugée (l'animation des réseaux se redessine d'elle-même en affichage REACTIVE)
   const bool reactiveBefore = DisplayPrefs::reactive();
   DisplayPrefs::setReactive(false);
-  const int before = eng7ForTests();
-  eng7ForTests() = 1;
   auto p = std::make_unique<SubdestrucktProcessor>();
   p->prepareToPlay(48000.0, 256);
   std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
-  eng7ForTests() = before;
   auto* m = dynamic_cast<MainEditor*>(ed.get());
   if (m == nullptr) {
     tk::result("S-PAINT-01", false, "editeur introuvable");
@@ -630,7 +624,7 @@ void testS7Diag01() {
     bool insp;
   };
   for (const Cfg c : {Cfg{1440, 900, false}, Cfg{1440, 900, true}, Cfg{1180, 760, false}, Cfg{1180, 760, true}, Cfg{960, 640, false}}) {
-    Rig rig(true, c.w, c.h);
+    Rig rig(c.w, c.h);
     if (rig.m == nullptr) return;
     rig.m->setInspectorOpen(c.insp);
     for (size_t k = 0; k < 3; ++k) {  // trois vues réseau dessinées : leurs lignes de coût sont présentes
@@ -682,11 +676,62 @@ void testS7Diag01() {
              configs, tables, cut, first.empty() ? "" : " ; premiere : ", first.c_str(), freeCut);
 }
 
+// Ménage du code (décision du propriétaire du 2026-12-05, « Ménage du code ») : photographie de toutes les pages, pour
+// prouver qu'aucun pixel ne change entre avant et après (aucun test : SBD_SNAP_ALL=<dossier>). Rendu déterministe :
+// affichage OFF (réseaux immobiles), aucun bloc audio, coûts de dessin des réseaux remis à zéro avant chaque image.
+void snapAll(const char* dir) {
+  const juce::File out(juce::String::fromUTF8(dir));
+  out.createDirectory();
+  DisplayPrefs::setReactive(false);
+  Rig rig(1440, 900);
+  if (rig.m == nullptr) return;
+  int n = 0;
+  auto save = [&](const juce::String& name) {
+    for (auto& ns : rig.m->context().netPaint) ns = {};
+    for (int k = 0; k < 3; ++k) rig.m->refreshNow();
+    const auto img = rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f);
+    juce::File f = out.getChildFile(name + ".png");
+    f.deleteFile();
+    juce::FileOutputStream os(f);
+    if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+    ++n;
+  };
+  struct Cfg {
+    int w, h;
+    bool insp;
+  };
+  for (const Cfg c : {Cfg{1440, 900, false}, Cfg{1440, 900, true}, Cfg{1180, 760, false}, Cfg{1180, 760, true}, Cfg{960, 640, false}, Cfg{960, 640, true}}) {
+    rig.size(c.w, c.h);
+    rig.m->setInspectorOpen(c.insp);
+    rig.m->refreshLayout();
+    const juce::String tag = juce::String(c.w) + "x" + juce::String(c.h) + (c.insp ? "-insp" : "");
+    rig.m->showSubTab(0, 0);
+    rig.m->refreshLayout();
+    save("perf-" + tag);
+    for (int t = 0; t < rig.m->numTabs(1); ++t) {
+      rig.m->showSubTab(1, t);
+      rig.m->refreshLayout();
+      save("sound-" + juce::String(t) + "-" + tag);
+    }
+    for (int t = 0; t < 10; ++t) {
+      rig.open(t);
+      save("eng-" + juce::String(t) + "-" + tag);
+    }
+    for (int t = 0; t < 3; ++t) {  // vues TABLE des trois outils réseau
+      rig.m->showSubTab(2, t);
+      rig.m->showSubContext(2, t, 1);
+      rig.m->refreshLayout();
+      save("eng-" + juce::String(t) + "-table-" + tag);
+    }
+  }
+  std::printf("snap : %d images dans %s\n", n, out.getFullPathName().toRawUTF8());
+}
+
 // mise au point : largeurs naturelles des tables de DIAGNOSTICS (aucune clé ni valeur coupée) contre leur largeur
 void probeS7Diag() {
   for (const auto sz : {juce::Point<int>{1440, 900}, {1280, 700}, {1180, 760}, {960, 640}})
     for (bool insp : {false, true}) {
-      Rig rig(true, sz.x, sz.y);
+      Rig rig(sz.x, sz.y);
       if (rig.m == nullptr) return;
       rig.m->setInspectorOpen(insp);
       for (int extreme = 0; extreme < 2; ++extreme) {
@@ -711,7 +756,7 @@ void probeS7Diag() {
 
 // mise au point : SETUP ouverte par son onglet après TOOLS (essai dans Reason : deux cadres vides sous les sections)
 void probeS7Nav() {
-  Rig rig(true, 1440, 900);
+  Rig rig(1440, 900);
   if (rig.m == nullptr) return;
   rig.open(0);
   rig.open(8);

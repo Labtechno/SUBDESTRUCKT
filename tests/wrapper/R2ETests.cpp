@@ -726,9 +726,6 @@ void testR2EInspectorForm() {
 // ======================================================================= E-03 : ENGINEERING en largeur, groupes et outils
 // ENG-LAY, ENG-NAV (WS-E01, E02), WS-E03, WS-E07, WS-E08. Critères enregistrés avant mesure (README, E-03).
 namespace {
-const int kE03GroupOf[10] = {0, 0, 1, 2, 3, 3, 4, 1, 4, 3};
-const std::vector<int> kE03Tools[5] = {{0, 1}, {2, 7}, {3}, {4, 5, 9}, {6, 8}};
-const char* kE03Groups[5] = {"NETWORK", "MODULATION", "BANK LAB", "STATE", "TOOLS"};
 // R2-S (reprise déclarée, cahier S §2.1, validé le 2026-12-05 à 12 h 15) : une rangée de 6 pages, sans seconde rangée ;
 // une page montre toutes ses sections (adresses d'outil) ; premier clic sur une page : sa première section
 const int kS7PageOf[10] = {0, 1, 2, 3, 4, 4, 5, 4, 5, 4};
@@ -758,51 +755,29 @@ int e03Tool(EngRig& rig) {
   auto* sv = dynamic_cast<SpaceView*>(rig.m->currentView());
   return sv != nullptr ? sv->currentTab() : -1;
 }
-// table observée pour l'outil ouvert : groupe courant, noms de la rangée d'outils ; vrai si conforme à §4.1
+// table observée pour l'outil ouvert (R2-S, cahier S §2.1) : rangée unique de 6 pages, aucune seconde rangée, page de
+// l'outil ouvert sélectionnée
 bool e03TableOk(EngRig& rig) {
   auto* view = rig.m->currentView();
   auto* sv = dynamic_cast<SpaceView*>(view);
   auto* g = e03Strip(view, "eng.groups");
   auto* t = e03Strip(view, "eng.tools");
-  if (sbd::s7::on()) {  // R2-S : rangée unique de 6 pages, page de l'outil ouvert sélectionnée
-    if (sv == nullptr || g == nullptr || g->count() != 6 || (t != nullptr && t->isShowing())) return false;
-    for (int k = 0; k < 6; ++k)
-      if (g->name(k) != kS7Pages[k]) return false;
-    return g->current() == kS7PageOf[sv->currentTab()];
-  }
-  if (sv == nullptr || g == nullptr || t == nullptr || g->count() != 5) return false;
-  for (int k = 0; k < 5; ++k)
-    if (g->name(k) != kE03Groups[k]) return false;
-  const int tool = sv->currentTab(), grp = kE03GroupOf[tool];
-  if (g->current() != grp || t->count() != static_cast<int>(kE03Tools[grp].size())) return false;
-  for (int k = 0; k < t->count(); ++k)
-    if (t->name(k) != sv->tabName(kE03Tools[grp][static_cast<size_t>(k)])) return false;
-  return kE03Tools[grp][static_cast<size_t>(t->current())] == tool;
+  if (sv == nullptr || g == nullptr || g->count() != 6 || (t != nullptr && t->isShowing())) return false;
+  for (int k = 0; k < 6; ++k)
+    if (g->name(k) != kS7Pages[k]) return false;
+  return g->current() == kS7PageOf[sv->currentTab()];
 }
-// va de l'outil courant à `to` par clics sur les rangées ; renvoie le nombre de clics (ou -1)
+// va de l'outil courant à `to` par clics sur la rangée ; renvoie le nombre de clics (ou -1). R2-S : l'outil est montré dès
+// que sa page l'est (0 clic sur la même page, 1 sinon)
 int e03Go(EngRig& rig, int to) {
   int clicks = 0;
   if (e03Tool(rig) == to) return 0;
-  if (sbd::s7::on()) {  // R2-S : l'outil est montré dès que sa page l'est (0 clic sur la même page, 1 sinon)
-    if (kS7PageOf[e03Tool(rig)] != kS7PageOf[to]) {
-      e03Click(e03Strip(rig.m->currentView(), "eng.groups"), kS7PageOf[to]);
-      ++clicks;
-      rig.settle(1);
-    }
-    return kS7PageOf[e03Tool(rig)] == kS7PageOf[to] ? clicks : -1;
-  }
-  if (kE03GroupOf[e03Tool(rig)] != kE03GroupOf[to]) {
-    e03Click(e03Strip(rig.m->currentView(), "eng.groups"), kE03GroupOf[to]);
+  if (kS7PageOf[e03Tool(rig)] != kS7PageOf[to]) {
+    e03Click(e03Strip(rig.m->currentView(), "eng.groups"), kS7PageOf[to]);
     ++clicks;
     rig.settle(1);
   }
-  if (e03Tool(rig) != to) {
-    const auto& tl = kE03Tools[kE03GroupOf[to]];
-    e03Click(e03Strip(rig.m->currentView(), "eng.tools"), static_cast<int>(std::find(tl.begin(), tl.end(), to) - tl.begin()));
-    ++clicks;
-    rig.settle(1);
-  }
-  return e03Tool(rig) == to ? clicks : -1;
+  return kS7PageOf[e03Tool(rig)] == kS7PageOf[to] ? clicks : -1;
 }
 }  // namespace
 
@@ -896,7 +871,7 @@ void testR2EWorkbench() {
             // à 1440 x 900 elle ne défile jamais aux zooms 75 et 100 % ; les 9 autres outils gardent le critère
             // R2-S (reprise déclarée, S-FIT-01 validé le 2026-12-05 à 12 h 15) : SETUP et TOOLS (adresses 4 à 9) suivent la
             // même règle : défilement sous 1440 x 900, jamais à 1440 x 900 aux zooms 75 et 100 %
-            const bool bankScroll = (tool == 3 && rig.m->context().bankLab) || (sbd::s7::on() && tool >= 4);
+            const bool bankScroll = tool >= 3;
             if (bankScroll && zoom <= 100) {
               bankLow += oh > 0 ? 1 : 0;
               if (sz.x == 1440 && oh > 0) ++bank1440;
@@ -918,7 +893,7 @@ void testR2EWorkbench() {
   }
   tk::result("ENG-VS", cases == 240 && vLow == 0 && bank1440 == 0,
              "defilement vertical de la vue, 240 cas : zooms 75 et 100 %% : %d cas hors BANK LAB%s (critere 0) ; BANK LAB (decision du 2026-12-05, 9 h 10 : defile en petite fenetre)%s : %d cas sous 1440 x 900 (releve), %d a 1440 x 900 (critere 0) ; zoom 150 %% : %d cas, pire %d px (releve)",
-             vLow, sbd::s7::on() ? ", SETUP et TOOLS" : "", sbd::s7::on() ? " et R2-S (SETUP, TOOLS, S-FIT-01)" : "", bankLow, bank1440, vHigh, worstV);
+             vLow, ", SETUP et TOOLS", " et R2-S (SETUP, TOOLS, S-FIT-01)", bankLow, bank1440, vHigh, worstV);
   // ---- WS-E07 : table pendant un geste ouvert sur un NEXUS de FM NETWORK
   {
     rig.configure(1440, 900, true);
@@ -953,11 +928,11 @@ void testR2EWorkbench() {
     const bool startOk = e03Tool(r2) == 0 && e03TableOk(r2);
     bad += startOk ? 0 : 1;
     // clic sur chaque groupe : premier outil par defaut (R2-S : chaque page, sa premiere section)
-    const int groups = sbd::s7::on() ? 6 : 5;
+    const int groups = 6;
     for (int g = 0; g < groups; ++g) {
       e03Click(e03Strip(r2.m->currentView(), "eng.groups"), g);
       r2.settle(1);
-      const int want = sbd::s7::on() ? kS7Default[g] : kE03Tools[g][0];
+      const int want = kS7Default[g];
       if (e03Tool(r2) != want || !e03TableOk(r2)) ++bad, tk::info("ENG-NAV : groupe %d, outil par defaut %d attendu, %d obtenu", g, want, e03Tool(r2));
     }
     // WS-E08, passe 1 (memoire initiale : apres le tour ci-dessus, chaque groupe memorise son premier outil)
@@ -981,7 +956,7 @@ void testR2EWorkbench() {
     const int one1 = one, two1 = two;
     // memoire : ouvrir le dernier outil de chaque groupe, partir, revenir par le groupe
     for (int g = 0; g < groups; ++g) {
-      const int last = sbd::s7::on() ? kS7Last[g] : kE03Tools[g].back();
+      const int last = kS7Last[g];
       r2.m->showSubTab(2, last);
       const int other = (g + 1) % groups;
       e03Click(e03Strip(r2.m->currentView(), "eng.groups"), other);
@@ -996,7 +971,7 @@ void testR2EWorkbench() {
     tk::result("ENG-NAV", bad == 0 && reached.size() == 10 && same,
                "%s, outils atteints par clic %d sur 10, ecarts (outil par defaut, table, memoire du dernier outil) %d ; etat du plugin "
                "avant / apres navigation : %s (%d octets)",
-               sbd::s7::on() ? "[R2-S : six pages (FM NETWORK, CROSS NETWORK, MODULATION, BANK LAB, SETUP, TOOLS)]" : "cinq groupes (NETWORK, MODULATION, BANK LAB, STATE, TOOLS)",
+               "[R2-S : six pages (FM NETWORK, CROSS NETWORK, MODULATION, BANK LAB, SETUP, TOOLS)]",
                static_cast<int>(reached.size()), bad, same ? "identique" : "DIFFERENT", static_cast<int>(before.getSize()));
     tk::result("WS-E08", fail == 0 && worst <= 2 && zero + one + two == 180,
                "180 trajets (90 x 2 passes) : 0 clic (outil sur la page montree, R2-S) %d, 1 clic %d, 2 clics %d, echecs %d, pire %d (0.4.1 : 1 clic) ; passe 1 : %d a 1 clic, %d a 2 clics", zero, one, two,
@@ -1065,7 +1040,7 @@ void testR2EEmptyLists() {
     return tl.getHeight() <= static_cast<float>(l.getHeight()) && tl.getWidth() <= static_cast<float>(l.getWidth());
   };
   // R2-S (reprise déclarée) : message de MIDI LEARN au mot validé (« No MIDI assignment yet. », S-NOUVEAUX-TEXTES.csv)
-  const char* midiEmpty = sbd::s7::on() ? "No MIDI assignment yet." : "NO MIDI ASSIGNMENT YET";
+  const char* midiEmpty = "No MIDI assignment yet.";
   int casesA = 0, badA = 0;
   struct Cfg { int w, h; bool insp; int zoom; };
   std::vector<Cfg> cfgs;
@@ -1771,9 +1746,8 @@ void testR2EDiagnostics() {
     std::map<juce::String, juce::String> row;
     int tables = 0;
     walkE(*rig.m, [&](juce::Component& c) {
-      if (auto* h = dynamic_cast<HudDisplay*>(&c); h != nullptr && !sbd::s7::on() && h->data().title == "DIAGNOSTICS") hud = h;
       // R2-S (reprise déclarée) : DIAGNOSTICS en cinq tables nommées, lignes lues dans toutes (mots validés)
-      if (auto* h = dynamic_cast<HudDisplay*>(&c); h != nullptr && sbd::s7::on() && h->variant() == sbd::r2::HudVariant::Diagnostic && c.isShowing()) {
+      if (auto* h = dynamic_cast<HudDisplay*>(&c); h != nullptr && h->variant() == sbd::r2::HudVariant::Diagnostic && c.isShowing()) {
         hud = h;
         ++tables;
         for (const auto& r : h->data().rows) row[r.key] = r.value;
@@ -1781,12 +1755,10 @@ void testR2EDiagnostics() {
       if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && l->getText().startsWith("build ")) text = l;
     });
     const std::string tag = names[sc];
-    if (hud == nullptr || text == nullptr || (sbd::s7::on() && tables != sbd::s7::diagTables())) {
+    if (hud == nullptr || text == nullptr || tables != sbd::s7::diagTables()) {
       chk(false, tag + " : HUD ou texte introuvable");
       continue;
     }
-    if (!sbd::s7::on())
-      for (const auto& r : hud->data().rows) row[r.key] = r.value;
     const auto key = [](const char* k) { return sbd::s7::diagKey(k); };
     const juce::String t = text->getText();
     auto line = [&](const juce::String& key) {  // ligne du texte accessible commençant par key
@@ -1804,7 +1776,7 @@ void testR2EDiagnostics() {
     const juce::String fs = row[key("host / engine Fs")], t2 = row[key("T2 (D)")], lat = row["Host latency"];
     if (!prepared) {
       chk(fs.contains("not prepared") && !fs.contains("K 1"), tag + " : Fs/K '" + fs.toStdString() + "'");
-      if (sbd::s7::on()) chk(!row["Quality"].contains(juce::String::fromUTF8("\xc3\x97")), tag + " : Quality '" + row["Quality"].toStdString() + "'");  // R2-S : K sur la ligne Quality (×K), seulement préparé
+      chk(!row["Quality"].contains(juce::String::fromUTF8("\xc3\x97")), tag + " : Quality '" + row["Quality"].toStdString() + "'");  // R2-S : K sur la ligne Quality (×K), seulement préparé
       chk(!t2.containsAnyOf("0123456789") || t2.contains("not prepared"), tag + " : T2 '" + t2.toStdString() + "'");
       chk(!lat.contains("decimation 0") || lat.contains("not prepared"), tag + " : latence '" + lat.toStdString() + "'");
       chk(!line("K ").containsAnyOf("0123456789") && !line("T2 (D)").contains("engine samples"), tag + " : texte accessible K/T2");

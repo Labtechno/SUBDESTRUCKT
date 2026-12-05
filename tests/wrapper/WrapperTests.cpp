@@ -1159,6 +1159,7 @@ void releveS7();  // étape 7 (ENGINEERING) : relevé des textes visibles et de 
 void captureS7(const char* dir);  // R2-S : captures de SETUP et de TOOLS (aucun test)
 void probeS7Diag();  // R2-S : mise au point des tables de DIAGNOSTICS
 void probeS7Nav();   // R2-S : mise au point, SETUP après TOOLS
+void snapAll(const char* dir);  // ménage du code : photographie de toutes les pages
 void runR2STests();  // R2-S (étape 7) : S-TAB-01, S-SAME-01, S-FIT-01, S-TXT-01, S-KEY-01, S-COST-01
 void testMM3Handles();  // MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)
 void testMacroNameClear();    // Q-5 (Q-DEFAUTS-4-DEC) : nom des macros degage de la poignee (MAC-NAME-01)
@@ -1183,8 +1184,6 @@ void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation 
 void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette (captures seules)
 
 int main(int argc, char** argv) {
-  // R2-S : simulation de la mise en service de la nouvelle ENGINEERING (tous les éditeurs construits avec l'interrupteur)
-  if (const char* on = std::getenv("SBD_ENG7_ON"); on != nullptr && *on != 0) sbd::ui::eng7ForTests() = 1;
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
     captureR2J(only);
@@ -1266,9 +1265,7 @@ int main(int argc, char** argv) {
     runR2STests();
     return tk::finish("wrapper_tests_r2s");
   }
-  if (const char* only = std::getenv("SBD_S7_FIX"); only != nullptr && *only != 0) {  // R2-S : bancs existants choisis, interrupteur allumé (mise au point)
-    const char* off = std::getenv("SBD_S7_OFF");
-    sbd::ui::eng7ForTests() = off != nullptr && *off != 0 ? 0 : 1;  // SBD_S7_OFF : mêmes bancs, interrupteur éteint (comparaison)
+  if (const char* only = std::getenv("SBD_S7_FIX"); only != nullptr && *only != 0) {  // R2-S : bancs existants choisis (mise au point)
     juce::ScopedJuceInitialiser_GUI gui;
     const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
     sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display.txt").getFullPathName().toStdString());
@@ -1283,6 +1280,15 @@ int main(int argc, char** argv) {
     for (const auto& [name, fn] : fns)
       if (want.contains(name) || want.contains("ALL")) fn();
     return tk::finish("wrapper_tests_s7fix");
+  }
+  if (const char* only = std::getenv("SBD_SNAP_ALL"); only != nullptr && *only != 0) {  // ménage du code : photographie de toutes les pages (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display_snap.txt").getFullPathName().toStdString());
+    sbd::ui::help::Prefs::setPathOverride(tmp.getChildFile("sbd_test_help_language_snap.txt").getFullPathName().toStdString());
+    MidiLearnMap::setPathOverride(tmp.getChildFile("sbd_test_midi_learn_snap.txt").getFullPathName().toStdString());
+    snapAll(only);
+    return 0;
   }
   if (const char* only = std::getenv("SBD_S7_CAPTURES"); only != nullptr && *only != 0) {  // R2-S : captures (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;

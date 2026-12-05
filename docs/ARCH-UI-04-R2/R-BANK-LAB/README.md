@@ -22,3 +22,7 @@ Après la clôture (2026-12-05, après-midi) : la CI macOS (ARCH-G4) mesurait de
 47512424942). Cause probable : la mémoire d'une banque 64 × 16 laissée (96 Mio) était rendue sur le fil de l'interface.
 Elle l'est désormais sur le fil de fabrication de la page (`releaseAbandoned`, même règle, même registre) ; le banc
 rapporte les durées de chaque étape de la livraison (`lastFinishTimes`). Seuil et méthode inchangés.
+
+Ménage du code (choix du propriétaire, réponse lue le 2026-12-05 vers 18 h 00) : l'ancienne page (éditeur de forme,
+recettes, bibliothèque, liste BANKS) et l'interrupteur `UiContext::bankLab` sont retirés du code ; rien ne change à
+l'écran (0 image différente sur 114) : [../S-ENGINEERING/MENAGE-DU-CODE.md](../S-ENGINEERING/MENAGE-DU-CODE.md).

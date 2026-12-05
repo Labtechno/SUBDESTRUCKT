@@ -1,0 +1,88 @@
+button:BACK TO START
+button:CANCEL
+button:CLEAR FM1
+button:CLEAR FM2
+button:CLEAR GL1
+button:CLEAR GL2
+button:CLEAR LOCKS
+button:CLEAR WT1
+button:CLEAR WT2
+button:CROSS
+button:Destruction
+button:EVOLVE
+button:Envelopes
+button:FAVORITE
+button:FM
+button:Filters
+button:KEEP
+button:LEARN
+button:LOAD
+button:MUTATE
+button:Modulation
+button:RANDOMIZE
+button:SAVE
+button:STOP
+button:Topology
+button:Wavetable
+field:Filter source / dest…
+field:Filter source / dest…
+field:Filter source / dest…
+field:Tags, comma separated
+field:bank name
+field:preset name
+id:action:eng.bank.apply
+id:action:eng.bank.bank
+id:action:eng.bank.clear
+id:action:eng.bank.copy
+id:action:eng.bank.create
+id:action:eng.bank.delete
+id:action:eng.bank.export
+id:action:eng.bank.grid
+id:action:eng.bank.import
+id:action:eng.bank.insert
+id:action:eng.bank.invert
+id:action:eng.bank.next
+id:action:eng.bank.open
+id:action:eng.bank.paste
+id:action:eng.bank.previous
+id:action:eng.bank.reverse
+id:action:eng.bank.revert
+id:action:eng.bank.save_library
+id:action:eng.bank.sine
+id:action:eng.bank.snap
+id:action:eng.captures.now
+id:action:eng.diag.reactive
+id:action:eng.state.drone
+id:action:eng.view.available
+id:action:eng.view.available
+id:action:eng.view.link
+list:Anchored
+list:Banks in the library
+list:Cycle length on import
+list:Preset FM topology
+list:Presets
+list:Profile
+list:Recipe
+list:Size of the new bank
+param:tune.a4
+param:tune.pc0
+param:tune.pc1
+param:tune.pc10
+param:tune.pc11
+param:tune.pc2
+param:tune.pc3
+param:tune.pc4
+param:tune.pc5
+param:tune.pc6
+param:tune.pc7
+param:tune.pc8
+param:tune.pc9
+param:tune.scale
+param:voice.bend_down
+param:voice.bend_up
+param:voice.mode
+param:voice.priority
+slider:Evolve rate (Hz)
+slider:Intensity
+slider:Intensity
+slider:Seed

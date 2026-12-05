@@ -85,10 +85,9 @@ const std::set<std::string>& retiredR2J() {
                              "docs/ARCH-UI-04-R2/M-SOUND-DESIGN/M-RETIRED-OCCURRENCES.csv",
                              // R2-O (O-3) : touches « + ROUTE » et « − ROUTE » remplacées par les mots validés le 2026-12-04
                              "docs/ARCH-UI-04-R2/O-MODULATION/o3/O3-RETIRED-OCCURRENCES.csv",
-                             // R2-S (étape 7) : lignes de l'Inspector retirées ou renommées (décision du 2026-12-05, 12 h 15),
-                             // seulement quand la nouvelle ENGINEERING est allumée (mise en service ou simulation des bancs)
+                             // R2-S (étape 7) : lignes de l'Inspector et libellés de l'ancienne ENGINEERING retirés ou renommés
+                             // (décisions du 2026-12-05 : mots simples à 12 h 15, ménage du code)
                              "docs/ARCH-UI-04-R2/S-ENGINEERING/S-RETIRED-OCCURRENCES.csv"}) {
-      if (juce::String(path).contains("S-ENGINEERING") && !sbd::s7::on()) continue;
       const juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(path);
       juce::StringArray lines;
       lines.addLines(f.loadFileAsString());
@@ -646,8 +645,10 @@ void testB204Microcopy() {
   std::map<std::string, std::string> retiredJ;  // (fichier, texte validé) -> nouveau fichier ("" : retiré)
   std::set<std::string> retiredUsed;
   int retiredRows = 0, retiredBad = 0, retiredM1 = 0;
-  {
-    const auto ret = readCsv("docs/ARCH-UI-04-R2/J-PERFORMANCE/R2-J-M1-RETIRED.csv");
+  // ménage du code (2026-12-05, choix du propriétaire « Ménage du code ») : même règle pour les textes de l'ancienne
+  // ENGINEERING (ancien outil BANK LAB compris) et de l'ancien Inspector, retirés du code avec eux
+  for (const char* path : {"docs/ARCH-UI-04-R2/J-PERFORMANCE/R2-J-M1-RETIRED.csv", "docs/ARCH-UI-04-R2/S-ENGINEERING/S-M1-RETIRED.csv"}) {
+    const auto ret = readCsv(path);
     for (size_t i = 1; i < ret.size(); ++i)
       if (ret[i].size() >= 6) retiredJ[ret[i][0] + '\x1f' + ret[i][1]] = ret[i][4];
   }
@@ -760,7 +761,7 @@ void testB204Microcopy() {
                   rejectedForms == 0 && frenchLeft == 0 && scanned > 0 && retiredClosed;
   TK_CHECK(ok);
   tk::result("M1-APPLY", ok,
-             "%d lignes M-1 : appliquees %d, identiques %d, couvertes par P1/P2/P3 %d, remplacees par une correction B2-06 %d, retirees ou deplacees par decision R2-J %d (liste de %d lignes, fermee %d, deplacements introuvables %d), litteraux restants %d%s%s, propositions absentes %d%s%s ; complement "
+             "%d lignes M-1 : appliquees %d, identiques %d, couvertes par P1/P2/P3 %d, remplacees par une correction B2-06 %d, retirees ou deplacees par decision R2-J ou menage R2-S %d (liste de %d lignes, fermee %d, deplacements introuvables %d), litteraux restants %d%s%s, propositions absentes %d%s%s ; complement "
              "d'inventaire %d / %d applique (a confirmer) ; formes ecartees presentes %d ; audit : %d litteraux, francais affiches restants %d%s%s",
              rowsM1, applied, identical, coveredRows, supersededRows, retiredM1, static_cast<int>(retiredJ.size()), retiredClosed ? 1 : 0, retiredBad, residual, firstResidual.empty() ? "" : " premier ", firstResidual.c_str(), missingProposal,
              firstMissing.empty() ? "" : " premiere ", firstMissing.c_str(), compApplied, compRows, rejectedForms, scanned, frenchLeft,

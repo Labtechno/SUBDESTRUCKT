@@ -5,6 +5,7 @@
 - `maquettes/` : maquette n° 1 (SETUP) et n° 2 (TOOLS), dessinées hors du plugin (`python3 s7-1-setup.py`,
   `python3 s7-2-tools.py`), mêmes fonctions que les maquettes de BANK LAB.
 - Relevé des textes visibles : `SBD_S7_RELEVE=1` sur le banc wrapper (aucun test).
+- [MENAGE-DU-CODE.md](MENAGE-DU-CODE.md) : retrait de l'ancienne ENGINEERING et de l'ancien BANK LAB (2026-12-05).
 
 Statut : relevé, cahier des charges, maquettes n° 1 et n° 2 et textes validés par le propriétaire le 2026-12-05 à 12 h 15
 (disposition « Oui, on code ça (Recommandé) », textes « Oui, tout valider (Recommandé) », Inspector « Oui (Recommandé) ») ;
@@ -17,3 +18,7 @@ ajoutés (S-PAINT-01, S-DIAG-01) : [essai-reason/RAPPORT.md](essai-reason/RAPPOR
 verte), construite et installée par le propriétaire (licence Starter). **Essai en main du propriétaire : « Validé »**
 (réponse lue le 2026-12-05 à 17 h 57). Étape 7 close. Reste : bulles d'ENGINEERING (S-4, textes à faire valider, avec
 la ligne R2-P du suivi).
+
+Ménage du code (choix du propriétaire « Ménage du code », réponse lue le 2026-12-05 vers 18 h 00) : ancienne
+ENGINEERING, ancien outil BANK LAB et anciennes lignes de l'Inspector retirés du code, interrupteurs supprimés ;
+114 vues photographiées avant et après : 0 image différente ([MENAGE-DU-CODE.md](MENAGE-DU-CODE.md)).

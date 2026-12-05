@@ -78,14 +78,6 @@ struct UiContext {
   // R2-P (étape 5, INC-11 b) : interrupteur des nouvelles bulles d'aide (nom, phrase, gestes, état ; français ou anglais,
   // ui/HelpBubbles.h). Éteint dans le plugin jusqu'à la mise en service ; allumé par les bancs. Éteint : infobulles actuelles.
   bool helpBubbles = false;
-  // R2-R (étape 6, INC-21) : interrupteur de la nouvelle page BANK LAB (vignettes, brouillon et APPLY, dessin sur grille ;
-  // ui/BankLab.h). Allumé dans le plugin (MainEditor) depuis la mise en service du 2026-12-05 ; éteint : ancienne page.
-  bool bankLab = false;
-  // R2-S (étape 7, A-10, INC-14) : interrupteur de la nouvelle ENGINEERING (une rangée de 6 onglets, pages SETUP et TOOLS
-  // en sections, mots simples, quatre lignes techniques de l'Inspector retirées ; décisions du propriétaire du 2026-12-05,
-  // 12 h 15). Lu à la construction des vues : éteint dans le plugin jusqu'à la mise en service ; les bancs l'allument avant
-  // de construire l'éditeur (eng7ForTests).
-  bool eng7 = false;
   // R2-O (O-1c) : demande d'ouverture d'un glisser de source (poignée -> conteneur de l'éditeur)
   std::function<void(ModSource, juce::Component*)> startModDrag;
   TelemetryWatch watch;           // B2-06 : disponibilité des mesures (lue une fois par tick de l'éditeur)
@@ -146,19 +138,8 @@ class ModLinksCounter : public juce::Component {
 // R2-O (O-1c) : glisser-déposer d'une source de modulation (description « sbd-mod:<n> »)
 juce::var modDragDescription(ModSource s);
 bool modDragSource(const juce::var& description, ModSource& out);
-// R2-S : demande des bancs pour les éditeurs construits ensuite (jamais dans le plugin) : -1 suivre la mise en service,
-// 0 ancienne ENGINEERING, 1 nouvelle
-inline int& eng7ForTests() {
-  static int on = -1;
-  return on;
-}
-// R2-S : nouvelle ENGINEERING en service dans le plugin : décision du propriétaire du 2026-12-05 (« Oui, mettre en service
-// (Recommandé) », réponse lue à 15 h 53)
-constexpr bool kEng7InService = true;
-// nouvelle ENGINEERING dans les éditeurs construits ensuite : demande des bancs, sinon la mise en service
 // R2-S : ligne Version de DIAGNOSTICS › ENGINE (construction, commit court)
 juce::String diagVersionText(const juce::String& buildId, const juce::String& commit);
-inline bool eng7Enabled() { return eng7ForTests() < 0 ? kEng7InService : eng7ForTests() == 1; }
 // R2-O (O-1c) : poignée d'une source (maquette validée : « drag » dans un cadre de la couleur de la source) ; un glisser
 // demande à l'éditeur d'ouvrir une opération de glisser qui décrit la source. Visible seulement avec l'interrupteur du
 // lot (syncVisible, appelé par la vue qui la porte).

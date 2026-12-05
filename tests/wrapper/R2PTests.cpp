@@ -442,7 +442,7 @@ help::Gest gestOfFamily(const juce::String& f) {
 // avec O-3) ; onglets d'outils d'ENGINEERING (étape 7)
 juce::String excludedWhy(juce::Component& c) {
   if (dynamic_cast<juce::Viewport*>(&c) != nullptr) return "defilement";
-  if (sbd::s7::on()) {  // R2-S (reprise déclarée) : SETUP montre VOICE / TUNING avec PRESETS, MIDI LEARN et CAPTURES ; le
+  {  // R2-S (reprise déclarée) : SETUP montre VOICE / TUNING avec PRESETS, MIDI LEARN et CAPTURES ; le
                         // périmètre de R2-P reste VOICE / TUNING, les bulles des autres sections sont celles de la phase S-4
     bool inEng = false, inVoiceTuning = false;
     for (auto* a = &c; a != nullptr; a = a->getParentComponent()) {

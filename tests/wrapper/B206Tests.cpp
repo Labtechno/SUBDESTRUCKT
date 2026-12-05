@@ -370,7 +370,7 @@ void testB206Telemetry() {
     m.refreshLayout();
     fx->audio(1);
     for (int k = 0; k < 2; ++k) m.refreshNow();
-    const bool cpuLive = fx->diagCpu().contains(sbd::s7::on() ? "% of a block" : "% of block");  // R2-S : « % of a block (this computer) » (mot validé)
+    const bool cpuLive = fx->diagCpu().contains("% of a block");  // R2-S : « % of a block (this computer) » (mot validé)
     for (int k = 0; k < TelemetryWatch::kStalePolls + 2; ++k) m.refreshNow();
     const bool cpuStale = fx->diagCpu().startsWith(noData);
     // processeur non préparé : fréquence inconnue, aucune bande inventée (CD-06), Fs « not prepared », rendu sans plantage

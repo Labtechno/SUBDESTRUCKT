@@ -850,7 +850,10 @@ void testUi04Operations() {
   // B2-04 : libellés validés (P1, puis P2 / P3) et titres accessibles de M-1 ; les deux captures partagent le libellé
   // CAPTURE et sont identifiées par leur identifiant de composant (OD-01)
   const char* ops[] = {"PRESETS", "SAVE…", "UNDO", "REDO", "PANIC", "DRONE", "AUTHORIZE", "INSPECTOR", "CROSS RESET", "EXCITE", "action:sound.chain.capture",
-                       "IMPORT WAV…", "EXPORT WAV…", "APPLY WAVE", "REVERT", "SAVE .SDWT", "LOAD", "FAVORITE", "CONNECT" /* R2-O (O-3) : « + ROUTE » remplacé par le mot validé le 2026-12-04 (adaptation déclarée) */, "+ LINK", "RANDOMIZE", "MUTATE", "EVOLVE",
+                       // ménage du code (2026-12-05) : les opérations de l'ancien outil BANK LAB sont celles de la nouvelle page,
+                       // repérées par leur identifiant de composant (mots validés de R2-R : APPLY, SAVE TO LIBRARY, OPEN ; CREATE
+                       // plus bas) ; LOAD reste exigé tel quel (adaptation déclarée, S-REPRISES-DES-BANCS.csv)
+                       "IMPORT WAV…", "EXPORT WAV…", "action:eng.bank.apply", "REVERT", "action:eng.bank.save_library", "LOAD", "action:eng.bank.open", "FAVORITE", "CONNECT" /* R2-O (O-3) : « + ROUTE » remplacé par le mot validé le 2026-12-04 (adaptation déclarée) */, "+ LINK", "RANDOMIZE", "MUTATE", "EVOLVE",
                        "STOP", "RESET", "COMMIT", "CLEAR LOCKS", "CANCEL", "action:eng.captures.now", "CLEAR WT1", "CLEAR GL2", "LOCK",
                        "LEARN", "ENTER", "+ MOD", "Quality", "Zoom", "Wavetable bank", "Evolve rate (Hz)", "Profile", "CURVE",
                        "RESTORE DRONE"};
@@ -865,7 +868,7 @@ void testUi04Operations() {
       if (first.empty()) first = o;
     }
   }
-  for (const char* o1 : {"GENERATE", "PIN", "DEFAULT", "Preset FM topology", "LEARN TARGET", "LFO CUSTOM SHAPE", "ROUTE CUSTOM CURVE",
+  for (const char* o1 : {"action:eng.bank.create" /* ménage du code : GENERATE de l'ancien BANK LAB = CREATE de la nouvelle page */, "PIN", "DEFAULT", "Preset FM topology", "LEARN TARGET", "LFO CUSTOM SHAPE", "ROUTE CUSTOM CURVE",
                         "Symbiotic Core: X = cross.fwd, Y = cross.rev", "Envelope editor", "Destination Inspector"}) {
     const std::string u = sbd::s7::opName(juce::String::fromUTF8(o1)).toStdString();  // R2-S (reprise déclarée) : LEARN
     bool f = false;

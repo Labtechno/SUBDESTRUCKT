@@ -231,14 +231,6 @@ void buildS55p(Rig& rig) {
   }
 }
 
-juce::String inspectorStable(MainEditor& m) {
-  juce::String all;
-  walk(m.inspector(), [&](juce::Component& c) {
-    if (auto* l = dynamic_cast<juce::Label*>(&c)) all << l->getText() << "\n";
-  });
-  return all;
-}
-
 void savePng(const juce::File& f, const juce::Image& img) {
   f.deleteFile();
   juce::FileOutputStream os(f);
@@ -258,8 +250,6 @@ juce::String diagRow(MainEditor& m, const juce::String& keyName) {
   return out;
 }
 
-// R2-S (décision du 2026-12-05, 12 h 15) : l'Inspector n'affiche plus le StableID ; il montre le paramètre (current())
-bool inspectorShowsStable(MainEditor& m, const char* stableId) { return sbd::s7::on() || inspectorStable(m).contains(stableId); }
 
 }  // namespace
 
@@ -601,7 +591,7 @@ void testR2F03a() {
           if (r.src == routeSlotInfo(s).src && r.dst == routeSlotInfo(s).dst) delayedNow = r.cls == CausalClass::Delayed;
         const juce::String expType = delayedNow ? u8("loop \xe2\x86\xba") : juce::String("direct");
         ok = row->idText().isEmpty() && cardId.isEmpty() && cardStable.isEmpty() && t->card().row("TYPE").startsWith(row->classText()) && row->classText() == expType &&
-             t->card().row("STATE") == row->statusText() && rig.m->inspector().current() == routeSlotInfo(s).depthParam && inspectorShowsStable(*rig.m, spec.stableId);
+             t->card().row("STATE") == row->statusText() && rig.m->inspector().current() == routeSlotInfo(s).depthParam;
       } else if (ok) {
         const bool p = t->present(s);
         const juce::String expId = p ? "#" + juce::String(static_cast<int>(t->routeId(s))) : u8("\xe2\x80\x94");
@@ -610,7 +600,7 @@ void testR2F03a() {
           if (r.src == routeSlotInfo(s).src && r.dst == routeSlotInfo(s).dst) expCls = r.cls == CausalClass::Delayed ? "D (T2)" : "I";
         if (!p) expCls = "ADD: " + juce::String(t->delayed(s) ? "D (T2)" : "I");
         ok = row->idText() == expId && (p ? cardId.startsWith(expId + " ") : cardId.startsWith(u8("\xe2\x80\x94"))) && cardCls == row->classText() && row->classText() == expCls &&
-             cardStable == juce::String(spec.stableId) && rig.m->inspector().current() == routeSlotInfo(s).depthParam && inspectorShowsStable(*rig.m, spec.stableId);
+             cardStable == juce::String(spec.stableId) && rig.m->inspector().current() == routeSlotInfo(s).depthParam;
       }
       if (ok) ++okSlots;
       else if (bad.size() < 3) bad.add(t->routeName(s));
@@ -1225,13 +1215,12 @@ void testR2F03b() {
           if (r.src == routeSlotInfo(s).src && r.dst == routeSlotInfo(s).dst) delayedNow = r.cls == CausalClass::Delayed;
         const juce::String expType = delayedNow ? u8("loop \xe2\x86\xba") : juce::String("direct");
         ok = row->idText().isEmpty() && cardId.isEmpty() && t->card().row("STABLE ID").isEmpty() && t->card().row("TYPE").startsWith(row->classText()) &&
-             row->classText() == expType && t->card().row("STATE") == row->statusText() && rig.m->inspector().current() == routeSlotInfo(s).depthParam &&
-             inspectorShowsStable(*rig.m, spec.stableId);
+             row->classText() == expType && t->card().row("STATE") == row->statusText() && rig.m->inspector().current() == routeSlotInfo(s).depthParam;
       } else if (ok) {
         const bool p = t->present(s);
         const juce::String expId = p ? "#" + juce::String(static_cast<int>(t->routeId(s))) : u8("\xe2\x80\x94");
         ok = row->idText() == expId && (p ? cardId.startsWith(expId + " ") : cardId.startsWith(u8("\xe2\x80\x94"))) && cardCls == row->classText() && row->classText() == t->classToken(s) &&
-             t->card().row("STABLE ID") == juce::String(spec.stableId) && rig.m->inspector().current() == routeSlotInfo(s).depthParam && inspectorShowsStable(*rig.m, spec.stableId);
+             t->card().row("STABLE ID") == juce::String(spec.stableId) && rig.m->inspector().current() == routeSlotInfo(s).depthParam;
       }
       if (ok) ++okSlots;
       else if (bad.size() < 3) bad.add(t->routeName(s));
@@ -2000,8 +1989,7 @@ void testR2F03c() {
       t->selectLink(r.id, false);
       rig.m->refreshNow();
       const juce::String exp = "#" + juce::String(static_cast<int>(r.id));
-      const bool good = t->cardRow("LINK ID").startsWith(exp + " ") && t->rowStatus(r.id).startsWith(exp + " ") && rig.m->inspector().current() == r.dest &&
-                        inspectorShowsStable(*rig.m, paramSpec(r.dest).stableId) && t->cardRow("DEST ID") == juce::String(paramSpec(r.dest).stableId);
+      const bool good = t->cardRow("LINK ID").startsWith(exp + " ") && t->rowStatus(r.id).startsWith(exp + " ") && rig.m->inspector().current() == r.dest && t->cardRow("DEST ID") == juce::String(paramSpec(r.dest).stableId);
       ok += good ? 1 : 0;
       if (!good && bad.size() < 3) bad.add(exp);
     }
