@@ -1,0 +1,5 @@
+ecran;taille;repetitions;mediane_ms;p95_ms
+ecran X-Y;172x238;60;0.028;0.033
+prisme;464x158;60;2.880;6.158
+onde FM (tambour en marche);464x158;60;1.433;3.123
+figure croisee;304x304;60;1.039;2.211
