@@ -387,3 +387,8 @@ ENGINEERING › TOOLS › DIAGNOSTICS. RP-TXT-01 couvre désormais tout ENGINEER
 avec sa bulle en français et en anglais, hors réseaux et défilement) ; RP-OFF-01 éteint l'interrupteur lui-même et
 vérifie toujours le retour aux infobulles. Reste : l'essai dans Reason (Claude, puis le propriétaire) à la prochaine
 version.
+
+Version 54b4ffc (build 263392026, CI macOS verte) construite et installée par le propriétaire (bulles en français).
+Essai de Claude dans Reason le 2026-12-05 de 20 h 36 à 20 h 40 : 11 contrôles réussis, une observation (O-1, étoile
+« modifié » après une ouverture simulée, non reproduite) : [essai-reason/RAPPORT.md](essai-reason/RAPPORT.md). Reste
+l'essai en main du propriétaire.
