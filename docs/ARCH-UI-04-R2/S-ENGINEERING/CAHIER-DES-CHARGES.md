@@ -95,3 +95,14 @@ retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaq
   construire l'éditeur, `eng7ForTests`) : rangée de 6 onglets, SETUP et TOOLS en sections, textes validés, quatre lignes
   de l'Inspector. Bancs `tests/wrapper/R2STests.cpp` : S-TAB-01, S-SAME-01 (88 commandes avant et après), S-FIT-01,
   S-TXT-01, S-KEY-01, S-COST-01 (commandes de SETUP et de TOOLS gardées en image, comme BANK LAB).
+- Bancs existants avec l'interrupteur allumé (simulation de mise en service : `SBD_ENG7_ON=1`, ou `SBD_S7_FIX=<bancs>`
+  pour une partie) : 30 critères touchés au premier passage. Corrections du code : DIAGNOSTICS dispose ses cinq tables
+  par rangées selon leur largeur utile (aucune clé ni valeur courante coupée : HUD-KEYS, RI-DIAG-01 ; 1440 × 900 :
+  trois colonnes puis deux tables, comme la maquette n° 2) ; les tables gardent leur image dans l'afficheur lui-même
+  (`HudDisplay::setKeepImage`) au lieu d'une image de composant, même rendu dans la fenêtre et seul (HUD-CTX) ; touches
+  CLEAR de CAPTURES à leur largeur R1 (COV-R1). Reprises déclarées des bancs, chacune fondée sur un mot ou une
+  disposition validés, aucune exigence abaissée : [S-REPRISES-DES-BANCS.csv](S-REPRISES-DES-BANCS.csv) (aide commune
+  `tests/wrapper/S7Compat.h`, active seulement interrupteur allumé) ; occurrences retirées
+  [S-RETIRED-OCCURRENCES.csv](S-RETIRED-OCCURRENCES.csv) ; dénominateurs republiés
+  [S-COVERAGE-DENOMINATORS.csv](S-COVERAGE-DENOMINATORS.csv). Interrupteur de service : `kEng7InService`
+  (`ui/Components.h`), éteint.

@@ -32,6 +32,7 @@
 #include <typeinfo>
 
 #include "TestKit.h"
+#include "S7Compat.h"
 #include "core/StateCodec.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/MainEditor.h"
@@ -855,22 +856,23 @@ void testUi04Operations() {
                        "RESTORE DRONE"};
   int missing = 0;
   std::string first;
-  for (const char* o : ops) {
+  for (const char* o0 : ops) {
+    const std::string o = sbd::s7::opName(juce::String::fromUTF8(o0)).toStdString();  // R2-S (reprise déclarée) : BACK TO START, KEEP
     bool f = false;
-    for (const auto& t : texts) f = f || t.rfind(o, 0) == 0 || t == juce::String::fromUTF8(o).toStdString();
+    for (const auto& t : texts) f = f || t.rfind(o, 0) == 0 || t == o;
     if (!f) {
       ++missing;
       if (first.empty()) first = o;
     }
   }
-  for (const char* o : {"GENERATE", "PIN", "DEFAULT", "Preset FM topology", "LEARN TARGET", "LFO CUSTOM SHAPE", "ROUTE CUSTOM CURVE",
+  for (const char* o1 : {"GENERATE", "PIN", "DEFAULT", "Preset FM topology", "LEARN TARGET", "LFO CUSTOM SHAPE", "ROUTE CUSTOM CURVE",
                         "Symbiotic Core: X = cross.fwd, Y = cross.rev", "Envelope editor", "Destination Inspector"}) {
-    const std::string u = juce::String::fromUTF8(o).toStdString();
+    const std::string u = sbd::s7::opName(juce::String::fromUTF8(o1)).toStdString();  // R2-S (reprise déclarée) : LEARN
     bool f = false;
     for (const auto& t : texts) f = f || t.rfind(u, 0) == 0;
     if (!f) {
       ++missing;
-      if (first.empty()) first = o;
+      if (first.empty()) first = u;
     }
   }
   const bool ok = missing == 0;

@@ -23,6 +23,7 @@
 #endif
 
 #include "TestKit.h"
+#include "S7Compat.h"
 #include "core/ModMatrix.h"
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
@@ -248,13 +249,17 @@ juce::String diagRow(MainEditor& m, const juce::String& keyName) {
   m.showSubTab(2, 8);
   m.refreshNow();
   juce::String out = "(absent)";
+  const auto key = sbd::s7::diagKey(keyName);  // R2-S (reprise déclarée) : mots validés, lignes lues dans toutes les tables
   walk(m, [&](juce::Component& c) {
     if (auto* h = dynamic_cast<HudDisplay*>(&c); h != nullptr && h->variant() == sbd::r2::HudVariant::Diagnostic)
       for (const auto& r : h->data().rows)
-        if (r.key == keyName) out = r.value;
+        if (r.key == key) out = r.value;
   });
   return out;
 }
+
+// R2-S (décision du 2026-12-05, 12 h 15) : l'Inspector n'affiche plus le StableID ; il montre le paramètre (current())
+bool inspectorShowsStable(MainEditor& m, const char* stableId) { return sbd::s7::on() || inspectorStable(m).contains(stableId); }
 
 }  // namespace
 
@@ -596,7 +601,7 @@ void testR2F03a() {
           if (r.src == routeSlotInfo(s).src && r.dst == routeSlotInfo(s).dst) delayedNow = r.cls == CausalClass::Delayed;
         const juce::String expType = delayedNow ? u8("loop \xe2\x86\xba") : juce::String("direct");
         ok = row->idText().isEmpty() && cardId.isEmpty() && cardStable.isEmpty() && t->card().row("TYPE").startsWith(row->classText()) && row->classText() == expType &&
-             t->card().row("STATE") == row->statusText() && rig.m->inspector().current() == routeSlotInfo(s).depthParam && inspectorStable(*rig.m).contains(spec.stableId);
+             t->card().row("STATE") == row->statusText() && rig.m->inspector().current() == routeSlotInfo(s).depthParam && inspectorShowsStable(*rig.m, spec.stableId);
       } else if (ok) {
         const bool p = t->present(s);
         const juce::String expId = p ? "#" + juce::String(static_cast<int>(t->routeId(s))) : u8("\xe2\x80\x94");
@@ -605,7 +610,7 @@ void testR2F03a() {
           if (r.src == routeSlotInfo(s).src && r.dst == routeSlotInfo(s).dst) expCls = r.cls == CausalClass::Delayed ? "D (T2)" : "I";
         if (!p) expCls = "ADD: " + juce::String(t->delayed(s) ? "D (T2)" : "I");
         ok = row->idText() == expId && (p ? cardId.startsWith(expId + " ") : cardId.startsWith(u8("\xe2\x80\x94"))) && cardCls == row->classText() && row->classText() == expCls &&
-             cardStable == juce::String(spec.stableId) && rig.m->inspector().current() == routeSlotInfo(s).depthParam && inspectorStable(*rig.m).contains(spec.stableId);
+             cardStable == juce::String(spec.stableId) && rig.m->inspector().current() == routeSlotInfo(s).depthParam && inspectorShowsStable(*rig.m, spec.stableId);
       }
       if (ok) ++okSlots;
       else if (bad.size() < 3) bad.add(t->routeName(s));
@@ -882,7 +887,7 @@ void testR2F03a() {
     }
   }
   if (shots) outDir.getChildFile("f03a-cost.csv").replaceWithText(csv);
-  const bool aOk = diagBefore.startsWith(u8("\xe2\x80\x94")) && diagAfter.startsWith("last ") && paintsAfterSnapshot > 0 && diagLive.startsWith("last ");
+  const bool aOk = diagBefore.startsWith(u8("\xe2\x80\x94")) && sbd::s7::netDrawLine(diagAfter) && paintsAfterSnapshot > 0 && sbd::s7::netDrawLine(diagLive);
   const bool bOk = restRebuilds == 0 && restRequests == 0 && restPaints == 0;
   const bool cOk = effMoves > 0 && changedTicks >= effMoves && requestedOnChange == changedTicks && requestedWithoutChange == 0;
   tk::result("FA-PAINT", aOk && bOk && cOk,
@@ -1221,12 +1226,12 @@ void testR2F03b() {
         const juce::String expType = delayedNow ? u8("loop \xe2\x86\xba") : juce::String("direct");
         ok = row->idText().isEmpty() && cardId.isEmpty() && t->card().row("STABLE ID").isEmpty() && t->card().row("TYPE").startsWith(row->classText()) &&
              row->classText() == expType && t->card().row("STATE") == row->statusText() && rig.m->inspector().current() == routeSlotInfo(s).depthParam &&
-             inspectorStable(*rig.m).contains(spec.stableId);
+             inspectorShowsStable(*rig.m, spec.stableId);
       } else if (ok) {
         const bool p = t->present(s);
         const juce::String expId = p ? "#" + juce::String(static_cast<int>(t->routeId(s))) : u8("\xe2\x80\x94");
         ok = row->idText() == expId && (p ? cardId.startsWith(expId + " ") : cardId.startsWith(u8("\xe2\x80\x94"))) && cardCls == row->classText() && row->classText() == t->classToken(s) &&
-             t->card().row("STABLE ID") == juce::String(spec.stableId) && rig.m->inspector().current() == routeSlotInfo(s).depthParam && inspectorStable(*rig.m).contains(spec.stableId);
+             t->card().row("STABLE ID") == juce::String(spec.stableId) && rig.m->inspector().current() == routeSlotInfo(s).depthParam && inspectorShowsStable(*rig.m, spec.stableId);
       }
       if (ok) ++okSlots;
       else if (bad.size() < 3) bad.add(t->routeName(s));
@@ -1573,7 +1578,7 @@ void testR2F03b() {
   }
   t->clearSelection();
   if (shots) outDir.getChildFile("f03b-cost.csv").replaceWithText(csv);
-  const bool aOk = diagCross.startsWith("last ");
+  const bool aOk = sbd::s7::netDrawLine(diagCross);
   tk::result("FB-PAINT", aOk && restR == 0 && restQ == 0 && restP == 0 && moves > 0 && changed >= moves && req == changed && reqNo == 0,
              "(a) DIAGNOSTICS \"%s\" ; (b) repos : %d reconstruction, %d demande, %d dessin ; (c) effectif WT -> OP1 deplace dans %d ticks, donnees changees %d, repeint demande %d, sans changement %d ; "
              "(d) releve non juge : %s",
@@ -1996,7 +2001,7 @@ void testR2F03c() {
       rig.m->refreshNow();
       const juce::String exp = "#" + juce::String(static_cast<int>(r.id));
       const bool good = t->cardRow("LINK ID").startsWith(exp + " ") && t->rowStatus(r.id).startsWith(exp + " ") && rig.m->inspector().current() == r.dest &&
-                        inspectorStable(*rig.m).contains(paramSpec(r.dest).stableId) && t->cardRow("DEST ID") == juce::String(paramSpec(r.dest).stableId);
+                        inspectorShowsStable(*rig.m, paramSpec(r.dest).stableId) && t->cardRow("DEST ID") == juce::String(paramSpec(r.dest).stableId);
       ok += good ? 1 : 0;
       if (!good && bad.size() < 3) bad.add(exp);
     }
@@ -2147,7 +2152,7 @@ void testR2F03c() {
   }
   t->host().hostClearSelection();
   if (shots) outDir.getChildFile("f03c-cost.csv").replaceWithText(csv);
-  tk::result("FC-PAINT", diagMod.startsWith("last ") && restR == 0 && restQ == 0 && restP == 0 && changed > 0 && req == changed && reqNo == 0,
+  tk::result("FC-PAINT", sbd::s7::netDrawLine(diagMod) && restR == 0 && restQ == 0 && restP == 0 && changed > 0 && req == changed && reqNo == 0,
              "(a) DIAGNOSTICS \"%s\" ; (b) repos : %d reconstruction, %d demande, %d dessin ; (c) sources publiees en mouvement : donnees changees %d ticks sur 30, repeint demande %d, sans changement %d ; (d) releve non juge : %s",
              diagMod.toRawUTF8(), restR, restQ, restP, changed, req, reqNo, cost.toRawUTF8());
 }

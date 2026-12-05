@@ -31,6 +31,7 @@
 #include <typeinfo>
 
 #include "TestKit.h"
+#include "S7Compat.h"
 #include "core/Parameters.h"
 #include "ui/Components.h"
 #include "ui/CurveEditors.h"
@@ -294,7 +295,9 @@ void testCoverageR1() {
   // MM-4 : republication (avant = valeur publiée à la clôture de R2-M) : second contexte « options montrées » de MODULATION
   // R2-O (O-2) : republication (avant = valeur publiée par MM-4) : page MATRIX en service (décision du 2026-12-04, 15 h 57)
   // R2-R : republication (avant = valeur publiée par R2-O, O-2) : nouvelle page BANK LAB en service (2026-12-05, 8 h 54)
-  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/R-BANK-LAB/R-COVERAGE-DENOMINATORS.csv");
+  // R2-S : republication (avant = valeur publiée par R2-R) : nouvelle ENGINEERING (SETUP, TOOLS, rangée unique), lue quand
+  // elle est allumée (mise en service ou simulation des bancs)
+  const auto den = readSemicolonCsv(sbd::s7::on() ? "docs/ARCH-UI-04-R2/S-ENGINEERING/S-COVERAGE-DENOMINATORS.csv" : "docs/ARCH-UI-04-R2/R-BANK-LAB/R-COVERAGE-DENOMINATORS.csv");
   int denMismatch = 0, denUnjustified = 0, denRows = 0;
   std::string firstDen;
 #ifndef SBD_COV_BEFORE

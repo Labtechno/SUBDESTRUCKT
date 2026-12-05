@@ -2248,6 +2248,27 @@ void HudDisplay::rowsCut(int& rows, int& keysCut, int& valuesCut) const {
   }
 }
 
+int HudDisplay::rowsNaturalWidth() const {
+  // même mesure que rowsCut : colonne des clés = clé la plus longue + 22, entre 40 et 60 % de la zone des lignes
+  float longest = 0.0f;
+  std::vector<std::pair<float, float>> kv;
+  for (const auto& row : data_.rows) {
+    const bool primary = row.level == 0;
+    const float k = sbd::r2::draw::textWidth(primary ? sbd::r2::draw::hudTitleFont(sbd::r2::kHudRowKeyPx) : sbd::r2::labelFont(9.5f), row.key);
+    const float v = sbd::r2::draw::textWidth(sbd::r2::valueFont(primary ? sbd::r2::kHudRowPrimaryValuePx : 10.0f, primary), row.value);
+    longest = std::max(longest, k);
+    kv.emplace_back(k, v);
+  }
+  for (int w = 80; w < 4000; w += 2) {
+    const float area = sbd::r2::hudMountContent({0, 0, w, 400}).getWidth();
+    const float keyW = std::max(area * 0.40f, std::min(longest + 22.0f, area * 0.60f));
+    bool ok = true;
+    for (const auto& [k, v] : kv) ok = ok && k <= keyW - 16.0f && v <= area - keyW;
+    if (ok) return w;
+  }
+  return 4000;
+}
+
 void HudDisplay::setData(sbd::r2::DisplayData d) {
   d.demo = false;  // production : jamais DEMO DATA
   const bool sameHead = d.title == data_.title && d.source == data_.source && d.value == data_.value && d.unit == data_.unit &&

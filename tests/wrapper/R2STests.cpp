@@ -485,6 +485,33 @@ void testS7Cost01() {
   tk::result("S-COST-01", worst <= 2.0, "dessin de la page, mediane de 31 : %s ; seuil 2 ms", detail.toRawUTF8());
 }
 
+// mise au point : largeurs naturelles des tables de DIAGNOSTICS (aucune clé ni valeur coupée) contre leur largeur
+void probeS7Diag() {
+  for (const auto sz : {juce::Point<int>{1440, 900}, {1280, 700}, {1180, 760}, {960, 640}})
+    for (bool insp : {false, true}) {
+      Rig rig(true, sz.x, sz.y);
+      if (rig.m == nullptr) return;
+      rig.m->setInspectorOpen(insp);
+      for (int extreme = 0; extreme < 2; ++extreme) {
+        if (extreme == 1)
+          for (size_t k = 0; k < 3; ++k) {
+            auto& ns = rig.m->context().netPaint[k];
+            ns.frames = 9999999, ns.lastMs = 999.99, ns.maxMs = 999.99, ns.sumMs = 999.99 * 9999999.0, ns.scale = 2.0f;
+          }
+        rig.open(8);
+        for (int k = 0; k < 3; ++k) rig.m->refreshNow();
+        std::string line;
+        std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
+          if (auto* h = dynamic_cast<HudDisplay*>(&c); h != nullptr && c.isShowing() && h->variant() == sbd::r2::HudVariant::Diagnostic)
+            line += " " + h->data().title.toStdString() + " " + std::to_string(c.getWidth()) + "/" + std::to_string(h->rowsNaturalWidth());
+          for (auto* ch : c.getChildren()) walk(*ch);
+        };
+        walk(*rig.m);
+        std::printf("  diag %dx%d insp %d extreme %d :%s\n", sz.x, sz.y, insp ? 1 : 0, extreme, line.c_str());
+      }
+    }
+}
+
 void runR2STests() {
   testS7Tab01();
   testS7Same01();

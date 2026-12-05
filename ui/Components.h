@@ -151,6 +151,10 @@ inline bool& eng7ForTests() {
   static bool on = false;
   return on;
 }
+// R2-S : nouvelle ENGINEERING en service dans le plugin (mise en service sur décision du propriétaire seulement)
+constexpr bool kEng7InService = false;
+// nouvelle ENGINEERING dans les éditeurs construits ensuite : en service, ou demandée par les bancs
+inline bool eng7Enabled() { return kEng7InService || eng7ForTests(); }
 // R2-O (O-1c) : poignée d'une source (maquette validée : « drag » dans un cadre de la couleur de la source) ; un glisser
 // demande à l'éditeur d'ouvrir une opération de glisser qui décrit la source. Visible seulement avec l'interrupteur du
 // lot (syncVisible, appelé par la vue qui la porte).
@@ -699,16 +703,38 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient, p
     }
   }
   bool flatMount() const { return flat_; }
-  void paint(juce::Graphics& g) override { sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds(), flat_}, &mount_); }
+  void paint(juce::Graphics& g) override {
+    if (keep_ && (variant_ == sbd::r2::HudVariant::Diagnostic || variant_ == sbd::r2::HudVariant::Autonomy)) {
+      // R2-S (S-COST-01) : afficheur à lignes gardé entier en image tant que ses données, sa taille et l'échelle ne changent
+      // pas ; même peintre, même image dans la fenêtre et seul (HUD-CTX)
+      const sbd::r2::HudView hv{variant_, domain_, data_, getLocalBounds(), flat_};
+      whole_.paint(g, getLocalBounds(), keepKey(), [&](juce::Graphics& gg) {
+        sbd::r2::paintHud(gg, hv, nullptr);
+        return juce::Rectangle<float>();
+      });
+      return;
+    }
+    sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds(), flat_}, &mount_);
+  }
+  // R2-S (S-COST-01) : afficheur à lignes peint une fois puis gardé en image (pages SETUP et TOOLS d'ENGINEERING)
+  void setKeepImage(bool on) {
+    keep_ = on;
+    if (!on) whole_.release();
+  }
   // R2-C (WS-P04) : lignes d'état masquées faute de hauteur (indicateur « +N » du peintre) ; accès en un clic par onClick
-  void releaseMountCache() override { mount_.release(); }
-  bool holdsMountCache() const override { return mount_.holdsImage(); }
+  void releaseMountCache() override {
+    mount_.release();
+    whole_.release();
+  }
+  bool holdsMountCache() const override { return mount_.holdsImage() || whole_.holdsImage(); }
   int hiddenRows() const { return sbd::r2::hudRowsLayout(getLocalBounds(), data_).hidden; }
   // R2-C (C-04) : largeur d'un afficheur d'une seule ligne d'état en lecture compacte (barre) : clé, valeur, marges
   static int rowWidth(const juce::String& key, const juce::String& value);
   bool rowsFitWidth() const;  // lecture compacte : chaque valeur affichée tient à droite de la colonne des clés
   // R2-E (E-07, EC-45) : lignes dessinées dont la clé, ou la valeur, ne tient pas dans sa place (toute lecture)
   void rowsCut(int& rows, int& keysCut, int& valuesCut) const;
+  // R2-S : largeur d'afficheur (lecture non compacte) à partir de laquelle aucune clé ni aucune valeur n'est coupée
+  int rowsNaturalWidth() const;
   sbd::r2::HudTitleFit titleFit() const { return sbd::r2::hudTitleFit({variant_, domain_, data_, getLocalBounds(), flat_}); }  // E-07b
   bool compactRows() const { return sbd::r2::hudRowsLayout(getLocalBounds(), data_).compact; }  // lecture compacte : lignes seules
   std::function<void()> onClick;
@@ -721,7 +747,18 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient, p
   sbd::r2::Domain domain_;
   sbd::r2::DisplayData data_;
   sbd::r2::HudMountCache mount_;  // monture gardée en image (C-07, GC-01)
-  bool flat_ = false;
+  sbd::r2::HudMountCache whole_;  // R2-S : afficheur entier gardé en image (setKeepImage)
+  bool flat_ = false, keep_ = false;
+  juce::String keepKey() const {  // tout ce que le peintre d'un afficheur à lignes lit
+    const juce::juce_wchar sep = 0x1f;
+    juce::String k;
+    k << static_cast<int>(variant_) << sep << static_cast<int>(domain_) << sep << (flat_ ? 1 : 0) << (data_.demo ? 1 : 0) << (data_.measure ? 1 : 0)
+      << (data_.alert ? 1 : 0) << (data_.held ? 1 : 0) << sep << data_.title << sep << data_.source << sep << data_.value << sep << data_.unit << sep
+      << data_.secondary << sep << data_.effText << sep << data_.unavailable;
+    for (const auto& row : data_.rows)
+      k << sep << row.key << sep << row.value << sep << row.level << sep << row.led << sep << juce::String::toHexString(static_cast<int>(row.colour.getARGB()));
+    return k;
+  }
 };
 
 class OpticalDisplay : public juce::Component {

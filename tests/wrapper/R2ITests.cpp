@@ -24,6 +24,7 @@
 #include <vector>
 
 #include "TestKit.h"
+#include "S7Compat.h"
 #include "core/Parameters.h"
 #include "core/Topology.h"
 #include "plugin/PluginProcessor.h"
@@ -613,7 +614,9 @@ void testDiagnostics() {
           const float keyW = r2::hudRowsKeyColumn(d, rl);
           for (size_t n = 0; n < rl.shown.size(); ++n) {
             const auto& row = d.rows[rl.shown[n]];
-            const bool net = row.key.startsWith("Network") || row.key == "draw";
+            // R2-S (reprise déclarée) : lignes « FM network drawing », « CROSS network drawing », « MODULATION drawing »
+            const bool net = sbd::s7::on() ? (row.key == sbd::s7::diagKey("Network FM") || row.key == sbd::s7::diagKey("Network CROSS") || row.key == sbd::s7::diagKey("Network MOD"))
+                                           : (row.key.startsWith("Network") || row.key == "draw");
             if (!net) continue;
             ++here;
             const bool primary = row.level == 0;
@@ -661,7 +664,7 @@ struct HoldRig {
   juce::String inspectorText() {
     juce::String s;
     walk(rig.m->inspector(), [&s](juce::Component& c) {
-      if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && l->getText().contains("EFFECTIVE")) s = l->getText();
+      if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && sbd::s7::isInspectorInfo(l->getText())) s = l->getText();  // R2-S : ligne NOW
     });
     return s;
   }

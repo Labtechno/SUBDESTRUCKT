@@ -16,6 +16,7 @@
 #include <typeinfo>
 
 #include "TestKit.h"
+#include "S7Compat.h"
 #include "core/Parameters.h"
 #include "support/HeadlessPeer.h"
 #include "ui/Components.h"
@@ -134,29 +135,35 @@ void testHudIntegration() {
   for (int k = 0; k < 2; ++k) m.refreshNow();
   bool diagOk = false;
   int diagSeen = 0;
+  // R2-S (reprise déclarée) : DIAGNOSTICS en cinq tables nommées ; lignes lues dans toutes les tables, mots validés
+  std::vector<sbd::r2::DisplayData::Row> rows;
+  bool tablesOk = true;
   for (auto* h : findAll<ui::HudDisplay>(m))
     if (h->variant() == sbd::r2::HudVariant::Diagnostic && m.isVisibleInEditor(h)) {
       ++diagSeen;
-      const auto& rows = h->data().rows;
-      int found = 0;
-      for (const auto& r : rows) {
-        if (r.key == "Limiter") found += r.value == juce::String(static_cast<int>(t.limiterHits.load())) ? 1 : 0;  // B2-04 M-1 (Limiteur)
-        if (r.key == "Panic") found += r.value == juce::String(static_cast<int>(t.panics.load())) ? 1 : 0;
-        if (r.key == "ELP +24 dBFS") found += r.value == juce::String(static_cast<int>(t.elpHits.load())) ? 1 : 0;
-      }
-      diagOk = found == 3 && !h->data().demo && h->data().source.isNotEmpty();
-      {  // R2-J (INC-09) : états autonomes dans DIAGNOSTICS (Drone, armements, autorisation, transport, sortie)
-        int keys = 0;
-        bool exec = false;
-        const bool auth = t.autonomyAuthorized.load();
-        for (const auto& r : rows) {
-          for (const char* k : {"Drone", "Authorization", "Transport", "Output"}) keys += r.key == k ? 1 : 0;
-          if (r.key == "Authorization") exec = !auth || !r.value.startsWith("withdrawn");
-        }
-        autoOk = keys == 4 && exec;
-      }
+      for (const auto& r : h->data().rows) rows.push_back(r);
+      tablesOk = tablesOk && !h->data().demo && h->data().source.isNotEmpty();
       ++hudSeen;
     }
+  {
+    int found = 0;
+    for (const auto& r : rows) {
+      if (r.key == sbd::s7::diagKey("Limiter")) found += r.value == juce::String(static_cast<int>(t.limiterHits.load())) ? 1 : 0;  // B2-04 M-1 (Limiteur)
+      if (r.key == sbd::s7::diagKey("Panic")) found += r.value == juce::String(static_cast<int>(t.panics.load())) ? 1 : 0;
+      if (r.key == sbd::s7::diagKey("ELP +24 dBFS")) found += r.value == juce::String(static_cast<int>(t.elpHits.load())) ? 1 : 0;
+    }
+    diagOk = found == 3 && tablesOk && diagSeen > 0;
+    {  // R2-J (INC-09) : états autonomes dans DIAGNOSTICS (Drone, armements, autorisation, transport, sortie)
+      int keys = 0;
+      bool exec = false;
+      const bool auth = t.autonomyAuthorized.load();
+      for (const auto& r : rows) {
+        for (const char* k : {"Drone", "Authorization", "Transport", "Output"}) keys += r.key == k ? 1 : 0;
+        if (r.key == "Authorization") exec = !auth || !r.value.startsWith("withdrawn");
+      }
+      autoOk = keys == 4 && exec;
+    }
+  }
   const bool srcOk = hudSeen >= 4 && srcBad == 0 && demoBad == 0 && scopeMeas;  // R2-J : Scope, Spectre, PEAK (barre), Diagnostic
   TK_CHECK(srcOk);
   tk::result("HUD-SRC", srcOk, "%d afficheurs HUD (Scope, Spectre, PEAK, Autonomy, Diagnostic) : source ou titre absents %d, DEMO DATA %d", hudSeen, srcBad, demoBad);
@@ -167,7 +174,7 @@ void testHudIntegration() {
   TK_CHECK(ec03);
   tk::result("EC03-FIX", ec03, "[R2-J : PEAK retire d'OUTPUT] canal OUT GAIN sans mesure : %d ; une seule lecture PEAK (MEAS), dans la barre : %d ; valeur tenue >= crete du dernier bloc : %d", outNoMeter,
              peakSamePlate, peakOk);
-  const bool dataOk = peakOk && autoOk && diagOk && diagSeen == 1;
+  const bool dataOk = peakOk && autoOk && diagOk && diagSeen == sbd::s7::diagTables();
   TK_CHECK(dataOk);
   tk::result("HUD-DATA", dataOk, "[R2-J : etats autonomes lus dans DIAGNOSTICS] PEAK conforme %d ; etats autonomes (4 lignes, autorisation) %d ; Diagnostic (compteurs = telemetrie) %d (afficheurs visibles %d)", peakOk, autoOk, diagOk,
              diagSeen);

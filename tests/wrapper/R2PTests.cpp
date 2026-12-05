@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "TestKit.h"
+#include "S7Compat.h"
 #include "plugin/PluginProcessor.h"
 #include "support/HeadlessPeer.h"
 #include "ui/Components.h"
@@ -441,6 +442,15 @@ help::Gest gestOfFamily(const juce::String& f) {
 // avec O-3) ; onglets d'outils d'ENGINEERING (étape 7)
 juce::String excludedWhy(juce::Component& c) {
   if (dynamic_cast<juce::Viewport*>(&c) != nullptr) return "defilement";
+  if (sbd::s7::on()) {  // R2-S (reprise déclarée) : SETUP montre VOICE / TUNING avec PRESETS, MIDI LEARN et CAPTURES ; le
+                        // périmètre de R2-P reste VOICE / TUNING, les bulles des autres sections sont celles de la phase S-4
+    bool inEng = false, inVoiceTuning = false;
+    for (auto* a = &c; a != nullptr; a = a->getParentComponent()) {
+      inVoiceTuning = inVoiceTuning || a->getComponentID() == "eng.voice" || a->getComponentID() == "eng.tune";
+      for (auto* ch : a->getChildren()) inEng = inEng || ch->getComponentID() == "eng.groups";
+    }
+    if (inEng && !inVoiceTuning && dynamic_cast<TabStrip*>(&c) == nullptr) return "sections PRESETS, MIDI LEARN et CAPTURES de SETUP (bulles d'ENGINEERING, phase S-4)";
+  }
   const auto cls = classOf(c);
   if (cls == "sbd::ui::NeuralView" || cls == "sbd::ui::NetworkView") return "reseau (etiquettes au survol, O-3)";
   if (auto* ts = dynamic_cast<TabStrip*>(&c)) {

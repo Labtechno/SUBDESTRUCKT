@@ -1157,6 +1157,7 @@ void captureR2R(const char* dir);  // R2-R : captures de la nouvelle page BANK L
 void probeR2R();  // R2-R : relevé des hauteurs de BANK LAB (ENG-VS)
 void releveS7();  // étape 7 (ENGINEERING) : relevé des textes visibles et de la place occupée (aucun test)
 void captureS7(const char* dir);  // R2-S : captures de SETUP et de TOOLS (aucun test)
+void probeS7Diag();  // R2-S : mise au point des tables de DIAGNOSTICS
 void runR2STests();  // R2-S (étape 7) : S-TAB-01, S-SAME-01, S-FIT-01, S-TXT-01, S-KEY-01, S-COST-01
 void testMM3Handles();  // MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)
 void testMacroNameClear();    // Q-5 (Q-DEFAUTS-4-DEC) : nom des macros degage de la poignee (MAC-NAME-01)
@@ -1263,6 +1264,23 @@ int main(int argc, char** argv) {
     MidiLearnMap::setPathOverride(tmp.getChildFile("sbd_test_midi_learn.txt").getFullPathName().toStdString());
     runR2STests();
     return tk::finish("wrapper_tests_r2s");
+  }
+  if (const char* only = std::getenv("SBD_S7_FIX"); only != nullptr && *only != 0) {  // R2-S : bancs existants choisis, interrupteur allumé (mise au point)
+    sbd::ui::eng7ForTests() = std::getenv("SBD_S7_OFF") == nullptr;  // SBD_S7_OFF : mêmes bancs, interrupteur éteint (comparaison)
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display.txt").getFullPathName().toStdString());
+    sbd::ui::help::Prefs::setPathOverride(tmp.getChildFile("sbd_test_help_language.txt").getFullPathName().toStdString());
+    MidiLearnMap::setPathOverride(tmp.getChildFile("sbd_test_midi_learn.txt").getFullPathName().toStdString());
+    const std::pair<const char*, void (*)()> fns[] = {{"F03a", testR2F03a}, {"F03b", testR2F03b}, {"F03c", testR2F03c}, {"OPS", testUi04Operations}, {"HUD", testHudIntegration},
+                                                      {"B204", testB204Application}, {"COV", testCoverageR1}, {"TEL", testB206Telemetry}, {"INSORD", testR2EInspectorOrder},
+                                                      {"INSFORM", testR2EInspectorForm}, {"WB", testR2EWorkbench}, {"EMPTY", testR2EEmptyLists}, {"KEYS", testR2EHudKeys},
+                                                      {"DIAG", testR2EDiagnostics}, {"R2I", testR2ICorrections}, {"R2J", testR2JPerformance}, {"RP", testR2PText},
+                                                      {"S7", runR2STests}, {"PROBE", probeS7Diag}, {"R2GA", testR2GProdA}, {"ASYNC", testR2FAsync}};
+    const juce::StringArray want = juce::StringArray::fromTokens(juce::String(only), ",", "");
+    for (const auto& [name, fn] : fns)
+      if (want.contains(name) || want.contains("ALL")) fn();
+    return tk::finish("wrapper_tests_s7fix");
   }
   if (const char* only = std::getenv("SBD_S7_CAPTURES"); only != nullptr && *only != 0) {  // R2-S : captures (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;

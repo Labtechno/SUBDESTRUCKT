@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "TestKit.h"
+#include "S7Compat.h"
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
 #include "support/HeadlessPeer.h"
@@ -303,16 +304,21 @@ void testStateJ() {
     std::vector<juce::Component*> all;
     collectJ(*m, all);
     bool good = false;
+    // R2-S (reprise déclarée) : DIAGNOSTICS en cinq tables nommées ; lignes lues dans toutes les tables, mots validés
+    std::vector<sbd::r2::DisplayData::Row> rowsAll;
     for (auto* c : all)
-      if (auto* h = dynamic_cast<HudDisplay*>(c); h != nullptr && h->variant() == sbd::r2::HudVariant::Diagnostic && m->isVisibleInEditor(h)) {
-        const auto& rows = h->data().rows;
+      if (auto* h = dynamic_cast<HudDisplay*>(c); h != nullptr && h->variant() == sbd::r2::HudVariant::Diagnostic && m->isVisibleInEditor(h))
+        for (const auto& r : h->data().rows) rowsAll.push_back(r);
+    if (!rowsAll.empty()) {
+      {
+        const auto& rows = rowsAll;
         const auto value = [&](const juce::String& key) -> const juce::String* {
           for (const auto& r : rows)
             if (r.key == key) return &r.value;
           return nullptr;
         };
         int found = 0;
-        const juce::String keys[9] = {"Drone", armedKey, "Modules", "Authorization", "Transport", "Output", "ELP +24 dBFS", "Guard +30 dBFS", "Limiter"};
+        const juce::String keys[9] = {"Drone", armedKey, "Modules", "Authorization", "Transport", "Output", sbd::s7::diagKey("ELP +24 dBFS"), sbd::s7::diagKey("Guard +30 dBFS"), "Limiter"};
         for (const auto& k : keys) {
           if (value(k) != nullptr && value(k)->isNotEmpty()) ++found;
           else if (missing.empty()) missing = szJ(sz) + " ligne " + k.toStdString();
@@ -326,6 +332,7 @@ void testStateJ() {
                drone != nullptr && *drone == nomenclatureText("state.configured", nomen::kState, juce::String::fromUTF8("CONFIGUR\xc3\x89 \xc2\xb7 SUSPENDU"));
         if (!good && missing.empty()) missing = szJ(sz) + " valeurs : arm " + (arm ? arm->toStdString() : "?") + ", auth " + (auth ? auth->toStdString() : "?") + ", drone " + (drone ? drone->toStdString() : "?");
       }
+    }
     diagOk += good ? 1 : 0;
   }
   const bool ok = suspended && authShown == 4 && diagOk == 4;

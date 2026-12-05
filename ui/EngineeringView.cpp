@@ -1267,6 +1267,8 @@ class EngineeringView : public SpaceView {
                      nomenclatureText("eng.group.tools", nomen::kTitle, "TOOLS")});
     groups_.setComponentID("eng.groups");
     tabs_.setComponentID("eng.tools");
+    voice_.setComponentID("eng.voice");  // R2-S : sections VOICE et TUNING de SETUP (repérage des bancs)
+    tune_.setComponentID("eng.tune");
     groups_.onChange = [this](int g) {
       if (ctx_.eng7) openTool(lastPageTool_[static_cast<size_t>(juce::jlimit(0, 5, g))]);  // R2-S : une rangée, 6 pages
       else openTool(lastTool_[static_cast<size_t>(juce::jlimit(0, 4, g))]);
@@ -1464,12 +1466,12 @@ class EngineeringView : public SpaceView {
                       // qui change se redessine seule
       std::vector<juce::Component*> cached{&voice_, &tune_, &tuneHint_, &presets_, &load_, &fav_, &save_, &restore_, &state_, &learnSel_, &learnCancel_, &learnInfo_,
                                            &capNow_, &caps_, &profile_, &intensity_, &rnd_, &mut_, &clearLocks_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_,
-                                           &evoCommit_, &rndInfo_, &reactive_, &diagHud_, &diagSafety_, &diagState_, &diagPreset_, &diagFiles_, &groups_,
-                                           &learnEmpty_};
+                                           &evoCommit_, &rndInfo_, &reactive_, &groups_, &learnEmpty_};
       for (auto& f : fam_) cached.push_back(&f);
       for (auto& cc : capClear_) cached.push_back(cc.get());
       for (int k = 0; k < kSections; ++k) cached.push_back(&secTitle_[k]), cached.push_back(&secSub_[k]);
       for (auto* x : cached) x->setBufferedToImage(true);
+      for (auto* h : {&diagHud_, &diagSafety_, &diagState_, &diagPreset_, &diagFiles_}) h->setKeepImage(true);  // HUD-CTX : image tenue par l'afficheur
     }
     for (int g = 0; g < 5; ++g) {
       juce::StringArray names;
@@ -1872,7 +1874,7 @@ class EngineeringView : public SpaceView {
           const auto& ns = ctx_.netPaint[k];
           if (ns.frames == 0) continue;
           any = true;
-          engine.push_back(plain(keys[k], juce::String(ns.lastMs, 2) + " ms  (mean " + juce::String(ns.sumMs / ns.frames, 2) + ", max " + juce::String(ns.maxMs, 2) + ")"));
+          engine.push_back(plain(keys[k], juce::String(ns.lastMs, 2) + " ms (mean " + juce::String(ns.sumMs / ns.frames, 2) + ", max " + juce::String(ns.maxMs, 2) + ")"));
         }
         if (!any) engine.push_back(plain("Network drawing", juce::String::fromUTF8("\xe2\x80\x94 (no network view drawn yet)")));
       }
@@ -2079,12 +2081,14 @@ class EngineeringView : public SpaceView {
     }
     // CAPTURES (une ligne par capture, plus la ligne d'armement)
     const int caps = std::max(1, static_cast<int>(ctx_.proc.captures().size()));
-    const int clearRows = flowRows(inW, {110, 110, 110, 110, 110, 110});
+    std::array<int, 6> cw{};  // largeur R1 de chaque touche CLEAR (COV-R1 : libellé entier dans la face du gabarit)
+    for (size_t k = 0; k < cw.size(); ++k) cw[k] = std::max(110, capClear_[k]->r1Width() + 4);
+    const int clearRows = flowRows(inW, {cw[0], cw[1], cw[2], cw[3], cw[4], cw[5]});
     a = placeSection(SecCaptures, x2, y2, colW, 32 + 32 * clearRows + 15 * (caps + 1) + 10, apply);
     if (apply) {
       flowRow(a, {{&capNow_, 180}});
-      flowRow(a, {{capClear_[0].get(), 110}, {capClear_[1].get(), 110}, {capClear_[2].get(), 110}, {capClear_[3].get(), 110}, {capClear_[4].get(), 110},
-                  {capClear_[5].get(), 110}});
+      flowRow(a, {{capClear_[0].get(), cw[0]}, {capClear_[1].get(), cw[1]}, {capClear_[2].get(), cw[2]}, {capClear_[3].get(), cw[3]}, {capClear_[4].get(), cw[4]},
+                  {capClear_[5].get(), cw[5]}});
       caps_.setBounds(a.reduced(2, 2));
     }
     return std::max(yL, yR) - tok::gap - r.getY();
@@ -2107,8 +2111,31 @@ class EngineeringView : public SpaceView {
     }
     const bool one = inW < 860;
     const int top = one ? 32 : 0;  // étroit : l'interrupteur et la langue des bulles passent sur leur propre rangée
-    const int hEngine = hudRowsH(10), hSafety = hudRowsH(7), hState = hudRowsH(9), hPreset = hudRowsH(4), hFiles = hudRowsH(3);
-    const int hd = top + (one ? hEngine + hSafety + hState + hPreset + hFiles + 4 * tok::gap : std::max({hEngine, hSafety, hState}) + tok::gap + std::max(hPreset, hFiles));
+    // tables dans l'ordre de la maquette n° 2 (ENGINE, SAFETY COUNTERS, STATE, puis PRESET DETAILS, SOUND FILES), avec la
+    // largeur utile de chacune (aucune clé ni valeur courante coupée, mesurée : rowsNaturalWidth) : une rangée prend
+    // autant de tables que la largeur en tient, la place en plus est partagée en proportion. 1440 x 900 : trois colonnes
+    // puis deux tables ; plus étroit : deux tables par rangée, puis une
+    struct Table {
+      HudDisplay* hud;
+      int minW, h;
+    };
+    const std::array<Table, 5> tables{{{&diagHud_, 400, hudRowsH(10)}, {&diagSafety_, 280, hudRowsH(7)}, {&diagState_, 400, hudRowsH(9)},
+                                       {&diagPreset_, 460, hudRowsH(4)}, {&diagFiles_, 300, hudRowsH(3)}}};
+    std::vector<std::pair<size_t, size_t>> rowsOf;  // tables [début, fin) de chaque rangée
+    for (size_t i = 0; i < tables.size();) {
+      size_t j = i + 1;
+      int sum = tables[i].minW;
+      while (j < tables.size() && sum + tok::gap + tables[j].minW <= inW) sum += tok::gap + tables[j++].minW;
+      rowsOf.emplace_back(i, j);
+      i = j;
+    }
+    const auto rowH = [&](std::pair<size_t, size_t> rw) {
+      int h = 0;
+      for (size_t k = rw.first; k < rw.second; ++k) h = std::max(h, tables[k].h);
+      return h;
+    };
+    int hd = top - tok::gap;
+    for (const auto& rw : rowsOf) hd += rowH(rw) + tok::gap;
     a = placeSection(SecDiag, x, y, w, hd, apply);
     if (apply) {
       const auto& pl = secPlate_[SecDiag];
@@ -2121,19 +2148,18 @@ class EngineeringView : public SpaceView {
         sub.setBounds(sub.getBounds().withRight(std::max(sub.getX(), reactive_.getX() - 8)));
       }
       diag_.setBounds(a);
-      if (one) {
-        for (auto [hud, h] : {std::pair<HudDisplay*, int>{&diagHud_, hEngine}, {&diagSafety_, hSafety}, {&diagState_, hState}, {&diagPreset_, hPreset}, {&diagFiles_, hFiles}}) {
-          hud->setBounds(a.removeFromTop(h));
-          a.removeFromTop(tok::gap);
+      int yy = a.getY();
+      for (const auto& rw : rowsOf) {
+        int sum = 0;
+        for (size_t k = rw.first; k < rw.second; ++k) sum += tables[k].minW;
+        const int h = rowH(rw), free = a.getWidth() - static_cast<int>(rw.second - rw.first - 1) * tok::gap;
+        int xx = a.getX();
+        for (size_t k = rw.first; k < rw.second; ++k) {
+          const int tw = k + 1 == rw.second ? a.getRight() - xx : tables[k].minW * free / sum;
+          tables[k].hud->setBounds(xx, yy, tw, h);
+          xx += tw + tok::gap;
         }
-      } else {
-        const int cw = (a.getWidth() - 2 * tok::gap) / 3, h1 = std::max({hEngine, hSafety, hState});
-        diagHud_.setBounds(a.getX(), a.getY(), cw, h1);
-        diagSafety_.setBounds(a.getX() + cw + tok::gap, a.getY(), cw, h1);
-        diagState_.setBounds(a.getX() + 2 * (cw + tok::gap), a.getY(), a.getWidth() - 2 * (cw + tok::gap), h1);
-        const int y2 = a.getY() + h1 + tok::gap, h2 = std::max(hPreset, hFiles);
-        diagPreset_.setBounds(a.getX(), y2, cw, h2);
-        diagFiles_.setBounds(a.getX() + cw + tok::gap, y2, cw, h2);
+        yy += h + tok::gap;
       }
     }
     return y - tok::gap - r.getY();

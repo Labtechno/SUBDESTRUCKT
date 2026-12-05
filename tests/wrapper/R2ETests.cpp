@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "TestKit.h"
+#include "S7Compat.h"
 #include "plugin/PluginProcessor.h"
 #include "core/Parameters.h"
 #include "core/ModMatrix.h"
@@ -272,8 +273,8 @@ void testR2EInspectorOrder() {
       if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && c.getParentComponent() == &in) {
         p.labels.push_back(l);
         const auto t = l->getText();
-        if (t.contains("EFFECTIVE")) p.info = l;
-        else if (t.contains("STABLE ID")) p.tech = l;
+        if (sbd::s7::isInspectorInfo(t)) p.info = l;  // R2-S (reprise déclarée) : ligne NOW, bloc technique sans RATES, path, STABLE ID
+        else if (sbd::s7::isInspectorTech(t)) p.tech = l;
         else if (t.contains("MODULATION") || t.contains("#") || t.contains("Structural")) p.mods = l;
         else if (p.title == nullptr) p.title = l;
       }
@@ -331,14 +332,12 @@ void testR2EInspectorOrder() {
         if (p.title == nullptr || p.info == nullptr || p.tech == nullptr || p.mods == nullptr || p.alias == nullptr || p.add == nullptr) why = "element introuvable";
         else {
           const auto it = p.info->getText(), tt = p.tech->getText();
-          const int b = lineIndex(it, "BASE"), e = lineIndex(it, "EFFECTIVE"), rg = lineIndex(it, "RANGE"), un = lineIndex(it, "UNIT"), df = lineIndex(it, "DEFAULT");
-          const int au = lineIndex(tt, "automation"), ra = lineIndex(tt, "RATES"), pa = lineIndex(tt, "path"), sid = lineIndex(tt, "STABLE ID");
-          const int lastTech = juce::StringArray::fromLines(tt).size() - 1;
+          const int b = lineIndex(it, "BASE"), e = lineIndex(it, sbd::s7::effKey()), rg = lineIndex(it, "RANGE"), un = lineIndex(it, "UNIT"), df = lineIndex(it, "DEFAULT");
           if (!(yOf(p.title).getBottom() <= yOf(p.alias).getY() && yOf(p.alias).getBottom() <= yOf(p.info).getY())) why = "nom, commande, bloc principal";
           else if (!(b == 0 && e == 1 && rg > e && un == rg + 1 && df == un + 1 && df == juce::StringArray::fromLines(it).size() - 1)) why = "lignes BASE, EFFECTIVE, RANGE, UNIT, DEFAULT";
           else if (!(yOf(p.info).getBottom() <= yOf(p.add).getY() + 60 && yOf(p.info).getBottom() <= yOf(p.mods).getY() && yOf(p.add).getBottom() <= yOf(p.mods).getY())) why = "bloc des modulations";
           else if (!(yOf(p.mods).getBottom() <= yOf(p.tech).getY())) why = "bloc technique sous les modulations";
-          else if (!(au == 0 && ra > au && pa == ra + 1 && sid == pa + 1 && sid == lastTech)) why = "lignes automation, RATES, path, STABLE ID";
+          else if (!sbd::s7::inspectorTechOrder(tt)) why = "lignes automation, RATES, path, STABLE ID";
           else {
             for (auto* l : p.labels)
               if (l != p.tech && yOf(l).getY() > yOf(p.tech).getY()) why = "texte sous STABLE ID";
@@ -412,7 +411,7 @@ void testR2EInspectorOrder() {
       const bool okB = value(it, "BASE") == juce::String(displayValue(pid, base));
       const bool okR = value(it, "RANGE") == juce::String(displayValue(pid, sp.minValue)) + " .. " + juce::String(displayValue(pid, sp.maxValue));
       const bool okD = value(it, "DEFAULT") == juce::String(displayValue(pid, sp.defaultValue));
-      const bool okE = value(it, "EFFECTIVE").startsWith("NO DATA");  // aucun bloc audio publié : jamais de valeur déduite
+      const bool okE = value(it, sbd::s7::effKey()).startsWith("NO DATA");  // aucun bloc audio publié : jamais de valeur déduite
       noData += okE ? 1 : 0;
       ++checked;
       if (!(okB && okR && okD && okE)) {
@@ -434,7 +433,7 @@ void testR2EInspectorOrder() {
     bool effOk = false, effSeen = false;
     if (const auto p = parts(); p.info != nullptr) {
       auto& tel = rig.p->telemetry();
-      const auto shown = value(p.info->getText(), "EFFECTIVE");
+      const auto shown = value(p.info->getText(), sbd::s7::effKey());
       if (tel.modulated[static_cast<size_t>(idx(ParamId::WtX))].load()) {
         effSeen = true;
         // la valeur affichée est au format de la nomenclature : elle se relit par displayValue d'une valeur de la plage
@@ -478,8 +477,8 @@ void testR2EInspectorForm() {
     walkE(in, [&](juce::Component& c) {
       if (&c == &in || !c.isShowing()) return;
       if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && c.getParentComponent() == &in) {
-        if (l->getText().contains("EFFECTIVE")) p.info = l;
-        else if (p.title == nullptr && l->getTooltip().contains("STABLE ID")) p.title = l;
+        if (sbd::s7::isInspectorInfo(l->getText())) p.info = l;
+        else if (p.title == nullptr && sbd::s7::isInspectorTech(l->getTooltip())) p.title = l;
       }
       if (dynamic_cast<BoundControl*>(&c) != nullptr && p.alias == nullptr) p.alias = &c;
       if (auto* a = dynamic_cast<ActionCell*>(&c)) {
@@ -549,7 +548,7 @@ void testR2EInspectorForm() {
             if (!(t.getX() < a.getX() && a.getRight() <= i2.getX() && i2.getRight() <= d.getX() && d.getRight() <= sc.getX())) wb = "ordre de gauche a droite";
             const auto lines = juce::StringArray::fromLines(p.info->getText());
             const auto f = p.info->getFont();
-            if (wb.empty() && !(lines.size() == 5 && lines[0].startsWith("BASE") && lines[1].startsWith("EFFECTIVE") && lines[4].startsWith("DEFAULT"))) wb = "lignes du bloc principal";
+            if (wb.empty() && !(lines.size() == 5 && lines[0].startsWith("BASE") && lines[1].startsWith(sbd::s7::effKey()) && lines[4].startsWith("DEFAULT"))) wb = "lignes du bloc principal";
             if (wb.empty() && !(in.getLocalBounds().contains(i2) && i2.getHeight() >= lines.size() * 13)) wb = "ligne DEFAULT non visible";
             for (const auto& l : lines)
               if (wb.empty() && juce::GlyphArrangement::getStringWidth(f, l) > static_cast<float>(i2.getWidth()) - 4.0f) wb = "ligne du bloc principal sur deux lignes";
@@ -557,7 +556,7 @@ void testR2EInspectorForm() {
               if (wb.empty() && !(in.getLocalBounds().contains(inIn(cell)) && cell->textFits())) wb = std::string("action ") + k;
             const auto tip = p.title->getTooltip();
             const auto tl = juce::StringArray::fromLines(tip);
-            if (wb.empty() && !(tip.contains("automation") && tip.contains("RATES") && tip.contains("path") && tl.size() > 0 && tl[tl.size() - 1].startsWith("STABLE ID"))) wb = "infobulle du nom";
+            if (wb.empty() && !(tl.size() > 0 && sbd::s7::inspectorTechOrder(tip))) wb = "infobulle du nom";
           }
           if (!wb.empty()) {
             ++badBand;
@@ -730,6 +729,12 @@ namespace {
 const int kE03GroupOf[10] = {0, 0, 1, 2, 3, 3, 4, 1, 4, 3};
 const std::vector<int> kE03Tools[5] = {{0, 1}, {2, 7}, {3}, {4, 5, 9}, {6, 8}};
 const char* kE03Groups[5] = {"NETWORK", "MODULATION", "BANK LAB", "STATE", "TOOLS"};
+// R2-S (reprise déclarée, cahier S §2.1, validé le 2026-12-05 à 12 h 15) : une rangée de 6 pages, sans seconde rangée ;
+// une page montre toutes ses sections (adresses d'outil) ; premier clic sur une page : sa première section
+const int kS7PageOf[10] = {0, 1, 2, 3, 4, 4, 5, 4, 5, 4};
+const char* kS7Pages[6] = {"FM NETWORK", "CROSS NETWORK", "MODULATION", "BANK LAB", "SETUP", "TOOLS"};
+const int kS7Default[6] = {0, 1, 2, 3, 4, 6};
+const int kS7Last[6] = {0, 1, 2, 3, 9, 8};  // dernière adresse de chaque page (mémoire de la page)
 
 TabStrip* e03Strip(juce::Component* view, const char* id) {
   TabStrip* out = nullptr;
@@ -759,6 +764,12 @@ bool e03TableOk(EngRig& rig) {
   auto* sv = dynamic_cast<SpaceView*>(view);
   auto* g = e03Strip(view, "eng.groups");
   auto* t = e03Strip(view, "eng.tools");
+  if (sbd::s7::on()) {  // R2-S : rangée unique de 6 pages, page de l'outil ouvert sélectionnée
+    if (sv == nullptr || g == nullptr || g->count() != 6 || (t != nullptr && t->isShowing())) return false;
+    for (int k = 0; k < 6; ++k)
+      if (g->name(k) != kS7Pages[k]) return false;
+    return g->current() == kS7PageOf[sv->currentTab()];
+  }
   if (sv == nullptr || g == nullptr || t == nullptr || g->count() != 5) return false;
   for (int k = 0; k < 5; ++k)
     if (g->name(k) != kE03Groups[k]) return false;
@@ -772,6 +783,14 @@ bool e03TableOk(EngRig& rig) {
 int e03Go(EngRig& rig, int to) {
   int clicks = 0;
   if (e03Tool(rig) == to) return 0;
+  if (sbd::s7::on()) {  // R2-S : l'outil est montré dès que sa page l'est (0 clic sur la même page, 1 sinon)
+    if (kS7PageOf[e03Tool(rig)] != kS7PageOf[to]) {
+      e03Click(e03Strip(rig.m->currentView(), "eng.groups"), kS7PageOf[to]);
+      ++clicks;
+      rig.settle(1);
+    }
+    return kS7PageOf[e03Tool(rig)] == kS7PageOf[to] ? clicks : -1;
+  }
   if (kE03GroupOf[e03Tool(rig)] != kE03GroupOf[to]) {
     e03Click(e03Strip(rig.m->currentView(), "eng.groups"), kE03GroupOf[to]);
     ++clicks;
@@ -875,7 +894,9 @@ void testR2EWorkbench() {
             // R2-R (décision du propriétaire du 2026-12-05, 9 h 10 : « BANK LAB défile en petite fenêtre (Recommandé) ») :
             // la nouvelle page BANK LAB suit la règle « Défilement » de R2-K (BL-FIT-01) : elle défile sous 1440 x 900 ;
             // à 1440 x 900 elle ne défile jamais aux zooms 75 et 100 % ; les 9 autres outils gardent le critère
-            const bool bankScroll = tool == 3 && rig.m->context().bankLab;
+            // R2-S (reprise déclarée, S-FIT-01 validé le 2026-12-05 à 12 h 15) : SETUP et TOOLS (adresses 4 à 9) suivent la
+            // même règle : défilement sous 1440 x 900, jamais à 1440 x 900 aux zooms 75 et 100 %
+            const bool bankScroll = (tool == 3 && rig.m->context().bankLab) || (sbd::s7::on() && tool >= 4);
             if (bankScroll && zoom <= 100) {
               bankLow += oh > 0 ? 1 : 0;
               if (sz.x == 1440 && oh > 0) ++bank1440;
@@ -896,8 +917,8 @@ void testR2EWorkbench() {
                cases, judged, below, overW, hZones, outside, overlaps, vScroll, worstV);
   }
   tk::result("ENG-VS", cases == 240 && vLow == 0 && bank1440 == 0,
-             "defilement vertical de la vue, 240 cas : zooms 75 et 100 %% : %d cas hors BANK LAB (critere 0) ; BANK LAB (decision du 2026-12-05, 9 h 10 : defile en petite fenetre) : %d cas sous 1440 x 900 (releve), %d a 1440 x 900 (critere 0) ; zoom 150 %% : %d cas, pire %d px (releve)",
-             vLow, bankLow, bank1440, vHigh, worstV);
+             "defilement vertical de la vue, 240 cas : zooms 75 et 100 %% : %d cas hors BANK LAB%s (critere 0) ; BANK LAB (decision du 2026-12-05, 9 h 10 : defile en petite fenetre)%s : %d cas sous 1440 x 900 (releve), %d a 1440 x 900 (critere 0) ; zoom 150 %% : %d cas, pire %d px (releve)",
+             vLow, sbd::s7::on() ? ", SETUP et TOOLS" : "", sbd::s7::on() ? " et R2-S (SETUP, TOOLS, S-FIT-01)" : "", bankLow, bank1440, vHigh, worstV);
   // ---- WS-E07 : table pendant un geste ouvert sur un NEXUS de FM NETWORK
   {
     rig.configure(1440, 900, true);
@@ -931,14 +952,16 @@ void testR2EWorkbench() {
     std::set<int> reached;
     const bool startOk = e03Tool(r2) == 0 && e03TableOk(r2);
     bad += startOk ? 0 : 1;
-    // clic sur chaque groupe : premier outil par defaut
-    for (int g = 0; g < 5; ++g) {
+    // clic sur chaque groupe : premier outil par defaut (R2-S : chaque page, sa premiere section)
+    const int groups = sbd::s7::on() ? 6 : 5;
+    for (int g = 0; g < groups; ++g) {
       e03Click(e03Strip(r2.m->currentView(), "eng.groups"), g);
       r2.settle(1);
-      if (e03Tool(r2) != kE03Tools[g][0] || !e03TableOk(r2)) ++bad, tk::info("ENG-NAV : groupe %d, outil par defaut %d attendu, %d obtenu", g, kE03Tools[g][0], e03Tool(r2));
+      const int want = sbd::s7::on() ? kS7Default[g] : kE03Tools[g][0];
+      if (e03Tool(r2) != want || !e03TableOk(r2)) ++bad, tk::info("ENG-NAV : groupe %d, outil par defaut %d attendu, %d obtenu", g, want, e03Tool(r2));
     }
     // WS-E08, passe 1 (memoire initiale : apres le tour ci-dessus, chaque groupe memorise son premier outil)
-    int one = 0, two = 0, fail = 0, worst = 0;
+    int zero = 0, one = 0, two = 0, fail = 0, worst = 0;  // R2-S : 0 clic quand l'outil est sur la page montree
     auto pass = [&] {
       for (int a = 0; a < 10; ++a)
         for (int b = 0; b < 10; ++b) {
@@ -946,7 +969,8 @@ void testR2EWorkbench() {
           r2.m->showSubTab(2, a);
           r2.settle(1);
           const int n = e03Go(r2, b);
-          if (n == 1) ++one;
+          if (n == 0) ++zero;
+          else if (n == 1) ++one;
           else if (n == 2) ++two;
           else ++fail;
           worst = std::max(worst, n);
@@ -956,10 +980,10 @@ void testR2EWorkbench() {
     pass();
     const int one1 = one, two1 = two;
     // memoire : ouvrir le dernier outil de chaque groupe, partir, revenir par le groupe
-    for (int g = 0; g < 5; ++g) {
-      const int last = kE03Tools[g].back();
+    for (int g = 0; g < groups; ++g) {
+      const int last = sbd::s7::on() ? kS7Last[g] : kE03Tools[g].back();
       r2.m->showSubTab(2, last);
-      const int other = (g + 1) % 5;
+      const int other = (g + 1) % groups;
       e03Click(e03Strip(r2.m->currentView(), "eng.groups"), other);
       r2.settle(1);
       e03Click(e03Strip(r2.m->currentView(), "eng.groups"), g);
@@ -970,11 +994,13 @@ void testR2EWorkbench() {
     r2.p->getStateInformation(after);
     const bool same = before == after;
     tk::result("ENG-NAV", bad == 0 && reached.size() == 10 && same,
-               "cinq groupes (NETWORK, MODULATION, BANK LAB, STATE, TOOLS), outils atteints par clic %d sur 10, ecarts (outil par defaut, table, memoire du dernier outil) %d ; etat du plugin "
+               "%s, outils atteints par clic %d sur 10, ecarts (outil par defaut, table, memoire du dernier outil) %d ; etat du plugin "
                "avant / apres navigation : %s (%d octets)",
+               sbd::s7::on() ? "[R2-S : six pages (FM NETWORK, CROSS NETWORK, MODULATION, BANK LAB, SETUP, TOOLS)]" : "cinq groupes (NETWORK, MODULATION, BANK LAB, STATE, TOOLS)",
                static_cast<int>(reached.size()), bad, same ? "identique" : "DIFFERENT", static_cast<int>(before.getSize()));
-    tk::result("WS-E08", fail == 0 && worst <= 2 && one + two == 180,
-               "180 trajets (90 x 2 passes) : 1 clic %d, 2 clics %d, echecs %d, pire %d (0.4.1 : 1 clic) ; passe 1 : %d a 1 clic, %d a 2 clics", one, two, fail, worst, one1, two1);
+    tk::result("WS-E08", fail == 0 && worst <= 2 && zero + one + two == 180,
+               "180 trajets (90 x 2 passes) : 0 clic (outil sur la page montree, R2-S) %d, 1 clic %d, 2 clics %d, echecs %d, pire %d (0.4.1 : 1 clic) ; passe 1 : %d a 1 clic, %d a 2 clics", zero, one, two,
+               fail, worst, one1, two1);
   }
   // ---- WS-E03
   {
@@ -1038,6 +1064,8 @@ void testR2EEmptyLists() {
     tl.createLayout(a, static_cast<float>(l.getWidth() - 4));
     return tl.getHeight() <= static_cast<float>(l.getHeight()) && tl.getWidth() <= static_cast<float>(l.getWidth());
   };
+  // R2-S (reprise déclarée) : message de MIDI LEARN au mot validé (« No MIDI assignment yet. », S-NOUVEAUX-TEXTES.csv)
+  const char* midiEmpty = sbd::s7::on() ? "No MIDI assignment yet." : "NO MIDI ASSIGNMENT YET";
   int casesA = 0, badA = 0;
   struct Cfg { int w, h; bool insp; int zoom; };
   std::vector<Cfg> cfgs;
@@ -1055,7 +1083,7 @@ void testR2EEmptyLists() {
       ++casesA;
       auto* l = hint();
       auto* view = rig.m->currentView();
-      bool ok = l != nullptr && l->getText().startsWith(tool == 2 ? "NO MODULATION LINK YET" : "NO MIDI ASSIGNMENT YET");
+      bool ok = l != nullptr && l->getText().startsWith(tool == 2 ? "NO MODULATION LINK YET" : midiEmpty);
       if (ok) {
         const auto r = view->getLocalArea(l, l->getLocalBounds());
         ok = view->getLocalBounds().contains(r) && !r.isEmpty() && whole(*l);
@@ -1122,7 +1150,7 @@ void testR2EEmptyLists() {
   for (int cc = 0; cc < 128; ++cc)
     if (ml.ccToParam[static_cast<size_t>(cc)] >= 0) rig.p->clearMidiLearn(cc);
   rig.settle(6);
-  if (auto* l = hint(); l == nullptr || !l->getText().startsWith("NO MIDI ASSIGNMENT YET")) ++badC, tk::info("ENG-EMPTY (c) : apres retrait, message non revenu");
+  if (auto* l = hint(); l == nullptr || !l->getText().startsWith(midiEmpty)) ++badC, tk::info("ENG-EMPTY (c) : apres retrait, message non revenu");
   // (d) texte accessible : le composant est un juce::Label (role de texte statique), verifie par le type en (a)
   tk::result("ENG-EMPTY", casesA == 20 && badA == 0 && badB == 0 && badC == 0,
              "(a) message d'aide visible, dans les bornes, texte entier : %d cas (10 configurations x MODULATION, MIDI LEARN), ecarts %d ; (b) MODULATION, lien ajoute / filtre sans resultat / "
@@ -1740,17 +1768,26 @@ void testR2EDiagnostics() {
     rig.settle(2);
     HudDisplay* hud = nullptr;
     juce::Label* text = nullptr;
+    std::map<juce::String, juce::String> row;
+    int tables = 0;
     walkE(*rig.m, [&](juce::Component& c) {
-      if (auto* h = dynamic_cast<HudDisplay*>(&c); h != nullptr && h->data().title == "DIAGNOSTICS") hud = h;
+      if (auto* h = dynamic_cast<HudDisplay*>(&c); h != nullptr && !sbd::s7::on() && h->data().title == "DIAGNOSTICS") hud = h;
+      // R2-S (reprise déclarée) : DIAGNOSTICS en cinq tables nommées, lignes lues dans toutes (mots validés)
+      if (auto* h = dynamic_cast<HudDisplay*>(&c); h != nullptr && sbd::s7::on() && h->variant() == sbd::r2::HudVariant::Diagnostic && c.isShowing()) {
+        hud = h;
+        ++tables;
+        for (const auto& r : h->data().rows) row[r.key] = r.value;
+      }
       if (auto* l = dynamic_cast<juce::Label*>(&c); l != nullptr && l->getText().startsWith("build ")) text = l;
     });
     const std::string tag = names[sc];
-    if (hud == nullptr || text == nullptr) {
+    if (hud == nullptr || text == nullptr || (sbd::s7::on() && tables != sbd::s7::diagTables())) {
       chk(false, tag + " : HUD ou texte introuvable");
       continue;
     }
-    std::map<juce::String, juce::String> row;
-    for (const auto& r : hud->data().rows) row[r.key] = r.value;
+    if (!sbd::s7::on())
+      for (const auto& r : hud->data().rows) row[r.key] = r.value;
+    const auto key = [](const char* k) { return sbd::s7::diagKey(k); };
     const juce::String t = text->getText();
     auto line = [&](const juce::String& key) {  // ligne du texte accessible commençant par key
       juce::StringArray ls;
@@ -1762,11 +1799,12 @@ void testR2EDiagnostics() {
     const bool prepared = sc != 0, published = sc == 2 || sc == 4;
     // présence (WS-E06)
     for (const char* k : {"Authorization", "Transport", "Non-finite", "Guard +30 dBFS", "PM bound", "Limiter", "ELP +24 dBFS", "Dropped events", "Panic", "TA log"})
-      if (row.find(k) == row.end()) ++presenceBad, tk::info("WS-E06 : %s : ligne absente %s", tag.c_str(), k);
+      if (row.find(key(k)) == row.end()) ++presenceBad, tk::info("WS-E06 : %s : ligne absente %s", tag.c_str(), key(k).toRawUTF8());
     // (a) / (d) préparation
-    const juce::String fs = row["host / engine Fs"], t2 = row["T2 (D)"], lat = row["Host latency"];
+    const juce::String fs = row[key("host / engine Fs")], t2 = row[key("T2 (D)")], lat = row["Host latency"];
     if (!prepared) {
       chk(fs.contains("not prepared") && !fs.contains("K 1"), tag + " : Fs/K '" + fs.toStdString() + "'");
+      if (sbd::s7::on()) chk(!row["Quality"].contains(juce::String::fromUTF8("\xc3\x97")), tag + " : Quality '" + row["Quality"].toStdString() + "'");  // R2-S : K sur la ligne Quality (×K), seulement préparé
       chk(!t2.containsAnyOf("0123456789") || t2.contains("not prepared"), tag + " : T2 '" + t2.toStdString() + "'");
       chk(!lat.contains("decimation 0") || lat.contains("not prepared"), tag + " : latence '" + lat.toStdString() + "'");
       chk(!line("K ").containsAnyOf("0123456789") && !line("T2 (D)").contains("engine samples"), tag + " : texte accessible K/T2");

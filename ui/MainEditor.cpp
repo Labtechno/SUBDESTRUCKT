@@ -406,7 +406,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   ctx_.bankLab = true;
   // R2-S (étape 7) : nouvelle ENGINEERING derrière son interrupteur, éteint dans le plugin jusqu'à la mise en service ;
   // allumé seulement par les bancs (eng7ForTests)
-  ctx_.eng7 = eng7ForTests();
+  ctx_.eng7 = eng7Enabled();
   ctx_.select = [this](ParamId id) { selectParam(id); };
   ctx_.reveal = [this](ParamId id) {  // R2-I (INC-01) : demande explicite, l'Inspector s'ouvre sur le paramètre
     selectParam(id);

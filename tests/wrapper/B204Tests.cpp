@@ -32,6 +32,7 @@
 #include <vector>
 
 #include "TestKit.h"
+#include "S7Compat.h"
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/MainEditor.h"
@@ -83,7 +84,11 @@ const std::set<std::string>& retiredR2J() {
     for (const char* path : {"docs/ARCH-UI-04-R2/J-PERFORMANCE/R2-J-RETIRED-OCCURRENCES.csv", "docs/ARCH-UI-04-R2/K-PERFORMANCE-2/K-RETIRED-OCCURRENCES.csv",
                              "docs/ARCH-UI-04-R2/M-SOUND-DESIGN/M-RETIRED-OCCURRENCES.csv",
                              // R2-O (O-3) : touches « + ROUTE » et « − ROUTE » remplacées par les mots validés le 2026-12-04
-                             "docs/ARCH-UI-04-R2/O-MODULATION/o3/O3-RETIRED-OCCURRENCES.csv"}) {
+                             "docs/ARCH-UI-04-R2/O-MODULATION/o3/O3-RETIRED-OCCURRENCES.csv",
+                             // R2-S (étape 7) : lignes de l'Inspector retirées ou renommées (décision du 2026-12-05, 12 h 15),
+                             // seulement quand la nouvelle ENGINEERING est allumée (mise en service ou simulation des bancs)
+                             "docs/ARCH-UI-04-R2/S-ENGINEERING/S-RETIRED-OCCURRENCES.csv"}) {
+      if (juce::String(path).contains("S-ENGINEERING") && !sbd::s7::on()) continue;
       const juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(path);
       juce::StringArray lines;
       lines.addLines(f.loadFileAsString());

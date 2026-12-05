@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "TestKit.h"
+#include "S7Compat.h"
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
 #include "support/HeadlessPeer.h"
@@ -123,6 +124,13 @@ struct Fx {
       if (m->isVisibleInEditor(h) && !m->barComponent().isParentOf(h) && (h->variant() == v || (title != nullptr && h->data().title == title))) return h;
     return nullptr;
   }
+  // tables de DIAGNOSTICS montrées (une avant R2-S, cinq après)
+  std::vector<HudDisplay*> diagTables() {
+    std::vector<HudDisplay*> out;
+    for (auto* h : findAll<HudDisplay>(*m))
+      if (m->isVisibleInEditor(h) && !m->barComponent().isParentOf(h) && h->variant() == sbd::r2::HudVariant::Diagnostic) out.push_back(h);
+    return out;
+  }
   ScopeView* scope() {
     for (auto* s : findAll<ScopeView>(*m))
       if (m->isVisibleInEditor(s)) return s;
@@ -139,7 +147,7 @@ struct Fx {
     m->showSubTab(2, 8);
     for (int i = 0; i < 2; ++i) m->refreshNow();
     const sbd::r2::DisplayData::Row* out = nullptr;
-    if (auto* h = hud(sbd::r2::HudVariant::Diagnostic))
+    for (auto* h : diagTables())  // R2-S (reprise déclarée) : lignes lues dans toutes les tables de DIAGNOSTICS
       for (const auto& r : h->data().rows)
         if (r.key == k) {
           diagRows_[key] = r;
@@ -152,14 +160,13 @@ struct Fx {
   }
   juce::String inspectorText() {
     for (auto* l : findAll<juce::Label>(m->inspector()))
-      if (l->getText().contains("EFFECTIVE")) return l->getText();  // R2-E (E-02) : bloc principal de l'Inspector (repérage seul, critère inchangé)
+      if (sbd::s7::isInspectorInfo(l->getText())) return l->getText();  // R2-E (E-02) : bloc principal de l'Inspector (repérage seul, critère inchangé) ; R2-S : ligne NOW (mot validé)
     return {};
   }
   juce::String diagCpu() {
-    auto* h = hud(sbd::r2::HudVariant::Diagnostic);
-    if (h == nullptr) return {};
-    for (const auto& r : h->data().rows)
-      if (r.key == "CPU") return r.value;
+    for (auto* h : diagTables())
+      for (const auto& r : h->data().rows)
+        if (r.key == "CPU") return r.value;
     return {};
   }
 };
@@ -363,7 +370,7 @@ void testB206Telemetry() {
     m.refreshLayout();
     fx->audio(1);
     for (int k = 0; k < 2; ++k) m.refreshNow();
-    const bool cpuLive = fx->diagCpu().contains("% of block");
+    const bool cpuLive = fx->diagCpu().contains(sbd::s7::on() ? "% of a block" : "% of block");  // R2-S : « % of a block (this computer) » (mot validé)
     for (int k = 0; k < TelemetryWatch::kStalePolls + 2; ++k) m.refreshNow();
     const bool cpuStale = fx->diagCpu().startsWith(noData);
     // processeur non préparé : fréquence inconnue, aucune bande inventée (CD-06), Fs « not prepared », rendu sans plantage
@@ -385,9 +392,9 @@ void testB206Telemetry() {
       fu->m->refreshLayout();
       for (int k = 0; k < 2; ++k) fu->m->refreshNow();
       bool fsDiag = false;
-      if (auto* h = fu->hud(sbd::r2::HudVariant::Diagnostic))
+      for (auto* h : fu->diagTables())
         for (const auto& r : h->data().rows)
-          if (r.key.contains("Fs")) fsDiag = r.value.contains("not prepared");
+          if (r.key.contains("Fs") || r.key == sbd::s7::diagKey("host / engine Fs")) fsDiag = r.value.contains("not prepared");
       fsUnknown = fsUnknown && fsDiag;
     }
     // invalidations : aucune invalidation périodique dans l'état NO DATA (seulement au changement d'état)
