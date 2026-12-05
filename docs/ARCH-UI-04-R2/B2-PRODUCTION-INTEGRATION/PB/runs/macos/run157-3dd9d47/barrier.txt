@@ -1,0 +1,4 @@
+echec connu (documente) : wrapper:AUT-02
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT BL-COST-01 FAIL dessin de la page BANK LAB 64 x 16, vignettes et commandes en cache : 2.49 ms (mediane de 31 ; moyenne 2.41, plus long 4.76 ; seuil 2 ms) ; pour information : grille seule 0.79 ms, premier affichage sans cache 7.59 ms
+wrapper : 334 criteres (2 FAIL), synthese 'wrapper_tests : 253 controles, 4 echecs, 334 criteres rapportes', code 1
+BARRIERE : REFUS
