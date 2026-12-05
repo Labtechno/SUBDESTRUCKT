@@ -53,3 +53,47 @@ change pas, le son des projets non plus.
 Retouches de place : WT CHAR remonte à côté de SYNC ; WT FILTER TYPE passe sous le pavé XY ; FB RESET passe à côté de
 FM FDBK (FM // TONE sur cinq colonnes) ; BALANCE rejoint MODE et AMOUNT dans MIX. Restent dans SOUND DESIGN : CEILING
 du limiteur (place) et AM DIR (direction du mode AM).
+
+## Réponse du propriétaire sur la version 2 (2026-12-05, lue vers 21 h 53) et version 3
+
+- Boutons ajoutés de la version 2 : « ok pour toutes tes propositions, mais ce n'est pas suffisant, il reste beaucoup de
+  place ; je veux encore des nouveaux contrôles qui ont un impact direct sur le son. L'idée du cadre PERFORMANCE c'est
+  d'y mettre les contrôles permettant d'avoir un effet direct sur le son en live. » Disposition : « voir ma réponse
+  précédente ».
+- FM VOLUME : « Oui, j'autorise (Recommandé) » : accord écrit pour ajouter ce réglage au moteur (`source/` et `plugin/`),
+  0 dB par défaut.
+- Cochés : MONITOR à la place de SYMBIOTIC CORE ; MONITOR refermé par double-clic ; correctif de CARRIER ; menu sans
+  identifiant.
+
+**Correction de Claude** : le DRIVE d'un filtre n'agit que sur le type F3 NONLINEAR (`source/dsp/Filters.cpp`, la
+saturation n'est appliquée qu'à ce type) ; avec les autres types il resterait grisé. La version 3 le range donc parmi les
+réglages du type F3 ci-dessous.
+
+### Version 3 (`maquettes/t1-performance-v3-1440x900.png`, `python3 t1-performance-v3.py`)
+
+Après chaque menu TYPE (trois filtres, trois distorsions), les réglages du type choisi (repère « ◆ ») ; quand le type est
+OFF, les réglages du premier type, inactifs (capuchon rouge, comme CUTOFF et RES aujourd'hui). FM et GLOBAL passent sur six colonnes (grille
+de 72 px du plugin). Dans WAVETABLE, le pavé XY laisse la place à un seul ◆ de distorsion.
+
+| Type de filtre | ◆ 1 | ◆ 2 |
+|---|---|---|
+| OFF | MODE (inactif) | FLT MIX (inactif) |
+| F1 Multimode | MODE (LP12, LP24, BP12, BP24, HP12, HP24, NOTCH) | FLT MIX |
+| F2 Comb | FDBK | DAMP |
+| F3 Nonlinear | MODE (LP, BP, HP) | DRIVE |
+| F4 Modal | DECAY | BRIGHT |
+
+| Type de distorsion | ◆ 1 | ◆ 2 | ◆ 3 |
+|---|---|---|---|
+| OFF | DRIVE (inactif) | FOLD (inactif) | SYM (inactif) |
+| N1 Asymmetric Wavefolder | DRIVE | FOLD | SYM |
+| D1 Variable Rate Crusher | BITS | RATE | JITTER |
+| Y1 Transient Destroyer | TRANSIENT | THRESH | RATIO |
+| S1 Ring/Frequency Shifter | MODE (RING, SHIFT) | FREQ | SHIFT |
+| N2 Feedback Waveshaper | FDBK | DELAY | SELF OSC |
+| D2 Glitch Buffer | SIZE | SPEED | FREEZE |
+| Y2 Envelope Shaper | DEPTH | SENS | RELEASE |
+| S2 Spectral Freeze | FREEZE | BLUR | SHIFT |
+
+Nouveau aussi : CAR WAVE (forme d'onde de l'opérateur porteur de la route principale, celle de FM INDEX), en haut à droite
+de FM // TONE. Les libellés suivront la nomenclature de SOUND DESIGN (`R2-CONTROL-LABELS-R1.csv`).
