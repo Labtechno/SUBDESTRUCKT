@@ -88,12 +88,30 @@ de 72 px du plugin). Dans WAVETABLE, le pavé XY laisse la place à un seul ◆ 
 | OFF | DRIVE (inactif) | FOLD (inactif) | SYM (inactif) |
 | N1 Asymmetric Wavefolder | DRIVE | FOLD | SYM |
 | D1 Variable Rate Crusher | BITS | RATE | JITTER |
-| Y1 Transient Destroyer | TRANSIENT | THRESH | RATIO |
+| Y1 Transient Destroyer | TRANS | THRESH | RATIO |
 | S1 Ring/Frequency Shifter | MODE (RING, SHIFT) | FREQ | SHIFT |
-| N2 Feedback Waveshaper | FDBK | DELAY | SELF OSC |
+| N2 Feedback Waveshaper | FDBK | DLY | SELF OSC |
 | D2 Glitch Buffer | SIZE | SPEED | FREEZE |
-| Y2 Envelope Shaper | DEPTH | SENS | RELEASE |
+| Y2 Envelope Shaper | DEPTH | SENS | REL |
 | S2 Spectral Freeze | FREEZE | BLUR | SHIFT |
 
 Nouveau aussi : CAR WAVE (forme d'onde de l'opérateur porteur de la route principale, celle de FM INDEX), en haut à droite
 de FM // TONE. Les libellés suivront la nomenclature de SOUND DESIGN (`R2-CONTROL-LABELS-R1.csv`).
+
+## Réponse du propriétaire sur la version 3 (2026-12-05, lue vers 22 h 07) et version 4
+
+- Réglages du type choisi : « oui, mais agrandis le cadre XY dans WAVETABLE, je veux que ce soit un carré. Le fait
+  d'agrandir ce cadre permettra de réorganiser les potards de ce cadre pour qu'il n'y ait plus d'espace libre. »
+- CAR WAVE : « Oui (Recommandé) ». Disposition : « Oui, on construit (Recommandé) ».
+
+### Version 4 (`maquettes/t1-performance-v4-1440x900.png`, `python3 t1-performance-v4.py`)
+
+- WAVETABLE : cadre XY carré de 238 px sur trois rangées (aujourd'hui 172 x 238), pavé carré de 152 px (aujourd'hui
+  124 x 151) ; à sa droite, trois colonnes : X, Y, WT Z / LEVEL, COARSE, FINE / SYNC, WT CHAR, + CHAR MODE
+  (`wt.char_mode` : QUANTIZE, BIT REDUCE, SAMPLE HOLD, ce que fait WT CHAR) ; dessous, sur six colonnes, la rangée du
+  filtre (menu, CUTOFF, RES, ◆, ◆) et celle de la distorsion (TYPE, MIX, GAIN, ◆, ◆, ◆). Plus aucune case vide.
+- Contrainte à 1440 x 900 (taille minimale) : ces cinq rangées prennent 27 px au PRISM, qui grandit de 20 % au lieu
+  d'un tiers ; CARRIER pareil, pour garder les deux colonnes alignées.
+- FM : la rangée gagnée à droite va à OPERATORS : forme d'onde de chaque opérateur (OP1 à OP4 WAVE, `op*.wave`). CAR
+  WAVE ferait alors doublon avec l'une d'elles ; sa case reçoit MOD TYPE (`op*.mode` de la porteuse de la route
+  principale : PM, LINEAR FM, THROUGH-ZERO FM, EXPONENTIAL FM).
