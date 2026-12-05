@@ -20,6 +20,7 @@ STATUT = {
     "SOUND DESIGN / MATRIX": "validé par le propriétaire le 2026-12-05 à 00 h 59 (R2-P, page SOUND DESIGN › MATRIX : « Oui, tout valider (Recommandé) »)",
     "ENGINEERING / VOICE / TUNING": "validé par le propriétaire le 2026-12-05 à 01 h 08 (R2-P, ENGINEERING › VOICE / TUNING : « Oui, tout valider (Recommandé) »)",
     "BARRE DU HAUT": "validé par le propriétaire le 2026-12-05 à 01 h 08 (R2-P, barre du haut et onglets : « Oui, tout valider (Recommandé) »)",
+    "PERFORMANCE / ÉCRANS": "validé par le propriétaire le 2026-12-05 à 01 h 40 (R2-P, phase de code, écrans de PERFORMANCE : « Oui, tout valider (Recommandé) »)",
 }
 # statut propre à une référence (texte validé puis complété sur décision du propriétaire)
 STATUT_REF = {}
@@ -1071,6 +1072,33 @@ for key, lab, fr, en in (("engines", "ENGINES", "Tous les réglages de la table 
                          ("matrix", "MATRIX", "Toutes les liaisons de modulation dans un tableau, avec leur réseau.",
                           "All the modulation links in a table, with their network.")):
     add(f"ui.sd.tab.{key}", "SOUND DESIGN (onglets)", lab, TAB, f"onglet {lab}", fr, f"{lab} tab", en)
+
+# ======================================================================================== PERFORMANCE (écrans)
+# Phase de code (2026-12-05) : le relevé de couverture (SBD_R2P_PROBE) trouve cinq éléments de PERFORMANCE qui ont une
+# infobulle ou prennent le focus et n'avaient pas de texte : le prisme, l'onde FM, la figure CROSS, le moniteur et son
+# sélecteur. Lus dans le code : ui/PerfScreens.cpp (PrismScreen, FmWaveScreen, CrossFigure), ui/Monitors.cpp (ScopeView,
+# ModeSelector) ; libellés lus sur l'écran (titres des cadres, titre du HUD de la figure).
+PAGE = "PERFORMANCE / ÉCRANS"
+add("ui.perf.prism", "WAVETABLE // PRISM", "PRISM", "ÉCRAN TOURNANT", "prisme de la table d'ondes",
+    "La forme d'onde à la position jouée et ses 16 premiers harmoniques, tels que la banque les contient : de face la forme, de profil le spectre ; WT Z n'y figure pas.",
+    "wavetable prism",
+    "The waveform at the played position and its first 16 harmonics, as stored in the bank: face-on the shape, side-on the spectrum; WT Z is not shown.")
+add("ui.perf.fm_wave", "FM // WAVE", "FM WAVE", "ÉCRAN TOURNANT", "onde du FM",
+    "Le son du moteur FM à la sortie du réseau (avant enveloppe, filtres et distorsion), sur deux périodes de la note jouée ; trait fin : une sinusoïde à sa hauteur.",
+    "FM wave",
+    "The FM engine sound at the network output (before envelope, filters and distortion), over two periods of the played note; thin line: a sine at its pitch.")
+add("ui.perf.cross_figure", "SYMBIOTIC CORE", "WT × FM", "PAVÉ CROSS", "figure CROSS",
+    "Le moteur WT en largeur face au moteur FM en hauteur, mesurés à la sortie du réseau sur deux périodes de la note ; le pavé règle WT>FM en largeur et FM>WT en hauteur.",
+    "CROSS figure",
+    "The WT engine across against the FM engine up, measured at the network output over two periods of the note; the pad sets WT>FM across and FM>WT up.")
+add("ui.perf.monitor", "MONITOR", "MONITOR", "ÉCRAN", "moniteur de sortie",
+    "Le son final du plugin (après OUT GAIN, le limiteur et PANIC), en mono : sa forme en SCOPE, son spectre en SPECTRUM, à titre indicatif.",
+    "output monitor",
+    "The plugin's final sound (after OUT GAIN, the limiter and PANIC), in mono: its waveform in SCOPE, its spectrum in SPECTRUM, as a guide.")
+add("ui.perf.monitor_mode", "MONITOR", "SCOPE / SPECTRUM", "SÉLECTEUR À SEGMENTS", "affichage du moniteur",
+    "Choisit ce que montre le moniteur : SCOPE, la forme du son de sortie ; SPECTRUM, son spectre.",
+    "monitor view",
+    "Chooses what the monitor shows: SCOPE, the output sound's waveform; SPECTRUM, its spectrum.")
 
 # contrôles : une bulle par référence ; aucun identifiant interne (StableID) dans un nom ou une phrase (RP-TXT-01)
 import re

@@ -1363,6 +1363,15 @@ class EngineeringView : public SpaceView {
     reactive_.setTooltip(juce::String::fromUTF8("Computer preference, never saved in a preset or a project. OFF: the signal flow, the networks and the "
                                                 "Effective markers of the controls stop moving; meters, scope, spectrum, CPU and states stay live."));
     reactive_.onUserToggle = [](bool on) { DisplayPrefs::setReactive(on); };
+    // R2-P (étape 5, INC-11 b ; cahier des charges §2) : langue des bulles d'aide, préférence de l'ordinateur (jamais dans le
+    // preset ni le projet), aussi choisie par l'installateur ; montrée avec l'interrupteur des nouvelles bulles
+    styled(helpLangTitle_, 10.0f, false, tok::textDim).setText("HELP LANGUAGE", juce::dontSendNotification);
+    helpLangTitle_.setJustificationType(juce::Justification::centredRight);
+    helpLang_.addItem(help::line("lang.en", help::Lang::En), 1);
+    helpLang_.addItem(help::line("lang.fr", help::Lang::Fr), 2);
+    helpLang_.setTitle("Help language");
+    helpLang_.setComponentID("action:eng.diag.help_language");
+    helpLang_.onChange = [this] { help::Prefs::setLanguage(helpLang_.getSelectedId() == 2 ? help::Lang::Fr : help::Lang::En); };
     restore_.setComponentID("action:eng.state.drone");
     restore_.setTitle(juce::String::fromUTF8(labels::fullName("eng.state.drone", nomen::kOut)));
     capNow_.onClick = [this] {
@@ -1378,7 +1387,8 @@ class EngineeringView : public SpaceView {
     }
     std::vector<juce::Component*> all{&fmTool_, &netInfo_, &crossTool_, &modTool_, &waveEd_, &cycle_, &import_, &export_, &banks_, &voice_, &presets_, &load_, &fav_,
                                       &saveName_, &saveTags_, &save_, &restore_, &state_, &profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_,
-                                      &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_, &learnSel_, &learnCancel_, &learnInfo_, &learnVp_, &diag_, &diagHud_, &reactive_, &caps_, &capNow_};
+                                      &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_, &learnSel_, &learnCancel_, &learnInfo_, &learnVp_, &diag_, &diagHud_, &reactive_, &caps_, &capNow_,
+                                      &helpLangTitle_, &helpLang_};
     for (auto& f : fam_) all.push_back(&f);
     for (auto& cc : capClear_) all.push_back(cc.get());
     for (auto* x : all) addChildComponent(*x);
@@ -1475,6 +1485,7 @@ class EngineeringView : public SpaceView {
     vis({&learnSel_, &learnCancel_, &learnInfo_, &learnVp_}, tab_ == 7);
     learnEmpty_.setVisible(tab_ == 7 && learnCcs_.empty());
     vis({&diagHud_, &reactive_}, tab_ == 8);
+    vis({&helpLangTitle_, &helpLang_}, tab_ == 8 && ctx_.helpBubbles);  // R2-P : avec l'interrupteur des nouvelles bulles
     diag_.setVisible(false);  // texte conservé hors écran (accessibilité) ; affichage : HUD Diagnostic
     vis({&caps_, &capNow_}, tab_ == 9);
     for (auto& cc : capClear_) cc->setVisible(tab_ == 9);
@@ -1610,6 +1621,10 @@ class EngineeringView : public SpaceView {
       const bool on = DisplayPrefs::reactive();
       reactive_.setToggleState(on, juce::dontSendNotification);
       reactive_.setCellState(on ? CellState::Active : CellState::Off);
+    }
+    {  // R2-P : langue affichée = préférence courante (changée ici, par l'installateur ou par un autre éditeur du processus)
+      const int id = help::Prefs::language() == help::Lang::Fr ? 2 : 1;
+      if (helpLang_.getSelectedId() != id) helpLang_.setSelectedId(id, juce::dontSendNotification);
     }
     auto& t = ctx_.proc.telemetry();
     const auto& st = ctx_.proc.engine().setup();
@@ -1815,6 +1830,9 @@ class EngineeringView : public SpaceView {
       auto a = r;
       auto top = a.removeFromTop(40);
       reactive_.setBounds(top.removeFromLeft(std::min(top.getWidth(), std::max(260, reactive_.r1Width()))).reduced(2));
+      top.removeFromLeft(tok::gap);
+      helpLangTitle_.setBounds(top.removeFromLeft(std::min(top.getWidth(), 110)));
+      helpLang_.setBounds(top.removeFromLeft(std::min(top.getWidth(), 130)).reduced(2, 8));
       a.removeFromTop(tok::gap / 2);
       diag_.setBounds(a);
       diagHud_.setBounds(a);
@@ -1831,7 +1849,7 @@ class EngineeringView : public SpaceView {
   TabStrip groups_, tabs_;
   std::array<int, 5> lastTool_{{0, 2, 3, 4, 6}};  // dernier outil ouvert par groupe (état d'interface, jamais persisté : INV-03)
   int toolsWidth_ = 0;                             // plus grande largeur R1 de la rangée d'outils, tous groupes (disposition stable)
-  juce::ComboBox topo_;
+  ListOnlyComboBox topo_;  // R2-P : flèches sans effet, comme TOPOLOGY… d'ENGINES (décision du 2026-12-05)
   juce::Label netInfo_;
   NetworkTool fmTool_;     // R2-F (F-03a) : remplace la grille de 16 cellules et le graphe (le moniteur de PERFORMANCE garde le sien)
   NetworkTool crossTool_;  // R2-F (F-03b) : remplace les deux grilles de cellules de CROSS
@@ -1860,6 +1878,8 @@ class EngineeringView : public SpaceView {
   juce::Label diag_, caps_;
   HudDisplay diagHud_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
   NeuralCell reactive_;  // G-03a : préférence REACTIVE / OFF de l'ordinateur
+  juce::Label helpLangTitle_;  // R2-P : « HELP LANGUAGE »
+  juce::ComboBox helpLang_;    // R2-P : English / Français, préférence de l'ordinateur
   ActionCell capNow_;
   std::unique_ptr<ActionCell> capClear_[6];
   std::unique_ptr<juce::FileChooser> chooser_;

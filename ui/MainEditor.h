@@ -98,7 +98,7 @@ class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropCo
   SubdestrucktProcessor& proc_;
   SymbioticLook look_;
   UiContext ctx_;
-  juce::TooltipWindow tooltips_{this, 700};
+  help::TooltipWindow tooltips_{this, ctx_, 700};  // R2-P : nouvelles bulles derrière l'interrupteur ctx_.helpBubbles
   // barre globale
   juce::Component bar_;
   ActionCell prev_{juce::String::fromUTF8("‹"), tok::text}, next_{juce::String::fromUTF8("›"), tok::text}, open_{nomenclatureText("bar.open", nomen::kOut, "Ouvrir"), tok::text},

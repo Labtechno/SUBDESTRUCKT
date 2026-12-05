@@ -36,6 +36,41 @@ h1="$(treehash "$B")"; install_pkg "$INST"; r=$?
 check PKG-03-reinstall "reinstallation de la meme version : code 0, contenu identique, identite conservee" \
   test "$r" = 0 -a "$(treehash "$B")" = "$h1" -a "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$B/Contents/Info.plist")" = com.labtechno.subdestruckt
 
+# PKG-07 (R2-P) : langue des bulles d'aide écrite pour l'utilisateur de la session : anglais sans choix, français quand
+# la case « Bulles d'aide en français » est cochée (-applyChoiceChangesXML) ; préférence d'avant restaurée ensuite
+CU="$(stat -f%Su /dev/console 2>/dev/null)"
+case "$CU" in ""|root|loginwindow|_mbsetupuser) CU="" ;; esac
+if [ -n "$CU" ]; then
+  CH="$(dscl . -read "/Users/$CU" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
+  HL="$CH/Library/Labtechno/SUBDESTRUCKT/help_language.txt"
+  SAVED="$(mktemp)"; had=0; [ -f "$HL" ] && cp "$HL" "$SAVED" && had=1
+  install_pkg "$INST"; r=$?
+  check PKG-07-en "langue des bulles sans choix : 'language en' pour l'utilisateur de la session ($CU), fichier a lui" \
+    test "$r" = 0 -a "$(grep -v '^#' "$HL" 2>/dev/null)" = "language en" -a "$(stat -f%Su "$HL" 2>/dev/null)" = "$CU"
+  CHOICES="$(mktemp -d)/choices.xml"
+  cat > "$CHOICES" <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<array>
+  <dict>
+    <key>attributeSetting</key><integer>1</integer>
+    <key>choiceAttribute</key><string>selected</string>
+    <key>choiceIdentifier</key><string>help_fr</string>
+  </dict>
+</array>
+</plist>
+XML
+  sudo installer -pkg "$INST" -target / -applyChoiceChangesXML "$CHOICES" >"$LOG" 2>&1; r=$?; cat "$LOG"
+  check PKG-07-fr "langue des bulles, case 'en francais' cochee : 'language fr' pour l'utilisateur de la session ($CU)" \
+    test "$r" = 0 -a "$(grep -v '^#' "$HL" 2>/dev/null)" = "language fr"
+  if [ "$had" = 1 ]; then cp "$SAVED" "$HL"; else rm -f "$HL"; fi
+else
+  install_pkg "$INST"; r=$?
+  check PKG-07-nouser "langue des bulles sans session utilisateur (console : $(stat -f%Su /dev/console 2>/dev/null)) : installation reussie, rien ecrit, journal explicite" \
+    sh -c "test $r = 0 && grep -q 'aucune session utilisateur' /var/log/install.log"
+fi
+
 # PKG-04 : désinstallation ciblée
 install_pkg "$UNIN"; r=$?
 check PKG-04 "desinstallation : bundle, manifeste et recu retires ; autre plugin et donnees personnelles conserves" \

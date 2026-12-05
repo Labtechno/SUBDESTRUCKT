@@ -5,7 +5,8 @@
   <organization>com.labtechno</organization>
   <welcome file="installer_welcome.html" mime-type="text/html"/>
   <conclusion file="installer_conclusion.html" mime-type="text/html"/>
-  <options customize="never" require-scripts="true" hostArchitectures="arm64" rootVolumeOnly="true"/>
+  <!-- R2-P : page « Type d'installation » montrée (langue des bulles d'aide) ; le plugin lui-même n'est pas décochable -->
+  <options customize="always" require-scripts="true" hostArchitectures="arm64" rootVolumeOnly="true"/>
   <domains enable_localSystem="true" enable_currentUserHome="false" enable_anywhere="false"/>
   <volume-check>
     <allowed-os-versions>
@@ -52,9 +53,23 @@ function sbdInstallationCheck() {
 ]]></script>
   <choices-outline>
     <line choice="default"/>
+    <line choice="help_fr"/>
+    <line choice="help_en"/>
   </choices-outline>
-  <choice id="default" title="SUBDESTRUCKT VST3">
+  <choice id="default" title="SUBDESTRUCKT VST3" enabled="false" selected="true">
     <pkg-ref id="com.labtechno.subdestruckt.vst3"/>
   </choice>
+  <!-- R2-P (étape 5, INC-11 b) : langue des bulles d'aide, anglais sans choix (décision du 2026-12-03). Une case :
+       cochée, français ; décochée, anglais (choix caché help_en, sélectionné quand help_fr ne l'est pas). Préférence de
+       l'utilisateur de la session, modifiable ensuite dans ENGINEERING › DIAGNOSTICS › HELP LANGUAGE. -->
+  <choice id="help_fr" title="Bulles d'aide en français · Help bubbles in French" start_selected="false"
+          description="Cochée : les bulles d'aide du plugin sont en français. Décochée : en anglais. Les noms des commandes restent en anglais. Modifiable ensuite dans ENGINEERING › DIAGNOSTICS › HELP LANGUAGE.">
+    <pkg-ref id="com.labtechno.subdestruckt.help.fr"/>
+  </choice>
+  <choice id="help_en" title="Help bubbles in English" visible="false" enabled="false" selected="!choices['help_fr'].selected">
+    <pkg-ref id="com.labtechno.subdestruckt.help.en"/>
+  </choice>
   <pkg-ref id="com.labtechno.subdestruckt.vst3" version="@PKG_VERSION@" onConclusion="none">subdestruckt-vst3-component.pkg</pkg-ref>
+  <pkg-ref id="com.labtechno.subdestruckt.help.fr" version="@PKG_VERSION@" onConclusion="none">subdestruckt-help-fr.pkg</pkg-ref>
+  <pkg-ref id="com.labtechno.subdestruckt.help.en" version="@PKG_VERSION@" onConclusion="none">subdestruckt-help-en.pkg</pkg-ref>
 </installer-gui-script>

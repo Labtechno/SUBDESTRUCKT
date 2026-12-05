@@ -31,6 +31,7 @@
 #include "DesignTokens.h"
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
+#include "ui/HelpBubbles.h"
 #include "ui/TelemetryWatch.h"
 #include "ui/PeakHold.h"
 #include "ui/r2/R2Hud.h"
@@ -74,6 +75,9 @@ struct UiContext {
   // mots simplifiés) dans ENGINEERING › FM et CROSS NETWORK et dans le réseau FM / CROSS de PERFORMANCE et d'ENGINES.
   // Éteint dans le plugin jusqu'à la mise en service ; allumé par les bancs.
   bool netEdit = false;
+  // R2-P (étape 5, INC-11 b) : interrupteur des nouvelles bulles d'aide (nom, phrase, gestes, état ; français ou anglais,
+  // ui/HelpBubbles.h). Éteint dans le plugin jusqu'à la mise en service ; allumé par les bancs. Éteint : infobulles actuelles.
+  bool helpBubbles = false;
   // R2-O (O-1c) : demande d'ouverture d'un glisser de source (poignée -> conteneur de l'éditeur)
   std::function<void(ModSource, juce::Component*)> startModDrag;
   TelemetryWatch watch;           // B2-06 : disponibilité des mesures (lue une fois par tick de l'éditeur)
@@ -272,6 +276,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   // valeur conservée mais sans effet dans le contexte courant (ex. route absente) : reste éditable, marquée INACTIF
   void setInactive(bool inactive, const juce::String& why = {});
   bool inactive() const { return inactive_; }
+  juce::String inactiveWhy() const { return inactiveWhy_; }  // R2-P : raison d'inactivité (ligne d'état de la bulle)
 
   void paint(juce::Graphics&) override;
   void mouseDown(const juce::MouseEvent&) override;
@@ -359,6 +364,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   float meterDb_ = -120.0f;
   std::function<float()> meter_;
   bool dragging_ = false, wheelGesture_ = false, inactive_ = false;
+  juce::String inactiveWhy_;  // R2-P : raison courante (vide si actif)
   bool dragFine_ = false;  // O-1j (GEST-FINE-01) : mode fin en vigueur dans le glisser (Maj), pour repartir sans saut
   float dragStartNorm_ = 0.0f;
   juce::Point<float> dragStart_;
@@ -518,10 +524,25 @@ class ActionCell : public juce::TextButton {
   Icon icon_ = Icon::Pulse;  // repère R1 du geste momentané (remplace le repère 0.4.1 en bas à gauche)
 };
 
+// R2-P (décision du propriétaire du 2026-12-05 à 0 h 04, « Corriger avec les bulles (Recommandé) ») : liste d'action
+// (TOPOLOGY…) qui applique un choix puis revient à « aucune » ; les flèches de la liste de JUCE appliquaient donc le premier
+// choix (Cascade) à chaque appui sur Bas. Liste seule : les flèches ne font plus rien ; un clic ou Entrée ouvrent la liste.
+class ListOnlyComboBox : public juce::ComboBox {
+ public:
+  bool keyPressed(const juce::KeyPress& k) override {
+    const int c = k.getKeyCode();
+    if (c == juce::KeyPress::upKey || c == juce::KeyPress::downKey || c == juce::KeyPress::leftKey || c == juce::KeyPress::rightKey) return true;
+    return juce::ComboBox::keyPressed(k);
+  }
+};
+
 // Onglets (navigation) : jamais une écriture d'état sonore.
-class TabStrip : public juce::Component {
+class TabStrip : public juce::Component, public help::Provider {
  public:
   explicit TabStrip(juce::Colour accent) : accent_(accent) {}
+  // R2-P : une bulle par onglet (références de R2P-TEXTES.csv, dans l'ordre des onglets ; vide : aucune bulle)
+  void setHelpRefs(const juce::StringArray& refs) { helpRefs_ = refs; }
+  bool helpAt(juce::Point<int> local, help::Lang lang, help::Spot& out) const override;
   void setTabs(const juce::StringArray& names);
   void setCurrent(int k);
   int current() const { return current_; }
@@ -543,7 +564,7 @@ class TabStrip : public juce::Component {
  private:
   sbd::r2::TrackView r1View() const;
   juce::Rectangle<float> tabRect(int k) const;
-  juce::StringArray names_;
+  juce::StringArray names_, helpRefs_;
   int current_ = 0, hover_ = -1;
   juce::Colour accent_;
 };

@@ -1,6 +1,7 @@
 #include "SymbioticLook.h"
 #include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
+#include "ui/HelpBubbles.h"
 #include "ui/r2/R2Style.h"
 
 namespace sbd::ui {
@@ -178,7 +179,23 @@ void SymbioticLook::drawLinearSlider(juce::Graphics& g, int x, int y, int w, int
 
 juce::TextLayout SymbioticLook::tooltipLayout(const juce::String& t) {
   juce::AttributedString s;
-  s.append(t, uiFont(tok::fontLabel), tok::text);
+  if (help::isComposed(t)) {
+    // R2-P (forme validée le 2026-12-03, échantillon r2p-bulles-echantillon.png) : nom en gras, phrase, gestes en texte
+    // secondaire, puis les lignes d'état (couleur d'avertissement) ; interligne de l'échantillon
+    const auto l = help::lines(t);
+    struct Run {
+      juce::String text;
+      juce::Font font;
+      juce::Colour colour;
+    };
+    std::vector<Run> runs{{l.name, uiFont(tok::fontLabel, true), tok::text}, {l.phrase, uiFont(tok::fontLabel), tok::text}};
+    if (l.gestures.isNotEmpty()) runs.push_back({l.gestures, uiFont(tok::fontMicro + 0.5f), tok::textDim});
+    for (const auto& st : l.states) runs.push_back({st, uiFont(tok::fontMicro + 0.5f, true), tok::warn});
+    for (size_t k = 0; k < runs.size(); ++k) s.append(runs[k].text + (k + 1 < runs.size() ? "\n" : ""), runs[k].font, runs[k].colour);
+    s.setLineSpacing(2.0f);
+  } else {
+    s.append(t, uiFont(tok::fontLabel), tok::text);
+  }
   juce::TextLayout tl;
   tl.createLayoutWithBalancedLineLengths(s, kTooltipTextMaxW);
   return tl;

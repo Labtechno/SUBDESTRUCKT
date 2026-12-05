@@ -18,6 +18,7 @@
 #include "TestKit.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/DisplayPrefs.h"
+#include "ui/HelpBubbles.h"
 #include "ui/MainEditor.h"
 
 void* operator new(std::size_t n) {
@@ -1138,6 +1139,12 @@ void testMM2Ui();           // MM-2 : attaque a 0 ms, boutons et hote (MM2-04)
 void testPresetNotDirtyAfterLoad();  // Q-1 : preset non marque modifie apres chargement (PRE-DIRTY-01)
 void testNoDuplicateByEdit();  // Q-2 : pas de doublon par changement de source ou de destination (MO-DUP-02)
 void testMM4Options();  // MM-4 : bouton OPTIONS des LFO (MM4-05)
+void testR2PText();      // R2-P (phase de code) : RP-TXT-01
+void testR2PFit();       // R2-P : RP-FIT-01
+void testR2PLang();      // R2-P : RP-LANG-01
+void testR2PGestures();  // R2-P : RP-GEST-01
+void testR2PTopology();  // R2-P : RP-TOPO-01
+void testR2POff();       // R2-P : RP-OFF-01
 void testMM3Handles();  // MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)
 void testMacroNameClear();    // Q-5 (Q-DEFAUTS-4-DEC) : nom des macros degage de la poignee (MAC-NAME-01)
 void testSpectrumDbLabels();  // Q-6 (Q-DEFAUTS-4-DEC) : graduations en dB du spectre (SPEC-DB-01)
@@ -1155,6 +1162,8 @@ void testR2O3Layout();   // O-3 : mise en page et coût (MO3-LAY-01, MO3-COST-01
 void testR2O3Message();  // O-3 : message d'état après une modification (MO3-MSG-01)
 void testSpectrumAxisFixed();  // Q-3 : axe du SPECTRUM independant de la frequence d'echantillonnage (SPEC-AX-01)
 void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
+void probeR2P(const char* path);  // R2-P : relevé de la couverture des bulles (mise au point)
+void captureR2PBubbles(const char* dir);  // R2-P : bulles réelles dans l'éditeur, en français et en anglais (captures seules)
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
 void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette (captures seules)
 
@@ -1199,6 +1208,35 @@ int main(int argc, char** argv) {
     captureR2P(only);
     return 0;
   }
+  if (const char* only = std::getenv("SBD_R2P_TESTS"); only != nullptr && *only != 0) {  // R2-P : bancs du lot seuls (mise au point)
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    tmp.getChildFile("sbd_test_display.txt").deleteFile();
+    sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display.txt").getFullPathName().toStdString());
+    tmp.getChildFile("sbd_test_help_language.txt").deleteFile();
+    sbd::ui::help::Prefs::setPathOverride(tmp.getChildFile("sbd_test_help_language.txt").getFullPathName().toStdString());
+    MidiLearnMap::setPathOverride(tmp.getChildFile("sbd_test_midi_learn.txt").getFullPathName().toStdString());
+    testR2PText();
+    testR2PFit();
+    testR2PLang();
+    testR2PGestures();
+    testR2PTopology();
+    testR2POff();
+    return tk::finish("wrapper_tests_r2p");
+  }
+  if (const char* only = std::getenv("SBD_R2P_BUBBLES"); only != nullptr && *only != 0) {  // R2-P : bulles en service (captures seules)
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    sbd::ui::help::Prefs::setPathOverride(tmp.getChildFile("sbd_test_help_language.txt").getFullPathName().toStdString());
+    MidiLearnMap::setPathOverride(tmp.getChildFile("sbd_test_midi_learn.txt").getFullPathName().toStdString());
+    captureR2PBubbles(only);
+    return 0;
+  }
+  if (const char* only = std::getenv("SBD_R2P_PROBE"); only != nullptr && *only != 0) {  // R2-P : relevé de la couverture (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    probeR2P(only);
+    return 0;
+  }
   if (const char* only = std::getenv("SBD_R2M_TESTS"); only != nullptr && *only != 0) {  // R2-M : bancs du lot seuls (mise au point)
     juce::ScopedJuceInitialiser_GUI gui;
     testR2MEnvelope();
@@ -1221,6 +1259,10 @@ int main(int argc, char** argv) {
     const auto displayPref = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("sbd_test_display.txt");
     displayPref.deleteFile();
     sbd::ui::DisplayPrefs::setPathOverride(displayPref.getFullPathName().toStdString());
+    // R2-P : langue des bulles isolée de même (fichier supprimé : anglais, comme une installation neuve)
+    const auto helpPref = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("sbd_test_help_language.txt");
+    helpPref.deleteFile();
+    sbd::ui::help::Prefs::setPathOverride(helpPref.getFullPathName().toStdString());
   }
   std::printf("SUBDESTRUCKT ARCH-G3 — tests du wrapper JUCE\n");
   // R2-F (F-00 ROB-ASYNC, F-03a FA-*) : en tête de suite, pour que la file de messages ne contienne que ce que ces tests y
@@ -1367,6 +1409,13 @@ int main(int argc, char** argv) {
   testEnvPlayhead();
   testRingGap();
   testMM4Options();
+  std::fprintf(stderr, "[ARCH-UI-04-R2-P : bulles d'aide]\n");
+  testR2PText();
+  testR2PFit();
+  testR2PLang();
+  testR2PGestures();
+  testR2PTopology();
+  testR2POff();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

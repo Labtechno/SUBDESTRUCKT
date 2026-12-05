@@ -19,7 +19,7 @@
 
 namespace sbd::ui {
 
-class MatrixPage : public juce::Component, public NeuralHost {
+class MatrixPage : public juce::Component, public NeuralHost, public help::Provider {
  public:
   // locate : nom lisible de la destination avec sa page (« ENGINES › WT X »), fourni par le SOUND DESIGN ; vide : nom hôte
   MatrixPage(UiContext& ctx, std::function<juce::String(ParamId)> locate);
@@ -42,6 +42,7 @@ class MatrixPage : public juce::Component, public NeuralHost {
   juce::Rectangle<int> rowBounds(int row) const;     // coordonnées de la page
   juce::Rectangle<int> tableBounds() const;          // contenu de la plaque du tableau, coordonnées de la page
   juce::Rectangle<int> networkBounds() const;        // vue du réseau, coordonnées de la page
+  juce::Rectangle<int> headerBounds() const;         // R2-P : en-têtes des colonnes, coordonnées de la page
   std::uint32_t selectedLink() const;
   void selectLink(std::uint32_t id);                 // choix d'une rangée (même effet qu'un clic sur elle)
   bool rowMarked(int row) const;                     // O-2c : rangée de la source choisie dans le réseau
@@ -52,6 +53,9 @@ class MatrixPage : public juce::Component, public NeuralHost {
   juce::String rowNote(int row) const;
   bool rowVisible(int row) const;                    // O-2c : rangée entière dans la vue du tableau (défilement)
   NeuralView& network();
+  // R2-P (étape 5) : une bulle par colonne du tableau, une pour « + Add link », une pour les en-têtes (textes validés le
+  // 2026-12-05 à 0 h 59) ; local : coordonnées de la page
+  bool helpAt(juce::Point<int> local, help::Lang lang, help::Spot& out) const override;
 
   // ---- réglages (O-2b, MX-EDIT-01). Colonnes des menus : 1 source, 3 destination (« ▾ »), 5 courbe, 6 via, 7 « … » ;
   // la rangée rowCount() est « + Add link » (colonne 1 : source, puis colonne 3 : destination). Un clic sur la cellule

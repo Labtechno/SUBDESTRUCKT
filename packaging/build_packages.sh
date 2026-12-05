@@ -65,6 +65,14 @@ for kind in installer uninstaller; do
   for f in "$HERE/scripts/$kind"/*; do subst "$f" "$d/$(basename "$f")"; done
   chmod 755 "$d"/*
 done
+# R2-P : langue des bulles d'aide, un paquet sans charge utile par langue (help_en, help_fr)
+for lang in en fr; do
+  d="$OUT/scripts/help_$lang"
+  rm -rf "$d" && mkdir -p "$d"
+  subst "$HERE/scripts/common.sh" "$d/common.sh"
+  subst "$HERE/scripts/help/postinstall" "$d/postinstall.tmp" && sed -e "s|@HELP_LANG@|$lang|g" "$d/postinstall.tmp" > "$d/postinstall" && rm "$d/postinstall.tmp"
+  chmod 755 "$d"/*
+done
 
 # ---- 3. paquets composants
 echo "== etape 3 : paquets composants"
@@ -83,6 +91,10 @@ pkgbuild --root "$ROOT" --component-plist "$WORK/component.plist" --identifier c
   "$WORK/pkgs/subdestruckt-vst3-component.pkg"
 pkgbuild --nopayload --identifier com.labtechno.subdestruckt.uninstaller --version "$PKG_VERSION" \
   --scripts "$OUT/scripts/uninstaller" "$WORK/pkgs/subdestruckt-uninstall-component.pkg"
+for lang in en fr; do  # R2-P : langue des bulles d'aide (sans charge utile : aucun fichier installé, aucun reçu)
+  pkgbuild --nopayload --identifier "com.labtechno.subdestruckt.help.$lang" --version "$PKG_VERSION" \
+    --scripts "$OUT/scripts/help_$lang" "$WORK/pkgs/subdestruckt-help-$lang.pkg"
+done
 
 # ---- 4. paquets produits (Distribution + textes français)
 echo "== etape 4 : paquets produits"

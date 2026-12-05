@@ -816,6 +816,35 @@ void MatrixPage::setAmountText(int row, const juce::String& text) {
 }
 
 juce::Component& MatrixPage::tableComponent() { return d_->table; }
+juce::Rectangle<int> MatrixPage::headerBounds() const { return d_->header; }
+
+bool MatrixPage::helpAt(juce::Point<int> local, help::Lang, help::Spot& out) const {
+  using help::Gest;
+  static const char* refs[8] = {"ui.mx.on", "ui.mx.source", "ui.mx.amount", "ui.mx.dest", "ui.mx.mode", "ui.mx.curve", "ui.mx.via", "ui.mx.more"};
+  static const Gest gests[8] = {Gest::MxOn, Gest::MxList, Gest::MxAmount, Gest::MxDest, Gest::MxMode, Gest::MxList, Gest::MxList, Gest::MxList};
+  if (d_->header.contains(local)) {
+    out.ref = "ui.mx.table";
+    out.gest = Gest::MxHeaders;
+    return true;
+  }
+  const auto& t = d_->table;
+  if (!t.isVisible()) return false;
+  const auto p = t.getLocalPoint(this, local);
+  if (!t.getLocalBounds().contains(p)) return false;
+  const auto [row, col] = d_->cellAt(p);
+  if (row < 0) return false;
+  if (row == rowCount()) {  // dernière ligne : « + Add link »
+    out.ref = "ui.mx.add";
+    out.gest = Gest::MxAdd;
+    out.caption = "+ Add link";
+    return true;
+  }
+  if (col < 0 || col > 7) return false;
+  out.ref = refs[col];
+  out.gest = gests[col];
+  out.caption = col == 7 ? juce::String::fromUTF8("\xe2\x80\xa6") : juce::String(Impl::kHeaderNames[col]);
+  return true;
+}
 
 juce::Rectangle<int> MatrixPage::cellBounds(int row, int column) const { return d_->cellRect(row, column); }
 

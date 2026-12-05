@@ -91,6 +91,17 @@ plistset "$B" CFBundleShortVersionString 9.9.9
 unin; r=$?
 check SBX-13 "desinstallateur plus ancien que la version installee (9.9.9) : refus explicite (33), bundle intact" test "$r" = 33 -a -d "$B"
 
+# ---- R2-P : langue des bulles d'aide (paquets sans charge utile help_fr et help_en de la page « Type d'installation »)
+HLD="$V/Users/u/Library/Labtechno/SUBDESTRUCKT"
+HL="$HLD/help_language.txt"
+mkdir -p "$HLD" && echo "reactive 0" > "$HLD/display.txt" && rm -f "$HL"
+"$SCRIPTS/help_fr/postinstall" /pkg / "$V" >>"$S/log" 2>&1; r=$?
+check SBX-14 "langue des bulles : paquet help_fr -> preference 'language fr' de l'utilisateur (code 0)" \
+  test "$r" = 0 -a "$(grep -v '^#' "$HL" 2>/dev/null)" = "language fr"
+"$SCRIPTS/help_en/postinstall" /pkg / "$V" >>"$S/log" 2>&1; r=$?
+check SBX-15 "langue des bulles : paquet help_en -> 'language en' remplace le choix precedent (code 0), preference d'affichage intacte" \
+  test "$r" = 0 -a "$(grep -v '^#' "$HL" 2>/dev/null)" = "language en" -a "$(cat "$HLD/display.txt")" = "reactive 0"
+
 echo "--- journal des scripts ---"; cat "$S/log"
 echo "sandbox_tests : $PASS PASS, $FAIL FAIL"
 [ "$FAIL" = 0 ]

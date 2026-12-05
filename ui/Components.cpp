@@ -305,6 +305,7 @@ ContinuousControl::~ContinuousControl() {
 }
 
 void ContinuousControl::setInactive(bool inactive, const juce::String& why) {
+  inactiveWhy_ = inactive ? why : juce::String();  // R2-P : raison courante, même si l'état ne change pas
   if (inactive == inactive_) return;
   inactive_ = inactive;
   const auto& s = paramSpec(id_);
@@ -1940,6 +1941,17 @@ void TabStrip::mouseDown(const juce::MouseEvent& e) {
       if (onChange) onChange(k);
     }
 }
+bool TabStrip::helpAt(juce::Point<int> local, help::Lang, help::Spot& out) const {
+  for (int k = 0; k < names_.size(); ++k)
+    if (tabRect(k).contains(local.toFloat()) && k < helpRefs_.size() && helpRefs_[k].isNotEmpty()) {
+      out.ref = helpRefs_[k];
+      out.caption = names_[k];
+      out.gest = help::Gest::Tabs;
+      return true;
+    }
+  return false;
+}
+
 bool TabStrip::keyPressed(const juce::KeyPress& k) {
   int d = 0;
   if (k.getKeyCode() == juce::KeyPress::rightKey) d = 1;

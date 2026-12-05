@@ -196,6 +196,8 @@ class SoundDesignView2 : public SpaceView {
         capture_(nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels"), tok::warn) {
     nav_.setTabs({tabName(0), tabName(1), tabName(2), tabName(3)});  // titres validés de la nomenclature (CROSS : nouveau texte)
     nav_.setTitle("SOUND DESIGN pages");  // nom accessible (WS-S09, comme le sélecteur de colonnes de l'ancienne vue)
+    // R2-P (étape 5) : une bulle d'aide par onglet (textes validés le 2026-12-05 à 1 h 08)
+    nav_.setHelpRefs({"ui.sd.tab.engines", "ui.sd.tab.cross", "ui.sd.tab.process", "ui.sd.tab.modulation", "ui.sd.tab.matrix"});
     nav_.onChange = [this](int k) {  // par l'éditeur : remise en page (en pile, la hauteur dépend de la page)
       if (ctx_.navigate) ctx_.navigate(1, k);
       else showTab(k);
@@ -502,6 +504,7 @@ class SoundDesignView2 : public SpaceView {
     for (const auto& id : FactoryBanks::ids()) bankIds_.push_back(id), bank_.addItem(FactoryBanks::displayName(id), static_cast<int>(bankIds_.size()));
     bank_.setTitle("Wavetable bank");
     bank_.setTooltip(juce::String::fromUTF8("Active bank (immutable; editing: Engineering \xe2\x80\xba Bank Laboratory)"));
+    help::tag(bank_, "ui.sd.bank", help::Gest::BankList);  // R2-P : nom de la banque affiché, la bulle dit ce que c'est
     bank_.onChange = [this] {
       const int k = bank_.getSelectedId() - 1;
       if (k >= 0 && k < static_cast<int>(bankIds_.size()) && bankIds_[static_cast<size_t>(k)] != ctx_.proc.currentBank()) ctx_.proc.setBank(bankIds_[static_cast<size_t>(k)]);
@@ -537,6 +540,7 @@ class SoundDesignView2 : public SpaceView {
     topo_.setTextWhenNothingSelected(nomenclatureText("eng.fm.topology", nomen::kOut, juce::String::fromUTF8("Topologie FM pr\xc3\xa9r\xc3\xa9gl\xc3\xa9" "e\xe2\x80\xa6")));
     topo_.setTitle(juce::String::fromUTF8("Preset FM topology"));
     topo_.setTooltip(juce::String::fromUTF8("Applies a preset FM topology (committed transaction, undoable)"));
+    help::tag(topo_, "ui.sd.topology", help::Gest::TopologyList, topo_.getTextWhenNothingSelected());  // R2-P
     topo_.onChange = [this] {
       if (topo_.getSelectedId() > 0) ctx_.proc.applyFmTopology(topo_.getSelectedId() - 1);
       topo_.setSelectedId(0, juce::dontSendNotification);
@@ -604,6 +608,7 @@ class SoundDesignView2 : public SpaceView {
     pg.addAndMakeVisible(crossGrid_);
     using P = ParamId;
     crossReset_.setTooltip(juce::String::fromUTF8("Cross Reset: phases kept, CROSS history cleared (momentary action)"));
+    help::tag(crossReset_, "ui.sd.cross_reset", help::Gest::Action, help::textCaption());  // R2-P
     crossReset_.onClick = [this] { ctx_.proc.requestCrossReset(); };
     crossLeft_.addAndMakeVisible(crossReset_);
     const auto sec = [this](const char* t, std::initializer_list<Item> items) {
@@ -703,11 +708,14 @@ class SoundDesignView2 : public SpaceView {
       modules_[static_cast<size_t>(st)].type->openList(area);
     };
     flow_.setHelpText(juce::String::fromUTF8("Click FLT, DST1 or DST2 to choose the module type"));
+    help::tag(flow_, "ui.sd.flow", help::Gest::Flow, "SIGNAL FLOW");  // R2-P : SIGNAL FLOW reçoit sa bulle (décision du 2026-12-05)
     excite_.setTooltip(juce::String::fromUTF8("Manual excitation of the F4 filters (momentary action)"));
     excite_.onClick = [this] { ctx_.proc.requestManualExcite(); };
+    help::tag(excite_, "ui.sd.excite", help::Gest::Action, help::textCaption());  // R2-P
     capture_.setTooltip(juce::String::fromUTF8("Captures the Glitch D2 content and the Freeze S2 spectrum of active slots (saved with preset/project)"));
     capture_.setIcon(ActionCell::Icon::Capture);
     capture_.setComponentID("action:sound.chain.capture");
+    help::tag(capture_, "ui.sd.capture", help::Gest::Action, help::textCaption());  // R2-P
     capture_.setTitle(juce::String::fromUTF8(labels::fullName("sound.chain.capture", nomen::kOut)));
     capture_.onClick = [this] {
       for (int k = 0; k < 6; ++k) ctx_.proc.requestCapture(k);
@@ -901,6 +909,10 @@ class SoundDesignView2 : public SpaceView {
       if (e > 0) row.rule = &own<Rule>(envPlate_);
       envEd_[static_cast<size_t>(e)] = std::make_unique<TimeEnvelopeEditor>(ctx_);
       envEd_[static_cast<size_t>(e)]->setEnvelope(e);
+      {  // R2-P : bulle de l'écran (ses poignées de courbure ont la leur)
+        static const char* envRef[5] = {"ui.sd.env_screen.amp", "ui.sd.env_screen.wt", "ui.sd.env_screen.fm", "ui.sd.env_screen.aux1", "ui.sd.env_screen.aux2"};
+        help::tag(*envEd_[static_cast<size_t>(e)], envRef[e], help::Gest::EnvScreen);
+      }
       envPlate_.addAndMakeVisible(*envEd_[static_cast<size_t>(e)]);
       const auto ps = EnvelopeEditor::paramsOf(e);  // delay, attack, hold, decay, sustain, release
       static const char* caps[6] = {"DLY", "ATK", "HOLD", "DEC", "SUS", "REL"};
@@ -923,6 +935,7 @@ class SoundDesignView2 : public SpaceView {
       grips_.push_back(row.grip);
       if (k > 0) row.rule = &own<Rule>(lfoPlate_);
       lfoEd_[static_cast<size_t>(k)] = std::make_unique<LfoScreen>(ctx_, k);
+      help::tag(*lfoEd_[static_cast<size_t>(k)], "ui.sd.lfo_screen." + juce::String(k + 1), help::Gest::LfoScreen);  // R2-P
       // RM-LFO-01 (M-7) : repère sur la phase de lecture publiée par le moteur (T-10, fin de bloc) ; c'est un état du
       // moteur (règle B2-06) : aucun repère tant qu'aucun bloc n'est publié, puis la dernière phase publiée
       lfoEd_[static_cast<size_t>(k)]->phaseSource = [this, k] {
@@ -944,6 +957,7 @@ class SoundDesignView2 : public SpaceView {
       row.optBtn->setTitle(juce::String::fromUTF8(labels::fullName(optRef.c_str(), nomen::kOut)));
       row.optBtn->setTooltip("LFO" + juce::String(k + 1) + juce::String::fromUTF8(": show DELAY, RISE, SMOOTH and ONE SHOT in place of the main controls; click again to return."));
       row.optBtn->onClick = [this, k] { setLfoOptions(k, lfo_[static_cast<size_t>(k)].optBtn->getToggleState()); };
+      help::tag(*row.optBtn, "ui.sd.lfo_options." + juce::String(k + 1), help::Gest::Switch, help::textCaption());  // R2-P
     }
     const auto rsec = [this](const char* t, std::initializer_list<Item> items, std::initializer_list<ModSource> srcs) {
       Section s;
@@ -1194,7 +1208,8 @@ class SoundDesignView2 : public SpaceView {
   std::vector<Section> wtSecs_, crossSecs_, rndSecs_;
   std::vector<ModGrip*> grips_;  // R2-O (O-1c) : toutes les poignées de la vue (visibles avec l'interrupteur du lot)
   std::unique_ptr<ModLinksCounter> links_;  // R2-O (O-1e) : « Links n / 64 », en-tête de la plaque LFO
-  juce::ComboBox bank_, topo_;
+  juce::ComboBox bank_;
+  ListOnlyComboBox topo_;  // R2-P : flèches sans effet (décision du 2026-12-05)
   std::vector<std::string> bankIds_;
   std::array<RowTag*, 4> opTag_{};
   std::array<Group, 4> ops_;

@@ -70,3 +70,27 @@ sbd_identify() {
   if [ "$(sbd_plist "$SBD_BUNDLE" CFBundleIdentifier)" = "$SBD_EXPECTED_ID" ]; then return 1; fi
   return 3
 }
+
+# R2-P (étape 5, INC-11 b) : langue des bulles d'aide choisie à l'installation (page « Type d'installation ») ; préférence
+# de l'utilisateur de la session, dans le dossier de sa préférence d'affichage : ~/Library/Labtechno/SUBDESTRUCKT/
+# help_language.txt (« language fr » ou « language en »), jamais dans un preset ni un projet. Sans session utilisateur
+# (installation sans écran), rien n'est écrit : le plugin garde l'anglais ou le choix déjà fait. Ne fait jamais échouer
+# l'installation. Bac à sable (SBD_TEST_SANDBOX) : utilisateur fictif « u » sous le volume cible.
+sbd_help_language() {  # sbd_help_language <en|fr>
+  local lang="$1" user home dir file
+  case "$lang" in en|fr) ;; *) sbd_log "langue des bulles : valeur inattendue '$lang', rien ecrit"; return 0 ;; esac
+  if [ -n "${SBD_TEST_SANDBOX:-}" ]; then
+    user="$(id -un)"; home="$SBD_ROOT/Users/u"
+  else
+    user="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null)"
+    case "$user" in ""|root|loginwindow|_mbsetupuser) sbd_log "langue des bulles ($lang) : aucune session utilisateur, preference non ecrite"; return 0 ;; esac
+    home="$(/usr/bin/dscl . -read "/Users/$user" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}')"
+    [ -d "$home" ] || { sbd_log "langue des bulles ($lang) : dossier de $user introuvable, preference non ecrite"; return 0; }
+  fi
+  dir="$home/Library/Labtechno/SUBDESTRUCKT"; file="$dir/help_language.txt"
+  mkdir -p "$dir" || { sbd_log "langue des bulles ($lang) : dossier $dir non cree"; return 0; }
+  printf '# SUBDESTRUCKT help language (this computer; never in a preset or a project)\nlanguage %s\n' "$lang" > "$file" || { sbd_log "langue des bulles ($lang) : ecriture impossible"; return 0; }
+  # dossiers et fichier rendus à l'utilisateur : le plugin y écrit ensuite (HELP LANGUAGE, REACTIVE DISPLAY)
+  [ -n "${SBD_TEST_SANDBOX:-}" ] || /usr/sbin/chown -R "$user" "$home/Library/Labtechno" 2>/dev/null || true
+  sbd_log "langue des bulles : $lang ($file, utilisateur $user)"
+}

@@ -107,6 +107,13 @@ class PerformanceView2 : public SpaceView, public PerfParts {
     fmPlate_.addAndMakeVisible(net_);
     monitorPlate_.addAndMakeVisible(monitor_);
     monitor_.setWatch(&c.watch);
+    // R2-P (étape 5) : bulles d'aide des éléments sans paramètre (textes validés le 2026-12-04 à 23 h 42)
+    help::tag(xy_, "ui.perf.xy", help::Gest::XyPad);
+    help::tag(fdbkGhost_, "ui.perf.fdbk_ghost", help::Gest::None, "FM FDBK");
+    // écrans (phase de code, textes validés le 2026-12-05 à 1 h 40)
+    help::tag(prism_, "ui.perf.prism", help::Gest::Rotate, "PRISM");
+    help::tag(wave_, "ui.perf.fm_wave", help::Gest::Rotate, "FM WAVE");
+    help::tag(figure_, "ui.perf.cross_figure", help::Gest::CrossPad, juce::String::fromUTF8("WT \xc3\x97 FM"));
     using P = ParamId;
     fill(wtPlate_, wt_, tok::wt,
          {{P::WtX, "X"}, {P::WtY, "Y"}, {P::WtZ, "WT Z"}, {P::WtLevel, "LEVEL"}, {P::WtCoarse, "COARSE"}, {P::WtFine, "FINE"}, {P::FltWtCutoff, "CUTOFF"}, {P::FltWtRes, "RES"},
@@ -148,6 +155,7 @@ class PerformanceView2 : public SpaceView, public PerfParts {
       names_[k].setColour(juce::Label::backgroundColourId, tok::carbon);
       names_[k].setTooltip(juce::String::fromUTF8("Macro name (double-click to rename; saved with the preset)"));
       names_[k].setTitle("Macro name " + juce::String(k + 1));
+      help::tag(names_[k], "ui.perf.macro_name", help::Gest::MacroName, help::textCaption());  // R2-P
       names_[k].onTextChange = [this, k] { ctx_.proc.setMacroName(k, names_[k].getText().toStdString()); };
       macroPlate_.addAndMakeVisible(names_[k]);
       macroGrips_[k] = std::make_unique<ModGrip>(ctx_, static_cast<ModSource>(static_cast<int>(ModSource::Macro1) + k), true);

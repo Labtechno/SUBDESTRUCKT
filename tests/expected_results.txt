@@ -523,3 +523,9 @@ wrapper MO3-WORDS-01
 wrapper MO3-LAY-01
 wrapper MO3-COST-01
 wrapper MO3-MSG-01
+wrapper RP-TXT-01
+wrapper RP-FIT-01
+wrapper RP-LANG-01
+wrapper RP-GEST-01
+wrapper RP-TOPO-01
+wrapper RP-OFF-01

@@ -9,7 +9,9 @@ et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédi
 0 h 04 (§8) ; onglet CROSS rédigé et validé le 2026-12-05 à 0 h 10 (§9) ; onglet PROCESS rédigé et validé le 2026-12-05 à 0 h 50
 (§10) ; onglet MODULATION rédigé et validé le 2026-12-05
 à 0 h 56 (§11) ; onglet MATRIX rédigé et validé le 2026-12-05 à 0 h 59 (§12) ;
-VOICE / TUNING et barre du haut rédigés, à relire (§13) ; reste d'ENGINEERING et code à faire.** `source/` et `plugin/` ne sont pas touchés.
+VOICE / TUNING et barre du haut rédigés et validés le 2026-12-05 à 1 h 08 (§13) ; phase de code faite derrière
+l'interrupteur, écrans de PERFORMANCE et lignes nouvelles validés à 1 h 40 (§14) ; mise en service et essai dans Reason à
+décider ; reste d'ENGINEERING et INSPECTOR avec les étapes 6 et 7.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -302,3 +304,66 @@ barre du haut : **« Oui, tout valider (Recommandé) »** ; gestes de PEAK HOLD 
 (Recommandé) »** ; reste d'ENGINEERING et panneau INSPECTOR : **« Avec les étapes 6 et 7 (Recommandé) »** ; suite :
 **« Oui, lancer le code (Recommandé) »**. Les 703 réglages du registre ont tous un texte validé ; la phase de code
 commence.
+
+## 14. Phase de code (2026-12-05, derrière l'interrupteur)
+
+Lancée sur décision du propriétaire du 2026-12-05 à 1 h 08 (« Oui, lancer le code (Recommandé) »). Rien ne change dans le
+plugin tant que la mise en service n'est pas décidée : l'interrupteur `UiContext::helpBubbles` est éteint dans le plugin
+et allumé par les bancs, comme les lots R2-O.
+
+**Textes.** `tools/r2p_gen_help_inc.py` écrit `ui/r2/HelpTexts.inc` depuis `R2P-TEXTES.csv` (812 références) et
+`ui/r2/HelpLines.inc` depuis `R2P-LIGNES.csv` (lignes des gestes et lignes d'état, 42 lignes, chacune avec la date de sa
+validation) ; seules les lignes « validé » entrent dans le plugin, `--check` vérifie l'identité octet pour octet. Les textes
+français restent hors des sources de `ui/` (audits M1-APPLY et MICRO-COLON).
+
+**Bulle.** `ui/HelpBubbles.h` : la fenêtre des bulles de l'éditeur (`help::TooltipWindow`) compose la bulle à l'affichage,
+dans la langue courante ; éteinte, elle rend l'infobulle actuelle (RP-OFF-01). Rendu par `SymbioticLook` avec la forme de
+l'échantillon validé : nom en gras (libellé de la commande, puis nom complet ; le nom seul, avec une capitale, s'il contient
+déjà le libellé ou s'il n'y a pas de libellé), phrase, gestes en texte secondaire, puis les lignes d'état en couleur
+d'avertissement ; mêmes fond, bord, marges, largeur maximale (360 px) et même mise en page pour les bornes et le dessin
+qu'en R2-I. Liaisons : les réglages du registre par la classe de leur commande (bouton, sélecteur compact, sélecteur à
+segments, interrupteur, poignée de courbure) ; les poignées de modulation par leur source ; les onglets et le tableau
+MATRIX par la position du pointeur (une bulle par onglet, par colonne, pour « + Add link » et pour les en-têtes) ; les
+autres éléments par une étiquette posée à leur construction (barre du haut, listes, boutons, écrans, SIGNAL FLOW).
+Lignes d'état : INACTIF et sa raison traduite, MIDI Learn, nom de la modification d'UNDO et REDO, message entier, mesure
+indisponible et compteur ELP de PEAK, détail d'AUTONOMY.
+
+**Langue.** Préférence de l'ordinateur dans `help_language.txt`, à côté de `display.txt`
+(`~/Library/Labtechno/SUBDESTRUCKT/`), anglais sans fichier ou si le fichier est invalide ; jamais dans un preset ni dans
+un projet. ENGINEERING › DIAGNOSTICS : sélecteur HELP LANGUAGE (English / Français) à côté de REACTIVE DISPLAY, montré
+avec l'interrupteur. Installateur : la page « Type d'installation » est montrée et propose la case « Bulles d'aide en
+français · Help bubbles in French » ; cochée, un paquet sans charge utile écrit « language fr » pour l'utilisateur de la
+session ; décochée, « language en » ; sans session utilisateur, rien n'est écrit ; l'installation n'échoue jamais pour
+cela. Contrôles : SBX-14 et SBX-15 (bac à sable), PKG-07 (Installer réel sur la VM de CI).
+
+**TOPOLOGY….** Liste d'action seule (`ListOnlyComboBox`) : les flèches n'appliquent plus aucune topologie, dans ENGINES
+et dans ENGINEERING › FM NETWORK (même liste, même défaut) ; un clic ou Entrée ouvrent la liste (RP-TOPO-01).
+
+**Relevé de couverture.** Toutes les commandes de PERFORMANCE, des cinq onglets du SOUND DESIGN, d'ENGINEERING › VOICE /
+TUNING et de la barre du haut sont sondées (`SBD_R2P_PROBE`). Cinq écrans de PERFORMANCE n'avaient pas de texte : PRISM,
+FM WAVE, la figure WT × FM, MONITOR et son sélecteur SCOPE / SPECTRUM ; textes et lignes nouvelles relus dans le document
+« Bulles d'aide — écrans de PERFORMANCE et lignes nouvelles ».
+
+**Décisions du propriétaire (2026-12-05, cases cochées, réponses lues à 1 h 40)** : textes des 5 écrans : **« Oui, tout
+valider (Recommandé) »** ; lignes de gestes nouvelles (sélecteur à segments, liste, écran tournant, figure CROSS, sélecteur
+du moniteur), lignes d'état et règle du nom sans répétition : **« Oui, tout valider (Recommandé) »**.
+
+Hors de cette phase : les réseaux gardent leurs étiquettes au survol (validées avec O-3) ; les onglets d'outils
+d'ENGINEERING, le reste d'ENGINEERING, l'INSPECTOR et la bulle du sélecteur HELP LANGUAGE suivent les étapes 6 et 7.
+
+**Critères** (bancs `subdestruckt_wrapper_tests`, `SBD_R2P_TESTS=1` pour les lancer seuls) : RP-TXT-01, RP-FIT-01,
+RP-LANG-01, RP-GEST-01 (enregistrés le 2026-12-03, §4), et deux critères ajoutés : RP-TOPO-01 (TOPOLOGY… au clavier) et
+RP-OFF-01 (interrupteur éteint : infobulles actuelles, rien d'autre). Mesure locale (Linux, Xvfb), avant la CI :
+
+| Critère | Mesure |
+|---|---|
+| RP-TXT-01 | 812 lignes du CSV = 812 textes compilés ; les 734 réglages du registre ont un texte ; 588 commandes sondées, bulle en français et en anglais pour chacune, aucun identifiant interne |
+| RP-FIT-01 | 3 248 bulles composées (textes × langues × ligne de la famille et pire cas) : bornes = mise en page, aucun texte hors de la bulle, largeur tenue |
+| RP-LANG-01 | anglais sans préférence ; HELP LANGUAGE d'un éditeur met en français les bulles des deux éditeurs ouverts ; état rechargé et preset chargé sans effet sur la langue ; fichier de l'installateur relu |
+| RP-GEST-01 | 74 gestes mesurés par le dispatch de JUCE, 28 familles, aucun écart |
+| RP-TOPO-01 | Bas, Bas, Haut, Droite, Gauche sans effet sur les deux listes ; un choix dans la liste applique toujours la topologie |
+| RP-OFF-01 | interrupteur éteint : 758 composants, bulle = infobulle actuelle, aucune bulle composée, HELP LANGUAGE caché |
+
+Captures (bulles réelles dans l'éditeur, `SBD_R2P_BUBBLES`) : `r2p-bulles-fr.png`, `r2p-bulles-en.png`.
+
+Reste : la mise en service (décision du propriétaire), la construction sur le Mac et l'essai dans Reason.

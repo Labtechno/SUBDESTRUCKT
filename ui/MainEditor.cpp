@@ -384,6 +384,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   setLookAndFeel(&look_);
   focusVis_ = std::make_unique<FocusVisibility>(*this);  // R2-O (O-1k, UI-FOCUS-01)
   DisplayPrefs::reload();  // G-03a : préférence REACTIVE / OFF de l'ordinateur relue à chaque ouverture d'éditeur
+  help::Prefs::reload();   // R2-P : langue des bulles d'aide de l'ordinateur, relue de même
   ctx_.learnCc.fill(-1);
   // R2-O (O-1h) : modulation à la Serum en service (anneaux, poignées, glisser-déposer, clic droit, compteur), décision du
   // propriétaire du 2026-12-03 (« Oui, pour l'essai de demain (Recommandé) », réponse lue à 16 h 02)
@@ -482,6 +483,48 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
                                                          &zoom_, &inspectorBtn_, &panic_})
     bar_.addAndMakeVisible(*c);
   bar_.addChildComponent(authorize_);
+  // R2-P (étape 5) : bulles d'aide de la barre du haut (textes validés par le propriétaire le 2026-12-05 à 1 h 08), montrées
+  // avec l'interrupteur ctx_.helpBubbles ; les données du moment (action d'UNDO, message, crête, autonomie) en ligne d'état
+  {
+    using help::Gest;
+    using help::Lang;
+    help::tag(prev_, "ui.bar.prev", Gest::Action, help::textCaption());
+    help::tag(next_, "ui.bar.next", Gest::Action, help::textCaption());
+    help::tag(preset_, "ui.bar.preset", Gest::None);
+    help::tag(open_, "ui.bar.presets", Gest::Action, help::textCaption());
+    help::tag(save_, "ui.bar.save", Gest::Action, help::textCaption());
+    // nom de l'action : texte du moteur (français, sans accents) en français, sa traduction en anglais (EC-29 = A)
+    const auto change = [](Lang l, const std::string& cause) {
+      juce::StringArray a;
+      if (!cause.empty()) a.add(help::line("state.change", l, l == Lang::Fr ? juce::String(cause) : engineText(cause)));
+      return a;
+    };
+    help::tag(undo_, "ui.bar.undo", Gest::Action, help::textCaption(), [this, change](Lang l) { return change(l, proc_.undoLabel()); });
+    help::tag(redo_, "ui.bar.redo", Gest::Action, help::textCaption(), [this, change](Lang l) { return change(l, proc_.redoLabel()); });
+    help::tag(status_, "ui.bar.status", Gest::None, {}, [this](Lang) {  // texte entier du message affiché
+      juce::StringArray a;
+      if (status_.getText().trim().isNotEmpty()) a.add(status_.getText().trim());
+      return a;
+    });
+    help::tag(peak_, "ui.bar.peak", Gest::Peak, nomenclatureText("bar.peak", nomen::kOut, "OUT"), [this](Lang l) {
+      juce::StringArray a;
+      if (!ctx_.watch.live()) a.add(help::line(ctx_.watch.state() == TelAvail::NotPublished ? "state.peak_no_block" : "state.peak_stopped", l));
+      if (const auto elp = static_cast<int>(proc_.telemetry().elpHits.load()); elp > 0) a.add(help::line("state.elp", l, juce::String(elp)));
+      return a;
+    });
+    help::tag(autoHud_, "ui.bar.autonomy", Gest::None, "AUTONOMY", [this](Lang l) {
+      juce::StringArray a;
+      if (autoFull_.isNotEmpty()) a.add(help::line("state.autonomy", l, autoFull_));
+      return a;
+    });
+    help::tag(authorize_, "ui.bar.authorize", Gest::Action, help::textCaption());
+    help::tag(quality_, "ui.bar.quality", Gest::List, nomenclatureText("bar.quality", nomen::kOut, "Quality Normal"));
+    help::tag(zoom_, "ui.bar.zoom", Gest::List, help::textCaption());
+    help::tag(drone_, "ui.bar.drone", Gest::Switch, nomenclatureText("bar.drone", nomen::kOut, "Drone"));
+    help::tag(inspectorBtn_, "ui.bar.inspector", Gest::Switch, help::textCaption());
+    help::tag(panic_, "ui.bar.panic", Gest::Action, help::textCaption());
+    spaces_.setHelpRefs({"ui.bar.tab.performance", "ui.bar.tab.sound", "ui.bar.tab.engineering"});
+  }
   // C-04 (GC-01) : les cellules, les onglets et les afficheurs de la barre gardent leur rendu en image tant qu'ils ne
   // changent pas (matière R1 : dégradés, biseaux, monture) ; la barre est présente dans chaque rendu de l'éditeur
   for (auto* c : std::initializer_list<juce::Component*>{&prev_, &next_, &open_, &save_, &undo_, &redo_, &spaces_, &peak_, &autoHud_, &drone_, &inspectorBtn_, &panic_, &authorize_})

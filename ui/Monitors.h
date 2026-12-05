@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "plugin/PluginProcessor.h"
+#include "ui/HelpBubbles.h"
 #include "ui/TelemetryWatch.h"
 #include "ui/r2/R2Hud.h"
 #include "ui/r2/R2Painters.h"
@@ -255,8 +256,13 @@ class NetworkView : public juce::Component, public sbd::r2::HudMountOwner {
 
 // Moniteur commutable Scope / Spectre / XY / Réseau.
 // Sélecteur de mode (M21) : SYNAPTIC TRACK en segments (une sélection, pas une action) ; navigation sans écriture
-class ModeSelector : public juce::Component {
+class ModeSelector : public juce::Component, public help::Provider {
  public:
+  bool helpAt(juce::Point<int>, help::Lang, help::Spot& out) const override {  // R2-P : bulle du sélecteur (validée le 2026-12-05)
+    out.ref = "ui.perf.monitor_mode";
+    out.gest = listMode() ? help::Gest::ModesList : help::Gest::Modes;
+    return help::find(out.ref) != nullptr;
+  }
   static constexpr int kModes = 2;  // SCOPE, SPECTRE (R2-I, INC-03 : plus de réseau ; R2-J, INC-02 : plus de XY)
   ModeSelector();
   std::function<void(int)> onChange;

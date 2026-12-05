@@ -1,0 +1,10 @@
+#!/bin/bash
+# SUBDESTRUCKT — paquet sans charge utile « langue des bulles d'aide » (@HELP_LANG@), choisi à la page « Type
+# d'installation » de SUBDESTRUCKT_Installer.pkg (R2-P) : écrit la préférence de l'utilisateur de la session. Ne fait
+# jamais échouer l'installation. Arguments de l'Installer macOS : $1 paquet, $2 emplacement, $3 volume cible.
+set -u
+SBD_SCRIPT=postinstall-help
+. "$(dirname "$0")/common.sh"
+sbd_init_paths "${3:-/}"
+sbd_help_language @HELP_LANG@
+exit 0

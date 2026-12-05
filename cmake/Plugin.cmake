@@ -33,6 +33,7 @@ set(SUBDESTRUCKT_WRAPPER_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/CurveEditors.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/ModEditors.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/DisplayPrefs.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui/HelpBubbles.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/FlowReader.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/FlowPanel.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/Monitors.cpp

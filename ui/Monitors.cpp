@@ -1022,6 +1022,7 @@ bool ModeSelector::keyPressed(const juce::KeyPress& k) {
 
 MonitorPanel::MonitorPanel(SubdestrucktProcessor& p) : scope_(p) {
   modes_.onChange = [this](int k) { show(k); };
+  help::tag(scope_, "ui.perf.monitor", help::Gest::None, "MONITOR");  // R2-P (texte validé le 2026-12-05 à 1 h 40)
   addAndMakeVisible(modes_);
   addAndMakeVisible(scope_);
   show(0);
