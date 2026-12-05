@@ -336,13 +336,31 @@ void testS7Txt01() {
   }
   rig.m->setInspectorOpen(true);
   rig.m->refreshLayout();
+  // défaut D-S-3 (trouvé pendant la phase S-4, 2026-12-05) : la liste des destinations de MODULATION › TABLE montrait
+  // l'identifiant interne (« WT X  (wt.x) ») ; le relevé, fait sans liaison et sur les vues par défaut, ne la voyait pas.
+  // Relevé renforcé avant la correction : une liaison de modulation, et la vue TABLE des trois outils réseau en plus
+  {
+    ModRoute r;
+    r.source = ModSource::Lfo1;
+    r.dest = ParamId::WtX;
+    r.depth = 0.3f;
+    rig.p->modAdd(r);
+    rig.m->refreshNow();
+  }
   static const char* pageName[6] = {"FM NETWORK", "CROSS NETWORK", "MODULATION", "BANK LAB", "SETUP", "TOOLS"};
   const int tools[6] = {0, 1, 2, 3, 4, 6};
-  for (int p = 0; p < 6; ++p) {
+  for (int pass = 0; pass < 9; ++pass) {
+    const int p = pass < 6 ? pass : pass - 6;  // passes 6 à 8 : vues TABLE de FM NETWORK, CROSS NETWORK et MODULATION
     rig.open(tools[p]);
+    if (pass >= 6) {
+      rig.m->showSubContext(2, tools[p], 1);
+      rig.m->refreshLayout();
+      for (int k = 0; k < 4; ++k) rig.m->refreshNow();
+      rig.m->refreshLayout();
+    }
     walk(*rig.m, [&](juce::Component& c) {
       if (!c.isShowing()) return;
-      const std::string where = pageName[p];
+      const std::string where = std::string(pageName[p]) + (pass >= 6 ? " / TABLE" : "");
       if (auto* l = dynamic_cast<juce::Label*>(&c)) scan(l->getText(), where);
       if (auto* b = dynamic_cast<juce::Button*>(&c)) scan(b->getButtonText(), where);
       if (auto* cb = dynamic_cast<juce::ComboBox*>(&c)) {
@@ -361,9 +379,10 @@ void testS7Txt01() {
         }
       }
     });
+    if (pass >= 6) rig.m->showSubContext(2, tools[p], 0);
   }
   TK_CHECK(bad == 0);
-  tk::result("S-TXT-01", bad == 0, "%d textes visibles des 6 pages d'ENGINEERING et de l'Inspector examines (libelles, boutons, listes, champs, titres, afficheurs ; infobulles : avec les bulles d'aide) : mots de jargon %d%s%s",
+  tk::result("S-TXT-01", bad == 0, "%d textes visibles des 6 pages d'ENGINEERING (vues TABLE des outils reseau comprises, une liaison de modulation) et de l'Inspector examines (libelles, boutons, listes, champs, titres, afficheurs ; infobulles : avec les bulles d'aide) : mots de jargon %d%s%s",
              texts, bad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 

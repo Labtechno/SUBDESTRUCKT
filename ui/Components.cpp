@@ -1943,7 +1943,8 @@ void TabStrip::mouseDown(const juce::MouseEvent& e) {
 }
 bool TabStrip::helpAt(juce::Point<int> local, help::Lang, help::Spot& out) const {
   for (int k = 0; k < names_.size(); ++k)
-    if (tabRect(k).contains(local.toFloat()) && k < helpRefs_.size() && helpRefs_[k].isNotEmpty()) {
+    // R2-S (phase S-4) : un onglet dont le texte n'est pas (encore) validé n'a pas de bulle : l'infobulle actuelle reste
+    if (tabRect(k).contains(local.toFloat()) && k < helpRefs_.size() && helpRefs_[k].isNotEmpty() && help::find(helpRefs_[k]) != nullptr) {
       out.ref = helpRefs_[k];
       out.caption = names_[k];
       out.gest = help::Gest::Tabs;

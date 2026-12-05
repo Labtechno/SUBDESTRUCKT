@@ -1242,6 +1242,321 @@ add("ui.eng.bank.open", CL, "OPEN", "ACTION", "ouvrir",
     "open",
     "Makes the bank chosen in the library active, in one UNDO step.")
 
+# R2-S (étape 7, phase S-4) : bulles du reste d'ENGINEERING et de l'INSPECTOR, rédigées le 2026-12-05 sur décision du
+# propriétaire (« Bulles d'ENGINEERING (Recommandé) », réponse lue à 18 h 55). Comportements lus dans le code
+# (EngineeringView.cpp, NeuralViews.cpp, MainEditor.cpp, PresetOps.cpp, PluginProcessor.cpp). À relire : rien n'entre
+# dans le plugin avant validation. Textes déjà validés repris tels quels (même commande, même effet) : TOPOLOGY… de
+# FM NETWORK (ui.sd.topology) ; SOURCE, CURVE et ON des liaisons de MODULATION (ui.mx.source, ui.mx.curve, ui.mx.on).
+S4_STATUT = "à valider par le propriétaire (R2-S, phase S-4 : bulles d'ENGINEERING et de l'INSPECTOR)"
+for _p in ("ENGINEERING / ONGLETS", "ENGINEERING / FM NETWORK · CROSS NETWORK", "ENGINEERING / MODULATION", "ENGINEERING / SETUP",
+           "ENGINEERING / TOOLS", "INSPECTOR"):
+    STATUT[_p] = S4_STATUT
+
+PAGE = "ENGINEERING / ONGLETS"
+C = "ENGINEERING // ONGLETS"
+add("ui.eng.tab.fm", C, "FM NETWORK", "ONGLET", "onglet FM NETWORK",
+    "Le réseau des quatre opérateurs FM et de la table d'ondes : tirer d'un point à un autre pour les relier, régler la profondeur de chaque liaison.",
+    "FM NETWORK tab",
+    "The network of the four FM operators and the wavetable: drag from one point to another to link them, set the depth of each link.")
+add("ui.eng.tab.cross", C, "CROSS NETWORK", "ONGLET", "onglet CROSS NETWORK",
+    "Les liaisons croisées entre la table d'ondes et les opérateurs FM, en réseau ou en liste.",
+    "CROSS NETWORK tab",
+    "The cross links between the wavetable and the FM operators, as a network or a list.")
+add("ui.eng.tab.modulation", C, "MODULATION", "ONGLET", "onglet MODULATION",
+    "Toutes les liaisons de modulation, en réseau ou en tableau ; + LINK en ajoute une.",
+    "MODULATION tab",
+    "All modulation links, as a network or a table; + LINK adds one.")
+add("ui.eng.tab.banklab", C, "BANK LAB", "ONGLET", "onglet BANK LAB",
+    "Les formes de la banque en vignettes : les déplacer, les copier, les redessiner, puis APPLY pour les entendre.",
+    "BANK LAB tab",
+    "The bank's shapes as thumbnails: move, copy or redraw them, then APPLY to hear them.")
+add("ui.eng.tab.setup", C, "SETUP", "ONGLET", "onglet SETUP",
+    "Jeu des notes, accordage, presets, MIDI Learn et captures.",
+    "SETUP tab",
+    "Note playing, tuning, presets, MIDI Learn and captures.")
+add("ui.eng.tab.tools", C, "TOOLS", "ONGLET", "onglet TOOLS",
+    "RANDOMIZE pour tirer de nouveaux sons, DIAGNOSTICS pour voir ce que fait le plugin.",
+    "TOOLS tab",
+    "RANDOMIZE to draw new sounds, DIAGNOSTICS to see what the plugin is doing.")
+
+PAGE = "ENGINEERING / FM NETWORK · CROSS NETWORK"
+C = "FM NETWORK · CROSS NETWORK"
+add("ui.eng.net.view.graph", C, "GRAPH", "ONGLET", "vue en réseau",
+    "Les sources du son en points, les liaisons en flèches ; tirer d'un point à un autre pour relier.",
+    "network view",
+    "Sound sources as points, links as arrows; drag from one point to another to link.")
+add("ui.eng.net.view.list", C, "LIST", "ONGLET", "vue en liste",
+    "Une rangée par liaison possible, avec sa profondeur et CONNECT ou REMOVE.",
+    "list view",
+    "One row per possible link, with its depth and CONNECT or REMOVE.")
+add("ui.eng.net.state.all", C, "ALL", "ONGLET", "toutes les liaisons",
+    "Montre toutes les liaisons ; dans le réseau, les liaisons libres n'apparaissent qu'avec SHOW FREE.",
+    "all links",
+    "Shows all links; in the network, free links appear only with SHOW FREE.")
+add("ui.eng.net.state.connected", C, "CONNECTED", "ONGLET", "liaisons faites",
+    "Ne montre que les liaisons qui existent.",
+    "connected links",
+    "Shows only the links that exist.")
+add("ui.eng.net.state.free", C, "FREE", "ONGLET", "liaisons libres",
+    "Ne montre que les liaisons possibles pas encore faites.",
+    "free links",
+    "Shows only the possible links not made yet.")
+add("ui.eng.net.state.loops", C, "LOOPS", "ONGLET", "boucles",
+    "Ne montre que les liaisons qui reviennent en arrière dans le réseau ; elles jouent avec un très léger retard (Feedback delay, dans DIAGNOSTICS).",
+    "loops",
+    "Shows only the links that go back in the network; they play with a very slight delay (Feedback delay, in DIAGNOSTICS).")
+add("ui.eng.net.show_free", C, "SHOW FREE", "INTERRUPTEUR", "montrer les liaisons libres",
+    "Allumé : le réseau montre aussi les liaisons possibles pas encore faites.",
+    "show free links",
+    "On: the network also shows the possible links not made yet.")
+add("ui.eng.net.filter", C + " · MODULATION", "Filter source / dest…", "CHAMP DE TEXTE", "filtre par nom",
+    "Ne garde que les liaisons dont la source ou la destination contient ce texte ; vide : toutes.",
+    "name filter",
+    "Keeps only the links whose source or destination contains this text; empty: all of them.")
+add("ui.eng.net.connect", C, "CONNECT", "BOUTON D'ACTION", "relier",
+    "Fait cette liaison, en un pas d'UNDO.",
+    "connect",
+    "Makes this link, in one UNDO step.")
+add("ui.eng.net.remove", C, "REMOVE", "BOUTON D'ACTION", "défaire la liaison",
+    "Défait cette liaison, en un pas d'UNDO ; sa profondeur reste réglée pour la prochaine fois.",
+    "remove the link",
+    "Removes this link, in one UNDO step; its depth stays set for next time.")
+add("ui.eng.net.edit_depth", C + " · MODULATION", "EDIT DEPTH (Enter)", "BOUTON D'ACTION", "taper la profondeur",
+    "Ouvre la saisie de la profondeur de la liaison choisie (touche Entrée).",
+    "type the depth",
+    "Opens the entry of the selected link's depth (Return key).")
+
+PAGE = "ENGINEERING / MODULATION"
+C = "MODULATION"
+add("ui.eng.mod.view.neural", C, "NEURAL", "ONGLET", "vue en réseau",
+    "Les sources de modulation et les réglages modulés en points, reliés par les liaisons.",
+    "network view",
+    "Modulation sources and modulated controls as points, joined by the links.")
+add("ui.eng.mod.view.table", C, "TABLE", "ONGLET", "vue en tableau",
+    "Une rangée par liaison avec tous ses réglages ; en haut, le choix d'une nouvelle liaison.",
+    "table view",
+    "One row per link with all its settings; at the top, the choice of a new link.")
+add("ui.eng.mod.state.all", C, "ALL", "ONGLET", "toutes les liaisons",
+    "Montre toutes les liaisons de modulation.",
+    "all links",
+    "Shows all modulation links.")
+add("ui.eng.mod.state.active", C, "ACTIVE", "ONGLET", "liaisons qui agissent",
+    "Ne montre que les liaisons qui modulent vraiment leur réglage.",
+    "working links",
+    "Shows only the links that really modulate their control.")
+add("ui.eng.mod.state.inactive", C, "INACTIVE", "ONGLET", "liaisons sans effet",
+    "Ne montre que les liaisons coupées ou impossibles (sans source, réglage qui ne se module pas…).",
+    "links without effect",
+    "Shows only the links switched off or not possible (no source, control that cannot be modulated…).")
+add("ui.eng.mod.state.modulated", C, "MODULATED", "ONGLET", "réglages en mouvement",
+    "Ne montre que les liaisons dont le réglage est modulé en ce moment.",
+    "moving controls",
+    "Shows only the links whose control is being modulated right now.")
+add("ui.eng.mod.link", C, "+ LINK", "BOUTON D'ACTION", "nouvelle liaison",
+    "Ouvre la vue TABLE sur le choix d'une nouvelle liaison : source, destination, puis + LINK.",
+    "new link",
+    "Opens the TABLE view on the choice of a new link: source, destination, then + LINK.")
+add("ui.eng.mod.new.dest", C + " // TABLE", "(destination)", "LISTE", "destination de la nouvelle liaison",
+    "Réglage à moduler ; ← INSPECTOR y met celui que montre l'Inspector.",
+    "destination of the new link",
+    "Control to modulate; ← INSPECTOR puts in the one shown in the Inspector.")
+add("ui.eng.mod.from_inspector", C + " // TABLE", "← INSPECTOR", "BOUTON D'ACTION", "réglage de l'Inspector",
+    "Prend comme destination le réglage montré dans l'Inspector.",
+    "control from the Inspector",
+    "Takes the control shown in the Inspector as the destination.")
+add("ui.eng.mod.rate", C + " · INSPECTOR", "Control / Audio", "LISTE", "cadence de la modulation",
+    "Control : calculée par petits blocs ; Audio : à chaque échantillon, plus fine mais plus coûteuse en calcul.",
+    "modulation rate",
+    "Control: computed in small blocks; Audio: at every sample, finer but more costly to compute.")
+add("ui.eng.mod.new.depth", C + " // TABLE", "(quantité)", "CURSEUR", "quantité de départ",
+    "Force et sens de la nouvelle liaison, de -1 à +1.",
+    "starting amount",
+    "Strength and direction of the new link, from -1 to +1.")
+add("ui.eng.mod.add", C + " // TABLE", "+ LINK", "BOUTON D'ACTION", "créer la liaison",
+    "Crée la liaison choisie sur cette rangée, en un pas d'UNDO ; rien ne se passe si cette source module déjà ce réglage.",
+    "create the link",
+    "Creates the link chosen on this row, in one UNDO step; nothing happens if this source already modulates this control.")
+add("ui.eng.mod.row.dest", C + " // TABLE", "› (destination)", "BOUTON D'ACTION", "destination de la liaison",
+    "Réglage modulé par cette liaison ; un clic l'ouvre dans l'Inspector.",
+    "link destination",
+    "Control modulated by this link; a click opens it in the Inspector.")
+add("ui.eng.mod.depth", C, "Depth", "CURSEUR", "quantité de la liaison",
+    "Force et sens de la modulation, de -1 à +1 ; double-clic : 0.",
+    "link amount",
+    "Strength and direction of the modulation, from -1 to +1; double-click: 0.")
+add("ui.eng.mod.via", C + " // TABLE", "Via", "LISTE", "source qui dose la liaison",
+    "Une seconde source fait varier la quantité de la liaison ; (none) : aucune.",
+    "link via source",
+    "A second source varies the amount of the link; (none): none.")
+add("ui.eng.mod.lock", C, "LOCK", "INTERRUPTEUR", "protéger la liaison",
+    "Allumé : RANDOMIZE et MUTATE ne changent pas cette liaison.",
+    "protect the link",
+    "On: RANDOMIZE and MUTATE leave this link alone.")
+add("ui.eng.mod.remove", C, "REMOVE", "BOUTON D'ACTION", "supprimer la liaison",
+    "Supprime cette liaison et ses réglages, en un pas d'UNDO.",
+    "delete the link",
+    "Deletes this link and its settings, in one UNDO step.")
+add("ui.eng.mod.curve_edit", C + " // TABLE", "CURVE", "BOUTON D'ACTION", "dessiner la courbe",
+    "Ouvre l'éditeur pour dessiner la courbe de cette liaison ; elle passe alors en Custom.",
+    "draw the curve",
+    "Opens the editor to draw this link's curve; it then becomes Custom.")
+
+PAGE = "ENGINEERING / SETUP"
+C = "SETUP // PRESETS"
+add("ui.eng.presets.list", C, "Presets", "LISTE", "presets",
+    "Les presets d'usine (factory) et les vôtres ; une étoile marque un favori. En choisir un, puis LOAD.",
+    "presets",
+    "Factory presets and your own; a star marks a favorite. Pick one, then LOAD.")
+add("ui.eng.presets.load", C, "LOAD", "BOUTON D'ACTION", "charger",
+    "Charge le preset choisi dans la liste, en un pas d'UNDO.",
+    "load",
+    "Loads the preset chosen in the list, in one UNDO step.")
+add("ui.eng.presets.favorite", C, "FAVORITE", "BOUTON D'ACTION", "favori",
+    "Marque le preset choisi comme favori, ou retire la marque.",
+    "favorite",
+    "Marks the chosen preset as a favorite, or removes the mark.")
+add("ui.eng.presets.name", C, "preset name", "CHAMP DE TEXTE", "nom du preset",
+    "Nom sous lequel SAVE enregistre le son actuel.",
+    "preset name",
+    "Name under which SAVE stores the current sound.")
+add("ui.eng.presets.tags", C, "Tags, comma separated", "CHAMP DE TEXTE", "étiquettes",
+    "Mots pour retrouver le preset, séparés par des virgules (par exemple : bass, metal).",
+    "tags",
+    "Words to find the preset again, separated by commas (for example: bass, metal).")
+add("ui.eng.presets.save", C, "SAVE", "BOUTON D'ACTION", "enregistrer",
+    "Enregistre le son actuel dans vos presets, sur cet ordinateur, avec ce nom et ces étiquettes.",
+    "save",
+    "Stores the current sound in your presets, on this computer, with this name and these tags.")
+add("ui.eng.presets.restore_drone", C, "RESTORE DRONE WITH THE PROJECT", "INTERRUPTEUR", "rétablir le drone avec le projet",
+    "Allumé : à l'ouverture du projet, le réglage du drone revient tel qu'il était ; le drone ne rejoue qu'une fois autorisé.",
+    "restore the drone with the project",
+    "On: when the project opens, the drone setup comes back as it was; the drone plays again only once authorized.")
+C = "SETUP // MIDI LEARN"
+add("ui.eng.midi.learn", C, "LEARN", "BOUTON D'ACTION", "apprendre un bouton MIDI",
+    "Attend un bouton ou un fader de votre contrôleur MIDI pour le réglage montré dans l'Inspector ; il suffit de le bouger.",
+    "learn a MIDI control",
+    "Waits for a knob or a fader of your MIDI controller for the control shown in the Inspector; just move it.")
+add("ui.eng.midi.cancel", C, "CANCEL", "BOUTON D'ACTION", "annuler l'apprentissage",
+    "Arrête d'attendre ; rien n'est affecté.",
+    "cancel learning",
+    "Stops waiting; nothing is assigned.")
+add("ui.eng.midi.row", C, "CC… › réglage — remove", "BOUTON D'ACTION", "affectation MIDI",
+    "Ce bouton de votre contrôleur MIDI commande ce réglage, dans tous vos projets ; un clic retire l'affectation.",
+    "MIDI assignment",
+    "This knob of your MIDI controller moves this control, in all your projects; a click removes the assignment.")
+C = "SETUP // CAPTURES"
+add("ui.eng.captures.now", C, "CAPTURE NOW", "BOUTON D'ACTION", "capturer maintenant",
+    "Garde le son retenu par D2 et S2 dans les six destructions (WT1 à GL2), avec le preset et le projet ; il rejoue une fois leur armement autorisé.",
+    "capture now",
+    "Keeps the sound held by D2 and S2 in the six destructions (WT1 to GL2), with the preset and the project; it plays again once their arming is authorized.")
+add("ui.eng.captures.clear", C, "CLEAR WT1 … GL2", "BOUTON D'ACTION", "effacer la capture",
+    "Efface la capture gardée pour cet emplacement de destruction.",
+    "clear the capture",
+    "Erases the capture kept for this destruction slot.")
+
+PAGE = "ENGINEERING / TOOLS"
+C = "TOOLS // RANDOMIZE"
+add("ui.eng.random.profile", C, "Profile", "LISTE", "caractère des tirages",
+    "Controlled reste près des réglages d'usine, Industrial va plus loin (par défaut), Experimental et Custom utilisent toute la course des réglages.",
+    "draw character",
+    "Controlled stays near the factory settings, Industrial goes further (default), Experimental and Custom use the full range of the controls.")
+add("ui.eng.random.intensity", C, "Intensity", "CURSEUR", "ampleur",
+    "Ampleur des changements de RANDOMIZE, MUTATE et EVOLVE : à 0, rien ne bouge ; à 1, l'ampleur entière.",
+    "amount",
+    "Amount of change for RANDOMIZE, MUTATE and EVOLVE: at 0 nothing moves; at 1 the full amount.")
+add("ui.eng.random.randomize", C, "RANDOMIZE", "BOUTON D'ACTION", "tirer un nouveau son",
+    "Tire au hasard de nouveaux réglages dans les familles cochées, sauf les réglages verrouillés ; UNDO revient au son d'avant.",
+    "draw a new sound",
+    "Draws new settings at random in the checked families, except locked controls; UNDO goes back to the previous sound.")
+add("ui.eng.random.mutate", C, "MUTATE", "BOUTON D'ACTION", "varier le son",
+    "Fait de petits changements autour du son actuel, dans les familles cochées, sauf les réglages verrouillés ; UNDO revient en arrière.",
+    "vary the sound",
+    "Makes small changes around the current sound, in the checked families, except locked controls; UNDO goes back.")
+add("ui.eng.random.family", C, "Wavetable, FM, CROSS…", "INTERRUPTEUR", "famille de réglages",
+    "Cochée : RANDOMIZE, MUTATE et EVOLVE peuvent changer les réglages de cette famille ; décochée : ils n'y touchent pas.",
+    "family of controls",
+    "Checked: RANDOMIZE, MUTATE and EVOLVE may change the controls of this family; unchecked: they leave them alone.")
+add("ui.eng.random.topology", C, "Topology", "INTERRUPTEUR", "liaisons des réseaux",
+    "Cochée : RANDOMIZE et MUTATE peuvent aussi changer les liaisons des réseaux ; décochée par défaut.",
+    "network links",
+    "Checked: RANDOMIZE and MUTATE may also change the network links; unchecked by default.")
+add("ui.eng.random.evolve_mode", C, "Anchored / Drift", "LISTE", "façon d'évoluer",
+    "Anchored : le son revient sans cesse vers son point de départ ; Drift : il s'en éloigne librement, dans des limites.",
+    "way of evolving",
+    "Anchored: the sound keeps coming back toward its starting point; Drift: it wanders away freely, within limits.")
+add("ui.eng.random.evolve_rate", C, "Evolve rate (Hz)", "CURSEUR", "vitesse d'EVOLVE",
+    "Vitesse des changements d'EVOLVE, de 0,01 à 2 Hz.",
+    "EVOLVE speed",
+    "Speed of EVOLVE's changes, from 0.01 to 2 Hz.")
+add("ui.eng.random.evolve", C, "EVOLVE", "BOUTON D'ACTION", "faire évoluer le son",
+    "Fait bouger le son lentement et sans fin, par-dessus ses réglages, sans les changer ; KEEP garde le son atteint.",
+    "evolve the sound",
+    "Moves the sound slowly and endlessly, on top of its settings, without changing them; KEEP keeps the sound reached.")
+add("ui.eng.random.stop", C, "STOP", "BOUTON D'ACTION", "arrêter EVOLVE",
+    "Arrête EVOLVE : le son revient à ses réglages ; KEEP peut encore garder le dernier son atteint.",
+    "stop EVOLVE",
+    "Stops EVOLVE: the sound goes back to its settings; KEEP can still keep the last sound reached.")
+add("ui.eng.random.back", C, "BACK TO START", "BOUTON D'ACTION", "revenir au départ",
+    "Efface les écarts d'EVOLVE : le son repart de ses réglages.",
+    "back to start",
+    "Clears EVOLVE's offsets: the sound starts again from its settings.")
+add("ui.eng.random.keep", C, "KEEP", "BOUTON D'ACTION", "garder",
+    "Écrit dans les réglages le son atteint par EVOLVE, en un pas d'UNDO.",
+    "keep",
+    "Writes the sound reached by EVOLVE into the settings, in one UNDO step.")
+add("ui.eng.random.clear_locks", C, "CLEAR LOCKS", "BOUTON D'ACTION", "retirer les verrous",
+    "Retire tous les verrous posés dans l'Inspector : RANDOMIZE, MUTATE et EVOLVE peuvent de nouveau tout changer dans les familles cochées.",
+    "clear locks",
+    "Removes all locks set in the Inspector: RANDOMIZE, MUTATE and EVOLVE may again change everything in the checked families.")
+C = "TOOLS // DIAGNOSTICS"
+add("ui.eng.diag.reactive", C, "REACTIVE DISPLAY", "INTERRUPTEUR", "affichage animé",
+    "Réglage de cet ordinateur, jamais dans un preset ni un projet ; éteint, le schéma, les réseaux et les repères de ce que joue le moteur ne bougent plus, et les niveaux, le scope, le spectre et la charge restent en direct.",
+    "animated display",
+    "Setting of this computer, never in a preset or a project; off, the signal flow, the networks and the markers of what the engine plays stop moving, while levels, scope, spectrum and load stay live.")
+add("ui.eng.diag.help_language", C, "HELP LANGUAGE", "LISTE", "langue des bulles",
+    "Anglais ou français, pour cet ordinateur ; aussi choisie à l'installation.",
+    "help language",
+    "English or French, for this computer; also chosen when installing.")
+
+PAGE = "INSPECTOR"
+C = "INSPECTOR"
+add("ui.insp.pin", C, "PIN", "INTERRUPTEUR", "épingler",
+    "Allumé : l'Inspector garde ce réglage quand on en choisit un autre.",
+    "pin",
+    "On: the Inspector keeps this control when you pick another one.")
+add("ui.insp.lock", C, "LOCK", "INTERRUPTEUR", "verrouiller",
+    "Allumé : RANDOMIZE, MUTATE et EVOLVE ne changent pas ce réglage ; TOOLS › CLEAR LOCKS retire tous les verrous.",
+    "lock",
+    "On: RANDOMIZE, MUTATE and EVOLVE leave this control alone; TOOLS › CLEAR LOCKS removes all locks.")
+add("ui.insp.default", C, "DEFAULT", "BOUTON D'ACTION", "valeur d'usine",
+    "Remet ce réglage à sa valeur d'usine, en un pas d'UNDO.",
+    "factory value",
+    "Sets this control back to its factory value, in one UNDO step.")
+add("ui.insp.learn", C, "LEARN", "BOUTON D'ACTION", "apprendre un bouton MIDI",
+    "Attend un bouton ou un fader de votre contrôleur MIDI pour ce réglage ; il suffit de le bouger. La liste est dans SETUP › MIDI LEARN.",
+    "learn a MIDI control",
+    "Waits for a knob or a fader of your MIDI controller for this control; just move it. The list is in SETUP › MIDI LEARN.")
+add("ui.insp.enter", C, "ENTER", "BOUTON D'ACTION", "taper une valeur",
+    "Ouvre la saisie de la valeur exacte de ce réglage.",
+    "type a value",
+    "Opens the entry of this control's exact value.")
+add("ui.insp.add_mod", C, "+ MOD", "BOUTON D'ACTION", "ajouter une modulation",
+    "Relie la source choisie à ce réglage, avec la cadence et la quantité choisies, en un pas d'UNDO ; rien ne se passe si elle le module déjà.",
+    "add a modulation",
+    "Links the chosen source to this control, with the chosen rate and amount, in one UNDO step; nothing happens if it already modulates it.")
+add("ui.insp.source", C, "Modulation source", "LISTE", "source de la modulation",
+    "Ce qui modulera ce réglage avec + MOD : LFO, enveloppes, sources aléatoires, macros…",
+    "modulation source",
+    "What will modulate this control with + MOD: LFOs, envelopes, random sources, macros…")
+add("ui.insp.depth", C, "Depth", "CURSEUR", "quantité de la modulation",
+    "Force et sens de la modulation ajoutée par + MOD, de -1 à +1.",
+    "modulation amount",
+    "Strength and direction of the modulation added by + MOD, from -1 to +1.")
+add("ui.insp.remove", C, "REMOVE #…", "BOUTON D'ACTION", "supprimer cette modulation",
+    "Supprime la liaison de ce numéro qui module ce réglage, en un pas d'UNDO.",
+    "delete this modulation",
+    "Deletes the link with this number that modulates this control, in one UNDO step.")
+
 # contrôles : une bulle par référence ; aucun identifiant interne (StableID) dans un nom ou une phrase (RP-TXT-01)
 import re
 refs = [r[0] for r in rows]

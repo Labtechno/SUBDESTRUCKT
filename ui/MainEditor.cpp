@@ -98,6 +98,16 @@ InspectorPanel::InspectorPanel(UiContext& c) : impl_(std::make_unique<Impl>(c)),
   };
   for (auto* x : std::initializer_list<juce::Component*>{&m.title, &m.info, &m.mods, &m.tech, &m.pin, &m.lock, &m.reset, &m.learn, &m.entry, &m.add, &m.src, &m.rate, &m.depth})
     addAndMakeVisible(*x);
+  // R2-S (phase S-4) : bulles d'aide de l'INSPECTOR
+  help::tag(m.pin, "ui.insp.pin", help::Gest::Switch, help::textCaption());
+  help::tag(m.lock, "ui.insp.lock", help::Gest::Switch, help::textCaption());
+  help::tag(m.reset, "ui.insp.default", help::Gest::Action, help::textCaption());
+  help::tag(m.learn, "ui.insp.learn", help::Gest::Action, help::textCaption());
+  help::tag(m.entry, "ui.insp.enter", help::Gest::Action, help::textCaption());
+  help::tag(m.add, "ui.insp.add_mod", help::Gest::Action, help::textCaption());
+  help::tag(m.src, "ui.insp.source", help::Gest::List, help::textCaption());
+  help::tag(m.rate, "ui.eng.mod.rate", help::Gest::List, help::textCaption());
+  help::tag(m.depth, "ui.insp.depth", help::Gest::Slider, {});
   setTitle("Destination Inspector");
   show(ParamId::WtX);
 }
@@ -220,6 +230,7 @@ void InspectorPanel::refresh() {
     for (auto rid : ids) {
       auto b = std::make_unique<ActionCell>(juce::String::fromUTF8("REMOVE #") + juce::String(static_cast<int>(rid)), tok::alert);
       b->onClick = [this, rid] { ctx_.proc.modRemove(rid); };
+      help::tag(*b, "ui.insp.remove", help::Gest::Action, help::textCaption());  // R2-S (phase S-4)
       addAndMakeVisible(*b);
       m.removes.push_back(std::move(b));
     }

@@ -8,6 +8,7 @@
 #include "plugin/PluginProcessor.h"
 #include "ui/DesignTokens.h"
 #include "ui/DisplayPrefs.h"
+#include "ui/HelpBubbles.h"
 #include "ui/r2/R2Style.h"
 
 namespace sbd::ui {
@@ -344,6 +345,7 @@ RouteFocusCard::RouteFocusCard(NetworkTool& tool)
   edit_.setComponentID("action:eng.view.editdepth");
   route_.setComponentID("action:eng.view.route");
   edit_.onClick = [this] { tool_.editDepth(); };
+  help::tag(edit_, "ui.eng.net.edit_depth", help::Gest::Action, help::textCaption());  // R2-S (phase S-4)
   route_.onClick = [this] {
     if (slot_ < 0) return;
     if (tool_.present(slot_)) tool_.removeRoute(slot_);
@@ -463,6 +465,7 @@ void RouteFocusCard::update() {
     }
     edit_.setVisible(p);
     route_.setVisible(true);
+    help::tag(route_, p ? "ui.eng.net.remove" : "ui.eng.net.connect", help::Gest::Action, help::textCaption());  // R2-S (phase S-4)
     if (tool_.plainWords()) route_.setButtonText(p ? juce::String("REMOVE (Delete)") : juce::String("CONNECT (Enter)"));
     else route_.setButtonText(p ? netRouteRemoveText() + " (Delete)" : netRouteAddText() + " (Enter)");
     route_.setTooltip(netRouteTip(p));
@@ -552,6 +555,7 @@ void RouteRow::update() {
   id_ = tool_.plainWords() ? juce::String() : (present_ ? "#" + juce::String(static_cast<int>(tool_.routeId(slot_))) : u8("\xe2\x80\x94"));
   selected_ = tool_.selectedSlot() == slot_;
   action_.setButtonText(tool_.plainWords() ? (present_ ? juce::String("REMOVE") : juce::String("CONNECT")) : (present_ ? netRouteRemoveText() : netRouteAddText()));
+  help::tag(action_, present_ ? "ui.eng.net.remove" : "ui.eng.net.connect", help::Gest::Action, help::textCaption());  // R2-S (phase S-4)
   action_.setTooltip(netRouteTip(present_));
   action_.setTitle((present_ ? u8("Remove the route ") : u8("Add the route ")) + route_);
   depth_->setInactive(!present_, netNoRouteText());
@@ -725,6 +729,8 @@ NetworkTool::NetworkTool(UiContext& c, Kind kind)
   filter_.setTextToShowWhenEmpty(u8("Filter source / dest\xe2\x80\xa6"), tok::textMute);
   filter_.setTitle("Filter source / dest");
   filter_.onTextChange = [this] { rebuild(); };
+  help::tag(filter_, "ui.eng.net.filter", help::Gest::TextField, {});  // R2-S (phase S-4)
+  help::tag(avail_, "ui.eng.net.show_free", help::Gest::Switch, help::textCaption());
   for (auto* l : {&counter_, &hint_}) {
     l->setFont(sbd::r2::labelFont(11.0f));
     l->setColour(juce::Label::textColourId, tok::textDim);
@@ -977,11 +983,15 @@ void NetworkTool::applyWords() {
     stateTabs_.setTabs({"ALL", "CONNECTED", "FREE", "LOOPS"});
     avail_.setButtonText("SHOW FREE");
     avail_.setTitle("Show free connections");
+    viewTabs_.setHelpRefs({"ui.eng.net.view.graph", "ui.eng.net.view.list"});  // R2-S (phase S-4) : bulles des mots simplifiés
+    stateTabs_.setHelpRefs({"ui.eng.net.state.all", "ui.eng.net.state.connected", "ui.eng.net.state.free", "ui.eng.net.state.loops"});
   } else {
     viewTabs_.setTabs({nomenclatureText("eng.view.neural", nomen::kTitle, "NEURAL"), nomenclatureText("eng.view.table", nomen::kTitle, "TABLE")});
     stateTabs_.setTabs({"ALL", "ACTIVE", "INACTIVE", "D (T2)"});
     avail_.setButtonText(u8("SHOW AVAILABLE"));
     avail_.setTitle("Show available routes");
+    viewTabs_.setHelpRefs({});
+    stateTabs_.setHelpRefs({});
   }
   viewTabs_.setCurrent(view_);
   stateTabs_.setCurrent(stateFilter_);

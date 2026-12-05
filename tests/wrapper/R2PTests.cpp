@@ -382,6 +382,98 @@ void probeR2P(const char* path) {
   }
 }
 
+// R2-S (phase S-4) : parcours d'ENGINEERING et de l'INSPECTOR : une affectation MIDI (CC 20 -> WT X) et une liaison de
+// modulation (LFO1 -> WT X) ; les six pages, la vue TABLE des trois outils réseau, une liaison choisie (cartes) ;
+// l'INSPECTOR d'un réglage modulé. `fn` reçoit chaque état montré (nom, racine à sonder).
+void engScope(PRig& rig, const std::function<void(const std::string&, juce::Component&)>& fn) {
+  rig.p->setMidiLearnTarget(idx(ParamId::WtX));
+  {
+    juce::AudioBuffer<float> buf(2, 256);
+    buf.clear();
+    juce::MidiBuffer mb;
+    mb.addEvent(juce::MidiMessage::controllerEvent(1, 20, 64), 0);
+    rig.p->processBlock(buf, mb);
+    rig.p->serviceMessageThread();
+  }
+  if (modLinkedId(rig.p->currentMod(), ModSource::Lfo1, ParamId::WtX) == 0) {
+    ModRoute r;
+    r.source = ModSource::Lfo1;
+    r.dest = ParamId::WtX;
+    r.depth = 0.3f;
+    rig.p->modAdd(r);
+  }
+  rig.m->refreshNow();
+  for (const int t : {0, 1, 2, 3, 4, 6}) {
+    rig.go(2, t);
+    rig.m->refreshLayout();
+    walkP(*rig.m->currentView(), [&rig, t](juce::Component& c) {
+      if (auto* nt = dynamic_cast<NetworkTool*>(&c); nt != nullptr && t < 2 && c.isShowing()) {
+        for (int k = 0; k < 64; ++k)
+          if (nt->hostLinkPresent(k)) {
+            nt->hostSelectLink(k, false);
+            break;
+          }
+      }
+      if (auto* mt = dynamic_cast<MatrixToolApi*>(&c); mt != nullptr && t == 2 && c.isShowing() && !rig.p->currentMod().routes.empty())
+        mt->selectLink(rig.p->currentMod().routes.front().id, false);
+    });
+    for (int k = 0; k < 3; ++k) rig.m->refreshNow();
+    rig.m->refreshLayout();
+    fn(("ENGINEERING / " + rig.m->contextName(2, t, 0).fromLastOccurrenceOf("ENGINEERING / ", false, false)).toStdString(), *rig.m->currentView());
+    if (t < 3) {  // vue TABLE des outils réseau
+      rig.m->showSubContext(2, t, 1);
+      rig.m->refreshLayout();
+      for (int k = 0; k < 4; ++k) rig.m->refreshNow();
+      rig.m->refreshLayout();
+      fn(("ENGINEERING / " + rig.m->contextName(2, t, 1).fromLastOccurrenceOf("ENGINEERING / ", false, false)).toStdString(), *rig.m->currentView());
+      rig.m->showSubContext(2, t, 0);
+    }
+  }
+  rig.go(0, 0);
+  rig.m->setInspectorOpen(true);
+  rig.m->refreshLayout();
+  rig.m->inspector().show(ParamId::WtX);
+  rig.m->refreshNow();
+  fn("INSPECTOR", rig.m->inspector());
+  rig.m->setInspectorOpen(false);
+  rig.m->refreshLayout();
+  rig.p->clearMidiLearn(20);  // l'affectation est une préférence de l'ordinateur : retirée après le parcours
+}
+
+// R2-S (phase S-4) : relevé des commandes d'ENGINEERING et de l'INSPECTOR (mise au point, aucun critère) :
+// SBD_R2P_PROBE_ENG=<fichier TSV> ; une ligne par commande : contexte, classe, identifiant, texte, réglage lié, infobulle
+// actuelle, bulle (fr) si elle existe déjà
+void probeR2PEng(const char* path) {
+  PRig rig;
+  if (!rig.ok()) return;
+  std::ofstream f(path);
+  f << "contexte\tclasse\tidentifiant\ttexte\treglage\tinfobulle actuelle\tbulle (fr)\n";
+  auto dump = [&](const std::string& ctxName, juce::Component& root) {
+    std::set<std::string> seen;
+    for (const auto& pr : probesOf(root)) {
+      if (!pr.spot && !needsBubble(*pr.c)) continue;
+      juce::String text;
+      if (auto* b = dynamic_cast<juce::Button*>(pr.c)) text = b->getButtonText();
+      else if (auto* cb = dynamic_cast<juce::ComboBox*>(pr.c)) text = "[" + cb->getText() + "] " + cb->getTitle();
+      else if (auto* lb = dynamic_cast<juce::Label*>(pr.c)) text = lb->getText();
+      else if (auto* te = dynamic_cast<juce::TextEditor*>(pr.c)) text = "{" + te->getTextToShowWhenEmpty() + "}";
+      else if (auto* ts = dynamic_cast<TabStrip*>(pr.c)) {
+        for (int k = 0; k < ts->count(); ++k)
+          if (ts->tabBox(k).contains(pr.at.toFloat())) text = ts->name(k);
+      }
+      if (text.isEmpty()) text = pr.c->getTitle();
+      juce::String reg;
+      if (auto* bc = dynamic_cast<BoundControl*>(pr.c); bc != nullptr && bc->boundId() != ParamId::Count) reg = paramSpec(bc->boundId()).stableId;
+      const auto fr = help::plainText(help::bubbleFor(rig.m->context(), *pr.c, pr.at, help::Lang::Fr));
+      const auto clean = [](juce::String x) { return x.replaceCharacters("\n\t", "  "); };
+      const auto line = ctxName + "\t" + classOf(*pr.c) + "\t" + pr.c->getComponentID().toStdString() + "\t" + clean(text).substring(0, 60).toStdString() + "\t" +
+                        reg.toStdString() + "\t" + clean(legacyTip(*pr.c)).substring(0, 120).toStdString() + "\t" + fr.replace("\n", " | ").substring(0, 160).toStdString();
+      if (seen.insert(line).second) f << line << "\n";
+    }
+  };
+  engScope(rig, dump);
+}
+
 namespace {
 
 std::string firstOf(const std::vector<std::string>& v, size_t n = 3) {
@@ -530,9 +622,8 @@ void testR2PText() {
     r.depth = 0.3f;
     rig.p->modAdd(r);
     rig.m->refreshNow();
-    for (const auto& cx : scopeContexts(*rig.m)) {
-      rig.go(cx.space, cx.tab);
-      for (const auto& pr : probesOf(*rig.m)) {
+    auto probeAll = [&](const std::string& name, juce::Component& root) {
+      for (const auto& pr : probesOf(root)) {
         if (!pr.spot && !needsBubble(*pr.c)) continue;
         if (const auto why = excludedWhy(*pr.c); why.isNotEmpty()) {
           excluded.insert(why.toStdString());
@@ -542,15 +633,19 @@ void testR2PText() {
         const auto fr = help::bubbleFor(rig.m->context(), *pr.c, pr.at, help::Lang::Fr), en = help::bubbleFor(rig.m->context(), *pr.c, pr.at, help::Lang::En);
         if (fr.isEmpty() || en.isEmpty()) {
           ++uncovered;
-          holes.insert(cx.name + " : " + classOf(*pr.c) + " " + legacyTip(*pr.c).substring(0, 40).toStdString());
+          holes.insert(name + " : " + classOf(*pr.c) + " " + legacyTip(*pr.c).substring(0, 40).toStdString());
           continue;
         }
         ++covered;
         const auto lf = help::lines(fr), le = help::lines(en);
-        if (lf.phrase == le.phrase || lf.name.isEmpty() || le.name.isEmpty()) ++notTranslated, holes.insert(cx.name + " : non traduit " + lf.name.toStdString());
+        if (lf.phrase == le.phrase || lf.name.isEmpty() || le.name.isEmpty()) ++notTranslated, holes.insert(name + " : non traduit " + lf.name.toStdString());
         std::string w;
-        if (holdsInternalId(help::plainText(fr), w) || holdsInternalId(help::plainText(en), w)) ++idInBubble, holes.insert(cx.name + " : identifiant " + w);
+        if (holdsInternalId(help::plainText(fr), w) || holdsInternalId(help::plainText(en), w)) ++idInBubble, holes.insert(name + " : identifiant " + w);
       }
+    };
+    for (const auto& cx : scopeContexts(*rig.m)) {
+      rig.go(cx.space, cx.tab);
+      probeAll(cx.name, *rig.m);
     }
   }
   for (const auto& h : holes) bad.push_back(h);

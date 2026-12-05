@@ -1179,6 +1179,7 @@ void testR2O3Message();  // O-3 : message d'état après une modification (MO3-M
 void testSpectrumAxisFixed();  // Q-3 : axe du SPECTRUM independant de la frequence d'echantillonnage (SPEC-AX-01)
 void captureR2P(const char* dir);  // R2-P : échantillon des bulles d'aide (captures seules)
 void probeR2P(const char* path);  // R2-P : relevé de la couverture des bulles (mise au point)
+void probeR2PEng(const char* path);  // R2-S (S-4) : relevé des commandes d'ENGINEERING et de l'INSPECTOR (mise au point)
 void captureR2PBubbles(const char* dir);  // R2-P : bulles réelles dans l'éditeur, en français et en anglais (captures seules)
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
 void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette (captures seules)
@@ -1328,7 +1329,11 @@ int main(int argc, char** argv) {
     captureR2PBubbles(only);
     return 0;
   }
-  if (const char* only = std::getenv("SBD_R2P_PROBE"); only != nullptr && *only != 0) {  // R2-P : relevé de la couverture (aucun test)
+  if (const char* only = std::getenv("SBD_R2P_PROBE_ENG"); only != nullptr && *only != 0) {  // R2-P : relevé de la couverture (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    probeR2PEng(only);
+    return 0;
+  }  if (const char* only = std::getenv("SBD_R2P_PROBE"); only != nullptr && *only != 0) {  // R2-P : relevé de la couverture (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
     probeR2P(only);
     return 0;

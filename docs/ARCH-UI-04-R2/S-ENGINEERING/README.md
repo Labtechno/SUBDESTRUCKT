@@ -22,3 +22,7 @@ la ligne R2-P du suivi).
 Ménage du code (choix du propriétaire « Ménage du code », réponse lue le 2026-12-05 vers 18 h 00) : ancienne
 ENGINEERING, ancien outil BANK LAB et anciennes lignes de l'Inspector retirés du code, interrupteurs supprimés ;
 114 vues photographiées avant et après : 0 image différente ([MENAGE-DU-CODE.md](MENAGE-DU-CODE.md)).
+
+Phase S-4 (bulles d'aide d'ENGINEERING et de l'INSPECTOR), lancée le 2026-12-05 à 18 h 55 sur choix du propriétaire :
+71 textes rédigés, à valider ; défaut D-S-3 corrigé (identifiant interne dans la liste des destinations de MODULATION ›
+TABLE) avec S-TXT-01 renforcé. Détail : [CAHIER-DES-CHARGES.md](CAHIER-DES-CHARGES.md) §7.

@@ -193,6 +193,17 @@ class ModRow : public juce::Component {
       if (onEditCurve) onEditCurve(id_);
     };
     for (auto* x : std::initializer_list<juce::Component*>{&src_, &dest_, &depth_, &curve_, &rate_, &via_, &on_, &lock_, &remove_, &sel_, &status_}) addAndMakeVisible(*x);
+    // R2-S (phase S-4) : bulles d'aide (SOURCE, CURVE et ON : textes validés de MATRIX, même effet)
+    help::tag(src_, "ui.mx.source", help::Gest::List, help::textCaption());
+    help::tag(dest_, "ui.eng.mod.row.dest", help::Gest::Action, help::textCaption());
+    help::tag(depth_, "ui.eng.mod.depth", help::Gest::Slider, {});
+    help::tag(curve_, "ui.mx.curve", help::Gest::List, help::textCaption());
+    help::tag(rate_, "ui.eng.mod.rate", help::Gest::List, help::textCaption());
+    help::tag(via_, "ui.eng.mod.via", help::Gest::List, help::textCaption());
+    help::tag(on_, "ui.mx.on", help::Gest::Switch, help::textCaption());
+    help::tag(lock_, "ui.eng.mod.lock", help::Gest::Switch, help::textCaption());
+    help::tag(remove_, "ui.eng.mod.remove", help::Gest::Action, help::textCaption());
+    help::tag(sel_, "ui.eng.mod.curve_edit", help::Gest::Action, help::textCaption());
     styled(status_, 9.5f);
   }
   std::uint32_t id() const { return id_; }
@@ -310,7 +321,8 @@ class ModMatrixPage : public juce::Component {
     for (int s = 1; s < kNumModSources; ++s) src_.addItem(modSourceLabel(static_cast<ModSource>(s)), s);
     src_.setSelectedId(static_cast<int>(ModSource::Lfo1));
     for (int i = 0; i < kNumParams; ++i)
-      if (paramModulatable(static_cast<ParamId>(i))) dst_.addItem(juce::String(paramSpec(i).name) + "  (" + paramSpec(i).stableId + ")", i + 1);
+      // défaut D-S-3 (S-TXT-01 renforcé, 2026-12-05) : le nom seul, sans l'identifiant interne (les 734 noms sont uniques)
+      if (paramModulatable(static_cast<ParamId>(i))) dst_.addItem(juce::String(paramSpec(i).name), i + 1);
     dst_.setSelectedId(idx(ParamId::WtX) + 1);
     rate_.addItem("Control", 1);
     rate_.addItem("Audio", 2);
@@ -342,6 +354,14 @@ class ModMatrixPage : public juce::Component {
         }
     };
     for (auto* x : std::initializer_list<juce::Component*>{&src_, &dst_, &fromInspector_, &rate_, &depth_, &add_, &filter_, &summary_, &vp_}) addAndMakeVisible(*x);
+    // R2-S (phase S-4) : bulles d'aide du choix d'une nouvelle liaison
+    help::tag(src_, "ui.mx.source", help::Gest::List, help::textCaption());
+    help::tag(dst_, "ui.eng.mod.new.dest", help::Gest::List, help::textCaption());
+    help::tag(fromInspector_, "ui.eng.mod.from_inspector", help::Gest::Action, help::textCaption());
+    help::tag(rate_, "ui.eng.mod.rate", help::Gest::List, help::textCaption());
+    help::tag(depth_, "ui.eng.mod.new.depth", help::Gest::Slider, {});
+    help::tag(add_, "ui.eng.mod.add", help::Gest::Action, help::textCaption());
+    help::tag(filter_, "ui.eng.net.filter", help::Gest::TextField, {});
     styleEmptyHint(empty_, {});
     addChildComponent(empty_);
     addChildComponent(curveEd_);
@@ -496,6 +516,11 @@ class MatrixCard : public juce::Component {
     edit_.setComponentID("action:eng.view.editdepth");
     remove_.setComponentID("action:eng.view.route");
     edit_.onClick = [this] { editDepth(); };
+    // R2-S (phase S-4) : bulles d'aide de la carte de la liaison choisie
+    help::tag(depth_, "ui.eng.mod.depth", help::Gest::Slider, {});
+    help::tag(lock_, "ui.eng.mod.lock", help::Gest::Switch, help::textCaption());
+    help::tag(edit_, "ui.eng.net.edit_depth", help::Gest::Action, help::textCaption());
+    help::tag(remove_, "ui.eng.mod.remove", help::Gest::Action, help::textCaption());
     remove_.onClick = [this] {
       if (id_ != 0) ctx_.proc.modRemove(id_);
       if (onRemoved) onRemoved();
@@ -680,6 +705,11 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
     m.flat = true;
     neural_.setMount(m);
     for (auto* x : std::initializer_list<juce::Component*>{&viewTabs_, &stateTabs_, &link_, &filter_, &counter_, &hint_, &neural_, &card_}) addAndMakeVisible(x);
+    // R2-S (phase S-4) : bulles d'aide de la barre de MODULATION
+    viewTabs_.setHelpRefs({"ui.eng.mod.view.neural", "ui.eng.mod.view.table"});
+    stateTabs_.setHelpRefs({"ui.eng.mod.state.all", "ui.eng.mod.state.active", "ui.eng.mod.state.inactive", "ui.eng.mod.state.modulated"});
+    help::tag(link_, "ui.eng.mod.link", help::Gest::Action, help::textCaption());
+    help::tag(filter_, "ui.eng.net.filter", help::Gest::TextField, {});
     addChildComponent(page_);
     lastInspected_ = ctx_.inspected;
     refresh(true);
@@ -731,8 +761,8 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
     page_.setVisible(view_ == 1);
     hint_.setText(view_ == 0 ? juce::String::fromUTF8("Keyboard: arrows move between nodes \xc2\xb7 Tab: links of the node \xc2\xb7 Enter: depth \xc2\xb7 "
                                                       "Delete: remove (Undo) \xc2\xb7 Esc: leave")  // R2-S : mots validés
-                             : juce::String::fromUTF8("Keyboard: Tab / Shift+Tab cells \xc2\xb7 arrows and Enter on DEPTH \xc2\xb7 LOCK protects the link from Randomize / Mutate \xc2\xb7 "
-                                                      "the view choice is not saved in the preset"),
+                             : juce::String::fromUTF8("Keyboard: Tab / Shift+Tab cells \xc2\xb7 arrows and Enter on DEPTH \xc2\xb7 LOCK protects the link from "
+                                                      "Randomize / Mutate"),  // D-S-3 : membre de phrase du jargon (S-TXT-01) retiré
                   juce::dontSendNotification);
     if (view_ == 1) page_.rebuild(false);
     resized();
@@ -1042,6 +1072,8 @@ class EngineeringView : public SpaceView {
     // R2-S (étape 7) : une seule rangée de 6 pages ; l'identifiant d'outil 0 à 9 reste l'adresse stable (une adresse ouvre
     // sa page, SETUP et TOOLS en sections)
     groups_.setComponentID("eng.groups");
+    // R2-S (phase S-4) : bulles d'aide des six onglets
+    groups_.setHelpRefs({"ui.eng.tab.fm", "ui.eng.tab.cross", "ui.eng.tab.modulation", "ui.eng.tab.banklab", "ui.eng.tab.setup", "ui.eng.tab.tools"});
     voice_.setComponentID("eng.voice");  // R2-S : sections VOICE et TUNING de SETUP (repérage des bancs)
     tune_.setComponentID("eng.tune");
     groups_.onChange = [this](int g) { openTool(lastPageTool_[static_cast<size_t>(juce::jlimit(0, kPages - 1, g))]); };
@@ -1050,6 +1082,7 @@ class EngineeringView : public SpaceView {
     for (int k = 0; k < kNumFmTopologies; ++k) topo_.addItem(fmTopologyName(k), k + 1);
     topo_.setTextWhenNothingSelected(nomenclatureText("eng.fm.topology", nomen::kOut, juce::String::fromUTF8("Topologie FM préréglée…")));
     topo_.setTitle(juce::String::fromUTF8("Preset FM topology"));
+    help::tag(topo_, "ui.sd.topology", help::Gest::TopologyList, topo_.getTextWhenNothingSelected());  // R2-S (S-4) : texte validé d'ENGINES, même liste
     topo_.onChange = [this] {
       if (topo_.getSelectedId() > 0) ctx_.proc.applyFmTopology(topo_.getSelectedId() - 1);
       topo_.setSelectedId(0, juce::dontSendNotification);
@@ -1173,6 +1206,43 @@ class EngineeringView : public SpaceView {
     evoReset_.setButtonText("BACK TO START");
     for (auto* b : {&learnSel_, &evoCommit_, &evoReset_}) b->setTitle(b->getButtonText());  // nom accessible = texte montré
     capNow_.setButtonText("CAPTURE NOW");
+    // R2-S (phase S-4) : bulles d'aide de SETUP (PRESETS, MIDI LEARN, CAPTURES) et de TOOLS (RANDOMIZE, DIAGNOSTICS)
+    {
+      using help::Gest;
+      struct T {
+        juce::Component* c;
+        const char* ref;
+        Gest g;
+        const char* caption;  // nullptr : texte affiché par la commande ; "" : le nom seul
+      };
+      const T tags[] = {{&presets_, "ui.eng.presets.list", Gest::List, ""},
+                        {&load_, "ui.eng.presets.load", Gest::Action, nullptr},
+                        {&fav_, "ui.eng.presets.favorite", Gest::Action, nullptr},
+                        {&saveName_, "ui.eng.presets.name", Gest::TextField, ""},
+                        {&saveTags_, "ui.eng.presets.tags", Gest::TextField, ""},
+                        {&save_, "ui.eng.presets.save", Gest::Action, nullptr},
+                        {&restore_, "ui.eng.presets.restore_drone", Gest::Switch, "RESTORE DRONE WITH THE PROJECT"},
+                        {&learnSel_, "ui.eng.midi.learn", Gest::Action, nullptr},
+                        {&learnCancel_, "ui.eng.midi.cancel", Gest::Action, nullptr},
+                        {&capNow_, "ui.eng.captures.now", Gest::Action, nullptr},
+                        {&profile_, "ui.eng.random.profile", Gest::List, nullptr},
+                        {&intensity_, "ui.eng.random.intensity", Gest::Slider, ""},
+                        {&rnd_, "ui.eng.random.randomize", Gest::Action, nullptr},
+                        {&mut_, "ui.eng.random.mutate", Gest::Action, nullptr},
+                        {&evoMode_, "ui.eng.random.evolve_mode", Gest::List, nullptr},
+                        {&evoRate_, "ui.eng.random.evolve_rate", Gest::Slider, ""},
+                        {&evoStart_, "ui.eng.random.evolve", Gest::Action, nullptr},
+                        {&evoStop_, "ui.eng.random.stop", Gest::Action, nullptr},
+                        {&evoReset_, "ui.eng.random.back", Gest::Action, nullptr},
+                        {&evoCommit_, "ui.eng.random.keep", Gest::Action, nullptr},
+                        {&clearLocks_, "ui.eng.random.clear_locks", Gest::Action, nullptr},
+                        {&reactive_, "ui.eng.diag.reactive", Gest::Switch, "REACTIVE DISPLAY"},
+                        {&helpLang_, "ui.eng.diag.help_language", Gest::List, "HELP LANGUAGE"}};
+      for (const auto& t : tags) help::tag(*t.c, t.ref, t.g, t.caption != nullptr ? juce::String::fromUTF8(t.caption) : help::textCaption());
+      for (auto& c : capClear_) help::tag(*c, "ui.eng.captures.clear", Gest::Action, help::textCaption());
+      for (int f = 0; f < static_cast<int>(RandomFamily::Count); ++f)
+        help::tag(fam_[f], static_cast<RandomFamily>(f) == RandomFamily::Topology ? "ui.eng.random.topology" : "ui.eng.random.family", Gest::Switch, help::textCaption());
+    }
     restore_.setCaption("RESTORE DRONE WITH THE PROJECT");
     styleEmptyHint(learnEmpty_, "No MIDI assignment yet.\n1. Select a control: it shows in the Inspector.\n2. Press LEARN, then move a knob or a fader on your MIDI controller.\n"
                                 "3. Click an assignment to remove it.");
@@ -1413,6 +1483,7 @@ class EngineeringView : public SpaceView {
         auto row = std::make_unique<ActionCell>("CC" + juce::String(cc) + juce::String::fromUTF8("  ›  ") + spec.name + juce::String::fromUTF8("   — remove"),
                                                 tok::mod);
         row->onClick = [this, cc] { ctx_.proc.clearMidiLearn(cc); };
+        help::tag(*row, "ui.eng.midi.row", help::Gest::Action, help::textCaption());  // R2-S (phase S-4)
         row->setBounds(0, y, 620, 28);
         y += 32;
         learnList_.addAndMakeVisible(*row);

@@ -128,3 +128,14 @@ retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaq
   interrupteurs (`UiContext::eng7`, `UiContext::bankLab`) sont retirés ; S-SAME-01 relit l'inventaire figé avant le
   retrait ([S-INVENTAIRE-AVANT.txt](S-INVENTAIRE-AVANT.txt)) ; 0 image différente sur 114 :
   [MENAGE-DU-CODE.md](MENAGE-DU-CODE.md).
+- Phase S-4 (choix du propriétaire, réponse lue le 2026-12-05 à 18 h 55 : « Bulles d'ENGINEERING (Recommandé) ») :
+  relevé des commandes d'ENGINEERING et de l'INSPECTOR sans bulle (`SBD_R2P_PROBE_ENG=<fichier>`, une affectation MIDI,
+  une liaison de modulation, vues TABLE et cartes comprises) ; 71 textes rédigés en français et en anglais (comportements
+  lus dans le code), à valider : `R2P-TEXTES.csv`, pages « ENGINEERING / … » et « INSPECTOR » ; 4 textes validés repris
+  tels quels (TOPOLOGY…, SOURCE, CURVE, ON). Commandes raccordées à leur référence ; rien n'entre dans le plugin avant
+  validation (un onglet sans texte validé garde son infobulle). Essai local avec les textes compilés : RP-TXT-01 étendu à
+  ENGINEERING et à l'INSPECTOR (960 commandes, toutes avec bulle FR et EN, hors réseaux et défilement), RP-FIT-01 réussi.
+- Défaut D-S-3 (trouvé pendant ce relevé) : MODULATION › TABLE montrait l'identifiant interne dans la liste des
+  destinations (« WT X  (wt.x) ») et « the view choice is not saved in the preset » dans l'aide clavier. Relevé de S-TXT-01
+  renforcé avant la correction (une liaison de modulation, vues TABLE des trois outils réseau) : en échec, puis réussi
+  après correction (nom seul, les 734 noms étant uniques ; membre de phrase retiré).
