@@ -271,7 +271,7 @@ gauche / droite : ±1 % » ; DESTINATION « Clic sur le nom : aller au réglage 
 valider (Recommandé) »** ; gestes du tableau : **« Oui, les ajouter (Recommandé) »** (une bulle par cellule avec le
 code).
 
-## 13. Rédaction, page 7 : ENGINEERING › VOICE / TUNING et barre du haut (2026-12-05, à relire)
+## 13. Rédaction, page 7 : ENGINEERING › VOICE / TUNING et barre du haut (2026-12-05, validée)
 
 42 nouvelles bulles. Les 18 réglages de VOICE / TUNING, derniers réglages du registre sans texte : avec eux, les 703
 réglages du registre ont tous leur bulle. La barre du haut (24 textes) : ‹ et ›, nom du preset, PRESETS, SAVE…, UNDO,
@@ -296,3 +296,9 @@ listes, DRONE et INSPECTOR celle de l'interrupteur, les boutons celle des bouton
 Reste d'ENGINEERING (FM NETWORK, CROSS NETWORK, MODULATION, BANK LAB, PRESETS / STATE, RANDOMIZE, MIDI LEARN,
 DIAGNOSTICS, CAPTURES / ASSETS) et panneau INSPECTOR : pages à refaire aux étapes 6 (BANK LAB) et 7 (ENGINEERING trop
 technique) ; leur rédaction est soumise au propriétaire (maintenant, ou avec ces étapes).
+
+**Décisions du propriétaire (2026-12-05, cases cochées, réponses lues à 1 h 08)** : textes de VOICE / TUNING et de la
+barre du haut : **« Oui, tout valider (Recommandé) »** ; gestes de PEAK HOLD et des onglets : **« Oui, les ajouter
+(Recommandé) »** ; reste d'ENGINEERING et panneau INSPECTOR : **« Avec les étapes 6 et 7 (Recommandé) »** ; suite :
+**« Oui, lancer le code (Recommandé) »**. Les 703 réglages du registre ont tous un texte validé ; la phase de code
+commence.
