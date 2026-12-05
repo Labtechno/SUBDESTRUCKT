@@ -57,3 +57,5 @@ Aucun critère abaissé. Lignes ajoutées à [S-REPRISES-DES-BANCS.csv](S-REPRIS
   la charge de la suite complète sur ce conteneur à 2 cœurs ; seul, le banc passe (1,87 ms puis 1,21 ms), et il
   dépassait déjà avant le ménage dans le même conteneur (2,10 ms). La CI macOS fait foi.
 - Captures refaites sur le code final : 0 image différente sur 114.
+- CI macOS verte au commit f753f55a : ARCH-G4 (barrière PASS ; wrapper : seul AUT-02, échec connu ; BL-COST-01 à
+  0,81 ms ; S-SAME-01, UI04-OPS, P1-APPLY, B204-APPLY, M1-APPLY réussis), R2-B2 (preuves macOS) et R2-B1 réussis.
