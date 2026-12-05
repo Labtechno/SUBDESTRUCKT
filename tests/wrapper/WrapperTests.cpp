@@ -1158,6 +1158,7 @@ void probeR2R();  // R2-R : relevé des hauteurs de BANK LAB (ENG-VS)
 void releveS7();  // étape 7 (ENGINEERING) : relevé des textes visibles et de la place occupée (aucun test)
 void captureS7(const char* dir);  // R2-S : captures de SETUP et de TOOLS (aucun test)
 void probeS7Diag();  // R2-S : mise au point des tables de DIAGNOSTICS
+void probeS7Nav();   // R2-S : mise au point, SETUP après TOOLS
 void runR2STests();  // R2-S (étape 7) : S-TAB-01, S-SAME-01, S-FIT-01, S-TXT-01, S-KEY-01, S-COST-01
 void testMM3Handles();  // MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)
 void testMacroNameClear();    // Q-5 (Q-DEFAUTS-4-DEC) : nom des macros degage de la poignee (MAC-NAME-01)
@@ -1277,7 +1278,7 @@ int main(int argc, char** argv) {
                                                       {"B204", testB204Application}, {"COV", testCoverageR1}, {"TEL", testB206Telemetry}, {"INSORD", testR2EInspectorOrder},
                                                       {"INSFORM", testR2EInspectorForm}, {"WB", testR2EWorkbench}, {"EMPTY", testR2EEmptyLists}, {"KEYS", testR2EHudKeys},
                                                       {"DIAG", testR2EDiagnostics}, {"R2I", testR2ICorrections}, {"R2J", testR2JPerformance}, {"RP", testR2PText},
-                                                      {"S7", runR2STests}, {"PROBE", probeS7Diag}, {"R2GA", testR2GProdA}, {"ASYNC", testR2FAsync}};
+                                                      {"S7", runR2STests}, {"PROBE", probeS7Diag}, {"NAV", probeS7Nav}, {"R2GA", testR2GProdA}, {"ASYNC", testR2FAsync}};
     const juce::StringArray want = juce::StringArray::fromTokens(juce::String(only), ",", "");
     for (const auto& [name, fn] : fns)
       if (want.contains(name) || want.contains("ALL")) fn();

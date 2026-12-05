@@ -1604,6 +1604,12 @@ class EngineeringView : public SpaceView {
     if (on(5)) refreshPresets();
     if (tab_ == 2) modTool_.page().rebuild(false);  // navigation : aucune destruction de composant (reconstruction seulement si les routes changent)
     resized();
+    // R2-S (essai dans Reason du 2026-12-05) : les plaques des sections sont peintes par la vue ; en changeant de page,
+    // celles de l'ancienne page restaient à l'écran autour des commandes masquées (TOOLS puis SETUP) : vue repeinte
+    if (ctx_.eng7 && kPageOf[tab_] != shownPage_) {
+      shownPage_ = kPageOf[tab_];
+      repaint();
+    }
     tick();
   }
   void refreshState() override {
@@ -1909,7 +1915,10 @@ class EngineeringView : public SpaceView {
                                                             : (std::max(t.peakL.load(), t.peakR.load()) > 1e-6f ? juce::String("SIGNAL") : juce::String("SILENCE"))));
         state.push_back(plain("Authorizations", juce::String(static_cast<int>(t.authGrants.load())) + juce::String::fromUTF8(" given  \xc2\xb7  ") +
                                                     juce::String(static_cast<int>(t.authRevocations.load())) + " withdrawn"));
-        state.push_back(plain("Last message", engineMessage(ctx_.proc.lastMessage())));
+        {  // aucun message encore : tiret, comme les autres lignes sans valeur (essai dans Reason du 2026-12-05)
+          const auto msg = engineMessage(ctx_.proc.lastMessage());
+          state.push_back(plain("Last message", msg.isEmpty() ? juce::String::fromUTF8("\xe2\x80\x94") : msg));
+        }
         hud(diagState_, "STATE", "engine telemetry (last block)", state);
       }
       {
@@ -2308,6 +2317,7 @@ class EngineeringView : public SpaceView {
   HudDisplay diagState_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
   HudDisplay diagPreset_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
   HudDisplay diagFiles_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
+  int shownPage_ = -1;  // R2-S : page montrée au dernier showTab (repeint de la vue quand elle change)
   std::array<int, 6> lastPageTool_{{0, 1, 2, 3, 4, 6}};  // dernière adresse d'outil ouverte par page (jamais persistée)
   int capsShown_ = -1;                                   // nombre de captures affichées (la hauteur de CAPTURES en dépend)
 };

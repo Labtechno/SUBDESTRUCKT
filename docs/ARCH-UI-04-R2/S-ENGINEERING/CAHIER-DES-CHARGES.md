@@ -70,6 +70,7 @@ FM NETWORK, CROSS NETWORK, MODULATION (hors deux lignes de texte) et BANK LAB ga
 | S-TXT-01 | Aucun nom interne ni mot de la liste de jargon (§1) dans les textes visibles d'ENGINEERING (libellés, boutons, listes, champs, titres, afficheurs ; les infobulles, qui n'étaient pas dans le relevé, sont remplacées par les bulles d'aide en S-4) | Banc |
 | S-KEY-01 | Ordre de tabulation dans SETUP et TOOLS : de haut en bas, section par section ; focus visible | Banc |
 | S-COST-01 | Dessin de SETUP et de TOOLS ≤ 2 ms (médiane de 31), comme BL-COST-01 | Banc, puis Mac |
+| S-PAINT-01 | *Ajouté le 2026-12-05 après l'essai dans Reason (défaut D-S-1), avant la mesure de la correction* : changement de page par l'onglet (30 passages, 2 tailles) : aucun pixel ne change hors des zones invalidées | Banc (pair de test, zones invalidées) |
 
 Bancs existants touchés : ENG-VS, ENG-LAY, COV-R1 (dénominateurs republiés), B204-APPLY et M1-APPLY (occurrences
 retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaque reprise est déclarée, jamais abaissée.
@@ -113,3 +114,7 @@ retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaq
 - 2026-12-05, réponse lue à 15 h 53 : mise en service décidée par le propriétaire (« Oui, mettre en service
   (Recommandé) ») ; licence JUCE déclarée pour la construction locale : « Starter, comme avant ». Interrupteur
   `kEng7InService` allumé ; « A4 REFERENCE » et « BEND DOWN » appliqués ([S-AMENDMENTS.csv](S-AMENDMENTS.csv)).
+- Essai dans Reason par Claude (2026-12-05, version ba4ab76, build 263391629 installé par le propriétaire) :
+  [essai-reason/RAPPORT.md](essai-reason/RAPPORT.md). Défaut D-S-1 (plaques de TOOLS restées à l'écran sous SETUP) :
+  la vue est repeinte quand la page change ; critère S-PAINT-01 ajouté avant la mesure, en échec sans la correction
+  (4 passages sur 60, jusqu'à 25 961 pixels non invalidés), réussi avec. Observation O-1 : « Last message » vide → « — ».

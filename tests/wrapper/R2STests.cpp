@@ -8,6 +8,9 @@
 //  S-TXT-01   aucun nom interne ni mot de la liste de jargon dans les textes visibles d'ENGINEERING et de l'Inspector
 //  S-KEY-01   ordre de tabulation de SETUP et de TOOLS : de haut en bas, section par section ; focus visible
 //  S-COST-01  dessin de SETUP et de TOOLS : 2 ms au plus (médiane de 31)
+//  S-PAINT-01 (ajouté après l'essai dans Reason du 2026-12-05, défaut D-S-1, avant la mesure de la correction) :
+//             changement de page par les onglets : tout ce qui change à l'écran est invalidé (rendu partiel des zones
+//             invalidées sur l'image d'avant = rendu complet d'après, au pixel près)
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -24,7 +27,9 @@
 
 #include "TestKit.h"
 #include "plugin/PluginProcessor.h"
+#include "support/HeadlessPeer.h"
 #include "ui/Components.h"
+#include "ui/DisplayPrefs.h"
 #include "ui/MainEditor.h"
 #include "ui/Views.h"
 
@@ -485,6 +490,117 @@ void testS7Cost01() {
   tk::result("S-COST-01", worst <= 2.0, "dessin de la page, mediane de 31 : %s ; seuil 2 ms", detail.toRawUTF8());
 }
 
+// ---------------------------------------------------------------- S-PAINT-01
+namespace {
+juce::Image renderOf(juce::Component& root, juce::Rectangle<int> area) {
+  juce::Image img(juce::Image::ARGB, std::max(1, area.getWidth()), std::max(1, area.getHeight()), true, juce::SoftwareImageType());
+  juce::Graphics g(img);
+  g.addTransform(juce::AffineTransform::translation(static_cast<float>(-area.getX()), static_cast<float>(-area.getY())));
+  g.reduceClipRegion(area);
+  root.paintEntireComponent(g, true);
+  return img;
+}
+}  // namespace
+
+void testS7Paint01() {
+  // affichage OFF (préférence de l'ordinateur) : réseaux et marqueurs immobiles, le rendu ne dépend plus de l'heure ; seule
+  // l'invalidation est jugée (l'animation des réseaux se redessine d'elle-même en affichage REACTIVE)
+  const bool reactiveBefore = DisplayPrefs::reactive();
+  DisplayPrefs::setReactive(false);
+  const int before = eng7ForTests();
+  eng7ForTests() = 1;
+  auto p = std::make_unique<SubdestrucktProcessor>();
+  p->prepareToPlay(48000.0, 256);
+  std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
+  eng7ForTests() = before;
+  auto* m = dynamic_cast<MainEditor*>(ed.get());
+  if (m == nullptr) {
+    tk::result("S-PAINT-01", false, "editeur introuvable");
+    return;
+  }
+  sbd::testsupport::TestHost host;
+  int cases = 0, bad = 0, worst = 0, partialWorst = 0;
+  std::string first;
+  for (const auto sz : {juce::Point<int>{1440, 900}, {1180, 760}}) {
+    host.setBounds(0, 0, sz.x, sz.y);
+    m->setBounds(0, 0, sz.x, sz.y);
+    host.addAndMakeVisible(*m);
+    host.setVisible(true);
+    if (host.getPeer() == nullptr) host.addToDesktop(0);
+    auto* peer = dynamic_cast<sbd::testsupport::TestPeer*>(host.getPeer());
+    m->refreshLayout();
+    for (int from = 0; from < 6 && peer != nullptr; ++from)
+      for (int to = 0; to < 6; ++to) {
+        if (from == to) continue;
+        static const int firstTool[6] = {0, 1, 2, 3, 4, 6};
+        m->showSubTab(2, firstTool[from]);
+        m->refreshLayout();
+        for (int k = 0; k < 2; ++k) m->refreshNow();
+        TabStrip* strip = nullptr;
+        std::function<void(juce::Component&)> find = [&](juce::Component& c) {
+          if (auto* t = dynamic_cast<TabStrip*>(&c); t != nullptr && c.getComponentID() == "eng.groups" && c.isShowing()) strip = t;
+          for (auto* ch : c.getChildren()) find(*ch);
+        };
+        find(*m);
+        if (strip == nullptr) {
+          ++bad;
+          if (first.empty()) first = "rangee d'onglets introuvable";
+          continue;
+        }
+        const auto all = host.getLocalBounds();
+        const auto beforeImg = renderOf(host, all);  // l'écran avant le clic
+        peer->dirty.clear();
+        {  // clic réel sur l'onglet de la page d'arrivée
+          auto src = juce::Desktop::getInstance().getMainMouseSource();
+          const auto pos = strip->tabBox(to).getCentre().toFloat();
+          const auto now = juce::Time::getCurrentTime();
+          juce::MouseEvent e(src, pos, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, strip, strip, now, pos, now, 1, false);
+          strip->mouseDown(e);
+        }
+        m->refreshNow();
+        const auto dirty = peer->dirty;
+        (void)renderOf(host, all);  // premier dessin de la page (images gardées des vues réseau)
+        const auto full = renderOf(host, all);
+        // critère : tout pixel qui change entre l'écran d'avant et celui d'après est dans une zone invalidée (sinon l'écran
+        // garde l'ancien pixel : plaques de TOOLS restées sous SETUP dans Reason) ; relevé : fidélité du rendu partiel
+        int diff = 0, partial = 0;
+        juce::Rectangle<int> where;
+        for (int y = 0; y < full.getHeight(); ++y)
+          for (int x = 0; x < full.getWidth(); ++x)
+            if (full.getPixelAt(x, y).getARGB() != beforeImg.getPixelAt(x, y).getARGB() && !dirty.containsPoint({x, y})) {
+              ++diff;
+              where = where.isEmpty() ? juce::Rectangle<int>(x, y, 1, 1) : where.getUnion({x, y, 1, 1});
+            }
+        {
+          auto composite = beforeImg.createCopy();
+          {
+            juce::Graphics g(composite);
+            for (const auto& r : dirty) g.drawImageAt(renderOf(host, r), r.getX(), r.getY());
+          }
+          for (int y = 0; y < full.getHeight(); ++y)
+            for (int x = 0; x < full.getWidth(); ++x) partial += full.getPixelAt(x, y).getARGB() != composite.getPixelAt(x, y).getARGB() ? 1 : 0;
+          partialWorst = std::max(partialWorst, partial);
+        }
+        if (diff > 0 && first.empty())
+          first = "zone " + where.toString().toStdString() + " non invalidee, " + std::to_string(sz.x) + "x" + std::to_string(sz.y) + " page " + std::to_string(from) + " -> " + std::to_string(to) +
+                  " : " + std::to_string(diff) + " px";
+        ++cases;
+        worst = std::max(worst, diff);
+        bad += diff > 0 ? 1 : 0;
+      }
+    host.removeChildComponent(m);
+  }
+  host.removeFromDesktop();
+  if (ed) p->editorBeingDeleted(ed.get());
+  ed.reset();
+  DisplayPrefs::setReactive(reactiveBefore);
+  TK_CHECK(cases == 60 && bad == 0);
+  tk::result("S-PAINT-01", cases == 60 && bad == 0,
+             "changement de page par l'onglet (6 pages, 30 passages, 1440 x 900 et 1180 x 760) : %d cas, pixels changes hors des zones invalidees : ecarts %d%s%s (pire %d px) ; releve : "
+             "rendu partiel des zones invalidees contre rendu complet, pire %d px (anticrenelage aux bords des zones)",
+             cases, bad, first.empty() ? "" : " ; premier : ", first.c_str(), worst, partialWorst);
+}
+
 // mise au point : largeurs naturelles des tables de DIAGNOSTICS (aucune clé ni valeur coupée) contre leur largeur
 void probeS7Diag() {
   for (const auto sz : {juce::Point<int>{1440, 900}, {1280, 700}, {1180, 760}, {960, 640}})
@@ -512,6 +628,32 @@ void probeS7Diag() {
     }
 }
 
+// mise au point : SETUP ouverte par son onglet après TOOLS (essai dans Reason : deux cadres vides sous les sections)
+void probeS7Nav() {
+  Rig rig(true, 1440, 900);
+  if (rig.m == nullptr) return;
+  rig.open(0);
+  rig.open(8);
+  rig.open(4);
+  auto* view = rig.m->currentView();
+  std::printf("  vue %s ; editeur %dx%d\n", view->getBounds().toString().toRawUTF8(), rig.m->getWidth(), rig.m->getHeight());
+  std::function<void(juce::Component&, int)> walk = [&](juce::Component& c, int depth) {
+    for (auto* ch : c.getChildren()) {
+      if (!ch->isVisible()) continue;
+      const auto r = rig.m->getLocalArea(ch, ch->getLocalBounds());
+      if (r.getBottom() > 640 && r.getY() < 900 && r.getHeight() < 400 && depth <= 4)
+        std::printf("  %*s%s id=%s %s\n", depth * 2, "", typeid(*ch).name(), ch->getComponentID().toRawUTF8(), r.toString().toRawUTF8());
+      walk(*ch, depth + 1);
+    }
+  };
+  walk(*rig.m, 0);
+  const auto img = rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f);
+  juce::File f("/tmp/s7-nav-setup.png");
+  f.deleteFile();
+  juce::FileOutputStream os(f);
+  if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+}
+
 void runR2STests() {
   testS7Tab01();
   testS7Same01();
@@ -519,4 +661,5 @@ void runR2STests() {
   testS7Txt01();
   testS7Key01();
   testS7Cost01();
+  testS7Paint01();
 }
