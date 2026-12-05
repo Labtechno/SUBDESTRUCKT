@@ -141,7 +141,7 @@ La nouvelle page remplace l'ancienne quand tous les critères passent. Le lot se
 | BL-EXACT-01 | Une forme qu'on n'a pas touchée reste identique, au bit près, après APPLY ; un trait de PENCIL ne change que les points traversés | Banc | 0 écart |
 | BL-DRAW-01 | PENCIL, LINE, GRID, SNAP, SINE, CLEAR, INVERT, REVERSE donnent les formes attendues | Banc | 0 écart |
 | BL-KEY-01 | Clavier de la grille (§3.1), ordre de tabulation, focus visible ; EC31-BANK et SERUM-FLAT passent toujours | Banc | 0 écart |
-| BL-FLUID-01 | Jamais figé : une opération sur 64 × 16 tient sous 50 ms ; pendant APPLY d'une 64 × 16, l'interface ne s'arrête jamais plus de 50 ms | Banc (Linux), puis Mac | ≤ 50 ms |
+| BL-FLUID-01 | Jamais figé : une opération sur 64 × 16 tient sous 50 ms ; pendant APPLY d'une 64 × 16, l'interface ne s'arrête jamais plus de 50 ms | Banc (Linux), puis Mac | ≤ 50 ms (dépassement retenu s'il se reproduit, 3 mesures au plus : `R-CRITERIA-AMENDMENTS.csv`) |
 | BL-MEM-01 | Les opérations avant APPLY ne créent aucune banque ; un APPLY en crée une au plus. Avec R-4 : après 20 APPLY sur une 16 × 4, au plus 2 des banques ainsi créées restent en mémoire (l'active et la précédente) | Banc | tel quel |
 | BL-TXT-01 | Aucun nom interne sur la page (`factory:`, `user:`, SHA-256, copy-on-write, immutable, Kio, « file(s) ») ; formes et tables numérotées à partir de 1 | Banc | 0 |
 | BL-FIT-01 | Page sans chevauchement à 1440 × 900 et 1920 × 1200 ; règle « Défilement » de R2-K en dessous | Banc | 0 |

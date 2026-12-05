@@ -728,23 +728,36 @@ void testBlFluid01() {
   }
   auto& pg = *rig.page;
   auto& grid = pg.grid();
+  // Règle des mesures de temps (amendement de méthode du 2026-12-05, R-CRITERIA-AMENDMENTS.csv) : seuil inchangé (50 ms) ;
+  // un dépassement n'est retenu que s'il se reproduit, jusqu'à 3 mesures (comme GC-01) : une machine virtuelle de la CI
+  // ralentie une fois (run 47504326215 : CREATE 58,1 ms, 17 à 28 ms aux runs voisins, 14,7 ms sur le Mac du propriétaire)
+  // ne fait pas échouer seule le critère ; toutes les mesures sont rapportées.
+  auto measured = [](const std::vector<double>& v) {
+    std::string out;
+    for (std::size_t i = 0; i < v.size(); ++i) out += (i ? " puis " : "") + juce::String(v[i], 1).toStdString() + " ms";
+    return out;
+  };
+  auto overrun = [](const std::vector<double>& v) { return !v.empty() && std::all_of(v.begin(), v.end(), [](double x) { return x > 50.0; }); };
   // fabrication d'une 64 x 16 (recette) : arrêts du fil de l'interface pendant la fabrication
-  double worstCreate = 0.0;
-  {
+  std::vector<double> creates;
+  for (int attempt = 0; attempt < 3 && (creates.empty() || creates.back() > 50.0); ++attempt) {
+    double worst = 0.0;
     const double t0 = nowMs();
-    pg.createFromRecipe(static_cast<int>(WtProcedure::HarmonicTilt), 64, 16, 11, 0.6);
-    worstCreate = nowMs() - t0;
+    pg.createFromRecipe(static_cast<int>(WtProcedure::HarmonicTilt), 64, 16, static_cast<std::uint64_t>(11 + attempt), 0.6);
+    worst = nowMs() - t0;
     while (pg.applyPending() && nowMs() - t0 < 30000) {
       const double a = nowMs();
       pumpStep();
-      worstCreate = std::max(worstCreate, nowMs() - a);
+      worst = std::max(worst, nowMs() - a);
     }
     rig.settle(2);
+    creates.push_back(worst);
   }
   if (pg.draft().nx() != 64 || pg.draft().ny() != 16) ++bad, tk::info("BL-FLUID-01 : banque 64 x 16 absente");
   // opérations sur 64 x 16 : opération + dessin de la grille
   double worstOp = 0.0;
   std::string worstName;
+  std::vector<double> opRuns;
   auto timeOp = [&](const char* name, const std::function<void()>& f) {
     const double t0 = nowMs();
     f();
@@ -752,29 +765,33 @@ void testBlFluid01() {
     const double dt = nowMs() - t0;
     if (dt > worstOp) worstOp = dt, worstName = name;
   };
-  timeOp("deplacer", [&] { pg.dropShape({3, 2}, {3, 40}, false); });
-  timeOp("echanger", [&] { pg.dropShape({1, 5}, {9, 7}, false); });
-  timeOp("copier sur", [&] { pg.dropShape({0, 0}, {15, 63}, true); });
-  timeOp("colonne", [&] { pg.dropColumn(0, 63); });
-  timeOp("table", [&] { pg.dropTable(15, 0); });
-  timeOp("COPY", [&] {
-    pg.grid().select(Selection::block({0, 0}, {3, 3}), {0, 0});
-    pg.copySelection();
-  });
-  timeOp("PASTE", [&] {
-    pg.grid().selectCell({10, 50});
-    pg.pasteAtSelection();
-  });
-  timeOp("DELETE", [&] {
-    pg.grid().select(Selection::columns(7, 7, 16), {0, 7});
-    pg.deleteSelection();
-  });
-  timeOp("INSERT", [&] {
-    pg.grid().select(Selection::columns(7, 7, 16), {0, 7});
-    pg.insertAtSelection();
-  });
-  timeOp("INVERT", [&] { pg.quickAction(2); });
-  if (worstOp > 50.0) ++bad, tk::info("BL-FLUID-01 : operation la plus lente %s : %.1f ms", worstName.c_str(), worstOp);
+  for (int attempt = 0; attempt < 3 && (opRuns.empty() || opRuns.back() > 50.0); ++attempt) {
+    worstOp = 0.0;
+    timeOp("deplacer", [&] { pg.dropShape({3, 2}, {3, 40}, false); });
+    timeOp("echanger", [&] { pg.dropShape({1, 5}, {9, 7}, false); });
+    timeOp("copier sur", [&] { pg.dropShape({0, 0}, {15, 63}, true); });
+    timeOp("colonne", [&] { pg.dropColumn(0, 63); });
+    timeOp("table", [&] { pg.dropTable(15, 0); });
+    timeOp("COPY", [&] {
+      pg.grid().select(Selection::block({0, 0}, {3, 3}), {0, 0});
+      pg.copySelection();
+    });
+    timeOp("PASTE", [&] {
+      pg.grid().selectCell({10, 50});
+      pg.pasteAtSelection();
+    });
+    timeOp("DELETE", [&] {
+      pg.grid().select(Selection::columns(7, 7, 16), {0, 7});
+      pg.deleteSelection();
+    });
+    timeOp("INSERT", [&] {
+      pg.grid().select(Selection::columns(7, 7, 16), {0, 7});
+      pg.insertAtSelection();
+    });
+    timeOp("INVERT", [&] { pg.quickAction(2); });
+    opRuns.push_back(worstOp);
+  }
+  if (overrun(opRuns)) ++bad, tk::info("BL-FLUID-01 : operation la plus lente %s : %s (depassement reproduit)", worstName.c_str(), measured(opRuns).c_str());
   // BL-COST-01 : dessin de la page entière, vignettes en cache ; médiane de 31 dessins (le fil peut être préempté par le
   // système : la médiane écarte ces pauses, la moyenne et le plus long sont rapportés)
   double cost = 0.0, costMean = 0.0, costMax = 0.0;
@@ -842,24 +859,31 @@ void testBlFluid01() {
     gridCost = (nowMs() - t0) / n;
   }
   // APPLY de la 64 x 16 : arrêts du fil de l'interface
-  double worstApply = 0.0;
-  {
+  std::vector<double> applies;
+  for (int attempt = 0; attempt < 3 && (applies.empty() || applies.back() > 50.0); ++attempt) {
+    if (attempt > 0) {  // nouvelle mesure : un changement de plus, puis APPLY
+      pg.grid().selectCell({attempt, attempt});
+      pg.quickAction(2);
+    }
+    double worst = 0.0;
     const double t0 = nowMs();
     pg.apply();
-    worstApply = nowMs() - t0;
+    worst = nowMs() - t0;
     while (pg.applyPending() && nowMs() - t0 < 30000) {
       const double a = nowMs();
       pumpStep();
-      worstApply = std::max(worstApply, nowMs() - a);
+      worst = std::max(worst, nowMs() - a);
     }
     rig.settle(1);
+    applies.push_back(worst);
   }
   if (rig.p->currentBank().rfind("user:", 0) != 0 || pg.draft().dirty()) ++bad, tk::info("BL-FLUID-01 : APPLY 64 x 16 non termine");
-  if (worstApply > 50.0) ++bad, tk::info("BL-FLUID-01 : arret pendant APPLY : %.1f ms", worstApply);
-  if (worstCreate > 50.0) ++bad, tk::info("BL-FLUID-01 : arret pendant CREATE : %.1f ms", worstCreate);
+  if (overrun(applies)) ++bad, tk::info("BL-FLUID-01 : arret pendant APPLY : %s (depassement reproduit)", measured(applies).c_str());
+  if (overrun(creates)) ++bad, tk::info("BL-FLUID-01 : arret pendant CREATE : %s (depassement reproduit)", measured(creates).c_str());
   TK_CHECK(bad == 0);
-  tk::result("BL-FLUID-01", bad == 0, "64 x 16 : operation la plus lente %.1f ms (%s, dessin de la grille compris) ; plus long arret de l'interface pendant APPLY %.1f ms, pendant CREATE %.1f ms (seuil 50) ; ecarts %d",
-             worstOp, worstName.c_str(), worstApply, worstCreate, bad);
+  tk::result("BL-FLUID-01", bad == 0,
+             "64 x 16 : operation la plus lente %s (%s, dessin de la grille compris) ; plus long arret de l'interface pendant APPLY %s, pendant CREATE %s (seuil 50 ; un depassement n'est retenu que s'il se reproduit, 3 mesures au plus) ; ecarts %d",
+             measured(opRuns).c_str(), worstName.c_str(), measured(applies).c_str(), measured(creates).c_str(), bad);
   TK_CHECK(cost <= 2.0);
   tk::result("BL-COST-01", cost <= 2.0, "dessin de la page BANK LAB 64 x 16, vignettes et commandes en cache : %.2f ms (mediane de 31 ; moyenne %.2f, plus long %.2f ; seuil 2 ms) ; pour information : grille seule %.2f ms, premier affichage sans cache %.2f ms",
              cost, costMean, costMax, gridCost, cold);
