@@ -6,5 +6,6 @@
   `python3 s7-2-tools.py`), mêmes fonctions que les maquettes de BANK LAB.
 - Relevé des textes visibles : `SBD_S7_RELEVE=1` sur le banc wrapper (aucun test).
 
-Statut : relevé, cahier des charges et maquettes n° 1 et n° 2 rédigés le 2026-12-05, à valider par le propriétaire avant
-tout code.
+Statut : relevé, cahier des charges, maquettes n° 1 et n° 2 et textes validés par le propriétaire le 2026-12-05 à 12 h 15
+(disposition « Oui, on code ça (Recommandé) », textes « Oui, tout valider (Recommandé) », Inspector « Oui (Recommandé) ») ;
+code en cours, derrière un interrupteur éteint dans le plugin.
