@@ -34,6 +34,8 @@ set(SUBDESTRUCKT_WRAPPER_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/ModEditors.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/DisplayPrefs.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/HelpBubbles.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui/BankDraft.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui/BankLab.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/FlowReader.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/FlowPanel.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/Monitors.cpp
@@ -68,7 +70,7 @@ if(SUBDESTRUCKT_BUILD_TESTS)
   # Tests du wrapper : le processeur est instancié directement (sans client VST3) pour instrumenter processBlock.
   juce_add_console_app(subdestruckt_wrapper_tests PRODUCT_NAME "subdestruckt_wrapper_tests")
   target_sources(subdestruckt_wrapper_tests PRIVATE tests/wrapper/WrapperTests.cpp tests/wrapper/Ui04Tests.cpp tests/wrapper/TaR1Tests.cpp tests/wrapper/GestureTests.cpp tests/wrapper/R2B2Tests.cpp tests/wrapper/NexusTests.cpp tests/wrapper/PlasmaTests.cpp tests/wrapper/NeuralCellTests.cpp tests/wrapper/HudTests.cpp tests/wrapper/B204Tests.cpp tests/wrapper/CoverageTests.cpp tests/wrapper/B205Tests.cpp tests/wrapper/B206Tests.cpp tests/wrapper/B207Tests.cpp tests/wrapper/R2CTests.cpp tests/wrapper/R2DTests.cpp tests/wrapper/R2ETests.cpp tests/wrapper/R2FTests.cpp tests/wrapper/R2F03aTests.cpp tests/wrapper/R2GTests.cpp tests/wrapper/R2ITests.cpp
-  tests/wrapper/R2JTests.cpp tests/wrapper/R2KTests.cpp tests/wrapper/R2LTests.cpp tests/wrapper/R2MTests.cpp tests/wrapper/R2OTests.cpp tests/wrapper/R2PTests.cpp ${SUBDESTRUCKT_WRAPPER_SOURCES})
+  tests/wrapper/R2JTests.cpp tests/wrapper/R2KTests.cpp tests/wrapper/R2LTests.cpp tests/wrapper/R2MTests.cpp tests/wrapper/R2OTests.cpp tests/wrapper/R2PTests.cpp tests/wrapper/R2RTests.cpp ${SUBDESTRUCKT_WRAPPER_SOURCES})
   target_include_directories(subdestruckt_wrapper_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} tests)
   target_compile_definitions(subdestruckt_wrapper_tests PRIVATE ${SUBDESTRUCKT_JUCE_DEFINITIONS})
   target_link_libraries(subdestruckt_wrapper_tests PRIVATE subdestruckt_core juce::juce_audio_processors juce::juce_gui_basics

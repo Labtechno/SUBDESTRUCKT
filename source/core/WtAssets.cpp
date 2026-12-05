@@ -251,6 +251,22 @@ std::vector<std::string> UserBanks::ids() {
   for (auto& kv : userMap()) v.push_back(kv.first);
   return v;
 }
+// R2-R (R-4) : une banque n'est rendue que si le registre en tient la seule référence (lue sous le verrou : personne ne
+// peut alors en obtenir une autre). Destruction hors du verrou.
+std::size_t UserBanks::release(const std::vector<std::string>& ids) {
+  std::vector<std::shared_ptr<const WtBank>> gone;
+  {
+    std::lock_guard<std::mutex> lock(gUserMutex);
+    for (const auto& id : ids) {
+      auto it = userMap().find(id);
+      if (it != userMap().end() && it->second.use_count() == 1) {
+        gone.push_back(std::move(it->second));
+        userMap().erase(it);
+      }
+    }
+  }
+  return gone.size();
+}
 
 std::shared_ptr<const WtBank> resolveBank(const std::string& id) {
   if (auto b = FactoryBanks::get(id)) return b;

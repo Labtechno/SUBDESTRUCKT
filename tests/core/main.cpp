@@ -45,6 +45,7 @@ void runMM2Tests();
 void runMM3Tests();
 void runEnvModulationTests();  // Q-DEFAUTS-4-DEC (Q-7) : ENV-MOD-01
 void runMM4Tests();
+void runR2RTests();  // R2-R (R-4) : BL-MEM-01a
 int main() {
   std::printf("SUBDESTRUCKT ARCH-G3 — tests natifs du coeur\n");
   // SBD_ONLY=<groupe> : exécution ciblée pendant le développement (la CI exécute toujours la suite complète)
@@ -76,5 +77,6 @@ int main() {
   run("mm3", runMM3Tests);
   run("envmod", runEnvModulationTests);
   run("mm4", runMM4Tests);
+  run("r2r", runR2RTests);
   return tk::finish("core_tests");
 }

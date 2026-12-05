@@ -466,6 +466,7 @@ core MM4-02
 core MM4-03
 core MM4-04
 core MM4-06
+core BL-MEM-01a
 wrapper RK-FM-01
 wrapper RK-CORE-01
 wrapper RK-LAY-01
@@ -529,3 +530,14 @@ wrapper RP-LANG-01
 wrapper RP-GEST-01
 wrapper RP-TOPO-01
 wrapper RP-OFF-01
+wrapper BL-OPS-01
+wrapper BL-GRID-01
+wrapper BL-APPLY-01
+wrapper BL-EXACT-01
+wrapper BL-DRAW-01
+wrapper BL-KEY-01
+wrapper BL-FLUID-01
+wrapper BL-COST-01
+wrapper BL-MEM-01
+wrapper BL-TXT-01
+wrapper BL-FIT-01

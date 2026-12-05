@@ -5,6 +5,7 @@
 #include "BuildInfo.h"
 #include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 #include "Views.h"
+#include "ui/BankLab.h"  // R2-R : nouvelle page BANK LAB (interrupteur UiContext::bankLab)
 #include "ui/DisplayPrefs.h"
 #include "ui/EngineText.h"
 #include "ui/NeuralViews.h"
@@ -992,10 +993,10 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
 };
 
 // ================================================================ Bank Laboratory : éditeur de formes (ARCH-G4.1 §3)
-class WaveEditor : public juce::Component {
+class WaveEditor0 : public juce::Component {  // R2-R : ancien éditeur (page en service tant que l'interrupteur est éteint)
  public:
   static constexpr int kPoints = 64;
-  explicit WaveEditor(UiContext& c)
+  explicit WaveEditor0(UiContext& c)
       : ctx_(c), apply_(nomenclatureText("eng.bank.apply", nomen::kOut, "Appliquer la forme"), tok::wt), revert_(nomenclatureText("eng.bank.revert", nomen::kOut, "Reprendre"), tok::text),
         gen_(nomenclatureText("eng.bank.generate", nomen::kOut, juce::String::fromUTF8("Générer")), tok::wt),
         saveLib_(nomenclatureText("eng.bank.save", nomen::kOut, "Enregistrer .sdwt"), tok::wt), loadLib_(nomenclatureText("eng.bank.load", nomen::kOut, "Charger"), tok::wt) {
@@ -1430,7 +1431,9 @@ class EngineeringView : public SpaceView {
     if (tab_ == 0) body = std::max(body, fmTool_.minimumHeight(w));  // R2-F (F-03a) : barre, vue (260 au moins), aide clavier
     if (tab_ == 1) body = std::max(body, crossTool_.minimumHeight(w));  // R2-F (F-03b)
     if (tab_ == 2) body = std::max(body, modTool_.minimumHeight(w));    // R2-F (F-03c)
-    if (tab_ == 3) {  // BANK LAB : rangée de banque, éditeur (info, rangée, zone de dessin 150, rangées du bas), liste des banques
+    if (tab_ == 3 && ctx_.bankLab) {  // R2-R : nouvelle page (hauteur mesurée par une passe à blanc de sa disposition)
+      body = std::max(body, bankLab_ ? bankLab_->minimumHeight(w) : 720);
+    } else if (tab_ == 3) {  // BANK LAB : rangée de banque, éditeur (info, rangée, zone de dessin 150, rangées du bas), liste des banques
       const int ew = narrow ? w - 4 : w * 58 / 100 - 4;
       body = 32 * flowRows(w, {130, 150, 150}) + 4 + 18 + 30 * flowRows(ew, {260, 150, 100}) + 150 + 32 * (flowRows(ew, {150, 90, 150, 150, 108}) + flowRows(ew, {180, 140, 220, 90})) +
              (narrow ? 60 : 0);
@@ -1477,7 +1480,12 @@ class EngineeringView : public SpaceView {
     vis({&crossTool_}, tab_ == 1);
     netInfo_.setVisible(false);
     vis({&modTool_}, tab_ == 2);
-    vis({&waveEd_, &cycle_, &import_, &export_, &banks_}, tab_ == 3);
+    vis({&waveEd_, &cycle_, &import_, &export_, &banks_}, tab_ == 3 && !ctx_.bankLab);
+    if (tab_ == 3 && ctx_.bankLab && !bankLab_) {  // R2-R : créée au premier affichage (l'interrupteur se lit à l'ouverture)
+      bankLab_ = std::make_unique<BankLabPage>(ctx_);
+      addChildComponent(*bankLab_);
+    }
+    if (bankLab_) bankLab_->setVisible(tab_ == 3 && ctx_.bankLab);
     vis({&voice_}, tab_ == 4);
     vis({&presets_, &load_, &fav_, &saveName_, &saveTags_, &save_, &restore_, &state_}, tab_ == 5);
     vis({&profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_}, tab_ == 6);
@@ -1532,7 +1540,8 @@ class EngineeringView : public SpaceView {
     if (tab_ == 0) fmTool_.tick();
     if (tab_ == 1) crossTool_.tick();
     if (tab_ == 2) modTool_.tick();  // R2-F (F-03c) : vue NEURAL et liste
-    if (tab_ == 3) {
+    if (tab_ == 3 && ctx_.bankLab && bankLab_) bankLab_->refresh();  // R2-R
+    if (tab_ == 3 && !ctx_.bankLab) {
       juce::String t = juce::String::fromUTF8("BANKS (immutable, shared, copy-on-write)\n\n");
       const auto cur = ctx_.proc.currentBank();
       std::vector<std::string> all = FactoryBanks::ids();
@@ -1777,6 +1786,7 @@ class EngineeringView : public SpaceView {
     fmTool_.setBounds(r);  // R2-F (F-03a) : FM NETWORK (barre, NEURAL ou TABLE, aide clavier)
     crossTool_.setBounds(r);  // R2-F (F-03b) : CROSS NETWORK (barre, NEURAL ou TABLE, aide clavier)
     modTool_.setBounds(r);  // R2-F (F-03c) : MODULATION (barre, NEURAL ou TABLE)
+    if (bankLab_) bankLab_->setBounds(r);  // R2-R : nouvelle page BANK LAB
     {  // banques
       auto a = r;
       flowRow(a, {{&cycle_, 130}, {&import_, 150}, {&export_, 150}});
@@ -1854,7 +1864,8 @@ class EngineeringView : public SpaceView {
   NetworkTool fmTool_;     // R2-F (F-03a) : remplace la grille de 16 cellules et le graphe (le moniteur de PERFORMANCE garde le sien)
   NetworkTool crossTool_;  // R2-F (F-03b) : remplace les deux grilles de cellules de CROSS
   MatrixTool modTool_;  // R2-F (F-03c) : vue NEURAL de la matrice et liste (TABLE)
-  WaveEditor waveEd_;
+  WaveEditor0 waveEd_;
+  std::unique_ptr<BankLabPage> bankLab_;  // R2-R : nouvelle page (interrupteur UiContext::bankLab)
   juce::ComboBox cycle_;
   ScrollPanel voice_;
   ActionCell import_, export_;

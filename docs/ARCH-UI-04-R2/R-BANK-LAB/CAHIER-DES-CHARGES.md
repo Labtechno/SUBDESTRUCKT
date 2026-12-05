@@ -3,8 +3,9 @@
 Rédigé le 2026-12-05 au matin, étape 6 du plan d'action de la recette du 2026-12-01 (« Étape 6 : BANK LAB
 (Recommandé) »). Rien n'est codé : ce document et les deux maquettes sont à valider avant tout code.
 
-**Statut : projet.** `source/` et `plugin/` ne sont pas touchés, sauf décision contraire du propriétaire sur la
-question 4 (§8). Le moteur sait déjà tout faire : une banque est une grille de formes (au plus 64 par table et
+**Statut : validé par le propriétaire le 2026-12-05 à 7 h 55 (cases cochées, voir §8) ; critères BL-* enregistrés à
+cette date, avant toute mesure.** `plugin/` n'est pas touché. Le verrou de `source/` est levé pour une seule fonction
+(R-4, question 4 : `UserBanks` dans `source/core/WtAssets`). Le moteur sait déjà tout faire : une banque est une grille de formes (au plus 64 par table et
 16 tables), immuable, identifiée par son contenu ; changer de banque passe par l'Undo. Le lot change la façon de
 fabriquer une banque et de la comprendre.
 
@@ -172,4 +173,66 @@ La nouvelle page remplace l'ancienne quand tous les critères passent. Le lot se
 4. D-2 (mémoire jamais rendue, défaut existant) : lever le verrou de `source/` pour une fonction, **dans cette étape
    (Recommandé)**, plus tard, ou non.
 
-Réponses : à consigner ici et dans `R2-DECISION-REGISTER.md`.
+Réponses du propriétaire, lues le 2026-12-05 à 7 h 55 (consignées aussi dans `R2-DECISION-REGISTER.md`) :
+
+| # | Question | Réponse |
+|---|---|---|
+| 1 | Maquettes n° 1 et n° 2 | « Oui, on code ça (Recommandé) » |
+| 2 | Quand entend-on un changement | « Après APPLY (Recommandé) » |
+| 3 | Contenu d'INSERT | « Une copie (Recommandé) » |
+| 4 | D-2, mémoire jamais rendue | « Corriger dans l'étape 6 (Recommandé) » : verrou de `source/` levé pour cette seule fonction ; `plugin/` reste verrouillé |
+
+## 9. Phase de code (2026-12-05, matin)
+
+Code fait derrière l'interrupteur `UiContext::bankLab`, **éteint dans le plugin** : l'ancienne page reste en service tant
+que la mise en service n'est pas décidée (textes nouveaux et bulles à valider, essai dans Reason). Les bancs allument
+l'interrupteur.
+
+| Fichier | Contenu |
+|---|---|
+| `ui/BankDraft.h`, `ui/BankDraft.cpp` | Brouillon (logique pure) : déplacer, échanger, copier sur, colonnes, tables, COPY, PASTE, INSERT (copie), DELETE, limites, formes changées |
+| `ui/BankLab.h`, `ui/BankLab.cpp` | Page : grille des vignettes (`ShapeGrid`, défilante au-delà de 16 × 4, vignettes en cache), DRAW (`WaveEditor`, nom gardé pour le relevé de couverture), sélecteur TOOL, barre DRAFT, APPLY, recettes, bibliothèque |
+| `ui/EngineeringView.cpp` | BANK LAB : nouvelle page si l'interrupteur est allumé, ancienne sinon (ancien éditeur renommé `WaveEditor0`) |
+| `source/core/WtAssets.h`, `.cpp` | R-4 : `UserBanks::release`, seule fonction ajoutée (verrou levé pour elle, question 4) |
+| `tests/core/test_r2r.cpp`, `tests/wrapper/R2RTests.cpp` | BL-MEM-01a (cœur), BL-* (interface) ; `SBD_R2R_TESTS=1` : bancs seuls ; `SBD_R2R_CAPTURES=<dossier>` : captures |
+
+Choix de réalisation (dans le cadre validé) :
+
+- **APPLY** : jusqu'à 64 formes, la banque est fabriquée tout de suite (quelques dizaines de millisecondes au plus) ;
+  au-delà, en arrière-plan, puis rendue active par la commande `setBank` du processeur (un pas d'Undo « banque »).
+  CREATE, IMPORT et OPEN passent par le même chemin (IMPORT et OPEN toujours en arrière-plan : fichier). `plugin/`
+  n'est pas touché.
+- **R-4** : la page rend les banques qu'elle a fabriquées et qui ne servent plus. APPLY : l'active et la précédente
+  restent (UNDO immédiat). CREATE, IMPORT, OPEN : les plus récentes restent tant qu'elles tiennent dans 64 Mio (on peut y
+  revenir par la liste). Le moteur garde la banque qu'il quitte jusqu'au changement de banque suivant (échange sans
+  verrou) : une banque laissée est rendue au plus tard un changement plus tard. Une banque rendue revient à l'identique
+  par UNDO (l'état garde ses formes brutes).
+- **DRAW** : 64 positions au clavier comme avant ; la souris dessine à la résolution de la forme (2048 points). Échelle
+  d'affichage ±1, ou la crête de la forme quand une forme brute dépasse 1. GRID : Off, 4 × 2, 4 × 4, 8 × 4, 8 × 8,
+  16 × 8 (par défaut), 16 × 16, 32 × 16, 32 × 32, 64 × 32 ; SNAP éteint par défaut.
+- **Coût du dessin** : chaque commande de la page garde son rendu en image (fonction de JUCE) ; la grille et la zone de
+  dessin sont opaques, la zone de dessin garde sa couche fixe (verre, grille, forme grise) en image.
+
+Mesures sous Linux (conteneur, rendu logiciel), commit à venir ; la CI macOS refait tout :
+
+| Critère | Résultat |
+|---|---|
+| BL-MEM-01a | PASS (cœur) |
+| BL-OPS-01 | PASS : 35 vérifications |
+| BL-GRID-01 | PASS : 10 banques, 1318 vignettes, 64 sur 64 tracent leur forme |
+| BL-APPLY-01 | PASS : 14 vérifications |
+| BL-EXACT-01 | PASS : 58 formes non touchées identiques au bit près ; trait : 0 point changé hors du trait |
+| BL-DRAW-01 | PASS : 12 vérifications |
+| BL-KEY-01 | PASS : 25 vérifications (dont les gestes d'EC31-BANK et de SERUM-FLAT sur DRAW) |
+| BL-FLUID-01 | PASS : opération la plus lente 8,8 ms ; arrêt le plus long pendant APPLY 64 × 16 : 33 ms, pendant CREATE : 29 ms (seuil 50) |
+| BL-COST-01 | PASS : 1,2 ms, médiane de 31 dessins (moyenne et plus long rapportés ; la médiane écarte les pauses du système) ; seuil 2 ; pour information, premier affichage sans cache : 4,5 ms |
+| BL-MEM-01 | PASS : 2 banques gardées après 20 APPLY ; UNDO reconstruit 5 sur 5 |
+| BL-TXT-01 | PASS : 116 textes, aucun nom interne |
+| BL-FIT-01 | PASS : 1440 × 900, 1920 × 1200, 1180 × 760 (défilement) |
+| Suite complète | interface : seul échec AUT-02, échec connu (`known_failures.txt`) ; cœur : mêmes 10 échecs propres au conteneur Linux qu'avant le lot (ST-02, ELP-01, D2-04, D2-04c, ZC-03, TA-15, R2-02, ZC-05, ZC-15, ZC-13), BL-MEM-01a en plus, PASS |
+
+Captures (interrupteur allumé) : `captures/r2r-bank-lab-1440x900.png` (Metal Spectra, brouillon de trois changements),
+`captures/r2r-bank-lab-64x16-1440x900.png` (grille défilante), `captures/r2r-bank-lab-1180x760.png`.
+
+Reste avant la mise en service : CI macOS ; textes nouveaux qui ne figurent pas sur les maquettes et textes des bulles de
+BANK LAB, à valider ; décision de mise en service ; essai en main dans Reason.

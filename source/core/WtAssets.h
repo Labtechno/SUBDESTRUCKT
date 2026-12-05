@@ -31,6 +31,11 @@ struct UserBanks {
   static void add(std::shared_ptr<const WtBank> bank);
   static std::shared_ptr<const WtBank> get(const std::string& id);
   static std::vector<std::string> ids();
+  // R2-R (R-4, décision du propriétaire du 2026-12-05 à 7 h 55 : verrou de source/ levé pour cette seule fonction) :
+  // rend la mémoire des banques listées que plus rien ne tient (aucun moteur ne la joue, aucune interface ne la garde).
+  // Un état (projet, preset, pas d'Undo) garde ses formes brutes et la reconstruit au besoin. Hors RT. Renvoie le nombre
+  // de banques rendues ; une banque encore tenue reste.
+  static std::size_t release(const std::vector<std::string>& ids);
 };
 // Résolution d'un identifiant de banque (usine ou utilisateur).
 std::shared_ptr<const WtBank> resolveBank(const std::string& id);

@@ -1145,6 +1145,15 @@ void testR2PLang();      // R2-P : RP-LANG-01
 void testR2PGestures();  // R2-P : RP-GEST-01
 void testR2PTopology();  // R2-P : RP-TOPO-01
 void testR2POff();       // R2-P : RP-OFF-01
+void testBlOps01();      // R2-R : BL-OPS-01
+void testBlGrid01();     // R2-R : BL-GRID-01
+void testBlApply01();    // R2-R : BL-APPLY-01, BL-EXACT-01
+void testBlDraw01();     // R2-R : BL-DRAW-01
+void testBlKey01();      // R2-R : BL-KEY-01
+void testBlFluid01();    // R2-R : BL-FLUID-01, BL-COST-01
+void testBlMem01();      // R2-R : BL-MEM-01
+void testBlTxtFit01();   // R2-R : BL-TXT-01, BL-FIT-01
+void captureR2R(const char* dir);  // R2-R : captures de la nouvelle page BANK LAB
 void testMM3Handles();  // MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)
 void testMacroNameClear();    // Q-5 (Q-DEFAUTS-4-DEC) : nom des macros degage de la poignee (MAC-NAME-01)
 void testSpectrumDbLabels();  // Q-6 (Q-DEFAUTS-4-DEC) : graduations en dB du spectre (SPEC-DB-01)
@@ -1223,6 +1232,31 @@ int main(int argc, char** argv) {
     testR2PTopology();
     testR2POff();
     return tk::finish("wrapper_tests_r2p");
+  }
+  if (const char* only = std::getenv("SBD_R2R_TESTS"); only != nullptr && *only != 0) {  // R2-R : bancs du lot seuls (mise au point)
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display.txt").getFullPathName().toStdString());
+    sbd::ui::help::Prefs::setPathOverride(tmp.getChildFile("sbd_test_help_language.txt").getFullPathName().toStdString());
+    MidiLearnMap::setPathOverride(tmp.getChildFile("sbd_test_midi_learn.txt").getFullPathName().toStdString());
+    testBlOps01();
+    testBlGrid01();
+    testBlApply01();
+    testBlDraw01();
+    testBlKey01();
+    testBlFluid01();
+    testBlMem01();
+    testBlTxtFit01();
+    return tk::finish("wrapper_tests_r2r");
+  }
+  if (const char* only = std::getenv("SBD_R2R_CAPTURES"); only != nullptr && *only != 0) {  // R2-R : captures de la nouvelle page (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display.txt").getFullPathName().toStdString());
+    sbd::ui::help::Prefs::setPathOverride(tmp.getChildFile("sbd_test_help_language.txt").getFullPathName().toStdString());
+    MidiLearnMap::setPathOverride(tmp.getChildFile("sbd_test_midi_learn.txt").getFullPathName().toStdString());
+    captureR2R(only);
+    return 0;
   }
   if (const char* only = std::getenv("SBD_R2P_BUBBLES"); only != nullptr && *only != 0) {  // R2-P : bulles en service (captures seules)
     juce::ScopedJuceInitialiser_GUI gui;
@@ -1416,6 +1450,14 @@ int main(int argc, char** argv) {
   testR2PGestures();
   testR2PTopology();
   testR2POff();
+  testBlOps01();
+  testBlGrid01();
+  testBlApply01();
+  testBlDraw01();
+  testBlKey01();
+  testBlFluid01();
+  testBlMem01();
+  testBlTxtFit01();
   if (argc > 2) {
     std::fprintf(stderr, "[capture UI]\n");
     snapshotEditor(argv[2]);

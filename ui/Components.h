@@ -78,6 +78,9 @@ struct UiContext {
   // R2-P (étape 5, INC-11 b) : interrupteur des nouvelles bulles d'aide (nom, phrase, gestes, état ; français ou anglais,
   // ui/HelpBubbles.h). Éteint dans le plugin jusqu'à la mise en service ; allumé par les bancs. Éteint : infobulles actuelles.
   bool helpBubbles = false;
+  // R2-R (étape 6, INC-21) : interrupteur de la nouvelle page BANK LAB (vignettes, brouillon et APPLY, dessin sur grille ;
+  // ui/BankLab.h). Éteint dans le plugin jusqu'à la mise en service (critères BL-* et textes validés) ; allumé par les bancs.
+  bool bankLab = false;
   // R2-O (O-1c) : demande d'ouverture d'un glisser de source (poignée -> conteneur de l'éditeur)
   std::function<void(ModSource, juce::Component*)> startModDrag;
   TelemetryWatch watch;           // B2-06 : disponibilité des mesures (lue une fois par tick de l'éditeur)
