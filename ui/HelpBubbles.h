@@ -80,6 +80,11 @@ enum class Gest {
   CrossPad,      // figure CROSS de PERFORMANCE
   Modes,         // sélecteur à segments du moniteur
   ModesList,     // le même en liste (libellés trop longs)
+  BankGrid,      // R2-R : vignettes de BANK LAB
+  BankHeader,    // R2-R : numéros de colonne et noms de table de BANK LAB
+  BankDraw,      // R2-R : zone de dessin de BANK LAB
+  Slider,        // R2-R : curseur à l'horizontale avec sa valeur (SEED, INTENSITY)
+  TextField,     // R2-R : champ de texte (nom dans la bibliothèque)
   Count
 };
 juce::String gestures(Gest g, Lang l);

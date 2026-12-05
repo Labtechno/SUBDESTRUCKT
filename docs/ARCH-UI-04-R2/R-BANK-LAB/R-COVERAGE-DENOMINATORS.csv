@@ -1,0 +1,10 @@
+famille;avant;apres;justification;reference;note
+NEXUS;4312;4312;inchangé;O2-COVERAGE-DENOMINATORS.csv (R2-O, O-2);
+PLASMA;0;0;famille retirée du produit depuis R2-K, non exigée (inchangé);O2-COVERAGE-DENOMINATORS.csv (R2-O, O-2);
+NEURAL CELL;264;276;R2-R : nouvelle page BANK LAB en service (décision du propriétaire du 2026-12-05, 8 h 54 : « Oui, pour l'essai (Recommandé) »), un contexte BANK LAB par configuration (12) ; interrupteur SNAP de DRAW, un par contexte BANK LAB (+12) (mesuré : +12);O2-COVERAGE-DENOMINATORS.csv (R2-O, O-2);
+ActionCell;3828;3948;R2-R : nouvelle page BANK LAB en service (décision du propriétaire du 2026-12-05, 8 h 54 : « Oui, pour l'essai (Recommandé) »), un contexte BANK LAB par configuration (12) ; 17 actions au lieu de 7 par contexte BANK LAB : IMPORT WAV…, EXPORT WAV…, REVERT, APPLY, COPY, PASTE, INSERT, DELETE, ‹, ›, SINE, CLEAR, INVERT, REVERSE, CREATE, SAVE TO LIBRARY, OPEN au lieu de IMPORT WAV…, EXPORT WAV…, APPLY WAVE, REVERT, GENERATE, SAVE .SDWT, LOAD (+10 x 12 = +120) (mesuré : +120);O2-COVERAGE-DENOMINATORS.csv (R2-O, O-2);
+PANIC;240;240;inchangé;O2-COVERAGE-DENOMINATORS.csv (R2-O, O-2);
+SYNAPTIC TRACK;192;192;inchangé;O2-COVERAGE-DENOMINATORS.csv (R2-O, O-2);
+Onglets;768;768;inchangé;O2-COVERAGE-DENOMINATORS.csv (R2-O, O-2);
+Cybernetic HUD;648;648;inchangé;O2-COVERAGE-DENOMINATORS.csv (R2-O, O-2);
+VALUE FIELD;0;0;famille retirée du produit depuis R2-K, non exigée (inchangé);O2-COVERAGE-DENOMINATORS.csv (R2-O, O-2);

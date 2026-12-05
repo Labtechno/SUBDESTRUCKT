@@ -20,6 +20,7 @@
 #include "ui/Components.h"
 #include "ui/CurveEditors.h"
 #include "ui/DesignTokens.h"
+#include "ui/FocusVisible.h"  // R2-R : EC31-BANK, cadre de focus après navigation au clavier
 #include "ui/MainEditor.h"
 #include "ui/PerformanceLayout.h"
 #include "ui/Views.h"
@@ -797,6 +798,7 @@ void testR2EWorkbench() {
   if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) outDir = juce::File(juce::String::fromUTF8(dir));
   // ---- ENG-LAY et table de WS-E07
   int cases = 0, judged = 0, below = 0, overW = 0, hZones = 0, outside = 0, overlaps = 0, vScroll = 0, worstV = 0, tableBad = 0, vLow = 0, vHigh = 0;
+  int bankLow = 0, bank1440 = 0;  // R2-R : BANK LAB, défilement en petite fenêtre (relevé), jamais à 1440 x 900
   {
     std::string csv = "fenetre,inspector,zoom,outil,largeur_logique,vue_l,vue_h,depasse_largeur_px,zones_defilement_horizontal,feuilles_hors_bornes,recouvrements,defilement_vertical_px,table\n";
     const juce::Point<int> sizes[] = {{960, 640}, {1180, 760}, {1280, 700}, {1440, 900}};
@@ -870,7 +872,14 @@ void testR2EWorkbench() {
             outside += out;
             overlaps += ov;
             vScroll += oh > 0 ? 1 : 0;
-            (zoom <= 100 ? vLow : vHigh) += oh > 0 ? 1 : 0;
+            // R2-R (décision du propriétaire du 2026-12-05, 9 h 10 : « BANK LAB défile en petite fenêtre (Recommandé) ») :
+            // la nouvelle page BANK LAB suit la règle « Défilement » de R2-K (BL-FIT-01) : elle défile sous 1440 x 900 ;
+            // à 1440 x 900 elle ne défile jamais aux zooms 75 et 100 % ; les 9 autres outils gardent le critère
+            const bool bankScroll = tool == 3 && rig.m->context().bankLab;
+            if (bankScroll && zoom <= 100) {
+              bankLow += oh > 0 ? 1 : 0;
+              if (sz.x == 1440 && oh > 0) ++bank1440;
+            } else (zoom <= 100 ? vLow : vHigh) += oh > 0 ? 1 : 0;
             worstV = std::max(worstV, oh);
             csv += std::to_string(sz.x) + "x" + std::to_string(sz.y) + "," + (insp ? "oui" : "non") + "," + std::to_string(zoom) + "," + std::to_string(tool) + "," + std::to_string(outer->getWidth()) +
                    "," + std::to_string(view->getWidth()) + "," + std::to_string(view->getHeight()) + "," + std::to_string(ow) + "," + std::to_string(hz) + "," + std::to_string(out) + "," +
@@ -886,7 +895,9 @@ void testR2EWorkbench() {
                "defilement horizontal %d ; feuilles hors bornes %d ; recouvrements entre commandes %d ; information : defilement vertical dans %d cas (pire %d px)",
                cases, judged, below, overW, hZones, outside, overlaps, vScroll, worstV);
   }
-  tk::result("ENG-VS", cases == 240 && vLow == 0, "defilement vertical de la vue, 240 cas : zooms 75 et 100 %% : %d cas (critere 0) ; zoom 150 %% : %d cas, pire %d px (releve)", vLow, vHigh, worstV);
+  tk::result("ENG-VS", cases == 240 && vLow == 0 && bank1440 == 0,
+             "defilement vertical de la vue, 240 cas : zooms 75 et 100 %% : %d cas hors BANK LAB (critere 0) ; BANK LAB (decision du 2026-12-05, 9 h 10 : defile en petite fenetre) : %d cas sous 1440 x 900 (releve), %d a 1440 x 900 (critere 0) ; zoom 150 %% : %d cas, pire %d px (releve)",
+             vLow, bankLow, bank1440, vHigh, worstV);
   // ---- WS-E07 : table pendant un geste ouvert sur un NEXUS de FM NETWORK
   {
     rig.configure(1440, 900, true);
@@ -1179,11 +1190,18 @@ void testR2EKeyboard() {
       tk::result("EC31-BANK", false, "dessin introuvable");
       tk::result("SERUM-FLAT", false, "dessin introuvable");
     } else {
-      for (auto* ch : ed->getChildren())
-        if (auto* b = dynamic_cast<juce::Button*>(ch)) {
-          if (apply == nullptr) apply = b;
-          else if (revert == nullptr) revert = b;
-        }
+      // R2-R (mise en service du 2026-12-05) : APPLY et REVERT sont dans la barre DRAFT de la nouvelle page BANK LAB,
+      // retrouvés par leur identifiant stable ; ancienne page : les deux premiers boutons de l'éditeur
+      walkE(*view, [&](juce::Component& c) {
+        if (c.getComponentID() == "action:eng.bank.apply") apply = dynamic_cast<juce::Button*>(&c);
+        if (c.getComponentID() == "action:eng.bank.revert") revert = dynamic_cast<juce::Button*>(&c);
+      });
+      if (apply == nullptr || revert == nullptr)
+        for (auto* ch : ed->getChildren())
+          if (auto* b = dynamic_cast<juce::Button*>(ch)) {
+            if (apply == nullptr) apply = b;
+            else if (revert == nullptr) revert = b;
+          }
       int pt = 0;
       double v = 0.0;
       expect(e06InTabOrder(*view, *ed), "(a) absent de l'ordre de tabulation");
@@ -1239,11 +1257,17 @@ void testR2EKeyboard() {
       const std::string labelAfter = rig.p->undoLabel();
       if (rig.p->canUndo()) rig.p->undo();
       rig.settle(4);
-      // (d) focus visible
+      // (d) focus visible. Règle du 2026-12-03 (O-1k, UI-FOCUS-01) : le cadre n'apparaît qu'après une navigation au clavier ;
+      // le banc la met en place explicitement (son état ne dépend plus des bancs passés avant lui)
       ed->giveAwayKeyboardFocus();
       rig.settle(2);
       const auto imgOff = ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
+      focusNoteKeyboard();
+      ed->grabKeyboardFocus();
+      rig.settle(2);
+      const auto imgOn = ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
       // (e) clic dans la zone : focus
+      ed->giveAwayKeyboardFocus();
       const auto centre = ed->getLocalBounds().getCentre().toFloat();
       e06Mouse(*ed, centre, 0, left);
       const bool during = ed->keyPressed(key(juce::KeyPress::upKey));
@@ -1251,7 +1275,6 @@ void testR2EKeyboard() {
       expect(!during, "(e) touche acceptee pendant un glisser");
       expect(ed->hasKeyboardFocus(false), "(e) le clic ne donne pas le focus");
       rig.settle(2);
-      const auto imgOn = ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
       int diff = 0;
       for (int y = 0; y < imgOn.getHeight(); y += 2)
         for (int x = 0; x < imgOn.getWidth(); x += 2) diff += imgOn.getPixelAt(x, y) != imgOff.getPixelAt(x, y) ? 1 : 0;

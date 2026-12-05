@@ -396,6 +396,9 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   // d'ENGINES) et mots simplifiés, décision du propriétaire du 2026-12-04 (« Oui, mettre en service (Recommandé) » et
   // « Oui, tout valider (Recommandé) » pour les textes, réponses lues à 18 h 38)
   ctx_.netEdit = true;
+  // R2-R (étape 6, INC-21) : nouvelle page BANK LAB en service, décision du propriétaire du 2026-12-05 (« Oui, pour
+  // l'essai (Recommandé) », réponse lue à 8 h 54 ; textes validés le même jour à 8 h 54) ; l'ancienne page est retirée
+  ctx_.bankLab = true;
   ctx_.select = [this](ParamId id) { selectParam(id); };
   ctx_.reveal = [this](ParamId id) {  // R2-I (INC-01) : demande explicite, l'Inspector s'ouvre sur le paramètre
     selectParam(id);

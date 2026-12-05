@@ -293,6 +293,11 @@ juce::String gestures(Gest g, Lang l) {
     case Gest::CrossPad: return line("gest.cross_pad", l);
     case Gest::Modes: return line("gest.modes", l);
     case Gest::ModesList: return line("gest.modes_list", l);
+    case Gest::BankGrid: return line("gest.bank_grid", l);
+    case Gest::BankHeader: return line("gest.bank_header", l);
+    case Gest::BankDraw: return line("gest.bank_draw", l);
+    case Gest::Slider: return line("gest.slider", l);
+    case Gest::TextField: return line("gest.text_field", l);
     case Gest::None:
     case Gest::Count: break;
   }

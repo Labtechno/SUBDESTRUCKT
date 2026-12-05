@@ -293,7 +293,8 @@ void testCoverageR1() {
   // R2-M (M-6) : republication (avant = valeur publiée à la clôture de R2-K) : nouveau SOUND DESIGN en service
   // MM-4 : republication (avant = valeur publiée à la clôture de R2-M) : second contexte « options montrées » de MODULATION
   // R2-O (O-2) : republication (avant = valeur publiée par MM-4) : page MATRIX en service (décision du 2026-12-04, 15 h 57)
-  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/O-MODULATION/o2/O2-COVERAGE-DENOMINATORS.csv");
+  // R2-R : republication (avant = valeur publiée par R2-O, O-2) : nouvelle page BANK LAB en service (2026-12-05, 8 h 54)
+  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/R-BANK-LAB/R-COVERAGE-DENOMINATORS.csv");
   int denMismatch = 0, denUnjustified = 0, denRows = 0;
   std::string firstDen;
 #ifndef SBD_COV_BEFORE

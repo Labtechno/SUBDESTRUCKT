@@ -42,3 +42,8 @@ SBD_HELP_LINE("state.elp", "ELP {} : d\303\251clenchements de la protection cont
 SBD_HELP_LINE("state.autonomy", "\303\211tat : {}", "Status: {}")
 SBD_HELP_LINE("lang.en", "English", "English")
 SBD_HELP_LINE("lang.fr", "Fran\303\247ais", "Fran\303\247ais")
+SBD_HELP_LINE("gest.bank_grid", "Clic : choisir \302\267 Maj+clic : bloc \302\267 Glisser : d\303\251placer (sur une autre table : \303\251changer) \302\267 Alt+glisser : copier sur \302\267 Clic droit : menu \302\267 Fl\303\250ches \302\267 Entr\303\251e : DRAW \302\267 Suppr : DELETE", "Click: choose \302\267 Shift+click: block \302\267 Drag: move (onto another table: swap) \302\267 Alt+drag: copy onto \302\267 Right-click: menu \302\267 Arrows \302\267 Return: DRAW \302\267 Delete: DELETE")
+SBD_HELP_LINE("gest.bank_header", "Clic : choisir \302\267 Maj+clic : plusieurs \302\267 Glisser : d\303\251placer", "Click: choose \302\267 Shift+click: several \302\267 Drag: move")
+SBD_HELP_LINE("gest.bank_draw", "Glisser : dessiner \302\267 Maj+glisser : ligne plate \302\267 Fl\303\250ches : point par point (Maj : grand pas) \302\267 Suppr : z\303\251ro", "Drag: draw \302\267 Shift+drag: flat line \302\267 Arrows: point by point (Shift: big step) \302\267 Delete: zero")
+SBD_HELP_LINE("gest.slider", "Glisser \303\240 l'horizontale \302\267 Clic sur la valeur : la saisir", "Drag sideways \302\267 Click the value: type it")
+SBD_HELP_LINE("gest.text_field", "Clic : \303\251crire", "Click: type")

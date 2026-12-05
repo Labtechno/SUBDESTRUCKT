@@ -1049,3 +1049,29 @@ void captureR2R(const char* dir) {
     save(*rig.m, "r2r-bank-lab-1180x760.png");
   }
 }
+
+// ---------------------------------------------------------------- relevé (aucun test) : SBD_R2R_PROBE=1 — hauteur visible de
+// la vue BANK LAB dans les configurations d'ENG-VS (4 fenêtres x Inspector x zooms 75, 100, 150)
+void probeR2R() {
+  Rig rig;
+  if (rig.page == nullptr) return;
+  const juce::Point<int> sizes[] = {{960, 640}, {1180, 760}, {1280, 700}, {1440, 900}};
+  for (const auto sz : sizes)
+    for (bool insp : {false, true})
+      for (int zoom : {75, 100, 150}) {
+        rig.host->setSize(sz.x, sz.y);
+        rig.m->setSize(sz.x, sz.y);
+        rig.m->setZoomPercent(zoom);
+        rig.m->setInspectorOpen(insp);
+        rig.m->refreshLayout();
+        rig.m->showSubTab(2, 3);
+        rig.m->refreshLayout();
+        rig.settle(3);
+        auto* view = rig.m->currentView();
+        juce::Viewport* outer = nullptr;
+        for (auto* a = view->getParentComponent(); a != nullptr && outer == nullptr; a = a->getParentComponent()) outer = dynamic_cast<juce::Viewport*>(a);
+        if (outer == nullptr) continue;
+        std::printf("%dx%d insp %d zoom %d : vue %dx%d, visible %dx%d, page %dx%d (hauteur necessaire %d)\n", sz.x, sz.y, insp ? 1 : 0, zoom, view->getWidth(), view->getHeight(),
+                    outer->getMaximumVisibleWidth(), outer->getMaximumVisibleHeight(), rig.page->getWidth(), rig.page->getHeight(), rig.page->minimumHeight(rig.page->getWidth()));
+      }
+}

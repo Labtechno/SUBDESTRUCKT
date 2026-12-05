@@ -1154,6 +1154,7 @@ void testBlFluid01();    // R2-R : BL-FLUID-01, BL-COST-01
 void testBlMem01();      // R2-R : BL-MEM-01
 void testBlTxtFit01();   // R2-R : BL-TXT-01, BL-FIT-01
 void captureR2R(const char* dir);  // R2-R : captures de la nouvelle page BANK LAB
+void probeR2R();  // R2-R : relevé des hauteurs de BANK LAB (ENG-VS)
 void testMM3Handles();  // MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)
 void testMacroNameClear();    // Q-5 (Q-DEFAUTS-4-DEC) : nom des macros degage de la poignee (MAC-NAME-01)
 void testSpectrumDbLabels();  // Q-6 (Q-DEFAUTS-4-DEC) : graduations en dB du spectre (SPEC-DB-01)
@@ -1248,6 +1249,13 @@ int main(int argc, char** argv) {
     testBlMem01();
     testBlTxtFit01();
     return tk::finish("wrapper_tests_r2r");
+  }
+  if (const char* only = std::getenv("SBD_R2R_PROBE"); only != nullptr && *only != 0) {  // R2-R : relevé des hauteurs (aucun test)
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display.txt").getFullPathName().toStdString());
+    probeR2R();
+    return 0;
   }
   if (const char* only = std::getenv("SBD_R2R_CAPTURES"); only != nullptr && *only != 0) {  // R2-R : captures de la nouvelle page (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;

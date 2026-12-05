@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # R2-P (étape 5, bulles d'aide) : écrit docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv, textes des bulles en français et
 # en anglais (nom complet, phrase), page par page : PERFORMANCE, SOUND DESIGN › ENGINES, CROSS, PROCESS, MODULATION et
-# MATRIX, ENGINEERING › VOICE / TUNING et barre du haut (toutes validées). Une
+# MATRIX, ENGINEERING › VOICE / TUNING, barre du haut, écrans de PERFORMANCE et ENGINEERING › BANK LAB (toutes validées). Une
 # bulle par réglage : un réglage déjà rédigé sur une page précédente garde son texte (seul le libellé, lu sur la commande,
 # change). Les textes sont vérifiés contre le moteur (plages et unités du registre, comportement lu dans le code) ; le CSV
 # fait foi, ce script garde la trace des motifs (OPn, Ln, chaînes, ZA / ZB).
@@ -21,7 +21,7 @@ STATUT = {
     "ENGINEERING / VOICE / TUNING": "validé par le propriétaire le 2026-12-05 à 01 h 08 (R2-P, ENGINEERING › VOICE / TUNING : « Oui, tout valider (Recommandé) »)",
     "BARRE DU HAUT": "validé par le propriétaire le 2026-12-05 à 01 h 08 (R2-P, barre du haut et onglets : « Oui, tout valider (Recommandé) »)",
     "PERFORMANCE / ÉCRANS": "validé par le propriétaire le 2026-12-05 à 01 h 40 (R2-P, phase de code, écrans de PERFORMANCE : « Oui, tout valider (Recommandé) »)",
-    "ENGINEERING / BANK LAB": "à relire (R2-R, nouvelle page BANK LAB : textes proposés le 2026-12-05, à valider par le propriétaire)",
+    "ENGINEERING / BANK LAB": "validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, page BANK LAB : « Oui, tout valider (Recommandé) »)",
 }
 # statut propre à une référence (texte validé puis complété sur décision du propriétaire)
 STATUT_REF = {}

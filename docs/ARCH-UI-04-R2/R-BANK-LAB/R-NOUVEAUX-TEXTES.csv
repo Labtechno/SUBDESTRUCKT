@@ -2,26 +2,26 @@ texte;où;rôle;statut
 BANK;rangée de la banque;titre;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 <nom>   ·   <nx> × <ny>;liste BANK, liste LIBRARY;banque et taille;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 CYCLE 2048;liste de la longueur d'une forme à l'import;choix;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
-CYCLE 256 / 512 / 1024 / 4096;même liste, autres longueurs;choix;proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
+CYCLE 256 / 512 / 1024 / 4096;même liste, autres longueurs;choix;validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
 DRAFT;boîte du brouillon;étiquette;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 <n> changes not heard yet: APPLY to hear them;boîte du brouillon;état;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
-1 change not heard yet: APPLY to hear it;boîte du brouillon;état (un seul changement);proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-No change waiting;boîte du brouillon;état (rien en attente);proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-Building the bank…;boîte du brouillon;état (fabrication en arrière-plan);proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-Applied: UNDO goes back to the bank before;boîte du brouillon;état (après APPLY);proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-Bank changed: unapplied changes were dropped;boîte du brouillon;état (banque changée ailleurs);proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-<n> shapes copied / 1 shape copied;boîte du brouillon;état (après COPY);proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-64 shapes per table at most;boîte du brouillon;refus d'INSERT;proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-16 tables at most;boîte du brouillon;refus d'INSERT;proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-At least one shape per table stays;boîte du brouillon;refus de DELETE;proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-At least one table stays;boîte du brouillon;refus de DELETE;proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-Nothing copied yet: COPY first;boîte du brouillon;refus de PASTE;proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-Shape refused / Bank refused;boîte du brouillon;refus (forme ou banque invalide);proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-Import refused: <raison> / Opening refused: <raison> / Bank refused: <raison>;boîte du brouillon;refus d'IMPORT, d'OPEN, de CREATE (raison traduite du moteur);proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
+1 change not heard yet: APPLY to hear it;boîte du brouillon;état (un seul changement);validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+No change waiting;boîte du brouillon;état (rien en attente);validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+Building the bank…;boîte du brouillon;état (fabrication en arrière-plan);validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+Applied: UNDO goes back to the bank before;boîte du brouillon;état (après APPLY);validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+Bank changed: unapplied changes were dropped;boîte du brouillon;état (banque changée ailleurs);validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+<n> shapes copied / 1 shape copied;boîte du brouillon;état (après COPY);validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+64 shapes per table at most;boîte du brouillon;refus d'INSERT;validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+16 tables at most;boîte du brouillon;refus d'INSERT;validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+At least one shape per table stays;boîte du brouillon;refus de DELETE;validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+At least one table stays;boîte du brouillon;refus de DELETE;validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+Nothing copied yet: COPY first;boîte du brouillon;refus de PASTE;validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+Shape refused / Bank refused;boîte du brouillon;refus (forme ou banque invalide);validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+Import refused: <raison> / Opening refused: <raison> / Bank refused: <raison>;boîte du brouillon;refus d'IMPORT, d'OPEN, de CREATE (raison traduite du moteur);validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
 REVERT, APPLY;rangée de la banque;actions;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 SHAPES;plaque des vignettes;titre;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 <n> per table × <m> tables;plaque des vignettes;taille de la banque;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
-<n> per table × 1 table;plaque des vignettes;taille (une seule table);proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
+<n> per table × 1 table;plaque des vignettes;taille (une seule table);validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
 PLAYING  table <t> · shape <c>   (WT X <x> · WT Y <y>);plaque des vignettes;forme lue;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 changed;légende du point jaune;légende;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 Drag: move  ·  Alt-drag: copy;plaque des vignettes;aide;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
@@ -32,17 +32,17 @@ table <t> · shape <c>;plaque du dessin;forme dessinée;validé par le propriét
 ‹ ›;plaque du dessin;forme précédente, suivante;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 TOOL, PENCIL, LINE;plaque du dessin;outils;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 GRID, 16 × 8;plaque du dessin;grille;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
-OFF, 4 × 2, 4 × 4, 8 × 4, 8 × 8, 16 × 16, 32 × 16, 32 × 32, 64 × 32;liste GRID;autres grilles;proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
+OFF, 4 × 2, 4 × 4, 8 × 4, 8 × 8, 16 × 16, 32 × 16, 32 × 32, 64 × 32;liste GRID;autres grilles;validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
 SNAP (ON / OFF);plaque du dessin;interrupteur;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 SHAPE, SINE, CLEAR, INVERT, REVERSE;plaque du dessin;boutons rapides;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 draw with the mouse  ·  Shift: flat line  ·  grey: shape before your changes;zone de dessin;aide;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 keyboard: arrows select and change · Shift: larger step · Delete: zero;zone de dessin (focus clavier);aide (texte de R2-E, inchangé);validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 NEW BANK FROM A RECIPE, SEED, INTENSITY, CREATE;rangée des recettes;titre et actions;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
 16 × 4;liste des tailles;taille;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
-16 × 1, 64 × 16;liste des tailles;autres tailles (anciennement 16 x 1, 64 x 16);proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
+16 × 1, 64 × 16;liste des tailles;autres tailles (anciennement 16 x 1, 64 x 16);validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
 LIBRARY, SAVE TO LIBRARY, OPEN;rangée de la bibliothèque;titre et actions;validé par le propriétaire le 2026-12-05 à 7 h 55 (R2-R : maquettes n° 1 et n° 2, « Oui, on code ça (Recommandé) »)
-No bank saved yet;liste LIBRARY vide;état;proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-Bank shapes;grille (lecteur d'écran);titre accessible;proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-Table <t>, shape <c> of <nx> × <ny>. Arrows: choose. Shift: extend. Enter: draw. Delete: DELETE.;grille (lecteur d'écran);description accessible;proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-Point <n> of 64: value <v>. Arrows: select and change. Shift: larger step. Delete: zero. APPLY makes the changes heard.;zone de dessin (lecteur d'écran);description accessible (fin changée : APPLY);proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
-Drawing grid, Recipe, Size of the new bank, Name in the library, Active bank, Banks in the library;listes et champ (lecteur d'écran);titres accessibles;proposé le 2026-12-05 (R2-R, phase de code), à valider par le propriétaire
+No bank saved yet;liste LIBRARY vide;état;validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+Bank shapes;grille (lecteur d'écran);titre accessible;validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+Table <t>, shape <c> of <nx> × <ny>. Arrows: choose. Shift: extend. Enter: draw. Delete: DELETE.;grille (lecteur d'écran);description accessible;validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+Point <n> of 64: value <v>. Arrows: select and change. Shift: larger step. Delete: zero. APPLY makes the changes heard.;zone de dessin (lecteur d'écran);description accessible (fin changée : APPLY);validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)
+Drawing grid, Recipe, Size of the new bank, Name in the library, Active bank, Banks in the library;listes et champ (lecteur d'écran);titres accessibles;validé par le propriétaire le 2026-12-05 à 08 h 54 (R2-R, textes de la page hors maquettes : « Oui, tout valider (Recommandé) »)

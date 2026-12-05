@@ -79,7 +79,7 @@ struct UiContext {
   // ui/HelpBubbles.h). Éteint dans le plugin jusqu'à la mise en service ; allumé par les bancs. Éteint : infobulles actuelles.
   bool helpBubbles = false;
   // R2-R (étape 6, INC-21) : interrupteur de la nouvelle page BANK LAB (vignettes, brouillon et APPLY, dessin sur grille ;
-  // ui/BankLab.h). Éteint dans le plugin jusqu'à la mise en service (critères BL-* et textes validés) ; allumé par les bancs.
+  // ui/BankLab.h). Allumé dans le plugin (MainEditor) depuis la mise en service du 2026-12-05 ; éteint : ancienne page.
   bool bankLab = false;
   // R2-O (O-1c) : demande d'ouverture d'un glisser de source (poignée -> conteneur de l'éditeur)
   std::function<void(ModSource, juce::Component*)> startModDrag;

@@ -32,7 +32,7 @@ class ActionCell;
 class NeuralCell;
 
 // ---------------------------------------------------------------- grille des vignettes (SHAPES)
-class ShapeGrid : public juce::Component, private juce::ScrollBar::Listener {
+class ShapeGrid : public juce::Component, public juce::TooltipClient, public help::Provider, private juce::ScrollBar::Listener {
  public:
   enum class Preview { None, Insert, Delete };
   struct Callbacks {
@@ -65,6 +65,10 @@ class ShapeGrid : public juce::Component, private juce::ScrollBar::Listener {
   void scrollTo(bank::Cell c);  // rend la vignette visible
   int thumbnailsRendered() const noexcept { return rendered_; }  // vignettes dessinées depuis la création (cache)
   bool canScroll() const noexcept { return hbar_.isVisible() || vbar_.isVisible(); }
+
+  // R2-P / R2-R : bulle de la zone sous la souris (vignette, numéro de colonne, nom de table) ; infobulle anglaise par zone
+  bool helpAt(juce::Point<int> local, help::Lang lang, help::Spot& out) const override;
+  juce::String getTooltip() override;
 
   void paint(juce::Graphics&) override;
   void resized() override;
@@ -112,7 +116,7 @@ class ShapeGrid : public juce::Component, private juce::ScrollBar::Listener {
 
 // ---------------------------------------------------------------- dessin d'une forme (DRAW)
 // Nom de classe gardé (relevé de couverture « hud:bank-editor », CoverageTests) ; titre accessible « Wave shape drawing ».
-class WaveEditor : public juce::Component {
+class WaveEditor : public juce::Component, public juce::SettableTooltipClient {
  public:
   static constexpr int kPoints = 64;  // positions du clavier (EC31-BANK)
   enum class Tool { Pencil, Line };
@@ -169,7 +173,7 @@ class WaveEditor : public juce::Component {
 };
 
 // ---------------------------------------------------------------- sélecteur à segments (TOOL : PENCIL / LINE)
-class Segmented : public juce::Component, public help::Provider {
+class Segmented : public juce::Component, public juce::TooltipClient, public help::Provider {
  public:
   Segmented(juce::StringArray items, juce::Colour accent);
   void setIndex(int i, bool notify);
@@ -177,6 +181,7 @@ class Segmented : public juce::Component, public help::Provider {
   std::function<void(int)> onChange;
   void setHelpRefs(juce::StringArray refs) { refs_ = std::move(refs); }
   bool helpAt(juce::Point<int> local, help::Lang lang, help::Spot& out) const override;
+  juce::String getTooltip() override;  // phrase anglaise de l'option sous la souris
   void paint(juce::Graphics&) override;
   void mouseDown(const juce::MouseEvent&) override;
   bool keyPressed(const juce::KeyPress&) override;
@@ -184,6 +189,7 @@ class Segmented : public juce::Component, public help::Provider {
   void focusLost(FocusChangeType) override { repaint(); }
 
  private:
+  int indexAt(int x) const;
   juce::StringArray items_, refs_;
   juce::Colour accent_;
   int index_ = 0;

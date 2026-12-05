@@ -34,6 +34,13 @@ constexpr std::size_t kKeepBytes = 64u << 20;  // R-4 : banques créées et lais
 
 juce::String u8(const char* s) { return juce::String::fromUTF8(s); }
 
+// R2-R (décision du 2026-12-05 à 8 h 54) : la phrase anglaise de la bulle validée sert d'infobulle tant que les bulles
+// d'aide sont éteintes dans le plugin
+juce::String tipOf(const char* ref) {
+  const auto* t = help::find(ref);
+  return t != nullptr ? juce::String::fromUTF8(t->phraseEn) : juce::String();
+}
+
 void styleLabel(juce::Label& l, float h, bool bold, juce::Colour c) {
   l.setFont(uiFont(h, bold));
   l.setColour(juce::Label::textColourId, c);
@@ -204,6 +211,30 @@ ShapeGrid::HitInfo ShapeGrid::hitAt(juce::Point<int> p) const {
     if (c >= 0 && c < draft_.nx() && t >= 0 && t < draft_.ny()) h.kind = Hit::Cell, h.cell = {t, c};
   }
   return h;
+}
+
+bool ShapeGrid::helpAt(juce::Point<int> local, help::Lang, help::Spot& out) const {
+  const auto h = hitAt(local);
+  if (h.kind == Hit::Cell) {
+    out.ref = "ui.eng.bank.shape";
+    out.gest = help::Gest::BankGrid;
+    return true;
+  }
+  if (h.kind == Hit::Column || h.kind == Hit::Table) {
+    out.ref = h.kind == Hit::Column ? "ui.eng.bank.column" : "ui.eng.bank.table";
+    out.caption = h.kind == Hit::Column ? juce::String(h.cell.c + 1) : "TABLE " + juce::String(h.cell.t + 1);
+    out.gest = help::Gest::BankHeader;
+    return true;
+  }
+  return false;
+}
+
+juce::String ShapeGrid::getTooltip() {
+  const auto h = hitAt(getMouseXYRelative());
+  if (h.kind == Hit::Cell) return tipOf("ui.eng.bank.shape");
+  if (h.kind == Hit::Column) return tipOf("ui.eng.bank.column");
+  if (h.kind == Hit::Table) return tipOf("ui.eng.bank.table");
+  return {};
 }
 
 void ShapeGrid::select(const Selection& s, Cell current) {
@@ -832,14 +863,21 @@ void Segmented::setIndex(int i, bool notify) {
   if (notify && onChange) onChange(index_);
 }
 
+int Segmented::indexAt(int x) const { return std::clamp(x * items_.size() / std::max(1, getWidth()), 0, std::max(0, items_.size() - 1)); }
+
 bool Segmented::helpAt(juce::Point<int> local, help::Lang, help::Spot& out) const {
   if (items_.isEmpty() || refs_.isEmpty()) return false;
-  const int k = std::clamp(local.x * items_.size() / std::max(1, getWidth()), 0, items_.size() - 1);
+  const int k = indexAt(local.x);
   if (k >= refs_.size() || refs_[k].isEmpty()) return false;
   out.ref = refs_[k];
   out.caption = items_[k];
-  out.gest = help::Gest::Action;
+  out.gest = help::Gest::Modes;
   return true;
+}
+
+juce::String Segmented::getTooltip() {
+  const int k = indexAt(getMouseXYRelative().x);
+  return k < refs_.size() ? tipOf(refs_[k].toRawUTF8()) : juce::String();
 }
 
 void Segmented::paint(juce::Graphics& g) {
@@ -864,7 +902,7 @@ void Segmented::paint(juce::Graphics& g) {
 
 void Segmented::mouseDown(const juce::MouseEvent& e) {
   grabKeyboardFocus();
-  setIndex(e.x * items_.size() / std::max(1, getWidth()), true);
+  setIndex(indexAt(e.x), true);
 }
 
 bool Segmented::keyPressed(const juce::KeyPress& k) {
@@ -1053,6 +1091,47 @@ BankLabPage::BankLabPage(UiContext& ctx)
     const int k = libraryList_.getSelectedId() - 1;
     if (k >= 0 && k < static_cast<int>(libraryPaths_.size())) openLibraryFile(juce::File(juce::String::fromUTF8(libraryPaths_[static_cast<std::size_t>(k)].c_str())));
   };
+  // R2-P / R2-R : bulles d'aide (textes validés le 2026-12-05 à 8 h 54) et infobulles anglaises
+  {
+    const struct {
+      juce::Component* c;
+      const char* ref;
+      help::Gest g;
+      const char* caption;  // nullptr : texte affiché de la commande
+    } tags[] = {{&bankList_, "ui.eng.bank.bank", help::Gest::BankList, "BANK"},
+                {import_.get(), "ui.eng.bank.import", help::Gest::Action, nullptr},
+                {&cycle_, "ui.eng.bank.cycle", help::Gest::List, "CYCLE"},
+                {export_.get(), "ui.eng.bank.export", help::Gest::Action, nullptr},
+                {revert_.get(), "ui.eng.bank.revert", help::Gest::Action, nullptr},
+                {apply_.get(), "ui.eng.bank.apply", help::Gest::Action, nullptr},
+                {copy_.get(), "ui.eng.bank.copy", help::Gest::Action, nullptr},
+                {paste_.get(), "ui.eng.bank.paste", help::Gest::Action, nullptr},
+                {insert_.get(), "ui.eng.bank.insert", help::Gest::Action, nullptr},
+                {delete_.get(), "ui.eng.bank.delete", help::Gest::Action, nullptr},
+                {editor_.get(), "ui.eng.bank.draw", help::Gest::BankDraw, "DRAW"},
+                {prev_.get(), "ui.eng.bank.previous", help::Gest::Action, nullptr},
+                {next_.get(), "ui.eng.bank.next", help::Gest::Action, nullptr},
+                {&gridSize_, "ui.eng.bank.grid", help::Gest::List, "GRID"},
+                {snap_.get(), "ui.eng.bank.snap", help::Gest::Switch, "SNAP"},
+                {quick_[0].get(), "ui.eng.bank.sine", help::Gest::Action, nullptr},
+                {quick_[1].get(), "ui.eng.bank.clear", help::Gest::Action, nullptr},
+                {quick_[2].get(), "ui.eng.bank.invert", help::Gest::Action, nullptr},
+                {quick_[3].get(), "ui.eng.bank.reverse", help::Gest::Action, nullptr},
+                {&recipe_, "ui.eng.bank.recipe", help::Gest::List, nullptr},
+                {&recipeSize_, "ui.eng.bank.recipe_size", help::Gest::List, nullptr},
+                {&seed_, "ui.eng.bank.seed", help::Gest::Slider, "SEED"},
+                {&amount_, "ui.eng.bank.intensity", help::Gest::Slider, "INTENSITY"},
+                {create_.get(), "ui.eng.bank.create", help::Gest::Action, nullptr},
+                {&libraryName_, "ui.eng.bank.library_name", help::Gest::TextField, ""},
+                {save_.get(), "ui.eng.bank.save_library", help::Gest::Action, nullptr},
+                {&libraryList_, "ui.eng.bank.library_list", help::Gest::List, "LIBRARY"},
+                {open_.get(), "ui.eng.bank.open", help::Gest::Action, nullptr}};
+    for (const auto& t : tags) {
+      help::tag(*t.c, t.ref, t.g, t.caption != nullptr ? juce::String::fromUTF8(t.caption) : help::textCaption());
+      if (auto* tc = dynamic_cast<juce::SettableTooltipClient*>(t.c)) tc->setTooltip(tipOf(t.ref));
+    }
+    tool_.setHelpRefs({"ui.eng.bank.tool.pencil", "ui.eng.bank.tool.line"});
+  }
   // aperçu d'INSERT et de DELETE au survol
   insert_->addMouseListener(this, false);
   delete_->addMouseListener(this, false);

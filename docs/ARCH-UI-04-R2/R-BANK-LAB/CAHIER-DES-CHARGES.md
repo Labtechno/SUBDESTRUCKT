@@ -236,3 +236,29 @@ Captures (interrupteur allumé) : `captures/r2r-bank-lab-1440x900.png` (Metal Sp
 
 Reste avant la mise en service : CI macOS ; textes nouveaux qui ne figurent pas sur les maquettes et textes des bulles de
 BANK LAB, à valider ; décision de mise en service ; essai en main dans Reason.
+
+## 10. Textes et mise en service (2026-12-05, 8 h 54)
+
+Réponses du propriétaire, lues à 8 h 54 (document « BANK LAB — textes à valider (R2-R) ») :
+
+| Question | Réponse | Effet |
+|---|---|---|
+| 33 bulles de BANK LAB (français, anglais) | « Oui, tout valider (Recommandé) » | `R2P-TEXTES.csv`, page ENGINEERING / BANK LAB, validée ; `HelpTexts.inc` : 845 références |
+| 5 lignes de gestes | « Oui, les ajouter (Recommandé) » | `R2P-LIGNES.csv` : `gest.bank_grid`, `gest.bank_header`, `gest.bank_draw`, `gest.slider`, `gest.text_field` ; `HelpLines.inc` : 47 lignes |
+| 22 textes de la page hors maquettes | « Oui, tout valider (Recommandé) » | `R-NOUVEAUX-TEXTES.csv` : tous validés |
+| Mise en service | « Oui, pour l'essai (Recommandé) » | Interrupteur `UiContext::bankLab` allumé dans le plugin, dès la CI macOS verte ; l'ancienne page n'est plus montrée |
+
+Chaque commande de la page porte sa bulle (étiquettes `help::tag`, zones de la grille et du sélecteur TOOL) ; tant que
+les bulles d'aide restent éteintes dans le plugin (R2-P, « Pas encore »), la phrase anglaise de la bulle sert
+d'infobulle. L'ancienne page reste dans le code, derrière l'interrupteur, jusqu'à la fin de l'essai dans Reason (retour
+en arrière immédiat si besoin) : ses libellés restent donc au relevé de la nomenclature (B204-APPLY) ; ils seront
+déclarés retirés quand son code partira. Dénominateurs de couverture republiés (`R-COVERAGE-DENOMINATORS.csv` :
+NEURAL CELL +12, SNAP ; ActionCell +120, 17 actions au lieu de 7 par contexte BANK LAB). Le banc EC31-BANK retrouve
+APPLY et REVERT par leur identifiant stable et met la navigation au clavier en place avant de vérifier le cadre de focus
+(règle du 2026-12-03, O-1k : cadre après une navigation au clavier seulement).
+
+Conflit trouvé avant la mise en service (relevé de la suite complète, interrupteur allumé) : ENG-VS (R2-E) interdit
+qu'un outil d'ENGINEERING défile en hauteur aux zooms 75 et 100 % ; la nouvelle page demande 640 à 780 px et défilait
+dans 7 cas (fenêtres 960 × 640, 1180 × 760, 1280 × 700). Décision du propriétaire, lue le 2026-12-05 à 9 h 10 :
+« BANK LAB défile en petite fenêtre (Recommandé) ». ENG-VS est amendé pour ce seul outil (`R-CRITERIA-AMENDMENTS.csv`) :
+défilement relevé sous 1440 × 900, jamais à 1440 × 900 aux zooms 75 et 100 % ; les 9 autres outils gardent le critère.
