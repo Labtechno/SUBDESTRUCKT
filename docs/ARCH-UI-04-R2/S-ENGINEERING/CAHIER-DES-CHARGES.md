@@ -71,6 +71,7 @@ FM NETWORK, CROSS NETWORK, MODULATION (hors deux lignes de texte) et BANK LAB ga
 | S-KEY-01 | Ordre de tabulation dans SETUP et TOOLS : de haut en bas, section par section ; focus visible | Banc |
 | S-COST-01 | Dessin de SETUP et de TOOLS ≤ 2 ms (médiane de 31), comme BL-COST-01 | Banc, puis Mac |
 | S-PAINT-01 | *Ajouté le 2026-12-05 après l'essai dans Reason (défaut D-S-1), avant la mesure de la correction* : changement de page par l'onglet (30 passages, 2 tailles) : aucun pixel ne change hors des zones invalidées | Banc (pair de test, zones invalidées) |
+| S-DIAG-01 | *Ajouté le 2026-12-05 après l'essai dans Reason (défaut D-S-2), avant la mesure de la correction* : DIAGNOSTICS aux tailles de référence (1440 × 900 et 1180 × 760, Inspector fermé ou ouvert, 960 × 640) : aucune valeur coupée, valeurs affichées puis les plus longues (construction réelle, 192 kHz, 100 %, 999,99 ms, compteurs à 7 chiffres) ; chemin, message et modules relevés | Banc |
 
 Bancs existants touchés : ENG-VS, ENG-LAY, COV-R1 (dénominateurs republiés), B204-APPLY et M1-APPLY (occurrences
 retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaque reprise est déclarée, jamais abaissée.
@@ -118,3 +119,6 @@ retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaq
   [essai-reason/RAPPORT.md](essai-reason/RAPPORT.md). Défaut D-S-1 (plaques de TOOLS restées à l'écran sous SETUP) :
   la vue est repeinte quand la page change ; critère S-PAINT-01 ajouté avant la mesure, en échec sans la correction
   (4 passages sur 60, jusqu'à 25 961 pixels non invalidés), réussi avec. Observation O-1 : « Last message » vide → « — ».
+- Suite de l'essai (16 h 57 à 17 h 01, écran déverrouillé) : Inspector, MIDI LEARN, bouton PRESETS, corrections D-BL-1 et
+  D-BL-3 de BANK LAB, RANDOMIZE puis UNDO conformes ; défaut D-S-2 (ligne Version coupée, Inspector ouvert) corrigé,
+  critère S-DIAG-01 ajouté avant la mesure (en échec avec l'ancien format, réussi avec le nouveau).

@@ -1865,8 +1865,10 @@ class EngineeringView : public SpaceView {
       };
       const auto counted = [](const char* k, int v) { return std::make_tuple(juce::String(k), juce::String(v), 0, v > 0 ? 2 : 0, v > 0 ? tok::alert : tok::textDim); };
       const auto plain = [](const juce::String& k, const juce::String& v, int level = 0) { return std::make_tuple(k, v, level, -1, juce::Colour()); };
-      Rows engine{plain("Version", juce::String(SUBDESTRUCKT_BUILD_ID) + juce::String::fromUTF8("  \xc2\xb7  commit ") + juce::String(SUBDESTRUCKT_COMMIT).substring(0, 12)),
-                  plain("Sample rate", hz(t.hostRate.load()) + juce::String::fromUTF8(" (host)  \xc2\xb7  ") + hz(t.engineRate.load()) + " (engine)"),
+      // essai dans Reason (D-S-2) : version au format de la maquette validée (commit court, 7 caractères) et séparateurs
+      // « · » simples : la ligne tient dans ENGINE à sa largeur utile, Inspector ouvert à 1440 x 900
+      Rows engine{plain("Version", diagVersionText(SUBDESTRUCKT_BUILD_ID, SUBDESTRUCKT_COMMIT)),
+                  plain("Sample rate", hz(t.hostRate.load()) + juce::String::fromUTF8(" (host) \xc2\xb7 ") + hz(t.engineRate.load()) + " (engine)"),
                   plain("Quality", juce::String(qualityName(ctx_.proc.quality())) + (prepared ? juce::String::fromUTF8("  (\xc3\x97") + kText + ")" : juce::String())),
                   plain("Feedback delay", prepared ? juce::String(t.delaySamples.load(), 2) + " engine samples" : notPrepared),
                   plain("Host latency", juce::String(ctx_.proc.getLatencySamples()) + " samples"),
@@ -1913,7 +1915,7 @@ class EngineeringView : public SpaceView {
         state.push_back(plain("Transport", juce::String::fromUTF8(tn[ts]) + render));
         state.push_back(plain("Output", !ctx_.watch.live() ? juce::String(kTelNoData)
                                                             : (std::max(t.peakL.load(), t.peakR.load()) > 1e-6f ? juce::String("SIGNAL") : juce::String("SILENCE"))));
-        state.push_back(plain("Authorizations", juce::String(static_cast<int>(t.authGrants.load())) + juce::String::fromUTF8(" given  \xc2\xb7  ") +
+        state.push_back(plain("Authorizations", juce::String(static_cast<int>(t.authGrants.load())) + juce::String::fromUTF8(" given \xc2\xb7 ") +
                                                     juce::String(static_cast<int>(t.authRevocations.load())) + " withdrawn"));
         {  // aucun message encore : tiret, comme les autres lignes sans valeur (essai dans Reason du 2026-12-05)
           const auto msg = engineMessage(ctx_.proc.lastMessage());
@@ -2333,6 +2335,11 @@ juce::String netRouteTip(bool present) {
   return present ? juce::String::fromUTF8("Remove the route (committed transaction, Undo)") : juce::String::fromUTF8("Add the route (B-T2 causal class computed, Undo)");
 }
 juce::String netNoRouteText() { return juce::String::fromUTF8("no route: depth kept, no effect"); }
+
+// R2-S : ligne Version de DIAGNOSTICS › ENGINE (format de la maquette n° 2 validée : commit court, 7 caractères)
+juce::String diagVersionText(const juce::String& buildId, const juce::String& commit) {
+  return buildId + juce::String::fromUTF8(" \xc2\xb7 commit ") + commit.substring(0, 7);
+}
 
 std::unique_ptr<SpaceView> makeEngineeringView(UiContext& c) { return std::make_unique<EngineeringView>(c); }
 

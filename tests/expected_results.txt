@@ -548,3 +548,4 @@ wrapper S-TXT-01
 wrapper S-KEY-01
 wrapper S-COST-01
 wrapper S-PAINT-01
+wrapper S-DIAG-01

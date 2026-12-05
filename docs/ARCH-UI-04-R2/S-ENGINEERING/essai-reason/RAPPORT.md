@@ -24,10 +24,18 @@ une instance SUBDESTRUCKT créée par le menu Créer › Modules instrumentaux. 
 | 3 | TOOLS : RANDOMIZE puis DIAGNOSTICS ; à 1440 × 900, ENGINE, SAFETY COUNTERS et STATE en trois colonnes, PRESET DETAILS et SOUND FILES dessous ; mots validés (Version, Sample rate, Quality (×2), Feedback delay, Soft clip (+24 dBFS), Authorizations…) ; aucune valeur coupée | PASS | `02-tools.jpg` |
 | 4 | SETUP : VOICE, TUNING (« A4 REFERENCE », 12 réglages de notes), PRESETS (« RESTORE DRONE WITH THE PROJECT », ligne d'état simple), MIDI LEARN (LEARN, CANCEL, message vide en mots simples), CAPTURES (CAPTURE NOW, six CLEAR) ; « BEND DOWN » | PASS | `05-setup-apres-repeint.jpg` |
 | 5 | Passage de TOOLS à SETUP par l'onglet : l'écran suit | **ÉCHEC → D-S-1** | `04-setup-defaut-D-S-1.jpg` |
+| 6 | Inspector : « BASE », « NOW = BASE (not modulated) », « RANGE », « UNIT », « DEFAULT » ; bloc technique réduit à « automation yes » (plus de RATES, path ni STABLE ID) | PASS | `06-inspector.jpg` |
+| 7 | MIDI LEARN : LEARN donne « Target: WT X · Move a knob on your MIDI controller… » ; CANCEL revient à « Target: WT X » | PASS | `07-learn.jpg`, `08-learn-cancel.jpg` |
+| 8 | Bouton PRESETS de la barre : ouvre ENGINEERING › SETUP (section PRESETS) | PASS | `09-bouton-presets-vers-setup.jpg` |
+| 9 | BANK LAB, correction D-BL-1 : SNAP affiche ON puis OFF | PASS | `10-bank-lab-snap-on.jpg` |
+| 10 | BANK LAB, correction D-BL-3 : INVERT puis APPLY (« Applied: UNDO goes back to the bank before »), UNDO : banque d'avant, « No change waiting » | PASS | `11-bank-lab-apply.jpg`, `12-bank-lab-undo.jpg` |
+| 11 | RANDOMIZE (WT X passe à 0.24) puis UNDO (0.00, REDO possible) | PASS | `14-randomize.jpg`, `15-randomize-undo.jpg` |
+| 12 | TOOLS, Inspector ouvert à 1440 × 900 : aucune valeur coupée dans DIAGNOSTICS | **ÉCHEC → D-S-2** | `13-tools-inspector-defaut-D-S-2.jpg` |
 
-Contrôles restants (écran du Mac verrouillé vers 16 h 44 pendant l'essai : les clics demandent l'écran déverrouillé) :
-Inspector (ligne NOW, plus de RATES, path ni STABLE ID), LEARN puis CANCEL, RANDOMIZE puis UNDO, bouton PRESETS de la
-barre vers SETUP, les 3 corrections de BANK LAB (texte de SNAP, molette, message après UNDO).
+Pause de 16 h 44 à 16 h 57 : écran du Mac verrouillé (les clics demandent l'écran déverrouillé). Pendant la pause, le son
+de l'instance avait été modifié (étoile après le nom du preset) ; chaque action de l'essai a été annulée (CANCEL, UNDO,
+SNAP remis à OFF). La correction D-BL-2 (molette au-dessus des vignettes en petite fenêtre) demande de rétrécir la fenêtre :
+elle reste vérifiée par le banc BL-FIT-01 (réussi sur ce Mac, `wrapper_tests.log`).
 
 ## Défaut
 
@@ -39,6 +47,15 @@ tout et ne le montraient pas.
 Correction : la vue est repeinte quand la page change (`EngineeringView::showTab`). Critère ajouté avant la mesure de la
 correction, **S-PAINT-01** (pair de test, zones invalidées) : sans la correction, 4 passages sur 60 en échec (SETUP ↔
 TOOLS, jusqu'à 25 961 pixels changés hors des zones invalidées) ; avec, 0.
+
+**D-S-2** — Inspector ouvert à 1440 × 900, la ligne Version d'ENGINE était coupée (« 0.5.0-b263391629 · commit
+ba4ab76eb… ») : une vraie construction a un numéro de 9 chiffres et un commit, plus longs que ceux des bancs locaux
+(« b0 », « unknown »), avec lesquels la largeur utile des tableaux avait été mesurée. Correction : la ligne suit le format
+de la maquette n° 2 validée (commit court de 7 caractères) et les séparateurs « · » sont simples (Version, Sample rate,
+Authorizations). Critère ajouté avant la mesure de la correction, **S-DIAG-01** : DIAGNOSTICS aux tailles de référence,
+valeurs affichées puis les plus longues, la ligne Version étant produite par la même fonction que le plugin avec une
+construction réelle ; avec l'ancien format, échec à 1440 × 900 Inspector ouvert (ENGINE 400 px), comme sur le Mac ; avec
+le nouveau, aucune valeur coupée.
 
 ## Observation
 

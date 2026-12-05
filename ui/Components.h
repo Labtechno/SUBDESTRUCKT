@@ -156,6 +156,8 @@ inline int& eng7ForTests() {
 // (Recommandé) », réponse lue à 15 h 53)
 constexpr bool kEng7InService = true;
 // nouvelle ENGINEERING dans les éditeurs construits ensuite : demande des bancs, sinon la mise en service
+// R2-S : ligne Version de DIAGNOSTICS › ENGINE (construction, commit court)
+juce::String diagVersionText(const juce::String& buildId, const juce::String& commit);
 inline bool eng7Enabled() { return eng7ForTests() < 0 ? kEng7InService : eng7ForTests() == 1; }
 // R2-O (O-1c) : poignée d'une source (maquette validée : « drag » dans un cadre de la couleur de la source) ; un glisser
 // demande à l'éditeur d'ouvrir une opération de glisser qui décrit la source. Visible seulement avec l'interrupteur du

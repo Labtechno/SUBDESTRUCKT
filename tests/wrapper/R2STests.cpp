@@ -8,6 +8,9 @@
 //  S-TXT-01   aucun nom interne ni mot de la liste de jargon dans les textes visibles d'ENGINEERING et de l'Inspector
 //  S-KEY-01   ordre de tabulation de SETUP et de TOOLS : de haut en bas, section par section ; focus visible
 //  S-COST-01  dessin de SETUP et de TOOLS : 2 ms au plus (médiane de 31)
+//  S-DIAG-01  (ajouté après l'essai dans Reason du 2026-12-05, défaut D-S-2, avant la mesure de la correction) :
+//             DIAGNOSTICS aux tailles de référence : aucune valeur coupée, valeurs réelles et valeurs les plus longues
+//             (version d'une construction réelle, 192 kHz, charge à 100 %, coûts de dessin à 999,99 ms, compteurs à 7 chiffres)
 //  S-PAINT-01 (ajouté après l'essai dans Reason du 2026-12-05, défaut D-S-1, avant la mesure de la correction) :
 //             changement de page par les onglets : tout ce qui change à l'écran est invalidé (rendu partiel des zones
 //             invalidées sur l'image d'avant = rendu complet d'après, au pixel près)
@@ -601,6 +604,84 @@ void testS7Paint01() {
              cases, bad, first.empty() ? "" : " ; premier : ", first.c_str(), worst, partialWorst);
 }
 
+// ---------------------------------------------------------------- S-DIAG-01
+void testS7Diag01() {
+  // lignes dont la longueur dépend de l'ordinateur ou de l'histoire (chemin, texte d'un message, liste des modules armés) :
+  // relevées, non jugées
+  const std::set<juce::String> free = {"Preset folder", "Last message", "Modules"};
+  // valeurs les plus longues d'une construction réelle (la CI et le Mac du propriétaire ont des numéros de construction de
+  // 9 chiffres et un commit ; les bancs locaux « b0 » et « unknown ») et des mesures extrêmes
+  const std::map<juce::String, juce::String> longest = {
+      {"Version", diagVersionText("0.5.0-b263391629", "ba4ab76eb78022c721c9bff03d6f10601b5967c0")},  // format de production
+      {"Sample rate", juce::String::fromUTF8("192000 Hz (host) \xc2\xb7 384000 Hz (engine)")},
+      {"CPU", "100.0 % of a block (this computer)"},
+      {"Quality", juce::String::fromUTF8("Ultra  (\xc3\x978)")},
+      {"Feedback delay", "16.00 engine samples"},
+      {"Host latency", "9999 samples"},
+      {"FM network drawing", "999.99 ms (mean 999.99, max 999.99)"},
+      {"CROSS network drawing", "999.99 ms (mean 999.99, max 999.99)"},
+      {"MODULATION drawing", "999.99 ms (mean 999.99, max 999.99)"},
+      {"Authorizations", juce::String::fromUTF8("9999999 given \xc2\xb7 9999999 withdrawn")},
+      {"Banks saved in the library", "9999"}};
+  int configs = 0, tables = 0, cut = 0, freeCut = 0;
+  std::string first;
+  struct Cfg {
+    int w, h;
+    bool insp;
+  };
+  for (const Cfg c : {Cfg{1440, 900, false}, Cfg{1440, 900, true}, Cfg{1180, 760, false}, Cfg{1180, 760, true}, Cfg{960, 640, false}}) {
+    Rig rig(true, c.w, c.h);
+    if (rig.m == nullptr) return;
+    rig.m->setInspectorOpen(c.insp);
+    for (size_t k = 0; k < 3; ++k) {  // trois vues réseau dessinées : leurs lignes de coût sont présentes
+      auto& ns = rig.m->context().netPaint[k];
+      ns.frames = 9999999, ns.lastMs = 999.99, ns.maxMs = 999.99, ns.sumMs = 999.99 * 9999999.0, ns.scale = 2.0f;
+    }
+    rig.open(8);
+    for (int k = 0; k < 3; ++k) rig.m->refreshNow();
+    ++configs;
+    std::function<void(juce::Component&)> walk = [&](juce::Component& comp) {
+      if (auto* h = dynamic_cast<HudDisplay*>(&comp); h != nullptr && comp.isShowing() && h->variant() == sbd::r2::HudVariant::Diagnostic) {
+        ++tables;
+        for (int pass = 0; pass < 2; ++pass) {  // valeurs affichées, puis les plus longues à la même place
+          auto d = h->data();
+          if (pass == 1)
+            for (auto& r : d.rows)
+              if (auto it = longest.find(r.key); it != longest.end()) r.value = it->second;
+          for (const auto& r : d.rows) {  // ligne par ligne : la clé et la valeur tiennent
+            HudDisplay one(h->variant(), sbd::r2::Domain::Neutral);
+            one.setFlatMount(h->flatMount());
+            one.setBounds(h->getBounds());
+            auto dd = d;
+            for (auto& rr : dd.rows)
+              if (rr.key != r.key) rr.value = "0";
+            one.setData(dd);
+            int rows = 0, kc = 0, vc = 0;
+            one.rowsCut(rows, kc, vc);
+            if (kc + vc == 0) continue;
+            if (free.count(r.key) > 0) {
+              ++freeCut;
+              continue;
+            }
+            ++cut;
+            if (first.empty())
+              first = std::to_string(c.w) + "x" + std::to_string(c.h) + (c.insp ? " Inspector" : "") + " " + h->data().title.toStdString() + " " + std::to_string(h->getWidth()) + " px : " +
+                      r.key.toStdString() + " = " + r.value.toStdString() + (pass == 1 ? " (valeur la plus longue)" : "");
+          }
+        }
+      }
+      for (auto* ch : comp.getChildren()) walk(*ch);
+    };
+    walk(*rig.m);
+  }
+  const bool ok = configs == 5 && tables == 25 && cut == 0;
+  TK_CHECK(ok);
+  tk::result("S-DIAG-01", ok,
+             "DIAGNOSTICS, %d configurations (1440 x 900 et 1180 x 760 avec et sans Inspector, 960 x 640) : %d tables, valeurs affichees puis les plus longues : coupees %d%s%s ; releve "
+             "(chemin, message, modules) : %d",
+             configs, tables, cut, first.empty() ? "" : " ; premiere : ", first.c_str(), freeCut);
+}
+
 // mise au point : largeurs naturelles des tables de DIAGNOSTICS (aucune clé ni valeur coupée) contre leur largeur
 void probeS7Diag() {
   for (const auto sz : {juce::Point<int>{1440, 900}, {1280, 700}, {1180, 760}, {960, 640}})
@@ -662,4 +743,5 @@ void runR2STests() {
   testS7Key01();
   testS7Cost01();
   testS7Paint01();
+  testS7Diag01();
 }
