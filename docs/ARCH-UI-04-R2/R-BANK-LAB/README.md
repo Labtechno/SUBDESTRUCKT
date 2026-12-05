@@ -13,6 +13,6 @@ Maquettes dessinées hors du plugin (scripts Python du dossier `maquettes/`, mê
 La maquette n° 1 lit les formes réelles extraites par `maquettes/dump_banks.cpp` :
 `python3 bank-lab-1.py metal.f32 bank-lab-1-1440x900.png`.
 
-Statut : cahier des charges et maquettes validés par le propriétaire le 2026-12-05 à 7 h 55 ; code fait (R-1 à R-4) ; textes validés et mise en service décidée à 8 h 54 ; page en service dans le plugin depuis la CI macOS verte du commit 3887c783 (ARCH-G4 et R2-B2 : succès) ; essai dans Reason à faire.
+Statut : cahier des charges et maquettes validés par le propriétaire le 2026-12-05 à 7 h 55 ; code fait (R-1 à R-4) ; textes validés et mise en service décidée à 8 h 54 ; page en service dans le plugin depuis la CI macOS verte du commit 3887c783 (ARCH-G4 et R2-B2 : succès) ; essai délégué dans Reason fait le 2026-12-05 de 10 h 11 à 10 h 15 sur la build 0.5.0-b263391004 (commit 78729a3) : 13 contrôles PASS, 2 défauts (D-BL-1 texte de SNAP, D-BL-2 molette au-dessus des vignettes) corrigés ensuite, rapport [essai-reason/RAPPORT.md](essai-reason/RAPPORT.md) ; essai en main du propriétaire à faire.
 
 Textes : [R-NOUVEAUX-TEXTES.csv](R-NOUVEAUX-TEXTES.csv) (page), [R-LIGNES-PROPOSEES.csv](R-LIGNES-PROPOSEES.csv) (gestes, ajoutés à `P-BULLES-AIDE/R2P-LIGNES.csv`), bulles dans `P-BULLES-AIDE/R2P-TEXTES.csv` ; couverture : [R-COVERAGE-DENOMINATORS.csv](R-COVERAGE-DENOMINATORS.csv). Captures : `captures/`.

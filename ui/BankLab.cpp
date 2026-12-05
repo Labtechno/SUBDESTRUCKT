@@ -545,9 +545,16 @@ void ShapeGrid::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheel
   const float dy = w.deltaY, dx = w.deltaX;
   const bool side = e.mods.isShiftDown() || std::fabs(dx) > std::fabs(dy);
   const int step = juce::roundToInt((side ? (std::fabs(dx) > 0.0f ? dx : dy) : dy) * 240.0f);
+  const int ox = offX_, oy = offY_;
   if (side) offX_ -= step;
   else offY_ -= step;
   layoutGrid();
+  // essai dans Reason du 2026-12-05 : rien à faire défiler dans la grille (tout tient, ou bord atteint) -> la molette va à la
+  // page, qui défile en petite fenêtre (décision ENG-VS de 9 h 10) ; avant, la grille gardait la molette pour rien
+  if (offX_ == ox && offY_ == oy) {
+    juce::Component::mouseWheelMove(e, w);
+    return;
+  }
   repaint();
 }
 
@@ -1076,7 +1083,10 @@ BankLabPage::BankLabPage(UiContext& ctx)
   prev_->onClick = [step] { step(-1); };
   next_->onClick = [step] { step(1); };
   tool_.onChange = [this](int i) { editor_->setTool(i == 1 ? WaveEditor::Tool::Line : WaveEditor::Tool::Pencil); };
-  snap_->onUserToggle = [this](bool on) { editor_->setSnap(on); };
+  snap_->onUserToggle = [this](bool on) {  // état hors registre : texte d'état tenu ici (essai dans Reason : ON restait OFF)
+    editor_->setSnap(on);
+    snap_->setCellState(on ? CellState::Active : CellState::Off);
+  };
   for (int k = 0; k < 4; ++k) quick_[static_cast<std::size_t>(k)]->onClick = [this, k] { quickAction(k); };
   create_->onClick = [this] {
     const int g = recipeSize_.getSelectedId();

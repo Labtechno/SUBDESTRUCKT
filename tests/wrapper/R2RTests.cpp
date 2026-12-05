@@ -533,8 +533,25 @@ void testBlDraw01() {
     expect(std::fabs(s[400] - 0.2f) < 0.02f, "PENCIL : trait entre deux positions");
   }
   expect(pg.draft().dirty(), "les dessins comptent comme changements");
+  // commande SNAP de la page (essai dans Reason du 2026-12-05 : allumée, son texte d'état restait OFF) : même chemin
+  // qu'un clic (Espace), accroche et texte d'état suivent
+  {
+    NeuralCell* cell = nullptr;
+    walk(pg, [&](juce::Component& c) {
+      if (c.getComponentID() == "action:eng.bank.snap") cell = dynamic_cast<NeuralCell*>(&c);
+    });
+    expect(cell != nullptr, "SNAP : commande introuvable");
+    if (cell != nullptr) {
+      ed.setSnap(false);
+      cell->setToggleState(false, juce::dontSendNotification);
+      cell->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
+      expect(ed.snap() && cell->stateText() == "ON", "SNAP allume : accroche active et texte ON");
+      cell->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
+      expect(!ed.snap() && cell->stateText() == "OFF", "SNAP eteint : accroche coupee et texte OFF");
+    }
+  }
   TK_CHECK(bad == 0);
-  tk::result("BL-DRAW-01", bad == 0, "%d verifications (SINE, INVERT, REVERSE, CLEAR, LINE, GRID 16 x 8 + SNAP au crayon et a la ligne, PENCIL libre) ; ecarts %d", checks, bad);
+  tk::result("BL-DRAW-01", bad == 0, "%d verifications (SINE, INVERT, REVERSE, CLEAR, LINE, GRID 16 x 8 + SNAP au crayon et a la ligne, PENCIL libre, commande SNAP : texte ON / OFF) ; ecarts %d", checks, bad);
 }
 
 // ---------------------------------------------------------------- BL-KEY-01 (grille, ordre de tabulation, focus, gestes d'EC31-BANK et de SERUM-FLAT)
@@ -984,12 +1001,38 @@ void testBlTxtFit01() {
       ++fitBad;
       if (firstFit.empty()) firstFit = "1180 x 760 : page plus basse que sa hauteur necessaire (defilement absent)";
     }
+    // molette au-dessus des vignettes en petite fenêtre (essai dans Reason du 2026-12-05) : une grille qui n'a rien à faire
+    // défiler (16 x 4 tient en hauteur) laisse la molette à la page, qui défile
+    rig.useBank(16, 4, [](int w, int i) { return static_cast<float>(std::sin(6.283185307179586 * (w % 5 + 1) * i / 2048.0)); }, "wheel");
+    rig.size(1180, 760);
+    {
+      juce::Viewport* vp = nullptr;
+      for (auto* a = pg.getParentComponent(); a != nullptr && vp == nullptr; a = a->getParentComponent()) vp = dynamic_cast<juce::Viewport*>(a);
+      auto& g = pg.grid();
+      if (vp == nullptr) {
+        ++fitBad;
+        if (firstFit.empty()) firstFit = "1180 x 760 : vue defilante introuvable";
+      } else {
+        vp->setViewPosition(0, 0);
+        const auto pos = g.getLocalBounds().getCentre().toFloat();
+        auto src = juce::Desktop::getInstance().getMainMouseSource();
+        const auto t = juce::Time::getCurrentTime();
+        const juce::MouseEvent e(src, pos, juce::ModifierKeys(), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &g, &g, t, pos, t, 0, false);
+        juce::MouseWheelDetails w{};
+        w.deltaY = -0.25f;
+        g.mouseWheelMove(e, w);
+        if (vp->getViewPositionY() <= 0) {
+          ++fitBad;
+          if (firstFit.empty()) firstFit = "1180 x 760 : molette au-dessus des vignettes sans defilement de la page";
+        }
+      }
+    }
   }
   TK_CHECK(txtBad == 0);
   tk::result("BL-TXT-01", txtBad == 0, "%d textes de la page examines : noms internes %d%s%s ; formes et tables numerotees a partir de 1", texts, txtBad, firstTxt.empty() ? "" : " premier ",
              firstTxt.c_str());
   TK_CHECK(fitBad == 0);
-  tk::result("BL-FIT-01", fitBad == 0, "1440 x 900, 1920 x 1200 et 1180 x 760 (defilement) : chevauchements ou debordements %d%s%s", fitBad, firstFit.empty() ? "" : " premier ",
+  tk::result("BL-FIT-01", fitBad == 0, "1440 x 900, 1920 x 1200 et 1180 x 760 (defilement, molette au-dessus des vignettes) : chevauchements, debordements ou defilement absent %d%s%s", fitBad, firstFit.empty() ? "" : " premier ",
              firstFit.c_str());
 }
 
