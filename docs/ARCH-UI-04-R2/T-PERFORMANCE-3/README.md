@@ -115,3 +115,8 @@ de FM // TONE. Les libellés suivront la nomenclature de SOUND DESIGN (`R2-CONTR
 - FM : la rangée gagnée à droite va à OPERATORS : forme d'onde de chaque opérateur (OP1 à OP4 WAVE, `op*.wave`). CAR
   WAVE ferait alors doublon avec l'une d'elles ; sa case reçoit MOD TYPE (`op*.mode` de la porteuse de la route
   principale : PM, LINEAR FM, THROUGH-ZERO FM, EXPONENTIAL FM).
+
+## Réponse du propriétaire sur la version 4 (2026-12-05, lue à 22 h 13)
+
+« Oui, 20 % (Recommandé) » ; OP1 à OP4 WAVE et MOD TYPE : « Oui (Recommandé) » ; CHAR MODE : « Oui (Recommandé) ».
+La version 4 est la maquette de référence du lot ; construction lancée (« on construit », 22 h 07).
