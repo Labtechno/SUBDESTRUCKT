@@ -146,15 +146,16 @@ class ModLinksCounter : public juce::Component {
 // R2-O (O-1c) : glisser-déposer d'une source de modulation (description « sbd-mod:<n> »)
 juce::var modDragDescription(ModSource s);
 bool modDragSource(const juce::var& description, ModSource& out);
-// R2-S : demande des bancs d'allumer la nouvelle ENGINEERING dans les éditeurs construits ensuite (jamais dans le plugin)
-inline bool& eng7ForTests() {
-  static bool on = false;
+// R2-S : demande des bancs pour les éditeurs construits ensuite (jamais dans le plugin) : -1 suivre la mise en service,
+// 0 ancienne ENGINEERING, 1 nouvelle
+inline int& eng7ForTests() {
+  static int on = -1;
   return on;
 }
 // R2-S : nouvelle ENGINEERING en service dans le plugin (mise en service sur décision du propriétaire seulement)
 constexpr bool kEng7InService = false;
-// nouvelle ENGINEERING dans les éditeurs construits ensuite : en service, ou demandée par les bancs
-inline bool eng7Enabled() { return kEng7InService || eng7ForTests(); }
+// nouvelle ENGINEERING dans les éditeurs construits ensuite : demande des bancs, sinon la mise en service
+inline bool eng7Enabled() { return eng7ForTests() < 0 ? kEng7InService : eng7ForTests() == 1; }
 // R2-O (O-1c) : poignée d'une source (maquette validée : « drag » dans un cadre de la couleur de la source) ; un glisser
 // demande à l'éditeur d'ouvrir une opération de glisser qui décrit la source. Visible seulement avec l'interrupteur du
 // lot (syncVisible, appelé par la vue qui la porte).

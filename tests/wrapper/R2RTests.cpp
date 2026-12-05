@@ -876,6 +876,7 @@ void testBlFluid01() {
     }
     rig.settle(1);
     applies.push_back(worst);
+    tk::info("BL-FLUID-01 : APPLY %d : %.1f ms ; livraison au fil de l'interface (ms) : %s", attempt + 1, worst, pg.lastFinishTimes().toRawUTF8());
   }
   if (rig.p->currentBank().rfind("user:", 0) != 0 || pg.draft().dirty()) ++bad, tk::info("BL-FLUID-01 : APPLY 64 x 16 non termine");
   if (overrun(applies)) ++bad, tk::info("BL-FLUID-01 : arret pendant APPLY : %s (depassement reproduit)", measured(applies).c_str());

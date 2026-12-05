@@ -1424,7 +1424,16 @@ void BankLabPage::finishBuild(std::shared_ptr<const WtBank> b, const std::string
     refreshButtons();
     return;
   }
+  const auto clock = [] { return juce::Time::getMillisecondCounterHiRes(); };
+  double t = clock();
+  juce::String times;
+  const auto lap = [&](const char* what) {
+    const double now = clock();
+    times << what << " " << juce::String(now - t, 1) << "  ";
+    t = now;
+  };
   UserBanks::add(b);
+  lap("add");
   if (!ctx_.proc.setBank(b->id())) {
     status_ = "Bank refused";
     statusError_ = true;
@@ -1433,15 +1442,21 @@ void BankLabPage::finishBuild(std::shared_ptr<const WtBank> b, const std::string
   }
   created_.erase(std::remove_if(created_.begin(), created_.end(), [&](const Created& c) { return c.id == b->id(); }), created_.end());
   created_.push_back({b->id(), b->memoryBytes(), origin});
+  lap("setBank");
   activeId_ = b->id();
   draft_.reset(b);
   grid_->draftChanged();
+  lap("grid");
   loadEditor();
+  lap("editor");
   status_ = origin == Origin::Apply ? "Applied: UNDO goes back to the bank before" : "";
   statusError_ = false;
   releaseAbandoned();
+  lap("release");
   refreshBankList();
   refreshButtons();
+  lap("list");
+  lastFinish_ = times.trimEnd();
 }
 
 // R-4 (D-2) : banques fabriquées par la page et abandonnées, rendues à la mémoire. APPLY : l'active et la précédente
@@ -1460,9 +1475,24 @@ void BankLabPage::releaseAbandoned() {
     } else if (kept + it->bytes <= kKeepBytes) kept += it->bytes;
     else rel.push_back(it->id);
   }
-  if (!rel.empty()) released_ += static_cast<int>(UserBanks::release(rel));
   created_.erase(std::remove_if(created_.begin(), created_.end(), [](const Created& c) { return UserBanks::get(c.id) == nullptr; }), created_.end());
-  if (!rel.empty()) refreshBankList();
+  if (rel.empty()) return;
+  // mémoire rendue hors du fil de l'interface : une 64 x 16 pèse 96 Mio, la rendre arrêtait l'interface (BL-FLUID-01 :
+  // arrêts de 56 à 127 ms pendant APPLY sur les machines virtuelles de la CI) ; même règle, même registre (UserBanks::release
+  // ne rend que les banques que plus rien ne tient), liste mise à jour au retour
+  ++pendingReleases_;
+  juce::Component::SafePointer<BankLabPage> safe(this);
+  pool_->addJob([safe, rel] {
+    const auto n = UserBanks::release(rel);
+    juce::MessageManager::callAsync([safe, n] {
+      if (auto* p = safe.getComponent()) {
+        --p->pendingReleases_;
+        p->released_ += static_cast<int>(n);
+        p->created_.erase(std::remove_if(p->created_.begin(), p->created_.end(), [](const Created& c) { return UserBanks::get(c.id) == nullptr; }), p->created_.end());
+        p->refreshBankList();
+      }
+    });
+  });
 }
 
 std::vector<std::string> BankLabPage::createdIds() const {

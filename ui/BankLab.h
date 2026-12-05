@@ -222,7 +222,10 @@ class BankLabPage : public juce::Component {
   void quickAction(int k);                // 0 SINE, 1 CLEAR, 2 INVERT, 3 REVERSE (forme dessinée)
   void revert();
   void apply();
-  bool applyPending() const noexcept { return pendingJobs_ > 0; }
+  // fabrication en cours, ou mémoire de banques laissées en train d'être rendue (hors du fil de l'interface)
+  bool applyPending() const noexcept { return pendingJobs_ > 0 || pendingReleases_ > 0; }
+  // mise au point (bancs) : durées des étapes de la dernière banque livrée au fil de l'interface, en ms
+  const juce::String& lastFinishTimes() const noexcept { return lastFinish_; }
   // CREATE (recette), IMPORT (fichier WAV), OPEN (bibliothèque) : même chemin que les boutons, sans boîte de dialogue
   void createFromRecipe(int procedure, int nx, int ny, std::uint64_t seed, double amount);
   void importWav(const juce::File& f, int cycleLength);
@@ -276,7 +279,8 @@ class BankLabPage : public juce::Component {
   std::vector<std::string> libraryPaths_;
   std::string activeId_, status_;
   bool statusError_ = false;
-  int libraryCount_ = -1, pendingJobs_ = 0, released_ = 0, ticks_ = 0;
+  int libraryCount_ = -1, pendingJobs_ = 0, pendingReleases_ = 0, released_ = 0, ticks_ = 0;
+  juce::String lastFinish_;
   std::vector<Created> created_;
   std::unique_ptr<juce::ThreadPool> pool_;  // dernier membre détruit en premier : attend la fabrication en cours
 };

@@ -1183,7 +1183,7 @@ void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette
 
 int main(int argc, char** argv) {
   // R2-S : simulation de la mise en service de la nouvelle ENGINEERING (tous les éditeurs construits avec l'interrupteur)
-  if (const char* on = std::getenv("SBD_ENG7_ON"); on != nullptr && *on != 0) sbd::ui::eng7ForTests() = true;
+  if (const char* on = std::getenv("SBD_ENG7_ON"); on != nullptr && *on != 0) sbd::ui::eng7ForTests() = 1;
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
     captureR2J(only);
@@ -1266,7 +1266,7 @@ int main(int argc, char** argv) {
     return tk::finish("wrapper_tests_r2s");
   }
   if (const char* only = std::getenv("SBD_S7_FIX"); only != nullptr && *only != 0) {  // R2-S : bancs existants choisis, interrupteur allumé (mise au point)
-    sbd::ui::eng7ForTests() = std::getenv("SBD_S7_OFF") == nullptr;  // SBD_S7_OFF : mêmes bancs, interrupteur éteint (comparaison)
+    sbd::ui::eng7ForTests() = std::getenv("SBD_S7_OFF") == nullptr ? 1 : 0;  // SBD_S7_OFF : mêmes bancs, interrupteur éteint (comparaison)
     juce::ScopedJuceInitialiser_GUI gui;
     const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
     sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display.txt").getFullPathName().toStdString());

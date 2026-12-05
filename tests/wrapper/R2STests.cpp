@@ -57,8 +57,8 @@ struct Rig {
   MainEditor* m = nullptr;
   explicit Rig(bool eng7 = true, int w = 1440, int h = 900) {
     p->prepareToPlay(48000.0, 256);
-    const bool before = eng7ForTests();  // une simulation de mise en service (SBD_ENG7_ON) garde son réglage
-    eng7ForTests() = eng7;
+    const int before = eng7ForTests();  // une simulation de mise en service (SBD_ENG7_ON) garde son réglage
+    eng7ForTests() = eng7 ? 1 : 0;
     ed.reset(p->createEditorIfNeeded());
     eng7ForTests() = before;
     m = dynamic_cast<MainEditor*>(ed.get());
