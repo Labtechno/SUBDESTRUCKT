@@ -17,6 +17,8 @@ STATUT = {
     "SOUND DESIGN / PROCESS": "validé par le propriétaire le 2026-12-05 à 00 h 50 (R2-P, page SOUND DESIGN › PROCESS : « Oui, tout valider (Recommandé) »)",
     "SOUND DESIGN / MODULATION": "validé par le propriétaire le 2026-12-05 à 00 h 56 (R2-P, page SOUND DESIGN › MODULATION : « Oui, tout valider (Recommandé) »)",
     "SOUND DESIGN / MATRIX": "validé par le propriétaire le 2026-12-05 à 00 h 59 (R2-P, page SOUND DESIGN › MATRIX : « Oui, tout valider (Recommandé) »)",
+    "ENGINEERING / VOICE / TUNING": "à relire (proposé le 2026-12-05, R2-P, ENGINEERING › VOICE / TUNING)",
+    "BARRE DU HAUT": "à relire (proposé le 2026-12-05, R2-P, barre du haut et onglets)",
 }
 # statut propre à une référence (texte validé puis complété sur décision du propriétaire)
 STATUT_REF = {}
@@ -971,6 +973,103 @@ add("ui.mx.more", MX, "…", FAM, "autres réglages de la liaison",
 add("ui.mx.add", MX, "+ Add link", FAM, "nouvelle liaison",
     "Crée une liaison : choisir sa source, puis sa destination.",
     "new link", "Creates a link: choose its source, then its destination.")
+
+
+# ======================================================================================== ENGINEERING › VOICE / TUNING
+# Les 18 réglages du registre rangés sous ENGINEERING ; textes par réglage, valables quelle que soit la mise en page de
+# l'étape 7. Lu dans source/engine/Engine.cpp (noteOn, noteOff, updateF0) : MONO relance quand la note jouée change,
+# LEGATO seulement sans note tenue ; priorité LAST, LOW, HIGH, retour sans relance au relâchement ; pitch bend 0..48
+# demi-tons vers le haut et vers le bas ; la 4 de 400 à 480 Hz ; CUSTOM : désaccord par nom de note, en cents.
+PAGE = "ENGINEERING / VOICE / TUNING"
+VT = "ENGINEERING › VOICE / TUNING"
+add("voice.mode", VT, "MODE", MC, "mode de voix",
+    "MONO : chaque nouvelle note relance les enveloppes ; LEGATO : une note jouée pendant qu'une autre est tenue change la hauteur sans relancer.",
+    "voice mode", "MONO: each new note restarts the envelopes; LEGATO: a note played while another is held changes the pitch without restarting.")
+add("voice.priority", VT, "PRIORITY", MC, "priorité de note",
+    "Note jouée quand plusieurs touches sont tenues : LAST la dernière, LOW la plus grave, HIGH la plus aiguë ; au relâchement, le son revient à une note encore tenue.",
+    "note priority", "Which note plays when several keys are held: LAST the most recent, LOW the lowest, HIGH the highest; on release, the sound returns to a note still held.")
+add("voice.bend_up", VT, "BEND UP", NX, "pitch bend vers le haut",
+    "Écart obtenu en poussant la molette de pitch bend vers le haut, de 0 à 48 demi-tons.",
+    "pitch bend up range", "How far the pitch bend wheel goes up, from 0 to 48 semitones.")
+add("voice.bend_down", VT, "BEND DN", NX, "pitch bend vers le bas",
+    "Écart obtenu en tirant la molette de pitch bend vers le bas, de 0 à 48 demi-tons.",
+    "pitch bend down range", "How far the pitch bend wheel goes down, from 0 to 48 semitones.")
+add("tune.a4", VT, "A4 REF", NX, "diapason",
+    "Fréquence du la 4 (A4), de 400 à 480 Hz, 440 par défaut : tout l'instrument suit.",
+    "A4 reference", "Frequency of A4, from 400 to 480 Hz, 440 by default: the whole instrument follows.")
+add("tune.scale", VT, "SCALE", MC, "gamme",
+    "EQUAL : tempérament égal ; CUSTOM : chaque nom de note, de C à B, prend son propre désaccord, pour les gammes non tempérées.",
+    "scale", "EQUAL: equal temperament; CUSTOM: each note name, from C to B, takes its own detune, for non-tempered scales.")
+for k, note in enumerate(["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]):
+    add(f"tune.pc{k}", VT, note, NX, f"accord des notes {note}",
+        f"Désaccorde toutes les notes {note}, de -100 à +100 cents, quand SCALE est sur CUSTOM.",
+        f"{note} tuning", f"Detunes every {note}, from -100 to +100 cents, when SCALE is CUSTOM.")
+
+# ======================================================================================== BARRE DU HAUT
+# Commune à toutes les pages (ui/MainEditor.cpp) : presets, UNDO / REDO, message, crête, autonomie, QUALITY, DRONE,
+# taille, INSPECTOR, PANIC ; onglets des espaces et de SOUND DESIGN. Les éléments qui montrent un état (UNDO, REDO,
+# message, crête, autonomie) gardent leur donnée du moment sur une ligne d'état ajoutée par le code des bulles.
+PAGE = "BARRE DU HAUT"
+BH = "barre du haut"
+ACT, SEL, SW, LST, AFF, TAB = "BOUTON D'ACTION", "LISTE", "INTERRUPTEUR", "LISTE", "AFFICHEUR", "ONGLET"
+add("ui.bar.prev", BH, "‹", ACT, "preset précédent", "Charge le preset précédent de la liste.",
+    "previous preset", "Loads the previous preset in the list.")
+add("ui.bar.next", BH, "›", ACT, "preset suivant", "Charge le preset suivant de la liste.",
+    "next preset", "Loads the next preset in the list.")
+add("ui.bar.preset", BH, "(nom du preset)", AFF, "preset chargé", "Nom du preset chargé ; une étoile (*) signale une modification non enregistrée.",
+    "current preset", "Name of the loaded preset; a star (*) marks unsaved changes.")
+add("ui.bar.presets", BH, "PRESETS", ACT, "bibliothèque de presets", "Ouvre la bibliothèque de presets, dans ENGINEERING › PRESETS / STATE.",
+    "preset library", "Opens the preset library, in ENGINEERING › PRESETS / STATE.")
+add("ui.bar.save", BH, "SAVE…", ACT, "enregistrer un preset", "Enregistre le son comme preset : ouvre ENGINEERING › PRESETS / STATE, prêt pour le nom.",
+    "save a preset", "Saves the sound as a preset: opens ENGINEERING › PRESETS / STATE, ready for the name.")
+add("ui.bar.undo", BH, "UNDO", ACT, "annuler", "Annule la dernière modification ; son nom est donné en dessous.",
+    "undo", "Undoes the last change; its name is shown below.")
+add("ui.bar.redo", BH, "REDO", ACT, "rétablir", "Refait la dernière modification annulée ; son nom est donné en dessous.",
+    "redo", "Redoes the last undone change; its name is shown below.")
+add("ui.bar.status", BH, "(message)", AFF, "message du plugin", "Dernier message du plugin (preset chargé, liaison ajoutée…) ; le texte entier est donné en dessous.",
+    "plugin message", "The plugin's latest message (preset loaded, link added…); the full text is shown below.")
+add("ui.bar.peak", BH, "PEAK HOLD", AFF, "crête de sortie",
+    "Crête la plus haute de la dernière seconde, en dBFS, à la sortie du plugin (après OUT GAIN, le limiteur et PANIC) ; un clic la remet à zéro.",
+    "output peak", "Highest peak of the last second, in dBFS, at the plugin output (after OUT GAIN, the limiter and PANIC); click to reset.")
+add("ui.bar.autonomy", BH, "AUTONOMY", AFF, "état des sons autonomes",
+    "AUTHORIZED : les modules armés et DRONE peuvent sonner seuls ; SUSPENDED : ils attendent la lecture ou un clic ; REVOKED : coupés par PANIC ; ARMED : modules armés.",
+    "autonomous sound status", "AUTHORIZED: armed modules and DRONE can sound on their own; SUSPENDED: they wait for playback or a click; REVOKED: cut by PANIC; ARMED: armed modules.")
+add("ui.bar.authorize", BH, "AUTHORIZE", ACT, "autoriser les sons autonomes",
+    "Les sons autonomes attendent (projet, preset ou PANIC) : un clic les autorise dans cette instance.",
+    "authorize autonomous sounds", "Autonomous sounds are waiting (project, preset or PANIC): click to allow them in this instance.")
+add("ui.bar.quality", BH, "QUALITY", LST, "qualité de calcul",
+    "Eco, Normal ou High : plus haut, moins de repliement mais plus de calcul ; réglage de l'instance, enregistré avec le projet, pas avec les presets.",
+    "processing quality", "Eco, Normal or High: higher gives less aliasing but more CPU; an instance setting, saved with the project, not with presets.")
+add("ui.bar.drone", BH, "DRONE", SW, "drone",
+    "ON : la note reste tenue sans clavier et le son continue ; ce clic autorise aussi les sons autonomes ; PANIC l'éteint.",
+    "drone", "ON: the note stays held without the keyboard and the sound goes on; this click also allows autonomous sounds; PANIC switches it off.")
+add("ui.bar.zoom", BH, "100%", LST, "taille de l'interface", "Agrandit ou réduit toute l'interface : 75, 100, 125 ou 150 %.",
+    "interface size", "Enlarges or shrinks the whole interface: 75, 100, 125 or 150%.")
+add("ui.bar.inspector", BH, "INSPECTOR", SW, "inspecteur",
+    "Ouvre en bas le détail du réglage choisi : valeur réglée et valeur jouée, modulations, MIDI Learn, retour à la valeur par défaut.",
+    "inspector", "Opens, at the bottom, the details of the selected control: set and played values, modulations, MIDI Learn, reset to default.")
+add("ui.bar.panic", BH, "PANIC", ACT, "panique",
+    "Coupe tout le son en un fondu rapide, éteint DRONE et retire l'autorisation des sons autonomes.",
+    "panic", "Cuts all sound with a quick fade, switches DRONE off and withdraws the permission for autonomous sounds.")
+add("ui.bar.tab.performance", BH, "PERFORMANCE", TAB, "page de jeu", "Les réglages pour jouer et sculpter le son en direct.",
+    "performance page", "The controls for playing and shaping the sound live.")
+add("ui.bar.tab.sound", BH, "SOUND DESIGN", TAB, "page de fabrication du son",
+    "La fabrication du son en détail : moteurs, CROSS, chaînes de traitement, modulation et matrice.",
+    "sound design page", "Sound making in detail: engines, CROSS, processing chains, modulation and matrix.")
+add("ui.bar.tab.engineering", BH, "ENGINEERING", TAB, "page des outils",
+    "Réseaux, banques, voix et accord, presets, MIDI et outils de contrôle.",
+    "engineering page", "Networks, banks, voice and tuning, presets, MIDI and diagnostic tools.")
+for key, lab, fr, en in (("engines", "ENGINES", "Tous les réglages de la table d'ondes et des quatre opérateurs FM, et leur matrice.",
+                          "All the settings of the wavetable and the four FM operators, and their matrix."),
+                         ("cross", "CROSS", "Les liaisons entre la table d'ondes et le FM, et leur mélange audio.",
+                          "The links between the wavetable and the FM, and their audio blend."),
+                         ("process", "PROCESS", "Les filtres et les destructions des chaînes WT, FM et globale, et la sortie.",
+                          "The filters and destructions of the WT, FM and global chains, and the output."),
+                         ("modulation", "MODULATION", "Enveloppes, LFO, sources aléatoires, chaos et suiveurs.",
+                          "Envelopes, LFOs, random sources, chaos and followers."),
+                         ("matrix", "MATRIX", "Toutes les liaisons de modulation dans un tableau, avec leur réseau.",
+                          "All the modulation links in a table, with their network.")):
+    add(f"ui.sd.tab.{key}", "SOUND DESIGN (onglets)", lab, TAB, f"onglet {lab}", fr, f"{lab} tab", en)
 
 # contrôles : une bulle par référence ; aucun identifiant interne (StableID) dans un nom ou une phrase (RP-TXT-01)
 import re

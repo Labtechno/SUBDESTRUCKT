@@ -9,7 +9,7 @@ et validée le 2026-12-04 à 23 h 42 (§7) ; page SOUND DESIGN › ENGINES rédi
 0 h 04 (§8) ; onglet CROSS rédigé et validé le 2026-12-05 à 0 h 10 (§9) ; onglet PROCESS rédigé et validé le 2026-12-05 à 0 h 50
 (§10) ; onglet MODULATION rédigé et validé le 2026-12-05
 à 0 h 56 (§11) ; onglet MATRIX rédigé et validé le 2026-12-05 à 0 h 59 (§12) ;
-autres pages et code à faire.** `source/` et `plugin/` ne sont pas touchés.
+VOICE / TUNING et barre du haut rédigés, à relire (§13) ; reste d'ENGINEERING et code à faire.** `source/` et `plugin/` ne sont pas touchés.
 
 ## 1. Demande
 
@@ -270,3 +270,29 @@ gauche / droite : ±1 % » ; DESTINATION « Clic sur le nom : aller au réglage 
 **Décisions du propriétaire (2026-12-05, cases cochées, réponses lues à 0 h 59)** : textes de MATRIX : **« Oui, tout
 valider (Recommandé) »** ; gestes du tableau : **« Oui, les ajouter (Recommandé) »** (une bulle par cellule avec le
 code).
+
+## 13. Rédaction, page 7 : ENGINEERING › VOICE / TUNING et barre du haut (2026-12-05, à relire)
+
+42 nouvelles bulles. Les 18 réglages de VOICE / TUNING, derniers réglages du registre sans texte : avec eux, les 703
+réglages du registre ont tous leur bulle. La barre du haut (24 textes) : ‹ et ›, nom du preset, PRESETS, SAVE…, UNDO,
+REDO, message, PEAK HOLD, AUTONOMY, AUTHORIZE, QUALITY, DRONE, taille, INSPECTOR, PANIC, les trois onglets des espaces et
+les cinq onglets de SOUND DESIGN.
+
+Vérifié dans le code (`source/engine/Engine.cpp`, `ui/MainEditor.cpp`, `ui/Components.cpp`) : MONO relance quand la note
+jouée change, LEGATO seulement sans note tenue ; priorité LAST, LOW, HIGH, retour sans relance ; pitch bend de 0 à 48
+demi-tons ; la 4 de 400 à 480 Hz ; CUSTOM = désaccord par nom de note ; QUALITY Eco, Normal, High (suréchantillonnage),
+réglage de l'instance enregistré avec le projet ; DRONE tient la note et autorise les sons autonomes ; PANIC coupe le
+son en fondu, éteint DRONE et retire l'autorisation ; un clic sur PEAK HOLD le remet à zéro ; onglets : clic, flèches
+gauche et droite.
+
+Pour la phase de code : UNDO et REDO (nom de l'action), le message (texte entier), PEAK HOLD (lecture, disponibilité,
+compteur ELP) et AUTONOMY (détail) gardent leur donnée du moment sur une ligne d'état sous la phrase, comme les états
+INACTIVE et MIDI Learn des boutons.
+
+Gestes proposés : PEAK HOLD « Clic : remettre à zéro » (EN « Click: reset ») ; onglets « Clic : ouvrir · Flèches gauche /
+droite : onglet voisin » (EN « Click: open · Left / Right arrows: next tab ») ; QUALITY et taille suivent la ligne des
+listes, DRONE et INSPECTOR celle de l'interrupteur, les boutons celle des boutons d'action.
+
+Reste d'ENGINEERING (FM NETWORK, CROSS NETWORK, MODULATION, BANK LAB, PRESETS / STATE, RANDOMIZE, MIDI LEARN,
+DIAGNOSTICS, CAPTURES / ASSETS) et panneau INSPECTOR : pages à refaire aux étapes 6 (BANK LAB) et 7 (ENGINEERING trop
+technique) ; leur rédaction est soumise au propriétaire (maintenant, ou avec ces étapes).
