@@ -39,6 +39,9 @@
 #include "ui/MainEditor.h"
 #include "ui/Views.h"
 
+#if JUCE_MAC
+#include <CoreFoundation/CoreFoundation.h>
+#endif
 #if !JUCE_MAC
 namespace juce::detail {
 bool dispatchNextMessageOnSystemQueue(bool returnIfNoPendingMessages);
