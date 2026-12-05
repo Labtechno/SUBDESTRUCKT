@@ -49,6 +49,10 @@ KADDS = ROOT / 'docs/ARCH-UI-04-R2/K-PERFORMANCE-2/K-LABEL-ADDITIONS.csv'
 MADDS = ROOT / 'docs/ARCH-UI-04-R2/M-SOUND-DESIGN/M-LABEL-ADDITIONS.csv'
 MAMEND = ROOT / 'docs/ARCH-UI-04-R2/M-SOUND-DESIGN/M-AMENDMENTS.csv'
 M_VALIDE = re.compile(r'^Validé par le propriétaire le 2026-\d\d-\d\d.*\(R2-M')
+# R2-S (étape 7) : amendements des mots simples d'ENGINEERING (A4 REFERENCE, BEND DOWN), validés le 2026-12-05 à 12 h 15 ;
+# lus seulement quand le statut nomme aussi la mise en service de la nouvelle ENGINEERING (« mis en service le … »)
+SAMEND = ROOT / 'docs/ARCH-UI-04-R2/S-ENGINEERING/S-AMENDMENTS.csv'
+S_VALIDE = re.compile(r'^Validé par le propriétaire le 2026-\d\d-\d\d.*\(R2-S.*mis en service le 2026-\d\d-\d\d')
 MM4ADDS = ROOT / 'docs/ARCH-UI-04-R2/N-MISSION-MOTEUR/mm4/MM4-LABEL-ADDITIONS.csv'
 MM4_VALIDE = re.compile(r'^Validé par le propriétaire le 2026-12-04 \(MM-4')
 IDS = ROOT / 'ui/r2/ComponentIds.inc'
@@ -78,6 +82,13 @@ if MAMEND.exists():  # R2-M : amendements validés par le propriétaire seulemen
             amend[a['reference']] = a['libelle_valide']
         else:
             m_amend_pending += 1
+s_amend_pending = 0
+if SAMEND.exists():  # R2-S : amendements validés et mis en service seulement (voir plus haut)
+    for a in csv.DictReader(open(SAMEND, encoding='utf-8-sig')):
+        if S_VALIDE.match(a['statut']):
+            amend[a['reference']] = a['libelle_valide']
+        else:
+            s_amend_pending += 1
 n_r1 = len(rows)
 adds = list(csv.DictReader(open(ADDS, encoding='utf-8-sig')))
 for a in adds:  # un ajout reprend une référence et un libellé déjà validés dans R1 : il n'ajoute qu'une forme et un emplacement
@@ -218,4 +229,4 @@ LAB.write_text(lab_txt, encoding='utf-8', newline='\n')
 print(f'{len(ids)} identifiants ({sum(i.startswith("action:") for i in ids)} action, {sum(i.startswith("state:") for i in ids)} state, '
       f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles dont {len(adds)} ajouts R2-C, {len(kadds)} ajouts R2-K et {len(madds)} ajouts R2-M ({n_valid} valides, '
       f'{len(amend)} amendements, {len(holds)} arrets cibles) ; R2-M en attente de validation : {m_pending} ajouts, {m_amend_pending} amendements ; '
-      f'ajouts MM-4 : {len(mm4adds)} (en attente {mm4_pending})')
+      f'ajouts MM-4 : {len(mm4adds)} (en attente {mm4_pending}) ; R2-S en attente de mise en service : {s_amend_pending} amendements')

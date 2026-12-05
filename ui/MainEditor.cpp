@@ -404,8 +404,8 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   // R2-R (étape 6, INC-21) : nouvelle page BANK LAB en service, décision du propriétaire du 2026-12-05 (« Oui, pour
   // l'essai (Recommandé) », réponse lue à 8 h 54 ; textes validés le même jour à 8 h 54) ; l'ancienne page est retirée
   ctx_.bankLab = true;
-  // R2-S (étape 7) : nouvelle ENGINEERING derrière son interrupteur, éteint dans le plugin jusqu'à la mise en service ;
-  // allumé seulement par les bancs (eng7ForTests)
+  // R2-S (étape 7) : nouvelle ENGINEERING en service (kEng7InService, décision du 2026-12-05, réponse lue à 15 h 53) ;
+  // les bancs peuvent encore construire l'ancienne pour comparaison (eng7ForTests)
   ctx_.eng7 = eng7Enabled();
   ctx_.select = [this](ParamId id) { selectParam(id); };
   ctx_.reveal = [this](ParamId id) {  // R2-I (INC-01) : demande explicite, l'Inspector s'ouvre sur le paramètre

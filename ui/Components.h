@@ -152,8 +152,9 @@ inline int& eng7ForTests() {
   static int on = -1;
   return on;
 }
-// R2-S : nouvelle ENGINEERING en service dans le plugin (mise en service sur décision du propriétaire seulement)
-constexpr bool kEng7InService = false;
+// R2-S : nouvelle ENGINEERING en service dans le plugin : décision du propriétaire du 2026-12-05 (« Oui, mettre en service
+// (Recommandé) », réponse lue à 15 h 53)
+constexpr bool kEng7InService = true;
 // nouvelle ENGINEERING dans les éditeurs construits ensuite : demande des bancs, sinon la mise en service
 inline bool eng7Enabled() { return eng7ForTests() < 0 ? kEng7InService : eng7ForTests() == 1; }
 // R2-O (O-1c) : poignée d'une source (maquette validée : « drag » dans un cadre de la couleur de la source) ; un glisser

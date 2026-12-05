@@ -1266,7 +1266,8 @@ int main(int argc, char** argv) {
     return tk::finish("wrapper_tests_r2s");
   }
   if (const char* only = std::getenv("SBD_S7_FIX"); only != nullptr && *only != 0) {  // R2-S : bancs existants choisis, interrupteur allumé (mise au point)
-    sbd::ui::eng7ForTests() = std::getenv("SBD_S7_OFF") == nullptr ? 1 : 0;  // SBD_S7_OFF : mêmes bancs, interrupteur éteint (comparaison)
+    const char* off = std::getenv("SBD_S7_OFF");
+    sbd::ui::eng7ForTests() = off != nullptr && *off != 0 ? 0 : 1;  // SBD_S7_OFF : mêmes bancs, interrupteur éteint (comparaison)
     juce::ScopedJuceInitialiser_GUI gui;
     const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
     sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display.txt").getFullPathName().toStdString());

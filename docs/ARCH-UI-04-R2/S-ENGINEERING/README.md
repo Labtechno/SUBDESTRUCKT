@@ -8,4 +8,8 @@
 
 Statut : relevé, cahier des charges, maquettes n° 1 et n° 2 et textes validés par le propriétaire le 2026-12-05 à 12 h 15
 (disposition « Oui, on code ça (Recommandé) », textes « Oui, tout valider (Recommandé) », Inspector « Oui (Recommandé) ») ;
-code en cours, derrière un interrupteur éteint dans le plugin.
+code fait (S-1, S-2, S-3) ; bancs existants passés interrupteur allumé (reprises déclarées :
+[S-REPRISES-DES-BANCS.csv](S-REPRISES-DES-BANCS.csv)) ; **mise en service décidée par le propriétaire le 2026-12-05**
+(« Oui, mettre en service (Recommandé) », réponse lue à 15 h 53 ; licence JUCE déclarée pour la construction locale :
+Starter, comme avant) ; « A4 REFERENCE » et « BEND DOWN » appliqués à la table ([S-AMENDMENTS.csv](S-AMENDMENTS.csv)).
+Reste : construction sur le Mac, essai dans Reason par Claude puis en main ; bulles d'ENGINEERING (S-4, à valider).

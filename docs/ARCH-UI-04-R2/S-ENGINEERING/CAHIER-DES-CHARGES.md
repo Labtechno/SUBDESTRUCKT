@@ -106,3 +106,10 @@ retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaq
   [S-RETIRED-OCCURRENCES.csv](S-RETIRED-OCCURRENCES.csv) ; dénominateurs republiés
   [S-COVERAGE-DENOMINATORS.csv](S-COVERAGE-DENOMINATORS.csv). Interrupteur de service : `kEng7InService`
   (`ui/Components.h`), éteint.
+- Mise en service simulée avant la question (interrupteur de service allumé et deux amendements de libellés appliqués,
+  essai local non poussé) : suite complète du wrapper passée hors AUT-02 (échec connu). CI macOS verte au commit
+  41fcb645 (ARCH-G4, R2-B2, R2-B1), après correction d'un arrêt de BANK LAB pendant APPLY vu par la CI
+  (mémoire des banques laissées rendue hors du fil de l'interface : voir `R-BANK-LAB/README.md`).
+- 2026-12-05, réponse lue à 15 h 53 : mise en service décidée par le propriétaire (« Oui, mettre en service
+  (Recommandé) ») ; licence JUCE déclarée pour la construction locale : « Starter, comme avant ». Interrupteur
+  `kEng7InService` allumé ; « A4 REFERENCE » et « BEND DOWN » appliqués ([S-AMENDMENTS.csv](S-AMENDMENTS.csv)).
