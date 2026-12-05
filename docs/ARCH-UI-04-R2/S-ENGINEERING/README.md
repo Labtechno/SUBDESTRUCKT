@@ -24,5 +24,6 @@ ENGINEERING, ancien outil BANK LAB et anciennes lignes de l'Inspector retirés d
 114 vues photographiées avant et après : 0 image différente ([MENAGE-DU-CODE.md](MENAGE-DU-CODE.md)).
 
 Phase S-4 (bulles d'aide d'ENGINEERING et de l'INSPECTOR), lancée le 2026-12-05 à 18 h 55 sur choix du propriétaire :
-71 textes rédigés, à valider ; défaut D-S-3 corrigé (identifiant interne dans la liste des destinations de MODULATION ›
-TABLE) avec S-TXT-01 renforcé. Détail : [CAHIER-DES-CHARGES.md](CAHIER-DES-CHARGES.md) §7.
+71 textes rédigés puis validés par le propriétaire (réponse lue à 19 h 50), bulles d'aide mises en service le même
+jour ; défaut D-S-3 corrigé (identifiant interne dans la liste des destinations de MODULATION › TABLE) avec S-TXT-01
+renforcé. Détail : [CAHIER-DES-CHARGES.md](CAHIER-DES-CHARGES.md) §7. Reste : essai dans Reason à la prochaine version.

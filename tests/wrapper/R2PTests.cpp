@@ -531,24 +531,11 @@ help::Gest gestOfFamily(const juce::String& f) {
 }
 
 // exclusions du périmètre (décisions du propriétaire) : conteneurs de défilement ; réseaux (étiquettes au survol validées
-// avec O-3) ; onglets d'outils d'ENGINEERING (étape 7)
+// avec O-3). R2-S (phase S-4) : les onglets et les sections d'ENGINEERING ne sont plus exclus
 juce::String excludedWhy(juce::Component& c) {
   if (dynamic_cast<juce::Viewport*>(&c) != nullptr) return "defilement";
-  {  // R2-S (reprise déclarée) : SETUP montre VOICE / TUNING avec PRESETS, MIDI LEARN et CAPTURES ; le
-                        // périmètre de R2-P reste VOICE / TUNING, les bulles des autres sections sont celles de la phase S-4
-    bool inEng = false, inVoiceTuning = false;
-    for (auto* a = &c; a != nullptr; a = a->getParentComponent()) {
-      inVoiceTuning = inVoiceTuning || a->getComponentID() == "eng.voice" || a->getComponentID() == "eng.tune";
-      for (auto* ch : a->getChildren()) inEng = inEng || ch->getComponentID() == "eng.groups";
-    }
-    if (inEng && !inVoiceTuning && dynamic_cast<TabStrip*>(&c) == nullptr) return "sections PRESETS, MIDI LEARN et CAPTURES de SETUP (bulles d'ENGINEERING, phase S-4)";
-  }
   const auto cls = classOf(c);
   if (cls == "sbd::ui::NeuralView" || cls == "sbd::ui::NetworkView") return "reseau (etiquettes au survol, O-3)";
-  if (auto* ts = dynamic_cast<TabStrip*>(&c)) {
-    help::Spot s;
-    if (ts->count() > 0 && !ts->helpAt(ts->tabBox(0).getCentre().toInt(), help::Lang::En, s)) return "onglets d'ENGINEERING (etape 7)";
-  }
   return {};
 }
 
@@ -647,6 +634,8 @@ void testR2PText() {
       rig.go(cx.space, cx.tab);
       probeAll(cx.name, *rig.m);
     }
+    // R2-S (phase S-4, textes validés par le propriétaire) : reste d'ENGINEERING et INSPECTOR, même exigence
+    engScope(rig, probeAll);
   }
   for (const auto& h : holes) bad.push_back(h);
   std::string ex;
@@ -655,7 +644,7 @@ void testR2PText() {
   TK_CHECK(ok);
   tk::result("RP-TXT-01", ok,
              "table : %d lignes du CSV, %d validees = %d textes compiles, ecarts %d, identifiants internes %d ; registre sans texte %d / %d ; interface : %d "
-             "commandes sondees (PERFORMANCE, SOUND DESIGN, VOICE / TUNING, barre), bulle FR et EN %d, sans bulle %d, non traduites %d, identifiant interne %d ; "
+             "commandes sondees (PERFORMANCE, SOUND DESIGN, ENGINEERING, INSPECTOR, barre), bulle FR et EN %d, sans bulle %d, non traduites %d, identifiant interne %d ; "
              "hors perimetre : %s%s",
              rows, valid, static_cast<int>(help::texts().size()), mismatch, internal, noText, kNumParams, probed, covered, uncovered, notTranslated, idInBubble, ex.c_str(),
              firstOf(bad).c_str());

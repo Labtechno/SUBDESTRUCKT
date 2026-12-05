@@ -1247,7 +1247,8 @@ add("ui.eng.bank.open", CL, "OPEN", "ACTION", "ouvrir",
 # (EngineeringView.cpp, NeuralViews.cpp, MainEditor.cpp, PresetOps.cpp, PluginProcessor.cpp). À relire : rien n'entre
 # dans le plugin avant validation. Textes déjà validés repris tels quels (même commande, même effet) : TOPOLOGY… de
 # FM NETWORK (ui.sd.topology) ; SOURCE, CURVE et ON des liaisons de MODULATION (ui.mx.source, ui.mx.curve, ui.mx.on).
-S4_STATUT = "à valider par le propriétaire (R2-S, phase S-4 : bulles d'ENGINEERING et de l'INSPECTOR)"
+S4_STATUT = ("validé par le propriétaire le 2026-12-05 à 19 h 50 (R2-S, phase S-4, ENGINEERING et INSPECTOR : "
+             "« Oui, tout valider (Recommandé) »)")
 for _p in ("ENGINEERING / ONGLETS", "ENGINEERING / FM NETWORK · CROSS NETWORK", "ENGINEERING / MODULATION", "ENGINEERING / SETUP",
            "ENGINEERING / TOOLS", "INSPECTOR"):
     STATUT[_p] = S4_STATUT

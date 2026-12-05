@@ -372,3 +372,18 @@ et PKG-07-fr PASS (Installer réel de la VM, case cochée par `-applyChoiceChang
 **Décision du propriétaire (2026-12-05, case cochée, réponse lue à 7 h 19)** : mise en service pour l'essai dans Reason :
 **« Pas encore »**. L'interrupteur reste éteint dans le plugin, qui garde les infobulles actuelles ; la correction de
 TOPOLOGY… et la case de l'installateur sont, elles, en place. La mise en service et l'essai dans Reason restent à décider.
+
+## 15. Reste d'ENGINEERING, INSPECTOR et mise en service (2026-12-05)
+
+Rédigés avec l'étape 7 (phase S-4 de R2-S, choix du propriétaire lu à 18 h 55) : 71 textes, pages « ENGINEERING / … »
+et « INSPECTOR » de `R2P-TEXTES.csv` (onglets, FM NETWORK et CROSS NETWORK, MODULATION, SETUP, TOOLS, INSPECTOR) ;
+quatre commandes reprennent un texte déjà validé, au même effet (TOPOLOGY…, SOURCE, CURVE, ON). Relus dans le document
+« Bulles d'aide — ENGINEERING et INSPECTOR (à relire) ».
+
+**Décisions du propriétaire (2026-12-05, cases cochées, réponses lues à 19 h 50)** : textes : **« Oui, tout valider
+(Recommandé) »** ; mise en service des bulles : **« Oui, en service (Recommandé) »**. L'interrupteur `UiContext::helpBubbles`
+est allumé dans le plugin (`MainEditor`) : les bulles remplacent les infobulles, HELP LANGUAGE apparaît dans
+ENGINEERING › TOOLS › DIAGNOSTICS. RP-TXT-01 couvre désormais tout ENGINEERING et l'INSPECTOR (960 commandes, chacune
+avec sa bulle en français et en anglais, hors réseaux et défilement) ; RP-OFF-01 éteint l'interrupteur lui-même et
+vérifie toujours le retour aux infobulles. Reste : l'essai dans Reason (Claude, puis le propriétaire) à la prochaine
+version.

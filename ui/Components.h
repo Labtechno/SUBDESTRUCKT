@@ -76,7 +76,8 @@ struct UiContext {
   // Éteint dans le plugin jusqu'à la mise en service ; allumé par les bancs.
   bool netEdit = false;
   // R2-P (étape 5, INC-11 b) : interrupteur des nouvelles bulles d'aide (nom, phrase, gestes, état ; français ou anglais,
-  // ui/HelpBubbles.h). Éteint dans le plugin jusqu'à la mise en service ; allumé par les bancs. Éteint : infobulles actuelles.
+  // ui/HelpBubbles.h). En service depuis le 2026-12-05 (réponse lue à 19 h 50, allumé par MainEditor) ; éteint par un banc
+  // (RP-OFF-01) : infobulles actuelles.
   bool helpBubbles = false;
   // R2-O (O-1c) : demande d'ouverture d'un glisser de source (poignée -> conteneur de l'éditeur)
   std::function<void(ModSource, juce::Component*)> startModDrag;

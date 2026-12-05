@@ -399,6 +399,9 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   // d'ENGINES) et mots simplifiés, décision du propriétaire du 2026-12-04 (« Oui, mettre en service (Recommandé) » et
   // « Oui, tout valider (Recommandé) » pour les textes, réponses lues à 18 h 38)
   ctx_.netEdit = true;
+  // R2-P (étape 5) et R2-S (phase S-4) : bulles d'aide en service, décision du propriétaire du 2026-12-05 (« Oui, en service
+  // (Recommandé) », réponse lue à 19 h 50, avec la validation des 71 textes d'ENGINEERING et de l'INSPECTOR)
+  ctx_.helpBubbles = true;
   // R2-R (étape 6, INC-21) : nouvelle page BANK LAB en service, décision du propriétaire du 2026-12-05 (« Oui, pour
   // l'essai (Recommandé) », réponse lue à 8 h 54 ; textes validés le même jour à 8 h 54)
   // R2-S (étape 7) : nouvelle ENGINEERING en service (décision du 2026-12-05, réponse lue à 15 h 53)

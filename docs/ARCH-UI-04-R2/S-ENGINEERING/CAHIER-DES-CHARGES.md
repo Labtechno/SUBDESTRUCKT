@@ -139,3 +139,7 @@ retirées déclarées), EC-27, WS-E01 à WS-E07 (table groupe → outils) : chaq
   destinations (« WT X  (wt.x) ») et « the view choice is not saved in the preset » dans l'aide clavier. Relevé de S-TXT-01
   renforcé avant la correction (une liaison de modulation, vues TABLE des trois outils réseau) : en échec, puis réussi
   après correction (nom seul, les 734 noms étant uniques ; membre de phrase retiré).
+- 2026-12-05, réponses lues à 19 h 50 : 71 textes validés (« Oui, tout valider (Recommandé) ») et bulles d'aide mises
+  en service (« Oui, en service (Recommandé) ») ; RP-TXT-01 étendu à ENGINEERING et à l'INSPECTOR (960 commandes) ;
+  S-SAME-01 : HELP LANGUAGE, montré avec les bulles, attendu en plus (ajout déclaré). Phase S-4 faite ; essai dans
+  Reason à la prochaine version.

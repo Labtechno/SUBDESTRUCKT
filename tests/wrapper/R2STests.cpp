@@ -248,11 +248,15 @@ void testS7Same01() {
   std::vector<std::string> missing, extra;
   std::set_difference(before.begin(), before.end(), after.begin(), after.end(), std::back_inserter(missing));
   std::set_difference(after.begin(), after.end(), before.begin(), before.end(), std::back_inserter(extra));
-  const bool ok = !before.empty() && missing.empty() && extra.empty();
+  // ajout déclaré : HELP LANGUAGE (R2-P, validé le 2026-12-05 ; montré avec les bulles d'aide, en service depuis le
+  // 2026-12-05 à 19 h 50) n'était pas dans l'inventaire de l'ancienne ENGINEERING ; il doit être présent, une fois
+  int added = 0;
+  extra.erase(std::remove_if(extra.begin(), extra.end(), [&added](const std::string& k) { return k == "id:action:eng.diag.help_language" && ++added == 1; }), extra.end());
+  const bool ok = !before.empty() && missing.empty() && extra.empty() && added == 1;
   TK_CHECK(ok);
-  tk::result("S-SAME-01", ok, "commandes des 10 outils : avant %d, apres %d ; disparues %d%s%s, en plus %d%s%s (renommages valides : LEARN, KEEP, BACK TO START, CAPTURE NOW)",
+  tk::result("S-SAME-01", ok, "commandes des 10 outils : avant %d, apres %d ; disparues %d%s%s, en plus %d%s%s (renommages valides : LEARN, KEEP, BACK TO START, CAPTURE NOW ; ajout declare : HELP LANGUAGE %d / 1)",
              static_cast<int>(before.size()), static_cast<int>(after.size()), static_cast<int>(missing.size()), missing.empty() ? "" : " premiere ",
-             missing.empty() ? "" : missing.front().c_str(), static_cast<int>(extra.size()), extra.empty() ? "" : " premiere ", extra.empty() ? "" : extra.front().c_str());
+             missing.empty() ? "" : missing.front().c_str(), static_cast<int>(extra.size()), extra.empty() ? "" : " premiere ", extra.empty() ? "" : extra.front().c_str(), added);
 }
 
 // ---------------------------------------------------------------- S-FIT-01
