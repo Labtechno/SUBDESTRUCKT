@@ -615,7 +615,7 @@ void testS7Diag01() {
       {"Version", diagVersionText("0.5.0-b263391629", "ba4ab76eb78022c721c9bff03d6f10601b5967c0")},  // format de production
       {"Sample rate", juce::String::fromUTF8("192000 Hz (host) \xc2\xb7 384000 Hz (engine)")},
       {"CPU", "100.0 % of a block (this computer)"},
-      {"Quality", juce::String::fromUTF8("Ultra  (\xc3\x978)")},
+      {"Quality", juce::String::fromUTF8("Ultra  (\xc3\x97" "8)")},
       {"Feedback delay", "16.00 engine samples"},
       {"Host latency", "9999 samples"},
       {"FM network drawing", "999.99 ms (mean 999.99, max 999.99)"},
