@@ -379,6 +379,8 @@ void testBlApply01() {
   rig.p->undo();
   rig.settle();
   expect(rig.p->currentBank() == "factory:metal" && pg.draft().baseId() == "factory:metal" && pg.draft().raw() == metal->raw(), "UNDO : banque d'avant");
+  // essai dans Reason du 2026-12-05 : après UNDO, la barre DRAFT ne garde pas « Applied… »
+  expect(pg.statusText() == "No change waiting", "UNDO : barre DRAFT sans message d'APPLY perime");
   rig.p->redo();
   rig.settle();
   expect(rig.p->currentBank() == appliedId && resolveBank(appliedId) && resolveBank(appliedId)->raw() == draftRaw, "REDO : banque appliquee");

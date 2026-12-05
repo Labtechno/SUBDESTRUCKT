@@ -1194,6 +1194,9 @@ void BankLabPage::syncFromProcessor(bool force) {
   if (dropped) {
     status_ = "Bank changed: unapplied changes were dropped";
     statusError_ = true;
+  } else if (!force) {  // essai dans Reason du 2026-12-05 : après UNDO ou REDO, « Applied… » restait affiché
+    status_.clear();
+    statusError_ = false;
   }
   releaseAbandoned();
   refreshBankList();

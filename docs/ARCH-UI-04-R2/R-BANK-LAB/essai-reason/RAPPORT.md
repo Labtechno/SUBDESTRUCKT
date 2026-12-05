@@ -40,7 +40,8 @@ l'interface pendant APPLY 7,9 ms ; BL-COST-01 0,61 ms (seuil 2 ms).
 | 16 | IMPORT WAV, EXPORT WAV, SAVE TO LIBRARY, OPEN, menu du clic droit, Alt-glisser, clavier | NON EXÉCUTÉ (fenêtres de fichiers, menus et modificateurs hors de portée du pilotage en arrière-plan ; couverts par BL-OPS-01, BL-KEY-01 et BL-APPLY-01) | — |
 | 17 | Liste BANK (banques d'usine) | NON EXÉCUTÉ (liste déroulante non ouvrable en arrière-plan) | — |
 
-Essais : 1 session, 16 captures, 0 plantage, 0 erreur de pilotage. Incidents : 2 défauts.
+Essais : 1 session, 16 captures, 0 plantage, 0 erreur de pilotage. Incidents : 3 défauts (2 relevés par les contrôles 10
+et 14, 1 vu sur les captures 11 et 12).
 
 ## Défauts
 
@@ -51,11 +52,14 @@ Essais : 1 session, 16 captures, 0 plantage, 0 erreur de pilotage. Incidents : 2
   faire défiler (ailleurs, la page défile). Cause : la grille gardait la molette. Corrigé : la grille rend la molette à
   la page quand elle ne peut pas défiler. BL-FIT-01 le vérifie à 1180 × 760 (échoue sans la correction, réussit avec).
 
+- **D-BL-3** : après UNDO ou REDO, le bandeau DRAFT gardait « Applied: UNDO goes back to the bank before ». Corrigé :
+  une banque changée ailleurs sans brouillon en cours remet le bandeau à « No change waiting » (texte déjà validé).
+  BL-APPLY-01 le vérifie après UNDO (échoue sans la correction, réussit avec).
+
 ## Observations (sans correction, à soumettre au propriétaire)
 
 - Après APPLY, une forme dessinée est remise à pleine échelle (la banque normalise chaque forme) : le dessin grandit.
 - Le bandeau DRAFT compte les opérations : INSERT puis DELETE de la même colonne comptent 2, même si rien n'a changé.
-- Après UNDO ou REDO, le bandeau garde « Applied: UNDO goes back to the bank before ».
 
 ## Limites
 
