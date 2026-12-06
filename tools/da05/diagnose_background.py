@@ -25,7 +25,7 @@ def instrument(root):
         const auto draw = [&](juce::Graphics& g) {
     BODY
         };
-        if (!da05Skip("background")) {draw(g);return;}
+        if (!da05Skip("background") && !da05Skip("background-rgb")) {draw(g);return;}
         struct Entry { juce::WeakReference<juce::Component> owner; juce::String key; juce::Image image; };
         // PROTOTYPE ONLY: lifetime is not suitable for product integration.
         static std::map<Plate*,Entry> cache;
@@ -53,7 +53,7 @@ def instrument(root):
         auto& entry=cache[this];
         if(entry.key!=key || !entry.image.isValid()) {
           auto imageType=g.getInternalContext().getPreferredImageTypeForTemporaryImages();
-          entry.image=juce::Image(juce::Image::ARGB,std::max(1,int(std::ceil(getWidth()*scale+phaseX))),std::max(1,int(std::ceil(getHeight()*scale+phaseY))),true,*imageType);
+          entry.image=juce::Image(da05Skip("background-rgb") ? juce::Image::RGB : juce::Image::ARGB,std::max(1,int(std::ceil(getWidth()*scale+phaseX))),std::max(1,int(std::ceil(getHeight()*scale+phaseY))),true,*imageType);
           juce::Graphics buffer(entry.image);
           buffer.addTransform(juce::AffineTransform::scale(scale).translated(phaseX,phaseY));
           buffer.reduceClipRegion(getLocalBounds());
@@ -65,6 +65,8 @@ def instrument(root):
         opaque.add(getLocalBounds().reduced(6,18));
         opaque.add(getLocalBounds().reduced(18,6));
         opaque.add(getLocalBounds().reduced(7).withTrimmedTop(29).withTrimmedBottom(5));
+        // Le coin biseauté et son agrafe sont toujours dessinés directement.
+        opaque.subtract(juce::Rectangle<int>(getWidth()-18,getHeight()-18,18,18));
         {
           juce::Graphics::ScopedSaveState edge(g);
           for(const auto& region:opaque) g.excludeClipRegion(region);

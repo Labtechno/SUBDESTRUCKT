@@ -33,3 +33,11 @@ La forme instrumentée finale est compilée puis vérifiée (HUD et R2-T) avant 
 | 150 % | 66,595 | 112,103 | 51,660 | 31,946 |
 
 Un seul premier rendu par cas, pas un percentile. Ce coût doit être traité ; le gain chaud ne suffit pas pour l’ouverture ou une suite de tailles nouvelles. Le journal instrumenté imprime désormais le premier rendu PERFORMANCE avant les cinq préchauffages, sans changer les répétitions ni calculer un verdict GC-01 sur le prototype. La campagne macOS compare trois séries témoin/cache/témoin, toutes pages, mémoire après parcours et premiers rendus. Les seuils restent inchangés.
+
+## Correction géométrique supplémentaire : agrafe inférieure droite
+
+L’agrafe diagonale est conservée entièrement en dessin direct en soustrayant son carré de coin de 18×18 unités à la région de copie. Ce carré couvre la pièce géométrique, pas une liste de pixels issus d’une capture. Prototype local seulement, distinct du code de la campagne macOS `3f37841`.
+
+Sur 18 captures : nominales 1×/2× au plus 1/255, un cas 1440×900 à 125 % au plus 2/255, tous les autres au plus 1/255. HUD 8/8 et HUD-CTX zéro différence. Deux alternances complètes GP-01 PERFORMANCE : à 100 %, 68,3118 / 42,6527 ms puis 68,6048 / 42,7596 ms (témoin / cache), soit environ 38 % de gain. À 75 % : 65,4153 / 48,3811 puis 68,3035 / 45,0756 ; à 150 % : 52,0270 / 32,4624 puis 50,0711 / 33,3358. Séries dans `coin-direct/`.
+
+Le coût à froid, le registre temporaire et sa rétention après fermeture restent des limitations ; ce correctif visuel ne les qualifie pas et ne vaut pas mesure macOS de cette forme finale.

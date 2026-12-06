@@ -181,3 +181,6 @@ La [mesure du grain sur macOS est terminée](da05-preuves/grain-tuiles-macos-476
 
 
 L’[étude Linux des fonds statiques](da05-preuves/fonds-cache-linux/RESULTATS.md) donne 38–40 % de gain à 100 % en régime chaud, mais ralentit le premier affichage et conserve quelques écarts de biseau. Registre temporaire non livrable (durée de vie et budget non qualifiés). La campagne macOS doit mesurer temps chauds, premiers rendus et RSS ; aucun cache n’est intégré au produit à ce stade. La CI de production `49988bf` a terminé en succès.
+
+
+La [campagne macOS des fonds ARGB](da05-preuves/fonds-cache-macos-47669019981/RESULTATS.md) ne retient pas ce cache : mémoire en hausse dans deux séries sur trois, premiers rendus nettement ralentis, gain chaud moins probant que sous Linux. Une dernière étude compare [RGB et ARGB avec coin direct](da05-preuves/fonds-opaques-linux/RESULTATS.md), avec deux profils natifs séparés des mesures. Le produit reste identique à `9263817` ; DA-05 reste ouvert.

@@ -11,8 +11,8 @@ on:
       study:
         description: Étude isolée (fonds, grain, recadrage ou attribution)
         type: choice
-        options: [background, tiles, memory, crop, attribution]
-        default: background
+        options: [opaque, background, tiles, memory, crop, attribution]
+        default: opaque
 permissions:
   contents: read
 concurrency:
@@ -47,7 +47,7 @@ jobs:
           cmake --build "$RUNNER_TEMP/build" --target subdestruckt_gc01_bench
       - name: Trois séries avec témoins avant et après
         env:
-          STUDY: ${{ inputs.study || 'background' }}
+          STUDY: ${{ inputs.study || 'opaque' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -60,6 +60,10 @@ jobs:
             if [ "$STUDY" = crop ]; then modes='baseline crop baseline-end'; fi
             if [ "$STUDY" = tiles ]; then modes='baseline tiles baseline-end'; fi
             if [ "$STUDY" = background ]; then modes='baseline background baseline-end'; fi
+            if [ "$STUDY" = opaque ]; then
+              modes='baseline background background-rgb baseline-end'
+              if [ "$i" = 2 ]; then modes='baseline background-rgb background baseline-end'; fi
+            fi
             if [ "$STUDY" = memory ]; then
               modes='baseline legacy panels fonts materials init baseline-end'
               if [ "$i" = 2 ]; then modes='baseline init materials fonts panels legacy baseline-end'; fi
@@ -67,6 +71,25 @@ jobs:
             for mode in $modes; do
               SBD_GC01_DIAG_SKIP=aucune SBD_DA05_DIAG="$mode" "$bench" "$PWD/out" "$mode-$i" "$GITHUB_SHA" | tee "out/$mode-$i.log"
             done
+          done
+      - name: Profilage natif séparé (mesures de temps non exploitables)
+        if: ${{ inputs.study == 'opaque' || github.event_name == 'push' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bench="$RUNNER_TEMP/build/subdestruckt_gc01_bench_artefacts/Release/subdestruckt_gc01_bench"
+          mkdir -p out/profilage
+          for mode in baseline background-rgb; do
+            SBD_GC01_DIAG_SKIP=SD-0,SD-1,SD-2,SD-3,SD-4,ENG-0,ENG-1,ENG-2,ENG-3,ENG-4,ENG-5,ENG-6,ENG-7,ENG-8,ENG-9 SBD_DA05_DIAG="$mode" "$bench" "$PWD/out/profilage" "$mode" "$GITHUB_SHA" > "out/profilage/$mode.log" 2>&1 &
+            profile_pid=$!
+            sleep 1
+            if /usr/bin/sample "$profile_pid" 5 1 -file "out/profilage/sample-$mode.txt"; then
+              sed -n '1,200p' "out/profilage/sample-$mode.txt"
+              tail -n 150 "out/profilage/sample-$mode.txt"
+            else
+              echo "Profilage indisponible pour $mode ; aucune conclusion de profilage."
+            fi
+            wait "$profile_pid"
           done
       - uses: actions/upload-artifact@v4
         if: always()
