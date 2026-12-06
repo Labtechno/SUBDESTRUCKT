@@ -1,0 +1,20 @@
+--- a/ui/day/CeramicPainters.cpp
++++ b/ui/day/CeramicPainters.cpp
+@@ -201,7 +201,16 @@
+     const auto frame = bevel(b, 11), plate = bevel(b.reduced(3.5f), 8.8f);
+     paintPanelShadow(g,b);
+     gradient(g, b, rgb(0xc3ccd4), rgb(0xb4bec7), titanium);
+-    g.fillPath(frame); edge(g, frame, graphite.withAlpha(0.40f));
++    if (panelShadowTiles[0].isValid() && b.getWidth()>40 && b.getHeight()>40)
++    {
++        // Zone opaque qui sera recouverte par la plaque : ne colorer que le bord.
++        auto visible = frame;
++        visible.addPath(bevel(b.reduced(5.5f),7.8f));
++        visible.setUsingNonZeroWinding(false);
++        g.fillPath(visible);
++    }
++    else g.fillPath(frame);
++    edge(g, frame, graphite.withAlpha(0.40f));
+     gradient(g,b,rgb(0xe9edf0),rgb(0xd2d9de),ceramic);
+     g.fillPath(plate);
+     // Échantillonner le grain une fois à la densité physique, puis répéter le motif.
