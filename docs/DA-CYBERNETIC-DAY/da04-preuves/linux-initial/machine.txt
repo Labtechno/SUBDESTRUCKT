@@ -1,0 +1,10 @@
+Sun Dec  6 09:45:17 UTC 2026
+Linux 6.18.64 x86_64
+Model name:                              AMD EPYC 9V74 80-Core Processor
+Hypervisor vendor:                       KVM
+200000 100000
+g++ (Debian 14.2.0-19) 14.2.0
+a341cdc62ffb8d4e4bd78a2dd74364073b6f8352
+654bdbc7a9db0dae90849b44abe91f339e9f0768
+cmake version 4.5.1
+Release, JUCE SoftwareImageType, affinité du banc CPU 2, tests du produit CPU 0

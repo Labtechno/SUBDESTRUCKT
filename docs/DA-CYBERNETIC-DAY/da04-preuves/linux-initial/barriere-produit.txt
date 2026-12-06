@@ -1,0 +1,14 @@
+BARRIERE : core : resultats obligatoires absents (suite partielle) : D2R-03 
+BARRIERE : ECHEC NON ATTENDU (core) : RESULT ST-02 FAIL 40 etats v1 produits par le codec b5 fige : migration acceptee, parametres v1 exacts, autres au defaut, routes/classes identiques ; rendu bit a bit = oracle : 39/40
+echec connu (documente) : core:ELP-01
+echec connu (documente) : core:D2-04
+echec connu (documente) : core:D2-04c
+BARRIERE : ECHEC NON ATTENDU (core) : RESULT ZC-03 FAIL empreintes 0.3.1 absentes pour la plate-forme other (publiees en annotation, a consigner)
+echec connu (documente) : core:TA-15
+echec connu (documente) : core:R2-02
+echec connu (documente) : core:ZC-05
+echec connu (documente) : core:ZC-15
+echec connu (documente) : core:ZC-13
+core : 205 criteres (10 FAIL), synthese 'core_tests : 10061 controles, 19 echecs, 205 criteres rapportes', code 1
+BARRIERE : wrapper : ligne de synthese absente (suite interrompue, crash ou timeout ; code 1)
+BARRIERE : REFUS

@@ -37,6 +37,16 @@ juce::Path bevel(Rect b, float cut)
     return p;
 }
 
+void drawShadow(Graphics& g, const juce::Path& p, Colour colour, int radius, juce::Point<int> offset)
+{
+    // Éviter que le rendu transformé du masque flou parcoure toute la surface.
+    // La marge couvre l'intégralité du masque JUCE, y compris le lissage.
+    const auto area = (p.getBounds().getSmallestIntegerContainer() + offset).expanded(radius + 2);
+    Graphics::ScopedSaveState restore(g);
+    if (g.reduceClipRegion(area))
+        juce::DropShadow(colour, radius, offset).drawForPath(g, p);
+}
+
 void edge(Graphics& g, const juce::Path& p, Colour colour, float width = 0.8f)
 {
     g.setColour(colour);
@@ -105,7 +115,7 @@ void Paint::text(Graphics& g, Rect b, const String& s, float em, Colour colour, 
 void Paint::panel(Graphics& g, Rect b, const String& title, Colour accent) const
 {
     const auto frame = bevel(b, 11), plate = bevel(b.reduced(3.5f), 8.8f);
-    juce::DropShadow(graphite.withAlpha(0.20f), 5, {1, 2}).drawForPath(g, frame);
+    drawShadow(g, frame, graphite.withAlpha(0.20f), 5, {1, 2});
     gradient(g, b, rgb(0xc3ccd4), rgb(0xb4bec7), titanium);
     g.fillPath(frame); edge(g, frame, graphite.withAlpha(0.40f));
     gradient(g, b, rgb(0xe9edf0), rgb(0xd2d9de), ceramic);
@@ -146,7 +156,7 @@ void Paint::knob(Graphics& g, Rect b, const String& label, const String& reading
     {
         juce::Path shadow; shadow.addEllipse(p.x-cap, p.y-cap, 2*cap, 2*cap);
         const int lift = state == State::hover ? 3 : state == State::pressed ? 1 : 2;
-        juce::DropShadow(graphite.withAlpha(state == State::pressed ? 0.16f : 0.30f), 2*lift, {0, lift}).drawForPath(g, shadow);
+        drawShadow(g, shadow, graphite.withAlpha(state == State::pressed ? 0.16f : 0.30f), 2*lift, {0, lift});
     }
     gradient(g, withTopHeight(b, 11, 22), rgb(0xc9d1d8), rgb(0x8794a0), titanium); circle(g, p, cap);
     if (off) gradient(g, withTopHeight(b, 13, 18), rgb(0x6a7b89), rgb(0x55656f));
@@ -190,7 +200,7 @@ void Paint::key(Graphics& g, Rect b, const String& s, State state, Colour accent
     const bool panic = s == "PANIC", down = state == State::pressed, disabled = state == State::disabled;
     auto p = bevel(b, panic ? 5 : 3);
     if (!down && !disabled)
-        juce::DropShadow(graphite.withAlpha(0.26f), state == State::hover ? 6 : 4, {0, state == State::hover ? 3 : 2}).drawForPath(g, p);
+        drawShadow(g, p, graphite.withAlpha(0.26f), state == State::hover ? 6 : 4, {0, state == State::hover ? 3 : 2});
     if (panic) gradient(g, b, rgb(down ? 0xc91f2e : 0xee3b4a), rgb(0xc81f2e), rgb(0xe32636));
     else if (down || disabled) g.setColour(rgb(down ? 0xc9d1d7 : 0xd5dbdf));
     else gradient(g, b, state == State::hover ? white : rgb(0xf1f4f6), rgb(0xcdd5da), ceramic);
@@ -256,7 +266,7 @@ void Paint::tabs(Graphics& g, Rect b, const juce::StringArray& names, int select
         if (i == selected)
         {
             auto path = bevel(cell, 3);
-            juce::DropShadow(graphite.withAlpha(0.32f), 3, {0, 1}).drawForPath(g, path);
+            drawShadow(g, path, graphite.withAlpha(0.32f), 3, {0, 1});
             gradient(g, cell, white, rgb(0xe3e8ec)); g.fillPath(path); edge(g, path, graphite.withAlpha(0.45f));
             g.setColour(graphite); g.fillRoundedRectangle(withTopHeight(cell.reduced(8, 0), cell.getHeight()-4.2f, 2.4f), 1.2f);
         }

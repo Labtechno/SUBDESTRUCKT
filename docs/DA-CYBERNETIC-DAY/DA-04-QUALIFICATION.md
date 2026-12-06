@@ -10,3 +10,13 @@
 - Conserver les seuils définitifs de GC-01, notamment p95 du rafraîchissement ≤ 11,1 ms sur M3 physique de base et objectif p95 de 16,7 ms en interaction directe. Les ratios avec la version 0.4.1 requièrent des passages alternés du véritable éditeur. Une mesure de dessin isolée ne prononce aucun verdict pour ces ratios, l'audio, l'hôte ou le Mac physique.
 
 [Protocole GC-01](../ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-GRAPHICS-PERFORMANCE-PROTOCOL.md) · [Seuils définitifs, § 4](../ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-00-ADDENDUM.md)
+
+## Première campagne et correction de la reconstruction du cache
+
+Les deux campagnes initiales ont été exécutées sur le commit `a341cdc62ffb8d4e4bd78a2dd74364073b6f8352`, avec JUCE 9.0.6 (`654bdbc7a9db0dae90849b44abe91f339e9f0768`), en Release. Le moteur de rendu est JUCE logiciel. Le Mac virtuel M1 est celui de [GitHub Actions](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47634351362), macOS 15.8.2 arm64. La machine Linux est une VM KVM AMD EPYC 9V74 avec deux CPU alloués.
+
+Les 24 configurations par plateforme ont abouti. Au format nominal 1440 × 900, zoom 100 %, densité 2×, le p95 de l'interaction avec le moniteur atteint 3,52 ms sous Linux et 3,46 ms sous macOS. Les cas extrêmes de reconstruction du cache atteignent 5,52 s et 8,29 s respectivement, ce qui est incompatible avec une reconstruction à chaque redimensionnement.
+
+Un profilage ponctuel sur Linux, à 1440 × 900 en 2×, attribue une part importante de ce coût aux ombres de JUCE dans un contexte de dessin transformé. Le coût cumulé des 56 potentiomètres descend de 991 à 19 ms avec une restriction du découpage à l'étendue complète des ombres. Le dessin nominal et la planche d'états restent identiques pixel par pixel lors de cet essai A/B. À 960 × 640, zoom 75 %, l'écart maximal est d'un niveau RVB sur 255, avec une erreur moyenne par canal inférieure à 0,0002 niveau.
+
+La correction se limite au banc isolé. Une seconde campagne conserve le même protocole, les mêmes tailles, les mêmes mesures et les mêmes références visuelles. Les preuves initiales sont conservées dans [Linux](da04-preuves/linux-initial/) et [macOS](da04-preuves/macos-initial/).

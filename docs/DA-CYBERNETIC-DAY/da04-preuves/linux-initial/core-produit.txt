@@ -1,0 +1,306 @@
+SUBDESTRUCKT ARCH-G3 — tests natifs du coeur
+[dsp]
+  G-05 fs=44100 K=2 fsE=88200 D=1.837500 Thiran1 d0=1 a=0.088435 |H|-1 max=3.3e-16 tau(DC)=1.837500000 tau(1k)=1.837606 ; tau(f) : 5000Hz=1.84014 10000Hz=1.84804 15000Hz=1.86110 20000Hz=1.87904
+  G-05 fs=48000 K=1 fsE=48000 D=1.000000 entier exact : oui
+  G-05 fs=88200 K=1 fsE=88200 D=1.837500 Thiran1 d0=1 a=0.088435 |H|-1 max=3.3e-16 tau(DC)=1.837500000 tau(1k)=1.837606 ; tau(f) : 5000Hz=1.84014 10000Hz=1.84804 15000Hz=1.86110 20000Hz=1.87904
+  G-05 fs=96000 K=1 fsE=96000 D=2.000000 entier exact : oui
+  G-05 fs=22050 K=4 fsE=88200 D=1.837500 Thiran1 d0=1 a=0.088435 |H|-1 max=3.3e-16 tau(DC)=1.837500000 tau(1k)=1.837606 ; tau(f) : 5000Hz=1.84014 10000Hz=1.84804
+  G-05 fs=32000 K=2 fsE=64000 D=1.333333 Thiran1 d0=1 a=0.500000 |H|-1 max=4.4e-16 tau(DC)=1.333333333 tau(1k)=1.333572 ; tau(f) : 5000Hz=1.33940 10000Hz=1.35920 15000Hz=1.39847
+  G-05 fs=192000 K=1 fsE=192000 D=4.000000 entier exact : oui
+RESULT G-05 PASS retard T2 : D entier exact ou Thiran1 (|H|=1, tau(DC)=D, tau(1k) a 0,5 %), K=2 a 44,1 kHz, K=1 a 48/88,2/96 kHz
+  G-06 K=2 latence declaree=32, pic de la reponse impulsionnelle a +32
+  G-06 K=4 latence declaree=35, pic de la reponse impulsionnelle a +35
+  G-06 fs=44100 K=2 latence=32 (attendu 32)
+  G-06 fs=48000 K=1 latence=0 (attendu 0)
+  G-06 fs=88200 K=1 latence=0 (attendu 0)
+  G-06 fs=96000 K=1 latence=0 (attendu 0)
+RESULT G-06 PASS latence du decimateur = pic impulsionnel exact (K=2,4) ; 32 ech. a 44,1 kHz, 0 a 48/88,2/96 kHz
+[topologie]
+RESULT G-01a PASS regles B sticky : cycle -> D, auto-boucle -> D, survivants jamais reclasses, retarget = nouvel id, union dans une transaction
+RESULT G-01b PASS 1200 sequences, 48000 transactions aleatoires : Immediate acyclique, ordre topologique, survivants inchanges, ids croissants jamais reutilises (0 echecs)
+RESULT G-02 PASS 6 transactions invalides rejetees sans effet partiel (etat et nextRouteId identiques)
+RESULT G-01c PASS validation au chargement : cycle Immediate, auto-boucle I, doublons, ids hors plage refuses
+[etat]
+RESULT G-03a PASS preset minimal conforme, encodage deterministe, 300 allers-retours exacts (0 echecs)
+RESULT G-03b PASS 16 etats invalides refuses sans effet (version future, cycle I, auto-boucle I, doublons, hors plage, NaN, inconnu, manquant, tronque)
+[moteur]
+RESULT G-04 PASS empoisonnement NaN des sorties non calculees : 0 violation aux 4 frequences ; controle negatif (ordre inverse) detecte : oui
+RESULT G-01d PASS profondeur 0 : la route et sa classe D restent dans le graphe compile ; contribution exactement nulle (sortie identique au graphe sans la route)
+RESULT G-07 PASS rendus identiques bit a bit (2 executions) et invariants aux blocs 1/7/32/64/128/256/512/variables, aux 4 frequences
+RESULT G-08 PASS note-on appliquee a son offset exact (zero avant, son a l'offset a K=1) ; note-off avant note-on dans un meme echantillon ; priorite derniere note
+RESULT G-09 PASS WT seul (220 Hz) : harmoniques 2..10 en 1/k a 0.001 dB pres (seuil 0,5), energie inharmonique -82.8 dB (seuil -40), independance vis-a-vis du FM : identique bit a bit
+RESULT G-10 PASS FM seul OP2>OP1, I=1 rad : bandes laterales k=0..3 conformes a |Jk(1)|, ecart max 0.112 dB (seuil 0,5) ; J0:-0.000dB J1:+0.000dB J2:-0.000dB J3:-0.000dB
+RESULT G-11 PASS CROSS WT>FM mesurable (NMSE >= -20 dB, ecart spectral >= 1 dB), inactif identique bit a bit a la reference : [48.0k route seule NMSE -5.1 dB, ecart 29.33 dB, inactif=ref oui] [48.0k cycle B-T2 NMSE -5.1 dB, ecart 29.33 dB, inactif=ref oui] [44.1k route seule NMSE -5.0 dB, ecart 31.37 dB, inactif=ref oui] [44.1k cycle B-T2 NMSE -5.0 dB, ecart 31.37 dB, inactif=ref oui]
+RESULT G-12 PASS CROSS FM>WT mesurable (NMSE >= -20 dB, ecart spectral >= 1 dB), inactif identique bit a bit a la reference : [48.0k route seule NMSE -0.1 dB, ecart 18.93 dB, inactif=ref oui] [48.0k cycle B-T2 NMSE -0.1 dB, ecart 18.89 dB, inactif=ref oui] [44.1k route seule NMSE -0.1 dB, ecart 19.02 dB, inactif=ref oui] [44.1k cycle B-T2 NMSE -0.1 dB, ecart 19.09 dB, inactif=ref oui]
+RESULT G-13 PASS CROSS Master -> 0 en cours de note : apres la rampe, sortie identique bit a bit a une reference sans CROSS (aucun reset de phase) : [44.1k avant: NMSE -5.0 dB ; apres rampe: identique bit a bit] [48.0k avant: NMSE -4.2 dB ; apres rampe: identique bit a bit] [88.2k avant: NMSE -4.4 dB ; apres rampe: identique bit a bit] [96.0k avant: NMSE -4.3 dB ; apres rampe: identique bit a bit]
+RESULT G-14 PASS 6 transactions en cours de note (dont union cyclique), sequence fondu-sortie / bascule / fondu-entree, poison actif : [48.0k K=1 : union cyclique presente, chevauchement 0 ech., NaN 0, burst D4 max +3.1 dB] [44.1k K=2 : union cyclique presente, chevauchement 0 ech., NaN 0, burst D4 max -0.0 dB] (metrique de clic rapportee sans seuil)
+RESULT G-15 PASS 200 configurations aleatoires x 2 s (parametres, topologies, notes, automation) : 0 en defaut ; garde |y|>32 : 0 ; borne PM +/-32 rad atteinte : 0
+RESULT G-16 PASS Panic : silence exact apres 5 ms (oui), note suivante normale (crete 0.397) ; NaN injecte : 1 reinitialisation(s), sortie toujours finie, reprise du son (oui)
+RESULT G-17 PASS sans note : sortie exactement nulle ; 1 s apres la fin du relachement : crete < -120 dBFS (4 frequences)
+RESULT G-19 PASS deux instances entrelacees (table immuable partagee) : sorties identiques bit a bit aux rendus separes
+RESULT G-18 PASS allocations/liberations pendant Engine::process sur l'ensemble des rendus : 0 (seuil 0)
+[arch-g4]
+RESULT REG-ID PASS 735 StableID figes (liste de reference, ordre, type, version), uniques ; 22 parametres v1 identiques a l'oracle b5 (seul ecart admis : minimum d'amp.attack 0 au lieu de 0,001, MM-2) : oui ; metadonnees C26 coherentes : oui
+RESULT REG-01 PASS non-regression 0.1.0-b5 contre l'oracle fige (5 scenarios x 4 frequences) : NMSE max -400.0 dB (seuil -100), ecart max 0 (seuil 1e-5), L==R, latence identique ; 20/20 rendus identiques bit a bit
+[arch-g4 fonctions]
+RESULT ST-01 PASS 300 etats v2 aleatoires (matrice, courbes, noms UTF-8, seeds, instance) : aller-retour exact, scope preset sans instance (0 echecs)
+RESULT ST-03 PASS 23/23 etats v2 invalides refuses sans effet
+  ECHEC /workspace/SUBDESTRUCKT/tests/core/test_g4_features.cpp:220 : ok
+RESULT ST-02 FAIL 40 etats v1 produits par le codec b5 fige : migration acceptee, parametres v1 exacts, autres au defaut, routes/classes identiques ; rendu bit a bit = oracle : 39/40
+RESULT MIDI-01 PASS pitch bend : rapport 2^(+-n/12) a 1e-9, Up/Down independants (2/2, 12/5), retour exact a 0, defaut +-2
+RESULT MIDI-02 PASS priorites Last/Low/High conformes sur sequence scriptee (6 evenements) ; Legato meme selection que Mono
+RESULT MIDI-03 PASS sustain CC64 : note tenue apres note-off (1), relachee au relachement de la pedale (1)
+RESULT MIDI-04 PASS meme echantillon : expression (bend) appliquee avant note-on (ordre C11)
+RESULT ENV-01 PASS DAHDSR : delay 100 (100), pic a 299 (300), fin du hold 350 (350) ; exp release au repos en 1668 ech. (<= 2000) ; loop 11 cycles (>= 3)
+  LFO-01 libre 0.50 Hz mesure 0.50000 Hz
+  LFO-01 libre 3.00 Hz mesure 3.00000 Hz
+  LFO-01 libre 40.00 Hz mesure 40.00000 Hz
+RESULT LFO-01 PASS LFO libre a +-0,1 % (0,5/3/40 Hz) ; sync 1/4 a 120 bpm : periode 24000 ech. +-1 (1), phase verrouillee sur ppq (1)
+  MOD-01 Oct 1 ; Via : 1.366040258 (attendu 1.366040258)
+RESULT MOD-01 PASS domaine Oct exact (1e-9), Via (1-a)+a*v, raisons d'inactivite (audio non supporte, discret, suiveur amont), budget audio-rate 16, cycle macro refuse sans effet, 64 max, fusion : doublon ignore, depassement refuse
+  WT-01 stepped 1 wrap 1 mirror 1 distinct -7.3 dB
+  WT-02 Z type 1 : NMSE vs Z=0 5.0 dB, hors grille -42.7 dB
+  WT-02 Z type 2 : NMSE vs Z=0 2.8 dB, hors grille -45.5 dB
+  WT-02 Z type 3 : NMSE vs Z=0 -17.0 dB, hors grille 0.0 dB
+RESULT WT-01/02/03 PASS XY Stepped/Wrap/Mirror/formes distinctes 1 ; Z=0 neutre bit a bit (3 transformations) 1, Z actif mesurable 1, periode conservee (Warp/Fold) 1 ; repliement Raw -12.1 dB vs Clean -90.3 dB (ecart >= 10)
+  FM-02 LinFM 1.07538 (attendu 1.07539), ExpFM 1.05373 (attendu 1.05370)
+  FM-03 fixed 1234.500 offset 540.000 coarse/fine 668.844
+RESULT FM-01..04 PASS OP4>OP3 PM conforme a |Jk(1)| (ecart max 0.000 dB, seuil 0,5) 1 ; LinFM/ExpFM frequence moyenne a 0,1 % 1 ; Fixed/Offset/Coarse/Fine a 0,1 cent 1 ; Mute (modulation inchangee, bit a bit) / Disable (aucune modulation) 1
+RESULT CR/SYNC/DRN/Q PASS Cross Audio Mix = somme (ecart 6e-08), Crossfade extremites, Ring : 1 ; BUS cycle classe D : 1 ; Cross Reset sans reset de phase (bit a bit) : 1 ; sync hard interne +7 st : hors grille -37.1 dB (<= -30) ; Drone tient le gate 1, Panic desarme 1 ; Quality High = 2K, Eco = Normal, latence = decimateur : 1
+RESULT RNG-01 PASS PCG32 vecteurs de reference 1 ; chi2 PCG32 233.3, xoshiro128** 296.7 (fenetre 192..330) ; seek deterministe 1 ; modele retenu : PCG32
+RESULT CHAOS-01 PASS Lorenz/Rossler/logistique : 1e7 pas a 0,01 et 100 Hz, bornes, finis, deterministes ; modele retenu (premier conforme) : 0 (0 = Lorenz)
+RESULT G-15b PASS espace des 22 parametres v1 (protocole G-15) : 200 configurations x 2 s : 0 en defaut ; garde |y|>32 : 0
+RESULT G-15c PASS tous parametres, gains de sortie <= 0 dB : 200 configurations x 2 s : 0 en defaut ; garde |y|>32 : 0
+RESULT RT-G4 PASS allocations pendant Engine::process sur l'ensemble des rendus G4 : 0 (seuil 0)
+[arch-g4 filtres]
+RESULT FLT-01 PASS F1 a 1 kHz : LP12 -3.01 dB, HP12 -3.01 dB (cible -3,01 +-0,5) ; pente 4fc-8fc LP12 13.3 dB/oct (12 +-1,5), LP24 26.6 (24 +-3) ; BP pic 1000 Hz (+-2 %) ; Notch -298.7 dB (<= -30)
+RESULT FLT-02 PASS 300 configurations aleatoires (F1..F4, resonance max, cutoff audio-rate 20 Hz-20 kHz, bruit +-1, excitations) : 0 en defaut ; |y| max 14.18 (< 16)
+RESULT FLT-03 PASS F2 comb : pic de resonance a fc, ecart max 0.00 cents (seuil 5) sur 40/110/440/1000/4000 Hz a 48 et 96 kHz
+RESULT FLT-04 PASS F4 modal : 8 modes harmoniques a 220 Hz a 1 cent pres 1 ; T60 mode 1 = 1.000 s (1 s +-10 %) ; Freeze non arme apres garde-fou : crete 4.4e-36 (nulle), arme : 0.15 (conservee)
+RESULT FLT-05 PASS F3 drive 0 a -40 dBFS : ecart a F1 0.000 dB a fc, 0.000 dB a 4fc (<= 0,5) ; THD drive 0/12/24 dB : 0.0196 < 0.1725 < 0.3812
+RESULT FLT-06/07 PASS excitation Note sans entree : silence avant, resonance apres 1 ; Linked L==R, Dual Mono+spread L!=R 1 ; changements de type en cours de note : finis, 0 allocation 1
+[arch-g4 destruction]
+RESULT DST-01 PASS N1 neutre (fold 0, drive 0) : NMSE -51.6 dB vs entree retardee 1/2 ech. (<= -40) ; THD drive 0/12/24 : 0.009 < 0.145 < 0.677 ; repliement (3,1 kHz, drive 24, fold 1) naif -0.7 dB (194 ns/ech), ADAA1 -2.5 dB (195 ns), ADAA1+Kx2 -6.1 dB (666 ns) ; retenu : aucun sous -40 dB : ADAA1 + Kx2 le plus bas
+RESULT DST-02 PASS D1 16 bits ratio 1 : NMSE -97.2 dB (<= -80) ; 4 bits : SNR 26.2 dB (25,8 +-3) ; ratio 4 Raw/Step : paliers de 4 echantillons 1
+RESULT DST-03 PASS Y1 : -6 dBFS seuil -20 ratio 4 -> -16.29 dBFS (-16,5 +-0,5) ; gate -30 dB sur -50 dBFS : attenuation 190.0 dB (>= 40) ; transient +1 : attaque/sustain 19.2 dB > 0.0 dB
+RESULT DST-04 PASS S1 Ring 100 Hz sur 1 kHz : porteuse -131.1 dB (<= -40), raies 900/1100 equilibrees (0.07 dB) ; Shift +100 Hz : image 900 Hz -49.1 dB (<= -30)
+  DST-05 diagnostic cfg 0 : crete par seconde 0.5 1.06e-05 3.71e-10 1e-12
+  DST-05 diagnostic cfg 1 : crete par seconde 0.5 2.89e-07 6.23e-12 1e-12
+  DST-05 diagnostic cfg 2 : crete par seconde 0.5 1.23e-05 7.36e-08 4.4e-10
+  DST-05 diagnostic cfg 3 : crete par seconde 0.5 1e-12 1e-12 1e-12
+  DST-05 diagnostic cfg 4 : crete par seconde 0.5 1.06e-05 3.71e-10 1e-12
+RESULT DST-05 PASS N2 : 200 configurations fb max non armees : 0 en defaut, queue a 11-12 s -88.9 dBFS (< -60, pas d'auto-oscillation) ; armee : 0.4 dBFS apres 1,9 s (persistance)
+  DST-06 diagnostic : crete de la sortie gelee 0.98
+RESULT DST-06 PASS D2 Freeze arme : periode 2400 ech. (2400 +-1, correlation 1.000) ; vitesse -1 : correlation avec le segment inverse 1.000 (>= 0,9)
+RESULT DST-07 PASS Y2 profondeur +1 : attaque/sustain 1.9 dB > 0.0 dB (profondeur 0) ; enveloppe source dans [0.00 ; 1.00] c [0,1]
+RESULT DST-08 PASS S2 : latence = N exactement (mix 0) et +-1 (mix 1) pour N = 512..4096 1 ; latence de chaine declaree (K) 1 ; Freeze arme : RMS -17.9 puis -17.9 dB (+-3) sans entree
+RESULT DST-09 PASS 48 configurations (6 emplacements aleatoires dont gains de sortie jusqu'a +24 dB et makeup +36 dB, 4 Fs, 2 s, notes) : 0 en defaut (garde +30 dBFS), 0 allocation(s)
+RESULT DST-09b PASS memes configurations, gains de sortie <= 0 dB et makeup 0 dB : 0 en defaut, 0 allocation(s)
+RESULT DST-10 PASS mix 0 = contournement bit a bit (N1, D1, Y1, S1, N2, D2, Y2) : 1
+[arch-g4 etat]
+RESULT ST-RND-01 PASS Randomize : deterministe (seed+compteur), compteur different -> different, 249 parametres changes, verrous et familles respectes 1, intensite 0 neutre, etat valide
+RESULT ST-RND-02 PASS Mutate : ecart normalise <= intensite x echelle du profil x 0,15 (Controlled/Industrial/Experimental), deterministe
+RESULT ST-RND-03 PASS transaction refusee (etat invalide) : etat et compteurs inchanges
+RESULT UNDO-01 PASS Undo/Redo : capacite 128 (140 poussees), restauration exacte avec compteurs RNG, redo sans tirage, redo efface par une nouvelle transaction, doublon ignore ; memoire estimee 14540 octets
+RESULT EVO-01 PASS Evolve : decalages bornes (<= 0.120) Anchored/Drift 1/1 ; moyenne quadratique Anchored 2.22e-03 < Drift 5.00e-03 ; Commit = Base + decalage 1 ; Reset nul 1 ; hors liste blanche inchange
+RESULT PRE-01 PASS bibliotheque : 7 presets usine valides et chargeables ; sauvegarde atomique/rechargement exact (scope preset, tags) ; favori persistant ; fichier corrompu refuse
+RESULT WTA-01 PASS SHA-256 (vecteurs FIPS) ; WAV float32 aller-retour exact ; import cycles 2048 exact, id deterministe user:09419868af43d085 ; cycle 1024 -> 2048 ecart 5.3e-08 (< 1e-5) ; banque integree a l'etat : aller-retour exact, alteration refusee
+[arch-g4.1]
+RESULT BAL-01 PASS balance WT/FM : centre = 0.2.0 bit a bit, -1 = WT seule et +1 = FM seul bit a bit (modulation CROSS inchangee), aucune amplification
+RESULT ENV-02 PASS declenchement Voice/Note/Gate conforme (Mono-Voice relance, Legato-Voice non, Legato-Note relance, Mono-Gate non) 1 ; saut max 0.006667 (pente) 1 ; sync 1 noire : 24000 ech. a 120 bpm (24000), 32000 a 90 bpm (32000)
+RESULT ENV-03 PASS sync tempo : BPM 120 -> 60 a mi-attaque : fin d'attaque a 35968 ech. (36000 +-128), pas max 0.00133 (<= pente 60 bpm), niveau a la bascule 0.501
+RESULT HR-01 PASS 50 configurations aleatoires a gains <= 0 dB : engagements ELP 0 (0 attendu), crete 0.07 (< 16) : sortie inchangee par SPEC-HR-01
+RESULT HR-02 PASS protocole DST-09 sous SPEC-HR-01 (proposee) : garde +30 dBFS 0, non-finis 0, engagements ELP rapportes 754915
+RESULT MT-01 PASS microtuning : Custom +50 ct sur La -> 452.8930 Hz ; Equal ignore les ecarts (440.0000) ; A4 432 -> 432.0000
+RESULT FOL-01 PASS suiveur WT : 0.1100 puis 0.2200 pour un niveau double (rapport 2.000) ; route suiveur WT -> cutoff global active, effet NMSE 4.4 dB
+  N1-02 Quality Normal mix 0 : pic a +27 (declare 27)
+  N1-02 Quality Normal mix 1 : pic a +27 (declare 27)
+  N1-02 Quality High mix 0 : pic a +41 (declare 41)
+  N1-02 Quality High mix 1 : pic a +40 (declare 41)
+RESULT N1-02 PASS N1 hybride (3,1 kHz, drive 24, fold 1) energie repliee : Eco/ADAA1 -2.5 dB (173 ns), Normal x2 -38.5 dB (773 ns), High x4 -54.1 dB (1588 ns) ; cas modere (1 kHz, drive 12, fold 0,5) : -92.5 / -92.4 / -92.4 dB ; latence declaree = mesuree, dry/wet aligne 1 (Normal 27, High 41 ech.)
+RESULT WT-SM-01 PASS morph spectral : point de grille NMSE -144.9 dB (<= -60) ; milieu de formes en opposition de phase : RMS spectral 0.337 vs extremite 0.337 (>= 0,7x), lineaire 0.0000 (<= 0,05x)
+RESULT CAP-01 PASS captures R2 : D2 12000 trames, S2 1025 bins ; restauration sans entree : D2 -0.0 dB, S2 -0.0 dB vs original (+-3 ; sans capture : silence) ; etat aller-retour 1, capture alteree refusee 1 ; preset arme desarme 1 ; allocations RT 0
+RESULT WT-ED-01 PASS banques utilisateur : 5 generateurs deterministes et bornes 64x16 1 ; forme dessinee (DC 1.5e-11, crete 1.000) 1 ; remplacement par copie 1 ; fichier .sdwt aller-retour (meme id) 1, altere refuse 1 ; banque integree a l'etat 1
+RESULT CHR-01 PASS Character WT (3 profils) et FM : neutre bit a bit a 0, effet deterministe > 0 : 1
+RESULT TOPO-01 PASS 10 topologies FM : transactions valides et acycliques (immediat), routes CROSS conservees, rendus finis, 45/45 paires distinctes
+RESULT MACRO-01 PASS dependances : M1>M2 accepte 1 ; M2>M1 refuse 1 ; cycle a 3 refuse 1 ; auto-cycle refuse 1 ; suiveur WT > WT X inactif (raison affichee), > cutoff global actif 1
+[arch-g4.1 audit]
+RESULT AUD-01 PASS 735 parametres : 726 avec effet audio mesure (contexte d'activation), 9 exceptions justifiees (armements, criteres dedies), 0 sans effet ; 6482 rendus
+[ARCH-G4.2 : ELP]
+  ECHEC /workspace/SUBDESTRUCKT/tests/core/test_g42.cpp:47 : e1
+RESULT ELP-01 FAIL fonction ELP : identite exacte sur 10^6 points de [-16,16] 1 ; impaire 1 ; strictement croissante sur ]16,1e6] 0 (premier plateau numerique a |y| = 262.3 soit +48.4 dBFS ; non decroissante 1) ; < 32 pour toute entree finie (jusqu'a DBL_MAX) 1
+RESULT ELP-02 PASS continuite au seuil : |f(16+e)-(16+e)| <= e^2/16 (pire rapport 0.002) 1 ; pente a droite 0.999999991 1 ; 1-lipschitzienne sur 10^5 paires 1
+RESULT ELP-03 PASS borne asymptotique : f(1e6) = 31.999998 (>= 31.99), f(DBL_MAX) = 31.999998400 soit 30.1030 dBFS (<= 30.103)
+RESULT ELP-04 PASS 30 configurations a crete dans ]1,16[ (62 tirages) : identiques bit a bit avec et sans ELP 30/30, engagements 0
+RESULT ELP-05 PASS 24 configurations extremes (gains au maximum, sauts de gain de sortie par bloc, 4 Fs) : 0 en defaut ; crete 31.9999981 (< 32) ; garde 0 ; non-finis 0 ; engagements ELP 4935854 ; coherence telemetrie/echantillons > 16 : 0 ecart(s)
+RESULT ELP-06 PASS contre-epreuve du protocole DST-09 : avec ELP garde 0 (engagements ELP 754915) ; SANS ELP garde 638487 (> 0 attendu) : le PASS de G-15/DST-09 depend de SPEC-HR-01 (proposee)
+RESULT ELP-07 PASS (a) limiteur -6 dB sous +24 dBFS : limiteur 749, ELP 0, garde 0, crete 0.5012 (plafond 0.5012) 1 ; (b) > +24 dBFS : ELP 95170, limiteur 3763, garde 0, crete 0.5012 1 ; (c) telemetrie = compteurs internes 1
+[ARCH-G4.2 : AUT]
+RESULT AUT-01 PASS 9 armements : suspendu = desarme bit a bit 9/9 ; autorise = moteur arme historique bit a bit 9/9 ; armement audible dans le scenario 9/9 : flt.wt.arm(effet) flt.fm.arm(effet) flt.gl.arm(effet) dst.wt1.arm(effet) dst.wt2.arm(effet) dst.fm1.arm(effet) dst.fm2.arm(effet) dst.gl1.arm(effet) dst.gl2.arm(effet) ; allocations RT 0
+[ARCH-G4.2 : D2]
+RESULT D2-01 PASS historique, Position 0 : ecart fb 0,25 / 0,5 / 1 vs fb 0 = -344.8 / -344.8 / -344.8 dB (<= -60 attendu a fb 1) : Feedback inaudible
+RESULT D2-02 PASS candidat C1, Position 0 : ecart fb 0,25 / 0,5 / 1 vs fb 0 = -14.0 / -8.7 / -3.8 dB (>= -20 a fb 1, croissant) : Feedback audible
+RESULT D2-03 PASS non-regression : fb 0, 30 configurations (taille, vitesse +-4, Repeat, Position, Crossfade, gel) candidat = historique bit a bit 30/30 ; gel actif avec fb > 0 : 30/30
+  ECHEC /workspace/SUBDESTRUCKT/tests/core/test_g42.cpp:459 : stable
+RESULT D2-04 FAIL stabilite 60 s (fb 1, pleine echelle, Repeat 1, vitesses -4/-1/0,25/1/4, historique et candidat) : finis, crete max 2.823 (<= 4), croissance RMS 50-60 s / 40-50 s max 1.147 (<= 1,05) ; detail : H v-4.00 : crete 2.823, RMS 40-50 1.1028, 50-60 1.1327 (x1.027) ; H v-1.00 : crete 2.741, RMS 40-50 0.9291, 50-60 0.9380 (x1.010) ; H v0.25 : crete 2.796, RMS 40-50 1.2456, 50-60 1.1149 (x0.895) ; H v1.00 : crete 2.671, RMS 40-50 0.9747, 50-60 1.1181 (x1.147) ; H v4.00 : crete 2.809, RMS 40-50 1.0953, 50-60 1.0397 (x0.949) ; C1 v-4.00 : crete 2.477, RMS 40-50 0.5876, 50-60 0.5771 (x0.982) ; C1 v-1.00 : crete 2.346, RMS 40-50 0.6681, 50-60 0.6536 (x0.978) ; C1 v0.25 : crete 2.692, RMS 40-50 0.8018, 50-60 0.8184 (x1.021) ; C1 v1.00 : crete 2.601, RMS 40-50 0.6671, 50-60 0.6368 (x0.955) ; C1 v4.00 : crete 2.496, RMS 40-50 0.5880, 50-60 0.5772 (x0.982) ;
+  ECHEC /workspace/SUBDESTRUCKT/tests/core/test_g42.cpp:513 : d4c
+RESULT D2-04c FAIL COMPLEMENTAIRE (defini apres diagnostic de D2-04, ne le remplace pas) : sans excitation, energie non croissante et RMS 170-180 s <= -40 dB (pire -50.3 dB) 0 hausse H v1.00 canal R fenetre 60-70 s 1.179 > 1.127 ; ; 300 s stereo decorrelee : finis, crete 2.946 (<= 4) 1 ; rapports fenetres longues 180-300 / 60-180 s (descriptifs) : H v-4.00 x0.992 H v-1.00 x1.048 H v0.25 x1.073 H v1.00 x0.895 H v4.00 x0.994 C1 v-4.00 x1.000 C1 v-1.00 x1.006 C1 v0.25 x1.001 C1 v1.00 x0.980 C1 v4.00 x1.000
+RESULT D2-05 PASS deterministe (2 rendus identiques bit a bit) 1 ; sauts par bloc de fb/Position/gel/vitesse : finis 1 ; allocations 0 (historique et candidat)
+[ARCH-G4.3 : empreintes 0.3.1, ELP]
+::notice title=GOLDEN-G43::other 12e8dd9cde31c3d3 b054ed8964475353 cae0e77e58d3ec9f 438461b457a81487 627ccf38578c0d83 e45150d129f58f03 3ef96ac18fe50da3 2b09bbf73369bb3f 5e6f2c432df5a43f b2d7757f2b3916f3 9c85873d917dd29b 8bc1ee04e786d663 7e548b745ebaf2ef b02b45389ca98bab 27cfb8c2ba60ff03 91a69c887b087993 61c126357528702f 7eecbbadc4e2267f 106d765e07bd8fcb f2e9e0025d63d193
+RESULT ZC-03 FAIL empreintes 0.3.1 absentes pour la plate-forme other (publiees en annotation, a consigner)
+RESULT ELP-01R PASS ELP (plateau numerique accepte) : (a) identite exacte sur 10^6 points 1 ; (b) symetrie exacte 1 ; (c) monotonie non stricte (10^5 points jusqu'a DBL_MAX, 10^6 paires) 1 ; (d) continuite au seuil et 1-lipschitzienne 1 1 ; (e) |f| < 32 et (float)f < 32.0f 1 ; (f) non-finis traites par la garde (reinitialisations 1, engagements ELP 0) 1
+[ARCH-G4.3 : TRANSPORT AUTHORIZATION]
+RESULT TA-01 PASS instance neuve a l'arret : energie 3 s 0.00e+00 (< 1e-9) ; travail a l'arret : D2 gele arme rejoue sans transport 1.99e-01 (> 1e-3), autorisee 1
+RESULT TA-02 PASS restauration a l'arret (9 armements dont D2/S2/N2/modal, Drone, 2 captures) : 200 blocs ARRET bit a bit = etat desarme sans Drone 1 ; suspendu publie 1 ; captures appliquees 0 (0 attendu)
+RESULT TA-03 PASS STOP->PLAY : autorisation au premier bloc LECTURE (source transport, autorisations 1) ; rendu bit a bit = reference autorisee explicitement au meme bloc 1 ; captures appliquees 2 (2 attendu, une fois) ; energie autonome 1.97e-01
+RESULT TA-05 PASS STOP apres PLAY : autorisation conservee 1 ; 600 blocs ARRET bit a bit = reference 1
+RESULT TA-25 PASS journal TA : sequence > suspension > transport arret > transport lecture > autorisation > capture appliquee > capture appliquee > transport arret ; pertes 0
+RESULT TA-04 PASS enregistrement : (a) ARRET->LECTURE+ENR autorise 1 ; (b) restauration pendant LECTURE puis punch-in : non autorise avant 1, autorise par enregistrement 1 ; (c) ENR sans LECTURE : non autorise 1
+RESULT TA-06 PASS boucle (10 retours), seek, 24 changements de tempo pendant LECTURE : autorisations 1, captures appliquees 2 ; rendu bit a bit = reference sans ces evenements 1
+RESULT TA-07 PASS Autoriser explicite a l'arret : autorise au bloc suivant 1 (source explicite) ; commande anterieure a une restauration plus recente : ignoree 1 (commande perimee journalisee)
+RESULT TA-08 PASS preset (armements desarmes, captures) : ARRET puis LECTURE bit a bit = desarme sans capture 1 (captures appliquees 0, autorisation sans armement 1) ; preset charge pendant LECTURE autorisee (1.99e-01) : rendu bit a bit = meme historique desarme au meme bloc 1, aucune capture reappliquee ; gel non arme = traine bornee (6.01e-02 a 2 s, 1.96e-42 apres le garde-fou de 10 s)
+RESULT TA-09 PASS Panic sans armement : revoque 1 (verrou, revocations 1) ; avec armements : 1.96e-01 -> 0.00e+00 (< 1e-9 apres la rampe) ; configuration inchangee 1
+RESULT TA-11 PASS LECTURE maintenue 5 s apres Panic, punch-in compris : toujours revoquee 1 (autorisations 1)
+RESULT TA-12 PASS ARRET puis LECTURE apres Panic : nouvelle autorisation 1 (captures reappliquees 2) ; contenu D2 = capture bit a bit 1 ; gel rejoue 1.98e-01
+RESULT TA-10 PASS Panic dans le meme bloc qu'une autorisation : non autorise et rendu bit a bit = Panic sans candidat (bloc et 20 blocs suivants) 6/6 : [lecture offset 0 : ok] [lecture offset 300 : ok] [Autoriser offset 0 : ok] [Autoriser offset 300 : ok] [rendu offset 0 : ok] [rendu offset 300 : ok]
+RESULT TA-13 PASS transport INCONNU : LECTURE, INCONNU x50, LECTURE -> aucune transition 1 ; ARRET, INCONNU x50, LECTURE -> autorise 1 ; INCONNU seul : ni revocation 1 ni autorisation 1
+RESULT TA-14 PASS premier bloc deja en LECTURE (restauration ou duplication pendant la lecture) : non autorise pendant 100 blocs 1 ; puis ARRET->LECTURE : autorise 1
+  ECHEC /workspace/SUBDESTRUCKT/tests/core/test_g43_ta.cpp:510 : ok
+RESULT TA-15 FAIL rendu hors temps reel : (a) premier bloc en LECTURE apres restauration, sans ARRET observe ni editeur ni thread message : autorise par rendu hors temps reel, rendu bit a bit = reference autorisee au meme bloc 1, contenu autonome 1.93e-01, captures 2 ; (b) INCONNU : non 1 ; (c) ARRET : non 1 ; (d) verrou Panic : non 1 ; (e) retour temps reel : conservee 0
+RESULT TA-16 PASS re-preparation (96 kHz/64, High/512, 44,1 kHz Eco, 48 kHz) : autorisation conservee 1 ; captures reappliquees apres chaque preparation 1 ; instance suspendue : reste suspendue sans application 1 puis STOP->PLAY autorise 1
+RESULT TA-17 PASS concurrence (meme frontiere de bloc) : L,A,P:revoquee L,P,A:revoquee A,L,P:revoquee A,P,L:revoquee P,L,A:revoquee P,A,L:revoquee ; sans Panic : L,A autorisee 1, A,L suspendue 1 ; deux chargements avant tout bloc : captures du second seulement 1
+RESULT TA-18 PASS aucune persistance : aucun champ d'autorisation dans l'etat 1 ; etat independant de l'autorisation (codec sans entree d'execution, aller-retour exact) 1 ; instance/processeur : TA-18w
+RESULT TA-19 PASS independance : transport, Autoriser et Panic envoyes a A sans effet sur B (rendu bit a bit = B seul) 1
+RESULT TA-21 PASS Drone : (a) restaure et suspendu : relache normal, energie 1,5 s apres Note Off 1.90e-16 (< 1e-9) ; (b) apres STOP->PLAY : maintien 1.78e-01 ; (c) drone_restore : TA-21w ; (d) mis en marche a l'arret : maintien 1.79e-01 ; (e) Panic : Drone desarme et revocation 1
+RESULT TA-22 PASS All Notes Off : aucune revocation, Drone maintenu (1.79e-01) 1 ; All Sound Off : revocation, verrou, silence 1 (traduction CC120/CC123 : TA-22w)
+RESULT TA-20 PASS 0 allocation dans Engine::process sur toutes les sequences TA (0) ; processBlock : TA-20w ; RTSan : CI ; cout de la machine d'autorisation (Windows, ne certifie pas M3/M4 Max) : 6.2 ns par bloc hote (journal compris), soit 0.0087 % d'un bloc de 256 echantillons a 281 ns/echantillon
+[ARCH-G4.3 : captures R2]
+RESULT R2-01 PASS trajectoire S2 (reference activee depuis C vs restauree, suspendue, reautorisee par STOP->PLAY ; et par rendu hors temps reel) : pire ecart RMS par bande 0.000 dB, pire trame 0.000 dB, pire rendu 0.000 dB (<= 0,5) ; pente vs contrat : pire ecart relatif 0.3 % (<= 10 %) ; [44.1 kHz Decay 0.30 : bandes 0.000 dB, trame 0.000 dB, rendu 0.000 dB, pente -2.15 dB/s (contrat -2.15)] [44.1 kHz Decay 0.50 : bandes 0.000 dB, trame 0.000 dB, rendu 0.000 dB, pente -0.79 dB/s (contrat -0.79)] [44.1 kHz Decay 0.80 : bandes 0.000 dB, trame 0.000 dB, rendu 0.000 dB, pente -0.31 dB/s (contrat -0.31)] [44.1 kHz Decay 0.95 : bandes 0.000 dB, trame 0.000 dB, rendu 0.000 dB, pente -0.22 dB/s (contrat -0.22)] [44.1 kHz Decay 1.00 : bandes 0.000 dB, trame 0.000 dB, rendu 0.000 dB, pente 0.00 dB/s (contrat 0.00)] [48.0 kHz Decay 0.30 : bandes 0.000 dB, trame 0.000 dB, rendu 0.000 dB, pente -2.15 dB/s (contrat -2.15)] [48.0 kHz Decay 0.50 : bandes 0.000 dB, trame 0.000 dB, rendu 0.000 dB, pente -0.79 dB/s (contrat -0.79)] [48.0 kHz D
+RESULT R2-03 PASS decroissance contractuelle (demi-vie T = 0,1 + 30 Decay^2) : pire ecart relatif de pente 0.3 % (<= 10 %) ; Decay = 1 : energie constante (voir R2-01)
+RESULT R2-04 PASS restitution via TRANSPORT AUTHORIZATION (STOP->PLAY) et via rendu hors temps reel : criteres R2-01 tenus ; D2 : segment identique bit a bit (TA-12)
+  ECHEC /workspace/SUBDESTRUCKT/tests/core/test_g43_ta.cpp:892 : ok
+RESULT R2-02 FAIL contenu initial : spectre tenu relu apres application = capture (Decay 1, ecart relatif max 0.00e+00 <= 1e-6, trames 1025/1025) 1 ; capture 48 kHz restituee a 44,1 et 96 kHz : pire ecart par bande (>= 200 Hz, -40 dB) 2.285 dB (<= 0,5) ; analyse : [44100 Hz : energie totale 0.0602 dB ; ecart pondere par l'energie 0.212 dB ; pire bande a -20 dB du max 0.422 dB ; hors tolerance : aucune] [96000 Hz : energie totale -0.250 dB ; ecart pondere par l'energie 0.862 dB ; pire bande a -20 dB du max 2.285 dB ; hors tolerance : 250 Hz (bande a -20 dB : -2.28 dB)]
+RESULT R2-05 PASS Panic pendant un gel restaure : silence 0.00e+00 (< 1e-9) ; reautorisation (STOP->PLAY) : spectre tenu = capture x r^100 (ecart relatif 7.60e-08 <= 1e-6 ; 100 trames ecoulees depuis la reapplication), et non l'etat decru avant Panic (-6.55 dB) ; descriptif : niveau de trame vs premiere activation 0.000 dB
+  R2-02R [scie note 45 44.1->48.0 kHz : total 0.07 dB (toutes bandes +0.00 dB), pondere 0.10 dB, pire bande resoluble forte 0.00 dB]
+  R2-02R [scie note 45 44.1->88.2 kHz : total 0.08 dB (toutes bandes -0.00 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB]
+  R2-02R [scie note 45 44.1->96.0 kHz : total 0.60 dB (toutes bandes +0.00 dB), pondere 0.11 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-18dB,1.2bins,+1.8dB) 397Hz(-20dB,2.0bins,+1.3dB) 500Hz(-20dB,2.5bins,-1.1dB)]
+  R2-02R [scie note 45 48.0->44.1 kHz : total 0.07 dB (toutes bandes -0.00 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB]
+  R2-02R [scie note 45 48.0->88.2 kHz : total 0.01 dB (toutes bandes -0.00 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB]
+  R2-02R [scie note 45 48.0->96.0 kHz : total 0.25 dB (toutes bandes -0.00 dB), pondere 0.01 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-20dB,1.2bins,-2.3dB)]
+  R2-02R [scie note 45 88.2->44.1 kHz : total 0.08 dB (toutes bandes +0.00 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB]
+  R2-02R [scie note 45 88.2->48.0 kHz : total 0.15 dB (toutes bandes +0.01 dB), pondere 0.11 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 500Hz(-19dB,2.7bins,-1.0dB)]
+  R2-02R [scie note 45 88.2->96.0 kHz : total 0.68 dB (toutes bandes +0.00 dB), pondere 0.12 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-18dB,1.2bins,+2.3dB) 397Hz(-19dB,2.0bins,+1.5dB) 500Hz(-19dB,2.5bins,-1.4dB)]
+  R2-02R [scie note 45 96.0->44.1 kHz : total 0.33 dB (toutes bandes -0.00 dB), pondere 0.07 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-17dB,1.2bins,-2.1dB) 500Hz(-22dB,2.5bins,+1.2dB)]
+  R2-02R [scie note 45 96.0->48.0 kHz : total 0.15 dB (toutes bandes -0.00 dB), pondere 0.08 dB, pire bande resoluble forte 0.00 dB]
+  R2-02R [scie note 45 96.0->88.2 kHz : total 0.40 dB (toutes bandes -0.00 dB), pondere 0.07 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-17dB,1.2bins,-2.5dB) 500Hz(-22dB,2.5bins,+1.6dB)]
+  R2-02R [Metal note 52 44.1->48.0 kHz : total 0.01 dB (toutes bandes +0.00 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-38dB,1.3bins,+1.4dB) 315Hz(-50dB,1.7bins,+3.5dB)]
+  R2-02R [Metal note 52 44.1->88.2 kHz : total 0.01 dB (toutes bandes -0.00 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB]
+  R2-02R [Metal note 52 44.1->96.0 kHz : total 0.01 dB (toutes bandes -0.01 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-38dB,1.2bins,-2.7dB) 315Hz(-50dB,1.6bins,+1.5dB)]
+  R2-02R [Metal note 52 48.0->44.1 kHz : total 0.01 dB (toutes bandes -0.00 dB), pondere 0.01 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-57dB,1.3bins,-2.8dB)]
+  R2-02R [Metal note 52 48.0->88.2 kHz : total 0.00 dB (toutes bandes -0.00 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-57dB,1.3bins,-3.5dB)]
+  R2-02R [Metal note 52 48.0->96.0 kHz : total 0.00 dB (toutes bandes -0.01 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-57dB,1.2bins,-3.0dB)]
+  R2-02R [Metal note 52 88.2->44.1 kHz : total 0.01 dB (toutes bandes +0.00 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB]
+  R2-02R [Metal note 52 88.2->48.0 kHz : total 0.02 dB (toutes bandes +0.01 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-39dB,1.3bins,+2.2dB) 315Hz(-50dB,1.7bins,+3.5dB)]
+  R2-02R [Metal note 52 88.2->96.0 kHz : total 0.00 dB (toutes bandes -0.00 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-39dB,1.2bins,-2.0dB) 315Hz(-50dB,1.6bins,+1.5dB)]
+  R2-02R [Metal note 52 96.0->44.1 kHz : total 0.03 dB (toutes bandes +0.01 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-34dB,1.2bins,-1.4dB) 315Hz(-36dB,1.6bins,-1.6dB) 397Hz(-50dB,2.0bins,-1.1dB)]
+  R2-02R [Metal note 52 96.0->48.0 kHz : total 0.01 dB (toutes bandes +0.01 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-34dB,1.2bins,+1.1dB) 315Hz(-36dB,1.6bins,-3.6dB)]
+  R2-02R [Metal note 52 96.0->88.2 kHz : total 0.03 dB (toutes bandes +0.00 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-34dB,1.2bins,-1.6dB) 315Hz(-36dB,1.6bins,-1.6dB)]
+RESULT R2-02R PASS restitution inter-Fs (Decay 1, 2 sources, 24 couples Fc->Fr, 44,1/48/88,2/96 kHz) : (a) energie totale pire 0.68 dB (<= 1,0) ; (b) ecart pondere par l'energie (bandes resolubles >= 8 bins) pire 0.12 dB (<= 0,5) ; (c) bandes resolubles a >= -20 dB : pire 0.00 dB (<= 1,0) ; (e) Fr = Fc exact 1 ; (d) detail : [scie note 45 44.1->48.0 kHz : total 0.07 dB (toutes bandes +0.00 dB), pondere 0.10 dB, pire bande resoluble forte 0.00 dB] [scie note 45 44.1->88.2 kHz : total 0.08 dB (toutes bandes -0.00 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB] [scie note 45 44.1->96.0 kHz : total 0.60 dB (toutes bandes +0.00 dB), pondere 0.11 dB, pire bande resoluble forte 0.00 dB ; hors tolerance non resolubles/faibles : 250Hz(-18dB,1.2bins,+1.8dB) 397Hz(-20dB,2.0bins,+1.3dB) 500Hz(-20dB,2.5bins,-1.1dB)] [scie note 45 48.0->44.1 kHz : total 0.07 dB (toutes bandes -0.00 dB), pondere 0.00 dB, pire bande resoluble forte 0.00 dB] [scie note 45 48.0->88.2 kHz : total 0.01 dB (toutes bandes -0.00 dB), pondere 0.00 dB, pire 
+[MM-1 : grave du gel S2]
+RESULT MM1-01 PASS grave principal du gel S2 restitue (2 sources, 32 couples Fc->Fr, Fr = Fc compris) : pire ecart 0.08 % (<= 1 %) ; [scie 44.1->44.1 kHz : 109.99 Hz (0.01 %), niveau +0.00 dB] [scie 44.1->48.0 kHz : 109.99 Hz (0.01 %), niveau +0.00 dB] [scie 44.1->88.2 kHz : 109.99 Hz (0.01 %), niveau -0.00 dB] [scie 44.1->96.0 kHz : 110.03 Hz (0.02 %), niveau +0.00 dB] [scie 48.0->48.0 kHz : 109.95 Hz (0.05 %), niveau +0.00 dB] [scie 48.0->44.1 kHz : 109.96 Hz (0.04 %), niveau -0.00 dB] [scie 48.0->88.2 kHz : 109.96 Hz (0.04 %), niveau -0.00 dB] [scie 48.0->96.0 kHz : 109.99 Hz (0.01 %), niveau -0.00 dB] [scie 88.2->88.2 kHz : 109.99 Hz (0.01 %), niveau +0.00 dB] [scie 88.2->44.1 kHz : 109.99 Hz (0.01 %), niveau +0.00 dB] [scie 88.2->48.0 kHz : 109.99 Hz (0.01 %), niveau +0.01 dB] [scie 88.2->96.0 kHz : 110.02 Hz (0.02 %), niveau +0.00 dB] [scie 96.0->96.0 kHz : 110.01 Hz (0.01 %), niveau +0.00 dB] [scie 96.0->44.1 kHz : 110.01 Hz (0.01 %), niveau -0.00 dB] [scie 96.0->48.0 kHz : 110.01 Hz (0.01 %), niveau -0.00 dB] [scie 96.
+RESULT MM1-03 PASS niveau du gel S2 restitue a une autre frequence (toutes bandes 50 Hz - 0,45 Fs) : pire ecart 0.03 dB a la restitution a Fc (<= 0,5 dB)
+[ARCH-G4.3 : D2 LEGACY / REGENERATIVE]
+RESULT D2R-01 PASS registre : 6 StableID dst.<slot>.d2.fb_mode ajoutes en fin (695-700, Choice Legacy|Regenerative, version 4) ; 695 premiers : REG-ID ; VST3 : G-22w
+RESULT D2R-02 PASS migration : etats v3 0.3.1 -> LEGACY 18/18 ; preset fichier v3 -> LEGACY 1 ; instance neuve -> REGENERATIVE 6/6 ; aller-retour au format courant exact 1 ; preset sauvegarde : valeur explicite 1
+RESULT D2R-04 PASS Feedback = 0 : REGENERATIVE = LEGACY bit a bit 30/30 (tailles 10-1000 ms, vitesses +-4 dont Reverse, Repeat, Position, Crossfade, gel)
+RESULT D2R-05 PASS REGENERATIVE, Position 0 : ecart fb 0,25 / 0,5 / 1 vs fb 0 = -14.0 / -8.7 / -3.8 dB (>= -20 a fb 1, croissant) ; Position 0,5 : -2.8 dB, Position 1 : -3.9 dB (>= -20)
+RESULT D2R-06 PASS gel (fb 0,8) : tampon gele inchange bit a bit pendant 2 s, LEGACY et REGENERATIVE 2/2
+RESULT D2R-07 PASS transitions de mode a chaque bloc et toutes les 100 ms (fb 0,7, boucle) : sortie finie, crete 2.023 (<= 4), tampon fini et <= 4 (2.087), deux rendus identiques 1
+RESULT D2R-08 PASS independance par emplacement (moteur) : WT1 LEGACY + FM1 REGENERATIVE : chaine WT = reference WT1 LEGACY seule 1 ; chaine FM = reference FM1 REGENERATIVE seule 1 ; le mode WT1 change bien la chaine WT 1
+RESULT D2R-09 PASS automation par bloc (Feedback rampes/sauts, Position, vitesse +-, Repeat), deux modes : fini, deterministe, 0 allocation 1
+RESULT D2R-10 PASS stabilite (bruit stereo pleine echelle 60 s puis silence 120 s, Repeat 1, fb 0,5/0,9/1, vitesses -4..4, tailles 10/100/500 ms) : 90/90 cas ; (a) divergence : aucune si cas PASS ; (b) pire fluctuation 1.29 x la mediane (<= 4) ; LEGACY : crete 2.901, pire rejeu 0.90 x, pire decroissance -49.0 dB ; REGENERATIVE : crete 2.834, pire rejeu 0.45 x, pire decroissance -400.0 dB
+[ARCH-G4.3 : transformations Z]
+RESULT ZC-01 PASS registre : enumerations Z etendues en fin (0-3 inchanges : Off, Harmonic Fold, Phase Warp, Spectral Mutation ; 4-8 : Harmonic Tilt, Mask, Focus, Shift, Phase Scatter), wt.za.shape / wt.zb.shape ajoutes (701-702) ; etats v2/v3 : D2R-02, MIG-02
+RESULT ZC-02 PASS neutralite : Z Master = 0 ou profondeur 0, 5 transformations x 4 configurations : bit a bit = moteur sans Z 20/20
+RESULT ZC-04 PASS continuite a 0+ (v = 1e-4 vs 0 ; 5 transformations x morph Linear/Spectral x Clean/Raw) : pire ecart -68.2 dB (<= -40)
+  ECHEC /workspace/SUBDESTRUCKT/tests/core/test_g43_z.cpp:192 : ok5
+RESULT ZC-05 FAIL progressivite : distance spectrale (Z7 : ecart temporel) non decroissante sur 21 profondeurs, sigma -1/0/1, formes Saw et Metal 0 ; effet minimal a v = 1 : 4.52 dB (>= 3 ; Z7 normalise : ecart >= -20 dB) [Tilt Saw s1.00 v0.35] [Tilt Saw s1.00 v0.40] [Tilt Saw s1.00 v0.45] [Shift Metal s-1.0 v0.20] [Shift Metal s-1.0 v0.30] [Shift Metal s-1.0 v0.45] [Shift Metal s-1.0 v0.55] [Shift Metal s-1.0 v0.70] [Shift Metal s-1.0 v0.75] [Shift Metal s-1.0 v0.80] [Shift Metal s0.00 v0.30] [Shift Metal s0.00 v0.35] [Shift Metal s0.00 v0.55] [Shift Metal s0.00 v0.60] [Shift Metal s0.00 v0.80] [Shift Metal s0.00 v0.85] [Shift Metal s0.00 v0.90] [Shift Metal s1.00 v0.30] [Shift Metal s1.00 v0.35] [Shift Metal s1.00 v0.55] [Shift Metal s1.00 v0.60] [Shift Metal s1.00 v0.65] [Shift Metal s1.00 v0.70] [Shift Metal s1.00 v0.80] [Shift Metal s1.00 v0.95]
+RESULT ZC-14 PASS distinction (v = 1, sigma = 0) : Tilt/Mask 78.1 dB, Tilt/Focus 115.0 dB, Mask/Focus 86.8 dB (>= 3) ; Tilt monotone en rang 1 ; Mask minima nuls aux multiples de p = 3 1 ; Focus unimodal, maximum au rang 11 (C = 11.31) 1
+  ECHEC /workspace/SUBDESTRUCKT/tests/core/test_g43_z.cpp:264 : ok15
+RESULT ZC-15 FAIL proprietes exactes (reference independante) : Tilt gains = h^(v lambda) 0 ; Mask attenuation (1 - v) aux multiples de p 1 ; Shift entier c'[h] = c[h-k] (k = 1, 2, 5, 16, -3, -8) 1 ; Scatter amplitudes inchangees 1
+RESULT ZC-06 PASS fondamentale (z_fund = 1, compensation active) : c1 de sortie = c1 d'entree (ecart relatif <= 1e-9), 5 transformations x 11 profondeurs x 3 Shape 1
+RESULT ZC-07 PASS compensation de gain : energie de sortie = energie d'entree a 0.0000 dB pres (<= 0,1) hors butee [0,25 ; 4] (5/165 cas en butee, signales) ; Phase Scatter : gain 1 exact 1
+RESULT ZC-08 PASS DC/Nyquist/aliasing : DC de table 1 ; notes MIDI 24-108 (pas 12), 48 kHz, Clean, profondeur 1 : pire energie hors harmoniques -75.5 dB (<= -60)
+RESULT ZC-09 PASS ordre : Tilt/Shift et Mask/Shift : A>B != B>A (ecart minimal 3.1 dB >= -40) et chaque ordre = composition de reference (<= 1e-9) ; moteur : z_order respecte 1 ; domaines : spectral -> phase -> lecture -> Fold (fixe, documente)
+RESULT ZC-10 PASS morph XY (Linear, Stepped, Spectral, X fractionnaire) x Quality (Eco, Normal, High) x 5 transformations : finis ; continuite a 0+ pire -64.7 dB (<= -40) ; aliasing pire -72.4 dB (<= -60)
+RESULT ZC-11 PASS modulation rapide (LFO 20 Hz sur profondeur et Shape, Z Master par CROSS OP1 audio) : fini ; crete / crete statique max 1.01 (<= 4) ; saut entre echantillons / max statique 1.14 (<= 1,5) ; mise a jour spectrale toutes les 128 echantillons moteur (documente)
+RESULT ZC-12 PASS determinisme : deux rendus identiques bit a bit 1 ; Phase Scatter identique entre instances de graines differentes 1
+  ECHEC /workspace/SUBDESTRUCKT/tests/core/test_g43_z.cpp:481 : ok
+  ZC-13 (b) ecart temporel fold v0/v1 : 3.7 dB ; pics 0.500 0.617 ; empreintes 7b8206bca4b94a0a 11e14340415f1619
+RESULT ZC-13 FAIL Phase Scatter (v = 1) : spectre d'amplitude WT inchange (ecart max 3.86e-15 dB <= 0,01) ; (a) sortie FM avec route CROSS WT>OP1 : ecart -12.2 dB (>= -30) ; (b) apres Harmonic Fold (B) : 23 bandes de tiers d'octave a >= 1 dB (>= 3) ; (c) facteur de crete modifie de 0.91 dB (>= 1)
+RESULT ZC-16 PASS stabilite 60 s x 2 banques, modulations aleatoires de tous les parametres Z toutes les 2560 echantillons, notes 40/64/88 : finis, non-finis 0, garde 0 1 ; [factory:metal : sortie 0.768, avant ELP 0.8 (-2.3 dBFS) a t=18.39 s A=Tilt(v 0.81, s 0.13) B=Tilt Z 0.85 fund 0 gain 0 ; ELP 0, garde 0, non-finis 0] [factory:basic : sortie 2.681, avant ELP 2.8 (+8.9 dBFS) a t=2.78 s A=Mask(v 0.26, s 0.58) B=Shift Z 0.14 fund 0 gain 1 ; ELP 0, garde 0, non-finis 0] ; controles (Metal) : sans Tilt avant ELP 0.75 (-2.6 dBFS) ; compensation forcee 0.78 (-2.2 dBFS) ; Tilt brillant seul (v 1, sigma 1, sans compensation) 0.9 (-1.0 dBFS)
+RESULT ZC-17 PASS cadence : resyntheses completes Z module 2352, XY module 2664, Scatter module 2352, statique 0 pour 384000 echantillons (<= 3001 = 1/128) 1 ; combinaisons XY recalculees : Z module 0, XY module 2664 ; cout (Windows MSVC, ne certifie pas M3/M4 Max) ns/echantillon P50/P95 : Z off 315/504, Fold 366/607, Shift+Tilt statique 300/474, Shift+Tilt profondeur modulee 1731/2497, Shift+Tilt XY module 2140/3800, Scatter module 627/758 ; par resynthese : Tilt 13.0, Mask 28.4, Focus 20.5, Shift 71.2, Scatter 15.1 us ; combinaison XY 4 formes 48.3 us ; FFT 2048 21.5 us ; copie du cache 0.17 us ; memoire ajoutee 48 Ko ; 0 allocation RT (TA-20, G-18w)
+[ARCH-G4.3-R1]
+RESULT ZC-05R PASS Harmonic Shift : (a) k entier exact 1 ; (b) amplitude interpolee 1 ; (c) continuite en k (2000 valeurs, delta 1e-6) 1, pire saut 3.18e-06 x max|c| a k = 2.9980 ; (d) bornes du rang source (1 et 1024) 1 ; (e) pres de zero 1 ; (g) aucune composante hors source 1 ; (h) LFO 20 Hz : saut 0.4616 / statique 0.4700 (<= 1,5x) 1 ; continuite au point d'annulation de la moyenne complexe (rangs de phases opposees, pas 1e-9) : saut 6.2e-09 x |c| (<= 1e-3, critere (c) en ce point)
+RESULT HT-01 PASS neutralite : Depth = 0 et Z Master = 0 (Keep Fundamental 0/1, Gain Compensation 0/1, emplacements A/B) : bit a bit = moteur sans Z 8/8
+RESULT HT-02 PASS energie (Tilt seul, 3200 cas) : sans reduction de crete |Eout/Ein - 1| max 7.55e-15 (<= 1e-9) ; avec reduction (171 cas) : Eout <= Ein ; ecarts 0
+RESULT HT-03 PASS fondamentale : ON c1 == c1 d'entree (ecarts 0) ; OFF : c''h = s . h^(v lambda) . ch avec s commun (ecarts 0)
+RESULT HT-05a PASS cretes (cas HT-02) : crete du cycle de sortie <= 2 x crete d'entree (+6,02 dB) : depassements 0 ; pire rapport 2.0000 (6.02 dB) ; reductions de crete 171/3200 cas
+RESULT HT-04 PASS cas limites (nul, quasi nul 1e-150, sinus, dent de scie, Metal, dense aleatoire 1024 harmoniques, rang 1024 ; bandes 1024/8 et H = 1/2 ; v 0,3/1 ; sigma -1/1 ; fondamentale 0/1) : finis, energie non creee, crete <= 2 x entree, spectre nul -> nul exact 1
+RESULT HT-05 PASS (b) scenario isole (Metal, note 45, Tilt v 1 sigma 1, sans compensation) : crete avant ELP -6.62 dBFS vs Z off -7.68 dBFS (<= +6,12 dB), ELP 0 ; reductions de crete 0 1 ; (c) rejeu des protocoles historiques (historique avant ELP : +40,9 / +46,8 / +30,3 / +78,9 dBFS) : Metal -2.38 dBFS (ELP 0), Basic 10.50 (ELP 0), compensation forcee -2.38 (ELP 0), Tilt brillant seul -1.00 (ELP 0) ; garde 0 1
+RESULT HT-06 PASS composition : Tilt (A, v 0,8) + chacune des 7 autres transformations et Tilt + Tilt, ordres A>B et B>A, sigma -1/1 (32 configurations) : finis, 0 ELP, crete avant ELP <= reference (Tilt a 0) + 6,02 dB par etage Tilt : conforme
+RESULT HT-07 PASS modulation de Harmonic Tilt : finis, saut entre echantillons <= 1,5 x statique, rapport entre fenetres de 5 ms consecutives <= 2 (statique max x1.36), 0 ELP : [Depth LFO 0,5 Hz : saut 0.205 (statique 0.341), fenetres 5 ms x1.16, ELP 0] [Shape LFO 0,5 Hz : saut 0.263 (statique 0.341), fenetres 5 ms x1.22, ELP 0] [Z Master LFO 0,5 Hz : saut 0.205 (statique 0.341), fenetres 5 ms x1.16, ELP 0] [Depth LFO 20 Hz : saut 0.201 (statique 0.341), fenetres 5 ms x1.16, ELP 0] [CROSS OP1>WT.Z (audio) : saut 0.204 (statique 0.341), fenetres 5 ms x1.16, ELP 0]
+RESULT HT-08 PASS cout (Windows MSVC, meme machine que la mesure 0.3.2 ; ne certifie pas M3/M4 Max) ns/echantillon P50/P95 : Z off 319/510 ; Tilt statique 300/411 ; Tilt profondeur modulee 959/1347 ; Shift+Tilt statique 299/414 ; Shift+Tilt profondeur modulee 1757/3230 ; etage Tilt complet (harnais, 2 mesures de crete) 204.9 us ; memoire ajoutee : tampon de crete 2048 complexes (32 Ko) par instance
+RESULT ZC-13R PASS Phase Scatter : (a) deterministe et independant de la graine 1 ; (b) spectre d'amplitude inchange (3.9e-15 dB) ; (c) forme temporelle modifiee -1.3 dB (>= -20) ; (d) FM via CROSS -12.2 dB (>= -30) ; (e) non-linearites : apres Fold 23 bandes, apres N1 20 bandes (>= 3) ; (f) LFO 20 Hz : saut 0.139 / statique 0.143 1 ; (g) neutralite 1 ; facteur de crete (descriptif) +0.49 dB
+RESULT ZA-01 PASS cadence de resynthese (128 echantillons moteur, fondu lineaire sur la periode suivante) : [44.1 kHz Eco : K 2, maj 1.45 ms (689 Hz), reaction <= 2.90 ms] [44.1 kHz Normal : K 2, maj 1.45 ms (689 Hz), reaction <= 2.90 ms] [44.1 kHz High : K 4, maj 0.73 ms (1378 Hz), reaction <= 1.45 ms] [48.0 kHz Eco : K 1, maj 2.67 ms (375 Hz), reaction <= 5.33 ms] [48.0 kHz Normal : K 1, maj 2.67 ms (375 Hz), reaction <= 5.33 ms] [48.0 kHz High : K 2, maj 1.33 ms (750 Hz), reaction <= 2.67 ms] [88.2 kHz Eco : K 1, maj 1.45 ms (689 Hz), reaction <= 2.90 ms] [88.2 kHz Normal : K 1, maj 1.45 ms (689 Hz), reaction <= 2.90 ms] [88.2 kHz High : K 2, maj 0.73 ms (1378 Hz), reaction <= 1.45 ms] [96.0 kHz Eco : K 1, maj 1.33 ms (750 Hz), reaction <= 2.67 ms] [96.0 kHz Normal : K 1, maj 1.33 ms (750 Hz), reaction <= 2.67 ms] [96.0 kHz High : K 2, maj 0.67 ms (1500 Hz), reaction <= 1.33 ms] ; compteur 48 kHz Normal conforme 1 ; echelon de profondeur (Mask) : 90 % du changement en 11.00 ms (lissage du parametre 20 ms + resynthese) ; ba
+  ZA-01 echelon 11.00 ms ; bandes laterales : [10 Hz : Mask -15.0 dB, Fold 0.2 dB] [50 Hz : Mask -15.5 dB, Fold 0.2 dB] [200 Hz : Mask -25.5 dB, Fold -1.0 dB]
+RESULT ZA-02 PASS matrice d'ordre (lignes A = 1 Fold, 2 Warp, 3 Mutation, 4 Tilt, 5 Mask, 6 Focus, 7 Shift, 8 Scatter ; colonnes B ; '=' A>B identique a B>A, 'L' niveau seul, 'D' different) : 1:D======= 2:=DD===== 3:=DD===== 4:====DDD= 5:===L==D= 6:===D==D= 7:===DDDDD 8:======D= ; identiques 46, niveau seul 1, differents 17
+[ARCH-UI-04-R1 : TRANSPORT AUTHORIZATION, rendu hors temps reel (R-28)]
+RESULT TA-R01 PASS export avant PLAY (ARRET observe puis rendu) : silence initial 0.00e+00, suspendu 1 ; autorisation du rendu par rendu hors temps reel (rendu attendu) ; contenu rendu 1.94e-01 ; apres le rendu (temps reel, ARRET, 3,2 s) : energie 0.00e+00 (< 1e-9), autorise 0 (0 attendu)
+RESULT TA-R02 PASS annulation d'export (note tenue, aucune fin de note) puis ARRET temps reel : energie premier bloc 0.00e+00, 3,2 s 0.00e+00 (< 1e-9 : ni restitution autonome ni note bloquee) ; autorise 0 (0 attendu)
+RESULT TA-R03 PASS export termine (rendu, puis ARRET hors temps reel) puis retour temps reel ARRET : energie 0.00e+00 (< 1e-9), autorise 0 (0 attendu)
+RESULT TA-R04 PASS autorisation normale (ARRET->LECTURE) avant l'export : conservee pendant et apres 1 (source transport), aucune nouvelle autorisation pendant le rendu 1, aucune revocation 1 ; gel arme rejoue apres le rendu 1.95e-01 (> 1e-3)
+RESULT TA-R05 PASS deux exports successifs : autorisations de rendu 2 (2 attendues), captures appliquees 4 (4 attendues), contenus 1.93e-01 / 1.93e-01 ; silence entre et apres 0.00e+00 / 0.00e+00 ; autorise a la fin 0 (0 attendu) ; [information] rendus identiques 1
+RESULT TA-R06 PASS Panic pendant le rendu : verrou maintenu apres un ARRET observe pendant le rendu 1 ; aucune autorisation jusqu'a la fin du rendu 1 ; silence apres la rampe 0.00e+00 et apres le rendu 0.00e+00 ; ARRET temps reel : verrou leve, non autorise 1 ; puis LECTURE : autorisation (transport, au premier bloc) 1
+RESULT TA-R07 PASS transport INCONNU pendant le rendu : (a) aucune autorisation ni capture 1, apres : 0.00e+00, autorise 0 ; (b) INCONNU puis LECTURE : autorisation par rendu hors temps reel (rendu attendu), apres : 0.00e+00, autorise 0 ; (c) verrou Panic conserve 1
+RESULT TA-R08 PASS retour temps reel a l'ARRET apres un rendu, 12,8 s : energie 0.00e+00, crete 0.00e+00 ; autorise 0 (0 attendu) ; transport ARRET 1 ; etats autonomes suspendus publies 1
+RESULT TA-R09 PASS retour temps reel en LECTURE apres un rendu : non autorise, aucune autorisation 1, energie 0.00e+00 (< 1e-9) ; ARRET puis LECTURE : autorisation (transport, premier bloc) 1
+RESULT TA-R10 PASS premier ARRET->LECTURE apres le rendu : autorisation au premier bloc de lecture (transport) 1 ; captures reappliquees 2 (2 attendues) ; gel rejoue 1.97e-01
+RESULT TA-R11 PASS restauration pendant le rendu : nouvelle generation et suspension 1 ; autorisations pendant le rendu : rendu 2, autres sources 0 (0 attendu) ; apres le rendu : energie 0.00e+00, autorise 0 (0 attendu)
+RESULT TA-R12 PASS deux instances, export sur A seulement : B (temps reel, suspendue) bit a bit = B seule 1, jamais autorisee 1
+RESULT TA-R13 PASS captures retenues apres le rendu : restituees a la premiere autorisation legitime 2 (2 attendues) ; contenu D2 = capture bit a bit 1 ; gel rejoue 1.97e-01
+RESULT TA-R16 PASS etats residuels apres la fin d'une autorisation de rendu (temps reel, ARRET, 12,8 s ; silence < 1e-9 exige des le premier bloc) : [D2 Legacy : rendu 8.4e-02, 0-1 s 0.0e+00, 1-12,8 s 0.0e+00 ok] [D2 Regenerative : rendu 8.3e-02, 0-1 s 0.0e+00, 1-12,8 s 0.0e+00 ok] [S2 : rendu 1.1e-01, 0-1 s 0.0e+00, 1-12,8 s 0.0e+00 ok] [N2 feedback : rendu 2.1e-01, 0-1 s 0.0e+00, 1-12,8 s 0.0e+00 ok] [F4 modal : rendu 8.3e-02, 0-1 s 0.0e+00, 1-12,8 s 0.0e+00 ok] [Drone (Gate) : rendu 1.8e-01, 0-1 s 0.0e+00, 1-12,8 s 0.0e+00 ok] [tous : rendu 1.9e-01, 0-1 s 0.0e+00, 1-12,8 s 0.0e+00 ok]
+RESULT TA-R15 PASS 0 allocation dans Engine::process sur toutes les sequences TA-R (0) ; verrous et E/S : RTSan (CI, G-18rt) ; processBlock : TA-R15w
+[arch-g4 performance]
+RESULT PERF-01 PASS facteur temps reel mono-instance (mesure, sans seuil normatif ; machine de test, pas M3/M4) : [44.1k Normal : init 0.0340, stress 0.2429] [44.1k High : init 0.0651, stress 0.5840] [48.0k Normal : init 0.0181, stress 0.1403] [48.0k High : init 0.0520, stress 0.3832] [96.0k Normal : init 0.0396, stress 0.2795] [96.0k High : init 0.0921, stress 0.7864]
+RESULT PERF-02 PASS matrice FM 16 routes a 48 kHz, facteur temps reel par mode (benchmark ExpFM, sans seuil) : PM 0.0193 LinFM 0.0195 TZFM 0.0209 ExpFM 0.0216
+RESULT PERF-03 PASS 48 kHz, facteur temps reel par Quality : Eco init 0.0278 stress 0.1885 ; Normal init 0.0245 stress 0.1369 ; High init 0.0462 stress 0.3377 ; cout marginal (millièmes du temps reel) : [Eco base 27, WT morph spectral +-11.5, WT morph spectral X module (LFO 2 Hz) +-4.2, WT Z (fold+warp) +-7.2, N1 (OS interne) +-2.2, S2 FFT 4096 +10.1, F4 modal 16 +-6.9, 16 mod audio-rate +-6.2, ExpFM 4 op +-9.5] [Normal base 17, WT morph spectral +2.9, WT morph spectral X module (LFO 2 Hz) +23.3, WT Z (fold+warp) +2.8, N1 (OS interne) +43.9, S2 FFT 4096 +19.9, F4 modal 16 +2.8, 16 mod audio-rate +3.5, ExpFM 4 op +0.4] [High base 37, WT morph spectral +-1.3, WT morph spectral X module (LFO 2 Hz) +16.4, WT Z (fold+warp) +18.3, N1 (OS interne) +111.6, S2 FFT 4096 +42.0, F4 modal 16 +6.5, 16 mod audio-rate +7.2, ExpFM 4 op +2.3]
+[ARCH-UI-04-R2-K : mission moteur M-K5]
+RESULT RK-ENG-01 PASS sortie audio avec et sans captures des moteurs demandees : 9 patchs (usine, morph spectral et distorsions, CROSS au maximum), differents au bit pres 0
+RESULT RK-ENG-03 PASS allocations pendant process avec captures demandees, 9 patchs : 0 (sanitizer temps reel : G-18rt, en CI)
+RESULT RK-ENG-02 PASS porteuse sinus seule (OP1, rapport 1, sans route), note 69 : capture FM 4096 echantillons a 48000 Hz, frequence 440.00 Hz pour 440.00 (0,5 % admis), crete 1.000, ecart a une sinusoide 0.0000 (0,01 admis) ; capture WT a 439.97 Hz, ecart a la forme stockee lue par le moteur 0.0007 (0,02 admis) ; frequence publiee 440.00 Hz ; sans demande : captures 0 et 0 echantillons (0 attendus)
+  RK-ENG-03 (information) : rendu de 1 s, mediane de 7 : sans captures 20.28 ms, avec captures 24.77 ms (rapport 1.222)
+[MM-2 : attaque a 0 ms]
+RESULT MM2-01 PASS attaque 0 sans clic : 108 cas (44,1 / 48 / 96 kHz, Linear et Exponential, phases 0, pi/2 et 16 tirees), sinus 110 Hz 0 dBFS, passe-haut Butterworth 4 a 8 kHz, 20 ms : pire crete -63.4 dBFS (<= -60) [96.0 kHz Linear phase 1.15] ; information : rampe lineaire d'1 ms (ancien minimum) -45.7 dBFS
+RESULT MM2-02 PASS (a) attaque >= 1 ms : 10000 configurations tirees (delai, attaque 1 ms a 5 s, hold, decay, sustain, release, Linear / Exponential, Loop, sustain modifie, relache, relance), 40960000 echantillons : sorties ou etapes differentes de l'ancienne enveloppe 0 ; (b) modulation d'attaque, Base >= 1 ms : 100000 tirages, ecarts a l'ancienne borne 0 ; (c) : barriere
+RESULT MM2-03 PASS fondu des attaques < 1 ms : 36 cas (0 a 0,99 ms, 3 frequences, Linear et Exponential) : 1 non atteint en max(A ; 0,8 ms) +-1 echantillon ou au-dela d'1 ms 0, non monotone 0, depassement de 1 0 ; relance depuis un niveau non nul (saut, descente ou arrivee manquee) 0
+RESULT MM2-04c PASS partie moteur : 5 attaques a minimum et borne dure 0 (ecarts 0) ; depuis une Base 0, modulation +25 % allonge l'attaque et -25 % la laisse a 0 (ecarts 0) ; partie interface : MM2-04 (wrapper)
+[MM-3 : courbure par segment d'enveloppe]
+RESULT MM3-01 PASS courbures 0 : 10000 configurations tirees (delai, attaque 0 a 5 s, hold, decay, sustain, release, Linear / Exponential, Loop, sustain modifie, relache, relance), 40960000 echantillons : sorties ou etapes differentes de l'enveloppe d'avant MM-3 0 ; suite du coeur : barriere
+RESULT MM3-02 PASS 180 cas (courbures -1, -0,5, -0,1, +0,1, +0,5, +1 ; LIN et EXP ; 44,1 / 48 / 96 kHz ; attaque depuis 0 et relancee, decroissance, relachement depuis le sustain et depuis l'attaque) : non monotones 0 ; pas > 9 x le plus grand pas a courbure 0 (jonctions comprises) 0 ; duree differente de plus d'un echantillon 0 ; LIN, bombe du mauvais cote 0
+RESULT MM3-03 PASS 15 courbures (indices 703 a 717) : automatisables, modulables, -1..+1, defaut 0, hors Randomize (ecarts 0) ; rendu d'une note (ampli lente) : courbure 0,8 (automation) change la sortie oui ; LFO1 -> courbure d'attaque, profondeur 0,5 : change la sortie oui ; profondeur 0 : identique oui
+RESULT ENV-MOD-01 PASS enveloppe AMP, LFO1 1 Hz, note a 0,25 s : (a) 6 reglages lies (profondeur 0,5), sortie inchangee 0 ; (b) profondeur 0, sortie changee 0 ; (c) note tenue, valeur efficace max / min sur 100 ms : sustain module 4.259 (> 1,2), sans liaison 1.000 (< 1,05)
+RESULT ENV-PLAY-01 PASS AMP et WT (0,1 / 0,2 / 0,1 / 0,3 s, S 0,5, R 0,4 s, Linear), note de 0 a 1 s, blocs de 256 a 48 kHz : 696 lectures hors frontieres ; (a) etape fausse 0 ; (b) temps dans l'etape hors 2 blocs 0 ; (c) repos apres 1,2 s faux 0 ; (d) son : rendus figes de la suite inchanges (ST-02, oracles)
+[MM-4 : options des LFO]
+RESULT MM4-01 PASS (a) options a 0 / Off : 10000 suites tirees (relances, remises a zero, options allumees puis eteintes), 5120000 echantillons : sortie differente de l'entree ou traitement actif 0 ; (b) suite du coeur : barriere
+RESULT MM4-02 PASS 54 cas (Sine, Triangle, Saw Up, Saw Down, Square, Custom ; 0,5 / 2 / 20 Hz ; 44,1 / 48 / 96 kHz) : cycle unique de duree fausse (+-1 echantillon) 0 ; valeur tenue non constante ou differente de la derniere du cycle 0 ; relance a la note fausse 0
+RESULT MM4-03 PASS 4 lissages (1 ms, 10 ms, 100 ms, 1 s ; carre +-1, 48 kHz) : echantillons hors [-1 ; +1] 0 ; transitions non monotones 0 ; 63 % du saut hors d'une constante de temps +-1 echantillon 0 (lissage 0 : MM4-01)
+RESULT MM4-04 PASS 8 cas (delais 0 / 10 ms / 0,5 s x montees 0 / 20 ms / 1 s, 48 kHz) : delai faux (sortie 0 pendant delai x fs) 0 ; montee hors gain temps / montee (1e-9) 0 ; sortie differente de l'entree ensuite 0 ; relance a la note fausse 0
+RESULT MM4-06 PASS LFO1 4 Hz -> Amp Sustain, DELAY 1 s, notes de 0,2 s toutes les 0,25 s : (a) RETRIG NOTE, lecture : identique a la reference 1 ; (b) RETRIG FREE, lecture depuis 0 : identique avant 0,95 s et module apres 1,05 s 1 ; (c) FREE, transport a l'arret : module des la 1re note 1 ; (d) Play relance a 1,6 s : valeur effective tenue jusqu'a 2,55 s (177 blocs, 0 ecarts) puis modulee apres 2,65 s (19 blocs) 1
+RESULT RT-FMVOL-01 PASS registre : fm.volume en fin de liste (indice 734, 735 parametres), dB -48 a +6, defaut 0, version 6, automatisable, hors RANDOMIZE 1 ; etat de format 6 en aller-retour exact 1 ; format 5 sans fm.volume charge a 0 dB 1 ; format 5 portant fm.volume refuse 1
+RESULT RT-FMVOL-02 PASS (a) defaut contre 0 dB explicite : 0 echantillon(s) different(s) (0 attendu) ; (b) FM seul, -6,02 dB : RMS 0.055772 / 0.111544 = 0.5000 (0,5 +- 1 %) ; (c) WT seul, 0 dB contre -20 dB : 0 echantillon(s) different(s) (0 attendu) ; (d) la suite du coeur passe inchangee (barriere)
+[R2-R : BANK LAB, liberation des banques]
+RESULT BL-MEM-01a PASS release : rendue 1 sur 2 (tenue gardee), puis 2 une fois lachees, identifiant inconnu ignore, reconstruction identique ; ecarts 0
+
+core_tests : 10061 controles, 19 echecs, 205 criteres rapportes

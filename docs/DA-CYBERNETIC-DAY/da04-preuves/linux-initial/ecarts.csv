@@ -1,0 +1,12 @@
+composant,x_points,y_points,largeur_points,hauteur_points,erreur_absolue_moyenne_RVB_sur_255
+Panneau · FM,952,332,184,28,8.664
+NEXUS · LEVEL,266,444,64,74,4.514
+Valeur seule,273,500,50,16,12.337
+Sans effet,256,608,64,74,3.637
+Sélecteur,266,526,64,74,4.616
+Liste,16,608,144,46,12.302
+Action,462,8,96,34,4.601
+Touche à état,1088,49,122,31,8.202
+Sécurité,1339,5,94,40,5.306
+Onglets,6,50,297,29,8.019
+Verre · bord XY,13,427,20,46,9.124
