@@ -1,5 +1,10 @@
 name: DA-05 attribution du rendu (diagnostic, non livrable)
 on:
+  push:
+    branches: [feature/arch-g4-full-development]
+    paths:
+      - .github/workflows/da05-diagnostic.yml
+      - tools/da05/diagnose_render.py
   workflow_dispatch:
 permissions:
   contents: read
