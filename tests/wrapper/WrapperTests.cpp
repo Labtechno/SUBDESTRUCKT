@@ -1192,6 +1192,10 @@ int testDa05Opacity();
 int main(int argc, char** argv) {
   if (std::getenv("SBD_DA05_OPACITY_TEST") != nullptr) {
     juce::ScopedJuceInitialiser_GUI gui;
+    juce::TemporaryFile displayFile(".txt"), helpFile(".txt"), midiFile(".txt");
+    sbd::ui::DisplayPrefs::setPathOverride(displayFile.getFile().getFullPathName().toStdString());
+    sbd::ui::help::Prefs::setPathOverride(helpFile.getFile().getFullPathName().toStdString());
+    MidiLearnMap::setPathOverride(midiFile.getFile().getFullPathName().toStdString());
     return testDa05Opacity();
   }
   // DA-05 : deux éditeurs réels partagent la texture décodée et sa dernière référence

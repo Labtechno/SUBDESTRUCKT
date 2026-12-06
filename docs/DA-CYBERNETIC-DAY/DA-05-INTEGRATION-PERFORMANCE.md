@@ -159,3 +159,10 @@ La campagne précédente à cinq alternances [run 177](https://github.com/Labtec
 
 
 Le [diagnostic macOS par couches](da05-preuves/attribution-macos-47660050646/RESULTATS.md) est terminé : la gravure et le grain contribuent au coût à 100 % malgré une forte variation des témoins ; la gravure contribue également à la mémoire, sans expliquer tout le surcoût. Aucun élément artistique n'est retiré. Le prochain diagnostic compare le recadrage de l'image source, sans cache ajouté, à des témoins encadrants.
+
+
+Le [run 178](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47661198565) de l'occlusion `9263817` termine avec barrière PASS ; les contrôles d'opacité et de texture passent aussi dans la CI de production. GC-01 reste en échec : GS-01 ×3,809, GS-02 ×2,199, GS-05 ×2,507 (227,961 Mio), GS-06 ×3,436. GS-03 passe ; l'audio demeure non concluant. La variation entre machines virtuelles ne permet pas de déduire un gain exact par comparaison avec le run 177. DA-05 reste ouvert.
+
+Le [recadrage est rejeté après mesure macOS](da05-preuves/recadrage-macos-47662443675/RESULTATS.md) : plus lent à 100 % dans les trois séries, sans baisse mémoire reproductible. Il n'entre pas dans le produit. Le diagnostic suivant distingue le dessin DAY, les plaques, les polices et la préparation des matériaux. Trois séries avec témoins encadrants et ordre inversé au milieu ; le mode `init` mesure uniquement l'initialisation du peintre après la même première activité audio, avant ouverture d'un éditeur. Les variantes sont appliquées seulement à une copie exportée ; aucune ne vaut qualification ni proposition artistique. Leurs sources instrumentées ont compilé sous Linux avant envoi.
+
+Le test d'opacité utilise désormais trois fichiers temporaires pour les préférences d'affichage, d'aide et de MIDI Learn ; il les supprime à sa sortie afin de ne pas influencer les tests suivants. Il repasse avec 1 920 rendus, zéro pixel non opaque et 14 replis vérifiés.

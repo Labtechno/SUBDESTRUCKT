@@ -19,6 +19,10 @@ def instrument(root):
             ('if (daySurface_) day::decor::ceramicEngineering', 'if (!da05Skip("surface") && daySurface_) day::decor::ceramicEngineering'),
         ],
         'ui/day/DayStyle.cpp': [
+            ('bool active(const juce::Component& c)\n{', 'bool active(const juce::Component& c)\n{\n    if (da05Skip("legacy")) return false;'),
+            *[(f'juce::Typeface::createSystemTypefaceFor(SbdDayFonts::{font}, SbdDayFonts::{font}Size)',
+               f'(da05Skip("fonts") ? juce::Font(juce::FontOptions(12.0f)).getTypefacePtr() : juce::Typeface::createSystemTypefaceFor(SbdDayFonts::{font}, SbdDayFonts::{font}Size))')
+              for font in ['InterSemiBold_ttf', 'Exo2wght_ttf', 'InterBold_ttf']],
             ('    using namespace sbd::r2;\n    const bool two', '    if (da05Skip("nexus")) return;\n    using namespace sbd::r2;\n    const bool two'),
             ('    g.drawImageTransformed(surface, juce::AffineTransform::scale(scale).translated(b.getCentreX()-w*.5f,b.getCentreY()-h*.5f));',
              '''    const auto transform = juce::AffineTransform::scale(scale).translated(b.getCentreX()-w*.5f,b.getCentreY()-h*.5f);
@@ -29,9 +33,21 @@ def instrument(root):
     } else g.drawImageTransformed(surface, transform);'''),
         ],
         'ui/day/CeramicPainters.cpp': [
+            ('    if (prepareMaterials)\n', '    if (prepareMaterials && !da05Skip("materials"))\n'),
+            ('void Paint::panel(Graphics& g, Rect b, const String& title, Colour accent) const\n{',
+             'void Paint::panel(Graphics& g, Rect b, const String& title, Colour accent) const\n{\n    if (da05Skip("panels")) return;'),
             ('    if (s.isEmpty() || b.isEmpty()) return;', '    if (da05Skip("text") || s.isEmpty() || b.isEmpty()) return;'),
             ('    paintPanelShadow(g,b);', '    if (!da05Skip("shadow")) paintPanelShadow(g,b);'),
             ('    g.fillPath(plate);\n    edge(g, plate,', '    if (!da05Skip("grain")) g.fillPath(plate);\n    edge(g, plate,'),
+        ],
+        'tests/perf/Gc01Bench.cpp': [
+            ('  const double memBefore = rssMiB();', '''  const double memBefore = rssMiB();
+  if (da05Skip("init")) {
+    (void) day::painter();
+    const auto after = rssMiB();
+    std::printf("DA05-INIT %s before=%.3f after=%.3f delta=%.3f MiB\\n",label.c_str(),memBefore,after,after-memBefore);
+    return 0;
+  }'''),
         ],
     }
     helper = '''#include <cstdlib>
@@ -52,7 +68,8 @@ bool da05Skip(const char* layer) {
             if text.count(before) != 1:
                 raise ValueError(f'{relative}: expected one anchor: {before}')
             text = text.replace(before, after)
-        output[p] = helper + text
+        extra = '#include "ui/day/DayStyle.h"\n' if relative == 'tests/perf/Gc01Bench.cpp' else ''
+        output[p] = extra + helper + text
     for p, text in output.items():
         p.write_text(text)
 
