@@ -1,0 +1,336 @@
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+CACHE miss pixels=738 need=2178576 scale=1.50 entries=0
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE miss pixels=693 need=1920996 scale=1.50 entries=1
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE miss pixels=384 need=589824 scale=1.50 entries=2
+CACHE miss pixels=276 need=304704 scale=1.50 entries=3
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=384 scale=1.50
+CACHE hit pixels=276 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=384 scale=1.50
+CACHE hit pixels=276 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=384 scale=1.50
+CACHE hit pixels=276 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=384 scale=1.50
+CACHE hit pixels=276 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=384 scale=1.50
+CACHE hit pixels=276 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=384 scale=1.50
+CACHE hit pixels=276 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=384 scale=1.50
+CACHE hit pixels=276 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=384 scale=1.50
+CACHE hit pixels=276 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=693 scale=1.50
+CACHE hit pixels=384 scale=1.50
+CACHE hit pixels=276 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+CACHE hit pixels=738 scale=1.50
+GC-01 diag-cache (6f1223c) : Linux
+  GP-01  PERF-0@75                          n=8    med    92.401  p95   131.796  p99   131.796  MAD   2.249  [ms]
+CACHE miss pixels=932 need=3474496 scale=2.00 entries=4
+CACHE evict pixels=693
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE miss pixels=868 need=3013696 scale=2.00 entries=4
+CACHE evict pixels=384
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE miss pixels=484 need=937024 scale=2.00 entries=4
+CACHE evict pixels=276
+CACHE miss pixels=340 need=462400 scale=2.00 entries=4
+CACHE evict pixels=738
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=484 scale=2.00
+CACHE hit pixels=340 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=484 scale=2.00
+CACHE hit pixels=340 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=484 scale=2.00
+CACHE hit pixels=340 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=484 scale=2.00
+CACHE hit pixels=340 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=484 scale=2.00
+CACHE hit pixels=340 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=484 scale=2.00
+CACHE hit pixels=340 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=484 scale=2.00
+CACHE hit pixels=340 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=484 scale=2.00
+CACHE hit pixels=340 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=484 scale=2.00
+CACHE hit pixels=340 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+  GP-01  PERF-0@100                         n=8    med    64.491  p95    89.688  p99    89.688  MAD   1.407  [ms]
+CACHE miss pixels=1398 need=7817616 scale=3.00 entries=4
+CACHE evict pixels=868
+CACHE evict pixels=484
+CACHE hit pixels=1398 scale=3.00
+CACHE miss pixels=1302 need=6780816 scale=3.00 entries=3
+CACHE evict pixels=340
+CACHE evict pixels=932
+CACHE evict pixels=1398
+CACHE hit pixels=1302 scale=3.00
+CACHE miss pixels=1398 need=7817616 scale=3.00 entries=1
+CACHE evict pixels=1302
+CACHE hit pixels=1398 scale=3.00
+CACHE miss pixels=1302 need=6780816 scale=3.00 entries=1
+CACHE evict pixels=1398
+CACHE hit pixels=1302 scale=3.00
+CACHE miss pixels=1398 need=7817616 scale=3.00 entries=1
+CACHE evict pixels=1302
+CACHE hit pixels=1398 scale=3.00
+CACHE miss pixels=1302 need=6780816 scale=3.00 entries=1
+CACHE evict pixels=1398
+CACHE hit pixels=1302 scale=3.00
+CACHE miss pixels=1398 need=7817616 scale=3.00 entries=1
+CACHE evict pixels=1302
+CACHE hit pixels=1398 scale=3.00
+CACHE miss pixels=1302 need=6780816 scale=3.00 entries=1
+CACHE evict pixels=1398
+CACHE hit pixels=1302 scale=3.00
+CACHE miss pixels=1398 need=7817616 scale=3.00 entries=1
+CACHE evict pixels=1302
+CACHE hit pixels=1398 scale=3.00
+CACHE miss pixels=1302 need=6780816 scale=3.00 entries=1
+CACHE evict pixels=1398
+CACHE hit pixels=1302 scale=3.00
+CACHE miss pixels=1398 need=7817616 scale=3.00 entries=1
+CACHE evict pixels=1302
+CACHE hit pixels=1398 scale=3.00
+CACHE miss pixels=1302 need=6780816 scale=3.00 entries=1
+CACHE evict pixels=1398
+CACHE hit pixels=1302 scale=3.00
+CACHE miss pixels=1398 need=7817616 scale=3.00 entries=1
+CACHE evict pixels=1302
+CACHE hit pixels=1398 scale=3.00
+CACHE miss pixels=1302 need=6780816 scale=3.00 entries=1
+CACHE evict pixels=1398
+CACHE hit pixels=1302 scale=3.00
+CACHE miss pixels=1398 need=7817616 scale=3.00 entries=1
+CACHE evict pixels=1302
+CACHE hit pixels=1398 scale=3.00
+CACHE miss pixels=1302 need=6780816 scale=3.00 entries=1
+CACHE evict pixels=1398
+CACHE hit pixels=1302 scale=3.00
+CACHE miss pixels=1398 need=7817616 scale=3.00 entries=1
+CACHE evict pixels=1302
+CACHE hit pixels=1398 scale=3.00
+CACHE miss pixels=1302 need=6780816 scale=3.00 entries=1
+CACHE evict pixels=1398
+CACHE hit pixels=1302 scale=3.00
+CACHE miss pixels=1398 need=7817616 scale=3.00 entries=1
+CACHE evict pixels=1302
+CACHE hit pixels=1398 scale=3.00
+CACHE miss pixels=1302 need=6780816 scale=3.00 entries=1
+CACHE evict pixels=1398
+CACHE hit pixels=1302 scale=3.00
+  GP-01  PERF-0@150                         n=8    med   105.018  p95   135.962  p99   135.962  MAD   2.232  [ms]
+CACHE miss pixels=932 need=3474496 scale=2.00 entries=1
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE miss pixels=868 need=3013696 scale=2.00 entries=2
+CACHE evict pixels=1302
+CACHE hit pixels=868 scale=2.00
+CACHE hit pixels=868 scale=2.00
+CACHE miss pixels=484 need=937024 scale=2.00 entries=2
+CACHE miss pixels=340 need=462400 scale=2.00 entries=3
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+CACHE hit pixels=932 scale=2.00
+  GP-05  diag-rss-avant-editeur             n=1    med    -1.000  p95    -1.000  p99    -1.000  MAD   0.000  [MiB]
+  GP-05  diag-rss-editeur-ouvert            n=1    med    -1.000  p95    -1.000  p99    -1.000  MAD   0.000  [MiB]
+  GP-05  diag-surcout-editeur               n=1    med     0.000  p95     0.000  p99     0.000  MAD   0.000  [MiB]
+GC-01 diagnostic memoire termine : surcout 0.00 MiB

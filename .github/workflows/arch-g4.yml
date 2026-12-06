@@ -71,6 +71,11 @@ jobs:
             -DSUBDESTRUCKT_BUILD_NUMBER="$BUILD" -DSUBDESTRUCKT_COMMIT="$COMMIT" 2>&1 | tee out/configure.log
           cmake --build build 2>&1 | tee out/build.log
 
+      - name: DA-05 · partage et libération de la texture entre éditeurs
+        run: |
+          set -euo pipefail
+          SBD_DA05_MATERIAL_TEST=1 ./build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests 2>&1 | tee out/da05-material.log
+
       - name: Tests du cœur (G-01 à G-19, ARCH-G4)
         run: |
           set +e -o pipefail

@@ -1,0 +1,49 @@
+--- a/ui/day/DayStyle.cpp
++++ b/ui/day/DayStyle.cpp
+@@ -1,3 +1,6 @@
++#include <vector>
++#include <algorithm>
++#include <iterator>
+ #include "ui/day/DayStyle.h"
+ #include "ui/Components.h"
+ #include "DayFontsData.h"
+@@ -300,7 +303,38 @@
+     g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+     const float scale = std::max(b.getWidth()/surface.getWidth(), b.getHeight()/surface.getHeight());
+     const float w = surface.getWidth()*scale, h = surface.getHeight()*scale;
+-    g.drawImageTransformed(surface, juce::AffineTransform::scale(scale).translated(b.getCentreX()-w*.5f,b.getCentreY()-h*.5f));
++    // Prototype diagnostique : LRU de quatre surfaces, limite 12 MiB. Pas de code produit.
++    struct Entry { int pixels; juce::Image image; };
++    static thread_local std::vector<Entry> cache;
++    constexpr size_t limit = 12u * 1024u * 1024u;
++    const float pxScale = g.getInternalContext().getPhysicalPixelScaleFactor();
++    const int pixels = juce::roundToInt(surface.getWidth() * scale * pxScale);
++    const size_t needed = static_cast<size_t>(pixels) * pixels * 4;
++    if (pixels < 32 || needed > limit || pxScale < 2.0f || std::abs(pxScale-std::round(pxScale)) > 0.001f) {
++      g.drawImageTransformed(surface, juce::AffineTransform::scale(scale).translated(b.getCentreX()-w*.5f,b.getCentreY()-h*.5f));
++      return;
++    }
++    auto entry = std::find_if(cache.begin(),cache.end(),[&](const Entry& e){return e.pixels==pixels;});
++    if (entry == cache.end()) {
++      // Si deux grandes images ne rentrent pas ensemble, garder la plus grande
++      // et éviter de la chasser pour une image plus petite.
++      if (pixels >= 1024 && std::any_of(cache.begin(),cache.end(),[&](const Entry& e){ return e.pixels >= 1024 && e.pixels > pixels; })) {
++        g.drawImageTransformed(surface, juce::AffineTransform::scale(scale).translated(b.getCentreX()-w*.5f,b.getCentreY()-h*.5f));
++        return;
++      }
++      size_t bytes = 0;
++      for (const auto& e : cache) bytes += static_cast<size_t>(e.pixels)*e.pixels*4;
++      while (!cache.empty() && (cache.size() >= 4 || bytes + needed > limit)) {
++        bytes -= static_cast<size_t>(cache.front().pixels)*cache.front().pixels*4;
++        cache.erase(cache.begin());
++      }
++      cache.push_back({pixels, surface.rescaled(pixels,pixels,juce::Graphics::highResamplingQuality)});
++      entry = std::prev(cache.end());
++    } else {
++      auto e=std::move(*entry);cache.erase(entry);cache.push_back(std::move(e));entry=std::prev(cache.end());
++    }
++    const float reducedScale=scale*surface.getWidth()/entry->pixels;
++    g.drawImageTransformed(entry->image, juce::AffineTransform::scale(reducedScale).translated(b.getCentreX()-w*.5f,b.getCentreY()-h*.5f));
+ }
+ } // namespace decor
+ 

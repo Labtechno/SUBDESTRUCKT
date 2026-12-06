@@ -1,0 +1,289 @@
+[rappels differes de l'editeur]
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+SUBDESTRUCKT ARCH-G3 — tests du wrapper JUCE
+  ROB-ASYNC : (b1) liste des presets ou sauvegarde indisponible
+  ROB-ASYNC : VALUE FIELD absent du produit (nouvelle PERFORMANCE de R2-K) : cas (b3) et (c3) sans objet
+RESULT ROB-ASYNC FAIL file de messages reellement traitee (temoin) : oui ; controles positifs 5 (liste des presets mise a jour par le rappel seulement apres traitement ; champ de saisie NEXUS et VALUE FIELD retire apres traitement ; 4 menus ouverts puis fermes sans ecriture) ; destructions avant traitement 7 (etat du processeur inchange, aucun menu restant) ; concurrence : 30 cycles editeur pendant des restaurations d'etat sur un autre thread ; 45 verifications, ecarts 1 : (b1) liste des presets ou sauvegarde indisponible
+[outil FM NETWORK de production]
+RESULT FA-SWITCH PASS NEURAL par defaut oui ; bascules clic ok, sous-contextes ok ; etat sauve, Undo et marque modifie inchanges oui ; TABLE retrouve apres autre outil et autre espace oui ; NEURAL a la reouverture oui
+RESULT FA-POS PASS losange OP1 haut, OP2 droite, OP3 bas, OP4 gauche : oui ; deplacement maximal 0.00 px sur 16 operations (noeud, liaison, ajout, retrait, glisser ouvert, SHOW AVAILABLE, filtres d'etat et de texte, retour de TABLE)
+RESULT FA-KEYS PASS 17 etapes : fleches (5), Tab (7 liaisons de OP1 puis rebouclage), Entree (saisie), Suppr (retrait, Undo), Entree sur fantome (ajout), Echap x3, Tab hors de la vue ; toutes conformes
+RESULT FA-SYNC PASS trois sens (NEURAL -> TABLE et Inspector ; TABLE -> NEURAL et Inspector ; Inspector -> NEURAL et TABLE) : conformes
+RESULT FA-WRITE PASS ajout (carte, TABLE) : etats identiques oui, libelle Undo "topologie" ; retrait (carte, TABLE, Suppr) : etats et libelles identiques ; glisser : carte 1 begin / 1 end, TABLE 1 / 1, libelles "geste" / "geste", une entree Undo chacun oui
+RESULT FA-GHOST PASS SHOW AVAILABLE ON : 15 / 15 liaisons libres dessinees ; OFF, focus OP3 : 7 dessinees (attendu 7, celles de OP3) ; clavier : 15 / 15 atteintes, 15 ajoutees par Entree, classe annoncee = obtenue 15 ; double-clic : ajoute
+RESULT FA-LABELS PASS pastilles de libelle de liaison : repos 0, survol 1, focus 1 ; chevauchements des libelles de noeud 0 ; plus petit libelle de noeud a 75 % : 10.5 px (plancher 9)
+RESULT FA-ID PASS identifiant de route, classe et StableID de profondeur identiques dans la carte, la rangee de TABLE et l'Inspector (rang 8) : S0 16 / 16, S55p 16 / 16
+RESULT FA-COLS PASS colonnes SOURCE -> DEST, DEPTH, CLASS, STATUS, ID ; 16 rangees ; profondeurs liees au bon parametre, dans l'ordre de tabulation, fleches et Entree : S0 16 / 16, S55p 16 / 16 ; disposition 2 colonne(s) a 1440 x 900
+RESULT FA-FADE PASS noeud au focus (OP1 a OP4, S55p) : opacite conforme pour 64 liaisons sur 64 (25 % hors du noeud, 100 % sinon)
+RESULT FA-PAINT PASS (a) DIAGNOSTICS avant dessin "— (no network view drawn yet)", apres "1.58 ms (mean 1.58, max 1.58)" ; (b) 60 ticks au repos : 0 reconstruction, 0 demande de repeint, 0 dessin ; (c) 30 ticks modules : effectif OP2 -> OP1 deplace dans 16, donnees changees dans 16, repeint demande dans 16, repeint sans changement 0 ; (d) releve non juge (NN-25 en reserve) : S55p x1 1.40 ms ; S55p x2 2.52 ms ; S55p focus x1 1.49 ms ; S55p focus x2 2.87 ms ; S0 available x1 0.96 ms ; S0 available x2 1.73 ms ; 
+[outil CROSS NETWORK de production]
+RESULT FB-SWITCH PASS NEURAL par defaut oui ; bascules ok ; aucune ecriture oui ; memoires FM et CROSS independantes oui ; NEURAL a la reouverture oui
+RESULT FB-KEYS PASS fleches (5), Tab (8 liaisons d'OP1 puis rebouclage), Entree, Suppr et Undo, Entree sur fantome, Echap x3, Tab hors de la vue : conformes
+RESULT FB-SYNC PASS trois sens : conformes
+RESULT FB-WRITE PASS OP2 -> WT X : ajout carte / TABLE identiques ("topologie") ; retrait carte / TABLE / Suppr identiques ; glisser carte 1/1, TABLE 1/1, "geste" / "geste"
+RESULT FB-GHOST PASS ON : 37 / 37 libres dessinees (39 liaisons en tout, aucune hors des 39 paires) ; OFF, focus OP3 : 8 (attendu 8) ; clavier : 37 / 37 atteintes, 37 ajoutees, classe = 37 ; double-clic ajoute
+RESULT FB-LABELS PASS pastilles : repos 0, survol 1, focus 1 ; chevauchements 0 ; plus petit libelle a 75 % : 9.0 px
+RESULT FB-STATES PASS 6 etats relus par la regle du peintre (libre, active a 0, positive, negative sur X, retard, transition : fondu 0.25, statut "fading") ; styles distincts 6 / 6 ; inexistante : 39 liaisons au plus (FB-GHOST)
+RESULT FB-ID PASS carte, TABLE et Inspector : S0 39 / 39, S55p 39 / 39
+RESULT FB-COLS PASS 39 rangees ; profondeurs liees, dans l'ordre de tabulation, fleches et Entree : S0 39 / 39, S55p 39 / 39 ; 2 colonne(s)
+RESULT FB-BUNDLE PASS S0 sans faisceau oui ; S55p : 39 visibles, 5 faisceaux, membres + isolees = 39 ; focus : liaisons du noeud depliees pour 13 / 13 noeuds
+RESULT FB-POS PASS ports PHASE ... CHAR puis OUT de haut en bas, colonne WT a gauche de OP1 ... BUS : oui ; deplacement maximal 0.00 px (S0 : 16 operations ; S55p : depliage et repliage des faisceaux)
+RESULT FB-FADE PASS 13 noeuds au focus (S55p, faisceaux compris) : opacite conforme pour 150 liaisons dessinees sur 150
+RESULT FB-PAINT PASS (a) DIAGNOSTICS "2.80 ms (mean 2.80, max 2.80)" ; (b) repos : 0 reconstruction, 0 demande, 0 dessin ; (c) effectif WT -> OP1 deplace dans 18 ticks, donnees changees 18, repeint demande 18, sans changement 0 ; (d) releve non juge : S55p regroupe x1 1.29 ms ; S55p regroupe x2 2.84 ms ; S55p focus x1 1.81 ms ; S55p focus x2 3.83 ms ; 
+[outil MODULATION de production]
+RESULT FC-SWITCH PASS NEURAL par defaut oui ; bascules ok ; aucune ecriture oui ; memoires des trois outils independantes oui ; TABLE retrouve oui ; NEURAL a la reouverture oui
+RESULT FC-BUNDLE PASS S64 : 64 visibles, 1 faisceaux, membres + isoles = 64 ; tiroir de la source 2 / 2 liens ; tiroir du domaine 62 / 7
+RESULT FC-LABELS PASS pastilles : repos 0, survol 1, focus 1 ; chevauchements 0 ; plus petit libelle a 75 % : 9.0 px
+RESULT FC-FADE PASS 33 sources au focus (S64) : opacite conforme pour 2080 liens et faisceaux dessines sur 2080
+  FC-POS : apres ajout (tiroir WT) 0.00 px
+  FC-POS : apres retrait (tiroir WT) 0.00 px
+  FC-POS : S64 retrouve, sans focus 0.00 px
+  FC-POS : glisser ouvert 0.00 px
+  FC-POS : filtre d'etat 0 0.00 px
+  FC-POS : filtre d'etat 1 0.00 px
+  FC-POS : filtre d'etat 2 0.00 px
+  FC-POS : filtre d'etat 3 0.00 px
+  FC-POS : filtre texte 0.00 px
+RESULT FC-POS PASS sources par famille a gauche des domaines : oui ; deplacement maximal des noeuds existants 0.00 px (ajout et retrait d'un lien, tiroir, glisser, filtres) ; destination nouvelle en fin de domaine : oui
+RESULT FC-KEYS PASS fleches, Tab (2 liens de la source), Entree, Suppr et Undo, Echap x3, Tab hors de la vue : conformes
+RESULT FC-SYNC PASS trois sens : conformes
+RESULT FC-WRITE PASS profondeur au clavier (carte / TABLE) "matrice : modification" / "matrice : modification" ; LOCK "matrice : modification" / "matrice : modification" ; retrait (carte, TABLE, Suppr) "matrice : retrait"
+RESULT FC-ID PASS identite #n du lien (carte, rangee de TABLE) et StableID de la destination (carte, Inspector) : 64 / 64
+RESULT FC-COLS PASS colonnes SOURCE -> DEST, DEPTH, CURVE, RATE, VIA, STATUS, LOCK ; rangees avec LOCK lu et ecrit et profondeur au clavier : 64 / 64
+RESULT FC-FILTER PASS ALL / ACTIVE / INACTIVE / MODULATED et texte : memes ensembles en NEURAL et en TABLE, conformes a la definition ; aucune ecriture
+RESULT FC-PAINT PASS (a) DIAGNOSTICS "2.67 ms (mean 2.67, max 2.67)" ; (b) repos : 0 reconstruction, 0 demande, 0 dessin ; (c) sources publiees en mouvement : donnees changees 30 ticks sur 30, repeint demande 30, sans changement 0 ; (d) releve non juge : S64 regroupe x1 3.99 ms ; S64 regroupe x2 7.21 ms ; S64 tiroir x1 4.50 ms ; S64 tiroir x2 7.71 ms ; 
+[recette d'ensemble des trois reseaux]
+RESULT FD-ACT PASS (a) sans donnee publiee : 0 noeud actif ; (b) 990 lectures de sources, 0 ecarts, LFO1 27 valeurs distinctes ; (c) profondeurs changees : activites identiques ; (d) anneaux : 2 destinations, 2 montres, 0 ecarts ; familles repliees 7, 0 ecarts ; (e) repos : 0 reconstruction ; (f) identiques
+RESULT FD-STATES-FM PASS 5 etats relus par la regle du peintre (libre, active a 0, positive, retard D (T2), transition : fondu 0.25, statut "fading") ; styles distincts 5 ; sans objet : negative (0 a 8 rad), inexistante (16 emplacements autorises)
+RESULT FD-STATES-MOD PASS positive (trait plein, losange plein), negative (tirets longs, pointe creuse, losange creux, INV, signe en TABLE), active a 0 (trait fin a 30 %), inactive (pointille, raison "#4  disabled" en STATUS, "disabled" dans la carte) ; styles distincts 4
+RESULT FD-FILTER PASS memes emplacements en NEURAL et en TABLE, conformes a la definition, aucune ecriture : FM ALL 16, FM ACTIVE 12, FM INACTIVE 4, FM D (T2) 8, FM texte op2 7, CROSS ALL 39, CROSS ACTIVE 35, CROSS INACTIVE 4, CROSS D (T2) 32, CROSS texte op2 8
+RESULT FD-REACH-MOD PASS liens inactifs (disabled, audio rate not supported by the destination) atteints au clavier, raison dans la carte et dans STATUS, rangee et profondeur focalisables : 2 / 2 ; ON reactive par transaction, Undo rend l'etat
+RESULT FD-CREATE-MOD PASS NEURAL : double-clic et Entree sur source, domaine, faisceau, destination, lien, vide, famille : aucun lien cree, etat inchange ; selecteur d'ajout : 514 destinations (modulables 514, autres 0), ajout et Undo par la transaction de la matrice ; FM et CROSS : FA-GHOST et FB-GHOST
+[reactivite : etat des lieux]
+  RG-INV PERF-SCOPE : jeu 30/30 (aire 46652 px quand invalide, 0.05 ms, rendu 1.65 ms) ; repos 1/30 (aire 56772 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV PERF-SPECTRUM : jeu 30/30 (aire 46652 px quand invalide, 0.12 ms, rendu 1.57 ms) ; repos 2/30 (aire 56772 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV PERF-XY : jeu 30/30 (aire 46652 px quand invalide, 0.11 ms, rendu 1.57 ms) ; repos 2/30 (aire 56772 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV SD-ENGINES : jeu 0/30 (aire 0 px quand invalide, 0.03 ms, rendu 0.00 ms) ; repos 1/30 (aire 10120 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV SD-PROCESS : jeu 21/30 (aire 837 px quand invalide, 0.06 ms, rendu 0.03 ms) ; repos 1/30 (aire 149496 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV SD-MODULATION : jeu 30/30 (aire 700 px quand invalide, 0.09 ms, rendu 0.12 ms) ; repos 1/30 (aire 10120 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV ENG-0 : jeu 0/30 (aire 0 px quand invalide, 0.03 ms, rendu 0.00 ms) ; repos 1/30 (aire 10120 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV ENG-1 : jeu 0/30 (aire 0 px quand invalide, 0.02 ms, rendu 0.00 ms) ; repos 1/30 (aire 10120 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV ENG-2 : jeu 30/30 (aire 779800 px quand invalide, 0.16 ms, rendu 2.50 ms) ; repos 1/30 (aire 10120 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV ENG-3 : jeu 0/30 (aire 0 px quand invalide, 0.02 ms, rendu 0.00 ms) ; repos 1/30 (aire 10120 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV ENG-4 : jeu 0/30 (aire 0 px quand invalide, 0.02 ms, rendu 0.00 ms) ; repos 1/30 (aire 10120 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV ENG-5 : jeu 0/30 (aire 0 px quand invalide, 0.02 ms, rendu 0.00 ms) ; repos 1/30 (aire 10120 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV ENG-6 : jeu 12/30 (aire 10000 px quand invalide, 0.08 ms, rendu 0.00 ms) ; repos 1/30 (aire 30120 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV ENG-7 : jeu 0/30 (aire 0 px quand invalide, 0.02 ms, rendu 0.00 ms) ; repos 1/30 (aire 10120 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV ENG-8 : jeu 21/30 (aire 10000 px quand invalide, 0.09 ms, rendu 0.59 ms) ; repos 1/30 (aire 30120 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+  RG-INV ENG-9 : jeu 0/30 (aire 0 px quand invalide, 0.02 ms, rendu 0.00 ms) ; repos 1/30 (aire 10120 px) ; masque 0/30 (0.00 ms, 0 reconstructions)
+RESULT RG-INV PASS releve non juge (G-01 : etat avant ; depuis G-03a : etat apres) : 16 / 16 contextes x 3 etats ; contextes invalides au jeu 8, au repos 16, editeur masque 0 ; duree mediane d'un rafraichissement jeu 0.05 ms, masque 0.00 ms ; reconstructions des outils reseau editeur masque 0 ; CSV non demande
+[flux reactif : maquettes et cout]
+  RG-MOCK largeur du panneau SIGNAL FLOW, 1440 x 900, Inspector ouvert : 1114 px (hauteur actuelle 124 px, contenu 1102 px)
+  RG-MOCK largeur du panneau SIGNAL FLOW, 1440 x 900, Inspector ferme : 1424 px (hauteur actuelle 124 px, contenu 1412 px)
+  RG-MOCK largeur du panneau SIGNAL FLOW, 960 x 640 : 934 px (hauteur actuelle 124 px, contenu 922 px)
+  RG-MOCK 1-nodata @1114 px : conforme ; elements 76, activite 0, textes 40, anneaux 0 ; NO DATA : activite 0, mention 1
+  RG-MOCK 1-nodata @1424 px : conforme ; elements 76, activite 0, textes 40, anneaux 0 ; NO DATA : activite 0, mention 1
+  RG-MOCK 1-nodata @934 px : conforme ; elements 76, activite 0, textes 40, anneaux 0 ; NO DATA : activite 0, mention 1
+  RG-MOCK 2-reactive @1114 px : conforme ; elements 93, activite 18, textes 45, anneaux 1 ; REACTIVE : activite 18, anneau Cutoff 1, barres WT 1, crete 1
+  RG-MOCK 2-reactive @1424 px : conforme ; elements 93, activite 18, textes 45, anneaux 1 ; REACTIVE : activite 18, anneau Cutoff 1, barres WT 1, crete 1
+  RG-MOCK 2-reactive @934 px : conforme ; elements 93, activite 18, textes 45, anneaux 1 ; REACTIVE : activite 18, anneau Cutoff 1, barres WT 1, crete 1
+  RG-MOCK 3-off @1114 px : conforme ; elements 75, activite 0, textes 39, anneaux 0 ; OFF : activite 0
+  RG-MOCK 3-off @1424 px : conforme ; elements 75, activite 0, textes 39, anneaux 0 ; OFF : activite 0
+  RG-MOCK 3-off @934 px : conforme ; elements 75, activite 0, textes 39, anneaux 0 ; OFF : activite 0
+  RG-MOCK 4-suspended @1114 px : conforme ; elements 93, activite 18, textes 45, anneaux 1 ; SUSPENDED : execution SUSPENDED
+  RG-MOCK 4-suspended @1424 px : conforme ; elements 93, activite 18, textes 45, anneaux 1 ; SUSPENDED : execution SUSPENDED
+  RG-MOCK 4-suspended @934 px : conforme ; elements 93, activite 18, textes 45, anneaux 1 ; SUSPENDED : execution SUSPENDED
+  RG-MOCK 5-stopped @1114 px : conforme ; elements 92, activite 17, textes 44, anneaux 1 ; STOPPED : transport STOPPED, sortie SIGNAL
+  RG-MOCK 5-stopped @1424 px : conforme ; elements 92, activite 17, textes 44, anneaux 1 ; STOPPED : transport STOPPED, sortie SIGNAL
+  RG-MOCK 5-stopped @934 px : conforme ; elements 92, activite 17, textes 44, anneaux 1 ; STOPPED : transport STOPPED, sortie SIGNAL
+  RG-MOCK 6-silence @1114 px : conforme ; elements 92, activite 17, textes 44, anneaux 1 ; SILENCE : sortie SILENCE
+  RG-MOCK 6-silence @1424 px : conforme ; elements 92, activite 17, textes 44, anneaux 1 ; SILENCE : sortie SILENCE
+  RG-MOCK 6-silence @934 px : conforme ; elements 92, activite 17, textes 44, anneaux 1 ; SILENCE : sortie SILENCE
+RESULT RG-MOCK PASS 18 / 18 planches conformes (6 etats x 3 largeurs : 1114, 1424, 934 px) ; montages PROCESS 2 / 2 ; etat du processeur inchange 6 / 6 ; fichiers non demandes
+  RG-COST 1114 px, echelle 1, REACTIVE : construction 0.026 ms (max 0.264), dessin 2.541 ms (max 4.117) ; aire changeante au jeu 6022 px sur 138136 (4.4 %)
+  RG-COST 1114 px, echelle 1, OFF : construction 0.022 ms (max 0.025), dessin 2.325 ms (max 3.137) ; aire changeante au jeu 0 px sur 138136 (0.0 %)
+  RG-COST 1114 px, echelle 2, REACTIVE : construction 0.034 ms (max 0.070), dessin 7.413 ms (max 10.239) ; aire changeante au jeu 6022 px sur 138136 (4.4 %)
+  RG-COST 1114 px, echelle 2, OFF : construction 0.031 ms (max 0.075), dessin 6.830 ms (max 9.036) ; aire changeante au jeu 0 px sur 138136 (0.0 %)
+  RG-COST 1424 px, echelle 1, REACTIVE : construction 0.028 ms (max 0.122), dessin 2.954 ms (max 3.627) ; aire changeante au jeu 6487 px sur 176576 (3.7 %)
+  RG-COST 1424 px, echelle 1, OFF : construction 0.022 ms (max 0.047), dessin 2.761 ms (max 3.233) ; aire changeante au jeu 0 px sur 176576 (0.0 %)
+  RG-COST 1424 px, echelle 2, REACTIVE : construction 0.040 ms (max 0.129), dessin 8.533 ms (max 17.145) ; aire changeante au jeu 6487 px sur 176576 (3.7 %)
+  RG-COST 1424 px, echelle 2, OFF : construction 0.034 ms (max 0.084), dessin 8.177 ms (max 9.461) ; aire changeante au jeu 0 px sur 176576 (0.0 %)
+  RG-COST 934 px, echelle 1, REACTIVE : construction 0.026 ms (max 0.029), dessin 2.194 ms (max 2.695) ; aire changeante au jeu 5753 px sur 115816 (5.0 %)
+  RG-COST 934 px, echelle 1, OFF : construction 0.021 ms (max 0.023), dessin 1.978 ms (max 2.223) ; aire changeante au jeu 0 px sur 115816 (0.0 %)
+  RG-COST 934 px, echelle 2, REACTIVE : construction 0.032 ms (max 0.050), dessin 5.814 ms (max 6.743) ; aire changeante au jeu 5753 px sur 115816 (5.0 %)
+  RG-COST 934 px, echelle 2, OFF : construction 0.024 ms (max 0.050), dessin 5.501 ms (max 6.048) ; aire changeante au jeu 0 px sur 115816 (0.0 %)
+RESULT RG-COST PASS [PT-04, releve sans seuil] 12 / 12 cas mesures (3 largeurs x 2 echelles x REACTIVE / OFF, 30 dessins apres 3 de chauffe) ; CSV non demande
+[flux reactif : preference, mode OFF, editeur masque, repos]
+RESULT RG-PREF PASS defaut REACTIVE (sans fichier, invalide, illisible), choix OFF par l'interrupteur de DIAGNOSTICS (fichier ecrit, second editeur suivi, editeur neuf relu), etat du processeur inchange, retour REACTIVE : 0 ecart(s)
+  RG-OFF PERF-SCOPE : REACTIVE reperes EFF 3/57, XY 1/1, Core 1/1, NETWORK 1/1, scenes NEURAL 0/0 ; OFF reperes EFF 0/57, XY 0/1, Core 0/1, NETWORK 0/1, scenes NEURAL 0/0 ; groupe 3 oscilloscope/spectre:donnees
+  RG-HIDE PERF-SCOPE : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST PERF-SCOPE : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1|ScopeView[502,457 436x107]:1
+  RG-OFF PERF-SPECTRUM : REACTIVE reperes EFF 3/57, XY 1/1, Core 1/1, NETWORK 1/1, scenes NEURAL 0/0 ; OFF reperes EFF 0/57, XY 0/1, Core 0/1, NETWORK 0/1, scenes NEURAL 0/0 ; groupe 3 oscilloscope/spectre:donnees
+  RG-HIDE PERF-SPECTRUM : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST PERF-SPECTRUM : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1|ScopeView[502,457 436x107]:1
+  RG-OFF PERF-XY : REACTIVE reperes EFF 3/57, XY 1/1, Core 1/1, NETWORK 1/1, scenes NEURAL 0/0 ; OFF reperes EFF 0/57, XY 0/1, Core 0/1, NETWORK 0/1, scenes NEURAL 0/0 ; groupe 3 oscilloscope/spectre:donnees
+  RG-HIDE PERF-XY : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST PERF-XY : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1|ScopeView[502,457 436x107]:1
+  RG-OFF SD-ENGINES : REACTIVE reperes EFF 2/70, XY 0/0, Core 0/0, NETWORK 1/1, scenes NEURAL 0/0 ; OFF reperes EFF 0/70, XY 0/0, Core 0/0, NETWORK 0/1, scenes NEURAL 0/0 ; groupe 3
+  RG-HIDE SD-ENGINES : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST SD-ENGINES : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1
+  RG-OFF SD-PROCESS : REACTIVE reperes EFF 1/2, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; OFF reperes EFF 0/2, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; groupe 3
+  RG-HIDE SD-PROCESS : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST SD-PROCESS : 1/30 rafraichissements invalides au repos ; origines FlowPanel[8,116 1124x124]:1|HudDisplay#Output Peak (dBFS, block peak at:1
+  RG-OFF SD-MODULATION : REACTIVE reperes EFF 1/49, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; OFF reperes EFF 0/49, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; groupe 3
+  RG-HIDE SD-MODULATION : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST SD-MODULATION : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1
+  RG-OFF ENG-0 : REACTIVE reperes EFF 1/1, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/1 ; OFF reperes EFF 0/1, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/1 ; groupe 3
+  RG-HIDE ENG-0 : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST ENG-0 : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1
+  RG-OFF ENG-1 : REACTIVE reperes EFF 1/1, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/1 ; OFF reperes EFF 0/1, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/1 ; groupe 3
+  RG-HIDE ENG-1 : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST ENG-1 : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1
+  RG-OFF ENG-2 : REACTIVE reperes EFF 1/1, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 1/1 ; OFF reperes EFF 0/1, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/1 ; groupe 3
+  RG-HIDE ENG-2 : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST ENG-2 : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1
+  RG-OFF ENG-3 : REACTIVE reperes EFF 1/1, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; OFF reperes EFF 0/1, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; groupe 3
+  RG-HIDE ENG-3 : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST ENG-3 : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1
+  RG-OFF ENG-4 : REACTIVE reperes EFF 1/16, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; OFF reperes EFF 0/16, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; groupe 3
+  RG-HIDE ENG-4 : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST ENG-4 : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1
+  RG-OFF ENG-5 : REACTIVE reperes EFF 1/16, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; OFF reperes EFF 0/16, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; groupe 3
+  RG-HIDE ENG-5 : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST ENG-5 : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1
+  RG-OFF ENG-6 : REACTIVE reperes EFF 1/1, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; OFF reperes EFF 0/1, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; groupe 3
+  RG-HIDE ENG-6 : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST ENG-6 : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1|HudDisplay[22,336 400x252]:1|HudDisplay[718,336 400x252]:1
+  RG-OFF ENG-7 : REACTIVE reperes EFF 1/16, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; OFF reperes EFF 0/16, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; groupe 3
+  RG-HIDE ENG-7 : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST ENG-7 : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1
+  RG-OFF ENG-8 : REACTIVE reperes EFF 1/1, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; OFF reperes EFF 0/1, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; groupe 3
+  RG-HIDE ENG-8 : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST ENG-8 : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1|HudDisplay[22,336 400x252]:1|HudDisplay[718,336 400x252]:1
+  RG-OFF ENG-9 : REACTIVE reperes EFF 1/16, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; OFF reperes EFF 0/16, XY 0/0, Core 0/0, NETWORK 0/0, scenes NEURAL 0/0 ; groupe 3
+  RG-HIDE ENG-9 : invalides 0/30, reconstructions 0, Effective fige puis repris, capture -, crete au retour 1
+  RG-REST ENG-9 : 1/30 rafraichissements invalides au repos ; origines HudDisplay#Output Peak (dBFS, block peak at:1
+  RG-HIDE capture : 0 asset(s) avant, 1 apres 30 rafraichissements masques
+RESULT RG-OFF PASS OFF, note tenue, LFO sur WT X et CROSS WT>FM, route CROSS : 16 / 16 contextes sans repere Effective ni activite reseau, groupe 3 vivant (barre, oscilloscope ou spectre, etats) ; total OFF reperes EFF 0/362, XY 0/3, Core 0/3, NETWORK 0/4, scenes NEURAL 0/3 ; controle positif REACTIVE reperes EFF 23/362, XY 3/3, Core 3/3, NETWORK 4/4, scenes NEURAL 1/3
+RESULT RG-HIDE PASS editeur masque, 6 blocs par rafraichissement, 30 rafraichissements : 16 / 16 contextes sans invalidation, sans reconstruction, Effective des commandes fige ; capture collectee pendant le masquage 1 / 1 ; duree mediane d'un rafraichissement masque 0.0003 ms ; au retour, crete de la barre = crete publiee
+RESULT RG-REST PASS repos, 30 rafraichissements : 16 / 16 contextes invalides au plus une fois
+[flux reactif : SIGNAL FLOW de production]
+  RG-COST-P 1114 px, echelle 1 : rafraichissement au jeu 0.094 ms (max 0.262), aire mediane 1333 px, 30 mesures ; dessin complet 3.671 ms
+  RG-COST-P 1114 px, echelle 2 : rafraichissement au jeu 0.280 ms (max 0.377), aire mediane 1151 px, 30 mesures ; dessin complet 9.010 ms
+  RG-FLOW 1440 x 900, Inspector ouvert : jeu 99 zones en 30 rafraichissements ; repos 1 invalidation(s)
+  RG-COST-P 1424 px, echelle 1 : rafraichissement au jeu 0.092 ms (max 0.148), aire mediane 1453 px, 30 mesures ; dessin complet 4.166 ms
+  RG-COST-P 1424 px, echelle 2 : rafraichissement au jeu 0.279 ms (max 0.372), aire mediane 1271 px, 30 mesures ; dessin complet 10.290 ms
+  RG-FLOW 1440 x 900, Inspector ferme : jeu 99 zones en 30 rafraichissements ; repos 1 invalidation(s)
+  RG-COST-P 934 px, echelle 1 : rafraichissement au jeu 0.091 ms (max 0.106), aire mediane 1255 px, 30 mesures ; dessin complet 3.282 ms
+  RG-COST-P 934 px, echelle 2 : rafraichissement au jeu 0.267 ms (max 0.576), aire mediane 1073 px, 30 mesures ; dessin complet 7.848 ms
+  RG-FLOW 960 x 640 : jeu 99 zones en 30 rafraichissements ; repos 1 invalidation(s)
+RESULT RG-FLOW PASS SIGNAL FLOW de production aux 3 tailles : (a) 124 px et largeurs de G-02 ; (b) controles de RG-MOCK en REACTIVE et en OFF ; (c) zones invalidees au jeu dans les zones d'activite, repos au plus 1, OFF 0 ; (d) type, position Pre / Post et mode dessines au rafraichissement suivant : 0 ecart(s)
+RESULT RG-COST-P PASS [PT-04 en production, Linux : information (verdict sous macOS)] 6 / 6 cas mesures (3 largeurs x echelles 1 et 2, 30 rafraichissements apres 3) ; medianes a l'echelle 2 : 0.280 / 0.279 / 0.267 ms (seuil 2 ms : tenu)
+[temps reel et latence]
+RESULT G-18w PASS AudioProcessor::processBlock : 0 allocation(s)/liberation(s) (4 frequences x blocs 32/512, notes, CC120, automation, transactions de topologie)
+RESULT G-06w PASS latence declaree a l'hote (setLatencySamples) : 32 a 44,1 kHz, 0 a 48/88,2/96 kHz
+[etat]
+RESULT G-21w PASS etat du wrapper : blob identique apres rechargement (oui), routes/ids/classes (oui), rendu bit a bit (oui), etat invalide refuse (oui), version future refusee (oui)
+[identite]
+RESULT G-22w PASS 735 parametres : identite hote = StableID ; identifiants VST3 (calcul JUCE) = liste de reference calculee independamment ; tous distincts
+[instances]
+RESULT G-19w PASS deux processeurs entrelaces : sorties identiques aux rendus separes, instances isolees
+[panic]
+RESULT G-16w PASS Panic demande par l'UI : transmis au moteur comme evenement de securite (offset 0)
+RESULT CAP-02w PASS sauvegarde DAW d'un gel D2 arme : capture 1, presente dans l'etat 1, restauree a l'identique 1 ; G4.2 : suspendue et silencieuse avant autorisation 1 (energie 0), gel rejoue sans entree apres Autoriser 1 (energie 784)
+RESULT WT-ED-02w PASS processeur : generation (user:4e3e24fc40abf694), edition d'une forme (user:1c2cb85d09c3960d, contenu exact 1), Undo x2 retour a factory:saw, Redo 1
+RESULT UI-01w PASS 3 espaces x 6 sous-onglets, 3 tailles, 105 selections Inspector : etat inchange 1, tailles respectees 1 ; 9630 controles de parametres, titres accessibles manquants 0 ; 390/735 parametres atteignables par un controle visible
+[ARCH-UI-04 : interface SYMBIOTIC INDUSTRIAL]
+RESULT UI04-INV PASS registre compile : 735 parametres, 735 StableID uniques ; liste figee : 735, identique (ordre) 1
+RESULT UI04-COV PASS 735/735 StableID atteints par une commande liee visible ; 20 contextes de navigation, 677 etats explores (algorithmes et modes compris) ; manquants : 0
+RESULT UI04-INACT PASS 307 changements de contexte (algorithmes, modes, types) puis retour : autres valeurs conservees bit a bit ; violations 0
+RESULT UI04-BIND PASS 735/735 StableID edites par leur commande (Base hote = cible, aucune autre ecriture, retour) ; echecs 0, ecritures annexes 0, retours 0
+RESULT UI04-ALIAS PASS 8 StableID presentes par plusieurs commandes simultanees : valeurs affichees identiques (echecs 0)
+  UI04 : etat apres exploration identique a l'initial : 0
+RESULT UI04-NAV PASS 480 vues (contextes x 3 tailles x 4 zooms x Inspector ouvert/ferme) + 245 selections Inspector : ecritures 0, gestes 0, etat identique 1, pile Undo inchangee 1 ; composants detruits par la navigation 0 / 1059
+RESULT UI04-CLIP PASS 12 configurations (1440x900, 960x640, 1920x1200 ; zoom 75-150 %), 7024 commandes visibles verifiees : troncatures 0, hors parent 0, chevauchements 0, onglets tronques 0
+RESULT UI04-PANIC PASS Panic visible et entier dans 12 configurations (echecs 0) ; clic -> Panic compte 1, autorisation revoquee 1
+  UI04-UNDO : edition 1, undo 1, redo 1, Core (2 parametres, 1 transaction) 1
+RESULT UI04-UNDO PASS edition NEXUS = 1 transaction (undo/redo exacts, affichage suivi) ; geste X/Y du SYMBIOTIC CORE = 1 transaction pour cross.fwd + cross.rev : 1
+RESULT UI04-AUTO PASS automation hote (thread non-UI) : 1 commande(s) a jour 1, valeur hote intacte (pas de reecriture) 1, aucune transaction Undo 1
+RESULT UI04-STATE PASS etat (format 4 inchange) : editeur ouvert = editeur ferme = blob sauvegarde 1 ; 119 commandes refletent la restauration 1
+  UI04-KEY : fleche 0 -> 0.01, Suppr -> 0, saisie '0,25 pos' 1
+RESULT UI04-KEY PASS clavier NEXUS : fleche = +1 % de plage, Suppr = defaut, Entree = saisie numerique (virgule et unite acceptees) : 1
+  UI04-CORE : X/Y/Z 0.3 0.6 0.5, autres parametres modifies 0, commandes numeriques 3 coherentes 1
+RESULT UI04-CORE PASS SYMBIOTIC CORE direct : X=cross.fwd, Y=cross.rev, Z=cross.master, aucun autre parametre ecrit, alternative numerique coherente : 1
+RESULT UI04-CON PASS contrastes des tokens (WCAG) : texte/plaque 12.61 ; texte/chassis 13.60 ; texte/verre 14.64 ; secondaire/plaque 6.44 ; inactif/plaque 4.58 ; WT/carbone 12.24 ; FM/carbone 9.24 ; CROSS/carbone 7.97 ; modulation/carbone 8.11 ; alerte/carbone 5.08 ; ARME/carbone 11.43 ; 
+  UI04-OPEN : editeur actif apres fermeture (nil)
+RESULT UI04-OPEN PASS 100 cycles ouverture/fermeture avec audio entre les cycles : etat identique 1, autorisation inchangee 1, aucun editeur residuel 1
+RESULT UI04-MULTI PASS 4 instances avec editeurs ouverts : edition d'une instance sans effet sur les autres (valeurs et affichage) : 1
+RESULT UI04-RT PASS processBlock avec editeur ouvert (navigation, zoom, telemetrie entre les 300 blocs) : 0 allocation(s)
+RESULT UI04-DSP PASS rendu 300 blocs x 256 (2 canaux) avec et sans editeur : echantillons differents 0 / 153600 (energie 6.21e+03) ; bit a bit 1
+RESULT UI04-DECO PASS 360 boutons visibles (tous contextes) : non relies 0 ; 18 entrees d'etat (cases lues par une action) ; 67 listes (15 parametres d'action lus par leur bouton)
+RESULT UI04-OPS PASS operations hors registre presentes (presets, banques, formes, routes, modulations, courbes, MIDI Learn, Randomize/Evolve, captures, Drone, Panic, Undo, Quality, zoom, Inspector) : manquantes 0
+[ARCH-G4.2 : autonomie, MIDI Learn]
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:533 : a2
+RESULT AUT-02 FAIL restauration DAW (gel D2 + gel S2 armes, 2 captures) : etat relu identique octet par octet 1 ; avant autorisation : energie 3 s sans note 0 (< 1e-9), suspendu (processeur + telemetrie) 1 ; apres Autoriser : gel rejoue 4.13e+03 (> 1e-3), nouvelles captures identiques aux originales 0 [emplacement 4 D2 : trames 12000/12000, ecart max 0] [emplacement 5 S2 : trames 1025/1025, ecart max 54.5]
+RESULT AUT-02c PASS COMPLEMENTAIRE (defini apres diagnostic d'AUT-02 (c)) : gel S2 sans demi-vie (S2 Decay = 1) : nouvelles captures D2 et S2 identiques aux originales apres restauration suspendue puis Autoriser 1 ; avec le Decay par defaut (0,5), le spectre gele restaure decroit selon son contrat (demi-vie 0,1 + 30 d^2 s)
+RESULT AUT-03 PASS duplication : copie suspendue 1 (energie 0) ; source toujours autorisee 1, rendu identique a son jumeau 1 (energie 3.25e+03)
+RESULT AUT-04 PASS preset arme avec captures : armements remis a zero 1, captures conservees 1, suspendu 1, energie sans note 0 ; changement de preset pendant un gel autorise : 1.49e+03 -> 1.48e-15
+RESULT AUT-05 PASS Panic : autorisation retiree et Drone desarme 1, configuration inchangee 1 (dirty inchange 1), energie apres Panic 0 ; Autoriser : gel restaure depuis la capture 4.13e+03
+RESULT AUT-06 PASS 2 cycles fermeture/reouverture d'une instance suspendue : etat (armements + captures) identique octet par octet et toujours suspendue 1
+RESULT AUT-07 PASS etat v2 arme migre (Etat v2 migre et charge ; etats autonomes suspendus jusqu'a la lecture (ou Autoriser)) : suspendu, armement conserve 1 ; Drone : drone_restore=0 non restaure 1, =1 restaure 1
+RESULT AUT-08 PASS UI : bouton Autoriser visible pour une instance suspendue 1 ; navigation des 3 espaces sans effet sur l'autorisation 1
+RESULT ML-01w PASS CC20 -> wt.x : appris 1 ; 0 -> 0.0000, 127 -> 1.0000, 64 -> 0.5039 (attendu 0.5039 +- 0.0079)
+RESULT ML-02w PASS remplacement CC20 -> wt.y 1 ; wt.y appris sur CC21 retire CC20 1 ; suppression de CC21 sans effet ensuite 1
+RESULT ML-03w PASS profil isole /tmp/sbd_test_midi_learn.txt : affectation relue par une nouvelle instance 1 ; lignes invalides, StableID inconnu et CC reservee ignores sans echec
+RESULT ML-04w PASS etat DAW et preset sans affectation 1 ; chargement d'un preset et d'un etat : carte inchangee 1
+RESULT ML-05w PASS A apprend CC22, B apprend CC23 : profil contenant les deux et l'affectation anterieure (aucune perte) 1 ; carte de A actualisee 1
+RESULT ML-06w PASS CC reservees refusees 1 ; armement refuse 1 ; non automatisable refuse 1 ; carte inchangee 1 ; hote -> CC -> hote : derniere ecriture gagnante 1/1/1, aucune boucle
+RESULT ML-07w PASS 512 messages CC appris par bloc x 4 blocs : 0 allocation(s) dans processBlock ; chemin audio : atomiques uniquement (lecture de code)
+[ARCH-G4.3 : TRANSPORT AUTHORIZATION]
+RESULT TA-03w PASS processBlock + playhead simule : ARRET 100 blocs energie 0, suspendu 1 ; LECTURE : gel rejoue 4.84e+03, autorise (source transport) 1, sans Autoriser ni thread message
+RESULT TA-13w PASS position absente, playhead nul, contexte VST3 absent (temps non fini) : classes INCONNU (jamais observe, non autorise) ; position valide a l'arret : ARRET 1
+RESULT TA-15w PASS export hors temps reel juste apres l'ouverture (premier bloc en LECTURE, sans lecture prealable, sans Autoriser, sans editeur) : autorise par rendu 1, contenu gele 4.83e+03 ; meme scenario en temps reel : non autorise 1 (energie 0)
+RESULT TA-18w PASS getStateInformation : instance autorisee par le transport et instance suspendue de meme configuration : etats identiques octet par octet (et = etat restaure) 1
+RESULT TA-21w PASS drone_restore=0 : Drone non restaure, aucune suspension ; drone_restore=1 : configuration Drone restauree et suspendue jusqu'a autorisation (RF-03) 1
+RESULT TA-22w PASS MIDI : CC123 (All Notes Off) sans revocation 1 ; CC120 (All Sound Off) = Panic, revocation 1
+RESULT TA-23w PASS ouverture/fermeture de l'editeur x10 (LECTURE maintenue) : autorisation inchangee (suspendue) 1
+RESULT TA-07w PASS editeur : clic Drone -> autorisation explicite 1 ; clic d'armement (dst.gl1.arm) -> autorisation explicite 1 (controle trouve 1, desarmer n'autorise pas)
+RESULT TA-20w PASS processBlock avec playhead (ARRET, LECTURE, INCONNU, hors temps reel, CC120/123) : 0 allocation(s)
+RESULT TA-R01w PASS processeur, scenario R-28 : ouverture (ARRET) energie 0.00e+00, suspendu 1 ; export (setNonRealtime, LECTURE) : contenu 4.84e+03, source rendu hors temps reel (rendu attendu) ; annulation puis ARRET temps reel 2,1 s : energie 0, crete -240.0 dBFS (silence attendu) ; autorise 0 (0 attendu), suspendu 1 (1 attendu)
+RESULT TA-R14 PASS etat persistant : sauvegarde pendant le rendu = etat restaure 1 ; apres l'annulation = etat restaure 1 ; captures du processeur intactes 1 (thread audio concurrent, capture automatique possible)
+RESULT TA-R13w PASS premier ARRET->LECTURE apres l'export : autorise par transport (transport attendu) 1 ; gel restitue 4.84e+03 ; captures persistees intactes 1
+RESULT TA-R15w PASS processBlock sur les sequences TA-R (ouverture, rendu, annulation, lecture) : 0 allocation(s)
+[ARCH-UI-04-R2-B2-01 : reproductions PB-01 / PB-02 / PB-N / PB-J]
+  H04-HYPOTHESE (appel direct, ordre non emis par JUCE) : profondeur max 2, begin 3, end 3
+RESULT PB-01a PASS [PERMANENT, dispatch JUCE reel] NON REPRODUIT ; double-clic hors valeur sur wt.x (depart 0.800) : 5 evenements ui, begin 3 / end 3, profondeur max 1, residuel 0, hors geste 0, transactions Undo 1, valeur finale = defaut : 1
+RESULT PB-01b PASS [PERMANENT, dispatch JUCE reel] NON REPRODUIT ; double-clic hors valeur sur out.gain (depart 0.000) : 5 evenements ui, begin 3 / end 3, profondeur max 1, residuel 0, hors geste 0, transactions Undo 1, valeur finale = defaut : 1
+X Error of failed request:  BadWindow (invalid Window parameter)
+  Major opcode of failed request:  2 (X_ChangeWindowAttributes)
+  Resource id in failed request:  0x0
+  Serial number of failed request:  44337
+  Current serial number in output stream:  44338

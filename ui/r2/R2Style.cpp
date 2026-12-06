@@ -303,6 +303,9 @@ void hudFrame(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour accent, 
   // monture en titane usiné (chanfrein), joint carbone, verre profond (cœur plus clair), reflet haut, vignettage
   const auto glass = r.reduced(4.0f);
   if (day) {
+    // Sous-couche opaque : au bord antialiasé, la monture est indépendante du fond parent.
+    g.setColour(juce::Colour(0xffa2afba));
+    g.fillRoundedRectangle(r.reduced(1.0f), 1.0f);
     g.setGradientFill({juce::Colour(0xff8b98a4),r.getTopLeft(),juce::Colour(0xffd5dce1),r.getBottomLeft(),false});
     g.fillRoundedRectangle(r,5.0f);
     // DA-05 : monture optique usinée, confinée aux 4 pixels du cadre.
