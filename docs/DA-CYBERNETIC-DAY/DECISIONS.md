@@ -35,10 +35,12 @@ DA-03 font foi.
 ## Points ouverts
 
 - Logo et emblème : proposition séparée à présenter (cahier § 11) ; la maquette utilise un traitement neutre.
-- Machine de mesure pour DA-04 : le cahier cite le Mac M1 ; la machine d'essai connue du propriétaire est un Mac Studio.
+- Mesure physique DA-04 sur le Mac Studio choisi le 2026-12-06 : résultats attendus. La cible GC-01 reste le M3 de base.
 - Teintes exactes des tracés des écrans sur verre fumé : à régler à l'intégration (DA-05).
 - Détails structurels (joints, nervures, microgravures) : discrets dans la maquette validée.
 
 | Date | Sujet | Réponse du propriétaire | Conséquence |
 |---|---|---|---|
 | 2026-12-06 | DA-04, envoi des sources sur la branche de développement et mesures sur un Mac Apple Silicon de GitHub | « Oui, envoyer les sources et mesurer sur GitHub (recommandé) » | Exécuter le banc isolé en CI macOS. La mesure sur Mac physique et la validation de DA-04 restent ouvertes. |
+| 2026-12-06 | DA-04, validation visuelle du rendu JUCE | « Valider le rendu avec les réserves (Recommandé) » | Rendu et planche de composants validés. Réserves techniques maintenues. |
+| 2026-12-06 | DA-04, machine physique pour le banc | « Mon Mac Studio (Recommandé) » | Recette du banc sur le Mac Studio du propriétaire avant arbitrage de DA-05. La cible de référence de GC-01 demeure le M3 de base. |

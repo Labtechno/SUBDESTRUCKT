@@ -112,18 +112,20 @@ Le plugin, ses sources DSP, ses fichiers d'interface et les exceptions des tests
 
 | Critère | Verdict |
 |---|---|
-| Dessin JUCE de la bibliothèque et planche d'états | Prototype réalisé et mesuré, validation visuelle du propriétaire en attente |
+| Dessin JUCE de la bibliothèque et planche d'états | Prototype réalisé, mesuré et validé visuellement par le propriétaire le 2026-12-06, avec réserves |
 | Matrice 3 tailles × 4 zooms × 2 densités | Mesures complètes sur Linux et macOS virtuel |
 | Repeints inutiles à l'arrêt et intégrité du dessin partiel | Vérifiés sur le banc |
 | Reconstruction du cache | Amélioration mesurée, architecture de cache de production à qualifier |
 | GC-01 comparatif complet, GS-01 à GS-07 | À exécuter lors de l'intégration avec l'éditeur réel et les seuils existants |
 | Recette Apple Silicon physique, dont M3 de base | NON EXÉCUTÉE |
-| DA-04 | Proposition à valider |
+| DA-04 | Rendu validé avec réserves, mesure sur Mac Studio attendue |
 
 Le rendu de CYBERNETIC DAY est techniquement réalisable en JUCE. La fluidité nominale du banc et les preuves visuelles autorisent la présentation au propriétaire. La taille des caches, le redimensionnement et les deux valeurs élevées de la campagne macOS demandent une attention spécifique à l'intégration.
 
-**Décisions attendues du propriétaire**
+**Décisions du propriétaire du 2026-12-06**
 
-1. Rendu du prototype et de la planche de composants : A. Valider visuellement et conserver les réserves techniques (recommandé). B. Demander des retouches (à préciser).
-2. Machine physique disponible pour le banc : A. Mac Studio du propriétaire. B. Mac M1 disponible. C. Autre Mac Apple Silicon (modèle à préciser). La cible GC-01 reste le M3 de base.
-3. Passage à DA-05 : l'accord explicite du propriétaire reste requis après lecture du rapport et arbitrage des réserves.
+1. Rendu et planche de composants : « Valider le rendu avec les réserves (Recommandé) ».
+2. Machine physique pour le banc : « Mon Mac Studio (Recommandé) ». Les mesures sur cette machine restent à effectuer. La cible GC-01 reste le M3 de base.
+3. Passage à DA-05 : l'accord explicite du propriétaire reste requis après réception des mesures physiques et arbitrage des réserves.
+
+[Registre DECISIONS.md](DECISIONS.md).
