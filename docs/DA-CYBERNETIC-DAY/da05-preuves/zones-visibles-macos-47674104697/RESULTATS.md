@@ -65,3 +65,7 @@ DA05-COLD baseline-end-3 zoom=150 first=165.361 ms
 Vérifier sur CoreGraphics les 18 captures, le JSON, HUD et R2T. La phase physique déduite de la racine reste à qualifier dans les hôtes ; aucune livraison de ce prototype avant cette vérification. La mémoire et les seuils de redimensionnement ne sont pas résolus par cette campagne. DA-05 reste ouvert, sans nouvelle piste expérimentale dans cette passe.
 
 Les CSV de synthèse sont reconstruits à trois décimales depuis le journal ; les CSV bruts à quatre décimales restent dans l’artefact GitHub. Les différences de VM avec les autres campagnes ne sont pas interprétées comme gains.
+
+## Décision après contrôle natif
+
+La [fidélité native](../zones-visibles-fidelite-macos-47675637375/RESULTATS.md) révèle des écarts non résolus aux zooms fractionnaires. Intégration refusée en l’état, malgré le gain de temps. La passe est terminée ; aucun gain de ce prototype n’est livré.

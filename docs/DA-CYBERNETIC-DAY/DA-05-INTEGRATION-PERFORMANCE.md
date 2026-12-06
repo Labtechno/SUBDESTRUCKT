@@ -8,7 +8,7 @@ La direction H est intégrée : céramique usinée et montures F, sans câbles n
 
 Les contrôles fonctionnels macOS passent. La dernière campagne GC-01 du même produit ([run 179](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47663896224)) conserve les échecs de rendu, mémoire et redimensionnement : GS-01 ×4,024, GS-05 ×2,191, GS-06 ×3,158. GS-03 passe ; GS-02 et l’audio restent non concluants. Les écarts entre VM ne valent pas gain causal. La mesure physique du Mac Studio porte sur le code antérieur `83edaa9` et échoue également ; elle est conservée [ici](da05-preuves/mac-studio-20261206-83edaa9/RESULTATS.md).
 
-**DA-05 reste ouvert.** Aucune clôture technique ni recette Reason 14 n’est validée ; la cible physique M3 reste distincte du Mac Studio M4 Max. Les caches ARGB/RGB ont été écartés après mesure native ; aucun prototype de diagnostic n’est livré. Les critères et les exceptions n’ont pas été assouplis. Les sections suivantes conservent l’historique ; les résultats récents et leurs limites figurent en fin de rapport.
+**DA-05 reste ouvert.** Aucune clôture technique ni recette Reason 14 n’est validée ; la cible physique M3 reste distincte du Mac Studio M4 Max. Les caches ARGB/RGB ont été écartés après mesure native. La découpe des zones visibles gagne du temps mais présente des écarts visuels natifs aux zooms fractionnaires : intégration refusée en l’état. La passe de diagnostic est terminée ; aucun de ces prototypes n’est livré. Les critères et les exceptions n’ont pas été assouplis. Les sections suivantes conservent l’historique ; les résultats récents et leurs limites figurent en fin de rapport.
 
 ## Critères avant l'intégration et les mesures
 
@@ -198,3 +198,6 @@ La [comparaison RGB/ARGB macOS](da05-preuves/fonds-opaques-macos-47671098486/RES
 
 
 La [découpe sans cache sur macOS](da05-preuves/zones-visibles-macos-47674104697/RESULTATS.md) améliore les neuf couples série/zoom face aux deux témoins (6,2–25,2 % à 100 %). La mémoire ne baisse pas de manière reproductible. Un contrôle natif des captures, HUD et R2T est engagé ; le prototype demeure hors produit. Cette passe se termine par ce contrôle et son bilan, sans nouvelle piste expérimentale.
+
+
+Le [contrôle natif final](da05-preuves/zones-visibles-fidelite-macos-47675637375/RESULTATS.md) passe HUD 8/8 et R2T 10/10, avec JSON identique, mais relève des écarts décoratifs aux zooms fractionnaires (jusqu’à 119/255 ponctuellement). Le prototype de découpe n’est pas intégré. La CI complète `18a5801` a terminé en succès pour le produit inchangé. Cette passe est terminée ; restent les corrections de performance GC-01 et la qualification physique/Reason, sans clôture de DA-05.

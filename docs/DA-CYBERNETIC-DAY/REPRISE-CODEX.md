@@ -12,8 +12,10 @@
 > Les variantes de recadrage, de retour anticipé sur clip vide et de cache de fonds
 > ARGB/RGB ont été écartées (surcoût mémoire des caches confirmé). Le grain tuilé
 > n’est pas intégré, faute de gain général reproductible. La piste suivante, issue
-> du profilage CoreGraphics, découpe les zones visibles sans cache ; elle reste
-> expérimentale tant que ses résultats et sa fidélité native ne sont pas qualifiés.
+> du profilage CoreGraphics, découpe les zones visibles sans cache. Elle gagne
+> 6,2–25,2 % à 100 % dans le banc Mac mais sa fidélité native échoue aux zooms
+> fractionnaires : intégration refusée en l’état, aucun gain livré. La passe
+> de diagnostic est terminée ; consulter les preuves de fidélité 47675637375.
 > Poursuivre les optimisations avec le rendu validé, sans changer seuils,
 > `known_failures`, DSP ou fonctions. Aucune clôture de DA-05 ni ouverture de DA-06
 > ne découle de ces essais ; le Mac Studio ne remplace pas la cible M3 de base.
