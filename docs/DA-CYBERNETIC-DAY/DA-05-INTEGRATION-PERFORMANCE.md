@@ -42,3 +42,9 @@ La tentative de suite Linux complète reprend le journal du cœur de DA-04, dont
 ### Suite du lot
 
 La première intégration est proposée pour qualification. CI macOS complète, campagne GC-01, contrôle des oracles de couleur, lisibilité de la télémétrie et recette Reason 14 restent à vérifier. Les critères de clôture demeurent ceux définis en tête de ce rapport. DA-05 est ouvert.
+
+### Premier diagnostic de performances sur l'éditeur réel
+
+Le banc GC-01 a terminé 71 séries sous Linux en mode rapide (commit d'intégration `4c12b77`, 8 passages + 2 chauffes pour GP-01). Les journaux de cette mesure non probante sont disponibles [ici](da05-preuves/linux-gc01-rapide/). Aucun repeint périodique au repos. Le p95 du geste NEXUS est de 3,03 ms. Le p95 de la série PERFORMANCE dynamique (tick et rendu forcé) est de 59,30 ms et le rendu complet à 100 % a une médiane de 130,85 ms. Le coût d'ouverture au zoom et de redimensionnement doit être examiné avec la comparaison sur la même machine. Le banc rapide Linux ne valide aucun seuil comparatif GC-01 ni le seuil physique M3.
+
+Les campagnes de qualification du commit `4c12b77` sont lancées sur GitHub : [production](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47638521296), [preuves GC-01](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47638521142), [bibliothèque](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47638521318) et [banc isolé DA-04](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47638521126).
