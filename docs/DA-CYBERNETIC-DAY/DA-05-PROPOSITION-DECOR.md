@@ -52,3 +52,11 @@ Le rendu complet ajoute environ 5 ms dans cette exécution ; la dispersion du p9
 [Voir les détails](da05-preuves/proposition-decor-b/DETAILS.png) · [Fenêtre compacte](da05-preuves/proposition-decor-b/COMPACT.png) · [Fenêtre large](da05-preuves/proposition-decor-b/LARGE.png) · [Prototype reproductible](../../tools/da05/DecorProposalB.patch)
 
 Le relevé des 120 éléments est identique en octets à la version sans décoration. La comparaison de la capture 2× relève zéro pixel différent dans les 103 zones fonctionnelles du relevé. Les 10 tests R2-T réussissent. Un essai rapide Linux (non certifiant) mesure un rendu complet à 100 % de 62,36 ms en médiane et un rafraîchissement dynamique à 23,99 ms au p95, avec zéro repeint au repos ; il ne remplace pas GC-01 macOS ni une recette physique. [Mesures](da05-preuves/proposition-decor-b/).
+
+## Étude C — textures et faisceaux de câbles
+
+À la demande du propriétaire, une étude a exploré des câbles tressés cyan, cuivre et violet et une pièce de titane usinée. Une texture transparente originale a été produite et affichée dans une version de test JUCE du véritable éditeur. Les textures et le code d'étude restent hors production.
+
+La capture à taille réelle montre une limite importante : sans déplacer de commande, l'espace disponible dans la barre et aux flancs du CORE est très restreint. Réduite à une vingtaine de pixels, la pièce perd sa finesse et ressemble à un autocollant. **Cette implantation n'est pas considérée comme une proposition finale satisfaisante.** [Capture de l'essai](da05-preuves/proposition-decor-c/ESSAI-ECHELLE-REELLE.png) · [Capture compacte](da05-preuves/proposition-decor-c/ESSAI-COMPACT.png) · [Matériau d'étude](../../tools/da05/DecorCTexture.png).
+
+L'étude conserve 120 entrées de géométrie identiques, aucune différence sur les 103 zones fonctionnelles testées à 2×, et les 10 tests R2-T réussissent. Elle n'a pas été qualifiée en performance sur macOS : le placement cherche les zones libres lors du dessin, ce qui doit être optimisé et mesuré avant toute intégration. Le produit reste inchangé. Le propriétaire devra arbitrer l'espace décoratif supplémentaire si le niveau de détail souhaité ne peut être rendu lisiblement dans les surfaces disponibles.

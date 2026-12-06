@@ -1,0 +1,136 @@
+--- a/ui/Components.cpp
++++ b/ui/Components.cpp
+@@ -1,3 +1,4 @@
++#include "tools/da05/DecorProposalC.h"
+ #include "ui/day/DayStyle.h"
+ #include "Components.h"
+ #include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
+@@ -2012,6 +2013,71 @@
+     const auto r = getLocalBounds().toFloat().reduced(1);
+     const auto c = day::plateAccent(title_, accent_);
+     day::painter().panel(g,r,title_,c);
++    if (!content().contains(g.getClipBounds())) {
++      juce::Graphics::ScopedSaveState decorClip(g);
++      g.excludeClipRegion(content());
++      // Le parent du moniteur dépasse la grille intérieure : protéger aussi tous les enfants.
++      for (auto* child : getChildren())
++        if (child->isVisible()) g.excludeClipRegion(child->getBounds());
++      if (auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>())
++        for (auto* child : editor->getChildren())
++          if (child->isVisible() && dynamic_cast<juce::ResizableCornerComponent*>(child) != nullptr)
++            g.excludeClipRegion(getLocalArea(child,child->getLocalBounds()));
++      if (!g.isClipEmpty()) day::decor::frameHardware(g,r);
++    }
++    // Proposition C : identifier les vides réels du panneau et y placer de la matière.
++    // Les enfants, textes du titre, contrôles et les marges sont exclus géométriquement.
++    {
++      const auto usable=getLocalBounds().reduced(8).withTrimmedTop(28).withTrimmedBottom(3);
++      auto freeZone=[&](juce::Rectangle<int> r) {
++        if (!usable.contains(r)) return false;
++        for (auto* child : getChildren())
++          if (child->isVisible() && r.intersects(child->getBounds().expanded(3))) return false;
++        return true;
++      };
++      // Une gaine visible de 14 px dans les surfaces réellement libres.
++      // Rangées distantes pour éviter un remplissage artificiel.
++      int added=0,lastY=-100;
++      for(int y=usable.getY();y+15<usable.getBottom() && added<3;y+=4) {
++        if(y-lastY<32) continue;
++        int run=-1;
++        for(int x=usable.getX();x+5<usable.getRight();x+=4) {
++          if(freeZone({x,y,4,14})) {if(run<0) run=x;}
++          else {
++            if(run>=0 && x-run>=88) {
++              const int w=std::min(x-run,180);
++              day::decor::exposedBay(g,juce::Rectangle<float>(float(run),float(y),float(w),14),false,added);
++              ++added;lastY=y;break;
++            }
++            run=-1;
++          }
++        }
++        if(added<3 && run>=0 && usable.getRight()-run>=88 && lastY!=y) {
++          const int w=std::min(usable.getRight()-run,180);
++          day::decor::exposedBay(g,juce::Rectangle<float>(float(run),float(y),float(w),14),false,added);
++          ++added;lastY=y;
++        }
++      }
++      // Canal vertical si un couloir de 12 px existe entre les éléments.
++      int n=0;
++      for(int x=usable.getX();x+21<usable.getRight() && n<3;x+=4) {
++        int run=-1;
++        for(int y=usable.getY();y+5<usable.getBottom();y+=4) {
++          if(freeZone({x,y,20,4})) {if(run<0) run=y;}
++          else {
++            if(run>=0 && y-run>=65) {
++              day::decor::exposedBay(g,{float(x),float(run),20.f,float(std::min(y-run,160))},true,n);
++              ++n;x+=28;break;
++            }
++            run=-1;
++          }
++        }
++        if(run>=0 && usable.getBottom()-run>=65 && n<3) {
++          day::decor::exposedBay(g,{float(x),float(run),20.f,float(std::min(usable.getBottom()-run,160))},true,n);
++          ++n;x+=28;
++        }
++      }
++    }
+     if (active_) {
+       g.setColour(day::graphite);
+       g.drawRoundedRectangle(r.reduced(3),3,1.2f);
+--- a/ui/PerformanceV2.cpp
++++ b/ui/PerformanceV2.cpp
+@@ -1,3 +1,4 @@
++#include "tools/da05/DecorProposalC.h"
+ // SUBDESTRUCKT — UI — PERFORMANCE, troisième version (R2-T) : maquette n° 1, version 4, validée par le propriétaire le
+ // 2026-12-05 à 22 h 13 ; cahier des charges docs/ARCH-UI-04-R2/T-PERFORMANCE-3/CAHIER-DES-CHARGES.md.
+ //
+@@ -327,6 +328,27 @@
+     if (++n_ % 15 == 0) refreshState();
+   }
+ 
++  void paint(juce::Graphics& g) override {
++    using namespace day::decor;
++    const auto left=prismPlate_.getBounds().toFloat();
++    const auto centre=(monitorBig_?monitorPlate_:corePlate_).getBounds().toFloat();
++    const auto right=wavePlate_.getBounds().toFloat();
++    const float bottom=macroPlate_.getBottom(), height=bottom-left.getY();
++    if(height<200) return;
++    const float run=std::min(176.0f,height*.25f);
++    for(float at : {.04f,.36f,.68f}) {
++      verticalJoint(g,left,centre,left.getY()+height*at,run);
++      verticalJoint(g,centre,right,left.getY()+height*(at+.035f),run);
++    }
++    const auto wt=wtPlate_.getBounds().toFloat(), mac=macroPlate_.getBounds().toFloat();
++    const auto fm=fmPlate_.getBounds().toFloat(), op=opPlate_.getBounds().toFloat();
++    const auto gl=glPlate_.getBounds().toFloat(), mix=mixPlate_.getBounds().toFloat();
++    horizontalJoint(g,left,wt,left.getX()+left.getWidth()*.54f,std::min(130.f,left.getWidth()*.34f));
++    horizontalJoint(g,wt,mac,wt.getX()+wt.getWidth()*.16f,std::min(110.f,wt.getWidth()*.30f));
++    horizontalJoint(g,right,fm,right.getX()+right.getWidth()*.18f,std::min(128.f,right.getWidth()*.34f));
++    horizontalJoint(g,fm,op,fm.getX()+fm.getWidth()*.56f,std::min(110.f,fm.getWidth()*.30f));
++    horizontalJoint(g,gl,mix,gl.getX()+gl.getWidth()*.15f,std::min(128.f,gl.getWidth()*.35f));
++  }
+   void resized() override {
+     using namespace geo;
+     using R = juce::Rectangle<int>;
+--- a/ui/MainEditor.cpp
++++ b/ui/MainEditor.cpp
+@@ -1,3 +1,4 @@
++#include "tools/da05/DecorProposalC.h"
+ #include "ui/day/DayStyle.h"
+ #include "MainEditor.h"
+ #include "ui/DisplayPrefs.h"
+@@ -698,6 +699,14 @@
+     g.setColour(day::graphite.withAlpha(0.22f));
+     g.drawHorizontalLine(barH_-1,0,static_cast<float>(getWidth()));
+     day::painter().value(g,preset_.getBounds().toFloat().reduced(0,3),{});
++    // Étude : seule la zone sans commande dans la deuxième rangée de barre.
++    const int freeLeft=spaces_.getRight()+8;
++    int freeRight=getWidth()-6;
++    for (auto* c : bar_.getChildren())
++      if (c->isVisible() && c->getY()>=49 && c->getX()>=spaces_.getRight())
++        freeRight=std::min(freeRight,c->getX()-8);
++    if(freeRight-freeLeft>=132)
++      day::decor::barHatch(g,juce::Rectangle<float>(float(freeLeft),50.f,float(freeRight-freeLeft),28.f));
+     if (!brandBox_.isEmpty()) {
+       auto b=brandBox_.reduced(4,6).toFloat();
+       day::painter().text(g,b.removeFromTop(17),"SUBDESTRUCKT",13,day::graphite,day::Face::title,juce::Justification::centredLeft,0.08f);

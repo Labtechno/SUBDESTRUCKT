@@ -9,3 +9,5 @@ Le code de cette étude est volontairement statique, sans image externe, sans no
 Voir [maquette et résultat des vérifications](../../docs/DA-CYBERNETIC-DAY/DA-05-PROPOSITION-DECOR.md).
 
 La variante renforcée demandée par le propriétaire est dans `DecorProposalB.h` et `DecorProposalB.patch` ; le patch n'est pas appliqué. Elle se reconstruit de la même façon que la première proposition.
+
+L'étude C (`DecorProposalC.h`, `DecorProposalC.patch`, `DecorCTexture.png`) explore une texture originale raster et des câbles de couleur. `SBD_DA05_DECOR_C_IMAGE` indique le chemin du PNG pour les captures. Le placement est un prototype non optimisé, hors produit ; voir le rapport avant d'envisager une intégration.
