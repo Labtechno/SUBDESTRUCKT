@@ -1,0 +1,10 @@
+etiquette : E-130855
+code : 8330668
+os : Linux
+cpu : AMD EPYC 9V74 80-Core Processor (3 coeurs physiques, 3 logiques)
+memoire : 9968 Mio
+juce : JUCE v9.0.6
+audio : 48000 Hz, blocs de 256
+rendu : image logiciel JUCE (Direct2D ecarte), echelle 2, rendu force (lecture d'un pixel)
+repetitions : 8 (+ 2 de chauffe)
+mode : rapide (non probant)
