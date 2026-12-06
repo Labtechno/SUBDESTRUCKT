@@ -1,5 +1,7 @@
 #pragma once
 #include <juce_graphics/juce_graphics.h>
+#include <array>
+#include <vector>
 
 namespace day
 {
@@ -17,7 +19,7 @@ class Paint
 {
 public:
     explicit Paint(const juce::File& fonts);
-    Paint(juce::Typeface::Ptr labels, juce::Typeface::Ptr titles, juce::Typeface::Ptr heavy);
+    Paint(juce::Typeface::Ptr labels, juce::Typeface::Ptr titles, juce::Typeface::Ptr heavy, bool prepareMaterials = false);
     juce::Font font(float em, Face = Face::label, float tracking = 0.025f) const;
     void dial(Graphics&, juce::Point<float>, float radius, float faceRadius, float norm, float zero,
               Colour, State) const;
@@ -37,7 +39,17 @@ public:
     void screen(Graphics&, Rect, const String& title, Colour, bool xy = false) const;
     void xyPosition(Graphics&, Rect, float norm) const;
 private:
+    void dialShell(Graphics&, juce::Point<float>, float radius, float faceRadius, State) const;
+    struct DialTile {
+        float scale, radius, logicalSize;
+        State state;
+        juce::Image image;
+    };
     juce::Typeface::Ptr inter, exo, bold;
     juce::Image texture;
+    std::array<juce::Image, 10> scaledGrain;
+    std::vector<DialTile> dialTiles;
+    std::array<juce::Image,9> panelShadowTiles;
+    void paintPanelShadow(Graphics&, Rect) const;
 };
 }

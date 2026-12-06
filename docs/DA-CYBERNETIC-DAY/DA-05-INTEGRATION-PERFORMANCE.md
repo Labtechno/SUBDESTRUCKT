@@ -48,3 +48,27 @@ La première intégration est proposée pour qualification. CI macOS complète, 
 Le banc GC-01 a terminé 71 séries sous Linux en mode rapide (commit d'intégration `4c12b77`, 8 passages + 2 chauffes pour GP-01). Les journaux de cette mesure non probante sont disponibles [ici](da05-preuves/linux-gc01-rapide/). Aucun repeint périodique au repos. Le p95 du geste NEXUS est de 3,03 ms. Le p95 de la série PERFORMANCE dynamique (tick et rendu forcé) est de 59,30 ms et le rendu complet à 100 % a une médiane de 130,85 ms. Le coût d'ouverture au zoom et de redimensionnement doit être examiné avec la comparaison sur la même machine. Le banc rapide Linux ne valide aucun seuil comparatif GC-01 ni le seuil physique M3.
 
 Les campagnes de qualification du commit `4c12b77` sont lancées sur GitHub : [production](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47638521296), [preuves GC-01](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47638521142), [bibliothèque](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47638521318) et [banc isolé DA-04](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47638521126).
+
+### Optimisation des matières après le diagnostic rapide
+
+Le banc rapide avant DA-05, reconstruit à partir de `cdb32d0` avec les mêmes modules JUCE et le même cœur, attribue un surcoût significatif à la première intégration. Des diagnostics isolés ont temporairement supprimé le grain puis les ombres dans des binaires de mesure distincts. Ces variantes servent uniquement à attribuer le coût. Les matériaux retenus conservent le grain, les reliefs et les ombres.
+
+Le code produit utilise maintenant des tuiles de grain prééchantillonnées aux échelles physiques usuelles, des corps de NEXUS Micro de deux tailles préconstruits pour cinq états et sept échelles, et huit morceaux du flou de plaque préparés à partir du peintre d'origine. Ces ressources sont immuables et indépendantes des paramètres du synthétiseur. Leur stockage théorique cumulé, images comprises, est d'environ 2,33 Mio (hors surcharge d'allocateur et polices). Aucun cache de plaque entière. Une variante à rubans de matière mis en cache par plaque a été mesurée puis écartée car ses résultats à 75 % et en redimensionnement maximal sont moins bons.
+
+Les résultats du banc rapide sur le même hôte Linux sont publiés ci-dessous. Ils ne constituent pas le verdict GC-01 (le banc de qualification compare l'éditeur à la référence historique en alternance).
+
+| Mesure | Avant DA-05 | Première intégration | Après optimisation |
+|---|---:|---:|---:|
+| GP-01, médiane à 75 % | 25,10 ms | 141,09 ms | 53,82 ms |
+| GP-01, médiane à 100 % | 23,29 ms | 130,85 ms | 54,66 ms |
+| GP-01, médiane à 150 % | 17,84 ms | 109,63 ms | 46,72 ms |
+| GP-02, p95 dynamique total | 21,97 ms | 59,30 ms | 24,19 ms |
+| GP-07, p95 du geste NEXUS | 0,64 ms | 3,03 ms | 1,02 ms |
+| GP-06, p95 à 1440 × 900 | 29,64 ms | 126,58 ms | 58,16 ms |
+| GP-06, p95 à 2560 × 1440 | 80,01 ms | 438,18 ms | 207,45 ms |
+
+L'écart moyen avant/après optimisation au niveau des 56 cellules de potentiomètres est de 0,373 niveau RVB sur 255 (écart maximal ponctuel de 23 niveaux au lissage d'une arête). L'écart moyen des titres de plaques est de 0,0145 niveau, maximal de 3. Les 120 entrées du relevé restent identiques et les dix critères R2-T repassent. Le coût dynamique se rapproche de celui de l'ancien rendu, avec un coût de dessin complet et de redimensionnement encore supérieur. Les seuils de GC-01 restent inchangés.
+
+[Preuves des diagnostics et mesures](da05-preuves/linux-optimisation/) · [Capture optimisée Retina](da05-preuves/linux-optimisation/dev-2x.png)
+
+Le banc DA-04 partagé a été exécuté sur le premier commit DA-05 via [GitHub Actions](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47638521126). Les 24 configurations réussissent et les trois captures sont identiques en octets aux preuves DA-04 macOS optimisées. La [CI du laboratoire historique](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47638521318) réussit également. Les matériaux mis en cache sont activés seulement dans le peintre produit.

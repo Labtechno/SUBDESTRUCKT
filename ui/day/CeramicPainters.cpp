@@ -9,6 +9,7 @@ namespace
 const auto white = juce::Colours::white;
 using Point = juce::Point<float>;
 constexpr float dialRadius = 15.5f;
+constexpr std::array<int,10> grainSizes{48,64,80,96,120,128,144,160,192,256};
 Colour rgb(juce::uint32 hex) { return Colour(0xff000000u | hex); }
 
 juce::Typeface::Ptr loadFont(const juce::File& directory, const char* name)
@@ -91,15 +92,51 @@ Paint::Paint(const juce::File& fonts)
 {
 }
 
-Paint::Paint(juce::Typeface::Ptr labels, juce::Typeface::Ptr titles, juce::Typeface::Ptr heavy)
+Paint::Paint(juce::Typeface::Ptr labels, juce::Typeface::Ptr titles, juce::Typeface::Ptr heavy, bool prepareMaterials)
     : inter(std::move(labels)), exo(std::move(titles)), bold(std::move(heavy)),
       texture(juce::Image::ARGB, 64, 64, true, juce::SoftwareImageType{})
 {
     juce::Random random(4);
-    juce::Image::BitmapData pixels(texture, juce::Image::BitmapData::writeOnly);
-    for (int y = 0; y < pixels.height; ++y)
-        for (int x = 0; x < pixels.width; ++x)
-            pixels.setPixelColour(x, y, (random.nextBool() ? white : graphite).withAlpha(juce::uint8(random.nextInt(4))));
+    {
+        juce::Image::BitmapData pixels(texture, juce::Image::BitmapData::writeOnly);
+        for (int y = 0; y < pixels.height; ++y)
+            for (int x = 0; x < pixels.width; ++x)
+                pixels.setPixelColour(x, y, (random.nextBool() ? white : graphite).withAlpha(juce::uint8(random.nextInt(4))));
+    }
+    if (prepareMaterials)
+    {
+        for (size_t i=0;i<grainSizes.size();++i)
+            scaledGrain[i] = texture.rescaled(grainSizes[i],grainSizes[i],juce::Graphics::mediumResamplingQuality);
+        // Le flou d'une plaque biseautée est constant le long des quatre côtés.
+        // Les huit morceaux du bord sont dérivés d'un masque du peintre original.
+        juce::Image panelShadow(juce::Image::ARGB,96,96,true,juce::SoftwareImageType{});
+        {
+            Graphics g(panelShadow);
+            drawShadow(g,bevel({8,8,80,80},11),graphite.withAlpha(0.20f),5,{1,2});
+        }
+        constexpr int cuts[4]={0,24,72,96};
+        for (int j=0;j<3;++j)
+            for (int i=0;i<3;++i)
+                if (i!=1 || j!=1)
+                    panelShadowTiles[static_cast<size_t>(j*3+i)] =
+                        panelShadow.getClippedImage({cuts[i],cuts[j],cuts[i+1]-cuts[i],cuts[j+1]-cuts[j]});
+        // Corps des deux gabarits Micro de PERFORMANCE, immuables et partagés.
+        // Une grosse plaque ou une valeur de paramètre n'entre jamais dans ce cache.
+        for (float scale : {0.75f,1.0f,1.25f,1.5f,2.0f,2.5f,3.0f})
+            for (float radius : {14.5f,15.5f})
+                for (auto state : {State::rest,State::hover,State::pressed,State::inactive,State::disabled})
+                {
+                    constexpr float logicalSize=40.0f;
+                    const auto size=juce::roundToInt(logicalSize*scale);
+                    juce::Image image(juce::Image::ARGB,size,size,true,juce::SoftwareImageType{});
+                    {
+                        Graphics g(image);
+                        g.addTransform(juce::AffineTransform::scale(scale));
+                        dialShell(g,{logicalSize/2,logicalSize/2},radius,radius-4.5f,state);
+                    }
+                    dialTiles.push_back({scale,radius,logicalSize,state,std::move(image)});
+                }
+    }
 }
 
 juce::Font Paint::font(float em, Face face, float tracking) const
@@ -121,15 +158,49 @@ void Paint::text(Graphics& g, Rect b, const String& s, float em, Colour colour, 
     g.drawText(s, b, alignment, false);
 }
 
+void Paint::paintPanelShadow(Graphics& g, Rect b) const
+{
+    if (!panelShadowTiles[0].isValid() || b.getWidth()<40 || b.getHeight()<40)
+    {
+        drawShadow(g,bevel(b,11),graphite.withAlpha(0.20f),5,{1,2});
+        return;
+    }
+    constexpr int margin=8, corner=24;
+    const auto dest=b.expanded(float(margin));
+    // Les tuiles d'angle conservent leur géométrie, les côtés étirent seulement
+    // la zone constante du flou. Le milieu sera couvert par la plaque.
+    const float x[4]={dest.getX(),dest.getX()+corner,dest.getRight()-corner,dest.getRight()};
+    const float y[4]={dest.getY(),dest.getY()+corner,dest.getBottom()-corner,dest.getBottom()};
+    for (int j=0;j<3;++j)
+        for (int i=0;i<3;++i)
+        {
+            if (i==1 && j==1) continue;
+            const auto& tile=panelShadowTiles[static_cast<size_t>(j*3+i)];
+            const Rect box(x[i],y[j],x[i+1]-x[i],y[j+1]-y[j]);
+            Graphics::ScopedSaveState restore(g);
+            if (g.reduceClipRegion(box.getSmallestIntegerContainer()))
+                g.drawImage(tile,box);
+        }
+}
+
 void Paint::panel(Graphics& g, Rect b, const String& title, Colour accent) const
 {
     const auto frame = bevel(b, 11), plate = bevel(b.reduced(3.5f), 8.8f);
-    drawShadow(g, frame, graphite.withAlpha(0.20f), 5, {1, 2});
+    paintPanelShadow(g,b);
     gradient(g, b, rgb(0xc3ccd4), rgb(0xb4bec7), titanium);
     g.fillPath(frame); edge(g, frame, graphite.withAlpha(0.40f));
-    gradient(g, b, rgb(0xe9edf0), rgb(0xd2d9de), ceramic);
+    gradient(g,b,rgb(0xe9edf0),rgb(0xd2d9de),ceramic);
     g.fillPath(plate);
-    g.setTiledImageFill(texture, 0, 0, 1.0f); g.fillPath(plate);
+    // Échantillonner le grain une fois à la densité physique, puis répéter le motif.
+    const float scale = g.getInternalContext().getPhysicalPixelScaleFactor();
+    const int size = juce::roundToInt(scale*64);
+    const auto it = std::find(grainSizes.begin(),grainSizes.end(),size);
+    if (it != grainSizes.end() && std::abs(size-scale*64) < 0.01f
+        && scaledGrain[static_cast<size_t>(it-grainSizes.begin())].isValid())
+        g.setFillType(juce::FillType(scaledGrain[static_cast<size_t>(it-grainSizes.begin())],juce::AffineTransform::scale(64.0f/size)));
+    else
+        g.setTiledImageFill(texture, 0, 0, 1.0f);
+    g.fillPath(plate);
     edge(g, plate, graphite.withAlpha(0.3f)); edge(g, bevel(b.reduced(4.5f), 8.3f), white.withAlpha(0.75f));
     const auto marker = [&](float x, float y, float w, float h, float slant, Colour c)
     {
@@ -153,7 +224,7 @@ void Paint::value(Graphics& g, Rect b, const String& s, bool dim) const
     text(g, b.reduced(1, 0), s, 10.5f, graphite.withMultipliedAlpha(dim ? 0.4f : 1.0f));
 }
 
-void Paint::dial(Graphics& g, Point p, float r, float cap, float norm, float zero, Colour accent, State state) const
+void Paint::dialShell(Graphics& g, Point p, float r, float cap, State state) const
 {
     const bool disabled = state == State::disabled, off = state == State::inactive;
     const Rect dialBounds(p.x-r-4, p.y-r-4, 2*r+8, 2*r+8);
@@ -161,11 +232,6 @@ void Paint::dial(Graphics& g, Point p, float r, float cap, float norm, float zer
     arc(g, p, r, 0, 1, 6.4f);
     g.setColour(disabled ? rgb(0x88949e) : smoke);
     arc(g, p, r, 0, 1, 4.6f);
-    if (!disabled && !off)
-    {
-        g.setColour(accent);
-        arc(g, p, r, zero, norm, 2.2f);
-    }
     if (!disabled)
     {
         juce::Path shadow;
@@ -191,8 +257,31 @@ void Paint::dial(Graphics& g, Point p, float r, float cap, float norm, float zer
     g.setColour(graphite.withAlpha(disabled ? 0.18f : 0.4f));
     for (float radius : {inner, cap})
         g.drawEllipse(p.x-radius,p.y-radius,2*radius,2*radius,0.6f);
-    line(g, p.getPointOnCircumference(inner*0.36f, angle(norm)),
-         p.getPointOnCircumference(inner*0.85f, angle(norm)), 1.8f,
+}
+
+void Paint::dial(Graphics& g, Point p, float r, float cap, float norm, float zero, Colour accent, State state) const
+{
+    const bool disabled=state==State::disabled, off=state==State::inactive;
+    const auto shellState=state==State::focus || state==State::modulated ? State::rest : state;
+    const float scale=g.getInternalContext().getPhysicalPixelScaleFactor();
+    const auto tile=std::find_if(dialTiles.begin(),dialTiles.end(),[&](const DialTile& t) {
+        return std::abs(t.scale-scale)<0.001f && std::abs(t.radius-r)<0.001f
+            && std::abs(cap-(r-4.5f))<0.001f && t.state==shellState;
+    });
+    if (tile != dialTiles.end())
+    {
+        const auto side=tile->logicalSize;
+        g.drawImage(tile->image,{p.x-side/2,p.y-side/2,side,side});
+    }
+    else dialShell(g,p,r,cap,shellState);
+    if (!disabled && !off)
+    {
+        g.setColour(accent);
+        arc(g,p,r,zero,norm,2.2f);
+    }
+    const float inner=std::max(1.0f,cap-1.5f);
+    line(g, p.getPointOnCircumference(inner*0.36f,angle(norm)),
+         p.getPointOnCircumference(inner*0.85f,angle(norm)),1.8f,
          off ? ceramic : graphite.withMultipliedAlpha(disabled ? 0.35f : 1.0f));
 }
 

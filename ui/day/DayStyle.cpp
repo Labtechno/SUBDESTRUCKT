@@ -29,7 +29,7 @@ const Paint& painter()
     static const Paint paint(
         juce::Typeface::createSystemTypefaceFor(SbdDayFonts::InterSemiBold_ttf, SbdDayFonts::InterSemiBold_ttfSize),
         juce::Typeface::createSystemTypefaceFor(SbdDayFonts::Exo2wght_ttf, SbdDayFonts::Exo2wght_ttfSize),
-        juce::Typeface::createSystemTypefaceFor(SbdDayFonts::InterBold_ttf, SbdDayFonts::InterBold_ttfSize));
+        juce::Typeface::createSystemTypefaceFor(SbdDayFonts::InterBold_ttf, SbdDayFonts::InterBold_ttfSize),true);
     return paint;
 }
 
