@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Diagnostic only: partition visible Plate paint into physical-pixel rectangles.
+"""Diagnostic only: partition Plate paint only at unit component scale.
 
 Run on an exported tree BEFORE diagnose_render.py (supplies da05Skip).
-No cache. Root phase is experimental, not qualified for arbitrary native hosts.
+No cache or transform manipulation. Fractional zooms keep the current renderer.
 """
 from pathlib import Path
 import argparse
@@ -21,33 +21,29 @@ def instrument(root):
         const auto draw = [&](juce::Graphics& g) {
     BODY
         };
-        auto* root=getTopLevelComponent();
-        const auto origin=root->getLocalPoint(this,juce::Point<float>(0,0));
-        const auto dx=root->getLocalPoint(this,juce::Point<float>(1,0))-origin;
-        const auto dy=root->getLocalPoint(this,juce::Point<float>(0,1))-origin;
-        const float scale=g.getInternalContext().getPhysicalPixelScaleFactor();
-        if (!da05Skip("regions") || covered.isEmpty() || scale<=0 || dx.x<=0 || std::abs(dx.y)>0.0001f || std::abs(dy.x)>0.0001f || std::abs(dx.x-dy.y)>0.0001f) {
+        // Conservative scope: unit component scale, integer translations and backing scale.
+        // Never reconstruct a physical pixel origin or round-trip the graphics transform.
+        bool aligned = true;
+        for (juce::Component* node = this; node != nullptr; node = node->getParentComponent()) {
+          const auto t = node->getTransform();
+          aligned = aligned && t.mat00 == 1.0f && t.mat11 == 1.0f
+              && t.mat01 == 0.0f && t.mat10 == 0.0f
+              && t.mat02 == std::round(t.mat02) && t.mat12 == std::round(t.mat12)
+              && node->getAlpha() == 1.0f && node->getComponentEffect() == nullptr;
+        }
+        const float scale = g.getInternalContext().getPhysicalPixelScaleFactor();
+        aligned = aligned && std::isfinite(scale) && scale >= 1.0f && scale == std::round(scale);
+        if (!da05Skip("regions") || covered.isEmpty() || !aligned) {
           juce::Graphics::ScopedSaveState restore(g);
-          for(const auto& region:covered) g.excludeClipRegion(region);
-          draw(g);return;
+          for (const auto& region : covered) g.excludeClipRegion(region);
+          draw(g);
+          return;
         }
-        const auto fraction=[](float x) {const auto n=std::round(x);return std::abs(x-n)<0.0001f ? 0.0f : x-std::floor(x);};
-        const float phaseX=fraction(origin.x*scale/dx.x), phaseY=fraction(origin.y*scale/dx.x);
-        const auto toPixels=juce::AffineTransform::scale(scale).translated(phaseX,phaseY);
-        const auto fromPixels=toPixels.inverted();
-        juce::RectangleList<int> visible(g.getClipBounds().getIntersection(getLocalBounds()).toFloat().transformedBy(toPixels).getSmallestIntegerContainer());
-        for (const auto& region : covered) {
-          const auto pixel=region.toFloat().transformedBy(toPixels);
-          const int left=int(std::ceil(pixel.getX())), top=int(std::ceil(pixel.getY()));
-          const int right=int(std::floor(pixel.getRight())), bottom=int(std::floor(pixel.getBottom()));
-          if(right>left && bottom>top) visible.subtract({left,top,right-left,bottom-top});
-        }
+        juce::RectangleList<int> visible(g.getClipBounds().getIntersection(getLocalBounds()));
+        for (const auto& region : covered) visible.subtract(region);
         for (const auto& area : visible) {
           juce::Graphics::ScopedSaveState restore(g);
-          g.addTransform(fromPixels);
-          const bool nonempty=g.reduceClipRegion(area);
-          g.addTransform(toPixels);
-          if (nonempty) draw(g);
+          if (g.reduceClipRegion(area)) draw(g);
         }
         return;
       }'''.replace('BODY',body)

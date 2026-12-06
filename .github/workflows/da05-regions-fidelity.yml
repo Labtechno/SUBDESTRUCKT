@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/da05-regions-fidelity.yml
       - tools/da05/compare_captures.py
+      - tools/da05/diagnose_regions.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,13 +38,18 @@ jobs:
         run: |
           set -euo pipefail
           wrapper="$RUNNER_TEMP/build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests"
-          for mode in baseline regions; do
+          for mode in baseline regions baseline-end; do
             SBD_DA05_DIAG="$mode" SBD_R2U_DUMP="$PWD/out/$mode/nominal" "$wrapper" > "out/$mode-nominal.log" 2>&1
             SBD_DA05_DIAG="$mode" SBD_R2T_CAPTURES="$PWD/out/$mode/zooms" SBD_DA05_ZOOMS=1 "$wrapper" > "out/$mode-zooms.log" 2>&1
           done
           python3 -m venv "$RUNNER_TEMP/compare"
           "$RUNNER_TEMP/compare/bin/pip" -q install Pillow numpy
           "$RUNNER_TEMP/compare/bin/python" tools/da05/compare_captures.py out/baseline out/regions | tee out/comparaison.csv
+      - name: Contrôler la répétabilité des captures témoins
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/compare/bin/python" tools/da05/compare_captures.py out/baseline out/baseline-end | tee out/temoin-repete.csv
       - name: Contrôler HUD et R2T du prototype
         shell: bash
         run: |

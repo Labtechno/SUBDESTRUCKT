@@ -201,3 +201,6 @@ La [découpe sans cache sur macOS](da05-preuves/zones-visibles-macos-47674104697
 
 
 Le [contrôle natif final](da05-preuves/zones-visibles-fidelite-macos-47675637375/RESULTATS.md) passe HUD 8/8 et R2T 10/10, avec JSON identique, mais relève des écarts décoratifs aux zooms fractionnaires (jusqu’à 119/255 ponctuellement). Le prototype de découpe n’est pas intégré. La CI complète `18a5801` a terminé en succès pour le produit inchangé. Cette passe est terminée ; restent les corrections de performance GC-01 et la qualification physique/Reason, sans clôture de DA-05.
+
+
+Reprise à la demande du propriétaire : correction limitée au zoom 100 %, avec repli vers le dessin actuel pour les autres transformations. Les [captures Linux](da05-preuves/zones-visibles-100-linux/RESULTATS.md) confirment l’identité aux zooms intermédiaires ; contrôles natifs en cours, prototype non intégré. Un [essai d’usage Reason sur Mac Studio](DA-05-ESSAI-USAGE-MAC-STUDIO.md) distingue la question pratique des critères GC-01 : les échecs du banc ne démontrent pas à eux seuls une inutilisabilité sur M4 Max.
