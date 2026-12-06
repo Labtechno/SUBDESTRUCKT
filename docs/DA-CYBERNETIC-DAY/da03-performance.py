@@ -8,7 +8,8 @@
 # Retouche du 2026-12-06 (demande du propriétaire : éviter le noir, contraste plus doux pour les écrans, les afficheurs
 # de valeur et tout ce qui est trop noir) : les images des écrans sont reteintées, sans changer leur contenu.
 #   --ecrans fume  : verre fumé (ardoise), tracés lumineux        --ecrans clair : verre clair, tracés foncés
-# Usage : da03-performance.py <dossier du relevé> <sortie.png> [--ecrans fume|clair]
+# Usage : da03-performance.py releve <sortie.png> [--ecrans fume|clair]   (releve/ : relevé du plugin joint au dossier)
+# Dépendances : python3, skia-python, numpy, pillow ; polices dans fonts/ (Inter et Exo 2, licence OFL).
 import importlib.util
 import json
 import sys

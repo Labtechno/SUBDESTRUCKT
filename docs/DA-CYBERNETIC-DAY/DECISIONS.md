@@ -1,0 +1,40 @@
+# CYBERNETIC DAY — Registre des décisions du propriétaire
+
+Règle : une décision n'existe que si le propriétaire l'a donnée lui-même ; ses mots sont cités entre guillemets, sans
+correction. Ne jamais inventer une validation. Toute nouvelle décision s'ajoute en bas, datée.
+
+| Date (2026) | Sujet | Réponse du propriétaire | Conséquence |
+|---|---|---|---|
+| 12-06, 9 h 28 | Anciennes maquettes | « efface les maquette du depot elle ne doivznt plus servir de reference , on repart de 0 » | Dossier `ART-DIRECTION` retiré ; style PLASMA abandonné ; aucune ancienne image ne sert de référence |
+| 12-06, 9 h 42 | Nouvelle direction | Cahier des charges CYBERNETIC DAY et maquette d'intention fournis | `CAHIER-DES-CHARGES.md`, `MAQUETTE-INTENTION-CYBERNETIC-DAY.png` |
+| 12-06 | DA-01 | « Validé, passer à DA-02 » | Référentiel validé |
+| 12-06 | Apparence sombre actuelle | « Remplacée (Recommandé) » | Une seule apparence, pas de sélecteur de style |
+| 12-06 | Repères de modulation | « Neutre graphite (Recommandé) » | Plus de bleu ni de magenta ; repère graphite distingué par sa forme |
+| 12-06 | Police des titres | « Option A : Exo 2 » | Titres en Exo 2 ; libellés et valeurs en Inter (licences OFL) |
+| 12-06 | DA-02 | « Validée, passer à DA-03 » | Bibliothèque de composants validée |
+| 12-06 | Paramètre sans effet | « Capuchon graphite + OFF (Recommandé) » | Plus de capuchon rouge ; adouci ensuite en ardoise (voir retouche) |
+| 12-06 | Onglet actif | « Graphite (Recommandé) » | Pas de couleur de moteur pour la navigation ; adouci ensuite en pièce claire (voir retouche) |
+| 12-06 | DA-03, version 1 | « À retoucher » : « Écrans à retravailler » ; « Eviter les contrastes fond noir / fond céramique. Il faut éviter le noir et trouver une solution pus douce concernant les ecrans mais aussi le fond des petit indicateur de valeur de potard . Et tous ce qui est trop noir et qui choque d'un point de vue contraste » | Plus aucun noir : voir amendements ci-dessous |
+| 12-06 | DA-03, version 2, écrans | « A – verre fumé » | Écrans en verre fumé (ardoise), tracés lumineux |
+| 12-06 | DA-03, version 2, reste | « Validé , met à jour github et fais un prompt pour que codex reprenne le chantier car je n'ai plus de token claude jusqu'a mercredi » | DA-03 validé ; reprise par Codex (`REPRISE-CODEX.md`) |
+
+## Amendements à la palette du cahier (§ 5), issus de la retouche validée
+
+| Usage | Cahier | Validé |
+|---|---|---|
+| Fond des écrans | Verre optique `#081820` | Verre fumé `#455664` (dégradé `#4A5B69` → `#35444F` pour les inserts) |
+| Inserts de couleur (gorge des potentiomètres, fentes, voyants, marqueurs de titre) | — | Verre fumé `#3E4E5B` ; contrastes : cyan 4,8 : 1, orange 3,7 : 1, violet 3,2 : 1 |
+| Afficheurs de valeur, nom du préréglage | verre sombre | Verre clair `#E9EEF1` → `#F6F8FA`, chiffres graphite `#202C36` |
+| Onglet actif, mode du MONITOR | — | Pièce de céramique claire en relief, soulignée de graphite |
+| Capuchon « sans effet » | — | Ardoise `#6A7B89` → `#55656F`, valeur « OFF » |
+
+Le noir (`#081820` ou plus sombre) n'est plus employé en aplat nulle part. La planche DA-01 montre encore l'ancien
+verre noir dans sa section 2 : elle reste comme trace de la validation de DA-01 ; la planche DA-02 et la maquette
+DA-03 font foi.
+
+## Points ouverts
+
+- Logo et emblème : proposition séparée à présenter (cahier § 11) ; la maquette utilise un traitement neutre.
+- Machine de mesure pour DA-04 : le cahier cite le Mac M1 ; la machine d'essai connue du propriétaire est un Mac Studio.
+- Teintes exactes des tracés des écrans sur verre fumé : à régler à l'intégration (DA-05).
+- Détails structurels (joints, nervures, microgravures) : discrets dans la maquette validée.

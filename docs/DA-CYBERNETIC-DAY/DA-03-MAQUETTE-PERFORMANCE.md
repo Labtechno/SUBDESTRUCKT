@@ -1,8 +1,8 @@
 # CYBERNETIC DAY — DA-03 — Maquette PERFORMANCE (1440 × 900)
 
-État : **proposition, non validée** (2026-12-06). Version 2, après la retouche demandée par le propriétaire.
-Images (2880 × 1800, définition Retina) : `DA-03-MAQUETTE-PERFORMANCE-A-VERRE-FUME.png` et
-`DA-03-MAQUETTE-PERFORMANCE-B-VERRE-CLAIR.png`. Script : `da03-performance.py` (`--ecrans fume` ou `clair`).
+État : **validé par le propriétaire le 2026-12-06 (version 2, variante A)** : écrans **« A – verre fumé »** ; reste de la
+maquette : **« Validé »**. Image de référence (2880 × 1800, définition Retina) : `DA-03-MAQUETTE-PERFORMANCE-VALIDEE.png`.
+Script : `da03-performance.py releve <sortie.png> --ecrans fume` (la variante B, `--ecrans clair`, n'a pas été retenue).
 
 ## Retouche du 2026-12-06 (version 1 : « À retoucher »)
 
@@ -21,7 +21,7 @@ Corrections (la bibliothèque DA-02 et sa planche sont mises à jour en conséqu
 | Écrans | verre noir (13,8 : 1 contre la céramique) | A : verre fumé (6,6 : 1), tracés lumineux ; B : verre clair, tracés foncés |
 
 Le cahier (§ 5) donne « Verre optique #081820 » pour les écrans : la version 2 s'en écarte à la demande du propriétaire ;
-la palette normative sera amendée après son choix.
+amendement de la palette : voir `DECISIONS.md`.
 
 ## Fidélité fonctionnelle
 

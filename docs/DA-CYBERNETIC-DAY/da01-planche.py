@@ -3,18 +3,19 @@
 # typographie, lumière). Ce n'est PAS une maquette d'écran : aucun composant définitif (DA-02), aucune page (DA-03).
 # Usage : da01-planche.py <sortie.png>
 import math, sys
+from pathlib import Path
 import numpy as np
 import skia
 
 S = 2.0
 W, H = 1440, 1010
-F = '/home/claude/fonts2/extras/ttf/'
+F = str(Path(__file__).with_name('fonts')) + '/'
 TF_R = skia.Typeface.MakeFromFile(F + 'Inter-Regular.ttf')
 TF_M = skia.Typeface.MakeFromFile(F + 'Inter-Medium.ttf')
 TF_SB = skia.Typeface.MakeFromFile(F + 'Inter-SemiBold.ttf')
 TF_B = skia.Typeface.MakeFromFile(F + 'Inter-Bold.ttf')
-TF_EXO = skia.Typeface.MakeFromFile('/home/claude/fonts/Exo2[wght].ttf')
-TF_MICH = skia.Typeface.MakeFromFile('/home/claude/fonts/Michroma-Regular.ttf')
+TF_EXO = skia.Typeface.MakeFromFile(F + 'Exo2-wght.ttf')
+TF_MICH = TF_EXO  # le logo n'est pas traité ici (proposition séparée, cahier § 11)
 PAL = [('Céramique technique', '#DCE2E6', 'Surfaces principales'), ('Titane satiné', '#A2AFBA', 'Structures, encadrements'),
        ('Graphite', '#202C36', 'Typographie, détails'), ('Verre optique', '#081820', 'Écrans, afficheurs'),
        ('Cyan neuronal', '#00D9CF', 'Moteur Wavetable'), ('Orange énergétique', '#FF8A32', 'Moteur FM'),
