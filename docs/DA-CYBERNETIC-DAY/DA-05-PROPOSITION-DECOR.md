@@ -82,3 +82,13 @@ Le propriétaire apprécie la matière de D et demande de retirer les passages d
 [Version compacte](da05-preuves/proposition-decor-sans-cables/COMPACT.png) · [Version large](da05-preuves/proposition-decor-sans-cables/LARGE.png) · [Données de contrôle](da05-preuves/proposition-decor-sans-cables/)
 
 Le relevé des 120 éléments est identique à l'étude D. Sur une comparaison hors écran 2×, les 103 zones fonctionnelles relevées ne comportent aucun pixel modifié par rapport à D ; les dix tests R2-T réussissent. Les performances n'ont pas été qualifiées sur macOS : le GC-01 du produit reste en échec sur plusieurs seuils, et le coût de la matière doit être optimisé et mesuré avant toute intégration.
+
+## Étude F — montures optiques usinées
+
+Le propriétaire valide E et demande une proposition pour aller plus loin, avec liberté créative tant qu'elle reste crédible. L'étude F conserve la matière E et propose des montures d'écran en titane usiné : chanfreins, agrafes d'angle et microfraisage sur le bord, sans nouveau voyant ni câble. Il s'agit d'une évolution **subtile à l'échelle de la page**, dont le détail est visible dans la comparaison agrandie.
+
+![Étude des montures sur PERFORMANCE](da05-preuves/proposition-montures/PERFORMANCE.png)
+
+[Comparatif rapproché E / F](da05-preuves/proposition-montures/DETAILS-COMPARATIFS.png) · [Fenêtre compacte](da05-preuves/proposition-montures/COMPACT.png) · [Fenêtre large](da05-preuves/proposition-montures/LARGE.png) · [Journaux et relevé](da05-preuves/proposition-montures/).
+
+La variante est dessinée dans une version isolée du véritable éditeur JUCE ; le [patch d'étude](../../tools/da05/DecorProposalF.patch) n'est pas appliqué au produit. Le relevé des 120 éléments est identique et les dix tests R2-T réussissent. Les pixels des montures changent par définition ; les intérieurs PRISM, XY, SCOPE et CARRIER sont identiques dans les captures comparées ; le tracé CORE est dynamique et ne constitue pas un comparatif pixel déterministe. Aucun verdict GC-01 macOS ni validation Reason 14 n'a été obtenu pour cette étude. L'approbation de cette évolution créative est distincte de la validation de la version E et de la qualification technique DA-05.

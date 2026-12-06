@@ -15,3 +15,5 @@ L'étude C (`DecorProposalC.h`, `DecorProposalC.patch`, `DecorCTexture.png`) exp
 L'étude D (`DecorProposalD.h`, `DecorProposalD.patch`, `DecorDSurface.png`) conserve la disposition et introduit un fond de plaque usiné derrière les contrôles transparents. Le binaire de capture utilise `SBD_DA05_DECOR_D_IMAGE` pour trouver la matière ; le patch est hors production. Les peintres fonctionnels restent inchangés, mais les pixels de fond sous ces commandes changent.
 
 L'étude E (`DecorProposalE.patch`) reprend la matière de D et retire les passages de câbles. Elle reste hors produit et utilise le même fichier `DecorDSurface.png` et `SBD_DA05_DECOR_D_IMAGE`.
+
+L'étude F (`DecorProposalF.patch`) explore une monture optique usinée sur la base de l'étude E, réutilise `DecorProposalD.h` et `DecorDSurface.png`, et demeure non appliquée au produit.
