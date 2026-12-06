@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.22)
+project(da04_lab LANGUAGES C CXX)
+set(SUBDESTRUCKT_JUCE_DIR "" CACHE PATH "Sources de JUCE 9.0.6")
+if(NOT EXISTS "${SUBDESTRUCKT_JUCE_DIR}/modules/juce_graphics")
+  message(FATAL_ERROR "Indiquer le chemin de JUCE 9.0.6 avec -DSUBDESTRUCKT_JUCE_DIR")
+endif()
+# Ce projet autonome ne charge ni le plugin ni le DSP.
+set(JUCE_MODULES_ONLY ON)
+add_subdirectory("${SUBDESTRUCKT_JUCE_DIR}" JUCE)
+add_executable(da04_lab Main.cpp Painters.cpp)
+target_compile_features(da04_lab PRIVATE cxx_std_17)
+target_compile_definitions(da04_lab PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)
+target_link_libraries(da04_lab PRIVATE juce::juce_graphics juce::juce_audio_formats)

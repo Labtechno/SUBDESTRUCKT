@@ -1,0 +1,43 @@
+name: DA-04 · Qualification JUCE sur Apple Silicon
+on:
+  push:
+    branches: [feature/arch-g4-full-development]
+    paths:
+      - "tools/da04/**"
+      - ".github/workflows/da04-lab.yml"
+      - "docs/DA-CYBERNETIC-DAY/fonts/**"
+      - "docs/DA-CYBERNETIC-DAY/releve/perf.json"
+      - "docs/DA-CYBERNETIC-DAY/DA-03-MAQUETTE-PERFORMANCE-VALIDEE.png"
+      - "manual/src/0.3.3/audio/e01_init.wav"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qualification:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Préparer la comparaison d’images
+        run: python3 -m pip install Pillow==11.3.0
+      - name: Compiler et mesurer le prototype
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          export DA04_WORK="$RUNNER_TEMP/da04"
+          bash tools/da04/run.sh
+          mkdir -p "$RUNNER_TEMP/preuves"
+          cp "$DA04_WORK"/mesure-*/*.csv "$DA04_WORK"/mesure-*/*.png "$DA04_WORK"/mesure-*/machine.txt "$RUNNER_TEMP/preuves/"
+          test -s "$RUNNER_TEMP/preuves/comparaison.png"
+          test "$(wc -l < "$RUNNER_TEMP/preuves/mesures.csv" | tr -d ' ')" = 25
+      - uses: actions/upload-artifact@v6
+        with:
+          name: da04-macos-arm64
+          path: ${{ runner.temp }}/preuves/
+          if-no-files-found: error

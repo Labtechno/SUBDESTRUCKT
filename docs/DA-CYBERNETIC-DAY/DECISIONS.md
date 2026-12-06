@@ -38,3 +38,7 @@ DA-03 font foi.
 - Machine de mesure pour DA-04 : le cahier cite le Mac M1 ; la machine d'essai connue du propriétaire est un Mac Studio.
 - Teintes exactes des tracés des écrans sur verre fumé : à régler à l'intégration (DA-05).
 - Détails structurels (joints, nervures, microgravures) : discrets dans la maquette validée.
+
+| Date | Sujet | Réponse du propriétaire | Conséquence |
+|---|---|---|---|
+| 2026-12-06 | DA-04, envoi des sources sur la branche de développement et mesures sur un Mac Apple Silicon de GitHub | « Oui, envoyer les sources et mesurer sur GitHub (recommandé) » | Exécuter le banc isolé en CI macOS. La mesure sur Mac physique et la validation de DA-04 restent ouvertes. |
