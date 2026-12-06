@@ -1,0 +1,4 @@
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT ROB-ASYNC FAIL file de messages reellement traitee (temoin) : oui ; controles positifs 6 (liste des presets mise a jour par le rappel seulement apres traitement ; champ de saisie NEXUS et VALUE FIELD retire apres traitement ; 4 menus ouverts puis fermes sans ecriture) ; destructions avant traitement 7 (etat du processeur inchange, aucun menu restant) ; concurrence : 30 cycles editeur pendan
+echec connu (documente) : wrapper:AUT-02
+wrapper : 349 criteres (2 FAIL), synthese 'wrapper_tests : 268 controles, 3 echecs, 349 criteres rapportes', code 1
+BARRIERE : REFUS
