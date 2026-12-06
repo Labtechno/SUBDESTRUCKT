@@ -42,3 +42,13 @@ Même banc et même hôte, deux binaires (rendu fonctionnel validé et propositi
 | GP-03, repeints au repos | 0 | 0 |
 
 Le rendu complet ajoute environ 5 ms dans cette exécution ; la dispersion du p95 dynamique comporte plusieurs valeurs aberrantes. La décoration est donc réalisable graphiquement mais son coût final devra être confirmé (en particulier la marge sur les seuils déjà en échec pour le rendu de base), **sans attribuer à ce diagnostic un PASS GC-01 ni une garantie physique**. [Mesures brutes et conditions](da05-preuves/proposition-decor/gc01-rapide/).
+
+## Variante B — caractère cybernétique renforcé
+
+À la demande du propriétaire (« B »), la version renforcée agrandit la gaine de la barre, ajoute un quatrième conducteur, multiplie les brides dans les jointures et enrichit les biseaux avec des rainures. Les éléments restent confinés aux espaces disponibles : sur la fenêtre compacte, la gaine de barre disparaît si elle ne tient pas. La variante est une **maquette JUCE isolée**, pas une modification du produit.
+
+![Version renforcée](da05-preuves/proposition-decor-b/PERFORMANCE.png)
+
+[Voir les détails](da05-preuves/proposition-decor-b/DETAILS.png) · [Fenêtre compacte](da05-preuves/proposition-decor-b/COMPACT.png) · [Fenêtre large](da05-preuves/proposition-decor-b/LARGE.png) · [Prototype reproductible](../../tools/da05/DecorProposalB.patch)
+
+Le relevé des 120 éléments est identique en octets à la version sans décoration. La comparaison de la capture 2× relève zéro pixel différent dans les 103 zones fonctionnelles du relevé. Les 10 tests R2-T réussissent. Un essai rapide Linux (non certifiant) mesure un rendu complet à 100 % de 62,36 ms en médiane et un rafraîchissement dynamique à 23,99 ms au p95, avec zéro repeint au repos ; il ne remplace pas GC-01 macOS ni une recette physique. [Mesures](da05-preuves/proposition-decor-b/).

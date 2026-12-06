@@ -7,3 +7,5 @@ La version d'étude a été compilée en Release avec JUCE 9.0.6 à partir des s
 Le code de cette étude est volontairement statique, sans image externe, sans nouveau composant, animation, timer ou logique DSP. Les décors s'effacent de la barre si la place réelle manque. Les clips protègent les zones de contenu, enfants interactifs et poignée de redimensionnement.
 
 Voir [maquette et résultat des vérifications](../../docs/DA-CYBERNETIC-DAY/DA-05-PROPOSITION-DECOR.md).
+
+La variante renforcée demandée par le propriétaire est dans `DecorProposalB.h` et `DecorProposalB.patch` ; le patch n'est pas appliqué. Elle se reconstruit de la même façon que la première proposition.
