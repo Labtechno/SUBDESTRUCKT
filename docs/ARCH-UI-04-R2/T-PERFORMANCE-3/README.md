@@ -142,3 +142,11 @@ Cahier des charges : `CAHIER-DES-CHARGES.md` (critères écrits avant mesure, §
   1440 x 900 (Recursive Stack, OP4 → OP3) ; `computeNetworkLayout` essaie désormais, en dernier recours, les mêmes poses
   avec les boucles après les arcs (une pose qui étiquetait déjà tout ne change pas). RI-NET-02 : 0 liaison sans
   étiquette sur 112 (et 0 sur 56 à 960 x 640).
+
+## Clôture (2026-12-06)
+
+- CI macOS verte (3 sur 3) sur 2b594868 : ZC-03, D2R-03 et ST-02 PASS (son des projets existants identique au bit près).
+- Essai de Claude dans Reason (2026-12-06, vers 7 h 10) : ancien projet chargé à FM VOLUME 0 dB ; réglages du type choisi
+  (F2 COMB, N2 FB SHAPER) ; MONITOR agrandi puis refermé ; PRISM en 3D ; CARRIER stable sur une note tenue ; titres des
+  menus du clic droit sans identifiant ; MOD TYPE ; son en sortie. Constat : DRONE tient une note, il ne la déclenche pas.
+- Essai du propriétaire : **« tout est ok »** (2026-12-06, 8 h 02). Lot clos.
