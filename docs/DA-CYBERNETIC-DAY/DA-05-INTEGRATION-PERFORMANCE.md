@@ -25,10 +25,20 @@ Compilation du wrapper en Release avec JUCE 9.0.6 réussie. Le mode SBD_R2U_DUMP
 
 ![Comparaison PERFORMANCE](da05-preuves/linux-premiere-integration/comparaison-performance.png)
 
-Les dix critères de la suite ciblée SBD_R2T_TESTS passent, dont le nombre de commandes, les changements de types contextuels, les dispositions nominales et compactes, l'agrandissement de MONITOR, les gestes du prisme, la stabilité de CARRIER et les menus. L'image Linux nominale montre les signaux réels PRISM, FM WAVE et SCOPE. Dans cette capture, la courbe CROSS n'est pas présente à l'instant du relevé. Vérification de sa présence et de sa lisibilité sur la campagne macOS et en utilisation réelle requise.
+Les dix critères de la suite ciblée SBD_R2T_TESTS passent, dont le nombre de commandes, les changements de types contextuels, les dispositions nominales et compactes, l'agrandissement de MONITOR, les gestes du prisme, la stabilité de CARRIER et les menus. L'image Linux nominale montre les signaux réels PRISM, FM WAVE et SCOPE. Dans cette première capture, la courbe CROSS est absente à l'instant du relevé. Les 12 captures complémentaires aux différents zooms confirment la présence de la courbe CROSS mesurée en violet.
 
 [Capture native Retina](da05-preuves/linux-premiere-integration/dev-2x.png) · [Relevé JSON](da05-preuves/linux-premiere-integration/perf.json) · [Tests R2-T](da05-preuves/linux-premiere-integration/r2t-tests.txt) · [MONITOR agrandi](da05-preuves/linux-premiere-integration/t-perf-1440x900-monitor.png)
 
+### Captures des tailles et zooms pris en charge
+
+L'option de capture `SBD_DA05_ZOOMS=1` du banc R2-T produit les douze images (trois tailles et quatre zooms), avec le signal issu du véritable processeur. Les zones qui dépassent la fenêtre utilisent le défilement existant, dont l'accessibilité a été contrôlée par RT-LAY-03. Le moniteur est également capturé agrandi.
+
+![Douze configurations](da05-preuves/linux-zooms/planche.png)
+
+[Captures natives](da05-preuves/linux-zooms/) · [Barrière Linux](da05-preuves/linux-premiere-integration/barriere.txt) · [Journal wrapper](da05-preuves/linux-premiere-integration/wrapper-complet.txt)
+
+La tentative de suite Linux complète reprend le journal du cœur de DA-04, dont les sources, la configuration et les tests sont inchangés. Le wrapper s'interrompt au même événement X11 BadWindow (PB) qu'avant l'intégration. La barrière reste refusée sur cet environnement. La suite macOS complète fait foi.
+
 ### Suite du lot
 
-La première intégration est proposée pour qualification. CI macOS complète, campagne GC-01, contrôle des oracles de couleur, captures à chaque zoom, lisibilité de la télémétrie et recette Reason 14 restent à vérifier. Les critères de clôture demeurent ceux définis en tête de ce rapport. DA-05 est ouvert.
+La première intégration est proposée pour qualification. CI macOS complète, campagne GC-01, contrôle des oracles de couleur, lisibilité de la télémétrie et recette Reason 14 restent à vérifier. Les critères de clôture demeurent ceux définis en tête de ce rapport. DA-05 est ouvert.

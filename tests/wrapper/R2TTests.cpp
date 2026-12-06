@@ -1,3 +1,4 @@
+#include <cstdlib>
 // SUBDESTRUCKT — R2-T : PERFORMANCE, troisième version (maquette n° 1, version 4, validée le 2026-12-05 à 22 h 13).
 // Critères écrits avant mesure : docs/ARCH-UI-04-R2/T-PERFORMANCE-3/CAHIER-DES-CHARGES.md §8.
 //  RT-CTL-01   composition : table du §2, commandes contextuelles, geste hôte, valeur, Undo, noms hôtes
@@ -1023,4 +1024,15 @@ void captureR2T(const char* dir) {
   sizeT(rig, 1920, 1200);
   rig.look(4);
   save("t-perf-1920x1200-types-note");
+  // DA-05 : captures du véritable éditeur aux zooms supportés, y compris la fenêtre minimale.
+  if (const char* captureZoom = std::getenv("SBD_DA05_ZOOMS"); captureZoom != nullptr && *captureZoom != 0) {
+    for (auto size : {juce::Point<int>(960, 640), {1440, 900}, {2560, 1600}}) {
+      sizeT(rig, size.x, size.y);
+      for (int zoom : {75, 100, 125, 150}) {
+        rig.m->setZoomPercent(zoom);
+        rig.look(4);
+        save("da05-" + juce::String(size.x) + "x" + juce::String(size.y) + "-zoom-" + juce::String(zoom));
+      }
+    }
+  }
 }
