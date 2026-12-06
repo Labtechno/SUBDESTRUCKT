@@ -11,3 +11,5 @@ Voir [maquette et résultat des vérifications](../../docs/DA-CYBERNETIC-DAY/DA-
 La variante renforcée demandée par le propriétaire est dans `DecorProposalB.h` et `DecorProposalB.patch` ; le patch n'est pas appliqué. Elle se reconstruit de la même façon que la première proposition.
 
 L'étude C (`DecorProposalC.h`, `DecorProposalC.patch`, `DecorCTexture.png`) explore une texture originale raster et des câbles de couleur. `SBD_DA05_DECOR_C_IMAGE` indique le chemin du PNG pour les captures. Le placement est un prototype non optimisé, hors produit ; voir le rapport avant d'envisager une intégration.
+
+L'étude D (`DecorProposalD.h`, `DecorProposalD.patch`, `DecorDSurface.png`) conserve la disposition et introduit un fond de plaque usiné derrière les contrôles transparents. Le binaire de capture utilise `SBD_DA05_DECOR_D_IMAGE` pour trouver la matière ; le patch est hors production. Les peintres fonctionnels restent inchangés, mais les pixels de fond sous ces commandes changent.

@@ -60,3 +60,15 @@ Le relevé des 120 éléments est identique en octets à la version sans décora
 La capture à taille réelle montre une limite importante : sans déplacer de commande, l'espace disponible dans la barre et aux flancs du CORE est très restreint. Réduite à une vingtaine de pixels, la pièce perd sa finesse et ressemble à un autocollant. **Cette implantation n'est pas considérée comme une proposition finale satisfaisante.** [Capture de l'essai](da05-preuves/proposition-decor-c/ESSAI-ECHELLE-REELLE.png) · [Capture compacte](da05-preuves/proposition-decor-c/ESSAI-COMPACT.png) · [Matériau d'étude](../../tools/da05/DecorCTexture.png).
 
 L'étude conserve 120 entrées de géométrie identiques, aucune différence sur les 103 zones fonctionnelles testées à 2×, et les 10 tests R2-T réussissent. Elle n'a pas été qualifiée en performance sur macOS : le placement cherche les zones libres lors du dessin, ce qui doit être optimisé et mesuré avant toute intégration. Le produit reste inchangé. Le propriétaire devra arbitrer l'espace décoratif supplémentaire si le niveau de détail souhaité ne peut être rendu lisiblement dans les surfaces disponibles.
+
+## Étude D — matière céramique usinée, disposition conservée
+
+Après le choix « B » du propriétaire, cette version utilise une matière de céramique et titane gravée, incorporée dans les plaques, ainsi que des faisceaux colorés dans leurs joints. La disposition est celle de PERFORMANCE ; aucun écran, commande ni libellé n'est déplacé. À la différence de l'étude C, le fond change également dans les zones transparentes autour des potentiomètres afin d'éviter l'effet de rectangles découpés. Le dessin des potentiomètres eux-mêmes reste inchangé. Il ne faut donc pas conclure à l'identité des pixels dans ces zones.
+
+![Étude D en situation](da05-preuves/proposition-decor-d/PERFORMANCE.png)
+
+[Version compacte](da05-preuves/proposition-decor-d/COMPACT.png) · [Version large](da05-preuves/proposition-decor-d/LARGE.png) · [Tests](da05-preuves/proposition-decor-d/r2t.txt) · [Détail des différences](da05-preuves/proposition-decor-d/da05-D-proof.json)
+
+La variante est dessinée par un éditeur JUCE de test. Le relevé des 120 éléments est identique en octets et les 10 tests R2-T réussissent. Dans la comparaison 2× reproductible jointe, 56 des 103 zones examinées présentent des pixels différents : ce sont les zones des potentiomètres transparents sur la nouvelle matière. Cette étude ne valide pas les performances sur macOS : le GC-01 complet et la recette Reason restent ouverts avant une éventuelle intégration, soumise à l'avis du propriétaire. La texture n'est pas appliquée au produit.
+
+Essai rapide Linux de la variante D (non certifiant, non alterné) : rendu complet 100 % médian 73,99 ms ; rafraîchissement dynamique p95 26,40 ms ; redimensionnement 1440 × 900 p95 74,38 ms ; zéro repeint au repos. Une mesure antérieure sur le même hôte sans décor donnait respectivement 54,80, 21,60 et 64,02 ms. Ces mesures suggèrent un surcoût à investiguer sans quantifier une régression certifiée. [Données brutes](da05-preuves/proposition-decor-d/gc01-rapide/).
