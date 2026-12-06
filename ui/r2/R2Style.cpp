@@ -305,6 +305,32 @@ void hudFrame(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour accent, 
   if (day) {
     g.setGradientFill({juce::Colour(0xff8b98a4),r.getTopLeft(),juce::Colour(0xffd5dce1),r.getBottomLeft(),false});
     g.fillRoundedRectangle(r,5.0f);
+    // DA-05 : monture optique usinée, confinée aux 4 pixels du cadre.
+    if (r.getWidth() >= 120 && r.getHeight() >= 100) {
+      juce::Graphics::ScopedSaveState save(g);
+      g.excludeClipRegion(glass.toNearestInt());
+      auto top=juce::ColourGradient(juce::Colour(0xffecf1f3),r.getX(),r.getY(),
+                                    juce::Colour(0xff7b8d99),r.getX(),r.getBottom(),false);
+      top.addColour(.46,juce::Colour(0xffb5c3cb));g.setGradientFill(top);g.fillRoundedRectangle(r,5.0f);
+      g.setColour(juce::Colour(0xff607581));g.drawRoundedRectangle(r.reduced(.6f),4.4f,1.0f);
+      g.setColour(juce::Colour(0xffeff3f5).withAlpha(.85f));g.drawRoundedRectangle(r.reduced(1.7f),3.7f,.7f);
+      // Agrafes d'angle biseautées ; reste à l'extérieur de la zone de mesure.
+      const auto x0=r.getX(), x1=r.getRight(), y0=r.getY(), y1=r.getBottom();
+      for(int corner=0;corner<4;++corner) {
+        const float x=(corner&1)?x1:x0, y=(corner&2)?y1:y0;
+        const float sx=(corner&1)?-1.f:1.f, sy=(corner&2)?-1.f:1.f;
+        juce::Path bracket;bracket.startNewSubPath(x+sx*2,y+sy*8);bracket.lineTo(x+sx*2,y+sy*4);
+        bracket.lineTo(x+sx*4,y+sy*2);bracket.lineTo(x+sx*11,y+sy*2);
+        g.setColour(juce::Colour(0xff516974));g.strokePath(bracket,juce::PathStrokeType(2.f));
+        g.setColour(juce::Colour(0xffdce6ea));g.strokePath(bracket,juce::PathStrokeType(.65f));
+      }
+      // Microfraisage du chanfrein, sans marquage ni voyant.
+      g.setColour(juce::Colour(0xff748995).withAlpha(.6f));
+      for(float x=r.getX()+20;x<r.getRight()-20;x+=17.f) {
+        g.drawLine(x,r.getY()+.8f,x+2,r.getY()+2.8f,.55f);
+        g.drawLine(x,r.getBottom()-2.8f,x+2,r.getBottom()-.8f,.55f);
+      }
+    }
     g.setColour(juce::Colour(0xff455664));
     g.fillRoundedRectangle(glass,3.0f);
     g.setColour(juce::Colour(0xff738693));

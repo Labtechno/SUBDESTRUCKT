@@ -2012,6 +2012,34 @@ void Plate::paint(juce::Graphics& g) {
     const auto r = getLocalBounds().toFloat().reduced(1);
     const auto c = day::plateAccent(title_, accent_);
     day::painter().panel(g,r,title_,c);
+    if (!content().contains(g.getClipBounds())) {
+      juce::Graphics::ScopedSaveState decorClip(g);
+      g.excludeClipRegion(content());
+      // Le parent du moniteur dépasse la grille intérieure : protéger aussi tous les enfants.
+      for (auto* child : getChildren())
+        if (child->isVisible()) g.excludeClipRegion(child->getBounds());
+      if (auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>())
+        for (auto* child : editor->getChildren())
+          if (child->isVisible() && dynamic_cast<juce::ResizableCornerComponent*>(child) != nullptr)
+            g.excludeClipRegion(getLocalArea(child,child->getLocalBounds()));
+      if (!g.isClipEmpty()) day::decor::frameHardware(g,r);
+    }
+    // Gravure passive sur la céramique ; le bandeau de titre reste exclu.
+    {
+      juce::Graphics::ScopedSaveState save(g);
+      const auto usable=getLocalBounds().reduced(7).withTrimmedTop(29).withTrimmedBottom(5);
+      if (g.reduceClipRegion(usable)) {
+        // La matière de plaque passe sous chaque composant : les contrôles conservent leur peinture,
+        // aucun collage rectangulaire n'interrompt l'usinage autour des sélecteurs.
+        if (auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>())
+          for (auto* child : editor->getChildren()) if (child->isVisible() && dynamic_cast<juce::ResizableCornerComponent*>(child) != nullptr)
+            g.excludeClipRegion(getLocalArea(child,child->getLocalBounds()).expanded(2));
+        if (!g.isClipEmpty()) {
+          if (!daySurface_) daySurface_ = day::decor::acquireCeramicSurface();
+          if (daySurface_) day::decor::ceramicEngineering(g,usable.toFloat(),*daySurface_);
+        }
+      }
+    }
     if (active_) {
       g.setColour(day::graphite);
       g.drawRoundedRectangle(r.reduced(3),3,1.2f);

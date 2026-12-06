@@ -666,6 +666,7 @@ class Plate : public juce::Component {
   juce::String title_, note_;
   juce::Colour accent_;
   bool active_ = false;
+  std::shared_ptr<const juce::Image> daySurface_;  // acquis au premier dessin, libéré avec la dernière plaque
 };
 
 // Verre optique fumé : données réelles uniquement ; le point de prélèvement est nommé.

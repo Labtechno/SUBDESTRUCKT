@@ -2,6 +2,7 @@
 #include "ui/Components.h"
 #include "DayFontsData.h"
 #include <cmath>
+#include <mutex>
 
 namespace day
 {
@@ -213,4 +214,94 @@ void cell(Graphics& g, juce::Rectangle<int> b, const sbd::r2::CellView& v)
         g.setColour(graphite);g.drawRoundedRectangle(rect,3,1.4f);
     }
 }
+namespace decor
+{
+namespace
+{
+using juce::Colour;
+using juce::Graphics;
+using juce::Path;
+using R = juce::Rectangle<float>;
+using P = juce::Point<float>;
+inline const Colour ink(0xff425362), middle(0xff8596a3), metal(0xffb2bfc8), light(0xffe4e9ed);
+
+void stroke(Graphics& g, const Path& p, Colour c, float w) {
+    g.setColour(c); g.strokePath(p, {w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded});
+}
+void line(Graphics& g, P a, P b, Colour c, float w=1.0f) {
+    g.setColour(c); g.drawLine({a,b},w);
+}
+void fillMetal(Graphics& g, const Path& p, R b) {
+    juce::ColourGradient f(light,b.getTopLeft(),middle,b.getBottomLeft(),false);
+    f.addColour(0.55,metal); g.setGradientFill(f); g.fillPath(p);
+    stroke(g,p,ink.withAlpha(0.68f),0.65f);
+}
+
+// Agrafe de maintien : dans les 5 px de la bordure, hors texte et hors contenu.
+void corner(Graphics& g, R b, bool reverse) {
+    auto tr=[&](float x,float y) -> P { return reverse ? P{b.getRight()-x,b.getBottom()-y} : P{b.getX()+x,b.getY()+y}; };
+    Path p; p.startNewSubPath(tr(11,0.8f));
+    for(auto v : {P{35,0.8f},P{40,3.8f},P{14,3.8f},P{3.8f,14},P{3.8f,40},P{0.8f,35},P{0.8f,11}})
+        p.lineTo(tr(v.x,v.y));
+    p.closeSubPath(); fillMetal(g,p,p.getBounds());
+    line(g,tr(12,1.6f),tr(34,1.6f),light,0.75f);
+    line(g,tr(1.6f,12),tr(1.6f,34),light,0.7f);
+    line(g,tr(6.5f,6.5f),tr(10.5f,10.5f),ink.withAlpha(0.75f),1.05f);
+    line(g,tr(8.5f,4.5f),tr(12.5f,8.5f),light,0.85f);
+}
+void railRib(Graphics& g, R b, bool right, float yc) {
+    const float x=right?b.getRight():b.getX(), s=right?-1.f:1.f;
+    auto pt=[&](float u,float y){return P{x+s*u,yc+y};};
+    Path shape; shape.startNewSubPath(pt(0.7f,-15));
+    for(auto v : {P{3.9f,-10},P{3.9f,10},P{0.7f,15},P{0.7f,-15}}) shape.lineTo(pt(v.x,v.y));
+    shape.closeSubPath();fillMetal(g,shape,shape.getBounds());
+    for(int i=-6;i<=6;i+=4) line(g,pt(1.2f,float(i)),pt(3.3f,float(i+1)),ink.withAlpha(0.65f),0.65f);
+}
+} // namespace
+
+void frameHardware(Graphics& g, R b) {
+    if(b.getWidth()<90 || b.getHeight()<65) return;
+    corner(g,b,false);corner(g,b,true);
+    // Contre-biseaux et rainures inscrits dans la bordure existante.
+    for (bool rev : {false,true}) {
+      auto p=[&](float x,float y) -> P {return rev?P{b.getRight()-x,b.getBottom()-y}:P{b.getX()+x,b.getY()+y};};
+      line(g,p(14,4.2f),p(45,4.2f),ink.withAlpha(.60f),0.8f);
+      line(g,p(4.2f,14),p(4.2f,45),ink.withAlpha(.60f),0.8f);
+      for(float a : {19.f,23.f,27.f,31.f}) {
+        line(g,p(a,0.9f),p(a+2.f,3.8f),ink.withAlpha(.8f),0.8f);
+        line(g,p(.9f,a),p(3.8f,a+2.f),ink.withAlpha(.8f),0.8f);
+      }
+    }
+    if(b.getHeight()>150) {railRib(g,b,false,b.getY()+b.getHeight()*0.63f);railRib(g,b,true,b.getY()+b.getHeight()*0.37f);}
+}
+
+
+std::shared_ptr<const juce::Image> acquireCeramicSurface()
+{
+    // Seules les plaques des éditeurs ouverts gardent une référence forte. Pas de cache global
+    // ni de timer ; la mémoire décodée est libérée à la destruction de la dernière plaque.
+    static std::mutex guard;
+    static std::weak_ptr<const juce::Image> shared;
+    const std::lock_guard<std::mutex> lock(guard);
+    if (auto existing = shared.lock()) return existing;
+    auto decoded = juce::ImageFileFormat::loadFrom(SbdDayFonts::CeramicMachined_png, SbdDayFonts::CeramicMachined_pngSize);
+    if (!decoded.isValid()) return {};
+    auto result = std::make_shared<const juce::Image>(std::move(decoded));
+    shared = result;
+    return result;
+}
+
+void ceramicEngineering(Graphics& g, Rect b, const juce::Image& surface)
+{
+    if (b.getWidth()<100 || b.getHeight()<35 || !g.clipRegionIntersects(b.getSmallestIntegerContainer()) || !surface.isValid()) return;
+    Graphics::ScopedSaveState save(g);
+    if (!g.reduceClipRegion(b.getSmallestIntegerContainer())) return;
+    g.setOpacity(.62f);
+    g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+    const float scale = std::max(b.getWidth()/surface.getWidth(), b.getHeight()/surface.getHeight());
+    const float w = surface.getWidth()*scale, h = surface.getHeight()*scale;
+    g.drawImageTransformed(surface, juce::AffineTransform::scale(scale).translated(b.getCentreX()-w*.5f,b.getCentreY()-h*.5f));
+}
+} // namespace decor
+
 }

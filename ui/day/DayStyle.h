@@ -18,4 +18,9 @@ void nexus(Graphics&, juce::Rectangle<int>, const sbd::r2::NexusView&, Colour);
 void tab(Graphics&, Rect, const String&, bool selected, bool hovered);
 void track(Graphics&, juce::Rectangle<int>, const sbd::r2::TrackView&, Colour);
 void cell(Graphics&, juce::Rectangle<int>, const sbd::r2::CellView&);
+namespace decor {
+void frameHardware(Graphics&, Rect);
+std::shared_ptr<const juce::Image> acquireCeramicSurface();
+void ceramicEngineering(Graphics&, Rect, const juce::Image&);
+}
 }

@@ -17,6 +17,7 @@
 
 #include "TestKit.h"
 #include "plugin/PluginProcessor.h"
+#include "ui/day/DayStyle.h"
 #include "ui/DisplayPrefs.h"
 #include "ui/HelpBubbles.h"
 #include "ui/MainEditor.h"
@@ -1188,6 +1189,43 @@ void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation 
 void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette (captures seules)
 
 int main(int argc, char** argv) {
+  // DA-05 : deux éditeurs réels partagent la texture décodée et sa dernière référence
+  // disparaît à leur fermeture, sans dépendance au cache temporisé de JUCE.
+  if (const char* only = std::getenv("SBD_DA05_MATERIAL_TEST"); only != nullptr && *only != 0) {
+    juce::ScopedJuceInitialiser_GUI gui;
+    SubdestrucktProcessor p1, p2;
+    juce::Component host1, host2;
+    host1.setBounds(0,0,1440,900); host2.setBounds(0,0,1440,900);
+    host1.addToDesktop(0); host2.addToDesktop(0);
+    host1.setVisible(true); host2.setVisible(true);
+    std::unique_ptr<juce::AudioProcessorEditor> ed1(p1.createEditorIfNeeded()), ed2(p2.createEditorIfNeeded());
+    if (!ed1 || !ed2) { std::printf("DA05-MATERIAL FAIL : editeurs absents\n"); return 1; }
+    ed1->setBounds(0,0,1440,900); ed2->setBounds(0,0,1440,900);
+    host1.addAndMakeVisible(*ed1); host2.addAndMakeVisible(*ed2);
+    const auto render = [](juce::AudioProcessorEditor& ed) {
+      if (auto* editor = dynamic_cast<sbd::ui::MainEditor*>(&ed)) { editor->showSpace(0); editor->refreshLayout(); }
+      return ed.createComponentSnapshot(ed.getLocalBounds(),true,1.0f).isValid();
+    };
+    const bool rendered1 = render(*ed1);
+    auto first = day::decor::acquireCeramicSurface();
+    std::weak_ptr<const juce::Image> weak = first;
+    const bool valid = first && first->isValid();
+    first.reset();
+    const bool heldByFirst = !weak.expired();
+    const bool rendered2 = render(*ed2);
+    auto second = day::decor::acquireCeramicSurface();
+    const bool shared = second && second == weak.lock();
+    second.reset();
+    p1.editorBeingDeleted(ed1.get()); ed1.reset();
+    const bool heldBySecond = !weak.expired();
+    p2.editorBeingDeleted(ed2.get()); ed2.reset();
+    const bool released = weak.expired();
+    host1.removeFromDesktop(); host2.removeFromDesktop();
+    const bool pass = valid && rendered1 && rendered2 && heldByFirst && shared && heldBySecond && released;
+    std::printf("DA05-MATERIAL %s : texture valide %d, deux captures %d/%d, premier %d, partage %d, second %d, liberee dernier %d\n",
+                pass ? "PASS" : "FAIL",valid,rendered1,rendered2,heldByFirst,shared,heldBySecond,released);
+    return pass ? 0 : 1;
+  }
   if (const char* only = std::getenv("SBD_R2J_CAPTURES"); only != nullptr && *only != 0) {  // R2-J : captures de la proposition seules (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
     captureR2J(only);
