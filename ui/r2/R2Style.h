@@ -122,7 +122,7 @@ void recessedLed(juce::Graphics&, juce::Point<float> c, float r, int mode, juce:
 void machinedGroove(juce::Graphics&, juce::Rectangle<float> r, float radius);
 void trackSelector(juce::Graphics&, juce::Rectangle<float> r, juce::Colour marker, bool enabled);
 // verre optique cybernétique profond, monture usinée, repères d'angle et rails gradués (Cybernetic HUD)
-void hudFrame(juce::Graphics&, juce::Rectangle<float> r, juce::Colour accent, bool primary);
+void hudFrame(juce::Graphics&, juce::Rectangle<float> r, juce::Colour accent, bool primary, bool day = false);
 // cadre 0.4.1 plat (verre fumé uni, liseré) : exception DB2-12 option B aux montures pleine page des panneaux ENG-0,
 // ENG-3 et ENG-8, jusqu'à R2-E ; même emprise que hudFrame (contenu et chrome inchangés)
 void hudFrameFlat(juce::Graphics&, juce::Rectangle<float> r);

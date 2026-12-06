@@ -9,6 +9,7 @@
 
 #include "core/Parameters.h"
 #include "ui/Components.h"
+#include "ui/day/DayStyle.h"
 #include "ui/r2/Labels.h"
 #include "ui/r2/R2Style.h"
 
@@ -55,6 +56,11 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
     return juce::GlyphArrangement::getStringWidth(uiFont(10.0f), caption_) <= static_cast<float>(getWidth()) - 2.0f;
   }
   void paint(juce::Graphics& g) override {
+    if (day::active(*this)) {
+      day::painter().choice(g,getLocalBounds().toFloat(),caption_,options_[index()],day::accent(accent_),
+          day::state(!isEnabled(),isMouseButtonDown(),isMouseOver(),sbd::ui::focusShown(*this,false)));
+      return;
+    }
     g.setColour(tok::text);
     g.setFont(uiFont(10.0f));
     g.drawText(caption_, getLocalBounds().removeFromTop(16), juce::Justification::centred, false);
@@ -112,6 +118,8 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
                                                                                                         juce::AccessibilityActionType::press, [this] { openList(); }),
                                                         juce::AccessibilityHandler::Interfaces{std::make_unique<Value>(*this)});
   }
+  void mouseEnter(const juce::MouseEvent&) override { if (day::active(*this)) repaint(); }
+  void mouseExit(const juce::MouseEvent&) override { if (day::active(*this)) repaint(); }
   void focusGained(FocusChangeType) override { repaint(); }
   void focusLost(FocusChangeType) override { repaint(); }
 

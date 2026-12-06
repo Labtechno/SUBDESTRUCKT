@@ -4,6 +4,7 @@ on:
     branches: [feature/arch-g4-full-development]
     paths:
       - "tools/da04/**"
+      - "ui/day/CeramicPainters.*"
       - ".github/workflows/da04-lab.yml"
       - "docs/DA-CYBERNETIC-DAY/fonts/**"
       - "docs/DA-CYBERNETIC-DAY/releve/perf.json"

@@ -1,3 +1,4 @@
+#include "ui/day/DayStyle.h"
 // SUBDESTRUCKT — ARCH-UI-04-R2-O : modulation à la Serum (étape 4). Maquette des anneaux de profondeur et du
 // glisser-déposer pour les choix d'O-1 (cahier des charges : docs/ARCH-UI-04-R2/O-MODULATION/) : captures
 // (SBD_R2O_CAPTURES=<dossier>) ; la maquette dessine les anneaux par-dessus de vrais NEXUS Micro, les captures du produit
@@ -434,12 +435,13 @@ void testR2ORings() {
     p->processBlock(buf, midi);
   }
   auto& tel = p->telemetry();
-  const auto macroCol = tok::modRing;  // O-1k (MO-COL-01, décision du 2026-12-03) : couleur unique des anneaux
   int endN = 0, endBad = 0, fourN = 0, fourBad = 0, plainN = 0, plainBad = 0;
   double worst = 0.0;
   std::string first;
   std::set<int> sizesSeen;
   const auto measure = [&](ContinuousControl& k) {
+    // DA-05 : couleur graphite sur PERFORMANCE, couleur historique sur les autres pages et dans le laboratoire.
+    const auto macroCol = day::active(k) ? day::modulation : tok::modRing;
     const auto id = k.boundId();
     const auto img = k.createComponentSnapshot(k.getLocalBounds(), true, 1.0f);
     const auto ka = k.knobBox();
@@ -472,7 +474,7 @@ void testR2ORings() {
       for (int r = 0; r < 3; ++r) {
         const auto rg = sbd::r2::nexusRingGeo(ka, size, r);
         double far = 0.0;
-        drawn += scanCircle(img, rg.centre, rg.radius, tok::modRing, 1, far) > 0 ? 1 : 0;
+        drawn += scanCircle(img, rg.centre, rg.radius, macroCol, 1, far) > 0 ? 1 : 0;
       }
       const auto r3 = sbd::r2::nexusRingGeo(ka, size, 2);
       // place d'un quatrième anneau : un pas d'anneau au-delà du troisième (Q-8 : pas de la variante B ; auparavant 3,4 px fixes)
@@ -491,11 +493,11 @@ void testR2ORings() {
         const float rr = r3.radius + step;
         const int x = static_cast<int>(std::floor(r3.centre.x + rr * static_cast<float>(std::sin(a)))), y = static_cast<int>(std::floor(r3.centre.y - rr * static_cast<float>(std::cos(a))));
         if (x < 0 || y < 0 || x >= img.getWidth() || y >= img.getHeight() || plusBox.contains(x, y)) continue;
-        beyond += nearCol(img.getPixelAt(x, y), tok::modRing) ? 1 : 0;
+        beyond += nearCol(img.getPixelAt(x, y), macroCol) ? 1 : 0;
       }
       int plus = 0;
       for (int y = std::max(0, plusBox.getY()); y < std::min(img.getHeight(), plusBox.getBottom()); ++y)
-        for (int x = std::max(0, plusBox.getX()); x < std::min(img.getWidth(), plusBox.getRight()); ++x) plus += nearCol(img.getPixelAt(x, y), tok::modRing, 60) ? 1 : 0;
+        for (int x = std::max(0, plusBox.getX()); x < std::min(img.getWidth(), plusBox.getRight()); ++x) plus += nearCol(img.getPixelAt(x, y), macroCol, 60) ? 1 : 0;
       if (drawn != 3 || beyond != 0 || plus < 3) {
         ++fourBad;
         if (first.empty()) first = "WT Y : anneaux " + std::to_string(drawn) + ", au-dela " + std::to_string(beyond) + ", +n " + std::to_string(plus);
@@ -506,7 +508,7 @@ void testR2ORings() {
       for (int r = 0; r < 3; ++r) {
         const auto rg = sbd::r2::nexusRingGeo(ka, size, r);
         double far = 0.0;
-        hits += scanCircle(img, rg.centre, rg.radius, tok::modRing, 1, far);  // O-1k : couleur unique
+        hits += scanCircle(img, rg.centre, rg.radius, macroCol, 1, far);  // O-1k : couleur unique
       }
       if (hits != 0) {
         ++plainBad;
@@ -1713,7 +1715,7 @@ void testR2OPolarity() {
         const auto img = k->createComponentSnapshot(k->getLocalBounds(), true, 1.0f);
         const auto size = k->density() == Density::XL ? sbd::r2::NexusSize::XL : (k->density() == Density::Micro ? sbd::r2::NexusSize::Micro : sbd::r2::NexusSize::S);
         const auto rg = sbd::r2::nexusRingGeo(k->knobBox(), size, 0);
-        const auto col = tok::modRing;  // O-1k (MO-COL-01)
+        const auto col = day::active(*k) ? day::modulation : tok::modRing;  // DA-05 / O-1k
         double cw = 0.0, ccw = 0.0;
         const int n = scanSweep(img, rg.centre, rg.radius, col, 1, cw) + scanSweep(img, rg.centre, rg.radius, col, -1, ccw);
         const double dotA = static_cast<double>(rg.dot) / rg.radius;

@@ -1,3 +1,4 @@
+#include "ui/day/DayStyle.h"
 #include "Monitors.h"
 #include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
@@ -50,7 +51,7 @@ void ScopeView::refresh() {
 
 void ScopeView::paint(juce::Graphics& g) {
   // Cybernetic HUD R1 : Scope (MEAS) ou Spectrum (INDICATIVE) ; données publiées seulement
-  sbd::r2::paintHud(g, {spectrum_ ? sbd::r2::HudVariant::Spectrum : sbd::r2::HudVariant::Scope, sbd::r2::Domain::Neutral, hudData(), getLocalBounds()}, &mount_);
+  sbd::r2::paintHud(g, {spectrum_ ? sbd::r2::HudVariant::Spectrum : sbd::r2::HudVariant::Scope, sbd::r2::Domain::Neutral, hudData(), getLocalBounds(), false, day::active(*this)}, &mount_);
 }
 
 sbd::r2::DisplayData ScopeView::hudData() const {
@@ -115,6 +116,7 @@ juce::String XYView::sourceText() const {
 void XYView::paint(juce::Graphics& g) {
   // monture Cybernetic HUD R1 (DB2-05) ; contenu XY 0.4.1 conservé dans la zone de contenu
   sbd::r2::HudMount mt;
+  mt.day = day::active(*this);
   mt.domain = sbd::r2::Domain::Wt;
   mt.title = nomenclatureText("perf.monitor.xy", nomen::kOut, "XY");
   mt.source = sourceText();
@@ -296,6 +298,7 @@ void XyScope::refresh() {
 }
 void XyScope::paint(juce::Graphics& g) {
   sbd::r2::HudMount mt;
+  mt.day = day::active(*this);
   mt.domain = sbd::r2::Domain::Wt;
   mt.title = nomenclatureText("perf.monitor.xy", nomen::kOut, "XY");  // titre validé de l afficheur XY (R2-K, K-7)
   mt.source = sourceText();
@@ -303,10 +306,10 @@ void XyScope::paint(juce::Graphics& g) {
   const auto r = sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);
   const auto a = r.reduced(8.0f);
   // grille : une ligne par forme (X) et par table (Y), aux positions où le réglage les atteint
-  g.setColour(col::control);
+  g.setColour((mt.day ? juce::Colour(0xff718997) : col::control));
   for (int i = 0; i < nx_; ++i) g.drawVerticalLine(static_cast<int>(a.getX() + (nx_ > 1 ? a.getWidth() * static_cast<float>(i) / static_cast<float>(nx_ - 1) : a.getWidth() * 0.5f)), a.getY(), a.getBottom());
   for (int j = 0; j < ny_; ++j) g.drawHorizontalLine(static_cast<int>(a.getBottom() - (ny_ > 1 ? a.getHeight() * static_cast<float>(j) / static_cast<float>(ny_ - 1) : a.getHeight() * 0.5f)), a.getX(), a.getRight());
-  g.setColour(col::control.brighter(0.25f));
+  g.setColour((mt.day ? juce::Colour(0xff718997) : col::control).brighter(0.25f));
   g.drawRect(a, 1.0f);
   const auto pos = [&a](float x, float y) {
     return juce::Point<float>(a.getX() + a.getWidth() * juce::jlimit(0.0f, 1.0f, x), a.getBottom() - a.getHeight() * juce::jlimit(0.0f, 1.0f, y));
@@ -316,7 +319,7 @@ void XyScope::paint(juce::Graphics& g) {
     const double now = trail_.back().t;
     for (size_t k = 1; k < trail_.size(); ++k) {
       const float age = static_cast<float>(juce::jlimit(0.0, 1.0, (now - trail_[k].t) / kTrailMs));
-      g.setColour(tok::fm.withAlpha(0.75f * (1.0f - age) * (1.0f - age)));
+      g.setColour((mt.day ? day::cyan : tok::fm).withAlpha(0.75f * (1.0f - age) * (1.0f - age)));
       const auto p0 = pos(trail_[k - 1].x, trail_[k - 1].y), p1 = pos(trail_[k].x, trail_[k].y);
       if (trail_[k].t - trail_[k - 1].t <= 120.0 && p0.getDistanceFrom(p1) <= 0.25f * a.getWidth()) g.drawLine(p0.x, p0.y, p1.x, p1.y, 1.6f);
       else g.fillEllipse(p1.x - 1.5f, p1.y - 1.5f, 3.0f, 3.0f);
@@ -324,14 +327,14 @@ void XyScope::paint(juce::Graphics& g) {
   }
   // réticule : réglage (Base)
   const auto pb = pos(bx_, by_);
-  g.setColour(col::wt);
+  g.setColour((mt.day ? day::cyan : col::wt));
   g.drawEllipse(pb.x - 7.0f, pb.y - 7.0f, 14.0f, 14.0f, 1.5f);
   for (const auto d : {juce::Point<float>(1.0f, 0.0f), juce::Point<float>(-1.0f, 0.0f), juce::Point<float>(0.0f, 1.0f), juce::Point<float>(0.0f, -1.0f)})
     g.drawLine(pb.x + d.x * 4.0f, pb.y + d.y * 4.0f, pb.x + d.x * 12.0f, pb.y + d.y * 12.0f, 1.2f);
   // point : position jouée (Effective), seulement en REACTIVE
   if (eff_) {
     const auto pe = pos(ex_, ey_);
-    g.setColour(tok::fm.brighter(0.5f));
+    g.setColour((mt.day ? day::ceramic : tok::fm.brighter(0.5f)));
     g.fillEllipse(pe.x - 3.5f, pe.y - 3.5f, 7.0f, 7.0f);
   }
 }
@@ -840,6 +843,7 @@ const NetworkLayout& NetworkView::layout() const {
 void NetworkView::paint(juce::Graphics& g) {
   // monture Cybernetic HUD R1 (DB2-05) ; graphe 0.4.1 conservé dans la zone de contenu
   sbd::r2::HudMount mt;
+  mt.day = day::active(*this);
   mt.domain = sbd::r2::Domain::Cross;
   mt.title = juce::String::fromUTF8("FM / CROSS NETWORK");
   // R2-C : dans une colonne étroite (plaque FM de PERFORMANCE en STANDARD), le titre complet serait tronqué : libellé validé
@@ -992,7 +996,10 @@ void ModeSelector::setIndex(int k) {
 bool ModeSelector::listMode() const { return view().mode == sbd::r2::TrackMode::List; }
 bool ModeSelector::fittedMode() const { return view().fitted; }
 juce::Rectangle<float> ModeSelector::segmentBox(int k) const { return sbd::r2::trackSegment(getLocalBounds(), view(), k); }
-void ModeSelector::paint(juce::Graphics& g) { sbd::r2::paintTrack(g, getLocalBounds(), view()); }
+void ModeSelector::paint(juce::Graphics& g) {
+  if (day::active(*this)) day::track(g,getLocalBounds(),view(),day::titanium);
+  else sbd::r2::paintTrack(g,getLocalBounds(),view());
+}
 void ModeSelector::mouseDown(const juce::MouseEvent& e) {
   if (view().mode == sbd::r2::TrackMode::List) {
     juce::PopupMenu menu;

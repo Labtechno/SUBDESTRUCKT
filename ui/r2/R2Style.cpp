@@ -299,14 +299,25 @@ void hudFrameFlat(juce::Graphics& g, juce::Rectangle<float> r) {
   g.drawRoundedRectangle(r.reduced(0.5f), t::radius, 1.2f);
 }
 
-void hudFrame(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour accent, bool primary) {
+void hudFrame(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour accent, bool primary, bool day) {
   // monture en titane usiné (chanfrein), joint carbone, verre profond (cœur plus clair), reflet haut, vignettage
+  const auto glass = r.reduced(4.0f);
+  if (day) {
+    g.setGradientFill({juce::Colour(0xff8b98a4),r.getTopLeft(),juce::Colour(0xffd5dce1),r.getBottomLeft(),false});
+    g.fillRoundedRectangle(r,5.0f);
+    g.setColour(juce::Colour(0xff455664));
+    g.fillRoundedRectangle(glass,3.0f);
+    g.setColour(juce::Colour(0xff738693));
+    g.drawRoundedRectangle(glass.expanded(1),4.0f,1.2f);
+    g.setGradientFill({juce::Colours::white.withAlpha(0.045f),glass.getTopLeft(),
+                       juce::Colours::white.withAlpha(0.0f),glass.getCentre(),false});
+    g.fillRect(glass.reduced(2).withHeight(glass.getHeight()*0.35f));
+  } else {
   juce::ColourGradient bez(tok2::bevelLight, r.getX(), r.getY(), tok2::bevelDark, r.getX(), r.getBottom(), false);
   g.setGradientFill(bez);
   g.fillRoundedRectangle(r, 5.0f);
   g.setColour(tok2::relief2);
   g.fillRoundedRectangle(r.reduced(1.4f), 4.2f);
-  const auto glass = r.reduced(4.0f);
   g.setColour(t::carbon);
   g.fillRoundedRectangle(glass.expanded(1.0f), 3.2f);
   juce::ColourGradient deep(tok2::hudGlassCore, glass.getCentreX(), glass.getCentreY() - glass.getHeight() * 0.1f, tok2::hudGlassDeep,
@@ -325,8 +336,10 @@ void hudFrame(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour accent, 
       g.drawRoundedRectangle(glass.reduced(0.5f + static_cast<float>(k)), 2.6f, 1.0f);
     }
   }
+  }
   // rails gradués d'encadrement (haut et bas) : graduations mineures / majeures
-  g.setColour(tok2::hudRail);
+  const auto rail = day ? juce::Colour(0xff738693) : tok2::hudRail;
+  g.setColour(rail);
   const float x0 = glass.getX() + 14.0f, x1 = glass.getRight() - 14.0f;
   int k = 0;
   for (float x = x0; x <= x1; x += 6.0f, ++k) {
@@ -337,7 +350,7 @@ void hudFrame(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour accent, 
   // encadrement technique intérieur (côtés et pied, interrompu au centre) : secondaire
   {
     const auto f = glass.reduced(6.0f);
-    g.setColour(tok2::hudRail.withAlpha(0.55f));
+    g.setColour(rail.withAlpha(0.55f));
     g.drawLine(f.getX(), f.getY() + 18.0f, f.getX(), f.getBottom(), 0.8f);
     g.drawLine(f.getRight(), f.getY() + 18.0f, f.getRight(), f.getBottom(), 0.8f);
     g.drawLine(f.getX(), f.getBottom(), f.getCentreX() - 30.0f, f.getBottom(), 0.8f);

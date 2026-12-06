@@ -1,4 +1,4 @@
-#include "Painters.h"
+#include "CeramicPainters.h"
 #include <cmath>
 #include <stdexcept>
 
@@ -87,8 +87,12 @@ Rect xyGrid(Rect b) { return b.reduced(24, 0).withTrimmedTop(47).withTrimmedBott
 }
 
 Paint::Paint(const juce::File& fonts)
-    : inter(loadFont(fonts, "Inter-SemiBold.ttf")), exo(loadFont(fonts, "Exo2-wght.ttf")),
-      bold(loadFont(fonts, "Inter-Bold.ttf")),
+    : Paint(loadFont(fonts, "Inter-SemiBold.ttf"), loadFont(fonts, "Exo2-wght.ttf"), loadFont(fonts, "Inter-Bold.ttf"))
+{
+}
+
+Paint::Paint(juce::Typeface::Ptr labels, juce::Typeface::Ptr titles, juce::Typeface::Ptr heavy)
+    : inter(std::move(labels)), exo(std::move(titles)), bold(std::move(heavy)),
       texture(juce::Image::ARGB, 64, 64, true, juce::SoftwareImageType{})
 {
     juce::Random random(4);
@@ -98,14 +102,19 @@ Paint::Paint(const juce::File& fonts)
             pixels.setPixelColour(x, y, (random.nextBool() ? white : graphite).withAlpha(juce::uint8(random.nextInt(4))));
 }
 
-void Paint::text(Graphics& g, Rect b, const String& s, float em, Colour colour, Face face,
-                 juce::Justification alignment, float tracking) const
+juce::Font Paint::font(float em, Face face, float tracking) const
 {
-    if (s.isEmpty()) return;
     auto opts = juce::FontOptions(face == Face::title ? exo : face == Face::bold ? bold : inter)
                     .withPointHeight(em).withKerningFactor(tracking).withFeatureEnabled("tnum");
     if (face == Face::title) opts = opts.withVariableSetting({"wght", 600});
-    juce::Font font(opts);
+    return juce::Font(opts);
+}
+
+void Paint::text(Graphics& g, Rect b, const String& s, float em, Colour colour, Face face,
+                 juce::Justification alignment, float tracking) const
+{
+    if (s.isEmpty() || b.isEmpty()) return;
+    auto font = this->font(em, face, tracking);
     const auto width = juce::GlyphArrangement::getStringWidth(font, s);
     if (width > b.getWidth()) font.setHorizontalScale(b.getWidth() / width);
     g.setFont(font); g.setColour(colour);
@@ -142,6 +151,65 @@ void Paint::value(Graphics& g, Rect b, const String& s, bool dim) const
     g.fillRoundedRectangle(b.expanded(0.6f, 0.7f), 3.5f);
     gradient(g, b, rgb(0xe9eef1), rgb(0xf6f8fa)); g.fillRoundedRectangle(b, 3);
     text(g, b.reduced(1, 0), s, 10.5f, graphite.withMultipliedAlpha(dim ? 0.4f : 1.0f));
+}
+
+void Paint::dial(Graphics& g, Point p, float r, float cap, float norm, float zero, Colour accent, State state) const
+{
+    const bool disabled = state == State::disabled, off = state == State::inactive;
+    const Rect dialBounds(p.x-r-4, p.y-r-4, 2*r+8, 2*r+8);
+    gradient(g, dialBounds, graphite.withAlpha(0.36f), white);
+    arc(g, p, r, 0, 1, 6.4f);
+    g.setColour(disabled ? rgb(0x88949e) : smoke);
+    arc(g, p, r, 0, 1, 4.6f);
+    if (!disabled && !off)
+    {
+        g.setColour(accent);
+        arc(g, p, r, zero, norm, 2.2f);
+    }
+    if (!disabled)
+    {
+        juce::Path shadow;
+        shadow.addEllipse(p.x-cap, p.y-cap, 2*cap, 2*cap);
+        const int lift = state == State::hover ? 3 : state == State::pressed ? 1 : 2;
+        drawShadow(g, shadow, graphite.withAlpha(state == State::pressed ? 0.16f : 0.30f), 2*lift, {0, lift});
+    }
+    gradient(g, {p.x-cap,p.y-cap,2*cap,2*cap}, rgb(0xc9d1d8), rgb(0x8794a0), titanium);
+    circle(g, p, cap);
+    const float inner = std::max(1.0f, cap-1.5f);
+    if (off) gradient(g, {p.x-inner,p.y-inner,2*inner,2*inner}, rgb(0x6a7b89), rgb(0x55656f));
+    else if (disabled) g.setColour(rgb(0xd4dade));
+    else
+    {
+        const auto light = p.translated(-inner*0.35f, -inner*0.45f);
+        juce::ColourGradient fill(state == State::hover ? white : rgb(0xf4f6f8), light,
+                                  rgb(0xc3ccd3), light.translated(inner*1.7f, 0), true);
+        fill.addColour(0.6, ceramic);
+        g.setGradientFill(fill);
+    }
+    circle(g, p, inner);
+    if (state == State::pressed) { g.setColour(graphite.withAlpha(0.10f)); circle(g, p, inner); }
+    g.setColour(graphite.withAlpha(disabled ? 0.18f : 0.4f));
+    for (float radius : {inner, cap})
+        g.drawEllipse(p.x-radius,p.y-radius,2*radius,2*radius,0.6f);
+    line(g, p.getPointOnCircumference(inner*0.36f, angle(norm)),
+         p.getPointOnCircumference(inner*0.85f, angle(norm)), 1.8f,
+         off ? ceramic : graphite.withMultipliedAlpha(disabled ? 0.35f : 1.0f));
+}
+
+void Paint::bezel(Graphics& g, Rect b) const
+{
+    gradient(g, b, rgb(0x8b98a4), rgb(0xd5dce1), titanium);
+    g.fillRoundedRectangle(b, 6);
+    const auto glass = b.reduced(3);
+    g.setColour(rgb(0x455664));
+    g.fillRoundedRectangle(glass, 4);
+    g.setColour(rgb(0x738693));
+    g.drawRoundedRectangle(glass.reduced(1.5f), 3, 1.2f);
+    auto inner = glass.reduced(3);
+    juce::ColourGradient reflection(white.withAlpha(0.045f), glass.getTopLeft(),
+                                    white.withAlpha(0.0f), glass.getCentre(), false);
+    g.setGradientFill(reflection);
+    g.fillRect(inner.withHeight(inner.getHeight()*0.38f));
 }
 
 void Paint::knob(Graphics& g, Rect b, const String& label, const String& reading, float norm, Colour c,
@@ -195,7 +263,7 @@ void Paint::indicator(Graphics& g, Rect b, const String& s, float norm, Colour c
          graphite.withMultipliedAlpha(disabled ? 0.40f : 1.0f));
 }
 
-void Paint::key(Graphics& g, Rect b, const String& s, State state, Colour accent, bool toggle, bool on) const
+void Paint::key(Graphics& g, Rect b, const String& s, State state, Colour accent, bool toggle, bool on, const String& toggleText) const
 {
     const bool panic = s == "PANIC", down = state == State::pressed, disabled = state == State::disabled;
     auto p = bevel(b, panic ? 5 : 3);
@@ -214,8 +282,18 @@ void Paint::key(Graphics& g, Rect b, const String& s, State state, Colour accent
         auto lamp = Point{b.getX()+11, b.getCentreY()};
         g.setColour(smoke); circle(g, lamp, 3.1f);
         if (on) { g.setColour(white); circle(g, lamp, 1.7f); }
-        text(g, b.withTrimmedLeft(20).withTrimmedRight(27), s, 10.5f, graphite, Face::label, juce::Justification::centredLeft);
-        text(g, b.removeFromRight(32).reduced(3, 0), on ? "ON" : "OFF", 9, on ? graphite : rgb(0x55626d));
+        if (toggleText.isEmpty())
+        {
+            text(g, b.withTrimmedLeft(20).withTrimmedRight(27), s, 10.5f, graphite, Face::label, juce::Justification::centredLeft);
+            text(g, b.removeFromRight(32).reduced(3, 0), on ? "ON" : "OFF", 9, on ? graphite : rgb(0x55626d));
+        }
+        else
+        {
+            const float statusWidth = juce::GlyphArrangement::getStringWidth(font(9),toggleText)+8;
+            auto statusArea = b.removeFromRight(statusWidth);
+            text(g, b.withTrimmedLeft(20), s, 10.5f, graphite, Face::label, juce::Justification::centredLeft);
+            text(g, statusArea.reduced(3,0), toggleText,9,on ? graphite : rgb(0x55626d));
+        }
         return;
     }
     if (!accent.isTransparent())

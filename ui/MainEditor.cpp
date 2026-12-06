@@ -1,3 +1,4 @@
+#include "ui/day/DayStyle.h"
 #include "MainEditor.h"
 #include "ui/DisplayPrefs.h"
 #include "ui/EngineText.h"
@@ -629,6 +630,14 @@ void MainEditor::showSpace(int k) {
     release(*views_[space_]);
   }
   space_ = next;
+  day::enable(bar_, space_ == 0);
+  preset_.setColour(juce::Label::textColourId, space_ == 0 ? day::graphite : tok::text);
+  preset_.setFont(space_ == 0 ? day::painter().font(12.5f) : uiFont(tok::fontTitle, true));
+  status_.setColour(juce::Label::textColourId, space_ == 0 ? day::graphite : tok::textDim);
+  for (auto* box : {&quality_, &zoom_})
+    box->setColour(juce::ComboBox::textColourId, space_ == 0 ? day::graphite : tok::text);
+  for (auto* child : bar_.getChildren()) child->repaint();
+  repaint();
   spaces_.setCurrent(space_);
   for (int i = 0; i < 3; ++i) vps_[i].setVisible(i == space_);
   views_[space_]->refreshState();
@@ -683,6 +692,19 @@ void MainEditor::setInspectorOpen(bool open) {
 }
 
 void MainEditor::paint(juce::Graphics& g) {
+  if (space_ == 0) {
+    g.setGradientFill({juce::Colour(0xffd9dfe3),0,0,juce::Colour(0xffcbd3d9),0,static_cast<float>(getHeight()),false});
+    g.fillRect(getLocalBounds());
+    g.setColour(day::graphite.withAlpha(0.22f));
+    g.drawHorizontalLine(barH_-1,0,static_cast<float>(getWidth()));
+    day::painter().value(g,preset_.getBounds().toFloat().reduced(0,3),{});
+    if (!brandBox_.isEmpty()) {
+      auto b=brandBox_.reduced(4,6).toFloat();
+      day::painter().text(g,b.removeFromTop(17),"SUBDESTRUCKT",13,day::graphite,day::Face::title,juce::Justification::centredLeft,0.08f);
+      day::painter().text(g,b.removeFromTop(12),"SYMBIOTIC HYBRID SYNTHESIZER",8.5f,day::graphite,day::Face::label,juce::Justification::centredLeft);
+    }
+    return;
+  }
   g.fillAll(tok::chassis);
   // barre : titane noir usiné, filet inférieur
   g.setColour(tok::carbon);
@@ -1002,7 +1024,7 @@ void MainEditor::refreshBar() {
     const bool noted = note_.isNotEmpty() && juce::Time::getMillisecondCounter() < noteUntil_;  // R2-O : message de l'interface
     const juce::String msg = (elp > 0 ? "ELP " + juce::String(static_cast<int>(elp)) + "   " : juce::String()) + (noted ? note_ : engineMessage(proc_.lastMessage()));
     status_.setText(msg, juce::dontSendNotification);
-    status_.setColour(juce::Label::textColourId, elp > 0 ? tok::alert : tok::textDim);
+    status_.setColour(juce::Label::textColourId, elp > 0 ? tok::alert : (space_ == 0 ? day::graphite : tok::textDim));
     status_.setTooltip(msg);
   }
 }

@@ -1,3 +1,4 @@
+#include "ui/day/DayStyle.h"
 #include "Components.h"
 #include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
@@ -627,7 +628,13 @@ void ContinuousControl::paint(juce::Graphics& g) {
     v.hover = isMouseOverOrDragging();
     v.focus = sbd::ui::focusShown(*this, false);
     v.pressed = dragging_ || wheelGesture_;
-    sbd::r2::paintNexus(g, getLocalBounds(), v);
+    if (day::active(*this)) {
+      // PERFORMANCE porte un champ de nom éditable distinct, aux mêmes coordonnées.
+      // Il dessine seul le nom des quatre macros.
+      if (id_ >= ParamId::Macro1 && id_ <= ParamId::Macro4) v.label.clear();
+      day::nexus(g, getLocalBounds(), v, day::componentAccent(*this, v.domain));
+    } else
+      sbd::r2::paintNexus(g, getLocalBounds(), v);
     // CE-B2-08 : indicateur MIDI Learn conservé (donnée de 0.4.1), corps 8,5 gras des marqueurs R1 (« +n », « INACTIVE »),
     // dans la sérigraphie à gauche du libellé quand la place est libre ; sinon infobulle seulement (arbitrage DB2-10) ;
     // masqué en Micro comme en 0.4.1 ; écart d'intégration mineur EC-21
@@ -1466,7 +1473,9 @@ bool SynapticTrack::textFits() const {
 
 void SynapticTrack::paint(juce::Graphics& g) {
   if (r1()) {  // SYNAPTIC Machined Track (peintre partagé)
-    sbd::r2::paintTrack(g, getLocalBounds(), r1View());
+    const auto v = r1View();
+    if (day::active(*this)) day::track(g, getLocalBounds(), v, day::componentAccent(*this, v.domain));
+    else sbd::r2::paintTrack(g, getLocalBounds(), v);
     return;
   }
   const auto accent = accentOf(domainOf(id_));
@@ -1713,7 +1722,8 @@ void NeuralCell::paintButton(juce::Graphics& g, bool over, bool down) {
     v.hover = over;
     v.pressed = down;
     v.focus = sbd::ui::focusShown(*this, false);
-    sbd::r2::paintCell(g, getLocalBounds(), v);
+    if (day::active(*this)) day::cell(g, getLocalBounds(), v);
+    else sbd::r2::paintCell(g, getLocalBounds(), v);
     return;
   }
   auto r = getLocalBounds().toFloat().reduced(1.5f);
@@ -1810,7 +1820,8 @@ void ActionCell::paintButton(juce::Graphics& g, bool over, bool down) {
     v.hover = over;
     v.pressed = down;
     v.focus = sbd::ui::focusShown(*this, false);
-    sbd::r2::paintCell(g, getLocalBounds(), v);
+    if (day::active(*this)) day::cell(g, getLocalBounds(), v);
+    else sbd::r2::paintCell(g, getLocalBounds(), v);
     return;
   }
   auto r = getLocalBounds().toFloat().reduced(1.5f);
@@ -1910,8 +1921,21 @@ juce::Rectangle<float> TabStrip::tabRect(int k) const {
 }
 bool TabStrip::textFits() const { return r1() || preferredWidth() <= getWidth(); }
 void TabStrip::paint(juce::Graphics& g) {
+  if (day::active(*this) && !names_.isEmpty()) {
+    g.setColour(juce::Colour(0xffc5cdd3));
+    g.fillRoundedRectangle(getLocalBounds().toFloat(),4);
+    for (int k=0;k<names_.size();++k)
+      day::tab(g,tabRect(k),names_[k],k==current_,k==hover_);
+    if (sbd::ui::focusShown(*this,false)) {
+      g.setColour(day::graphite);
+      g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1),4,1.4f);
+    }
+    return;
+  }
   if (r1()) {  // SYNAPTIC Machined Track, onglets (peintre partagé)
-    sbd::r2::paintTrack(g, getLocalBounds(), r1View());
+    const auto v = r1View();
+    if (day::active(*this)) day::track(g, getLocalBounds(), v, day::componentAccent(*this, v.domain));
+    else sbd::r2::paintTrack(g, getLocalBounds(), v);
     return;
   }
   g.setColour(tok::carbon.withAlpha(0.6f));
@@ -1984,6 +2008,18 @@ bool Plate::titleFits() const {
 }
 
 void Plate::paint(juce::Graphics& g) {
+  if (day::active(*this)) {
+    const auto r = getLocalBounds().toFloat().reduced(1);
+    const auto c = day::plateAccent(title_, accent_);
+    day::painter().panel(g,r,title_,c);
+    if (active_) {
+      g.setColour(day::graphite);
+      g.drawRoundedRectangle(r.reduced(3),3,1.2f);
+    }
+    if (note_.isNotEmpty()) day::painter().text(g,r.withHeight(24).withTrimmedRight(12),note_,10,day::graphite,
+                                                 day::Face::label,juce::Justification::centredRight);
+    return;
+  }
   auto r = getLocalBounds().toFloat().reduced(1.0f);
   juce::ColourGradient grad(tok::panel.brighter(0.04f), r.getX(), r.getY(), tok::panel.darker(0.12f), r.getX(), r.getBottom(), false);
   g.setGradientFill(grad);

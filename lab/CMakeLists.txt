@@ -29,6 +29,7 @@ set(SUBDESTRUCKT_BUILD_PLUGIN OFF CACHE BOOL "" FORCE)
 set(SUBDESTRUCKT_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(${SBD_ROOT} sbd_root EXCLUDE_FROM_ALL)
 add_subdirectory(${SUBDESTRUCKT_JUCE_DIR} JUCE)
+include("${SBD_ROOT}/cmake/DayFonts.cmake")
 
 set(SBD_LAB_DEFINITIONS JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 
@@ -73,6 +74,8 @@ target_sources(sbd_lab_compare PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/app/Vis01.cpp
   ${SBD_ROOT}/plugin/PluginProcessor.cpp
   ${SBD_ROOT}/ui/DiagnosticEditor.cpp
+  ${SBD_ROOT}/ui/day/CeramicPainters.cpp
+  ${SBD_ROOT}/ui/day/DayStyle.cpp
   ${SBD_ROOT}/ui/Components.cpp
   ${SBD_ROOT}/ui/EngineText.cpp
   ${SBD_ROOT}/ui/SymbioticLook.cpp
@@ -98,5 +101,5 @@ target_sources(sbd_lab_compare PRIVATE
   ${SBD_ROOT}/ui/MainEditor.cpp)
 target_include_directories(sbd_lab_compare PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${SBD_ROOT})
 target_compile_definitions(sbd_lab_compare PRIVATE ${SBD_LAB_DEFINITIONS})
-target_link_libraries(sbd_lab_compare PRIVATE subdestruckt_core juce::juce_audio_processors juce::juce_gui_basics
+target_link_libraries(sbd_lab_compare PRIVATE subdestruckt_core sbd_day_fonts juce::juce_audio_processors juce::juce_gui_basics
   juce::juce_recommended_config_flags)

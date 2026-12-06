@@ -1,0 +1,216 @@
+#include "ui/day/DayStyle.h"
+#include "ui/Components.h"
+#include "DayFontsData.h"
+#include <cmath>
+
+namespace day
+{
+namespace
+{
+const juce::Identifier property("cyberneticDay");
+}
+
+void enable(juce::Component& c, bool on)
+{
+    c.getProperties().set(property, on);
+    c.repaint();
+}
+
+bool active(const juce::Component& c)
+{
+    for (auto* p = &c; p != nullptr; p = p->getParentComponent())
+        if (p->getProperties().contains(property))
+            return bool(p->getProperties()[property]);
+    return false;
+}
+
+const Paint& painter()
+{
+    static const Paint paint(
+        juce::Typeface::createSystemTypefaceFor(SbdDayFonts::InterSemiBold_ttf, SbdDayFonts::InterSemiBold_ttfSize),
+        juce::Typeface::createSystemTypefaceFor(SbdDayFonts::Exo2wght_ttf, SbdDayFonts::Exo2wght_ttfSize),
+        juce::Typeface::createSystemTypefaceFor(SbdDayFonts::InterBold_ttf, SbdDayFonts::InterBold_ttfSize));
+    return paint;
+}
+
+Colour accent(sbd::r2::Domain domain)
+{
+    switch (domain)
+    {
+        case sbd::r2::Domain::Wt: return cyan;
+        case sbd::r2::Domain::Fm: return orange;
+        case sbd::r2::Domain::Cross: return violet;
+        case sbd::r2::Domain::Alert: return Colour(0xffe32636);
+        default: return titanium;
+    }
+}
+
+Colour accent(Colour c)
+{
+    using namespace sbd::ui;
+    if (c == tok::wt) return cyan;
+    if (c == tok::fm) return orange;
+    if (c == tok::cross) return violet;
+    if (c == tok::alert) return Colour(0xffe32636);
+    return titanium;
+}
+
+Colour plateAccent(const String& title, Colour legacy)
+{
+    if (title.startsWith("GLOBAL") || title.startsWith("MACROS") || title.startsWith("MONITOR") || title.startsWith("OUTPUT"))
+        return titanium;
+    return accent(legacy);
+}
+
+Colour componentAccent(const juce::Component& c, sbd::r2::Domain domain)
+{
+    if (domain == sbd::r2::Domain::Wt || domain == sbd::r2::Domain::Fm)
+        return accent(domain);
+    if (auto* plate = c.findParentComponentOfClass<sbd::ui::Plate>())
+    {
+        const auto title = plate->title();
+        if (title.startsWith("WAVETABLE")) return cyan;
+        if (title.startsWith("FM")) return orange;
+        if (title.startsWith("SYMBIOTIC") || title.startsWith("MIX")) return violet;
+        return titanium;
+    }
+    return accent(domain);
+}
+
+State state(bool disabled, bool pressed, bool hover, bool focus)
+{
+    if (disabled) return State::disabled;
+    if (pressed) return State::pressed;
+    if (hover) return State::hover;
+    return focus ? State::focus : State::rest;
+}
+
+void nexus(Graphics& g, juce::Rectangle<int> b, const sbd::r2::NexusView& v, Colour colour)
+{
+    using namespace sbd::r2;
+    const bool two = v.labelLines == 2;
+    auto label = nexusLabelArea(b, v.size, two, v.labelPx, v.labelBelow);
+    const auto ka = nexusKnobAreaLines(b, v.size, two, v.labelPx, v.labelBelow);
+    const auto geo = nexusKnobGeo(ka,v.size,v.vividArc);
+    const auto st = v.disabled ? State::disabled : v.inactive ? State::inactive : state(false,v.pressed,v.hover,v.focus);
+    auto& p = painter();
+    p.dial(g,geo.centre,geo.arcR,geo.faceR,v.norm,v.bipolar?v.zeroNorm:0.0f,colour,st);
+    if (!v.disabled)
+    {
+        // Les anneaux restent aux coordonnées de prise à la souris du produit.
+        const auto point = [c=geo.centre](float r, float n) { return c.getPointOnCircumference(r,nexusAngle(n)); };
+        if (v.modRings)
+        {
+            for (int k=0; k<std::min(kNexusRingsShown,int(v.rings.size())); ++k)
+            {
+                const auto& ring = v.rings[static_cast<size_t>(k)];
+                const auto r = nexusRingGeo(ka,v.size,k);
+                const bool held = v.heldRing == k;
+                const float a = ring.loNorm >= 0 ? ring.loNorm : std::min(v.norm,ring.toNorm);
+                const float z = ring.hiNorm >= 0 ? ring.hiNorm : std::max(v.norm,ring.toNorm);
+                draw::arc(g,r.centre,r.radius,nexusAngle(a),nexusAngle(z),r.thickness+(held?1.0f:0.0f),modulation);
+                const auto end = point(r.radius,ring.toNorm);
+                const float dot = r.dot+(held?0.6f:0.0f);
+                g.setColour(modulation); g.fillEllipse(end.x-dot,end.y-dot,dot*2,dot*2);
+            }
+        }
+        else
+        {
+            for (size_t k=0;k<std::min(size_t(4),v.routeDepths.size());++k)
+            {
+                const float n = juce::jlimit(0.0f,1.0f,v.norm+v.routeDepths[k]);
+                g.setColour(graphite);
+                g.drawLine({point(geo.arcR+2,n),point(geo.arcR+5,n)},1.3f);
+            }
+        }
+        if (v.effective)
+        {
+            auto q=point(geo.arcR,*v.effective);
+            juce::Path marker;
+            marker.addQuadrilateral(q.x,q.y-2.2f,q.x+2.2f,q.y,q.x,q.y+2.2f,q.x-2.2f,q.y);
+            g.setColour(juce::Colours::white);g.fillPath(marker);
+            g.setColour(graphite);g.strokePath(marker,juce::PathStrokeType(0.7f));
+        }
+    }
+    const auto ink=graphite.withMultipliedAlpha(v.disabled?0.48f:1.f);
+    const float size = v.labelPx>0?v.labelPx:9.6f;
+    if (v.modRings && v.rings.size()>size_t(kNexusRingsShown) && !v.disabled)
+    {
+        const auto plus=nexusPlusArea(label);
+        label.setRight(plus.getX());
+        p.text(g,plus,"+"+String(int(v.rings.size())-kNexusRingsShown),9.5f,modulation);
+    }
+    if (v.modRings && !v.rings.empty() && !v.disabled)
+    {
+        // Même isolation du nom que Q-8, adaptée à la céramique claire.
+        g.setColour(ceramic);
+        g.fillRoundedRectangle(label.reduced(2,1),2);
+    }
+    if (two && v.labelSplit>=0)
+    {
+        const auto top=label.removeFromTop(label.getHeight()/2);
+        p.text(g,top,v.label.substring(0,v.labelSplit),size,ink);
+        p.text(g,label,v.label.substring(v.labelSplit+1),size,ink);
+    }
+    else p.text(g,label,v.label,size,ink);
+    const auto reading=v.disabled?String::fromUTF8("—"):v.inactive&&!v.pressed&&!v.entry?String("OFF"):nexusShownValue(v,v.pressed);
+    p.value(g,nexusValueArea(b,v.size),reading,v.disabled);
+    if (v.focus)
+    {
+        g.setColour(graphite);
+        g.drawRoundedRectangle(b.toFloat().reduced(1),4,1.4f);
+    }
+}
+
+void tab(Graphics& g, Rect r, const String& text, bool selected, bool hovered)
+{
+    auto b=r.reduced(2);
+    if (selected)
+    {
+        painter().key(g,b,{},hovered?State::hover:State::rest);
+        g.setColour(graphite);
+        g.fillRoundedRectangle(b.withTrimmedTop(b.getHeight()-4).reduced(6,1),1.2f);
+    }
+    painter().text(g,b.withTrimmedBottom(selected?3:0),text,9.8f,graphite,
+                   selected?Face::bold:Face::label);
+}
+
+void track(Graphics& g, juce::Rectangle<int> b, const sbd::r2::TrackView& v, Colour colour)
+{
+    using namespace sbd::r2;
+    const auto area=trackArea(b,v.mode,v.label.isNotEmpty());
+    auto& p=painter();
+    if (v.label.isNotEmpty())
+        p.text(g,b.toFloat().withBottom(area.getY()),v.label,9.6f,graphite,Face::label,juce::Justification::centredLeft);
+    if (v.mode==TrackMode::List)
+        p.field(g,area,v.options[v.index],String(v.index+1)+"/"+String(v.options.size()),colour,
+                state(v.disabled,false,v.hover>=0,v.focus));
+    else
+    {
+        g.setColour(Colour(0xffc5cdd3));
+        g.fillRoundedRectangle(area,4);
+        for (int k=0;k<v.options.size();++k)
+            tab(g,trackSegment(b,v,k),v.options[k],k==v.index,k==v.hover);
+    }
+    if (v.focus)
+    {
+        g.setColour(graphite);
+        g.drawRoundedRectangle(b.toFloat().reduced(1),4,1.4f);
+    }
+}
+
+void cell(Graphics& g, juce::Rectangle<int> b, const sbd::r2::CellView& v)
+{
+    using namespace sbd::r2;
+    const auto st=state(v.disabled,v.pressed,v.hover,v.focus);
+    const bool toggle=v.kind==CellKind::Toggle || v.kind==CellKind::Arm;
+    const auto rect=b.toFloat().reduced(1,2);
+    painter().key(g,rect,v.label,st,{},toggle,v.on,v.stateText);
+    if (v.icon==CellIcon::Authorize || v.icon==CellIcon::Capture)
+        paintCellIcon(g,v.icon,rect.withWidth(16).reduced(3),graphite);
+    if (v.focus && toggle)
+    {
+        g.setColour(graphite);g.drawRoundedRectangle(rect,3,1.4f);
+    }
+}
+}

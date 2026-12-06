@@ -1,3 +1,4 @@
+include("${CMAKE_CURRENT_LIST_DIR}/DayFonts.cmake")
 # SUBDESTRUCKT — cible VST3 (L0 + UI de diagnostic) et exécutables de test liés à JUCE.
 # Identité stable (docs/V1-ARCH-G3-PLAN.md §3) : ne jamais modifier BUNDLE_ID, codes fabricant/plugin ni StableID.
 
@@ -48,6 +49,8 @@ set(SUBDESTRUCKT_WRAPPER_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/EngineeringView.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/NeuralViews.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/MainEditor.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui/day/CeramicPainters.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui/day/DayStyle.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/r2/R2Style.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/r2/R2Painters.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/r2/R2Hud.cpp
@@ -63,7 +66,7 @@ target_sources(SUBDESTRUCKT PRIVATE ${SUBDESTRUCKT_WRAPPER_SOURCES})
 target_include_directories(SUBDESTRUCKT PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(SUBDESTRUCKT PUBLIC ${SUBDESTRUCKT_JUCE_DEFINITIONS})
 target_link_libraries(SUBDESTRUCKT
-  PRIVATE subdestruckt_core juce::juce_audio_processors juce::juce_gui_basics
+  PRIVATE subdestruckt_core sbd_day_fonts juce::juce_audio_processors juce::juce_gui_basics
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 
 if(SUBDESTRUCKT_BUILD_TESTS)
@@ -73,7 +76,7 @@ if(SUBDESTRUCKT_BUILD_TESTS)
   tests/wrapper/R2JTests.cpp tests/wrapper/R2KTests.cpp tests/wrapper/R2LTests.cpp tests/wrapper/R2MTests.cpp tests/wrapper/R2OTests.cpp tests/wrapper/R2PTests.cpp tests/wrapper/R2RTests.cpp tests/wrapper/R2STests.cpp tests/wrapper/R2TTests.cpp ${SUBDESTRUCKT_WRAPPER_SOURCES})
   target_include_directories(subdestruckt_wrapper_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} tests)
   target_compile_definitions(subdestruckt_wrapper_tests PRIVATE ${SUBDESTRUCKT_JUCE_DEFINITIONS})
-  target_link_libraries(subdestruckt_wrapper_tests PRIVATE subdestruckt_core juce::juce_audio_processors juce::juce_gui_basics
+  target_link_libraries(subdestruckt_wrapper_tests PRIVATE subdestruckt_core sbd_day_fonts juce::juce_audio_processors juce::juce_gui_basics
     juce::juce_recommended_config_flags)
 
   # ARCH-UI-04-R2-B2 : banc de performances graphiques GC-01 (non exécuté par la CI de production ; workflow r2b2-evidence.yml).
@@ -81,7 +84,7 @@ if(SUBDESTRUCKT_BUILD_TESTS)
   target_sources(subdestruckt_gc01_bench PRIVATE tests/perf/Gc01Bench.cpp ${SUBDESTRUCKT_WRAPPER_SOURCES})
   target_include_directories(subdestruckt_gc01_bench PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} tests)
   target_compile_definitions(subdestruckt_gc01_bench PRIVATE ${SUBDESTRUCKT_JUCE_DEFINITIONS})
-  target_link_libraries(subdestruckt_gc01_bench PRIVATE subdestruckt_core juce::juce_audio_processors juce::juce_gui_basics
+  target_link_libraries(subdestruckt_gc01_bench PRIVATE subdestruckt_core sbd_day_fonts juce::juce_audio_processors juce::juce_gui_basics
     juce::juce_recommended_config_flags)
 
   # Tests d'hôte : chargement du .vst3 compilé par l'hébergement VST3 de JUCE (sans interface graphique).

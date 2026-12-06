@@ -1,3 +1,4 @@
+#include "ui/day/DayStyle.h"
 #include "SymbioticLook.h"
 #include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
@@ -96,6 +97,11 @@ void SymbioticLook::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, b
 }
 
 void SymbioticLook::drawComboBox(juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& c) {
+  if (day::active(c)) {
+    day::painter().field(g,juce::Rectangle<float>(0,0,float(w),float(h)).reduced(1),{}, {}, {},
+                         day::state(!c.isEnabled(),false,c.isMouseOver(),sbd::ui::focusShown(c,true)));
+    return;
+  }
   // liste SYNAPTIC Machined Track (LAB-A03) : champ encastré, marqueur neutre, cran usiné avant le chevron
   auto r = juce::Rectangle<float>(0, 0, static_cast<float>(w), static_cast<float>(h)).reduced(1.0f);
   const bool enabled = c.isEnabled();

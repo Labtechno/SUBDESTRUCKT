@@ -12,6 +12,7 @@
 #include "dsp/Destruction.h"
 #include "dsp/Filters.h"
 #include "ui/MicroChoice.h"
+#include "ui/day/DayStyle.h"
 #include "ui/PerfScreens.h"
 #include "ui/r2/R2Painters.h"
 #include "ui/r2/R2Style.h"
@@ -40,6 +41,10 @@ class GhostCell : public juce::Component, public juce::SettableTooltipClient {
  public:
   explicit GhostCell(juce::String label) : label_(std::move(label)) {}
   void paint(juce::Graphics& g) override {
+    if (day::active(*this)) {
+      day::painter().knob(g,getLocalBounds().toFloat(),label_,juce::String::fromUTF8("—"),0,day::orange,day::State::disabled);
+      return;
+    }
     g.setColour(tok::textDim.withAlpha(0.7f));
     g.setFont(uiFont(10.0f));
     g.drawText(label_, getLocalBounds().removeFromTop(16), juce::Justification::centred, false);
@@ -128,6 +133,7 @@ class PerformanceView2 : public SpaceView, public PerfParts {
         figure_(c.proc),
         xy_(c.proc),
         monitor_(c.proc) {
+    day::enable(*this);
     for (auto* p : plates()) addAndMakeVisible(*p);
     fmPlate_.addChildComponent(fdbkGhost_);
     fdbkGhost_.setTooltip(juce::String::fromUTF8("FM FDBK: no self-loop on the carrier (Engineering \xe2\x80\xba FM Network)"));
@@ -166,10 +172,10 @@ class PerformanceView2 : public SpaceView, public PerfParts {
     fill(outPlate_, out_, tok::text, {{P::OutLimiter, "LIMITER"}, {P::OutGain, "OUT GAIN"}});
     for (int k = 0; k < 4; ++k) {  // un seul nom par macro (R2-J, INC-07) : nom posé sur la sérigraphie, double-clic pour renommer
       names_[k].setEditable(false, true);
-      names_[k].setFont(uiFont(10.0f, true));
+      names_[k].setFont(day::painter().font(9.6f));
       names_[k].setJustificationType(juce::Justification::centred);
-      names_[k].setColour(juce::Label::textColourId, tok::mod);
-      names_[k].setColour(juce::Label::backgroundColourId, tok::carbon);
+      names_[k].setColour(juce::Label::textColourId, day::graphite);
+      names_[k].setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
       names_[k].setTooltip(juce::String::fromUTF8("Macro name (double-click to rename; saved with the preset)"));
       names_[k].setTitle("Macro name " + juce::String(k + 1));
       help::tag(names_[k], "ui.perf.macro_name", help::Gest::MacroName, help::textCaption());  // R2-P

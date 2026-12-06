@@ -44,11 +44,11 @@ TitleFit titleFit(float headWidth, const juce::String& title, std::vector<Chip>&
   return {headWidth - 12.0f - used - 2.0f, draw::textWidth(draw::hudTitleFont(10.5f), title)};
 }
 // graticule instrumental : grille mineure discrète, axes majeurs, graduations sur les axes
-void hudGrid(juce::Graphics& g, juce::Rectangle<float> r, int nx, int ny, bool centreAxes) {
-  g.setColour(tok2::grid.withAlpha(0.7f));
+void hudGrid(juce::Graphics& g, juce::Rectangle<float> r, int nx, int ny, bool centreAxes, bool day = false) {
+  g.setColour((day ? juce::Colour(0xff8397a5) : tok2::grid).withAlpha(day ? 0.35f : 0.7f));
   for (int i = 1; i < nx; ++i) g.drawVerticalLine(juce::roundToInt(r.getX() + r.getWidth() * static_cast<float>(i) / static_cast<float>(nx)), r.getY(), r.getBottom());
   for (int j = 1; j < ny; ++j) g.drawHorizontalLine(juce::roundToInt(r.getY() + r.getHeight() * static_cast<float>(j) / static_cast<float>(ny)), r.getX(), r.getRight());
-  g.setColour(tok2::gridStrong);
+  g.setColour(day ? juce::Colour(0xff8094a3) : tok2::gridStrong);
   g.drawRect(r, 1.0f);
   if (centreAxes) {
     const float cx = r.getCentreX(), cy = r.getCentreY();
@@ -140,7 +140,7 @@ std::vector<Chip> chipsOf(const HudView& hv) {
 }
 
 juce::Rectangle<float> mountChrome(juce::Graphics& g, juce::Rectangle<float> in, Domain domain, const juce::String& title, const juce::String& source,
-                                   std::vector<Chip> chips, bool demo) {
+                                   std::vector<Chip> chips, bool demo, bool day = false) {
   const auto accent = domainColour(domain);
   // en-tête : onglet du domaine, titre en capitales techniques, pastilles de nature de donnée, DEMO DATA
   auto head = in.removeFromTop(16.0f);
@@ -161,6 +161,10 @@ juce::Rectangle<float> mountChrome(juce::Graphics& g, juce::Rectangle<float> in,
     if (scale >= 0.80f) g.setFont(draw::hudTitleFont(10.5f).withHorizontalScale(scale * 0.99f));
     g.drawText(title, head.withTrimmedLeft(12.0f).withWidth(std::max(0.0f, fit.available)), juce::Justification::centredLeft, scale < 0.80f);
   }
+  if (day)
+    for (auto& chip : chips)
+      if (chip.text == "EFF" || chip.text == "STATE" || chip.text == "INDICATIVE")
+        chip.colour = juce::Colour(0xffdce2e6);
   float x = head.getRight();
   for (auto it = chips.rbegin(); it != chips.rend(); ++it) {
     x -= chipWidth(*it);
@@ -169,19 +173,19 @@ juce::Rectangle<float> mountChrome(juce::Graphics& g, juce::Rectangle<float> in,
   }
   // rail sous l'en-tête
   in.removeFromTop(4.0f);
-  g.setColour(tok2::hudRail);
+  g.setColour(day ? juce::Colour(0xff738693) : tok2::hudRail);
   g.drawHorizontalLine(juce::roundToInt(in.getY()), in.getX(), in.getRight());
   g.fillRect(in.getX(), in.getY() - 1.0f, 18.0f, 2.0f);
   in.removeFromTop(6.0f);
   // pied : source (secondaire, obligatoire)
   auto foot = in.removeFromBottom(12.0f);
-  g.setColour(tok2::hudRail);
+  g.setColour(day ? juce::Colour(0xff738693) : tok2::hudRail);
   g.drawHorizontalLine(juce::roundToInt(foot.getY() - 3.0f), foot.getX(), foot.getRight());
   g.setFont(valueFont(8.5f, true));
-  g.setColour(t::textMute);
+  g.setColour(day ? t::text : t::textMute);
   g.drawText("SRC", foot.withWidth(24.0f), juce::Justification::centredLeft, false);
   g.setFont(labelFont(9.0f));
-  g.setColour(t::textDim);
+  g.setColour(day ? t::text : t::textDim);
   g.drawText(source, foot.withTrimmedLeft(26.0f), juce::Justification::centredLeft, true);
   in.removeFromBottom(6.0f);
   return in;
@@ -221,14 +225,14 @@ void paintHud(juce::Graphics& g, const HudView& hv, HudMountCache* mount) {
   const bool primary = hv.variant == HudVariant::Scope || hv.variant == HudVariant::Meter || hv.variant == HudVariant::Wavetable || hv.variant == HudVariant::Numeric;
   const auto frame = [&](juce::Graphics& gg) {
     if (hv.flat) draw::hudFrameFlat(gg, r);
-    else draw::hudFrame(gg, r, accent, primary);
+    else draw::hudFrame(gg, r, accent, primary, hv.day);
   };
   auto in = r.reduced(4.0f).reduced(11.0f, 8.0f);
   const bool rowsVariant = hv.variant == HudVariant::Autonomy || hv.variant == HudVariant::Diagnostic;
   const bool bare = (rowsVariant && r.getHeight() < kHudRowsCompactH) || (hv.variant == HudVariant::Numeric && r.getHeight() < 70.0f);
   if (bare) {  // lectures compactes : encadrement seul, gardé en image lui aussi
     if (mount != nullptr)
-      mount->paint(g, hv.local, juce::String("bare|") + juce::String(static_cast<int>(hv.domain)) + (primary ? "|p" : "|s") + (hv.flat ? "|f" : "|r"), [&](juce::Graphics& gg) {
+      mount->paint(g, hv.local, juce::String("bare|") + juce::String(static_cast<int>(hv.domain)) + (primary ? "|p" : "|s") + (hv.flat ? "|f" : "|r") + (hv.day ? "|day" : ""), [&](juce::Graphics& gg) {
         frame(gg);
         return in;
       });
@@ -274,14 +278,14 @@ void paintHud(juce::Graphics& g, const HudView& hv, HudMountCache* mount) {
   std::vector<Chip> chips = chipsOf(hv);
   if (mount != nullptr) {
     juce::String key = juce::String(static_cast<int>(hv.variant)) + "|" + juce::String(static_cast<int>(hv.domain)) + (hv.flat ? "|f|" : "|r|") + (hv.data.demo ? "d|" : "-|") +
-                       hv.data.title + "|" + hv.data.source;
+                       hv.data.title + "|" + hv.data.source + (hv.day ? "|day" : "");
     in = mount->paint(g, hv.local, key, [&](juce::Graphics& gg) {
       frame(gg);
-      return mountChrome(gg, in, hv.domain, hv.data.title, hv.data.source, chips, hv.data.demo);
+      return mountChrome(gg, in, hv.domain, hv.data.title, hv.data.source, chips, hv.data.demo, hv.day);
     });
   } else {
     frame(g);
-    in = mountChrome(g, in, hv.domain, hv.data.title, hv.data.source, chips, hv.data.demo);
+    in = mountChrome(g, in, hv.domain, hv.data.title, hv.data.source, chips, hv.data.demo, hv.day);
   }
   switch (hv.variant) {
     case HudVariant::Numeric: r1Numeric(g, hv, in); break;
@@ -424,7 +428,7 @@ void r1Numeric(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
 void r1Scope(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r) {
   const auto accent = domainColour(hv.domain);
   auto lab = r.removeFromLeft(20.0f);
-  hudGrid(g, r, 10, 4, true);
+  hudGrid(g, r, 10, 4, true, hv.day);
   scaleText(g, "+1", lab.withHeight(10.0f).translated(0.0f, r.getY() - lab.getY()), juce::Justification::centredRight);
   scaleText(g, "0", lab.withHeight(10.0f).withCentre({lab.getCentreX(), r.getCentreY()}), juce::Justification::centredRight);
   scaleText(g, minusSign() + "1", lab.withHeight(10.0f).withY(r.getBottom() - 10.0f), juce::Justification::centredRight);
@@ -452,14 +456,14 @@ void r1SpectrumR1(juce::Graphics& g, const HudView& hv, juce::Rectangle<float> r
   auto fl = r.removeFromBottom(11.0f);
   const float fMax = hv.data.decimatedRate * 0.5f, fMin = 20.0f;
   if (fMax <= fMin) {  // B2-06 (CD-06) : fréquence hôte inconnue, aucune bande ni graduation inventée
-    g.setColour(tok2::gridStrong);
+    g.setColour(hv.day ? juce::Colour(0xff8094a3) : tok2::gridStrong);
     g.drawRect(r, 1.0f);
     unavailableText(g, hv.data.unavailable.isNotEmpty() ? hv.data.unavailable : juce::String("host rate unknown"), r);
     return;
   }
   const auto xOf = [&](float f) { return r.getX() + r.getWidth() * std::log(f / fMin) / std::log(fMax / fMin); };
   const auto yOf = [&](float db) { return r.getY() + r.getHeight() * juce::jlimit(0.0f, 1.0f, -db / 100.0f); };
-  g.setColour(tok2::gridStrong);
+  g.setColour(hv.day ? juce::Colour(0xff8094a3) : tok2::gridStrong);
   g.drawRect(r, 1.0f);
   for (float db = 0.0f; db >= -80.0f; db -= 20.0f) {
     g.setColour(tok2::grid.withAlpha(0.8f));
@@ -536,7 +540,7 @@ void r1SpectrumFixed(juce::Graphics& g, const HudView& hv, juce::Rectangle<float
   // au-delà, aucune trace, zone grisée
   const float fData = hv.data.decimatedRate * 0.5f, fMin = 20.0f, fMax = 20000.0f;
   if (fData <= fMin) {  // B2-06 (CD-06) : fréquence hôte inconnue, aucune bande ni graduation inventée
-    g.setColour(tok2::gridStrong);
+    g.setColour(hv.day ? juce::Colour(0xff8094a3) : tok2::gridStrong);
     g.drawRect(r, 1.0f);
     unavailableText(g, hv.data.unavailable.isNotEmpty() ? hv.data.unavailable : juce::String("host rate unknown"), r);
     return;
@@ -547,7 +551,7 @@ void r1SpectrumFixed(juce::Graphics& g, const HudView& hv, juce::Rectangle<float
     g.setColour(tok2::grid.withAlpha(0.30f));
     g.fillRect(juce::Rectangle<float>(xOf(fData), r.getY(), r.getRight() - xOf(fData), r.getHeight()));
   }
-  g.setColour(tok2::gridStrong);
+  g.setColour(hv.day ? juce::Colour(0xff8094a3) : tok2::gridStrong);
   g.drawRect(r, 1.0f);
   for (float db = 0.0f; db >= -80.0f; db -= 20.0f) {
     g.setColour(tok2::grid.withAlpha(0.8f));
@@ -887,13 +891,13 @@ juce::Rectangle<float> paintHudMount(juce::Graphics& g, juce::Rectangle<int> loc
   const auto draw = [&](juce::Graphics& gg) {
     auto r = local.toFloat().reduced(1.0f);
     if (m.flat) draw::hudFrameFlat(gg, r);
-    else draw::hudFrame(gg, r, domainColour(m.domain), m.primary);
+    else draw::hudFrame(gg, r, domainColour(m.domain), m.primary, m.day);
     std::vector<Chip> chips;
     for (auto n : m.natures) chips.push_back(chipOf(n, m.domain));
-    return mountChrome(gg, r.reduced(4.0f).reduced(11.0f, 8.0f), m.domain, m.title, m.source, chips, m.demo);
+    return mountChrome(gg, r.reduced(4.0f).reduced(11.0f, 8.0f), m.domain, m.title, m.source, chips, m.demo, m.day);
   };
   if (mount == nullptr || m.flat) return draw(g);  // cadre plat : peint directement (voir paintHud)
-  juce::String key = juce::String("mount|") + juce::String(static_cast<int>(m.domain)) + (m.flat ? "|f|" : "|r|") + (m.demo ? "d|" : "-|") + (m.primary ? "p|" : "s|") + m.title + "|" + m.source;
+  juce::String key = juce::String("mount|") + juce::String(static_cast<int>(m.domain)) + (m.flat ? "|f|" : "|r|") + (m.demo ? "d|" : "-|") + (m.primary ? "p|" : "s|") + m.title + "|" + m.source + (m.day ? "|day" : "");
   for (auto n : m.natures) key << "|" << static_cast<int>(n);
   return mount->paint(g, local, key, draw);
 }
@@ -908,7 +912,7 @@ void bezelDirect(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& 
 }
 void paintHudBezel(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m, HudMountCache* mount) {
   if (mount == nullptr || m.flat) return bezelDirect(g, local, m);
-  juce::String key = juce::String("bezel|") + juce::String(static_cast<int>(m.domain)) + (m.demo ? "|d|" : "|-|") + (m.primary ? "p|" : "s|") + m.title + "|" + m.source;
+  juce::String key = juce::String("bezel|") + juce::String(static_cast<int>(m.domain)) + (m.demo ? "|d|" : "|-|") + (m.primary ? "p|" : "s|") + m.title + "|" + m.source + (m.day ? "|day" : "");
   for (auto n : m.natures) key << "|" << static_cast<int>(n);
   mount->paint(g, local, key, [&](juce::Graphics& gg) {
     bezelDirect(gg, local, m);
@@ -919,7 +923,7 @@ namespace {
 void bezelDirect(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& m) {
   auto r = local.toFloat().reduced(1.0f);
   if (m.flat) draw::hudFrameFlat(g, r);
-  else draw::hudFrame(g, r, domainColour(m.domain), m.primary);
+  else draw::hudFrame(g, r, domainColour(m.domain), m.primary, m.day);
   // bande d'en-tête 0.4.1 (r réduite de 8 x 2, 14 px) : onglet du domaine, titre, natures, source à droite
   auto head = r.reduced(8.0f, 2.0f).removeFromTop(14.0f).translated(0.0f, 2.0f);
   juce::Path tabP;

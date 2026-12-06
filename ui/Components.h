@@ -37,6 +37,8 @@
 #include "ui/r2/R2Hud.h"
 #include "ui/r2/R2Painters.h"
 
+namespace day { bool active(const juce::Component&); }
+
 namespace sbd::ui {
 
 using SelectFn = std::function<void(ParamId)>;
@@ -693,14 +695,14 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient, p
     if (keep_ && (variant_ == sbd::r2::HudVariant::Diagnostic || variant_ == sbd::r2::HudVariant::Autonomy)) {
       // R2-S (S-COST-01) : afficheur à lignes gardé entier en image tant que ses données, sa taille et l'échelle ne changent
       // pas ; même peintre, même image dans la fenêtre et seul (HUD-CTX)
-      const sbd::r2::HudView hv{variant_, domain_, data_, getLocalBounds(), flat_};
+      const sbd::r2::HudView hv{variant_, domain_, data_, getLocalBounds(), flat_, day::active(*this)};
       whole_.paint(g, getLocalBounds(), keepKey(), [&](juce::Graphics& gg) {
         sbd::r2::paintHud(gg, hv, nullptr);
         return juce::Rectangle<float>();
       });
       return;
     }
-    sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds(), flat_}, &mount_);
+    sbd::r2::paintHud(g, {variant_, domain_, data_, getLocalBounds(), flat_, day::active(*this)}, &mount_);
   }
   // R2-S (S-COST-01) : afficheur à lignes peint une fois puis gardé en image (pages SETUP et TOOLS d'ENGINEERING)
   void setKeepImage(bool on) {
@@ -721,7 +723,7 @@ class HudDisplay : public juce::Component, public juce::SettableTooltipClient, p
   void rowsCut(int& rows, int& keysCut, int& valuesCut) const;
   // R2-S : largeur d'afficheur (lecture non compacte) à partir de laquelle aucune clé ni aucune valeur n'est coupée
   int rowsNaturalWidth() const;
-  sbd::r2::HudTitleFit titleFit() const { return sbd::r2::hudTitleFit({variant_, domain_, data_, getLocalBounds(), flat_}); }  // E-07b
+  sbd::r2::HudTitleFit titleFit() const { return sbd::r2::hudTitleFit({variant_, domain_, data_, getLocalBounds(), flat_, day::active(*this)}); }  // E-07b
   bool compactRows() const { return sbd::r2::hudRowsLayout(getLocalBounds(), data_).compact; }  // lecture compacte : lignes seules
   std::function<void()> onClick;
   void mouseUp(const juce::MouseEvent& e) override {

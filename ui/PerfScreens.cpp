@@ -1,3 +1,4 @@
+#include "ui/day/DayStyle.h"
 #include "PerfScreens.h"
 
 #include <algorithm>
@@ -223,6 +224,7 @@ juce::Point<float> PrismScreen::project(int p, float depth, float v) const {
 
 void PrismScreen::paint(juce::Graphics& g) {
   sbd::r2::HudMount mt;
+  mt.day = day::active(*this);
   mt.domain = sbd::r2::Domain::Wt;
   mt.title = juce::String::fromUTF8("WAVE  \xe2\x80\xba  HARMONICS");
   mt.source = sourceText();
@@ -234,7 +236,7 @@ void PrismScreen::paint(juce::Graphics& g) {
   g.reduceClipRegion(a.toNearestInt());
   const int last = PrismModel::kPoints - 1;
   const float floorY = -1.05f;
-  const juce::Colour grid = tok::glassEdge;
+  const juce::Colour grid = (mt.day ? juce::Colour(0xff718997) : tok::glassEdge);
   // sol quadrillé en perspective (plan y = -1,05) : lignes plus marquées tous les quarts
   for (int i = 0; i <= 20; ++i) {
     const float u = static_cast<float>(i) / 20.0f;
@@ -248,7 +250,7 @@ void PrismScreen::paint(juce::Graphics& g) {
   }
   // harmoniques, de la plus lointaine à la plus proche : de vraies sinusoïdes, à l'amplitude et à la phase stockées ;
   // tubes ombrés (ombre, corps, reflet) qui pâlissent avec la profondeur ; ombre portée sur le sol
-  const float hue = tok::wt.getHue();
+  const float hue = (mt.day ? day::cyan : tok::wt).getHue();
   for (int h = PrismModel::kHarmonics; h >= 1; --h) {
     if (model_.mag[static_cast<size_t>(h - 1)] < 1e-4f * model_.peak) continue;  // harmonique absente : rien à tracer
     juce::Path path, shadow;
@@ -261,7 +263,7 @@ void PrismScreen::paint(juce::Graphics& g) {
     const float near = 1.0f - static_cast<float>(h - 1) / static_cast<float>(PrismModel::kHarmonics - 1);
     const juce::Colour body = juce::Colour::fromHSV(hue + 0.045f * (1.0f - near), 0.30f + 0.42f * (1.0f - near), 0.98f - 0.40f * (1.0f - near), 1.0f);
     const float w = 1.1f + 1.9f * near;
-    g.setColour(tok::wt.withAlpha(0.10f + 0.12f * near));
+    g.setColour((mt.day ? day::cyan : tok::wt).withAlpha(0.10f + 0.12f * near));
     g.strokePath(shadow, juce::PathStrokeType(1.0f));
     g.setColour(juce::Colours::black.withAlpha(0.55f));
     g.strokePath(path, juce::PathStrokeType(w + 1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
@@ -279,12 +281,12 @@ void PrismScreen::paint(juce::Graphics& g) {
     plane.lineTo(project3(px, 1.10f, 1.05f));
     plane.lineTo(project3(px, floorY, 1.05f));
     plane.closeSubPath();
-    g.setColour(tok::wt.withAlpha(0.10f));
+    g.setColour((mt.day ? day::cyan : tok::wt).withAlpha(0.10f));
     g.fillPath(plane);
-    g.setColour(tok::wt.brighter(0.4f).withAlpha(0.45f));
+    g.setColour((mt.day ? day::cyan : tok::wt).brighter(0.4f).withAlpha(0.45f));
     g.strokePath(plane, juce::PathStrokeType(1.0f));
     g.setFont(uiFont(10.0f, true));
-    g.setColour(tok::wt.brighter(0.5f).withAlpha(0.9f));
+    g.setColour((mt.day ? day::cyan : tok::wt).brighter(0.5f).withAlpha(0.9f));
     const auto tag = project3(px, 1.10f, -0.05f);
     g.drawText("X " + juce::String(px, 2), juce::Rectangle<float>(tag.x + 4.0f, tag.y - 6.0f, 60.0f, 14.0f), juce::Justification::centredLeft, false);
   }
@@ -294,17 +296,17 @@ void PrismScreen::paint(juce::Graphics& g) {
     const auto q = project(p, 0.0f, model_.front[static_cast<size_t>(p)]);
     p == 0 ? front.startNewSubPath(q) : front.lineTo(q);
   }
-  g.setColour(tok::wt.withAlpha(0.16f));
+  g.setColour((mt.day ? day::cyan : tok::wt).withAlpha(0.16f));
   g.strokePath(front, juce::PathStrokeType(9.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-  g.setColour(tok::wt.withAlpha(0.28f));
+  g.setColour((mt.day ? day::cyan : tok::wt).withAlpha(0.28f));
   g.strokePath(front, juce::PathStrokeType(5.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-  g.setColour(tok::wt.brighter(0.35f));
+  g.setColour((mt.day ? day::cyan : tok::wt).brighter(0.35f));
   g.strokePath(front, juce::PathStrokeType(2.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
   // numéros de couches (1, 4, 8, 16) à gauche, repère d'axes en bas à gauche
   g.setFont(uiFont(9.0f));
   for (int h : {1, 4, 8, 16}) {
     const auto q = project3(-0.02f, 0.0f, 0.06f + static_cast<float>(h) / PrismModel::kHarmonics * 0.95f);
-    g.setColour(tok::textDim.withAlpha(0.85f));
+    g.setColour((mt.day ? day::ceramic : tok::textDim).withAlpha(0.85f));
     g.drawText("H" + juce::String(h), juce::Rectangle<float>(q.x - 30.0f, q.y - 6.0f, 27.0f, 12.0f), juce::Justification::centredRight, false);
   }
   {
@@ -479,6 +481,7 @@ void FmWaveScreen::mouseDoubleClick(const juce::MouseEvent&) {
 
 void FmWaveScreen::paint(juce::Graphics& g) {
   sbd::r2::HudMount mt;
+  mt.day = day::active(*this);
   mt.domain = sbd::r2::Domain::Fm;
   mt.title = juce::String::fromUTF8("CARRIER  \xe2\x80\xba  FM");
   mt.source = sourceText();
@@ -491,7 +494,7 @@ void FmWaveScreen::paint(juce::Graphics& g) {
   const float pv = juce::degreesToRadians(pivot_), cp = std::cos(pv), sp = std::sin(pv);
   // point 3D (t en -1..1, valeur, profondeur) : pivot autour de l'axe vertical, projection orthographique
   const auto P = [&](float t, float y, float z) { return juce::Point<float>(a.getCentreX() + half * (t * cp + z * sp), a.getCentreY() - amp * y); };
-  g.setColour(tok::glassEdge);
+  g.setColour((mt.day ? juce::Colour(0xff718997) : tok::glassEdge));
   g.drawLine(juce::Line<float>(P(-1.0f, 0.0f, 0.0f), P(1.0f, 0.0f, 0.0f)), 1.0f);
   if (eff_ && noteHz_ > 0.0f) {
     // nuage : de la plus ancienne (au fond) à la plus récente ; chaque trace tourne autour de l'axe du temps
@@ -505,7 +508,7 @@ void FmWaveScreen::paint(juce::Graphics& g) {
         const auto pt = P(tt, v * cq, v * sq * 0.6f);
         j == 0 ? path.startNewSubPath(pt) : path.lineTo(pt);
       }
-      g.setColour(tok::fm.withAlpha(traceAlpha(t)));
+      g.setColour((mt.day ? day::orange : tok::fm).withAlpha(traceAlpha(t)));
       g.strokePath(path, juce::PathStrokeType(1.3f));
     }
     // repère : sinusoïde à la hauteur de la note, fixe, de face
@@ -683,6 +686,7 @@ void CrossFigure::mouseDoubleClick(const juce::MouseEvent& e) {
 }
 void CrossFigure::paint(juce::Graphics& g) {
   sbd::r2::HudMount mt;
+  mt.day = day::active(*this);
   mt.domain = sbd::r2::Domain::Cross;
   mt.title = juce::String::fromUTF8("WT  \xc3\x97  FM");
   mt.source = sourceText();
@@ -690,16 +694,16 @@ void CrossFigure::paint(juce::Graphics& g) {
   sbd::r2::paintHudMount(g, getLocalBounds(), mt, &mount_);
   const auto a = plotBox();
   // axes du signal (zéro) et cadre
-  g.setColour(tok::glassEdge);
+  g.setColour((mt.day ? juce::Colour(0xff718997) : tok::glassEdge));
   g.drawRect(a, 1.0f);
-  g.setColour(tok::glassEdge.withAlpha(0.7f));
+  g.setColour((mt.day ? juce::Colour(0xff718997) : tok::glassEdge).withAlpha(0.7f));
   g.drawLine(a.getX(), a.getCentreY(), a.getRight(), a.getCentreY(), 1.0f);
   g.drawLine(a.getCentreX(), a.getY(), a.getCentreX(), a.getBottom(), 1.0f);
   // libellés d'axe : repère critique (OD-06), corps de 12 px logiques
   g.setFont(uiFont(axisLabelPx(), true));
-  g.setColour(tok::wt);
+  g.setColour((mt.day ? day::cyan : tok::wt));
   g.drawText("WT", a.withTrimmedTop(a.getHeight() - 17.0f).withTrimmedLeft(a.getWidth() - 30.0f), juce::Justification::centred, false);
-  g.setColour(tok::fm);
+  g.setColour((mt.day ? day::orange : tok::fm));
   g.drawText("FM", juce::Rectangle<float>(a.getX() + 3.0f, a.getY() + 2.0f, 28.0f, 15.0f), juce::Justification::centredLeft, false);
   g.saveState();
   g.reduceClipRegion(a.toNearestInt());
@@ -713,7 +717,7 @@ void CrossFigure::paint(juce::Graphics& g) {
     }
     const bool latest = k + 1 == windows_.size();
     const float age = static_cast<float>(windows_.size() - 1 - k) / static_cast<float>(kTrail);
-    g.setColour(tok::cross.withAlpha(latest ? 0.95f : 0.45f * (1.0f - age)));
+    g.setColour((mt.day ? day::violet : tok::cross).withAlpha(latest ? 0.95f : 0.45f * (1.0f - age)));
     g.strokePath(path, juce::PathStrokeType(latest ? 1.8f : 1.1f));
   }
   g.restoreState();
@@ -721,11 +725,11 @@ void CrossFigure::paint(juce::Graphics& g) {
   const juce::Point<float> r(a.getX() + fwd_ * a.getWidth(), a.getBottom() - rev_ * a.getHeight());
   if (effShown_) {  // Effective : losange de la couleur de modulation, relié au réglage (Design System : jamais confondu avec la Base)
     const juce::Point<float> e(a.getX() + effX_ * a.getWidth(), a.getBottom() - effY_ * a.getHeight());
-    g.setColour(tok::mod.withAlpha(0.55f));
+    g.setColour((mt.day ? day::ceramic : tok::mod).withAlpha(0.55f));
     g.drawLine(juce::Line<float>(r, e), 1.0f);
     juce::Path dia;
     dia.addQuadrilateral(e.x, e.y - 4.0f, e.x + 4.0f, e.y, e.x, e.y + 4.0f, e.x - 4.0f, e.y);
-    g.setColour(tok::mod);
+    g.setColour((mt.day ? day::ceramic : tok::mod));
     g.fillPath(dia);
     g.setColour(tok::carbon);
     g.strokePath(dia, juce::PathStrokeType(0.8f));

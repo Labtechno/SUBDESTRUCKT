@@ -7,7 +7,7 @@ endif()
 # Ce projet autonome ne charge ni le plugin ni le DSP.
 set(JUCE_MODULES_ONLY ON)
 add_subdirectory("${SUBDESTRUCKT_JUCE_DIR}" JUCE)
-add_executable(da04_lab Main.cpp Painters.cpp)
+add_executable(da04_lab Main.cpp ../../ui/day/CeramicPainters.cpp)
 target_compile_features(da04_lab PRIVATE cxx_std_17)
 target_compile_definitions(da04_lab PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)
 target_link_libraries(da04_lab PRIVATE juce::juce_graphics juce::juce_audio_formats)
