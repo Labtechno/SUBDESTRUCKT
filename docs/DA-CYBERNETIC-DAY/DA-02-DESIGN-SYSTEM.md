@@ -1,6 +1,6 @@
 # CYBERNETIC DAY — DA-02 — Design system (bibliothèque de composants)
 
-État : **proposition, non validée** (2026-12-06). Planche : `DA-02-PLANCHE-COMPOSANTS.png` (script `da02-composants.py`).
+État : **validé par le propriétaire le 2026-12-06 : « Validée, passer à DA-03 »** ; arbitrages : paramètre sans effet **« Capuchon graphite + OFF (Recommandé) »**, onglet actif **« Graphite (Recommandé) »**. Planche : `DA-02-PLANCHE-COMPOSANTS.png` (script `da02-composants.py`).
 Base : DA-01 validé le 2026-12-06 (gorge optique, modulation en graphite, titres en Exo 2, apparence sombre remplacée).
 
 ## Règles communes
