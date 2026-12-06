@@ -19,3 +19,5 @@ L'étude E (`DecorProposalE.patch`) reprend la matière de D et retire les passa
 L'étude F (`DecorProposalF.patch`) explore une monture optique usinée sur la base de l'étude E, réutilise `DecorProposalD.h` et `DecorDSurface.png`, et demeure non appliquée au produit.
 
 L'étude G (`DecorProposalG_b.h`, `DecorProposalG_b.patch`) explore un châssis à texture plus présente et des bandeaux renforcés sur la base de F. Elle modifie uniquement le rendu d'un prototype isolé, jamais le produit.
+
+L'étude H (`DecorProposalH.h`, `DecorProposalH.patch`) retire les bandeaux refusés de G et conserve les montures F ; elle reste hors production.

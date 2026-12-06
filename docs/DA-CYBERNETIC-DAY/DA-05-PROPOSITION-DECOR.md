@@ -108,3 +108,13 @@ Le propriétaire valide F mais juge l'évolution insuffisante. Cette étude isol
 [Version compacte](da05-preuves/proposition-g/COMPACT.png) · [Version large](da05-preuves/proposition-g/LARGE.png) · [Essai JUCE et relevé](da05-preuves/proposition-g/) · [Patch d'étude non appliqué](../../tools/da05/DecorProposalG_b.patch).
 
 Le relevé des 120 éléments est identique et les dix critères R2-T réussissent. La continuité de la matière modifie des pixels derrière 84 rectangles fonctionnels transparents ; ne pas prétendre à une identité visuelle de ces rectangles. Les intérieurs PRISM, XY, SCOPE et CARRIER sont identiques dans les captures comparées ; CORE varie avec le signal. Les douze combinaisons de zoom et taille ont été capturées ; le défilement existant subsiste. Cette étude n'est ni validée artistiquement ni qualifiée GC-01/macOS ; le coût supplémentaire potentiel reste à mesurer avant intégration.
+
+## Étude H — retrait des bandeaux
+
+Le propriétaire rejette les bandeaux de l'étude G. Cette correction isolée reprend les titres et les montures optiques F validées ; elle conserve à titre d'étude la texture continue plus présente de G, sans bandeaux ni câbles. **La texture renforcée est à examiner, elle n'est pas considérée comme validée.**
+
+![Étude sans bandeaux](da05-preuves/proposition-sans-bandeaux/PERFORMANCE.png)
+
+[Compact](da05-preuves/proposition-sans-bandeaux/COMPACT.png) · [Large](da05-preuves/proposition-sans-bandeaux/LARGE.png) · [Preuves et tests](da05-preuves/proposition-sans-bandeaux/) · [Patch isolé non appliqué](../../tools/da05/DecorProposalH.patch).
+
+Le relevé des 120 éléments est identique et les dix critères R2-T réussissent. La continuité de la texture modifie le fond sous 84 rectangles fonctionnels transparents ; leurs positions, peintres et interactions sont inchangés. Cette correction retire les bandeaux refusés ; elle ne prétend pas résoudre à elle seule la recherche d'une évolution artistique plus ambitieuse. Aucune mesure GC-01 macOS, recette Reason ni intégration produit.
