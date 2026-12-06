@@ -1,0 +1,52 @@
+name: DA-05 attribution du rendu (diagnostic, non livrable)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: da05-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  attribution:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - name: Préparer une copie instrumentée isolée
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/diagnostic-src" out
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/diagnostic-src"
+          python3 tools/da05/diagnose_render.py "$RUNNER_TEMP/diagnostic-src"
+          git rev-parse HEAD > out/source.txt
+          shasum -a 256 tools/da05/diagnose_render.py >> out/source.txt
+          echo 'DIAGNOSTIC PAR OMISSION : images volontairement incomplètes ; aucun verdict de qualification.' > out/PORTÉE.txt
+          git clone --quiet --depth 1 --branch 9.0.6 https://github.com/juce-framework/JUCE.git "$RUNNER_TEMP/JUCE"
+          test "$(git -C "$RUNNER_TEMP/JUCE" rev-parse HEAD)" = 654bdbc7a9db0dae90849b44abe91f339e9f0768
+      - name: Compiler seulement le banc
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v ninja >/dev/null || brew install ninja
+          cmake -S "$RUNNER_TEMP/diagnostic-src" -B "$RUNNER_TEMP/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DSUBDESTRUCKT_JUCE_DIR="$RUNNER_TEMP/JUCE"
+          cmake --build "$RUNNER_TEMP/build" --target subdestruckt_gc01_bench
+      - name: Trois séries avec témoins avant et après
+        shell: bash
+        run: |
+          set -euo pipefail
+          bench="$RUNNER_TEMP/build/subdestruckt_gc01_bench_artefacts/Release/subdestruckt_gc01_bench"
+          # Mode diagnostic existant : GP-01 toutes vues et RSS éditeur ouvert,
+          # puis arrêt. Même nombre de répétitions complet pour chaque variante.
+          for i in 1 2 3; do
+            modes='baseline surface grain text nexus shadow baseline-end'
+            if [ "$i" = 2 ]; then modes='baseline shadow nexus text grain surface baseline-end'; fi
+            for mode in $modes; do
+              SBD_GC01_DIAG_SKIP=aucune SBD_DA05_DIAG="$mode" "$bench" "$PWD/out" "$mode-$i" "$GITHUB_SHA" | tee "out/$mode-$i.log"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: da05-attribution-${{ github.run_id }}
+          path: out

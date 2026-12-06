@@ -1,0 +1,23 @@
+--- ui/r2/R2Style.cpp	2026-12-06 14:07:52.255754353 +0100
++++ /tmp/da05-hud-ring/R2Style.cpp	2026-12-06 15:13:50.441135369 +0100
+@@ -303,6 +303,12 @@
+   // monture en titane usiné (chanfrein), joint carbone, verre profond (cœur plus clair), reflet haut, vignettage
+   const auto glass = r.reduced(4.0f);
+   if (day) {
++    {
++    // Le centre du verre est peint opaque ci-dessous. Conserver une marge
++    // de quatre unités pour les coins arrondis et leur antialiasing.
++    juce::Graphics::ScopedSaveState frameClip(g);
++    if (glass.getWidth() > 8 && glass.getHeight() > 8)
++      g.excludeClipRegion(glass.reduced(4).getLargestIntegerWithin());
+     // Sous-couche opaque : au bord antialiasé, la monture est indépendante du fond parent.
+     g.setColour(juce::Colour(0xffa2afba));
+     g.fillRoundedRectangle(r.reduced(1.0f), 1.0f);
+@@ -334,6 +340,7 @@
+         g.drawLine(x,r.getBottom()-2.8f,x+2,r.getBottom()-.8f,.55f);
+       }
+     }
++    }
+     g.setColour(juce::Colour(0xff455664));
+     g.fillRoundedRectangle(glass,3.0f);
+     g.setColour(juce::Colour(0xff738693));

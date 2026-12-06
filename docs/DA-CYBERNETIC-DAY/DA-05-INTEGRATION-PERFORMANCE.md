@@ -144,3 +144,8 @@ La campagne [run 177 à cinq alternances](https://github.com/Labtechno/SUBDESTRU
 ### Mesure physique reçue — Mac Studio M4 Max
 
 Les cinq alternances du code `83edaa9` confirment les dépassements : rendu PERFORMANCE jusqu'à ×4,496, rafraîchissement ×2,914 (32,535 ms pour la cible de 11,1 ms), mémoire ×2,575 (245,453 Mio de surcoût éditeur), quatre redimensionnements en dépassement reproductible. GS-03 passe ; l'audio GS-04/07 reste non concluant. Les verdicts recalculés correspondent exactement à l'archive remise. Le PASS absolu du glisser NEXUS ne vaut pas PASS des redimensionnements. Voir le [rapport et les mesures physiques](da05-preuves/mac-studio-20261206-83edaa9/RESULTATS.md). DA-05 reste ouvert ; aucune validation ni modification de seuil n'est déduite de l'envoi de l'archive.
+
+
+### Diagnostic de coût après mesure physique
+
+La suppression du dessin masqué dans les montures a été essayée hors produit ; le gain local est faible et variable, elle n'est pas intégrée ([preuves](da05-preuves/diagnostic-monture-linux/RESULTATS.md)). Un workflow manuel `da05-diagnostic.yml` exporte le code dans une copie isolée puis mesure trois séries, avec témoins avant/après et ordre inversé au milieu, en omettant séparément gravure, grain, textes, NEXUS ou ombres. Le script refuse le dépôt de travail et vérifie ses points d'insertion avant toute écriture ; les trois sources instrumentées compilent sous Linux. Il utilise GP-01 et RSS ouvert du diagnostic existant, toutes vues, répétitions complètes ; aucun verdict officiel GC-01 n'est calculé sur ces images volontairement incomplètes. Le produit, ses seuils et ses exceptions restent inchangés. Le but est d'attribuer le coût sur CoreGraphics avant toute nouvelle optimisation.
