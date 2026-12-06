@@ -1,0 +1,12 @@
+date (UTC)   : 20261206T135227Z
+commit       : 83edaa9a46eb96624cbdc01c7687a114d6197c98
+reference    : 0517426a7cded57321aeaadd99a6883a64c3142d
+macOS        : macOS 26.5.2 (25F84), arm64
+modele       : Mac16,9
+processeur   : Apple M4 Max
+coeurs       : 10 performance + 4 efficacite
+memoire      : 36 Go
+alimentation : Now drawing from 'AC Power'
+ecrans       :  Resolution: 1920 x 1080 (1080p FHD - Full High Definition)
+banc courant   : tests/perf/Gc01Bench.cpp blob a9217553ea832c338d4ebdde47772bd7d382fcd3
+banc reference : blob 09091657bbe1fe1d0753542999e92c659e67b776

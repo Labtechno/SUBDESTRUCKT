@@ -1,0 +1,19 @@
+gc01_absolute v1 ; 5 execution(s) courante(s) ; portee : COMPLEMENTAIRE, non certifiant (Apple M4 Max)
+GS-01-ABS     PASS         GP-01 ENG-0@75                         median mediane des executions 4.054 ms (limite 33.0 ms) [4.05 4.36 4.05 4.04 4.06]
+GS-01-ABS     PASS         GP-01 ENG-0@100                        median mediane des executions 3.884 ms (limite 33.0 ms) [3.89 3.87 3.88 3.85 3.90]
+GS-01-ABS     PASS         GP-01 ENG-0@150                        median mediane des executions 3.988 ms (limite 33.0 ms) [3.99 3.96 4.00 3.99 3.99]
+GS-01-ABS     PASS         GP-01 ENG-3@75                         median mediane des executions 3.304 ms (limite 33.0 ms) [3.30 3.30 3.30 3.30 3.30]
+GS-01-ABS     PASS         GP-01 ENG-3@100                        median mediane des executions 3.06 ms (limite 33.0 ms) [3.05 3.10 3.05 3.06 3.07]
+GS-01-ABS     PASS         GP-01 ENG-3@150                        median mediane des executions 3.258 ms (limite 33.0 ms) [3.26 3.30 3.28 3.23 3.23]
+GS-01-ABS     PASS         GP-01 ENG-8@75                         median mediane des executions 3.048 ms (limite 33.0 ms) [3.04 3.12 3.05 3.05 3.06]
+GS-01-ABS     PASS         GP-01 ENG-8@100                        median mediane des executions 3.081 ms (limite 33.0 ms) [3.09 3.10 3.08 3.08 3.08]
+GS-01-ABS     PASS         GP-01 ENG-8@150                        median mediane des executions 3.479 ms (limite 33.0 ms) [3.46 3.49 3.48 3.45 3.78]
+GS-02         ECHEC        GP-02 PERF-dynamique-total             p95    mediane des executions 32.535 ms (limite 11.1 ms) [32.54 33.38 31.22 31.71 32.82]
+GS-06         PASS         GP-07 NEXUS-glisser-traitement+rendu   p95    mediane des executions 0.867 ms (limite 16.7 ms) [0.87 0.87 0.88 0.87 0.86]
+GS-06 (info)  INFORMATION  GP-06 1080x700                         p95    mediane des executions 46.243 ms (limite 16.7 ms) [47.62 46.04 46.33 46.24 45.94]
+GS-06 (info)  INFORMATION  GP-06 1440x900                         p95    mediane des executions 71.278 ms (limite 16.7 ms) [71.66 73.74 70.92 71.07 71.28]
+GS-06 (info)  INFORMATION  GP-06 1920x1200                        p95    mediane des executions 126.509 ms (limite 16.7 ms) [127.24 126.12 126.16 131.14 126.51]
+GS-06 (info)  INFORMATION  GP-06 2560x1440                        p95    mediane des executions 221.178 ms (limite 16.7 ms) [220.63 229.01 221.18 222.87 218.26]
+SYNTHESE GS-01-ABS : PASS (COMPLEMENTAIRE, non certifiant (Apple M4 Max))
+SYNTHESE GS-02 : ECHEC (COMPLEMENTAIRE, non certifiant (Apple M4 Max))
+SYNTHESE GS-06 : PASS (COMPLEMENTAIRE, non certifiant (Apple M4 Max))
