@@ -172,3 +172,12 @@ La [CI de production `9263817`](https://github.com/Labtechno/SUBDESTRUCKT/action
 
 
 La [campagne mémoire est terminée](da05-preuves/memoire-macos-47663896219/RESULTATS.md). Initialisation du peintre : 9,3–9,6 Mio ; témoins après toutes les vues : 213–245 Mio. Les omissions ne désignent pas une cause unique ; retirer les matériaux préparés ralentit le rendu. Le dessin des plaques reste une cible d’optimisation. Un prototype isolé répète explicitement les mêmes tuiles de grain ; captures nominales 1×/2× identiques sous Linux, HUD 8/8. Il doit être évalué sur macOS avant intégration.
+
+
+La CI `9445601` termine en succès, y compris le test d’opacité avec préférences isolées. Le [run 179](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47663896224) passe la barrière wrapper mais conserve GS-01 ×4,024, GS-05 ×2,191 (206,836 Mio) et GS-06 ×3,158 en échec ; GS-02 devient non concluant compte tenu du bruit, pas PASS. GS-03 passe et l’audio reste non concluant. Même produit que `9263817` ; ne pas convertir cette variation de VM en gain causal. Le [prototype de répétition explicite du grain](da05-preuves/grain-tuiles-linux/RESULTATS.md) demeure hors produit ; son contrôle élargi montre jusqu’à 3/255 aux origines fractionnaires.
+
+
+La [mesure du grain sur macOS est terminée](da05-preuves/grain-tuiles-macos-47666153308/RESULTATS.md) : amélioration à 75 % dans les trois séries, mais pas de gain généralisable à 100/150 % dans la dernière, ni de baisse mémoire reproductible. Variante non intégrée à ce stade ; fidélité CoreGraphics encore à qualifier. Une étude isolée des fonds statiques complets est engagée, sans modifier le produit ni ses seuils.
+
+
+L’[étude Linux des fonds statiques](da05-preuves/fonds-cache-linux/RESULTATS.md) donne 38–40 % de gain à 100 % en régime chaud, mais ralentit le premier affichage et conserve quelques écarts de biseau. Registre temporaire non livrable (durée de vie et budget non qualifiés). La campagne macOS doit mesurer temps chauds, premiers rendus et RSS ; aucun cache n’est intégré au produit à ce stade. La CI de production `49988bf` a terminé en succès.

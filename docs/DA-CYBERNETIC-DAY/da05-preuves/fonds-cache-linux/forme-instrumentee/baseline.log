@@ -1,0 +1,40 @@
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+GC-01 baseline (49988bf) : Linux
+DA05-COLD baseline zoom=75 first=133.813 ms
+  GP-01  PERF-0@75                          n=30   med    66.153  p95    72.162  p99   113.278  MAD   1.485  [ms]
+DA05-COLD baseline zoom=100 first=83.140 ms
+  GP-01  PERF-0@100                         n=30   med    69.973  p95    73.716  p99   121.713  MAD   0.922  [ms]
+DA05-COLD baseline zoom=150 first=66.595 ms
+  GP-01  PERF-0@150                         n=30   med    51.660  p95    73.218  p99    75.021  MAD   1.783  [ms]
+  GP-05  diag-rss-avant-editeur             n=1    med    -1.000  p95    -1.000  p99    -1.000  MAD   0.000  [MiB]
+  GP-05  diag-rss-editeur-ouvert            n=1    med    -1.000  p95    -1.000  p99    -1.000  MAD   0.000  [MiB]
+  GP-05  diag-surcout-editeur               n=1    med     0.000  p95     0.000  p99     0.000  MAD   0.000  [MiB]
+GC-01 diagnostic memoire termine : surcout 0.00 MiB

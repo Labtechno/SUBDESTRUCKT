@@ -5,13 +5,14 @@ on:
     paths:
       - .github/workflows/da05-diagnostic.yml
       - tools/da05/diagnose_render.py
+      - tools/da05/diagnose_background.py
   workflow_dispatch:
     inputs:
       study:
-        description: Étude isolée (grain, recadrage ou attribution par omission)
+        description: Étude isolée (fonds, grain, recadrage ou attribution)
         type: choice
-        options: [tiles, memory, crop, attribution]
-        default: tiles
+        options: [background, tiles, memory, crop, attribution]
+        default: background
 permissions:
   contents: read
 concurrency:
@@ -29,9 +30,11 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/diagnostic-src" out
           git archive HEAD | tar -x -C "$RUNNER_TEMP/diagnostic-src"
+          python3 tools/da05/diagnose_background.py "$RUNNER_TEMP/diagnostic-src"
           python3 tools/da05/diagnose_render.py "$RUNNER_TEMP/diagnostic-src"
           git rev-parse HEAD > out/source.txt
           shasum -a 256 tools/da05/diagnose_render.py >> out/source.txt
+          shasum -a 256 tools/da05/diagnose_background.py >> out/source.txt
           echo 'DIAGNOSTIC ISOLÉ : omission de couches ou recadrage expérimental ; aucun verdict de qualification.' > out/PORTÉE.txt
           git clone --quiet --depth 1 --branch 9.0.6 https://github.com/juce-framework/JUCE.git "$RUNNER_TEMP/JUCE"
           test "$(git -C "$RUNNER_TEMP/JUCE" rev-parse HEAD)" = 654bdbc7a9db0dae90849b44abe91f339e9f0768
@@ -44,7 +47,7 @@ jobs:
           cmake --build "$RUNNER_TEMP/build" --target subdestruckt_gc01_bench
       - name: Trois séries avec témoins avant et après
         env:
-          STUDY: ${{ inputs.study || 'tiles' }}
+          STUDY: ${{ inputs.study || 'background' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -56,6 +59,7 @@ jobs:
             if [ "$i" = 2 ]; then modes='baseline shadow nexus text grain surface baseline-end'; fi
             if [ "$STUDY" = crop ]; then modes='baseline crop baseline-end'; fi
             if [ "$STUDY" = tiles ]; then modes='baseline tiles baseline-end'; fi
+            if [ "$STUDY" = background ]; then modes='baseline background baseline-end'; fi
             if [ "$STUDY" = memory ]; then
               modes='baseline legacy panels fonts materials init baseline-end'
               if [ "$i" = 2 ]; then modes='baseline init materials fonts panels legacy baseline-end'; fi

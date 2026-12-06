@@ -1,0 +1,7 @@
+label;metric;scenario;unit;n;median;p95;p99;mad;min;max;outliers_gt_med_plus_5mad
+baseline-2;GP-01;PERF-0@75;ms;30;65.7298;74.4351;106.1843;2.0153;62.6999;106.1843;1
+baseline-2;GP-01;PERF-0@100;ms;30;70.2194;80.1080;83.8073;2.2403;66.9345;83.8073;1
+baseline-2;GP-01;PERF-0@150;ms;30;51.4859;58.5755;63.4281;1.1484;49.3804;63.4281;3
+baseline-2;GP-05;diag-rss-avant-editeur;MiB;1;-1.0000;-1.0000;-1.0000;0.0000;-1.0000;-1.0000;0
+baseline-2;GP-05;diag-rss-editeur-ouvert;MiB;1;-1.0000;-1.0000;-1.0000;0.0000;-1.0000;-1.0000;0
+baseline-2;GP-05;diag-surcout-editeur;MiB;1;0.0000;0.0000;0.0000;0.0000;0.0000;0.0000;0

@@ -56,6 +56,10 @@ def instrument(root):
     edge(g, plate,'''),
         ],
         'tests/perf/Gc01Bench.cpp': [
+            ('        const double d = renderArea(r.host, r.host.getLocalBounds(), scale);',
+             '''        const double d = renderArea(r.host, r.host.getLocalBounds(), scale);
+        if (k == 0 && v.name == "PERF-0")
+          std::printf("DA05-COLD %s zoom=%d first=%.3f ms\\n",label.c_str(),z,d);'''),
             ('  const double memBefore = rssMiB();', '''  const double memBefore = rssMiB();
   if (da05Skip("init")) {
     (void) day::painter();
