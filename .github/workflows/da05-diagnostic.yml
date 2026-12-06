@@ -6,13 +6,14 @@ on:
       - .github/workflows/da05-diagnostic.yml
       - tools/da05/diagnose_render.py
       - tools/da05/diagnose_background.py
+      - tools/da05/diagnose_regions.py
   workflow_dispatch:
     inputs:
       study:
         description: Étude isolée (fonds, grain, recadrage ou attribution)
         type: choice
-        options: [opaque, background, tiles, memory, crop, attribution]
-        default: opaque
+        options: [regions, opaque, background, tiles, memory, crop, attribution]
+        default: regions
 permissions:
   contents: read
 concurrency:
@@ -25,16 +26,23 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Préparer une copie instrumentée isolée
+        env:
+          STUDY: ${{ inputs.study || 'regions' }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/diagnostic-src" out
           git archive HEAD | tar -x -C "$RUNNER_TEMP/diagnostic-src"
-          python3 tools/da05/diagnose_background.py "$RUNNER_TEMP/diagnostic-src"
+          if [ "$STUDY" = regions ]; then
+            python3 tools/da05/diagnose_regions.py "$RUNNER_TEMP/diagnostic-src"
+          else
+            python3 tools/da05/diagnose_background.py "$RUNNER_TEMP/diagnostic-src"
+          fi
           python3 tools/da05/diagnose_render.py "$RUNNER_TEMP/diagnostic-src"
           git rev-parse HEAD > out/source.txt
           shasum -a 256 tools/da05/diagnose_render.py >> out/source.txt
           shasum -a 256 tools/da05/diagnose_background.py >> out/source.txt
+          shasum -a 256 tools/da05/diagnose_regions.py >> out/source.txt
           echo 'DIAGNOSTIC ISOLÉ : omission de couches ou recadrage expérimental ; aucun verdict de qualification.' > out/PORTÉE.txt
           git clone --quiet --depth 1 --branch 9.0.6 https://github.com/juce-framework/JUCE.git "$RUNNER_TEMP/JUCE"
           test "$(git -C "$RUNNER_TEMP/JUCE" rev-parse HEAD)" = 654bdbc7a9db0dae90849b44abe91f339e9f0768
@@ -47,7 +55,7 @@ jobs:
           cmake --build "$RUNNER_TEMP/build" --target subdestruckt_gc01_bench
       - name: Trois séries avec témoins avant et après
         env:
-          STUDY: ${{ inputs.study || 'opaque' }}
+          STUDY: ${{ inputs.study || 'regions' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -57,6 +65,7 @@ jobs:
           for i in 1 2 3; do
             modes='baseline surface grain text nexus shadow baseline-end'
             if [ "$i" = 2 ]; then modes='baseline shadow nexus text grain surface baseline-end'; fi
+            if [ "$STUDY" = regions ]; then modes='baseline regions baseline-end'; fi
             if [ "$STUDY" = crop ]; then modes='baseline crop baseline-end'; fi
             if [ "$STUDY" = tiles ]; then modes='baseline tiles baseline-end'; fi
             if [ "$STUDY" = background ]; then modes='baseline background baseline-end'; fi
@@ -73,7 +82,7 @@ jobs:
             done
           done
       - name: Profilage natif séparé (mesures de temps non exploitables)
-        if: ${{ inputs.study == 'opaque' || github.event_name == 'push' }}
+        if: ${{ inputs.study == 'opaque' }}
         shell: bash
         run: |
           set -euo pipefail

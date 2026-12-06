@@ -2,6 +2,14 @@
 
 Ouverture autorisée par le propriétaire le 6 décembre 2026 après la clôture DA-04. Référence visuelle : DA-03 validée en verre fumé, avec les décisions de DA-01 à DA-04.
 
+## État actuel — 6 décembre 2026
+
+La direction H est intégrée : céramique usinée et montures F, sans câbles ni bandeaux ajoutés. Le dernier correctif produit est l’exclusion des fonds cachés derrière les écrans opaques (`9263817`) ; les essais ultérieurs de grain et de cache sont isolés et n’ont pas modifié ce code produit. [Capture macOS du produit actuel](../ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos/run179-9445601/r2i-performance-ouverture-1440x900.png).
+
+Les contrôles fonctionnels macOS passent. La dernière campagne GC-01 du même produit ([run 179](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47663896224)) conserve les échecs de rendu, mémoire et redimensionnement : GS-01 ×4,024, GS-05 ×2,191, GS-06 ×3,158. GS-03 passe ; GS-02 et l’audio restent non concluants. Les écarts entre VM ne valent pas gain causal. La mesure physique du Mac Studio porte sur le code antérieur `83edaa9` et échoue également ; elle est conservée [ici](da05-preuves/mac-studio-20261206-83edaa9/RESULTATS.md).
+
+**DA-05 reste ouvert.** Aucune clôture technique ni recette Reason 14 n’est validée ; la cible physique M3 reste distincte du Mac Studio M4 Max. Les études de cache visent à attribuer les coûts et ne sont pas livrables. Les critères et les exceptions n’ont pas été assouplis. Les sections suivantes conservent l’historique ; les résultats récents et leurs limites figurent en fin de rapport.
+
 ## Critères avant l'intégration et les mesures
 
 - Appliquer la finition CYBERNETIC DAY à PERFORMANCE et à la barre qui l'accompagne. Préserver les bornes des composants, leurs libellés, valeurs, unités, états, sources, données, comportement et interactions. Conserver les dispositions existantes aux quatre zooms et aux différentes tailles de fenêtre.
@@ -184,3 +192,6 @@ L’[étude Linux des fonds statiques](da05-preuves/fonds-cache-linux/RESULTATS.
 
 
 La [campagne macOS des fonds ARGB](da05-preuves/fonds-cache-macos-47669019981/RESULTATS.md) ne retient pas ce cache : mémoire en hausse dans deux séries sur trois, premiers rendus nettement ralentis, gain chaud moins probant que sous Linux. Une dernière étude compare [RGB et ARGB avec coin direct](da05-preuves/fonds-opaques-linux/RESULTATS.md), avec deux profils natifs séparés des mesures. Le produit reste identique à `9263817` ; DA-05 reste ouvert.
+
+
+La [comparaison RGB/ARGB macOS](da05-preuves/fonds-opaques-macos-47671098486/RESULTATS.md) écarte les deux caches : surcoût RSS supérieur aux témoins dans les trois séries. Le profilage cible les gradients des plaques. Une [découpe expérimentale des zones visibles sans cache](da05-preuves/zones-visibles-linux/RESULTATS.md) préserve les captures Linux à 2/255 maximum et passe HUD 8/8 ; elle reste isolée, à mesurer sur Mac. La CI de production `e380919` a terminé en succès.

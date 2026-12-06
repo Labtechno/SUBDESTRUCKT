@@ -1,0 +1,724 @@
+﻿2026-12-06T16:22:14.9169280Z ##[group]Run set -euo pipefail
+2026-12-06T16:22:14.9170180Z [36;1mset -euo pipefail[0m
+2026-12-06T16:22:14.9170830Z [36;1mbench="$RUNNER_TEMP/build/subdestruckt_gc01_bench_artefacts/Release/subdestruckt_gc01_bench"[0m
+2026-12-06T16:22:14.9172200Z [36;1mmkdir -p out/profilage[0m
+2026-12-06T16:22:14.9177290Z [36;1mfor mode in baseline background-rgb; do[0m
+2026-12-06T16:22:14.9178220Z [36;1m  SBD_GC01_DIAG_SKIP=SD-0,SD-1,SD-2,SD-3,SD-4,ENG-0,ENG-1,ENG-2,ENG-3,ENG-4,ENG-5,ENG-6,ENG-7,ENG-8,ENG-9 SBD_DA05_DIAG="$mode" "$bench" "$PWD/out/profilage" "$mode" "$GITHUB_SHA" > "out/profilage/$mode.log" 2>&1 &[0m
+2026-12-06T16:22:14.9180800Z [36;1m  profile_pid=$![0m
+2026-12-06T16:22:14.9181340Z [36;1m  sleep 1[0m
+2026-12-06T16:22:14.9182950Z [36;1m  if /usr/bin/sample "$profile_pid" 5 1 -file "out/profilage/sample-$mode.txt"; then[0m
+2026-12-06T16:22:14.9183520Z [36;1m    sed -n '1,200p' "out/profilage/sample-$mode.txt"[0m
+2026-12-06T16:22:14.9183830Z [36;1m    tail -n 150 "out/profilage/sample-$mode.txt"[0m
+2026-12-06T16:22:14.9184310Z [36;1m  else[0m
+2026-12-06T16:22:14.9184640Z [36;1m    echo "Profilage indisponible pour $mode ; aucune conclusion de profilage."[0m
+2026-12-06T16:22:14.9185140Z [36;1m  fi[0m
+2026-12-06T16:22:14.9185760Z [36;1m  wait "$profile_pid"[0m
+2026-12-06T16:22:14.9186050Z [36;1mdone[0m
+2026-12-06T16:22:15.1641950Z shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-06T16:22:15.1642420Z ##[endgroup]
+2026-12-06T16:22:16.6539520Z Sampling process 20344 for 5 seconds with 1 millisecond of run time between samples
+2026-12-06T16:22:22.0025320Z Sampling completed, processing symbols...
+2026-12-06T16:22:22.5890040Z Sample analysis of process 20344 written to file out/profilage/sample-baseline.txt
+2026-12-06T16:22:22.5970060Z Analysis of sampling subdestruckt_gc01_bench (pid 20344) every 1 millisecond
+2026-12-06T16:22:22.5971370Z Process:         subdestruckt_gc01_bench [20344]
+2026-12-06T16:22:22.5972420Z Path:            /Users/USER/*/subdestruckt_gc01_bench
+2026-12-06T16:22:22.5973470Z Load Address:    0x100bf0000
+2026-12-06T16:22:22.5974340Z Identifier:      subdestruckt_gc01_bench
+2026-12-06T16:22:22.5975140Z Version:         0
+2026-12-06T16:22:22.5975870Z Code Type:       ARM64
+2026-12-06T16:22:22.5976710Z Platform:        macOS
+2026-12-06T16:22:22.5977390Z Parent Process:  bash [20325]
+2026-12-06T16:22:22.5978200Z Target Type:     live task
+2026-12-06T16:22:22.5978610Z 
+2026-12-06T16:22:22.5979040Z Date/Time:       2026-12-06 16:22:16.617 +0000
+2026-12-06T16:22:22.5979950Z Launch Time:     2026-12-06 16:22:15.266 +0000
+2026-12-06T16:22:22.5980730Z OS Version:      macOS 15.8.2 (24H232)
+2026-12-06T16:22:22.5981590Z Report Version:  7
+2026-12-06T16:22:22.5982450Z Analysis Tool:   /usr/bin/sample
+2026-12-06T16:22:22.5982920Z 
+2026-12-06T16:22:22.5983450Z Physical footprint:         65.8M
+2026-12-06T16:22:22.5984300Z Physical footprint (peak):  90.3M
+2026-12-06T16:22:22.5985660Z Idle exit:                  untracked
+2026-12-06T16:22:22.5986500Z ----
+2026-12-06T16:22:22.5987020Z 
+2026-12-06T16:22:22.5987270Z Call graph:
+2026-12-06T16:22:22.5988190Z     3431 Thread_59088   DispatchQueue_1: com.apple.main-thread  (serial)
+2026-12-06T16:22:22.5989470Z     + 3431 start  (in dyld) + 6076  [0x19d4f6b98]
+2026-12-06T16:22:22.5990330Z     +   3428 main  (in subdestruckt_gc01_bench) + 3648  [0x100bf82f4]
+2026-12-06T16:22:22.5996350Z     +   ! 3393 (anonymous namespace)::renderArea(juce::Component&, juce::Rectangle<int>, float)  (in subdestruckt_gc01_bench) + 272  [0x100bfdd98]
+2026-12-06T16:22:22.5998900Z     +   ! : 3393 juce::Component::paintEntireComponent(juce::Graphics&, bool)  (in subdestruckt_gc01_bench) + 164  [0x100e93ba0]
+2026-12-06T16:22:22.6001430Z     +   ! :   3393 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 244  [0x100e93420]
+2026-12-06T16:22:22.6004650Z     +   ! :     2795 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 500  [0x100e93520]
+2026-12-06T16:22:22.6009260Z     +   ! :     | 2795 juce::Component::paintEntireComponent(juce::Graphics&, bool, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 400  [0x100e931d4]
+2026-12-06T16:22:22.6012370Z     +   ! :     |   2795 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 244  [0x100e93420]
+2026-12-06T16:22:22.6015340Z     +   ! :     |     2795 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 244  [0x100e93420]
+2026-12-06T16:22:22.6018240Z     +   ! :     |       2794 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 244  [0x100e93420]
+2026-12-06T16:22:22.6021290Z     +   ! :     |       + 2794 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 244  [0x100e93420]
+2026-12-06T16:22:22.6024350Z     +   ! :     |       +   2163 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 172  [0x100e933d8]
+2026-12-06T16:22:22.6026590Z     +   ! :     |       +   ! 2163 sbd::ui::Plate::paint(juce::Graphics&)  (in subdestruckt_gc01_bench) + 340  [0x100c2dcac]
+2026-12-06T16:22:22.6028490Z     +   ! :     |       +   !   1374 sbd::ui::Plate::paint(juce::Graphics&)::$_0::operator()(juce::Graphics&) const  (in subdestruckt_gc01_bench) + 80  [0x100c2ef84]
+2026-12-06T16:22:22.6031990Z     +   ! :     |       +   !   : 386 day::Paint::panel(juce::Graphics&, juce::Rectangle<float>, juce::String const&, juce::Colour) const  (in subdestruckt_gc01_bench) + 500  [0x100d1b8f0]
+2026-12-06T16:22:22.6034020Z     +   ! :     |       +   !   : | 386 juce::Graphics::fillPath(juce::Path const&) const  (in subdestruckt_gc01_bench) + 204  [0x1010a3e68]
+2026-12-06T16:22:22.6036130Z     +   ! :     |       +   !   : |   385 juce::CoreGraphicsContext::drawCurrentPath(CGPathDrawingMode)  (in subdestruckt_gc01_bench) + 128  [0x1010d88d4]
+2026-12-06T16:22:22.6037980Z     +   ! :     |       +   !   : |   + 385 juce::CoreGraphicsContext::drawGradient()  (in subdestruckt_gc01_bench) + 600  [0x1010d9df0]
+2026-12-06T16:22:22.6039620Z     +   ! :     |       +   !   : |   +   385 CGContextDrawLinearGradient  (in CoreGraphics) + 300  [0x1a3e94540]
+2026-12-06T16:22:22.6040890Z     +   ! :     |       +   !   : |   +     385 CGContextDrawShading  (in CoreGraphics) + 80  [0x1a3e29e7c]
+2026-12-06T16:22:22.6042160Z     +   ! :     |       +   !   : |   +       365 ripc_DrawShading  (in CoreGraphics) + 5984  [0x1a3e2b664]
+2026-12-06T16:22:22.6043390Z     +   ! :     |       +   !   : |   +       ! 365 RIPLayerBltShade  (in CoreGraphics) + 940  [0x1a3e2c504]
+2026-12-06T16:22:22.6044530Z     +   ! :     |       +   !   : |   +       !   363 argb32_shade  (in CoreGraphics) + 596  [0x1a3e5d064]
+2026-12-06T16:22:22.6045810Z     +   ! :     |       +   !   : |   +       !   : 270 argb32_image_mark  (in CoreGraphics) + 792  [0x1a3e5d3dc]
+2026-12-06T16:22:22.6047250Z     +   ! :     |       +   !   : |   +       !   : | 270 argb32_shade_axial_RGB  (in CoreGraphics) + 628,540,...  [0x1a3e5f12c,0x1a3e5f0d4,...]
+2026-12-06T16:22:22.6048940Z     +   ! :     |       +   !   : |   +       !   : 87 argb32_image_mark  (in CoreGraphics) + 3372,3472,...  [0x1a3e5ddf0,0x1a3e5de54,...]
+2026-12-06T16:22:22.6050450Z     +   ! :     |       +   !   : |   +       !   : 6 argb32_image_mark  (in CoreGraphics) + 3472  [0x1a3e5de54]
+2026-12-06T16:22:22.6051630Z     +   ! :     |       +   !   : |   +       !   :   6 DplusDM  (in CoreGraphics) + 120,88  [0x1a3f62d74,0x1a3f62d54]
+2026-12-06T16:22:22.6052900Z     +   ! :     |       +   !   : |   +       !   2 argb32_shade  (in CoreGraphics) + 552  [0x1a3e5d038]
+2026-12-06T16:22:22.6054930Z     +   ! :     |       +   !   : |   +       !     2 _blt_shade_samples_16  (in CoreGraphics) + 168,192  [0x1a3e2cec8,0x1a3e2cee0]
+2026-12-06T16:22:22.6056270Z     +   ! :     |       +   !   : |   +       14 ripc_DrawShading  (in CoreGraphics) + 188  [0x1a3e29fc0]
+2026-12-06T16:22:22.6057430Z     +   ! :     |       +   !   : |   +       ! 13 ripc_GetRenderingState  (in CoreGraphics) + 2924  [0x1a3e21a10]
+2026-12-06T16:22:22.6058780Z     +   ! :     |       +   !   : |   +       ! : 11 RIPRenderCoverage  (in CoreGraphics) + 2096  [0x1a3e24234]
+2026-12-06T16:22:22.6060180Z     +   ! :     |       +   !   : |   +       ! : | 11 aa_render  (in CoreGraphics) + 2952,2336,...  [0x1a3e5a830,0x1a3e5a5c8,...]
+2026-12-06T16:22:22.6061480Z     +   ! :     |       +   !   : |   +       ! : 1 RIPRenderCoverage  (in CoreGraphics) + 1700  [0x1a3e240a8]
+2026-12-06T16:22:22.6063010Z     +   ! :     |       +   !   : |   +       ! : | 1 szone_malloc_should_clear  (in libsystem_malloc.dylib) + 168  [0x19d697c3c]
+2026-12-06T16:22:22.6064490Z     +   ! :     |       +   !   : |   +       ! : |   1 medium_malloc_should_clear  (in libsystem_malloc.dylib) + 176  [0x19d69da9c]
+2026-12-06T16:22:22.6065980Z     +   ! :     |       +   !   : |   +       ! : |     1 medium_malloc_from_free_list  (in libsystem_malloc.dylib) + 228  [0x19d69e1ac]
+2026-12-06T16:22:22.6067510Z     +   ! :     |       +   !   : |   +       ! : |       1 medium_free_list_remove_ptr  (in libsystem_malloc.dylib) + 136  [0x19d69faf4]
+2026-12-06T16:22:22.6072380Z     +   ! :     |       +   !   : |   +       ! : 1 RIPRenderCoverage  (in CoreGraphics) + 1932  [0x1a3e24190]
+2026-12-06T16:22:22.6074050Z     +   ! :     |       +   !   : |   +       ! :   1 aa_render_shape  (in CoreGraphics) + 1156  [0x1a3eb00f8]
+2026-12-06T16:22:22.6075230Z     +   ! :     |       +   !   : |   +       ! 1 ripc_GetRenderingState  (in CoreGraphics) + 2948  [0x1a3e21a28]
+2026-12-06T16:22:22.6076620Z     +   ! :     |       +   !   : |   +       !   1 ripl_Combine  (in CoreGraphics) + 300  [0x1a3e5b700]
+2026-12-06T16:22:22.6077850Z     +   ! :     |       +   !   : |   +       !     1 CGBlt_fillBytes  (in CoreGraphics) + 260  [0x1a3e2901c]
+2026-12-06T16:22:22.6079150Z     +   ! :     |       +   !   : |   +       2 ripc_DrawShading  (in CoreGraphics) + 4192  [0x1a3e2af64]
+2026-12-06T16:22:22.6080350Z     +   ! :     |       +   !   : |   +       ! 1 function_evaluate  (in CoreGraphics) + 412  [0x1a3e2be58]
+2026-12-06T16:22:22.6081510Z     +   ! :     |       +   !   : |   +       ! : 1 CGFunctionEvaluate  (in CoreGraphics) + 100  [0x1a3e2bf6c]
+2026-12-06T16:22:22.6082730Z     +   ! :     |       +   !   : |   +       ! 1 function_evaluate  (in CoreGraphics) + 288  [0x1a3e2bddc]
+2026-12-06T16:22:22.6083870Z     +   ! :     |       +   !   : |   +       2 ripc_DrawShading  (in CoreGraphics) + 4320  [0x1a3e2afe4]
+2026-12-06T16:22:22.6085270Z     +   ! :     |       +   !   : |   +       ! 2 CGColorTransformConvertComponentData  (in CoreGraphics) + 632  [0x1a3e1a908]
+2026-12-06T16:22:22.6109970Z     +   ! :     |       +   !   : |   +       !   2 CGColorTransformCreateCGCMSConverter  (in CoreGraphics) + 188  [0x1a3e1aa9c]
+2026-12-06T16:22:22.6110660Z     +   ! :     |       +   !   : |   +       !     1 CGColorTransformCacheCreateConverter  (in CoreGraphics) + 44  [0x1a3e1653c]
+2026-12-06T16:22:22.6111290Z     +   ! :     |       +   !   : |   +       !     : 1 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 0  [0x19d892764]
+2026-12-06T16:22:22.6111890Z     +   ! :     |       +   !   : |   +       !     1 CGColorTransformCacheCreateConverter  (in CoreGraphics) + 296  [0x1a3e16638]
+2026-12-06T16:22:22.6112460Z     +   ! :     |       +   !   : |   +       !       1 CFRetain  (in CoreFoundation) + 64  [0x19d90ac84]
+2026-12-06T16:22:22.6112870Z     +   ! :     |       +   !   : |   +       !         1 CF_IS_OBJC  (in CoreFoundation) + 132  [0x19da56e64]
+2026-12-06T16:22:22.6113810Z     +   ! :     |       +   !   : |   +       2 ripc_DrawShading  (in CoreGraphics) + 6104  [0x1a3e2b6dc]
+2026-12-06T16:22:22.6114200Z     +   ! :     |       +   !   : |   +         2 RIPDataCreate  (in CoreGraphics) + 52  [0x1a3e2f2d0]
+2026-12-06T16:22:22.6114660Z     +   ! :     |       +   !   : |   +           2 CGTypeCreateInstance  (in CoreGraphics) + 56  [0x1a3e0121c]
+2026-12-06T16:22:22.6115110Z     +   ! :     |       +   !   : |   +             1 _CFRuntimeCreateInstance  (in CoreFoundation) + 96  [0x19d90a1bc]
+2026-12-06T16:22:22.6115630Z     +   ! :     |       +   !   : |   +             : 1 os_unfair_lock_lock_with_options  (in libsystem_platform.dylib) + 0  [0x19d8ce860]
+2026-12-06T16:22:22.6116250Z     +   ! :     |       +   !   : |   +             1 _CFRuntimeCreateInstance  (in CoreFoundation) + 880  [0x19d90a4cc]
+2026-12-06T16:22:22.6116740Z     +   ! :     |       +   !   : |   +               1 CFAllocatorAllocateTyped  (in CoreFoundation) + 0  [0x19da1e5a0]
+2026-12-06T16:22:22.6117400Z     +   ! :     |       +   !   : |   1 juce::CoreGraphicsContext::drawCurrentPath(CGPathDrawingMode)  (in subdestruckt_gc01_bench) + 160  [0x1010d88f4]
+2026-12-06T16:22:22.6117970Z     +   ! :     |       +   !   : |     1 CGContextRestoreGState  (in CoreGraphics) + 52  [0x1a3e292ac]
+2026-12-06T16:22:22.6118370Z     +   ! :     |       +   !   : |       1 CGGStackRestore  (in CoreGraphics) + 68  [0x1a3e29338]
+2026-12-06T16:22:22.6118770Z     +   ! :     |       +   !   : |         1 CGGStateRelease  (in CoreGraphics) + 52  [0x1a3e2939c]
+2026-12-06T16:22:22.6119180Z     +   ! :     |       +   !   : |           1 CGClipStackRelease  (in CoreGraphics) + 76  [0x1a3e1e720]
+2026-12-06T16:22:22.6119580Z     +   ! :     |       +   !   : |             1 CGClipRelease  (in CoreGraphics) + 88  [0x1a3e62d48]
+2026-12-06T16:22:22.6120360Z     +   ! :     |       +   !   : 378 day::Paint::panel(juce::Graphics&, juce::Rectangle<float>, juce::String const&, juce::Colour) const  (in subdestruckt_gc01_bench) + 716  [0x100d1b9c8]
+2026-12-06T16:22:22.6121090Z     +   ! :     |       +   !   : | 378 juce::Graphics::fillPath(juce::Path const&) const  (in subdestruckt_gc01_bench) + 204  [0x1010a3e68]
+2026-12-06T16:22:22.6121750Z     +   ! :     |       +   !   : |   377 juce::CoreGraphicsContext::drawCurrentPath(CGPathDrawingMode)  (in subdestruckt_gc01_bench) + 128  [0x1010d88d4]
+2026-12-06T16:22:22.6122400Z     +   ! :     |       +   !   : |   + 377 juce::CoreGraphicsContext::drawGradient()  (in subdestruckt_gc01_bench) + 600  [0x1010d9df0]
+2026-12-06T16:22:22.6122950Z     +   ! :     |       +   !   : |   +   377 CGContextDrawLinearGradient  (in CoreGraphics) + 300  [0x1a3e94540]
+2026-12-06T16:22:22.6123510Z     +   ! :     |       +   !   : |   +     377 CGContextDrawShading  (in CoreGraphics) + 80  [0x1a3e29e7c]
+2026-12-06T16:22:22.6123960Z     +   ! :     |       +   !   : |   +       356 ripc_DrawShading  (in CoreGraphics) + 5984  [0x1a3e2b664]
+2026-12-06T16:22:22.6124380Z     +   ! :     |       +   !   : |   +       ! 356 RIPLayerBltShade  (in CoreGraphics) + 940  [0x1a3e2c504]
+2026-12-06T16:22:22.6124800Z     +   ! :     |       +   !   : |   +       !   355 argb32_shade  (in CoreGraphics) + 596  [0x1a3e5d064]
+2026-12-06T16:22:22.6125220Z     +   ! :     |       +   !   : |   +       !   : 269 argb32_image_mark  (in CoreGraphics) + 792  [0x1a3e5d3dc]
+2026-12-06T16:22:22.6125700Z     +   ! :     |       +   !   : |   +       !   : | 269 argb32_shade_axial_RGB  (in CoreGraphics) + 540,628,...  [0x1a3e5f0d4,0x1a3e5f12c,...]
+2026-12-06T16:22:22.6126270Z     +   ! :     |       +   !   : |   +       !   : 85 argb32_image_mark  (in CoreGraphics) + 3472,3372,...  [0x1a3e5de54,0x1a3e5ddf0,...]
+2026-12-06T16:22:22.6126750Z     +   ! :     |       +   !   : |   +       !   : 1 argb32_image_mark  (in CoreGraphics) + 3440  [0x1a3e5de34]
+2026-12-06T16:22:22.6127150Z     +   ! :     |       +   !   : |   +       !   :   1 PDM  (in CoreGraphics) + 108  [0x1a3f62ce8]
+2026-12-06T16:22:22.6127550Z     +   ! :     |       +   !   : |   +       !   1 argb32_shade  (in CoreGraphics) + 632  [0x1a3e5d088]
+2026-12-06T16:22:22.6128220Z     +   ! :     |       +   !   : |   +       !     1 _szone_free  (in libsystem_malloc.dylib) + 0  [0x19d6af078]
+2026-12-06T16:22:22.6128640Z     +   ! :     |       +   !   : |   +       19 ripc_DrawShading  (in CoreGraphics) + 188  [0x1a3e29fc0]
+2026-12-06T16:22:22.6129120Z     +   ! :     |       +   !   : |   +       ! 17 ripc_GetRenderingState  (in CoreGraphics) + 2924  [0x1a3e21a10]
+2026-12-06T16:22:22.6129630Z     +   ! :     |       +   !   : |   +       ! : 17 RIPRenderCoverage  (in CoreGraphics) + 2096  [0x1a3e24234]
+2026-12-06T16:22:22.6130100Z     +   ! :     |       +   !   : |   +       ! :   16 aa_render  (in CoreGraphics) + 2448,2952,...  [0x1a3e5a638,0x1a3e5a830,...]
+2026-12-06T16:22:22.6130540Z     +   ! :     |       +   !   : |   +       ! :   1 aa_render  (in CoreGraphics) + 584  [0x1a3e59ef0]
+2026-12-06T16:22:22.6130980Z     +   ! :     |       +   !   : |   +       ! :     1 _platform_memset  (in libsystem_platform.dylib) + 140  [0x19d8d107c]
+2026-12-06T16:22:22.6131450Z     +   ! :     |       +   !   : |   +       ! 1 ripc_GetRenderingState  (in CoreGraphics) + 2888  [0x1a3e219ec]
+2026-12-06T16:22:22.6131880Z     +   ! :     |       +   !   : |   +       ! : 1 ripr_Acquire  (in CoreGraphics) + 1040  [0x1a3e593ac]
+2026-12-06T16:22:22.6132300Z     +   ! :     |       +   !   : |   +       ! 1 ripc_GetRenderingState  (in CoreGraphics) + 2948  [0x1a3e21a28]
+2026-12-06T16:22:22.6132730Z     +   ! :     |       +   !   : |   +       !   1 ripl_Combine  (in CoreGraphics) + 300  [0x1a3e5b700]
+2026-12-06T16:22:22.6133130Z     +   ! :     |       +   !   : |   +       !     1 CGBlt_fillBytes  (in CoreGraphics) + 272  [0x1a3e29028]
+2026-12-06T16:22:22.6133620Z     +   ! :     |       +   !   : |   +       1 ripc_DrawShading  (in CoreGraphics) + 4192  [0x1a3e2af64]
+2026-12-06T16:22:22.6134040Z     +   ! :     |       +   !   : |   +       ! 1 function_evaluate  (in CoreGraphics) + 188  [0x1a3e2bd78]
+2026-12-06T16:22:22.6134480Z     +   ! :     |       +   !   : |   +       !   1 ___chkstk_darwin  (in libsystem_pthread.dylib) + 4  [0x19d892b88]
+2026-12-06T16:22:22.6134910Z     +   ! :     |       +   !   : |   +       1 ripc_DrawShading  (in CoreGraphics) + 4320  [0x1a3e2afe4]
+2026-12-06T16:22:22.6135460Z     +   ! :     |       +   !   : |   +         1 CGColorTransformConvertComponentData  (in CoreGraphics) + 648  [0x1a3e1a918]
+2026-12-06T16:22:22.6135950Z     +   ! :     |       +   !   : |   +           1 CGCMSConverterConvert  (in CoreGraphics) + 148  [0x1a3e16a0c]
+2026-12-06T16:22:22.6136380Z     +   ! :     |       +   !   : |   +             1 convert_icc  (in CoreGraphics) + 248  [0x1a3e16b28]
+2026-12-06T16:22:22.6136820Z     +   ! :     |       +   !   : |   +               1 convert_using_vImageConverter  (in CoreGraphics) + 144  [0x1a3e16e74]
+2026-12-06T16:22:22.6137290Z     +   ! :     |       +   !   : |   +                 1 copy  (in CoreGraphics) + 148  [0x1a3ec735c]
+2026-12-06T16:22:22.6137710Z     +   ! :     |       +   !   : |   +                   1 _platform_memmove  (in libsystem_platform.dylib) + 180  [0x19d8d1374]
+2026-12-06T16:22:22.6138330Z     +   ! :     |       +   !   : |   1 juce::CoreGraphicsContext::drawCurrentPath(CGPathDrawingMode)  (in subdestruckt_gc01_bench) + 160  [0x1010d88f4]
+2026-12-06T16:22:22.6138940Z     +   ! :     |       +   !   : |     1 CGContextRestoreGState  (in CoreGraphics) + 4  [0x1a3e2927c]
+2026-12-06T16:22:22.6139920Z     +   ! :     |       +   !   : 306 day::Paint::panel(juce::Graphics&, juce::Rectangle<float>, juce::String const&, juce::Colour) const  (in subdestruckt_gc01_bench) + 1032  [0x100d1bb04]
+2026-12-06T16:22:22.6140670Z     +   ! :     |       +   !   : | 306 juce::Graphics::fillPath(juce::Path const&) const  (in subdestruckt_gc01_bench) + 204  [0x1010a3e68]
+2026-12-06T16:22:22.6141350Z     +   ! :     |       +   !   : |   305 juce::CoreGraphicsContext::drawCurrentPath(CGPathDrawingMode)  (in subdestruckt_gc01_bench) + 152  [0x1010d88ec]
+2026-12-06T16:22:22.6142580Z     +   ! :     |       +   !   : |   + 304 juce::CoreGraphicsContext::drawImage(juce::Image const&, juce::AffineTransform const&, bool)  (in subdestruckt_gc01_bench) + 420  [0x1010d877c]
+2026-12-06T16:22:22.6143270Z     +   ! :     |       +   !   : |   + ! 302 CGContextDrawTiledImage  (in CoreGraphics) + 628  [0x1a3eba9fc]
+2026-12-06T16:22:22.6143700Z     +   ! :     |       +   !   : |   + ! : 302 CGContextFillRect  (in CoreGraphics) + 92  [0x1a3e20b18]
+2026-12-06T16:22:22.6144150Z     +   ! :     |       +   !   : |   + ! :   302 CGContextFillRects  (in CoreGraphics) + 120  [0x1a3e20b9c]
+2026-12-06T16:22:22.6144570Z     +   ! :     |       +   !   : |   + ! :     286 ripc_DrawRects  (in CoreGraphics) + 520  [0x1a3e20e78]
+2026-12-06T16:22:22.6144980Z     +   ! :     |       +   !   : |   + ! :     | 282 ripc_Render  (in CoreGraphics) + 504  [0x1a3e2399c]
+2026-12-06T16:22:22.6145400Z     +   ! :     |       +   !   : |   + ! :     | + 281 RIPLayerBltShape  (in CoreGraphics) + 1060  [0x1a3e255ec]
+2026-12-06T16:22:22.6145810Z     +   ! :     |       +   !   : |   + ! :     | + ! 281 argb32_mark  (in CoreGraphics) + 680  [0x1a3e30e94]
+2026-12-06T16:22:22.6146270Z     +   ! :     |       +   !   : |   + ! :     | + !   281 argb32_mark_pixelmask_template  (in CoreGraphics) + 584  [0x1a41739e8]
+2026-12-06T16:22:22.6147340Z     +   ! :     |       +   !   : |   + ! :     | + !     281 vec::template_mark_pixelmask_row<(CGCompositeOperation)2, _rgba8_t>(_rgba8_t const*&, _rgba8_t*&, _rgba8_t const*&, unsigned char const*&, int, int, int, int, unsigned long, unsigned long)  (in CoreGraphics) + 876,776,...  [0x1a416ff08,0x1a416fea4,...]
+2026-12-06T16:22:22.6148300Z     +   ! :     |       +   !   : |   + ! :     | + 1 RIPLayerBltShape  (in CoreGraphics) + 172  [0x1a3e25274]
+2026-12-06T16:22:22.6148950Z     +   ! :     |       +   !   : |   + ! :     | +   1 ripl_Combine  (in CoreGraphics) + 2932  [0x1a3e5c148]
+2026-12-06T16:22:22.6149360Z     +   ! :     |       +   !   : |   + ! :     | +     1 CGBlt_copyBytes  (in CoreGraphics) + 496  [0x1a3e63630]
+2026-12-06T16:22:22.6149830Z     +   ! :     |       +   !   : |   + ! :     | +       1 _platform_memmove  (in libsystem_platform.dylib) + 180  [0x19d8d1374]
+2026-12-06T16:22:22.6150260Z     +   ! :     |       +   !   : |   + ! :     | 3 ripc_Render  (in CoreGraphics) + 180  [0x1a3e23858]
+2026-12-06T16:22:22.6150670Z     +   ! :     |       +   !   : |   + ! :     | + 3 ripc_GetColor  (in CoreGraphics) + 2836  [0x1a3e24e6c]
+2026-12-06T16:22:22.6151060Z     +   ! :     |       +   !   : |   + ! :     | +   2 build_tile  (in CoreGraphics) + 2132  [0x1a3ebb374]
+2026-12-06T16:22:22.6151480Z     +   ! :     |       +   !   : |   + ! :     | +   ! 1 ripc_DrawImages  (in CoreGraphics) + 1548  [0x1a3e50b34]
+2026-12-06T16:22:22.6151950Z     +   ! :     |       +   !   : |   + ! :     | +   ! : 1 ripc_AcquireRIPImageData  (in CoreGraphics) + 1368  [0x1a3e36d8c]
+2026-12-06T16:22:22.6152400Z     +   ! :     |       +   !   : |   + ! :     | +   ! :   1 CGSImageDataLock  (in CoreGraphics) + 940  [0x1a3e37534]
+2026-12-06T16:22:22.6152880Z     +   ! :     |       +   !   : |   + ! :     | +   ! :     1 data_conversion_required  (in CoreGraphics) + 232  [0x1a4100800]
+2026-12-06T16:22:22.6153400Z     +   ! :     |       +   !   : |   + ! :     | +   ! :       1 CGColorSpaceCreateResolvedColorSpace  (in CoreGraphics) + 168  [0x1a3e143a0]
+2026-12-06T16:22:22.6153890Z     +   ! :     |       +   !   : |   + ! :     | +   ! 1 ripc_DrawImages  (in CoreGraphics) + 1640  [0x1a3e50b90]
+2026-12-06T16:22:22.6154350Z     +   ! :     |       +   !   : |   + ! :     | +   !   1 RIPLayerBltImage  (in CoreGraphics) + 756  [0x1a3e429f8]
+2026-12-06T16:22:22.6154760Z     +   ! :     |       +   !   : |   + ! :     | +   !     1 ripl_Mark  (in CoreGraphics) + 36  [0x1a3e42ae0]
+2026-12-06T16:22:22.6155190Z     +   ! :     |       +   !   : |   + ! :     | +   !       1 argb32_image  (in CoreGraphics) + 292  [0x1a3e42c10]
+2026-12-06T16:22:22.6155630Z     +   ! :     |       +   !   : |   + ! :     | +   !         1 _blt_image_initialize  (in CoreGraphics) + 1684  [0x1a3e43b78]
+2026-12-06T16:22:22.6156300Z     +   ! :     |       +   !   : |   + ! :     | +   1 build_tile  (in CoreGraphics) + 440  [0x1a3ebacd8]
+2026-12-06T16:22:22.6156690Z     +   ! :     |       +   !   : |   + ! :     | +     1 build_tile  (in CoreGraphics) + 604  [0x1a3ebad7c]
+2026-12-06T16:22:22.6157070Z     +   ! :     |       +   !   : |   + ! :     | 1 ripc_Render  (in CoreGraphics) + 576  [0x1a3e239e4]
+2026-12-06T16:22:22.6157480Z     +   ! :     |       +   !   : |   + ! :     16 ripc_DrawRects  (in CoreGraphics) + 204  [0x1a3e20d3c]
+2026-12-06T16:22:22.6157910Z     +   ! :     |       +   !   : |   + ! :       14 ripc_GetRenderingState  (in CoreGraphics) + 2924  [0x1a3e21a10]
+2026-12-06T16:22:22.6158410Z     +   ! :     |       +   !   : |   + ! :       + 14 RIPRenderCoverage  (in CoreGraphics) + 2096  [0x1a3e24234]
+2026-12-06T16:22:22.6158940Z     +   ! :     |       +   !   : |   + ! :       +   14 aa_render  (in CoreGraphics) + 2448,2952,...  [0x1a3e5a638,0x1a3e5a830,...]
+2026-12-06T16:22:22.6159420Z     +   ! :     |       +   !   : |   + ! :       1 ripc_GetRenderingState  (in CoreGraphics) + 2888  [0x1a3e219ec]
+2026-12-06T16:22:22.6159840Z     +   ! :     |       +   !   : |   + ! :       + 1 RIPRenderPath  (in CoreGraphics) + 64  [0x1a3e58eb8]
+2026-12-06T16:22:22.6160230Z     +   ! :     |       +   !   : |   + ! :       +   1 ripr_Acquire  (in CoreGraphics) + 148  [0x1a3e59030]
+2026-12-06T16:22:22.6160680Z     +   ! :     |       +   !   : |   + ! :       +     1 szone_malloc_should_clear  (in libsystem_malloc.dylib) + 120  [0x19d697c0c]
+2026-12-06T16:22:22.6161190Z     +   ! :     |       +   !   : |   + ! :       +       1 small_malloc_should_clear  (in libsystem_malloc.dylib) + 176  [0x19d697dc8]
+2026-12-06T16:22:22.6161820Z     +   ! :     |       +   !   : |   + ! :       +         1 small_malloc_from_free_list  (in libsystem_malloc.dylib) + 512  [0x19d6985f0]
+2026-12-06T16:22:22.6162390Z     +   ! :     |       +   !   : |   + ! :       +           1 small_free_list_remove_ptr_no_clear  (in libsystem_malloc.dylib) + 8  [0x19d69ce3c]
+2026-12-06T16:22:22.6162900Z     +   ! :     |       +   !   : |   + ! :       1 ripc_GetRenderingState  (in CoreGraphics) + 2992  [0x1a3e21a54]
+2026-12-06T16:22:22.6163340Z     +   ! :     |       +   !   : |   + ! :         1 ripr_Finish  (in CoreGraphics) + 68  [0x1a3e29208]
+2026-12-06T16:22:22.6163750Z     +   ! :     |       +   !   : |   + ! :           1 free_small  (in libsystem_malloc.dylib) + 248  [0x19d69a51c]
+2026-12-06T16:22:22.6164170Z     +   ! :     |       +   !   : |   + ! 1 CGContextDrawTiledImage  (in CoreGraphics) + 336  [0x1a3eba8d8]
+2026-12-06T16:22:22.6164610Z     +   ! :     |       +   !   : |   + ! : 1 CGColorSpaceCreatePattern  (in CoreGraphics) + 456  [0x1a3e8ceac]
+2026-12-06T16:22:22.6165070Z     +   ! :     |       +   !   : |   + ! :   1 color_space_state_register  (in CoreGraphics) + 72  [0x1a3e05e20]
+2026-12-06T16:22:22.6165480Z     +   ! :     |       +   !   : |   + ! :     1 CFSetGetValue  (in CoreFoundation) + 148  [0x19d945ebc]
+2026-12-06T16:22:22.6165930Z     +   ! :     |       +   !   : |   + ! :       1 ___CFBasicHashFindBucket_Linear  (in CoreFoundation) + 304  [0x19dabb584]
+2026-12-06T16:22:22.6166400Z     +   ! :     |       +   !   : |   + ! :         1 cf_color_space_state_equal  (in CoreGraphics) + 0  [0x1a3e1bf94]
+2026-12-06T16:22:22.6166840Z     +   ! :     |       +   !   : |   + ! 1 CGContextDrawTiledImage  (in CoreGraphics) + 700  [0x1a3ebaa44]
+2026-12-06T16:22:22.6167240Z     +   ! :     |       +   !   : |   + !   1 _CFRelease  (in CoreFoundation) + 296  [0x19da57544]
+2026-12-06T16:22:22.6167610Z     +   ! :     |       +   !   : |   + !     1 color_finalize  (in CoreGraphics) + 32  [0x1a3e1226c]
+2026-12-06T16:22:22.6167990Z     +   ! :     |       +   !   : |   + !       1 _CFRelease  (in CoreFoundation) + 1332  [0x19da57950]
+2026-12-06T16:22:22.6168360Z     +   ! :     |       +   !   : |   + !         1 cs_retain_count  (in CoreGraphics) + 220  [0x1a3e01358]
+2026-12-06T16:22:22.6168920Z     +   ! :     |       +   !   : |   + !           1 color_space_state_dealloc  (in CoreGraphics) + 68  [0x1a3e82a28]
+2026-12-06T16:22:22.6169330Z     +   ! :     |       +   !   : |   + !             1 CFRelease  (in CoreFoundation) + 0  [0x19d9110b8]
+2026-12-06T16:22:22.6169940Z     +   ! :     |       +   !   : |   + 1 juce::CoreGraphicsContext::drawImage(juce::Image const&, juce::AffineTransform const&, bool)  (in subdestruckt_gc01_bench) + 180  [0x1010d868c]
+2026-12-06T16:22:22.6170750Z     +   ! :     |       +   !   : |   +   1 juce::CoreGraphicsPixelData::getCachedImageRef(juce::Image const&, CGColorSpace*)  (in subdestruckt_gc01_bench) + 92  [0x1010d79d4]
+2026-12-06T16:22:22.6171680Z     +   ! :     |       +   !   : |   +     1 juce::CoreGraphicsPixelData::getCGImage(CGColorSpace*)  (in subdestruckt_gc01_bench) + 160  [0x1011117e0]
+2026-12-06T16:22:22.6172350Z     +   ! :     |       +   !   : |   +       1 DYLD-STUB$$CGImageRetain  (in subdestruckt_gc01_bench) + 0  [0x101353178]
+2026-12-06T16:22:22.6173000Z     +   ! :     |       +   !   : |   1 juce::CoreGraphicsContext::fillPath(juce::Path const&, juce::AffineTransform const&)  (in subdestruckt_gc01_bench) + 24  [0x1010d895c]
+2026-12-06T16:22:22.6173820Z     +   ! :     |       +   !   : |     1 juce::CoreGraphicsContext::createPath(juce::Path const&, juce::AffineTransform const&) const  (in subdestruckt_gc01_bench) + 372  [0x1010d7448]
+2026-12-06T16:22:22.6174580Z     +   ! :     |       +   !   : |       1 CG::Path::add_line_to_point(CGPoint const&, CGAffineTransform const*)  (in CoreGraphics) + 56  [0x1a3e48370]
+2026-12-06T16:22:22.6175330Z     +   ! :     |       +   !   : 167 day::Paint::panel(juce::Graphics&, juce::Rectangle<float>, juce::String const&, juce::Colour) const  (in subdestruckt_gc01_bench) + 268  [0x100d1b808]
+2026-12-06T16:22:22.6176530Z        0x1c62ba000 -        0x1c62bf057  com.apple.CoreOptimization (1.0 - 1) <1693BC79-9127-3530-96AB-1C873E042596> /System/Library/PrivateFrameworks/CoreOptimization.framework/Versions/A/CoreOptimization
+2026-12-06T16:22:22.6177640Z        0x1c6716000 -        0x1c679e5ff  com.apple.LoggingSupport (1.0 - 1643.120.5) <AF884C9E-22A1-3AEF-89FB-BBF902288B10> /System/Library/PrivateFrameworks/LoggingSupport.framework/Versions/A/LoggingSupport
+2026-12-06T16:22:22.6178770Z        0x1c679f000 -        0x1c67ab62b  com.apple.MallocStackLogging (1.0 - 64570.58.1) <1689CC58-472A-3B7D-93C7-472DE80A316E> /System/Library/PrivateFrameworks/MallocStackLogging.framework/Versions/A/MallocStackLogging
+2026-12-06T16:22:22.6179650Z        0x1c67d1000 -        0x1c680547f  libmis.dylib (436.100.18) <ED1D01B7-B528-3F62-9A42-C8BB8429D84D> /usr/lib/libmis.dylib
+2026-12-06T16:22:22.6180490Z        0x1c6806000 -        0x1c6809c7f  com.apple.gpusw.GPURawCounter (34 - 34) <423CC5C0-4AE8-3947-B67B-47B5D32FB435> /System/Library/PrivateFrameworks/GPURawCounter.framework/Versions/A/GPURawCounter
+2026-12-06T16:22:22.6181400Z        0x1c680a000 -        0x1c682a143  libswiftCoreAudio.dylib (328.704.5) <E8B64AC2-FA4C-3400-92F6-26E37E284AA8> /usr/lib/swift/libswiftCoreAudio.dylib
+2026-12-06T16:22:22.6182200Z        0x1c682b000 -        0x1c6831fff  libswiftCoreFoundation.dylib (2401) <6A594D79-0571-36F5-AEC2-9AB24C1C7E56> /usr/lib/swift/libswiftCoreFoundation.dylib
+2026-12-06T16:22:22.6182970Z        0x1c683d000 -        0x1c6884b7a  libswiftXPC.dylib (69.120.3.701.1) <6BE33F5E-AD8C-3FB1-BF6E-4485A0DF4F35> /usr/lib/swift/libswiftXPC.dylib
+2026-12-06T16:22:22.6183690Z        0x1c6885000 -        0x1c68859cf  libswiftCoreImage.dylib (2) <81063659-6977-35A1-BED6-2769A201B09C> /usr/lib/swift/libswiftCoreImage.dylib
+2026-12-06T16:22:22.6184520Z        0x1c6886000 -        0x1c6886ab3  libswiftIOKit.dylib (1) <E7056659-3007-3E61-B43E-9F0B975C2A0E> /usr/lib/swift/libswiftIOKit.dylib
+2026-12-06T16:22:22.6185430Z        0x1c70b3000 -        0x1c70b32c7  com.apple.WebInspectorUI (20621 - 20621.3.11.11.3) <43E7F084-89BD-3991-A13B-FCA44F07F8A7> /System/Library/PrivateFrameworks/WebInspectorUI.framework/Versions/A/WebInspectorUI
+2026-12-06T16:22:22.6186520Z        0x1c86ef000 -        0x1c873354b  libbootpolicy.dylib (265.100.17) <52D55ABC-785F-3174-AB52-201904B81C06> /usr/lib/libbootpolicy.dylib
+2026-12-06T16:22:22.6187340Z        0x1c8e86000 -        0x1c94ce77f  com.apple.SceneKit (1.0 - 603.914) <CB97FAE8-2FD7-381E-9414-0AE6D85258CD> /System/Library/Frameworks/SceneKit.framework/Versions/A/SceneKit
+2026-12-06T16:22:22.6188140Z        0x1ca0df000 -        0x1ca0f6a4b  libswiftsimd.dylib (21) <5189F6BA-9C49-32AA-A21A-8BA2DA1A105E> /usr/lib/swift/libswiftsimd.dylib
+2026-12-06T16:22:22.6189050Z        0x1ca188000 -        0x1ca261c3f  com.apple.TextInput (1.0 - 1.0) <9E86EB23-CCA6-3F7F-B780-7FA60911C639> /System/Library/PrivateFrameworks/TextInput.framework/Versions/A/TextInput
+2026-12-06T16:22:22.6190100Z        0x1cafce000 -        0x1cafdb6ff  com.apple.CaptiveNetworkSupport (13.0 - 1) <DED90272-9E1B-3073-B6B2-24125A5EB17C> /System/Library/PrivateFrameworks/CaptiveNetwork.framework/Versions/A/CaptiveNetwork
+2026-12-06T16:22:22.6191060Z        0x1cb44d000 -        0x1cb4892fb  libncurses.5.4.dylib (79.0.0.700.1) <3CF336C4-D66E-3BAA-961F-32D24A73620B> /usr/lib/libncurses.5.4.dylib
+2026-12-06T16:22:22.6191970Z        0x1cb48a000 -        0x1cb49329f  com.apple.IOAccelMemoryInfo (1.0 - 1) <8AC6ECD6-BD2F-31A7-BB88-FE409ED7ABBC> /System/Library/PrivateFrameworks/IOAccelMemoryInfo.framework/Versions/A/IOAccelMemoryInfo
+2026-12-06T16:22:22.6193180Z        0x1cc8a2000 -        0x1cc8bc96f  libCGInterfaces.dylib (611.140.2.701.1) <F0E86440-71CD-3A8C-9869-AD661C4644B1> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vImage.framework/Versions/A/Libraries/libCGInterfaces.dylib
+2026-12-06T16:22:22.6194500Z        0x1ccefc000 -        0x1ccf02bdf  com.apple.MSUDataAccessor (1.0 - 1) <67D209F9-6FF4-3336-A092-EBC4FB854BD4> /System/Library/PrivateFrameworks/MSUDataAccessor.framework/Versions/A/MSUDataAccessor
+2026-12-06T16:22:22.6195660Z        0x1cd276000 -        0x1cd2d6adf  com.apple.SoftwareUpdateCoreSupport (1.0 - 1) <9A6921D1-1736-31BA-A510-EF26790C69A2> /System/Library/PrivateFrameworks/SoftwareUpdateCoreSupport.framework/Versions/A/SoftwareUpdateCoreSupport
+2026-12-06T16:22:22.6196950Z        0x1cee2a000 -        0x1cee6cd9f  com.apple.AttributeGraph (6.5.1 - 6.5.1) <B8871E2F-044F-31C5-944E-9655E0979E9A> /System/Library/PrivateFrameworks/AttributeGraph.framework/Versions/A/AttributeGraph
+2026-12-06T16:22:22.6197990Z        0x1cfbb9000 -        0x1cfe2137f  com.apple.RawCamera.bundle (9.31.0 - 1738.140.3.0.22) <40CE319E-C5EF-3E63-9759-1A6811DB5682> /System/Library/CoreServices/RawCamera.bundle/Contents/MacOS/RawCamera
+2026-12-06T16:22:22.6199030Z        0x1cffe2000 -        0x1d001d52f  com.apple.MobileBluetooth (1.0 - 1.0) <40DD5DCB-996A-3BA3-92D9-50B9AFB30AA1> /System/Library/PrivateFrameworks/MobileBluetooth.framework/Versions/A/MobileBluetooth
+2026-12-06T16:22:22.6199930Z        0x1d33ff000 -        0x1d34063b8  libswiftMetal.dylib (368.54) <E0C2346B-1ED4-38D8-93D5-D9E05AB1FF7C> /usr/lib/swift/libswiftMetal.dylib
+2026-12-06T16:22:22.6200600Z        0x1d406d000 -        0x1d41157ff  libFDR.dylib (1300.120.3) <EBABB96C-6380-32DF-BEAF-B0A8860A1DDF> /usr/lib/libFDR.dylib
+2026-12-06T16:22:22.6201380Z        0x1d4116000 -        0x1d41933bf  com.apple.TimeSync (1.0 - 1340.15) <7AB45A64-8965-334D-A399-AC3A60DB9664> /System/Library/PrivateFrameworks/TimeSync.framework/Versions/A/TimeSync
+2026-12-06T16:22:22.6202480Z        0x1d4c1f000 -        0x1d4c3515f  com.apple.SoftwareUpdateCoreConnect (1.0 - 1) <7F8B4D36-D820-3B99-A70B-83B7C6402A7D> /System/Library/PrivateFrameworks/SoftwareUpdateCoreConnect.framework/Versions/A/SoftwareUpdateCoreConnect
+2026-12-06T16:22:22.6203600Z        0x1d5bdc000 -        0x1d5be52df  com.apple.audio.IOKitten (300.1 - 300.1) <55C24FA7-24BE-3C5D-B696-C50B7A615C24> /System/Library/PrivateFrameworks/IOKitten.framework/Versions/A/IOKitten
+2026-12-06T16:22:22.6204710Z        0x1d73db000 -        0x1d743901f  com.apple.osanalytics.OSAnalytics (1.0 - 1) <18181076-E759-3A14-A61A-894728EE750B> /System/Library/PrivateFrameworks/OSAnalytics.framework/Versions/A/OSAnalytics
+2026-12-06T16:22:22.6205900Z        0x1d87a7000 -        0x1d87a8e25  libswiftQuartzCore.dylib (4) <B5BA45BC-B779-3BA1-B1E2-66D39D9E4287> /usr/lib/swift/libswiftQuartzCore.dylib
+2026-12-06T16:22:22.6206710Z        0x1d8b9c000 -        0x1d8ba1967  com.apple.kperf (1.0 - 1) <BB6B4BC7-B44F-31D5-B074-697F32638781> /System/Library/PrivateFrameworks/kperf.framework/Versions/A/kperf
+2026-12-06T16:22:22.6207720Z        0x1d8ca6000 -        0x1d8cab45f  com.apple.MobileSystemServices (1.0 - 1) <87C0812C-9976-3B4C-BC51-9CA0B7FB797C> /System/Library/PrivateFrameworks/MobileSystemServices.framework/Versions/A/MobileSystemServices
+2026-12-06T16:22:22.6208750Z        0x1d94cd000 -        0x1d968aedf  com.apple.ModelIO (266.1.12 - 266.1.12) <BB0B5CE3-7655-3EE2-A81F-6E92B498C7EF> /System/Library/Frameworks/ModelIO.framework/Versions/A/ModelIO
+2026-12-06T16:22:22.6209550Z        0x1da11c000 -        0x1da13b1df  libamsupport.dylib (407.100.7) <C3F2FD32-BE37-3269-8A47-348945620EB1> /usr/lib/libamsupport.dylib
+2026-12-06T16:22:22.6210400Z        0x1dba94000 -        0x1dbac5aff  com.apple.DeviceIdentity (1.0 - 1) <E8EF3925-F019-373C-9BB4-A8173CF3354B> /System/Library/PrivateFrameworks/DeviceIdentity.framework/Versions/A/DeviceIdentity
+2026-12-06T16:22:22.6211400Z        0x1dce03000 -        0x1dce11815  libswiftUniformTypeIdentifiers.dylib (840.10) <D816F4FA-D05C-3212-9BA8-8B924222C866> /usr/lib/swift/libswiftUniformTypeIdentifiers.dylib
+2026-12-06T16:22:22.6212240Z        0x1dce12000 -        0x1dcec9a5f  libswiftAccelerate.dylib (65) <8F8CB3E8-D67E-32E2-9A21-639C7051B329> /usr/lib/swift/libswiftAccelerate.dylib
+2026-12-06T16:22:22.6213040Z        0x1dd00b000 -        0x1dd01b55f  libpartition2_dynamic.dylib (3196.140.10.700.1) <4E5B5754-D5CC-3FD4-8C75-2B9B2C944CEE> /usr/lib/libpartition2_dynamic.dylib
+2026-12-06T16:22:22.6214020Z        0x1dd4d6000 -        0x1dd4de89f  com.apple.AFKUser (1.0 - 1) <54C23962-D750-3212-A6E1-EA8B1F2FD2B1> /System/Library/PrivateFrameworks/AFKUser.framework/Versions/A/AFKUser
+2026-12-06T16:22:22.6214900Z        0x1e0b6c000 -        0x1e0b6db66  libswiftCryptoTokenKit.dylib (738.100.34.701.1) <AF59FB7D-7195-3423-BD89-1474C6119DF2> /usr/lib/swift/libswiftCryptoTokenKit.dylib
+2026-12-06T16:22:22.6215670Z        0x1e23b0000 -        0x1e23b1d8b  libswiftOSLog.dylib (8) <968F4440-8097-33FD-B25B-7E54760BA327> /usr/lib/swift/libswiftOSLog.dylib
+2026-12-06T16:22:22.6216540Z        0x1e5ef1000 -        0x1e5fedbdf  com.apple.Symbolication (16.0 - 64570.58.1) <1AA8FA81-E3B6-33D1-9AD0-6FFE2F86B9DA> /System/Library/PrivateFrameworks/Symbolication.framework/Versions/A/Symbolication
+2026-12-06T16:22:22.6217570Z        0x1e6666000 -        0x1e666d0ff  com.apple.framework.netrb (1.0 - 1) <558095D9-2FF6-3841-B826-95429C63B984> /System/Library/PrivateFrameworks/Netrb.framework/Versions/A/Netrb
+2026-12-06T16:22:22.6218530Z        0x1e66a2000 -        0x1e66c6fff  com.apple.CoreMaterial (1.0 - 1) <31148E4E-0458-38F4-B61C-4568DA35A852> /System/Library/PrivateFrameworks/CoreMaterial.framework/Versions/A/CoreMaterial
+2026-12-06T16:22:22.6219450Z        0x1e9ff0000 -        0x1ea00021f  com.apple.OSLog (1.0 - 1643.120.5) <21D510B6-1C6D-35B9-8588-89C203430178> /System/Library/Frameworks/OSLog.framework/Versions/A/OSLog
+2026-12-06T16:22:22.6220460Z        0x1ea229000 -        0x1ea3327dc  com.apple.InternalSwiftProtobuf (1.0 - 1.26.0) <07FF0016-A96B-3E94-909B-6105053D0F78> /System/Library/PrivateFrameworks/InternalSwiftProtobuf.framework/Versions/A/InternalSwiftProtobuf
+2026-12-06T16:22:22.6221540Z        0x1ea3f7000 -        0x1ea4022ff  com.apple.HIDDisplay (1.0 - 1) <9F3E8563-F26A-3345-BD0C-4F77C85B6942> /System/Library/PrivateFrameworks/HIDDisplay.framework/Versions/A/HIDDisplay
+2026-12-06T16:22:22.6222500Z        0x1ec929000 -        0x1ec99d932  com.apple.security.CryptoKit (1.0 - 1) <AAFCC7C2-946B-3BB2-9405-5C461516BE24> /System/Library/Frameworks/CryptoKit.framework/Versions/A/CryptoKit
+2026-12-06T16:22:22.6223470Z        0x1f1570000 -        0x1f1570c5b  com.apple.FeatureFlags (1.0 - 97) <DB954DC0-AB7A-3E95-88B6-1013E117A874> /System/Library/PrivateFrameworks/FeatureFlags.framework/Versions/A/FeatureFlags
+2026-12-06T16:22:22.6224670Z        0x1f15f8000 -        0x1f162a1bf  com.apple.WiFiPeerToPeer (735.2.0 - 735.2) <A4908BE0-0922-36B9-847E-AD7FB5219007> /System/Library/PrivateFrameworks/WiFiPeerToPeer.framework/Versions/A/WiFiPeerToPeer
+2026-12-06T16:22:22.6225660Z        0x1fa89c000 -        0x1fa8bf4e7  libswiftSwiftOnoneSupport.dylib (6.1.2 - 6.1.2.1.102) <0B5DFCAF-8738-3AE0-89D6-35F453C74E1F> /usr/lib/swift/libswiftSwiftOnoneSupport.dylib
+2026-12-06T16:22:22.6226720Z        0x1fae12000 -        0x1fae1465f  com.apple.ConfigProfileHelper (17.1 - 1722) <ADF6DC91-DF96-3D9B-B115-2BD5840B659A> /System/Library/PrivateFrameworks/ConfigProfileHelper.framework/Versions/A/ConfigProfileHelper
+2026-12-06T16:22:22.6227850Z        0x1fb42c000 -        0x1fc7c043f  com.apple.ANECompiler (8.5.5 - 8.5.5) <0DE341FE-280C-32B6-A4F2-84F157369690> /System/Library/PrivateFrameworks/ANECompiler.framework/Versions/A/ANECompiler
+2026-12-06T16:22:22.6228870Z        0x1fddb6000 -        0x1fddbd2f7  libCoreFSCache.dylib (301.1) <5D5102B2-BEF1-3F7F-BA6C-46DA35B99EFB> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libCoreFSCache.dylib
+2026-12-06T16:22:22.6229880Z        0x1fddbe000 -        0x1fddc3647  libCoreVMClient.dylib (301.1) <1035363C-CF3A-3077-A817-82321F052416> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libCoreVMClient.dylib
+2026-12-06T16:22:22.6230830Z        0x1fddc4000 -        0x1fddd4277  com.apple.opengl (21.1.1 - 21.1.1) <E4DA88A3-2AAF-38C1-AFBC-DEE487B3BC1A> /System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL
+2026-12-06T16:22:22.6231910Z        0x1fddd5000 -        0x1fddd77af  libCVMSPluginSupport.dylib (21.1.2) <30523772-B26E-304A-B08D-CF932A352CE3> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libCVMSPluginSupport.dylib
+2026-12-06T16:22:22.6232950Z        0x1fddd8000 -        0x1fdde06bf  libGFXShared.dylib (21.1.2) <FCA63806-0655-3729-B45D-27EF4736D705> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGFXShared.dylib
+2026-12-06T16:22:22.6233920Z        0x1fdde1000 -        0x1fde13ce3  libGLImage.dylib (21.1.2) <FC0A3A5D-A671-36D9-8691-64FE66F2FB4D> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGLImage.dylib
+2026-12-06T16:22:22.6234850Z        0x1fde14000 -        0x1fde4e32f  libGLU.dylib (21.1.2) <515617F1-7070-327C-B9FC-A6380D9EA3AF> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGLU.dylib
+2026-12-06T16:22:22.6235750Z        0x1fdfa0000 -        0x1fdfa9bcf  libGL.dylib (21.1.2) <291CD700-BD21-36A4-9000-C546DCC3AAA0> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGL.dylib
+2026-12-06T16:22:22.6236740Z        0x1fe33c000 -        0x1fe4711ff  com.apple.audio.AVFAudio (1.0 - 684.701) <FD97B212-A79B-3704-B0F4-AED605BEBFCE> /System/Library/Frameworks/AVFAudio.framework/Versions/A/AVFAudio
+2026-12-06T16:22:22.6237740Z        0x1fee73000 -        0x1fee75d1f  com.apple.BrowserEngineCore (1.0 - 1) <74DB56B4-5325-311D-B6BB-39145DB0F18F> /System/Library/Frameworks/BrowserEngineCore.framework/Versions/A/BrowserEngineCore
+2026-12-06T16:22:22.6238780Z        0x1ff310000 -        0x1ff355b5f  com.apple.CoreTransferable (1.0.1 - 1) <8451503A-4CD8-30FC-AB42-D7D6FD640D46> /System/Library/Frameworks/CoreTransferable.framework/Versions/A/CoreTransferable
+2026-12-06T16:22:22.6239780Z        0x1ff895000 -        0x1ff897abf  com.apple.DataDetection (8.0 - 801.2) <68F8B642-CCF3-381E-B502-877627F9ABD2> /System/Library/Frameworks/DataDetection.framework/Versions/A/DataDetection
+2026-12-06T16:22:22.6240860Z        0x1ff898000 -        0x1ff8b078c  com.apple.dt.DeveloperToolsSupport (22.10.5 - 22.10.5) <04DEA8BB-30EE-35C1-A304-519964731C30> /System/Library/Frameworks/DeveloperToolsSupport.framework/Versions/A/DeveloperToolsSupport
+2026-12-06T16:22:22.6242010Z        0x1ff9e5000 -        0x1ffaaf07f  com.apple.ExtensionFoundation (97 - 97) <4354B979-D21A-398F-8E7F-FB30B4D1FDA1> /System/Library/Frameworks/ExtensionFoundation.framework/Versions/A/ExtensionFoundation
+2026-12-06T16:22:22.6243420Z        0x201699000 -        0x2016b609f  com.apple.MPSBenchmarkLoop (1.0 - 1) <5635E902-5CCE-32B4-814E-8522835134B8> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSBenchmarkLoop.framework/Versions/A/MPSBenchmarkLoop
+2026-12-06T16:22:22.6244750Z        0x2016b7000 -        0x2016cb1bf  com.apple.MPSFunctions (1.0 - 1) <5FCB656D-7090-3C9C-991F-C1D10FCCB77D> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSFunctions.framework/Versions/A/MPSFunctions
+2026-12-06T16:22:22.6246050Z        0x2016cc000 -        0x2027d8e7f  com.apple.MetalPerformanceShadersGraph (5.6.2 - 5.6.2) <CB320330-CB8A-33F5-9916-70A35FAF1783> /System/Library/Frameworks/MetalPerformanceShadersGraph.framework/Versions/A/MetalPerformanceShadersGraph
+2026-12-06T16:22:22.6247150Z        0x2042c9000 -        0x204403022  com.apple.SwiftData (1.0 - 98.1) <4B8E73F6-8D96-32CA-87CF-F83E4DB21E83> /System/Library/Frameworks/SwiftData.framework/Versions/A/SwiftData
+2026-12-06T16:22:22.6248080Z        0x204404000 -        0x204fc619f  com.apple.SwiftUICore (6.5.4 - 6.5.4) <6890D0C7-F5AE-3146-AB4C-9C73CC20DC72> /System/Library/Frameworks/SwiftUICore.framework/Versions/A/SwiftUICore
+2026-12-06T16:22:22.6249000Z        0x204fc7000 -        0x204fd7edf  com.apple.Symbols (1.0 - 167.5.0.2) <D913A5C1-A8BA-347C-980A-B90B4E0F68BE> /System/Library/Frameworks/Symbols.framework/Versions/A/Symbols
+2026-12-06T16:22:22.6250080Z        0x242f9c000 -        0x2432cd0ff  libANGLE-shared.dylib (621.3.11.11.3) <03C2514B-8811-33FF-8DC1-E01A7F240E8E> /System/Library/Frameworks/WebKit.framework/Versions/A/Frameworks/WebCore.framework/Versions/A/Frameworks/libANGLE-shared.dylib
+2026-12-06T16:22:22.6251290Z        0x243ddf000 -        0x243dfaddf  com.apple.AAAFoundation (1.0 - 1) <6F1D0439-A571-3675-86DC-64B691E90B64> /System/Library/PrivateFrameworks/AAAFoundation.framework/Versions/A/AAAFoundation
+2026-12-06T16:22:22.6252430Z        0x247183000 -        0x2471978ff  com.apple.AppleDeviceQuerySupport (1.0 - 340.120.3) <1F0D438C-231F-3EBC-977A-0CD93E67729A> /System/Library/PrivateFrameworks/AppleDeviceQuerySupport.framework/Versions/A/AppleDeviceQuerySupport
+2026-12-06T16:22:22.6253570Z        0x2475c5000 -        0x247798577  com.apple.cmphoto.AppleJPEGXL (1.0 - 1) <C95B7B14-12F2-3C64-9D5B-D46814E1948F> /System/Library/PrivateFrameworks/AppleJPEGXL.framework/Versions/A/AppleJPEGXL
+2026-12-06T16:22:22.6254590Z        0x247799000 -        0x2477ef20f  com.apple.AppleKeyStore (1.0 - 1.0) <E096AF42-E7D1-3675-9E1B-4DDB6A3E591B> /System/Library/PrivateFrameworks/AppleKeyStore.framework/Versions/A/AppleKeyStore
+2026-12-06T16:22:22.6255760Z        0x247f27000 -        0x247f3fc5f  com.apple.private.AppleMobileFileIntegrity-fmk (1.0 - 1) <E5C14378-DAF2-3184-BA71-C06382574AFE> /System/Library/PrivateFrameworks/AppleMobileFileIntegrity.framework/Versions/A/AppleMobileFileIntegrity
+2026-12-06T16:22:22.6256970Z        0x248317000 -        0x24834557f  com.apple.imgaudio.AudioAnalytics (1.0 - 1) <214027AB-26F0-3E46-B837-EFDA37DA8136> /System/Library/PrivateFrameworks/AudioAnalytics.framework/Versions/A/AudioAnalytics
+2026-12-06T16:22:22.6258040Z        0x2499d9000 -        0x2499daeb7  com.apple.CMCaptureDevice (587.140.12) <62B002C6-2113-3F80-B8D2-D437C9E07186> /System/Library/PrivateFrameworks/CMCaptureDevice.framework/Versions/A/CMCaptureDevice
+2026-12-06T16:22:22.6259060Z        0x249aa3000 -        0x249c76fff  com.apple.CMImaging (1.0 - 587.140.12) <519A6693-D596-3010-8691-B4FC3D74E65A> /System/Library/PrivateFrameworks/CMImaging.framework/Versions/A/CMImaging
+2026-12-06T16:22:22.6259990Z        0x249c77000 -        0x249d826ff  com.apple.CMPhoto (1.0 - 1) <F18AD5A1-9F88-3EE1-A510-761CEFD00575> /System/Library/PrivateFrameworks/CMPhoto.framework/Versions/A/CMPhoto
+2026-12-06T16:22:22.6260990Z        0x24a7ca000 -        0x24a80323f  com.apple.CinematicFraming (1.0 - 587.140.12) <C240812B-045A-36CC-991E-AA25406780F2> /System/Library/PrivateFrameworks/CinematicFraming.framework/Versions/A/CinematicFraming
+2026-12-06T16:22:22.6262230Z        0x24b90d000 -        0x24b930d5f  com.apple.CollectionViewCore (1.0 - 1) <39F7A7F2-157E-3749-B600-FDF49C621808> /System/Library/PrivateFrameworks/CollectionViewCore.framework/Versions/A/CollectionViewCore
+2026-12-06T16:22:22.6263370Z        0x24b931000 -        0x24ba74297  com.apple.CollectionsInternal (1.1.0 - 103.5) <70871CAA-041D-32B7-8930-ECCC9ED81E63> /System/Library/PrivateFrameworks/CollectionsInternal.framework/Versions/A/CollectionsInternal
+2026-12-06T16:22:22.6264550Z        0x24c3eb000 -        0x24c47277f  com.apple.audio.coreaudio.Stravinsky (1.0 - 1) <9FD8A947-58B8-314C-A0D5-EFF32F8C3E11> /System/Library/PrivateFrameworks/CoreAudioOrchestration.framework/Versions/A/CoreAudioOrchestration
+2026-12-06T16:22:22.6265700Z        0x24f39b000 -        0x24f3c0c43  com.apple.CoreUtilsExtras (7.9 - 790.22) <A7263F93-E55E-3352-837C-66B9226BA3E9> /System/Library/PrivateFrameworks/CoreUtilsExtras.framework/Versions/A/CoreUtilsExtras
+2026-12-06T16:22:22.6266810Z        0x24f497000 -        0x24f546d5f  com.apple.security.CryptoKit-Private (1.0 - 1) <E1A4802A-BBEC-3001-AA94-CB4F22A6377E> /System/Library/PrivateFrameworks/CryptoKitPrivate.framework/Versions/A/CryptoKitPrivate
+2026-12-06T16:22:22.6267940Z        0x24ff37000 -        0x24ff4d27f  com.apple.DistributedSensing (1.0 - 1) <DC54E49C-D3AE-3163-8E44-9060019DDC83> /System/Library/PrivateFrameworks/DistributedSensing.framework/Versions/A/DistributedSensing
+2026-12-06T16:22:22.6268990Z        0x251b85000 -        0x251b856e3  com.apple.FontServices (1.0 - 1) <20AAC7D8-AF87-3165-B87D-F441B96D256D> /System/Library/PrivateFrameworks/FontServices.framework/Versions/A/FontServices
+2026-12-06T16:22:22.6270110Z        0x251b86000 -        0x251c4edef  libXTFontStaticRegistryData.dylib (309.6.0.2) <7450EC99-13A7-35C9-BA10-1B8300C8AE5B> /System/Library/PrivateFrameworks/FontServices.framework/libXTFontStaticRegistryData.dylib
+2026-12-06T16:22:22.6271220Z        0x251c50000 -        0x251c5bfdf  com.apple.FramePacing (1.0 - 1) <68394E6B-E870-3D4A-A724-DCF5A84D32EE> /System/Library/PrivateFrameworks/FramePacing.framework/Versions/A/FramePacing
+2026-12-06T16:22:22.6272300Z        0x2527c5000 -        0x2527ca747  libGPUCompilerUtils.dylib (32023.622) <CF876060-53AC-32E4-B51E-D5597AA06178> /System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/libGPUCompilerUtils.dylib
+2026-12-06T16:22:22.6273490Z        0x256854000 -        0x25689401f  libllvm-flatbuffers.dylib (32023.622) <1D083C3E-ECC7-35F4-AEC9-8AEC19BD2247> /System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/libllvm-flatbuffers.dylib
+2026-12-06T16:22:22.6274540Z        0x25aac2000 -        0x25ab1bdbf  com.apple.IO80211 (1.0 - 1) <3160ED81-4AEA-3189-9228-E9E5C8A20C68> /System/Library/PrivateFrameworks/IO80211.framework/Versions/A/IO80211
+2026-12-06T16:22:22.6276150Z        0x25ab1f000 -        0x25ab28f5f  com.apple.IPConfiguration (1.21 - 1.21) <ADCB57E2-4123-3A86-81B3-354D64547105> /System/Library/PrivateFrameworks/IPConfiguration.framework/Versions/A/IPConfiguration
+2026-12-06T16:22:22.6277380Z        0x25b3a6000 -        0x25b48ac3f  com.apple.InstalledContentLibrary (1.0 - 1.0) <2001F302-53F5-390B-A748-9EF1C209D126> /System/Library/PrivateFrameworks/InstalledContentLibrary.framework/Versions/A/InstalledContentLibrary
+2026-12-06T16:22:22.6278680Z        0x25e3f8000 -        0x25e42e33f  com.apple.audio.CoreAudio.IsolatedCoreAudioClient (1.0 - 1) <3EE745EB-FA66-3040-869F-2748C8E3E5C3> /System/Library/PrivateFrameworks/IsolatedCoreAudioClient.framework/Versions/A/IsolatedCoreAudioClient
+2026-12-06T16:22:22.6279990Z        0x25f8b6000 -        0x25f9d3f7f  com.apple.LocalAuthenticationCore (1656.140.4.700.1) <417E889A-4820-3FAD-8FC3-AB13813A1B22> /System/Library/PrivateFrameworks/LocalAuthenticationCore.framework/Versions/A/LocalAuthenticationCore
+2026-12-06T16:22:22.6281080Z        0x25fb6f000 -        0x2602007cf  com.apple.MIL (3405.2 - 3405.2.1) <2BA5F4FD-167D-350F-A7EE-757B6E04B571> /System/Library/PrivateFrameworks/MIL.framework/Versions/A/MIL
+2026-12-06T16:22:22.6282480Z        0x260352000 -        0x2603ad1c3  com.apple.mlcompiler.runtime (3404.3.1 - 3404.3.1) <7B2A34F4-04EE-34D2-AB88-67E0A572EAAE> /System/Library/PrivateFrameworks/MLCompilerRuntime.framework/Versions/A/MLCompilerRuntime
+2026-12-06T16:22:22.6283650Z        0x2603ae000 -        0x2603c77bf  com.apple.mlcompiler.services (3404.3.1 - 3404.3.1) <76A693E7-CA29-3C2B-B5E7-5B8936B5B8FF> /System/Library/PrivateFrameworks/MLCompilerServices.framework/Versions/A/MLCompilerServices
+2026-12-06T16:22:22.6284810Z        0x262781000 -        0x2627d6c3f  com.apple.MessageSecurity (1.0 - 115.100.9) <D7E527BE-2131-39EF-A4A7-8C7F4E116C2C> /System/Library/PrivateFrameworks/MessageSecurity.framework/Versions/A/MessageSecurity
+2026-12-06T16:22:22.6285920Z        0x266a22000 -        0x266b417af  com.apple.ParsingInternal (0.0.1 - 103.5) <B1257868-649D-3DFD-97DF-286A2B9F7D87> /System/Library/PrivateFrameworks/ParsingInternal.framework/Versions/A/ParsingInternal
+2026-12-06T16:22:22.6287150Z        0x269c8b000 -        0x269caa67f  com.apple.accessibility.PhotosensitivityProcessing (1.0 - 1) <21841969-32F2-3137-BD1D-6369268C4324> /System/Library/PrivateFrameworks/PhotosensitivityProcessing.framework/Versions/A/PhotosensitivityProcessing
+2026-12-06T16:22:22.6288500Z        0x26ab1e000 -        0x26aba147f  com.apple.ProDisplayLibrary (9.4.6 - 9.4.6) <6EB914C5-900E-3BB6-A5EA-2872857A2482> /System/Library/PrivateFrameworks/ProDisplayLibrary.framework/Versions/A/ProDisplayLibrary
+2026-12-06T16:22:22.6289650Z        0x26b7e0000 -        0x26b7e8efb  com.apple.ReflectionInternal (1.0.0 - 103.5) <EB2B16D8-78C0-392E-8188-A47AEB53C6B8> /System/Library/PrivateFrameworks/ReflectionInternal.framework/Versions/A/ReflectionInternal
+2026-12-06T16:22:22.6290890Z        0x26c4b7000 -        0x26c4cba87  com.apple.RuntimeInternal (1.0.0 - 103.5) <9701855D-272A-36C2-8037-FBC961625E83> /System/Library/PrivateFrameworks/RuntimeInternal.framework/Versions/A/RuntimeInternal
+2026-12-06T16:22:22.6291970Z        0x26c5ae000 -        0x26c63315f  com.apple.SFSymbolsFramework (1 - 167.5.0.2) <3670BBA6-1A5A-33A9-A248-AA6A913EF1B9> /System/Library/PrivateFrameworks/SFSymbols.framework/Versions/A/SFSymbols
+2026-12-06T16:22:22.6293070Z        0x275a4b000 -        0x275a7700f  com.apple.security.SwiftASN1Internal (1.0 - 1) <2575D972-55B0-3DAD-99FE-E7D22F5FADD7> /System/Library/PrivateFrameworks/SwiftASN1Internal.framework/Versions/A/SwiftASN1Internal
+2026-12-06T16:22:22.6294140Z        0x27850f000 -        0x27854309f  com.apple.tightbeam (1.0 - 386.120.4) <90B95999-42FE-3746-95FB-C1FFC0DCCE8D> /System/Library/PrivateFrameworks/Tightbeam.framework/Versions/A/Tightbeam
+2026-12-06T16:22:22.6300630Z        0x27a29c000 -        0x27a3eaa5f  com.apple.UIIntelligenceSupport (1.0 - 1) <788D2FD8-C2D6-33B7-AF40-FC54CEE2A987> /System/Library/PrivateFrameworks/UIIntelligenceSupport.framework/Versions/A/UIIntelligenceSupport
+2026-12-06T16:22:22.6301890Z        0x27a566000 -        0x27a566539  com.apple.USDLib_FormatLoaderProxy (1.0 - 22.7.5) <5CADCF8D-1F9F-36ED-A8A7-EE6855E64EAB> /System/Library/PrivateFrameworks/USDLib_FormatLoaderProxy.framework/Versions/A/USDLib_FormatLoaderProxy
+2026-12-06T16:22:22.6303280Z        0x27bd51000 -        0x27bd52197  com.apple.VideoToolboxParavirtualizationSupport (40.8 - 40.8) <04535E60-ADB7-3958-81A1-4373E97E7442> /System/Library/PrivateFrameworks/VideoToolboxParavirtualizationSupport.framework/Versions/A/VideoToolboxParavirtualizationSupport
+2026-12-06T16:22:22.6306210Z        0x27df1f000 -        0x27e1990df  com.apple.WebGPU (20621 - 20621.3.11.11.3) <E9ADA21F-EFEC-38EF-AC3C-A722ECEAD21E> /System/Library/PrivateFrameworks/WebGPU.framework/Versions/A/WebGPU
+2026-12-06T16:22:22.6309130Z        0x27e367000 -        0x27e385f1f  com.apple.WindowManagement (278.4.7) <9BC05580-76C5-3C90-86B0-F3A73D482D38> /System/Library/PrivateFrameworks/WindowManagement.framework/Versions/A/WindowManagement
+2026-12-06T16:22:22.6312790Z        0x27f327000 -        0x27f32b57f  com.apple.WritingTools (1.0 - 1) <8C24DE5B-6488-3A2E-B0ED-F89A36BCABDA> /System/Library/PrivateFrameworks/WritingTools.framework/Versions/A/WritingTools
+2026-12-06T16:22:22.6315240Z        0x284c03000 -        0x284c05c5f  libAXSafeCategoryBundle.dylib (3148.15.36) <52B1AC2E-7538-3D1B-8036-4471F60DA71B> /usr/lib/libAXSafeCategoryBundle.dylib
+2026-12-06T16:22:22.6317480Z        0x284c85000 -        0x284d1dfe7  libAppleArchive.dylib (423.100.6.701.1) <BAE9C2BD-49EB-30E4-8BB0-8D3F170D612C> /usr/lib/libAppleArchive.dylib
+2026-12-06T16:22:22.6319490Z        0x284dba000 -        0x284dc46df  libCoreEntitlements.dylib (69.100.2) <D7494AAB-D51A-3892-B4A1-61A14683133C> /usr/lib/libCoreEntitlements.dylib
+2026-12-06T16:22:22.6321550Z        0x284f5a000 -        0x284f6183f  libReverseProxyDevice.dylib (104) <1936ED0D-DE2D-35D5-A7BF-ADAF0DD41A6F> /usr/lib/libReverseProxyDevice.dylib
+2026-12-06T16:22:22.6323400Z        0x284f62000 -        0x284f69109  libRosetta.dylib (349) <9C6BE278-D18F-365D-97BE-E27C0DC5E9CE> /usr/lib/libRosetta.dylib
+2026-12-06T16:22:22.6325000Z        0x284fc5000 -        0x284fce41f  libTLE.dylib (69.100.2) <5A69D2AA-DB36-3156-8A6B-F91BF5D84A62> /usr/lib/libTLE.dylib
+2026-12-06T16:22:22.6326620Z        0x2851f9000 -        0x2853094b7  libcrypto.46.dylib (107) <BC66D986-E39E-3134-8928-2723DDCF67E4> /usr/lib/libcrypto.46.dylib
+2026-12-06T16:22:22.6328190Z        0x285347000 -        0x285362567  libhvf.dylib (9) <E23958C9-2247-3914-B7B4-F7FEE214EC68> /usr/lib/libhvf.dylib
+2026-12-06T16:22:22.6329720Z        0x285807000 -        0x28580ef27  libmrc.dylib (2600.140.3.705.1) <F7B94A15-039F-3E95-8688-6184E1352011> /usr/lib/libmrc.dylib
+2026-12-06T16:22:22.6331520Z        0x285d26000 -        0x285d5e1d7  libssl.48.dylib (107) <669B5543-DD02-3371-9292-2F4A5F43703F> /usr/lib/libssl.48.dylib
+2026-12-06T16:22:22.6333420Z        0x285f48000 -        0x285f488d9  libswiftDataDetection.dylib (801.2) <BD2E2489-E06D-3FFB-9DDD-8CC8C9C5C369> /usr/lib/swift/libswiftDataDetection.dylib
+2026-12-06T16:22:22.6335620Z        0x285f49000 -        0x285f5da7f  libswiftDistributed.dylib (6.1.2 - 6.1.2.1.102) <797B5D55-9517-3BA1-A0CF-14D184929802> /usr/lib/swift/libswiftDistributed.dylib
+2026-12-06T16:22:22.6337820Z        0x285f75000 -        0x285f82e97  libswiftObservation.dylib (6.1.2 - 6.1.2.1.102) <3C2EF572-2AF9-3935-B1ED-288483426F0D> /usr/lib/swift/libswiftObservation.dylib
+2026-12-06T16:22:22.6340050Z        0x285f92000 -        0x285f9e847  libswiftRegexBuilder.dylib (6.1.2 - 6.1.2.1.102) <9E866DB0-02F2-3124-8ECA-ED9456BD3AE5> /usr/lib/swift/libswiftRegexBuilder.dylib
+2026-12-06T16:22:22.6342370Z        0x285fe2000 -        0x285feb97f  libswiftSynchronization.dylib (6.1.2 - 6.1.2.1.102) <D3492E2C-8F72-3E9D-A54B-687A7E2F309F> /usr/lib/swift/libswiftSynchronization.dylib
+2026-12-06T16:22:22.6344500Z        0x285fec000 -        0x2860066f7  libswiftSystem.dylib (64) <5FA9E1E8-2C26-3E5B-8099-AF2A65D29B87> /usr/lib/swift/libswiftSystem.dylib
+2026-12-06T16:22:22.6346590Z        0x28605b000 -        0x28605d7ef  libswift_Builtin_float.dylib (6.1.2 - 6.1.2.1.102) <61A52140-44CE-3A3D-BF5E-3BC701CA0675> /usr/lib/swift/libswift_Builtin_float.dylib
+2026-12-06T16:22:22.6348820Z        0x28605e000 -        0x2860dec63  libswift_Concurrency.dylib (6.1.2 - 6.1.2.1.102) <958BC722-FE48-3F50-A552-4338954840CF> /usr/lib/swift/libswift_Concurrency.dylib
+2026-12-06T16:22:22.6351020Z        0x28611a000 -        0x2861bc2cf  libswift_RegexParser.dylib (6.1.2 - 6.1.2.1.102) <34A8C5F3-E9CC-3944-8156-0B8500C34BFF> /usr/lib/swift/libswift_RegexParser.dylib
+2026-12-06T16:22:22.6353310Z        0x2861bd000 -        0x28624ce57  libswift_StringProcessing.dylib (6.1.2 - 6.1.2.1.102) <8AF1FC19-2BEF-3008-9855-882073F465F6> /usr/lib/swift/libswift_StringProcessing.dylib
+2026-12-06T16:22:22.6355490Z        0x286250000 -        0x286251497  libswift_errno.dylib (310.100.8.0.1) <DEA7E675-B213-369B-BF12-481604513F69> /usr/lib/swift/libswift_errno.dylib
+2026-12-06T16:22:22.6357970Z        0x286252000 -        0x28625477f  libswift_math.dylib (310.100.8.0.1) <0E19F230-BB4B-3DAF-B7CF-BEB8E17A1242> /usr/lib/swift/libswift_math.dylib
+2026-12-06T16:22:22.6359920Z        0x286255000 -        0x286255565  libswift_signal.dylib (310.100.8.0.1) <7BF0442B-44F4-3B9B-8922-7EB1F09A8926> /usr/lib/swift/libswift_signal.dylib
+2026-12-06T16:22:22.6361890Z        0x286256000 -        0x286256dcf  libswift_stdio.dylib (310.100.8.0.1) <EACB6AEF-7EB8-3B7C-8694-2656AF7F7BE3> /usr/lib/swift/libswift_stdio.dylib
+2026-12-06T16:22:22.6363820Z        0x286257000 -        0x2862577c7  libswift_time.dylib (310.100.8.0.1) <A9F3E35F-8549-3F3D-9146-BEB222AB6146> /usr/lib/swift/libswift_time.dylib
+2026-12-06T16:22:22.6365770Z        0x286258000 -        0x286258737  libswiftsys_time.dylib (310.100.8.0.1) <57E2C2D6-3192-3133-B38E-960601D4F0EC> /usr/lib/swift/libswiftsys_time.dylib
+2026-12-06T16:22:22.6367760Z        0x286259000 -        0x28625998f  libswiftunistd.dylib (310.100.8.0.1) <0781DDBF-8254-3A00-AFB5-0FB84237D4FB> /usr/lib/swift/libswiftunistd.dylib
+2026-12-06T16:22:22.6369870Z        0x286390000 -        0x286393deb  libsystem_darwindirectory.dylib (122) <A27318B8-3F5A-31CC-9653-F73E9E32EFB9> /usr/lib/system/libsystem_darwindirectory.dylib
+2026-12-06T16:22:22.6372090Z        0x286394000 -        0x28639b523  libsystem_eligibility.dylib (181.140.5) <61FAFCE2-C744-3FD2-9715-A2EFDCCD9844> /usr/lib/system/libsystem_eligibility.dylib
+2026-12-06T16:22:22.6374190Z        0x28639c000 -        0x2863a16c5  libsystem_sanitizers.dylib (19) <E4AF519D-1473-302A-BCE7-5B7317667050> /usr/lib/system/libsystem_sanitizers.dylib
+2026-12-06T16:22:22.6376040Z        0x2864dd000 -        0x287f05e1f  libusd_ms.dylib (22.7.8) <346C3244-FAE4-38F7-8EA5-C32A89043E22> /usr/lib/usd/libusd_ms.dylib
+2026-12-06T16:22:31.2218350Z Sampling process 20780 for 5 seconds with 1 millisecond of run time between samples
+2026-12-06T16:22:36.2907900Z Sampling completed, processing symbols...
+2026-12-06T16:22:36.4792960Z Sample analysis of process 20780 written to file out/profilage/sample-background-rgb.txt
+2026-12-06T16:22:36.4888170Z Analysis of sampling subdestruckt_gc01_bench (pid 20780) every 1 millisecond
+2026-12-06T16:22:36.4889560Z Process:         subdestruckt_gc01_bench [20780]
+2026-12-06T16:22:36.4890780Z Path:            /Users/USER/*/subdestruckt_gc01_bench
+2026-12-06T16:22:36.4892060Z Load Address:    0x1007e0000
+2026-12-06T16:22:36.4893070Z Identifier:      subdestruckt_gc01_bench
+2026-12-06T16:22:36.4894110Z Version:         0
+2026-12-06T16:22:36.4894980Z Code Type:       ARM64
+2026-12-06T16:22:36.4895790Z Platform:        macOS
+2026-12-06T16:22:36.4896780Z Parent Process:  bash [20325]
+2026-12-06T16:22:36.4898370Z Target Type:     live task
+2026-12-06T16:22:36.4899490Z 
+2026-12-06T16:22:36.4900310Z Date/Time:       2026-12-06 16:22:31.175 +0000
+2026-12-06T16:22:36.4901390Z Launch Time:     2026-12-06 16:22:30.060 +0000
+2026-12-06T16:22:36.4902340Z OS Version:      macOS 15.8.2 (24H232)
+2026-12-06T16:22:36.4903280Z Report Version:  7
+2026-12-06T16:22:36.4904040Z Analysis Tool:   /usr/bin/sample
+2026-12-06T16:22:36.4904640Z 
+2026-12-06T16:22:36.4905100Z Physical footprint:         101.7M
+2026-12-06T16:22:36.4905960Z Physical footprint (peak):  118.6M
+2026-12-06T16:22:36.4906840Z Idle exit:                  untracked
+2026-12-06T16:22:36.4909660Z ----
+2026-12-06T16:22:36.4910200Z 
+2026-12-06T16:22:36.4910630Z Call graph:
+2026-12-06T16:22:36.4911730Z     3505 Thread_60094   DispatchQueue_1: com.apple.main-thread  (serial)
+2026-12-06T16:22:36.4912970Z     + 3505 start  (in dyld) + 6076  [0x19d4f6b98]
+2026-12-06T16:22:36.4914130Z     +   3505 main  (in subdestruckt_gc01_bench) + 3648  [0x1007e82f4]
+2026-12-06T16:22:36.4916420Z     +     3471 (anonymous namespace)::renderArea(juce::Component&, juce::Rectangle<int>, float)  (in subdestruckt_gc01_bench) + 272  [0x1007edd98]
+2026-12-06T16:22:36.4918670Z     +     ! 3471 juce::Component::paintEntireComponent(juce::Graphics&, bool)  (in subdestruckt_gc01_bench) + 164  [0x100a83ba0]
+2026-12-06T16:22:36.4922790Z     +     !   3471 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 244  [0x100a83420]
+2026-12-06T16:22:36.4925960Z     +     !     2902 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 500  [0x100a83520]
+2026-12-06T16:22:36.4928990Z     +     !     : 2902 juce::Component::paintEntireComponent(juce::Graphics&, bool, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 400  [0x100a831d4]
+2026-12-06T16:22:36.4932090Z     +     !     :   2901 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 244  [0x100a83420]
+2026-12-06T16:22:36.4935520Z     +     !     :   | 2901 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 244  [0x100a83420]
+2026-12-06T16:22:36.4938930Z     +     !     :   |   2901 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 244  [0x100a83420]
+2026-12-06T16:22:36.4942000Z     +     !     :   |     2901 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 244  [0x100a83420]
+2026-12-06T16:22:36.4945080Z     +     !     :   |       2252 juce::Component::paintComponentAndChildren(juce::Graphics&, juce::Component::OpaqueLayer&, juce::ComponentPaintDiagnostics&)  (in subdestruckt_gc01_bench) + 172  [0x100a833d8]
+2026-12-06T16:22:36.4948400Z     +     !     :   |       + 2185 sbd::ui::Plate::paint(juce::Graphics&)  (in subdestruckt_gc01_bench) + 3816  [0x10081ea40]
+2026-12-06T16:22:36.4950410Z     +     !     :   |       + ! 1418 sbd::ui::Plate::paint(juce::Graphics&)::$_0::operator()(juce::Graphics&) const  (in subdestruckt_gc01_bench) + 80  [0x10081ef84]
+2026-12-06T16:22:36.4952850Z     +     !     :   |       + ! : 379 day::Paint::panel(juce::Graphics&, juce::Rectangle<float>, juce::String const&, juce::Colour) const  (in subdestruckt_gc01_bench) + 500  [0x10090b8f0]
+2026-12-06T16:22:36.4954920Z     +     !     :   |       + ! : | 378 juce::Graphics::fillPath(juce::Path const&) const  (in subdestruckt_gc01_bench) + 204  [0x100c93e68]
+2026-12-06T16:22:36.4956840Z     +     !     :   |       + ! : | + 375 juce::CoreGraphicsContext::drawCurrentPath(CGPathDrawingMode)  (in subdestruckt_gc01_bench) + 128  [0x100cc88d4]
+2026-12-06T16:22:36.4958720Z     +     !     :   |       + ! : | + ! 375 juce::CoreGraphicsContext::drawGradient()  (in subdestruckt_gc01_bench) + 600  [0x100cc9df0]
+2026-12-06T16:22:36.4960120Z     +     !     :   |       + ! : | + !   375 CGContextDrawLinearGradient  (in CoreGraphics) + 300  [0x1a3e94540]
+2026-12-06T16:22:36.4961430Z     +     !     :   |       + ! : | + !     375 CGContextDrawShading  (in CoreGraphics) + 80  [0x1a3e29e7c]
+2026-12-06T16:22:36.4962560Z     +     !     :   |       + ! : | + !       343 ripc_DrawShading  (in CoreGraphics) + 5984  [0x1a3e2b664]
+2026-12-06T16:22:36.4963820Z     +     !     :   |       + ! : | + !       : 343 RIPLayerBltShade  (in CoreGraphics) + 940  [0x1a3e2c504]
+2026-12-06T16:22:36.4964960Z     +     !     :   |       + ! : | + !       :   343 argb32_shade  (in CoreGraphics) + 596  [0x1a3e5d064]
+2026-12-06T16:22:36.4966160Z     +     !     :   |       + ! : | + !       :     256 argb32_image_mark  (in CoreGraphics) + 792  [0x1a3e5d3dc]
+2026-12-06T16:22:36.4967620Z     +     !     :   |       + ! : | + !       :     | 256 argb32_shade_axial_RGB  (in CoreGraphics) + 628,540,...  [0x1a3e5f12c,0x1a3e5f0d4,...]
+2026-12-06T16:22:36.4969150Z     +     !     :   |       + ! : | + !       :     85 argb32_image_mark  (in CoreGraphics) + 3472,3372,...  [0x1a3e5de54,0x1a3e5ddf0,...]
+2026-12-06T16:22:36.4971380Z     +     !     :   |       + ! : | + !       :     1 argb32_image_mark  (in CoreGraphics) + 3440  [0x1a3e5de34]
+2026-12-06T16:22:36.4972420Z     +     !     :   |       + ! : | + !       :     | 1 PDM  (in CoreGraphics) + 108  [0x1a3f62ce8]
+2026-12-06T16:22:36.4973630Z     +     !     :   |       + ! : | + !       :     1 argb32_image_mark  (in CoreGraphics) + 3472  [0x1a3e5de54]
+2026-12-06T16:22:36.4974800Z     +     !     :   |       + ! : | + !       :       1 DplusDM  (in CoreGraphics) + 120  [0x1a3f62d74]
+2026-12-06T16:22:36.4975830Z     +     !     :   |       + ! : | + !       26 ripc_DrawShading  (in CoreGraphics) + 188  [0x1a3e29fc0]
+2026-12-06T16:22:36.4977040Z     +     !     :   |       + ! : | + !       : 21 ripc_GetRenderingState  (in CoreGraphics) + 2924  [0x1a3e21a10]
+2026-12-06T16:22:36.4978240Z     +     !     :   |       + ! : | + !       : | 13 RIPRenderCoverage  (in CoreGraphics) + 2096  [0x1a3e24234]
+2026-12-06T16:22:36.4979550Z     +     !     :   |       + ! : | + !       : | + 13 aa_render  (in CoreGraphics) + 2952,2940,...  [0x1a3e5a830,0x1a3e5a824,...]
+2026-12-06T16:22:36.4980790Z     +     !     :   |       + ! : | + !       : | 8 RIPRenderCoverage  (in CoreGraphics) + 1932  [0x1a3e24190]
+2026-12-06T16:22:36.4982140Z     +     !     :   |       + ! : | + !       : |   8 aa_render_shape  (in CoreGraphics) + 1080,1156,...  [0x1a3eb00ac,0x1a3eb00f8,...]
+2026-12-06T16:22:36.4983520Z     +     !     :   |       + ! : | + !       : 4 ripc_GetRenderingState  (in CoreGraphics) + 2948  [0x1a3e21a28]
+2026-12-06T16:22:36.4984630Z     +     !     :   |       + ! : | + !       : | 2 ripl_Combine  (in CoreGraphics) + 300  [0x1a3e5b700]
+2026-12-06T16:22:36.4985750Z     +     !     :   |       + ! : | + !       : | + 2 CGBlt_fillBytes  (in CoreGraphics) + 272  [0x1a3e29028]
+2026-12-06T16:22:36.4987760Z     +     !     :   |       + ! : | + !       : | +   2 _platform_memset  (in libsystem_platform.dylib) + 140  [0x19d8d107c]
+2026-12-06T16:22:36.4989040Z     +     !     :   |       + ! : | + !       : | 1 ripl_Combine  (in CoreGraphics) + 324  [0x1a3e5b718]
+2026-12-06T16:22:36.4990140Z     +     !     :   |       + ! : | + !       : | + 1 shape_enum_clip_next  (in CoreGraphics) + 592  [0x1a3e9939c]
+2026-12-06T16:22:36.4991410Z     +     !     :   |       + ! : | + !       : | 1 ripl_Combine  (in CoreGraphics) + 484  [0x1a3e5b7b8]
+2026-12-06T16:22:36.4992520Z     +     !     :   |       + ! : | + !       : |   1 shape_combine  (in CoreGraphics) + 560  [0x1a3ec0c4c]
+2026-12-06T16:22:36.4993700Z     +     !     :   |       + ! : | + !       : |     1 shape_intersect  (in CoreGraphics) + 168  [0x1a3e18544]
+2026-12-06T16:22:36.4995180Z     +     !     :   |       + ! : | + !       : |       1 szone_malloc_should_clear  (in libsystem_malloc.dylib) + 120  [0x19d697c0c]
+2026-12-06T16:22:36.4995810Z     +     !     :   |       + ! : | + !       : |         1 small_malloc_should_clear  (in libsystem_malloc.dylib) + 140  [0x19d697da4]
+2026-12-06T16:22:36.4996390Z     +     !     :   |       + ! : | + !       : 1 ripc_GetRenderingState  (in CoreGraphics) + 2888  [0x1a3e219ec]
+2026-12-06T16:22:36.4996880Z     +     !     :   |       + ! : | + !       :   1 RIPRenderPath  (in CoreGraphics) + 224  [0x1a3e58f58]
+2026-12-06T16:22:36.4997350Z     +     !     :   |       + ! : | + !       :     1 CGPathApply  (in CoreGraphics) + 180  [0x1a3e59764]
+2026-12-06T16:22:36.4998070Z     +     !     :   |       + ! : | + !       :       1 CG::Path::apply(void (CGPathElementType, CGPoint const*, bool*) block_pointer) const  (in CoreGraphics) + 184  [0x1a41442e0]
+2026-12-06T16:22:36.4998740Z     +     !     :   |       + ! : | + !       :         1 __CGPathApply_block_invoke  (in CoreGraphics) + 56  [0x1a3e597b4]
+2026-12-06T16:22:36.4999250Z     +     !     :   |       + ! : | + !       :           1 aa_close  (in CoreGraphics) + 216  [0x1a3e4c744]
+2026-12-06T16:22:36.4999680Z     +     !     :   |       + ! : | + !       :             1 aa_add_edges  (in CoreGraphics) + 112  [0x1a3e4cda8]
+2026-12-06T16:22:36.5000600Z     +     !     :   |       + ! : | + !       3 ripc_DrawShading  (in CoreGraphics) + 6104  [0x1a3e2b6dc]
+2026-12-06T16:22:36.5001070Z     +     !     :   |       + ! : | + !       : 3 RIPDataCreate  (in CoreGraphics) + 52  [0x1a3e2f2d0]
+2026-12-06T16:22:36.5001520Z     +     !     :   |       + ! : | + !       :   3 CGTypeCreateInstance  (in CoreGraphics) + 56  [0x1a3e0121c]
+2026-12-06T16:22:36.5002060Z     +     !     :   |       + ! : | + !       :     1 _CFRuntimeCreateInstance  (in CoreFoundation) + 472  [0x19d90a334]
+2026-12-06T16:22:36.5002630Z     +     !     :   |       + ! : | + !       :     | 1 __CFAllocatorRespectsHintZeroWhenAllocating  (in CoreFoundation) + 0  [0x19d90a4e8]
+2026-12-06T16:22:36.5003250Z     +     !     :   |       + ! : | + !       :     1 _CFRuntimeCreateInstance  (in CoreFoundation) + 840  [0x19d90a4a4]
+2026-12-06T16:22:36.5003800Z     +     !     :   |       + ! : | + !       :     | 1 objc_object::changeIsa(objc_class*)  (in libobjc.A.dylib) + 0  [0x19d4bfb44]
+2026-12-06T16:22:36.5004370Z     +     !     :   |       + ! : | + !       :     1 _CFRuntimeCreateInstance  (in CoreFoundation) + 880  [0x19d90a4cc]
+2026-12-06T16:22:36.5004910Z     +     !     :   |       + ! : | + !       :       1 CFAllocatorAllocateTyped  (in CoreFoundation) + 0  [0x19da1e5a0]
+2026-12-06T16:22:36.5005380Z     +     !     :   |       + ! : | + !       2 ripc_DrawShading  (in CoreGraphics) + 4192  [0x1a3e2af64]
+2026-12-06T16:22:36.5005850Z     +     !     :   |       + ! : | + !       : 2 function_evaluate  (in CoreGraphics) + 412  [0x1a3e2be58]
+2026-12-06T16:22:36.5006310Z     +     !     :   |       + ! : | + !       :   1 CGFunctionEvaluate  (in CoreGraphics) + 276  [0x1a3e2c01c]
+2026-12-06T16:22:36.5006940Z     +     !     :   |       + ! : | + !       :   | 1 gradient_evaluate  (in CoreGraphics) + 184  [0x1a3e94788]
+2026-12-06T16:22:36.5007390Z     +     !     :   |       + ! : | + !       :   1 CGFunctionEvaluate  (in CoreGraphics) + 8  [0x1a3e2bf10]
+2026-12-06T16:22:36.5007870Z     +     !     :   |       + ! : | + !       1 ripc_DrawShading  (in CoreGraphics) + 4368  [0x1a3e2b014]
+2026-12-06T16:22:36.5008340Z     +     !     :   |       + ! : | + !         1 ripc_DrawShading  (in CoreGraphics) + 5696  [0x1a3e2b544]
+2026-12-06T16:22:36.5008950Z     +     !     :   |       + ! : | + 2 juce::CoreGraphicsContext::drawCurrentPath(CGPathDrawingMode)  (in subdestruckt_gc01_bench) + 160  [0x100cc88f4]
+2026-12-06T16:22:36.5009600Z     +     !     :   |       + ! : | + ! 2 CGContextRestoreGState  (in CoreGraphics) + 52  [0x1a3e292ac]
+2026-12-06T16:22:36.5010040Z     +     !     :   |       + ! : | + !   2 CGGStackRestore  (in CoreGraphics) + 68  [0x1a3e29338]
+2026-12-06T16:22:36.5010500Z     +     !     :   |       + ! : | + !     2 CGGStateRelease  (in CoreGraphics) + 52  [0x1a3e2939c]
+2026-12-06T16:22:36.5010990Z     +     !     :   |       + ! : | + !       1 CGClipStackRelease  (in CoreGraphics) + 132  [0x1a3e1e758]
+2026-12-06T16:22:36.5011420Z     +     !     :   |       + ! : | + !       : 1 CGClipRelease  (in CoreGraphics) + 84  [0x1a3e62d44]
+2026-12-06T16:22:36.5011880Z     +     !     :   |       + ! : | + !       :   1 _CFRelease  (in CoreFoundation) + 296  [0x19da57544]
+2026-12-06T16:22:36.5012310Z     +     !     :   |       + ! : | + !       :     1 CG::Path::~Path()  (in CoreGraphics) + 64  [0x1a3e48248]
+2026-12-06T16:22:36.5012790Z     +     !     :   |       + ! : | + !       :       1 _free  (in libsystem_malloc.dylib) + 0  [0x19d6c9b68]
+2026-12-06T16:22:36.5013230Z     +     !     :   |       + ! : | + !       1 CGClipStackRelease  (in CoreGraphics) + 148  [0x1a3e1e768]
+2026-12-06T16:22:36.5013870Z     +     !     :   |       + ! : | + 1 juce::CoreGraphicsContext::drawCurrentPath(CGPathDrawingMode)  (in subdestruckt_gc01_bench) + 184  [0x100cc890c]
+2026-12-06T16:22:36.5014460Z     +     !     :   |       + ! : | +   1 clip  (in CoreGraphics) + 156  [0x1a3e7bb04]
+2026-12-06T16:22:36.5015080Z     +     !     :   |       + ! : | 1 day::Paint::panel(juce::Graphics&, juce::Rectangle<float>, juce::String const&, juce::Colour) const  (in subdestruckt_gc01_bench) + 500  [0x10090b8f0]
+2026-12-06T16:22:36.5016100Z     +     !     :   |       + ! : 355 day::Paint::panel(juce::Graphics&, juce::Rectangle<float>, juce::String const&, juce::Colour) const  (in subdestruckt_gc01_bench) + 716  [0x10090b9c8]
+2026-12-06T16:22:36.5016870Z     +     !     :   |       + ! : | 355 juce::Graphics::fillPath(juce::Path const&) const  (in subdestruckt_gc01_bench) + 204  [0x100c93e68]
+2026-12-06T16:22:36.5017600Z     +     !     :   |       + ! : |   355 juce::CoreGraphicsContext::drawCurrentPath(CGPathDrawingMode)  (in subdestruckt_gc01_bench) + 128  [0x100cc88d4]
+2026-12-06T16:22:36.5018330Z     +     !     :   |       + ! : |     353 juce::CoreGraphicsContext::drawGradient()  (in subdestruckt_gc01_bench) + 600  [0x100cc9df0]
+2026-12-06T16:22:36.5018900Z     +     !     :   |       + ! : |     + 353 CGContextDrawLinearGradient  (in CoreGraphics) + 300  [0x1a3e94540]
+2026-12-06T16:22:36.5019440Z     +     !     :   |       + ! : |     +   353 CGContextDrawShading  (in CoreGraphics) + 80  [0x1a3e29e7c]
+2026-12-06T16:22:36.5019900Z     +     !     :   |       + ! : |     +     328 ripc_DrawShading  (in CoreGraphics) + 5984  [0x1a3e2b664]
+2026-12-06T16:22:36.5020390Z     +     !     :   |       + ! : |     +     ! 328 RIPLayerBltShade  (in CoreGraphics) + 940  [0x1a3e2c504]
+2026-12-06T16:22:36.5020870Z     +     !     :   |       + ! : |     +     !   327 argb32_shade  (in CoreGraphics) + 596  [0x1a3e5d064]
+2026-12-06T16:22:36.5021320Z     +     !     :   |       + ! : |     +     !   : 249 argb32_image_mark  (in CoreGraphics) + 792  [0x1a3e5d3dc]
+2026-12-06T16:22:36.5021880Z     +     !     :   |       + ! : |     +     !   : | 249 argb32_shade_axial_RGB  (in CoreGraphics) + 628,540,...  [0x1a3e5f12c,0x1a3e5f0d4,...]
+2026-12-06T16:22:36.5022580Z     +     !     :   |       + ! : |     +     !   : 76 argb32_image_mark  (in CoreGraphics) + 3472,3372,...  [0x1a3e5de54,0x1a3e5ddf0,...]
+2026-12-06T16:22:36.5023130Z     +     !     :   |       + ! : |     +     !   : 2 argb32_image_mark  (in CoreGraphics) + 3472  [0x1a3e5de54]
+2026-12-06T16:22:36.5023600Z     +     !     :   |       + ! : |     +     !   :   2 DplusDM  (in CoreGraphics) + 120,124  [0x1a3f62d74,0x1a3f62d78]
+2026-12-06T16:22:36.5024090Z     +     !     :   |       + ! : |     +     !   1 argb32_shade  (in CoreGraphics) + 632  [0x1a3e5d088]
+2026-12-06T16:22:36.5024570Z     +     !     :   |       + ! : |     +     !     1 _nanov2_free  (in libsystem_malloc.dylib) + 0  [0x19d6bbc18]
+2026-12-06T16:22:36.5025020Z     +     !     :   |       + ! : |     +     21 ripc_DrawShading  (in CoreGraphics) + 188  [0x1a3e29fc0]
+2026-12-06T16:22:36.5025520Z     +     !     :   |       + ! : |     +     ! 19 ripc_GetRenderingState  (in CoreGraphics) + 2924  [0x1a3e21a10]
+2026-12-06T16:22:36.5025990Z     +     !     :   |       + ! : |     +     ! : 19 RIPRenderCoverage  (in CoreGraphics) + 2096  [0x1a3e24234]
+2026-12-06T16:22:36.5026520Z     +     !     :   |       + ! : |     +     ! :   19 aa_render  (in CoreGraphics) + 2448,2952,...  [0x1a3e5a638,0x1a3e5a830,...]
+2026-12-06T16:22:36.5027070Z     +     !     :   |       + ! : |     +     ! 1 ripc_GetRenderingState  (in CoreGraphics) + 384  [0x1a3e21024]
+2026-12-06T16:22:36.5027580Z     +     !     :   |       + ! : |     +     ! : 1 ripc_GetRenderingState  (in CoreGraphics) + 480  [0x1a3e21084]
+2026-12-06T16:22:36.5028060Z     +     !     :   |       + ! : |     +     ! 1 ripc_GetRenderingState  (in CoreGraphics) + 1312  [0x1a3e213c4]
+2026-12-06T16:22:36.5028570Z     +     !     :   |       + ! : |     +     !   1 ripc_GetRenderingState  (in CoreGraphics) + 1420  [0x1a3e21430]
+2026-12-06T16:22:36.5029050Z     +     !     :   |       + ! : |     +     4 ripc_DrawShading  (in CoreGraphics) + 4192  [0x1a3e2af64]
+2026-12-06T16:22:36.5029520Z     +     !     :   |       + ! : |     +       2 function_evaluate  (in CoreGraphics) + 312  [0x1a3e2bdf4]
+2026-12-06T16:22:36.5030020Z     +     !     :   |       + ! : |     +       : 2 ___chkstk_darwin  (in libsystem_pthread.dylib) + 0,4  [0x19d892b84,0x19d892b88]
+2026-12-06T16:22:36.5030660Z     +     !     :   |       + ! : |     +       1 function_evaluate  (in CoreGraphics) + 188  [0x1a3e2bd78]
+2026-12-06T16:22:36.5031260Z     +     !     :   |       + ! : |     +       : 1 ___chkstk_darwin  (in libsystem_pthread.dylib) + 4  [0x19d892b88]
+2026-12-06T16:22:36.5031720Z     +     !     :   |       + ! : |     +       1 function_evaluate  (in CoreGraphics) + 496  [0x1a3e2beac]
+2026-12-06T16:22:36.5032290Z     +     !     :   |       + ! : |     1 juce::CoreGraphicsContext::drawGradient()  (in subdestruckt_gc01_bench) + 440  [0x100cc9d50]
+2026-12-06T16:22:36.5032920Z     +     !     :   |       + ! : |     + 1 CGGradientCreateWithColorComponentsAndOptions  (in CoreGraphics) + 484  [0x1a41468dc]
+2026-12-06T16:22:36.5033470Z     +     !     :   |       + ! : |     +   1 __CFDataInit  (in CoreFoundation) + 0  [0x19da12388]
+2026-12-06T16:22:36.5034000Z     +     !     :   |       + ! : |     1 juce::CoreGraphicsContext::drawGradient()  (in subdestruckt_gc01_bench) + 648  [0x100cc9e20]
+2026-12-06T16:22:36.5034790Z     +     !     :   |       + ! : 340 day::Paint::panel(juce::Graphics&, juce::Rectangle<float>, juce::String const&, juce::Colour) const  (in subdestruckt_gc01_bench) + 1032  [0x10090bb04]
+2026-12-06T16:22:36.5037690Z     +     !     :   |       + ! : | 340 juce::Graphics::fillPath(juce::Path const&) const  (in subdestruckt_gc01_bench) + 204  [0x100c93e68]
+2026-12-06T16:22:36.5038460Z     +     !     :   |       + ! : |   340 juce::CoreGraphicsContext::drawCurrentPath(CGPathDrawingMode)  (in subdestruckt_gc01_bench) + 152  [0x100cc88ec]
+2026-12-06T16:22:36.5039380Z     +     !     :   |       + ! : |     339 juce::CoreGraphicsContext::drawImage(juce::Image const&, juce::AffineTransform const&, bool)  (in subdestruckt_gc01_bench) + 420  [0x100cc877c]
+2026-12-06T16:22:36.5040360Z     +     !     :   |       + ! : |     + 334 CGContextDrawTiledImage  (in CoreGraphics) + 628  [0x1a3eba9fc]
+2026-12-06T16:22:36.5040880Z     +     !     :   |       + ! : |     + ! 334 CGContextFillRect  (in CoreGraphics) + 92  [0x1a3e20b18]
+2026-12-06T16:22:36.5041370Z     +     !     :   |       + ! : |     + !   334 CGContextFillRects  (in CoreGraphics) + 120  [0x1a3e20b9c]
+2026-12-06T16:22:36.5041850Z     +     !     :   |       + ! : |     + !     310 ripc_DrawRects  (in CoreGraphics) + 520  [0x1a3e20e78]
+2026-12-06T16:22:36.5042340Z     +     !     :   |       + ! : |     + !     : 309 ripc_Render  (in CoreGraphics) + 504  [0x1a3e2399c]
+2026-12-06T16:22:36.5042830Z     +     !     :   |       + ! : |     + !     : | 303 RIPLayerBltShape  (in CoreGraphics) + 1060  [0x1a3e255ec]
+2026-12-06T16:22:36.5043330Z     +     !     :   |       + ! : |     + !     : | + 303 argb32_mark  (in CoreGraphics) + 680  [0x1a3e30e94]
+2026-12-06T16:22:36.5043860Z     +     !     :   |       + ! : |     + !     : | +   302 argb32_mark_pixelmask_template  (in CoreGraphics) + 584  [0x1a41739e8]
+2026-12-06T16:22:36.5044880Z     +     !     :   |       + ! : |     + !     : | +   ! 302 vec::template_mark_pixelmask_row<(CGCompositeOperation)2, _rgba8_t>(_rgba8_t const*&, _rgba8_t*&, _rgba8_t const*&, unsigned char const*&, int, int, int, int, unsigned long, unsigned long)  (in CoreGraphics) + 876,708,...  [0x1a416ff08,0x1a416fe60,...]
+2026-12-06T16:22:36.5046200Z     +     !     :   |       + ! : |     + !     : | +   1 argb32_mark_pixelmask_template  (in CoreGraphics) + 0  [0x1a41737a0]
+2026-12-06T16:22:36.5046710Z     +     !     :   |       + ! : |     + !     : | 6 RIPLayerBltShape  (in CoreGraphics) + 172  [0x1a3e25274]
+2026-12-06T16:22:36.5047210Z     +     !     :   |       + ! : |     + !     : |   6 ripl_Combine  (in CoreGraphics) + 2932  [0x1a3e5c148]
+2026-12-06T16:22:36.5047710Z     +     !     :   |       + ! : |     + !     : |     5 CGBlt_copyBytes  (in CoreGraphics) + 496  [0x1a3e63630]
+2026-12-06T16:22:36.5048250Z     +     !     :   |       + ! : |     + !     : |     ! 5 _platform_memmove  (in libsystem_platform.dylib) + 180,212  [0x19d8d1374,0x19d8d1394]
+2026-12-06T16:22:36.5049130Z     +     !     :   |       + ! : |     + !     : |     1 CGBlt_copyBytes  (in CoreGraphics) + 124  [0x1a3e634bc]
+2026-12-06T16:22:36.5049620Z     +     !     :   |       + ! : |     + !     : |       1 <deduplicated_symbol>  (in CoreGraphics) + 12  [0x1a3e63674]
+2026-12-06T16:22:36.5050210Z     +     !     :   |       + ! : |     + !     : 1 ripc_Render  (in CoreGraphics) + 296  [0x1a3e238cc]
+2026-12-06T16:22:36.5050660Z     +     !     :   |       + ! : |     + !     :   1 ripl_release  (in CoreGraphics) + 144  [0x1a3e29144]
+2026-12-06T16:22:36.5051160Z     +     !     :   |       + ! : |     + !     :     1 free_medium  (in libsystem_malloc.dylib) + 112  [0x19d69e528]
+2026-12-06T16:22:36.5051690Z     +     !     :   |       + ! : |     + !     24 ripc_DrawRects  (in CoreGraphics) + 204  [0x1a3e20d3c]
+2026-12-06T16:22:36.5052140Z     +     !     :   |       + ! : |     + !       20 ripc_GetRenderingState  (in CoreGraphics) + 2924  [0x1a3e21a10]
+2026-12-06T16:22:36.5052680Z     +     !     :   |       + ! : |     + !       | 20 RIPRenderCoverage  (in CoreGraphics) + 2096  [0x1a3e24234]
+2026-12-06T16:22:36.5053180Z     +     !     :   |       + ! : |     + !       |   20 aa_render  (in CoreGraphics) + 2448,2952,...  [0x1a3e5a638,0x1a3e5a830,...]
+2026-12-06T16:22:36.5053720Z     +     !     :   |       + ! : |     + !       4 ripc_GetRenderingState  (in CoreGraphics) + 600  [0x1a3e210fc]
+2026-12-06T16:22:36.5054220Z     +     !     :   |       + ! : |     + !         3 RIPClipStateRemoveEntry  (in CoreGraphics) + 68  [0x1a3e63c1c]
+2026-12-06T16:22:36.5054720Z     +     !     :   |       + ! : |     + !         + 3 ripl_release  (in CoreGraphics) + 144  [0x1a3e29144]
+2026-12-06T16:22:36.5055540Z     +     !     :   |       + ! : |     + !         +   3 free_medium  (in libsystem_malloc.dylib) + 2292  [0x19d69edac]
+2026-12-06T16:22:36.5056060Z     +     !     :   |       + ! : |     + !         +     3 mvm_madvise_free_plat  (in libsystem_malloc.dylib) + 108  [0x19d6b2f48]
+2026-12-06T16:22:36.5056660Z     +     !     :   |       + ! : |     + !         +       3 <deduplicated_symbol>  (in libsystem_malloc.dylib) + 16  [0x19d6b2ec0]
+2026-12-06T16:22:36.5057160Z     +     !     :   |       + ! : |     + !         +         3 madvise  (in libsystem_kernel.dylib) + 8  [0x19d858870]
+2026-12-06T16:22:36.5057680Z     +     !     :   |       + ! : |     + !         1 RIPClipStateRemoveEntry  (in CoreGraphics) + 0  [0x1a3e63bd8]
+2026-12-06T16:22:36.5058270Z     +     !     :   |       + ! : |     + 2 CGContextDrawTiledImage  (in CoreGraphics) + 336  [0x1a3eba8d8]
+2026-12-06T16:22:36.5058930Z     +     !     :   |       + ! : |     + ! 1 CGColorSpaceCreatePattern  (in CoreGraphics) + 92  [0x1a3e8cd40]
+2026-12-06T16:22:36.5084190Z     +     !     :   |       + ! : |     + ! : 1 nanov2_calloc_type  (in libsystem_malloc.dylib) + 324  [0x19d6bc0c0]
+2026-12-06T16:22:36.5085010Z     +     !     :   |       + ! : |     + ! 1 CGColorSpaceCreatePattern  (in CoreGraphics) + 456  [0x1a3e8ceac]
+2026-12-06T16:22:36.5085670Z     +     !     :   |       + ! : |     + !   1 color_space_state_register  (in CoreGraphics) + 72  [0x1a3e05e20]
+2026-12-06T16:22:36.5086720Z     +     !     :   |       + ! : |     + !     1 CFSetGetValue  (in CoreFoundation) + 148  [0x19d945ebc]
+2026-12-06T16:22:36.5087700Z     +     !     :   |       + ! : |     + !       1 ___CFBasicHashFindBucket_Linear  (in CoreFoundation) + 0  [0x19dabb454]
+2026-12-06T16:22:36.5088360Z     +     !     :   |       + ! : |     + 1 CGContextDrawTiledImage  (in CoreGraphics) + 356  [0x1a3eba8ec]
+2026-12-06T16:22:36.5090270Z     +     !     :   |       + ! : |     + ! 1 CGColorCreateWithPattern  (in CoreGraphics) + 200  [0x1a3e8d014]
+2026-12-06T16:22:36.5091070Z     +     !     :   |       + ! : |     + !   1 create_color  (in CoreGraphics) + 212  [0x1a3e02610]
+2026-12-06T16:22:36.5091720Z     +     !     :   |       + ! : |     + !     1 CGColorSpaceAdjustColor  (in CoreGraphics) + 360  [0x1a3e02800]
+2026-12-06T16:22:36.5092430Z     +     !     :   |       + ! : |     + 1 CGContextDrawTiledImage  (in CoreGraphics) + 620  [0x1a3eba9f4]
+2026-12-06T16:22:36.5093730Z     +     !     :   |       + ! : |     + ! 1 CGContextGetClipBoundingBox  (in CoreGraphics) + 56  [0x1a3e34304]
+2026-12-06T16:22:36.5094630Z     +     !     :   |       + ! : |     + !   1 get_device_clip_bounding_box  (in CoreGraphics) + 140  [0x1a3e343f8]
+2026-12-06T16:22:36.5095360Z     +     !     :   |       + ! : |     + !     1 CGClipStackGetBounds  (in CoreGraphics) + 196  [0x1a3e34670]
+2026-12-06T16:22:36.5096140Z     +     !     :   |       + ! : |     + !       1 CGClipGetBounds  (in CoreGraphics) + 32  [0x1a3e82878]
+2026-12-06T16:22:36.5096730Z     +     !     :   |       + ! : |     + 1 CGContextDrawTiledImage  (in CoreGraphics) + 700  [0x1a3ebaa44]
+2026-12-06T16:22:36.5097630Z     +     !     :   |       + ! : |     +   1 _CFRelease  (in CoreFoundation) + 296  [0x19da57544]
+2026-12-06T16:22:36.5098170Z     +     !     :   |       + ! : |     +     1 color_finalize  (in CoreGraphics) + 32  [0x1a3e1226c]
+2026-12-06T16:22:36.5099310Z     +     !     :   |       + ! : |     +       1 _CFRelease  (in CoreFoundation) + 1332  [0x19da57950]
+2026-12-06T16:22:36.5100360Z     +     !     :   |       + ! : |     +         1 cs_retain_count  (in CoreGraphics) + 220  [0x1a3e01358]
+2026-12-06T16:22:36.5100940Z     +     !     :   |       + ! : |     +           1 color_space_state_unregister  (in CoreGraphics) + 80  [0x1a3e82ba8]
+2026-12-06T16:22:36.5102030Z     +     !     :   |       + ! : |     1 juce::CoreGraphicsContext::drawImage(juce::Image const&, juce::AffineTransform const&, bool)  (in subdestruckt_gc01_bench) + 192  [0x100cc8698]
+2026-12-06T16:22:36.5103130Z     +     !     :   |       + ! : |       1 CGContextSaveGState  (in CoreGraphics) + 52  [0x1a3e2051c]
+2026-12-06T16:22:36.5104710Z        0x1c62ba000 -        0x1c62bf057  com.apple.CoreOptimization (1.0 - 1) <1693BC79-9127-3530-96AB-1C873E042596> /System/Library/PrivateFrameworks/CoreOptimization.framework/Versions/A/CoreOptimization
+2026-12-06T16:22:36.5105910Z        0x1c6716000 -        0x1c679e5ff  com.apple.LoggingSupport (1.0 - 1643.120.5) <AF884C9E-22A1-3AEF-89FB-BBF902288B10> /System/Library/PrivateFrameworks/LoggingSupport.framework/Versions/A/LoggingSupport
+2026-12-06T16:22:36.5107150Z        0x1c679f000 -        0x1c67ab62b  com.apple.MallocStackLogging (1.0 - 64570.58.1) <1689CC58-472A-3B7D-93C7-472DE80A316E> /System/Library/PrivateFrameworks/MallocStackLogging.framework/Versions/A/MallocStackLogging
+2026-12-06T16:22:36.5108110Z        0x1c67d1000 -        0x1c680547f  libmis.dylib (436.100.18) <ED1D01B7-B528-3F62-9A42-C8BB8429D84D> /usr/lib/libmis.dylib
+2026-12-06T16:22:36.5109050Z        0x1c6806000 -        0x1c6809c7f  com.apple.gpusw.GPURawCounter (34 - 34) <423CC5C0-4AE8-3947-B67B-47B5D32FB435> /System/Library/PrivateFrameworks/GPURawCounter.framework/Versions/A/GPURawCounter
+2026-12-06T16:22:36.5110080Z        0x1c680a000 -        0x1c682a143  libswiftCoreAudio.dylib (328.704.5) <E8B64AC2-FA4C-3400-92F6-26E37E284AA8> /usr/lib/swift/libswiftCoreAudio.dylib
+2026-12-06T16:22:36.5110950Z        0x1c682b000 -        0x1c6831fff  libswiftCoreFoundation.dylib (2401) <6A594D79-0571-36F5-AEC2-9AB24C1C7E56> /usr/lib/swift/libswiftCoreFoundation.dylib
+2026-12-06T16:22:36.5111840Z        0x1c683d000 -        0x1c6884b7a  libswiftXPC.dylib (69.120.3.701.1) <6BE33F5E-AD8C-3FB1-BF6E-4485A0DF4F35> /usr/lib/swift/libswiftXPC.dylib
+2026-12-06T16:22:36.5112610Z        0x1c6885000 -        0x1c68859cf  libswiftCoreImage.dylib (2) <81063659-6977-35A1-BED6-2769A201B09C> /usr/lib/swift/libswiftCoreImage.dylib
+2026-12-06T16:22:36.5113360Z        0x1c6886000 -        0x1c6886ab3  libswiftIOKit.dylib (1) <E7056659-3007-3E61-B43E-9F0B975C2A0E> /usr/lib/swift/libswiftIOKit.dylib
+2026-12-06T16:22:36.5114320Z        0x1c70b3000 -        0x1c70b32c7  com.apple.WebInspectorUI (20621 - 20621.3.11.11.3) <43E7F084-89BD-3991-A13B-FCA44F07F8A7> /System/Library/PrivateFrameworks/WebInspectorUI.framework/Versions/A/WebInspectorUI
+2026-12-06T16:22:36.5115440Z        0x1c86ef000 -        0x1c873354b  libbootpolicy.dylib (265.100.17) <52D55ABC-785F-3174-AB52-201904B81C06> /usr/lib/libbootpolicy.dylib
+2026-12-06T16:22:36.5116380Z        0x1c8e86000 -        0x1c94ce77f  com.apple.SceneKit (1.0 - 603.914) <CB97FAE8-2FD7-381E-9414-0AE6D85258CD> /System/Library/Frameworks/SceneKit.framework/Versions/A/SceneKit
+2026-12-06T16:22:36.5117230Z        0x1ca0df000 -        0x1ca0f6a4b  libswiftsimd.dylib (21) <5189F6BA-9C49-32AA-A21A-8BA2DA1A105E> /usr/lib/swift/libswiftsimd.dylib
+2026-12-06T16:22:36.5118350Z        0x1ca188000 -        0x1ca261c3f  com.apple.TextInput (1.0 - 1.0) <9E86EB23-CCA6-3F7F-B780-7FA60911C639> /System/Library/PrivateFrameworks/TextInput.framework/Versions/A/TextInput
+2026-12-06T16:22:36.5119390Z        0x1cafce000 -        0x1cafdb6ff  com.apple.CaptiveNetworkSupport (13.0 - 1) <DED90272-9E1B-3073-B6B2-24125A5EB17C> /System/Library/PrivateFrameworks/CaptiveNetwork.framework/Versions/A/CaptiveNetwork
+2026-12-06T16:22:36.5120430Z        0x1cb44d000 -        0x1cb4892fb  libncurses.5.4.dylib (79.0.0.700.1) <3CF336C4-D66E-3BAA-961F-32D24A73620B> /usr/lib/libncurses.5.4.dylib
+2026-12-06T16:22:36.5121530Z        0x1cb48a000 -        0x1cb49329f  com.apple.IOAccelMemoryInfo (1.0 - 1) <8AC6ECD6-BD2F-31A7-BB88-FE409ED7ABBC> /System/Library/PrivateFrameworks/IOAccelMemoryInfo.framework/Versions/A/IOAccelMemoryInfo
+2026-12-06T16:22:36.5122750Z        0x1cc8a2000 -        0x1cc8bc96f  libCGInterfaces.dylib (611.140.2.701.1) <F0E86440-71CD-3A8C-9869-AD661C4644B1> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vImage.framework/Versions/A/Libraries/libCGInterfaces.dylib
+2026-12-06T16:22:36.5124080Z        0x1ccefc000 -        0x1ccf02bdf  com.apple.MSUDataAccessor (1.0 - 1) <67D209F9-6FF4-3336-A092-EBC4FB854BD4> /System/Library/PrivateFrameworks/MSUDataAccessor.framework/Versions/A/MSUDataAccessor
+2026-12-06T16:22:36.5125500Z        0x1cd276000 -        0x1cd2d6adf  com.apple.SoftwareUpdateCoreSupport (1.0 - 1) <9A6921D1-1736-31BA-A510-EF26790C69A2> /System/Library/PrivateFrameworks/SoftwareUpdateCoreSupport.framework/Versions/A/SoftwareUpdateCoreSupport
+2026-12-06T16:22:36.5126720Z        0x1cee2a000 -        0x1cee6cd9f  com.apple.AttributeGraph (6.5.1 - 6.5.1) <B8871E2F-044F-31C5-944E-9655E0979E9A> /System/Library/PrivateFrameworks/AttributeGraph.framework/Versions/A/AttributeGraph
+2026-12-06T16:22:36.5127870Z        0x1cfbb9000 -        0x1cfe2137f  com.apple.RawCamera.bundle (9.31.0 - 1738.140.3.0.22) <40CE319E-C5EF-3E63-9759-1A6811DB5682> /System/Library/CoreServices/RawCamera.bundle/Contents/MacOS/RawCamera
+2026-12-06T16:22:36.5128980Z        0x1cffe2000 -        0x1d001d52f  com.apple.MobileBluetooth (1.0 - 1.0) <40DD5DCB-996A-3BA3-92D9-50B9AFB30AA1> /System/Library/PrivateFrameworks/MobileBluetooth.framework/Versions/A/MobileBluetooth
+2026-12-06T16:22:36.5129980Z        0x1d33ff000 -        0x1d34063b8  libswiftMetal.dylib (368.54) <E0C2346B-1ED4-38D8-93D5-D9E05AB1FF7C> /usr/lib/swift/libswiftMetal.dylib
+2026-12-06T16:22:36.5130690Z        0x1d406d000 -        0x1d41157ff  libFDR.dylib (1300.120.3) <EBABB96C-6380-32DF-BEAF-B0A8860A1DDF> /usr/lib/libFDR.dylib
+2026-12-06T16:22:36.5131480Z        0x1d4116000 -        0x1d41933bf  com.apple.TimeSync (1.0 - 1340.15) <7AB45A64-8965-334D-A399-AC3A60DB9664> /System/Library/PrivateFrameworks/TimeSync.framework/Versions/A/TimeSync
+2026-12-06T16:22:36.5132580Z        0x1d4c1f000 -        0x1d4c3515f  com.apple.SoftwareUpdateCoreConnect (1.0 - 1) <7F8B4D36-D820-3B99-A70B-83B7C6402A7D> /System/Library/PrivateFrameworks/SoftwareUpdateCoreConnect.framework/Versions/A/SoftwareUpdateCoreConnect
+2026-12-06T16:22:36.5133710Z        0x1d5bdc000 -        0x1d5be52df  com.apple.audio.IOKitten (300.1 - 300.1) <55C24FA7-24BE-3C5D-B696-C50B7A615C24> /System/Library/PrivateFrameworks/IOKitten.framework/Versions/A/IOKitten
+2026-12-06T16:22:36.5134810Z        0x1d73db000 -        0x1d743901f  com.apple.osanalytics.OSAnalytics (1.0 - 1) <18181076-E759-3A14-A61A-894728EE750B> /System/Library/PrivateFrameworks/OSAnalytics.framework/Versions/A/OSAnalytics
+2026-12-06T16:22:36.5135840Z        0x1d87a7000 -        0x1d87a8e25  libswiftQuartzCore.dylib (4) <B5BA45BC-B779-3BA1-B1E2-66D39D9E4287> /usr/lib/swift/libswiftQuartzCore.dylib
+2026-12-06T16:22:36.5136660Z        0x1d8b9c000 -        0x1d8ba1967  com.apple.kperf (1.0 - 1) <BB6B4BC7-B44F-31D5-B074-697F32638781> /System/Library/PrivateFrameworks/kperf.framework/Versions/A/kperf
+2026-12-06T16:22:36.5137670Z        0x1d8ca6000 -        0x1d8cab45f  com.apple.MobileSystemServices (1.0 - 1) <87C0812C-9976-3B4C-BC51-9CA0B7FB797C> /System/Library/PrivateFrameworks/MobileSystemServices.framework/Versions/A/MobileSystemServices
+2026-12-06T16:22:36.5138700Z        0x1d94cd000 -        0x1d968aedf  com.apple.ModelIO (266.1.12 - 266.1.12) <BB0B5CE3-7655-3EE2-A81F-6E92B498C7EF> /System/Library/Frameworks/ModelIO.framework/Versions/A/ModelIO
+2026-12-06T16:22:36.5139530Z        0x1da11c000 -        0x1da13b1df  libamsupport.dylib (407.100.7) <C3F2FD32-BE37-3269-8A47-348945620EB1> /usr/lib/libamsupport.dylib
+2026-12-06T16:22:36.5140440Z        0x1dba94000 -        0x1dbac5aff  com.apple.DeviceIdentity (1.0 - 1) <E8EF3925-F019-373C-9BB4-A8173CF3354B> /System/Library/PrivateFrameworks/DeviceIdentity.framework/Versions/A/DeviceIdentity
+2026-12-06T16:22:36.5141430Z        0x1dce03000 -        0x1dce11815  libswiftUniformTypeIdentifiers.dylib (840.10) <D816F4FA-D05C-3212-9BA8-8B924222C866> /usr/lib/swift/libswiftUniformTypeIdentifiers.dylib
+2026-12-06T16:22:36.5142290Z        0x1dce12000 -        0x1dcec9a5f  libswiftAccelerate.dylib (65) <8F8CB3E8-D67E-32E2-9A21-639C7051B329> /usr/lib/swift/libswiftAccelerate.dylib
+2026-12-06T16:22:36.5143090Z        0x1dd00b000 -        0x1dd01b55f  libpartition2_dynamic.dylib (3196.140.10.700.1) <4E5B5754-D5CC-3FD4-8C75-2B9B2C944CEE> /usr/lib/libpartition2_dynamic.dylib
+2026-12-06T16:22:36.5144130Z        0x1dd4d6000 -        0x1dd4de89f  com.apple.AFKUser (1.0 - 1) <54C23962-D750-3212-A6E1-EA8B1F2FD2B1> /System/Library/PrivateFrameworks/AFKUser.framework/Versions/A/AFKUser
+2026-12-06T16:22:36.5145030Z        0x1e0b6c000 -        0x1e0b6db66  libswiftCryptoTokenKit.dylib (738.100.34.701.1) <AF59FB7D-7195-3423-BD89-1474C6119DF2> /usr/lib/swift/libswiftCryptoTokenKit.dylib
+2026-12-06T16:22:36.5145810Z        0x1e23b0000 -        0x1e23b1d8b  libswiftOSLog.dylib (8) <968F4440-8097-33FD-B25B-7E54760BA327> /usr/lib/swift/libswiftOSLog.dylib
+2026-12-06T16:22:36.5146690Z        0x1e5ef1000 -        0x1e5fedbdf  com.apple.Symbolication (16.0 - 64570.58.1) <1AA8FA81-E3B6-33D1-9AD0-6FFE2F86B9DA> /System/Library/PrivateFrameworks/Symbolication.framework/Versions/A/Symbolication
+2026-12-06T16:22:36.5147680Z        0x1e6666000 -        0x1e666d0ff  com.apple.framework.netrb (1.0 - 1) <558095D9-2FF6-3841-B826-95429C63B984> /System/Library/PrivateFrameworks/Netrb.framework/Versions/A/Netrb
+2026-12-06T16:22:36.5148660Z        0x1e66a2000 -        0x1e66c6fff  com.apple.CoreMaterial (1.0 - 1) <31148E4E-0458-38F4-B61C-4568DA35A852> /System/Library/PrivateFrameworks/CoreMaterial.framework/Versions/A/CoreMaterial
+2026-12-06T16:22:36.5149650Z        0x1e9ff0000 -        0x1ea00021f  com.apple.OSLog (1.0 - 1643.120.5) <21D510B6-1C6D-35B9-8588-89C203430178> /System/Library/Frameworks/OSLog.framework/Versions/A/OSLog
+2026-12-06T16:22:36.5150670Z        0x1ea229000 -        0x1ea3327dc  com.apple.InternalSwiftProtobuf (1.0 - 1.26.0) <07FF0016-A96B-3E94-909B-6105053D0F78> /System/Library/PrivateFrameworks/InternalSwiftProtobuf.framework/Versions/A/InternalSwiftProtobuf
+2026-12-06T16:22:36.5151760Z        0x1ea3f7000 -        0x1ea4022ff  com.apple.HIDDisplay (1.0 - 1) <9F3E8563-F26A-3345-BD0C-4F77C85B6942> /System/Library/PrivateFrameworks/HIDDisplay.framework/Versions/A/HIDDisplay
+2026-12-06T16:22:36.5152720Z        0x1ec929000 -        0x1ec99d932  com.apple.security.CryptoKit (1.0 - 1) <AAFCC7C2-946B-3BB2-9405-5C461516BE24> /System/Library/Frameworks/CryptoKit.framework/Versions/A/CryptoKit
+2026-12-06T16:22:36.5153700Z        0x1f1570000 -        0x1f1570c5b  com.apple.FeatureFlags (1.0 - 97) <DB954DC0-AB7A-3E95-88B6-1013E117A874> /System/Library/PrivateFrameworks/FeatureFlags.framework/Versions/A/FeatureFlags
+2026-12-06T16:22:36.5155080Z        0x1f15f8000 -        0x1f162a1bf  com.apple.WiFiPeerToPeer (735.2.0 - 735.2) <A4908BE0-0922-36B9-847E-AD7FB5219007> /System/Library/PrivateFrameworks/WiFiPeerToPeer.framework/Versions/A/WiFiPeerToPeer
+2026-12-06T16:22:36.5156150Z        0x1fa89c000 -        0x1fa8bf4e7  libswiftSwiftOnoneSupport.dylib (6.1.2 - 6.1.2.1.102) <0B5DFCAF-8738-3AE0-89D6-35F453C74E1F> /usr/lib/swift/libswiftSwiftOnoneSupport.dylib
+2026-12-06T16:22:36.5157200Z        0x1fae12000 -        0x1fae1465f  com.apple.ConfigProfileHelper (17.1 - 1722) <ADF6DC91-DF96-3D9B-B115-2BD5840B659A> /System/Library/PrivateFrameworks/ConfigProfileHelper.framework/Versions/A/ConfigProfileHelper
+2026-12-06T16:22:36.5158300Z        0x1fb42c000 -        0x1fc7c043f  com.apple.ANECompiler (8.5.5 - 8.5.5) <0DE341FE-280C-32B6-A4F2-84F157369690> /System/Library/PrivateFrameworks/ANECompiler.framework/Versions/A/ANECompiler
+2026-12-06T16:22:36.5159310Z        0x1fddb6000 -        0x1fddbd2f7  libCoreFSCache.dylib (301.1) <5D5102B2-BEF1-3F7F-BA6C-46DA35B99EFB> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libCoreFSCache.dylib
+2026-12-06T16:22:36.5160320Z        0x1fddbe000 -        0x1fddc3647  libCoreVMClient.dylib (301.1) <1035363C-CF3A-3077-A817-82321F052416> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libCoreVMClient.dylib
+2026-12-06T16:22:36.5161270Z        0x1fddc4000 -        0x1fddd4277  com.apple.opengl (21.1.1 - 21.1.1) <E4DA88A3-2AAF-38C1-AFBC-DEE487B3BC1A> /System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL
+2026-12-06T16:22:36.5162260Z        0x1fddd5000 -        0x1fddd77af  libCVMSPluginSupport.dylib (21.1.2) <30523772-B26E-304A-B08D-CF932A352CE3> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libCVMSPluginSupport.dylib
+2026-12-06T16:22:36.5163620Z        0x1fddd8000 -        0x1fdde06bf  libGFXShared.dylib (21.1.2) <FCA63806-0655-3729-B45D-27EF4736D705> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGFXShared.dylib
+2026-12-06T16:22:36.5164600Z        0x1fdde1000 -        0x1fde13ce3  libGLImage.dylib (21.1.2) <FC0A3A5D-A671-36D9-8691-64FE66F2FB4D> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGLImage.dylib
+2026-12-06T16:22:36.5165530Z        0x1fde14000 -        0x1fde4e32f  libGLU.dylib (21.1.2) <515617F1-7070-327C-B9FC-A6380D9EA3AF> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGLU.dylib
+2026-12-06T16:22:36.5166440Z        0x1fdfa0000 -        0x1fdfa9bcf  libGL.dylib (21.1.2) <291CD700-BD21-36A4-9000-C546DCC3AAA0> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGL.dylib
+2026-12-06T16:22:36.5167370Z        0x1fe33c000 -        0x1fe4711ff  com.apple.audio.AVFAudio (1.0 - 684.701) <FD97B212-A79B-3704-B0F4-AED605BEBFCE> /System/Library/Frameworks/AVFAudio.framework/Versions/A/AVFAudio
+2026-12-06T16:22:36.5168370Z        0x1fee73000 -        0x1fee75d1f  com.apple.BrowserEngineCore (1.0 - 1) <74DB56B4-5325-311D-B6BB-39145DB0F18F> /System/Library/Frameworks/BrowserEngineCore.framework/Versions/A/BrowserEngineCore
+2026-12-06T16:22:36.5169420Z        0x1ff310000 -        0x1ff355b5f  com.apple.CoreTransferable (1.0.1 - 1) <8451503A-4CD8-30FC-AB42-D7D6FD640D46> /System/Library/Frameworks/CoreTransferable.framework/Versions/A/CoreTransferable
+2026-12-06T16:22:36.5170430Z        0x1ff895000 -        0x1ff897abf  com.apple.DataDetection (8.0 - 801.2) <68F8B642-CCF3-381E-B502-877627F9ABD2> /System/Library/Frameworks/DataDetection.framework/Versions/A/DataDetection
+2026-12-06T16:22:36.5171520Z        0x1ff898000 -        0x1ff8b078c  com.apple.dt.DeveloperToolsSupport (22.10.5 - 22.10.5) <04DEA8BB-30EE-35C1-A304-519964731C30> /System/Library/Frameworks/DeveloperToolsSupport.framework/Versions/A/DeveloperToolsSupport
+2026-12-06T16:22:36.5172680Z        0x1ff9e5000 -        0x1ffaaf07f  com.apple.ExtensionFoundation (97 - 97) <4354B979-D21A-398F-8E7F-FB30B4D1FDA1> /System/Library/Frameworks/ExtensionFoundation.framework/Versions/A/ExtensionFoundation
+2026-12-06T16:22:36.5174120Z        0x201699000 -        0x2016b609f  com.apple.MPSBenchmarkLoop (1.0 - 1) <5635E902-5CCE-32B4-814E-8522835134B8> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSBenchmarkLoop.framework/Versions/A/MPSBenchmarkLoop
+2026-12-06T16:22:36.5175460Z        0x2016b7000 -        0x2016cb1bf  com.apple.MPSFunctions (1.0 - 1) <5FCB656D-7090-3C9C-991F-C1D10FCCB77D> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSFunctions.framework/Versions/A/MPSFunctions
+2026-12-06T16:22:36.5176810Z        0x2016cc000 -        0x2027d8e7f  com.apple.MetalPerformanceShadersGraph (5.6.2 - 5.6.2) <CB320330-CB8A-33F5-9916-70A35FAF1783> /System/Library/Frameworks/MetalPerformanceShadersGraph.framework/Versions/A/MetalPerformanceShadersGraph
+2026-12-06T16:22:36.5177970Z        0x2042c9000 -        0x204403022  com.apple.SwiftData (1.0 - 98.1) <4B8E73F6-8D96-32CA-87CF-F83E4DB21E83> /System/Library/Frameworks/SwiftData.framework/Versions/A/SwiftData
+2026-12-06T16:22:36.5178900Z        0x204404000 -        0x204fc619f  com.apple.SwiftUICore (6.5.4 - 6.5.4) <6890D0C7-F5AE-3146-AB4C-9C73CC20DC72> /System/Library/Frameworks/SwiftUICore.framework/Versions/A/SwiftUICore
+2026-12-06T16:22:36.5179840Z        0x204fc7000 -        0x204fd7edf  com.apple.Symbols (1.0 - 167.5.0.2) <D913A5C1-A8BA-347C-980A-B90B4E0F68BE> /System/Library/Frameworks/Symbols.framework/Versions/A/Symbols
+2026-12-06T16:22:36.5180940Z        0x242f9c000 -        0x2432cd0ff  libANGLE-shared.dylib (621.3.11.11.3) <03C2514B-8811-33FF-8DC1-E01A7F240E8E> /System/Library/Frameworks/WebKit.framework/Versions/A/Frameworks/WebCore.framework/Versions/A/Frameworks/libANGLE-shared.dylib
+2026-12-06T16:22:36.5182200Z        0x243ddf000 -        0x243dfaddf  com.apple.AAAFoundation (1.0 - 1) <6F1D0439-A571-3675-86DC-64B691E90B64> /System/Library/PrivateFrameworks/AAAFoundation.framework/Versions/A/AAAFoundation
+2026-12-06T16:22:36.5183430Z        0x247183000 -        0x2471978ff  com.apple.AppleDeviceQuerySupport (1.0 - 340.120.3) <1F0D438C-231F-3EBC-977A-0CD93E67729A> /System/Library/PrivateFrameworks/AppleDeviceQuerySupport.framework/Versions/A/AppleDeviceQuerySupport
+2026-12-06T16:22:36.5185180Z        0x2475c5000 -        0x247798577  com.apple.cmphoto.AppleJPEGXL (1.0 - 1) <C95B7B14-12F2-3C64-9D5B-D46814E1948F> /System/Library/PrivateFrameworks/AppleJPEGXL.framework/Versions/A/AppleJPEGXL
+2026-12-06T16:22:36.5186220Z        0x247799000 -        0x2477ef20f  com.apple.AppleKeyStore (1.0 - 1.0) <E096AF42-E7D1-3675-9E1B-4DDB6A3E591B> /System/Library/PrivateFrameworks/AppleKeyStore.framework/Versions/A/AppleKeyStore
+2026-12-06T16:22:36.5187440Z        0x247f27000 -        0x247f3fc5f  com.apple.private.AppleMobileFileIntegrity-fmk (1.0 - 1) <E5C14378-DAF2-3184-BA71-C06382574AFE> /System/Library/PrivateFrameworks/AppleMobileFileIntegrity.framework/Versions/A/AppleMobileFileIntegrity
+2026-12-06T16:22:36.5188650Z        0x248317000 -        0x24834557f  com.apple.imgaudio.AudioAnalytics (1.0 - 1) <214027AB-26F0-3E46-B837-EFDA37DA8136> /System/Library/PrivateFrameworks/AudioAnalytics.framework/Versions/A/AudioAnalytics
+2026-12-06T16:22:36.5189770Z        0x2499d9000 -        0x2499daeb7  com.apple.CMCaptureDevice (587.140.12) <62B002C6-2113-3F80-B8D2-D437C9E07186> /System/Library/PrivateFrameworks/CMCaptureDevice.framework/Versions/A/CMCaptureDevice
+2026-12-06T16:22:36.5190820Z        0x249aa3000 -        0x249c76fff  com.apple.CMImaging (1.0 - 587.140.12) <519A6693-D596-3010-8691-B4FC3D74E65A> /System/Library/PrivateFrameworks/CMImaging.framework/Versions/A/CMImaging
+2026-12-06T16:22:36.5191770Z        0x249c77000 -        0x249d826ff  com.apple.CMPhoto (1.0 - 1) <F18AD5A1-9F88-3EE1-A510-761CEFD00575> /System/Library/PrivateFrameworks/CMPhoto.framework/Versions/A/CMPhoto
+2026-12-06T16:22:36.5192810Z        0x24a7ca000 -        0x24a80323f  com.apple.CinematicFraming (1.0 - 587.140.12) <C240812B-045A-36CC-991E-AA25406780F2> /System/Library/PrivateFrameworks/CinematicFraming.framework/Versions/A/CinematicFraming
+2026-12-06T16:22:36.5194170Z        0x24b90d000 -        0x24b930d5f  com.apple.CollectionViewCore (1.0 - 1) <39F7A7F2-157E-3749-B600-FDF49C621808> /System/Library/PrivateFrameworks/CollectionViewCore.framework/Versions/A/CollectionViewCore
+2026-12-06T16:22:36.5195310Z        0x24b931000 -        0x24ba74297  com.apple.CollectionsInternal (1.1.0 - 103.5) <70871CAA-041D-32B7-8930-ECCC9ED81E63> /System/Library/PrivateFrameworks/CollectionsInternal.framework/Versions/A/CollectionsInternal
+2026-12-06T16:22:36.5196500Z        0x24c3eb000 -        0x24c47277f  com.apple.audio.coreaudio.Stravinsky (1.0 - 1) <9FD8A947-58B8-314C-A0D5-EFF32F8C3E11> /System/Library/PrivateFrameworks/CoreAudioOrchestration.framework/Versions/A/CoreAudioOrchestration
+2026-12-06T16:22:36.5197650Z        0x24f39b000 -        0x24f3c0c43  com.apple.CoreUtilsExtras (7.9 - 790.22) <A7263F93-E55E-3352-837C-66B9226BA3E9> /System/Library/PrivateFrameworks/CoreUtilsExtras.framework/Versions/A/CoreUtilsExtras
+2026-12-06T16:22:36.5198810Z        0x24f497000 -        0x24f546d5f  com.apple.security.CryptoKit-Private (1.0 - 1) <E1A4802A-BBEC-3001-AA94-CB4F22A6377E> /System/Library/PrivateFrameworks/CryptoKitPrivate.framework/Versions/A/CryptoKitPrivate
+2026-12-06T16:22:36.5199950Z        0x24ff37000 -        0x24ff4d27f  com.apple.DistributedSensing (1.0 - 1) <DC54E49C-D3AE-3163-8E44-9060019DDC83> /System/Library/PrivateFrameworks/DistributedSensing.framework/Versions/A/DistributedSensing
+2026-12-06T16:22:36.5201000Z        0x251b85000 -        0x251b856e3  com.apple.FontServices (1.0 - 1) <20AAC7D8-AF87-3165-B87D-F441B96D256D> /System/Library/PrivateFrameworks/FontServices.framework/Versions/A/FontServices
+2026-12-06T16:22:36.5202180Z        0x251b86000 -        0x251c4edef  libXTFontStaticRegistryData.dylib (309.6.0.2) <7450EC99-13A7-35C9-BA10-1B8300C8AE5B> /System/Library/PrivateFrameworks/FontServices.framework/libXTFontStaticRegistryData.dylib
+2026-12-06T16:22:36.5203280Z        0x251c50000 -        0x251c5bfdf  com.apple.FramePacing (1.0 - 1) <68394E6B-E870-3D4A-A724-DCF5A84D32EE> /System/Library/PrivateFrameworks/FramePacing.framework/Versions/A/FramePacing
+2026-12-06T16:22:36.5204370Z        0x2527c5000 -        0x2527ca747  libGPUCompilerUtils.dylib (32023.622) <CF876060-53AC-32E4-B51E-D5597AA06178> /System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/libGPUCompilerUtils.dylib
+2026-12-06T16:22:36.5205550Z        0x256854000 -        0x25689401f  libllvm-flatbuffers.dylib (32023.622) <1D083C3E-ECC7-35F4-AEC9-8AEC19BD2247> /System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/libllvm-flatbuffers.dylib
+2026-12-06T16:22:36.5206590Z        0x25aac2000 -        0x25ab1bdbf  com.apple.IO80211 (1.0 - 1) <3160ED81-4AEA-3189-9228-E9E5C8A20C68> /System/Library/PrivateFrameworks/IO80211.framework/Versions/A/IO80211
+2026-12-06T16:22:36.5207590Z        0x25ab1f000 -        0x25ab28f5f  com.apple.IPConfiguration (1.21 - 1.21) <ADCB57E2-4123-3A86-81B3-354D64547105> /System/Library/PrivateFrameworks/IPConfiguration.framework/Versions/A/IPConfiguration
+2026-12-06T16:22:36.5208800Z        0x25b3a6000 -        0x25b48ac3f  com.apple.InstalledContentLibrary (1.0 - 1.0) <2001F302-53F5-390B-A748-9EF1C209D126> /System/Library/PrivateFrameworks/InstalledContentLibrary.framework/Versions/A/InstalledContentLibrary
+2026-12-06T16:22:36.5210080Z        0x25e3f8000 -        0x25e42e33f  com.apple.audio.CoreAudio.IsolatedCoreAudioClient (1.0 - 1) <3EE745EB-FA66-3040-869F-2748C8E3E5C3> /System/Library/PrivateFrameworks/IsolatedCoreAudioClient.framework/Versions/A/IsolatedCoreAudioClient
+2026-12-06T16:22:36.5211370Z        0x25f8b6000 -        0x25f9d3f7f  com.apple.LocalAuthenticationCore (1656.140.4.700.1) <417E889A-4820-3FAD-8FC3-AB13813A1B22> /System/Library/PrivateFrameworks/LocalAuthenticationCore.framework/Versions/A/LocalAuthenticationCore
+2026-12-06T16:22:36.5212440Z        0x25fb6f000 -        0x2602007cf  com.apple.MIL (3405.2 - 3405.2.1) <2BA5F4FD-167D-350F-A7EE-757B6E04B571> /System/Library/PrivateFrameworks/MIL.framework/Versions/A/MIL
+2026-12-06T16:22:36.5213590Z        0x260352000 -        0x2603ad1c3  com.apple.mlcompiler.runtime (3404.3.1 - 3404.3.1) <7B2A34F4-04EE-34D2-AB88-67E0A572EAAE> /System/Library/PrivateFrameworks/MLCompilerRuntime.framework/Versions/A/MLCompilerRuntime
+2026-12-06T16:22:36.5214760Z        0x2603ae000 -        0x2603c77bf  com.apple.mlcompiler.services (3404.3.1 - 3404.3.1) <76A693E7-CA29-3C2B-B5E7-5B8936B5B8FF> /System/Library/PrivateFrameworks/MLCompilerServices.framework/Versions/A/MLCompilerServices
+2026-12-06T16:22:36.5215880Z        0x262781000 -        0x2627d6c3f  com.apple.MessageSecurity (1.0 - 115.100.9) <D7E527BE-2131-39EF-A4A7-8C7F4E116C2C> /System/Library/PrivateFrameworks/MessageSecurity.framework/Versions/A/MessageSecurity
+2026-12-06T16:22:36.5216970Z        0x266a22000 -        0x266b417af  com.apple.ParsingInternal (0.0.1 - 103.5) <B1257868-649D-3DFD-97DF-286A2B9F7D87> /System/Library/PrivateFrameworks/ParsingInternal.framework/Versions/A/ParsingInternal
+2026-12-06T16:22:36.5218200Z        0x269c8b000 -        0x269caa67f  com.apple.accessibility.PhotosensitivityProcessing (1.0 - 1) <21841969-32F2-3137-BD1D-6369268C4324> /System/Library/PrivateFrameworks/PhotosensitivityProcessing.framework/Versions/A/PhotosensitivityProcessing
+2026-12-06T16:22:36.5219450Z        0x26ab1e000 -        0x26aba147f  com.apple.ProDisplayLibrary (9.4.6 - 9.4.6) <6EB914C5-900E-3BB6-A5EA-2872857A2482> /System/Library/PrivateFrameworks/ProDisplayLibrary.framework/Versions/A/ProDisplayLibrary
+2026-12-06T16:22:36.5220580Z        0x26b7e0000 -        0x26b7e8efb  com.apple.ReflectionInternal (1.0.0 - 103.5) <EB2B16D8-78C0-392E-8188-A47AEB53C6B8> /System/Library/PrivateFrameworks/ReflectionInternal.framework/Versions/A/ReflectionInternal
+2026-12-06T16:22:36.5221750Z        0x26c4b7000 -        0x26c4cba87  com.apple.RuntimeInternal (1.0.0 - 103.5) <9701855D-272A-36C2-8037-FBC961625E83> /System/Library/PrivateFrameworks/RuntimeInternal.framework/Versions/A/RuntimeInternal
+2026-12-06T16:22:36.5222790Z        0x26c5ae000 -        0x26c63315f  com.apple.SFSymbolsFramework (1 - 167.5.0.2) <3670BBA6-1A5A-33A9-A248-AA6A913EF1B9> /System/Library/PrivateFrameworks/SFSymbols.framework/Versions/A/SFSymbols
+2026-12-06T16:22:36.5223950Z        0x275a4b000 -        0x275a7700f  com.apple.security.SwiftASN1Internal (1.0 - 1) <2575D972-55B0-3DAD-99FE-E7D22F5FADD7> /System/Library/PrivateFrameworks/SwiftASN1Internal.framework/Versions/A/SwiftASN1Internal
+2026-12-06T16:22:36.5225020Z        0x27850f000 -        0x27854309f  com.apple.tightbeam (1.0 - 386.120.4) <90B95999-42FE-3746-95FB-C1FFC0DCCE8D> /System/Library/PrivateFrameworks/Tightbeam.framework/Versions/A/Tightbeam
+2026-12-06T16:22:36.5226160Z        0x27a29c000 -        0x27a3eaa5f  com.apple.UIIntelligenceSupport (1.0 - 1) <788D2FD8-C2D6-33B7-AF40-FC54CEE2A987> /System/Library/PrivateFrameworks/UIIntelligenceSupport.framework/Versions/A/UIIntelligenceSupport
+2026-12-06T16:22:36.5227430Z        0x27a566000 -        0x27a566539  com.apple.USDLib_FormatLoaderProxy (1.0 - 22.7.5) <5CADCF8D-1F9F-36ED-A8A7-EE6855E64EAB> /System/Library/PrivateFrameworks/USDLib_FormatLoaderProxy.framework/Versions/A/USDLib_FormatLoaderProxy
+2026-12-06T16:22:36.5228810Z        0x27bd51000 -        0x27bd52197  com.apple.VideoToolboxParavirtualizationSupport (40.8 - 40.8) <04535E60-ADB7-3958-81A1-4373E97E7442> /System/Library/PrivateFrameworks/VideoToolboxParavirtualizationSupport.framework/Versions/A/VideoToolboxParavirtualizationSupport
+2026-12-06T16:22:36.5230060Z        0x27df1f000 -        0x27e1990df  com.apple.WebGPU (20621 - 20621.3.11.11.3) <E9ADA21F-EFEC-38EF-AC3C-A722ECEAD21E> /System/Library/PrivateFrameworks/WebGPU.framework/Versions/A/WebGPU
+2026-12-06T16:22:36.5231090Z        0x27e367000 -        0x27e385f1f  com.apple.WindowManagement (278.4.7) <9BC05580-76C5-3C90-86B0-F3A73D482D38> /System/Library/PrivateFrameworks/WindowManagement.framework/Versions/A/WindowManagement
+2026-12-06T16:22:36.5232480Z        0x27f327000 -        0x27f32b57f  com.apple.WritingTools (1.0 - 1) <8C24DE5B-6488-3A2E-B0ED-F89A36BCABDA> /System/Library/PrivateFrameworks/WritingTools.framework/Versions/A/WritingTools
+2026-12-06T16:22:36.5233500Z        0x284c03000 -        0x284c05c5f  libAXSafeCategoryBundle.dylib (3148.15.36) <52B1AC2E-7538-3D1B-8036-4471F60DA71B> /usr/lib/libAXSafeCategoryBundle.dylib
+2026-12-06T16:22:36.5234340Z        0x284c85000 -        0x284d1dfe7  libAppleArchive.dylib (423.100.6.701.1) <BAE9C2BD-49EB-30E4-8BB0-8D3F170D612C> /usr/lib/libAppleArchive.dylib
+2026-12-06T16:22:36.5235150Z        0x284dba000 -        0x284dc46df  libCoreEntitlements.dylib (69.100.2) <D7494AAB-D51A-3892-B4A1-61A14683133C> /usr/lib/libCoreEntitlements.dylib
+2026-12-06T16:22:36.5235940Z        0x284f5a000 -        0x284f6183f  libReverseProxyDevice.dylib (104) <1936ED0D-DE2D-35D5-A7BF-ADAF0DD41A6F> /usr/lib/libReverseProxyDevice.dylib
+2026-12-06T16:22:36.5236690Z        0x284f62000 -        0x284f69109  libRosetta.dylib (349) <9C6BE278-D18F-365D-97BE-E27C0DC5E9CE> /usr/lib/libRosetta.dylib
+2026-12-06T16:22:36.5237330Z        0x284fc5000 -        0x284fce41f  libTLE.dylib (69.100.2) <5A69D2AA-DB36-3156-8A6B-F91BF5D84A62> /usr/lib/libTLE.dylib
+2026-12-06T16:22:36.5237950Z        0x2851f9000 -        0x2853094b7  libcrypto.46.dylib (107) <BC66D986-E39E-3134-8928-2723DDCF67E4> /usr/lib/libcrypto.46.dylib
+2026-12-06T16:22:36.5238540Z        0x285347000 -        0x285362567  libhvf.dylib (9) <E23958C9-2247-3914-B7B4-F7FEE214EC68> /usr/lib/libhvf.dylib
+2026-12-06T16:22:36.5239120Z        0x285807000 -        0x28580ef27  libmrc.dylib (2600.140.3.705.1) <F7B94A15-039F-3E95-8688-6184E1352011> /usr/lib/libmrc.dylib
+2026-12-06T16:22:36.5240000Z        0x285d26000 -        0x285d5e1d7  libssl.48.dylib (107) <669B5543-DD02-3371-9292-2F4A5F43703F> /usr/lib/libssl.48.dylib
+2026-12-06T16:22:36.5240750Z        0x285f48000 -        0x285f488d9  libswiftDataDetection.dylib (801.2) <BD2E2489-E06D-3FFB-9DDD-8CC8C9C5C369> /usr/lib/swift/libswiftDataDetection.dylib
+2026-12-06T16:22:36.5241640Z        0x285f49000 -        0x285f5da7f  libswiftDistributed.dylib (6.1.2 - 6.1.2.1.102) <797B5D55-9517-3BA1-A0CF-14D184929802> /usr/lib/swift/libswiftDistributed.dylib
+2026-12-06T16:22:36.5242460Z        0x285f75000 -        0x285f82e97  libswiftObservation.dylib (6.1.2 - 6.1.2.1.102) <3C2EF572-2AF9-3935-B1ED-288483426F0D> /usr/lib/swift/libswiftObservation.dylib
+2026-12-06T16:22:36.5243290Z        0x285f92000 -        0x285f9e847  libswiftRegexBuilder.dylib (6.1.2 - 6.1.2.1.102) <9E866DB0-02F2-3124-8ECA-ED9456BD3AE5> /usr/lib/swift/libswiftRegexBuilder.dylib
+2026-12-06T16:22:36.5244150Z        0x285fe2000 -        0x285feb97f  libswiftSynchronization.dylib (6.1.2 - 6.1.2.1.102) <D3492E2C-8F72-3E9D-A54B-687A7E2F309F> /usr/lib/swift/libswiftSynchronization.dylib
+2026-12-06T16:22:36.5244940Z        0x285fec000 -        0x2860066f7  libswiftSystem.dylib (64) <5FA9E1E8-2C26-3E5B-8099-AF2A65D29B87> /usr/lib/swift/libswiftSystem.dylib
+2026-12-06T16:22:36.5245710Z        0x28605b000 -        0x28605d7ef  libswift_Builtin_float.dylib (6.1.2 - 6.1.2.1.102) <61A52140-44CE-3A3D-BF5E-3BC701CA0675> /usr/lib/swift/libswift_Builtin_float.dylib
+2026-12-06T16:22:36.5246540Z        0x28605e000 -        0x2860dec63  libswift_Concurrency.dylib (6.1.2 - 6.1.2.1.102) <958BC722-FE48-3F50-A552-4338954840CF> /usr/lib/swift/libswift_Concurrency.dylib
+2026-12-06T16:22:36.5247350Z        0x28611a000 -        0x2861bc2cf  libswift_RegexParser.dylib (6.1.2 - 6.1.2.1.102) <34A8C5F3-E9CC-3944-8156-0B8500C34BFF> /usr/lib/swift/libswift_RegexParser.dylib
+2026-12-06T16:22:36.5248210Z        0x2861bd000 -        0x28624ce57  libswift_StringProcessing.dylib (6.1.2 - 6.1.2.1.102) <8AF1FC19-2BEF-3008-9855-882073F465F6> /usr/lib/swift/libswift_StringProcessing.dylib
+2026-12-06T16:22:36.5249010Z        0x286250000 -        0x286251497  libswift_errno.dylib (310.100.8.0.1) <DEA7E675-B213-369B-BF12-481604513F69> /usr/lib/swift/libswift_errno.dylib
+2026-12-06T16:22:36.5249730Z        0x286252000 -        0x28625477f  libswift_math.dylib (310.100.8.0.1) <0E19F230-BB4B-3DAF-B7CF-BEB8E17A1242> /usr/lib/swift/libswift_math.dylib
+2026-12-06T16:22:36.5250560Z        0x286255000 -        0x286255565  libswift_signal.dylib (310.100.8.0.1) <7BF0442B-44F4-3B9B-8922-7EB1F09A8926> /usr/lib/swift/libswift_signal.dylib
+2026-12-06T16:22:36.5251290Z        0x286256000 -        0x286256dcf  libswift_stdio.dylib (310.100.8.0.1) <EACB6AEF-7EB8-3B7C-8694-2656AF7F7BE3> /usr/lib/swift/libswift_stdio.dylib
+2026-12-06T16:22:36.5252010Z        0x286257000 -        0x2862577c7  libswift_time.dylib (310.100.8.0.1) <A9F3E35F-8549-3F3D-9146-BEB222AB6146> /usr/lib/swift/libswift_time.dylib
+2026-12-06T16:22:36.5252740Z        0x286258000 -        0x286258737  libswiftsys_time.dylib (310.100.8.0.1) <57E2C2D6-3192-3133-B38E-960601D4F0EC> /usr/lib/swift/libswiftsys_time.dylib
+2026-12-06T16:22:36.5253480Z        0x286259000 -        0x28625998f  libswiftunistd.dylib (310.100.8.0.1) <0781DDBF-8254-3A00-AFB5-0FB84237D4FB> /usr/lib/swift/libswiftunistd.dylib
+2026-12-06T16:22:36.5254270Z        0x286390000 -        0x286393deb  libsystem_darwindirectory.dylib (122) <A27318B8-3F5A-31CC-9653-F73E9E32EFB9> /usr/lib/system/libsystem_darwindirectory.dylib
+2026-12-06T16:22:36.5255090Z        0x286394000 -        0x28639b523  libsystem_eligibility.dylib (181.140.5) <61FAFCE2-C744-3FD2-9715-A2EFDCCD9844> /usr/lib/system/libsystem_eligibility.dylib
+2026-12-06T16:22:36.5255880Z        0x28639c000 -        0x2863a16c5  libsystem_sanitizers.dylib (19) <E4AF519D-1473-302A-BCE7-5B7317667050> /usr/lib/system/libsystem_sanitizers.dylib
+2026-12-06T16:22:36.5256580Z        0x2864dd000 -        0x287f05e1f  libusd_ms.dylib (22.7.8) <346C3244-FAE4-38F7-8EA5-C32A89043E22> /usr/lib/usd/libusd_ms.dylib
