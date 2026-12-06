@@ -21,3 +21,15 @@ Deux alternances avant/après, mode complet du banc diagnostique (GP-01, arrêt 
 | 150 % | 84,32 | 53,78 | 80,01 | 53,25 |
 
 Gain de 14–16 % à 100 % et de 33–37 % à 150 % ; forte dispersion à 75 %. La mémoire résidente est indisponible sur ce banc Linux ; aucun gain mémoire n'est annoncé. À confirmer sur CoreGraphics avec les seuils GC-01 inchangés. Cette amélioration partielle ne clôt pas DA-05.
+
+## Vérification de la forme finale (`9263817`)
+
+Après extraction du helper et ajout des tests : deux alternances avec les mêmes objets courants, sauf Components.cpp du témoin qui dessine tout le fond. GP-01 PERFORMANCE seul, répétitions complètes ; aucune autre compilation ou mesure locale concurrente. Le témoin et le courant portent le SHA de l'arbre de comparaison dans leurs conditions ; le témoin est explicitement une variante de cet arbre utilisant l'ancien peintre de plaque, pas un ancien exécutable complet.
+
+| Zoom | Témoin 1 | Courant 1 | Témoin 2 | Courant 2 |
+|---|---:|---:|---:|---:|
+| 75 % | 93,99 | 66,97 | 97,29 | 67,73 |
+| 100 % | 86,90 | 71,53 | 88,52 | 73,90 |
+| 150 % | 81,09 | 52,70 | 84,03 | 50,40 |
+
+Le gain de cette forme finale est de 29–30 % à 75 %, 17–18 % à 100 %, 35–40 % à 150 %. Ce sont toujours des mesures Linux de rendu complet, pas une validation GC-01 macOS ni mémoire. Séries brutes dans `forme-finale/`.

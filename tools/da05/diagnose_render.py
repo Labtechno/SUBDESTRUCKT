@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Instrument an exported source tree, never the working product, for attribution.
 
-Each process selects one omitted layer with SBD_DA05_DIAG. The baseline uses
+Each process selects one omitted layer or the crop experiment with SBD_DA05_DIAG. The baseline uses
 the same instrumented executable. This intentionally changes diagnostic images;
 its results are not GC-01 acceptance results and its binary must not be delivered.
 """
@@ -20,6 +20,13 @@ def instrument(root):
         ],
         'ui/day/DayStyle.cpp': [
             ('    using namespace sbd::r2;\n    const bool two', '    if (da05Skip("nexus")) return;\n    using namespace sbd::r2;\n    const bool two'),
+            ('    g.drawImageTransformed(surface, juce::AffineTransform::scale(scale).translated(b.getCentreX()-w*.5f,b.getCentreY()-h*.5f));',
+             '''    const auto transform = juce::AffineTransform::scale(scale).translated(b.getCentreX()-w*.5f,b.getCentreY()-h*.5f);
+    if (da05Skip("crop")) {
+        const auto visible = b.transformedBy(transform.inverted()).getSmallestIntegerContainer().expanded(8).getIntersection(surface.getBounds());
+        g.drawImageTransformed(surface.getClippedImage(visible),
+            juce::AffineTransform::translation(float(visible.getX()),float(visible.getY())).followedBy(transform));
+    } else g.drawImageTransformed(surface, transform);'''),
         ],
         'ui/day/CeramicPainters.cpp': [
             ('    if (s.isEmpty() || b.isEmpty()) return;', '    if (da05Skip("text") || s.isEmpty() || b.isEmpty()) return;'),
