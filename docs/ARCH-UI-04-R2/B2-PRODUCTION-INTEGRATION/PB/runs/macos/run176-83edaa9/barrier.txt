@@ -1,0 +1,4 @@
+echec connu (documente) : wrapper:AUT-02
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT S-COST-01 FAIL dessin de la page, mediane de 31 : SETUP 2.29 ms (plus long 5.29)  TOOLS 1.10 ms (plus long 3.02) ; seuil 2 ms
+wrapper : 349 criteres (2 FAIL), synthese 'wrapper_tests : 268 controles, 4 echecs, 349 criteres rapportes', code 1
+BARRIERE : REFUS
