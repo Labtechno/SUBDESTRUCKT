@@ -17,3 +17,5 @@ L'étude D (`DecorProposalD.h`, `DecorProposalD.patch`, `DecorDSurface.png`) con
 L'étude E (`DecorProposalE.patch`) reprend la matière de D et retire les passages de câbles. Elle reste hors produit et utilise le même fichier `DecorDSurface.png` et `SBD_DA05_DECOR_D_IMAGE`.
 
 L'étude F (`DecorProposalF.patch`) explore une monture optique usinée sur la base de l'étude E, réutilise `DecorProposalD.h` et `DecorDSurface.png`, et demeure non appliquée au produit.
+
+L'étude G (`DecorProposalG_b.h`, `DecorProposalG_b.patch`) explore un châssis à texture plus présente et des bandeaux renforcés sur la base de F. Elle modifie uniquement le rendu d'un prototype isolé, jamais le produit.

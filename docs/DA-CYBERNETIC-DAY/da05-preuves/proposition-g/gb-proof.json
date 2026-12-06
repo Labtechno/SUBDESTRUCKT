@@ -1,0 +1,1143 @@
+{
+  "geometry_equal": true,
+  "entries": 120,
+  "zones": 103,
+  "changed_zones": 84,
+  "total_changed_pixels": 1796477,
+  "total_pixels": 5184000,
+  "regions": [
+    {
+      "kind": "button",
+      "title": "Previous preset",
+      "bounds": [
+        214,
+        8,
+        31,
+        34
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "label",
+      "title": "N4juce5LabelE",
+      "bounds": [
+        245,
+        8,
+        180,
+        34
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "button",
+      "title": "Next preset",
+      "bounds": [
+        425,
+        8,
+        31,
+        34
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "button",
+      "title": "PRESETS",
+      "bounds": [
+        462,
+        8,
+        96,
+        34
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "button",
+      "title": "SAVE…",
+      "bounds": [
+        558,
+        8,
+        86,
+        34
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "button",
+      "title": "UNDO",
+      "bounds": [
+        650,
+        8,
+        79,
+        34
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "button",
+      "title": "REDO",
+      "bounds": [
+        729,
+        8,
+        79,
+        34
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "tabs",
+      "title": "N3sbd2ui8TabStripE",
+      "bounds": [
+        6,
+        50,
+        297,
+        29
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "label",
+      "title": "N4juce5LabelE",
+      "bounds": [
+        820,
+        8,
+        274,
+        34
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "comp",
+      "title": "Output Peak (dBFS, block peak at plugin output)",
+      "bounds": [
+        1104,
+        3,
+        230,
+        44
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "comp",
+      "title": "Autonomy state",
+      "bounds": [
+        723,
+        49,
+        227,
+        31
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "combo",
+      "title": "Quality",
+      "bounds": [
+        956,
+        53,
+        126,
+        23
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "button",
+      "title": "Drone (hold gate)",
+      "bounds": [
+        1088,
+        49,
+        122,
+        31
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "combo",
+      "title": "Zoom",
+      "bounds": [
+        1216,
+        53,
+        78,
+        23
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "button",
+      "title": "INSPECTOR",
+      "bounds": [
+        1300,
+        49,
+        134,
+        31
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "button",
+      "title": "PANIC",
+      "bounds": [
+        1339,
+        5,
+        94,
+        40
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "prism",
+      "title": "Wavetable prism",
+      "bounds": [
+        16,
+        120,
+        464,
+        196
+      ],
+      "pixels_differents": 1494
+    },
+    {
+      "kind": "xy",
+      "title": "N3sbd2ui7XyScopeE",
+      "bounds": [
+        16,
+        362,
+        238,
+        238
+      ],
+      "pixels_differents": 2848
+    },
+    {
+      "kind": "knob",
+      "title": "WT X",
+      "bounds": [
+        266,
+        362,
+        64,
+        74
+      ],
+      "pixels_differents": 11460
+    },
+    {
+      "kind": "knob",
+      "title": "WT Y",
+      "bounds": [
+        341,
+        362,
+        64,
+        74
+      ],
+      "pixels_differents": 11518
+    },
+    {
+      "kind": "knob",
+      "title": "WT Z Master",
+      "bounds": [
+        416,
+        362,
+        64,
+        74
+      ],
+      "pixels_differents": 11193
+    },
+    {
+      "kind": "knob",
+      "title": "WT Level",
+      "bounds": [
+        266,
+        444,
+        64,
+        74
+      ],
+      "pixels_differents": 12516
+    },
+    {
+      "kind": "knob",
+      "title": "WT Coarse",
+      "bounds": [
+        341,
+        444,
+        64,
+        74
+      ],
+      "pixels_differents": 12381
+    },
+    {
+      "kind": "knob",
+      "title": "WT Fine",
+      "bounds": [
+        416,
+        444,
+        64,
+        74
+      ],
+      "pixels_differents": 12515
+    },
+    {
+      "kind": "choice",
+      "title": "WT Sync",
+      "bounds": [
+        266,
+        526,
+        64,
+        74
+      ],
+      "pixels_differents": 12361
+    },
+    {
+      "kind": "knob",
+      "title": "WT Character",
+      "bounds": [
+        341,
+        526,
+        64,
+        74
+      ],
+      "pixels_differents": 12247
+    },
+    {
+      "kind": "choice",
+      "title": "WT Character Profile",
+      "bounds": [
+        416,
+        526,
+        64,
+        74
+      ],
+      "pixels_differents": 12073
+    },
+    {
+      "kind": "track",
+      "title": "FLT WT Type",
+      "bounds": [
+        16,
+        608,
+        144,
+        46
+      ],
+      "pixels_differents": 9806
+    },
+    {
+      "kind": "knob",
+      "title": "FLT WT Cutoff",
+      "bounds": [
+        176,
+        608,
+        64,
+        74
+      ],
+      "pixels_differents": 12367
+    },
+    {
+      "kind": "knob",
+      "title": "FLT WT Resonance",
+      "bounds": [
+        256,
+        608,
+        64,
+        74
+      ],
+      "pixels_differents": 12480
+    },
+    {
+      "kind": "choice",
+      "title": "DST WT1 Type",
+      "bounds": [
+        16,
+        690,
+        64,
+        74
+      ],
+      "pixels_differents": 11160
+    },
+    {
+      "kind": "knob",
+      "title": "DST WT1 Dry/Wet",
+      "bounds": [
+        96,
+        690,
+        64,
+        74
+      ],
+      "pixels_differents": 12042
+    },
+    {
+      "kind": "knob",
+      "title": "DST WT1 Output",
+      "bounds": [
+        176,
+        690,
+        64,
+        74
+      ],
+      "pixels_differents": 11998
+    },
+    {
+      "kind": "knob",
+      "title": "FLT WT Comb Feedback",
+      "bounds": [
+        336,
+        608,
+        64,
+        74
+      ],
+      "pixels_differents": 12408
+    },
+    {
+      "kind": "knob",
+      "title": "FLT WT Comb Damping",
+      "bounds": [
+        416,
+        608,
+        64,
+        74
+      ],
+      "pixels_differents": 12371
+    },
+    {
+      "kind": "knob",
+      "title": "DST WT1 D1 Bits",
+      "bounds": [
+        256,
+        690,
+        64,
+        74
+      ],
+      "pixels_differents": 12133
+    },
+    {
+      "kind": "knob",
+      "title": "DST WT1 D1 Rate Ratio",
+      "bounds": [
+        336,
+        690,
+        64,
+        74
+      ],
+      "pixels_differents": 12061
+    },
+    {
+      "kind": "knob",
+      "title": "DST WT1 D1 Jitter",
+      "bounds": [
+        416,
+        690,
+        64,
+        74
+      ],
+      "pixels_differents": 12045
+    },
+    {
+      "kind": "knob",
+      "title": "Macro 1",
+      "bounds": [
+        51,
+        810,
+        64,
+        74
+      ],
+      "pixels_differents": 11054
+    },
+    {
+      "kind": "knob",
+      "title": "Macro 2",
+      "bounds": [
+        161,
+        810,
+        64,
+        74
+      ],
+      "pixels_differents": 11058
+    },
+    {
+      "kind": "knob",
+      "title": "Macro 3",
+      "bounds": [
+        271,
+        810,
+        64,
+        74
+      ],
+      "pixels_differents": 11022
+    },
+    {
+      "kind": "knob",
+      "title": "Macro 4",
+      "bounds": [
+        381,
+        810,
+        64,
+        74
+      ],
+      "pixels_differents": 11038
+    },
+    {
+      "kind": "label",
+      "title": "Macro name 1",
+      "bounds": [
+        47,
+        848,
+        72,
+        14
+      ],
+      "pixels_differents": 3909
+    },
+    {
+      "kind": "label",
+      "title": "Macro name 2",
+      "bounds": [
+        157,
+        848,
+        72,
+        14
+      ],
+      "pixels_differents": 3904
+    },
+    {
+      "kind": "label",
+      "title": "Macro name 3",
+      "bounds": [
+        267,
+        848,
+        72,
+        14
+      ],
+      "pixels_differents": 3906
+    },
+    {
+      "kind": "label",
+      "title": "Macro name 4",
+      "bounds": [
+        377,
+        848,
+        72,
+        14
+      ],
+      "pixels_differents": 3909
+    },
+    {
+      "kind": "core",
+      "title": "Symbiotic Core: X = cross.fwd, Y = cross.rev (cross figure)",
+      "bounds": [
+        533,
+        120,
+        293,
+        293
+      ],
+      "pixels_differents": 6005
+    },
+    {
+      "kind": "knob",
+      "title": "CROSS WT>FM",
+      "bounds": [
+        842,
+        147,
+        64,
+        74
+      ],
+      "pixels_differents": 12425
+    },
+    {
+      "kind": "knob",
+      "title": "CROSS FM>WT",
+      "bounds": [
+        842,
+        229,
+        64,
+        74
+      ],
+      "pixels_differents": 12295
+    },
+    {
+      "kind": "knob",
+      "title": "CROSS Master",
+      "bounds": [
+        842,
+        311,
+        64,
+        74
+      ],
+      "pixels_differents": 12397
+    },
+    {
+      "kind": "modesel",
+      "title": "Monitor: display mode",
+      "bounds": [
+        596,
+        431,
+        344,
+        22
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "comp",
+      "title": "N3sbd2ui9ScopeViewE",
+      "bounds": [
+        502,
+        457,
+        436,
+        107
+      ],
+      "pixels_differents": 0
+    },
+    {
+      "kind": "track",
+      "title": "FLT GLOBAL Type",
+      "bounds": [
+        505,
+        608,
+        137,
+        46
+      ],
+      "pixels_differents": 6037
+    },
+    {
+      "kind": "knob",
+      "title": "FLT GLOBAL Cutoff",
+      "bounds": [
+        651,
+        608,
+        64,
+        74
+      ],
+      "pixels_differents": 10823
+    },
+    {
+      "kind": "knob",
+      "title": "FLT GLOBAL Resonance",
+      "bounds": [
+        724,
+        608,
+        64,
+        74
+      ],
+      "pixels_differents": 10934
+    },
+    {
+      "kind": "choice",
+      "title": "DST GL1 Type",
+      "bounds": [
+        505,
+        690,
+        64,
+        74
+      ],
+      "pixels_differents": 11161
+    },
+    {
+      "kind": "knob",
+      "title": "DST GL1 Dry/Wet",
+      "bounds": [
+        578,
+        690,
+        64,
+        74
+      ],
+      "pixels_differents": 11994
+    },
+    {
+      "kind": "knob",
+      "title": "DST GL1 Output",
+      "bounds": [
+        651,
+        690,
+        64,
+        74
+      ],
+      "pixels_differents": 11947
+    },
+    {
+      "kind": "choice",
+      "title": "FLT GLOBAL F3 Mode",
+      "bounds": [
+        797,
+        608,
+        64,
+        74
+      ],
+      "pixels_differents": 10817
+    },
+    {
+      "kind": "knob",
+      "title": "FLT GLOBAL Drive",
+      "bounds": [
+        870,
+        608,
+        64,
+        74
+      ],
+      "pixels_differents": 10880
+    },
+    {
+      "kind": "choice",
+      "title": "DST GL1 S2 Freeze",
+      "bounds": [
+        724,
+        690,
+        64,
+        74
+      ],
+      "pixels_differents": 11171
+    },
+    {
+      "kind": "knob",
+      "title": "DST GL1 S2 Blur",
+      "bounds": [
+        797,
+        690,
+        64,
+        74
+      ],
+      "pixels_differents": 12095
+    },
+    {
+      "kind": "knob",
+      "title": "DST GL1 S2 Shift",
+      "bounds": [
+        870,
+        690,
+        64,
+        74
+      ],
+      "pixels_differents": 12110
+    },
+    {
+      "kind": "knob",
+      "title": "WT/FM Balance",
+      "bounds": [
+        520,
+        810,
+        64,
+        74
+      ],
+      "pixels_differents": 10437
+    },
+    {
+      "kind": "choice",
+      "title": "Cross Audio Mode",
+      "bounds": [
+        592,
+        810,
+        64,
+        74
+      ],
+      "pixels_differents": 9793
+    },
+    {
+      "kind": "knob",
+      "title": "Cross Audio Amount",
+      "bounds": [
+        664,
+        810,
+        64,
+        74
+      ],
+      "pixels_differents": 10446
+    },
+    {
+      "kind": "choice",
+      "title": "Musical Limiter",
+      "bounds": [
+        784,
+        810,
+        64,
+        74
+      ],
+      "pixels_differents": 9751
+    },
+    {
+      "kind": "knob",
+      "title": "Output Gain",
+      "bounds": [
+        856,
+        810,
+        64,
+        74
+      ],
+      "pixels_differents": 10428
+    },
+    {
+      "kind": "carrier",
+      "title": "FM wave",
+      "bounds": [
+        960,
+        120,
+        464,
+        196
+      ],
+      "pixels_differents": 1494
+    },
+    {
+      "kind": "comp",
+      "title": "N3sbd2ui12_GLOBAL__N_19GhostCellE",
+      "bounds": [
+        1120,
+        362,
+        64,
+        74
+      ],
+      "pixels_differents": 12000
+    },
+    {
+      "kind": "track",
+      "title": "FLT FM Type",
+      "bounds": [
+        960,
+        444,
+        144,
+        46
+      ],
+      "pixels_differents": 9809
+    },
+    {
+      "kind": "knob",
+      "title": "FLT FM Cutoff",
+      "bounds": [
+        1120,
+        444,
+        64,
+        74
+      ],
+      "pixels_differents": 12298
+    },
+    {
+      "kind": "knob",
+      "title": "FLT FM Resonance",
+      "bounds": [
+        1200,
+        444,
+        64,
+        74
+      ],
+      "pixels_differents": 12449
+    },
+    {
+      "kind": "choice",
+      "title": "DST FM1 Type",
+      "bounds": [
+        960,
+        526,
+        64,
+        74
+      ],
+      "pixels_differents": 11163
+    },
+    {
+      "kind": "knob",
+      "title": "DST FM1 Dry/Wet",
+      "bounds": [
+        1040,
+        526,
+        64,
+        74
+      ],
+      "pixels_differents": 12080
+    },
+    {
+      "kind": "knob",
+      "title": "DST FM1 Output",
+      "bounds": [
+        1120,
+        526,
+        64,
+        74
+      ],
+      "pixels_differents": 12043
+    },
+    {
+      "kind": "knob",
+      "title": "FM Volume",
+      "bounds": [
+        960,
+        362,
+        64,
+        74
+      ],
+      "pixels_differents": 10728
+    },
+    {
+      "kind": "choice",
+      "title": "FM Feedback Reset",
+      "bounds": [
+        1200,
+        362,
+        64,
+        74
+      ],
+      "pixels_differents": 10777
+    },
+    {
+      "kind": "knob",
+      "title": "FM Character Master",
+      "bounds": [
+        1280,
+        362,
+        64,
+        74
+      ],
+      "pixels_differents": 10871
+    },
+    {
+      "kind": "knob",
+      "title": "FM OP2>OP1",
+      "bounds": [
+        1040,
+        362,
+        64,
+        74
+      ],
+      "pixels_differents": 10764
+    },
+    {
+      "kind": "choice",
+      "title": "OP1 Mod Mode",
+      "bounds": [
+        1360,
+        362,
+        64,
+        74
+      ],
+      "pixels_differents": 10729
+    },
+    {
+      "kind": "knob",
+      "title": "FLT FM Decay",
+      "bounds": [
+        1280,
+        444,
+        64,
+        74
+      ],
+      "pixels_differents": 12333
+    },
+    {
+      "kind": "knob",
+      "title": "FLT FM Brightness",
+      "bounds": [
+        1360,
+        444,
+        64,
+        74
+      ],
+      "pixels_differents": 12292
+    },
+    {
+      "kind": "knob",
+      "title": "DST FM1 D2 Size",
+      "bounds": [
+        1200,
+        526,
+        64,
+        74
+      ],
+      "pixels_differents": 12200
+    },
+    {
+      "kind": "knob",
+      "title": "DST FM1 D2 Playback",
+      "bounds": [
+        1280,
+        526,
+        64,
+        74
+      ],
+      "pixels_differents": 12129
+    },
+    {
+      "kind": "choice",
+      "title": "DST FM1 D2 Freeze",
+      "bounds": [
+        1360,
+        526,
+        64,
+        74
+      ],
+      "pixels_differents": 11184
+    },
+    {
+      "kind": "knob",
+      "title": "OP1 Ratio",
+      "bounds": [
+        962,
+        646,
+        64,
+        74
+      ],
+      "pixels_differents": 10807
+    },
+    {
+      "kind": "knob",
+      "title": "OP1 Fine",
+      "bounds": [
+        1038,
+        646,
+        64,
+        74
+      ],
+      "pixels_differents": 10835
+    },
+    {
+      "kind": "knob",
+      "title": "OP1 Level",
+      "bounds": [
+        1114,
+        646,
+        64,
+        74
+      ],
+      "pixels_differents": 10962
+    },
+    {
+      "kind": "knob",
+      "title": "OP2 Ratio",
+      "bounds": [
+        1206,
+        646,
+        64,
+        74
+      ],
+      "pixels_differents": 10814
+    },
+    {
+      "kind": "knob",
+      "title": "OP2 Fine",
+      "bounds": [
+        1282,
+        646,
+        64,
+        74
+      ],
+      "pixels_differents": 10846
+    },
+    {
+      "kind": "knob",
+      "title": "OP2 Level",
+      "bounds": [
+        1358,
+        646,
+        64,
+        74
+      ],
+      "pixels_differents": 10932
+    },
+    {
+      "kind": "knob",
+      "title": "OP3 Ratio",
+      "bounds": [
+        962,
+        728,
+        64,
+        74
+      ],
+      "pixels_differents": 12205
+    },
+    {
+      "kind": "knob",
+      "title": "OP3 Fine",
+      "bounds": [
+        1038,
+        728,
+        64,
+        74
+      ],
+      "pixels_differents": 12237
+    },
+    {
+      "kind": "knob",
+      "title": "OP3 Level",
+      "bounds": [
+        1114,
+        728,
+        64,
+        74
+      ],
+      "pixels_differents": 12319
+    },
+    {
+      "kind": "knob",
+      "title": "OP4 Ratio",
+      "bounds": [
+        1206,
+        728,
+        64,
+        74
+      ],
+      "pixels_differents": 12180
+    },
+    {
+      "kind": "knob",
+      "title": "OP4 Fine",
+      "bounds": [
+        1282,
+        728,
+        64,
+        74
+      ],
+      "pixels_differents": 12226
+    },
+    {
+      "kind": "knob",
+      "title": "OP4 Level",
+      "bounds": [
+        1358,
+        728,
+        64,
+        74
+      ],
+      "pixels_differents": 12322
+    },
+    {
+      "kind": "choice",
+      "title": "OP1 Waveform",
+      "bounds": [
+        962,
+        810,
+        109,
+        74
+      ],
+      "pixels_differents": 19066
+    },
+    {
+      "kind": "choice",
+      "title": "OP2 Waveform",
+      "bounds": [
+        1079,
+        810,
+        109,
+        74
+      ],
+      "pixels_differents": 19060
+    },
+    {
+      "kind": "choice",
+      "title": "OP3 Waveform",
+      "bounds": [
+        1196,
+        810,
+        109,
+        74
+      ],
+      "pixels_differents": 19071
+    },
+    {
+      "kind": "choice",
+      "title": "OP4 Waveform",
+      "bounds": [
+        1313,
+        810,
+        109,
+        74
+      ],
+      "pixels_differents": 19057
+    },
+    {
+      "kind": "comp",
+      "title": "N4juce24ResizableCornerComponentE",
+      "bounds": [
+        1422,
+        882,
+        18,
+        18
+      ],
+      "pixels_differents": 0
+    }
+  ]
+}

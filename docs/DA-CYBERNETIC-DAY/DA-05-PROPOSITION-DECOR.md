@@ -98,3 +98,13 @@ La variante est dessinée dans une version isolée du véritable éditeur JUCE ;
 Un diagnostic Linux rapide isolé sur le même hôte compare E et deux variantes construites uniquement pour mesurer l'effet de ses parties. En médiane de rendu complet à 100 %, E donne 72,18 ms, la variante sans dessin de matière 59,60 ms et celle sans cadres 66,54 ms. Ces mesures non alternées suggèrent un coût de la matière mais ne qualifient ni n'attribuent précisément le coût sous macOS.
 
 Deux alternances rapides séquentielles E puis rééchantillonnage de qualité moyenne ont donné respectivement 76,94 / 68,10 ms et 81,75 / 71,22 ms pour la médiane de rendu complet ; les p95 de rafraîchissement sont 41,15 / 27,17 ms et 25,75 / 25,70 ms. La dispersion ne permet pas de retenir un gain global. Une mesure initiale concurrente avec un autre banc est écartée. La variante de qualité moyenne n'est pas intégrée. Ces essais ne constituent pas GC-01 macOS, dont les seuils restent inchangés ; [résultats bruts](da05-preuves/diagnostic-matiere-linux/).
+
+## Étude G — châssis céramique plus affirmé
+
+Le propriétaire valide F mais juge l'évolution insuffisante. Cette étude isolée renforce la profondeur des bandeaux en titane et l'usinage continu de la céramique, tout en conservant les montures F, sans câbles ni nouveaux éléments interactifs. La matière est maintenant aussi visible sous les parties transparentes des composants : les fonds changent visuellement, leurs peintres, coordonnées et interactions restent inchangés.
+
+![Étude du châssis renforcé](da05-preuves/proposition-g/PERFORMANCE.png)
+
+[Version compacte](da05-preuves/proposition-g/COMPACT.png) · [Version large](da05-preuves/proposition-g/LARGE.png) · [Essai JUCE et relevé](da05-preuves/proposition-g/) · [Patch d'étude non appliqué](../../tools/da05/DecorProposalG_b.patch).
+
+Le relevé des 120 éléments est identique et les dix critères R2-T réussissent. La continuité de la matière modifie des pixels derrière 84 rectangles fonctionnels transparents ; ne pas prétendre à une identité visuelle de ces rectangles. Les intérieurs PRISM, XY, SCOPE et CARRIER sont identiques dans les captures comparées ; CORE varie avec le signal. Les douze combinaisons de zoom et taille ont été capturées ; le défilement existant subsiste. Cette étude n'est ni validée artistiquement ni qualifiée GC-01/macOS ; le coût supplémentaire potentiel reste à mesurer avant intégration.
