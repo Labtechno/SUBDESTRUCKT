@@ -72,3 +72,13 @@ Après le choix « B » du propriétaire, cette version utilise une matière de 
 La variante est dessinée par un éditeur JUCE de test. Le relevé des 120 éléments est identique en octets et les 10 tests R2-T réussissent. Dans la comparaison 2× reproductible jointe, 56 des 103 zones examinées présentent des pixels différents : ce sont les zones des potentiomètres transparents sur la nouvelle matière. Cette étude ne valide pas les performances sur macOS : le GC-01 complet et la recette Reason restent ouverts avant une éventuelle intégration, soumise à l'avis du propriétaire. La texture n'est pas appliquée au produit.
 
 Essai rapide Linux de la variante D (non certifiant, non alterné) : rendu complet 100 % médian 73,99 ms ; rafraîchissement dynamique p95 26,40 ms ; redimensionnement 1440 × 900 p95 74,38 ms ; zéro repeint au repos. Une mesure antérieure sur le même hôte sans décor donnait respectivement 54,80, 21,60 et 64,02 ms. Ces mesures suggèrent un surcoût à investiguer sans quantifier une régression certifiée. [Données brutes](da05-preuves/proposition-decor-d/gc01-rapide/).
+
+## Étude E — matière conservée, passages de câbles retirés
+
+Le propriétaire apprécie la matière de D et demande de retirer les passages de câbles. Dans cet essai JUCE isolé, tous les faisceaux de la barre et des jointures sont supprimés ; la matière et les bordures de D sont conservées. Aucune modification du produit.
+
+![Étude E](da05-preuves/proposition-decor-sans-cables/PERFORMANCE.png)
+
+[Version compacte](da05-preuves/proposition-decor-sans-cables/COMPACT.png) · [Version large](da05-preuves/proposition-decor-sans-cables/LARGE.png) · [Données de contrôle](da05-preuves/proposition-decor-sans-cables/)
+
+Le relevé des 120 éléments est identique à l'étude D. Sur une comparaison hors écran 2×, les 103 zones fonctionnelles relevées ne comportent aucun pixel modifié par rapport à D ; les dix tests R2-T réussissent. Les performances n'ont pas été qualifiées sur macOS : le GC-01 du produit reste en échec sur plusieurs seuils, et le coût de la matière doit être optimisé et mesuré avant toute intégration.

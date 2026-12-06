@@ -1,0 +1,42 @@
+[ARCH-UI-04-R2-T : PERFORMANCE, troisieme version]
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+RESULT RT-CTL-01 PASS PERFORMANCE a 1440 x 900 : 76 commandes liees avec FM FDBK (76 attendues ; 75 sur le patch initial, 75 attendues) ; table de 58 reglages : absents 0, en double 0 ; contextuelles : routes FM 2 (2), MOD TYPE 1 (1), reglages du type 15 (15) ; hors table 0 ; sur 76 commandes : geste hote autre qu'un debut et une fin 0, valeur differente entre commande, pont et hote 0, Undo qui ne rend pas la valeur 0 ; noms hotes ou identifiants differents d'un processeur sans editeur 0
+RESULT RT-CTX-01 PASS reglages du type choisi, 6 emplacements : 42 types parcourus (42 attendus), 111 cases (111 attendues) ; reglage autre que le cahier des charges 0, libelle 0, capuchon rouge contraire a la regle de SOUND DESIGN 0, case qui ne regle pas son parametre 0
+RESULT RT-LAY-01 PASS 1440 x 900 et 1920 x 1200, Inspector ferme : 22 plaques (22 attendues), hors vue ou absentes 0, chevauchements 0, plaques vides 0 ; defilement 0 ; 152 commandes (152 attendues), hors de la zone visible 0, chevauchements de commandes 0 ; cases vides dans WAVETABLE, GLOBAL, FM // TONE et OPERATORS 0
+RESULT RT-LAY-03 PASS 960 x 640 et 1180 x 760 (regle : defilement, decision du proprietaire) : 152 commandes (152 attendues), inatteignables par defilement 0, chevauchements 0 ; defilement present 2 / 2
+RESULT RT-SIZE-01 PASS 1440 x 900 : PRISM 234 px, CARRIER 234 px (egales, 232 +- 2 ; 194 avant R2-T, soit x1.206) ; cadre XY 238 x 238 (carre, >= 238) ; pave 152.0 x 152.0 (carre, >= 150)
+RESULT RT-MON-01 PASS 1440 x 900 : clic simple sans effet 1 ; double-clic : MONITOR de 141 a 480 px de haut (x3.40, >= 3,4), bornes = SYMBIOTIC CORE + MONITOR 1, SYMBIOTIC CORE masque 0 ; double-clic : retour exact 1
+RESULT RT-PRISM-01 PASS prisme 3D : vue par defaut (lacet 30, tangage 20, distance 5.6) 1 ; glisser (+50, -25 px) : lacet +30, tangage +10, un repeint 1 ; bornes du lacet et du tangage 1 / 1 ; molette : plus pres 1, plus loin 1, bornes 1 / 1 ; double-clic : vue de face 1 ; plan = position X jouee 1 ; repeints au repos 0 (0 attendu)
+RESULT RT-CAR-01 PASS CARRIER, note tenue 4 s apres 1 s, 20 images/s : porteuse seule : opacite +0.143 au plus par image (<= 0,15), echelle 0.00 % au plus par image (<= 5), glissement 0 point(s) au plus entre deux naissances (<= 3, 2 % de 161), 25 naissances dont 25 calees sur un passage a zero, note suivante visible en 101 ms (< 200) ; FM (route interne du patch initial) : +0.143, 0.00 %, 0 point(s), 25 naissances (25 calees), 101 ms ; son stable : CROSS LVL a 0
+RESULT RT-MENU-01 PASS menus du clic droit des commandes continues des trois espaces (tous les onglets) : 281 menus (PERFORMANCE 56, SOUND DESIGN 165, ENGINEERING 60, chacun > 0), titre avec l'identifiant interne 0 (0 attendu)
+RESULT RT-GRIP-01 PASS poignees de source de modulation visibles : PERFORMANCE 0 (0 attendu) ; SOUND DESIGN, tous les onglets 15 (15 avant R2-T, inchangees)
+
+wrapper_tests_r2t : 10 controles, 0 echecs, 10 criteres rapportes

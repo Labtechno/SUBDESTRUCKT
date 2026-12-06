@@ -13,3 +13,5 @@ La variante renforcée demandée par le propriétaire est dans `DecorProposalB.h
 L'étude C (`DecorProposalC.h`, `DecorProposalC.patch`, `DecorCTexture.png`) explore une texture originale raster et des câbles de couleur. `SBD_DA05_DECOR_C_IMAGE` indique le chemin du PNG pour les captures. Le placement est un prototype non optimisé, hors produit ; voir le rapport avant d'envisager une intégration.
 
 L'étude D (`DecorProposalD.h`, `DecorProposalD.patch`, `DecorDSurface.png`) conserve la disposition et introduit un fond de plaque usiné derrière les contrôles transparents. Le binaire de capture utilise `SBD_DA05_DECOR_D_IMAGE` pour trouver la matière ; le patch est hors production. Les peintres fonctionnels restent inchangés, mais les pixels de fond sous ces commandes changent.
+
+L'étude E (`DecorProposalE.patch`) reprend la matière de D et retire les passages de câbles. Elle reste hors produit et utilise le même fichier `DecorDSurface.png` et `SBD_DA05_DECOR_D_IMAGE`.

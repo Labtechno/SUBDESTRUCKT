@@ -1,0 +1,42 @@
+--- a/ui/Components.cpp
++++ b/ui/Components.cpp
+@@ -1,3 +1,4 @@
++#include "tools/da05/DecorProposalD.h"
+ #include "ui/day/DayStyle.h"
+ #include "Components.h"
+ #include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
+@@ -2012,6 +2013,34 @@
+     const auto r = getLocalBounds().toFloat().reduced(1);
+     const auto c = day::plateAccent(title_, accent_);
+     day::painter().panel(g,r,title_,c);
++    if (!content().contains(g.getClipBounds())) {
++      juce::Graphics::ScopedSaveState decorClip(g);
++      g.excludeClipRegion(content());
++      // Le parent du moniteur dépasse la grille intérieure : protéger aussi tous les enfants.
++      for (auto* child : getChildren())
++        if (child->isVisible()) g.excludeClipRegion(child->getBounds());
++      if (auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>())
++        for (auto* child : editor->getChildren())
++          if (child->isVisible() && dynamic_cast<juce::ResizableCornerComponent*>(child) != nullptr)
++            g.excludeClipRegion(getLocalArea(child,child->getLocalBounds()));
++      if (!g.isClipEmpty()) day::decor::frameHardware(g,r);
++    }
++    // Gravure passive sur la céramique, les enfants et le bandeau restent strictement protégés.
++    {
++      juce::Graphics::ScopedSaveState save(g);
++      const auto usable=getLocalBounds().reduced(7).withTrimmedTop(29).withTrimmedBottom(5);
++      if (g.reduceClipRegion(usable)) {
++        for (auto* child : getChildren())
++          // Les NEXUS transparents conservent leur dessin et laissent voir la matière du support.
++          // Écrans, sélecteurs, commandes contextuelles, noms et poignée restent intégralement protégés.
++          if (child->isVisible() && dynamic_cast<ContinuousControl*>(child) == nullptr)
++            g.excludeClipRegion(child->getBounds().expanded(2));
++        if (auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>())
++          for (auto* child : editor->getChildren()) if (child->isVisible() && dynamic_cast<juce::ResizableCornerComponent*>(child) != nullptr)
++            g.excludeClipRegion(getLocalArea(child,child->getLocalBounds()).expanded(2));
++        if (!g.isClipEmpty()) day::decor::ceramicEngineering(g,usable.toFloat(),title_.length());
++      }
++    }
+     if (active_) {
+       g.setColour(day::graphite);
+       g.drawRoundedRectangle(r.reduced(3),3,1.2f);
