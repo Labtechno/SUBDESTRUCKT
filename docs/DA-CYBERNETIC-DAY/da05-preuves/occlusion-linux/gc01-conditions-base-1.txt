@@ -1,0 +1,11 @@
+etiquette : base-1
+code : 83edaa9
+os : Linux
+cpu : AMD EPYC 9V74 80-Core Processor (3 coeurs physiques, 3 logiques)
+memoire : 9968 Mio
+juce : JUCE v9.0.6
+audio : 48000 Hz, blocs de 256
+rendu : image logiciel JUCE (Direct2D ecarte), echelle 2, rendu force (lecture d'un pixel)
+repetitions : 30 (+ 5 de chauffe)
+mode : complet
+diagnostic memoire (DB2-12, clause A-4) : vues omises du rendu GP-01 = SD-0,SD-1,SD-2,ENG-0,ENG-1,ENG-2,ENG-3,ENG-4,ENG-5,ENG-6,ENG-7,ENG-8,ENG-9 ; arret apres le releve de l'editeur ouvert

@@ -1188,7 +1188,12 @@ void captureR2PBubbles(const char* dir);  // R2-P : bulles réelles dans l'édit
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
 void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette (captures seules)
 
+int testDa05Opacity();
 int main(int argc, char** argv) {
+  if (std::getenv("SBD_DA05_OPACITY_TEST") != nullptr) {
+    juce::ScopedJuceInitialiser_GUI gui;
+    return testDa05Opacity();
+  }
   // DA-05 : deux éditeurs réels partagent la texture décodée et sa dernière référence
   // disparaît à leur fermeture, sans dépendance au cache temporisé de JUCE.
   if (const char* only = std::getenv("SBD_DA05_MATERIAL_TEST"); only != nullptr && *only != 0) {

@@ -8,6 +8,8 @@ namespace day
 // Propriété de la racine PERFORMANCE ou de la barre globale, résolue par ascendance.
 void enable(juce::Component&, bool active = true);
 bool active(const juce::Component&);
+// Regions garanties opaques par les tests DA-05, en coordonnées de la plaque.
+juce::RectangleList<int> coveredPlateRegions(const juce::Component&);
 const Paint& painter();
 Colour accent(sbd::r2::Domain);
 Colour accent(Colour legacy);

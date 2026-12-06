@@ -1,3 +1,6 @@
+#include "ui/PerfScreens.h"
+#include "ui/Monitors.h"
+#include <typeinfo>
 #include "ui/day/DayStyle.h"
 #include "ui/Components.h"
 #include "DayFontsData.h"
@@ -23,6 +26,38 @@ bool active(const juce::Component& c)
         if (p->getProperties().contains(property))
             return bool(p->getProperties()[property]);
     return false;
+}
+
+juce::RectangleList<int> coveredPlateRegions(const juce::Component& plate)
+{
+    // Contrat DA-05 : seuls les centres opaques des cinq classes exactes
+    // sont couverts. Les douze unités de marge gardent cadres et antialiasing.
+    using namespace sbd::ui;
+    juce::RectangleList<int> covered;
+    if (!active(plate)) return covered;
+    const auto unmodified = [](const juce::Component& child) {
+      return child.isVisible() && child.getAlpha() == 1.0f && !child.isTransformed()
+          && child.getComponentEffect() == nullptr;
+    };
+    const auto exclude = [&](juce::Component& screen, juce::Rectangle<int> ancestorClip) {
+      if (!unmodified(screen) || !day::active(screen)) return;
+      const auto inner = screen.getLocalBounds().reduced(12);
+      if (!inner.isEmpty()) covered.add(plate.getLocalArea(&screen,inner).getIntersection(ancestorClip));
+    };
+    if (plate.getComponentEffect() == nullptr && plate.getAlpha() == 1.0f && !plate.isTransformed()) {
+      for (auto* child : plate.getChildren()) {
+        if (!unmodified(*child)) continue;
+        if (typeid(*child) == typeid(PrismScreen) || typeid(*child) == typeid(FmWaveScreen)
+            || typeid(*child) == typeid(CrossFigure) || typeid(*child) == typeid(XyScope))
+          exclude(*child,plate.getLocalBounds());
+        else if (typeid(*child) == typeid(MonitorPanel)) {
+          auto& screen = static_cast<MonitorPanel*>(child)->display();
+          if (typeid(screen) == typeid(ScopeView) && screen.getParentComponent() == child)
+            exclude(screen,plate.getLocalBounds().getIntersection(child->getBounds()));
+        }
+      }
+    }
+    return covered;
 }
 
 const Paint& painter()

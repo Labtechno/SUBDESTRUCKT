@@ -2011,6 +2011,8 @@ void Plate::paint(juce::Graphics& g) {
   if (day::active(*this)) {
     const auto r = getLocalBounds().toFloat().reduced(1);
     const auto c = day::plateAccent(title_, accent_);
+    juce::Graphics::ScopedSaveState visiblePlate(g);
+    for (const auto& covered : day::coveredPlateRegions(*this)) g.excludeClipRegion(covered);
     day::painter().panel(g,r,title_,c);
     if (!content().contains(g.getClipBounds())) {
       juce::Graphics::ScopedSaveState decorClip(g);

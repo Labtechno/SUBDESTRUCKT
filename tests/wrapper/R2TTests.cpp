@@ -1,3 +1,4 @@
+#include "ui/day/DayStyle.h"
 #include <cstdlib>
 // SUBDESTRUCKT — R2-T : PERFORMANCE, troisième version (maquette n° 1, version 4, validée le 2026-12-05 à 22 h 13).
 // Critères écrits avant mesure : docs/ARCH-UI-04-R2/T-PERFORMANCE-3/CAHIER-DES-CHARGES.md §8.
@@ -870,6 +871,93 @@ void testGripT() {
 
 }  // namespace
 
+int testDa05Opacity() {
+  long long pixels=0, bad=0; int images=0, missing=0;
+  for(bool live : {false,true}) {
+    RigT rig;
+    if(live) { rig.set(ParamId::AmpSustain,1.0f);rig.blocks(20,true,48); }
+    auto* mon=rig.find<MonitorPanel>();
+    if (!mon) { ++missing; continue; }
+    for(auto size : {juce::Point<int>(960,640),{1440,900},{2560,1600}}) {
+      sizeT(rig,size.x,size.y);
+      for(int zoom : {75,100,125,150}) {
+        rig.m->setZoomPercent(zoom);rig.m->refreshLayout();rig.m->refreshNow();
+        for(int mode : {0,1}) { mon->selector().setIndex(mode);rig.m->refreshNow();
+          for(bool enlarged : {false,true}) {
+            if(enlarged) { auto& d=mon->display();auto p=d.getLocalBounds().getCentre().toFloat();rig.m->currentView()->mouseDoubleClick(mouseT(d,p,p,false,false,2));rig.m->refreshLayout(); }
+            int screens=0;
+            walkT(*rig.m->currentView(),[&](juce::Component& c){
+              if (!(dynamic_cast<PrismScreen*>(&c)||dynamic_cast<FmWaveScreen*>(&c)||dynamic_cast<CrossFigure*>(&c)||dynamic_cast<XyScope*>(&c)||dynamic_cast<ScopeView*>(&c))) return;
+              ++screens;
+              if (auto* plate=c.findParentComponentOfClass<Plate>()) {
+                const auto screenBounds=plate->getLocalArea(&c,c.getLocalBounds());
+                for(const auto& region : day::coveredPlateRegions(*plate)) {
+                  const auto overlap=region.getIntersection(screenBounds);
+                  if(!overlap.isEmpty() && !c.getLocalBounds().reduced(12).contains(c.getLocalArea(plate,overlap))) ++missing;
+                }
+              } else ++missing;
+              for(float density : {1.f,2.f}) for(int warm : {0,1}) {
+                if(warm==0) if(auto* owner=dynamic_cast<sbd::r2::HudMountOwner*>(&c)) owner->releaseMountCache();
+                float scale=density*zoom/100.f;
+                auto img=juce::Image(juce::Image::ARGB,juce::roundToInt(c.getWidth()*scale),juce::roundToInt(c.getHeight()*scale),true);
+                {juce::Graphics g(img);g.addTransform(juce::AffineTransform::scale(scale));c.paintEntireComponent(g,true);}
+                auto area=(c.getLocalBounds().toFloat().reduced(12)*scale).getLargestIntegerWithin().getIntersection(img.getBounds());
+                if(area.isEmpty()) { ++missing; continue; }
+                juce::Image::BitmapData data(img,juce::Image::BitmapData::readOnly);
+                for(int y=area.getY();y<area.getBottom();++y) for(int x=area.getX();x<area.getRight();++x) {++pixels; if(data.getPixelColour(x,y).getAlpha()!=255)++bad;}
+                ++images;
+              }
+            });
+            if(screens!=5) ++missing;
+          }
+          auto& d=mon->display();auto p=d.getLocalBounds().getCentre().toFloat();rig.m->currentView()->mouseDoubleClick(mouseT(d,p,p,false,false,2));rig.m->refreshLayout();
+        }
+      }
+    }
+  }
+  int guards=0;
+  {
+    RigT rig;
+    auto* screen=rig.find<PrismScreen>();
+    if (!screen) ++missing;
+    else {
+      auto& plate=*screen->getParentComponent();
+      const auto centre=plate.getLocalPoint(screen,screen->getLocalBounds().getCentre());
+      const auto has=[&] { return day::coveredPlateRegions(plate).containsPoint(centre); };
+      if(!has()) ++missing;
+      const auto rejects=[&] { ++guards; if(has()) ++missing; };
+      screen->setAlpha(.5f); rejects(); screen->setAlpha(1.f);
+      screen->setVisible(false); rejects(); screen->setVisible(true);
+      screen->setTransform(juce::AffineTransform::scale(.9f)); rejects(); screen->setTransform({});
+      juce::DropShadowEffect effect;
+      screen->setComponentEffect(&effect); rejects(); screen->setComponentEffect(nullptr);
+      plate.setAlpha(.5f); rejects(); plate.setAlpha(1.f);
+      plate.setTransform(juce::AffineTransform::scale(.9f)); rejects(); plate.setTransform({});
+      plate.setComponentEffect(&effect); rejects(); plate.setComponentEffect(nullptr);
+      day::enable(*screen,false); rejects(); day::enable(*screen,true);
+      const auto bounds=screen->getBounds();screen->setTopLeftPosition(plate.getWidth()+20,plate.getHeight()+20);rejects();screen->setBounds(bounds);
+      if(!has()) ++missing;
+    }
+    auto* mon=rig.find<MonitorPanel>();
+    if (!mon) ++missing;
+    else {
+      auto& plate=*mon->getParentComponent();auto& screen=mon->display();
+      const auto centre=plate.getLocalPoint(&screen,screen.getLocalBounds().getCentre());
+      const auto has=[&] { return day::coveredPlateRegions(plate).containsPoint(centre); };
+      if(!has()) ++missing;
+      const auto rejects=[&] { ++guards; if(has()) ++missing; };
+      mon->setAlpha(.5f); rejects(); mon->setAlpha(1.f);
+      mon->setVisible(false); rejects(); mon->setVisible(true);
+      mon->setTransform(juce::AffineTransform::scale(.9f)); rejects();mon->setTransform({});
+      juce::DropShadowEffect effect;mon->setComponentEffect(&effect);rejects();mon->setComponentEffect(nullptr);
+      const auto bounds=screen.getBounds();screen.setTopLeftPosition(mon->getWidth()+20,mon->getHeight()+20);rejects();screen.setBounds(bounds);
+      if(!has()) ++missing;
+    }
+  }
+  std::printf("DA05-OPACITY images=%d pixels=%lld nonopaque=%lld missing=%d\n",images,pixels,bad,missing);
+  std::printf("DA05-GUARDS cases=%d failures=%d\n",guards,missing);
+  return bad==0 && missing==0 && images==1920 && guards==14 ? 0 : 1;
+}
 void testR2T() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-T : PERFORMANCE, troisieme version]\n");
   testCtlT();
@@ -901,6 +989,7 @@ void dumpR2U(const char* dir) {
   rig.set(P::DstGl1Type, 8.0f);
   rig.set(P::AmpSustain, 1.0f);
   if (auto* fw = rig.find<FmWaveScreen>()) fw->setClock([&rig] { return rig.simMs; });
+  if (auto* core = rig.find<CrossFigure>()) core->setClock([&rig] { return rig.simMs; });
   rig.blocks(1, true, 48);
   rig.look(300);
   for (int k = 0; k < 3; ++k) rig.m->refreshNow();
@@ -1010,6 +1099,7 @@ void captureR2T(const char* dir) {
   rig.set(P::DstGl1Type, 8.0f);
   rig.set(P::AmpSustain, 1.0f);
   if (auto* fw = rig.find<FmWaveScreen>()) fw->setClock([&rig] { return rig.simMs; });
+  if (auto* core = rig.find<CrossFigure>()) core->setClock([&rig] { return rig.simMs; });
   rig.blocks(1, true, 48);
   rig.look(300);
   save("t-perf-1440x900-types-note");

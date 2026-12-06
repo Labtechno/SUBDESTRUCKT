@@ -149,3 +149,10 @@ Les cinq alternances du code `83edaa9` confirment les dépassements : rendu PERF
 ### Diagnostic de coût après mesure physique
 
 La suppression du dessin masqué dans les montures a été essayée hors produit ; le gain local est faible et variable, elle n'est pas intégrée ([preuves](da05-preuves/diagnostic-monture-linux/RESULTATS.md)). Un workflow manuel `da05-diagnostic.yml` exporte le code dans une copie isolée puis mesure trois séries, avec témoins avant/après et ordre inversé au milieu, en omettant séparément gravure, grain, textes, NEXUS ou ombres. Le script refuse le dépôt de travail et vérifie ses points d'insertion avant toute écriture ; les trois sources instrumentées compilent sous Linux. Il utilise GP-01 et RSS ouvert du diagnostic existant, toutes vues, répétitions complètes ; aucun verdict officiel GC-01 n'est calculé sur ces images volontairement incomplètes. Le produit, ses seuils et ses exceptions restent inchangés. Le but est d'attribuer le coût sur CoreGraphics avant toute nouvelle optimisation.
+
+
+### Correction du dessin des fonds recouverts
+
+Le contrat d'opacité est maintenant explicite et testé : seules les régions centrales garanties des cinq classes d'écran sont exclues du fond de plaque, avec retour au dessin complet si les conditions changent. Le wrapper Release passe 1 920 contrôles d'opacité, 14 cas de repli, HUD 8/8, R2-T 10/10 et la durée de vie de la texture ; 18 captures ont un écart maximal de 1/255 et le relevé reste identique. Le gain local est de 14–16 % à 100 %, 33–37 % à 150 % ; aucune conclusion mémoire ou macOS n'est déduite. [Contrat, adaptations de capture et preuves](da05-preuves/occlusion-linux/RESULTATS.md). La CI macOS devra exécuter le nouveau contrôle avant toute qualification ; DA-05 reste ouvert.
+
+La campagne précédente à cinq alternances [run 177](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47656204863) termine avec barrière PASS (AUT-02 connu uniquement), mais GS-01 ×4,153, GS-02 ×3,291, GS-05 ×2,511 et GS-06 ×3,842 restent en échec. GS-03 passe ; l'audio GS-04/07 reste non concluant. Elle précède la correction d'occlusion.

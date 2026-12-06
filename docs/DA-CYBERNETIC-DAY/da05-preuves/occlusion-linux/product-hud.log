@@ -1,0 +1,40 @@
+[ARCH-UI-04-R2-B2-03 (5) : Cybernetic HUD R1 de production]
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+RESULT HUD-SRC PASS 8 afficheurs HUD (Scope, Spectre, PEAK, Autonomy, Diagnostic) : source ou titre absents 0, DEMO DATA 0
+RESULT EC01-EC02-FIX PASS oscilloscope : source = sortie finale, aucune mention avant gain : 1 ; spectre INDICATIF, bande 20 Hz - fs/4 indiquee : 1
+RESULT EC03-FIX PASS [R2-J : PEAK retire d'OUTPUT] canal OUT GAIN sans mesure : 1 ; une seule lecture PEAK (MEAS), dans la barre : 1 ; valeur tenue >= crete du dernier bloc : 1
+RESULT HUD-DATA PASS [R2-J : etats autonomes lus dans DIAGNOSTICS] PEAK conforme 1 ; etats autonomes (4 lignes, autorisation) 1 ; Diagnostic (compteurs = telemetrie) 1 (afficheurs visibles 5)
+RESULT HUD-REPAINT PASS HudDisplay : invalidations sans changement 0, avec changement 1 ; oscilloscope sans donnee neuve : 0
+RESULT HUD-REPAINT-PANELS PASS panneaux pleine page : NetworkView au repos, invalidations 0 ; Diagnostic 1100x700, une ligne modifiee : bande invalidee 25 px sur 700 ; repeint partiel = repeint complet, pixels differents 0
+RESULT MON-SEL PASS selecteur du moniteur (SYNAPTIC segments) : 2 segments, mode different du segment clique 0
+RESULT HUD-CTX PASS HUD en contexte reel (3 zooms) : 30 afficheurs, 2301478 px opaques compares, ecarts 0, partiellement caches 0, transformation hors perimetre 0
+
+wrapper_tests_s7fix : 8 controles, 0 echecs, 8 criteres rapportes
