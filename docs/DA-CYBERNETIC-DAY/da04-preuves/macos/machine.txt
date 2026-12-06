@@ -1,0 +1,10 @@
+Sun Dec  6 09:56:45 UTC 2026
+Darwin 24.6.0 arm64
+ProductName:		macOS
+ProductVersion:		15.8.2
+BuildVersion:		24H232
+Apple M1 (Virtual)
+VirtualMac2,1
+JUCE 654bdbc7a9db0dae90849b44abe91f339e9f0768
+3ad26c0b0be605e450c68d97f97a3de1b7c6d6f4
+cmake version 4.5.1
