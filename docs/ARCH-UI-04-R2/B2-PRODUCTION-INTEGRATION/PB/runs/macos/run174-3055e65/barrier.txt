@@ -1,0 +1,4 @@
+echec connu (documente) : wrapper:AUT-02
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT HUD-CTX FAIL HUD en contexte reel (3 zooms) : 30 afficheurs, 2301428 px opaques compares, ecarts 1 : N3sbd2ui9ScopeViewE @150 : 1 px, partiellement caches 0, transformation hors perimetre 0
+wrapper : 349 criteres (2 FAIL), synthese 'wrapper_tests : 268 controles, 4 echecs, 349 criteres rapportes', code 1
+BARRIERE : REFUS
