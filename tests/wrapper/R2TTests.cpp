@@ -883,6 +883,108 @@ void testR2T() {
 }
 
 // captures du lot (aucun test) : 1440 x 900 et 1920 x 1200, types d'exemple, MONITOR agrandi, note jouée
+// R2-U (U-1, maquette du style PLASMA) : relevé de la disposition réelle de PERFORMANCE (1440 x 900, types variés, note
+// tenue) pour peindre la maquette aux places exactes des commandes ; outil de mise au point, sans critère
+void dumpR2U(const char* dir) {
+  const juce::File out(juce::String::fromUTF8(dir));
+  out.createDirectory();
+  RigT rig;
+  if (rig.m == nullptr) return;
+  sizeT(rig, 1440, 900);
+  using P = ParamId;
+  rig.set(P::FltWtType, 2.0f);
+  rig.set(P::DstWt1Type, 2.0f);
+  rig.set(P::FltFmType, 4.0f);
+  rig.set(P::DstFm1Type, 6.0f);
+  rig.set(P::FltGlType, 3.0f);
+  rig.set(P::DstGl1Type, 8.0f);
+  rig.set(P::AmpSustain, 1.0f);
+  if (auto* fw = rig.find<FmWaveScreen>()) fw->setClock([&rig] { return rig.simMs; });
+  rig.blocks(1, true, 48);
+  rig.look(300);
+  for (int k = 0; k < 3; ++k) rig.m->refreshNow();
+  for (const float sc : {1.0f, 2.0f}) {
+    const auto img = rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, sc);
+    juce::File f = out.getChildFile(sc == 1.0f ? "dev-1x.png" : "dev-2x.png");
+    f.deleteFile();
+    juce::FileOutputStream os(f);
+    if (os.openedOk()) juce::PNGImageFormat().writeImageToStream(img, os);
+  }
+  juce::String js = "[\n";
+  bool first = true;
+  const auto esc = [](const juce::String& t) { return t.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " "); };
+  const auto rect = [](juce::Rectangle<int> r) { return "[" + juce::String(r.getX()) + "," + juce::String(r.getY()) + "," + juce::String(r.getWidth()) + "," + juce::String(r.getHeight()) + "]"; };
+  const auto rectf = [](juce::Rectangle<float> r) {
+    return "[" + juce::String(r.getX(), 2) + "," + juce::String(r.getY(), 2) + "," + juce::String(r.getWidth(), 2) + "," + juce::String(r.getHeight(), 2) + "]";
+  };
+  std::function<void(juce::Component&, int)> walk = [&](juce::Component& c, int depth) {
+    if (!c.isShowing() || c.getWidth() <= 0 || c.getHeight() <= 0) return;
+    const auto b = rig.m->getLocalArea(&c, c.getLocalBounds());
+    juce::String kind, extra;
+    bool leaf = false;
+    if (auto* k = dynamic_cast<ContinuousControl*>(&c)) {
+      kind = "knob";
+      leaf = true;
+      const auto o = b.getPosition().toFloat();
+      extra = ",\"label\":\"" + esc(k->labelShown()) + "\",\"value\":\"" + esc(k->valueText()) + "\",\"norm\":" + juce::String(k->shownNorm(), 4) +
+              ",\"inactive\":" + juce::String(k->inactive() ? 1 : 0) + ",\"domain\":" + juce::String(static_cast<int>(domainOf(k->boundId()))) +
+              ",\"group\":\"" + esc(paramSpec(k->boundId()).group) + "\",\"knob\":" + rectf(k->knobBox() + o) + ",\"labelBox\":" + rectf(k->labelBox() + o) +
+              ",\"valueBox\":" + rectf(k->valueBox() + o) + ",\"family\":\"" + esc(k->labelFamily()) + "\"";
+    } else if (auto* mc = dynamic_cast<MicroChoice*>(&c)) {
+      kind = "choice";
+      leaf = true;
+      extra = ",\"label\":\"" + esc(mc->labelShown()) + "\",\"option\":\"" + esc(mc->shownOption()) + "\",\"domain\":" + juce::String(static_cast<int>(domainOf(mc->boundId()))) +
+              ",\"group\":\"" + esc(paramSpec(mc->boundId()).group) + "\"";
+    } else if (auto* st = dynamic_cast<SynapticTrack*>(&c)) {
+      kind = "track";
+      leaf = true;
+      extra = ",\"label\":\"" + esc(st->labelShown()) + "\",\"option\":\"" + esc(st->shownLabel()) + "\",\"index\":" + juce::String(static_cast<int>(st->shownBase())) +
+              ",\"count\":" + juce::String(st->count()) + ",\"domain\":" + juce::String(static_cast<int>(domainOf(st->boundId()))) + ",\"group\":\"" + esc(paramSpec(st->boundId()).group) + "\"";
+    } else if (auto* pl = dynamic_cast<Plate*>(&c)) {
+      kind = "plate";
+      extra = ",\"title\":\"" + esc(pl->title()) + "\",\"note\":\"" + esc(pl->note()) + "\"";
+    } else if (dynamic_cast<PrismScreen*>(&c) != nullptr) {
+      kind = "prism", leaf = true;
+    } else if (dynamic_cast<FmWaveScreen*>(&c) != nullptr) {
+      kind = "carrier", leaf = true;
+    } else if (dynamic_cast<CrossFigure*>(&c) != nullptr) {
+      kind = "core", leaf = true;
+    } else if (dynamic_cast<XyScope*>(&c) != nullptr) {
+      kind = "xy", leaf = true;
+    } else if (auto* ms = dynamic_cast<ModeSelector*>(&c)) {
+      kind = "modesel", leaf = true;
+      extra = ",\"index\":" + juce::String(ms->index());
+    } else if (dynamic_cast<MonitorPanel*>(&c) != nullptr) {
+      kind = "monitor";
+    } else if (auto* ts = dynamic_cast<TabStrip*>(&c)) {
+      kind = "tabs", leaf = true;
+      juce::String names;
+      for (int i = 0; i < ts->count(); ++i) names << (i ? "," : "") << "\"" << esc(ts->name(i)) << "\"";
+      extra = ",\"current\":" + juce::String(ts->current()) + ",\"names\":[" + names + "]";
+    } else if (auto* tb = dynamic_cast<juce::Button*>(&c)) {
+      kind = "button", leaf = true;
+      extra = ",\"text\":\"" + esc(tb->getButtonText()) + "\",\"on\":" + juce::String(tb->getToggleState() ? 1 : 0);
+    } else if (auto* cb = dynamic_cast<juce::ComboBox*>(&c)) {
+      kind = "combo", leaf = true;
+      extra = ",\"text\":\"" + esc(cb->getText()) + "\"";
+    } else if (auto* lb = dynamic_cast<juce::Label*>(&c)) {
+      kind = "label", leaf = true;
+      extra = ",\"text\":\"" + esc(lb->getText()) + "\",\"title\":\"" + esc(lb->getTitle()) + "\"";
+    } else {
+      kind = "comp";
+    }
+    if (!first) js << ",\n";
+    first = false;
+    js << "{\"kind\":\"" << kind << "\",\"cls\":\"" << esc(typeid(c).name()) << "\",\"name\":\"" << esc(c.getName()) << "\",\"title\":\"" << esc(c.getTitle())
+       << "\",\"depth\":" << depth << ",\"b\":" << rect(b) << extra << "}";
+    if (leaf) return;
+    for (auto* ch : c.getChildren()) walk(*ch, depth + 1);
+  };
+  for (auto* ch : rig.m->getChildren()) walk(*ch, 0);
+  js << "\n]\n";
+  out.getChildFile("perf.json").replaceWithText(js);
+}
+
 void captureR2T(const char* dir) {
   const juce::File out(juce::String::fromUTF8(dir));
   out.createDirectory();

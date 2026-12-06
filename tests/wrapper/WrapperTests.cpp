@@ -1162,7 +1162,8 @@ void probeS7Nav();   // R2-S : mise au point, SETUP après TOOLS
 void snapAll(const char* dir);  // ménage du code : photographie de toutes les pages
 void runR2STests();  // R2-S (étape 7) : S-TAB-01, S-SAME-01, S-FIT-01, S-TXT-01, S-KEY-01, S-COST-01
 void testR2T();                    // R2-T : PERFORMANCE, troisième version (RT-*)
-void captureR2T(const char* dir);  // R2-T : captures du lot (aucun test)
+void captureR2T(const char* dir);
+void dumpR2U(const char* dir);  // R2-T : captures du lot (aucun test)
 void testMM3Handles();  // MM-3 : poignees de courbure de l'editeur d'enveloppe (MM3-04)
 void testMacroNameClear();    // Q-5 (Q-DEFAUTS-4-DEC) : nom des macros degage de la poignee (MAC-NAME-01)
 void testSpectrumDbLabels();  // Q-6 (Q-DEFAUTS-4-DEC) : graduations en dB du spectre (SPEC-DB-01)
@@ -1267,6 +1268,15 @@ int main(int argc, char** argv) {
     MidiLearnMap::setPathOverride(tmp.getChildFile("sbd_test_midi_learn.txt").getFullPathName().toStdString());
     testR2T();
     return tk::finish("wrapper_tests_r2t");
+  }
+  if (const char* d = std::getenv("SBD_R2U_DUMP"); d != nullptr && *d != 0) {  // R2-U (U-1) : relevé de la disposition (maquette PLASMA)
+    juce::ScopedJuceInitialiser_GUI gui;
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+    sbd::ui::DisplayPrefs::setPathOverride(tmp.getChildFile("sbd_test_display_r2u.txt").getFullPathName().toStdString());
+    sbd::ui::help::Prefs::setPathOverride(tmp.getChildFile("sbd_test_help_language_r2u.txt").getFullPathName().toStdString());
+    MidiLearnMap::setPathOverride(tmp.getChildFile("sbd_test_midi_learn_r2u.txt").getFullPathName().toStdString());
+    dumpR2U(d);
+    return 0;
   }
   if (const char* only = std::getenv("SBD_R2T_CAPTURES"); only != nullptr && *only != 0) {  // R2-T : captures du lot (aucun test)
     juce::ScopedJuceInitialiser_GUI gui;
