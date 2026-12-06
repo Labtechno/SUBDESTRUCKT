@@ -132,3 +132,10 @@ La campagne [run 175](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/476
 La variante d'optimisation par exclusion du fond derrière les écrans reste une étude Linux, non intégrée : elle demande notamment un contrat et des tests d'opacité, ainsi que des garde-fous sur les effets, transformations et zones découpées. La correction retenue conserve le dessin complet du fond.
 
 La campagne comparative CE-B2-10 à cinq alternances est demandée sur le code `83edaa9`, après les premiers dépassements observés en VM. Elle ne modifie aucun seuil et ne remplace ni la mesure physique ni la recette dans Reason.
+
+
+### Suivi du 6 décembre — code `83edaa9`
+
+La campagne [run 176](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47654035433) conserve les échecs GS-01 (3,414×), GS-02 (2,598×), GS-05 (2,681×) et GS-06 (3,647×). GS-03 passe ; GS-04 et GS-07 sont non concluants. Ces résultats ne démontrent pas un gain macOS de l'optimisation en anneau. La barrière wrapper refuse S-COST-01 : SETUP médiane 2,29 ms pour un seuil de 2 ms, contre 0,99 ms au run 175. Ce dépassement reste ouvert, sans modification du seuil ni des exceptions. Le contrôle ciblé Linux ultérieur passe (SETUP 0,80 ms ; TOOLS 0,84 ms ; huit critères réussis), ce qui ne remplace pas le verdict macOS. Les preuves brutes sont conservées dans les dossiers GC01 et PB du run 176.
+
+La campagne [run 177 à cinq alternances](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47656204863) est en cours sur `b69b455`, identique en code produit à `83edaa9`. La mesure physique complémentaire utilise le kit existant `tools/m3/run_m3_gc01.sh` dans une copie isolée de `83edaa9a46eb96624cbdc01c7687a114d6197c98` : A/A local, cinq alternances, référence et seuils inchangés. Aucun plugin n'est installé par ce kit. Le Mac Studio M4 Max du propriétaire ne vaut pas qualification du minimum M3. La recette Reason reste distincte et DA-05 ouvert.
