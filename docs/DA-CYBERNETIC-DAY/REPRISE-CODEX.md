@@ -1,5 +1,19 @@
 # Reprise du chantier CYBERNETIC DAY par Codex — consigne à coller telle quelle
 
+> **État actualisé le 6 décembre 2026.** Le texte initial ci-dessous décrit le
+> départ de DA-04 et reste conservé pour historique. Le propriétaire a depuis
+> clôturé DA-04 et autorisé DA-05 : voir les citations dans `DECISIONS.md`.
+> La variante décorative H est intégrée à PERFORMANCE (matière usinée, montures F,
+> sans câbles ni bandeaux). **DA-05 reste ouvert pour performances et recette Reason.**
+> Lire d'abord `DA-05-INTEGRATION-PERFORMANCE.md` et ses preuves les plus récentes.
+> La mesure physique du Mac Studio M4 Max sur `83edaa9` échoue aux seuils de rendu,
+> rafraîchissement, mémoire et redimensionnement. La correction d'occlusion
+> `9263817` passe la CI fonctionnelle macOS, mais pas GC-01 (run 178).
+> Les variantes de recadrage et de retour anticipé sur clip vide ont été écartées.
+> Poursuivre les optimisations avec le rendu validé, sans changer seuils,
+> `known_failures`, DSP ou fonctions. Aucune clôture de DA-05 ni ouverture de DA-06
+> ne découle de ces essais ; le Mac Studio ne remplace pas la cible M3 de base.
+
 Tu reprends le chantier de direction artistique **CYBERNETIC DAY** du synthétiseur **SUBDESTRUCKT** (LABTECHNO),
 dépôt `Labtechno/SUBDESTRUCKT`, branche `feature/arch-g4-full-development`. Le propriétaire n'est pas développeur :
 tu conduis le travail, tu vérifies, tu lui présentes des résultats et des choix simples.
