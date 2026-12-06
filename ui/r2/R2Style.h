@@ -127,7 +127,7 @@ void hudFrame(juce::Graphics&, juce::Rectangle<float> r, juce::Colour accent, bo
 // ENG-3 et ENG-8, jusqu'à R2-E ; même emprise que hudFrame (contenu et chrome inchangés)
 void hudFrameFlat(juce::Graphics&, juce::Rectangle<float> r);
 // pastille de nature de donnée : BASE (carré plein), EFF (losange), MEAS (crochets), INDICATIVE, STATE ; renvoie la largeur
-float hudChip(juce::Graphics&, float x, float y, const juce::String& text, juce::Colour c, int shape);
+float hudChip(juce::Graphics&, float x, float y, const juce::String& text, juce::Colour c, int shape, bool day = false);
 juce::Font hudTitleFont(float h);  // capitales techniques espacées
 // motif hachuré (état INACTIVE)
 void hatch(juce::Graphics&, juce::Rectangle<float> r, juce::Colour col, float spacing);

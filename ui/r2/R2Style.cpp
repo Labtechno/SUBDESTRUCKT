@@ -369,12 +369,12 @@ void hudFrame(juce::Graphics& g, juce::Rectangle<float> r, juce::Colour accent, 
   }
 }
 
-float hudChip(juce::Graphics& g, float x, float y, const juce::String& text, juce::Colour c, int shape) {
+float hudChip(juce::Graphics& g, float x, float y, const juce::String& text, juce::Colour c, int shape, bool day) {
   // shape : 0 carré plein (BASE), 1 losange (EFF), 2 crochets (MEAS), 3 contour (INDICATIVE, DEMO), 4 point (STATE)
   const auto f = labelFont(8.5f, true).withExtraKerningFactor(0.06f);
   const float tw = textWidth(f, text), w = tw + (shape == 3 ? 8.0f : 15.0f), h = 12.0f;
   const auto r = juce::Rectangle<float>(x, y, w, h);
-  g.setColour(t::carbon.withAlpha(0.8f));
+  g.setColour(day ? juce::Colour(0xff3e4e5b) : t::carbon.withAlpha(0.8f));
   g.fillRoundedRectangle(r, 2.0f);
   g.setColour(c.withAlpha(0.55f));
   g.drawRoundedRectangle(r.reduced(0.5f), 2.0f, 0.8f);

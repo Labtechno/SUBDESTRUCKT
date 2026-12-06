@@ -168,7 +168,7 @@ juce::Rectangle<float> mountChrome(juce::Graphics& g, juce::Rectangle<float> in,
   float x = head.getRight();
   for (auto it = chips.rbegin(); it != chips.rend(); ++it) {
     x -= chipWidth(*it);
-    draw::hudChip(g, x, head.getY() + 2.0f, it->text, it->colour, it->shape);
+    draw::hudChip(g, x, head.getY() + 2.0f, it->text, it->colour, it->shape, day);
     x -= 4.0f;
   }
   // rail sous l'en-tête
@@ -258,12 +258,12 @@ void paintHud(juce::Graphics& g, const HudView& hv, HudMountCache* mount) {
     if (hv.data.demo) {
       const Chip c{"DEMO", t::warn, 3};
       x -= chipWidth(c);
-      draw::hudChip(g, x, in.getCentreY() - 6.0f, c.text, c.colour, c.shape);
+      draw::hudChip(g, x, in.getCentreY() - 6.0f, c.text, c.colour, c.shape, hv.day);
       x -= 4.0f;
     }
     const Chip n = hv.data.measure ? Chip{"MEAS", tok2::measure, 2} : Chip{"BASE", baseColour(hv.domain), 0};
     x -= chipWidth(n);
-    draw::hudChip(g, x, in.getCentreY() - 6.0f, n.text, n.colour, n.shape);
+    draw::hudChip(g, x, in.getCentreY() - 6.0f, n.text, n.colour, n.shape, hv.day);
     auto v = juce::Rectangle<float>(in.getX() + 48.0f, in.getY(), x - in.getX() - 52.0f, in.getHeight());
     g.setFont(labelFont(10.0f));
     g.setColour(t::textDim);
@@ -946,7 +946,7 @@ void bezelDirect(juce::Graphics& g, juce::Rectangle<int> local, const HudMount& 
   g.drawText(m.title, head.withWidth(tw + 2.0f), juce::Justification::centredLeft, false);
   float x = head.getX() + tw + 8.0f;
   for (const auto& c : chips) {
-    draw::hudChip(g, x, head.getY() + 1.0f, c.text, c.colour, c.shape);
+    draw::hudChip(g, x, head.getY() + 1.0f, c.text, c.colour, c.shape, m.day);
     x += chipWidth(c) + 4.0f;
   }
   g.setFont(valueFont(9.0f));

@@ -85,6 +85,18 @@ void chevron(Graphics& g, Point centre)
 
 Rect withTopHeight(Rect b, float dy, float h) { return b.translated(0, dy).withHeight(h); }
 Rect xyGrid(Rect b) { return b.reduced(24, 0).withTrimmedTop(47).withTrimmedBottom(40); }
+
+juce::Image materialForDisplay(const juce::Image& image)
+{
+    // CoreGraphics doit recréer et copier un CGImage à chaque dessin d'une
+    // SoftwareImageType. Une image native immuable garde ce CGImage en cache.
+    // Le peintre crée toujours les pixels avec le même rasteriseur logiciel.
+#if JUCE_MAC
+    return juce::NativeImageType{}.convert(image);
+#else
+    return image;
+#endif
+}
 }
 
 Paint::Paint(const juce::File& fonts)
@@ -106,7 +118,7 @@ Paint::Paint(juce::Typeface::Ptr labels, juce::Typeface::Ptr titles, juce::Typef
     if (prepareMaterials)
     {
         for (size_t i=0;i<grainSizes.size();++i)
-            scaledGrain[i] = texture.rescaled(grainSizes[i],grainSizes[i],juce::Graphics::mediumResamplingQuality);
+            scaledGrain[i] = materialForDisplay(texture.rescaled(grainSizes[i],grainSizes[i],juce::Graphics::mediumResamplingQuality));
         // Le flou d'une plaque biseautée est constant le long des quatre côtés.
         // Les huit morceaux du bord sont dérivés d'un masque du peintre original.
         juce::Image panelShadow(juce::Image::ARGB,96,96,true,juce::SoftwareImageType{});
@@ -119,7 +131,7 @@ Paint::Paint(juce::Typeface::Ptr labels, juce::Typeface::Ptr titles, juce::Typef
             for (int i=0;i<3;++i)
                 if (i!=1 || j!=1)
                     panelShadowTiles[static_cast<size_t>(j*3+i)] =
-                        panelShadow.getClippedImage({cuts[i],cuts[j],cuts[i+1]-cuts[i],cuts[j+1]-cuts[j]});
+                        materialForDisplay(panelShadow.getClippedImage({cuts[i],cuts[j],cuts[i+1]-cuts[i],cuts[j+1]-cuts[j]}));
         // Corps des deux gabarits Micro de PERFORMANCE, immuables et partagés.
         // Une grosse plaque ou une valeur de paramètre n'entre jamais dans ce cache.
         for (float scale : {0.75f,1.0f,1.25f,1.5f,2.0f,2.5f,3.0f})
@@ -134,8 +146,9 @@ Paint::Paint(juce::Typeface::Ptr labels, juce::Typeface::Ptr titles, juce::Typef
                         g.addTransform(juce::AffineTransform::scale(scale));
                         dialShell(g,{logicalSize/2,logicalSize/2},radius,radius-4.5f,state);
                     }
-                    dialTiles.push_back({scale,radius,logicalSize,state,std::move(image)});
+                    dialTiles.push_back({scale,radius,logicalSize,state,materialForDisplay(image)});
                 }
+        texture=materialForDisplay(texture);
     }
 }
 
