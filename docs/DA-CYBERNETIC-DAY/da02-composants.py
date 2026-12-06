@@ -19,6 +19,21 @@ ceramic, titanium, glass, polymer = d1.ceramic, d1.titanium, d1.glass, d1.polyme
 CER, TIT, GRA, VER, CYA, ORA, VIO, ROU = d1.CER, d1.TIT, d1.GRA, d1.VER, d1.CYA, d1.ORA, d1.VIO, d1.ROU
 TF_R, TF_M, TF_SB, TF_B = d1.TF_R, d1.TF_M, d1.TF_SB, d1.TF_B
 DIM = '#55626D'
+# Retouche du 2026-12-06 (DA-03, demande du propriétaire : « éviter le noir, solution plus douce » pour les écrans, les
+# afficheurs de valeur et tout ce qui est trop noir) : plus aucun noir. Inserts en verre fumé (ardoise), afficheurs de
+# valeur en verre clair à chiffres graphite, onglet actif en céramique claire en relief, capuchon « sans effet » ardoise.
+SMOKE_T, SMOKE, SMOKE_B = '#4A5B69', '#3E4E5B', '#35444F'
+VER = SMOKE  # tous les inserts de couleur (gorge des boutons, fentes, voyants, marqueurs) passent au verre fumé
+
+
+def smoke(c, path, b):
+    x, y, w, h = b
+    c.drawPath(path, P(shader=lin(x, y, x, y + h, [col(SMOKE_T), col(SMOKE), col(SMOKE_B)], [0, 0.5, 1])))
+    c.save()
+    c.clipPath(path, skia.ClipOp.kIntersect, True)
+    c.drawRect(skia.Rect.MakeXYWH(x, y, w, h * 0.45), P(shader=lin(x, y, x + w * 0.6, y + h * 0.45, [col('#ffffff', 0.08), col('#ffffff', 0.0)])))
+    c.restore()
+
 
 
 def exo(w):
@@ -64,12 +79,13 @@ def inset(c, path, a=0.35, blur=1.6, dy=1.2):
 
 # ------------------------------------------------------------------------------------------------ afficheur de valeur
 def value_window(c, x, y, w, h, s, dim=False, alert=False):
-    """Afficheur numérique : verre optique encastré, chiffres céramique, aucun halo."""
+    """Afficheur numérique : verre clair encastré dans la céramique, chiffres graphite, aucun halo."""
     p = rpath(x, y, w, h, 3)
-    c.drawRRect(rr(x - 0.6, y - 0.4, w + 1.2, h + 1.4, 3.5), P(shader=lin(0, y, 0, y + h + 1, [col(GRA, 0.45), col('#ffffff', 0.95)])))
-    glass(c, p, (x, y, w, h))
-    tc = col(CER, 0.45) if dim else (col('#FF7B86') if alert else col('#F2F5F7'))
-    text(c, s, x + w / 2, y + h / 2 + cap_h(TF_M, 10.5) / 2, TF_M, 10.5, tc, align='center', sp=0.2)
+    c.drawRRect(rr(x - 0.6, y - 0.5, w + 1.2, h + 1.5, 3.5), P(shader=lin(0, y, 0, y + h + 1, [col(GRA, 0.38), col('#ffffff', 0.95)])))
+    c.drawPath(p, P(shader=lin(0, y, 0, y + h, [col('#E9EEF1'), col('#F6F8FA')])))
+    inset(c, p, 0.22, 1.2, 1.0)
+    tc = col(GRA, 0.40) if dim else (col(ROU) if alert else col(GRA))
+    text(c, s, x + w / 2, y + h / 2 + cap_h(TF_SB, 10.5) / 2, TF_SB, 10.5, tc, align='center', sp=0.2)
 
 
 # ------------------------------------------------------------------------------------------------ NEXUS
@@ -119,7 +135,7 @@ def nexus(c, x, y, label, value, norm, acc, state='normal', bipolar=False, mod=N
     c.drawCircle(cx, cy, rc, P(shader=lin(cx - rc, cy - rc, cx + rc * 0.4, cy + rc, [col('#C9D1D8'), col(TIT), col('#8794A0')], [0, 0.5, 1])))
     ri = rc - 1.5
     if off:
-        c.drawCircle(cx, cy, ri, P(shader=lin(0, cy - ri, 0, cy + ri, [col('#2C3944'), col('#18222A')])))
+        c.drawCircle(cx, cy, ri, P(shader=lin(0, cy - ri, 0, cy + ri, [col('#6A7B89'), col('#55656F')])))
     else:
         top = '#FFFFFF' if state == 'hover' else '#F4F6F8'
         c.drawCircle(cx, cy, ri, P(shader=rad(cx - ri * 0.35, cy - ri * 0.45, ri * 1.7, [col(top), col(CER), col('#C3CCD3')], [0, 0.6, 1])))
@@ -238,8 +254,8 @@ def panic(c, x, y, w, h, state='rest'):
 
 
 def tabs(c, x, y, w, h, names, cur, size=10.5, sp=0.7):
-    """Navigation : onglets encastrés dans une glissière du châssis ; l'onglet actif est une pièce de graphite à texte
-    céramique (inversion : aucun usage d'une couleur de moteur pour la navigation)."""
+    """Navigation : onglets encastrés dans une glissière du châssis ; l'onglet actif est une pièce de céramique claire en
+    relief, soulignée d'un trait graphite (aucune couleur de moteur pour la navigation, aucun aplat sombre)."""
     slot = rpath(x, y, w, h, 4)
     c.drawRRect(rr(x - 0.6, y - 0.5, w + 1.2, h + 1.5, 4.5), P(shader=lin(0, y, 0, y + h + 1, [col(GRA, 0.40), col('#ffffff', 0.95)])))
     c.drawPath(slot, P(color=col('#C5CDD3')))
@@ -250,9 +266,11 @@ def tabs(c, x, y, w, h, names, cur, size=10.5, sp=0.7):
         sw = seg - 4
         if i == cur:
             p = bevel(sx, y + 2, sw, h - 4, 3)
-            shadow(c, p, 1.2, 1.8, 0.35)
-            c.drawPath(p, P(shader=lin(0, y, 0, y + h, [col('#2E3D4A'), col(GRA), col('#18222A')], [0, 0.5, 1])))
-            text(c, n, sx + sw / 2, y + h / 2 + cap_h(TF_SB, size) / 2, TF_SB, size, col('#F2F5F7'), align='center', sp=sp)
+            shadow(c, p, 1.4, 2.0, 0.32)
+            c.drawPath(p, P(shader=lin(0, y, 0, y + h, [col('#FFFFFF'), col('#F1F4F6'), col('#E3E8EC')], [0, 0.5, 1])))
+            c.drawPath(p, P(stroke=0.8, color=col(GRA, 0.45)))
+            c.drawRRect(rr(sx + 8, y + h - 6.2, sw - 16, 2.4, 1.2), P(color=col(GRA)))
+            text(c, n, sx + sw / 2, y + (h - 3) / 2 + cap_h(TF_B, size) / 2, TF_B, size, col(GRA), align='center', sp=sp)
         else:
             text(c, n, sx + sw / 2, y + h / 2 + cap_h(TF_SB, size) / 2, TF_SB, size, col(GRA, 0.78), align='center', sp=sp)
 
@@ -264,7 +282,7 @@ def hud(c, x, y, w, h):
     titanium(c, f, (x, y, w, h))
     c.drawPath(f, P(stroke=0.8, color=col(GRA, 0.45)))
     g = bevel(x + 3, y + 3, w - 6, h - 6, 3.5)
-    glass(c, g, (x + 3, y + 3, w - 6, h - 6))
+    smoke(c, g, (x + 3, y + 3, w - 6, h - 6))
     text(c, 'PEAK', x + 14, y + 19, TF_SB, 8.5, col(CER, 0.7), sp=1.0)
     text(c, 'HOLD', x + 14, y + 31, TF_SB, 8.5, col(CER, 0.7), sp=1.0)
     text(c, '−16.9', x + w - 86, y + 29, TF_M, 17, col('#F2F5F7'), align='right')
@@ -305,7 +323,7 @@ def screen(c, x, y, w, h, acc, kind, badge=True):
     c.drawPath(f, P(shader=lin(0, y - 3, 0, y + h + 3, [col('#8B98A4'), col(TIT), col('#D5DCE1')], [0, 0.5, 1])))
     c.drawPath(f, P(stroke=0.7, color=col(GRA, 0.45)))
     g = rpath(x, y, w, h, 4)
-    glass(c, g, (x, y, w, h))
+    smoke(c, g, (x, y, w, h))
     c.save()
     c.clipPath(g, skia.ClipOp.kIntersect, True)
     for i in range(1, 8):
@@ -324,7 +342,7 @@ def screen(c, x, y, w, h, acc, kind, badge=True):
     c.drawPath(p, P(stroke=3.2, color=col(acc, 0.22)))
     c.drawPath(p, P(stroke=1.3, color=col(acc)))
     c.restore()
-    c.drawPath(g, P(stroke=0.8, color=col('#000000', 0.6)))
+    c.drawPath(g, P(stroke=0.8, color=col(GRA, 0.6)))
     if not badge:
         return
     c.drawRRect(rr(x + w - 40, y + 6, 34, 12, 2), P(stroke=0.9, color=col(CER, 0.75)))
@@ -429,12 +447,12 @@ def main():
     choice(c, 408, 194, 'FREEZE', 'OFF', ORA)
     c.restore()
     notes = ['Chaque commande garde sa cellule, son libellé, sa valeur et son geste : seul le dessin change.',
-             'Couleur : toujours dans un insert de verre (arc, trait de touche, marqueur de titre).',
+             'Couleur : toujours dans un insert de verre fumé (arc, trait de touche, marqueur de titre) ; aucun noir.',
              'Modulation : plage en trait graphite autour du bouton, valeur effective en point clair dans la gorge.',
-             'Paramètre sans effet (capuchon rouge aujourd\'hui) : capuchon graphite et « OFF » ; le rouge reste à la sécurité.',
+             'Paramètre sans effet (capuchon rouge aujourd\'hui) : capuchon ardoise et « OFF » ; le rouge reste à la sécurité.',
              'Désactivé : même forme, sans relief ni couleur, texte atténué.',
              'Touche à état : voyant dans un insert de verre et texte ON / OFF (jamais la couleur seule).',
-             'Navigation : onglet actif en graphite ; aucune couleur de moteur pour naviguer.',
+             'Navigation : onglet actif en céramique claire en relief, souligné de graphite ; aucune couleur de moteur.',
              'Focus clavier : contour graphite. Survol : pièce plus claire et ombre plus longue. Pression : pièce enfoncée.']
     for i, s in enumerate(notes):
         c.drawCircle(566, 812 + i * 24, 2.2, P(color=col(GRA)))

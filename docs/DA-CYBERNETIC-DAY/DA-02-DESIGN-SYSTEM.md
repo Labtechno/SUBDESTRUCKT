@@ -37,3 +37,10 @@ Base : DA-01 validé le 2026-12-06 (gorge optique, modulation en graphite, titre
 DA-03 : maquette complète de PERFORMANCE à 1440 × 900 sur le relevé réel du plugin, comparée à l'interface existante.
 Les composants de SOUND DESIGN et ENGINEERING propres à ces pages (réseaux, matrice, courbes, BANK LAB) seront
 ajoutés à la bibliothèque en DA-06 et DA-07.
+
+## Mise à jour du 2026-12-06 (retouche demandée en DA-03 : éviter le noir)
+
+Planche régénérée. Inserts de couleur en verre fumé (ardoise) au lieu du verre noir ; afficheurs de valeur en verre
+clair à chiffres graphite ; onglet actif en céramique claire en relief soulignée de graphite ; capuchon « sans effet »
+ardoise. Ces points remplacent les lignes correspondantes du tableau ci-dessus ; ils restent soumis à la validation de
+DA-03.

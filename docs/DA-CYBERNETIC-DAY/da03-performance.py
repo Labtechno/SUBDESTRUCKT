@@ -5,13 +5,18 @@
 # au même instant). Chaque commande est redessinée à sa place exacte avec la bibliothèque DA-02 (validée le 2026-12-06).
 # Les contenus des écrans (PRISM, XY, Core, MONITOR, FM WAVE, crête, autonomie) sont les images réelles du plugin,
 # posées dans leur monture : leurs tracés gardent donc les teintes actuelles, proches de la palette (réglage en DA-05).
-# Usage : da03-performance.py <dossier du relevé> <sortie.png>
+# Retouche du 2026-12-06 (demande du propriétaire : éviter le noir, contraste plus doux pour les écrans, les afficheurs
+# de valeur et tout ce qui est trop noir) : les images des écrans sont reteintées, sans changer leur contenu.
+#   --ecrans fume  : verre fumé (ardoise), tracés lumineux        --ecrans clair : verre clair, tracés foncés
+# Usage : da03-performance.py <dossier du relevé> <sortie.png> [--ecrans fume|clair]
 import importlib.util
 import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import skia
+from PIL import Image as PImage
 
 spec = importlib.util.spec_from_file_location('da02', str(Path(__file__).with_name('da02-composants.py')))
 d2 = importlib.util.module_from_spec(spec)
@@ -59,6 +64,33 @@ def panel(c, b, title):
     c.drawLine(x + 11, y + 27, x + w - 11, y + 27, P(stroke=1, color=col('#ffffff', 0.85)))
 
 
+def retint(path, mode):
+    """Reteinte la capture du plugin : le fond sombre des écrans devient verre fumé ou verre clair ; les tracés gardent
+    leur forme et leur teinte (éclaircie sur le fumé, foncée sur le clair). Contenu inchangé."""
+    a = np.asarray(PImage.open(path).convert('RGB')).astype(np.float32) / 255.0
+    mx = a.max(axis=2)
+    mn = a.min(axis=2)
+    cov = np.clip((mx - 0.085) / 0.62, 0, 1)[..., None]          # présence d'un tracé ou d'un texte
+    sat0 = np.where(mx > 1e-3, (mx - mn) / np.maximum(mx, 1e-3), 0)
+    sat = np.clip((sat0 - 0.12) * 2.6, 0, 1)[..., None]            # tracés colorés : pleine teinte ; textes gris : neutres
+    full = (a - mn[..., None]) / np.maximum((mx - mn)[..., None], 1e-3)   # teinte pure (saturation maximale)
+    hue = 0.25 + 0.75 * full
+    h, w = mx.shape
+    yy = np.linspace(0, 1, h, dtype=np.float32)[:, None, None]
+    if mode == 'fume':
+        bg = np.array([0x45, 0x56, 0x64], np.float32) / 255 * (1 - 0.0 * yy) + np.zeros((h, w, 3), np.float32)
+        ink = hue * sat + (1 - sat) * np.array([0.93, 0.95, 0.96], np.float32)
+        ink = np.clip(ink, 0, 1)
+        out = bg * (1 - cov) + ink * cov
+    else:
+        bg = np.array([0xEC, 0xF0, 0xF3], np.float32) / 255 + np.zeros((h, w, 3), np.float32)
+        dark = np.clip(full * 0.72 - 0.02, 0, 1) * np.array([0.92, 0.80, 0.95], np.float32)                    # teinte foncée dérivée de la couleur de référence
+        ink = dark * sat + (1 - sat) * np.array([0x20, 0x2C, 0x36], np.float32) / 255
+        out = bg * (1 - cov ** 0.8) + ink * cov ** 0.8
+    rgba = np.dstack([(np.clip(out, 0, 1) * 255).astype(np.uint8), np.full((h, w), 255, np.uint8)])
+    return skia.Image.fromarray(np.ascontiguousarray(rgba), colorType=skia.kRGBA_8888_ColorType)
+
+
 def paste(c, dev, b, r=4, mount=3):
     """Écran réel du plugin dans une monture de titane (verre encastré)."""
     x, y, w, h = b
@@ -70,7 +102,8 @@ def paste(c, dev, b, r=4, mount=3):
     c.drawImageRect(dev, skia.Rect.MakeXYWH(x * S, y * S, w * S, h * S), skia.Rect.MakeXYWH(x, y, w, h), skia.SamplingOptions(skia.FilterMode.kLinear), None)
     c.drawRect(skia.Rect.MakeXYWH(x, y, w, h * 0.4), P(shader=lin(x, y, x + w * 0.6, y + h * 0.4, [col('#ffffff', 0.05), col('#ffffff', 0.0)])))
     c.restore()
-    c.drawRRect(d2.rr(x, y, w, h, r), P(stroke=0.8, color=col('#000000', 0.6)))
+    d2.inset(c, d2.rpath(x, y, w, h, r), 0.35, 2.0, 1.6)
+    c.drawRRect(d2.rr(x, y, w, h, r), P(stroke=0.8, color=col(GRA, 0.55)))
 
 
 def topbar(c, dump, dev):
@@ -107,11 +140,12 @@ def topbar(c, dump, dev):
             else:
                 d2.field(c, x, y, w, h, v, None, None)
         elif k == 'label' and d.get('text'):
-            # nom du préréglage : afficheur de verre (lecture seule, comme aujourd'hui)
+            # nom du préréglage : afficheur de verre clair (lecture seule, comme aujourd'hui)
             p = d2.rpath(x, y + 3, w, h - 6, 3)
-            c.drawRRect(d2.rr(x - 0.6, y + 2.5, w + 1.2, h - 4.5, 3.5), P(shader=lin(0, y, 0, y + h, [col(GRA, 0.45), col('#ffffff', 0.95)])))
-            glass(c, p, (x, y + 3, w, h - 6))
-            text(c, d['text'], x + 10, y + h / 2 + d2.cap_h(TF_M, 12.5) / 2, TF_M, 12.5, col('#F2F5F7'), sp=0.2)
+            c.drawRRect(d2.rr(x - 0.6, y + 2.5, w + 1.2, h - 4.5, 3.5), P(shader=lin(0, y, 0, y + h, [col(GRA, 0.38), col('#ffffff', 0.95)])))
+            c.drawPath(p, P(shader=lin(0, y, 0, y + h, [col('#E9EEF1'), col('#F6F8FA')])))
+            d2.inset(c, p, 0.22, 1.4, 1.2)
+            text(c, d['text'], x + 10, y + h / 2 + d2.cap_h(TF_SB, 12.5) / 2, TF_SB, 12.5, col(GRA), sp=0.2)
         elif k == 'tabs':
             d2.tabs(c, x, y, w, h, d['names'], d['current'], size=9.8, sp=0.5)
         elif k == 'comp' and 'HudDisplay' in d['cls']:
@@ -182,8 +216,9 @@ def build(dump, dev):
 
 def main():
     src = Path(sys.argv[1])
+    mode = sys.argv[sys.argv.index('--ecrans') + 1] if '--ecrans' in sys.argv else 'fume'
     dump = json.load(open(src / 'perf.json'))
-    dev = skia.Image.open(str(src / 'dev-2x.png'))
+    dev = retint(src / 'dev-2x.png', mode)
     build(dump, dev).save(sys.argv[2], skia.kPNG)
 
 
