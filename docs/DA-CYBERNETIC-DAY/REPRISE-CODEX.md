@@ -9,7 +9,11 @@
 > La mesure physique du Mac Studio M4 Max sur `83edaa9` échoue aux seuils de rendu,
 > rafraîchissement, mémoire et redimensionnement. La correction d'occlusion
 > `9263817` passe la CI fonctionnelle macOS, mais pas GC-01 (run 178).
-> Les variantes de recadrage et de retour anticipé sur clip vide ont été écartées.
+> Les variantes de recadrage, de retour anticipé sur clip vide et de cache de fonds
+> ARGB/RGB ont été écartées (surcoût mémoire des caches confirmé). Le grain tuilé
+> n’est pas intégré, faute de gain général reproductible. La piste suivante, issue
+> du profilage CoreGraphics, découpe les zones visibles sans cache ; elle reste
+> expérimentale tant que ses résultats et sa fidélité native ne sont pas qualifiés.
 > Poursuivre les optimisations avec le rendu validé, sans changer seuils,
 > `known_failures`, DSP ou fonctions. Aucune clôture de DA-05 ni ouverture de DA-06
 > ne découle de ces essais ; le Mac Studio ne remplace pas la cible M3 de base.

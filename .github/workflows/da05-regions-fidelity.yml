@@ -1,0 +1,58 @@
+name: DA-05 fidélité native des zones visibles (diagnostic)
+on:
+  push:
+    branches: [feature/arch-g4-full-development]
+    paths:
+      - .github/workflows/da05-regions-fidelity.yml
+      - tools/da05/compare_captures.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fidelity:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Préparer le prototype isolé
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/src" out
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/src"
+          python3 tools/da05/diagnose_regions.py "$RUNNER_TEMP/src"
+          python3 tools/da05/diagnose_render.py "$RUNNER_TEMP/src"
+          git rev-parse HEAD > out/source.txt
+          git clone --quiet --depth 1 --branch 9.0.6 https://github.com/juce-framework/JUCE.git "$RUNNER_TEMP/JUCE"
+          test "$(git -C "$RUNNER_TEMP/JUCE" rev-parse HEAD)" = 654bdbc7a9db0dae90849b44abe91f339e9f0768
+      - name: Compiler le contrôle d'interface
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v ninja >/dev/null || brew install ninja
+          cmake -S "$RUNNER_TEMP/src" -B "$RUNNER_TEMP/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DSUBDESTRUCKT_JUCE_DIR="$RUNNER_TEMP/JUCE"
+          cmake --build "$RUNNER_TEMP/build" --target subdestruckt_wrapper_tests
+      - name: Captures natives témoin et prototype
+        shell: bash
+        run: |
+          set -euo pipefail
+          wrapper="$RUNNER_TEMP/build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests"
+          for mode in baseline regions; do
+            SBD_DA05_DIAG="$mode" SBD_R2U_DUMP="$PWD/out/$mode/nominal" "$wrapper" > "out/$mode-nominal.log" 2>&1
+            SBD_DA05_DIAG="$mode" SBD_R2T_CAPTURES="$PWD/out/$mode/zooms" SBD_DA05_ZOOMS=1 "$wrapper" > "out/$mode-zooms.log" 2>&1
+          done
+          python3 -m venv "$RUNNER_TEMP/compare"
+          "$RUNNER_TEMP/compare/bin/pip" -q install Pillow numpy
+          "$RUNNER_TEMP/compare/bin/python" tools/da05/compare_captures.py out/baseline out/regions | tee out/comparaison.csv
+      - name: Contrôler HUD et R2T du prototype
+        shell: bash
+        run: |
+          set -euo pipefail
+          wrapper="$RUNNER_TEMP/build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests"
+          SBD_DA05_DIAG=regions SBD_S7_FIX=HUD "$wrapper" | tee out/hud.log
+          SBD_DA05_DIAG=regions SBD_R2T_TESTS=1 "$wrapper" | tee out/r2t.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: da05-regions-fidelity-${{ github.run_id }}
+          path: out
