@@ -10,9 +10,23 @@ Le temps graphique n’est pas une latence audio. L’essai audio est non conclu
 
 ## Version à essayer
 
-Employer le VST3 Release privé, jamais le binaire instrumenté d’une étude. Noter le commit de construction et les réglages audio de Reason. Le commit `18a580166c5168360a562af922ae0f00b7f0dd3e` contient le produit actuel (correctif graphique `9263817`) et a passé la CI complète macOS [47674104795](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47674104795). Les commits suivants jusqu’à `9a444fb` ne modifient pas le produit.
+Employer le VST3 Release privé, jamais le binaire instrumenté d’une étude. Noter le commit de construction et les réglages audio de Reason. La livraison retenue est `18a580166c5168360a562af922ae0f00b7f0dd3e` (correctif graphique `9263817`), qui a passé la CI complète macOS [47674104795](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/47674104795). **Ce n’est pas le dernier code de développement** : `f2ebe47` ajoute l’optimisation à 100 % sur Mac, mais sa barrière complète est refusée sur ROB-ASYNC. Voir l’[audit actuel](AUDIT-GITHUB-2026-12-06.md).
 
-Si cette version n’est pas déjà installée, construction privée avec le choix JUCE Starter consigné dans REPRISE-CODEX ; le script complet de livraison reste inchangé :
+### Livraison déjà construite : installer puis essayer
+
+Le journal transmis par le propriétaire le 6 décembre confirme **0.5.0-b263401846**, commit `18a5801`, sur Apple M4 Max / macOS 26.5.2 : barrière PASS (**546 PASS, neuf échecs connus**), pluginval 1.0.4 rigueur 10 PASS, charge utile de l’installateur identique au bundle validé. Empreinte de l’arbre du bundle : `8ac3c3eb682085f7e8a4147e4dc751b6944262a6fb31c4c29aa4b42423c8b6aa`.
+
+**Ne pas relancer la compilation pour cet essai.** Fermer Reason, puis ouvrir l’installateur déjà présent sur le Mac :
+
+```sh
+open "$HOME/DEV/SUBDESTRUCKT/local-build/delivery-18a580166c51-263401846/SUBDESTRUCKT_v0.5.0-b263401846_macOS_arm64/SUBDESTRUCKT_Installer.pkg"
+```
+
+Suivre l’installateur, rouvrir Reason et effectuer l’essai ci-dessous. Le script de construction n’a pas modifié l’installation existante ; **l’installation de cette livraison et l’essai Reason ne sont pas encore confirmés**. Aucun binaire n’a été publié sur GitHub.
+
+### Reconstruction, uniquement si la livraison locale a été perdue
+
+Construction privée avec le choix JUCE Starter consigné dans REPRISE-CODEX ; le script complet de livraison reste inchangé. Le dépôt étant privé, `git pull` nécessite un accès GitHub autorisé :
 
 ```sh
 cd ~/DEV/SUBDESTRUCKT &&

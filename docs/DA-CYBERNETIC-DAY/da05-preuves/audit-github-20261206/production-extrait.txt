@@ -1,0 +1,19 @@
+Source : workflow 47679310267, job 146176759055, commit f2ebe4746b5374207f1e0a39583e6a31edde97cb.
+Extrait du journal GitHub ; horodatages retirés. Aucun test rejoué.
+
+  ROB-ASYNC : VALUE FIELD absent du produit (nouvelle PERFORMANCE de R2-K) : cas (b3) et (c3) sans objet
+  ROB-ASYNC : (b) menu NEXUS : pompe
+RESULT ROB-ASYNC FAIL file de messages reellement traitee (temoin) : oui ; controles positifs 6 (liste des presets mise a jour par le rappel seulement apres traitement ; champ de saisie NEXUS et VALUE FIELD retire apres traitement ; 4 menus ouverts puis fermes sans ecriture) ; destructions avant traitement 7 (etat du processeur inchange, aucun menu restant) ; concurrence : 30 cycles editeur pendant des restaurations d'etat sur un autre thread ; 46 verifications, ecarts 1 : (b) menu NEXUS : pompe
+echec connu (documente) : core:ELP-01
+echec connu (documente) : core:D2-04
+echec connu (documente) : core:D2-04c
+echec connu (documente) : core:TA-15
+echec connu (documente) : core:R2-02
+echec connu (documente) : core:ZC-05
+echec connu (documente) : core:ZC-15
+echec connu (documente) : core:ZC-13
+core : 206 criteres (8 FAIL), synthese 'core_tests : 10063 controles, 16 echecs, 206 criteres rapportes', code 1
+BARRIERE : ECHEC NON ATTENDU (wrapper) : RESULT ROB-ASYNC FAIL file de messages reellement traitee (temoin) : oui ; controles positifs 6 (liste des presets mise a jour par le rappel seulement apres traitement ; champ de saisie NEXUS et VALUE FIELD retire apres traitement ; 4 menus ouverts puis fermes sans ecriture) ; destructions avant traitement 7 (etat du processeur inchange, aucun menu restant) ; concurrence : 30 cycles editeur pendan
+echec connu (documente) : wrapper:AUT-02
+wrapper : 349 criteres (2 FAIL), synthese 'wrapper_tests : 268 controles, 3 echecs, 349 criteres rapportes', code 1
+BARRIERE : REFUS

@@ -1,4 +1,4 @@
-# Reprise du chantier CYBERNETIC DAY par Codex — consigne à coller telle quelle
+# Reprise du chantier CYBERNETIC DAY par Codex
 
 > **État actualisé le 6 décembre 2026.** Le texte initial ci-dessous décrit le
 > départ de DA-04 et reste conservé pour historique. Le propriétaire a depuis
@@ -9,15 +9,29 @@
 > Une correction ciblée est intégrée dans `Plate::paint` : découpe des zones visibles
 > à 100 % sur Mac, avec repli vers le dessin précédent aux autres zooms et hors Mac.
 > Captures du prototype natives vérifiées ; contrôles Linux du produit intégré PASS.
-> La CI complète et GC-01 du code intégré restent à suivre. Deux séries natives sur
-> trois montrent 10–12 % de gain à 100 %, la troisième est non concluante ; ne pas
-> annoncer un gain général ni une baisse mémoire. Les caches et la découpe
+> **Résultats désormais reçus pour f2ebe47 : CI production et barrière wrapper
+> refusées sur ROB-ASYNC (témoin après fermeture du menu NEXUS).** GC-01 run 180 :
+> GS-01/02/05/06 en échec, GS-03 PASS, audio non concluant. Fidélité native ciblée
+> et Component Lab réussis. Le gain de rendu reste variable ; ne pas annoncer un
+> gain général ni une baisse mémoire. Les caches et la découpe
 > fractionnaire précédente restent écartés. Aucun DSP ou fonctionnement modifié.
 > La discussion avec le propriétaire distingue les seuils de qualification de
 > l’utilisabilité sur son Mac Studio : voir `DA-05-ESSAI-USAGE-MAC-STUDIO.md`.
 > Le banc ne démontre pas une impossibilité d’usage ; Reason n’a pas encore été testé.
 > Ne pas modifier les seuils ni `known_failures`, ni clore DA-05 ou ouvrir DA-06.
 > Le Mac Studio M4 Max ne remplace pas la cible physique M3 de base.
+
+## Point de reprise actuel
+
+1. Lire l’[audit GitHub du 6 décembre](AUDIT-GITHUB-2026-12-06.md), qui distingue le dernier code `f2ebe47`, les preuves automatiques `75bb80c` / `a5f5ad8` et la livraison physique `18a5801`.
+2. Le dépôt est **privé**, confirmé par l’API ; accès du connecteur en lecture/écriture vérifié. Branche de travail inchangée : `feature/arch-g4-full-development`. `main` diverge et n’a pas été mis à jour ni fusionné.
+3. La compilation sur le Mac Studio du propriétaire est **terminée** pour `18a5801`, version `0.5.0-b263401846` : barrière PASS avec les neuf échecs connus, pluginval rigueur 10 PASS, installateur prêt. **Ne pas lui demander de reconstruire cette version.** Installation et essai Reason non confirmés ; commande disponible dans le [guide d’essai](DA-05-ESSAI-USAGE-MAC-STUDIO.md).
+4. Prochaine correction technique à diagnostiquer : `ROB-ASYNC`, un écart sur 46 vérifications, `(b) menu NEXUS : pompe`. Même type d’écart observé dans l’historique ; cause non établie. Ne pas le déclarer aléatoire, augmenter le délai ou l’ajouter aux exceptions sans diagnostic.
+5. Les contrôles natifs ciblés de f2ebe47 donnent 18 images avec écart maximal 3/255, neuf zooms fractionnaires identiques, témoins répétés identiques, HUD 8/8 et R2-T 10/10 PASS. Cela ne remplace pas la CI complète refusée ni la recette physique.
+
+L’audit a mis à jour la documentation et les preuves, sans modifier le produit ni relancer une campagne identique. Les règles du propriétaire ci-dessous restent applicables ; les consignes « DA-04 seulement » décrivent le départ historique, désormais dépassé par sa validation explicite de DA-05.
+
+## Archive — consigne initiale au départ de DA-04
 
 Tu reprends le chantier de direction artistique **CYBERNETIC DAY** du synthétiseur **SUBDESTRUCKT** (LABTECHNO),
 dépôt `Labtechno/SUBDESTRUCKT`, branche `feature/arch-g4-full-development`. Le propriétaire n'est pas développeur :
