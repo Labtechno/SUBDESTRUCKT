@@ -1,0 +1,9 @@
+# DA-05 — étude décorative hors production
+
+`DecorProposal.h` contient les primitives JUCE de la proposition (agrafes de cadre, gaines, brides). `DecorProposal.patch` indique précisément les trois points de montage dans l'éditeur. **Ce patch n'est pas appliqué ; aucun de ces éléments ne fait partie du produit.** Il est destiné à une copie de travail temporaire fondée sur `8330668`, uniquement pour vérifier et capturer la maquette.
+
+La version d'étude a été compilée en Release avec JUCE 9.0.6 à partir des sources de l'éditeur et de trois copies temporaires des unités de compilation du patch. `git apply --check tools/da05/DecorProposal.patch` contrôle la possibilité de montage sans modifier les sources. Dans un arbre d'étude isolé, ce patch permet de reconstruire `subdestruckt_wrapper_tests` et `subdestruckt_gc01_bench`. Les modes `SBD_R2U_DUMP`, `SBD_R2T_CAPTURES`, `SBD_DA05_ZOOMS` et `SBD_R2T_TESTS` permettent les mêmes contrôles que pour DA-05.
+
+Le code de cette étude est volontairement statique, sans image externe, sans nouveau composant, animation, timer ou logique DSP. Les décors s'effacent de la barre si la place réelle manque. Les clips protègent les zones de contenu, enfants interactifs et poignée de redimensionnement.
+
+Voir [maquette et résultat des vérifications](../../docs/DA-CYBERNETIC-DAY/DA-05-PROPOSITION-DECOR.md).
