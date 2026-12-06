@@ -1,0 +1,55 @@
+name: DA-05 analyse des captures existantes (sans compilation)
+on:
+  push:
+    branches: [feature/arch-g4-full-development]
+    paths: [.github/workflows/da05-capture-audit.yml]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Campagne de fidélité contenant les trois jeux de captures
+        type: string
+        default: '47677399695'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.run_id || '47677399695' }}
+          name: da05-regions-fidelity-${{ inputs.run_id || '47677399695' }}
+          path: captures
+      - name: Comparer chaque image aux deux témoins
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/compare"
+          "$RUNNER_TEMP/compare/bin/pip" -q install Pillow numpy
+          "$RUNNER_TEMP/compare/bin/python" - <<'PY' | tee analyse.csv
+          from pathlib import Path
+          from PIL import Image
+          import numpy as np
+          import csv,sys
+          root=Path('captures');files=sorted((root/'baseline').rglob('*.png'))
+          assert len(files)==18
+          w=csv.writer(sys.stdout,delimiter=';')
+          w.writerow(['image','max_candidat_temoin_debut','max_candidat_temoin_fin','max_entre_temoins','pixels_candidat_fin_sup3','pixels_candidat_debut_sup3_hors_variation_temoin','bbox_variation_temoin_sup3'])
+          for f in files:
+              relative=f.relative_to(root/'baseline')
+              def read(p):return np.array(Image.open(p).convert('RGBA')).astype(np.int16)
+              a=read(f);b=read(root/'regions'/relative);c=read(root/'baseline-end'/relative)
+              assert a.shape==b.shape==c.shape
+              ab=np.abs(a-b);bc=np.abs(b-c);ac=np.abs(a-c)
+              changed=np.any(ac>3,axis=2);points=np.argwhere(changed)
+              box='' if len(points)==0 else f'{points[:,1].min()},{points[:,0].min()}:{points[:,1].max()},{points[:,0].max()}'
+              unexplained=np.any(ab>3,axis=2)&~np.any(ac!=0,axis=2)
+              w.writerow([str(relative),ab.max(),bc.max(),ac.max(),np.any(bc>3,axis=2).sum(),unexplained.sum(),box])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: da05-capture-audit-${{ github.run_id }}
+          path: analyse.csv
