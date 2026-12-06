@@ -1,6 +1,6 @@
 # CYBERNETIC DAY — DA-01 — Référentiel artistique
 
-État : **proposition, non validée** (2026-12-06). Planche : `DA-01-PLANCHE-REFERENTIEL.png` (ce n'est pas une maquette
+État : **validé par le propriétaire le 2026-12-06 (réponses lues vers 10 h 00) : « Validé, passer à DA-02 »**. Planche : `DA-01-PLANCHE-REFERENTIEL.png` (ce n'est pas une maquette
 d'écran ; les composants viennent en DA-02, la page en DA-03).
 
 ## 1. Compréhension
@@ -40,6 +40,15 @@ La disposition, les commandes, les textes et les données sont ceux du produit, 
 2. Couleur de la modulation (aujourd'hui bleu et magenta, hors palette).
 3. Police des titres (A ou B).
 4. Machine de mesure (Mac M1 ou Mac Studio).
+
+### Arbitrages rendus (2026-12-06, choix cochés)
+
+| Question | Réponse du propriétaire | Conséquence |
+|---|---|---|
+| Apparence sombre actuelle | **« Remplacée (Recommandé) »** | Une seule apparence : CYBERNETIC DAY ; pas de sélecteur de style |
+| Couleur des repères de modulation | **« Neutre graphite (Recommandé) »** | Repère graphite (ou clair dans le verre), distingué par sa forme ; le bleu et le magenta disparaissent |
+| Police des titres | **« Option A : Exo 2 »** | Titres en Exo 2 ; libellés et valeurs en Inter |
+| Machine de mesure | non posée dans le formulaire (4 questions au plus) | reste à préciser en DA-04 |
 
 ## 5. Critères de validation de DA-01
 

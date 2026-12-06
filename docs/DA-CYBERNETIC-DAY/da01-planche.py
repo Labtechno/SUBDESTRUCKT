@@ -260,4 +260,5 @@ def main():
     surf.makeImageSnapshot().save(sys.argv[1], skia.kPNG)
 
 
-main()
+if __name__ == '__main__':
+    main()
