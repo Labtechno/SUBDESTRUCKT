@@ -35,7 +35,7 @@ jobs:
           git archive HEAD | tar -x -C "$RUNNER_TEMP/diagnostic-src"
           if [ "$STUDY" = regions ]; then
             python3 tools/da05/diagnose_regions.py "$RUNNER_TEMP/diagnostic-src"
-          else
+          elif [ "$STUDY" = background ] || [ "$STUDY" = opaque ]; then
             python3 tools/da05/diagnose_background.py "$RUNNER_TEMP/diagnostic-src"
           fi
           python3 tools/da05/diagnose_render.py "$RUNNER_TEMP/diagnostic-src"

@@ -12,7 +12,15 @@ def instrument(root):
     root = Path(root).resolve()
     if (root / '.git').exists() or root == Path(__file__).resolve().parents[2]:
         raise ValueError('An isolated exported tree is required')
-    s=(root/'ui/Components.cpp').read_text();a=s.index('  if (day::active(*this)) {',s.index('void Plate::paint('));b=s.index('\n  auto r = getLocalBounds()',a);old=s[a:b]
+    target = root / 'ui/Components.cpp'
+    s = target.read_text()
+    if '// DA-05: bounded native plate partition at unit zoom.' in s:
+        anchor = '    if (splitPlate) {'
+        if s.count(anchor) != 1:
+            raise ValueError('Expected exactly one integrated plate partition')
+        target.write_text(s.replace(anchor, '    if (da05Skip("regions") && splitPlate) {'))
+        return
+    a=s.index('  if (day::active(*this)) {',s.index('void Plate::paint('));b=s.index('\n  auto r = getLocalBounds()',a);old=s[a:b]
     body=old[old.index('    day::painter().panel'):old.rindex('    return;')]
     new='''  if (day::active(*this)) {
         const auto r = getLocalBounds().toFloat().reduced(1);

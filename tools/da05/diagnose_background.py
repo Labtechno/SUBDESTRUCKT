@@ -14,6 +14,8 @@ def instrument(root):
     if (root / '.git').exists() or root == Path(__file__).resolve().parents[2]:
         raise ValueError('An isolated exported tree is required')
     s=(root/'ui/Components.cpp').read_text()
+    if '// DA-05: bounded native plate partition at unit zoom.' in s:
+        raise ValueError('Historical cache study: use the source revision recorded in its report, before plate partition integration')
     a=s.index('  if (day::active(*this)) {',s.index('void Plate::paint('));b=s.index('\n  auto r = getLocalBounds()',a)
     old=s[a:b]
     body=old[old.index('    day::painter().panel'):old.rindex('    return;')]

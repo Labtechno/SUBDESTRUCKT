@@ -2011,43 +2011,70 @@ void Plate::paint(juce::Graphics& g) {
   if (day::active(*this)) {
     const auto r = getLocalBounds().toFloat().reduced(1);
     const auto c = day::plateAccent(title_, accent_);
-    juce::Graphics::ScopedSaveState visiblePlate(g);
-    for (const auto& covered : day::coveredPlateRegions(*this)) g.excludeClipRegion(covered);
-    day::painter().panel(g,r,title_,c);
-    if (!content().contains(g.getClipBounds())) {
-      juce::Graphics::ScopedSaveState decorClip(g);
-      g.excludeClipRegion(content());
-      // Le parent du moniteur dépasse la grille intérieure : protéger aussi tous les enfants.
-      for (auto* child : getChildren())
-        if (child->isVisible()) g.excludeClipRegion(child->getBounds());
-      if (auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>())
-        for (auto* child : editor->getChildren())
-          if (child->isVisible() && dynamic_cast<juce::ResizableCornerComponent*>(child) != nullptr)
-            g.excludeClipRegion(getLocalArea(child,child->getLocalBounds()));
-      if (!g.isClipEmpty()) day::decor::frameHardware(g,r);
-    }
-    // Gravure passive sur la céramique ; le bandeau de titre reste exclu.
-    {
-      juce::Graphics::ScopedSaveState save(g);
-      const auto usable=getLocalBounds().reduced(7).withTrimmedTop(29).withTrimmedBottom(5);
-      if (g.reduceClipRegion(usable)) {
-        // La matière de plaque passe sous chaque composant : les contrôles conservent leur peinture,
-        // aucun collage rectangulaire n'interrompt l'usinage autour des sélecteurs.
+    const auto covered = day::coveredPlateRegions(*this);
+    const auto drawPlate = [&] {
+      day::painter().panel(g,r,title_,c);
+      if (!content().contains(g.getClipBounds())) {
+        juce::Graphics::ScopedSaveState decorClip(g);
+        g.excludeClipRegion(content());
+        // Le parent du moniteur dépasse la grille intérieure : protéger aussi tous les enfants.
+        for (auto* child : getChildren())
+          if (child->isVisible()) g.excludeClipRegion(child->getBounds());
         if (auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>())
-          for (auto* child : editor->getChildren()) if (child->isVisible() && dynamic_cast<juce::ResizableCornerComponent*>(child) != nullptr)
-            g.excludeClipRegion(getLocalArea(child,child->getLocalBounds()).expanded(2));
-        if (!g.isClipEmpty()) {
-          if (!daySurface_) daySurface_ = day::decor::acquireCeramicSurface();
-          if (daySurface_) day::decor::ceramicEngineering(g,usable.toFloat(),*daySurface_);
+          for (auto* child : editor->getChildren())
+            if (child->isVisible() && dynamic_cast<juce::ResizableCornerComponent*>(child) != nullptr)
+              g.excludeClipRegion(getLocalArea(child,child->getLocalBounds()));
+        if (!g.isClipEmpty()) day::decor::frameHardware(g,r);
+      }
+      // Gravure passive sur la céramique ; le bandeau de titre reste exclu.
+      {
+        juce::Graphics::ScopedSaveState save(g);
+        const auto usable=getLocalBounds().reduced(7).withTrimmedTop(29).withTrimmedBottom(5);
+        if (g.reduceClipRegion(usable)) {
+          // La matière de plaque passe sous chaque composant : les contrôles conservent leur peinture,
+          // aucun collage rectangulaire n'interrompt l'usinage autour des sélecteurs.
+          if (auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>())
+            for (auto* child : editor->getChildren()) if (child->isVisible() && dynamic_cast<juce::ResizableCornerComponent*>(child) != nullptr)
+              g.excludeClipRegion(getLocalArea(child,child->getLocalBounds()).expanded(2));
+          if (!g.isClipEmpty()) {
+            if (!daySurface_) daySurface_ = day::decor::acquireCeramicSurface();
+            if (daySurface_) day::decor::ceramicEngineering(g,usable.toFloat(),*daySurface_);
+          }
         }
       }
+      if (active_) {
+        g.setColour(day::graphite);
+        g.drawRoundedRectangle(r.reduced(3),3,1.2f);
+      }
+      if (note_.isNotEmpty()) day::painter().text(g,r.withHeight(24).withTrimmedRight(12),note_,10,day::graphite,
+                                                   day::Face::label,juce::Justification::centredRight);
+    };
+    // DA-05: bounded native plate partition at unit zoom.
+    bool splitPlate = false;
+#if JUCE_MAC
+    const float scale = g.getInternalContext().getPhysicalPixelScaleFactor();
+    splitPlate = !covered.isEmpty() && std::isfinite(scale)
+        && scale >= 1.0f && scale == std::round(scale);
+    for (juce::Component* node = this; splitPlate && node != nullptr; node = node->getParentComponent()) {
+      const auto t = node->getTransform();
+      splitPlate = t.mat00 == 1.0f && t.mat11 == 1.0f
+          && t.mat01 == 0.0f && t.mat10 == 0.0f
+          && t.mat02 == std::round(t.mat02) && t.mat12 == std::round(t.mat12)
+          && node->getAlpha() == 1.0f && node->getComponentEffect() == nullptr;
     }
-    if (active_) {
-      g.setColour(day::graphite);
-      g.drawRoundedRectangle(r.reduced(3),3,1.2f);
+#endif
+    if (splitPlate) {
+      juce::RectangleList<int> visible(g.getClipBounds().getIntersection(getLocalBounds()));
+      for (const auto& region : covered) visible.subtract(region);
+      for (const auto& area : visible) {
+        juce::Graphics::ScopedSaveState restore(g);
+        if (g.reduceClipRegion(area)) drawPlate();
+      }
+    } else {
+      juce::Graphics::ScopedSaveState restore(g);
+      for (const auto& region : covered) g.excludeClipRegion(region);
+      drawPlate();
     }
-    if (note_.isNotEmpty()) day::painter().text(g,r.withHeight(24).withTrimmedRight(12),note_,10,day::graphite,
-                                                 day::Face::label,juce::Justification::centredRight);
     return;
   }
   auto r = getLocalBounds().toFloat().reduced(1.0f);
