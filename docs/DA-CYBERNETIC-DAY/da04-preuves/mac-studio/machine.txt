@@ -1,0 +1,10 @@
+dim.  6 déc. 2026 10:03:32 UTC
+Darwin 25.5.0 arm64
+ProductName:		macOS
+ProductVersion:		26.5.2
+BuildVersion:		25F84
+Apple M4 Max
+Mac16,9
+JUCE 654bdbc7a9db0dae90849b44abe91f339e9f0768
+4fdf82c702eb7d60139731cb702c3994588cc9af
+cmake version 4.5.1

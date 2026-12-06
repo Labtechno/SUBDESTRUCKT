@@ -51,7 +51,7 @@ Le tableau suivant donne le p95 de l'interaction avec le MONITOR pour les quatre
 | 2560 × 1600 | 1× | 1,21 | 1,84 | 1,17 | 1,24 | 2,11 | 2,85 | 3,21 | 1,66 |
 | 2560 × 1600 | 2× | 1,73 | 1,98 | 2,60 | 4,74 | 4,63 | 3,85 | **21,54** | 7,70 |
 
-Sur macOS virtuel, la série 2560 × 1600 à 125 % Retina compte deux mesures élevées, 21,54 et 34,28 ms, les 28 autres étant comprises entre 1,54 et 4,53 ms (médiane 2,12 ms). Le p95 dépasse donc le repère de 11,1 ms de GC-01, et une mesure dépasse le cycle de 33,3 ms. La cause de ces deux valeurs reste indéterminée. La recette sur Mac physique reste requise. Le p95 maximal du dessin complet à chaud atteint 23,30 ms sous Linux et 32,16 ms sous macOS. Ce dessin intervient à l'ouverture ou lors d'un changement de vue, contrairement aux mises à jour locales à 30 Hz.
+Sur macOS virtuel, la série 2560 × 1600 à 125 % Retina compte deux mesures élevées, 21,54 et 34,28 ms, les 28 autres étant comprises entre 1,54 et 4,53 ms (médiane 2,12 ms). Le p95 dépasse donc le repère de 11,1 ms de GC-01, et une mesure dépasse le cycle de 33,3 ms. La cause de ces deux valeurs reste indéterminée. La recette sur Mac Studio physique, présentée ci-dessous, complète ce résultat. Le p95 maximal du dessin complet à chaud atteint 23,30 ms sous Linux et 32,16 ms sous macOS. Ce dessin intervient à l'ouverture ou lors d'un changement de vue, contrairement aux mises à jour locales à 30 Hz.
 
 Chaque configuration vérifie que les 30 gestes et les 30 rafraîchissements mesurés déclenchent un repeint local. La dernière image après repeint local est comparée pixel par pixel à un dessin complet de même état. Le contrôle a réussi dans les 96 configurations des quatre campagnes.
 
@@ -99,6 +99,44 @@ cd ~/DEV/SUBDESTRUCKT && git pull -q --ff-only && bash tools/da04/run.sh
 
 La commande compile uniquement l'exécutable de qualification et affiche à la fin le dossier de sortie horodaté. Le script utilise CMake, JUCE 9.0.6 épinglé et Python/Pillow pour la planche comparative si disponibles.
 
+## Recette physique sur le Mac Studio du propriétaire
+
+Campagne effectuée le 6 décembre 2026 sur **Mac Studio Apple M4 Max (Mac16,9)**, macOS 26.5.2 (25F84), JUCE 9.0.6, CMake 4.5.1, commit `4fdf82c702eb7d60139731cb702c3994588cc9af`. Le code du banc est identique à celui du commit optimisé `3ad26c0`. L'archive transmise par le propriétaire a pour SHA-256 `ab4f660434b6c6806a53d2c2809efc1c04cea42834ef97bcad8a3a1e1cb55dbb`.
+
+Le journal du Terminal confirme la réussite de la compilation et des 24 configurations, ainsi que la vérification pixel par pixel des repeints locaux. Les 2 880 échantillons bruts sont complets (30 par série, quatre séries par configuration). Les médianes et p95 ont été recalculés et correspondent à ceux du résumé, à la précision d'enregistrement près.
+
+| Mesure | Mac Studio M4 Max |
+|---|---:|
+| Construction du cache à 1440 × 900, 100 %, 2× | **88,73 ms** |
+| Reconstruction maximale du cache | 137,21 ms |
+| Dessin complet nominal à chaud, p95 | 1,65 ms |
+| Dessin complet à chaud, pire p95 | 4,80 ms |
+| Interaction WT X et XY nominale, p95 | 1,96 ms |
+| Interaction WT X et XY, pire p95 | 2,82 ms |
+| Interaction et MONITOR nominale, p95 | **2,95 ms** |
+| Interaction et MONITOR, pire p95 | **4,74 ms** |
+| Temps maximal individuel interaction et MONITOR | 4,88 ms |
+| Repeints périodiques sur scène stabilisée | 0 |
+
+Le tableau donne le p95 de l'interaction avec le MONITOR sur Mac Studio en millisecondes.
+
+| Fenêtre | Densité | 75 % | 100 % | 125 % | 150 % |
+|---|---|---:|---:|---:|---:|
+| 960 × 640 | 1× | 1,51 | 1,50 | 1,38 | 0,89 |
+| 960 × 640 | 2× | 2,41 | 2,68 | 2,50 | 1,46 |
+| 1440 × 900 | 1× | 1,90 | 1,89 | 1,94 | 1,90 |
+| 1440 × 900 | 2× | 2,74 | 2,95 | 4,16 | 4,09 |
+| 2560 × 1600 | 1× | 1,76 | 2,13 | 2,08 | 2,26 |
+| 2560 × 1600 | 2× | 2,89 | 3,45 | 4,09 | 4,74 |
+
+Les 720 échantillons de la série interaction et MONITOR, les 720 de geste seul et les 720 de dessin complet à chaud restent chacun sous 11,1 ms. Le cas à 2560 × 1600, 125 %, 2× qui présentait deux pointes sur la VM macOS atteint un p95 de 4,09 ms sur le Mac Studio. Les valeurs élevées de la VM ne se reproduisent donc pas sur cette machine physique. La mémoire graphique mesurée est identique aux campagnes virtuelles, avec 19,79 Mio au nominal Retina et 62,52 Mio au maximum pour le cache.
+
+Les trois PNG (prototype nominal, planche d'états, taille minimale) sont identiques octet par octet à leurs équivalents macOS virtuels optimisés. La comparaison avec DA-03 a été générée à partir des PNG transmis, avec des écarts RVB identiques à ceux de macOS virtuel.
+
+[Conditions](da04-preuves/mac-studio/machine.txt) · [24 configurations](da04-preuves/mac-studio/mesures.csv) · [2 880 échantillons](da04-preuves/mac-studio/echantillons.csv) · [Comparaison](da04-preuves/mac-studio/comparaison.png) · [Écarts RVB](da04-preuves/mac-studio/ecarts.csv)
+
+La recette physique du **banc isolé** sur le Mac Studio choisi est réussie. Le cache peut être construit en moins de 138 ms sur cette machine, ce qui confirme l'intérêt de l'optimisation et de la reconstruction locale et différée en production. La mesure sur Mac M4 Max complète les deux plateformes virtuelles. La qualification GC-01 du véritable éditeur, avec la ligne de base comparative et le seuil absolu sur machine M3 de base, reste à réaliser à l'intégration.
+
 ## Tests du produit et état de la branche
 
 Le plugin, ses sources DSP, ses fichiers d'interface et les exceptions des tests ont conservé leur contenu à l'identique depuis le commit de reprise `328985c`.
@@ -113,19 +151,19 @@ Le plugin, ses sources DSP, ses fichiers d'interface et les exceptions des tests
 | Critère | Verdict |
 |---|---|
 | Dessin JUCE de la bibliothèque et planche d'états | Prototype réalisé, mesuré et validé visuellement par le propriétaire le 2026-12-06, avec réserves |
-| Matrice 3 tailles × 4 zooms × 2 densités | Mesures complètes sur Linux et macOS virtuel |
-| Repeints inutiles à l'arrêt et intégrité du dessin partiel | Vérifiés sur le banc |
+| Matrice 3 tailles × 4 zooms × 2 densités | Mesures complètes sur Linux, macOS virtuel et Mac Studio physique |
+| Repeints inutiles à l'arrêt et intégrité du dessin partiel | Vérifiés sur les 120 configurations des cinq campagnes |
 | Reconstruction du cache | Amélioration mesurée, architecture de cache de production à qualifier |
 | GC-01 comparatif complet, GS-01 à GS-07 | À exécuter lors de l'intégration avec l'éditeur réel et les seuils existants |
-| Recette Apple Silicon physique, dont M3 de base | NON EXÉCUTÉE |
-| DA-04 | Rendu validé avec réserves, mesure sur Mac Studio attendue |
+| Recette du banc isolé sur Apple Silicon physique | RÉUSSIE sur Mac Studio M4 Max. Référence GC-01 sur M3 de base à qualifier à l'intégration |
+| DA-04 | VALIDÉ et clôturé le 2026-12-06. Passage à DA-05 autorisé. |
 
-Le rendu de CYBERNETIC DAY est techniquement réalisable en JUCE. La fluidité nominale du banc et les preuves visuelles autorisent la présentation au propriétaire. La taille des caches, le redimensionnement et les deux valeurs élevées de la campagne macOS demandent une attention spécifique à l'intégration.
+Le rendu de CYBERNETIC DAY est techniquement réalisable en JUCE. Les résultats sur Mac Studio confirment la faisabilité du dessin et des interactions mesurées. La taille des caches, la reconstruction lors du redimensionnement, la télémétrie réelle et les critères GC-01 restent à traiter à l'intégration.
 
 **Décisions du propriétaire du 2026-12-06**
 
 1. Rendu et planche de composants : « Valider le rendu avec les réserves (Recommandé) ».
-2. Machine physique pour le banc : « Mon Mac Studio (Recommandé) ». Les mesures sur cette machine restent à effectuer. La cible GC-01 reste le M3 de base.
-3. Passage à DA-05 : l'accord explicite du propriétaire reste requis après réception des mesures physiques et arbitrage des réserves.
+2. Machine physique pour le banc : « Mon Mac Studio (Recommandé) ». Les mesures du banc sur cette machine ont réussi. La cible GC-01 reste le M3 de base.
+3. Clôture de DA-04 et passage à DA-05 : « Valider DA-04 et passer à DA-05 (Recommandé) ».
 
 [Registre DECISIONS.md](DECISIONS.md).
