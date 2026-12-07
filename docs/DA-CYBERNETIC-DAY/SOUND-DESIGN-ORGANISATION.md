@@ -62,7 +62,7 @@ Le 7 décembre, le propriétaire juge les poignées « DRAG » inutiles puisque 
 
 Une maquette a été présentée le 7 décembre : cinq enveloppes à gauche (courbe, étapes temporelles, puis choix de comportement), quatre LFO en grille à droite, Random / Chaos / Followers en bas. Les suiveurs indiquent WT, FM et après GLOBAL, conformément aux aides du produit. LFO4 illustre OPTIONS actif, qui remplace les six commandes principales par DELAY / RISE / SMOOTH / ONE SHOT. Les sources restent indépendantes : aucune chaîne enveloppes → LFO → suiveurs n’est créée. Cette proposition complète n’a pas encore reçu de validation ; le propriétaire demande ensuite un changement du zoom des enveloppes.
 
-### Zoom des enveloppes — demande du propriétaire
+### Zoom des enveloppes — fonctionnement validé
 
 Le propriétaire refuse le zoom automatique et demande un contrôle manuel pour chaque enveloppe. Cette instruction concerne AMP, WT, FM, AUX1 et AUX2, indépendamment ; elle ne vaut pas validation de toute la maquette.
 
@@ -73,7 +73,7 @@ Le propriétaire refuse le zoom automatique et demande un contrôle manuel pour 
 - Vérification du fonctionnement actuel : `ui/ModEditors.h/.cpp`, `TimeEnvelopeEditor` possède déjà `manualWindow_` par instance et le zoom à la molette. `window()` revient à `autoWindowFor()` quand cet état vaut zéro ; `resetWindow()`, appelé au double-clic sur le fond, remet actuellement cet état à zéro. Cette réactivation doit disparaître lors de l’intégration.
 - Recette future : modifier ATK/DEC/REL et les courbures sans déplacement de l’échelle ; vérifier l’indépendance des cinq vues, le retour après changement d’onglet, le cadrage ponctuel suivi d’une nouvelle édition, ainsi que SYNC et les bornes du zoom. Aucun changement de son, de preset ou d’automatisation ne doit découler du zoom.
 
-Demande et proposition de commandes consignées, **non encore intégrées au produit ni dessinées dans l’image présentée**.
+Le propriétaire valide cette proposition par « je valide » le 7 décembre : zoom manuel indépendant pour les cinq enveloppes, commandes − / + et molette, durée visible et Tout voir ponctuel, sans retour au cadrage automatique au double-clic. Ces commandes sont donc retenues pour la prochaine révision, **non encore intégrées au produit ni dessinées dans l’image présentée**. Cette réponse porte sur la proposition de zoom qui la précède.
 
 ## Portée et suite
 
