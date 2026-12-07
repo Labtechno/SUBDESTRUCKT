@@ -1189,9 +1189,13 @@ void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation 
 void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette (captures seules)
 
 #include "DaWorkflowTests.h"
+#include "FmInteractionTests.h"
+#include "RandomToolsTests.h"
 
 int testDa05Opacity();
 int main(int argc, char** argv) {
+  if (const char* out = std::getenv("SBD_RANDOM_TOOLS_TEST")) return testRandomTools(out);
+  if (const char* out = std::getenv("SBD_FM_INTERACTION_TEST")) return testFmInteractions(out);
   if (const char* out = std::getenv("SBD_DAY_WORKFLOW_TEST")) return testDayWorkflow(out);
   if (std::getenv("SBD_DA05_OPACITY_TEST") != nullptr) {
     juce::ScopedJuceInitialiser_GUI gui;

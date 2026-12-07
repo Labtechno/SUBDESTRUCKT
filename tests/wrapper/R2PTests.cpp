@@ -28,6 +28,7 @@
 #include "ui/DesignTokens.h"
 #include "ui/DisplayPrefs.h"
 #include "ui/FlowPanel.h"
+#include "ui/FmInteractionPanel.h"
 #include "ui/HelpBubbles.h"
 #include "ui/PerfScreens.h"
 #include "ui/MainEditor.h"
@@ -1106,12 +1107,23 @@ void testR2PGestures() {
   } else {
     g.ok("liste des banques", false, "introuvable");
   }
-  if (auto* tp = dynamic_cast<juce::ComboBox*>(taggedAs(*rig.m, "ui.sd.topology"))) {
+  rig.go(1, soundTabNamed(*rig.m, "FM"));
+  if (auto* tp = dynamic_cast<juce::ComboBox*>(taggedAs(*rig.m, "ui.sd.fm.structure_preview"))) {
     menuWasOpen();
     rig.click(*tp, tp->getLocalBounds().getCentre().toFloat());
-    g.ok("liste des topologies", menuWasOpen() || tp->isPopupActive(), "Clic : liste");
+    g.ok("aperçu des structures FM", menuWasOpen() || tp->isPopupActive(), "Clic : liste d'aperçus");
+    const auto before = rig.p->snapshotState();
+    tp->setSelectedId(0, juce::dontSendNotification);
+    tp->setSelectedId(2, juce::sendNotificationSync);
+    g.ok("aperçu des structures FM", rig.p->snapshotState() == before, "Choisir : aperçu sans modification sonore");
+    if (auto* apply = dynamic_cast<ActionCell*>(taggedAs(*rig.m, "ui.sd.fm.structure_apply"))) {
+      apply->keyPressed(keyP(juce::KeyPress::returnKey));
+      g.ok("appliquer la structure FM", rig.p->undoLabel() == "topologie" && !(rig.p->snapshotState() == before), "Entrée : appliquer la structure choisie");
+      rig.p->undo();
+      g.ok("appliquer la structure FM", rig.p->snapshotState() == before, "Une annulation restaure la structure précédente");
+    } else g.ok("appliquer la structure FM", false, "bouton introuvable");
   } else {
-    g.ok("liste des topologies", false, "introuvable");
+    g.ok("aperçu des structures FM", false, "introuvable");
   }
   // ---------------------------------------------------------------------------- PROCESS : SIGNAL FLOW
   rig.go(1, soundTabNamed(*rig.m, "PROCESS"));
@@ -1321,8 +1333,8 @@ void testR2PGestures() {
              static_cast<int>(g.bad.size()), firstOf(g.bad, 4).c_str());
 }
 
-// ---- RP-TOPO-01 : TOPOLOGY… (ENGINES et ENGINEERING › FM NETWORK) : les flèches n'appliquent plus rien ; le choix dans
-// la liste applique toujours la topologie (une transaction)
+// ---- RP-TOPO-01 : SOUND DESIGN previews before an explicit Apply; ENGINEERING keeps its direct-action list.
+// In both cases, navigation with arrow keys must never mutate the sound state.
 void testR2PTopology() {
   PRig rig;
   if (!rig.ok()) {
@@ -1331,39 +1343,49 @@ void testR2PTopology() {
   }
   std::vector<std::string> bad;
   int lists = 0;
-  const auto fmDepths = [&rig] {  // les 16 profondeurs du réseau FM (fm.opA_opB.depth)
-    std::vector<float> v;
-    for (int i = 0; i < kNumParams; ++i)
-      if (juce::String(paramSpec(static_cast<ParamId>(i)).stableId).startsWith("fm.op")) v.push_back(rig.base(static_cast<ParamId>(i)));
-    return v;
-  };
-  for (int place = 0; place < 2; ++place) {
-    if (place == 0) rig.go(1, soundTabNamed(*rig.m, "ENGINES"));
-    else rig.go(2, 0);
-    juce::ComboBox* tp = nullptr;
-    walkP(*rig.m, [&tp](juce::Component& c) {
-      if (auto* cb = dynamic_cast<juce::ComboBox*>(&c); cb != nullptr && tp == nullptr && cb->isShowing() && cb->getTitle() == "Preset FM topology") tp = cb;
-    });
-    if (tp == nullptr) {
-      bad.push_back(place == 0 ? "ENGINES : liste absente" : "FM NETWORK : liste absente");
-      continue;
-    }
+  rig.go(1, soundTabNamed(*rig.m, "FM"));
+  if (auto* panel = firstShowingP<FmInteractionPanel>(*rig.m)) {
     ++lists;
-    const auto before = fmDepths();
+    auto& preview = panel->structureSelector();
+    const auto before = rig.p->snapshotState();
+    const auto undo0 = rig.p->undoLabel();
+    for (int code : {juce::KeyPress::downKey, juce::KeyPress::downKey, juce::KeyPress::upKey, juce::KeyPress::rightKey, juce::KeyPress::leftKey}) preview.keyPressed(keyP(code));
+    rig.m->refreshNow();
+    if (!(rig.p->snapshotState() == before) || rig.p->undoLabel() != undo0) bad.push_back("FM : une fleche a modifie le son");
+    preview.setSelectedId(0, juce::dontSendNotification);
+    preview.setSelectedId(2, juce::sendNotificationSync);
+    if (!(rig.p->snapshotState() == before) || panel->structureIndex() != 1) bad.push_back("FM : choix d'apercu non neutre ou absent");
+    RouteTable expected; std::string err;
+    const bool expectedOk = expected.assign(before.routes, before.nextRouteId, err) && expected.apply(fmTopologyOps(expected, 1)).ok;
+    panel->applyButton().keyPressed(keyP(juce::KeyPress::returnKey));
+    rig.m->refreshNow();
+    if (!expectedOk || rig.p->currentRoutes() != expected.routes() || rig.p->parameters().values() != before.params || rig.p->undoLabel() != "topologie")
+      bad.push_back("FM : Appliquer n'a pas applique exactement l'apercu, ou a change les quantites");
+    rig.p->undo(); rig.m->refreshNow();
+    if (!(rig.p->snapshotState() == before)) bad.push_back("FM : une annulation n'a pas restaure l'etat entier");
+  } else bad.push_back("FM : panneau d'interactions absent");
+  rig.go(2, 0);
+  juce::ComboBox* tp = nullptr;
+  walkP(*rig.m, [&tp](juce::Component& c) {
+    if (auto* cb = dynamic_cast<juce::ComboBox*>(&c); cb != nullptr && tp == nullptr && cb->isShowing() && cb->getTitle() == "Preset FM topology") tp = cb;
+  });
+  if (tp == nullptr) bad.push_back("FM NETWORK : liste absente");
+  else {
+    ++lists;
+    const auto before = rig.p->snapshotState();
     const auto undo0 = rig.p->undoLabel();
     for (int code : {juce::KeyPress::downKey, juce::KeyPress::downKey, juce::KeyPress::upKey, juce::KeyPress::rightKey, juce::KeyPress::leftKey}) tp->keyPressed(keyP(code));
     rig.m->refreshNow();
-    if (fmDepths() != before || rig.p->undoLabel() != undo0 || tp->getSelectedId() != 0) bad.push_back(place == 0 ? "ENGINES : une fleche a applique" : "FM NETWORK : une fleche a applique");
-    tp->setSelectedId(2, juce::sendNotificationSync);  // choix dans la liste : la topologie s'applique
+    if (!(rig.p->snapshotState() == before) || rig.p->undoLabel() != undo0 || tp->getSelectedId() != 0) bad.push_back("FM NETWORK : une fleche a applique");
+    tp->setSelectedId(2, juce::sendNotificationSync);
     rig.m->refreshNow();
-    if (rig.p->undoLabel() != "topologie") bad.push_back(place == 0 ? "ENGINES : choix non applique" : "FM NETWORK : choix non applique");
-    rig.p->undo();
-    rig.m->refreshNow();
+    if (rig.p->undoLabel() != "topologie") bad.push_back("FM NETWORK : choix non applique");
+    rig.p->undo(); rig.m->refreshNow();
+    if (!(rig.p->snapshotState() == before)) bad.push_back("FM NETWORK : annulation incomplete");
   }
   const bool ok = lists == 2 && bad.empty();
   TK_CHECK(ok);
-  tk::result("RP-TOPO-01", ok, "%d listes TOPOLOGY... (ENGINES, ENGINEERING / FM NETWORK) : Bas, Bas, Haut, Droite, Gauche sans effet (profondeurs FM et "
-                               "Undo inchanges, liste revenue a aucune) ; un choix dans la liste applique toujours la topologie%s",
+  tk::result("RP-TOPO-01", ok, "%d listes FM : fleches sans modification sonore ; SOUND DESIGN = apercu neutre puis Appliquer exact et un Undo ; ENGINEERING = choix direct conserve%s",
              lists, firstOf(bad).c_str());
 }
 

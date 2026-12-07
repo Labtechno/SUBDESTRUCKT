@@ -21,6 +21,7 @@
 #include "CurveEditors.h"
 #include "ui/day/DayStyle.h"
 #include "FlowPanel.h"
+#include "FmInteractionPanel.h"
 #include "ModEditors.h"
 #include "Monitors.h"
 #include "Views.h"
@@ -225,7 +226,7 @@ class SoundDesignView2 : public SpaceView {
         envPlate_(juce::String::fromUTF8("ENVELOPPES — EVOLUTION DANS LE TEMPS"), tok::mod),
         lfoPlate_("MOUVEMENTS CYCLIQUES", tok::mod),
         rndPlate_(nomenclatureText("sound.mod.rnd", nomen::kTitle, juce::String::fromUTF8("RANDOM \xc2\xb7 CHAOS \xc2\xb7 FOLLOW")), tok::mod),
-        net_(c),
+        fmInteractions_(c),
         zDisp_(c),
         crossReset_(nomenclatureText("sound.cross.reset", nomen::kOut, "Cross Reset"), tok::cross),
         excite_(nomenclatureText("sound.chain.excite", nomen::kOut, "Excitation"), tok::text),
@@ -252,9 +253,17 @@ class SoundDesignView2 : public SpaceView {
 
   int numTabs() const override { return ctx_.matrixPage ? 6 : 5; }
   // MM-4 : MODULATION a un second contexte, options des LFO montrées (exploration des commandes, UI04-COV / AX-01)
-  int numSubContexts(int tab) const override { return tab == 4 ? 2 : 1; }
-  juce::String subContextName(int tab, int sub) const override { return tab == 4 && sub == 1 ? juce::String("OPTIONS") : juce::String(); }
+  int numSubContexts(int tab) const override { return tab == 1 ? 16 : tab == 4 ? 2 : 1; }
+  juce::String subContextName(int tab, int sub) const override {
+    if (tab == 1) return "OP" + juce::String(sub / 4 + 1) + juce::String::fromUTF8(" → OP") + juce::String(sub % 4 + 1);
+    return tab == 4 && sub == 1 ? juce::String("OPTIONS") : juce::String();
+  }
   void showSubContext(int tab, int sub) override {
+    if (tab == 1) {
+      const int s = juce::jlimit(0, 15, sub);
+      fmInteractions_.selectSlot(routeSlot(s / 4 + 1, s % 4 + 1));
+      return;
+    }
     if (tab != 4) return;
     for (int k = 0; k < 4; ++k) setLfoOptions(k, sub == 1);
   }
@@ -323,6 +332,9 @@ class SoundDesignView2 : public SpaceView {
   // R2-O (O-2) : nom lisible d'une destination avec la page où se trouve sa commande (« ENGINES › WT X ») ; sans
   // commande visible dans les pages : vide (la page MATRIX montre alors le nom hôte seul)
   juce::String locateText(ParamId id) const {
+    for (int s = 0; s < kMaxRoutes; ++s)
+      if (routeSlotInfo(s).kind == RouteKind::Internal && routeSlotInfo(s).depthParam == id)
+        return juce::String::fromUTF8("FM › CONNEXION › ") + paramSpec(id).name;
     int k = -1;
     if (findControl(id, k) == nullptr) return {};
     return tabName(k) + juce::String::fromUTF8(" \xe2\x80\xba ") + paramSpec(id).name;
@@ -330,6 +342,7 @@ class SoundDesignView2 : public SpaceView {
   // R2-O (O-2d, MX-NAV-01) : ouvre la page de la commande, la fait défiler dans la vue et la signale ; faux si aucune
   // commande visible ne montre ce paramètre
   bool revealParam(ParamId id) {
+    fmInteractions_.selectDepth(id);  // toutes les connexions restent accessibles, même si leur commande est masquée
     int k = -1;
     if (findControl(id, k) == nullptr) return false;
     if (ctx_.navigate) ctx_.navigate(1, k);
@@ -381,6 +394,7 @@ class SoundDesignView2 : public SpaceView {
   void cancelGestures() override {
     for (auto& e : envEd_) e->closeGesture();
     if(matrixPage_)matrixPage_->closeGestures();
+    fmInteractions_.cancelGestures();
   }
 
   void refreshState() override {
@@ -413,7 +427,7 @@ class SoundDesignView2 : public SpaceView {
       const auto& cv = curves[static_cast<size_t>(k)];
       lfoEd_[static_cast<size_t>(k)]->setCurve(cv);
     }
-    net_.refresh();
+    fmInteractions_.refresh();
     zDisp_.refresh();
     // texte du SIGNAL FLOW conservé pour l'accessibilité (même texte que le SOUND DESIGN en service)
     const juce::String text = juce::String::fromUTF8("( WT \xe2\x80\xba balance \xe2\x80\xba [WT chain] )  +  ( FM \xe2\x80\xba balance \xe2\x80\xba [FM chain] )  \xe2\x80\xba  Cross Audio (") +
@@ -454,7 +468,7 @@ class SoundDesignView2 : public SpaceView {
       }
     if (++ticks_ % 6 == 0) refreshState();  // cadence lente : état changé hors de l'hôte (préréglage, Undo, automation)
     if (tab_ == 0 || tab_ == 1) {           // réseau (profondeurs effectives, mode OFF) et ordre Z : repeints seulement s'ils changent
-      net_.refresh();
+      fmInteractions_.refresh();
       zDisp_.refresh();
     }
     if (tab_ == 3) flow_.tick();
@@ -619,32 +633,17 @@ class SoundDesignView2 : public SpaceView {
           {P::Op1Mode, "MOD"}, {P::Op1Ac, "COUPL."}, {P::Op1PhaseMode, "PH MODE"}, {P::Op1Sync, "SYNC"}, {P::Op1Mute, "MUTE"}, {P::Op1Enable, "ENABLE"}};
       for (const auto& [p, cap] : items) ops_[static_cast<size_t>(n)].push_back(make(fmPlate_, opParam(n, p), cap, tok::fm));
     }
-    for (int src = 1; src <= 4; ++src)
-      for (int dst = 1; dst <= 4; ++dst) {
-        const int s = routeSlot(kNodeOP1 + src - 1, kNodeOP1 + dst - 1);
-        if (s >= 0) matrix_.push_back(make(fmPlate_, routeSlotInfo(s).depthParam, juce::String(src) + juce::String::fromUTF8("\xe2\x86\x92") + juce::String(dst), tok::fm));
-      }
-    for (int k = 0; k < 4; ++k) {
-      fmColHeads_[k] = &own<Caption>(fmPlate_, "OP" + juce::String(k + 1), 13.0f, true, tok::text, juce::Justification::centred);
-      fmRowHeads_[k] = &own<Caption>(fmPlate_, "OP" + juce::String(k + 1), 13.0f, true, tok::text, juce::Justification::centred);
-    }
-    matrixLabel_ = &own<SectionLabel>(fmPlate_, juce::String::fromUTF8("MATRIX — SOURCE → DESTINATION"));
-    commonLabel_ = &own<SectionLabel>(fmPlate_, "Common");
-    fill(fmPlate_, fmCommon_, tok::fm, {{P::FmCharMaster, "CHAR M"}, {P::FmFbMode, "FB RESET"}});
-    for (int k = 0; k < kNumFmTopologies; ++k) topo_.addItem(fmTopologyName(k), k + 1);
-    topo_.setTextWhenNothingSelected(nomenclatureText("eng.fm.topology", nomen::kOut, juce::String::fromUTF8("Topologie FM pr\xc3\xa9r\xc3\xa9gl\xc3\xa9" "e\xe2\x80\xa6")));
-    topo_.setTitle(juce::String::fromUTF8("Preset FM topology"));
-    topo_.setTooltip(juce::String::fromUTF8("Applies a preset FM topology (committed transaction, undoable)"));
-    help::tag(topo_, "ui.sd.topology", help::Gest::TopologyList, topo_.getTextWhenNothingSelected());  // R2-P
-    topo_.onChange = [this] {
-      if (topo_.getSelectedId() > 0) ctx_.proc.applyFmTopology(topo_.getSelectedId() - 1);
-      topo_.setSelectedId(0, juce::dontSendNotification);
-    };
-    fmPlate_.addAndMakeVisible(topo_);
-    // place libre sous les opérateurs : ordre effectif des transformations Z de la WT (repris du SOUND DESIGN en service,
-    // aucune autre place à 1440 x 900) et réseau FM / CROSS en lecture (en attendant le réseau modifiable, étape 4)
+    commonLabel_ = &own<SectionLabel>(fmPlate_, juce::String::fromUTF8("CARACTÈRE / DÉPART"));
+    fill(fmPlate_, fmCommon_, tok::fm, {{P::FmCharMaster, "GRAIN GLOBAL"}, {P::FmFbMode, "DÉPART DES BOUCLES"}});
+    grainNote_ = &own<juce::Label>(fmPlate_);
+    grainNote_->setText(juce::String::fromUTF8("Dose les CHAR des opérateurs.\nTous à 0 : aucun grain ajouté."), juce::dontSendNotification);
+    grainNote_->setFont(uiFont(11.0f));
+    grainNote_->setColour(juce::Label::textColourId, day::graphite);
+    grainNote_->setJustificationType(juce::Justification::centred);
+    grainNote_->setInterceptsMouseClicks(false, false);
+    grainNote_->setComponentID("fm.grain.note");
     wtColumns_[1]->addAndMakeVisible(zDisp_);
-    fmPlate_.addAndMakeVisible(net_);
+    fmPlate_.addAndMakeVisible(fmInteractions_);
   }
   int layoutWavetable(juce::Rectangle<int> r, bool apply) {
     const bool wide = r.getWidth() >= 1050;
@@ -730,32 +729,31 @@ class SoundDesignView2 : public SpaceView {
   int layoutFm(juce::Rectangle<int> r, bool apply) {
     const int n = r.getWidth() >= 1050 ? 4 : 2;
     const bool wide = r.getWidth() >= 950;
-    const int topH = wide ? 246 : 500;
-    // At the default 1440 x 900 window, remove space between sections rather
-    // than reducing the controls. Larger windows keep the relaxed card height.
+    const int commonW = 180, areaW = r.getWidth() - 16;
+    const int panelW = wide ? areaW - commonW - 10 : areaW;
+    const int panelH = FmInteractionPanel::minimumHeight(panelW);
+    const int topH = panelH + (wide ? 0 : 152);
+    // Keep the approved operator cards and default 1440 x 900 height.
     const int opH = n == 4 ? (apply ? std::clamp(r.getHeight() - topH - 12, 512, 532) : 512) : 532;
     const int total = 12 + topH + ((4 + n - 1) / n) * opH;
     if (!apply) return total;
     fmPlate_.setBounds(r.withHeight(total));
     auto area = fmPlate_.getLocalBounds().reduced(8, 0);
-    const int mw = wide ? area.getWidth() * 32 / 100 : 420, commonW = 142;
     const int nx = area.getX(), ny = area.getY();
-    const int mx = wide ? area.getRight() - mw : nx;
-    const int my = wide ? ny : ny + 254;
-    net_.setBounds(nx, ny, wide ? area.getWidth() - mw - commonW - 24 : area.getWidth(), 246);
-    topo_.setBounds(net_.getRight() - 230, ny + 8, 216, 28);
-    topo_.toFront(false);
-    matrixLabel_->setBounds(mx, my + 4, mw, 24);
-    const int step = (mw - 42) / 4;
-    for (int k = 0; k < 4; ++k) {
-      fmColHeads_[k]->setBounds(mx + 42 + k * step, my + 30, step, 22);
-      fmRowHeads_[k]->setBounds(mx, my + 54 + k * 48, 40, 46);
-      for (int d = 0; d < 4; ++d) matrix_[k * 4 + d]->setBounds(mx + 42 + d * step, my + 54 + k * 48, step - 3, 46);
+    fmInteractions_.setBounds(nx, ny, panelW, panelH);
+    if (wide) {
+      const int cx = area.getRight() - commonW;
+      commonLabel_->setBounds(cx, ny + 4, commonW, 24);
+      fmCommon_[0]->setBounds(cx + 10, ny + 30, commonW - 20, 100);
+      grainNote_->setBounds(cx, ny + 130, commonW, 42);
+      fmCommon_[1]->setBounds(cx + 4, ny + 178, commonW - 8, 62);
+    } else {
+      const int cy = ny + panelH + 10;
+      commonLabel_->setBounds(nx, cy, areaW, 24);
+      fmCommon_[0]->setBounds(nx, cy + 30, 150, 100);
+      grainNote_->setBounds(nx + 160, cy + 40, 190, 62);
+      fmCommon_[1]->setBounds(area.getRight() - 210, cy + 50, 200, 62);
     }
-    const int cx = wide ? mx - commonW - 10 : mx + mw + 24;
-    commonLabel_->setBounds(cx, my + 4, commonW, 24);
-    fmCommon_[0]->setBounds(cx + 10, my + 36, commonW - 20, 118);
-    fmCommon_[1]->setBounds(cx + 4, my + 170, commonW - 8, 62);
     const int opY = ny + topH + 10, opW = (area.getWidth() - (n - 1) * 8) / n;
     const int sectionH = opH < 532 ? 20 : 22, rowStep = opH < 532 ? 60 : 62;
     const std::array<std::vector<int>, 5> order{{{2, 1, 5, 3, 4, 6}, {7, 9, 10}, {12, 13, 8}, {14, 15, 17}, {0, 11, 16}}};
@@ -1434,7 +1432,6 @@ class SoundDesignView2 : public SpaceView {
   std::array<WorkflowCard*, 8> wtCards_{};
   std::array<WorkflowLinks*, 2> wtLinks_{};
   std::array<ModuleBox*, 4> opCards_{};
-  std::array<Caption*, 4> fmColHeads_{}, fmRowHeads_{};
   int tab_ = 0;
   int navTabs_ = 5;                          // R2-O (O-2) : onglets montrés (cinq avec l'interrupteur de la page MATRIX)
   std::unique_ptr<MatrixPage> matrixPage_;   // R2-O (O-2) : page MATRIX (cinquième onglet)
@@ -1448,18 +1445,18 @@ class SoundDesignView2 : public SpaceView {
   std::vector<ModGrip*> grips_;  // R2-O (O-1c) : toutes les poignées de la vue (visibles avec l'interrupteur du lot)
   std::unique_ptr<ModLinksCounter> links_;  // R2-O (O-1e) : « Links n / 64 », en-tête de la plaque LFO
   juce::ComboBox bank_;
-  ListOnlyComboBox topo_;  // R2-P : flèches sans effet (décision du 2026-12-05)
   std::vector<std::string> bankIds_;
   std::array<RowTag*, 4> opTag_{};
   std::array<Group, 4> ops_;
   std::array<std::array<SectionLabel*, 5>, 4> opSections_{};
-  Group matrix_, fmCommon_, crossTable_, freqMode_, safety_;
-  SectionLabel *matrixLabel_ = nullptr, *commonLabel_ = nullptr;
+  Group fmCommon_, crossTable_, freqMode_, safety_;
+  SectionLabel* commonLabel_ = nullptr;
+  juce::Label* grainNote_ = nullptr;
   std::array<Caption*, 7> colHead_{};
   std::array<RowTag*, 5> rowTag_{};
   std::array<Rule*, 4> rowRule_{};
   Caption* freqNote_ = nullptr;
-  NetworkView net_;
+  FmInteractionPanel fmInteractions_;
   ZOrderDisplay zDisp_;
   ActionCell crossReset_, excite_, capture_;
   FlowPanel flow_{ctx_, nomenclatureText("sound.flow", nomen::kTitle, "FLUX DU SIGNAL"), juce::String::fromUTF8("actual engine order")};

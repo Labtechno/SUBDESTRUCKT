@@ -1,0 +1,22 @@
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2STests.cpp:224 : bad == 0
+RESULT S-TAB-01 FAIL 51 verifications : rangee de 6 onglets (FM NETWORK, CROSS NETWORK, MODULATION, BANK LAB, SETUP, TOOLS), 10 adresses d'outil -> page et contenu, clics sur les onglets ; ecarts 14 ; premier : rangee de 6 onglets
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2STests.cpp:256 : ok
+RESULT S-SAME-01 FAIL commandes des 10 outils : avant 88, apres 110 ; disparues 9 premiere button:EVOLVE, en plus 30 premiere button:+ Add link (renommages valides : LEARN, KEEP, BACK TO START, CAPTURE NOW ; ajout declare : HELP LANGUAGE 1 / 1)
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2STests.cpp:313 : bad == 0
+  S-FIT-01 : 1440x900 zoom 100 SETUP : eng.tune/ x /
+  S-FIT-01 : 1440x900 Inspector zoom 100 SETUP : eng.tune/ x /
+  S-FIT-01 : 1440x900 zoom 75 SETUP : eng.tune/ x /
+  S-FIT-01 : 1440x900 Inspector zoom 75 SETUP : eng.tune/ x /
+  S-FIT-01 : 1180x760 zoom 100 SETUP : eng.tune/ x /
+  S-FIT-01 : 1180x760 Inspector zoom 100 SETUP : eng.tune/ x /
+RESULT S-FIT-01 FAIL SETUP et TOOLS, 16 cas (1440 x 900 zooms 75 et 100 %, 1180 x 760, 960 x 640, Inspector ferme ou ouvert) : chevauchements, debordements ou defilement a 1440 x 900 10 ; defilement sous 1440 x 900 : 10 cas ; premier : 1440x900 zoom 100 SETUP : eng.tune/ x /
+RESULT S-TXT-01 PASS 1485 textes visibles des 6 pages d'ENGINEERING (vues TABLE des outils reseau comprises, une liaison de modulation) et de l'Inspector examines (libelles, boutons, listes, champs, titres, afficheurs ; infobulles : avec les bulles d'aide) : mots de jargon 0
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2STests.cpp:456 : bad == 0
+RESULT S-KEY-01 FAIL SETUP et TOOLS : 55 pas de tabulation, aucune section reprise apres l'avoir quittee, focus visible (40 pixels changes) ; ecarts 1 ; premier : SETUP : section reprise apres l'avoir quittee (field:preset name)
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2STests.cpp:512 : worst <= 2.0
+RESULT S-COST-01 FAIL dessin de la page, mediane de 31 : SETUP 4.89 ms (plus long 24.82)  TOOLS 6.68 ms (plus long 10.20) ; seuil 2 ms
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2STests.cpp:617 : cases == 60 && bad == 0
+RESULT S-PAINT-01 FAIL changement de page par l'onglet (6 pages, 30 passages, 1440 x 900 et 1180 x 760) : 50 cas, pixels changes hors des zones invalidees : ecarts 10 ; premier : rangee d'onglets introuvable (pire 0 px) ; releve : rendu partiel des zones invalidees contre rendu complet, pire 0 px (anticrenelage aux bords des zones)
+RESULT S-DIAG-01 PASS DIAGNOSTICS, 5 configurations (1440 x 900 et 1180 x 760 avec et sans Inspector, 960 x 640) : 25 tables, valeurs affichees puis les plus longues : coupees 0 ; releve (chemin, message, modules) : 2
+
+wrapper_tests_r2s : 8 controles, 12 echecs, 8 criteres rapportes

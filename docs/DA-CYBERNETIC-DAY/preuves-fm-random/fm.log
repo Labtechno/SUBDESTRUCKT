@@ -1,0 +1,41 @@
+FM-INTERACTIONS PASS new FM interaction panel is mounted in the real editor
+FM-INTERACTIONS PASS FM page fits 1440x900 at 100 percent without outer scrolling
+FM-INTERACTIONS PASS all visible FM controls remain inside the viewport
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS each of the sixteen FM depths can be selected and shown
+FM-INTERACTIONS PASS selection and all ten structure previews preserve the complete sound state
+FM-INTERACTIONS PASS absent route is explicitly inactive even though its depth parameter exists
+FM-INTERACTIONS PASS Connect creates the route and a nonzero starting intensity
+FM-INTERACTIONS PASS one Undo restores both the route and its previous intensity
+FM-INTERACTIONS PASS Redo restores the complete connection
+FM-INTERACTIONS PASS intensity knob sends one complete host gesture and changes the correct parameter
+FM-INTERACTIONS PASS intensity gesture is exactly one undoable edit
+FM-INTERACTIONS PASS intensity edit can be redone
+FM-INTERACTIONS PASS connected route at zero intensity is distinguished from an absent route
+FM-INTERACTIONS PASS Remove deletes the selected connection
+FM-INTERACTIONS PASS Remove is one undoable transaction
+FM-INTERACTIONS PASS Apply explicitly commits the previewed Cascade structure
+FM-INTERACTIONS PASS FM structure application preserves all parameter values and CROSS connections
+FM-INTERACTIONS PASS structure application is one undoable transaction
+FM-INTERACTIONS PASS dragging an operator onto itself creates a genuine delayed feedback route
+FM-INTERACTIONS PASS feedback drag is one undoable transaction
+FM-INTERACTIONS PASS leaving the panel abandons an unfinished connection without changing the sound
+FM-INTERACTIONS PASS MATRIX can reveal all sixteen FM intensity controls in the new panel
+FM-INTERACTIONS PASS compact and stacked interaction layouts keep all visible child controls inside
+FM-INTERACTIONS PASS compact and stacked interaction layouts keep all visible child controls inside
+FM-INTERACTIONS PASS compact and stacked interaction layouts keep all visible child controls inside
+FM-INTERACTIONS RESULT 0 failures

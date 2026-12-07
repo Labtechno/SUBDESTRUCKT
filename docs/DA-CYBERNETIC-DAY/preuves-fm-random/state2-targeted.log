@@ -1,0 +1,12 @@
+[arch-g4 etat]
+RESULT ST-RND-01 PASS Randomize : deterministe (seed+compteur), compteur different -> different, 189 parametres changes, verrous et familles respectes 1, intensite 0 neutre, etat valide
+RESULT ST-RND-02 PASS Mutate : ecart normalise <= intensite x echelle du profil x 0,15 (Controlled/Industrial/Experimental), deterministe
+RESULT ST-RND-03 PASS transaction refusee (etat invalide) : etat et compteurs inchanges
+RESULT ST-RND-04 PASS 72 cas, 4 profils : cinq DELAY (0 et non nuls) preserves par defaut ; opt-in Randomize/Mutate/Evolve effectif, verrous/familles respectes, 25 Attack/Hold/Decay/Sustain/Release toujours variables, Evolve Anchored/Drift et Commit proteges
+RESULT ST-RND-05 PASS 72 cas, 3 reseaux x 3 modes x 2 actions x 4 profils : opt-in, comptages, verrous, DELAY, reseaux non choisis, identites, reglages preserves, validite/activite, determinisme, intensite 0, refus atomique ; Evolve limite aux profondeurs FM/CROSS presentes
+RESULT UNDO-01 PASS Undo/Redo : capacite 128 (140 poussees), restauration exacte avec compteurs RNG, redo sans tirage, redo efface par une nouvelle transaction, doublon ignore ; memoire estimee 14540 octets
+RESULT EVO-01 PASS Evolve : decalages bornes (<= 0.120) Anchored/Drift 1/1 ; moyenne quadratique Anchored 2.19e-03 < Drift 5.07e-03 ; Commit = Base + decalage 1 ; Reset nul 1 ; hors liste blanche inchange
+RESULT PRE-01 PASS bibliotheque : 7 presets usine valides et chargeables ; sauvegarde atomique/rechargement exact (scope preset, tags) ; favori persistant ; fichier corrompu refuse
+RESULT WTA-01 PASS SHA-256 (vecteurs FIPS) ; WAV float32 aller-retour exact ; import cycles 2048 exact, id deterministe user:09419868af43d085 ; cycle 1024 -> 2048 ecart 5.3e-08 (< 1e-5) ; banque integree a l'etat : aller-retour exact, alteration refusee
+
+random_links_targeted : 9 controles, 0 echecs, 9 criteres rapportes

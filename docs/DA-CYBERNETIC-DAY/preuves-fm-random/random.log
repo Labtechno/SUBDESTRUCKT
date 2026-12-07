@@ -1,0 +1,20 @@
+RANDOM-TOOLS PASS envelope delays and links excluded by default
+RANDOM-TOOLS PASS Randomize button invokes the processor
+RANDOM-TOOLS PASS Randomize preserves nonzero delays while varying other controls
+RANDOM-TOOLS PASS default Randomize preserves connections and their amounts
+RANDOM-TOOLS PASS one Undo restores the whole default draw
+RANDOM-TOOLS PASS Redo restores exactly the same draw
+RANDOM-TOOLS PASS explicit envelope-delay opt-in reaches the processor
+RANDOM-TOOLS PASS three independent networks are available
+RANDOM-TOOLS PASS mode and link count controls are present
+RANDOM-TOOLS PASS Create network executes via the actual Randomize button
+RANDOM-TOOLS PASS Create produces the requested count in each chosen network
+RANDOM-TOOLS PASS locked connection and existing DELAY connection are preserved
+RANDOM-TOOLS PASS generated processor state is valid
+RANDOM-TOOLS PASS last draw displays actual added connections
+RANDOM-TOOLS PASS one Undo and Redo cover all three networks together
+RANDOM-TOOLS PASS navigation preserves sound and chosen Random options
+RANDOM-TOOLS PASS TOOLS fits the default 1440x900 window
+RANDOM-TOOLS PASS all visible Random controls are inside the viewport
+RANDOM-TOOLS PASS diagnostic details remain accessible
+RANDOM-TOOLS RESULT 19 checks, 0 failures

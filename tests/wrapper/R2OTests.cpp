@@ -1331,6 +1331,9 @@ struct RigO {  // processeur, éditeur (interrupteur du lot allumé), page ENGIN
   std::unique_ptr<juce::AudioProcessorEditor> ed;
   MainEditor* m = nullptr;
   std::vector<std::unique_ptr<ContinuousControl>> own;
+  // The compact FM/CROSS NetworkView remains covered as an isolated legacy component.
+  // The current SOUND DESIGN FM panel has its own integration tests (FmInteractionTests.h).
+  std::unique_ptr<NetworkView> legacyNetwork;
   bool open() {
     p->prepareToPlay(48000.0, 256);
     host.setBounds(0, 0, 1440, 900);
@@ -1350,10 +1353,33 @@ struct RigO {  // processeur, éditeur (interrupteur du lot allumé), page ENGIN
     return true;
   }
   ~RigO() {
+    legacyNetwork.reset();  // its UiContext belongs to the editor: destroy the fixture first
     own.clear();
     if (ed) p->editorBeingDeleted(ed.get());
     ed.reset();
     host.removeFromDesktop();
+  }
+  void refreshNow() {
+    m->refreshNow();
+    if (legacyNetwork != nullptr) {
+      if (m->space() != 1) legacyNetwork->setVisible(false);
+      legacyNetwork->refresh();  // model changes, Undo and automation use the same production reader
+    }
+  }
+  NetworkView* showLegacyNetwork() {
+    if (legacyNetwork == nullptr) {
+      legacyNetwork = std::make_unique<NetworkView>(m->context());
+      legacyNetwork->setComponentID("test.legacy-network-view");
+      legacyNetwork->setTitle("Legacy NetworkView fixture (FM / CROSS)");
+      day::enable(*legacyNetwork);
+      host.addChildComponent(*legacyNetwork);
+    }
+    // Independent, explicitly named component fixture; never reported as the new FM page.
+    legacyNetwork->setBounds(16, 120, std::min(780, host.getWidth() - 32), 246);
+    legacyNetwork->setVisible(true);
+    legacyNetwork->toFront(false);
+    legacyNetwork->refresh();
+    return legacyNetwork.get();
   }
   juce::RangedAudioParameter* param(ParamId id) { return dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)]); }
   void set(ParamId id, float v) { param(id)->setValueNotifyingHost(param(id)->convertTo0to1(v)); }
@@ -5312,18 +5338,18 @@ NetworkTool* o3Tool(RigO& o, int tab) {
   o.m->showSpace(2);
   o.m->showSubTab(2, tab);
   o.m->refreshLayout();
-  for (int i = 0; i < 4; ++i) o.m->refreshNow();
+  for (int i = 0; i < 4; ++i) o.refreshNow();
   return o3Showing<NetworkTool>(*o.m);
 }
-// R2-T (2026-12-05, remontée n° 4 du propriétaire) : le réseau n'est plus dans PERFORMANCE ; la même vue (NetworkView,
-// mêmes gestes, mêmes menus) est mesurée dans SOUND DESIGN ; depuis le 2026-12-07, son onglet est FM.
-// La séparation WAVETABLE / FM déplace la vue, sans modifier les critères, gestes ni seuils de ces bancs.
+// The former compact FM/CROSS view is now an isolated production-component fixture.
+// Keep all 55-route/35-port gesture, Undo and menu criteria here; the current FM-only
+// SOUND DESIGN panel is exercised by FmInteractionTests.h, without conflating the scopes.
 NetworkView* o3Perf(RigO& o) {
   o.m->showSpace(1);
-  o.m->showSubTab(1, 1);  // DA workflow (2026-12-07) : le réseau est dans FM après la séparation WAVETABLE / FM
+  o.m->showSubTab(1, 1);
   o.m->refreshLayout();
-  for (int i = 0; i < 4; ++i) o.m->refreshNow();
-  return o3Showing<NetworkView>(*o.m);
+  for (int i = 0; i < 4; ++i) o.refreshNow();
+  return o.showLegacyNetwork();
 }
 bool o3Node(const sbd::r2::net::Scene& s, int key, juce::Point<float>& at) {
   for (const auto& n : s.nodes)
@@ -5392,7 +5418,7 @@ void testR2O3Connect() {
       }
       if (ka == kb) pb = pa + juce::Point<float>(12.0f, 0.0f);  // rétroaction : lâcher sur le même opérateur
       o3DragOn(tool->neural(), pa, pb);
-      o.m->refreshNow();
+      o.refreshNow();
       const auto after = o.p->currentRoutes();
       if (was) {
         if (!(after == before) || tool->selectedSlot() != x) {
@@ -5415,7 +5441,7 @@ void testR2O3Connect() {
         if (o3Class(after, info.src, info.dst) != CausalClass::Delayed) ++selfBad;
       }
       o.p->undo();
-      o.m->refreshNow();
+      o.refreshNow();
       if (!(o.p->snapshotState().routes == stBefore.routes) || !(o.p->snapshotState().params == stBefore.params)) {
         ++undoBad;
         note("Undo, emplacement " + juce::String(x));
@@ -5429,10 +5455,10 @@ void testR2O3Connect() {
     const auto before = o.p->currentRoutes();
     if (okN && !o3Has(before, kNodeOP2, kPortWtY)) {
       o3DragOn(cross->neural(), py, p2);
-      o.m->refreshNow();
+      o.refreshNow();
       if (!o3Has(o.p->currentRoutes(), kNodeOP2, kPortWtY)) ++revBad;
       o.p->undo();
-      o.m->refreshNow();
+      o.refreshNow();
     } else {
       ++revBad;
     }
@@ -5456,25 +5482,25 @@ void testR2O3Connect() {
         const auto st = o.p->snapshotState();
         if (dir == 0) o3DragOn(cross->neural(), p2, tip);
         else o3DragOn(cross->neural(), tip, p2);
-        o.m->refreshNow();
+        o.refreshNow();
         if (!o3Has(o.p->currentRoutes(), info.src, info.dst)) {
           ++dotBad;
           note(juce::String(dir == 0 ? "lacher" : "depart") + " sur le point de rangee non relie, cle " + juce::String(key));
         }
         o.p->undo();
-        o.m->refreshNow();
+        o.refreshNow();
         if (!(o.p->snapshotState().routes == st.routes)) ++dotBad;
       }
     const auto st0 = o.p->snapshotState();
     if (okN) {
       o3DragOn(cross->neural(), p1, p2);  // OP1 -> OP2 : pas une liaison CROSS
-      o.m->refreshNow();
+      o.refreshNow();
       o3DragOn(cross->neural(), p1, cross->neural().sceneArea().getTopLeft() + juce::Point<float>(3.0f, 3.0f));  // dans le vide
-      o.m->refreshNow();
+      o.refreshNow();
     }
     if (!(o.p->snapshotState() == st0)) ++forbidBad;
   }
-  // ---- réseau réduit (dans SOUND DESIGN › FM depuis R2-T) : 55 paires ; entrées de WT par la liste (MO3-PORT-01)
+  // ---- fixture du réseau réduit legacy : 55 paires ; entrées de WT par la liste (MO3-PORT-01)
   int perfCases = 0, perfBad = 0, portBad = 0, portCases = 0;
   if (auto* nw = o3Perf(o)) {
     std::vector<std::pair<juce::PopupMenu, std::function<void(int)>>> menus;
@@ -5496,7 +5522,7 @@ void testR2O3Connect() {
         ++portCases;
         if (menus.size() != 1) {
           ++portBad;
-          note("SOUND DESIGN : liste des entrees de WT absente, emplacement " + juce::String(x));
+          note("NetworkView legacy : liste des entrees de WT absente, emplacement " + juce::String(x));
           continue;
         }
         int items = 0, tickBad = 0;
@@ -5511,29 +5537,29 @@ void testR2O3Connect() {
         }
         if (items != 7 || tickBad != 0 || !hasPort) {
           ++portBad;
-          note("SOUND DESIGN : liste " + juce::String(items) + " entrees, coches fausses " + juce::String(tickBad));
+          note("NetworkView legacy : liste " + juce::String(items) + " entrees, coches fausses " + juce::String(tickBad));
         }
         menus[0].second(info.dst + 1);
       }
-      o.m->refreshNow();
+      o.refreshNow();
       const auto after = o.p->currentRoutes();
       if (was) {
         if (!(after == before)) {
           ++perfBad;
-          note("SOUND DESIGN : doublon, emplacement " + juce::String(x));
+          note("NetworkView legacy : doublon, emplacement " + juce::String(x));
         }
         continue;
       }
       if (after.size() != before.size() + 1 || !o3Has(after, info.src, info.dst)) {
         ++perfBad;
-        note("SOUND DESIGN : liaison non creee, emplacement " + juce::String(x));
+        note("NetworkView legacy : liaison non creee, emplacement " + juce::String(x));
         continue;
       }
       o.p->undo();
-      o.m->refreshNow();
+      o.refreshNow();
       if (!(o.p->snapshotState().routes == stBefore.routes) || !(o.p->snapshotState().params == stBefore.params)) {
         ++undoBad;
-        note("SOUND DESIGN : Undo, emplacement " + juce::String(x));
+        note("NetworkView legacy : Undo, emplacement " + juce::String(x));
       }
     }
     // interdits : vers BUS, BUS -> opérateur
@@ -5542,7 +5568,7 @@ void testR2O3Connect() {
     const auto& L = nw->layout();
     o3DragOn(*nw, L.nodes[kNodeOP1], L.nodes[kNodeBUS]);
     o3DragOn(*nw, L.nodes[kNodeBUS], L.nodes[kNodeOP2]);
-    o.m->refreshNow();
+    o.refreshNow();
     if (!(o.p->snapshotState() == st0) || !menus.empty()) ++forbidBad;
     nw->menuHook = nullptr;
   } else {
@@ -5554,7 +5580,7 @@ void testR2O3Connect() {
   tk::result("MO3-DRAG-01", okDrag,
              "ENGINEERING (FM et CROSS) : %d emplacements tires d'un noeud a l'autre : liaison non creee %d, classe differente de celle du moteur %d, Undo ne rendant "
              "pas l'etat d'avant %d, doublon ou existante non choisie %d ; tirage a rebours (entree de WT -> OP2) faux %d ; point d'une rangee de WT (moitie hors du "
-             "cadre, lacher et depart) : %d tirages, fautes %d ; interdits et vide avec effet %d ; SOUND DESIGN > FM (R2-T) : %d paires, fautes %d ; composants absents %d%s%s",
+             "cadre, lacher et depart) : %d tirages, fautes %d ; interdits et vide avec effet %d ; fixture NetworkView legacy : %d paires, fautes %d ; composants absents %d%s%s",
              cases, addBad, classBad, undoBad, dupBad, revBad, dotCases, dotBad, forbidBad, perfCases, perfBad, missing, first.empty() ? "" : " ; premier : ",
              first.c_str());
   const bool okSelf = selfCases == 4 && selfBad == 0;
@@ -5562,7 +5588,7 @@ void testR2O3Connect() {
   tk::result("MO3-SELF-01", okSelf, "lacher un operateur sur lui-meme : %d retroactions creees, classe non retardee %d", selfCases, selfBad);
   const bool okPort = portCases == 35 && portBad == 0;
   TK_CHECK(okPort);
-  tk::result("MO3-PORT-01", okPort, "SOUND DESIGN > FM (R2-T), lacher sur WT : %d tirages, liste fausse (7 entrees, coches = deja reliees, entree attendue) ou absente %d", portCases, portBad);
+  tk::result("MO3-PORT-01", okPort, "fixture NetworkView legacy, lacher sur WT : %d tirages, liste fausse (7 entrees, coches = deja reliees, entree attendue) ou absente %d", portCases, portBad);
 }
 
 // MO3-DEPTH-01, MO3-NEW-01
@@ -5617,14 +5643,14 @@ void testR2O3Depth() {
       nv.mouseDrag(mouseO3(nv, c + juce::Point<float>(0.0f, -44.0f), c, true, fine));
       nv.mouseUp(mouseO3(nv, c + juce::Point<float>(0.0f, -44.0f), c, true, fine));
       o.param(id)->removeListener(&gl);
-      o.m->refreshNow();
+      o.refreshNow();
       const double d = static_cast<double>(o.param(id)->getValue() - v0);
       (fine ? fineD : normD) = d;
       gestures += gl.n;
       if (gl.n != 2) fail("gestes hote " + juce::String(gl.n) + " (attendu 2)");
       if (!(others(id) == oth)) fail("un autre parametre a bouge");
       o.p->undo();
-      o.m->refreshNow();
+      o.refreshNow();
       if (std::fabs(o.param(id)->getValue() - v0) > 1.0e-6f) fail("Undo ne rend pas la profondeur");
     }
     if (std::fabs(normD - 44.0 / tok::dragPixelsFull) > 0.01) fail("course normale " + juce::String(normD, 4));
@@ -5645,7 +5671,7 @@ void testR2O3Depth() {
   } else {
     fail("FM NETWORK absent");
   }
-  // ---- PERFORMANCE : étiquette survolée de OP2 -> OP1
+  // ---- NetworkView legacy : étiquette survolée de OP2 -> OP1
   int perfGest = 0;
   double perfD = 0.0;
   bool perfEntry = false;
@@ -5658,7 +5684,7 @@ void testR2O3Depth() {
     for (const auto& lb : nw->layout().labels)
       if (lb.route == route) box = lb.box;
     if (box.isEmpty()) {
-      fail("SOUND DESIGN : etiquette absente");
+      fail("NetworkView legacy : etiquette absente");
     } else {
       GestO gl;
       o.param(id)->addListener(&gl);
@@ -5666,19 +5692,19 @@ void testR2O3Depth() {
       const auto oth = others(id);
       const auto c = box.getCentre();
       nw->mouseMove(mouseO3(*nw, c, c, false, false));
-      if (nw->hoverRoute() != route) fail("SOUND DESIGN : survol non pris");
+      if (nw->hoverRoute() != route) fail("NetworkView legacy : survol non pris");
       nw->mouseDown(mouseO3(*nw, c, c, false, false));
       nw->mouseDrag(mouseO3(*nw, c + juce::Point<float>(0.0f, -44.0f), c, true, false));
       nw->mouseUp(mouseO3(*nw, c + juce::Point<float>(0.0f, -44.0f), c, true, false));
       o.param(id)->removeListener(&gl);
       perfGest = gl.n;
       perfD = static_cast<double>(o.param(id)->getValue() - v0);
-      if (gl.n != 2) fail("SOUND DESIGN : gestes hote " + juce::String(gl.n));
-      if (std::fabs(perfD - 44.0 / tok::dragPixelsFull) > 0.01) fail("SOUND DESIGN : course " + juce::String(perfD, 4));
-      if (!(others(id) == oth)) fail("SOUND DESIGN : un autre parametre a bouge");
+      if (gl.n != 2) fail("NetworkView legacy : gestes hote " + juce::String(gl.n));
+      if (std::fabs(perfD - 44.0 / tok::dragPixelsFull) > 0.01) fail("NetworkView legacy : course " + juce::String(perfD, 4));
+      if (!(others(id) == oth)) fail("NetworkView legacy : un autre parametre a bouge");
       o.p->undo();
-      o.m->refreshNow();
-      if (std::fabs(o.param(id)->getValue() - v0) > 1.0e-6f) fail("SOUND DESIGN : Undo");
+      o.refreshNow();
+      if (std::fabs(o.param(id)->getValue() - v0) > 1.0e-6f) fail("NetworkView legacy : Undo");
       // double-clic : saisie, puis Entrée
       nw->mouseMove(mouseO3(*nw, c, c, false, false));
       nw->mouseDoubleClick(mouseO3(*nw, c, c, false, false));
@@ -5686,20 +5712,20 @@ void testR2O3Depth() {
         perfEntry = true;
         e->setText("1.5", juce::dontSendNotification);
         if (e->onReturnKey) e->onReturnKey();
-        if (std::fabs(o.value(id) - 1.5f) > 1.0e-3f) fail("SOUND DESIGN : saisie non appliquee");
+        if (std::fabs(o.value(id) - 1.5f) > 1.0e-3f) fail("NetworkView legacy : saisie non appliquee");
         o.p->undo();
       } else {
-        fail("SOUND DESIGN : double-clic sans saisie");
+        fail("NetworkView legacy : double-clic sans saisie");
       }
     }
   } else {
-    fail("SOUND DESIGN : reseau absent");
+    fail("NetworkView legacy : reseau absent");
   }
   const bool okDepth = bad == 0 && chips == 2;
   TK_CHECK(okDepth);
   tk::result("MO3-DEPTH-01", okDepth,
              "ENGINEERING, pastille de OP2 -> OP1 (%d gestes) : course normale %.4f (attendu %.4f), fine %.4f (attendu %.4f), gestes hote %d (attendu 4) ; "
-             "SOUND DESIGN > FM (R2-T), etiquette survolee : course %.4f, gestes hote %d, saisie %d ; fautes %d%s%s",
+             "fixture NetworkView legacy, etiquette survolee : course %.4f, gestes hote %d, saisie %d ; fautes %d%s%s",
              chips, normD, 44.0 / tok::dragPixelsFull, fineD, 44.0 / tok::dragPixelsFull * tok::fineFactor, gestures, perfD, perfGest, perfEntry ? 1 : 0, bad,
              first.empty() ? "" : " ; premier : ", first.c_str());
   // ---- MO3-NEW-01 : profondeur à la création
@@ -5732,11 +5758,11 @@ void testR2O3Depth() {
       continue;
     }
     o3DragOn(tool->neural(), pa, pb);
-    o.m->refreshNow();
+    o.refreshNow();
     if (!o3Has(o.p->currentRoutes(), c.src, c.dst)) nfail("liaison non creee");
     if (std::fabs(o.value(dp) - c.expect) > 1.0e-4f) nfail("profondeur " + juce::String(o.value(dp), 3) + " au lieu de " + juce::String(c.expect, 3));
     o.p->undo();  // une seule annulation : route et profondeur
-    o.m->refreshNow();
+    o.refreshNow();
     if (o3Has(o.p->currentRoutes(), c.src, c.dst) || std::fabs(o.value(dp) - pre) > 1.0e-5f) nfail("Undo unique ne rend pas route et profondeur");
   }
   const bool okNew = newBad == 0;
@@ -5788,10 +5814,10 @@ void testR2O3Menu() {
       if (t.size() != 2 || t[0] != juce::String::fromUTF8("1:Set depth\xe2\x80\xa6") || t[1] != "2:Remove") fail("menu : " + t.joinIntoString(", "));
       const auto before = o.p->snapshotState();
       menus[0].second(2);
-      o.m->refreshNow();
+      o.refreshNow();
       if (o3Has(o.p->currentRoutes(), kNodeOP2, kNodeOP1)) fail("Remove sans effet");
       o.p->undo();
-      o.m->refreshNow();
+      o.refreshNow();
       if (!(o.p->snapshotState().routes == before.routes)) fail("Remove : une annulation ne rend pas la route");
       tool->linkMenuAction(slot, 1);
       bool entry = false;
@@ -5802,10 +5828,10 @@ void testR2O3Menu() {
     // clavier : Suppr sur la liaison choisie
     tool->selectSlot(slot);
     tool->neural().keyPressed(juce::KeyPress(juce::KeyPress::deleteKey));
-    o.m->refreshNow();
+    o.refreshNow();
     if (o3Has(o.p->currentRoutes(), kNodeOP2, kNodeOP1)) fail("Suppr sans effet");
     o.p->undo();
-    o.m->refreshNow();
+    o.refreshNow();
     tool->menuHook = nullptr;
   } else {
     fail("FM NETWORK absent");
@@ -5823,19 +5849,19 @@ void testR2O3Menu() {
     nw->mouseDown(mouseO3(*nw, c, c, false, false, true));
     nw->mouseUp(mouseO3(*nw, c, c, false, false, true));
     if (menus.size() != 1) {
-      fail("SOUND DESIGN : clic droit sans menu");
+      fail("NetworkView legacy : clic droit sans menu");
     } else {
       const auto t = items(menus[0].first);
-      if (t.size() != 3 || t[2] != "3:Open in ENGINEERING") fail("SOUND DESIGN : menu " + t.joinIntoString(", "));
+      if (t.size() != 3 || t[2] != "3:Open in ENGINEERING") fail("NetworkView legacy : menu " + t.joinIntoString(", "));
       menus[0].second(1);
-      if (nw->depthEntry() == nullptr) fail("SOUND DESIGN : Set depth sans saisie");
+      if (nw->depthEntry() == nullptr) fail("NetworkView legacy : Set depth sans saisie");
       const auto before = o.p->snapshotState();
       nw->routeMenuAction(route, 2);
-      o.m->refreshNow();
-      if (o3Has(o.p->currentRoutes(), kNodeOP2, kNodeOP1)) fail("SOUND DESIGN : Remove sans effet");
+      o.refreshNow();
+      if (o3Has(o.p->currentRoutes(), kNodeOP2, kNodeOP1)) fail("NetworkView legacy : Remove sans effet");
       o.p->undo();
-      o.m->refreshNow();
-      if (!(o.p->snapshotState().routes == before.routes)) fail("SOUND DESIGN : Remove, une annulation");
+      o.refreshNow();
+      if (!(o.p->snapshotState().routes == before.routes)) fail("NetworkView legacy : Remove, une annulation");
       // Open in ENGINEERING : FM NETWORK montré
       auto* nw2 = o3Perf(o);
       if (nw2 != nullptr) {
@@ -5844,19 +5870,19 @@ void testR2O3Menu() {
         for (size_t i = 0; i < rs2.size(); ++i)
           if (rs2[i].src == kNodeOP2 && rs2[i].dst == kNodeOP1) r2 = static_cast<int>(i);
         nw2->routeMenuAction(r2, 3);
-        o.m->refreshNow();
+        o.refreshNow();
         auto* t2 = o3Showing<NetworkTool>(*o.m);
-        if (o.m->space() != 2 || t2 == nullptr || t2->kind() != NetworkTool::Kind::Fm) fail("SOUND DESIGN : Open in ENGINEERING");
+        if (o.m->space() != 2 || t2 == nullptr || t2->kind() != NetworkTool::Kind::Fm) fail("NetworkView legacy : Open in ENGINEERING");
       }
     }
     if (auto* nw3 = o3Perf(o)) nw3->menuHook = nullptr;
   } else {
-    fail("SOUND DESIGN : reseau absent");
+    fail("NetworkView legacy : reseau absent");
   }
   const bool ok = bad == 0;
   TK_CHECK(ok);
   tk::result("MO3-MENU-01", ok,
-             "clic droit sur une liaison (ENGINEERING : Set depth..., Remove ; SOUND DESIGN > FM depuis R2-T : en plus Open in ENGINEERING) : menu, Remove = une transaction "
+             "clic droit sur une liaison (ENGINEERING : Set depth..., Remove ; fixture NetworkView legacy : en plus Open in ENGINEERING) : menu, Remove = une transaction "
              "(une annulation), Set depth ouvre la saisie, Suppr garde son effet : fautes %d%s%s",
              bad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
@@ -5893,7 +5919,7 @@ void testR2O3Words() {
     }
     for (int show = 0; show < 2; ++show) {
       if ((tool->availableKey().getToggleState() ? 1 : 0) != show) tool->availableKey().triggerClick();
-      o.m->refreshNow();
+      o.refreshNow();
       for (int k = 0; k < tool->viewSwitch().count(); ++k) check(tool->viewSwitch().name(k), "vues");
       for (int k = 0; k < tool->stateTabs().count(); ++k) check(tool->stateTabs().name(k), "filtres");
       check(tool->availableKey().getButtonText(), "bascule");
@@ -5921,7 +5947,7 @@ void testR2O3Words() {
     }
     // vue LIST
     tool->setView(1);
-    o.m->refreshNow();
+    o.refreshNow();
     for (const auto& h : RouteTableView::headers(true)) check(h, "en-tetes");
     for (auto* r : tool->table().rows()) {
       check(r->routeText(), "rangee");
@@ -5934,14 +5960,14 @@ void testR2O3Words() {
     tool->setView(0);
   }
   if (auto* nw = o3Perf(o)) {
-    check(nw->sourceText(), "SOUND DESIGN SRC");
+    check(nw->sourceText(), "NetworkView legacy SRC");
     for (size_t i = 0; i < nw->routes().size(); ++i) {
       const auto m = nw->routeMenu(static_cast<int>(i));  // le menu doit vivre pendant le parcours
-      for (juce::PopupMenu::MenuItemIterator it(m); it.next();) check(it.getItem().text, "SOUND DESIGN menu");
+      for (juce::PopupMenu::MenuItemIterator it(m); it.next();) check(it.getItem().text, "NetworkView legacy menu");
     }
     for (int src = kNodeOP1; src <= kNodeBUS; ++src) {
       const auto m = nw->portMenu(src);
-      for (juce::PopupMenu::MenuItemIterator it(m); it.next();) check(it.getItem().text, "SOUND DESIGN entrees");
+      for (juce::PopupMenu::MenuItemIterator it(m); it.next();) check(it.getItem().text, "NetworkView legacy entrees");
     }
   } else {
     ++hits;
@@ -5960,7 +5986,7 @@ void testR2O3Words() {
   TK_CHECK(ok);
   tk::result("MO3-WORDS-01", ok,
              "interrupteur allume : %d textes lus (FM et CROSS : barre, compteur, aide, titre et SRC, liaisons, valeurs, carte sans choix, noeud, chaque "
-             "emplacement, vue LIST ; SOUND DESIGN > FM depuis R2-T : SRC, menus) : mots de developpeur %d ; interrupteur eteint, mots d'avant absents %d%s%s",
+             "emplacement, vue LIST ; fixture NetworkView legacy : SRC, menus) : mots de developpeur %d ; interrupteur eteint, mots d'avant absents %d%s%s",
              texts, hits, offBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
@@ -6102,7 +6128,7 @@ void testR2O3Layout() {
       buf.clear();
       juce::MidiBuffer midi;
       o.p->processBlock(buf, midi);
-      o.m->refreshNow();
+      o.refreshNow();
     }
   };
   const auto median = [](juce::Component& c, float scale) {
@@ -6137,18 +6163,18 @@ void testR2O3Layout() {
       auto& nv = tool->neural();
       if (o3Node(nv.scene(), kNodeOP3, a) && o3Node(nv.scene(), kNodeOP1, b)) {
         nv.mouseDown(mouseO3(nv, a, a, false, false));
-        o.m->refreshNow();
+        o.refreshNow();
         peer->calls.clear();
         const auto nvArea = o.host.getLocalArea(&nv, nv.getLocalBounds());
         for (int s = 1; s <= 10; ++s) {
           nv.mouseDrag(mouseO3(nv, a + (b - a) * (static_cast<float>(s) / 10.0f), a, true, false));
-          o.m->refreshNow();
+          o.refreshNow();
         }
         outside = 0;
         for (const auto& c : peer->calls)
           if (!nvArea.contains(c)) ++outside;
         nv.mouseUp(mouseO3(nv, a + juce::Point<float>(1.0f, 1.0f), a, false, false));  // lâché hors cible : aucune liaison
-        o.m->refreshNow();
+        o.refreshNow();
       }
       peer->recordCalls = false;
       char line[160];
@@ -6171,14 +6197,14 @@ void testR2O3Layout() {
         if (c.intersects(area)) ++restPerf;
       peer->recordCalls = false;
       char line[96];
-      std::snprintf(line, sizeof line, " ; SOUND DESIGN x1 %.2f ms, x2 %.2f ms", median(*nw, 1.0f), median(*nw, 2.0f));
+      std::snprintf(line, sizeof line, " ; NetworkView legacy x1 %.2f ms, x2 %.2f ms", median(*nw, 1.0f), median(*nw, 2.0f));
       cost += line;
     }
   }
   const bool okCost = restEng == 0 && restPerf == 0 && outside == 0;
   TK_CHECK(okCost);
   tk::result("MO3-COST-01", okCost,
-             "(a) repos (60 rafraichissements, blocs sans note) : zones invalidees dans FM NETWORK %d, dans le reseau de SOUND DESIGN > FM (R2-T) %d ; (b) pendant un tirage "
+             "(a) repos (60 rafraichissements, blocs sans note) : zones invalidees dans FM NETWORK %d, dans le reseau de fixture NetworkView legacy %d ; (b) pendant un tirage "
              "(10 pas) : zones invalidees hors du reseau %d ; (c) cout de dessin publie (mediane de 30) : %s ; (d) ENG-2, GS-05, GS-06 : GC-01 a la mise en service",
              restEng, restPerf, outside, cost.c_str());
 }
@@ -6198,7 +6224,7 @@ void testR2O3Message() {
   std::string first, seen;
   const auto expect = [&](const char* what, bool loaded) {
     ++steps;
-    for (int i = 0; i < 2; ++i) o.m->refreshNow();
+    for (int i = 0; i < 2; ++i) o.refreshNow();
     const auto t = o.m->statusLabel().getText();
     if (t.contains("State loaded") != loaded) {
       ++bad;
@@ -6213,7 +6239,7 @@ void testR2O3Message() {
   if (tool != nullptr && o3Node(tool->neural().scene(), kNodeOP3, a) && o3Node(tool->neural().scene(), kNodeOP1, b) &&
       !o3Has(o.p->currentRoutes(), kNodeOP3, kNodeOP1)) {
     o3DragOn(tool->neural(), a, b);  // relier OP3 -> OP1 en tirant (ENGINEERING > FM NETWORK)
-    o.m->refreshNow();
+    o.refreshNow();
     if (!o3Has(o.p->currentRoutes(), kNodeOP3, kNodeOP1)) {
       ++bad;
       if (first.empty()) first = "liaison OP3 -> OP1 non creee";

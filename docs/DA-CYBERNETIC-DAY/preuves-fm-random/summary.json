@@ -1,0 +1,19 @@
+{
+  "core_summary": "core_tests : 10063 controles, 19 echecs, 207 criteres rapportes",
+  "previous_core_summary": "core_tests : 10061 controles, 19 echecs, 205 criteres rapportes",
+  "core_fail_ids": [
+    "D2-04",
+    "D2-04c",
+    "ELP-01",
+    "R2-02",
+    "ST-02",
+    "TA-15",
+    "ZC-03",
+    "ZC-05",
+    "ZC-13",
+    "ZC-15"
+  ],
+  "additional_core_fail_ids": [],
+  "barrier_exit": 1,
+  "wrapper_completed": false
+}

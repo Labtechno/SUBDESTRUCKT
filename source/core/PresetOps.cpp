@@ -45,9 +45,27 @@ double fromNorm(const ParamSpec& s, double n) noexcept {
   }
   return s.minValue + n * (s.maxValue - s.minValue);
 }
-bool eligible(ParamId id, const RandomOptions& opt) {
+bool envelopeDelay(ParamId id) noexcept {
+  return id == ParamId::AmpDelay || id == ParamId::EnvWtDelay || id == ParamId::EnvFmDelay ||
+         id == ParamId::EnvAux1Delay || id == ParamId::EnvAux2Delay;
+}
+int depthSlot(ParamId id) noexcept {
+  for (int s = 0; s < kMaxRoutes; ++s) if (routeSlotInfo(s).depthParam == id) return s;
+  return -1;
+}
+int linkNetwork(int slot) noexcept { return routeSlotInfo(slot).kind == RouteKind::Internal ? 0 : 1; }
+bool destinationProtected(ParamId id, const RandomOptions& opt) {
+  return opt.locks.count(id) || (!opt.includeEnvelopeDelays && envelopeDelay(id));
+}
+bool eligible(ParamId id, const RandomOptions& opt, bool evolveLinks = false) {
   const auto& s = paramSpec(id);
-  if (!s.randomizable || opt.locks.count(id)) return false;
+  if (!s.randomizable || destinationProtected(id, opt)) return false;
+  // Préserver le départ des cinq enveloppes par défaut, y compris les délais déjà non nuls.
+  // Le même filtre s'applique à Randomize, Mutate et à la liste active d'Evolve.
+  // Les quantités des liaisons ne passent jamais par les familles de paramètres ordinaires :
+  // Randomize/Mutate les traitent une fois via randomLinks ; Evolve ne dose que les réseaux choisis.
+  const int slot = depthSlot(id);
+  if (slot >= 0) return evolveLinks && opt.includeLinks && opt.linkNetworks[static_cast<size_t>(linkNetwork(slot))];
   for (int f = 0; f < static_cast<int>(RandomFamily::Count); ++f)
     if (opt.families[static_cast<size_t>(f)] && paramInFamily(id, static_cast<RandomFamily>(f))) return true;
   return false;
@@ -85,6 +103,166 @@ bool paramInFamily(ParamId id, RandomFamily f) noexcept {
   return false;
 }
 
+namespace {
+float randomFloat(const ParamSpec& s, float base, bool mutate, RngStream& rng, double intensity, double scale) {
+  const double cur = toNorm(s, base), def = toNorm(s, s.defaultValue);
+  const double lo = def - scale * def, hi = def + scale * (1.0 - def);
+  const double target = mutate ? cur + intensity * scale * 0.15 * rng.bipolar()
+                              : cur + intensity * (lo + rng.uniform() * (hi - lo) - cur);
+  return static_cast<float>(fromNorm(s, target));
+}
+float randomModDepth(float base, bool mutate, RngStream& rng, double intensity, double scale) {
+  const double value = mutate ? base + intensity * scale * 0.3 * rng.bipolar()
+                              : base + intensity * (scale * rng.bipolar() - base);
+  return static_cast<float>(std::clamp(value, -1.0, 1.0));
+}
+float newLinkDepth(ParamId id, RngStream& rng, double intensity, double scale) {
+  const auto& s = paramSpec(id);
+  const bool negative = s.minValue < 0.0f && rng.uniform() < 0.5;
+  const double limit = negative ? s.minValue : s.maxValue;
+  return sanitize(id, static_cast<float>(limit * intensity * scale * (0.05 + 0.95 * rng.uniform())));
+}
+template <typename T> void shuffleLinks(std::vector<T>& v, RngStream& rng) {
+  for (size_t n = v.size(); n > 1; --n) std::swap(v[n - 1], v[static_cast<size_t>(rng.nextU32()) % n]);
+}
+bool protectedMod(const ModRoute& r, const RandomOptions& opt) { return r.locked || destinationProtected(r.dest, opt); }
+
+bool randomTopologyLinks(PluginState& state, const RandomOptions& opt, bool mutate, RngStream& rng,
+                         double intensity, double scale, int& changed, std::string& error) {
+  RouteTable table;
+  if (!table.assign(state.routes, state.nextRouteId, error)) return false;
+  for (int network = 0; network < 2; ++network) {
+    if (!opt.linkNetworks[static_cast<size_t>(network)]) continue;
+    std::vector<Route> editable;
+    int protectedCount = 0;
+    for (const auto& route : table.routes()) {
+      const int slot = routeSlot(route.src, route.dst);
+      if (linkNetwork(slot) != network) continue;
+      if (destinationProtected(routeSlotInfo(slot).depthParam, opt)) ++protectedCount;
+      else editable.push_back(route);
+    }
+    if (opt.linkMode == RandomLinkMode::Depths) {
+      for (const auto& route : editable) {
+        const auto id = routeSlotInfo(routeSlot(route.src, route.dst)).depthParam;
+        const float value = sanitize(id, randomFloat(paramSpec(id), state.params[id], mutate, rng, intensity, scale));
+        if (state.params[id] != value) ++changed;
+        state.params[id] = value;
+      }
+      continue;
+    }
+    std::vector<int> available;
+    for (int slot = 0; slot < kMaxRoutes; ++slot)
+      if (linkNetwork(slot) == network && !destinationProtected(routeSlotInfo(slot).depthParam, opt)) available.push_back(slot);
+    shuffleLinks(available, rng);
+    const bool rewire = opt.linkMode == RandomLinkMode::Rewire;
+    const int desired = rewire ? static_cast<int>(editable.size()) : std::max(0, std::clamp(opt.linkCount, 1, 16) - protectedCount);
+    const size_t count = std::min(static_cast<size_t>(desired), available.size());
+    // Éviter de retenir la même paire quand une alternative reste disponible.
+    if (rewire && available.size() > 1)
+      for (size_t i = 0; i < count; ++i)
+        if (available[i] == routeSlot(editable[i].src, editable[i].dst)) std::swap(available[i], available[(i + 1) % available.size()]);
+    std::vector<RouteTable::Op> ops;
+    for (size_t i = 0; i < editable.size(); ++i)
+      if (!rewire || available[i] != routeSlot(editable[i].src, editable[i].dst)) ops.push_back(RouteTable::Op::remove(editable[i].id));
+    // Lire toutes les quantités avant d'écrire : les destinations peuvent permuter entre elles.
+    const auto originalParams = state.params;
+    for (size_t i = 0; i < count; ++i) {
+      const auto& target = routeSlotInfo(available[i]);
+      if (rewire && available[i] == routeSlot(editable[i].src, editable[i].dst)) continue;
+      ops.push_back(RouteTable::Op::add(target.src, target.dst));
+      const float value = rewire ? sanitize(target.depthParam, originalParams[routeSlotInfo(routeSlot(editable[i].src, editable[i].dst)).depthParam])
+                                : newLinkDepth(target.depthParam, rng, intensity, scale);
+      if (state.params[target.depthParam] != value) ++changed;
+      state.params[target.depthParam] = value;
+    }
+    const auto result = table.apply(ops);
+    if (!result.ok) { error = result.error; return false; }
+    if (!ops.empty()) ++changed;
+  }
+  state.routes = table.routes();
+  state.nextRouteId = table.nextRouteId();
+  return true;
+}
+
+struct ModEndpoints { ModSource source; ParamId dest; };
+bool modCandidateAllowed(const ModMatrixState& state, size_t index, const std::vector<ModInactive>& before) {
+  std::string error;
+  if (!validateModMatrix(state, error)) return false;
+  const auto after = modRouteStatus(state);
+  // Ne pas produire une liaison inutilisable, ni désactiver une autre liaison par le budget audio.
+  for (size_t i = 0; i < after.size(); ++i) {
+    if (i == index) {
+      if (after[i] != ModInactive::Active && after[i] != ModInactive::Disabled) return false;
+    } else if (i < before.size() && before[i] == ModInactive::Active && after[i] != ModInactive::Active) return false;
+  }
+  return true;
+}
+bool randomModLinks(PluginState& state, const RandomOptions& opt, bool mutate, RngStream& rng,
+                    double intensity, double scale, int& changed, std::string& error) {
+  if (!opt.linkNetworks[2]) return true;
+  auto& matrix = state.mod;
+  if (opt.linkMode == RandomLinkMode::Depths) {
+    for (auto& route : matrix.routes) if (!protectedMod(route, opt)) {
+      const float depth = randomModDepth(route.depth, mutate, rng, intensity, scale);
+      if (depth != route.depth) ++changed;
+      route.depth = depth;
+    }
+    return true;
+  }
+  std::vector<ModEndpoints> endpoints;
+  for (int s = 1; s < kNumModSources; ++s)
+    for (int d = 0; d < kNumParams; ++d) {
+      const auto id = static_cast<ParamId>(d);
+      if (paramModulatable(id) && !destinationProtected(id, opt)) endpoints.push_back({static_cast<ModSource>(s), id});
+    }
+  shuffleLinks(endpoints, rng);
+  const auto choose = [&](ModMatrixState& target, size_t index, const ModRoute& model, bool rewire) {
+    const auto statuses = modRouteStatus(target);
+    if (endpoints.empty()) return false;
+    const size_t start = static_cast<size_t>(rng.nextU32()) % endpoints.size();
+    for (size_t offset = 0; offset < endpoints.size(); ++offset) {
+      const auto& pair = endpoints[(start + offset) % endpoints.size()];
+      if (rewire && pair.source == model.source && pair.dest == model.dest) continue;
+      bool occupied = false;
+      for (size_t j = 0; j < target.routes.size(); ++j)
+        if (j != index && target.routes[j].source == pair.source && target.routes[j].dest == pair.dest) { occupied = true; break; }
+      if (occupied) continue;
+      auto candidate = target;
+      auto route = model;
+      route.source = pair.source;
+      route.dest = pair.dest;
+      if (rewire) candidate.routes[index] = route;
+      else {
+        route.id = candidate.nextId++;
+        candidate.routes.push_back(route);
+      }
+      if (!modCandidateAllowed(candidate, index, statuses)) continue;
+      target = std::move(candidate);
+      return true;
+    }
+    return false;
+  };
+  if (opt.linkMode == RandomLinkMode::Rewire) {
+    for (size_t i = 0; i < matrix.routes.size(); ++i) {
+      const auto original = matrix.routes[i];
+      if (!protectedMod(original, opt) && choose(matrix, i, original, true)) ++changed;
+    }
+  } else {
+    const size_t before = matrix.routes.size();
+    matrix.routes.erase(std::remove_if(matrix.routes.begin(), matrix.routes.end(), [&](const ModRoute& route) { return !protectedMod(route, opt); }), matrix.routes.end());
+    if (matrix.routes.size() != before) ++changed;
+    const size_t target = std::max(matrix.routes.size(), static_cast<size_t>(std::clamp(opt.linkCount, 1, 16)));
+    while (matrix.routes.size() < target) {
+      ModRoute route;
+      route.depth = static_cast<float>(scale * intensity * (0.05 + 0.95 * rng.uniform()) * (rng.uniform() < 0.5 ? -1.0 : 1.0));
+      if (!choose(matrix, matrix.routes.size(), route, false)) break;  // toutes destinations protégées : rien à inventer
+      ++changed;
+    }
+  }
+  return validateModMatrix(matrix, error);
+}
+}  // namespace
+
 // ---------------------------------------------------------------- Randomize / Mutate
 static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool mutate) {
   OpResult res;
@@ -99,6 +277,7 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
     res.ok = true;
     return res;
   }
+  if (!validateState(w, res.error)) return res;  // refus atomique avant toute lecture de routes invalides
   for (int i = 0; i < kNumParams; ++i) {
     const auto id = static_cast<ParamId>(i);
     if (!eligible(id, opt)) continue;
@@ -106,15 +285,7 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
     float& v = w.params.v[static_cast<size_t>(i)];
     const float before = v;
     if (s.type == ParamType::Float) {
-      const double cur = toNorm(s, v), def = toNorm(s, s.defaultValue);
-      double target;
-      if (!mutate) {
-        const double lo = def - sc * def, hi = def + sc * (1.0 - def);
-        target = cur + inten * (lo + rng.uniform() * (hi - lo) - cur);
-      } else {
-        target = cur + inten * sc * 0.15 * rng.bipolar();
-      }
-      v = static_cast<float>(fromNorm(s, target));
+      v = randomFloat(s, v, mutate, rng, inten, sc);
     } else {
       const double p = mutate ? inten * sc * 0.1 : inten * sc;
       const double draw = rng.uniform(), pick = rng.uniform();
@@ -123,25 +294,17 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
     v = sanitize(id, v);
     if (v != before) ++res.changed;
   }
-  if (!mutate && opt.families[static_cast<size_t>(RandomFamily::Topology)]) {
-    RouteTable t;
-    std::string err;
-    if (t.assign(w.routes, w.nextRouteId, err)) {
-      std::vector<RouteTable::Op> ops = fmTopologyOps(t, static_cast<int>(rng.nextU32() % kNumFmTopologies));
-      RouteTable probe = t;
-      if (probe.apply(ops).ok) {
-        // routes CROSS aléatoires (0..3), classification B sticky par la transaction
-        const int nc = static_cast<int>(rng.nextU32() % 4);
-        for (int k = 0; k < nc; ++k) {
-          const int slot = 4 + static_cast<int>(rng.nextU32() % (kMaxRoutes - 4));
-          const auto& si = routeSlotInfo(slot);
-          if (si.kind == RouteKind::Internal || probe.findPair(si.src, si.dst)) continue;
-          probe.apply({RouteTable::Op::add(si.src, si.dst)});
-        }
-        w.routes = probe.routes();
-        w.nextRouteId = probe.nextRouteId();
-        ++res.changed;
-      }
+  // La famille historique Topology ne peut plus contourner l'autorisation explicite des liaisons.
+  if (opt.includeLinks) {
+    if (static_cast<int>(opt.linkMode) > static_cast<int>(RandomLinkMode::Generate)) {
+      res.error = "mode aleatoire des liaisons invalide";
+      res.changed = 0;
+      return res;
+    }
+    if (!randomTopologyLinks(w, opt, mutate, rng, inten, sc, res.changed, res.error) ||
+        !randomModLinks(w, opt, mutate, rng, inten, sc, res.changed, res.error)) {
+      res.changed = 0;
+      return res;
     }
   }
   w.streamCounters[static_cast<size_t>(stream)] = rng.counter();
@@ -173,7 +336,13 @@ void Evolver::start(const PluginState& anchor, const RandomOptions& opt, EvolveM
   counter_ = anchor.streamCounters[2];
   for (int i = 0; i < kNumParams; ++i) {
     const auto id = static_cast<ParamId>(i);
-    active_[static_cast<size_t>(i)] = whitelisted(id) && eligible(id, opt);
+    active_[static_cast<size_t>(i)] = whitelisted(id) && eligible(id, opt, true);
+    const int slot = depthSlot(id);
+    if (slot >= 0) {
+      const auto& target = routeSlotInfo(slot);
+      const bool present = std::any_of(anchor.routes.begin(), anchor.routes.end(), [&](const Route& route) { return route.src == target.src && route.dst == target.dst; });
+      active_[static_cast<size_t>(i)] = active_[static_cast<size_t>(i)] && present;
+    }
   }
   running_ = true;
 }

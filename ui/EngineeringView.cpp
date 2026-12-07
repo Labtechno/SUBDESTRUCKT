@@ -10,6 +10,7 @@
 #include "ui/DisplayPrefs.h"
 #include "ui/EngineText.h"
 #include "ui/NeuralViews.h"
+#include "ui/RandomLinksChanges.h"
 #include "ui/r2/Labels.h"
 
 #include <array>
@@ -1103,6 +1104,7 @@ class EngineeringView : public SpaceView {
         evoReset_(nomenclatureText("eng.rnd.reset", nomen::kOut, "Reset"), tok::text),
         evoCommit_(nomenclatureText("eng.rnd.commit", nomen::kOut, "Commit"), tok::mod),
         clearLocks_(nomenclatureText("eng.rnd.locks", nomen::kOut, "Lever les verrous"), tok::text),
+        diagnosticsToggle_(juce::String::fromUTF8("Afficher les diagnostics"), tok::text),
         learnSel_(nomenclatureText("eng.learn.selected", nomen::kOut, juce::String::fromUTF8("Apprendre : paramètre de l'Inspector")), tok::mod),
         learnCancel_(nomenclatureText("eng.learn.cancel", nomen::kOut, "Annuler l'apprentissage"), tok::text),
         reactive_(c, nomenclatureText("eng.diag.reactive", nomen::kOut, "REACTIVE DISPLAY"), tok::mod),
@@ -1177,17 +1179,81 @@ class EngineeringView : public SpaceView {
     for (int p = 0; p < 4; ++p) profile_.addItem(randomProfileName(static_cast<RandomProfile>(p)), p + 1);
     profile_.setSelectedId(2);
     profile_.setTitle("Profile");
+    profile_.setComponentID("eng.random.profile");
     intensity_.setSliderStyle(juce::Slider::LinearHorizontal);
     intensity_.setRange(0.0, 1.0, 0.01);
     intensity_.setValue(0.5);
     intensity_.setTextBoxStyle(juce::Slider::TextBoxRight, false, 50, 18);
     intensity_.setTitle(juce::String::fromUTF8("Intensity"));
+    intensity_.setComponentID("eng.random.intensity");
     for (int f = 0; f < static_cast<int>(RandomFamily::Count); ++f) {
       fam_[f].setButtonText(randomFamilyName(static_cast<RandomFamily>(f)));
       fam_[f].setToggleState(ctx_.random.families[static_cast<size_t>(f)], juce::dontSendNotification);
     }
-    rnd_.onClick = [this] { ctx_.proc.randomize(options()); };
-    mut_.onClick = [this] { ctx_.proc.mutate(options()); };
+    envelopeDelays_.setButtonText(juce::String::fromUTF8("Modifier les délais d'enveloppe"));
+    envelopeDelays_.setTitle(envelopeDelays_.getButtonText());
+    envelopeDelays_.setComponentID("eng.random.envelope_delays");
+    envelopeDelays_.setToggleState(ctx_.random.includeEnvelopeDelays, juce::dontSendNotification);
+    envelopeDelays_.setTooltip(juce::String::fromUTF8(
+        "Coché : RANDOMIZE, MUTATE et EVOLVE peuvent modifier les DELAY des enveloppes AMP, WT, FM, AUX1 et AUX2, "
+        "si la famille Envelopes est cochée et les paramètres déverrouillés. Décoché par défaut : seuls ces cinq délais "
+        "sont exclus, les autres réglages d'enveloppe restent éligibles."));
+    envelopeDelays_.onClick = [this] { ctx_.random.includeEnvelopeDelays = envelopeDelays_.getToggleState(); };
+    includeLinks_.setButtonText(juce::String::fromUTF8("Random des liaisons"));
+    includeLinks_.setTitle(includeLinks_.getButtonText());
+    includeLinks_.setComponentID("eng.random.links");
+    includeLinks_.setToggleState(ctx_.random.includeLinks, juce::dontSendNotification);
+    includeLinks_.setTooltip(juce::String::fromUTF8(
+        "Inclure les liaisons des réseaux cochés. Rebrancher et Créer concernent RANDOMIZE et MUTATE uniquement. "
+        "EVOLVE conserve les connexions et peut faire varier les intensités FM/CROSS autorisées."));
+    includeLinks_.onClick = [this] {
+      ctx_.random.includeLinks = includeLinks_.getToggleState();
+      updateLinkControls();
+    };
+    const char* linkNames[3] = {"FM", "CROSS", "MODULATION"};
+    const char* linkIds[3] = {"eng.random.links.fm", "eng.random.links.cross", "eng.random.links.modulation"};
+    for (int n = 0; n < 3; ++n) {
+      linkNetworks_[n].setButtonText(linkNames[n]);
+      linkNetworks_[n].setTitle(linkNames[n]);
+      linkNetworks_[n].setComponentID(linkIds[n]);
+      linkNetworks_[n].setToggleState(ctx_.random.linkNetworks[static_cast<size_t>(n)], juce::dontSendNotification);
+      linkNetworks_[n].onClick = [this, n] {
+        ctx_.random.linkNetworks[static_cast<size_t>(n)] = linkNetworks_[n].getToggleState();
+        updateLinkControls();
+      };
+    }
+    linkMode_.addItem(juce::String::fromUTF8("Varier les intensités"), 1);
+    linkMode_.addItem("Rebrancher", 2);
+    linkMode_.addItem(juce::String::fromUTF8("Créer un réseau"), 3);
+    linkMode_.setTitle(juce::String::fromUTF8("Mode du tirage des liaisons"));
+    linkMode_.setTooltip(juce::String::fromUTF8("RANDOMIZE / MUTATE : varier les intensités, rebrancher les connexions existantes ou créer un réseau. EVOLVE conserve les connexions."));
+    linkMode_.setComponentID("eng.random.links.mode");
+    linkMode_.setSelectedId(static_cast<int>(ctx_.random.linkMode) + 1, juce::dontSendNotification);
+    linkMode_.onChange = [this] {
+      ctx_.random.linkMode = static_cast<RandomLinkMode>(linkMode_.getSelectedId() - 1);
+      updateLinkControls();
+    };
+    linkCount_.setSliderStyle(juce::Slider::LinearHorizontal);
+    linkCount_.setRange(1.0, 16.0, 1.0);
+    linkCount_.setValue(ctx_.random.linkCount, juce::dontSendNotification);
+    linkCount_.setTextBoxStyle(juce::Slider::TextBoxRight, false, 40, 22);
+    linkCount_.setTitle(juce::String::fromUTF8("Nombre de liaisons par réseau"));
+    linkCount_.setTooltip(juce::String::fromUTF8("Nombre total souhaité par réseau coché (1 à 16), pour Créer un réseau. Les liaisons protégées et les destinations autorisées priment sur cette cible."));
+    linkCount_.setComponentID("eng.random.links.count");
+    linkCount_.onValueChange = [this] { ctx_.random.linkCount = static_cast<int>(linkCount_.getValue()); };
+    styled(linkCountLabel_, 12.5f, false).setText(juce::String::fromUTF8("Liaisons par réseau"), juce::dontSendNotification);
+    styled(linkHint_, 12.0f, false, tok::textDim);
+    styled(evolveHint_, 12.0f, false, tok::textDim).setText(juce::String::fromUTF8("Paramètres + intensités FM/CROSS autorisées.\nConnexions conservées."), juce::dontSendNotification);
+    rnd_.onClick = [this] {
+      const auto before = ctx_.proc.snapshotState();
+      if (ctx_.proc.randomize(options())) linksChanges_.setStates(before, ctx_.proc.snapshotState());
+    };
+    mut_.onClick = [this] {
+      const auto before = ctx_.proc.snapshotState();
+      if (ctx_.proc.mutate(options())) linksChanges_.setStates(before, ctx_.proc.snapshotState());
+    };
+    rnd_.setComponentID("eng.random.randomize");
+    mut_.setComponentID("eng.random.mutate");
     evoMode_.addItem("Anchored", 1);
     evoMode_.addItem("Drift", 2);
     evoMode_.setSelectedId(1);
@@ -1199,10 +1265,19 @@ class EngineeringView : public SpaceView {
     evoStart_.onClick = [this] {
       ctx_.proc.evolveStart(options(), evoMode_.getSelectedId() == 2 ? EvolveMode::Drift : EvolveMode::Anchored, static_cast<float>(evoRate_.getValue()));
     };
+    evoStart_.setComponentID("eng.random.evolve");
+    evoStop_.setComponentID("eng.random.stop");
     evoStop_.onClick = [this] { ctx_.proc.evolveStop(); };
     evoReset_.onClick = [this] { ctx_.proc.evolveReset(); };
     evoCommit_.onClick = [this] { ctx_.proc.evolveCommit(); };
     clearLocks_.onClick = [this] { ctx_.random.locks.clear(); };
+    diagnosticsToggle_.setComponentID("eng.random.diagnostics_toggle");
+    diagnosticsToggle_.onClick = [this] {
+      diagnosticsOpen_ = !diagnosticsOpen_;
+      if (ctx_.relayout) ctx_.relayout();
+      resized();
+      repaint();
+    };
     styled(rndInfo_, 13.0f);
     // MIDI Learn
     learnSel_.onClick = [this] { ctx_.proc.setMidiLearnTarget(idx(ctx_.inspected)); };
@@ -1276,6 +1351,13 @@ class EngineeringView : public SpaceView {
                         {&capNow_, "ui.eng.captures.now", Gest::Action, nullptr},
                         {&profile_, "ui.eng.random.profile", Gest::List, nullptr},
                         {&intensity_, "ui.eng.random.intensity", Gest::Slider, ""},
+                        {&envelopeDelays_, "ui.eng.random.envelope_delays", Gest::Switch, nullptr},
+                        {&includeLinks_, "ui.eng.random.links", Gest::Switch, nullptr},
+                        {&linkNetworks_[0], "ui.eng.random.links.fm", Gest::Switch, nullptr},
+                        {&linkNetworks_[1], "ui.eng.random.links.cross", Gest::Switch, nullptr},
+                        {&linkNetworks_[2], "ui.eng.random.links.modulation", Gest::Switch, nullptr},
+                        {&linkMode_, "ui.eng.random.links.mode", Gest::List, ""},
+                        {&linkCount_, "ui.eng.random.links.count", Gest::Slider, ""},
                         {&rnd_, "ui.eng.random.randomize", Gest::Action, nullptr},
                         {&mut_, "ui.eng.random.mutate", Gest::Action, nullptr},
                         {&evoMode_, "ui.eng.random.evolve_mode", Gest::List, nullptr},
@@ -1285,6 +1367,7 @@ class EngineeringView : public SpaceView {
                         {&evoReset_, "ui.eng.random.back", Gest::Action, nullptr},
                         {&evoCommit_, "ui.eng.random.keep", Gest::Action, nullptr},
                         {&clearLocks_, "ui.eng.random.clear_locks", Gest::Action, nullptr},
+                        {&diagnosticsToggle_, "ui.eng.diag.toggle", Gest::Action, nullptr},
                         {&reactive_, "ui.eng.diag.reactive", Gest::Switch, "REACTIVE DISPLAY"},
                         {&helpLang_, "ui.eng.diag.help_language", Gest::List, "HELP LANGUAGE"}};
       for (const auto& t : tags) help::tag(*t.c, t.ref, t.g, t.caption != nullptr ? juce::String::fromUTF8(t.caption) : help::textCaption());
@@ -1321,18 +1404,24 @@ class EngineeringView : public SpaceView {
     addChildComponent(tune_);
     addChildComponent(tuneHint_);
     std::vector<juce::Component*> all{&fmTool_, &netInfo_, &crossTool_, &modTool_, &voice_, &presets_, &load_, &fav_,
-                                      &saveName_, &saveTags_, &save_, &restore_, &state_, &profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_,
+                                      &saveName_, &saveTags_, &save_, &restore_, &state_, &profile_, &intensity_, &envelopeDelays_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_,
                                       &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_, &learnSel_, &learnCancel_, &learnInfo_, &learnVp_, &diag_, &diagHud_, &reactive_, &caps_, &capNow_,
                                       &helpLangTitle_, &helpLang_};
     for (auto& f : fam_) all.push_back(&f);
+    for (auto* c : std::initializer_list<juce::Component*>{&includeLinks_, &linkMode_, &linkCount_, &linkCountLabel_, &linkHint_, &evolveHint_, &linksChanges_, &diagnosticsToggle_})
+      all.push_back(c);
+    for (auto& network : linkNetworks_) all.push_back(&network);
     for (auto& cc : capClear_) all.push_back(cc.get());
     for (auto* x : all) addChildComponent(*x);
     {  // R2-S (S-COST-01) : commandes de SETUP et de TOOLS gardées en image (comme BANK LAB) ; une commande qui change se
        // redessine seule
       std::vector<juce::Component*> cached{&voice_, &tune_, &tuneHint_, &presets_, &load_, &fav_, &save_, &restore_, &state_, &learnSel_, &learnCancel_, &learnInfo_,
-                                           &capNow_, &caps_, &profile_, &intensity_, &rnd_, &mut_, &clearLocks_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_,
+                                           &capNow_, &caps_, &profile_, &intensity_, &envelopeDelays_, &rnd_, &mut_, &clearLocks_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_,
                                            &evoCommit_, &rndInfo_, &reactive_, &groups_, &learnEmpty_};
       for (auto& f : fam_) cached.push_back(&f);
+      for (auto* c : std::initializer_list<juce::Component*>{&includeLinks_, &linkMode_, &linkCount_, &linkCountLabel_, &linkHint_, &evolveHint_, &diagnosticsToggle_})
+        cached.push_back(c);
+      for (auto& network : linkNetworks_) cached.push_back(&network);
       for (auto& cc : capClear_) cached.push_back(cc.get());
       for (int k = 0; k < kSections; ++k) cached.push_back(&secTitle_[k]), cached.push_back(&secSub_[k]);
       for (auto* x : cached) x->setBufferedToImage(true);
@@ -1399,6 +1488,7 @@ class EngineeringView : public SpaceView {
       return;
     }
     tab_ = juce::jlimit(0, 9, k);
+    if (tab_ == 8) diagnosticsOpen_ = true;
     // R2-S : une rangée de 6 pages ; une adresse d'outil ouvre sa page (SETUP et TOOLS en sections)
     lastPageTool_[static_cast<size_t>(kPageOf[tab_])] = tab_;
     groups_.setCurrent(kPageOf[tab_] > 2 ? kPageOf[tab_] - 1 : kPageOf[tab_]);
@@ -1418,8 +1508,12 @@ class EngineeringView : public SpaceView {
     vis({&tune_, &tuneHint_}, on(4));  // R2-S : section TUNING
     vis({&presets_, &load_, &fav_, &saveName_, &saveTags_, &save_, &restore_, &state_}, on(5));
     for (auto& title : toolHeads_) title.setVisible(on(6));
-    vis({&profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_}, on(6));
-    for (auto& f : fam_) f.setVisible(on(6));
+    vis({&profile_, &intensity_, &envelopeDelays_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_}, on(6));
+    vis({&includeLinks_, &linkMode_, &linkHint_, &evolveHint_, &linksChanges_, &diagnosticsToggle_}, on(6));
+    for (auto& network : linkNetworks_) network.setVisible(on(6));
+    for (int f = 0; f < static_cast<int>(RandomFamily::Count); ++f)
+      fam_[f].setVisible(on(6) && static_cast<RandomFamily>(f) != RandomFamily::Topology);
+    updateLinkControls();
     vis({&learnSel_, &learnCancel_, &learnInfo_, &learnVp_}, on(7));
     learnEmpty_.setVisible(on(7) && learnCcs_.empty());
     vis({&diagHud_, &reactive_}, on(8));
@@ -1470,9 +1564,27 @@ class EngineeringView : public SpaceView {
     RandomOptions o = ctx_.random;
     o.profile = static_cast<RandomProfile>(profile_.getSelectedId() - 1);
     o.intensity = static_cast<float>(intensity_.getValue());
+    o.includeEnvelopeDelays = envelopeDelays_.getToggleState();
+    o.includeLinks = includeLinks_.getToggleState();
+    for (size_t n = 0; n < o.linkNetworks.size(); ++n) o.linkNetworks[n] = linkNetworks_[n].getToggleState();
+    o.linkMode = static_cast<RandomLinkMode>(linkMode_.getSelectedId() - 1);
+    o.linkCount = static_cast<int>(linkCount_.getValue());
     for (int f = 0; f < static_cast<int>(RandomFamily::Count); ++f) o.families[static_cast<size_t>(f)] = fam_[f].getToggleState();
+    o.families[static_cast<size_t>(RandomFamily::Topology)] = false;
     ctx_.random = o;
     return o;
+  }
+  void updateLinkControls() {
+    const bool enabled = includeLinks_.getToggleState();
+    const bool anyNetwork = linkNetworks_[0].getToggleState() || linkNetworks_[1].getToggleState() || linkNetworks_[2].getToggleState();
+    linkHint_.setText(juce::String::fromUTF8(enabled && !anyNetwork ? "Choisissez au moins un réseau." : "Rebrancher / Créer : RANDOMIZE / MUTATE"), juce::dontSendNotification);
+    for (auto& network : linkNetworks_) network.setEnabled(enabled);
+    linkMode_.setEnabled(enabled);
+    const bool generate = linkMode_.getSelectedId() == 3;
+    linkCount_.setEnabled(enabled && generate);
+    linkCountLabel_.setEnabled(enabled && generate);
+    linkCount_.setVisible(on(6) && generate);
+    linkCountLabel_.setVisible(on(6) && generate);
   }
   // G-03a (TEL-04) : collecte des captures demandées, éditeur affiché ou masqué, quel que soit l'outil affiché
   void background() override {
@@ -1835,34 +1947,52 @@ class EngineeringView : public SpaceView {
     const int x = r.getX(), w = r.getWidth(), inW = w - 28;
     const bool stacked = w < 1050;
 
-    // Compact the spare margins at 1440 x 900, then restore the reference
-    // spacing as the host window grows. Row text keeps its 13.5 px target.
-    const int spare = stacked ? 56 : juce::jlimit(0, 56, r.getHeight() - 764);
-    const int hr = stacked ? 780 : 284 + std::min(16, spare);
-    const int hudPadding = stacked ? 72 : 52 + std::max(0, spare - 16) / 2;
+    // Keep the complete random workflow visible at 1440 x 900. Diagnostics are
+    // available on demand; the lower half of the two right cards shows the last draw.
+    const int hr = stacked ? 1114 : 430;
+    const int hudPadding = 52;
     auto a = placeSection(SecRandom, x, y, w, hr, apply);
     if (apply) {
-      auto scope = stacked ? a.removeFromTop(300) : a.removeFromLeft(inW * 42 / 100);
+      auto scope = stacked ? a.removeFromTop(430) : a.removeFromLeft(inW * 42 / 100);
       if (!stacked) a.removeFromLeft(12);
-      auto vary = stacked ? a.removeFromTop(200) : a.removeFromLeft(inW * 25 / 100);
+      auto vary = stacked ? a.removeFromTop(224) : a.removeFromLeft(inW * 25 / 100);
       if (!stacked) a.removeFromLeft(12);
-      auto evolve = a;
+      auto evolve = stacked ? a.removeFromTop(240) : a;
+      const auto preview = stacked ? a.reduced(12) : vary.getUnion(evolve).withTrimmedTop(226).reduced(12, 6);
       toolCards_ = {scope, vary, evolve};
-      scope=scope.reduced(12); vary=vary.reduced(12); evolve=evolve.reduced(12);
+      scope = scope.reduced(12); vary = vary.reduced(12); evolve = evolve.reduced(12);
       toolHeads_[0].setBounds(scope.removeFromTop(36));
       toolHeads_[1].setBounds(vary.removeFromTop(36));
       toolHeads_[2].setBounds(evolve.removeFromTop(36));
-      profile_.setBounds(scope.removeFromTop(34).reduced(2));
-      intensity_.setBounds(scope.removeFromTop(34).reduced(2));
+      profile_.setBounds(scope.removeFromTop(30).reduced(2));
+      intensity_.setBounds(scope.removeFromTop(30).reduced(2));
       const int fw = scope.getWidth() / 2;
-      for (int f = 0; f < int(RandomFamily::Count); ++f) fam_[f].setBounds(scope.getX() + (f % 2) * fw, scope.getY() + (f / 2) * 30, fw, 28);
-      scope.removeFromTop(120);
+      int visibleFamilies = 0;
+      for (int f = 0; f < int(RandomFamily::Count); ++f) {
+        if (static_cast<RandomFamily>(f) == RandomFamily::Topology) {
+          fam_[f].setBounds({});
+          continue;
+        }
+        fam_[f].setBounds(scope.getX() + (visibleFamilies % 2) * fw, scope.getY() + (visibleFamilies / 2) * 26, fw, 24);
+        ++visibleFamilies;
+      }
+      scope.removeFromTop(((visibleFamilies + 1) / 2) * 26);
+      envelopeDelays_.setBounds(scope.removeFromTop(28));
       clearLocks_.setBounds(scope.removeFromTop(32).reduced(2));
-      vary.removeFromTop(24);
+      includeLinks_.setBounds(scope.removeFromTop(28));
+      linkHint_.setBounds(scope.removeFromTop(18));
+      auto nets = scope.removeFromTop(28);
+      const int nw = nets.getWidth() / 3;
+      for (int n = 0; n < 3; ++n) linkNetworks_[n].setBounds(n == 2 ? nets : nets.removeFromLeft(nw));
+      linkMode_.setBounds(scope.removeFromTop(32).reduced(2));
+      auto count = scope.removeFromTop(34);
+      linkCountLabel_.setBounds(count.removeFromLeft(std::min(150, count.getWidth() / 2)).reduced(2, 6));
+      linkCount_.setBounds(count.reduced(2));
+      vary.removeFromTop(8);
       rnd_.setBounds(vary.removeFromTop(44).reduced(2));
-      vary.removeFromTop(30);
+      vary.removeFromTop(12);
       mut_.setBounds(vary.removeFromTop(44).reduced(2));
-      rndInfo_.setBounds(vary.reduced(2));
+      rndInfo_.setBounds(vary.removeFromTop(48).reduced(2));
       evoMode_.setBounds(evolve.removeFromTop(34).reduced(2));
       evoRate_.setBounds(evolve.removeFromTop(34).reduced(2));
       auto actions = evolve.removeFromTop(40);
@@ -1871,6 +2001,9 @@ class EngineeringView : public SpaceView {
       auto commit = evolve.removeFromTop(40);
       evoReset_.setBounds(commit.removeFromLeft(commit.getWidth() / 2).reduced(2));
       evoCommit_.setBounds(commit.reduced(2));
+      evolveHint_.setBounds(evolve.removeFromTop(34).reduced(2));
+      linksChanges_.setBounds(preview);
+      updateLinkControls();
     }
     const bool one = inW < 860;
     const int top = one ? 32 : 0;  // étroit : l'interrupteur et la langue des bulles passent sur leur propre rangée
@@ -1899,18 +2032,23 @@ class EngineeringView : public SpaceView {
     };
     int hd = top - tok::gap;
     for (const auto& rw : rowsOf) hd += rowH(rw) + tok::gap;
-    a = placeSection(SecDiag, x, y, w, hd, apply);
+    a = placeSection(SecDiag, x, y, w, diagnosticsOpen_ ? hd : top, apply);
     if (apply) {
       const auto& pl = secPlate_[SecDiag];
-      auto bar = one ? a.removeFromTop(top) : juce::Rectangle<int>(pl.getX(), pl.getY() + 3, pl.getWidth() - 10, 24);
+      diagnosticsToggle_.setButtonText(juce::String::fromUTF8(diagnosticsOpen_ ? "Masquer les diagnostics" : "Afficher les diagnostics"));
+      auto bar = one ? a.removeFromTop(top) : juce::Rectangle<int>(pl.getX(), pl.getY() + 4, pl.getWidth() - 10, 32);
       helpLang_.setBounds(bar.removeFromRight(130).reduced(2, 1));
       helpLangTitle_.setBounds(bar.removeFromRight(110));
       reactive_.setBounds(bar.removeFromRight(std::min(bar.getWidth(), std::max(220, reactive_.r1Width()))).reduced(2, 0));
+      diagnosticsToggle_.setBounds(one ? juce::Rectangle<int>(pl.getRight() - 228, pl.getY() + 5, 216, 30) : bar.removeFromRight(224).reduced(2, 1));
+      secSub_[SecDiag].setVisible(on(8) && !one);
       if (!one) {  // le sous-titre s'arrête avant l'interrupteur
         auto& sub = secSub_[SecDiag];
-        sub.setBounds(sub.getBounds().withRight(std::max(sub.getX(), reactive_.getX() - 8)));
+        sub.setBounds(sub.getBounds().withRight(std::max(sub.getX(), diagnosticsToggle_.getX() - 8)));
       }
       diag_.setBounds(a);
+      for (const auto& table : tables) table.hud->setVisible(on(8) && diagnosticsOpen_);
+      if (!diagnosticsOpen_) return y - tok::gap - r.getY();
       int yy = a.getY();
       for (const auto& rw : rowsOf) {
         int sum = 0;
@@ -1957,7 +2095,15 @@ class EngineeringView : public SpaceView {
   juce::ComboBox profile_, evoMode_;
   juce::Slider intensity_, evoRate_;
   juce::ToggleButton fam_[static_cast<int>(RandomFamily::Count)];
+  juce::ToggleButton envelopeDelays_;
+  juce::ToggleButton includeLinks_, linkNetworks_[3];
+  juce::ComboBox linkMode_;
+  juce::Slider linkCount_;
+  juce::Label linkCountLabel_, linkHint_, evolveHint_;
+  RandomLinksChanges linksChanges_;
   ActionCell rnd_, mut_, evoStart_, evoStop_, evoReset_, evoCommit_, clearLocks_;
+  ActionCell diagnosticsToggle_;
+  bool diagnosticsOpen_ = false;
   juce::Label rndInfo_;
   ActionCell learnSel_, learnCancel_;
   juce::Label learnInfo_, learnEmpty_;

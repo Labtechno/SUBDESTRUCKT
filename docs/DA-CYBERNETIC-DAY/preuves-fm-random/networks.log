@@ -1,0 +1,16 @@
+[R2-O : O-3, relier en tirant (MO3-DRAG-01, MO3-SELF-01, MO3-PORT-01)]
+RESULT MO3-DRAG-01 PASS ENGINEERING (FM et CROSS) : 55 emplacements tires d'un noeud a l'autre : liaison non creee 0, classe differente de celle du moteur 0, Undo ne rendant pas l'etat d'avant 0, doublon ou existante non choisie 0 ; tirage a rebours (entree de WT -> OP2) faux 0 ; point d'une rangee de WT (moitie hors du cadre, lacher et depart) : 16 tirages, fautes 0 ; interdits et vide avec effet 0 ; fixture NetworkView legacy : 55 paires, fautes 0 ; composants absents 0
+RESULT MO3-SELF-01 PASS lacher un operateur sur lui-meme : 4 retroactions creees, classe non retardee 0
+RESULT MO3-PORT-01 PASS fixture NetworkView legacy, lacher sur WT : 35 tirages, liste fausse (7 entrees, coches = deja reliees, entree attendue) ou absente 0
+[R2-O : O-3, profondeur sur la fleche (MO3-DEPTH-01, MO3-NEW-01)]
+RESULT MO3-DEPTH-01 PASS ENGINEERING, pastille de OP2 -> OP1 (2 gestes) : course normale 0.2000 (attendu 0.2000), fine 0.0200 (attendu 0.0200), gestes hote 4 (attendu 4) ; fixture NetworkView legacy, etiquette survolee : course 0.2000, gestes hote 2, saisie 1 ; fautes 0
+RESULT MO3-NEW-01 PASS 4 creations (FM et CROSS ; profondeur a zero : 25 % de la plage positive, 2,00 rad et +0,25 ; deja reglee : gardee, 1,30 rad et -0,40) : fautes 0 (route et profondeur dans une seule annulation)
+[R2-O : O-3, clic droit et clavier (MO3-MENU-01)]
+RESULT MO3-MENU-01 PASS clic droit sur une liaison (ENGINEERING : Set depth..., Remove ; fixture NetworkView legacy : en plus Open in ENGINEERING) : menu, Remove = une transaction (une annulation), Set depth ouvre la saisie, Suppr garde son effet : fautes 0
+[R2-O : O-3, mots des reseaux (MO3-WORDS-01)]
+RESULT MO3-WORDS-01 PASS interrupteur allume : 1149 textes lus (FM et CROSS : barre, compteur, aide, titre et SRC, liaisons, valeurs, carte sans choix, noeud, chaque emplacement, vue LIST ; fixture NetworkView legacy : SRC, menus) : mots de developpeur 0 ; interrupteur eteint, mots d'avant absents 0
+[R2-O : O-3, mise en page et cout (MO3-LAY-01, MO3-COST-01)]
+RESULT MO3-LAY-01 PASS 12 cas (1440 x 900 et 960 x 640, zooms 75 / 100 / 150 %, FM 16 liaisons et CROSS) : 125 pastilles, sur un noeud 0, hors de la vue 0 ; libelles de la liaison choisie 186, sur sa pastille (a 2 px pres) 0, sur un noeud 0 (releves sans echec : sans pastille faute de place 32 ; couvrant une autre pastille faute de place 33 ; vue minuscule 348 x 178 px 31, dont touchant sa pastille ou un noeud 15) ; aide ou compteur coupes 0
+RESULT MO3-COST-01 PASS (a) repos (60 rafraichissements, blocs sans note) : zones invalidees dans FM NETWORK 0, dans le reseau de fixture NetworkView legacy 0 ; (b) pendant un tirage (10 pas) : zones invalidees hors du reseau 0 ; (c) cout de dessin publie (mediane de 30) : FM 16 liaisons et pastilles x1 3.92 ms, x2 9.87 ms ; CROSS x1 4.24 ms, x2 10.71 ms ; NetworkView legacy x1 0.99 ms, x2 2.15 ms ; (d) ENG-2, GS-05, GS-06 : GC-01 a la mise en service
+[R2-O : O-3, message d'etat apres une modification (MO3-MSG-01)]
+RESULT MO3-MSG-01 PASS barre d'etat apres chaque pas (attendu : State loaded au chargement d'un preset ou d'un projet, jamais apres relier, Annuler, Retablir) : preset "State loaded" ; relier "" ; Annuler "" ; Retablir "" ; projet "State loaded" ; fautes 0

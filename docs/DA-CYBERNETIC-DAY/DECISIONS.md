@@ -90,3 +90,12 @@ Réponse du propriétaire après présentation de la comparaison des onze onglet
 Cette réponse autorise la reprise de l’intégration à partir des maquettes désormais prioritaires, puis sa vérification par de nouvelles captures. Elle ne constitue ni une validation des captures à venir, ni une conformité parfaite acquise, ni une clôture technique de DA-05. Les changements et les réserves sont décrits dans [DA-05-REPRISE-FIDELITE-MAQUETTES.md](DA-05-REPRISE-FIDELITE-MAQUETTES.md) ; l’audit et les preuves antérieurs restent conservés.
 
 | 12-07 | Encombrement à la taille par défaut | « En 1 440 × 900 on est obligé de scroll sur beaucoup de fenetre , je pense que la taille du bandeau est vraiment trop large » | Compacter le bandeau et adapter les espacements à 1440 × 900 ; aucune nouvelle validation artistique des captures ni clôture technique présumée. |
+
+## Retours d’usage FM et Random — 7 décembre 2026
+
+| Date | Objet | Citation du propriétaire | Portée |
+|---|---|---|---|
+| 2026-12-07 | Format compact et reste de WAVETABLE | « c'est parfais comme j'aime » ; « pour le reste de wavetable c'est ok » | Format compact accepté ; le reste de WAVETABLE est validé. Les remarques d’expressivité concernent Choisir & parcourir et Transformer, hors du présent chantier FM/Random. |
+| 2026-12-07 | Compréhension des interactions FM | « ok je valide » | Valide la proposition du réseau FM lisible, connexion sélectionnable et intensité, schémas de structures, clarification CHAR M et FB RESET. Autorise l’intégration ; ne valide pas à l’avance les nouvelles captures. |
+| 2026-12-07 | Protection des délais d’enveloppe | « j'aimerais avoir le choix qu'un random n'agisse pas sur les délais des enveloppes (je souhaite que ce soit son fonctionnement par défaut) » | Exclure les cinq DELAY par défaut, option explicite pour les inclure ; conserver les valeurs existantes. |
+| 2026-12-07 | Random des liaisons | « j'aimerais aussi avec une option qui permet du ramdom sur les liasons , que me propose tu ? » puis « je valide » | Valide réseaux FM/CROSS/MODULATION sélectionnables, modes Varier les intensités/Rebrancher/Créer un réseau, nombre de liens réglable, respect des verrous et délais exclus, annulation et changements visibles. Désactivé par défaut ; premier mode Varier les intensités. Voir FM-RANDOM-2026-12-07.md. |

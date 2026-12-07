@@ -25,15 +25,23 @@ enum class RandomProfile : std::uint8_t { Controlled = 0, Industrial = 1, Experi
 const char* randomProfileName(RandomProfile p) noexcept;
 
 // Familles Randomize (sélection par préfixe de groupe du registre).
+// Topology garde son indice historique ; seules includeLinks/linkNetworks autorisent désormais les liaisons.
 enum class RandomFamily : std::uint8_t { Wavetable = 0, Fm, Cross, Filters, Destruction, Modulation, Envelopes, Topology, Count };
 const char* randomFamilyName(RandomFamily f) noexcept;
 bool paramInFamily(ParamId id, RandomFamily f) noexcept;
+
+enum class RandomLinkMode : std::uint8_t { Depths = 0, Rewire, Generate };
 
 struct RandomOptions {
   RandomProfile profile = RandomProfile::Industrial;
   float intensity = 1.0f;                                     // 0..1 (0 = neutre)
   std::array<bool, static_cast<size_t>(RandomFamily::Count)> families{true, true, true, true, true, true, true, false};
   std::set<ParamId> locks;                                    // paramètres verrouillés
+  bool includeEnvelopeDelays = false;                        // opt-in : DELAY AMP / WT / FM / AUX1 / AUX2
+  bool includeLinks = false;                                 // opt-in séparé : connexions et leurs intensités
+  std::array<bool, 3> linkNetworks{true, false, false};         // FM, CROSS, MODULATION
+  RandomLinkMode linkMode = RandomLinkMode::Depths;
+  int linkCount = 4;                                         // cible totale par réseau, 1..16 ; les protections priment
 };
 
 struct OpResult {
@@ -42,12 +50,14 @@ struct OpResult {
   int changed = 0;
 };
 
-// Randomize / Mutate : modifient `state` (params, routes si famille Topology) ; avancent streamCounters[0|1].
+// Randomize / Mutate : paramètres sélectionnés et, sur opt-in, liaisons FM/CROSS/MODULATION ;
+// avancent streamCounters[0|1]. L'intensité 0 est neutre, même en mode Rewire/Generate.
 OpResult randomizeState(PluginState& state, const RandomOptions& opt);
 OpResult mutateState(PluginState& state, const RandomOptions& opt);
 
 // Evolve : couche temporaire de décalages (domaine du paramètre) appliquée par-dessus la Base, jamais écrite dans la
-// Base tant qu'elle n'est pas commitée.
+// Base tant qu'elle n'est pas commitée. Aucune modification structurelle des liaisons : seules les profondeurs
+// FM/CROSS présentes et explicitement choisies sont éligibles ; ModRoute::depth n'est pas un ParamId.
 enum class EvolveMode : std::uint8_t { Anchored = 0, Drift = 1 };
 class Evolver {
  public:

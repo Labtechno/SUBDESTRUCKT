@@ -64,6 +64,8 @@ core DST-10
 core ST-RND-01
 core ST-RND-02
 core ST-RND-03
+core ST-RND-04
+core ST-RND-05
 core UNDO-01
 core EVO-01
 core PRE-01

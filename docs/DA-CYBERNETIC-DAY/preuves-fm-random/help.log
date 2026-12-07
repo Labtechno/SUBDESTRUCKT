@@ -1,0 +1,9 @@
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2PTests.cpp:645 : ok
+RESULT RP-TXT-01 FAIL table : 931 lignes du CSV, 931 validees = 931 textes compiles, ecarts 0, identifiants internes 0 ; registre sans texte 0 / 735 ; interface : 986 commandes sondees (PERFORMANCE, SOUND DESIGN, ENGINEERING, INSPECTOR, barre), bulle FR et EN 942, sans bulle 44, non traduites 0, identifiant interne 0 ; hors perimetre : defilement, reseau (etiquettes au survol, O-3) (ENGINEERING / CROSS NETWORK / NEURAL : sbd::ui::ActionCell  ; ENGINEERING / CROSS NETWORK / TABLE : sbd::ui::ActionCell  ; ENGINEERING / FM NETWORK / NEURAL : sbd::ui::ActionCell  ; …)
+RESULT RP-FIT-01 PASS 3724 bulles composees (812 textes x FR / EN x ligne de la famille et pire cas : bouton module, deux lignes d'etat) : bornes differentes de la mise en page 0, texte rendu hors de la bulle 0, largeur au-dela de 360 px 0 ; plus haute : 10 lignes (ui.eng.bank.recipe)
+RESULT RP-LANG-01 PASS sans preference : anglais ; HELP LANGUAGE (DIAGNOSTICS) d'un editeur -> bulles des deux editeurs ouverts en francais, fichier ecrit ; etat recharge et preset charge : langue inchangee, absente de l'etat ; fichier de l'installateur relu (en, fr), contenu invalide : anglais ; fichier /home/agent/.config/Labtechno/SUBDESTRUCKT/help_language.txt
+X Error of failed request:  BadWindow (invalid Window parameter)
+  Major opcode of failed request:  2 (X_ChangeWindowAttributes)
+  Resource id in failed request:  0x0
+  Serial number of failed request:  607
+  Current serial number in output stream:  608

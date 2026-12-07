@@ -1,5 +1,6 @@
 // SUBDESTRUCKT — tests ARCH-G4 Preset & State (ST-RND, UNDO, EVO, PRE). Seuils : docs/V1-ARCH-G4-TRACKER.md §3.
 #include <cmath>
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -79,6 +80,247 @@ void testRandomize() {
   const bool tok = !rr.ok && bad == before;
   TK_CHECK(tok);
   tk::result("ST-RND-03", tok, "transaction refusee (etat invalide) : etat et compteurs inchanges");
+}
+
+void testEnvelopeDelayProtection() {
+  constexpr std::array<ParamId, 5> delays{ParamId::AmpDelay, ParamId::EnvWtDelay, ParamId::EnvFmDelay,
+                                         ParamId::EnvAux1Delay, ParamId::EnvAux2Delay};
+  constexpr std::array<ParamId, 5> ampShape{ParamId::AmpAttack, ParamId::AmpHold, ParamId::AmpDecay,
+                                           ParamId::AmpSustain, ParamId::AmpRelease};
+  std::vector<ParamId> shapes(ampShape.begin(), ampShape.end());
+  for (int env = 1; env < 5; ++env)
+    for (int offset = 1; offset <= 5; ++offset) shapes.push_back(static_cast<ParamId>(idx(delays[env]) + offset));
+  std::array<bool, 5> randomized{}, mutated{}, evolved{};
+  std::vector<bool> shapesChanged(shapes.size(), false);
+  bool ok = !RandomOptions{}.includeEnvelopeDelays;
+  int cases = 0;
+  const auto preserved = [&](const ParamValues& a, const ParamValues& b) {
+    for (auto id : delays) if (a[id] != b[id]) return false;
+    return true;
+  };
+  for (auto profile : {RandomProfile::Controlled, RandomProfile::Industrial, RandomProfile::Experimental, RandomProfile::Custom}) {
+    RandomOptions opt;
+    opt.profile = profile;
+    opt.families.fill(false);
+    opt.families[static_cast<size_t>(RandomFamily::Envelopes)] = true;
+    for (int seed = 0; seed < 8; ++seed) {
+      PluginState base = defaultState();
+      base.seed = static_cast<std::uint64_t>(0xD31A000 + seed);
+      // Alterner zéro et délais déjà réglés : la protection doit conserver la valeur, pas la remettre à zéro.
+      for (size_t i = 0; i < delays.size(); ++i) base.params[delays[i]] = seed % 2 ? 0.25f + 0.5f * static_cast<float>(i) : 0.0f;
+      for (auto id : shapes) base.params[id] = 0.25f;
+      for (bool mutate : {false, true}) {
+        const auto run = mutate ? mutateState : randomizeState;
+        auto protectedState = base;
+        const auto result = run(protectedState, opt);
+        ok = ok && result.ok && result.changed > 0 && preserved(protectedState.params, base.params);
+        for (size_t i = 0; i < shapes.size(); ++i)
+          shapesChanged[i] = shapesChanged[i] || protectedState.params[shapes[i]] != base.params[shapes[i]];
+        auto included = opt;
+        included.includeEnvelopeDelays = true;
+        auto changed = base, repeated = base;
+        ok = run(changed, included).ok && run(repeated, included).ok && changed == repeated && ok;
+        auto& coverage = mutate ? mutated : randomized;
+        for (size_t i = 0; i < delays.size(); ++i) coverage[i] = coverage[i] || changed.params[delays[i]] != base.params[delays[i]];
+        included.locks.insert(delays.begin(), delays.end());
+        auto locked = base;
+        ok = run(locked, included).ok && preserved(locked.params, base.params) && ok;
+        included.locks.clear();
+        included.families[static_cast<size_t>(RandomFamily::Envelopes)] = false;
+        auto excluded = base;
+        ok = run(excluded, included).ok && excluded.params == base.params && ok;
+        ++cases;
+      }
+    }
+    PluginState base = defaultState();
+    for (size_t i = 0; i < delays.size(); ++i) base.params[delays[i]] = 0.25f + 0.5f * static_cast<float>(i);
+    for (auto mode : {EvolveMode::Anchored, EvolveMode::Drift}) {
+      Evolver protectedEvolution, includedEvolution;
+      auto included = opt;
+      included.includeEnvelopeDelays = true;
+      protectedEvolution.start(base, opt, mode, 0.5f);
+      includedEvolution.start(base, included, mode, 0.5f);
+      // Le choix est capturé au départ d'Evolve ; modifier ensuite les options de l'interface ne le remplace pas.
+      included.includeEnvelopeDelays = false;
+      for (int step = 0; step < 60; ++step) {
+        protectedEvolution.step(1.0 / 30.0);
+        includedEvolution.step(1.0 / 30.0);
+        for (size_t i = 0; i < delays.size(); ++i) {
+          ok = ok && protectedEvolution.apply(delays[i], base.params[delays[i]]) == base.params[delays[i]];
+          evolved[i] = evolved[i] || includedEvolution.apply(delays[i], base.params[delays[i]]) != base.params[delays[i]];
+        }
+      }
+      auto committed = base;
+      ok = protectedEvolution.commit(committed) && preserved(committed.params, base.params) && ok;
+      includedEvolution.stop();
+      includedEvolution.start(base, opt, mode, 0.5f);  // reprise sans opt-in : les anciens décalages de DELAY ne doivent pas revenir
+      includedEvolution.step(1.0 / 30.0);
+      for (auto id : delays) ok = ok && includedEvolution.apply(id, base.params[id]) == base.params[id];
+      ++cases;
+    }
+  }
+  for (size_t i = 0; i < delays.size(); ++i) ok = ok && randomized[i] && mutated[i] && evolved[i];
+  for (bool changed : shapesChanged) ok = ok && changed;
+  TK_CHECK(ok);
+  tk::result("ST-RND-04", ok,
+             "%d cas, 4 profils : cinq DELAY (0 et non nuls) preserves par defaut ; opt-in Randomize/Mutate/Evolve effectif, "
+             "verrous/familles respectes, 25 Attack/Hold/Decay/Sustain/Release toujours variables, Evolve Anchored/Drift et Commit proteges",
+             cases);
+}
+
+void testRandomLinks() {
+  const std::array<ParamId, 5> delays{ParamId::AmpDelay, ParamId::EnvWtDelay, ParamId::EnvFmDelay,
+                                    ParamId::EnvAux1Delay, ParamId::EnvAux2Delay};
+  auto base = defaultState();
+  RouteTable table;
+  std::string error;
+  bool ok = table.assign(base.routes, base.nextRouteId, error);
+  ok = table.apply({RouteTable::Op::add(kNodeOP3, kNodeOP2), RouteTable::Op::add(kNodeOP4, kNodeOP3),
+                    RouteTable::Op::add(kNodeOP1, kNodeOP1), RouteTable::Op::add(kNodeOP2, kPortWtX),
+                    RouteTable::Op::add(kNodeWT, kNodeOP4)}).ok && ok;
+  base.routes = table.routes();
+  base.nextRouteId = table.nextRouteId();
+  for (int slot = 0; slot < kMaxRoutes; ++slot) {
+    const auto id = routeSlotInfo(slot).depthParam;
+    base.params[id] = paramSpec(id).maxValue * (0.25f + 0.03f * static_cast<float>(slot % 7));
+  }
+  const auto add = [&](ModSource source, ParamId dest, bool locked = false) {
+    ModRoute route;
+    route.source = source; route.dest = dest; route.depth = 0.37f; route.locked = locked;
+    route.curve = ModCurve::SCurve; route.via = ModSource::Macro2; route.smoothMs = 12.5f;
+    route.offset = 0.1f; route.invert = true; route.polarity = ModPolarity::Free;
+    ok = modAdd(base.mod, route).ok && ok;
+  };
+  add(ModSource::Lfo1, ParamId::WtX, true);
+  add(ModSource::Lfo2, ParamId::WtY);
+  for (auto id : delays) add(ModSource::Lfo3, id);
+  add(ModSource::Lfo4, ParamId::Op1Ratio);
+  add(ModSource::Velocity, ParamId::WtZ);
+  const auto network = [](const Route& route) { return routeSlotInfo(routeSlot(route.src, route.dst)).kind == RouteKind::Internal ? 0 : 1; };
+  const auto routesIn = [&](const PluginState& s, int which) {
+    std::vector<Route> routes;
+    for (const auto& route : s.routes) if (network(route) == which) routes.push_back(route);
+    return routes;
+  };
+  const auto protectedDelay = [&](ParamId id) { return std::find(delays.begin(), delays.end(), id) != delays.end(); };
+  const auto sameDepths = [](const PluginState& a, const PluginState& b, int which) {
+    for (int slot = 0; slot < kMaxRoutes; ++slot) {
+      const auto& info = routeSlotInfo(slot);
+      if (which >= 0 && (info.kind == RouteKind::Internal ? 0 : 1) != which) continue;
+      if (a.params[info.depthParam] != b.params[info.depthParam]) return false;
+    }
+    return true;
+  };
+  int cases = 0;
+  for (bool mutate : {false, true}) {
+    const auto run = mutate ? mutateState : randomizeState;
+    RandomOptions off;
+    off.families.fill(true);  // l'ancienne famille Topology ne peut pas contourner le nouvel interrupteur
+    auto unchanged = base;
+    ok = run(unchanged, off).ok && unchanged.routes == base.routes && unchanged.mod == base.mod && sameDepths(unchanged, base, -1) && ok;
+    for (int seed = 0; seed < 4; ++seed)
+      for (int which = 0; which < 3; ++which)
+        for (auto mode : {RandomLinkMode::Depths, RandomLinkMode::Rewire, RandomLinkMode::Generate}) {
+          RandomOptions opt;
+          opt.families.fill(false);
+          opt.includeLinks = true;
+          opt.linkNetworks.fill(false);
+          opt.linkNetworks[static_cast<size_t>(which)] = true;
+          opt.linkMode = mode; opt.linkCount = 12;
+          opt.profile = static_cast<RandomProfile>(seed);
+          opt.locks = {ParamId::DepthOp2Op1, ParamId::DepthOp1Wt, ParamId::DepthOp4Op4, ParamId::WtY};
+          auto before = base;
+          before.seed += static_cast<std::uint64_t>(seed);
+          auto result = before, duplicate = before;
+          const auto status = run(result, opt);
+          ok = status.ok && status.changed > 0 && run(duplicate, opt).ok && result == duplicate && validateState(result, error) && ok;
+          // Réseaux non choisis intacts, y compris les quantités de routes absentes.
+          for (int other = 0; other < 2; ++other) if (other != which)
+            ok = routesIn(result, other) == routesIn(before, other) && sameDepths(result, before, other) && ok;
+          if (which != 2) ok = result.mod == before.mod && ok;
+          // Les routes verrouillées gardent leur identité, leur causalité et leur quantité.
+          for (const auto& route : before.routes) {
+            const auto id = routeSlotInfo(routeSlot(route.src, route.dst)).depthParam;
+            if (opt.locks.count(id)) ok = std::find(result.routes.begin(), result.routes.end(), route) != result.routes.end() && result.params[id] == before.params[id] && ok;
+          }
+          ok = result.params[ParamId::DepthOp4Op4] == before.params[ParamId::DepthOp4Op4] && ok;
+          for (const auto& original : before.mod.routes) {
+            const auto it = std::find_if(result.mod.routes.begin(), result.mod.routes.end(), [&](const ModRoute& r) { return r.id == original.id; });
+            if (original.locked || opt.locks.count(original.dest) || protectedDelay(original.dest))
+              ok = it != result.mod.routes.end() && *it == original && ok;
+            else if (which == 2 && mode != RandomLinkMode::Generate) {
+              if (it == result.mod.routes.end()) ok = false;
+              else {
+                auto compare = *it;
+                if (mode == RandomLinkMode::Depths) compare.depth = original.depth;
+                else compare.source = original.source, compare.dest = original.dest;
+                ok = compare == original && ok;
+              }
+            }
+          }
+          for (const auto& route : result.mod.routes) {
+            const bool original = std::any_of(before.mod.routes.begin(), before.mod.routes.end(), [&](const ModRoute& r) { return r == route; });
+            if (!original) ok = !protectedDelay(route.dest) && !opt.locks.count(route.dest) && ok;
+          }
+          const size_t count = which == 2 ? result.mod.routes.size() : routesIn(result, which).size();
+          const size_t oldCount = which == 2 ? before.mod.routes.size() : routesIn(before, which).size();
+          ok = count == (mode == RandomLinkMode::Generate ? 12 : oldCount) && ok;
+          if (mode == RandomLinkMode::Depths) {
+            ok = result.routes == before.routes && result.nextRouteId == before.nextRouteId && result.mod.nextId == before.mod.nextId && ok;
+            for (int slot = 0; slot < kMaxRoutes; ++slot) {
+              const auto& info = routeSlotInfo(slot);
+              const bool present = std::any_of(before.routes.begin(), before.routes.end(), [&](const Route& r) { return r.src == info.src && r.dst == info.dst; });
+              if (!present) ok = result.params[info.depthParam] == before.params[info.depthParam] && ok;
+            }
+          }
+          for (auto value : modRouteStatus(result.mod)) ok = value == ModInactive::Active && ok;
+          opt.intensity = 0;
+          auto neutral = before;
+          ok = run(neutral, opt).ok && neutral == before && ok;
+          ++cases;
+        }
+  }
+  // Les protections peuvent dépasser le nombre cible ; Generate doit les conserver au complet.
+  RandomOptions opt;
+  opt.families.fill(false); opt.includeLinks = true; opt.linkNetworks = {false, false, true};
+  opt.linkMode = RandomLinkMode::Generate; opt.linkCount = 1; opt.locks.insert(ParamId::WtY);
+  auto protectedOnly = base;
+  ok = randomizeState(protectedOnly, opt).ok && protectedOnly.mod.routes.size() == 7 && ok;
+  // Opt-in des délais autorise aussi leurs liaisons existantes ; verrou de route et verrou de destination priment.
+  opt.includeEnvelopeDelays = true; opt.linkMode = RandomLinkMode::Depths;
+  auto delayDepths = base;
+  ok = randomizeState(delayDepths, opt).ok && ok;
+  for (size_t i = 2; i < 7; ++i) ok = delayDepths.mod.routes[i].depth != base.mod.routes[i].depth && ok;
+  for (size_t i = 0; i < 2; ++i) ok = delayDepths.mod.routes[i] == base.mod.routes[i] && ok;
+  // Échec transactionnel : aucun état ni compteur partiel.
+  auto invalid = base;
+  invalid.mod.routes.front().dest = ParamId::Count;
+  const auto invalidBefore = invalid;
+  ok = !randomizeState(invalid, opt).ok && invalid == invalidBefore && ok;
+  // Evolve : seules les quantités de routes présentes et sélectionnées ; jamais la structure.
+  for (int selected = -1; selected < 2; ++selected) {
+    RandomOptions evo;
+    evo.families.fill(false); evo.includeLinks = selected >= 0; evo.linkNetworks = {selected == 0, selected == 1, true};
+    Evolver e;
+    e.start(base, evo, EvolveMode::Drift, 0.5f);
+    for (int step = 0; step < 60; ++step) e.step(1.0 / 30.0);
+    auto committed = base;
+    ok = e.commit(committed) && committed.routes == base.routes && committed.mod == base.mod && ok;
+    bool changed = false;
+    for (int slot = 0; slot < kMaxRoutes; ++slot) {
+      const auto& info = routeSlotInfo(slot);
+      const bool present = std::any_of(base.routes.begin(), base.routes.end(), [&](const Route& r) { return r.src == info.src && r.dst == info.dst; });
+      const bool allowed = selected >= 0 && (info.kind == RouteKind::Internal ? 0 : 1) == selected && present;
+      if (!allowed) ok = committed.params[info.depthParam] == base.params[info.depthParam] && ok;
+      else changed = changed || committed.params[info.depthParam] != base.params[info.depthParam];
+    }
+    if (selected >= 0) ok = changed && ok;
+  }
+  TK_CHECK(ok);
+  tk::result("ST-RND-05", ok,
+             "%d cas, 3 reseaux x 3 modes x 2 actions x 4 profils : opt-in, comptages, verrous, DELAY, reseaux non choisis, "
+             "identites, reglages preserves, validite/activite, determinisme, intensite 0, refus atomique ; Evolve limite aux profondeurs FM/CROSS presentes",
+             cases);
 }
 
 void testUndo() {
@@ -257,6 +499,8 @@ void testAssets() {
 void runStateTests2() {
   std::printf("[arch-g4 etat]\n");
   testRandomize();
+  testEnvelopeDelayProtection();
+  testRandomLinks();
   testUndo();
   testEvolve();
   testLibrary();
