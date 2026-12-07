@@ -1,0 +1,29 @@
+GC-01 campagne ciblee (CE-B2-10) : run181-c7d06a0 ; 2 execution(s) reference, 2 execution(s) courant ; VM : comparatif, NON certifiant
+ordre : ref-0517426-1, ref-0517426-2 / cur-c7d06a0-1, cur-c7d06a0-2 ; bruit A/A : run5-0d576ed
+
+GS-01 : ECHEC (42 series ; depassement reproductible 42, non concluant 0, dans le seuil 0)
+  ENG-2@100                                median ratio 19.01  garanti 16.40  extreme 22.04  dispersion 0.17  A/A 0.01  DEPASSEMENT REPRODUCTIBLE ref [7.75 6.65] cur [146.65 127.19]
+  ENG-2@75                                 median ratio 18.40  garanti 17.48  extreme 19.36  dispersion 0.08  A/A 0.06  DEPASSEMENT REPRODUCTIBLE ref [7.89 8.11] cur [152.69 141.75]
+  ENG-8@150                                median ratio 16.46  garanti 14.43  extreme 18.55  dispersion 0.25  A/A 0.02  DEPASSEMENT REPRODUCTIBLE ref [7.59 7.83] cur [140.80 113.03]
+  ENG-8@100                                median ratio 16.18  garanti 15.26  extreme 17.16  dispersion 0.06  A/A 0.02  DEPASSEMENT REPRODUCTIBLE ref [7.21 6.81] cur [116.94 110.04]
+  ENG-2@150                                median ratio 14.37  garanti 14.08  extreme 14.67  dispersion 0.04  A/A 0.11  DEPASSEMENT REPRODUCTIBLE ref [8.01 7.72] cur [112.79 113.23]
+  ENG-6@100                                median ratio 14.34  garanti 13.42  extreme 15.37  dispersion 0.11  A/A 0.15  DEPASSEMENT REPRODUCTIBLE ref [7.97 7.16] cur [110.04 106.90]
+  ENG-5@150                                median ratio 13.71  garanti 13.19  extreme 14.25  dispersion 0.05  A/A 0.04  DEPASSEMENT REPRODUCTIBLE ref [9.33 9.10] cur [122.97 129.67]
+  ENG-6@75                                 median ratio 13.71  garanti 10.79  extreme 17.51  dispersion 0.30  A/A 0.04  DEPASSEMENT REPRODUCTIBLE ref [9.43 7.25] cur [127.02 101.75]
+  ENG-6@150                                median ratio 13.09  garanti 11.97  extreme 14.22  dispersion 0.17  A/A 0.14  DEPASSEMENT REPRODUCTIBLE ref [9.26 9.42] cur [131.75 112.81]
+  ENG-8@75                                 median ratio 12.68  garanti 9.63  extreme 16.65  dispersion 0.32  A/A 0.02  DEPASSEMENT REPRODUCTIBLE ref [10.33 7.91] cur [131.74 99.43]
+  ENG-7@100                                median ratio 12.65  garanti 11.32  extreme 14.20  dispersion 0.16  A/A 0.14  DEPASSEMENT REPRODUCTIBLE ref [7.77 6.68] cur [94.87 87.94]
+  ENG-7@150                                median ratio 12.53  garanti 12.05  extreme 13.01  dispersion 0.07  A/A 0.02  DEPASSEMENT REPRODUCTIBLE ref [9.38 9.32] cur [121.23 112.99]
+
+GS-06 : ECHEC (5 series ; depassement reproductible 4, non concluant 1, dans le seuil 0)
+  1440x900                                 p95    ratio 2.89  garanti 2.63  extreme 3.20  dispersion 0.14  A/A 0.38  DEPASSEMENT REPRODUCTIBLE ref [41.28 36.10] cur [115.45 108.39]
+  1080x700                                 p95    ratio 2.69  garanti 2.29  extreme 3.27  dispersion 0.41  A/A 0.14  DEPASSEMENT REPRODUCTIBLE ref [29.84 21.22] cur [68.18 69.30]
+  2560x1440                                p95    ratio 2.23  garanti 1.98  extreme 2.49  dispersion 0.25  A/A 0.27  DEPASSEMENT REPRODUCTIBLE ref [120.93 119.76] cur [298.47 239.44]
+  1920x1200                                p95    ratio 2.05  garanti 1.84  extreme 2.27  dispersion 0.13  A/A 0.32  DEPASSEMENT REPRODUCTIBLE ref [88.27 77.95] cur [177.24 162.71]
+  NEXUS-glisser-traitement+rendu           p95    ratio 1.16  garanti 0.74  extreme 1.94  dispersion 0.86  A/A 0.02  NON CONCLUANT             ref [2.44 1.31] cur [2.54 1.80]
+
+GS-02 (info) : INFORMATION (1 series ; depassement reproductible 1, non concluant 0, dans le seuil 0)
+  PERF-dynamique-total                     p95    ratio 2.04  garanti 1.96  extreme 2.12  dispersion 0.05  A/A 0.26  DEPASSEMENT REPRODUCTIBLE ref [21.31 22.30] cur [43.78 45.15]
+
+GS-05 (info) : INFORMATION (1 series ; depassement reproductible 1, non concluant 0, dans le seuil 0)
+  surcout-editeur                          median ratio 2.64  garanti 2.55  extreme 2.75  dispersion 0.04  A/A 0.02  DEPASSEMENT REPRODUCTIBLE ref [94.72 90.84] cur [249.39 241.27]
