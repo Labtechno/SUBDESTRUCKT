@@ -1922,7 +1922,7 @@ int TabStrip::preferredWidth() const {
   return static_cast<int>(std::ceil(w));
 }
 juce::Rectangle<float> TabStrip::tabRect(int k) const {
-  if (day::workflow(*this) && getHeight() >= 36 && !names_.isEmpty()) {
+  if (day::workflow(*this) && getHeight() >= 32 && !names_.isEmpty()) {
     const float w = float(getWidth()) / names_.size();
     return {w*k, 0.f, w, float(getHeight())};
   }
@@ -1940,13 +1940,13 @@ juce::Rectangle<float> TabStrip::tabRect(int k) const {
 bool TabStrip::textFits() const { return r1() || preferredWidth() <= getWidth(); }
 void TabStrip::paint(juce::Graphics& g) {
   if (day::active(*this) && !names_.isEmpty()) {
-    if (day::workflow(*this) && getHeight() >= 36) {
+    if (day::workflow(*this) && getHeight() >= 32) {
       for (int k=0;k<names_.size();++k) {
         auto r=tabRect(k).reduced(3,3);
         const bool current=k==current_;
         if (current) { g.setColour(day::smoke); g.fillRoundedRectangle(r,4); }
         else if (k==hover_) { g.setColour(juce::Colours::white.withAlpha(.5f)); g.fillRoundedRectangle(r,4); }
-        day::painter().text(g,r,names_[k],getHeight()>=44?17.f:15.f,current?juce::Colours::white:day::graphite,day::Face::bold);
+        day::painter().text(g,r,names_[k],getHeight()>=44?17.f:getHeight()>=36?15.f:14.f,current?juce::Colours::white:day::graphite,day::Face::bold);
         if(current) {g.setColour(day::accent(accent_));g.fillRoundedRectangle(r.withTrimmedTop(r.getHeight()-3).reduced(8,0),1.5f);}
       }
       if (sbd::ui::focusShown(*this,false)) {g.setColour(day::graphite);g.drawRoundedRectangle(tabRect(current_).reduced(1),4,1.3f);}

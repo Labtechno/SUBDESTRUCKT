@@ -71,7 +71,8 @@ constexpr const char* kSectionSub[kSections] = {"how notes are played",
                                                 "new sounds from the current one",
                                                 "what the plugin is doing, for checks and bug reports"};
 // hauteur d'un afficheur de diagnostic de n rangées (en-tête et pied du peintre R1 : 70 px ; rangée : 18 px)
-constexpr int hudRowsH(int n) { return 72 + 18 * n; }
+constexpr int hudRowsH(int n, int padding = 72) { return padding + 18 * n; }
+constexpr int kEngineeringNavH = 36;
 
 // R2-E (E-03) : rangée de commandes à largeur fixe, repliée sur plusieurs lignes quand la largeur manque (aucun défilement
 // horizontal, aucun recouvrement). Une largeur négative : l'élément prend le reste de sa ligne (au moins -largeur).
@@ -1361,7 +1362,7 @@ class EngineeringView : public SpaceView {
   // R2-E (E-04) : hauteur nécessaire à l'outil ouvert pour la largeur donnée (mêmes règles de repli que resized)
   int minimumHeightFor(int width) const override {
     const int w = width - 2 * tok::gap;
-    const int head = 2 * tok::gap + 40 + tok::gap;  // R2-S : une seule rangée d'onglets
+    const int head = 2 * tok::gap + kEngineeringNavH + tok::gap;
     int body = 300 - head;
     if (tab_ == 0) body = std::max(body, fmTool_.minimumHeight(w));  // R2-F (F-03a) : barre, vue (260 au moins), aide clavier
     if (tab_ == 1) body = std::max(body, crossTool_.minimumHeight(w));  // R2-F (F-03b)
@@ -1801,13 +1802,16 @@ class EngineeringView : public SpaceView {
         for(int i=0;i<12;++i) controls[size_t(i+2)]->setBounds((i%6)*pw/6,214+(i/6)*rowH,pw/6,rowH-4);
       }
     }
-    a=placeSection(SecPresets,x2,y2,colW,168,apply);
+    // At the default 1440 x 900 window, reclaim section padding while keeping
+    // the 38 px actions and enough room for every captured sound's status line.
+    const int utilityH = !one && h < 800 ? 159 : 168;
+    a=placeSection(SecPresets,x2,y2,colW,utilityH,apply);
     if(apply) {
       auto l=a.removeFromTop(38); presets_.setBounds(l.removeFromLeft(l.getWidth()-210).reduced(2)); load_.setBounds(l.removeFromLeft(100).reduced(2)); fav_.setBounds(l.reduced(2));
       l=a.removeFromTop(38);save_.setBounds(l.removeFromRight(110).reduced(2));saveName_.setBounds(l.removeFromLeft(l.getWidth()/2).reduced(2));saveTags_.setBounds(l.reduced(2));
       a.removeFromTop(8); restore_.setBounds(a.removeFromTop(38).reduced(2)); state_.setBounds(a.removeFromTop(32).reduced(2));
     }
-    a=placeSection(SecMidi,x2,y2,colW,168,apply);
+    a=placeSection(SecMidi,x2,y2,colW,utilityH,apply);
     if(apply) {
       auto keys=a.removeFromTop(38);learnSel_.setBounds(keys.removeFromLeft(150).reduced(2));learnCancel_.setBounds(keys.removeFromLeft(130).reduced(2));
       learnInfo_.setBounds(a.removeFromTop(34));learnVp_.setBounds(a.reduced(1));placeEmptyHint(learnEmpty_,learnVp_.getBounds());
@@ -1831,7 +1835,11 @@ class EngineeringView : public SpaceView {
     const int x = r.getX(), w = r.getWidth(), inW = w - 28;
     const bool stacked = w < 1050;
 
-    const int hr = stacked ? 780 : 300;
+    // Compact the spare margins at 1440 x 900, then restore the reference
+    // spacing as the host window grows. Row text keeps its 13.5 px target.
+    const int spare = stacked ? 56 : juce::jlimit(0, 56, r.getHeight() - 764);
+    const int hr = stacked ? 780 : 284 + std::min(16, spare);
+    const int hudPadding = stacked ? 72 : 52 + std::max(0, spare - 16) / 2;
     auto a = placeSection(SecRandom, x, y, w, hr, apply);
     if (apply) {
       auto scope = stacked ? a.removeFromTop(300) : a.removeFromLeft(inW * 42 / 100);
@@ -1874,8 +1882,8 @@ class EngineeringView : public SpaceView {
       HudDisplay* hud;
       int minW, h;
     };
-    const std::array<Table, 5> tables{{{&diagHud_, 400, hudRowsH(10)}, {&diagSafety_, 280, hudRowsH(7)}, {&diagState_, 400, hudRowsH(9)},
-                                       {&diagPreset_, 460, hudRowsH(4)}, {&diagFiles_, 300, hudRowsH(3)}}};
+    const std::array<Table, 5> tables{{{&diagHud_, 400, hudRowsH(10, hudPadding)}, {&diagSafety_, 280, hudRowsH(7, hudPadding)}, {&diagState_, 400, hudRowsH(9, hudPadding)},
+                                       {&diagPreset_, 460, hudRowsH(4, hudPadding)}, {&diagFiles_, 300, hudRowsH(3, hudPadding)}}};
     std::vector<std::pair<size_t, size_t>> rowsOf;  // tables [début, fin) de chaque rangée
     for (size_t i = 0; i < tables.size();) {
       size_t j = i + 1;
@@ -1921,7 +1929,7 @@ class EngineeringView : public SpaceView {
   }
   void resized() override {
     auto r = getLocalBounds().reduced(tok::gap);
-    groups_.setBounds(r.removeFromTop(40));  // R2-S : une seule rangée de 6 pages
+    groups_.setBounds(r.removeFromTop(kEngineeringNavH));
     r.removeFromTop(tok::gap);
     fmTool_.setBounds(r);  // R2-F (F-03a) : FM NETWORK (barre, NEURAL ou TABLE, aide clavier)
     crossTool_.setBounds(r);  // R2-F (F-03b) : CROSS NETWORK (barre, NEURAL ou TABLE, aide clavier)

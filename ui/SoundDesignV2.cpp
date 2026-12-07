@@ -44,7 +44,7 @@ namespace {
 namespace sg {
 constexpr int kCellW = tok::nexusMicro.w, kCellH = tok::nexusMicro.h;  // 64 x 74
 constexpr int kSecH = 20;
-constexpr int kNavH = 40, kMarginX = 8, kMarginY = 4, kNavGap = 6;
+constexpr int kNavH = 36, kMarginX = 8, kMarginY = 4, kNavGap = 6;
 constexpr int kMinW = 1440, kMinH = 818;
 constexpr int kFlowRowH = 160;  // Deux chemins parallèles, puis CROSS AUDIO et GLOBAL, lisibles ensemble.
 }  // namespace sg
@@ -365,9 +365,9 @@ class SoundDesignView2 : public SpaceView {
     else if (tab_ == 1)
       h = self->layoutFm(page, false);
     else if (tab_ == 2)
-      h = full(pw) ? 790 : self->stackCross(page);
+      h = full(pw) ? 770 : self->stackCross(page);
     else if (tab_ == 3)
-      h = full(pw) ? std::max(kMinH - 36, self->processHeight(pw)) : self->stackProcess(page);
+      h = full(pw) ? std::max(770, self->processHeight(pw)) : self->stackProcess(page);
     else if (tab_ == 4)
       h = self->modulationHeight(pw);
     else
@@ -648,7 +648,7 @@ class SoundDesignView2 : public SpaceView {
   }
   int layoutWavetable(juce::Rectangle<int> r, bool apply) {
     const bool wide = r.getWidth() >= 1050;
-    const int total = wide ? 790 : 3 * 790 + 16;
+    const int total = wide ? 770 : 3 * 790 + 16;
     if (!apply) return total;
     const int h = wide && r.getHeight() < 2000 ? std::max(total, std::min(r.getHeight(), 1000)) : 790;
     wtPlate_.setBounds(r.withHeight(wide ? h : total));
@@ -731,7 +731,10 @@ class SoundDesignView2 : public SpaceView {
     const int n = r.getWidth() >= 1050 ? 4 : 2;
     const bool wide = r.getWidth() >= 950;
     const int topH = wide ? 246 : 500;
-    const int opH = 532, total = 12 + topH + ((4 + n - 1) / n) * opH;
+    // At the default 1440 x 900 window, remove space between sections rather
+    // than reducing the controls. Larger windows keep the relaxed card height.
+    const int opH = n == 4 ? (apply ? std::clamp(r.getHeight() - topH - 12, 512, 532) : 512) : 532;
+    const int total = 12 + topH + ((4 + n - 1) / n) * opH;
     if (!apply) return total;
     fmPlate_.setBounds(r.withHeight(total));
     auto area = fmPlate_.getLocalBounds().reduced(8, 0);
@@ -754,6 +757,7 @@ class SoundDesignView2 : public SpaceView {
     fmCommon_[0]->setBounds(cx + 10, my + 36, commonW - 20, 118);
     fmCommon_[1]->setBounds(cx + 4, my + 170, commonW - 8, 62);
     const int opY = ny + topH + 10, opW = (area.getWidth() - (n - 1) * 8) / n;
+    const int sectionH = opH < 532 ? 20 : 22, rowStep = opH < 532 ? 60 : 62;
     const std::array<std::vector<int>, 5> order{{{2, 1, 5, 3, 4, 6}, {7, 9, 10}, {12, 13, 8}, {14, 15, 17}, {0, 11, 16}}};
     for (int op = 0; op < 4; ++op) {
       const int x = nx + (op % n) * (opW + 8);
@@ -762,15 +766,15 @@ class SoundDesignView2 : public SpaceView {
       opTag_[op]->setBounds(x + 4, y + 4, opW - 8, 26);
       y += 34;
       for (int group = 0; group < 5; ++group) {
-        opSections_[op][group]->setBounds(x + 12, y, opW - 24, 22);
-        y += 22;
+        opSections_[op][group]->setBounds(x + 12, y, opW - 24, sectionH);
+        y += sectionH;
         int j = 0;
         for (int index : order[group]) {
           const int cell = (opW - 24) / 3;
-          ops_[op][index]->setBounds(x + 12 + (j % 3) * cell, y + (j / 3) * 62, cell - 5, 58);
+          ops_[op][index]->setBounds(x + 12 + (j % 3) * cell, y + (j / 3) * rowStep, cell - 5, 58);
           ++j;
         }
-        y += ((j + 2) / 3) * 62;
+        y += ((j + 2) / 3) * rowStep;
       }
     }
     return total;
@@ -1034,7 +1038,7 @@ class SoundDesignView2 : public SpaceView {
       m.params.push_back(make(*m.host, id, moduleCaption(m.typeId, id, filter), accent));
     }
   }
-  static constexpr int kHeadH = 36, kBoxPad = 8, kModGap = 20;
+  static constexpr int kHeadH = 36, kBoxPad = 8, kModGap = 16;
   // OUTPUT SAFETY : boîte de module (étiquette + deux cellules) placée après GLOBAL CHAIN, dernier étage du moteur
   // (WS-S03 : « GLOBAL CHAIN après, puis OUTPUT SAFETY ») ; actions EXCITE et CAPTURE à côté
   static constexpr int kSideW = 200;
@@ -1058,16 +1062,17 @@ class SoundDesignView2 : public SpaceView {
     auto side = r.removeFromRight(kSideW);
     r.removeFromRight(8);
     if (auto* card = pages_[2].findChildWithID("process.output.card")) card->setBounds(side);
+    const bool compactSide = side.getHeight() < 644;
     side = side.reduced(8, 0).withTrimmedTop(44).withTrimmedBottom(8);
     layoutSafety(side.removeFromTop(kSafetyH));
-    side.removeFromTop(18);
-    excite_.setBounds(side.removeFromTop(36).reduced(5, 0));
-    if (auto* note = pages_[2].findChildWithID("process.excite.note")) note->setBounds(side.removeFromTop(48));
-    side.removeFromTop(12);
-    capture_.setBounds(side.removeFromTop(36).reduced(5, 0));
-    if (auto* note = pages_[2].findChildWithID("process.capture.note")) note->setBounds(side.removeFromTop(48));
-    side.removeFromTop(16);
-    if (auto* card = pages_[2].findChildWithID("process.order.card")) card->setBounds(side.removeFromTop(150));
+    side.removeFromTop(compactSide ? 12 : 18);
+    excite_.setBounds(side.removeFromTop(compactSide ? 32 : 36).reduced(5, 0));
+    if (auto* note = pages_[2].findChildWithID("process.excite.note")) note->setBounds(side.removeFromTop(compactSide ? 36 : 48));
+    side.removeFromTop(compactSide ? 8 : 12);
+    capture_.setBounds(side.removeFromTop(compactSide ? 32 : 36).reduced(5, 0));
+    if (auto* note = pages_[2].findChildWithID("process.capture.note")) note->setBounds(side.removeFromTop(compactSide ? 36 : 48));
+    side.removeFromTop(compactSide ? 12 : 16);
+    if (auto* card = pages_[2].findChildWithID("process.order.card")) card->setBounds(side.removeFromTop(compactSide ? 120 : 150));
     if (auto* note = pages_[2].findChildWithID("process.order.note")) {
       if (auto* card = pages_[2].findChildWithID("process.order.card")) note->setBounds(card->getBounds().reduced(8, 0).withTrimmedTop(42).withTrimmedBottom(10));
     }
@@ -1242,7 +1247,7 @@ class SoundDesignView2 : public SpaceView {
     rsec("Follower 2 / FM", {{P::Fol2Attack, "ATK"}, {P::Fol2Release, "REL"}}, {MS::Follower2});
     rsec("Follower 3 / GLOBAL", {{P::Fol3Attack, "ATK"}, {P::Fol3Release, "REL"}}, {MS::Follower3});
   }
-  static int envRowHeight(int width) { return width >= 720 ? 118 : 22 + 110 + 2 * 78 + 8; }
+  static int envRowHeight(int width) { return width >= 720 ? 114 : 22 + 110 + 2 * 78 + 8; }
   static int envPlateHeight(int width) { return 50 + 5 * envRowHeight(width); }
   int modulationHeight(int width) const {
     if (width >= 1280) return envPlateHeight(width * 60 / 100 - 16) + 152;
@@ -1269,7 +1274,7 @@ class SoundDesignView2 : public SpaceView {
   }
   void layoutEnvPlate() {
     auto c = inner(envPlate_);
-    const int rh = c.getWidth() >= 720 ? std::max(118, c.getHeight() / 5) : envRowHeight(c.getWidth());
+    const int rh = c.getWidth() >= 720 ? std::max(114, c.getHeight() / 5) : envRowHeight(c.getWidth());
     for (int e = 0; e < 5; ++e) {
       auto& row = env_[e];
       const int y = c.getY() + e * rh;
@@ -1281,9 +1286,10 @@ class SoundDesignView2 : public SpaceView {
         const int x = c.getRight() - controlsW - 8;
         row.tag->setBounds(c.getX() + 8, y + 9, 60, 22);
         envEd_[e]->setBounds(c.getX() + 68, y + 8, ew, rh - 22);
-        for (size_t k = 0; k < row.knobs.size(); ++k) row.knobs[k]->setBounds(x + int(k) * 60, y + 4, 58, 70);
+        const int knobH = rh < 118 ? 66 : 70;
+        for (size_t k = 0; k < row.knobs.size(); ++k) row.knobs[k]->setBounds(x + int(k) * 60, y + 4, 58, knobH);
         const int choiceW = controlsW / static_cast<int>(row.choices.size());
-        for (size_t k = 0; k < row.choices.size(); ++k) row.choices[k]->setBounds(x + int(k) * choiceW, y + 74, choiceW - 5, 38);
+        for (size_t k = 0; k < row.choices.size(); ++k) row.choices[k]->setBounds(x + int(k) * choiceW, y + 4 + knobH, choiceW - 5, 38);
       } else {
         row.tag->setBounds(c.getX() + 8, y + 4, 80, 20);
         envEd_[e]->setBounds(c.getX() + 8, y + 28, c.getWidth() - 16, 104);

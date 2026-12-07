@@ -876,9 +876,9 @@ void MatrixPage::closeGestures() { d_->table.closeGesture(); d_->table.closeEntr
 bool MatrixPage::sideBySide(int width) { return width >= kSideBySideW; }
 
 // Full-size MATRIX uses its own viewport for routes. Keep this minimum below the
-// available 1440 x 1000 canvas after the editor header and SOUND DESIGN tabs;
+// available 1440 x 900 canvas after the compact header and SOUND DESIGN tabs;
 // otherwise the parent adds an unnecessary second scrollbar.
-int MatrixPage::stackedHeight(int width) const { return sideBySide(width) ? 800 : 1480; }
+int MatrixPage::stackedHeight(int width) const { return sideBySide(width) ? 770 : 1480; }
 
 void MatrixPage::refresh() {
   auto& o = *d_;

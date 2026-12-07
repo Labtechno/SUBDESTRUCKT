@@ -60,16 +60,30 @@ static int testDayWorkflow(const char* directory) {
   }
   for (int tick = 0; tick < 3; ++tick) m->refreshNow();
   auto values = p.parameters().values();
+  check(m->getWidth() == 1440 && m->getHeight() == 900 && m->zoomPercent() == 100,
+        "default window remains 1440x900 at 100 percent");
+  save(*m, "1440x900-performance");
   check(m->numTabs(1) == 6, "six Sound Design tabs");
-  for (auto size : {juce::Point<int>{1536, 1024}, juce::Point<int>{1440, 1000}, juce::Point<int>{960, 760}}) {
+  for (auto size : {juce::Point<int>{1536, 1024}, juce::Point<int>{1440, 1000}, juce::Point<int>{1440, 900}, juce::Point<int>{960, 760}}) {
     m->setSize(size.x, size.y);
     host.setSize(size.x, size.y);
+    if (size.x >= 1440) {
+      auto& header = m->barComponent();
+      bool fits = header.getHeight() <= 76 && m->peakDisplay().getHeight() >= 44 && m->panicButton().isShowing();
+      std::vector<juce::Rectangle<int>> boxes;
+      for (auto* child : header.getChildren()) if (child->isShowing()) {
+        fits &= !child->getBounds().isEmpty() && header.getLocalBounds().contains(child->getBounds());
+        for (auto b : boxes) fits &= !b.intersects(child->getBounds());
+        boxes.push_back(child->getBounds());
+      }
+      check(fits, "compact header keeps every visible control separate and PEAK at full height");
+    }
     for (auto st : std::vector<std::pair<int, int>>{{1, 0}, {1, 1}, {1, 2}, {1, 3}, {1, 4}, {1, 5}, {2, 0}, {2, 1}, {2, 3}, {2, 4}, {2, 6}}) {
       m->showSubTab(st.first, st.second);
       for (int tick = 0; tick < 3; ++tick) m->refreshNow();
       m->refreshLayout();
       m->viewport().setViewPosition(0, 0);
-      const auto name = juce::String(size.x) + "-" + juce::String(st.first) + "-" + juce::String(st.second);
+      const auto name = juce::String(size.x) + "x" + juce::String(size.y) + "-" + juce::String(st.first) + "-" + juce::String(st.second);
       std::set<int> ids;
       bool contained = true, withinViewport = true;
       int viewportControls = 0;
@@ -98,6 +112,13 @@ static int testDayWorkflow(const char* directory) {
       });
       check(contained, (name + " controls within panels").toRawUTF8());
       if (checkViewport) check(withinViewport && viewportControls > 0, (name + " controls visible without page scrolling").toRawUTF8());
+      if (size.x >= 1440) {
+        const auto* view = vp.getViewedComponent();
+        const bool fits = view && view->getWidth() <= vp.getMaximumVisibleWidth() && view->getHeight() <= vp.getMaximumVisibleHeight();
+        if (!fits && view) std::printf("PAGE SCROLL %s content %dx%d visible %dx%d\n", name.toRawUTF8(), view->getWidth(), view->getHeight(),
+                                      vp.getMaximumVisibleWidth(), vp.getMaximumVisibleHeight());
+        check(fits, (name + " no outer page scrolling at 100 percent").toRawUTF8());
+      }
       save(*m, name);
       visit([&](juce::Component& c) {
         if (dynamic_cast<SpaceView*>(&c) && c.isShowing()) save(c, name + "-page");
@@ -186,11 +207,11 @@ static int testDayWorkflow(const char* directory) {
       {ParamId::DstFm2Type,8}, {ParamId::DstGl1Type,4}, {ParamId::DstGl2Type,0}, {ParamId::FltGlPos,1}}) {
     ParamLink parameter(p,id,nullptr); parameter.complete(value);
   }
-  for (auto size : {juce::Point<int>{1536,1024}, juce::Point<int>{1440,1000}}) {
+  for (auto size : {juce::Point<int>{1536,1024}, juce::Point<int>{1440,1000}, juce::Point<int>{1440,900}}) {
     m->setSize(size.x,size.y); host.setSize(size.x,size.y); m->showSubTab(1,3);
     for (int tick=0;tick<3;++tick) m->refreshNow();
     m->refreshLayout();
-    save(*m,juce::String(size.x)+"-process-reference");
+    save(*m,juce::String(size.x)+"x"+juce::String(size.y)+"-process-reference");
     bool visible=true;
     visit([&](juce::Component& c) {
       if (c.isShowing() && dynamic_cast<BoundControl*>(&c) && !dynamic_cast<CurveHandle*>(&c)) {
