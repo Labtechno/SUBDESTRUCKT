@@ -77,7 +77,9 @@ Le propriétaire valide cette proposition par « je valide » le 7 décembre : z
 
 ## MATRIX — organisation validée
 
-![Organisation MATRIX validée](maquettes-sound-design/MATRIX-ORGANISATION-VALIDEE.png)
+![Organisation MATRIX avancée validée](maquettes-sound-design/MATRIX-AVANCEE-ORGANISATION-VALIDEE.png)
+
+**Référence actuelle : MATRIX avancée**, validée le 7 décembre après décision de regrouper ici les fonctions d’ENGINEERING → MODULATION. La [première maquette en cartes](maquettes-sound-design/MATRIX-ORGANISATION-VALIDEE.png) reste conservée comme historique ; les compléments ci-dessous priment.
 
 Le propriétaire apprécie les fonctionnalités actuelles et le cadre réseau, mais demande une présentation distincte de Serum. Après présentation de la maquette en cartes, il valide par « je valide » le 7 décembre.
 
@@ -90,6 +92,20 @@ Le propriétaire apprécie les fonctionnalités actuelles et le cadre réseau, m
 - Adapter les cartes et le réseau aux petites fenêtres, au zoom et à Inspector, avec toutes les commandes accessibles. Vérifier notamment navigation clavier, défilement jusqu’à la 64e liaison, sélection réciproque carte/réseau et accès aux destinations après séparation WAVETABLE/FM.
 
 Référence de présentation approuvée ; **aucun changement produit effectué par cet enregistrement**.
+
+### Regroupement de la modulation avancée — validé
+
+Le propriétaire approuve la suppression de l’onglet MODULATION d’ENGINEERING après transfert de ses fonctions, puis valide la nouvelle maquette MATRIX par « je valide ». SOUND DESIGN → MODULATION reste la page des sources (enveloppes, LFO, etc.). MATRIX devient le lieu commun de leurs assignations et de leur édition avancée ; aucune matrice supplémentaire n’est créée.
+
+- Conserver les cartes et le réseau à droite. Sous les cartes, ajouter un **éditeur avancé repliable**, associé à l’identifiant de la liaison sélectionnée. Carte, graphe et éditeur partagent la sélection. Replier cet éditeur libère la hauteur pour les cartes ; les quatre cartes montrées sur six liaisons illustratives ne sont pas une limitation de capacité.
+- Transférer l’éditeur de courbe personnalisée `PointCurveEditor` et le comportement de validation de `ModTool` (`ui/EngineeringView.cpp`) : modifier les points met à jour la courbe Custom de la même liaison, avec ses transactions existantes. Le graphe représente une fonction de transfert entrée/sortie, pas une enveloppe temporelle. Aucun bouton APPLY ni duplication d’état n’est introduit.
+- Présenter RATE (Control/Audio), SMOOTH, LOCK (protection Randomize/Mutate), état de la liaison et REMOVE à côté de la courbe. Conserver MODE, VIA et son dosage ainsi que les commandes déjà décrites sur les cartes. L’état ACTIVE est une lecture ; ON reste la commande d’activation.
+- Conserver une vue **TABLE**, la recherche source/destination et les filtres ALL / ACTIVE / INACTIVE / MODULATED. Ce sont des modes locaux de MATRIX, pas de nouveaux onglets principaux. Préserver les causes d’inactivité, compteurs, raccourcis clavier et accès Inspector.
+- Lors du transfert de l’ajout de liaison, conserver les fonctions de sélection de source/destination, destination depuis l’Inspector, profondeur et cadence ; elles restent accessibles via **+ Add link**, même si le formulaire n’est pas ouvert dans la maquette.
+- Ne supprimer l’ancien onglet qu’après vérification de la couverture fonctionnelle : ajout/retrait, absence de doublons, 64 liaisons, activation, dosage signé, modes, courbes prédéfinies/personnalisées, VIA, cadence, lissage, verrous, recherche, filtres, sélection et navigation réseau, Undo/Redo et persistance. Rediriger les anciennes adresses d’outil et les raccourcis vers MATRIX sans modifier les données sonores.
+- Corriger à la réalisation les écarts de l’image générée : la miniature Custom doit correspondre exactement aux points du grand éditeur ; les autres miniatures reflètent leurs courbes réelles. Les chevrons, valeurs, couleurs et légendes doivent venir des composants du produit.
+
+La nouvelle maquette est validée comme organisation ; le regroupement et la suppression de l’ancien onglet ne sont **pas encore implémentés**. Voir aussi [ENGINEERING — organisation](ENGINEERING-ORGANISATION.md).
 
 ## Portée et suite
 
