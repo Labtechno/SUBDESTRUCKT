@@ -25,7 +25,7 @@
 
 ## Point de reprise actuel
 
-Décision supplémentaire du 7 décembre : retirer les poignées d’assignation « DRAG » et les petites icônes équivalentes de MODULATION (enveloppes, LFO, Random, Chaos, Followers), conserver l’assignation par clic droit et l’édition des courbes. Cette simplification est validée, non encore intégrée ; la maquette complète MODULATION reste à établir. Voir [organisation SOUND DESIGN](SOUND-DESIGN-ORGANISATION.md).
+Décision supplémentaire du 7 décembre : retirer les poignées d’assignation « DRAG » et les petites icônes équivalentes de MODULATION (enveloppes, LFO, Random, Chaos, Followers), conserver l’assignation par clic droit et l’édition des courbes. Cette simplification est validée, non encore intégrée. Une maquette MODULATION a ensuite été présentée, sans validation globale à ce stade. Le propriétaire demande un **zoom manuel indépendant pour chacune des cinq enveloppes, sans cadrage automatique**. Prévoir dans la prochaine proposition − / +, une durée visible et un cadrage « Tout voir » ponctuel ; la molette existe déjà, mais le double-clic réactive actuellement l’automatisme. Demande consignée, produit et image pas encore modifiés. Voir [organisation SOUND DESIGN](SOUND-DESIGN-ORGANISATION.md).
 
 1. Lire l’[audit GitHub du 6 décembre](AUDIT-GITHUB-2026-12-06.md), qui distingue le dernier code `f2ebe47`, les preuves automatiques `75bb80c` / `a5f5ad8` et la livraison physique `18a5801`.
 2. Le dépôt est **privé**, confirmé par l’API ; accès du connecteur en lecture/écriture vérifié. Branche de travail inchangée : `feature/arch-g4-full-development`. `main` diverge et n’a pas été mis à jour ni fusionné.

@@ -50,7 +50,7 @@ La barre supérieure, le logo et les composants doivent reprendre la finition d�
 - Les types illustrés sont des exemples : WT F1 MULTI / N1 FOLD / OFF ; FM OFF / D1 CRUSH / S2 SPECTRAL ; GLOBAL S1 RING/SHIFT / OFF / F3 DRIVE en POST. Ils ne constituent pas une modification du preset initial. Les unités, couleurs et états finaux restent ceux du produit.
 - La légende PRE/POST devra écrire DESTRUCT 1 / DESTRUCT 2 ou DST1 / DST2 : les abréviations D1/D2 de l’image ne doivent pas être confondues avec les algorithmes D1 CRUSH et D2 GLITCH. Vérifier la lisibilité et le défilement pour les combinaisons de modules plus chargées que cet exemple.
 
-## MODULATION — simplification approuvée, maquette à établir
+## MODULATION — simplification approuvée, maquette proposée
 
 Le 7 décembre, le propriétaire juge les poignées « DRAG » inutiles puisque l’assignation est accessible par clic droit, puis valide la proposition de les retirer par « je valide ».
 
@@ -58,7 +58,22 @@ Le 7 décembre, le propriétaire juge les poignées « DRAG » inutiles puisque 
 - Conserver l’assignation par le menu du clic droit, les sources et les liaisons existantes. Aucun paramètre de modulation ni routage enregistré n’est supprimé.
 - Conserver les gestes d’édition des courbes d’enveloppe et de LFO : la suppression vise l’assignation par poignées, pas la manipulation de la forme.
 - Cette exception à la conservation des interactions est explicitement approuvée pour MODULATION. Elle ne s’étend pas automatiquement aux poignées Y2 de PROCESS ou à d’autres pages.
-- Décision enregistrée pour la future maquette et l’intégration ; aucun changement produit effectué dans ce commit documentaire. La maquette complète MODULATION reste à présenter.
+- Décision enregistrée pour la maquette et l’intégration ; aucun changement produit effectué dans ce commit documentaire.
+
+Une maquette a été présentée le 7 décembre : cinq enveloppes à gauche (courbe, étapes temporelles, puis choix de comportement), quatre LFO en grille à droite, Random / Chaos / Followers en bas. Les suiveurs indiquent WT, FM et après GLOBAL, conformément aux aides du produit. LFO4 illustre OPTIONS actif, qui remplace les six commandes principales par DELAY / RISE / SMOOTH / ONE SHOT. Les sources restent indépendantes : aucune chaîne enveloppes → LFO → suiveurs n’est créée. Cette proposition complète n’a pas encore reçu de validation ; le propriétaire demande ensuite un changement du zoom des enveloppes.
+
+### Zoom des enveloppes — demande du propriétaire
+
+Le propriétaire refuse le zoom automatique et demande un contrôle manuel pour chaque enveloppe. Cette instruction concerne AMP, WT, FM, AUX1 et AUX2, indépendamment ; elle ne vaut pas validation de toute la maquette.
+
+- Supprimer le mode de cadrage automatique continu : modifier une durée, le sustain, une courbure ou recevoir une valeur modulée ne doit pas recadrer la vue. L’échelle choisie reste fixe, y compris à la fin d’un geste d’édition.
+- Proposition de commandes à représenter dans la prochaine maquette : **− / +**, durée visible avec unité, molette sur la courbe. Chaque enveloppe conserve son propre réglage ; changer d’onglet ne le réinitialise pas. Il s’agit d’un état de vue, pas d’un paramètre sonore automatisable.
+- Proposer **Tout voir** pour un cadrage ponctuel, déclenché uniquement par l’utilisateur, puis conserver ce cadrage fixe. Le double-clic sur le fond peut reprendre cette action ; il ne doit plus réactiver un suivi automatique. Préserver les gestes sur les points et les poignées de courbure.
+- Prévoir une échelle initiale fixe et lisible. En SYNC, afficher les unités musicales ; hors SYNC, les secondes / millisecondes. Définir explicitement la conversion ou les échelles indépendantes lors d’un changement d’unité, sans ajustement dépendant de la forme.
+- Vérification du fonctionnement actuel : `ui/ModEditors.h/.cpp`, `TimeEnvelopeEditor` possède déjà `manualWindow_` par instance et le zoom à la molette. `window()` revient à `autoWindowFor()` quand cet état vaut zéro ; `resetWindow()`, appelé au double-clic sur le fond, remet actuellement cet état à zéro. Cette réactivation doit disparaître lors de l’intégration.
+- Recette future : modifier ATK/DEC/REL et les courbures sans déplacement de l’échelle ; vérifier l’indépendance des cinq vues, le retour après changement d’onglet, le cadrage ponctuel suivi d’une nouvelle édition, ainsi que SYNC et les bornes du zoom. Aucun changement de son, de preset ou d’automatisation ne doit découler du zoom.
+
+Demande et proposition de commandes consignées, **non encore intégrées au produit ni dessinées dans l’image présentée**.
 
 ## Portée et suite
 
