@@ -423,7 +423,7 @@ void Paint::choice(Graphics& g, Rect b, const String& label, const String& optio
 {
     text(g, withTopHeight(b, 0, 16), label, 9.6f, graphite);
     key(g, withTopHeight(b.reduced(1, 0), 24, 26), option, state, c);
-    chevron(g, {b.getCentreX(), b.getY()+60});
+    if (b.getHeight() >= 64) chevron(g, {b.getCentreX(), b.getY() + 60});
 }
 
 void Paint::field(Graphics& g, Rect b, const String& label, const String& counter, Colour accent, State state) const

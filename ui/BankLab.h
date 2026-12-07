@@ -266,6 +266,7 @@ class BankLabPage : public juce::Component {
   // rangée de la banque
   juce::Label bankTitle_, draftTag_, draftBox_, shapesTitle_, shapesInfo_, playingInfo_, legend_, hint_, drawTitle_, drawInfo_, toolTitle_, gridTitle_,
       shapeTitle_, recipeTitle_, seedTitle_, amountTitle_, libraryTitle_;
+  std::shared_ptr<const juce::Image> daySurface_;
   juce::Rectangle<int> shapesPlate_, drawPlate_;  // plaques peintes (disposition)
   juce::ComboBox bankList_, cycle_, gridSize_, recipe_, recipeSize_, libraryList_;
   juce::Slider seed_, amount_;

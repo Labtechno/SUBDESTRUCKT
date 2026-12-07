@@ -1,5 +1,7 @@
 # ENGINEERING — organisation validée le 7 décembre 2026
 
+> Mise en œuvre autorisée le 7 décembre (« go pour toutes les modifs »). Pour l’état du code, les captures réelles et les réserves, voir [le compte rendu d’intégration](DA-05-INTEGRATION-WORKFLOW.md). Les statuts de proposition ci-dessous sont conservés comme historique des décisions.
+
 Après présentation de six maquettes, le propriétaire dit : « je valide tous sauf Modulation , je me demande si il ne faudrait pas supprimer cet onglet ? c'est un doublon ave cmodulation dans sound design non ? ». FM NETWORK, CROSS NETWORK, BANK LAB, SETUP et TOOLS sont donc validés ; la maquette ENGINEERING MODULATION ne l’est pas.
 
 Il approuve ensuite le regroupement des fonctions de modulation avancée dans SOUND DESIGN → MATRIX (« oui ok je valide »), puis valide la maquette MATRIX enrichie par « je valide ». Voir [la spécification MATRIX](SOUND-DESIGN-ORGANISATION.md). ENGINEERING aura **cinq onglets** : FM NETWORK, CROSS NETWORK, BANK LAB, SETUP, TOOLS. Les six onglets encore dessinés dans les images ci-dessous constituent un état intermédiaire : enlever MODULATION de la navigation finale, après transfert complet de ses fonctions.

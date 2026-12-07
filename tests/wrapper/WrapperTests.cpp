@@ -1188,8 +1188,11 @@ void captureR2PBubbles(const char* dir);  // R2-P : bulles réelles dans l'édit
 void captureR2O(const char* dir);  // R2-O : maquette des anneaux de modulation (captures seules)
 void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette (captures seules)
 
+#include "DaWorkflowTests.h"
+
 int testDa05Opacity();
 int main(int argc, char** argv) {
+  if (const char* out = std::getenv("SBD_DAY_WORKFLOW_TEST")) return testDayWorkflow(out);
   if (std::getenv("SBD_DA05_OPACITY_TEST") != nullptr) {
     juce::ScopedJuceInitialiser_GUI gui;
     juce::TemporaryFile displayFile(".txt"), helpFile(".txt"), midiFile(".txt");

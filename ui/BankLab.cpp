@@ -1,3 +1,4 @@
+#include "ui/day/DayStyle.h"
 // SUBDESTRUCKT — R2-R (étape 6, INC-21) : page BANK LAB (voir BankLab.h ; cahier des charges et maquettes :
 // docs/ARCH-UI-04-R2/R-BANK-LAB/).
 #include "ui/BankLab.h"
@@ -328,7 +329,7 @@ const juce::Image& ShapeGrid::thumb(Cell c, float scale) {
 void ShapeGrid::paint(juce::Graphics& g) {
   const auto a = gridArea();
   const float scale = g.getInternalContext().getPhysicalPixelScaleFactor();
-  g.fillAll(tok::panel);  // opaque (couleur de la plaque SHAPES) : rien n'est peint dessous
+  g.fillAll(day::active(*this) ? day::smoke : tok::panel);  // opaque (couleur de la plaque SHAPES) : rien n'est peint dessous
   const int nx = draft_.nx(), ny = draft_.ny();
   const bool colsSel = sel_.kind == Selection::Kind::Columns, tabsSel = sel_.kind == Selection::Kind::Tables;
   // numéros des colonnes et noms des tables (fixes au défilement)
@@ -704,8 +705,8 @@ void WaveEditor::paint(juce::Graphics& g) {
 
 void WaveEditor::paintBack(juce::Graphics& g) const {
   const auto a = area();
-  g.fillAll(tok::panel);  // opaque (couleur de la plaque DRAW)
-  g.setColour(tok::glass);
+  g.fillAll(day::active(*this) ? day::smoke : tok::panel);  // opaque (couleur de la plaque DRAW)
+  g.setColour(day::active(*this) ? day::smoke : tok::glass);
   g.fillRoundedRectangle(a, tok::radius);
   g.setColour(tok::glassEdge);
   g.drawRoundedRectangle(a.reduced(0.5f), tok::radius, 1.0f);
@@ -1534,6 +1535,62 @@ void BankLabPage::openLibraryFile(const juce::File& f) {
 void BankLabPage::layoutRows(juce::Rectangle<int> r, bool apply, int* height) const {
   const int top = r.getY();
   auto* self = const_cast<BankLabPage*>(this);
+  if (r.getWidth() >= 1150) {
+    const int side = 270, gap = 12, mid = r.getWidth() - 2 * side - 2 * gap;
+    auto left = juce::Rectangle<int>(r.getX() + 12, top + 34, side - 24, 720);
+    auto right = left.withX(r.getRight() - side + 12);
+    const auto put = [&](juce::Component& c, juce::Rectangle<int>& a, int h = 34) {
+      auto b = a.removeFromTop(h);
+      if (apply) c.setBounds(b.reduced(2));
+    };
+    put(self->bankTitle_, left, 22);
+    put(self->bankList_, left);
+    put(*self->import_, left);
+    put(self->cycle_, left);
+    put(*self->export_, left);
+    left.removeFromTop(20);
+    put(self->recipeTitle_, left, 24);
+    put(self->recipe_, left);
+    put(self->recipeSize_, left);
+    put(self->seedTitle_, left, 20);
+    put(self->seed_, left);
+    put(self->amountTitle_, left, 20);
+    put(self->amount_, left);
+    put(*self->create_, left, 40);
+    put(self->draftTag_, right, 22);
+    put(self->draftBox_, right, 90);
+    put(*self->apply_, right, 40);
+    put(*self->revert_, right, 36);
+    right.removeFromTop(22);
+    put(self->libraryTitle_, right, 24);
+    put(self->libraryName_, right);
+    put(*self->save_, right, 40);
+    put(self->libraryList_, right);
+    put(*self->open_, right, 40);
+    const int cx = r.getX() + side + gap;
+    int y = top + 8;
+    const std::vector<Item> sh{{&self->shapesTitle_, 62}, {&self->shapesInfo_, 150}, {&self->playingInfo_, std::min(mid - 20, 350)},
+                               {&self->legend_, 56},      {&self->hint_, 180},       {self->copy_.get(), 96},
+                               {self->paste_.get(), 96},  {self->insert_.get(), 96}, {self->delete_.get(), 96}};
+    const int hh = flow({cx + 12, y, mid - 24, 0}, sh, apply);
+    if (apply) {
+      self->shapesPlate_ = {cx, top, mid, hh + kGridH + 24};
+      self->grid_->setBounds(cx + 10, y + hh, mid - 20, kGridH);
+    }
+    y += hh + kGridH + 28;
+    const int drawTop = y;
+    std::vector<Item> dh{{&self->drawTitle_, 52}, {&self->drawInfo_, 120}, {self->prev_.get(), 30}, {self->next_.get(), 30},  {&self->toolTitle_, 36},
+                         {&self->tool_, 170},     {&self->gridTitle_, 36}, {&self->gridSize_, 96},  {self->snap_.get(), 110}, {&self->shapeTitle_, 46}};
+    for (auto& q : self->quick_) dh.push_back({q.get(), 86});
+    y += flow({cx + 12, y + 4, mid - 24, 0}, dh, apply) + 8;
+    const int edH = std::max(kMinDrawH, r.getBottom() - y - 12);
+    if (apply) {
+      self->editor_->setBounds(cx + 10, y, mid - 20, edH);
+      self->drawPlate_ = {cx, drawTop, mid, y + edH + 10 - drawTop};
+    }
+    if (height) *height = std::max(754, y + edH + 10 - top);
+    return;
+  }
   // rangée de la banque : à gauche la banque et les fichiers, à droite le brouillon (passe dessous si la place manque)
   const std::vector<Item> left{{&self->bankTitle_, 40}, {&self->bankList_, 270}, {self->import_.get(), 116}, {&self->cycle_, 124}, {self->export_.get(), 116}};
   int leftW = 0;
@@ -1616,6 +1673,17 @@ void BankLabPage::resized() { layoutRows(getLocalBounds(), true, nullptr); }
 void BankLabPage::paint(juce::Graphics& g) {
   auto plate = [&](juce::Rectangle<int> r) {
     if (r.isEmpty()) return;
+    if (day::active(*this)) {
+      day::painter().panel(g, r.toFloat(), {}, day::cyan);
+      {
+        juce::Graphics::ScopedSaveState save(g);
+        g.reduceClipRegion(r.withTrimmedTop(30).reduced(7));
+        if (!daySurface_) daySurface_ = day::decor::acquireCeramicSurface();
+        if (daySurface_) day::decor::ceramicEngineering(g, r.toFloat(), *daySurface_);
+      }
+      day::decor::frameHardware(g, r.toFloat());
+      return;
+    }
     g.setColour(tok::panel);
     g.fillRoundedRectangle(r.toFloat(), tok::radius);
     g.setColour(tok::panelEdge);
@@ -1623,12 +1691,16 @@ void BankLabPage::paint(juce::Graphics& g) {
     g.setColour(tok::wt);
     g.fillRect(static_cast<float>(r.getX() + 8), static_cast<float>(r.getY() + 9), 3.0f, 12.0f);
   };
+  if (getWidth() >= 1150) {
+    plate({0, 0, 270, getHeight()});
+    plate({getWidth() - 270, 0, 270, getHeight()});
+  }
   plate(shapesPlate_);
   plate(drawPlate_);
   // boîte du brouillon : jaune quand des changements attendent APPLY (ou qu'un refus est affiché)
   const auto b = draftBox_.getBounds().getUnion(draftTag_.getBounds()).expanded(10, 0).toFloat();
   const bool hot = draft_.dirty() || pendingJobs_ > 0 || statusError_;
-  g.setColour(hot ? tok::warn.withAlpha(0.10f) : tok::glass);
+  g.setColour(hot ? tok::warn.withAlpha(0.10f) : (day::active(*this) ? day::ceramic : tok::glass));
   g.fillRoundedRectangle(b, tok::radiusSmall);
   g.setColour(hot ? tok::warn : tok::glassEdge);
   g.drawRoundedRectangle(b.reduced(0.5f), tok::radiusSmall, 1.0f);

@@ -12,6 +12,7 @@ namespace sbd::ui {
 class SymbioticLook : public juce::LookAndFeel_V4 {
  public:
   SymbioticLook();
+  void drawLabel(juce::Graphics&, juce::Label&) override;
   void drawButtonBackground(juce::Graphics&, juce::Button&, const juce::Colour&, bool over, bool down) override;
   void drawButtonText(juce::Graphics&, juce::TextButton&, bool over, bool down) override;
   void drawToggleButton(juce::Graphics&, juce::ToggleButton&, bool over, bool down) override;

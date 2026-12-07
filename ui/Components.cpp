@@ -900,7 +900,8 @@ juce::String ModLinksCounter::text() const { return "Links " + juce::String(std:
 
 void ModLinksCounter::paint(juce::Graphics& g) {
   g.setFont(uiFont(tok::fontMicro + 0.5f, true));
-  g.setColour(shown_ >= kMaxModRoutes ? tok::alert : tok::textDim);  // limite atteinte : couleur d'alerte, le texte dit le nombre
+  g.setColour(shown_ >= kMaxModRoutes ? tok::alert
+                                      : (day::active(*this) ? day::graphite : tok::textDim));  // limite atteinte : couleur d'alerte, le texte dit le nombre
   g.drawText(text(), getLocalBounds(), juce::Justification::centredRight, false);
 }
 
@@ -1472,6 +1473,11 @@ bool SynapticTrack::textFits() const {
 }
 
 void SynapticTrack::paint(juce::Graphics& g) {
+  if (day::active(*this) && getHeight() < 32) {
+    day::painter().field(g, getLocalBounds().toFloat().reduced(1), labels_[juce::jlimit(0, count_ - 1, index_)], {}, day::accent(r2Domain(domainOf(id_))),
+                         day::state(!isEnabled(), false, isMouseOver(), focusShown(*this, false)));
+    return;
+  }
   if (r1()) {  // SYNAPTIC Machined Track (peintre partagé)
     const auto v = r1View();
     if (day::active(*this)) day::track(g, getLocalBounds(), v, day::componentAccent(*this, v.domain));
@@ -1804,6 +1810,11 @@ bool ActionCell::keyPressed(const juce::KeyPress& k) {  // AX-03 (B2-05) : Espac
 }
 
 void ActionCell::paintButton(juce::Graphics& g, bool over, bool down) {
+  if (day::active(*this) && !r1()) {
+    day::painter().key(g, getLocalBounds().toFloat().reduced(1), getButtonText(), day::state(!isEnabled(), down, over, focusShown(*this, false)),
+                       day::accent(accent_), getClickingTogglesState(), getToggleState());
+    return;
+  }
   if (r1()) {  // NEURAL CELL R1 : action momentanée = touche Action ; bascule = Toggle (témoin et ON / OFF)
     sbd::r2::CellView v;
     const bool toggle = getClickingTogglesState();
@@ -2103,6 +2114,7 @@ void OpticalDisplay::paint(juce::Graphics& g) {
   // monture Cybernetic HUD R1 à géométrie conservée (DB2-05) : verre, encadrement, titre, nature, source (prise) ;
   // le reflet du verre est dans la monture (aucune trame CRT)
   sbd::r2::HudMount m;
+  m.day = day::active(*this);
   m.domain = hudDomain_;
   m.title = title_;
   m.source = tap_;
@@ -2481,14 +2493,16 @@ int ParamPanel::layout(int width, bool apply) {
       if (apply) heads_.push_back({gr.first, {0, y, width, 18}});
       y += 20;
     }
-    int x = 0, rowH = 0;
+    int x = 0, rowH = 0, column = 0;
     for (size_t n = 0; n < gr.second.size(); ++n, ++k) {
       auto cell = preferredCell(gr.second[n], density_);
-      if (x > 0 && x + cell.getWidth() > width) {
+      if (x > 0 && (x + cell.getWidth() > width || (maxColumns_ > 0 && column >= maxColumns_))) {
         x = 0;
         y += rowH + tok::gap / 2;
         rowH = 0;
+        column = 0;
       }
+      ++column;
       if (apply && k < controls_.size()) controls_[k]->setBounds(x, y, std::min(cell.getWidth(), width), cell.getHeight());
       x += cell.getWidth() + tok::gap / 2;
       rowH = std::max(rowH, cell.getHeight());
@@ -2504,7 +2518,7 @@ void ParamPanel::paint(juce::Graphics& g) {
   for (const auto& h : heads_) {
     g.setColour(accent_.withAlpha(0.7f));
     g.fillRect(h.second.getX(), h.second.getY() + 8, 8, 2);
-    g.setColour(tok::textDim);
+    g.setColour(day::active(*this) ? day::graphite : tok::textDim);
     g.setFont(uiFont(tok::fontLabel, true));
     g.drawText(h.first, h.second.withTrimmedLeft(12), juce::Justification::centredLeft, false);
     g.setColour(tok::panelEdge);

@@ -1,3 +1,4 @@
+#include "ui/day/DayStyle.h"
 #include "ui/NeuralViews.h"
 #include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
@@ -60,7 +61,10 @@ void NeuralView::setMount(const sbd::r2::HudMount& m) {
   repaint();
 }
 
-void NeuralView::resized() { area_ = mountContent(getLocalBounds(), mount_).reduced(10.0f, 6.0f); }
+void NeuralView::resized() {
+  auto m=mount_;m.day=day::active(*this);if(m.day)m.flat=false;
+  area_ = mountContent(getLocalBounds(), m).reduced(10.0f, 6.0f);
+}
 
 void NeuralView::setScene(net::Scene s) {
   scene_ = std::move(s);
@@ -70,11 +74,17 @@ void NeuralView::setScene(net::Scene s) {
 
 void NeuralView::paint(juce::Graphics& g) {
   const auto t0 = juce::Time::getHighResolutionTicks();
-  sbd::r2::paintHudMount(g, getLocalBounds(), mount_);
+  auto m = mount_;
+  m.day = day::active(*this);
+  if (m.day) m.flat = false;
+  sbd::r2::paintHudMount(g, getLocalBounds(), m);
   scene_.hotValue = -1;
   if (hotSlot_ >= 0)
     for (size_t k = 0; k < scene_.links.size(); ++k)
       if (scene_.links[k].slot == hotSlot_) scene_.hotValue = static_cast<int>(k);
+  g.saveState();
+  g.reduceClipRegion(area_.getSmallestIntegerContainer());
+  g.addTransform(juce::AffineTransform::scale(zoom_, zoom_, area_.getX(), area_.getY()));
   net::paintScene(g, scene_);
   if (dragging_ && dragFromNode_ >= 0 && dragFromNode_ < static_cast<int>(scene_.nodes.size())) {
     // O-3 : liaison en cours de tirage (pointillé), cible permise allumée
@@ -95,6 +105,7 @@ void NeuralView::paint(juce::Graphics& g) {
     g.setColour(accent.withAlpha(dragSlot_ >= 0 || dragOverNode_ < 0 ? 0.95f : 0.4f));
     g.fillPath(d);
   }
+  g.restoreState();
   if (sbd::ui::focusShown(*this, false)) {
     g.setColour(tok::focus.withAlpha(0.7f));
     g.drawRoundedRectangle(area_.expanded(4.0f), tok::radiusSmall, 1.2f);
@@ -112,20 +123,20 @@ void NeuralView::paint(juce::Graphics& g) {
 
 void NeuralView::mouseMove(const juce::MouseEvent& e) {
   if (tool_.hostEditable()) {  // O-3 : pastille de profondeur survolée (bord plein, curseur ↕) ; nœud : curseur de tirage
-    const int chip = net::hitValueChip(scene_, e.position);
+    const int chip = net::hitValueChip(scene_, viewToScene(e.position));
     const int hot = chip >= 0 ? scene_.links[static_cast<size_t>(chip)].slot : -1;
     if (hot != hotSlot_ && depthLink_ == nullptr) {
       hotSlot_ = hot;
       repaint();
     }
     setMouseCursor(chip >= 0 ? juce::MouseCursor::UpDownResizeCursor
-                             : (net::hitNode(scene_, e.position) >= 0 ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor));
+                             : (net::hitNode(scene_, viewToScene(e.position)) >= 0 ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor));
     if (chip >= 0) {
       tool_.hostSetHover(-1);
       return;
     }
   }
-  tool_.hostSetHover(net::hitNode(scene_, e.position) >= 0 ? -1 : net::hitLink(scene_, e.position, 6.0f));
+  tool_.hostSetHover(net::hitNode(scene_, viewToScene(e.position)) >= 0 ? -1 : net::hitLink(scene_, viewToScene(e.position), 6.0f / zoom_));
 }
 
 void NeuralView::mouseExit(const juce::MouseEvent&) {
@@ -143,8 +154,8 @@ void NeuralView::mouseDown(const juce::MouseEvent& e) {
   if (tool_.hostEditable()) {
     // O-3 : clic droit sur une liaison présente (ou sa pastille) : menu (saisir la profondeur, retirer)
     if (e.mods.isPopupMenu()) {
-      int l = net::hitValueChip(scene_, e.position);
-      if (l < 0 && net::hitNode(scene_, e.position) < 0) l = net::hitLink(scene_, e.position, 6.0f);
+      int l = net::hitValueChip(scene_, viewToScene(e.position));
+      if (l < 0 && net::hitNode(scene_, viewToScene(e.position)) < 0) l = net::hitLink(scene_, viewToScene(e.position), 6.0f / zoom_);
       if (l >= 0 && scene_.links[static_cast<size_t>(l)].bundle == 1 && tool_.hostLinkPresent(l)) {
         tool_.hostSelectLink(l, true);
         tool_.hostLinkMenu(net::selectedLink(scene_));
@@ -152,7 +163,7 @@ void NeuralView::mouseDown(const juce::MouseEvent& e) {
       return;
     }
     // O-3 : pastille de profondeur : un geste hôte, la valeur suit la souris (vers le haut : plus), Maj : fin
-    const int chip = net::hitValueChip(scene_, e.position);
+    const int chip = net::hitValueChip(scene_, viewToScene(e.position));
     if (chip >= 0) {
       const int slot = scene_.links[static_cast<size_t>(chip)].slot;
       tool_.hostSelectLink(chip, true);
@@ -169,17 +180,17 @@ void NeuralView::mouseDown(const juce::MouseEvent& e) {
       return;
     }
   }
-  const int n = net::hitNode(scene_, e.position);
+  const int n = net::hitNode(scene_, viewToScene(e.position));
   if (n >= 0) {
     if (tool_.hostEditable()) {  // O-3 : départ possible d'un tirage (au-delà de 4 px)
       dragFromNode_ = n;
       dragFromKey_ = scene_.nodes[static_cast<size_t>(n)].key;
-      downPos_ = dragPos_ = e.position;
+      downPos_ = dragPos_ = viewToScene(e.position);
     }
     tool_.hostFocusNode(scene_.nodes[static_cast<size_t>(n)].key);
     return;
   }
-  const int l = net::hitLink(scene_, e.position, 6.0f);
+  const int l = net::hitLink(scene_, viewToScene(e.position), 6.0f / zoom_);
   if (l >= 0) {
     tool_.hostSelectLink(l, true);
     return;
@@ -200,10 +211,10 @@ void NeuralView::mouseDrag(const juce::MouseEvent& e) {
     return;
   }
   if (dragFromKey_ < 0) return;
-  if (!dragging_ && e.position.getDistanceFrom(downPos_) < 4.0f) return;
+  if (!dragging_ && viewToScene(e.position).getDistanceFrom(downPos_) < 4.0f) return;
   dragging_ = true;
-  dragPos_ = e.position;
-  const int over = net::hitNode(scene_, e.position);
+  dragPos_ = viewToScene(e.position);
+  const int over = net::hitNode(scene_, viewToScene(e.position));
   const int slot = over >= 0 ? tool_.hostConnectSlot(dragFromKey_, scene_.nodes[static_cast<size_t>(over)].key) : -1;
   dragOverNode_ = over;
   dragSlot_ = slot;
@@ -220,7 +231,7 @@ void NeuralView::endDepthGesture() {
 void NeuralView::mouseUp(const juce::MouseEvent& e) {
   if (depthLink_ != nullptr) {
     endDepthGesture();
-    hotSlot_ = net::hitValueChip(scene_, e.position) >= 0 ? hotSlot_ : -1;
+    hotSlot_ = net::hitValueChip(scene_, viewToScene(e.position)) >= 0 ? hotSlot_ : -1;
     return;
   }
   const bool wasDragging = dragging_;
@@ -235,7 +246,7 @@ void NeuralView::mouseUp(const juce::MouseEvent& e) {
 
 void NeuralView::mouseDoubleClick(const juce::MouseEvent& e) {
   if (tool_.hostEditable()) {  // O-3 : double-clic sur la pastille : saisie de la profondeur
-    const int chip = net::hitValueChip(scene_, e.position);
+    const int chip = net::hitValueChip(scene_, viewToScene(e.position));
     if (chip >= 0) {
       endDepthGesture();
       tool_.hostSelectLink(chip, true);
@@ -243,8 +254,8 @@ void NeuralView::mouseDoubleClick(const juce::MouseEvent& e) {
       return;
     }
   }
-  if (net::hitNode(scene_, e.position) >= 0) return;
-  const int l = net::hitLink(scene_, e.position, 6.0f);
+  if (net::hitNode(scene_, viewToScene(e.position)) >= 0) return;
+  const int l = net::hitLink(scene_, viewToScene(e.position), 6.0f / zoom_);
   if (l < 0 || scene_.links[static_cast<size_t>(l)].bundle > 1) return;
   tool_.hostSelectLink(l, true);
   tool_.hostActivate(net::selectedLink(scene_));  // NN-27 : liaison fantôme activée par double-clic (transaction validée)
@@ -476,27 +487,27 @@ void RouteFocusCard::update() {
 }
 
 namespace {
-sbd::r2::HudMount cardMount() {
+sbd::r2::HudMount cardMount(const juce::Component& component) {
   sbd::r2::HudMount m;
   m.domain = sbd::r2::Domain::Neutral;
   m.title = "FOCUS";
   m.source = "selection (view state, not saved)";
   m.natures = {sbd::r2::HudNature::Base, sbd::r2::HudNature::Eff};
-  m.flat = true;
+  m.day=day::active(component);m.flat=!m.day;
   return m;
 }
 constexpr float kCardTitleH = 22.0f, kCardRowH = 19.0f, kCardDepthH = 76.0f;
 }  // namespace
 
 // O-3 (MO3-LAY-01) : carte étroite (petite fenêtre, grand zoom) avec les mots simplifiés : la valeur passe sous le nom
-bool RouteFocusCard::stacked() const { return tool_.plainWords() && mountContent(getLocalBounds(), cardMount()).reduced(8.0f, 6.0f).getWidth() - 86.0f < 140.0f; }
+bool RouteFocusCard::stacked() const { return tool_.plainWords() && mountContent(getLocalBounds(), cardMount(*this)).reduced(8.0f, 6.0f).getWidth() - 86.0f < 140.0f; }
 float RouteFocusCard::valueWidth() const {
-  const float w = mountContent(getLocalBounds(), cardMount()).reduced(8.0f, 6.0f).getWidth();
+  const float w = mountContent(getLocalBounds(), cardMount(*this)).reduced(8.0f, 6.0f).getWidth();
   return stacked() ? w : w - 86.0f;
 }
 
 void RouteFocusCard::resized() {
-  auto c = mountContent(getLocalBounds(), cardMount()).reduced(8.0f, 6.0f);
+  auto c = mountContent(getLocalBounds(), cardMount(*this)).reduced(8.0f, 6.0f);
   auto keys = c;
   for (auto* k : {&route_, &edit_})
     if (k->isVisible()) k->setBounds(keys.removeFromBottom(30.0f).reduced(0.0f, 2.0f).toNearestInt());
@@ -513,7 +524,10 @@ void RouteFocusCard::resized() {
 }
 
 void RouteFocusCard::paint(juce::Graphics& g) {
-  auto c = sbd::r2::paintHudMount(g, getLocalBounds(), cardMount()).reduced(8.0f, 6.0f);
+  auto m = cardMount(*this);
+  m.day = day::active(*this);
+  if (m.day) m.flat = false;
+  auto c = sbd::r2::paintHudMount(g, getLocalBounds(), m).reduced(8.0f, 6.0f);
   g.setColour(tok::text);
   g.setFont(sbd::r2::labelFont(13.0f, true));
   g.drawFittedText(title_, c.removeFromTop(kCardTitleH).toNearestInt(), juce::Justification::centredLeft, 1, 1.0f);
@@ -1204,6 +1218,26 @@ void NetworkTool::editDepth() {
 
 int NetworkTool::layoutBar(juce::Rectangle<int>* area, bool apply) {
   const int width = area != nullptr ? area->getWidth() : 0;
+  if (width >= 1100) {
+    if (apply && area) {
+      auto rail = area->removeFromLeft(300);
+      area->removeFromLeft(12);
+      addAndMakeVisible(utilityPlate_);
+      utilityPlate_.toBack();
+      utilityPlate_.setBounds(rail);
+      rail = rail.reduced(8).withTrimmedTop(24);
+      viewTabs_.setBounds(rail.removeFromTop(34).reduced(4));
+      rail.removeFromTop(14);
+      if (extra_) extra_->setBounds(rail.removeFromTop(34).reduced(4));
+      stateTabs_.setBounds(rail.removeFromTop(36).reduced(2));
+      avail_.setBounds(rail.removeFromTop(40).reduced(4));
+      filter_.setBounds(rail.removeFromTop(36).reduced(4));
+      counter_.setBounds(rail.removeFromTop(30).reduced(4));
+    }
+    return 0;
+  }
+
+  if (apply) utilityPlate_.setVisible(false);
   struct Item {
     juce::Component* c;
     int w;
@@ -1252,7 +1286,7 @@ void NetworkTool::setBarExtra(juce::Component* c, int width) {
 int NetworkTool::minimumHeight(int width) const {
   juce::Rectangle<int> a(0, 0, width, 1000);
   const int bar = const_cast<NetworkTool*>(this)->layoutBar(&a, false);
-  return bar + 6 + 260 + 4 + 22;
+  return bar + 6 + (width >= 1100 ? 620 : 360) + 4 + 22;
 }
 
 void NetworkTool::resized() {

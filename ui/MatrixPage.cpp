@@ -1,5 +1,7 @@
 // R2-O (O-2a) : page MATRIX du SOUND DESIGN, tableau en lecture et réseau (voir MatrixPage.h).
 #include "ui/MatrixPage.h"
+#include "ui/CurveEditors.h"
+#include "ui/day/DayStyle.h"
 #include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
 #include <algorithm>
@@ -9,6 +11,7 @@
 #include <vector>
 
 #include "ui/DesignTokens.h"
+#include "ui/DisplayPrefs.h"
 #include "ui/r2/R2Network.h"
 
 namespace sbd::ui {
@@ -18,7 +21,7 @@ namespace {
 constexpr int kHeadH = 26;   // ligne du compteur
 constexpr int kColH = 20;    // en-têtes de colonnes
 constexpr int kRowH = 32;    // rangée d'une liaison
-constexpr int kSideBySideW = 1424;  // même seuil que les pages du SOUND DESIGN (page des maquettes) : côte à côte, sinon en pile
+constexpr int kSideBySideW = 1100;  // même seuil que les pages du SOUND DESIGN (page des maquettes) : côte à côte, sinon en pile
 constexpr int kNetStackH = 520;     // hauteur du réseau en pile
 
 // quantité signée en pourcentage, vrai signe moins (règle des valeurs signées du produit, comme le menu d'O-1d)
@@ -38,7 +41,7 @@ constexpr int kMenuCurve = 300;     // + courbe
 constexpr int kMenuVia = 400;       // + source (400 : None)
 constexpr int kMenuViaPart = 480;   // + 1..4 : 25, 50, 75, 100 %
 constexpr int kMenuSmooth = 600;    // + 0..4 : 0, 5, 20, 50, 200 ms
-constexpr int kMoreAudio = 610, kMoreLock = 611, kMoreRemove = 612;
+constexpr int kMoreAudio = 610, kMoreLock = 611, kMoreRemove = 612, kEditCurve = 613, kInspectorDest = 614;
 constexpr float kSmoothMs[5] = {0.0f, 5.0f, 20.0f, 50.0f, 200.0f};
 
 struct MatrixPage::Impl {
@@ -150,6 +153,7 @@ struct MatrixPage::Impl {
       return false;
     }
     void focusLost(FocusChangeType) override { repaint(); }
+    bool inGesture() const { return dragRow_ >= 0; }
     void closeGesture() {
       if (dragRow_ < 0) return;
       dragRow_ = -1;
@@ -211,6 +215,124 @@ struct MatrixPage::Impl {
     viewport.setViewedComponent(&table, false);
     viewport.setScrollBarsShown(true, false);
     for (auto* c2 : std::initializer_list<juce::Component*>{&tablePlate, &netPlate, &viewport, &counter, &neural}) p.addAndMakeVisible(c2);
+    for (auto* c2 :
+         std::initializer_list<juce::Component*>{&cardsButton, &tableButton, &filterMode, &search, &addButton, &advancedPlate, &advancedToggle, &curveEditor,
+                                                 &rate, &smooth, &lock, &remove, &selectionLabel, &rateLabel, &smoothLabel, &stateLabel})
+      p.addAndMakeVisible(c2);
+    cardsButton.onClick = [this] {
+      table.closeGesture();
+      cards = true;
+      page.resized();
+    };
+    tableButton.onClick = [this] {
+      table.closeGesture();
+      cards = false;
+      page.resized();
+    };
+    filterMode.addItemList({"ALL", "ACTIVE", "INACTIVE", "MODULATED"}, 1);
+    filterMode.setSelectedId(1);
+    filterMode.onChange = [this] {
+      table.closeGesture();
+      rebuildRows();
+      page.resized();
+      rebuildScene();
+    };
+    search.setTextToShowWhenEmpty("Filter source / dest...", tok::textMute);
+    search.onTextChange = [this] {
+      table.closeGesture();
+      rebuildRows();
+      page.resized();
+      rebuildScene();
+    };
+    for (auto* c2 : std::initializer_list<juce::Component*>{&newSource, &newDest, &newRate, &newDepth, &fromInspector, &createRoute}) p.addChildComponent(*c2);
+    for (int k = 1; k < kNumModSources; ++k) newSource.addItem(modSourceLabel(static_cast<ModSource>(k)), k);
+    newSource.setSelectedId(int(ModSource::Lfo1));
+    newSource.setTitle("New link source");
+    for (int k = 0; k < kNumParams; ++k)
+      if (paramModulatable(static_cast<ParamId>(k))) newDest.addItem(paramSpec(k).name, k + 1);
+    newDest.setSelectedId(idx(ParamId::WtX) + 1);
+    newDest.setTitle("New link destination");
+    newRate.addItemList({"Control", "Audio"}, 1);
+    newRate.setSelectedId(1);
+    newRate.setTitle("New link rate");
+    newDepth.setRange(-100, 100, 0.1);
+    newDepth.setValue(25);
+    newDepth.setTextValueSuffix(" %");
+    newDepth.setTitle("New link amount");
+    newDepth.setSliderStyle(juce::Slider::LinearHorizontal);
+    newDepth.setTextBoxStyle(juce::Slider::TextBoxRight, false, 64, 24);
+    fromInspector.onClick = [this] {
+      if (paramModulatable(ctx.inspected)) newDest.setSelectedId(idx(ctx.inspected) + 1);
+    };
+    createRoute.onClick = [this] {
+      ModRoute r;
+      r.source = static_cast<ModSource>(newSource.getSelectedId());
+      r.dest = static_cast<ParamId>(newDest.getSelectedId() - 1);
+      r.depth = float(newDepth.getValue() / 100.0);
+      r.rate = newRate.getSelectedId() == 2 ? ModRate::Audio : ModRate::Control;
+      if (auto id = modLinkedId(ctx.proc.currentMod(), r.source, r.dest); id != 0) {
+        page.selectLink(id);
+        return;
+      }
+      if (auto tx = ctx.proc.modAdd(r); tx.ok) {
+        changed();
+        page.selectLink(tx.id);
+        newOpen = false;
+        page.resized();
+      }
+    };
+    addButton.onClick = [this] {
+      newOpen = !newOpen;
+      page.resized();
+    };
+    advancedToggle.onClick = [this] {
+      advancedOpen = !advancedOpen;
+      syncAdvanced();
+      page.resized();
+    };
+    rate.addItemList({"Control", "Audio"}, 1);
+    rate.setTitle("Modulation rate");
+    rate.onChange = [this] {
+      if (auto* r = find(selected); r && !syncing) {
+        auto copy = *r;
+        copy.rate = rate.getSelectedId() == 2 ? ModRate::Audio : ModRate::Control;
+        apply(copy);
+      }
+    };
+    for (int k = 0; k < 5; ++k) smooth.addItem(juce::String(int(kSmoothMs[k])) + " ms", k + 1);
+    smooth.setTitle("Modulation smoothing");
+    smooth.onChange = [this] {
+      if (auto* r = find(selected); r && !syncing && smooth.getSelectedId() > 0) {
+        auto copy = *r;
+        copy.smoothMs = kSmoothMs[smooth.getSelectedId() - 1];
+        apply(copy);
+      }
+    };
+    lock.onClick = [this] {
+      if (auto* r = find(selected)) {
+        auto copy = *r;
+        copy.locked = lock.getToggleState();
+        apply(copy);
+      }
+    };
+    remove.onClick = [this] {
+      if (selected && ctx.proc.modRemove(selected).ok) changed();
+    };
+    curveEditor.onCommit = [this](int n, const float* x, const float* y) {
+      if (auto* r = find(selected)) {
+        auto copy = *r;
+        copy.curve = ModCurve::Custom;
+        copy.numPoints = uint8_t(n);
+        for (int k = 0; k < n; ++k) {
+          copy.px[k] = x[k];
+          copy.py[k] = y[k];
+        }
+        apply(copy);
+      }
+    };
+    rateLabel.setText("RATE", juce::dontSendNotification);
+    smoothLabel.setText("SMOOTH", juce::dontSendNotification);
+    syncAdvanced();
   }
 
   MatrixPage& page;
@@ -218,6 +340,67 @@ struct MatrixPage::Impl {
   std::function<juce::String(ParamId)> locate;
   Plate tablePlate, netPlate;
   Table table;
+  bool cards = true, advancedOpen = false, syncing = false, newOpen = false;
+  juce::ComboBox newSource, newDest, newRate;
+  juce::Slider newDepth;
+  juce::TextButton fromInspector{"= Inspector"}, createRoute{"CREATE LINK"};
+  juce::TextButton cardsButton{"CARTES"}, tableButton{"TABLE"}, addButton{"+ Add link"}, advancedToggle{"EDITER"}, remove{"REMOVE"};
+  juce::ComboBox filterMode, rate, smooth;
+  juce::TextEditor search;
+  juce::ToggleButton lock{"LOCK (Randomize / Mutate)"};
+  juce::Label selectionLabel, rateLabel, smoothLabel, stateLabel;
+  Plate advancedPlate{"EDITION AVANCEE", tok::mod};
+  PointCurveEditor curveEditor{"COURBE DE TRANSFERT", tok::mod, false};
+  void syncAdvanced() {
+    syncing = true;
+    const auto* r = find(selected);
+    selectionLabel.setText(
+        r ? "#" + juce::String(r->id) + "  " + modSourceLabel(r->source) + juce::String::fromUTF8(" → ") + paramSpec(r->dest).name : "Choisir une liaison",
+        juce::dontSendNotification);
+    for (auto* c : std::initializer_list<juce::Component*>{&curveEditor, &rate, &smooth, &lock, &remove}) c->setEnabled(r != nullptr);
+    if (r) {
+      rate.setSelectedId(r->rate == ModRate::Audio ? 2 : 1, juce::dontSendNotification);
+      int si = 0;
+      for (int k = 0; k < 5; ++k)
+        if (std::abs(r->smoothMs - kSmoothMs[k]) < 0.01f) si = k + 1;
+      smooth.setSelectedId(si, juce::dontSendNotification);
+      if (!si) smooth.setText(juce::String(r->smoothMs, 1) + " ms", juce::dontSendNotification);
+      lock.setToggleState(r->locked, juce::dontSendNotification);
+      if (!curveEditor.isMouseButtonDown()) {
+        if (r->curve == ModCurve::Custom)
+          curveEditor.setPoints(r->numPoints, r->px.data(), r->py.data());
+        else {
+          std::array<float, 8> x{}, y{};
+          for (int k = 0; k < 8; ++k) {
+            x[k] = float(k) / 7;
+            y[k] = modCurveValue(r->curve, r->numPoints, r->px.data(), r->py.data(), x[k]);
+          }
+          curveEditor.setPoints(8, x.data(), y.data());
+        }
+      }
+      const auto status = modRouteStatus(state);
+      for (size_t k = 0; k < state.routes.size(); ++k)
+        if (state.routes[k].id == r->id) stateLabel.setText(modInactiveText(status[k]), juce::dontSendNotification);
+    } else
+      stateLabel.setText({}, juce::dontSendNotification);
+    advancedToggle.setButtonText(advancedOpen ? "REPLIER" : "EDITER");
+    syncing = false;
+  }
+  bool accepts(const ModRoute& r, ModInactive st) const {
+    const auto q = search.getText().trim();
+    if (q.isNotEmpty() && !(juce::String(modSourceLabel(r.source)) + " " + destinationText(r.dest)).containsIgnoreCase(q)) return false;
+    const int mode = filterMode.getSelectedId();
+    return mode <= 1 || (mode == 2 && st == ModInactive::Active) || (mode == 3 && st != ModInactive::Active) ||
+           (mode == 4 && st == ModInactive::Active && ctx.watch.published() && ctx.proc.telemetry().modulated[size_t(idx(r.dest))].load() != 0);
+  }
+  int cardColumns() const { return table.getWidth() >= 690 ? 2 : 1; }
+  juce::Rectangle<int> rowRect(int row) const {
+    if (!cards) return {0, row * lay.rowH, table.getWidth(), lay.rowH};
+    const int n = cardColumns(), w = table.getWidth() / n;
+    if (row == int(rows.size())) return {0, ((row + n - 1) / n) * 196, table.getWidth(), kRowH};
+    return {row % n * w, row / n * 196, w, 196};
+  }
+
   juce::Viewport viewport;
   ModLinksCounter counter;
   NeuralView neural;
@@ -225,6 +408,29 @@ struct MatrixPage::Impl {
   ModMatrixState state;
   std::vector<Row> rows;
   std::uint64_t revision = ~std::uint64_t(0);
+  ParamId lastInspected = ParamId::Count;
+  std::vector<int> activitySignature;
+  float effectiveNorm(ParamId id) const {
+    const auto i = size_t(idx(id));
+    auto& t = ctx.proc.telemetry();
+    if (!t.modulated[i].load(std::memory_order_relaxed)) return -1;
+    auto* p = dynamic_cast<juce::RangedAudioParameter*>(ctx.proc.getParameters()[int(i)]);
+    const float e = t.effective[i].load(std::memory_order_relaxed);
+    return p && std::isfinite(e) ? juce::jlimit(0.0f, 1.0f, p->convertTo0to1(e)) : -1;
+  }
+  std::vector<int> readActivity() const {
+    const bool published = ctx.watch.published(), reactive = published && DisplayPrefs::reactive();
+    std::vector<int> sig{int(published), int(reactive)};
+    sig.reserve(2 + kNumModSources + 2 * state.routes.size());
+    const auto quant = [](float v) { return std::isfinite(v) ? int(std::lround(juce::jlimit(-100.0f, 100.0f, v) * 100.0f)) : 0; };
+    if (reactive)
+      for (int k = 0; k < kNumModSources; ++k) sig.push_back(quant(ctx.proc.telemetry().sources[size_t(k)].load()));
+    for (const auto& r : state.routes) {
+      if (filterMode.getSelectedId() == 4) sig.push_back(published ? ctx.proc.telemetry().modulated[size_t(idx(r.dest))].load() : 0);
+      if (reactive) sig.push_back(quant(effectiveNorm(r.dest)));
+    }
+    return sig;
+  }
   std::uint32_t selected = 0, hover = 0;
   int focusKey = -1, focusDomain = -1;
   juce::Rectangle<int> header;  // en-têtes de colonnes, coordonnées de la page
@@ -242,7 +448,26 @@ struct MatrixPage::Impl {
 
   // ---- géométrie des cellules (coordonnées du composant des rangées)
   juce::Rectangle<int> cellRect(int row, int column) const {
-    const auto c = columns({0, row * lay.rowH, table.getWidth(), lay.rowH});
+    if (cards) {
+      auto b = rowRect(row).reduced(8);
+      const int x = b.getX(), y = b.getY(), w = b.getWidth();
+      if (row == int(rows.size())) return rowRect(row);
+      switch (column) {
+        case 0:
+          return {x + 26, y, 48, 22};
+        case 7:
+          return {b.getRight() - 30, y, 30, 22};
+        case 1:
+          return {x, y + 44, (w - 28) / 2, 28};
+        case 3:
+          return {x + (w + 28) / 2, y + 44, (w - 28) / 2, 28};
+        case 2:
+          return {x, y + 88, w, 28};
+        default:
+          return {x + (column == 4 ? 0 : column == 5 ? 1 : 2) * (w / 3), y + 142, w / 3 - 4, 28};
+      }
+    }
+    const auto c = columns(rowRect(row));
     return c[static_cast<size_t>(juce::jlimit(0, 7, column))];
   }
   juce::Rectangle<int> amountBar(int row) const {
@@ -252,8 +477,14 @@ struct MatrixPage::Impl {
   }
   std::pair<int, int> cellAt(juce::Point<int> p) const {
     const int n = static_cast<int>(rows.size());
-    if (p.y < 0 || p.y >= n * lay.rowH + kRowH) return {-1, -1};
-    const int row = p.y < n * lay.rowH ? p.y / lay.rowH : n;  // « + Add link » : dernière ligne, une seule hauteur
+    if (p.y < 0 || p.y >= rowsHeight()) return {-1, -1};
+    int row = n;
+    for (int k = 0; k < n; ++k)
+      if (rowRect(k).contains(p)) {
+        row = k;
+        break;
+      }
+
     for (int c = 0; c < 8; ++c)
       if (cellRect(row, c).contains(p)) return {row, c};
     return {row, -1};
@@ -275,8 +506,13 @@ struct MatrixPage::Impl {
   }
   void showMenu(int row, int column) {
     juce::Component::SafePointer<MatrixPage> safe(&page);
-    page.cellMenu(row, column).showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&table), [safe, row, column](int res) {
-      if (safe != nullptr && res != 0) safe->cellMenuChosen(row, column, res);
+    const auto id = page.rowId(row);
+    const bool adding = row == int(rows.size());
+    page.cellMenu(row, column).showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&table), [safe, id, adding, column](int res) {
+      if (safe != nullptr && res != 0) {
+        const int row = adding ? safe->rowCount() : safe->d_->rowOf(id);
+        if (row >= 0) safe->cellMenuChosen(row, column, res);
+      }
     });
   }
   void chosen(int row, int column, int res) { page.cellMenuChosen(row, column, res); }
@@ -289,7 +525,10 @@ struct MatrixPage::Impl {
 
   void rebuildRows() {
     rows.clear();
-    for (const auto& r : state.routes) {
+    const auto status = modRouteStatus(state);
+    for (size_t routeIndex = 0; routeIndex < state.routes.size(); ++routeIndex) {
+      const auto& r = state.routes[routeIndex];
+      if (!accepts(r, status[routeIndex])) continue;
       Row row;
       row.r = r;
       row.cells[0] = r.enabled ? "on" : "off";
@@ -308,6 +547,7 @@ struct MatrixPage::Impl {
     if ((lay.two != before.two || lay.colH != before.colH) && page.getWidth() > 0) page.resized();  // en-têtes : autre hauteur
     // en pile, la hauteur de la page suit les rangées : remise en page du parent (même règle que PROCESS)
     if (page.getWidth() > 0 && !MatrixPage::sideBySide(page.getWidth()) && page.stackedHeight(page.getWidth()) != page.getHeight() && ctx.relayout) ctx.relayout();
+    syncAdvanced();
     table.repaint();
   }
 
@@ -315,11 +555,31 @@ struct MatrixPage::Impl {
     sbd::r2::net::MatrixData data;
     data.state = state;
     data.status = modRouteStatus(state);
+    if (ctx.watch.published()) {
+      for (const auto& r : state.routes)
+        if (ctx.proc.telemetry().modulated[size_t(idx(r.dest))].load() != 0) data.modulatedDest.push_back(r.dest);
+      if (DisplayPrefs::reactive()) {
+        std::array<float, kNumModSources> sources{};
+        for (int k = 0; k < kNumModSources; ++k) sources[size_t(k)] = ctx.proc.telemetry().sources[size_t(k)].load();
+        data.sources = sources;
+        for (const auto& r : state.routes)
+          if (float e = effectiveNorm(r.dest); e >= 0) data.destEffective[idx(r.dest)] = e;
+      }
+    }
     layout.sync(state);
     sbd::r2::net::ViewState v;
     v.focusKey = focusKey;
     v.focusDomain = focusDomain;
     v.focusRoute = selected;
+    v.filter = search.getText();
+    v.stateFilter = std::max(0, filterMode.getSelectedId() - 1);
+    v.bundleAbove = kMaxModRoutes;  // Every route remains visible; density is handled by zoom.
+    int slots = 0;
+    for (const auto& group : layout.order())
+      if (!group.empty()) slots += int(group.size()) + 1;
+    const float required = std::max(1.0f, float(slots) * 22.0f + 64.0f);
+    const float physicalHeight = neural.sceneArea().getHeight() * neural.zoom();
+    if (physicalHeight > 0) neural.setZoom(std::min(neural.zoom(), physicalHeight / required));
     v.plainWords = true;  // O-2e (MX-NET-01) : mots du tableau, libellé hors des nœuds
     auto s = sbd::r2::net::matrixScene(neural.sceneArea(), data, layout, v);
     s.hoverLink = -1;
@@ -365,7 +625,9 @@ struct MatrixPage::Impl {
     L.w[3] = std::max(60, width - kOn - V);
     return L;
   }
-  int rowsHeight() const { return static_cast<int>(rows.size()) * lay.rowH + kRowH; }  // rangées et « + Add link »
+  int rowsHeight() const {
+    return cards ? ((int(rows.size()) + cardColumns() - 1) / cardColumns()) * 196 + kRowH : int(rows.size()) * lay.rowH + kRowH;
+  }  // rangées et « + Add link »
   void relayoutTable(int width) {
     lay = computeLayout(width);
     table.setSize(std::max(1, width), rowsHeight());
@@ -394,16 +656,72 @@ struct MatrixPage::Impl {
   }
 
   void paintHeader(juce::Graphics& g) const {
-    if (header.isEmpty()) return;
+    if (cards || header.isEmpty()) return;
     const auto c = columns(header);
     g.setFont(headerFont());
-    g.setColour(tok::textMute);
+    g.setColour(day::graphite);
     for (size_t k = 0; k < c.size(); ++k) g.drawText(kHeaderNames[k], c[k].reduced(4, 0), juce::Justification::centredLeft, false);
     g.setColour(tok::panelEdge);
     g.fillRect(header.getX(), header.getBottom() - 1, header.getWidth(), 1);
   }
 
+  void paintCards(juce::Graphics& g) const {
+    for (int i = 0; i < int(rows.size()); ++i) {
+      const auto& row = rows[i];
+      const auto b = rowRect(i).reduced(3).toFloat();
+      day::painter().panel(g, b, juce::String(i + 1).paddedLeft('0', 2), day::titanium);
+      if (row.r.id == selected) {
+        g.setColour(tok::mod);
+        g.drawRoundedRectangle(b.reduced(1), 5, 2);
+      }
+      if (focusKey > 0 && int(row.r.source) == focusKey) {
+        g.setColour(tok::mod);
+        g.fillRect(b.withWidth(3));
+      }
+      for (int c : {0, 1, 3, 4, 6, 7}) {
+        const auto box = cellRect(i, c).toFloat();
+        const auto text = c == 7 ? juce::String("...") : c == 0 ? (row.r.enabled ? "ON" : "OFF") : row.cells[c];
+        day::painter().key(g, box, text, day::State::rest, c == 0 ? day::modulation : juce::Colour());
+      }
+      for (int c : {1, 2, 3, 4, 5, 6})
+        day::painter().text(g, cellRect(i, c).toFloat().translated(0, -17).withHeight(16), kHeaderNames[c], 9.5f, day::graphite, day::Face::label,
+                            juce::Justification::centredLeft);
+      const auto bar = amountBar(i).toFloat();
+      g.setColour(day::smoke);
+      g.fillRoundedRectangle(bar, 3);
+      const float mid = bar.getCentreX(), len = bar.getWidth() * 0.5f * row.r.depth;
+      g.setColour(tok::mod);
+      g.fillRoundedRectangle({std::min(mid, mid + len), bar.getY(), std::abs(len), bar.getHeight()}, 3);
+      g.setColour(day::graphite);
+      g.drawVerticalLine(int(mid), bar.getY() - 3, bar.getBottom() + 3);
+      day::painter().value(g, cellRect(i, 2).removeFromRight(58).toFloat(), row.cells[2]);
+      auto cb = cellRect(i, 5).toFloat();
+      g.setColour(day::smoke);
+      g.fillRoundedRectangle(cb, 3);
+      auto plot = cb.reduced(5);
+      juce::Path path;
+      for (int k = 0; k <= 32; ++k) {
+        float x = float(k) / 32, y = modCurveValue(row.r.curve, row.r.numPoints, row.r.px.data(), row.r.py.data(), x);
+        auto pt = juce::Point<float>(plot.getX() + x * plot.getWidth(), plot.getBottom() - y * plot.getHeight());
+        if (k == 0)
+          path.startNewSubPath(pt);
+        else
+          path.lineTo(pt);
+      }
+      g.setColour(tok::text);
+      g.strokePath(path, juce::PathStrokeType(1.3f));
+    }
+    day::painter().text(g, rowRect(int(rows.size())).toFloat(), addLinkText(), 11, day::graphite);
+    if (sbd::ui::focusShown(table, true) && focusRow >= 0 && focusRow <= int(rows.size())) {
+      g.setColour(day::graphite);
+      g.drawRect(cellRect(focusRow, focusCol).reduced(1), 1);
+    }
+  }
   void paintRows(juce::Graphics& g, juce::Rectangle<int> area) const {
+    if (cards) {
+      paintCards(g);
+      return;
+    }
     for (size_t i = 0; i < rows.size(); ++i) {
       const auto& row = rows[i];
       const auto& r = row.r;
@@ -425,7 +743,7 @@ struct MatrixPage::Impl {
         auto b = c[0].withSizeKeepingCentre(22, 12).toFloat();
         g.setColour(r.enabled ? tok::mod.withAlpha(0.35f) : tok::track);
         g.fillRoundedRectangle(b, 6.0f);
-        g.setColour(r.enabled ? tok::text : tok::textMute);
+        g.setColour(r.enabled ? day::graphite : day::graphite.withAlpha(0.65f));
         g.fillEllipse((r.enabled ? b.removeFromRight(12.0f) : b.removeFromLeft(12.0f)).reduced(2.0f));
       }
       g.setFont(cellFont());
@@ -434,9 +752,9 @@ struct MatrixPage::Impl {
         g.setColour(col);
         g.fillEllipse(b.removeFromLeft(9).withSizeKeepingCentre(9, 9).toFloat());
         b.removeFromLeft(7);
-        g.setColour(tok::textMute);  // « ▾ » : liste des sources (O-2b)
+        g.setColour(day::graphite.withAlpha(0.65f));  // « ▾ » : liste des sources (O-2b)
         g.drawText(juce::String::fromUTF8("\xe2\x96\xbe"), b.removeFromRight(14), juce::Justification::centred, false);
-        g.setColour(tok::text);
+        g.setColour(day::graphite);
         g.drawText(row.cells[1], b, juce::Justification::centredLeft, true);
       }
       {  // quantité : barre centrée sur zéro et valeur signée
@@ -448,20 +766,20 @@ struct MatrixPage::Impl {
         const float mid = bar.getCentreX(), w = bar.getWidth() * 0.5f * juce::jlimit(-1.0f, 1.0f, r.depth);
         g.setColour(col);
         g.fillRoundedRectangle(juce::Rectangle<float>(std::min(mid, mid + w), bar.getY(), std::abs(w), bar.getHeight()), 3.0f);
-        g.setColour(tok::textMute);
+        g.setColour(day::graphite.withAlpha(0.65f));
         g.fillRect(juce::Rectangle<float>(mid - 0.5f, bar.getY() - 3.0f, 1.0f, bar.getHeight() + 6.0f));
-        g.setColour(tok::text);
+        g.setColour(day::graphite);
         g.drawText(row.cells[2], val, juce::Justification::centredRight, true);
       }
       {  // destination : nom (O-2d : clic = sa page), « ▾ » à droite = liste des destinations (O-2b)
         auto b = c[3].reduced(8, 0);
-        g.setColour(tok::textMute);
+        g.setColour(day::graphite.withAlpha(0.65f));
         g.drawText(juce::String::fromUTF8("\xe2\x96\xbe"), b.removeFromRight(12), juce::Justification::centred, false);
         const bool note = noteShown() && r.id == noteId;  // O-2d : aucune commande visible ne la montre
-        g.setColour(note ? tok::warn : tok::text);
+        g.setColour(note ? tok::warn : day::graphite);
         g.drawText(note ? juce::String("not shown on a page") : row.cells[3], b, juce::Justification::centredLeft, true);
       }
-      g.setColour(tok::textDim);
+      g.setColour(day::graphite);
       g.drawText(row.cells[4], c[4].reduced(4, 0), juce::Justification::centredLeft, true);
       {  // courbe : vignette de la courbe du moteur
         const auto b = c[5].withSizeKeepingCentre(44, 22);
@@ -481,9 +799,9 @@ struct MatrixPage::Impl {
         g.setColour(col);
         g.strokePath(p, juce::PathStrokeType(1.3f));
       }
-      g.setColour(r.via == ModSource::None ? tok::textMute : tok::textDim);
+      g.setColour(r.via == ModSource::None ? day::graphite.withAlpha(0.65f) : day::graphite);
       g.drawText(row.cells[6], c[6].reduced(4, 0), juce::Justification::centredLeft, true);
-      g.setColour(tok::textMute);
+      g.setColour(day::graphite.withAlpha(0.65f));
       g.setFont(uiFont(tok::fontTitle, true));
       g.drawText(juce::String::fromUTF8("\xe2\x80\xa6"), c[7], juce::Justification::centred, false);  // réglages sous « … » (O-2b)
       g.setColour(tok::panelEdge.withAlpha(0.6f));
@@ -508,58 +826,123 @@ MatrixPage::MatrixPage(UiContext& ctx, std::function<juce::String(ParamId)> loca
   setTitle("MATRIX");
 }
 
-MatrixPage::~MatrixPage() = default;
+MatrixPage::~MatrixPage() { closeGestures(); }
+void MatrixPage::closeGestures() { d_->table.closeGesture(); d_->table.closeEntry(); }
 
 bool MatrixPage::sideBySide(int width) { return width >= kSideBySideW; }
 
-int MatrixPage::stackedHeight(int width) const {
-  const auto L = d_->computeLayout(width - 2 * tok::pad);  // largeur du tableau en pile : contenu de la plaque
-  const int rowsH = static_cast<int>(d_->rows.size()) * L.rowH + kRowH;  // rangées et « + Add link »
-  return tok::pad * 2 + tok::sectionHead + kHeadH + L.colH + rowsH + 10 + kNetStackH;
-}
+int MatrixPage::stackedHeight(int width) const { return sideBySide(width) ? 850 : 1480; }
 
 void MatrixPage::refresh() {
   auto& o = *d_;
   o.counter.refresh();
+  if (o.table.inGesture()) return;
   if (o.noteId != 0 && !o.noteShown()) {  // O-2d : fin de la note de rangée
     o.noteId = 0;
     o.table.repaint();
   }
-  if (ctx_.modRevision == o.revision) return;
-  o.revision = ctx_.modRevision;
-  o.state = ctx_.mod;
-  o.rebuildRows();
+  const bool changed = ctx_.modRevision != o.revision;
+  if (changed) {
+    o.revision = ctx_.modRevision;
+    o.state = ctx_.mod;
+  }
+  bool selectionChanged = false;
+  if (o.lastInspected != ctx_.inspected) {
+    o.lastInspected = ctx_.inspected;
+    std::uint32_t only = 0;
+    int count = 0;
+    for (const auto& r : o.state.routes)
+      if (r.dest == ctx_.inspected) {
+        only = r.id;
+        ++count;
+      }
+    if (count == 1 && only != o.selected) {
+      o.selected = only;
+      o.focusKey = -1;
+      o.focusDomain = -1;
+      selectionChanged = true;
+    }
+  }
+  auto sig = o.readActivity();
+  const bool activeChanged = sig != o.activitySignature;
+  if (!changed && !selectionChanged && !activeChanged) return;
+  o.activitySignature = std::move(sig);
+  if (changed || (activeChanged && o.filterMode.getSelectedId() == 4)) o.rebuildRows();
+  if (selectionChanged) {
+    o.syncAdvanced();
+    o.table.repaint();
+  }
   o.rebuildScene();
 }
 
 void MatrixPage::resized() {
   auto& o = *d_;
   auto r = getLocalBounds();
+  auto bar = r.removeFromTop(34);
+  o.cardsButton.setBounds(bar.removeFromLeft(76).reduced(2));
+  o.tableButton.setBounds(bar.removeFromLeft(70).reduced(2));
+  o.filterMode.setBounds(bar.removeFromLeft(144).reduced(4));
+  o.search.setBounds(bar.reduced(4));
+  o.cardsButton.setToggleState(o.cards, juce::dontSendNotification);
+  o.tableButton.setToggleState(!o.cards, juce::dontSendNotification);
+  r.removeFromTop(6);
   juce::Rectangle<int> left, right;
-  const bool side = sideBySide(r.getWidth());
-  if (side) {
-    left = r.removeFromLeft(juce::roundToInt(static_cast<float>(r.getWidth()) * 0.59f));
-    r.removeFromLeft(10);
+  if (sideBySide(r.getWidth())) {
+    left = r.removeFromLeft(r.getWidth() * 60 / 100);
+    r.removeFromLeft(8);
     right = r;
-  } else {  // en pile : le tableau entier (sans défilement interne), puis le réseau
-    o.lay = o.computeLayout(r.getWidth() - 2 * tok::pad);
-    left = r.removeFromTop(tok::pad * 2 + tok::sectionHead + kHeadH + o.lay.colH + o.rowsHeight());
-    r.removeFromTop(10);
-    right = r.withHeight(std::min(r.getHeight(), kNetStackH));
+  } else {
+    left = r.removeFromTop(850);
+    r.removeFromTop(8);
+    right = r;
   }
   o.tablePlate.setBounds(left);
   o.netPlate.setBounds(right);
   auto tc = o.tablePlate.content() + left.getPosition();
-  auto top = tc.removeFromTop(kHeadH);
-  o.counter.setBounds(top.removeFromRight(160));
-  if (side) {  // côte à côte : défilement interne ; la barre verticale est réservée si les rangées ne tiennent pas
-    o.lay = o.computeLayout(tc.getWidth());
-    if (o.rowsHeight() > tc.getHeight() - o.lay.colH) o.lay = o.computeLayout(tc.getWidth() - o.viewport.getScrollBarThickness());
+  auto top = tc.removeFromTop(30);
+  o.addButton.setBounds(top.removeFromRight(130));
+  o.counter.setBounds(top.removeFromLeft(140));
+  o.advancedToggle.setBounds(top.removeFromRight(96));
+  for (auto* c : std::initializer_list<juce::Component*>{&o.newSource, &o.newDest, &o.newRate, &o.newDepth, &o.fromInspector, &o.createRoute})
+    c->setVisible(o.newOpen);
+  if (o.newOpen) {
+    auto line = tc.removeFromTop(36);
+    o.newSource.setBounds(line.removeFromLeft(line.getWidth() / 3).reduced(3));
+    o.newDest.setBounds(line.reduced(3));
+    line = tc.removeFromTop(36);
+    o.newRate.setBounds(line.removeFromLeft(100).reduced(3));
+    o.fromInspector.setBounds(line.removeFromRight(110).reduced(3));
+    o.newDepth.setBounds(line.reduced(3));
+    o.createRoute.setBounds(tc.removeFromTop(34).withWidth(150).reduced(3));
+    tc.removeFromTop(8);
   }
-  o.header = tc.removeFromTop(o.lay.colH);
+  auto ar = tc.removeFromBottom(o.advancedOpen ? 280 : 0);
+  if (o.advancedOpen) tc.removeFromBottom(8);
+  o.advancedPlate.setBounds(ar);
+  for (auto* c : std::initializer_list<juce::Component*>{&o.advancedPlate, &o.curveEditor, &o.rate, &o.smooth, &o.lock, &o.remove, &o.selectionLabel,
+                                                         &o.rateLabel, &o.smoothLabel, &o.stateLabel})
+    c->setVisible(o.advancedOpen);
+  if (o.advancedOpen) {
+    auto in = ar.reduced(10).withTrimmedTop(22);
+    o.selectionLabel.setBounds(in.removeFromTop(26));
+    o.curveEditor.setBounds(in.removeFromLeft(in.getWidth() * 60 / 100));
+    in.removeFromLeft(10);
+    o.rateLabel.setBounds(in.removeFromTop(18));
+    o.rate.setBounds(in.removeFromTop(26));
+    in.removeFromTop(5);
+    o.smoothLabel.setBounds(in.removeFromTop(18));
+    o.smooth.setBounds(in.removeFromTop(26));
+    o.lock.setBounds(in.removeFromTop(30));
+    o.stateLabel.setBounds(in.removeFromTop(24));
+    o.remove.setBounds(in.removeFromTop(28));
+  }
+  o.lay = o.computeLayout(tc.getWidth() - o.viewport.getScrollBarThickness());
+  o.header = o.cards ? juce::Rectangle<int>() : tc.removeFromTop(o.lay.colH);
   o.viewport.setBounds(tc);
   o.relayoutTable(o.viewport.getMaximumVisibleWidth());
-  o.neural.setBounds(o.netPlate.content() + right.getPosition());
+  auto nb = o.netPlate.content() + right.getPosition();
+  if (o.neural.getBounds() != nb) o.neural.setZoom(1.0f);
+  o.neural.setBounds(nb);
   o.rebuildScene();
   repaint();
 }
@@ -598,7 +981,7 @@ bool MatrixPage::addLinkFits() const {
 
 juce::Rectangle<int> MatrixPage::rowBounds(int row) const {
   if (row < 0 || row >= rowCount()) return {};
-  return getLocalArea(&d_->table, juce::Rectangle<int>(0, row * d_->lay.rowH, d_->table.getWidth(), d_->lay.rowH));
+  return getLocalArea(&d_->table, d_->rowRect(row));
 }
 
 juce::Rectangle<int> MatrixPage::tableBounds() const { return d_->tablePlate.content() + d_->tablePlate.getPosition(); }
@@ -611,14 +994,19 @@ void MatrixPage::selectLink(std::uint32_t id) {
   auto& o = *d_;
   if (id != 0 && o.find(id) == nullptr) return;
   o.selected = id;
+  if (const auto* r = o.find(id); r && ctx_.select) {
+    ctx_.select(r->dest);
+    o.lastInspected = r->dest;
+  }
   o.focusKey = -1;
   o.focusDomain = -1;
   if (const int row = o.rowOf(id); row >= 0) {  // O-2c : la rangée choisie est amenée dans la vue
     o.focusRow = row;
-    const int y0 = row * o.lay.rowH, y1 = y0 + o.lay.rowH, top = o.viewport.getViewPositionY(), h = o.viewport.getMaximumVisibleHeight();
+    const int y0 = o.rowRect(row).getY(), y1 = o.rowRect(row).getBottom(), top = o.viewport.getViewPositionY(), h = o.viewport.getMaximumVisibleHeight();
     if (y0 < top) o.viewport.setViewPosition(0, y0);
     else if (y1 > top + h) o.viewport.setViewPosition(0, y1 - h);
   }
+  o.syncAdvanced();
   o.table.repaint();
   o.rebuildScene();
 }
@@ -698,6 +1086,8 @@ juce::PopupMenu MatrixPage::cellMenu(int row, int column) {
     }
     case 5:
       if (r == nullptr) return m;
+      m.addItem(kEditCurve, "Edit custom curve...");
+      m.addSeparator();
       for (int c = 0; c < static_cast<int>(ModCurve::Count); ++c) m.addItem(kMenuCurve + c, modCurveName(static_cast<ModCurve>(c)), true, r->curve == static_cast<ModCurve>(c));
       return m;
     case 6:
@@ -713,6 +1103,7 @@ juce::PopupMenu MatrixPage::cellMenu(int row, int column) {
         for (int k = 0; k < 5; ++k) sm.addItem(kMenuSmooth + k, juce::String(juce::roundToInt(kSmoothMs[k])) + " ms", true, std::abs(r->smoothMs - kSmoothMs[k]) < 1e-3f);
         m.addSubMenu("Smooth", sm);
       }
+      m.addItem(kEditCurve, "Edit custom curve...");
       m.addItem(kMoreAudio, "Audio rate", true, r->rate == ModRate::Audio);
       m.addItem(kMoreLock, "Lock (Randomize)", true, r->locked);
       m.addSeparator();
@@ -754,6 +1145,13 @@ void MatrixPage::cellMenuChosen(int row, int column, int res) {
     return;
   }
   auto r = o.rows[static_cast<size_t>(row)].r;
+  if (res == kEditCurve) {
+    selectLink(r.id);
+    o.advancedOpen = true;
+    o.syncAdvanced();
+    resized();
+    return;
+  }
   if (column == 7 && res == kMoreRemove) {
     if (ctx_.proc.modRemove(r.id).ok) o.changed();
     return;
@@ -863,6 +1261,7 @@ void MatrixPage::hostFocusNode(int key) {
     o.focusDomain = -1;
   }
   o.selected = 0;
+  o.syncAdvanced();
   o.table.repaint();  // O-2c : rangées de la source marquées
   o.rebuildScene();
 }

@@ -332,7 +332,7 @@ void InspectorPanel::resized() {
 }
 
 void InspectorPanel::paint(juce::Graphics& g) {
-  g.setColour(tok::panel);
+  g.setColour(day::active(*this) ? day::ceramic : tok::panel);
   g.fillRect(getLocalBounds());
   if (band_) {  // E-02c : bande basse, filet en haut
     g.setColour(tok::mod.withAlpha(0.6f));
@@ -386,6 +386,7 @@ class ModDropOverlay : public juce::Component {
 MainEditor::MainEditor(SubdestrucktProcessor& p)
     : juce::AudioProcessorEditor(p), proc_(p), ctx_{p, nullptr, RandomOptions{}, {}, {}, {}, {}, ParamId::WtX, {}}, drone_(ctx_, nomenclatureText("bar.drone", nomen::kOut, "Drone"), tok::warn) {
   setLookAndFeel(&look_);
+  day::enable(*this);
   focusVis_ = std::make_unique<FocusVisibility>(*this);  // R2-O (O-1k, UI-FOCUS-01)
   DisplayPrefs::reload();  // G-03a : préférence REACTIVE / OFF de l'ordinateur relue à chaque ouverture d'éditeur
   help::Prefs::reload();   // R2-P : langue des bulles d'aide de l'ordinateur, relue de même
@@ -630,12 +631,11 @@ void MainEditor::showSpace(int k) {
     release(*views_[space_]);
   }
   space_ = next;
-  day::enable(bar_, space_ == 0);
-  preset_.setColour(juce::Label::textColourId, space_ == 0 ? day::graphite : tok::text);
-  preset_.setFont(space_ == 0 ? day::painter().font(12.5f) : uiFont(tok::fontTitle, true));
-  status_.setColour(juce::Label::textColourId, space_ == 0 ? day::graphite : tok::textDim);
-  for (auto* box : {&quality_, &zoom_})
-    box->setColour(juce::ComboBox::textColourId, space_ == 0 ? day::graphite : tok::text);
+  day::enable(bar_);
+  preset_.setColour(juce::Label::textColourId, day::graphite);
+  preset_.setFont(day::painter().font(12.5f));
+  status_.setColour(juce::Label::textColourId, day::graphite);
+  for (auto* box : {&quality_, &zoom_}) box->setColour(juce::ComboBox::textColourId, day::graphite);
   for (auto* child : bar_.getChildren()) child->repaint();
   repaint();
   spaces_.setCurrent(space_);
@@ -692,7 +692,7 @@ void MainEditor::setInspectorOpen(bool open) {
 }
 
 void MainEditor::paint(juce::Graphics& g) {
-  if (space_ == 0) {
+  if (day::active(*this)) {
     g.setGradientFill({juce::Colour(0xffd9dfe3),0,0,juce::Colour(0xffcbd3d9),0,static_cast<float>(getHeight()),false});
     g.fillRect(getLocalBounds());
     g.setColour(day::graphite.withAlpha(0.22f));
@@ -1024,7 +1024,7 @@ void MainEditor::refreshBar() {
     const bool noted = note_.isNotEmpty() && juce::Time::getMillisecondCounter() < noteUntil_;  // R2-O : message de l'interface
     const juce::String msg = (elp > 0 ? "ELP " + juce::String(static_cast<int>(elp)) + "   " : juce::String()) + (noted ? note_ : engineMessage(proc_.lastMessage()));
     status_.setText(msg, juce::dontSendNotification);
-    status_.setColour(juce::Label::textColourId, elp > 0 ? tok::alert : (space_ == 0 ? day::graphite : tok::textDim));
+    status_.setColour(juce::Label::textColourId, elp > 0 ? tok::alert : (day::graphite));
     status_.setTooltip(msg);
   }
 }

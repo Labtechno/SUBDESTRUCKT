@@ -1,0 +1,5 @@
+X Error of failed request:  BadWindow (invalid Window parameter)
+  Major opcode of failed request:  2 (X_ChangeWindowAttributes)
+  Resource id in failed request:  0x0
+  Serial number of failed request:  184
+  Current serial number in output stream:  185

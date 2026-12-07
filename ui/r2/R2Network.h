@@ -102,6 +102,7 @@ struct RouteData {
 };
 
 struct MatrixData {
+  std::vector<ParamId> modulatedDest;  // published flags, including when REACTIVE is off
   ModMatrixState state;
   std::vector<ModInactive> status;                         // modRouteStatus(state)
   std::optional<std::array<float, kNumModSources>> sources;  // valeurs publiées des sources (activité des nœuds)

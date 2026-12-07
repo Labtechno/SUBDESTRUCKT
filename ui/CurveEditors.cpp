@@ -1,3 +1,4 @@
+#include "ui/day/DayStyle.h"
 #include "CurveEditors.h"
 #include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
@@ -112,6 +113,7 @@ void EnvelopeEditor::paint(juce::Graphics& g) {
   static const char* names[5] = {"AMP", "WT", "FM", "AUX1", "AUX2"};
   {  // monture Cybernetic HUD R1 à géométrie conservée (DB2-05) : poignées, gestes et zone d'édition inchangés
     sbd::r2::HudMount m;
+    m.day = day::active(*this);
     m.domain = sbd::r2::Domain::Mod;
     m.title = juce::String("ENVELOPE ") + names[env_];
     m.source = juce::String::fromUTF8("DAHDSR (positions = parameter range)");
@@ -316,6 +318,7 @@ void PointCurveEditor::paint(juce::Graphics& g) {
     g.drawText("CUSTOM", r.reduced(5.0f, 2.0f).removeFromTop(12.0f), juce::Justification::centredRight, false);
   } else {  // monture Cybernetic HUD R1 à géométrie conservée (DB2-05) : points, gestes et zone d'édition inchangés
     sbd::r2::HudMount m;
+    m.day = day::active(*this);
     m.domain = sbd::r2::Domain::Mod;
     m.title = title_;
     m.source = juce::String(n_) + " points";

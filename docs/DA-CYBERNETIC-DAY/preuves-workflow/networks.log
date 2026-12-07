@@ -1,0 +1,26 @@
+RESULT FA-SWITCH PASS NEURAL par defaut oui ; bascules clic ok, sous-contextes ok ; etat sauve, Undo et marque modifie inchanges oui ; TABLE retrouve apres autre outil et autre espace oui ; NEURAL a la reouverture oui
+RESULT FA-POS PASS losange OP1 haut, OP2 droite, OP3 bas, OP4 gauche : oui ; deplacement maximal 0.00 px sur 16 operations (noeud, liaison, ajout, retrait, glisser ouvert, SHOW AVAILABLE, filtres d'etat et de texte, retour de TABLE)
+RESULT FA-KEYS PASS 17 etapes : fleches (5), Tab (7 liaisons de OP1 puis rebouclage), Entree (saisie), Suppr (retrait, Undo), Entree sur fantome (ajout), Echap x3, Tab hors de la vue ; toutes conformes
+RESULT FA-SYNC PASS trois sens (NEURAL -> TABLE et Inspector ; TABLE -> NEURAL et Inspector ; Inspector -> NEURAL et TABLE) : conformes
+RESULT FA-WRITE PASS ajout (carte, TABLE) : etats identiques oui, libelle Undo "topologie" ; retrait (carte, TABLE, Suppr) : etats et libelles identiques ; glisser : carte 1 begin / 1 end, TABLE 1 / 1, libelles "geste" / "geste", une entree Undo chacun oui
+RESULT FA-GHOST PASS SHOW AVAILABLE ON : 15 / 15 liaisons libres dessinees ; OFF, focus OP3 : 7 dessinees (attendu 7, celles de OP3) ; clavier : 15 / 15 atteintes, 15 ajoutees par Entree, classe annoncee = obtenue 15 ; double-clic : ajoute
+RESULT FA-LABELS PASS pastilles de libelle de liaison : repos 0, survol 1, focus 1 ; chevauchements des libelles de noeud 0 ; plus petit libelle de noeud a 75 % : 10.5 px (plancher 9)
+RESULT FA-ID PASS identifiant de route, classe et StableID de profondeur identiques dans la carte, la rangee de TABLE et l'Inspector (rang 8) : S0 16 / 16, S55p 16 / 16
+RESULT FA-COLS PASS colonnes SOURCE -> DEST, DEPTH, CLASS, STATUS, ID ; 16 rangees ; profondeurs liees au bon parametre, dans l'ordre de tabulation, fleches et Entree : S0 16 / 16, S55p 16 / 16 ; disposition 1 colonne(s) a 1440 x 900
+RESULT FA-FADE PASS noeud au focus (OP1 a OP4, S55p) : opacite conforme pour 64 liaisons sur 64 (25 % hors du noeud, 100 % sinon)
+RESULT FA-PAINT PASS (a) DIAGNOSTICS avant dessin "— (no network view drawn yet)", apres "7.14 ms (mean 7.14, max 7.14)" ; (b) 60 ticks au repos : 0 reconstruction, 0 demande de repeint, 0 dessin ; (c) 30 ticks modules : effectif OP2 -> OP1 deplace dans 16, donnees changees dans 16, repeint demande dans 16, repeint sans changement 0 ; (d) releve non juge (NN-25 en reserve) : S55p x1 3.36 ms ; S55p x2 8.17 ms ; S55p focus x1 3.42 ms ; S55p focus x2 8.22 ms ; S0 available x1 2.75 ms ; S0 available x2 10.70 ms ;
+RESULT FB-SWITCH PASS NEURAL par defaut oui ; bascules ok ; aucune ecriture oui ; memoires FM et CROSS independantes oui ; NEURAL a la reouverture oui
+RESULT FB-KEYS PASS fleches (5), Tab (8 liaisons d'OP1 puis rebouclage), Entree, Suppr et Undo, Entree sur fantome, Echap x3, Tab hors de la vue : conformes
+RESULT FB-SYNC PASS trois sens : conformes
+RESULT FB-WRITE PASS OP2 -> WT X : ajout carte / TABLE identiques ("topologie") ; retrait carte / TABLE / Suppr identiques ; glisser carte 1/1, TABLE 1/1, "geste" / "geste"
+RESULT FB-GHOST PASS ON : 37 / 37 libres dessinees (39 liaisons en tout, aucune hors des 39 paires) ; OFF, focus OP3 : 8 (attendu 8) ; clavier : 37 / 37 atteintes, 37 ajoutees, classe = 37 ; double-clic ajoute
+RESULT FB-LABELS PASS pastilles : repos 0, survol 1, focus 1 ; chevauchements 0 ; plus petit libelle a 75 % : 9.0 px
+RESULT FB-STATES PASS 6 etats relus par la regle du peintre (libre, active a 0, positive, negative sur X, retard, transition : fondu 0.25, statut "fading") ; styles distincts 6 / 6 ; inexistante : 39 liaisons au plus (FB-GHOST)
+RESULT FB-ID PASS carte, TABLE et Inspector : S0 39 / 39, S55p 39 / 39
+RESULT FB-COLS PASS 39 rangees ; profondeurs liees, dans l'ordre de tabulation, fleches et Entree : S0 39 / 39, S55p 39 / 39 ; 1 colonne(s)
+RESULT FB-BUNDLE PASS S0 sans faisceau oui ; S55p : 39 visibles, 5 faisceaux, membres + isolees = 39 ; focus : liaisons du noeud depliees pour 13 / 13 noeuds
+RESULT FB-POS PASS ports PHASE ... CHAR puis OUT de haut en bas, colonne WT a gauche de OP1 ... BUS : oui ; deplacement maximal 0.00 px (S0 : 16 operations ; S55p : depliage et repliage des faisceaux)
+RESULT FB-FADE PASS 13 noeuds au focus (S55p, faisceaux compris) : opacite conforme pour 150 liaisons dessinees sur 150
+RESULT FB-PAINT PASS (a) DIAGNOSTICS "3.80 ms (mean 3.80, max 3.80)" ; (b) repos : 0 reconstruction, 0 demande, 0 dessin ; (c) effectif WT -> OP1 deplace dans 18 ticks, donnees changees 18, repeint demande 18, sans changement 0 ; (d) releve non juge : S55p regroupe x1 3.01 ms ; S55p regroupe x2 8.08 ms ; S55p focus x1 3.31 ms ; S55p focus x2 9.29 ms ;
+
+wrapper_tests_s7fix : 0 controles, 0 echecs, 24 criteres rapportes

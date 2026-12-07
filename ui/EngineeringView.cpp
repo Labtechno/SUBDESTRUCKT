@@ -1,3 +1,4 @@
+#include "ui/day/DayStyle.h"
 // SUBDESTRUCKT — UI — espace ENGINEERING (ARCH-UI-04) : FM Network, Cross Network (routes spécialisées, topologie
 // causale B-T2 en lecture seule : création/retrait par transaction validée), matrice de modulation globale (64 liens,
 // distincte des routes spécialisées), Bank Laboratory, Voice/Tuning, Presets/State, Randomize/Mutate/Evolve, MIDI Learn,
@@ -1071,12 +1072,20 @@ class EngineeringView : public SpaceView {
         capNow_(nomenclatureText("eng.captures.now", nomen::kOut, "Capturer maintenant"), tok::warn) {
     // R2-S (étape 7) : une seule rangée de 6 pages ; l'identifiant d'outil 0 à 9 reste l'adresse stable (une adresse ouvre
     // sa page, SETUP et TOOLS en sections)
+    for (int k = 0; k < 3; ++k) {
+      const char* titles[3] = {"SCOPE", "VARY", "EVOLVE"};
+      styled(toolHeads_[k], 11.5f, true).setText(titles[k], juce::dontSendNotification);
+      addChildComponent(toolHeads_[k]);
+    }
     groups_.setComponentID("eng.groups");
     // R2-S (phase S-4) : bulles d'aide des six onglets
-    groups_.setHelpRefs({"ui.eng.tab.fm", "ui.eng.tab.cross", "ui.eng.tab.modulation", "ui.eng.tab.banklab", "ui.eng.tab.setup", "ui.eng.tab.tools"});
+    groups_.setHelpRefs({"ui.eng.tab.fm", "ui.eng.tab.cross", "ui.eng.tab.banklab", "ui.eng.tab.setup", "ui.eng.tab.tools"});
     voice_.setComponentID("eng.voice");  // R2-S : sections VOICE et TUNING de SETUP (repérage des bancs)
     tune_.setComponentID("eng.tune");
-    groups_.onChange = [this](int g) { openTool(lastPageTool_[static_cast<size_t>(juce::jlimit(0, kPages - 1, g))]); };
+    groups_.onChange = [this](int g) {
+      const int pages[5] = {0, 1, 3, 4, 5};
+      openTool(lastPageTool_[static_cast<size_t>(pages[juce::jlimit(0, 4, g)])]);
+    };
     addAndMakeVisible(groups_);
     // réseaux
     for (int k = 0; k < kNumFmTopologies; ++k) topo_.addItem(fmTopologyName(k), k + 1);
@@ -1097,6 +1106,7 @@ class EngineeringView : public SpaceView {
     // voix / accordage
     // R2-S : VOICE et TUNING sont deux sections de SETUP ; leurs titres sont ceux des sections
     voice_.panel.setGroups({{juce::String(), range(ParamId::VoiceMode, ParamId::BendDown)}});
+    tune_.panel.setMaxColumns(6);
     tune_.panel.setGroups({{juce::String(), {ParamId::TuneA4, ParamId::TuneScale}}, {"NOTE OFFSETS (cents)", range(ParamId::TunePc0, ParamId::TunePc11)}});
     // presets / état
     presets_.setTitle("Presets");
@@ -1290,7 +1300,7 @@ class EngineeringView : public SpaceView {
     }
     {  // R2-S : une seule rangée de 6 pages
       juce::StringArray pages;
-      for (const char* n : kPageName) pages.add(n);
+      for (int k : {0, 1, 3, 4, 5}) pages.add(kPageName[k]);
       groups_.setTabs(pages);
     }
     refreshPresets();
@@ -1344,10 +1354,14 @@ class EngineeringView : public SpaceView {
   // R2-S : l'outil d'adresse `tool` est-il montré ? (tous ceux de la page de l'outil ouvert)
   bool on(int tool) const { return kPageOf[tool] == kPageOf[tab_]; }
   void showTab(int k) override {
+    if (k == 2 && ctx_.navigate) {
+      ctx_.navigate(1, 5);
+      return;
+    }
     tab_ = juce::jlimit(0, 9, k);
     // R2-S : une rangée de 6 pages ; une adresse d'outil ouvre sa page (SETUP et TOOLS en sections)
     lastPageTool_[static_cast<size_t>(kPageOf[tab_])] = tab_;
-    groups_.setCurrent(kPageOf[tab_]);
+    groups_.setCurrent(kPageOf[tab_] > 2 ? kPageOf[tab_] - 1 : kPageOf[tab_]);
     auto vis = [](std::initializer_list<juce::Component*> l, bool v) {
       for (auto* x : l) x->setVisible(v);
     };
@@ -1363,6 +1377,7 @@ class EngineeringView : public SpaceView {
     vis({&voice_}, on(4));
     vis({&tune_, &tuneHint_}, on(4));  // R2-S : section TUNING
     vis({&presets_, &load_, &fav_, &saveName_, &saveTags_, &save_, &restore_, &state_}, on(5));
+    for (auto& title : toolHeads_) title.setVisible(on(6));
     vis({&profile_, &intensity_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_}, on(6));
     for (auto& f : fam_) f.setVisible(on(6));
     vis({&learnSel_, &learnCancel_, &learnInfo_, &learnVp_}, on(7));
@@ -1666,6 +1681,17 @@ class EngineeringView : public SpaceView {
       for (int k = 0; k < kSections; ++k) {
         if (!secTitle_[k].isVisible() || secPlate_[static_cast<size_t>(k)].isEmpty()) continue;
         const auto r = secPlate_[static_cast<size_t>(k)].toFloat();
+        if (day::active(*this)) {
+          day::painter().panel(g, r, {}, day::violet);
+          {
+            juce::Graphics::ScopedSaveState save(g);
+            g.reduceClipRegion(r.withTrimmedTop(30).reduced(7).getSmallestIntegerContainer());
+            if (!daySurface_) daySurface_ = day::decor::acquireCeramicSurface();
+            if (daySurface_) day::decor::ceramicEngineering(g, r, *daySurface_);
+          }
+          day::decor::frameHardware(g, r);
+          continue;
+        }
         g.setColour(tok::panel);
         g.fillRoundedRectangle(r, tok::radius);
         g.setColour(tok::panelEdge);
@@ -1682,8 +1708,8 @@ class EngineeringView : public SpaceView {
     if (apply) {
       secPlate_[static_cast<size_t>(sec)] = plate;
       const int tw = static_cast<int>(juce::GlyphArrangement::getStringWidth(uiFont(11.5f, true), kSectionTitle[sec])) + 6;
-      secTitle_[sec].setBounds(x + 16, y + 6, tw, 18);
-      secSub_[sec].setBounds(x + 16 + tw + 4, y + 6, std::max(0, w - tw - 40), 18);
+      secTitle_[sec].setBounds(x + 30, y + 6, tw, 18);
+      secSub_[sec].setBounds(x + 30 + tw + 4, y + 6, std::max(0, w - tw - 40), 18);
     }
     y += plate.getHeight() + tok::gap;
     return {x + 14, plate.getY() + 30, w - 28, innerH};
@@ -1751,16 +1777,36 @@ class EngineeringView : public SpaceView {
   int layoutTools(juce::Rectangle<int> r, bool apply) {
     int y = r.getY();
     const int x = r.getX(), w = r.getWidth(), inW = w - 28;
-    const int per = std::max(1, inW / 118), n = static_cast<int>(RandomFamily::Count);
-    const int famRows = (n + per - 1) / per;
-    const int hr = 32 * flowRows(inW, {160, 260, 130, 130, 150}) + 32 * famRows + 32 * flowRows(inW, {130, 220, 110, 80, 140, 90}) + 36;
+    const bool stacked = w < 1050;
+    const int col = (inW - 24) / 3;
+    const int hr = stacked ? 682 : 274;
     auto a = placeSection(SecRandom, x, y, w, hr, apply);
     if (apply) {
-      flowRow(a, {{&profile_, 160}, {&intensity_, 260}, {&rnd_, 130}, {&mut_, 130}, {&clearLocks_, 150}});
-      for (int f = 0; f < n; ++f) fam_[f].setBounds(juce::Rectangle<int>(a.getX() + (f % per) * 118, a.getY() + (f / per) * 32, 118, 32).reduced(2));
-      a.removeFromTop(32 * famRows);
-      flowRow(a, {{&evoMode_, 130}, {&evoRate_, 220}, {&evoStart_, 110}, {&evoStop_, 80}, {&evoReset_, 140}, {&evoCommit_, 90}});
-      rndInfo_.setBounds(a.removeFromTop(36).reduced(2, 2));
+      auto scope = stacked ? a.removeFromTop(264) : a.removeFromLeft(col);
+      if (!stacked) a.removeFromLeft(12);
+      auto vary = stacked ? a.removeFromTop(154) : a.removeFromLeft(col);
+      if (!stacked) a.removeFromLeft(12);
+      auto evolve = a;
+      toolHeads_[0].setBounds(scope.removeFromTop(24));
+      toolHeads_[1].setBounds(vary.removeFromTop(24));
+      toolHeads_[2].setBounds(evolve.removeFromTop(24));
+      profile_.setBounds(scope.removeFromTop(34).reduced(2));
+      intensity_.setBounds(scope.removeFromTop(34).reduced(2));
+      const int fw = scope.getWidth() / 2;
+      for (int f = 0; f < int(RandomFamily::Count); ++f) fam_[f].setBounds(scope.getX() + (f % 2) * fw, scope.getY() + (f / 2) * 30, fw, 28);
+      scope.removeFromTop(120);
+      clearLocks_.setBounds(scope.removeFromTop(32).reduced(2));
+      rnd_.setBounds(vary.removeFromTop(40).reduced(2));
+      mut_.setBounds(vary.removeFromTop(40).reduced(2));
+      rndInfo_.setBounds(vary.reduced(2));
+      evoMode_.setBounds(evolve.removeFromTop(34).reduced(2));
+      evoRate_.setBounds(evolve.removeFromTop(34).reduced(2));
+      auto actions = evolve.removeFromTop(40);
+      evoStart_.setBounds(actions.removeFromLeft(actions.getWidth() / 2).reduced(2));
+      evoStop_.setBounds(actions.reduced(2));
+      auto commit = evolve.removeFromTop(40);
+      evoReset_.setBounds(commit.removeFromLeft(commit.getWidth() / 2).reduced(2));
+      evoCommit_.setBounds(commit.reduced(2));
     }
     const bool one = inW < 860;
     const int top = one ? 32 : 0;  // étroit : l'interrupteur et la langue des bulles passent sur leur propre rangée
@@ -1866,6 +1912,8 @@ class EngineeringView : public SpaceView {
   // R2-S (étape 7) : sections de SETUP et de TOOLS (titre, sous-titre, plaque peinte), colonnes de DIAGNOSTICS
   juce::Label tuneHint_, secTitle_[kSections], secSub_[kSections];
   std::array<juce::Rectangle<int>, kSections> secPlate_{};
+  std::shared_ptr<const juce::Image> daySurface_;
+  std::array<juce::Label, 3> toolHeads_;
   HudDisplay diagSafety_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
   HudDisplay diagState_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
   HudDisplay diagPreset_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};

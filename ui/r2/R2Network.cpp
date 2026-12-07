@@ -471,7 +471,11 @@ Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout
   for (size_t k = 0; k < d.state.routes.size(); ++k) {
     const auto& r = d.state.routes[k];
     const juce::String hay = (juce::String(modSourceLabel(r.source)) + " " + paramSpec(r.dest).name + " " + paramSpec(r.dest).stableId).toLowerCase();
-    if (f.isEmpty() || hay.contains(f)) vis.push_back(k);
+    const auto status = k < d.status.size() ? d.status[k] : ModInactive::Active;
+    const bool match =
+        v.stateFilter == 0 || (v.stateFilter == 1 && status == ModInactive::Active) || (v.stateFilter == 2 && status != ModInactive::Active) ||
+        (v.stateFilter == 3 && status == ModInactive::Active && std::find(d.modulatedDest.begin(), d.modulatedDest.end(), r.dest) != d.modulatedDest.end());
+    if (match && (f.isEmpty() || hay.contains(f))) vis.push_back(k);
   }
   s.visibleLinks = static_cast<int>(vis.size());
   s.bundled = s.visibleLinks > v.bundleAbove;

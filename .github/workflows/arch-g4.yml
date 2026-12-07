@@ -1,5 +1,5 @@
 # SUBDESTRUCKT — ARCH-G4 : compilation Release arm64, tests du coeur/wrapper/hote, pluginval, paquets et recette VM.
-# Runners standard gratuits (depot public) : macos-15 arm64 (VM). Aucune recette DAW ni Mac physique ici.
+# Runner GitHub macos-15 arm64 (VM). Aucune recette DAW ni Mac physique ici.
 # Suivi et seuils : docs/V1-ARCH-G4-TRACKER.md. DIFFUSION BINAIRE BLOQUEE (B-04 : licence JUCE, canal conforme,
 # signature) : les paquets sont construits et testes puis NON publies ; l'artefact CI ne contient que des journaux.
 name: ARCH-G4 build, tests, paquets (macos-15 arm64)
@@ -80,6 +80,11 @@ jobs:
         run: |
           set -euo pipefail
           SBD_DA05_OPACITY_TEST=1 ./build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests 2>&1 | tee out/da05-opacity.log
+
+      - name: CYBERNETIC DAY · parcours Sound Design et Engineering
+        run: |
+          set -euo pipefail
+          SBD_DAY_WORKFLOW_TEST="$PWD/out/day-workflow" ./build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests 2>&1 | tee out/day-workflow.log
 
       - name: Tests du cœur (G-01 à G-19, ARCH-G4)
         run: |

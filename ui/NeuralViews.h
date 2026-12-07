@@ -75,7 +75,18 @@ class NeuralView : public juce::Component {
   NeuralView(NeuralHost& host, const juce::String& title);
   void setMount(const sbd::r2::HudMount& m);
   const sbd::r2::HudMount& mount() const { return mount_; }
-  juce::Rectangle<float> sceneArea() const { return area_; }  // zone de la scène (contenu de la monture, marges retirées)
+  juce::Rectangle<float> sceneArea() const { return area_.withSize(area_.getWidth() / zoom_, area_.getHeight() / zoom_); }
+  void setZoom(float z) {
+    if (!dragging_ && !depthLink_) {
+      zoom_ = juce::jlimit(0.05f, 1.0f, z);
+      repaint();
+    }
+  }
+  float zoom() const { return zoom_; }
+  juce::Point<float> viewToScene(juce::Point<float> p) const { return area_.getPosition() + (p - area_.getPosition()) / zoom_; }
+  juce::Point<float> sceneToView(juce::Point<float> p) const {
+    return area_.getPosition() + (p - area_.getPosition()) * zoom_;
+  }  // zone de la scène (contenu de la monture, marges retirées)
   void setScene(sbd::r2::net::Scene s);
   const sbd::r2::net::Scene& scene() const { return scene_; }
   int paintCount() const { return paints_; }          // dessins effectifs
@@ -104,6 +115,7 @@ class NeuralView : public juce::Component {
   sbd::r2::HudMount mount_;
   juce::Rectangle<float> area_;
   sbd::r2::net::Scene scene_;
+  float zoom_ = 1.0f;
   int paints_ = 0, requests_ = 0;
   // O-3 : tirage d'une liaison
   int dragFromKey_ = -1, dragFromNode_ = -1, dragOverNode_ = -1, dragSlot_ = -1;
@@ -340,6 +352,7 @@ class NetworkTool : public juce::Component, public NeuralHost {
   bool hasData_ = false;
   std::vector<long long> signature_;  // données quantifiées (changement = repeint)
 
+  Plate utilityPlate_{"NETWORK // TOOLS", tok::text};
   TabStrip viewTabs_, stateTabs_;
   juce::Component* extra_ = nullptr;
   int extraW_ = 0;

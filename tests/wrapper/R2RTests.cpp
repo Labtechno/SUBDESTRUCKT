@@ -88,6 +88,8 @@ struct Rig {
     host->addAndMakeVisible(*m);
     host->setVisible(true);
     host->addToDesktop(0);
+    for(int k=0;k<3;++k)pumpStep();
+    host->toFront(true); // Focus assertions require a mapped, active native host.
     m->setInspectorOpen(false);
     m->showSubTab(2, 3);
     settle();
@@ -291,10 +293,11 @@ void testBlGrid01() {
   }, "pulses");
   checkGeometry("impulsions 16 x 4");
   {
-    const auto img = grid.createComponentSnapshot(grid.getLocalBounds(), true, 1.0f);
     const auto vs = grid.vignetteSize();
     for (int t = 0; t < 4; ++t)
       for (int c = 0; c < 16; ++c) {
+        grid.selectCell({t, c});  // The narrower SHAPES workspace scrolls to every waveform.
+        const auto img = grid.createComponentSnapshot(grid.getLocalBounds(), true, 1.0f);
         const auto r = grid.cellBounds({t, c});
         if (!grid.getLocalBounds().contains(r)) continue;
         int bestY = 1 << 30, bestX = -1;

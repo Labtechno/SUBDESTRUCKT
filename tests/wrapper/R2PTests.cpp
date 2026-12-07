@@ -1144,7 +1144,7 @@ void testR2PGestures() {
     rig.pause();
     g.ok("ecran d'enveloppe", !ev->autoZoom() && ev->window() != w0, "Molette : zoom");
     rig.doubleClick(*ev, {ev->plotArea().getRight() - 4.0f, ev->plotArea().getY() + 4.0f});
-    g.ok("ecran d'enveloppe", ev->autoZoom(), "Double-clic : tout afficher");
+    g.ok("ecran d'enveloppe", !ev->autoZoom() && ev->window() > 0.0, "Double-clic : cadrage ponctuel, zoom manuel conserve");
     if (auto* ch = firstShowingP<CurveHandle>(*ev)) {
       const auto id = ch->boundId();
       rig.hostSet(id, 0.0f);

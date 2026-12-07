@@ -25,7 +25,8 @@ class MatrixPage : public juce::Component, public NeuralHost, public help::Provi
   MatrixPage(UiContext& ctx, std::function<juce::String(ParamId)> locate);
   ~MatrixPage() override;
 
-  void refresh();                         // cadence de la vue : relit la matrice publiée si elle a changé
+  void refresh();
+  void closeGestures();                         // cadence de la vue : relit la matrice publiée si elle a changé
   void resized() override;
   void paintOverChildren(juce::Graphics& g) override;  // en-têtes des colonnes, au-dessus de la plaque
   static bool sideBySide(int width);      // tableau et réseau côte à côte à partir de cette largeur

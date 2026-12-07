@@ -56,8 +56,26 @@ namespace d = sbd::r2::draw;
 namespace t2 = sbd::r2::tok2;
 }  // namespace
 
+void SymbioticLook::drawLabel(juce::Graphics& g, juce::Label& label) {
+  if (!day::active(label)) {
+    juce::LookAndFeel_V4::drawLabel(g, label);
+    return;
+  }
+  if (label.isBeingEdited()) return;
+  g.setColour(day::graphite.withAlpha(label.isEnabled() ? 1.0f : 0.5f));
+  g.setFont(label.getFont());
+  auto b = label.getBorderSize().subtractedFrom(label.getLocalBounds());
+  g.drawFittedText(label.getText(), b, label.getJustificationType(), std::max(1, int(b.getHeight() / label.getFont().getHeight())),
+                   label.getMinimumHorizontalScale());
+}
+
 void SymbioticLook::drawButtonBackground(juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool down) {
   auto r = b.getLocalBounds().toFloat().reduced(2.0f, 2.5f);
+  if (day::active(b)) {
+    day::painter().key(g, r, {}, day::state(!b.isEnabled(), down, over, sbd::ui::focusShown(b, false)), day::titanium, b.getClickingTogglesState(),
+                       b.getToggleState());
+    return;
+  }
   const bool enabled = b.isEnabled();
   if (b.getToggleState()) {  // bouton basculé (choix d'une vue, d'un mode) : logement encastré, fond carbone (sélection)
     d::machinedGroove(g, r, 3.0f);
@@ -76,7 +94,7 @@ void SymbioticLook::drawButtonBackground(juce::Graphics& g, juce::Button& b, con
 
 void SymbioticLook::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool, bool down) {
   g.setFont(getTextButtonFont(b, b.getHeight()));
-  g.setColour(b.isEnabled() ? tok::text : tok::textMute);
+  g.setColour(day::active(b) ? day::graphite.withAlpha(b.isEnabled() ? 1.0f : 0.5f) : b.isEnabled() ? tok::text : tok::textMute);
   const int travel = (down && !b.getToggleState()) ? 1 : 0;
   g.drawFittedText(b.getButtonText(), b.getLocalBounds().reduced(6, 1).translated(0, travel), juce::Justification::centred, 2, 1.0f);
 }
@@ -90,7 +108,7 @@ void SymbioticLook::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, b
     g.setColour(tok::textDim.withAlpha(0.6f));
     g.drawEllipse(box.withSizeKeepingCentre(15.0f, 15.0f), 1.0f);
   }
-  g.setColour(b.isEnabled() ? tok::text : tok::textMute);
+  g.setColour(day::active(b) ? day::graphite.withAlpha(b.isEnabled() ? 1.0f : 0.5f) : b.isEnabled() ? tok::text : tok::textMute);
   g.setFont(uiFont(tok::fontLabel));
   g.drawFittedText(b.getButtonText(), r.withTrimmedLeft(6.0f).toNearestInt(), juce::Justification::centredLeft, 2, 1.0f);
   if (sbd::ui::focusShown(b, false)) d::focusRing(g, b.getLocalBounds().toFloat().reduced(0.5f), tok::radiusSmall);
@@ -98,6 +116,7 @@ void SymbioticLook::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, b
 
 void SymbioticLook::drawComboBox(juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& c) {
   if (day::active(c)) {
+    if (c.findColour(juce::ComboBox::textColourId) != day::graphite) c.setColour(juce::ComboBox::textColourId, day::graphite);
     day::painter().field(g,juce::Rectangle<float>(0,0,float(w),float(h)).reduced(1),{}, {}, {},
                          day::state(!c.isEnabled(),false,c.isMouseOver(),sbd::ui::focusShown(c,true)));
     return;
@@ -143,7 +162,12 @@ void SymbioticLook::drawScrollbar(juce::Graphics& g, juce::ScrollBar&, int x, in
   g.fillRoundedRectangle(th, 3.0f);
 }
 
-void SymbioticLook::fillTextEditorBackground(juce::Graphics& g, int w, int h, juce::TextEditor&) {
+void SymbioticLook::fillTextEditorBackground(juce::Graphics& g, int w, int h, juce::TextEditor& e) {
+  if (day::active(e)) {
+    if (e.findColour(juce::TextEditor::textColourId) != day::graphite) e.setColour(juce::TextEditor::textColourId, day::graphite);
+    day::painter().value(g, {0, 0, float(w), float(h)}, {});
+    return;
+  }
   g.setColour(tok::carbon);  // fenêtre de valeur R1 : carbone
   g.fillRoundedRectangle(0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 2.5f);
 }

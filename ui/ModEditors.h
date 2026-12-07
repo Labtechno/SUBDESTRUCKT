@@ -73,10 +73,10 @@ class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipC
   };
   Shape shape() const;
   double window() const;                // durée visible
-  bool autoZoom() const { return manualWindow_ <= 0.0; }
+  bool autoZoom() const { return false; }
   void setWindow(double w);             // zoom manuel (bornes minWindow() à 60)
   double minWindow() const;             // 0,02 s ; synchronisée : 0,25 noire
-  void resetWindow();                   // cadrage automatique
+  void resetWindow();                   // cadrage ponctuel, puis échelle manuelle conservée
   juce::Rectangle<float> plotArea() const;
   float timeToX(double t) const;
   double xToTime(float x) const;
@@ -117,7 +117,7 @@ class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipC
   double playheadTime() const { return playT_; }              // instant sur la courbe réglée (unité de la fenêtre)
 
   void paint(juce::Graphics&) override;
-  void resized() override { layoutHandles(); }
+  void resized() override;
   CurveHandle* curveHandle(int k) const { return k >= 0 && k < 3 ? bendHandles_[static_cast<size_t>(k)].get() : nullptr; }  // MM-3 (tests)
   juce::Point<float> curveHandleTarget(int k) const;  // MM-3 : point du tracé au milieu (en temps) du segment k
   bool pointAt(juce::Point<float> p) const { return handleAt(p) >= 0; }  // MM-3 : un point de temps ou de niveau est-il sous p ?
@@ -155,7 +155,9 @@ class TimeEnvelopeEditor : public juce::Component, public juce::SettableTooltipC
   Drag drag_ = Drag::None;
   int handle_ = -1, segment_ = -1, hover_ = -1;
   bool curveDone_ = false;
-  double manualWindow_ = 0.0, dragWindow_ = 0.0;
+  std::array<double, 2> manualWindows_{{2.0, 4.0}};  // secondes / noires, indépendantes
+  double dragWindow_ = 0.0;
+  juce::TextButton zoomOut_{"-"}, zoomIn_{"+"}, fit_{"Tout voir"};
   juce::Point<float> start_;
 };
 

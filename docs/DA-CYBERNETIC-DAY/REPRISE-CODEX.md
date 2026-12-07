@@ -1,12 +1,8 @@
 # Reprise du chantier CYBERNETIC DAY par Codex
 
-> **Complément du 7 décembre :** retour d’usage positif du propriétaire (« J ai beaucoup testé la dernière version je n ai pas de problème particulier »), version exacte non confirmée. Il a validé la séparation ENGINES en WAVETABLE / FM puis les cinq [maquettes d’organisation WAVETABLE, FM, CROSS, PROCESS et MATRIX](SOUND-DESIGN-ORGANISATION.md), exception explicite aux anciennes contraintes de disposition et de nombre d’onglets. Ces écrans ne sont pas encore intégrés ; aucune clôture technique de DA-05 n’est déduite. Le bilan daté du 6 décembre ci-dessous reste historique sur le retour d’usage.
+> **Intégration du 7 décembre :** le propriétaire a autorisé toutes les modifications par « go pour toutes les modifs , au boulot :) ». WAVETABLE et FM sont séparés ; CROSS, PROCESS, MODULATION, MATRIX et les cinq pages ENGINEERING reprennent les parcours approuvés et les matières CYBERNETIC DAY. Les enveloppes ont un zoom manuel indépendant. MATRIX regroupe les réglages avancés, conserve 64 liaisons et adapte l’échelle de son réseau en cas de débordement. L’ancienne adresse ENGINEERING → MODULATION redirige vers MATRIX.
 
-> **MATRIX avancée, référence actuelle du 7 décembre :** cartes et réseau conservés, éditeur avancé repliable (courbe Custom, cadence, lissage, verrouillage), recherche/filtres et TABLE ; 64 liaisons accessibles. Nouvelle maquette validée dans `maquettes-sound-design/MATRIX-AVANCEE-ORGANISATION-VALIDEE.png`, remplaçant la première organisation en cartes comme référence actuelle. Le propriétaire valide le transfert des fonctions d’ENGINEERING → MODULATION vers MATRIX avant suppression de cet onglet. SOUND DESIGN → MODULATION conserve les sources. Aucune intégration effectuée.
-
-> **Complément MATRIX :** dézoom automatique demandé pour MODULATION · NEURAL lorsque le graphe dépasserait son cadre. Adapter le contenu, préserver les interactions et stabiliser la vue pendant les gestes ; aucun changement au zoom manuel des enveloppes. Demande consignée dans `SOUND-DESIGN-ORGANISATION.md`, non implémentée.
-
-> **ENGINEERING, cinq maquettes validées :** FM NETWORK, CROSS NETWORK, BANK LAB, SETUP, TOOLS ; références et inventaire dans [ENGINEERING-ORGANISATION.md](ENGINEERING-ORGANISATION.md). La proposition ENGINEERING MODULATION est écartée. Les images montrent encore la navigation intermédiaire à six onglets : la cible finale en compte cinq, après transfert fonctionnel vers MATRIX. Pas de clôture technique déduite.
+> Lire maintenant [DA-05-INTEGRATION-WORKFLOW.md](DA-05-INTEGRATION-WORKFLOW.md) : périmètre, captures du véritable éditeur, contrôles et réserves. Cette intégration ne clôt pas DA-05 ; les résultats de performance et la recette Reason/Mac physique restent distincts. Les mentions « non intégré » dans les notes historiques ci-dessous décrivent leur date de rédaction.
 
 > **État actualisé le 6 décembre 2026.** Le texte initial ci-dessous décrit le
 > départ de DA-04 et reste conservé pour historique. Le propriétaire a depuis
@@ -29,7 +25,7 @@
 > Ne pas modifier les seuils ni `known_failures`, ni clore DA-05 ou ouvrir DA-06.
 > Le Mac Studio M4 Max ne remplace pas la cible physique M3 de base.
 
-## Point de reprise actuel
+## Archive — point de reprise avant l’intégration du 7 décembre
 
 Décision supplémentaire du 7 décembre : retirer les poignées d’assignation « DRAG » et les petites icônes équivalentes de MODULATION (enveloppes, LFO, Random, Chaos, Followers), conserver l’assignation par clic droit et l’édition des courbes. Cette simplification est validée, non encore intégrée. Une maquette MODULATION a ensuite été présentée, sans validation globale à ce stade. Le propriétaire demande un **zoom manuel indépendant pour chacune des cinq enveloppes, sans cadrage automatique**. Prévoir dans la prochaine proposition − / +, une durée visible et un cadrage « Tout voir » ponctuel ; la molette existe déjà, mais le double-clic réactive actuellement l’automatisme. Le propriétaire valide ensuite les commandes proposées par « je valide » : zoom indépendant, − / +, molette, durée visible et Tout voir ponctuel, sans retour automatique au double-clic. Fonctionnement validé, produit et image pas encore modifiés. Voir [organisation SOUND DESIGN](SOUND-DESIGN-ORGANISATION.md).
 

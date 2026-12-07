@@ -1,5 +1,7 @@
 # SOUND DESIGN — organisation validée le 7 décembre 2026
 
+> Mise en œuvre autorisée le 7 décembre (« go pour toutes les modifs »). Pour l’état du code, les captures réelles et les réserves, voir [le compte rendu d’intégration](DA-05-INTEGRATION-WORKFLOW.md). Les statuts de proposition ci-dessous sont conservés comme historique des décisions.
+
 Le propriétaire valide WAVETABLE et FM par « ok je valide », puis CROSS et PROCESS, chacun par « je valide ». Il valide ensuite MATRIX par « je valide ». Ces images générées sont des **maquettes d’organisation**, non des captures du produit ni une validation technique. Leur inventaire est fondé sur `ui/SoundDesignV2.cpp::buildEngines`, `buildCross`, `buildProcess`, les paramètres contextuels de `ui/SoundDesignView.cpp` et les relations décrites dans `ui/r2/HelpTexts.inc` et `ui/FlowReader.cpp`.
 
 ## Navigation

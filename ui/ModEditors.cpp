@@ -1,3 +1,4 @@
+#include "ui/day/DayStyle.h"
 #include "ModEditors.h"
 
 #include <algorithm>
@@ -24,8 +25,8 @@ ParamId syncOf(int e) {
   return e == 0 ? ParamId::AmpSync : static_cast<ParamId>(idx(ParamId::EnvWtSync) + (e - 1) * (idx(ParamId::EnvFmSync) - idx(ParamId::EnvWtSync)));
 }
 
-void paintScreen(juce::Graphics& g, juce::Rectangle<float> b) {
-  g.setColour(tok::glass);
+void paintScreen(juce::Graphics& g, juce::Rectangle<float> b, bool daytime) {
+  g.setColour(daytime ? day::smoke : tok::glass);
   g.fillRoundedRectangle(b.reduced(0.5f), tok::radiusSmall);
   g.setColour(tok::glassEdge);
   g.drawRoundedRectangle(b.reduced(0.5f), tok::radiusSmall, 1.0f);
@@ -131,6 +132,13 @@ std::unique_ptr<juce::AccessibilityHandler> CurveHandle::createAccessibilityHand
 // ================================================================ TimeEnvelopeEditor
 TimeEnvelopeEditor::TimeEnvelopeEditor(UiContext& ctx) : ctx_(ctx) {
   setEnvelope(0);
+  for (auto* b : {&zoomOut_, &zoomIn_, &fit_}) addAndMakeVisible(*b);
+  zoomOut_.setTitle("Zoom out envelope");
+  zoomIn_.setTitle("Zoom in envelope");
+  fit_.setTitle("Fit envelope once");
+  zoomOut_.onClick = [this] { setWindow(window() * 1.25); };
+  zoomIn_.onClick = [this] { setWindow(window() / 1.25); };
+  fit_.onClick = [this] { resetWindow(); };
   setTooltip(juce::String::fromUTF8("Real-time envelope. Drag a point: time and level (host gesture, one Undo per gesture). "
                                     "Drag a segment up or down: Linear / Exponential. Mouse wheel: zoom; double-click: fit."));
 }
@@ -301,22 +309,26 @@ double TimeEnvelopeEditor::autoWindowFor(const Shape& s) const {
 
 double TimeEnvelopeEditor::window() const {
   if (drag_ != Drag::None) return dragWindow_;
-  if (manualWindow_ > 0.0) return std::max(manualWindow_, minWindow());
-  return autoWindowFor(shapeFor(0.0));
+  return manualWindows_[sync_->base() >= 0.5f ? 1 : 0];
 }
 
 TimeEnvelopeEditor::Shape TimeEnvelopeEditor::shape() const { return shapeFor(window()); }
 
 void TimeEnvelopeEditor::setWindow(double w) {
-  manualWindow_ = juce::jlimit(minWindow(), 60.0, w);
+  if (inGesture()) return;
+  manualWindows_[sync_->base() >= 0.5f ? 1 : 0] = juce::jlimit(minWindow(), 60.0, w);
   layoutHandles();
   repaint();
 }
 
-void TimeEnvelopeEditor::resetWindow() {
-  manualWindow_ = 0.0;
+void TimeEnvelopeEditor::resetWindow() { setWindow(autoWindowFor(shapeFor(0.0))); }
+
+void TimeEnvelopeEditor::resized() {
+  auto r = getLocalBounds().removeFromTop(20).reduced(3, 1);
+  fit_.setBounds(r.removeFromRight(66));
+  zoomIn_.setBounds(r.removeFromRight(24));
+  zoomOut_.setBounds(r.removeFromRight(24));
   layoutHandles();
-  repaint();
 }
 
 // MM-3 : point du tracé au milieu (en temps) de l'attaque (0), de la décroissance (1) ou du relâchement (2). La colonne
@@ -618,7 +630,7 @@ void TimeEnvelopeEditor::mouseWheelMove(const juce::MouseEvent&, const juce::Mou
 
 void TimeEnvelopeEditor::paint(juce::Graphics& g) {
   const auto b = getLocalBounds().toFloat();
-  paintScreen(g, b);
+  paintScreen(g, b, day::active(*this));
   const auto a = plotArea();
   const auto s = shape();
   const auto tk = ticks();
@@ -674,7 +686,7 @@ void TimeEnvelopeEditor::paint(juce::Graphics& g) {
     const float r = hot ? kHandleRadius : 3.5f;
     g.setColour(hot ? tok::text : tok::mod);
     g.fillEllipse(q.x - r, q.y - r, 2.0f * r, 2.0f * r);
-    g.setColour(tok::glass);
+    g.setColour(day::active(*this) ? day::smoke : tok::glass);
     g.drawEllipse(q.x - r, q.y - r, 2.0f * r, 2.0f * r, 1.0f);
   }
   // Q-9 : tête de lecture, point clair avec un halo, au-dessus des points de réglage
@@ -691,8 +703,7 @@ void TimeEnvelopeEditor::paint(juce::Graphics& g) {
   // repères : zoom (manuel ou auto), synchronisation, boucle
   const auto hb = headerBand();
   g.setFont(uiFont(tok::fontMicro));
-  g.drawText(juce::String::fromUTF8(autoZoom() ? "zoom \xe2\x86\x94" : "zoom \xe2\x86\x94  \xc2\xb7  double-click: fit"),
-             hb.withTrimmedLeft(6.0f).withTrimmedRight(6.0f), juce::Justification::centredRight, false);
+  g.drawText(timeLabel(window(), s.sync), hb.withTrimmedLeft(4.0f).withTrimmedRight(118.0f), juce::Justification::centredRight, false);
   juce::String tags;
   if (s.sync) tags << "SYNC";
   if (s.loop) tags << (tags.isEmpty() ? "" : "  ") << "LOOP";
@@ -812,7 +823,7 @@ void LfoScreen::tick() {
 void LfoScreen::paint(juce::Graphics& g) {
   if (custom()) return;  // l'éditeur Custom (visible) peint tout
   const auto b = getLocalBounds().toFloat();
-  paintScreen(g, b);
+  paintScreen(g, b, day::active(*this));
   const auto a = editor_.plotArea();
   g.setColour(tok::glassEdge.withAlpha(0.35f));  // même grille que l'éditeur Custom
   for (int k = 1; k < PointCurveEditor::kGrid; ++k) {
