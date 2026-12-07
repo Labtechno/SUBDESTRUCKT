@@ -1,0 +1,24 @@
+RESULT BL-OPS-01 PASS 35 verifications (deplacer, echanger, copier sur, colonnes, tables, COPY / PASTE coupes au bord, INSERT et DELETE, limites 64 / 16 / 1, chemins de la page) ; ecarts 0
+RESULT BL-GRID-01 PASS 10 banques (7 usine, 1 x 1, 64 x 16, impulsions 16 x 4), 1318 vignettes placees dans l'ordre du moteur, numerotees a partir de 1 ; 64 sur 64 tracent leur forme (pic a +-2,5 px) ; ecarts 0
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2RTests.cpp:431 : exactBad == 0
+  BL-EXACT-01 : trait : 79 points hors du trait changes, 256 dans le trait
+RESULT BL-APPLY-01 PASS 15 verifications : avant APPLY ni banque ni pas d'UNDO ; APPLY = un pas, banque exacte (user:19ba1d4dbee1a41d) ; UNDO, REDO, REVERT ; banque changee ailleurs : brouillon repris ; ecarts 0
+RESULT BL-EXACT-01 FAIL 58 formes non touchees identiques au bit pres apres APPLY ; trait de PENCIL : 79 points hors du trait changes, 256 dans le trait ; ecarts 1
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2RTests.cpp:557 : bad == 0
+  BL-DRAW-01 : LINE : segment droit
+  BL-DRAW-01 : SNAP : niveaux du premier et du dernier point
+  BL-DRAW-01 : SNAP : cases non traversees intactes
+  BL-DRAW-01 : LINE + SNAP : extremites accrochees
+  BL-DRAW-01 : PENCIL : trait entre deux positions
+RESULT BL-DRAW-01 FAIL 15 verifications (SINE, INVERT, REVERSE, CLEAR, LINE, GRID 16 x 8 + SNAP au crayon et a la ligne, PENCIL libre, commande SNAP : texte ON / OFF) ; ecarts 5
+RESULT BL-KEY-01 PASS 25 verifications : grille (fleches, Maj, Debut, Fin, Entree, Suppr), ordre de tabulation, focus visible (513 pixels sur 4 differents), gestes d'EC31-BANK et de SERUM-FLAT sur DRAW ; ecarts 0
+  BL-FLUID-01 : APPLY 1 : 58.5 ms ; livraison au fil de l'interface (ms) : add 0.0  setBank 44.0  grid 0.8  editor 0.0  release 0.0  list 0.1
+  BL-FLUID-01 : APPLY 2 : 36.9 ms ; livraison au fil de l'interface (ms) : add 0.0  setBank 23.3  grid 0.8  editor 0.0  release 0.0  list 0.1
+RESULT BL-FLUID-01 PASS 64 x 16 : operation la plus lente 23.7 ms (DELETE, dessin de la grille compris) ; plus long arret de l'interface pendant APPLY 58.5 ms puis 36.9 ms, pendant CREATE 34.9 ms (seuil 50 ; un depassement n'est retenu que s'il se reproduit, 3 mesures au plus) ; ecarts 0
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2RTests.cpp:890 : cost <= 2.0
+RESULT BL-COST-01 FAIL dessin de la page BANK LAB 64 x 16, vignettes et commandes en cache : 4.67 ms (mediane de 31 ; moyenne 4.74, plus long 5.79 ; seuil 2 ms) ; pour information : grille seule 0.19 ms, premier affichage sans cache 9.46 ms
+RESULT BL-MEM-01 PASS aucune banque avant APPLY ; un APPLY = une banque au plus ; apres 20 APPLY, 2 gardee(s) (2 au plus) ; UNDO reconstruit 5 sur 5 ; 64 x 16 laissee rendue ; 3 sur 3 recettes 16 x 4 gardees ; banques rendues par la page 20 ; ecarts 0
+RESULT BL-TXT-01 PASS 152 textes de la page examines : noms internes 0 ; formes et tables numerotees a partir de 1
+RESULT BL-FIT-01 PASS 1440 x 900, 1920 x 1200 et 1180 x 760 (defilement, molette au-dessus des vignettes) : chevauchements, debordements ou defilement absent 0
+
+wrapper_tests_r2r : 11 controles, 6 echecs, 11 criteres rapportes

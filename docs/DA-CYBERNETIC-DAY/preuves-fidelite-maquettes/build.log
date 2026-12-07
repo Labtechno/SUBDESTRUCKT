@@ -1,0 +1,408 @@
+[0/2] Re-checking globbed directories...
+[1/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/Ui04Tests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/Ui04Tests.cpp: In constructor ‘{anonymous}::Fixture::Fixture(int, int)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/Ui04Tests.cpp:52:36: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   52 |     ed.reset(p.createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/Ui04Tests.cpp:23:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/Ui04Tests.cpp: In function ‘void testUi04Runtime()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/Ui04Tests.cpp:705:76: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  705 |       std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
+      |                                                      ~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/Ui04Tests.cpp: In lambda function:
+/workspace/SUBDESTRUCKT/tests/wrapper/Ui04Tests.cpp:761:40: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  761 |         ed.reset(p.createEditorIfNeeded());
+      |                  ~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/Ui04Tests.cpp: In function ‘void snapshotUi04(const std::string&)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/Ui04Tests.cpp:900:74: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  900 |     std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
+      |                                                    ~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[2/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/WrapperTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp: In function ‘void {anonymous}::testUiCoherence()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:342:72: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  342 |   std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
+      |                                                  ~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:6:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp: In function ‘void {anonymous}::snapshotEditor(const std::string&)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:403:72: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  403 |   std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
+      |                                                  ~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp: In function ‘void {anonymous}::testAutonomyWrapper()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:678:73: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  678 |   std::unique_ptr<juce::AudioProcessorEditor> edB(b.createEditorIfNeeded());
+      |                                                   ~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:683:74: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  683 |   std::unique_ptr<juce::AudioProcessorEditor> ed2(s2.createEditorIfNeeded());
+      |                                                   ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp: In function ‘void testTransportWrapper()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:976:75: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  976 |     std::unique_ptr<juce::AudioProcessorEditor> ed(w->createEditorIfNeeded());
+      |                                                    ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:986:75: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  986 |     std::unique_ptr<juce::AudioProcessorEditor> ed(u->createEditorIfNeeded());
+      |                                                    ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:1007:76: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+ 1007 |     std::unique_ptr<juce::AudioProcessorEditor> ed2(v->createEditorIfNeeded());
+      |                                                     ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp: In function ‘int main(int, char**)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:1213:76: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+ 1213 |     std::unique_ptr<juce::AudioProcessorEditor> ed1(p1.createEditorIfNeeded()), ed2(p2.createEditorIfNeeded());
+      |                                                     ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:1213:108: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+ 1213 |     std::unique_ptr<juce::AudioProcessorEditor> ed1(p1.createEditorIfNeeded()), ed2(p2.createEditorIfNeeded());
+      |                                                                                     ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[3/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/GestureTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/GestureTests.cpp: In constructor ‘{anonymous}::Rig::Rig(int, int, int)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/GestureTests.cpp:132:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  132 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/GestureTests.cpp:20:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/GestureTests.cpp: In function ‘int {anonymous}::undoAfterReopen(sbd::SubdestrucktProcessor&)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/GestureTests.cpp:271:74: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  271 |     std::unique_ptr<juce::AudioProcessorEditor> e2(p.createEditorIfNeeded());
+      |                                                    ~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/GestureTests.cpp: In function ‘void {anonymous}::runTrackContract()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/GestureTests.cpp:1465:75: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+ 1465 |     std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
+      |                                                    ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[4/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/NeuralCellTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/NeuralCellTests.cpp: In constructor ‘{anonymous}::NcFixture::NcFixture()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/NeuralCellTests.cpp:29:36: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   29 |     ed.reset(p.createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/ui/Components.h:22,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/NeuralCellTests.cpp:16:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/NeuralCellTests.cpp: In function ‘void testPanicContrast()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/NeuralCellTests.cpp:81:75: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   81 |   std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditorIfNeeded());
+      |                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[5/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/HudTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/HudTests.cpp: In constructor ‘{anonymous}::HudFixture::HudFixture()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/HudTests.cpp:53:36: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   53 |     ed.reset(p.createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/ui/Components.h:22,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/S7Compat.h:13,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/HudTests.cpp:19:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[6/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/B204Tests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/B204Tests.cpp: In function ‘void testB204Application()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/B204Tests.cpp:150:72: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  150 |   std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
+      |                                                  ~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/B204Tests.cpp:20:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[7/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/CoverageTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/CoverageTests.cpp: In function ‘void testCoverageR1()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/CoverageTests.cpp:235:72: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  235 |   std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
+      |                                                  ~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/ui/Components.h:22,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/S7Compat.h:13,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/CoverageTests.cpp:34:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[8/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/B207Tests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/B207Tests.cpp: In function ‘void testB207Robustness()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/B207Tests.cpp:48:74: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   48 |     std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
+      |                                                    ~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/B207Tests.cpp:7:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[9/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/B205Tests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/B205Tests.cpp: In function ‘void testB205Microcopy()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/B205Tests.cpp:207:76: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  207 |       std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
+      |                                                      ~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/B205Tests.cpp:10:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/B205Tests.cpp: In constructor ‘{anonymous}::AxRig::AxRig(int, int)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/B205Tests.cpp:276:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  276 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[10/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/B206Tests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/B206Tests.cpp: In constructor ‘{anonymous}::Fx::Fx(bool)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/B206Tests.cpp:104:36: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  104 |     ed.reset(p.createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/B206Tests.cpp:12:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[11/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2CTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2CTests.cpp: In function ‘void testR2CPerformanceLayout()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2CTests.cpp:154:72: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  154 |   std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
+      |                                                  ~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2CTests.cpp:10:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/R2CTests.cpp: In constructor ‘{anonymous}::PerfRig::PerfRig()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2CTests.cpp:462:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  462 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[12/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2DTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2DTests.cpp: In constructor ‘{anonymous}::SdRig::SdRig()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2DTests.cpp:45:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   45 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2DTests.cpp:5:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[13/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2FTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2FTests.cpp: In member function ‘void {anonymous}::AsyncRig::open(int, int)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2FTests.cpp:99:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   99 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2FTests.cpp:7:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/R2FTests.cpp: In function ‘void testR2FAsync()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2FTests.cpp:423:77: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  423 |       std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
+      |                                                      ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[14/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2ETests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2ETests.cpp: In constructor ‘{anonymous}::EngRig::EngRig()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2ETests.cpp:41:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   41 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2ETests.cpp:4:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/R2ETests.cpp: In constructor ‘{anonymous}::DiagRig::DiagRig(bool)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2ETests.cpp:1687:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+ 1687 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[15/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2F03aTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2F03aTests.cpp: In member function ‘void {anonymous}::Rig::open(int, int)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2F03aTests.cpp:105:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  105 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2F03aTests.cpp:9:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[16/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2ITests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2ITests.cpp: In member function ‘void {anonymous}::Rig::openEditor()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2ITests.cpp:81:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   81 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2ITests.cpp:12:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[17/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2GTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2GTests.cpp: In constructor ‘{anonymous}::Rig::Rig()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2GTests.cpp:72:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   72 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2GTests.cpp:14:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[18/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2JTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2JTests.cpp: In constructor ‘{anonymous}::RigJ::RigJ(int, int)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2JTests.cpp:52:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   52 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2JTests.cpp:14:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[19/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2KTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2KTests.cpp: In function ‘void measureR2KDrawCost()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2KTests.cpp:87:75: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   87 |     std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
+      |                                                    ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2KTests.cpp:9:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/R2KTests.cpp: In function ‘void captureR2K(const char*)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2KTests.cpp:222:73: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  222 |   std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
+      |                                                  ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/R2KTests.cpp: In constructor ‘{anonymous}::RigK::RigK()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2KTests.cpp:350:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  350 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[20/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2MTests.cpp.o
+[21/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2RTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2RTests.cpp: In constructor ‘{anonymous}::Rig::Rig(int, int)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2RTests.cpp:83:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   83 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2RTests.cpp:17:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[22/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2PTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2PTests.cpp: In constructor ‘{anonymous}::PRig::PRig(bool, int, int)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2PTests.cpp:201:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  201 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2PTests.cpp:6:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[23/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2STests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2STests.cpp: In constructor ‘{anonymous}::Rig::Rig(int, int)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2STests.cpp:68:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   68 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2STests.cpp:17:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/R2STests.cpp: In function ‘void testS7Paint01()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2STests.cpp:535:73: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  535 |   std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
+      |                                                  ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[24/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2OTests.cpp.o
+[25/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/R2TTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/R2TTests.cpp: In constructor ‘{anonymous}::RigT::RigT()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/R2TTests.cpp:64:37: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+   64 |     ed.reset(p->createEditorIfNeeded());
+      |              ~~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/R2TTests.cpp:15:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[26/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/plugin/PluginProcessor.cpp.o
+[27/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/ui/SymbioticLook.cpp.o
+[28/30] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/ui/MainEditor.cpp.o
+[29/30] Linking CXX executable subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests

@@ -1,0 +1,69 @@
+RESULT FA-SWITCH PASS NEURAL par defaut oui ; bascules clic ok, sous-contextes ok ; etat sauve, Undo et marque modifie inchanges oui ; TABLE retrouve apres autre outil et autre espace oui ; NEURAL a la reouverture oui
+RESULT FA-POS PASS losange OP1 haut, OP2 droite, OP3 bas, OP4 gauche : oui ; deplacement maximal 0.00 px sur 16 operations (noeud, liaison, ajout, retrait, glisser ouvert, SHOW AVAILABLE, filtres d'etat et de texte, retour de TABLE)
+RESULT FA-KEYS PASS 17 etapes : fleches (5), Tab (7 liaisons de OP1 puis rebouclage), Entree (saisie), Suppr (retrait, Undo), Entree sur fantome (ajout), Echap x3, Tab hors de la vue ; toutes conformes
+RESULT FA-SYNC PASS trois sens (NEURAL -> TABLE et Inspector ; TABLE -> NEURAL et Inspector ; Inspector -> NEURAL et TABLE) : conformes
+RESULT FA-WRITE PASS ajout (carte, TABLE) : etats identiques oui, libelle Undo "topologie" ; retrait (carte, TABLE, Suppr) : etats et libelles identiques ; glisser : carte 1 begin / 1 end, TABLE 1 / 1, libelles "geste" / "geste", une entree Undo chacun oui
+RESULT FA-GHOST PASS SHOW AVAILABLE ON : 15 / 15 liaisons libres dessinees ; OFF, focus OP3 : 7 dessinees (attendu 7, celles de OP3) ; clavier : 15 / 15 atteintes, 15 ajoutees par Entree, classe annoncee = obtenue 15 ; double-clic : ajoute
+RESULT FA-LABELS PASS pastilles de libelle de liaison : repos 0, survol 1, focus 1 ; chevauchements des libelles de noeud 0 ; plus petit libelle de noeud a 75 % : 15.8 px (plancher 9)
+RESULT FA-ID PASS identifiant de route, classe et StableID de profondeur identiques dans la carte, la rangee de TABLE et l'Inspector (rang 8) : S0 16 / 16, S55p 16 / 16
+RESULT FA-COLS PASS colonnes SOURCE -> DEST, DEPTH, CLASS, STATUS, ID ; 16 rangees ; profondeurs liees au bon parametre, dans l'ordre de tabulation, fleches et Entree : S0 16 / 16, S55p 16 / 16 ; disposition 1 colonne(s) a 1440 x 900
+RESULT FA-FADE PASS noeud au focus (OP1 a OP4, S55p) : opacite conforme pour 64 liaisons sur 64 (25 % hors du noeud, 100 % sinon)
+RESULT FA-PAINT PASS (a) DIAGNOSTICS avant dessin "— (no network view drawn yet)", apres "4.93 ms (mean 4.93, max 4.93)" ; (b) 60 ticks au repos : 0 reconstruction, 0 demande de repeint, 0 dessin ; (c) 30 ticks modules : effectif OP2 -> OP1 deplace dans 16, donnees changees dans 16, repeint demande dans 16, repeint sans changement 0 ; (d) releve non juge (NN-25 en reserve) : S55p x1 3.13 ms ; S55p x2 8.20 ms ; S55p focus x1 3.26 ms ; S55p focus x2 8.14 ms ; S0 available x1 2.82 ms ; S0 available x2 7.11 ms ;
+RESULT FB-SWITCH PASS NEURAL par defaut oui ; bascules ok ; aucune ecriture oui ; memoires FM et CROSS independantes oui ; NEURAL a la reouverture oui
+RESULT FB-KEYS PASS fleches (5), Tab (8 liaisons d'OP1 puis rebouclage), Entree, Suppr et Undo, Entree sur fantome, Echap x3, Tab hors de la vue : conformes
+RESULT FB-SYNC PASS trois sens : conformes
+RESULT FB-WRITE PASS OP2 -> WT X : ajout carte / TABLE identiques ("topologie") ; retrait carte / TABLE / Suppr identiques ; glisser carte 1/1, TABLE 1/1, "geste" / "geste"
+RESULT FB-GHOST PASS ON : 37 / 37 libres dessinees (39 liaisons en tout, aucune hors des 39 paires) ; OFF, focus OP3 : 8 (attendu 8) ; clavier : 37 / 37 atteintes, 37 ajoutees, classe = 37 ; double-clic ajoute
+RESULT FB-LABELS PASS pastilles : repos 0, survol 1, focus 1 ; chevauchements 0 ; plus petit libelle a 75 % : 12.0 px
+RESULT FB-STATES PASS 6 etats relus par la regle du peintre (libre, active a 0, positive, negative sur X, retard, transition : fondu 0.25, statut "fading") ; styles distincts 6 / 6 ; inexistante : 39 liaisons au plus (FB-GHOST)
+RESULT FB-ID PASS carte, TABLE et Inspector : S0 39 / 39, S55p 39 / 39
+RESULT FB-COLS PASS 39 rangees ; profondeurs liees, dans l'ordre de tabulation, fleches et Entree : S0 39 / 39, S55p 39 / 39 ; 1 colonne(s)
+RESULT FB-BUNDLE PASS S0 sans faisceau oui ; S55p : 39 visibles, 5 faisceaux, membres + isolees = 39 ; focus : liaisons du noeud depliees pour 13 / 13 noeuds
+RESULT FB-POS PASS ports PHASE ... CHAR puis OUT de haut en bas, colonne WT a gauche de OP1 ... BUS : oui ; deplacement maximal 0.00 px (S0 : 16 operations ; S55p : depliage et repliage des faisceaux)
+RESULT FB-FADE PASS 13 noeuds au focus (S55p, faisceaux compris) : opacite conforme pour 150 liaisons dessinees sur 150
+RESULT FB-PAINT PASS (a) DIAGNOSTICS "5.00 ms (mean 5.00, max 5.00)" ; (b) repos : 0 reconstruction, 0 demande, 0 dessin ; (c) effectif WT -> OP1 deplace dans 18 ticks, donnees changees 18, repeint demande 18, sans changement 0 ; (d) releve non juge : S55p regroupe x1 3.09 ms ; S55p regroupe x2 8.04 ms ; S55p focus x1 3.60 ms ; S55p focus x2 8.85 ms ;
+RESULT FC-SWITCH FAIL NEURAL par defaut oui ; bascules ok ; aucune ecriture oui ; memoires des trois outils independantes oui ; TABLE retrouve NON ; NEURAL a la reouverture oui
+RESULT FC-BUNDLE FAIL S64 : 0 visibles, 0 faisceaux, membres + isoles = 0 ; tiroir de la source 0 / 2 liens ; tiroir du domaine 0 / 7 ; ecarts : regroupement, tiroir de la source, tiroir du domaine
+RESULT FC-LABELS FAIL pastilles : repos 0, survol 0, focus 0 ; chevauchements 26 ; plus petit libelle a 75 % : 9.0 px
+RESULT FC-FADE FAIL 33 sources au focus (S64) : opacite conforme pour 0 liens et faisceaux dessines sur 0
+  FC-POS : apres ajout (tiroir WT) 0.00 px
+  FC-POS : apres retrait (tiroir WT) 0.00 px
+  FC-POS : S64 retrouve, sans focus 0.00 px
+  FC-POS : glisser ouvert 0.00 px
+  FC-POS : filtre d'etat 0 0.00 px
+  FC-POS : filtre d'etat 1 0.00 px
+  FC-POS : filtre d'etat 2 0.00 px
+  FC-POS : filtre d'etat 3 0.00 px
+  FC-POS : filtre texte 0.00 px
+RESULT FC-POS FAIL sources par famille a gauche des domaines : NON ; deplacement maximal des noeuds existants 0.00 px (ajout et retrait d'un lien, tiroir, glisser, filtres) ; destination nouvelle en fin de domaine : NON ; ecarts : nouvelle destination en fin de domaine
+RESULT FC-KEYS FAIL fleches, Tab (0 liens de la source), Entree, Suppr et Undo, Echap x3, Tab hors de la vue ; ecarts : Tab : liens de la source, chacun une fois, Entree ouvre la saisie, Suppr retire le lien, Echap x3, Tab quitte la vue
+RESULT FC-SYNC FAIL trois sens ; ecarts : NEURAL -> Inspector, NEURAL -> TABLE, TABLE -> NEURAL et Inspector, Inspector -> NEURAL et TABLE
+RESULT FC-WRITE FAIL profondeur au clavier (carte / TABLE) "matrice : modification" / "matrice : modification" ; LOCK "matrice : modification" / "matrice : modification" ; retrait (carte, TABLE, Suppr) "matrice : retrait" ; ecarts : LOCK, retrait, etat non retrouve
+RESULT FC-ID FAIL identite #n du lien (carte, rangee de TABLE) et StableID de la destination (carte, Inspector) : 61 / 64 ; ecarts : #1
+RESULT FC-COLS FAIL colonnes SOURCE -> DEST, DEPTH, CURVE, RATE, VIA, STATUS, LOCK ; rangees avec LOCK lu et ecrit et profondeur au clavier : 0 / 64 ; ecarts : #1, #2, #3
+RESULT FC-FILTER FAIL ALL / ACTIVE / INACTIVE / MODULATED et texte : memes ensembles en NEURAL et en TABLE, conformes a la definition ; aucune ecriture ; ecarts : 0, 1, 2, 3
+RESULT FC-PAINT FAIL (a) DIAGNOSTICS "3.71 ms (mean 3.71, max 3.71)" ; (b) repos : 0 reconstruction, 0 demande, 0 dessin ; (c) sources publiees en mouvement : donnees changees 0 ticks sur 30, repeint demande 0, sans changement 0 ; (d) releve non juge : S64 regroupe x1 5.92 ms ; S64 regroupe x2 12.93 ms ; S64 tiroir x1 5.96 ms ; S64 tiroir x2 13.34 ms ;
+[R2-O : O-3, relier en tirant (MO3-DRAG-01, MO3-SELF-01, MO3-PORT-01)]
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2OTests.cpp:5552 : okDrag
+RESULT MO3-DRAG-01 FAIL ENGINEERING (FM et CROSS) : 55 emplacements tires d'un noeud a l'autre : liaison non creee 0, classe differente de celle du moteur 0, Undo ne rendant pas l'etat d'avant 0, doublon ou existante non choisie 0 ; tirage a rebours (entree de WT -> OP2) faux 0 ; point d'une rangee de WT (moitie hors du cadre, lacher et depart) : 16 tirages, fautes 0 ; interdits et vide avec effet 0 ; SOUND DESIGN > ENGINES (R2-T) : 0 paires, fautes 0 ; composants absents 1
+RESULT MO3-SELF-01 PASS lacher un operateur sur lui-meme : 4 retroactions creees, classe non retardee 0
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2OTests.cpp:5563 : okPort
+RESULT MO3-PORT-01 FAIL SOUND DESIGN > ENGINES (R2-T), lacher sur WT : 0 tirages, liste fausse (7 entrees, coches = deja reliees, entree attendue) ou absente 0
+[R2-O : O-3, profondeur sur la fleche (MO3-DEPTH-01, MO3-NEW-01)]
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2OTests.cpp:5698 : okDepth
+RESULT MO3-DEPTH-01 FAIL ENGINEERING, pastille de OP2 -> OP1 (2 gestes) : course normale 0.2000 (attendu 0.2000), fine 0.0200 (attendu 0.0200), gestes hote 4 (attendu 4) ; SOUND DESIGN > ENGINES (R2-T), etiquette survolee : course 0.0000, gestes hote 0, saisie 0 ; fautes 1 ; premier : SOUND DESIGN : reseau absent
+RESULT MO3-NEW-01 PASS 4 creations (FM et CROSS ; profondeur a zero : 25 % de la plage positive, 2,00 rad et +0,25 ; deja reglee : gardee, 1,30 rad et -0,40) : fautes 0 (route et profondeur dans une seule annulation)
+[R2-O : O-3, clic droit et clavier (MO3-MENU-01)]
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2OTests.cpp:5856 : ok
+RESULT MO3-MENU-01 FAIL clic droit sur une liaison (ENGINEERING : Set depth..., Remove ; SOUND DESIGN > ENGINES depuis R2-T : en plus Open in ENGINEERING) : menu, Remove = une transaction (une annulation), Set depth ouvre la saisie, Suppr garde son effet : fautes 1 ; premier : SOUND DESIGN : reseau absent
+[R2-O : O-3, mots des reseaux (MO3-WORDS-01)]
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2OTests.cpp:5959 : ok
+RESULT MO3-WORDS-01 FAIL interrupteur allume : 1088 textes lus (FM et CROSS : barre, compteur, aide, titre et SRC, liaisons, valeurs, carte sans choix, noeud, chaque emplacement, vue LIST ; SOUND DESIGN > ENGINES depuis R2-T : SRC, menus) : mots de developpeur 1 ; interrupteur eteint, mots d'avant absents 0
+[R2-O : O-3, mise en page et cout (MO3-LAY-01, MO3-COST-01)]
+RESULT MO3-LAY-01 PASS 12 cas (1440 x 900 et 960 x 640, zooms 75 / 100 / 150 %, FM 16 liaisons et CROSS) : 119 pastilles, sur un noeud 0, hors de la vue 0 ; libelles de la liaison choisie 186, sur sa pastille (a 2 px pres) 0, sur un noeud 0 (releves sans echec : sans pastille faute de place 38 ; couvrant une autre pastille faute de place 24 ; vue minuscule 348 x 178 px 31, dont touchant sa pastille ou un noeud 15) ; aide ou compteur coupes 0
+  ECHEC /workspace/SUBDESTRUCKT/tests/wrapper/R2OTests.cpp:6178 : okCost
+RESULT MO3-COST-01 FAIL (a) repos (60 rafraichissements, blocs sans note) : zones invalidees dans FM NETWORK 0, dans le reseau de SOUND DESIGN > ENGINES (R2-T) -1 ; (b) pendant un tirage (10 pas) : zones invalidees hors du reseau 0 ; (c) cout de dessin publie (mediane de 30) : FM 16 liaisons et pastilles x1 4.08 ms, x2 10.60 ms ; CROSS x1 4.32 ms, x2 11.16 ms ; (d) ENG-2, GS-05, GS-06 : GC-01 a la mise en service
+[R2-O : O-3, message d'etat apres une modification (MO3-MSG-01)]
+RESULT MO3-MSG-01 PASS barre d'etat apres chaque pas (attendu : State loaded au chargement d'un preset ou d'un projet, jamais apres relier, Annuler, Retablir) : preset "State loaded" ; relier "" ; Annuler "" ; Retablir "" ; projet "State loaded" ; fautes 0
+
+wrapper_tests_s7fix : 10 controles, 24 echecs, 46 criteres rapportes

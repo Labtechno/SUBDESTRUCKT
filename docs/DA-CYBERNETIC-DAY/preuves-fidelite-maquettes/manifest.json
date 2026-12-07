@@ -1,0 +1,112 @@
+[
+  {
+    "onglet": "WAVETABLE",
+    "capture": "01-wavetable-1536.png",
+    "sha256": "1fd637906656532a0365d46d46142a07864b13e006dcc5af535d80d0f62a87b6"
+  },
+  {
+    "onglet": "WAVETABLE",
+    "capture": "01-wavetable-1440.png",
+    "sha256": "e7495882d852a6cdc5ad7ea7632936143a55763411e521ff81e6674cb2097e6a"
+  },
+  {
+    "onglet": "FM",
+    "capture": "02-fm-1536.png",
+    "sha256": "f2f3016f31313b9ecc72d499ab2a0288e4851a60b1c00e0bfc178ba3f62f4e5c"
+  },
+  {
+    "onglet": "FM",
+    "capture": "02-fm-1440.png",
+    "sha256": "38ec18ee2cd55fe16672b86250cfb85ab54d84d70995cbcf5f9f5c3eccce0bf5"
+  },
+  {
+    "onglet": "CROSS",
+    "capture": "03-cross-1536.png",
+    "sha256": "bb746302c7c913a34bfa35dd18a6f2dcbe276822fb7c996c7c22470a73158ec9"
+  },
+  {
+    "onglet": "CROSS",
+    "capture": "03-cross-1440.png",
+    "sha256": "fbf1a2948a8c8849a85481d5deb510a2c9e20b34d8c0c079b147d2d9fd1826d2"
+  },
+  {
+    "onglet": "PROCESS",
+    "capture": "04-process-1536.png",
+    "sha256": "e5aa523d69e5ee1df021d359180b0b8eb078a954094ba175ea95d7ae1770a1cf"
+  },
+  {
+    "onglet": "PROCESS",
+    "capture": "04-process-1440.png",
+    "sha256": "e161719a0cd0010ddab8c3b42ba14c448e02d70b0dd65adda524eb13edc39e6e"
+  },
+  {
+    "onglet": "MODULATION",
+    "capture": "05-modulation-1536.png",
+    "sha256": "e48bf0185eba8c2b50e9128eafa5cee131756e11acdce32616c6b675273e1762"
+  },
+  {
+    "onglet": "MODULATION",
+    "capture": "05-modulation-1440.png",
+    "sha256": "2c0091d35992625cfba0180d7990e3e0d2868fab4c28aca5bb6cfe913ecf32b2"
+  },
+  {
+    "onglet": "MATRIX",
+    "capture": "06-matrix-1536.png",
+    "sha256": "2568f3ff2084be9780217ade689bcb237627fbf9ebda09b28ef6e285738f7649"
+  },
+  {
+    "onglet": "MATRIX",
+    "capture": "06-matrix-1440.png",
+    "sha256": "831673452e46970e18de0f9ab59392be0d07715d1e09ed15266fd36e16f02cb4"
+  },
+  {
+    "onglet": "FM-NETWORK",
+    "capture": "07-fm-network-1536.png",
+    "sha256": "108aa0e359dcfac9d56f34f52212482cf3449b604044fdfbf95470fc51ec63d7"
+  },
+  {
+    "onglet": "FM-NETWORK",
+    "capture": "07-fm-network-1440.png",
+    "sha256": "cc9011bf9504aaf095ef612d188767184b39ddc109f6ecf2095f0519c662668d"
+  },
+  {
+    "onglet": "CROSS-NETWORK",
+    "capture": "08-cross-network-1536.png",
+    "sha256": "73d6eb6adeb74d91867c7378f1ae163282098c7f2241316949777b9545add6f8"
+  },
+  {
+    "onglet": "CROSS-NETWORK",
+    "capture": "08-cross-network-1440.png",
+    "sha256": "c87507d4b4aba602ad97db50dbee79e092216368e640cd6a724e7bfdbe4bee96"
+  },
+  {
+    "onglet": "BANK-LAB",
+    "capture": "09-bank-lab-1536.png",
+    "sha256": "0648e60e04ba9293d2189d907557cc510840cec08602a5cb44a784dda0f3ce70"
+  },
+  {
+    "onglet": "BANK-LAB",
+    "capture": "09-bank-lab-1440.png",
+    "sha256": "ebee63cd278d2138fc5a92e35444e0be1cf590b9206ef0168ceb6dcba0219332"
+  },
+  {
+    "onglet": "SETUP",
+    "capture": "10-setup-1536.png",
+    "sha256": "527b7b76fab7f37753878a034f299a49ce3397e04085ab78f9cda4cc770eee63"
+  },
+  {
+    "onglet": "SETUP",
+    "capture": "10-setup-1440.png",
+    "sha256": "0545440198668293972a2330f8787e9380b332c41ea4daf945f396aa014a60e0"
+  },
+  {
+    "onglet": "TOOLS",
+    "capture": "11-tools-1536.png",
+    "sha256": "95594c7984de05197ea598532028d5564daa6c649596c867dfd4d82da89fe1be"
+  },
+  {
+    "onglet": "TOOLS",
+    "capture": "11-tools-1440.png",
+    "sha256": "fad57762eaa5bb447610632319576f2cf8d6e8736ed9d33902139411602485a6"
+  }
+]

@@ -82,3 +82,9 @@ DA-03 font foi.
 Citation du propriétaire : « ces maquettes doivent etre la reference ultime . Maintenant compare avec ton travail et les captures qui en résultes ».
 
 Les onze maquettes originales de SOUND DESIGN et ENGINEERING constituent la référence visuelle prioritaire : composition, proportions, hiérarchie, matériaux et lisibilité. MATRIX utilise la dernière variante avancée. Les exigences fonctionnelles ultérieures (zoom manuel des enveloppes, adaptation du seul réseau MATRIX, retrait des poignées et de l’onglet ENGINEERING → MODULATION) restent applicables. Aucune validation visuelle du rendu intégré n’est déduite. La comparaison documente les écarts de c7d06a0 et les corrections nécessaires : [COMPARAISON-MAQUETTES-INTEGRATION.md](COMPARAISON-MAQUETTES-INTEGRATION.md).
+
+## Autorisation de reprise de fidélité — 7 décembre 2026
+
+Réponse du propriétaire après présentation de la comparaison des onze onglets : « go ».
+
+Cette réponse autorise la reprise de l’intégration à partir des maquettes désormais prioritaires, puis sa vérification par de nouvelles captures. Elle ne constitue ni une validation des captures à venir, ni une conformité parfaite acquise, ni une clôture technique de DA-05. Les changements et les réserves sont décrits dans [DA-05-REPRISE-FIDELITE-MAQUETTES.md](DA-05-REPRISE-FIDELITE-MAQUETTES.md) ; l’audit et les preuves antérieurs restent conservés.
