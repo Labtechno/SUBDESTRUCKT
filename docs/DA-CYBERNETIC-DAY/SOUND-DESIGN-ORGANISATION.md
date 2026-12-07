@@ -1,6 +1,6 @@
 # SOUND DESIGN — organisation validée le 7 décembre 2026
 
-Le propriétaire valide WAVETABLE et FM par « ok je valide », puis CROSS et PROCESS, chacun par « je valide ». Ces images générées sont des **maquettes d’organisation**, non des captures du produit ni une validation technique. Leur inventaire est fondé sur `ui/SoundDesignV2.cpp::buildEngines`, `buildCross`, `buildProcess`, les paramètres contextuels de `ui/SoundDesignView.cpp` et les relations décrites dans `ui/r2/HelpTexts.inc` et `ui/FlowReader.cpp`.
+Le propriétaire valide WAVETABLE et FM par « ok je valide », puis CROSS et PROCESS, chacun par « je valide ». Il valide ensuite MATRIX par « je valide ». Ces images générées sont des **maquettes d’organisation**, non des captures du produit ni une validation technique. Leur inventaire est fondé sur `ui/SoundDesignV2.cpp::buildEngines`, `buildCross`, `buildProcess`, les paramètres contextuels de `ui/SoundDesignView.cpp` et les relations décrites dans `ui/r2/HelpTexts.inc` et `ui/FlowReader.cpp`.
 
 ## Navigation
 
@@ -75,6 +75,22 @@ Le propriétaire refuse le zoom automatique et demande un contrôle manuel pour 
 
 Le propriétaire valide cette proposition par « je valide » le 7 décembre : zoom manuel indépendant pour les cinq enveloppes, commandes − / + et molette, durée visible et Tout voir ponctuel, sans retour au cadrage automatique au double-clic. Ces commandes sont donc retenues pour la prochaine révision, **non encore intégrées au produit ni dessinées dans l’image présentée**. Cette réponse porte sur la proposition de zoom qui la précède.
 
+## MATRIX — organisation validée
+
+![Organisation MATRIX validée](maquettes-sound-design/MATRIX-ORGANISATION-VALIDEE.png)
+
+Le propriétaire apprécie les fonctionnalités actuelles et le cadre réseau, mais demande une présentation distincte de Serum. Après présentation de la maquette en cartes, il valide par « je valide » le 7 décembre.
+
+- À gauche : cartes de liaison en deux colonnes dans l’ordre actuel de la matrice, avec défilement. Les six cartes illustrées ne constituent pas une limite : conserver la capacité de **64 liaisons**, le compteur et l’action **+ Add link**. La moindre densité par rapport au tableau a été explicitée lors de la présentation.
+- Chaque carte conserve ON, SOURCE, AMOUNT signé avec zéro central, DESTINATION, MODE, CURVE, VIA et le menu **…**. Le menu garde Smooth, Audio rate, Lock (Randomize) et Remove. VIA conserve sa source et ses dosages existants ; aucune nouvelle transformation ni possibilité de routage n’est introduite.
+- Conserver les interactions de `ui/MatrixPage.h/.cpp` : choix des sources/destinations, gestes et saisie numérique du dosage, modes unipolaire/bipolaire, choix de courbe, ajout et suppression, activation et navigation au clavier. Le nom de destination ouvre sa commande ; son chevron ouvre le sélecteur. Préserver les identifiants des liaisons, les transactions et Undo/Redo.
+- À droite : conserver le cadre **MODULATION · NEURAL**, ses familles de sources et ses blocs de destination, ainsi que toutes les interactions existantes du réseau. La sélection d’une carte et celle d’une connexion restent liées ; le choix d’une source continue de marquer ses liaisons. Ne pas remplacer le réseau réel par une illustration statique ou par le graphe FM/CROSS.
+- La miniature CURVE représente la fonction de transfert existante. Les tracés, décomptes, sélections et couleurs du réseau proviennent de la matrice publiée ; les six connexions dessinées servent uniquement d’exemple, sans modification du preset initial.
+- Les marqueurs orange uniformes de l’image ne prescrivent pas une nouvelle couleur FM pour les liaisons : conserver la sémantique des couleurs de sources et la finition commune validée. Les proportions de dosage et les libellés rasterisés restent illustratifs ; utiliser les valeurs et noms réels du produit.
+- Adapter les cartes et le réseau aux petites fenêtres, au zoom et à Inspector, avec toutes les commandes accessibles. Vérifier notamment navigation clavier, défilement jusqu’à la 64e liaison, sélection réciproque carte/réseau et accès aux destinations après séparation WAVETABLE/FM.
+
+Référence de présentation approuvée ; **aucun changement produit effectué par cet enregistrement**.
+
 ## Portée et suite
 
-Les quatre organisations WAVETABLE, FM, CROSS et PROCESS sont validées comme références de réalisation. Cette validation ne clôt ni DA-05 ni les réserves ROB-ASYNC/GC-01 et ne vaut pas preuve de bon fonctionnement d’écrans encore non intégrés. Vérifier les tailles, zooms et le mode Inspector lors de la réalisation : le repli adaptatif doit conserver toutes les commandes accessibles. MODULATION et MATRIX n’ont pas reçu de nouvelle maquette validée dans cette série.
+Les cinq organisations WAVETABLE, FM, CROSS, PROCESS et MATRIX sont validées comme références de réalisation. Cette validation ne clôt ni DA-05 ni les réserves ROB-ASYNC/GC-01 et ne vaut pas preuve de bon fonctionnement d’écrans encore non intégrés. Vérifier les tailles, zooms et le mode Inspector lors de la réalisation : le repli adaptatif doit conserver toutes les commandes accessibles. La maquette globale MODULATION reste proposée ; le retrait des poignées DRAG et le fonctionnement du zoom manuel indépendant sont validés séparément.
