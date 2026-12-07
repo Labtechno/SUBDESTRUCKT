@@ -1045,6 +1045,42 @@ class MatrixTool : public juce::Component, public NeuralHost, public MatrixToolA
 };
 
 // ================================================================ ENGINEERING
+// The five engineering diagnostics use the readable reference table, while all
+// other HUD variants retain their own painter. Data and accessible actions stay in HudDisplay.
+class EngineeringDiagnostic final : public HudDisplay {
+ public:
+  EngineeringDiagnostic(sbd::r2::HudVariant variant, sbd::r2::Domain domain) : HudDisplay(variant,domain) {}
+  void paint(juce::Graphics& g) override {
+    if(!day::active(*this)){HudDisplay::paint(g);return;}
+    const auto& d=data();
+    juce::String key=d.title+d.source;
+    for(const auto& row:d.rows) key<<'|'<<row.key<<'|'<<row.value<<'|'<<row.level<<'|'<<row.led<<'|'<<int(row.colour.getARGB());
+    cache_.paint(g,getLocalBounds(),key,[&](juce::Graphics& gg){
+      auto r=getLocalBounds().toFloat().reduced(1);
+      gg.setGradientFill(juce::ColourGradient(juce::Colour(0xff4a5e6b),r.getTopLeft(),juce::Colour(0xff344752),r.getBottomRight(),false));
+      gg.fillRoundedRectangle(r,7);gg.setColour(juce::Colour(0xffa9b5bd));gg.drawRoundedRectangle(r,7,1);
+      gg.setColour(juce::Colours::white.withAlpha(0.65f));gg.drawRoundedRectangle(r.reduced(2),5,1);
+      auto c=r.reduced(14,9);auto title=c.removeFromTop(28);
+      gg.setColour(juce::Colour(0xffeff5f8));gg.setFont(uiFont(17,true));gg.drawText(d.title,title,juce::Justification::centredLeft);
+      gg.setColour(juce::Colour(0xff8a9eaa));gg.drawHorizontalLine(int(c.getY()),c.getX(),c.getRight());
+      c.removeFromTop(5);
+      const float rowH=std::min(26.0f,c.getHeight()/float(std::max(size_t(1),d.rows.size())));
+      const float font=std::min(13.5f,std::max(11.5f,rowH-4.0f));
+      const float keyW=c.getWidth()*0.43f;
+      for(const auto& row:d.rows){
+        auto line=c.removeFromTop(rowH);auto label=line.removeFromLeft(keyW);
+        if(row.led>=0){gg.setColour(row.led>0 ? (row.colour.isTransparent()?juce::Colour(0xffd0e6f0):row.colour) : juce::Colour(0xff78909e));gg.fillEllipse(label.getX(),label.getCentreY()-3,6,6);label.removeFromLeft(11);}
+        gg.setFont(uiFont(font));gg.setColour(juce::Colour(0xffd6e2e8));gg.drawText(row.key,label,juce::Justification::centredLeft,true);
+        gg.setFont(numFont(font));gg.setColour(row.colour.isTransparent()?juce::Colour(0xfff1f6f8):row.colour);gg.drawText(row.value,line,juce::Justification::centredLeft,true);
+        gg.setColour(juce::Colour(0xff77909f).withAlpha(0.45f));gg.drawHorizontalLine(int(line.getBottom()),r.getX()+14,r.getRight()-14);
+      }
+      return juce::Rectangle<float>();
+    });
+  }
+ private:
+  sbd::r2::HudMountCache cache_;
+};
+
 class EngineeringView : public SpaceView {
  public:
   explicit EngineeringView(UiContext& c)
@@ -1070,11 +1106,13 @@ class EngineeringView : public SpaceView {
         learnCancel_(nomenclatureText("eng.learn.cancel", nomen::kOut, "Annuler l'apprentissage"), tok::text),
         reactive_(c, nomenclatureText("eng.diag.reactive", nomen::kOut, "REACTIVE DISPLAY"), tok::mod),
         capNow_(nomenclatureText("eng.captures.now", nomen::kOut, "Capturer maintenant"), tok::warn) {
+    getProperties().set("dayWorkflow",true);
     // R2-S (étape 7) : une seule rangée de 6 pages ; l'identifiant d'outil 0 à 9 reste l'adresse stable (une adresse ouvre
     // sa page, SETUP et TOOLS en sections)
     for (int k = 0; k < 3; ++k) {
-      const char* titles[3] = {"SCOPE", "VARY", "EVOLVE"};
-      styled(toolHeads_[k], 11.5f, true).setText(titles[k], juce::dontSendNotification);
+      const char* titles[3] = {"1  PÉRIMÈTRE", "2  VARIER", "3  ÉVOLUER"};
+      styled(toolHeads_[k], 20.0f, true).setText(juce::String::fromUTF8(titles[k]), juce::dontSendNotification);
+      toolHeads_[k].setFont(uiFont(20.0f,true));
       addChildComponent(toolHeads_[k]);
     }
     groups_.setComponentID("eng.groups");
@@ -1107,7 +1145,7 @@ class EngineeringView : public SpaceView {
     // R2-S : VOICE et TUNING sont deux sections de SETUP ; leurs titres sont ceux des sections
     voice_.panel.setGroups({{juce::String(), range(ParamId::VoiceMode, ParamId::BendDown)}});
     tune_.panel.setMaxColumns(6);
-    tune_.panel.setGroups({{juce::String(), {ParamId::TuneA4, ParamId::TuneScale}}, {"NOTE OFFSETS (cents)", range(ParamId::TunePc0, ParamId::TunePc11)}});
+    tune_.panel.setGroups({{juce::String(), {ParamId::TuneA4, ParamId::TuneScale}}, {juce::String(), range(ParamId::TunePc0, ParamId::TunePc11)}});
     // presets / état
     presets_.setTitle("Presets");
     load_.onClick = [this] {
@@ -1133,7 +1171,7 @@ class EngineeringView : public SpaceView {
     };
     restore_.onUserToggle = [this](bool on) { ctx_.proc.setDroneRestore(on); };
     restore_.setTooltip(juce::String::fromUTF8("Instance preference: restores the Drone CONFIGURATION, never its execution (authorization required)"));
-    styled(state_, 10.5f);
+    styled(state_, 13.0f);
     // randomizer
     for (int p = 0; p < 4; ++p) profile_.addItem(randomProfileName(static_cast<RandomProfile>(p)), p + 1);
     profile_.setSelectedId(2);
@@ -1164,11 +1202,11 @@ class EngineeringView : public SpaceView {
     evoReset_.onClick = [this] { ctx_.proc.evolveReset(); };
     evoCommit_.onClick = [this] { ctx_.proc.evolveCommit(); };
     clearLocks_.onClick = [this] { ctx_.random.locks.clear(); };
-    styled(rndInfo_, 10.5f);
+    styled(rndInfo_, 13.0f);
     // MIDI Learn
     learnSel_.onClick = [this] { ctx_.proc.setMidiLearnTarget(idx(ctx_.inspected)); };
     learnCancel_.onClick = [this] { ctx_.proc.setMidiLearnTarget(-1); };
-    styled(learnInfo_, 10.5f);
+    styled(learnInfo_, 13.0f);
     learnVp_.setViewedComponent(&learnList_, false);
     styleEmptyHint(learnEmpty_, juce::String::fromUTF8("NO MIDI ASSIGNMENT YET\n1. Select a control: it appears in the Inspector.\n2. Press LEARN TARGET, then move a knob or a fader on your "
                                                        "MIDI controller.\nThe assignment is listed here. Click it to remove it."));
@@ -1178,7 +1216,7 @@ class EngineeringView : public SpaceView {
     diagHud_.setFlatMount(true);
     // diagnostics, captures
     styled(diag_, 10.5f);
-    styled(caps_, 10.5f);
+    styled(caps_, 13.0f);
     capNow_.setIcon(ActionCell::Icon::Capture);  // icône R1 (LAB-A02)
     capNow_.setComponentID("action:eng.captures.now");  // identifiant R1 indépendant du texte visible (OD-01, ID-01)
     capNow_.setTitle(juce::String::fromUTF8(labels::fullName("eng.captures.now", nomen::kOut)));  // nom accessible : nom complet validé
@@ -1256,15 +1294,16 @@ class EngineeringView : public SpaceView {
     restore_.setCaption("RESTORE DRONE WITH THE PROJECT");
     styleEmptyHint(learnEmpty_, "No MIDI assignment yet.\n1. Select a control: it shows in the Inspector.\n2. Press LEARN, then move a knob or a fader on your MIDI controller.\n"
                                 "3. Click an assignment to remove it.");
-    tuneHint_.setFont(uiFont(10.0f));
+    learnEmpty_.setFont(uiFont(13.0f));
+    tuneHint_.setFont(uiFont(13.0f));
     tuneHint_.setColour(juce::Label::textColourId, tok::textDim);
     tuneHint_.setJustificationType(juce::Justification::centredRight);
     tuneHint_.setText("CUSTOM uses the note offsets below.", juce::dontSendNotification);
     for (int k = 0; k < kSections; ++k) {
-      secTitle_[k].setFont(uiFont(11.5f, true));
+      secTitle_[k].setFont(uiFont(20.0f, true));
       secTitle_[k].setColour(juce::Label::textColourId, tok::text);
       secTitle_[k].setText(kSectionTitle[k], juce::dontSendNotification);
-      secSub_[k].setFont(uiFont(9.5f));
+      secSub_[k].setFont(uiFont(12.5f));
       secSub_[k].setColour(juce::Label::textColourId, tok::textDim);
       secSub_[k].setText(kSectionSub[k], juce::dontSendNotification);
       for (auto* l : {&secTitle_[k], &secSub_[k]}) {
@@ -1322,7 +1361,7 @@ class EngineeringView : public SpaceView {
   // R2-E (E-04) : hauteur nécessaire à l'outil ouvert pour la largeur donnée (mêmes règles de repli que resized)
   int minimumHeightFor(int width) const override {
     const int w = width - 2 * tok::gap;
-    const int head = 2 * tok::gap + tok::tabH + tok::gap;  // R2-S : une seule rangée d'onglets
+    const int head = 2 * tok::gap + 40 + tok::gap;  // R2-S : une seule rangée d'onglets
     int body = 300 - head;
     if (tab_ == 0) body = std::max(body, fmTool_.minimumHeight(w));  // R2-F (F-03a) : barre, vue (260 au moins), aide clavier
     if (tab_ == 1) body = std::max(body, crossTool_.minimumHeight(w));  // R2-F (F-03b)
@@ -1682,14 +1721,12 @@ class EngineeringView : public SpaceView {
         if (!secTitle_[k].isVisible() || secPlate_[static_cast<size_t>(k)].isEmpty()) continue;
         const auto r = secPlate_[static_cast<size_t>(k)].toFloat();
         if (day::active(*this)) {
-          day::painter().panel(g, r, {}, day::violet);
-          {
-            juce::Graphics::ScopedSaveState save(g);
-            g.reduceClipRegion(r.withTrimmedTop(30).reduced(7).getSmallestIntegerContainer());
-            if (!daySurface_) daySurface_ = day::decor::acquireCeramicSurface();
-            if (daySurface_) day::decor::ceramicEngineering(g, r, *daySurface_);
-          }
-          day::decor::frameHardware(g, r);
+          g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff0f2f3), r.getTopLeft(), juce::Colour(0xffd7dde0), r.getBottomRight(), false));
+          g.fillRoundedRectangle(r, 8.0f);
+          g.setColour(juce::Colour(0xffa7b2b9)); g.drawRoundedRectangle(r.reduced(0.5f), 8.0f, 1.0f);
+          g.setColour(juce::Colours::white.withAlpha(0.85f)); g.drawRoundedRectangle(r.reduced(2.0f), 6.0f, 1.0f);
+          g.setColour(juce::Colour(0xffb7c1c7)); g.drawHorizontalLine(int(r.getY()) + 40, r.getX()+10, r.getRight()-10);
+          g.setColour(accent[k]); g.fillRoundedRectangle(r.getX()+12, r.getY()+12, 4, 18, 1);
           continue;
         }
         g.setColour(tok::panel);
@@ -1700,77 +1737,92 @@ class EngineeringView : public SpaceView {
         g.fillRect(r.getX() + 8.0f, r.getY() + 9.0f, 3.0f, 12.0f);
       }
     }
+    if (kPageOf[tab_] == 4 && !setupHeader_.isEmpty()) {
+      g.setColour(day::active(*this) ? day::graphite : tok::text);
+      g.setFont(uiFont(21.0f, true)); g.drawText("JEU ET ACCORDAGE", setupHeader_, juce::Justification::centredLeft);
+      g.setFont(uiFont(15.0f, true)); g.drawText("NOTE OFFSETS (cents)", tuneNotes_, juce::Justification::centredLeft);
+    }
+    if (kPageOf[tab_] == 5) for (const auto& card : toolCards_) {
+      if (card.isEmpty()) continue;
+      g.setColour(juce::Colour(0xffe6eaed)); g.fillRoundedRectangle(card.toFloat(), 7);
+      g.setColour(juce::Colour(0xffadb8bf)); g.drawRoundedRectangle(card.toFloat().reduced(0.5f), 7, 1);
+      g.setColour(juce::Colours::white.withAlpha(0.8f)); g.drawRoundedRectangle(card.toFloat().reduced(2), 5, 1);
+    }
     if (on(7)) frameList(g, learnVp_.getBounds().expanded(1));  // E-05 : cadre de la liste des affectations
   }
   // R2-S : plaque d'une section (titre, sous-titre) ; renvoie la zone du contenu et descend `y`
   juce::Rectangle<int> placeSection(int sec, int x, int& y, int w, int innerH, bool apply) {
-    const juce::Rectangle<int> plate(x, y, w, 30 + innerH + 10);
+    const juce::Rectangle<int> plate(x, y, w, 44 + innerH + 10);
     if (apply) {
       secPlate_[static_cast<size_t>(sec)] = plate;
-      const int tw = static_cast<int>(juce::GlyphArrangement::getStringWidth(uiFont(11.5f, true), kSectionTitle[sec])) + 6;
-      secTitle_[sec].setBounds(x + 30, y + 6, tw, 18);
-      secSub_[sec].setBounds(x + 30 + tw + 4, y + 6, std::max(0, w - tw - 40), 18);
+      const int tw = static_cast<int>(juce::GlyphArrangement::getStringWidth(uiFont(20.0f, true), kSectionTitle[sec])) + 14;
+      secTitle_[sec].setBounds(x + 24, y + 7, tw, 28);
+      secSub_[sec].setBounds(x + 24 + tw + 8, y + 8, std::max(0, w - tw - 50), 26);
     }
     y += plate.getHeight() + tok::gap;
-    return {x + 14, plate.getY() + 30, w - 28, innerH};
+    return {x + 16, plate.getY() + 44, w - 32, innerH};
   }
   // R2-S (maquette n° 1) : SETUP en deux colonnes (VOICE, TUNING | PRESETS, MIDI LEARN, CAPTURES), une seule sous 900 px ;
   // renvoie la hauteur nécessaire
   int layoutSetup(juce::Rectangle<int> r, bool apply) {
-    const bool one = r.getWidth() < 900;
-    const int colW = one ? r.getWidth() : (r.getWidth() - tok::gap) / 2, inW = colW - 28;
+    const bool one = r.getWidth() < 1000;
+    const int gap = 12, colW = one ? r.getWidth() : (r.getWidth()-gap)/2;
+    const int h = one ? 780 : std::max(760, r.getHeight());
     int yL = r.getY(), yR = r.getY();
-    int& y1 = yL;
     int& y2 = one ? yL : yR;
-    const int x1 = r.getX(), x2 = one ? r.getX() : r.getX() + colW + tok::gap;
-    // VOICE et TUNING : panneaux de réglages (hauteur : celle de leur disposition)
-    auto a = placeSection(SecVoice, x1, y1, colW, voice_.panel.preferredHeight(std::max(60, inW - 10)) + 4, apply);
-    if (apply) voice_.setBounds(a);
-    a = placeSection(SecTuning, x1, y1, colW, 20 + tune_.panel.preferredHeight(std::max(60, inW - 10)) + 4, apply);
-    if (apply) {  // « CUSTOM uses the note offsets below. » : première ligne de la section, le panneau dessous
-      tuneHint_.setBounds(a.removeFromTop(20));
-      tuneHint_.setJustificationType(juce::Justification::centredLeft);
+    const int x1=r.getX(), x2=one?x1:x1+colW+gap;
+    if (apply) setupHeader_={x1+12,yL,colW-24,34};
+    yL+=38;
+    auto a=placeSection(SecVoice,x1,yL,colW,154,apply);
+    if(apply) {
+      voice_.setBounds(a);
+      auto& panel=voice_.panel;
+      const auto& controls=panel.controls();
+      const int pw=panel.getWidth();
+      if(controls.size()==4) {
+        controls[0]->setBounds(6,40,pw*26/100,56);
+        controls[1]->setBounds(pw*28/100,40,pw*30/100,56);
+        controls[2]->setBounds(pw*60/100,8,pw*19/100,132);
+        controls[3]->setBounds(pw*80/100,8,pw*19/100,132);
+      }
+    }
+    const int tuningH=std::max(430,h-(yL-r.getY())-54);
+    a=placeSection(SecTuning,x1,yL,colW,tuningH,apply);
+    if(apply) {
+      tuneHint_.setBounds(a.withY(a.getY()+142).withHeight(24));
       tune_.setBounds(a);
+      tuneNotes_={a.getX()+8,a.getY()+177,a.getWidth()-16,28};
+      const auto& controls=tune_.panel.controls();
+      const int pw=tune_.panel.getWidth();
+      if(controls.size()==14) {
+        controls[0]->setBounds(10,4,132,132);
+        controls[1]->setBounds(165,40,std::min(300,pw-170),56);
+        const int rowH=std::max(104,(a.getHeight()-214)/2);
+        for(int i=0;i<12;++i) controls[size_t(i+2)]->setBounds((i%6)*pw/6,214+(i/6)*rowH,pw/6,rowH-4);
+      }
     }
-    // PRESETS
-    a = placeSection(SecPresets, x2, y2, colW, 32 + 32 + 8 + 32 + 24, apply);
-    if (apply) {
-      auto l1 = a.removeFromTop(32);
-      presets_.setBounds(l1.removeFromLeft(l1.getWidth() - 204).reduced(2));
-      load_.setBounds(l1.removeFromLeft(95).reduced(2));
-      fav_.setBounds(l1.reduced(2));
-      auto l2 = a.removeFromTop(32);
-      save_.setBounds(l2.removeFromRight(110).reduced(2));
-      saveName_.setBounds(l2.removeFromLeft(l2.getWidth() * 10 / 21).reduced(2));
-      saveTags_.setBounds(l2.reduced(2));
-      a.removeFromTop(8);
-      restore_.setBounds(a.removeFromTop(32).withWidth(std::min(a.getWidth(), std::max(330, restore_.r1Width()))).reduced(2));
-      state_.setBounds(a.removeFromTop(24).reduced(2, 2));
+    a=placeSection(SecPresets,x2,y2,colW,168,apply);
+    if(apply) {
+      auto l=a.removeFromTop(38); presets_.setBounds(l.removeFromLeft(l.getWidth()-210).reduced(2)); load_.setBounds(l.removeFromLeft(100).reduced(2)); fav_.setBounds(l.reduced(2));
+      l=a.removeFromTop(38);save_.setBounds(l.removeFromRight(110).reduced(2));saveName_.setBounds(l.removeFromLeft(l.getWidth()/2).reduced(2));saveTags_.setBounds(l.reduced(2));
+      a.removeFromTop(8); restore_.setBounds(a.removeFromTop(38).reduced(2)); state_.setBounds(a.removeFromTop(32).reduced(2));
     }
-    // MIDI LEARN
-    a = placeSection(SecMidi, x2, y2, colW, 32 + 40 + 110, apply);
-    if (apply) {
-      flowRow(a, {{&learnSel_, 160}, {&learnCancel_, 120}});
-      learnInfo_.setBounds(a.removeFromTop(40));
-      learnVp_.setBounds(a.reduced(1));
-      placeEmptyHint(learnEmpty_, learnVp_.getBounds());
-      const int lw = std::max(200, std::min(640, a.getWidth() - learnVp_.getScrollBarThickness()));
-      for (auto& row : learnRows_) row->setSize(lw - 20, 28);
-      learnList_.setSize(lw, learnList_.getHeight());
+    a=placeSection(SecMidi,x2,y2,colW,168,apply);
+    if(apply) {
+      auto keys=a.removeFromTop(38);learnSel_.setBounds(keys.removeFromLeft(150).reduced(2));learnCancel_.setBounds(keys.removeFromLeft(130).reduced(2));
+      learnInfo_.setBounds(a.removeFromTop(34));learnVp_.setBounds(a.reduced(1));placeEmptyHint(learnEmpty_,learnVp_.getBounds());
+      const int lw=std::max(200,a.getWidth()-learnVp_.getScrollBarThickness());for(auto& row:learnRows_)row->setSize(lw-20,32);learnList_.setSize(lw,learnList_.getHeight());
     }
-    // CAPTURES (une ligne par capture, plus la ligne d'armement)
-    const int caps = std::max(1, static_cast<int>(ctx_.proc.captures().size()));
-    std::array<int, 6> cw{};  // largeur R1 de chaque touche CLEAR (COV-R1 : libellé entier dans la face du gabarit)
-    for (size_t k = 0; k < cw.size(); ++k) cw[k] = std::max(110, capClear_[k]->r1Width() + 4);
-    const int clearRows = flowRows(inW, {cw[0], cw[1], cw[2], cw[3], cw[4], cw[5]});
-    a = placeSection(SecCaptures, x2, y2, colW, 32 + 32 * clearRows + 15 * (caps + 1) + 10, apply);
-    if (apply) {
-      flowRow(a, {{&capNow_, 180}});
-      flowRow(a, {{capClear_[0].get(), cw[0]}, {capClear_[1].get(), cw[1]}, {capClear_[2].get(), cw[2]}, {capClear_[3].get(), cw[3]}, {capClear_[4].get(), cw[4]},
-                  {capClear_[5].get(), cw[5]}});
-      caps_.setBounds(a.reduced(2, 2));
+    const int caps=std::max(1,int(ctx_.proc.captures().size()));
+    const int capH=std::max(240,one?240:h-(yR-r.getY())-54);
+    a=placeSection(SecCaptures,x2,y2,colW,std::max(capH,142+18*(caps+1)),apply);
+    if(apply) {
+      capNow_.setBounds(a.removeFromTop(42).withWidth(220).reduced(2));a.removeFromTop(8);
+      const int cw=a.getWidth()/3;
+      for(int k=0;k<6;++k)capClear_[k]->setBounds(a.getX()+(k%3)*cw,a.getY()+(k/3)*44,cw-6,38);
+      a.removeFromTop(94);caps_.setBounds(a.reduced(2));
     }
-    return std::max(yL, yR) - tok::gap - r.getY();
+    return std::max(yL,yR)-tok::gap-r.getY();
   }
   // R2-S (maquette n° 2) : TOOLS = RANDOMIZE puis DIAGNOSTICS (trois colonnes, puis les deux tableaux de détails ; une
   // colonne sous 900 px) ; renvoie la hauteur nécessaire
@@ -1778,26 +1830,30 @@ class EngineeringView : public SpaceView {
     int y = r.getY();
     const int x = r.getX(), w = r.getWidth(), inW = w - 28;
     const bool stacked = w < 1050;
-    const int col = (inW - 24) / 3;
-    const int hr = stacked ? 682 : 274;
+
+    const int hr = stacked ? 780 : 300;
     auto a = placeSection(SecRandom, x, y, w, hr, apply);
     if (apply) {
-      auto scope = stacked ? a.removeFromTop(264) : a.removeFromLeft(col);
+      auto scope = stacked ? a.removeFromTop(300) : a.removeFromLeft(inW * 42 / 100);
       if (!stacked) a.removeFromLeft(12);
-      auto vary = stacked ? a.removeFromTop(154) : a.removeFromLeft(col);
+      auto vary = stacked ? a.removeFromTop(200) : a.removeFromLeft(inW * 25 / 100);
       if (!stacked) a.removeFromLeft(12);
       auto evolve = a;
-      toolHeads_[0].setBounds(scope.removeFromTop(24));
-      toolHeads_[1].setBounds(vary.removeFromTop(24));
-      toolHeads_[2].setBounds(evolve.removeFromTop(24));
+      toolCards_ = {scope, vary, evolve};
+      scope=scope.reduced(12); vary=vary.reduced(12); evolve=evolve.reduced(12);
+      toolHeads_[0].setBounds(scope.removeFromTop(36));
+      toolHeads_[1].setBounds(vary.removeFromTop(36));
+      toolHeads_[2].setBounds(evolve.removeFromTop(36));
       profile_.setBounds(scope.removeFromTop(34).reduced(2));
       intensity_.setBounds(scope.removeFromTop(34).reduced(2));
       const int fw = scope.getWidth() / 2;
       for (int f = 0; f < int(RandomFamily::Count); ++f) fam_[f].setBounds(scope.getX() + (f % 2) * fw, scope.getY() + (f / 2) * 30, fw, 28);
       scope.removeFromTop(120);
       clearLocks_.setBounds(scope.removeFromTop(32).reduced(2));
-      rnd_.setBounds(vary.removeFromTop(40).reduced(2));
-      mut_.setBounds(vary.removeFromTop(40).reduced(2));
+      vary.removeFromTop(24);
+      rnd_.setBounds(vary.removeFromTop(44).reduced(2));
+      vary.removeFromTop(30);
+      mut_.setBounds(vary.removeFromTop(44).reduced(2));
       rndInfo_.setBounds(vary.reduced(2));
       evoMode_.setBounds(evolve.removeFromTop(34).reduced(2));
       evoRate_.setBounds(evolve.removeFromTop(34).reduced(2));
@@ -1865,7 +1921,7 @@ class EngineeringView : public SpaceView {
   }
   void resized() override {
     auto r = getLocalBounds().reduced(tok::gap);
-    groups_.setBounds(r.removeFromTop(tok::tabH).removeFromLeft(std::min(groups_.r1Width(), r.getWidth())));  // R2-S : une seule rangée de 6 pages
+    groups_.setBounds(r.removeFromTop(40));  // R2-S : une seule rangée de 6 pages
     r.removeFromTop(tok::gap);
     fmTool_.setBounds(r);  // R2-F (F-03a) : FM NETWORK (barre, NEURAL ou TABLE, aide clavier)
     crossTool_.setBounds(r);  // R2-F (F-03b) : CROSS NETWORK (barre, NEURAL ou TABLE, aide clavier)
@@ -1902,7 +1958,7 @@ class EngineeringView : public SpaceView {
   std::vector<std::unique_ptr<ActionCell>> learnRows_;
   std::vector<int> learnCcs_;
   juce::Label diag_, caps_;
-  HudDisplay diagHud_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
+  EngineeringDiagnostic diagHud_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
   NeuralCell reactive_;  // G-03a : préférence REACTIVE / OFF de l'ordinateur
   juce::Label helpLangTitle_;  // R2-P : « HELP LANGUAGE »
   juce::ComboBox helpLang_;    // R2-P : English / Français, préférence de l'ordinateur
@@ -1914,10 +1970,12 @@ class EngineeringView : public SpaceView {
   std::array<juce::Rectangle<int>, kSections> secPlate_{};
   std::shared_ptr<const juce::Image> daySurface_;
   std::array<juce::Label, 3> toolHeads_;
-  HudDisplay diagSafety_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
-  HudDisplay diagState_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
-  HudDisplay diagPreset_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
-  HudDisplay diagFiles_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
+  std::array<juce::Rectangle<int>, 3> toolCards_{};
+  juce::Rectangle<int> setupHeader_, tuneNotes_;
+  EngineeringDiagnostic diagSafety_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
+  EngineeringDiagnostic diagState_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
+  EngineeringDiagnostic diagPreset_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
+  EngineeringDiagnostic diagFiles_{sbd::r2::HudVariant::Diagnostic, sbd::r2::Domain::Neutral};
   int shownPage_ = -1;  // R2-S : page montrée au dernier showTab (repeint de la vue quand elle change)
   std::array<int, 6> lastPageTool_{{0, 1, 2, 3, 4, 6}};  // dernière adresse d'outil ouverte par page (jamais persistée)
   int capsShown_ = -1;                                   // nombre de captures affichées (la hauteur de CAPTURES en dépend)

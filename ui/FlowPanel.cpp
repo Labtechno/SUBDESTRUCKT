@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "ui/DisplayPrefs.h"
+#include "ui/day/DayStyle.h"
 
 namespace sbd::ui {
 
@@ -33,6 +34,102 @@ bool differs(const fl::Item& a, const fl::Item& b) {
   return false;
 }
 
+// Workflow presentation uses the very same ordered Data and stable stage identities.
+// It adds no signal-level estimate: stage markers remain published Effective values.
+fl::Scene workflowScene(juce::Rectangle<float> area, const fl::Data& d, fl::Mode mode) {
+  fl::Scene s;
+  s.area = area;
+  s.mode = mode;
+  const bool live = mode == fl::Mode::Reactive && d.live;
+  const auto ink = juce::Colour(0xffedf2f4);
+  const float gap = area.getWidth() >= 1100.0f ? 20.0f : 12.0f;
+  const float cell = (area.getWidth() - 9.0f * gap) / 10.0f;
+  const float em = area.getWidth() >= 1100.0f ? 14.0f : 12.0f;
+  const float yTop = area.getY() + 34.0f, yBottom = yTop + 46.0f, yMid = yTop + 23.0f;
+  const auto boxAt = [&](int col, float y, float h = 36.0f) {
+    return juce::Rectangle<float>(area.getX() + float(col) * (cell + gap), y, cell, h);
+  };
+  const auto text = [&](juce::Rectangle<float> r, const juce::String& value, float size, bool bold, fl::Layer layer = fl::Layer::Structure, const char* source = "registry") {
+    fl::Item t;
+    t.kind = fl::Item::Kind::Text; t.box = r; t.clip = r; t.text = value; t.size = size; t.bold = bold; t.colour = ink; t.layer = layer; t.source = source;
+    s.items.push_back(t);
+  };
+  const auto box = [&](juce::Rectangle<float> r, const juce::String& label, juce::Colour accent, int stage = -1, bool off = false) {
+    fl::Item b;
+    b.kind = fl::Item::Kind::Box; b.box = r; b.colour = accent; b.stage = stage; b.on = off;
+    s.items.push_back(b);
+    text(r.reduced(5.0f, 2.0f), label, em, true);
+  };
+  const auto link = [&](juce::Point<float> from, juce::Point<float> to) {
+    fl::Item l;
+    l.kind = fl::Item::Kind::Link; l.colour = ink.withAlpha(0.8f); l.pts = {from, to}; s.items.push_back(l);
+  };
+  const auto next = [&](juce::Rectangle<float> a, juce::Rectangle<float> b) { link({a.getRight() + 2.0f, a.getCentreY()}, {b.getX() - 3.0f, b.getCentreY()}); };
+  text(area.withWidth(std::min(460.0f, area.getWidth() * 0.48f)).withHeight(25.0f), juce::String::fromUTF8("SIGNAL FLOW — ORDRE RÉEL"), 17.0f, true);
+  text(area.withX(area.getRight() - 400.0f).withWidth(400.0f).withHeight(25.0f), "Clic sur FLT / DST : choix du type", 12.0f, false);
+  for (int ch = 0; ch < 3; ++ch) {
+    const auto& stages = ch == 0 ? d.wt : ch == 1 ? d.fm : d.gl;
+    const auto colour = ch == 0 ? day::cyan : ch == 1 ? day::orange : ink;
+    const float y = ch == 0 ? yTop : ch == 1 ? yBottom : yMid;
+    if (ch < 2) box(boxAt(0, y), ch == 0 ? "WT" : "FM", colour);
+    for (int k = 0; k < 3; ++k) {
+      const auto& st = stages[static_cast<size_t>(k)];
+      const int slot = st.slot == "FLT" ? 0 : st.slot == "DST1" ? 1 : 2;
+      const auto r = boxAt((ch < 2 ? 1 : 5) + k, y);
+      box(r, st.slot + "  " + st.type, colour.withAlpha(st.off ? 0.45f : 0.9f), ch * 3 + slot, st.off);
+      if (ch < 2 || k > 0) next(boxAt((ch < 2 ? 0 : 4) + k, y), r);
+      if (live && !st.off && st.eff) {
+        fl::Item marker;
+        marker.kind = fl::Item::Kind::Bar; marker.layer = fl::Layer::Activity; marker.box = r.reduced(7.0f, 0).withY(r.getBottom() - 5.0f).withHeight(2.0f);
+        marker.colour = day::cyan; marker.value = *st.eff; marker.param = st.effParam; marker.source = "T-11 effective"; s.items.push_back(marker);
+      }
+    }
+  }
+  const char* modes[] = {"MIX", "XFADE", "RING", "AM"};
+  const auto cross = boxAt(4, yMid - 7.0f, 50.0f);
+  box(cross, "CROSS AUDIO\n" + juce::String(modes[juce::jlimit(0, 3, d.crossMode)]), day::violet);
+  next(boxAt(3, yTop), cross); next(boxAt(3, yBottom), cross); next(cross, boxAt(5, yMid));
+  box(boxAt(8, yMid), "GAIN\n" + juce::String(d.outGainDb, 1) + " dB", ink);
+  box(boxAt(9, yMid), juce::String("OUTPUT\nLIM ") + (d.limiter ? "ON" : "OFF"), ink);
+  next(boxAt(7, yMid), boxAt(8, yMid)); next(boxAt(8, yMid), boxAt(9, yMid));
+  const auto footer = area.withY(yBottom + 40.0f).withHeight(20.0f);
+  text(footer.withWidth(area.getWidth() * 0.47f), "WT / FM en parallele, apres AMP et BALANCE  " + juce::String(d.balance, 2), 11.5f, false);
+  const auto output = footer.withX(area.getX() + area.getWidth() * 0.49f).withWidth(area.getWidth() * 0.51f);
+  if (live) {
+    const float peak = d.peakHoldDb.value_or(d.peakDb);
+    text(output, "Sortie " + juce::String(peak, 1) + " dBFS" + (d.peakHoldDb ? " HOLD" : "") + " / " + d.transport + " / " + d.execution, 11.5f, false, fl::Layer::Activity, "T-17 peak / T-18 state");
+  } else {
+    text(output, "Chaine globale apres CROSS AUDIO / " + (mode == fl::Mode::Off ? juce::String("affichage reactif OFF") : d.unavailable), 11.5f, false, fl::Layer::States, "display state");
+  }
+  return s;
+}
+
+void paintWorkflow(juce::Graphics& g, const fl::Scene& scene, fl::Pass pass) {
+  fl::Scene standard = scene;
+  standard.items.clear();
+  for (const auto& item : scene.items) {
+    const bool activity = item.layer == fl::Layer::Activity;
+    if ((pass == fl::Pass::Activity) != activity) continue;
+    if (item.kind == fl::Item::Kind::Box) {
+      g.setGradientFill(juce::ColourGradient(juce::Colour(0xff61737e), item.box.getX(), item.box.getY(), juce::Colour(0xff3e505b), item.box.getRight(), item.box.getBottom(), false));
+      g.fillRoundedRectangle(item.box, 8.0f);
+      g.setColour(item.colour);
+      g.drawRoundedRectangle(item.box.reduced(1.0f), 8.0f, 2.0f);
+      if (item.on) {
+        juce::Graphics::ScopedSaveState save(g);
+        g.reduceClipRegion(item.box.reduced(3.0f).toNearestInt());
+        g.setColour(juce::Colours::white.withAlpha(0.10f));
+        for (float x = item.box.getX() - item.box.getHeight(); x < item.box.getRight(); x += 8.0f)
+          g.drawLine(x, item.box.getBottom(), x + item.box.getHeight(), item.box.getY(), 1.0f);
+      }
+    } else if (item.kind == fl::Item::Kind::Text) {
+      g.setColour(item.colour); g.setFont(uiFont(item.size, item.bold));
+      g.drawFittedText(item.text, item.box.toNearestInt(), juce::Justification::centred, item.text.containsChar('\n') ? 2 : 1, 0.9f);
+    } else standard.items.push_back(item);
+  }
+  fl::paintFlow(g, standard, pass);
+}
+
 }  // namespace
 
 FlowPanel::FlowPanel(UiContext& ctx, juce::String title, juce::String tap) : OpticalDisplay(std::move(title), std::move(tap)), ctx_(ctx) {
@@ -47,7 +144,8 @@ void FlowPanel::rebuild(bool force) {
   const auto mode = DisplayPrefs::reactive() ? fl::Mode::Reactive : fl::Mode::Off;
   data_ = reader_.read(ctx_.proc, ctx_.watch);
   if (data_.live && ctx_.peakHold.live) data_.peakHoldDb = ctx_.peakHold.value();  // R2-I (INC-10) : même crête tenue que la barre du haut
-  auto sc = fl::flowScene(content().toFloat(), data_, mode);
+  workflow_ = day::workflow(*this) && getHeight() >= 150;
+  auto sc = workflow_ ? workflowScene(getLocalBounds().toFloat().reduced(18.0f, 8.0f), data_, mode) : fl::flowScene(content().toFloat(), data_, mode);
   const auto sig = fl::staticSignature(sc);
   lastZones_.clear();
   if (force || !built_ || sig != staticSig_ || mode != mode_) {  // structure, état, mode ou taille : tout est redessiné
@@ -117,11 +215,20 @@ void FlowPanel::paint(juce::Graphics& g) {
     return;
   }
   cache_.paint(g, getLocalBounds(), staticKey_, [this](juce::Graphics& gg) {
+    if (workflow_) {
+      auto r = getLocalBounds().toFloat().reduced(1.0f);
+      gg.setGradientFill(juce::ColourGradient(juce::Colour(0xff506773), r.getX(), r.getY(), juce::Colour(0xff354852), r.getRight(), r.getBottom(), false));
+      gg.fillRoundedRectangle(r, 9.0f);
+      gg.setColour(juce::Colour(0xffdce2e6)); gg.drawRoundedRectangle(r.reduced(1.0f), 9.0f, 1.5f);
+      paintWorkflow(gg, scene_, fl::Pass::Static);
+      return getLocalBounds().toFloat();
+    }
     OpticalDisplay::paint(gg);
     fl::paintFlow(gg, scene_, fl::Pass::Static);
     return getLocalBounds().toFloat();
   });
-  fl::paintFlow(g, scene_, fl::Pass::Activity);
+  if (workflow_) paintWorkflow(g, scene_, fl::Pass::Activity);
+  else fl::paintFlow(g, scene_, fl::Pass::Activity);
 }
 
 }  // namespace sbd::ui

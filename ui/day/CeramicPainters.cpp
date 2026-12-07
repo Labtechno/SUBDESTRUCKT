@@ -243,7 +243,7 @@ void Paint::value(Graphics& g, Rect b, const String& s, bool dim) const
     gradient(g, b, graphite.withAlpha(0.38f), white.withAlpha(0.95f));
     g.fillRoundedRectangle(b.expanded(0.6f, 0.7f), 3.5f);
     gradient(g, b, rgb(0xe9eef1), rgb(0xf6f8fa)); g.fillRoundedRectangle(b, 3);
-    text(g, b.reduced(1, 0), s, 10.5f, graphite.withMultipliedAlpha(dim ? 0.4f : 1.0f));
+    text(g, b.reduced(1, 0), s, b.getHeight() >= 21 ? 13.f : 10.5f, graphite.withMultipliedAlpha(dim ? 0.4f : 1.0f));
 }
 
 void Paint::dialShell(Graphics& g, Point p, float r, float cap, State state) const
@@ -414,7 +414,7 @@ void Paint::key(Graphics& g, Rect b, const String& s, State state, Colour accent
         if (!disabled) { g.setColour(accent); g.fillRoundedRectangle(slot.reduced(1.2f, 0.8f), 0.7f); }
         label = label.withTrimmedBottom(4);
     }
-    text(g, label, s, panic ? 13 : accent.isTransparent() ? 11 : 10,
+    text(g, label, s, b.getHeight() >= 34 ? 14.f : panic ? 13.f : accent.isTransparent() ? 11.f : 10.f,
          panic ? white : graphite.withMultipliedAlpha(disabled ? 0.38f : 1.0f),
          panic ? Face::bold : Face::label, juce::Justification::centred, panic ? 0.085f : 0.035f);
 }

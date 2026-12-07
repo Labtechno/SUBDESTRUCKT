@@ -384,8 +384,8 @@ void ContinuousControl::layoutNexus() {
   nexus_.bounds = getLocalBounds();
   nexus_.caption = caption_;
   const auto size = nexusSize(density_);
-  const float family = critical_ ? std::max(sbd::r2::nexusFamilyLabelPx(size), sbd::r2::tok2::fontCritical) : sbd::r2::nexusFamilyLabelPx(size);
-  const float w = static_cast<float>(getWidth()) - 4.0f;
+  const float family = day::workflow(*this) ? (getHeight() >= 120 ? 16.f : 12.5f) : critical_ ? std::max(sbd::r2::nexusFamilyLabelPx(size), sbd::r2::tok2::fontCritical) : sbd::r2::nexusFamilyLabelPx(size);
+  const float w = day::workflow(*this) ? day::workflowNexusAreas(getLocalBounds()).label.getWidth() : static_cast<float>(getWidth()) - 4.0f;
   nexus_.px = tok::fontMicro;
   for (float px = family; px >= tok::fontMicro - 1.0e-3f; px -= 0.5f)
     if (sbd::r2::draw::fitsText(sbd::r2::labelFont(px, size == sbd::r2::NexusSize::XL), caption_, w, true)) {
@@ -393,7 +393,8 @@ void ContinuousControl::layoutNexus() {
       break;
     }
   sbd::r2::nexusLabelLayout(nexus_.bounds, size, caption_, nexus_.px, nexus_.lines, nexus_.split);
-  nexus_.knob = sbd::r2::nexusKnobAreaLines(nexus_.bounds, size, nexus_.lines == 2, nexus_.px, size == sbd::r2::NexusSize::Micro);  // Q-8
+  if (day::workflow(*this)) { nexus_.lines = 1; nexus_.split = -1; }
+  nexus_.knob = day::workflow(*this) ? day::workflowNexusAreas(nexus_.bounds).knob : sbd::r2::nexusKnobAreaLines(nexus_.bounds, size, nexus_.lines == 2, nexus_.px, size == sbd::r2::NexusSize::Micro);  // Q-8
 }
 
 void ContinuousControl::layoutPlasma() {
@@ -490,6 +491,7 @@ float ContinuousControl::labelPxRequested() const {
 float ContinuousControl::labelPxUsed() const { return form_ == Form::Rotary ? nexusLabelPx() : labelSize(); }
 
 juce::Rectangle<float> ContinuousControl::labelArea() const {
+  if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(getLocalBounds()).label;
   if (form_ == Form::Rotary) return getLocalBounds().toFloat().withBottom(knobArea().getY());
   if (plasma_.r1) {  // sérigraphie du gabarit R1 (peintre : 30 px en vertical, 30 % de la largeur en horizontal)
     const auto t = plasma_.tpl.toFloat();
@@ -501,6 +503,7 @@ juce::Rectangle<float> ContinuousControl::labelArea() const {
   return r.removeFromTop(lh);
 }
 juce::Rectangle<float> ContinuousControl::valueArea() const {
+  if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(getLocalBounds()).value;
   if (form_ == Form::Rotary) return sbd::r2::nexusValueArea(getLocalBounds(), nexusSize(density_));
   if (!plasma_.tpl.isEmpty()) {  // fenêtre de valeur du peintre PLASMA R1 (aussi pour vérifier si la valeur y tient)
     const auto t = plasma_.tpl.toFloat();
@@ -632,7 +635,7 @@ void ContinuousControl::paint(juce::Graphics& g) {
       // PERFORMANCE porte un champ de nom éditable distinct, aux mêmes coordonnées.
       // Il dessine seul le nom des quatre macros.
       if (id_ >= ParamId::Macro1 && id_ <= ParamId::Macro4) v.label.clear();
-      day::nexus(g, getLocalBounds(), v, day::componentAccent(*this, v.domain));
+      day::nexus(g, getLocalBounds(), v, day::componentAccent(*this, v.domain), day::workflow(*this));
     } else
       sbd::r2::paintNexus(g, getLocalBounds(), v);
     // CE-B2-08 : indicateur MIDI Learn conservé (donnée de 0.4.1), corps 8,5 gras des marqueurs R1 (« +n », « INACTIVE »),
@@ -1919,6 +1922,10 @@ int TabStrip::preferredWidth() const {
   return static_cast<int>(std::ceil(w));
 }
 juce::Rectangle<float> TabStrip::tabRect(int k) const {
+  if (day::workflow(*this) && getHeight() >= 36 && !names_.isEmpty()) {
+    const float w = float(getWidth()) / names_.size();
+    return {w*k, 0.f, w, float(getHeight())};
+  }
   if (r1()) return sbd::r2::trackSegment(getLocalBounds(), r1View(), k);  // géométrie du rendu R1
   const float total = static_cast<float>(preferredWidth());
   const float scale = total > getWidth() ? getWidth() / total : 1.0f;
@@ -1933,6 +1940,18 @@ juce::Rectangle<float> TabStrip::tabRect(int k) const {
 bool TabStrip::textFits() const { return r1() || preferredWidth() <= getWidth(); }
 void TabStrip::paint(juce::Graphics& g) {
   if (day::active(*this) && !names_.isEmpty()) {
+    if (day::workflow(*this) && getHeight() >= 36) {
+      for (int k=0;k<names_.size();++k) {
+        auto r=tabRect(k).reduced(3,3);
+        const bool current=k==current_;
+        if (current) { g.setColour(day::smoke); g.fillRoundedRectangle(r,4); }
+        else if (k==hover_) { g.setColour(juce::Colours::white.withAlpha(.5f)); g.fillRoundedRectangle(r,4); }
+        day::painter().text(g,r,names_[k],getHeight()>=44?17.f:15.f,current?juce::Colours::white:day::graphite,day::Face::bold);
+        if(current) {g.setColour(day::accent(accent_));g.fillRoundedRectangle(r.withTrimmedTop(r.getHeight()-3).reduced(8,0),1.5f);}
+      }
+      if (sbd::ui::focusShown(*this,false)) {g.setColour(day::graphite);g.drawRoundedRectangle(tabRect(current_).reduced(1),4,1.3f);}
+      return;
+    }
     g.setColour(juce::Colour(0xffc5cdd3));
     g.fillRoundedRectangle(getLocalBounds().toFloat(),4);
     for (int k=0;k<names_.size();++k)
@@ -2019,6 +2038,19 @@ bool Plate::titleFits() const {
 }
 
 void Plate::paint(juce::Graphics& g) {
+  if (day::active(*this) && day::workflow(*this)) {
+    auto r=getLocalBounds().toFloat().reduced(1);
+    g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff0f2f3),r.getTopLeft(),juce::Colour(0xffdce1e4),r.getBottomLeft(),false));
+    g.fillRoundedRectangle(r,8);
+    g.setColour(day::graphite.withAlpha(.28f));g.drawRoundedRectangle(r,8,1);
+    g.setColour(juce::Colours::white.withAlpha(.85f));g.drawRoundedRectangle(r.reduced(2),6,1);
+    auto title=r.reduced(12,0).withHeight(34);
+    g.setColour(day::plateAccent(title_,accent_));g.fillRoundedRectangle(title.withWidth(4).reduced(0,8),1.5f);
+    day::painter().text(g,title.withTrimmedLeft(12),title_,17,day::graphite,day::Face::bold,juce::Justification::centredLeft);
+    g.setColour(day::graphite.withAlpha(.18f));g.drawHorizontalLine(35,r.getX()+10,r.getRight()-10);
+    if(active_) {g.setColour(day::graphite);g.drawRoundedRectangle(r.reduced(2),6,1.3f);}
+    return;
+  }
   if (day::active(*this)) {
     const auto r = getLocalBounds().toFloat().reduced(1);
     const auto c = day::plateAccent(title_, accent_);

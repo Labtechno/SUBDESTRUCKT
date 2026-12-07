@@ -430,6 +430,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   };
   spaces_.setTabs({nomenclatureText("space.performance", nomen::kTitle, "PERFORMANCE"), nomenclatureText("space.sound", nomen::kTitle, "SOUND DESIGN"),
                    nomenclatureText("space.engineering", nomen::kTitle, "ENGINEERING")});
+  spaces_.getProperties().set("dayWorkflow", true);
   spaces_.onChange = [this](int k) { showSpace(k); };
   preset_.setFont(uiFont(tok::fontTitle, true));
   preset_.setColour(juce::Label::textColourId, tok::text);
@@ -695,13 +696,30 @@ void MainEditor::paint(juce::Graphics& g) {
   if (day::active(*this)) {
     g.setGradientFill({juce::Colour(0xffd9dfe3),0,0,juce::Colour(0xffcbd3d9),0,static_cast<float>(getHeight()),false});
     g.fillRect(getLocalBounds());
+    if (getWidth() >= 1280) {
+      g.setGradientFill({juce::Colour(0xfff0f2f3),0,0,juce::Colour(0xffd9dfe3),0,static_cast<float>(barH_),false});
+      g.fillRect(0,0,getWidth(),barH_);
+      g.setColour(day::graphite.withAlpha(0.18f));
+      g.drawHorizontalLine(55,0,static_cast<float>(getWidth()));
+      g.setColour(juce::Colours::white.withAlpha(0.75f));
+      g.drawHorizontalLine(56,0,static_cast<float>(getWidth()));
+    }
     g.setColour(day::graphite.withAlpha(0.22f));
     g.drawHorizontalLine(barH_-1,0,static_cast<float>(getWidth()));
     day::painter().value(g,preset_.getBounds().toFloat().reduced(0,3),{});
     if (!brandBox_.isEmpty()) {
-      auto b=brandBox_.reduced(4,6).toFloat();
-      day::painter().text(g,b.removeFromTop(17),"SUBDESTRUCKT",13,day::graphite,day::Face::title,juce::Justification::centredLeft,0.08f);
-      day::painter().text(g,b.removeFromTop(12),"SYMBIOTIC HYBRID SYNTHESIZER",8.5f,day::graphite,day::Face::label,juce::Justification::centredLeft);
+      const bool large = brandBox_.getWidth() >= 250;
+      auto b=brandBox_.reduced(large ? 8 : 4,large ? 3 : 6).toFloat();
+      if (large) {
+        // The name is a primary landmark in the approved workflow mockups.
+        // Render it as typography, not as a scaled bitmap of the mockup.
+        g.setColour(day::graphite);
+        g.setFont(day::painter().font(31.0f,day::Face::title,0.0f).boldened());
+        g.drawFittedText("SUBDESTRUCKT", b.removeFromTop(36).toNearestInt(), juce::Justification::centredLeft, 1, 0.9f);
+      } else {
+        day::painter().text(g,b.removeFromTop(17),"SUBDESTRUCKT",13,day::graphite,day::Face::title,juce::Justification::centredLeft,0.08f);
+        day::painter().text(g,b.removeFromTop(12),"SYMBIOTIC HYBRID SYNTHESIZER",8.5f,day::graphite,day::Face::label,juce::Justification::centredLeft);
+      }
     }
     return;
   }
@@ -725,6 +743,66 @@ void MainEditor::paint(juce::Graphics& g) {
 }
 
 void MainEditor::layoutBar() {
+  if (day::active(*this) && getWidth() >= 1280) {
+    // Workflow references: two generous, stable rows. All global controls stay
+    // available; the compact layout below remains for smaller host windows.
+    barH_ = 112;
+    bar_.setBounds(0, 0, getWidth(), barH_);
+    constexpr int pad = 10, gap = 6;
+    juce::Rectangle<int> top(pad, 4, getWidth() - 2 * pad, 48);
+    juce::Rectangle<int> bottom(pad, 59, getWidth() - 2 * pad, 47);
+    const auto key = [](juce::Rectangle<int> r) { return r.withSizeKeepingCentre(r.getWidth(), 42); };
+    panic_.setBounds(key(top.removeFromRight(100)));
+    top.removeFromRight(gap);
+    peak_.setBounds(top.removeFromRight(230));
+    top.removeFromRight(10);
+    brandBox_ = top.removeFromLeft(getWidth() >= 1500 ? 304 : 278);
+    top.removeFromLeft(6);
+    prev_.setBounds(key(top.removeFromLeft(28)));
+    preset_.setBounds(key(top.removeFromLeft(getWidth() >= 1400 ? 202 : 164)));
+    preset_.setFont(day::painter().font(17.0f, day::Face::label).boldened());
+    next_.setBounds(key(top.removeFromLeft(28)));
+    top.removeFromLeft(gap);
+    for (auto* button : {&open_, &save_, &undo_, &redo_}) {
+      button->setBounds(key(top.removeFromLeft(button == &open_ ? 88 : 78)));
+      top.removeFromLeft(gap);
+    }
+    status_.setBounds(key(top).reduced(4, 0));
+    status_.setVisible(top.getWidth() >= 80);
+
+    inspectorBtn_.setBounds(key(bottom.removeFromRight(136)));
+    bottom.removeFromRight(gap);
+    zoom_.setBounds(key(bottom.removeFromRight(80)).reduced(0, 3));
+    bottom.removeFromRight(gap);
+    if (authorize_.isVisible()) {
+      authorize_.setBounds(key(bottom.removeFromRight(106)));
+      bottom.removeFromRight(gap);
+    }
+    drone_.setBounds(key(bottom.removeFromRight(120)));
+    bottom.removeFromRight(gap);
+    quality_.setBounds(key(bottom.removeFromRight(144)).reduced(0, 3));
+    bottom.removeFromRight(10);
+    const int fullWidth = std::max(236, HudDisplay::rowWidth("AUTONOMY", autoFull_));
+    const int shortWidth = std::max(184, HudDisplay::rowWidth("AUTONOMY", autoShort_));
+    autoFullShown_ = bottom.getWidth() >= fullWidth + 432 + gap;
+    const int hudWidth = autoFullShown_ ? fullWidth : shortWidth;
+    autoHud_.setVisible(true);
+    autoHud_.setBounds(bottom.removeFromRight(hudWidth).withSizeKeepingCentre(hudWidth, 32));
+    bottom.removeFromRight(gap);
+    spaces_.setBounds(bottom);
+    refreshAutonomyDisplay();
+    std::vector<juce::Component*> order;
+    for (auto* c : bar_.getChildren()) if (c->isVisible()) order.push_back(c);
+    std::stable_sort(order.begin(), order.end(), [](const juce::Component* a, const juce::Component* b) {
+      const bool firstA = a->getY() < 54, firstB = b->getY() < 54;
+      return firstA != firstB ? firstA : a->getX() < b->getX();
+    });
+    int focus = 1;
+    for (auto* c : order) c->setExplicitFocusOrder(focus++);
+    repaint(0, 0, getWidth(), barH_);
+    return;
+  }
+  preset_.setFont(uiFont(tok::fontTitle, true));
   // R2-C (C-04, décision du propriétaire du 2026-11-29) : deux rangées à toutes les largeurs, comme la maquette PT-06.
   //   rangée 1 (44 px) : [marque] ‹ préréglage › PRESETS SAVE… UNDO REDO, message d'état, [zoom], crête PEAK, PANIC
   //   rangée 2 (31 px) : espaces, état d'autonomie, QUALITY, DRONE, [AUTHORIZE], zoom, INSPECTOR

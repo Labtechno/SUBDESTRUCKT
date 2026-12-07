@@ -3,6 +3,7 @@
 // SOUND DESIGN (R2-M) ; définition et textes dans ui/SoundDesignView.cpp (nomenclature M-1 rattachée à ce fichier).
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <array>
 
 #include "ui/Components.h"
 
@@ -21,6 +22,8 @@ class ZOrderDisplay : public OpticalDisplay {
  private:
   UiContext& ctx_;
   juce::String text_, note_;
+  std::array<juce::String, 4> stageText_{};
+  juce::String slotText_, orderText_;
 };
 
 }  // namespace sbd::ui

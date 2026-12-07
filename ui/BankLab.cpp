@@ -23,8 +23,8 @@ namespace {
 using bank::Cell;
 using bank::Selection;
 
-constexpr int kLabelW = 66;     // noms des tables
-constexpr int kHeadH = 18;      // numéros des colonnes
+constexpr int kLabelW = 76;     // noms des tables
+constexpr int kHeadH = 24;      // numéros des colonnes
 constexpr int kBarW = 10;       // barres de défilement de la grille
 constexpr int kGridH = 250;     // hauteur fixe de la grille (rien ne bouge quand la banque change de taille)
 constexpr int kRowH = 28;       // rangée de commandes
@@ -142,7 +142,7 @@ juce::Rectangle<int> ShapeGrid::gridArea() const {
 void ShapeGrid::layoutGrid() {
   const int nx = draft_.nx(), ny = draft_.ny();
   const int fullW = std::max(1, getWidth() - kLabelW), fullH = std::max(1, getHeight() - kHeadH);
-  vw_ = std::clamp(fullW / std::max(1, nx) - 6, 52, 76);
+  vw_ = std::clamp(fullW / std::max(1, nx) - 6, 64, 104);
   vh_ = std::max(34, juce::roundToInt(vw_ * 0.66));
   gx_ = 6;
   gy_ = 8;
@@ -336,7 +336,7 @@ void ShapeGrid::paint(juce::Graphics& g) {
   {
     juce::Graphics::ScopedSaveState s(g);
     g.reduceClipRegion(kLabelW, 0, a.getWidth(), kHeadH);
-    g.setFont(uiFont(tok::fontMicro, true));
+    g.setFont(uiFont(12.0f, true));
     for (int c = 0; c < nx; ++c) {
       const auto r = columnHeaderBounds(c);
       if (r.getRight() < kLabelW || r.getX() > a.getRight()) continue;
@@ -354,7 +354,7 @@ void ShapeGrid::paint(juce::Graphics& g) {
   {
     juce::Graphics::ScopedSaveState s(g);
     g.reduceClipRegion(0, kHeadH, kLabelW, a.getHeight());
-    g.setFont(uiFont(tok::fontMicro, true));
+    g.setFont(uiFont(12.0f, true));
     for (int t = 0; t < ny; ++t) {
       const auto r = tableLabelBounds(t);
       if (r.getBottom() < kHeadH || r.getY() > a.getBottom()) continue;
@@ -731,9 +731,21 @@ void WaveEditor::paintBack(juce::Graphics& g) const {
   }
   g.setColour(tok::titanium.brighter(0.35f));
   g.drawHorizontalLine(static_cast<int>(a.getCentreY()), a.getX() + 2.0f, a.getRight() - 2.0f);
-  g.setColour(tok::textDim);
-  g.setFont(uiFont(tok::fontMicro + 0.5f));
-  g.drawText(hint_, a.reduced(10.0f, 6.0f).toNearestInt(), juce::Justification::topLeft);
+  const auto text = day::active(*this) ? juce::Colour(0xffe6edf2) : tok::text;
+  g.setColour(text);
+  g.setFont(uiFont(12.0f));
+  if (getWidth() >= 240 && getHeight() >= 140) {
+    g.drawFittedText(hint_, {12, 4, getWidth() - 24, 20}, juce::Justification::centredLeft, 1);
+    for (int k = 0; k <= 4; ++k) {
+      const double v = range_ * (1.0 - k * 0.5);
+      const auto y = yOf(v);
+      g.drawText(juce::String(v, 2), 2, juce::roundToInt(y) - 9, 40, 18, juce::Justification::centredRight);
+      const float x = a.getX() + a.getWidth() * (static_cast<float>(k) / 4.0f);
+      g.drawText(juce::String(k * 0.25, 2), juce::roundToInt(x) - 20, juce::roundToInt(a.getBottom()) + 6, 40, 18, juce::Justification::centred);
+    }
+  } else {
+    g.drawText(hint_, a.reduced(10.0f, 6.0f).toNearestInt(), juce::Justification::topLeft);
+  }
 }
 
 void WaveEditor::paintFront(juce::Graphics& g) {
@@ -933,6 +945,7 @@ constexpr int kDefaultGrid = 5;  // 16 x 8 (maquette n° 1)
 
 BankLabPage::BankLabPage(UiContext& ctx)
     : ctx_(ctx), tool_({"PENCIL", "LINE"}, tok::wt), pool_(std::make_unique<juce::ThreadPool>(1)) {
+  getProperties().set("dayWorkflow", true);
   grid_ = std::make_unique<ShapeGrid>(draft_, ShapeGrid::Callbacks{
                                                   [this] { loadEditor(); },
                                                   [this](Cell a, Cell b, bool alt) { dropShape(a, b, alt); },
@@ -987,31 +1000,31 @@ BankLabPage::BankLabPage(UiContext& ctx)
   bankList_.setComponentID("action:eng.bank.bank");
   gridSize_.setComponentID("action:eng.bank.grid");
   // textes
-  styleLabel(bankTitle_, tok::fontMicro + 0.5f, true, tok::textDim);
+  styleLabel(bankTitle_, 14.0f, true, tok::text);
   bankTitle_.setText("BANK", juce::dontSendNotification);
-  styleLabel(draftBox_, tok::fontMicro + 0.5f, false, tok::text);
-  styleLabel(draftTag_, tok::fontMicro, true, tok::textDim);
+  styleLabel(draftBox_, 13.0f, false, tok::text);
+  styleLabel(draftTag_, 14.0f, true, tok::text);
   draftTag_.setText("DRAFT", juce::dontSendNotification);
-  styleLabel(shapesTitle_, tok::fontTitle, true, tok::text);
+  styleLabel(shapesTitle_, 18.0f, true, tok::text);
   shapesTitle_.setText("SHAPES", juce::dontSendNotification);
-  styleLabel(shapesInfo_, tok::fontMicro + 0.5f, false, tok::textDim);
-  styleLabel(playingInfo_, tok::fontMicro + 0.5f, false, tok::mod);
+  styleLabel(shapesInfo_, 12.0f, false, tok::textDim);
+  styleLabel(playingInfo_, 12.0f, false, tok::mod);
   styleLabel(hint_, tok::fontMicro, false, tok::textDim);
   hint_.setText(u8("Drag: move  \xc2\xb7  Alt-drag: copy"), juce::dontSendNotification);
   styleLabel(legend_, tok::fontMicro, false, tok::textDim);
   legend_.setText("changed", juce::dontSendNotification);
   hint_.setJustificationType(juce::Justification::centredRight);
-  styleLabel(drawTitle_, tok::fontTitle, true, tok::text);
+  styleLabel(drawTitle_, 18.0f, true, tok::text);
   drawTitle_.setText("DRAW", juce::dontSendNotification);
-  styleLabel(drawInfo_, tok::fontMicro + 0.5f, false, tok::textDim);
+  styleLabel(drawInfo_, 12.0f, false, tok::textDim);
   for (auto* l : {&toolTitle_, &gridTitle_, &shapeTitle_, &seedTitle_, &amountTitle_})
-    styleLabel(*l, tok::fontMicro, true, tok::textDim);
+    styleLabel(*l, 13.0f, true, tok::text);
   toolTitle_.setText("TOOL", juce::dontSendNotification);
   gridTitle_.setText("GRID", juce::dontSendNotification);
   shapeTitle_.setText("SHAPE", juce::dontSendNotification);
   seedTitle_.setText("SEED", juce::dontSendNotification);
   amountTitle_.setText("INTENSITY", juce::dontSendNotification);
-  for (auto* l : {&recipeTitle_, &libraryTitle_}) styleLabel(*l, tok::fontMicro + 0.5f, true, tok::textDim);
+  for (auto* l : {&recipeTitle_, &libraryTitle_}) styleLabel(*l, 14.0f, true, tok::text);
   recipeTitle_.setText("NEW BANK FROM A RECIPE", juce::dontSendNotification);
   libraryTitle_.setText("LIBRARY", juce::dontSendNotification);
   // listes
@@ -1535,62 +1548,110 @@ void BankLabPage::openLibraryFile(const juce::File& f) {
 void BankLabPage::layoutRows(juce::Rectangle<int> r, bool apply, int* height) const {
   const int top = r.getY();
   auto* self = const_cast<BankLabPage*>(this);
-  if (r.getWidth() >= 1150) {
-    const int side = 270, gap = 12, mid = r.getWidth() - 2 * side - 2 * gap;
-    auto left = juce::Rectangle<int>(r.getX() + 12, top + 34, side - 24, 720);
-    auto right = left.withX(r.getRight() - side + 12);
-    const auto put = [&](juce::Component& c, juce::Rectangle<int>& a, int h = 34) {
-      auto b = a.removeFromTop(h);
-      if (apply) c.setBounds(b.reduced(2));
-    };
-    put(self->bankTitle_, left, 22);
-    put(self->bankList_, left);
-    put(*self->import_, left);
-    put(self->cycle_, left);
-    put(*self->export_, left);
-    left.removeFromTop(20);
-    put(self->recipeTitle_, left, 24);
-    put(self->recipe_, left);
-    put(self->recipeSize_, left);
-    put(self->seedTitle_, left, 20);
-    put(self->seed_, left);
-    put(self->amountTitle_, left, 20);
-    put(self->amount_, left);
-    put(*self->create_, left, 40);
-    put(self->draftTag_, right, 22);
-    put(self->draftBox_, right, 90);
-    put(*self->apply_, right, 40);
-    put(*self->revert_, right, 36);
-    right.removeFromTop(22);
-    put(self->libraryTitle_, right, 24);
-    put(self->libraryName_, right);
-    put(*self->save_, right, 40);
-    put(self->libraryList_, right);
-    put(*self->open_, right, 40);
-    const int cx = r.getX() + side + gap;
-    int y = top + 8;
-    const std::vector<Item> sh{{&self->shapesTitle_, 62}, {&self->shapesInfo_, 150}, {&self->playingInfo_, std::min(mid - 20, 350)},
-                               {&self->legend_, 56},      {&self->hint_, 180},       {self->copy_.get(), 96},
-                               {self->paste_.get(), 96},  {self->insert_.get(), 96}, {self->delete_.get(), 96}};
-    const int hh = flow({cx + 12, y, mid - 24, 0}, sh, apply);
+  if (r.getWidth() >= 1240) {
+    // Approved workflow: bank-wide operations, then prepare / edit / apply and keep.
+    const int gap = 12;
+    const int leftW = juce::jlimit(238, 276, r.getWidth() * 18 / 100);
+    const int rightW = juce::jlimit(276, 340, r.getWidth() * 23 / 100);
+    const int mid = r.getWidth() - leftW - rightW - 2 * gap;
+    const int h = std::max(720, r.getHeight());
+    const int bodyY = top + 68, bodyH = h - 68;
+    const int cx = r.getX() + leftW + gap;
+    const auto put = [&](juce::Component& c, juce::Rectangle<int> b) { if (apply) c.setBounds(b); };
     if (apply) {
-      self->shapesPlate_ = {cx, top, mid, hh + kGridH + 24};
-      self->grid_->setBounds(cx + 10, y + hh, mid - 20, kGridH);
+      self->bankPlate_ = {r.getX(), top, r.getWidth(), 56};
+      self->preparePlate_ = {r.getX(), bodyY, leftW, bodyH};
+      self->editHeading_ = {cx, bodyY, mid, 42};
+      self->applyPlate_ = {r.getRight() - rightW, bodyY, rightW, 250};
+      self->libraryPlate_ = {r.getRight() - rightW, bodyY + 262, rightW, bodyH - 262};
     }
-    y += hh + kGridH + 28;
-    const int drawTop = y;
-    std::vector<Item> dh{{&self->drawTitle_, 52}, {&self->drawInfo_, 120}, {self->prev_.get(), 30}, {self->next_.get(), 30},  {&self->toolTitle_, 36},
-                         {&self->tool_, 170},     {&self->gridTitle_, 36}, {&self->gridSize_, 96},  {self->snap_.get(), 110}, {&self->shapeTitle_, 46}};
-    for (auto& q : self->quick_) dh.push_back({q.get(), 86});
-    y += flow({cx + 12, y + 4, mid - 24, 0}, dh, apply) + 8;
-    const int edH = std::max(kMinDrawH, r.getBottom() - y - 12);
+    auto toolbar = juce::Rectangle<int>(r.getX() + 16, top + 10, r.getWidth() - 32, 36);
+    put(self->bankTitle_, toolbar.removeFromLeft(60));
+    put(self->bankList_, toolbar.removeFromLeft(std::max(240, r.getWidth() * 30 / 100)).reduced(3, 0));
+    toolbar.removeFromLeft(16);
+    put(*self->import_, toolbar.removeFromLeft(158).reduced(3, 0));
+    put(self->cycle_, toolbar.removeFromLeft(150).reduced(3, 0));
+    toolbar.removeFromLeft(16);
+    put(*self->export_, toolbar.removeFromLeft(158).reduced(3, 0));
+
+    auto left = juce::Rectangle<int>(r.getX() + 16, bodyY + 60, leftW - 32, bodyH - 76);
+    put(self->recipeTitle_, left.removeFromTop(30));
+    left.removeFromTop(30);  // RECIPE label
+    put(self->recipe_, left.removeFromTop(38));
+    left.removeFromTop(40);  // SIZE label
+    put(self->recipeSize_, left.removeFromTop(38));
+    left.removeFromTop(38);
+    put(self->seedTitle_, left.removeFromTop(26));
+    put(self->seed_, left.removeFromTop(38));
+    left.removeFromTop(24);
+    put(self->amountTitle_, left.removeFromTop(26));
+    put(self->amount_, left.removeFromTop(38));
+    left.removeFromTop(38);
+    put(*self->create_, left.removeFromTop(40));
+
+    auto right = juce::Rectangle<int>(r.getRight() - rightW + 16, bodyY + 66, rightW - 32, 170);
+    auto draft = right.removeFromTop(46);
+    put(self->draftTag_, draft.removeFromLeft(66));
+    put(self->draftBox_, draft);
+    right.removeFromTop(18);
+    auto actions = right.removeFromTop(38);
+    put(*self->revert_, actions.removeFromLeft((actions.getWidth() - 12) / 2));
+    actions.removeFromLeft(12);
+    put(*self->apply_, actions);
+    auto library = juce::Rectangle<int>(r.getRight() - rightW + 16, bodyY + 262 + 142, rightW - 32, bodyH - 420);
+    put(self->libraryTitle_, library.removeFromTop(28));
+    put(self->libraryName_, library.removeFromTop(38));
+    library.removeFromTop(18);
+    put(*self->save_, library.removeFromTop(38));
+    library.removeFromTop(24);
+    put(self->libraryList_, library.removeFromTop(38));
+    library.removeFromTop(20);
+    put(*self->open_, library.removeFromTop(38));
+
+    const int shapesY = bodyY + 42, shapesH = 224;
+    auto shapeHead = juce::Rectangle<int>(cx + 16, shapesY + 6, mid - 32, 32);
+    put(self->shapesTitle_, shapeHead.removeFromLeft(100));
+    put(self->shapesInfo_, shapeHead.removeFromLeft(168));
+    put(self->legend_, shapeHead.removeFromRight(76));
+    shapeHead.removeFromRight(12);
+    put(self->playingInfo_, shapeHead);
+    auto shapeActions = juce::Rectangle<int>(cx + 16, shapesY + 46, mid - 32, 32);
+    put(*self->insert_, shapeActions.removeFromLeft(104));
+    shapeActions.removeFromLeft(10);
+    put(*self->delete_, shapeActions.removeFromLeft(104));
+    put(*self->paste_, shapeActions.removeFromRight(104));
+    shapeActions.removeFromRight(10);
+    put(*self->copy_, shapeActions.removeFromRight(104));
+    put(self->hint_, {cx + 16, shapesY + shapesH - 24, mid - 32, 20});
     if (apply) {
-      self->editor_->setBounds(cx + 10, y, mid - 20, edH);
-      self->drawPlate_ = {cx, drawTop, mid, y + edH + 10 - drawTop};
+      self->shapesPlate_ = {cx, shapesY, mid, shapesH};
+      self->grid_->setBounds(cx + 12, shapesY + 88, mid - 24, shapesH - 116);
     }
-    if (height) *height = std::max(754, y + edH + 10 - top);
+    const int drawY = shapesY + shapesH + 12, drawH = top + h - drawY;
+    if (apply) self->drawPlate_ = {cx, drawY, mid, drawH};
+    auto drawHead = juce::Rectangle<int>(cx + 16, drawY + 8, mid - 32, 32);
+    put(self->drawTitle_, drawHead.removeFromLeft(76));
+    put(*self->prev_, drawHead.removeFromLeft(32));
+    drawHead.removeFromLeft(6);
+    put(*self->next_, drawHead.removeFromLeft(32));
+    drawHead.removeFromLeft(12);
+    put(self->toolTitle_, drawHead.removeFromLeft(40));
+    put(self->tool_, drawHead.removeFromLeft(156));
+    drawHead.removeFromLeft(10);
+    put(self->gridTitle_, drawHead.removeFromLeft(38));
+    put(self->gridSize_, drawHead.removeFromLeft(86));
+    drawHead.removeFromLeft(8);
+    put(*self->snap_, drawHead);
+    put(self->drawInfo_, {cx + 16, drawY + 44, mid - 32, 22});
+    put(self->shapeTitle_, {});
+    put(*self->editor_, {cx + 12, drawY + 70, mid - 24, std::max(160, drawH - 130)});
+    auto quick = juce::Rectangle<int>(cx + 22, top + h - 46, mid - 44, 34);
+    const int qw = (quick.getWidth() - 30) / 4;
+    for (auto& q : self->quick_) { put(*q, quick.removeFromLeft(qw)); quick.removeFromLeft(10); }
+    if (height) *height = 720;
     return;
   }
+  if (apply) self->bankPlate_ = self->preparePlate_ = self->applyPlate_ = self->libraryPlate_ = self->editHeading_ = {};
   // rangée de la banque : à gauche la banque et les fichiers, à droite le brouillon (passe dessous si la place manque)
   const std::vector<Item> left{{&self->bankTitle_, 40}, {&self->bankList_, 270}, {self->import_.get(), 116}, {&self->cycle_, 124}, {self->export_.get(), 116}};
   int leftW = 0;
@@ -1671,32 +1732,56 @@ int BankLabPage::minimumHeight(int width) const {
 void BankLabPage::resized() { layoutRows(getLocalBounds(), true, nullptr); }
 
 void BankLabPage::paint(juce::Graphics& g) {
-  auto plate = [&](juce::Rectangle<int> r) {
-    if (r.isEmpty()) return;
-    if (day::active(*this)) {
-      day::painter().panel(g, r.toFloat(), {}, day::cyan);
-      {
-        juce::Graphics::ScopedSaveState save(g);
-        g.reduceClipRegion(r.withTrimmedTop(30).reduced(7));
-        if (!daySurface_) daySurface_ = day::decor::acquireCeramicSurface();
-        if (daySurface_) day::decor::ceramicEngineering(g, r.toFloat(), *daySurface_);
-      }
-      day::decor::frameHardware(g, r.toFloat());
-      return;
+  const bool daylight = day::active(*this);
+  auto plate = [&](juce::Rectangle<int> bounds, const juce::String& title = {}) {
+    if (bounds.isEmpty()) return;
+    auto r = bounds.toFloat().reduced(0.5f);
+    if (daylight) {
+      g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff0f2f3), r.getX(), r.getY(), juce::Colour(0xffd9dfe3), r.getRight(), r.getBottom(), false));
+      g.fillRoundedRectangle(r, 8.0f);
+      g.setColour(juce::Colour(0xffa4afb7));
+      g.drawRoundedRectangle(r, 8.0f, 1.0f);
+      g.setColour(juce::Colours::white.withAlpha(0.85f));
+      g.drawRoundedRectangle(r.reduced(2), 6.0f, 1.0f);
+    } else {
+      g.setColour(tok::panel);
+      g.fillRoundedRectangle(r, tok::radius);
+      g.setColour(tok::panelEdge);
+      g.drawRoundedRectangle(r, tok::radius, 1.0f);
     }
-    g.setColour(tok::panel);
-    g.fillRoundedRectangle(r.toFloat(), tok::radius);
-    g.setColour(tok::panelEdge);
-    g.drawRoundedRectangle(r.toFloat().reduced(0.5f), tok::radius, 1.0f);
-    g.setColour(tok::wt);
-    g.fillRect(static_cast<float>(r.getX() + 8), static_cast<float>(r.getY() + 9), 3.0f, 12.0f);
+    if (title.isNotEmpty()) {
+      auto head = r.withHeight(42).reduced(6, 4);
+      g.setColour(daylight ? juce::Colour(0xffcbd3d9) : tok::panelEdge);
+      g.fillRoundedRectangle(head, 4.0f);
+      g.setColour(daylight ? day::cyan : tok::wt);
+      g.fillRoundedRectangle(head.getX() + 8, head.getY() + 7, 4, head.getHeight() - 14, 2);
+      g.setColour(daylight ? juce::Colour(0xff25343e) : tok::text);
+      g.setFont(uiFont(20.0f, true));
+      g.drawText(title, head.withTrimmedLeft(22), juce::Justification::centredLeft);
+    }
   };
-  if (getWidth() >= 1150) {
-    plate({0, 0, 270, getHeight()});
-    plate({getWidth() - 270, 0, 270, getHeight()});
-  }
+  plate(bankPlate_);
+  plate(preparePlate_, u8("PRÉPARER"));
+  plate(applyPlate_, u8("APPLIQUER"));
+  plate(libraryPlate_, u8("CONSERVER"));
+  plate(editHeading_, u8("ÉDITER"));
   plate(shapesPlate_);
   plate(drawPlate_);
+  if (!preparePlate_.isEmpty()) {
+    const auto textColour = daylight ? juce::Colour(0xff25343e) : tok::text;
+    g.setColour(textColour);
+    g.setFont(uiFont(13.0f, true));
+    g.drawText("RECIPE", recipe_.getBounds().translated(0, -26).withHeight(22), juce::Justification::centredLeft);
+    g.drawText("SIZE", recipeSize_.getBounds().translated(0, -26).withHeight(22), juce::Justification::centredLeft);
+    g.setFont(uiFont(13.0f));
+    g.drawFittedText(u8("Les modifications restent dans le brouillon jusqu’à APPLY."),
+                    applyPlate_.reduced(16).withTrimmedTop(170), juce::Justification::topLeft, 3);
+    g.drawFittedText(u8("SAVE TO LIBRARY : banque réutilisable\nEXPORT WAV : fichier audio"),
+                    libraryPlate_.reduced(16).withTrimmedTop(42).withHeight(76), juce::Justification::topLeft, 3);
+    const auto current = grid_->current();
+    g.drawFittedText("Selection : table " + juce::String(current.t + 1) + " / shape " + juce::String(current.c + 1),
+                    preparePlate_.reduced(16).withTrimmedTop(610), juce::Justification::topLeft, 2);
+  }
   // boîte du brouillon : jaune quand des changements attendent APPLY (ou qu'un refus est affiché)
   const auto b = draftBox_.getBounds().getUnion(draftTag_.getBounds()).expanded(10, 0).toFloat();
   const bool hot = draft_.dirty() || pendingJobs_ > 0 || statusError_;

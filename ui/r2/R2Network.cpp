@@ -126,11 +126,11 @@ struct LabelGeom {
 
 LabelGeom labelOf(const Node& n) {
   switch (n.shape) {
-    case Node::Shape::Operator: return {n.box.withSizeKeepingCentre(n.box.getWidth(), 16.0f), 14.0f, true, juce::Justification::centred};
-    case Node::Shape::Port: return {n.box.reduced(10.0f, 0.0f).withTrimmedRight(8.0f), 12.0f, true, juce::Justification::centredLeft};
+    case Node::Shape::Operator: return {n.box.withSizeKeepingCentre(n.box.getWidth(), n.box.getWidth() > 70 ? 28.0f : 16.0f), n.box.getWidth() > 70 ? 21.0f : 14.0f, true, juce::Justification::centred};
+    case Node::Shape::Port: return {n.box.reduced(10.0f, 0.0f).withTrimmedRight(8.0f), n.box.getHeight() > 46 ? 16.0f : 12.0f, true, juce::Justification::centredLeft};
     case Node::Shape::Source:
     case Node::Shape::Family: return {n.box.reduced(8.0f, 0.0f).withTrimmedRight(6.0f), 12.0f, false, juce::Justification::centredLeft};
-    case Node::Shape::Domain: return {n.box.reduced(12.0f, 0.0f).withTrimmedRight(4.0f), 12.5f, true, juce::Justification::centredLeft};
+    case Node::Shape::Domain: return {n.box.reduced(12.0f, 0.0f).withTrimmedRight(28.0f), 16.0f, true, juce::Justification::centredLeft};
     case Node::Shape::Destination: return {n.box.withTrimmedLeft(12.0f).withTrimmedRight(68.0f), 12.0f, false, juce::Justification::centredLeft};  // place de l'anneau Effective (F-03d-0)
   }
   return {n.box, 12.0f, false, juce::Justification::centred};
@@ -200,6 +200,7 @@ void MatrixLayout::compact() {
 Scene fmScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& v) {
   Scene s;
   s.network = Network::Fm;
+  s.workflowNodes = v.workflowNodes;
   s.style = LinkStyle::Organic;
   s.area = area;
   s.fade = v.fade;
@@ -208,7 +209,7 @@ Scene fmScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& 
   s.focusSlot = v.focusSlot;
   const P c = area.getCentre();
   const float R = std::min(area.getWidth(), area.getHeight()) * 0.33f;
-  const float rn = juce::jlimit(22.0f, 34.0f, R * 0.17f);
+  const float rn = v.workflowNodes ? juce::jlimit(32.0f, 47.0f, R * 0.24f) : juce::jlimit(22.0f, 34.0f, R * 0.17f);
   const P pos[4] = {{c.x, c.y - R}, {c.x + R, c.y}, {c.x, c.y + R}, {c.x - R, c.y}};
   for (int k = 0; k < 4; ++k) {
     Node n;
@@ -272,6 +273,7 @@ Scene fmScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& 
 Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& v) {
   Scene s;
   s.network = Network::Cross;
+  s.workflowNodes = v.workflowNodes;
   s.style = v.style;
   s.area = area;
   s.fade = v.fade;
@@ -281,10 +283,10 @@ Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewStat
   // colonne WT : sept ports d'entrée dans l'ordre de la spécification, puis la sortie de WT
   static const int kPorts[7] = {kPortWtPhase, kPortWtFreq, kPortWtX, kPortWtY, kPortWtZ, kPortWtLevel, kPortWtChar};
   static const char* kPortLabel[7] = {"PHASE", "FREQ", "X", "Y", "Z", "LVL", "CHAR"};
-  const float blockW = juce::jlimit(150.0f, 210.0f, area.getWidth() * 0.18f);
+  const float blockW = v.workflowNodes ? juce::jlimit(160.0f, 205.0f, area.getWidth() * 0.27f) : juce::jlimit(150.0f, 210.0f, area.getWidth() * 0.18f);
   const float blockX = area.getX() + area.getWidth() * 0.08f;
   const float top = area.getY() + 30.0f, bottom = area.getBottom() - 8.0f;
-  const float rowH = juce::jlimit(22.0f, 44.0f, (bottom - top) / 8.6f);
+  const float rowH = juce::jlimit(22.0f, v.workflowNodes ? 62.0f : 44.0f, (bottom - top) / 8.6f);
   const float span = rowH * 8.6f, y0 = top + std::max(0.0f, (bottom - top - span) * 0.5f);
   for (int k = 0; k < 8; ++k) {
     Node n;
@@ -301,7 +303,7 @@ Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewStat
   s.headers.push_back({"", {blockX - 6.0f, y0 + rowH * 7.4f - 2.0f, blockW + 12.0f, rowH + 4.0f}, t::wt});
   // colonne des sources et cibles : OP1..OP4, BUS
   const float colX = area.getX() + area.getWidth() * 0.80f;
-  const float rOp = juce::jlimit(18.0f, 26.0f, rowH * 0.48f);
+  const float rOp = v.workflowNodes ? juce::jlimit(24.0f, 38.0f, rowH * 0.58f) : juce::jlimit(18.0f, 26.0f, rowH * 0.48f);
   for (int k = 0; k < 5; ++k) {
     Node n;
     n.shape = Node::Shape::Operator;
@@ -598,7 +600,63 @@ Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout
     }
     return out;
   };
-  if (!s.bundled) {
+  if (v.domainCards && !s.bundled) {
+    // The domains are readable landmarks, not bundles: retain each route's ID, destination,
+    // selection, telemetry and hit target. Sparse cards use available height; dense cards
+    // overflow in scene coordinates and are framed by the existing MATRIX-only zoom.
+    std::set<int> visDest;
+    std::array<int, MatrixLayout::kDomains> counts{};
+    for (size_t k : vis) {
+      visDest.insert(idx(d.state.routes[k].dest));
+      ++counts[size_t(MatrixLayout::domainOf(d.state.routes[k].dest))];
+    }
+    float required = 0;
+    for (int dom = 0; dom < MatrixLayout::kDomains; ++dom)
+      required += 48.0f + 24.0f * float(layout.order()[size_t(dom)].size());
+    const float extra = std::max(0.0f, bottom - top - required) / MatrixLayout::kDomains;
+    const float cardX = area.getX() + area.getWidth() * 0.59f;
+    const float cardW = area.getRight() - cardX - 10.0f;
+    std::map<int, int> rowsOf;
+    float y = top;
+    for (int dom = 0; dom < MatrixLayout::kDomains; ++dom) {
+      Node header;
+      header.shape = Node::Shape::Domain;
+      header.label = MatrixLayout::domainName(dom);
+      header.detail = juce::String(counts[size_t(dom)]);
+      header.colour = MatrixLayout::domainColour(dom);
+      header.box = {cardX, y + 3, cardW, 36};
+      header.in = {cardX, y + 21};
+      header.out = {cardX + cardW, y + 21};
+      header.key = 20000 + dom;
+      header.group = dom;
+      header.linked = counts[size_t(dom)] != 0;
+      if (v.focusDomain == dom) s.focusNode = int(s.nodes.size());
+      s.nodes.push_back(header);
+      y += 42;
+      for (int id : layout.order()[size_t(dom)]) {
+        if (id >= 0 && visDest.count(id)) {
+          Node n;
+          n.shape = Node::Shape::Destination;
+          n.label = paramSpec(id).name;
+          n.colour = MatrixLayout::domainColour(dom);
+          n.box = {cardX, y, cardW, 22};
+          n.in = n.out = {cardX, y + 11};
+          n.key = 10000 + id;
+          n.group = dom;
+          rowsOf[id] = int(s.nodes.size());
+          s.nodes.push_back(n);
+        }
+        y += 24; // retain the established positions of removed destinations
+      }
+      y += 6 + extra;
+    }
+    for (size_t k : vis) {
+      Link l = makeLink(k, rowsOf.at(idx(d.state.routes[k].dest)));
+      l.touchesFocus = (s.focusNode >= 0 && (l.from == s.focusNode || l.to == s.focusNode)) ||
+                        (v.focusDomain >= 0 && MatrixLayout::domainOf(d.state.routes[k].dest) == v.focusDomain);
+      s.links.push_back(l);
+    }
+  } else if (!s.bundled) {
     // liste des destinations liées, par domaine, dans l'ordre stable (places vides gardées)
     std::vector<std::pair<int, std::vector<int>>> groups;
     std::set<int> visDest;
@@ -888,7 +946,7 @@ void paintLink(juce::Graphics& g, const Scene& s, const Link& l, float alpha, bo
   }
 }
 
-void paintNode(juce::Graphics& g, const Node& n, bool focused) {
+void paintNode(juce::Graphics& g, const Node& n, bool focused, bool workflow) {
   const float a = n.dimmed ? 0.45f : 1.0f;
   const auto lab = labelOf(n);
   switch (n.shape) {
@@ -899,12 +957,13 @@ void paintNode(juce::Graphics& g, const Node& n, bool focused) {
         g.setColour(n.colour.withAlpha(0.18f));
         g.fillEllipse(n.box.expanded(9.0f));
       }
-      g.setColour(t::carbon);
+      if(workflow) g.setGradientFill(juce::ColourGradient(juce::Colour(0xff536673),n.box.getTopLeft(),juce::Colour(0xff344651),n.box.getBottomRight(),false));
+      else g.setColour(t::carbon);
       g.fillEllipse(n.box);
       g.setColour(tok2::relief2);
       g.drawEllipse(n.box.reduced(4.0f), 1.0f);
       g.setColour(n.colour.withAlpha(n.linked ? 1.0f : 0.5f));
-      g.drawEllipse(n.box.reduced(1.0f), 2.2f);
+      g.drawEllipse(n.box.reduced(1.0f), workflow ? 3.4f : 2.2f);
       g.setColour(t::text.withMultipliedAlpha(a));
       g.setFont(labelFont(lab.size, lab.bold));
       g.drawText(n.label, lab.box, lab.just, false);
@@ -920,7 +979,7 @@ void paintNode(juce::Graphics& g, const Node& n, bool focused) {
         g.fillEllipse(n.in.x - 3.0f, n.in.y - 3.0f, 6.0f, 6.0f);
         break;
       }
-      g.setColour(focused ? tok2::relief2 : tok2::relief1.withAlpha(0.9f));
+      g.setColour(workflow ? juce::Colour(focused ? 0xff526975 : 0xff3d505c) : (focused ? tok2::relief2 : tok2::relief1.withAlpha(0.9f)));
       g.fillRoundedRectangle(n.box, 4.0f);
       g.setColour(n.colour.withAlpha(n.linked ? 0.55f : 0.25f));
       g.drawRoundedRectangle(n.box.reduced(0.5f), 4.0f, 1.0f);
@@ -1105,7 +1164,7 @@ void paintScene(juce::Graphics& g, const Scene& s, Layer layer) {
   }
   if (!all && layer != Layer::Nodes) return;
   // nœuds
-  for (size_t k = 0; k < s.nodes.size(); ++k) paintNode(g, s.nodes[k], static_cast<int>(k) == s.focusNode);
+  for (size_t k = 0; k < s.nodes.size(); ++k) paintNode(g, s.nodes[k], static_cast<int>(k) == s.focusNode, s.workflowNodes);
   // libellés de liaison (NN-14) : liaison sélectionnée (focus) et liaison survolée seulement
   auto chipOf = [&](const Link& l) {
     const auto f = valueFont(11.0f);
@@ -1126,12 +1185,12 @@ void paintScene(juce::Graphics& g, const Scene& s, Layer layer) {
       const auto& l = s.links[k];
       const bool hot = static_cast<int>(k) == s.hotValue;
       const float fa = (!focusOn || l.touchesFocus || hot) ? 1.0f : s.fade;
-      g.setColour(t::carbon.withAlpha(0.94f * fa));
+      g.setColour((s.workflowNodes ? juce::Colour(0xff354854) : t::carbon).withAlpha(0.94f * fa));
       g.fillRoundedRectangle(r, r.getHeight() * 0.5f);
       g.setColour(l.colour.withAlpha((hot ? 1.0f : 0.75f) * fa));
       g.drawRoundedRectangle(r.reduced(0.5f), r.getHeight() * 0.5f, hot ? 1.6f : 1.0f);
       g.setColour(t::text.withAlpha(fa));
-      g.setFont(valueFont(11.0f, hot));
+      g.setFont(valueFont(s.workflowNodes ? 16.0f : 11.0f, hot));
       g.drawText(l.value, r.withTrimmedLeft(8.0f).withTrimmedRight(16.0f), juce::Justification::centred, false);
       g.setColour(l.colour.withAlpha(fa));
       g.setFont(labelFont(11.0f));
@@ -1163,7 +1222,7 @@ void placeValueChips(Scene& s) {
     auto& l = s.links[k];
     l.valueBox = {};
     if (!s.valueChips || l.value.isEmpty() || l.id == 0 || l.ghost || l.bundle > 1 || !linkDrawn(s, l)) continue;
-    const float w = draw::textWidth(valueFont(11.0f, true), l.value) + 28.0f, h = 19.0f;
+    const float w = draw::textWidth(valueFont(s.workflowNodes ? 16.0f : 11.0f, true), l.value) + 28.0f, h = s.workflowNodes ? 28.0f : 19.0f;
     bool done = false;
     for (float t : {0.5f, 0.42f, 0.58f, 0.34f, 0.66f, 0.26f, 0.74f, 0.18f, 0.82f})
       for (float dy : {0.0f, -16.0f, 16.0f, -30.0f, 30.0f}) {
@@ -1356,9 +1415,16 @@ juce::Point<float> linkPoint(const Scene& s, int index, float t) {
 
 std::vector<int> nodeLinkOrder(const Scene& s, int node) {
   std::vector<int> out;
+  if (node < 0 || node >= static_cast<int>(s.nodes.size())) return out;
+  const auto& focus = s.nodes[static_cast<size_t>(node)];
   for (size_t k = 0; k < s.links.size(); ++k) {
     const auto& l = s.links[k];
-    if ((l.from == node || l.to == node) && linkDrawn(s, l)) out.push_back(static_cast<int>(k));
+    // MATRIX domain cards own the destination rows below them. Their routes
+    // remain individual, so keyboard traversal must include those children.
+    const bool child = focus.shape == Node::Shape::Domain && l.to >= 0 && l.to < static_cast<int>(s.nodes.size()) &&
+                       s.nodes[static_cast<size_t>(l.to)].shape == Node::Shape::Destination &&
+                       s.nodes[static_cast<size_t>(l.to)].group == focus.group;
+    if ((l.from == node || l.to == node || child) && linkDrawn(s, l)) out.push_back(static_cast<int>(k));
   }
   std::stable_sort(out.begin(), out.end(), [&](int a, int b) { return s.links[static_cast<size_t>(a)].slot < s.links[static_cast<size_t>(b)].slot; });
   return out;

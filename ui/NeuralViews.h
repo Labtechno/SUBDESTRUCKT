@@ -354,6 +354,9 @@ class NetworkTool : public juce::Component, public NeuralHost {
 
   Plate utilityPlate_{"NETWORK // TOOLS", tok::text};
   TabStrip viewTabs_, stateTabs_;
+  std::array<juce::Label,3> utilityHeads_;
+  juce::Label utilityIntro_;
+  std::array<std::unique_ptr<ActionCell>,4> stateKeys_;
   juce::Component* extra_ = nullptr;
   int extraW_ = 0;
   ActionCell avail_;

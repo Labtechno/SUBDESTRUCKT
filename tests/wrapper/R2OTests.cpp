@@ -5316,10 +5316,11 @@ NetworkTool* o3Tool(RigO& o, int tab) {
   return o3Showing<NetworkTool>(*o.m);
 }
 // R2-T (2026-12-05, remontée n° 4 du propriétaire) : le réseau n'est plus dans PERFORMANCE ; la même vue (NetworkView,
-// mêmes gestes, mêmes menus) est mesurée dans SOUND DESIGN › ENGINES, son autre emplacement (T-REPRISES-DES-BANCS.csv)
+// mêmes gestes, mêmes menus) est mesurée dans SOUND DESIGN ; depuis le 2026-12-07, son onglet est FM.
+// La séparation WAVETABLE / FM déplace la vue, sans modifier les critères, gestes ni seuils de ces bancs.
 NetworkView* o3Perf(RigO& o) {
   o.m->showSpace(1);
-  o.m->showSubTab(1, sbd::testsupport::soundTabOld(*o.m, 0));  // ENGINES, trouvé par son nom
+  o.m->showSubTab(1, 1);  // DA workflow (2026-12-07) : le réseau est dans FM après la séparation WAVETABLE / FM
   o.m->refreshLayout();
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   return o3Showing<NetworkView>(*o.m);
@@ -5473,7 +5474,7 @@ void testR2O3Connect() {
     }
     if (!(o.p->snapshotState() == st0)) ++forbidBad;
   }
-  // ---- réseau réduit (dans SOUND DESIGN › ENGINES depuis R2-T) : 55 paires ; entrées de WT par la liste (MO3-PORT-01)
+  // ---- réseau réduit (dans SOUND DESIGN › FM depuis R2-T) : 55 paires ; entrées de WT par la liste (MO3-PORT-01)
   int perfCases = 0, perfBad = 0, portBad = 0, portCases = 0;
   if (auto* nw = o3Perf(o)) {
     std::vector<std::pair<juce::PopupMenu, std::function<void(int)>>> menus;
@@ -5553,7 +5554,7 @@ void testR2O3Connect() {
   tk::result("MO3-DRAG-01", okDrag,
              "ENGINEERING (FM et CROSS) : %d emplacements tires d'un noeud a l'autre : liaison non creee %d, classe differente de celle du moteur %d, Undo ne rendant "
              "pas l'etat d'avant %d, doublon ou existante non choisie %d ; tirage a rebours (entree de WT -> OP2) faux %d ; point d'une rangee de WT (moitie hors du "
-             "cadre, lacher et depart) : %d tirages, fautes %d ; interdits et vide avec effet %d ; SOUND DESIGN > ENGINES (R2-T) : %d paires, fautes %d ; composants absents %d%s%s",
+             "cadre, lacher et depart) : %d tirages, fautes %d ; interdits et vide avec effet %d ; SOUND DESIGN > FM (R2-T) : %d paires, fautes %d ; composants absents %d%s%s",
              cases, addBad, classBad, undoBad, dupBad, revBad, dotCases, dotBad, forbidBad, perfCases, perfBad, missing, first.empty() ? "" : " ; premier : ",
              first.c_str());
   const bool okSelf = selfCases == 4 && selfBad == 0;
@@ -5561,7 +5562,7 @@ void testR2O3Connect() {
   tk::result("MO3-SELF-01", okSelf, "lacher un operateur sur lui-meme : %d retroactions creees, classe non retardee %d", selfCases, selfBad);
   const bool okPort = portCases == 35 && portBad == 0;
   TK_CHECK(okPort);
-  tk::result("MO3-PORT-01", okPort, "SOUND DESIGN > ENGINES (R2-T), lacher sur WT : %d tirages, liste fausse (7 entrees, coches = deja reliees, entree attendue) ou absente %d", portCases, portBad);
+  tk::result("MO3-PORT-01", okPort, "SOUND DESIGN > FM (R2-T), lacher sur WT : %d tirages, liste fausse (7 entrees, coches = deja reliees, entree attendue) ou absente %d", portCases, portBad);
 }
 
 // MO3-DEPTH-01, MO3-NEW-01
@@ -5698,7 +5699,7 @@ void testR2O3Depth() {
   TK_CHECK(okDepth);
   tk::result("MO3-DEPTH-01", okDepth,
              "ENGINEERING, pastille de OP2 -> OP1 (%d gestes) : course normale %.4f (attendu %.4f), fine %.4f (attendu %.4f), gestes hote %d (attendu 4) ; "
-             "SOUND DESIGN > ENGINES (R2-T), etiquette survolee : course %.4f, gestes hote %d, saisie %d ; fautes %d%s%s",
+             "SOUND DESIGN > FM (R2-T), etiquette survolee : course %.4f, gestes hote %d, saisie %d ; fautes %d%s%s",
              chips, normD, 44.0 / tok::dragPixelsFull, fineD, 44.0 / tok::dragPixelsFull * tok::fineFactor, gestures, perfD, perfGest, perfEntry ? 1 : 0, bad,
              first.empty() ? "" : " ; premier : ", first.c_str());
   // ---- MO3-NEW-01 : profondeur à la création
@@ -5855,7 +5856,7 @@ void testR2O3Menu() {
   const bool ok = bad == 0;
   TK_CHECK(ok);
   tk::result("MO3-MENU-01", ok,
-             "clic droit sur une liaison (ENGINEERING : Set depth..., Remove ; SOUND DESIGN > ENGINES depuis R2-T : en plus Open in ENGINEERING) : menu, Remove = une transaction "
+             "clic droit sur une liaison (ENGINEERING : Set depth..., Remove ; SOUND DESIGN > FM depuis R2-T : en plus Open in ENGINEERING) : menu, Remove = une transaction "
              "(une annulation), Set depth ouvre la saisie, Suppr garde son effet : fautes %d%s%s",
              bad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
@@ -5959,7 +5960,7 @@ void testR2O3Words() {
   TK_CHECK(ok);
   tk::result("MO3-WORDS-01", ok,
              "interrupteur allume : %d textes lus (FM et CROSS : barre, compteur, aide, titre et SRC, liaisons, valeurs, carte sans choix, noeud, chaque "
-             "emplacement, vue LIST ; SOUND DESIGN > ENGINES depuis R2-T : SRC, menus) : mots de developpeur %d ; interrupteur eteint, mots d'avant absents %d%s%s",
+             "emplacement, vue LIST ; SOUND DESIGN > FM depuis R2-T : SRC, menus) : mots de developpeur %d ; interrupteur eteint, mots d'avant absents %d%s%s",
              texts, hits, offBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
@@ -6177,7 +6178,7 @@ void testR2O3Layout() {
   const bool okCost = restEng == 0 && restPerf == 0 && outside == 0;
   TK_CHECK(okCost);
   tk::result("MO3-COST-01", okCost,
-             "(a) repos (60 rafraichissements, blocs sans note) : zones invalidees dans FM NETWORK %d, dans le reseau de SOUND DESIGN > ENGINES (R2-T) %d ; (b) pendant un tirage "
+             "(a) repos (60 rafraichissements, blocs sans note) : zones invalidees dans FM NETWORK %d, dans le reseau de SOUND DESIGN > FM (R2-T) %d ; (b) pendant un tirage "
              "(10 pas) : zones invalidees hors du reseau %d ; (c) cout de dessin publie (mediane de 30) : %s ; (d) ENG-2, GS-05, GS-06 : GC-01 a la mise en service",
              restEng, restPerf, outside, cost.c_str());
 }

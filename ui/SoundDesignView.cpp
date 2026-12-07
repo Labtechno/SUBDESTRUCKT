@@ -2,11 +2,13 @@
 // contextuels à l'algorithme (valeurs inactives conservées) ; ordre effectif des transformations Z représenté tel que
 // le moteur l'applique (restriction inter-domaines non arbitrée : signalée, jamais présentée comme résolue).
 #include "SoundLayout.h"
+#include <algorithm>
 #include "dsp/Destruction.h"
 #include "dsp/Filters.h"
 #include "Views.h"
 #include "ui/FlowPanel.h"
 #include "ui/ZOrderDisplay.h"
+#include "ui/day/DayStyle.h"
 #include "ui/r2/Labels.h"
 
 namespace sbd::ui {
@@ -85,6 +87,12 @@ void ZOrderDisplay::refresh() {
   else
     note = juce::String::fromUTF8("Only one active slot: the A/B order does not apply.");
   note << juce::String::fromUTF8("  Spectral: resynthesis ≤ 1/128 engine samples (audio-rate modulation attenuated).");
+  for (int k = 0; k < 4; ++k) stageText_[k] = stages[k].joinIntoString(" > ");
+  slotText_ = "ZA " + na + juce::String::fromUTF8("  ·  ZB ") + nb;
+  orderText_ = da >= 0 && db >= 0 && da != db
+      ? juce::String::fromUTF8("Domaines différents : ordre moteur fixe ; A/B sans effet.")
+      : da >= 0 && db >= 0 ? "Ordre " + juce::String(ord == 0 ? "A > B" : "B > A") + " dans le meme domaine."
+                           : juce::String::fromUTF8("Ordre A/B : uniquement entre deux transformations du même domaine.");
   if (t != text_ || note != note_) {
     text_ = t;
     note_ = note;
@@ -96,6 +104,48 @@ void ZOrderDisplay::refresh() {
 void ZOrderDisplay::paint(juce::Graphics& g) {
   OpticalDisplay::paint(g);
   auto r = content().toFloat();
+  if (day::workflow(*this)) {
+    const auto glassText = juce::Colour(0xffedf2f4);
+    r = r.reduced(10.0f, 6.0f);
+    g.setColour(glassText);
+    g.setFont(uiFont(18.0f, true));
+    g.drawText("EFFECTIVE Z ORDER", r.removeFromTop(26.0f), juce::Justification::centredLeft);
+    r.removeFromTop(8.0f);
+    const float gap = 14.0f, w = (r.getWidth() - gap * 3.0f) / 4.0f;
+    auto chain = r.removeFromTop(std::clamp(r.getHeight() * 0.42f, 42.0f, 64.0f));
+    const char* names[] = {"SPECTRAL", "PHASE", "READ", "SHAPE"};
+    for (int k = 0; k < 4; ++k) {
+      auto box = chain.withX(chain.getX() + float(k) * (w + gap)).withWidth(w);
+      juce::Path arrow;
+      arrow.startNewSubPath(box.getX(), box.getY());
+      arrow.lineTo(box.getRight() - 9.0f, box.getY());
+      arrow.lineTo(box.getRight(), box.getCentreY());
+      arrow.lineTo(box.getRight() - 9.0f, box.getBottom());
+      arrow.lineTo(box.getX(), box.getBottom());
+      arrow.closeSubPath();
+      g.setColour(glassText.withAlpha(0.06f));
+      g.fillPath(arrow);
+      g.setColour(glassText.withAlpha(0.85f));
+      g.strokePath(arrow, juce::PathStrokeType(1.0f));
+      g.setFont(uiFont(13.0f, true));
+      g.drawFittedText(names[k], box.reduced(4.0f).withHeight(stageText_[k].isEmpty() ? box.getHeight() - 8.0f : 24.0f).toNearestInt(), juce::Justification::centred, 1);
+      if (stageText_[k].isNotEmpty()) {
+        g.setFont(uiFont(10.5f));
+        g.drawFittedText(stageText_[k], box.reduced(5.0f).withTrimmedTop(24.0f).toNearestInt(), juce::Justification::centred, 2);
+      }
+      if (k < 3) {
+        g.setFont(uiFont(19.0f));
+        g.drawText(juce::String::fromUTF8("→"), box.withX(box.getRight()).withWidth(gap), juce::Justification::centred);
+      }
+    }
+    r.removeFromTop(7.0f);
+    g.setFont(uiFont(14.0f, true));
+    g.drawFittedText(slotText_, r.removeFromTop(24.0f).toNearestInt(), juce::Justification::centred, 1);
+    g.setFont(uiFont(12.0f));
+    g.setColour(note_.contains("NO EFFECT") ? tok::warn : glassText);
+    g.drawFittedText(orderText_, r.toNearestInt(), juce::Justification::centred, 3);
+    return;
+  }
   g.setFont(numFont(10.5f));
   g.setColour(tok::wt);
   g.drawFittedText(text_, r.removeFromTop(16.0f).toNearestInt(), juce::Justification::centredLeft, 1, 0.85f);

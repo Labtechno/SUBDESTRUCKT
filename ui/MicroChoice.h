@@ -56,6 +56,14 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
     return juce::GlyphArrangement::getStringWidth(uiFont(10.0f), caption_) <= static_cast<float>(getWidth()) - 2.0f;
   }
   void paint(juce::Graphics& g) override {
+    if (day::active(*this) && day::workflow(*this)) {
+      auto b=getLocalBounds().toFloat().reduced(2);
+      day::painter().text(g,b.removeFromTop(getHeight()<50?13.f:19.f),caption_,getHeight()<50?10.5f:12.f,day::graphite,day::Face::label);
+      b.removeFromTop(3);
+      auto key=b.withHeight(std::min(34.f,b.getHeight()));
+      day::painter().key(g,key,options_[index()],day::state(!isEnabled(),isMouseButtonDown(),isMouseOver(),sbd::ui::focusShown(*this,false)),day::accent(accent_));
+      return;
+    }
     if (day::active(*this)) {
       day::painter().choice(g,getLocalBounds().toFloat(),caption_,options_[index()],day::accent(accent_),
           day::state(!isEnabled(),isMouseButtonDown(),isMouseOver(),sbd::ui::focusShown(*this,false)));

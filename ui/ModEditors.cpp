@@ -324,7 +324,7 @@ void TimeEnvelopeEditor::setWindow(double w) {
 void TimeEnvelopeEditor::resetWindow() { setWindow(autoWindowFor(shapeFor(0.0))); }
 
 void TimeEnvelopeEditor::resized() {
-  auto r = getLocalBounds().removeFromTop(20).reduced(3, 1);
+  auto r = getLocalBounds().removeFromTop(day::workflow(*this) ? 26 : 20).reduced(3, 1);
   fit_.setBounds(r.removeFromRight(66));
   zoomIn_.setBounds(r.removeFromRight(24));
   zoomOut_.setBounds(r.removeFromRight(24));
@@ -363,7 +363,7 @@ void TimeEnvelopeEditor::layoutHandles() {
 // étiquettes du temps (5 px sous le tracé, 12 px de haut)
 juce::Rectangle<float> TimeEnvelopeEditor::plotArea() const {
   const auto b = getLocalBounds().toFloat();
-  return {b.getX() + 8.0f, b.getY() + 20.0f, std::max(1.0f, b.getWidth() - 18.0f), std::max(1.0f, b.getHeight() - 38.0f)};
+  return {b.getX() + 8.0f, b.getY() + (day::workflow(*this)?26.0f:20.0f), std::max(1.0f, b.getWidth() - 18.0f), std::max(1.0f, b.getHeight() - (day::workflow(*this)?44.0f:38.0f))};
 }
 juce::Rectangle<float> TimeEnvelopeEditor::headerBand() const {
   const auto b = getLocalBounds().toFloat();
@@ -663,7 +663,7 @@ void TimeEnvelopeEditor::paint(juce::Graphics& g) {
     fillP.closeSubPath();
     g.setColour(tok::mod.withAlpha(0.16f));
     g.fillPath(fillP);
-    g.setColour(tok::mod);
+    g.setColour(day::workflow(*this) ? juce::Colour(0xffe6edf2) : tok::mod);
     g.strokePath(p, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved));
     // Q-7 (ENV-EFF-01) : enveloppe jouée, trait fin magenta (couleur de la modulation, O-1k), sans aire
     if (effShown_) {
@@ -684,7 +684,7 @@ void TimeEnvelopeEditor::paint(juce::Graphics& g) {
     if (q.x > a.getRight() + 1.0f) continue;
     const bool hot = h == hover_ || (drag_ == Drag::Handle && h == handle_);
     const float r = hot ? kHandleRadius : 3.5f;
-    g.setColour(hot ? tok::text : tok::mod);
+    g.setColour(hot || day::workflow(*this) ? tok::text : tok::mod);
     g.fillEllipse(q.x - r, q.y - r, 2.0f * r, 2.0f * r);
     g.setColour(day::active(*this) ? day::smoke : tok::glass);
     g.drawEllipse(q.x - r, q.y - r, 2.0f * r, 2.0f * r, 1.0f);
@@ -708,7 +708,7 @@ void TimeEnvelopeEditor::paint(juce::Graphics& g) {
   if (s.sync) tags << "SYNC";
   if (s.loop) tags << (tags.isEmpty() ? "" : "  ") << "LOOP";
   if (tags.isNotEmpty()) {
-    g.setColour(tok::mod);
+    g.setColour(day::workflow(*this) ? juce::Colour(0xffe6edf2) : tok::mod);
     g.setFont(uiFont(tok::fontMicro, true));
     g.drawText(tags, juce::Rectangle<float>(hb.getX() + 8.0f, hb.getY(), 90.0f, hb.getHeight()), juce::Justification::centredLeft, false);
   }
@@ -842,7 +842,7 @@ void LfoScreen::paint(juce::Graphics& g) {
     const float y = a.getCentreY() - static_cast<float>(v) * a.getHeight() * 0.5f;
     j == 0 ? p.startNewSubPath(x, y) : p.lineTo(x, y);
   }
-  g.setColour(tok::mod);
+  g.setColour(day::workflow(*this) ? juce::Colour(0xffe6edf2) : tok::mod);
   g.strokePath(p, juce::PathStrokeType(1.8f));
   g.setColour(tok::textDim);
   g.setFont(uiFont(tok::fontMicro));

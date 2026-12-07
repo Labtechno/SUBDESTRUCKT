@@ -28,6 +28,34 @@ bool active(const juce::Component& c)
     return false;
 }
 
+bool workflow(const juce::Component& c)
+{
+    for (auto* p = &c; p; p = p->getParentComponent())
+        if (p->getProperties().contains("dayWorkflow")) return bool(p->getProperties()["dayWorkflow"]);
+    return false;
+}
+
+WorkflowNexusAreas workflowNexusAreas(juce::Rectangle<int> bounds)
+{
+    auto b = bounds.toFloat().reduced(3);
+    if (bounds.getHeight() <= 66 && bounds.getWidth() >= 82) {
+        if (bounds.getHeight() > 52) {
+            auto label = b.removeFromTop(15.f);
+            auto knob = b.removeFromLeft(std::min(40.f,b.getHeight()));
+            b.removeFromLeft(3);
+            return {label,knob,b.withSizeKeepingCentre(b.getWidth(),std::min(22.f,b.getHeight()))};
+        }
+        auto knob = b.removeFromLeft(std::min(40.f, b.getHeight()));
+        b.removeFromLeft(3);
+        const float lh = std::min(19.f, b.getHeight()*.43f);
+        return {b.withHeight(lh), knob, b.withTop(b.getY()+lh+2).withHeight(std::min(22.f,b.getHeight()-lh-2))};
+    }
+    auto label = b.removeFromTop(bounds.getHeight() >= 120 ? 23.f : bounds.getHeight() < 86 ? 15.f : 19.f);
+    auto value = b.removeFromBottom(bounds.getHeight() >= 120 ? 27.f : bounds.getHeight() < 86 ? 18.f : 23.f);
+    const float diameter = std::min({b.getWidth(), b.getHeight(), 112.f});
+    return {label, b.withSizeKeepingCentre(diameter, diameter), value};
+}
+
 juce::RectangleList<int> coveredPlateRegions(const juce::Component& plate)
 {
     // Contrat DA-05 : seuls les centres opaques des cinq classes exactes
@@ -121,12 +149,12 @@ State state(bool disabled, bool pressed, bool hover, bool focus)
     return focus ? State::focus : State::rest;
 }
 
-void nexus(Graphics& g, juce::Rectangle<int> b, const sbd::r2::NexusView& v, Colour colour)
+void nexus(Graphics& g, juce::Rectangle<int> b, const sbd::r2::NexusView& v, Colour colour, bool workflow)
 {
     using namespace sbd::r2;
     const bool two = v.labelLines == 2;
-    auto label = nexusLabelArea(b, v.size, two, v.labelPx, v.labelBelow);
-    const auto ka = nexusKnobAreaLines(b, v.size, two, v.labelPx, v.labelBelow);
+    auto label = workflow ? workflowNexusAreas(b).label : nexusLabelArea(b, v.size, two, v.labelPx, v.labelBelow);
+    const auto ka = workflow ? workflowNexusAreas(b).knob : nexusKnobAreaLines(b, v.size, two, v.labelPx, v.labelBelow);
     const auto geo = nexusKnobGeo(ka,v.size,v.vividArc);
     const auto st = v.disabled ? State::disabled : v.inactive ? State::inactive : state(false,v.pressed,v.hover,v.focus);
     auto& p = painter();
@@ -190,7 +218,7 @@ void nexus(Graphics& g, juce::Rectangle<int> b, const sbd::r2::NexusView& v, Col
     }
     else p.text(g,label,v.label,size,ink);
     const auto reading=v.disabled?String::fromUTF8("—"):v.inactive&&!v.pressed&&!v.entry?String("OFF"):nexusShownValue(v,v.pressed);
-    p.value(g,nexusValueArea(b,v.size),reading,v.disabled);
+    p.value(g,workflow ? workflowNexusAreas(b).value : nexusValueArea(b,v.size),reading,v.disabled);
     if (v.focus)
     {
         g.setColour(graphite);
@@ -207,7 +235,7 @@ void tab(Graphics& g, Rect r, const String& text, bool selected, bool hovered)
         g.setColour(graphite);
         g.fillRoundedRectangle(b.withTrimmedTop(b.getHeight()-4).reduced(6,1),1.2f);
     }
-    painter().text(g,b.withTrimmedBottom(selected?3:0),text,9.8f,graphite,
+    painter().text(g,b.withTrimmedBottom(selected?3:0),text,r.getHeight()>=36?14.f:9.8f,graphite,
                    selected?Face::bold:Face::label);
 }
 
@@ -326,12 +354,12 @@ std::shared_ptr<const juce::Image> acquireCeramicSurface()
     return result;
 }
 
-void ceramicEngineering(Graphics& g, Rect b, const juce::Image& surface)
+void ceramicEngineering(Graphics& g, Rect b, const juce::Image& surface, float opacity)
 {
     if (b.getWidth()<100 || b.getHeight()<35 || !g.clipRegionIntersects(b.getSmallestIntegerContainer()) || !surface.isValid()) return;
     Graphics::ScopedSaveState save(g);
     if (!g.reduceClipRegion(b.getSmallestIntegerContainer())) return;
-    g.setOpacity(.62f);
+    g.setOpacity(opacity);
     g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
     const float scale = std::max(b.getWidth()/surface.getWidth(), b.getHeight()/surface.getHeight());
     const float w = surface.getWidth()*scale, h = surface.getHeight()*scale;

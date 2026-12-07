@@ -18,6 +18,7 @@ class SymbioticLook : public juce::LookAndFeel_V4 {
   void drawToggleButton(juce::Graphics&, juce::ToggleButton&, bool over, bool down) override;
   void drawComboBox(juce::Graphics&, int w, int h, bool down, int bx, int by, int bw, int bh, juce::ComboBox&) override;
   void positionComboBoxText(juce::ComboBox&, juce::Label&) override;
+  void drawComboBoxTextWhenNothingSelected(juce::Graphics&, juce::ComboBox&, juce::Label&) override;
   juce::Font getComboBoxFont(juce::ComboBox&) override { return uiFont(tok::fontLabel); }
   juce::Font getTextButtonFont(juce::TextButton&, int h) override { return uiFont(std::min(tok::fontTitle, h * 0.5f), true); }
   juce::Font getLabelFont(juce::Label&) override { return uiFont(tok::fontLabel); }

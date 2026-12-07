@@ -379,7 +379,8 @@ void RouteFocusCard::update() {
     slot_ = s;
     depth_.reset();
     if (s >= 0) {
-      depth_ = makeDepthControl(tool_.context(), s);
+      depth_ = std::make_unique<ContinuousControl>(tool_.context(), routeSlotInfo(s).depthParam, Form::Rotary, Density::XL);
+      depth_->setCaption("DEPTH");
       addAndMakeVisible(*depth_);
     }
   }
@@ -507,6 +508,14 @@ float RouteFocusCard::valueWidth() const {
 }
 
 void RouteFocusCard::resized() {
+  if (day::active(*this) && getWidth() >= 260) {
+    auto c=getLocalBounds().reduced(18).withTrimmedTop(44);
+    route_.setBounds(c.removeFromBottom(46).reduced(0,3));
+    c.removeFromTop(76);
+    if(depth_){ depth_->setBounds(c.removeFromTop(190).withSizeKeepingCentre(std::min(190,c.getWidth()),190)); c.removeFromTop(10); }
+    edit_.setBounds(c.removeFromTop(46).reduced(0,3));
+    return;
+  }
   auto c = mountContent(getLocalBounds(), cardMount(*this)).reduced(8.0f, 6.0f);
   auto keys = c;
   for (auto* k : {&route_, &edit_})
@@ -524,6 +533,29 @@ void RouteFocusCard::resized() {
 }
 
 void RouteFocusCard::paint(juce::Graphics& g) {
+  if (day::active(*this) && getWidth() >= 260) {
+    auto r=getLocalBounds().toFloat().reduced(1);
+    g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff0f2f3),r.getTopLeft(),juce::Colour(0xffd9dfe2),r.getBottomRight(),false));
+    g.fillRoundedRectangle(r,8);g.setColour(juce::Colour(0xffa7b3ba));g.drawRoundedRectangle(r,8,1);
+    g.setColour(juce::Colours::white);g.drawRoundedRectangle(r.reduced(2),6,1);
+    auto c=getLocalBounds().reduced(18);
+    g.setColour(day::graphite);g.setFont(sbd::r2::labelFont(20,true));
+    g.drawText(u8("FOCUS — CONNEXION"),c.removeFromTop(36),juce::Justification::centredLeft);
+    c.removeFromTop(8);
+    auto title=c.removeFromTop(64).reduced(0,6);g.setColour(juce::Colour(0xffcbd3d9));g.fillRoundedRectangle(title.toFloat(),5);
+    g.setColour(day::graphite);g.setFont(sbd::r2::labelFont(slot_>=0?25:18,true));g.drawFittedText(title_,title.reduced(8),juce::Justification::centred,2);
+    c.removeFromTop(12);
+    if(depth_)c.removeFromTop(246);
+    else c.removeFromTop(20);
+    const int rowH=std::min(58,std::max(40,(c.getHeight()-64)/std::max(1,int(rows_.size())-1)));
+    for(int i=0;i<int(rows_.size());++i){
+      if(i==depthRow_)continue;
+      auto row=c.removeFromTop(rowH);
+      g.setColour(day::graphite);g.setFont(sbd::r2::labelFont(14,true));g.drawText(rows_[size_t(i)].first,row.removeFromTop(20),juce::Justification::centredLeft);
+      g.setFont(sbd::r2::labelFont(14));g.drawFittedText(rows_[size_t(i)].second,row,juce::Justification::centredLeft,2);
+    }
+    return;
+  }
   auto m = cardMount(*this);
   m.day = day::active(*this);
   if (m.day) m.flat = false;
@@ -721,6 +753,18 @@ NetworkTool::NetworkTool(UiContext& c, Kind kind)
       neural_(*this, kind == Kind::Fm ? "FM network, NEURAL view" : "CROSS network, NEURAL view"),
       card_(*this),
       table_(*this) {
+  getProperties().set("dayWorkflow",true);
+  utilityPlate_.setTitle2(u8(kind==Kind::Fm ? "TOPOLOGIE" : "CONNEXIONS CROISÉES"));
+  const char* headings[3]={"VUE", "FILTRE", "SHOW FREE"};
+  for(int i=0;i<3;++i){ utilityHeads_[size_t(i)].setText(headings[i],juce::dontSendNotification); utilityHeads_[size_t(i)].setFont(sbd::r2::labelFont(17,true)); utilityHeads_[size_t(i)].setColour(juce::Label::textColourId,day::graphite);addChildComponent(utilityHeads_[size_t(i)]); }
+  utilityIntro_.setText(u8(kind==Kind::Fm ? "Choisir une configuration de départ" : "WT vers FM · FM vers WT"),juce::dontSendNotification);
+  utilityIntro_.setFont(sbd::r2::labelFont(13));utilityIntro_.setColour(juce::Label::textColourId,day::graphite);addChildComponent(utilityIntro_);
+  const char* filters[4]={"ALL","CONNECTED","FREE","LOOPS"};
+  for(int i=0;i<4;++i){
+    stateKeys_[size_t(i)]=std::make_unique<ActionCell>(filters[i],accentOf(kind));
+    auto& key=*stateKeys_[size_t(i)];key.setClickingTogglesState(false);
+    key.onClick=[this,i]{stateFilter_=i;stateTabs_.setCurrent(i);for(int j=0;j<4;++j)stateKeys_[size_t(j)]->setToggleState(i==j,juce::dontSendNotification);rebuild();};addChildComponent(key);
+  }
   // O-3 : mots simplifiés en service (GRAPH / LIST, applyWords) : les titres retirés ne sont plus demandés au référentiel
   if (!c.netEdit) viewTabs_.setTabs({nomenclatureText("eng.view.neural", nomen::kTitle, "NEURAL"), nomenclatureText("eng.view.table", nomen::kTitle, "TABLE")});
   viewTabs_.setComponentID("eng.view");
@@ -746,7 +790,7 @@ NetworkTool::NetworkTool(UiContext& c, Kind kind)
   help::tag(filter_, "ui.eng.net.filter", help::Gest::TextField, {});  // R2-S (phase S-4)
   help::tag(avail_, "ui.eng.net.show_free", help::Gest::Switch, help::textCaption());
   for (auto* l : {&counter_, &hint_}) {
-    l->setFont(sbd::r2::labelFont(11.0f));
+    l->setFont(sbd::r2::labelFont(13.0f));
     l->setColour(juce::Label::textColourId, tok::textDim);
     l->setInterceptsMouseClicks(false, false);
   }
@@ -1102,6 +1146,7 @@ void NetworkTool::rebuild() {
   ++rebuilds_;
   applyWords();
   net::ViewState v;
+  v.workflowNodes = day::active(*this);
   v.focusKey = focusKey_;
   v.focusSlot = slot_;
   v.showAvailable = showAvail_;
@@ -1220,24 +1265,22 @@ int NetworkTool::layoutBar(juce::Rectangle<int>* area, bool apply) {
   const int width = area != nullptr ? area->getWidth() : 0;
   if (width >= 1100) {
     if (apply && area) {
-      auto rail = area->removeFromLeft(300);
-      area->removeFromLeft(12);
-      addAndMakeVisible(utilityPlate_);
-      utilityPlate_.toBack();
-      utilityPlate_.setBounds(rail);
-      rail = rail.reduced(8).withTrimmedTop(24);
-      viewTabs_.setBounds(rail.removeFromTop(34).reduced(4));
-      rail.removeFromTop(14);
-      if (extra_) extra_->setBounds(rail.removeFromTop(34).reduced(4));
-      stateTabs_.setBounds(rail.removeFromTop(36).reduced(2));
-      avail_.setBounds(rail.removeFromTop(40).reduced(4));
-      filter_.setBounds(rail.removeFromTop(36).reduced(4));
-      counter_.setBounds(rail.removeFromTop(30).reduced(4));
+      auto rail = area->removeFromLeft(juce::jlimit(250,290,width*19/100)); area->removeFromLeft(12);
+      addAndMakeVisible(utilityPlate_);utilityPlate_.toBack();utilityPlate_.setBounds(rail);
+      rail=rail.reduced(16).withTrimmedTop(36);
+      if(extra_)extra_->setBounds(rail.removeFromTop(42).reduced(0,3));
+      utilityIntro_.setVisible(true);utilityIntro_.setBounds(rail.removeFromTop(42));rail.removeFromTop(18);
+      for(auto& h:utilityHeads_)h.setVisible(true);
+      utilityHeads_[0].setBounds(rail.removeFromTop(32));viewTabs_.setBounds(rail.removeFromTop(46));rail.removeFromTop(20);
+      utilityHeads_[1].setBounds(rail.removeFromTop(32));
+      stateTabs_.setVisible(false);
+      for(int i=0;i<4;++i){auto& key=*stateKeys_[size_t(i)];key.setVisible(true);key.setToggleState(i==stateFilter_,juce::dontSendNotification);key.setBounds(rail.removeFromTop(42).reduced(0,2));}
+      rail.removeFromTop(20);utilityHeads_[2].setBounds(rail.removeFromTop(30));avail_.setBounds(rail.removeFromTop(42).reduced(0,2));rail.removeFromTop(18);
+      filter_.setBounds(rail.removeFromTop(40).reduced(0,2));counter_.setBounds(rail.removeFromTop(40));counter_.setJustificationType(juce::Justification::centredLeft);
     }
     return 0;
   }
-
-  if (apply) utilityPlate_.setVisible(false);
+  if(apply){utilityPlate_.setVisible(false);utilityIntro_.setVisible(false);for(auto& h:utilityHeads_)h.setVisible(false);for(auto& k:stateKeys_)k->setVisible(false);stateTabs_.setVisible(true);}
   struct Item {
     juce::Component* c;
     int w;
@@ -1297,7 +1340,7 @@ void NetworkTool::resized() {
   r.removeFromTop(6);
   table_.setBounds(r);
   auto n = r;
-  card_.setBounds(n.removeFromRight(juce::jlimit(200, 300, n.getWidth() / 3)));
+  card_.setBounds(n.removeFromRight(juce::jlimit(220, 380, getWidth() >= 1100 ? getWidth()*25/100 : n.getWidth()/3)));
   n.removeFromRight(10);
   neural_.setBounds(n);
   // la scène suit la zone (positions fixes pour une taille donnée, NN-09) ; outil masqué : au prochain affichage

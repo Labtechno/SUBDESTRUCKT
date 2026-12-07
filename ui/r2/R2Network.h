@@ -61,6 +61,7 @@ struct Link {
 };
 
 struct Scene {
+  bool workflowNodes = false;
   Network network = Network::Fm;
   LinkStyle style = LinkStyle::Organic;
   juce::Rectangle<float> area;
@@ -120,6 +121,8 @@ struct ViewState {
   float fade = 0.25f;
   int bundleAbove = 24;
   juce::String filter;          // filtre texte (NN-11) ; vide : aucun
+  bool workflowNodes = false;  // Engineering reference: readable full-page operators and WT ports
+  bool domainCards = false;    // MATRIX: named domain cards, keeping every individual destination and route
   bool plainWords = false;      // page MATRIX (O-2e, MX-NET-01) : libellés du tableau, sans mots d'ENGINEERING ; libellé hors des nœuds
 };
 

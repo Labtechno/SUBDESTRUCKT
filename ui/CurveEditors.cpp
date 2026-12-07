@@ -309,7 +309,7 @@ juce::Point<float> PointCurveEditor::toScreen(float x, float y) const {
 void PointCurveEditor::paint(juce::Graphics& g) {
   auto r = getLocalBounds().toFloat().reduced(1.0f);
   if (plain_) {  // R2-M (M-2) : verre simple, même zone d'édition
-    g.setColour(tok::glass);
+    g.setColour(day::active(*this) ? day::smoke : tok::glass);
     g.fillRoundedRectangle(r.reduced(-0.5f), tok::radiusSmall);
     g.setColour(tok::glassEdge);
     g.drawRoundedRectangle(r.reduced(-0.5f), tok::radiusSmall, 1.0f);

@@ -133,6 +133,8 @@ class WaveEditor : public juce::Component, public juce::SettableTooltipClient {
   int gridY() const noexcept { return gy_; }
   int selectedPoint() const noexcept { return sel_; }
   double range() const noexcept { return range_; }
+  // Actual waveform plot, excluding the scale axes; shared by drawing and gesture tests.
+  juce::Rectangle<float> plotArea() const { return area(); }
   void setHint(juce::String hint);
 
   void paint(juce::Graphics&) override;
@@ -144,7 +146,12 @@ class WaveEditor : public juce::Component, public juce::SettableTooltipClient {
   void focusLost(FocusChangeType) override { repaint(); }
 
  private:
-  juce::Rectangle<float> area() const { return getLocalBounds().toFloat().reduced(1.0f); }
+  // Axes are part of the editor, so drawing and pointer coordinates share the same plot bounds.
+  juce::Rectangle<float> area() const {
+    auto r = getLocalBounds().toFloat();
+    return getWidth() >= 240 && getHeight() >= 140 ? r.withTrimmedLeft(48.0f).withTrimmedRight(16.0f).withTrimmedTop(28.0f).withTrimmedBottom(30.0f)
+                                                 : r.reduced(1.0f);
+  }
   int sampleAt(float x) const;
   double valueAt(float y) const;
   float xOf(double sample) const;
@@ -268,6 +275,7 @@ class BankLabPage : public juce::Component {
       shapeTitle_, recipeTitle_, seedTitle_, amountTitle_, libraryTitle_;
   std::shared_ptr<const juce::Image> daySurface_;
   juce::Rectangle<int> shapesPlate_, drawPlate_;  // plaques peintes (disposition)
+  juce::Rectangle<int> bankPlate_, preparePlate_, applyPlate_, libraryPlate_, editHeading_;
   juce::ComboBox bankList_, cycle_, gridSize_, recipe_, recipeSize_, libraryList_;
   juce::Slider seed_, amount_;
   juce::TextEditor libraryName_;

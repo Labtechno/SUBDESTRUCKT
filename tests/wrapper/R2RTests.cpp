@@ -403,7 +403,8 @@ void testBlApply01() {
   pg.grid().selectCell({1, 2});
   auto& ed = pg.editor();
   const std::vector<float> before = ed.shape();
-  const auto b = ed.getLocalBounds().toFloat();
+  // Draw in waveform coordinates, not in the newly added axis margins.
+  const auto b = ed.plotArea();
   auto mouse = [&](juce::Point<float> pos, int kind) {
     auto src = juce::Desktop::getInstance().getMainMouseSource();
     const auto t = juce::Time::getCurrentTime();
@@ -418,7 +419,7 @@ void testBlApply01() {
   mouse({x1, b.getCentreY() + 30.0f}, 2);
   const auto& after = pg.draft().raw();
   const std::size_t o = static_cast<std::size_t>(1 * 16 + 2) * kL;
-  const auto a = ed.getLocalBounds().toFloat().reduced(1.0f);
+  const auto a = ed.plotArea();
   const int i0 = static_cast<int>((x0 - a.getX()) / a.getWidth() * 2048), i1 = static_cast<int>((x1 - a.getX()) / a.getWidth() * 2048);
   int outside = 0, inside = 0;
   for (int i = 0; i < bank::kLen; ++i) {
@@ -452,7 +453,7 @@ void testBlDraw01() {
   rig.useBank(4, 1, [](int w, int i) { return 0.5f * static_cast<float>(std::sin(6.283185307179586 * (w + 1) * i / 2048.0)); }, "half");
   pg.grid().selectCell({0, 1});
   auto& ed = pg.editor();
-  const auto a = ed.getLocalBounds().toFloat().reduced(1.0f);
+  const auto a = ed.plotArea();
   if (ed.range() != 1.0) ++bad, tk::info("BL-DRAW-01 : echelle d'affichage %.3f (1 attendu)", ed.range());
   auto mouse = [&](juce::Point<float> pos, int kind, juce::ModifierKeys mods = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier)) {
     auto src = juce::Desktop::getInstance().getMainMouseSource();
@@ -683,14 +684,14 @@ void testBlKey01() {
   };
   const auto left = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), none = juce::ModifierKeys();
   ed.giveAwayKeyboardFocus();
-  const auto centre = ed.getLocalBounds().getCentre().toFloat();
+  const auto centre = ed.plotArea().getCentre();
   mouse(centre, 0, left);
   const bool during = ed.keyPressed(key(juce::KeyPress::upKey));
   mouse(centre, 2, none);
   expect(!during && ed.hasKeyboardFocus(false), "DRAW : clic = focus, touches ignorees pendant le glisser");
   pg.revert();
   // SERUM-FLAT : Maj + glisser = ligne plate ; sans Maj : dessin libre
-  const auto b = ed.getLocalBounds().toFloat();
+  const auto b = ed.plotArea();
   const float y1 = centre.y - 30.0f, y2 = centre.y + 40.0f, x1 = b.getX() + b.getWidth() * 0.25f, x2 = b.getX() + b.getWidth() * 0.60f;
   const auto shiftL = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::shiftModifier);
   mouse({x1, y1}, 0, shiftL);
@@ -1087,7 +1088,7 @@ void captureR2R(const char* dir) {
     pg.grid().selectCell({1, 4});
     auto& ed = pg.editor();
     ed.setSnap(true);
-    const auto a = ed.getLocalBounds().toFloat().reduced(1.0f);
+    const auto a = ed.plotArea();
     auto mouse = [&](juce::Point<float> pos, int kind) {
       auto src = juce::Desktop::getInstance().getMainMouseSource();
       const auto t = juce::Time::getCurrentTime();

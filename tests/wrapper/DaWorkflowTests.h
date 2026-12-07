@@ -1,7 +1,9 @@
 #pragma once
 #include "ui/MatrixPage.h"
+#include "ui/FlowPanel.h"
 #include "ui/ModEditors.h"
 #include "ui/CurveEditors.h"
+#include "ui/NeuralViews.h"
 
 // Integration checks for the approved workflow. Run on the real JUCE editor;
 // no duplicate model, no mocked layout or preset changes during navigation.
@@ -40,7 +42,11 @@ static int testDayWorkflow(const char* directory) {
   auto save = [&](juce::Component& c, const juce::String& name) {
     auto img = c.createComponentSnapshot(c.getLocalBounds(), true, 1.0f);
     auto stream = out.getChildFile(name + ".png").createOutputStream();
-    if (stream) juce::PNGImageFormat().writeImageToStream(img, *stream);
+    if (stream) {
+      stream->setPosition(0);
+      stream->truncate();
+      juce::PNGImageFormat().writeImageToStream(img, *stream);
+    }
   };
   std::vector<ParamId> destinations;
   for (int k = 0; k < kNumParams && destinations.size() < 64; ++k)
@@ -55,16 +61,21 @@ static int testDayWorkflow(const char* directory) {
   for (int tick = 0; tick < 3; ++tick) m->refreshNow();
   auto values = p.parameters().values();
   check(m->numTabs(1) == 6, "six Sound Design tabs");
-  for (auto size : {juce::Point<int>{1440, 1000}, juce::Point<int>{960, 760}}) {
+  for (auto size : {juce::Point<int>{1536, 1024}, juce::Point<int>{1440, 1000}, juce::Point<int>{960, 760}}) {
     m->setSize(size.x, size.y);
     host.setSize(size.x, size.y);
     for (auto st : std::vector<std::pair<int, int>>{{1, 0}, {1, 1}, {1, 2}, {1, 3}, {1, 4}, {1, 5}, {2, 0}, {2, 1}, {2, 3}, {2, 4}, {2, 6}}) {
       m->showSubTab(st.first, st.second);
       for (int tick = 0; tick < 3; ++tick) m->refreshNow();
       m->refreshLayout();
+      m->viewport().setViewPosition(0, 0);
       const auto name = juce::String(size.x) + "-" + juce::String(st.first) + "-" + juce::String(st.second);
       std::set<int> ids;
-      bool contained = true;
+      bool contained = true, withinViewport = true;
+      int viewportControls = 0;
+      const bool checkViewport = size.x >= 1440 && st.first == 1 && st.second < 5;
+      auto& vp = m->viewport();
+      const juce::Rectangle<int> visibleArea(0, 0, vp.getMaximumVisibleWidth(), vp.getMaximumVisibleHeight());
       visit([&](juce::Component& c) {
         if (c.isShowing() && dynamic_cast<BoundControl*>(&c) && !dynamic_cast<CurveHandle*>(&c) && !dynamic_cast<TimeEnvelopeEditor*>(c.getParentComponent())) {
           auto* b = dynamic_cast<BoundControl*>(&c);
@@ -74,16 +85,131 @@ static int testDayWorkflow(const char* directory) {
                         c.getParentComponent()->getLocalBounds().toString().toRawUTF8());
             contained = false;
           }
+          if (checkViewport && m->currentView()->isParentOf(&c)) {
+            ++viewportControls;
+            const auto actual = vp.getLocalArea(&c, c.getLocalBounds());
+            if (!visibleArea.contains(actual)) {
+              std::printf("OFFSCREEN %s %s %s viewport %s\n", name.toRawUTF8(), c.getTitle().toRawUTF8(), actual.toString().toRawUTF8(),
+                          visibleArea.toString().toRawUTF8());
+              withinViewport = false;
+            }
+          }
         }
       });
       check(contained, (name + " controls within panels").toRawUTF8());
+      if (checkViewport) check(withinViewport && viewportControls > 0, (name + " controls visible without page scrolling").toRawUTF8());
       save(*m, name);
       visit([&](juce::Component& c) {
         if (dynamic_cast<SpaceView*>(&c) && c.isShowing()) save(c, name + "-page");
       });
+      if (size.x >= 1440 && st.first == 2 && st.second <= 1) {
+        NetworkTool* tool = nullptr;
+        visit([&](juce::Component& c) {
+          if (auto* q = dynamic_cast<NetworkTool*>(&c); q && q->isShowing()) tool = q;
+        });
+        int selected = -1;
+        if (tool) {
+          for (int slot : tool->slots()) if (tool->present(slot)) {
+            selected = slot;
+            if (tool->routeName(slot).containsIgnoreCase("PHASE")) break;
+          }
+          if (selected >= 0) {
+            tool->selectSlot(selected);
+            tool->tick();
+          }
+        }
+        check(tool && selected >= 0 && tool->selectedSlot() == selected, (name + " populated connection focus").toRawUTF8());
+        save(*m, name + "-selected");
+        if (tool) tool->clearSelection();
+      }
+      if (size.x >= 1440 && st.first == 1 && st.second == 5) {
+        MatrixPage* q = nullptr;
+        visit([&](juce::Component& c) { if (auto* page = dynamic_cast<MatrixPage*>(&c); page && page->isShowing()) q = page; });
+        if (q) {
+          q->selectLink(p.currentMod().routes.front().id);
+          q->cellMenuChosen(0, 5, 613);
+          q->refresh();
+          check(q->rowCount() == 8, (name + " comparable eight-route advanced view").toRawUTF8());
+          save(*m, name + "-advanced-8");
+          juce::Button* fold = nullptr;
+          visit([&](juce::Component& c) {
+            if (auto* b = dynamic_cast<juce::Button*>(&c); b && b->isShowing() && b->getButtonText() == "REPLIER") fold = b;
+          });
+          if (fold && fold->onClick) fold->onClick();
+        }
+      }
     }
   }
   check(values == p.parameters().values(), "navigation preserves all parameter values");
+  // The actual painted knob and value geometries must also remain usable for
+  // both the large WT controls and the compact inline FM controls.
+  m->setSize(1536, 1024);
+  host.setSize(1536, 1024);
+  const auto mouse = [](juce::Component& c, juce::Point<float> pos, juce::Point<float> down, bool dragged) {
+    const auto now = juce::Time::getCurrentTime();
+    return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), pos,
+                            juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                            &c, &c, now, down, now, 1, dragged);
+  };
+  for (const auto& target : {std::pair<int, ParamId>{0, ParamId::WtX}, {1, ParamId::Op1Ratio}}) {
+    m->showSubTab(1, target.first);
+    m->refreshLayout();
+    ContinuousControl* knob = nullptr;
+    visit([&](juce::Component& c) {
+      if (auto* k = dynamic_cast<ContinuousControl*>(&c); k && k->isShowing() && k->boundId() == target.second && m->currentView()->isParentOf(k)) knob = k;
+    });
+    check(knob != nullptr, "representative workflow knob is available");
+    if (!knob) continue;
+    const auto bounds = knob->getLocalBounds().toFloat();
+    check(bounds.contains(knob->knobBox()) && bounds.contains(knob->valueBox()) && bounds.contains(knob->labelBox())
+            && !knob->knobBox().intersects(knob->valueBox()), "painted knob, label and value remain inside their control");
+    const float before = p.parameters().base(idx(target.second));
+    const auto valueCentre = knob->valueBox().getCentre();
+    knob->mouseDown(mouse(*knob, valueCentre, valueCentre, false));
+    check(!knob->inGesture() && p.parameters().base(idx(target.second)) == before, "value click selects without starting a drag");
+    knob->mouseUp(mouse(*knob, valueCentre, valueCentre, false));
+    const auto start = knob->knobBox().getCentre();
+    const auto end = start.translated(0.0f, knob->shownNorm() < 0.8f ? -24.0f : 24.0f);
+    knob->mouseDown(mouse(*knob, start, start, false));
+    check(knob->inGesture(), "painted knob starts the host gesture");
+    knob->mouseDrag(mouse(*knob, end, start, true));
+    knob->mouseUp(mouse(*knob, end, start, true));
+    check(!knob->inGesture() && p.parameters().base(idx(target.second)) != before, "painted knob changes its bound parameter and closes the gesture");
+    p.undo();
+    for (int tick = 0; tick < 3; ++tick) m->refreshNow();
+    check(p.parameters().base(idx(target.second)) == before, "workflow knob gesture is one undoable edit");
+  }
+  // Same algorithms and PRE/POST arrangement as the approved PROCESS mockup.
+  for (auto [id, value] : std::vector<std::pair<ParamId, float>>{
+      {ParamId::FltWtType,1}, {ParamId::FltFmType,0}, {ParamId::FltGlType,3},
+      {ParamId::DstWt1Type,1}, {ParamId::DstWt2Type,0}, {ParamId::DstFm1Type,2},
+      {ParamId::DstFm2Type,8}, {ParamId::DstGl1Type,4}, {ParamId::DstGl2Type,0}, {ParamId::FltGlPos,1}}) {
+    ParamLink parameter(p,id,nullptr); parameter.complete(value);
+  }
+  for (auto size : {juce::Point<int>{1536,1024}, juce::Point<int>{1440,1000}}) {
+    m->setSize(size.x,size.y); host.setSize(size.x,size.y); m->showSubTab(1,3);
+    for (int tick=0;tick<3;++tick) m->refreshNow();
+    m->refreshLayout();
+    save(*m,juce::String(size.x)+"-process-reference");
+    bool visible=true;
+    visit([&](juce::Component& c) {
+      if (c.isShowing() && dynamic_cast<BoundControl*>(&c) && !dynamic_cast<CurveHandle*>(&c)) {
+        auto b=m->getLocalArea(&c,c.getLocalBounds());
+        visible &= m->getLocalBounds().contains(b);
+      }
+    });
+    check(visible,"PROCESS reference algorithms fit the editor viewport");
+    FlowPanel* flow=nullptr;
+    visit([&](juce::Component& c) { if(c.isShowing()) if(auto* f=dynamic_cast<FlowPanel*>(&c)) flow=f; });
+    bool hitBoxes=flow!=nullptr;
+    if(flow) for(int stage=0;stage<9;++stage) {
+      auto box=flow->stageBox(stage);
+      hitBoxes &= !box.isEmpty() && flow->getLocalBounds().toFloat().contains(box) && flow->stageAt(box.getCentre())==stage;
+    }
+    check(hitBoxes,"PROCESS nine signal-flow stages retain matching click targets in PRE and POST order");
+
+  }
+  { ParamLink position(p,ParamId::FltGlPos,nullptr); position.complete(0); }
   // Active modules expose contextual controls, including Y2 sources; the safety actions remain available.
   for (auto id : {ParamId::FltWtType, ParamId::FltFmType, ParamId::FltGlType}) {
     ParamLink v(p, id, nullptr);
@@ -209,6 +335,52 @@ static int testDayWorkflow(const char* directory) {
     bool inside = true;
     for (const auto& n : matrix->network().scene().nodes) inside &= matrix->network().sceneArea().expanded(1.0f).contains(n.box);
     check(inside, "dense network nodes fit the frame");
+    // Domain cards are landmarks over real destination nodes, not bundled
+    // routes. Exercise the actual NeuralView keyboard path at the fitted zoom.
+    const auto beforeKeyboard = p.currentMod();
+    matrix->hostFocusNode(20000); // WT domain
+    auto& net = matrix->network();
+    const auto order = sbd::r2::net::nodeLinkOrder(net.scene(), net.scene().focusNode);
+    std::vector<std::uint32_t> domainIds;
+    for (int link : order) domainIds.push_back(net.scene().links[size_t(link)].id);
+    std::set<std::uint32_t> expectedIds;
+    for (const auto& route : beforeKeyboard.routes)
+      if (sbd::r2::net::MatrixLayout::domainOf(route.dest) == 0) expectedIds.insert(route.id);
+    check(!domainIds.empty() && std::set<std::uint32_t>(domainIds.begin(), domainIds.end()) == expectedIds,
+          "WT domain traverses every individual child route and no other domain");
+    if (!domainIds.empty()) {
+      net.keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+      check(matrix->selectedLink() == domainIds.front(), "Enter on WT domain selects its first route");
+      bool cycle = true;
+      for (size_t k = 1; k <= domainIds.size(); ++k) {
+        net.keyPressed(juce::KeyPress(juce::KeyPress::tabKey));
+        cycle &= matrix->selectedLink() == domainIds[k % domainIds.size()];
+      }
+      check(cycle, "Tab cycles all domain child routes once and wraps while retaining domain focus");
+      net.keyPressed(juce::KeyPress(juce::KeyPress::tabKey, juce::ModifierKeys(juce::ModifierKeys::shiftModifier), 0));
+      check(matrix->selectedLink() == domainIds.back(), "Shift Tab traverses the same domain in reverse");
+      check(p.currentMod() == beforeKeyboard && net.zoom() == z, "domain keyboard navigation preserves matrix state and fitted zoom");
+      // Hit-test a domain in physical view coordinates after the automatic zoom.
+      const auto& ns = net.scene();
+      bool domainHit = false;
+      if (ns.focusNode >= 0 && ns.focusNode < int(ns.nodes.size())) {
+        const auto domain = ns.nodes[size_t(ns.focusNode)];
+        const auto screen = net.sceneToView(domain.box.getCentre());
+        const int hit = sbd::r2::net::hitNode(ns, net.viewToScene(screen));
+        domainHit = hit >= 0 && ns.nodes[size_t(hit)].key == 20000;
+      }
+      check(domainHit, "zoomed WT domain retains its correct hit target");
+      const auto removedId = matrix->selectedLink();
+      net.keyPressed(juce::KeyPress(juce::KeyPress::deleteKey));
+      for (int tick = 0; tick < 3; ++tick) m->refreshNow();
+      bool absent = true;
+      for (const auto& route : p.currentMod().routes) absent &= route.id != removedId;
+      check(absent && p.currentMod().routes.size() + 1 == beforeKeyboard.routes.size(), "Delete after domain traversal removes exactly the selected route");
+      p.undo();
+      for (int tick = 0; tick < 3; ++tick) m->refreshNow();
+      check(p.currentMod() == beforeKeyboard, "Undo restores the domain route with its identity and every setting");
+    }
+    matrix->selectLink(p.currentMod().routes.front().id);
     save(*matrix, "matrix-dense");
     matrix->cellMenuChosen(0, 5, 613);
     save(*matrix, "matrix-advanced");

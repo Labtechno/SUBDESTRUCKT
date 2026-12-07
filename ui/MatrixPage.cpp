@@ -81,7 +81,10 @@ struct MatrixPage::Impl {
           else o_.page.revealRow(row);                                          // le nom : sa page (O-2d)
           break;
         case 4: o_.page.toggleMode(row); break;
-        case 5: o_.showMenu(row, 5); break;
+        case 5:
+          if (o_.cards && e.x >= o_.cellRect(row, 5).getRight() - 54) o_.chosen(row, 5, kEditCurve);
+          else o_.showMenu(row, 5);
+          break;
         case 6: o_.showMenu(row, 6); break;
         case 7: o_.showMenu(row, 7); break;
         default: break;
@@ -205,7 +208,7 @@ struct MatrixPage::Impl {
   };
 
   Impl(MatrixPage& p, UiContext& c, std::function<juce::String(ParamId)> loc)
-      : page(p), ctx(c), locate(std::move(loc)), tablePlate("MATRIX", tok::mod), netPlate("NETWORK", tok::mod), table(*this), counter(c), neural(p, "Modulation links, network") {
+      : page(p), ctx(c), locate(std::move(loc)), tablePlate("LIAISONS", tok::mod), netPlate("NETWORK", tok::mod), table(*this), counter(c), neural(p, "Modulation links, network") {
     sbd::r2::HudMount m;  // monture plate (grammaire des afficheurs : titre et source) ; textes à valider (O-2e)
     m.domain = sbd::r2::Domain::Mod;
     m.title = juce::String::fromUTF8("MODULATION  \xc2\xb7  NEURAL");  // titre existant de la vue d'ENGINEERING
@@ -216,8 +219,8 @@ struct MatrixPage::Impl {
     viewport.setScrollBarsShown(true, false);
     for (auto* c2 : std::initializer_list<juce::Component*>{&tablePlate, &netPlate, &viewport, &counter, &neural}) p.addAndMakeVisible(c2);
     for (auto* c2 :
-         std::initializer_list<juce::Component*>{&cardsButton, &tableButton, &filterMode, &search, &addButton, &advancedPlate, &advancedToggle, &curveEditor,
-                                                 &rate, &smooth, &lock, &remove, &selectionLabel, &rateLabel, &smoothLabel, &stateLabel})
+         std::initializer_list<juce::Component*>{&cardsButton, &tableButton, &search, &addButton, &advancedPlate, &advancedToggle, &curveEditor,
+                                                 &rate, &smooth, &lock, &remove, &selectionLabel, &rateLabel, &smoothLabel, &stateLabel, &curveMode, &curveLabel})
       p.addAndMakeVisible(c2);
     cardsButton.onClick = [this] {
       table.closeGesture();
@@ -229,6 +232,15 @@ struct MatrixPage::Impl {
       cards = false;
       page.resized();
     };
+    p.addChildComponent(filterMode); // model for the four direct filter controls
+    const char* filterNames[] = {"ALL", "ACTIVE", "INACTIVE", "MODULATED"};
+    for (int i = 0; i < 4; ++i) {
+      auto& button = filterButtons[size_t(i)];
+      button.setButtonText(filterNames[i]);
+      button.setTitle(juce::String("Show ") + filterNames[i] + " links");
+      p.addAndMakeVisible(button);
+      button.onClick = [this, i] { filterMode.setSelectedId(i + 1); };
+    }
     filterMode.addItemList({"ALL", "ACTIVE", "INACTIVE", "MODULATED"}, 1);
     filterMode.setSelectedId(1);
     filterMode.onChange = [this] {
@@ -330,6 +342,20 @@ struct MatrixPage::Impl {
         apply(copy);
       }
     };
+    for (int i = 0; i < int(ModCurve::Count); ++i) curveMode.addItem(modCurveName(ModCurve(i)), i + 1);
+    curveMode.onChange = [this] {
+      if (auto* r = find(selected); r && !syncing && curveMode.getSelectedId() > 0) {
+        auto copy = *r;
+        copy.curve = ModCurve(curveMode.getSelectedId() - 1);
+        apply(copy);
+      }
+    };
+    curveEditor.setPlain(true);
+    curveLabel.setText("CURVE", juce::dontSendNotification);
+    for (auto* label : {&selectionLabel, &rateLabel, &smoothLabel, &stateLabel, &curveLabel}) {
+      label->setFont(uiFont(label == &selectionLabel ? 16.0f : 13.0f, true));
+      label->setColour(juce::Label::textColourId, day::graphite);
+    }
     rateLabel.setText("RATE", juce::dontSendNotification);
     smoothLabel.setText("SMOOTH", juce::dontSendNotification);
     syncAdvanced();
@@ -345,10 +371,11 @@ struct MatrixPage::Impl {
   juce::Slider newDepth;
   juce::TextButton fromInspector{"= Inspector"}, createRoute{"CREATE LINK"};
   juce::TextButton cardsButton{"CARTES"}, tableButton{"TABLE"}, addButton{"+ Add link"}, advancedToggle{"EDITER"}, remove{"REMOVE"};
-  juce::ComboBox filterMode, rate, smooth;
+  juce::ComboBox filterMode, rate, smooth, curveMode;
+  std::array<juce::TextButton, 4> filterButtons;
   juce::TextEditor search;
   juce::ToggleButton lock{"LOCK (Randomize / Mutate)"};
-  juce::Label selectionLabel, rateLabel, smoothLabel, stateLabel;
+  juce::Label selectionLabel, rateLabel, smoothLabel, stateLabel, curveLabel;
   Plate advancedPlate{"EDITION AVANCEE", tok::mod};
   PointCurveEditor curveEditor{"COURBE DE TRANSFERT", tok::mod, false};
   void syncAdvanced() {
@@ -357,8 +384,9 @@ struct MatrixPage::Impl {
     selectionLabel.setText(
         r ? "#" + juce::String(r->id) + "  " + modSourceLabel(r->source) + juce::String::fromUTF8(" → ") + paramSpec(r->dest).name : "Choisir une liaison",
         juce::dontSendNotification);
-    for (auto* c : std::initializer_list<juce::Component*>{&curveEditor, &rate, &smooth, &lock, &remove}) c->setEnabled(r != nullptr);
+    for (auto* c : std::initializer_list<juce::Component*>{&curveEditor, &rate, &smooth, &lock, &remove, &curveMode}) c->setEnabled(r != nullptr);
     if (r) {
+      curveMode.setSelectedId(int(r->curve) + 1, juce::dontSendNotification);
       rate.setSelectedId(r->rate == ModRate::Audio ? 2 : 1, juce::dontSendNotification);
       int si = 0;
       for (int k = 0; k < 5; ++k)
@@ -454,9 +482,9 @@ struct MatrixPage::Impl {
       if (row == int(rows.size())) return rowRect(row);
       switch (column) {
         case 0:
-          return {x + 26, y, 48, 22};
+          return {x + 48, y, 68, 24};
         case 7:
-          return {b.getRight() - 30, y, 30, 22};
+          return {b.getRight() - 32, y, 32, 24};
         case 1:
           return {x, y + 44, (w - 28) / 2, 28};
         case 3:
@@ -574,10 +602,10 @@ struct MatrixPage::Impl {
     v.filter = search.getText();
     v.stateFilter = std::max(0, filterMode.getSelectedId() - 1);
     v.bundleAbove = kMaxModRoutes;  // Every route remains visible; density is handled by zoom.
+    v.domainCards = true;
     int slots = 0;
-    for (const auto& group : layout.order())
-      if (!group.empty()) slots += int(group.size()) + 1;
-    const float required = std::max(1.0f, float(slots) * 22.0f + 64.0f);
+    for (const auto& group : layout.order()) slots += int(group.size());
+    const float required = float(sbd::r2::net::MatrixLayout::kDomains) * 48.0f + float(slots) * 24.0f + 64.0f;
     const float physicalHeight = neural.sceneArea().getHeight() * neural.zoom();
     if (physicalHeight > 0) neural.setZoom(std::min(neural.zoom(), physicalHeight / required));
     v.plainWords = true;  // O-2e (MX-NET-01) : mots du tableau, libellé hors des nœuds
@@ -669,7 +697,15 @@ struct MatrixPage::Impl {
     for (int i = 0; i < int(rows.size()); ++i) {
       const auto& row = rows[i];
       const auto b = rowRect(i).reduced(3).toFloat();
-      day::painter().panel(g, b, juce::String(i + 1).paddedLeft('0', 2), day::titanium);
+      g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff3f5f6), b.getX(), b.getY(), juce::Colour(0xffdce2e5), b.getX(), b.getBottom(), false));
+      g.fillRoundedRectangle(b, 8.0f);
+      g.setColour(juce::Colours::white.withAlpha(0.9f));
+      g.drawRoundedRectangle(b.reduced(1.0f), 8.0f, 1.0f);
+      g.setColour(day::graphite.withAlpha(0.35f));
+      g.drawRoundedRectangle(b, 8.0f, 1.0f);
+      day::painter().text(g, b.withTrimmedLeft(12).withTrimmedTop(4).withSize(40, 26),
+                          juce::String(i + 1).paddedLeft('0', 2), 19, day::graphite, day::Face::title,
+                          juce::Justification::centredLeft);
       if (row.r.id == selected) {
         g.setColour(tok::mod);
         g.drawRoundedRectangle(b.reduced(1), 5, 2);
@@ -684,8 +720,10 @@ struct MatrixPage::Impl {
         day::painter().key(g, box, text, day::State::rest, c == 0 ? day::modulation : juce::Colour());
       }
       for (int c : {1, 2, 3, 4, 5, 6})
-        day::painter().text(g, cellRect(i, c).toFloat().translated(0, -17).withHeight(16), kHeaderNames[c], 9.5f, day::graphite, day::Face::label,
+        day::painter().text(g, cellRect(i, c).toFloat().translated(0, -17).withHeight(16), kHeaderNames[c], 12.0f, day::graphite, day::Face::label,
                             juce::Justification::centredLeft);
+      day::painter().text(g, juce::Rectangle<float>(b.getCentreX() - 14, float(cellRect(i, 1).getY()), 28, 28),
+                          juce::String::fromUTF8("→"), 23, day::graphite, day::Face::label);
       const auto bar = amountBar(i).toFloat();
       g.setColour(day::smoke);
       g.fillRoundedRectangle(bar, 3);
@@ -694,8 +732,14 @@ struct MatrixPage::Impl {
       g.fillRoundedRectangle({std::min(mid, mid + len), bar.getY(), std::abs(len), bar.getHeight()}, 3);
       g.setColour(day::graphite);
       g.drawVerticalLine(int(mid), bar.getY() - 3, bar.getBottom() + 3);
+      g.setColour(juce::Colour(0xffedf3f7));
+      g.fillEllipse(mid + len - 7, bar.getCentreY() - 7, 14, 14);
+      g.setColour(tok::mod);
+      g.drawEllipse(mid + len - 7, bar.getCentreY() - 7, 14, 14, 2);
       day::painter().value(g, cellRect(i, 2).removeFromRight(58).toFloat(), row.cells[2]);
       auto cb = cellRect(i, 5).toFloat();
+      day::painter().key(g, cb.removeFromRight(52), "EDIT", day::State::rest, tok::mod);
+      cb.removeFromRight(4);
       g.setColour(day::smoke);
       g.fillRoundedRectangle(cb, 3);
       auto plot = cb.reduced(5);
@@ -831,7 +875,10 @@ void MatrixPage::closeGestures() { d_->table.closeGesture(); d_->table.closeEntr
 
 bool MatrixPage::sideBySide(int width) { return width >= kSideBySideW; }
 
-int MatrixPage::stackedHeight(int width) const { return sideBySide(width) ? 850 : 1480; }
+// Full-size MATRIX uses its own viewport for routes. Keep this minimum below the
+// available 1440 x 1000 canvas after the editor header and SOUND DESIGN tabs;
+// otherwise the parent adds an unnecessary second scrollbar.
+int MatrixPage::stackedHeight(int width) const { return sideBySide(width) ? 800 : 1480; }
 
 void MatrixPage::refresh() {
   auto& o = *d_;
@@ -878,10 +925,16 @@ void MatrixPage::refresh() {
 void MatrixPage::resized() {
   auto& o = *d_;
   auto r = getLocalBounds();
-  auto bar = r.removeFromTop(34);
-  o.cardsButton.setBounds(bar.removeFromLeft(76).reduced(2));
-  o.tableButton.setBounds(bar.removeFromLeft(70).reduced(2));
-  o.filterMode.setBounds(bar.removeFromLeft(144).reduced(4));
+  auto bar = r.removeFromTop(44);
+  const bool wideBar = r.getWidth() >= 900;
+  o.cardsButton.setBounds(bar.removeFromLeft(wideBar ? 104 : 70).reduced(3));
+  o.tableButton.setBounds(bar.removeFromLeft(wideBar ? 100 : 66).reduced(3));
+  bar.removeFromLeft(wideBar ? 18 : 4);
+  for (int i = 0; i < 4; ++i) {
+    o.filterButtons[size_t(i)].setBounds(bar.removeFromLeft(wideBar ? (i == 3 ? 126 : 100) : (i == 3 ? 90 : 68)).reduced(2, 5));
+    o.filterButtons[size_t(i)].setToggleState(o.filterMode.getSelectedId() == i + 1, juce::dontSendNotification);
+  }
+  bar.removeFromLeft(wideBar ? 18 : 4);
   o.search.setBounds(bar.reduced(4));
   o.cardsButton.setToggleState(o.cards, juce::dontSendNotification);
   o.tableButton.setToggleState(!o.cards, juce::dontSendNotification);
@@ -916,25 +969,33 @@ void MatrixPage::resized() {
     o.createRoute.setBounds(tc.removeFromTop(34).withWidth(150).reduced(3));
     tc.removeFromTop(8);
   }
-  auto ar = tc.removeFromBottom(o.advancedOpen ? 280 : 0);
+  const int advancedHeight = o.cards && sideBySide(getWidth()) && !o.newOpen ? std::max(290, tc.getHeight() - 2 * 196 - 8) : 290;
+  auto ar = tc.removeFromBottom(o.advancedOpen ? advancedHeight : 0);
   if (o.advancedOpen) tc.removeFromBottom(8);
   o.advancedPlate.setBounds(ar);
   for (auto* c : std::initializer_list<juce::Component*>{&o.advancedPlate, &o.curveEditor, &o.rate, &o.smooth, &o.lock, &o.remove, &o.selectionLabel,
-                                                         &o.rateLabel, &o.smoothLabel, &o.stateLabel})
+                                                         &o.rateLabel, &o.smoothLabel, &o.stateLabel, &o.curveLabel, &o.curveMode})
     c->setVisible(o.advancedOpen);
   if (o.advancedOpen) {
-    auto in = ar.reduced(10).withTrimmedTop(22);
-    o.selectionLabel.setBounds(in.removeFromTop(26));
-    o.curveEditor.setBounds(in.removeFromLeft(in.getWidth() * 60 / 100));
-    in.removeFromLeft(10);
-    o.rateLabel.setBounds(in.removeFromTop(18));
-    o.rate.setBounds(in.removeFromTop(26));
-    in.removeFromTop(5);
-    o.smoothLabel.setBounds(in.removeFromTop(18));
-    o.smooth.setBounds(in.removeFromTop(26));
-    o.lock.setBounds(in.removeFromTop(30));
-    o.stateLabel.setBounds(in.removeFromTop(24));
-    o.remove.setBounds(in.removeFromTop(28));
+    auto in = ar.reduced(12).withTrimmedTop(26);
+    auto curve = in.removeFromLeft(in.getWidth() * 61 / 100);
+    in.removeFromLeft(14);
+    auto curveTop = curve.removeFromTop(30);
+    o.curveLabel.setBounds(curveTop.removeFromLeft(66));
+    o.curveMode.setBounds(curveTop.removeFromLeft(150));
+    // Leave space around the editable plot for its axes. Hit coordinates stay inside PointCurveEditor.
+    o.curveEditor.setBounds(curve.withTrimmedLeft(30).withTrimmedBottom(24));
+    o.selectionLabel.setBounds(in.removeFromTop(38));
+    auto names = in.removeFromTop(22), values = in.removeFromTop(32);
+    const int half = in.getWidth() / 2;
+    o.rateLabel.setBounds(names.removeFromLeft(half));
+    o.smoothLabel.setBounds(names);
+    o.rate.setBounds(values.removeFromLeft(half).withTrimmedRight(6));
+    o.smooth.setBounds(values);
+    in.removeFromTop(12);
+    o.lock.setBounds(in.removeFromTop(32));
+    o.stateLabel.setBounds(in.removeFromTop(30));
+    o.remove.setBounds(in.removeFromBottom(32).withWidth(118));
   }
   o.lay = o.computeLayout(tc.getWidth() - o.viewport.getScrollBarThickness());
   o.header = o.cards ? juce::Rectangle<int>() : tc.removeFromTop(o.lay.colH);
@@ -947,7 +1008,23 @@ void MatrixPage::resized() {
   repaint();
 }
 
-void MatrixPage::paintOverChildren(juce::Graphics& g) { d_->paintHeader(g); }
+void MatrixPage::paintOverChildren(juce::Graphics& g) {
+  auto& o = *d_;
+  o.paintHeader(g);
+  if (!o.advancedOpen) return;
+  const auto plot = o.curveEditor.plotArea() + o.curveEditor.getPosition().toFloat();
+  g.setColour(day::graphite);
+  g.setFont(uiFont(11.0f));
+  g.drawText("1.0", juce::Rectangle<float>(plot.getX() - 32, plot.getY() - 7, 26, 16), juce::Justification::centredRight);
+  g.drawText("0.0", juce::Rectangle<float>(plot.getX() - 32, plot.getBottom() - 8, 26, 16), juce::Justification::centredRight);
+  g.drawText("0.0", juce::Rectangle<float>(plot.getX() - 7, plot.getBottom() + 8, 26, 16), juce::Justification::centredLeft);
+  g.drawText("1.0", juce::Rectangle<float>(plot.getRight() - 20, plot.getBottom() + 8, 26, 16), juce::Justification::centredRight);
+  g.setFont(uiFont(12.0f, true));
+  g.drawText("INPUT", juce::Rectangle<float>(plot.getCentreX() - 35, plot.getBottom() + 8, 70, 16), juce::Justification::centred);
+  juce::Graphics::ScopedSaveState saved(g);
+  g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, plot.getX() - 18, plot.getCentreY()));
+  g.drawText("OUTPUT", juce::Rectangle<float>(plot.getX() - 53, plot.getCentreY() - 8, 70, 16), juce::Justification::centred);
+}
 
 int MatrixPage::rowCount() const { return static_cast<int>(d_->rows.size()); }
 
@@ -1267,7 +1344,6 @@ void MatrixPage::hostFocusNode(int key) {
 }
 
 void MatrixPage::hostSelectLink(int linkIndex, bool keepNode) {
-  juce::ignoreUnused(keepNode);
   const auto& sc = d_->neural.scene();
   if (linkIndex < 0 || linkIndex >= static_cast<int>(sc.links.size())) return;
   const auto& l = sc.links[static_cast<size_t>(linkIndex)];
@@ -1275,7 +1351,16 @@ void MatrixPage::hostSelectLink(int linkIndex, bool keepNode) {
     hostFocusNode(sc.nodes[static_cast<size_t>(l.from)].key);
     return;
   }
+  const int focusKey = d_->focusKey, focusDomain = d_->focusDomain;
+  const auto siblings = sbd::r2::net::nodeLinkOrder(sc, sc.focusNode);
+  const bool retainFocus = keepNode && std::find(siblings.begin(), siblings.end(), linkIndex) != siblings.end();
   selectLink(l.id);
+  if (retainFocus) {
+    d_->focusKey = focusKey;
+    d_->focusDomain = focusDomain;
+    d_->table.repaint();
+    d_->rebuildScene();
+  }
 }
 
 void MatrixPage::hostClearLink() { selectLink(0); }

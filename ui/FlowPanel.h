@@ -50,6 +50,7 @@ class FlowPanel : public OpticalDisplay, public sbd::r2::HudMountOwner {
   int full_ = 0, zones_ = 0;
   std::vector<juce::Rectangle<int>> lastZones_;
   bool built_ = false;
+  bool workflow_ = false;
 };
 
 }  // namespace sbd::ui

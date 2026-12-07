@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <iterator>
 #include <memory>
 #include <vector>
@@ -42,10 +43,10 @@ namespace {
 
 namespace sg {
 constexpr int kCellW = tok::nexusMicro.w, kCellH = tok::nexusMicro.h;  // 64 x 74
-constexpr int kSecH = 14;                                             // intitulé de section
-constexpr int kNavH = 24, kMarginX = 8, kMarginY = 4, kNavGap = 6;    // ligne des pages et marges de la vue
+constexpr int kSecH = 20;
+constexpr int kNavH = 40, kMarginX = 8, kMarginY = 4, kNavGap = 6;
 constexpr int kMinW = 1440, kMinH = 818;
-constexpr int kFlowRowH = 124;                                        // rangée du SIGNAL FLOW (hauteur validée en G-02)
+constexpr int kFlowRowH = 160;  // Deux chemins parallèles, puis CROSS AUDIO et GLOBAL, lisibles ensemble.
 }  // namespace sg
 
 using Group = std::vector<std::unique_ptr<juce::Component>>;
@@ -56,7 +57,7 @@ struct Item {
 };
 
 // zone intérieure d'une plaque, plus serrée que Plate::content() (bandeau 22 px, marges 8 / 6)
-juce::Rectangle<int> inner(const Plate& p) { return p.getLocalBounds().withTrimmedTop(tok::sectionHead + 4).reduced(8, 0).withTrimmedBottom(6); }
+juce::Rectangle<int> inner(const Plate& p) { return p.getLocalBounds().withTrimmedTop(40).reduced(12, 0).withTrimmedBottom(10); }
 
 // Intitulé de section dans une plaque (petit texte, non interactif)
 class SectionLabel : public juce::Component {
@@ -64,7 +65,7 @@ class SectionLabel : public juce::Component {
   explicit SectionLabel(juce::String t) : text_(std::move(t)) { setInterceptsMouseClicks(false, false); }
   void paint(juce::Graphics& g) override {
     g.setColour(day::active(*this) ? day::graphite : tok::textDim);
-    g.setFont(uiFont(tok::fontMicro, true));
+    g.setFont(uiFont(14.0f, true));
     g.drawText(juce::String::fromUTF8("\xe2\x80\x94 ") + text_, getLocalBounds(), juce::Justification::centredLeft, false);
   }
   const juce::String& text() const { return text_; }
@@ -108,7 +109,7 @@ class RowTag : public juce::Component {
     g.setColour(accent_);
     g.fillRect(x, y, 3.0f, boxed_ ? 12.0f : 14.0f);
     g.setColour(day::active(*this) ? day::graphite : tok::text);
-    g.setFont(uiFont(10.5f, true));
+    g.setFont(uiFont(15.0f, true));
     g.drawText(text_, juce::Rectangle<float>(x + 8.0f, y - 3.0f, r.getWidth() - x - 8.0f, 18.0f), juce::Justification::centredLeft, false);
   }
 
@@ -135,7 +136,12 @@ class ModuleBox : public juce::Component {
   void paint(juce::Graphics& g) override {
     const auto r = getLocalBounds().toFloat().reduced(0.5f);
     if (day::active(*this)) {
-      day::painter().key(g, r, {}, day::State::rest, day::titanium);
+      g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff0f2f3), r.getX(), r.getY(), juce::Colour(0xffd5dce0), r.getRight(), r.getBottom(), false));
+      g.fillRoundedRectangle(r, 8.0f);
+      g.setColour(juce::Colours::white.withAlpha(0.85f));
+      g.drawRoundedRectangle(r.reduced(1.0f), 7.0f, 1.0f);
+      g.setColour(day::graphite.withAlpha(0.35f));
+      g.drawRoundedRectangle(r, 8.0f, 1.0f);
       return;
     }
     g.setColour(tok::carbon.brighter(0.05f));
@@ -143,6 +149,31 @@ class ModuleBox : public juce::Component {
     g.setColour(tok::panelEdge);
     g.drawRoundedRectangle(r, 4.0f, 1.0f);
   }
+};
+
+// Subcards carry the workflow hierarchy; their surface deliberately stays quiet.
+class WorkflowCard : public ModuleBox {
+ public:
+  explicit WorkflowCard(juce::String title) : title_(std::move(title)) {}
+  void paint(juce::Graphics& g) override {
+    ModuleBox::paint(g);
+    auto head = getLocalBounds().reduced(12, 0).removeFromTop(34);
+    g.setColour(day::graphite);
+    g.setFont(uiFont(17.0f, true));
+    g.drawText(title_, head, juce::Justification::centredLeft);
+    g.setColour(day::graphite.withAlpha(0.25f));
+    g.drawHorizontalLine(34, 8.0f, float(getWidth() - 8));
+  }
+ private:
+  juce::String title_;
+};
+
+class WorkflowLinks : public juce::Component {
+ public:
+  explicit WorkflowLinks(std::function<void(juce::Graphics&)> draw) : draw_(std::move(draw)) { setInterceptsMouseClicks(false, false); }
+  void paint(juce::Graphics& g) override { draw_(g); }
+ private:
+  std::function<void(juce::Graphics&)> draw_;
 };
 
 // R2-O (O-2d) : cadre de repérage d'une commande montrée depuis la page MATRIX ; s'efface en 1,5 s (aucun repeint ensuite)
@@ -189,10 +220,10 @@ class SoundDesignView2 : public SpaceView {
         nav_(tok::cross),
         wtPlate_("WAVETABLE", tok::wt),
         fmPlate_("FM / PM", tok::fm),
-        crossLeft_(juce::String::fromUTF8("CROSS  //  direct"), tok::cross),
-        crossGrid_(juce::String::fromUTF8("FM \xe2\x86\x92 WT  //  which source modulates what"), tok::cross),
-        envPlate_(nomenclatureText("sound.mod.env", nomen::kTitle, "ENVELOPES"), tok::mod),
-        lfoPlate_("LFO", tok::mod),
+        crossLeft_(juce::String::fromUTF8("WT → FM · DOSER LES DESTINATIONS"), tok::cross),
+        crossGrid_(juce::String::fromUTF8("FM → WT · CHOISIR LA CIBLE"), tok::cross),
+        envPlate_(juce::String::fromUTF8("ENVELOPPES — EVOLUTION DANS LE TEMPS"), tok::mod),
+        lfoPlate_("MOUVEMENTS CYCLIQUES", tok::mod),
         rndPlate_(nomenclatureText("sound.mod.rnd", nomen::kTitle, juce::String::fromUTF8("RANDOM \xc2\xb7 CHAOS \xc2\xb7 FOLLOW")), tok::mod),
         net_(c),
         zDisp_(c),
@@ -200,6 +231,7 @@ class SoundDesignView2 : public SpaceView {
         excite_(nomenclatureText("sound.chain.excite", nomen::kOut, "Excitation"), tok::text),
         capture_(nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels"), tok::warn) {
     day::enable(*this);
+    getProperties().set("dayWorkflow", true);
     nav_.setTabs({tabName(0), tabName(1), tabName(2), tabName(3), tabName(4)});  // titres validés de la nomenclature (CROSS : nouveau texte)
     nav_.setTitle("SOUND DESIGN pages");  // nom accessible (WS-S09, comme le sélecteur de colonnes de l'ancienne vue)
     // R2-P (étape 5) : une bulle d'aide par onglet (textes validés le 2026-12-05 à 1 h 08)
@@ -333,7 +365,7 @@ class SoundDesignView2 : public SpaceView {
     else if (tab_ == 1)
       h = self->layoutFm(page, false);
     else if (tab_ == 2)
-      h = full(pw) ? 1060 : self->stackCross(page);
+      h = full(pw) ? 790 : self->stackCross(page);
     else if (tab_ == 3)
       h = full(pw) ? std::max(kMinH - 36, self->processHeight(pw)) : self->stackProcess(page);
     else if (tab_ == 4)
@@ -344,7 +376,7 @@ class SoundDesignView2 : public SpaceView {
   }
   static int pageTab(int page) { return page == 4 ? 1 : page == 0 ? 0 : page + 1; }
 
-  static constexpr int kFullPageW = 1424;  // largeur de page des maquettes (vue de 1440 px)
+  static constexpr int kFullPageW = 1180;  // viewport width after outer margins and scrollbar
   static bool full(int pageW) { return pageW >= kFullPageW; }
   void cancelGestures() override {
     for (auto& e : envEd_) e->closeGesture();
@@ -511,11 +543,33 @@ class SoundDesignView2 : public SpaceView {
     auto& pg = pages_[0];
     pg.addAndMakeVisible(wtPlate_);
     pages_[4].addAndMakeVisible(fmPlate_);
-    const char* wtTitles[] = {"BANK / POSITION / LECTURE", "TRANSFORMATIONS Z", "ACCORD / PHASE / NIVEAU"};
+    const char* wtTitles[] = {"CHOISIR & PARCOURIR", "TRANSFORMER", "ACCORDER & DOSER"};
     for (int k = 0; k < 3; ++k) {
       wtColumns_[k] = std::make_unique<Plate>(wtTitles[k], tok::wt);
       wtPlate_.addAndMakeVisible(*wtColumns_[k]);
     }
+    wtLinks_[0] = &own<WorkflowLinks>(*wtColumns_[0], [this](juce::Graphics& g) {
+      if (wtSecs_.empty()) return;
+      g.setColour(day::graphite.withAlpha(0.5f));
+      for (int k = 0; k < 2; ++k) {
+        const auto control = wtSecs_[0].items[k]->getBounds();
+        g.drawLine(float(control.getCentreX()), float(control.getBottom()), float(control.getCentreX()), float(wtCards_[k]->getY()), 1.5f);
+      }
+    });
+    wtLinks_[1] = &own<WorkflowLinks>(*wtColumns_[1], [this](juce::Graphics& g) {
+      if (wtSecs_.size() < 4) return;
+      const auto z = wtSecs_[3].items[0]->getBounds();
+      const float y = float(wtCards_[3]->getY() - 6), x = float(z.getCentreX());
+      g.setColour(day::cyan.darker(0.2f));
+      g.drawLine(x, float(z.getBottom()), x, y, 2.0f);
+      for (int k = 3; k < 5; ++k) {
+        const float target = float(wtCards_[k]->getBounds().getCentreX());
+        g.drawLine(x, y, target, y, 2.0f);
+        g.drawLine(target, y, target, float(wtCards_[k]->getY()), 2.0f);
+      }
+    });
+    const char* cardNames[] = {"AXE X", "AXE Y", "LECTURE", "ZA", "ZB", "ACCORD & DEPART", "CARACTERE", "NIVEAU DANS LE MIX"};
+    for (int k = 0; k < 8; ++k) wtCards_[k] = &own<WorkflowCard>(*wtColumns_[k < 3 ? 0 : k < 5 ? 1 : 2], cardNames[k]);
     using P = ParamId;
     const auto sec = [this](int col, const char* t, std::initializer_list<Item> items) {
       Section s;
@@ -555,6 +609,7 @@ class SoundDesignView2 : public SpaceView {
       return static_cast<ParamId>(idx(kTune[op]) + idx(p1) - idx(ParamId::Op1Tune));
     };
     for (int n = 0; n < 4; ++n) {
+      opCards_[n] = &own<ModuleBox>(fmPlate_);
       opTag_[static_cast<size_t>(n)] = &own<RowTag>(fmPlate_, "OP" + juce::String(n + 1), tok::fm, true);
       const char* labels[] = {"ACCORD", "SOURCE", "INTERACTIONS", "DEPART", "VERS LE MIX"};
       for (int g = 0; g < 5; ++g) opSections_[n][g] = &own<SectionLabel>(fmPlate_, labels[g]);
@@ -569,7 +624,11 @@ class SoundDesignView2 : public SpaceView {
         const int s = routeSlot(kNodeOP1 + src - 1, kNodeOP1 + dst - 1);
         if (s >= 0) matrix_.push_back(make(fmPlate_, routeSlotInfo(s).depthParam, juce::String(src) + juce::String::fromUTF8("\xe2\x86\x92") + juce::String(dst), tok::fm));
       }
-    matrixLabel_ = &own<SectionLabel>(fmPlate_, juce::String::fromUTF8("Matrix (source \xe2\x86\x92 destination)"));
+    for (int k = 0; k < 4; ++k) {
+      fmColHeads_[k] = &own<Caption>(fmPlate_, "OP" + juce::String(k + 1), 13.0f, true, tok::text, juce::Justification::centred);
+      fmRowHeads_[k] = &own<Caption>(fmPlate_, "OP" + juce::String(k + 1), 13.0f, true, tok::text, juce::Justification::centred);
+    }
+    matrixLabel_ = &own<SectionLabel>(fmPlate_, juce::String::fromUTF8("MATRIX — SOURCE → DESTINATION"));
     commonLabel_ = &own<SectionLabel>(fmPlate_, "Common");
     fill(fmPlate_, fmCommon_, tok::fm, {{P::FmCharMaster, "CHAR M"}, {P::FmFbMode, "FB RESET"}});
     for (int k = 0; k < kNumFmTopologies; ++k) topo_.addItem(fmTopologyName(k), k + 1);
@@ -589,81 +648,135 @@ class SoundDesignView2 : public SpaceView {
   }
   int layoutWavetable(juce::Rectangle<int> r, bool apply) {
     const bool wide = r.getWidth() >= 1050;
-    const int cw = wide ? (r.getWidth() - 32) / 3 : r.getWidth() - 16;
-    const int cols = std::clamp((cw - 20) / 70, 1, 4);
-    std::array<int, 3> heights{};
-    for (int c = 0; c < 3; ++c) {
-      int h = 36 + (c == 0 ? 34 : 0);
-      for (auto& sec : wtSecs_)
-        if (sec.column == c) h += 24 + rows(sec.items, cols) * 78;
-      if (c == 1) h += 150;
-      heights[c] = h + 8;
-    }
-    const int total = 34 + (wide ? *std::max_element(heights.begin(), heights.end()) : heights[0] + heights[1] + heights[2] + 16);
+    const int total = wide ? 790 : 3 * 790 + 16;
     if (!apply) return total;
-    wtPlate_.setBounds(r.withHeight(std::max(total, std::min(r.getHeight(), 900))));
-    int y = 28;
+    const int h = wide && r.getHeight() < 2000 ? std::max(total, std::min(r.getHeight(), 1000)) : 790;
+    wtPlate_.setBounds(r.withHeight(wide ? h : total));
+    const int side = (r.getWidth() - 16) * 30 / 100;
+    const int middle = r.getWidth() - 16 - 2 * side;
+    for (auto& sec : wtSecs_) sec.label->setVisible(false);
+    auto place = [](juce::Component& c, juce::Rectangle<int> cell, int w, int hh) {
+      c.setBounds(cell.withSizeKeepingCentre(std::min(w, cell.getWidth()), hh));
+    };
     for (int c = 0; c < 3; ++c) {
       auto& panel = *wtColumns_[c];
-      panel.setBounds(8 + (wide ? c * (cw + 8) : 0), wide ? 28 : y, cw, wide ? total - 34 : heights[c]);
-      auto area = inner(panel);
+      const int x = c == 0 ? 0 : c == 1 ? side + 8 : side + middle + 16;
+      panel.setBounds(wide ? x : 0, wide ? 0 : c * 798, wide ? (c == 1 ? middle : side) : r.getWidth(), h);
+      if (c < 2) wtLinks_[c]->setBounds(panel.getLocalBounds());
+      auto a = inner(panel);
       if (c == 0) {
-        bank_.setBounds(area.removeFromTop(26));
-        area.removeFromTop(8);
-      }
-      for (auto& sec : wtSecs_)
-        if (sec.column == c) {
-          sec.label->setBounds(area.removeFromTop(24));
-          grid(sec.items, area.getX(), area.getY(), cols, std::max(68, area.getWidth() / cols), 78);
-          area.removeFromTop(rows(sec.items, cols) * 78);
+        bank_.setBounds(a.removeFromTop(42).reduced(6, 0));
+        a.removeFromTop(12);
+        auto positions = a.removeFromTop(226);
+        const int half = positions.getWidth() / 2;
+        place(*wtSecs_[0].items[0], positions.removeFromLeft(half), 158, 204);
+        place(*wtSecs_[0].items[1], positions, 158, 204);
+        const int axisW = (a.getWidth() - 12) / 2;
+        auto axes = a.removeFromTop(192);
+        for (int axis = 0; axis < 2; ++axis) {
+          auto card = axes.withX(axes.getX() + axis * (axisW + 12)).withWidth(axisW);
+          wtCards_[axis]->setBounds(card);
+          card = card.reduced(12, 0).withTrimmedTop(44);
+          wtSecs_[1].items[axis]->setBounds(card.removeFromTop(66));
+          card.removeFromTop(8);
+          wtSecs_[1].items[axis + 2]->setBounds(card.removeFromTop(66));
         }
-      if (c == 1) zDisp_.setBounds(area.removeFromTop(140));
-      y += heights[c] + 8;
+        a.removeFromTop(16);
+        wtCards_[2]->setBounds(a);
+        auto playback = a.reduced(14, 0).withTrimmedTop(42);
+        for (auto& control : wtSecs_[2].items) control->setBounds(playback.removeFromTop(64));
+      } else if (c == 1) {
+        place(*wtSecs_[3].items[0], a.removeFromTop(176), 152, 150);
+        a.removeFromTop(6);
+        auto transforms = a.removeFromTop(284);
+        const int tw = (transforms.getWidth() - 12) / 2;
+        for (int t = 0; t < 2; ++t) {
+          auto card = transforms.withX(transforms.getX() + t * (tw + 12)).withWidth(tw);
+          wtCards_[3 + t]->setBounds(card);
+          card = card.reduced(12, 0).withTrimmedTop(38);
+          for (auto& control : wtSecs_[4 + t].items) control->setBounds(card.removeFromTop(60));
+        }
+        a.removeFromTop(10);
+        auto order = a.removeFromTop(66);
+        const int ow = order.getWidth() / 3;
+        for (auto& control : wtSecs_[6].items) control->setBounds(order.removeFromLeft(ow).reduced(5, 0));
+        a.removeFromTop(10);
+        zDisp_.setBounds(a);
+      } else {
+        auto pitch = a.removeFromTop(350);
+        wtCards_[5]->setBounds(pitch);
+        pitch = pitch.reduced(14, 0).withTrimmedTop(44);
+        auto tune = pitch.removeFromTop(136);
+        const int half = tune.getWidth() / 2;
+        place(*wtSecs_[7].items[0], tune.removeFromLeft(half), 130, 130);
+        place(*wtSecs_[7].items[1], tune, 130, 130);
+        pitch.removeFromTop(8);
+        const int pw = (pitch.getWidth() - 12) / 2;
+        for (int i = 0; i < 4; ++i) wtSecs_[8].items[i]->setBounds(pitch.getX() + (i % 2) * (pw + 12), pitch.getY() + (i / 2) * 72, pw, 66);
+        a.removeFromTop(14);
+        auto character = a.removeFromTop(150);
+        wtCards_[6]->setBounds(character);
+        character = character.reduced(14, 0).withTrimmedTop(42);
+        auto profile = character.removeFromLeft(character.getWidth() / 2);
+        wtSecs_[9].items[1]->setBounds(profile.withHeight(66));
+        place(*wtSecs_[9].items[0], character, 116, 100);
+        a.removeFromTop(14);
+        wtCards_[7]->setBounds(a);
+        place(*wtSecs_[10].items[0], a.withTrimmedTop(36), 136, 150);
+      }
     }
     return total;
   }
   int layoutFm(juce::Rectangle<int> r, bool apply) {
     const int n = r.getWidth() >= 1050 ? 4 : 2;
     const bool wide = r.getWidth() >= 950;
-    const int topH = wide ? 360 : 560;
-    const int opH = 592, total = 34 + topH + ((4 + n - 1) / n) * opH;
+    const int topH = wide ? 246 : 500;
+    const int opH = 532, total = 12 + topH + ((4 + n - 1) / n) * opH;
     if (!apply) return total;
     fmPlate_.setBounds(r.withHeight(total));
-    auto area = inner(fmPlate_);
-    topo_.setBounds(area.getX(), area.getY(), std::min(400, area.getWidth()), 26);
-    area.removeFromTop(34);
-    const int mw = 4 * 72, commonW = 92;
+    auto area = fmPlate_.getLocalBounds().reduced(8, 0);
+    const int mw = wide ? area.getWidth() * 32 / 100 : 420, commonW = 142;
     const int nx = area.getX(), ny = area.getY();
     const int mx = wide ? area.getRight() - mw : nx;
-    const int my = wide ? ny + 20 : ny + 200;
-    net_.setBounds(nx, ny, wide ? area.getWidth() - mw - commonW - 24 : area.getWidth(), wide ? 310 : 186);
-    matrixLabel_->setBounds(mx, my - 18, mw, 18);
-    grid(matrix_, mx, my, 4, 72, 74);
+    const int my = wide ? ny : ny + 254;
+    net_.setBounds(nx, ny, wide ? area.getWidth() - mw - commonW - 24 : area.getWidth(), 246);
+    topo_.setBounds(net_.getRight() - 230, ny + 8, 216, 28);
+    topo_.toFront(false);
+    matrixLabel_->setBounds(mx, my + 4, mw, 24);
+    const int step = (mw - 42) / 4;
+    for (int k = 0; k < 4; ++k) {
+      fmColHeads_[k]->setBounds(mx + 42 + k * step, my + 30, step, 22);
+      fmRowHeads_[k]->setBounds(mx, my + 54 + k * 48, 40, 46);
+      for (int d = 0; d < 4; ++d) matrix_[k * 4 + d]->setBounds(mx + 42 + d * step, my + 54 + k * 48, step - 3, 46);
+    }
     const int cx = wide ? mx - commonW - 10 : mx + mw + 24;
-    commonLabel_->setBounds(cx, my - 18, commonW, 18);
-    grid(fmCommon_, cx, my, 1, 72, 80);
-    const int opY = ny + topH - 34, opW = (area.getWidth() - (n - 1) * 8) / n;
+    commonLabel_->setBounds(cx, my + 4, commonW, 24);
+    fmCommon_[0]->setBounds(cx + 10, my + 36, commonW - 20, 118);
+    fmCommon_[1]->setBounds(cx + 4, my + 170, commonW - 8, 62);
+    const int opY = ny + topH + 10, opW = (area.getWidth() - (n - 1) * 8) / n;
     const std::array<std::vector<int>, 5> order{{{2, 1, 5, 3, 4, 6}, {7, 9, 10}, {12, 13, 8}, {14, 15, 17}, {0, 11, 16}}};
     for (int op = 0; op < 4; ++op) {
       const int x = nx + (op % n) * (opW + 8);
       int y = opY + (op / n) * opH;
-      opTag_[op]->setBounds(x, y, opW, 24);
-      y += 28;
+      opCards_[op]->setBounds(x, y, opW, opH - 4);
+      opTag_[op]->setBounds(x + 4, y + 4, opW - 8, 26);
+      y += 34;
       for (int group = 0; group < 5; ++group) {
-        opSections_[op][group]->setBounds(x + 4, y, opW - 8, 18);
-        y += 18;
+        opSections_[op][group]->setBounds(x + 12, y, opW - 24, 22);
+        y += 22;
         int j = 0;
         for (int index : order[group]) {
-          ops_[op][index]->setBounds(x + 4 + (j % 3) * ((opW - 8) / 3), y + (j / 3) * 76, sg::kCellW, sg::kCellH);
+          const int cell = (opW - 24) / 3;
+          ops_[op][index]->setBounds(x + 12 + (j % 3) * cell, y + (j / 3) * 62, cell - 5, 58);
           ++j;
         }
-        y += ((j + 2) / 3) * 76;
+        y += ((j + 2) / 3) * 62;
       }
     }
     return total;
   }
   int processHeight(int width) const {
-    const int cw = (width - kSideW - 24) / 3 - 16;
+    const int cw = (width - kSideW - 24) / 3 - 24;
     int h = 0;
     for (int ch = 0; ch < 3; ++ch) h = std::max(h, chainHeight(ch, cw));
     return sg::kFlowRowH + 8 + h;
@@ -673,6 +786,10 @@ class SoundDesignView2 : public SpaceView {
     auto& pg = pages_[1];
     pg.addAndMakeVisible(crossLeft_);
     pg.addAndMakeVisible(crossGrid_);
+    crossBusCard_ = &own<WorkflowCard>(crossLeft_, "COMPOSER LE BUS DES OPERATEURS");
+    crossDirections_ = &own<Caption>(crossMaster_, juce::String::fromUTF8("WT   ⇄   FM"), 28.0f, true, tok::cross, juce::Justification::centred);
+    crossAudioIn_ = &own<Caption>(crossAudio_, juce::String::fromUTF8("CHAINE WT + CHAINE FM  →"), 16.0f, true, tok::text, juce::Justification::centred);
+    crossAudioOut_ = &own<Caption>(crossAudio_, juce::String::fromUTF8("→  CHAINE GLOBALE"), 16.0f, true, tok::text, juce::Justification::centred);
     using P = ParamId;
     crossReset_.setTooltip(juce::String::fromUTF8("Cross Reset: phases kept, CROSS history cleared (momentary action)"));
     help::tag(crossReset_, "ui.sd.cross_reset", help::Gest::Action, help::textCaption());  // R2-P
@@ -709,7 +826,7 @@ class SoundDesignView2 : public SpaceView {
     static const char* src[5] = {"OP1", "OP2", "OP3", "OP4", "BUS"};
     static const char* dstHead[7] = {"WT (audio)", "FREQ", "X", "Y", "Z", "LEVEL", "CHAR"};
     static const char* dst[7] = {"WT", "FREQ", "X", "Y", "Z", "LEVEL", "CHAR"};
-    for (int c = 0; c < 7; ++c) colHead_[static_cast<size_t>(c)] = &own<Caption>(crossGrid_, dstHead[c], 10.0f, true, tok::text, juce::Justification::centred);
+    for (int c = 0; c < 7; ++c) colHead_[static_cast<size_t>(c)] = &own<Caption>(crossGrid_, dstHead[c], 14.0f, true, tok::text, juce::Justification::centred);
     for (int r = 0; r < 5; ++r) {
       rowTag_[static_cast<size_t>(r)] = &own<RowTag>(crossGrid_, src[r], r < 4 ? tok::fm : tok::cross, true);
       if (r < 4) rowRule_[static_cast<size_t>(r)] = &own<Rule>(crossGrid_);
@@ -720,49 +837,63 @@ class SoundDesignView2 : public SpaceView {
     freqNote_ = &own<Caption>(crossGrid_, juce::String::fromUTF8("applies to the FREQ column"), tok::fontMicro, false, tok::textDim, juce::Justification::centredLeft);
   }
   void layoutCross(juce::Rectangle<int> r) {
+    crossBusCard_->setVisible(true);
+    crossDirections_->setVisible(true);
+    crossAudioIn_->setVisible(true);
+    crossAudioOut_->setVisible(true);
     crossMaster_.setBounds(r.removeFromTop(122));
     r.removeFromTop(8);
     auto master = inner(crossMaster_);
-    crossSecs_[0].items[0]->setBounds(master.getX(), master.getY(), 80, 78);
-    crossSecs_[0].items[3]->setBounds(master.getX() + 100, master.getY(), 100, 78);
-    crossReset_.setBounds(master.getRight() - 180, master.getY() + 22, 174, 32);
+    crossSecs_[0].items[0]->setBounds(master.getX() + 20, master.getY(), 160, 66);
+    crossSecs_[0].items[3]->setBounds(master.getX() + 220, master.getY(), 160, 66);
+    crossDirections_->setBounds(master.getCentreX() - 160, master.getY(), 320, 66);
+    crossReset_.setBounds(master.getRight() - 220, master.getY() + 16, 200, 36);
     crossAudio_.setBounds(r.removeFromBottom(122));
     r.removeFromBottom(8);
     auto audio = inner(crossAudio_);
-    grid(crossSecs_[3].items, audio.getX(), audio.getY(), 3, 120, 78);
-    crossLeft_.setBounds(r.removeFromLeft(344));
+    const int aw = audio.getWidth();
+    crossAudioIn_->setBounds(audio.getX(), audio.getY(), aw * 28 / 100, 66);
+    for (int k = 0; k < 3; ++k) crossSecs_[3].items[k]->setBounds(audio.getX() + aw * (30 + k * 15) / 100, audio.getY(), aw * 13 / 100, 66);
+    crossAudioOut_->setBounds(audio.getX() + aw * 77 / 100, audio.getY(), aw * 23 / 100, 66);
+    crossLeft_.setBounds(r.removeFromLeft(r.getWidth() * 34 / 100));
     r.removeFromLeft(8);
     crossGrid_.setBounds(r);
     auto c = inner(crossLeft_);
-    crossSecs_[0].items[1]->setBounds(c.getX(), c.getY(), 90, 78);
-    c.removeFromTop(88);
-    for (int k : {1, 2}) {
-      auto& sec = crossSecs_[k];
-      sec.label->setBounds(c.removeFromTop(22));
-      grid(sec.items, c.getX(), c.getY(), 4, 78, 82);
-      c.removeFromTop(rows(sec.items, 4) * 82 + 14);
-    }
+    crossSecs_[1].label->setVisible(false);
+    crossSecs_[2].label->setVisible(false);
+    const int sendH = c.getHeight() / 2;
+    auto send = c.removeFromTop(sendH);
+    crossSecs_[0].items[1]->setBounds(send.getX(), send.getY() + 30, 112, 150);
+    auto dest = send.withTrimmedLeft(126);
+    const int dw = (dest.getWidth() - 10) / 2;
+    for (int k = 0; k < 4; ++k) crossSecs_[1].items[k]->setBounds(dest.getX() + (k % 2) * (dw + 10), dest.getY() + 14 + (k / 2) * 100, dw, 92);
+    c.removeFromTop(8);
+    crossBusCard_->setBounds(c);
+    auto bus = c.reduced(10, 0).withTrimmedTop(42);
+    const int bw = bus.getWidth() / 4;
+    for (int k = 0; k < 4; ++k) crossSecs_[2].items[k]->setBounds(bus.getX() + k * bw, bus.getY(), bw - 4, 94);
+    crossSecs_[2].items[4]->setBounds(bus.getX(), bus.getY() + 104, std::min(200, bus.getWidth()), 60);
     layoutCrossGrid();
   }
   void layoutCrossGrid() {
     using namespace sg;
     {
       auto c = inner(crossGrid_);
-      crossSecs_[0].items[2]->setBounds(c.getX(), c.getY(), 90, 78);
-      c.removeFromTop(86);
-      const int tagW = 76, cw = std::max(kCellW + 4, (c.getWidth() - tagW - 8) / 7);
-      const int headH = 30, rh = std::clamp((c.getHeight() - headH - 96) / 5, kCellH + 12, 120);
+      crossSecs_[0].items[2]->setBounds(c.getRight() - 210, c.getY(), 196, 58);
+      c.removeFromTop(64);
+      const int tagW = 56, cw = std::max(64, (c.getWidth() - tagW - 8) / 7);
+      const int headH = 26, rh = std::max(56, (c.getHeight() - headH - 66) / 5);
       const int x0 = c.getX() + tagW + 8;
-      for (int k = 0; k < 7; ++k) colHead_[static_cast<size_t>(k)]->setBounds(x0 + k * cw, c.getY(), kCellW, headH - 8);
+      for (int k = 0; k < 7; ++k) colHead_[static_cast<size_t>(k)]->setBounds(x0 + k * cw, c.getY(), cw, headH);
       for (int rr = 0; rr < 5; ++rr) {
         const int y = c.getY() + headH + rr * rh;
-        rowTag_[static_cast<size_t>(rr)]->setBounds(c.getX(), y, tagW, rh - 14);
-        if (rr < 4) rowRule_[static_cast<size_t>(rr)]->setBounds(c.getX(), y + rh - 8, c.getWidth(), 3);
-        for (int k = 0; k < 7; ++k) crossTable_[static_cast<size_t>(rr * 7 + k)]->setBounds(x0 + k * cw, y + (rh - 14 - kCellH) / 2, kCellW, kCellH);
+        rowTag_[static_cast<size_t>(rr)]->setBounds(c.getX(), y + 6, tagW, rh - 12);
+        if (rr < 4) rowRule_[static_cast<size_t>(rr)]->setBounds(c.getX(), y + rh - 2, c.getWidth(), 2);
+        for (int k = 0; k < 7; ++k) crossTable_[static_cast<size_t>(rr * 7 + k)]->setBounds(x0 + k * cw, y + 2, cw - 4, std::min(60, rh - 4));
       }
       const int fy = c.getY() + headH + 5 * rh + 4;
-      freqMode_[0]->setBounds(x0 + cw, fy, kCellW, kCellH);
-      freqNote_->setBounds(x0 + cw + kCellW + 16, fy + 24, 260, 26);
+      freqMode_[0]->setBounds(x0 + cw, fy, 140, 58);
+      freqNote_->setBounds(x0 + cw + 156, fy + 20, std::max(0, c.getRight() - x0 - cw - 156), 26);
     }
   }
 
@@ -810,6 +941,23 @@ class SoundDesignView2 : public SpaceView {
     safetyBox_ = &own<ModuleBox>(pg);
     safetyTag_ = &own<RowTag>(pg, nomenclatureText("sound.chain.output", nomen::kTitle, "OUTPUT SAFETY"), tok::text, false);
     fill(pg, safety_, tok::text, {{ParamId::OutLimiter, "LIMITER"}, {ParamId::OutCeiling, "CEILING"}});
+    auto& outputCard = own<WorkflowCard>(pg, "SORTIE & ACTIONS");
+    outputCard.setComponentID("process.output.card");
+    outputCard.toBack();
+    auto& orderCard = own<WorkflowCard>(pg, "ORDRE DES MODULES");
+    orderCard.setComponentID("process.order.card");
+    const auto note = [this, &pg](const char* id, const juce::String& text) {
+      auto& label = own<juce::Label>(pg);
+      label.setComponentID(id);
+      label.setText(text, juce::dontSendNotification);
+      label.setFont(uiFont(13.0f));
+      label.setColour(juce::Label::textColourId, day::graphite);
+      label.setJustificationType(juce::Justification::centred);
+      label.setInterceptsMouseClicks(false, false);
+    };
+    note("process.excite.note", juce::String::fromUTF8("Impulsion pour les filtres\nen excitation manuelle"));
+    note("process.capture.note", juce::String::fromUTF8("Capture des modules\nD2 / S2 actifs"));
+    note("process.order.note", juce::String::fromUTF8("PRE : FILTER → D1 → D2\n\nPOST : D1 → D2 → FILTER"));
     const juce::String titles[3] = {nomenclatureText("sound.chain.wt", nomen::kTitle, "WT CHAIN"), nomenclatureText("sound.chain.fm", nomen::kTitle, "FM CHAIN"),
                                     nomenclatureText("sound.chain.gl", nomen::kTitle, "GLOBAL CHAIN")};
     static const char* notes[3] = {"before Cross Audio", "before Cross Audio", "after Cross Audio"};
@@ -837,6 +985,10 @@ class SoundDesignView2 : public SpaceView {
         m.grip = &own<ModGrip>(*m.host, ctx_, static_cast<ModSource>(static_cast<int>(ModSource::Y2Wt1) + ch * 2 + slot));
         m.grip->setVisible(false);
       }
+      auto& arrow = own<Caption>(*m.host, juce::String::fromUTF8("↓"), 22.0f, true, tok::text, juce::Justification::centred);
+      arrow.setComponentID("process.arrow." + juce::String(static_cast<int>(modules_.size())));
+      auto& through = own<Caption>(*m.host, "Signal traversant", 13.0f, false, tok::textDim, juce::Justification::centred);
+      through.setComponentID("process.through." + juce::String(static_cast<int>(modules_.size())));
       modules_.push_back(std::move(m));
     }
   }
@@ -882,69 +1034,101 @@ class SoundDesignView2 : public SpaceView {
       m.params.push_back(make(*m.host, id, moduleCaption(m.typeId, id, filter), accent));
     }
   }
-  static constexpr int kHeadH = 26, kBoxPad = 4, kModGap = 4;
+  static constexpr int kHeadH = 36, kBoxPad = 8, kModGap = 20;
   // OUTPUT SAFETY : boîte de module (étiquette + deux cellules) placée après GLOBAL CHAIN, dernier étage du moteur
   // (WS-S03 : « GLOBAL CHAIN après, puis OUTPUT SAFETY ») ; actions EXCITE et CAPTURE à côté
-  static constexpr int kSideW = 2 * sg::kCellW + 4 + 16;              // 148 px
-  static constexpr int kSafetyH = kHeadH + sg::kCellH + kBoxPad;       // 104 px
+  static constexpr int kSideW = 200;
+  static constexpr int kSafetyH = 128;
+  static int moduleHeadHeight(const Module& m) { return kHeadH + (m.shownType == kDstY2 ? 24 : 0); }
   void layoutSafety(juce::Rectangle<int> r) {
     using namespace sg;
     safetyBox_->setBounds(r);
-    safetyTag_->setBounds(r.getX() + 8, r.getY() + 4, r.getWidth() - 16, 18);
-    grid(safety_, r.getX() + 8, r.getY() + kHeadH, 2, kCellW + 4, kCellH);
+    safetyTag_->setBounds(r.getX() + 10, r.getY() + 6, r.getWidth() - 20, 24);
+    const int cellW = (r.getWidth() - 20) / 2;
+    for (size_t k = 0; k < safety_.size(); ++k)
+      safety_[k]->setBounds(r.getX() + 10 + int(k) * cellW, r.getY() + 40, cellW - 4, 76);
   }
   void layoutProcess(juce::Rectangle<int> r) {
     using namespace sg;
+    for (const char* id : {"process.output.card", "process.order.card", "process.excite.note", "process.capture.note", "process.order.note"})
+      if (auto* component = pages_[2].findChildWithID(id)) component->setVisible(true);
     flow_.setBounds(r.removeFromTop(kFlowRowH));  // SIGNAL FLOW sur toute la largeur (maquette PROCESS n° 1)
     r.removeFromTop(8);
     // colonne de droite, après GLOBAL CHAIN : OUTPUT SAFETY à la hauteur des premiers modules, puis les actions
     auto side = r.removeFromRight(kSideW);
     r.removeFromRight(8);
-    side.removeFromTop(tok::sectionHead + 4);
+    if (auto* card = pages_[2].findChildWithID("process.output.card")) card->setBounds(side);
+    side = side.reduced(8, 0).withTrimmedTop(44).withTrimmedBottom(8);
     layoutSafety(side.removeFromTop(kSafetyH));
+    side.removeFromTop(18);
+    excite_.setBounds(side.removeFromTop(36).reduced(5, 0));
+    if (auto* note = pages_[2].findChildWithID("process.excite.note")) note->setBounds(side.removeFromTop(48));
+    side.removeFromTop(12);
+    capture_.setBounds(side.removeFromTop(36).reduced(5, 0));
+    if (auto* note = pages_[2].findChildWithID("process.capture.note")) note->setBounds(side.removeFromTop(48));
     side.removeFromTop(16);
-    excite_.setBounds(side.removeFromTop(36));
-    side.removeFromTop(8);
-    capture_.setBounds(side.removeFromTop(36));
+    if (auto* card = pages_[2].findChildWithID("process.order.card")) card->setBounds(side.removeFromTop(150));
+    if (auto* note = pages_[2].findChildWithID("process.order.note")) {
+      if (auto* card = pages_[2].findChildWithID("process.order.card")) note->setBounds(card->getBounds().reduced(8, 0).withTrimmedTop(42).withTrimmedBottom(10));
+    }
     const int pw = (r.getWidth() - 16) / 3;
     for (int k = 0; k < 3; ++k) chains_[static_cast<size_t>(k)]->setBounds(r.getX() + k * (pw + 8), r.getY(), pw, r.getHeight());
     for (int ch = 0; ch < 3; ++ch) layoutChain(ch);
   }
-  static int chainCols(int innerW) { return std::max(1, (innerW - 4) / sg::kCellW); }
-  // hauteur d'une chaîne au pas de 78 pour une largeur intérieure donnée (pile)
+  static int chainCols(int innerW) { return std::max(1, (innerW - 12) / 82); }
+  // Hauteur réelle des cartes : les états riches restent accessibles par défilement.
   int chainHeight(int ch, int innerW) const {
     const int cols = chainCols(innerW);
     int h = 0;
-    for (int k = 0; k < 3; ++k) h += kHeadH + rows(modules_[static_cast<size_t>(ch * 3 + k)].params, cols) * 78 + kBoxPad + (k < 2 ? kModGap : 0);
-    return tok::sectionHead + 4 + h + 6;
+    for (int k = 0; k < 3; ++k) {
+      const auto& m = modules_[static_cast<size_t>(ch * 3 + k)];
+      h += moduleHeadHeight(m) + (m.params.empty() ? 42 : rows(m.params, cols) * 58) + kBoxPad + (k < 2 ? kModGap : 0);
+    }
+    return 50 + h;
   }
   void layoutChain(int ch) {
     using namespace sg;
     {
       auto c = inner(*chains_[static_cast<size_t>(ch)]);
-      // sept colonnes jointives à 1440 (maquette : pas de 64), davantage sur un grand écran
-      const int cols = std::max(1, (c.getWidth() - 4) / kCellW);
-      const int px = cols > 1 ? std::min(kCellW + 12, (c.getWidth() - 4 - kCellW) / (cols - 1)) : kCellW;
-      // pas vertical : 78 si la chaîne tient, resserré jusqu'à 74 (cellules jointives) sinon
-      int nRows = 0, nMods = 0;
+      // Quatre commandes par rangée au format cible ; largeur et nombre s'adaptent en pile.
+      const int cols = chainCols(c.getWidth());
+      const int px = (c.getWidth() - 12) / cols;
+      // Commandes compactes lisibles, sans réduire la hauteur sous leur minimum.
+      int nRows = 0, nMods = 0, offHeight = 0, heads = 0;
       for (const auto& m : modules_)
-        if (m.chain == ch) nRows += rows(m.params, cols), ++nMods;
-      const int fixed = nMods * (kHeadH + kBoxPad) + (nMods - 1) * kModGap;
-      const int py = nRows > 0 ? std::clamp((c.getHeight() - fixed) / nRows, kCellH, 78) : 78;
+        if (m.chain == ch) {
+          nRows += rows(m.params, cols);
+          ++nMods;
+          heads += moduleHeadHeight(m);
+          if (m.params.empty()) offHeight += 42;
+        }
+      const int fixed = heads + nMods * kBoxPad + (nMods - 1) * kModGap + offHeight;
+      const int py = nRows > 0 ? std::clamp((c.getHeight() - fixed) / nRows, 58, 68) : 58;
       int y = c.getY();
       const bool post = post_[static_cast<size_t>(ch)];
       for (const int k : post ? std::array<int, 3>{1, 2, 0} : std::array<int, 3>{0, 1, 2}) {
         auto& m = modules_[static_cast<size_t>(ch * 3 + k)];
-        const int h = kHeadH + rows(m.params, cols) * py + kBoxPad;
+        const int headH = moduleHeadHeight(m);
+        const int h = headH + (m.params.empty() ? 42 : rows(m.params, cols) * py) + kBoxPad;
         m.box->setBounds(c.getX(), y, c.getWidth(), h);
-        m.tag->setBounds(c.getX() + 8, y + 4, 100, 18);
+        m.tag->setBounds(c.getX() + 8, y + 7, 112, 22);
         // place d'ARM réservée même sans ARM : le sélecteur de type ne bouge pas quand le type change (SD-TYPE-K)
         const int armW = NeuralCell::r1WidthFor("ARM", true);
-        const int typeW = std::min(200, c.getWidth() - 108 - armW - 16);
-        m.type->setBounds(c.getX() + 108, y + 1, typeW, 24);
-        if (m.arm != nullptr) m.arm->setBounds(c.getRight() - armW - 6, y + 2, armW, 22);
-        if (m.grip != nullptr) m.grip->setBounds(c.getX() + 108 + typeW + 8, y + 2, 58, 20);
-        grid(m.params, c.getX() + 2, y + kHeadH, cols, px, py);
+        const int typeW = std::max(70, std::min(200, c.getWidth() - 128 - armW - 16));
+        m.type->setBounds(c.getX() + 124, y + 5, typeW, 26);
+        if (m.arm != nullptr) m.arm->setBounds(c.getRight() - armW - 6, y + 6, armW, 24);
+        if (m.grip != nullptr) m.grip->setBounds(c.getRight() - 62, y + kHeadH + 2, 56, 20);
+        for (size_t j = 0; j < m.params.size(); ++j)
+          m.params[j]->setBounds(c.getX() + 6 + int(j % cols) * px, y + headH + int(j / cols) * py, px - 4, py - 2);
+        if (auto* through = m.host->findChildWithID("process.through." + juce::String(ch * 3 + k))) {
+          through->setVisible(m.params.empty());
+          through->setBounds(c.getX() + 8, y + headH, c.getWidth() - 16, 40);
+        }
+        if (auto* arrow = m.host->findChildWithID("process.arrow." + juce::String(ch * 3 + k))) {
+          const bool last = post ? k == 0 : k == 2;
+          arrow->setVisible(!last);
+          arrow->setBounds(c.getCentreX() - 20, y + h, 40, kModGap);
+        }
         y += h + kModGap;
       }
     }
@@ -952,12 +1136,14 @@ class SoundDesignView2 : public SpaceView {
 
   // ------------------------------------------------------------------ MODULATION
   struct EnvRow {
+    ModuleBox* box = nullptr;
     RowTag* tag = nullptr;
     Rule* rule = nullptr;
     ModGrip* grip = nullptr;  // R2-O (O-1c) : poignée de la source
     Group knobs, choices;
   };
   struct LfoRow {
+    ModuleBox* box = nullptr;
     RowTag* tag = nullptr;
     Rule* rule = nullptr;
     ModGrip* grip = nullptr;
@@ -985,6 +1171,7 @@ class SoundDesignView2 : public SpaceView {
     static const char* envNames[5] = {"AMP", "WT", "FM", "AUX1", "AUX2"};
     for (int e = 0; e < 5; ++e) {
       auto& row = env_[static_cast<size_t>(e)];
+      row.box = &own<ModuleBox>(envPlate_);
       row.tag = &own<RowTag>(envPlate_, envNames[e], tok::mod, false);
 
       if (e > 0) row.rule = &own<Rule>(envPlate_);
@@ -1010,6 +1197,7 @@ class SoundDesignView2 : public SpaceView {
     }
     for (int k = 0; k < 4; ++k) {
       auto& row = lfo_[static_cast<size_t>(k)];
+      row.box = &own<ModuleBox>(lfoPlate_);
       row.tag = &own<RowTag>(lfoPlate_, "LFO" + juce::String(k + 1), tok::mod, false);
 
       if (k > 0) row.rule = &own<Rule>(lfoPlate_);
@@ -1040,6 +1228,8 @@ class SoundDesignView2 : public SpaceView {
     }
     const auto rsec = [this](const char* t, std::initializer_list<Item> items, std::initializer_list<ModSource> srcs) {
       Section s;
+      auto& card = own<ModuleBox>(rndPlate_);
+      card.setComponentID("mod.source.card." + juce::String(static_cast<int>(rndSecs_.size())));
       s.label = &own<SectionLabel>(rndPlate_, juce::String::fromUTF8(t));
       fill(rndPlate_, s.items, tok::mod, items);
       (void)srcs;
@@ -1052,18 +1242,18 @@ class SoundDesignView2 : public SpaceView {
     rsec("Follower 2 / FM", {{P::Fol2Attack, "ATK"}, {P::Fol2Release, "REL"}}, {MS::Follower2});
     rsec("Follower 3 / GLOBAL", {{P::Fol3Attack, "ATK"}, {P::Fol3Release, "REL"}}, {MS::Follower3});
   }
-  static int envRowHeight(int width) { return width >= 720 ? 144 : 22 + 110 + 2 * 78 + 8; }
-  static int envPlateHeight(int width) { return 36 + 5 * envRowHeight(width); }
+  static int envRowHeight(int width) { return width >= 720 ? 118 : 22 + 110 + 2 * 78 + 8; }
+  static int envPlateHeight(int width) { return 50 + 5 * envRowHeight(width); }
   int modulationHeight(int width) const {
-    if (width >= 1200) return envPlateHeight(width * 61 / 100 - 16) + 152;
+    if (width >= 1280) return envPlateHeight(width * 60 / 100 - 16) + 152;
     return envPlateHeight(width - 16) + 680 + std::max(144, 36 + rndContentHeight(width - 20)) + 16;
   }
   void layoutModulation(juce::Rectangle<int> r) {
-    if (r.getWidth() >= 1200) {
+    if (r.getWidth() >= 1280) {
       auto bottom = r.removeFromBottom(144);
       rndPlate_.setBounds(bottom);
       r.removeFromBottom(8);
-      envPlate_.setBounds(r.removeFromLeft(r.getWidth() * 61 / 100));
+      envPlate_.setBounds(r.removeFromLeft(r.getWidth() * 60 / 100));
       r.removeFromLeft(8);
       lfoPlate_.setBounds(r);
     } else {
@@ -1079,38 +1269,50 @@ class SoundDesignView2 : public SpaceView {
   }
   void layoutEnvPlate() {
     auto c = inner(envPlate_);
-    const int rh = envRowHeight(c.getWidth());
+    const int rh = c.getWidth() >= 720 ? std::max(118, c.getHeight() / 5) : envRowHeight(c.getWidth());
     for (int e = 0; e < 5; ++e) {
       auto& row = env_[e];
       const int y = c.getY() + e * rh;
-      if (row.rule) row.rule->setBounds(c.getX(), y - 2, c.getWidth(), 2);
-      row.tag->setBounds(c.getX(), y, 80, 18);
+      row.box->setBounds(c.getX(), y, c.getWidth(), rh - 5);
+      if (row.rule) row.rule->setVisible(false);
       if (c.getWidth() >= 720) {
-        const int ew = c.getWidth() - 7 * 64 - 12, x = c.getX() + ew + 12;
-        envEd_[e]->setBounds(c.getX(), y + 22, ew, rh - 28);
-        for (size_t k = 0; k < row.knobs.size(); ++k) row.knobs[k]->setBounds(x + int(k) * 64, y, 64, 74);
-        for (size_t k = 0; k < row.choices.size(); ++k) row.choices[k]->setBounds(x + int(k) * 100, y + 78, 94, 58);
+        const int controlsW = 7 * 60;
+        const int ew = c.getWidth() - controlsW - 84;
+        const int x = c.getRight() - controlsW - 8;
+        row.tag->setBounds(c.getX() + 8, y + 9, 60, 22);
+        envEd_[e]->setBounds(c.getX() + 68, y + 8, ew, rh - 22);
+        for (size_t k = 0; k < row.knobs.size(); ++k) row.knobs[k]->setBounds(x + int(k) * 60, y + 4, 58, 70);
+        const int choiceW = controlsW / static_cast<int>(row.choices.size());
+        for (size_t k = 0; k < row.choices.size(); ++k) row.choices[k]->setBounds(x + int(k) * choiceW, y + 74, choiceW - 5, 38);
       } else {
-        envEd_[e]->setBounds(c.getX(), y + 22, c.getWidth(), 104);
-        for (size_t k = 0; k < row.knobs.size(); ++k) row.knobs[k]->setBounds(c.getX() + int(k) * 68, y + 130, 64, 74);
-        for (size_t k = 0; k < row.choices.size(); ++k) row.choices[k]->setBounds(c.getX() + int(k) * 100, y + 208, 94, 58);
+        row.tag->setBounds(c.getX() + 8, y + 4, 80, 20);
+        envEd_[e]->setBounds(c.getX() + 8, y + 28, c.getWidth() - 16, 104);
+        const int knobW = (c.getWidth() - 16) / 7;
+        for (size_t k = 0; k < row.knobs.size(); ++k) row.knobs[k]->setBounds(c.getX() + 8 + int(k) * knobW, y + 136, knobW - 4, 70);
+        const int choiceW = (c.getWidth() - 16) / 4;
+        for (size_t k = 0; k < row.choices.size(); ++k) row.choices[k]->setBounds(c.getX() + 8 + int(k) * choiceW, y + 210, choiceW - 5, 58);
       }
     }
   }
   void layoutLfoPlate() {
     auto c = inner(lfoPlate_);
-    const int cw = (c.getWidth() - 12) / 2, rh = c.getHeight() / 2;
+    const int cw = (c.getWidth() - 10) / 2, rh = c.getHeight() / 2;
     if (links_) links_->setBounds(lfoPlate_.getWidth() - 132, 4, 120, 18);
     for (int k = 0; k < 4; ++k) {
       auto& row = lfo_[k];
-      const int x = c.getX() + (k % 2) * (cw + 12), y = c.getY() + (k / 2) * rh;
-      if (row.rule) row.rule->setBounds(x, y, cw, 2);
-      row.tag->setBounds(x, y + 4, 70, 18);
-      row.optBtn->setBounds(x + cw - 100, y + 2, 100, 24);
-      const int eh = std::max(80, rh - 190);
-      lfoEd_[k]->setBounds(x, y + 30, cw, eh);
-      grid(row.knobs, x, y + 34 + eh, 3, cw / 3, 76);
-      grid(row.opts, x, y + 34 + eh, 2, cw / 2, 76);
+      const int x = c.getX() + (k % 2) * (cw + 10), y = c.getY() + (k / 2) * rh;
+      row.box->setBounds(x, y, cw, rh - 8);
+      if (row.rule) row.rule->setVisible(false);
+      row.tag->setBounds(x + 10, y + 5, 72, 24);
+      row.optBtn->setBounds(x + cw - 108, y + 4, 100, 26);
+      const int eh = std::max(80, rh - 186);
+      lfoEd_[k]->setBounds(x + 8, y + 36, cw - 16, eh);
+      const int cellW = (cw - 16) / 3;
+      for (size_t j = 0; j < row.knobs.size(); ++j)
+        row.knobs[j]->setBounds(x + 8 + int(j % 3) * cellW, y + 42 + eh + int(j / 3) * 66, cellW - 4, 64);
+      const int optionW = (cw - 16) / 2;
+      for (size_t j = 0; j < row.opts.size(); ++j)
+        row.opts[j]->setBounds(x + 8 + int(j % 2) * optionW, y + 42 + eh + int(j / 2) * 66, optionW - 5, 64);
     }
   }
   // aléatoire et suiveurs : groupes en flux (une rangée à 1440, plusieurs sur une page étroite)
@@ -1122,10 +1324,25 @@ class SoundDesignView2 : public SpaceView {
   void layoutRndPlate() {
     using namespace sg;
     auto c = inner(rndPlate_);
+    if (c.getWidth() >= 1200) {
+      const int cardW = (c.getWidth() - 4 * 8) / 5;
+      for (size_t n = 0; n < rndSecs_.size(); ++n) {
+        auto& sct = rndSecs_[n];
+        const int x = c.getX() + int(n) * (cardW + 8);
+        if (auto* box = rndPlate_.findChildWithID("mod.source.card." + juce::String(int(n)))) box->setBounds(x, c.getY(), cardW, c.getHeight());
+        sct.label->setBounds(x + 10, c.getY() + 5, cardW - 20, 24);
+        const int itemW = (cardW - 20) / static_cast<int>(sct.items.size());
+        for (size_t k = 0; k < sct.items.size(); ++k)
+          sct.items[k]->setBounds(x + 10 + int(k) * itemW, c.getY() + 32, itemW - 5, 66);
+      }
+      return;
+    }
     Flow f(c.getX() + 4, c.getY() + 4, c.getWidth() - 4, 26);
-    for (auto& sct : rndSecs_) {
+    for (size_t n = 0; n < rndSecs_.size(); ++n) {
+      auto& sct = rndSecs_[n];
       const int w = std::max(static_cast<int>(sct.items.size()) * 68 - 4, 90);
       const auto b = f.place(w, kSecH + 10 + kCellH);
+      if (auto* box = rndPlate_.findChildWithID("mod.source.card." + juce::String(int(n)))) box->setBounds(b.expanded(3));
       sct.label->setBounds(b.getX(), b.getY(), w, kSecH);
       grid(sct.items, b.getX(), b.getY() + kSecH + 6, static_cast<int>(sct.items.size()), 68, kCellH);
       for (size_t k = 0; k < sct.grips.size(); ++k)  // à droite de l'intitulé, dans sa rangée
@@ -1148,6 +1365,12 @@ class SoundDesignView2 : public SpaceView {
     int bottom() const { return y + rowH; }
   };
   int stackCross(juce::Rectangle<int> r) {
+    crossBusCard_->setVisible(false);
+    crossDirections_->setVisible(false);
+    crossAudioIn_->setVisible(false);
+    crossAudioOut_->setVisible(false);
+    crossSecs_[1].label->setVisible(true);
+    crossSecs_[2].label->setVisible(true);
     const int top = r.getY();
     crossMaster_.setBounds(r.getX(), top, r.getWidth(), 122);
     auto m = inner(crossMaster_);
@@ -1173,12 +1396,14 @@ class SoundDesignView2 : public SpaceView {
   }
   int stackProcess(juce::Rectangle<int> r) {
     using namespace sg;
+    for (const char* id : {"process.output.card", "process.order.card", "process.excite.note", "process.capture.note", "process.order.note"})
+      if (auto* component = pages_[2].findChildWithID(id)) component->setVisible(false);
     const int W = r.getWidth(), x0 = r.getX();
     int y = r.getY();
     flow_.setBounds(x0, y, W, kFlowRowH);
     y += kFlowRowH + 8;
     for (int ch = 0; ch < 3; ++ch) {
-      const int h = chainHeight(ch, W - 16);
+      const int h = chainHeight(ch, W - 24);
       chains_[static_cast<size_t>(ch)]->setBounds(x0, y, W, h);
       layoutChain(ch);
       y += h + 8;
@@ -1200,12 +1425,18 @@ class SoundDesignView2 : public SpaceView {
   TabStrip nav_;
   std::array<juce::Component, 5> pages_;
   std::array<std::unique_ptr<Plate>, 3> wtColumns_;
+  std::array<WorkflowCard*, 8> wtCards_{};
+  std::array<WorkflowLinks*, 2> wtLinks_{};
+  std::array<ModuleBox*, 4> opCards_{};
+  std::array<Caption*, 4> fmColHeads_{}, fmRowHeads_{};
   int tab_ = 0;
   int navTabs_ = 5;                          // R2-O (O-2) : onglets montrés (cinq avec l'interrupteur de la page MATRIX)
   std::unique_ptr<MatrixPage> matrixPage_;   // R2-O (O-2) : page MATRIX (cinquième onglet)
   std::unique_ptr<LocatorFlash> flash_;      // R2-O (O-2d) : cadre de repérage
   std::vector<std::unique_ptr<juce::Component>> deco_;  // intitulés, filets, fonds (non interactifs)
-  Plate crossMaster_{"CROSS // CONTROL", tok::cross}, crossAudio_{"CROSS AUDIO", tok::cross};
+  Plate crossMaster_{"MODULATION CROISEE", tok::cross}, crossAudio_{juce::String::fromUTF8("CROSS AUDIO · APRES LES CHAINES WT ET FM"), tok::cross};
+  WorkflowCard* crossBusCard_ = nullptr;
+  Caption *crossDirections_ = nullptr, *crossAudioIn_ = nullptr, *crossAudioOut_ = nullptr;
   Plate wtPlate_, fmPlate_, crossLeft_, crossGrid_, envPlate_, lfoPlate_, rndPlate_;
   std::vector<Section> wtSecs_, crossSecs_, rndSecs_;
   std::vector<ModGrip*> grips_;  // R2-O (O-1c) : toutes les poignées de la vue (visibles avec l'interrupteur du lot)

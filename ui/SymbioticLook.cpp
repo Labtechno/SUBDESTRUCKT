@@ -72,7 +72,7 @@ void SymbioticLook::drawLabel(juce::Graphics& g, juce::Label& label) {
 void SymbioticLook::drawButtonBackground(juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool down) {
   auto r = b.getLocalBounds().toFloat().reduced(2.0f, 2.5f);
   if (day::active(b)) {
-    day::painter().key(g, r, {}, day::state(!b.isEnabled(), down, over, sbd::ui::focusShown(b, false)), day::titanium, b.getClickingTogglesState(),
+    day::painter().key(g, r, {}, day::state(!b.isEnabled(), down, over, sbd::ui::focusShown(b, false)), day::workflow(b) && b.getHeight()<=26 ? juce::Colour() : day::titanium, b.getClickingTogglesState(),
                        b.getToggleState());
     return;
   }
@@ -93,7 +93,7 @@ void SymbioticLook::drawButtonBackground(juce::Graphics& g, juce::Button& b, con
 }
 
 void SymbioticLook::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool, bool down) {
-  g.setFont(getTextButtonFont(b, b.getHeight()));
+  g.setFont(day::workflow(b) ? day::painter().font(b.getHeight()>=28?13.f:11.f) : getTextButtonFont(b, b.getHeight()));
   g.setColour(day::active(b) ? day::graphite.withAlpha(b.isEnabled() ? 1.0f : 0.5f) : b.isEnabled() ? tok::text : tok::textMute);
   const int travel = (down && !b.getToggleState()) ? 1 : 0;
   g.drawFittedText(b.getButtonText(), b.getLocalBounds().reduced(6, 1).translated(0, travel), juce::Justification::centred, 2, 1.0f);
@@ -142,7 +142,17 @@ void SymbioticLook::drawComboBox(juce::Graphics& g, int w, int h, bool, int, int
 
 void SymbioticLook::positionComboBoxText(juce::ComboBox& c, juce::Label& l) {
   l.setBounds(10, 1, std::max(0, c.getWidth() - 34), std::max(0, c.getHeight() - 2));
-  l.setFont(getComboBoxFont(c));
+  l.setFont(day::active(c) && c.getHeight() >= 32 ? day::painter().font(14.f) : getComboBoxFont(c));
+}
+
+void SymbioticLook::drawComboBoxTextWhenNothingSelected(juce::Graphics& g, juce::ComboBox& c, juce::Label& l) {
+  if (!day::active(c)) {
+    juce::LookAndFeel_V4::drawComboBoxTextWhenNothingSelected(g, c, l);
+    return;
+  }
+  g.setColour(day::graphite.withAlpha(c.isEnabled() ? 0.75f : 0.5f));
+  g.setFont(l.getFont());
+  g.drawFittedText(c.getTextWhenNothingSelected(), l.getBounds(), l.getJustificationType(), 1, 0.9f);
 }
 
 void SymbioticLook::drawPopupMenuBackground(juce::Graphics& g, int w, int h) {
