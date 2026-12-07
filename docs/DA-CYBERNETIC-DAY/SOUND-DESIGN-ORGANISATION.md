@@ -1,6 +1,6 @@
 # SOUND DESIGN — organisation validée le 7 décembre 2026
 
-Le propriétaire valide WAVETABLE et FM par « ok je valide », puis CROSS par « je valide ». Ces images générées sont des **maquettes d’organisation**, non des captures du produit ni une validation technique. Leur inventaire est fondé sur `ui/SoundDesignV2.cpp::buildEngines`, `buildCross` et les relations décrites dans `ui/r2/HelpTexts.inc`.
+Le propriétaire valide WAVETABLE et FM par « ok je valide », puis CROSS et PROCESS, chacun par « je valide ». Ces images générées sont des **maquettes d’organisation**, non des captures du produit ni une validation technique. Leur inventaire est fondé sur `ui/SoundDesignV2.cpp::buildEngines`, `buildCross`, `buildProcess`, les paramètres contextuels de `ui/SoundDesignView.cpp` et les relations décrites dans `ui/r2/HelpTexts.inc` et `ui/FlowReader.cpp`.
 
 ## Navigation
 
@@ -38,6 +38,18 @@ La barre supérieure, le logo et les composants doivent reprendre la finition d�
 - Inventaire : **52 paramètres et une action CROSS RESET** : quatre paramètres directs, quatre profondeurs WT→OP, cinq paramètres du bus, 35 cellules, FREQ MODE et trois paramètres CROSS AUDIO.
 - Les flèches sont explicatives, non des câbles interactifs. Le dessin final doit relier le dosage WT→FM aux quatre destinations et le bus à sa ligne sans ambiguïté. Les profondeurs ne créent pas de connexion ; elles agissent sur les liaisons existantes. Aucun paramètre ni traitement ajouté.
 
+## PROCESS
+
+![Organisation PROCESS validée](maquettes-sound-design/PROCESS-ORGANISATION-VALIDEE.png)
+
+- En haut : SIGNAL FLOW représente les chaînes WT et FM en parallèle, leur réunion dans CROSS AUDIO, puis la chaîne GLOBAL, le gain et la sortie. Conserver les états et données du lecteur existant ; aucun signal ni indicateur fictif ajouté. Le clic existant sur FLT/DST ouvre le sélecteur de type du module correspondant.
+- En dessous : trois colonnes WT CHAIN, FM CHAIN, GLOBAL CHAIN ; les neuf emplacements restent visibles. Chaque chaîne conserve un FILTER et deux DESTRUCT. Les blocs OFF sont compacts, avec leur sélecteur de type accessible.
+- Les paramètres du type actif sont regroupés dans sa carte, avec ARM lorsqu’il existe. La sélection des paramètres repose sur `filterParamsFor` / `destructionParamsFor` ; conserver également les cas non illustrés, notamment le mode de feedback D2 et les poignées de modulation Y2.
+- Le filtre est placé avant les deux DESTRUCT en PRE, après en POST, conformément au moteur et au comportement existant. L’exemple montre WT en PRE et GLOBAL en POST ; il ne crée ni réordonnancement libre ni nouveaux routages.
+- À droite : OUTPUT SAFETY avec LIMITER et CEILING, puis les actions EXCITE et CAPTURE. EXCITE envoie une impulsion aux filtres configurés pour l’excitation manuelle ; CAPTURE conserve son action sur les modules D2/S2 actifs. Le gain montré dans SIGNAL FLOW reste une lecture, sans nouveau réglage ajouté ici.
+- Les types illustrés sont des exemples : WT F1 MULTI / N1 FOLD / OFF ; FM OFF / D1 CRUSH / S2 SPECTRAL ; GLOBAL S1 RING/SHIFT / OFF / F3 DRIVE en POST. Ils ne constituent pas une modification du preset initial. Les unités, couleurs et états finaux restent ceux du produit.
+- La légende PRE/POST devra écrire DESTRUCT 1 / DESTRUCT 2 ou DST1 / DST2 : les abréviations D1/D2 de l’image ne doivent pas être confondues avec les algorithmes D1 CRUSH et D2 GLITCH. Vérifier la lisibilité et le défilement pour les combinaisons de modules plus chargées que cet exemple.
+
 ## Portée et suite
 
-Les trois organisations WAVETABLE, FM et CROSS sont validées comme références de réalisation. Cette validation ne clôt ni DA-05 ni les réserves ROB-ASYNC/GC-01 et ne vaut pas preuve de bon fonctionnement d’écrans encore non intégrés. Vérifier les tailles, zooms et le mode Inspector lors de la réalisation : le repli adaptatif doit conserver toutes les commandes accessibles. PROCESS, MODULATION et MATRIX n’ont pas reçu de nouvelle maquette validée dans cette série.
+Les quatre organisations WAVETABLE, FM, CROSS et PROCESS sont validées comme références de réalisation. Cette validation ne clôt ni DA-05 ni les réserves ROB-ASYNC/GC-01 et ne vaut pas preuve de bon fonctionnement d’écrans encore non intégrés. Vérifier les tailles, zooms et le mode Inspector lors de la réalisation : le repli adaptatif doit conserver toutes les commandes accessibles. MODULATION et MATRIX n’ont pas reçu de nouvelle maquette validée dans cette série.

@@ -1,6 +1,6 @@
 # Reprise du chantier CYBERNETIC DAY par Codex
 
-> **Complément du 7 décembre :** retour d’usage positif du propriétaire (« J ai beaucoup testé la dernière version je n ai pas de problème particulier »), version exacte non confirmée. Il a validé la séparation ENGINES en WAVETABLE / FM puis les trois [maquettes d’organisation WAVETABLE, FM et CROSS](SOUND-DESIGN-ORGANISATION.md), exception explicite aux anciennes contraintes de disposition et de nombre d’onglets. Ces écrans ne sont pas encore intégrés ; aucune clôture technique de DA-05 n’est déduite. Le bilan daté du 6 décembre ci-dessous reste historique sur le retour d’usage.
+> **Complément du 7 décembre :** retour d’usage positif du propriétaire (« J ai beaucoup testé la dernière version je n ai pas de problème particulier »), version exacte non confirmée. Il a validé la séparation ENGINES en WAVETABLE / FM puis les quatre [maquettes d’organisation WAVETABLE, FM, CROSS et PROCESS](SOUND-DESIGN-ORGANISATION.md), exception explicite aux anciennes contraintes de disposition et de nombre d’onglets. Ces écrans ne sont pas encore intégrés ; aucune clôture technique de DA-05 n’est déduite. Le bilan daté du 6 décembre ci-dessous reste historique sur le retour d’usage.
 
 > **État actualisé le 6 décembre 2026.** Le texte initial ci-dessous décrit le
 > départ de DA-04 et reste conservé pour historique. Le propriétaire a depuis
