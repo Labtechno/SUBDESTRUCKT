@@ -107,5 +107,5 @@ Ne pas diffuser ce binaire. Les presets et projets ne sont pas modifies.
 EOF
 echo "Compilation terminee. Fermez Reason puis suivez l'installateur."
 echo "Sauvegarde conservee : $trial/sauvegarde"
-echo "Version a essayer : $version-b$build_number (c7d06a0)"
+echo "Version a essayer : $version-b$build_number (${commit:0:7})"
 open "$trial/packages/SUBDESTRUCKT_Installer.pkg"
