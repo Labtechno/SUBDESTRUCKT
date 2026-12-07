@@ -88,3 +88,5 @@ Les onze maquettes originales de SOUND DESIGN et ENGINEERING constituent la réf
 Réponse du propriétaire après présentation de la comparaison des onze onglets : « go ».
 
 Cette réponse autorise la reprise de l’intégration à partir des maquettes désormais prioritaires, puis sa vérification par de nouvelles captures. Elle ne constitue ni une validation des captures à venir, ni une conformité parfaite acquise, ni une clôture technique de DA-05. Les changements et les réserves sont décrits dans [DA-05-REPRISE-FIDELITE-MAQUETTES.md](DA-05-REPRISE-FIDELITE-MAQUETTES.md) ; l’audit et les preuves antérieurs restent conservés.
+
+| 12-07 | Encombrement à la taille par défaut | « En 1 440 × 900 on est obligé de scroll sur beaucoup de fenetre , je pense que la taille du bandeau est vraiment trop large » | Compacter le bandeau et adapter les espacements à 1440 × 900 ; aucune nouvelle validation artistique des captures ni clôture technique présumée. |

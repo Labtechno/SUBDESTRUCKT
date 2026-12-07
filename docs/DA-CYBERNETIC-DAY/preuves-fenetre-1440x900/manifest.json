@@ -1,0 +1,65 @@
+{
+  "source_commit": "0fb430d2689193af894a308f55ca31a3573ced87",
+  "captures": [
+    {
+      "page": "PERFORMANCE",
+      "capture": "00-performance.png",
+      "sha256": "1889ab1ed632f01fa9d5ceebb945caa9bc88013acaac2a742eb7717aa794b2fb"
+    },
+    {
+      "page": "WAVETABLE",
+      "capture": "01-wavetable.png",
+      "sha256": "59b536beff68ffa99f6be0b949f22448179c0588205f6756bd18a07c9e72e651"
+    },
+    {
+      "page": "FM",
+      "capture": "02-fm.png",
+      "sha256": "503641c6a150feb92e13fb701909f50ae00881ca75b7b5aa3645004ecd70b9c0"
+    },
+    {
+      "page": "CROSS",
+      "capture": "03-cross.png",
+      "sha256": "acf662b6417492c2dd63786da1f2a9bf340d66c3fcbcc3a7b98e723a01d93345"
+    },
+    {
+      "page": "PROCESS",
+      "capture": "04-process.png",
+      "sha256": "a8f54ae00ceb35f7a4a71cf6831580eec8ffa847ce638949c151da9c170b88c1"
+    },
+    {
+      "page": "MODULATION",
+      "capture": "05-modulation.png",
+      "sha256": "b9e648be0ee0fa6652530e72fe1dda9ea36178f14fe18f6d712a55c9010a064f"
+    },
+    {
+      "page": "MATRIX",
+      "capture": "06-matrix.png",
+      "sha256": "ba839f1fbe486042386251915780fae3a0ae3c0d6817fd13baf375621e48abf7"
+    },
+    {
+      "page": "FM-NETWORK",
+      "capture": "07-fm-network.png",
+      "sha256": "4f7fa4bae95652cbc65f7cc73234f66e525ebe6586d5eedcc6bd69b670fb4faf"
+    },
+    {
+      "page": "CROSS-NETWORK",
+      "capture": "08-cross-network.png",
+      "sha256": "7552496d366321d99e07292eb757c0d0c8e20af30d05448ef1e5ca51122a5b43"
+    },
+    {
+      "page": "BANK-LAB",
+      "capture": "09-bank-lab.png",
+      "sha256": "759458e849b2b47be066c4eda07fcd57b5c7280c00f3629aad3ff23a2ed567b1"
+    },
+    {
+      "page": "SETUP",
+      "capture": "10-setup.png",
+      "sha256": "dfd97f85da13ea8550a269852490830e92796479c3252566b254010eccae6bdd"
+    },
+    {
+      "page": "TOOLS",
+      "capture": "11-tools.png",
+      "sha256": "dd3253b4692bd04a18483aab89004e437a4be90cb2e0de977123fd288ec5ed95"
+    }
+  ]
+}
