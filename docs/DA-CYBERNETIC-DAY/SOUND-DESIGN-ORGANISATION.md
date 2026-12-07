@@ -50,6 +50,16 @@ La barre supérieure, le logo et les composants doivent reprendre la finition d�
 - Les types illustrés sont des exemples : WT F1 MULTI / N1 FOLD / OFF ; FM OFF / D1 CRUSH / S2 SPECTRAL ; GLOBAL S1 RING/SHIFT / OFF / F3 DRIVE en POST. Ils ne constituent pas une modification du preset initial. Les unités, couleurs et états finaux restent ceux du produit.
 - La légende PRE/POST devra écrire DESTRUCT 1 / DESTRUCT 2 ou DST1 / DST2 : les abréviations D1/D2 de l’image ne doivent pas être confondues avec les algorithmes D1 CRUSH et D2 GLITCH. Vérifier la lisibilité et le défilement pour les combinaisons de modules plus chargées que cet exemple.
 
+## MODULATION — simplification approuvée, maquette à établir
+
+Le 7 décembre, le propriétaire juge les poignées « DRAG » inutiles puisque l’assignation est accessible par clic droit, puis valide la proposition de les retirer par « je valide ».
+
+- Retirer les poignées d’assignation par glisser-déposer des cinq enveloppes et des quatre LFO, ainsi que les petites poignées de Random, Chaos et Followers dans la page MODULATION.
+- Conserver l’assignation par le menu du clic droit, les sources et les liaisons existantes. Aucun paramètre de modulation ni routage enregistré n’est supprimé.
+- Conserver les gestes d’édition des courbes d’enveloppe et de LFO : la suppression vise l’assignation par poignées, pas la manipulation de la forme.
+- Cette exception à la conservation des interactions est explicitement approuvée pour MODULATION. Elle ne s’étend pas automatiquement aux poignées Y2 de PROCESS ou à d’autres pages.
+- Décision enregistrée pour la future maquette et l’intégration ; aucun changement produit effectué dans ce commit documentaire. La maquette complète MODULATION reste à présenter.
+
 ## Portée et suite
 
 Les quatre organisations WAVETABLE, FM, CROSS et PROCESS sont validées comme références de réalisation. Cette validation ne clôt ni DA-05 ni les réserves ROB-ASYNC/GC-01 et ne vaut pas preuve de bon fonctionnement d’écrans encore non intégrés. Vérifier les tailles, zooms et le mode Inspector lors de la réalisation : le repli adaptatif doit conserver toutes les commandes accessibles. MODULATION et MATRIX n’ont pas reçu de nouvelle maquette validée dans cette série.
