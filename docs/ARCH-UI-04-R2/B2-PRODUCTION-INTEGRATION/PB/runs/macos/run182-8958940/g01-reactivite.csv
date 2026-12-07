@@ -1,0 +1,49 @@
+contexte;etat;rafraichissements_invalides;aire_mediane_px;aire_mediane_invalide_px;appels_vides;duree_mediane_ms;rendu_median_ms;reconstructions;origines
+PERF-SCOPE;jeu;30;46652;46652;0;0.097;4.302;0;ScopeView[502,487 436x107]:30|FmWaveScreen#FM wave:4
+PERF-SCOPE;repos;1;0;57692;0;0.023;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1|ScopeView[502,487 436x107]:1
+PERF-SCOPE;masque;0;0;0;0;0.001;0.000;0;
+PERF-SPECTRUM;jeu;30;46652;46652;0;0.153;8.783;0;ScopeView[502,487 436x107]:30|FmWaveScreen#FM wave:7
+PERF-SPECTRUM;repos;1;0;57692;0;0.026;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1|ScopeView[502,487 436x107]:1
+PERF-SPECTRUM;masque;0;0;0;0;0.000;0.000;0;
+PERF-XY;jeu;30;46652;46652;0;0.147;6.715;0;ScopeView[502,487 436x107]:30|FmWaveScreen#FM wave:5
+PERF-XY;repos;1;0;57692;0;0.020;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1|ScopeView[502,487 436x107]:1
+PERF-XY;masque;0;0;0;0;0.001;0.000;0;
+SD-ENGINES;jeu;0;0;0;0;0.051;0.000;0;
+SD-ENGINES;repos;1;0;11040;0;0.051;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1
+SD-ENGINES;masque;0;0;0;0;0.000;0.000;0;
+SD-PROCESS;jeu;0;0;0;0;0.058;0.000;0;
+SD-PROCESS;repos;1;0;189280;0;0.063;0.000;0;FlowPanel[8,162 1114x160]:1|HudDisplay#Output Peak (dBFS, block peak at:1
+SD-PROCESS;masque;0;0;0;0;0.001;0.000;0;
+SD-MODULATION;jeu;14;0;281280;0;0.137;0.000;0;TimeEnvelopeEditor#Envelope editor AUX1 (real time):14|TimeEnvelopeEditor#Envelope editor AUX2 (real time):14|TimeEnvelopeEditor#Envelope editor FM (real time):14|TimeEnvelopeEditor#Envelope editor WT (real time):14|TimeEnvelopeEditor#Envelope editor AMP (real time):11
+SD-MODULATION;repos;1;0;11040;0;0.092;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1
+SD-MODULATION;masque;0;0;0;0;0.001;0.000;0;
+ENG-0;jeu;0;0;0;0;0.029;0.000;0;
+ENG-0;repos;1;0;11040;0;0.011;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1
+ENG-0;masque;0;0;0;0;0.001;0.000;0;
+ENG-1;jeu;0;0;0;0;0.031;0.000;0;
+ENG-1;repos;1;0;11040;0;0.026;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1
+ENG-1;masque;0;0;0;0;0.001;0.000;0;
+ENG-2;jeu;30;277676;277676;0;0.117;9.417;0;NeuralView#Modulation links, network:30
+ENG-2;repos;1;0;11040;0;0.019;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1
+ENG-2;masque;0;0;0;0;0.001;0.000;0;
+ENG-3;jeu;0;0;0;0;0.041;0.000;0;
+ENG-3;repos;1;0;11040;0;0.015;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1
+ENG-3;masque;0;0;0;0;0.001;0.000;0;
+ENG-4;jeu;0;0;0;0;0.041;0.000;0;
+ENG-4;repos;1;0;11040;0;0.014;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1
+ENG-4;masque;0;0;0;0;0.002;0.000;0;
+ENG-5;jeu;0;0;0;0;0.036;0.000;0;
+ENG-5;repos;1;0;11040;0;0.013;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1
+ENG-5;masque;0;0;0;0;0.001;0.000;0;
+ENG-6;jeu;23;15775;15775;0;0.179;1.441;0;EngineeringDiagnostic[24,574 631x252]:23
+ENG-6;repos;1;0;26815;0;0.062;0.000;0;EngineeringDiagnostic[24,574 631x252]:1|HudDisplay#Output Peak (dBFS, block peak at:1
+ENG-6;masque;0;0;0;0;0.001;0.000;0;
+ENG-7;jeu;0;0;0;0;0.073;0.000;0;
+ENG-7;repos;1;0;11040;0;0.013;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1
+ENG-7;masque;0;0;0;0;0.001;0.000;0;
+ENG-8;jeu;20;15775;15775;0;0.181;1.196;0;EngineeringDiagnostic[24,574 631x252]:20
+ENG-8;repos;1;0;26815;0;0.060;0.000;0;EngineeringDiagnostic[24,574 631x252]:1|HudDisplay#Output Peak (dBFS, block peak at:1
+ENG-8;masque;0;0;0;0;0.001;0.000;0;
+ENG-9;jeu;0;0;0;0;0.105;0.000;0;
+ENG-9;repos;1;0;11040;0;0.031;0.000;0;HudDisplay#Output Peak (dBFS, block peak at:1
+ENG-9;masque;0;0;0;0;0.001;0.000;0;
