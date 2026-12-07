@@ -1,5 +1,7 @@
 # CYBERNETIC DAY — intégration des parcours, 7 décembre 2026
 
+> **Rectification après comparaison visuelle du 7 décembre :** les pages décrites ici intègrent des regroupements et des fonctions, mais leur apparence n’est pas suffisamment fidèle aux maquettes. Le propriétaire désigne désormais les onze images comme « la reference ultime ». Lire [COMPARAISON-MAQUETTES-INTEGRATION.md](COMPARAISON-MAQUETTES-INTEGRATION.md) avant toute reprise. Les captures ci-dessous restent les preuves de l’état livré, pas une preuve de conformité artistique.
+
 Le propriétaire autorise la réalisation globale : « go pour toutes les modifs , au boulot :) ». Les maquettes approuvées deviennent des pages du véritable éditeur JUCE. Cette livraison concerne l’interface ; aucun fichier du moteur DSP, identifiant de paramètre, format de preset ou règle de routage n’est modifié.
 
 ## Pages intégrées

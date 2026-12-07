@@ -76,3 +76,9 @@ DA-03 font foi.
 | 2026-12-07 | Dézoom automatique du réseau MODULATION · NEURAL | « derniere chose , j'aimerais un dézoom auto du cadre network modulation neural dans le cas pour beaucoup de liasons dépasserais le cadre actuel . » | Adapter automatiquement l’échelle du graphe au cadre en cas de débordement ; préserver toutes les liaisons et les interactions. Scope MATRIX/NEURAL uniquement, zoom manuel des enveloppes maintenu. Demande consignée, non implémentée. |
 
 | 2026-12-07 | Autorisation de réalisation globale | « go pour toutes les modifs , au boulot :) » | Intégrer les parcours approuvés de SOUND DESIGN et ENGINEERING, la modulation avancée dans MATRIX, le zoom manuel des enveloppes et le dézoom automatique du réseau ; étendre les matières et décors CYBERNETIC DAY. Compte rendu dans `DA-05-INTEGRATION-WORKFLOW.md`. Aucune clôture des critères techniques déduite. |
+
+## Priorité des maquettes — 7 décembre 2026
+
+Citation du propriétaire : « ces maquettes doivent etre la reference ultime . Maintenant compare avec ton travail et les captures qui en résultes ».
+
+Les onze maquettes originales de SOUND DESIGN et ENGINEERING constituent la référence visuelle prioritaire : composition, proportions, hiérarchie, matériaux et lisibilité. MATRIX utilise la dernière variante avancée. Les exigences fonctionnelles ultérieures (zoom manuel des enveloppes, adaptation du seul réseau MATRIX, retrait des poignées et de l’onglet ENGINEERING → MODULATION) restent applicables. Aucune validation visuelle du rendu intégré n’est déduite. La comparaison documente les écarts de c7d06a0 et les corrections nécessaires : [COMPARAISON-MAQUETTES-INTEGRATION.md](COMPARAISON-MAQUETTES-INTEGRATION.md).
