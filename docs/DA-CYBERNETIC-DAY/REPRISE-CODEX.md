@@ -4,6 +4,8 @@
 
 > **MATRIX avancée, référence actuelle du 7 décembre :** cartes et réseau conservés, éditeur avancé repliable (courbe Custom, cadence, lissage, verrouillage), recherche/filtres et TABLE ; 64 liaisons accessibles. Nouvelle maquette validée dans `maquettes-sound-design/MATRIX-AVANCEE-ORGANISATION-VALIDEE.png`, remplaçant la première organisation en cartes comme référence actuelle. Le propriétaire valide le transfert des fonctions d’ENGINEERING → MODULATION vers MATRIX avant suppression de cet onglet. SOUND DESIGN → MODULATION conserve les sources. Aucune intégration effectuée.
 
+> **Complément MATRIX :** dézoom automatique demandé pour MODULATION · NEURAL lorsque le graphe dépasserait son cadre. Adapter le contenu, préserver les interactions et stabiliser la vue pendant les gestes ; aucun changement au zoom manuel des enveloppes. Demande consignée dans `SOUND-DESIGN-ORGANISATION.md`, non implémentée.
+
 > **ENGINEERING, cinq maquettes validées :** FM NETWORK, CROSS NETWORK, BANK LAB, SETUP, TOOLS ; références et inventaire dans [ENGINEERING-ORGANISATION.md](ENGINEERING-ORGANISATION.md). La proposition ENGINEERING MODULATION est écartée. Les images montrent encore la navigation intermédiaire à six onglets : la cible finale en compte cinq, après transfert fonctionnel vers MATRIX. Pas de clôture technique déduite.
 
 > **État actualisé le 6 décembre 2026.** Le texte initial ci-dessous décrit le

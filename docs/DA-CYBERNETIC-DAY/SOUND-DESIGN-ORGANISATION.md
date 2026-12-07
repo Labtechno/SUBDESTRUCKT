@@ -107,6 +107,18 @@ Le propriétaire approuve la suppression de l’onglet MODULATION d’ENGINEERIN
 
 La nouvelle maquette est validée comme organisation ; le regroupement et la suppression de l’ancien onglet ne sont **pas encore implémentés**. Voir aussi [ENGINEERING — organisation](ENGINEERING-ORGANISATION.md).
 
+### Dézoom automatique du réseau NEURAL — demande du propriétaire
+
+Le 7 décembre, après validation de MATRIX avancée, le propriétaire demande un dézoom automatique lorsque de nombreuses liaisons dépasseraient le cadre **MODULATION · NEURAL**. Cette instruction complète la maquette validée et concerne uniquement la vue réseau de MATRIX ; les cinq enveloppes gardent leur zoom manuel indépendant.
+
+- Ajuster automatiquement l’échelle du contenu du graphe lorsqu’il dépasserait la surface intérieure disponible, avec une marge pour les nœuds, libellés, courbes de liaison et annotations. Le cadre, son titre, les cartes et leurs commandes conservent leur taille.
+- Déclencher l’ajustement sur un changement structurel du graphe ou de l’espace disponible (ajout/chargement de liaisons, développement d’une destination, redimensionnement, Inspector). Le nombre de liaisons seul ne doit pas provoquer un dézoom si le contenu tient déjà dans le cadre.
+- Stabiliser l’échelle pendant les gestes d’édition et les animations de modulation ; ne pas recadrer à chaque bloc de télémétrie. Un retrait de liaison ne doit pas entraîner un va-et-vient de zoom. Ces règles de stabilité sont des précisions de réalisation de la demande, pas une nouvelle commande sonore.
+- Conserver la sélection et adapter les zones de clic à la transformation du graphe. Aucune liaison ne doit être supprimée ou masquée par cet ajustement. Les cartes, la vue TABLE et l’éditeur avancé restent disponibles pour lire et éditer précisément un réseau dense.
+- Recette future : réseau clairsemé inchangé, réseau chargé jusqu’à 64 liaisons, destinations développées, petite fenêtre et Inspector ouvert, sélection et édition après dézoom. Vérifier les bornes dessinées et la lisibilité ; ne pas promettre que 64 liaisons simultanées seront toutes également faciles à lire.
+
+Demande enregistrée pour l’intégration ; comportement non encore implémenté.
+
 ## Portée et suite
 
 Les cinq organisations WAVETABLE, FM, CROSS, PROCESS et MATRIX sont validées comme références de réalisation. Cette validation ne clôt ni DA-05 ni les réserves ROB-ASYNC/GC-01 et ne vaut pas preuve de bon fonctionnement d’écrans encore non intégrés. Vérifier les tailles, zooms et le mode Inspector lors de la réalisation : le repli adaptatif doit conserver toutes les commandes accessibles. La maquette globale MODULATION reste proposée ; le retrait des poignées DRAG et le fonctionnement du zoom manuel indépendant sont validés séparément.
