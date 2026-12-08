@@ -565,7 +565,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
     juce::MessageManager::callAsync([safe] {
       if (auto* e = safe.getComponent()) {
         for (auto& v : e->views_) v->refreshState();
-        e->refreshWavetableAxes();
+        e->refreshControlAvailability();
       }
     });
   });
@@ -573,7 +573,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   setResizeLimits(960, 640, 2560, 1600);  // minimum candidat 960 x 640 (ARCH-UI-03), vérifié par UI04-SIZE
   setSize(1440, 900);
   showSpace(0);
-  refreshWavetableAxes();
+  refreshControlAvailability();
   startTimerHz(tok::refreshHz);
 }
 
@@ -1157,7 +1157,7 @@ void MainEditor::refreshAutonomyDisplay() {
 }
 
 
-void MainEditor::refreshWavetableAxes() {
+void MainEditor::refreshControlAvailability() {
   // Analyse des formes préparées une seule fois par changement de banque, jamais dans paint() ni sur le fil audio.
   // Ni la présence d'une note, ni le volume/mix, ni la position courante ne déterminent la disponibilité d'un axe.
   const auto bankId = proc_.currentBank();
@@ -1173,23 +1173,24 @@ void MainEditor::refreshWavetableAxes() {
   }
   // Une profondeur de base nulle peut être relevée par une modulation. Garder un état structurel stable,
   // indépendant de la phase instantanée du LFO/enveloppe, sans confondre route désactivée et route utilisable.
-  if (wtAxisModRevision_ != ctx_.modRevision) {
-    wtAxisModRevision_ = ctx_.modRevision;
-    wtDepthModulated_.fill(false);
+  if (contextModRevision_ != ctx_.modRevision) {
+    contextModRevision_ = ctx_.modRevision;
+    contextPositiveMod_.fill(false);
     const auto status = modRouteStatus(ctx_.mod);
+    constexpr std::array<ParamId, 5> gates{ParamId::WtZADepth, ParamId::WtZBDepth, ParamId::CrossMaster, ParamId::CrossFwd, ParamId::CrossRev};
     for (size_t i = 0; i < ctx_.mod.routes.size(); ++i) {
       const auto& r = ctx_.mod.routes[i];
-      const int slot = r.dest == ParamId::WtZADepth ? 0 : r.dest == ParamId::WtZBDepth ? 1 : -1;
-      if (slot < 0 || status[i] != ModInactive::Active || r.depth == 0.f) continue;
+      const auto gate = std::find(gates.begin(), gates.end(), r.dest);
+      if (gate == gates.end() || status[i] != ModInactive::Active || r.depth == 0.f) continue;
       const auto course = modCourse(r);
-      if (std::max(course.lo*r.depth, course.hi*r.depth) > 0.f) wtDepthModulated_[static_cast<size_t>(slot)] = true;
+      if (std::max(course.lo*r.depth, course.hi*r.depth) > 0.f) contextPositiveMod_[static_cast<size_t>(gate-gates.begin())] = true;
     }
   }
   const auto& params = proc_.parameters();
   const bool za = params.base(idx(ParamId::WtZAType)) != 0.f;
   const bool zb = params.base(idx(ParamId::WtZBType)) != 0.f;
-  const bool z = (za && (params.base(idx(ParamId::WtZADepth)) > 0.f || wtDepthModulated_[0])) ||
-                 (zb && (params.base(idx(ParamId::WtZBDepth)) > 0.f || wtDepthModulated_[1]));
+  const bool z = (za && (params.base(idx(ParamId::WtZADepth)) > 0.f || contextPositiveMod_[0])) ||
+                 (zb && (params.base(idx(ParamId::WtZBDepth)) > 0.f || contextPositiveMod_[1]));
   for (auto* b : ctx_.registry) {
     const char* reason = nullptr;
     switch (b->boundId()) {
@@ -1200,6 +1201,78 @@ void MainEditor::refreshWavetableAxes() {
     }
     if (auto* knob = dynamic_cast<ContinuousControl*>(b))
       knob->setInactive(reason != nullptr, reason ? help::line(reason, help::Lang::En) : juce::String());
+  }
+  refreshCrossControls(z ? nullptr : (za || zb ? "reason.wt_z_depth_zero" : "reason.wt_z_off"));
+}
+
+void MainEditor::refreshCrossControls(const char* wtZReason) {
+  const auto params = proc_.parameters().values();
+  const int direction = params.choice(ParamId::CrossDir);
+  const bool master = params[ParamId::CrossMaster] > 0.f || contextPositiveMod_[2];
+  const bool forward = params[ParamId::CrossFwd] > 0.f || contextPositiveMod_[3];
+  const bool reverse = params[ParamId::CrossRev] > 0.f || contextPositiveMod_[4];
+  constexpr std::array<ParamId, 4> opEnable{ParamId::Op1Enable, ParamId::Op2Enable, ParamId::Op3Enable, ParamId::Op4Enable};
+  const auto enabled = [&](int node) {
+    return node < kNodeOP1 || node > kNodeOP4 || params[opEnable[static_cast<size_t>(node-kNodeOP1)]] >= .5f;
+  };
+  const bool anyOperator = enabled(kNodeOP1) || enabled(kNodeOP2) || enabled(kNodeOP3) || enabled(kNodeOP4);
+  std::array<bool, kMaxRoutes> present{};
+  for (const auto& route : proc_.currentRoutes()) {
+    const int slot = routeSlot(route.src, route.dst);
+    if (slot >= 0) present[static_cast<size_t>(slot)] = true;
+  }
+  std::array<const char*, kNumParams> reasons{};
+  std::array<bool, kNumParams> managed{};
+  const auto mark = [&](ParamId id, const char* reason) {
+    managed[static_cast<size_t>(idx(id))] = true;
+    reasons[static_cast<size_t>(idx(id))] = reason;
+  };
+  bool hasForward = false, hasReverse = false, hasBus = false;
+  for (int slot = 0; slot < kMaxRoutes; ++slot) {
+    const auto& route = routeSlotInfo(slot);
+    if (route.kind == RouteKind::Internal) continue;
+    // CROSS prend les signaux avant niveau/mute/mix : seul ENABLE coupe réellement un opérateur.
+    const char* reason = nullptr;
+    if (!present[static_cast<size_t>(slot)]) reason = "reason.no_route";
+    else if (!enabled(route.src) || !enabled(portNode(route.dst)) || (route.src == kNodeBUS && !anyOperator))
+      reason = "reason.cross_operator_off";
+    else if (route.dst == kPortWtX && !wtAxisX_) reason = "reason.wt_x_flat";
+    else if (route.dst == kPortWtY && !wtAxisY_) reason = "reason.wt_y_flat";
+    else if (route.dst == kPortWtZ) reason = wtZReason;
+    if (!reason) {
+      if (route.kind == RouteKind::CrossForward) hasForward = true;
+      else { hasReverse = true; hasBus |= route.src == kNodeBUS; }
+      if ((route.kind == RouteKind::CrossForward && direction == 2) ||
+          (route.kind == RouteKind::CrossReverse && direction == 1)) reason = "reason.cross_direction";
+      else if (!master) reason = "reason.cross_master_zero";
+      else if (route.kind == RouteKind::CrossForward && !forward) reason = "reason.cross_forward_zero";
+      else if (route.kind == RouteKind::CrossReverse && !reverse) reason = "reason.cross_reverse_zero";
+    }
+    // Sa propre profondeur nulle ne désactive jamais une liaison présente et utilisable.
+    mark(route.depthParam, reason);
+  }
+  // Hiérarchie de remise en service : le Master reste utilisable même si les facteurs/profondeurs sont à zéro.
+  const bool allowedRoute = (hasForward && direction != 2) || (hasReverse && direction != 1);
+  mark(ParamId::CrossMaster, allowedRoute ? nullptr : (hasForward || hasReverse ? "reason.cross_direction" : "reason.cross_no_usable"));
+  mark(ParamId::CrossFwd, direction == 2 ? "reason.cross_direction" : !hasForward ? "reason.cross_no_usable" : !master ? "reason.cross_master_zero" : nullptr);
+  mark(ParamId::CrossRev, direction == 1 ? "reason.cross_direction" : !hasReverse ? "reason.cross_no_usable" : !master ? "reason.cross_master_zero" : nullptr);
+  const char* busReason = !hasBus ? "reason.cross_no_bus_route" : direction == 1 ? "reason.cross_direction" :
+                          !master ? "reason.cross_master_zero" : !reverse ? "reason.cross_reverse_zero" : nullptr;
+  for (int op = 0; op < 4; ++op) {
+    // En mode Normalized, TOUS les poids entrent dans le dénominateur, y compris ceux des opérateurs désactivés.
+    const auto reason = !busReason && params.choice(ParamId::CrossBusMode) == 0 && !enabled(kNodeOP1+op)
+                            ? "reason.cross_operator_off" : busReason;
+    mark(static_cast<ParamId>(idx(ParamId::CrossBusW1)+op), reason);
+  }
+  // Le mélange audio est indépendant des facteurs du réseau CROSS. Même un crossfade tout à gauche/droite reste utile.
+  mark(ParamId::CrossAudioAmount, params.choice(ParamId::CrossAudioMode) == 0 ? "reason.cross_audio_mix" : nullptr);
+  for (auto* control : ctx_.registry) {
+    const int id = idx(control->boundId());
+    if (id < 0 || id >= kNumParams || !managed[static_cast<size_t>(id)]) continue;
+    if (auto* knob = dynamic_cast<ContinuousControl*>(control)) {
+      const auto reason = reasons[static_cast<size_t>(id)];
+      knob->setInactive(reason != nullptr, reason ? help::line(reason, help::Lang::En) : juce::String());
+    }
   }
 }
 
@@ -1260,7 +1333,7 @@ void MainEditor::timerCallback() {
     if (inspectorOpen_) inspector_->refresh();
   }
   views_[space_]->tick();
-  refreshWavetableAxes();
+  refreshControlAvailability();
   // télémétrie : seules les commandes visibles sont rafraîchies (aucune écriture DSP)
   const auto reg = ctx_.registry;
   for (auto* b : reg)

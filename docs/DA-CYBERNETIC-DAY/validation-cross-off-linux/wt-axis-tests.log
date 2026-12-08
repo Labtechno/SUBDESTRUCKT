@@ -1,0 +1,34 @@
+WT-AXIS-OFF saw-off page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF saw-off page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF basic-x-only page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF basic-x-only page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF metal-xy page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF metal-xy page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF bank-undo page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF bank-undo page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF user-duplicates page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF user-duplicates page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF user-edited page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF user-edited page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF user-edit-undo page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF user-edit-undo page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF single-wave-z-active page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF single-wave-z-active page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-zero-depth page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-zero-depth page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-depth-modulated page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-depth-modulated page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-depth-route-disabled page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-depth-route-disabled page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-negative-unipolar-depth page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-negative-unipolar-depth page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-negative-bipolar-depth page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-negative-bipolar-depth page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-from-slot-b page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-from-slot-b page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF muted-wt-keeps-capabilities page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF muted-wt-keeps-capabilities page=1 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-types-off page=0 flags=1 editable=1 appearance=1 explanations=1
+WT-AXIS-OFF z-types-off page=1 flags=1 editable=1 appearance=1 explanations=1
+
+wt_axis_off : 164 controles, 0 echecs, 0 criteres rapportes

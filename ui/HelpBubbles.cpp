@@ -314,7 +314,9 @@ juce::String inactiveLine(const juce::String& why, Lang l) {
   // raisons connues de l'interface (PERFORMANCE, réseaux d'ENGINEERING), écrites en anglais par les vues ; une autre raison
   // passe telle quelle
   juce::String w = why;
-  for (const char* k : {"reason.type_off", "reason.not_used", "reason.no_route", "reason.wt_x_flat", "reason.wt_y_flat", "reason.wt_z_off", "reason.wt_z_depth_zero"})
+  for (const char* k : {"reason.type_off", "reason.not_used", "reason.no_route", "reason.wt_x_flat", "reason.wt_y_flat", "reason.wt_z_off", "reason.wt_z_depth_zero",
+                      "reason.cross_operator_off", "reason.cross_direction", "reason.cross_master_zero", "reason.cross_forward_zero", "reason.cross_reverse_zero",
+                      "reason.cross_no_usable", "reason.cross_no_bus_route", "reason.cross_audio_mix"})
     if (why == line(k, Lang::En)) w = line(k, l);
   return line("state.inactive_why", l, w);
 }

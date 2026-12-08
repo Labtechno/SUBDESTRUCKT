@@ -93,7 +93,8 @@ class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropCo
   void refreshBar();
   void layoutBar();
   void refreshAutonomyDisplay();
-  void refreshWavetableAxes();
+  void refreshControlAvailability();
+  void refreshCrossControls(const char* wtZReason);
   void updatePeakHold();
   void layoutContent();
   SubdestrucktProcessor& proc_;
@@ -101,8 +102,8 @@ class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropCo
   UiContext ctx_;
   std::string wtAxisBank_;
   bool wtAxisX_ = true, wtAxisY_ = true;
-  std::uint64_t wtAxisModRevision_ = ~std::uint64_t{0};
-  std::array<bool, 2> wtDepthModulated_{};
+  std::uint64_t contextModRevision_ = ~std::uint64_t{0};
+  std::array<bool, 5> contextPositiveMod_{}; // ZA/ZB depth, CROSS master/forward/reverse
   help::TooltipWindow tooltips_{this, ctx_, 700};  // R2-P : nouvelles bulles derrière l'interrupteur ctx_.helpBubbles
   // barre globale
   juce::Component bar_;
