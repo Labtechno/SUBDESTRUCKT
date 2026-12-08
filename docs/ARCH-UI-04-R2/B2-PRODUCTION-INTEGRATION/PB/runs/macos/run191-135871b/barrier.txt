@@ -1,0 +1,2 @@
+BARRIERE : wrapper : ligne de synthese absente (suite interrompue, crash ou timeout ; code 139)
+BARRIERE : REFUS
