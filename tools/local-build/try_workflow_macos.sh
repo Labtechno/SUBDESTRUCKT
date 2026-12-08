@@ -1,5 +1,5 @@
 #!/bin/bash
-# Essai prive demande par le proprietaire : compiler c880ac7, verifier le VST3
+# Essai prive demande par le proprietaire : compiler 40ce6b0, verifier le VST3
 # avec pluginval, sauvegarder l'installation et ouvrir Installer. Ce chemin
 # n'est PAS une livraison qualifiee ; build_local_macos.sh reste inchange.
 set -euo pipefail
@@ -17,12 +17,12 @@ for tool in git cmake ninja xcrun curl shasum unzip ditto codesign lipo pkgutil 
 done
 
 root="$(cd "$(dirname "$0")/../.." && pwd -P)"
-commit=c880ac7d442ca3791037bbb64554174faa0adc9e
+commit=40ce6b0bbfb8a24b6922a29f89383fa519b5a1a4
 git -C "$root" cat-file -e "$commit^{commit}" || die "Commit absent : executez git fetch origin."
 work="$root/local-build"
 [ ! -L "$work" ] || die "local-build est un lien symbolique."
 mkdir -p "$work"
-trial="$(mktemp -d "$work/essai-c880ac7-XXXXXX")"
+trial="$(mktemp -d "$work/essai-40ce6b0-XXXXXX")"
 echo "ESSAI PRIVE CYBERNETIC DAY — qualification complete encore ouverte"
 echo "Dossier et journaux : $trial"
 src="$trial/src"
