@@ -171,6 +171,7 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   std::string redoLabel() const;
   bool randomize(const RandomOptions& o);
   bool mutate(const RandomOptions& o);
+  int randomSkippedInactive() const noexcept { return randomSkippedInactive_.load(std::memory_order_relaxed); }
   void evolveStart(const RandomOptions& o, EvolveMode m, float rateHz);
   void evolveStop();
   void evolveReset();
@@ -221,6 +222,7 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   std::array<std::atomic<float>, kNumParams> evolved_{};
   std::array<std::atomic<bool>, kNumParams> evolvedOn_{};
   std::atomic<bool> evolveActive_{false};
+  std::atomic<int> randomSkippedInactive_{-1};  // last completed draw, UI feedback only
   double lastTimer_ = 0.0;
   PresetLibrary library_;
   std::string presetName_ = "Init (0.1.0-b5)";

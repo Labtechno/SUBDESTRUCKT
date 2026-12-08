@@ -64,6 +64,33 @@ static int testDayWorkflow(const char* directory) {
         "default window remains 1440x900 at 100 percent");
   save(*m, "1440x900-performance");
   check(m->numTabs(1) == 6, "six Sound Design tabs");
+  // The expanded catalogue must be selectable through both real selectors,
+  // with the same stable bank identity used by presets and Undo.
+  m->showSubTab(1, 0); m->refreshNow(); m->refreshLayout();
+  juce::ComboBox* waveBanks = nullptr;
+  visit([&](juce::Component& c) {
+    if (c.getTitle() == "Wavetable bank" && c.isShowing()) waveBanks = dynamic_cast<juce::ComboBox*>(&c);
+  });
+  check(waveBanks && waveBanks->getNumItems() >= 30 && waveBanks->getItemText(29) == "Noise Constellation",
+        "Sound Design exposes all thirty factory banks in stable order");
+  const auto beforeBank = p.snapshotState();
+  if (waveBanks) {
+    waveBanks->setSelectedId(30, juce::dontSendNotification);
+    if (waveBanks->onChange) waveBanks->onChange();
+  }
+  m->refreshNow(); m->refreshLayout();
+  check(p.currentBank() == "factory:noise_constellation", "new bank selection reaches the actual processor");
+  save(*m, "1440x900-wavetable-catalogue30");
+  m->showSubTab(2, 3); m->refreshNow(); m->refreshLayout();
+  juce::ComboBox* labBanks = nullptr;
+  visit([&](juce::Component& c) {
+    if (c.getComponentID() == "action:eng.bank.bank") labBanks = dynamic_cast<juce::ComboBox*>(&c);
+  });
+  check(labBanks && labBanks->getNumItems() >= 30 && labBanks->getSelectedId() == 30 &&
+            labBanks->getItemText(29).startsWith("Noise Constellation"),
+        "Bank Lab catalogue and selected bank agree with Sound Design");
+  save(*m, "1440x900-banklab-catalogue30");
+  check(p.undo() && p.snapshotState() == beforeBank, "one Undo restores the previous bank and complete patch");
   for (auto size : {juce::Point<int>{1536, 1024}, juce::Point<int>{1440, 1000}, juce::Point<int>{1440, 900}, juce::Point<int>{960, 760}}) {
     m->setSize(size.x, size.y);
     host.setSize(size.x, size.y);

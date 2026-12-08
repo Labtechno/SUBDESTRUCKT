@@ -1,4 +1,5 @@
 #include "PresetOps.h"
+#include "RandomContext.h"
 
 #include <algorithm>
 #include <cctype>
@@ -133,17 +134,24 @@ bool randomTopologyLinks(PluginState& state, const RandomOptions& opt, bool muta
   if (!table.assign(state.routes, state.nextRouteId, error)) return false;
   for (int network = 0; network < 2; ++network) {
     if (!opt.linkNetworks[static_cast<size_t>(network)]) continue;
+    if (opt.contextual) state.routes = table.routes();
     std::vector<Route> editable;
+    std::array<bool,kMaxRoutes> protectedSlots{};
     int protectedCount = 0;
     for (const auto& route : table.routes()) {
       const int slot = routeSlot(route.src, route.dst);
       if (linkNetwork(slot) != network) continue;
-      if (destinationProtected(routeSlotInfo(slot).depthParam, opt)) ++protectedCount;
+      if (destinationProtected(routeSlotInfo(slot).depthParam, opt) ||
+          (opt.contextual && opt.linkMode == RandomLinkMode::Rewire && state.params[routeSlotInfo(slot).depthParam] == 0)) {
+        ++protectedCount; protectedSlots[static_cast<size_t>(slot)] = true;
+      }
       else editable.push_back(route);
     }
     if (opt.linkMode == RandomLinkMode::Depths) {
+      const auto context = opt.contextual ? computeRandomContext(state) : RandomContext{};
       for (const auto& route : editable) {
         const auto id = routeSlotInfo(routeSlot(route.src, route.dst)).depthParam;
+        if (opt.contextual && !context.active(id)) continue;
         const float value = sanitize(id, randomFloat(paramSpec(id), state.params[id], mutate, rng, intensity, scale));
         if (state.params[id] != value) ++changed;
         state.params[id] = value;
@@ -152,10 +160,13 @@ bool randomTopologyLinks(PluginState& state, const RandomOptions& opt, bool muta
     }
     std::vector<int> available;
     for (int slot = 0; slot < kMaxRoutes; ++slot)
-      if (linkNetwork(slot) == network && !destinationProtected(routeSlotInfo(slot).depthParam, opt)) available.push_back(slot);
+      if (linkNetwork(slot) == network && !protectedSlots[static_cast<size_t>(slot)] && !destinationProtected(routeSlotInfo(slot).depthParam, opt) &&
+          (!opt.contextual || randomConnectionRelevant(state, routeSlotInfo(slot).src, routeSlotInfo(slot).dst))) available.push_back(slot);
     shuffleLinks(available, rng);
     const bool rewire = opt.linkMode == RandomLinkMode::Rewire;
     const int desired = rewire ? static_cast<int>(editable.size()) : std::max(0, std::clamp(opt.linkCount, 1, 16) - protectedCount);
+    // Rebrancher conserve le nombre : sans assez de destinations utiles, garder ce réseau intact.
+    if (rewire && available.size() < editable.size()) continue;
     const size_t count = std::min(static_cast<size_t>(desired), available.size());
     // Éviter de retenir la même paire quand une alternative reste disponible.
     if (rewire && available.size() > 1)
@@ -202,7 +213,14 @@ bool randomModLinks(PluginState& state, const RandomOptions& opt, bool mutate, R
   if (!opt.linkNetworks[2]) return true;
   auto& matrix = state.mod;
   if (opt.linkMode == RandomLinkMode::Depths) {
+    auto probe = state;
+    if (opt.contextual) for (auto& route : probe.mod.routes)
+      if (!protectedMod(route,opt) && route.depth == 0) route.depth = .1f;
+    const auto context = opt.contextual ? computeRandomContext(probe) : RandomContext{};
+    const auto statuses = modRouteStatus(matrix);
     for (auto& route : matrix.routes) if (!protectedMod(route, opt)) {
+      const size_t index = static_cast<size_t>(&route - matrix.routes.data());
+      if (opt.contextual && (statuses[index] != ModInactive::Active || !context.modRoutes[index])) continue;
       const float depth = randomModDepth(route.depth, mutate, rng, intensity, scale);
       if (depth != route.depth) ++changed;
       route.depth = depth;
@@ -237,6 +255,10 @@ bool randomModLinks(PluginState& state, const RandomOptions& opt, bool mutate, R
         candidate.routes.push_back(route);
       }
       if (!modCandidateAllowed(candidate, index, statuses)) continue;
+      if (opt.contextual) {
+        PluginState probe = state; probe.mod = candidate;
+        if (!computeRandomContext(probe).modRoutes[index]) continue;
+      }
       target = std::move(candidate);
       return true;
     }
@@ -245,7 +267,8 @@ bool randomModLinks(PluginState& state, const RandomOptions& opt, bool mutate, R
   if (opt.linkMode == RandomLinkMode::Rewire) {
     for (size_t i = 0; i < matrix.routes.size(); ++i) {
       const auto original = matrix.routes[i];
-      if (!protectedMod(original, opt) && choose(matrix, i, original, true)) ++changed;
+      if (!protectedMod(original, opt) && (!opt.contextual || (original.enabled && original.depth != 0)) &&
+          choose(matrix, i, original, true)) ++changed;
     }
   } else {
     const size_t before = matrix.routes.size();
@@ -260,6 +283,50 @@ bool randomModLinks(PluginState& state, const RandomOptions& opt, bool mutate, R
     }
   }
   return validateModMatrix(matrix, error);
+}
+
+bool retainUsefulLinks(PluginState& state, const PluginState& before, const RandomOptions& opt) {
+  if (!opt.includeLinks) return false;
+  const auto context = computeRandomContext(state);
+  bool restored = false;
+  const bool invalidRewire = opt.linkMode == RandomLinkMode::Rewire && std::any_of(state.routes.begin(), state.routes.end(), [&](const Route& r) {
+    const int slot = routeSlot(r.src,r.dst);
+    return opt.linkNetworks[static_cast<size_t>(linkNetwork(slot))] &&
+      std::find(before.routes.begin(),before.routes.end(),r) == before.routes.end() && !context.active(routeSlotInfo(slot).depthParam);
+  });
+  // Rewire promises to preserve counts. If the combined replacement loses an audible path, retain the old
+  // topology instead of keeping a disconnected subgraph or silently reducing the requested network.
+  if (invalidRewire) { state.routes = before.routes; restored = true; }
+  if (opt.linkMode == RandomLinkMode::Generate) {
+    const auto oldSize = state.routes.size();
+    state.routes.erase(std::remove_if(state.routes.begin(),state.routes.end(),[&](const Route& r) {
+      const int slot=routeSlot(r.src,r.dst); const auto id=routeSlotInfo(slot).depthParam;
+      return opt.linkNetworks[static_cast<size_t>(linkNetwork(slot))] && !destinationProtected(id,opt) && !context.active(id);
+    }),state.routes.end());
+    restored = restored || oldSize != state.routes.size();
+  }
+  for (int slot=0;slot<kMaxRoutes;++slot) {
+    const auto& info=routeSlotInfo(slot);
+    if (!opt.linkNetworks[static_cast<size_t>(linkNetwork(slot))] || destinationProtected(info.depthParam,opt)) continue;
+    const bool present=std::any_of(state.routes.begin(),state.routes.end(),[&](const Route& r){return r.src==info.src && r.dst==info.dst;});
+    if ((invalidRewire || !present || !context.active(info.depthParam)) && state.params[info.depthParam] != before.params[info.depthParam]) {
+      state.params[info.depthParam] = before.params[info.depthParam]; restored = true;
+    }
+  }
+  if (opt.linkNetworks[2]) {
+    if (opt.linkMode == RandomLinkMode::Rewire) {
+      for (size_t i=0;i<state.mod.routes.size();++i)
+        if (!(state.mod.routes[i] == before.mod.routes[i]) && !context.modRoutes[i]) {
+          state.mod = before.mod; restored = true; break;
+        }
+    } else if (opt.linkMode == RandomLinkMode::Depths) {
+      for (size_t i=0;i<state.mod.routes.size();++i)
+        if (!context.modRoutes[i] && state.mod.routes[i].depth != before.mod.routes[i].depth) {
+          state.mod.routes[i].depth = before.mod.routes[i].depth; restored = true;
+        }
+    }
+  }
+  return restored;
 }
 }  // namespace
 
@@ -307,6 +374,32 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
       return res;
     }
   }
+  if (opt.contextual) {
+    // Propose structure and permitted links first, then retain only values used by the resulting patch.
+    // Restoration is monotone: a hidden value is restored once, never re-randomized. Repeat because restoring
+    // an unused selector can make another dependency disappear. No runtime/audio-state or note-on is required.
+    std::array<bool, kNumParams> skipped{};
+    bool restored;
+    do {
+      restored = false;
+      const auto context = computeRandomContext(w);
+      for (int i = 0; i < kNumParams; ++i) {
+        const auto id = static_cast<ParamId>(i);
+        if (!eligible(id, opt) || context.active(id)) continue;
+        skipped[static_cast<size_t>(i)] = true;
+        if (w.params[id] != state.params[id]) {
+          w.params[id] = state.params[id];
+          restored = true;
+        }
+      }
+      restored = retainUsefulLinks(w,state,opt) || restored;
+    } while (restored);
+    res.skippedInactive = static_cast<int>(std::count(skipped.begin(), skipped.end(), true));
+    res.changed = 0;
+    for (int i = 0; i < kNumParams; ++i) if (w.params.v[static_cast<size_t>(i)] != state.params.v[static_cast<size_t>(i)]) ++res.changed;
+    if (w.routes != state.routes) ++res.changed;
+    if (!(w.mod == state.mod)) ++res.changed;
+  }
   w.streamCounters[static_cast<size_t>(stream)] = rng.counter();
   std::string err;
   if (!validateState(w, err)) {  // échec transactionnel : état et compteur inchangés
@@ -334,9 +427,11 @@ void Evolver::start(const PluginState& anchor, const RandomOptions& opt, EvolveM
   rate_ = std::max(0.01f, rateHz);
   seed_ = anchor.seed;
   counter_ = anchor.streamCounters[2];
+  const auto context = opt.contextual ? computeRandomContext(anchor) : RandomContext{};
   for (int i = 0; i < kNumParams; ++i) {
     const auto id = static_cast<ParamId>(i);
     active_[static_cast<size_t>(i)] = whitelisted(id) && eligible(id, opt, true);
+    if (opt.contextual && !context.active(id)) active_[static_cast<size_t>(i)] = false;
     const int slot = depthSlot(id);
     if (slot >= 0) {
       const auto& target = routeSlotInfo(slot);

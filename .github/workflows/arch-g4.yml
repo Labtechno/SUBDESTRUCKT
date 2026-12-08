@@ -86,6 +86,11 @@ jobs:
           set -euo pipefail
           SBD_DAY_WORKFLOW_TEST="$PWD/out/day-workflow" ./build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests 2>&1 | tee out/day-workflow.log
 
+      - name: TOOLS · Random contextuel, protections et annulation
+        run: |
+          set -euo pipefail
+          SBD_RANDOM_TOOLS_TEST="$PWD/out/random-tools" ./build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests 2>&1 | tee out/random-tools.log
+
       - name: Tests du cœur (G-01 à G-19, ARCH-G4)
         run: |
           set +e -o pipefail

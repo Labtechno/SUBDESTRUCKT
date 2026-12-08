@@ -1278,8 +1278,14 @@ void BankLabPage::refreshBankList() {
   if (ids != bankIds_) {
     bankIds_ = ids;
     bankList_.clear(juce::dontSendNotification);
-    for (std::size_t k = 0; k < ids.size(); ++k)
-      if (auto b = resolveBank(ids[k])) bankList_.addItem(bankEntry(*b), static_cast<int>(k) + 1);
+    for (std::size_t k = 0; k < ids.size(); ++k) {
+      int nx = 0, ny = 0;
+      // Listing factory names must not build/cache all thirty banks. Their
+      // immutable geometry is available without allocating sample or mip data.
+      if (FactoryBanks::dimensions(ids[k], nx, ny))
+        bankList_.addItem(juce::String::fromUTF8(FactoryBanks::displayName(ids[k]).c_str()) + u8("   \xc2\xb7   ") + sizeText(nx, ny), static_cast<int>(k) + 1);
+      else if (auto b = resolveBank(ids[k])) bankList_.addItem(bankEntry(*b), static_cast<int>(k) + 1);
+    }
   }
   for (std::size_t k = 0; k < bankIds_.size(); ++k)
     if (bankIds_[k] == cur) bankList_.setSelectedId(static_cast<int>(k) + 1, juce::dontSendNotification);

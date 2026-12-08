@@ -54,6 +54,8 @@ static int testRandomTools(const char* directory) {
   };
   auto* delays = dynamic_cast<juce::ToggleButton*>(find("eng.random.envelope_delays"));
   auto* links = dynamic_cast<juce::ToggleButton*>(find("eng.random.links"));
+  auto* contextual = dynamic_cast<juce::ToggleButton*>(find("eng.random.contextual"));
+  check(contextual && contextual->getToggleState(), "useful-parameters context is enabled by default");
   check(delays && links && !delays->getToggleState() && !links->getToggleState(), "envelope delays and links excluded by default");
   save("random-tools-default-1440x900.png");
   constexpr std::array<ParamId, 5> delayIds{ParamId::AmpDelay, ParamId::EnvWtDelay, ParamId::EnvFmDelay, ParamId::EnvAux1Delay, ParamId::EnvAux2Delay};
@@ -78,6 +80,34 @@ static int testRandomTools(const char* directory) {
   check(changed, "explicit envelope-delay opt-in reaches the processor");
   toggle("eng.random.envelope_delays", false);
 
+  // A single-frame factory table has no X/Y timbre variation. Exercise the
+  // actual option in both positions, with the same starting state and seed.
+  visit([&](juce::Component& c) {
+    if (auto* b = dynamic_cast<juce::ToggleButton*>(&c))
+      for (int f = 0; f < int(RandomFamily::Count); ++f)
+        if (b->getButtonText() == randomFamilyName(static_cast<RandomFamily>(f)))
+          b->setToggleState(static_cast<RandomFamily>(f) == RandomFamily::Wavetable, juce::dontSendNotification);
+  });
+  base = defaultState(); base.params[ParamId::WtX] = 0.37f; base.params[ParamId::WtY] = 0.61f;
+  p.applyState(base); refresh(); base = p.snapshotState();
+  check(click("eng.random.randomize"), "contextual draw executes through the Randomize control");
+  after = p.snapshotState();
+  check(after.params[ParamId::WtX] == base.params[ParamId::WtX] && after.params[ParamId::WtY] == base.params[ParamId::WtY],
+        "context preserves both ineffective axes of Saw b5");
+  auto* summary = dynamic_cast<juce::Label*>(find("eng.random.summary"));
+  check(p.randomSkippedInactive() > 0 && summary && summary->getText().contains(juce::String::fromUTF8("inactifs préservés")),
+        "last draw reports parameters preserved because they are inactive");
+  check(p.undo() && p.snapshotState() == base, "Undo restores the complete contextual draw");
+  check(toggle("eng.random.contextual", false), "context can be explicitly disabled");
+  p.applyState(base); refresh();
+  click("eng.random.randomize"); after = p.snapshotState();
+  check(after.params[ParamId::WtX] != base.params[ParamId::WtX] || after.params[ParamId::WtY] != base.params[ParamId::WtY],
+        "context opt-out reaches the processor and permits the legacy axis draw");
+  check(p.randomSkippedInactive() == 0, "legacy draw reports no context exclusions");
+  m->showSubTab(1, 0); refresh(); m->showSubTab(2, 6); refresh();
+  check(contextual && !contextual->getToggleState(), "navigation preserves the chosen context option");
+  toggle("eng.random.contextual", true);
+
   // Isolate the link randomizer from parameter families, then preserve both an
   // explicit lock and an existing DELAY modulation throughout a full redraw.
   visit([&](juce::Component& c) {
@@ -86,6 +116,11 @@ static int testRandomTools(const char* directory) {
         if (b->getButtonText() == randomFamilyName(static_cast<RandomFamily>(f))) b->setToggleState(false, juce::dontSendNotification);
   });
   base = defaultState();
+  // Keep the contextual option enabled: a real two-axis table and four audible
+  // operators provide enough useful destinations for all three requested nets.
+  base.bank = "factory:metal";
+  for (auto id : {ParamId::Op1Level, ParamId::Op2Level, ParamId::Op3Level, ParamId::Op4Level})
+    base.params[id] = 0.25f;
   ModRoute locked; locked.source = ModSource::Lfo1; locked.dest = ParamId::WtX; locked.depth = 0.3f; locked.locked = true;
   modAdd(base.mod, locked);
   ModRoute protectedDelay; protectedDelay.source = ModSource::Lfo2; protectedDelay.dest = ParamId::AmpDelay; protectedDelay.depth = 0.2f;

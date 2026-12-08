@@ -529,11 +529,17 @@ std::string SubdestrucktProcessor::undoLabel() const { return undo_.undoCause();
 std::string SubdestrucktProcessor::redoLabel() const { return undo_.redoCause(); }
 
 bool SubdestrucktProcessor::randomize(const RandomOptions& o) {
-  return transact([&](PluginState& s) { return randomizeState(s, o).ok; }, "Randomize");
+  OpResult result;
+  const bool ok = transact([&](PluginState& s) { result = randomizeState(s, o); return result.ok; }, "Randomize");
+  if (ok) randomSkippedInactive_.store(result.skippedInactive, std::memory_order_relaxed);
+  return ok;
 }
 
 bool SubdestrucktProcessor::mutate(const RandomOptions& o) {
-  return transact([&](PluginState& s) { return mutateState(s, o).ok; }, "Mutate");
+  OpResult result;
+  const bool ok = transact([&](PluginState& s) { result = mutateState(s, o); return result.ok; }, "Mutate");
+  if (ok) randomSkippedInactive_.store(result.skippedInactive, std::memory_order_relaxed);
+  return ok;
 }
 
 void SubdestrucktProcessor::evolveStart(const RandomOptions& o, EvolveMode m, float rateHz) {

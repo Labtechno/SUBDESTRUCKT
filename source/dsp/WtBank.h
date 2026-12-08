@@ -89,6 +89,8 @@ struct WtGenerator {
 struct FactoryBanks {
   static const std::vector<std::string>& ids();         // "factory:saw", "factory:basic", ...
   static std::string displayName(const std::string& id);
+  // Catalogue metadata only: does not build or cache any wave/mip data. False for an unknown identifier.
+  static bool dimensions(const std::string& id, int& nx, int& ny) noexcept;
   static std::shared_ptr<const WtBank> get(const std::string& id);  // nullptr si inconnu
 };
 

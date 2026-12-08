@@ -37,6 +37,7 @@ struct RandomOptions {
   float intensity = 1.0f;                                     // 0..1 (0 = neutre)
   std::array<bool, static_cast<size_t>(RandomFamily::Count)> families{true, true, true, true, true, true, true, false};
   std::set<ParamId> locks;                                    // paramètres verrouillés
+  bool contextual = true;                                   // préserver les contrôles sans rôle dans le son du patch
   bool includeEnvelopeDelays = false;                        // opt-in : DELAY AMP / WT / FM / AUX1 / AUX2
   bool includeLinks = false;                                 // opt-in séparé : connexions et leurs intensités
   std::array<bool, 3> linkNetworks{true, false, false};         // FM, CROSS, MODULATION
@@ -48,6 +49,7 @@ struct OpResult {
   bool ok = false;
   std::string error;
   int changed = 0;
+  int skippedInactive = 0;                                  // paramètres éligibles conservés par l'analyse contextuelle
 };
 
 // Randomize / Mutate : paramètres sélectionnés et, sur opt-in, liaisons FM/CROSS/MODULATION ;

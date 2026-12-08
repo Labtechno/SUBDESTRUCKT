@@ -100,6 +100,7 @@ void testEnvelopeDelayProtection() {
   };
   for (auto profile : {RandomProfile::Controlled, RandomProfile::Industrial, RandomProfile::Experimental, RandomProfile::Custom}) {
     RandomOptions opt;
+    opt.contextual = false;  // Isolate delay/link policy; contextual dependencies have dedicated criteria.
     opt.profile = profile;
     opt.families.fill(false);
     opt.families[static_cast<size_t>(RandomFamily::Envelopes)] = true;
@@ -222,6 +223,7 @@ void testRandomLinks() {
       for (int which = 0; which < 3; ++which)
         for (auto mode : {RandomLinkMode::Depths, RandomLinkMode::Rewire, RandomLinkMode::Generate}) {
           RandomOptions opt;
+          opt.contextual = false;  // Isolate delay/link policy; contextual dependencies have dedicated criteria.
           opt.families.fill(false);
           opt.includeLinks = true;
           opt.linkNetworks.fill(false);
@@ -282,6 +284,7 @@ void testRandomLinks() {
   }
   // Les protections peuvent dépasser le nombre cible ; Generate doit les conserver au complet.
   RandomOptions opt;
+  opt.contextual = false;  // Isolate delay/link policy; contextual dependencies have dedicated criteria.
   opt.families.fill(false); opt.includeLinks = true; opt.linkNetworks = {false, false, true};
   opt.linkMode = RandomLinkMode::Generate; opt.linkCount = 1; opt.locks.insert(ParamId::WtY);
   auto protectedOnly = base;
@@ -300,6 +303,7 @@ void testRandomLinks() {
   // Evolve : seules les quantités de routes présentes et sélectionnées ; jamais la structure.
   for (int selected = -1; selected < 2; ++selected) {
     RandomOptions evo;
+    evo.contextual = false;  // Structural relevance is tested separately.
     evo.families.fill(false); evo.includeLinks = selected >= 0; evo.linkNetworks = {selected == 0, selected == 1, true};
     Evolver e;
     e.start(base, evo, EvolveMode::Drift, 0.5f);

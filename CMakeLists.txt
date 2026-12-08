@@ -35,6 +35,7 @@ add_library(subdestruckt_core STATIC
   source/core/ModMatrix.cpp
   source/core/StateCodec.cpp
   source/core/PresetOps.cpp
+  source/core/RandomContext.cpp
   source/core/WtAssets.cpp
   source/core/WtLibrary.cpp
   source/engine/ModRuntime.cpp
@@ -72,6 +73,8 @@ if(SUBDESTRUCKT_BUILD_TESTS)
     tests/core/test_g4_filters.cpp
     tests/core/test_g4_destruction.cpp
     tests/core/test_g4_state.cpp
+    tests/core/test_factory_catalog.cpp
+  tests/core/test_random_context.cpp
     tests/core/test_g4_perf.cpp
     tests/core/test_g41.cpp
     tests/core/test_g41_audit.cpp

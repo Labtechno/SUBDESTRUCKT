@@ -8,6 +8,7 @@
 
 #include "DspConstants.h"
 #include "Fft.h"
+#include "FactoryWaves.h"
 #include "Wavetable.h"
 
 namespace sbd {
@@ -305,7 +306,7 @@ std::shared_ptr<const WtBank> makeFactory(const std::string& id) {
     ny = 4;
     for (int t = 0; t < 4; ++t)
       for (int i = 0; i < 16; ++i) push(WtGenerator::formant(2.0 + i * 1.5, 6.0 + i * 3.0 + t * 6.0, 1.5 + t));
-  } else {
+  } else if (!factory_detail::expandedRaw(id, nx, ny, raw)) {
     return nullptr;
   }
   std::string err;
@@ -317,6 +318,7 @@ const std::vector<std::string>& FactoryBanks::ids() {
   static const std::vector<std::string> v = [] {
     std::vector<std::string> r;
     for (const auto& f : kFactory) r.emplace_back(f.id);
+    for (const auto& f : factory_detail::expanded) r.emplace_back(f.id);
     return r;
   }();
   return v;
@@ -325,7 +327,20 @@ const std::vector<std::string>& FactoryBanks::ids() {
 std::string FactoryBanks::displayName(const std::string& id) {
   for (const auto& f : kFactory)
     if (id == f.id) return f.name;
+  for (const auto& f : factory_detail::expanded)
+    if (id == f.id) return f.name;
   return id;
+}
+
+bool FactoryBanks::dimensions(const std::string& id, int& nx, int& ny) noexcept {
+  if (id == "factory:saw") { nx = 1; ny = 1; return true; }
+  if (id == "factory:basic") { nx = 4; ny = 1; return true; }
+  if (id == "factory:pwm" || id == "factory:fold") { nx = 16; ny = 1; return true; }
+  if (id == "factory:harmonic" || id == "factory:metal" || id == "factory:formant") { nx = 16; ny = 4; return true; }
+  for (const auto& f : factory_detail::expanded)
+    if (id == f.id) { nx = 8; ny = 4; return true; }
+  nx = 0; ny = 0;
+  return false;
 }
 
 std::shared_ptr<const WtBank> FactoryBanks::get(const std::string& id) {

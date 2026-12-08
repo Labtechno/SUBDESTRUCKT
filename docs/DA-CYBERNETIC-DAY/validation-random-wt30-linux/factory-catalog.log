@@ -1,0 +1,8 @@
+SUBDESTRUCKT ARCH-G3 — tests natifs du coeur
+RESULT WT-CAT-01 PASS 30 identifiants/noms uniques et dimensions de catalogue exactes ; sept identifiants historiques et ordre conserves
+RESULT WT-CAT-02 PASS sept banques historiques : contenu brut et tous les niveaux mip identiques bit a bit a leur construction precedente
+RESULT WT-CAT-03 PASS 23 banques XY : echantillons finis, DC < 1e-6, niveau0 normalise, gardes exactes ; DC max 7.96e-10 ; crete mip max 1.3562
+RESULT WT-CAT-04 PASS 23 contenus et spectres distincts ; variation spectrale normalisee >= 0.1 sur chaque parcours X/Y ; minima X 0.1446 Y 0.1246
+RESULT WT-CAT-05 PASS 23 presets references charges par le codec natif ; resolution de banque correcte et cache partage sans reconstruction
+
+core_tests : 101 controles, 0 echecs, 5 criteres rapportes
