@@ -1,0 +1,338 @@
+famille;zone;composant;occurrences;R1
+NEXUS;Inspector;fm.op1_op1.depth;8;8
+NEXUS;Inspector;fm.op1_op2.depth;8;8
+NEXUS;Inspector;fm.op1_op3.depth;8;8
+NEXUS;Inspector;fm.op1_op4.depth;8;8
+NEXUS;Inspector;fm.op2_op1.depth;8;8
+NEXUS;Inspector;fm.op2_op2.depth;8;8
+NEXUS;Inspector;fm.op2_op3.depth;8;8
+NEXUS;Inspector;fm.op2_op4.depth;8;8
+NEXUS;Inspector;fm.op3_op1.depth;8;8
+NEXUS;Inspector;fm.op3_op2.depth;8;8
+NEXUS;Inspector;fm.op3_op3.depth;8;8
+NEXUS;Inspector;fm.op3_op4.depth;8;8
+NEXUS;Inspector;fm.op4_op1.depth;8;8
+NEXUS;Inspector;fm.op4_op2.depth;8;8
+NEXUS;Inspector;fm.op4_op3.depth;8;8
+NEXUS;Inspector;fm.op4_op4.depth;166;166
+NEXUS;Inspector;wt.x;2;2
+NEXUS;vue;amp.attack;24;24
+NEXUS;vue;amp.decay;24;24
+NEXUS;vue;amp.delay;24;24
+NEXUS;vue;amp.hold;24;24
+NEXUS;vue;amp.release;24;24
+NEXUS;vue;amp.sustain;24;24
+NEXUS;vue;amp.velocity;24;24
+NEXUS;vue;chaos.rate;24;24
+NEXUS;vue;cross.audio.amount;24;24
+NEXUS;vue;cross.bus.w1;12;12
+NEXUS;vue;cross.bus.w2;12;12
+NEXUS;vue;cross.bus.w3;12;12
+NEXUS;vue;cross.bus.w4;12;12
+NEXUS;vue;cross.bus_wt.depth;24;24
+NEXUS;vue;cross.bus_wt_char.depth;24;24
+NEXUS;vue;cross.bus_wt_freq.depth;24;24
+NEXUS;vue;cross.bus_wt_level.depth;24;24
+NEXUS;vue;cross.bus_wt_x.depth;24;24
+NEXUS;vue;cross.bus_wt_y.depth;24;24
+NEXUS;vue;cross.bus_wt_z.depth;24;24
+NEXUS;vue;cross.fwd;24;24
+NEXUS;vue;cross.master;24;24
+NEXUS;vue;cross.op1_wt.depth;24;24
+NEXUS;vue;cross.op1_wt_char.depth;24;24
+NEXUS;vue;cross.op1_wt_freq.depth;24;24
+NEXUS;vue;cross.op1_wt_level.depth;24;24
+NEXUS;vue;cross.op1_wt_x.depth;24;24
+NEXUS;vue;cross.op1_wt_y.depth;24;24
+NEXUS;vue;cross.op1_wt_z.depth;24;24
+NEXUS;vue;cross.op2_wt.depth;24;24
+NEXUS;vue;cross.op2_wt_char.depth;24;24
+NEXUS;vue;cross.op2_wt_freq.depth;24;24
+NEXUS;vue;cross.op2_wt_level.depth;24;24
+NEXUS;vue;cross.op2_wt_x.depth;24;24
+NEXUS;vue;cross.op2_wt_y.depth;24;24
+NEXUS;vue;cross.op2_wt_z.depth;24;24
+NEXUS;vue;cross.op3_wt.depth;24;24
+NEXUS;vue;cross.op3_wt_char.depth;24;24
+NEXUS;vue;cross.op3_wt_freq.depth;24;24
+NEXUS;vue;cross.op3_wt_level.depth;24;24
+NEXUS;vue;cross.op3_wt_x.depth;24;24
+NEXUS;vue;cross.op3_wt_y.depth;24;24
+NEXUS;vue;cross.op3_wt_z.depth;24;24
+NEXUS;vue;cross.op4_wt.depth;24;24
+NEXUS;vue;cross.op4_wt_char.depth;24;24
+NEXUS;vue;cross.op4_wt_freq.depth;24;24
+NEXUS;vue;cross.op4_wt_level.depth;24;24
+NEXUS;vue;cross.op4_wt_x.depth;24;24
+NEXUS;vue;cross.op4_wt_y.depth;24;24
+NEXUS;vue;cross.op4_wt_z.depth;24;24
+NEXUS;vue;cross.rev;24;24
+NEXUS;vue;cross.wt_op1.depth;24;24
+NEXUS;vue;cross.wt_op2.depth;24;24
+NEXUS;vue;cross.wt_op3.depth;24;24
+NEXUS;vue;cross.wt_op4.depth;24;24
+NEXUS;vue;dst.fm1.mix;12;12
+NEXUS;vue;dst.fm1.n1.drive;12;12
+NEXUS;vue;dst.fm1.n1.fold;12;12
+NEXUS;vue;dst.fm1.n1.sym;12;12
+NEXUS;vue;dst.fm1.out;12;12
+NEXUS;vue;dst.gl1.mix;12;12
+NEXUS;vue;dst.gl1.n1.drive;12;12
+NEXUS;vue;dst.gl1.n1.fold;12;12
+NEXUS;vue;dst.gl1.n1.sym;12;12
+NEXUS;vue;dst.gl1.out;12;12
+NEXUS;vue;dst.wt1.mix;12;12
+NEXUS;vue;dst.wt1.n1.drive;12;12
+NEXUS;vue;dst.wt1.n1.fold;12;12
+NEXUS;vue;dst.wt1.n1.sym;12;12
+NEXUS;vue;dst.wt1.out;12;12
+NEXUS;vue;env.aux1.attack;24;24
+NEXUS;vue;env.aux1.decay;24;24
+NEXUS;vue;env.aux1.delay;24;24
+NEXUS;vue;env.aux1.hold;24;24
+NEXUS;vue;env.aux1.release;24;24
+NEXUS;vue;env.aux1.sustain;24;24
+NEXUS;vue;env.aux2.attack;24;24
+NEXUS;vue;env.aux2.decay;24;24
+NEXUS;vue;env.aux2.delay;24;24
+NEXUS;vue;env.aux2.hold;24;24
+NEXUS;vue;env.aux2.release;24;24
+NEXUS;vue;env.aux2.sustain;24;24
+NEXUS;vue;env.fm.attack;24;24
+NEXUS;vue;env.fm.decay;24;24
+NEXUS;vue;env.fm.delay;24;24
+NEXUS;vue;env.fm.hold;24;24
+NEXUS;vue;env.fm.release;24;24
+NEXUS;vue;env.fm.sustain;24;24
+NEXUS;vue;env.wt.attack;24;24
+NEXUS;vue;env.wt.decay;24;24
+NEXUS;vue;env.wt.delay;24;24
+NEXUS;vue;env.wt.hold;24;24
+NEXUS;vue;env.wt.release;24;24
+NEXUS;vue;env.wt.sustain;24;24
+NEXUS;vue;flt.fm.cutoff;12;12
+NEXUS;vue;flt.fm.mix;12;12
+NEXUS;vue;flt.fm.res;12;12
+NEXUS;vue;flt.gl.cutoff;12;12
+NEXUS;vue;flt.gl.mix;12;12
+NEXUS;vue;flt.gl.res;12;12
+NEXUS;vue;flt.wt.cutoff;12;12
+NEXUS;vue;flt.wt.mix;12;12
+NEXUS;vue;flt.wt.res;12;12
+NEXUS;vue;fm.char_master;204;204
+NEXUS;vue;fm.op1_op1.depth;24;24
+NEXUS;vue;fm.op1_op2.depth;24;24
+NEXUS;vue;fm.op1_op3.depth;24;24
+NEXUS;vue;fm.op1_op4.depth;24;24
+NEXUS;vue;fm.op2_op1.depth;36;36
+NEXUS;vue;fm.op2_op2.depth;24;24
+NEXUS;vue;fm.op2_op3.depth;24;24
+NEXUS;vue;fm.op2_op4.depth;24;24
+NEXUS;vue;fm.op3_op1.depth;24;24
+NEXUS;vue;fm.op3_op2.depth;24;24
+NEXUS;vue;fm.op3_op3.depth;24;24
+NEXUS;vue;fm.op3_op4.depth;24;24
+NEXUS;vue;fm.op4_op1.depth;24;24
+NEXUS;vue;fm.op4_op2.depth;24;24
+NEXUS;vue;fm.op4_op3.depth;24;24
+NEXUS;vue;fm.op4_op4.depth;36;36
+NEXUS;vue;fm.volume;12;12
+NEXUS;vue;fol1.attack;24;24
+NEXUS;vue;fol1.release;24;24
+NEXUS;vue;fol2.attack;24;24
+NEXUS;vue;fol2.release;24;24
+NEXUS;vue;fol3.attack;24;24
+NEXUS;vue;fol3.release;24;24
+NEXUS;vue;lfo1.delay;12;12
+NEXUS;vue;lfo1.phase;12;12
+NEXUS;vue;lfo1.rate;12;12
+NEXUS;vue;lfo1.rise;12;12
+NEXUS;vue;lfo1.smooth;12;12
+NEXUS;vue;lfo2.delay;12;12
+NEXUS;vue;lfo2.phase;12;12
+NEXUS;vue;lfo2.rate;12;12
+NEXUS;vue;lfo2.rise;12;12
+NEXUS;vue;lfo2.smooth;12;12
+NEXUS;vue;lfo3.delay;12;12
+NEXUS;vue;lfo3.phase;12;12
+NEXUS;vue;lfo3.rate;12;12
+NEXUS;vue;lfo3.rise;12;12
+NEXUS;vue;lfo3.smooth;12;12
+NEXUS;vue;lfo4.delay;12;12
+NEXUS;vue;lfo4.phase;12;12
+NEXUS;vue;lfo4.rate;12;12
+NEXUS;vue;lfo4.rise;12;12
+NEXUS;vue;lfo4.smooth;12;12
+NEXUS;vue;macro1;12;12
+NEXUS;vue;macro2;12;12
+NEXUS;vue;macro3;12;12
+NEXUS;vue;macro4;12;12
+NEXUS;vue;op1.char;192;192
+NEXUS;vue;op1.coarse;192;192
+NEXUS;vue;op1.fine;204;204
+NEXUS;vue;op1.fixed;192;192
+NEXUS;vue;op1.level;204;204
+NEXUS;vue;op1.offset;192;192
+NEXUS;vue;op1.pan;192;192
+NEXUS;vue;op1.ratio;204;204
+NEXUS;vue;op1.wt_x;192;192
+NEXUS;vue;op1.wt_y;192;192
+NEXUS;vue;op2.char;192;192
+NEXUS;vue;op2.coarse;192;192
+NEXUS;vue;op2.fine;204;204
+NEXUS;vue;op2.fixed;192;192
+NEXUS;vue;op2.level;204;204
+NEXUS;vue;op2.offset;192;192
+NEXUS;vue;op2.pan;192;192
+NEXUS;vue;op2.ratio;204;204
+NEXUS;vue;op2.wt_x;192;192
+NEXUS;vue;op2.wt_y;192;192
+NEXUS;vue;op3.char;192;192
+NEXUS;vue;op3.coarse;192;192
+NEXUS;vue;op3.fine;204;204
+NEXUS;vue;op3.fixed;192;192
+NEXUS;vue;op3.level;204;204
+NEXUS;vue;op3.offset;192;192
+NEXUS;vue;op3.pan;192;192
+NEXUS;vue;op3.ratio;204;204
+NEXUS;vue;op3.wt_x;192;192
+NEXUS;vue;op3.wt_y;192;192
+NEXUS;vue;op4.char;192;192
+NEXUS;vue;op4.coarse;192;192
+NEXUS;vue;op4.fine;204;204
+NEXUS;vue;op4.fixed;192;192
+NEXUS;vue;op4.level;204;204
+NEXUS;vue;op4.offset;192;192
+NEXUS;vue;op4.pan;192;192
+NEXUS;vue;op4.ratio;204;204
+NEXUS;vue;op4.wt_x;192;192
+NEXUS;vue;op4.wt_y;192;192
+NEXUS;vue;out.ceiling;12;12
+NEXUS;vue;out.gain;12;12
+NEXUS;vue;perf.balance;12;12
+NEXUS;vue;rnd.hold.rate;24;24
+NEXUS;vue;rnd.smooth.rate;24;24
+NEXUS;vue;tune.a4;48;48
+NEXUS;vue;tune.pc0;48;48
+NEXUS;vue;tune.pc1;48;48
+NEXUS;vue;tune.pc10;48;48
+NEXUS;vue;tune.pc11;48;48
+NEXUS;vue;tune.pc2;48;48
+NEXUS;vue;tune.pc3;48;48
+NEXUS;vue;tune.pc4;48;48
+NEXUS;vue;tune.pc5;48;48
+NEXUS;vue;tune.pc6;48;48
+NEXUS;vue;tune.pc7;48;48
+NEXUS;vue;tune.pc8;48;48
+NEXUS;vue;tune.pc9;48;48
+NEXUS;vue;voice.bend_down;48;48
+NEXUS;vue;voice.bend_up;48;48
+NEXUS;vue;wt.char;24;24
+NEXUS;vue;wt.coarse;24;24
+NEXUS;vue;wt.fine;24;24
+NEXUS;vue;wt.level;24;24
+NEXUS;vue;wt.phase;12;12
+NEXUS;vue;wt.x;24;24
+NEXUS;vue;wt.y;24;24
+NEXUS;vue;wt.z;24;24
+NEXUS;vue;wt.za.depth;12;12
+NEXUS;vue;wt.za.shape;12;12
+NEXUS;vue;wt.zb.depth;12;12
+NEXUS;vue;wt.zb.shape;12;12
+NEURAL CELL;barre;action:bar.drone;432;432
+NEURAL CELL;vue;action:eng.bank.snap;12;12
+NEURAL CELL;vue;action:eng.diag.reactive;24;24
+NEURAL CELL;vue;action:eng.state.drone;48;48
+ActionCell;Inspector;+ MOD;288;288
+ActionCell;Inspector;DEFAULT;288;288
+ActionCell;Inspector;ENTER;288;288
+ActionCell;Inspector;LEARN;288;288
+ActionCell;Inspector;LOCK;288;288
+ActionCell;Inspector;PIN;288;288
+ActionCell;barre;INSPECTOR;432;432
+ActionCell;barre;PRESETS;432;144
+ActionCell;barre;REDO;432;432
+ActionCell;barre;SAVE…;432;144
+ActionCell;barre;UNDO;432;144
+ActionCell;barre;‹;432;144
+ActionCell;barre;›;432;144
+ActionCell;vue;ALL;28;28
+ActionCell;vue;BACK TO START;24;24
+ActionCell;vue;CANCEL;48;48
+ActionCell;vue;CLEAR FM1;48;48
+ActionCell;vue;CLEAR FM2;48;48
+ActionCell;vue;CLEAR GL1;48;48
+ActionCell;vue;CLEAR GL2;48;48
+ActionCell;vue;CLEAR LOCKS;24;24
+ActionCell;vue;CLEAR WT1;48;48
+ActionCell;vue;CLEAR WT2;48;48
+ActionCell;vue;CONNECTED;28;28
+ActionCell;vue;CROSS RESET;12;12
+ActionCell;vue;EXCITE;12;12
+ActionCell;vue;FAVORITE;48;48
+ActionCell;vue;FREE;28;28
+ActionCell;vue;KEEP;24;24
+ActionCell;vue;LEARN;48;48
+ActionCell;vue;LOAD;48;48
+ActionCell;vue;LOOPS;28;28
+ActionCell;vue;SAVE;48;48
+ActionCell;vue;action:eng.bank.apply;12;12
+ActionCell;vue;action:eng.bank.clear;12;12
+ActionCell;vue;action:eng.bank.copy;12;12
+ActionCell;vue;action:eng.bank.create;12;12
+ActionCell;vue;action:eng.bank.delete;12;12
+ActionCell;vue;action:eng.bank.export;12;5
+ActionCell;vue;action:eng.bank.import;12;5
+ActionCell;vue;action:eng.bank.insert;12;12
+ActionCell;vue;action:eng.bank.invert;12;12
+ActionCell;vue;action:eng.bank.next;12;12
+ActionCell;vue;action:eng.bank.open;12;12
+ActionCell;vue;action:eng.bank.paste;12;12
+ActionCell;vue;action:eng.bank.previous;12;12
+ActionCell;vue;action:eng.bank.reverse;12;5
+ActionCell;vue;action:eng.bank.revert;12;12
+ActionCell;vue;action:eng.bank.save_library;12;12
+ActionCell;vue;action:eng.bank.sine;12;12
+ActionCell;vue;action:eng.captures.now;48;48
+ActionCell;vue;action:eng.view.available;48;48
+ActionCell;vue;action:eng.view.route;12;12
+ActionCell;vue;action:eng.view.row.route;660;36
+ActionCell;vue;action:sound.chain.capture;12;12
+ActionCell;vue;action:sound.mod.lfo1.options;24;0
+ActionCell;vue;action:sound.mod.lfo2.options;24;0
+ActionCell;vue;action:sound.mod.lfo3.options;24;0
+ActionCell;vue;action:sound.mod.lfo4.options;24;0
+ActionCell;vue;eng.random.diagnostics_toggle;24;24
+ActionCell;vue;eng.random.evolve;24;24
+ActionCell;vue;eng.random.mutate;24;24
+ActionCell;vue;eng.random.randomize;24;24
+ActionCell;vue;eng.random.stop;24;24
+ActionCell;vue;fm.interactions.apply;192;192
+ActionCell;vue;fm.interactions.connect;192;192
+PANIC;barre;bar.panic;432;432
+SYNAPTIC TRACK;vue;dst.fm1.type;12;0
+SYNAPTIC TRACK;vue;dst.fm2.type;12;0
+SYNAPTIC TRACK;vue;dst.gl1.type;12;0
+SYNAPTIC TRACK;vue;dst.gl2.type;12;0
+SYNAPTIC TRACK;vue;dst.wt1.type;12;0
+SYNAPTIC TRACK;vue;dst.wt2.type;12;0
+SYNAPTIC TRACK;vue;flt.fm.type;24;12
+SYNAPTIC TRACK;vue;flt.gl.type;24;12
+SYNAPTIC TRACK;vue;flt.wt.type;24;12
+SYNAPTIC TRACK;vue;monitor.mode;12;12
+SYNAPTIC TRACK;vue;tune.scale;48;48
+SYNAPTIC TRACK;vue;voice.mode;48;48
+SYNAPTIC TRACK;vue;voice.priority;48;48
+Onglets;barre;tabs:PERFORMANCE+3;432;432
+Onglets;vue;tabs:ALL+4;20;20
+Onglets;vue;tabs:FM NETWORK+5;132;132
+Onglets;vue;tabs:GRAPH+2;48;48
+Onglets;vue;tabs:WAVETABLE+6;288;288
+Cybernetic HUD;barre;hud:Autonomy;432;432
+Cybernetic HUD;barre;hud:Numeric;432;432
+Cybernetic HUD;vue;hud:Diagnostic;115;0
+Cybernetic HUD;vue;hud:bank-editor;12;0
+Cybernetic HUD;vue;hud:focus-card;24;0
+Cybernetic HUD;vue;hud:neural;252;0
+Cybernetic HUD;vue;hud:optical;24;24
+Cybernetic HUD;vue;hud:scope;12;12
