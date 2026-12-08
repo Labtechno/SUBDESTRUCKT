@@ -10,7 +10,7 @@ void enable(juce::Component&, bool active = true);
 bool active(const juce::Component&);
 bool workflow(const juce::Component&);
 struct WorkflowNexusAreas { Rect label, knob, value; };
-WorkflowNexusAreas workflowNexusAreas(juce::Rectangle<int>);
+WorkflowNexusAreas workflowNexusAreas(juce::Rectangle<int>, sbd::r2::NexusSize = sbd::r2::NexusSize::Micro, int rings = 0);
 // Regions garanties opaques par les tests DA-05, en coordonnées de la plaque.
 juce::RectangleList<int> coveredPlateRegions(const juce::Component&);
 const Paint& painter();

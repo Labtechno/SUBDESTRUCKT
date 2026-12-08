@@ -385,7 +385,7 @@ void ContinuousControl::layoutNexus() {
   nexus_.caption = caption_;
   const auto size = nexusSize(density_);
   const float family = day::workflow(*this) ? (getHeight() >= 120 ? 16.f : 12.5f) : critical_ ? std::max(sbd::r2::nexusFamilyLabelPx(size), sbd::r2::tok2::fontCritical) : sbd::r2::nexusFamilyLabelPx(size);
-  const float w = day::workflow(*this) ? day::workflowNexusAreas(getLocalBounds()).label.getWidth() : static_cast<float>(getWidth()) - 4.0f;
+  const float w = day::workflow(*this) ? day::workflowNexusAreas(getLocalBounds(), nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).label.getWidth() : static_cast<float>(getWidth()) - 4.0f;
   nexus_.px = tok::fontMicro;
   for (float px = family; px >= tok::fontMicro - 1.0e-3f; px -= 0.5f)
     if (sbd::r2::draw::fitsText(sbd::r2::labelFont(px, size == sbd::r2::NexusSize::XL), caption_, w, true)) {
@@ -394,7 +394,7 @@ void ContinuousControl::layoutNexus() {
     }
   sbd::r2::nexusLabelLayout(nexus_.bounds, size, caption_, nexus_.px, nexus_.lines, nexus_.split);
   if (day::workflow(*this)) { nexus_.lines = 1; nexus_.split = -1; }
-  nexus_.knob = day::workflow(*this) ? day::workflowNexusAreas(nexus_.bounds).knob : sbd::r2::nexusKnobAreaLines(nexus_.bounds, size, nexus_.lines == 2, nexus_.px, size == sbd::r2::NexusSize::Micro);  // Q-8
+  nexus_.knob = day::workflow(*this) ? day::workflowNexusAreas(nexus_.bounds, size, ctx_.modRings ? int(routeRaw_.size()) : 0).knob : sbd::r2::nexusKnobAreaLines(nexus_.bounds, size, nexus_.lines == 2, nexus_.px, size == sbd::r2::NexusSize::Micro);  // Q-8
 }
 
 void ContinuousControl::layoutPlasma() {
@@ -491,7 +491,7 @@ float ContinuousControl::labelPxRequested() const {
 float ContinuousControl::labelPxUsed() const { return form_ == Form::Rotary ? nexusLabelPx() : labelSize(); }
 
 juce::Rectangle<float> ContinuousControl::labelArea() const {
-  if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(getLocalBounds()).label;
+  if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(getLocalBounds(), nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).label;
   if (form_ == Form::Rotary) return getLocalBounds().toFloat().withBottom(knobArea().getY());
   if (plasma_.r1) {  // sérigraphie du gabarit R1 (peintre : 30 px en vertical, 30 % de la largeur en horizontal)
     const auto t = plasma_.tpl.toFloat();
@@ -503,7 +503,7 @@ juce::Rectangle<float> ContinuousControl::labelArea() const {
   return r.removeFromTop(lh);
 }
 juce::Rectangle<float> ContinuousControl::valueArea() const {
-  if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(getLocalBounds()).value;
+  if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(getLocalBounds(), nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).value;
   if (form_ == Form::Rotary) return sbd::r2::nexusValueArea(getLocalBounds(), nexusSize(density_));
   if (!plasma_.tpl.isEmpty()) {  // fenêtre de valeur du peintre PLASMA R1 (aussi pour vérifier si la valeur y tient)
     const auto t = plasma_.tpl.toFloat();
@@ -779,6 +779,7 @@ void ContinuousControl::paintLinear(juce::Graphics& g, juce::Rectangle<float> a)
 }
 
 void ContinuousControl::refreshRouteDepths() {
+  const auto previousCount = routeRaw_.size();
   routeOffsets_.clear();
   routeCourse_.clear();
   routeSources_.clear();
@@ -795,6 +796,7 @@ void ContinuousControl::refreshRouteDepths() {
       routeSources_.push_back(r.source);
       routeIds_.push_back(r.id);
     }
+  if (routeRaw_.size() != previousCount && form_ == Form::Rotary) layoutNexus();
 }
 
 void ContinuousControl::ringAngles(size_t k, float depth, float& aLo, float& aHi, float& aDot) const {

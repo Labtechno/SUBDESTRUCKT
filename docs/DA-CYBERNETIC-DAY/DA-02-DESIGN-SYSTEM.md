@@ -3,6 +3,10 @@
 État : **validé par le propriétaire le 2026-12-06 : « Validée, passer à DA-03 »** ; arbitrages : paramètre sans effet **« Capuchon graphite + OFF (Recommandé) »**, onglet actif **« Graphite (Recommandé) »**. Planche : `DA-02-PLANCHE-COMPOSANTS.png` (script `da02-composants.py`).
 Base : DA-01 validé le 2026-12-06 (gorge optique, modulation en graphite, titres en Exo 2, apparence sombre remplacée).
 
+Retouche demandée le 2026-12-08 : les plages de modulation des potentiomètres passent en **magenta néon `#FF00D4`**.
+Le premier anneau reste séparé de la coque et les points alignés restent distincts, y compris pendant le glisser.
+Cette demande remplace la modulation graphite ci-dessous ; les couleurs des moteurs et les gestes restent identiques.
+
 ## Règles communes
 
 - Chaque composant garde sa cellule, son libellé, sa valeur, son unité et son geste. Seul le dessin change.

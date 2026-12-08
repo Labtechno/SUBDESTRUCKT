@@ -13,7 +13,7 @@ using String = juce::String;
 enum class State { rest, hover, pressed, modulated, inactive, disabled, focus };
 enum class Face { label, title, bold };
 inline const Colour graphite{0xff202c36}, ceramic{0xffdce2e6}, titanium{0xffa2afba}, smoke{0xff3e4e5b},
-                    cyan{0xff00d9cf}, orange{0xffff8a32}, violet{0xffa88aff}, modulation{0xff4a5966};
+                    cyan{0xff00d9cf}, orange{0xffff8a32}, violet{0xffa88aff}, modulation{0xffff00d4};
 
 class Paint
 {

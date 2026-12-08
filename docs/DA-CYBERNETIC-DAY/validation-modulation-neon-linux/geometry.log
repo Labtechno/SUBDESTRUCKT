@@ -1,0 +1,11 @@
+DAY-RINGS GEOMETRY performance-fm-index-2 bounds=0 0 64 74 knob=0 11.8 64 39 shell-gap=1.55 dot-gap=1.50 edge-margin=5.70
+DAY-RINGS GEOMETRY performance-fm-index-3 bounds=0 0 64 74 knob=0 11.8 64 39 shell-gap=1.55 dot-gap=1.50 edge-margin=1.70
+DAY-RINGS GEOMETRY performance-fm-index-noon bounds=0 0 64 74 knob=0 11.8 64 39 shell-gap=1.55 dot-gap=1.50 edge-margin=0.55
+DAY-RINGS GEOMETRY sound-wavetable-x bounds=0 0 158 204 knob=23 44 112 112 shell-gap=1.55 dot-gap=1.50 edge-margin=12.20
+DAY-RINGS GEOMETRY sound-fm-ratio bounds=0 0 102 58 knob=12.8 14.9373 37 37 shell-gap=1.55 dot-gap=1.50 edge-margin=1.55
+DAY-RINGS GEOMETRY day-density-2 bounds=0 0 64 74 knob=14.5 18 35 35 shell-gap=1.55 dot-gap=1.50 edge-margin=3.70
+DAY-RINGS GEOMETRY day-density-1 bounds=0 0 84 96 knob=18 22 48 48 shell-gap=1.55 dot-gap=1.50 edge-margin=8.20
+DAY-RINGS GEOMETRY day-density-0 bounds=0 0 132 150 knob=19 26 94 94 shell-gap=1.55 dot-gap=1.50 edge-margin=10.10
+DAY-RINGS GEOMETRY day-compact-horizontal bounds=0 0 140 50 knob=12.8 12.8 32.6355 32.6355 shell-gap=1.55 dot-gap=1.50 edge-margin=1.47
+
+day_mod_rings : 80 controles, 0 echecs, 0 criteres rapportes

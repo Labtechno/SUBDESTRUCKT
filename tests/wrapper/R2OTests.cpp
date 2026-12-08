@@ -440,7 +440,7 @@ void testR2ORings() {
   std::string first;
   std::set<int> sizesSeen;
   const auto measure = [&](ContinuousControl& k) {
-    // DA-05 : couleur graphite sur PERFORMANCE, couleur historique sur les autres pages et dans le laboratoire.
+    // Couleur de modulation du thème DAY ; couleur historique dans le laboratoire sombre.
     const auto macroCol = day::active(k) ? day::modulation : tok::modRing;
     const auto id = k.boundId();
     const auto img = k.createComponentSnapshot(k.getLocalBounds(), true, 1.0f);

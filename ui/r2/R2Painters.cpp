@@ -34,13 +34,12 @@ NexusRingGeo nexusRingGeo(juce::Rectangle<float> ka, NexusSize size, int k) {
   const float arcR = std::min(ka.getWidth(), ka.getHeight()) * 0.5f - G.ring;
   NexusRingGeo r;
   r.centre = ka.getCentre();
-  // Q-8 (décision du propriétaire du 2026-12-04, variante B) : anneau k à arcR + 3,8 + 3,4 k, trait de 1,6 px, point de
-  // 2 px (Micro) : 1,5 px au moins entre l'arc et le premier anneau, et entre deux anneaux ; S et XL à la même échelle.
-  // Auparavant (maquette O-1) : arcR + 2 + 2,6 k, trait de 1,8 px, le premier anneau touchait l'arc.
-  const float first = size == NexusSize::XL ? 4.8f : (size == NexusSize::S ? 4.3f : 3.8f);
-  const float gap = size == NexusSize::XL ? 4.2f : (size == NexusSize::S ? 3.8f : 3.4f);
+  // La coque DAY dépasse arcR de 3,2 px. Garder au moins 1,5 px libres entre cette coque et le premier
+  // point, et entre deux points alignés. Leur rayon reste fixe pendant le geste (pas de collision au clic).
+  const float first = size == NexusSize::XL ? 6.4f : (size == NexusSize::S ? 6.2f : 6.0f);
+  const float gap = size == NexusSize::XL ? 4.8f : (size == NexusSize::S ? 4.4f : 4.0f);
   r.thickness = size == NexusSize::XL ? 1.8f : 1.6f;
-  r.dot = size == NexusSize::XL ? 2.4f : (size == NexusSize::S ? 2.2f : 2.0f);
+  r.dot = size == NexusSize::XL ? 1.65f : (size == NexusSize::S ? 1.45f : 1.25f);
   r.radius = arcR + first + static_cast<float>(juce::jlimit(0, kNexusRingsShown - 1, k)) * gap;
   return r;
 }
@@ -87,12 +86,10 @@ juce::Rectangle<float> nexusKnobAreaLines(juce::Rectangle<int> lb, NexusSize siz
   r.removeFromBottom(G.valuePx + 9.0f);
   r.removeFromTop((two ? 2.0f : 1.0f) * std::round(lp * 1.2f) + 4.0f);
   if (!labelBelow) return r;
-  // Q-8 : même taille de bouton ; centre remonté au plus haut que permettent trois anneaux : le trait du troisième au
-  // ras du bord (demande du propriétaire, 10 h 15 : « remonter un peu plus pour équilibrer l'espace » ; son point ne peut
-  // déborder qu'en haut de la course, de la moitié de son diamètre au plus) ; jamais plus bas qu'avant ; nom dessous
-  const float arcR = std::min(r.getWidth(), r.getHeight()) * 0.5f - G.ring;
+  // Même taille de bouton ; réserver également le point du troisième anneau à midi,
+  // avec un demi-pixel de marge d'anticrénelage. Nom dessous.
   const auto rg = nexusRingGeo(r, size, kNexusRingsShown - 1);
-  const float cy = std::min(r.getCentreY(), static_cast<float>(lb.getY()) + (rg.radius - arcR) + rg.thickness * 0.5f + arcR);
+  const float cy = std::min(r.getCentreY(), static_cast<float>(lb.getY()) + rg.radius + std::max(rg.dot, (rg.thickness+1.f)*.5f) + .5f);
   return r.withCentre({r.getCentreX(), cy});
 }
 
@@ -174,7 +171,7 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
         const float aA = course ? nexusAngle(ring.loNorm) : std::min(aV, aT), aB = course ? nexusAngle(ring.hiNorm) : std::max(aV, aT);
         if (aB - aA > 1e-4f) draw::arc(g, c, rg.radius, aA, aB, w, ring.colour);
         const float s = std::sin(aT), co = -std::cos(aT);
-        const float d = rg.dot + (v.heldRing == k ? 0.6f : 0.0f);
+        const float d = rg.dot;
         g.setColour(ring.colour);
         g.fillEllipse(c.x + rg.radius * s - d, c.y + rg.radius * co - d, 2.0f * d, 2.0f * d);
       }

@@ -35,10 +35,34 @@ bool workflow(const juce::Component& c)
     return false;
 }
 
-WorkflowNexusAreas workflowNexusAreas(juce::Rectangle<int> bounds)
+WorkflowNexusAreas workflowNexusAreas(juce::Rectangle<int> bounds, sbd::r2::NexusSize size, int rings)
 {
     auto b = bounds.toFloat().reduced(3);
     if (bounds.getHeight() <= 66 && bounds.getWidth() >= 82) {
+        if (rings > 0) {
+            // Le mode horizontal doit réserver les anneaux, et pas seulement le disque.
+            // Garder le diamètre existant dès qu'il tient ; le texte reste dans sa propre colonne.
+            using namespace sbd::r2;
+            const auto original = workflowNexusAreas(bounds, size, 0).knob;
+            const auto kg = nexusKnobGeo(original, size, false);
+            const auto rg = nexusRingGeo(original, size, std::min(rings, kNexusRingsShown)-1);
+            const float pad = std::max(rg.dot, (rg.thickness+1.f)*.5f)+.5f;
+            const float overhang = rg.radius-kg.arcR+pad;
+            const auto available = bounds.toFloat().reduced(1);
+            const float textWidth = std::min(42.f, available.getWidth()*.34f);
+            constexpr float tail = .70710678f; // course de 270°, les extrémités sont à ±135°
+            const float outer = std::min({kg.arcR+overhang, available.getHeight()/(1.f+tail),
+                                          (available.getWidth()-textWidth-4.f)*.5f});
+            const float arc = std::max(1.f, outer-overhang);
+            const float diameter = std::min(original.getWidth(),original.getHeight())+2.f*(arc-kg.arcR);
+            const juce::Point<float> centre(available.getX()+outer,
+                available.getCentreY()+(1.f-tail)*outer*.5f);
+            const auto knob = Rect(diameter,diameter).withCentre(centre);
+            const auto text = b.withLeft(centre.x+outer+4.f);
+            const float labelHeight = std::min(19.f,text.getHeight()*.43f);
+            return {text.withHeight(labelHeight), knob,
+                    text.withTop(text.getY()+labelHeight+2.f).withHeight(std::min(22.f,text.getHeight()-labelHeight-2.f))};
+        }
         if (bounds.getHeight() > 52) {
             auto label = b.removeFromTop(15.f);
             auto knob = b.removeFromLeft(std::min(40.f,b.getHeight()));
@@ -153,8 +177,9 @@ void nexus(Graphics& g, juce::Rectangle<int> b, const sbd::r2::NexusView& v, Col
 {
     using namespace sbd::r2;
     const bool two = v.labelLines == 2;
-    auto label = workflow ? workflowNexusAreas(b).label : nexusLabelArea(b, v.size, two, v.labelPx, v.labelBelow);
-    const auto ka = workflow ? workflowNexusAreas(b).knob : nexusKnobAreaLines(b, v.size, two, v.labelPx, v.labelBelow);
+    const auto areas = workflowNexusAreas(b,v.size,v.modRings?int(v.rings.size()):0);
+    auto label = workflow ? areas.label : nexusLabelArea(b, v.size, two, v.labelPx, v.labelBelow);
+    const auto ka = workflow ? areas.knob : nexusKnobAreaLines(b, v.size, two, v.labelPx, v.labelBelow);
     const auto geo = nexusKnobGeo(ka,v.size,v.vividArc);
     const auto st = v.disabled ? State::disabled : v.inactive ? State::inactive : state(false,v.pressed,v.hover,v.focus);
     auto& p = painter();
@@ -174,7 +199,7 @@ void nexus(Graphics& g, juce::Rectangle<int> b, const sbd::r2::NexusView& v, Col
                 const float z = ring.hiNorm >= 0 ? ring.hiNorm : std::max(v.norm,ring.toNorm);
                 draw::arc(g,r.centre,r.radius,nexusAngle(a),nexusAngle(z),r.thickness+(held?1.0f:0.0f),modulation);
                 const auto end = point(r.radius,ring.toNorm);
-                const float dot = r.dot+(held?0.6f:0.0f);
+                const float dot = r.dot;
                 g.setColour(modulation); g.fillEllipse(end.x-dot,end.y-dot,dot*2,dot*2);
             }
         }
@@ -218,7 +243,7 @@ void nexus(Graphics& g, juce::Rectangle<int> b, const sbd::r2::NexusView& v, Col
     }
     else p.text(g,label,v.label,size,ink);
     const auto reading=v.disabled?String::fromUTF8("—"):v.inactive&&!v.pressed&&!v.entry?String("OFF"):nexusShownValue(v,v.pressed);
-    p.value(g,workflow ? workflowNexusAreas(b).value : nexusValueArea(b,v.size),reading,v.disabled);
+    p.value(g,workflow ? areas.value : nexusValueArea(b,v.size),reading,v.disabled);
     if (v.focus)
     {
         g.setColour(graphite);
