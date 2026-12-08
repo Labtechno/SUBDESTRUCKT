@@ -12,6 +12,7 @@
 #include <sstream>
 
 #include "../dsp/Rng.h"
+#include "../dsp/WtBank.h"
 
 namespace sbd {
 
@@ -345,6 +346,22 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
     return res;
   }
   if (!validateState(w, res.error)) return res;  // refus atomique avant toute lecture de routes invalides
+  // This opt-in consumes no extra random draw when disabled. Choose the material
+  // before contextual analysis so X/Y and all downstream dependencies use the new bank.
+  // Mutate and Evolve retain their gradual, fixed-bank behaviour.
+  if (!mutate && opt.includeWavetable && opt.families[static_cast<size_t>(RandomFamily::Wavetable)]) {
+    auto banks = FactoryBanks::ids();
+    banks.erase(std::remove(banks.begin(), banks.end(), w.bank), banks.end());
+    if (!banks.empty()) {
+      w.bank = banks[static_cast<size_t>(rng.uniform() * static_cast<double>(banks.size()))];
+      // A factory reference has no embedded user asset. The original state,
+      // including its samples, stays available to the transaction's Undo record.
+      w.bankRaw.clear();
+      w.bankName.clear();
+      w.bankNx = w.bankNy = 0;
+      ++res.changed;
+    }
+  }
   for (int i = 0; i < kNumParams; ++i) {
     const auto id = static_cast<ParamId>(i);
     if (!eligible(id, opt)) continue;
@@ -396,6 +413,7 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
     } while (restored);
     res.skippedInactive = static_cast<int>(std::count(skipped.begin(), skipped.end(), true));
     res.changed = 0;
+    if (w.bank != state.bank) ++res.changed;
     for (int i = 0; i < kNumParams; ++i) if (w.params.v[static_cast<size_t>(i)] != state.params.v[static_cast<size_t>(i)]) ++res.changed;
     if (w.routes != state.routes) ++res.changed;
     if (!(w.mod == state.mod)) ++res.changed;

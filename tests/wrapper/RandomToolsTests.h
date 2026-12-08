@@ -55,7 +55,9 @@ static int testRandomTools(const char* directory) {
   auto* delays = dynamic_cast<juce::ToggleButton*>(find("eng.random.envelope_delays"));
   auto* links = dynamic_cast<juce::ToggleButton*>(find("eng.random.links"));
   auto* contextual = dynamic_cast<juce::ToggleButton*>(find("eng.random.contextual"));
+  auto* wavetable = dynamic_cast<juce::ToggleButton*>(find("eng.random.wavetable_bank"));
   check(contextual && contextual->getToggleState(), "useful-parameters context is enabled by default");
+  check(wavetable && !wavetable->getToggleState(), "wavetable selection is excluded by default");
   check(delays && links && !delays->getToggleState() && !links->getToggleState(), "envelope delays and links excluded by default");
   save("random-tools-default-1440x900.png");
   constexpr std::array<ParamId, 5> delayIds{ParamId::AmpDelay, ParamId::EnvWtDelay, ParamId::EnvFmDelay, ParamId::EnvAux1Delay, ParamId::EnvAux2Delay};
@@ -68,6 +70,7 @@ static int testRandomTools(const char* directory) {
   for (auto id : delayIds) kept &= after.params[id] == base.params[id];
   for (int i = 0; i < kNumParams; ++i) otherChanged |= after.params.v[i] != base.params.v[i];
   check(kept && otherChanged, "Randomize preserves nonzero delays while varying other controls");
+  check(after.bank == base.bank && after.bankRaw == base.bankRaw, "Randomize preserves the wavetable when its option is off");
   kept = after.routes == base.routes && after.mod == base.mod;
   for (int s = 0; s < kMaxRoutes; ++s) kept &= after.params[routeSlotInfo(s).depthParam] == base.params[routeSlotInfo(s).depthParam];
   check(kept, "default Randomize preserves connections and their amounts");
@@ -108,6 +111,26 @@ static int testRandomTools(const char* directory) {
   check(contextual && !contextual->getToggleState(), "navigation preserves the chosen context option");
   toggle("eng.random.contextual", true);
 
+  // With only Wavetable selected, its explicit opt-in changes the bank and
+  // settings in one transaction. Other protections remain independent.
+  p.applyState(base); refresh(); base = p.snapshotState();
+  check(toggle("eng.random.wavetable_bank", true) && click("eng.random.randomize"), "wavetable opt-in executes through the Randomize control");
+  after = p.snapshotState();
+  check(after.bank != base.bank, "Randomize selects another factory wavetable when permitted");
+  kept = after.routes == base.routes && after.mod == base.mod;
+  for (auto id : delayIds) kept &= after.params[id] == base.params[id];
+  for (int s = 0; s < kMaxRoutes; ++s) kept &= after.params[routeSlotInfo(s).depthParam] == base.params[routeSlotInfo(s).depthParam];
+  check(kept, "wavetable selection preserves excluded delays and connections");
+  check(p.undo() && p.snapshotState() == base && p.redo() && p.snapshotState() == after,
+        "one Undo and Redo restore the complete wavetable draw");
+  refresh(); save("random-tools-wavetable-on-1440x900.png");
+  check(click("eng.random.mutate") && p.snapshotState().bank == after.bank,
+        "Mutate keeps the wavetable even when bank selection is checked");
+  const auto beforeBankNavigation = p.snapshotState();
+  m->showSubTab(1, 0); refresh(); m->showSubTab(2, 6); refresh();
+  check(wavetable && wavetable->getToggleState() && p.snapshotState() == beforeBankNavigation,
+        "navigation preserves the wavetable option and current sound");
+
   // Isolate the link randomizer from parameter families, then preserve both an
   // explicit lock and an existing DELAY modulation throughout a full redraw.
   visit([&](juce::Component& c) {
@@ -115,6 +138,10 @@ static int testRandomTools(const char* directory) {
       for (int f = 0; f < int(RandomFamily::Count); ++f)
         if (b->getButtonText() == randomFamilyName(static_cast<RandomFamily>(f))) b->setToggleState(false, juce::dontSendNotification);
   });
+  p.applyState(base); refresh(); base = p.snapshotState();
+  check(click("eng.random.randomize") && p.snapshotState() == base,
+        "excluding Wavetable preserves the bank and settings despite its checked option");
+  toggle("eng.random.wavetable_bank", false);
   base = defaultState();
   // Keep the contextual option enabled: a real two-axis table and four audible
   // operators provide enough useful destinations for all three requested nets.

@@ -43,6 +43,7 @@ struct RandomOptions {
   std::array<bool, 3> linkNetworks{true, false, false};         // FM, CROSS, MODULATION
   RandomLinkMode linkMode = RandomLinkMode::Depths;
   int linkCount = 4;                                         // cible totale par réseau, 1..16 ; les protections priment
+  bool includeWavetable = false;                             // RANDOMIZE + famille WT : choisir une autre banque usine
 };
 
 struct OpResult {

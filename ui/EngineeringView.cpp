@@ -1199,6 +1199,15 @@ class EngineeringView : public SpaceView {
         "sans effet. RANDOMIZE et MUTATE choisissent d'abord les changements de structure autorisés, puis leurs réglages utiles. "
         "Les familles, verrous, délais exclus et options de liaisons restent prioritaires."));
     contextual_.onClick = [this] { ctx_.random.contextual = contextual_.getToggleState(); };
+    includeWavetable_.setButtonText(juce::String::fromUTF8("Changer de table d’onde"));
+    includeWavetable_.setTitle(includeWavetable_.getButtonText());
+    includeWavetable_.setComponentID("eng.random.wavetable_bank");
+    includeWavetable_.setToggleState(ctx_.random.includeWavetable, juce::dontSendNotification);
+    includeWavetable_.setTooltip(juce::String::fromUTF8(
+        "Décoché par défaut. RANDOMIZE choisit une autre table parmi les 30 tables d'usine avant l'analyse des paramètres utiles, "
+        "uniquement si la famille Wavetable est cochée. Sans effet si cette famille est exclue. "
+        "MUTATE et EVOLVE conservent toujours la table pour leurs variations progressives."));
+    includeWavetable_.onClick = [this] { ctx_.random.includeWavetable = includeWavetable_.getToggleState(); };
     envelopeDelays_.setButtonText(juce::String::fromUTF8("Modifier les délais d'enveloppe"));
     envelopeDelays_.setTitle(envelopeDelays_.getButtonText());
     envelopeDelays_.setComponentID("eng.random.envelope_delays");
@@ -1362,6 +1371,7 @@ class EngineeringView : public SpaceView {
                         {&profile_, "ui.eng.random.profile", Gest::List, nullptr},
                         {&intensity_, "ui.eng.random.intensity", Gest::Slider, ""},
                         {&contextual_, "ui.eng.random.contextual", Gest::Switch, nullptr},
+                        {&includeWavetable_, "ui.eng.random.wavetable_bank", Gest::Switch, nullptr},
                         {&envelopeDelays_, "ui.eng.random.envelope_delays", Gest::Switch, nullptr},
                         {&includeLinks_, "ui.eng.random.links", Gest::Switch, nullptr},
                         {&linkNetworks_[0], "ui.eng.random.links.fm", Gest::Switch, nullptr},
@@ -1415,7 +1425,7 @@ class EngineeringView : public SpaceView {
     addChildComponent(tune_);
     addChildComponent(tuneHint_);
     std::vector<juce::Component*> all{&fmTool_, &netInfo_, &crossTool_, &modTool_, &voice_, &presets_, &load_, &fav_,
-                                      &saveName_, &saveTags_, &save_, &restore_, &state_, &profile_, &intensity_, &contextual_, &envelopeDelays_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_,
+                                      &saveName_, &saveTags_, &save_, &restore_, &state_, &profile_, &intensity_, &contextual_, &includeWavetable_, &envelopeDelays_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_,
                                       &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_, &learnSel_, &learnCancel_, &learnInfo_, &learnVp_, &diag_, &diagHud_, &reactive_, &caps_, &capNow_,
                                       &helpLangTitle_, &helpLang_};
     for (auto& f : fam_) all.push_back(&f);
@@ -1427,7 +1437,7 @@ class EngineeringView : public SpaceView {
     {  // R2-S (S-COST-01) : commandes de SETUP et de TOOLS gardées en image (comme BANK LAB) ; une commande qui change se
        // redessine seule
       std::vector<juce::Component*> cached{&voice_, &tune_, &tuneHint_, &presets_, &load_, &fav_, &save_, &restore_, &state_, &learnSel_, &learnCancel_, &learnInfo_,
-                                           &capNow_, &caps_, &profile_, &intensity_, &contextual_, &envelopeDelays_, &rnd_, &mut_, &clearLocks_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_,
+                                           &capNow_, &caps_, &profile_, &intensity_, &contextual_, &includeWavetable_, &envelopeDelays_, &rnd_, &mut_, &clearLocks_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_,
                                            &evoCommit_, &rndInfo_, &reactive_, &groups_, &learnEmpty_};
       for (auto& f : fam_) cached.push_back(&f);
       for (auto* c : std::initializer_list<juce::Component*>{&includeLinks_, &linkMode_, &linkCount_, &linkCountLabel_, &linkHint_, &evolveHint_, &diagnosticsToggle_})
@@ -1519,7 +1529,7 @@ class EngineeringView : public SpaceView {
     vis({&tune_, &tuneHint_}, on(4));  // R2-S : section TUNING
     vis({&presets_, &load_, &fav_, &saveName_, &saveTags_, &save_, &restore_, &state_}, on(5));
     for (auto& title : toolHeads_) title.setVisible(on(6));
-    vis({&profile_, &intensity_, &contextual_, &envelopeDelays_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_}, on(6));
+    vis({&profile_, &intensity_, &contextual_, &includeWavetable_, &envelopeDelays_, &rnd_, &mut_, &evoMode_, &evoRate_, &evoStart_, &evoStop_, &evoReset_, &evoCommit_, &clearLocks_, &rndInfo_}, on(6));
     vis({&includeLinks_, &linkMode_, &linkHint_, &evolveHint_, &linksChanges_, &diagnosticsToggle_}, on(6));
     for (auto& network : linkNetworks_) network.setVisible(on(6));
     for (int f = 0; f < static_cast<int>(RandomFamily::Count); ++f)
@@ -1576,6 +1586,7 @@ class EngineeringView : public SpaceView {
     o.profile = static_cast<RandomProfile>(profile_.getSelectedId() - 1);
     o.intensity = static_cast<float>(intensity_.getValue());
     o.contextual = contextual_.getToggleState();
+    o.includeWavetable = includeWavetable_.getToggleState();
     o.includeEnvelopeDelays = envelopeDelays_.getToggleState();
     o.includeLinks = includeLinks_.getToggleState();
     for (size_t n = 0; n < o.linkNetworks.size(); ++n) o.linkNetworks[n] = linkNetworks_[n].getToggleState();
@@ -1964,11 +1975,11 @@ class EngineeringView : public SpaceView {
 
     // Keep the complete random workflow visible at 1440 x 900. Diagnostics are
     // available on demand; the lower half of the two right cards shows the last draw.
-    const int hr = stacked ? 1160 : 458;
+    const int hr = stacked ? 1188 : 486;
     const int hudPadding = 52;
     auto a = placeSection(SecRandom, x, y, w, hr, apply);
     if (apply) {
-      auto scope = stacked ? a.removeFromTop(458) : a.removeFromLeft(inW * 42 / 100);
+      auto scope = stacked ? a.removeFromTop(486) : a.removeFromLeft(inW * 42 / 100);
       if (!stacked) a.removeFromLeft(12);
       auto vary = stacked ? a.removeFromTop(242) : a.removeFromLeft(inW * 25 / 100);
       if (!stacked) a.removeFromLeft(12);
@@ -1993,6 +2004,7 @@ class EngineeringView : public SpaceView {
       }
       scope.removeFromTop(((visibleFamilies + 1) / 2) * 26);
       contextual_.setBounds(scope.removeFromTop(28));
+      includeWavetable_.setBounds(scope.removeFromTop(28));
       envelopeDelays_.setBounds(scope.removeFromTop(28));
       clearLocks_.setBounds(scope.removeFromTop(32).reduced(2));
       includeLinks_.setBounds(scope.removeFromTop(28));
@@ -2111,7 +2123,7 @@ class EngineeringView : public SpaceView {
   juce::ComboBox profile_, evoMode_;
   juce::Slider intensity_, evoRate_;
   juce::ToggleButton fam_[static_cast<int>(RandomFamily::Count)];
-  juce::ToggleButton contextual_, envelopeDelays_;
+  juce::ToggleButton contextual_, includeWavetable_, envelopeDelays_;
   juce::ToggleButton includeLinks_, linkNetworks_[3];
   juce::ComboBox linkMode_;
   juce::Slider linkCount_;

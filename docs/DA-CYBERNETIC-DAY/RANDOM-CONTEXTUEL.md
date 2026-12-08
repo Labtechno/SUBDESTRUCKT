@@ -4,6 +4,10 @@ Demande validée le 8 décembre 2026 : éviter les tirages de paramètres qui n'
 
 Dans ENGINEERING → TOOLS, **Paramètres utiles uniquement** est activé par défaut. Il s'applique à Randomize, Mutate et Evolve. Le dernier tirage affiche le nombre de paramètres éligibles conservés par cette analyse. Désactiver la case rétablit le tirage historique.
 
+L'option indépendante **Changer de table d'onde** est désactivée par défaut. Lorsqu'elle est cochée et que la famille Wavetable est sélectionnée, **Randomize** choisit d'abord une autre banque parmi les 30 banques usine, puis applique la même analyse contextuelle à cette banque. Une intensité nulle reste sans effet. Mutate et Evolve conservent leur banque. Option désactivée, aucun tirage aléatoire supplémentaire n'est consommé : les résultats et les compteurs restent identiques à la version précédente.
+
+Le choix de banque et les variations de paramètres constituent une seule transaction. Undo restaure aussi la banque précédente, y compris les données intégrées d'une banque utilisateur ; Redo retrouve exactement le résultat du tirage. Les verrous de paramètres, les familles exclues, les protections de délais et l'autorisation séparée des liaisons continuent de s'appliquer. L'option choisit des références usine et n'efface aucun fichier de banque utilisateur.
+
 ## Règles
 
 - Les familles sélectionnées, les verrous, l'intensité et les profils restent prioritaires. Les délais des cinq enveloppes restent protégés par défaut. Les liaisons demandent toujours leur propre activation explicite.
@@ -24,3 +28,5 @@ Il s'agit d'une analyse des dépendances du moteur, pas d'un seuil psychoacousti
 ## Vérification
 
 Les critères `ST-RND-06/07` couvrent les dépendances contextuelles et leur application aux opérations créatives. Les critères historiques `ST-RND-04/05` isolent explicitement le mode sans contexte pour conserver leurs assertions exhaustives sur les délais et le nombre de liaisons ; les nouveaux critères vérifient le filtrage contextuel. Les tests de l'éditeur réel couvrent la valeur par défaut, le retour au comportement historique, le résumé, Undo/Redo et la conservation des options pendant la navigation.
+
+Les critères `ST-RND-08/09` couvrent l'option de changement de banque : 30 références atteintes, déterminisme, contexte recalculé sur la banque choisie, champs d'une banque utilisateur intégrée, codec et transaction complète. Ils vérifient aussi que l'option reste sans effet si la famille WT est exclue, si l'intensité est nulle, ou dans Mutate/Evolve. Une comparaison séparée des sources avant/après, sur la même plateforme, vérifie l'identité octet à octet de quatre états complets lorsque l'option est désactivée.

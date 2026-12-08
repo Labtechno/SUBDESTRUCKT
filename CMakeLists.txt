@@ -75,6 +75,7 @@ if(SUBDESTRUCKT_BUILD_TESTS)
     tests/core/test_g4_state.cpp
     tests/core/test_factory_catalog.cpp
   tests/core/test_random_context.cpp
+  tests/core/test_random_bank.cpp
     tests/core/test_g4_perf.cpp
     tests/core/test_g41.cpp
     tests/core/test_g41_audit.cpp

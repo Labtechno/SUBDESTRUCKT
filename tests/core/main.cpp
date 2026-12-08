@@ -32,6 +32,7 @@ void runDestructionTests();
 void runStateTests2();
 void runFactoryCatalogTests();
 void test_random_context();
+void test_random_bank();
 void runPerfTests();
 void runG41Tests();
 void runAuditTests();
@@ -67,6 +68,7 @@ int main() {
   run("state2", runStateTests2);
   run("factorycatalog", runFactoryCatalogTests);
   run("randomcontext", test_random_context);
+  run("randombank", test_random_bank);
   run("g41", runG41Tests);
   run("audit", runAuditTests);
   run("g42", runG42Tests);
