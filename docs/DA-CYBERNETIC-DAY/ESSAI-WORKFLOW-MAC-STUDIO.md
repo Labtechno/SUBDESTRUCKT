@@ -2,7 +2,7 @@
 
 Le 7 décembre, le propriétaire précise : « non je parlais d'installer la version sur mon mac avec les modif ». La qualification supplémentaire est mise de côté pour préparer cet essai privé.
 
-La version à essayer est **135871b532af6a3b31e6a2d18c39bc39c7ac9a56** : tous les potards OFF ont leur index fixe en bas à gauche et sont verrouillés, avec conservation du réglage jusqu'à leur réactivation. Elle conserve l'apparence OFF contextuelle de CROSS et des axes wavetable X/Y/Z, les arcs de modulation espacés et magenta néon, les améliorations du Random et les 30 tables d’ondes. La compilation Linux et 565 contrôles ciblés sont réussis ; la qualification globale reste ouverte. Voir [le rapport des potards OFF](POTARDS-OFF-VERROUILLES.md). La compilation macOS et pluginval seront exécutés sur le Mac avant l’ouverture de l’installateur.
+La version à essayer est **b5ac36594b7b63eff8e1b50f20c809857560f6a2** : bibliothèque CYBERNETIC DAY depuis PRESETS, avec recherche, tags, collections, favoris usine/utilisateur, récents et import sans chargement automatique. Elle conserve les potards OFF fixes et verrouillés, la disponibilité contextuelle de CROSS et des axes wavetable X/Y/Z, les arcs de modulation espacés et magenta néon, les améliorations du Random et les 30 tables d’ondes. La compilation Linux et 345 contrôles ciblés sont réussis ; la qualification globale reste ouverte. Voir [le rapport de la bibliothèque](BIBLIOTHEQUE-PRESETS.md). La compilation macOS et pluginval seront exécutés sur le Mac avant l’ouverture de l’installateur.
 
 Quitter complètement Reason (⌘Q) et les autres hôtes audio : l’ancien échec d’installation venait du plugin encore chargé. Exécuter dans le Terminal du Mac :
 
@@ -17,9 +17,9 @@ Le choix Starter reprend celui déjà consigné pour la compilation locale préc
 
 Le script compile uniquement le VST3 Release arm64, le signe ad hoc, vérifie pluginval 1.0.4 rigueur 10 avec son empreinte épinglée, puis construit et ouvre le paquet local. En cas d'échec de compilation, de signature ou de pluginval, l'installateur n'est pas ouvert. Les suites cœur/wrapper et GC-01 ne sont pas exécutées par ce chemin d'essai et ne sont jamais déclarées réussies. Le script de livraison qualifiée `build_local_macos.sh` reste inchangé.
 
-Suivre ensuite l'installateur (mot de passe administrateur macOS), puis rouvrir Reason. Vérifier les potards OFF sur PERFORMANCE, WAVETABLE et CROSS : ils restent en bas à gauche et ne tournent pas ; activer la fonction concernée restitue leur valeur et leur manipulation. Le numéro de build, le commit `135871b` et le dossier de journaux sont affichés dans le Terminal.
+Suivre ensuite l'installateur (mot de passe administrateur macOS), puis rouvrir Reason. Ouvrir PRESETS : un clic sélectionne, double-clic ou Entrée charge, les étoiles règlent les favoris et Échap ferme le panneau. Tester la recherche et l'import de fichiers `.sdpreset` ; l'import seul ne remplace pas le son en cours. Les potards OFF restent fixes et verrouillés. Le numéro de build, le commit `b5ac365` et le dossier de journaux sont affichés dans le Terminal.
 
-Une sauvegarde persistante du plugin système précédent et de son manifeste est conservée dans `local-build/essai-135871b-XXXXXX/sauvegarde/`, indépendamment de la sauvegarde temporaire de l'installateur. Une copie utilisateur existante provoque un arrêt avant ouverture du paquet pour éviter deux versions concurrentes. Presets et projets ne sont pas modifiés.
+Une sauvegarde persistante du plugin système précédent et de son manifeste est conservée dans `local-build/essai-b5ac365-XXXXXX/sauvegarde/`, indépendamment de la sauvegarde temporaire de l'installateur. Une copie utilisateur existante provoque un arrêt avant ouverture du paquet pour éviter deux versions concurrentes. Presets et projets ne sont pas modifiés par l'installation.
 
 Pour revenir à la livraison précédente connue, fermer Reason et rouvrir son installateur conservé sur le Mac :
 
