@@ -9,6 +9,7 @@
 
 #include "BuildInfo.h"
 #include "core/StateCodec.h"
+#include "core/WtAssets.h"
 
 namespace sbd::ui {
 
@@ -394,6 +395,8 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   // R2-O (O-1h) : modulation à la Serum en service (anneaux, poignées, glisser-déposer, clic droit, compteur), décision du
   // propriétaire du 2026-12-03 (« Oui, pour l'essai de demain (Recommandé) », réponse lue à 16 h 02)
   ctx_.modRings = true;
+  ctx_.mod = proc_.currentMod();
+  ++ctx_.modRevision;
   // R2-O (O-2) : page MATRIX (cinquième onglet du SOUND DESIGN) en service, décision du propriétaire du 2026-12-04
   // (« Mettre MATRIX en service (Recommandé) », réponse lue à 15 h 57) ; coût du réseau mesuré ensuite sur son Mac
   ctx_.matrixPage = true;
@@ -560,14 +563,17 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   juce::Component::SafePointer<MainEditor> safe(this);
   proc_.setStateListener([safe] {
     juce::MessageManager::callAsync([safe] {
-      if (auto* e = safe.getComponent())
+      if (auto* e = safe.getComponent()) {
         for (auto& v : e->views_) v->refreshState();
+        e->refreshWavetableAxes();
+      }
     });
   });
   setResizable(true, true);
   setResizeLimits(960, 640, 2560, 1600);  // minimum candidat 960 x 640 (ARCH-UI-03), vérifié par UI04-SIZE
   setSize(1440, 900);
   showSpace(0);
+  refreshWavetableAxes();
   startTimerHz(tok::refreshHz);
 }
 
@@ -1151,6 +1157,52 @@ void MainEditor::refreshAutonomyDisplay() {
 }
 
 
+void MainEditor::refreshWavetableAxes() {
+  // Analyse des formes préparées une seule fois par changement de banque, jamais dans paint() ni sur le fil audio.
+  // Ni la présence d'une note, ni le volume/mix, ni la position courante ne déterminent la disponibilité d'un axe.
+  const auto bankId = proc_.currentBank();
+  if (bankId != wtAxisBank_) {
+    if (const auto bank = resolveBank(bankId)) {
+      const auto axes = wavetableAxisCapabilities(*bank);
+      wtAxisX_ = axes.x;
+      wtAxisY_ = axes.y;
+      wtAxisBank_ = bankId;
+    } else {
+      wtAxisX_ = wtAxisY_ = true; // pas de faux OFF en cas de résolution transitoirement indisponible
+    }
+  }
+  // Une profondeur de base nulle peut être relevée par une modulation. Garder un état structurel stable,
+  // indépendant de la phase instantanée du LFO/enveloppe, sans confondre route désactivée et route utilisable.
+  if (wtAxisModRevision_ != ctx_.modRevision) {
+    wtAxisModRevision_ = ctx_.modRevision;
+    wtDepthModulated_.fill(false);
+    const auto status = modRouteStatus(ctx_.mod);
+    for (size_t i = 0; i < ctx_.mod.routes.size(); ++i) {
+      const auto& r = ctx_.mod.routes[i];
+      const int slot = r.dest == ParamId::WtZADepth ? 0 : r.dest == ParamId::WtZBDepth ? 1 : -1;
+      if (slot < 0 || status[i] != ModInactive::Active || r.depth == 0.f) continue;
+      const auto course = modCourse(r);
+      if (std::max(course.lo*r.depth, course.hi*r.depth) > 0.f) wtDepthModulated_[static_cast<size_t>(slot)] = true;
+    }
+  }
+  const auto& params = proc_.parameters();
+  const bool za = params.base(idx(ParamId::WtZAType)) != 0.f;
+  const bool zb = params.base(idx(ParamId::WtZBType)) != 0.f;
+  const bool z = (za && (params.base(idx(ParamId::WtZADepth)) > 0.f || wtDepthModulated_[0])) ||
+                 (zb && (params.base(idx(ParamId::WtZBDepth)) > 0.f || wtDepthModulated_[1]));
+  for (auto* b : ctx_.registry) {
+    const char* reason = nullptr;
+    switch (b->boundId()) {
+      case ParamId::WtX: reason = wtAxisX_ ? nullptr : "reason.wt_x_flat"; break;
+      case ParamId::WtY: reason = wtAxisY_ ? nullptr : "reason.wt_y_flat"; break;
+      case ParamId::WtZ: reason = z ? nullptr : (za || zb ? "reason.wt_z_depth_zero" : "reason.wt_z_off"); break;
+      default: continue;
+    }
+    if (auto* knob = dynamic_cast<ContinuousControl*>(b))
+      knob->setInactive(reason != nullptr, reason ? help::line(reason, help::Lang::En) : juce::String());
+  }
+}
+
 void MainEditor::timerCallback() {
   ctx_.watch.poll(proc_.telemetry());  // B2-06 : une lecture de disponibilité par tick, avant tout afficheur
   updatePeakHold();                    // R2-I (INC-10) : crête tenue, avant tout afficheur
@@ -1208,6 +1260,7 @@ void MainEditor::timerCallback() {
     if (inspectorOpen_) inspector_->refresh();
   }
   views_[space_]->tick();
+  refreshWavetableAxes();
   // télémétrie : seules les commandes visibles sont rafraîchies (aucune écriture DSP)
   const auto reg = ctx_.registry;
   for (auto* b : reg)

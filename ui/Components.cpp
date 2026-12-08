@@ -306,8 +306,8 @@ ContinuousControl::~ContinuousControl() {
 }
 
 void ContinuousControl::setInactive(bool inactive, const juce::String& why) {
+  if (inactive == inactive_ && (inactive ? why : juce::String()) == inactiveWhy_) return;
   inactiveWhy_ = inactive ? why : juce::String();  // R2-P : raison courante, même si l'état ne change pas
-  if (inactive == inactive_) return;
   inactive_ = inactive;
   const auto& s = paramSpec(id_);
   const juce::String nl = juce::newLine;

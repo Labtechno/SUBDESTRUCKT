@@ -18,7 +18,7 @@ constexpr ParamId dsts[] = {ParamId::DstWt1Type, ParamId::DstWt2Type, ParamId::D
 bool starts(const char* x, const char* p) { return std::strncmp(x, p, std::strlen(p)) == 0; }
 ParamId at(ParamId p, int off) { return static_cast<ParamId>(idx(p) + off); }
 int zDomain(int t) { return t == 0 ? -1 : t == 1 ? 3 : t <= 3 ? 1 : 0; }
-struct BankAxes { bool x = false, y = false; int waves = 1; };
+using BankAxes = WtAxisCapabilities;
 BankAxes axes(const PluginState& s) {
   // Content IDs are immutable. Analyse actual prepared waves, so DC/gain-only raw differences do not count.
   static std::mutex mutex;
@@ -32,16 +32,7 @@ BankAxes axes(const PluginState& s) {
     b = WtBank::build(s.bank, s.bankName, s.bankNx, s.bankNy, s.bankRaw, WtBank::Options{}, error);
   }
   if (!b) return {}; // malformed/unresolved states are rejected by the creative transaction beforehand
-  BankAxes a; a.waves = b->numWaves();
-  auto different = [&](int first, int second) {
-    for (int i = 0; i < WtBank::kLength; ++i)
-      if (std::abs(b->sample(first, 0, i) - b->sample(second, 0, i)) > 1e-6) return true;
-    return false;
-  };
-  for (int y = 0; y < b->ny(); ++y) for (int x = 0; x < b->nx(); ++x) {
-    if (x && !a.x) a.x = different(y * b->nx(), y * b->nx() + x);
-    if (y && !a.y) a.y = different(x, y * b->nx() + x);
-  }
+  const auto a = wavetableAxisCapabilities(*b);
   // Bound the analysis cache; it contains only flags, never retains a wavetable or its sample buffers.
   if (cache.size() >= 256) cache.clear();
   cache.emplace(s.bank, a);

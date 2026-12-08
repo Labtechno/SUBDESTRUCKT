@@ -273,4 +273,19 @@ std::shared_ptr<const WtBank> resolveBank(const std::string& id) {
   return UserBanks::get(id);
 }
 
+WtAxisCapabilities wavetableAxisCapabilities(const WtBank& bank) {
+  WtAxisCapabilities a;
+  a.waves = bank.numWaves();
+  const auto different = [&](int first, int second) {
+    for (int i = 0; i < WtBank::kLength; ++i)
+      if (std::abs(bank.sample(first, 0, i) - bank.sample(second, 0, i)) > 1e-6) return true;
+    return false;
+  };
+  for (int y = 0; y < bank.ny(); ++y) for (int x = 0; x < bank.nx(); ++x) {
+    if (x && !a.x) a.x = different(y * bank.nx(), y * bank.nx() + x);
+    if (y && !a.y) a.y = different(x, y * bank.nx() + x);
+  }
+  return a;
+}
+
 }  // namespace sbd

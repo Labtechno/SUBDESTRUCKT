@@ -40,4 +40,10 @@ struct UserBanks {
 // Résolution d'un identifiant de banque (usine ou utilisateur).
 std::shared_ptr<const WtBank> resolveBank(const std::string& id);
 
+// Analyse structurelle hors RT des formes préparées (après normalisation et retrait du DC).
+// Une dimension de plusieurs cellules identiques ne donne aucun effet à son potentiomètre.
+// Z n'est pas une dimension stockée : sa disponibilité dépend des transformations ZA/ZB.
+struct WtAxisCapabilities { bool x = false, y = false; int waves = 1; };
+WtAxisCapabilities wavetableAxisCapabilities(const WtBank& bank);
+
 }  // namespace sbd

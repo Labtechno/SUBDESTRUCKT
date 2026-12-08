@@ -1192,9 +1192,11 @@ void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette
 #include "FmInteractionTests.h"
 #include "RandomToolsTests.h"
 #include "ModRingDayTests.h"
+#include "WtAxisOffTests.h"
 
 int testDa05Opacity();
 int main(int argc, char** argv) {
+  if (const char* out = std::getenv("SBD_WT_AXIS_OFF_TEST")) return testWtAxisOff(out);
   if (const char* out = std::getenv("SBD_DAY_MOD_RINGS_TEST")) return testDayModRings(out);
   if (const char* out = std::getenv("SBD_RANDOM_TOOLS_TEST")) return testRandomTools(out);
   if (const char* out = std::getenv("SBD_FM_INTERACTION_TEST")) return testFmInteractions(out);
