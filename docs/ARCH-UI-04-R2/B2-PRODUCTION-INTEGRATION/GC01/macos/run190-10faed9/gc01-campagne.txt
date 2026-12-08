@@ -1,0 +1,29 @@
+GC-01 campagne ciblee (CE-B2-10) : run190-10faed9 ; 2 execution(s) reference, 2 execution(s) courant ; VM : comparatif, NON certifiant
+ordre : ref-0517426-1, ref-0517426-2 / cur-10faed9-1, cur-10faed9-2 ; bruit A/A : run5-0d576ed
+
+GS-01 : ECHEC (42 series ; depassement reproductible 42, non concluant 0, dans le seuil 0)
+  ENG-2@75                                 median ratio 9.99  garanti 8.39  extreme 11.97  dispersion 0.23  A/A 0.06  DEPASSEMENT REPRODUCTIBLE ref [8.04 6.52] cur [78.01 67.47]
+  ENG-2@100                                median ratio 9.29  garanti 8.77  extreme 9.83  dispersion 0.08  A/A 0.01  DEPASSEMENT REPRODUCTIBLE ref [6.60 6.86] cur [64.84 60.17]
+  ENG-8@100                                median ratio 6.53  garanti 5.96  extreme 7.18  dispersion 0.13  A/A 0.02  DEPASSEMENT REPRODUCTIBLE ref [6.68 7.52] cur [47.99 44.85]
+  ENG-8@150                                median ratio 6.49  garanti 6.21  extreme 6.76  dispersion 0.06  A/A 0.02  DEPASSEMENT REPRODUCTIBLE ref [7.86 7.65] cur [48.85 51.75]
+  ENG-5@100                                median ratio 6.28  garanti 5.77  extreme 6.87  dispersion 0.15  A/A 0.05  DEPASSEMENT REPRODUCTIBLE ref [6.31 7.28] cur [43.32 42.03]
+  ENG-6@100                                median ratio 6.26  garanti 6.11  extreme 6.42  dispersion 0.05  A/A 0.15  DEPASSEMENT REPRODUCTIBLE ref [7.43 7.41] cur [47.58 45.38]
+  ENG-7@75                                 median ratio 6.25  garanti 5.75  extreme 6.77  dispersion 0.14  A/A 0.27  DEPASSEMENT REPRODUCTIBLE ref [7.63 7.38] cur [49.98 43.88]
+  ENG-6@150                                median ratio 6.07  garanti 5.69  extreme 6.46  dispersion 0.07  A/A 0.14  DEPASSEMENT REPRODUCTIBLE ref [8.80 8.34] cur [50.09 53.83]
+  ENG-6@75                                 median ratio 5.87  garanti 4.99  extreme 6.97  dispersion 0.27  A/A 0.04  DEPASSEMENT REPRODUCTIBLE ref [8.57 6.74] cur [47.02 42.81]
+  ENG-5@75                                 median ratio 5.64  garanti 5.46  extreme 5.82  dispersion 0.04  A/A 0.03  DEPASSEMENT REPRODUCTIBLE ref [8.06 7.76] cur [45.16 44.04]
+  ENG-7@100                                median ratio 5.62  garanti 5.49  extreme 5.76  dispersion 0.04  A/A 0.14  DEPASSEMENT REPRODUCTIBLE ref [7.29 7.21] cur [41.54 39.99]
+  ENG-8@75                                 median ratio 5.59  garanti 4.60  extreme 6.82  dispersion 0.24  A/A 0.02  DEPASSEMENT REPRODUCTIBLE ref [10.86 8.75] cur [59.72 49.96]
+
+GS-06 : ECHEC (5 series ; depassement reproductible 4, non concluant 1, dans le seuil 0)
+  1440x900                                 p95    ratio 3.05  garanti 2.75  extreme 3.36  dispersion 0.15  A/A 0.38  DEPASSEMENT REPRODUCTIBLE ref [40.52 38.15] cur [111.44 128.35]
+  1080x700                                 p95    ratio 2.36  garanti 1.73  extreme 3.59  dispersion 0.96  A/A 0.14  DEPASSEMENT REPRODUCTIBLE ref [20.83 40.90] cur [70.77 74.77]
+  1920x1200                                p95    ratio 2.21  garanti 2.01  extreme 2.42  dispersion 0.18  A/A 0.32  DEPASSEMENT REPRODUCTIBLE ref [81.65 79.70] cur [164.07 193.12]
+  2560x1440                                p95    ratio 1.99  garanti 1.74  extreme 2.29  dispersion 0.19  A/A 0.27  DEPASSEMENT REPRODUCTIBLE ref [143.06 120.15] cur [248.30 274.82]
+  NEXUS-glisser-traitement+rendu           p95    ratio 1.29  garanti 1.04  extreme 1.68  dispersion 0.50  A/A 0.02  NON CONCLUANT             ref [1.20 1.80] cur [1.87 2.01]
+
+GS-02 (info) : INFORMATION (1 series ; depassement reproductible 1, non concluant 0, dans le seuil 0)
+  PERF-dynamique-total                     p95    ratio 2.30  garanti 1.89  extreme 2.74  dispersion 0.38  A/A 0.26  DEPASSEMENT REPRODUCTIBLE ref [19.60 20.70] cur [39.05 53.77]
+
+GS-05 (info) : INFORMATION (1 series ; depassement reproductible 1, non concluant 0, dans le seuil 0)
+  surcout-editeur                          median ratio 2.67  garanti 2.56  extreme 2.77  dispersion 0.04  A/A 0.02  DEPASSEMENT REPRODUCTIBLE ref [94.03 90.06] cur [241.17 249.69]
