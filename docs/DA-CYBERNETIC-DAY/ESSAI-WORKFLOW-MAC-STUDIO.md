@@ -2,7 +2,7 @@
 
 Le 7 décembre, le propriétaire précise : « non je parlais d'installer la version sur mon mac avec les modif ». La qualification supplémentaire est mise de côté pour préparer cet essai privé.
 
-La version à essayer est **899bb58353649fbc77d526a7f854a823771903ed** : axes wavetable X/Y/Z en apparence OFF quand ils ne sont pas utilisables, arcs de modulation espacés et magenta néon, en conservant les dernières améliorations du Random et les 30 tables d’ondes. La compilation Linux et les vérifications ciblées sont réussies ; la qualification globale reste ouverte. Voir [le rapport des axes OFF](AXES-WAVETABLE-OFF.md). La compilation macOS et pluginval seront exécutés sur le Mac avant l’ouverture de l’installateur.
+La version à essayer est **3d3537c0f09ffe400b5bdd046c4882515c7dc86c** : apparence OFF contextuelle pour CROSS et les axes wavetable X/Y/Z, arcs de modulation espacés et magenta néon, en conservant les dernières améliorations du Random et les 30 tables d’ondes. La compilation Linux et les vérifications ciblées sont réussies ; la qualification globale reste ouverte. Voir [le rapport CROSS OFF](CROSS-OFF.md) et [celui des axes WT](AXES-WAVETABLE-OFF.md). La compilation macOS et pluginval seront exécutés sur le Mac avant l’ouverture de l’installateur.
 
 Quitter complètement Reason (⌘Q) et les autres hôtes audio : l’ancien échec d’installation venait du plugin encore chargé. Exécuter dans le Terminal du Mac :
 
@@ -17,9 +17,9 @@ Le choix Starter reprend celui déjà consigné pour la compilation locale préc
 
 Le script compile uniquement le VST3 Release arm64, le signe ad hoc, vérifie pluginval 1.0.4 rigueur 10 avec son empreinte épinglée, puis construit et ouvre le paquet local. En cas d'échec de compilation, de signature ou de pluginval, l'installateur n'est pas ouvert. Les suites cœur/wrapper et GC-01 ne sont pas exécutées par ce chemin d'essai et ne sont jamais déclarées réussies. Le script de livraison qualifiée `build_local_macos.sh` reste inchangé.
 
-Suivre ensuite l'installateur (mot de passe administrateur macOS), puis rouvrir Reason. Vérifier le réseau interactif dans SOUND DESIGN → FM et les options de délais et de liaisons dans ENGINEERING → TOOLS. Le numéro de build, le commit `899bb58` et le dossier de journaux sont affichés dans le Terminal.
+Suivre ensuite l'installateur (mot de passe administrateur macOS), puis rouvrir Reason. Vérifier le réseau interactif dans SOUND DESIGN → FM et les options de délais et de liaisons dans ENGINEERING → TOOLS. Le numéro de build, le commit `3d3537c` et le dossier de journaux sont affichés dans le Terminal.
 
-Une sauvegarde persistante du plugin système précédent et de son manifeste est conservée dans `local-build/essai-899bb58-XXXXXX/sauvegarde/`, indépendamment de la sauvegarde temporaire de l'installateur. Une copie utilisateur existante provoque un arrêt avant ouverture du paquet pour éviter deux versions concurrentes. Presets et projets ne sont pas modifiés.
+Une sauvegarde persistante du plugin système précédent et de son manifeste est conservée dans `local-build/essai-3d3537c-XXXXXX/sauvegarde/`, indépendamment de la sauvegarde temporaire de l'installateur. Une copie utilisateur existante provoque un arrêt avant ouverture du paquet pour éviter deux versions concurrentes. Presets et projets ne sont pas modifiés.
 
 Pour revenir à la livraison précédente connue, fermer Reason et rouvrir son installateur conservé sur le Mac :
 
