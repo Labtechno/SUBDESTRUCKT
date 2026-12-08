@@ -7,6 +7,7 @@
 #include <thread>
 
 #include <fstream>
+#include <filesystem>
 #include <sstream>
 
 #include "BuildInfo.h"
@@ -161,10 +162,10 @@ static std::string presetDir() {
       .getChildFile("Labtechno").getChildFile("SUBDESTRUCKT").getChildFile("Presets").getFullPathName().toStdString();
 }
 
-SubdestrucktProcessor::SubdestrucktProcessor()
+SubdestrucktProcessor::SubdestrucktProcessor(const std::string& presetDirectory)
     : juce::AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       engine_(FactoryBanks::get("factory:saw")),
-      library_(presetDir()) {
+      library_(presetDirectory.empty() ? presetDir() : presetDirectory) {
   gestures_.owner = this;
   for (int i = 0; i < kNumParams; ++i) {
     auto param = makeParameter(i);
@@ -407,6 +408,8 @@ bool SubdestrucktProcessor::applyState(const PluginState& state, bool fromPreset
       lastMessage_ = "Etat refuse : " + err;
       return false;
     }
+    // Un état générique (hôte, Undo/Redo, transaction) ne prouve pas l'identité d'un fichier de preset.
+    presetIdentity_.clear();
     reprepare = state.seed != seed_ || (!fromPreset && state.hasInstance && state.instance.quality != instance_.quality);
     mod_ = state.mod;
     bank_ = state.bank;
@@ -457,8 +460,13 @@ bool SubdestrucktProcessor::transact(const std::function<bool(PluginState&)>& ed
     return false;
   }
   s.hasInstance = false;  // une transaction d'édition ne modifie pas la préférence d'instance
+  const auto presetOrigin = currentPresetIdentity();
   const bool ok = applyState(s, true);
   if (ok) {
+    {
+      std::lock_guard<std::mutex> lock(controlMutex_);
+      presetIdentity_ = presetOrigin;  // édition du preset courant, comme un geste de potentiomètre
+    }
     record(before, cause);
     quietStateLoaded();
   }
@@ -583,7 +591,16 @@ bool SubdestrucktProcessor::loadPreset(const PresetInfo& info) {
     lastMessage_ = "Preset refuse : " + err;
     return false;
   }
-  return applyPresetState(std::move(s), info.name);
+  if (!applyPresetState(std::move(s), info.name)) return false;
+  {
+    std::lock_guard<std::mutex> lock(controlMutex_);
+    presetIdentity_ = presetIdentity(info);
+  }
+  if (!library_.markUsed(info, err)) {
+    std::lock_guard<std::mutex> lock(controlMutex_);
+    lastMessage_ += " ; historique non enregistre : " + err;
+  }
+  return true;
 }
 
 bool SubdestrucktProcessor::dirty() const {
@@ -635,6 +652,9 @@ bool SubdestrucktProcessor::savePreset(const std::string& name, const std::vecto
   {
     std::lock_guard<std::mutex> lock(controlMutex_);
     presetName_ = PresetLibrary::sanitizeName(name);
+    PresetInfo saved;
+    saved.path = (std::filesystem::path(library_.directory()) / (presetName_ + ".sdpreset")).string();
+    presetIdentity_ = presetIdentity(saved);
     lastMessage_ = "Preset sauvegarde : " + presetName_;
   }
   dirty_.store(false);
@@ -645,7 +665,29 @@ bool SubdestrucktProcessor::savePreset(const std::string& name, const std::vecto
 
 bool SubdestrucktProcessor::setPresetFavorite(const PresetInfo& info, bool fav) {
   std::string err;
-  return library_.setFavorite(info, fav, err);
+  const bool ok = library_.setFavorite(info, fav, err);
+  if (!ok) {
+    std::lock_guard<std::mutex> lock(controlMutex_);
+    lastMessage_ = "Favori non enregistre : " + err;
+  }
+  return ok;
+}
+
+bool SubdestrucktProcessor::importPreset(const std::string& sourcePath, PresetInfo* imported) {
+  PresetInfo result;
+  std::string err;
+  const bool ok = library_.importPreset(sourcePath, result, err);
+  {
+    std::lock_guard<std::mutex> lock(controlMutex_);
+    lastMessage_ = ok ? "Preset importe : " + result.name : "Import refuse : " + err;
+  }
+  if (ok && imported) *imported = std::move(result);
+  return ok;
+}
+
+std::string SubdestrucktProcessor::currentPresetIdentity() const {
+  std::lock_guard<std::mutex> lock(controlMutex_);
+  return presetIdentity_;
 }
 
 std::string SubdestrucktProcessor::presetName() const {

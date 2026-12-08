@@ -1,0 +1,110 @@
+[0/2] Re-checking globbed directories...
+[1/9] Building CXX object CMakeFiles/subdestruckt_core_tests.dir/tests/core/test_preset_browser.cpp.o
+[2/9] Building CXX object CMakeFiles/subdestruckt_core.dir/source/core/PresetOps.cpp.o
+[3/9] Linking CXX static library libsubdestruckt_core.a
+[4/9] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/ui/PresetLibraryPanel.cpp.o
+[5/9] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/tests/wrapper/WrapperTests.cpp.o
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp: In function ‘void {anonymous}::testUiCoherence()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:342:72: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  342 |   std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
+      |                                                  ~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_audio_processors_headless/juce_audio_processors_headless.h:153,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:64,
+                 from /workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:6:
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp: In function ‘void {anonymous}::snapshotEditor(const std::string&)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:403:72: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  403 |   std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditorIfNeeded());
+      |                                                  ~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp: In function ‘void {anonymous}::testAutonomyWrapper()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:678:73: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  678 |   std::unique_ptr<juce::AudioProcessorEditor> edB(b.createEditorIfNeeded());
+      |                                                   ~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:683:74: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  683 |   std::unique_ptr<juce::AudioProcessorEditor> ed2(s2.createEditorIfNeeded());
+      |                                                   ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp: In function ‘void testTransportWrapper()’:
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:976:75: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  976 |     std::unique_ptr<juce::AudioProcessorEditor> ed(w->createEditorIfNeeded());
+      |                                                    ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:986:75: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+  986 |     std::unique_ptr<juce::AudioProcessorEditor> ed(u->createEditorIfNeeded());
+      |                                                    ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:1007:76: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+ 1007 |     std::unique_ptr<juce::AudioProcessorEditor> ed2(v->createEditorIfNeeded());
+      |                                                     ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+In file included from /workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:1198:
+/workspace/SUBDESTRUCKT/tests/wrapper/PresetBrowserTests.h: In function ‘int testPresetBrowser(const char*)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/PresetBrowserTests.h:112:18: warning: ‘juce::ListBoxModel* juce::ListBox::getModel() const’ is deprecated: The name of this function is ambiguous if derived classes supply their own models, use getListBoxModel instead [-Wdeprecated-declarations]
+  112 |     rows.getModel()->listBoxItemClicked(rows.getSelectedRow(),starClick);
+      |     ~~~~~~~~~~~~~^~
+In file included from /tmp/da04-JUCE/modules/juce_gui_basics/juce_gui_basics.h:289,
+                 from /tmp/da04-JUCE/modules/juce_gui_extra/juce_gui_extra.h:68,
+                 from /tmp/da04-JUCE/modules/juce_audio_processors/juce_audio_processors.h:65:
+/tmp/da04-JUCE/modules/juce_gui_basics/widgets/juce_ListBox.h:624:19: note: declared here
+  624 |     ListBoxModel* getModel() const noexcept  { return getListBoxModel(); }
+      |                   ^~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/PresetBrowserTests.h:115:18: warning: ‘juce::ListBoxModel* juce::ListBox::getModel() const’ is deprecated: The name of this function is ambiguous if derived classes supply their own models, use getListBoxModel instead [-Wdeprecated-declarations]
+  115 |     rows.getModel()->listBoxItemClicked(rows.getSelectedRow(),starClick);
+      |     ~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_gui_basics/widgets/juce_ListBox.h:624:19: note: declared here
+  624 |     ListBoxModel* getModel() const noexcept  { return getListBoxModel(); }
+      |                   ^~~~~~~~
+In file included from /workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:18:
+/workspace/SUBDESTRUCKT/tests/wrapper/PresetBrowserTests.h:173:110: warning: ‘juce::ListBoxModel* juce::ListBox::getModel() const’ is deprecated: The name of this function is ambiguous if derived classes supply their own models, use getListBoxModel instead [-Wdeprecated-declarations]
+  173 |   auto& list = panel->resultList(); const int row = list.getSelectedRow(); TK_CHECK(row >= 0 && list.getModel() != nullptr);
+      |                                                                                                 ~~~~~~~~~~~~~^~
+/workspace/SUBDESTRUCKT/tests/TestKit.h:73:52: note: in definition of macro ‘TK_CHECK’
+   73 | #define TK_CHECK(cond) tk::check(static_cast<bool>(cond), __FILE__, __LINE__, #cond)
+      |                                                    ^~~~
+/tmp/da04-JUCE/modules/juce_gui_basics/widgets/juce_ListBox.h:624:19: note: declared here
+  624 |     ListBoxModel* getModel() const noexcept  { return getListBoxModel(); }
+      |                   ^~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/PresetBrowserTests.h:174:32: warning: ‘juce::ListBoxModel* juce::ListBox::getModel() const’ is deprecated: The name of this function is ambiguous if derived classes supply their own models, use getListBoxModel instead [-Wdeprecated-declarations]
+  174 |   if (row >= 0 && list.getModel()) {
+      |                   ~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_gui_basics/widgets/juce_ListBox.h:624:19: note: declared here
+  624 |     ListBoxModel* getModel() const noexcept  { return getListBoxModel(); }
+      |                   ^~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/PresetBrowserTests.h:178:18: warning: ‘juce::ListBoxModel* juce::ListBox::getModel() const’ is deprecated: The name of this function is ambiguous if derived classes supply their own models, use getListBoxModel instead [-Wdeprecated-declarations]
+  178 |     list.getModel()->listBoxItemDoubleClicked(row,mouse);
+      |     ~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_gui_basics/widgets/juce_ListBox.h:624:19: note: declared here
+  624 |     ListBoxModel* getModel() const noexcept  { return getListBoxModel(); }
+      |                   ^~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp: In function ‘int main(int, char**)’:
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:1227:76: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+ 1227 |     std::unique_ptr<juce::AudioProcessorEditor> ed1(p1.createEditorIfNeeded()), ed2(p2.createEditorIfNeeded());
+      |                                                     ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+/workspace/SUBDESTRUCKT/tests/wrapper/WrapperTests.cpp:1227:108: warning: ‘juce::AudioProcessorEditor* juce::AudioProcessor::createEditorIfNeeded()’ is deprecated: Prefer createEditorAndMakeActive() [-Wdeprecated-declarations]
+ 1227 |     std::unique_ptr<juce::AudioProcessorEditor> ed1(p1.createEditorIfNeeded()), ed2(p2.createEditorIfNeeded());
+      |                                                                                     ~~~~~~~~~~~~~~~~~~~~~~~^~
+/tmp/da04-JUCE/modules/juce_audio_processors_headless/processors/juce_AudioProcessor.h:1063:27: note: declared here
+ 1063 |     AudioProcessorEditor* createEditorIfNeeded() { return createEditorAndMakeActive(); }
+      |                           ^~~~~~~~~~~~~~~~~~~~
+[6/9] Linking CXX executable subdestruckt_core_tests
+[7/9] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/ui/day/DayStyle.cpp.o
+[8/9] Linking CXX executable subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests

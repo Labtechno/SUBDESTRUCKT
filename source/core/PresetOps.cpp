@@ -2,13 +2,18 @@
 #include "RandomContext.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
+#include <limits>
 #include <map>
+#include <mutex>
 #include <sstream>
 
 #include "../dsp/Rng.h"
@@ -581,6 +586,14 @@ std::vector<std::pair<PresetInfo, PluginState>> factoryPresets() {
     i.name = name;
     i.tags = std::move(tags);
     i.factory = true;
+    i.collection = "FACTORY";
+    if (i.name == "Init (0.1.0-b5)") i.description = "Point de depart pour creer un son.";
+    else if (i.name == "Cross Metal") i.description = "Wavetable et FM en interaction.";
+    else if (i.name == "FM Bell Bank") i.description = "Deux paires FM et des resonances de cloche.";
+    else if (i.name == "Doom Fold Comb") i.description = "Drone lent, filtre en peigne et repetition.";
+    else if (i.name == "Glitch Lab") i.description = "Reduction numerique, modulation et fragments inverses.";
+    else if (i.name == "Spectral Formants") i.description = "Nappe de formants et diffusion spectrale.";
+    else if (i.name == "Ring Destroyer") i.description = "Modulation en anneau et travail des transitoires.";
     // presets d'usine antérieurs à ARCH-G4.3 : Feedback D2 historique explicite (rendu inchangé, RF-04)
     for (ParamId m : {ParamId::DstWt1D2FbMode, ParamId::DstWt2D2FbMode, ParamId::DstFm1D2FbMode, ParamId::DstFm2D2FbMode,
                       ParamId::DstGl1D2FbMode, ParamId::DstGl2D2FbMode})
@@ -707,8 +720,63 @@ std::string PresetLibrary::sanitizeName(const std::string& name) {
 }
 
 namespace {
-std::map<std::string, std::pair<std::string, bool>> readMeta(const std::string& dir) {
-  std::map<std::string, std::pair<std::string, bool>> m;
+using LegacyMeta = std::map<std::string, std::pair<std::string, bool>>;
+// Limites StateCodec : six captures D2 (800000 trames stéréo float32 chacune)
+// et une banque 64 x 16 x 2048 float32. Leur base64 occupe 62384828 octets ;
+// 64 Mio laisse plus de 4 Mio aux paramètres et autres métadonnées du format.
+constexpr std::uintmax_t kMaxPresetFileBytes = 64ull << 20;
+static_assert(6ull * ((800000ull * 2 * 4 + 2) / 3 * 4)
+              + ((64ull * 16 * 2048 * 4 + 2) / 3 * 4) + (1ull << 20) < kMaxPresetFileBytes,
+              "La limite de fichier doit accepter les ressources maximales du codec");
+struct BrowserMeta {
+  std::uint64_t recentOrder = 0;
+  bool favorite = false;
+  std::string collection, description;
+};
+using BrowserMetadata = std::map<std::string, BrowserMeta>;
+// Appelé hors RT. Plusieurs instances dans un hôte ne doivent pas perdre leurs mises à jour.
+std::mutex libraryMetadataMutex;
+std::string plainMetadataText(std::string text) {
+  for (auto& c : text) if (c == '\n' || c == '\r' || c == '\t') c = ' ';
+  return text.substr(0, 2048);
+}
+std::string canonicalPresetPath(const std::string& path) {
+  std::error_code ec;
+  const auto canonical = std::filesystem::weakly_canonical(path, ec);
+  if (!ec) return canonical.generic_string();
+  const auto absolute = std::filesystem::absolute(path, ec);
+  return (ec ? std::filesystem::path(path) : absolute).lexically_normal().generic_string();
+}
+std::string metadataKey(const PresetInfo& info) {
+  // Les clés de disque utilisateur restent relatives si l'utilisateur déplace sa bibliothèque.
+  return info.factory ? "factory:" + info.name : "user:" + std::filesystem::path(info.path).filename().string();
+}
+std::string temporaryMetadataPath(const std::string& path) {
+  static std::atomic<std::uint64_t> serial{0};
+  const auto now = std::chrono::high_resolution_clock::now().time_since_epoch().count();
+  return path + ".tmp-" + std::to_string(now) + "-" + std::to_string(++serial);
+}
+bool writeAtomic(const std::string& path, const std::string& text, std::string& error) {
+  std::error_code ec;
+  std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
+  if (ec) { error = "creation du dossier impossible : " + ec.message(); return false; }
+  const auto tmp = temporaryMetadataPath(path);
+  {
+    std::ofstream out(tmp, std::ios::trunc | std::ios::binary);
+    out.write(text.data(), static_cast<std::streamsize>(text.size()));
+    out.close();
+    if (!out) { std::filesystem::remove(tmp, ec); error = "ecriture impossible : " + path; return false; }
+  }
+  std::filesystem::rename(tmp, path, ec);
+  if (ec) {
+    error = "renommage impossible : " + ec.message();
+    std::filesystem::remove(tmp, ec);
+    return false;
+  }
+  return true;
+}
+LegacyMeta readMeta(const std::string& dir) {
+  LegacyMeta m;
   std::ifstream in(dir + "/library.txt");
   std::string line;
   while (std::getline(in, line)) {
@@ -720,9 +788,46 @@ std::map<std::string, std::pair<std::string, bool>> readMeta(const std::string& 
   }
   return m;
 }
-void writeMeta(const std::string& dir, const std::map<std::string, std::pair<std::string, bool>>& m) {
-  std::ofstream out(dir + "/library.txt", std::ios::trunc);
-  for (const auto& kv : m) out << kv.first << '\t' << kv.second.first << '\t' << (kv.second.second ? "1" : "0") << '\n';
+bool writeMeta(const std::string& dir, const LegacyMeta& m, std::string& error) {
+  std::ostringstream out;
+  for (const auto& kv : m) out << plainMetadataText(kv.first) << '\t' << plainMetadataText(kv.second.first) << '\t' << (kv.second.second ? "1" : "0") << '\n';
+  return writeAtomic(dir + "/library.txt", out.str(), error);
+}
+BrowserMetadata readBrowserMeta(const std::string& dir) {
+  BrowserMetadata result;
+  std::ifstream in(dir + "/library-browser.txt");
+  std::string line;
+  if (!std::getline(in, line) || line != "SUBDESTRUCKT_LIBRARY 1") return result;
+  while (std::getline(in, line)) {
+    if (line.size() > 16384) continue;
+    std::istringstream row(line);
+    std::string key;
+    BrowserMeta entry;
+    int favorite = 0;
+    if (row >> std::quoted(key) >> entry.recentOrder >> favorite >> std::quoted(entry.collection) >> std::quoted(entry.description)) {
+      entry.favorite = favorite == 1;
+      result[key] = std::move(entry);
+    }
+  }
+  return result;
+}
+bool writeBrowserMeta(const std::string& dir, const BrowserMetadata& meta, std::string& error) {
+  std::ostringstream text;
+  text << "SUBDESTRUCKT_LIBRARY 1\n";
+  for (const auto& [key, entry] : meta)
+    text << std::quoted(plainMetadataText(key)) << ' ' << entry.recentOrder << ' ' << (entry.favorite ? 1 : 0) << ' '
+         << std::quoted(plainMetadataText(entry.collection)) << ' ' << std::quoted(plainMetadataText(entry.description)) << '\n';
+  return writeAtomic(dir + "/library-browser.txt", text.str(), error);
+}
+bool isLibraryEntry(const std::string& dir, const PresetInfo& info) {
+  if (info.factory) {
+    for (const auto& entry : factoryPresets()) if (entry.first.name == info.name) return true;
+    return false;
+  }
+  std::error_code ec;
+  const std::filesystem::path file(info.path);
+  return !info.path.empty() && file.extension() == ".sdpreset" && std::filesystem::is_regular_file(file, ec)
+      && canonicalPresetPath(file.parent_path().string()) == canonicalPresetPath(dir);
 }
 std::vector<std::string> splitTags(const std::string& t) {
   std::vector<std::string> v;
@@ -732,17 +837,44 @@ std::vector<std::string> splitTags(const std::string& t) {
     if (!x.empty()) v.push_back(x);
   return v;
 }
+std::string bankCollection(const std::string& filename, const std::vector<std::string>& tags) {
+  for (const auto& tag : tags) {
+    bool digit = false;
+    if (tag.size() < 3 || tag.size() > 24) continue;
+    const bool code = std::all_of(tag.begin(), tag.end(), [&](unsigned char c) {
+      digit = digit || std::isdigit(c) != 0;
+      return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+    });
+    if (code && digit && filename.size() > tag.size() && filename.compare(0, tag.size(), tag) == 0
+        && (filename[tag.size()] == ' ' || filename[tag.size()] == '-' || filename[tag.size()] == '_')) return tag;
+  }
+  return "Mes presets";
+}
 }  // namespace
 
+std::string presetIdentity(const PresetInfo& info) {
+  return info.factory ? "factory:" + info.name : "user:" + canonicalPresetPath(info.path);
+}
+
 std::vector<PresetInfo> PresetLibrary::list() const {
+  const std::lock_guard<std::mutex> lock(libraryMetadataMutex);
   std::vector<PresetInfo> v;
-  for (auto& f : factoryPresets()) v.push_back(f.first);
+  const auto browserMeta = readBrowserMeta(dir_);
+  const auto decorate = [&](PresetInfo& info) {
+    const auto it = browserMeta.find(metadataKey(info));
+    if (it == browserMeta.end()) return;
+    info.recentOrder = it->second.recentOrder;
+    if (info.factory) info.favorite = it->second.favorite;
+    if (!it->second.collection.empty()) info.collection = it->second.collection;
+    if (!it->second.description.empty()) info.description = it->second.description;
+  };
+  for (auto& f : factoryPresets()) { decorate(f.first); v.push_back(std::move(f.first)); }
   std::error_code ec;
   if (dir_.empty() || !std::filesystem::is_directory(dir_, ec)) return v;
   const auto meta = readMeta(dir_);
   std::vector<PresetInfo> user;
   for (const auto& e : std::filesystem::directory_iterator(dir_, ec)) {
-    if (e.path().extension() != ".sdpreset") continue;
+    if (e.path().extension() != ".sdpreset" || !e.is_regular_file(ec)) continue;
     PresetInfo i;
     i.path = e.path().string();
     i.name = e.path().stem().string();
@@ -751,6 +883,8 @@ std::vector<PresetInfo> PresetLibrary::list() const {
       i.tags = splitTags(it->second.first);
       i.favorite = it->second.second;
     }
+    i.collection = bankCollection(e.path().filename().string(), i.tags);
+    decorate(i);
     user.push_back(i);
   }
   std::sort(user.begin(), user.end(), [](const PresetInfo& a, const PresetInfo& b) { return a.name < b.name; });
@@ -759,6 +893,7 @@ std::vector<PresetInfo> PresetLibrary::list() const {
 }
 
 bool PresetLibrary::save(const std::string& name, const PluginState& state, const std::vector<std::string>& tags, std::string& error) const {
+  const std::lock_guard<std::mutex> lock(libraryMetadataMutex);
   std::error_code ec;
   std::filesystem::create_directories(dir_, ec);
   const std::string file = sanitizeName(name) + ".sdpreset";
@@ -784,8 +919,7 @@ bool PresetLibrary::save(const std::string& name, const PluginState& state, cons
   std::string t;
   for (size_t k = 0; k < tags.size(); ++k) t += (k ? "," : "") + tags[k];
   meta[file] = {t, meta.count(file) ? meta[file].second : false};
-  writeMeta(dir_, meta);
-  return true;
+  return writeMeta(dir_, meta, error);
 }
 
 bool PresetLibrary::load(const PresetInfo& info, PluginState& out, std::string& error) const {
@@ -799,29 +933,141 @@ bool PresetLibrary::load(const PresetInfo& info, PluginState& out, std::string& 
     error = "preset usine inconnu";
     return false;
   }
+  std::error_code ec;
+  if (!std::filesystem::is_regular_file(info.path, ec)) {
+    error = "fichier introuvable : " + info.path;
+    return false;
+  }
+  const auto size = std::filesystem::file_size(info.path, ec);
+  if (ec || size > kMaxPresetFileBytes) {
+    error = ec ? "lecture impossible : " + ec.message() : "fichier trop volumineux";
+    return false;
+  }
   std::ifstream in(info.path, std::ios::binary);
   if (!in) {
     error = "fichier introuvable : " + info.path;
     return false;
   }
-  std::stringstream ss;
-  ss << in.rdbuf();
-  if (ss.str().size() > (4u << 20)) {  // import borné (fichier non fiable)
-    error = "fichier trop volumineux";
+  // Borne aussi la lecture effective : un fichier modifié après file_size ne peut allouer sans limite.
+  std::string text(static_cast<size_t>(size), '\0');
+  in.read(text.data(), static_cast<std::streamsize>(text.size()));
+  if (static_cast<size_t>(in.gcount()) != text.size() || in.peek() != std::char_traits<char>::eof()) {
+    error = "fichier modifie ou lecture interrompue";
     return false;
   }
-  return decodeState(ss.str(), out, error);
+  if (text.empty()) {
+    error = "fichier vide";
+    return false;
+  }
+  return decodeState(text, out, error);
 }
 
 bool PresetLibrary::setFavorite(const PresetInfo& info, bool fav, std::string& error) const {
+  const std::lock_guard<std::mutex> lock(libraryMetadataMutex);
+  if (dir_.empty() || !isLibraryEntry(dir_, info)) { error = "preset absent de la bibliotheque"; return false; }
   if (info.factory) {
-    error = "preset usine : favori non persistant";
-    return false;
+    auto meta = readBrowserMeta(dir_);
+    meta[metadataKey(info)].favorite = fav;
+    return writeBrowserMeta(dir_, meta, error);
   }
   auto meta = readMeta(dir_);
   const std::string file = std::filesystem::path(info.path).filename().string();
   meta[file].second = fav;
-  writeMeta(dir_, meta);
+  return writeMeta(dir_, meta, error);
+}
+
+bool PresetLibrary::markUsed(const PresetInfo& info, std::string& error) const {
+  const std::lock_guard<std::mutex> lock(libraryMetadataMutex);
+  if (dir_.empty() || !isLibraryEntry(dir_, info)) { error = "preset absent de la bibliotheque"; return false; }
+  auto meta = readBrowserMeta(dir_);
+  std::uint64_t last = 0;
+  for (const auto& entry : meta) last = std::max(last, entry.second.recentOrder);
+  if (last == std::numeric_limits<std::uint64_t>::max()) {
+    // Un compteur externe corrompu ne doit pas faire revenir le dernier preset à zéro.
+    std::vector<BrowserMeta*> used;
+    for (auto& entry : meta) if (entry.second.recentOrder != 0) used.push_back(&entry.second);
+    std::stable_sort(used.begin(), used.end(), [](const auto* a, const auto* b) { return a->recentOrder < b->recentOrder; });
+    last = 0;
+    for (auto* entry : used) entry->recentOrder = ++last;
+  }
+  meta[metadataKey(info)].recentOrder = last + 1;
+  return writeBrowserMeta(dir_, meta, error);
+}
+
+bool PresetLibrary::importPreset(const std::string& sourcePath, PresetInfo& imported, std::string& error) const {
+  const std::filesystem::path source(sourcePath);
+  if (source.extension() != ".sdpreset") { error = "choisir un fichier .sdpreset"; return false; }
+  PresetInfo input;
+  input.path = sourcePath;
+  PluginState state;
+  // Valider avant toute écriture ; importer ne charge jamais le son dans un processeur.
+  if (!load(input, state, error)) return false;
+  const std::lock_guard<std::mutex> lock(libraryMetadataMutex);
+  if (dir_.empty()) { error = "dossier de presets absent"; return false; }
+  auto legacy = readMeta(source.parent_path().string());
+  const auto sourceMeta = legacy.find(source.filename().string());
+  if (sourceMeta != legacy.end()) input.tags = splitTags(sourceMeta->second.first);
+  input.collection = bankCollection(source.filename().string(), input.tags);
+  // Les métadonnées supplémentaires d'une bibliothèque exportée peuvent également être reprises.
+  const auto browser = readBrowserMeta(source.parent_path().string());
+  if (const auto it = browser.find(metadataKey(input)); it != browser.end()) {
+    if (!it->second.collection.empty()) input.collection = it->second.collection;
+    input.description = it->second.description;
+  }
+  const auto text = encodeState(state, "preset", StateScope::Preset);
+  if (text.size() > kMaxPresetFileBytes) {
+    error = "fichier trop volumineux";
+    return false;
+  }
+  std::error_code ec;
+  std::filesystem::create_directories(dir_, ec);
+  if (ec) { error = "creation du dossier impossible : " + ec.message(); return false; }
+  const auto stage = temporaryMetadataPath((std::filesystem::path(dir_) / "import").string());
+  {
+    std::ofstream out(stage, std::ios::binary | std::ios::trunc);
+    out.write(text.data(), static_cast<std::streamsize>(text.size()));
+    out.close();
+    if (!out) { std::filesystem::remove(stage, ec); error = "ecriture de l'import impossible"; return false; }
+  }
+  const auto stem = sanitizeName(source.stem().string());
+  std::filesystem::path destination;
+  for (int suffix = 0; suffix < 10000; ++suffix) {
+    destination = std::filesystem::path(dir_) / (stem + (suffix ? " - " + std::to_string(suffix + 1) : "") + ".sdpreset");
+    // copy_options::none refuse l'écrasement même si un autre processus a créé le fichier entre-temps.
+    if (std::filesystem::copy_file(stage, destination, std::filesystem::copy_options::none, ec)) break;
+    if (ec != std::errc::file_exists) {
+      error = "import impossible : " + ec.message();
+      std::filesystem::remove(stage, ec);
+      return false;
+    }
+    destination.clear();
+  }
+  std::filesystem::remove(stage, ec);
+  if (destination.empty()) { error = "trop de presets de meme nom"; return false; }
+  input.name = destination.stem().string();
+  input.path = destination.string();
+  input.factory = false;
+  input.favorite = false;
+  input.recentOrder = 0;
+  auto meta = readMeta(dir_);
+  const auto originalMeta = meta;
+  std::string tags;
+  for (const auto& tag : input.tags) tags += (tags.empty() ? "" : ",") + tag;
+  meta[destination.filename().string()] = {tags, false};
+  auto newBrowser = readBrowserMeta(dir_);
+  auto& details = newBrowser[metadataKey(input)];
+  details.recentOrder = 0;
+  details.favorite = false;
+  details.collection = input.collection;
+  details.description = input.description;
+  if (!writeMeta(dir_, meta, error) || !writeBrowserMeta(dir_, newBrowser, error)) {
+    // La nouvelle copie nous appartient ; les presets qui existaient avant l'import restent intacts.
+    std::filesystem::remove(destination, ec);
+    std::string ignored;
+    writeMeta(dir_, originalMeta, ignored);
+    return false;
+  }
+  imported = std::move(input);
   return true;
 }
 

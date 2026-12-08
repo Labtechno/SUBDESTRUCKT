@@ -1,5 +1,6 @@
 #include "ui/day/DayStyle.h"
 #include "MainEditor.h"
+#include "PresetLibraryPanel.h"
 #include "ui/DisplayPrefs.h"
 #include "ui/EngineText.h"
 #include "ui/r2/Labels.h"
@@ -448,21 +449,12 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   next_.setIcon(ActionCell::Icon::None);
   prev_.setTitle(juce::String::fromUTF8("Previous preset"));
   next_.setTitle("Next preset");
-  prev_.onClick = [this] {
-    const auto list = proc_.presets();
-    if (list.empty()) return;
-    presetIndex_ = (presetIndex_ + static_cast<int>(list.size()) - 1) % static_cast<int>(list.size());
-    proc_.loadPreset(list[static_cast<size_t>(presetIndex_)]);
-  };
-  next_.onClick = [this] {
-    const auto list = proc_.presets();
-    if (list.empty()) return;
-    presetIndex_ = (presetIndex_ + 1) % static_cast<int>(list.size());
-    proc_.loadPreset(list[static_cast<size_t>(presetIndex_)]);
-  };
-  open_.setTooltip(juce::String::fromUTF8("Preset library (Engineering › Presets / State)"));
+  prev_.onClick = [this] { stepPreset(-1); };
+  next_.onClick = [this] { stepPreset(1); };
+  open_.setTooltip(juce::String::fromUTF8("Bibliothèque de presets : recherche, collections, favoris et récents"));
+  open_.setComponentID("bar.presets");
   save_.setTooltip(juce::String::fromUTF8("Save a preset (Engineering › Presets / State)"));
-  open_.onClick = [this] { showSubTab(2, 5); };
+  open_.onClick = [this] { setPresetLibraryOpen(!presetLibraryOpen()); };
   save_.onClick = [this] { showSubContext(2, 5, 1); };  // WS-E03 : STATE › PRESETS / STATE, focus sur le champ de nom
   undo_.onClick = [this] { proc_.undo(); };
   redo_.onClick = [this] { proc_.redo(); };
@@ -593,6 +585,49 @@ void MainEditor::selectParam(ParamId id) {
   if (inspector_) inspector_->show(id);
 }
 
+bool MainEditor::presetLibraryOpen() const {
+  return presetLibrary_ != nullptr && presetLibrary_->isVisible();
+}
+
+void MainEditor::stepPreset(int direction) {
+  const auto list = proc_.presets();
+  if (list.empty()) return;
+  const auto current = proc_.currentPresetIdentity();
+  const auto found = std::find_if(list.begin(), list.end(), [&](const PresetInfo& p) { return presetIdentity(p) == current; });
+  const int count = static_cast<int>(list.size());
+  const int index = found == list.end() ? (direction < 0 ? 0 : -1) : static_cast<int>(std::distance(list.begin(), found));
+  const int next = (index + (direction < 0 ? -1 : 1) + count) % count;
+  proc_.loadPreset(list[static_cast<size_t>(next)]);
+}
+
+void MainEditor::setPresetLibraryOpen(bool open) {
+  if (open == presetLibraryOpen()) return;
+  if (open) {
+    for (auto& view : views_) if (view) view->cancelGestures();
+    if (!presetLibrary_) {
+      presetLibrary_ = std::make_unique<PresetLibraryPanel>(proc_);
+      juce::Component::SafePointer<MainEditor> safe(this);
+      presetLibrary_->onClose = [safe] { if (safe) safe->setPresetLibraryOpen(false); };
+      addChildComponent(*presetLibrary_);
+    }
+    presetLibrary_->refreshLibrary();
+    presetLibrary_->setVisible(true);
+    presetLibrary_->toFront(false);
+  } else {
+    presetLibrary_->setVisible(false);
+    views_[space_]->refreshState();
+  }
+  open_.setToggleState(open, juce::dontSendNotification);
+  open_.getProperties().set("daySelectedAction", open);
+  open_.repaint();
+  layoutContent();
+  if (open) presetLibrary_->focusSearch();
+  else {
+    timerCallback();
+    if (open_.isShowing()) open_.grabKeyboardFocus();
+  }
+}
+
 juce::Component* MainEditor::currentView() { return views_[space_].get(); }
 void MainEditor::usePerformanceV2() {
   if (views_[0] != nullptr) views_[0]->cancelGestures();
@@ -627,6 +662,7 @@ juce::String MainEditor::contextName(int s, int t, int sub) const {
 }
 
 void MainEditor::showSpace(int k) {
+  if (presetLibraryOpen()) setPresetLibraryOpen(false);
   const int next = juce::jlimit(0, 2, k);
   if (next != space_ && views_[space_] != nullptr) {
     views_[space_]->cancelGestures();  // CORE-11 : masquage = geste refermé
@@ -693,6 +729,7 @@ bool MainEditor::inspectorBand() const {
 }
 
 void MainEditor::setInspectorOpen(bool open) {
+  if (presetLibraryOpen()) setPresetLibraryOpen(false);
   inspectorOpen_ = open;
   inspectorBtn_.setToggleState(open, juce::dontSendNotification);
   resized();
@@ -905,12 +942,15 @@ void MainEditor::layoutBar() {
 
 void MainEditor::layoutContent() {
   auto r = getLocalBounds().withTrimmedTop(barH_);
+  const bool libraryOpen = presetLibraryOpen();
+  if (presetLibrary_) presetLibrary_->setBounds(r);
+  content_.setVisible(!libraryOpen);
   if (inspectorOpen_) {  // E-02c : ancré à droite si la vue garde 1 080 px logiques et si l'Inspector tient dans 25 % de la fenêtre ; sinon bande basse
     const bool band = inspectorBand();
     inspector_->setBand(band);
     inspector_->setBounds(band ? r.removeFromBottom(std::min(inspector_->bandHeight(), r.getHeight() / 2)) : r.removeFromRight(tok::inspectorW));
   }
-  inspector_->setVisible(inspectorOpen_);
+  inspector_->setVisible(inspectorOpen_ && !libraryOpen);
   // zoom : le contenu est disposé à la taille logique puis mis à l'échelle ; défilement local si la taille logique est
   // inférieure au minimum de l'espace (aucun chevauchement, aucune commande inaccessible)
   const int lw = static_cast<int>(r.getWidth() / zoomF_), lh = static_cast<int>(r.getHeight() / zoomF_);
@@ -1311,6 +1351,12 @@ void MainEditor::timerCallback() {
     release(*views_[space_]);
   }
   refreshBar();
+  if (presetLibraryOpen()) {
+    // Aucun dessin des moteurs masqués, ni parcours disque à la cadence de l'éditeur.
+    presetLibrary_->refreshCurrentPreset();
+    ++ticks_;
+    return;
+  }
   if (ticks_++ % 3 == 0) {  // marqueurs M/CC des commandes (10 Hz)
     std::array<std::uint8_t, kNumParams> mc{};
     auto mod = proc_.currentMod();

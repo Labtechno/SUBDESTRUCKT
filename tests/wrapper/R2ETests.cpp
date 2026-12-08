@@ -989,7 +989,7 @@ void testR2EWorkbench() {
     juce::Button *open = nullptr, *save = nullptr;
     walkE(*rig.m, [&](juce::Component& c) {
       if (auto* b = dynamic_cast<juce::Button*>(&c)) {
-        if (b->getTooltip().startsWith("Preset library")) open = b;
+        if (b->getComponentID() == "bar.presets") open = b;
         if (b->getTooltip().startsWith("Save a preset")) save = b;
       }
     });
@@ -998,7 +998,7 @@ void testR2EWorkbench() {
       rig.m->showSubTab(0, 0);
       open->onClick();
       rig.settle(1);
-      openOk = rig.m->space() == 2 && e03Tool(rig) == 5 && e03TableOk(rig);
+      openOk = rig.m->space() == 0 && rig.m->presetLibraryOpen();
       rig.m->showSubTab(0, 0);
       save->onClick();
       rig.settle(1);
@@ -1008,7 +1008,7 @@ void testR2EWorkbench() {
         if (dynamic_cast<juce::TextEditor*>(a) != nullptr && rig.m->currentView()->isParentOf(a)) focusOk = true;
     }
     tk::result("WS-E03", bad == 0 && openOk && saveOk && focusOk,
-               "showSubTab(2, id) pour 10 identifiants : ecarts %d ; bouton PRESETS -> STATE > PRESETS / STATE : %s ; bouton SAVE : %s, focus clavier dans un champ de saisie de l'outil : %s", bad,
+               "showSubTab(2, id) pour 10 identifiants : ecarts %d ; bouton PRESETS -> bibliotheque sans changer d'espace : %s ; bouton SAVE : %s, focus clavier dans un champ de saisie de l'outil : %s", bad,
                openOk ? "oui" : "NON", saveOk ? "oui" : "NON", focusOk ? "oui" : "NON");
   }
   rig.configure(1440, 900, true);

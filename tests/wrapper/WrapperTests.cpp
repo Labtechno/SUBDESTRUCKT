@@ -1195,9 +1195,11 @@ void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette
 #include "WtAxisOffTests.h"
 #include "CrossOffTests.h"
 #include "OffKnobLockTests.h"
+#include "PresetBrowserTests.h"
 
 int testDa05Opacity();
 int main(int argc, char** argv) {
+  if (const char* out = std::getenv("SBD_PRESET_BROWSER_TEST")) return testPresetBrowser(out);
   if (const char* out = std::getenv("SBD_OFF_KNOB_LOCK_TEST")) return testOffKnobLock(out);
   if (const char* out = std::getenv("SBD_CROSS_OFF_TEST")) return testCrossOff(out);
   if (const char* out = std::getenv("SBD_WT_AXIS_OFF_TEST")) return testWtAxisOff(out);

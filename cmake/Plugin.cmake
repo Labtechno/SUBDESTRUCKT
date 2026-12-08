@@ -51,6 +51,7 @@ set(SUBDESTRUCKT_WRAPPER_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/EngineeringView.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/NeuralViews.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/MainEditor.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui/PresetLibraryPanel.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/day/CeramicPainters.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/day/DayStyle.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/r2/R2Style.cpp

@@ -1,0 +1,5 @@
+[0/2] Re-checking globbed directories...
+[1/5] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/ui/MainEditor.cpp.o
+[2/5] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/ui/Components.cpp.o
+[3/5] Building CXX object CMakeFiles/subdestruckt_wrapper_tests.dir/ui/PresetLibraryPanel.cpp.o
+[4/5] Linking CXX executable subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests

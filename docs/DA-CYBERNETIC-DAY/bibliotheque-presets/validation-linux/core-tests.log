@@ -1,0 +1,4 @@
+SUBDESTRUCKT ARCH-G3 — tests natifs du coeur
+RESULT PRE-BROWSER-01 PASS favoris usine/utilisateur et recents persistants ; identites distinctes ; imports avec tags legacy et collection PERC01 ; collisions sans ecrasement ; capture >4 MiB conservee ; fichiers invalides ou >64 MiB refuses sans mutation
+
+core_tests : 71 controles, 0 echecs, 1 criteres rapportes

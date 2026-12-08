@@ -17,6 +17,8 @@
 
 namespace sbd::ui {
 
+class PresetLibraryPanel;
+
 class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, public juce::DragAndDropTarget, private juce::Timer {
  public:
   explicit MainEditor(SubdestrucktProcessor& p);
@@ -27,6 +29,9 @@ class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropCo
   void showSubTab(int space, int tab);
   void refreshNow() { timerCallback(); }
   void selectParam(ParamId id);
+  void setPresetLibraryOpen(bool open);
+  bool presetLibraryOpen() const;
+  PresetLibraryPanel* presetLibrary() const { return presetLibrary_.get(); }
 
   // ---- navigation énumérable et réglages de présentation (tests UI04-*)
   int space() const { return space_; }
@@ -91,6 +96,7 @@ class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropCo
   static bool modulatable(BoundControl* b);
   void timerCallback() override;
   void refreshBar();
+  void stepPreset(int direction);
   void layoutBar();
   void refreshAutonomyDisplay();
   void refreshControlAvailability();
@@ -128,6 +134,7 @@ class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropCo
   juce::Viewport vps_[3];
   std::unique_ptr<SpaceView> views_[3];
   std::unique_ptr<InspectorPanel> inspector_;
+  std::unique_ptr<PresetLibraryPanel> presetLibrary_;
   ModSource dragSrc_ = ModSource::None, dragAsked_ = ModSource::None;
   BoundControl* dragOver_ = nullptr;
   BoundControl* dragRefused_ = nullptr;
@@ -139,7 +146,7 @@ class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropCo
   float zoomF_ = 1.0f;
   bool inspectorOpen_ = false;  // R2-I (INC-01, décision du 2026-12-01) : toujours fermé à l'ouverture, rien n'est mémorisé
   std::function<unsigned()> peakClock_;  // horloge du maintien de crête (tests : horloge injectée) ; vide : compteur système
-  int presetIndex_ = 0, ticks_ = 0;
+  int ticks_ = 0;
   bool hidden_ = false;  // G-03a (TEL-04) : éditeur masqué au dernier rafraîchissement
 };
 

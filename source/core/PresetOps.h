@@ -130,7 +130,12 @@ struct PresetInfo {
   std::vector<std::string> tags;
   bool favorite = false;
   bool factory = false;
+  std::string collection;
+  std::string description;
+  std::uint64_t recentOrder = 0;  // 0 = jamais chargé ; ordre local, sans incidence sur l'état sonore
 };
+
+std::string presetIdentity(const PresetInfo&);
 
 // Presets usine (générés, déterministes) : démonstration des moteurs réels, sans contenu inventé.
 std::vector<std::pair<PresetInfo, PluginState>> factoryPresets();
@@ -143,6 +148,8 @@ class PresetLibrary {
   bool save(const std::string& name, const PluginState& state, const std::vector<std::string>& tags, std::string& error) const;
   bool load(const PresetInfo& info, PluginState& out, std::string& error) const;
   bool setFavorite(const PresetInfo& info, bool fav, std::string& error) const;
+  bool markUsed(const PresetInfo& info, std::string& error) const;
+  bool importPreset(const std::string& sourcePath, PresetInfo& imported, std::string& error) const;
   static std::string sanitizeName(const std::string& name);
 
  private:

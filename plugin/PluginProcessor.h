@@ -65,7 +65,7 @@ struct MidiLearnMap {
 
 class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
  public:
-  SubdestrucktProcessor();
+  explicit SubdestrucktProcessor(const std::string& presetDirectory = {});
   ~SubdestrucktProcessor() override;
 
   void prepareToPlay(double sampleRate, int samplesPerBlock) override;
@@ -182,6 +182,8 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   bool loadPreset(const PresetInfo& info);
   bool savePreset(const std::string& name, const std::vector<std::string>& tags);
   bool setPresetFavorite(const PresetInfo& info, bool fav);
+  bool importPreset(const std::string& sourcePath, PresetInfo* imported = nullptr);
+  std::string currentPresetIdentity() const;
   std::string presetName() const;
   // Q-1 (2026-12-03) : preset modifié = une transaction de l'utilisateur depuis le chargement, ou une valeur de paramètre
   // différente de celles du preset chargé ou enregistré (un hôte qui renvoie les valeurs à l'identique ne compte pas)
@@ -228,6 +230,7 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   double lastTimer_ = 0.0;
   PresetLibrary library_;
   std::string presetName_ = "Init (0.1.0-b5)";
+  std::string presetIdentity_ = "factory:Init (0.1.0-b5)";
   std::atomic<bool> dirty_{false};
   std::atomic<bool> paramTouched_{false};  // Q-1 : un paramètre a été signalé changé depuis le chargement
   std::vector<float> presetParams_;        // Q-1 : valeurs normalisées du preset chargé ou enregistré (fil message)

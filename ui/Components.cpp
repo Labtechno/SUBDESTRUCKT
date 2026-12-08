@@ -1849,6 +1849,20 @@ bool ActionCell::keyPressed(const juce::KeyPress& k) {  // AX-03 (B2-05) : Espac
 }
 
 void ActionCell::paintButton(juce::Graphics& g, bool over, bool down) {
+  if (day::active(*this) && static_cast<bool>(getProperties().getWithDefault("daySelectedAction", false))) {
+    auto b = getLocalBounds().toFloat().reduced(1, 2);
+    day::painter().key(g, b, {}, day::State::rest);
+    g.setColour(down ? day::graphite : over ? day::smoke.brighter(.12f) : day::smoke);
+    g.fillRoundedRectangle(b.reduced(2), 3);
+    g.setColour(day::violet);
+    g.fillRoundedRectangle(b.withTrimmedTop(b.getHeight() - 3).reduced(7, 0), 1.4f);
+    day::painter().text(g, b.reduced(4, 2), getButtonText(), 11, juce::Colours::white, day::Face::bold);
+    if (focusShown(*this, false)) {
+      g.setColour(day::graphite);
+      g.drawRoundedRectangle(b, 3, 1.4f);
+    }
+    return;
+  }
   if (day::active(*this) && !r1()) {
     day::painter().key(g, getLocalBounds().toFloat().reduced(1), getButtonText(), day::state(!isEnabled(), down, over, focusShown(*this, false)),
                        day::accent(accent_), getClickingTogglesState(), getToggleState());

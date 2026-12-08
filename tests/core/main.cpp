@@ -32,6 +32,7 @@ void runDestructionTests();
 void runStateTests2();
 void runFactoryCatalogTests();
 void test_random_context();
+void runPresetBrowserTests();
 void test_random_bank();
 void test_random_reset();
 void runPerfTests();
@@ -69,6 +70,7 @@ int main() {
   run("state2", runStateTests2);
   run("factorycatalog", runFactoryCatalogTests);
   run("randomcontext", test_random_context);
+  run("presetbrowser", runPresetBrowserTests);
   run("randombank", test_random_bank);
   run("randomreset", test_random_reset);
   run("g41", runG41Tests);
