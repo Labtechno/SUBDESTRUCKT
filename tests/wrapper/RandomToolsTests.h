@@ -95,18 +95,27 @@ static int testRandomTools(const char* directory) {
   p.applyState(base); refresh(); base = p.snapshotState();
   check(click("eng.random.randomize"), "contextual draw executes through the Randomize control");
   after = p.snapshotState();
-  check(after.params[ParamId::WtX] == base.params[ParamId::WtX] && after.params[ParamId::WtY] == base.params[ParamId::WtY],
-        "context preserves both ineffective axes of Saw b5");
+  check(after.params[ParamId::WtX] == paramSpec(ParamId::WtX).defaultValue &&
+        after.params[ParamId::WtY] == paramSpec(ParamId::WtY).defaultValue,
+        "context resets both ineffective axes of Saw b5 to their defaults");
   auto* summary = dynamic_cast<juce::Label*>(find("eng.random.summary"));
-  check(p.randomSkippedInactive() > 0 && summary && summary->getText().contains(juce::String::fromUTF8("inactifs préservés")),
-        "last draw reports parameters preserved because they are inactive");
+  check(p.randomResetInactive() >= 2 && summary && summary->getText().contains(juce::String::fromUTF8("inactifs réinitialisés")),
+        "last Randomize reports inactive values actually reset");
   check(p.undo() && p.snapshotState() == base, "Undo restores the complete contextual draw");
+  check(click("eng.random.mutate"), "Mutate executes through its actual control");
+  after = p.snapshotState();
+  check(after.params[ParamId::WtX] == base.params[ParamId::WtX] && after.params[ParamId::WtY] == base.params[ParamId::WtY] &&
+        p.randomResetInactive() < 0 && p.randomSkippedInactive() > 0 && summary &&
+        summary->getText().contains(juce::String::fromUTF8("inactifs préservés")),
+        "Mutate preserves inactive axis values and reports preservation instead of resetting");
   check(toggle("eng.random.contextual", false), "context can be explicitly disabled");
   p.applyState(base); refresh();
   click("eng.random.randomize"); after = p.snapshotState();
   check(after.params[ParamId::WtX] != base.params[ParamId::WtX] || after.params[ParamId::WtY] != base.params[ParamId::WtY],
         "context opt-out reaches the processor and permits the legacy axis draw");
-  check(p.randomSkippedInactive() == 0, "legacy draw reports no context exclusions");
+  check(p.randomSkippedInactive() == 0 && p.randomResetInactive() == 0 && summary &&
+        summary->getText().contains(juce::String::fromUTF8("0 inactifs réinitialisés")),
+        "legacy Randomize reports no context exclusions or resets");
   m->showSubTab(1, 0); refresh(); m->showSubTab(2, 6); refresh();
   check(contextual && !contextual->getToggleState(), "navigation preserves the chosen context option");
   toggle("eng.random.contextual", true);
@@ -130,6 +139,31 @@ static int testRandomTools(const char* directory) {
   m->showSubTab(1, 0); refresh(); m->showSubTab(2, 6); refresh();
   check(wavetable && wavetable->getToggleState() && p.snapshotState() == beforeBankNavigation,
         "navigation preserves the wavetable option and current sound");
+
+  // Two real draws with filters held OFF must leave no stale cutoff behind,
+  // while locks, excluded families and envelope-delay protection still win.
+  visit([&](juce::Component& c) {
+    if (auto* b = dynamic_cast<juce::ToggleButton*>(&c))
+      for (int f = 0; f < int(RandomFamily::Count); ++f)
+        if (b->getButtonText() == randomFamilyName(static_cast<RandomFamily>(f)))
+          b->setToggleState(static_cast<RandomFamily>(f) == RandomFamily::Filters, juce::dontSendNotification);
+  });
+  base = defaultState();
+  base.params[ParamId::FltWtCutoff] = 7400.0f;
+  base.params[ParamId::FltWtRes] = 0.77f;
+  base.params[ParamId::WtX] = 0.37f;
+  base.params[ParamId::AmpDelay] = 0.8f;
+  m->context().random.locks.insert({ParamId::FltWtType, ParamId::FltFmType, ParamId::FltGlType, ParamId::FltWtRes});
+  p.applyState(base); refresh(); base = p.snapshotState();
+  check(click("eng.random.randomize") && p.snapshotState().params[ParamId::FltWtCutoff] == paramSpec(ParamId::FltWtCutoff).defaultValue,
+        "Randomize resets stale cutoff when its filter is OFF");
+  check(click("eng.random.randomize") && p.snapshotState().params[ParamId::FltWtCutoff] == paramSpec(ParamId::FltWtCutoff).defaultValue,
+        "a second Randomize keeps inactive cutoff at its default");
+  after = p.snapshotState();
+  check(after.params[ParamId::FltWtType] == 0 && after.params[ParamId::FltWtRes] == base.params[ParamId::FltWtRes] &&
+        after.params[ParamId::WtX] == base.params[ParamId::WtX] && after.params[ParamId::AmpDelay] == base.params[ParamId::AmpDelay],
+        "inactive resets respect locks, excluded families and excluded envelope delays");
+  m->context().random.locks.clear();
 
   // Isolate the link randomizer from parameter families, then preserve both an
   // explicit lock and an existing DELAY modulation throughout a full redraw.

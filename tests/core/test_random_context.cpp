@@ -161,7 +161,9 @@ bool operations() {
     auto a = base, b = base;
     const auto ra = run(a, wt), rb = run(b, wt);
     expect(ra.ok && rb.ok && a == b && ra.changed > 0 && ra.skippedInactive > 0, "Contextual operations are deterministic and report dormant controls");
-    expect(a.params[ParamId::WtX] == base.params[ParamId::WtX] && a.params[ParamId::WtY] == base.params[ParamId::WtY], "Randomize / Mutate preserve Saw axes");
+    expect(a.params[ParamId::WtX] == (mutate ? base.params[ParamId::WtX] : paramSpec(ParamId::WtX).defaultValue) &&
+           a.params[ParamId::WtY] == (mutate ? base.params[ParamId::WtY] : paramSpec(ParamId::WtY).defaultValue),
+           "Randomize resets dormant Saw axes; Mutate preserves their stored values");
     expect(a.params[ParamId::WtFine] == base.params[ParamId::WtFine] && a.params[ParamId::Op1Ratio] == base.params[ParamId::Op1Ratio], "Locks and excluded families survive contextual filtering");
     UndoStack undo; undo.push(base, a, "Contextual test");
     const auto* previous = undo.undo();
@@ -174,7 +176,7 @@ bool operations() {
     const auto result = run(a, legacy);
     expect(result.ok && a.params[ParamId::WtX] != base.params[ParamId::WtX] && a.params[ParamId::WtY] != base.params[ParamId::WtY], "Opt-out restores unrestricted Saw axis randomization");
 
-    // Keep an inactive module structurally locked: its stored settings must survive both operations.
+    // Lock the module structure: Randomize resets eligible dormant settings while Mutate preserves them.
     RandomOptions filters; filters.families.fill(false);
     filters.families[static_cast<size_t>(RandomFamily::Filters)] = true;
     filters.locks.insert(ParamId::FltWtType); filters.locks.insert(flt(FltOff::Mix));
@@ -182,7 +184,8 @@ bool operations() {
       auto dry = base; dry.params[ParamId::FltWtType] = static_cast<float>(type);
       dry.params[flt(FltOff::Mix)] = 0; dry.params[flt(FltOff::Cutoff)] = 1234;
       const auto r = run(dry, filters);
-      expect(r.ok && dry.params[flt(FltOff::Cutoff)] == 1234, "OFF / locked-dry filter cutoff preserved by operations");
+      expect(r.ok && dry.params[flt(FltOff::Cutoff)] == (mutate ? 1234 : paramSpec(flt(FltOff::Cutoff)).defaultValue),
+             "OFF / locked-dry filter: Randomize resets cutoff, Mutate preserves it");
     }
   }
 
@@ -245,5 +248,5 @@ bool operations() {
 
 void test_random_context() {
   tk::result("ST-RND-06", dependencies(), "Dependances contextuelles : contenu WT, branches DSP, modulation directe/indirecte, operateurs FM et ports CROSS");
-  tk::result("ST-RND-07", operations(), "Randomize/Mutate/Evolve : inactifs preserves, opt-out, seed deterministe, verrous/familles/delais, liens utiles");
+  tk::result("ST-RND-07", operations(), "Randomize : inactifs au defaut ; Mutate/Evolve : preserves ; opt-out, seed, verrous/familles/delais, liens utiles");
 }

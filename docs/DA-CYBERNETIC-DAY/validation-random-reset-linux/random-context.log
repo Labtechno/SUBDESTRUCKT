@@ -1,0 +1,5 @@
+SUBDESTRUCKT ARCH-G3 — tests natifs du coeur
+RESULT ST-RND-06 PASS Dependances contextuelles : contenu WT, branches DSP, modulation directe/indirecte, operateurs FM et ports CROSS
+RESULT ST-RND-07 PASS Randomize : inactifs au defaut ; Mutate/Evolve : preserves ; opt-out, seed, verrous/familles/delais, liens utiles
+
+core_tests : 220 controles, 0 echecs, 2 criteres rapportes

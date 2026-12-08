@@ -1,0 +1,6 @@
+SUBDESTRUCKT ARCH-G3 — tests natifs du coeur
+  Random bank coverage: 30 factory banks in 145 deterministic seed cases
+RESULT ST-RND-08 PASS Factory bank Randomize opt-in: 30 alternatives, deterministic RNG, fresh contextual X/Y, locks/families/links preserved, bank counted
+RESULT ST-RND-09 PASS Factory bank transaction: embedded assets, codec, Undo/Redo, zero/invalid atomicity, Mutate/Evolve exact neutrality
+
+core_tests : 1326 controles, 0 echecs, 2 criteres rapportes

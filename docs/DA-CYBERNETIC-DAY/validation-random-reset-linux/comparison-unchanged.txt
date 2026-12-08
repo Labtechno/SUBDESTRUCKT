@@ -1,0 +1,5 @@
+Baseline sources: 5b3db7b
+Eight complete state fixtures: Randomize context OFF, Mutate context ON/OFF, Evolve Anchored/Drift; two banks, seeds, nonzero counters, locks, excluded family and nonzero delay.
+Before and after: 214373 bytes, byte-for-byte identical.
+SHA256: 1158cbe3ba797abf459b7c3a25a531ddd10b5c4c32402c4499da67f9aab67bf4
+Compared using cmp; exit code 0. No platform-specific floating-point hash is asserted in portable tests.

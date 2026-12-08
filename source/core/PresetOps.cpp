@@ -392,26 +392,36 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
     }
   }
   if (opt.contextual) {
-    // Propose structure and permitted links first, then retain only values used by the resulting patch.
-    // Restoration is monotone: a hidden value is restored once, never re-randomized. Repeat because restoring
-    // an unused selector can make another dependency disappear. No runtime/audio-state or note-on is required.
+    // Propose structure and permitted links first, then normalize unused eligible controls.
+    // Randomize returns them to factory defaults; Mutate retains the incoming values.
+    // Each value is normalized at most once, never re-randomized. Recheck dependencies after every wave.
+    const auto purpose = mutate ? RandomContextPurpose::Variation : RandomContextPurpose::ResetInactive;
     std::array<bool, kNumParams> skipped{};
     bool restored;
     do {
       restored = false;
-      const auto context = computeRandomContext(w);
+      const auto context = computeRandomContext(w, purpose);
       for (int i = 0; i < kNumParams; ++i) {
         const auto id = static_cast<ParamId>(i);
         if (!eligible(id, opt) || context.active(id)) continue;
         skipped[static_cast<size_t>(i)] = true;
-        if (w.params[id] != state.params[id]) {
-          w.params[id] = state.params[id];
+        const float target = mutate ? state.params[id] : paramSpec(id).defaultValue;
+        if (w.params[id] != target) {
+          w.params[id] = target;
           restored = true;
         }
       }
       restored = retainUsefulLinks(w,state,opt) || restored;
     } while (restored);
     res.skippedInactive = static_cast<int>(std::count(skipped.begin(), skipped.end(), true));
+    if (!mutate) {
+      const auto finalContext = computeRandomContext(w, purpose);
+      for (int i = 0; i < kNumParams; ++i) {
+        const auto id = static_cast<ParamId>(i);
+        if (eligible(id,opt) && !finalContext.active(id) && w.params[id] == paramSpec(id).defaultValue &&
+            state.params[id] != w.params[id]) ++res.resetInactive;
+      }
+    }
     res.changed = 0;
     if (w.bank != state.bank) ++res.changed;
     for (int i = 0; i < kNumParams; ++i) if (w.params.v[static_cast<size_t>(i)] != state.params.v[static_cast<size_t>(i)]) ++res.changed;

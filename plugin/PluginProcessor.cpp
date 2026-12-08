@@ -531,14 +531,20 @@ std::string SubdestrucktProcessor::redoLabel() const { return undo_.redoCause();
 bool SubdestrucktProcessor::randomize(const RandomOptions& o) {
   OpResult result;
   const bool ok = transact([&](PluginState& s) { result = randomizeState(s, o); return result.ok; }, "Randomize");
-  if (ok) randomSkippedInactive_.store(result.skippedInactive, std::memory_order_relaxed);
+  if (ok) {
+    randomSkippedInactive_.store(result.skippedInactive, std::memory_order_relaxed);
+    randomResetInactive_.store(result.resetInactive, std::memory_order_relaxed);
+  }
   return ok;
 }
 
 bool SubdestrucktProcessor::mutate(const RandomOptions& o) {
   OpResult result;
   const bool ok = transact([&](PluginState& s) { result = mutateState(s, o); return result.ok; }, "Mutate");
-  if (ok) randomSkippedInactive_.store(result.skippedInactive, std::memory_order_relaxed);
+  if (ok) {
+    randomSkippedInactive_.store(result.skippedInactive, std::memory_order_relaxed);
+    randomResetInactive_.store(-1, std::memory_order_relaxed);
+  }
   return ok;
 }
 

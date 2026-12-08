@@ -150,8 +150,9 @@ struct Analysis {
 };
 } // namespace
 
-RandomContext computeRandomContext(const PluginState& s) {
+RandomContext computeRandomContext(const PluginState& s, RandomContextPurpose purpose) {
   Analysis a(s);
+  const bool resetting = purpose == RandomContextPurpose::ResetInactive;
   RandomContext result;
   auto& used = result.parameters;
   auto put = [&](ParamId id, bool yes = true) { used[static_cast<size_t>(idx(id))] = yes; };
@@ -162,6 +163,10 @@ RandomContext computeRandomContext(const PluginState& s) {
   put(ParamId::WtLevel, a.wtOutput && a.wtBalance); // an eligible zero level may bring a branch into the mix
   for (auto id : {ParamId::WtX, ParamId::WtXBound, ParamId::WtXMorph}) put(id, a.node[0] && a.bank.x);
   for (auto id : {ParamId::WtY, ParamId::WtYBound, ParamId::WtYMorph}) put(id, a.node[0] && a.bank.y);
+  // The DSP's spectral reader switch is global, even on an axis with one row/column.
+  if (resetting && a.node[0] && a.bank.waves > 1)
+    for (auto id : {ParamId::WtXMorph, ParamId::WtYMorph})
+      if (a.choice(id) == 2) put(id);
   const int za = a.choice(ParamId::WtZAType), zb = a.choice(ParamId::WtZBType);
   const bool zMaster = a.nonzero(ParamId::WtZ);
   const bool az = za != 0 && zMaster && a.nonzero(ParamId::WtZADepth);
@@ -226,9 +231,12 @@ RandomContext computeRandomContext(const PluginState& s) {
   bool wtFreq = false;
   for (const auto& r : s.routes) if (r.dst == kPortWtFreq && a.edgeActive(r)) wtFreq = true;
   put(ParamId::CrossWtFreqMode, a.node[0] && wtFreq);
-  put(ParamId::CrossAudioMode, a.chain[0] || a.chain[1]);
-  put(ParamId::CrossAudioAmount, (a.chain[0] || a.chain[1]) && a.choice(ParamId::CrossAudioMode) != 0);
-  put(ParamId::CrossAmDir, (a.chain[0] || a.chain[1]) && a.choice(ParamId::CrossAudioMode) == 3 && a.nonzero(ParamId::CrossAudioAmount));
+  // A crossfade that mutes the only populated input still controls the output.
+  const bool crossInput = resetting ? ((a.wtBalance && a.wtInput) || (a.fmBalance && a.fmInput) || a.generated(0) || a.generated(1))
+                                    : (a.chain[0] || a.chain[1]);
+  put(ParamId::CrossAudioMode, crossInput);
+  put(ParamId::CrossAudioAmount, crossInput && a.choice(ParamId::CrossAudioMode) != 0);
+  put(ParamId::CrossAmDir, crossInput && a.choice(ParamId::CrossAudioMode) == 3 && a.nonzero(ParamId::CrossAudioAmount));
 
   for (int location = 0; location < 3; ++location) {
     const auto f = filters[location]; const int type = a.choice(f);
@@ -241,6 +249,8 @@ RandomContext computeRandomContext(const PluginState& s) {
     put(fp(FltOff::Exc)); put(fp(FltOff::ExcLevel), a.choice(fp(FltOff::Exc)) != 0);
     if (!signal) continue;
     add({FltOff::Mix,FltOff::Out});
+    // At dry mix, filter Out still multiplies the signal; PRE/POST matters around nonlinear FX.
+    if (resetting && a.nonzero(fp(FltOff::Out))) put(fp(FltOff::Pos));
     if (!a.nonzero(fp(FltOff::Mix))) continue;
     add({FltOff::Pos,FltOff::Stereo});
     put(fp(FltOff::Spread), a.choice(fp(FltOff::Stereo)) == 1);

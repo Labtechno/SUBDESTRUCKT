@@ -85,12 +85,12 @@ bool selectionAndScope() {
     check(FactoryBanks::dimensions(a.bank, nx, ny), "Selected bank dimensions are known");
     if (nx == 1 && ny == 1) {
       selectedSaw = true;
-      check(a.params[ParamId::WtX] == before.params[ParamId::WtX] && a.params[ParamId::WtY] == before.params[ParamId::WtY],
-            "Context uses the NEW single-wave bank and preserves both dormant axes");
+      check(a.params[ParamId::WtX] == paramSpec(ParamId::WtX).defaultValue && a.params[ParamId::WtY] == paramSpec(ParamId::WtY).defaultValue,
+            "Context uses the NEW single-wave bank and resets both dormant axes");
     } else if (ny == 1) {
       selectedOneRow = true;
-      check(a.params[ParamId::WtX] != before.params[ParamId::WtX] && a.params[ParamId::WtY] == before.params[ParamId::WtY],
-            "Context uses the NEW one-row bank: X varies, Y is preserved");
+      check(a.params[ParamId::WtX] != before.params[ParamId::WtX] && a.params[ParamId::WtY] == paramSpec(ParamId::WtY).defaultValue,
+            "Context uses the NEW one-row bank: X varies, Y returns to default");
     } else {
       selectedGrid = true;
       check(a.params[ParamId::WtX] != before.params[ParamId::WtX] && a.params[ParamId::WtY] != before.params[ParamId::WtY],

@@ -569,3 +569,5 @@ core ST-RND-06
 core ST-RND-07
 core ST-RND-08
 core ST-RND-09
+core ST-RND-10
+core ST-RND-11

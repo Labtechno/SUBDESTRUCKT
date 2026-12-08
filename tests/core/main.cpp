@@ -33,6 +33,7 @@ void runStateTests2();
 void runFactoryCatalogTests();
 void test_random_context();
 void test_random_bank();
+void test_random_reset();
 void runPerfTests();
 void runG41Tests();
 void runAuditTests();
@@ -69,6 +70,7 @@ int main() {
   run("factorycatalog", runFactoryCatalogTests);
   run("randomcontext", test_random_context);
   run("randombank", test_random_bank);
+  run("randomreset", test_random_reset);
   run("g41", runG41Tests);
   run("audit", runAuditTests);
   run("g42", runG42Tests);

@@ -1195,8 +1195,9 @@ class EngineeringView : public SpaceView {
     contextual_.setComponentID("eng.random.contextual");
     contextual_.setToggleState(ctx_.random.contextual, juce::dontSendNotification);
     contextual_.setTooltip(juce::String::fromUTF8(
-        "Activé par défaut : tient compte des modules, des liaisons et de la table d'ondes pour conserver les réglages "
-        "sans effet. RANDOMIZE et MUTATE choisissent d'abord les changements de structure autorisés, puis leurs réglages utiles. "
+        "Activé par défaut : RANDOMIZE remet à leur valeur par défaut les réglages éligibles mais sans effet dans le patch obtenu. "
+        "MUTATE et EVOLVE conservent leurs valeurs précédentes. RANDOMIZE et MUTATE choisissent d'abord les changements de structure "
+        "autorisés, puis leurs réglages utiles. "
         "Les familles, verrous, délais exclus et options de liaisons restent prioritaires."));
     contextual_.onClick = [this] { ctx_.random.contextual = contextual_.getToggleState(); };
     includeWavetable_.setButtonText(juce::String::fromUTF8("Changer de table d’onde"));
@@ -1638,7 +1639,10 @@ class EngineeringView : public SpaceView {
         if (names.size() < 12) names.add(paramSpec(id).name);
       if (!names.isEmpty()) t << juce::String::fromUTF8("    \xc2\xb7    ") << names.joinIntoString(", ");
       t << "\nEvolve: " << (ctx_.proc.evolveRunning() ? "running" : "stopped");
-      if (ctx_.proc.randomSkippedInactive() >= 0)
+      if (ctx_.proc.randomResetInactive() >= 0)
+        t << juce::String::fromUTF8("\nDernier tirage : ") << ctx_.proc.randomResetInactive()
+          << juce::String::fromUTF8(" inactifs réinitialisés");
+      else if (ctx_.proc.randomSkippedInactive() >= 0)
         t << juce::String::fromUTF8("\nDernier tirage : ") << ctx_.proc.randomSkippedInactive()
           << juce::String::fromUTF8(" inactifs préservés");
       rndInfo_.setText(t, juce::dontSendNotification);
