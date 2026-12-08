@@ -184,7 +184,7 @@ void nexus(Graphics& g, juce::Rectangle<int> b, const sbd::r2::NexusView& v, Col
     const auto st = v.disabled ? State::disabled : v.inactive ? State::inactive : state(false,v.pressed,v.hover,v.focus);
     auto& p = painter();
     p.dial(g,geo.centre,geo.arcR,geo.faceR,v.norm,v.bipolar?v.zeroNorm:0.0f,colour,st);
-    if (!v.disabled)
+    if (!v.disabled && !v.inactive)
     {
         // Les anneaux restent aux coordonnées de prise à la souris du produit.
         const auto point = [c=geo.centre](float r, float n) { return c.getPointOnCircumference(r,nexusAngle(n)); };
@@ -242,7 +242,7 @@ void nexus(Graphics& g, juce::Rectangle<int> b, const sbd::r2::NexusView& v, Col
         p.text(g,label,v.label.substring(v.labelSplit+1),size,ink);
     }
     else p.text(g,label,v.label,size,ink);
-    const auto reading=v.disabled?String::fromUTF8("—"):v.inactive&&!v.pressed&&!v.entry?String("OFF"):nexusShownValue(v,v.pressed);
+    const auto reading=v.disabled?String::fromUTF8("—"):v.inactive?String("OFF"):nexusShownValue(v,v.pressed);
     p.value(g,workflow ? areas.value : nexusValueArea(b,v.size),reading,v.disabled);
     if (v.focus)
     {

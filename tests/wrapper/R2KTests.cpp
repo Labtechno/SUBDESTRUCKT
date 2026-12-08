@@ -1430,9 +1430,9 @@ void testR2KLayoutAndCost() {
 }
 
 // ---------------------------------------------------------------- RK-OFF-01 (retour d'essai du propriétaire, 2026-12-02)
-// Critère enregistré avant mesure : un bouton sans effet (capuchon rouge) affiche « OFF » dans sa fenêtre ; pendant le
-// geste ou la saisie, la valeur réglée revient ; un bouton actif, ou inactif sans capuchon rouge, garde sa valeur ; et
-// dans la nouvelle PERFORMANCE réelle, au moins un bouton passe bien à l'état « sans effet » avec capuchon rouge.
+// Demande du 2026-12-08 : un bouton sans effet affiche toujours « OFF », même si une ancienne vue porte encore un
+// état de geste ou de saisie. Un bouton actif garde sa valeur ; dans PERFORMANCE réelle, au moins un bouton passe
+// bien à l'état « sans effet » avec capuchon OFF.
 void testR2KOffText() {
   std::fprintf(stderr, "[R2-K : affichage OFF sous un bouton sans effet]\n");
   sbd::r2::NexusView v;
@@ -1447,10 +1447,10 @@ void testR2KOffText() {
     if (got != want) ++bad, why += " [" + got.toStdString() + " au lieu de " + want.toStdString() + "]";
   };
   expect(true, true, false, false, "OFF");
-  expect(true, true, true, false, "0.50");
-  expect(true, true, false, true, "0.50_");
+  expect(true, true, true, false, "OFF");
+  expect(true, true, false, true, "OFF");
   expect(false, true, false, false, "0.50");
-  expect(true, false, false, false, "0.50");
+  expect(true, false, false, false, "OFF");
   // nouvelle PERFORMANCE réelle : filtre WT coupé -> CUTOFF et RES sans effet, capuchon rouge
   RigK rig;
   int capped = 0;

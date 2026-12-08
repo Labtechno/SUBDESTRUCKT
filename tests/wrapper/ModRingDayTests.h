@@ -13,6 +13,8 @@ static int testDayModRings(const char* directory) {
   MidiLearnMap::setPathOverride(midi.getFile().getFullPathName().toStdString());
   DisplayPrefs::setReactive(false);
   SubdestrucktProcessor p;
+  // Ring editing is exercised on an available axis; Saw correctly locks X while OFF.
+  TK_CHECK(p.setBank("factory:basic"));
   std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditorAndMakeActive());
   auto* m = dynamic_cast<MainEditor*>(editor.get());
   if (!m) { tk::result("DAY-RINGS", false, "editor missing"); return tk::finish("day_mod_rings"); }

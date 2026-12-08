@@ -2,7 +2,7 @@
 
 Demande du propriétaire du 2026-12-08 : appliquer à CROSS la logique OFF des axes wavetable lorsqu'elle est pertinente.
 
-Les potentiomètres concernés reprennent le capuchon graphite et la lecture OFF existants dans SOUND DESIGN → CROSS, PERFORMANCE et les détails du réseau CROSS d'ENGINEERING. Les valeurs sont conservées et restent éditables ; l'apparence active revient quand le contexte le permet. Les sélecteurs restent utilisables pour configurer ou rétablir les liaisons.
+Les potentiomètres concernés reprennent le capuchon graphite et la lecture OFF existants dans SOUND DESIGN → CROSS, PERFORMANCE et les détails du réseau CROSS d'ENGINEERING. À la demande suivante du propriétaire, leur index reste en bas à gauche et leur manipulation est verrouillée tant qu'ils sont OFF. Les valeurs sont conservées ; le réglage et la manipulation reviennent quand le contexte le permet. Les sélecteurs restent utilisables pour configurer ou rétablir les liaisons. Voir [Potards OFF : position et verrouillage](POTARDS-OFF-VERROUILLES.md).
 
 ## Règles structurelles
 
@@ -26,9 +26,9 @@ Les destinations X/Y utilisent les capacités du contenu préparé de la banque.
 
 Banc ciblé : `SBD_CROSS_OFF_TEST=<dossier>` avec `subdestruckt_wrapper_tests`. Régression des axes : `SBD_WT_AXIS_OFF_TEST=<dossier>`. Captures natives à 1440 × 900 et journaux dans `validation-cross-off-linux/`.
 
-Changement exclusivement visuel : aucun paramètre, preset, routage ou algorithme audio n'est modifié par cette mise à jour d'apparence.
+Les règles de disponibilité ne modifient aucun paramètre, preset, routage ou algorithme audio. Le verrouillage ultérieur concerne les gestes de l'interface, pas l'automation de l'hôte.
 
-Validation Linux/JUCE 9.0.6 : **186 contrôles CROSS, 0 échec**, **164 contrôles de régression des axes WT, 0 échec**. Deux codes de sortie 0 ; build final sans travail restant. Vérification des pixels du capuchon, de la conservation des valeurs, des gestes éditables et d'Undo, ainsi que de la cohérence avec PERFORMANCE et le détail ENGINEERING. Cette preuve ne constitue pas un essai d'installation sur le Mac Studio.
+Validation initiale de l'apparence Linux/JUCE 9.0.6 : **186 contrôles CROSS, 0 échec**, **164 contrôles de régression des axes WT, 0 échec**. Deux codes de sortie 0 ; build final sans travail restant. Ces résultats et captures précèdent le verrouillage des gestes OFF ; la validation actuelle figure dans le rapport [Potards OFF](POTARDS-OFF-VERROUILLES.md). Cette preuve ne constitue pas un essai d'installation sur le Mac Studio.
 
 - [CROSS avec Saw : destinations X/Y/Z indisponibles](validation-cross-off-linux/cross-saw.png)
 - [CROSS avec Basic : liaison OP1→X disponible](validation-cross-off-linux/cross-basic.png)

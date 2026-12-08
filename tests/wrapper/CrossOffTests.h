@@ -67,7 +67,7 @@ static int testCrossOff(const char* directory) {
       const float bright = capBrightness(*k);
       const bool correctColour = e.second ? bright > .70f : bright < .65f;
       flags &= k->inactive() != e.second; appearance &= correctColour;
-      editable &= k->isEnabled(); reasons &= e.second || k->inactiveWhy().isNotEmpty();
+      editable &= k->isEnabled() && k->isValueEditable() == e.second; reasons &= e.second || k->inactiveWhy().isNotEmpty();
       if (k->inactive() == e.second || !correctColour)
         std::printf("CROSS-OFF DETAIL %s %s expected-active=%d inactive=%d cap=%.3f reason=%s\n", stage,
                     paramSpec(e.first).stableId, e.second, k->inactive(), bright, k->inactiveWhy().toRawUTF8());
@@ -83,11 +83,11 @@ static int testCrossOff(const char* directory) {
   expect("no-cross-routes", {{P::CrossMaster,false},{P::CrossFwd,false},{P::CrossRev,false},{P::DepthWtOp1,false},
                             {P::DepthOp1Wt,false},{P::CrossBusW1,false},{P::CrossAudioAmount,false}});
   save("cross-no-routes-1440x900");
-  // An OFF depth remains editable, preserving the existing transaction/Undo behavior.
+  // An OFF depth keeps its configured value and rejects manual editing.
   if (auto* k = find(P::DepthOp1WtY)) {
     const auto before = p.snapshotState(); k->userSet(.23f); refresh();
-    TK_CHECK(k->inactive() && k->isEnabled() && std::abs(k->shownBase()-.23f) < 1e-5f);
-    TK_CHECK(p.undo()); refresh(); TK_CHECK(p.snapshotState() == before && k->inactive());
+    TK_CHECK(k->inactive() && k->isEnabled() && !k->isValueEditable());
+    TK_CHECK(p.snapshotState() == before);
   } else TK_CHECK(false);
 
   topology({{kNodeWT,kNodeOP1},{kNodeOP1,kPortWtPhase},{kNodeOP1,kPortWtX},{kNodeOP1,kPortWtY},{kNodeOP1,kPortWtZ}});

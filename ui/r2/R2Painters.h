@@ -85,7 +85,7 @@ struct NexusKnobGeo {
 NexusKnobGeo nexusKnobGeo(juce::Rectangle<float> knobArea, NexusSize size, bool vividArc);
 // mise en page du libellé selon la règle du peintre : lines = 1 ou 2 (hauteur de la sérigraphie), split = fittedSplit
 void nexusLabelLayout(juce::Rectangle<int> localBounds, NexusSize size, const juce::String& label, float labelPx, int& lines, int& split);
-juce::String nexusShownValue(const NexusView& v, bool pressed);  // texte de la fenêtre (« OFF » si capuchon rouge)
+juce::String nexusShownValue(const NexusView& v, bool pressed);  // texte de la fenêtre (« OFF » tant qu'inactif)
 void paintNexus(juce::Graphics& g, juce::Rectangle<int> localBounds, const NexusView& v);
 
 // ---------------------------------------------------------------- VALUE FIELD (R2-C, PROPOSÉ : validation du propriétaire sur capture avant intégration). Fenêtre de valeur du NEXUS

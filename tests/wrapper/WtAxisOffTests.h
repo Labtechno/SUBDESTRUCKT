@@ -2,7 +2,7 @@
 #include "core/WtAssets.h"
 
 // The existing inactive appearance describes axis capability, never resets a parameter,
-// and remains editable. Exercise the real controls in both pages, not a painter mock.
+// and locks manual editing while OFF. Exercise the real controls in both pages, not a painter mock.
 static int testWtAxisOff(const char* directory) {
   using namespace sbd;
   using namespace sbd::ui;
@@ -61,7 +61,7 @@ static int testWtAxisOff(const char* directory) {
         auto* k = find(axes[i]);
         if (!k) { flags = editable = colours = explanations = false; continue; }
         flags &= k->inactive() != active[i];
-        editable &= k->isEnabled();
+        editable &= k->isEnabled() && k->isValueEditable() == active[i];
         explanations &= active[i] || k->inactiveWhy().isNotEmpty();
         const auto brightness = capBrightness(*k);
         const bool capMatches = active[i] ? brightness > .70f : brightness < .65f;
@@ -81,12 +81,12 @@ static int testWtAxisOff(const char* directory) {
   set(ParamId::WtZAType, 0); set(ParamId::WtZBType, 0);
   TK_CHECK(p.setBank("factory:saw"));
   expectAxes(false, false, false, "saw-off", true);
-  // An OFF axis still accepts the same numeric edit and complete Undo gesture.
+  // An OFF axis retains its value and rejects manual editing (host automation remains separate).
   auto* x = find(ParamId::WtX); TK_CHECK(x != nullptr);
   if (x) {
     const auto before = p.snapshotState(); x->userSet(.73f); refresh();
-    TK_CHECK(x->inactive() && x->isEnabled() && std::abs(x->shownBase()-.73f) < 1e-5f);
-    TK_CHECK(p.undo()); refresh(); TK_CHECK(p.snapshotState() == before && x->inactive());
+    TK_CHECK(x->inactive() && x->isEnabled() && !x->isValueEditable());
+    TK_CHECK(p.snapshotState() == before && std::abs(x->shownBase()-.43f) < 1e-5f);
   }
   TK_CHECK(p.setBank("factory:basic")); expectAxes(true, false, false, "basic-x-only", true);
   const auto basic = p.snapshotState();

@@ -246,9 +246,11 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   ~ContinuousControl() override;
   ParamId boundId() const override { return id_; }
   juce::Component& asComponent() override { return *this; }
+  bool isValueEditable() const { return isEnabled() && !(form_ == Form::Rotary && inactive_); }
   void userSet(float base) override {
+    if (!isValueEditable()) return;
     closeWheelGesture();  // PB-01e : aucun geste imbriqué dans un geste molette encore ouvert
-    link_.complete(sanitize(id_, base));
+    if (isValueEditable()) link_.complete(sanitize(id_, base));
   }
   float shownBase() const override { return shown_; }
   juce::Rectangle<float> valueBox() const { return valueArea(); }  // fenêtre de valeur (preuves VIS-01)
@@ -265,7 +267,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   // CE-B2-08 : zone de l'indicateur MIDI Learn dans la sérigraphie (vide si aucun CC appris, en Micro, ou si la place
   // n'est pas libre à côté du libellé : l'indicateur ne recouvre jamais un élément du composant R1)
   juce::Rectangle<float> ccTagBox() const;
-  juce::String valueText() const { return displayValue(id_, shown_); }
+  juce::String valueText() const { return form_ == Form::Rotary && inactive_ ? juce::String("OFF") : displayValue(id_, shown_); }
   float shownNorm() const { return link_.toNorm(shown_); }
   float shownEffective() const { return effNorm_; }  // G-03a (RG-OFF) : repère Effective dessiné (-1 : aucun)
   void tick() override;
@@ -278,7 +280,8 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   Density density() const { return density_; }
   Form form() const { return form_; }
   bool inGesture() const { return dragging_ || wheelGesture_; }  // geste hôte ouvert (R2-C : changement de disposition différé)
-  // valeur conservée mais sans effet dans le contexte courant (ex. route absente) : reste éditable, marquée INACTIF
+  // Valeur conservée mais sans effet : un potard rotatif OFF est verrouillé jusqu'à sa réactivation.
+  // Le paramètre reste disponible pour l'hôte ; l'inactivité ne verrouille pas les contrôles linéaires.
   void setInactive(bool inactive, const juce::String& why = {});
   bool inactive() const { return inactive_; }
   juce::String inactiveWhy() const { return inactiveWhy_; }  // R2-P : raison d'inactivité (ligne d'état de la bulle)
@@ -315,6 +318,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   friend class NexusAccessibleValue;
   void timerCallback() override;  // fin de geste molette
   void closeWheelGesture();       // ferme un geste molette ouvert (avant tout geste incompatible : PB-01e)
+  void finishNumericEntry(bool commit);  // fermeture différée ; une saisie annulée ne peut plus être validée
   float nexusLabelPx() const;     // corps de sérigraphie R1 tenant sur deux lignes (famille, puis réduction jusqu'au plancher)
   struct NexusLayout {             // mise en page R1 du NEXUS (B2-03.1), recalculée au redimensionnement et au changement de libellé
     float px = 0.0f;
@@ -374,6 +378,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   float dragStartNorm_ = 0.0f;
   juce::Point<float> dragStart_;
   std::unique_ptr<juce::TextEditor> entry_;
+  bool entryClosing_ = false;
   std::vector<float> routeOffsets_;          // décalages en unités du domaine (profondeur x modScale), signés
   std::vector<ModCourse> routeCourse_;       // R2-O (O-1i) : course de chaque liaison, en facteurs de sa profondeur
   std::vector<ModSource> routeSources_;      // R2-O : source de chaque liaison (couleur de l'anneau)

@@ -262,7 +262,7 @@ float valueFont(Density d) { return d == Density::XL ? tok::fontXL : (d == Densi
 class NexusAccessibleValue : public juce::AccessibilityValueInterface {
  public:
   explicit NexusAccessibleValue(ContinuousControl& c) : c_(c) {}
-  bool isReadOnly() const override { return false; }
+  bool isReadOnly() const override { return !c_.isValueEditable(); }
   double getCurrentValue() const override { return c_.shown_; }
   juce::String getCurrentValueAsString() const override { return c_.valueText(); }
   void setValue(double v) override { c_.userSet(static_cast<float>(v)); }
@@ -313,6 +313,21 @@ void ContinuousControl::setInactive(bool inactive, const juce::String& why) {
   const juce::String nl = juce::newLine;
   baseTooltip_ = juce::String(s.name) + nl + s.stableId + (inactive ? nl + "INACTIVE: " + why : juce::String());
   refreshTooltip();
+  if (form_ == Form::Rotary && inactive_) {
+    // Fermer chaque geste une seule fois, avant les notifications qui peuvent rappeler le contrôle.
+    // La valeur déjà réglée est conservée ; ni l'inactivité ni la fermeture n'écrivent un défaut.
+    const bool endValue = dragging_ || wheelGesture_;
+    const bool endMod = heldRing_ >= 0;
+    dragging_ = wheelGesture_ = false;
+    heldRing_ = -1;
+    stopTimer();
+    finishNumericEntry(false);
+    if (endValue) link_.end();
+    if (endMod) {
+      ctx_.proc.modGestureEnd();
+      matrixChanged();
+    }
+  }
   repaint();
 }
 
@@ -815,7 +830,7 @@ void ContinuousControl::matrixChanged() {
 }
 
 void ContinuousControl::toggleSpan(int k) {
-  if (k < 0 || k >= static_cast<int>(routeIds_.size())) return;
+  if (!isValueEditable() || k < 0 || k >= static_cast<int>(routeIds_.size())) return;
   for (const auto& r : ctx_.mod.routes)
     if (r.id == routeIds_[static_cast<size_t>(k)]) {
       if (ctx_.proc.modUpdate(modWithSpan(r, modSpan(r) != ModSpan::Bipolar)).ok) matrixChanged();
@@ -1044,6 +1059,7 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
     showMenu();
     return;
   }
+  if (!isValueEditable()) return;  // OFF : sélection/menu disponibles, aucun geste sur le bouton ni ses anneaux
   const int ring = ringAt(e.position);
   // O-1i (gestes de Serum, décision du propriétaire du 2026-12-03) : sur un bouton modulé, Maj + Alt + clic bascule la
   // liaison sous la souris (sinon la première) entre Bipolar et Unipolar ; Alt + glisser règle la profondeur de la
@@ -1094,6 +1110,7 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
 }
 
 void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
+  if (!isValueEditable()) return;
   if (heldRing_ >= 0) {  // R2-O (O-1b, O-1g) : la profondeur suit la souris, dans le geste de la matrice (aucune transaction)
     // O-1j (GEST-FINE-01) : le déplacement jusqu'à cet événement compte au rythme d'avant ; si Maj change, on repart de la
     // position (aucun saut)
@@ -1150,6 +1167,7 @@ void ContinuousControl::mouseUp(const juce::MouseEvent&) {
 }
 
 void ContinuousControl::mouseDoubleClick(const juce::MouseEvent& e) {
+  if (!isValueEditable()) return;
   if (valueArea().contains(e.position)) beginNumericEntry();
   else if (form_ == Form::Rotary) resetToDefault();
   // PLASMA (DB2-09) : aucun retour au défaut par double-clic ; dans le canal, les deux clics ont déjà posé la position
@@ -1157,6 +1175,7 @@ void ContinuousControl::mouseDoubleClick(const juce::MouseEvent& e) {
 }
 
 void ContinuousControl::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& w) {
+  if (!isValueEditable()) return;
   const float dy = (std::abs(w.deltaY) > std::abs(w.deltaX) ? w.deltaY : -w.deltaX) * (w.isReversed ? -1.0f : 1.0f);
   if (dy == 0.0f || dragging_) return;
   if (!wheelGesture_) {
@@ -1180,6 +1199,7 @@ void ContinuousControl::timerCallback() {
 }
 
 void ContinuousControl::stepNorm(double delta) {
+  if (!isValueEditable()) return;
   const auto& s = paramSpec(id_);
   if (s.type == ParamType::Int) {
     const float v = std::round(shown_) + (delta > 0 ? 1.0f : -1.0f) * (std::abs(delta) >= tok::pageStep ? 10.0f : 1.0f);
@@ -1213,6 +1233,9 @@ bool ContinuousControl::keyPressed(const juce::KeyPress& k) {
 void ContinuousControl::resetToDefault() { userSet(paramSpec(id_).defaultValue); }
 
 void ContinuousControl::beginNumericEntry() {
+  if (!isValueEditable() || entry_ != nullptr) return;
+  closeWheelGesture();
+  if (!isValueEditable()) return;
   entry_ = std::make_unique<juce::TextEditor>();
   auto* ed = entry_.get();
   // NEXUS R1 : le champ prend la typographie de la fenêtre de valeur R1 qu'il recouvre
@@ -1228,20 +1251,31 @@ void ContinuousControl::beginNumericEntry() {
   ed->selectAll();
   ed->grabKeyboardFocus();
   juce::Component::SafePointer<ContinuousControl> safe(this);
-  auto finish = [safe](bool commit) {
-    if (safe == nullptr || safe->entry_ == nullptr) return;
-    float v = 0.0f;
-    if (commit && parseValueText(safe->id_, safe->entry_->getText(), v)) safe->userSet(v);
-    juce::MessageManager::callAsync([safe] {
-      if (safe != nullptr) {
-        safe->entry_.reset();
-        safe->grabKeyboardFocus();
-      }
-    });
+  juce::Component::SafePointer<juce::TextEditor> editor(ed);
+  auto finish = [safe, editor](bool commit) {
+    if (safe != nullptr && editor != nullptr && safe->entry_.get() == editor.getComponent()) safe->finishNumericEntry(commit);
   };
   ed->onReturnKey = [finish] { finish(true); };
   ed->onEscapeKey = [finish] { finish(false); };
   ed->onFocusLost = [finish] { finish(true); };
+}
+
+void ContinuousControl::finishNumericEntry(bool commit) {
+  if (entry_ == nullptr || entryClosing_) return;
+  entryClosing_ = true;  // avant setVisible/userSet : leurs callbacks ne doivent pas valider une seconde fois
+  juce::Component::SafePointer<ContinuousControl> safe(this);
+  juce::Component::SafePointer<juce::TextEditor> editor(entry_.get());
+  float v = 0.0f;
+  const bool apply = commit && isValueEditable() && parseValueText(id_, entry_->getText(), v);
+  entry_->setVisible(false);
+  if (safe != nullptr && apply) safe->userSet(v);
+  // Ne pas détruire le TextEditor pendant son propre callback (Return, Escape ou perte du focus).
+  juce::MessageManager::callAsync([safe, editor] {
+    if (safe == nullptr || editor == nullptr || safe->entry_.get() != editor.getComponent()) return;
+    safe->entry_.reset();
+    safe->entryClosing_ = false;
+    safe->grabKeyboardFocus();
+  });
 }
 
 namespace {
@@ -1263,8 +1297,8 @@ juce::PopupMenu ContinuousControl::buildMenu() {
   const auto& s = paramSpec(id_);
   juce::PopupMenu m;
   m.addSectionHeader(juce::String(s.name));  // R2-T (validé le 2026-12-05, 21 h 53) : sans identifiant interne
-  m.addItem(1, juce::String::fromUTF8("Type a value…"));
-  m.addItem(2, juce::String::fromUTF8("Reset (default ") + displayValue(id_, s.defaultValue) + ")");
+  m.addItem(1, juce::String::fromUTF8("Type a value…"), isValueEditable());
+  m.addItem(2, juce::String::fromUTF8("Reset (default ") + displayValue(id_, s.defaultValue) + ")", isValueEditable());
   if (MidiLearnMap::learnableParam(idx(id_))) m.addItem(3, "MIDI Learn");
   m.addItem(4, "Inspect / modulate");
   if (ctx_.modRings && paramModulatable(id_)) {  // R2-O (O-1d) : modulation au clic droit

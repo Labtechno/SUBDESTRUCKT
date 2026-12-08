@@ -118,7 +118,7 @@ void nexusLabelLayout(juce::Rectangle<int> lb, NexusSize size, const juce::Strin
 
 void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) {
   const auto G = nexusGeo(v.size);
-  const bool disabled = v.disabled, hover = v.hover, focus = v.focus, pressed = v.pressed;
+  const bool disabled = v.disabled, hover = v.hover && !v.inactive, focus = v.focus, pressed = v.pressed && !v.inactive;
   const auto accent = domainColour(v.domain);
   const float lp = v.labelPx > 0.0f ? v.labelPx : G.labelPx;
 
@@ -140,7 +140,7 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
   const auto c = ka.getCentre();
   const float arcR = std::min(ka.getWidth(), ka.getHeight()) * 0.5f - G.ring;
   const float knobR = arcR - G.knobInset;
-  const float norm = v.norm;
+  const float norm = v.inactive ? 0.0f : v.norm;
   const float aV = nexusAngle(norm);
   const float aZero = v.bipolar ? nexusAngle(v.zeroNorm) : kA0;
 
@@ -156,10 +156,12 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
     // pixels francs quand l'arc s'épaississait des deux côtés)
     const float arcRv = arcR - (arcW - G.arcW) * 0.5f;
     draw::arc(g, c, arcRv, kA0, kA1, arcW, t::track);
-    if (v.size == NexusSize::Micro) draw::arc(g, c, arcRv, aZero, aV, arcW, arcCol);
-    else draw::glowArc(g, c, arcRv, aZero, aV, arcW, arcCol);
+    if (!v.inactive) {
+      if (v.size == NexusSize::Micro) draw::arc(g, c, arcRv, aZero, aV, arcW, arcCol);
+      else draw::glowArc(g, c, arcRv, aZero, aV, arcW, arcCol);
+    }
     // R2-O (O-1) : anneaux de profondeur, un par liaison (trois au plus, puis « +n »), à la place des marques de route
-    if (v.modRings && !v.rings.empty()) {
+    if (!v.inactive && v.modRings && !v.rings.empty()) {
       const int shown = std::min(kNexusRingsShown, static_cast<int>(v.rings.size()));
       for (int k = 0; k < shown; ++k) {
         const auto rg = nexusRingGeo(ka, v.size, k);
@@ -184,7 +186,7 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
     }
     // marques de route (au plus quatre, puis +n ; aucune en Micro)
     const auto depths = v.routeDepths;
-    if (!v.modRings && v.size != NexusSize::Micro && !depths.empty()) {
+    if (!v.inactive && !v.modRings && v.size != NexusSize::Micro && !depths.empty()) {
       const float rr = arcR + G.ring - 1.0f;
       for (size_t k = 0; k < std::min<size_t>(4, depths.size()); ++k) {
         const float a = nexusAngle(norm + depths[k]);
@@ -200,7 +202,7 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
       }
     }
     // Effective : anneau extérieur indépendant + marqueur losange (jamais confondu avec la Base)
-    if (const auto eff = v.effective) {
+    if (const auto eff = v.effective; eff && !v.inactive) {
       const float aE = nexusAngle(*eff);
       const float re = arcR + G.ring - 1.5f;
       draw::arc(g, c, re, std::min(aV, aE), std::max(aV, aE), 1.4f, tok2::effective.withAlpha(0.55f));
@@ -279,11 +281,11 @@ void paintNexus(juce::Graphics& g, juce::Rectangle<int> lb, const NexusView& v) 
   if (focus) draw::focusRing(g, ka.withSizeKeepingCentre(knobR * 2.0f + 2.0f * G.ring + 6.0f, knobR * 2.0f + 2.0f * G.ring + 6.0f), 6.0f);
 }
 
-// R2-K (retour d'essai du propriétaire, 2026-12-02) : un bouton sans effet (capuchon rouge) affiche « OFF » dans sa
-// fenêtre ; la valeur réglée revient pendant la saisie ou le geste, pour qu'on voie ce qu'on règle.
-juce::String nexusShownValue(const NexusView& v, bool pressed) {
+// Un bouton sans effet conserve sa valeur en mémoire, mais sa lecture reste OFF
+// pendant toute son inactivité (commande verrouillée, demande du 2026-12-08).
+juce::String nexusShownValue(const NexusView& v, bool) {
+  if (v.inactive) return "OFF";
   if (v.entry) return v.valueText + "_";
-  if (v.inactive && v.inactiveRedCap && !pressed) return "OFF";
   return v.valueText;
 }
 

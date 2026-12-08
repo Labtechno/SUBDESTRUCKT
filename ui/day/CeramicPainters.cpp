@@ -302,8 +302,9 @@ void Paint::dial(Graphics& g, Point p, float r, float cap, float norm, float zer
         arc(g,p,r,zero,norm,2.2f);
     }
     const float inner=std::max(1.0f,cap-1.5f);
-    line(g, p.getPointOnCircumference(inner*0.36f,angle(norm)),
-         p.getPointOnCircumference(inner*0.85f,angle(norm)),1.8f,
+    const float shownAngle=angle(off ? 0.0f : norm);
+    line(g, p.getPointOnCircumference(inner*0.36f,shownAngle),
+         p.getPointOnCircumference(inner*0.85f,shownAngle),1.8f,
          off ? ceramic : graphite.withMultipliedAlpha(disabled ? 0.35f : 1.0f));
 }
 
@@ -368,7 +369,8 @@ void Paint::indicator(Graphics& g, Rect b, const String& s, float norm, Colour c
         for (float n : {0.25f, 0.8f}) line(g, p.getPointOnCircumference(19.1f, angle(n)), p.getPointOnCircumference(22.3f, angle(n)), 1.6f, graphite);
         g.setColour(rgb(0xf2f5f7)); circle(g, p.getPointOnCircumference(dialRadius, angle(0.68f)), 1.9f);
     }
-    line(g, p.getPointOnCircumference(3.4f, angle(norm)), p.getPointOnCircumference(7.7f, angle(norm)), 1.8f,
+    const float shownAngle=angle(off ? 0.0f : norm);
+    line(g, p.getPointOnCircumference(3.4f, shownAngle), p.getPointOnCircumference(7.7f, shownAngle), 1.8f,
          off ? ceramic : graphite.withMultipliedAlpha(disabled ? 0.35f : 1.0f));
     text(g, withTopHeight(b.reduced(8, 0), 56.5f, 14.5f), off ? "OFF" : s, 10.5f,
          graphite.withMultipliedAlpha(disabled ? 0.40f : 1.0f));

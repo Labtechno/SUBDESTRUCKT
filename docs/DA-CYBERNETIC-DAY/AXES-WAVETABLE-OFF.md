@@ -2,7 +2,7 @@
 
 Demande du propriétaire du 2026-12-08 : afficher la couleur OFF existante lorsqu'une table ne permet pas d'utiliser X, Y ou Z.
 
-Les trois potentiomètres principaux reprennent le capuchon graphite et la lecture OFF existants dans PERFORMANCE et SOUND DESIGN → WAVETABLE. Ils restent éditables et conservent leurs valeurs ; le changement d'apparence n'écrit aucun paramètre et ne crée aucune étape d'Undo. Leur apparence active revient automatiquement lorsque le contexte le permet.
+Les trois potentiomètres principaux reprennent le capuchon graphite et la lecture OFF existants dans PERFORMANCE et SOUND DESIGN → WAVETABLE. À la demande suivante du propriétaire, leur index reste en bas à gauche et leur manipulation est verrouillée tant qu'ils sont OFF. Leurs valeurs sont conservées ; le changement d'état n'écrit aucun paramètre et ne crée aucune étape d'Undo. Leur réglage et leur manipulation reviennent automatiquement lorsque le contexte le permet. Voir [Potards OFF : position et verrouillage](POTARDS-OFF-VERROUILLES.md).
 
 ## Règles
 
@@ -20,7 +20,7 @@ Les banques utilisateur sont prises en compte, y compris les éditions de forme 
 
 Banc ciblé : `SBD_WT_AXIS_OFF_TEST=<dossier>` avec `subdestruckt_wrapper_tests`. Régression du calcul partagé : `SBD_ONLY=randomcontext` avec `subdestruckt_core_tests`. Résultats et captures dans `validation-wt-axes-off-linux/`.
 
-Validation Linux/JUCE 9.0.6 : **164 contrôles UI, 0 échec**, et **220 contrôles Random contextuel, 0 échec** (ST-RND-06/07). Les deux exécutables sortent avec le code 0 ; build final sans travail restant. Les captures proviennent du véritable éditeur à 1440 × 900. Aucun essai d'installation sur le Mac Studio n'est déclaré par ces tests.
+Validation initiale de l'apparence Linux/JUCE 9.0.6 : **164 contrôles UI, 0 échec**, et **220 contrôles Random contextuel, 0 échec** (ST-RND-06/07). Les deux exécutables sortent avec le code 0 ; build final sans travail restant. Les captures ci-dessous précèdent le verrouillage. La validation actuelle figure dans le rapport [Potards OFF](POTARDS-OFF-VERROUILLES.md). Aucun essai d'installation sur le Mac Studio n'est déclaré par ces tests.
 
 - [Basic : X actif, Y OFF](validation-wt-axes-off-linux/basic-x-actif-y-off.png)
 - [Saw : X/Y/Z OFF avec ZA/ZB désactivés](validation-wt-axes-off-linux/saw-axes-off.png)
