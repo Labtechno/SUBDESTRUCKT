@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ui/NeuralViews.h"
+#include "ui/MechanicalComboBox.h"
 
 namespace sbd::ui {
 
@@ -59,7 +60,7 @@ class FmInteractionPanel final : public juce::Component, public NeuralHost {
   UiContext& ctx_;
   NeuralView neural_;
   Plate editPlate_{"CONNEXION", tok::fm}, structurePlate_{"STRUCTURE DE DÉPART", tok::fm};
-  juce::ComboBox source_, destination_, structures_;
+  MechanicalComboBox source_, destination_, structures_;
   ActionCell connect_{"RELIER", tok::fm}, apply_{"APPLIQUER", tok::fm};
   juce::Label sourceLabel_, destinationLabel_, status_, hint_, selection_, structureHint_, output_;
   std::unique_ptr<StructurePreview> preview_;

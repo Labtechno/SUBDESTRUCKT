@@ -115,7 +115,7 @@ struct Analysis {
     return true;
   }
   bool edgeAllowed(const Route& r) const {
-    if (!enabled(r.src) || !enabled(portNode(r.dst)) || !portUseful(r.dst)) return false;
+    if (!r.enabled || !enabled(r.src) || !enabled(portNode(r.dst)) || !portUseful(r.dst)) return false;
     const auto kind = routeSlotInfo(routeSlot(r.src, r.dst)).kind;
     if (kind == RouteKind::Internal) return true;
     if (!nonzero(ParamId::CrossMaster)) return false;
@@ -207,7 +207,7 @@ RandomContext computeRandomContext(const PluginState& s, RandomContextPurpose pu
   bool forward = false, reverse = false, bus = a.node[kNodeBUS];
   for (const auto& r : s.routes) {
     const auto& info = routeSlotInfo(routeSlot(r.src,r.dst));
-    const bool target = a.node[static_cast<size_t>(portNode(r.dst))] && a.enabled(r.src) && a.portUseful(r.dst);
+    const bool target = r.enabled && a.node[static_cast<size_t>(portNode(r.dst))] && a.enabled(r.src) && a.portUseful(r.dst);
     put(info.depthParam, target && a.edgeAllowed(r)); // permits a selected depth to revive an existing zero edge
     if (target && info.kind == RouteKind::CrossForward) forward = true;
     if (target && info.kind == RouteKind::CrossReverse) reverse = true;

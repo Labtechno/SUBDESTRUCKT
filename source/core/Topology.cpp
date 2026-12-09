@@ -242,8 +242,13 @@ RouteTable::Result RouteTable::apply(const std::vector<Op>& ops) {
       res.addedIds.push_back(r.id);
     } else {
       auto it = std::find_if(work.begin(), work.end(), [&](const Route& r) { return r.id == op.id; });
-      if (it == work.end()) return fail("retrait refuse : identifiant inconnu");
-      work.erase(it);  // aucune autre route n'est reclassée
+      if (it == work.end()) return fail("transaction refusee : identifiant inconnu");
+      if (op.kind == Op::Kind::SetEnabled)
+        it->enabled = op.enabled;  // ni nouvelle identité, ni reclassement, ni changement de profondeur
+      else if (op.kind == Op::Kind::Remove)
+        work.erase(it);  // aucune autre route n'est reclassée
+      else
+        return fail("operation de topologie inconnue");
     }
   }
   std::string err;
@@ -286,6 +291,7 @@ CompiledTopology RouteTable::compile() const {
         edge.dst = static_cast<std::uint8_t>(port);
         edge.slot = static_cast<std::uint8_t>(routeSlot(src, port));
         edge.delayed = r->cls == CausalClass::Delayed;
+        edge.enabled = r->enabled;
         ++e;
       }
   }

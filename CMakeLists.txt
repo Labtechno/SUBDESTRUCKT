@@ -66,6 +66,7 @@ if(SUBDESTRUCKT_BUILD_TESTS)
     tests/core/main.cpp
     tests/core/test_dsp.cpp
     tests/core/test_topology.cpp
+    tests/core/test_cross_switch.cpp
     tests/core/test_state.cpp
     tests/core/test_engine.cpp
     tests/core/test_g4.cpp

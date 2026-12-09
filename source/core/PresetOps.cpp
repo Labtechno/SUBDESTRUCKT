@@ -147,9 +147,11 @@ bool randomTopologyLinks(PluginState& state, const RandomOptions& opt, bool muta
     for (const auto& route : table.routes()) {
       const int slot = routeSlot(route.src, route.dst);
       if (linkNetwork(slot) != network) continue;
-      if (destinationProtected(routeSlotInfo(slot).depthParam, opt) ||
+      if (!route.enabled || destinationProtected(routeSlotInfo(slot).depthParam, opt) ||
           (opt.contextual && opt.linkMode == RandomLinkMode::Rewire && state.params[routeSlotInfo(slot).depthParam] == 0)) {
-        ++protectedCount; protectedSlots[static_cast<size_t>(slot)] = true;
+        // An explicitly disconnected route keeps its memory and does not consume the active-link budget.
+        if (route.enabled) ++protectedCount;
+        protectedSlots[static_cast<size_t>(slot)] = true;
       }
       else editable.push_back(route);
     }
@@ -307,7 +309,7 @@ bool retainUsefulLinks(PluginState& state, const PluginState& before, const Rand
     const auto oldSize = state.routes.size();
     state.routes.erase(std::remove_if(state.routes.begin(),state.routes.end(),[&](const Route& r) {
       const int slot=routeSlot(r.src,r.dst); const auto id=routeSlotInfo(slot).depthParam;
-      return opt.linkNetworks[static_cast<size_t>(linkNetwork(slot))] && !destinationProtected(id,opt) && !context.active(id);
+      return r.enabled && opt.linkNetworks[static_cast<size_t>(linkNetwork(slot))] && !destinationProtected(id,opt) && !context.active(id);
     }),state.routes.end());
     restored = restored || oldSize != state.routes.size();
   }
@@ -468,7 +470,7 @@ void Evolver::start(const PluginState& anchor, const RandomOptions& opt, EvolveM
     const int slot = depthSlot(id);
     if (slot >= 0) {
       const auto& target = routeSlotInfo(slot);
-      const bool present = std::any_of(anchor.routes.begin(), anchor.routes.end(), [&](const Route& route) { return route.src == target.src && route.dst == target.dst; });
+      const bool present = std::any_of(anchor.routes.begin(), anchor.routes.end(), [&](const Route& route) { return route.enabled && route.src == target.src && route.dst == target.dst; });
       active_[static_cast<size_t>(i)] = active_[static_cast<size_t>(i)] && present;
     }
   }

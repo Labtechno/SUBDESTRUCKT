@@ -713,7 +713,7 @@ void testR2MFlow() {
   std::fprintf(stderr, "[R2-M : SIGNAL FLOW cliquable (RM-FLOW-01)]\n");
   RigM r;
   if (r.m == nullptr) return;
-  r.m->showSubTab(1, 2);
+  r.m->showSubTab(1, 3);  // PROCESS follows the separate WAVETABLE, FM and CROSS pages.
   r.m->refreshNow();
   r.m->refreshLayout();
   auto flows = r.find<FlowPanel>();
@@ -750,11 +750,13 @@ void testR2MFlow() {
       flow->mouseDown(mouseM(*flow, c, c, false));
       ++clicks;
       const bool menu = juce::PopupMenu::dismissAllActiveMenus();
+      const bool mechanical = sel[static_cast<size_t>(st)]->mechanicalMode();
       for (size_t k = 0; k < 9; ++k) {
         const int opened = sel[k]->listsOpened() - before[k];
-        if (opened != (static_cast<int>(k) == st ? 1 : 0)) ++openBad;
+        if (opened != (!mechanical && static_cast<int>(k) == st ? 1 : 0)) ++openBad;
       }
-      if (!menu) ++openBad;
+      // Approved mechanical controls receive focus directly; the flow shortcut must not open a dropdown.
+      if (mechanical ? (menu || !sel[static_cast<size_t>(st)]->hasKeyboardFocus(true)) : !menu) ++openBad;
       // choix dans la liste : type 2 (résultat de menu 3), puis retour au type d'origine
       const int orig = juce::roundToInt(r.get(kTypes[st]));
       GestM g;

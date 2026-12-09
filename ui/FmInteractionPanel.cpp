@@ -67,7 +67,7 @@ FmInteractionPanel::FmInteractionPanel(UiContext& c) : ctx_(c), neural_(*this, u
   mount.source = u8("Flèche : modulation du timbre · boucle : rétroaction");
   mount.natures = {sbd::r2::HudNature::State, sbd::r2::HudNature::Base};
   neural_.setMount(mount);
-  neural_.setDescription(u8("Sélectionner une flèche pour régler son intensité. Relier deux opérateurs par glissement, ou avec les listes source et destination."));
+  neural_.setDescription(u8("Sélectionner une flèche pour régler son intensité. Relier deux opérateurs par glissement, ou avec les sélecteurs source et destination."));
   for (auto* p : {&editPlate_, &structurePlate_}) addAndMakeVisible(p);
   for (auto* p : std::initializer_list<juce::Component*>{&neural_, &source_, &destination_, &structures_, &connect_, &apply_,
         &sourceLabel_, &destinationLabel_, &status_, &hint_, &selection_, &structureHint_, &output_}) addAndMakeVisible(p);
@@ -82,6 +82,7 @@ FmInteractionPanel::FmInteractionPanel(UiContext& c) : ctx_(c), neural_(*this, u
   }
   source_.setTitle(u8("Opérateur qui transforme"));
   destination_.setTitle(u8("Opérateur transformé"));
+  for (auto* selector : {&source_, &destination_, &structures_}) selector->setAccent(day::accent(tok::fm));
   help::tag(source_, "ui.sd.fm.source", help::Gest::List, help::textCaption());
   help::tag(destination_, "ui.sd.fm.destination", help::Gest::List, help::textCaption());
   source_.setComponentID("fm.interactions.source"); destination_.setComponentID("fm.interactions.destination");

@@ -1,6 +1,7 @@
 // R2-O (O-2a) : page MATRIX du SOUND DESIGN, tableau en lecture et réseau (voir MatrixPage.h).
 #include "ui/MatrixPage.h"
 #include "ui/CurveEditors.h"
+#include "ui/MechanicalComboBox.h"
 #include "ui/day/DayStyle.h"
 #include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
 
@@ -57,10 +58,11 @@ struct MatrixPage::Impl {
       setTitle("Modulation links");
       setWantsKeyboardFocus(true);
     }
-    ~Table() override { closeGesture(); }
+    ~Table() override { closeChoice(); closeGesture(); }
     void paint(juce::Graphics& g) override { o_.paintRows(g, getLocalBounds()); }
     // O-2b : clic sur une cellule = son réglage ; quantité = glisser horizontal dans le geste de la matrice
     void mouseDown(const juce::MouseEvent& e) override {
+      closeChoice();
       grabKeyboardFocus();
       const auto [row, col] = o_.cellAt(e.getPosition());
       if (row < 0) return;
@@ -168,6 +170,56 @@ struct MatrixPage::Impl {
       auto e = std::move(entry_);
       removeChildComponent(e.get());
     }
+    MechanicalComboBox* inlineSelector() const { return choice_.get(); }
+    void closeChoice() {
+      if (!choice_) return;
+      auto old = std::move(choice_);
+      old->onDismiss = nullptr;
+      old->onChange = nullptr;
+      old->onChoiceCommitted = nullptr;
+      removeChildComponent(old.get());
+      repaint();
+    }
+    void openChoice(int row, int column) {
+      closeEntry(); closeChoice(); closeGesture();
+      if (row < 0 || row > int(o_.rows.size())) return;
+      auto menu = o_.page.cellMenu(row, column);
+      choice_ = std::make_unique<MechanicalComboBox>();
+      auto* selector = choice_.get();
+      selector->setComponentID("matrix.inline.choice");
+      selector->getProperties().set("selectorOpaque", true);
+      selector->getProperties().set("selectorDeferredCommit", true);
+      selector->setTitle(column == 1 ? "Modulation source" : column == 3 ? "Modulation destination" : column == 5 ? "Modulation curve" : "Modulation via");
+      int selectedId = 0;
+      for (juce::PopupMenu::MenuItemIterator item(menu, true); item.next();) {
+        const auto& option = item.getItem();
+        if (option.itemID <= 0 || option.isSeparator || option.subMenu || option.itemID == kEditCurve) continue;
+        selector->addItem(option.text, option.itemID);
+        selector->setItemEnabled(option.itemID, option.isEnabled);
+        if (option.isTicked && selectedId == 0) selectedId = option.itemID;
+      }
+      if (!selector->getNumItems()) { closeChoice(); return; }
+      selector->setSelectedId(selectedId, juce::dontSendNotification);
+      addAndMakeVisible(*selector);
+      selector->setBounds(o_.cellRect(row, column).reduced(1));
+      const auto id = o_.page.rowId(row);
+      const bool adding = row == int(o_.rows.size());
+      juce::Component::SafePointer<MatrixPage> safe(&o_.page);
+      juce::Component::SafePointer<MechanicalComboBox> control(selector);
+      selector->onDismiss = [safe, control] {
+        if (safe != nullptr && control != nullptr && safe->d_->table.inlineSelector() == control.getComponent())
+          safe->d_->table.closeChoice();
+      };
+      selector->onChoiceCommitted = [safe, control, id, adding, column](int result) {
+        if (safe == nullptr || control == nullptr || safe->d_->table.inlineSelector() != control.getComponent()) return;
+        safe->d_->table.closeChoice();
+        const int actualRow = adding ? safe->rowCount() : safe->d_->rowOf(id);
+        if (actualRow >= 0) safe->cellMenuChosen(actualRow, column, result);
+      };
+      selector->grabKeyboardFocus();
+    }
+    void resized() override { closeChoice(); }
+    void visibilityChanged() override { if (!isShowing()) closeChoice(); }
 
    private:
     void beginGesture(int row, const juce::MouseEvent& e) {
@@ -205,6 +257,7 @@ struct MatrixPage::Impl {
     float dragStartDepth_ = 0.0f, dragDepth_ = 0.0f;
     double perPx_ = 0.01;
     std::unique_ptr<juce::TextEditor> entry_;
+    std::unique_ptr<MechanicalComboBox> choice_;
   };
 
   Impl(MatrixPage& p, UiContext& c, std::function<juce::String(ParamId)> loc)
@@ -367,11 +420,11 @@ struct MatrixPage::Impl {
   Plate tablePlate, netPlate;
   Table table;
   bool cards = true, advancedOpen = false, syncing = false, newOpen = false;
-  juce::ComboBox newSource, newDest, newRate;
+  MechanicalComboBox newSource, newDest, newRate;
   juce::Slider newDepth;
   juce::TextButton fromInspector{"= Inspector"}, createRoute{"CREATE LINK"};
   juce::TextButton cardsButton{"CARTES"}, tableButton{"TABLE"}, addButton{"+ Add link"}, advancedToggle{"EDITER"}, remove{"REMOVE"};
-  juce::ComboBox filterMode, rate, smooth, curveMode;
+  MechanicalComboBox filterMode, rate, smooth, curveMode;
   std::array<juce::TextButton, 4> filterButtons;
   juce::TextEditor search;
   juce::ToggleButton lock{"LOCK (Randomize / Mutate)"};
@@ -533,10 +586,20 @@ struct MatrixPage::Impl {
     if (ctx.proc.modUpdate(r).ok) changed();
   }
   void showMenu(int row, int column) {
+    if (column == 1 || column == 3 || column == 5 || column == 6) { table.openChoice(row, column); return; }
     juce::Component::SafePointer<MatrixPage> safe(&page);
     const auto id = page.rowId(row);
     const bool adding = row == int(rows.size());
-    page.cellMenu(row, column).showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&table), [safe, id, adding, column](int res) {
+    juce::PopupMenu actions;
+    if (column == 7 && row >= 0 && row < int(rows.size())) {
+      const auto& route = rows[static_cast<size_t>(row)].r;
+      actions.addItem(kEditCurve, "Editer courbe / lissage...");
+      actions.addItem(kMoreAudio, "Audio rate", true, route.rate == ModRate::Audio);
+      actions.addItem(kMoreLock, "Lock (Randomize)", true, route.locked);
+      actions.addSeparator();
+      actions.addItem(kMoreRemove, "Remove");
+    }
+    actions.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&table), [safe, id, adding, column](int res) {
       if (safe != nullptr && res != 0) {
         const int row = adding ? safe->rowCount() : safe->d_->rowOf(id);
         if (row >= 0) safe->cellMenuChosen(row, column, res);
@@ -552,6 +615,7 @@ struct MatrixPage::Impl {
   int focusRow = 0, focusCol = 1;
 
   void rebuildRows() {
+    table.closeChoice();
     rows.clear();
     const auto status = modRouteStatus(state);
     for (size_t routeIndex = 0; routeIndex < state.routes.size(); ++routeIndex) {
@@ -871,7 +935,7 @@ MatrixPage::MatrixPage(UiContext& ctx, std::function<juce::String(ParamId)> loca
 }
 
 MatrixPage::~MatrixPage() { closeGestures(); }
-void MatrixPage::closeGestures() { d_->table.closeGesture(); d_->table.closeEntry(); }
+void MatrixPage::closeGestures() { d_->table.closeChoice(); d_->table.closeGesture(); d_->table.closeEntry(); }
 
 bool MatrixPage::sideBySide(int width) { return width >= kSideBySideW; }
 
@@ -1326,6 +1390,7 @@ juce::Rectangle<int> MatrixPage::cellBounds(int row, int column) const { return 
 int MatrixPage::focusRow() const { return d_->focusRow; }
 
 int MatrixPage::focusColumn() const { return d_->focusCol; }
+MechanicalComboBox* MatrixPage::inlineSelector() const { return d_->table.inlineSelector(); }
 
 // ---- hôte de la vue NEURAL (mêmes règles que l'outil MODULATION d'ENGINEERING)
 void MatrixPage::hostFocusNode(int key) {

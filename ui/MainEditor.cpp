@@ -1,5 +1,6 @@
 #include "ui/day/DayStyle.h"
 #include "MainEditor.h"
+#include <cstring>
 #include "PresetLibraryPanel.h"
 #include "ui/DisplayPrefs.h"
 #include "ui/EngineText.h"
@@ -986,7 +987,12 @@ BoundControl* MainEditor::controlAt(juce::Point<int> pos) {
   for (auto* b : ctx_.registry) {
     auto& c = b->asComponent();
     if (!c.isShowing() || !isVisibleInEditor(&c)) continue;
-    if (getLocalArea(&c, c.getLocalBounds()).contains(pos)) return b;
+    if (getLocalArea(&c, c.getLocalBounds()).contains(pos)) {
+      // The CROSS connection lever is a separate switch, never a depth-modulation drop target.
+      if (auto* knob = dynamic_cast<ContinuousControl*>(&c); knob && knob->hasRouteLever() &&
+          getLocalArea(knob, knob->routeLeverBox()).contains(pos)) return nullptr;
+      return b;
+    }
   }
   return nullptr;
 }
@@ -1257,12 +1263,18 @@ void MainEditor::refreshCrossControls(const char* wtZReason) {
   };
   const bool anyOperator = enabled(kNodeOP1) || enabled(kNodeOP2) || enabled(kNodeOP3) || enabled(kNodeOP4);
   std::array<bool, kMaxRoutes> present{};
+  std::array<bool, kMaxRoutes> routeOn{};
   for (const auto& route : proc_.currentRoutes()) {
     const int slot = routeSlot(route.src, route.dst);
-    if (slot >= 0) present[static_cast<size_t>(slot)] = true;
+    if (slot >= 0) {
+      present[static_cast<size_t>(slot)] = true;
+      routeOn[static_cast<size_t>(slot)] = route.enabled;
+    }
   }
   std::array<const char*, kNumParams> reasons{};
   std::array<bool, kNumParams> managed{};
+  std::array<const char*, kNumParams> leverReasons{};
+  std::array<bool, kNumParams> leverOn{};
   const auto mark = [&](ParamId id, const char* reason) {
     managed[static_cast<size_t>(idx(id))] = true;
     reasons[static_cast<size_t>(idx(id))] = reason;
@@ -1272,13 +1284,16 @@ void MainEditor::refreshCrossControls(const char* wtZReason) {
     const auto& route = routeSlotInfo(slot);
     if (route.kind == RouteKind::Internal) continue;
     // CROSS prend les signaux avant niveau/mute/mix : seul ENABLE coupe réellement un opérateur.
-    const char* reason = nullptr;
-    if (!present[static_cast<size_t>(slot)]) reason = "reason.no_route";
-    else if (!enabled(route.src) || !enabled(portNode(route.dst)) || (route.src == kNodeBUS && !anyOperator))
-      reason = "reason.cross_operator_off";
-    else if (route.dst == kPortWtX && !wtAxisX_) reason = "reason.wt_x_flat";
-    else if (route.dst == kPortWtY && !wtAxisY_) reason = "reason.wt_y_flat";
-    else if (route.dst == kPortWtZ) reason = wtZReason;
+    const char* unavailable = nullptr;
+    if (!enabled(route.src) || !enabled(portNode(route.dst)) || (route.src == kNodeBUS && !anyOperator))
+      unavailable = "reason.cross_operator_off";
+    else if (route.dst == kPortWtX && !wtAxisX_) unavailable = "reason.wt_x_flat";
+    else if (route.dst == kPortWtY && !wtAxisY_) unavailable = "reason.wt_y_flat";
+    else if (route.dst == kPortWtZ) unavailable = wtZReason;
+    leverReasons[static_cast<size_t>(idx(route.depthParam))] = unavailable;
+    leverOn[static_cast<size_t>(idx(route.depthParam))] = routeOn[static_cast<size_t>(slot)];
+    const char* reason = !present[static_cast<size_t>(slot)] ? "reason.no_route" :
+                        !routeOn[static_cast<size_t>(slot)] ? "reason.cross_route_off" : unavailable;
     if (!reason) {
       if (route.kind == RouteKind::CrossForward) hasForward = true;
       else { hasReverse = true; hasBus |= route.src == kNodeBUS; }
@@ -1311,7 +1326,13 @@ void MainEditor::refreshCrossControls(const char* wtZReason) {
     if (id < 0 || id >= kNumParams || !managed[static_cast<size_t>(id)]) continue;
     if (auto* knob = dynamic_cast<ContinuousControl*>(control)) {
       const auto reason = reasons[static_cast<size_t>(id)];
-      knob->setInactive(reason != nullptr, reason ? help::line(reason, help::Lang::En) : juce::String());
+      knob->setInactive(reason != nullptr, reason && std::strcmp(reason, "reason.cross_route_off") == 0 ?
+          (knob->hasRouteLever() ? juce::String("Connection OFF. Use the adjacent lever to enable it.") :
+                                  juce::String("Connection OFF. Enable it in SOUND DESIGN > CROSS.")) :
+          reason ? help::line(reason, help::Lang::En) : juce::String());
+      const auto unavailable = leverReasons[static_cast<size_t>(id)];
+      knob->updateRouteLever(leverOn[static_cast<size_t>(id)], unavailable == nullptr,
+                            unavailable ? help::line(unavailable, help::Lang::En) : juce::String());
     }
   }
 }

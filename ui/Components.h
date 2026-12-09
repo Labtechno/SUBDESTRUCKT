@@ -36,6 +36,7 @@
 #include "ui/PeakHold.h"
 #include "ui/r2/R2Hud.h"
 #include "ui/r2/R2Painters.h"
+#include "ui/MechanicalSelector.h"
 
 namespace day { bool active(const juce::Component&); }
 
@@ -239,6 +240,7 @@ class ParamLink {
 // ---------------------------------------------------------------- NEXUS / PLASMA CHANNEL
 enum class Density { XL, S, Micro };
 enum class Form { Rotary, LinearV, LinearH };
+class RouteLever;
 
 class ContinuousControl : public juce::Component, public juce::SettableTooltipClient, public BoundControl, private juce::Timer {
  public:
@@ -286,6 +288,16 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   bool inactive() const { return inactive_; }
   juce::String inactiveWhy() const { return inactiveWhy_; }  // R2-P : raison d'inactivité (ligne d'état de la bulle)
 
+  // CROSS only: a separate binary route switch; zero depth and modulation never operate it.
+  void enableRouteLever();
+  bool hasRouteLever() const { return routeLever_ != nullptr; }
+  bool routeLeverOn() const;
+  bool routeLeverAvailable() const;
+  juce::Rectangle<int> routeLeverBox() const;
+  juce::Button* routeLeverButton() const;
+  bool userSetRouteEnabled(bool enabled);
+  void updateRouteLever(bool on, bool available, const juce::String& why = {});
+
   void paint(juce::Graphics&) override;
   void mouseDown(const juce::MouseEvent&) override;
   void mouseDrag(const juce::MouseEvent&) override;
@@ -329,6 +341,8 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   };
   NexusLayout nexus_;
   void layoutNexus();
+  juce::Rectangle<int> rotaryContentBounds() const;
+  void layoutRouteLever();
   void refreshRouteDepths();      // décalages des routes globales vers ce paramètre (configuration publiée)
   void showMenu();
  public:
@@ -363,6 +377,10 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   bool critical_ = false;
   bool vivid_ = false;
   bool redCap_ = false;
+  std::unique_ptr<RouteLever> routeLever_;
+  int routeSlot_ = -1;
+  bool routeLeverStateValid_ = false;
+  juce::String routeLeverReason_;
   ParamLink link_;
   juce::String caption_;
   float shown_ = 0.0f;
@@ -408,7 +426,7 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
   ~SynapticTrack() override;
   ParamId boundId() const override { return id_; }
   juce::Component& asComponent() override { return *this; }
-  void userSet(float base) override { link_.complete(static_cast<float>(juce::jlimit(0, count_ - 1, static_cast<int>(base + 0.5f)))); }
+  void userSet(float base) override { if (isEnabled()) { mechanicalBrowse_ = -1; link_.complete(static_cast<float>(juce::jlimit(0, count_ - 1, static_cast<int>(base + 0.5f)))); repaint(); } }
   float shownBase() const override { return static_cast<float>(index_); }
   bool textFits() const override;
   void setCaption(const juce::String& c) {
@@ -421,12 +439,19 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
     if (labels.size() == count_) {
       labels_ = labels;
       for (int k = 0; k < count_; ++k) labels_.set(k, nomenclatureCaption(id_, "SYNAPTIC TRACK", labels_[k], k));
+      mechanicalModel_ = mechanical::makeModel(labels_, id_);
     }
     repaint();
   }
   const char* labelFamily() const override { return "SYNAPTIC"; }  // options : famille « SYNAPTIC TRACK »
   juce::String labelShown() const override { return caption_; }
   juce::StringArray optionsShown() const override { return labels_; }
+  bool mechanicalMode() const { return mechanical::enabled(*this); }
+  int mechanicalIndex() const { return mechanicalBrowse_ >= 0 ? mechanicalBrowse_ : index_; }
+  int mechanicalGroupCount() const { return mechanical::levels(mechanicalModel_, mechanicalIndex()) > 1 ? mechanical::positionCount(mechanicalModel_, mechanicalIndex(), 0) : 0; }
+  int mechanicalPositionCount() const { return mechanical::positionCount(mechanicalModel_, mechanicalIndex(), mechanical::levels(mechanicalModel_, mechanicalIndex()) - 1); }
+  juce::Rectangle<float> mechanicalGroupBox(int k) const { return mechanical::positionBox(getLocalBounds().toFloat(), mechanicalModel_, mechanicalIndex(), 0, k); }
+  juce::Rectangle<float> mechanicalPositionBox(int k) const { return mechanical::positionBox(getLocalBounds().toFloat(), mechanicalModel_, mechanicalIndex(), mechanical::levels(mechanicalModel_, mechanicalIndex()) - 1, k); }
   bool segmented() const;
   // SYNAPTIC TRACK R1 (B2-03.4) : même mode que 0.4.1 (segments ou liste), rendu par le peintre partagé si tous les
   // textes tiennent sans troncature dans le gabarit R1 ; sinon rendu 0.4.1 conservé (raison publiée)
@@ -439,6 +464,7 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
   void mouseDown(const juce::MouseEvent&) override;
   void mouseMove(const juce::MouseEvent&) override;
   void mouseExit(const juce::MouseEvent&) override;
+  void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
   // R2-M (M-3, INC-15) : la liste du sélecteur, ouverte ici ou sous une autre zone de l'écran (bloc du SIGNAL FLOW) ; le
   // choix passe par la même commande (userSet : un geste hôte complet)
   void openList(juce::Rectangle<int> screenArea = {});
@@ -458,6 +484,8 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
   ParamLink link_;
   juce::String caption_;
   juce::StringArray labels_;
+  mechanical::Model mechanicalModel_;
+  int mechanicalBrowse_ = -1;
   int count_ = 1, index_ = 0;
 };
 

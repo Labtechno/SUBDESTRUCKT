@@ -1,5 +1,7 @@
 # Reprise du chantier CYBERNETIC DAY par Codex
 
+> **Commandes mécaniques (9 décembre)** : leviers indépendants pour les 39 liaisons CROSS, sélecteurs SOUND DESIGN limités à cinq positions par commande, banques/presets/tables d'ondes conservés en listes. Les cadres gardent leurs proportions ; les choix discrets restent non modulables. Lire [COMMANDES-MECANIQUES.md](COMMANDES-MECANIQUES.md) pour le fonctionnement, la compatibilité des états et les validations de cette livraison.
+
 > **Correction du format par défaut (7 décembre)** : après le retour du propriétaire sur le bandeau trop haut et le défilement à 1440 × 900, bandeau 76 px et sous-onglets 36 px ; onze pages sans défilement externe en configuration initiale. Voir [captures et 159 contrôles](preuves-fenetre-1440x900/README.md). La taille d’ouverture et le zoom restent inchangés.
 
 > **Reprise de fidélité réalisée après le « go » du 7 décembre :** lire d’abord [DA-05-REPRISE-FIDELITE-MAQUETTES.md](DA-05-REPRISE-FIDELITE-MAQUETTES.md). Révision `658ad306d9f7e65749045ca736bea26f3d856faa` : onze onglets repris, nouvelles captures aux formats 1536 × 1024 et 1440 × 1000, 101 vérifications workflow et 34 critères réseaux réussis sans échec. BANK LAB : 10/11 critères réussis ; coût de dessin 5,12 ms pour un seuil de 2 ms, toujours ouvert. Les maquettes restent la référence ultime ; le propriétaire n’a pas encore validé ces nouvelles captures. Aucun succès macOS/Reason ni clôture DA-05 déduit. Les états ci-dessous sont historiques.

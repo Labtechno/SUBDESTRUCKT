@@ -12,6 +12,7 @@
 //   - survivantes : classe jamais recalculée (sticky), même si le cycle disparaît ;
 //   - changement de source/destination = retrait + ajout (nouvel identifiant) ;
 //   - profondeur nulle : la route et sa classe restent (la profondeur est un paramètre continu séparé) ;
+//   - enabled=false : contribution coupée, identité/classe/ordre conservés pour une réactivation sans reclassement ;
 //   - StableRouteID strictement croissants, jamais réutilisés ; transactions atomiques sans effet partiel ;
 //   - validation au chargement : refus d'un sous-graphe Immediate cyclique, d'une auto-boucle Immediate, de doublons.
 // Tout ce fichier s'exécute hors RT ; seul CompiledTopology (taille fixe, sans pointeur) est lu par le moteur.
@@ -58,7 +59,8 @@ struct Route {
   std::uint32_t id = 0;  // StableRouteID
   int src = 0, dst = 0;  // nœud source, port destination
   CausalClass cls = CausalClass::Immediate;
-  bool operator==(const Route& o) const noexcept { return id == o.id && src == o.src && dst == o.dst && cls == o.cls; }
+  bool enabled = true;  // interrupteur explicite, indépendant de la profondeur et de ses modulations
+  bool operator==(const Route& o) const noexcept { return id == o.id && src == o.src && dst == o.dst && cls == o.cls && enabled == o.enabled; }
 };
 
 // Topologie compilée pour le moteur : taille fixe, copiable, sans allocation.
@@ -67,6 +69,7 @@ struct CompiledTopology {
     std::uint32_t routeId = 0;
     std::uint8_t src = 0, dst = 0, slot = 0;  // dst = PORT
     bool delayed = false;
+    bool enabled = true;
   };
   std::array<std::uint8_t, kNumNodes> order{};        // ordre d'évaluation topologique (Immediate)
   std::array<Edge, kMaxRoutes> edges{};                // groupées par nœud destination, puis source, puis port
@@ -81,11 +84,13 @@ struct CompiledTopology {
 class RouteTable {
  public:
   struct Op {
-    enum class Kind { Add, Remove } kind = Kind::Add;
+    enum class Kind { Add, Remove, SetEnabled } kind = Kind::Add;
     int src = 0, dst = 0;   // Add (dst = port)
     std::uint32_t id = 0;   // Remove
+    bool enabled = true;   // SetEnabled
     static Op add(int s, int d) { return Op{Kind::Add, s, d, 0}; }
     static Op remove(std::uint32_t routeId) { return Op{Kind::Remove, 0, 0, routeId}; }
+    static Op setEnabled(std::uint32_t routeId, bool on) { return Op{Kind::SetEnabled, 0, 0, routeId, on}; }
   };
   struct Result {
     bool ok = false;

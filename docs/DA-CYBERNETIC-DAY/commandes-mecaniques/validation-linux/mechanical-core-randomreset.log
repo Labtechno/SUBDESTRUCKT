@@ -1,0 +1,5 @@
+SUBDESTRUCKT ARCH-G3 — tests natifs du coeur
+RESULT ST-RND-10 PASS Randomize: inactive defaults, two successive clicks, reactivation, locks/families/delays and Undo/Redo
+RESULT ST-RND-11 PASS Randomize cleanup: final context, accounting, determinism and validity; zero/context-OFF/Mutate/Evolve neutral
+
+core_tests : 114 controles, 0 echecs, 2 criteres rapportes

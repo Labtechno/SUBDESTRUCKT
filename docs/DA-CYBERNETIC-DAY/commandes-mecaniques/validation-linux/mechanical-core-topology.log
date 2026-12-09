@@ -1,0 +1,8 @@
+SUBDESTRUCKT ARCH-G3 — tests natifs du coeur
+[topologie]
+RESULT G-01a PASS regles B sticky : cycle -> D, auto-boucle -> D, survivants jamais reclasses, retarget = nouvel id, union dans une transaction
+RESULT G-01b PASS 1200 sequences, 48000 transactions aleatoires : Immediate acyclique, ordre topologique, survivants inchanges, ids croissants jamais reutilises (0 echecs)
+RESULT G-02 PASS 6 transactions invalides rejetees sans effet partiel (etat et nextRouteId identiques)
+RESULT G-01c PASS validation au chargement : cycle Immediate, auto-boucle I, doublons, ids hors plage refuses
+
+core_tests : 4 controles, 0 echecs, 4 criteres rapportes

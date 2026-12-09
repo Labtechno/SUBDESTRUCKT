@@ -280,6 +280,7 @@ class NetworkTool : public juce::Component, public NeuralHost {
 
   // lecture du modèle
   bool present(int slot) const;
+  bool routeEnabled(int slot) const;
   std::uint32_t routeId(int slot) const;
   bool delayed(int slot) const;  // classe de la route présente, ou classe annoncée si elle était ajoutée
   juce::String classToken(int slot) const;   // « I », « D (T2) », « ADD: I », « ADD: D (T2) » (NN-24)

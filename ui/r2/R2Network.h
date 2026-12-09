@@ -47,7 +47,7 @@ struct Link {
   float gain = 1.0f;               // fondu d'ajout ou de retrait (edgeGain publié) ; 1 hors transition
   bool delayed = false;            // classe D (T2)
   bool ghost = false;              // emplacement autorisé sans route (NN-27)
-  bool inactive = false;           // lien de matrice inactif (ModInactive)
+  bool inactive = false;           // lien de matrice inactif ou route FM/CROSS conservée, commutateur OFF
   int polarity = -1;               // matrice : 0 Centered, 1 Free ; -1 sans objet
   bool invert = false;
   int bundle = 1;                  // > 1 : faisceau de n liaisons (NN-13)
@@ -115,7 +115,7 @@ struct ViewState {
   int focusDomain = -1;         // matrice : domaine au focus
   std::uint32_t focusRoute = 0; // liaison sélectionnée
   int focusSlot = -1;           // FM et CROSS (F-03) : emplacement sélectionné (présent ou fantôme)
-  int stateFilter = 0;          // F-03 (NN-11, états du spec §2) : 0 ALL, 1 ACTIVE (présentes), 2 INACTIVE (emplacements libres), 3 D (T2)
+  int stateFilter = 0;          // 0 ALL, 1 ACTIVE (présentes ON), 2 INACTIVE (libres ou conservées OFF), 3 D (T2)
   bool showAvailable = false;
   LinkStyle style = LinkStyle::Organic;
   float fade = 0.25f;

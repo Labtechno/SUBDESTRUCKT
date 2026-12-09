@@ -1,0 +1,4 @@
+[R2-M : SIGNAL FLOW cliquable (RM-FLOW-01)]
+RESULT RM-FLOW-01 PASS clics sur les etages 18 / 18 (9 etages, filtre global Pre puis Post), selecteurs introuvables 0, liste ouverte ailleurs ou absente 0 ; choix dans la liste -> type du module 0 erreurs, gestes hote desequilibres 0 ; reglages du type choisi non affiches 0
+
+mechanical_flow : 2 controles, 0 echecs, 1 criteres rapportes

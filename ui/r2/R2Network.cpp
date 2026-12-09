@@ -239,7 +239,7 @@ Scene fmScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& 
     const juce::String a = nodeName(info.src), b = nodeName(portNode(info.dst));
     if (f.isNotEmpty() && !(a + " " + b).toLowerCase().contains(f)) continue;
     // filtre d'état (F-03, NN-11 ; états du spec §2) : ACTIVE = présentes, INACTIVE = emplacements libres, D (T2) = retardées
-    if ((v.stateFilter == 1 && r == nullptr) || (v.stateFilter == 2 && r != nullptr) || (v.stateFilter == 3 && (r == nullptr || r->cls != CausalClass::Delayed))) continue;
+    if ((v.stateFilter == 1 && (r == nullptr || !r->enabled)) || (v.stateFilter == 2 && r != nullptr && r->enabled) || (v.stateFilter == 3 && (r == nullptr || r->cls != CausalClass::Delayed))) continue;
     Link l;
     l.from = info.src - 1;
     l.to = portNode(info.dst) - 1;
@@ -248,6 +248,7 @@ Scene fmScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& 
     const float base = d.base[static_cast<size_t>(slot)];
     if (r != nullptr) {
       l.id = r->id;
+      l.inactive = !r->enabled;
       l.delayed = r->cls == CausalClass::Delayed;
       l.amount = juce::jlimit(0.0f, 1.0f, std::fabs(base) / 8.0f);
       if (d.effective) {
@@ -257,6 +258,7 @@ Scene fmScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& 
       if (d.gain) l.gain = juce::jlimit(0.0f, 1.0f, (*d.gain)[static_cast<size_t>(slot)]);
       l.text = a + juce::String::fromUTF8(" \xe2\x86\x92 ") + (l.from == l.to ? juce::String("FB") : b) + juce::String::fromUTF8(" \xc2\xb7 ") + fmt2(base) + " rad" +
                juce::String::fromUTF8(" \xc2\xb7 ") + (l.delayed ? "D (T2)" : "I") + juce::String::fromUTF8(" \xc2\xb7 #") + juce::String(static_cast<int>(r->id));
+      if (l.inactive) { l.text += " · OFF"; l.amount = 0.f; l.gain = 1.f; l.effective.reset(); }
       ++s.visibleLinks;
     } else {
       l.ghost = true;
@@ -356,10 +358,11 @@ Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewStat
     for (const auto& x : d.routes)
       if (x.src == info.src && x.dst == info.dst) r = &x;
     // filtre d'état (F-03b, NN-11 ; états du spec §2) : ACTIVE = présentes, INACTIVE = emplacements libres, D (T2) = retardées
-    if ((v.stateFilter == 1 && r == nullptr) || (v.stateFilter == 2 && r != nullptr) || (v.stateFilter == 3 && (r == nullptr || r->cls != CausalClass::Delayed))) continue;
+    if ((v.stateFilter == 1 && (r == nullptr || !r->enabled)) || (v.stateFilter == 2 && r != nullptr && r->enabled) || (v.stateFilter == 3 && (r == nullptr || r->cls != CausalClass::Delayed))) continue;
     const juce::String unitText = spec.unit[0] != 0 ? " " + juce::String(spec.unit) : juce::String();
     if (r != nullptr) {
       l.id = r->id;
+      l.inactive = !r->enabled;
       l.delayed = r->cls == CausalClass::Delayed;
       l.amount = juce::jlimit(0.0f, 1.0f, std::fabs(base) / std::max(1e-6f, range));
       l.negative = bip && base < 0.0f;
@@ -370,6 +373,7 @@ Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewStat
       if (d.gain) l.gain = juce::jlimit(0.0f, 1.0f, (*d.gain)[static_cast<size_t>(slot)]);
       l.text = a + juce::String::fromUTF8(" \xe2\x86\x92 ") + b + juce::String::fromUTF8(" \xc2\xb7 ") + (bip ? signed2(base) : fmt2(base)) + unitText + juce::String::fromUTF8(" \xc2\xb7 ") +
                (l.delayed ? "D (T2)" : "I") + juce::String::fromUTF8(" \xc2\xb7 #") + juce::String(static_cast<int>(r->id));
+      if (l.inactive) { l.text += " · OFF"; l.amount = 0.f; l.gain = 1.f; l.effective.reset(); }
       ++s.visibleLinks;
     } else {
       l.ghost = true;
@@ -400,7 +404,7 @@ Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewStat
     std::map<int, Link> bundles;  // clé : nœud source (faisceau vers les ports de WT) ; 7 : WT vers les opérateurs
     std::map<int, int> counts;
     for (const auto& l : all) {
-      if (l.ghost || l.touchesFocus) {
+      if (l.ghost || l.inactive || l.touchesFocus) {
         s.links.push_back(l);
         continue;
       }

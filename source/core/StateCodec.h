@@ -7,7 +7,7 @@
 //   scope preset|daw                                  (daw : inclut la section instance)
 //   param <StableID> <bits IEEE-754 en hex> <lisible> (tous les paramètres de version <= 2)
 //   topology next=<n>
-//   route <id> <src> <port> <I|D>                     (triées par identifiant)
+//   route <id> <src> <port> <I|D> [enabled=0]          (triées par identifiant ; suffixe v7, absent = active)
 //   bank <assetId>                                    (banque WT référencée)
 //   bankdata <nx> <ny> <nom hex> <float32 LE base64>  (banque utilisateur intégrée ; intégrité : id = SHA-256)
 //   modnext <n>
@@ -36,7 +36,7 @@
 
 namespace sbd {
 
-constexpr int kStateVersion = 6;  // 6 : R2-T (FM VOLUME ; absent d'un état plus ancien : 0 dB) ; 5 : MM-3 (courbures d'enveloppe ; absentes d'un état plus ancien : 0) ; 4 : ARCH-G4.3 (modes D2, Shape Z) ; < 4 : D2 migré en Legacy
+constexpr int kStateVersion = 7;  // maximum lu ; écrit v7 seulement si une route OFF, sinon v6 compatible ; 6 : FM VOLUME ; 5 : courbures ; 4 : D2/Shape Z
 
 
 struct CurvePoints {

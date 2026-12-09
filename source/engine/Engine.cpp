@@ -62,9 +62,9 @@ constexpr double kDivBeats[15] = {32.0, 16.0, 8.0, 4.0, 2.0, 1.0, 0.5, 0.25, 0.1
 bool sameRoute(const CompiledTopology::Edge& a, const CompiledTopology::Edge& b) noexcept {
   return a.routeId == b.routeId && a.src == b.src && a.dst == b.dst && a.delayed == b.delayed;
 }
-bool containsEdge(const CompiledTopology& t, const CompiledTopology::Edge& e) noexcept {
+bool containsEnabledEdge(const CompiledTopology& t, const CompiledTopology::Edge& e) noexcept {
   for (int i = 0; i < t.numEdges; ++i)
-    if (sameRoute(t.edges[static_cast<size_t>(i)], e)) return true;
+    if (t.edges[static_cast<size_t>(i)].enabled && sameRoute(t.edges[static_cast<size_t>(i)], e)) return true;
   return false;
 }
 
@@ -304,6 +304,8 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q) {
   bankFadingOut_ = false;
   transition_ = Transition::Idle;
   edgeGain_.fill(1.0);
+  for (int ed = 0; ed < active_->numEdges; ++ed)
+    edgeGain_[static_cast<size_t>(ed)] = active_->edges[static_cast<size_t>(ed)].enabled ? 1.0 : 0.0;
   edgeRemoved_.fill(false);
   edgeAdded_.fill(false);
 
@@ -350,6 +352,8 @@ void Engine::setTopologyImmediate(const CompiledTopology& topology) {
   incoming_ = nullptr;
   transition_ = Transition::Idle;
   edgeGain_.fill(1.0);
+  for (int ed = 0; ed < active_->numEdges; ++ed)
+    edgeGain_[static_cast<size_t>(ed)] = active_->edges[static_cast<size_t>(ed)].enabled ? 1.0 : 0.0;
   edgeRemoved_.fill(false);
   edgeAdded_.fill(false);
   telemetry_.activeSerial.store(active_->serial);
@@ -1257,6 +1261,9 @@ void Engine::evaluateNetwork(double& wtAudio, double& fmL, double& fmR) noexcept
         sawRemoved = sawRemoved || edgeRemoved_[static_cast<size_t>(ed)];
         sawAdded = sawAdded || edgeAdded_[static_cast<size_t>(ed)];
       }
+      // The switch gates the complete effective depth (including modulation), never its stored base.
+      // A settled OFF route costs no depth/source evaluation and retains its causal reservation.
+      if (g == 0.0) continue;
       const auto& info = routeSlotInfo(E.slot);
       const double factor = info.kind == RouteKind::CrossForward ? fwdF : (info.kind == RouteKind::CrossReverse ? revF : 1.0);
       const double eff = e(info.depthParam) * factor;
@@ -1620,7 +1627,8 @@ void Engine::beginTransition(CompiledTopology* incoming) noexcept {
   incoming_ = incoming;
   bool anyRemoved = false;
   for (int ed = 0; ed < active_->numEdges; ++ed) {
-    const bool removed = !containsEdge(*incoming_, active_->edges[static_cast<size_t>(ed)]);
+    const auto& edge = active_->edges[static_cast<size_t>(ed)];
+    const bool removed = edge.enabled && !containsEnabledEdge(*incoming_, edge);
     edgeRemoved_[static_cast<size_t>(ed)] = removed;
     edgeAdded_[static_cast<size_t>(ed)] = false;
     anyRemoved = anyRemoved || removed;
@@ -1642,10 +1650,12 @@ void Engine::swapToIncoming() noexcept {
   edgeRemoved_.fill(false);
   edgeAdded_.fill(false);
   for (int ed = 0; ed < active_->numEdges; ++ed) {
-    const bool survivor = containsEdge(*old, active_->edges[static_cast<size_t>(ed)]);
+    const auto& edge = active_->edges[static_cast<size_t>(ed)];
+    const bool survivor = edge.enabled && containsEnabledEdge(*old, edge);
+    const bool added = edge.enabled && !survivor;
     edgeGain_[static_cast<size_t>(ed)] = survivor ? 1.0 : 0.0;
-    edgeAdded_[static_cast<size_t>(ed)] = !survivor;
-    anyAdded = anyAdded || !survivor;
+    edgeAdded_[static_cast<size_t>(ed)] = added;
+    anyAdded = anyAdded || added;
   }
   exchange_.retire(old);  // place garantie (vérifiée avant acquire)
   if (anyAdded) {

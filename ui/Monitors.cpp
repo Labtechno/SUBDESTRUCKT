@@ -689,7 +689,7 @@ juce::Rectangle<float> NetworkView::hoverBox() const {
 
 // ================================================================ réseau FM / CROSS : géométrie et étiquettes (R2-I, INC-04)
 juce::String networkLinkText(const Route& r) {
-  return juce::String(nodeName(r.src)) + juce::String::fromUTF8(" \xe2\x86\x92 ") + juce::String(portName(r.dst));
+  return juce::String(nodeName(r.src)) + juce::String::fromUTF8(" \xe2\x86\x92 ") + juce::String(portName(r.dst)) + (!r.enabled ? " · OFF" : "");
 }
 // R2-K (K-7) : forme courte, posée quand la forme longue ne trouve aucune place libre (réseau réduit de la nouvelle
 // PERFORMANCE) : « 2→1 » pour OP2 → OP1, « WT→1 », « 1→WT.FREQ » ; les ronds portent les noms complets
@@ -698,7 +698,7 @@ juce::String networkLinkTextShort(const Route& r) {
     const juce::String s(n);
     return s.startsWith("OP") ? s.substring(2) : s;
   };
-  return shortName(nodeName(r.src)) + juce::String::fromUTF8("\xe2\x86\x92") + shortName(portName(r.dst));
+  return shortName(nodeName(r.src)) + juce::String::fromUTF8("\xe2\x86\x92") + shortName(portName(r.dst)) + (!r.enabled ? " OFF" : "");
 }
 
 namespace {
@@ -858,6 +858,7 @@ void NetworkView::paint(juce::Graphics& g) {
   // la taille ne changent pas
   const auto& L = layout();
   const auto colourOf = [](const Route& rt) {
+    if (!rt.enabled) return col::text.withAlpha(0.45f);
     const int slot = routeSlot(rt.src, rt.dst);
     return (slot >= 0 ? routeSlotInfo(slot).kind : RouteKind::Internal) == RouteKind::Internal ? col::fm : col::cross;
   };
@@ -865,8 +866,8 @@ void NetworkView::paint(juce::Graphics& g) {
     const auto& rt = routes_[i];
     const auto& lk = L.links[i];
     const int slot = routeSlot(rt.src, rt.dst);
-    const float d = std::fabs(slot >= 0 ? depth_[static_cast<size_t>(slot)] : 0.0f), gn = slot >= 0 ? gain_[static_cast<size_t>(slot)] : 0.0f;
-    g.setColour(colourOf(rt).withAlpha(0.25f + 0.75f * juce::jlimit(0.0f, 1.0f, gn)));
+    const float d = std::fabs(slot >= 0 && rt.enabled ? depth_[static_cast<size_t>(slot)] : 0.0f), gn = slot >= 0 ? gain_[static_cast<size_t>(slot)] : 0.0f;
+    g.setColour(colourOf(rt).withAlpha(rt.enabled ? 0.25f + 0.75f * juce::jlimit(0.0f, 1.0f, gn) : 0.35f));
     const float th = 1.0f + std::min(d, 4.0f);
     if (lk.loop) {
       g.drawEllipse(lk.loopBox, th);
@@ -874,8 +875,8 @@ void NetworkView::paint(juce::Graphics& g) {
       juce::Path p;
       p.startNewSubPath(lk.from);
       p.quadraticTo(lk.ctrl, lk.to);
-      if (rt.cls == CausalClass::Delayed) {
-        const float dash[2] = {5.0f, 4.0f};
+      if (rt.cls == CausalClass::Delayed || !rt.enabled) {
+        const float dash[2] = {rt.enabled ? 5.0f : 1.5f, 4.0f};
         juce::Path dashed;
         juce::PathStrokeType(th).createDashedStroke(dashed, p, dash, 2);
         g.fillPath(dashed);

@@ -23,6 +23,7 @@ void operator delete[](void* p, std::size_t) noexcept { operator delete(p); }
 
 void runDspTests();
 void runTopologyTests();
+void runCrossSwitchTests();
 void runStateTests();
 void runEngineTests();
 void runG4Tests();
@@ -61,6 +62,7 @@ int main() {
   };
   run("dsp", runDspTests);
   run("topology", runTopologyTests);
+  run("crossswitch", runCrossSwitchTests);
   run("state", runStateTests);
   run("engine", runEngineTests);
   run("g4", runG4Tests);

@@ -302,7 +302,9 @@ bool validateState(const PluginState& s, std::string& error) {
 
 std::string encodeState(const PluginState& state, const std::string& writer, StateScope scope) {
   std::string o;
-  o += "SUBDESTRUCKT_STATE " + std::to_string(kStateVersion) + "\n";
+  // Keep all-ON presets readable by existing v6 releases. Only an explicit OFF switch needs v7.
+  const int writtenVersion = std::any_of(state.routes.begin(), state.routes.end(), [](const Route& r) { return !r.enabled; }) ? 7 : 6;
+  o += "SUBDESTRUCKT_STATE " + std::to_string(writtenVersion) + "\n";
   o += "writer " + (writer.empty() ? std::string("-") : writer) + "\n";
   o += std::string("scope ") + (scope == StateScope::Daw ? "daw" : "preset") + "\n";
   char buf[200];
@@ -318,7 +320,7 @@ std::string encodeState(const PluginState& state, const std::string& writer, Sta
   std::sort(r.begin(), r.end(), [](const Route& a, const Route& b) { return a.id < b.id; });
   for (const auto& x : r)
     o += "route " + std::to_string(x.id) + " " + nodeName(x.src) + " " + portName(x.dst) + " " +
-         std::string(1, classLetter(x.cls)) + "\n";
+         std::string(1, classLetter(x.cls)) + (x.enabled ? "\n" : " enabled=0\n");
   o += "bank " + state.bank + "\n";
   if (!state.bankRaw.empty())
     o += "bankdata " + std::to_string(state.bankNx) + " " + std::to_string(state.bankNy) + " " + bytesHex(state.bankName) + " " +
@@ -433,7 +435,7 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
       haveTopology = true;
       s.nextRouteId = nx;
     } else if (k == "route") {
-      if (!haveTopology || w.size() != 5) return fail("ligne route invalide");
+      if (!haveTopology || (w.size() != 5 && !(version >= 7 && w.size() == 6))) return fail("ligne route invalide");
       Route r;
       if (!parseUnsigned(w[1], r.id)) return fail("identifiant de route invalide");
       r.src = nodeFromName(w[2]);
@@ -445,6 +447,10 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
         r.cls = CausalClass::Delayed;
       else
         return fail("classe causale invalide");
+      if (w.size() == 6) {
+        if (w[5] != "enabled=0" && w[5] != "enabled=1") return fail("activation de route invalide");
+        r.enabled = w[5] == "enabled=1";
+      }
       s.routes.push_back(r);
     } else if (k == "bank" && !v1) {
       if (w.size() != 2 || !validAssetId(w[1])) return fail("ligne bank invalide");

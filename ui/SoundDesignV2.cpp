@@ -233,6 +233,7 @@ class SoundDesignView2 : public SpaceView {
         capture_(nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels"), tok::warn) {
     day::enable(*this);
     getProperties().set("dayWorkflow", true);
+    getProperties().set("soundDesignSelectors", true);
     nav_.setTabs({tabName(0), tabName(1), tabName(2), tabName(3), tabName(4)});  // titres validés de la nomenclature (CROSS : nouveau texte)
     nav_.setTitle("SOUND DESIGN pages");  // nom accessible (WS-S09, comme le sélecteur de colonnes de l'ancienne vue)
     // R2-P (étape 5) : une bulle d'aide par onglet (textes validés le 2026-12-05 à 1 h 08)
@@ -807,6 +808,8 @@ class SoundDesignView2 : public SpaceView {
     };
     sec("Direct", {{P::CrossMaster, "CROSS LVL"}, {P::CrossFwd, "WT\xe2\x86\x92" "FM"}, {P::CrossRev, "FM\xe2\x86\x92WT"}, {P::CrossDir, "DIR"}});
     sec("WT \xe2\x86\x92 FM operators", {{P::DepthWtOp1, "WT\xe2\x86\x92OP1"}, {P::DepthWtOp2, "WT\xe2\x86\x92OP2"}, {P::DepthWtOp3, "WT\xe2\x86\x92OP3"}, {P::DepthWtOp4, "WT\xe2\x86\x92OP4"}});
+    for (auto& control : crossSecs_[1].items)
+      if (auto* knob = dynamic_cast<ContinuousControl*>(control.get())) knob->enableRouteLever();
     sec("Operator bus to WT", {{P::CrossBusW1, "OP1 W"}, {P::CrossBusW2, "OP2 W"}, {P::CrossBusW3, "OP3 W"}, {P::CrossBusW4, "OP4 W"}, {P::CrossBusMode, "BUS MODE"}});
     sec("CROSS AUDIO", {{P::CrossAudioMode, "MODE"}, {P::CrossAudioAmount, "AMOUNT"}, {P::CrossAmDir, "AM DIR"}});
     pg.addAndMakeVisible(crossMaster_);
@@ -832,8 +835,10 @@ class SoundDesignView2 : public SpaceView {
     for (int r = 0; r < 5; ++r) {
       rowTag_[static_cast<size_t>(r)] = &own<RowTag>(crossGrid_, src[r], r < 4 ? tok::fm : tok::cross, true);
       if (r < 4) rowRule_[static_cast<size_t>(r)] = &own<Rule>(crossGrid_);
-      for (int c = 0; c < 7; ++c)
+      for (int c = 0; c < 7; ++c) {
         crossTable_.push_back(make(crossGrid_, table[r][c], juce::String(src[r]) + juce::String::fromUTF8("\xe2\x86\x92") + dst[c], tok::cross));
+        if (auto* knob = dynamic_cast<ContinuousControl*>(crossTable_.back().get())) knob->enableRouteLever();
+      }
     }
     fill(crossGrid_, freqMode_, tok::cross, {{P::CrossWtFreqMode, "FREQ MODE"}});
     freqNote_ = &own<Caption>(crossGrid_, juce::String::fromUTF8("applies to the FREQ column"), tok::fontMicro, false, tok::textDim, juce::Justification::centredLeft);

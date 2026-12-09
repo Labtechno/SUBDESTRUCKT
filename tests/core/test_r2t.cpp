@@ -28,7 +28,7 @@ void testFmVolumeRegistry() {
   const std::string text = encodeState(st, "rt", StateScope::Daw);
   PluginState back;
   std::string err;
-  const bool round = kStateVersion == 6 && decodeState(text, back, err) && back.params[ParamId::FmVolume] == -12.5f && back.sourceVersion == 6;
+  const bool round = kStateVersion >= 6 && decodeState(text, back, err) && back.params[ParamId::FmVolume] == -12.5f && back.sourceVersion == 6;
   // état de format 5 (version précédente) : sans la ligne fm.volume, chargé à 0 dB
   std::string v5, v5with;
   {

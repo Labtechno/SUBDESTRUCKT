@@ -1,6 +1,7 @@
 #include "ui/day/DayStyle.h"
 #include "Components.h"
 #include "FocusVisible.h"  // O-1k (UI-FOCUS-01)
+#include "RouteLever.h"
 
 #include <cmath>
 #include <cstring>
@@ -305,6 +306,81 @@ ContinuousControl::~ContinuousControl() {
   if (heldRing_ >= 0) ctx_.proc.modGestureEnd();  // R2-O (O-1g) : geste de la matrice interrompu, fermé (une transaction)
 }
 
+void ContinuousControl::enableRouteLever() {
+  if (routeLever_ || form_ != Form::Rotary) return;
+  for (int slot = 0; slot < kMaxRoutes; ++slot) {
+    const auto& route = routeSlotInfo(slot);
+    if (route.kind != RouteKind::Internal && route.depthParam == id_) { routeSlot_ = slot; break; }
+  }
+  if (routeSlot_ < 0) return;
+  routeLever_ = std::make_unique<RouteLever>(juce::String(paramSpec(id_).name) + " connection");
+  routeLever_->setComponentID("cross-route-lever:" + juce::String(paramSpec(id_).stableId));
+  routeLever_->onClick = [this] { userSetRouteEnabled(routeLever_->getToggleState()); };
+  addAndMakeVisible(*routeLever_);
+  layoutNexus();
+  layoutRouteLever();
+}
+
+bool ContinuousControl::routeLeverOn() const { return routeLever_ && routeLever_->getToggleState(); }
+bool ContinuousControl::routeLeverAvailable() const { return routeLever_ && routeLever_->isEnabled(); }
+juce::Rectangle<int> ContinuousControl::routeLeverBox() const { return routeLever_ ? routeLever_->getBounds() : juce::Rectangle<int>(); }
+juce::Button* ContinuousControl::routeLeverButton() const { return routeLever_.get(); }
+
+void ContinuousControl::updateRouteLever(bool on, bool available, const juce::String& why) {
+  if (!routeLever_) return;
+  const bool interactive = available && isEnabled();
+  if (routeLeverStateValid_ && routeLever_->getToggleState() == on && routeLever_->isEnabled() == interactive && routeLeverReason_ == why) return;
+  routeLeverStateValid_ = true;
+  routeLeverReason_ = why;
+  routeLever_->setToggleState(on, juce::dontSendNotification);
+  routeLever_->setEnabled(interactive);
+  routeLever_->setTooltip(juce::String(paramSpec(id_).name) + " — " + (on ? "ON" : "OFF") + "\n" +
+      (available ? "Switch connection ON/OFF. Depth and assigned modulations are retained." : why));
+}
+
+bool ContinuousControl::userSetRouteEnabled(bool enabled) {
+  if (!routeLever_ || !routeLeverAvailable() || !isEnabled() || routeSlot_ < 0) return false;
+  routeLeverStateValid_ = false;
+  closeWheelGesture();
+  const auto& info = routeSlotInfo(routeSlot_);
+  std::vector<RouteTable::Op> ops;
+  const auto routes = ctx_.proc.currentRoutes();
+  const auto found = std::find_if(routes.begin(), routes.end(), [&](const Route& route) {
+    return route.src == info.src && route.dst == info.dst;
+  });
+  const bool wasOn = found != routes.end() && found->enabled;
+  if (found != routes.end() && wasOn != enabled) ops.push_back(RouteTable::Op::setEnabled(found->id, enabled));
+  else if (found == routes.end() && enabled) ops.push_back(RouteTable::Op::add(info.src, info.dst));
+  if (!ops.empty()) {
+    const auto result = ctx_.proc.applyTopology(ops);
+    if (!result.ok) {
+      routeLever_->setToggleState(wasOn, juce::dontSendNotification);
+      routeLever_->setTooltip(juce::String(result.error));
+      return false;
+    }
+  }
+  routeLever_->setToggleState(enabled, juce::dontSendNotification);
+  if (!enabled) setInactive(true, "Connection OFF. Use the adjacent lever to enable it.");
+  if (ctx_.relayout) ctx_.relayout();
+  return true;
+}
+
+juce::Rectangle<int> ContinuousControl::rotaryContentBounds() const {
+  if (!routeLever_) return getLocalBounds();
+  auto b = getLocalBounds().withTrimmedLeft(22);
+  // Dense CROSS cells keep a full-width name above the lever, dial and reading. Modulation
+  // rings therefore never squeeze OPn→LEVEL/CHAR into a tiny column beside the dial.
+  if (day::workflow(*this) && getHeight() <= 66) b.removeFromTop(std::min(16, b.getHeight()));
+  return b;
+}
+
+void ContinuousControl::layoutRouteLever() {
+  if (!routeLever_) return;
+  const int h = std::min(34, std::max(24, getHeight() - 12));
+  const int y = juce::jlimit(0, std::max(0, getHeight() - h), juce::roundToInt(nexus_.knob.getCentreY()) - h / 2);
+  routeLever_->setBounds(0, y, 22, h);
+}
+
 void ContinuousControl::setInactive(bool inactive, const juce::String& why) {
   if (inactive == inactive_ && (inactive ? why : juce::String()) == inactiveWhy_) return;
   inactiveWhy_ = inactive ? why : juce::String();  // R2-P : raison courante, même si l'état ne change pas
@@ -392,6 +468,7 @@ juce::Rectangle<float> ContinuousControl::manipulationArea() const {
 void ContinuousControl::resized() {
   if (form_ != Form::Rotary) layoutPlasma();
   else layoutNexus();
+  layoutRouteLever();
 }
 
 void ContinuousControl::layoutNexus() {
@@ -400,16 +477,19 @@ void ContinuousControl::layoutNexus() {
   nexus_.caption = caption_;
   const auto size = nexusSize(density_);
   const float family = day::workflow(*this) ? (getHeight() >= 120 ? 16.f : 12.5f) : critical_ ? std::max(sbd::r2::nexusFamilyLabelPx(size), sbd::r2::tok2::fontCritical) : sbd::r2::nexusFamilyLabelPx(size);
-  const float w = day::workflow(*this) ? day::workflowNexusAreas(getLocalBounds(), nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).label.getWidth() : static_cast<float>(getWidth()) - 4.0f;
+  const auto content = rotaryContentBounds();
+  const float w = routeLever_ && day::workflow(*this) ? static_cast<float>(getWidth()) - 6.f :
+      day::workflow(*this) ? day::workflowNexusAreas(content, nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).label.getWidth() : static_cast<float>(content.getWidth()) - 4.0f;
   nexus_.px = tok::fontMicro;
   for (float px = family; px >= tok::fontMicro - 1.0e-3f; px -= 0.5f)
     if (sbd::r2::draw::fitsText(sbd::r2::labelFont(px, size == sbd::r2::NexusSize::XL), caption_, w, true)) {
       nexus_.px = px;
       break;
     }
-  sbd::r2::nexusLabelLayout(nexus_.bounds, size, caption_, nexus_.px, nexus_.lines, nexus_.split);
+  sbd::r2::nexusLabelLayout(content, size, caption_, nexus_.px, nexus_.lines, nexus_.split);
   if (day::workflow(*this)) { nexus_.lines = 1; nexus_.split = -1; }
-  nexus_.knob = day::workflow(*this) ? day::workflowNexusAreas(nexus_.bounds, size, ctx_.modRings ? int(routeRaw_.size()) : 0).knob : sbd::r2::nexusKnobAreaLines(nexus_.bounds, size, nexus_.lines == 2, nexus_.px, size == sbd::r2::NexusSize::Micro);  // Q-8
+  nexus_.knob = day::workflow(*this) ? day::workflowNexusAreas(content, size, ctx_.modRings ? int(routeRaw_.size()) : 0).knob : sbd::r2::nexusKnobAreaLines(content, size, nexus_.lines == 2, nexus_.px, size == sbd::r2::NexusSize::Micro);  // Q-8
+  layoutRouteLever();
 }
 
 void ContinuousControl::layoutPlasma() {
@@ -506,7 +586,9 @@ float ContinuousControl::labelPxRequested() const {
 float ContinuousControl::labelPxUsed() const { return form_ == Form::Rotary ? nexusLabelPx() : labelSize(); }
 
 juce::Rectangle<float> ContinuousControl::labelArea() const {
-  if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(getLocalBounds(), nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).label;
+  if (routeLever_ && day::workflow(*this))
+    return getLocalBounds().toFloat().reduced(3.f).withHeight(getHeight() < 86 ? 15.f : 19.f);
+  if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(rotaryContentBounds(), nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).label;
   if (form_ == Form::Rotary) return getLocalBounds().toFloat().withBottom(knobArea().getY());
   if (plasma_.r1) {  // sérigraphie du gabarit R1 (peintre : 30 px en vertical, 30 % de la largeur en horizontal)
     const auto t = plasma_.tpl.toFloat();
@@ -518,8 +600,8 @@ juce::Rectangle<float> ContinuousControl::labelArea() const {
   return r.removeFromTop(lh);
 }
 juce::Rectangle<float> ContinuousControl::valueArea() const {
-  if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(getLocalBounds(), nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).value;
-  if (form_ == Form::Rotary) return sbd::r2::nexusValueArea(getLocalBounds(), nexusSize(density_));
+  if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(rotaryContentBounds(), nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).value;
+  if (form_ == Form::Rotary) return sbd::r2::nexusValueArea(rotaryContentBounds(), nexusSize(density_));
   if (!plasma_.tpl.isEmpty()) {  // fenêtre de valeur du peintre PLASMA R1 (aussi pour vérifier si la valeur y tient)
     const auto t = plasma_.tpl.toFloat();
     if (form_ == Form::LinearV) return t.withTop(t.getBottom() - 17.0f).reduced(2.0f, 1.0f);
@@ -650,9 +732,12 @@ void ContinuousControl::paint(juce::Graphics& g) {
       // PERFORMANCE porte un champ de nom éditable distinct, aux mêmes coordonnées.
       // Il dessine seul le nom des quatre macros.
       if (id_ >= ParamId::Macro1 && id_ <= ParamId::Macro4) v.label.clear();
-      day::nexus(g, getLocalBounds(), v, day::componentAccent(*this, v.domain), day::workflow(*this));
+      if (routeLever_ && day::workflow(*this)) v.label.clear();
+      day::nexus(g, rotaryContentBounds(), v, day::componentAccent(*this, v.domain), day::workflow(*this));
+      if (routeLever_ && day::workflow(*this))
+        day::painter().text(g, labelArea(), caption_, nexusLabelPx(), day::graphite.withMultipliedAlpha(isEnabled() ? 1.f : .48f));
     } else
-      sbd::r2::paintNexus(g, getLocalBounds(), v);
+      sbd::r2::paintNexus(g, rotaryContentBounds(), v);
     // CE-B2-08 : indicateur MIDI Learn conservé (donnée de 0.4.1), corps 8,5 gras des marqueurs R1 (« +n », « INACTIVE »),
     // dans la sérigraphie à gauche du libellé quand la place est libre ; sinon infobulle seulement (arbitrage DB2-10) ;
     // masqué en Micro comme en 0.4.1 ; écart d'intégration mineur EC-21
@@ -1053,6 +1138,7 @@ int ContinuousControl::nearestRing(juce::Point<float> p) const {
 }
 
 void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
+  if (routeLeverBox().toFloat().contains(e.position)) return;  // the child lever owns this hit target
   closeWheelGesture();  // PB-01e
   if (ctx_.select) ctx_.select(id_);
   if (e.mods.isPopupMenu()) {
@@ -1167,6 +1253,7 @@ void ContinuousControl::mouseUp(const juce::MouseEvent&) {
 }
 
 void ContinuousControl::mouseDoubleClick(const juce::MouseEvent& e) {
+  if (routeLeverBox().toFloat().contains(e.position)) return;
   if (!isValueEditable()) return;
   if (valueArea().contains(e.position)) beginNumericEntry();
   else if (form_ == Form::Rotary) resetToDefault();
@@ -1175,6 +1262,7 @@ void ContinuousControl::mouseDoubleClick(const juce::MouseEvent& e) {
 }
 
 void ContinuousControl::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& w) {
+  if (routeLeverBox().toFloat().contains(e.position)) return;
   if (!isValueEditable()) return;
   const float dy = (std::abs(w.deltaY) > std::abs(w.deltaX) ? w.deltaY : -w.deltaX) * (w.isReversed ? -1.0f : 1.0f);
   if (dy == 0.0f || dragging_) return;
@@ -1387,7 +1475,7 @@ namespace {
 class TrackAccessibleValue : public juce::AccessibilityTextValueInterface {
  public:
   TrackAccessibleValue(SynapticTrack& t, ParamId id) : t_(t), id_(id) {}
-  bool isReadOnly() const override { return false; }
+  bool isReadOnly() const override { return !t_.isEnabled(); }
   juce::String getCurrentValueAsString() const override { return t_.shownLabel(); }  // libellé d'option peint (AX-01)
   void setValueAsString(const juce::String& s) override {
     float v = 0.0f;
@@ -1402,11 +1490,13 @@ class TrackAccessibleValue : public juce::AccessibilityTextValueInterface {
 
 SynapticTrack::SynapticTrack(UiContext& ctx, ParamId id) : BoundControl(ctx), id_(id), link_(ctx.proc, id, [this] {
   index_ = static_cast<int>(link_.base() + 0.5f);
+  mechanicalBrowse_ = -1;
   repaint();
 }) {
   const auto& s = paramSpec(id);
   count_ = std::max(1, choiceCount(id));
   for (int k = 0; k < count_; ++k) labels_.add(nomenclatureCaption(id, "SYNAPTIC TRACK", juce::String(choiceLabel(id, k)), k));
+  mechanicalModel_ = mechanical::makeModel(labels_, id);
   caption_ = nomenclatureCaption(id, "SYNAPTIC", juce::String(shortLabel(id)));
   index_ = static_cast<int>(link_.base() + 0.5f);
   setTitle(s.name);
@@ -1417,6 +1507,7 @@ SynapticTrack::SynapticTrack(UiContext& ctx, ParamId id) : BoundControl(ctx), id
 SynapticTrack::~SynapticTrack() = default;
 
 bool SynapticTrack::segmented() const {
+  if (mechanicalMode()) return false;
   if (count_ > 5) return false;
   const auto f = uiFont(tok::fontLabel);
   const float w = bodyArea().getWidth() / static_cast<float>(count_);
@@ -1450,6 +1541,7 @@ sbd::r2::TrackView SynapticTrack::r1View() const {
 }
 
 juce::String SynapticTrack::r1BlockReason() const {
+  if (mechanicalMode()) return "SOUND DESIGN mechanical selector";
   const auto v = r1View();
   const auto plain = sbd::r2::labelFont(sbd::r2::tok2::fontLabel), bold = sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true);
   if (sbd::r2::draw::textWidth(plain, caption_) > static_cast<float>(getWidth()) - 6.0f)
@@ -1467,9 +1559,10 @@ juce::String SynapticTrack::r1BlockReason() const {
   }
   return {};
 }
-bool SynapticTrack::r1() const { return r1BlockReason().isEmpty(); }
+bool SynapticTrack::r1() const { return !mechanicalMode() && r1BlockReason().isEmpty(); }
 
 juce::Rectangle<float> SynapticTrack::segmentBox(int k) const {
+  if (mechanicalMode()) return {};
   if (r1()) return sbd::r2::trackSegment(getLocalBounds(), r1View(), k);
   const auto b = bodyArea();
   const float w = b.getWidth() / static_cast<float>(count_);
@@ -1477,6 +1570,13 @@ juce::Rectangle<float> SynapticTrack::segmentBox(int k) const {
 }
 
 void SynapticTrack::mouseMove(const juce::MouseEvent& e) {
+  if (mechanicalMode()) {
+    const int chosen=mechanical::hitValue(getLocalBounds().toFloat(),mechanicalModel_,mechanicalIndex(),e.position);
+    const auto hovered=mechanical::hoverLabel(getLocalBounds().toFloat(),mechanicalModel_,mechanicalIndex(),e.position);
+    setTooltip(juce::String(paramSpec(id_).name)+"\n"+(hovered.isNotEmpty()?hovered:shownLabel())+"\n"+paramSpec(id_).stableId);
+    if (hover_!=chosen) { hover_=chosen; repaint(); }
+    return;
+  }
   int h = -1;
   if (r1()) {
     const auto v = r1View();
@@ -1500,6 +1600,17 @@ void SynapticTrack::mouseExit(const juce::MouseEvent&) {
 }
 
 bool SynapticTrack::textFits() const {
+  if (mechanicalMode()) {
+    const auto bounds=getLocalBounds().toFloat();
+    const auto current=mechanical::layout(bounds,mechanical::levels(mechanicalModel_,mechanicalIndex()));
+    if (!current.caption.isEmpty() && juce::GlyphArrangement::getStringWidth(mechanical::font((getWidth()>=100?13.f:11.f)*.8f,true),caption_)>current.caption.getWidth()) return false;
+    const auto f=mechanical::font((getWidth()>=100?12.f:10.8f)*.72f,true);
+    for (int k=0;k<count_;++k) {
+      const auto geo=mechanical::layout(bounds,mechanical::levels(mechanicalModel_,k));
+      if (!sbd::r2::draw::fitsText(f,labels_[k],geo.value.getWidth()-6.f,!geo.horizontal)) return false;
+    }
+    return true;
+  }
   if (r1()) return true;  // vérifié au choix du rendu (aucune troncature dans le gabarit R1)
   juce::StringArray lines;
   float sz = 0.0f;
@@ -1512,6 +1623,10 @@ bool SynapticTrack::textFits() const {
 }
 
 void SynapticTrack::paint(juce::Graphics& g) {
+  if (mechanicalMode()) {
+    mechanical::paint(g,getLocalBounds().toFloat(),mechanicalModel_,labels_,caption_,mechanicalIndex(),day::accent(r2Domain(domainOf(id_))),isEnabled(),focusShown(*this,false),isMouseOver(),shownLabel());
+    return;
+  }
   if (day::active(*this) && getHeight() < 32) {
     day::painter().field(g, getLocalBounds().toFloat().reduced(1), labels_[juce::jlimit(0, count_ - 1, index_)], {}, day::accent(r2Domain(domainOf(id_))),
                          day::state(!isEnabled(), false, isMouseOver(), focusShown(*this, false)));
@@ -1566,8 +1681,19 @@ void SynapticTrack::paint(juce::Graphics& g) {
 }
 
 void SynapticTrack::mouseDown(const juce::MouseEvent& e) {
+  if (!isEnabled()) return;
   if (ctx_.select) ctx_.select(id_);
   grabKeyboardFocus();
+  if (mechanicalMode()) {
+    if (!e.mods.isPopupMenu()) {
+      const auto hit=mechanical::hitInfo(getLocalBounds().toFloat(),mechanicalModel_,mechanicalIndex(),e.position);
+      if (hit.value>=0) {
+        if (hit.leaf) userSet(static_cast<float>(hit.value));
+        else { mechanicalBrowse_=hit.value; repaint(); }
+      }
+    }
+    return;
+  }
   if (e.mods.isPopupMenu() || !segmented()) {
     openList();
     return;
@@ -1580,7 +1706,14 @@ void SynapticTrack::mouseDown(const juce::MouseEvent& e) {
     }
 }
 
+void SynapticTrack::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& w) {
+  if (!isEnabled() || !mechanicalMode() || w.deltaY==0.f) return;
+  userSet(static_cast<float>(juce::jlimit(0,count_-1,index_+(w.deltaY>0.f?1:-1))));
+}
+
 void SynapticTrack::openList(juce::Rectangle<int> screenArea) {
+  if (!isEnabled()) return;
+  if (mechanicalMode()) { grabKeyboardFocus(); return; }
   juce::PopupMenu m;
   m.addSectionHeader(juce::String(paramSpec(id_).name));
   for (int k = 0; k < count_; ++k) m.addItem(k + 1, labels_[k], true, k == index_);
@@ -1598,19 +1731,23 @@ void SynapticTrack::chooseFromList(int menuResult) {
 }
 
 bool SynapticTrack::keyPressed(const juce::KeyPress& k) {
+  if (!isEnabled()) return false;
   const int code = k.getKeyCode();
   if (code == juce::KeyPress::rightKey || code == juce::KeyPress::downKey) return userSet(static_cast<float>(std::min(count_ - 1, index_ + 1))), true;
   if (code == juce::KeyPress::leftKey || code == juce::KeyPress::upKey) return userSet(static_cast<float>(std::max(0, index_ - 1))), true;
   if (code == juce::KeyPress::homeKey) return userSet(0.0f), true;
   if (code == juce::KeyPress::endKey) return userSet(static_cast<float>(count_ - 1)), true;
-  if (code == juce::KeyPress::returnKey || code == juce::KeyPress::spaceKey) return openList(), true;
+  if (code == juce::KeyPress::returnKey || code == juce::KeyPress::spaceKey) {
+    if (mechanicalMode()) userSet(static_cast<float>((index_+1)%count_)); else openList();
+    return true;
+  }
   if (code == juce::KeyPress::F10Key && k.getModifiers().isShiftDown()) return openList(), true;  // AX-MENU : même liste qu'au clic droit
   if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) return userSet(paramSpec(id_).defaultValue), true;
   return false;
 }
 
 std::unique_ptr<juce::AccessibilityHandler> SynapticTrack::createAccessibilityHandler() {
-  return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::comboBox, juce::AccessibilityActions(),
+  return std::make_unique<juce::AccessibilityHandler>(*this, mechanicalMode() ? juce::AccessibilityRole::slider : juce::AccessibilityRole::comboBox, juce::AccessibilityActions(),
                                                       juce::AccessibilityHandler::Interfaces{std::make_unique<TrackAccessibleValue>(*this, id_)});
 }
 

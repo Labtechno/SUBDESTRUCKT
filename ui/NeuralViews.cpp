@@ -481,7 +481,7 @@ void RouteFocusCard::update() {
     if (tool_.plainWords()) route_.setButtonText(p ? juce::String("REMOVE (Delete)") : juce::String("CONNECT (Enter)"));
     else route_.setButtonText(p ? netRouteRemoveText() + " (Delete)" : netRouteAddText() + " (Enter)");
     route_.setTooltip(netRouteTip(p));
-    if (depth_ != nullptr) depth_->setInactive(!p, netNoRouteText());
+    if (depth_ != nullptr) depth_->setInactive(!tool_.routeEnabled(slot_), p ? juce::String("OFF · liaison coupée") : netNoRouteText());
   }
   resized();
   repaint();
@@ -880,6 +880,14 @@ std::vector<int> NetworkTool::slots() const {
 
 bool NetworkTool::present(int slot) const { return routeId(slot) != 0; }
 
+bool NetworkTool::routeEnabled(int slot) const {
+  if (slot < 0 || slot >= kMaxRoutes) return false;
+  const auto& info = routeSlotInfo(slot);
+  for (const auto& route : data_.routes)
+    if (route.src == info.src && route.dst == info.dst) return route.enabled;
+  return false;
+}
+
 std::uint32_t NetworkTool::routeId(int slot) const {
   if (slot < 0 || slot >= kMaxRoutes) return 0;
   const auto& i = routeSlotInfo(slot);
@@ -907,6 +915,7 @@ juce::String NetworkTool::classToken(int slot) const {
 }
 
 juce::String NetworkTool::statusToken(int slot) const {
+  if (present(slot) && !routeEnabled(slot)) return "OFF";
   if (words_) {  // O-3
     if (!present(slot)) return "free";
     if (data_.gain && (*data_.gain)[static_cast<size_t>(slot)] < 0.999f) return "fading";
@@ -933,9 +942,9 @@ juce::String NetworkTool::linkText(int slot) const {
   if (!present(slot)) return routeName(slot) + dot + statusToken(slot) + (words_ ? u8(" \xc2\xb7 drag or double-click to connect") : juce::String());
   const float v = data_.base[static_cast<size_t>(slot)];
   const juce::String val = spec.minValue < 0.0f ? (v < 0.0f ? u8("\xe2\x88\x92") : juce::String("+")) + juce::String(std::fabs(v), 2) : juce::String(v, 2);
-  if (words_) return routeName(slot) + dot + displayValue(routeSlotInfo(slot).depthParam, v) + (delayed(slot) ? dot + classToken(slot) : juce::String());  // O-3
+  if (words_) return routeName(slot) + dot + displayValue(routeSlotInfo(slot).depthParam, v) + (delayed(slot) ? dot + classToken(slot) : juce::String()) + (!routeEnabled(slot) ? dot + "OFF" : juce::String());  // O-3
   return routeName(slot) + dot + val + (spec.unit[0] != 0 ? " " + juce::String(spec.unit) : juce::String()) + dot + classToken(slot) + dot + "#" +
-         juce::String(static_cast<int>(routeId(slot)));
+         juce::String(static_cast<int>(routeId(slot))) + (!routeEnabled(slot) ? dot + "OFF" : juce::String());
 }
 
 // ---- R2-O (O-3) : réseau modifiable sur place
@@ -1100,7 +1109,7 @@ std::vector<long long> signatureOf(const net::RouteData& d) {
   v.reserve(8 + d.routes.size() * 2 + kMaxRoutes * 3);
   v.push_back(static_cast<long long>(d.routes.size()));
   for (const auto& r : d.routes) {
-    v.push_back((static_cast<long long>(r.src) << 16) | (static_cast<long long>(r.dst) << 4) | (r.cls == CausalClass::Delayed ? 1 : 0));
+    v.push_back((static_cast<long long>(r.src) << 16) | (static_cast<long long>(r.dst) << 4) | (r.enabled ? 2 : 0) | (r.cls == CausalClass::Delayed ? 1 : 0));
     v.push_back(static_cast<long long>(r.id));
   }
   v.push_back(d.effective ? 1 : 0);
@@ -1159,7 +1168,7 @@ void NetworkTool::rebuild() {
     if (hover_ >= 0 && s.links[k].slot == hover_) s.hoverLink = static_cast<int>(k);
     if (words_ && s.links[k].slot >= 0 && present(s.links[k].slot)) {  // O-3 : profondeur écrite sur la flèche
       const auto id = routeSlotInfo(s.links[k].slot).depthParam;
-      s.links[k].value = displayValue(id, data_.base[static_cast<size_t>(s.links[k].slot)]);
+      s.links[k].value = routeEnabled(s.links[k].slot) ? displayValue(id, data_.base[static_cast<size_t>(s.links[k].slot)]) : juce::String("OFF");
     }
   }
   s.valueChips = words_;

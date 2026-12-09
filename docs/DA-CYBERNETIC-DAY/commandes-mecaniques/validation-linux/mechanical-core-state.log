@@ -1,0 +1,6 @@
+SUBDESTRUCKT ARCH-G3 — tests natifs du coeur
+[etat]
+RESULT G-03a PASS preset minimal conforme, encodage deterministe, 300 allers-retours exacts (0 echecs)
+RESULT G-03b PASS 16 etats invalides refuses sans effet (version future, cycle I, auto-boucle I, doublons, hors plage, NaN, inconnu, manquant, tronque)
+
+core_tests : 2 controles, 0 echecs, 2 criteres rapportes

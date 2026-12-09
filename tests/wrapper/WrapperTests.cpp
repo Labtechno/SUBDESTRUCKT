@@ -1196,9 +1196,16 @@ void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette
 #include "CrossOffTests.h"
 #include "OffKnobLockTests.h"
 #include "PresetBrowserTests.h"
+#include "MechanicalControlsTests.h"
 
 int testDa05Opacity();
 int main(int argc, char** argv) {
+  if (std::getenv("SBD_MECHANICAL_FLOW_TEST")) {
+    juce::ScopedJuceInitialiser_GUI gui;
+    testR2MFlow();
+    return tk::finish("mechanical_flow");
+  }
+  if (const char* out = std::getenv("SBD_MECHANICAL_CONTROLS_TEST")) return testMechanicalControls(out);
   if (const char* out = std::getenv("SBD_PRESET_BROWSER_TEST")) return testPresetBrowser(out);
   if (const char* out = std::getenv("SBD_OFF_KNOB_LOCK_TEST")) return testOffKnobLock(out);
   if (const char* out = std::getenv("SBD_CROSS_OFF_TEST")) return testCrossOff(out);
