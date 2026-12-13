@@ -13,7 +13,8 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
 - Suivi détaillé, groupe par groupe : [REMISE-EN-ORDRE-CI.md](REMISE-EN-ORDRE-CI.md). Retraits partiels :
   [REMISE-EN-ORDRE-RETIRED-CRITERIA.csv](REMISE-EN-ORDRE-RETIRED-CRITERIA.csv).
 - Groupes traités : R2-O (19 sur 24), R2-D, R2-M, R2-T (3 sur 5), DAY-RINGS. Premier contrôle macOS de l'ensemble :
-  passages ARCH-G4 n° 407 et R2-B2 n° 197 sur `a49af82` (résultats du robot dans `run197-a49af82/`) ; les lire en premier. À arbitrer par le propriétaire : MO-RING-GAP-01 (aspect des
+  passage ARCH-G4 sur la tête de branche (n° 407 ou suivant : un envoi de documents remplace un passage en attente,
+  le code testé reste celui de `a49af82`) et passage R2-B2 n° 197 sur `a49af82` (résultats du robot dans `run197-a49af82/`) ; les lire en premier. À arbitrer par le propriétaire : MO-RING-GAP-01 (aspect des
   potards DAY à plusieurs anneaux) et MO3-MSG-01 (message « State v6 migrated and loaded » depuis le format v7 du
   2026-12-09, lié à `plugin/` et au verrou du DSP, phase 4).
 
