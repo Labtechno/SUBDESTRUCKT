@@ -827,40 +827,17 @@ void testInspector() {
     for (int k = 0; k < 2; ++k) rig.m->refreshNow();
     const bool menuOpens = rig.m->inspectorOpen() && rig.m->inspector().isShowing() && rig.m->inspector().current() == ParamId::OutGain;
     rig.m->setInspectorOpen(false);
-    // bouton de destination d'une ligne de la matrice : une liaison ajoutée, puis clic réel sur son bouton « › nom »
-    bool rowOpens = false, rowFound = false;
-    {
-      ModRoute r;
-      r.source = ModSource::Lfo1;
-      r.dest = ParamId::WtZ;
-      r.depth = 0.25f;
-      const auto added = rig.p->modAdd(r);
-      rig.go(2, 2);
-      // vue TABLE de l'outil MODULATION (les lignes de la matrice)
-      walk(*rig.m, [](juce::Component& c) {
-        if (auto* tool = dynamic_cast<MatrixToolApi*>(&c)) tool->setView(1);
-      });
-      rig.m->refreshLayout();
-      for (int k = 0; k < 6; ++k) rig.m->refreshNow();
-      if (!added.ok) tk::info("RI-INSP-04 : liaison de test refusee : %s", added.error.c_str());
-      juce::Button* dest = nullptr;
-      const auto want = juce::String::fromUTF8("\xe2\x80\xba ") + paramSpec(ParamId::WtZ).name;
-      walk(*rig.m, [&](juce::Component& c) {
-        if (auto* b = dynamic_cast<juce::Button*>(&c); b != nullptr && c.isShowing() && b->getButtonText() == want && b->getTooltip().contains("open in the Inspector")) dest = b;
-      });
-      rowFound = dest != nullptr;
-      if (rowFound) {
-        rig.click(*dest, centre(*dest));
-        for (int k = 0; k < 2; ++k) rig.m->refreshNow();
-        rowOpens = rig.m->inspectorOpen() && rig.m->inspector().current() == ParamId::WtZ;
-      }
-      rig.m->setInspectorOpen(false);
-    }
-    const bool ok = hooks && selectKeepsClosed && menuOpens && rowFound && rowOpens;
+    // Remise en ordre, phase 3 (retrait partiel déclaré) : le bouton « › nom » des lignes de l'ancien outil MODULATION
+    // d'ENGINEERING, retiré par les décisions du propriétaire du 2026-12-07 (« je valide tous sauf Modulation , je me demande
+    // si il ne faudrait pas supprimer cet onglet ? c'est un doublon ave cmodulation dans sound design non ? » puis « oui ok
+    // je valide ») ; choix du 2026-12-13 à 14 h 23 : « A — Reporter sur MATRIX ce qui y a un équivalent, et retirer le reste
+    // en citant votre décision du 7 décembre ». Dans SOUND DESIGN › MATRIX, le nom d'une destination ouvre sa page et non
+    // l'Inspector : ce chemin est vérifié par MX-NAV-01.
+    const bool ok = hooks && selectKeepsClosed && menuOpens;
     TK_CHECK(ok);
-    tk::result("RI-INSP-04", ok, "demandes explicites : select seul laisse ferme %d ; entree Inspect / modulate (reveal) : ouvert sur le parametre %d ; bouton de destination d'une ligne de la matrice trouve %d, "
-                                 "clic reel : ouvert sur sa destination %d",
-               selectKeepsClosed ? 1 : 0, menuOpens ? 1 : 0, rowFound ? 1 : 0, rowOpens ? 1 : 0);
+    tk::result("RI-INSP-04", ok, "demandes explicites : select seul laisse ferme %d ; entree Inspect / modulate (reveal) : ouvert sur le parametre %d ; bouton de destination des lignes de l'ancien outil "
+                                 "MODULATION retire (decisions du 2026-12-07 et choix du 2026-12-13 ; navigation de MATRIX : MX-NAV-01)",
+               selectKeepsClosed ? 1 : 0, menuOpens ? 1 : 0);
   }
   // ---- RI-INSP-05 [CONSTAT] : coût d'un rendu complet de chaque espace à 1440 x 900, Inspector fermé (nouvel état
   // d'ouverture) et ouvert (configuration que le banc GC-01 continue de mesurer)

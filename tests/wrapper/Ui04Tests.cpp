@@ -878,7 +878,12 @@ void testUi04Operations() {
                        // plus bas) ; LOAD reste exigé tel quel (adaptation déclarée, S-REPRISES-DES-BANCS.csv)
                        "IMPORT WAV…", "EXPORT WAV…", "action:eng.bank.apply", "REVERT", "action:eng.bank.save_library", "LOAD", "action:eng.bank.open", "FAVORITE", "CONNECT" /* R2-O (O-3) : « + ROUTE » remplacé par le mot validé le 2026-12-04 (adaptation déclarée) */, "+ LINK", "RANDOMIZE", "MUTATE", "EVOLVE",
                        "STOP", "RESET", "COMMIT", "CLEAR LOCKS", "CANCEL", "action:eng.captures.now", "CLEAR WT1", "CLEAR GL2", "LOCK",
-                       "LEARN", "ENTER", "+ MOD", "Quality", "Zoom", "Wavetable bank", "Evolve rate (Hz)", "Profile", "CURVE",
+                       "LEARN", "ENTER", "+ MOD", "Quality", "Zoom", "Wavetable bank", "Evolve rate (Hz)", "Profile",
+                       // Remise en ordre, phase 3 (retrait partiel déclaré) : « CURVE » était le bouton des rangées de l'ancien
+                       // outil MODULATION d'ENGINEERING, retiré par les décisions du propriétaire du 2026-12-07 (« je valide tous
+                       // sauf Modulation […] » puis « oui ok je valide ») ; choix du 2026-12-13 à 14 h 23 : « A — Reporter sur
+                       // MATRIX ce qui y a un équivalent, et retirer le reste en citant votre décision du 7 décembre ». Dans
+                       // MATRIX, la courbe se règle dans l'éditeur avancé (MX-EDIT-01).
                        "RESTORE DRONE"};
   int missing = 0;
   std::string first;

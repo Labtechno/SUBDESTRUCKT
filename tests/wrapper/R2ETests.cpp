@@ -1088,15 +1088,20 @@ void testR2EEmptyLists() {
   cfgs.push_back({960, 640, false, 150});
   for (const auto& c : cfgs) {
     rig.configure(c.w, c.h, c.insp, c.zoom);
-    for (int tool : {2, 7}) {
+    // Remise en ordre, phase 3 (retrait partiel déclaré) : la liste de l'ancien outil MODULATION d'ENGINEERING (adresse 2)
+    // est retirée par les décisions du propriétaire du 2026-12-07 (« je valide tous sauf Modulation , je me demande si il ne
+    // faudrait pas supprimer cet onglet ? c'est un doublon ave cmodulation dans sound design non ? » puis « oui ok je
+    // valide ») ; choix du 2026-12-13 à 14 h 23 : « A — Reporter sur MATRIX ce qui y a un équivalent, et retirer le reste en
+    // citant votre décision du 7 décembre ». MATRIX n'a pas de message de liste vide (sa rangée « + Add link » reste
+    // montrée) : seule la liste de MIDI LEARN reste vérifiée, en (a) et (c).
+    for (int tool : {7}) {
       rig.m->showSubTab(2, tool);
-      if (tool == 2) rig.m->showSubContext(2, 2, 1); // R2-F (F-03c, migration declaree) : vue TABLE de MODULATION, ou est la liste
       rig.m->refreshLayout();
       rig.settle(4);
       ++casesA;
       auto* l = hint();
       auto* view = rig.m->currentView();
-      bool ok = l != nullptr && l->getText().startsWith(tool == 2 ? "NO MODULATION LINK YET" : midiEmpty);
+      bool ok = l != nullptr && l->getText().startsWith(midiEmpty);
       if (ok) {
         const auto r = view->getLocalArea(l, l->getLocalBounds());
         ok = view->getLocalBounds().contains(r) && !r.isEmpty() && whole(*l);
@@ -1109,39 +1114,8 @@ void testR2EEmptyLists() {
         savePng(outDir.getChildFile("e05-empty-" + juce::String(tool) + "-" + juce::String(c.w) + "x" + juce::String(c.h) + ".png"), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
     }
   }
-  // (b) MODULATION
+  // (b) MODULATION : retiré (voir (a))
   rig.configure(1440, 900, true);
-  rig.m->showSubTab(2, 2);
-  rig.m->showSubContext(2, 2, 1); // R2-F (F-03c, migration declaree) : vue TABLE de MODULATION, ou est la liste
-  rig.settle(4);
-  int badB = 0;
-  ModRoute r;
-  r.source = ModSource::Lfo1;
-  r.dest = ParamId::WtX;
-  r.depth = 0.25f;
-  rig.p->modAdd(r);
-  rig.settle(6);
-  int rows = 0;
-  walkE(*rig.m->currentView(), [&](juce::Component& c) {
-    if (c.isShowing() && dynamic_cast<juce::ToggleButton*>(&c) != nullptr) ++rows;
-  });
-  if (hint() != nullptr || rows < 1) ++badB, tk::info("ENG-EMPTY (b) : apres ajout, message %s, rangees %d", hint() != nullptr ? "visible" : "masque", rows);
-  juce::TextEditor* filter = nullptr;
-  walkE(*rig.m->currentView(), [&](juce::Component& c) {
-    if (auto* t = dynamic_cast<juce::TextEditor*>(&c); t != nullptr && c.isShowing() && filter == nullptr) filter = t;
-  });
-  if (filter != nullptr) {
-    filter->setText("zzzz-no-match", true);
-    rig.settle(4);
-    auto* l = hint();
-    if (l == nullptr || l->getText() != "No link matches the filter.") ++badB, tk::info("ENG-EMPTY (b) : filtre sans resultat : %s", l != nullptr ? l->getText().toRawUTF8() : "aucun message");
-    filter->setText("", true);
-    rig.settle(4);
-    if (hint() != nullptr) ++badB, tk::info("ENG-EMPTY (b) : filtre vide, message encore visible");
-  } else ++badB;
-  for (const auto& x : rig.p->currentMod().routes) rig.p->modRemove(x.id);
-  rig.settle(6);
-  if (auto* l = hint(); l == nullptr || !l->getText().startsWith("NO MODULATION LINK YET")) ++badB, tk::info("ENG-EMPTY (b) : apres retrait, message non revenu");
   // (c) MIDI LEARN : apprentissage reel (CC 20 envoye au processeur)
   rig.m->showSubTab(2, 7);
   rig.settle(4);
@@ -1165,10 +1139,10 @@ void testR2EEmptyLists() {
   rig.settle(6);
   if (auto* l = hint(); l == nullptr || !l->getText().startsWith(midiEmpty)) ++badC, tk::info("ENG-EMPTY (c) : apres retrait, message non revenu");
   // (d) texte accessible : le composant est un juce::Label (role de texte statique), verifie par le type en (a)
-  tk::result("ENG-EMPTY", casesA == 20 && badA == 0 && badB == 0 && badC == 0,
-             "(a) message d'aide visible, dans les bornes, texte entier : %d cas (10 configurations x MODULATION, MIDI LEARN), ecarts %d ; (b) MODULATION, lien ajoute / filtre sans resultat / "
-             "filtre vide / lien retire : ecarts %d ; (c) MIDI LEARN, affectation apprise par CC puis retiree : ecarts %d ; (d) composant de texte (Label)",
-             casesA, badA, badB, badC);
+  tk::result("ENG-EMPTY", casesA == 10 && badA == 0 && badC == 0,
+             "(a) message d'aide visible, dans les bornes, texte entier : %d cas (10 configurations x MIDI LEARN ; liste de l'ancien outil MODULATION retiree, decisions du 2026-12-07 et "
+             "choix du 2026-12-13), ecarts %d ; (b) retire avec l'ancien outil MODULATION ; (c) MIDI LEARN, affectation apprise par CC puis retiree : ecarts %d ; (d) composant de texte (Label)",
+             casesA, badA, badC);
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);
 }
