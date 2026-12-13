@@ -32,8 +32,9 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   `plugin/`.
 - **Amendement du verrou validé** le 13 décembre vers 18 h 48 (« Tout valider ») : § 8 de `V1-DSP-FINAL-LOCK.md`,
   nouvelle référence `source/` de `be4efd7e` ; contrôle `git diff be4efd7e -- source/` vide. **MO3-MSG-01 corrigé** avec
-  son autorisation (« Oui, corriger (Recommandé) ») : une ligne de `plugin/PluginProcessor.cpp`. Restent 19 échecs, tous
-  d'interface.
+  son autorisation (« Oui, corriger (Recommandé) ») : une ligne de `plugin/PluginProcessor.cpp`. ARCH-G4 n° 425 : 19
+  échecs, tous d'interface, aucun nouveau. Phase 4 terminée ; les phases 5 et 6 demandent chacune l'accord du
+  propriétaire.
 - **Le propriétaire demande un questionnaire à cocher à chaque fois** (« Fais moi un questionnaire à chaque fois s il te
   plaît », 13 décembre vers 18 h 45) : poser chaque choix avec l'outil de questions à cocher de la session quand il
   existe, sinon dans une page de questionnaire, jamais en texte libre seul.

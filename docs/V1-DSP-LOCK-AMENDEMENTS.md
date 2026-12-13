@@ -72,7 +72,7 @@ pouvait pas les juger. Autres critères voisins : RT-FMVOL-01 (lecture v5 et v6)
    charge » (« State v6 migrated and loaded »), alors que la version 6 est le format écrit normalement aujourd'hui :
    `plugin/PluginProcessor.cpp` comparait la version lue à 7. Corrigé le 13 décembre avec l'autorisation du propriétaire
    (« Oui, corriger (Recommandé) ») : une migration n'est annoncée que pour une version antérieure à 6 (MO3-MSG-01 et
-   AUT-07 PASS sous Linux).
+   AUT-07 PASS sous Linux et sur macOS, ARCH-G4 n° 425).
 2. Une version du plugin antérieure à `be4efd7` refuse un état qui contient une liaison OFF (format futur) : c'est le
    comportement attendu d'un format 7.
 3. `V1-DSP-FINAL-LOCK.md` est mis à jour : § 8, nouvelle référence du verrou.
