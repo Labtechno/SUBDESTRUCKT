@@ -91,6 +91,21 @@ jobs:
           set -euo pipefail
           SBD_RANDOM_TOOLS_TEST="$PWD/out/random-tools" ./build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests 2>&1 | tee out/random-tools.log
 
+      - name: SOUND DESIGN · panneau d'interactions FM
+        run: |
+          set +e -o pipefail
+          # Remise en ordre, phase 3 : décision du propriétaire du 2026-12-13 à 14 h 23 (« A — Retirer ces vérifications et
+          # faire lancer à leur place les tests du panneau FM (Recommandé) »). Verdict à la barrière finale : la ligne RESULT
+          # écrite ci-dessous est lue avec les autres journaux du job (aucun échec toléré).
+          SBD_FM_INTERACTION_TEST="$PWD/out/fm-interaction" ./build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests 2>&1 | tee out/fm-interaction-bench.log; r=${PIPESTATUS[0]}
+          n=$(grep -c "^FM-INTERACTIONS FAIL " out/fm-interaction-bench.log)
+          if [ "$r" = 0 ] && [ "$n" = 0 ] && grep -q "^FM-INTERACTIONS RESULT 0 failures" out/fm-interaction-bench.log; then
+            echo "RESULT FM-INTERACTIONS PASS banc du panneau FM de SOUND DESIGN : $(grep -c '^FM-INTERACTIONS PASS ' out/fm-interaction-bench.log) controles, 0 echec" | tee out/fm-interaction.log
+          else
+            echo "RESULT FM-INTERACTIONS FAIL banc du panneau FM de SOUND DESIGN : code $r, $n controle(s) en echec" | tee out/fm-interaction.log
+          fi
+          true
+
       - name: Tests du cœur (G-01 à G-19, ARCH-G4)
         run: |
           set +e -o pipefail

@@ -427,9 +427,7 @@ wrapper RG-COST-P
 wrapper RI-TIP-01
 wrapper RI-TIP-02
 wrapper RI-TIP-03
-wrapper RI-NET-01
-wrapper RI-NET-02
-wrapper RI-NET-03
+# RI-NET-01 a 03 retires le 2026-12-13 sur decision du proprietaire (petite vue reseau FM ; docs/REMISE-EN-ORDRE-RETIRED-CRITERIA.csv)
 wrapper RI-ENV-01
 wrapper RI-DIAG-01
 wrapper RI-HOLD-01

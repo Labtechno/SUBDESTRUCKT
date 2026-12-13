@@ -1,7 +1,7 @@
 // SUBDESTRUCKT — ARCH-UI-04-R2-I — corrections immédiates de l'interface (subdestruckt_wrapper_tests).
 // Critères enregistrés avant mesure : docs/ARCH-UI-04-R2/I-CORRECTIONS/README.md.
 //  RI-TIP-01..03   INC-11 a : bulles d'aide entières (inventaire de toutes les bulles, rendu réel de la bulle).
-//  RI-NET-01..03   INC-04 : étiquettes « SOURCE → DESTINATION » du réseau FM / CROSS, arcs distincts.
+//  RI-NET-01..03   retirés le 2026-12-13 (petite vue réseau FM, décision du propriétaire ; voir la section RI-NET).
 //  RI-ENV-01       INC-16 a : étiquettes et poignées de l'éditeur d'enveloppe.
 //  RI-DIAG-01      R-10 : lignes « Network » de DIAGNOSTICS entières.
 //  RI-HOLD-01..06  INC-10 : maintien de crête des lectures en dB.
@@ -258,151 +258,11 @@ void testTooltips() {
 }
 
 // ================================================================================================ RI-NET : réseau FM / CROSS
-struct NetCheck {
-  int labels = 0, bad = 0, unlabelled = 0, links = 0;
-  std::string first;
-  void fail(const std::string& w) {
-    ++bad;
-    if (first.empty()) first = w;
-  }
-};
-
-void checkLayout(const NetworkLayout& L, const std::vector<Route>& routes, NetCheck& c, const std::string& where) {
-  c.links += static_cast<int>(routes.size());
-  c.unlabelled += L.unlabelled;
-  if (L.unlabelled > 0) {
-    std::string miss;
-    for (size_t r = 0; r < routes.size(); ++r) {
-      bool has = false;
-      for (const auto& lb : L.labels) has = has || lb.route == static_cast<int>(r);
-      if (!has) miss += (miss.empty() ? "" : ", ") + networkLinkText(routes[r]).toStdString();
-    }
-    tk::info("RI-NET : %s, contenu %.0f x %.0f : sans etiquette %d : %s", where.c_str(), static_cast<double>(L.content.getWidth()), static_cast<double>(L.content.getHeight()), L.unlabelled, miss.c_str());
-  }
-  if (L.links.size() != routes.size() || static_cast<int>(L.labels.size()) + L.unlabelled != static_cast<int>(routes.size())) c.fail(where + " : decompte des liaisons");
-  const auto arrow = juce::String::fromUTF8(" \xe2\x86\x92 ");
-  for (size_t i = 0; i < L.labels.size(); ++i) {
-    const auto& lb = L.labels[i];
-    ++c.labels;
-    if (lb.route < 0 || lb.route >= static_cast<int>(routes.size())) {
-      c.fail(where + " : etiquette sans route");
-      continue;
-    }
-    const auto& rt = routes[static_cast<size_t>(lb.route)];
-    // R2-K (K-7, déclaré) : forme courte admise (« 2→1 ») quand la forme longue n'a pas de place (réseau réduit)
-    if (lb.text != juce::String(nodeName(rt.src)) + arrow + juce::String(portName(rt.dst)) && lb.text != networkLinkTextShort(rt)) c.fail(where + " : texte " + lb.text.toStdString());
-    if (!L.content.contains(lb.box)) c.fail(where + " : hors de la zone de contenu : " + lb.text.toStdString());
-    if (lb.box.getHeight() < NetworkLayout::kLabelPx) c.fail(where + " : etiquette plus basse que son corps");
-    if (juce::GlyphArrangement::getStringWidth(uiFont(NetworkLayout::kLabelPx), lb.text) > lb.box.getWidth()) c.fail(where + " : texte plus large que son etiquette");
-    for (const auto& n : L.nodes)
-      if (circleHitsRect(n, NetworkLayout::kNodeRadius, lb.box)) c.fail(where + " : sur un rond : " + lb.text.toStdString());
-    for (size_t j = i + 1; j < L.labels.size(); ++j)
-      if (lb.box.intersects(L.labels[j].box)) c.fail(where + " : chevauchement " + lb.text.toStdString() + " / " + L.labels[j].text.toStdString());
-  }
-}
-
-void testNetwork() {
-  const char* ids[3] = {"RI-NET-01", "RI-NET-02", "RI-NET-03"};
-  Rig rig;
-  if (!rig.ok()) {
-    for (const char* id : ids) tk::result(id, false, "editeur indisponible");
-    return;
-  }
-  NetCheck all, big;  // toutes tailles ; 1440 et 1920 seulement (couverture)
-  int views = 0, compactUnlabelled = 0, compactLinks = 0;
-  bool contentMatches = true;
-  // RI-NET-03 sur la disposition réelle
-  int arcPairs = 0, arcBad = 0, skips = 0, skipBad = 0;
-  std::string firstArc;
-  for (int topo = -1; topo < kNumFmTopologies; ++topo) {
-    if (topo >= 0) rig.p->applyFmTopology(topo);
-    const auto routes = rig.p->currentRoutes();
-    for (const auto sz : kSizes) {
-      rig.size(sz.x, sz.y);
-      rig.go(1, 0);  // R2-T : le réseau a quitté PERFORMANCE (remontée n° 4) ; vue mesurée dans SOUND DESIGN › ENGINES (T-REPRISES-DES-BANCS.csv)
-      for (int k = 0; k < 3; ++k) rig.m->refreshNow();
-      for (auto* nv : showing<NetworkView>(*rig.m)) {
-        ++views;
-        const auto& L = nv->layout();
-        contentMatches = contentMatches && L.content == sbd::r2::hudMountContent(nv->getLocalBounds());
-        {  // la zone de contenu calculée hors du rendu est celle que le peintre de la monture renvoie (cadre en relief et plat)
-          juce::Image scratch(juce::Image::ARGB, std::max(1, nv->getWidth()), std::max(1, nv->getHeight()), true);
-          juce::Graphics sg(scratch);
-          for (const bool flat : {false, true}) {
-            sbd::r2::HudMount mt;
-            mt.domain = sbd::r2::Domain::Cross;
-            mt.title = "FM / CROSS NETWORK";
-            mt.source = "source";
-            mt.flat = flat;
-            contentMatches = contentMatches && sbd::r2::paintHudMount(sg, nv->getLocalBounds(), mt) == L.content;
-          }
-        }
-        const std::string where = std::string(topo < 0 ? "patch initial" : fmTopologyName(topo)) + " " + std::to_string(sz.x) + "x" + std::to_string(sz.y) + " vue " + std::to_string(nv->getWidth()) + "x" +
-                                  std::to_string(nv->getHeight());
-        checkLayout(L, routes, all, where);
-        if (sz.x >= 1440) checkLayout(L, routes, big, where);
-        else compactUnlabelled += L.unlabelled, compactLinks += static_cast<int>(routes.size());
-        // arcs entre opérateurs
-        for (size_t i = 0; i < routes.size(); ++i) {
-          const int si = routes[i].src, di = portNode(routes[i].dst);
-          const bool opi = si >= kNodeOP1 && si <= kNodeOP4 && di >= kNodeOP1 && di <= kNodeOP4 && si != di;
-          if (!opi) continue;
-          for (size_t j = i + 1; j < routes.size(); ++j)
-            if (routes[j].src == di && portNode(routes[j].dst) == si) {  // aller et retour entre les deux mêmes opérateurs
-              ++arcPairs;
-              const auto a = L.links[i].at(0.5f), b = L.links[j].at(0.5f);
-              const float axis = L.nodes[static_cast<size_t>(si)].x;
-              if (!((a.x - axis) * (b.x - axis) < 0.0f && std::abs(a.x - b.x) >= 12.0f)) {
-                ++arcBad;
-                if (firstArc.empty()) firstArc = where + " aller-retour " + std::to_string(si) + "-" + std::to_string(di);
-              }
-            }
-          if (std::abs(si - di) >= 2) {  // liaison qui saute un opérateur
-            for (int mid = std::min(si, di) + 1; mid < std::max(si, di); ++mid) {
-              ++skips;
-              float best = 1.0e9f;
-              for (int s = 0; s <= 200; ++s) best = std::min(best, L.links[i].at(static_cast<float>(s) / 200.0f).getDistanceFrom(L.nodes[static_cast<size_t>(mid)]));
-              if (best < NetworkLayout::kNodeRadius + 2.0f) {
-                ++skipBad;
-                if (firstArc.empty()) firstArc = where + " saut " + std::to_string(si) + "-" + std::to_string(di);
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  // deux cas denses de synthèse (fonction pure) : mêmes invariants, couverture constatée
-  NetCheck dense;
-  {
-    std::vector<Route> a, b;
-    std::uint32_t id = 1;
-    for (const auto pr : {std::pair<int, int>{2, 1}, {3, 1}, {3, 2}, {4, 2}, {4, 3}, {1, 4}}) a.push_back({id++, pr.first, pr.second, CausalClass::Immediate});
-    for (int op = 1; op <= 4; ++op) a.push_back({id++, kNodeWT, op, CausalClass::Immediate}), a.push_back({id++, op, kPortWtPhase, CausalClass::Delayed});
-    for (int port : {kPortWtPhase, kPortWtFreq, kPortWtX, kPortWtY, kPortWtZ, kPortWtLevel, kPortWtChar})
-      for (int op = 1; op <= 4; ++op) b.push_back({id++, op, port, CausalClass::Delayed});
-    for (int s = 1; s <= 4; ++s)
-      for (int d = 1; d <= 4; ++d) b.push_back({id++, s, d, s == d ? CausalClass::Delayed : CausalClass::Immediate});
-    for (const auto& content : {juce::Rectangle<float>(16.0f, 34.0f, 251.0f, 219.0f), juce::Rectangle<float>(16.0f, 34.0f, 420.0f, 360.0f)}) {
-      checkLayout(computeNetworkLayout(content, a), a, dense, "cas dense A");
-      checkLayout(computeNetworkLayout(content, b), b, dense, "cas dense B");
-    }
-  }
-  const bool ok1 = views > 0 && all.labels > 0 && all.bad == 0 && dense.bad == 0 && contentMatches && NetworkLayout::kLabelPx >= tok::fontMicro;
-  TK_CHECK(ok1);
-  tk::result("RI-NET-01", ok1,
-             "patch initial et 10 topologies FM d'usine, 3 tailles : %d vues reseau (SOUND DESIGN > ENGINES depuis R2-T ; PERFORMANCE n'en a plus), %d etiquettes, corps %.1f px (plancher %.1f) ; texte, zone de contenu, "
-             "ronds ou chevauchements en ecart : %d%s ; cas denses de synthese : %d etiquettes, ecarts %d%s",
-             views, all.labels, static_cast<double>(NetworkLayout::kLabelPx), static_cast<double>(tok::fontMicro), all.bad, first(all.first).c_str(), dense.labels, dense.bad, first(dense.first).c_str());
-  const bool ok2 = big.links > 0 && big.unlabelled == 0 && big.bad == 0;
-  TK_CHECK(ok2);
-  tk::result("RI-NET-02", ok2, "couverture a 1440 x 900 et 1920 x 1200 : %d liaisons, sans etiquette %d (0 attendu) ; constat : a 960 x 640, %d sans etiquette sur %d ; cas denses, %d sans etiquette sur %d",
-             big.links, big.unlabelled, compactUnlabelled, compactLinks, dense.unlabelled, dense.links);
-  const bool ok3 = arcPairs > 0 && arcBad == 0 && skips > 0 && skipBad == 0;
-  TK_CHECK(ok3);
-  tk::result("RI-NET-03", ok3, "arcs entre operateurs : %d allers-retours, du meme cote de l'axe ou a moins de 12 px : %d ; %d passages devant un rond saute, a moins de 2 px : %d%s", arcPairs, arcBad, skips,
-             skipBad, first(firstArc).c_str());
-}
+// Remise en ordre, phase 3 (retrait déclaré, REMISE-EN-ORDRE-RETIRED-CRITERIA.csv) : RI-NET-01 à 03 mesuraient la petite
+// vue réseau FM (NetworkView), qu'aucune page ne montre plus depuis le panneau FM validé le 2026-12-07. Décision du
+// propriétaire du 2026-12-13 à 14 h 23 : « A — Retirer ces vérifications et faire lancer à leur place les tests du panneau
+// FM (Recommandé) ». Le panneau FM est vérifié par son banc (FmInteractionTests.h, SBD_FM_INTERACTION_TEST), lancé par la
+// CI (étape « SOUND DESIGN · panneau d'interactions FM » d'ARCH-G4).
 
 // ================================================================================================ RI-ENV : enveloppe
 // R2-M (M-6) : nouvelle vue SOUND DESIGN : RI-ENV-01 remesuré sur l'éditeur en vrai temps (TimeEnvelopeEditor, cinq
@@ -1271,8 +1131,6 @@ void testMonitor() {
 void testR2ICorrections() {
   std::fprintf(stderr, "[R2-I : bulles d'aide]\n");
   testTooltips();
-  std::fprintf(stderr, "[R2-I : etiquettes du reseau]\n");
-  testNetwork();
   std::fprintf(stderr, "[R2-I : etiquettes de l'enveloppe]\n");
   testEnvelope();
   std::fprintf(stderr, "[R2-I : lignes Network de DIAGNOSTICS]\n");

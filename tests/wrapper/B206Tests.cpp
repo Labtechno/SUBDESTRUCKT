@@ -495,7 +495,11 @@ void testB206Telemetry() {
           }
         }
     tapBar = m.peakDisplay().getTooltip().contains("final output") && m.peakDisplay().data().source.isNotEmpty();
-    const bool needKinds = kinds.count("scope") && kinds.count("spectrum") && kinds.count("network") && kinds.count("optical") && xySeen &&
+    // Remise en ordre, phase 3 (retrait partiel déclaré) : décision du propriétaire du 2026-12-13 à 14 h 23 (« A — Retirer
+    // ces vérifications et faire lancer à leur place les tests du panneau FM (Recommandé) ») : la petite vue réseau FM
+    // (NetworkView) n'est plus montrée depuis le panneau FM validé le 2026-12-07 ; sa présence n'est plus exigée. Si elle
+    // apparaît, sa source reste vérifiée comme celle des autres afficheurs.
+    const bool needKinds = kinds.count("scope") && kinds.count("spectrum") && kinds.count("optical") && xySeen &&
                            kinds.count("hud:peak") &&  // R2-J (INC-09) : plus d'afficheur Autonomy dans les vues (états dans DIAGNOSTICS)
                            kinds.count(std::string("hud:") + std::to_string(static_cast<int>(sbd::r2::HudVariant::Diagnostic)));
     const bool ok = needKinds && empty == 0 && tapPeak && tapScope && tapSpec && tapBar;
