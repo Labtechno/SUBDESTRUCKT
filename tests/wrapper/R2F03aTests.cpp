@@ -606,6 +606,7 @@ void testR2F03a() {
       else if (bad.size() < 3) bad.add(t->routeName(s));
     }
   };
+  int lockedRows = 0, lockedBad = 0;  // rangees dont la profondeur est un potard OFF (decision du 2026-12-08), S0 et S55p
   auto colsCheck = [&](juce::StringArray& bad) {
     rig.m->showSubContext(2, 0, 1);
     rig.m->refreshNow();
@@ -622,6 +623,10 @@ void testR2F03a() {
       const auto pid = routeSlotInfo(r->slot()).depthParam;
       const bool bound = dynamic_cast<BoundControl*>(&d) != nullptr && dynamic_cast<BoundControl*>(&d)->boundId() == pid;
       const bool reach = d.getWantsKeyboardFocus() && std::find(all.begin(), all.end(), &d) != all.end();
+      // Remise en ordre, phase 3 (adaptation declaree, decision du proprietaire du 2026-12-08 : « Tous les potards off
+      // doivent etre dans cette position avec impossibilite de tourner le potard ») : la profondeur d'une liaison absente
+      // est un potard OFF ; fleches et Entree ne doivent ni changer sa valeur ni ouvrir de saisie. Critere complet sinon.
+      const bool locked = !d.isValueEditable();
       const float v0 = rig.p->parameters().base(idx(pid));
       const auto before = stateOf(*rig.p);
       key(d, juce::KeyPress::upKey);
@@ -632,9 +637,20 @@ void testR2F03a() {
         if (auto* te = dynamic_cast<juce::TextEditor*>(ch)) entry = te;
       if (entry != nullptr && entry->onEscapeKey) entry->onEscapeKey();
       pump(10);
+      const bool untouched = stateOf(*rig.p) == before;
       while (stateOf(*rig.p) != before && rig.p->canUndo()) rig.p->undo();
-      if (bound && reach && arrows && entry != nullptr) ++good;
-      else if (bad.size() < 4) bad.add(t->routeName(r->slot()));
+      if (locked) {
+        ++lockedRows;
+        if (bound && reach && !arrows && entry == nullptr && untouched) ++good;
+        else {
+          ++lockedBad;
+          if (bad.size() < 4) bad.add(t->routeName(r->slot()) + " (OFF)");
+        }
+      } else if (bound && reach && arrows && entry != nullptr) {
+        ++good;
+      } else if (bad.size() < 4) {
+        bad.add(t->routeName(r->slot()));
+      }
     }
     rig.m->showSubContext(2, 0, 0);
     return good;
@@ -747,10 +763,10 @@ void testR2F03a() {
              "identifiant de route, classe et StableID de profondeur identiques dans la carte, la rangee de TABLE et l'Inspector (rang 8) : S0 %d / 16, S55p %d / 16%s%s", idS0, idS55,
              idBad.isEmpty() ? "" : " ; ecarts : ", idBad.joinIntoString(", ").toRawUTF8());
   const int colsS55 = colsCheck(colsBad);
-  tk::result("FA-COLS", colsS0 == 16 && colsS55 == 16 && colsBad.isEmpty(),
-             "colonnes SOURCE -> DEST, DEPTH, CLASS, STATUS, ID ; 16 rangees ; profondeurs liees au bon parametre, dans l'ordre de tabulation, fleches et Entree : S0 %d / 16, S55p %d / 16 ; "
-             "disposition %d colonne(s) a 1440 x 900%s%s",
-             colsS0, colsS55, t->table().columnCount(), colsBad.isEmpty() ? "" : " ; ecarts : ", colsBad.joinIntoString(", ").toRawUTF8());
+  tk::result("FA-COLS", colsS0 == 16 && colsS55 == 16 && lockedBad == 0 && colsBad.isEmpty(),
+             "colonnes SOURCE -> DEST, DEPTH, CLASS, STATUS, ID ; 16 rangees ; profondeurs liees au bon parametre, dans l'ordre de tabulation, fleches et Entree : S0 %d / 16, S55p %d / 16 "
+             "(dont potards OFF verrouilles %d, modifies ou ouverts %d) ; disposition %d colonne(s) a 1440 x 900%s%s",
+             colsS0, colsS55, lockedRows, lockedBad, t->table().columnCount(), colsBad.isEmpty() ? "" : " ; ecarts : ", colsBad.joinIntoString(", ").toRawUTF8());
   {
     int good = 0, total = 0;
     for (int node = 1; node <= 4; ++node) {
@@ -1226,6 +1242,7 @@ void testR2F03b() {
       else if (bad.size() < 3) bad.add(t->routeName(s));
     }
   };
+  int lockedRows = 0, lockedBad = 0;  // rangees dont la profondeur est un potard OFF (decision du 2026-12-08), S0 et S55p
   auto colsCheck = [&](juce::StringArray& bad) {
     rig.m->showSubContext(2, 1, 1);
     rig.m->refreshNow();
@@ -1238,6 +1255,11 @@ void testR2F03b() {
       const auto pid = routeSlotInfo(r->slot()).depthParam;
       const bool bound = dynamic_cast<BoundControl*>(&d) != nullptr && dynamic_cast<BoundControl*>(&d)->boundId() == pid;
       const bool reach = d.getWantsKeyboardFocus() && std::find(all.begin(), all.end(), &d) != all.end();
+      // Remise en ordre, phase 3 (adaptation declaree, decision du proprietaire du 2026-12-08 : « Tous les potards off
+      // doivent etre dans cette position avec impossibilite de tourner le potard » ; regles OFF de CROSS du meme jour) :
+      // une profondeur OFF (liaison absente, axe X / Y indisponible...) ne doit ni changer de valeur aux fleches ni ouvrir
+      // de saisie a Entree. Critere complet pour les autres rangees.
+      const bool locked = !d.isValueEditable();
       const float v0 = rig.p->parameters().base(idx(pid));
       const auto before = stateOf(*rig.p);
       key(d, juce::KeyPress::upKey);
@@ -1248,9 +1270,20 @@ void testR2F03b() {
         if (auto* te = dynamic_cast<juce::TextEditor*>(ch)) entry = te;
       if (entry != nullptr && entry->onEscapeKey) entry->onEscapeKey();
       pump(5);
+      const bool untouched = stateOf(*rig.p) == before;
       while (stateOf(*rig.p) != before && rig.p->canUndo()) rig.p->undo();
-      if (bound && reach && arrows && entry != nullptr) ++good;
-      else if (bad.size() < 4) bad.add(t->routeName(r->slot()));
+      if (locked) {
+        ++lockedRows;
+        if (bound && reach && !arrows && entry == nullptr && untouched) ++good;
+        else {
+          ++lockedBad;
+          if (bad.size() < 4) bad.add(t->routeName(r->slot()) + " (OFF)");
+        }
+      } else if (bound && reach && arrows && entry != nullptr) {
+        ++good;
+      } else if (bad.size() < 4) {
+        bad.add(t->routeName(r->slot()));
+      }
     }
     rig.m->showSubContext(2, 1, 0);
     return good;
@@ -1424,8 +1457,9 @@ void testR2F03b() {
   t->clearSelection();
   tk::result("FB-ID", idS0 == 39 && idS55 == 39, "carte, TABLE et Inspector : S0 %d / 39, S55p %d / 39%s%s", idS0, idS55, idBad.isEmpty() ? "" : " ; ecarts : ", idBad.joinIntoString(", ").toRawUTF8());
   const int colsS55 = colsCheck(colsBad);
-  tk::result("FB-COLS", colsS0 == 39 && colsS55 == 39 && colsBad.isEmpty(), "39 rangees ; profondeurs liees, dans l'ordre de tabulation, fleches et Entree : S0 %d / 39, S55p %d / 39 ; %d colonne(s)%s%s", colsS0, colsS55,
-             t->table().columnCount(), colsBad.isEmpty() ? "" : " ; ecarts : ", colsBad.joinIntoString(", ").toRawUTF8());
+  tk::result("FB-COLS", colsS0 == 39 && colsS55 == 39 && lockedBad == 0 && colsBad.isEmpty(),
+             "39 rangees ; profondeurs liees, dans l'ordre de tabulation, fleches et Entree : S0 %d / 39, S55p %d / 39 (dont potards OFF verrouilles %d, modifies ou ouverts %d) ; %d colonne(s)%s%s",
+             colsS0, colsS55, lockedRows, lockedBad, t->table().columnCount(), colsBad.isEmpty() ? "" : " ; ecarts : ", colsBad.joinIntoString(", ").toRawUTF8());
   {
     juce::StringArray bad;
     const auto& sc = view.scene();

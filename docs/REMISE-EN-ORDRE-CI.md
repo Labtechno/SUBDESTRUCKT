@@ -20,37 +20,45 @@ résultat obligatoire absent (DAY-RINGS). Dernière barrière propre : passage n
 
 | Groupe (fichier de test) | Échecs | État |
 | --- | --- | --- |
-| R2OTests.cpp (anneaux, MATRIX, enveloppes) | 24 | 19 corrigés (ci-dessous), 5 à établir |
-| R2F03aTests.cpp (NEURAL, TABLE) | 18 | à classer |
+| R2OTests.cpp (anneaux, MATRIX, enveloppes) | 24 | 19 corrigés, confirmés sur macOS ; 5 à établir |
+| R2F03aTests.cpp (NEURAL, TABLE) | 18 | 2 corrigés (FA-COLS, FB-COLS) ; 16 à arbitrer (outil MODULATION retiré d'ENGINEERING, ci-dessous) |
 | R2ETests.cpp (ENGINEERING) | 8 | à classer |
 | Ui04Tests.cpp, R2STests.cpp, R2ITests.cpp | 6 chacun | à classer |
 | Bancs dynamiques (ENV-11, PB-N1, PB-N2, RS-01, SD-FOCUS, SD-RESIZE) | 6 | à classer |
-| R2TTests.cpp | 5 | 3 corrigés (ci-dessous) ; RT-MENU-01 avec ENGINEERING, RT-SIZE-01 à établir |
-| R2MTests.cpp, R2DTests.cpp | 3 chacun | corrigés (ci-dessous) |
+| R2TTests.cpp | 5 | 3 corrigés, confirmés sur macOS ; RT-MENU-01 avec ENGINEERING, RT-SIZE-01 à établir |
+| R2MTests.cpp, R2DTests.cpp | 3 chacun | corrigés, confirmés sur macOS |
 | R2CTests.cpp, B205Tests.cpp | 3 chacun | à classer |
 | R2RTests.cpp, R2PTests.cpp, GestureTests.cpp, B206Tests.cpp, B204Tests.cpp | 2 chacun | à classer |
 | R2GTests.cpp, R2FTests.cpp, HudTests.cpp, CoverageTests.cpp | 1 chacun | à classer |
-| DAY-RINGS absent de la suite principale (réserve de la phase 1) | 1 | corrigé (ci-dessous) |
+| DAY-RINGS absent de la suite principale (réserve de la phase 1) | 1 | corrigé, confirmé sur macOS |
+
+Suivi macOS (barrière d'ARCH-G4, même ensemble d'échecs que la suite R2-B2) :
+
+| Passage | Code testé | Échecs non attendus | Constat |
+| --- | --- | --- | --- |
+| ARCH-G4 n° 404 | `40925f6` (groupe R2-O) | 96 | les 19 corrections R2-O passent ; étape CYBERNETIC DAY réussie |
+| ARCH-G4 n° 409 et R2-B2 n° 197 | `a49af82` (R2-D, R2-M, R2-T) | 87 | les 9 corrections R2-D, R2-M et R2-T passent ; DAY-RINGS n'est plus signalé absent ; aucun échec nouveau |
 
 ## Échecs traités
 
 | Échec | Où | Classe | Cause | Traitement | Vérification |
 | --- | --- | --- | --- | --- | --- |
 | Arrêt de la suite wrapper sur MO-ALT-02 (code 139) | R2-B2, suite wrapper | (b) et (c) | WT X est OFF, donc verrouillé, avec la table Saw par défaut (décision du 2026-12-08 sur les potards OFF). Le test annulait sa préparation puis lisait une liste vide. | `tests/wrapper/R2OTests.cpp` (`1158727`) : table Basic, contrôle de la taille des listes, Undo seulement après un changement | macOS : PASS au passage R2-B2 n° 193, suite complète |
-| DAY-WORKFLOW : « painted knob starts the host gesture » et « painted knob changes its bound parameter and closes the gesture » | ARCH-G4, étape CYBERNETIC DAY | (b) | Même cause : le geste visait WT X sous Saw, verrouillé par décision. | `tests/wrapper/DaWorkflowTests.h` (`bab6fd8`) : table Basic avant les gestes | Linux : 0 échec. macOS : à confirmer |
-| DAY-WORKFLOW : « new route form creates the configured route » | ARCH-G4, étape CYBERNETIC DAY | (c) | Conséquence des deux échecs précédents : l'Undo appelé après un geste sans effet défaisait une étape antérieure. | Même fichier : Undo seulement si le geste a changé la valeur | Linux : 0 échec. macOS : à confirmer |
+| DAY-WORKFLOW : « painted knob starts the host gesture » et « painted knob changes its bound parameter and closes the gesture » | ARCH-G4, étape CYBERNETIC DAY | (b) | Même cause : le geste visait WT X sous Saw, verrouillé par décision. | `tests/wrapper/DaWorkflowTests.h` (`bab6fd8`) : table Basic avant les gestes | Linux : 0 échec. macOS : étape CYBERNETIC DAY réussie (ARCH-G4 n° 404 et n° 409) |
+| DAY-WORKFLOW : « new route form creates the configured route » | ARCH-G4, étape CYBERNETIC DAY | (c) | Conséquence des deux échecs précédents : l'Undo appelé après un geste sans effet défaisait une étape antérieure. | Même fichier : Undo seulement si le geste a changé la valeur | Linux : 0 échec. macOS : étape CYBERNETIC DAY réussie (ARCH-G4 n° 404 et n° 409) |
 | INV-01 (inventaire des résultats) | ARCH-G4, local-build-script | (c) | Deux identifiants absents de l'inventaire | Phase 1 (`d11ec6b`) | macOS : vert au passage n° 401 |
-| MX-TAB-01, MX-EDIT-01, MX-NAV-01, MX-NET-01, MO-DUP-01, MO-DUP-02, MO-LIM-01, MM3-04, MM4-05, ENV-EFF-01, ENV-PLAY-02 | R2OTests.cpp | (b) | Décision du 2026-12-07 (« Dans sound design , je veux un onglet pour la wavetable et un onglet pour la fm ») : les onglets sont WAVETABLE, FM, CROSS, PROCESS, MODULATION et MATRIX. Les tests visaient les pages par leur ancien rang et MX-TAB-01 attendait cinq onglets. | Pages retrouvées par leur nom (`SoundTabs.h`) ; MATRIX sixième onglet ; MX-NAV-01 vérifie WAVETABLE à la place d'ENGINES | Linux : PASS |
-| MO-RING-01, MO-RING-02, MO-ALT-01, MO-POL-01, GEST-FINE-01, MO-COL-01 | R2OTests.cpp | (b) | Décision du 2026-12-08 sur les potards OFF : avec Saw, WT X et WT Y sont OFF, donc verrouillés et sans anneaux. | Bancs R2-O sur la table Harmonic (axes X et Y disponibles) | Linux : PASS |
-| MO-RING-01 (b) « +1 » | R2OTests.cpp | (b) | Direction CYBERNETIC DAY validée (DA-03, DA-05) : sur les pages de travail, le peintre DAY place « +n » dans la ligne du nom de sa propre disposition. | Zone du « +n » lue dans la disposition DAY | Linux : PASS |
-| MO-DND-01 (a) | R2OTests.cpp | (b) | Décision du 2026-12-07 : poignées des enveloppes, LFO, Random, Chaos et Followers retirées de MODULATION. | Seules les poignées Y2 de PROCESS restent attendues ; dépôts et refus gardent les 21 sources (retrait partiel déclaré) | Linux : PASS |
-| PRE-DIRTY-01 (contrôle) | R2OTests.cpp | (b) | Décision du 2026-12-08 : avec le preset Init (Saw), WT X est OFF et verrouillé ; le contrôle ne pouvait plus le tourner. | Le contrôle tourne le premier bouton du produit resté manipulable, après rafraîchissement | Linux : PASS |
-| SD-SOLO-NAV, WS-S01, WS-S03 | R2DTests.cpp | (b) | Décision du 2026-12-07 : six pages ; elle remplace celle du 2026-12-02 (WT et FM ensemble sur ENGINES). Les tests comptaient cinq pages et visaient PROCESS et MODULATION par leur ancien rang. | Six pages ; WT vérifié sur WAVETABLE, FM sur FM, CROSS sur sa page ; pages retrouvées par leur nom | Linux : PASS |
-| RM-TAB-01, RM-LFO-01 | R2MTests.cpp | (b) | Même décision : six pages ; le banc R2-M ouvrait PROCESS au lieu de MODULATION, où sont les aperçus des LFO. Les seize contextes de la page FM sont les liaisons de son éditeur d'interactions (maquette FM validée le 2026-12-07), sans rangée d'onglets. | Pages retrouvées par leur nom ; contextes FM exclus comme ceux de MODULATION ; la rangée d'onglets unique reste vérifiée | Linux : PASS |
-| RM-CTL-01 | R2MTests.cpp | (b) | Décision du 2026-12-08 : 45 potards OFF sont verrouillés et ne répondent plus au geste ; l'Undo suivant défaisait une autre étape. | Un potard OFF est vérifié dans le sens de la décision (aucun geste, valeur inchangée, pas d'Undo) ; les autres gardent le critère complet | Linux : PASS |
-| DAY-RINGS absent de la barrière | expected_results.txt, ModRingDayTests.h | (c) | Le banc ciblé SBD_DAY_MOD_RINGS_TEST n'émettait DAY-RINGS qu'en cas d'échec ; la suite principale ne l'émet jamais. L'ajout de la phase 1 suivait la consigne, mais créait un résultat obligatoire introuvable. | Le banc ciblé échoue par son code de sortie, sans identifiant ; `wrapper DAY-RINGS` retiré de l'inventaire (INV-01 reste cohérent) | Linux : banc 81 contrôles, 0 échec ; INV-01 local : cohérent |
-| RT-CTL-01, RT-CTX-01 | R2TTests.cpp | (b) | Décision du 2026-12-08 : les potards et cases OFF sont verrouillés ; le test exigeait qu'ils prennent la valeur visée. | Un potard ou une case OFF est vérifié dans le sens de la décision (aucun geste, valeur inchangée, pas d'Undo) | Linux : PASS |
-| RT-GRIP-01 | R2TTests.cpp | (b) | Décision du 2026-12-07 : les 15 poignées de MODULATION sont retirées. | Aucune poignée attendue dans SOUND DESIGN avec les types par défaut | Linux : PASS |
+| MX-TAB-01, MX-EDIT-01, MX-NAV-01, MX-NET-01, MO-DUP-01, MO-DUP-02, MO-LIM-01, MM3-04, MM4-05, ENV-EFF-01, ENV-PLAY-02 | R2OTests.cpp | (b) | Décision du 2026-12-07 (« Dans sound design , je veux un onglet pour la wavetable et un onglet pour la fm ») : les onglets sont WAVETABLE, FM, CROSS, PROCESS, MODULATION et MATRIX. Les tests visaient les pages par leur ancien rang et MX-TAB-01 attendait cinq onglets. | Pages retrouvées par leur nom (`SoundTabs.h`) ; MATRIX sixième onglet ; MX-NAV-01 vérifie WAVETABLE à la place d'ENGINES | Linux : PASS ; macOS : PASS (ARCH-G4 n° 404) |
+| MO-RING-01, MO-RING-02, MO-ALT-01, MO-POL-01, GEST-FINE-01, MO-COL-01 | R2OTests.cpp | (b) | Décision du 2026-12-08 sur les potards OFF : avec Saw, WT X et WT Y sont OFF, donc verrouillés et sans anneaux. | Bancs R2-O sur la table Harmonic (axes X et Y disponibles) | Linux : PASS ; macOS : PASS (ARCH-G4 n° 404) |
+| MO-RING-01 (b) « +1 » | R2OTests.cpp | (b) | Direction CYBERNETIC DAY validée (DA-03, DA-05) : sur les pages de travail, le peintre DAY place « +n » dans la ligne du nom de sa propre disposition. | Zone du « +n » lue dans la disposition DAY | Linux : PASS ; macOS : PASS (ARCH-G4 n° 404) |
+| MO-DND-01 (a) | R2OTests.cpp | (b) | Décision du 2026-12-07 : poignées des enveloppes, LFO, Random, Chaos et Followers retirées de MODULATION. | Seules les poignées Y2 de PROCESS restent attendues ; dépôts et refus gardent les 21 sources (retrait partiel déclaré) | Linux : PASS ; macOS : PASS (ARCH-G4 n° 404) |
+| PRE-DIRTY-01 (contrôle) | R2OTests.cpp | (b) | Décision du 2026-12-08 : avec le preset Init (Saw), WT X est OFF et verrouillé ; le contrôle ne pouvait plus le tourner. | Le contrôle tourne le premier bouton du produit resté manipulable, après rafraîchissement | Linux : PASS ; macOS : PASS (ARCH-G4 n° 404) |
+| SD-SOLO-NAV, WS-S01, WS-S03 | R2DTests.cpp | (b) | Décision du 2026-12-07 : six pages ; elle remplace celle du 2026-12-02 (WT et FM ensemble sur ENGINES). Les tests comptaient cinq pages et visaient PROCESS et MODULATION par leur ancien rang. | Six pages ; WT vérifié sur WAVETABLE, FM sur FM, CROSS sur sa page ; pages retrouvées par leur nom | Linux : PASS ; macOS : PASS (ARCH-G4 n° 409, R2-B2 n° 197) |
+| RM-TAB-01, RM-LFO-01 | R2MTests.cpp | (b) | Même décision : six pages ; le banc R2-M ouvrait PROCESS au lieu de MODULATION, où sont les aperçus des LFO. Les seize contextes de la page FM sont les liaisons de son éditeur d'interactions (maquette FM validée le 2026-12-07), sans rangée d'onglets. | Pages retrouvées par leur nom ; contextes FM exclus comme ceux de MODULATION ; la rangée d'onglets unique reste vérifiée | Linux : PASS ; macOS : PASS (ARCH-G4 n° 409, R2-B2 n° 197) |
+| RM-CTL-01 | R2MTests.cpp | (b) | Décision du 2026-12-08 : 45 potards OFF sont verrouillés et ne répondent plus au geste ; l'Undo suivant défaisait une autre étape. | Un potard OFF est vérifié dans le sens de la décision (aucun geste, valeur inchangée, pas d'Undo) ; les autres gardent le critère complet | Linux : PASS ; macOS : PASS (ARCH-G4 n° 409, R2-B2 n° 197) |
+| DAY-RINGS absent de la barrière | expected_results.txt, ModRingDayTests.h | (c) | Le banc ciblé SBD_DAY_MOD_RINGS_TEST n'émettait DAY-RINGS qu'en cas d'échec ; la suite principale ne l'émet jamais. L'ajout de la phase 1 suivait la consigne, mais créait un résultat obligatoire introuvable. | Le banc ciblé échoue par son code de sortie, sans identifiant ; `wrapper DAY-RINGS` retiré de l'inventaire (INV-01 reste cohérent) | Linux : banc 81 contrôles, 0 échec ; INV-01 local : cohérent ; macOS : plus signalé absent (n° 409, n° 197) |
+| RT-CTL-01, RT-CTX-01 | R2TTests.cpp | (b) | Décision du 2026-12-08 : les potards et cases OFF sont verrouillés ; le test exigeait qu'ils prennent la valeur visée. | Un potard ou une case OFF est vérifié dans le sens de la décision (aucun geste, valeur inchangée, pas d'Undo) | Linux : PASS ; macOS : PASS (ARCH-G4 n° 409, R2-B2 n° 197) |
+| RT-GRIP-01 | R2TTests.cpp | (b) | Décision du 2026-12-07 : les 15 poignées de MODULATION sont retirées. | Aucune poignée attendue dans SOUND DESIGN avec les types par défaut | Linux : PASS ; macOS : PASS (ARCH-G4 n° 409, R2-B2 n° 197) |
+| FA-COLS, FB-COLS | R2F03aTests.cpp | (b) | Décision du 2026-12-08 (« Tous les potards off doivent être dans cette position avec impossibilité de tourner le potard ») ; règles OFF de CROSS du même jour. La profondeur d'une liaison absente (et, dans CROSS, d'une liaison vers un axe X / Y indisponible) est un potard OFF : flèches et Entrée ne la modifient plus. Le test l'exigeait pour les 16 et 39 rangées. | Une profondeur OFF est vérifiée dans le sens de la décision (liée, atteignable au clavier, aucune valeur changée, aucune saisie ouverte, état inchangé) ; critère complet pour les autres rangées | Linux : PASS (FM : 15 rangées OFF ; CROSS : 52) |
 | Recette Playwright : 2 tests par version du manuel | ARCH-G4, manual-playwright | — | Le site GitHub Pages de la recette n'existe plus | Prévu en phase 5 de la consigne | — |
 
 ## Restent à établir dans R2OTests.cpp
@@ -62,6 +70,12 @@ résultat obligatoire absent (DAY-RINGS). Dernière barrière propre : passage n
 | MX-COST-01 | 120 zones repeintes au repos dans MATRIX. | Coût au repos : défaut possible. |
 | MO-RING-GAP-01 | Anneaux hors du bouton (93), noms sur le disque ou coupés (150), noms traversés (95). | Géométrie des potards DAY face aux demandes du 2026-12-04 : jugement visuel du propriétaire. |
 | MO3-MSG-01 | À l'ouverture d'un projet, la barre d'état dit « State v6 migrated and loaded » au lieu de « State loaded ». | Format d'état v7 du 2026-12-09 (`be4efd7`) : lié au verrou du DSP (phase 4) et à `plugin/`, à arbitrer par le propriétaire. |
+
+## À arbitrer par le propriétaire
+
+| Échecs | Constat | Choix à soumettre |
+| --- | --- | --- |
+| FC-SWITCH, FC-POS, FC-KEYS, FC-SYNC, FC-WRITE, FC-ID, FC-COLS, FC-FILTER, FC-BUNDLE, FC-LABELS, FC-FADE, FC-PAINT, FD-ACT, FD-STATES-MOD, FD-REACH-MOD, FD-CREATE-MOD (R2F03aTests.cpp, 16) | Ils vérifient l'outil MODULATION d'ENGINEERING (vues NEURAL et TABLE, carte, LOCK). Décisions du 2026-12-07 : « je valide tous sauf Modulation , je me demande si il ne faudrait pas supprimer cet onglet ? c'est un doublon ave cmodulation dans sound design non ? », puis « oui ok je valide » (suppression de l'onglet après transfert de ses fonctions dans SOUND DESIGN › MATRIX). Depuis `c7d06a0`, l'adresse 2 d'ENGINEERING ouvre MATRIX ; l'outil existe encore dans le code mais aucune page ne le montre, et les tests lisent un outil masqué, de taille nulle (Linux et macOS : mêmes 16 échecs). MATRIX a ses propres critères (MX-*, cahier validé le 2026-12-03) ; ses colonnes et sa carte diffèrent de celles de l'outil. | Reporter sur MATRIX ce qui y a un équivalent et retirer le reste en citant la décision, retirer avec remplacement par les critères MX-*, ou tester l'outil masqué isolé. |
 
 ## Limites du banc Linux
 

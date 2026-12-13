@@ -12,16 +12,18 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   (ARCH-G4) va de nouveau jusqu'à la barrière des résultats ; elle y échoue sur les critères restants.
 - Suivi détaillé, groupe par groupe : [REMISE-EN-ORDRE-CI.md](REMISE-EN-ORDRE-CI.md). Retraits partiels :
   [REMISE-EN-ORDRE-RETIRED-CRITERIA.csv](REMISE-EN-ORDRE-RETIRED-CRITERIA.csv).
-- Groupes traités : R2-O (19 sur 24), R2-D, R2-M, R2-T (3 sur 5), DAY-RINGS. Premier contrôle macOS de l'ensemble :
-  passage ARCH-G4 sur la tête de branche (n° 407 ou suivant : un envoi de documents remplace un passage en attente,
-  le code testé reste celui de `a49af82`) et passage R2-B2 n° 197 sur `a49af82` (résultats du robot dans `run197-a49af82/`) ; les lire en premier. À arbitrer par le propriétaire : MO-RING-GAP-01 (aspect des
-  potards DAY à plusieurs anneaux) et MO3-MSG-01 (message « State v6 migrated and loaded » depuis le format v7 du
-  2026-12-09, lié à `plugin/` et au verrou du DSP, phase 4).
+- Groupes traités et confirmés sur macOS (ARCH-G4 n° 404 et n° 409, R2-B2 n° 197 : 87 échecs restants sur 115, aucun
+  nouveau) : R2-O (19 sur 24), R2-D, R2-M, R2-T (3 sur 5), DAY-RINGS. Groupes suivants : voir le suivi détaillé et la
+  section « À arbitrer par le propriétaire » de [REMISE-EN-ORDRE-CI.md](REMISE-EN-ORDRE-CI.md). À arbitrer aussi :
+  MO-RING-GAP-01 (aspect des potards DAY à plusieurs anneaux) et MO3-MSG-01 (message « State v6 migrated and loaded »
+  depuis le format v7 du 2026-12-09, lié à `plugin/` et au verrou du DSP, phase 4).
 
 ## Lire la CI
 
-- `gh` n'est pas authentifié dans l'espace de travail et l'API GitHub est refusée par le proxy. L'état des passages se lit
-  dans le navigateur intégré (page Actions publique) ; les journaux exigent une connexion GitHub.
+- Selon la session, `gh api` (REST) fonctionne ou non. Quand il fonctionne (13 décembre après-midi) :
+  `gh api "repos/Labtechno/subdestruckt/actions/runs?branch=feature/arch-g4-full-development&per_page=10"` donne l'état des
+  passages, et `gh api repos/Labtechno/subdestruckt/actions/jobs/<id>/logs` le journal complet (barrière comprise).
+  Sinon, l'état se lit dans le navigateur intégré (page Actions publique) ; les journaux exigent une connexion GitHub.
 - Le workflow R2-B2 verse ses résultats dans le dépôt (commit du robot) :
   `docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos/run<N>-<sha>/barrier.txt` et `wrapper-results.txt`. C'est la
   source la plus complète des échecs macOS, lisible sans connexion. Penser à `git pull --rebase` avant chaque envoi.
@@ -56,11 +58,11 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
 R2F03aTests (18, NEURAL et TABLE), R2ETests (8, ENGINEERING), Ui04Tests (6), R2STests (6), R2ITests (6 ; RI-NET-01 à 03 visent
 `NetworkView`, qui n'est plus montrée par aucune page de production depuis le panneau FM validé le 2026-12-07 :
 reprendre la vue isolée comme les bancs O-3, ou retirer avec remplacement par les critères du panneau FM, à soumettre
-au propriétaire), bancs dynamiques (6 : ENV-11, PB-N1,
-PB-N2, RS-01, SD-FOCUS, SD-RESIZE), R2TTests (RT-MENU-01 : aucune commande continue montrée dans ENGINEERING, à établir avec le groupe ENGINEERING ;
+au propriétaire), GestureTests.cpp (18 : bancs dynamiques ENV-11, PB-N1, PB-N2, RS-01, SD-FOCUS, SD-RESIZE ;
+reproductions PB-01a, PB-01d, PB-01e, PB-01f, PB-01m, PB-02a à PB-02e ; CORE-11, TRK-G), R2TTests (RT-MENU-01 : aucune commande continue montrée dans ENGINEERING, à établir avec le groupe ENGINEERING ;
 RT-SIZE-01 : PRISM et CARRIER à 240 px pour 232 ± 2 attendus depuis la demande du 2026-12-05, disposition DA-05),
 R2CTests (3),
-B205Tests (3), R2RTests, R2PTests, GestureTests, B206Tests, B204Tests (2 chacun), R2GTests, R2FTests, HudTests,
+B205Tests (3), R2RTests, R2PTests, B206Tests, B204Tests (2 chacun), R2GTests, R2FTests, HudTests,
 CoverageTests (1 chacun), et dans R2OTests : MX-SYNC-01, MX-LAY-01, MX-COST-01, MO-RING-GAP-01, MO3-MSG-01.
 
 Recette Playwright (site GitHub Pages absent) : phase 5, pas la phase 3.
