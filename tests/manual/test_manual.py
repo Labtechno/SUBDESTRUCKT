@@ -443,22 +443,27 @@ def test_versions_index(chromium_page, base_url):
 S01_EXPECTED = Path(__file__).with_name("s01_expected.json")
 
 
+# Remise en ordre, phase 5 (accord du propriétaire du 2026-12-13) : le site GitHub Pages de la recette n'existe plus ;
+# la plateforme S0.1 est prise dans les fichiers du dépôt (branche gh-pages, commit enregistré avec les empreintes) et
+# servie en local par la fixture s01_base, sans publication web. Les deux vérifications restent les mêmes : empreinte
+# SHA-256 de chacun des 22 fichiers, page chargée sans erreur avec le titre attendu.
 @pytest.mark.skipif(not S01_EXPECTED.exists(), reason="empreintes S0.1 non capturées")
-def test_s01_platform_unchanged():
+def test_s01_platform_unchanged(s01_base):
     exp = json.loads(S01_EXPECTED.read_text(encoding="utf-8"))
+    base = s01_base or exp["base"]
     for path, h in exp["files"].items():
-        data = urllib.request.urlopen(exp["base"] + path).read()
+        data = urllib.request.urlopen(base + path).read()
         assert hashlib.sha256(data).hexdigest() == h, path
 
 
 @pytest.mark.skipif(not S01_EXPECTED.exists(), reason="empreintes S0.1 non capturées")
-def test_s01_platform_still_works(pw):
+def test_s01_platform_still_works(pw, s01_base):
     exp = json.loads(S01_EXPECTED.read_text(encoding="utf-8"))
     b = pw.chromium.launch()
     pg = b.new_page()
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
-    pg.goto(exp["base"])
+    pg.goto(s01_base or exp["base"])
     pg.wait_for_load_state("load")
     assert errs == []
     assert pg.title() == exp["title"]

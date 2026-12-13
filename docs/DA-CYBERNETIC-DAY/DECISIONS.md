@@ -201,3 +201,17 @@ suivantes lui ont alors été posées dans un questionnaire à cocher ; réponse
 |---|---|---|
 | « Verrou du DSP : validez-vous l'amendement ? Depuis le verrou du 27 novembre, 18 changements ont touché le cœur du son. 11 ont votre levée du verrou explicite. Les 7 autres ont été faits par Codex du 7 au 9 décembre, à votre demande mais sans levée du verrou. Parmi eux, 4 points n'ont aucune citation de vous : le Random contextuel, le choix d'une autre banque avant Randomize, la remise au défaut des réglages inactifs, et la taille maximale d'un preset portée à 64 Mo. Détail dans docs/V1-DSP-LOCK-AMENDEMENTS.md. C'est votre décision, je ne recommande rien. » | « Tout valider » (« La référence du verrou devient le cœur actuel (735 réglages, sauvegardes en version 6, ou 7 si une liaison est OFF). Je mets à jour le document du verrou. ») | Les 18 changements de `source/` listés dans `V1-DSP-LOCK-AMENDEMENTS.md`, y compris les quatre points sans citation, sont validés. Nouvelle référence du verrou : `source/` de `be4efd7` (§ 8 de `V1-DSP-FINAL-LOCK.md`). Toute modification ultérieure de ce périmètre exige toujours une autorisation préalable. |
 | « Le message « State v6 migrated and loaded » s'affiche à chaque ouverture de projet, alors qu'aucune migration n'a eu lieu : la version 6 est le format écrit normalement aujourd'hui. La correction tient en une seule ligne du dossier plugin/, et j'ai besoin de votre autorisation pour toucher à ce dossier. M'autorisez-vous à la faire ? » | « Oui, corriger (Recommandé) » (« Je change une ligne de plugin/PluginProcessor.cpp : le message n'annonce une migration que pour les vrais anciens formats. Le test MO3-MSG-01 doit alors passer. ») | Autorise cette seule correction dans `plugin/PluginProcessor.cpp` ; aucune autre modification de `plugin/`. |
+
+## Remise en ordre du dépôt — phase 5 autorisée, 13 décembre 2026
+
+Question posée par Claude dans un questionnaire à cocher, réponse lue vers 20 h 20 : « Phase 4 terminée : le verrou du
+DSP est validé et le message « State v6 » est corrigé. La CI confirme 19 échecs restants, tous liés à l'interface, et
+aucun nouveau. Votre consigne prévoit un arrêt à la fin de chaque phase. Que fait-on ensuite ? » Option cochée :
+« Phase 5, recette (Recommandé) » (« Je fais tourner les 2 tests Playwright du manuel sur la page de recette tirée du
+dépôt, sans publication web. L'installateur reste hors périmètre. Le job de la CI qui échoue aujourd'hui
+(manual-playwright) doit alors passer. »).
+
+Portée : phase 5 de la consigne. Les deux tests de la plateforme de recette S0.1 tournent sur ses fichiers pris dans le
+dépôt (branche gh-pages, commit enregistré avec les empreintes), servis en local par la CI ; ce qu'ils vérifient ne
+change pas. Aucune publication web, aucun changement de visibilité du dépôt, installateur non touché. La phase 6
+demande un nouvel accord.

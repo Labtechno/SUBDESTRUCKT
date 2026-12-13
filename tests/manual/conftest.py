@@ -2,6 +2,8 @@
 
 MANUAL_BASE : URL de base des manuels (défaut : serveur local sur manual/dist), ex. https://labtechno.github.io/SUBDESTRUCKT/manual/
 S01_URL     : plateforme d'écoute S0.1 à vérifier en non-régression (facultatif, tests ignorés si absent).
+S01_DIR     : dossier de la plateforme S0.1 prise dans les fichiers du dépôt (branche gh-pages, commit des empreintes) ;
+              servie en local, sans publication web, et prioritaire sur S01_URL (remise en ordre, phase 5).
 """
 import functools
 import http.server
@@ -60,6 +62,21 @@ def base_url():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{srv.server_address[1]}/"
     srv.shutdown()
+
+
+@pytest.fixture(scope="session")
+def s01_base():
+    """Plateforme d'écoute S0.1 : S01_DIR servi en local (fichiers du dépôt, mêmes requêtes Range que GitHub Pages),
+    sinon S01_URL, sinon None (l'adresse publiée enregistrée avec les empreintes est alors utilisée)."""
+    folder = os.environ.get("S01_DIR")
+    if folder:
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Quiet, directory=folder))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        yield f"http://127.0.0.1:{srv.server_address[1]}/"
+        srv.shutdown()
+        return
+    env = os.environ.get("S01_URL")
+    yield env.rstrip("/") + "/" if env else None
 
 
 @pytest.fixture(scope="session")

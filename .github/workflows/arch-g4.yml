@@ -372,6 +372,18 @@ jobs:
           python -m playwright install --with-deps chromium webkit
       - name: Construction du manuel
         run: python manual/build.py
+      - name: Plateforme de recette S0.1 prise dans les fichiers du depot (sans publication web)
+        # Remise en ordre, phase 5 (accord du proprietaire du 2026-12-13) : le site GitHub Pages de la recette n'existe
+        # plus. La plateforme est extraite du commit de la branche gh-pages enregistre avec ses empreintes
+        # (tests/manual/s01_expected.json) et servie en local par les tests ; les empreintes restent verifiees.
+        run: |
+          set -euo pipefail
+          commit=$(python -c "import json;print(json.load(open('tests/manual/s01_expected.json'))['ghPagesCommit'])")
+          git fetch --no-tags --quiet --depth 1 origin "$commit"
+          mkdir -p "$RUNNER_TEMP/recette-s01"
+          git archive "$commit" | tar -x -C "$RUNNER_TEMP/recette-s01"
+          echo "S01_DIR=$RUNNER_TEMP/recette-s01" >> "$GITHUB_ENV"
+          echo "plateforme S0.1 : commit $commit, $(find "$RUNNER_TEMP/recette-s01" -type f | wc -l) fichiers"
       - name: Tests Playwright par edition
         run: |
           set -o pipefail
