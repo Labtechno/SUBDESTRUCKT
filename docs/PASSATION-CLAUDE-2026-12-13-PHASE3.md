@@ -14,8 +14,8 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   [REMISE-EN-ORDRE-RETIRED-CRITERIA.csv](REMISE-EN-ORDRE-RETIRED-CRITERIA.csv).
 - Phase 3 terminée côté tests : rapport [REMISE-EN-ORDRE-PHASE-3.md](REMISE-EN-ORDRE-PHASE-3.md). Barrière d'ARCH-G4 :
   115 échecs non attendus au départ, 38 au passage n° 420, aucun nouveau à aucun envoi ; le dernier envoi (retrait des
-  tests de l'ancien outil MODULATION, réponse « Retire » du propriétaire à la question n° 9) en attend 20 au n° 421.
-  Ajouter la ligne du n° 421 au tableau « Suivi macOS » de `REMISE-EN-ORDRE-CI.md` une fois son verdict lu.
+  tests de l'ancien outil MODULATION, réponse « Retire » du propriétaire à la question n° 9) donne 20 au n° 421
+  (confirmé, aucun nouveau).
 - Restent : 19 échecs qui demandent une modification de l'interface (liste dans `REMISE-EN-ORDRE-CI.md`, section « En
   attente des demandes du propriétaire sur l'interface » ; précision du propriétaire du 13 décembre à 14 h 26 : « Relis
   j ai demandé de ne pas passer de temps sur l interface »), et MO3-MSG-01, qui attend la phase 4 (`plugin/`).
@@ -24,7 +24,8 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   Les tests de SOUND DESIGN › MATRIX sont à réécrire après ses modifications de l'interface ; quatre fonctions de
   l'ancien outil MODULATION n'y sont pas (raison d'une liaison inactive, Inspector depuis une rangée, Entrée dans le
   réseau, message de liste vide), signalées au propriétaire.
-- Suite : la phase 4 ne commence pas sans l'accord du propriétaire ; les échecs d'interface attendent ses demandes.
+- Suite : la phase 4 ne commence pas sans l'accord du propriétaire (question n° 10, posée vers 17 h 10, dans le
+  questionnaire, document `q10`, ou dans la conversation) ; les échecs d'interface attendent ses demandes.
 
 ## Lire la CI
 

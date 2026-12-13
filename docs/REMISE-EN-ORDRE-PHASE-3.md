@@ -15,9 +15,9 @@ corrections déjà prêtes.
 
 ## Résultat
 
-**La barrière d'ARCH-G4 est passée de 115 échecs non attendus à 38 au passage n° 420, sans aucun échec nouveau à aucun
-envoi.** L'envoi de ce rapport retire 18 tests de l'ancien outil MODULATION : 20 échecs attendus au passage suivant
-(n° 421). Suivi passage par passage : tableau « Suivi macOS » de [REMISE-EN-ORDRE-CI.md](REMISE-EN-ORDRE-CI.md).
+**La barrière d'ARCH-G4 est passée de 115 échecs non attendus à 20 (passage n° 421, confirmé), sans aucun échec
+nouveau à aucun envoi.** Suivi passage par passage : tableau « Suivi macOS » de
+[REMISE-EN-ORDRE-CI.md](REMISE-EN-ORDRE-CI.md).
 
 - **Tests adaptés aux décisions du propriétaire** (anciennes organisations, potards OFF verrouillés, six pages de SOUND
   DESIGN, cinq pages d'ENGINEERING, zoom manuel des enveloppes, bandeau compacté, trente tables d'ondes, Random) :
@@ -33,7 +33,7 @@ envoi.** L'envoi de ce rapport retire 18 tests de l'ancien outil MODULATION : 20
 - **Banc d'essai** : arrêt de la suite wrapper (phase 2), DAY-RINGS, inventaire S-SAME-01, dénominateurs de couverture
   republiés (COV-R1).
 
-## Ce qui restera (20 échecs) et pourquoi
+## Ce qui reste (20 échecs) et pourquoi
 
 | Reste | Échecs | Raison | Ce qu'il faut |
 | --- | --- | --- | --- |
@@ -46,13 +46,13 @@ d'une liaison inactive dans les rangées, l'ouverture de l'Inspector depuis une 
 Entrée dans le réseau, le message de liste vide.
 
 La CI ne peut donc pas être entièrement verte à la fin de la phase 3 : les 20 échecs restants attendent des demandes
-sur l'interface ou la phase 4. La phase 4 ne commence pas sans l'accord du propriétaire.
+sur l'interface ou la phase 4. La phase 4 ne commence pas sans l'accord du propriétaire (question n° 10, posée le 13 décembre vers 17 h 10).
 
 ## Preuves
 
 | Preuve | Où |
 | --- | --- |
-| Barrière de chaque passage | Journaux du job `build-test-package` d'ARCH-G4, n° 404 à 420 (et n° 421 pour cet envoi) ; tableau « Suivi macOS » de `REMISE-EN-ORDRE-CI.md` |
+| Barrière de chaque passage | Journaux du job `build-test-package` d'ARCH-G4, n° 404 à 421 ; tableau « Suivi macOS » de `REMISE-EN-ORDRE-CI.md` |
 | Banc du panneau FM sur macOS | ARCH-G4 n° 419 : `RESULT FM-INTERACTIONS PASS banc du panneau FM de SOUND DESIGN : 40 controles, 0 echec` |
 | Adaptations et retraits | `REMISE-EN-ORDRE-CI.md` (Échecs traités) et `REMISE-EN-ORDRE-RETIRED-CRITERIA.csv` |
 | Décisions du propriétaire | `DA-CYBERNETIC-DAY/DECISIONS.md`, sections des 13 décembre |
