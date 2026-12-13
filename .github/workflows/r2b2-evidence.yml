@@ -5,9 +5,12 @@
 #  2. exécute le banc GC-01 (tests/perf/Gc01Bench.cpp) en ALTERNANT la référence 0.4.1 (GC01_REF_SHA, arbre exporté par
 #     git archive, même banc) et l'arbre courant : référence, courant, référence, courant (CE-B2-04). Tant que
 #     GC01_REF_SHA est vide, l'arbre courant EST la référence (ligne de base : deux exécutions pour la dispersion) ;
-#  3. verse les journaux bruts dans docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/{PB,GC01}/macos/ par un commit [skip ci] ;
-#  4. sur les jalons dont le message de commit contient [captures], verse les captures de PRODUCTION (MainEditor réel, rendu
-#     hors écran, distinctes des planches du laboratoire) dans .../CAPTURES/macos/<run>-<sha>/ ;
+#  3. verse les résumés texte (.txt) dans docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/{PB/runs,GC01}/macos/ par un commit
+#     du robot, qui ne relance pas la CI. Décision du propriétaire du 13 décembre 2026 (« Résumés seuls + ménage ») : images,
+#     tableaux et journaux bruts ne sont plus versés ; ils restent 30 jours dans l'artefact du passage ;
+#  4. les captures de PRODUCTION (MainEditor réel, rendu hors écran, distinctes des planches du laboratoire) sont produites à
+#     chaque passage dans out/prod/ et restent dans l'artefact ; elles ne sont plus versées dans .../CAPTURES/macos/ (le
+#     marqueur [captures] n'a plus d'effet depuis le 13 décembre 2026) ;
 #  5. sur les commits dont le message contient [gc01-campagne], exécute la campagne comparative ciblée de CE-B2-10 : cinq
 #     alternances référence / courant au lieu de deux (même banc, même méthodologie), analysée par tools/gc01_campaign.py.
 # CE-B2-12 : un dossier par campagne (run<N>-<SHA>), fiche d'identification campaign.txt dans chaque dossier versé, refus de
@@ -169,29 +172,17 @@ jobs:
             echo "fin (UTC)     : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "resultat      : $(tail -1 out/pb/barrier.txt)"
             echo "GC-01         : voir gc01-verdicts.txt et gc01-campagne.txt du dossier GC01"
+            echo "artefact      : r2b2-evidence-macos-${{ github.run_number }} (images, tableaux, captures et journaux bruts, conserves 30 jours)"
           } > out/campaign.txt
           cat out/campaign.txt
+          # decision du proprietaire du 13 decembre 2026 (« Resumes seuls + menage ») : seuls les resumes texte (.txt) sont
+          # verses ; images, tableaux, captures de production et journaux bruts restent dans l'artefact du passage (30 jours)
           mkdir -p "$DEST_PB/$run_tag" "$DEST_GC/$run_tag"
-          cp out/pb/* "$DEST_PB/$run_tag/"
+          cp out/pb/*.txt "$DEST_PB/$run_tag/"
           cp out/campaign.txt "$DEST_PB/$run_tag/"
-          cp -R "out/gc01/$run_tag/." "$DEST_GC/$run_tag/"
+          cp "out/gc01/$run_tag/"*.txt "$DEST_GC/$run_tag/"
           cp out/campaign.txt "$DEST_GC/$run_tag/"
-          # captures de production (MainEditor reel, rendu hors ecran) : seulement sur les jalons marques [captures]
-          if git log -1 --format=%B | grep -qF '[captures]'; then
-            tag="$TAG"
-            shopt -s nullglob
-            caps=(out/prod/*.png)
-            echo "captures de production produites : ${#caps[@]}"
-            if [ ${#caps[@]} -gt 0 ]; then
-              mkdir -p "$DEST_CAP/$tag"
-              cp "${caps[@]}" "$DEST_CAP/$tag/"
-              cp out/pb/machine.txt "$DEST_CAP/$tag/machine.txt"
-              cp out/campaign.txt "$DEST_CAP/$tag/campaign.txt"
-              git add "$DEST_CAP"
-            else
-              echo "::warning::AUCUNE CAPTURE DE PRODUCTION PRODUITE"
-            fi
-          fi
+          ls -la "$DEST_PB/$run_tag" "$DEST_GC/$run_tag"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$DEST_PB" "$DEST_GC"
