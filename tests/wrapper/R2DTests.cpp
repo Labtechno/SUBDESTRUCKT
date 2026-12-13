@@ -84,7 +84,9 @@ juce::Viewport* enclosingViewport(juce::Component& view) {
 }
 
 // R2-O (O-2, déclaré) : cinq pages depuis la mise en service de MATRIX (décision du propriétaire du 2026-12-04, 15 h 57)
-constexpr int kSdPages = 5;
+// Decision du proprietaire du 2026-12-07 (« Dans sound design , je veux un onglet pour la wavetable et un onglet pour la
+// fm ») : six pages, WAVETABLE, FM, CROSS, PROCESS, MODULATION et MATRIX (adaptation declaree).
+constexpr int kSdPages = 6;
 TabStrip* pageStrip(juce::Component& view) {  // rangée des pages de la nouvelle vue
   TabStrip* t = nullptr;
   walk(view, [&](juce::Component& c) {
@@ -230,7 +232,8 @@ void soloNavV2(SdRig& rig) {
       if (tabNow() != k) fail("page " + std::to_string(k) + " au clavier (gauche)" + at);
     }
   }
-  // WT et FM ensemble sur ENGINES ; CROSS sur sa page
+  // Adaptation declaree : la decision du 2026-12-07 remplace celle du 2026-12-02 (WT et FM ensemble sur ENGINES) ;
+  // WT sur WAVETABLE, FM sur FM, CROSS sur sa page.
   rig.configure(1440, 900, false);
   const auto domainsShown = [&](int page) {
     rig.m->showSubTab(1, page);
@@ -239,11 +242,13 @@ void soloNavV2(SdRig& rig) {
     for (auto* b : rig.m->visibleControls()) d.insert(static_cast<int>(domainOf(b->boundId())));
     return d;
   };
-  const auto eng = domainsShown(0), crs = domainsShown(1);
-  if (eng.count(static_cast<int>(Domain3::Wt)) == 0 || eng.count(static_cast<int>(Domain3::Fm)) == 0) fail("WT et FM pas ensemble sur ENGINES");
+  const auto wtp = domainsShown(sbd::testsupport::soundTab(*rig.m, "WAVETABLE")), fmp = domainsShown(sbd::testsupport::soundTab(*rig.m, "FM")),
+             crs = domainsShown(sbd::testsupport::soundTab(*rig.m, "CROSS"));
+  if (wtp.count(static_cast<int>(Domain3::Wt)) == 0) fail("WT absent de WAVETABLE");
+  if (fmp.count(static_cast<int>(Domain3::Fm)) == 0) fail("FM absent de sa page");
   if (crs.count(static_cast<int>(Domain3::Cross)) == 0) fail("CROSS absent de sa page");
-  // aller-retour sans perte : composants, zoom choisi
-  rig.m->showSubTab(1, 3);
+  // aller-retour sans perte : composants, zoom choisi (MODULATION et les autres pages retrouvees par leur nom)
+  rig.m->showSubTab(1, sbd::testsupport::soundTab(*rig.m, "MODULATION"));
   rig.m->refreshLayout();
   std::vector<juce::Component*> before;
   walk(*rig.m->currentView(), [&](juce::Component& c) {
@@ -256,7 +261,8 @@ void soloNavV2(SdRig& rig) {
   if (ed == nullptr) fail("editeur d'enveloppe introuvable");
   else {
     ed->setWindow(2.9);
-    for (int page : {1, 0, 2, 3}) {
+    for (const char* name : {"CROSS", "WAVETABLE", "FM", "PROCESS", "MODULATION"}) {
+      const int page = sbd::testsupport::soundTab(*rig.m, name);
       rig.m->showSubTab(1, page);
       rig.m->refreshLayout();
       rig.m->refreshNow();
@@ -272,7 +278,7 @@ void soloNavV2(SdRig& rig) {
   const bool ok = bad == 0 && clicks == 2 * kSdPages && keys == 4 * (kSdPages - 1);
   TK_CHECK(ok);
   tk::result("SD-SOLO-NAV", ok,
-             "nouvelle vue (WS-S09) : WT et FM ensemble sur ENGINES, CROSS sur sa page (decision du proprietaire du 2026-12-02) ; cinq pages (MATRIX en service) atteintes par la rangee des pages "
+             "nouvelle vue (WS-S09) : WT sur WAVETABLE, FM sur FM, CROSS sur sa page (decision du proprietaire du 2026-12-07) ; six pages (MATRIX en service) atteintes par la rangee des pages "
              "au clic (%d) et au clavier (%d) a 960x640 et 1440x900 ; aller-retour sans perte (memes composants, zoom choisi garde) ; nom accessible : ecarts %d%s%s",
              clicks, keys, bad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
@@ -306,7 +312,11 @@ void wsContextOrderV2(SdRig& rig) {
     // pleine largeur : les quatre pages ; en pile : PROCESS (hauteur qui dépend des types) et MODULATION, défilées à
     // mi-course
     // R2-O (O-2, déclaré) : la page MATRIX (4) est relevée aussi depuis sa mise en service
-    const Case cases[] = {{1440, 900, 0}, {1440, 900, 1}, {1440, 900, 2}, {1440, 900, 3}, {1440, 900, 4}, {1180, 760, 2}, {960, 640, 2}, {960, 640, 3}};
+    // Adaptation declaree (decision du proprietaire du 2026-12-07, onglets WAVETABLE et FM separes) : six pages pleine
+    // largeur ; PROCESS et MODULATION en pile, retrouvees par leur nom.
+    const int proc = sbd::testsupport::soundTab(*rig.m, "PROCESS"), modu = sbd::testsupport::soundTab(*rig.m, "MODULATION");
+    const Case cases[] = {{1440, 900, 0}, {1440, 900, 1}, {1440, 900, 2}, {1440, 900, 3}, {1440, 900, 4}, {1440, 900, 5},
+                          {1180, 760, proc}, {960, 640, proc}, {960, 640, modu}};
     for (const auto& cs : cases) {
       rig.configure(cs.w, cs.h, false);
       rig.m->showSubTab(1, cs.tab);
@@ -400,7 +410,7 @@ void wsContextOrderV2(SdRig& rig) {
     const bool ok = steps > 0 && bad == 0 && counter && scrolled > 0;
     TK_CHECK(ok);
     tk::result("WS-S01", ok,
-               "nouvelle vue : contexte (espace, page, rangee des pages, position de defilement) releve dans %d cas (5 pages pleine largeur ; PROCESS et MODULATION en pile, %d "
+               "nouvelle vue : contexte (espace, page, rangee des pages, position de defilement) releve dans %d cas (6 pages pleine largeur ; PROCESS et MODULATION en pile, %d "
                "defiles a mi-course) : %d verifications apres 200 rafraichissements, %d automations de choix ou d'interrupteur par l'hote, Undo et Redo ; changements de contexte "
                "sans action %d%s%s (recalages du defilement sur un contenu devenu plus court, admis : %d) ; contre-epreuve (clic sur la rangee des pages) %d",
                static_cast<int>(std::size(cases)), scrolled, steps, automated, bad, first.empty() ? "" : " ; premier : ", first.c_str(), clamped, counter ? 1 : 0);
@@ -428,7 +438,7 @@ void wsContextOrderV2(SdRig& rig) {
     for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {960, 640}}) {
       const std::string at = " a " + std::to_string(sz.x) + "x" + std::to_string(sz.y);
       rig.configure(sz.x, sz.y, false);
-      rig.m->showSubTab(1, 2);
+      rig.m->showSubTab(1, sbd::testsupport::soundTab(*rig.m, "PROCESS"));  // adaptation declaree (2026-12-07)
       rig.m->refreshLayout();
       settle();
       auto* view = rig.m->currentView();

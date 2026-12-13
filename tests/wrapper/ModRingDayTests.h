@@ -17,7 +17,9 @@ static int testDayModRings(const char* directory) {
   TK_CHECK(p.setBank("factory:basic"));
   std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditorAndMakeActive());
   auto* m = dynamic_cast<MainEditor*>(editor.get());
-  if (!m) { tk::result("DAY-RINGS", false, "editor missing"); return tk::finish("day_mod_rings"); }
+  // Banc ciblé (SBD_DAY_MOD_RINGS_TEST) : son échec passe par le code de sortie, pas par un identifiant de la suite
+  // principale (remise en ordre, phase 3 : DAY-RINGS n'y était jamais émis et manquait à la barrière).
+  if (!m) { TK_CHECK(m != nullptr); return tk::finish("day_mod_rings"); }
   juce::Component host;
   host.setBounds(0, 0, 1440, 900); host.addToDesktop(0); host.setVisible(true); host.addAndMakeVisible(*m);
   m->setSize(1440, 900); m->context().modRings = true;

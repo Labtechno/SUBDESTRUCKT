@@ -26,6 +26,7 @@
 #include "ui/ModEditors.h"
 #include "ui/Views.h"
 #include "ui/r2/R2Painters.h"
+#include "SoundTabs.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -164,7 +165,7 @@ void captureR2M(const char* dir) {
     host.setBounds(0, 0, 1440, 900);
     m->setBounds(0, 0, 1440, 900);
     m->showSpace(1);
-    m->showSubTab(1, 3);
+    m->showSubTab(1, sbd::testsupport::soundTab(*m, "MODULATION"));  // adaptation declaree (2026-12-07)
     m->refreshNow();
     m->refreshLayout();
     const auto img = m->createComponentSnapshot(m->getLocalBounds(), true, 1.0f);
@@ -188,7 +189,7 @@ void captureR2M(const char* dir) {
     host.setBounds(0, 0, 1440, 900);
     m->setBounds(0, 0, 1440, 900);
     m->showSpace(1);
-    m->showSubTab(1, 2);
+    m->showSubTab(1, sbd::testsupport::soundTab(*m, "PROCESS"));  // adaptation declaree (2026-12-07)
     m->refreshNow();
     m->refreshLayout();
     const auto img = m->createComponentSnapshot(m->getLocalBounds(), true, 1.0f);
@@ -264,7 +265,7 @@ struct RigM {
     m->setBounds(0, 0, 1440, 900);
     m->useSoundDesignV2();
     m->showSpace(1);
-    m->showSubTab(1, 3);
+    m->showSubTab(1, sbd::testsupport::soundTab(*m, "MODULATION"));  // adaptation declaree (2026-12-07)
     m->refreshLayout();
   }
   ~RigM() {
@@ -950,7 +951,7 @@ void testR2MLayout() {
     r.host.setBounds(0, 0, sz.x, sz.y);
     r.m->setBounds(0, 0, sz.x, sz.y);
     r.m->showSpace(1);
-    r.m->showSubTab(1, 2);
+    r.m->showSubTab(1, sbd::testsupport::soundTab(*r.m, "PROCESS"));  // adaptation declaree (2026-12-07)
     worstProcess(r, false);
     r.m->refreshLayout();
     worstProcess(r, true);
@@ -985,7 +986,13 @@ void testR2MLayout() {
   int subTabs = 0, strips = 0;
   // MM-4 (déclaré, 2026-12-04) : le second contexte de MODULATION (options des LFO montrées par leurs boutons OPTIONS)
   // n'est pas un onglet — aucune rangée d'onglets n'est dessinée pour lui (compte `strips` ci-dessous) ; il est exclu
-  for (int tab = 0; tab < r.m->numTabs(1); ++tab) subTabs += (r.m->numSubContexts(1, tab) > 1 && tab != 3) ? 1 : 0;
+  // Adaptation declaree (decision du proprietaire du 2026-12-07, onglets WAVETABLE et FM separes) : MODULATION est
+  // retrouvee par son nom, plus par son ancien rang.
+  const int modTab = sbd::testsupport::soundTab(*r.m, "MODULATION");
+  // Les seize contextes de la page FM sont les liaisons de son editeur d'interactions (OPn -> OPm, maquette FM validee le
+  // 2026-12-07), choisies dans le reseau : aucune rangee d'onglets (compte `strips`). Exclus comme ceux de MODULATION.
+  const int fmTab = sbd::testsupport::soundTab(*r.m, "FM");
+  for (int tab = 0; tab < r.m->numTabs(1); ++tab) subTabs += (r.m->numSubContexts(1, tab) > 1 && tab != modTab && tab != fmTab) ? 1 : 0;
   std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
     for (auto* ch : c.getChildren()) {
       if (dynamic_cast<TabStrip*>(ch) != nullptr) ++strips;
@@ -994,9 +1001,10 @@ void testR2MLayout() {
   };
   if (auto* view = r.m->currentView()) walk(*view);
   // R2-O (O-2, déclaré) : page MATRIX en service (décision du propriétaire du 2026-12-04, 15 h 57) : cinq pages
-  const bool ok3 = r.m->numTabs(1) == 5 && subTabs == 0 && strips == 1 && ok1;
+  // Decision du 2026-12-07 (onglets WAVETABLE et FM separes) : six pages
+  const bool ok3 = r.m->numTabs(1) == 6 && subTabs == 0 && strips == 1 && ok1;
   TK_CHECK(ok3);
-  tk::result("RM-TAB-01", ok3, "pages %d (5 attendues, MATRIX en service), pages a sous-contextes %d, rangees d'onglets dans la vue %d (1 attendue : les pages) ; pages tenues sans defilement : %s",
+  tk::result("RM-TAB-01", ok3, "pages %d (6 attendues : WAVETABLE et FM separes, MATRIX en service), pages a sous-contextes %d, rangees d'onglets dans la vue %d (1 attendue : les pages) ; pages tenues sans defilement : %s",
              r.m->numTabs(1), subTabs, strips, ok1 ? "oui (RM-LAY-01)" : "NON");
 }
 
@@ -1089,7 +1097,7 @@ void testR2MControls() {
       (isType ? types : ctl).push_back(b);
     }
   ctl.insert(ctl.end(), types.begin(), types.end());
-  int tested = 0, gestures = 0, value = 0, undo = 0;
+  int tested = 0, gestures = 0, value = 0, undo = 0, locked = 0, lockedBad = 0;
   for (auto* b : ctl) {
     const auto id = b->boundId();
     const auto& sp = paramSpec(id);
@@ -1106,6 +1114,21 @@ void testR2MControls() {
     } else {
       const float lo = sp.minValue + 0.3f * (sp.maxValue - sp.minValue), hi = sp.minValue + 0.7f * (sp.maxValue - sp.minValue);
       target = std::abs(before - lo) > std::abs(before - hi) ? lo : hi;
+    }
+    // Adaptation declaree (decision du proprietaire du 2026-12-08 : « Tous les potards off doivent etre dans cette position
+    // avec impossibilite de tourner le potard ») : un potard OFF ne doit ni ouvrir de geste hote ni changer de valeur ;
+    // il est verifie dans ce sens, sans Undo (aucune transaction a annuler).
+    if (auto* cc = dynamic_cast<ContinuousControl*>(b); cc != nullptr && !cc->isValueEditable()) {
+      ++locked;
+      GestM g0;
+      hp->addListener(&g0);
+      b->userSet(target);
+      hp->removeListener(&g0);
+      if (g0.begins != 0 || g0.ends != 0 || std::abs(r.get(id) - before) > 1e-6f) {
+        ++lockedBad;
+        if (first.empty()) first = std::string("potard OFF modifie : ") + sp.stableId;
+      }
+      continue;
     }
     GestM g;
     hp->addListener(&g);
@@ -1129,13 +1152,13 @@ void testR2MControls() {
     if (isType) r.m->refreshNow();  // les réglages du module suivent (les commandes testées avant ne servent plus)
   }
   const bool ok = !before.empty() && lost == 0 && scopeMissing == 0 && typeMissing == 0 && typeStates > 0 && tested == static_cast<int>(ctl.size()) && gestures == 0 &&
-                  value == 0 && undo == 0;
+                  value == 0 && undo == 0 && lockedBad == 0;
   TK_CHECK(ok);
   tk::result("RM-CTL-01", ok,
              "ancien SOUND DESIGN (tous onglets et sous-contextes) %d parametres, nouveau %d : absents du nouveau %d ; domaines du SOUND DESIGN non montres en entier %d ; "
              "%d etats de type (9 modules) : reglage du type non montre %d ; %d commandes : geste hote autre qu'un debut et une fin %d, valeur differente %d, Undo qui ne rend "
-             "pas la valeur %d%s%s",
-             static_cast<int>(before.size()), static_cast<int>(after.size()), lost, scopeMissing, typeStates, typeMissing, tested, gestures, value, undo,
+             "pas la valeur %d ; dont potards OFF verrouilles %d, modifies %d%s%s",
+             static_cast<int>(before.size()), static_cast<int>(after.size()), lost, scopeMissing, typeStates, typeMissing, tested, gestures, value, undo, locked, lockedBad,
              first.empty() ? "" : " ; premier : ", first.c_str());
 }
 

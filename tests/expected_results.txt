@@ -561,7 +561,6 @@ wrapper RT-PRISM-01
 wrapper RT-CAR-01
 wrapper RT-MENU-01
 wrapper RT-GRIP-01
-wrapper DAY-RINGS
 core WT-CAT-01
 core WT-CAT-02
 core WT-CAT-03
