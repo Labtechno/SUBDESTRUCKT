@@ -41,7 +41,13 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
 - **Phase 5 terminée** (accord du 13 décembre vers 20 h 20) : [REMISE-EN-ORDRE-PHASE-5.md](REMISE-EN-ORDRE-PHASE-5.md) ;
   la recette S0.1 est servie depuis le commit gh-pages enregistré avec ses empreintes ; job manual-playwright vert
   (ARCH-G4 n° 428).
-- Les échecs d'interface attendent les demandes du propriétaire ; la phase 6 demande son accord.
+- **Phase 6 exécutée** (accord du 13 décembre vers 21 h 24, propositions cochées vers 21 h 35) :
+  [REMISE-EN-ORDRE-PHASE-6.md](REMISE-EN-ORDRE-PHASE-6.md). Script d'essai Mac : option `--commit=<sha>`, par défaut le
+  commit de la copie de travail. R2-B2 ne verse plus que les résumés texte ; images et tableaux des passages non cités
+  retirés de la version courante (22 363 fichiers, 5 456 Mo ; historique intact, restauration depuis `f5bbdbc8`) ; les
+  60 passages cités par un rapport et le référentiel `GC01/macos/run5-0d576ed` sont gardés. Workflows DA-05 × 3
+  désactivés.
+- Les échecs d'interface attendent les demandes du propriétaire. Les phases de la consigne sont terminées.
 
 ## Lire la CI
 
@@ -52,6 +58,8 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
 - Le workflow R2-B2 verse ses résultats dans le dépôt (commit du robot) :
   `docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos/run<N>-<sha>/barrier.txt` et `wrapper-results.txt`. C'est la
   source la plus complète des échecs macOS, lisible sans connexion. Penser à `git pull --rebase` avant chaque envoi.
+  Depuis la phase 6, seuls les résumés texte sont versés : images, tableaux et captures sont dans l'artefact
+  `r2b2-evidence-macos-<N>` du passage (30 jours).
 - Accès en écriture : `add_repo` (owner `Labtechno`, repo `SUBDESTRUCKT`, access `push`) puis clone dans
   `/home/claude/subdestruckt`. Procédure d'envoi inchangée (message par fichier, contrôle du marqueur de saut de CI,
   `pull --rebase`, `push.negotiate`, vérification du passage sur le SHA de tête).

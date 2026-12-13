@@ -62,6 +62,7 @@ Suivi macOS (barrière d'ARCH-G4, même ensemble d'échecs que la suite R2-B2) :
 | ARCH-G4 n° 425 | `58d22ed` (MO3-MSG-01, amendement du verrou validé) | 19 | MO3-MSG-01 passe, AUT-07 inchangé (PASS) ; restent 19 échecs, tous d'interface ; aucun échec nouveau |
 | ARCH-G4 n° 427 | `b9be9ff` (phase 5 : recette S0.1 servie depuis les fichiers du dépôt) | 19 | barrière inchangée ; job manual-playwright : les empreintes passent, le titre échoue dans 2 éditions sur 6 (campagne déjà chargée) |
 | ARCH-G4 n° 428 | `14b9ee8` (titre de la recette relevé dès l'analyse de la page) | 19 | **job manual-playwright vert** (six éditions) ; barrière inchangée, aucun échec nouveau |
+| ARCH-G4 n° 429 | `f5bbdbc` (documents de la phase 5) | 19 | mêmes 19 échecs qu'au n° 428 ; manual-playwright, local-build-script et RealtimeSanitizer verts ; FM-INTERACTIONS, LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01 et MO3-MSG-01 PASS ; aucun échec nouveau |
 
 ## Échecs traités
 
@@ -162,6 +163,15 @@ gabarits), RG-FLOW, RI-HOLD-02 et RI-HOLD-05 (choix n° 7), MICRO-COLON et ENG-T
 (géométrie des potards), RP-TXT-01 (texte de bulle à valider), RP-GEST-01 (un geste sur l'écran d'enveloppe, sur macOS), HUD-CTX (rendu d'un afficheur de DIAGNOSTICS),
 B204-APPLY et M1-APPLY (microcopie : onglet ENGINES devenu WAVETABLE et FM, CHAR M, textes français restants, liés au
 choix n° 8), MX-SYNC-01 et MX-LAY-01 (rangée choisie amenée dans la vue en cartes, en-têtes et commandes hors plaque).
+
+## Phase 6 : workflows et preuves
+
+Le 13 décembre, phase 6 de la consigne ([REMISE-EN-ORDRE-PHASE-6.md](REMISE-EN-ORDRE-PHASE-6.md)) : le workflow R2-B2
+ne verse plus que les résumés texte, barrière et verdict inchangés ; images, tableaux et captures restent dans
+l'artefact du passage (30 jours). Les trois workflows DA-05 sont désactivés ; ARCH-G4, R2-B2, DA-04, Component Lab,
+ARCH-G3 et S0.1 restent actifs, la publication GitHub Pages n'est pas touchée. Component Lab (hors production) échoue
+à la compilation depuis le 8 décembre (n° 163 à 166) : laboratoire de l'interface, en attente comme les autres échecs
+d'interface.
 
 ## Limites du banc Linux
 

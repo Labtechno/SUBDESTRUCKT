@@ -215,3 +215,23 @@ Portée : phase 5 de la consigne. Les deux tests de la plateforme de recette S0.
 dépôt (branche gh-pages, commit enregistré avec les empreintes), servis en local par la CI ; ce qu'ils vérifient ne
 change pas. Aucune publication web, aucun changement de visibilité du dépôt, installateur non touché. La phase 6
 demande un nouvel accord.
+
+## Remise en ordre du dépôt — phase 6 autorisée, 13 décembre 2026
+
+Question posée par Claude dans un questionnaire à cocher, réponse lue vers 21 h 24 : « Phase 5 terminée : les tests du
+manuel passent maintenant sur les six éditions, et la recette S0.1 est servie depuis les fichiers du dépôt, sans
+publication web. La CI principale reste à 19 échecs, tous liés à l'interface. Que fait-on ensuite ? » Option cochée :
+« Phase 6, hygiène (Recommandé) » (« Je vous propose, sans rien exécuter : le script de compilation locale, une règle
+pour ne plus verser de preuves volumineuses à chaque passage, et l'inventaire des 9 workflows avec ceux à désactiver.
+Vous décidez ensuite, point par point. »).
+
+Portée : phase 6 de la consigne : propositions d'abord ; chaque point n'est exécuté qu'après l'accord du propriétaire.
+Aucune réécriture de l'historique (elle exigerait un force-push interdit).
+
+Propositions de la phase 6, soumises dans un questionnaire à cocher ; réponses lues vers 21 h 35 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Script d'essai sur votre Mac (tools/local-build/try_workflow_macos.sh) : aujourd'hui, le commit à compiler est écrit en dur. Chaque nouvel essai demande donc un commit « pin trial » (il y en a déjà 4). On change ? » | « Commit en argument (Recommandé) » (« Nouvelle option --commit=<sha>. Sans elle, le script compile le commit de votre copie à jour. Toutes les autres vérifications restent (licence déclarée, Mac Apple Silicon, pluginval, sauvegarde avant installation). ») | Option `--commit=<sha>` ; par défaut, le commit de la copie de travail ; plus de commits « pin trial ». |
+| « Preuves de la CI : le workflow R2-B2 verse dans le dépôt environ 29 Mo d'images et de tableaux à chaque passage. Cela fait 186 passages et 5,3 Go aujourd'hui. Quelle règle pour la suite ? L'historique, lui, n'est jamais réécrit. » | « Résumés seuls + ménage (Recommandé) » (« À partir de maintenant, seuls les résumés texte sont versés ; images et tableaux restent 30 jours dans les artefacts de la CI. Les images et tableaux des anciens passages sont retirés de la version courante, mais restent dans l'historique. Le référentiel de bruit GC-01 est gardé. Votre copie s'allège d'environ 5 Go. ») | R2-B2 ne verse plus que des résumés texte ; images et tableaux des anciens passages retirés de la version courante (historique intact) ; référentiel de bruit GC-01 (`run5-0d576ed`) gardé. |
+| « Workflows : sur les 10 inscrits, je garde ARCH-G4 (construction et tests principaux), R2-B2 (preuves macOS) et DA-04 (qualification, ne se lance que sur ses propres fichiers). Lesquels désactiver ? Une désactivation se réactive en un clic, et je ne touche pas à la publication GitHub Pages, que vous gérez. » | « DA-05 × 3 (Recommandé) » | Désactiver les trois workflows DA-05 (diagnostics ponctuels du 6 décembre) ; ARCH-G3, S0.1, Component Lab et DA-04 restent actifs. |
