@@ -171,7 +171,7 @@ Le 13 décembre, phase 6 de la consigne ([REMISE-EN-ORDRE-PHASE-6.md](REMISE-EN-
 ne verse plus que les résumés texte, barrière et verdict inchangés ; images, tableaux et captures restent dans
 l'artefact du passage (30 jours). Les trois workflows DA-05 sont désactivés ; ARCH-G4, R2-B2, DA-04, ARCH-G3 et S0.1
 restent actifs, la publication GitHub Pages n'est pas touchée. Component Lab (hors production) échouait à la
-compilation depuis le 8 décembre (n° 163 à 166) : désactivé le 13 décembre vers 22 h 19 (« Le désactiver
+compilation depuis le 8 décembre (n° 157 à 166) : désactivé le 13 décembre vers 22 h 19 (« Le désactiver
 (Recommandé) »), à réactiver avec le travail sur l'interface.
 
 ## Limites du banc Linux

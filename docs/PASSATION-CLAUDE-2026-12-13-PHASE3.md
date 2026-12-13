@@ -51,6 +51,10 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   échecs, aucun nouveau ; le robot ne verse plus que des fichiers texte.
 - **Les phases de la consigne sont terminées.** Réponse du propriétaire vers 22 h 19 : « J'attends vos demandes
   (Recommandé) ». Les 19 échecs d'interface attendent ses prochaines demandes ; aucun travail sur l'interface d'ici là.
+- **Relais à Codex** (13 décembre vers 22 h 25) : Codex reprend le développement, Claude reste chef de projet, le
+  propriétaire relaie les messages entre les deux conversations. État d'avancement et protocole de compte rendu :
+  [passation à Codex](PASSATION-CODEX-2026-12-13.md). Nettoyage du dossier `~/DEV` du Mac reporté (le propriétaire
+  n'était pas devant son Mac).
 
 ## Lire la CI
 

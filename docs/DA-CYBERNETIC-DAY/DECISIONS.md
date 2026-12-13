@@ -246,3 +246,19 @@ vers 22 h 19 :
 | « Phase 6 terminée : toutes les phases de votre consigne sont faites. La CI reste à 19 échecs, tous liés à l'interface, aucun nouveau. Que fait-on maintenant ? » | « J'attends vos demandes (Recommandé) » (« Je m'arrête ici. Les 19 échecs d'interface attendent vos prochaines demandes, comme convenu : pas de temps sur l'interface d'ici là. ») | Fin de la consigne de remise en ordre ; aucun travail engagé sur l'interface sans nouvelle demande. |
 | « Ménage des preuves : 60 anciens passages sont cités comme preuves par des rapports (par exemple la capture de la direction H validée). Je les ai gardés en entier (745 Mo) pour que ces liens restent valides ; le reste est retiré (5,5 Go, toujours dans l'historique). On garde ces 60 passages ? » | « Les garder (Recommandé) » (« Rien à faire : les rapports gardent leurs images et tableaux. ») | Les 60 passages cités et le référentiel `run5-0d576ed` restent en entier (`REMISE-EN-ORDRE-PHASE-6-PREUVES-GARDEES.csv`). |
 | « Le laboratoire Component Lab (interface, hors production) échoue à la compilation depuis le 8 décembre, et se relance à chaque modification de l'interface. On le désactive en attendant le travail sur l'interface ? » | « Le désactiver (Recommandé) » (« Plus de passage en échec à chaque modification de l'interface. Un clic le réactive quand vous reprendrez l'interface. ») | Workflow `component-lab.yml` désactivé sur GitHub le 13 décembre vers 22 h 19 ; à réactiver avec le travail sur l'interface. |
+
+## Nettoyage du dossier DEV, puis relais du développement à Codex, 13 décembre 2026
+
+Messages du propriétaire dans la conversation Claude, recopiés mot pour mot :
+
+- vers 22 h 20 : « J aimerais que tu regarde pour nettoyer les dossier dev le projet accumule trop de fichier j ai besoin
+  de place » ;
+- entre 22 h 21 et 22 h 24 : « Je ne suis pas devant mon Mac on verra une autre fois » ;
+- vers 22 h 25 : « Codex va prendre le relais du dev fais lui un prompt pour qu il sache l état d avancement, tu reste
+  chef de projet Claude » ;
+- vers 22 h 26 : « C est moi qui fait le relais entre les 2 conversations ».
+
+Portée : le nettoyage du dossier `~/DEV` du Mac est reporté ; rien n'y a été lu ni supprimé (seuls les noms des quatre
+dossiers sont connus). La demande d'accès au dossier DEV ouverte dans l'application Claude du Mac n'a pas été acceptée.
+Le développement passe à Codex ; Claude reste chef de projet ; le propriétaire relaie les messages entre les deux
+conversations. Passation : `docs/PASSATION-CODEX-2026-12-13.md`.

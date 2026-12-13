@@ -4,9 +4,11 @@ La [consigne du 13 décembre 2026](docs/CONSIGNE-CODEX-2026-12-13.md) a été fo
 
 ## Portée actuellement autorisée
 
-**Phase 3 en cours, conduite par Claude** (décisions du 13 décembre dans `DECISIONS.md`) : retrouver une CI verte. Les phases 1 et 2 sont terminées ([rapport de phase 1](docs/REMISE-EN-ORDRE-PHASE-1.md), [rapport de phase 2](docs/REMISE-EN-ORDRE-PHASE-2.md)). Le retour des menus SOUND DESIGN et les leviers CROSS conservés par `fd260ed` constituent la référence du produit. Toute modification de `source/` ou de `plugin/` reste soumise aux règles ci-dessous.
+**Consigne de remise en ordre terminée** : phases 1 à 6, rapports `docs/REMISE-EN-ORDRE-PHASE-*.md`. Depuis le 13 décembre 2026 au soir, **Codex reprend le développement et Claude reste chef de projet** ; le propriétaire relaie les messages entre les deux conversations (« Codex va prendre le relais du dev fais lui un prompt pour qu il sache l état d avancement, tu reste chef de projet Claude » ; « C est moi qui fait le relais entre les 2 conversations », vers 22 h 25). État d'avancement, travail en attente et façon de rendre compte : [passation à Codex](docs/PASSATION-CODEX-2026-12-13.md).
 
-Chaque phase se termine par un rapport court dans `docs/`, un envoi dont la CI a réellement tourné et une question au propriétaire. **Ne passe pas à la phase suivante sans son accord.** Une validation technique ou un « oui » donné pour une phase ne vaut pas autorisation des suivantes.
+Nouveau travail : seulement sur demande du propriétaire. **Pas de travail sur l'interface sans sa demande** (« Relis j ai demandé de ne pas passer de temps sur l interface », 13 décembre à 14 h 26 ; « J'attends vos demandes (Recommandé) », vers 22 h 19). Le retour des menus SOUND DESIGN et les leviers CROSS conservés par `fd260ed` constituent la référence du produit ; la référence du DSP est `source/` au commit `be4efd7e` (§ 8 du verrou, validé le 13 décembre). Toute modification de `source/` ou de `plugin/` reste soumise aux règles ci-dessous.
+
+Chaque travail se termine par un rapport court dans `docs/`, un envoi dont la CI a réellement tourné et une question au propriétaire. Une validation technique ou un « oui » donné pour un travail ne vaut pas autorisation des suivants.
 
 L'installateur est reporté et hors périmètre. Ne pas rouvrir dans ce chantier les essais d'installation sur un autre Mac ni le défaut lié à `lipo`.
 
@@ -22,9 +24,15 @@ L'installateur est reporté et hors périmètre. Ne pas rouvrir dans ce chantier
 
 Règles de travail en vigueur dans le projet :
 
-- **Marqueur de saut de CI : ne l'écris plus du tout**, ni dans un message de commit, ni dans un titre. Après chaque
-  envoi, vérifie avec `gh run list --branch feature/arch-g4-full-development` qu'une construction a bien démarré pour
-  le SHA de tête, et attends son verdict avant d'empiler d'autres changements du produit.
+- **Marqueur de saut de CI : ne l'écris plus du tout**, ni dans un message de commit, ni dans un titre ; contrôle
+  chaque message avec `grep -n -i -E "skip|\[ci|no ci"` avant `git commit -F`. Ensuite `git pull --rebase`, puis
+  `git -c push.negotiate=true push`. Après chaque envoi, vérifie avec
+  `gh run list --branch feature/arch-g4-full-development` qu'une construction a bien démarré pour le SHA de tête, et
+  attends son verdict avant d'empiler d'autres changements du produit.
+- Adaptations de tests déclarées (fichier et raison) dans `docs/REMISE-EN-ORDRE-CI.md` ; un retrait, même partiel, va
+  dans `docs/REMISE-EN-ORDRE-RETIRED-CRITERIA.csv` en citant mot pour mot la décision datée du propriétaire. Sans
+  décision à citer, demande-lui.
+- Le point d'entrée local du banc dans `tests/wrapper/WrapperTests.cpp` ne doit jamais être versé.
 - `source/` (cœur, DSP, moteur, format d'état) est sous le verrou de `docs/V1-DSP-FINAL-LOCK.md` : toute modification
   exige un rapport distinct et l'autorisation préalable du propriétaire. `plugin/` n'est modifié que sur décision
   explicite du propriétaire. Si une correction exige d'y toucher : arrête-toi, explique, demande.
@@ -43,7 +51,9 @@ Règles de travail en vigueur dans le projet :
 
 - Français, vouvoiement, réponses courtes, résultat d'abord, lisibles sur téléphone, sans jargon.
 - Chaque choix : une question fermée à cocher, 2 à 4 options courtes, l'option conseillée en premier avec
-  « (Recommandé) » (jamais sur ses choix de marque ou de goût). Une question doit se comprendre seule.
+  « (Recommandé) » (jamais sur ses choix de marque ou de goût). Une question doit se comprendre seule. Le propriétaire
+  demande un questionnaire à chaque fois (« Fais moi un questionnaire à chaque fois s il te plaît », 13 décembre) :
+  outil de questions à cocher s'il existe, sinon options numérotées, pour qu'il réponde par une lettre.
 - Pour une installation sur son Mac : donne-lui la commande de Terminal prête à coller (il préfère), par exemple
   `cd ~/DEV/SUBDESTRUCKT && git pull -q --ff-only && unset SBD_ONLY && tools/local-build/build_local_macos.sh --juce-licence=starter --commit=<sha complet>` ;
   c'est lui qui lance l'installateur, Reason fermé.
@@ -55,11 +65,15 @@ Le propriétaire a précisé dans la conversation : « non laisse le modu publiq
 
 ## Références à lire
 
-- [Consigne et six phases](docs/CONSIGNE-CODEX-2026-12-13.md)
+- [Passation à Codex du 13 décembre](docs/PASSATION-CODEX-2026-12-13.md) : état d'avancement, travail en attente, rôles
+- [Consigne et six phases](docs/CONSIGNE-CODEX-2026-12-13.md), terminée
 - [Audit du dépôt du 13 décembre](docs/AUDIT-DEPOT-2026-12-13.md), constats à distinguer des vérifications nouvelles
 - [Décisions du propriétaire](docs/DA-CYBERNETIC-DAY/DECISIONS.md)
-- [Verrou DSP](docs/V1-DSP-FINAL-LOCK.md), non amendé par cette remise en ordre documentaire
-- [Rapport de phase 1](docs/REMISE-EN-ORDRE-PHASE-1.md) et [rapport de phase 2](docs/REMISE-EN-ORDRE-PHASE-2.md)
+- [Verrou DSP](docs/V1-DSP-FINAL-LOCK.md), amendé et validé le 13 décembre (§ 8,
+  [amendements](docs/V1-DSP-LOCK-AMENDEMENTS.md))
+- Rapports de phase [1](docs/REMISE-EN-ORDRE-PHASE-1.md), [2](docs/REMISE-EN-ORDRE-PHASE-2.md),
+  [3](docs/REMISE-EN-ORDRE-PHASE-3.md), [5](docs/REMISE-EN-ORDRE-PHASE-5.md), [6](docs/REMISE-EN-ORDRE-PHASE-6.md) ;
+  phase 4 : [amendements du verrou](docs/V1-DSP-LOCK-AMENDEMENTS.md) ; [suivi de la CI](docs/REMISE-EN-ORDRE-CI.md)
 - [Retour des menus, leviers CROSS conservés](docs/DA-CYBERNETIC-DAY/RETOUR-MENUS-2026-12-13.md)
 
 Les anciens rapports restent des archives datées. Ne pas transformer leurs consignes dépassées en demandes nouvelles. Préserver les fichiers et travaux préexistants indépendants de la phase en cours.

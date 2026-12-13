@@ -69,7 +69,7 @@ Les autres restent actifs.
 | ARCH-G4 | `arch-g4.yml` | chaque push de la branche de développement | construction, tests, barrière, paquets (CI principale) | actif |
 | R2-B2 | `r2b2-evidence.yml` | push touchant `tests/wrapper`, `tests/perf`, `tests/support`, `ui/` ou le workflow | preuves macOS du wrapper et de GC-01 | actif, résumés texte seuls |
 | DA-04 | `da04-lab.yml` | push touchant les fichiers qu'il qualifie (outils DA-04, peintres céramiques, polices), ou lancement manuel | qualification JUCE sur Apple Silicon (dernier passage le 8 décembre, réussi) | actif |
-| R2-B1 Component Lab | `component-lab.yml` | push touchant `lab/`, `ui/` ou le workflow | laboratoire des composants (hors production) ; échoue à la compilation depuis le 8 décembre (n° 163 à 166) | **désactivé** (à réactiver avec le travail sur l'interface) |
+| R2-B1 Component Lab | `component-lab.yml` | push touchant `lab/`, `ui/` ou le workflow | laboratoire des composants (hors production) ; échoue à la compilation depuis le 8 décembre (n° 157 à 166 ; dernier succès : n° 155, 7 décembre) | **désactivé** (à réactiver avec le travail sur l'interface) |
 | ARCH-G3 | `arch-g3.yml` | push de l'ancienne branche `feature/arch-g3-vertical-slice` | CI de la tranche verticale G3 (dernier passage le 25 novembre) | actif, ne se lance plus depuis la branche de développement |
 | S0.1 bench | `s01-bench-m1.yml` | branche du spike S0.1 (fichier absent de la branche de développement) | banc Apple Silicon S0.1 (dernier passage le 25 novembre) | actif, idem |
 | pages-build-deployment | (GitHub) | branche `gh-pages` | publication GitHub Pages, gérée par le propriétaire | non touché |
