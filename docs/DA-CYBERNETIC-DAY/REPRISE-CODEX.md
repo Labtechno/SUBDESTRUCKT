@@ -1,3 +1,15 @@
+# Reprise du chantier — point d’entrée actualisé le 13 décembre 2026
+
+Les consignes courantes sont dans [AGENTS.md](../../AGENTS.md) et la [consigne du 13 décembre](../CONSIGNE-CODEX-2026-12-13.md). Lire le [README actuel](../../README.md), l’[audit du 13 décembre](../AUDIT-DEPOT-2026-12-13.md) et le [rapport de phase 1](../REMISE-EN-ORDRE-PHASE-1.md) pour les références de code et les verdicts de CI. Les [décisions du propriétaire](DECISIONS.md) et le [verrou du DSP](../V1-DSP-FINAL-LOCK.md) restent les références à consulter.
+
+Le retour aux menus de SOUND DESIGN est intégré ; les leviers CROSS antérieurs sont conservés. La phase 1 de remise en ordre est autorisée, sans changement produit ; les phases suivantes nécessitent un nouvel accord. Installation reportée. La qualification complète du code actuel reste ouverte. Visibilité constatée par l’API le 13 décembre : **publique**, sans changement effectué par l’agent.
+
+## Archive intégrale — anciennes notes de reprise
+
+Le texte ci-dessous est conservé sans suppression pour la traçabilité. Ses instructions, priorités, références de version, constats de visibilité et propositions d’installation décrivent leurs dates de rédaction ; ils ne constituent pas la consigne actuelle. Les réserves et résultats historiques restent conservés.
+
+---
+
 # Reprise du chantier CYBERNETIC DAY par Codex
 
 > **Retour arrière demandé le 13 décembre** : toutes les demandes à partir du remplacement des menus SOUND DESIGN du mercredi 9 décembre à 07:55 sont annulées, y compris les variantes à cinq/sept positions et les choix toujours visibles. Les menus et leur disposition antérieure sont rétablis. Les 39 leviers CROSS, décidés avant cette demande, restent intégrés, ainsi que le travail antérieur. Lire [RETOUR-MENUS-2026-12-13.md](RETOUR-MENUS-2026-12-13.md). Les documents et captures des sélecteurs remplacés sont historiques, pas des références à réimplémenter.

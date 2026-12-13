@@ -1,3 +1,15 @@
+# Audit GitHub du 6 décembre — archive
+
+Pour l’état courant, consulter le [README](../../README.md), l’[audit du 13 décembre](../AUDIT-DEPOT-2026-12-13.md) et le [rapport de phase 1](../REMISE-EN-ORDRE-PHASE-1.md). Les règles applicables sont dans [AGENTS.md](../../AGENTS.md), la [consigne adoptée du 13 décembre](../CONSIGNE-CODEX-2026-12-13.md), les [décisions du propriétaire](DECISIONS.md) et le [verrou du DSP](../V1-DSP-FINAL-LOCK.md).
+
+Le code `f2ebe47` et la livraison `18a5801` étudiés ci-dessous sont historiques. Le dernier changement produit relevé le 13 décembre est `fd260ed9` ; sa qualification complète reste ouverte. La visibilité vérifiée par l’API le 13 décembre est **publique**, sans modification par l’agent : la mention « private » ci-dessous est le constat historique du 6 décembre. L’installation est reportée et les anciennes pratiques d’envoi ne doivent pas être reprises ; toute nouvelle poussée doit déclencher la CI et son verdict doit être observé.
+
+## Archive intégrale — constat du 6 décembre 2026
+
+Le contenu original est conservé ci-dessous, avec ses résultats et ses limites ; il ne remplace pas l’état courant.
+
+---
+
 # Audit GitHub et actualisation — 6 décembre 2026
 
 Audit de synchronisation, de traçabilité et des validations disponibles du dépôt `Labtechno/SUBDESTRUCKT`. Ce bilan ne constitue ni un audit exhaustif de sécurité ni une qualification du produit dans un DAW. Aucun test n’a été rejoué pour cette mise à jour documentaire.

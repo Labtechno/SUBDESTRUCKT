@@ -117,3 +117,11 @@ Citation du propriétaire : « J'aimerais un retour arrière sur toutes le deman
 Cette instruction annule la demande de remplacement des menus et toutes ses suites : sélecteurs à cinq positions, choix affichés simultanément, extension à sept positions et réagencements associés. Les entrées correspondantes du 9 décembre ci-dessus sont historiques et ne constituent plus des exigences actives. Les menus, la présentation et les interactions antérieurs sont rétablis. Les leviers CROSS, décidés avant le point de coupure, ainsi que tout le travail antérieur sont conservés. L'exclusion préexistante des paramètres discrets des destinations de modulation reste inchangée.
 
 Voir [retour aux menus et conservation des leviers CROSS](RETOUR-MENUS-2026-12-13.md).
+
+## Remise en ordre du dépôt — phase 1 autorisée le 13 décembre 2026
+
+Le propriétaire a fourni [CONSIGNE-CODEX-2026-12-13.md](../CONSIGNE-CODEX-2026-12-13.md), puis a répondu exactement « oui » à la question : « souhaitez-vous que j’applique cette consigne en commençant par la phase 1 ? ».
+
+Cette réponse autorise la phase 1 : règles et documentation, ajout des deux critères manquants à l'inventaire, envoi et observation de la CI. Aucun fichier du produit ni de l'installateur ne doit changer. Les phases 2 à 6 nécessitent chacune l'accord prévu par la consigne ; aucune validation de ces phases ni du produit n'est déduite.
+
+Rappel d'une décision antérieure présente dans la conversation, recopiée le 13 décembre (date initiale non établie ici) : « non laisse le modu publique , c'est moi qui gere ca ». Le constat API du 13 décembre est `isPrivate: false`. Ce constat ne constitue pas un changement de visibilité par l'agent.
