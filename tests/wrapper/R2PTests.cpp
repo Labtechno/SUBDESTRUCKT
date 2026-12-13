@@ -841,6 +841,10 @@ void testR2PGestures() {
   }
   using P = ParamId;
   const auto near = [](float a, float b) { return std::abs(a - b) < 1e-4f; };
+  // Remise en ordre, phase 3 (adaptation declaree, decision du proprietaire du 2026-12-08 : « Tous les potards off doivent
+  // etre dans cette position avec impossibilite de tourner le potard ») : les gestes du bouton rotatif se mesurent sur WT X,
+  // OFF avec la table Saw par defaut ; ils se font sur la table Harmonic (axes X et Y disponibles). Critere inchange.
+  TK_CHECK(rig.p->setBank("factory:harmonic"));
   // ---------------------------------------------------------------------------- bouton rotatif (PERFORMANCE, WT X)
   rig.go(0, 0);
   if (auto* k = knobOf(*rig.m, P::WtX)) {
@@ -945,7 +949,13 @@ void testR2PGestures() {
   // ---------------------------------------------------------------------------- poignée
   // R2-T (remontée n° 10) : plus de poignées dans PERFORMANCE ; la poignée est mesurée dans SOUND DESIGN › MODULATION
   // (première poignée visible), puis retour à PERFORMANCE (T-REPRISES-DES-BANCS.csv)
-  rig.go(1, soundTabNamed(*rig.m, "MODULATION"));
+  // Remise en ordre, phase 3 (adaptation déclarée) : décision du propriétaire du 2026-12-07 (« je trouve que tous les
+  // "DRAG" ne sont pas utile éant donné qu'on peut assigner avec le menu du clic droit » puis « je valide ») : les poignées
+  // de MODULATION sont retirées ; restent celles des sources Y2 de PROCESS. La poignée est mesurée dans PROCESS, DST WT1 en
+  // Y2 (posé par l'hôte), comme pour MO-DND-01.
+  rig.hostSet(P::DstWt1Type, 7.0f);  // Y2
+  rig.go(1, soundTabNamed(*rig.m, "PROCESS"));
+  for (int k = 0; k < 3; ++k) rig.m->refreshNow();
   if (auto* grip = firstShowingP<ModGrip>(*rig.m)) {
     const auto c = grip->getLocalBounds().getCentre().toFloat();
     rig.move(*grip, c);
@@ -1144,6 +1154,12 @@ void testR2PGestures() {
     const float at0 = rig.base(P::AmpAttack);
     rig.dragBy(*ev, ev->handlePosition(1), {12.0f, 0.0f});
     g.ok("ecran d'enveloppe", rig.base(P::AmpAttack) > at0, "Glisser un point : temps et niveau");
+    // phase 3 (adaptation déclarée) : zoom manuel des enveloppes (décision du 2026-12-07, « Tout voir » ponctuel) : la
+    // décroissance peut être hors de la fenêtre par défaut ; « Tout voir » avant de saisir le segment, comme l'utilisateur
+    walkP(*ev, [](juce::Component& x) {
+      if (auto* b = dynamic_cast<juce::Button*>(&x); b != nullptr && b->getButtonText() == juce::String::fromUTF8("Tout voir") && b->onClick) b->onClick();
+    });
+    rig.m->refreshNow();
     const bool exp0 = ev->shape().exp;
     const auto p2 = ev->handlePosition(2), p3 = ev->handlePosition(3);
     // sur la décroissance, loin de sa poignée de courbure (posée au milieu du segment) et des points

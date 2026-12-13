@@ -255,7 +255,10 @@ void testR2FAsync() {
   entryCase("NEXUS", [](AsyncRig& rig) -> juce::Component* {
     rig.m->showSubTab(0, 0);
     rig.m->refreshNow();
-    return firstShowing<ContinuousControl>(*rig.m->currentView());
+    // Remise en ordre, phase 3 (adaptation declaree, decision du proprietaire du 2026-12-08 : « Tous les potards off doivent
+    // etre dans cette position avec impossibilite de tourner le potard ») : premier NEXUS manipulable (avec Saw, le premier
+    // NEXUS, WT X, est OFF et n'ouvre plus de saisie). Critere inchange.
+    return firstShowing<ContinuousControl>(*rig.m->currentView(), [](ContinuousControl& c) { return c.isValueEditable(); });
   });
   // R2-K (K-7, déclaré) : le VALUE FIELD n'existait que dans la PERFORMANCE de R2-J ; avec la nouvelle vue en service, il
   // n'existe plus dans le produit (vérifié : aucun VALUE FIELD dans les trois espaces) et ce cas est sans objet

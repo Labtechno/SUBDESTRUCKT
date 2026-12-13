@@ -280,7 +280,10 @@ void testBlGrid01() {
     grid.selectCell({0, 0});
     expect(grid.getDescription().startsWith("Table 1, shape 1"), name + " : numerotation a partir de 1");
   };
-  // 7 banques usine
+  // banques usine (7 a l'origine ; remise en ordre, phase 3, adaptation declaree : 30 depuis la demande du proprietaire du
+  // 2026-12-08, « Je veux aussi plus de modele de table d'onde […] j'aierais en avoir une trentaine toute differentes »,
+  // docs/DA-CYBERNETIC-DAY/WT-CATALOGUE-30.md) : chacune est verifiee
+  const int factory = static_cast<int>(FactoryBanks::ids().size());
   for (const auto& id : FactoryBanks::ids()) {
     rig.p->setBank(id);
     rig.settle();
@@ -323,10 +326,10 @@ void testBlGrid01() {
   expect(pg.draft().nx() == 64 && pg.draft().ny() == 16 && grid.canScroll(), "64 x 16 : la grille defile");
   grid.selectCell({15, 63});
   expect(grid.getLocalBounds().contains(grid.cellBounds({15, 63})), "64 x 16 : la derniere forme choisie est rendue visible");
-  const bool ok = bad == 0 && banks == 10 && traced == 64;
+  const bool ok = bad == 0 && factory >= 7 && banks == factory + 3 && traced == 64;
   TK_CHECK(ok);
-  tk::result("BL-GRID-01", ok, "%d banques (7 usine, 1 x 1, 64 x 16, impulsions 16 x 4), %d vignettes placees dans l'ordre du moteur, numerotees a partir de 1 ; %d sur 64 tracent leur forme (pic a +-2,5 px) ; ecarts %d",
-             banks, cells, traced, bad);
+  tk::result("BL-GRID-01", ok, "%d banques (%d usine, 1 x 1, 64 x 16, impulsions 16 x 4), %d vignettes placees dans l'ordre du moteur, numerotees a partir de 1 ; %d sur 64 tracent leur forme (pic a +-2,5 px) ; ecarts %d",
+             banks, factory, cells, traced, bad);
 }
 
 // ---------------------------------------------------------------- BL-APPLY-01 et BL-EXACT-01

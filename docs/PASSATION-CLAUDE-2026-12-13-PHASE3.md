@@ -12,11 +12,26 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   (ARCH-G4) va de nouveau jusqu'à la barrière des résultats ; elle y échoue sur les critères restants.
 - Suivi détaillé, groupe par groupe : [REMISE-EN-ORDRE-CI.md](REMISE-EN-ORDRE-CI.md). Retraits partiels :
   [REMISE-EN-ORDRE-RETIRED-CRITERIA.csv](REMISE-EN-ORDRE-RETIRED-CRITERIA.csv).
-- Groupes traités et confirmés sur macOS (ARCH-G4 n° 404 et n° 409, R2-B2 n° 197 : 87 échecs restants sur 115, aucun
-  nouveau) : R2-O (19 sur 24), R2-D, R2-M, R2-T (3 sur 5), DAY-RINGS. Groupes suivants : voir le suivi détaillé et la
-  section « À arbitrer par le propriétaire » de [REMISE-EN-ORDRE-CI.md](REMISE-EN-ORDRE-CI.md). À arbitrer aussi :
-  MO-RING-GAP-01 (aspect des potards DAY à plusieurs anneaux) et MO3-MSG-01 (message « State v6 migrated and loaded »
-  depuis le format v7 du 2026-12-09, lié à `plugin/` et au verrou du DSP, phase 4).
+- Groupes traités et confirmés sur macOS (barrière d'ARCH-G4) : R2-O (19 sur 24), R2-D, R2-M, R2-T (3 sur 5), DAY-RINGS
+  (n° 404, n° 409), R2F03a (FA-COLS, FB-COLS : n° 410), R2E avec RT-MENU-01 (6 : n° 411), UI04 (4 : n° 412). Au passage
+  n° 412 : **75 échecs restants sur 115, aucun nouveau**. Envoyés ensuite (13 décembre, après-midi) : R2-S (`3d1420d`,
+  n° 413 : S-TAB-01, S-PAINT-01, S-KEY-01 avec correction de `ui/EngineeringView.cpp`), bancs dynamiques (`3a7aafc`,
+  n° 414 : 17 critères de GestureTests.cpp) ; prêts ou envoyés selon l'avancement : R2-C (BAR-01, MOUNT-REL avec
+  correction de `ui/MainEditor.cpp`), B205 (AX-03), petits groupes (BL-GRID-01, RP-GEST-01, TEL-INV, ROB-ASYNC en
+  partie). Vérifier avec `git log origin/feature/arch-g4-full-development` ce qui a été versé.
+- **Huit choix posés au propriétaire le 13 décembre** (messages de 13 h et 13 h 50, heure de Paris), sans réponse au
+  moment de cette passation : 1. tests de l'ancien ENGINEERING › MODULATION (FC, FD, ENG-EMPTY, EC31-ROUTE, UI04-OPS,
+  ROB-ASYNC, RI-INSP-04, une part de S-SAME-01) ; 2. défilement de FM NETWORK et CROSS NETWORK sous 1440 × 900 (ENG-VS) ;
+  3. petite vue réseau FM (RI-NET-01 à 03, TEL-SRC) ; 4. taille de PRISM et CARRIER (RT-SIZE-01) ; 5. message « State v6
+  migrated and loaded » (MO3-MSG-01, plugin/, phase 4) ; 6. TOOLS à 1440 × 900 (S-FIT-01, ENG-VS) ; 7. rouge et barre
+  rapide du SIGNAL FLOW (RI-HOLD-02, RI-HOLD-05, RG-FLOW) ; 8. textes français dans l'interface (MICRO-COLON,
+  ENG-TEXT). Options et recommandations : `REMISE-EN-ORDRE-CI.md`, section « À arbitrer ». Recopier chaque réponse,
+  mot pour mot et datée, dans `DECISIONS.md` avant d'agir. La question MO-RING-GAP-01 reste à poser, avec des captures.
+- Sans arbitrage, à faire ensuite : famille des coûts de dessin (S-COST-01, BL-COST-01, MX-COST-01 : mise en cache des
+  plaques peintes, sans changer l'aspect) ; famille des textes coupés (UI04-CLIP, TRK-G, BAR-R1 : correction de mise en
+  page à montrer par des captures) ; HUD-CTX, COV-R1, B204-APPLY, M1-APPLY, RP-TXT-01, MX-SYNC-01, MX-LAY-01. Proposer
+  aussi de remettre DAY-RINGS dans la suite principale (la consigne de la phase 1 l'inscrivait à l'inventaire ; son banc
+  ciblé, comme ceux des potards OFF ou du panneau FM, n'est lancé par aucun workflow).
 
 ## Lire la CI
 
@@ -59,16 +74,9 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
 3. **Poignées de MODULATION retirées** (décision du 2026-12-07) : seules les poignées Y2 de PROCESS restent.
 4. **Peintre CYBERNETIC DAY** : dispositions propres (`day::workflowNexusAreas`) ; ne pas supposer la géométrie R2.
 
-## Groupes restants (échecs macOS au passage R2-B2 n° 193)
+## Groupes restants
 
-R2F03aTests (18, NEURAL et TABLE), R2ETests (8, ENGINEERING), Ui04Tests (6), R2STests (6), R2ITests (6 ; RI-NET-01 à 03 visent
-`NetworkView`, qui n'est plus montrée par aucune page de production depuis le panneau FM validé le 2026-12-07 :
-reprendre la vue isolée comme les bancs O-3, ou retirer avec remplacement par les critères du panneau FM, à soumettre
-au propriétaire), GestureTests.cpp (18 : bancs dynamiques ENV-11, PB-N1, PB-N2, RS-01, SD-FOCUS, SD-RESIZE ;
-reproductions PB-01a, PB-01d, PB-01e, PB-01f, PB-01m, PB-02a à PB-02e ; CORE-11, TRK-G), R2TTests (RT-MENU-01 : aucune commande continue montrée dans ENGINEERING, à établir avec le groupe ENGINEERING ;
-RT-SIZE-01 : PRISM et CARRIER à 240 px pour 232 ± 2 attendus depuis la demande du 2026-12-05, disposition DA-05),
-R2CTests (3),
-B205Tests (3), R2RTests, R2PTests, B206Tests, B204Tests (2 chacun), R2GTests, R2FTests, HudTests,
-CoverageTests (1 chacun), et dans R2OTests : MX-SYNC-01, MX-LAY-01, MX-COST-01, MO-RING-GAP-01, MO3-MSG-01.
+Voir le tableau de départ et les sections « Restent à établir » et « À arbitrer » de
+[REMISE-EN-ORDRE-CI.md](REMISE-EN-ORDRE-CI.md), tenus à jour à chaque envoi.
 
 Recette Playwright (site GitHub Pages absent) : phase 5, pas la phase 3.
