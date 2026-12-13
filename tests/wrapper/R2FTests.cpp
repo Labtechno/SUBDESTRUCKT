@@ -341,24 +341,10 @@ void testR2FAsync() {
          }
          return nullptr;
        }},
-      {"menu de l'editeur de courbe",
-       [](AsyncRig& rig) -> juce::Component* {
-         rig.m->showSubTab(2, 2);
-         rig.m->showSubContext(2, 2, 1);  // R2-F (F-03c, migration declaree : oubli de l'inventaire F-03-0) : vue TABLE de MODULATION
-         ModRoute r;
-         r.source = ModSource::Lfo1;
-         r.dest = ParamId::WtX;
-         r.depth = 0.25f;
-         rig.p->modAdd(r);
-         for (int i = 0; i < 4; ++i) rig.m->refreshNow();
-         auto* curve = firstShowing<juce::Button>(*rig.m->currentView(), [](juce::Button& b) { return b.getButtonText().equalsIgnoreCase("CURVE"); });
-         if (curve == nullptr || !curve->onClick) return nullptr;
-         curve->onClick();
-         rig.m->refreshNow();
-         auto* pe = firstShowing<PointCurveEditor>(*rig.m->currentView());
-         if (pe != nullptr) rightClick(*pe, pe->getLocalBounds().getCentre().toFloat());
-         return pe;
-       }},
+      // Remise en ordre, phase 3 (retrait partiel déclaré) : le cas « menu de l'éditeur de courbe » visait la courbe des
+      // rangées de l'outil MODULATION d'ENGINEERING, supprimé par les décisions du propriétaire du 2026-12-07 (« je valide
+      // tous sauf Modulation […] » puis « oui ok je valide ») ; choix du 2026-12-13 : n° 1, puis réponse « Retire » à la
+      // question n° 9. Les trois autres menus gardent le critère.
   };
   for (const auto& mc : menus) {
     {  // contrôle positif : le menu s'ouvre ; fermé sans choix, la file traitée ne laisse ni menu ni écriture

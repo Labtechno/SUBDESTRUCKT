@@ -1173,7 +1173,7 @@ bool e06InTabOrder(juce::Component& view, juce::Component& c) {
 }  // namespace
 
 void testR2EKeyboard() {
-  const char* ids[] = {"EC31-BANK", "EC31-ROUTE", "SERUM-RESET", "SERUM-FLAT"};
+  const char* ids[] = {"EC31-BANK", "SERUM-RESET", "SERUM-FLAT"};
   EngRig rig;
   if (rig.m == nullptr) {
     for (auto* id : ids) tk::result(id, false, "editeur indisponible");
@@ -1332,62 +1332,11 @@ void testR2EKeyboard() {
       if (revert != nullptr && revert->onClick) revert->onClick();
     }
   }
-  // ---- EC31-ROUTE
-  {
-    rig.m->showSubTab(2, 2);
-    rig.m->showSubContext(2, 2, 1); // R2-F (F-03c, migration declaree) : vue TABLE de MODULATION, ou est la liste
-    rig.settle(4);
-    ModRoute r;
-    r.source = ModSource::Lfo1;
-    r.dest = ParamId::WtX;
-    r.depth = 0.25f;
-    rig.p->modAdd(r);
-    rig.settle(6);
-    auto* view = rig.m->currentView();
-    juce::Button* curve = nullptr;
-    walkE(*view, [&](juce::Component& c) {
-      if (auto* b = dynamic_cast<juce::Button*>(&c); b != nullptr && c.isShowing() && b->getButtonText().equalsIgnoreCase("CURVE")) curve = b;
-    });
-    int bad = 0;
-    bool undoBefore = false, undoRestores = false, changed = false, inOrder = false;
-    std::string label;
-    if (curve == nullptr || !curve->onClick) ++bad, tk::info("EC31-ROUTE : bouton CURVE introuvable");
-    else {
-      curve->onClick();
-      rig.settle(4);
-      PointCurveEditor* pe = nullptr;
-      walkE(*view, [&](juce::Component& c) {
-        if (auto* x = dynamic_cast<PointCurveEditor*>(&c); x != nullptr && c.isShowing()) pe = x;
-      });
-      if (pe == nullptr) ++bad, tk::info("EC31-ROUTE : editeur de courbe non visible");
-      else {
-        inOrder = e06InTabOrder(*view, *pe);
-        if (!inOrder) ++bad, tk::info("EC31-ROUTE : editeur absent de l'ordre de tabulation");
-        const std::string before = rig.p->undoLabel();
-        undoBefore = rig.p->canUndo();
-        pe->keyPressed(key(juce::KeyPress::rightKey));
-        pe->keyPressed(key(juce::KeyPress::upKey, juce::ModifierKeys::shiftModifier));
-        pe->keyPressed(key(juce::KeyPress::downKey));
-        rig.settle(6);
-        const auto m = rig.p->currentMod();
-        changed = !m.routes.empty() && m.routes[0].curve == ModCurve::Custom;
-        if (!changed) ++bad, tk::info("EC31-ROUTE : route non passee en Custom apres saisie clavier");
-        label = rig.p->undoLabel();
-        if (rig.p->canUndo() && label != before) {
-          rig.p->undo();
-          rig.settle(4);
-          const auto m2 = rig.p->currentMod();
-          undoRestores = !m2.routes.empty() && !(m2.routes[0] == m.routes[0]);
-        }
-        if (outDir != juce::File()) savePng(outDir.getChildFile("e06-route-curve-1440x900.png"), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
-      }
-    }
-    tk::result("EC31-ROUTE", bad == 0, "courbe d'une route au clavier : bouton CURVE, editeur visible, ordre de tabulation %s, route Custom apres fleches %s ; ecarts %d ; releve : Undo %s (libelle '%s')",
-               inOrder ? "oui" : "NON", changed ? "oui" : "NON", bad, undoRestores ? "enregistre et effectif" : "non enregistre pour cette saisie", label.c_str());
-    juce::ignoreUnused(undoBefore);
-    for (const auto& x : rig.p->currentMod().routes) rig.p->modRemove(x.id);
-    rig.settle(4);
-  }
+  // ---- EC31-ROUTE : retiré (remise en ordre, phase 3, REMISE-EN-ORDRE-RETIRED-CRITERIA.csv). Le bouton CURVE des rangées
+  // appartenait à l'outil MODULATION d'ENGINEERING, supprimé par les décisions du propriétaire du 2026-12-07 (« je valide
+  // tous sauf Modulation , je me demande si il ne faudrait pas supprimer cet onglet ? c'est un doublon ave cmodulation dans
+  // sound design non ? » puis « oui ok je valide ») ; choix du 2026-12-13 : n° 1, puis réponse « Retire » à la question
+  // n° 9 (tests de SOUND DESIGN › MATRIX réécrits après les modifications de l'interface demandées par le propriétaire).
   // ---- SERUM-RESET
   {
     rig.m->showSubTab(0, 0);

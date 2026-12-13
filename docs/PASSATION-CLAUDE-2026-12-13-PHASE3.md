@@ -12,27 +12,19 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   (ARCH-G4) va de nouveau jusqu'à la barrière des résultats ; elle y échoue sur les critères restants.
 - Suivi détaillé, groupe par groupe : [REMISE-EN-ORDRE-CI.md](REMISE-EN-ORDRE-CI.md). Retraits partiels :
   [REMISE-EN-ORDRE-RETIRED-CRITERIA.csv](REMISE-EN-ORDRE-RETIRED-CRITERIA.csv).
-- Groupes traités et confirmés sur macOS (barrière d'ARCH-G4) : R2-O (19 sur 24), R2-D, R2-M, R2-T, DAY-RINGS (n° 404,
-  n° 409), FA-COLS et FB-COLS (n° 410), R2-E avec RT-MENU-01 (n° 411), UI04 (n° 412), R2-S (n° 413), bancs dynamiques
-  (n° 414), R2-C (n° 415), B205 (n° 416) : **52 échecs restants sur 115 au n° 416, aucun nouveau**. BL-FLUID-01 est
-  intermittent (n° 411 et 413) : arrêts de l'interface pendant APPLY au-dessus de 50 ms certaines fois.
-- Envoyés ensuite, un passage chacun (vérifier leur barrière) : petits groupes (n° 417), décisions et choix 2, 4 et 6
-  (n° 418) ; prêts localement, à envoyer dans cet ordre : choix 3 (avec la nouvelle étape FM-INTERACTIONS d'ARCH-G4),
-  puis S-SAME-01, COV-R1 et la partie commune du choix 1 (ENG-EMPTY, RI-INSP-04, UI04-OPS).
-- **Choix du propriétaire du 13 décembre à 14 h 23** et **précision de 14 h 26** (« Relis j ai demandé de ne pas passer
-  de temps sur l interface ») : recopiés dans `DECISIONS.md`. La phase 3 se limite aux tests ; les choix 7 (SIGNAL FLOW)
-  et 8 (textes en anglais) ne sont pas engagés, comme les autres échecs qui demandent une modification de l'interface
-  (liste dans `REMISE-EN-ORDRE-CI.md`, section « En attente des demandes du propriétaire sur l'interface »).
-  MO3-MSG-01 attend la phase 4 (choix 5).
-- **Question n° 9 sans réponse** (posée vers 15 h, heure de Paris) : retirer maintenant FC-*, FD-ACT, FD-STATES-MOD,
-  FD-REACH-MOD, FD-CREATE-MOD, EC31-ROUTE et le menu de courbe de ROB-ASYNC (A, recommandé), ou les réécrire sur MATRIX
-  (B, plusieurs heures). Les questions sont dans un questionnaire à cocher publié pour le propriétaire (page « Choix de la
-  phase 3 ») ; ses réponses sont dans la base de cette page, collection `reponses`, un document par question (`q1` à
-  `q9`), lues avec l'outil des données d'artefact. Recopier la réponse mot pour mot et datée dans `DECISIONS.md` avant
-  d'agir. Correspondance test par test avec MATRIX (étude du 13 décembre) : voir la ligne n° 1 du tableau des choix dans
-  `REMISE-EN-ORDRE-CI.md`.
-- Fin de phase 3 : rapport court dans `docs/`, envoi vérifié par la CI, puis question au propriétaire ; ne pas commencer
-  la phase 4 sans son accord.
+- Phase 3 terminée côté tests : rapport [REMISE-EN-ORDRE-PHASE-3.md](REMISE-EN-ORDRE-PHASE-3.md). Barrière d'ARCH-G4 :
+  115 échecs non attendus au départ, 38 au passage n° 420, aucun nouveau à aucun envoi ; le dernier envoi (retrait des
+  tests de l'ancien outil MODULATION, réponse « Retire » du propriétaire à la question n° 9) en attend 20 au n° 421.
+  Ajouter la ligne du n° 421 au tableau « Suivi macOS » de `REMISE-EN-ORDRE-CI.md` une fois son verdict lu.
+- Restent : 19 échecs qui demandent une modification de l'interface (liste dans `REMISE-EN-ORDRE-CI.md`, section « En
+  attente des demandes du propriétaire sur l'interface » ; précision du propriétaire du 13 décembre à 14 h 26 : « Relis
+  j ai demandé de ne pas passer de temps sur l interface »), et MO3-MSG-01, qui attend la phase 4 (`plugin/`).
+  BL-FLUID-01 est intermittent.
+- Choix du propriétaire du 13 décembre (14 h 23, 14 h 26, puis « Retire » vers 16 h 41) recopiés dans `DECISIONS.md`.
+  Les tests de SOUND DESIGN › MATRIX sont à réécrire après ses modifications de l'interface ; quatre fonctions de
+  l'ancien outil MODULATION n'y sont pas (raison d'une liaison inactive, Inspector depuis une rangée, Entrée dans le
+  réseau, message de liste vide), signalées au propriétaire.
+- Suite : la phase 4 ne commence pas sans l'accord du propriétaire ; les échecs d'interface attendent ses demandes.
 
 ## Lire la CI
 

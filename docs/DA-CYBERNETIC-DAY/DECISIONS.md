@@ -164,3 +164,16 @@ Portée : la phase 3 se limite aux tests (choix 1, 2, 3, 4 et 6) et aux envois d
 8 (traduction des textes) ne sont pas engagés : ils attendent les prochaines demandes du propriétaire sur l'interface,
 comme les autres échecs qui demandent une modification de l'interface (coûts de dessin, textes coupés, gabarits,
 afficheurs). Ils restent en échec et sont listés comme tels dans `REMISE-EN-ORDRE-CI.md`.
+
+Question n° 9, posée le 13 décembre 2026 vers 15 h dans le même questionnaire, puis rappelée par message vers 15 h 55
+(« Il me manque votre réponse à la question n° 9, en haut du questionnaire : retirer maintenant les tests de l’ancien
+onglet MODULATION, ou les réécrire (plusieurs heures). ») : « Tests de l’ancien onglet MODULATION : maintenant ou après
+vos modifications ? », options « A — Retirer maintenant les tests de l’ancien onglet en citant votre décision du
+7 décembre ; réécrire ceux de MATRIX après vos modifications de l’interface (Recommandé) » et « B — Les réécrire
+maintenant sur MATRIX, comme prévu au choix 1 ». Réponse du propriétaire dans la conversation, le 13 décembre 2026 vers
+16 h 41 : « Retire ».
+
+Portée : option A. FC-SWITCH, FC-POS, FC-KEYS, FC-SYNC, FC-WRITE, FC-ID, FC-COLS, FC-FILTER, FC-BUNDLE, FC-LABELS,
+FC-FADE, FC-PAINT, FD-ACT, FD-STATES-MOD, FD-REACH-MOD, FD-CREATE-MOD, EC31-ROUTE et le cas « menu de l'éditeur de
+courbe » de ROB-ASYNC sont retirés, en citant les décisions du 2026-12-07 ; les tests de MATRIX seront réécrits après
+les modifications de l'interface demandées par le propriétaire.

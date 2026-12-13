@@ -362,7 +362,7 @@ wrapper WS-E08
 wrapper ENG-VS
 wrapper ENG-EMPTY
 wrapper EC31-BANK
-wrapper EC31-ROUTE
+# EC31-ROUTE retire le 2026-12-13 sur decision du proprietaire (bouton CURVE de l'ancien outil MODULATION ; docs/REMISE-EN-ORDRE-RETIRED-CRITERIA.csv)
 wrapper SERUM-RESET
 wrapper SERUM-FLAT
 wrapper HUD-KEYS
@@ -397,24 +397,10 @@ wrapper FB-FADE
 wrapper FB-BUNDLE
 wrapper FB-STATES
 wrapper FB-PAINT
-wrapper FC-SWITCH
-wrapper FC-POS
-wrapper FC-KEYS
-wrapper FC-SYNC
-wrapper FC-WRITE
-wrapper FC-ID
-wrapper FC-COLS
-wrapper FC-FILTER
-wrapper FC-BUNDLE
-wrapper FC-LABELS
-wrapper FC-FADE
-wrapper FC-PAINT
-wrapper FD-ACT
+# FC-SWITCH a FC-PAINT (12) retires le 2026-12-13 sur decision du proprietaire (ancien outil MODULATION d'ENGINEERING ; docs/REMISE-EN-ORDRE-RETIRED-CRITERIA.csv)
+# FD-ACT, FD-STATES-MOD, FD-REACH-MOD et FD-CREATE-MOD retires le 2026-12-13 sur decision du proprietaire (ancien outil MODULATION ; docs/REMISE-EN-ORDRE-RETIRED-CRITERIA.csv)
 wrapper FD-STATES-FM
-wrapper FD-STATES-MOD
 wrapper FD-FILTER
-wrapper FD-REACH-MOD
-wrapper FD-CREATE-MOD
 wrapper RG-INV
 wrapper RG-MOCK
 wrapper RG-COST
