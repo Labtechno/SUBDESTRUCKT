@@ -25,7 +25,7 @@ résultat obligatoire absent (DAY-RINGS). Dernière barrière propre : passage n
 | R2ETests.cpp (ENGINEERING) | 8 | à classer |
 | Ui04Tests.cpp, R2STests.cpp, R2ITests.cpp | 6 chacun | à classer |
 | Bancs dynamiques (ENV-11, PB-N1, PB-N2, RS-01, SD-FOCUS, SD-RESIZE) | 6 | à classer |
-| R2TTests.cpp | 5 | à classer |
+| R2TTests.cpp | 5 | 3 corrigés (ci-dessous) ; RT-MENU-01 avec ENGINEERING, RT-SIZE-01 à établir |
 | R2MTests.cpp, R2DTests.cpp | 3 chacun | corrigés (ci-dessous) |
 | R2CTests.cpp, B205Tests.cpp | 3 chacun | à classer |
 | R2RTests.cpp, R2PTests.cpp, GestureTests.cpp, B206Tests.cpp, B204Tests.cpp | 2 chacun | à classer |
@@ -49,6 +49,8 @@ résultat obligatoire absent (DAY-RINGS). Dernière barrière propre : passage n
 | RM-TAB-01, RM-LFO-01 | R2MTests.cpp | (b) | Même décision : six pages ; le banc R2-M ouvrait PROCESS au lieu de MODULATION, où sont les aperçus des LFO. Les seize contextes de la page FM sont les liaisons de son éditeur d'interactions (maquette FM validée le 2026-12-07), sans rangée d'onglets. | Pages retrouvées par leur nom ; contextes FM exclus comme ceux de MODULATION ; la rangée d'onglets unique reste vérifiée | Linux : PASS |
 | RM-CTL-01 | R2MTests.cpp | (b) | Décision du 2026-12-08 : 45 potards OFF sont verrouillés et ne répondent plus au geste ; l'Undo suivant défaisait une autre étape. | Un potard OFF est vérifié dans le sens de la décision (aucun geste, valeur inchangée, pas d'Undo) ; les autres gardent le critère complet | Linux : PASS |
 | DAY-RINGS absent de la barrière | expected_results.txt, ModRingDayTests.h | (c) | Le banc ciblé SBD_DAY_MOD_RINGS_TEST n'émettait DAY-RINGS qu'en cas d'échec ; la suite principale ne l'émet jamais. L'ajout de la phase 1 suivait la consigne, mais créait un résultat obligatoire introuvable. | Le banc ciblé échoue par son code de sortie, sans identifiant ; `wrapper DAY-RINGS` retiré de l'inventaire (INV-01 reste cohérent) | Linux : banc 81 contrôles, 0 échec ; INV-01 local : cohérent |
+| RT-CTL-01, RT-CTX-01 | R2TTests.cpp | (b) | Décision du 2026-12-08 : les potards et cases OFF sont verrouillés ; le test exigeait qu'ils prennent la valeur visée. | Un potard ou une case OFF est vérifié dans le sens de la décision (aucun geste, valeur inchangée, pas d'Undo) | Linux : PASS |
+| RT-GRIP-01 | R2TTests.cpp | (b) | Décision du 2026-12-07 : les 15 poignées de MODULATION sont retirées. | Aucune poignée attendue dans SOUND DESIGN avec les types par défaut | Linux : PASS |
 | Recette Playwright : 2 tests par version du manuel | ARCH-G4, manual-playwright | — | Le site GitHub Pages de la recette n'existe plus | Prévu en phase 5 de la consigne | — |
 
 ## Restent à établir dans R2OTests.cpp

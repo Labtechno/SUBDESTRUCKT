@@ -257,7 +257,7 @@ void testCtlT() {
     else
       ++foreign, note("hors table : " + sid);
   }
-  int gestures = 0, value = 0, undo = 0, tested = 0;
+  int gestures = 0, value = 0, undo = 0, tested = 0, locked = 0, lockedBad = 0;
   for (auto* b : ctl) {
     const auto id = b->boundId();
     const auto& sp = paramSpec(id);
@@ -274,6 +274,19 @@ void testCtlT() {
     } else {
       const float lo = sp.minValue + 0.3f * (sp.maxValue - sp.minValue), hi = sp.minValue + 0.7f * (sp.maxValue - sp.minValue);
       target = std::abs(before - lo) > std::abs(before - hi) ? lo : hi;
+    }
+    // Adaptation declaree (decision du proprietaire du 2026-12-08 : « Tous les potards off doivent etre dans cette position
+    // avec impossibilite de tourner le potard ») : un potard OFF ne doit ni ouvrir de geste hote ni changer de valeur ;
+    // il est verifie dans ce sens, sans Undo.
+    if (auto* cc = dynamic_cast<ContinuousControl*>(&b->asComponent()); cc != nullptr && !cc->isValueEditable()) {
+      ++locked;
+      GestT g0;
+      hp->addListener(&g0);
+      b->userSet(target);
+      hp->removeListener(&g0);
+      rig.blocks(1);
+      if (g0.begins != 0 || g0.ends != 0 || std::abs(rig.base(id) - before) > 1e-6f) ++lockedBad, note(std::string("potard OFF modifie : ") + sp.stableId);
+      continue;
     }
     GestT g;
     hp->addListener(&g);
@@ -304,13 +317,13 @@ void testCtlT() {
   }
   const int total = static_cast<int>(ctl.size());
   const bool ok = total == 76 && initControls == 75 && missing == 0 && twice == 0 && foreign == 0 && routes == 2 && modType == 1 && typeCells == 15 && tested == 76 &&
-                  gestures == 0 && value == 0 && undo == 0 && names == 0;
+                  gestures == 0 && value == 0 && undo == 0 && names == 0 && lockedBad == 0;
   TK_CHECK(ok);
   tk::result("RT-CTL-01", ok,
              "PERFORMANCE a 1440 x 900 : %d commandes liees avec FM FDBK (76 attendues ; %d sur le patch initial, 75 attendues) ; table de 58 reglages : absents %d, en double %d ; "
              "contextuelles : routes FM %d (2), MOD TYPE %d (1), reglages du type %d (15) ; hors table %d ; sur %d commandes : geste hote autre qu'un debut et une fin %d, "
-             "valeur differente entre commande, pont et hote %d, Undo qui ne rend pas la valeur %d ; noms hotes ou identifiants differents d'un processeur sans editeur %d%s%s",
-             total, initControls, missing, twice, routes, modType, typeCells, foreign, tested, gestures, value, undo, names, first.empty() ? "" : " ; premier : ", first.c_str());
+             "valeur differente entre commande, pont et hote %d, Undo qui ne rend pas la valeur %d ; dont potards OFF verrouilles %d, modifies %d ; noms hotes ou identifiants differents d'un processeur sans editeur %d%s%s",
+             total, initControls, missing, twice, routes, modType, typeCells, foreign, tested, gestures, value, undo, locked, lockedBad, names, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
 // ---------------------------------------------------------------- RT-CTX-01
@@ -373,9 +386,14 @@ void testCtxT() {
           const auto& sp = paramSpec(b->boundId());
           const float before = rig.base(b->boundId());
           const float target = (sp.type == ParamType::Float) ? sp.minValue + 0.4f * (sp.maxValue - sp.minValue) : (before + 1.0f <= sp.maxValue ? before + 1.0f : before - 1.0f);
+          // Adaptation declaree (decision du 2026-12-08, potards OFF verrouilles) : une case OFF garde sa valeur
+          const auto* lockCc = dynamic_cast<ContinuousControl*>(&b->asComponent());
+          const bool lockedCell = lockCc != nullptr && !lockCc->isValueEditable();
           b->userSet(target);
           rig.blocks(1);
-          if (std::abs(rig.base(b->boundId()) - target) > std::max(1e-4f, 2e-3f * (sp.maxValue - sp.minValue))) ++wrongValue, note(tag + " : valeur de " + sid);
+          const float gotV = rig.base(b->boundId());
+          if (lockedCell ? std::abs(gotV - before) > 1e-6f : std::abs(gotV - target) > std::max(1e-4f, 2e-3f * (sp.maxValue - sp.minValue)))
+            ++wrongValue, note(tag + " : valeur de " + sid);
           b->userSet(before);
           rig.blocks(1);
         }
@@ -862,11 +880,14 @@ void testGripT() {
   rig.m->showSpace(0);
   // « inchangées » : 15 poignées avant R2-T dans SOUND DESIGN avec les types par défaut (5 enveloppes, 4 LFO, S&H, SMOOTH,
   // CHAOS, 3 suiveurs ; MO-DND-01 de la base : 25 sources = ces 15 + 4 macros de PERFORMANCE + 6 Y2 de PROCESS)
-  constexpr int kSoundGripsBefore = 15;
-  const bool ok = perf == 0 && sd == kSoundGripsBefore;
+  // Adaptation declaree (decision du proprietaire du 2026-12-07 : « je trouve que tous les "DRAG" ne sont pas utile éant
+  // donné qu'on peut assigner avec le menu du clic droit » puis « je valide ») : les 15 poignees de MODULATION sont
+  // retirees ; avec les types par defaut, aucune poignee Y2 n'est montree dans PROCESS. Aucune poignee attendue.
+  constexpr int kSoundGripsBefore = 15, kSoundGripsNow = 0;
+  const bool ok = perf == 0 && sd == kSoundGripsNow;
   TK_CHECK(ok);
-  tk::result("RT-GRIP-01", ok, "poignees de source de modulation visibles : PERFORMANCE %d (0 attendu) ; SOUND DESIGN, tous les onglets %d (%d avant R2-T, inchangees)", perf, sd,
-             kSoundGripsBefore);
+  tk::result("RT-GRIP-01", ok, "poignees de source de modulation visibles : PERFORMANCE %d (0 attendu) ; SOUND DESIGN, tous les onglets %d (%d attendu : %d avant R2-T, retirees de MODULATION le 2026-12-07)", perf, sd,
+             kSoundGripsNow, kSoundGripsBefore);
 }
 
 }  // namespace
