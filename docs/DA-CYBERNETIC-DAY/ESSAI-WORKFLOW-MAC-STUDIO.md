@@ -1,5 +1,32 @@
 # Installer les nouveaux parcours sur le Mac Studio
 
+## Mise à jour du 13 décembre 2026 : choisir le commit à essayer
+
+Décision du propriétaire, cochée dans le questionnaire de la phase 6 (voir [DECISIONS.md](DECISIONS.md)) : « Commit en argument (Recommandé) ». Le script ne contient plus de commit écrit en dur : plus besoin de verser un commit « pin trial » avant un essai.
+
+Sans option, le script compile le commit de votre copie de travail, c'est-à-dire le dernier récupéré par `git pull` :
+
+```sh
+cd "$HOME/DEV/SUBDESTRUCKT" &&
+git switch feature/arch-g4-full-development &&
+git pull --ff-only origin feature/arch-g4-full-development &&
+bash tools/local-build/try_workflow_macos.sh --juce-licence=starter
+```
+
+Pour essayer un commit précis, ajoutez son empreinte (7 à 40 caractères). Exemple avec la révision de l'essai précédent :
+
+```sh
+bash tools/local-build/try_workflow_macos.sh --juce-licence=starter --commit=fd260ed
+```
+
+Avant de compiler, le Terminal affiche le commit essayé (empreinte, titre, date). Le dossier d'essai porte ses 7 premiers caractères : `local-build/essai-<commit>-XXXXXX/`. Les modifications locales non versées ne sont jamais compilées (export exact du commit). Le reste ne change pas : licence JUCE déclarée obligatoire, Mac Apple Silicon, pluginval rigueur 10, sauvegarde de l'installation avant l'ouverture de l'installateur, aucun binaire publié.
+
+Vérifié sur Linux le 13 décembre : syntaxe, refus des arguments invalides, refus d'une autre plateforme que le Mac, puis, avec des outils macOS simulés, commit par défaut et commit choisi, refus d'un commit absent ou trop ancien, export complet des sources. La compilation réelle sur le Mac reste à observer.
+
+La suite décrit l'essai du 7 décembre (commit `b5ac365`).
+
+## Essai du 7 décembre 2026
+
 Le 7 décembre, le propriétaire précise : « non je parlais d'installer la version sur mon mac avec les modif ». La qualification supplémentaire est mise de côté pour préparer cet essai privé.
 
 La version à essayer est **b5ac36594b7b63eff8e1b50f20c809857560f6a2** : bibliothèque CYBERNETIC DAY depuis PRESETS, avec recherche, tags, collections, favoris usine/utilisateur, récents et import sans chargement automatique. Elle conserve les potards OFF fixes et verrouillés, la disponibilité contextuelle de CROSS et des axes wavetable X/Y/Z, les arcs de modulation espacés et magenta néon, les améliorations du Random et les 30 tables d’ondes. La compilation Linux et 345 contrôles ciblés sont réussis ; la qualification globale reste ouverte. Voir [le rapport de la bibliothèque](BIBLIOTHEQUE-PRESETS.md). La compilation macOS et pluginval seront exécutés sur le Mac avant l’ouverture de l’installateur.

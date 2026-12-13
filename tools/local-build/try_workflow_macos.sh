@@ -1,35 +1,56 @@
 #!/bin/bash
-# Essai prive demande par le proprietaire : compiler fd260ed, verifier le VST3
-# avec pluginval, sauvegarder l'installation et ouvrir Installer. Ce chemin
-# n'est PAS une livraison qualifiee ; build_local_macos.sh reste inchange.
+# Essai prive demande par le proprietaire : compiler le commit choisi, verifier
+# le VST3 avec pluginval, sauvegarder l'installation et ouvrir Installer. Ce
+# chemin n'est PAS une livraison qualifiee ; build_local_macos.sh reste inchange.
+# Commit : option --commit=<sha> ; sans elle, le commit de la copie de travail
+# (HEAD). Decision du proprietaire du 13 decembre 2026 (« Commit en argument ») :
+# plus de commit « pin trial » pour changer la revision essayee.
 set -euo pipefail
 die() { echo "ARRET : $*" >&2; exit 1; }
 trap 'echo "Essai interrompu ligne $LINENO. Aucune installation automatique. Consultez les journaux indiques." >&2' ERR
 
-case "${1:-}" in
-  --juce-licence=starter|--juce-licence=agplv3|--juce-licence=autre) licence="${1#*=}" ;;
-  *) die "Usage : bash tools/local-build/try_workflow_macos.sh --juce-licence=<choix deja declare>" ;;
-esac
-[ "$#" = 1 ] || die "Argument inattendu"
+usage="Usage : bash tools/local-build/try_workflow_macos.sh --juce-licence=<choix deja declare> [--commit=<sha>]"
+licence=""
+commit_arg=""
+for arg in "$@"; do
+  case "$arg" in
+    --juce-licence=starter|--juce-licence=agplv3|--juce-licence=autre)
+      [ -z "$licence" ] || die "Option --juce-licence donnee deux fois."
+      licence="${arg#*=}" ;;
+    --commit=*)
+      [ -z "$commit_arg" ] || die "Option --commit donnee deux fois."
+      commit_arg="${arg#*=}"
+      [[ "$commit_arg" =~ ^[0-9a-fA-F]{7,40}$ ]] || die "Empreinte de commit invalide : 7 a 40 caracteres hexadecimaux attendus." ;;
+    *) die "Argument inattendu : $arg. $usage" ;;
+  esac
+done
+[ -n "$licence" ] || die "$usage"
 [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ] || die "Ce script se lance sur votre Mac Apple Silicon."
 for tool in git cmake ninja xcrun curl shasum unzip ditto codesign lipo pkgutil pkgbuild productbuild plutil open; do
   command -v "$tool" >/dev/null || die "Outil absent : $tool"
 done
 
 root="$(cd "$(dirname "$0")/../.." && pwd -P)"
-commit=fd260ed98859f170fe482d96c6741812d63e2db2
-git -C "$root" cat-file -e "$commit^{commit}" || die "Commit absent : executez git fetch origin."
+commit="$(git -C "$root" rev-parse --verify --quiet "${commit_arg:-HEAD}^{commit}")" \
+  || die "Commit introuvable ou ambigu : ${commit_arg:-HEAD}. Executez git fetch origin, ou donnez une empreinte plus longue."
+paths=(CMakeLists.txt cmake source plugin ui packaging docs/DA-CYBERNETIC-DAY/fonts .github/workflows/arch-g4.yml)
+for path in "${paths[@]}"; do
+  git -C "$root" cat-file -e "$commit:$path" 2>/dev/null || die "Le commit ${commit:0:7} ne contient pas $path : choisissez un commit plus recent."
+done
 work="$root/local-build"
 [ ! -L "$work" ] || die "local-build est un lien symbolique."
 mkdir -p "$work"
-trial="$(mktemp -d "$work/essai-fd260ed-XXXXXX")"
+trial="$(mktemp -d "$work/essai-${commit:0:7}-XXXXXX")"
 echo "ESSAI PRIVE CYBERNETIC DAY — qualification complete encore ouverte"
+echo "Commit essaye : $(git -C "$root" log -1 --date=short --format='%h — %s (%cd)' "$commit")"
+if [ -z "$commit_arg" ] && [ -n "$(git -C "$root" status --porcelain --untracked-files=no)" ]; then
+  echo "Note : vos modifications locales non versees ne sont pas compilees (export exact du commit)."
+fi
 echo "Dossier et journaux : $trial"
 src="$trial/src"
 mkdir "$src"
 # Export exact, sans toucher aux modifications eventuelles de la copie de travail.
-git -C "$root" archive "$commit" CMakeLists.txt cmake source plugin ui packaging \
-  docs/DA-CYBERNETIC-DAY/fonts .github/workflows/arch-g4.yml | tar -xf - -C "$src"
+git -C "$root" archive "$commit" "${paths[@]}" | tar -xf - -C "$src"
 pin() { sed -n "s/^ *$1: \"\(.*\)\"/\1/p" "$src/.github/workflows/arch-g4.yml" | head -1; }
 juce_tag="$(pin JUCE_TAG)"; juce_sha="$(pin JUCE_SHA)"
 version="$(pin VERSION)"; min_macos="$(pin MIN_MACOS)"
