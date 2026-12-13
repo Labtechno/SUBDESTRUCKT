@@ -820,7 +820,7 @@ void testMenuT() {
     tk::result("RT-MENU-01", false, "editeur indisponible");
     return;
   }
-  int menus = 0, withId = 0, perSpace[3] = {0, 0, 0};
+  int menus = 0, withId = 0, perSpace[3] = {0, 0, 0}, redirected = 0;
   std::string first;
   for (int space = 0; space < 3; ++space) {
     rig.m->showSpace(space);
@@ -830,6 +830,16 @@ void testMenuT() {
     for (int t = 0; t < tabs; ++t) {
       if (v != nullptr) v->showTab(t);
       rig.m->refreshNow();
+      // Remise en ordre, phase 3 (correction du banc) : depuis la decision du proprietaire du 2026-12-07 (ENGINEERING ›
+      // MODULATION supprime, fonctions dans SOUND DESIGN › MATRIX), l'adresse 2 d'ENGINEERING ouvre MATRIX. Le banc
+      // parcourait ensuite le SOUND DESIGN a la place des pages suivantes d'ENGINEERING. MATRIX est parcourue avec le
+      // SOUND DESIGN ; on revient dans l'espace parcouru.
+      if (rig.m->space() != space) {
+        ++redirected;
+        rig.m->showSpace(space);
+        rig.m->refreshNow();
+        continue;
+      }
       walkT(*rig.m->currentView(), [&](juce::Component& c) {
         auto* cc = dynamic_cast<ContinuousControl*>(&c);
         if (cc == nullptr || !c.isShowing()) return;
@@ -850,8 +860,8 @@ void testMenuT() {
   TK_CHECK(ok);
   tk::result("RT-MENU-01", ok,
              "menus du clic droit des commandes continues des trois espaces (tous les onglets) : %d menus (PERFORMANCE %d, SOUND DESIGN %d, ENGINEERING %d, chacun > 0), titre avec "
-             "l'identifiant interne %d (0 attendu)%s%s",
-             menus, perSpace[0], perSpace[1], perSpace[2], withId, first.empty() ? "" : " ; premier : ", first.c_str());
+             "l'identifiant interne %d (0 attendu) ; adresses renvoyees vers une autre page (ENGINEERING 2 -> SOUND DESIGN > MATRIX) %d%s%s",
+             menus, perSpace[0], perSpace[1], perSpace[2], withId, redirected, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
 // ---------------------------------------------------------------- RT-GRIP-01

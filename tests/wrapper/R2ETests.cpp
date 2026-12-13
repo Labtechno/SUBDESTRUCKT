@@ -15,6 +15,7 @@
 
 #include "TestKit.h"
 #include "S7Compat.h"
+#include "SoundTabs.h"  // phase 3 : onglet MATRIX du SOUND DESIGN trouvé par son nom
 #include "plugin/PluginProcessor.h"
 #include "core/Parameters.h"
 #include "core/ModMatrix.h"
@@ -726,12 +727,19 @@ void testR2EInspectorForm() {
 // ======================================================================= E-03 : ENGINEERING en largeur, groupes et outils
 // ENG-LAY, ENG-NAV (WS-E01, E02), WS-E03, WS-E07, WS-E08. Critères enregistrés avant mesure (README, E-03).
 namespace {
-// R2-S (reprise déclarée, cahier S §2.1, validé le 2026-12-05 à 12 h 15) : une rangée de 6 pages, sans seconde rangée ;
-// une page montre toutes ses sections (adresses d'outil) ; premier clic sur une page : sa première section
-const int kS7PageOf[10] = {0, 1, 2, 3, 4, 4, 5, 4, 5, 4};
-const char* kS7Pages[6] = {"FM NETWORK", "CROSS NETWORK", "MODULATION", "BANK LAB", "SETUP", "TOOLS"};
-const int kS7Default[6] = {0, 1, 2, 3, 4, 6};
-const int kS7Last[6] = {0, 1, 2, 3, 9, 8};  // dernière adresse de chaque page (mémoire de la page)
+// R2-S (reprise déclarée, cahier S §2.1, validé le 2026-12-05 à 12 h 15) : une rangée de pages, sans seconde rangée ;
+// une page montre toutes ses sections (adresses d'outil) ; premier clic sur une page : sa première section.
+// Remise en ordre, phase 3 (adaptation déclarée) : décisions du propriétaire du 2026-12-07, « je valide tous sauf
+// Modulation , je me demande si il ne faudrait pas supprimer cet onglet ? c'est un doublon ave cmodulation dans sound
+// design non ? » puis « oui ok je valide » (ENGINEERING › MODULATION supprimé après transfert de ses fonctions dans
+// SOUND DESIGN › MATRIX ; ENGINEERING passe à cinq onglets). La rangée a 5 pages ; l'adresse d'outil 2 (ancien
+// MODULATION) ouvre SOUND DESIGN › MATRIX et n'appartient plus à ENGINEERING (retrait partiel déclaré).
+constexpr int kS7MatrixTool = 2;                          // adresse renvoyée vers SOUND DESIGN › MATRIX
+const int kS7PageOf[10] = {0, 1, -1, 2, 3, 3, 4, 3, 4, 3};  // page de la rangée (-1 : adresse 2, hors ENGINEERING)
+const char* kS7Pages[5] = {"FM NETWORK", "CROSS NETWORK", "BANK LAB", "SETUP", "TOOLS"};
+constexpr int kS7Groups = 5;
+const int kS7Default[5] = {0, 1, 3, 4, 6};
+const int kS7Last[5] = {0, 1, 3, 9, 8};  // dernière adresse de chaque page (mémoire de la page)
 
 TabStrip* e03Strip(juce::Component* view, const char* id) {
   TabStrip* out = nullptr;
@@ -755,29 +763,39 @@ int e03Tool(EngRig& rig) {
   auto* sv = dynamic_cast<SpaceView*>(rig.m->currentView());
   return sv != nullptr ? sv->currentTab() : -1;
 }
-// table observée pour l'outil ouvert (R2-S, cahier S §2.1) : rangée unique de 6 pages, aucune seconde rangée, page de
-// l'outil ouvert sélectionnée
+// table observée pour l'outil ouvert (R2-S, cahier S §2.1) : rangée unique de 5 pages (phase 3, décision du 2026-12-07),
+// aucune seconde rangée, page de l'outil ouvert sélectionnée
 bool e03TableOk(EngRig& rig) {
+  if (rig.m->space() != 2) return false;
   auto* view = rig.m->currentView();
   auto* sv = dynamic_cast<SpaceView*>(view);
   auto* g = e03Strip(view, "eng.groups");
   auto* t = e03Strip(view, "eng.tools");
-  if (sv == nullptr || g == nullptr || g->count() != 6 || (t != nullptr && t->isShowing())) return false;
-  for (int k = 0; k < 6; ++k)
+  if (sv == nullptr || g == nullptr || g->count() != kS7Groups || (t != nullptr && t->isShowing())) return false;
+  for (int k = 0; k < kS7Groups; ++k)
     if (g->name(k) != kS7Pages[k]) return false;
-  return g->current() == kS7PageOf[sv->currentTab()];
+  const int tool = sv->currentTab();
+  return tool >= 0 && tool < 10 && kS7PageOf[tool] >= 0 && g->current() == kS7PageOf[tool];
 }
+// phase 3 (décision du 2026-12-07) : l'adresse 2 a ouvert SOUND DESIGN › MATRIX
+bool e03MatrixOk(EngRig& rig) {
+  auto* sv = dynamic_cast<SpaceView*>(rig.m->currentView());
+  return rig.m->space() == 1 && sv != nullptr && sv->currentTab() == sbd::testsupport::soundTab(*rig.m, "MATRIX") && sv->currentTab() >= 0;
+}
+// lieu attendu après showSubTab(2, tool) : table d'ENGINEERING, ou MATRIX pour l'adresse 2
+bool e03PlaceOk(EngRig& rig, int tool) { return tool == kS7MatrixTool ? e03MatrixOk(rig) : e03TableOk(rig); }
 // va de l'outil courant à `to` par clics sur la rangée ; renvoie le nombre de clics (ou -1). R2-S : l'outil est montré dès
-// que sa page l'est (0 clic sur la même page, 1 sinon)
+// que sa page l'est (0 clic sur la même page, 1 sinon). Adresses d'ENGINEERING seulement (phase 3 : pas l'adresse 2).
 int e03Go(EngRig& rig, int to) {
   int clicks = 0;
+  if (rig.m->space() != 2 || kS7PageOf[to] < 0) return -1;
   if (e03Tool(rig) == to) return 0;
   if (kS7PageOf[e03Tool(rig)] != kS7PageOf[to]) {
     e03Click(e03Strip(rig.m->currentView(), "eng.groups"), kS7PageOf[to]);
     ++clicks;
     rig.settle(1);
   }
-  return kS7PageOf[e03Tool(rig)] == kS7PageOf[to] ? clicks : -1;
+  return rig.m->space() == 2 && kS7PageOf[e03Tool(rig)] == kS7PageOf[to] ? clicks : -1;
 }
 }  // namespace
 
@@ -793,6 +811,7 @@ void testR2EWorkbench() {
   // ---- ENG-LAY et table de WS-E07
   int cases = 0, judged = 0, below = 0, overW = 0, hZones = 0, outside = 0, overlaps = 0, vScroll = 0, worstV = 0, tableBad = 0, vLow = 0, vHigh = 0;
   int bankLow = 0, bank1440 = 0;  // R2-R : BANK LAB, défilement en petite fenêtre (relevé), jamais à 1440 x 900
+  int matrixScroll = 0;           // phase 3 : adresse 2 (SOUND DESIGN › MATRIX), défilement relevé hors critère
   {
     std::string csv = "fenetre,inspector,zoom,outil,largeur_logique,vue_l,vue_h,depasse_largeur_px,zones_defilement_horizontal,feuilles_hors_bornes,recouvrements,defilement_vertical_px,table\n";
     const juce::Point<int> sizes[] = {{960, 640}, {1180, 760}, {1280, 700}, {1440, 900}};
@@ -809,7 +828,7 @@ void testR2EWorkbench() {
             juce::Viewport* outer = nullptr;
             for (auto* a = view->getParentComponent(); a != nullptr && outer == nullptr; a = a->getParentComponent()) outer = dynamic_cast<juce::Viewport*>(a);
             if (outer == nullptr) continue;
-            const bool tOk = e03TableOk(rig);
+            const bool tOk = e03PlaceOk(rig, tool);  // phase 3 : adresse 2 -> SOUND DESIGN › MATRIX (décision du 2026-12-07)
             tableBad += tOk ? 0 : 1;
             if (outer->getWidth() < 640) {
               ++below;
@@ -871,12 +890,17 @@ void testR2EWorkbench() {
             // à 1440 x 900 elle ne défile jamais aux zooms 75 et 100 % ; les 9 autres outils gardent le critère
             // R2-S (reprise déclarée, S-FIT-01 validé le 2026-12-05 à 12 h 15) : SETUP et TOOLS (adresses 4 à 9) suivent la
             // même règle : défilement sous 1440 x 900, jamais à 1440 x 900 aux zooms 75 et 100 %
+            // Remise en ordre, phase 3 (retrait partiel déclaré, décision du 2026-12-07 « oui ok je valide ») : l'adresse 2
+            // ouvre SOUND DESIGN › MATRIX, qui n'est plus une page d'ENGINEERING ; son défilement relève de ses propres
+            // critères (MX-LAY-01) et n'entre plus dans ENG-VS (relevé seulement)
             const bool bankScroll = tool >= 3;
-            if (bankScroll && zoom <= 100) {
+            if (tool == kS7MatrixTool) {
+              matrixScroll += oh > 0 ? 1 : 0;
+            } else if (bankScroll && zoom <= 100) {
               bankLow += oh > 0 ? 1 : 0;
               if (sz.x == 1440 && oh > 0) ++bank1440;
             } else (zoom <= 100 ? vLow : vHigh) += oh > 0 ? 1 : 0;
-            worstV = std::max(worstV, oh);
+            if (tool != kS7MatrixTool) worstV = std::max(worstV, oh);
             csv += std::to_string(sz.x) + "x" + std::to_string(sz.y) + "," + (insp ? "oui" : "non") + "," + std::to_string(zoom) + "," + std::to_string(tool) + "," + std::to_string(outer->getWidth()) +
                    "," + std::to_string(view->getWidth()) + "," + std::to_string(view->getHeight()) + "," + std::to_string(ow) + "," + std::to_string(hz) + "," + std::to_string(out) + "," +
                    std::to_string(ov) + "," + std::to_string(oh) + "," + (tOk ? "ok" : "ECART") + "\n";
@@ -892,8 +916,9 @@ void testR2EWorkbench() {
                cases, judged, below, overW, hZones, outside, overlaps, vScroll, worstV);
   }
   tk::result("ENG-VS", cases == 240 && vLow == 0 && bank1440 == 0,
-             "defilement vertical de la vue, 240 cas : zooms 75 et 100 %% : %d cas hors BANK LAB%s (critere 0) ; BANK LAB (decision du 2026-12-05, 9 h 10 : defile en petite fenetre)%s : %d cas sous 1440 x 900 (releve), %d a 1440 x 900 (critere 0) ; zoom 150 %% : %d cas, pire %d px (releve)",
-             vLow, ", SETUP et TOOLS", " et R2-S (SETUP, TOOLS, S-FIT-01)", bankLow, bank1440, vHigh, worstV);
+             "defilement vertical de la vue, 240 cas : zooms 75 et 100 %% : %d cas hors BANK LAB%s (critere 0) ; BANK LAB (decision du 2026-12-05, 9 h 10 : defile en petite fenetre)%s : %d cas sous 1440 x 900 (releve), %d a 1440 x 900 (critere 0) ; zoom 150 %% : %d cas, pire %d px (releve) ; "
+             "adresse 2, SOUND DESIGN > MATRIX depuis la decision du 2026-12-07 (hors ENGINEERING, MX-LAY-01) : %d cas (releve)",
+             vLow, ", SETUP et TOOLS", " et R2-S (SETUP, TOOLS, S-FIT-01)", bankLow, bank1440, vHigh, worstV, matrixScroll);
   // ---- WS-E07 : table pendant un geste ouvert sur un NEXUS de FM NETWORK
   {
     rig.configure(1440, 900, true);
@@ -913,7 +938,7 @@ void testR2EWorkbench() {
       e03Mouse(*nexus, nexus->getLocalBounds().getCentre().toFloat(), false);
     }
     tk::result("WS-E07", tableBad == 0 && nexus != nullptr && opened && during,
-               "table groupe -> outils conforme a 4.1 : ecarts %d sur %d cas ; pendant un appui maintenu sur un NEXUS de FM NETWORK : %s (interpretation declaree : composition des groupes fixe)",
+               "table groupe -> outils conforme a 4.1 : ecarts %d sur %d cas (rangee de 5 pages ; adresse 2 : SOUND DESIGN > MATRIX, decision du 2026-12-07) ; pendant un appui maintenu sur un NEXUS de FM NETWORK : %s (interpretation declaree : composition des groupes fixe)",
                tableBad, cases, during ? "conforme" : "ECART");
   }
   // ---- ENG-NAV (WS-E01, WS-E02) et WS-E08, sur un editeur neuf (memoire des groupes dans l'etat initial)
@@ -928,7 +953,7 @@ void testR2EWorkbench() {
     const bool startOk = e03Tool(r2) == 0 && e03TableOk(r2);
     bad += startOk ? 0 : 1;
     // clic sur chaque groupe : premier outil par defaut (R2-S : chaque page, sa premiere section)
-    const int groups = 6;
+    const int groups = kS7Groups;  // phase 3 : 5 pages (decision du 2026-12-07)
     for (int g = 0; g < groups; ++g) {
       e03Click(e03Strip(r2.m->currentView(), "eng.groups"), g);
       r2.settle(1);
@@ -937,10 +962,12 @@ void testR2EWorkbench() {
     }
     // WS-E08, passe 1 (memoire initiale : apres le tour ci-dessus, chaque groupe memorise son premier outil)
     int zero = 0, one = 0, two = 0, fail = 0, worst = 0;  // R2-S : 0 clic quand l'outil est sur la page montree
+    // phase 3 (retrait partiel declare, decision du 2026-12-07) : trajets entre les 9 adresses d'ENGINEERING ; l'adresse 2
+    // ouvre SOUND DESIGN > MATRIX (verifiee par WS-E03 et WS-E07), elle n'est plus atteinte par la rangee d'ENGINEERING
     auto pass = [&] {
       for (int a = 0; a < 10; ++a)
         for (int b = 0; b < 10; ++b) {
-          if (a == b) continue;
+          if (a == b || a == kS7MatrixTool || b == kS7MatrixTool) continue;
           r2.m->showSubTab(2, a);
           r2.settle(1);
           const int n = e03Go(r2, b);
@@ -968,13 +995,13 @@ void testR2EWorkbench() {
     pass();  // passe 2 : memoire apres visite de tous les outils
     r2.p->getStateInformation(after);
     const bool same = before == after;
-    tk::result("ENG-NAV", bad == 0 && reached.size() == 10 && same,
-               "%s, outils atteints par clic %d sur 10, ecarts (outil par defaut, table, memoire du dernier outil) %d ; etat du plugin "
+    tk::result("ENG-NAV", bad == 0 && reached.size() == 9 && same,
+               "%s, outils atteints par clic %d sur 9, ecarts (outil par defaut, table, memoire du dernier outil) %d ; etat du plugin "
                "avant / apres navigation : %s (%d octets)",
-               "[R2-S : six pages (FM NETWORK, CROSS NETWORK, MODULATION, BANK LAB, SETUP, TOOLS)]",
+               "[R2-S, puis decision du 2026-12-07 : cinq pages (FM NETWORK, CROSS NETWORK, BANK LAB, SETUP, TOOLS) ; adresse 2 : SOUND DESIGN > MATRIX]",
                static_cast<int>(reached.size()), bad, same ? "identique" : "DIFFERENT", static_cast<int>(before.getSize()));
-    tk::result("WS-E08", fail == 0 && worst <= 2 && zero + one + two == 180,
-               "180 trajets (90 x 2 passes) : 0 clic (outil sur la page montree, R2-S) %d, 1 clic %d, 2 clics %d, echecs %d, pire %d (0.4.1 : 1 clic) ; passe 1 : %d a 1 clic, %d a 2 clics", zero, one, two,
+    tk::result("WS-E08", fail == 0 && worst <= 2 && zero + one + two == 144,
+               "144 trajets (72 x 2 passes, 9 adresses d'ENGINEERING) : 0 clic (outil sur la page montree, R2-S) %d, 1 clic %d, 2 clics %d, echecs %d, pire %d (0.4.1 : 1 clic) ; passe 1 : %d a 1 clic, %d a 2 clics", zero, one, two,
                fail, worst, one1, two1);
   }
   // ---- WS-E03
@@ -984,7 +1011,8 @@ void testR2EWorkbench() {
       rig.m->showSubTab(0, 0);
       rig.m->showSubTab(2, id);
       rig.settle(1);
-      if (rig.m->space() != 2 || e03Tool(rig) != id || !e03TableOk(rig)) ++bad;
+      // phase 3 (decision du 2026-12-07) : l'adresse 2 ouvre SOUND DESIGN > MATRIX ; les 9 autres restent dans ENGINEERING
+      if (id == kS7MatrixTool ? !e03MatrixOk(rig) : (rig.m->space() != 2 || e03Tool(rig) != id || !e03TableOk(rig))) ++bad;
     }
     juce::Button *open = nullptr, *save = nullptr;
     walkE(*rig.m, [&](juce::Component& c) {
@@ -1008,7 +1036,7 @@ void testR2EWorkbench() {
         if (dynamic_cast<juce::TextEditor*>(a) != nullptr && rig.m->currentView()->isParentOf(a)) focusOk = true;
     }
     tk::result("WS-E03", bad == 0 && openOk && saveOk && focusOk,
-               "showSubTab(2, id) pour 10 identifiants : ecarts %d ; bouton PRESETS -> bibliotheque sans changer d'espace : %s ; bouton SAVE : %s, focus clavier dans un champ de saisie de l'outil : %s", bad,
+               "showSubTab(2, id) pour 10 identifiants (adresse 2 : SOUND DESIGN > MATRIX) : ecarts %d ; bouton PRESETS -> bibliotheque sans changer d'espace : %s ; bouton SAVE : %s, focus clavier dans un champ de saisie de l'outil : %s", bad,
                openOk ? "oui" : "NON", saveOk ? "oui" : "NON", focusOk ? "oui" : "NON");
   }
   rig.configure(1440, 900, true);
@@ -1380,13 +1408,32 @@ void testR2EKeyboard() {
   {
     rig.m->showSubTab(0, 0);
     rig.settle(4);
-    int tested = 0, bad = 0;
+    int tested = 0, bad = 0, lockedTested = 0, lockedBad = 0;
     const auto cmdL = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::commandModifier);
     const auto altL = juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::altModifier);
-    std::vector<ContinuousControl*> cs;
+    // Remise en ordre, phase 3 (adaptation declaree, decision du proprietaire du 2026-12-08 : « Tous les potards off doivent
+    // etre dans cette position avec impossibilite de tourner le potard » ; le retour au defaut est bloque pendant OFF) :
+    // avec la table Saw par defaut, WT X, Y et Z sont OFF. Le critere complet porte sur les 6 premieres commandes
+    // manipulables ; les commandes OFF rencontrees avant elles sont verifiees dans le sens de la decision (Alt + clic,
+    // Cmd / Ctrl + clic et reglage sans effet sur la valeur, aucun geste ouvert).
+    std::vector<ContinuousControl*> cs, offs;
     walkE(*rig.m->currentView(), [&](juce::Component& c) {
-      if (auto* cc = dynamic_cast<ContinuousControl*>(&c); cc != nullptr && c.isShowing() && cs.size() < 6) cs.push_back(cc);
+      if (auto* cc = dynamic_cast<ContinuousControl*>(&c); cc != nullptr && c.isShowing() && cs.size() < 6) (cc->isValueEditable() ? cs : offs).push_back(cc);
     });
+    for (auto* cc : offs) {
+      const auto pos = cc->getLocalBounds().getCentre().toFloat();
+      const float v0 = rig.p->parameters().base(idx(cc->boundId()));
+      auto* q = rig.p->parameters().param(idx(cc->boundId()));
+      e06Mouse(*cc, pos, 0, altL);
+      e06Mouse(*cc, pos, 2, none);
+      cc->userSet(q->convertFrom0to1(q->getDefaultValue() > 0.5f ? 0.2f : 0.8f));
+      e06Mouse(*cc, pos, 0, cmdL);
+      e06Mouse(*cc, pos, 2, none);
+      rig.settle(2);
+      ++lockedTested;
+      if (std::abs(rig.p->parameters().base(idx(cc->boundId())) - v0) > 1.0e-6f || cc->inGesture())
+        ++lockedBad, tk::info("SERUM-RESET : %s (OFF) : valeur %.4f -> %.4f, geste ouvert %d", paramSpec(idx(cc->boundId())).stableId, v0, rig.p->parameters().base(idx(cc->boundId())), cc->inGesture() ? 1 : 0);
+    }
     for (auto* cc : cs) {
       const auto pos = cc->getLocalBounds().getCentre().toFloat();
       e06Mouse(*cc, pos, 0, altL);
@@ -1405,7 +1452,10 @@ void testR2EKeyboard() {
       if (std::abs(moved - def) < 1.0e-5f || std::abs(cc->shownBase() - def) > 1.0e-5f || cc->inGesture())
         ++bad, tk::info("SERUM-RESET : %s : defaut %.4f, deplace %.4f, apres Cmd/Ctrl + clic %.4f, geste ouvert %d", paramSpec(idx(cc->boundId())).stableId, def, moved, cc->shownBase(), cc->inGesture() ? 1 : 0);
     }
-    tk::result("SERUM-RESET", tested >= 3 && bad == 0, "Cmd / Ctrl + clic sur %d commandes continues de PERFORMANCE : valeur par defaut retablie (reference : Alt + clic), aucun geste ouvert ; ecarts %d", tested, bad);
+    tk::result("SERUM-RESET", tested >= 3 && bad == 0 && lockedBad == 0,
+               "Cmd / Ctrl + clic sur %d commandes continues de PERFORMANCE : valeur par defaut retablie (reference : Alt + clic), aucun geste ouvert ; ecarts %d ; "
+               "potards OFF verrouilles (decision du 2026-12-08) : %d, valeur changee ou geste ouvert %d",
+               tested, bad, lockedTested, lockedBad);
   }
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);
