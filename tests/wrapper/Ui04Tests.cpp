@@ -247,7 +247,7 @@ void testUi04Coverage(const std::string& mapPath) {
              inactFirst.empty() ? "" : " premiere ", inactFirst.c_str());
 
   // UI04-BIND / UI04-ALIAS : chaque StableID édité par sa commande, dans son contexte
-  int bindOk = 0, bindFail = 0, sideWrites = 0, restoreFail = 0, aliasParams = 0, aliasFail = 0;
+  int bindOk = 0, bindFail = 0, sideWrites = 0, restoreFail = 0, aliasParams = 0, aliasFail = 0, lockedSeen = 0, lockedBad = 0;
   std::string firstFail;
   for (const auto& [id, rec] : found) {
     const auto pid = static_cast<ParamId>(id);
@@ -270,11 +270,17 @@ void testUi04Coverage(const std::string& mapPath) {
       if (std::abs(target - orig) < 10.0f * tolOf(pid)) target = sanitize(pid, s.minValue + 0.6871f * (s.maxValue - s.minValue));
     }
     bool ok = b != nullptr;
+    // Remise en ordre, phase 3 (adaptation declaree, decision du proprietaire du 2026-12-08 : « Tous les potards off doivent
+    // etre dans cette position avec impossibilite de tourner le potard ») : un potard OFF dans le contexte trouve (axes X / Y
+    // indisponibles avec Saw, liaison absente...) est verifie dans le sens de la decision : sa commande ne change pas sa
+    // valeur (ni aucune autre) ; alias et retour verifies comme pour les autres commandes.
+    const auto* lockedCc = b != nullptr ? dynamic_cast<const ContinuousControl*>(&b->asComponent()) : nullptr;
+    const bool locked = lockedCc != nullptr && !lockedCc->isValueEditable();
     if (b) {
       b->userSet(target);
       m.refreshLayout();
       const auto after = p.parameters().values();
-      const bool valOk = std::abs(after[pid] - target) <= tolOf(pid);
+      const bool valOk = locked ? std::abs(after[pid] - orig) <= 1e-6f : std::abs(after[pid] - target) <= tolOf(pid);
       const bool noSide = sameExcept(mid, after, pid);
       sideWrites += !noSide;
       // alias : toutes les commandes visibles de ce StableID affichent la même valeur
@@ -311,17 +317,22 @@ void testUi04Coverage(const std::string& mapPath) {
       const bool back = std::abs(p.parameters().base(id) - orig) <= tolOf(pid);
       restoreFail += !back;
       ok = valOk && noSide && aliasOk && back && b2 != nullptr;
+      if (locked) {
+        ++lockedSeen;
+        lockedBad += ok ? 0 : 1;
+      }
       if (!ok && firstFail.empty())
-        firstFail = std::string(s.stableId) + " (valeur " + std::to_string(valOk) + ", ecritures annexes " + std::to_string(!noSide) + ", alias " + std::to_string(aliasOk) + ", retour " +
-                    std::to_string(back) + ")";
+        firstFail = std::string(s.stableId) + (locked ? " (OFF, valeur " : " (valeur ") + std::to_string(valOk) + ", ecritures annexes " + std::to_string(!noSide) + ", alias " + std::to_string(aliasOk) +
+                    ", retour " + std::to_string(back) + ")";
     }
     undoRecipe(m, rec, before);
     ok ? ++bindOk : ++bindFail;
   }
   const bool bind = bindOk == kNumParams && bindFail == 0;
   TK_CHECK(bind);
-  tk::result("UI04-BIND", bind, "%d/%d StableID edites par leur commande (Base hote = cible, aucune autre ecriture, retour) ; echecs %d, ecritures annexes %d, retours %d%s%s", bindOk, kNumParams,
-             bindFail, sideWrites, restoreFail, firstFail.empty() ? "" : " ; premier ", firstFail.c_str());
+  tk::result("UI04-BIND", bind, "%d/%d StableID edites par leur commande (Base hote = cible, aucune autre ecriture, retour ; potards OFF : aucune ecriture, decision du 2026-12-08) ; "
+             "echecs %d, ecritures annexes %d, retours %d ; dont potards OFF verrouilles %d, modifies %d%s%s", bindOk, kNumParams,
+             bindFail, sideWrites, restoreFail, lockedSeen, lockedBad, firstFail.empty() ? "" : " ; premier ", firstFail.c_str());
   // R2-K (K-7) : pads de la nouvelle PERFORMANCE (le paramètre peut être d'abord trouvé dans un autre espace par la boucle
   // ci-dessus) : dans PERFORMANCE, la commande règle la valeur, le pad affiche la même
   {
@@ -506,6 +517,10 @@ void testUi04Behaviour() {
     auto fxHeap = std::make_unique<Fixture>();  // processeur complet : sur le tas (pile Windows 1 Mo, ASan)
     auto& fx = *fxHeap;
     auto& m = *fx.m;
+    // Remise en ordre, phase 3 (adaptation declaree, decision du proprietaire du 2026-12-08 : « Tous les potards off doivent
+    // etre dans cette position avec impossibilite de tourner le potard ») : avec la table Saw par defaut, WT X et WT Y sont
+    // OFF donc verrouilles ; le geste se verifie sur une table dont les axes X et Y sont disponibles (Harmonic). Critere inchange.
+    TK_CHECK(fx.p.setBank("factory:harmonic"));
     show(m, {0, 0, 0});
     auto* x = visibleControl(m, ParamId::WtX);
     const float x0 = fx.p.parameters().base(idx(ParamId::WtX));
@@ -600,6 +615,10 @@ void testUi04Behaviour() {
     auto fxHeap = std::make_unique<Fixture>();  // processeur complet : sur le tas (pile Windows 1 Mo, ASan)
     auto& fx = *fxHeap;
     auto& m = *fx.m;
+    // Remise en ordre, phase 3 (adaptation declaree, decision du proprietaire du 2026-12-08 : « Tous les potards off doivent
+    // etre dans cette position avec impossibilite de tourner le potard ») : avec la table Saw par defaut, WT X et WT Y sont
+    // OFF donc verrouilles ; le geste se verifie sur une table dont les axes X et Y sont disponibles (Harmonic). Critere inchange.
+    TK_CHECK(fx.p.setBank("factory:harmonic"));
     show(m, {0, 0, 0});
     ContinuousControl* c = nullptr;
     for (auto* b : m.visibleControls())
@@ -727,6 +746,10 @@ void testUi04Runtime() {
   {
     std::vector<std::unique_ptr<Fixture>> f;
     for (int k = 0; k < 4; ++k) f.push_back(std::make_unique<Fixture>());
+    // Remise en ordre, phase 3 (adaptation declaree, decision du proprietaire du 2026-12-08 : « Tous les potards off doivent
+    // etre dans cette position avec impossibilite de tourner le potard ») : avec la table Saw par defaut, WT X et WT Y sont
+    // OFF donc verrouilles ; l'edition se verifie sur une table dont les axes X et Y sont disponibles (Harmonic). Critere inchange.
+    for (auto& x : f) TK_CHECK(x->p.setBank("factory:harmonic"));
     for (auto& x : f) show(*x->m, {0, 0, 0});
     auto* b = visibleControl(*f[1]->m, ParamId::WtX);
     if (b) b->userSet(0.9f);

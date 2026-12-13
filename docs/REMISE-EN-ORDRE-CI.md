@@ -23,7 +23,8 @@ résultat obligatoire absent (DAY-RINGS). Dernière barrière propre : passage n
 | R2OTests.cpp (anneaux, MATRIX, enveloppes) | 24 | 19 corrigés, confirmés sur macOS ; 5 à établir |
 | R2F03aTests.cpp (NEURAL, TABLE) | 18 | 2 corrigés (FA-COLS, FB-COLS) ; 16 à arbitrer (outil MODULATION retiré d'ENGINEERING, ci-dessous) |
 | R2ETests.cpp (ENGINEERING) | 8 | 5 corrigés (ENG-NAV, WS-E03, WS-E07, WS-E08, SERUM-RESET) ; ENG-VS, ENG-EMPTY et EC31-ROUTE à arbitrer (ci-dessous) |
-| Ui04Tests.cpp, R2STests.cpp, R2ITests.cpp | 6 chacun | à classer |
+| Ui04Tests.cpp | 6 | 4 corrigés (UI04-BIND, UI04-KEY, UI04-MULTI, UI04-UNDO) ; UI04-OPS à arbitrer (CURVE, outil MODULATION retiré) ; UI04-CLIP à établir (ci-dessous) |
+| R2STests.cpp, R2ITests.cpp | 6 chacun | à classer |
 | Bancs dynamiques (ENV-11, PB-N1, PB-N2, RS-01, SD-FOCUS, SD-RESIZE) | 6 | à classer |
 | R2TTests.cpp | 5 | 3 corrigés, confirmés sur macOS ; RT-MENU-01 corrigé avec le groupe R2E ; RT-SIZE-01 à établir |
 | R2MTests.cpp, R2DTests.cpp | 3 chacun | corrigés, confirmés sur macOS |
@@ -62,6 +63,8 @@ Suivi macOS (barrière d'ARCH-G4, même ensemble d'échecs que la suite R2-B2) :
 | ENG-NAV, WS-E03, WS-E07, WS-E08 | R2ETests.cpp | (b) | Décisions du 2026-12-07 : « je valide tous sauf Modulation , je me demande si il ne faudrait pas supprimer cet onglet ? c'est un doublon ave cmodulation dans sound design non ? » puis « oui ok je valide » (ENGINEERING passe à cinq onglets ; ses fonctions de modulation vont dans SOUND DESIGN › MATRIX). Depuis `c7d06a0`, la rangée a cinq pages et l'adresse d'outil 2 ouvre MATRIX ; les tests attendaient six pages. | Rangée de 5 pages ; défauts et mémoires par page relus dans la production (0, 1, 3, 4, 6 et 0, 1, 3, 9, 8) ; l'adresse 2 doit ouvrir SOUND DESIGN › MATRIX (WS-E03, WS-E07). Trajets et outils atteints par la rangée : les 9 adresses d'ENGINEERING (retrait partiel déclaré de l'adresse 2) | Linux : PASS |
 | SERUM-RESET | R2ETests.cpp | (b) | Décision du 2026-12-08 : le retour au défaut est bloqué sur un potard OFF ; avec Saw, WT X, Y et Z sont OFF parmi les six premières commandes. | Critère complet sur les 6 premières commandes manipulables ; les commandes OFF rencontrées avant elles sont vérifiées dans le sens de la décision (Alt + clic, Cmd / Ctrl + clic et réglage sans effet, aucun geste ouvert) | Linux : PASS (11 potards OFF) |
 | RT-MENU-01 | R2TTests.cpp | (c) | Depuis `c7d06a0` (décision du 2026-12-07 ci-dessus), l'adresse 2 d'ENGINEERING ouvre SOUND DESIGN › MATRIX ; le banc parcourait ensuite le SOUND DESIGN à la place des pages suivantes d'ENGINEERING, d'où « ENGINEERING 0 ». | Le banc revient dans l'espace parcouru ; MATRIX est parcourue avec le SOUND DESIGN | Linux : PASS (ENGINEERING 60 menus, comme avant `c7d06a0`) |
+| UI04-KEY, UI04-MULTI, UI04-UNDO | Ui04Tests.cpp | (b) | Décision du 2026-12-08 (« Tous les potards off doivent être dans cette position avec impossibilité de tourner le potard ») : avec la table Saw par défaut, WT X et WT Y, visés par ces tests, sont OFF donc verrouillés. | Table Harmonic (axes X et Y disponibles) avant les gestes, comme les bancs R2-O ; critères inchangés | Linux : PASS |
+| UI04-BIND | Ui04Tests.cpp | (b) | Même décision : 84 des 735 paramètres ont, dans le contexte trouvé par le test, un potard OFF (axes indisponibles avec Saw, liaisons absentes, etc.). | Un potard OFF est vérifié dans le sens de la décision (sa commande ne change ni sa valeur ni aucune autre ; alias et retour vérifiés) ; critère complet pour les autres | Linux : PASS (84 potards OFF ; UI04-ALIAS inchangé, 8 paramètres) |
 | Recette Playwright : 2 tests par version du manuel | ARCH-G4, manual-playwright | — | Le site GitHub Pages de la recette n'existe plus | Prévu en phase 5 de la consigne | — |
 
 ## Restent à établir dans R2OTests.cpp
@@ -74,12 +77,18 @@ Suivi macOS (barrière d'ARCH-G4, même ensemble d'échecs que la suite R2-B2) :
 | MO-RING-GAP-01 | Anneaux hors du bouton (93), noms sur le disque ou coupés (150), noms traversés (95). | Géométrie des potards DAY face aux demandes du 2026-12-04 : jugement visuel du propriétaire. |
 | MO3-MSG-01 | À l'ouverture d'un projet, la barre d'état dit « State v6 migrated and loaded » au lieu de « State loaded ». | Format d'état v7 du 2026-12-09 (`be4efd7`) : lié au verrou du DSP (phase 4) et à `plugin/`, à arbitrer par le propriétaire. |
 
+## Restent à établir (autres groupes)
+
+| Échec | Constat | Piste |
+| --- | --- | --- |
+| UI04-CLIP | Depuis `c7d06a0` et l'alignement sur les maquettes (`658ad30`), 12 configurations : valeurs coupées sur les potards RATIO, FIXED et OFFSET de FM (à 960 × 640 en 75 et 150 %, 1920 × 1200 en 125 %), sur les profondeurs WT → OP de CROSS, RATE et PHASE des LFO et les types de PROCESS ; commandes de l'enveloppe FM et du suiveur 3 hors de leur cadre (960 × 640, 125 %) ; courbes ATTACK et DECAY des enveloppes qui se chevauchent dans MODULATION. | Défaut probable de mise en page (classe a). Correction dans `ui/`, à montrer au propriétaire par des captures avant et après. |
+
 ## À arbitrer par le propriétaire
 
 | Échecs | Constat | Choix à soumettre |
 | --- | --- | --- |
 | FC-SWITCH, FC-POS, FC-KEYS, FC-SYNC, FC-WRITE, FC-ID, FC-COLS, FC-FILTER, FC-BUNDLE, FC-LABELS, FC-FADE, FC-PAINT, FD-ACT, FD-STATES-MOD, FD-REACH-MOD, FD-CREATE-MOD (R2F03aTests.cpp, 16) | Ils vérifient l'outil MODULATION d'ENGINEERING (vues NEURAL et TABLE, carte, LOCK). Décisions du 2026-12-07 : « je valide tous sauf Modulation , je me demande si il ne faudrait pas supprimer cet onglet ? c'est un doublon ave cmodulation dans sound design non ? », puis « oui ok je valide » (suppression de l'onglet après transfert de ses fonctions dans SOUND DESIGN › MATRIX). Depuis `c7d06a0`, l'adresse 2 d'ENGINEERING ouvre MATRIX ; l'outil existe encore dans le code mais aucune page ne le montre, et les tests lisent un outil masqué, de taille nulle (Linux et macOS : mêmes 16 échecs). MATRIX a ses propres critères (MX-*, cahier validé le 2026-12-03) ; ses colonnes et sa carte diffèrent de celles de l'outil. | Reporter sur MATRIX ce qui y a un équivalent et retirer le reste en citant la décision, retirer avec remplacement par les critères MX-*, ou tester l'outil masqué isolé. |
-| ENG-EMPTY (partie MODULATION), EC31-ROUTE (R2ETests.cpp) | Même cause que FC et FD : le message de liste vide « NO MODULATION LINK YET » et le bouton CURVE des rangées appartiennent à l'outil MODULATION retiré d'ENGINEERING. MATRIX n'a pas ce message ; sa courbe se règle dans l'éditeur avancé (EDITER). La partie MIDI LEARN d'ENG-EMPTY passe. | Même choix que FC et FD. |
+| ENG-EMPTY (partie MODULATION), EC31-ROUTE (R2ETests.cpp), UI04-OPS (opération CURVE, Ui04Tests.cpp) | Même cause que FC et FD : le message de liste vide « NO MODULATION LINK YET » et le bouton CURVE des rangées appartiennent à l'outil MODULATION retiré d'ENGINEERING. MATRIX n'a pas ce message ; sa courbe se règle dans l'éditeur avancé (EDITER). La partie MIDI LEARN d'ENG-EMPTY passe. | Même choix que FC et FD. |
 | ENG-VS (R2ETests.cpp), 16 cas | (1) FM NETWORK et CROSS NETWORK défilent verticalement dans les fenêtres plus petites que 1440 × 900 (12 cas : 960 × 640, 1180 × 760, 1280 × 700) : depuis `c7d06a0`, la vue du réseau mesure au moins 620 px de haut (360 en fenêtre étroite) au lieu de 260, d'après les maquettes validées le 2026-12-07. (2) TOOLS défile à 1440 × 900, zoom 100 % (4 cas, 202 px sans Inspector) depuis `8958940` (RANDOMIZE enrichi, Random des liaisons du 2026-12-07) ; S-FIT-01 (groupe R2S) le relève aussi. | (1) : autoriser le défilement de FM NETWORK et CROSS NETWORK sous 1440 × 900, comme BANK LAB, SETUP et TOOLS, ou réduire la vue du réseau dans les petites fenêtres. (2) : jugé avec le groupe R2S. |
 
 ## Limites du banc Linux
