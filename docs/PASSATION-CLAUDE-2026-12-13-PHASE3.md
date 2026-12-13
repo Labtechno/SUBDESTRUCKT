@@ -12,7 +12,8 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   (ARCH-G4) va de nouveau jusqu'à la barrière des résultats ; elle y échoue sur les critères restants.
 - Suivi détaillé, groupe par groupe : [REMISE-EN-ORDRE-CI.md](REMISE-EN-ORDRE-CI.md). Retraits partiels :
   [REMISE-EN-ORDRE-RETIRED-CRITERIA.csv](REMISE-EN-ORDRE-RETIRED-CRITERIA.csv).
-- Groupes traités : R2-O (19 sur 24), R2-D, R2-M, DAY-RINGS. À arbitrer par le propriétaire : MO-RING-GAP-01 (aspect des
+- Groupes traités : R2-O (19 sur 24), R2-D, R2-M, R2-T (3 sur 5), DAY-RINGS. Premier contrôle macOS de l'ensemble :
+  passages ARCH-G4 n° 407 et R2-B2 n° 197 sur `a49af82` (résultats du robot dans `run197-a49af82/`) ; les lire en premier. À arbitrer par le propriétaire : MO-RING-GAP-01 (aspect des
   potards DAY à plusieurs anneaux) et MO3-MSG-01 (message « State v6 migrated and loaded » depuis le format v7 du
   2026-12-09, lié à `plugin/` et au verrou du DSP, phase 4).
 
@@ -51,9 +52,13 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
 
 ## Groupes restants (échecs macOS au passage R2-B2 n° 193)
 
-R2F03aTests (18, NEURAL et TABLE), R2ETests (8, ENGINEERING), Ui04Tests (6), R2STests (6), R2ITests (6 ; RI-NET-* visent
-l'ancienne vue réseau d'ENGINES, remplacée par le panneau FM validé le 2026-12-07), bancs dynamiques (6 : ENV-11, PB-N1,
-PB-N2, RS-01, SD-FOCUS, SD-RESIZE), R2TTests (5 ; RT-GRIP-01 attend encore les 15 poignées retirées), R2CTests (3),
+R2F03aTests (18, NEURAL et TABLE), R2ETests (8, ENGINEERING), Ui04Tests (6), R2STests (6), R2ITests (6 ; RI-NET-01 à 03 visent
+`NetworkView`, qui n'est plus montrée par aucune page de production depuis le panneau FM validé le 2026-12-07 :
+reprendre la vue isolée comme les bancs O-3, ou retirer avec remplacement par les critères du panneau FM, à soumettre
+au propriétaire), bancs dynamiques (6 : ENV-11, PB-N1,
+PB-N2, RS-01, SD-FOCUS, SD-RESIZE), R2TTests (RT-MENU-01 : aucune commande continue montrée dans ENGINEERING, à établir avec le groupe ENGINEERING ;
+RT-SIZE-01 : PRISM et CARRIER à 240 px pour 232 ± 2 attendus depuis la demande du 2026-12-05, disposition DA-05),
+R2CTests (3),
 B205Tests (3), R2RTests, R2PTests, GestureTests, B206Tests, B204Tests (2 chacun), R2GTests, R2FTests, HudTests,
 CoverageTests (1 chacun), et dans R2OTests : MX-SYNC-01, MX-LAY-01, MX-COST-01, MO-RING-GAP-01, MO3-MSG-01.
 
