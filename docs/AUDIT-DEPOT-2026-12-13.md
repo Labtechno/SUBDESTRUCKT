@@ -4,7 +4,7 @@ Auteur : Claude, à la demande du propriétaire (« je veux un audit du depot gi
 prompt pour codex . Il devra mettre a jour tout le depot en respectant nos regles »). Constat seulement : aucun fichier
 du produit n'a été modifié par cet audit.
 
-Branche : `feature/arch-g4-full-development`, tête `0afc6302` (9 décembre). `main` inchangée depuis le 27 novembre
+Branche : `feature/arch-g4-full-development`, tête `57bbaa91` avant cet audit (13 décembre, 9 h 44). `main` inchangée depuis le 27 novembre
 (`9a07d765`), aucune fusion. Aucune demande de fusion ouverte.
 
 ## Synthèse
@@ -16,7 +16,7 @@ Branche : `feature/arch-g4-full-development`, tête `0afc6302` (9 décembre). `m
 | P0 | **Six changements du produit n'ont jamais été vérifiés par la CI** : chaque fois, un commit portant le marqueur de saut de CI a été poussé juste après, dans le même envoi, ce qui a fait sauter tout l'envoi. Contraire à la règle du propriétaire. |
 | P0 | Le **périmètre verrouillé du DSP** (`docs/V1-DSP-FINAL-LOCK.md` : `source/core`, `source/dsp`, `source/engine`, format d'état) a été modifié sans le « rapport distinct » exigé par ce verrou, dont un changement du moteur audio et du format d'état (v7) jamais vérifié par la CI. |
 | P1 | Inventaire des tests incomplet (INV-01). |
-| P1 | L'installateur échoue sur un Mac sans les outils de développement d'Apple (dépendance à `lipo`). |
+| — | L'installateur échoue sur un Mac sans les outils de développement d'Apple (dépendance à `lipo`) : **reporté par le propriétaire** (« pour cette histoire d'installation on reglera ça plus tard »), hors de la consigne. |
 | P1 | Deux tests de la recette dépendent d'un site GitHub Pages disparu (dépôt passé en privé). |
 | P1 | README et consignes de reprise périmés ; pas de fichier `AGENTS.md` à la racine. |
 | P2 | Dépôt très lourd (2,1 Go d'historique, 36 482 fichiers dont 22 806 PNG), commits « pin trial » à répétition, neuf workflows dont plusieurs de laboratoire. |
@@ -56,7 +56,9 @@ de vraies régressions. Chacun est à classer.
 Envois où un commit de produit est suivi d'un commit « pin trial » portant le marqueur de saut de CI, poussés
 ensemble : GitHub applique le marqueur du dernier commit à tout l'envoi. Concernés : la réorganisation de SOUND DESIGN,
 le réseau FM et Random, le bandeau compacté, l'indicateur de modulation, CROSS OFF, et `be4efd7e` (leviers CROSS et
-sélecteurs mécaniques, 9 décembre). C'est exactement le cas prévu par la règle : « Attention : mentionner le marqueur
+sélecteurs mécaniques, 9 décembre). Le 13 décembre à 9 h 44, `fd260ed9` (retour des menus de SOUND DESIGN, demandé
+par le propriétaire) a encore été suivi d'un tel commit ; la poussée de cet audit, juste après, a relancé la CI sur
+l'ensemble. C'est exactement le cas prévu par la règle : « Attention : mentionner le marqueur
 reconnu par GitHub dans un message de commit peut suffire à désactiver la CI ».
 
 ## 4. Verrou du DSP (P0)
@@ -77,7 +79,7 @@ ces changements. La compatibilité v6/v7 et le chemin audio du levier n'ont jama
 
 INV-01 : `PRE-BROWSER-01` (core) et `DAY-RINGS` (wrapper) à ajouter à `tests/expected_results.txt` (573 lignes).
 
-## 6. Installateur (P1)
+## 6. Installateur (reporté par le propriétaire le 13 décembre)
 
 `packaging/scripts/installer/postinstall`, ligne 26 : `/usr/bin/lipo -archs` vérifie l'architecture du binaire. Sur un
 Mac sans les outils de développement d'Apple, `/usr/bin/lipo` n'est qu'un raccourci qui propose de les installer ; la

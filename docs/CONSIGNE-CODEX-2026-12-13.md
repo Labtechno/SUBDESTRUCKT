@@ -12,6 +12,12 @@ Ta mission : **remettre le dépôt en ordre et le mettre à jour**, sans ajouter
 strictement les règles ci-dessous. Lis d'abord `docs/AUDIT-DEPOT-2026-12-13.md` (constats détaillés), puis
 `docs/DA-CYBERNETIC-DAY/DECISIONS.md` (décisions du propriétaire, mot pour mot) et `docs/V1-DSP-FINAL-LOCK.md`.
 
+Périmètre fixé par le propriétaire le 13 décembre : **ne tiens pas compte des essais et des soucis survenus après le
+mercredi 9 décembre hors du code** (essai d'installation sur un autre Mac, défaut de l'installateur lié à `lipo`) ;
+« pour cette histoire d'installation on reglera ça plus tard ». Le code tel qu'il est sur GitHub reste la référence,
+y compris les commits du 13 décembre à 9 h 44 (retour des menus de SOUND DESIGN, leviers CROSS conservés), demandés par
+le propriétaire.
+
 ## 1. Règles du propriétaire (impératives, citées mot pour mot)
 
 - « Ne pas effectuer de merge automatique vers main. Ne pas effectuer de force-push non autorisé. »
@@ -88,12 +94,11 @@ vérifie les tests : lecture des états v4 à v7, état v6 relu à l'identique, 
 OFF muette dans le chemin audio. Puis demande au propriétaire de valider l'amendement du verrou. N'écris pas qu'il est
 validé tant qu'il ne l'a pas dit.
 
-### Phase 5 — Installateur et recette
+### Phase 5 — Recette
 
-1. Installateur : remplace la vérification par `/usr/bin/lipo` dans `packaging/scripts/installer/postinstall` par une
-   vérification qui n'utilise que des outils présents sur tout Mac (sans outils de développement), et ajoute un test
-   qui l'impose. Le désinstallateur doit rester cohérent.
-2. Recette Playwright : fais tourner les deux tests sur la page de la recette prise dans les fichiers du dépôt, sans
+Installateur : hors périmètre (reporté par le propriétaire), n'y touche pas.
+
+Recette Playwright : fais tourner les deux tests sur la page de la recette prise dans les fichiers du dépôt, sans
    publication web (le dépôt reste privé), sans retirer ce qu'ils vérifient.
 
 ### Phase 6 — Hygiène (propositions, puis exécution seulement après accord)
@@ -105,5 +110,5 @@ validé tant qu'il ne l'a pas dit.
 
 ## 4. Première réponse attendue
 
-En quelques lignes : ce que tu as compris (état du dépôt, règles), le plan des six phases, puis commence la phase 1.
+En quelques lignes : ce que tu as compris (état du dépôt, règles, périmètre), le plan des six phases, puis commence la phase 1.
 Ne modifie aucun fichier du produit pendant la phase 1.
