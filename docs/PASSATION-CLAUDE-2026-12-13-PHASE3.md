@@ -38,7 +38,10 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
 - **Le propriétaire demande un questionnaire à cocher à chaque fois** (« Fais moi un questionnaire à chaque fois s il te
   plaît », 13 décembre vers 18 h 45) : poser chaque choix avec l'outil de questions à cocher de la session quand il
   existe, sinon dans une page de questionnaire, jamais en texte libre seul.
-- Les échecs d'interface attendent les demandes du propriétaire ; les phases 5 et 6 demandent chacune son accord.
+- **Phase 5 terminée** (accord du 13 décembre vers 20 h 20) : [REMISE-EN-ORDRE-PHASE-5.md](REMISE-EN-ORDRE-PHASE-5.md) ;
+  la recette S0.1 est servie depuis le commit gh-pages enregistré avec ses empreintes ; job manual-playwright vert
+  (ARCH-G4 n° 428).
+- Les échecs d'interface attendent les demandes du propriétaire ; la phase 6 demande son accord.
 
 ## Lire la CI
 
