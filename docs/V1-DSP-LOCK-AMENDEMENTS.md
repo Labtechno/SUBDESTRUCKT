@@ -54,11 +54,11 @@ répondent à des demandes du propriétaire (classe b), sauf les points marqués
 
 Nouveaux critères du cœur, écrits avant mesure (`tests/core/test_dsp_lock.cpp`, inventaire `tests/expected_results.txt`) :
 
-| Critère | Ce qu'il vérifie | Linux |
+| Critère | Ce qu'il vérifie | Résultat |
 | --- | --- | --- |
-| LOCK-ST-01 | Lecture des états v4 à v7. Les états v4 sont écrits par l'encodeur du verrou lui-même (`0469c4d`, projet et preset, `tests/core/fixtures/state-v4-0469c4d-*.txt`) : les 703 paramètres sont relus au bit près, les 32 réglages ajoutés depuis sont à leur valeur par défaut, liaisons, matrice et macros conservées ; réécrits aujourd'hui en v6 et relus à l'identique. v5, v6 et v7 relus à l'identique. | PASS (1 406 paramètres, 64 réglages ajoutés) |
-| LOCK-ST-02 | Un état sans liaison OFF est écrit en v6, relu égal et réécrit au caractère près (projet et preset) ; avec une liaison OFF, v7 ; un état v6 portant « enabled=0 » est refusé sans rien changer. | PASS |
-| LOCK-OFF-01 | Une liaison OFF est muette dans le chemin audio : rendu identique au bit près au rendu sans liaison, rendu ON différent, qualités Normal et High, avec et sans modulation, sans allocation ni valeur non finie. | PASS (4 cas) |
+| LOCK-ST-01 | Lecture des états v4 à v7. Les états v4 sont écrits par l'encodeur du verrou lui-même (`0469c4d`, projet et preset, `tests/core/fixtures/state-v4-0469c4d-*.txt`) : les 703 paramètres sont relus au bit près, les 32 réglages ajoutés depuis sont à leur valeur par défaut, liaisons, matrice et macros conservées ; réécrits aujourd'hui en v6 et relus à l'identique. v5, v6 et v7 relus à l'identique. | PASS sous Linux et sur macOS (ARCH-G4 n° 423) : 1 406 paramètres, 64 réglages ajoutés |
+| LOCK-ST-02 | Un état sans liaison OFF est écrit en v6, relu égal et réécrit au caractère près (projet et preset) ; avec une liaison OFF, v7 ; un état v6 portant « enabled=0 » est refusé sans rien changer. | PASS sous Linux et sur macOS (n° 423) |
+| LOCK-OFF-01 | Une liaison OFF est muette dans le chemin audio : rendu identique au bit près au rendu sans liaison, rendu ON différent, qualités Normal et High, avec et sans modulation, sans allocation ni valeur non finie. | PASS sous Linux et sur macOS (n° 423) : 4 cas |
 
 Ces vérifications existaient en partie sans identifiant (`tests/core/test_cross_switch.cpp`) : la barrière de la CI ne
 pouvait pas les juger. Autres critères voisins : RT-FMVOL-01 (lecture v5 et v6), G-03a et ST-01 (aller-retour d'état).

@@ -57,6 +57,7 @@ Suivi macOS (barrière d'ARCH-G4, même ensemble d'échecs que la suite R2-B2) :
 | ARCH-G4 n° 419 | `dd64fbd` (choix 3) | 43 | RI-NET-01 à 03 retirés, TEL-SRC passe ; nouvelle étape : FM-INTERACTIONS PASS, 40 contrôles, 0 échec ; aucun échec nouveau |
 | ARCH-G4 n° 420 | `6f5c4e2` (S-SAME-01, COV-R1, partie commune du choix 1) | 38 | S-SAME-01, COV-R1, ENG-EMPTY, RI-INSP-04 et UI04-OPS passent ; FM-INTERACTIONS PASS ; aucun échec nouveau |
 | ARCH-G4 n° 421 | `990f069` (retrait des tests de l'ancien outil MODULATION, rapport de phase 3) | 20 | les 17 identifiants retirés n'apparaissent plus et ROB-ASYNC passe ; inventaire cohérent (INV-01 et barrière) ; FM-INTERACTIONS PASS ; restent 19 échecs d'interface et MO3-MSG-01 ; aucun échec nouveau |
+| ARCH-G4 n° 423 | `3ccaf84` (phase 4 : amendements au verrou du DSP, LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01) | 20 | les trois critères de la phase 4 passent ; mêmes 20 échecs qu'au n° 421 ; aucun échec nouveau (le n° 422, documentaire, a été remplacé par le n° 423 avant de démarrer) |
 
 ## Échecs traités
 

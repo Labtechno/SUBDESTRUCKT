@@ -24,8 +24,19 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   Les tests de SOUND DESIGN › MATRIX sont à réécrire après ses modifications de l'interface ; quatre fonctions de
   l'ancien outil MODULATION n'y sont pas (raison d'une liaison inactive, Inspector depuis une rangée, Entrée dans le
   réseau, message de liste vide), signalées au propriétaire.
-- Suite : la phase 4 ne commence pas sans l'accord du propriétaire (question n° 10, posée vers 17 h 10, dans le
-  questionnaire, document `q10`, ou dans la conversation) ; les échecs d'interface attendent ses demandes.
+- **Phase 4 autorisée** (question n° 10, réponse « A » dans la conversation, `DECISIONS.md`) et menée le 13 décembre :
+  [V1-DSP-LOCK-AMENDEMENTS.md](V1-DSP-LOCK-AMENDEMENTS.md) (18 commits de `source/` depuis `0469c4d`, citations du
+  propriétaire, quatre points « autorisation à confirmer ») ; nouveaux critères du cœur LOCK-ST-01, LOCK-ST-02 et
+  LOCK-OFF-01 (`tests/core/test_dsp_lock.cpp`, états v4 écrits par l'encodeur du verrou dans `tests/core/fixtures/`),
+  PASS sous Linux et sur macOS (ARCH-G4 n° 423 : 20 échecs, aucun nouveau). Aucune modification de `source/` ni de
+  `plugin/`.
+- **Deux réponses attendues** (questionnaire, documents `q11` et `q12`, ou conversation, par exemple « 11 A, 12 A ») :
+  n° 11, valider l'amendement du verrou (A tout valider, B revoir les quatre points sans citation, C en parler ; sans
+  recommandation) ; n° 12, autoriser la correction d'une ligne de `plugin/PluginProcessor.cpp` (l. 431 : annoncer une
+  migration seulement pour une version lue antérieure à 6), qui fera passer MO3-MSG-01. Recopier chaque réponse, mot pour
+  mot et datée, dans `DECISIONS.md` avant d'agir ; n'écrire l'amendement « validé » qu'après sa réponse. Si l'amendement
+  est validé, mettre à jour `V1-DSP-FINAL-LOCK.md` (nouvelle référence, 735 paramètres, formats 6 et 7).
+- Les échecs d'interface attendent les demandes du propriétaire ; les phases 5 et 6 demandent chacune son accord.
 
 ## Lire la CI
 
