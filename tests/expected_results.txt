@@ -556,3 +556,7 @@ core ST-RND-08
 core ST-RND-09
 core ST-RND-10
 core ST-RND-11
+# Remise en ordre, phase 4 (verrou du DSP, 2026-12-13) : lecture des etats v4 a v7, v6 relu a l'identique, liaison OFF muette
+core LOCK-ST-01
+core LOCK-ST-02
+core LOCK-OFF-01

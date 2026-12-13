@@ -1,0 +1,75 @@
+# SUBDESTRUCKT — amendements au verrou du DSP depuis `0469c4d`
+
+**Statut : proposé, non validé.** Le propriétaire n'a pas encore validé cet amendement du verrou ; rien ici ne doit être
+lu comme une validation.
+
+Le verrou du DSP a été prononcé le 2026-11-27 sur `0469c4d` ([V1-DSP-FINAL-LOCK.md](V1-DSP-FINAL-LOCK.md)) : périmètre
+`source/dsp/**`, `source/engine/**`, `source/core/**`, format d'état 4, 703 StableID ; « Toute modification de ce
+périmètre exige un rapport distinct et une autorisation préalable du propriétaire. » Ce document dresse la liste exacte
+des 18 commits qui ont modifié `source/` depuis (`git log 0469c4d..HEAD -- source/`), avec, pour chacun, la citation du
+propriétaire qui l'a demandé ou autorisé, ou la mention « autorisation à confirmer ». Il est établi pendant la phase 4 de
+la remise en ordre (réponse du propriétaire du 13 décembre : « A », `DA-CYBERNETIC-DAY/DECISIONS.md`).
+
+## État du cœur aujourd'hui
+
+| Élément | Au verrou (`0469c4d`) | Aujourd'hui (`source/` de `be4efd7e`, inchangé depuis) |
+| --- | --- | --- |
+| Paramètres | 703 StableID | 735 : les 703 StableID du verrou, toujours lus au bit près (LOCK-ST-01), plus 15 courbures (MM-3), 16 options de LFO (MM-4) et `fm.volume` (R2-T), ajoutés à la fin |
+| Format d'état | écrit et lit la version 4 | lit les versions 1 à 7 ; écrit la version 6, ou la version 7 seulement si une liaison est OFF |
+| Son | — | changements voulus : gel S2 (MM-1), attaques jusqu'à 0 ms (MM-2), courbures et modulation des réglages d'enveloppe (MM-3), options de LFO (MM-4), FM VOLUME (R2-T), liaisons OFF muettes (leviers CROSS) ; 30 tables d'ondes d'usine au lieu de 7, les 7 anciennes identiques au bit près (WT-CAT-02) |
+
+## Liste des changements
+
+Classement : **(a)** le propriétaire a explicitement levé le verrou ou autorisé le changement du moteur ; **(b)** il a
+demandé ou validé la fonction, sans mention du verrou ; **(c)** aucune citation trouvée : autorisation à confirmer.
+Chemins : R2 = `docs/ARCH-UI-04-R2/`, DA = `docs/DA-CYBERNETIC-DAY/`, MM = `R2/N-MISSION-MOTEUR/CAHIER-DES-CHARGES.md`.
+
+| # | Commit, date | Ce qui change dans `source/` | Citation du propriétaire (lieu) | Classe |
+| --- | --- | --- | --- | --- |
+| 1 | `d2d08ac` 2026-11-28 | `engine/AutonomyGate`, `Engine` : autorisation de rendu temporaire (TRANSPORT AUTHORIZATION, R-28), qui prend fin au premier bloc temps réel. Format 4 et 703 StableID gardés. | « GO ARCH-UI-04-R1 » (`V1-DSP-FINAL-LOCK.md`, l. 69 ; verrou reporté sur `d2d08ac`, § 7) | (a) |
+| 2 | `14392b2` 2026-12-02 | `Engine`, `Telemetry.h` : le moteur publie sur demande le signal FM et le signal WT à la sortie du réseau, et la fréquence de la note. Son inchangé. | Réponse cochée « Mesuré par le moteur » à l'option « Mesuré par le moteur — Exact, mais il faut lever le verrou du moteur (source/) pour une petite mission dédiée », 2026-12-02 à 13 h 07 (R2/K-PERFORMANCE-2/README.md, l. 416-419) | (a) |
+| 3 | `9274b06` 2026-12-03 | `dsp/Destruction` : le gel S2 est resynthétisé à la fréquence vraie des partielles. Son : oui, voulu. | « MM-1 (R-30) seul (Recommandé) » et « Oui, corriger partout (Recommandé) », 2026-12-02 vers 23 h 10 (MM, l. 54-55) | (a) |
+| 4 | `27974a8` 2026-12-03 | `ModSources.h`, `Engine`, `Telemetry.h` : publication de la phase des LFO. Son inchangé. | « Oui, pour ça seul (Recommandé) », 2026-12-03 à 13 h 19 (R2/M-SOUND-DESIGN/README.md, l. 258) | (a) |
+| 5 | `0503f2c` 2026-12-03 | `ParamTable.inc` (minimum des 5 attaques : 0 ms au lieu de 1), `PresetOps`, `ModSources.h` (fondu anti-clic de 0,8 ms), `Engine`. Toujours 703 StableID et format 4 ; son changé seulement sous 1 ms. | « Une fois, MM-2 à MM-5 (Recommandé) », 2026-12-03 à 22 h 08 (MM, l. 84) ; méthode : « Élargir les 5 boutons (Recommandé) » (MM, l. 78) | (a) |
+| 6 | `f3efa7f` 2026-12-04 | 15 paramètres de courbure (703 → 718), **format d'état 4 → 5**, `ModSources.h`, `Engine` ; la modulation des réglages d'enveloppe agit enfin (son changé pour les projets qui en ont). | Levée du 2026-12-03 à 22 h 08 ; au-delà de 703 : « Oui, ajouter (Recommandé) » (MM, l. 56) ; correction de la modulation : « Oui, corriger (Recommandé) » (MM, l. 97) | (a) |
+| 7 | `4c0caca` 2026-12-04 | 16 options de LFO (718 → 734, format 5) ; neutres à leurs valeurs par défaut. | Levée du 2026-12-03 à 22 h 08 ; « Non, garder celui des liaisons (Recommandé) » (MM, l. 98) | (a) |
+| 8 | `fe355a6` 2026-12-04 | `Engine` : délai, montée et cycle unique des LFO selon RETRIG. Son : oui. | Levée du 2026-12-03 à 22 h 08 ; case « Selon RETRIG (Recommandé) », 2026-12-04 à 13 h 35 (R2/N-MISSION-MOTEUR/mm4/README.md, l. 148) | (a) |
+| 9 | `2d560ea` 2026-12-04 | `ModSources.h`, `Engine`, `Telemetry.h` : étape, temps et tempo des enveloppes publiés (tête de lecture). Son inchangé. | Case « Oui, pour ça seul (Recommandé) », 2026-12-04 à 14 h 13 (R2/Q-DEFAUTS-4-DEC/README.md, l. 295) | (a) |
+| 10 | `092d9cd` 2026-12-05 | `core/WtAssets` : la mémoire des banques utilisateur inutilisées est rendue. | « Corriger dans l'étape 6 (Recommandé) » : verrou de `source/` levé pour cette seule fonction, 2026-12-05 à 7 h 55 (R2/R-BANK-LAB/CAHIER-DES-CHARGES.md, l. 183) | (a) |
+| 11 | `940459f` 2026-12-05 | `fm.volume` (734 → 735), **format 5 → 6**, `Engine` : gain FM appliqué avant BALANCE. Son identique au bit près à 0 dB. | « Oui, j'autorise (Recommandé) », 2026-12-05 vers 21 h 53 (R2/T-PERFORMANCE-3/README.md, l. 63) | (a) |
+| 12 | `8365124` 2026-12-07 | `PresetOps` : les 5 DELAY d'enveloppe sont protégés du Random par défaut ; Random des liaisons sur option (réseaux FM, CROSS, MODULATION ; varier, rebrancher, créer). Format inchangé (6). | « j'aimerais avoir le choix qu'un random n'agisse pas sur les délais des enveloppes (je souhaite que ce soit son fonctionnement par défaut) » ; « j'aimerais aussi avec une option qui permet du ramdom sur les liasons , que me propose tu ? » puis « je valide », 2026-12-07 (DA/DECISIONS.md, l. 100-101) | (b) |
+| 13 | `c880ac7` 2026-12-08 | `RandomContext` (nouveau) et `PresetOps` : Random contextuel, actif par défaut. `dsp/FactoryWaves.h` (nouveau), `WtBank` : 30 banques d'usine au lieu de 7, les 7 anciennes identiques au bit près. Moteur inchangé ; format inchangé. | Tables d'ondes : « Je veux aussi plus de modele de table d'onde […] j'aierais en avoir une trentaine toute differentes. », 2026-12-08 (DA/WT-CATALOGUE-30.md, l. 3 ; la coupure […] figure dans la source). Random contextuel : autorisation à confirmer (DA/RANDOM-CONTEXTUEL.md, l. 3, ne cite pas le propriétaire) | (b) et (c) |
+| 14 | `40ce6b0` 2026-12-08 | `PresetOps` : choix d'une autre banque d'usine avant Randomize, sur option (désactivée par défaut). Format inchangé. | Autorisation à confirmer (fonction décrite dans DA/RANDOM-CONTEXTUEL.md, l. 7, sans citation) | (c) |
+| 15 | `e5b4bd0` 2026-12-08 | `PresetOps`, `RandomContext` : le Randomize contextuel remet les réglages inactifs éligibles à leur valeur par défaut. Format inchangé. | Autorisation à confirmer (« dernière règle validée », DA/RANDOM-CONTEXTUEL.md, l. 5, sans citation) | (c) |
+| 16 | `899bb58` 2026-12-08 | `RandomContext`, `WtAssets` : la comparaison X / Y existante est exposée à l'interface (axes inactifs montrés OFF). Aucun changement de comportement. | Autorisation à confirmer (DA/AXES-WAVETABLE-OFF.md, l. 3, sans citation) | (c) |
+| 17 | `b5ac365` 2026-12-09 | `PresetOps` : bibliothèque de presets (favoris, récents, collection, description), écritures atomiques, import `.sdpreset`. **La taille maximale d'un preset lu passe de 4 à 64 Mio.** Codec et format inchangés. | « Oui c est un bon début je valide, on modifiera après si besoin », 2026-12-09 (DA/BIBLIOTHEQUE-PRESETS.md, l. 3) ; la limite de 64 Mio n'y figure pas : autorisation à confirmer | (b) et (c) |
+| 18 | `be4efd7` 2026-12-09 | `Topology` (liaison activable), `StateCodec`, `Engine` (une liaison OFF a un gain nul et le fondu existant), `PresetOps`, `RandomContext` (le Random ignore les liaisons OFF). 735 paramètres. **Format : lit jusqu'à 7, écrit 7 seulement si une liaison est OFF, sinon 6.** Son : liaison OFF muette. | « abandonne cette idée , je préfère l'idée d'un bouton actionner type commutator qui active la liaison placer a coté du potard concerné » ; « je choisi le levier . J'ai d'autre remonté a faire » ; « Go je valide », 2026-12-09 (DA/DECISIONS.md, l. 107-111). L'annulation du 2026-12-13 ne touche que les sélecteurs, sans fichier de `source/` (`git diff be4efd7 HEAD -- source/` vide) | (b) |
+
+Onze changements (1 à 11) ont une levée explicite du verrou. Les sept suivants (12 à 18), versés du 7 au 9 décembre sous
+l'identité « Jeremy Douillard » (Codex), n'en ont aucune : le cahier des charges CYBERNETIC DAY fourni par le
+propriétaire le 2026-12-06 disait « Aucune modification DSP n'est autorisée. » (DA/CAHIER-DES-CHARGES.md, l. 363). Ils
+répondent à des demandes du propriétaire (classe b), sauf les points marqués (c).
+
+## Tests
+
+Nouveaux critères du cœur, écrits avant mesure (`tests/core/test_dsp_lock.cpp`, inventaire `tests/expected_results.txt`) :
+
+| Critère | Ce qu'il vérifie | Linux |
+| --- | --- | --- |
+| LOCK-ST-01 | Lecture des états v4 à v7. Les états v4 sont écrits par l'encodeur du verrou lui-même (`0469c4d`, projet et preset, `tests/core/fixtures/state-v4-0469c4d-*.txt`) : les 703 paramètres sont relus au bit près, les 32 réglages ajoutés depuis sont à leur valeur par défaut, liaisons, matrice et macros conservées ; réécrits aujourd'hui en v6 et relus à l'identique. v5, v6 et v7 relus à l'identique. | PASS (1 406 paramètres, 64 réglages ajoutés) |
+| LOCK-ST-02 | Un état sans liaison OFF est écrit en v6, relu égal et réécrit au caractère près (projet et preset) ; avec une liaison OFF, v7 ; un état v6 portant « enabled=0 » est refusé sans rien changer. | PASS |
+| LOCK-OFF-01 | Une liaison OFF est muette dans le chemin audio : rendu identique au bit près au rendu sans liaison, rendu ON différent, qualités Normal et High, avec et sans modulation, sans allocation ni valeur non finie. | PASS (4 cas) |
+
+Ces vérifications existaient en partie sans identifiant (`tests/core/test_cross_switch.cpp`) : la barrière de la CI ne
+pouvait pas les juger. Autres critères voisins : RT-FMVOL-01 (lecture v5 et v6), G-03a et ST-01 (aller-retour d'état).
+
+## Effets à trancher
+
+1. **MO3-MSG-01.** Depuis le format 7, tout projet sans liaison OFF est relu avec le message « Etat v6 migre et charge »
+   (« State v6 migrated and loaded »), alors que la version 6 est le format écrit normalement aujourd'hui :
+   `plugin/PluginProcessor.cpp`, l. 431, compare la version lue à 7. Correction proposée, d'une ligne dans `plugin/` :
+   annoncer une migration seulement pour une version antérieure à 6. Elle demande l'autorisation du propriétaire.
+2. Une version du plugin antérieure à `be4efd7` refuse un état qui contient une liaison OFF (format futur) : c'est le
+   comportement attendu d'un format 7.
+3. `V1-DSP-FINAL-LOCK.md` décrit toujours 703 StableID et le format 4 : à mettre à jour une fois l'amendement validé,
+   avec la nouvelle référence du verrou.

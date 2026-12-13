@@ -177,3 +177,17 @@ Portée : option A. FC-SWITCH, FC-POS, FC-KEYS, FC-SYNC, FC-WRITE, FC-ID, FC-COL
 FC-FADE, FC-PAINT, FD-ACT, FD-STATES-MOD, FD-REACH-MOD, FD-CREATE-MOD, EC31-ROUTE et le cas « menu de l'éditeur de
 courbe » de ROB-ASYNC sont retirés, en citant les décisions du 2026-12-07 ; les tests de MATRIX seront réécrits après
 les modifications de l'interface demandées par le propriétaire.
+
+## Remise en ordre du dépôt — phase 4 autorisée, 13 décembre 2026
+
+Question n° 10, posée par Claude vers 17 h 10 dans le questionnaire et dans la conversation : « Voulez-vous que je
+commence la phase 4 ? Il s’agit du verrou du DSP : la liste des changements du cœur du son avec votre décision pour
+chacun, puis les tests de lecture des sauvegardes, avant votre validation. », options « A — commencer la phase 4
+maintenant (Recommandé) » et « B — attendre d’abord vos demandes sur l’interface ». Réponse du propriétaire dans la
+conversation, entre 17 h 11 et 17 h 19 : « A ».
+
+Portée : phase 4 de la consigne (`CONSIGNE-CODEX-2026-12-13.md`) : rédiger `V1-DSP-LOCK-AMENDEMENTS.md` (changements de
+`source/` depuis `0469c4d`, citation du propriétaire ou « autorisation à confirmer » pour chacun), ajouter ou vérifier
+les tests de lecture des états, puis demander au propriétaire de valider l'amendement du verrou. Cette réponse
+n'autorise aucune modification de `source/` ni de `plugin/` (MO3-MSG-01 compris) : une correction qui l'exigerait est
+expliquée et soumise d'abord. Aucune validation du verrou n'est déduite.
