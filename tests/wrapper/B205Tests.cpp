@@ -539,7 +539,10 @@ void testB205Accessibility() {
       c->keyPressed(key(juce::KeyPress::deleteKey));
       expect(fam, std::abs(c->shownBase() - s.defaultValue) < 1e-3f * (s.maxValue - s.minValue) + 1e-6f, "Suppr");
     };
-    continuousKeys("NEXUS", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() == Form::Rotary; }));
+    // Remise en ordre, phase 3 (adaptation declaree, decision du proprietaire du 2026-12-08 : « Tous les potards off doivent
+    // etre dans cette position avec impossibilite de tourner le potard ») : premier NEXUS manipulable (avec Saw, WT X est OFF
+    // et ne repond plus au clavier). Critere inchange.
+    continuousKeys("NEXUS", firstVisible<ContinuousControl>(m, [](ContinuousControl& c) { return c.form() == Form::Rotary && c.isValueEditable(); }));
     auto* plasma = firstAnywhere<ContinuousControl>(m, isPlasma);
     const bool plasmaInProduct = plasma != nullptr;
     if (plasmaInProduct) continuousKeys("PLASMA", plasma);
