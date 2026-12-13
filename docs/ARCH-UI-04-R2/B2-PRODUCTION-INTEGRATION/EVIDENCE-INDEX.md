@@ -14,6 +14,13 @@ GitHub ; non téléchargeables sans authentification depuis le poste de travail)
   faveur du run courant.
 - Un commit automatique de preuves est postérieur au SHA testé : seuls des fichiers de `docs/` changent entre les deux
   (vérifié pour chaque commit `[skip ci]` du robot : il n'écrit que sous `docs/`).
+- Depuis le 13 décembre 2026 (décision du propriétaire, phase 6 de la remise en ordre : « Résumés seuls + ménage
+  (Recommandé) »), le workflow R2-B2 ne verse plus que les résumés texte (`.txt`) dans `PB/runs/macos/` et `GC01/macos/`.
+  Images, tableaux, captures de production et journaux bruts restent 30 jours dans l'artefact du passage
+  (`r2b2-evidence-macos-<N>`). Les images et tableaux des passages qu'aucun document ne cite ont été retirés de la version
+  courante ; ils restent dans l'historique : `git checkout f5bbdbc8 -- <dossier du passage>` les restaure. Les passages
+  cités et le référentiel de bruit `GC01/macos/run5-0d576ed` sont gardés en entier : liste dans
+  [REMISE-EN-ORDRE-PHASE-6-PREUVES-GARDEES.csv](../../REMISE-EN-ORDRE-PHASE-6-PREUVES-GARDEES.csv).
 
 ## 2. CI de production (`arch-g4.yml`, macOS 15, build, tests, paquets)
 

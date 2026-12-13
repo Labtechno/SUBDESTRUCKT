@@ -1,0 +1,61 @@
+dossier;passage;raison;cite_par
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/CAPTURES/macos;run7-42a605e;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-02-REPORT.md, docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/CAPTURES/macos;run8-f22bf8c;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/CAPTURES/macos;run9-28024df;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/CAPTURES/macos;run10-dce72ab;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/CAPTURES/macos;run11-03ae5fd;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/CAPTURES/macos;run12-1b77a3e;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/CAPTURES/macos;run13-2717e32;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/CAPTURES/macos;run31-43800e4;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-08/B2-08-CLOSURE-REPORT.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/CAPTURES/macos;run98-9f0ebf1;passage cite par un document du depot;docs/ARCH-UI-04-R2/H-VALIDATION/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/CAPTURES/macos;run99-d8ad83b;passage cite par un document du depot;docs/ARCH-UI-04-R2/I-CORRECTIONS/R2-I-REPORT.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run2-ad180b9;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run3-44fc225;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run4-0517426;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run5-0d576ed;referentiel de bruit GC-01 garde (decision du 13 decembre 2026);.github/workflows/r2b2-evidence.yml, docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md, tools/gc01_compare.py et tools/gc01_campaign.py (option --aa, referentiel de bruit A/A)
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run7-42a605e;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-02-REPORT.md, docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run8-f22bf8c;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-03-REPORT.md, docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run9-28024df;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-03-REPORT.md, docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run10-dce72ab;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run11-03ae5fd;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run12-1b77a3e;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run13-2717e32;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run14-4fcde66;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run30-5cc24fc;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-07/B2-07-REPORT.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run32-3c8c9ae;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-08/B2-08-CLOSURE-REPORT.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run38-ea0e354;passage cite par un document du depot;docs/ARCH-UI-04-R2/C-PERFORMANCE/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run80-21ff64f;passage cite par un document du depot;docs/ARCH-UI-04-R2/F-NEURAL-NETWORK/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run82-dc47784;passage cite par un document du depot;docs/ARCH-UI-04-R2/F-NEURAL-NETWORK/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run89-7e46374;passage cite par un document du depot;docs/ARCH-UI-04-R2/F-NEURAL-NETWORK/R2-F-CLOSURE-REPORT.md, docs/ARCH-UI-04-R2/F-NEURAL-NETWORK/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run95-9a36a19;passage cite par un document du depot;docs/ARCH-UI-04-R2/G-REACTIVE-FLOW/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run97-5d5e7e5;passage cite par un document du depot;docs/ARCH-UI-04-R2/G-REACTIVE-FLOW/R2-G-CLOSURE-REPORT.md, docs/ARCH-UI-04-R2/G-REACTIVE-FLOW/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run171-4c12b77;passage cite par un document du depot;docs/DA-CYBERNETIC-DAY/DA-05-INTEGRATION-PERFORMANCE.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run172-03c29d8;passage cite par un document du depot;docs/DA-CYBERNETIC-DAY/DA-05-INTEGRATION-PERFORMANCE.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run174-3055e65;passage cite par un document du depot;docs/DA-CYBERNETIC-DAY/DA-05-INTEGRATION-PERFORMANCE.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run175-8a6dccb;passage cite par un document du depot;docs/DA-CYBERNETIC-DAY/DA-05-INTEGRATION-PERFORMANCE.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/GC01/macos;run180-f2ebe47;passage cite par un document du depot;docs/DA-CYBERNETIC-DAY/AUDIT-GITHUB-2026-12-06.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run9-28024df;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run10-dce72ab;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run11-03ae5fd;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run12-1b77a3e;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run13-2717e32;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run14-4fcde66;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/EVIDENCE-INDEX.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run24-7fc7d6d;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-04/B2-04-CE-B2-09-COVERAGE-REPORT.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run28-50176d8;passage cite par un document du depot;docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-06/B2-06-REPORT.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run38-ea0e354;passage cite par un document du depot;docs/ARCH-UI-04-R2/C-PERFORMANCE/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run76-517ef5c;passage cite par un document du depot;docs/ARCH-UI-04-R2/F-NEURAL-NETWORK/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run84-8267c63;passage cite par un document du depot;docs/ARCH-UI-04-R2/F-NEURAL-NETWORK/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run90-bd4749b;passage cite par un document du depot;docs/ARCH-UI-04-R2/G-REACTIVE-FLOW/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run91-a3e086c;passage cite par un document du depot;docs/ARCH-UI-04-R2/G-REACTIVE-FLOW/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run92-cae5fd7;passage cite par un document du depot;docs/ARCH-UI-04-R2/G-REACTIVE-FLOW/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run95-9a36a19;passage cite par un document du depot;docs/ARCH-UI-04-R2/G-REACTIVE-FLOW/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run99-d8ad83b;passage cite par un document du depot;docs/ARCH-UI-04-R2/I-CORRECTIONS/R2-I-REPORT.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run102-b9d0f8e;passage cite par un document du depot;docs/ARCH-UI-04-R2/J-PERFORMANCE/R2-J-REPORT.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run103.2-5429156;passage cite par un document du depot;docs/ARCH-UI-04-R2/K-PERFORMANCE-2/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run113-565f426;passage cite par un document du depot;docs/ARCH-UI-04-R2/K-PERFORMANCE-2/README.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run171-4c12b77;passage cite par un document du depot;docs/DA-CYBERNETIC-DAY/DA-05-INTEGRATION-PERFORMANCE.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run174-3055e65;passage cite par un document du depot;docs/DA-CYBERNETIC-DAY/DA-05-INTEGRATION-PERFORMANCE.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run175-8a6dccb;passage cite par un document du depot;docs/DA-CYBERNETIC-DAY/DA-05-INTEGRATION-PERFORMANCE.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run179-9445601;passage cite par un document du depot;docs/DA-CYBERNETIC-DAY/DA-05-INTEGRATION-PERFORMANCE.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run180-f2ebe47;passage cite par un document du depot;docs/DA-CYBERNETIC-DAY/AUDIT-GITHUB-2026-12-06.md
+docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos;run193-1158727;passage cite par un document du depot;docs/REMISE-EN-ORDRE-CI.md

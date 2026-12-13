@@ -41,7 +41,7 @@ moteur) : **clos, GO technique avec réserves** ([rapport](B2-05/B2-05-REPORT.md
 | [PB/](PB/README.md) | **B2-01** : reproductions PB-01, PB-02, PB-N, PB-J (journaux Windows et macOS) |
 | [GC01/](GC01/README.md) | **GC-01** : banc, référence figée `0517426`, mesures comparatives |
 | [VIS/](VIS/README.md) | **Conformité visuelle** (CE-B2-03) : chaîne référence R1 → laboratoire → production |
-| `CAPTURES/` | **Captures de production** (`MainEditor` réel, rendu hors écran), par plateforme et par jalon. Ce ne sont jamais des planches du laboratoire. |
+| `CAPTURES/` | **Captures de production** (`MainEditor` réel, rendu hors écran), par plateforme et par jalon. Ce ne sont jamais des planches du laboratoire. Depuis le 13 décembre 2026, elles ne sont plus versées : elles restent 30 jours dans l'artefact du passage (voir [EVIDENCE-INDEX.md](EVIDENCE-INDEX.md), § 1). |
 
 **Livrables à venir** (étapes 01 à 08, après GO) :
 

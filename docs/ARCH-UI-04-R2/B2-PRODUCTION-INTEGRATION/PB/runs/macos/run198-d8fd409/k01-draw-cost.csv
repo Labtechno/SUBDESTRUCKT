@@ -1,6 +1,0 @@
-mesure;taille;repetitions;mediane_ms;p95_ms;note
-PERFORMANCE entiere (b9d0f8e);1440x824;40;62.329;81.696;vue complete, note tenue
-trace type tambour FM;464x176;200;4.048;7.003;une image du tambour : a redessiner 30 fois par seconde tant qu'il tourne
-trace type prisme;464x176;200;2.913;5.301;redessine seulement si la banque, la position ou l'angle change
-trace type figure croisee;308x308;200;0.579;1.226;redessine seulement si un reglage change
-trace type ecran X-Y;172x238;200;0.215;0.629;redessine tant que la position jouee bouge
