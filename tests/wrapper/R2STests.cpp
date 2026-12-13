@@ -265,11 +265,54 @@ void testS7Same01() {
   // 2026-12-05 à 19 h 50) n'était pas dans l'inventaire de l'ancienne ENGINEERING ; il doit être présent, une fois
   int added = 0;
   extra.erase(std::remove_if(extra.begin(), extra.end(), [&added](const std::string& k) { return k == "id:action:eng.diag.help_language" && ++added == 1; }), extra.end());
-  const bool ok = !before.empty() && missing.empty() && extra.empty() && added == 1;
+  // Remise en ordre, phase 3 (adaptation déclarée, REMISE-EN-ORDRE-CI.md) : écarts expliqués par des décisions datées du
+  // propriétaire ; chaque écart déclaré doit être observé exactement, tout autre écart reste un échec.
+  const auto takeOne = [](std::vector<std::string>& v, const std::string& k) {
+    const auto it = std::find(v.begin(), v.end(), k);
+    if (it == v.end()) return false;
+    v.erase(it);
+    return true;
+  };
+  // (1) même commande, même action, nouvelle clé : six commandes du Random repérées par leur identifiant de composant depuis
+  // le Random des liaisons (décision du 2026-12-07, « j'aimerais aussi avec une option qui permet du ramdom sur les liasons ,
+  // que me propose tu ? » puis « je valide », `8365124`) ; adresse 2, ancien MODULATION, reportée sur SOUND DESIGN › MATRIX
+  // (décisions du 2026-12-07, « je valide tous sauf Modulation […] » puis « oui ok je valide » ; choix du 2026-12-13 à
+  // 14 h 23, « A — Reporter sur MATRIX ce qui y a un équivalent, et retirer le reste en citant votre décision du 7 décembre ») :
+  // le filtre et l'ajout de liaison de l'ancien outil sont ceux de MATRIX
+  static const std::pair<const char*, const char*> renamedKeys[] = {
+      {"button:RANDOMIZE", "id:eng.random.randomize"}, {"button:MUTATE", "id:eng.random.mutate"},     {"button:EVOLVE", "id:eng.random.evolve"},
+      {"button:STOP", "id:eng.random.stop"},           {"list:Profile", "id:eng.random.profile"},     {"slider:Intensity", "id:eng.random.intensity"},
+      {"field:Filter source / dest\xe2\x80\xa6", "field:Filter source / dest..."},                    {"id:action:eng.view.link", "button:+ Add link"}};
+  // (2) commande retirée : la famille Topology du Random, remplacée par le Random des liaisons (même décision du 2026-12-07)
+  static const char* removedKeys[] = {"button:Topology"};
+  // (3) commandes ajoutées : MATRIX (maquettes validées le 2026-12-07 : cartes, TABLE, recherche et filtres, éditeur
+  // avancé) ; filtres ALL / CONNECTED / FREE / LOOPS de FM NETWORK et de CROSS NETWORK (maquettes ENGINEERING validées le
+  // 2026-12-07) ; Random des liaisons et protection des délais (2026-12-07), diagnostics repliés (FM-RANDOM-2026-12-07.md),
+  // Random contextuel et changement de table d'onde (demande validée du 2026-12-08, RANDOM-CONTEXTUEL.md)
+  static const char* addedKeys[] = {"button:CARTES", "button:TABLE", "button:ALL", "button:ACTIVE", "button:INACTIVE", "button:MODULATED", "button:EDITER",
+                                    "button:ALL", "button:CONNECTED", "button:FREE", "button:LOOPS", "button:ALL", "button:CONNECTED", "button:FREE", "button:LOOPS",
+                                    "id:eng.random.links", "id:eng.random.links.fm", "id:eng.random.links.cross", "id:eng.random.links.modulation",
+                                    "id:eng.random.links.mode", "id:eng.random.envelope_delays", "id:eng.random.diagnostics_toggle", "id:eng.random.contextual",
+                                    "id:eng.random.wavetable_bank"};
+  int renamedSeen = 0, removedSeen = 0, addedSeen = 0;
+  for (const auto& [from, to] : renamedKeys)
+    if (std::find(missing.begin(), missing.end(), from) != missing.end() && std::find(extra.begin(), extra.end(), to) != extra.end()) {
+      takeOne(missing, from);
+      takeOne(extra, to);
+      ++renamedSeen;
+    }
+  for (const char* k : removedKeys) removedSeen += takeOne(missing, k) ? 1 : 0;
+  for (const char* k : addedKeys) addedSeen += takeOne(extra, k) ? 1 : 0;
+  const int renamedN = static_cast<int>(std::size(renamedKeys)), removedN = static_cast<int>(std::size(removedKeys)), addedN = static_cast<int>(std::size(addedKeys));
+  for (const auto& k : missing) tk::info("S-SAME-01 : disparue, non declaree : %s", k.c_str());
+  for (const auto& k : extra) tk::info("S-SAME-01 : en plus, non declaree : %s", k.c_str());
+  const bool ok = !before.empty() && missing.empty() && extra.empty() && added == 1 && renamedSeen == renamedN && removedSeen == removedN && addedSeen == addedN;
   TK_CHECK(ok);
-  tk::result("S-SAME-01", ok, "commandes des 10 outils : avant %d, apres %d ; disparues %d%s%s, en plus %d%s%s (renommages valides : LEARN, KEEP, BACK TO START, CAPTURE NOW ; ajout declare : HELP LANGUAGE %d / 1)",
-             static_cast<int>(before.size()), static_cast<int>(after.size()), static_cast<int>(missing.size()), missing.empty() ? "" : " premiere ",
-             missing.empty() ? "" : missing.front().c_str(), static_cast<int>(extra.size()), extra.empty() ? "" : " premiere ", extra.empty() ? "" : extra.front().c_str(), added);
+  tk::result("S-SAME-01", ok, "commandes des 10 outils : avant %d, apres %d ; ecarts declares (decisions des 2026-12-07 et 2026-12-08, adresse 2 reportee sur MATRIX) : cles changees %d / %d, retiree %d / %d, ajoutees %d / %d ; "
+             "non declarees : disparues %d%s%s, en plus %d%s%s (renommages valides : LEARN, KEEP, BACK TO START, CAPTURE NOW ; ajout declare : HELP LANGUAGE %d / 1)",
+             static_cast<int>(before.size()), static_cast<int>(after.size()), renamedSeen, renamedN, removedSeen, removedN, addedSeen, addedN, static_cast<int>(missing.size()),
+             missing.empty() ? "" : " premiere ", missing.empty() ? "" : missing.front().c_str(), static_cast<int>(extra.size()), extra.empty() ? "" : " premiere ",
+             extra.empty() ? "" : extra.front().c_str(), added);
 }
 
 // ---------------------------------------------------------------- S-FIT-01
