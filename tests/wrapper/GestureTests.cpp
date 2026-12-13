@@ -127,8 +127,15 @@ struct Rig {
   MainEditor* m = nullptr;
   juce::ComponentPeer* peer = nullptr;
   juce::int64 t = 0;
+  bool bankSet = false;  // phase 3 : table Harmonic posée à la préparation (transaction Undo « banque », hors mesure)
   explicit Rig(int x = 40, int w = 1440, int h = 900) {
     p->prepareToPlay(48000.0, 256);
+    // Remise en ordre, phase 3 (adaptation declaree, decision du proprietaire du 2026-12-08 : « Tous les potards off doivent
+    // etre dans cette position avec impossibilite de tourner le potard ») : avec la table Saw par defaut, WT X et WT Y sont
+    // OFF donc verrouilles ; les reproductions (PB-01, RS-01) et l'edition de controle (undoAfterReopen) visent WT X. Elles
+    // se font sur une table dont les axes X et Y sont disponibles (Harmonic), comme les bancs R2-O. Criteres inchanges.
+    bankSet = p->setBank("factory:harmonic");
+    TK_CHECK(bankSet);
     ed.reset(p->createEditorIfNeeded());
     m = dynamic_cast<MainEditor*>(ed.get());
     if (m == nullptr) return;
@@ -189,9 +196,9 @@ struct Rig {
     if (auto* rp = dynamic_cast<juce::RangedAudioParameter*>(p->getParameters()[idx(id)])) rp->setValueNotifyingHost(rp->convertTo0to1(plain));
     if (m != nullptr) m->refreshNow();
   }
-  int countUndo() {  // transactions Undo produites depuis la création
+  int countUndo() {  // transactions Undo produites depuis la création (phase 3 : la préparation de la table n'en fait pas partie)
     int n = 0;
-    while (n < 400 && p->undo()) ++n;
+    while (n < 400 && !(bankSet && p->undoLabel() == "banque") && p->undo()) ++n;
     return n;
   }
 };
@@ -262,6 +269,22 @@ EnvAny findEnvelope(juce::Component& root) {
 }
 
 juce::Point<float> centre(juce::Component& c) { return {c.getWidth() * 0.5f, c.getHeight() * 0.5f}; }
+
+// Remise en ordre, phase 3 (adaptation declaree) : decision du proprietaire du 2026-12-07, « je ne veux de zoom auto je
+// prefere controler le zoom manuellement pour chaque enveloppe » puis « je valide » (zoom manuel par enveloppe, « Tout
+// voir » ponctuel). La fenetre de temps n'est plus cadree automatiquement : un banc qui saisit les poignees d'une
+// enveloppe longue appuie d'abord sur « Tout voir », comme l'utilisateur. Rend vrai si le bouton a ete trouve.
+bool fitWholeEnvelope(juce::Component& env) {
+  juce::Button* fit = nullptr;
+  std::function<void(juce::Component&)> find = [&](juce::Component& c) {
+    if (auto* b = dynamic_cast<juce::Button*>(&c); b != nullptr && b->getButtonText() == juce::String::fromUTF8("Tout voir")) fit = b;
+    for (auto* ch : c.getChildren()) find(*ch);
+  };
+  find(env);
+  if (fit == nullptr || !fit->onClick) return false;
+  fit->onClick();
+  return true;
+}
 
 // Conséquence d'un geste resté ouvert : après destruction de l'éditeur, un nouvel éditeur effectue UNE édition complète de
 // wt.x ; renvoie le nombre de transactions Undo produites par cette seule édition (1 attendu sans défaut).
@@ -820,6 +843,8 @@ void runEnvelopeClose() {
       auto* env = envA.c;
       if (env == nullptr) return blocked(id, "EnvelopeEditor introuvable");
       envA.setEnvelope(0);
+      fitWholeEnvelope(*env);  // phase 3 : zoom manuel des enveloppes (decision du 2026-12-07), cadrage ponctuel « Tout voir »
+      r.m->refreshNow();
       const auto h = envA.handlePosition(handle);
       const auto to = h + juce::Point<float>(6.0f, handle == 3 ? 5.0f : 0.0f);
       const auto releasePeer = r.toPeer(*env, to);
@@ -916,18 +941,35 @@ void runSoundFocusV2(Rig& r, const char* id) {
     }
     return v;
   };
-  static const char* kPage[4] = {"ENGINES", "CROSS", "PROCESS", "MODULATION"};
-  for (int page = 0; page < 4; ++page) {
-    r.m->showSubTab(1, page);
+  // Remise en ordre, phase 3 (adaptation declaree) : decision du proprietaire du 2026-12-07 (« Dans sound design , je veux
+  // un onglet pour la wavetable et un onglet pour la fm ») : les pages a commandes rotatives sont WAVETABLE, FM, CROSS,
+  // PROCESS et MODULATION (MATRIX n'en a pas), retrouvees par leur nom. Decision du 2026-12-08 (« Tous les potards off
+  // doivent etre dans cette position avec impossibilite de tourner le potard ») : premiere et derniere commande rotative
+  // manipulable de chaque page (un potard OFF ne se tourne pas). Criteres inchanges.
+  static const char* kPage[5] = {"WAVETABLE", "FM", "CROSS", "PROCESS", "MODULATION"};
+  for (int page = 0; page < 5; ++page) {
+    const int tab = sbd::testsupport::soundTab(*r.m, kPage[page]);
+    if (tab < 0) {
+      fail(std::string("page introuvable : ") + kPage[page]);
+      continue;
+    }
+    r.m->showSubTab(1, tab);
     r.m->refreshLayout();
     for (int i = 0; i < 4; ++i) r.m->refreshNow();
-    // première et dernière commande rotative de la page (en haut à gauche, en bas à droite)
+    // première et dernière commande rotative manipulable de la page (en haut à gauche, en bas à droite)
     std::vector<ContinuousControl*> knobs;
     {
       std::vector<juce::Component*> all;
       collect(*r.m->currentView(), all);
+      // phase 3 (correction du banc, déclarée) : depuis l'alignement sur les maquettes (658ad30), les pages sont plus hautes
+      // que la fenêtre (défilement) et les commandes rotatives ne sont plus carrées : on prend les commandes dont la zone de
+      // manipulation est entièrement visible, et on appuie au centre de cette zone (et non au centre du composant, qui
+      // peut tomber sur le libellé ou la valeur)
+      const auto visibleArea = r.m->getLocalArea(&r.m->viewport(), r.m->viewport().getLocalBounds());
       for (auto* c : all)
-        if (auto* cc = dynamic_cast<ContinuousControl*>(c); cc != nullptr && cc->isShowing() && cc->form() == Form::Rotary) knobs.push_back(cc);
+        if (auto* cc = dynamic_cast<ContinuousControl*>(c); cc != nullptr && cc->isShowing() && cc->form() == Form::Rotary && cc->isValueEditable() &&
+                                                           visibleArea.contains(r.m->getLocalArea(cc, cc->manipulationBox().getSmallestIntegerContainer())))
+          knobs.push_back(cc);
     }
     if (knobs.empty()) {
       fail(std::string("aucune commande rotative : ") + kPage[page]);
@@ -937,7 +979,7 @@ void runSoundFocusV2(Rig& r, const char* id) {
       ++cases;
       const std::string where = std::string(kPage[page]) + " " + knob->getTitle().toStdString();
       const auto l0 = layoutNow();
-      const auto pc = centre(*knob);
+      const auto pc = knob->manipulationBox().getCentre();
       const float v0 = r.base(knob->boundId());
       const auto& sp = paramSpec(knob->boundId());
       const float dy = (v0 - sp.minValue) > 0.5f * (sp.maxValue - sp.minValue) ? 24.0f : -24.0f;  // vers la borne la plus lointaine
@@ -958,10 +1000,10 @@ void runSoundFocusV2(Rig& r, const char* id) {
       r.pause();
     }
   }
-  const bool pass = cases == 8 && bad == 0;
+  const bool pass = cases == 10 && bad == 0;
   TK_CHECK(pass);
   tk::result(id, pass,
-             "nouvelle vue (4 pages, dispatch JUCE reel) : %d commandes (premiere et derniere commande rotative de chaque page) : glisser : disposition inchangee pendant et juste apres, "
+             "nouvelle vue (5 pages a commandes rotatives depuis la decision du 2026-12-07, dispatch JUCE reel) : %d commandes (premiere et derniere commande rotative manipulable de chaque page) : glisser : disposition inchangee pendant et juste apres, "
              "valeur modifiee ; (b) double-clic = valeur par defaut sans mouvement ; ecarts %d%s%s ; clauses de colonne (a : survol et colonne marquee, d, e) sans objet : retrait "
              "declare au basculement (remplacees par RM-TAB-01)",
              cases, bad, first.empty() ? "" : " ; premier : ", first.c_str());
@@ -970,7 +1012,9 @@ void runSoundFocusV2(Rig& r, const char* id) {
 // R2-M (M-6) : SD-RESIZE sur la nouvelle vue : le seuil est la largeur des maquettes (pleine largeur -> pile)
 void runSoundResizeV2(Rig& r, const char* id) {
   r.hostSet(ParamId::FltWtType, 1.0f);  // un filtre WT en service (processeur neuf : modules à OFF), posé par l'hôte (sans Undo)
-  r.m->showSubTab(1, 2);  // PROCESS : chaînes côte à côte à 1440, empilées sous le seuil
+  // PROCESS : chaînes côte à côte à 1440, empilées sous le seuil (phase 3 : page retrouvée par son nom, six pages depuis la
+  // décision du propriétaire du 2026-12-07)
+  r.m->showSubTab(1, sbd::testsupport::soundTab(*r.m, "PROCESS"));
   r.m->refreshLayout();
   for (int i = 0; i < 4; ++i) r.m->refreshNow();
   ContinuousControl* knob = nullptr;

@@ -26,11 +26,11 @@ résultat obligatoire absent (DAY-RINGS). Dernière barrière propre : passage n
 | Ui04Tests.cpp | 6 | 4 corrigés (UI04-BIND, UI04-KEY, UI04-MULTI, UI04-UNDO) ; UI04-OPS à arbitrer (CURVE, outil MODULATION retiré) ; UI04-CLIP à établir (ci-dessous) |
 | R2STests.cpp | 6 | 3 corrigés (S-TAB-01, S-PAINT-01, S-KEY-01) ; S-FIT-01 (TOOLS à 1440 × 900) et S-SAME-01 à arbitrer ; S-COST-01 à établir |
 | R2ITests.cpp | 6 | à classer |
-| Bancs dynamiques (ENV-11, PB-N1, PB-N2, RS-01, SD-FOCUS, SD-RESIZE) | 6 | à classer |
+| GestureTests.cpp (bancs dynamiques ENV-11, PB-N1, PB-N2, RS-01, SD-FOCUS, SD-RESIZE ; reproductions PB-01 et PB-02 ; CORE-11, TRK-G) | 18 | 17 corrigés ; TRK-G à établir (même cause qu'UI04-CLIP) |
 | R2TTests.cpp | 5 | 3 corrigés, confirmés sur macOS ; RT-MENU-01 corrigé avec le groupe R2E ; RT-SIZE-01 à établir |
 | R2MTests.cpp, R2DTests.cpp | 3 chacun | corrigés, confirmés sur macOS |
 | R2CTests.cpp, B205Tests.cpp | 3 chacun | à classer |
-| R2RTests.cpp, R2PTests.cpp, GestureTests.cpp, B206Tests.cpp, B204Tests.cpp | 2 chacun | à classer |
+| R2RTests.cpp, R2PTests.cpp, B206Tests.cpp, B204Tests.cpp | 2 chacun | à classer |
 | R2GTests.cpp, R2FTests.cpp, HudTests.cpp, CoverageTests.cpp | 1 chacun | à classer |
 | DAY-RINGS absent de la suite principale (réserve de la phase 1) | 1 | corrigé, confirmé sur macOS |
 
@@ -69,6 +69,9 @@ Suivi macOS (barrière d'ARCH-G4, même ensemble d'échecs que la suite R2-B2) :
 | S-TAB-01, S-PAINT-01 | R2STests.cpp | (b) | Décisions du 2026-12-07 citées pour ENG-NAV : ENGINEERING passe à cinq onglets ; l'adresse 2 ouvre SOUND DESIGN › MATRIX. Les tests attendaient six onglets ; S-PAINT-01 ne trouvait plus la rangée sur la page MODULATION. Le bouton RANDOMIZE a reçu un identifiant de composant avec le Random des liaisons (décision du 2026-12-07, `8365124`), texte et action inchangés. | Rangée de 5 onglets ; l'adresse 2 doit ouvrir MATRIX ; RANDOMIZE repéré par son identifiant ; changements de page entre les 5 pages, 40 cas au lieu de 60 (retrait partiel déclaré de la page MODULATION) | Linux : PASS |
 | S-KEY-01 | R2STests.cpp, `ui/EngineeringView.cpp` | (a) | Depuis l'alignement sur les maquettes (`658ad30`), la rangée PRESETS de SETUP commence plus haut que la plaque VOICE ; l'ordre de tabulation, trié par position, passait de PRESETS à VOICE puis revenait à PRESETS. | Correction du produit sans changement de disposition ni d'aspect : ordre de tabulation explicite, section par section (VOICE, TUNING, PRESETS, MIDI LEARN, CAPTURES), rangée des pages en premier | Linux : PASS |
 | S-FIT-01 (aide de TUNING) | R2STests.cpp | (c) | Depuis `658ad30`, l'aide « CUSTOM uses the note offsets below. » est posée dans la plaque TUNING, entre ses commandes ; le banc comptait tout recouvrement de rectangles. | Un texte statique posé sur une plaque n'est compté que s'il couvre une commande montrée de cette plaque ; les autres paires gardent le critère | Linux : plus de chevauchement relevé ; reste le défilement de TOOLS (à arbitrer) |
+| PB-01a, PB-01d, PB-01e, PB-01f, PB-01m, PB-02a à PB-02e, CORE-11, RS-01, PB-N1, PB-N2 | GestureTests.cpp | (b) | Décision du 2026-12-08 (« Tous les potards off doivent être dans cette position avec impossibilité de tourner le potard ») : les reproductions visent WT X, et l'édition de contrôle qui suit chaque coupure (une transaction Undo attendue) se fait aussi sur WT X ; avec Saw, WT X est OFF et verrouillé. | Table Harmonic (axes X et Y disponibles) posée à la préparation du banc, comme pour R2-O ; sa transaction « banque » est exclue du décompte des transactions Undo ; critères inchangés | Linux : PASS |
+| ENV-11 | GestureTests.cpp | (b) | Décision du 2026-12-07 : « je ne veux de zoom auto je prefere controler le zoom manuellement pour chaque enveloppe », puis « je valide » (zoom manuel par enveloppe, « Tout voir » ponctuel). Avec la fenêtre de temps par défaut, 4 des 5 poignées du banc étaient hors de la vue (20 cas non reçus). | Le banc appuie sur « Tout voir », comme l'utilisateur, avant de saisir les poignées | Linux : PASS (25 cas) |
+| SD-FOCUS, SD-RESIZE | GestureTests.cpp | (b) et (c) | Six pages (décision du 2026-12-07) ; potards OFF (décision du 2026-12-08) ; depuis l'alignement sur les maquettes (`658ad30`), les commandes rotatives ne sont plus carrées et le centre du composant tombe sur le libellé, où un appui ne règle rien. | Pages retrouvées par leur nom (WAVETABLE, FM, CROSS, PROCESS, MODULATION ; MATRIX n'a pas de commande rotative) ; première et dernière commande rotative manipulable et entièrement visible de chaque page ; appui au centre de la zone de manipulation ; SD-RESIZE ouvre PROCESS par son nom | Linux : PASS (10 commandes) |
 | Recette Playwright : 2 tests par version du manuel | ARCH-G4, manual-playwright | — | Le site GitHub Pages de la recette n'existe plus | Prévu en phase 5 de la consigne | — |
 
 ## Restent à établir dans R2OTests.cpp
@@ -86,6 +89,7 @@ Suivi macOS (barrière d'ARCH-G4, même ensemble d'échecs que la suite R2-B2) :
 | Échec | Constat | Piste |
 | --- | --- | --- |
 | S-COST-01 | Dessin de SETUP 5,1 ms et de TOOLS 7,5 ms (macOS : 5,1 et 7,8 ; seuil 2 ms) depuis `c7d06a0`. Le profil Linux montre le coût dans la peinture des plaques par la vue (3,6 ms pour SETUP, 5,7 ms pour TOOLS) et dans la plaque TUNING (3,4 ms). Même famille que BL-COST-01 et MX-COST-01. | Défaut probable de performance (classe a) : mettre en cache les plaques peintes, sans changer leur aspect. |
+| TRK-G | Les 9 sélecteurs de type de PROCESS (FLT et DST) ont un texte coupé à 960 × 640 en 75 % et à 1920 × 1200 en 125 % (depuis `658ad30`) ; ce sont aussi des troncatures relevées par UI04-CLIP. | Même correction que UI04-CLIP. |
 | UI04-CLIP | Depuis `c7d06a0` et l'alignement sur les maquettes (`658ad30`), 12 configurations : valeurs coupées sur les potards RATIO, FIXED et OFFSET de FM (à 960 × 640 en 75 et 150 %, 1920 × 1200 en 125 %), sur les profondeurs WT → OP de CROSS, RATE et PHASE des LFO et les types de PROCESS ; commandes de l'enveloppe FM et du suiveur 3 hors de leur cadre (960 × 640, 125 %) ; courbes ATTACK et DECAY des enveloppes qui se chevauchent dans MODULATION. | Défaut probable de mise en page (classe a). Correction dans `ui/`, à montrer au propriétaire par des captures avant et après. |
 
 ## À arbitrer par le propriétaire
@@ -101,5 +105,6 @@ Suivi macOS (barrière d'ARCH-G4, même ensemble d'échecs que la suite R2-B2) :
 ## Limites du banc Linux
 
 Sous Linux avec xvfb, la suite wrapper complète s'arrête tôt sur une erreur X11 (`BadWindow`) pendant les reproductions
-PB-01 à PB-J. Les étapes ciblées (CYBERNETIC DAY, TOOLS) et les groupes de tests lancés seuls y tournent normalement.
+PB-01 à PB-J. Les étapes ciblées (CYBERNETIC DAY, TOOLS) et les groupes de tests lancés seuls y tournent normalement ;
+les reproductions de GestureTests.cpp aussi, quand le point d'entrée local rend les erreurs X11 non fatales.
 La CI macOS fait foi.

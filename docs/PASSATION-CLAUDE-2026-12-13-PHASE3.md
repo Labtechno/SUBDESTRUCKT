@@ -39,8 +39,14 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   `-DSUBDESTRUCKT_JUCE_DIR=...` ; cible `subdestruckt_wrapper_tests` en `-j 2`, environ 25 minutes la première fois.
 - La suite complète s'arrête tôt sous xvfb (erreur X11 `BadWindow` dans `testGestureReproduction` puis dans les bancs
   NEXUS R1 de B2-03). Méthode retenue : un point d'entrée **local, jamais versé** dans `main()` de
-  `tests/wrapper/WrapperTests.cpp`, qui lance un groupe de fonctions de test (variable `SBD_LOCAL_ONE`). Les étapes
-  ciblées de la CI (`SBD_DAY_WORKFLOW_TEST`, `SBD_RANDOM_TOOLS_TEST`, `SBD_DAY_MOD_RINGS_TEST`) tournent normalement.
+  `tests/wrapper/WrapperTests.cpp`, qui lance un groupe de fonctions de test (variable `SBD_LOCAL_ONE`, liste de noms de
+  fonctions séparés par des virgules). Ce point d'entrée local installe aussi un gestionnaire d'erreurs X11 non fatal
+  (`XSetErrorHandler` par `dlopen`) : les reproductions de `GestureTests.cpp` tournent alors sous xvfb et reproduisent
+  les échecs de macOS. Garde-fous locaux, non versés : `.git/hooks/pre-commit` (refuse `SBD_LOCAL_ONE`, `source/`,
+  `plugin/`, `known_failures`) et `.git/hooks/commit-msg` (refuse le marqueur de saut de CI). Les étapes ciblées de la
+  CI (`SBD_DAY_WORKFLOW_TEST`, `SBD_RANDOM_TOOLS_TEST`) tournent normalement ; les autres bancs ciblés
+  (`SBD_DAY_MOD_RINGS_TEST`, `SBD_OFF_KNOB_LOCK_TEST`, `SBD_FM_INTERACTION_TEST`, etc.) ne sont lancés par aucun
+  workflow : à signaler dans le rapport de phase.
 
 ## Causes communes trouvées
 
