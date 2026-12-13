@@ -199,6 +199,10 @@ static int testDayWorkflow(const char* directory) {
                             juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
                             &c, &c, now, down, now, 1, dragged);
   };
+  // Adaptation declaree (decision du proprietaire du 2026-12-08 : « Tous les potards off doivent etre dans cette position
+  // avec impossibilite de tourner le potard ») : avec la table Saw par defaut, WT X est OFF, donc verrouille ; le geste
+  // se verifie sur une table dont l'axe X est disponible, comme DAY-RINGS et MO-ALT-02. Criteres inchanges.
+  check(p.setBank("factory:basic"), "workflow WT knob uses a bank whose X axis is available");
   for (const auto& target : {std::pair<int, ParamId>{0, ParamId::WtX}, {1, ParamId::Op1Ratio}}) {
     m->showSubTab(1, target.first);
     m->refreshLayout();
@@ -223,7 +227,7 @@ static int testDayWorkflow(const char* directory) {
     knob->mouseDrag(mouse(*knob, end, start, true));
     knob->mouseUp(mouse(*knob, end, start, true));
     check(!knob->inGesture() && p.parameters().base(idx(target.second)) != before, "painted knob changes its bound parameter and closes the gesture");
-    p.undo();
+    if (p.parameters().base(idx(target.second)) != before) p.undo();  // n'annuler que le geste : sinon l'Undo defait une etape anterieure
     for (int tick = 0; tick < 3; ++tick) m->refreshNow();
     check(p.parameters().base(idx(target.second)) == before, "workflow knob gesture is one undoable edit");
   }
