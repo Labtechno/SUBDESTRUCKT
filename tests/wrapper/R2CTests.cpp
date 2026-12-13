@@ -665,8 +665,14 @@ void testR2CBar() {
           juce::Component* inspBtn = nullptr;
           for (auto* c : barParts(*m))
             if (c->getComponentID() == "action:bar.inspector" || (dynamic_cast<ActionCell*>(c) != nullptr && dynamic_cast<ActionCell*>(c)->getClickingTogglesState())) inspBtn = c;
-          const bool two = m->barHeight() == 82 && m->barComponent().getHeight() == 82 && panic.getBottom() <= 47 && inspBtn != nullptr && inspBtn->getY() >= 49 &&
-                           inspBtn->getBottom() <= 82;
+          // Remise en ordre, phase 3 (adaptation declaree) : demande du proprietaire du 2026-12-07 (« En 1 440 × 900 on est
+          // oblige de scroll sur beaucoup de fenetre , je pense que la taille du bandeau est vraiment trop large ») ; depuis
+          // 658ad30, a partir de 1280 px de large, la barre CYBERNETIC DAY a deux rangees de 44 et 32 px (76 px) ; en dessous,
+          // deux rangees sur 82 px comme avant
+          const bool compact = sz.x >= 1280;
+          const int barH = compact ? 76 : 82, row1 = compact ? 44 : 47, row2 = compact ? 44 : 49;
+          const bool two = m->barHeight() == barH && m->barComponent().getHeight() == barH && panic.getBottom() <= row1 && inspBtn != nullptr && inspBtn->getY() >= row2 &&
+                           inspBtn->getBottom() <= barH;
           if (!two) {
             ++bad;
             if (first.empty()) first = std::to_string(sz.x) + "x" + std::to_string(sz.y) + "@" + std::to_string(z);
@@ -676,9 +682,9 @@ void testR2CBar() {
     const auto c1440 = m->logicalCanvas();
     rig.configure(960, 640, 100, false);
     const auto c960 = m->logicalCanvas();
-    const bool ok = configs == 48 && bad == 0 && c1440 == juce::Point<int>(1440, 818) && c960 == juce::Point<int>(960, 558);
+    const bool ok = configs == 48 && bad == 0 && c1440 == juce::Point<int>(1440, 824) && c960 == juce::Point<int>(960, 558);
     TK_CHECK(ok);
-    tk::result("BAR-01", ok, "%d configurations (6 tailles x 4 zooms x Inspector) : barre de 82 px sur deux rangees, ecarts %d%s%s ; canvas logique 1440 x 900 : %d x %d ; 960 x 640 : %d x %d",
+    tk::result("BAR-01", ok, "%d configurations (6 tailles x 4 zooms x Inspector) : barre sur deux rangees, 76 px a partir de 1280 px de large (bandeau compacte, demande du 2026-12-07), 82 px en dessous, ecarts %d%s%s ; canvas logique 1440 x 900 : %d x %d ; 960 x 640 : %d x %d",
                configs, bad, first.empty() ? "" : " premier ", first.c_str(), c1440.x, c1440.y, c960.x, c960.y);
   }
 
@@ -752,8 +758,10 @@ void testR2CBar() {
               ++overlap;
               if (firstR1.empty()) firstR1 = cfg + " chevauchement";
             }
-        // rangées : tout composant est entier dans l'une des deux rangées
-        for (auto* c : parts) rowBad += (c->getBottom() <= 47 || c->getY() >= 49) ? 0 : 1;
+        // rangées : tout composant est entier dans l'une des deux rangées (phase 3 : à partir de 1280 px, rangées de 44 et 32 px
+        // du bandeau compacté à la demande du propriétaire du 2026-12-07, comme BAR-01)
+        const int row1 = sz.x >= 1280 ? 44 : 47, row2 = sz.x >= 1280 ? 44 : 49;
+        for (auto* c : parts) rowBad += (c->getBottom() <= row1 || c->getY() >= row2) ? 0 : 1;
         // BAR-AUTO : état lu dans la barre, identique dans les trois espaces ; AUTHORIZE si et seulement si suspendu
         auto& ah = m->autonomyDisplay();
         const juce::String text = ah.isVisible() && !ah.data().rows.empty() ? ah.data().rows[0].value : juce::String();

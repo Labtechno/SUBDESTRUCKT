@@ -677,7 +677,10 @@ void MainEditor::showSpace(int k) {
   space_ = next;
   day::enable(bar_);
   preset_.setColour(juce::Label::textColourId, day::graphite);
-  preset_.setFont(day::painter().font(12.5f));
+  // Remise en ordre, phase 3 (MOUNT-REL) : avec le bandeau compacté (0fb430d, à partir de 1280 px), la police du nom du
+  // préréglage est celle que pose la disposition de la barre ; un changement d'espace ne la remplace plus par une police
+  // plus petite (l'écran changeait selon le chemin suivi). En dessous de 1280 px, rien ne change.
+  if (!(day::active(*this) && getWidth() >= 1280)) preset_.setFont(day::painter().font(12.5f));
   status_.setColour(juce::Label::textColourId, day::graphite);
   for (auto* box : {&quality_, &zoom_}) box->setColour(juce::ComboBox::textColourId, day::graphite);
   for (auto* child : bar_.getChildren()) child->repaint();
