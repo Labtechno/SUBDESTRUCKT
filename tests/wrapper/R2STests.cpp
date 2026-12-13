@@ -192,28 +192,40 @@ void testS7Tab01() {
     if (c.getComponentID() == "eng.groups") pages = dynamic_cast<TabStrip*>(&c);
     if (c.getComponentID() == "eng.tools") tools = dynamic_cast<TabStrip*>(&c);
   });
-  static const char* names[6] = {"FM NETWORK", "CROSS NETWORK", "MODULATION", "BANK LAB", "SETUP", "TOOLS"};
-  expect(pages != nullptr && pages->count() == 6, "rangee de 6 onglets");
-  if (pages != nullptr && pages->count() == 6)
-    for (int k = 0; k < 6; ++k) expect(pages->name(k) == names[k], std::string("onglet ") + names[k]);
+  // Remise en ordre, phase 3 (adaptation declaree) : decisions du proprietaire du 2026-12-07, « je valide tous sauf
+  // Modulation , je me demande si il ne faudrait pas supprimer cet onglet ? c'est un doublon ave cmodulation dans sound
+  // design non ? » puis « oui ok je valide » (ENGINEERING passe a cinq onglets ; l'adresse 2, ancien MODULATION, ouvre
+  // SOUND DESIGN › MATRIX).
+  static const char* names[5] = {"FM NETWORK", "CROSS NETWORK", "BANK LAB", "SETUP", "TOOLS"};
+  expect(pages != nullptr && pages->count() == 5, "rangee de 5 onglets");
+  if (pages != nullptr && pages->count() == 5)
+    for (int k = 0; k < 5; ++k) expect(pages->name(k) == names[k], std::string("onglet ") + names[k]);
   expect(tools == nullptr || !tools->isShowing(), "rangee des outils cachee");
-  // une adresse d'outil ouvre sa page ; son contenu est montre
-  static const int pageOf[10] = {0, 1, 2, 3, 4, 4, 5, 4, 5, 4};
-  static const char* marker[10] = {"", "", "", "", "param:voice.mode", "list:Presets", "button:RANDOMIZE", "button:LEARN", "id:action:eng.diag.reactive", "id:action:eng.captures.now"};
+  // une adresse d'outil ouvre sa page ; son contenu est montre (adresse 2 : SOUND DESIGN › MATRIX)
+  static const int pageOf[10] = {0, 1, -1, 2, 3, 3, 4, 3, 4, 3};
+  // phase 3 : l'integration du Random des liaisons (decision du 2026-12-07, `8365124`) a donne un identifiant de composant
+  // au bouton RANDOMIZE ; son texte et son action sont inchanges
+  static const char* marker[10] = {"", "", "", "", "param:voice.mode", "list:Presets", "id:eng.random.randomize", "button:LEARN", "id:action:eng.diag.reactive", "id:action:eng.captures.now"};
   for (int t = 0; t < 10; ++t) {
     const auto inv = inventory(rig, t);
     auto* v = dynamic_cast<SpaceView*>(rig.m->currentView());
-    expect(v != nullptr && v->currentTab() == t, "adresse " + std::to_string(t) + " gardee");
+    if (pageOf[t] < 0) {  // adresse 2 : MATRIX du SOUND DESIGN
+      expect(rig.m->space() == 1 && v != nullptr && rig.m->contextName(1, v->currentTab(), 0).contains("MATRIX"), "adresse 2 : SOUND DESIGN > MATRIX");
+      rig.m->showSubTab(2, 0);
+      rig.settle(2);
+      continue;
+    }
+    expect(v != nullptr && rig.m->space() == 2 && v->currentTab() == t, "adresse " + std::to_string(t) + " gardee");
     expect(pages != nullptr && pages->current() == pageOf[t], "adresse " + std::to_string(t) + " : page " + std::to_string(pageOf[t]));
     if (*marker[t] != 0) expect(inv.count(marker[t]) > 0, "adresse " + std::to_string(t) + " : " + marker[t] + " montre");
-    if (pageOf[t] == 4)  // SETUP : les quatre anciens outils sont montres ensemble
+    if (pageOf[t] == 3)  // SETUP : les quatre anciens outils sont montres ensemble
       for (const char* m : {"param:voice.mode", "list:Presets", "button:LEARN", "id:action:eng.captures.now"}) expect(inv.count(m) > 0, std::string("SETUP montre ") + m);
-    if (pageOf[t] == 5)
-      for (const char* m : {"button:RANDOMIZE", "id:action:eng.diag.reactive"}) expect(inv.count(m) > 0, std::string("TOOLS montre ") + m);
+    if (pageOf[t] == 4)
+      for (const char* m : {"id:eng.random.randomize", "id:action:eng.diag.reactive"}) expect(inv.count(m) > 0, std::string("TOOLS montre ") + m);
   }
   // clic sur un onglet : la page s'ouvre (SETUP puis TOOLS, puis retour a FM NETWORK)
   if (pages != nullptr && pages->onChange) {
-    for (int p : {4, 5, 0}) {
+    for (int p : {3, 4, 0}) {
       pages->onChange(p);
       rig.m->refreshLayout();
       rig.settle(2);
@@ -222,7 +234,7 @@ void testS7Tab01() {
     }
   }
   TK_CHECK(bad == 0);
-  tk::result("S-TAB-01", bad == 0, "%d verifications : rangee de 6 onglets (FM NETWORK, CROSS NETWORK, MODULATION, BANK LAB, SETUP, TOOLS), 10 adresses d'outil -> page et contenu, clics sur les onglets ; ecarts %d%s%s",
+  tk::result("S-TAB-01", bad == 0, "%d verifications : rangee de 5 onglets (FM NETWORK, CROSS NETWORK, BANK LAB, SETUP, TOOLS ; decision du 2026-12-07), 10 adresses d'outil -> page et contenu (adresse 2 : SOUND DESIGN > MATRIX), clics sur les onglets ; ecarts %d%s%s",
              checks, bad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
@@ -293,12 +305,27 @@ void testS7Fit01() {
       std::vector<juce::Component*> kids;
       for (auto* k : view->getChildren())  // le message d'une liste vide est posé dans le cadre de sa liste (E-05)
         if (k->isVisible() && !k->getBounds().isEmpty() && k->getComponentID() != "eng.empty") kids.push_back(k);
+      // Remise en ordre, phase 3 (correction du banc, déclarée) : depuis l'alignement sur les maquettes validées le 2026-12-07
+      // (658ad30), l'aide de TUNING (« CUSTOM uses the note offsets below. ») est posée dans la plaque TUNING, entre ses
+      // commandes. Un texte statique posé sur une plaque n'est un chevauchement que s'il couvre l'une des commandes montrées
+      // de cette plaque ; les autres paires gardent le critère tel quel.
+      auto overlapping = [&](juce::Component* a, juce::Component* b) {
+        if (!a->getBounds().intersects(b->getBounds())) return false;
+        auto* label = dynamic_cast<juce::Label*>(a) != nullptr ? a : (dynamic_cast<juce::Label*>(b) != nullptr ? b : nullptr);
+        auto* plate = label == a ? b : a;
+        if (label == nullptr || dynamic_cast<juce::Label*>(plate) != nullptr || !plate->getBounds().contains(label->getBounds())) return true;
+        bool covers = false;
+        walk(*plate, [&](juce::Component& c) {
+          if (&c != plate && c.isShowing() && commandKey(c).size() > 0 && view->getLocalArea(&c, c.getLocalBounds()).intersects(label->getBounds())) covers = true;
+        });
+        return covers;
+      };
       for (size_t i = 0; i < kids.size(); ++i) {
         if (!view->getLocalBounds().contains(kids[i]->getBounds())) {
           if (bad++ == 0) first = where + " : hors de la vue " + kids[i]->getComponentID().toStdString() + " " + kids[i]->getTitle().toStdString();
         }
         for (size_t j = i + 1; j < kids.size(); ++j)
-          if (kids[i]->getBounds().intersects(kids[j]->getBounds()) && (bad < 8 ? (tk::info("S-FIT-01 : %s : %s/%s x %s/%s", where.c_str(), kids[i]->getComponentID().toRawUTF8(),
+          if (overlapping(kids[i], kids[j]) && (bad < 8 ? (tk::info("S-FIT-01 : %s : %s/%s x %s/%s", where.c_str(), kids[i]->getComponentID().toRawUTF8(),
                                                                                               kids[i]->getTitle().toRawUTF8(), kids[j]->getComponentID().toRawUTF8(), kids[j]->getTitle().toRawUTF8()), true) : true) && bad++ == 0)
             first = where + " : " + kids[i]->getComponentID().toStdString() + "/" + kids[i]->getTitle().toStdString() + " x " + kids[j]->getComponentID().toStdString() + "/" +
                     kids[j]->getTitle().toStdString();
@@ -549,10 +576,11 @@ void testS7Paint01() {
     if (host.getPeer() == nullptr) host.addToDesktop(0);
     auto* peer = dynamic_cast<sbd::testsupport::TestPeer*>(host.getPeer());
     m->refreshLayout();
-    for (int from = 0; from < 6 && peer != nullptr; ++from)
-      for (int to = 0; to < 6; ++to) {
+    // phase 3 (decision du 2026-12-07, retrait partiel declare) : cinq pages ; la page MODULATION n'existe plus
+    for (int from = 0; from < 5 && peer != nullptr; ++from)
+      for (int to = 0; to < 5; ++to) {
         if (from == to) continue;
-        static const int firstTool[6] = {0, 1, 2, 3, 4, 6};
+        static const int firstTool[5] = {0, 1, 3, 4, 6};
         m->showSubTab(2, firstTool[from]);
         m->refreshLayout();
         for (int k = 0; k < 2; ++k) m->refreshNow();
@@ -614,9 +642,9 @@ void testS7Paint01() {
   if (ed) p->editorBeingDeleted(ed.get());
   ed.reset();
   DisplayPrefs::setReactive(reactiveBefore);
-  TK_CHECK(cases == 60 && bad == 0);
-  tk::result("S-PAINT-01", cases == 60 && bad == 0,
-             "changement de page par l'onglet (6 pages, 30 passages, 1440 x 900 et 1180 x 760) : %d cas, pixels changes hors des zones invalidees : ecarts %d%s%s (pire %d px) ; releve : "
+  TK_CHECK(cases == 40 && bad == 0);
+  tk::result("S-PAINT-01", cases == 40 && bad == 0,
+             "changement de page par l'onglet (5 pages depuis la decision du 2026-12-07, 20 passages, 1440 x 900 et 1180 x 760) : %d cas, pixels changes hors des zones invalidees : ecarts %d%s%s (pire %d px) ; releve : "
              "rendu partiel des zones invalidees contre rendu complet, pire %d px (anticrenelage aux bords des zones)",
              cases, bad, first.empty() ? "" : " ; premier : ", first.c_str(), worst, partialWorst);
 }

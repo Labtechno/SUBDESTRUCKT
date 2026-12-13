@@ -1119,6 +1119,7 @@ class EngineeringView : public SpaceView {
       addChildComponent(toolHeads_[k]);
     }
     groups_.setComponentID("eng.groups");
+    groups_.setExplicitFocusOrder(1);  // remise en ordre, phase 3 (S-KEY-01) : la rangée des pages reste la première au clavier
     // R2-S (phase S-4) : bulles d'aide des six onglets
     groups_.setHelpRefs({"ui.eng.tab.fm", "ui.eng.tab.cross", "ui.eng.tab.banklab", "ui.eng.tab.setup", "ui.eng.tab.tools"});
     voice_.setComponentID("eng.voice");  // R2-S : sections VOICE et TUNING de SETUP (repérage des bancs)
@@ -1967,6 +1968,17 @@ class EngineeringView : public SpaceView {
       const int cw=a.getWidth()/3;
       for(int k=0;k<6;++k)capClear_[k]->setBounds(a.getX()+(k%3)*cw,a.getY()+(k/3)*44,cw-6,38);
       a.removeFromTop(94);caps_.setBounds(a.reduced(2));
+    }
+    // Remise en ordre, phase 3 (S-KEY-01, critère du cahier R2-S validé le 2026-12-05) : depuis l'alignement sur les
+    // maquettes (658ad30), la rangée PRESETS commence plus haut que la plaque VOICE ; trié par position, le clavier passait
+    // de PRESETS à VOICE puis revenait à PRESETS. Ordre explicite, section par section (VOICE, TUNING, PRESETS, MIDI LEARN,
+    // CAPTURES), sans aucun changement de disposition ni d'aspect.
+    if(apply) {
+      int order=2;
+      for(auto* c:std::initializer_list<juce::Component*>{&voice_,&tune_,&presets_,&load_,&fav_,&saveName_,&saveTags_,&save_,&restore_,&state_,&learnSel_,&learnCancel_,&learnInfo_,&learnVp_,&capNow_})
+        c->setExplicitFocusOrder(order++);
+      for(auto& cc:capClear_) cc->setExplicitFocusOrder(order++);
+      caps_.setExplicitFocusOrder(order++);
     }
     return std::max(yL,yR)-tok::gap-r.getY();
   }
