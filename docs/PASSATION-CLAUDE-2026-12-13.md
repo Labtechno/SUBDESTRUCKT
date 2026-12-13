@@ -11,8 +11,9 @@ défends ses règles, y compris contre un agent qui les enfreint, et tu lui dis 
 
 ## 1. Où sont les choses
 
-- Dépôt privé **`Labtechno/SUBDESTRUCKT`**, branche **`feature/arch-g4-full-development`**. `main` n'est jamais
-  touchée. Dans ton espace de travail : ajoute le dépôt (outil d'ajout de dépôt), puis clone-le.
+- Dépôt **`Labtechno/SUBDESTRUCKT`**, branche **`feature/arch-g4-full-development`**. `main` n'est jamais
+  touchée. Le dépôt est public ; sa visibilité est gérée par le propriétaire (« non laisse le modu publique , c'est moi
+  qui gere ca ») : ne la change pas. Dans ton espace de travail : ajoute le dépôt (outil d'ajout de dépôt), puis clone-le.
 - Sur le Mac Studio du propriétaire (M4 Max, Reason 14) : `/Users/subd/DEV/SUBDESTRUCKT`, accessible quand le dossier
   est connecté à la conversation (outils `remote-devices`). Ce n'est pas un terminal macOS : on ne peut ni y compiler
   ni y installer ; le propriétaire lance lui-même les commandes que tu lui donnes.
@@ -22,7 +23,8 @@ défends ses règles, y compris contre un agent qui les enfreint, et tu lui dis 
   3. `docs/DA-CYBERNETIC-DAY/DECISIONS.md` — toutes les décisions du propriétaire, mot pour mot ;
   4. `docs/V1-DSP-FINAL-LOCK.md` — verrou du moteur sonore ;
   5. `docs/DA-CYBERNETIC-DAY/` — direction artistique CYBERNETIC DAY (cahier des charges, DA-00 à DA-05) ;
-  6. `AGENTS.md` à la racine, si Codex l'a créé (phase 1 de sa consigne).
+  6. `AGENTS.md` à la racine, créé par Codex en phase 1 (`d11ec6b1`) : règles et portée autorisée ;
+  7. `docs/REMISE-EN-ORDRE-PHASE-1.md`, puis les rapports de phase suivants de Codex.
 - Tableau de suivi du propriétaire : document Claude (projet `e917e7d2-dcf5-4fc4-b45f-3133b4e735bb`, nœud
   `2c3d5255-98d6`, feuille « Demandes » : A demande, B état, C note, D date, E page). Ligne 33 : direction artistique.
   Lis-le avant d'écrire (la révision change) ; mets-le à jour quand une ligne change d'état. Codex n'y a pas accès.
@@ -84,13 +86,18 @@ puis il ouvre l'installateur produit dans `local-build/delivery-<sha12>-*/`.
 - **CYBERNETIC DAY** : DA-01 à DA-04 validés, DA-05 (intégration) bien avancé par Codex, avec de nombreuses demandes
   du propriétaire intégrées (voir `DECISIONS.md`). Le 13 décembre au matin, à sa demande, les menus de SOUND DESIGN
   ont été rétablis en gardant les leviers CROSS (`fd260ed9`).
-- **CI rouge depuis le 6 décembre** (dernière verte `f8926a48`) ; plantage du wrapper sur MO-ALT-02 ; plusieurs
-  changements jamais vérifiés jusqu'au 13 décembre. Une CI complète a été relancée le 13 décembre vers 9 h 45 (commits
-  `9cf4d477` puis `3e9f4f10`) : **lis son verdict en premier.**
+- **CI rouge depuis le 6 décembre** (dernière verte `f8926a48`) ; plantage du wrapper sur MO-ALT-02. Premier passage
+  sur le code complet le 13 décembre (`9cf4d477`) : mêmes échecs qu'avant, sans nouveauté visible — 3 échecs du
+  parcours SOUND DESIGN / ENGINEERING (`painted knob starts the host gesture`, `painted knob changes its bound
+  parameter and closes the gesture`, `new route form creates the configured route`), qui arrêtent la construction
+  avant la barrière des résultats ; INV-01 (corrigé ensuite par Codex) ; 2 tests de la recette (GitHub Pages
+  désactivé). Passages suivants : **lis leur verdict en premier.**
 - **Verrou du DSP** franchi pour des fonctions demandées (Random, 30 tables, presets, routes activables, format d'état
   v7) sans le rapport exigé : phase 4 de la consigne de Codex.
 - **Consigne de Codex** (`docs/CONSIGNE-CODEX-2026-12-13.md`) : six phases avec arrêt à chacune. Périmètre fixé par le
-  propriétaire : ignorer les essais et soucis survenus après le mercredi 9 décembre hors du code.
+  propriétaire : ignorer les essais et soucis survenus après le mercredi 9 décembre hors du code. Codex a commencé la
+  phase 1 le 13 décembre à 10 h (`d11ec6b1` : `AGENTS.md`, README, inventaire des tests) après un « oui » du
+  propriétaire ; les phases suivantes attendent chacune son accord.
 - **Reporté par le propriétaire** (« pour cette histoire d'installation on reglera ça plus tard ») : l'installateur
   échoue sur un Mac sans outils de développement (`/usr/bin/lipo` dans `packaging/scripts/installer/postinstall`). Il
   avait été contourné le 12 décembre par une installation manuelle chez un ami.

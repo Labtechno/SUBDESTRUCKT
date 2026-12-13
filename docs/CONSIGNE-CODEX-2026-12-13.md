@@ -4,7 +4,7 @@
 
 ---
 
-Tu reprends le dépôt privé **`Labtechno/SUBDESTRUCKT`**, branche **`feature/arch-g4-full-development`**
+Tu reprends le dépôt **`Labtechno/SUBDESTRUCKT`**, branche **`feature/arch-g4-full-development`**
 (synthétiseur VST3 de LABTECHNO, C++17, JUCE 9.0.6, hôte Reason 14 sur Mac Apple Silicon). Le propriétaire n'est pas
 développeur : tu conduis le travail, tu vérifies, tu lui présentes des résultats et des choix simples.
 
@@ -99,7 +99,7 @@ validé tant qu'il ne l'a pas dit.
 Installateur : hors périmètre (reporté par le propriétaire), n'y touche pas.
 
 Recette Playwright : fais tourner les deux tests sur la page de la recette prise dans les fichiers du dépôt, sans
-   publication web (le dépôt reste privé), sans retirer ce qu'ils vérifient.
+   publication web (la visibilité du dépôt est gérée par le propriétaire), sans retirer ce qu'ils vérifient.
 
 ### Phase 6 — Hygiène (propositions, puis exécution seulement après accord)
 
