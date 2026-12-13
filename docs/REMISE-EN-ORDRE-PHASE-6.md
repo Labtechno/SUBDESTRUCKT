@@ -77,4 +77,13 @@ réactive : onglet Actions, workflow, « Enable workflow »). Les autres restent
 
 ## 4. Vérifications après envoi
 
-À compléter au verdict des passages lancés par l'envoi de la phase 6.
+Envoi de la phase 6 : commits `8446e79` (script), `d291bec` (workflow R2-B2), `27c6237` (ménage), `c296737`
+(documents). Les deux passages attendus ont démarré sur le commit de tête `c296737`.
+
+| Passage | Résultat |
+| --- | --- |
+| ARCH-G4 n° 430 | mêmes 19 échecs d'interface qu'aux n° 428 et 429, aucun échec nouveau ; manual-playwright, local-build-script et RealtimeSanitizer verts ; FM-INTERACTIONS, LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01 et MO3-MSG-01 PASS |
+| R2-B2 n° 210 | **nouvelle règle vérifiée** : le commit du robot (`7ffd91f`) ne verse que 17 fichiers texte, aucune image ni aucun tableau ; `campaign.txt` nomme l'artefact `r2b2-evidence-macos-210` (74 Mo, disponible jusqu'au 12 janvier 2027). Barrière : 19 échecs non attendus, ceux d'ARCH-G4 ; MO3-MSG-01, encore en échec au n° 209, passe ; aucun échec nouveau |
+
+Le verdict final des deux passages reste « échec », à cause des 19 échecs d'interface qui attendent les demandes du
+propriétaire.

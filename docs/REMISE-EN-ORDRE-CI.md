@@ -63,6 +63,7 @@ Suivi macOS (barrière d'ARCH-G4, même ensemble d'échecs que la suite R2-B2) :
 | ARCH-G4 n° 427 | `b9be9ff` (phase 5 : recette S0.1 servie depuis les fichiers du dépôt) | 19 | barrière inchangée ; job manual-playwright : les empreintes passent, le titre échoue dans 2 éditions sur 6 (campagne déjà chargée) |
 | ARCH-G4 n° 428 | `14b9ee8` (titre de la recette relevé dès l'analyse de la page) | 19 | **job manual-playwright vert** (six éditions) ; barrière inchangée, aucun échec nouveau |
 | ARCH-G4 n° 429 | `f5bbdbc` (documents de la phase 5) | 19 | mêmes 19 échecs qu'au n° 428 ; manual-playwright, local-build-script et RealtimeSanitizer verts ; FM-INTERACTIONS, LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01 et MO3-MSG-01 PASS ; aucun échec nouveau |
+| ARCH-G4 n° 430 | `c296737` (phase 6 : script d'essai, règle des preuves R2-B2, ménage, documents) | 19 | mêmes 19 échecs ; mêmes jobs verts ; aucun échec nouveau. R2-B2 n° 210, même commit : mêmes 19 échecs, MO3-MSG-01 passe ; le robot ne verse plus que 17 fichiers texte |
 
 ## Échecs traités
 
