@@ -45,6 +45,10 @@ Suivi macOS (barrière d'ARCH-G4, même ensemble d'échecs que la suite R2-B2) :
 | --- | --- | --- | --- |
 | ARCH-G4 n° 404 | `40925f6` (groupe R2-O) | 96 | les 19 corrections R2-O passent ; étape CYBERNETIC DAY réussie |
 | ARCH-G4 n° 409 et R2-B2 n° 197 | `a49af82` (R2-D, R2-M, R2-T) | 87 | les 9 corrections R2-D, R2-M et R2-T passent ; DAY-RINGS n'est plus signalé absent ; aucun échec nouveau |
+| ARCH-G4 n° 410 | `d8fd409` (FA-COLS, FB-COLS) | 85 | les 2 corrections passent ; aucun échec nouveau |
+| ARCH-G4 n° 411 | `b896c2d` (R2-E, RT-MENU-01) | 79 | les 6 corrections passent ; aucun échec nouveau |
+| ARCH-G4 n° 412 | `7073355` (UI04) | 75 | les 4 corrections passent ; aucun échec nouveau |
+| ARCH-G4 n° 413 | `3d1420d` (R2-S) | 73 | S-TAB-01, S-PAINT-01 et S-KEY-01 passent. BL-FLUID-01 apparaît : arrêts de l'interface pendant APPLY de 123, 131 et 94 ms (seuil 50 ms, trois mesures). Le même phénomène existait avant ce groupe : au n° 411, 122 puis 105 ms, rattrapé à la troisième mesure (22 ms) ; aux n° 409, 410 et 412, 23 à 30 ms. Intermittent, sans lien avec R2-S ; à suivre avec la famille des coûts de dessin (BL-COST-01) |
 
 ## Échecs traités
 

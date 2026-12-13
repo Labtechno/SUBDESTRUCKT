@@ -139,3 +139,28 @@ Décisions données à Claude dans sa conversation, recopiées mot pour mot.
 - **Vers 11 h 55 — suite dans une nouvelle conversation.** Question de Claude : « La phase 3 avance : 4 groupes traités, 28 critères corrigés et envoyés, et la CI macOS les vérifie en ce moment. Cette conversation est devenue très longue, et chaque échange y coûte de plus en plus cher. J'ai écrit dans le dépôt une passation à jour pour repartir sans rien perdre. Comment voulez-vous continuer ? » Option choisie : « Nouvelle conversation (Recommandé) » (« Vous collez docs/PASSATION-CLAUDE-2026-12-13-PHASE3.md dans une nouvelle conversation, et je reprends au groupe suivant. »). Puis, à 11 h 56, après les instructions de reprise données par Claude : « Fais le toi même dans le nouvelle conversation ». Claude ouvre donc lui-même la nouvelle conversation, qui reprend la phase 3 à partir de la [passation de phase 3](../PASSATION-CLAUDE-2026-12-13-PHASE3.md), avec les mêmes règles.
 
 Portée : Claude conduit la phase 3 (retrouver une CI verte). Elle commence par verser le [rapport de phase 2](../REMISE-EN-ORDRE-PHASE-2.md) et la correction du banc de MO-ALT-02. Les phases 4 à 6 restent soumises chacune à l'accord du propriétaire, comme le prévoit la consigne ; aucune validation n'en est déduite.
+
+## Remise en ordre du dépôt — huit choix de la phase 3, 13 décembre 2026
+
+Questions posées par Claude à 13 h et 13 h 50 (heure de Paris), puis, à la demande du propriétaire (« Fais moi un
+questionnaire à cocher »), dans un questionnaire à cocher. Réponses enregistrées par le propriétaire le 13 décembre 2026 à
+14 h 23, puis signalées : « J ai répondu aux questions ». Option cochée et précision écrite recopiées mot pour mot.
+
+| N° | Question | Option cochée | Précision du propriétaire | Portée |
+|---|---|---|---|---|
+| 1 | Tests de l’ancien onglet MODULATION d’ENGINEERING | « A — Reporter sur MATRIX ce qui y a un équivalent, et retirer le reste en citant votre décision du 7 décembre (Recommandé) » | — | FC-*, FD-*, ENG-EMPTY (partie MODULATION), EC31-ROUTE, UI04-OPS (CURVE), ROB-ASYNC (menu de l'éditeur de courbe), RI-INSP-04 et part MODULATION de S-SAME-01 : critère reporté sur SOUND DESIGN › MATRIX quand MATRIX en a l'équivalent ; retrait déclaré du reste, en citant les décisions du 2026-12-07. |
+| 2 | FM NETWORK et CROSS NETWORK dans les petites fenêtres | « A — Accepter le défilement sous 1440 × 900 (Recommandé) » | — | ENG-VS : défilement vertical admis pour FM NETWORK et CROSS NETWORK dans les fenêtres plus petites que 1440 × 900, comme BANK LAB, SETUP et TOOLS. |
+| 3 | Ancienne petite vue du réseau FM | « A — Retirer ces vérifications et faire lancer à leur place les tests du panneau FM (Recommandé) » | — | Retrait de RI-NET-01 à 03 et de l'exigence d'un afficheur « network » dans TEL-SRC ; les tests du panneau FM (`FmInteractionTests.h`) sont lancés par la CI. |
+| 4 | Hauteur de PRISM et CARRIER dans PERFORMANCE | « A — Garder 240 px » | — | RT-SIZE-01 : hauteur attendue de 240 px à 1440 × 900, tolérance inchangée (± 2 px). |
+| 5 | Message « State v6 migrated and loaded » | « A — Le traiter en phase 4, avec le reste du cœur du plugin (Recommandé) » | — | MO3-MSG-01 reste en échec jusqu'à la phase 4 ; `plugin/` n'est pas modifié pendant la phase 3. |
+| 6 | Page TOOLS en 1440 × 900 | « B — Accepter le défilement de TOOLS » | « Ne perd pas trop de temps sur objet interface suite à mes récents tests j ai pa mal de modif a demander mais on verra plus tard » | S-FIT-01 et ENG-VS : défilement de TOOLS admis à 1440 × 900. La précision oriente la suite de la phase 3 : peu de temps sur les objets de l'interface, dont le propriétaire demandera des modifications plus tard. |
+| 7 | Indicateur de sortie du SIGNAL FLOW (PROCESS) | « A — Rétablir le rouge et la barre rapide dans la nouvelle présentation, avec captures pour votre accord (Recommandé) » | — | RG-FLOW, RI-HOLD-02, RI-HOLD-05 : rouge au-dessus de 0 dBFS et barre rapide de crête rétablis dans la présentation des maquettes ; captures avant et après soumises au propriétaire avant tout envoi. |
+| 8 | Textes en français dans l’interface | « A — Tout traduire en anglais (Recommandé) » | — | MICRO-COLON, ENG-TEXT : textes de l'interface traduits en anglais (interface en anglais depuis la décision EC-29 = A du 2026-11-29). Un texte produit dans `plugin/` ne serait modifié qu'avec une autorisation distincte. |
+
+Précision du propriétaire le 13 décembre 2026 vers 14 h 26, après le plan annoncé par Claude (adapter les tests, puis
+traduire les textes et préparer des captures du SIGNAL FLOW) : « Relis j ai demandé de ne pas passer de temps sur l interface ».
+
+Portée : la phase 3 se limite aux tests (choix 1, 2, 3, 4 et 6) et aux envois déjà prêts. Les choix 7 (SIGNAL FLOW) et
+8 (traduction des textes) ne sont pas engagés : ils attendent les prochaines demandes du propriétaire sur l'interface,
+comme les autres échecs qui demandent une modification de l'interface (coûts de dessin, textes coupés, gabarits,
+afficheurs). Ils restent en échec et sont listés comme tels dans `REMISE-EN-ORDRE-CI.md`.
