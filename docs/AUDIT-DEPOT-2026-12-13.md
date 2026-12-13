@@ -17,7 +17,7 @@ Branche : `feature/arch-g4-full-development`, tête `57bbaa91` avant cet audit (
 | P0 | Le **périmètre verrouillé du DSP** (`docs/V1-DSP-FINAL-LOCK.md` : `source/core`, `source/dsp`, `source/engine`, format d'état) a été modifié sans le « rapport distinct » exigé par ce verrou, dont un changement du moteur audio et du format d'état (v7) jamais vérifié par la CI. |
 | P1 | Inventaire des tests incomplet (INV-01). |
 | — | L'installateur échoue sur un Mac sans les outils de développement d'Apple (dépendance à `lipo`) : **reporté par le propriétaire** (« pour cette histoire d'installation on reglera ça plus tard »), hors de la consigne. |
-| P1 | Deux tests de la recette dépendent d'un site GitHub Pages disparu (dépôt passé en privé). |
+| P1 | Deux tests de la recette dépendent d'un site GitHub Pages désactivé (404). |
 | P1 | README et consignes de reprise périmés ; pas de fichier `AGENTS.md` à la racine. |
 | P2 | Dépôt très lourd (2,1 Go d'historique, 36 482 fichiers dont 22 806 PNG), commits « pin trial » à répétition, neuf workflows dont plusieurs de laboratoire. |
 
@@ -89,7 +89,9 @@ vérification échoue et l'installateur retire le plugin. Constaté le 12 décem
 ## 7. Recette sur GitHub Pages (P1)
 
 `tests/manual/test_manual.py` (`test_s01_platform_still_works`, `test_s01_platform_unchanged`) interroge le site
-GitHub Pages de la recette perceptive : 404 depuis le passage du dépôt en privé.
+GitHub Pages de la recette perceptive : 404, GitHub Pages étant désactivé pour le dépôt. Correction du 13 décembre :
+le dépôt est public (relevé de l'API) et sa visibilité est gérée par le propriétaire ; l'hypothèse d'un passage en
+privé, écrite d'abord dans cet audit, était fausse.
 
 ## 8. Documentation et règles (P1)
 
