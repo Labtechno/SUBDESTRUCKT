@@ -298,7 +298,10 @@ void testCoverageR1() {
   // R2-S : republication (avant = valeur publiée par R2-R) : nouvelle ENGINEERING (SETUP, TOOLS, rangée unique), lue quand
   // elle est allumée (mise en service ou simulation des bancs)
   // R2-T : republication (avant = valeur publiée par R2-S) : troisième PERFORMANCE (réglages du type choisi, réseau retiré)
-  const auto den = readSemicolonCsv("docs/ARCH-UI-04-R2/T-PERFORMANCE-3/T-COVERAGE-DENOMINATORS.csv");
+  // Remise en ordre, phase 3 : republication (avant = valeur publiée par R2-T) : intégration CYBERNETIC DAY des maquettes
+  // validées le 2026-12-07 (six pages de SOUND DESIGN, 16 contextes de liaison de la page FM, MATRIX en cartes, ENGINEERING
+  // en cinq pages) ; 432 contextes au lieu de 240
+  const auto den = readSemicolonCsv("docs/REMISE-EN-ORDRE-COVERAGE-DENOMINATORS.csv");
   int denMismatch = 0, denUnjustified = 0, denRows = 0;
   std::string firstDen;
 #ifndef SBD_COV_BEFORE
