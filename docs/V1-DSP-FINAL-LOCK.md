@@ -103,3 +103,22 @@ Erratum (ARCH-UI-04-R2-B1, 2026-11-28, correction C06) : `tests/known_failures.t
 
 Contrôle de non-modification pour les missions suivantes : `git diff d2d08ac -- source/` vide (remplace la référence
 `0469c4d` du §5).
+
+## 8. Amendement validé le 13 décembre 2026 (remise en ordre, phase 4)
+
+Le propriétaire a validé le 13 décembre 2026 vers 18 h 48 l'amendement du verrou qui couvre les 18 commits ayant modifié
+`source/` depuis `0469c4d` : question « Verrou du DSP : validez-vous l'amendement ? », option cochée « Tout valider »
+(liste, citations et classement dans [V1-DSP-LOCK-AMENDEMENTS.md](V1-DSP-LOCK-AMENDEMENTS.md) ; décision recopiée dans
+`DA-CYBERNETIC-DAY/DECISIONS.md`).
+
+| Élément | Nouvelle référence |
+|---|---|
+| `source/` | tel qu'au commit `be4efd7e` (dernier commit à modifier `source/` ; inchangé jusqu'à `6940892f`, tête de la branche au moment de la validation) |
+| Paramètres | 735 : les 703 StableID du verrou, plus 15 courbures (MM-3), 16 options de LFO (MM-4) et `fm.volume` (R2-T), ajoutés à la fin |
+| Format d'état | lit les versions 1 à 7 ; écrit la version 6, ou la version 7 seulement si une liaison est OFF |
+| Tests de la référence | LOCK-ST-01 (états v4 écrits par l'encodeur de `0469c4d` relus au bit près, v5 à v7), LOCK-ST-02 (v6 relu à l'identique), LOCK-OFF-01 (liaison OFF muette) : PASS sur macOS (ARCH-G4 n° 423) |
+
+Les réserves des § 2 et § 3 (R-27 à R-30, échecs historiques documentés) restent inchangées. Toute modification
+ultérieure de `source/dsp/**`, `source/engine/**` ou `source/core/**` exige toujours un rapport distinct et une
+autorisation préalable du propriétaire. Contrôle de non-modification pour les missions suivantes : `git diff be4efd7e --
+source/` vide (remplace la référence `d2d08ac` du § 7).

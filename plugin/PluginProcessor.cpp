@@ -428,7 +428,11 @@ bool SubdestrucktProcessor::applyState(const PluginState& state, bool fromPreset
       instance_.drone = state.instance.droneRestore && state.instance.drone;
       engine_.setDrone(instance_.drone);
     }
-    lastMessage_ = state.sourceVersion < kStateVersion ? "Etat v" + std::to_string(state.sourceVersion) + " migre et charge" : "Etat charge";
+    // MO3-MSG-01 (autorisation du propriétaire du 2026-12-13 : « Oui, corriger (Recommandé) ») : la version 6 reste le
+    // format écrit pour tout état sans liaison OFF (la 7 seulement avec une liaison OFF, voir encodeState) ; une
+    // migration n'est donc annoncée que pour une version lue antérieure à 6
+    constexpr int kOldestWrittenVersion = 6;
+    lastMessage_ = state.sourceVersion < kOldestWrittenVersion ? "Etat v" + std::to_string(state.sourceVersion) + " migre et charge" : "Etat charge";
     if (!state.bankRaw.empty() && !resolveBank(state.bank)) {  // banque utilisateur intégrée : reconstruite hors RT
       std::string e2;
       if (auto b = WtBank::build(state.bank, state.bankName, state.bankNx, state.bankNy, state.bankRaw, WtBank::Options{}, e2)) UserBanks::add(b);

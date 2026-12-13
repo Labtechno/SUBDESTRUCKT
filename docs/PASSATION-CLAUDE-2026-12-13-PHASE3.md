@@ -30,12 +30,13 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   LOCK-OFF-01 (`tests/core/test_dsp_lock.cpp`, états v4 écrits par l'encodeur du verrou dans `tests/core/fixtures/`),
   PASS sous Linux et sur macOS (ARCH-G4 n° 423 : 20 échecs, aucun nouveau). Aucune modification de `source/` ni de
   `plugin/`.
-- **Deux réponses attendues** (questionnaire, documents `q11` et `q12`, ou conversation, par exemple « 11 A, 12 A ») :
-  n° 11, valider l'amendement du verrou (A tout valider, B revoir les quatre points sans citation, C en parler ; sans
-  recommandation) ; n° 12, autoriser la correction d'une ligne de `plugin/PluginProcessor.cpp` (l. 431 : annoncer une
-  migration seulement pour une version lue antérieure à 6), qui fera passer MO3-MSG-01. Recopier chaque réponse, mot pour
-  mot et datée, dans `DECISIONS.md` avant d'agir ; n'écrire l'amendement « validé » qu'après sa réponse. Si l'amendement
-  est validé, mettre à jour `V1-DSP-FINAL-LOCK.md` (nouvelle référence, 735 paramètres, formats 6 et 7).
+- **Amendement du verrou validé** le 13 décembre vers 18 h 48 (« Tout valider ») : § 8 de `V1-DSP-FINAL-LOCK.md`,
+  nouvelle référence `source/` de `be4efd7e` ; contrôle `git diff be4efd7e -- source/` vide. **MO3-MSG-01 corrigé** avec
+  son autorisation (« Oui, corriger (Recommandé) ») : une ligne de `plugin/PluginProcessor.cpp`. Restent 19 échecs, tous
+  d'interface.
+- **Le propriétaire demande un questionnaire à cocher à chaque fois** (« Fais moi un questionnaire à chaque fois s il te
+  plaît », 13 décembre vers 18 h 45) : poser chaque choix avec l'outil de questions à cocher de la session quand il
+  existe, sinon dans une page de questionnaire, jamais en texte libre seul.
 - Les échecs d'interface attendent les demandes du propriétaire ; les phases 5 et 6 demandent chacune son accord.
 
 ## Lire la CI

@@ -1,7 +1,10 @@
 # SUBDESTRUCKT — amendements au verrou du DSP depuis `0469c4d`
 
-**Statut : proposé, non validé.** Le propriétaire n'a pas encore validé cet amendement du verrou ; rien ici ne doit être
-lu comme une validation.
+**Statut : validé par le propriétaire le 13 décembre 2026 vers 18 h 48**, dans un questionnaire à cocher. À la question
+« Verrou du DSP : validez-vous l'amendement ? », il a coché « Tout valider » (« La référence du verrou devient le cœur
+actuel (735 réglages, sauvegardes en version 6, ou 7 si une liaison est OFF). Je mets à jour le document du verrou. »).
+Les 18 changements ci-dessous, y compris les points marqués (c), sont donc validés ; nouvelle référence : § 8 de
+[V1-DSP-FINAL-LOCK.md](V1-DSP-FINAL-LOCK.md). Citation complète de la question : `DA-CYBERNETIC-DAY/DECISIONS.md`.
 
 Le verrou du DSP a été prononcé le 2026-11-27 sur `0469c4d` ([V1-DSP-FINAL-LOCK.md](V1-DSP-FINAL-LOCK.md)) : périmètre
 `source/dsp/**`, `source/engine/**`, `source/core/**`, format d'état 4, 703 StableID ; « Toute modification de ce
@@ -63,13 +66,13 @@ Nouveaux critères du cœur, écrits avant mesure (`tests/core/test_dsp_lock.cpp
 Ces vérifications existaient en partie sans identifiant (`tests/core/test_cross_switch.cpp`) : la barrière de la CI ne
 pouvait pas les juger. Autres critères voisins : RT-FMVOL-01 (lecture v5 et v6), G-03a et ST-01 (aller-retour d'état).
 
-## Effets à trancher
+## Effets de l'amendement
 
-1. **MO3-MSG-01.** Depuis le format 7, tout projet sans liaison OFF est relu avec le message « Etat v6 migre et charge »
-   (« State v6 migrated and loaded »), alors que la version 6 est le format écrit normalement aujourd'hui :
-   `plugin/PluginProcessor.cpp`, l. 431, compare la version lue à 7. Correction proposée, d'une ligne dans `plugin/` :
-   annoncer une migration seulement pour une version antérieure à 6. Elle demande l'autorisation du propriétaire.
+1. **MO3-MSG-01.** Depuis le format 7, tout projet sans liaison OFF était relu avec le message « Etat v6 migre et
+   charge » (« State v6 migrated and loaded »), alors que la version 6 est le format écrit normalement aujourd'hui :
+   `plugin/PluginProcessor.cpp` comparait la version lue à 7. Corrigé le 13 décembre avec l'autorisation du propriétaire
+   (« Oui, corriger (Recommandé) ») : une migration n'est annoncée que pour une version antérieure à 6 (MO3-MSG-01 et
+   AUT-07 PASS sous Linux).
 2. Une version du plugin antérieure à `be4efd7` refuse un état qui contient une liaison OFF (format futur) : c'est le
    comportement attendu d'un format 7.
-3. `V1-DSP-FINAL-LOCK.md` décrit toujours 703 StableID et le format 4 : à mettre à jour une fois l'amendement validé,
-   avec la nouvelle référence du verrou.
+3. `V1-DSP-FINAL-LOCK.md` est mis à jour : § 8, nouvelle référence du verrou.

@@ -191,3 +191,13 @@ Portée : phase 4 de la consigne (`CONSIGNE-CODEX-2026-12-13.md`) : rédiger `V1
 les tests de lecture des états, puis demander au propriétaire de valider l'amendement du verrou. Cette réponse
 n'autorise aucune modification de `source/` ni de `plugin/` (MO3-MSG-01 compris) : une correction qui l'exigerait est
 expliquée et soumise d'abord. Aucune validation du verrou n'est déduite.
+
+## Phase 4 — validation de l'amendement du verrou et correction de MO3-MSG-01, 13 décembre 2026
+
+Demande du propriétaire vers 18 h 45 : « Fais moi un questionnaire à chaque fois s il te plaît ». Les deux questions
+suivantes lui ont alors été posées dans un questionnaire à cocher ; réponses lues vers 18 h 48.
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Verrou du DSP : validez-vous l'amendement ? Depuis le verrou du 27 novembre, 18 changements ont touché le cœur du son. 11 ont votre levée du verrou explicite. Les 7 autres ont été faits par Codex du 7 au 9 décembre, à votre demande mais sans levée du verrou. Parmi eux, 4 points n'ont aucune citation de vous : le Random contextuel, le choix d'une autre banque avant Randomize, la remise au défaut des réglages inactifs, et la taille maximale d'un preset portée à 64 Mo. Détail dans docs/V1-DSP-LOCK-AMENDEMENTS.md. C'est votre décision, je ne recommande rien. » | « Tout valider » (« La référence du verrou devient le cœur actuel (735 réglages, sauvegardes en version 6, ou 7 si une liaison est OFF). Je mets à jour le document du verrou. ») | Les 18 changements de `source/` listés dans `V1-DSP-LOCK-AMENDEMENTS.md`, y compris les quatre points sans citation, sont validés. Nouvelle référence du verrou : `source/` de `be4efd7` (§ 8 de `V1-DSP-FINAL-LOCK.md`). Toute modification ultérieure de ce périmètre exige toujours une autorisation préalable. |
+| « Le message « State v6 migrated and loaded » s'affiche à chaque ouverture de projet, alors qu'aucune migration n'a eu lieu : la version 6 est le format écrit normalement aujourd'hui. La correction tient en une seule ligne du dossier plugin/, et j'ai besoin de votre autorisation pour toucher à ce dossier. M'autorisez-vous à la faire ? » | « Oui, corriger (Recommandé) » (« Je change une ligne de plugin/PluginProcessor.cpp : le message n'annonce une migration que pour les vrais anciens formats. Le test MO3-MSG-01 doit alors passer. ») | Autorise cette seule correction dans `plugin/PluginProcessor.cpp` ; aucune autre modification de `plugin/`. |
