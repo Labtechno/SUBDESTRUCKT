@@ -5,6 +5,7 @@
 //  S-TAB-01   une rangée de 6 onglets ; les 10 adresses d'outil ouvrent la bonne page et la bonne section
 //  S-SAME-01  chaque commande des 10 outils existe toujours, même identifiant, même action (inventaire avant / après)
 //  S-FIT-01   SETUP et TOOLS sans chevauchement ni débordement ; à 1440 x 900 (zooms 75 et 100 %) sans défilement
+//             (TOOLS : défilement admis à 1440 x 900, décision du propriétaire du 2026-12-13)
 //  S-TXT-01   aucun nom interne ni mot de la liste de jargon dans les textes visibles d'ENGINEERING et de l'Inspector
 //  S-KEY-01   ordre de tabulation de SETUP et de TOOLS : de haut en bas, section par section ; focus visible
 //  S-COST-01  dessin de SETUP et de TOOLS : 2 ms au plus (médiane de 31)
@@ -273,7 +274,7 @@ void testS7Same01() {
 
 // ---------------------------------------------------------------- S-FIT-01
 void testS7Fit01() {
-  int bad = 0, cases = 0, scrolled = 0;
+  int bad = 0, cases = 0, scrolled = 0, tools1440 = 0;
   std::string first;
   Rig rig;
   if (rig.m == nullptr) {
@@ -333,13 +334,20 @@ void testS7Fit01() {
       auto* vp = outerViewport(view);
       const bool scrolls = vp != nullptr && view->getHeight() > vp->getMaximumVisibleHeight();
       scrolled += scrolls ? 1 : 0;
-      if (c.noScroll && scrolls && bad++ == 0) first = where + " : la page defile";
+      // Remise en ordre, phase 3 (retrait partiel déclaré) : décision du propriétaire du 2026-12-13 à 14 h 23 (« B — Accepter
+      // le défilement de TOOLS ») ; TOOLS peut défiler à 1440 x 900 (relevé), SETUP garde le critère
+      if (c.noScroll && tool == 8) {
+        tools1440 += scrolls ? 1 : 0;
+      } else if (c.noScroll && scrolls && bad++ == 0) {
+        first = where + " : la page defile";
+      }
       if (view->getHeight() < sv->minimumHeightFor(view->getWidth()) && bad++ == 0) first = where + " : vue plus basse que sa hauteur necessaire";
     }
   rig.m->setZoomPercent(100);
   TK_CHECK(bad == 0);
-  tk::result("S-FIT-01", bad == 0, "SETUP et TOOLS, %d cas (1440 x 900 zooms 75 et 100 %%, 1180 x 760, 960 x 640, Inspector ferme ou ouvert) : chevauchements, debordements ou defilement a 1440 x 900 %d ; defilement sous 1440 x 900 : %d cas%s%s",
-             cases, bad, scrolled, first.empty() ? "" : " ; premier : ", first.c_str());
+  tk::result("S-FIT-01", bad == 0, "SETUP et TOOLS, %d cas (1440 x 900 zooms 75 et 100 %%, 1180 x 760, 960 x 640, Inspector ferme ou ouvert) : chevauchements, debordements ou defilement de SETUP a 1440 x 900 %d ; "
+             "TOOLS a 1440 x 900 (defilement admis, decision du 2026-12-13) : %d cas sur 4 defilent (releve) ; defilement, toutes tailles : %d cas%s%s",
+             cases, bad, tools1440, scrolled, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
 // ---------------------------------------------------------------- S-TXT-01

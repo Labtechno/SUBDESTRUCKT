@@ -812,6 +812,7 @@ void testR2EWorkbench() {
   int cases = 0, judged = 0, below = 0, overW = 0, hZones = 0, outside = 0, overlaps = 0, vScroll = 0, worstV = 0, tableBad = 0, vLow = 0, vHigh = 0;
   int bankLow = 0, bank1440 = 0;  // R2-R : BANK LAB, défilement en petite fenêtre (relevé), jamais à 1440 x 900
   int matrixScroll = 0;           // phase 3 : adresse 2 (SOUND DESIGN › MATRIX), défilement relevé hors critère
+  int toolsScroll = 0, tools1440 = 0;  // phase 3 : TOOLS, défilement admis à toutes les tailles (décision du 2026-12-13), relevé
   {
     std::string csv = "fenetre,inspector,zoom,outil,largeur_logique,vue_l,vue_h,depasse_largeur_px,zones_defilement_horizontal,feuilles_hors_bornes,recouvrements,defilement_vertical_px,table\n";
     const juce::Point<int> sizes[] = {{960, 640}, {1180, 760}, {1280, 700}, {1440, 900}};
@@ -893,9 +894,17 @@ void testR2EWorkbench() {
             // Remise en ordre, phase 3 (retrait partiel déclaré, décision du 2026-12-07 « oui ok je valide ») : l'adresse 2
             // ouvre SOUND DESIGN › MATRIX, qui n'est plus une page d'ENGINEERING ; son défilement relève de ses propres
             // critères (MX-LAY-01) et n'entre plus dans ENG-VS (relevé seulement)
-            const bool bankScroll = tool >= 3;
+            // Remise en ordre, phase 3 (retraits partiels déclarés), décisions du propriétaire du 2026-12-13 à 14 h 23 :
+            // « A — Accepter le défilement sous 1440 × 900 » : FM NETWORK et CROSS NETWORK (adresses 0 et 1) suivent la règle
+            // de BANK LAB et de SETUP ; « B — Accepter le défilement de TOOLS » : TOOLS (adresses 6 et 8) peut aussi défiler
+            // à 1440 x 900 (relevé)
+            const bool toolsPage = kS7PageOf[tool] == 4;
+            const bool bankScroll = tool >= 3 || tool == 0 || tool == 1;
             if (tool == kS7MatrixTool) {
               matrixScroll += oh > 0 ? 1 : 0;
+            } else if (toolsPage && zoom <= 100) {
+              toolsScroll += oh > 0 ? 1 : 0;
+              if (sz.x == 1440 && oh > 0) ++tools1440;
             } else if (bankScroll && zoom <= 100) {
               bankLow += oh > 0 ? 1 : 0;
               if (sz.x == 1440 && oh > 0) ++bank1440;
@@ -916,9 +925,10 @@ void testR2EWorkbench() {
                cases, judged, below, overW, hZones, outside, overlaps, vScroll, worstV);
   }
   tk::result("ENG-VS", cases == 240 && vLow == 0 && bank1440 == 0,
-             "defilement vertical de la vue, 240 cas : zooms 75 et 100 %% : %d cas hors BANK LAB%s (critere 0) ; BANK LAB (decision du 2026-12-05, 9 h 10 : defile en petite fenetre)%s : %d cas sous 1440 x 900 (releve), %d a 1440 x 900 (critere 0) ; zoom 150 %% : %d cas, pire %d px (releve) ; "
-             "adresse 2, SOUND DESIGN > MATRIX depuis la decision du 2026-12-07 (hors ENGINEERING, MX-LAY-01) : %d cas (releve)",
-             vLow, ", SETUP et TOOLS", " et R2-S (SETUP, TOOLS, S-FIT-01)", bankLow, bank1440, vHigh, worstV, matrixScroll);
+             "defilement vertical de la vue, 240 cas : zooms 75 et 100 %% : FM NETWORK et CROSS NETWORK (decision du 2026-12-13), BANK LAB (decision du 2026-12-05, 9 h 10 : defile en petite fenetre) et SETUP (R2-S, S-FIT-01) : "
+             "%d cas sous 1440 x 900 (releve), %d a 1440 x 900 (critere 0) ; TOOLS (decision du 2026-12-13 : defilement admis) : %d cas, dont %d a 1440 x 900 (releve) ; autres pages %d cas (critere 0) ; "
+             "zoom 150 %% : %d cas, pire %d px (releve) ; adresse 2, SOUND DESIGN > MATRIX depuis la decision du 2026-12-07 (hors ENGINEERING, MX-LAY-01) : %d cas (releve)",
+             bankLow, bank1440, toolsScroll, tools1440, vLow, vHigh, worstV, matrixScroll);
   // ---- WS-E07 : table pendant un geste ouvert sur un NEXUS de FM NETWORK
   {
     rig.configure(1440, 900, true);

@@ -570,10 +570,12 @@ void testSizeT() {
   const int hp = prism != nullptr ? prism->getHeight() : -1, hw = wave != nullptr ? wave->getHeight() : -1;
   const int xw = xy != nullptr ? xy->getWidth() : -1, xh = xy != nullptr ? xy->getHeight() : -1;
   const auto pad = xy != nullptr ? xy->plotBox() : juce::Rectangle<float>();
-  const bool ok = hp == hw && std::abs(hp - 232) <= 2 && std::abs(xw - xh) <= 1 && xw >= 238 && std::abs(pad.getWidth() - pad.getHeight()) <= 1.0f && pad.getWidth() >= 150.0f;
+  // Hauteur attendue : 240 px depuis le bandeau compacté, décision du propriétaire du 2026-12-13 à 14 h 23 (« A — Garder
+  // 240 px » ; 232 px avant le bandeau compacté) ; tolérance inchangée
+  const bool ok = hp == hw && std::abs(hp - 240) <= 2 && std::abs(xw - xh) <= 1 && xw >= 238 && std::abs(pad.getWidth() - pad.getHeight()) <= 1.0f && pad.getWidth() >= 150.0f;
   TK_CHECK(ok);
   tk::result("RT-SIZE-01", ok,
-             "1440 x 900 : PRISM %d px, CARRIER %d px (egales, 232 +- 2 ; 194 avant R2-T, soit x%.3f) ; cadre XY %d x %d (carre, >= 238) ; pave %.1f x %.1f (carre, >= 150)", hp, hw,
+             "1440 x 900 : PRISM %d px, CARRIER %d px (egales, 240 +- 2, decision du 2026-12-13 ; 194 avant R2-T, soit x%.3f) ; cadre XY %d x %d (carre, >= 238) ; pave %.1f x %.1f (carre, >= 150)", hp, hw,
              hp / 194.0, xw, xh, pad.getWidth(), pad.getHeight());
 }
 
