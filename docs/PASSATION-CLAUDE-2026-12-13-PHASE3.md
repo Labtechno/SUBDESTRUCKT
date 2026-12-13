@@ -45,9 +45,12 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   [REMISE-EN-ORDRE-PHASE-6.md](REMISE-EN-ORDRE-PHASE-6.md). Script d'essai Mac : option `--commit=<sha>`, par défaut le
   commit de la copie de travail. R2-B2 ne verse plus que les résumés texte ; images et tableaux des passages non cités
   retirés de la version courante (22 363 fichiers, 5 456 Mo ; historique intact, restauration depuis `f5bbdbc8`) ; les
-  60 passages cités par un rapport et le référentiel `GC01/macos/run5-0d576ed` sont gardés. Workflows DA-05 × 3
-  désactivés.
-- Les échecs d'interface attendent les demandes du propriétaire. Les phases de la consigne sont terminées.
+  60 passages cités par un rapport et le référentiel `GC01/macos/run5-0d576ed` sont gardés (« Les garder
+  (Recommandé) », vers 22 h 19). Workflows DA-05 × 3 désactivés, puis Component Lab (« Le désactiver (Recommandé) »,
+  vers 22 h 19 ; à réactiver avec le travail sur l'interface). Vérifié : ARCH-G4 n° 430 et R2-B2 n° 210, mêmes 19
+  échecs, aucun nouveau ; le robot ne verse plus que des fichiers texte.
+- **Les phases de la consigne sont terminées.** Réponse du propriétaire vers 22 h 19 : « J'attends vos demandes
+  (Recommandé) ». Les 19 échecs d'interface attendent ses prochaines demandes ; aucun travail sur l'interface d'ici là.
 
 ## Lire la CI
 

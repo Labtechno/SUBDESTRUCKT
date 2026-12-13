@@ -169,10 +169,10 @@ choix n° 8), MX-SYNC-01 et MX-LAY-01 (rangée choisie amenée dans la vue en ca
 
 Le 13 décembre, phase 6 de la consigne ([REMISE-EN-ORDRE-PHASE-6.md](REMISE-EN-ORDRE-PHASE-6.md)) : le workflow R2-B2
 ne verse plus que les résumés texte, barrière et verdict inchangés ; images, tableaux et captures restent dans
-l'artefact du passage (30 jours). Les trois workflows DA-05 sont désactivés ; ARCH-G4, R2-B2, DA-04, Component Lab,
-ARCH-G3 et S0.1 restent actifs, la publication GitHub Pages n'est pas touchée. Component Lab (hors production) échoue
-à la compilation depuis le 8 décembre (n° 163 à 166) : laboratoire de l'interface, en attente comme les autres échecs
-d'interface.
+l'artefact du passage (30 jours). Les trois workflows DA-05 sont désactivés ; ARCH-G4, R2-B2, DA-04, ARCH-G3 et S0.1
+restent actifs, la publication GitHub Pages n'est pas touchée. Component Lab (hors production) échouait à la
+compilation depuis le 8 décembre (n° 163 à 166) : désactivé le 13 décembre vers 22 h 19 (« Le désactiver
+(Recommandé) »), à réactiver avec le travail sur l'interface.
 
 ## Limites du banc Linux
 

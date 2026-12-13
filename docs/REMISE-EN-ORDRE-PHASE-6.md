@@ -49,8 +49,8 @@ acceptées du run 28 (CD-03), les 28 captures de production de HA-05 ou les camp
 images aurait laissé ces liens sans contenu. Ces **60 passages cités** gardent donc leurs images et tableaux
 (3 364 fichiers, 745 Mo), avec le référentiel de bruit GC-01 `run5-0d576ed`, lu par `tools/gc01_compare.py` et
 `tools/gc01_campaign.py`. Liste et documents citants :
-[REMISE-EN-ORDRE-PHASE-6-PREUVES-GARDEES.csv](REMISE-EN-ORDRE-PHASE-6-PREUVES-GARDEES.csv). Le propriétaire peut demander
-de les retirer aussi.
+[REMISE-EN-ORDRE-PHASE-6-PREUVES-GARDEES.csv](REMISE-EN-ORDRE-PHASE-6-PREUVES-GARDEES.csv). Écart soumis au
+propriétaire, qui a répondu vers 22 h 19 : « Les garder (Recommandé) ».
 
 Contrôles : aucun test, outil ou workflow ne lit les fichiers retirés (les tests lisent seulement les inventaires
 `B2-04`, `B2-05` et `B2-06`, hors ménage) ; le laboratoire Component Lab lit les captures R1 d'un autre dossier
@@ -59,15 +59,17 @@ ne sont pas touchés.
 
 ## 3. Workflows
 
-Dix workflows sont inscrits sur GitHub. Les trois diagnostics DA-05 sont désactivés depuis le 13 décembre (un clic les
-réactive : onglet Actions, workflow, « Enable workflow »). Les autres restent actifs.
+Dix workflows sont inscrits sur GitHub. Les trois diagnostics DA-05 sont désactivés depuis le 13 décembre, puis Component
+Lab vers 22 h 19, à la réponse du propriétaire « Le désactiver (Recommandé) » (il échouait à la compilation depuis le
+8 décembre, à chaque modification de l'interface). Un clic les réactive : onglet Actions, workflow, « Enable workflow ».
+Les autres restent actifs.
 
 | Workflow | Fichier | Se lance sur | Rôle | État |
 | --- | --- | --- | --- | --- |
 | ARCH-G4 | `arch-g4.yml` | chaque push de la branche de développement | construction, tests, barrière, paquets (CI principale) | actif |
 | R2-B2 | `r2b2-evidence.yml` | push touchant `tests/wrapper`, `tests/perf`, `tests/support`, `ui/` ou le workflow | preuves macOS du wrapper et de GC-01 | actif, résumés texte seuls |
 | DA-04 | `da04-lab.yml` | push touchant les fichiers qu'il qualifie (outils DA-04, peintres céramiques, polices), ou lancement manuel | qualification JUCE sur Apple Silicon (dernier passage le 8 décembre, réussi) | actif |
-| R2-B1 Component Lab | `component-lab.yml` | push touchant `lab/`, `ui/` ou le workflow | laboratoire des composants (hors production) ; échoue à la compilation depuis le 8 décembre (n° 163 à 166) | actif |
+| R2-B1 Component Lab | `component-lab.yml` | push touchant `lab/`, `ui/` ou le workflow | laboratoire des composants (hors production) ; échoue à la compilation depuis le 8 décembre (n° 163 à 166) | **désactivé** (à réactiver avec le travail sur l'interface) |
 | ARCH-G3 | `arch-g3.yml` | push de l'ancienne branche `feature/arch-g3-vertical-slice` | CI de la tranche verticale G3 (dernier passage le 25 novembre) | actif, ne se lance plus depuis la branche de développement |
 | S0.1 bench | `s01-bench-m1.yml` | branche du spike S0.1 (fichier absent de la branche de développement) | banc Apple Silicon S0.1 (dernier passage le 25 novembre) | actif, idem |
 | pages-build-deployment | (GitHub) | branche `gh-pages` | publication GitHub Pages, gérée par le propriétaire | non touché |
@@ -87,3 +89,8 @@ Envoi de la phase 6 : commits `8446e79` (script), `d291bec` (workflow R2-B2), `2
 
 Le verdict final des deux passages reste « échec », à cause des 19 échecs d'interface qui attendent les demandes du
 propriétaire.
+
+## 5. Suite
+
+Réponse du propriétaire vers 22 h 19 : « J'attends vos demandes (Recommandé) ». Les phases de la consigne sont
+terminées ; les 19 échecs d'interface attendent ses prochaines demandes, sans travail sur l'interface d'ici là.
