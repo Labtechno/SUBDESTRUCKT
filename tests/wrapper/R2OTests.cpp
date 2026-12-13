@@ -380,6 +380,9 @@ void testR2ORings() {
   std::fprintf(stderr, "[R2-O : anneaux de profondeur (MO-RING-01)]\n");
   auto p = std::make_unique<SubdestrucktProcessor>();
   p->prepareToPlay(48000.0, 256);
+  // Adaptation declaree (decision du proprietaire du 2026-12-08, potards OFF verrouilles) : table dont les axes X et Y
+  // sont disponibles (Harmonic), sinon WT X est OFF et ses anneaux sont masques. Criteres inchanges.
+  TK_CHECK(p->setBank("factory:harmonic"));
   sbd::testsupport::TestHost host;
   host.setBounds(0, 0, 1440, 900);
   host.setVisible(true);
@@ -482,7 +485,12 @@ void testR2ORings() {
       // texte « +1 » (couleur de modulation) : en haut à droite ; boutons du produit (Micro, nom sous le bouton, Q-8,
       // adaptation déclarée) : au bout de la ligne du nom, le troisième anneau passant désormais dans le coin
       juce::Rectangle<int> plusBox(std::max(0, img.getWidth() - 22), 0, 22, std::min(18, img.getHeight()));
-      if (size == sbd::r2::NexusSize::Micro) {
+      // Adaptation declaree (direction CYBERNETIC DAY validee, DA-03 et DA-05) : le peintre DAY place « +n » au bout de
+      // la ligne du nom pour toutes les tailles, comme le peintre R2 en Micro ; sur les pages de travail, dans la
+      // ligne du nom de sa propre disposition.
+      if (day::active(k) && day::workflow(k)) {
+        plusBox = sbd::r2::nexusPlusArea(day::workflowNexusAreas(k.getLocalBounds(), size, 4).label).toNearestInt();
+      } else if (size == sbd::r2::NexusSize::Micro || day::active(k)) {
         int lines = 1, split = -1;
         sbd::r2::nexusLabelLayout(k.getLocalBounds(), size, k.labelShown(), k.labelPxUsed(), lines, split);
         plusBox = sbd::r2::nexusPlusArea(sbd::r2::nexusLabelArea(k.getLocalBounds(), size, lines == 2, k.labelPxUsed(), true)).toNearestInt();
@@ -617,6 +625,9 @@ void testR2ORingDrag() {
   std::fprintf(stderr, "[R2-O : tirer un anneau (MO-RING-02)]\n");
   auto p = std::make_unique<SubdestrucktProcessor>();
   p->prepareToPlay(48000.0, 256);
+  // Adaptation declaree (decision du proprietaire du 2026-12-08, potards OFF verrouilles) : table dont les axes X et Y
+  // sont disponibles (Harmonic), sinon WT X est OFF et ses anneaux sont masques. Criteres inchanges.
+  TK_CHECK(p->setBank("factory:harmonic"));
   sbd::testsupport::TestHost host;
   host.setBounds(0, 0, 1440, 900);
   host.setVisible(true);
@@ -795,6 +806,12 @@ void testR2ODragDrop() {
   for (ModSource x : {ModSource::RandomHold, ModSource::RandomSmooth, ModSource::Chaos, ModSource::Follower1, ModSource::Follower2, ModSource::Follower3})
     expected.insert(static_cast<int>(x));
   for (int k = 0; k < 6; ++k) expected.insert(static_cast<int>(ModSource::Y2Wt1) + k);
+  // Adaptation declaree (decision du proprietaire du 2026-12-07 : « je trouve que tous les "DRAG" ne sont pas utile éant
+  // donné qu'on peut assigner avec le menu du clic droit » puis « je valide ») : les poignees des enveloppes, LFO,
+  // Random, Chaos et Followers sont retirees de MODULATION ; seules les poignees Y2 de PROCESS restent attendues. Les
+  // depots (b) et les refus (c) gardent les 21 sources.
+  std::set<int> expectedGrips;
+  for (int k = 0; k < 6; ++k) expectedGrips.insert(static_cast<int>(ModSource::Y2Wt1) + k);
   std::set<int> found;
   int gripBad = 0;
   std::string first;
@@ -816,7 +833,7 @@ void testR2ODragDrop() {
         }
       }
   int missing = 0;
-  for (int x : expected)
+  for (int x : expectedGrips)
     if (found.count(x) == 0) {
       ++missing;
       if (first.empty()) first = std::string("poignee absente : ") + modSourceLabel(static_cast<ModSource>(x));
@@ -906,14 +923,14 @@ void testR2ODragDrop() {
       }
   std::set<int> spacesCovered;
   for (const auto& ss : spaceSize) spacesCovered.insert(ss.first);
-  const bool ok = missing == 0 && gripBad == 0 && found.size() == expected.size() && spacesCovered.size() == 3 && dropBad == 0 && undoBad == 0 && refusals > 0 &&
+  const bool ok = missing == 0 && gripBad == 0 && found.size() == expectedGrips.size() && spacesCovered.size() == 3 && dropBad == 0 && undoBad == 0 && refusals > 0 &&
                   refuseBad == 0 && markBad == 0;
   TK_CHECK(ok);
   tk::result("MO-DND-01", ok,
-             "(a) poignees : %d sources trouvees sur %d attendues (MODULATION, PROCESS en Y2 ; macros par le menu Modulate by depuis R2-T), demande de glisser d'une autre source %d ; (b) %d boutons "
+             "(a) poignees : %d sources trouvees sur %d attendues (PROCESS en Y2 ; poignees de MODULATION retirees le 2026-12-07 ; macros par le menu Modulate by depuis R2-T), demande de glisser d'une autre source %d ; (b) %d boutons "
              "cibles (espace x taille, %d espaces sur 3), %d depots : liaison absente, en trop ou fausse %d, Undo ne rendant pas la matrice d'avant %d ; (c) %d refus : "
              "survol non marque, liaison creee ou message absent %d ; (d) surbrillance dans %d contextes, ecarts %d%s%s",
-             static_cast<int>(found.size()), static_cast<int>(expected.size()), gripBad, targets, static_cast<int>(spacesCovered.size()), drops, dropBad, undoBad, refusals,
+             static_cast<int>(found.size()), static_cast<int>(expectedGrips.size()), gripBad, targets, static_cast<int>(spacesCovered.size()), drops, dropBad, undoBad, refusals,
              refuseBad, markCtx, markBad,
              first.empty() ? "" : " ; premier : ", first.c_str());
   if (ed) p->editorBeingDeleted(ed.get());
@@ -1104,7 +1121,7 @@ void testR2OLimit() {
     m->refreshLayout();
     for (int i = 0; i < 4; ++i) m->refreshNow();
   };
-  page(3);
+  page(sbd::testsupport::soundTab(*m, "MODULATION"));
   const auto counter = [&]() -> ModLinksCounter* {
     ModLinksCounter* c = nullptr;
     std::function<void(juce::Component&)> walk = [&](juce::Component& x) {
@@ -1132,7 +1149,7 @@ void testR2OLimit() {
   std::string first;
   for (int n : {0, 5, 63, 64}) {
     fillTo(n);
-    page(3);
+    page(sbd::testsupport::soundTab(*m, "MODULATION"));
     auto* c = counter();
     const int real = static_cast<int>(p->currentMod().routes.size());
     ++cntN;
@@ -1336,6 +1353,10 @@ struct RigO {  // processeur, éditeur (interrupteur du lot allumé), page ENGIN
   std::unique_ptr<NetworkView> legacyNetwork;
   bool open() {
     p->prepareToPlay(48000.0, 256);
+    // Adaptation declaree (decision du proprietaire du 2026-12-08, potards OFF verrouilles) : avec la table Saw par
+    // defaut, WT X et WT Y sont OFF donc verrouilles ; les gestes de modulation se verifient sur une table dont les
+    // axes X et Y sont disponibles (Harmonic). Criteres inchanges.
+    TK_CHECK(p->setBank("factory:harmonic"));
     host.setBounds(0, 0, 1440, 900);
     host.setVisible(true);
     host.addToDesktop(0);
@@ -2166,7 +2187,7 @@ void testR2OMatrixTable() {
   o.m->context().matrixPage = true;
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   const int tabs = o.m->numTabs(1);
-  o.m->showSubTab(1, 4);
+  o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
   o.m->refreshLayout();
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   auto* page = matrixPageOf(*o.m);
@@ -2264,7 +2285,9 @@ void testR2OMatrixTable() {
   }
   const auto nb = page->networkBounds(), tb = page->tableBounds();
   if (nb.isEmpty() || nb.intersects(tb) || !page->getLocalBounds().contains(nb)) ++layBad;
-  const bool ok = tabs == 5 && sets == 4 && rejected == 0 && rowBad == 0 && cellBad == 0 && internalBad == 0;
+  // Adaptation declaree (decision du proprietaire du 2026-12-07, onglets WAVETABLE et FM separes) : MATRIX, cinquieme
+  // onglet a sa mise en service, est le sixieme et dernier onglet de SOUND DESIGN.
+  const bool ok = tabs == 6 && sbd::testsupport::soundTab(*o.m, "MATRIX") == 5 && sets == 4 && rejected == 0 && rowBad == 0 && cellBad == 0 && internalBad == 0;
   TK_CHECK(ok);
   tk::info("MX-TAB-01 : 1440 x 900, textes coupes %d, rangees hors plaque ou reseau mal place %d (constat ; MX-LAY-01 complet en O-2e)", fitBad, layBad);
   tk::result("MX-TAB-01", ok,
@@ -2310,7 +2333,7 @@ void captureR2O2Page(const juce::File& out) {
   }
   o.blocks(8);
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
-  o.m->showSubTab(1, 4);
+  o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
   o.m->refreshLayout();
   for (int i = 0; i < 6; ++i) o.m->refreshNow();
   if (auto* page = matrixPageOf(*o.m); page != nullptr && page->rowCount() > 2) page->selectLink(page->rowId(2));
@@ -2334,7 +2357,7 @@ void testR2OMatrixEdit() {
   }
   o.m->context().matrixPage = true;
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
-  o.m->showSubTab(1, 4);
+  o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
   o.m->refreshLayout();
   ModRoute a;  // source bipolaire, mode naturel (Bipolar)
   a.source = ModSource::Lfo1;
@@ -2574,7 +2597,7 @@ void testR2OMatrixSync() {
     for (int i = 0; i < 4; ++i) o.m->refreshNow();
   };
   refresh();
-  o.m->showSubTab(1, 4);
+  o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
   o.m->refreshLayout();
   auto* page = matrixPageOf(*o.m);
   if (page == nullptr) {
@@ -2726,7 +2749,7 @@ void testR2OMatrixNav() {
       for (int i = 0; i < 4; ++i) o.m->refreshNow();
     };
     refresh();
-    o.m->showSubTab(1, 4);
+    o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
     o.m->refreshLayout();
     refresh();
     auto* page = matrixPageOf(*o.m);
@@ -2752,7 +2775,9 @@ void testR2OMatrixNav() {
       for (int k = 0; k < page->rowCount(); ++k) {
         const auto cell = page->cell(k, 3);
         const auto dest = mod.routes[static_cast<size_t>(k)].dest;
-        for (const char* pg : {"ENGINES", "MODULATION", "PROCESS"})
+        // Adaptation declaree (decision du proprietaire du 2026-12-07) : ENGINES est devenu WAVETABLE et FM ; les
+        // destinations des moteurs se verifient sur WAVETABLE, et chaque onglet attendu est retrouve par son nom.
+        for (const char* pg : {"WAVETABLE", "MODULATION", "PROCESS"})
           if (cell.startsWith(juce::String(pg) + juce::String::fromUTF8(" \xe2\x80\xba ")) && byPage.find(pg) == byPage.end()) byPage[pg] = dest;
         if (none == ParamId::Count && cell == juce::String(paramSpec(dest).name)) none = dest;
       }
@@ -2760,7 +2785,7 @@ void testR2OMatrixNav() {
     pagesSeen = std::max(pagesSeen, static_cast<int>(byPage.size()));
     for (const auto& r : o.p->currentMod().routes) o.p->modRemove(r.id);
     std::vector<std::pair<ParamId, int>> want;  // destination, onglet attendu (-1 : aucune commande visible)
-    for (const auto& [pg, id] : byPage) want.push_back({id, pg == juce::String("ENGINES") ? 0 : (pg == juce::String("PROCESS") ? 2 : 3)});
+    for (const auto& [pg, id] : byPage) want.push_back({id, sbd::testsupport::soundTab(*o.m, pg)});
     if (none != ParamId::Count) want.push_back({none, -1});
     for (const auto& w : want) {
       ModRoute r;
@@ -2770,7 +2795,7 @@ void testR2OMatrixNav() {
       o.p->modAdd(r);
     }
     for (const auto& w : want) {
-      o.m->showSubTab(1, 4);
+      o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
       o.m->refreshLayout();
       refresh();
       int row = -1;
@@ -2793,7 +2818,7 @@ void testR2OMatrixNav() {
       const std::string tag = std::string(paramSpec(w.first).name) + " (" + std::to_string(sz.x) + " x " + std::to_string(sz.y) + ")";
       if (w.second < 0) {  // aucune commande visible : onglet MATRIX gardé, la rangée le dit
         ++noneN;
-        if (tab != 4 || page->rowNote(row) != "not shown on a page") ++noneBad, fail("destination sans commande : " + tag);
+        if (tab != sbd::testsupport::soundTab(*o.m, "MATRIX") || page->rowNote(row) != "not shown on a page") ++noneBad, fail("destination sans commande : " + tag);
         continue;
       }
       ++cases;
@@ -2822,7 +2847,7 @@ void testR2OMatrixNav() {
   const bool ok = pagesSeen == 3 && cases == 6 && tabBad == 0 && visBad == 0 && flashBad == 0 && noneN == 2 && noneBad == 0;
   TK_CHECK(ok);
   tk::result("MX-NAV-01", ok,
-             "1440 x 900 et 960 x 640 : destinations d'ENGINES, MODULATION et PROCESS (%d pages trouvees) : %d clics, mauvais onglet %d, commande hors de "
+             "1440 x 900 et 960 x 640 : destinations de WAVETABLE, MODULATION et PROCESS (%d pages trouvees) : %d clics, mauvais onglet %d, commande hors de "
              "la fenetre %d, cadre de reperage absent %d ; destination sans commande visible : %d clics, onglet change ou rangee muette %d%s%s",
              pagesSeen, cases, tabBad, visBad, flashBad, noneN, noneBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
@@ -3043,7 +3068,7 @@ void testR2ONoDuplicate() {
   for (auto* b : adds) attempt("bouton " + b->getButtonText().toStdString(), [&] { b->onClick(); });
   // (5) page MATRIX, « + Add link » : LFO1 puis WT X ; l'existante est sélectionnée
   o.m->showSpace(1);
-  o.m->showSubTab(1, 4);
+  o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
   o.m->refreshLayout();
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   auto* page = matrixPageOf(*o.m);
@@ -3344,7 +3369,13 @@ void testPresetNotDirtyAfterLoad() {
   }
   // contrôle : un réglage de l'utilisateur marque le preset modifié
   o.p->loadPreset(o.p->presets().front());
-  if (auto* k = o.product(ParamId::WtX)) {
+  // Adaptation declaree (decision du proprietaire du 2026-12-08, potards OFF verrouilles) : selon la table du preset,
+  // WT X peut etre OFF donc verrouille ; le controle tourne le premier bouton du produit qui reste manipulable.
+  for (int i = 0; i < 4; ++i) o.refreshNow();  // etat OFF des commandes mis a jour pour la table du preset
+  ContinuousControl* editable = nullptr;
+  for (ParamId id : {ParamId::WtX, ParamId::WtLevel, ParamId::Op1Ratio})
+    if (auto* x = o.product(id); x != nullptr && editable == nullptr && x->isValueEditable()) editable = x;
+  if (auto* k = editable) {
     o.refresh(k);
     const auto c = k->knobBox().getCentre();
     k->mouseDown(mouseMods(*k, c, c, false, 0));
@@ -3421,7 +3452,7 @@ void testNoDuplicateByEdit() {
   };
   // page MATRIX
   o.m->showSpace(1);
-  o.m->showSubTab(1, 4);
+  o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
   o.m->refreshLayout();
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   auto* page = matrixPageOf(*o.m);
@@ -3645,7 +3676,7 @@ void testR2OMatrixLayout() {
     return;
   }
   o.m->context().matrixPage = true;
-  o.m->showSubTab(1, 4);
+  o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
   o.m->refreshLayout();
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   auto* page = matrixPageOf(*o.m);
@@ -3711,7 +3742,7 @@ void testR2OMatrixLayout() {
         o.m->setBounds(0, 0, sz.w, sz.h);
         o.m->setZoomPercent(z);
         o.m->showSpace(1);
-        o.m->showSubTab(1, 4);
+        o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
         o.m->refreshLayout();
         for (int i = 0; i < 3; ++i) o.m->refreshNow();
         ++cases;
@@ -3822,7 +3853,7 @@ void testR2OMatrixCost() {
   auto* peer = dynamic_cast<sbd::testsupport::TestPeer*>(o.host.getPeer());
   o.m->context().matrixPage = true;
   o.m->showSpace(1);
-  o.m->showSubTab(1, 4);
+  o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
   o.m->refreshLayout();
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   auto* page = matrixPageOf(*o.m);
@@ -3918,7 +3949,7 @@ void testR2OMatrixNetWords() {
   }
   o.m->context().matrixPage = true;
   o.m->showSpace(1);
-  o.m->showSubTab(1, 4);
+  o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
   o.m->refreshLayout();
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   auto* page = matrixPageOf(*o.m);
@@ -3947,7 +3978,7 @@ void testR2OMatrixNetWords() {
   for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {960, 640}}) {
     o.host.setBounds(0, 0, sz.x, sz.y);
     o.m->setBounds(0, 0, sz.x, sz.y);
-    o.m->showSubTab(1, 4);
+    o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
     o.m->refreshLayout();
     for (int i = 0; i < 4; ++i) o.m->refreshNow();
     for (size_t ri = 0; ri < mod.routes.size(); ++ri) {
@@ -4027,7 +4058,7 @@ void testMM3Handles() {
     return;
   }
   o.m->showSpace(1);
-  o.m->showSubTab(1, 3);  // MODULATION
+  o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MODULATION"));  // MODULATION
   o.m->refreshLayout();
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   std::vector<TimeEnvelopeEditor*> eds;
@@ -4353,7 +4384,7 @@ void testEnvEffectiveTrace() {
   }
   DisplayPrefs::setReactive(true);
   o.m->showSpace(1);
-  o.m->showSubTab(1, 3);  // MODULATION
+  o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MODULATION"));  // MODULATION
   o.m->refreshLayout();
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   std::vector<TimeEnvelopeEditor*> eds;
@@ -4474,7 +4505,7 @@ void testEnvPlayhead() {
   }
   DisplayPrefs::setReactive(true);
   o.m->showSpace(1);
-  o.m->showSubTab(1, 3);  // MODULATION
+  o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MODULATION"));  // MODULATION
   o.m->refreshLayout();
   for (int i = 0; i < 4; ++i) o.m->refreshNow();
   std::vector<TimeEnvelopeEditor*> eds;
@@ -4659,7 +4690,7 @@ void testRingGap() {
   int haloBad = 0, textPx = 0;
   {
     o.m->showSpace(1);
-    o.m->showSubTab(1, 3);
+    o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MODULATION"));
     o.m->refreshLayout();
     for (const auto& r0 : o.p->currentMod().routes) o.p->modRemove(r0.id);
     const ModSource srcs[3] = {ModSource::Lfo1, ModSource::Lfo2, ModSource::EnvAux1};
@@ -4718,7 +4749,7 @@ void testMM4Options() {
     o.host.setBounds(0, 0, w, h);
     o.m->setBounds(0, 0, w, h);
     o.m->showSpace(1);
-    o.m->showSubTab(1, 3);
+    o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MODULATION"));
     o.m->refreshLayout();
     for (int i = 0; i < 3; ++i) o.m->refreshNow();
   };

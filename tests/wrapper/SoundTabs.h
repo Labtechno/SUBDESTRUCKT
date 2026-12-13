@@ -1,6 +1,9 @@
 // SUBDESTRUCKT — tests : onglet du SOUND DESIGN trouvé par son nom (R2-M). L'ancien SOUND DESIGN a trois onglets
 // (ENGINES, PROCESS, MODULATION), le nouveau quatre (ENGINES, CROSS, PROCESS, MODULATION) : les bancs qui visent une page
 // par son nom marchent avec les deux vues.
+// Remise en ordre, phase 3 (adaptation déclarée) : depuis la décision du propriétaire du 2026-12-07 (« Dans sound design ,
+// je veux un onglet pour la wavetable et un onglet pour la fm »), les onglets sont WAVETABLE, FM, CROSS, PROCESS,
+// MODULATION et MATRIX. Un banc qui visait une page par son ancien rang doit la viser par son nom.
 #pragma once
 
 #include "ui/MainEditor.h"

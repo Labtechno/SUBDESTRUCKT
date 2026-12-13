@@ -1,28 +1,63 @@
 # Remise en ordre — phase 3 : retrouver une CI verte
 
-Phase 3 conduite par Claude depuis le 13 décembre 2026 (décisions dans `DA-CYBERNETIC-DAY/DECISIONS.md`). Objectif de
-la consigne : workflow principal macOS vert de bout en bout, barrière des résultats comprise, puis les workflows de
-preuves. Classement de chaque échec :
+Phase 3 conduite par Claude depuis le 13 décembre 2026, groupe par groupe (décisions dans
+`DA-CYBERNETIC-DAY/DECISIONS.md`). Objectif de la consigne : workflow principal macOS vert de bout en bout, barrière des
+résultats comprise, puis les workflows de preuves. Classement de chaque échec :
 
 - **(a)** vraie régression du produit → correction et test ;
 - **(b)** critère écrit pour l'ancienne organisation, rendu caduc par une décision citée du propriétaire → adaptation
   ou retrait déclaré ;
 - **(c)** banc d'essai défaillant → correction du banc.
 
-Aucun seuil n'est abaissé et `tests/known_failures.txt` reste intact. Chaque adaptation indique son fichier et sa raison.
+Aucun seuil n'est abaissé et `tests/known_failures.txt` reste intact. Chaque adaptation indique son fichier et sa raison ;
+les retraits, même partiels, sont listés dans [REMISE-EN-ORDRE-RETIRED-CRITERIA.csv](REMISE-EN-ORDRE-RETIRED-CRITERIA.csv).
 
-## Tableau des échecs
+## Point de départ macOS
+
+Passage R2-B2 n° 193 (`1158727`, preuves dans `ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos/run193-1158727/`) :
+la suite wrapper ne s'arrête plus et rapporte ses 349 critères. La barrière relève **115 échecs non attendus** et un
+résultat obligatoire absent (DAY-RINGS). Dernière barrière propre : passage n° 179 (`9445601`, 5–6 décembre).
+
+| Groupe (fichier de test) | Échecs | État |
+| --- | --- | --- |
+| R2OTests.cpp (anneaux, MATRIX, enveloppes) | 24 | 19 corrigés (ci-dessous), 5 à établir |
+| R2F03aTests.cpp (NEURAL, TABLE) | 18 | à classer |
+| R2ETests.cpp (ENGINEERING) | 8 | à classer |
+| Ui04Tests.cpp, R2STests.cpp, R2ITests.cpp | 6 chacun | à classer |
+| Bancs dynamiques (ENV-11, PB-N1, PB-N2, RS-01, SD-FOCUS, SD-RESIZE) | 6 | à classer |
+| R2TTests.cpp | 5 | à classer |
+| R2MTests.cpp, R2DTests.cpp, R2CTests.cpp, B205Tests.cpp | 3 chacun | à classer |
+| R2RTests.cpp, R2PTests.cpp, GestureTests.cpp, B206Tests.cpp, B204Tests.cpp | 2 chacun | à classer |
+| R2GTests.cpp, R2FTests.cpp, HudTests.cpp, CoverageTests.cpp | 1 chacun | à classer |
+| DAY-RINGS absent de la suite principale (réserve de la phase 1) | 1 | à corriger |
+
+## Échecs traités
 
 | Échec | Où | Classe | Cause | Traitement | Vérification |
 | --- | --- | --- | --- | --- | --- |
-| Arrêt de la suite wrapper sur MO-ALT-02 (code 139) | R2-B2, suite wrapper | (b) et (c) | WT X est OFF, donc verrouillé, avec la table Saw par défaut (décision du 2026-12-08 sur les potards OFF). Le test annulait sa préparation puis lisait une liste vide. | `tests/wrapper/R2OTests.cpp` (`1158727`) : table Basic, contrôle de la taille des listes, Undo seulement après un changement | Linux : PASS, 12 cas sur 12. macOS : à confirmer |
-| DAY-WORKFLOW : « painted knob starts the host gesture » et « painted knob changes its bound parameter and closes the gesture » | ARCH-G4, étape CYBERNETIC DAY | (b) | Même cause : le geste visait WT X sous Saw, verrouillé par décision. | `tests/wrapper/DaWorkflowTests.h` : table Basic avant les gestes ; critères inchangés | Linux : 0 échec. macOS : à confirmer |
-| DAY-WORKFLOW : « new route form creates the configured route » | ARCH-G4, étape CYBERNETIC DAY | (c) | Conséquence des deux échecs précédents. L'Undo appelé après un geste sans effet défaisait une étape antérieure, si bien qu'une liaison manquait ensuite. | Même fichier : Undo seulement si le geste a changé la valeur | Linux : 0 échec. macOS : à confirmer |
+| Arrêt de la suite wrapper sur MO-ALT-02 (code 139) | R2-B2, suite wrapper | (b) et (c) | WT X est OFF, donc verrouillé, avec la table Saw par défaut (décision du 2026-12-08 sur les potards OFF). Le test annulait sa préparation puis lisait une liste vide. | `tests/wrapper/R2OTests.cpp` (`1158727`) : table Basic, contrôle de la taille des listes, Undo seulement après un changement | macOS : PASS au passage R2-B2 n° 193, suite complète |
+| DAY-WORKFLOW : « painted knob starts the host gesture » et « painted knob changes its bound parameter and closes the gesture » | ARCH-G4, étape CYBERNETIC DAY | (b) | Même cause : le geste visait WT X sous Saw, verrouillé par décision. | `tests/wrapper/DaWorkflowTests.h` (`bab6fd8`) : table Basic avant les gestes | Linux : 0 échec. macOS : à confirmer |
+| DAY-WORKFLOW : « new route form creates the configured route » | ARCH-G4, étape CYBERNETIC DAY | (c) | Conséquence des deux échecs précédents : l'Undo appelé après un geste sans effet défaisait une étape antérieure. | Même fichier : Undo seulement si le geste a changé la valeur | Linux : 0 échec. macOS : à confirmer |
 | INV-01 (inventaire des résultats) | ARCH-G4, local-build-script | (c) | Deux identifiants absents de l'inventaire | Phase 1 (`d11ec6b`) | macOS : vert au passage n° 401 |
+| MX-TAB-01, MX-EDIT-01, MX-NAV-01, MX-NET-01, MO-DUP-01, MO-DUP-02, MO-LIM-01, MM3-04, MM4-05, ENV-EFF-01, ENV-PLAY-02 | R2OTests.cpp | (b) | Décision du 2026-12-07 (« Dans sound design , je veux un onglet pour la wavetable et un onglet pour la fm ») : les onglets sont WAVETABLE, FM, CROSS, PROCESS, MODULATION et MATRIX. Les tests visaient les pages par leur ancien rang et MX-TAB-01 attendait cinq onglets. | Pages retrouvées par leur nom (`SoundTabs.h`) ; MATRIX sixième onglet ; MX-NAV-01 vérifie WAVETABLE à la place d'ENGINES | Linux : PASS |
+| MO-RING-01, MO-RING-02, MO-ALT-01, MO-POL-01, GEST-FINE-01, MO-COL-01 | R2OTests.cpp | (b) | Décision du 2026-12-08 sur les potards OFF : avec Saw, WT X et WT Y sont OFF, donc verrouillés et sans anneaux. | Bancs R2-O sur la table Harmonic (axes X et Y disponibles) | Linux : PASS |
+| MO-RING-01 (b) « +1 » | R2OTests.cpp | (b) | Direction CYBERNETIC DAY validée (DA-03, DA-05) : sur les pages de travail, le peintre DAY place « +n » dans la ligne du nom de sa propre disposition. | Zone du « +n » lue dans la disposition DAY | Linux : PASS |
+| MO-DND-01 (a) | R2OTests.cpp | (b) | Décision du 2026-12-07 : poignées des enveloppes, LFO, Random, Chaos et Followers retirées de MODULATION. | Seules les poignées Y2 de PROCESS restent attendues ; dépôts et refus gardent les 21 sources (retrait partiel déclaré) | Linux : PASS |
+| PRE-DIRTY-01 (contrôle) | R2OTests.cpp | (b) | Décision du 2026-12-08 : avec le preset Init (Saw), WT X est OFF et verrouillé ; le contrôle ne pouvait plus le tourner. | Le contrôle tourne le premier bouton du produit resté manipulable, après rafraîchissement | Linux : PASS |
 | Recette Playwright : 2 tests par version du manuel | ARCH-G4, manual-playwright | — | Le site GitHub Pages de la recette n'existe plus | Prévu en phase 5 de la consigne | — |
-| Échecs de la barrière relevés par l'audit (FC-*, FD-*, RG-FLOW, UI04-CLIP, UI04-OPS, ENV-11, TRK-G, SD-FOCUS, SD-RESIZE, HUD-CTX, B204-APPLY, M1-APPLY, ROB-ASYNC, FC-SWITCH ; RM-FLOW-01 absent) et, depuis le 9 décembre, MO-RING-02, MO-ALT-01, MO-POL-01, GEST-FINE-01 | barrière ARCH-G4 et R2-B2 | à classer | — | Un traitement vérifié à la fois, d'après le premier passage macOS où la barrière s'exécute | — |
+
+## Restent à établir dans R2OTests.cpp
+
+| Échec | Constat | Piste |
+| --- | --- | --- |
+| MX-SYNC-01 | Une liaison choisie dans le réseau ne rend pas sa rangée visible (56 écarts sur 64). | MATRIX en cartes depuis le 2026-12-07 (« TABLE accessible ») : vérifier où la rangée doit apparaître. |
+| MX-LAY-01 | En-têtes de colonnes coupés et hors plaque (168), 12 cas inatteignables. | Mise en page de MATRIX après DA-05 : défaut possible. |
+| MX-COST-01 | 120 zones repeintes au repos dans MATRIX. | Coût au repos : défaut possible. |
+| MO-RING-GAP-01 | Anneaux hors du bouton (93), noms sur le disque ou coupés (150), noms traversés (95). | Géométrie des potards DAY face aux demandes du 2026-12-04 : jugement visuel du propriétaire. |
+| MO3-MSG-01 | À l'ouverture d'un projet, la barre d'état dit « State v6 migrated and loaded » au lieu de « State loaded ». | Format d'état v7 du 2026-12-09 (`be4efd7`) : lié au verrou du DSP (phase 4) et à `plugin/`, à arbitrer par le propriétaire. |
 
 ## Limites du banc Linux
 
 Sous Linux avec xvfb, la suite wrapper complète s'arrête tôt sur une erreur X11 (`BadWindow`) pendant les reproductions
-PB-01 à PB-J. Les étapes ciblées (CYBERNETIC DAY, TOOLS) et les tests isolés y tournent normalement. La CI macOS fait foi.
+PB-01 à PB-J. Les étapes ciblées (CYBERNETIC DAY, TOOLS) et les groupes de tests lancés seuls y tournent normalement.
+La CI macOS fait foi.
