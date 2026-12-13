@@ -1,4 +1,4 @@
-# Passation — Claude, phase 3 de la remise en ordre (13 décembre 2026, midi)
+# Passation — Claude, phase 3 de la remise en ordre (13 décembre 2026, après-midi)
 
 Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, façon de communiquer : inchangés, voir aussi
 `AGENTS.md`). À lire avant de reprendre la phase 3.
@@ -12,26 +12,27 @@ Complète `PASSATION-CLAUDE-2026-12-13.md` (rôle, règles du propriétaire, fa�
   (ARCH-G4) va de nouveau jusqu'à la barrière des résultats ; elle y échoue sur les critères restants.
 - Suivi détaillé, groupe par groupe : [REMISE-EN-ORDRE-CI.md](REMISE-EN-ORDRE-CI.md). Retraits partiels :
   [REMISE-EN-ORDRE-RETIRED-CRITERIA.csv](REMISE-EN-ORDRE-RETIRED-CRITERIA.csv).
-- Groupes traités et confirmés sur macOS (barrière d'ARCH-G4) : R2-O (19 sur 24), R2-D, R2-M, R2-T (3 sur 5), DAY-RINGS
-  (n° 404, n° 409), R2F03a (FA-COLS, FB-COLS : n° 410), R2E avec RT-MENU-01 (6 : n° 411), UI04 (4 : n° 412). Au passage
-  n° 412 : **75 échecs restants sur 115, aucun nouveau**. Envoyés ensuite (13 décembre, après-midi) : R2-S (`3d1420d`,
-  n° 413 : S-TAB-01, S-PAINT-01, S-KEY-01 avec correction de `ui/EngineeringView.cpp`), bancs dynamiques (`3a7aafc`,
-  n° 414 : 17 critères de GestureTests.cpp) ; prêts ou envoyés selon l'avancement : R2-C (BAR-01, MOUNT-REL avec
-  correction de `ui/MainEditor.cpp`), B205 (AX-03), petits groupes (BL-GRID-01, RP-GEST-01, TEL-INV, ROB-ASYNC en
-  partie). Vérifier avec `git log origin/feature/arch-g4-full-development` ce qui a été versé.
-- **Huit choix posés au propriétaire le 13 décembre** (messages de 13 h et 13 h 50, heure de Paris), sans réponse au
-  moment de cette passation : 1. tests de l'ancien ENGINEERING › MODULATION (FC, FD, ENG-EMPTY, EC31-ROUTE, UI04-OPS,
-  ROB-ASYNC, RI-INSP-04, une part de S-SAME-01) ; 2. défilement de FM NETWORK et CROSS NETWORK sous 1440 × 900 (ENG-VS) ;
-  3. petite vue réseau FM (RI-NET-01 à 03, TEL-SRC) ; 4. taille de PRISM et CARRIER (RT-SIZE-01) ; 5. message « State v6
-  migrated and loaded » (MO3-MSG-01, plugin/, phase 4) ; 6. TOOLS à 1440 × 900 (S-FIT-01, ENG-VS) ; 7. rouge et barre
-  rapide du SIGNAL FLOW (RI-HOLD-02, RI-HOLD-05, RG-FLOW) ; 8. textes français dans l'interface (MICRO-COLON,
-  ENG-TEXT). Options et recommandations : `REMISE-EN-ORDRE-CI.md`, section « À arbitrer ». Recopier chaque réponse,
-  mot pour mot et datée, dans `DECISIONS.md` avant d'agir. La question MO-RING-GAP-01 reste à poser, avec des captures.
-- Sans arbitrage, à faire ensuite : famille des coûts de dessin (S-COST-01, BL-COST-01, MX-COST-01 : mise en cache des
-  plaques peintes, sans changer l'aspect) ; famille des textes coupés (UI04-CLIP, TRK-G, BAR-R1 : correction de mise en
-  page à montrer par des captures) ; HUD-CTX, COV-R1, B204-APPLY, M1-APPLY, RP-TXT-01, MX-SYNC-01, MX-LAY-01. Proposer
-  aussi de remettre DAY-RINGS dans la suite principale (la consigne de la phase 1 l'inscrivait à l'inventaire ; son banc
-  ciblé, comme ceux des potards OFF ou du panneau FM, n'est lancé par aucun workflow).
+- Groupes traités et confirmés sur macOS (barrière d'ARCH-G4) : R2-O (19 sur 24), R2-D, R2-M, R2-T, DAY-RINGS (n° 404,
+  n° 409), FA-COLS et FB-COLS (n° 410), R2-E avec RT-MENU-01 (n° 411), UI04 (n° 412), R2-S (n° 413), bancs dynamiques
+  (n° 414), R2-C (n° 415), B205 (n° 416) : **52 échecs restants sur 115 au n° 416, aucun nouveau**. BL-FLUID-01 est
+  intermittent (n° 411 et 413) : arrêts de l'interface pendant APPLY au-dessus de 50 ms certaines fois.
+- Envoyés ensuite, un passage chacun (vérifier leur barrière) : petits groupes (n° 417), décisions et choix 2, 4 et 6
+  (n° 418) ; prêts localement, à envoyer dans cet ordre : choix 3 (avec la nouvelle étape FM-INTERACTIONS d'ARCH-G4),
+  puis S-SAME-01, COV-R1 et la partie commune du choix 1 (ENG-EMPTY, RI-INSP-04, UI04-OPS).
+- **Choix du propriétaire du 13 décembre à 14 h 23** et **précision de 14 h 26** (« Relis j ai demandé de ne pas passer
+  de temps sur l interface ») : recopiés dans `DECISIONS.md`. La phase 3 se limite aux tests ; les choix 7 (SIGNAL FLOW)
+  et 8 (textes en anglais) ne sont pas engagés, comme les autres échecs qui demandent une modification de l'interface
+  (liste dans `REMISE-EN-ORDRE-CI.md`, section « En attente des demandes du propriétaire sur l'interface »).
+  MO3-MSG-01 attend la phase 4 (choix 5).
+- **Question n° 9 sans réponse** (posée vers 15 h, heure de Paris) : retirer maintenant FC-*, FD-ACT, FD-STATES-MOD,
+  FD-REACH-MOD, FD-CREATE-MOD, EC31-ROUTE et le menu de courbe de ROB-ASYNC (A, recommandé), ou les réécrire sur MATRIX
+  (B, plusieurs heures). Les questions sont dans un questionnaire à cocher publié pour le propriétaire (page « Choix de la
+  phase 3 ») ; ses réponses sont dans la base de cette page, collection `reponses`, un document par question (`q1` à
+  `q9`), lues avec l'outil des données d'artefact. Recopier la réponse mot pour mot et datée dans `DECISIONS.md` avant
+  d'agir. Correspondance test par test avec MATRIX (étude du 13 décembre) : voir la ligne n° 1 du tableau des choix dans
+  `REMISE-EN-ORDRE-CI.md`.
+- Fin de phase 3 : rapport court dans `docs/`, envoi vérifié par la CI, puis question au propriétaire ; ne pas commencer
+  la phase 4 sans son accord.
 
 ## Lire la CI
 
