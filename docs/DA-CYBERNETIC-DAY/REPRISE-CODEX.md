@@ -1,6 +1,6 @@
 # Reprise du chantier CYBERNETIC DAY par Codex
 
-> **Commandes mécaniques (9 décembre)** : leviers indépendants pour les 39 liaisons CROSS, sélecteurs SOUND DESIGN limités à cinq positions par commande, banques/presets/tables d'ondes conservés en listes. Les cadres gardent leurs proportions ; les choix discrets restent non modulables. Lire [COMMANDES-MECANIQUES.md](COMMANDES-MECANIQUES.md) pour le fonctionnement, la compatibilité des états et les validations de cette livraison.
+> **Retour arrière demandé le 13 décembre** : toutes les demandes à partir du remplacement des menus SOUND DESIGN du mercredi 9 décembre à 07:55 sont annulées, y compris les variantes à cinq/sept positions et les choix toujours visibles. Les menus et leur disposition antérieure sont rétablis. Les 39 leviers CROSS, décidés avant cette demande, restent intégrés, ainsi que le travail antérieur. Lire [RETOUR-MENUS-2026-12-13.md](RETOUR-MENUS-2026-12-13.md). Les documents et captures des sélecteurs remplacés sont historiques, pas des références à réimplémenter.
 
 > **Correction du format par défaut (7 décembre)** : après le retour du propriétaire sur le bandeau trop haut et le défilement à 1440 × 900, bandeau 76 px et sous-onglets 36 px ; onze pages sans défilement externe en configuration initiale. Voir [captures et 159 contrôles](preuves-fenetre-1440x900/README.md). La taille d’ouverture et le zoom restent inchangés.
 

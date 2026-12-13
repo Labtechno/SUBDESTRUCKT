@@ -1475,7 +1475,7 @@ namespace {
 class TrackAccessibleValue : public juce::AccessibilityTextValueInterface {
  public:
   TrackAccessibleValue(SynapticTrack& t, ParamId id) : t_(t), id_(id) {}
-  bool isReadOnly() const override { return !t_.isEnabled(); }
+  bool isReadOnly() const override { return false; }
   juce::String getCurrentValueAsString() const override { return t_.shownLabel(); }  // libellé d'option peint (AX-01)
   void setValueAsString(const juce::String& s) override {
     float v = 0.0f;
@@ -1490,13 +1490,11 @@ class TrackAccessibleValue : public juce::AccessibilityTextValueInterface {
 
 SynapticTrack::SynapticTrack(UiContext& ctx, ParamId id) : BoundControl(ctx), id_(id), link_(ctx.proc, id, [this] {
   index_ = static_cast<int>(link_.base() + 0.5f);
-  mechanicalBrowse_ = -1;
   repaint();
 }) {
   const auto& s = paramSpec(id);
   count_ = std::max(1, choiceCount(id));
   for (int k = 0; k < count_; ++k) labels_.add(nomenclatureCaption(id, "SYNAPTIC TRACK", juce::String(choiceLabel(id, k)), k));
-  mechanicalModel_ = mechanical::makeModel(labels_, id);
   caption_ = nomenclatureCaption(id, "SYNAPTIC", juce::String(shortLabel(id)));
   index_ = static_cast<int>(link_.base() + 0.5f);
   setTitle(s.name);
@@ -1507,7 +1505,6 @@ SynapticTrack::SynapticTrack(UiContext& ctx, ParamId id) : BoundControl(ctx), id
 SynapticTrack::~SynapticTrack() = default;
 
 bool SynapticTrack::segmented() const {
-  if (mechanicalMode()) return false;
   if (count_ > 5) return false;
   const auto f = uiFont(tok::fontLabel);
   const float w = bodyArea().getWidth() / static_cast<float>(count_);
@@ -1541,7 +1538,6 @@ sbd::r2::TrackView SynapticTrack::r1View() const {
 }
 
 juce::String SynapticTrack::r1BlockReason() const {
-  if (mechanicalMode()) return "SOUND DESIGN mechanical selector";
   const auto v = r1View();
   const auto plain = sbd::r2::labelFont(sbd::r2::tok2::fontLabel), bold = sbd::r2::labelFont(sbd::r2::tok2::fontLabel, true);
   if (sbd::r2::draw::textWidth(plain, caption_) > static_cast<float>(getWidth()) - 6.0f)
@@ -1559,10 +1555,9 @@ juce::String SynapticTrack::r1BlockReason() const {
   }
   return {};
 }
-bool SynapticTrack::r1() const { return !mechanicalMode() && r1BlockReason().isEmpty(); }
+bool SynapticTrack::r1() const { return r1BlockReason().isEmpty(); }
 
 juce::Rectangle<float> SynapticTrack::segmentBox(int k) const {
-  if (mechanicalMode()) return {};
   if (r1()) return sbd::r2::trackSegment(getLocalBounds(), r1View(), k);
   const auto b = bodyArea();
   const float w = b.getWidth() / static_cast<float>(count_);
@@ -1570,13 +1565,6 @@ juce::Rectangle<float> SynapticTrack::segmentBox(int k) const {
 }
 
 void SynapticTrack::mouseMove(const juce::MouseEvent& e) {
-  if (mechanicalMode()) {
-    const int chosen=mechanical::hitValue(getLocalBounds().toFloat(),mechanicalModel_,mechanicalIndex(),e.position);
-    const auto hovered=mechanical::hoverLabel(getLocalBounds().toFloat(),mechanicalModel_,mechanicalIndex(),e.position);
-    setTooltip(juce::String(paramSpec(id_).name)+"\n"+(hovered.isNotEmpty()?hovered:shownLabel())+"\n"+paramSpec(id_).stableId);
-    if (hover_!=chosen) { hover_=chosen; repaint(); }
-    return;
-  }
   int h = -1;
   if (r1()) {
     const auto v = r1View();
@@ -1600,17 +1588,6 @@ void SynapticTrack::mouseExit(const juce::MouseEvent&) {
 }
 
 bool SynapticTrack::textFits() const {
-  if (mechanicalMode()) {
-    const auto bounds=getLocalBounds().toFloat();
-    const auto current=mechanical::layout(bounds,mechanical::levels(mechanicalModel_,mechanicalIndex()));
-    if (!current.caption.isEmpty() && juce::GlyphArrangement::getStringWidth(mechanical::font((getWidth()>=100?13.f:11.f)*.8f,true),caption_)>current.caption.getWidth()) return false;
-    const auto f=mechanical::font((getWidth()>=100?12.f:10.8f)*.72f,true);
-    for (int k=0;k<count_;++k) {
-      const auto geo=mechanical::layout(bounds,mechanical::levels(mechanicalModel_,k));
-      if (!sbd::r2::draw::fitsText(f,labels_[k],geo.value.getWidth()-6.f,!geo.horizontal)) return false;
-    }
-    return true;
-  }
   if (r1()) return true;  // vérifié au choix du rendu (aucune troncature dans le gabarit R1)
   juce::StringArray lines;
   float sz = 0.0f;
@@ -1623,10 +1600,6 @@ bool SynapticTrack::textFits() const {
 }
 
 void SynapticTrack::paint(juce::Graphics& g) {
-  if (mechanicalMode()) {
-    mechanical::paint(g,getLocalBounds().toFloat(),mechanicalModel_,labels_,caption_,mechanicalIndex(),day::accent(r2Domain(domainOf(id_))),isEnabled(),focusShown(*this,false),isMouseOver(),shownLabel());
-    return;
-  }
   if (day::active(*this) && getHeight() < 32) {
     day::painter().field(g, getLocalBounds().toFloat().reduced(1), labels_[juce::jlimit(0, count_ - 1, index_)], {}, day::accent(r2Domain(domainOf(id_))),
                          day::state(!isEnabled(), false, isMouseOver(), focusShown(*this, false)));
@@ -1681,19 +1654,8 @@ void SynapticTrack::paint(juce::Graphics& g) {
 }
 
 void SynapticTrack::mouseDown(const juce::MouseEvent& e) {
-  if (!isEnabled()) return;
   if (ctx_.select) ctx_.select(id_);
   grabKeyboardFocus();
-  if (mechanicalMode()) {
-    if (!e.mods.isPopupMenu()) {
-      const auto hit=mechanical::hitInfo(getLocalBounds().toFloat(),mechanicalModel_,mechanicalIndex(),e.position);
-      if (hit.value>=0) {
-        if (hit.leaf) userSet(static_cast<float>(hit.value));
-        else { mechanicalBrowse_=hit.value; repaint(); }
-      }
-    }
-    return;
-  }
   if (e.mods.isPopupMenu() || !segmented()) {
     openList();
     return;
@@ -1706,14 +1668,7 @@ void SynapticTrack::mouseDown(const juce::MouseEvent& e) {
     }
 }
 
-void SynapticTrack::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& w) {
-  if (!isEnabled() || !mechanicalMode() || w.deltaY==0.f) return;
-  userSet(static_cast<float>(juce::jlimit(0,count_-1,index_+(w.deltaY>0.f?1:-1))));
-}
-
 void SynapticTrack::openList(juce::Rectangle<int> screenArea) {
-  if (!isEnabled()) return;
-  if (mechanicalMode()) { grabKeyboardFocus(); return; }
   juce::PopupMenu m;
   m.addSectionHeader(juce::String(paramSpec(id_).name));
   for (int k = 0; k < count_; ++k) m.addItem(k + 1, labels_[k], true, k == index_);
@@ -1731,23 +1686,19 @@ void SynapticTrack::chooseFromList(int menuResult) {
 }
 
 bool SynapticTrack::keyPressed(const juce::KeyPress& k) {
-  if (!isEnabled()) return false;
   const int code = k.getKeyCode();
   if (code == juce::KeyPress::rightKey || code == juce::KeyPress::downKey) return userSet(static_cast<float>(std::min(count_ - 1, index_ + 1))), true;
   if (code == juce::KeyPress::leftKey || code == juce::KeyPress::upKey) return userSet(static_cast<float>(std::max(0, index_ - 1))), true;
   if (code == juce::KeyPress::homeKey) return userSet(0.0f), true;
   if (code == juce::KeyPress::endKey) return userSet(static_cast<float>(count_ - 1)), true;
-  if (code == juce::KeyPress::returnKey || code == juce::KeyPress::spaceKey) {
-    if (mechanicalMode()) userSet(static_cast<float>((index_+1)%count_)); else openList();
-    return true;
-  }
+  if (code == juce::KeyPress::returnKey || code == juce::KeyPress::spaceKey) return openList(), true;
   if (code == juce::KeyPress::F10Key && k.getModifiers().isShiftDown()) return openList(), true;  // AX-MENU : même liste qu'au clic droit
   if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) return userSet(paramSpec(id_).defaultValue), true;
   return false;
 }
 
 std::unique_ptr<juce::AccessibilityHandler> SynapticTrack::createAccessibilityHandler() {
-  return std::make_unique<juce::AccessibilityHandler>(*this, mechanicalMode() ? juce::AccessibilityRole::slider : juce::AccessibilityRole::comboBox, juce::AccessibilityActions(),
+  return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::comboBox, juce::AccessibilityActions(),
                                                       juce::AccessibilityHandler::Interfaces{std::make_unique<TrackAccessibleValue>(*this, id_)});
 }
 

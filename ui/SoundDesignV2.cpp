@@ -233,7 +233,6 @@ class SoundDesignView2 : public SpaceView {
         capture_(nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels"), tok::warn) {
     day::enable(*this);
     getProperties().set("dayWorkflow", true);
-    getProperties().set("soundDesignSelectors", true);
     nav_.setTabs({tabName(0), tabName(1), tabName(2), tabName(3), tabName(4)});  // titres validés de la nomenclature (CROSS : nouveau texte)
     nav_.setTitle("SOUND DESIGN pages");  // nom accessible (WS-S09, comme le sélecteur de colonnes de l'ancienne vue)
     // R2-P (étape 5) : une bulle d'aide par onglet (textes validés le 2026-12-05 à 1 h 08)

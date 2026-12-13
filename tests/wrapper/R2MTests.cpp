@@ -750,13 +750,11 @@ void testR2MFlow() {
       flow->mouseDown(mouseM(*flow, c, c, false));
       ++clicks;
       const bool menu = juce::PopupMenu::dismissAllActiveMenus();
-      const bool mechanical = sel[static_cast<size_t>(st)]->mechanicalMode();
       for (size_t k = 0; k < 9; ++k) {
         const int opened = sel[k]->listsOpened() - before[k];
-        if (opened != (!mechanical && static_cast<int>(k) == st ? 1 : 0)) ++openBad;
+        if (opened != (static_cast<int>(k) == st ? 1 : 0)) ++openBad;
       }
-      // Approved mechanical controls receive focus directly; the flow shortcut must not open a dropdown.
-      if (mechanical ? (menu || !sel[static_cast<size_t>(st)]->hasKeyboardFocus(true)) : !menu) ++openBad;
+      if (!menu) ++openBad;
       // choix dans la liste : type 2 (résultat de menu 3), puis retour au type d'origine
       const int orig = juce::roundToInt(r.get(kTypes[st]));
       GestM g;

@@ -1,0 +1,34 @@
+CROSS-OFF no-cross-routes flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF zero-depth-keeps-existing-path-editable flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF basic-x-only flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF metal-xy flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF bank-undo flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF z-transform-at-zero-master-amount flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF z-with-zero-transform-depth flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF z-transform-depth-can-be-modulated flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF forward-only flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF reverse-only flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF zero-branch-gates flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF zero-master-keeps-enabler flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF modulated-master flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF modulated-master-opens-paths flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF disabled-gate-modulation flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF negative-unipolar-cannot-open-zero-master flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF negative-bipolar-can-open-zero-master flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF modulated-direction-gate flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF modulated-reverse-gate flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF disabled-operator-source-and-target flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF audio-mute-level-mix-do-not-cut-modulation flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF normalized-bus-disabled-weight-still-matters flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF bus-with-no-enabled-operator flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF raw-bus-disabled-weight-off flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF bus-behind-closed-reverse-gate flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF audio-mix-amount-off flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF audio-process-independent-of-cross-network flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF audio-process-independent-of-cross-network flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF audio-process-independent-of-cross-network flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF network-detail-saw-x-off flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF network-detail-basic-x-active flags=1 appearance=1 editable=1 reasons=1
+CROSS-OFF performance-shares-cross-rules flags=1 appearance=1 editable=1 reasons=1
+
+cross_off : 185 controles, 0 echecs, 0 criteres rapportes

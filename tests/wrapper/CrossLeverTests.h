@@ -1,15 +1,14 @@
 #pragma once
 #include "ui/MicroChoice.h"
 #include "ui/FmInteractionPanel.h"
-#include "ui/MechanicalComboBox.h"
 
 // Exercise the real controls and processor. The switch is a persistent route gate,
-// never a side effect of changing a depth. Selectors keep the original parameter IDs.
-static int testMechanicalControls(const char* directory) {
+// never a side effect of changing a depth. Dropdown choices keep the original parameter IDs.
+static int testCrossLevers(const char* directory) {
   using namespace sbd;
   using namespace sbd::ui;
   juce::ScopedJuceInitialiser_GUI gui;
-  juce::TemporaryFile display(".txt"), helpFile(".txt"), midi(".txt"), presets(".mechanical-presets");
+  juce::TemporaryFile display(".txt"), helpFile(".txt"), midi(".txt"), presets(".cross-lever-presets");
   DisplayPrefs::setPathOverride(display.getFile().getFullPathName().toStdString());
   help::Prefs::setPathOverride(helpFile.getFile().getFullPathName().toStdString());
   MidiLearnMap::setPathOverride(midi.getFile().getFullPathName().toStdString());
@@ -17,7 +16,7 @@ static int testMechanicalControls(const char* directory) {
   SubdestrucktProcessor p(presets.getFile().getFullPathName().toStdString());
   std::unique_ptr<juce::AudioProcessorEditor> editor(p.createEditorAndMakeActive());
   auto* m = dynamic_cast<MainEditor*>(editor.get());
-  if (!m) { TK_CHECK(false); return tk::finish("mechanical_controls"); }
+  if (!m) { TK_CHECK(false); return tk::finish("cross_levers"); }
   juce::Component host;
   host.setBounds(0,0,1440,900); host.addToDesktop(0); host.setVisible(true); host.addAndMakeVisible(*m);
   m->setSize(1440,900); m->setZoomPercent(100); m->setInspectorOpen(false);
@@ -53,11 +52,6 @@ static int testMechanicalControls(const char* directory) {
     walk([&](juce::Component& c) { if (auto* q=dynamic_cast<MicroChoice*>(&c); q&&q->boundId()==id&&q->isShowing()) result=q; });
     return result;
   };
-  const auto track = [&](ParamId id) {
-    SynapticTrack* result=nullptr;
-    walk([&](juce::Component& c) { if (auto* q=dynamic_cast<SynapticTrack*>(&c); q&&q->boundId()==id&&q->isShowing()) result=q; });
-    return result;
-  };
   const auto mouse = [](juce::Component& c,juce::Point<float> pos,juce::Point<float> down,bool dragged) {
     const auto now=juce::Time::getCurrentTime();
     return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),pos,
@@ -88,21 +82,20 @@ static int testMechanicalControls(const char* directory) {
   // Real editor default geometry remains the 1440 x 900 workflow.
   refresh(); TK_CHECK(m->getWidth()==1440&&m->getHeight()==900&&m->zoomPercent()==100);
   const auto initial=p.snapshotState();
-  int selectors=0;
+  int choices=0;
   for(int tab=0;tab<6;++tab) {
     m->showSubTab(1,tab); refresh();
     bool contained=true;
     walk([&](juce::Component& c) {
       if(!c.isShowing()||!m->currentView()->isParentOf(&c)) return;
       if(auto* q=dynamic_cast<MicroChoice*>(&c)) {
-        ++selectors; TK_CHECK(q->mechanicalMode()); TK_CHECK(!paramModulatable(q->boundId()));
-        TK_CHECK(q->mechanicalPositionCount()>=1&&q->mechanicalPositionCount()<=5);
-        TK_CHECK(q->mechanicalGroupCount()>=0&&q->mechanicalGroupCount()<=5);
+        ++choices; TK_CHECK(!paramModulatable(q->boundId()));
+        if(paramSpec(q->boundId()).type!=ParamType::Bool)
+          TK_CHECK(q->optionsShown().size()==choiceCount(q->boundId()));
       }
       if(auto* q=dynamic_cast<SynapticTrack*>(&c)) {
-        ++selectors; TK_CHECK(q->mechanicalMode()); TK_CHECK(!paramModulatable(q->boundId()));
-        TK_CHECK(q->mechanicalPositionCount()>=1&&q->mechanicalPositionCount()<=5);
-        TK_CHECK(q->mechanicalGroupCount()>=0&&q->mechanicalGroupCount()<=5);
+        ++choices; TK_CHECK(!paramModulatable(q->boundId()));
+        TK_CHECK(q->optionsShown().size()==choiceCount(q->boundId()));
       }
       if(dynamic_cast<BoundControl*>(&c)&&!dynamic_cast<CurveHandle*>(&c))
         contained&=c.getParentComponent()->getLocalBounds().contains(c.getBounds());
@@ -110,168 +103,40 @@ static int testMechanicalControls(const char* directory) {
     TK_CHECK(contained); TK_CHECK(p.snapshotState()==initial);
     save(*m,"1440x900-sound-design-"+juce::String(tab));
   }
-  TK_CHECK(selectors>30);
+  TK_CHECK(choices>30);
 
+  // The original dropdown opens without writing a parameter. Keyboard selection
+  // remains an ordinary discrete edit with one Undo, including lists >7 choices.
   m->showSubTab(1,0); refresh();
   juce::ComboBox* bank=nullptr;
   walk([&](juce::Component& c) { if(c.isShowing()&&c.getTitle()=="Wavetable bank") bank=dynamic_cast<juce::ComboBox*>(&c); });
-  TK_CHECK(bank&&bank->getNumItems()>=30&&dynamic_cast<MechanicalComboBox*>(bank)==nullptr);
-  // A three-position selector uses the same discrete parameter and one Undo transaction.
-  auto* bound=choice(ParamId::WtXBound); TK_CHECK(bound!=nullptr);
-  if(bound) {
-    TK_CHECK(bound->mechanicalPositionCount()==3);
+  TK_CHECK(bank&&bank->getNumItems()>=30);
+  for(auto id:{ParamId::WtXBound,ParamId::WtZAType}) {
+    auto* dropdown=choice(id); TK_CHECK(dropdown!=nullptr);
+    if(!dropdown)continue;
     const auto before=p.snapshotState();
-    const auto area=bound->mechanicalPositionBox(2); TK_CHECK(!area.isEmpty());
-    click(*bound,area.getCentre()); TK_CHECK(p.parameters().values().choice(ParamId::WtXBound)==2);
-    TK_CHECK(p.undo()); refresh(); TK_CHECK(p.snapshotState()==before);
-    bound->keyPressed(juce::KeyPress(juce::KeyPress::endKey)); refresh();
-    TK_CHECK(p.parameters().values().choice(ParamId::WtXBound)==2);
-    TK_CHECK(p.undo()); refresh(); TK_CHECK(p.snapshotState()==before);
-    save(*bound,"selector-three-positions",3.f);
-  }
-  auto* interp=choice(ParamId::WtInterp); TK_CHECK(interp!=nullptr);
-  if(interp) {
-    TK_CHECK(interp->mechanicalPositionCount()==2);
-    const auto before=p.snapshotState(); click(*interp,interp->mechanicalPositionBox(1).getCentre());
-    TK_CHECK(p.parameters().values().choice(ParamId::WtInterp)==1);
-    save(*interp,"selector-two-positions",3.f);
-    TK_CHECK(p.undo()); refresh(); TK_CHECK(p.snapshotState()==before);
-  }
-  // Nine transforms remain reachable via bounded mechanical groups and direct positions.
-  auto* transform=choice(ParamId::WtZAType); TK_CHECK(transform!=nullptr);
-  if(transform) {
-    const auto before=p.snapshotState(); std::set<int> reached;
-    const int groups=transform->mechanicalGroupCount(); TK_CHECK(groups>=2&&groups<=5);
-    click(*transform,transform->mechanicalGroupBox(1).getCentre());
-    TK_CHECK(p.snapshotState()==before);  // navigating a multi-choice family does not play its first variant
-    for(int group=0;group<groups;++group) {
-      click(*transform,transform->mechanicalGroupBox(group).getCentre());
-      const int count=transform->mechanicalPositionCount(); TK_CHECK(count>=1&&count<=5);
-      for(int pos=0;pos<count;++pos) {
-        click(*transform,transform->mechanicalPositionBox(pos).getCentre());
-        reached.insert(p.parameters().values().choice(ParamId::WtZAType));
-      }
-    }
-    TK_CHECK(reached.size()==static_cast<size_t>(choiceCount(ParamId::WtZAType)));
-    save(*transform,"selector-transform-families",3.f);
-    TK_CHECK(p.applyState(before)); refresh();
-  }
-  // Test actual PROCESS type selectors, whose variants rebuild dependent controls.
-  m->showSubTab(1,3); refresh();
-  auto* filter=track(ParamId::FltWtType); auto* destruction=track(ParamId::DstWt1Type);
-  TK_CHECK(filter&&destruction);
-  if(filter&&destruction) {
-    const auto before=p.snapshotState();
-    click(*filter,filter->mechanicalPositionBox(4).getCentre());
-    TK_CHECK(p.parameters().values().choice(ParamId::FltWtType)==4);
-    std::set<int> reached;
-    const int groups=destruction->mechanicalGroupCount(); TK_CHECK(groups>=2&&groups<=5);
-    for(int group=0;group<groups;++group) {
-      click(*destruction,destruction->mechanicalGroupBox(group).getCentre());
-      const int count=destruction->mechanicalPositionCount(); TK_CHECK(count>=1&&count<=5);
-      for(int pos=0;pos<count;++pos) {
-        click(*destruction,destruction->mechanicalPositionBox(pos).getCentre());
-        reached.insert(p.parameters().values().choice(ParamId::DstWt1Type));
-      }
-    }
-    TK_CHECK(reached.size()==static_cast<size_t>(choiceCount(ParamId::DstWt1Type)));
-    save(*m,"1440x900-process-families"); save(*destruction,"selector-destruction-families",3.f);
-    TK_CHECK(p.applyState(before)); refresh();
+    click(*dropdown,dropdown->box().getCentre());
+    TK_CHECK(juce::PopupMenu::dismissAllActiveMenus());TK_CHECK(pump());
+    TK_CHECK(p.snapshotState()==before);
+    dropdown->keyPressed(juce::KeyPress(juce::KeyPress::endKey)); refresh();
+    TK_CHECK(p.parameters().values().choice(id)==choiceCount(id)-1);
+    TK_CHECK(p.undo());refresh();TK_CHECK(p.snapshotState()==before);
   }
 
-  // FM connection candidates and topology previews remain navigation until the
-  // existing Connect/Apply action is explicitly used.
-  m->showSubTab(1,1); refresh();
+  // The FM menus choose connection candidates / a structure preview. They do
+  // not change the sound until the existing Connect/Apply action is used.
+  m->showSubTab(1,1);refresh();
   FmInteractionPanel* fm=nullptr;
   walk([&](juce::Component& q){if(auto* n=dynamic_cast<FmInteractionPanel*>(&q);n&&n->isShowing())fm=n;});
   TK_CHECK(fm!=nullptr);
   if(fm) {
     const auto before=p.snapshotState();
-    for(auto* old:{&fm->sourceSelector(),&fm->destinationSelector(),&fm->structureSelector()}) {
-      auto* selector=dynamic_cast<MechanicalComboBox*>(old);TK_CHECK(selector!=nullptr);
-      if(!selector)continue;
-      for(int level=0;level<selector->mechanicalLevelCount();++level)
-        TK_CHECK(selector->mechanicalPositionCount(level)>=1&&selector->mechanicalPositionCount(level)<=5);
-      selector->keyPressed(juce::KeyPress(juce::KeyPress::homeKey));TK_CHECK(pump());refresh();
-      std::set<int> reached;
-      for(int i=0;i<selector->getNumItems();++i) {
-        reached.insert(selector->getSelectedId());
-        selector->keyPressed(juce::KeyPress(juce::KeyPress::rightKey));TK_CHECK(pump());refresh();
-      }
-      TK_CHECK(reached.size()==static_cast<size_t>(selector->getNumItems()));
+    for(auto* dropdown:{&fm->sourceSelector(),&fm->destinationSelector(),&fm->structureSelector()}) {
+      TK_CHECK(dropdown->getNumItems()>1);
+      dropdown->setSelectedItemIndex(dropdown->getNumItems()-1,juce::sendNotificationSync);
+      TK_CHECK(pump());refresh();
     }
     TK_CHECK(p.snapshotState()==before);
-    save(*m,"1440x900-fm-mechanical-selectors");
-  }
-  m->showSubTab(1,5); refresh();
-  juce::Button* addForm=nullptr;
-  walk([&](juce::Component& q){if(auto* b=dynamic_cast<juce::Button*>(&q);b&&b->isShowing()&&b->getButtonText()=="+ Add link")addForm=b;});
-  TK_CHECK(addForm!=nullptr);
-  if(addForm){addForm->triggerClick();TK_CHECK(pump());refresh();}
-  MechanicalComboBox* destination=nullptr;
-  walk([&](juce::Component& q){if(q.getTitle()=="New link destination")destination=dynamic_cast<MechanicalComboBox*>(&q);});
-  TK_CHECK(destination&&destination->isShowing()&&destination->getNumItems()>100);
-  if(destination) {
-    const auto before=p.snapshotState();
-    destination->keyPressed(juce::KeyPress(juce::KeyPress::endKey));TK_CHECK(pump());refresh();
-    TK_CHECK(destination->getSelectedId()==destination->getItemId(destination->getNumItems()-1));
-    for(int level=0;level<destination->mechanicalLevelCount();++level)
-      TK_CHECK(destination->mechanicalPositionCount(level)>=1&&destination->mechanicalPositionCount(level)<=5);
-    TK_CHECK(p.snapshotState()==before);
-    save(*m,"1440x900-matrix-new-link-selectors");
-  }
-  if(addForm){addForm->triggerClick();TK_CHECK(pump());refresh();}
-
-  // Inline MATRIX choices use the same route transaction: browse/cancel is
-  // neutral; one committed choice is exactly one Undo, with stable route ID.
-  MatrixPage* matrix=nullptr;
-  walk([&](juce::Component& q){if(auto* page=dynamic_cast<MatrixPage*>(&q);page&&page->isShowing())matrix=page;});
-  TK_CHECK(matrix!=nullptr);
-  if(matrix) {
-    const auto beforeMatrix=p.snapshotState();
-    ModRoute sample;sample.source=ModSource::Lfo1;sample.dest=ParamId::WtX;sample.depth=.25f;
-    const auto added=p.modAdd(sample);TK_CHECK(added.ok);refresh();
-    int row=-1;for(int n=0;n<matrix->rowCount();++n)if(matrix->rowId(n)==added.id)row=n;
-    TK_CHECK(row>=0);
-    if(row>=0) {
-      matrix->selectLink(added.id);
-      const auto before=p.snapshotState();const auto undoBefore=p.undoLabel();
-      auto openInline=[&](int column) {
-        auto& table=matrix->tableComponent();const auto bounds=matrix->cellBounds(row,column);
-        auto point=bounds.getCentre().toFloat();
-        if(column==3)point.x=float(bounds.getRight()-8);
-        if(column==5)point.x=float(bounds.getX()+12);
-        table.mouseDown(mouse(table,point,point,false));table.mouseUp(mouse(table,point,point,false));
-        TK_CHECK(pump());auto* selector=matrix->inlineSelector();TK_CHECK(selector&&selector->isShowing());
-        if(selector)for(int level=0;level<selector->mechanicalLevelCount();++level)
-          TK_CHECK(selector->mechanicalPositionCount(level)>=1&&selector->mechanicalPositionCount(level)<=5);
-        return selector;
-      };
-      if(auto* selector=openInline(1)) {
-        selector->keyPressed(juce::KeyPress(juce::KeyPress::homeKey));TK_CHECK(pump());
-        TK_CHECK(p.snapshotState()==before&&p.undoLabel()==undoBefore);
-        selector->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));TK_CHECK(pump());
-        TK_CHECK(!matrix->inlineSelector()&&p.snapshotState()==before&&p.undoLabel()==undoBefore);
-      }
-      if(auto* selector=openInline(1)) {
-        selector->keyPressed(juce::KeyPress(juce::KeyPress::homeKey));TK_CHECK(pump());
-        TK_CHECK(p.snapshotState()==before);
-        selector->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));TK_CHECK(pump());refresh();
-        TK_CHECK(!matrix->inlineSelector());
-        bool modified=false;for(const auto& route:p.currentMod().routes)if(route.id==added.id)
-          modified=route.source==ModSource::Velocity&&route.dest==sample.dest&&route.depth==sample.depth;
-        TK_CHECK(modified&&!(p.snapshotState()==before));
-        TK_CHECK(p.undo());refresh();TK_CHECK(p.snapshotState()==before);
-      }
-      for(int column:{3,5,6})if(auto* selector=openInline(column)) {
-        selector->keyPressed(juce::KeyPress(juce::KeyPress::endKey));TK_CHECK(pump());
-        TK_CHECK(p.snapshotState()==before);
-        if(column==3)save(*m,"1440x900-matrix-inline-destination");
-        selector->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));TK_CHECK(pump());
-        TK_CHECK(!matrix->inlineSelector()&&p.snapshotState()==before);
-      }
-    }
-    TK_CHECK(p.applyState(beforeMatrix));refresh();
   }
 
   // All 39 CROSS route depths receive a separate lever; branch factors do not.
@@ -348,16 +213,6 @@ static int testMechanicalControls(const char* directory) {
   }
   save(*m,"1440x900-cross-levers");
 
-  // The new presentation stays scoped to SOUND DESIGN.
-  for(int space:{0,2}) {
-    m->showSpace(space); refresh(); int ordinary=0;
-    walk([&](juce::Component& c) {
-      if(!c.isShowing()) return;
-      if(auto* q=dynamic_cast<MicroChoice*>(&c)) {++ordinary;TK_CHECK(!q->mechanicalMode());}
-      if(auto* q=dynamic_cast<SynapticTrack*>(&c)) {++ordinary;TK_CHECK(!q->mechanicalMode());}
-    });
-    if(space==0)TK_CHECK(ordinary>0);
-  }
   m->setSize(960,760); host.setSize(960,760); m->showSubTab(1,2); refresh();
   save(*m,"960x760-cross-levers");
   const auto small=p.snapshotState();
@@ -365,5 +220,5 @@ static int testMechanicalControls(const char* directory) {
   TK_CHECK(p.snapshotState()==small);
   m->setSize(1440,900); host.setSize(1440,900); m->showSubTab(1,0); refresh();
   p.editorBeingDeleted(editor.get()); editor.reset(); host.removeFromDesktop();
-  return tk::finish("mechanical_controls");
+  return tk::finish("cross_levers");
 }

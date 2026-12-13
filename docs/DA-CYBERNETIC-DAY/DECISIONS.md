@@ -109,3 +109,11 @@ Cette réponse autorise la reprise de l’intégration à partir des maquettes d
 | 2026-12-09 | Sélecteurs SOUND DESIGN | « touts les menu déroulant de sound design, j'aimerais les remplacer par un bouton comutator selecteur a choix multiple . Sauf le menu de changement de bank preset ou table d'onde evidement » puis « Le selecteur serais limiter a un choix max de 5 . qu'en penses tu ? » | Sélecteurs à cinq positions au maximum ; conserver tous les modes, les répartir lorsque nécessaire, garder les listes de banques, presets et tables d'ondes. |
 | 2026-12-09 | Modulation des choix discrets | « Règle importante je ne veux pas que l’ajout d une où plusieurs modulation soit possible sur ces sélecteurs multiples » | Préserver l'exclusion existante des paramètres discrets des destinations de modulation. |
 | 2026-12-09 | Proportions et autorisation | « Ok très bien , une dernière chose attention au proportion j aimerais conserver la proportion actuelle des différents cadre . » puis « Go je valide » | Autorise l'intégration dans les cellules existantes, à dimensions et proportions de cadres identiques. Ne préjuge pas de la validation des captures résultantes. Voir [COMMANDES-MECANIQUES.md](COMMANDES-MECANIQUES.md). |
+
+## Annulation des demandes de sélecteurs — 13 décembre 2026
+
+Citation du propriétaire : « J'aimerais un retour arrière sur toutes le demandes depuis  mercredi 07:55 "touts les menu déroulant de sound design, j'aimerais les remplacer par un bouton comutator selecteur a choix multiple . Sauf le menu de changement de bank preset ou table d'onde evidement . tu en pense quoi". Tu annules tous et tu conserves tous ce qui précède ».
+
+Cette instruction annule la demande de remplacement des menus et toutes ses suites : sélecteurs à cinq positions, choix affichés simultanément, extension à sept positions et réagencements associés. Les entrées correspondantes du 9 décembre ci-dessus sont historiques et ne constituent plus des exigences actives. Les menus, la présentation et les interactions antérieurs sont rétablis. Les leviers CROSS, décidés avant le point de coupure, ainsi que tout le travail antérieur sont conservés. L'exclusion préexistante des paramètres discrets des destinations de modulation reste inchangée.
+
+Voir [retour aux menus et conservation des leviers CROSS](RETOUR-MENUS-2026-12-13.md).

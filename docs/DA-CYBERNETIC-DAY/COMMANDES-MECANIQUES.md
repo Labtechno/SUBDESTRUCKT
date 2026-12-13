@@ -1,6 +1,8 @@
-# SOUND DESIGN — leviers CROSS et sélecteurs mécaniques
+# SOUND DESIGN — leviers CROSS conservés, sélecteurs annulés
 
-Décision du propriétaire du 9 décembre 2026 : levier **C** de la planche des cinq commutateurs, remplacement des listes de choix de SOUND DESIGN par des sélecteurs à cinq positions au maximum, exclusion des banques/presets/tables d'ondes, et conservation des proportions actuelles des cadres. Réalisation autorisée par « Go je valide ».
+> **Mise à jour du 13 décembre :** la demande de remplacement des menus et toutes ses suites sont annulées. Les leviers CROSS restent conservés. Les descriptions et validations des sélecteurs ci-dessous documentent uniquement la révision historique `be4efd7`. Le résultat actuel est décrit dans [RETOUR-MENUS-2026-12-13.md](RETOUR-MENUS-2026-12-13.md).
+
+Décision historique du propriétaire du 9 décembre 2026 : levier **C** de la planche des cinq commutateurs, remplacement des listes de choix de SOUND DESIGN par des sélecteurs à cinq positions au maximum, exclusion des banques/presets/tables d'ondes, et conservation des proportions actuelles des cadres. Réalisation autorisée par « Go je valide ».
 
 [Planche de proposition : variante C retenue](commandes-mecaniques/COMMUTATEURS-PROPOSITION-C-RETENU.png).
 
@@ -18,7 +20,7 @@ Les quatre envois WT → opérateurs et les trente-cinq retours opérateurs/bus 
 
 Le levier n'est pas ajouté aux niveaux de branche, aux poids de bus ni au mélange CROSS AUDIO.
 
-## Sélecteurs
+## Sélecteurs — annulés le 13 décembre
 
 Les commandes à deux choix utilisent une bascule ; celles à trois, quatre ou cinq choix utilisent un sélecteur cranté. Le nom de l'option courante reste affiché. Les identifiants et valeurs des paramètres restent identiques.
 
@@ -34,7 +36,7 @@ Les dimensions et proportions des plaques, cartes et colonnes ne sont pas modifi
 
 Les états antérieurs se chargent avec les routes existantes ON. L'écriture reste au format v6 si toutes les routes sont ON ; le format v7 n'est utilisé que lorsqu'une route OFF doit être mémorisée. Un état v7 nécessite cette version du plugin ou une version ultérieure pour être relu.
 
-## Validation
+## Validation historique de be4efd7
 
 Compilation Release GCC 14.2 / JUCE 9.0.6 réussie. **1 618 contrôles ciblés, aucun échec**, processus terminés avec code 0 :
 

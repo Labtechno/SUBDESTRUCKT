@@ -1,0 +1,9 @@
+[R2-K : affichage OFF sous un bouton sans effet]
+RESULT RK-OFF-01 PASS fenetre d'un bouton sans effet : 5 cas, 0 ecart(s) ; PERFORMANCE reelle, filtre WT coupe : 28 bouton(s) sans effet a capuchon rouge (> 0)
+OFF-KNOB-LOCK checked all manual paths: performance-cutoff
+OFF-KNOB-LOCK checked all manual paths: wavetable-x
+OFF-KNOB-LOCK checked all manual paths: wavetable-y
+OFF-KNOB-LOCK checked all manual paths: wavetable-z
+OFF-KNOB-LOCK checked all manual paths: cross-depth
+
+off_knob_lock : 136 controles, 0 echecs, 1 criteres rapportes

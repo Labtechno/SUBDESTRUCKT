@@ -19,8 +19,6 @@
 
 namespace sbd::ui {
 
-class MechanicalComboBox;
-
 class MatrixPage : public juce::Component, public NeuralHost, public help::Provider {
  public:
   // locate : nom lisible de la destination avec sa page (« ENGINES › WT X »), fourni par le SOUND DESIGN ; vide : nom hôte
@@ -72,7 +70,6 @@ class MatrixPage : public juce::Component, public NeuralHost, public help::Provi
   juce::Rectangle<int> cellBounds(int row, int column) const;  // coordonnées du composant des rangées
   int focusRow() const;                              // cellule courante du clavier
   int focusColumn() const;
-  MechanicalComboBox* inlineSelector() const;  // active direct detent editor, or nullptr
 
   // ---- hôte de la vue NEURAL
   UiContext& context() override { return ctx_; }
