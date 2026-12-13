@@ -4,7 +4,7 @@ La [consigne du 13 décembre 2026](docs/CONSIGNE-CODEX-2026-12-13.md) a été fo
 
 ## Portée actuellement autorisée
 
-**Phase 1 uniquement** : règles, documentation, ajout de `core PRE-BROWSER-01` et `wrapper DAY-RINGS` dans `tests/expected_results.txt`. Aucun fichier du produit, de l'installateur ou des workflows ne doit être modifié dans cette phase. Le retour des menus SOUND DESIGN et les leviers CROSS conservés par `fd260ed` constituent la référence du produit.
+**Phase 3 en cours, conduite par Claude** (décisions du 13 décembre dans `DECISIONS.md`) : retrouver une CI verte. Les phases 1 et 2 sont terminées ([rapport de phase 1](docs/REMISE-EN-ORDRE-PHASE-1.md), [rapport de phase 2](docs/REMISE-EN-ORDRE-PHASE-2.md)). Le retour des menus SOUND DESIGN et les leviers CROSS conservés par `fd260ed` constituent la référence du produit. Toute modification de `source/` ou de `plugin/` reste soumise aux règles ci-dessous.
 
 Chaque phase se termine par un rapport court dans `docs/`, un envoi dont la CI a réellement tourné et une question au propriétaire. **Ne passe pas à la phase suivante sans son accord.** Une validation technique ou un « oui » donné pour une phase ne vaut pas autorisation des suivantes.
 
@@ -59,7 +59,7 @@ Le propriétaire a précisé dans la conversation : « non laisse le modu publiq
 - [Audit du dépôt du 13 décembre](docs/AUDIT-DEPOT-2026-12-13.md), constats à distinguer des vérifications nouvelles
 - [Décisions du propriétaire](docs/DA-CYBERNETIC-DAY/DECISIONS.md)
 - [Verrou DSP](docs/V1-DSP-FINAL-LOCK.md), non amendé par cette remise en ordre documentaire
-- [Rapport de phase 1](docs/REMISE-EN-ORDRE-PHASE-1.md)
+- [Rapport de phase 1](docs/REMISE-EN-ORDRE-PHASE-1.md) et [rapport de phase 2](docs/REMISE-EN-ORDRE-PHASE-2.md)
 - [Retour des menus, leviers CROSS conservés](docs/DA-CYBERNETIC-DAY/RETOUR-MENUS-2026-12-13.md)
 
 Les anciens rapports restent des archives datées. Ne pas transformer leurs consignes dépassées en demandes nouvelles. Préserver les fichiers et travaux préexistants indépendants de la phase en cours.

@@ -2868,6 +2868,10 @@ void testR2OAltNearest() {
     tk::result("MO-ALT-02", false, "editeur indisponible");
     return;
   }
+  // Adaptation declaree (decision du proprietaire du 2026-12-08 : « Tous les potards off doivent etre dans cette position
+  // avec impossibilite de tourner le potard ») : avec la table Saw par defaut, l'axe X est OFF, donc verrouille ; le geste
+  // se verifie sur une table dont l'axe X est disponible, comme le banc DAY-RINGS. Critere inchange.
+  TK_CHECK(o.p->setBank("factory:basic"));
   o.set(ParamId::WtX, 0.5f);
   // trois liaisons aux courses disjointes (angles différents) : Macro1 vers le haut, Macro2 vers le bas (profondeur
   // négative), LFO1 bipolaire étroit autour de la Base ; l'ordre des anneaux est l'ordre de la matrice
@@ -2920,12 +2924,17 @@ void testR2OAltNearest() {
       k->mouseDrag(mouseMods(*k, p + juce::Point<float>(0.0f, -30.0f), p, true, kAlt));
       k->mouseUp(mouseMods(*k, p + juce::Point<float>(0.0f, -30.0f), p, true, kAlt));
       const auto d1 = depths();
+      if (d0.size() != 3 || d1.size() != 3) {  // jamais de lecture hors de la liste : un echec net, pas un arret de la suite
+        ++otherBad, fail(tag + " : " + std::to_string(d0.size()) + " puis " + std::to_string(d1.size()) + " liaisons au lieu de 3");
+        if (!(o.p->currentMod() == before)) o.p->undo();
+        continue;
+      }
       const float want = juce::jlimit(-1.0f, 1.0f, d0[static_cast<size_t>(ring)] + static_cast<float>(30.0 / tok::dragPixelsFull));
       if (std::abs(d1[static_cast<size_t>(ring)] - want) > 1e-3f) ++depthBad, fail(tag + " : profondeur de l'anneau " + std::to_string(ring) + " " + std::to_string(d1[static_cast<size_t>(ring)]));
       for (int j = 0; j < 3; ++j)
         if (j != ring && std::abs(d1[static_cast<size_t>(j)] - d0[static_cast<size_t>(j)]) > 1e-6f) ++otherBad, fail(tag + " : anneau " + std::to_string(j) + " change");
       if (gest.n != 0) ++gestBad;
-      o.p->undo();
+      if (!(o.p->currentMod() == before)) o.p->undo();  // n'annuler que ce que le geste a change (sinon l'Undo defait la preparation)
       if (!(o.p->currentMod() == before)) ++undoBad, fail(tag + " : un Undo ne rend pas la matrice");
     }
     // centre du bouton : anneau intérieur
