@@ -328,13 +328,94 @@ const char* exception(const std::string& key) {
   return nullptr;
 }
 
+// Une voix pilotée uniquement par le motif. A1 et B8 diffèrent en hauteur.
+// La liaison des deux premiers pas et le Gate terminal à 99 % exposent la
+// réservation du silence avant l'attaque probabiliste en politique Logical V1.
+std::unique_ptr<TensorImage> auditImage() {
+  auto image = std::make_unique<TensorImage>();
+  image->generation = 1;
+  image->notes = true;
+  for (int m : {0, 15}) {
+    auto& p = image->patterns[static_cast<size_t>(m)];
+    p.length = 8;
+    constexpr int notes[] = {48, 61, 55, 62, 53, 65, 50, 56};
+    for (int k = 0; k < p.length; ++k) {
+      p.steps[k] = static_cast<std::uint8_t>(128 + notes[k] + (m == 0 ? 0 : 12));
+      for (auto& curve : p.curves) curve.original[k] = static_cast<std::uint16_t>(k % 2 ? 52000 : 16000);
+    }
+    p.articulation[0].tie = true;
+    p.articulation[1].lengthPercent = 99;
+    p.articulation[2].probability = 63;
+  }
+  return image;
+}
+
+bool auditTensor(ParamId id, int& renders) {
+  using P = ParamId;
+  constexpr int beat = 8192;  // 128 lots, 32 lots par double croche
+  G4Scenario scenario;
+  scenario.block = 64;
+  scenario.samples = beat * 6;
+  scenario.transport.valid = scenario.transport.hasBpm = true;
+  scenario.transport.bpm = 60.0 * scenario.fs / beat;
+  scenario.transport.playing = id != P::TensorResyncMode;
+  auto& state = scenario.state;
+  auto& params = state.params;
+  params[P::TensorMutationEnabled] = 1;
+  params[P::TensorMutationProbability] = 100;
+  params[P::TensorMutationRange] = 7;
+  if (id == P::TensorTimingSwing || (id >= P::TensorSwingPitch && id <= P::TensorSwingD))
+    params[P::TensorTimingSwing] = 100;
+  if (id == P::TensorResyncMode) params[P::TensorTimingDivision] = 0;  // une blanche
+
+  int lane = -1;
+  if (id >= P::TensorCurveAOutput && id <= P::TensorCurveDOutput) lane = idx(id) - idx(P::TensorCurveAOutput);
+  if (id >= P::TensorSwingA && id <= P::TensorSwingD) lane = idx(id) - idx(P::TensorSwingA);
+  if (id >= P::TensorCurveAEnabled) lane = (idx(id) - idx(P::TensorCurveAEnabled)) / 6;
+  if (id == P::TensorSeedMode || id == P::TensorMasterSeedHi || id == P::TensorMasterSeedLo) lane = 0;
+  if (lane >= 0) {
+    const auto at = [lane](P first) { return static_cast<P>(idx(first) + 6 * lane); };
+    params[at(P::TensorCurveAEnabled)] = 1;
+    params[at(P::TensorCurveAProbability)] = 100;
+    params[at(P::TensorCurveADeviation)] = 80;
+    ModRoute route;
+    route.source = static_cast<ModSource>(static_cast<int>(ModSource::TensorA) + lane);
+    route.dest = P::WtLevel;
+    route.depth = 0.4f;
+    route.rate = ModRate::Audio;
+    if (!modAdd(state.mod, route).ok || modRouteStatus(state.mod).back() != ModInactive::Active) return false;
+  }
+  scenario.beforeBlock = [id](Engine& e, ParamValues&, long long pos) {
+    if (pos == 0) {
+      e.publishTensor(auditImage());
+      if (id == P::TensorResyncMode) e.requestTensorRun();
+    }
+    // RUN local : la prochaine noire tombe entre deux pas. En lecture
+    // ancrée sur l'hôte le séquenceur conserverait la phase de la grille.
+    if (id == P::TensorResyncMode && pos == beat / 2) e.requestTensorResync();
+    if (id == P::TensorSeedMode && pos == 3 * beat) e.requestTensorReset();
+  };
+  const auto base = renderG4(scenario);
+  const auto& spec = paramSpec(id);
+  params[id] = params[id] == spec.minValue ? spec.maxValue : spec.minValue;
+  const auto changed = renderG4(scenario);
+  renders += 2;
+  if (base.nonFinite || changed.nonFinite || !allFinite(base.L) || !allFinite(base.R) ||
+      !allFinite(changed.L) || !allFinite(changed.R) || peak(base.L) == 0 || peak(changed.L) == 0) return false;
+  // Le mode de graine et le recalage ne doivent pas agir avant leur échéance.
+  const int prefix = id == P::TensorSeedMode ? 3 * beat : id == P::TensorResyncMode ? beat : 0;
+  if (std::memcmp(base.L.data(), changed.L.data(), prefix * sizeof(float)) ||
+      std::memcmp(base.R.data(), changed.R.data(), prefix * sizeof(float))) return false;
+  return !th::sameFloats(base.L, changed.L) || !th::sameFloats(base.R, changed.R);
+}
+
 }  // namespace
 
 void runAuditTests() {
   std::printf("[arch-g4.1 audit]\n");
   int effective = 0, excepted = 0, renders = 0;
   std::vector<std::string> silent;
-  for (int p = 0; p < kNumParams; ++p) {
+  for (int p = 0; p < kNumSoundParams; ++p) {
     bool eff = false;
     // D2 : segments de 10 ms à décisions pseudo-aléatoires ; le feedback n'apparaît qu'au réemploi d'une zone
     // enregistrée en boucle : fenêtre de 1 s (mesuré : identique à 0,2 s, différent à 1 s sur fm1/fm2/gl2)
@@ -373,8 +454,18 @@ void runAuditTests() {
       tk::info("AUD-01 sans effet mesure : %s", key.c_str());
     }
   }
-  const bool ok = silent.empty();
+  int tensorEffective = 0;
+  for (int p = kNumSoundParams; p < kNumParams; ++p) {
+    if (auditTensor(static_cast<ParamId>(p), renders)) {
+      ++tensorEffective;
+      ++effective;
+    } else {
+      silent.emplace_back(paramSpec(p).stableId);
+      tk::info("AUD-01 sans effet audio valide : %s", paramSpec(p).stableId);
+    }
+  }
+  const bool ok = silent.empty() && kNumSoundParams == 735 && tensorEffective == 46;
   TK_CHECK(ok);
-  tk::result("AUD-01", ok, "%d parametres : %d avec effet audio mesure (contexte d'activation), %d exceptions justifiees (armements, criteres dedies), %zu sans effet ; %d rendus",
-             kNumParams, effective, excepted, silent.size(), renders);
+  tk::result("AUD-01", ok, "%d parametres : %d avec effet audio mesure (dont %d TENSOR), %d exceptions justifiees (armements, criteres dedies), %zu sans effet ; %d rendus",
+             kNumParams, effective, tensorEffective, excepted, silent.size(), renders);
 }

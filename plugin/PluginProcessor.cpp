@@ -83,6 +83,7 @@ float ParameterBridge::base(int index) const noexcept {
   const float hostValue = readTyped(params_[i], paramSpec(index).type);
   // Valeur exacte restaurée conservée tant que l'hôte n'a pas réellement modifié le paramètre : un écho de la même
   // valeur normalisée (aller-retour float/double de l'hôte, correspondance logarithmique) n'est pas une modification.
+  if (index >= kNumSoundParams) return hostValue;  // les 46 valeurs entières sont exactes dans JUCE
   if (hasExact_[i].load(std::memory_order_acquire) &&
       std::fabs(params_[i]->getValue() - hostValueAtRestore_[i].load(std::memory_order_relaxed)) <= 1e-6f)
     return exact_[i].load(std::memory_order_relaxed);
@@ -94,6 +95,7 @@ void ParameterBridge::setExact(int index, float value) {
   auto* p = params_[i];
   hasExact_[i].store(false, std::memory_order_release);
   p->setValueNotifyingHost(p->convertTo0to1(value));
+  if (index >= kNumSoundParams) return;
   exact_[i].store(value, std::memory_order_relaxed);
   hostValueAtRestore_[i].store(p->getValue(), std::memory_order_relaxed);  // valeur normalisée hôte
   hasExact_[i].store(true, std::memory_order_release);
@@ -122,7 +124,7 @@ static std::string& learnPathOverride() {
 std::string MidiLearnMap::path() { return learnPathOverride().empty() ? defaultPath() : learnPathOverride(); }
 void MidiLearnMap::setPathOverride(const std::string& p) { learnPathOverride() = p; }
 bool MidiLearnMap::learnableParam(int i) noexcept {
-  if (i < 0 || i >= kNumParams || !paramSpec(i).automatable) return false;
+  if (i < 0 || i >= kNumSoundParams || !paramSpec(i).automatable) return false;
   for (ParamId a : {ParamId::FltWtArm, ParamId::FltFmArm, ParamId::FltGlArm, ParamId::DstWt1Arm, ParamId::DstWt2Arm, ParamId::DstFm1Arm,
                     ParamId::DstFm2Arm, ParamId::DstGl1Arm, ParamId::DstGl2Arm})
     if (i == idx(a)) return false;
@@ -195,7 +197,7 @@ void SubdestrucktProcessor::prepareToPlay(double sampleRate, int samplesPerBlock
   std::lock_guard<std::mutex> lock(controlMutex_);
   sampleRate_ = sampleRate;
   blockSize_ = samplesPerBlock;
-  engine_.setParameters(bridge_.values());
+  engine_.setProjectParameters(bridge_.values(), engine_.tensorRevision());
   engine_.setSeed(seed_);
   engine_.setLfoCurves(lfoCurves_);
   if (auto b = resolveBank(bank_)) engine_.setBankImmediate(b);
@@ -214,11 +216,11 @@ void SubdestrucktProcessor::prepareToPlay(double sampleRate, int samplesPerBlock
 void SubdestrucktProcessor::reprepareLocked() {
   if (!(sampleRate_ > 0.0)) return;
   suspendProcessing(true);  // transition contrôlée hors RT : aucun bloc pendant la reconstruction
-  engine_.setParameters(bridge_.values());
+  engine_.setProjectParameters(bridge_.values(), engine_.tensorRevision());
   engine_.setSeed(seed_);
   engine_.setLfoCurves(lfoCurves_);
   if (auto b = resolveBank(bank_)) engine_.setBankImmediate(b);
-  engine_.prepare(sampleRate_, blockSize_, instance_.quality);
+  engine_.prepare(sampleRate_, blockSize_, instance_.quality, true);
   CompiledTopology c = routes_.compile();
   c.serial = ++serial_;
   engine_.setTopologyImmediate(c);
@@ -238,11 +240,12 @@ void SubdestrucktProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     buffer.clear();
     return;
   }
+  const auto revision = engine_.tensorRevision();
   ParamValues pv = bridge_.values();
   if (evolveActive_.load(std::memory_order_acquire))
-    for (int i = 0; i < kNumParams; ++i)
+    for (int i = 0; i < kNumSoundParams; ++i)
       if (evolvedOn_[static_cast<size_t>(i)].load(std::memory_order_relaxed)) pv.v[static_cast<size_t>(i)] = evolved_[static_cast<size_t>(i)].load(std::memory_order_relaxed);
-  engine_.setParameters(pv);
+  engine_.setProjectParameters(pv, revision);
   // Transport (ARCH-G4.3, TRANSPORT AUTHORIZATION) : INCONNU si l'hôte ne fournit ni playhead ni position, ou si le
   // contexte VST3 est absent (JUCE 9.0.6 le remet à zéro : temps = 0/0, non fini) ; jamais assimilé à un ARRÊT.
   TransportInfo tr;
@@ -351,8 +354,12 @@ juce::AudioProcessorEditor* SubdestrucktProcessor::createEditor() { return new u
 // ---------------------------------------------------------------- état
 PluginState SubdestrucktProcessor::snapshotState() const {
   PluginState s;
-  s.params = bridge_.values();
   std::lock_guard<std::mutex> lock(controlMutex_);
+  s.params = bridge_.values();
+  if (publishingTensor_)
+    std::copy(publishingTensor_->v.begin() + kNumSoundParams, publishingTensor_->v.end(),
+              s.params.v.begin() + kNumSoundParams);
+  s.tensor = tensorState_;
   s.routes = routes_.routes();
   s.nextRouteId = routes_.nextRouteId();
   s.bank = bank_;
@@ -428,13 +435,34 @@ void SubdestrucktProcessor::setStateInformation(const void* data, int sizeInByte
 }
 
 bool SubdestrucktProcessor::applyState(const PluginState& state, bool fromPreset) {
+  if (fromPreset && state.tensorSection) return false;
   bool reprepare = false;
+  std::unique_ptr<TensorImage> image;
   {
     std::lock_guard<std::mutex> lock(controlMutex_);
+    if (publishingTensor_) return false;
     std::string err;
+    // Un ancien projet efface aussi les données de l'instance, même en v1 sans instance.
+    // Les appels génériques sur un son vierge conservent le modèle initial du banc T2.
+    if (!fromPreset && (restoringFromHost_ || state.hasTensorData() || engine_.tensorRevision() != 0)) {
+      image = std::make_unique<TensorImage>();
+      if (!prepareTensorImage(state.tensor, engine_.tensorRevision() + 2, *image, err)) return false;
+    }
     if (!validateState(state, err) || !routes_.assign(state.routes, state.nextRouteId, err)) {
       lastMessage_ = "Etat refuse : " + err;
       return false;
+    }
+    if (image) {
+      engine_.beginTensorUpdate();
+      engine_.clearTensorCommands();
+      image->project = ++tensorProject_;
+      publishingTensor_ = &state.params;
+      tensorState_ = state.tensor;
+      tensorClipboard_ = {};
+      undo_.clear();
+      gestureBefore_.reset();
+      modGestureBefore_.reset();
+      gestureDepth_ = 0;
     }
     // Un état générique (hôte, Undo/Redo, transaction) ne prouve pas l'identité d'un fichier de preset.
     presetIdentity_.clear();
@@ -472,7 +500,8 @@ bool SubdestrucktProcessor::applyState(const PluginState& state, bool fromPreset
     publishCurvesLocked();
   }
   // notifications hôte hors verrou (les écouteurs peuvent rappeler l'API de contrôle)
-  for (int i = 0; i < kNumParams; ++i) bridge_.setExact(i, state.params.v[static_cast<size_t>(i)]);
+  for (int i = 0; i < kNumSoundParams; ++i) bridge_.setExact(i, state.params.v[static_cast<size_t>(i)]);
+  if (image) finishTensorChange(std::move(image), nullptr, state.params);
   if (reprepare) {
     std::lock_guard<std::mutex> lock(controlMutex_);
     reprepareLocked();
@@ -485,6 +514,10 @@ bool SubdestrucktProcessor::transact(const std::function<bool(PluginState&)>& ed
   const PluginState before = snapshotState();
   PluginState s = before;
   if (!edit(s)) return false;
+  if (s.tensorSection) return false;
+  // Y compris pour Init ou un masque forgé qui remplace tout PluginState.
+  s.tensor = before.tensor;
+  std::copy(before.params.v.begin() + kNumSoundParams, before.params.v.end(), s.params.v.begin() + kNumSoundParams);
   std::string err;
   if (!validateState(s, err)) {
     std::lock_guard<std::mutex> lock(controlMutex_);
@@ -530,8 +563,11 @@ void SubdestrucktProcessor::markHostDirty() {
   updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));
 }
 
-void SubdestrucktProcessor::GestureListener::parameterGestureChanged(int, bool starting) {
+void SubdestrucktProcessor::GestureListener::parameterGestureChanged(int index, bool starting) {
+  // Les gestes du son restent historiques. Les écritures hôte du suffixe
+  // ne sont pas des gestes de l'éditeur TENSOR.
   if (!juce::MessageManager::existsAndIsCurrentThread()) return;  // gestes : thread message uniquement
+  if (index < 0 || index >= kNumSoundParams || owner->applyingHistory_ || owner->restoringFromHost_) return;
   auto& o = *owner;
   if (starting) {
     if (o.gestureDepth_++ == 0) o.gestureBefore_ = std::make_unique<PluginState>(o.snapshotState());
@@ -541,27 +577,89 @@ void SubdestrucktProcessor::GestureListener::parameterGestureChanged(int, bool s
   }
 }
 
-bool SubdestrucktProcessor::undo() {
-  const PluginState* s = undo_.undo();
-  if (!s) return false;
-  const PluginState copy = *s;
+int SubdestrucktProcessor::tensorEditTarget() const {
+  std::lock_guard<std::mutex> lock(controlMutex_);
+  return tensorState_.editTarget(tensorPlaying());
+}
+
+void SubdestrucktProcessor::finishTensorChange(std::unique_ptr<TensorImage> image, const ParamValues* before,
+                                             const ParamValues& after) {
+  // Aucune notification JUCE sous le verrou. La révision reste impaire
+  // tant que le dernier paramètre et l'image ne sont pas tous deux disponibles.
+  for (int i = kNumSoundParams; i < kNumParams; ++i) {
+    const auto id = static_cast<ParamId>(i);
+    if (!before || (*before)[id] != after[id]) bridge_.setExact(i, after[id]);
+  }
+  std::lock_guard<std::mutex> lock(controlMutex_);
+  engine_.finishTensorUpdate(std::move(image));
+  publishingTensor_ = nullptr;
+}
+
+static bool sameTensorProjection(const PluginState& a, const PluginState& b) {
+  return a.tensor == b.tensor && std::equal(a.params.v.begin() + kNumSoundParams, a.params.v.end(),
+                                            b.params.v.begin() + kNumSoundParams);
+}
+
+bool SubdestrucktProcessor::applyTensorChange(const PluginState& before, const PluginState& after,
+                                            const std::string& cause) {
+  if (sameTensorProjection(before, after)) return false;
+  auto image = std::make_unique<TensorImage>();
+  std::string error;
+  {
+    std::lock_guard<std::mutex> lock(controlMutex_);
+    if (publishingTensor_ || before.tensor != tensorState_) return false;
+    for (int i = kNumSoundParams; i < kNumParams; ++i) {
+      const auto id = static_cast<ParamId>(i);
+      const auto value = after.params[id];
+      if (!std::isfinite(value) || sanitize(id, value) != value ||
+          (before.params[id] != value && bridge_.base(i) != before.params[id])) return false;
+    }
+    if (!prepareTensorImage(after.tensor, engine_.tensorRevision() + 2, *image, error)) return false;
+    image->project = tensorProject_;
+    engine_.beginTensorUpdate();
+    publishingTensor_ = &after.params;
+    tensorState_ = after.tensor;
+    if (!applyingHistory_) undo_.push(before, after, cause, HistoryDomain::Tensor);
+  }
+  finishTensorChange(std::move(image), &before.params, after.params);
+  notifyState();
+  return true;
+}
+
+bool SubdestrucktProcessor::applyHistory(bool forward) {
+  if (applyingHistory_) return false;
+  const auto* entry = undo_.next(forward);
+  if (!entry) return false;
+  const auto domain = entry->domain;
+  const auto& from = forward ? entry->before : entry->after;
+  const auto& to = forward ? entry->after : entry->before;
+  const auto current = snapshotState();
+  auto target = domain == HistoryDomain::Tensor ? current : to;
+  if (domain == HistoryDomain::Tensor) target.tensor = to.tensor;
+  // Ne pas rappeler une automation étrangère à l'édition.
+  const int first = domain == HistoryDomain::Tensor ? kNumSoundParams : 0;
+  const int end = domain == HistoryDomain::Tensor ? kNumParams : kNumSoundParams;
+  for (int i = first; i < end; ++i) {
+    const auto id = static_cast<ParamId>(i);
+    target.params[id] = from.params[id] == to.params[id] ? current.params[id] : to.params[id];
+  }
   applyingHistory_ = true;
-  const bool ok = applyState(copy, true);
+  if (forward) undo_.redo(); else undo_.undo();
+  // L'hôte a pu rétablir la valeur entre-temps. Dans ce cas seul le curseur
+  // avance ou recule d'une entrée, sans réécriture, publication ni notification.
+  const bool ok = domain == HistoryDomain::Tensor
+                      ? sameTensorProjection(current, target) || applyTensorChange(current, target, entry->cause)
+                      : applyState(target, true);
+  if (!ok) {
+    if (forward) undo_.undo(); else undo_.redo();
+  }
   applyingHistory_ = false;
-  if (ok) quietStateLoaded();
+  if (ok && domain == HistoryDomain::Sound) quietStateLoaded();
   return ok;
 }
 
-bool SubdestrucktProcessor::redo() {
-  const PluginState* s = undo_.redo();
-  if (!s) return false;
-  const PluginState copy = *s;
-  applyingHistory_ = true;
-  const bool ok = applyState(copy, true);
-  applyingHistory_ = false;
-  if (ok) quietStateLoaded();
-  return ok;
-}
+bool SubdestrucktProcessor::undo() { return applyHistory(false); }
+bool SubdestrucktProcessor::redo() { return applyHistory(true); }
 
 bool SubdestrucktProcessor::canUndo() const { return undo_.canUndo(); }
 bool SubdestrucktProcessor::canRedo() const { return undo_.canRedo(); }
@@ -639,20 +737,21 @@ bool SubdestrucktProcessor::dirty() const {
   if (dirty_.load()) return true;
   if (!paramTouched_.load(std::memory_order_relaxed)) return false;
   const auto& ps = getParameters();
-  if (presetParams_.size() != static_cast<size_t>(ps.size())) return true;  // aucun preset de référence : ancien comportement
-  for (int i = 0; i < ps.size(); ++i)
+  if (presetParams_.size() != kNumSoundParams) return true;  // aucun preset de référence : ancien comportement
+  for (int i = 0; i < kNumSoundParams; ++i)
     if (std::abs(ps[i]->getValue() - presetParams_[static_cast<size_t>(i)]) > 1.0e-6f) return true;
   return false;
 }
 
 void SubdestrucktProcessor::rememberPresetParams() {
   const auto& ps = getParameters();
-  presetParams_.resize(static_cast<size_t>(ps.size()));
-  for (int i = 0; i < ps.size(); ++i) presetParams_[static_cast<size_t>(i)] = ps[i]->getValue();
+  presetParams_.resize(kNumSoundParams);
+  for (int i = 0; i < kNumSoundParams; ++i) presetParams_[static_cast<size_t>(i)] = ps[i]->getValue();
   paramTouched_.store(false);
 }
 
 bool SubdestrucktProcessor::applyPresetState(PluginState s, const std::string& name) {
+  if (s.tensorSection) return false;
   // un preset externe ne peut jamais armer un comportement autonome (filtres auto-oscillants, gels D2/S2/N2)
   const bool hadArms = anyArmed(s);
   disarmAutonomous(s);
@@ -1221,6 +1320,7 @@ void SubdestrucktProcessor::drainTaLogLocked() {
 void SubdestrucktProcessor::serviceMessageThread() {
   {
     std::lock_guard<std::mutex> lock(controlMutex_);
+    engine_.collectTensorGarbage();
     engine_.exchange().collectGarbage();
     engine_.modExchange().collectGarbage();
     engine_.bankExchange().collectGarbage();
@@ -1255,7 +1355,7 @@ void SubdestrucktProcessor::serviceMessageThread() {
   const std::uint32_t w = ccWrite_.load(std::memory_order_acquire);
   while (r != w) {
     const CcEvent ev = ccFifo_[r % ccFifo_.size()];
-    if (ev.param >= 0 && ev.param < kNumParams) {
+    if (ev.param >= 0 && ev.param < kNumSoundParams) {
       auto* p = bridge_.param(ev.param);
       const auto& sp = paramSpec(ev.param);
       p->setValueNotifyingHost(p->convertTo0to1(sp.minValue + ev.value * (sp.maxValue - sp.minValue)));
@@ -1268,7 +1368,7 @@ void SubdestrucktProcessor::serviceMessageThread() {
   lastTimer_ = now;
   if (evolver_.running()) {
     evolver_.step(dt);
-    for (int i = 0; i < kNumParams; ++i) {
+    for (int i = 0; i < kNumSoundParams; ++i) {
       const auto id = static_cast<ParamId>(i);
       const float base = bridge_.base(i), v = evolver_.apply(id, base);
       evolved_[static_cast<size_t>(i)].store(v, std::memory_order_relaxed);

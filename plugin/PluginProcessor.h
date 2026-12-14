@@ -21,6 +21,7 @@
 #include "core/WtAssets.h"
 #include "core/Parameters.h"
 #include "core/StateCodec.h"
+#include "core/TensorComposition.h"
 #include "core/WtLibrary.h"
 #include "core/Topology.h"
 #include "engine/Engine.h"
@@ -145,6 +146,12 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   static std::string taFlagPath();
   void requestCrossReset() noexcept { engine_.requestCrossReset(); }
   void requestManualExcite() noexcept { engine_.requestManualExcite(); }
+  void requestTensorRun() noexcept { engine_.postTensorRun(); }
+  void requestTensorReset() noexcept { engine_.postTensorReset(); }
+  void requestTensorResync() noexcept { engine_.postTensorResync(bridge_.base(idx(ParamId::TensorResyncMode)) >= .5f); }
+  int tensorPlaying() const noexcept { return engine_.tensorPlaying(); }
+  int tensorPending() const noexcept { return engine_.tensorPending(); }
+  int tensorEditTarget() const;
   void requestPanic() noexcept { panicRequested_.store(true); }
   std::string lastMessage() const;
   bool applyState(const PluginState& state, bool fromPreset = false);
@@ -211,10 +218,20 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   // gestes hôte/UI : un geste continu = une transaction Undo (arbitrage 5B)
   struct GestureListener : juce::AudioProcessorParameter::Listener {
     SubdestrucktProcessor* owner = nullptr;
-    void parameterValueChanged(int, float) override { owner->paramTouched_.store(true, std::memory_order_relaxed); }  // RT-safe (Q-1)
+    void parameterValueChanged(int index, float) override {
+      if (index >= 0 && index < kNumSoundParams) owner->paramTouched_.store(true, std::memory_order_relaxed);
+    }
     void parameterGestureChanged(int index, bool starting) override;
   } gestures_;
   UndoStack undo_;
+  bool applyHistory(bool redo);
+  TensorState tensorState_;
+  TensorClipboard tensorClipboard_;
+  std::uint64_t tensorProject_ = 0;
+  // Protégé par controlMutex_ durant les rappels synchrones de JUCE.
+  const ParamValues* publishingTensor_ = nullptr;
+  bool applyTensorChange(const PluginState& before, const PluginState& after, const std::string& cause);
+  void finishTensorChange(std::unique_ptr<TensorImage> image, const ParamValues* before, const ParamValues& after);
   bool applyingHistory_ = false;
   bool restoringFromHost_ = false;  // INC-22 : restauration par l'hôte en cours, le morceau ne doit pas être marqué modifié
   void markHostDirty();             // INC-22 : signale à l'hôte que l'état du plugin a changé (setDirty en VST3)
@@ -223,8 +240,8 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   int gestureDepth_ = 0;
   std::string gestureCause_;
   Evolver evolver_;
-  std::array<std::atomic<float>, kNumParams> evolved_{};
-  std::array<std::atomic<bool>, kNumParams> evolvedOn_{};
+  std::array<std::atomic<float>, kNumSoundParams> evolved_{};
+  std::array<std::atomic<bool>, kNumSoundParams> evolvedOn_{};
   std::atomic<bool> evolveActive_{false};
   std::atomic<int> randomSkippedInactive_{-1};  // last completed draw, UI feedback only
   std::atomic<int> randomResetInactive_{-1};    // -1: no Randomize result, or last operation was Mutate

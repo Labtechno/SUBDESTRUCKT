@@ -18,6 +18,7 @@
 //   capture <slot> <D2|S2> <fs bits> <frames> <sha16> <float32 LE base64>   (captures créatives R2, intégrité)
 //   seed <master 16 hex> <randomize> <mutate> <evolve>  (compteurs de flux)
 //   instance quality=<Eco|Normal|High> drone=<0|1> drone_restore=<0|1>   (scope daw uniquement)
+//   tensor_begin 1 ... tensor_end   (v9 daw : 46 réglages, 12 champs, 16 paires de chaînes)
 //   end
 // Aucune autorisation d'exécution n'est jamais enregistrée (TRANSPORT AUTHORIZATION, ARCH-G4.3) ; `drone_restore`
 // décide de restaurer la configuration du Drone, pas son exécution.
@@ -32,14 +33,15 @@
 
 #include "ModMatrix.h"
 #include "Parameters.h"
+#include "TensorState.h"
 #include "Topology.h"
 
 namespace sbd {
 
-// Version maximale lue. Projet et preset écrivent v8 dès qu'une liaison de la MATRIX
-// cite TENSOR en Source ou Via, même désactivée ou à 0 %. Sinon, v7 pour une route
-// de topologie OFF, v6 dans les autres cas. Aucune donnée du séquenceur n'est écrite.
-constexpr int kStateVersion = 8;
+// Version maximale lue. v9 pour le seul projet comportant des données TENSOR.
+// Sinon, y compris en preset, v8 dès qu'une liaison de la MATRIX cite TENSOR en
+// Source ou Via, même désactivée ou à 0 %, v7 pour une route OFF, v6 autrement.
+constexpr int kStateVersion = 9;
 
 
 struct CurvePoints {
@@ -86,14 +88,17 @@ struct PluginState {
   std::uint64_t seed = 0x5B0D5EEDULL;
   std::array<std::uint64_t, 3> streamCounters{};  // Randomize, Mutate, Evolve
   InstanceState instance;
+  TensorState tensor;  // projet uniquement, les 46 paramètres restent dans params
   std::vector<CaptureAsset> captures;  // captures créatives R2 (presets et projets autonomes)
   int sourceVersion = kStateVersion;  // version lue (diagnostic de migration) ; non comparée
   bool hasInstance = true;            // faux pour un preset (section instance absente) ; non comparé
+  bool tensorSection = false;         // présence physique à la lecture, même si tout est au défaut
+  bool hasTensorData() const;         // différence documentaire actuelle, indépendante de la version lue
   bool operator==(const PluginState& o) const noexcept {
     return params == o.params && routes == o.routes && nextRouteId == o.nextRouteId && bank == o.bank && mod == o.mod &&
            bankRaw == o.bankRaw && bankNx == o.bankNx && bankNy == o.bankNy && bankName == o.bankName &&
            macroNames == o.macroNames && lfoCurves == o.lfoCurves && seed == o.seed &&
-           streamCounters == o.streamCounters && instance == o.instance && captures == o.captures;
+           streamCounters == o.streamCounters && instance == o.instance && tensor == o.tensor && captures == o.captures;
   }
   bool operator!=(const PluginState& o) const noexcept { return !(*this == o); }
 };

@@ -628,3 +628,12 @@ core T3-PAT-01
 core T3-PLAY-01
 core T3-RT-01
 t2 T3-CPU-01
+core T3-REG-01
+core T3-SEED-01
+core T3-STATE-01
+core T3-BAD-01
+t2 T3-REF-01
+wrapper T3-HOST-01
+wrapper T3-STORE-01
+wrapper T3-R2-01
+wrapper T3-AIDE-01

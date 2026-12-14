@@ -6,6 +6,7 @@
 #include <string>
 
 #include "../tensor/Sequencer.h"
+#include "Parameters.h"
 
 namespace sbd {
 
@@ -43,6 +44,7 @@ struct TensorImage {
   std::array<tensor::Pattern, tensor::memoryCount> patterns;
   bool notes = false;
   std::uint64_t generation = 0;
+  std::uint64_t project = 0;  // change uniquement lors d'une restauration complète
 };
 
 constexpr bool validTensorMemory(int index) noexcept { return index >= 0 && index < tensor::memoryCount; }
@@ -50,6 +52,21 @@ constexpr std::uint32_t tensorSeed(std::uint16_t high, std::uint16_t low) noexce
   return (std::uint32_t{high} << 16) | low;
 }
 
+// Une demande de lecture complète, déjà convertie dans les types natifs.
+struct TensorSettings {
+  std::uint32_t seed = 1;
+  bool locked = true;
+  tensor::MusicalPolicy policy = tensor::MusicalPolicy::Legacy;
+  tensor::MutationSettings mutation{};
+  tensor::CurveGeneration curves[tensor::curveCount]{};
+  tensor::Timing timing{};
+  bool output[tensor::curveCount]{true, true, true, true};
+  int pattern = 0;
+  bool resyncBar = false;
+};
+
+std::uint32_t tensorSeed(const ParamValues& values) noexcept;
+TensorSettings tensorSettings(const ParamValues& values) noexcept;
 bool validateTensorState(const TensorState& state, std::string& error);
 bool prepareTensorImage(const TensorState& state, std::uint64_t generation, TensorImage& out, std::string& error);
 

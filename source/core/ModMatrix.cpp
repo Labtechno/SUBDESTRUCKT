@@ -154,7 +154,7 @@ bool ModRoute::sameConnection(const ModRoute& o) const noexcept {
 }
 
 bool paramModulatable(ParamId id) noexcept {
-  if (id == ParamId::Count) return false;
+  if (idx(id) < 0 || idx(id) >= kNumSoundParams) return false;
   const auto& s = paramSpec(id);
   return s.type == ParamType::Float && (s.rates & (kRateControl | kRateAudio)) != 0;
 }
@@ -180,7 +180,7 @@ bool validateModMatrix(const ModMatrixState& m, std::string& error) {
       error = "matrice : source, via ou courbe invalide";
       return false;
     }
-    if (static_cast<int>(r.dest) < 0 || static_cast<int>(r.dest) >= kNumParams) {
+    if (static_cast<int>(r.dest) < 0 || static_cast<int>(r.dest) >= kNumSoundParams) {
       error = "matrice : destination invalide";
       return false;
     }

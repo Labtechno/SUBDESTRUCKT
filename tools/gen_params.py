@@ -377,6 +377,47 @@ for n in range(1, 5):
 # ------------------------------------------------------------------ v6 (R2-T)
 F("FmVolume", "fm.volume", "FM Volume", "dB", -48.0, 6.0, 0.0, dom="Db", rnd=False, group="fm", stage=2, ver=6)
 
+# ------------------------------------------------------------------ v9 (TENSOR, projet uniquement)
+V9 = dict(ver=9, rnd=False, group="tensor")
+C("TensorTimingDivision", "tensor.timing_division", "TENSOR Rate",
+  ["1/2", "1/4", "1/8", "1/16", "1/32", "1/64", "1/4T", "1/8T", "1/16T", "1/32T", "1/64T"],
+  df=3, auto=True, **V9)
+I("TensorTimingSwing", "tensor.timing_swing", "TENSOR Swing", "%", 0, 100, 0, auto=True, **V9)
+for lane in "ABCD":
+    B(f"TensorCurve{lane}Output", f"tensor.curve_{lane.lower()}_output", f"TENSOR CV {lane} Output",
+      df=1, auto=True, **V9)
+C("TensorPattern", "tensor.pattern", "TENSOR Pattern", [f"{bank}{n}" for bank in "AB" for n in range(1, 9)],
+  auto=True, **V9)
+C("TensorMusicalPolicy", "tensor.musical_policy", "TENSOR Gate Policy: Legacy / Logical V1",
+  ["Legacy", "Logical V1"], auto=False, **V9)
+B("TensorMutationEnabled", "tensor.mutation_enabled", "TENSOR Pitch Mutation Enabled", auto=False, **V9)
+I("TensorMutationProbability", "tensor.mutation_probability", "TENSOR Pitch Mutation Probability", "%",
+  0, 100, 0, auto=False, **V9)
+I("TensorMutationRange", "tensor.mutation_range", "TENSOR Pitch Mutation Range in Degrees", "",
+  0, 12, 2, auto=False, **V9)
+C("TensorMutationRoot", "tensor.mutation_root", "TENSOR Pitch Mutation Root",
+  ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], auto=False, **V9)
+C("TensorMutationScale", "tensor.mutation_scale", "TENSOR Pitch Mutation Scale",
+  ["Ionian", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian", "Locrian", "Major Pentatonic",
+   "Minor Pentatonic", "Minor Blues", "Harmonic Minor", "Melodic Minor Ascending", "Whole Tone",
+   "Diminished Half-Whole", "Diminished Whole-Half"], auto=False, **V9)
+I("TensorMasterSeedHi", "tensor.master_seed_hi", "TENSOR Master Seed High Word", "", 0, 65535, 0, auto=False, **V9)
+I("TensorMasterSeedLo", "tensor.master_seed_lo", "TENSOR Master Seed Low Word", "", 0, 65535, 1, auto=False, **V9)
+C("TensorSeedMode", "tensor.seed_mode", "TENSOR Locked or Evolving", ["Locked", "Evolving"], auto=False, **V9)
+B("TensorSwingPitch", "tensor.swing_pitch", "TENSOR Swing Pitch Gate", df=1, auto=False, **V9)
+for lane in "ABCD":
+    B(f"TensorSwing{lane}", f"tensor.swing_{lane.lower()}", f"TENSOR Swing Curve {lane}", df=1, auto=False, **V9)
+C("TensorResyncMode", "tensor.resync_mode", "TENSOR Resync Beat or Bar", ["Beat", "Bar"], auto=False, **V9)
+for lane in "ABCD":
+    E, key, label = f"TensorCurve{lane}", f"tensor.curve_{lane.lower()}_", f"TENSOR Curve {lane} "
+    B(E + "Enabled", key + "enabled", label + "Variation Enabled", auto=False, **V9)
+    I(E + "Probability", key + "probability", label + "Excitation Probability", "%", 0, 100, 0, auto=False, **V9)
+    I(E + "Deviation", key + "deviation", label + "Drift Deviation", "%", 0, 100, 0, auto=False, **V9)
+    C(E + "Speed", key + "speed", label + "Drift Half Life", ["0.5", "1", "2", "4", "8", "16", "32", "64", "128"],
+      df=4, auto=False, **V9)
+    C(E + "Polarity", key + "polarity", label + "UNI or BI", ["UNI", "BI"], auto=False, **V9)
+    I(E + "Level", key + "level", label + "Output Level", "%", 0, 100, 100, auto=False, **V9)
+
 
 # ------------------------------------------------------------------ sorties
 def cstr(s):

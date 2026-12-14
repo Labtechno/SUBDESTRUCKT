@@ -90,7 +90,9 @@ class Evolver {
 };
 
 // ---------------------------------------------------------------- Undo / Redo
+enum class HistoryDomain { Sound, Tensor };
 struct Transaction {
+  HistoryDomain domain = HistoryDomain::Sound;
   std::uint64_t id = 0;
   std::string cause;
   PluginState before, after;
@@ -101,7 +103,9 @@ class UndoStack {
   static constexpr int kCapacity = 128;                  // arbitrage 4B
   static constexpr std::size_t kMemoryBudget = 64u << 20;  // budget mémoire indépendant (octets, estimation)
   // Enregistre une transaction (avant/après) ; supprime l'historique Redo. Doublon (avant == après) ignoré.
-  void push(const PluginState& before, const PluginState& after, const std::string& cause);
+  void push(const PluginState& before, const PluginState& after, const std::string& cause,
+            HistoryDomain domain = HistoryDomain::Sound);
+  const Transaction* next(bool redo) const noexcept;
   bool canUndo() const noexcept { return cursor_ > 0; }
   bool canRedo() const noexcept { return cursor_ < static_cast<int>(stack_.size()); }
   // Renvoie l'état à appliquer (aucun tirage RNG : les compteurs font partie de l'état restauré).

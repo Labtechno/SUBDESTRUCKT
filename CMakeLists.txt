@@ -89,6 +89,7 @@ if(SUBDESTRUCKT_BUILD_TESTS)
     tests/core/test_tensor_state.cpp
     tests/core/test_tensor_composition.cpp
     tests/core/test_tensor_playback.cpp
+    tests/core/test_tensor_project.cpp
     tests/core/test_g4.cpp
     tests/core/test_g4_features.cpp
     tests/core/test_g4_filters.cpp

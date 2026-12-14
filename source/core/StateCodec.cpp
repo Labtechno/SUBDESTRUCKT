@@ -2,10 +2,12 @@
 #include "WtAssets.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string_view>
 
 namespace sbd {
 
@@ -179,7 +181,134 @@ bool unbase64(const std::string& s, std::vector<std::uint8_t>& out) {
   return true;
 }
 
+// Ordre documentaire commun à l'écriture et à la lecture. Les versions, le
+// compteur et la configuration sont des chaînes de taille fixe, zéros compris.
+template <typename State, typename Field>
+bool tensorFields(State& t, Field field) {
+  return field("mutation_distribution", t.mutationDistribution) &&
+         field("edit_memory", t.editMemory) && field("edit_follow", t.editFollow) &&
+         field("random_generation_version", t.randomGenerationVersion) &&
+         field("alter_generation_version", t.alterGenerationVersion) &&
+         field("composition_state", t.compositionState) && field("random_v3_config", t.randomV3Config) &&
+         field("random_scope", t.randomScope) && field("alter_scope", t.alterScope) &&
+         field("alter_amount", t.alterAmount) && field("alter_mode", t.alterMode) &&
+         field("curve_character", t.curveCharacter);
+}
+
+constexpr std::size_t tensorSectionLimit = 32 * 1024;
+const std::string& fieldText(const std::string& s) { return s; }
+std::string fieldText(int value) { return std::to_string(value); }
+
+bool appendTensorSection(std::string& text, const PluginState& state) {
+  std::string error;
+  if (!validateTensorState(state.tensor, error)) return false;
+  const auto start = text.size();
+  text += "tensor_begin 1\n";
+  for (int i = kNumSoundParams; i < kNumParams; ++i) {
+    const auto& spec = paramSpec(i);
+    const auto v = state.params[static_cast<ParamId>(i)];
+    if (!std::isfinite(v) || v < spec.minValue || v > spec.maxValue || v != std::round(v)) return false;
+    text += std::string("tensor_param ") + spec.stableId + " " + std::to_string(static_cast<int>(v)) + "\n";
+  }
+  tensorFields(state.tensor, [&](const char* key, const auto& value) {
+    text += std::string("tensor_field ") + key + " " + fieldText(value) + "\n";
+    return true;
+  });
+  for (std::size_t i = 0; i < state.tensor.memories.size(); ++i) {
+    const auto& memory = state.tensor.memories[i];
+    text += "tensor_memory " + std::to_string(i) + " " + (memory.pattern.empty() ? "-" : memory.pattern) +
+            " " + (memory.curvesCD.empty() ? "-" : memory.curvesCD) + "\n";
+  }
+  text += "tensor_end\n";
+  return text.size() - start <= tensorSectionLimit;
+}
+
+// Le lecteur historique accepte plusieurs séparateurs. La grammaire de la
+// section v9 impose exactement une espace, des LF et des entiers canoniques.
+struct TensorInput {
+  std::string_view rest;
+
+  bool take(std::string_view prefix) {
+    if (rest.substr(0, prefix.size()) != prefix) return false;
+    rest.remove_prefix(prefix.size());
+    return true;
+  }
+  bool read(int& value) {
+    if (rest.empty() || rest.front() < '0' || rest.front() > '9') return false;
+    const auto* begin = rest.data();
+    const auto result = std::from_chars(begin, begin + rest.size(), value);
+    if (result.ec != std::errc{} || (begin[0] == '0' && result.ptr != begin + 1)) return false;
+    rest.remove_prefix(static_cast<std::size_t>(result.ptr - begin));
+    return take("\n");
+  }
+  bool read(bool& value) {
+    int number = 0;
+    if (!read(number) || number > 1) return false;
+    value = number == 1;
+    return true;
+  }
+  bool read(std::string& value, char delimiter = '\n') {
+    const auto n = rest.find(delimiter);
+    if (n == 0 || n == std::string_view::npos) return false;
+    value.assign(rest.data(), n);
+    rest.remove_prefix(n + 1);
+    return true;
+  }
+};
+
+bool readTensorSection(std::string_view tail, PluginState& state, std::string& error) {
+  // La section termine nécessairement le projet. Borner la vue avant
+  // de copier le moindre champ ou de découper les lignes du séquenceur.
+  constexpr std::string_view end = "end\n";
+  if (tail.size() > tensorSectionLimit + end.size()) {
+    error = "valeur invalide pour TENSOR (> 32 KiB)";
+    return false;
+  }
+  TensorInput input{tail};
+  error = "en-tete d'etat invalide (TENSOR)";
+  if (!input.take("tensor_begin 1\n")) return false;
+  for (int i = kNumSoundParams; i < kNumParams; ++i) {
+    const auto& spec = paramSpec(i);
+    int value = 0;
+    if (!input.take("tensor_param ") || !input.take(spec.stableId) || !input.take(" ") || !input.read(value) ||
+        value < static_cast<int>(spec.minValue) || value > static_cast<int>(spec.maxValue)) {
+      error = std::string("valeur invalide pour ") + spec.stableId;
+      return false;
+    }
+    state.params[static_cast<ParamId>(i)] = static_cast<float>(value);
+  }
+  if (!tensorFields(state.tensor, [&](const char* key, auto& value) {
+        if (input.take("tensor_field ") && input.take(key) && input.take(" ") && input.read(value)) return true;
+        error = std::string("valeur invalide pour TENSOR ") + key;
+        return false;
+      })) return false;
+  for (std::size_t i = 0; i < state.tensor.memories.size(); ++i) {
+    auto& m = state.tensor.memories[i];
+    if (!input.take("tensor_memory ") || !input.take(std::to_string(i)) || !input.take(" ") ||
+        !input.read(m.pattern, ' ') || !input.read(m.curvesCD)) {
+      error = "valeur invalide pour TENSOR #" + std::to_string(i);
+      return false;
+    }
+    if (m.pattern == "-") m.pattern.clear();
+    if (m.curvesCD == "-") m.curvesCD.clear();
+  }
+  if (!input.take("tensor_end\n") || input.rest != end) {
+    error = "valeur invalide pour tensor_end / end";
+    return false;
+  }
+  // validateState vérifiera aussi les deux chaînes de chaque mémoire et les champs hors registre.
+  state.tensorSection = true;
+  error.clear();
+  return true;
+}
+
 }  // namespace
+
+bool PluginState::hasTensorData() const {
+  for (int i = kNumSoundParams; i < kNumParams; ++i)
+    if (params[static_cast<ParamId>(i)] != paramSpec(i).defaultValue) return true;
+  return tensor != TensorState{};
+}
 
 const char* qualityName(Quality q) noexcept {
   switch (q) {
@@ -246,6 +375,7 @@ bool validateState(const PluginState& s, std::string& error) {
       return false;
     }
   }
+  if (!validateTensorState(s.tensor, error)) return false;
   if (!RouteTable::validate(s.routes, s.nextRouteId, error)) return false;
   if (!validAssetId(s.bank)) {
     error = "identifiant de banque invalide";
@@ -304,12 +434,13 @@ std::string encodeState(const PluginState& state, const std::string& writer, Sta
   std::string o;
   const bool tensorLink = std::any_of(state.mod.routes.begin(), state.mod.routes.end(), isTensorRoute);
   const bool topologyOff = std::any_of(state.routes.begin(), state.routes.end(), [](const Route& r) { return !r.enabled; });
-  const int writtenVersion = tensorLink ? 8 : topologyOff ? 7 : 6;
+  const bool writeTensor = scope == StateScope::Daw && state.hasTensorData();
+  const int writtenVersion = writeTensor ? 9 : tensorLink ? 8 : topologyOff ? 7 : 6;
   o += "SUBDESTRUCKT_STATE " + std::to_string(writtenVersion) + "\n";
   o += "writer " + (writer.empty() ? std::string("-") : writer) + "\n";
   o += std::string("scope ") + (scope == StateScope::Daw ? "daw" : "preset") + "\n";
   char buf[200];
-  for (int i = 0; i < kNumParams; ++i) {
+  for (int i = 0; i < kNumSoundParams; ++i) {
     const float v = state.params.v[static_cast<size_t>(i)];
     // la valeur lisible est informative uniquement (la lecture utilise les bits)
     std::snprintf(buf, sizeof buf, "param %s 0x%08x %.9g\n", paramSpec(i).stableId, static_cast<unsigned>(floatBits(v)),
@@ -356,31 +487,25 @@ std::string encodeState(const PluginState& state, const std::string& writer, Sta
     o += std::string("instance quality=") + qualityName(state.instance.quality) +
          " drone=" + (state.instance.drone ? "1" : "0") + " drone_restore=" + (state.instance.droneRestore ? "1" : "0") +
          "\n";
+  if (writeTensor && !appendTensorSection(o, state)) return {};
   o += "end\n";
   return o;
 }
 
 bool decodeState(const std::string& text, PluginState& out, std::string& error) {
-  std::vector<std::string> lines;
-  {
-    size_t i = 0;
-    while (i <= text.size()) {
-      size_t j = text.find('\n', i);
-      if (j == std::string::npos) j = text.size();
-      lines.push_back(text.substr(i, j - i));
-      i = j + 1;
-    }
-  }
   PluginState s;  // défauts : migration implicite des sections absentes du format v1
   s.mod = ModMatrixState{};
-  std::array<bool, kNumParams> seen{};
+  std::array<bool, kNumSoundParams> seen{};
   bool haveTopology = false, haveEnd = false, haveScope = false, haveInstance = false, haveModNext = false;
   int version = 0;
-  size_t li = 0;
+  std::string_view rest = text;
+  std::string line;
   auto nextNonEmpty = [&]() -> const std::string* {
-    while (li < lines.size()) {
-      const std::string& l = lines[li++];
-      if (!splitWords(l).empty()) return &l;
+    while (!rest.empty()) {
+      const auto n = rest.find('\n');
+      line.assign(rest.substr(0, n));
+      rest.remove_prefix(n == std::string_view::npos ? rest.size() : n + 1);
+      if (line.find_first_not_of(" \t\r") != std::string::npos) return &line;
     }
     return nullptr;
   };
@@ -416,6 +541,7 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
       if (haveTopology || w.size() != 4) return fail("ligne param invalide");
       ParamId id;
       if (!findParam(w[1], id)) return fail("parametre inconnu : " + w[1]);
+      if (isTensorParam(id)) return fail("ligne param invalide (TENSOR) " + w[1]);
       const auto& spec = paramSpec(id);
       if (spec.version > version) return fail("parametre " + w[1] + " absent du format " + std::to_string(version));
       std::uint32_t bits;
@@ -429,6 +555,7 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
       if (haveScope || haveTopology || w.size() != 2 || (w[1] != "daw" && w[1] != "preset")) return fail("ligne scope invalide");
       haveScope = true;
       s.hasInstance = w[1] == "daw";
+      if (version == 9 && !s.hasInstance) return fail("ligne scope invalide (TENSOR v9, preset)");
     } else if (k == "topology") {
       std::uint32_t nx = 0;
       if (haveTopology || w.size() != 2 || w[1].rfind("next=", 0) != 0 || !parseUnsigned(w[1].substr(5), nx) || nx == 0)
@@ -555,6 +682,11 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
       if (w[3] != "drone_restore=0" && w[3] != "drone_restore=1") return fail("drone_restore invalide");
       s.instance.drone = w[2] == "drone=1";
       s.instance.droneRestore = w[3] == "drone_restore=1";
+      if (version == 9) {
+        if (!readTensorSection(rest, s, error)) return false;
+        haveEnd = true;
+        rest = {};
+      }
     } else if (k == "end") {
       haveEnd = true;
     } else {
@@ -564,7 +696,8 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
   if (!haveEnd || !haveTopology) return fail("etat incomplet");
   if (!v1 && (!haveScope || !haveModNext)) return fail("etat incomplet (scope/modnext)");
   if (!v1 && s.hasInstance != haveInstance) return fail("section instance incoherente avec le scope");
-  for (int i = 0; i < kNumParams; ++i)
+  if (version == 9 && !s.tensorSection) return fail("etat incomplet (TENSOR v9)");
+  for (int i = 0; i < kNumSoundParams; ++i)
     if (!seen[static_cast<size_t>(i)] && paramSpec(i).version <= version)
       return fail(std::string("parametre manquant : ") + paramSpec(i).stableId);
   if (v1) s.hasInstance = false;  // 0.1.0-b5 : aucune préférence d'instance enregistrée

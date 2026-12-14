@@ -43,6 +43,15 @@ void TensorBridge::Context::prepare(const tensor::Sequencer& model) noexcept {
   generation = 0;
 }
 
+bool TensorBridge::installStaged() noexcept {
+  if (!waiting_) return false;
+  const bool restore = staged_.project != image_.project;
+  if (restore) prepare(rate_);
+  setImage(staged_);
+  waiting_ = false;
+  return restore;
+}
+
 void TensorBridge::setImage(const TensorImage& image) noexcept {
   image_ = image;
   haveImage_ = true;

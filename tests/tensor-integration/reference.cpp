@@ -1,4 +1,4 @@
-// T2-REF-01 — même pilote lié séparément au cœur de référence et au candidat.
+// T2-REF-01 et T3-REF-01 — même pilote lié séparément aux deux références et au candidat.
 #include "core/PresetOps.h"
 
 #include <cstdio>
@@ -31,7 +31,7 @@ PluginState fixture() {
 }
 
 // Le pilote doit aussi se compiler avec les en-têtes antérieurs à T2.
-void version8(const fs::path& directory, bool exporting) {
+void version8(const fs::path& directory, const std::string& action) {
   for (auto scope : {StateScope::Daw, StateScope::Preset})
     for (bool via : {false, true})
       for (char letter : {'a', 'b', 'c', 'd'}) {
@@ -40,14 +40,23 @@ void version8(const fs::path& directory, bool exporting) {
         const auto path = directory / name;
         auto state = fixture();
         std::string error;
-        if (exporting) {
+        if (action != "reject-v8") {
           auto& link = state.mod.routes.front();
           if (!modSourceFromName(std::string("tensor.") + letter, via ? link.via : link.source))
             throw std::runtime_error(name + " : source TENSOR absente du candidat");
-          const auto bytes = encodeState(state, writer, scope);
+          const auto expected = encodeState(state, writer, scope);
+          auto bytes = expected;
+          if (action == "verify-v8") {
+            std::ifstream in(path, std::ios::binary);
+            bytes.assign(std::istreambuf_iterator<char>(in), {});
+          }
+          if (scope == StateScope::Preset) state.instance = {};
           PluginState read;
-          if (!decodeState(bytes, read, error) || read.sourceVersion != 8 || !(read.mod == state.mod))
-            throw std::runtime_error(name + " : v8 candidate invalide " + error);
+          if (bytes != expected || !decodeState(bytes, read, error) || read.sourceVersion != 8 ||
+              read.hasInstance != (scope == StateScope::Daw) || read != state || !(read.mod == state.mod) ||
+              encodeState(read, writer, scope) != bytes)
+            throw std::runtime_error(name + " : v8 invalide ou non identique " + error);
+          if (action == "verify-v8") continue;
           std::ofstream out(path, std::ios::binary);
           out << bytes;
           out.close();
@@ -62,6 +71,74 @@ void version8(const fs::path& directory, bool exporting) {
             throw std::runtime_error(name + " : refus v8 non atomique ou motif inattendu " + error);
         }
       }
+}
+
+// Les deux pilotes connaissent le même inventaire. Seul le candidat sait préparer
+// ces projets. Le lecteur de 1a049546 doit refuser le format avant toute mutation.
+void version9(const fs::path& directory, bool exporting) {
+  for (const std::string family : {"timing", "output", "pattern", "policy", "mutation", "seed", "drift",
+                                   "edit", "versions", "counter", "config", "scopes", "alter", "b5", "c1", "complete"}) {
+    const auto path = directory / (family + ".state");
+    auto state = fixture();
+    std::string error;
+    if (!exporting) {
+      std::ifstream in(path, std::ios::binary);
+      const std::string bytes{std::istreambuf_iterator<char>(in), {}};
+      const auto before = state;
+      if (bytes.rfind("SUBDESTRUCKT_STATE 9\n", 0) != 0 || decodeState(bytes, state, error) ||
+          error.find("format 9") == std::string::npos || state != before ||
+          state.hasInstance != before.hasInstance || state.sourceVersion != before.sourceVersion ||
+          encodeState(state, writer) != encodeState(before, writer))
+        throw std::runtime_error(family + " : refus v9 non atomique ou motif inattendu " + error);
+      continue;
+    }
+#if defined(T3_CANDIDATE)
+    const bool full = family == "complete";
+    if (full) {
+      for (int i = 735; i < 781; ++i) {
+        const auto& spec = paramSpec(i);
+        state.params[static_cast<ParamId>(i)] = spec.defaultValue == spec.maxValue ? spec.minValue : spec.maxValue;
+      }
+    } else if (family == "timing") state.params[ParamId::TensorTimingSwing] = 100;
+    else if (family == "output") state.params[ParamId::TensorCurveAOutput] = 0;
+    else if (family == "pattern") state.params[ParamId::TensorPattern] = 15;
+    else if (family == "policy") state.params[ParamId::TensorMusicalPolicy] = 1;
+    else if (family == "mutation") state.params[ParamId::TensorMutationEnabled] = 1;
+    else if (family == "seed") state.params[ParamId::TensorMasterSeedHi] = 65535;
+    else if (family == "drift") state.params[ParamId::TensorCurveAEnabled] = 1;
+    auto& t = state.tensor;
+    if (full || family == "edit") { t.editMemory = 14; t.editFollow = false; }
+    if (full || family == "versions") { t.randomGenerationVersion = "05"; t.alterGenerationVersion = "02"; }
+    if (full || family == "counter") t.compositionState = "010000000100000007";
+    if (full || family == "config") t.randomV3Config = "007F0E0B6464";
+    if (full || family == "scopes") { t.randomScope = 3; t.alterScope = 4; }
+    if (full || family == "alter") { t.alterAmount = 100; t.alterMode = 1; t.curveCharacter = 1; }
+    if (full || family == "b5" || family == "c1") {
+      for (unsigned i = 0; i < (full ? 16u : 1u); ++i) {
+        tensor::Pattern pattern;
+        pattern.length = 64;
+        pattern.steps[63] = static_cast<std::uint8_t>(128 + i);
+        pattern.curves[2].original[63] = static_cast<std::uint16_t>(65535 - i);
+        char b[1031], c[517];
+        tensor::encodePattern(pattern, b);
+        tensor::encodeExtraCurves(pattern, c);
+        if (full || family == "b5") t.memories[i].pattern = b;
+        if (full || family == "c1") t.memories[i].curvesCD = c;
+      }
+    }
+    const auto bytes = encodeState(state, writer);
+    PluginState read;
+    if (!decodeState(bytes, read, error) || read.sourceVersion != 9 || !read.hasInstance || !read.tensorSection ||
+        read != state || encodeState(read, writer) != bytes)
+      throw std::runtime_error(family + " : v9 candidate invalide " + error);
+    std::ofstream out(path, std::ios::binary);
+    out << bytes;
+    out.close();
+    if (!out) throw std::runtime_error(family + " : écriture impossible");
+#else
+    throw std::runtime_error("export v9 réservé au candidat");
+#endif
+  }
 }
 
 void run(const fs::path& directory, bool exporting) {
@@ -144,13 +221,14 @@ void run(const fs::path& directory, bool exporting) {
 }  // namespace
 
 int main(int argc, char** argv) try {
-  if (argc != 3) throw std::runtime_error("usage : reference <export|verify|export-v8|reject-v8> <dossier>");
+  if (argc != 3) throw std::runtime_error("usage : reference <export|verify|export-v8|verify-v8|reject-v8|export-v9|reject-v9> <dossier>");
   const std::string action = argv[1];
   if (action == "export" || action == "verify") run(argv[2], action == "export");
-  else if (action == "export-v8" || action == "reject-v8") version8(argv[2], action == "export-v8");
+  else if (action == "export-v8" || action == "verify-v8" || action == "reject-v8") version8(argv[2], action);
+  else if (action == "export-v9" || action == "reject-v9") version9(argv[2], action == "export-v9");
   else throw std::runtime_error("action inconnue " + action);
   return 0;
 } catch (const std::exception& e) {
-  std::fprintf(stderr, "T2-REF-01 : %s\n", e.what());
+  std::fprintf(stderr, "TENSOR REF : %s\n", e.what());
   return 1;
 }

@@ -1,8 +1,8 @@
 // SUBDESTRUCKT — tests ARCH-UI-04 (interface SYMBIOTIC INDUSTRIAL), exécutés par subdestruckt_wrapper_tests.
 // Critères (enregistrés avant mesure, docs/V1-ARCH-UI-04-REPORT.md §3) :
-//  UI04-INV   registre compilé : 703 StableID uniques, identiques à la liste figée
-//  UI04-COV   chaque StableID atteint par au moins une commande liée visible, contextes compatibles compris
-//  UI04-BIND  chaque StableID : édition par sa commande -> valeur Base hôte attendue, aucune autre écriture, retour exact
+//  UI04-INV   registre compilé : 781 StableID uniques, identiques à la liste figée
+//  UI04-COV   735 commandes graphiques, 46 paramètres via l’hôte, ensembles exacts
+//  UI04-BIND  chaque StableID : édition par sa commande ou par l’hôte -> valeur Base hôte attendue, aucune autre écriture, retour exact
 //  UI04-ALIAS commandes multiples d'un même StableID : même valeur affichée
 //  UI04-INACT changer d'algorithme/de contexte puis revenir : toutes les autres valeurs conservées (bit à bit)
 //  UI04-NAV   navigation, zoom, Inspector, tailles : aucune écriture de paramètre ni d'état
@@ -152,6 +152,92 @@ bool sameExcept(const ParamValues& a, const ParamValues& b, ParamId except, int*
 
 }  // namespace
 
+namespace tensor_host_access {
+// Contrat T3 § 2, indépendant du registre généré et du classement interne de ses paramètres.
+struct Entry {
+  const char* id;
+  const char* name;
+  ParamType type;
+  float initial;
+};
+constexpr Entry expected[] = {
+    {"tensor.timing_division", "TENSOR Rate", ParamType::Choice, 3.0f},
+    {"tensor.timing_swing", "TENSOR Swing", ParamType::Int, 0.0f},
+    {"tensor.curve_a_output", "TENSOR CV A Output", ParamType::Bool, 1.0f},
+    {"tensor.curve_b_output", "TENSOR CV B Output", ParamType::Bool, 1.0f},
+    {"tensor.curve_c_output", "TENSOR CV C Output", ParamType::Bool, 1.0f},
+    {"tensor.curve_d_output", "TENSOR CV D Output", ParamType::Bool, 1.0f},
+    {"tensor.pattern", "TENSOR Pattern", ParamType::Choice, 0.0f},
+    {"tensor.musical_policy", "TENSOR Gate Policy: Legacy / Logical V1", ParamType::Choice, 0.0f},
+    {"tensor.mutation_enabled", "TENSOR Pitch Mutation Enabled", ParamType::Bool, 0.0f},
+    {"tensor.mutation_probability", "TENSOR Pitch Mutation Probability", ParamType::Int, 0.0f},
+    {"tensor.mutation_range", "TENSOR Pitch Mutation Range in Degrees", ParamType::Int, 2.0f},
+    {"tensor.mutation_root", "TENSOR Pitch Mutation Root", ParamType::Choice, 0.0f},
+    {"tensor.mutation_scale", "TENSOR Pitch Mutation Scale", ParamType::Choice, 0.0f},
+    {"tensor.master_seed_hi", "TENSOR Master Seed High Word", ParamType::Int, 0.0f},
+    {"tensor.master_seed_lo", "TENSOR Master Seed Low Word", ParamType::Int, 1.0f},
+    {"tensor.seed_mode", "TENSOR Locked or Evolving", ParamType::Choice, 0.0f},
+    {"tensor.swing_pitch", "TENSOR Swing Pitch Gate", ParamType::Bool, 1.0f},
+    {"tensor.swing_a", "TENSOR Swing Curve A", ParamType::Bool, 1.0f},
+    {"tensor.swing_b", "TENSOR Swing Curve B", ParamType::Bool, 1.0f},
+    {"tensor.swing_c", "TENSOR Swing Curve C", ParamType::Bool, 1.0f},
+    {"tensor.swing_d", "TENSOR Swing Curve D", ParamType::Bool, 1.0f},
+    {"tensor.resync_mode", "TENSOR Resync Beat or Bar", ParamType::Choice, 0.0f},
+    {"tensor.curve_a_enabled", "TENSOR Curve A Variation Enabled", ParamType::Bool, 0.0f},
+    {"tensor.curve_a_probability", "TENSOR Curve A Excitation Probability", ParamType::Int, 0.0f},
+    {"tensor.curve_a_deviation", "TENSOR Curve A Drift Deviation", ParamType::Int, 0.0f},
+    {"tensor.curve_a_speed", "TENSOR Curve A Drift Half Life", ParamType::Choice, 4.0f},
+    {"tensor.curve_a_polarity", "TENSOR Curve A UNI or BI", ParamType::Choice, 0.0f},
+    {"tensor.curve_a_level", "TENSOR Curve A Output Level", ParamType::Int, 100.0f},
+    {"tensor.curve_b_enabled", "TENSOR Curve B Variation Enabled", ParamType::Bool, 0.0f},
+    {"tensor.curve_b_probability", "TENSOR Curve B Excitation Probability", ParamType::Int, 0.0f},
+    {"tensor.curve_b_deviation", "TENSOR Curve B Drift Deviation", ParamType::Int, 0.0f},
+    {"tensor.curve_b_speed", "TENSOR Curve B Drift Half Life", ParamType::Choice, 4.0f},
+    {"tensor.curve_b_polarity", "TENSOR Curve B UNI or BI", ParamType::Choice, 0.0f},
+    {"tensor.curve_b_level", "TENSOR Curve B Output Level", ParamType::Int, 100.0f},
+    {"tensor.curve_c_enabled", "TENSOR Curve C Variation Enabled", ParamType::Bool, 0.0f},
+    {"tensor.curve_c_probability", "TENSOR Curve C Excitation Probability", ParamType::Int, 0.0f},
+    {"tensor.curve_c_deviation", "TENSOR Curve C Drift Deviation", ParamType::Int, 0.0f},
+    {"tensor.curve_c_speed", "TENSOR Curve C Drift Half Life", ParamType::Choice, 4.0f},
+    {"tensor.curve_c_polarity", "TENSOR Curve C UNI or BI", ParamType::Choice, 0.0f},
+    {"tensor.curve_c_level", "TENSOR Curve C Output Level", ParamType::Int, 100.0f},
+    {"tensor.curve_d_enabled", "TENSOR Curve D Variation Enabled", ParamType::Bool, 0.0f},
+    {"tensor.curve_d_probability", "TENSOR Curve D Excitation Probability", ParamType::Int, 0.0f},
+    {"tensor.curve_d_deviation", "TENSOR Curve D Drift Deviation", ParamType::Int, 0.0f},
+    {"tensor.curve_d_speed", "TENSOR Curve D Drift Half Life", ParamType::Choice, 4.0f},
+    {"tensor.curve_d_polarity", "TENSOR Curve D UNI or BI", ParamType::Choice, 0.0f},
+    {"tensor.curve_d_level", "TENSOR Curve D Output Level", ParamType::Int, 100.0f},
+};
+static_assert(kNumSoundParams == 735 && kNumParams == 781 && sizeof(expected) / sizeof(*expected) == 46);
+
+int verify(SubdestrucktProcessor& p) {
+  if (p.getParameters().size() != kNumParams) return 0;
+  int passed = 0;
+  for (int i = kNumSoundParams; i < kNumParams; ++i) {
+    const auto& want = expected[i - kNumSoundParams];
+    const auto id = static_cast<ParamId>(i);
+    auto* a = p.parameters().param(i);
+    const auto& spec = paramSpec(id);
+    if (!isTensorParam(id) || !a || a != p.getParameters()[i] || a->paramID != want.id || a->getName(256) != want.name ||
+        juce::String(spec.stableId) != want.id || juce::String(spec.name) != want.name || spec.type != want.type ||
+        a->isAutomatable() != (i < 742) || spec.automatable != (i < 742) || a->getCurrentValueAsText().isEmpty() ||
+        (want.type == ParamType::Bool && !dynamic_cast<juce::AudioParameterBool*>(a)) ||
+        (want.type == ParamType::Int && !dynamic_cast<juce::AudioParameterInt*>(a)) ||
+        (want.type == ParamType::Choice && !dynamic_cast<juce::AudioParameterChoice*>(a))) continue;
+    const auto initial = p.parameters().values();
+    const float norm = a->getValue(), target = want.initial == 0.0f ? 1.0f : 0.0f;
+    if (initial[id] != want.initial || a->convertFrom0to1(norm) != want.initial) continue;
+    a->setValueNotifyingHost(a->convertTo0to1(target));
+    const auto after = p.parameters().values();
+    const bool changed = after[id] == target && a->convertFrom0to1(a->getValue()) == target &&
+                         a->getCurrentValueAsText().isNotEmpty() && sameExcept(initial, after, id);
+    a->setValueNotifyingHost(norm);
+    if (changed && norm == a->getValue() && sameExcept(initial, p.parameters().values(), ParamId::Count)) ++passed;
+  }
+  return passed;
+}
+}  // namespace tensor_host_access
+
 // ======================================================================= couverture, bindings, alias, inactifs
 void testUi04Coverage(const std::string& mapPath) {
   // UI04-INV
@@ -169,7 +255,7 @@ void testUi04Coverage(const std::string& mapPath) {
       same = same && k < kNumParams && id == paramSpec(k).stableId;
       ++listed, ++k;
     }
-    const bool ok = kNumParams == 735 && static_cast<int>(ids.size()) == kNumParams && listed == kNumParams && same;  // MM-3 : 703 + 15 ; MM-4 : + 16 ; R2-T : + 1 (déclaré)
+    const bool ok = kNumParams == 781 && kNumSoundParams == 735 && static_cast<int>(ids.size()) == kNumParams && listed == kNumParams && same;
     TK_CHECK(ok);
     tk::result("UI04-INV", ok, "registre compile : %d parametres, %zu StableID uniques ; liste figee : %d, identique (ordre) %d", kNumParams, ids.size(), listed, same);
   }
@@ -235,12 +321,14 @@ void testUi04Coverage(const std::string& mapPath) {
     explore(c, {}, 0, {});
   }
   std::vector<std::string> missing;
-  for (int i = 0; i < kNumParams; ++i)
-    if (!found.count(i)) missing.push_back(paramSpec(i).stableId);
-  const bool cov = missing.empty();
+  for (int i = 0; i < kNumSoundParams; ++i)
+    if (!found.count(i) || isTensorParam(static_cast<ParamId>(i))) missing.push_back(paramSpec(i).stableId);
+  const bool exactUi = missing.empty() && found.size() == kNumSoundParams;
+  const int host = tensor_host_access::verify(p);
+  const bool cov = exactUi && ctxs.size() == 36 && states == 1788 && host == 46;
   TK_CHECK(cov);
-  tk::result("UI04-COV", cov, "%zu/%d StableID atteints par une commande liee visible ; %zu contextes de navigation, %d etats explores (algorithmes et modes compris) ; manquants : %zu%s%s",
-             found.size(), kNumParams, ctxs.size(), states, missing.size(), missing.empty() ? "" : " premier ", missing.empty() ? "" : missing.front().c_str());
+  tk::result("UI04-COV", cov, "%zu/%d StableID atteints par une commande liee visible, %d/46 via l'hote ; %zu contextes de navigation, %d etats explores (algorithmes et modes compris) ; manquants : %zu%s%s",
+             found.size(), kNumSoundParams, host, ctxs.size(), states, missing.size(), missing.empty() ? "" : " premier ", missing.empty() ? "" : missing.front().c_str());
   const bool inact = inactViol == 0 && inactChecks > 0;
   TK_CHECK(inact);
   tk::result("UI04-INACT", inact, "%d changements de contexte (algorithmes, modes, types) puis retour : autres valeurs conservees bit a bit ; violations %d%s%s", inactChecks, inactViol,
@@ -328,10 +416,11 @@ void testUi04Coverage(const std::string& mapPath) {
     undoRecipe(m, rec, before);
     ok ? ++bindOk : ++bindFail;
   }
-  const bool bind = bindOk == kNumParams && bindFail == 0;
+  const bool bind = exactUi && bindOk == kNumSoundParams && bindFail == 0 && lockedSeen == 84 && lockedBad == 0 &&
+                    sideWrites == 0 && restoreFail == 0 && host == 46;
   TK_CHECK(bind);
-  tk::result("UI04-BIND", bind, "%d/%d StableID edites par leur commande (Base hote = cible, aucune autre ecriture, retour ; potards OFF : aucune ecriture, decision du 2026-12-08) ; "
-             "echecs %d, ecritures annexes %d, retours %d ; dont potards OFF verrouilles %d, modifies %d%s%s", bindOk, kNumParams,
+  tk::result("UI04-BIND", bind, "%d/%d StableID edites par leur commande, %d/46 par l'hote (Base hote = cible, aucune autre ecriture, retour ; potards OFF : aucune ecriture, decision du 2026-12-08) ; "
+             "echecs %d, ecritures annexes %d, retours %d ; dont potards OFF verrouilles %d, modifies %d%s%s", bindOk, kNumSoundParams, host,
              bindFail, sideWrites, restoreFail, lockedSeen, lockedBad, firstFail.empty() ? "" : " ; premier ", firstFail.c_str());
   // R2-K (K-7) : pads de la nouvelle PERFORMANCE (le paramètre peut être d'abord trouvé dans un autre espace par la boucle
   // ci-dessus) : dans PERFORMANCE, la commande règle la valeur, le pad affiche la même
@@ -374,7 +463,8 @@ void testUi04Coverage(const std::string& mapPath) {
       const auto it = found.find(i);
       static const char* tn[] = {"Float", "Choice", "Bool", "Int"};
       f << i << '\t' << paramSpec(i).stableId << '\t' << paramSpec(i).name << '\t' << tn[static_cast<int>(paramSpec(i).type)] << '\t'
-        << (it != found.end() ? recipeText(m, it->second) : std::string("NON ATTEINT")) << '\t' << seenCount[i] << '\n';
+        << (it != found.end() ? recipeText(m, it->second) :
+            (isTensorParam(static_cast<ParamId>(i)) && host == 46 ? "HOTE SEUL" : "NON ATTEINT")) << '\t' << seenCount[i] << '\n';
     }
     tk::info("UI04 : cartographie -> %s", mapPath.c_str());
   }

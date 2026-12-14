@@ -8,6 +8,39 @@
 namespace sbd {
 static_assert(std::is_trivially_copyable_v<TensorImage>);
 
+std::uint32_t tensorSeed(const ParamValues& p) noexcept {
+  return tensorSeed(static_cast<std::uint16_t>(p.choice(ParamId::TensorMasterSeedHi)),
+                    static_cast<std::uint16_t>(p.choice(ParamId::TensorMasterSeedLo)));
+}
+
+TensorSettings tensorSettings(const ParamValues& p) noexcept {
+  using Id = ParamId;
+  TensorSettings s;
+  s.seed = tensorSeed(p);
+  s.locked = !p.flag(Id::TensorSeedMode);
+  s.policy = static_cast<tensor::MusicalPolicy>(p.choice(Id::TensorMusicalPolicy));
+  s.pattern = p.choice(Id::TensorPattern);
+  s.resyncBar = p.flag(Id::TensorResyncMode);
+  s.timing.division = p.choice(Id::TensorTimingDivision);
+  s.timing.swing = p.choice(Id::TensorTimingSwing);
+  s.timing.swung[0] = p.flag(Id::TensorSwingPitch);
+  s.mutation.enabled = p.flag(Id::TensorMutationEnabled);
+  s.mutation.probability = p.choice(Id::TensorMutationProbability);
+  s.mutation.range = p.choice(Id::TensorMutationRange);
+  s.mutation.root = p.choice(Id::TensorMutationRoot);
+  s.mutation.scale = static_cast<tensor::ScaleId>(p.choice(Id::TensorMutationScale));
+  static_assert(idx(Id::TensorCurveDLevel) == idx(Id::TensorCurveAEnabled) + 6 * tensor::curveCount - 1);
+  for (int c = 0; c < tensor::curveCount; ++c) {
+    const auto at = [c](Id first) { return static_cast<Id>(idx(first) + 6 * c); };
+    s.output[c] = p.flag(static_cast<Id>(idx(Id::TensorCurveAOutput) + c));
+    s.timing.swung[1 + c] = p.flag(static_cast<Id>(idx(Id::TensorSwingA) + c));
+    s.curves[c] = {p.flag(at(Id::TensorCurveAEnabled)), p.choice(at(Id::TensorCurveAProbability)),
+                   p.choice(at(Id::TensorCurveADeviation)), p.choice(at(Id::TensorCurveASpeed)),
+                   p.flag(at(Id::TensorCurveAPolarity)), p.choice(at(Id::TensorCurveALevel))};
+  }
+  return s;
+}
+
 bool TensorMemory::decode(tensor::Pattern& out) const {
   tensor::Pattern decoded;
   if (!tensor::decodePattern(pattern.data(), pattern.size(), decoded) ||

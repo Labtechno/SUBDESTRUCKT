@@ -35,6 +35,11 @@
 using namespace sbd;
 using namespace sbd::ui;
 
+// Même contrat explicite des 46 paramètres que UI04-COV, vérifié ici sur l'instance d'accessibilité.
+namespace tensor_host_access {
+int verify(SubdestrucktProcessor& p);
+}
+
 bool b2FrenchLiteral(const std::string& s);
 bool b2LookupKeyBefore(const std::string& pre);
 
@@ -463,7 +468,7 @@ void testB205Accessibility() {
         }
     std::string first;
     std::map<std::string, int> reasons;
-    for (int i = 0; i < kNumParams; ++i)
+    for (int i = 0; i < kNumSoundParams; ++i)
       if (passed.count(i) == 0) {
         const std::string w = seen.count(i) ? why[i] : std::string("jamais visible");
         ++reasons[w.substr(0, w.find(' '))];
@@ -471,10 +476,11 @@ void testB205Accessibility() {
       }
     juce::String detail;
     for (const auto& [w, n] : reasons) detail << juce::String::fromUTF8(w.c_str()) << " x" << n << " ; ";
-    const bool ok = static_cast<int>(passed.size()) == kNumParams;
+    const int host = tensor_host_access::verify(*r.p);
+    const bool ok = reasons.empty() && seen.size() == kNumSoundParams && seen == passed && host == 46;
     TK_CHECK(ok);
-    tk::result("AX-01", ok, "%zu/%d StableID exposes (titre = nom du registre, role, valeur affichee) ; %d etats explores, %d verifications ; ecarts %d%s%s%s%s",
-               passed.size(), kNumParams, states, checks, kNumParams - static_cast<int>(passed.size()), first.empty() ? "" : " premier ", first.c_str(),
+    tk::result("AX-01", ok, "%zu/%d StableID exposes (titre = nom du registre, role, valeur affichee), %d/46 via l'hote ; %d etats explores, %d verifications ; ecarts %d%s%s%s%s",
+               passed.size(), kNumSoundParams, host, states, checks, kNumParams - host - static_cast<int>(passed.size()), first.empty() ? "" : " premier ", first.c_str(),
                detail.isEmpty() ? "" : " ; motifs : ", detail.toRawUTF8());
   }
   // ---- AX-03 (a) : focus clavier de chaque occurrence visible, 12 configurations x contextes

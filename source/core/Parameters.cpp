@@ -15,7 +15,8 @@ constexpr ParamCategory categoryFor(ParamType t, bool automatable) {
 // Ordre = ordre de l'enum (même X-macro). L'ordre n'est PAS une identité : seule stableId l'est.
 constexpr ParamSpec kSpecs[kNumParams] = {
 #define SBD_PARAM(e, sid, nm, ty, un, mn, mx, df, sm, au, ve, dom, ra, rn, sc, hmn, hmx, ch, gr, st) \
-  {sid, nm, un, mn, mx, df, sm, au, categoryFor(ty, au), ve, "preset", ty, dom, ra, rn, sc, hmn, hmx, ch, gr, st},
+  {sid, nm, un, mn, mx, df, sm, au, categoryFor(ty, au), ve, isTensorParam(ParamId::e) ? "project" : "preset", \
+   ty, dom, ra, rn, sc, hmn, hmx, ch, gr, st},
 #include "ParamTable.inc"
 #undef SBD_PARAM
 };

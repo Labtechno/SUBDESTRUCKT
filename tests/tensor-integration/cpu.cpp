@@ -27,39 +27,46 @@ constexpr int warmup = 256, blocks = 2048;
 // par bloc et le même contenu entendu sur A1. Les quinze autres mémoires varient.
 struct Images {
   TensorImage model;
-  TensorSettings settings;
+  ParamValues settings;
   std::array<std::uint64_t, blocks> generations{};
   bool replace;
 
-  explicit Images(const std::string& mode) : replace(mode == "replace") {
+  Images(const std::string& mode, const ParamValues& sound) : settings(sound), replace(mode == "replace") {
     if (!replace && mode != "stable" && mode != "image") throw std::runtime_error("mode T3 inconnu");
     tensor::Sequencer native(48000.0);
     t2::load(native);
     model.patterns.fill(native.patterns[0]);
     model.notes = true;
-    settings.seed = 0x12345678;
-    settings.locked = true;
-    settings.mutation.enabled = mode == "image";
-    settings.mutation.probability = 75;
-    for (int c = 0; c < tensor::curveCount; ++c) settings.curves[c] = native.drift(c).settings;
+    settings[ParamId::TensorMasterSeedHi] = 0x1234;
+    settings[ParamId::TensorMasterSeedLo] = 0x5678;
+    settings[ParamId::TensorMutationEnabled] = mode == "image";
+    settings[ParamId::TensorMutationProbability] = 75;
+    for (int c = 0; c < tensor::curveCount; ++c) {
+      auto at = [c](ParamId first) { return static_cast<ParamId>(idx(first) + 6 * c); };
+      settings[at(ParamId::TensorCurveAEnabled)] = 1;
+      settings[at(ParamId::TensorCurveAProbability)] = 75;
+      settings[at(ParamId::TensorCurveADeviation)] = 65;
+      settings[at(ParamId::TensorCurveAPolarity)] = c >= 2;
+    }
   }
 
   void stage(Engine& e, int i) {
-    if (!settings.mutation.enabled) settings.mutation.probability = i % 101;
+    if (!settings.flag(ParamId::TensorMutationEnabled)) settings[ParamId::TensorMutationProbability] = i % 101;
     if (i != 0 && !replace) return;
     auto image = std::make_unique<TensorImage>(model);
-    image->generation = static_cast<std::uint64_t>(i + 1);
+    image->generation = e.tensorRevision() + 2;
     for (int m = 1; m < tensor::memoryCount; ++m)
       image->patterns[m].curves[3].original[tensor::stepCount - 1] = static_cast<std::uint16_t>(i + m);
-    e.publishTensor(std::move(image));
+    e.beginTensorUpdate();
+    e.finishTensorUpdate(std::move(image));
   }
 
   void observe(Engine& e, int i, bool proof) {
     const auto generation = e.tensorGeneration();
     const int applied = replace ? i : 0;
-    if (generation != static_cast<std::uint64_t>(applied + 1))
+    if (generation != 2 * static_cast<std::uint64_t>(applied + 1))
       throw std::runtime_error("génération T3 absente ou retardée au bloc " + std::to_string(i));
-    if (i >= warmup) generations[i - warmup] = generation;
+    if (i >= warmup) generations[i - warmup] = generation / 2;  // numéro de prise, deux marqueurs par génération
     if (proof) {
       const auto& seq = TensorTestAccess::bridge(e).sequencer();
       for (int m = 1; m < tensor::memoryCount; ++m)
@@ -128,7 +135,7 @@ int main(int argc, char** argv) try {
     }
   };
 #ifdef T3_CANDIDATE
-  Images images(mode);
+  Images images(mode, state.params);
   connect();
 #else
   std::vector<tensor::Output> prepared;
@@ -175,7 +182,7 @@ int main(int argc, char** argv) try {
 #ifdef T3_CANDIDATE
     images.stage(e, i);  // producteur, hors mesure
     const auto process = [&] {
-      e.setTensorSettings(images.settings);
+      e.setProjectParameters(images.settings, e.tensorRevision());
       e.process(l.data(), r.data(), size, &key, count);
     };
     if (proof || i < warmup) process();

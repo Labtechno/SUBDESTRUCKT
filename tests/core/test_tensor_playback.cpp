@@ -561,8 +561,94 @@ void eraseLastGate(bool tied) {
            control.retired == 3 && control.replaced == 0);
 }
 
+// Reproduire les deux fenêtres de course autour des 46 lectures typées.
+// Chaque moitié de la graine et chacun des pas identifient la même révision.
+void pairedImages() {
+  Machine m;
+  auto& e = m.e;
+  Grid grid;
+  using Id = sbd::ParamId;
+  auto p = sbd::ParamValues::defaults();
+  const auto read = [&](std::uint64_t revision, int high, int low) {
+    p[Id::TensorMasterSeedHi] = static_cast<float>(high);
+    p[Id::TensorMasterSeedLo] = static_cast<float>(low);
+    p[Id::TensorPattern] = static_cast<float>(low % 16);
+    e.setProjectParameters(p, revision);
+  };
+  const auto commit = [&](int n) {
+    e.finishTensorUpdate(std::make_unique<TensorImage>(score(2 * n)));
+  };
+  const auto verify = [&](int n) {
+    m.process(grid.host(m.calls * batchFrames));
+    const auto& seq = m.b.sequencer();
+    TK_CHECK(e.tensorGeneration() == std::uint64_t(2 * n) && sameImage(seq, score(2 * n)));
+    TK_CHECK(seq.random().seed() == 65537u * n && seq.requested() == n % 16);
+  };
+  e.beginTensorUpdate();
+  commit(1);
+  read(e.tensorRevision(), 1, 1);
+  verify(1);
+  auto first = e.tensorRevision();
+  e.beginTensorUpdate();
+  read(first, 1, 2);
+  verify(1);
+  read(e.tensorRevision(), 2, 1);
+  commit(2);
+  verify(1);
+  read(e.tensorRevision(), 2, 2);
+  verify(2);
+  read(e.tensorRevision(), 2, 2);
+  e.beginTensorUpdate();
+  commit(3);  // entre la dernière lecture et la prise
+  verify(2);
+  read(e.tensorRevision(), 3, 3);
+  verify(3);
+  e.collectTensorGarbage();
+  for (int n = 4; n <= 68; ++n) {
+    e.beginTensorUpdate();
+    commit(n);
+    read(e.tensorRevision(), n, n);
+    verify(std::min(n, 67));
+  }
+  TK_CHECK(!Access::canRetireTensor(e) && Access::tensorWaiting(e));
+  e.collectTensorGarbage();
+  verify(68);
+
+  std::atomic<int> high{68}, low{68};
+  std::atomic<int> next{68}, done{68};
+  std::thread producer([&] {
+    for (int n = 69; n <= 196; ++n) {
+      while (next.load() < n) std::this_thread::yield();
+      e.beginTensorUpdate();
+      high.store(n);
+      low.store(n);
+      commit(n);
+      e.collectTensorGarbage();
+      done.store(n);
+    }
+  });
+  for (int n = 69; n <= 196; ++n) {
+    next.store(n);
+    const auto revision = e.tensorRevision();
+    read(revision, high.load(), low.load());
+    m.process(grid.host(m.calls * batchFrames));
+    const auto serial = e.tensorGeneration();
+    const auto& seq = m.b.sequencer();
+    TK_CHECK(serial == std::uint64_t(2 * n) || serial == std::uint64_t(2 * n - 2));
+    TK_CHECK(seq.random().seed() == 65537u * (serial / 2) && seq.requested() == int(serial / 2 % 16));
+    TK_CHECK(sameImage(seq, score(serial)));
+    while (done.load() < n) std::this_thread::yield();
+    read(e.tensorRevision(), high.load(), low.load());
+    verify(n);
+  }
+  producer.join();
+  e.collectTensorGarbage();
+  TK_CHECK(m.allocations == 0 && !Access::tensorWaiting(e) && e.tensorRevision() == 392);
+}
+
 void realtime() {
   const int before = tk::state().failures;
+  pairedImages();
   eraseLastGate(false);
   eraseLastGate(true);
   Machine m;
@@ -636,7 +722,7 @@ void realtime() {
   TK_CHECK(m.allocations == 0 && e.telemetry().droppedEvents.load() == 0 && e.telemetry().nonFiniteResets.load() == 0);
   TK_CHECK(m.b.batches() == std::uint64_t(m.calls) && Access::retriggers(e) > 0);
   tk::result("T3-RT-01", tk::state().failures == before,
-             "%d blocs dont %d avec note, %lld publications, %lld remplacements, %lld retraits, %lld allocations/libérations audio",
+             "196 générations avec registre, puis %d blocs dont %d avec note, %lld publications, %lld remplacements, %lld retraits, %lld allocations/libérations audio",
              m.calls, sounded, control.published, control.replaced, control.retired, m.allocations);
 }
 }  // namespace

@@ -8,7 +8,7 @@ known=tests/known_failures.txt
 sed -nE 's/^    "(T[23]-[A-Z0-9-]+)": .*/\1/p' tests/tensor-integration/compare.py | sort > "$tmp/cases"
 awk '$1 == "t2" {print $2}' "$inv" | sort > "$tmp/ids"
 grep -qx 'T2-R1-01' "$tmp/cases"
-grep -qx 'T3-R1-01' "$tmp/cases"
+for id in T3-R1-01 T3-CPU-01 T3-REF-01; do grep -qx "$id" "$tmp/cases"; done
 diff -u "$tmp/cases" "$tmp/ids"
 diff -u "$tmp/cases" <(uniq "$tmp/cases")
 

@@ -1570,13 +1570,68 @@ add("fm.volume", "FM // TONE", "FM VOLUME", NX, "volume du moteur FM",
     "Sets the FM engine's volume before BALANCE, its filter and its distortion, without touching the modulation; 0 dB: original volume.")
 STATUT_REF["fm.volume"] = "validé par le propriétaire le 2026-12-05 à 23 h 00 (R2-T, FM VOLUME : « Oui, tout valider (Recommandé) »)"
 
+# TENSOR T3, plan §§ 2 et 8. Données seules, sans commande graphique.
+PAGE = "TENSOR"
+STATUT[PAGE] = "validé par le propriétaire le 2026-12-14 (TENSOR T3, plan § 8)"
+
+def tensor_text(key, family, nfr, pfr, nen, pen):
+    add("tensor." + key, "HÔTE", nen, family, nfr, pfr, nen, pen)
+
+tensor_text("timing_division", MC, "Division", "Règle la durée d’un pas.",
+            "Rate", "Sets the duration of a step.")
+tensor_text("timing_swing", NX, "Swing", "Retarde les contretemps des pistes activées.",
+            "Swing", "Delays offbeats on the enabled lanes.")
+for x in "ABCD":
+    tensor_text(f"curve_{x.lower()}_output", "INTERRUPTEUR", f"Sortie CV {x}", f"Active la sortie {x} vers la matrice.",
+                f"CV {x} Output", f"Enables output {x} to the matrix.")
+tensor_text("pattern", MC, "Pattern", "En lecture, change de pattern à la prochaine mesure.",
+            "Pattern", "During playback, switches patterns at the next bar.")
+tensor_text("musical_policy", MC, "Politique de Gate", "Choisit le comportement des Gates et des liaisons de notes.",
+            "Gate Policy: Legacy / Logical V1", "Selects how gates and ties behave.")
+tensor_text("mutation_enabled", "INTERRUPTEUR", "Mutation de hauteur", "Active les variations de hauteur à la lecture.",
+            "Pitch Mutation Enabled", "Enables pitch changes during playback.")
+tensor_text("mutation_probability", NX, "Probabilité de mutation", "Règle la probabilité de modifier une hauteur.",
+            "Pitch Mutation Probability", "Sets the chance of changing a pitch.")
+tensor_text("mutation_range", NX, "Étendue de mutation", "Limite le déplacement en degrés de la gamme.",
+            "Pitch Mutation Range in Degrees", "Limits pitch movement in scale degrees.")
+tensor_text("mutation_root", MC, "Fondamentale", "Choisit la fondamentale de la gamme de mutation.",
+            "Pitch Mutation Root", "Sets the root of the mutation scale.")
+tensor_text("mutation_scale", MC, "Gamme", "Choisit les notes admises pour la mutation.",
+            "Pitch Mutation Scale", "Selects the notes available for pitch mutation.")
+tensor_text("master_seed_hi", NX, "Graine, poids fort", "Règle une moitié de la graine de TENSOR.",
+            "Master Seed High Word", "Sets one half of the TENSOR seed.")
+tensor_text("master_seed_lo", NX, "Graine, poids faible", "Règle une moitié de la graine de TENSOR.",
+            "Master Seed Low Word", "Sets one half of the TENSOR seed.")
+tensor_text("seed_mode", MC, "Mode de graine", "Choisit entre tirages verrouillés et évolutifs.",
+            "Locked or Evolving", "Selects locked or evolving draws.")
+tensor_text("swing_pitch", "INTERRUPTEUR", "Swing des notes", "Applique le Swing aux hauteurs et aux Gates.",
+            "Swing Pitch Gate", "Applies swing to pitch and gate.")
+for x in "ABCD":
+    tensor_text(f"swing_{x.lower()}", "INTERRUPTEUR", f"Swing de la courbe {x}", f"Applique le Swing à la courbe {x}.",
+                f"Swing Curve {x}", f"Applies swing to curve {x}.")
+tensor_text("resync_mode", MC, "Resynchronisation", "Choisit le temps ou la mesure pour le recalage.",
+            "Resync Beat or Bar", "Selects beat or bar for resync.")
+for x in "ABCD":
+    tensor_text(f"curve_{x.lower()}_enabled", "INTERRUPTEUR", f"Variation {x}", f"Active les variations de la courbe {x}.",
+                f"Curve {x} Variation Enabled", f"Enables variation on curve {x}.")
+    tensor_text(f"curve_{x.lower()}_probability", NX, f"Probabilité {x}", f"Règle la probabilité d’exciter la dérive de {x}.",
+                f"Curve {x} Excitation Probability", f"Sets the chance of exciting drift on curve {x}.")
+    tensor_text(f"curve_{x.lower()}_deviation", NX, f"Déviation {x}", f"Règle l’amplitude de la dérive de {x}.",
+                f"Curve {x} Drift Deviation", f"Sets the drift deviation of curve {x}.")
+    tensor_text(f"curve_{x.lower()}_speed", MC, f"Demi-vie {x}", f"Règle la demi-vie de la dérive de {x} en noires.",
+                f"Curve {x} Drift Half Life", f"Sets the drift half-life of curve {x} in quarter notes.")
+    tensor_text(f"curve_{x.lower()}_polarity", MC, f"Polarité {x}", f"Choisit une sortie {x} unipolaire ou bipolaire.",
+                f"Curve {x} UNI or BI", f"Selects unipolar or bipolar output for curve {x}.")
+    tensor_text(f"curve_{x.lower()}_level", NX, f"Niveau {x}", f"Règle le niveau de sortie de {x}.",
+                f"Curve {x} Output Level", f"Sets the output level of curve {x}.")
+
 # contrôles : une bulle par référence ; aucun identifiant interne (StableID) dans un nom ou une phrase (RP-TXT-01)
 import re
 refs = [r[0] for r in rows]
 assert len(refs) == len(set(refs)), [x for x in refs if refs.count(x) > 1]
 for r in rows:
     for t in (r[5], r[6], r[7], r[8]):
-        assert not re.search(r"\b(wt|op[1-4]|fm|amp|lfo[1-4]|flt|dst|cross|perf|out|macro[1-4])\.[a-z_]", t), (r[0], t)
+        assert not re.search(r"\b(wt|op[1-4]|fm|amp|lfo[1-4]|flt|dst|cross|perf|out|macro[1-4]|tensor)\.[a-z_]", t), (r[0], t)
 
 out = sys.argv[1]
 with open(out, "w", encoding="utf-8", newline="") as f:

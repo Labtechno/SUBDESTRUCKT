@@ -1,6 +1,6 @@
 // SUBDESTRUCKT — R2-T (T-1) : FM VOLUME, réglage nouveau du moteur (accord du propriétaire du 2026-12-05, 21 h 53).
 // Critères écrits avant le code : docs/ARCH-UI-04-R2/T-PERFORMANCE-3/CAHIER-DES-CHARGES.md §5 et §8 (RT-FMVOL-01).
-//  RT-FMVOL-01  registre et état : fm.volume en fin de registre (version 6), état de format 6 en aller-retour exact,
+//  RT-FMVOL-01  registre et état : fm.volume en fin du préfixe sonore (version 6), état de format 6 en aller-retour exact,
 //               état de format 5 sans fm.volume chargé à 0 dB, format 5 portant fm.volume refusé
 //  RT-FMVOL-02  rendus : 0 dB explicite = défaut au bit près ; FM seul à -6,02 dB : RMS x 0,5 (+-1 %) ;
 //               WT seul : FM VOLUME sans effet, au bit près ; la suite du coeur (rendus de référence) passe inchangée
@@ -20,7 +20,8 @@ namespace {
 
 void testFmVolumeRegistry() {
   const auto& s = paramSpec(ParamId::FmVolume);
-  const bool reg = kNumParams == 735 && idx(ParamId::FmVolume) == 734 && std::string(s.stableId) == "fm.volume" && s.type == ParamType::Float &&
+  const bool reg = kNumSoundParams == 735 && kNumParams - kNumSoundParams == 46 && kNumParams == 781 &&
+                   idx(ParamId::FmVolume) == 734 && std::string(s.stableId) == "fm.volume" && s.type == ParamType::Float &&
                    s.minValue == -48.0f && s.maxValue == 6.0f && s.defaultValue == 0.0f && s.version == 6 && s.automatable && !s.randomizable;
   // aller-retour au format courant
   PluginState st = defaultState();
@@ -49,9 +50,9 @@ void testFmVolumeRegistry() {
   const bool ok = reg && round && v5ok && v5refused;
   TK_CHECK(ok);
   tk::result("RT-FMVOL-01", ok,
-             "registre : fm.volume en fin de liste (indice 734, %d parametres), dB -48 a +6, defaut 0, version 6, automatisable, hors RANDOMIZE %d ; "
+             "registre : fm.volume en fin du prefixe sonore (indice 734, %d parametres), dB -48 a +6, defaut 0, version 6, automatisable, hors RANDOMIZE %d ; "
              "etat de format %d en aller-retour exact %d ; format 5 sans fm.volume charge a 0 dB %d%s ; format 5 portant fm.volume refuse %d",
-             kNumParams, reg ? 1 : 0, kStateVersion, round ? 1 : 0, v5ok ? 1 : 0, err5.empty() ? "" : (" (" + err5 + ")").c_str(), v5refused ? 1 : 0);
+             kNumParams, reg ? 1 : 0, back.sourceVersion, round ? 1 : 0, v5ok ? 1 : 0, err5.empty() ? "" : (" (" + err5 + ")").c_str(), v5refused ? 1 : 0);
 }
 
 th::Scenario noteScenario(float balance, float fmVolumeDb, bool setVolume) {

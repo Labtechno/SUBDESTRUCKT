@@ -102,7 +102,7 @@ struct Analysis {
   bool enabled(int n) const { return n == 0 || n == kNodeBUS || p(at(tunes[n-1], 10)) >= .5; }
   bool effectiveMod(size_t i) const {
     const auto& r = s.mod.routes[i];
-    if (modStatus[i] != ModInactive::Active || r.depth == 0) return false;
+    if (idx(r.dest) < 0 || idx(r.dest) >= kNumSoundParams || modStatus[i] != ModInactive::Active || r.depth == 0) return false;
     if (!possible[static_cast<size_t>(r.source)]) {
       // A zero macro may still contribute through inversion, an offset, or a custom curve's origin.
       const float origin = r.invert ? 1.f : 0.f;
@@ -152,7 +152,7 @@ RandomContext computeRandomContext(const PluginState& s, RandomContextPurpose pu
   auto& used = result.parameters;
   auto put = [&](ParamId id, bool yes = true) { used[static_cast<size_t>(idx(id))] = yes; };
   auto group = [&](const char* name, bool yes) {
-    for (int i = 0; i < kNumParams; ++i) if (std::strcmp(paramSpec(i).group, name) == 0) used[static_cast<size_t>(i)] = yes;
+    for (int i = 0; i < kNumSoundParams; ++i) if (std::strcmp(paramSpec(i).group, name) == 0) used[static_cast<size_t>(i)] = yes;
   };
   group("wt", a.node[0]);
   put(ParamId::WtLevel, a.wtOutput && a.wtBalance); // an eligible zero level may bring a branch into the mix
@@ -285,7 +285,7 @@ RandomContext computeRandomContext(const PluginState& s, RandomContextPurpose pu
     if(type==6) put(at(ParamId::DstWt1D2FbMode,slot));
   }
   auto sourceParameters = [&] {
-    for(int i=0;i<kNumParams;++i) {
+    for(int i=0;i<kNumSoundParams;++i) {
       const auto id=static_cast<ParamId>(i); const auto& spec=paramSpec(i); ModSource source=ModSource::None;
       if(starts(spec.group,"env.") || starts(spec.group,"lfo")) modSourceFromName(spec.group,source);
       else if(std::strcmp(spec.group,"random")==0) {

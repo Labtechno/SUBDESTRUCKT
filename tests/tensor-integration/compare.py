@@ -102,8 +102,14 @@ def renders_t3(args, work):
     return f"référence 1a049546, 7 presets T2 identiques, {result}"
 
 
-def states(args, work):
-    a, b = args.ref / "t2_reference", args.candidate / "t2_reference"
+def states(args, work, t3=False):
+    a = (args.ref_t3 if t3 else args.ref) / "t2_reference"
+    b = args.candidate / "t2_reference"
+    require(not a.samefile(b), "lecteurs d'états non indépendants")
+    if t3:
+        require(not a.samefile(args.ref / "t2_reference"), "référence T3 non indépendante")
+        work = work / "states-t3"
+        work.mkdir()
     left, right = work / "previous", work / "new"
     for driver, path in ((a, left), (b, right)):
         path.mkdir()
@@ -111,23 +117,56 @@ def states(args, work):
     for driver, path in ((a, right), (b, left)):
         subprocess.run([driver, "verify", path], check=True)
     files = sorted(f.name for f in left.iterdir())
-    require(files and files == sorted(f.name for f in right.iterdir()), "inventaire des états")
+    require(len(files) == 388 and files == sorted(f.name for f in right.iterdir()), "inventaire des 388 états")
     v8 = work / "v8"
     v8.mkdir()
     subprocess.run([b, "export-v8", v8], check=True)
     expected = {f"{scope}-{role}-{letter}.state" for scope in ("daw", "preset")
                 for role in ("source", "via") for letter in "abcd"}
     require({f.name for f in v8.iterdir()} == expected, "inventaire des états v8")
-    subprocess.run([a, "reject-v8", v8], check=True)
-    with (args.out / "states-sha256.txt").open("w") as log:
+    if t3:
+        old8, v9 = work / "previous-v8", work / "v9"
+        old8.mkdir()
+        v9.mkdir()
+        subprocess.run([a, "export-v8", old8], check=True)
+        require({f.name for f in old8.iterdir()} == expected, "inventaire v8 de 1a049546")
+        for driver, path in ((a, v8), (b, old8)):
+            subprocess.run([driver, "verify-v8", path], check=True)
+        subprocess.run([b, "export-v9", v9], check=True)
+        expected9 = {f"{family}.state" for family in (
+            "timing", "output", "pattern", "policy", "mutation", "seed", "drift", "edit", "versions",
+            "counter", "config", "scopes", "alter", "b5", "c1", "complete")}
+        require({f.name for f in v9.iterdir()} == expected9, "inventaire des familles v9")
+        subprocess.run([a, "reject-v9", v9], check=True)
+    else:
+        subprocess.run([a, "reject-v8", v8], check=True)
+    with (args.out / ("states-t3-sha256.txt" if t3 else "states-sha256.txt")).open("w") as log:
         for name in files:
             first, second = (base / name for base in (left, right))
             x, y = first.read_bytes(), second.read_bytes()
             print(name, sha256(x).hexdigest(), sha256(y).hexdigest(), file=log)
             require(x and x == y, f"{name} états ou tirages différents")
         for name in sorted(expected):
-            print("v8", name, sha256((v8 / name).read_bytes()).hexdigest(), file=log)
+            new = (v8 / name).read_bytes()
+            if t3:
+                old = (old8 / name).read_bytes()
+                print("v8", name, sha256(old).hexdigest(), sha256(new).hexdigest(), file=log)
+                require(old and old == new, f"{name} états v8 différents")
+            else:
+                print("v8", name, sha256(new).hexdigest(), file=log)
+        if t3:
+            fingerprints = set()
+            for name in sorted(expected9):
+                digest = sha256((v9 / name).read_bytes()).hexdigest()
+                fingerprints.add(digest)
+                print("v9", name, digest, file=log)
+            require(len(fingerprints) == 16, "témoins v9 non distincts")
+            return f"1a049546, {len(files)} témoins et 16 v8 identiques dans les deux sens, 16 refus v9 atomiques"
     return f"{len(files)} fichiers identiques, v6/v7 dans les deux sens, tirages historiques et 16 refus v8 atomiques"
+
+
+def states_t3(args, work):
+    return states(args, work, t3=True)
 
 
 def floating_point(args, work):
@@ -276,6 +315,7 @@ CASES = {
     "T2-CPU-01": cpu,
     "T3-R1-01": renders_t3,
     "T3-CPU-01": cpu_t3,
+    "T3-REF-01": states_t3,
 }
 
 

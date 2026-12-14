@@ -1,6 +1,6 @@
 # SUBDESTRUCKT — Registre des paramètres (généré)
 
-Généré par `tools/gen_params.py` depuis la table compilée. 735 paramètres. Ne pas éditer.
+Généré par `tools/gen_params.py` depuis la table compilée. 781 paramètres. Ne pas éditer.
 
 | # | StableID | Nom | Type | Unité | Min | Max | Défaut | Auto | Rates | Domaine | Version |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -739,3 +739,49 @@ Généré par `tools/gen_params.py` depuis la table compilée. 735 paramètres. 
 | 732 | `lfo4.smooth` | LFO4 Smooth | Float | s | 0.0 | 1.0 | 0.0 | oui | C | Time | 5 |
 | 733 | `lfo4.oneshot` | LFO4 One Shot | Bool | — | 0 | 1 | 0 | non | E | Disc | 5 |
 | 734 | `fm.volume` | FM Volume | Float | dB | -48.0 | 6.0 | 0.0 | oui | C | Db | 6 |
+| 735 | `tensor.timing_division` | TENSOR Rate | Choice (1/2 / 1/4 / 1/8 / 1/16 / 1/32 / 1/64 / 1/4T / 1/8T / 1/16T / 1/32T / 1/64T) | — | 0 | 10 | 3 | oui | E | Disc | 9 |
+| 736 | `tensor.timing_swing` | TENSOR Swing | Int | % | 0 | 100 | 0 | oui | E | Disc | 9 |
+| 737 | `tensor.curve_a_output` | TENSOR CV A Output | Bool | — | 0 | 1 | 1 | oui | E | Disc | 9 |
+| 738 | `tensor.curve_b_output` | TENSOR CV B Output | Bool | — | 0 | 1 | 1 | oui | E | Disc | 9 |
+| 739 | `tensor.curve_c_output` | TENSOR CV C Output | Bool | — | 0 | 1 | 1 | oui | E | Disc | 9 |
+| 740 | `tensor.curve_d_output` | TENSOR CV D Output | Bool | — | 0 | 1 | 1 | oui | E | Disc | 9 |
+| 741 | `tensor.pattern` | TENSOR Pattern | Choice (A1 / A2 / A3 / A4 / A5 / A6 / A7 / A8 / B1 / B2 / B3 / B4 / B5 / B6 / B7 / B8) | — | 0 | 15 | 0 | oui | E | Disc | 9 |
+| 742 | `tensor.musical_policy` | TENSOR Gate Policy: Legacy / Logical V1 | Choice (Legacy / Logical V1) | — | 0 | 1 | 0 | non | E | Disc | 9 |
+| 743 | `tensor.mutation_enabled` | TENSOR Pitch Mutation Enabled | Bool | — | 0 | 1 | 0 | non | E | Disc | 9 |
+| 744 | `tensor.mutation_probability` | TENSOR Pitch Mutation Probability | Int | % | 0 | 100 | 0 | non | E | Disc | 9 |
+| 745 | `tensor.mutation_range` | TENSOR Pitch Mutation Range in Degrees | Int | — | 0 | 12 | 2 | non | E | Disc | 9 |
+| 746 | `tensor.mutation_root` | TENSOR Pitch Mutation Root | Choice (C / C# / D / D# / E / F / F# / G / G# / A / A# / B) | — | 0 | 11 | 0 | non | E | Disc | 9 |
+| 747 | `tensor.mutation_scale` | TENSOR Pitch Mutation Scale | Choice (Ionian / Dorian / Phrygian / Lydian / Mixolydian / Aeolian / Locrian / Major Pentatonic / Minor Pentatonic / Minor Blues / Harmonic Minor / Melodic Minor Ascending / Whole Tone / Diminished Half-Whole / Diminished Whole-Half) | — | 0 | 14 | 0 | non | E | Disc | 9 |
+| 748 | `tensor.master_seed_hi` | TENSOR Master Seed High Word | Int | — | 0 | 65535 | 0 | non | E | Disc | 9 |
+| 749 | `tensor.master_seed_lo` | TENSOR Master Seed Low Word | Int | — | 0 | 65535 | 1 | non | E | Disc | 9 |
+| 750 | `tensor.seed_mode` | TENSOR Locked or Evolving | Choice (Locked / Evolving) | — | 0 | 1 | 0 | non | E | Disc | 9 |
+| 751 | `tensor.swing_pitch` | TENSOR Swing Pitch Gate | Bool | — | 0 | 1 | 1 | non | E | Disc | 9 |
+| 752 | `tensor.swing_a` | TENSOR Swing Curve A | Bool | — | 0 | 1 | 1 | non | E | Disc | 9 |
+| 753 | `tensor.swing_b` | TENSOR Swing Curve B | Bool | — | 0 | 1 | 1 | non | E | Disc | 9 |
+| 754 | `tensor.swing_c` | TENSOR Swing Curve C | Bool | — | 0 | 1 | 1 | non | E | Disc | 9 |
+| 755 | `tensor.swing_d` | TENSOR Swing Curve D | Bool | — | 0 | 1 | 1 | non | E | Disc | 9 |
+| 756 | `tensor.resync_mode` | TENSOR Resync Beat or Bar | Choice (Beat / Bar) | — | 0 | 1 | 0 | non | E | Disc | 9 |
+| 757 | `tensor.curve_a_enabled` | TENSOR Curve A Variation Enabled | Bool | — | 0 | 1 | 0 | non | E | Disc | 9 |
+| 758 | `tensor.curve_a_probability` | TENSOR Curve A Excitation Probability | Int | % | 0 | 100 | 0 | non | E | Disc | 9 |
+| 759 | `tensor.curve_a_deviation` | TENSOR Curve A Drift Deviation | Int | % | 0 | 100 | 0 | non | E | Disc | 9 |
+| 760 | `tensor.curve_a_speed` | TENSOR Curve A Drift Half Life | Choice (0.5 / 1 / 2 / 4 / 8 / 16 / 32 / 64 / 128) | — | 0 | 8 | 4 | non | E | Disc | 9 |
+| 761 | `tensor.curve_a_polarity` | TENSOR Curve A UNI or BI | Choice (UNI / BI) | — | 0 | 1 | 0 | non | E | Disc | 9 |
+| 762 | `tensor.curve_a_level` | TENSOR Curve A Output Level | Int | % | 0 | 100 | 100 | non | E | Disc | 9 |
+| 763 | `tensor.curve_b_enabled` | TENSOR Curve B Variation Enabled | Bool | — | 0 | 1 | 0 | non | E | Disc | 9 |
+| 764 | `tensor.curve_b_probability` | TENSOR Curve B Excitation Probability | Int | % | 0 | 100 | 0 | non | E | Disc | 9 |
+| 765 | `tensor.curve_b_deviation` | TENSOR Curve B Drift Deviation | Int | % | 0 | 100 | 0 | non | E | Disc | 9 |
+| 766 | `tensor.curve_b_speed` | TENSOR Curve B Drift Half Life | Choice (0.5 / 1 / 2 / 4 / 8 / 16 / 32 / 64 / 128) | — | 0 | 8 | 4 | non | E | Disc | 9 |
+| 767 | `tensor.curve_b_polarity` | TENSOR Curve B UNI or BI | Choice (UNI / BI) | — | 0 | 1 | 0 | non | E | Disc | 9 |
+| 768 | `tensor.curve_b_level` | TENSOR Curve B Output Level | Int | % | 0 | 100 | 100 | non | E | Disc | 9 |
+| 769 | `tensor.curve_c_enabled` | TENSOR Curve C Variation Enabled | Bool | — | 0 | 1 | 0 | non | E | Disc | 9 |
+| 770 | `tensor.curve_c_probability` | TENSOR Curve C Excitation Probability | Int | % | 0 | 100 | 0 | non | E | Disc | 9 |
+| 771 | `tensor.curve_c_deviation` | TENSOR Curve C Drift Deviation | Int | % | 0 | 100 | 0 | non | E | Disc | 9 |
+| 772 | `tensor.curve_c_speed` | TENSOR Curve C Drift Half Life | Choice (0.5 / 1 / 2 / 4 / 8 / 16 / 32 / 64 / 128) | — | 0 | 8 | 4 | non | E | Disc | 9 |
+| 773 | `tensor.curve_c_polarity` | TENSOR Curve C UNI or BI | Choice (UNI / BI) | — | 0 | 1 | 0 | non | E | Disc | 9 |
+| 774 | `tensor.curve_c_level` | TENSOR Curve C Output Level | Int | % | 0 | 100 | 100 | non | E | Disc | 9 |
+| 775 | `tensor.curve_d_enabled` | TENSOR Curve D Variation Enabled | Bool | — | 0 | 1 | 0 | non | E | Disc | 9 |
+| 776 | `tensor.curve_d_probability` | TENSOR Curve D Excitation Probability | Int | % | 0 | 100 | 0 | non | E | Disc | 9 |
+| 777 | `tensor.curve_d_deviation` | TENSOR Curve D Drift Deviation | Int | % | 0 | 100 | 0 | non | E | Disc | 9 |
+| 778 | `tensor.curve_d_speed` | TENSOR Curve D Drift Half Life | Choice (0.5 / 1 / 2 / 4 / 8 / 16 / 32 / 64 / 128) | — | 0 | 8 | 4 | non | E | Disc | 9 |
+| 779 | `tensor.curve_d_polarity` | TENSOR Curve D UNI or BI | Choice (UNI / BI) | — | 0 | 1 | 0 | non | E | Disc | 9 |
+| 780 | `tensor.curve_d_level` | TENSOR Curve D Output Level | Int | % | 0 | 100 | 100 | non | E | Disc | 9 |

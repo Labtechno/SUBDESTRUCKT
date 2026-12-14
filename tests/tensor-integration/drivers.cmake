@@ -12,6 +12,7 @@ function(sbd_add_comparison_drivers)
   target_compile_definitions(t2_render PRIVATE JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1
                              ${SUBDESTRUCKT_JUCE_DEFINITIONS})
   if(T2_CANDIDATE)
+    target_compile_definitions(t2_reference PRIVATE T3_CANDIDATE=1)
     target_compile_definitions(t2_cpu PRIVATE T2_CANDIDATE=1)
     target_include_directories(t2_cpu PRIVATE "${CMAKE_SOURCE_DIR}/tests")
     # La mesure des prises T3 ne doit rien ajouter au chemin chronométré de T2.

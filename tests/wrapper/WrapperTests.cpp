@@ -17,6 +17,7 @@
 
 #include "TestKit.h"
 #include "plugin/PluginProcessor.h"
+#include "support/TensorTestAccess.h"
 #include "ui/day/DayStyle.h"
 #include "ui/DisplayPrefs.h"
 #include "ui/HelpBubbles.h"
@@ -88,18 +89,51 @@ bool sameFloats(const std::vector<float>& a, const std::vector<float>& b) {
   return a.size() == b.size() && std::memcmp(a.data(), b.data(), a.size() * sizeof(float)) == 0;
 }
 
-void testRealtimeAndLatency() {
+// G-18w : le scénario historique garde sa suite de tirages modulo 735.
+// La seconde passe relit un vrai projet TENSOR et tire sur tout le registre.
+long long realtimeCampaign(bool tensorActive, bool& latOk, int& playing) {
+  struct PlayHead final : juce::AudioPlayHead {
+    PositionInfo position;
+    juce::Optional<PositionInfo> getPosition() const override { return position; }
+  };
   long long total = 0;
-  bool latOk = true;
+  const unsigned count = tensorActive ? kNumParams : kNumSoundParams;
   for (double fs : kRates) {
     for (int block : {32, 512}) {
+      PlayHead host;
       SubdestrucktProcessor p;
+      bool observed = false;
+      if (tensorActive) {
+        auto state = defaultState();
+        tensor::Pattern pattern;
+        for (int i = 0; i < pattern.length; ++i) {
+          pattern.steps[i] = static_cast<std::uint8_t>(128 + 60 + i % 4);
+          for (int k = 0; k < tensor::curveCount; ++k)
+            pattern.curves[k].original[i] = static_cast<std::uint16_t>((i + k + 1) * tensor::curveMax / 20);
+        }
+        char ab[tensor::encodedSize + 1], cd[tensor::extraCurvesSize + 1];
+        tensor::encodePattern(pattern, ab);
+        tensor::encodeExtraCurves(pattern, cd);
+        for (auto& mem : state.tensor.memories) mem = {ab, cd};
+        const auto text = encodeState(state, "G-18w", StateScope::Daw);
+        p.setStateInformation(text.data(), static_cast<int>(text.size()));
+        TK_CHECK(p.snapshotState().tensor == state.tensor);
+        host.position.setBpm(120.0);
+        host.position.setIsPlaying(true);
+        p.setPlayHead(&host);
+      }
       std::mt19937 rng(static_cast<unsigned>(fs) + static_cast<unsigned>(block));
       int step = 0;
       auto automation = [&](int pos) {
+        if (tensorActive) {
+          host.position.setTimeInSamples(pos);
+          host.position.setPpqPosition(2.0 * pos / fs);
+          const auto& bridge = TensorTestAccess::bridge(p.engine());
+          observed = observed || (bridge.batches() > 0 && bridge.emitted() >= 0);
+        }
         // thread de contrôle simulé : automation hôte et transactions de topologie entre deux blocs
         if (pos % (block * 16) == 0) {
-          auto* prm = p.parameters().param(static_cast<int>(rng() % kNumParams));
+          auto* prm = p.parameters().param(static_cast<int>(rng() % count));
           prm->setValueNotifyingHost(static_cast<float>(rng() % 1000) / 999.0f);
         }
         if (pos > 0 && pos % static_cast<int>(0.1 * fs) < block) {
@@ -116,6 +150,7 @@ void testRealtimeAndLatency() {
         if (pos == static_cast<int>(0.6 * fs) / block * block) p.requestPanic();
       };
       const auto r = renderProcessor(p, fs, block, static_cast<int>(fs), notes(fs), automation);
+      if (observed) ++playing;
       total += r.allocations;
       const int expected = fs == 44100.0 ? 32 : 0;
       latOk = latOk && p.getLatencySamples() == expected;
@@ -124,9 +159,18 @@ void testRealtimeAndLatency() {
       TK_CHECK(finite);
     }
   }
-  TK_CHECK(total == 0);
-  tk::result("G-18w", total == 0, "AudioProcessor::processBlock : %lld allocation(s)/liberation(s) (4 frequences x blocs 32/512, notes, CC120, automation, transactions de topologie)",
-             total);
+  return total;
+}
+
+void testRealtimeAndLatency() {
+  bool latOk = true;
+  int playing = 0;
+  const auto historical = realtimeCampaign(false, latOk, playing);
+  const auto project = realtimeCampaign(true, latOk, playing);
+  const bool ok = historical == 0 && project == 0 && playing == 8;
+  TK_CHECK(ok);
+  tk::result("G-18w", ok, "AudioProcessor::processBlock : allocations/liberations 735=%lld, 781=%lld, notes TENSOR %d/8 "
+             "(2 x 4 frequences x blocs 32/512, notes, CC120, automation, transactions de topologie)", historical, project, playing);
   TK_CHECK(latOk);
   tk::result("G-06w", latOk, "latence declaree a l'hote (setLatencySamples) : 32 a 44,1 kHz, 0 a 48/88,2/96 kHz");
 }
@@ -1046,6 +1090,7 @@ void snapshotUi04(const std::string& prefix);
 // ARCH-UI-04-R1 (tests/wrapper/TaR1Tests.cpp)
 void testTaR1Wrapper();
 void testTensorHost();
+void testTensorProject();
 // ARCH-UI-04-R2-B2-01 (tests/wrapper/GestureTests.cpp) : reproductions PB-01 / PB-02, tests permanents (CE-B2-01)
 void testGestureReproduction();
 // ARCH-UI-04-R2-B2-02 (tests/wrapper/R2B2Tests.cpp) : fondation R1 (identifiants, libelles)
@@ -1519,6 +1564,7 @@ int main(int argc, char** argv) {
   std::fprintf(stderr, "[ARCH-G4.3 : TRANSPORT AUTHORIZATION]\n");
   testTransportWrapper();
   testTensorHost();
+  testTensorProject();
   testTaR1Wrapper();
   testGestureReproduction();
   testR2B2Foundation();

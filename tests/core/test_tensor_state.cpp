@@ -137,7 +137,8 @@ void formats(StateScope scope) {
       s.routes.front().enabled = true;
       const auto bytes = encodeState(s, writer, scope);
       for (int v = 2; v <= 7; ++v) reject(asVersion(bytes, v));
-      reject(asVersion(bytes, 9));
+      reject(asVersion(bytes, 9));  // v8 sans section de projet
+      reject(asVersion(bytes, 10)); // version future
       auto unknown = bytes;
       const auto name = unknown.find("tensor.");
       if (TK_CHECK(name != std::string::npos)) {

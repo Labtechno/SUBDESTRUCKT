@@ -9,9 +9,30 @@
 #include "RenderHelper.h"
 #include "TestKit.h"
 #include "core/StateCodec.h"
+#include "support/TensorTestAccess.h"
 
 using namespace sbd;
 using Op = RouteTable::Op;
+
+// Campagnes G-15 et G-15c. Chaque mémoire joue, quel que soit le Pattern tiré.
+// Les tirages du suffixe ont leur propre flux pour conserver le corpus sonore.
+namespace tensor_bounds {
+void setup(Engine& e) {
+  auto image = std::make_unique<TensorImage>();
+  image->generation = 1;
+  image->notes = true;
+  for (auto& pattern : image->patterns) {
+    pattern.length = 4;
+    pattern.steps[0] = 128 + 55;
+    pattern.steps[1] = 128 + 62;
+    pattern.steps[3] = 128 + 60;
+  }
+  e.publishTensor(std::move(image));
+}
+bool active(const Engine& e) {
+  return e.tensorGeneration() == 1 && TensorTestAccess::bridge(e).output().gate > 0;
+}
+}  // namespace tensor_bounds
 
 namespace {
 
@@ -441,19 +462,22 @@ void testTransitions() {
 
 // ---------------------------------------------------------------- G-15 bornes numériques
 void testBounds() {
-  std::mt19937_64 rng(0x5EEDBEEFULL);
+  std::mt19937_64 rng(0x5EEDBEEFULL), settings(0x54334715ULL);
   int configs = 0, bad = 0;
   unsigned pmClamps = 0, outClamps = 0;
-  for (int c = 0; c < 200; ++c) {
+  for (int c = 0; c < 400; ++c) {
+    if (c == 200) rng.seed(0x5EEDBEEFULL);
+    const bool project = c >= 200;
+    const int count = project ? kNumParams : kNumSoundParams;
     th::Scenario s;
     s.fs = kRates[rng() % 4];
     const int blocks[5] = {32, 64, 128, 256, 512};
     s.block = blocks[rng() % 5];
     s.samples = static_cast<long long>(s.fs * 2.0);
-    for (int p = 0; p < kNumParams; ++p) {
+    for (int p = 0; p < count; ++p) {
       const auto& sp = paramSpec(p);
       std::uniform_real_distribution<float> u(sp.minValue, sp.maxValue);
-      s.params.v[static_cast<size_t>(p)] = u(rng);
+      s.params.v[static_cast<size_t>(p)] = u(p < kNumSoundParams ? rng : settings);
     }
     RouteTable t;
     for (int k = 0; k < 8; ++k) {
@@ -470,9 +494,18 @@ void testBounds() {
     }
     std::uniform_real_distribution<float> u01(0.0f, 1.0f);
     std::mt19937_64 prng(rng());
-    s.beforeBlock = [&prng, u01](Engine&, ParamValues& p, RouteTable&, long long) mutable {
+    bool active = false;
+    s.beforeBlock = [&prng, &active, count, project, u01](Engine& e, ParamValues& p, RouteTable&, long long pos) mutable {
+      if (project) {
+        if (pos == 0) {
+          tensor_bounds::setup(e);
+          TransportInfo t;
+          t.valid = t.playing = true;
+          e.setTransport(t);
+        } else if (tensor_bounds::active(e)) active = true;
+      }
       if (prng() % 50 == 0) {  // automation aléatoire en cours de rendu
-        const int k = static_cast<int>(prng() % kNumParams);
+        const int k = static_cast<int>(prng() % count);
         const auto& sp = paramSpec(k);
         p.v[static_cast<size_t>(k)] = sp.minValue + u01(prng) * (sp.maxValue - sp.minValue);
       }
@@ -481,11 +514,11 @@ void testBounds() {
     ++configs;
     pmClamps += r.pmClamp;
     outClamps += r.outputClamp;
-    if (r.nonFinite != 0 || r.outputClamp != 0 || r.pmClamp != 0 || !allFinite(r.L)) ++bad;
+    if (r.nonFinite != 0 || r.outputClamp != 0 || r.pmClamp != 0 || !allFinite(r.L) || (project && !active)) ++bad;
   }
-  const bool ok = bad == 0;
+  const bool ok = configs == 400 && bad == 0;
   TK_CHECK(ok);
-  tk::result("G-15", ok, "%d configurations aleatoires x 2 s (parametres, topologies, notes, automation) : %d en defaut ; garde |y|>32 : %u ; borne PM +/-32 rad atteinte : %u",
+  tk::result("G-15", ok, "%d configurations aleatoires x 2 s (200 son + 200 TENSOR, topologies, notes, automation) : %d en defaut ; garde |y|>32 : %u ; borne PM +/-32 rad atteinte : %u",
              configs, bad, outClamps, pmClamps);
 }
 

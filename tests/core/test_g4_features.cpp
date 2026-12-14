@@ -20,12 +20,17 @@ using namespace sbd;
 using namespace g4;
 using Op = RouteTable::Op;
 
+namespace tensor_bounds {
+void setup(Engine&);
+bool active(const Engine&);
+}  // namespace tensor_bounds
+
 namespace {
 
 // ------------------------------------------------------------------ ST-01 / ST-03 / ST-02
-PluginState randomState(std::mt19937_64& rng, int sourceCount = 33) {
+PluginState randomState(std::mt19937_64& rng, int sourceCount = 33, int paramCount = 735) {
   PluginState s;
-  for (int p = 0; p < kNumParams; ++p) {
+  for (int p = 0; p < paramCount; ++p) {
     const auto& sp = paramSpec(p);
     std::uniform_real_distribution<float> u(sp.minValue, sp.maxValue);
     s.params.v[static_cast<size_t>(p)] = sanitize(static_cast<ParamId>(p), u(rng));
@@ -46,7 +51,7 @@ PluginState randomState(std::mt19937_64& rng, int sourceCount = 33) {
     r.source = static_cast<ModSource>(1 + rng() % sourceCount);
     if (r.source >= ModSource::Macro1 && r.source <= ModSource::Macro4) r.source = ModSource::Lfo1;
     int d;
-    do d = static_cast<int>(rng() % kNumParams);
+    do d = static_cast<int>(rng() % 735);
     while (paramSpec(d).type != ParamType::Float);
     r.dest = static_cast<ParamId>(d);
     r.depth = b(rng);
@@ -90,20 +95,32 @@ void testStateV2() {
   int bad = 0;
   // Série historique intacte, puis mêmes tirages avec les quatre sources ajoutées.
   auto extended = rng;
-  for (int i = 0; i < 600; ++i) {
-    const PluginState s = i < 300 ? randomState(rng) : randomState(extended, kNumModSources - 1);
+  static_assert(kNumSoundParams == 735 && kNumParams == 781 && kNumModSources == 38);
+  std::mt19937_64 project(0x57A7E9ULL);
+  auto projectExtended = project;
+  for (int i = 0; i < 1200; ++i) {
+    const bool v9 = i >= 600;
+    const bool allSources = (i % 600) >= 300;
+    auto& stream = v9 ? (allSources ? projectExtended : project) : (allSources ? extended : rng);
+    const PluginState s = randomState(stream, allSources ? 37 : 33, v9 ? 781 : 735);
     PluginState back;
     std::string err;
     const std::string txt = encodeState(s, "w", StateScope::Daw);
-    if (!decodeState(txt, back, err) || !(back == s) || encodeState(back, "w", StateScope::Daw) != txt) {
+    if (!decodeState(txt, back, err) || !(back == s) || encodeState(back, "w", StateScope::Daw) != txt ||
+        back.tensorSection != v9 || (back.sourceVersion == 9) != v9) {
       if (bad < 3) tk::info("ST-01 echec : %s", err.c_str());
       ++bad;
     }
     PluginState pre;
-    if (!decodeState(encodeState(s, "w", StateScope::Preset), pre, err) || pre.hasInstance || pre.params != s.params) ++bad;
+    auto sound = s;
+    sound.instance = {};
+    for (int p = 735; p < 781; ++p) sound.params.v[static_cast<std::size_t>(p)] = paramSpec(p).defaultValue;
+    const auto preset = encodeState(s, "w", StateScope::Preset);
+    if (!decodeState(preset, pre, err) || pre.hasInstance || pre.tensorSection || pre != sound ||
+        preset != encodeState(sound, "w", StateScope::Preset) || preset != encodeState(pre, "w", StateScope::Preset)) ++bad;
   }
   TK_CHECK(bad == 0);
-  tk::result("ST-01", bad == 0, "300 etats historiques + 300 etats avec 37 sources (matrice, courbes, noms UTF-8, seeds, instance) : aller-retour exact, scope preset sans instance (%d echecs)", bad);
+  tk::result("ST-01", bad == 0, "300 etats x 33/37 sources x 735/781 parametres, projets et presets exacts (%d echecs)", bad);
 
   PluginState s = randomState(rng);
   const std::string good = encodeState(s, "w", StateScope::Daw);
@@ -781,10 +798,13 @@ void testRngChaos() {
 // ------------------------------------------------------------------ G-15b / G-15c
 void testBoundsExtended() {
   for (int variant = 0; variant < 2; ++variant) {
-    std::mt19937_64 rng(0x5EEDBEEFULL + static_cast<unsigned>(variant));
+    const auto seed = 0x5EEDBEEFULL + static_cast<unsigned>(variant);
+    std::mt19937_64 rng(seed), settings(0x543315cULL);
     int bad = 0;
     unsigned guard = 0;
-    for (int c = 0; c < 200; ++c) {
+    for (int c = 0; c < 200 * (1 + variant); ++c) {
+      if (c == 200) rng.seed(seed);
+      const bool campaign = c >= 200;
       G4Scenario sc;
       const double rates[4] = {44100.0, 48000.0, 88200.0, 96000.0};
       sc.fs = rates[rng() % 4];
@@ -792,11 +812,11 @@ void testBoundsExtended() {
       sc.block = blocks[rng() % 5];
       sc.samples = static_cast<long long>(sc.fs * 2.0);
       sc.state = defaultState();
-      const int np = variant == 0 ? kNumV1Params : kNumParams;
+      const int np = variant == 0 ? kNumV1Params : (campaign ? kNumParams : kNumSoundParams);
       for (int p = 0; p < np; ++p) {
         const auto& sp = paramSpec(p);
         std::uniform_real_distribution<float> u(sp.minValue, sp.maxValue);
-        sc.state.params.v[static_cast<size_t>(p)] = sanitize(static_cast<ParamId>(p), u(rng));
+        sc.state.params.v[static_cast<size_t>(p)] = sanitize(static_cast<ParamId>(p), u(p < kNumSoundParams ? rng : settings));
       }
       if (variant == 1) {
         auto& pv = sc.state.params;
@@ -822,14 +842,23 @@ void testBoundsExtended() {
         sc.events.push_back(MidiEvent::noteOn(at, note, 1 + static_cast<int>(rng() % 127)));
         sc.events.push_back(MidiEvent::noteOff(std::min<int>(at + 20000, static_cast<int>(sc.samples - 1)), note));
       }
+      bool active = false;
+      if (campaign) {
+        sc.transport.valid = sc.transport.playing = true;
+        sc.beforeBlock = [&active](Engine& e, ParamValues&, long long pos) {
+          if (pos == 0) tensor_bounds::setup(e);
+          else if (tensor_bounds::active(e)) active = true;
+        };
+      }
       const auto r = renderG4(sc);
       guard += r.clamp;
-      if (r.nonFinite != 0 || r.clamp != 0 || !allFinite(r.L)) ++bad;
+      if (r.nonFinite != 0 || r.clamp != 0 || !allFinite(r.L) || (campaign && !active)) ++bad;
     }
     const bool ok = bad == 0;
     TK_CHECK(ok);
-    tk::result(variant == 0 ? "G-15b" : "G-15c", ok, "%s : 200 configurations x 2 s : %d en defaut ; garde |y|>32 : %u",
-               variant == 0 ? "espace des 22 parametres v1 (protocole G-15)" : "tous parametres, gains de sortie <= 0 dB", bad, guard);
+    tk::result(variant == 0 ? "G-15b" : "G-15c", ok, "%s : %d configurations x 2 s : %d en defaut ; garde |y|>32 : %u",
+               variant == 0 ? "espace des 22 parametres v1 (protocole G-15)" : "200 son + 200 TENSOR, gains de sortie <= 0 dB",
+               200 * (1 + variant), bad, guard);
   }
 }
 

@@ -65,6 +65,7 @@ bool destinationProtected(ParamId id, const RandomOptions& opt) {
   return opt.locks.count(id) || (!opt.includeEnvelopeDelays && envelopeDelay(id));
 }
 bool eligible(ParamId id, const RandomOptions& opt, bool evolveLinks = false) {
+  if (idx(id) < 0 || idx(id) >= kNumSoundParams) return false;
   const auto& s = paramSpec(id);
   if (!s.randomizable || destinationProtected(id, opt)) return false;
   // Préserver le départ des cinq enveloppes par défaut, y compris les délais déjà non nuls.
@@ -95,6 +96,7 @@ const char* randomFamilyName(RandomFamily f) noexcept {
 }
 
 bool paramInFamily(ParamId id, RandomFamily f) noexcept {
+  if (idx(id) < 0 || idx(id) >= kNumSoundParams) return false;
   const char* g = paramSpec(id).group;
   switch (f) {
     case RandomFamily::Wavetable: return std::strcmp(g, "wt") == 0;
@@ -262,7 +264,7 @@ bool randomModLinks(PluginState& state, const RandomOptions& opt, bool mutate, R
   std::vector<ModEndpoints> endpoints;
   for (int s = 1; s < kNumModSources; ++s) {
     if (isTensorSource(static_cast<ModSource>(s))) continue;  // avant mélange, sans tirage supplémentaire
-    for (int d = 0; d < kNumParams; ++d) {
+    for (int d = 0; d < kNumSoundParams; ++d) {
       const auto id = static_cast<ParamId>(d);
       if (paramModulatable(id) && !destinationProtected(id, opt)) endpoints.push_back({static_cast<ModSource>(s), id});
     }
@@ -403,7 +405,7 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
       ++res.changed;
     }
   }
-  for (int i = 0; i < kNumParams; ++i) {
+  for (int i = 0; i < kNumSoundParams; ++i) {
     const auto id = static_cast<ParamId>(i);
     if (!eligible(id, opt)) continue;
     const auto& s = paramSpec(i);
@@ -437,12 +439,12 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
     // Randomize returns them to factory defaults; Mutate retains the incoming values.
     // Each value is normalized at most once, never re-randomized. Recheck dependencies after every wave.
     const auto purpose = mutate ? RandomContextPurpose::Variation : RandomContextPurpose::ResetInactive;
-    std::array<bool, kNumParams> skipped{};
+    std::array<bool, kNumSoundParams> skipped{};
     bool restored;
     do {
       restored = false;
       const auto context = computeRandomContext(w, purpose);
-      for (int i = 0; i < kNumParams; ++i) {
+      for (int i = 0; i < kNumSoundParams; ++i) {
         const auto id = static_cast<ParamId>(i);
         if (!eligible(id, opt) || context.active(id)) continue;
         skipped[static_cast<size_t>(i)] = true;
@@ -457,7 +459,7 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
     res.skippedInactive = static_cast<int>(std::count(skipped.begin(), skipped.end(), true));
     if (!mutate) {
       const auto finalContext = computeRandomContext(w, purpose);
-      for (int i = 0; i < kNumParams; ++i) {
+      for (int i = 0; i < kNumSoundParams; ++i) {
         const auto id = static_cast<ParamId>(i);
         if (eligible(id,opt) && !finalContext.active(id) && w.params[id] == paramSpec(id).defaultValue &&
             state.params[id] != w.params[id]) ++res.resetInactive;
@@ -465,7 +467,7 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
     }
     res.changed = 0;
     if (w.bank != state.bank) ++res.changed;
-    for (int i = 0; i < kNumParams; ++i) if (w.params.v[static_cast<size_t>(i)] != state.params.v[static_cast<size_t>(i)]) ++res.changed;
+    for (int i = 0; i < kNumSoundParams; ++i) if (w.params.v[static_cast<size_t>(i)] != state.params.v[static_cast<size_t>(i)]) ++res.changed;
     if (w.routes != state.routes) ++res.changed;
     if (!(w.mod == state.mod)) ++res.changed;
   }
@@ -481,7 +483,16 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
     res.changed = 0;
     return res;
   }
-  state = std::move(w);
+  std::copy_n(w.params.v.begin(), kNumSoundParams, state.params.v.begin());
+  state.routes = std::move(w.routes);
+  state.nextRouteId = w.nextRouteId;
+  state.mod = std::move(w.mod);
+  state.bank = std::move(w.bank);
+  state.bankRaw = std::move(w.bankRaw);
+  state.bankName = std::move(w.bankName);
+  state.bankNx = w.bankNx;
+  state.bankNy = w.bankNy;
+  state.streamCounters = w.streamCounters;
   res.ok = true;
   return res;
 }
@@ -491,6 +502,7 @@ OpResult mutateState(PluginState& state, const RandomOptions& opt) { return rand
 
 // ---------------------------------------------------------------- Evolve
 bool Evolver::whitelisted(ParamId id) noexcept {
+  if (idx(id) < 0 || idx(id) >= kNumSoundParams) return false;
   const auto& s = paramSpec(id);
   return s.type == ParamType::Float && s.randomizable && (s.rates & (kRateControl | kRateAudio)) != 0;
 }
@@ -502,7 +514,7 @@ void Evolver::start(const PluginState& anchor, const RandomOptions& opt, EvolveM
   seed_ = anchor.seed;
   counter_ = anchor.streamCounters[2];
   const auto context = opt.contextual ? computeRandomContext(anchor) : RandomContext{};
-  for (int i = 0; i < kNumParams; ++i) {
+  for (int i = 0; i < kNumSoundParams; ++i) {
     const auto id = static_cast<ParamId>(i);
     active_[static_cast<size_t>(i)] = whitelisted(id) && eligible(id, opt, true);
     if (opt.contextual && !context.active(id)) active_[static_cast<size_t>(i)] = false;
@@ -524,7 +536,7 @@ void Evolver::step(double dt) {
   const double sc = opt_.profile == RandomProfile::Custom ? 1.0 : profileScale(opt_.profile);
   const double bound = std::min(1.0, std::max(0.0, static_cast<double>(opt_.intensity))) * sc * 0.25;
   const double sigma = bound * std::sqrt(std::max(dt, 0.0) * rate_);
-  for (int i = 0; i < kNumParams; ++i) {
+  for (int i = 0; i < kNumSoundParams; ++i) {
     const auto ii = static_cast<size_t>(i);
     if (!active_[ii]) continue;
     double o = off_[ii];
@@ -538,6 +550,7 @@ void Evolver::step(double dt) {
 }
 
 float Evolver::apply(ParamId id, float base) const noexcept {
+  if (idx(id) < 0 || idx(id) >= kNumSoundParams) return base;
   const auto i = static_cast<size_t>(idx(id));
   if (!running_ || !active_[i] || off_[i] == 0.0f) return base;
   const auto& s = paramSpec(id);
@@ -548,25 +561,48 @@ void Evolver::reset() noexcept { off_.fill(0.0f); }
 
 bool Evolver::commit(PluginState& state) const {
   PluginState w = state;
-  for (int i = 0; i < kNumParams; ++i) w.params.v[static_cast<size_t>(i)] = sanitize(static_cast<ParamId>(i), apply(static_cast<ParamId>(i), w.params.v[static_cast<size_t>(i)]));
+  for (int i = 0; i < kNumSoundParams; ++i) w.params.v[static_cast<size_t>(i)] = sanitize(static_cast<ParamId>(i), apply(static_cast<ParamId>(i), w.params.v[static_cast<size_t>(i)]));
   w.streamCounters[2] = counter_;
   std::string err;
   if (!validateState(w, err)) return false;
-  state = std::move(w);
+  std::copy_n(w.params.v.begin(), kNumSoundParams, state.params.v.begin());
+  state.streamCounters[2] = w.streamCounters[2];
   return true;
 }
 
 // ---------------------------------------------------------------- Undo / Redo
-void UndoStack::push(const PluginState& before, const PluginState& after, const std::string& cause) {
-  if (before == after) return;
-  while (static_cast<int>(stack_.size()) > cursor_) stack_.pop_back();  // une nouvelle transaction efface le Redo
+const Transaction* UndoStack::next(bool redo) const noexcept {
+  if (redo ? !canRedo() : !canUndo()) return nullptr;
+  return &stack_[static_cast<size_t>(redo ? cursor_ : cursor_ - 1)];
+}
+
+void UndoStack::push(const PluginState& before, const PluginState& after, const std::string& cause, HistoryDomain domain) {
+  // Capturer uniquement le domaine de l'action. Un changement simultané de l'autre
+  // domaine ne doit ni créer une entrée ni supprimer une branche Redo.
+  const auto project = [domain](const PluginState& src) {
+    PluginState dst;
+    if (domain == HistoryDomain::Tensor) {
+      dst.tensor = src.tensor;
+      std::copy(src.params.v.begin() + kNumSoundParams, src.params.v.end(), dst.params.v.begin() + kNumSoundParams);
+    } else {
+      dst = src;
+      dst.tensor = {};
+      dst.tensorSection = false;
+      const auto defaults = ParamValues::defaults();
+      std::copy(defaults.v.begin() + kNumSoundParams, defaults.v.end(), dst.params.v.begin() + kNumSoundParams);
+    }
+    return dst;
+  };
   Transaction t;
+  t.domain = domain;
+  t.before = project(before);
+  t.after = project(after);
+  if (t.before == t.after) return;
+  while (static_cast<int>(stack_.size()) > cursor_) stack_.pop_back();
   t.id = next_++;
   t.cause = cause;
-  t.before = before;
-  t.after = after;
   stack_.push_back(std::move(t));
-  while (static_cast<int>(stack_.size()) > kCapacity || (memoryEstimate() > kMemoryBudget && stack_.size() > 1)) stack_.pop_front();
+  while (static_cast<int>(stack_.size()) > kCapacity || memoryEstimate() > kMemoryBudget) stack_.pop_front();
   cursor_ = static_cast<int>(stack_.size());
 }
 
@@ -587,9 +623,19 @@ std::string UndoStack::redoCause() const { return canRedo() ? stack_[static_cast
 
 std::size_t UndoStack::memoryEstimate() const noexcept {
   std::size_t b = 0;
-  for (const auto& t : stack_)
-    for (const PluginState* s : {&t.before, &t.after})
-      b += sizeof(PluginState) + s->routes.size() * sizeof(Route) + s->mod.routes.size() * sizeof(ModRoute) + s->bank.size();
+  for (const auto& t : stack_) {
+    b += sizeof(Transaction) + t.cause.size();
+    for (const PluginState* s : {&t.before, &t.after}) {
+      b += s->routes.size() * sizeof(Route) + s->mod.routes.size() * sizeof(ModRoute) + s->bank.size();
+      b += s->bankName.size() + s->bankRaw.size() * sizeof(float);
+      for (const auto& name : s->macroNames) b += name.size();
+      for (const auto& c : s->captures) b += sizeof(CaptureAsset) + c.data.size() * sizeof(float);
+      const auto& d = s->tensor;
+      for (const auto& m : d.memories) b += m.pattern.size() + m.curvesCD.size();
+      b += d.mutationDistribution.size() + d.randomGenerationVersion.size() + d.alterGenerationVersion.size()
+         + d.compositionState.size() + d.randomV3Config.size();
+    }
+  }
   return b;
 }
 
@@ -1000,7 +1046,14 @@ bool PresetLibrary::load(const PresetInfo& info, PluginState& out, std::string& 
     error = "fichier vide";
     return false;
   }
-  return decodeState(text, out, error);
+  PluginState decoded;
+  if (!decodeState(text, decoded, error)) return false;
+  if (decoded.tensorSection) {
+    error = "ligne scope invalide (preset, TENSOR v9)";
+    return false;
+  }
+  out = std::move(decoded);
+  return true;
 }
 
 bool PresetLibrary::setFavorite(const PresetInfo& info, bool fav, std::string& error) const {

@@ -9,24 +9,20 @@
 namespace sbd {
 struct TransportInfo;
 
-// Une demande de lecture complète, déjà convertie dans les types natifs.
-struct TensorSettings {
-  std::uint32_t seed = 1;
-  bool locked = true;
-  tensor::MusicalPolicy policy = tensor::MusicalPolicy::Legacy;
-  tensor::MutationSettings mutation{};
-  tensor::CurveGeneration curves[tensor::curveCount]{};
-  tensor::Timing timing{};
-  bool output[tensor::curveCount]{true, true, true, true};
-  int pattern = 0;
-  bool resyncBar = false;
-};
-
 class TensorBridge {
  public:
   // Modèle hors audio, sans état d'exécution. En T2 seules les épreuves le configurent.
   tensor::Sequencer initial{48000.0};
   void prepare(double rate) noexcept;
+  void reconcileVoice() noexcept { emitted_ = -1; }
+  // Prise au début du bloc, y compris si un autre projet vient d'être publié
+  // depuis la lecture JUCE. L'image attend sa propre version des paramètres.
+  void stage(const TensorImage& image) noexcept { staged_ = image; waiting_ = true; }
+  bool ready(std::uint64_t revision) const noexcept {
+    return waiting_ ? staged_.generation == revision : image_.generation == revision;
+  }
+  bool hasImage() const noexcept { return haveImage_; }
+  bool installStaged() noexcept;
   // Côté audio. Les mémoires et réglages en attente ne touchent pas le lot en cours.
   void setImage(const TensorImage& image) noexcept;
   void setSettings(const TensorSettings& settings) noexcept {
@@ -106,7 +102,8 @@ class TensorBridge {
     void prepare(const tensor::Sequencer& model) noexcept;
   };
   Context live_, render_;
-  TensorImage image_{};
+  TensorImage image_{}, staged_{};
+  bool waiting_ = false;
   TensorSettings settings_{};
   bool haveImage_ = false, configured_ = false;
   bool resync_ = false, resyncBar_ = false;

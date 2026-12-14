@@ -1,6 +1,6 @@
 // SUBDESTRUCKT — ARCH-UI-04-R2-B2 : tests de la fondation R1 (B2-02), exécutés par subdestruckt_wrapper_tests.
 // Critères (enregistrés avant mesure, docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-TEST-PLAN.md §4) :
-//  ID-UNIQ    registre des identifiants de composants (OD-01) : 703 identifiants param:<StableID> et registre généré
+//  ID-UNIQ    registre des identifiants de composants (OD-01) : 781 identifiants param:<StableID> et registre généré
 //             action: / state: / nav: (ajout seul) uniques, bien formés (ASCII, schéma ID-02), sans collision d'espèce
 //  LBL-TABLE  table des alias d'affichage générée depuis la nomenclature R1 : 2 214 occurrences (dont 537 options de liste
 //             indexées 0..n-1), chaque référence paramétrique désigne un StableID du registre. Validation : 324 P1 (LAB-A08)
@@ -10,6 +10,7 @@
 //             sans affichage (units.pos, units.lin, units.bip ; D-7, NAM-11)
 #include <juce_core/juce_core.h>
 
+#include <fstream>
 #include <set>
 #include <string>
 
@@ -25,10 +26,15 @@ void testR2B2Foundation() {
   // ID-UNIQ
   {
     std::set<std::string> all;
+    std::ifstream fixture("tests/core/expected_param_ids.txt");
+    std::vector<std::string> order;
+    std::string line;
+    while (std::getline(fixture, line))
+      if (!line.empty() && line[0] != '#') order.push_back("param:" + line.substr(0, line.find_first_of(" \t\r")));
     int bad = 0, dup = 0, params = 0;
     for (int i = 0; i < kNumParams; ++i) {
       const auto id = ui::ids::param(static_cast<ParamId>(i));
-      bad += ui::ids::isWellFormed(id) ? 0 : 1;
+      bad += ui::ids::isWellFormed(id) && order.size() == kNumParams && id.toStdString() == order[static_cast<size_t>(i)] ? 0 : 1;
       dup += all.insert(id.toStdString()).second ? 0 : 1;
       ++params;
     }
@@ -39,12 +45,12 @@ void testR2B2Foundation() {
       dup += all.insert(id.toStdString()).second ? 0 : 1;
       ++reg;
     }
-    const bool ok = params == 735 && reg > 0  // MM-3 : 703 + 15 ; MM-4 : + 16 ; R2-T : + 1, FM VOLUME (déclaré)
+    const bool ok = params == 781 && kNumSoundParams == 735 && reg == 74
                     && bad == 0 && dup == 0 && ui::ids::isRegistered("action:bar.panic") &&
                     ui::ids::isRegistered("action:bar.authorize") && ui::ids::isRegistered("action:bar.drone") &&
                     !ui::ids::isWellFormed("PANIC") && !ui::ids::isWellFormed("action:Bar.Panic");
     TK_CHECK(ok);
-    tk::result("ID-UNIQ", ok, "identifiants : %d param + %d registre, mal formes %d, doublons %d", params, reg, bad, dup);
+    tk::result("ID-UNIQ", ok, "identifiants : %d param + %d registre, mal formes ou hors ordre %d, doublons %d", params, reg, bad, dup);
   }
   // LBL-TABLE
   {

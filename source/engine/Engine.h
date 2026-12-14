@@ -95,7 +95,7 @@ class Engine {
   static int oversamplingFor(double hostRate, Quality q = Quality::Normal) noexcept;
 
   // ---- hors RT
-  bool prepare(double hostRate, int maxBlockHost, Quality q = Quality::Normal);  // alloue, remet le runtime à zéro
+  bool prepare(double hostRate, int maxBlockHost, Quality q = Quality::Normal, bool preserveTensor = false);  // alloue, remet le runtime à zéro
   void setTopologyImmediate(const CompiledTopology& topology);  // hors lecture uniquement : sans transition
   void setModMatrixImmediate(const CompiledMod& mod);
   void setBankImmediate(std::shared_ptr<const WtBank> bank);
@@ -108,6 +108,20 @@ class Engine {
   SpscExchange<std::array<CurvePoints, 4>>& curveExchange() noexcept { return curveExchange_; }
   // Éditeur unique, y compris pour la collecte. Le consommateur ne détruit aucune image.
   void publishTensor(std::unique_ptr<TensorImage> image) { tensorExchange_.publish(std::move(image)); }
+  // Pair = révision complète, impair = publication en cours. Un producteur sérialisé.
+  std::uint64_t tensorRevision() const noexcept { return tensorRevision_.load(std::memory_order_acquire); }
+  void beginTensorUpdate() noexcept { tensorRevision_.fetch_add(1, std::memory_order_acq_rel); }
+  void finishTensorUpdate(std::unique_ptr<TensorImage> image) {
+    publishTensor(std::move(image));
+    tensorRevision_.fetch_add(1, std::memory_order_release);
+  }
+  void clearTensorCommands() noexcept {
+    tensorCommands_.store(0, std::memory_order_release);
+    tensorResync_.store(0, std::memory_order_release);
+  }
+  void postTensorRun() noexcept { tensorCommands_.fetch_xor(1, std::memory_order_release); }
+  void postTensorReset() noexcept { tensorCommands_.fetch_or(2, std::memory_order_release); }
+  void postTensorResync(bool bar) noexcept { tensorResync_.store(bar ? 2 : 1, std::memory_order_release); }
   void collectTensorGarbage() { tensorExchange_.collectGarbage(); }
   std::uint64_t tensorGeneration() const noexcept { return tensorGeneration_.load(std::memory_order_acquire); }
   int tensorPlaying() const noexcept { return tensorPlaying_.load(std::memory_order_acquire); }
@@ -145,6 +159,7 @@ class Engine {
 
   // ---- RT
   void setTensorSettings(const TensorSettings& settings) noexcept {
+    tensorDirect_ = true;
     tensor_->setSettings(settings);
     tensorActive_ = true;
   }
@@ -157,9 +172,10 @@ class Engine {
     tensorActive_ = true;
   }
   void requestTensorResync() noexcept {
-    tensor_->requestResync(tensor_->resyncBar());
+    tensor_->requestResync(tensorDirect_ ? tensor_->resyncBar() : base_.flag(ParamId::TensorResyncMode));
     tensorActive_ = true;
   }
+  void setProjectParameters(const ParamValues& base, std::uint64_t revision) noexcept;
   void setParameters(const ParamValues& base) noexcept;  // valeurs Base -> cibles des rampes
   void setTransport(const TransportInfo& t) noexcept {
     // MM-4 (décision du propriétaire du 2026-12-04) : départ de la lecture (Play) : délai, montée et cycle unique des LFO
@@ -271,6 +287,11 @@ class Engine {
   // Hors pile et préparé avant traitement. Aucun motif actif dans les mémoires d'usine.
   std::unique_ptr<TensorBridge> tensor_ = std::make_unique<TensorBridge>();
   SpscExchange<TensorImage> tensorExchange_;
+  std::atomic<std::uint64_t> tensorRevision_{0};
+  std::atomic<unsigned> tensorCommands_{0}, tensorResync_{0};
+  std::uint64_t tensorRead_ = 0;
+  bool tensorPaired_ = false, tensorDirect_ = false, tensorChanged_ = false;
+  void acceptTensorBlock() noexcept;
   std::atomic<std::uint64_t> tensorGeneration_{0};
   std::atomic<int> tensorPlaying_{0}, tensorPending_{-1};
   bool tensorActive_ = false, tensorNotes_ = false;

@@ -40,12 +40,15 @@ void testDefaultAndRoundTrip() {
   PluginState r;
   std::string err;
   ok = ok && decodeState(a, r, err) && r == d && encodeState(r, "test") == a;
-  // états aléatoires valides
-  std::mt19937_64 rng(77);
+  // Garder les 300 états historiques et leurs tirages de topologie à l'identique.
+  std::mt19937_64 historical(77), project(0x390077);
+  static_assert(kNumSoundParams == 735 && kNumParams == 781);
   int bad = 0;
-  for (int i = 0; i < 300; ++i) {
+  for (int i = 0; i < 600; ++i) {
+    const bool v9 = i >= 300;
+    auto& rng = v9 ? project : historical;
     PluginState s;
-    for (int p = 0; p < kNumParams; ++p) {
+    for (int p = 0; p < (v9 ? 781 : 735); ++p) {
       const auto& sp = paramSpec(p);
       std::uniform_real_distribution<float> u(sp.minValue, sp.maxValue);
       s.params.v[static_cast<size_t>(p)] = sanitize(static_cast<ParamId>(p), u(rng));  // discrets : valeurs entières
@@ -60,11 +63,18 @@ void testDefaultAndRoundTrip() {
     std::sort(s.routes.begin(), s.routes.end(), [](const Route& x, const Route& y) { return x.id < y.id; });
     s.nextRouteId = t.nextRouteId();
     PluginState back;
-    if (!decodeState(encodeState(s, "w"), back, err) || !(back == s)) ++bad;
+    const auto text = encodeState(s, "w");
+    if (!decodeState(text, back, err) || back != s || encodeState(back, "w") != text ||
+        back.tensorSection != v9 || (back.sourceVersion == 9) != v9) ++bad;
+    auto sound = s;
+    std::copy(d.params.v.begin() + 735, d.params.v.end(), sound.params.v.begin() + 735);
+    const auto preset = encodeState(s, "w", StateScope::Preset);
+    if (preset != encodeState(sound, "w", StateScope::Preset) || !decodeState(preset, back, err) ||
+        back.hasInstance || back.tensorSection || back != sound) ++bad;
   }
   ok = ok && bad == 0;
   TK_CHECK(ok);
-  tk::result("G-03a", ok, "preset minimal conforme, encodage deterministe, 300 allers-retours exacts (%d echecs)", bad);
+  tk::result("G-03a", ok, "preset minimal conforme, encodage deterministe, 300 historiques + 300 v9, presets exacts (%d echecs)", bad);
 }
 
 void testRefusals() {

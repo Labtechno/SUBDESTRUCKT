@@ -167,7 +167,8 @@ int Engine::chainLatencyFor(const ParamValues& p, double engineRate, int K, Qual
   return (le + K - 1) / std::max(K, 1);  // en échantillons hôte (arrondi supérieur, complété en interne)
 }
 
-bool Engine::prepare(double hostRate, int maxBlockHost, Quality q) {
+bool Engine::prepare(double hostRate, int maxBlockHost, Quality q, bool preserveTensor) {
+  const bool keepClock = preserveTensor && setup_.supported && setup_.hostRate == hostRate;
   setup_ = EngineSetup{};
   setup_.hostRate = hostRate;
   setup_.quality = q;
@@ -177,10 +178,22 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q) {
   setup_.engineRate = hostRate * setup_.oversampling;
   setup_.delay = makeT2Delay(setup_.engineRate);
   setup_.supported = K > 0 && setup_.delay.valid;
-  if (setup_.supported) tensor_->prepare(hostRate);
-  tensorGeneration_.store(0, std::memory_order_release);
-  tensorPlaying_.store(0, std::memory_order_release);
-  tensorPending_.store(-1, std::memory_order_release);
+  if (keepClock) {
+    // La voix sonore est reconstruite ci-dessous. Le prochain front réconcilie
+    // le Gate du lot courant, sans relancer le séquenceur ni lever un blocage.
+    tensor_->reconcileVoice();
+  } else {
+    if (auto* image = tensorExchange_.acquire()) {
+      tensor_->stage(*image);
+      delete image;  // préparation complète, hors audio
+    }
+    if (!tensorPaired_ || tensor_->ready(tensorRevision())) tensor_->installStaged();
+    if (setup_.supported) tensor_->prepare(hostRate);
+    tensorGeneration_.store(0, std::memory_order_release);
+    tensorPlaying_.store(0, std::memory_order_release);
+    tensorPending_.store(-1, std::memory_order_release);
+    if (tensor_->hasImage()) tensorChanged_ = true;
+  }
   collectTensorGarbage();
   tensorSegments_ = tensorRetriggers_ = 0;
   tensorNotes_ = false;
@@ -452,9 +465,20 @@ void Engine::applyEnvelopeParameters() noexcept {
   for (int k = 0; k < 3; ++k) followers_[static_cast<size_t>(k)].setup(fsE, b[kFolA[k]], b[kFolR[k]]);
 }
 
+void Engine::setProjectParameters(const ParamValues& base, std::uint64_t revision) noexcept {
+  // Le premier marqueur est lu avant bridge_.values(). Une écriture touchant
+  // cette fenêtre reporte seulement TENSOR, le chemin du son reste disponible.
+  std::atomic_thread_fence(std::memory_order_acquire);
+  tensorRead_ = revision == tensorRevision() ? revision : (revision | 1);
+  tensorPaired_ = true;
+  setParameters(base);
+}
+
 void Engine::setParameters(const ParamValues& base) noexcept {
+  if (!std::equal(base.v.begin() + kNumSoundParams, base.v.end(), base_.v.begin() + kNumSoundParams))
+    tensorChanged_ = true;
   base_ = base;
-  for (int i = 0; i < kNumParams; ++i) {
+  for (int i = 0; i < kNumSoundParams; ++i) {
     const auto ii = static_cast<size_t>(i);
     const auto& spec = paramSpec(i);
     const double v = base.v[ii];
@@ -496,6 +520,36 @@ bool Engine::anyArmConfigured() const noexcept {
   return false;
 }
 
+void Engine::acceptTensorBlock() noexcept {
+  if (tensorPaired_ && (tensorRead_ & 1)) return;
+  if (tensorExchange_.hasPending() && tensorExchange_.canRetire()) {
+    if (auto* image = tensorExchange_.acquire()) {
+      tensor_->stage(*image);
+      tensorExchange_.retire(image);
+      tensorChanged_ = true;
+    }
+  }
+  // Une publication plus récente peut avoir gagné l'échange. Conserver alors
+  // l'image dans la zone fixe sans mélanger les deux générations, sans attendre.
+  if (tensorPaired_ && (tensorRead_ != tensorRevision() || !tensor_->ready(tensorRead_))) return;
+  if (tensorChanged_) {
+    const int previous = tensor_->emitted();
+    if (tensor_->installStaged() && previous >= 0) noteOff(previous, Origin::Tensor);
+    if (!tensorDirect_) tensor_->setSettings(tensorSettings(base_));
+    tensorChanged_ = false;
+    tensorActive_ = true;
+  }
+  if (tensorPaired_) {
+    const auto actions = tensorCommands_.exchange(0, std::memory_order_acq_rel);
+    if (actions & 1) requestTensorRun();
+    if (actions & 2) requestTensorReset();
+    if (const auto sync = tensorResync_.exchange(0, std::memory_order_acq_rel)) {
+      tensor_->requestResync(sync == 2);
+      tensorActive_ = true;
+    }
+  }
+}
+
 void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* events, int numEvents,
                      double* preDcTap) noexcept SBD_NONBLOCKING {
   if (numSamples <= 0) return;
@@ -529,15 +583,7 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     }
     return;
   }
-  // Une seule acquisition par bloc hôte. Si la file est pleine, laisser la dernière
-  // image disponible au producteur. Lui seul peut libérer les images retirées.
-  if (tensorExchange_.hasPending() && tensorExchange_.canRetire()) {
-    if (auto* image = tensorExchange_.acquire()) {
-      tensor_->setImage(*image);
-      tensorActive_ = true;
-      tensorExchange_.retire(image);  // la place réservée ne peut être prise par un autre consommateur
-    }
-  }
+  acceptTensorBlock();
   tensorClocked_ = tensorActive_ || mod_->usesTensor;
   if (tensorClocked_ && !tensorInput_) {
     const int previous = tensor_->emitted();

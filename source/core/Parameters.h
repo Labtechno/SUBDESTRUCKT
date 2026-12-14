@@ -41,6 +41,10 @@ enum class ParamId : int {
   Count
 };
 constexpr int kNumParams = static_cast<int>(ParamId::Count);
+constexpr int kNumSoundParams = static_cast<int>(ParamId::TensorTimingDivision);
+constexpr bool isTensorParam(ParamId id) noexcept {
+  return static_cast<int>(id) >= kNumSoundParams && static_cast<int>(id) < kNumParams;
+}
 constexpr int kNumV1Params = 22;  // paramètres du format d'état v1 (0.1.0-b5)
 
 enum class ParamCategory : std::uint8_t { Continuous = 0, Event = 1, Structural = 2, Telemetry = 3 };
