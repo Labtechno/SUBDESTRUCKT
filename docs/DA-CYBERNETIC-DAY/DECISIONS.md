@@ -413,7 +413,7 @@ T2-SAFE-01, T2-RT-01) ; 36 sur 36 pour T1 ; LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01,
 et manual-playwright au vert. `tk::result` est une fonction à format de type `printf` (`tests/TestKit.h`), ce qui rend
 plausible une erreur de format dans le message du test.
 
-Questionnaire à cocher posé par Claude ; réponse lue vers 16 h 14 :
+Questionnaire à cocher posé par Claude ; réponse lue vers 16 h 08 :
 
 | Question posée | Option cochée | Portée |
 |---|---|---|
