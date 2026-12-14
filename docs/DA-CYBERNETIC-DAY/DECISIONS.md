@@ -504,7 +504,7 @@ des deux risques relevés dans l'historique, avec leurs tests ciblés ? ». Vér
 deux lots figure bien dans le moteur figé et dans son test historique ; les deux corrections d'historique relèvent du
 périmètre P01–P02 et des tests UNDO et HOST du plan `a793d8e`.
 
-Questionnaire à cocher posé par Claude ; réponses lues vers 23 h 40 :
+Questionnaire à cocher posé par Claude ; réponses lues vers 23 h 37 :
 
 | Question posée | Option cochée | Portée |
 |---|---|---|
