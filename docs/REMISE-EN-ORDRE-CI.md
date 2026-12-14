@@ -258,3 +258,20 @@ et T2-UI-01 (diagnostic indépendant des 16 compléments ci-dessous). Avec l’a
 
 Les contrôles historiques restent en place, y compris les quatre déjà en échec. Aucun seuil abaissé,
 aucun retrait, aucun changement de `tests/known_failures.txt`.
+
+## TENSOR T3 · envoi 1 · 14 décembre 2026
+
+Selon le [plan approuvé](TENSOR/T3-PLAN.md) (§ 8 à 10), avant mesure, ajouter `t2 T3-R1-01`
+dans `tests/expected_results.txt`. Dans `tests/tensor-integration/compare.py`, appliquer au
+couple `1a049546` et candidat les mêmes 84 comparaisons stéréo T2 puis les 84 à pont vide
+forcé. Exiger les sept mêmes presets d’entrée, les durées, latences et bits identiques,
+les valeurs finies, Init joué non muet et la détection du bit inversé. Conserver intégralement
+la comparaison T2 contre `b4d73b8`. Archiver séparément les empreintes des deux campagnes.
+
+Pour INV-01, `tests/tensor-integration/check-inventory.sh` inclut les identifiants T3 dans la
+portée `t2` et maintient l’égalité des listes, l’unicité, le témoin positif et les quatre refus.
+`.github/workflows/arch-g4.yml` construit les deux références dans des arbres indépendants
+épinglés et vérifie avant compilation les trois empreintes du préfixe de 735 paramètres.
+Deux générations temporaires de `tools/gen_params.py` doivent reproduire exactement la table
+compilée et `docs/generated/PARAMETERS.md`. Le catalogue retrouve les minima MM-2 et les 32
+ajouts MM-3, MM-4 et R2-T. Aucun changement de production ou de seuil.

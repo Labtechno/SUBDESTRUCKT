@@ -1,4 +1,4 @@
-"""TENSOR T2. Piloter les deux constructions indépendantes et comparer les sorties brutes."""
+"""TENSOR T2 et T3. Comparer les sorties brutes du candidat à deux références indépendantes."""
 import argparse
 from hashlib import sha256
 import json
@@ -80,6 +80,26 @@ def renders(args, work):
     else:
         raise ValueError("un bit altéré est passé inaperçu")
     return "84 paires stéréo + 84 à pont vide forcé, latences et bits identiques, altération d'un bit détectée"
+
+
+def renders_t3(args, work):
+    # Le pilote de 1a049546 doit lui-même écrire les entrées et produire le témoin.
+    # Ne réutiliser aucun rendu, même pour les deux passes du candidat.
+    reference = args.ref_t3 / "t2_render"
+    for build in (args.ref, args.candidate):
+        require(not reference.samefile(build / "t2_render"), "binaire de référence T3 non indépendant")
+    root, dest = work / "t3", args.out / "t3"
+    root.mkdir()
+    dest.mkdir(exist_ok=True)
+    result = renders(argparse.Namespace(ref=args.ref_t3, candidate=args.candidate, out=dest), root)
+    # Les sept presets de b4d73b8 précèdent TENSOR. Une entrée différente invalide le corpus.
+    with (dest / "r1-presets-sha256.txt").open("w") as log:
+        for i in range(7):
+            name = f"{i:02}.sdpreset"
+            previous, current = ((base / "presets" / name).read_bytes() for base in (work, root))
+            print(name, sha256(previous).hexdigest(), sha256(current).hexdigest(), file=log)
+            require(previous and previous == current, f"{name} entrée différente entre les références T2 et T3")
+    return f"référence 1a049546, 7 presets T2 identiques, {result}"
 
 
 def states(args, work):
@@ -203,6 +223,7 @@ CASES = {
     "T2-REF-01": states,
     "T2-FP-01": floating_point,
     "T2-CPU-01": cpu,
+    "T3-R1-01": renders_t3,
 }
 
 
@@ -210,6 +231,7 @@ def main():
     parser = argparse.ArgumentParser()
     for name in ("ref", "candidate", "out"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--ref-t3", type=Path, required=True, help="construction indépendante de 1a049546")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     failures = 0

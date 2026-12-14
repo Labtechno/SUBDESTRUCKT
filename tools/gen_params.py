@@ -3,15 +3,20 @@
 
 Produit source/core/ParamTable.inc (X-macro) et docs/generated/PARAMETERS.md. La table générée est commitée ; elle est
 la source de vérité compilée. Règles (append-only) :
-  - les 22 paramètres v1 (0.1.0-b5) restent en tête, inchangés (StableID, plage, défaut) ;
+  - les 22 paramètres v1 restent en tête, avec la correction MM-2 du minimum d'amp.attack ;
   - un StableID n'est jamais supprimé, renommé, réordonné ni réutilisé : on ajoute en fin de liste ;
   - tests/core/expected_param_ids.txt fige la liste ; toute divergence fait échouer REG-ID.
-Exécution : python tools/gen_params.py  (bibliothèque standard uniquement)
+Exécution : python3 tools/gen_params.py [--output-root DOSSIER] (bibliothèque standard uniquement)
 """
+import argparse
+import hashlib
 import math
 import os
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+parser = argparse.ArgumentParser(description="Générer le registre et son catalogue.")
+parser.add_argument("--output-root", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    help="racine des fichiers générés (par défaut : dépôt)")
+ROOT = parser.parse_args().output_root
 P = []  # dicts
 
 
@@ -54,7 +59,9 @@ def I(enum, sid, name, unit, mn, mx, df, auto=False, **k):
 
 # ------------------------------------------------------------------ v1 (0.1.0-b5) — NE JAMAIS MODIFIER
 V1 = dict(ver=1)
-F("AmpAttack", "amp.attack", "Amp Attack", "s", 0.001, 5.0, 0.005, smooth=0.0, dom="Time", group="env.amp", **V1)
+# MM-2 : les cinq attaques descendent à zéro, avec l'échelle de modulation historique (référence 1 ms).
+F("AmpAttack", "amp.attack", "Amp Attack", "s", 0.0, 5.0, 0.005, smooth=0.0, dom="Time",
+  scale=math.log2(5.0 / 0.001), group="env.amp", **V1)
 F("AmpDecay", "amp.decay", "Amp Decay", "s", 0.001, 5.0, 0.25, smooth=0.0, dom="Time", group="env.amp", **V1)
 F("AmpSustain", "amp.sustain", "Amp Sustain", "lin", 0.0, 1.0, 0.8, smooth=0.0, group="env.amp", **V1)
 F("AmpRelease", "amp.release", "Amp Release", "s", 0.001, 10.0, 0.3, smooth=0.0, dom="Time", group="env.amp", **V1)
@@ -97,7 +104,8 @@ for key, label in (("wt", "WT"), ("fm", "FM"), ("aux1", "AUX1"), ("aux2", "AUX2"
     E = key.capitalize()
     g = f"env.{key}"
     F(f"Env{E}Delay", f"env.{key}.delay", f"ENV {label} Delay", "s", 0.0, 10.0, 0.0, smooth=0.0, group=g)
-    F(f"Env{E}Attack", f"env.{key}.attack", f"ENV {label} Attack", "s", 0.001, 20.0, 0.01, smooth=0.0, dom="Time", group=g)
+    F(f"Env{E}Attack", f"env.{key}.attack", f"ENV {label} Attack", "s", 0.0, 20.0, 0.01, smooth=0.0, dom="Time",
+      scale=math.log2(20.0 / 0.001), group=g)
     F(f"Env{E}Hold", f"env.{key}.hold", f"ENV {label} Hold", "s", 0.0, 10.0, 0.0, smooth=0.0, group=g)
     F(f"Env{E}Decay", f"env.{key}.decay", f"ENV {label} Decay", "s", 0.001, 20.0, 0.3, smooth=0.0, dom="Time", group=g)
     F(f"Env{E}Sustain", f"env.{key}.sustain", f"ENV {label} Sustain", "lin", 0.0, 1.0, 0.5, smooth=0.0, group=g)
@@ -331,7 +339,8 @@ F("OutCeiling", "out.ceiling", "Limiter Ceiling", "dB", -24.0, 0.0, -0.3, dom="D
 # ------------------------------------------------------------------ v3 (ARCH-G4.1) — ajout en fin de liste uniquement
 V3 = dict(ver=3)
 F("PerfBalance", "perf.balance", "WT/FM Balance", "bip", -1.0, 1.0, 0.0, rates="CA", rnd=False, group="perf", stage=1, **V3)
-for key, label in (("amp", "Amp"), ("env.wt", "ENV WT"), ("env.fm", "ENV FM"), ("env.aux1", "ENV AUX1"), ("env.aux2", "ENV AUX2")):
+ENVELOPES = (("amp", "Amp"), ("env.wt", "ENV WT"), ("env.fm", "ENV FM"), ("env.aux1", "ENV AUX1"), ("env.aux2", "ENV AUX2"))
+for key, label in ENVELOPES:
     E = "".join(w.capitalize() for w in key.replace(".", " ").split())
     g = "env.amp" if key == "amp" else key
     C(f"{E}Trigger", f"{key}.trigger", f"{label} Trigger", ["Voice", "Note", "Gate"], group=g, **V3)
@@ -349,6 +358,25 @@ for key, label, stg in (("wt1", "WT1", 1), ("wt2", "WT2", 1), ("fm1", "FM1", 2),
 for s_ in ("a", "b"):
     F(f"WtZ{s_.upper()}Shape", f"wt.z{s_}.shape", f"WT Z{s_.upper()} Shape", "bip", -1.0, 1.0, 0.0, rates="C", group="wt", stage=0, **V4)
 
+# ------------------------------------------------------------------ v5 (MM-3, MM-4)
+V5 = dict(ver=5, rnd=False)
+for key, label in ENVELOPES:
+    E = "".join(w.capitalize() for w in key.split("."))
+    g = "env.amp" if key == "amp" else key
+    for segment in ("Attack", "Decay", "Release"):
+        F(f"{E}{segment}Curve", f"{key}.{segment.lower()}.curve", f"{label} {segment} Curve",
+          "bip", -1.0, 1.0, 0.0, group=g, **V5)
+
+for n in range(1, 5):
+    g = f"lfo{n}"
+    for option, maximum in (("Delay", 10.0), ("Rise", 10.0), ("Smooth", 1.0)):
+        F(f"Lfo{n}{option}", f"{g}.{option.lower()}", f"LFO{n} {option}", "s", 0.0, maximum, 0.0,
+          smooth=0.0, dom="Time", scale=math.log2(maximum / 0.001), group=g, **V5)
+    B(f"Lfo{n}OneShot", f"{g}.oneshot", f"LFO{n} One Shot", group=g, **V5)
+
+# ------------------------------------------------------------------ v6 (R2-T)
+F("FmVolume", "fm.volume", "FM Volume", "dB", -48.0, 6.0, 0.0, dom="Db", rnd=False, group="fm", stage=2, ver=6)
+
 
 # ------------------------------------------------------------------ sorties
 def cstr(s):
@@ -365,6 +393,12 @@ lines = ["// GÉNÉRÉ par tools/gen_params.py — ne pas éditer à la main. Ap
          "// SBD_PARAM(enum, stableId, name, type, unit, min, max, def, smoothMs, automatable, version, domain, rates,",
          "//           randomizable, modScale, hardMin, hardMax, choices, group, stage)"]
 for p in P:
+    if p["enum"] == "AmpAttackCurve":
+        lines.extend(["// MM-3 (2026-12-03) : courbure par segment d'enveloppe, ajoutée après les 703 (décision du propriétaire du 2026-12-02) ;",
+                      "// hors Randomize / Mutate (docs N-MISSION-MOTEUR/mm3)"])
+    if p["enum"] == "Lfo1Delay":
+        lines.extend(["// MM-4 (2026-12-04) : options des LFO (délai, montée, lissage, une fois), ajoutées après les 718 (décisions du propriétaire",
+                      "// des 2 et 4 déc.) ; hors Randomize / Mutate (docs N-MISSION-MOTEUR/mm4)"])
     rates = "|".join(RATES[c] for c in p["rates"]) or "0"
     lines.append(
         "SBD_PARAM({enum}, {sid}, {name}, ParamType::{typ}, {unit}, {mn}, {mx}, {df}, {sm}, {auto}, {ver}, "
@@ -373,6 +407,13 @@ for p in P:
             mn=num(p["mn"]), mx=num(p["mx"]), df=num(p["df"]), sm=num(p["smooth"]), auto="true" if p["auto"] else "false",
             ver=p["ver"], dom=p["dom"], rates=rates, rnd="true" if p["rnd"] else "false", scale=num(p["scale"]),
             hmn=num(p["hmn"]), hmx=num(p["hmx"]), ch=cstr(p["choices"]), grp=cstr(p["group"]), stage=p["stage"]))
+# Verrou b1042494 : vérifier avant toute écriture les 735 entrées et les sept lignes de commentaires.
+prefix = ("\n".join(lines[:742]) + "\n").encode("utf-8")
+blob = hashlib.sha1(f"blob {len(prefix)}\0".encode("ascii") + prefix).hexdigest()
+if blob != "b24d3152ef31fea2cdf6d863f1c1399fdf973361":
+    raise SystemExit(f"Préfixe de ParamTable.inc différent du verrou b1042494 (objet Git {blob})")
+
+os.makedirs(os.path.join(ROOT, "source", "core"), exist_ok=True)
 with open(os.path.join(ROOT, "source", "core", "ParamTable.inc"), "w", encoding="utf-8", newline="\n") as f:
     f.write("\n".join(lines) + "\n")
 

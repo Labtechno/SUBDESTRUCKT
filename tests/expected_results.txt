@@ -620,3 +620,4 @@ wrapper T2-OPS-01
 wrapper T2-STORE-01
 wrapper T2-UI-01
 t2 T2-CPU-01
+t2 T3-R1-01
