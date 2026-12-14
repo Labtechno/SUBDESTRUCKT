@@ -321,3 +321,14 @@ Questionnaire à cocher posé par Claude après sa réponse sur la faisabilité 
 Portée : chantier « TENSOR dans SUBDESTRUCKT » ouvert ; il passe avant la refonte de l'interface. Cadrage proposé dans
 [`docs/TENSOR/CADRAGE-2026-12-14.md`](../TENSOR/CADRAGE-2026-12-14.md), soumis au propriétaire. Aucun code, aucune
 modification de `source/` ni de `plugin/` avant sa validation et son autorisation, lot par lot.
+
+## Chantier TENSOR — cadrage validé et lot T1 autorisé, 14 décembre 2026
+
+Questionnaire à cocher posé par Claude après la rédaction du cadrage ; réponses lues vers 10 h 14 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Le RANDOM de SUBDESTRUCKT peut-il créer ou changer des liaisons de la MATRIX qui partent des courbes de TENSOR ? » | « Non, jamais (Recommandé) » (« Ces liaisons se font seulement à la main. ») | Randomize, Mutate et Evolve ne créent, ne modifient ni ne retirent aucune liaison dont la source est TENSOR A à D. |
+| « Dans Reason, le choix du pattern de TENSOR doit-il pouvoir s'automatiser ? (Un VST n'a pas de piste de patterns.) » | « Oui, automatisable (Recommandé) » (« Un réglage « Pattern » que Reason peut automatiser, à la place de la piste de patterns. ») | Un réglage « Pattern » automatisable choisit le pattern joué par TENSOR. |
+| « Les réglages de TENSOR (division, swing, graine, mutation, drift) sont-ils gardés avec le morceau, comme les patterns ? » | « Oui, avec le morceau (Recommandé) » (« Charger un preset de son ne les change pas. ») | Les réglages de TENSOR sont enregistrés avec le morceau ; ni écrits dans un preset de son ni modifiés par son chargement. |
+| « Validez-vous le cadrage et autorisez-vous l'étape T1 ? T1 copie le moteur de TENSOR dans un nouveau dossier source/tensor/, sans toucher aux fichiers existants de source/ ni de plugin/, et ajoute ses tests à la CI. Le plugin ne change pas. » | « Valider et autoriser T1 (Recommandé) » (« Je prépare la consigne de Codex. ») | Cadrage du 14 décembre validé. Lot T1 autorisé : ajout de fichiers sous `source/tensor/` seulement, aucun fichier existant de `source/` ni de `plugin/` modifié, suites de tests de TENSOR ajoutées à la CI. Les lots T2 à T6 demandent chacun une nouvelle autorisation. Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T1.md`](../TENSOR/CONSIGNE-CODEX-T1.md). |
