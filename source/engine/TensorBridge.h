@@ -3,16 +3,39 @@
 
 #include <cstdint>
 
+#include "../core/TensorState.h"
 #include "../tensor/Sequencer.h"
 
 namespace sbd {
 struct TransportInfo;
+
+// Une demande de lecture complète, déjà convertie dans les types natifs.
+struct TensorSettings {
+  std::uint32_t seed = 1;
+  bool locked = true;
+  tensor::MusicalPolicy policy = tensor::MusicalPolicy::Legacy;
+  tensor::MutationSettings mutation{};
+  tensor::CurveGeneration curves[tensor::curveCount]{};
+  tensor::Timing timing{};
+  bool output[tensor::curveCount]{true, true, true, true};
+  int pattern = 0;
+  bool resyncBar = false;
+};
 
 class TensorBridge {
  public:
   // Modèle hors audio, sans état d'exécution. En T2 seules les épreuves le configurent.
   tensor::Sequencer initial{48000.0};
   void prepare(double rate) noexcept;
+  // Côté audio. Les mémoires et réglages en attente ne touchent pas le lot en cours.
+  void setImage(const TensorImage& image) noexcept;
+  void setSettings(const TensorSettings& settings) noexcept {
+    settings_ = settings;
+    configured_ = true;
+  }
+  bool resyncBar() const noexcept { return settings_.resyncBar; }
+  bool needsFronts() const noexcept { return image_.notes || active().notes || emitted_ >= 0; }
+  std::uint64_t generation() const noexcept { return active().generation; }
 
   // Un appel par bloc hôte non vide. Les découpes DSP ne fournissent pas de nouveaux repères.
   void beginBlock(const TransportInfo& host, bool authorized) noexcept;
@@ -39,7 +62,10 @@ class TensorBridge {
 
   bool switches[tensor::curveCount]{true, true, true, true};
   bool toggleRun = false, reset = false;
-  void requestResync(bool bar) noexcept { active().seq.requestResync(bar); }
+  void requestResync(bool bar) noexcept {
+    resync_ = true;
+    resyncBar_ = bar;
+  }
   void setCurveGeneration(int i, const tensor::CurveGeneration& value) noexcept {
     active().seq.setCurveGeneration(i, value);
   }
@@ -74,9 +100,16 @@ class TensorBridge {
     std::uint64_t batches = 0;
     bool authorized = false;
     bool blocked = false;
+    bool install = false, notes = false;
+    bool runPending = false, resyncPending = false, resyncBar = false;
+    std::uint64_t generation = 0;
     void prepare(const tensor::Sequencer& model) noexcept;
   };
   Context live_, render_;
+  TensorImage image_{};
+  TensorSettings settings_{};
+  bool haveImage_ = false, configured_ = false;
+  bool resync_ = false, resyncBar_ = false;
   int emitted_ = -1;
   bool offline_ = false, interrupted_ = false;
   double rate_ = 48000.0;

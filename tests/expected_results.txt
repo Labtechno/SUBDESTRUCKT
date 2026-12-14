@@ -621,3 +621,10 @@ wrapper T2-STORE-01
 wrapper T2-UI-01
 t2 T2-CPU-01
 t2 T3-R1-01
+core T3-RNG-01
+core T3-SCOPE-01
+core T3-COPY-01
+core T3-PAT-01
+core T3-PLAY-01
+core T3-RT-01
+t2 T3-CPU-01

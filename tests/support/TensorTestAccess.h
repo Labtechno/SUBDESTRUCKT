@@ -20,6 +20,8 @@ struct TensorTestAccess {
   }
   static std::uint64_t segments(const Engine& e) { return e.tensorSegments_; }
   static std::uint64_t retriggers(const Engine& e) { return e.tensorRetriggers_; }
+  static bool canRetireTensor(const Engine& e) { return e.tensorExchange_.canRetire(); }
+  static bool tensorWaiting(const Engine& e) { return e.tensorExchange_.hasPending(); }
   static void replay(Engine& e, void (*feed)(TensorBridge&) noexcept) { e.tensorInput_ = feed; }
   static void supply(TensorBridge& b, const tensor::Output& output, unsigned mask) {
     auto& c = b.active();

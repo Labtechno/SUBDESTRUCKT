@@ -106,6 +106,12 @@ class Engine {
   SpscExchange<CompiledMod>& modExchange() noexcept { return modExchange_; }
   SpscExchange<BankRef>& bankExchange() noexcept { return bankExchange_; }
   SpscExchange<std::array<CurvePoints, 4>>& curveExchange() noexcept { return curveExchange_; }
+  // Éditeur unique, y compris pour la collecte. Le consommateur ne détruit aucune image.
+  void publishTensor(std::unique_ptr<TensorImage> image) { tensorExchange_.publish(std::move(image)); }
+  void collectTensorGarbage() { tensorExchange_.collectGarbage(); }
+  std::uint64_t tensorGeneration() const noexcept { return tensorGeneration_.load(std::memory_order_acquire); }
+  int tensorPlaying() const noexcept { return tensorPlaying_.load(std::memory_order_acquire); }
+  int tensorPending() const noexcept { return tensorPending_.load(std::memory_order_acquire); }
   Telemetry& telemetry() noexcept { return telemetry_; }
   // Latence que la configuration structurelle courante exige (hors RT : lue après publication des paramètres).
   static int chainLatencyFor(const ParamValues& p, double engineRate, int K, Quality q = Quality::Normal) noexcept;
@@ -138,6 +144,22 @@ class Engine {
   SpscExchange<CaptureSet>& captureExchange() noexcept { return captureExchange_; }
 
   // ---- RT
+  void setTensorSettings(const TensorSettings& settings) noexcept {
+    tensor_->setSettings(settings);
+    tensorActive_ = true;
+  }
+  void requestTensorRun() noexcept {
+    tensor_->toggleRun = !tensor_->toggleRun;
+    tensorActive_ = true;
+  }
+  void requestTensorReset() noexcept {
+    tensor_->reset = true;
+    tensorActive_ = true;
+  }
+  void requestTensorResync() noexcept {
+    tensor_->requestResync(tensor_->resyncBar());
+    tensorActive_ = true;
+  }
   void setParameters(const ParamValues& base) noexcept;  // valeurs Base -> cibles des rampes
   void setTransport(const TransportInfo& t) noexcept {
     // MM-4 (décision du propriétaire du 2026-12-04) : départ de la lecture (Play) : délai, montée et cycle unique des LFO
@@ -248,6 +270,9 @@ class Engine {
   TransportInfo transport_;
   // Hors pile et préparé avant traitement. Aucun motif actif dans les mémoires d'usine.
   std::unique_ptr<TensorBridge> tensor_ = std::make_unique<TensorBridge>();
+  SpscExchange<TensorImage> tensorExchange_;
+  std::atomic<std::uint64_t> tensorGeneration_{0};
+  std::atomic<int> tensorPlaying_{0}, tensorPending_{-1};
   bool tensorActive_ = false, tensorNotes_ = false;
   bool tensorClocked_ = false;
   // Injection du témoin CPU par le seul accès ami. Aucun fournisseur dans le produit.

@@ -38,6 +38,15 @@ void TensorBridge::Context::prepare(const tensor::Sequencer& model) noexcept {
   batches = 0;
   authorized = false;
   blocked = false;
+  install = notes = false;
+  runPending = resyncPending = resyncBar = false;
+  generation = 0;
+}
+
+void TensorBridge::setImage(const TensorImage& image) noexcept {
+  image_ = image;
+  haveImage_ = true;
+  live_.install = render_.install = true;
 }
 
 void TensorBridge::prepare(double rate) noexcept {
@@ -45,7 +54,8 @@ void TensorBridge::prepare(double rate) noexcept {
   initial.setSampleRate(rate);
   live_.prepare(initial);
   render_.prepare(initial);
-  offline_ = interrupted_ = toggleRun = reset = false;
+  live_.install = render_.install = haveImage_;
+  offline_ = interrupted_ = toggleRun = reset = resync_ = false;
   emitted_ = -1;
 }
 
@@ -122,7 +132,7 @@ tensor::Transport TensorBridge::Clock::atBatch(double rate) const noexcept {
   const double now = snap(positionPpq, nearestBar);
   const double bar = now == nearestBar ? nearestBar : barOrigin + std::floor((now - barOrigin) / length) * length;
   tensor::Transport t;
-  t.hostPattern = true;  // A1, ancre fixe zéro
+  t.hostPattern = true;  // ancre fixe zéro, index fourni à la frontière du lot
   t.playing = playing;
   t.tempo = tempo;
   t.position = now * tensor::quarter;
@@ -138,7 +148,10 @@ tensor::Transport TensorBridge::Clock::atBatch(double rate) const noexcept {
 void TensorBridge::beginBlock(const TransportInfo& host, bool authorized) noexcept {
   const bool switched = offline_ != host.offline;
   offline_ = host.offline;
-  if (switched && offline_) render_.prepare(initial);
+  if (switched && offline_) {
+    render_.prepare(initial);
+    render_.install = haveImage_;
+  }
   auto& c = active();
   const bool moved = c.clock.update(host, rate_);
   interrupted_ = switched || moved || reset || c.authorized != authorized;
@@ -146,10 +159,18 @@ void TensorBridge::beginBlock(const TransportInfo& host, bool authorized) noexce
   if (moved || reset) c.blocked = false;
   if (!authorized) {
     if (c.authorized) release();
-    toggleRun = reset = false;
+    toggleRun = reset = resync_ = false;
     return;
   }
   if (moved || reset || !c.authorized) c.left = 0;
+  // Un événement reçu pendant le reliquat d'un lot appartient à ce contexte.
+  // Un export intercalé avant le lot suivant ne doit pas le consommer.
+  c.runPending = c.runPending != toggleRun;
+  if (resync_) {
+    c.resyncPending = true;
+    c.resyncBar = resyncBar_;
+  }
+  toggleRun = resync_ = false;
   c.authorized = true;
 }
 
@@ -158,10 +179,33 @@ void TensorBridge::renderBatch() noexcept {
   c.last = c.clock.atBatch(rate_);
   c.left = tensor::batchFrames;
   if (!c.authorized) return;
+  if (configured_) {
+    c.seq.setGeneration(settings_.seed, settings_.locked);
+    c.seq.setPolicy(settings_.policy);
+    c.seq.setMutation(settings_.mutation);
+    for (int i = 0; i < tensor::curveCount; ++i) {
+      c.seq.setCurveGeneration(i, settings_.curves[i]);
+      switches[i] = settings_.output[i];
+    }
+  }
+  if (c.install) {
+    // Ne jamais écraser l'horloge, la phrase ou les générateurs de la lecture courante.
+    std::copy(image_.patterns.begin(), image_.patterns.end(), c.seq.patterns);
+    c.notes = image_.notes;
+    c.generation = image_.generation;
+    c.install = false;
+  }
+  if (c.resyncPending || resync_) c.seq.requestResync(resync_ ? resyncBar_ : c.resyncBar);
+  if (configured_) {
+    c.last.patternIndex = settings_.pattern;
+    c.seq.setTiming(settings_.timing);
+  }
   std::uint64_t visits[tensor::curveCount];
   for (int i = 0; i < tensor::curveCount; ++i) visits[i] = c.seq.curveObservation(i).event;
-  c.output = tensor::applyOutputSwitches(c.seq.render(c.last, toggleRun && c.clock.known, reset), switches);
-  toggleRun = reset = false;
+  const bool run = (c.runPending != toggleRun) && c.clock.known;
+  c.output = tensor::applyOutputSwitches(c.seq.render(c.last, run, reset), switches);
+  c.runPending = c.resyncPending = false;
+  toggleRun = reset = resync_ = false;
   ++c.batches;
   // Le séquenceur échantillonne chaque polarité à une visite distincte (Swing).
   for (int i = 0; i < tensor::curveCount; ++i) {
@@ -186,7 +230,8 @@ void TensorBridge::advance(int count) noexcept {
 TensorBridge::Front TensorBridge::takeFront() noexcept {
   auto& c = active();
   Front change;
-  if (c.output.gate <= 0.0) {
+  // Après suppression du dernier Gate, retirer aussi une note tenue par Tie.
+  if (c.output.gate <= 0.0 || (haveImage_ && !c.install && !c.notes)) {
     c.blocked = false;
     change.off = emitted_;
     emitted_ = -1;
@@ -213,11 +258,12 @@ void TensorBridge::release() noexcept {
   emitted_ = -1;
   c.blocked = false;
   c.authorized = false;
+  c.runPending = c.resyncPending = false;
   c.seq.localRun = c.seq.running = false;
   c.seq.resyncState = tensor::ResyncState::Idle;
   c.output = {};
   c.left = 0;
   interrupted_ = true;
-  toggleRun = reset = false;
+  toggleRun = reset = resync_ = false;
 }
 }  // namespace sbd

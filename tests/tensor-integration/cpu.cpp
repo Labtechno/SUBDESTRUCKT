@@ -1,9 +1,12 @@
-// T2-CPU-01. Une invocation = une série complète sur un seul cœur, sans éditeur.
+// T2-CPU-01 et T3-CPU-01. Une invocation = une série complète sur un seul cœur, sans éditeur.
 #include "core/PresetOps.h"
 #include "engine/Engine.h"
 #ifdef T2_CANDIDATE
 #include "support/TensorPatterns.h"
 #include "support/TensorTestAccess.h"
+#endif
+#ifdef T3_CANDIDATE
+#include "engine/TensorBridge.h"
 #endif
 
 #include <array>
@@ -18,7 +21,55 @@ namespace {
 using namespace sbd;
 constexpr int warmup = 256, blocks = 2048;
 
-#ifdef T2_CANDIDATE
+#ifdef T3_CANDIDATE
+// En charge, jouer le motif du témoin natif T2 via la publication de production.
+// Pour isoler la prise, comparer deux séries avec exactement les mêmes réglages
+// par bloc et le même contenu entendu sur A1. Les quinze autres mémoires varient.
+struct Images {
+  TensorImage model;
+  TensorSettings settings;
+  std::array<std::uint64_t, blocks> generations{};
+  bool replace;
+
+  explicit Images(const std::string& mode) : replace(mode == "replace") {
+    if (!replace && mode != "stable" && mode != "image") throw std::runtime_error("mode T3 inconnu");
+    tensor::Sequencer native(48000.0);
+    t2::load(native);
+    model.patterns.fill(native.patterns[0]);
+    model.notes = true;
+    settings.seed = 0x12345678;
+    settings.locked = true;
+    settings.mutation.enabled = mode == "image";
+    settings.mutation.probability = 75;
+    for (int c = 0; c < tensor::curveCount; ++c) settings.curves[c] = native.drift(c).settings;
+  }
+
+  void stage(Engine& e, int i) {
+    if (!settings.mutation.enabled) settings.mutation.probability = i % 101;
+    if (i != 0 && !replace) return;
+    auto image = std::make_unique<TensorImage>(model);
+    image->generation = static_cast<std::uint64_t>(i + 1);
+    for (int m = 1; m < tensor::memoryCount; ++m)
+      image->patterns[m].curves[3].original[tensor::stepCount - 1] = static_cast<std::uint16_t>(i + m);
+    e.publishTensor(std::move(image));
+  }
+
+  void observe(Engine& e, int i, bool proof) {
+    const auto generation = e.tensorGeneration();
+    const int applied = replace ? i : 0;
+    if (generation != static_cast<std::uint64_t>(applied + 1))
+      throw std::runtime_error("génération T3 absente ou retardée au bloc " + std::to_string(i));
+    if (i >= warmup) generations[i - warmup] = generation;
+    if (proof) {
+      const auto& seq = TensorTestAccess::bridge(e).sequencer();
+      for (int m = 1; m < tensor::memoryCount; ++m)
+        if (seq.patterns[m].curves[3].original[tensor::stepCount - 1] != applied + m)
+          throw std::runtime_error("image T3 incomplète au bloc " + std::to_string(i));
+    }
+    e.collectTensorGarbage();
+  }
+};
+#elif defined(T2_CANDIDATE)
 // Le témoin reçoit le même flux Pitch/Gate et quatre courbes au même instant,
 // sans lancer le séquenceur ni son horloge dans la fenêtre chronométrée.
 const tensor::Output* nextBatch = nullptr;
@@ -64,15 +115,7 @@ int main(int argc, char** argv) try {
   if (!waves) throw std::runtime_error("banque indisponible");
   Engine e(waves);
 #ifdef T2_CANDIDATE
-  std::vector<tensor::Output> prepared;
-  if (mode == "active" || mode == "replay") {
-    if (mode == "active") t2::load(TensorTestAccess::bridge(e).initial);
-    else {
-      prepared = trace(rate, (blocks + warmup) * size);
-      nextBatch = prepared.data();
-      endBatch = nextBatch + prepared.size();
-      TensorTestAccess::replay(e, inject);
-    }
+  const auto connect = [&] {
     const ParamId dest[]{ParamId::WtX, ParamId::WtY, ParamId::WtLevel, ParamId::Op1Level};
     for (int i = 0; i < 4; ++i) {
       ModRoute route;
@@ -83,7 +126,23 @@ int main(int argc, char** argv) try {
       if (!modAdd(state.mod, route).ok || modRouteStatus(state.mod).back() != ModInactive::Active)
         throw std::runtime_error("liaison Charge inactive");
     }
+  };
+#ifdef T3_CANDIDATE
+  Images images(mode);
+  connect();
+#else
+  std::vector<tensor::Output> prepared;
+  if (mode == "active" || mode == "replay") {
+    if (mode == "active") t2::load(TensorTestAccess::bridge(e).initial);
+    else {
+      prepared = trace(rate, (blocks + warmup) * size);
+      nextBatch = prepared.data();
+      endBatch = nextBatch + prepared.size();
+      TensorTestAccess::replay(e, inject);
+    }
+    connect();
   } else if (mode != "empty") throw std::runtime_error("mode inconnu");
+#endif
 #else
   if (mode != "empty") throw std::runtime_error("mode hors référence");
 #endif
@@ -113,6 +172,21 @@ int main(int argc, char** argv) try {
     t.ppq = 2.0 * i * size / rate;
     e.setTransport(t);
     const int count = i == 0 && mode == "empty" ? 1 : 0;
+#ifdef T3_CANDIDATE
+    images.stage(e, i);  // producteur, hors mesure
+    const auto process = [&] {
+      e.setTensorSettings(images.settings);
+      e.process(l.data(), r.data(), size, &key, count);
+    };
+    if (proof || i < warmup) process();
+    else {
+      const auto a = Clock::now();
+      process();
+      const auto b = Clock::now();
+      ns[i - warmup] = std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count();
+    }
+    images.observe(e, i, proof);  // contrôle et collecte hors mesure
+#else
     if (proof || i < warmup) e.process(l.data(), r.data(), size, &key, count);
     else {
       const auto a = Clock::now();
@@ -120,6 +194,7 @@ int main(int argc, char** argv) try {
       const auto b = Clock::now();
       ns[i - warmup] = std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count();
     }
+#endif
     if (proof) {
       for (int k = 0; k < size; ++k) {
         if (!std::isfinite(l[k]) || !std::isfinite(r[k])) throw std::runtime_error("signal CPU non fini");
@@ -130,9 +205,17 @@ int main(int argc, char** argv) try {
     }
   }
   if (proof && !audible) throw std::runtime_error("signal CPU muet");
+#ifdef T3_CANDIDATE
+  if (!proof)
+    for (int i = 0; i < blocks; ++i) file << ns[i] << '\t' << images.generations[i] << '\n';
+#else
   if (!proof) for (auto elapsed : ns) file << elapsed << '\n';
+#endif
   file.close();
-#ifdef T2_CANDIDATE
+#ifdef T3_CANDIDATE
+  if (TensorTestAccess::bridge(e).batches() != static_cast<std::uint64_t>((warmup + blocks) * size / tensor::batchFrames))
+    throw std::runtime_error("nombre de lots CPU T3");
+#elif defined(T2_CANDIDATE)
   const auto batches = TensorTestAccess::bridge(e).batches();
   if ((mode == "active" && batches != (warmup + blocks) * size / 64) ||
       (mode == "replay" && (batches || overflow || nextBatch != endBatch)))

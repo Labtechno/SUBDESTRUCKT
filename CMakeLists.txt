@@ -36,6 +36,8 @@ add_library(subdestruckt_core STATIC
   source/core/StateCodec.cpp
   source/core/PresetOps.cpp
   source/core/RandomContext.cpp
+  source/core/TensorState.cpp
+  source/core/TensorComposition.cpp
   source/core/WtAssets.cpp
   source/core/WtLibrary.cpp
   source/engine/ModRuntime.cpp
@@ -44,11 +46,11 @@ add_library(subdestruckt_core STATIC
   source/engine/TensorBridge.cpp
   source/tensor/Sequencer.cpp
   source/engine/Engine.cpp)
-# Le calcul des traces TENSOR est figé au niveau de cette seule unité de production.
+# Calcul natif figé pour le séquenceur et les générateurs de composition instanciés par le cœur.
 if(MSVC)
-  set_source_files_properties(source/tensor/Sequencer.cpp PROPERTIES COMPILE_OPTIONS "/fp:strict")
+  set_source_files_properties(source/tensor/Sequencer.cpp source/core/TensorComposition.cpp PROPERTIES COMPILE_OPTIONS "/fp:strict")
 else()
-  set_source_files_properties(source/tensor/Sequencer.cpp PROPERTIES COMPILE_OPTIONS "-fno-fast-math;-ffp-contract=off")
+  set_source_files_properties(source/tensor/Sequencer.cpp source/core/TensorComposition.cpp PROPERTIES COMPILE_OPTIONS "-fno-fast-math;-ffp-contract=off")
 endif()
 target_include_directories(subdestruckt_core PUBLIC source ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_compile_features(subdestruckt_core PUBLIC cxx_std_17)
@@ -85,6 +87,8 @@ if(SUBDESTRUCKT_BUILD_TESTS)
     tests/core/test_tensor_random.cpp
     tests/core/test_tensor_mod.cpp
     tests/core/test_tensor_state.cpp
+    tests/core/test_tensor_composition.cpp
+    tests/core/test_tensor_playback.cpp
     tests/core/test_g4.cpp
     tests/core/test_g4_features.cpp
     tests/core/test_g4_filters.cpp
@@ -113,6 +117,12 @@ if(SUBDESTRUCKT_BUILD_TESTS)
     tests/core/test_r2r.cpp
     tests/core/test_dsp_lock.cpp)
   target_include_directories(subdestruckt_core_tests PRIVATE tests)
+  # Le témoin des tirages instancie les mêmes en-têtes natifs que TensorComposition.
+  if(MSVC)
+    set_source_files_properties(tests/core/test_tensor_composition.cpp PROPERTIES COMPILE_OPTIONS "/fp:strict")
+  else()
+    set_source_files_properties(tests/core/test_tensor_composition.cpp PROPERTIES COMPILE_OPTIONS "-fno-fast-math;-ffp-contract=off")
+  endif()
   target_link_libraries(subdestruckt_core_tests PRIVATE subdestruckt_core subdestruckt_b5_oracle)
   # pile du thread principal alignée sur macOS (8 Mo) : plusieurs tests instancient le moteur sur la pile (Windows : 1 Mo)
   if(MSVC)

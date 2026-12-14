@@ -146,13 +146,18 @@ def floating_point(args, work):
     now = {obj: cmd for obj, cmd in commands(args.candidate) if obj.startswith(prefix)}
     unit = prefix + "source/tensor/Sequencer.cpp.o"
     bridge = prefix + "source/engine/TensorBridge.cpp.o"
-    require(prior and set(now) == set(prior) | {unit, bridge}, "inventaire des objets du cœur")
+    state = prefix + "source/core/TensorState.cpp.o"
+    composition = prefix + "source/core/TensorComposition.cpp.o"
+    require(len(prior) == 17 and set(now) == set(prior) | {unit, bridge, state, composition},
+            "inventaire des objets du cœur")
     for obj, flags in prior.items():
         require(flags == options(now[obj]), f"options historiques modifiées pour {obj}")
     base = prior[prefix + "source/engine/Engine.cpp.o"]
     require(options(now[bridge]) == base, "options flottantes propagées au pont")
-    require(options(now[unit]) == base + ["-fno-fast-math", "-ffp-contract=off"],
-            "ordre ou portée des options de Sequencer.cpp")
+    require(options(now[state]) == base, "options flottantes propagées à TensorState.cpp")
+    for strict in (unit, composition):
+        require(options(now[strict]) == base + ["-fno-fast-math", "-ffp-contract=off"],
+                f"ordre ou portée des options de {strict}")
     require(all("TENSOR_H1B_OBSERVER" not in v for cmd in now.values() for v in cmd),
             "observateur natif dans le cœur")
     with (args.out / "fp-commands.txt").open("w") as log:
@@ -167,27 +172,58 @@ def floating_point(args, work):
     return f"{len(prior)} unités intactes, calcul strict isolé, trace BETA-05 native et production"
 
 
-def cpu(args, work):
-    dest = args.out / "cpu"
-    dest.mkdir(exist_ok=True)
+def cpu_series(path, mode):
+    lines = path.read_text().splitlines()
+    taken = 0
+    if mode in ("image", "stable", "replace"):
+        # La dernière génération de chauffe vaut 256 en remplacement, 1 sinon.
+        rows = [s.split("\t") for s in lines]
+        require(all(len(r) == 2 for r in rows), f"{path.name} colonne génération manquante")
+        generations = [int(r[1]) for r in rows]
+        expected = list(range(257, 257 + 2048)) if mode == "replace" else [1] * 2048
+        require(generations == expected, f"{path.name} générations incomplètes ou décalées")
+        if mode == "replace":
+            taken = len(generations)
+        lines = [r[0] for r in rows]
+    times = sorted(int(s) / 1000 for s in lines)
+    require(len(times) == 2048 and times[0] > 0, f"{path.name} mesure incomplète")
+    return (median(times), times[math.ceil(0.95 * len(times)) - 1], times[-1]), taken
+
+
+def cpu(args, work, *, t3=False):
+    dest = args.out / "t3" / "cpu" if t3 else args.out / "cpu"
+    dest.mkdir(parents=True, exist_ok=True)
     require(platform.machine() == "arm64", "machine de mesure non arm64")
+    if t3:
+        require(platform.system() == "Darwin", "mesure T3 hors macOS")
+        for build in (args.ref, args.candidate):
+            require(not (args.ref_t3 / "t2_cpu").samefile(build / "t2_cpu"), "témoin CPU T3 non indépendant")
     (dest / "machine.txt").write_text(f"{platform.platform()} {platform.machine()} {sys.version}\n")
     excess = []
+    replacements = 0
     with (dest / "summary.tsv").open("w") as summary:
         print("cas\tref_med_us\tref_p95_us\tref_max_us\tcand_med_us\tcand_p95_us\tcand_max_us"
               "\tdelta_med_points\tdelta_p95_points"
-              "\tref_med_pct\tref_p95_pct\tref_max_pct\tcand_med_pct\tcand_p95_pct\tcand_max_pct", file=summary)
+              "\tref_med_pct\tref_p95_pct\tref_max_pct\tcand_med_pct\tcand_p95_pct\tcand_max_pct"
+              + ("\tprises_hors_chauffe" if t3 else ""), file=summary)
         for rate in (48000, 96000):
             for block in (64, 512):
                 for preset in (0, 1):
-                    for load in (False, True):
-                        tag = f"{rate}-{block}-{'CrossMetal' if preset else 'Init'}-{'charge' if load else 'vide'}"
-                        pair = [(args.candidate, "replay"), (args.candidate, "active")] if load else [
-                            (args.ref, "empty"), (args.candidate, "empty")]
+                    candidate = args.candidate / "t2_cpu"
+                    project = args.candidate / "t3_cpu"
+                    reference = (args.ref_t3 if t3 else args.ref) / "t2_cpu"
+                    pairs = {
+                        "vide": [(reference, "empty"), (candidate, "empty")],
+                        "charge": [(candidate, "replay"), (project, "image") if t3 else (candidate, "active")],
+                    }
+                    if t3:
+                        pairs["prise"] = [(project, "stable"), (project, "replace")]
+                    for kind, pair in pairs.items():
+                        tag = f"{rate}-{block}-{'CrossMetal' if preset else 'Init'}-{kind}"
 
                         def run(index, action, output):
-                            base, mode = pair[index]
-                            subprocess.run([base / "t2_cpu", mode, str(preset), str(rate), str(block),
+                            program, mode = pair[index]
+                            subprocess.run([program, mode, str(preset), str(rate), str(block),
                                             action, output], check=True)
 
                         paths = [work / "witness.raw", work / "measured.raw"]
@@ -197,25 +233,40 @@ def cpu(args, work):
                         require(len(a) == (256 + 2048) * block * 8 and a == b, f"{tag} signal témoin différent")
                         (dest / f"{tag}.sha256").write_text(sha256(a).hexdigest() + "\n")
                         series = [[], []]
+                        taken = 0
                         for i in range(7):
                             for k in ((0, 1) if i % 2 == 0 else (1, 0)):
-                                path = dest / f"{tag}-{i+1}-{k}.ns"
+                                program, mode = pair[k]
+                                path = dest / f"{tag}-{i+1}-{k}.{'tsv' if program == project else 'ns'}"
                                 run(k, "mesure", path)
-                                times = sorted(int(s) / 1000 for s in path.read_text().splitlines())
-                                require(len(times) == 2048 and times[0] > 0, f"{tag} mesure incomplète")
-                                series[k].append((median(times), times[math.ceil(0.95 * len(times)) - 1], times[-1]))
+                                stats, count = cpu_series(path, mode)
+                                taken += count
+                                series[k].append(stats)
                         absolute = [fn(values) for side in series for fn, values in
                                     zip((median, median, max), zip(*side))]
                         factor = rate / (block * 10000.0)
                         delta = [median(y[j] - x[j] for x, y in zip(*series)) * factor for j in (0, 1)]
                         pct = [v * factor for v in absolute]
                         row = "\t".join([tag] + [f"{n:.6f}" for n in absolute + delta + pct])
+                        if t3:
+                            row += f"\t{taken}"
+                            replacements += taken
                         print(row, file=summary, flush=True)
                         print("CPU us et points", row, flush=True)
-                        if delta[0] > (2 if load else 0.5) or delta[1] > (5 if load else 1):
+                        if kind == "prise":
+                            require(taken == 7 * 2048, f"{tag} nombre de prises incorrect")
+                        elif delta[0] > (2 if kind == "charge" else 0.5) or delta[1] > (5 if kind == "charge" else 1):
                             excess.append(tag)
     require(not excess, f"budget dépassé {excess}")
+    if t3:
+        require(replacements == 8 * 7 * 2048, "nombre de prises T3 incomplet")
+        return (f"16 configurations + 8 de remplacement, {replacements} prises vérifiées hors chauffe, "
+                "signaux identiques, 7 paires alternées × 2048 blocs après 256 de chauffe")
     return "16 configurations, signaux identiques, 7 paires alternées × 2048 blocs après 256 de chauffe"
+
+
+def cpu_t3(args, work):
+    return cpu(args, work, t3=True)
 
 
 CASES = {
@@ -224,6 +275,7 @@ CASES = {
     "T2-FP-01": floating_point,
     "T2-CPU-01": cpu,
     "T3-R1-01": renders_t3,
+    "T3-CPU-01": cpu_t3,
 }
 
 

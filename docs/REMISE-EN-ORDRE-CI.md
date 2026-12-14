@@ -275,3 +275,19 @@ portée `t2` et maintient l’égalité des listes, l’unicité, le témoin pos
 Deux générations temporaires de `tools/gen_params.py` doivent reproduire exactement la table
 compilée et `docs/generated/PARAMETERS.md`. Le catalogue retrouve les minima MM-2 et les 32
 ajouts MM-3, MM-4 et R2-T. Aucun changement de production ou de seuil.
+
+## TENSOR T3 · envoi 2 · 14 décembre 2026
+
+Critères avant mesure selon le [plan T3, § 8 à 10](TENSOR/T3-PLAN.md).
+
+| Fichier | Motif et contrôle |
+|---|---|
+| `tests/core/test_tensor_composition.cpp` | T3-RNG-01, T3-SCOPE-01 et T3-COPY-01 comparent les tirages, les octets et compteurs, les refus et les 256 couples source/destination avec les règles natives, y compris les versions historiques. |
+| `tests/core/test_tensor_playback.cpp`, `tests/support/TensorTestAccess.h` | T3-PAT-01 et T3-PLAY-01 confrontent la lecture au séquenceur indépendant par lots. T3-RT-01 vérifie la publication, la saturation de la file de retrait, la reprise et la dernière note. Observation privée par le banc. |
+| `CMakeLists.txt`, `tests/core/main.cpp`, `tests/expected_results.txt` | Déclarer les deux unités du cœur, les deux bancs et les sept résultats supplémentaires. Isoler la précision stricte de la composition native et de son témoin. |
+| `tests/tensor-integration/compare.py` | T2-FP-01 exige les 17 unités historiques intactes, le pont et TensorState aux options normales, Sequencer et TensorComposition en calcul strict. T3-CPU-01 garde les budgets de 0,5/1 point à vide et 2/5 en charge, les 16 cas et les sept paires complètes. |
+| `tests/tensor-integration/cpu.cpp`, `tests/tensor-integration/drivers.cmake` | Mesurer le candidat contre 1a049546 à vide et le témoin précalculé en charge. Comparer les signaux avant mesure et chiffrer séparément les prises des 16 mémoires avec réglages, hors préparation. T2-CPU-01 reste indépendant. |
+| `.github/workflows/arch-g4.yml` | G-18rt exige aussi exactement un PASS de T3-RT-01 sous RealtimeSanitizer. Garder le contrôle de fin, T2-RT-01 et le témoin négatif. |
+
+Les nouveaux contrôles emploient le modèle natif de l’envoi 2. Le raccord des paramètres et
+du morceau relève de l’envoi 3. Aucun changement de la copie T1 ni de la liste des exceptions.

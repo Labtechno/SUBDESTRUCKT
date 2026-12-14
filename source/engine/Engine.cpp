@@ -178,6 +178,10 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q) {
   setup_.delay = makeT2Delay(setup_.engineRate);
   setup_.supported = K > 0 && setup_.delay.valid;
   if (setup_.supported) tensor_->prepare(hostRate);
+  tensorGeneration_.store(0, std::memory_order_release);
+  tensorPlaying_.store(0, std::memory_order_release);
+  tensorPending_.store(-1, std::memory_order_release);
+  collectTensorGarbage();
   tensorSegments_ = tensorRetriggers_ = 0;
   tensorNotes_ = false;
   for (const auto& pattern : tensor_->initial.patterns)
@@ -525,6 +529,15 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     }
     return;
   }
+  // Une seule acquisition par bloc hôte. Si la file est pleine, laisser la dernière
+  // image disponible au producteur. Lui seul peut libérer les images retirées.
+  if (tensorExchange_.hasPending() && tensorExchange_.canRetire()) {
+    if (auto* image = tensorExchange_.acquire()) {
+      tensor_->setImage(*image);
+      tensorActive_ = true;
+      tensorExchange_.retire(image);  // la place réservée ne peut être prise par un autre consommateur
+    }
+  }
   tensorClocked_ = tensorActive_ || mod_->usesTensor;
   if (tensorClocked_ && !tensorInput_) {
     const int previous = tensor_->emitted();
@@ -723,7 +736,7 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
            events_[static_cast<size_t>(ei)].type != MidiEvent::Type::NoteOn)
       handleEvent(events_[static_cast<size_t>(ei++)]);
     const bool runTensor = tensorClocked_ && auth_.authorized();
-    const bool useBatch = runTensor && (tensorNotes_ || mod_->usesTensor);
+    const bool useBatch = runTensor && (tensorNotes_ || tensor_->needsFronts() || mod_->usesTensor);
     if (useBatch) mergeTensor(pos);
     // À date égale, les touches sont donc les dernières attaques, dans leur ordre d'arrivée.
     while (ei < cnt && events_[static_cast<size_t>(ei)].offset == pos) handleEvent(events_[static_cast<size_t>(ei++)]);
@@ -755,6 +768,11 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
       for (auto* a : {&alignWtL_, &alignWtR_, &alignFmL_, &alignFmR_, &alignOutL_, &alignOutR_}) a->reset();
       panicActive_ = false;
     }
+  }
+  if (tensorClocked_) {
+    tensorPlaying_.store(tensor_->sequencer().playPattern, std::memory_order_release);
+    tensorPending_.store(tensor_->sequencer().pendingMemory(), std::memory_order_release);
+    tensorGeneration_.store(tensor_->generation(), std::memory_order_release);
   }
   publishTelemetry();
 }

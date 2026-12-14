@@ -33,6 +33,8 @@ void test_tensor_safety();
 void test_tensor_random();
 void test_tensor_mod();
 void test_tensor_state();
+void runTensorCompositionTests();
+void runTensorPlaybackTests();
 void runG4Tests();
 void runG4FeatureTests();
 void runFilterTests();
@@ -80,6 +82,8 @@ int main() {
   run("tensor", test_tensor_random);
   run("tensor", test_tensor_mod);
   run("tensor", test_tensor_state);
+  run("tensor", runTensorCompositionTests);
+  run("tensor", runTensorPlaybackTests);
   run("g4", runG4Tests);
   run("g4features", runG4FeatureTests);
   run("filters", runFilterTests);

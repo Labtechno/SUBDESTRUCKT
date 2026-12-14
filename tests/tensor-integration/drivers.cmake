@@ -1,4 +1,4 @@
-# Chargé explicitement par ARCH-G4 dans les deux arbres. Aucun changement de la
+# Chargé explicitement par ARCH-G4 dans les trois arbres. Aucun changement de la
 # référence : chaque pilote est lié aux objets de production de son propre arbre.
 function(sbd_add_comparison_drivers)
   add_executable(t2_reference "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/reference.cpp")
@@ -14,6 +14,11 @@ function(sbd_add_comparison_drivers)
   if(T2_CANDIDATE)
     target_compile_definitions(t2_cpu PRIVATE T2_CANDIDATE=1)
     target_include_directories(t2_cpu PRIVATE "${CMAKE_SOURCE_DIR}/tests")
+    # La mesure des prises T3 ne doit rien ajouter au chemin chronométré de T2.
+    add_executable(t3_cpu "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/cpu.cpp")
+    target_link_libraries(t3_cpu PRIVATE subdestruckt_core)
+    target_include_directories(t3_cpu PRIVATE "${CMAKE_SOURCE_DIR}/tests")
+    target_compile_definitions(t3_cpu PRIVATE T2_CANDIDATE=1 T3_CANDIDATE=1)
     target_compile_definitions(t2_render PRIVATE T2_CANDIDATE=1)
     # Même test et mêmes assertions que T1, mais seule la bibliothèque du produit fournit Sequencer.
     add_executable(t2_beta05 "${CMAKE_BINARY_DIR}/tests/tensor/tools/test_beta05.cpp")
