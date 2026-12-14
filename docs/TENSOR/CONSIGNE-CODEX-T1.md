@@ -40,8 +40,9 @@ Dépôt privé `Labtechno/Rack-EX-sequencer-g-n-`, commit `54d678654c256d96c20e2
 `Drift.h`, `Sequencer.h`, `Sequencer.cpp`, `PatternStroke.h`, `RandomPatternV1.h`, `RandomPatternV2.h`,
 `RandomPatternV3.h`, `RandomPatternV4.h`, `RandomPatternV5.h`, `RandomPatternV6.h`, `AlterPatternV1.h`,
 `AlterPatternV2.h`, `AlterPatternV3.h`, `CompositionRandom.h`, `CompositionDispatch.h`. Ils n'incluent que
-eux-mêmes et la bibliothèque standard. Ne copie pas `TENSOR.cpp`, `PanelUI.h`, `CompositionProbe.h` ni les fichiers Lua :
-ils dépendent du SDK de Reason ou ne servent qu'aux sondes. Ajoute `source/tensor/README.md` : provenance (dépôt,
+eux-mêmes et la bibliothèque standard. Ne copie pas dans `source/tensor/` `TENSOR.cpp`, `PanelUI.h`, `CompositionProbe.h`
+ni les fichiers Lua : ils dépendent du SDK de Reason ou ne servent qu'aux sondes (pour `CompositionProbe.h`, voir la
+correction plus bas : copie dans `tests/tensor/` seulement). Ajoute `source/tensor/README.md` : provenance (dépôt,
 commit, liste), « © LABTECHNO », et la règle « copie figée : aucune modification sans autorisation du propriétaire »,
 sur le modèle de l'oracle `tests/regression/b5`.
 
@@ -50,6 +51,12 @@ le SDK : `test_b1.cpp` à `test_b7.cpp` ; `test_b8_a.cpp` à `test_b8_j.cpp` et 
 `test_beta02.cpp`, `test_beta03.cpp` ; `test_beta05.cpp`, `test_beta05_compose.cpp` ; `test_ft02b.cpp` ; `test_h1.cpp`,
 `test_h1_b.cpp`, `test_h1_b_reuse.cpp`. Exclus : `test_b8_m.cpp` (il lit des relevés faits dans Recon, absents du
 dépôt) et `test_beta05_gesture.cpp`, `test_beta05_pattern.cpp`, `test_beta05_ui.cpp` (SDK de Reason).
+
+**Correction du 14 décembre, vers 10 h 25** (question de Codex, accord du propriétaire dans
+[DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md)) : `test_b8_a.cpp` inclut `../re/TENSOR/CompositionProbe.h`.
+Ce fichier est copié à l'identique dans `tests/tensor/` seulement, jamais dans `source/tensor/` ni dans le plugin. Son
+empreinte figure aussi dans le tableau du rapport. `test_h1_b_reuse.cpp` inclut `test_h1.cpp` et `test_b6.cpp`, déjà
+copiés.
 
 Les tests incluent `../re/TENSOR/<fichier>`. Préfère une solution qui ne modifie aucun fichier de test, par exemple
 recréer à la configuration, dans le dossier de construction, l'arborescence `re/TENSOR/` et `tools/` de TENSOR. Sinon,

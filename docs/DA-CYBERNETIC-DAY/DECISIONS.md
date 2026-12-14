@@ -332,3 +332,18 @@ Questionnaire à cocher posé par Claude après la rédaction du cadrage ; répo
 | « Dans Reason, le choix du pattern de TENSOR doit-il pouvoir s'automatiser ? (Un VST n'a pas de piste de patterns.) » | « Oui, automatisable (Recommandé) » (« Un réglage « Pattern » que Reason peut automatiser, à la place de la piste de patterns. ») | Un réglage « Pattern » automatisable choisit le pattern joué par TENSOR. |
 | « Les réglages de TENSOR (division, swing, graine, mutation, drift) sont-ils gardés avec le morceau, comme les patterns ? » | « Oui, avec le morceau (Recommandé) » (« Charger un preset de son ne les change pas. ») | Les réglages de TENSOR sont enregistrés avec le morceau ; ni écrits dans un preset de son ni modifiés par son chargement. |
 | « Validez-vous le cadrage et autorisez-vous l'étape T1 ? T1 copie le moteur de TENSOR dans un nouveau dossier source/tensor/, sans toucher aux fichiers existants de source/ ni de plugin/, et ajoute ses tests à la CI. Le plugin ne change pas. » | « Valider et autoriser T1 (Recommandé) » (« Je prépare la consigne de Codex. ») | Cadrage du 14 décembre validé. Lot T1 autorisé : ajout de fichiers sous `source/tensor/` seulement, aucun fichier existant de `source/` ni de `plugin/` modifié, suites de tests de TENSOR ajoutées à la CI. Les lots T2 à T6 demandent chacun une nouvelle autorisation. Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T1.md`](../TENSOR/CONSIGNE-CODEX-T1.md). |
+
+## Chantier TENSOR, lot T1 — fichier CompositionProbe.h pour les tests, 14 décembre 2026
+
+Question de Codex, transmise par le propriétaire en capture d'écran vers 10 h 24, recopiée mot pour mot : « La consigne
+T1 exclut CompositionProbe.h, mais le test obligatoire B8-A inclut ce fichier et appelle sa fonction. Il ne dépend pas
+du SDK. Autorisez-vous sa copie à l'identique dans tests/tensor/ uniquement, dans le dépôt public, pour exécuter les 36
+contrôles sans toucher au moteur ni au plugin ? », options « Oui, uniquement pour les tests (Recommandé) » et « Non,
+garder T1 en attente sans envoi ». Vérification du chef de projet : `test_b8_a.cpp` inclut bien
+`../re/TENSOR/CompositionProbe.h`, qui n'inclut que `Sequencer.h` ; aucun autre fichier ne manque aux 27 tests.
+
+Questionnaire à cocher posé par Claude ; réponse lue vers 10 h 25 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Codex a raison : le test B8-A de TENSOR a besoin du fichier CompositionProbe.h, que ma consigne avait oublié. Ce fichier ne sert qu'aux tests : il n'entre ni dans le moteur ni dans le plugin. Autorisez-vous sa copie à l'identique dans tests/tensor/ uniquement ? » | « Oui, tests seulement (Recommandé) » (« Je corrige la consigne ; répondez aussi « 1 » à Codex. ») | `CompositionProbe.h` (référence `54d6786`) est copié à l'identique dans `tests/tensor/` seulement, ni dans `source/tensor/` ni dans le plugin. Consigne T1 corrigée. |
