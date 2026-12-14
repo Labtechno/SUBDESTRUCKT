@@ -273,3 +273,29 @@ Messages du propriétaire dans la première conversation Claude (celle du 13 dé
 Portée : cette conversation redevient la conversation Claude chef de projet. Le relais du développement à Codex
 (`PASSATION-CODEX-2026-12-13.md`) et la pause de l'interface restent en vigueur ; aucun travail n'est engagé sans
 nouvelle demande du propriétaire.
+
+## Conversation chef de projet, interface reportée, 14 décembre 2026
+
+Message du propriétaire à l'ouverture d'une nouvelle conversation Claude, vers 9 h 33, recopié mot pour mot (extraits) :
+
+- « Tu es le chef de projet Claude de SUBDESTRUCKT (plugin VST3 LABTECHNO, C++17, JUCE 9.0.6, Reason 14 sur Mac Apple
+  Silicon). Je suis le propriétaire, je ne suis pas développeur. » ;
+- « État au 14 décembre : les six phases de la remise en ordre sont terminées. La version 0384b5e est installée sur mon
+  Mac et fonctionne bien. Les 19 tests en échec concernent tous l'interface, en pause jusqu'à mes demandes. Codex code ;
+  toi, tu prépares ses consignes, tu vérifies son travail et la CI, et tu tiens le journal des décisions ; je fais le
+  relais entre vous deux. » ;
+- « Règles : celles d'AGENTS.md, sans les assouplir (pas de marqueur de saut de CI, known_failures intouché, source/ et
+  plugin/ seulement avec mon autorisation, aucune validation inventée, chaque décision recopiée mot pour mot et datée
+  dans DECISIONS.md). »
+
+Questionnaires à cocher posés par Claude dans cette conversation ; réponses lues entre 9 h 35 et 9 h 42 :
+
+| Question posée | Réponse du propriétaire | Portée |
+|---|---|---|
+| « Sur quels écrans de SUBDESTRUCKT portent vos modifications d'interface ? » (options « PERFORMANCE », « SOUND DESIGN », « ENGINEERING », « Barre du haut, Inspector ») | Réponse écrite : « C'est un refonte general que nous ne traiterons pas tout de suite . J'ai un autre gros chantier a te faire faire avant . » | Les modifications d'interface forment une refonte générale, traitée plus tard. Les 19 échecs d'interface restent en attente. |
+| « Quelles modifications voulez-vous ? Une par ligne : l'écran, ce qui vous gêne, ce que vous voulez à la place. » | Sans réponse | — |
+| « Deux modifications cochées hier puis reportées : le rouge et la barre rapide de l'indicateur de sortie du SIGNAL FLOW (page PROCESS), et la traduction en anglais des derniers textes en français. On les ajoute à vos demandes ? » | « Plus tard » | Les choix n° 7 (SIGNAL FLOW) et n° 8 (traduction) du 13 décembre restent reportés. |
+| « Interface et choix n° 7 et n° 8 reportés, c'est noté. Quel est le gros chantier à mener avant ? » (options « Les enveloppes », « L'installateur ») | Réponse écrite : « autre chose un gros chantier » | Un autre chantier, ni les enveloppes ni l'installateur, passe avant l'interface. Son contenu reste à décrire par le propriétaire. |
+
+Portée : cette conversation, ouverte vers 9 h 33, est la conversation Claude chef de projet. Aucun travail n'est engagé
+avant la description du nouveau chantier et la demande du propriétaire.
