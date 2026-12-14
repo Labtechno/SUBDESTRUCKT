@@ -371,3 +371,28 @@ Question reposée par Claude dans un questionnaire à cocher ; réponse lue vers
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « T1 est terminé et vérifié. Autorisez-vous l'étape T2 ? Elle branche TENSOR dans le moteur : il suit la lecture de Reason, ses notes jouent les voix avec le clavier, et ses 4 courbes deviennent des sources de la MATRIX. Elle modifie le cœur du son et plugin/ (levée du verrou). » | « Oui, plan d'abord (Recommandé) » (« Codex liste chaque changement du cœur et de plugin/, je vérifie, vous donnez le feu vert avant le code. ») | Codex rédige le plan de T2 (`docs/TENSOR/T2-PLAN.md`), sans code ni modification de `source/` ou de `plugin/`. Claude le vérifie. Le code de T2 attend le feu vert explicite du propriétaire sur ce plan ; la levée du verrou ne couvrira que les changements qui y sont listés. Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T2.md`](../TENSOR/CONSIGNE-CODEX-T2.md). |
+
+## Chantier TENSOR, lot T2 — trois choix du plan, plan approuvé et feu vert pour le code, 14 décembre 2026
+
+Questionnaire de Codex pendant la rédaction du plan, transmis par le propriétaire en captures d'écran à 12 h 57 et
+12 h 58 ; Claude a conseillé l'option 1 pour chaque question. Réponses données dans la conversation Codex avant son
+rapport de 13 h 31 et reproduites dans `docs/TENSOR/T2-PLAN.md` (`d4933c0`) :
+
+| Question posée par Codex | Option cochée | Portée |
+|---|---|---|
+| « Pour le plan T2, en priorité « dernière note », quelle note doit-on entendre si le clavier et TENSOR jouent exactement en même temps ? Ce choix n'autorise pas le code. » (options « Celle du clavier (Recommandé) », « Celle de TENSOR ») | « Celle du clavier (Recommandé) » | À attaque simultanée en priorité Last, la note du clavier (y compris les notes de la piste de Reason) l'emporte. |
+| « Quelles notes la pédale de maintien doit-elle prolonger ? » (options « Le clavier seul, pour garder le rythme de TENSOR (Recommandé) », « Le clavier et TENSOR, avec libération des notes TENSOR à l'arrêt ») | « Le clavier seul, pour garder le rythme de TENSOR (Recommandé) » | CC64 ne retient que les notes du clavier. |
+| « Quand TENSOR dose une autre modulation dans la case « Via », le RANDOM de SUBDESTRUCKT doit-il aussi protéger toute cette liaison ? » (options « Oui, protéger aussi ces liaisons (Recommandé) », « Non, protéger seulement les liaisons qui partent de TENSOR ») | « Oui, protéger aussi ces liaisons (Recommandé) » | La décision A s'étend aux liaisons qui ont TENSOR A à D en Via : le RANDOM ne les crée, ne les modifie ni ne les retire. |
+
+Rapport de Codex de 13 h 31 relayé vers 13 h 36 : plan `docs/TENSOR/T2-PLAN.md` (`759ed69`, `d4933c0`), aucun code ;
+ARCH-G4 n° 441 et n° 442, exactement les 19 échecs d'interface connus. Relecture du chef de projet : plan approuvé ;
+SUBDESTRUCKT est monophonique (`voice.mode` : Mono ou Legato), ce qui corrige l'indication donnée par Claude à 12 h 57
+(« En polyphonique, les deux notes sonnent »).
+
+Questionnaire à cocher posé par Claude ; réponses lues vers 13 h 39 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « SUBDESTRUCKT n'a qu'une voix : il joue une seule note à la fois. Si vous jouez au clavier pendant que TENSOR tourne, en priorité « dernière note », votre touche prend la voix, puis TENSOR la reprend au relâchement. On n'entend jamais les deux ensemble. Cela vous convient-il ? » | « Oui, une note à la fois (Recommandé) » (« C'est le fonctionnement actuel de SUBDESTRUCKT ; rien à ajouter. ») | Aucune deuxième voix : clavier et TENSOR se partagent la voix unique selon `voice.priority`. |
+| « Le plan de T2 est complet et je l'approuve. Feu vert pour le code ? Codex modifiera 14 fichiers du cœur du son, 2 de plugin/ et les menus de la MATRIX (les 4 sources TENSOR), en 5 envois vérifiés un par un. Avec TENSOR vide, le son doit rester identique au bit près. » | « Feu vert (Recommandé) » (« Verrou levé pour ces seuls changements ; Codex s'arrête au moindre écart. ») | Code de T2 autorisé dans les limites de `docs/TENSOR/T2-PLAN.md` au commit `d4933c0` : changements S01 à S14 de `source/`, P01 et P02 de `plugin/`, modifications d'interface listées dans sa section « Conséquences visibles », adaptations de tests listées. Toute extension revient en relecture et à l'accord du propriétaire. La nouvelle référence du verrou ne sera fixée qu'après validation du bilan de T2. Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T2.md`](../TENSOR/CONSIGNE-CODEX-T2.md), phase 2. |
+| « Bulle d'aide des sources de la MATRIX, complétée pour TENSOR. Anglais : « Modulation sources include MIDI, envelopes, LFOs, random signals, chaos, macros, followers, Y2 envelopes and TENSOR A to D. » Français : « Les sources de modulation comprennent le MIDI, les enveloppes, les LFO, les signaux aléatoires, le chaos, les macros, les suiveurs, les enveloppes Y2 et TENSOR A à D. » Validez-vous ce texte ? » | « Oui, le valider (Recommandé) » | Texte de la bulle `ui.mx.source` validé tel quel, dans les deux langues ; seule cette entrée change. |

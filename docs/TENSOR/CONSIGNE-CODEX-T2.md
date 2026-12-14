@@ -97,3 +97,71 @@ Questions pour le propriétaire : <nombre, et une ligne chacune>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : relecture du plan par Claude, puis feu vert du propriétaire
 ```
+
+## Phase 2 : le code
+
+**Feu vert du propriétaire, 14 décembre vers 13 h 39** : « Feu vert (Recommandé) » (« Verrou levé pour ces seuls
+changements ; Codex s'arrête au moindre écart. »), après relecture et approbation du plan par Claude. Décisions
+recopiées dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+### Message à coller dans Codex
+
+```text
+Feu vert pour le code de T2 (chantier TENSOR), donné par moi le 14 décembre
+vers 13 h 39. Branche feature/arch-g4-full-development (jamais main).
+
+Fais git pull, puis lis la section « Phase 2 » de
+docs/TENSOR/CONSIGNE-CODEX-T2.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md.
+
+Code exactement le plan docs/TENSOR/T2-PLAN.md (commit d4933c0), dans l'ordre
+de ses 5 envois, chacun vérifié par la CI avant le suivant. Pour toute
+extension du plan, arrête-toi et demande. Termine par le bloc
+« RAPPORT POUR CLAUDE ».
+```
+
+### Périmètre limitatif
+
+Le plan `docs/TENSOR/T2-PLAN.md` au commit `d4933c0` fait foi :
+
+- `source/` : changements S01 à S14 ; `plugin/` : P01 et P02. `source/tensor/` reste identique à la référence T1.
+- `ui/` : seulement les modifications de la section « Conséquences visibles » (menus et listes de la MATRIX, famille
+  du réseau, étendue UNI/BI, relevé de télémétrie) et la seule entrée de bulle `ui.mx.source`, avec le texte validé mot
+  pour mot :
+  - anglais : « Modulation sources include MIDI, envelopes, LFOs, random signals, chaos, macros, followers, Y2
+    envelopes and TENSOR A to D. »
+  - français : « Les sources de modulation comprennent le MIDI, les enveloppes, les LFO, les signaux aléatoires, le
+    chaos, les macros, les suiveurs, les enveloppes Y2 et TENSOR A à D. »
+- Tests : les 21 nouveaux résultats du plan et les 16 adaptations listées, chacune déclarée dans
+  `docs/REMISE-EN-ORDRE-CI.md` dans l'envoi correspondant ; `CMakeLists.txt`, `cmake/` et workflows comme décrit dans
+  le plan. `tests/known_failures.txt` intouché, aucun critère abaissé, aucun point d'entrée local versé.
+
+**Décisions à respecter** : A et Q3 (aucune liaison avec TENSOR en Source ou en Via créée, modifiée ou retirée par le
+RANDOM) ; Q1 (clavier prioritaire à attaque simultanée en Last) ; Q2 (pédale réservée au clavier) ; C (aucune donnée de
+séquence dans un preset, seules les liaisons de la MATRIX y figurent) ; une seule voix (aucune deuxième voix).
+
+**Hors de ce feu vert** : la recette physique dans Reason sur le Mac (sonde de transport, R7) se fera plus tard, avec
+l'accord du propriétaire ; tout ce qui relève de T3 à T6.
+
+### Déroulement et rapport
+
+- Les 5 envois du plan, dans l'ordre. Pour chacun : message de commit contrôlé, synchronisation, envoi, verdict
+  d'ARCH-G4 (et de R2-B2 s'il est lancé) avant le suivant. Si tout est conforme, enchaîne sans attendre.
+- Arrête-toi et écris le bloc ci-dessous **dès** qu'un nouvel échec apparaît, qu'un critère n'est pas tenu, qu'une
+  information de Reason manque, ou que le plan devrait être étendu. Signale à part toute occurrence de BL-FLUID-01.
+- Après chaque envoi, une ligne d'avancement pour le propriétaire suffit.
+- À l'envoi 5 : `docs/TENSOR/T2-RAPPORT.md`, qui rapproche chaque ligne du plan de son commit, de son diff et de ses
+  résultats, et le **projet d'amendement du verrou** sur le modèle de `docs/V1-DSP-LOCK-AMENDEMENTS.md`. La référence
+  du verrou ne change qu'après la validation du propriétaire.
+
+```text
+RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
+Fait : <envois terminés, une ligne chacun>
+Commits : <sha court> <titre>, …
+CI : ARCH-G4 n° <N> <verdict>, <nombre> échecs non attendus (19 connus), nouveaux : <liste ou aucun> ; R2-B2 n° <N>
+Nouveaux résultats : <n> PASS sur 21 ; T1 : 36 sur 36 ; verrou : LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01
+Écarts ou adaptations déclarés : <fichier et raison, ou aucun>
+Questions pour le propriétaire : <ou aucune>
+Questions pour le chef de projet : <ou aucune>
+Prochaine étape proposée : <une ligne>
+```
