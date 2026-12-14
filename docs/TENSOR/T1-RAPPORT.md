@@ -2,8 +2,8 @@
 
 Le 14 décembre 2026, le propriétaire a autorisé T1 seul. Voir le [cadrage](CADRAGE-2026-12-14.md),
 la [consigne et les critères fixés avant mesure](CONSIGNE-CODEX-T1.md) et les [décisions](../DA-CYBERNETIC-DAY/DECISIONS.md).
-Le périmètre du verrou DSP se limite à l’ajout de `source/tensor/`. Les fichiers préexistants, le cœur,
-le plugin et l’interface restent hors du lot. Aucun branchement audio à cette étape.
+Dans le périmètre du verrou DSP, l’autorisation se limite à l’ajout de `source/tensor/`. Les fichiers préexistants
+de `source/`, le plugin et l’interface restent hors du lot. Aucun branchement audio à cette étape.
 
 La référence est `Labtechno/Rack-EX-sequencer-g-n-` au commit `54d678654c256d96c20e219af7e7997e40a35c28`.
 Les critères sont 17 empreintes SHA-256 identiques, 36 résultats TENSOR réussis et aucun nouvel échec
@@ -11,18 +11,27 @@ dans ARCH-G4. Les contrôles LOCK, INV-01, RealtimeSanitizer, manual-playwright 
 
 ## Résultats
 
-**Mac arm64 local, Release — 36/36 PASS**, y compris la trace BETA-05 et le contrôle de copie.
-CTest, INV-01 et les 14 contrôles du script local passent. Le harnais refuse la livraison si la suite
-TENSOR échoue ou s’interrompt. Les commandes Ninja du cœur, du wrapper et du VST3 ne référencent
-ni les fichiers ni les options de TENSOR.
+**T1 satisfait les cinq critères techniques.** Au commit [`d8923048`](https://github.com/Labtechno/SUBDESTRUCKT/commit/d8923048647f1f751b3884c28c472ef41e9aa2ae),
+les 36 résultats TENSOR sont identiques sur le Mac local et dans les deux passages macOS.
+La barrière globale reste en échec sur les 19 mêmes critères d’interface que dans
+[ARCH-G4 n° 435](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/49251523887).
+Aucun nouvel échec. BL-FLUID-01 passe.
 
-**ARCH-G4 — verdict à compléter après le passage macOS du lot.** La référence compte 19 échecs
-d’interface, auxquels peut s’ajouter BL-FLUID-01.
+| Vérification | TENSOR | Verdict global |
+|---|---|---|
+| [ARCH-G4 n° 438](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/49254687138/job/151536247315) | 36/36 PASS | Refus sur les 19 échecs d’interface. 223 critères du cœur et 329 du wrapper rapportés. |
+| [R2-B2 n° 211](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/49254687228) | [36/36 PASS](../ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos/run211-d892304/tensor-results.txt) | [Même refus](../ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/PB/runs/macos/run211-d892304/barrier.txt). |
+| Mac arm64, Release | 36/36 PASS | Mêmes 19 échecs. CTest ciblé et harnais local réussis. |
+
+ARCH-G4 n° 438 confirme LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01, INV-01, RealtimeSanitizer, manual-playwright
+et local-build-script (14 contrôles). Sur une copie temporaire, un octet ajouté à `Random.h` fait échouer
+TENSOR-COPY-01 et bloque la barrière. LB-10 confirme le refus de livraison si la suite échoue ou s’interrompt.
+Les commandes Ninja du cœur, du wrapper et du VST3 ne référencent ni les fichiers ni les options de TENSOR.
 
 ## Copie et adaptations
 
 - Les 17 fichiers de `re/TENSOR/` sont copiés sous `source/tensor/`. Les 27 tests et `test_assertions.h`
-  viennent de `tools/`. Les octets de chaque fichier ont été comparés à la référence et au contenu indexé par Git.
+  viennent de `tools/`. Les 46 fichiers, sonde comprise, ont été comparés octet par octet à la référence après envoi.
 - `tests/tensor/CompositionProbe.h` est la sonde de B8-A autorisée le 14 décembre. Elle reste hors du moteur.
   CMake reconstitue les chemins relatifs dans le dossier de construction. Aucun test natif ni `#include` modifié.
 - C++17, assertions actives même en Release, calcul rapide désactivé et `-ffp-contract=off` sous Clang et GCC.
@@ -31,7 +40,7 @@ d’interface, auxquels peut s’ajouter BL-FLUID-01.
   complétés [dans le suivi de la CI](../REMISE-EN-ORDRE-CI.md). Aucun changement de seuil, de
   `tests/known_failures.txt`, de `plugin/`, de `ui/` ou des fichiers préexistants de `source/`.
 
-## Les 36 résultats
+## Les 36 résultats réussis sur ARCH-G4 n° 438
 
 - `TENSOR-COPY-01`, `TENSOR-B1`, `TENSOR-B2`, `TENSOR-B3`
 - `TENSOR-B4`, `TENSOR-B5`, `TENSOR-B6`, `TENSOR-B7`
