@@ -299,3 +299,25 @@ Questionnaires à cocher posés par Claude dans cette conversation ; réponses l
 
 Portée : cette conversation, ouverte vers 9 h 33, est la conversation Claude chef de projet. Aucun travail n'est engagé
 avant la description du nouveau chantier et la demande du propriétaire.
+
+## Chantier TENSOR dans SUBDESTRUCKT — demande et premiers choix, 14 décembre 2026
+
+Messages du propriétaire dans cette conversation, recopiés mot pour mot :
+
+- vers 9 h 45 : « avant de te décrire le chantier tu dois analyser https://github.com/Labtechno/Rack-EX-sequencer-g-n- » ;
+- vers 10 h 00 : « Je veux intégrer TENSOR a subdestrukt , je veux un onglet spécifique TENSOR . Attention au RANDOM et ALTER ,
+  LE RAMDOM de subdestrukt ne doit pas modifier TENSOR . TENSOR deviendra un module de subdestrukt avec ces propore
+  fonctionnalité de randomisation . C'est possible ? »
+
+Questionnaire à cocher posé par Claude après sa réponse sur la faisabilité ; réponses lues vers 10 h 06 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Où placer l'onglet TENSOR dans SUBDESTRUCKT ? » | « 4e onglet en haut (Recommandé) » (« À côté de PERFORMANCE, SOUND DESIGN et ENGINEERING : de la place pour la grille de 64 pas. ») | TENSOR devient un quatrième espace, au même niveau que PERFORMANCE, SOUND DESIGN et ENGINEERING. |
+| « Comment TENSOR joue-t-il les notes de SUBDESTRUCKT ? » | « Comme dans Reason (Recommandé) » (« Il suit la lecture de Reason ou son propre RUN ; le clavier joue en plus, sans transposer. ») | TENSOR suit le transport de l'hôte ou son RUN local ; les notes du clavier jouent en plus et ne transposent pas TENSOR. |
+| « Où sont gardés les patterns de TENSOR ? » | « Avec le morceau (Recommandé) » (« Charger un preset de son ne change pas la séquence. ») | Les patterns de TENSOR sont enregistrés avec le morceau ; charger un preset de son ne change pas la séquence. |
+| « Le code de TENSOR est privé, celui de SUBDESTRUCKT est public. Intégrer TENSOR rendra son moteur visible de tous. D'accord ? » | « Oui, il peut être public » | Le moteur de TENSOR (dépôt privé `Labtechno/Rack-EX-sequencer-g-n-`) peut être copié dans le dépôt public de SUBDESTRUCKT pour ce chantier. |
+
+Portée : chantier « TENSOR dans SUBDESTRUCKT » ouvert ; il passe avant la refonte de l'interface. Cadrage proposé dans
+[`docs/TENSOR/CADRAGE-2026-12-14.md`](../TENSOR/CADRAGE-2026-12-14.md), soumis au propriétaire. Aucun code, aucune
+modification de `source/` ni de `plugin/` avant sa validation et son autorisation, lot par lot.
