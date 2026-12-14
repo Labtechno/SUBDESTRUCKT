@@ -396,3 +396,25 @@ Questionnaire à cocher posé par Claude ; réponses lues vers 13 h 39 :
 | « SUBDESTRUCKT n'a qu'une voix : il joue une seule note à la fois. Si vous jouez au clavier pendant que TENSOR tourne, en priorité « dernière note », votre touche prend la voix, puis TENSOR la reprend au relâchement. On n'entend jamais les deux ensemble. Cela vous convient-il ? » | « Oui, une note à la fois (Recommandé) » (« C'est le fonctionnement actuel de SUBDESTRUCKT ; rien à ajouter. ») | Aucune deuxième voix : clavier et TENSOR se partagent la voix unique selon `voice.priority`. |
 | « Le plan de T2 est complet et je l'approuve. Feu vert pour le code ? Codex modifiera 14 fichiers du cœur du son, 2 de plugin/ et les menus de la MATRIX (les 4 sources TENSOR), en 5 envois vérifiés un par un. Avec TENSOR vide, le son doit rester identique au bit près. » | « Feu vert (Recommandé) » (« Verrou levé pour ces seuls changements ; Codex s'arrête au moindre écart. ») | Code de T2 autorisé dans les limites de `docs/TENSOR/T2-PLAN.md` au commit `d4933c0` : changements S01 à S14 de `source/`, P01 et P02 de `plugin/`, modifications d'interface listées dans sa section « Conséquences visibles », adaptations de tests listées. Toute extension revient en relecture et à l'accord du propriétaire. La nouvelle référence du verrou ne sera fixée qu'après validation du bilan de T2. Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T2.md`](../TENSOR/CONSIGNE-CODEX-T2.md), phase 2. |
 | « Bulle d'aide des sources de la MATRIX, complétée pour TENSOR. Anglais : « Modulation sources include MIDI, envelopes, LFOs, random signals, chaos, macros, followers, Y2 envelopes and TENSOR A to D. » Français : « Les sources de modulation comprennent le MIDI, les enveloppes, les LFO, les signaux aléatoires, le chaos, les macros, les suiveurs, les enveloppes Y2 et TENSOR A à D. » Validez-vous ce texte ? » | « Oui, le valider (Recommandé) » | Texte de la bulle `ui.mx.source` validé tel quel, dans les deux langues ; seule cette entrée change. |
+
+## Chantier TENSOR, lot T2 — envois 1 à 3 vérifiés, reprise autorisée, 14 décembre 2026
+
+Rapport de Codex de 16 h 06 relayé vers 16 h 07 : envois 1 à 3 terminés (`5600ae7`, `5766b4c`, `4d53330`) ; envoi 4
+interrompu, travail local conservé, par un plantage (SIGSEGV) du nouveau test T2-OPS-01 dans `tk::result` /
+`vsnprintf`. Question de Codex recopiée mot pour mot : « Autorisez-vous la correction du message du test et la reprise
+de T2 ? »
+
+Vérification du chef de projet : `source/` ne change que par S01 à S05 du plan (`TensorBridge.h` et `.cpp` nouveaux,
+`MidiEvent.h`, `Engine.h`, `Engine.cpp`), `plugin/` par P01 et P02 ; `source/tensor/`, `ui/` et
+`tests/known_failures.txt` inchangés ; `tests/wrapper/WrapperTests.cpp` ne gagne que l'enregistrement de
+`testTensorHost`. ARCH-G4 n° 446 : exactement les 19 échecs d'interface connus ; 13 nouveaux résultats PASS (T2-R1-01,
+T2-REF-01, T2-FP-01, T2-CLOCK-01, T2-TR-01, T2-HOST-01, T2-CV-01, T2-OFF-01, T2-NOTE-01, T2-TIE-01, T2-VOICE-01,
+T2-SAFE-01, T2-RT-01) ; 36 sur 36 pour T1 ; LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01, RealtimeSanitizer, local-build-script
+et manual-playwright au vert. `tk::result` est une fonction à format de type `printf` (`tests/TestKit.h`), ce qui rend
+plausible une erreur de format dans le message du test.
+
+Questionnaire à cocher posé par Claude ; réponse lue vers 16 h 14 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Un nouveau test de Codex (T2-OPS-01) plante en écrivant son message de résultat : c'est une erreur dans le test, pas dans SUBDESTRUCKT. Autorisez-vous la correction de ce message et la reprise de T2 (envois 4 et 5) ? Ce que le test vérifie ne change pas. » | « Oui, corriger et reprendre (Recommandé) » (« Message seulement ; Codex montre la ligne corrigée et le test va jusqu'au bout. ») | Correction limitée au format et aux arguments du message de T2-OPS-01, critère inchangé ; si la cause n'est pas dans le message, arrêt et rapport. Reprise des envois 4 et 5 dans les limites du plan `d4933c0`. |
