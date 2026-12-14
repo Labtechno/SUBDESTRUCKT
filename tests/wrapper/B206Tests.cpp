@@ -203,10 +203,9 @@ float toDb(float v) { return v > 1e-6f ? 20.0f * std::log10(v) : -120.0f; }
 
 }  // namespace
 
-void testB206Telemetry() {
-  std::fprintf(stderr, "[ARCH-UI-04-R2-B2-06 : integrite de la telemetrie]\n");
-  const std::string kInv = "docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-06/B2-06-TELEMETRY-INVENTORY.csv";
+static const std::string kInv = "docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-06/B2-06-TELEMETRY-INVENTORY.csv";
 
+static bool telemetryInventory(bool publish) {
   // ================================================================ TEL-INV
   {
     const auto fields = telemetryFields();
@@ -241,6 +240,7 @@ void testB206Telemetry() {
     const auto csv = readSemi(kInv);
     std::set<std::pair<std::string, std::string>> inv;
     int badClass = 0, cdRows = 0, emptySrc = 0, measNoTap = 0;
+    int maskRows = 0;
     // données C/D du catalogue (R2-TELEMETRY-FEASIBILITY.md) ; T-10 (phase des LFO) est de classe A depuis R2-M (M-7) :
     // publiée par le moteur, verrou de source/ levé pour cela seul (décision du propriétaire du 2026-12-03, 13 h 19) ;
     // T-08 (étape des enveloppes) de classe A depuis Q-9, même règle (décision du propriétaire du 2026-12-04, 14 h 13)
@@ -249,6 +249,7 @@ void testB206Telemetry() {
       const auto& r = csv[i];
       if (r.size() < 7) continue;
       inv.insert({r[0], r[1]});
+      if (r[0] == "MainEditor.cpp" && r[1] == "tensorBipolarMask") ++maskRows;
       badClass += (r[3] != "A" && r[3] != "B") ? 1 : 0;
       cdRows += cd.count(r[2]) ? 1 : 0;
       emptySrc += r[5].empty() || r[4].empty() ? 1 : 0;
@@ -270,8 +271,10 @@ void testB206Telemetry() {
         ++orphanInv;
         if (firstOrphan.empty()) firstOrphan = "inventaire sans lecture " + x.first + ":" + x.second;
       }
-    const bool ok = fields.size() >= 40 && !scanned.empty() && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 && emptySrc == 0 && measNoTap == 0 &&
+    const bool tensor = maskRows == 1 && scanned.count({"MainEditor.cpp", "tensorBipolarMask"}) == 1;
+    const bool ok = tensor && fields.size() >= 40 && !scanned.empty() && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 && emptySrc == 0 && measNoTap == 0 &&
                     forbidden == 0;
+    if (!publish) return ok;
     TK_CHECK(ok);
     tk::result("TEL-INV", ok,
                "%d champs publies ; %d lectures relevees dans %d fichiers ; inventaire %d lignes ; orphelines : lecture %d, inventaire %d%s%s ; classe hors A/B %d ; "
@@ -279,7 +282,15 @@ void testB206Telemetry() {
                static_cast<int>(fields.size()), static_cast<int>(scanned.size()), filesWithReads, static_cast<int>(inv.size()), orphanScan, orphanInv,
                firstOrphan.empty() ? "" : " premiere ", firstOrphan.c_str(), badClass, cdRows, emptySrc, measNoTap, forbidden, firstForbidden.empty() ? "" : " premier ",
                firstForbidden.c_str());
+    return ok;
   }
+}
+
+bool testTensorTelemetry() { return telemetryInventory(false); }
+
+void testB206Telemetry() {
+  std::fprintf(stderr, "[ARCH-UI-04-R2-B2-06 : integrite de la telemetrie]\n");
+  telemetryInventory(true);
 
   // ================================================================ TEL-AVAIL (et CD-06 sans fréquence connue)
   bool availOk = false;

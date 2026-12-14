@@ -16,6 +16,7 @@ constexpr ParamId tunes[] = {ParamId::Op1Tune, ParamId::Op2Tune, ParamId::Op3Tun
 constexpr ParamId filters[] = {ParamId::FltWtType, ParamId::FltFmType, ParamId::FltGlType};
 constexpr ParamId dsts[] = {ParamId::DstWt1Type, ParamId::DstWt2Type, ParamId::DstFm1Type, ParamId::DstFm2Type, ParamId::DstGl1Type, ParamId::DstGl2Type};
 bool starts(const char* x, const char* p) { return std::strncmp(x, p, std::strlen(p)) == 0; }
+bool usesVia(const ModRoute& r) { return r.via != ModSource::None && r.viaAmount != 0; }
 ParamId at(ParamId p, int off) { return static_cast<ParamId>(idx(p) + off); }
 int zDomain(int t) { return t == 0 ? -1 : t == 1 ? 3 : t <= 3 ? 1 : 0; }
 using BankAxes = WtAxisCapabilities;
@@ -48,7 +49,10 @@ struct Analysis {
   bool wtOutput = true, fmOutput = true, wtBalance = true, fmBalance = true, wtInput = false, fmInput = false;
   bool chain[3]{};
   explicit Analysis(const PluginState& state) : s(state), bank(axes(state)), modStatus(modRouteStatus(state.mod)) {
-    possible.fill(true); possible[0] = false;
+    // TENSOR A–D sont des entrées externes possibles sur la durée d'une note,
+    // indépendamment du transport courant. Seuls Y2 et les macros dépendent de l'état.
+    possible.fill(true);
+    possible[static_cast<size_t>(ModSource::None)] = false;
     for (int slot=0;slot<6;++slot)
       possible[static_cast<size_t>(static_cast<int>(ModSource::Y2Wt1)+slot)] = choice(dsts[slot]) == 7;
     for (int m = 0; m < 4; ++m) possible[static_cast<size_t>(static_cast<int>(ModSource::Macro1) + m)] = p(at(ParamId::Macro1, m)) != 0;
@@ -105,7 +109,7 @@ struct Analysis {
       const float shaped = evalModCurve(r, origin) + (r.polarity == ModPolarity::Free ? r.offset : 0.f);
       if (shaped == 0) return false;
     }
-    if (r.via != ModSource::None && r.viaAmount == 1 && !possible[static_cast<size_t>(r.via)]) return false;
+    if (usesVia(r) && r.viaAmount == 1 && !possible[static_cast<size_t>(r.via)]) return false;
     return true;
   }
   bool portUseful(int port) const {
@@ -292,7 +296,9 @@ RandomContext computeRandomContext(const PluginState& s, RandomContextPurpose pu
         if(starts(spec.stableId,"fol2.")) source=ModSource::Follower2;
         if(starts(spec.stableId,"fol3.")) source=ModSource::Follower3;
       }
-      if(source!=ModSource::None) used[static_cast<size_t>(i)]=result.sources[static_cast<size_t>(source)];
+      // Les courbes TENSOR n'ont aucune commande dans le registre des paramètres.
+      if (source != ModSource::None && !isTensorSource(source))
+        put(id, result.sources[static_cast<size_t>(source)]);
       if(starts(spec.group,"lfo") && used[static_cast<size_t>(i)]) {
         ParamId sync; if(findParam(std::string(spec.group)+".sync",sync)) {
           if(std::string(spec.stableId)==std::string(spec.group)+".rate") put(id,a.p(sync)<.5);
@@ -310,7 +316,8 @@ RandomContext computeRandomContext(const PluginState& s, RandomContextPurpose pu
       const auto& r=s.mod.routes[i];
       if(!result.active(r.dest)) continue;
       result.sources[static_cast<size_t>(r.source)]=true;
-      if(r.via!=ModSource::None && r.viaAmount!=0) result.sources[static_cast<size_t>(r.via)]=true;
+      // À 0 %, la Via protège encore la liaison, mais elle ne module plus la destination.
+      if (usesVia(r)) result.sources[static_cast<size_t>(r.via)] = true;
     }
     for(int m=0;m<4;++m) put(at(ParamId::Macro1,m),result.sources[static_cast<size_t>(static_cast<int>(ModSource::Macro1)+m)]);
     for(int slot=0;slot<6;++slot) if(a.choice(dsts[slot])==7 && a.chain[slot/2] &&

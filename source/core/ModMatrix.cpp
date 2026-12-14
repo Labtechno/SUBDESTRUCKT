@@ -47,6 +47,10 @@ constexpr SourceInfo kSources[kNumModSources] = {
     {"y2.fm2", "Y2 FM2", false, 2},
     {"y2.gl1", "Y2 GL1", false, 4},
     {"y2.gl2", "Y2 GL2", false, 4},
+    {"tensor.a", "TENSOR A", false, -1},
+    {"tensor.b", "TENSOR B", false, -1},
+    {"tensor.c", "TENSOR C", false, -1},
+    {"tensor.d", "TENSOR D", false, -1},
 };
 constexpr const char* kCurveNames[] = {"Linear", "Exponential", "Logarithmic", "S-Curve", "Stepped", "Fold", "Custom"};
 
@@ -106,6 +110,10 @@ bool finiteIn(float v, float lo, float hi) { return std::isfinite(v) && v >= lo 
 const char* modSourceName(ModSource s) noexcept { return kSources[static_cast<int>(s)].name; }
 const char* modSourceLabel(ModSource s) noexcept { return kSources[static_cast<int>(s)].label; }
 bool modSourceBipolar(ModSource s) noexcept { return kSources[static_cast<int>(s)].bipolar; }
+bool modSourceBipolar(ModSource s, unsigned tensorMask) noexcept {
+  const int index = tensorCurveIndex(s);
+  return index < 0 ? modSourceBipolar(s) : (tensorMask & (1u << index)) != 0;
+}
 int modSourceAudioStage(ModSource s) noexcept { return kSources[static_cast<int>(s)].audioStage; }
 
 bool modSourceFromName(const std::string& name, ModSource& out) noexcept {

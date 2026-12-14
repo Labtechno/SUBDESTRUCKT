@@ -436,6 +436,7 @@ struct MatrixPage::Impl {
   ModMatrixState state;
   std::vector<Row> rows;
   std::uint64_t revision = ~std::uint64_t(0);
+  unsigned tensorSources = 0, rowMask = 0;
   ParamId lastInspected = ParamId::Count;
   std::vector<int> activitySignature;
   float effectiveNorm(ParamId id) const {
@@ -552,6 +553,8 @@ struct MatrixPage::Impl {
   int focusRow = 0, focusCol = 1;
 
   void rebuildRows() {
+    tensorSources = 0;
+    rowMask = ctx.tensorMask;
     rows.clear();
     const auto status = modRouteStatus(state);
     for (size_t routeIndex = 0; routeIndex < state.routes.size(); ++routeIndex) {
@@ -563,7 +566,8 @@ struct MatrixPage::Impl {
       row.cells[1] = modSourceLabel(r.source);
       row.cells[2] = signedPercent(r.depth);
       row.cells[3] = destinationText(r.dest);
-      const auto sp = modSpan(r);
+      tensorSources |= tensorSourceBit(r.source);
+      const auto sp = modSpan(r, rowMask);
       row.cells[4] = sp == ModSpan::Bipolar ? juce::String("Bipolar") : (sp == ModSpan::Unipolar ? juce::String("Unipolar") : dash());
       row.cells[5] = modCurveName(r.curve);
       row.cells[6] = r.via == ModSource::None ? dash() : juce::String(modSourceLabel(r.via)) + juce::String::fromUTF8(" \xc2\xb7 ") + signedPercent(r.viaAmount).trimCharactersAtStart("+");
@@ -912,9 +916,10 @@ void MatrixPage::refresh() {
   }
   auto sig = o.readActivity();
   const bool activeChanged = sig != o.activitySignature;
-  if (!changed && !selectionChanged && !activeChanged) return;
+  const bool spanChanged = ((ctx_.tensorMask ^ o.rowMask) & o.tensorSources) != 0;
+  if (!changed && !selectionChanged && !activeChanged && !spanChanged) return;
   o.activitySignature = std::move(sig);
-  if (changed || (activeChanged && o.filterMode.getSelectedId() == 4)) o.rebuildRows();
+  if (changed || spanChanged || (activeChanged && o.filterMode.getSelectedId() == 4)) o.rebuildRows();
   if (selectionChanged) {
     o.syncAdvanced();
     o.table.repaint();
@@ -1135,7 +1140,7 @@ juce::PopupMenu MatrixPage::cellMenu(int row, int column) {
     } fam[] = {{"MIDI", ModSource::Velocity, ModSource::Sustain},       {"ENV", ModSource::EnvAmp, ModSource::EnvAux2},
                {"LFO", ModSource::Lfo1, ModSource::Lfo4},               {"RANDOM / CHAOS", ModSource::RandomHold, ModSource::Chaos},
                {"MACRO", ModSource::Macro1, ModSource::Macro4},         {"FOLLOWER", ModSource::Follower1, ModSource::Follower3},
-               {"Y2", ModSource::Y2Wt1, ModSource::Y2Gl2}};
+               {"Y2", ModSource::Y2Wt1, ModSource::Y2Gl2},              {"TENSOR", ModSource::TensorA, ModSource::TensorD}};
     for (const auto& f : fam) {
       sm.addSectionHeader(f.family);
       for (int s = static_cast<int>(f.first); s <= static_cast<int>(f.last); ++s)
@@ -1234,9 +1239,9 @@ void MatrixPage::cellMenuChosen(int row, int column, int res) {
     return;
   }
   if (res >= kMenuSource && res < kMenuSource + kNumModSources) {  // le mode de la liaison est gardé
-    const bool bip = modSpan(r) == ModSpan::Bipolar;
+    const bool bip = modSpan(r, ctx_.tensorMask) == ModSpan::Bipolar;
     r.source = static_cast<ModSource>(res - kMenuSource);
-    r = modWithSpan(r, bip);
+    r = modWithSpan(r, bip, ctx_.tensorMask);
   } else if (res >= kMenuDest && res < kMenuDest + kNumParams) {
     r.dest = static_cast<ParamId>(res - kMenuDest);
   } else if (res >= kMenuCurve && res < kMenuCurve + static_cast<int>(ModCurve::Count)) {
@@ -1276,7 +1281,7 @@ void MatrixPage::toggleOn(int row) {
 void MatrixPage::toggleMode(int row) {
   if (row < 0 || row >= rowCount()) return;
   const auto& r = d_->rows[static_cast<size_t>(row)].r;
-  d_->apply(modWithSpan(r, modSpan(r) != ModSpan::Bipolar));
+  d_->apply(modWithSpan(r, modSpan(r, ctx_.tensorMask) != ModSpan::Bipolar, ctx_.tensorMask));
 }
 
 void MatrixPage::setAmountText(int row, const juce::String& text) {

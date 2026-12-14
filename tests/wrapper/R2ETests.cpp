@@ -23,6 +23,7 @@
 #include "ui/CurveEditors.h"
 #include "ui/DesignTokens.h"
 #include "ui/FocusVisible.h"  // R2-R : EC31-BANK, cadre de focus après navigation au clavier
+#include "ui/HelpBubbles.h"
 #include "ui/MainEditor.h"
 #include "ui/PerformanceLayout.h"
 #include "ui/Views.h"
@@ -84,6 +85,57 @@ void savePng(const juce::File& f, const juce::Image& img) {
 }
 
 }  // namespace
+
+// Les lignes de choix complètent le relevé des commandes sans remplacer les mesures historiques.
+static bool inspectorTensorItems(InspectorPanel& in, const std::function<void(const juce::String&, juce::Rectangle<int>, bool)>& record,
+                                 UiContext* context = nullptr) {
+  juce::ComboBox* src = nullptr;
+  walkE(in, [&](juce::Component& c) {
+    if (c.getTitle() == "Modulation source") src = dynamic_cast<juce::ComboBox*>(&c);
+  });
+  if (!src || src->getNumItems() != 37) return false;
+  const auto box = in.getLocalArea(src, src->getLocalBounds());
+  for (int i = 0; i < 4; ++i) {
+    const int id = int(ModSource::TensorA) + i;
+    const auto text = juce::String("TENSOR ") + juce::String::charToString('A' + i);
+    int count = 0;
+    for (int j = 0; j < src->getNumItems(); ++j)
+      if (src->getItemText(j) == text || src->getItemId(j) == id) ++count;
+    if (count != 1 || src->getItemId(id - 1) != id || src->getItemText(id - 1) != text) return false;
+    record(text, box, !box.isEmpty() && src->isEnabled() && src->isShowing() && src->isItemEnabled(id) && in.getLocalBounds().contains(box));
+    if (!context) continue;  // le relevé INS-INV reste une inspection sans modification du choix
+    src->setSelectedId(id, juce::dontSendNotification);
+    if (src->getSelectedId() != id || src->getText() != text) return false;
+    const auto* entry = help::find("ui.insp.source");
+    if (!entry) return false;
+    for (auto lang : {help::Lang::Fr, help::Lang::En}) {
+      const auto tip = help::bubbleFor(*context, *src, src->getLocalBounds().getCentre(), lang);
+      if (!help::isComposed(tip) || help::lines(tip).phrase != juce::String::fromUTF8(lang == help::Lang::Fr ? entry->phraseFr : entry->phraseEn))
+        return false;
+    }
+  }
+  return true;
+}
+
+bool testTensorInspector() {
+  EngRig rig;
+  if (!rig.m) return false;
+  const juce::Point<int> sizes[] = {{1440, 900}, {1180, 760}, {960, 640}};
+  int reachable = 0;
+  for (const auto sz : sizes)
+    for (int space : {0, 1, 2}) {
+      rig.configure(sz.x, sz.y, true);
+      rig.m->showSpace(space);
+      rig.m->refreshLayout();
+      rig.m->inspector().show(ParamId::WtX);
+      rig.settle();
+      if (!inspectorTensorItems(rig.m->inspector(), [&](const auto&, auto, bool access) {
+            if (access) ++reachable;
+          }, &rig.m->context())) return false;
+    }
+  tk::info("T2-UI-01 INS-INV : %d/36 choix accessibles, 3 fenêtres et 3 espaces", reachable);
+  return reachable == 36;
+}
 
 void testR2EInventory() {
   EngRig rig;
@@ -175,6 +227,7 @@ void testR2EInventory() {
   {
     std::string csv = "fenetre,espace,inspector_l,inspector_h,part_largeur_pct,largeur_logique_vue,contenu_bas_px,depasse_hauteur_px,rang,y,hauteur,type,texte,atteignable\n";
     int rows = 0, configs = 0, over25 = 0, actionsMissing = 0;
+    int tensorEntries = 0;
     static const char* kActions[] = {"PIN", "LOCK", "DEFAULT", "ENTER", "LEARN", "+ MOD"};
     for (const auto sz : sizes)
       for (int space : {0, 1, 2}) {
@@ -214,6 +267,10 @@ void testR2EInventory() {
           items.push_back({r.getY(), r.getHeight(), type, clean(text), reach});
           bottom = std::max(bottom, r.getBottom());
         });
+        inspectorTensorItems(in, [&](const auto& text, auto box, bool reach) {
+          items.push_back({box.getY(), box.getHeight(), "choix", clean(text), reach});
+          ++tensorEntries;
+        });
         std::sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.y < b.y; });
         for (const char* a : kActions) {
           bool found = false;
@@ -243,7 +300,7 @@ void testR2EInventory() {
         savePng(d.getChildFile("e01-ins-" + juce::String(sz.x) + "x" + juce::String(sz.y) + ".png"), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
       }
     }
-    const bool ok = rows > 0 && configs == 9;
+    const bool ok = rows > tensorEntries && configs == 9 && tensorEntries == 4 * configs;
     TK_CHECK(ok);
     tk::result("INS-INV", ok, "[CONSTAT, aucun seuil juge] Inspector, wt.x selectionne : %d configurations (3 fenetres x 3 espaces), %d elements releves ; Inspector au-dela de 25 %% de la largeur de fenetre : %d ; "
                               "actions PIN, LOCK, DEFAULT, ENTER, LEARN, + MOD non trouvees ou non atteignables (cumul) : %d (e01-ins-inventaire.csv)",

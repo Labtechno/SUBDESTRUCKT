@@ -30,6 +30,7 @@ enum class ModSource : std::uint8_t {
   Macro1, Macro2, Macro3, Macro4,
   Follower1, Follower2, Follower3,
   Y2Wt1, Y2Wt2, Y2Fm1, Y2Fm2, Y2Gl1, Y2Gl2,
+  TensorA, TensorB, TensorC, TensorD,
   Count
 };
 constexpr int kNumModSources = static_cast<int>(ModSource::Count);
@@ -41,6 +42,13 @@ const char* modSourceName(ModSource s) noexcept;      // nom persistant ("lfo1",
 const char* modSourceLabel(ModSource s) noexcept;     // libellé UI
 bool modSourceFromName(const std::string& name, ModSource& out) noexcept;
 bool modSourceBipolar(ModSource s) noexcept;          // plage naturelle [-1,1] (sinon [0,1])
+constexpr bool isTensorSource(ModSource s) noexcept {
+  return s >= ModSource::TensorA && s <= ModSource::TensorD;
+}
+constexpr int tensorCurveIndex(ModSource s) noexcept {
+  return isTensorSource(s) ? static_cast<int>(s) - static_cast<int>(ModSource::TensorA) : -1;
+}
+bool modSourceBipolar(ModSource s, unsigned tensorMask) noexcept;
 // Étage audio mesuré par une source (suiveurs, Y2) ; -1 si la source ne dépend pas du signal audio.
 int modSourceAudioStage(ModSource s) noexcept;
 
@@ -69,6 +77,10 @@ struct ModRoute {
   bool operator==(const ModRoute& o) const noexcept;
   bool sameConnection(const ModRoute& o) const noexcept;  // même contenu hors identifiant
 };
+
+inline bool isTensorRoute(const ModRoute& r) noexcept {
+  return isTensorSource(r.source) || isTensorSource(r.via);
+}
 
 // Raison d'inactivité d'une connexion (C27).
 enum class ModInactive : std::uint8_t {

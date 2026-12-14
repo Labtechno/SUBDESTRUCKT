@@ -30,6 +30,40 @@ PluginState fixture() {
   return state;
 }
 
+// Le pilote doit aussi se compiler avec les en-têtes antérieurs à T2.
+void version8(const fs::path& directory, bool exporting) {
+  for (auto scope : {StateScope::Daw, StateScope::Preset})
+    for (bool via : {false, true})
+      for (char letter : {'a', 'b', 'c', 'd'}) {
+        const auto name = std::string(scope == StateScope::Daw ? "daw-" : "preset-") +
+                          (via ? "via-" : "source-") + letter + ".state";
+        const auto path = directory / name;
+        auto state = fixture();
+        std::string error;
+        if (exporting) {
+          auto& link = state.mod.routes.front();
+          if (!modSourceFromName(std::string("tensor.") + letter, via ? link.via : link.source))
+            throw std::runtime_error(name + " : source TENSOR absente du candidat");
+          const auto bytes = encodeState(state, writer, scope);
+          PluginState read;
+          if (!decodeState(bytes, read, error) || read.sourceVersion != 8 || !(read.mod == state.mod))
+            throw std::runtime_error(name + " : v8 candidate invalide " + error);
+          std::ofstream out(path, std::ios::binary);
+          out << bytes;
+          out.close();
+          if (!out) throw std::runtime_error(name + " : écriture impossible");
+        } else {
+          std::ifstream in(path, std::ios::binary);
+          const std::string bytes{std::istreambuf_iterator<char>(in), {}};
+          const auto before = state;
+          if (bytes.rfind("SUBDESTRUCKT_STATE 8\n", 0) != 0 || decodeState(bytes, state, error) ||
+              error.find("format 8") == std::string::npos || state != before ||
+              state.hasInstance != before.hasInstance || state.sourceVersion != before.sourceVersion)
+            throw std::runtime_error(name + " : refus v8 non atomique ou motif inattendu " + error);
+        }
+      }
+}
+
 void run(const fs::path& directory, bool exporting) {
   if (exporting) fs::create_directories(directory);
   const auto check = [&](const std::string& name, const PluginState& state, int version, StateScope scope) {
@@ -110,9 +144,11 @@ void run(const fs::path& directory, bool exporting) {
 }  // namespace
 
 int main(int argc, char** argv) try {
-  if (argc != 3 || (std::string(argv[1]) != "export" && std::string(argv[1]) != "verify"))
-    throw std::runtime_error("usage : reference <export|verify> <dossier>");
-  run(argv[2], std::string(argv[1]) == "export");
+  if (argc != 3) throw std::runtime_error("usage : reference <export|verify|export-v8|reject-v8> <dossier>");
+  const std::string action = argv[1];
+  if (action == "export" || action == "verify") run(argv[2], action == "export");
+  else if (action == "export-v8" || action == "reject-v8") version8(argv[2], action == "export-v8");
+  else throw std::runtime_error("action inconnue " + action);
   return 0;
 } catch (const std::exception& e) {
   std::fprintf(stderr, "T2-REF-01 : %s\n", e.what());

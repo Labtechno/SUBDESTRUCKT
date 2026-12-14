@@ -80,6 +80,7 @@ struct Telemetry {
   std::array<std::atomic<float>, kMaxRoutes> edgeGain{};        // gain de transition par slot (0 si absent)
   std::atomic<float> wtX{0.0f}, wtY{0.0f}, wtZ{0.0f};          // positions Effective
   std::array<std::atomic<float>, kNumModSources> sources{};     // valeurs des sources de modulation
+  std::atomic<unsigned> tensorBipolarMask{0};  // un bit par courbe A à D pour l'étendue effective
   // R2-M (RM-LFO-01) : phase de lecture de chaque LFO au dernier échantillon du bloc (phase + PHASE effective, dans
   // [0, 1)), écrite en fin de bloc. Lecture seule : aucun effet sur le son.
   std::array<std::atomic<double>, 4> lfoPhase{};

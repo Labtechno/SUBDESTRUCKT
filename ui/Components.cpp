@@ -879,6 +879,8 @@ void ContinuousControl::paintLinear(juce::Graphics& g, juce::Rectangle<float> a)
 }
 
 void ContinuousControl::refreshRouteDepths() {
+  ringMask_ = ctx_.tensorMask;
+  tensorSources_ = 0;
   const auto previousCount = routeRaw_.size();
   routeOffsets_.clear();
   routeCourse_.clear();
@@ -891,7 +893,8 @@ void ContinuousControl::refreshRouteDepths() {
       const float d = r.invert ? -r.depth : r.depth;
       routeOffsets_.push_back(d * spec.modScale);  // marques R1 (inchangées)
       // R2-O (O-1i) : course selon la règle du moteur (inversion, courbe, polarité, décalage), en facteurs de la profondeur
-      routeCourse_.push_back(modCourse(r));
+      tensorSources_ |= tensorSourceBit(r.source);
+      routeCourse_.push_back(modCourse(r, ringMask_));
       routeRaw_.push_back(r.depth);
       routeSources_.push_back(r.source);
       routeIds_.push_back(r.id);
@@ -918,7 +921,8 @@ void ContinuousControl::toggleSpan(int k) {
   if (!isValueEditable() || k < 0 || k >= static_cast<int>(routeIds_.size())) return;
   for (const auto& r : ctx_.mod.routes)
     if (r.id == routeIds_[static_cast<size_t>(k)]) {
-      if (ctx_.proc.modUpdate(modWithSpan(r, modSpan(r) != ModSpan::Bipolar)).ok) matrixChanged();
+      const auto mask = ctx_.tensorMask;
+      if (ctx_.proc.modUpdate(modWithSpan(r, modSpan(r, mask) != ModSpan::Bipolar, mask)).ok) matrixChanged();
       return;
     }
 }
@@ -926,8 +930,7 @@ void ContinuousControl::toggleSpan(int k) {
 namespace {
 // R2-O (O-1i) : valeur de la liaison pour une valeur s de la source, en facteur de la profondeur ; même ordre que le
 // moteur (Engine::evaluateModulation) : inversion, puis courbe selon la polarité, puis décalage en polarité libre
-float courseFactor(const ModRoute& r, float s) {
-  const bool bip = modSourceBipolar(r.source);
+float courseFactor(const ModRoute& r, float s, bool bip) {
   if (r.invert) s = bip ? -s : 1.0f - s;
   if (r.polarity == ModPolarity::Centered) {
     const float c = modCurveValue(r.curve, r.numPoints, r.px.data(), r.py.data(), std::fabs(s));
@@ -945,32 +948,34 @@ std::uint32_t modLinkedId(const ModMatrixState& m, ModSource src, ParamId dest) 
   return 0;
 }
 
-ModCourse modCourse(const ModRoute& r) {
-  const float s0 = modSourceBipolar(r.source) ? -1.0f : 0.0f;
+ModCourse modCourse(const ModRoute& r, unsigned tensorMask) {
+  const bool bip = modSourceBipolar(r.source, tensorMask);
+  const float s0 = bip ? -1.0f : 0.0f;
   ModCourse c;
-  c.atMax = courseFactor(r, 1.0f);
+  c.atMax = courseFactor(r, 1.0f, bip);
   c.lo = c.hi = c.atMax;
   constexpr int kSteps = 256;  // courbes non monotones (Fold, Custom, Stepped) : extrêmes cherchés sur toute la plage
   for (int i = 0; i <= kSteps; ++i) {
-    const float v = courseFactor(r, s0 + (1.0f - s0) * static_cast<float>(i) / static_cast<float>(kSteps));
+    const float v = courseFactor(r, s0 + (1.0f - s0) * static_cast<float>(i) / static_cast<float>(kSteps), bip);
     c.lo = std::min(c.lo, v);
     c.hi = std::max(c.hi, v);
   }
   return c;
 }
 
-ModSpan modSpan(const ModRoute& r) {
+ModSpan modSpan(const ModRoute& r, unsigned tensorMask) {
   ModRoute lin = r;
   lin.curve = ModCurve::Linear;
-  const float a = courseFactor(lin, modSourceBipolar(r.source) ? -1.0f : 0.0f), b = courseFactor(lin, 1.0f);
+  const bool bip = modSourceBipolar(r.source, tensorMask);
+  const float a = courseFactor(lin, bip ? -1.0f : 0.0f, bip), b = courseFactor(lin, 1.0f, bip);
   const float lo = std::min(a, b), hi = std::max(a, b);
   if (std::abs(lo + hi) < 1e-3f) return ModSpan::Bipolar;
   if (std::abs(lo) < 1e-3f || std::abs(hi) < 1e-3f) return ModSpan::Unipolar;
   return ModSpan::Other;
 }
 
-ModRoute modWithSpan(ModRoute r, bool bipolar) {
-  const bool bipSrc = modSourceBipolar(r.source);
+ModRoute modWithSpan(ModRoute r, bool bipolar, unsigned tensorMask) {
+  const bool bipSrc = modSourceBipolar(r.source, tensorMask);
   if (bipolar == bipSrc) {  // mode naturel de la source
     r.polarity = ModPolarity::Centered;
     r.offset = 0.0f;
@@ -982,6 +987,7 @@ ModRoute modWithSpan(ModRoute r, bool bipolar) {
 }
 
 juce::Colour modSourceColour(ModSource s) {  // teintes de la maquette validée (LFO, enveloppes, aléatoires, macros) ; trois de plus
+  if (isTensorSource(s)) return tok::mod;
   const int i = static_cast<int>(s);
   if (i >= static_cast<int>(ModSource::Velocity) && i <= static_cast<int>(ModSource::Sustain)) return juce::Colour(0xffb8c4d6);  // MIDI
   if (i >= static_cast<int>(ModSource::EnvAmp) && i <= static_cast<int>(ModSource::EnvAux2)) return juce::Colour(0xff9fd0ff);
@@ -1059,7 +1065,7 @@ float modReach(ParamId dest, float base, float signedDepth) {
 
 void ContinuousControl::tick() {
   auto& t = ctx_.proc.telemetry();
-  if (form_ == Form::Rotary && ctx_.modRevision != routeRevision_) {  // configuration publiée, fil message (aucune lecture audio)
+  if (form_ == Form::Rotary && (ctx_.modRevision != routeRevision_ || ((ringMask_ ^ ctx_.tensorMask) & tensorSources_) != 0)) {
     routeRevision_ = ctx_.modRevision;
     refreshRouteDepths();
     repaint();
@@ -1402,7 +1408,7 @@ juce::PopupMenu ContinuousControl::buildMenu() {
       for (int d = 0; d < 6; ++d)
         one.addItem(kMenuRoute + 16 * k + kRouteDepth0 + d, "Depth " + signedPercent(kDepthPresets[d]), true, std::abs(r.depth - kDepthPresets[d]) < 1e-4f);
       one.addSeparator();
-      const auto span = modSpan(r);  // O-1i : mode de la liaison, coché (Maj + Alt + clic sur le bouton : le même changement)
+      const auto span = modSpan(r, ctx_.tensorMask);  // O-1i : mode de la liaison, coché (Maj + Alt + clic sur le bouton : le même changement)
       one.addItem(kMenuRoute + 16 * k + kRouteUnipolar, "Unipolar", true, span == ModSpan::Unipolar);
       one.addItem(kMenuRoute + 16 * k + kRouteBipolar, "Bipolar", true, span == ModSpan::Bipolar);
       one.addSeparator();
@@ -1448,8 +1454,8 @@ void ContinuousControl::menuChosen(int r) {
       } else if (a == kRouteRemove) {
         changed = ctx_.proc.modRemove(rt.id).ok;
       } else if (a == kRouteUnipolar || a == kRouteBipolar) {  // O-1i : aucune transaction si la liaison est déjà dans ce mode
-        const auto n = modWithSpan(rt, a == kRouteBipolar);
-        if (!(n == rt) && modSpan(rt) != (a == kRouteBipolar ? ModSpan::Bipolar : ModSpan::Unipolar)) changed = ctx_.proc.modUpdate(n).ok;
+        const auto n = modWithSpan(rt, a == kRouteBipolar, ctx_.tensorMask);
+        if (!(n == rt) && modSpan(rt, ctx_.tensorMask) != (a == kRouteBipolar ? ModSpan::Bipolar : ModSpan::Unipolar)) changed = ctx_.proc.modUpdate(n).ok;
       }
       break;
     }

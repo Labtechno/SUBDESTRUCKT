@@ -142,9 +142,9 @@ class MatrixLayout {
   std::array<std::vector<int>, kDomains> order_;
 };
 
-int sourceFamily(ModSource s);  // 0 MIDI, 1 ENV, 2 LFO, 3 RANDOM / CHAOS, 4 MACRO, 5 FOLLOWER, 6 Y2
+int sourceFamily(ModSource s);  // 0 MIDI, 1 ENV, 2 LFO, 3 RANDOM / CHAOS, 4 MACRO, 5 FOLLOWER, 6 Y2, 7 TENSOR
 const char* sourceFamilyName(int f);
-constexpr int kSourceFamilies = 7;
+constexpr int kSourceFamilies = 8;
 
 Scene fmScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& v);
 Scene crossScene(juce::Rectangle<float> area, const RouteData& d, const ViewState& v);

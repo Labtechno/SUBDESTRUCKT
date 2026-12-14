@@ -67,6 +67,7 @@ struct UiContext {
   std::function<void()> relayout;
   ModMatrixState mod;            // configuration publiée de la matrice (copie rafraîchie à 10 Hz par l'éditeur, fil message)
   std::uint64_t modRevision = 0;  // incrémenté à chaque changement de `mod` (marques de routes des NEXUS)
+  unsigned tensorMask = 0;       // étendue effectivement publiée par cette instance
   // R2-O (O-1) : interrupteur du lot (anneaux de profondeur, glisser-déposer, menu de modulation). Éteint dans le plugin
   // jusqu'à la validation des nouveaux textes par le propriétaire ; allumé par les bancs.
   bool modRings = false;
@@ -118,13 +119,16 @@ float modReach(ParamId dest, float base, float signedDepth);
 struct ModCourse {
   float lo = 0.0f, hi = 1.0f, atMax = 1.0f;
 };
-ModCourse modCourse(const ModRoute& r);
+ModCourse modCourse(const ModRoute& r, unsigned tensorMask = 0);
 // R2-O (O-1k, MO-DUP-01, décision du propriétaire du 2026-12-03) : identifiant de la liaison source -> destination déjà
 // présente dans la matrice, sinon 0 ; un ajout d'une source déjà reliée à la même destination reprend l'existante.
 std::uint32_t modLinkedId(const ModMatrixState& m, ModSource src, ParamId dest);
 enum class ModSpan { Unipolar, Bipolar, Other };
-ModSpan modSpan(const ModRoute& r);
-ModRoute modWithSpan(ModRoute r, bool bipolar);
+ModSpan modSpan(const ModRoute& r, unsigned tensorMask = 0);
+ModRoute modWithSpan(ModRoute r, bool bipolar, unsigned tensorMask = 0);
+inline unsigned tensorSourceBit(ModSource source) {
+  return isTensorSource(source) ? 1u << (int(source) - int(ModSource::TensorA)) : 0u;
+}
 // R2-O (O-1e) : compteur de liaisons de la matrice (« Links n / 64 », copie de la matrice de l'éditeur) ; visible
 // seulement avec l'interrupteur du lot ; refresh() à la cadence de la vue
 class ModLinksCounter : public juce::Component {
@@ -416,6 +420,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   int heldRing() const { return heldRing_; }
  private:
   std::uint64_t routeRevision_ = ~std::uint64_t(0);
+  unsigned tensorSources_ = 0, ringMask_ = 0;
 };
 
 // ---------------------------------------------------------------- SYNAPTIC TRACK

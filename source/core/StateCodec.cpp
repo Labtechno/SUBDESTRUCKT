@@ -302,8 +302,9 @@ bool validateState(const PluginState& s, std::string& error) {
 
 std::string encodeState(const PluginState& state, const std::string& writer, StateScope scope) {
   std::string o;
-  // Keep all-ON presets readable by existing v6 releases. Only an explicit OFF switch needs v7.
-  const int writtenVersion = std::any_of(state.routes.begin(), state.routes.end(), [](const Route& r) { return !r.enabled; }) ? 7 : 6;
+  const bool tensorLink = std::any_of(state.mod.routes.begin(), state.mod.routes.end(), isTensorRoute);
+  const bool topologyOff = std::any_of(state.routes.begin(), state.routes.end(), [](const Route& r) { return !r.enabled; });
+  const int writtenVersion = tensorLink ? 8 : topologyOff ? 7 : 6;
   o += "SUBDESTRUCKT_STATE " + std::to_string(writtenVersion) + "\n";
   o += "writer " + (writer.empty() ? std::string("-") : writer) + "\n";
   o += std::string("scope ") + (scope == StateScope::Daw ? "daw" : "preset") + "\n";
@@ -492,6 +493,7 @@ bool decodeState(const std::string& text, PluginState& out, std::string& error) 
       std::uint32_t u = 0;
       if (!parseUnsigned(w[1], m.id)) return fail("identifiant de modulation invalide");
       if (!modSourceFromName(w[2], m.source) || !modSourceFromName(w[9], m.via)) return fail("source de modulation inconnue");
+      if (version < 8 && isTensorRoute(m)) return fail("source ou Via TENSOR absente du format " + std::to_string(version));
       ParamId dest;
       if (w[3] == "-")
         m.dest = ParamId::Count;

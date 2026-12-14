@@ -525,7 +525,8 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     }
     return;
   }
-  if (tensorActive_) {
+  tensorClocked_ = tensorActive_ || mod_->usesTensor;
+  if (tensorClocked_ && !tensorInput_) {
     const int previous = tensor_->emitted();
     tensor_->beginBlock(transport_, auth_.authorized());
     if (tensor_->interrupted() && previous >= 0) noteOff(previous, Origin::Tensor);
@@ -679,6 +680,10 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
           }
       CompiledMod* old = mod_;
       mod_ = m;
+      if (mod_->usesTensor && !tensorClocked_) {
+        tensor_->beginBlock(transport_, auth_.authorized());
+        tensorClocked_ = true;
+      }
       routeSmooth_ = sm;
       routeCtl_ = ctl;
       routeCtlStep_.fill(0.0);
@@ -717,15 +722,17 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
     while (ei < cnt && events_[static_cast<size_t>(ei)].offset == pos &&
            events_[static_cast<size_t>(ei)].type != MidiEvent::Type::NoteOn)
       handleEvent(events_[static_cast<size_t>(ei++)]);
-    if (tensorActive_ && tensorNotes_ && auth_.authorized()) mergeTensor(pos);
+    const bool runTensor = tensorClocked_ && auth_.authorized();
+    const bool useBatch = runTensor && (tensorNotes_ || mod_->usesTensor);
+    if (useBatch) mergeTensor(pos);
     // À date égale, les touches sont donc les dernières attaques, dans leur ordre d'arrivée.
     while (ei < cnt && events_[static_cast<size_t>(ei)].offset == pos) handleEvent(events_[static_cast<size_t>(ei++)]);
     int end = n;
     if (ei < cnt) end = std::min(end, events_[static_cast<size_t>(ei)].offset);
     if (panicActive_) end = std::min(end, pos + std::max(panicLeft_, 1));
     // Horloge hôte. Ne pas introduire de coupure supplémentaire dans le rendu DSP à vide.
-    if (tensorActive_ && auth_.authorized()) {
-      if (tensorNotes_) end = std::min(end, pos + tensor_->remaining());
+    if (runTensor) {
+      if (useBatch) end = std::min(end, pos + tensor_->remaining());
       for (int cursor = pos; cursor < end;) {
         if (tensor_->remaining() == 0) tensor_->renderBatch();
         const int frames = std::min(tensor_->remaining(), end - cursor);
@@ -847,6 +854,11 @@ void Engine::updateSmoothing() noexcept {
 void Engine::updateSources() noexcept {
   const double fsE = setup_.engineRate;
   auto S = [this](ModSource s) -> double& { return src_[static_cast<size_t>(s)]; };
+  if (tensorClocked_) {
+    const auto& out = tensor_->output();
+    for (int i = 0; i < tensor::curveCount; ++i)
+      src_[static_cast<size_t>(ModSource::TensorA) + i] = out.curves[i];
+  }
   // enveloppes : Amp avancée ici (une fois par échantillon), utilisée par le mixage
   S(ModSource::EnvAmp) = envs_[0].next();
   S(ModSource::EnvWt) = envs_[1].next();
@@ -930,14 +942,15 @@ void Engine::evaluateModulation() noexcept {
     double target = 0.0;
     if (r.audio || ctlTick) {
       double s = src_[r.src];
-      if (r.invert) s = r.srcBipolar ? -s : 1.0 - s;
+      const bool bipolar = r.tensorSource < 0 ? r.srcBipolar : (tensor_->mask() & (1u << r.tensorSource)) != 0;
+      if (r.invert) s = bipolar ? -s : 1.0 - s;
       double c;
       const auto cv = static_cast<ModCurve>(r.curve);
       if (r.centered) {
         c = modCurveValue(cv, r.numPoints, r.px.data(), r.py.data(), static_cast<float>(std::fabs(s)));
         if (s < 0.0) c = -c;
       } else {
-        if (r.srcBipolar)
+        if (bipolar)
           c = 2.0 * modCurveValue(cv, r.numPoints, r.px.data(), r.py.data(), static_cast<float>(0.5 * (s + 1.0))) - 1.0;
         else
           c = modCurveValue(cv, r.numPoints, r.px.data(), r.py.data(), static_cast<float>(s));
@@ -946,7 +959,8 @@ void Engine::evaluateModulation() noexcept {
       double v = c * r.depth * r.scale;
       if (r.via != 0) {
         double vv = src_[r.via];
-        if (r.viaBipolar) vv = 0.5 * (vv + 1.0);
+        const bool viaBipolar = r.tensorVia < 0 ? r.viaBipolar : (tensor_->mask() & (1u << r.tensorVia)) != 0;
+        if (viaBipolar) vv = 0.5 * (vv + 1.0);
         vv = clampd(vv, 0.0, 1.0);
         v *= (1.0 - r.viaAmount) + r.viaAmount * vv;  // Via multiplicatif unipolaire
       }
@@ -1802,7 +1816,10 @@ void Engine::triggerVoice(bool retrigger, bool gateOpened, bool newNote) noexcep
 }
 
 void Engine::mergeTensor(int offset) noexcept {
-  if (tensor_->remaining() == 0) tensor_->renderBatch();
+  if (tensor_->remaining() == 0) {
+    if (tensorInput_) tensorInput_(*tensor_);
+    else tensor_->renderBatch();
+  }
   const auto front = tensor_->takeFront();
   if (front.on >= 0 && front.off >= 0)
     noteOn(front.on, front.velocity, Origin::Tensor, front.off);
@@ -1821,7 +1838,7 @@ void Engine::handleEvent(const MidiEvent& ev) noexcept {
       drone_ = false;
       // Panic (ARCH-G4.3, RF-01) : révocation systématique et verrou ; la configuration reste intacte
       auth_.panic(taClock_, taLog_);
-      if (tensorActive_) tensor_->release();
+      if (tensorClocked_) tensor_->release();
       captureApplyPending_ = false;
       applyAutonomyMask();
       for (auto& en : envs_) en.noteOff();
@@ -1830,7 +1847,7 @@ void Engine::handleEvent(const MidiEvent& ev) noexcept {
       ++panics_;
       break;
     case MidiEvent::Type::AllNotesOff:
-      if (tensorActive_) tensor_->silenceNotes();
+      if (tensorClocked_) tensor_->silenceNotes();
       stackSize_ = 0;
       sustained_.fill(false);
       if (!droneEff()) {
@@ -2020,6 +2037,7 @@ void Engine::publishTelemetry() noexcept {
   t.wtY.store(static_cast<float>(e(ParamId::WtY)), std::memory_order_relaxed);
   t.wtZ.store(static_cast<float>(e(ParamId::WtZ)), std::memory_order_relaxed);
   for (int s = 0; s < kNumModSources; ++s) t.sources[static_cast<size_t>(s)].store(static_cast<float>(src_[static_cast<size_t>(s)]), std::memory_order_relaxed);
+  t.tensorBipolarMask.store(tensor_->mask(), std::memory_order_relaxed);
   for (int k = 0; k < 4; ++k) t.lfoPhase[static_cast<size_t>(k)].store(lfos_[static_cast<size_t>(k)].readPhase(), std::memory_order_relaxed);  // R2-M (RM-LFO-01)
   for (size_t k = 0; k < envs_.size(); ++k) {  // Q-9 : tête de lecture des enveloppes
     t.envStage[k].store(static_cast<std::uint8_t>(envs_[k].stage()), std::memory_order_relaxed);

@@ -1,11 +1,11 @@
 // SUBDESTRUCKT — L1 — état persistant versionné (preset + état DAW).
 //
-// Format texte v4 (UTF-8, une entrée par ligne ; v3 = v2 + paramètres de version 3, ARCH-G4.1 ; v4 = v3 + paramètres de
-// version 4, ARCH-G4.3 : modes de Feedback D2 et Shape Z ; un état < 4 est migré avec D2 en Legacy) :
-//   SUBDESTRUCKT_STATE 2
+// Format texte (UTF-8, une entrée par ligne). v3 : ARCH-G4.1 ; v4 : modes de Feedback D2 et Shape Z
+// (un état < 4 est migré avec D2 en Legacy) ; v5 : courbures ; v6 : FM VOLUME.
+//   SUBDESTRUCKT_STATE <version>
 //   writer <identité de build>                        (informatif, ignoré)
 //   scope preset|daw                                  (daw : inclut la section instance)
-//   param <StableID> <bits IEEE-754 en hex> <lisible> (tous les paramètres de version <= 2)
+//   param <StableID> <bits IEEE-754 en hex> <lisible> (paramètres présents dans cette version)
 //   topology next=<n>
 //   route <id> <src> <port> <I|D> [enabled=0]          (triées par identifiant ; suffixe v7, absent = active)
 //   bank <assetId>                                    (banque WT référencée)
@@ -36,7 +36,10 @@
 
 namespace sbd {
 
-constexpr int kStateVersion = 7;  // maximum lu ; écrit v7 seulement si une route OFF, sinon v6 compatible ; 6 : FM VOLUME ; 5 : courbures ; 4 : D2/Shape Z
+// Version maximale lue. Projet et preset écrivent v8 dès qu'une liaison de la MATRIX
+// cite TENSOR en Source ou Via, même désactivée ou à 0 %. Sinon, v7 pour une route
+// de topologie OFF, v6 dans les autres cas. Aucune donnée du séquenceur n'est écrite.
+constexpr int kStateVersion = 8;
 
 
 struct CurvePoints {

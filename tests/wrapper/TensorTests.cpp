@@ -218,6 +218,10 @@ void checkKeyboard(Run& run) {
 }
 }  // namespace
 
+void testTensorOperations();
+void testTensorStore();
+void testTensorInterface();
+
 void testTensorHost() {
   const int before = tk::state().failures;
   Run run;
@@ -227,4 +231,220 @@ void testTensorHost() {
   tk::result("T2-HOST-01", tk::state().failures == before,
              "transport JUCE, replis, Panic, 16 memoires vides, offsets clavier 17/143, MIDI intact, "
              "%d blocs, %lld allocation(s) dans processBlock", run.blocks, run.allocations);
+  testTensorOperations();
+  testTensorStore();
+  testTensorInterface();
+}
+
+void testTensorOperations() {
+  using namespace sbd;
+  const int before = tk::state().failures;
+  auto p = std::make_unique<SubdestrucktProcessor>();
+  p->prepareToPlay(48000, 256);
+  auto state = defaultState();
+  state.bank = "factory:basic";
+  for (auto via : {ModSource::TensorA, ModSource::TensorB, ModSource::TensorC, ModSource::TensorD})
+    for (float amount : {0.0f, 0.25f, 1.0f}) {
+      ModRoute route;
+      route.source = ModSource::Lfo1;
+      route.dest = ParamId::WtLevel;
+      route.depth = 0.125f;
+      route.via = via;
+      route.viaAmount = amount;
+      TK_CHECK(!route.locked && modAdd(state.mod, route).ok);
+    }
+  ModRoute ordinary;
+  ordinary.source = ModSource::Lfo2;
+  ordinary.dest = ParamId::WtX;
+  ordinary.depth = -0.5f;
+  TK_CHECK(modAdd(state.mod, ordinary).ok);
+  TK_CHECK(p->applyState(state));
+
+  // Relire les lignes effectivement écrites, sans se fier au prédicat de protection du générateur.
+  const auto signature = [](const PluginState& s) {
+    const auto text = encodeState(s, "T2-OPS-01");
+    const auto status = modRouteStatus(s.mod);
+    std::string proof;
+    size_t i = 0;
+    for (auto pos = text.find("\nmod "); pos != std::string::npos; pos = text.find("\nmod ", pos + 1), ++i) {
+      auto line = text.substr(pos + 1, text.find('\n', pos + 1) - pos);
+      if (line.find("tensor.") != std::string::npos && TK_CHECK(i < status.size()))
+        proof += line + std::to_string(static_cast<int>(status[i])) + "\n";
+    }
+    TK_CHECK(i == s.mod.routes.size());
+    return proof;
+  };
+  const auto expected = signature(state);
+  TK_CHECK(!expected.empty());
+  const auto verify = [&] {
+    auto current = p->snapshotState();
+    TK_CHECK(signature(current) == expected);
+    return current;
+  };
+  const auto history = [&](const PluginState& prior) {
+    const auto current = verify();
+    TK_CHECK(current.streamCounters != prior.streamCounters);
+    TK_CHECK(p->undo());
+    const auto undone = verify();
+    TK_CHECK(undone.mod == prior.mod && undone.streamCounters == prior.streamCounters);
+    TK_CHECK(p->redo());
+    const auto redone = verify();
+    TK_CHECK(redone.mod == current.mod && redone.streamCounters == current.streamCounters);
+  };
+
+  RandomOptions opt;
+  opt.families.fill(false);
+  opt.families[static_cast<size_t>(RandomFamily::Wavetable)] = true;
+  opt.includeLinks = true;
+  opt.linkNetworks = {false, false, true};
+  opt.linkCount = 16;
+  for (bool contextual : {false, true})
+    for (auto mode : {RandomLinkMode::Depths, RandomLinkMode::Rewire, RandomLinkMode::Generate}) {
+      opt.contextual = contextual;
+      opt.linkMode = mode;
+      auto prior = verify();
+      TK_CHECK(p->randomize(opt));
+      history(prior);
+      prior = verify();
+      TK_CHECK(p->mutate(opt));
+      history(prior);
+    }
+  juce::AudioBuffer<float> audio(2, 64);
+  juce::MidiBuffer midi;
+  for (auto mode : {EvolveMode::Anchored, EvolveMode::Drift}) {
+    const auto prior = verify();
+    for (int pass = 0; pass < 2; ++pass) {
+      p->evolveStart(opt, mode, 2.0f);
+      TK_CHECK(p->evolveRunning());
+      p->serviceMessageThread();
+      audio.clear();
+      p->processBlock(audio, midi);
+      TK_CHECK(verify().streamCounters == prior.streamCounters);  // aperçu, sans toucher la Base
+      if (pass == 0) {
+        p->evolveStop();
+        TK_CHECK(!p->evolveRunning());
+        verify();
+      }
+    }
+    p->evolveReset();
+    verify();
+    p->serviceMessageThread();
+    TK_CHECK(p->evolveCommit());
+    p->evolveStop();
+    history(prior);
+  }
+  juce::MemoryBlock project;
+  p->getStateInformation(project);
+  p->setStateInformation(project.getData(), static_cast<int>(project.getSize()));
+  verify();
+  tk::result("T2-OPS-01", tk::state().failures == before,
+             "12 Via LFO1 / TENSOR A-D à 0, 25, 100 %% sans verrou, Randomize, Mutate, Evolve, Undo/Redo et restauration");
+}
+
+void testTensorStore() {
+  using namespace sbd;
+  const int before = tk::state().failures;
+  const auto folder = juce::File::createTempFile(".t2store");
+  if (TK_CHECK(folder.createDirectory().wasOk())) {
+    const auto path = folder.getFullPathName().toStdString();
+    Host stopped;
+    stopped.position = Position{};
+    auto source = std::make_unique<SubdestrucktProcessor>(path);
+    auto state = defaultState();
+    state.instance = {Quality::High, true, true};
+    state.streamCounters = {7, 11, 13};
+    state.routes.front().enabled = false;
+    state.mod.nextId = 32;
+    for (auto curve : {ModSource::TensorA, ModSource::TensorB, ModSource::TensorC, ModSource::TensorD})
+      for (bool via : {false, true}) {
+        ModRoute r;
+        r.id = 19 - static_cast<std::uint32_t>(state.mod.routes.size());
+        r.source = via ? ModSource::Lfo1 : curve;
+        r.via = via ? curve : ModSource::Velocity;
+        r.dest = ParamId::WtX;
+        r.depth = -0.375f;
+        r.viaAmount = via ? 0.0f : 0.25f;
+        r.enabled = !via;
+        r.locked = curve == ModSource::TensorC;
+        state.mod.routes.push_back(r);
+      }
+    TK_CHECK(source->applyState(state));
+    auto& engine = TensorTestAccess::engine(*source);
+    auto& bridge = TensorTestAccess::bridge(engine);
+    t2::load(bridge.initial);
+    TensorTestAccess::activate(engine);
+    source->setPlayHead(&stopped);
+    source->prepareToPlay(48000, 256);
+    bridge.toggleRun = true;
+    Run run;
+    run.play(*source, 64);
+    TK_CHECK(bridge.sequencer().localRun && bridge.mask() == 12 && !emptyPatterns(bridge.sequencer()));
+
+    // Même projet dans une instance vierge : même suite d'octets alors que
+    // les 16 mémoires, le masque et RUN diffèrent de l'instance d'origine.
+    juce::MemoryBlock bytes;
+    source->getStateInformation(bytes);
+    const std::string text(static_cast<const char*>(bytes.getData()), bytes.getSize());
+    TK_CHECK(text.rfind("SUBDESTRUCKT_STATE 8\n", 0) == 0 && text.find("\ninstance ") != std::string::npos);
+    auto project = std::make_unique<SubdestrucktProcessor>(path);
+    project->prepareToPlay(48000, 256);
+    project->setStateInformation(bytes.getData(), static_cast<int>(bytes.getSize()));
+    TK_CHECK(project->lastMessage().rfind("Etat charge", 0) == 0 && project->snapshotState() == state);
+    TK_CHECK(project->currentMod() == state.mod && project->encodeCurrentState() == text);
+    const auto& fresh = TensorTestAccess::bridge(project->engine());
+    TK_CHECK(emptyPatterns(fresh.initial) && emptyPatterns(fresh.sequencer()) && !fresh.sequencer().localRun && fresh.mask() == 0);
+
+    // Preset sur disque : il remplace la matrice, sans remplacer le motif
+    // de la troisième instance ni ses réglages de projet.
+    TK_CHECK(source->savePreset("T2Store", {}));
+    auto preset = std::make_unique<SubdestrucktProcessor>(path);
+    auto& local = TensorTestAccess::engine(*preset);
+    auto& localBridge = TensorTestAccess::bridge(local);
+    t2::gates(localBridge.initial);
+    TensorTestAccess::activate(local);
+    preset->prepareToPlay(48000, 256);
+    ModRoute existing;
+    existing.source = ModSource::Lfo2;
+    existing.dest = ParamId::WtY;
+    TK_CHECK(preset->modAdd(existing).ok);
+    const auto preferences = preset->snapshotState().instance;
+    int found = 0;
+    for (const auto& entry : preset->presets()) {
+      if (entry.factory || entry.name != "T2Store") continue;
+      ++found;
+      const juce::File file(entry.path);
+      const auto data = file.loadFileAsString().toStdString();
+      TK_CHECK(file.hasFileExtension("sdpreset") && data.rfind("SUBDESTRUCKT_STATE 8\n", 0) == 0);
+      TK_CHECK(data.find("\ninstance ") == std::string::npos && data == encodeState(state, "preset", StateScope::Preset));
+      TK_CHECK(preset->loadPreset(entry) && preset->lastMessage().rfind("Etat charge", 0) == 0);
+      auto expected = state;
+      expected.instance = preferences;
+      TK_CHECK(preset->snapshotState() == expected && preset->currentMod() == state.mod);
+      TK_CHECK(encodeState(preset->snapshotState(), "preset", StateScope::Preset) == data);
+      const auto& retained = localBridge.sequencer().patterns[0];
+      TK_CHECK(retained.length == 4 && retained.steps[0] == 128 + 60 && retained.articulation[0].level == 1 &&
+               retained.steps[2] == 128 + 67 && !localBridge.sequencer().localRun);
+    }
+    TK_CHECK(found == 1);
+    TK_CHECK(folder.deleteRecursively());
+  }
+  tk::result("T2-STORE-01", tk::state().failures == before,
+             "v8 entre trois instances, projet et .sdpreset, ordre des 8 liaisons, préférences et séquence séparées");
+}
+
+bool testTensorMatrix();
+bool testTensorHelp();
+bool testTensorInspector();
+bool testTensorTelemetry();
+
+void testTensorInterface() {
+  const int before = tk::state().failures;
+  const bool matrix = testTensorMatrix();
+  const bool help = testTensorHelp();
+  const bool inspector = testTensorInspector();
+  const bool telemetry = testTensorTelemetry();
+  TK_CHECK(matrix && help && inspector && telemetry);
+  tk::result("T2-UI-01", tk::state().failures == before,
+             "TENSOR A-D, 37 sources, 8 familles. MATRIX et anneaux %d, bulles FR/EN %d, INS-INV %d, TEL-INV %d",
+             matrix, help, inspector, telemetry);
 }

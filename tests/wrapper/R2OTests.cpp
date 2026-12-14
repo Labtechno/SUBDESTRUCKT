@@ -36,6 +36,7 @@
 #include "TestKit.h"
 #include "SoundTabs.h"
 #include "support/HeadlessPeer.h"
+#include "support/TensorTestAccess.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -941,6 +942,13 @@ void testR2ODragDrop() {
 // ================================================================ MO-MENU-01 (O-1d) : clic droit
 // Mesure enregistrée le 2026-12-03 à 15 h 24 (O-MODULATION/README.md).
 namespace {
+// T2 : chaque complément reste observable indépendamment du verdict historique.
+struct TensorMatrixChecks {
+  bool table = false, edit = false, sync = false, layout = false, cost = false, network = false;
+  bool menu = false, polarity = false, duplicate = false, duplicateEdit = false, message = false;
+};
+const TensorMatrixChecks& tensorMatrixChecks();
+constexpr int legacySources = static_cast<int>(ModSource::Y2Gl2);
 struct MenuItemO {
   int id;
   juce::String text, path;
@@ -1011,7 +1019,14 @@ void testR2OMenu() {
       for (const auto& it : items) ok = ok || (it.path == "/Modulate by" && it.text == modSourceLabel(static_cast<ModSource>(src)));
       sources += ok ? 1 : 0;
     }
-    if (sources != kNumModSources - 1) {
+    std::set<juce::String> unique;
+    int choices = 0;
+    for (const auto& item : items)
+      if (item.path == "/Modulate by" && item.id != 0) {
+        ++choices;
+        unique.insert(item.text);
+      }
+    if (sources != kNumModSources - 1 || sources != 37 || choices != 37 || unique.size() != 37) {
       ++srcBad;
       if (first.empty()) first = "sources du menu " + std::to_string(sources);
     }
@@ -1083,7 +1098,7 @@ void testR2OMenu() {
     for (const auto& it : items) plainBad += it.text == "Modulate by" ? 1 : 0;
   }
   own.clear();
-  const bool ok = prod != nullptr && knobs.size() == 3 && srcBad == 0 && internalBad == 0 && tx == 12 && txBad == 0 && effBad == 0 && kbBad == 0 && plainBad == 0;
+  const bool ok = tensorMatrixChecks().menu && prod != nullptr && knobs.size() == 3 && srcBad == 0 && internalBad == 0 && tx == 12 && txBad == 0 && effBad == 0 && kbBad == 0 && plainBad == 0;
   TK_CHECK(ok);
   tk::result("MO-MENU-01", ok,
              "boutons : produit (ENGINES, Micro) %d, XL et S ; (a) menus sans toutes les sources %d, noms internes de source %d ; (b) %d choix (ajouter, profondeur, "
@@ -1784,7 +1799,7 @@ void testR2OPolarity() {
     }
   }
   DisplayPrefs::setReactive(true);
-  const bool ok = gestN == 4 && gestBad == 0 && menuN == 4 && menuBad == 0 && effN == 8 && effBad == 0 && ringN >= 12 && ringBad == 0 && sideBad == 0;
+  const bool ok = tensorMatrixChecks().polarity && gestN == 4 && gestBad == 0 && menuN == 4 && menuBad == 0 && effN == 8 && effBad == 0 && ringN >= 12 && ringBad == 0 && sideBad == 0;
   TK_CHECK(ok);
   tk::result("MO-POL-01", ok,
              "(a) Maj + Alt + clic, Macro 1 et Pitch Bend, aller et retour : %d clics, erreurs %d (codage, une transaction, reste de la liaison et base "
@@ -2197,7 +2212,7 @@ void testR2OMatrixTable() {
   }
   const auto dests = matrixDests();
   std::vector<ModSource> srcs;
-  for (int s = 1; s < kNumModSources; ++s) srcs.push_back(static_cast<ModSource>(s));
+  for (int s = 1; s <= legacySources; ++s) srcs.push_back(static_cast<ModSource>(s));
   int sets = 0, rowBad = 0, cellBad = 0, internalBad = 0, rejected = 0, fitBad = 0, layBad = 0, checked = 0;
   std::string first;
   const auto fail = [&](const std::string& t) {
@@ -2287,7 +2302,7 @@ void testR2OMatrixTable() {
   if (nb.isEmpty() || nb.intersects(tb) || !page->getLocalBounds().contains(nb)) ++layBad;
   // Adaptation declaree (decision du proprietaire du 2026-12-07, onglets WAVETABLE et FM separes) : MATRIX, cinquieme
   // onglet a sa mise en service, est le sixieme et dernier onglet de SOUND DESIGN.
-  const bool ok = tabs == 6 && sbd::testsupport::soundTab(*o.m, "MATRIX") == 5 && sets == 4 && rejected == 0 && rowBad == 0 && cellBad == 0 && internalBad == 0;
+  const bool ok = tensorMatrixChecks().table && tabs == 6 && sbd::testsupport::soundTab(*o.m, "MATRIX") == 5 && sets == 4 && rejected == 0 && rowBad == 0 && cellBad == 0 && internalBad == 0;
   TK_CHECK(ok);
   tk::info("MX-TAB-01 : 1440 x 900, textes coupes %d, rangees hors plaque ou reseau mal place %d (constat ; MX-LAY-01 complet en O-2e)", fitBad, layBad);
   tk::result("MX-TAB-01", ok,
@@ -2574,7 +2589,7 @@ void testR2OMatrixEdit() {
   }
   o.param(ParamId::WtX)->removeListener(&gx);
   o.param(ParamId::CrossMaster)->removeListener(&gc);
-  const bool ok = actions >= 30 && effectBad == 0 && undoBad == 0 && liveBad == 0 && menuBad == 0 && keyBad == 0 && entryBad == 0;
+  const bool ok = tensorMatrixChecks().edit && actions >= 30 && effectBad == 0 && undoBad == 0 && liveBad == 0 && menuBad == 0 && keyBad == 0 && entryBad == 0;
   TK_CHECK(ok);
   tk::result("MX-EDIT-01", ok,
              "deux liaisons (une par mode) : %d reglages (marche, source, quantite tiree et saisie, destination, mode, courbe, via et sa part, lissage, "
@@ -2609,7 +2624,7 @@ void testR2OMatrixSync() {
     for (const auto& r : o.p->currentMod().routes) o.p->modRemove(r.id);
     for (int k = 0; k < n; ++k) {
       ModRoute r;
-      r.source = static_cast<ModSource>(1 + (k * 7) % (kNumModSources - 1));
+      r.source = static_cast<ModSource>(1 + (k * 7) % legacySources);
       r.dest = dests[static_cast<size_t>(k)];
       r.depth = 0.2f + 0.01f * static_cast<float>(k % 10);
       o.p->modAdd(r);
@@ -2709,7 +2724,7 @@ void testR2OMatrixSync() {
   o.p->undo();
   refresh();
   if (!matches() || linksWith(keep) != 1) ++dBad, fail("Undo : liaison non revenue");
-  const bool ok = aN == 20 && aBad == 0 && bN > 0 && bBad == 0 && bScrolled > 0 && cN > 0 && cBad == 0 && dBad == 0;
+  const bool ok = tensorMatrixChecks().sync && aN == 20 && aBad == 0 && bN > 0 && bBad == 0 && bScrolled > 0 && cN > 0 && cBad == 0 && dBad == 0;
   TK_CHECK(ok);
   tk::result("MX-SYNC-01", ok,
              "(a) rangee choisie, sa liaison seule au focus : %d rangees, ecarts %d ; (b) liaison choisie dans le reseau, sa rangee choisie et visible : %d "
@@ -2729,7 +2744,8 @@ juce::Component* findById(juce::Component& root, const juce::String& id) {
 }
 }  // namespace
 
-void testR2OMatrixNav() {
+static bool tensorNavigation();
+static bool matrixNavigation(bool tensor) {
   std::fprintf(stderr, "[R2-O : page MATRIX, clic sur une destination (MX-NAV-01)]\n");
   int cases = 0, tabBad = 0, visBad = 0, flashBad = 0, noneN = 0, noneBad = 0, pagesSeen = 0;
   std::string first;
@@ -2739,8 +2755,8 @@ void testR2OMatrixNav() {
   for (const auto sz : {juce::Point<int>(1440, 900), juce::Point<int>(960, 640)}) {
     RigO o;
     if (!o.open()) {
-      tk::result("MX-NAV-01", false, "editeur indisponible");
-      return;
+      if (!tensor) tk::result("MX-NAV-01", false, "editeur indisponible");
+      return false;
     }
     o.host.setBounds(0, 0, sz.x, sz.y);
     o.m->setBounds(0, 0, sz.x, sz.y);
@@ -2754,8 +2770,8 @@ void testR2OMatrixNav() {
     refresh();
     auto* page = matrixPageOf(*o.m);
     if (page == nullptr) {
-      tk::result("MX-NAV-01", false, "page MATRIX absente");
-      return;
+      if (!tensor) tk::result("MX-NAV-01", false, "page MATRIX absente");
+      return false;
     }
     // une destination par page (ENGINES, MODULATION, PROCESS) et une sans commande visible, trouvées par la page
     const auto dests = matrixDests();
@@ -2789,7 +2805,7 @@ void testR2OMatrixNav() {
     if (none != ParamId::Count) want.push_back({none, -1});
     for (const auto& w : want) {
       ModRoute r;
-      r.source = ModSource::Lfo2;
+      r.source = tensor ? ModSource::TensorB : ModSource::Lfo2;
       r.dest = w.first;
       r.depth = 0.3f;
       o.p->modAdd(r);
@@ -2845,12 +2861,26 @@ void testR2OMatrixNav() {
     }
   }
   const bool ok = pagesSeen == 3 && cases == 6 && tabBad == 0 && visBad == 0 && flashBad == 0 && noneN == 2 && noneBad == 0;
-  TK_CHECK(ok);
-  tk::result("MX-NAV-01", ok,
+  if (tensor) {
+    tk::info("T2-UI-01 MX-NAV-01 : TENSOR B, %d destinations visibles, %d absentes, erreurs %d %s",
+             cases, noneN, tabBad + visBad + flashBad + noneBad, first.c_str());
+    return ok;
+  }
+  const bool all = ok && tensorNavigation();
+  TK_CHECK(all);
+  tk::result("MX-NAV-01", all,
              "1440 x 900 et 960 x 640 : destinations de WAVETABLE, MODULATION et PROCESS (%d pages trouvees) : %d clics, mauvais onglet %d, commande hors de "
              "la fenetre %d, cadre de reperage absent %d ; destination sans commande visible : %d clics, onglet change ou rangee muette %d%s%s",
              pagesSeen, cases, tabBad, visBad, flashBad, noneN, noneBad, first.empty() ? "" : " ; premier : ", first.c_str());
+  return all;
 }
+
+static bool tensorNavigation() {
+  static const bool ok = matrixNavigation(true);
+  return ok;
+}
+
+void testR2OMatrixNav() { matrixNavigation(false); }
 
 // ---------------------------------------------------------------------------------------------------------------- O-1k
 // Essai en main du propriétaire du 2026-12-03 (20 h 59) et décisions de 21 h 04 ; critères écrits avant le code dans
@@ -3106,7 +3136,7 @@ void testR2ONoDuplicate() {
   } else {
     ++ctrlBad, fail("controle : bouton WT X absent");
   }
-  const bool ok = paths == 5 && dupBad == 0 && tickBad == 0 && ctrlBad == 0;
+  const bool ok = tensorMatrixChecks().duplicate && paths == 5 && dupBad == 0 && tickBad == 0 && ctrlBad == 0;
   TK_CHECK(ok);
   tk::result("MO-DUP-01", ok,
              "LFO1 deja relie a WT X : %d chemins d'ajout (depot, Modulate by, Inspector, TABLE, MATRIX + Add link), liaison ajoutee ou transaction %d ; "
@@ -3528,7 +3558,7 @@ void testNoDuplicateByEdit() {
   } else {
     ++dupBad, fail("TABLE : liste Source de la rangee LFO2 introuvable");
   }
-  const bool ok = paths == 3 && dupBad == 0 && ctrlBad == 0;
+  const bool ok = tensorMatrixChecks().duplicateEdit && paths == 3 && dupBad == 0 && ctrlBad == 0;
   TK_CHECK(ok);
   tk::result("MO-DUP-02", ok,
              "%d chemins (MATRIX Source, MATRIX Destination, TABLE Source) vers un couple deja relie : doublon ou transaction %d ; "
@@ -3688,7 +3718,7 @@ void testR2OMatrixLayout() {
   const auto width = [&](const juce::String& t) { return juce::GlyphArrangement::getStringWidthInt(cellFont, t); };
   // sources aux noms les plus longs
   std::vector<ModSource> srcs;
-  for (int s = 1; s < kNumModSources; ++s) srcs.push_back(static_cast<ModSource>(s));
+  for (int s = 1; s <= legacySources; ++s) srcs.push_back(static_cast<ModSource>(s));
   std::stable_sort(srcs.begin(), srcs.end(), [&](ModSource a, ModSource b) { return width(modSourceLabel(a)) > width(modSourceLabel(b)); });
   // destinations aux textes les plus longs, relevés tels que la page les écrit (par paquets de 64)
   const auto all = matrixDests();
@@ -3832,7 +3862,7 @@ void testR2OMatrixLayout() {
       }
   }
   o.m->setZoomPercent(100);
-  const bool ok = cases == 24 && cutCells == 0 && cutHead == 0 && cutOther == 0 && overlaps == 0 && outOfPlate == 0 && hScroll == 0 && unreachable == 0 && netSmall == 0;
+  const bool ok = tensorMatrixChecks().layout && cases == 24 && cutCells == 0 && cutHead == 0 && cutOther == 0 && overlaps == 0 && outOfPlate == 0 && hScroll == 0 && unreachable == 0 && netSmall == 0;
   TK_CHECK(ok);
   tk::result("MX-LAY-01", ok,
              "%d cas (1920 x 1200, 1440 x 900, 1180 x 760, 960 x 640 ; zooms 75, 100, 150 %% ; 64 liaisons aux textes les plus longs et 1) : cellules coupees %d, "
@@ -3866,7 +3896,7 @@ void testR2OMatrixCost() {
     for (const auto& r : o.p->currentMod().routes) o.p->modRemove(r.id);
     for (int k = 0; k < n && k < static_cast<int>(dests.size()); ++k) {
       ModRoute r;
-      r.source = static_cast<ModSource>(1 + k % (kNumModSources - 1));
+      r.source = static_cast<ModSource>(1 + k % legacySources);
       r.dest = dests[static_cast<size_t>(k)];
       r.depth = 0.2f;
       o.p->modAdd(r);
@@ -3930,7 +3960,7 @@ void testR2OMatrixCost() {
 #else
   const char* platform = "Linux : information ; verdict a la recette physique (reserve NN-25)";
 #endif
-  const bool ok = rest == 0;
+  const bool ok = tensorMatrixChecks().cost && rest == 0;
   TK_CHECK(ok);
   tk::result("MX-COST-01", ok,
              "(a) repos (1440 x 900, 64 liaisons, 60 rafraichissements, blocs sans note) : zones invalidees dans la page %d ; (b) cout de dessin publie, page "
@@ -3960,7 +3990,7 @@ void testR2OMatrixNetWords() {
   const auto dests = matrixDests();
   for (int k = 0; k < 64 && k < static_cast<int>(dests.size()); ++k) {
     ModRoute r;
-    r.source = static_cast<ModSource>(1 + k % (kNumModSources - 1));
+    r.source = static_cast<ModSource>(1 + k % legacySources);
     r.dest = dests[static_cast<size_t>(k)];
     r.depth = static_cast<float>((k % 9) - 4) * 0.25f;
     r.curve = static_cast<ModCurve>(k % 7);
@@ -4040,7 +4070,7 @@ void testR2OMatrixNetWords() {
       if (!ok) ++engBad, fail("ENGINEERING : libelle change '" + l.text.toStdString() + "'");
     }
   }
-  const bool ok = checked == 128 && missing == 0 && wordsBad == 0 && placeBad == 0 && engBad == 0;
+  const bool ok = tensorMatrixChecks().network && checked == 128 && missing == 0 && wordsBad == 0 && placeBad == 0 && engBad == 0;
   TK_CHECK(ok);
   tk::result("MX-NET-01", ok,
              "64 liaisons, 1440 x 900 et 960 x 640, chacune choisie : %d libelles ; absents du reseau %d ; (a) mots d'ENGINEERING ou format faux %d ; (b) sur un noeud, un "
@@ -6297,10 +6327,471 @@ void testR2O3Message() {
   o.p->getStateInformation(mb);
   o.p->setStateInformation(mb.getData(), static_cast<int>(mb.getSize()));
   expect("projet", true);
-  const bool ok = bad == 0 && steps == 5;
+  const bool ok = tensorMatrixChecks().message && bad == 0 && steps == 5;
   TK_CHECK(ok);
   tk::result("MO3-MSG-01", ok,
              "barre d'etat apres chaque pas (attendu : State loaded au chargement d'un preset ou d'un projet, jamais apres relier, Annuler, Retablir) : %s ; "
              "fautes %d%s%s",
              seen.c_str(), bad, first.empty() ? "" : " ; premier : ", first.c_str());
+}
+
+// T2-UI-01 : les compléments des douze critères ci-dessus ont leur propre verdict.
+// Aucun résultat de la série historique ne sert à valider ces cas.
+namespace {
+constexpr ModSource tensorKeys[]{ModSource::TensorA, ModSource::TensorB, ModSource::TensorC, ModSource::TensorD};
+constexpr const char* tensorNames[]{"TENSOR A", "TENSOR B", "TENSOR C", "TENSOR D"};
+constexpr ParamId tensorDests[]{ParamId::WtX, ParamId::WtY, ParamId::WtZ, ParamId::CrossMaster};
+
+void settleMatrix(RigO& rig) {
+  for (int i = 0; i < 4; ++i) rig.refreshNow();
+}
+
+MatrixPage* openMatrix(RigO& rig) {
+  rig.m->showSubTab(1, sbd::testsupport::soundTab(*rig.m, "MATRIX"));
+  rig.m->refreshLayout();
+  settleMatrix(rig);
+  return matrixPageOf(*rig.m);
+}
+
+bool matrixButton(MatrixPage& page, const juce::String& text) {
+  for (auto* child : page.getChildren())
+    if (auto* b = dynamic_cast<juce::TextButton*>(child); b && b->getButtonText() == text && b->onClick) {
+      b->onClick();
+      return true;
+    }
+  return false;
+}
+
+// Source, Via et « + Add link » : même ordre que le moteur, une seule entrée
+// par source. Les choix des parts Via et « None » ont d'autres identifiants.
+bool exactSources(const juce::PopupMenu& menu, int base, bool knob = false) {
+  std::vector<MenuItemO> items;
+  flattenMenu(menu, "", items);
+  int count = 0, headings = 0;
+  std::set<juce::String> labels;
+  std::set<int> ids;
+  for (const auto& item : items) {
+    if (knob && item.path != "/Modulate by") continue;
+    if (item.header && item.text == "TENSOR") {
+      if (count != legacySources) return false;
+      ++headings;
+    }
+    if (!item.id) continue;
+    if (!ids.insert(item.id).second) return false;
+    if (base == 400 && (item.id == 400 || (item.id >= 481 && item.id <= 484))) continue;
+    ++count;
+    if (count >= kNumModSources || item.id != base + count || !labels.insert(item.text).second) return false;
+    const auto source = static_cast<ModSource>(count);
+    if (item.text != modSourceLabel(source) || item.text.contains(modSourceName(source))) return false;
+    if (count > legacySources && item.text != tensorNames[count - legacySources - 1]) return false;
+  }
+  return count == 37 && (knob || headings == 1);
+}
+
+bool checkTensorTable(MatrixPage& page) {
+  if (page.rowCount() != 4 || !exactSources(page.cellMenu(4, 1), 100)) return false;
+  for (auto view : {"CARTES", "TABLE"}) {
+    if (!matrixButton(page, view)) return false;
+    for (int i = 0; i < 4; ++i) {
+      if (!exactSources(page.cellMenu(i, 1), 100) || !exactSources(page.cellMenu(i, 6), 400)) return false;
+      if (page.cell(i, 1) != tensorNames[i] ||
+          page.cell(i, 6) != juce::String(tensorNames[3 - i]) + juce::String::fromUTF8(" · 100 %")) return false;
+    }
+  }
+  if (!matrixButton(page, "+ Add link")) return false;
+  juce::ComboBox* list = nullptr;
+  juce::TextEditor* filter = nullptr;
+  for (auto* c : page.getChildren()) {
+    if (c->getTitle() == "New link source") list = dynamic_cast<juce::ComboBox*>(c);
+    if (auto* text = dynamic_cast<juce::TextEditor*>(c)) filter = text;
+  }
+  if (!list || !list->isVisible() || list->getNumItems() != 37 || !filter) return false;
+  for (int i = 0; i < 4; ++i) {
+    const auto id = int(tensorKeys[i]);
+    if (list->getItemId(id - 1) != id || !list->isItemEnabled(id) || list->getItemText(id - 1) != tensorNames[i]) return false;
+  }
+  if (!matrixButton(page, "+ Add link") || !matrixButton(page, "EDITER")) return false;
+  for (int i = 0; i < 4; ++i) {
+    filter->setText(tensorNames[i], false);
+    filter->onTextChange();
+    if (page.rowCount() != 1 || page.cell(0, 1) != tensorNames[i] || page.network().scene().visibleLinks != 1) return false;
+    page.selectLink(page.rowId(0));
+    bool label = false;
+    for (auto* c : page.getChildren())
+      if (auto* l = dynamic_cast<juce::Label*>(c); l && l->isVisible() && l->getText().contains(tensorNames[i]))
+        label = l->getText().contains(paramSpec(tensorDests[i]).name);
+    if (!label) return false;
+  }
+  filter->setText("", false);
+  filter->onTextChange();
+  return matrixButton(page, "REPLIER") && page.rowCount() == 4;
+}
+
+bool checkTensorSync(MatrixPage& page) {
+  if (page.rowCount() != 4) return false;
+  auto& network = page.network();
+  const auto bounds = network.getBounds();
+  const auto zoom = network.zoom();
+  const auto check = [&](bool compact) {
+    network.setSize(1100, compact ? 500 : 860);
+    network.setZoom(1.f);
+    page.hostClearSelection();
+    if (network.scene().compact != compact) return false;
+    for (int i = 0; i < 4; ++i) {
+      const auto id = page.rowId(i);
+      const int key = compact ? 1007 : int(tensorKeys[i]);
+      page.hostFocusNode(key);
+      const auto& scene = network.scene();
+      if (scene.focusNode < 0 || scene.nodes[size_t(scene.focusNode)].key != key) return false;
+      if (!compact)
+        for (int j = 0; j < 4; ++j)
+          if (page.rowMarked(j) != (j == i)) return false;
+      page.selectLink(id);
+      if (!id || network.scene().focusLink != id) return false;
+      page.hostClearSelection();
+      const auto& links = network.scene().links;
+      int index = -1;
+      for (size_t j = 0; j < links.size(); ++j)
+        if (links[j].id == id && links[j].bundle == 1 &&
+            network.scene().nodes[size_t(links[j].from)].key == key) index = int(j);
+      if (index < 0) return false;
+      page.hostSelectLink(index, false);
+      if (page.selectedLink() != id || !page.rowVisible(i)) return false;
+    }
+    return true;
+  };
+  const bool detailed = check(false), compact = check(true);
+  network.setBounds(bounds);
+  network.setZoom(zoom);
+  page.hostClearSelection();
+  return detailed && compact;
+}
+
+bool checkTensorNetwork(const ModMatrixState& mod) {
+  using namespace sbd::r2::net;
+  if (kSourceFamilies != 8 || juce::String(sourceFamilyName(7)) != "TENSOR" || mod.routes.size() != 4) return false;
+  MatrixData data;
+  data.state = mod;
+  data.status = modRouteStatus(mod);
+  data.sources.emplace();
+  for (int i = 0; i < 4; ++i) (*data.sources)[size_t(tensorKeys[i])] = -0.25f * float(i + 1);
+  MatrixLayout layout;
+  ViewState view;
+  view.plainWords = true;
+  for (bool compact : {false, true}) {
+    const auto sc = matrixScene({0, 0, 1100, compact ? 500.f : 860.f}, data, layout, view);
+    if (sc.compact != compact || sc.links.size() != 4) return false;
+    int found = 0;
+    for (const auto& n : sc.nodes) {
+      if (n.group != 7 || (n.shape != Node::Shape::Family && n.shape != Node::Shape::Source)) continue;
+      const int i = compact ? 3 : found;
+      if (i > 3 || n.key != (compact ? 1007 : int(tensorKeys[i])) ||
+          n.label != (compact ? "TENSOR" : tensorNames[i]) || !sc.area.contains(n.box) ||
+          juce::GlyphArrangement::getStringWidthInt(uiFont(12.f), n.label) > n.box.getWidth() - 22.f ||
+          !n.activity || std::abs(*n.activity - 0.25f * float(i + 1)) > 1e-6f) return false;
+      ++found;
+    }
+    if (found != (compact ? 1 : 4)) return false;
+    for (const auto& link : sc.links) {
+      const auto i = std::find_if(mod.routes.begin(), mod.routes.end(), [&](const ModRoute& r) { return r.id == link.id; });
+      if (i == mod.routes.end() || sc.nodes[size_t(link.from)].key != (compact ? 1007 : int(i->source))) return false;
+      const auto want = juce::String(modSourceLabel(i->source)) + juce::String::fromUTF8(" → ") + paramSpec(i->dest).name +
+                        juce::String::fromUTF8(" · +25 % · Linear");
+      const auto box = linkChipRect(sc, link);
+      if (link.text != want || box.isEmpty() || !sc.area.contains(box)) return false;
+      for (const auto& n : sc.nodes) if (box.intersects(n.box)) return false;
+      for (const auto& h : sc.headers) if (box.intersects(h.box)) return false;
+    }
+  }
+  return true;
+}
+
+bool checkTensorLayout(RigO& rig, MatrixPage& page) {
+  int cases = 0;
+  for (auto size : {juce::Point<int>{1920,1200}, {1440,900}, {1180,760}, {960,640}})
+    for (int zoom : {75, 100, 150}) {
+      rig.host.setSize(size.x, size.y);
+      rig.m->setSize(size.x, size.y);
+      rig.m->setZoomPercent(zoom);
+      rig.m->refreshLayout();
+      settleMatrix(rig);
+      if (page.rowCount() != 4 || !page.isShowing() || !page.cell(0,6).startsWith("TENSOR D")) return false;
+      for (int row = 0; row < 4; ++row)
+        if (!page.cellFits(row, 1) || !page.cellFits(row, 6)) return false;
+      const auto& scene = page.network().scene();
+      int nodes = 0;
+      for (const auto& node : scene.nodes)
+        if (node.group == 7 && (node.shape == sbd::r2::net::Node::Shape::Source || node.shape == sbd::r2::net::Node::Shape::Family)) {
+          if (!scene.area.contains(node.box) || juce::GlyphArrangement::getStringWidthInt(uiFont(12.f), node.label) > node.box.getWidth() - 22.f)
+            return false;
+          ++nodes;
+        }
+      if (nodes != (scene.compact ? 1 : 4)) return false;
+      ++cases;
+    }
+  return cases == 12;
+}
+
+// Les essais historiques conservent 1 et 64 liaisons et les blocs en cours.
+// Ici, aucune évolution des mesures : isoler les invalidations dues au masque.
+bool checkTensorRest(RigO& rig, MatrixPage& page) {
+  auto* peer = dynamic_cast<sbd::testsupport::TestPeer*>(rig.host.getPeer());
+  if (!peer || page.rowCount() != 4) return false;
+  // Publier la matrice, puis suspendre les blocs : même masque et mêmes valeurs
+  // durant les 60 rafraîchissements de l'éditeur, sans mouvement des LFO.
+  rig.blocks(4);
+  for (int i = 0; i < TelemetryWatch::kStalePolls + 4; ++i) rig.refreshNow();
+  if (rig.m->context().watch.state() != TelAvail::Stale) return false;
+  const unsigned mask = rig.p->telemetry().tensorBipolarMask.load();
+  if (rig.m->context().tensorMask != mask) return false;
+  const auto area = rig.host.getLocalArea(&page, page.getLocalBounds());
+  if (area.isEmpty()) return false;
+  for (float scale : {1.f, 2.f}) {
+    const auto image = page.createComponentSnapshot(page.getLocalBounds(), true, scale);
+    if (!image.isValid()) return false;
+    peer->calls.clear();
+    peer->recordCalls = true;
+    for (int i = 0; i < 60; ++i) {
+      rig.refreshNow();
+      page.refresh();
+    }
+    peer->recordCalls = false;
+    const auto invalid = std::count_if(peer->calls.begin(), peer->calls.end(), [&](auto call) { return area.intersects(call); });
+    tk::info("T2-UI-01 MX-COST-01 : x%.0f, %d invalidations sur 60 au repos", double(scale), int(invalid));
+    if (invalid != 0 || rig.m->context().tensorMask != mask) return false;
+  }
+  return true;
+}
+
+bool tensorEdit(RigO& rig, MatrixPage& page) {
+  // Deux choix successifs sans lancer la fenêtre asynchrone de la souris.
+  page.setVisible(false);
+  for (int i = 0; i < 4; ++i) {
+    const auto before = rig.p->currentMod();
+    const int row = page.rowCount();
+    page.cellMenuChosen(row, 1, 100 + int(tensorKeys[i]));
+    page.cellMenuChosen(row, 3, 1000 + idx(ParamId::WtLevel));
+    const auto added = rig.p->currentMod();
+    if (added.routes.size() != before.routes.size() + 1 || added.routes.back().source != tensorKeys[i] ||
+        added.routes.back().dest != ParamId::WtLevel || added.routes.back().depth != 0.25f) return false;
+    if (!rig.p->undo() || !(rig.p->currentMod() == before) || !rig.p->redo() || !(rig.p->currentMod() == added)) return false;
+    settleMatrix(rig);
+    page.refresh();
+    const auto change = [&](int column, int choice, ModSource source, ModSource via) {
+      const auto prior = rig.p->currentMod();
+      page.cellMenuChosen(row, column, choice);
+      const auto now = rig.p->currentMod();
+      if (now == prior || now.routes.size() != prior.routes.size() || now.routes.back().id != prior.routes.back().id ||
+          now.routes.back().source != source || now.routes.back().via != via) return false;
+      if (!rig.p->undo() || !(rig.p->currentMod() == prior) || !rig.p->redo() || !(rig.p->currentMod() == now)) return false;
+      settleMatrix(rig);
+      page.refresh();
+      return true;
+    };
+    const auto next = tensorKeys[(i + 1) % 4];
+    if (!change(6, 400 + int(tensorKeys[i]), tensorKeys[i], tensorKeys[i]) ||
+        !change(6, 400 + int(next), tensorKeys[i], next) ||
+        !change(6, 400, tensorKeys[i], ModSource::None) ||
+        !change(1, 100 + int(next), next, ModSource::None) ||
+        !change(1, 100 + int(ModSource::Velocity), ModSource::Velocity, ModSource::None) ||
+        !change(1, 100 + int(tensorKeys[i]), tensorKeys[i], ModSource::None)) return false;
+    const auto prior = rig.p->currentMod();
+    page.cellMenuChosen(row, 7, 612);
+    if (rig.p->currentMod().routes != before.routes || !rig.p->undo() || !(rig.p->currentMod() == prior) ||
+        !rig.p->redo()) return false;
+    settleMatrix(rig);
+    page.refresh();
+  }
+  page.setVisible(true);
+  return true;
+}
+
+void tensorDuplicates(RigO& rig, MatrixPage& page, TensorMatrixChecks& out) {
+  auto* knob = rig.sheet(ParamId::WtX, Density::S);
+  rig.refresh(knob);
+  out.menu = exactSources(knob->buildMenu(), 100, true);
+  if (page.rowCount() != 4) return;
+  const auto original = page.rowId(0);
+  ModRoute second;
+  second.source = ModSource::TensorA;
+  second.dest = ParamId::WtY;
+  second.depth = 0.25f;
+  if (!rig.p->modAdd(second).ok) return;
+  ModRoute extra;
+  extra.source = ModSource::Lfo1;
+  extra.dest = ParamId::WtLevel;
+  if (!rig.p->modAdd(extra).ok || !rig.p->undo()) return;
+  rig.refresh(knob);
+  page.refresh();
+  const auto prior = rig.p->currentMod();
+  if (page.rowCount() != 5) return;
+  const auto unchanged = [&] { return rig.p->canRedo() && rig.p->currentMod() == prior && page.rowId(0) == original; };
+  knob->menuChosen(100 + int(ModSource::TensorA));
+  out.duplicate = unchanged();
+  page.setVisible(false);
+  page.cellMenuChosen(5, 1, 100 + int(ModSource::TensorA));
+  page.cellMenuChosen(5, 3, 1000 + idx(ParamId::WtX));
+  page.setVisible(true);
+  out.duplicate &= unchanged() && page.selectedLink() == original;
+  page.selectLink(page.rowId(1));
+  page.cellMenuChosen(1, 1, 100 + int(ModSource::TensorA));  // A -> Y existe déjà en dernière ligne
+  out.duplicateEdit = unchanged() && page.selectedLink() == page.rowId(4);
+  page.cellMenuChosen(4, 3, 1000 + idx(ParamId::WtX));      // A -> X existe en première ligne
+  out.duplicateEdit &= unchanged() && page.selectedLink() == original;
+}
+
+bool tensorMessages(RigO& rig) {
+  auto preset = rig.p->snapshotState();
+  const auto bytes = encodeState(preset, "T2-UI-01", StateScope::Preset);
+  std::string err;
+  if (!decodeState(bytes, preset, err) || preset.sourceVersion != 8 || !rig.p->applyPresetState(preset, "TENSOR")) return false;
+  const auto loaded = [&] {
+    settleMatrix(rig);
+    return rig.p->lastMessage() == "Etat charge" && rig.m->statusLabel().getText().contains("State loaded");
+  };
+  if (!loaded()) return false;
+  juce::MemoryBlock project;
+  rig.p->getStateInformation(project);
+  if (std::string(static_cast<const char*>(project.getData()), project.getSize()).rfind("SUBDESTRUCKT_STATE 8\n", 0) != 0) return false;
+  rig.p->setStateInformation(project.getData(), int(project.getSize()));
+  if (!loaded()) return false;
+  auto route = preset.mod.routes.front();
+  route.depth = -0.5f;
+  if (!rig.p->modUpdate(route).ok) return false;
+  settleMatrix(rig);
+  const auto message = rig.m->statusLabel().getText();
+  return !message.contains("State loaded") && !message.containsIgnoreCase("migrat");
+}
+
+// Un lot constant injecté à l'entrée de la MATRIX permet de comparer anneau,
+// état coché et valeur effective sans dépendre de la position de lecture.
+template <unsigned Mask>
+void tensorMinimum(TensorBridge& bridge) noexcept {
+  tensor::Output out;
+  out.curves[0] = Mask ? -1.0 : 0.0;
+  TensorTestAccess::supply(bridge, out, Mask);
+}
+
+bool tensorPolarity() {
+  RigO a, b;
+  if (!a.open() || !b.open()) return false;
+  const auto dest = ParamId::WtX;
+  for (auto* rig : {&a, &b}) {
+    rig->set(dest, 0.35f);
+    ModRoute route;
+    route.dest = dest;
+    route.source = ModSource::TensorA;
+    route.depth = 0.25f;
+    if (!rig->p->modAdd(route).ok) return false;
+  }
+  auto* ka = a.sheet(dest, Density::S);
+  auto* kb = b.sheet(dest, Density::S);
+  const auto check = [&](RigO& rig, ContinuousControl& knob, bool bipolar, bool invert) {
+    auto& e = TensorTestAccess::engine(*rig.p);
+    TensorTestAccess::replay(e, bipolar ? tensorMinimum<1> : tensorMinimum<0>);
+    rig.blocks(40);
+    rig.refresh(&knob);
+    const auto& ctx = rig.m->context();
+    if (ctx.tensorMask != unsigned(bipolar) || ctx.mod.routes.size() != 1) return false;
+    const auto& r = ctx.mod.routes.front();
+    if (r.invert != invert || modSpan(r, ctx.tensorMask) != (bipolar ? ModSpan::Bipolar : ModSpan::Unipolar)) return false;
+    std::vector<MenuItemP> items;
+    flattenTicked(knob.buildMenu(), "", items);
+    int modes = 0;
+    for (const auto& entry : items) {
+      if (entry.text != "Unipolar" && entry.text != "Bipolar") continue;
+      if (entry.ticked != (bipolar == (entry.text == "Bipolar"))) return false;
+      ++modes;
+    }
+    const float base = rig.value(dest);
+    const float lo = modReach(dest, base, bipolar ? -0.25f : 0.f);
+    const float hi = modReach(dest, base, 0.25f);
+    const auto& tel = e.telemetry();
+    const auto value = tel.effective[size_t(idx(dest))].load();
+    if (modes != 2 || !tel.modulated[size_t(idx(dest))].load() ||
+        !(std::abs(value - (invert ? hi : lo)) <= 1e-6f)) {
+      tk::info("T2-UI-01 MO-POL-01 : BI=%d inversion=%d modes=%d, valeur %.9f attendue %.9f",
+               bipolar, invert, modes, double(value), double(invert ? hi : lo));
+      return false;
+    }
+    const auto geo = sbd::r2::nexusRingGeo(knob.knobBox(), sbd::r2::NexusSize::S, 0);
+    const auto image = knob.createComponentSnapshot(knob.getLocalBounds(), true, 1.f);
+    const auto colour = day::active(knob) ? day::modulation : tok::modRing;
+    double left = 0, right = 0;
+    if (!scanSweep(image, geo.centre, geo.radius, colour, -1, left) ||
+        !scanSweep(image, geo.centre, geo.radius, colour, 1, right)) return false;
+    if (invert) left += geo.dot / geo.radius;
+    else right -= geo.dot / geo.radius;
+    const float start = sbd::r2::nexusAngle(rig.param(dest)->convertTo0to1(lo));
+    const float end = sbd::r2::nexusAngle(rig.param(dest)->convertTo0to1(hi));
+    const auto error = geo.radius * std::max(std::abs(left - start), std::abs(right - end));
+    if (!(error <= 1.0)) tk::info("T2-UI-01 MO-POL-01 : BI=%d inversion=%d anneau %.3f px", bipolar, invert, error);
+    return error <= 1.0;
+  };
+  const bool reactive = DisplayPrefs::reactive();
+  DisplayPrefs::setReactive(false);
+  bool ok = true;
+  for (bool inverse : {false, true}) {
+    if (inverse)
+      for (auto* rig : {&a, &b}) {
+        auto route = rig->p->currentMod().routes.front();
+        route.invert = true;
+        ok &= rig->p->modUpdate(route).ok;
+      }
+    for (bool firstBipolar : {false, true}) {
+      ok &= check(a, *ka, firstBipolar, inverse);
+      ok &= check(b, *kb, !firstBipolar, inverse);
+      ok &= a.m->context().tensorMask != b.m->context().tensorMask;
+    }
+  }
+  DisplayPrefs::setReactive(reactive);
+  return ok;
+}
+
+TensorMatrixChecks probeTensorMatrix() {
+  TensorMatrixChecks out;
+  out.polarity = tensorPolarity();
+  RigO rig;
+  if (!rig.open()) return out;
+  for (int i = 0; i < 4; ++i) {
+    ModRoute route;
+    route.source = tensorKeys[i];
+    route.via = tensorKeys[3 - i];
+    route.dest = tensorDests[i];
+    route.depth = 0.25f;
+    if (!rig.p->modAdd(route).ok) return out;
+  }
+  auto* page = openMatrix(rig);
+  if (!page || page->rowCount() != 4) return out;
+  out.network = checkTensorNetwork(rig.p->currentMod());
+  out.table = checkTensorTable(*page);
+  out.sync = checkTensorSync(*page);
+  out.cost = checkTensorRest(rig, *page);
+  out.layout = checkTensorLayout(rig, *page);
+  rig.host.setSize(1440, 900);
+  rig.m->setSize(1440, 900);
+  rig.m->setZoomPercent(100);
+  rig.m->refreshLayout();
+  settleMatrix(rig);
+  out.edit = tensorEdit(rig, *page);
+  tensorDuplicates(rig, *page, out);
+  out.message = tensorMessages(rig);
+  return out;
+}
+
+const TensorMatrixChecks& tensorMatrixChecks() {
+  static const auto result = probeTensorMatrix();
+  return result;
+}
+}  // namespace
+
+bool testTensorMatrix() {
+  const auto& m = tensorMatrixChecks();
+  const bool nav = tensorNavigation();
+  tk::info("T2-UI-01 MX-TAB-01=%d MX-EDIT-01=%d MX-SYNC-01=%d MX-NAV-01=%d MX-LAY-01=%d MX-COST-01=%d MX-NET-01=%d",
+           m.table, m.edit, m.sync, nav, m.layout, m.cost, m.network);
+  tk::info("T2-UI-01 MO-MENU-01=%d MO-POL-01=%d MO-DUP-01=%d MO-DUP-02=%d MO3-MSG-01=%d",
+           m.menu, m.polarity, m.duplicate, m.duplicateEdit, m.message);
+  return m.table && m.edit && m.sync && nav && m.layout && m.cost && m.network &&
+         m.menu && m.polarity && m.duplicate && m.duplicateEdit && m.message;
 }

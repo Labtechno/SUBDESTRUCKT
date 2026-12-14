@@ -187,9 +187,10 @@ void fullQueue(Bench& b) {
 
 void matrix(Engine& e, std::uint64_t serial) {
   ModMatrixState m;
-  for (auto source : {ModSource::Velocity, ModSource::Note, ModSource::EnvAmp, ModSource::ModWheel}) {
+  const ModSource historical[]{ModSource::Velocity, ModSource::Note, ModSource::EnvAmp, ModSource::ModWheel};
+  for (int i = 0; i < 4; ++i) {
     ModRoute route;
-    route.source = source;
+    route.source = serial == 1 ? historical[i] : static_cast<ModSource>(static_cast<int>(ModSource::TensorA) + i);
     route.dest = ParamId::WtX;
     route.depth = serial == 1 ? 0.125f : 0.25f;
     route.polarity = ModPolarity::Free;
@@ -207,7 +208,7 @@ void realtime() {
   matrix(b.e, 1);
   fullQueue(b);
   TK_CHECK(b.e.telemetry().modSerial.load() == 1 && Access::size(b.e) == 1);
-  int notes = 0, modulations = 0;
+  int notes = 0, modulations = 0, tensorModulations = 0;
   unsigned curves = 0;
   // Pas 4 lié au pas 5, de l'échantillon 18 048 au changement de hauteur à 24 000.
   for (int k = 4; k < 400; ++k) {
@@ -225,9 +226,11 @@ void realtime() {
     for (int i = 0; i < 4; ++i)
       if (b.bridge.output().curves[i] != 0.0) curves |= 1u << i;
     if (b.e.testEffective(ParamId::WtX) > 0) ++modulations;
+    if (k >= 300 && b.e.testEffective(ParamId::WtX) != 0) ++tensorModulations;
   }
   const auto batches = b.bridge.batches();
   TK_CHECK(batches == 400 && notes > 0 && curves == 15 && modulations > 0);
+  TK_CHECK(tensorModulations > 0);
   b.t.samples = 96000;
   b.block(17);
   TK_CHECK(b.bridge.transport().position == 4 * tensor::quarter && b.bridge.remaining() == 47);

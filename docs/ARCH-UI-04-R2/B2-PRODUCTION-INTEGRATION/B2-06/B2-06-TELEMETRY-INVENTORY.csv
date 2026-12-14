@@ -31,6 +31,7 @@ MainEditor.cpp;modulated;T-11;A;Inspector (Effective ou « not modulated »);Eff
 MainEditor.cpp;offline;T-14;A;Barre (état d'autonomie : RENDER);engine telemetry (infobulle de l'afficheur);état;ajout R2-C (C-04)
 MainEditor.cpp;peakL;T-17;A;Barre (crête OUT) et Inspector OUT GAIN (measure peak);"final output (infobulle de la barre ; « final output » dans l'Inspector)";mesure;NO DATA sans bloc traité (B2-06)
 MainEditor.cpp;peakR;T-17;A;Barre (crête OUT) et Inspector OUT GAIN (measure peak);final output;mesure;NO DATA sans bloc traité (B2-06)
+MainEditor.cpp;tensorBipolarMask;T-09;A;MATRIX et anneaux de modulation;Polarités TENSOR A à D du moteur;état;Ouverture et rafraîchissement de l'éditeur de cette instance
 Monitors.cpp;edgeGain;T-15;A;Moniteur RÉSEAU (PERFORMANCE) ; ENGINEERING › FM et CROSS depuis R2-F : NeuralViews.cpp;actual compiled graph;état;opacité des arêtes
 Monitors.cpp;effectiveDepth;T-13;A;Moniteur RÉSEAU (PERFORMANCE) ; ENGINEERING › FM et CROSS depuis R2-F : NeuralViews.cpp;actual compiled graph;état;"épaisseur des arêtes ; profondeur, pas niveau"
 Monitors.cpp;hostRate;T-01;A;Spectre (bande affichée);interface FFT, decimated final output, 20 Hz – fs/4;état;fréquence inconnue : aucune bande (B2-06)

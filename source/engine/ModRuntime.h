@@ -14,6 +14,7 @@ namespace sbd {
 struct CompiledModRoute {
   std::uint32_t id = 0;
   std::uint8_t src = 0, via = 0, curve = 0, numPoints = 2;
+  std::int8_t tensorSource = -1, tensorVia = -1;
   bool centered = true, invert = false, audio = false, srcBipolar = false, viaBipolar = false;
   std::int16_t dest = 0;
   std::uint8_t destSlot = 0;     // indice dans dests[]
@@ -25,6 +26,7 @@ struct CompiledModRoute {
 struct CompiledMod {
   std::array<CompiledModRoute, kMaxModRoutes> routes{};
   int numRoutes = 0;
+  bool usesTensor = false;
   int numMacroRoutes = 0;                         // routes[0..numMacroRoutes) visent des macros (ordre topologique)
   std::array<std::int16_t, kMaxModRoutes> dests{};  // destinations uniques (macros d'abord)
   int numDests = 0;

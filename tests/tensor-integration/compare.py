@@ -4,7 +4,9 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
+import platform
 import shlex
+from statistics import median
 import struct
 import subprocess
 import sys
@@ -90,13 +92,22 @@ def states(args, work):
         subprocess.run([driver, "verify", path], check=True)
     files = sorted(f.name for f in left.iterdir())
     require(files and files == sorted(f.name for f in right.iterdir()), "inventaire des états")
+    v8 = work / "v8"
+    v8.mkdir()
+    subprocess.run([b, "export-v8", v8], check=True)
+    expected = {f"{scope}-{role}-{letter}.state" for scope in ("daw", "preset")
+                for role in ("source", "via") for letter in "abcd"}
+    require({f.name for f in v8.iterdir()} == expected, "inventaire des états v8")
+    subprocess.run([a, "reject-v8", v8], check=True)
     with (args.out / "states-sha256.txt").open("w") as log:
         for name in files:
             first, second = (base / name for base in (left, right))
             x, y = first.read_bytes(), second.read_bytes()
             print(name, sha256(x).hexdigest(), sha256(y).hexdigest(), file=log)
             require(x and x == y, f"{name} états ou tirages différents")
-    return f"{len(files)} fichiers identiques, v6/v7 dans les deux sens et tirages historiques"
+        for name in sorted(expected):
+            print("v8", name, sha256((v8 / name).read_bytes()).hexdigest(), file=log)
+    return f"{len(files)} fichiers identiques, v6/v7 dans les deux sens, tirages historiques et 16 refus v8 atomiques"
 
 
 def floating_point(args, work):
@@ -136,10 +147,62 @@ def floating_point(args, work):
     return f"{len(prior)} unités intactes, calcul strict isolé, trace BETA-05 native et production"
 
 
+def cpu(args, work):
+    dest = args.out / "cpu"
+    dest.mkdir(exist_ok=True)
+    require(platform.machine() == "arm64", "machine de mesure non arm64")
+    (dest / "machine.txt").write_text(f"{platform.platform()} {platform.machine()} {sys.version}\n")
+    excess = []
+    with (dest / "summary.tsv").open("w") as summary:
+        print("cas\tref_med_us\tref_p95_us\tref_max_us\tcand_med_us\tcand_p95_us\tcand_max_us"
+              "\tdelta_med_points\tdelta_p95_points"
+              "\tref_med_pct\tref_p95_pct\tref_max_pct\tcand_med_pct\tcand_p95_pct\tcand_max_pct", file=summary)
+        for rate in (48000, 96000):
+            for block in (64, 512):
+                for preset in (0, 1):
+                    for load in (False, True):
+                        tag = f"{rate}-{block}-{'CrossMetal' if preset else 'Init'}-{'charge' if load else 'vide'}"
+                        pair = [(args.candidate, "replay"), (args.candidate, "active")] if load else [
+                            (args.ref, "empty"), (args.candidate, "empty")]
+
+                        def run(index, action, output):
+                            base, mode = pair[index]
+                            subprocess.run([base / "t2_cpu", mode, str(preset), str(rate), str(block),
+                                            action, output], check=True)
+
+                        paths = [work / "witness.raw", work / "measured.raw"]
+                        for k in (0, 1):
+                            run(k, "preuve", paths[k])
+                        a, b = [p.read_bytes() for p in paths]
+                        require(len(a) == (256 + 2048) * block * 8 and a == b, f"{tag} signal témoin différent")
+                        (dest / f"{tag}.sha256").write_text(sha256(a).hexdigest() + "\n")
+                        series = [[], []]
+                        for i in range(7):
+                            for k in ((0, 1) if i % 2 == 0 else (1, 0)):
+                                path = dest / f"{tag}-{i+1}-{k}.ns"
+                                run(k, "mesure", path)
+                                times = sorted(int(s) / 1000 for s in path.read_text().splitlines())
+                                require(len(times) == 2048 and times[0] > 0, f"{tag} mesure incomplète")
+                                series[k].append((median(times), times[math.ceil(0.95 * len(times)) - 1], times[-1]))
+                        absolute = [fn(values) for side in series for fn, values in
+                                    zip((median, median, max), zip(*side))]
+                        factor = rate / (block * 10000.0)
+                        delta = [median(y[j] - x[j] for x, y in zip(*series)) * factor for j in (0, 1)]
+                        pct = [v * factor for v in absolute]
+                        row = "\t".join([tag] + [f"{n:.6f}" for n in absolute + delta + pct])
+                        print(row, file=summary, flush=True)
+                        print("CPU us et points", row, flush=True)
+                        if delta[0] > (2 if load else 0.5) or delta[1] > (5 if load else 1):
+                            excess.append(tag)
+    require(not excess, f"budget dépassé {excess}")
+    return "16 configurations, signaux identiques, 7 paires alternées × 2048 blocs après 256 de chauffe"
+
+
 CASES = {
     "T2-R1-01": renders,
     "T2-REF-01": states,
     "T2-FP-01": floating_point,
+    "T2-CPU-01": cpu,
 }
 
 

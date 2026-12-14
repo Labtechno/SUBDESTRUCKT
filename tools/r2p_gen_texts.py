@@ -953,8 +953,9 @@ add("ui.mx.on", MX, "ON", FAM, "marche de la liaison",
     "Coupe la liaison ou la rétablit, sans la supprimer.",
     "link on/off", "Switches the link off or back on, without deleting it.")
 add("ui.mx.source", MX, "SOURCE", FAM, "source de la liaison",
-    "Ce qui module : MIDI, enveloppes, LFO, aléatoires, chaos, macros, suiveurs ou enveloppes Y2.",
-    "link source", "What modulates: MIDI, envelopes, LFOs, randoms, chaos, macros, followers or Y2 envelopes.")
+    "Les sources de modulation comprennent le MIDI, les enveloppes, les LFO, les signaux aléatoires, le chaos, les macros, les suiveurs, les enveloppes Y2 et TENSOR A à D.",
+    "link source", "Modulation sources include MIDI, envelopes, LFOs, random signals, chaos, macros, followers, Y2 envelopes and TENSOR A to D.")
+STATUT_REF["ui.mx.source"] = "validé par le propriétaire le 2026-12-14 (TENSOR T2 : « Oui, le valider (Recommandé) »)"
 add("ui.mx.amount", MX, "AMOUNT", FAM, "quantité de la liaison",
     "Force et sens de la modulation, de -100 % à +100 %.",
     "link amount", "Strength and direction of the modulation, from -100% to +100%.")

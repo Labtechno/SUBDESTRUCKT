@@ -567,6 +567,51 @@ juce::Component* byId(juce::Component& root, const juce::String& id) {
 
 }  // namespace
 
+// T2 : contrôle séparé de ui.mx.source, sans dépendance aux écarts antérieurs du catalogue.
+static bool tensorHelpText() {
+  const auto* t = help::find("ui.mx.source");
+  if (!t) return false;
+  const auto fr = juce::String::fromUTF8("Les sources de modulation comprennent le MIDI, les enveloppes, les LFO, les signaux aléatoires, le chaos, les macros, les suiveurs, les enveloppes Y2 et TENSOR A à D.");
+  const juce::String en = "Modulation sources include MIDI, envelopes, LFOs, random signals, chaos, macros, followers, Y2 envelopes and TENSOR A to D.";
+  if (juce::String::fromUTF8(t->phraseFr) != fr || juce::String::fromUTF8(t->phraseEn) != en) return false;
+  juce::StringArray lines;
+  juce::File::getCurrentWorkingDirectory().getChildFile("docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv").readLines(lines);
+  int matches = 0;
+  for (const auto& line : lines) {
+    const auto r = csvRow(line);
+    if (r.size() < 10 || r[0] != "ui.mx.source") continue;
+    if (r[5] != juce::String::fromUTF8(t->nameFr) || r[6] != fr || r[7] != juce::String::fromUTF8(t->nameEn) ||
+        r[8] != en || !r[9].startsWith(juce::String::fromUTF8("validé"))) return false;
+    ++matches;
+  }
+  PRig rig;
+  if (matches != 1 || !rig.ok()) return false;
+  ModRoute route;
+  route.dest = ParamId::WtX;
+  route.depth = 0.25f;
+  route.source = ModSource::TensorA;
+  route.via = ModSource::TensorD;
+  if (!rig.p->modAdd(route).ok) return false;
+  const int matrix = sbd::testsupport::soundTab(*rig.m, "MATRIX");
+  if (matrix < 0) return false;
+  rig.go(1, matrix);
+  auto* page = firstShowingP<MatrixPage>(*rig.m);
+  if (!page) return false;
+  for (int i = 0; i < 4; ++i) rig.m->refreshNow();
+  page->refresh();
+  if (page->rowCount() != 1) return false;
+  for (auto lang : {help::Lang::Fr, help::Lang::En})
+    for (int col : {1, 6, 0}) {
+      auto& table = page->tableComponent();
+      const auto at = page->cellBounds(col == 0 ? 1 : 0, col).getCentre();
+      const auto bubble = help::bubbleFor(rig.m->context(), table, at, lang);
+      const auto* text = help::find(col == 0 ? "ui.mx.add" : col == 6 ? "ui.mx.via" : "ui.mx.source");
+      if (!text || !help::isComposed(bubble) || help::lines(bubble).phrase != juce::String::fromUTF8(lang == help::Lang::Fr ? text->phraseFr : text->phraseEn))
+        return false;
+    }
+  return true;
+}
+
 // ---- RP-TXT-01 : chaque commande visible a sa bulle dans les deux langues ; aucun identifiant interne, aucun nom de l'hôte
 // non traduit ; la table compilée est celle des lignes validées du CSV
 void testR2PText() {
@@ -641,7 +686,7 @@ void testR2PText() {
   for (const auto& h : holes) bad.push_back(h);
   std::string ex;
   for (const auto& e : excluded) ex += (ex.empty() ? "" : ", ") + e;
-  const bool ok = rig.ok() && tableOk && noText == 0 && probed > 300 && uncovered == 0 && notTranslated == 0 && idInBubble == 0;
+  const bool ok = tensorHelpText() && rig.ok() && tableOk && noText == 0 && probed > 300 && uncovered == 0 && notTranslated == 0 && idInBubble == 0;
   TK_CHECK(ok);
   tk::result("RP-TXT-01", ok,
              "table : %d lignes du CSV, %d validees = %d textes compiles, ecarts %d, identifiants internes %d ; registre sans texte %d / %d ; interface : %d "
@@ -652,7 +697,7 @@ void testR2PText() {
 }
 
 // ---- RP-FIT-01 : aucune bulle coupée (bornes = mise en page, rendu réel sans encre hors de la bulle) ; largeur tenue
-void testR2PFit() {
+static bool checkBubbleFit(bool sourceOnly) {
   SymbioticLook look;
   const juce::Rectangle<int> huge(0, 0, 4000, 4000);
   int bubbles = 0, boundsBad = 0, cut = 0, wide = 0, maxLines = 0;
@@ -667,7 +712,10 @@ void testR2PFit() {
       }
     return -1;
   };
-  for (const auto& t : help::texts())
+  int sourceBubbles = 0;
+  for (const auto& t : help::texts()) {
+    const bool source = juce::String(t.ref) == "ui.mx.source";
+    if (sourceOnly && !source) continue;
     for (auto lang : {help::Lang::Fr, help::Lang::En})
       for (int variant = 0; variant < 2; ++variant) {
         help::Spot s;
@@ -688,7 +736,8 @@ void testR2PFit() {
         if (b.getWidth() != static_cast<int>(std::ceil(tl.getWidth())) + 2 * SymbioticLook::kTooltipPadX ||
             b.getHeight() != static_cast<int>(std::ceil(tl.getHeight())) + 2 * SymbioticLook::kTooltipPadY)
           ++boundsBad;
-        if (tl.getWidth() > SymbioticLook::kTooltipTextMaxW + 0.5f) ++wide;
+        if (source) ++sourceBubbles;
+        if (tl.getWidth() > (source ? 360.0f : SymbioticLook::kTooltipTextMaxW + 0.5f)) ++wide;
         if (tl.getNumLines() > maxLines) maxLines = tl.getNumLines(), worst = t.ref;
         juce::Image img(juce::Image::ARGB, b.getWidth(), b.getHeight() + 60, true);
         {
@@ -701,13 +750,26 @@ void testR2PFit() {
           if (first.empty()) first = t.ref;
         }
       }
-  const bool ok = bubbles > 3000 && boundsBad == 0 && cut == 0 && wide == 0;
+  }
+  const bool ok = sourceBubbles == 4 && SymbioticLook::kTooltipTextMaxW == 360.0f &&
+                  boundsBad == 0 && cut == 0 && wide == 0 && (sourceOnly || bubbles > 3000);
+  if (sourceOnly) return ok;
   TK_CHECK(ok);
   tk::result("RP-FIT-01", ok,
              "%d bulles composees (812 textes x FR / EN x ligne de la famille et pire cas : bouton module, deux lignes d'etat) : bornes differentes de la mise "
              "en page %d, texte rendu hors de la bulle %d%s, largeur au-dela de %.0f px %d ; plus haute : %d lignes (%s)",
              bubbles, boundsBad, cut, first.empty() ? "" : (" (premier : " + first + ")").c_str(), static_cast<double>(SymbioticLook::kTooltipTextMaxW), wide, maxLines,
              worst.c_str());
+  return ok;
+}
+
+void testR2PFit() { checkBubbleFit(false); }
+
+bool testTensorHelp() {
+  const bool text = tensorHelpText();
+  const bool fit = checkBubbleFit(true);
+  tk::info("T2-UI-01 RP-TXT-01=%d RP-FIT-01=%d (FR/EN, famille et pire cas)", text, fit);
+  return text && fit;
 }
 
 // ---- RP-LANG-01 : la langue choisie (installateur ou ENGINEERING) s'applique à toutes les bulles des éditeurs ouverts ;

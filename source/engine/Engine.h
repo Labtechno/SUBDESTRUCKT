@@ -249,6 +249,9 @@ class Engine {
   // Hors pile et préparé avant traitement. Aucun motif actif dans les mémoires d'usine.
   std::unique_ptr<TensorBridge> tensor_ = std::make_unique<TensorBridge>();
   bool tensorActive_ = false, tensorNotes_ = false;
+  bool tensorClocked_ = false;
+  // Injection du témoin CPU par le seul accès ami. Aucun fournisseur dans le produit.
+  void (*tensorInput_)(TensorBridge&) noexcept = nullptr;
   std::uint64_t tensorSegments_ = 0, tensorRetriggers_ = 0;
   double ppqAtSample_ = 0.0;
 

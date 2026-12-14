@@ -47,6 +47,9 @@ std::unique_ptr<CompiledMod> compileModMatrix(const ModMatrixState& m) {
     o.audio = r.rate == ModRate::Audio;
     o.srcBipolar = modSourceBipolar(r.source);
     o.viaBipolar = modSourceBipolar(r.via);
+    o.tensorSource = static_cast<std::int8_t>(tensorCurveIndex(r.source));
+    o.tensorVia = static_cast<std::int8_t>(tensorCurveIndex(r.via));
+    c->usesTensor |= isTensorRoute(r);
     o.dest = static_cast<std::int16_t>(idx(r.dest));
     o.depth = r.depth;
     o.offset = r.offset;

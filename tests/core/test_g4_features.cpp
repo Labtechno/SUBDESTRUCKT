@@ -23,7 +23,7 @@ using Op = RouteTable::Op;
 namespace {
 
 // ------------------------------------------------------------------ ST-01 / ST-03 / ST-02
-PluginState randomState(std::mt19937_64& rng) {
+PluginState randomState(std::mt19937_64& rng, int sourceCount = 33) {
   PluginState s;
   for (int p = 0; p < kNumParams; ++p) {
     const auto& sp = paramSpec(p);
@@ -43,7 +43,7 @@ PluginState randomState(std::mt19937_64& rng) {
   std::uniform_real_distribution<float> b(-1.0f, 1.0f), u(0.0f, 1.0f);
   for (int k = 0; k < nm; ++k) {
     ModRoute r;
-    r.source = static_cast<ModSource>(1 + rng() % (kNumModSources - 1));
+    r.source = static_cast<ModSource>(1 + rng() % sourceCount);
     if (r.source >= ModSource::Macro1 && r.source <= ModSource::Macro4) r.source = ModSource::Lfo1;
     int d;
     do d = static_cast<int>(rng() % kNumParams);
@@ -88,8 +88,10 @@ const char* kModLine = " 0x00000000 0 C 0 0x00000000 none 0x3f800000 0x00000000 
 void testStateV2() {
   std::mt19937_64 rng(0x57A7E2ULL);
   int bad = 0;
-  for (int i = 0; i < 300; ++i) {
-    const PluginState s = randomState(rng);
+  // Série historique intacte, puis mêmes tirages avec les quatre sources ajoutées.
+  auto extended = rng;
+  for (int i = 0; i < 600; ++i) {
+    const PluginState s = i < 300 ? randomState(rng) : randomState(extended, kNumModSources - 1);
     PluginState back;
     std::string err;
     const std::string txt = encodeState(s, "w", StateScope::Daw);
@@ -101,7 +103,7 @@ void testStateV2() {
     if (!decodeState(encodeState(s, "w", StateScope::Preset), pre, err) || pre.hasInstance || pre.params != s.params) ++bad;
   }
   TK_CHECK(bad == 0);
-  tk::result("ST-01", bad == 0, "300 etats v2 aleatoires (matrice, courbes, noms UTF-8, seeds, instance) : aller-retour exact, scope preset sans instance (%d echecs)", bad);
+  tk::result("ST-01", bad == 0, "300 etats historiques + 300 etats avec 37 sources (matrice, courbes, noms UTF-8, seeds, instance) : aller-retour exact, scope preset sans instance (%d echecs)", bad);
 
   PluginState s = randomState(rng);
   const std::string good = encodeState(s, "w", StateScope::Daw);

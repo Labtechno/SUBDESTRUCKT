@@ -398,6 +398,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   // propriétaire du 2026-12-03 (« Oui, pour l'essai de demain (Recommandé) », réponse lue à 16 h 02)
   ctx_.modRings = true;
   ctx_.mod = proc_.currentMod();
+  ctx_.tensorMask = proc_.telemetry().tensorBipolarMask.load(std::memory_order_relaxed);
   ++ctx_.modRevision;
   // R2-O (O-2) : page MATRIX (cinquième onglet du SOUND DESIGN) en service, décision du propriétaire du 2026-12-04
   // (« Mettre MATRIX en service (Recommandé) », réponse lue à 15 h 57) ; coût du réseau mesuré ensuite sur son Mac
@@ -1231,7 +1232,7 @@ void MainEditor::refreshControlAvailability() {
       const auto& r = ctx_.mod.routes[i];
       const auto gate = std::find(gates.begin(), gates.end(), r.dest);
       if (gate == gates.end() || status[i] != ModInactive::Active || r.depth == 0.f) continue;
-      const auto course = modCourse(r);
+      const auto course = modCourse(r, ctx_.tensorMask);
       if (std::max(course.lo*r.depth, course.hi*r.depth) > 0.f) contextPositiveMod_[static_cast<size_t>(gate-gates.begin())] = true;
     }
   }
@@ -1401,6 +1402,11 @@ void MainEditor::timerCallback() {
       for (auto* b : ctx_.registry) b->asComponent().repaint();
     }
     if (inspectorOpen_) inspector_->refresh();
+  }
+  const unsigned mask = proc_.telemetry().tensorBipolarMask.load(std::memory_order_relaxed);
+  if (mask != ctx_.tensorMask) {
+    ctx_.tensorMask = mask;
+    contextModRevision_ = ~std::uint64_t(0);
   }
   views_[space_]->tick();
   refreshControlAvailability();

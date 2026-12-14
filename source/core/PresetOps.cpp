@@ -132,7 +132,29 @@ float newLinkDepth(ParamId id, RngStream& rng, double intensity, double scale) {
 template <typename T> void shuffleLinks(std::vector<T>& v, RngStream& rng) {
   for (size_t n = v.size(); n > 1; --n) std::swap(v[n - 1], v[static_cast<size_t>(rng.nextU32()) % n]);
 }
-bool protectedMod(const ModRoute& r, const RandomOptions& opt) { return r.locked || destinationProtected(r.dest, opt); }
+bool protectedMod(const ModRoute& r, const RandomOptions& opt) {
+  return isTensorRoute(r) || r.locked || destinationProtected(r.dest, opt);
+}
+
+// Generate peut déplacer les indices des lignes conservées. Comparer les routes
+// complètes dans leur ordre relatif, et leur statut à leur indice respectif.
+bool preservesTensor(const ModMatrixState& before, const ModMatrixState& after) {
+  if (std::none_of(before.routes.begin(), before.routes.end(), isTensorRoute))
+    return std::none_of(after.routes.begin(), after.routes.end(), isTensorRoute);
+  const auto oldStatus = modRouteStatus(before);
+  const auto newStatus = modRouteStatus(after);
+  size_t j = 0;
+  for (size_t i = 0; i < before.routes.size(); ++i) {
+    if (!isTensorRoute(before.routes[i])) continue;
+    while (j < after.routes.size() && !isTensorRoute(after.routes[j])) ++j;
+    if (j == after.routes.size() || !(before.routes[i] == after.routes[j]) || oldStatus[i] != newStatus[j])
+      return false;
+    ++j;
+  }
+  for (; j < after.routes.size(); ++j)
+    if (isTensorRoute(after.routes[j])) return false;
+  return true;
+}
 
 bool randomTopologyLinks(PluginState& state, const RandomOptions& opt, bool mutate, RngStream& rng,
                          double intensity, double scale, int& changed, std::string& error) {
@@ -210,6 +232,8 @@ bool modCandidateAllowed(const ModMatrixState& state, size_t index, const std::v
   const auto after = modRouteStatus(state);
   // Ne pas produire une liaison inutilisable, ni désactiver une autre liaison par le budget audio.
   for (size_t i = 0; i < after.size(); ++i) {
+    // Rewire et ajout conservent les indices. Même une réactivation indirecte est interdite.
+    if (isTensorRoute(state.routes[i]) && (i >= before.size() || before[i] != after[i])) return false;
     if (i == index) {
       if (after[i] != ModInactive::Active && after[i] != ModInactive::Disabled) return false;
     } else if (i < before.size() && before[i] == ModInactive::Active && after[i] != ModInactive::Active) return false;
@@ -236,11 +260,13 @@ bool randomModLinks(PluginState& state, const RandomOptions& opt, bool mutate, R
     return true;
   }
   std::vector<ModEndpoints> endpoints;
-  for (int s = 1; s < kNumModSources; ++s)
+  for (int s = 1; s < kNumModSources; ++s) {
+    if (isTensorSource(static_cast<ModSource>(s))) continue;  // avant mélange, sans tirage supplémentaire
     for (int d = 0; d < kNumParams; ++d) {
       const auto id = static_cast<ParamId>(d);
       if (paramModulatable(id) && !destinationProtected(id, opt)) endpoints.push_back({static_cast<ModSource>(s), id});
     }
+  }
   shuffleLinks(endpoints, rng);
   const auto choose = [&](ModMatrixState& target, size_t index, const ModRoute& model, bool rewire) {
     const auto statuses = modRouteStatus(target);
@@ -279,9 +305,13 @@ bool randomModLinks(PluginState& state, const RandomOptions& opt, bool mutate, R
           choose(matrix, i, original, true)) ++changed;
     }
   } else {
-    const size_t before = matrix.routes.size();
-    matrix.routes.erase(std::remove_if(matrix.routes.begin(), matrix.routes.end(), [&](const ModRoute& route) { return !protectedMod(route, opt); }), matrix.routes.end());
-    if (matrix.routes.size() != before) ++changed;
+    auto kept = matrix;
+    kept.routes.erase(std::remove_if(kept.routes.begin(), kept.routes.end(),
+                      [&](const ModRoute& route) { return !protectedMod(route, opt); }), kept.routes.end());
+    // Par exemple, retirer une ligne Audio ferait entrer la 17e dans le budget.
+    if (!preservesTensor(matrix, kept)) return true;
+    if (kept.routes.size() != matrix.routes.size()) ++changed;
+    matrix = std::move(kept);
     const size_t target = std::max(matrix.routes.size(), static_cast<size_t>(std::clamp(opt.linkCount, 1, 16)));
     while (matrix.routes.size() < target) {
       ModRoute route;
@@ -322,14 +352,18 @@ bool retainUsefulLinks(PluginState& state, const PluginState& before, const Rand
     }
   }
   if (opt.linkNetworks[2]) {
-    if (opt.linkMode == RandomLinkMode::Rewire) {
+    if (!preservesTensor(before.mod, state.mod)) {
+      state.mod = before.mod;
+      restored = true;
+    } else if (opt.linkMode == RandomLinkMode::Rewire) {
       for (size_t i=0;i<state.mod.routes.size();++i)
         if (!(state.mod.routes[i] == before.mod.routes[i]) && !context.modRoutes[i]) {
           state.mod = before.mod; restored = true; break;
         }
     } else if (opt.linkMode == RandomLinkMode::Depths) {
       for (size_t i=0;i<state.mod.routes.size();++i)
-        if (!context.modRoutes[i] && state.mod.routes[i].depth != before.mod.routes[i].depth) {
+        if (!protectedMod(state.mod.routes[i], opt) && !context.modRoutes[i] &&
+            state.mod.routes[i].depth != before.mod.routes[i].depth) {
           state.mod.routes[i].depth = before.mod.routes[i].depth; restored = true;
         }
     }
@@ -434,6 +468,11 @@ static OpResult randomOp(PluginState& state, const RandomOptions& opt, bool muta
     for (int i = 0; i < kNumParams; ++i) if (w.params.v[static_cast<size_t>(i)] != state.params.v[static_cast<size_t>(i)]) ++res.changed;
     if (w.routes != state.routes) ++res.changed;
     if (!(w.mod == state.mod)) ++res.changed;
+  }
+  if (!preservesTensor(state.mod, w.mod)) {
+    res.error = "matrice : modification d'une liaison TENSOR interdite";
+    res.changed = 0;
+    return res;
   }
   w.streamCounters[static_cast<size_t>(stream)] = rng.counter();
   std::string err;

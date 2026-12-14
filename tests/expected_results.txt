@@ -612,3 +612,11 @@ core T2-TIE-01
 core T2-VOICE-01
 core T2-SAFE-01
 core T2-RT-01
+core T2-MOD-01
+core T2-RND-01
+core T2-RND-02
+core T2-STATE-01
+wrapper T2-OPS-01
+wrapper T2-STORE-01
+wrapper T2-UI-01
+t2 T2-CPU-01

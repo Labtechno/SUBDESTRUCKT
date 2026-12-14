@@ -82,6 +82,9 @@ if(SUBDESTRUCKT_BUILD_TESTS)
     tests/core/test_tensor_offline.cpp
     tests/core/test_tensor_voice.cpp
     tests/core/test_tensor_safety.cpp
+    tests/core/test_tensor_random.cpp
+    tests/core/test_tensor_mod.cpp
+    tests/core/test_tensor_state.cpp
     tests/core/test_g4.cpp
     tests/core/test_g4_features.cpp
     tests/core/test_g4_filters.cpp

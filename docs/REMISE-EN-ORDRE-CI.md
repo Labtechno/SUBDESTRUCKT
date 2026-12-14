@@ -220,3 +220,41 @@ chemin actif. `.github/workflows/arch-g4.yml` exige aussi un unique T2-RT-01 ré
 Dans `tests/tensor-integration/`, `drivers.cmake`, `render.cpp` et `compare.py` ajoutent à T2-R1-01
 les 84 passages forcés à vide avec comptage des lots et des segments. Les 84 comparaisons initiales
 et le contrôle négatif sur un bit restent obligatoires.
+
+**Envoi 4** — Huit résultats dans `tests/expected_results.txt`. `CMakeLists.txt` et `tests/core/main.cpp`
+enregistrent `tests/core/test_tensor_mod.cpp` (T2-MOD-01, deux instances et calcul indépendant),
+`test_tensor_random.cpp` (T2-RND-01/02, protection de la liaison entière en Source ou Via) et
+`test_tensor_state.cpp` (T2-STATE-01, écriture conditionnelle et refus atomiques). Dans le même dossier,
+`test_g4_features.cpp` conserve les 300 états historiques de ST-01 avec le diviseur 33 et en ajoute 300
+depuis la même graine avec 37 sources. `test_tensor_safety.cpp` vérifie en plus que la seconde matrice
+de T2-RT-01 module réellement avec A–D. `tests/support/TensorTestAccess.h` donne accès aux bancs de mesure.
+
+Dans `tests/tensor-integration/`, `reference.cpp` et `compare.py` complètent T2-REF-01 avec les refus
+v8 de l’ancien lecteur. `cpu.cpp`, `drivers.cmake`, `compare.py` et `.github/workflows/arch-g4.yml`
+ajoutent T2-CPU-01, comparaison après vérification des signaux, sept paires par configuration.
+`tests/wrapper/TensorTests.cpp` ajoute T2-STORE-01 (projet et fichier), T2-OPS-01 (opérations réelles)
+et T2-UI-01 (diagnostic indépendant des 16 compléments ci-dessous). Avec l’accord du 14 décembre vers
+16 h 08, le format de T2-OPS-01 échappe le pourcentage littéral (`100 %% sans verrou`) pour empêcher
+`vsnprintf` de lire un argument inexistant. Prédicat et arguments inchangés.
+
+| Résultat | Fichier dans `tests/wrapper/` | Complément et raison |
+|---|---|---|
+| MX-TAB-01 | R2OTests.cpp | Vérifier ordre, libellés, ajout et recherche des quatre nouvelles sources en Source et Via. |
+| MX-EDIT-01 | R2OTests.cpp | Exercer les deux menus et les retours exacts par Undo et Redo sur A–D. |
+| MX-SYNC-01 | R2OTests.cpp | Vérifier la sélection croisée et la visibilité de la ligne des nouveaux nœuds. |
+| MX-NAV-01 | R2OTests.cpp | Rejouer les deux tailles avec TENSOR B vers les destinations présentes et absentes. |
+| MX-LAY-01 | R2OTests.cpp | Ajouter aux 24 cas la largeur des noms, TENSOR D en Via et la huitième famille. |
+| MX-COST-01 | R2OTests.cpp | Conserver les charges 1 et 64 et exiger aussi zéro invalidation au repos avec A–D aux deux échelles. |
+| MX-NET-01 | R2OTests.cpp | Ajouter aux 128 contrôles les noms et la géométrie des nœuds et liens dans les deux vues. |
+| MO-MENU-01 | R2OTests.cpp | Vérifier les 37 choix uniques du menu de bouton et l’absence de noms internes. |
+| MO-POL-01 | R2OTests.cpp | Confronter UNI/BI dans deux instances, inversion, coche, anneau et valeur effective. |
+| MO-DUP-01 | R2OTests.cpp | Rechoisir une paire TENSOR et retrouver sa liaison sans créer de doublon. |
+| MO-DUP-02 | R2OTests.cpp | Vérifier le refus du doublon en éditant l’une ou l’autre extrémité. |
+| MO3-MSG-01 | R2OTests.cpp | Contrôler le chargement v8 du projet et du preset et l’absence de fausse migration après édition. |
+| RP-TXT-01 | R2PTests.cpp | Comparer les quatre champs de `ui.mx.source` au CSV et sonder Source, Via et ajout dans les deux langues. |
+| RP-FIT-01 | R2PTests.cpp | Exiger les quatre rendus de la nouvelle phrase en français et anglais, largeur de texte ≤ 360 px et aucune coupe. |
+| INS-INV | R2ETests.cpp | Recenser A–D dans l’Inspector et vérifier leur accessibilité dans T2-UI-01. |
+| TEL-INV | B206Tests.cpp | Vérifier la lecture du masque de polarité dans MainEditor et sa ligne unique dans le CSV, sans orphelin dans les deux sens. |
+
+Les contrôles historiques restent en place, y compris les quatre déjà en échec. Aucun seuil abaissé,
+aucun retrait, aucun changement de `tests/known_failures.txt`.

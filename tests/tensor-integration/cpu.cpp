@@ -1,0 +1,145 @@
+// T2-CPU-01. Une invocation = une série complète sur un seul cœur, sans éditeur.
+#include "core/PresetOps.h"
+#include "engine/Engine.h"
+#ifdef T2_CANDIDATE
+#include "support/TensorPatterns.h"
+#include "support/TensorTestAccess.h"
+#endif
+
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <stdexcept>
+#include <vector>
+
+namespace {
+using namespace sbd;
+constexpr int warmup = 256, blocks = 2048;
+
+#ifdef T2_CANDIDATE
+// Le témoin reçoit le même flux Pitch/Gate et quatre courbes au même instant,
+// sans lancer le séquenceur ni son horloge dans la fenêtre chronométrée.
+const tensor::Output* nextBatch = nullptr;
+const tensor::Output* endBatch = nullptr;
+bool overflow = false;
+void inject(TensorBridge& bridge) noexcept {
+  if (nextBatch == endBatch) {
+    overflow = true;
+    TensorTestAccess::supply(bridge, {}, 0);
+    return;
+  }
+  TensorTestAccess::supply(bridge, *nextBatch++, 12u);  // Charge : C et D bipolaires
+}
+
+std::vector<tensor::Output> trace(double rate, int frames) {
+  tensor::Sequencer native(rate);
+  t2::load(native);
+  native.setSampleRate(rate);
+  tensor::Transport t;
+  t.hostPattern = t.playing = true;
+  std::vector<tensor::Output> result;
+  for (int i = 0; i < frames; i += tensor::batchFrames) {
+    t.position = tensor::quarter * (2.0 * i / rate);
+    t.barStart = 4 * tensor::quarter * std::floor(t.position / (4 * tensor::quarter));
+    result.push_back(native.render(t, false, false));
+  }
+  return result;
+}
+#endif
+}  // namespace
+
+int main(int argc, char** argv) try {
+  if (argc != 7) throw std::runtime_error("usage : cpu mode preset fréquence taille preuve|mesure fichier");
+  const std::string mode(argv[1]);
+  const int preset = std::stoi(argv[2]), rate = std::stoi(argv[3]), size = std::stoi(argv[4]);
+  const bool proof = std::string(argv[5]) == "preuve";
+  const auto bank = factoryPresets();
+  auto state = bank.at(preset).second;
+  if (bank.at(preset).first.name != (preset ? "Cross Metal" : "Init (0.1.0-b5)") ||
+      (size != 64 && size != 512) || (rate != 48000 && rate != 96000))
+    throw std::runtime_error("configuration CPU invalide");
+  const auto waves = FactoryBanks::get(state.bank);
+  if (!waves) throw std::runtime_error("banque indisponible");
+  Engine e(waves);
+#ifdef T2_CANDIDATE
+  std::vector<tensor::Output> prepared;
+  if (mode == "active" || mode == "replay") {
+    if (mode == "active") t2::load(TensorTestAccess::bridge(e).initial);
+    else {
+      prepared = trace(rate, (blocks + warmup) * size);
+      nextBatch = prepared.data();
+      endBatch = nextBatch + prepared.size();
+      TensorTestAccess::replay(e, inject);
+    }
+    const ParamId dest[]{ParamId::WtX, ParamId::WtY, ParamId::WtLevel, ParamId::Op1Level};
+    for (int i = 0; i < 4; ++i) {
+      ModRoute route;
+      route.source = static_cast<ModSource>(static_cast<int>(ModSource::TensorA) + i);
+      route.dest = dest[i];
+      route.rate = ModRate::Audio;
+      route.depth = 0.125f;
+      if (!modAdd(state.mod, route).ok || modRouteStatus(state.mod).back() != ModInactive::Active)
+        throw std::runtime_error("liaison Charge inactive");
+    }
+  } else if (mode != "empty") throw std::runtime_error("mode inconnu");
+#else
+  if (mode != "empty") throw std::runtime_error("mode hors référence");
+#endif
+  e.setParameters(state.params);
+  e.setSeed(state.seed);
+  e.setLfoCurves(state.lfoCurves);
+  if (!e.prepare(rate, size, Quality::Normal)) throw std::runtime_error("préparation CPU");
+  RouteTable routes;
+  std::string error;
+  if (!routes.assign(state.routes, state.nextRouteId, error)) throw std::runtime_error(error);
+  e.setTopologyImmediate(routes.compile());
+  e.setModMatrixImmediate(*compileModMatrix(state.mod));
+
+  std::ofstream file(argv[6], std::ios::binary);
+  file.exceptions(std::ios::failbit | std::ios::badbit);
+  std::array<float, 512> l{}, r{};
+  std::array<long long, blocks> ns{};
+  const auto key = MidiEvent::noteOn(17, 60, 100);
+  TransportInfo t;
+  t.valid = t.playing = true;
+#ifdef T2_CANDIDATE
+  t.hasBpm = t.hasPpq = true;
+#endif
+  bool audible = false;
+  using Clock = std::chrono::steady_clock;
+  for (int i = 0; i < warmup + blocks; ++i) {
+    t.ppq = 2.0 * i * size / rate;
+    e.setTransport(t);
+    const int count = i == 0 && mode == "empty" ? 1 : 0;
+    if (proof || i < warmup) e.process(l.data(), r.data(), size, &key, count);
+    else {
+      const auto a = Clock::now();
+      e.process(l.data(), r.data(), size, &key, count);
+      const auto b = Clock::now();
+      ns[i - warmup] = std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count();
+    }
+    if (proof) {
+      for (int k = 0; k < size; ++k) {
+        if (!std::isfinite(l[k]) || !std::isfinite(r[k])) throw std::runtime_error("signal CPU non fini");
+        audible |= l[k] != 0 || r[k] != 0;
+      }
+      for (const auto* data : {l.data(), r.data()})
+        file.write(reinterpret_cast<const char*>(data), size * sizeof(float));
+    }
+  }
+  if (proof && !audible) throw std::runtime_error("signal CPU muet");
+  if (!proof) for (auto elapsed : ns) file << elapsed << '\n';
+  file.close();
+#ifdef T2_CANDIDATE
+  const auto batches = TensorTestAccess::bridge(e).batches();
+  if ((mode == "active" && batches != (warmup + blocks) * size / 64) ||
+      (mode == "replay" && (batches || overflow || nextBatch != endBatch)))
+    throw std::runtime_error("nombre de lots CPU");
+#endif
+  return 0;
+} catch (const std::exception& e) {
+  std::fprintf(stderr, "CPU : %s\n", e.what());
+  return 1;
+}

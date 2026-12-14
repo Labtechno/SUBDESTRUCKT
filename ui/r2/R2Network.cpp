@@ -147,11 +147,11 @@ int sourceFamily(ModSource s) {
   if (k <= static_cast<int>(ModSource::Chaos)) return 3;
   if (k <= static_cast<int>(ModSource::Macro4)) return 4;
   if (k <= static_cast<int>(ModSource::Follower3)) return 5;
-  return 6;
+  return isTensorSource(s) ? 7 : 6;
 }
 
 const char* sourceFamilyName(int f) {
-  static const char* n[kSourceFamilies] = {"MIDI", "ENV", "LFO", "RANDOM / CHAOS", "MACRO", "FOLLOWER", "Y2"};
+  static const char* n[kSourceFamilies] = {"MIDI", "ENV", "LFO", "RANDOM / CHAOS", "MACRO", "FOLLOWER", "Y2", "TENSOR"};
   return n[juce::jlimit(0, kSourceFamilies - 1, f)];
 }
 
@@ -485,7 +485,7 @@ Scene matrixScene(juce::Rectangle<float> area, const MatrixData& d, MatrixLayout
   }
   s.visibleLinks = static_cast<int>(vis.size());
   s.bundled = s.visibleLinks > v.bundleAbove;
-  // ---- colonne des sources, par famille (positions fixes : les 32 sources, liées ou non)
+  // ---- colonne des sources, par famille (positions fixes, liées ou non)
   // page MATRIX (MX-NET-01) : bandeau de 26 px réservé en bas pour le libellé de la liaison choisie, s'il ne tient pas près du tracé
   const float top = area.getY() + 10.0f, bottom = area.getBottom() - (v.plainWords ? 32.0f : 6.0f);
   const float units = static_cast<float>(kNumModSources - 1) + kSourceFamilies * 1.0f;
