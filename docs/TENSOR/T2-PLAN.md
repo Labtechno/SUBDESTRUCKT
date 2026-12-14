@@ -5,34 +5,35 @@
 ## En cinq lignes
 
 1. TENSOR suivra Reason ou son propre bouton RUN. Seuls les tests pourront le faire jouer pendant T2.
-2. Le clavier et TENSOR partageront la voix du synthé. Relâcher une touche ne coupera pas la même note tenue par TENSOR.
-3. La MATRIX proposera TENSOR A, B, C et D. Le RANDOM du synthé préservera les liaisons qui partent de ces courbes.
+2. À attaque simultanée en mode Last, le clavier aura la priorité. La pédale de maintien prolongera uniquement les notes du clavier.
+3. Le RANDOM du synthé protégera toute liaison de la MATRIX qui utilise TENSOR A, B, C ou D en Source ou en Via.
 4. Presets et projets conserveront ces liaisons. Sans elles, les sauvegardes garderont leur format actuel.
 5. Le son avec TENSOR vide devra rester identique au bit près. Seul ce plan est autorisé aujourd’hui.
 
-[Questions](#trois-choix-encore-ouverts) · [Fichiers et verrou](#liste-limitative-pour-la-phase-2) · [Transport](#frontières-exactes) · [MATRIX](#quatre-courbes) · [Interface](#inventaire-des-adaptations-proposées) · [Tests](#tests-à-écrire-avant-la-mesure) · [Envois](#ordre-des-envois-après-relecture-et-feu-vert)
+[Décisions](#décisions-du-14-décembre-2026) · [Fichiers et verrou](#liste-limitative-pour-la-phase-2) · [Transport](#frontières-exactes) · [MATRIX](#quatre-courbes) · [Interface](#inventaire-des-adaptations-proposées) · [Tests](#tests-à-écrire-avant-la-mesure) · [Envois](#ordre-des-envois-après-relecture-et-feu-vert)
 
-## Trois choix encore ouverts
+## Décisions du 14 décembre 2026
 
-Les recommandations ci-dessous servent à définir les tests. Elles n’ont pas encore été validées. Chaque question porte sur un cas différent.
+Le propriétaire a répondu aux trois questions du plan. Les réponses cochées sont reproduites mot pour mot.
+Elles fixent les comportements attendus pour les tests. La phase de code reste soumise à une autorisation distincte.
 
-**Q1. En priorité « dernière note », si le clavier et TENSOR attaquent exactement au même instant, quelle note doit-on entendre ?**
+**Q1. Pour le plan T2, en priorité « dernière note », quelle note doit-on entendre si le clavier et TENSOR jouent exactement en même temps ? Ce choix n’autorise pas le code.**
 
-- [ ] Le clavier (Recommandé)
-- [ ] TENSOR
+- [x] Celle du clavier (Recommandé)
+- [ ] Celle de TENSOR
 
-**Q2. Quand vous gardez la pédale de maintien enfoncée, quelles notes doivent se prolonger ?**
+**Q2. Quelles notes la pédale de maintien doit-elle prolonger ?**
 
-- [ ] Celles du clavier seulement, pour garder le rythme de TENSOR (Recommandé)
-- [ ] Celles du clavier et de TENSOR. Arrêter TENSOR libère ses notes.
+- [x] Le clavier seul, pour garder le rythme de TENSOR (Recommandé)
+- [ ] Le clavier et TENSOR, avec libération des notes TENSOR à l’arrêt
 
-**Q3. Quand TENSOR dose une autre modulation dans la case « Via », le RANDOM du synthé doit-il aussi protéger toute cette liaison ?**
+**Q3. Quand TENSOR dose une autre modulation dans la case « Via », le RANDOM de SUBDESTRUCKT doit-il aussi protéger toute cette liaison ?**
 
-- [ ] Oui, protéger aussi ces liaisons (Recommandé)
+- [x] Oui, protéger aussi ces liaisons (Recommandé)
 - [ ] Non, protéger seulement celles qui partent de TENSOR
 
-La [décision A](CADRAGE-2026-12-14.md#8-décisions-du-propriétaire-sur-les-questions-ouvertes) reste intégrale dans les deux cas.
-Un LFO qui module la hauteur avec TENSOR A dans Via illustre Q3. La décision A impose déjà la protection de toute liaison qui part de TENSOR A.
+Q3 étend la [décision A](CADRAGE-2026-12-14.md#8-décisions-du-propriétaire-sur-les-questions-ouvertes) aux liaisons dont TENSOR dose l’intensité.
+Si un LFO module la hauteur avec TENSOR A dans Via, le RANDOM préserve la liaison entière, y compris le LFO choisi, la destination et la profondeur.
 
 ## Périmètre et projet d’amendement du verrou
 
@@ -40,8 +41,8 @@ La réponse du 14 décembre vers 11 h 57, « Oui, plan d'abord (Recommandé) »,
 Voir les [décisions](../DA-CYBERNETIC-DAY/DECISIONS.md), la [consigne T2](CONSIGNE-CODEX-T2.md) et le [rapport T1](T1-RAPPORT.md).
 Le [verrou, § 8](../V1-DSP-FINAL-LOCK.md) reste en vigueur. **Aucune ligne du tableau n’est encore autorisée pour le code.**
 
-Après mise à jour, la branche `feature/arch-g4-full-development` est à `3da4251b`. Depuis
-[`b4d73b8`](https://github.com/Labtechno/SUBDESTRUCKT/commit/b4d73b8aa3be83ef252968a06aa6ab6418ee5b64), seuls le cadrage, le registre des décisions et la consigne ont changé.
+Le plan initial (`759ed69e`) a été établi sur `3da4251b` de la branche `feature/arch-g4-full-development`.
+Depuis [`b4d73b8`](https://github.com/Labtechno/SUBDESTRUCKT/commit/b4d73b8aa3be83ef252968a06aa6ab6418ee5b64), seuls des documents ont changé.
 La référence du verrou reste `be4efd7e`, augmenté de la copie T1. Les 17 fichiers de
 `source/tensor/` restent identiques à `54d678654c256d96c20e219af7e7997e40a35c28`. Aucun emprunt au SDK de Reason.
 
@@ -73,7 +74,7 @@ Ce tableau constitue le projet d’amendement sur le modèle des [amendements an
 | S08 | `source/engine/ModRuntime.h` | Dans `CompiledModRoute`, mémoriser les indices de courbe éventuels pour source et Via, avec sentinelle hors TENSOR | Éviter les recherches dans la boucle audio | T2-MOD-01, T2-CPU-01 |
 | S09 | `source/engine/ModRuntime.cpp` | `compileModMatrix`, fonction locale `emit`. Calculer ces indices hors audio et conserver les indicateurs fixes des autres sources | Résoudre UNI/BI sans recompiler la matrice en lecture | T2-MOD-01, MOD-01 |
 | S10 | `source/engine/Telemetry.h` | Ajouter à `Telemetry` un masque atomique de quatre bits pour les polarités effectives. Le tableau `sources` grandit déjà avec `kNumModSources` | Afficher la bonne étendue sans lire le moteur depuis l’éditeur | TEL-INV, T2-MOD-01, T2-UI-01 |
-| S11 | `source/core/PresetOps.cpp` | `protectedMod`, `randomModLinks`, `modCandidateAllowed`, `retainUsefulLinks`, contrôle final de `randomOp`. Exclure les candidats TENSOR et préserver les routes protégées, même lors d’une reconstruction | Appliquer A avant chaque tirage et empêcher les changements indirects de statut | T2-RND-01, T2-RND-02, T2-OPS-01 |
+| S11 | `source/core/PresetOps.cpp` | `protectedMod`, `randomModLinks`, `modCandidateAllowed`, `retainUsefulLinks`, contrôle final de `randomOp`. Exclure les candidats TENSOR et préserver les liaisons entières avec TENSOR en Source ou Via, même lors d’une reconstruction | Appliquer A et Q3 avant chaque tirage et empêcher les changements indirects de statut | T2-RND-01, T2-RND-02, T2-OPS-01 |
 | S12 | `source/core/RandomContext.cpp` | `Analysis`, `effectiveMod`, `computeRandomContext` et son parcours `sourceParameters`. Distinguer l’utilité d’une source de son droit à être tirée | Conserver les dépendances sonores sans rendre TENSOR éligible | T2-RND-02, ST-RND-01 à ST-RND-11 |
 | S13 | `source/core/StateCodec.h` | Porter `kStateVersion` à 8 et documenter la règle de choix de version | Lire les nouvelles liaisons et refuser les formats futurs | T2-STATE-01, LOCK-ST-01 |
 | S14 | `source/core/StateCodec.cpp` | `encodeState`, `decodeState`. Choisir la version minimale et contrôler les deux noms de la ligne `mod` avant validation et publication | Éviter de présenter un fichier incompatible comme v6 ou v7 | T2-STATE-01, T2-STORE-01, T2-REF-01, LOCK-ST-02, LOCK-OFF-01 |
@@ -128,8 +129,8 @@ Il n’y a ni deuxième synthé ni suppression de la touche perdante.
 | Tie | Tant que Gate reste haut, une hauteur identique continue sans attaque. Pour une nouvelle hauteur, engager la suivante **avant** de retirer l’ancienne, au même offset, sans fermeture intermédiaire. Garder le niveau effectivement émis. Le couple est traité d’un seul tenant, hors tri ordinaire des relâchements. En Mono, relance selon la note sélectionnée. En Legato, Gate reste ouvert. Garder les déclencheurs d’enveloppe Voice, Note et Gate. |
 | Pile | Identifier chaque entrée par origine et hauteur. Capacité fixe de 128 hauteurs clavier et deux emplacements TENSOR, note et chevauchement. Un doublon de même origine reprend la règle actuelle. Un relâchement absent est sans effet. Mémoriser la vélocité pour un retour entre origines, sans réécrire la règle historique entre deux touches du clavier. |
 | Priorité | `voice.priority` Last choisit la dernière attaque, Low la plus basse, High la plus haute. À hauteur égale, garder les deux propriétaires. Si l’un se retire, l’autre reste tenu. Retour à la note admissible sans relance supplémentaire. Le clavier ne transpose pas TENSOR. Le pitch bend garde son rôle global sur la voix. |
-| Même échantillon | Sécurité et transport, expression, relâchements, attaques. Conserver l’ordre stable du clavier à rang égal. Pour Q1, traiter l’attaque TENSOR avant celle du clavier pour que le clavier gagne en Last. L’autre choix inverse seulement cet ordre. Aucune priorité artificielle en Low ou High. |
-| Pédale et Drone | Q2 recommandé, CC64 ne retient que les touches. Dans l’autre cas, prévoir 128 emplacements TENSOR au lieu de deux, maintien par origine et purge des tenues TENSOR aussi sur arrêt et Reset. Le Drone autorisé garde sa fonction de maintien du Gate après la dernière note. Un arrêt TENSOR ne désarme pas le Drone. |
+| Même échantillon (Q1) | Sécurité et transport, expression, relâchements, attaques. À offset égal, traiter l’attaque TENSOR avant les attaques clavier, dans leur ordre stable. Ainsi Last sélectionne la dernière touche du clavier. À un échantillon d’écart, l’ordre chronologique reprend. Low et High continuent à choisir selon la hauteur. |
+| Pédale et Drone (Q2) | CC64 ne retient que les notes du clavier. Même pédale enfoncée, le front descendant du Gate de TENSOR libère sa note à l’offset prévu. Une touche de même hauteur reste tenue par la pédale. Le Drone autorisé garde sa fonction de maintien du Gate après la dernière note. Un arrêt TENSOR ne désarme pas le Drone. |
 | All Notes Off (CC123) | Vider les deux origines et leurs tenues. Conserver la règle du Drone et la lecture. Bloquer la réémission du Gate déjà haut jusqu’à une nouvelle attaque nette. |
 | All Sound Off (CC120) et Panic | Même chemin de sécurité prioritaire. Purger les deux origines et les relances en attente, couper RUN, neutraliser les sorties du pont, conserver rampe, purge des historiques, désarmement du Drone et verrou existants. Aucune réattaque TENSOR au même offset ou sous verrou. Un transport inconnu, une boucle ou un arrêt hors ligne ne lèvent pas ce verrou. |
 
@@ -159,9 +160,9 @@ Le changement de mode ne réécrit ni la liaison ni le preset. Conserver l’int
 À l’arrêt, le Gate tombe et les courbes conservent leur dernière valeur comme dans `Sequencer::restart`, zéro avant la première visite.
 Reset conserve la dernière valeur jusqu’à la prochaine visite. OUTPUT OFF impose exactement zéro en sortie après le calcul, sans arrêter la courbe, Drift ou les tirages. Zéro est la valeur brute de la source. Une inversion UNI peut donc donner 1 et une Via BI à zéro vaut 0,5 avant dosage. Désactiver la liaison reste la façon d’en supprimer l’effet.
 
-### Décision A dès le premier envoi qui expose les sources
+### Décisions A et Q3 dès le premier envoi qui expose les sources
 
-1. **Protéger à la lecture des options.** Toute liaison dont la source est TENSOR reste intouchable, y compris OFF, inactive, profondeur nulle, verrouillée ou non. Appliquer le même traitement à Via selon Q3. Le verrou manuel reste tel quel. Ne jamais fabriquer de source ou de Via TENSOR par tirage.
+1. **Protéger la liaison entière.** Randomize, Mutate, Evolve et le Random contextuel préservent toute liaison dont la Source ou la Via est TENSOR A à D. Cette protection vaut aussi si la liaison est OFF, inactive, de profondeur nulle, sans verrou manuel ou avec une part Via de 0 %. Le verrou manuel reste tel quel. Aucun tirage ne crée une liaison avec TENSOR en Source ou en Via.
 2. **Filtrer avant de tirer.** Dans `randomModLinks`, ignorer les routes protégées dans la sonde de profondeur, Depths et Rewire. Écarter les quatre sources de la liste des couples avant mélange pour préserver l’ordre et la consommation de hasard antérieurs. Dans Generate, garder les routes protégées, leurs identifiants et leur ordre relatif, même au-delà de la quantité demandée. Ne jamais recycler leur identifiant. Les nouvelles routes ordinaires utilisent `nextId`.
 3. **Protéger les effets indirects.** Recalculer les statuts avant et après toute proposition, y compris l’effacement préalable de Generate. Une suppression en amont peut faire passer une liaison Audio hors budget à active. Refuser ce changement de statut, conserver le réseau de modulation antérieur si aucune proposition valable ne subsiste. Contrôler aussi les restaurations de `retainUsefulLinks` et l’ensemble protégé avant publication de `randomOp`. Ne pas comparer le remplissage mémoire des structures C++.
 4. **Distinguer topologie et MATRIX.** `randomTopologyLinks` travaille sur `state.routes` (FM et CROSS), pas sur `state.mod.routes`. Vérifier ses appels à `randomConnectionRelevant`, les profondeurs de slots et la passe contextuelle commune. Aucun filtre d’indice TENSOR dans les tables de nœuds audio. Une destination sonore modulée reste éligible selon les règles normales du synthé.
@@ -176,7 +177,7 @@ Reset conserve la dernière valeur jusqu’à la prochaine visite. OUTPUT OFF im
 | Aucune référence TENSOR, au moins une route de topologie OFF | 7 |
 | Au moins une source **ou Via** TENSOR, quels que soient son état, sa part et les routes OFF | 8 |
 
-Une simple liaison de modulation désactivée sans TENSOR ne déclenche pas la v7. Q3 ne change jamais le format.
+Une simple liaison de modulation désactivée sans TENSOR ne déclenche pas la v7. Une référence TENSOR en Via suffit à déclencher la v8.
 Utiliser les champs source et Via existants de `mod`, l’ordre des lignes, les identifiants, `modnext`, les flottants hexadécimaux et les points Custom. Ne pas sérialiser le masque, les motifs, le transport ni RUN.
 Après retrait de la dernière référence, réécrire v6 ou v7. Refuser sans modification de l’état courant une référence TENSOR dans un fichier étiqueté v1–v7, un nom inconnu ou une version future.
 La lecture d’un preset remplace la MATRIX du son, y compris ses liaisons TENSOR. La séquence du morceau n’en fait pas partie.
@@ -223,7 +224,7 @@ Les échecs déjà présents dans MX-SYNC-01, MX-LAY-01, MX-COST-01 et RP-TXT-01
 
 Les critères ci-dessous sont proposés avant tout code de T2. Ils ne constituent pas des résultats.
 Les **21 résultats** en première colonne (13 core, 4 wrapper et 4 comparaisons t2) iront dans `tests/expected_results.txt` sous la portée indiquée, une seule fois chacun, dans le même envoi que le test.
-Pour les scénarios Q1 à Q3, figer le choix du propriétaire avant la première mesure. Les variantes ci-dessous permettent de changer de choix sans supprimer un contrôle.
+Les [réponses du propriétaire](#décisions-du-14-décembre-2026) fixent les critères de priorité (Q1), de maintien (Q2) et de protection des liaisons (Q3).
 
 ### R1 · Comparaison indépendante
 
@@ -266,20 +267,20 @@ Les motifs sont des données de banc dans `tests/support/`. Fixer la graine TENS
 | `core T2-OFF-01` | Deux exports depuis le même état donnent les mêmes traces. Tester export, fin, annulation et retour direct en lecture, autorisation normale présente ou absente, Panic et transport inconnu. Zéro note de rendu résiduelle, aucun droit permanent acquis par export, aucun changement des données directes. TA et TA-R restent exigés. |
 | `core T2-NOTE-01` | Hauteurs MIDI 0, 60, 127 et niveaux 1, 64, 127 exacts, durées natives aux trois longueurs, zéro événement fantôme lors des silences ou refus. Témoin à 48 kHz, 120 BPM, pas de 6 000 échantillons, premier départ à 0 et départ du troisième pas à 12 032 sans Swing. |
 | `core T2-TIE-01` | Pas de Gate fermé entre deux hauteurs liées. Ordre nouvelle attaque puis ancien relâchement à l’offset natif. Aucun redéclenchement à hauteur identique, fin exacte sur Rest, Reset, arrêt et rupture de phrase. Vérifier attaques d’enveloppe selon mode et priorité. |
-| `core T2-VOICE-01` | Les six combinaisons Mono/Legato × Last/Low/High, deux origines sur la même note dans les deux ordres, deux ordres de retrait, intervalles, attaques simultanées Q1 et pile de 128 touches. Comparer la note sélectionnée, la vélocité, le Gate et les relances après chaque opération. Aucune note pendante après le dernier retrait hors maintien. |
-| `core T2-SAFE-01` | CC64 aux valeurs 63 et 64, choix Q2, Drone actif ou suspendu, arrêt, Reset, CC123, CC120 et bouton Panic au même instant qu’une attaque et en milieu de lot. Aucun retrait injustifié de touche, aucune réattaque interdite, aucune note coincée. Saturer les 1 024 événements clavier acceptés et vérifier que le pont ne perd aucun relâchement et n’ajoute aucun rejet. |
+| `core T2-VOICE-01` | Tester les six combinaisons Mono/Legato × Last/Low/High, la même note dans les deux ordres d’attaque et de retrait, les intervalles et la pile de 128 touches. Pour Q1, faire attaquer le clavier sur 60 et TENSOR sur 67 au même échantillon. Exiger 60 en Last, 60 en Low et 67 en High. Inverser les hauteurs pour exclure une fausse priorité Low. Décaler chaque origine d’un échantillon à tour de rôle et exiger la dernière attaque en Last. Comparer note, vélocité, Gate et relances après chaque opération. Aucune note pendante après le dernier retrait hors maintien. |
+| `core T2-SAFE-01` | Pour Q2, jouer la même hauteur aux deux origines avec CC64 à 63 puis à 64. À 64, seul le clavier reste tenu après les deux relâchements. À 63, aucune note retenue par la pédale. Le retrait TENSOR reste au même échantillon dans les deux cas. Tester le relâchement de la pédale pendant une note TENSOR, Drone actif ou suspendu, arrêt, Reset, CC123, CC120 et bouton Panic au même instant qu’une attaque et en milieu de lot. Aucun retrait injustifié de touche, aucune réattaque interdite, aucune note coincée. Saturer les 1 024 événements clavier acceptés sans perte de relâchement ni rejet supplémentaire. |
 
 **Recette Reason à mener séparément sur le Mac autorisé.** Relever version, format VST3, fréquence, taille et mode. Avec une sonde de test hors produit à tampon préalloué, relever les valeurs et présences à l’arrêt, au départ décalé, à 120 puis 90 BPM, en 4/4 puis 7/8, sur deux tours de boucle, après déplacement et lors d’un export puis de son annulation. Lire les traces hors audio et confronter chaque frontière au scénario. Consigner ce qui manque et le repli réellement observé. Une sonde simulée en CI ne clôt pas la partie physique de R7. Aucun essai Reason engagé par ce plan.
 
-### Modulation, décision A et compatibilité
+### Modulation, décisions A et Q3, compatibilité
 
 | Portée et résultat | Critère bloquant |
 |---|---|
 | `core T2-CV-01` | Pour A–D, sorties brutes identiques au séquenceur natif à chaque lot, y compris valeurs négatives, arrêt, Reset, redémarrage, Drift, Swing et modes croisés. À OUTPUT OFF, zéro exact pour la seule courbe coupée. En revenant sur ON, même valeur, mêmes tirages et mêmes autres sorties que le témoin resté actif. |
 | `core T2-MOD-01` | Vérifier les 33 anciens couples indice/nom et les quatre ajouts aller-retour, source et Via, simultanément dans deux instances de polarités opposées. Sur destination linéaire non saturée, écart absolu maximal de 10⁻⁶ au calcul indépendant à chaque point testé, avec inversion, Centered/Free, offset, parts 0/25/100 %, contrôle et audio, lissage et changement de matrice. Zéro fuite d’une instance à l’autre. Limites 64/16 et refus de cycle inchangés. |
-| `core T2-RND-01` | Pour chaque opération, comparer les lignes `mod` protégées octet pour octet, ordre relatif, identifiants, statuts et nombre avant/après. Aucune apparition d’une référence TENSOR nouvelle. Exercices sur matrice vide, mixte, protégée seule et pleine, dont 17 routes Audio, une route ordinaire avant la 17e et une TENSOR hors budget. IncludeLinks désactivé puis activé, Depths, Rewire, Generate, quantités 1 et 16. |
+| `core T2-RND-01` | Tester A–D en Source seule, en Via seule et dans les deux champs. Pour chaque opération, comparer les lignes `mod` protégées octet pour octet, ordre relatif, identifiants, statuts et nombre avant/après. Aucune apparition d’une référence TENSOR nouvelle. Exercices sur matrice vide, mixte, protégée seule et pleine, dont 17 routes Audio, une route ordinaire avant la 17e et une TENSOR hors budget. IncludeLinks désactivé puis activé, Depths, Rewire, Generate, quantités 1 et 16. |
 | `core T2-RND-02` | Vérifier le contexte sur profondeur zéro, désactivation, inversion, Via, macro en cascade, destination FM/CROSS, contrôles inactifs et protection de DELAY. Ni la sonde ni le nettoyage final ne changent une route protégée. Témoin positif, des routes ordinaires éligibles changent effectivement. Aucune consommation de hasard supplémentaire à matrice historique identique. |
-| `wrapper T2-OPS-01` | Vérifier la même invariance par les commandes du processeur, y compris Evolve Anchored et Drift, aperçu, arrêt, reprise, Reset, Commit, Undo/Redo de l’opération sonore. Tester Q3 aussi avec une source ordinaire et Via TENSOR seule. Si Q3 est refusé, cette route suit les règles d’une route ordinaire, sans création d’une nouvelle référence TENSOR. |
+| `wrapper T2-OPS-01` | Vérifier la même invariance par les commandes du processeur, y compris Evolve Anchored et Drift, aperçu, arrêt, reprise, Reset, Commit, Undo/Redo de l’opération sonore. Avec un LFO en Source et TENSOR uniquement en Via, exiger que la liaison entière reste identique pour chacune des quatre courbes, aux parts 0, 25 et 100 %, même sans verrou manuel (Q3). |
 | `core T2-STATE-01` | Relire les jeux v1–v7. Pour Daw et Preset, vérifier les trois lignes du tableau des versions, les quatre courbes comme source et Via, même Via à 0 %, activation, verrou, Custom, OFF de topologie et retour v8 → v7 → v6. Après lecture et réécriture, état égal, lignes et bits identiques à writer constant. Rejet atomique des noms inconnus, versions maquillées, doublons d’identifiant et v9. |
 | `wrapper T2-STORE-01` | Sauvegarder et rouvrir dans une autre instance par `getStateInformation/setStateInformation` et par fichier `.sdpreset` avec la bibliothèque. Vérifier les liaisons et leur ordre, l’absence de données de séquence et la conservation des champs propres au projet selon la portée. Le chargement v8 ne signale pas de migration. |
 | `wrapper T2-UI-01` | Résultat indépendant des anciens échecs. Exiger quatre choix exacts et uniques sur chaque chemin Source/Via, ajout, Inspector et menu de bouton, huit familles au graphe, aucun nom interne, affichage cohérent du mode et bulles sans coupe en FR/EN. Relever séparément les nouveaux cas du tableau d’interface, y compris les quatre critères déjà rouges. Zéro défaut nouveau admissible. |
@@ -337,4 +338,4 @@ Comparer à chaque fois `git diff be4efd7e -- source/` et le diff depuis `b4d73b
 | Liaison préservée en apparence mais devenue active à cause du budget | Comparaison des octets **et** des statuts avant/après dans les deux portées |
 | Régression cachée dans un contrôle d’interface déjà en échec | Diagnostics comparés au cas historique et résultat T2-UI-01 autonome |
 
-**Point d’arrêt.** Ce document ne lève aucun verrou. Claude vérifie le périmètre et les critères. Le propriétaire tranche Q1 à Q3 et donne, s’il le souhaite, une autorisation explicite distincte pour le code.
+**Point d’arrêt.** Les trois choix fonctionnels sont arrêtés. Le verrou reste en vigueur. La phase 2 attend la relecture du plan par Claude puis le feu vert explicite du propriétaire pour le code.
