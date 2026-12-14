@@ -152,6 +152,35 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   int tensorPlaying() const noexcept { return engine_.tensorPlaying(); }
   int tensorPending() const noexcept { return engine_.tensorPending(); }
   int tensorEditTarget() const;
+
+  // Hors audio. Une action commencée avant un changement de PLAY garde sa
+  // cible, ses données brutes et son état de composition jusqu'à la validation.
+  class TensorEdit {
+   public:
+    int target() const noexcept { return target_; }
+    bool read(tensor::Pattern& pattern) const {
+      return validTensorMemory(target_) && before_.tensor.memories[static_cast<std::size_t>(target_)].decode(pattern);
+    }
+
+   private:
+    friend class SubdestrucktProcessor;
+    const SubdestrucktProcessor* owner_ = nullptr;
+    std::uint64_t revision_ = 0;
+    int playing_ = 0, target_ = -1;
+    PluginState before_;  // projection TENSOR seule
+    TensorClipboard clipboard_;
+  };
+  TensorEdit beginTensorEdit() const;
+  bool selectTensorMemory(int index);
+  bool setTensorFollow(bool follow);
+  bool setTensorParameter(ParamId id, float value);
+  bool setTensorSeed(std::uint32_t seed);
+  TensorCompositionOptions tensorComposition() const;
+  bool setTensorComposition(const TensorCompositionOptions& options);
+  TensorResult editTensor(const TensorEdit& edit, const tensor::Pattern& pattern);
+  TensorResult composeTensor(const TensorEdit& edit, TensorAction action);
+  TensorResult copyTensor();
+  TensorResult pasteTensor(const TensorEdit& edit);
   void requestPanic() noexcept { panicRequested_.store(true); }
   std::string lastMessage() const;
   bool applyState(const PluginState& state, bool fromPreset = false);
@@ -230,7 +259,10 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   std::uint64_t tensorProject_ = 0;
   // Protégé par controlMutex_ durant les rappels synchrones de JUCE.
   const ParamValues* publishingTensor_ = nullptr;
-  bool applyTensorChange(const PluginState& before, const PluginState& after, const std::string& cause);
+  bool applyTensorChange(const PluginState& before, const PluginState& after, const std::string& cause,
+                         const TensorEdit* edit = nullptr);
+  TensorResult finishTensorEdit(const TensorEdit& edit, const PluginState& after,
+                                TensorResult result, const char* cause);
   void finishTensorChange(std::unique_ptr<TensorImage> image, const ParamValues* before, const ParamValues& after);
   bool applyingHistory_ = false;
   bool restoringFromHost_ = false;  // INC-22 : restauration par l'hôte en cours, le morceau ne doit pas être marqué modifié

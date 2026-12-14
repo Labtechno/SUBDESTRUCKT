@@ -637,3 +637,6 @@ wrapper T3-HOST-01
 wrapper T3-STORE-01
 wrapper T3-R2-01
 wrapper T3-AIDE-01
+wrapper T3-EDIT-01
+wrapper T3-R3-01
+wrapper T3-UNDO-01

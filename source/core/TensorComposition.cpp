@@ -3,6 +3,7 @@
 #include "../tensor/CompositionDispatch.h"
 
 #include <cstring>
+#include <utility>
 
 namespace sbd {
 namespace {
@@ -83,6 +84,26 @@ bool tensorChangesWithinScope(const Pattern& before, const Pattern& after, int s
       if (a.original[i] != b.original[i]) return false;
   }
   return true;
+}
+
+TensorCompositionOptions tensorCompositionOptions(const TensorState& state) {
+  return {state.randomV3Config, state.randomScope, state.alterScope, state.alterMode, state.alterAmount,
+          state.curveCharacter};
+}
+
+TensorResult editTensorComposition(TensorState& state, const TensorCompositionOptions& options) {
+  auto next = state;
+  next.randomV3Config = options.randomV3Config;
+  next.randomScope = options.randomScope;
+  next.alterScope = options.alterScope;
+  next.alterMode = options.alterMode;
+  next.alterAmount = options.alterAmount;
+  next.curveCharacter = options.curveCharacter;
+  if (state == next) return {TensorStatus::NoChange};
+  std::string error;
+  if (!validateTensorState(next, error)) return {};
+  state = std::move(next);
+  return {TensorStatus::Changed};
 }
 
 TensorResult editTensorMemory(TensorState& state, int index, const Pattern& pattern) {

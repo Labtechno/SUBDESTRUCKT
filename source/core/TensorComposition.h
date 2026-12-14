@@ -20,6 +20,16 @@ struct TensorClipboard {
   std::size_t size = 0;
 };
 
+// Valeurs d'une édition groupée de composition. Les versions et le compteur
+// appartiennent au document, jamais aux options modifiables par l'éditeur.
+struct TensorCompositionOptions {
+  std::string randomV3Config;
+  int randomScope = 0, alterScope = 1, alterMode = 0, alterAmount = 25, curveCharacter = 0;
+};
+
+TensorCompositionOptions tensorCompositionOptions(const TensorState& state);
+TensorResult editTensorComposition(TensorState& state, const TensorCompositionOptions& options);
+
 // L'index est la cible EDIT figée au début de l'action. Un échec laisse la cible intacte.
 TensorResult editTensorMemory(TensorState& state, int index, const tensor::Pattern& pattern);
 TensorResult composeTensor(TensorState& state, int index, std::uint32_t seed, TensorAction action);

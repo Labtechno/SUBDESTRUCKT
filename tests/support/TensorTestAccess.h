@@ -6,7 +6,6 @@ namespace sbd {
 class SubdestrucktProcessor;
 struct TensorTestAccess {
   static Engine& engine(SubdestrucktProcessor&);
-  static bool editTensorRate(SubdestrucktProcessor&, int rate);
   static TensorBridge& bridge(Engine& e) { return *e.tensor_; }
   static const TensorBridge& bridge(const Engine& e) { return *e.tensor_; }
   static void activate(Engine& e) { e.tensorActive_ = true; }

@@ -582,6 +582,93 @@ int SubdestrucktProcessor::tensorEditTarget() const {
   return tensorState_.editTarget(tensorPlaying());
 }
 
+SubdestrucktProcessor::TensorEdit SubdestrucktProcessor::beginTensorEdit() const {
+  TensorEdit edit;
+  std::lock_guard<std::mutex> lock(controlMutex_);
+  if (publishingTensor_ || applyingHistory_ || restoringFromHost_) return edit;
+  edit.owner_ = this;
+  edit.revision_ = engine_.tensorRevision();
+  edit.playing_ = tensorPlaying();
+  edit.target_ = tensorState_.editTarget(edit.playing_);
+  edit.before_.tensor = tensorState_;
+  for (int i = kNumSoundParams; i < kNumParams; ++i)
+    edit.before_.params[static_cast<ParamId>(i)] = bridge_.base(i);
+  edit.clipboard_ = tensorClipboard_;
+  return edit;
+}
+
+bool SubdestrucktProcessor::selectTensorMemory(int index) {
+  const auto edit = beginTensorEdit();
+  auto next = edit.before_;
+  return next.tensor.selectEditMemory(index) && applyTensorChange(edit.before_, next, "TENSOR EDIT", &edit);
+}
+
+bool SubdestrucktProcessor::setTensorFollow(bool follow) {
+  const auto edit = beginTensorEdit();
+  auto next = edit.before_;
+  return next.tensor.setEditFollow(follow, edit.playing_) &&
+         applyTensorChange(edit.before_, next, "TENSOR EDIT FOLLOWS PLAY", &edit);
+}
+
+bool SubdestrucktProcessor::setTensorParameter(ParamId id, float value) {
+  if (!isTensorParam(id) || id == ParamId::TensorMasterSeedHi || id == ParamId::TensorMasterSeedLo) return false;
+  const auto edit = beginTensorEdit();
+  auto next = edit.before_;
+  next.params[id] = value;
+  return applyTensorChange(edit.before_, next, paramSpec(id).name, &edit);
+}
+
+bool SubdestrucktProcessor::setTensorSeed(std::uint32_t seed) {
+  const auto edit = beginTensorEdit();
+  auto next = edit.before_;
+  next.params[ParamId::TensorMasterSeedHi] = static_cast<float>(seed >> 16);
+  next.params[ParamId::TensorMasterSeedLo] = static_cast<float>(seed & 0xffffu);
+  return applyTensorChange(edit.before_, next, "TENSOR Seed", &edit);
+}
+
+TensorCompositionOptions SubdestrucktProcessor::tensorComposition() const {
+  std::lock_guard<std::mutex> lock(controlMutex_);
+  return tensorCompositionOptions(tensorState_);
+}
+
+bool SubdestrucktProcessor::setTensorComposition(const TensorCompositionOptions& options) {
+  const auto edit = beginTensorEdit();
+  auto next = edit.before_;
+  return editTensorComposition(next.tensor, options).changed() &&
+         applyTensorChange(edit.before_, next, "TENSOR Composition", &edit);
+}
+
+TensorResult SubdestrucktProcessor::finishTensorEdit(const TensorEdit& edit, const PluginState& after,
+                                                    TensorResult result, const char* cause) {
+  if (edit.owner_ != this || !validTensorMemory(edit.target_)) return {};
+  if (result.changed() && !applyTensorChange(edit.before_, after, cause, &edit)) return {};
+  return result;
+}
+
+TensorResult SubdestrucktProcessor::editTensor(const TensorEdit& edit, const tensor::Pattern& pattern) {
+  auto next = edit.before_;
+  const auto result = editTensorMemory(next.tensor, edit.target_, pattern);
+  return finishTensorEdit(edit, next, result, "TENSOR Edit");
+}
+
+TensorResult SubdestrucktProcessor::composeTensor(const TensorEdit& edit, TensorAction action) {
+  auto next = edit.before_;
+  const auto result = sbd::composeTensor(next.tensor, edit.target_, tensorSeed(edit.before_.params), action);
+  return finishTensorEdit(edit, next, result, action == TensorAction::Random ? "TENSOR RANDOM" : "TENSOR ALTER");
+}
+
+TensorResult SubdestrucktProcessor::copyTensor() {
+  std::lock_guard<std::mutex> lock(controlMutex_);
+  if (publishingTensor_ || applyingHistory_ || restoringFromHost_) return {};
+  return copyTensorMemory(tensorState_, tensorState_.editTarget(tensorPlaying()), tensorClipboard_);
+}
+
+TensorResult SubdestrucktProcessor::pasteTensor(const TensorEdit& edit) {
+  auto next = edit.before_;
+  const auto result = pasteTensorMemory(next.tensor, edit.target_, edit.clipboard_);
+  return finishTensorEdit(edit, next, result, "TENSOR Paste");
+}
+
 void SubdestrucktProcessor::finishTensorChange(std::unique_ptr<TensorImage> image, const ParamValues* before,
                                              const ParamValues& after) {
   // Aucune notification JUCE sous le verrou. La révision reste impaire
@@ -601,13 +688,17 @@ static bool sameTensorProjection(const PluginState& a, const PluginState& b) {
 }
 
 bool SubdestrucktProcessor::applyTensorChange(const PluginState& before, const PluginState& after,
-                                            const std::string& cause) {
+                                            const std::string& cause, const TensorEdit* edit) {
   if (sameTensorProjection(before, after)) return false;
   auto image = std::make_unique<TensorImage>();
   std::string error;
   {
     std::lock_guard<std::mutex> lock(controlMutex_);
     if (publishingTensor_ || before.tensor != tensorState_) return false;
+    // Un changement de PLAY est licite. Une autre transaction, un Undo ou
+    // un rappel du projet, même identique, périme en revanche le point de départ.
+    if (edit && (edit->owner_ != this || edit->revision_ != engine_.tensorRevision() ||
+                 applyingHistory_ || restoringFromHost_)) return false;
     for (int i = kNumSoundParams; i < kNumParams; ++i) {
       const auto id = static_cast<ParamId>(i);
       const auto value = after.params[id];
