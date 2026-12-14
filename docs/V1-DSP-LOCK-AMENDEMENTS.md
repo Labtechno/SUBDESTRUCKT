@@ -76,3 +76,11 @@ pouvait pas les juger. Autres critères voisins : RT-FMVOL-01 (lecture v5 et v6)
 2. Une version du plugin antérieure à `be4efd7` refuse un état qui contient une liaison OFF (format futur) : c'est le
    comportement attendu d'un format 7.
 3. `V1-DSP-FINAL-LOCK.md` est mis à jour : § 8, nouvelle référence du verrou.
+
+## Amendement du 14 décembre 2026 — TENSOR, lots T1 et T2
+
+Liste, classement (classe a) et preuves : [TENSOR/T2-PROJET-AMENDEMENT.md](TENSOR/T2-PROJET-AMENDEMENT.md) et
+[rapport T2](TENSOR/T2-RAPPORT.md). Quatre commits modifient `source/` depuis `be4efd7e` : `d8923048` (T1), `5766b4c1`,
+`4d53330c` et `b1042494` (T2), chacun autorisé au préalable (décisions citées dans `DA-CYBERNETIC-DAY/DECISIONS.md`).
+Validé par le propriétaire le 14 décembre 2026 vers 18 h 03 : « Oui, valider (Recommandé) ». `V1-DSP-FINAL-LOCK.md` est
+mis à jour : § 9, nouvelle référence du verrou.

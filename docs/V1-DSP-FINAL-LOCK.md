@@ -122,3 +122,26 @@ Les réserves des § 2 et § 3 (R-27 à R-30, échecs historiques documentés) r
 ultérieure de `source/dsp/**`, `source/engine/**` ou `source/core/**` exige toujours un rapport distinct et une
 autorisation préalable du propriétaire. Contrôle de non-modification pour les missions suivantes : `git diff be4efd7e --
 source/` vide (remplace la référence `d2d08ac` du § 7).
+
+## 9. Amendement validé le 14 décembre 2026 (TENSOR, lots T1 et T2)
+
+Le propriétaire a validé le 14 décembre 2026 vers 18 h 03 la nouvelle référence proposée dans
+[TENSOR/T2-PROJET-AMENDEMENT.md](TENSOR/T2-PROJET-AMENDEMENT.md) : question « T2 est terminé et vérifié. Le cœur du son a
+changé (TENSOR branché), mais vos sons restent identiques au bit près. Validez-vous ce nouveau cœur comme référence
+protégée, à la place de celle du 13 décembre ? », option cochée « Oui, valider (Recommandé) » (décision recopiée dans
+`DA-CYBERNETIC-DAY/DECISIONS.md`).
+
+| Élément | Nouvelle référence |
+|---|---|
+| `source/` | arbre du commit `b1042494` (identifiant d'arbre `1d77242111caf17e8240721bbccddec3f12068cb`, inchangé jusqu'à `1a04954`, tête de la branche au moment de la validation) : référence du 13 décembre, plus la copie figée de TENSOR (`source/tensor/`, lot T1) et son raccordement (lot T2) |
+| Paramètres | 735, inchangés et dans le même ordre |
+| Sources de modulation | 37 : les 33 précédentes, plus TENSOR A à D (`tensor.a` à `tensor.d`) |
+| Format d'état | lit les versions 1 à 8 ; écrit la version 6, la version 7 si une liaison de topologie est OFF, la version 8 si une liaison a TENSOR A à D en Source ou en Via |
+| Tests de la référence | LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01 ; T2, 21 sur 21, dont T2-R1-01 (84 rendus et 84 passages forcés identiques au bit près à `b4d73b8`) ; T1, 36 sur 36 : PASS sur macOS (ARCH-G4 n° 449 et n° 450) |
+| Compilation | `source/tensor/Sequencer.cpp` compilé sans contraction des multiplications-additions ni calcul rapide (`-ffp-contract=off`, `-fno-fast-math` ; `/fp:strict` sous MSVC) |
+
+Réserves : la recette physique R7 dans Reason (transport réellement transmis au plugin) reste à faire, avec l'essai
+final T6 (décision du 14 décembre) ; les réserves des § 2 et § 3 restent inchangées. `source/tensor/` reste une copie
+figée. Toute modification ultérieure de `source/` exige toujours un rapport distinct et une autorisation préalable du
+propriétaire. Contrôle de non-modification pour les missions suivantes : `git diff b1042494 -- source/` vide, hors
+changements autorisés du lot en cours (remplace la référence `be4efd7e` du § 8).

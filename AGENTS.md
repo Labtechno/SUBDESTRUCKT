@@ -6,7 +6,7 @@ La [consigne du 13 décembre 2026](docs/CONSIGNE-CODEX-2026-12-13.md) a été fo
 
 **Consigne de remise en ordre terminée** : phases 1 à 6, rapports `docs/REMISE-EN-ORDRE-PHASE-*.md`. Depuis le 13 décembre 2026 au soir, **Codex reprend le développement et Claude reste chef de projet** ; le propriétaire relaie les messages entre les deux conversations (« Codex va prendre le relais du dev fais lui un prompt pour qu il sache l état d avancement, tu reste chef de projet Claude » ; « C est moi qui fait le relais entre les 2 conversations », vers 22 h 25). État d'avancement, travail en attente et façon de rendre compte : [passation à Codex](docs/PASSATION-CODEX-2026-12-13.md).
 
-Nouveau travail : seulement sur demande du propriétaire. **Pas de travail sur l'interface sans sa demande** (« Relis j ai demandé de ne pas passer de temps sur l interface », 13 décembre à 14 h 26 ; « J'attends vos demandes (Recommandé) », vers 22 h 19). Le retour des menus SOUND DESIGN et les leviers CROSS conservés par `fd260ed` constituent la référence du produit ; la référence du DSP est `source/` au commit `be4efd7e` (§ 8 du verrou, validé le 13 décembre). Toute modification de `source/` ou de `plugin/` reste soumise aux règles ci-dessous.
+Nouveau travail : seulement sur demande du propriétaire. **Pas de travail sur l'interface sans sa demande** (« Relis j ai demandé de ne pas passer de temps sur l interface », 13 décembre à 14 h 26 ; « J'attends vos demandes (Recommandé) », vers 22 h 19). Le retour des menus SOUND DESIGN et les leviers CROSS conservés par `fd260ed` constituent la référence du produit ; la référence du DSP est l'arbre `source/` du commit `b1042494` (§ 9 du verrou, validée le 14 décembre ; la précédente, `be4efd7e`, datait du 13 décembre). Toute modification de `source/` ou de `plugin/` reste soumise aux règles ci-dessous.
 
 Chaque travail se termine par un rapport court dans `docs/`, un envoi dont la CI a réellement tourné et une question au propriétaire. Une validation technique ou un « oui » donné pour un travail ne vaut pas autorisation des suivants.
 
@@ -69,7 +69,9 @@ Le propriétaire a précisé dans la conversation : « non laisse le modu publiq
 - [Consigne et six phases](docs/CONSIGNE-CODEX-2026-12-13.md), terminée
 - [Audit du dépôt du 13 décembre](docs/AUDIT-DEPOT-2026-12-13.md), constats à distinguer des vérifications nouvelles
 - [Décisions du propriétaire](docs/DA-CYBERNETIC-DAY/DECISIONS.md)
-- [Verrou DSP](docs/V1-DSP-FINAL-LOCK.md), amendé et validé le 13 décembre (§ 8,
+- [Chantier TENSOR](docs/TENSOR/CADRAGE-2026-12-14.md) : cadrage validé le 14 décembre ; consignes, plans et rapports des lots
+  dans `docs/TENSOR/`
+- [Verrou DSP](docs/V1-DSP-FINAL-LOCK.md), amendé et validé le 13 décembre (§ 8) puis le 14 décembre (§ 9, TENSOR ;
   [amendements](docs/V1-DSP-LOCK-AMENDEMENTS.md))
 - Rapports de phase [1](docs/REMISE-EN-ORDRE-PHASE-1.md), [2](docs/REMISE-EN-ORDRE-PHASE-2.md),
   [3](docs/REMISE-EN-ORDRE-PHASE-3.md), [5](docs/REMISE-EN-ORDRE-PHASE-5.md), [6](docs/REMISE-EN-ORDRE-PHASE-6.md) ;

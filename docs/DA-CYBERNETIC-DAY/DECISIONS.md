@@ -418,3 +418,22 @@ Questionnaire à cocher posé par Claude ; réponse lue vers 16 h 08 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Un nouveau test de Codex (T2-OPS-01) plante en écrivant son message de résultat : c'est une erreur dans le test, pas dans SUBDESTRUCKT. Autorisez-vous la correction de ce message et la reprise de T2 (envois 4 et 5) ? Ce que le test vérifie ne change pas. » | « Oui, corriger et reprendre (Recommandé) » (« Message seulement ; Codex montre la ligne corrigée et le test va jusqu'au bout. ») | Correction limitée au format et aux arguments du message de T2-OPS-01, critère inchangé ; si la cause n'est pas dans le message, arrêt et rapport. Reprise des envois 4 et 5 dans les limites du plan `d4933c0`. |
+
+## Chantier TENSOR — lot T2 terminé, nouvelle référence du verrou, recette R7 en T6, plan de T3, 14 décembre 2026
+
+Rapport final de Codex daté de 17 h 55, relayé vers 18 h 00 : envois 4 (`b104249`) et 5 (`1a04954`) terminés ; bilan
+`docs/TENSOR/T2-RAPPORT.md` et projet d'amendement `docs/TENSOR/T2-PROJET-AMENDEMENT.md`. Vérification du chef de
+projet : l'envoi 4 ne modifie dans `source/` que S06 à S14 et les parties modulation de S04 et S05, et dans `ui/` que les
+fichiers listés au plan ; texte de `ui.mx.source` conforme mot pour mot dans les deux langues ; correction de T2-OPS-01
+limitée au message (`%%` au lieu d'un `%` littéral), critère inchangé ; l'envoi 5 ne touche que les deux documents.
+ARCH-G4 n° 449 et n° 450 : exactement les 19 échecs d'interface connus ; T2, 21 sur 21 ; T1, 36 sur 36 ; LOCK-ST-01,
+LOCK-ST-02, LOCK-OFF-01, INV-01 et RealtimeSanitizer au vert. L'arbre `source/` de `b1042494` et de `1a04954` est
+identique (`1d77242111caf17e8240721bbccddec3f12068cb`).
+
+Questionnaire à cocher posé par Claude ; réponses lues vers 18 h 03 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « T2 est terminé et vérifié. Le cœur du son a changé (TENSOR branché), mais vos sons restent identiques au bit près. Validez-vous ce nouveau cœur comme référence protégée, à la place de celle du 13 décembre ? » | « Oui, valider (Recommandé) » (« Les étapes suivantes seront comparées à cette nouvelle référence. ») | Nouvelle référence du verrou : arbre `source/` de `b1042494` (§ 9 de `V1-DSP-FINAL-LOCK.md`, entrée datée dans `V1-DSP-LOCK-AMENDEMENTS.md`, mention mise à jour dans `AGENTS.md`). |
+| « L'essai qui relève ce que Reason transmet de la lecture (tempo, mesure, boucle) n'est pas encore fait. Quand le faire ? » | « Avec l'essai final T6 (Recommandé) » (« Une seule séance sur votre Mac ; T3 à T5 n'en dépendent pas. ») | Recette physique R7 menée pendant T6, avec l'essai du pilotage des réglages TENSOR par les entrées CV de Reason. |
+| « Autorisez-vous l'étape T3 ? Elle rend les réglages de TENSOR et le choix du pattern automatisables, ajoute la sauvegarde avec le morceau, les RANDOM et ALTER propres à TENSOR et l'annulation, et sépare les deux RANDOM dans les deux sens. Plan d'abord, comme pour T2. » | « Oui, plan d'abord (Recommandé) » (« Codex rédige le plan, je le relis, vous donnez le feu vert avant le code. ») | Codex rédige `docs/TENSOR/T3-PLAN.md`, sans code ni modification de `source/`, `plugin/`, `tests/` ou `ui/`. Le code de T3 attend le feu vert explicite du propriétaire. Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T3.md`](../TENSOR/CONSIGNE-CODEX-T3.md). |
