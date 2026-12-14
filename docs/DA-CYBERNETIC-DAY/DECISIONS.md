@@ -484,3 +484,29 @@ Questionnaire à cocher posé par Claude ; réponse lue vers 22 h 41 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Envoi 2 de T3 : tout est vert sauf un contrôle de charge processeur, en dépassement sur 1 configuration sur 16 (96 kHz, Cross Metal, TENSOR vide). Il passe sur votre Mac, et la machine de CI s'est montrée très irrégulière : même l'ancienne version a varié presque du simple au double. Codex propose de relancer une seule fois la mesure, sans rien changer, en gardant ce premier échec au bilan. D'accord ? » | « Oui ; si vert, on continue (Recommandé) » (« Si l'écart revient, Codex cherche la cause et vous propose une correction avant d'y toucher. ») | Une seule nouvelle exécution d'ARCH-G4 sur `a2727f5`, sans changement de code, de tests ni de seuils ; premier FAIL conservé au bilan. Si tout est vert, reprise de l'envoi 3 et de la suite du plan. Si le dépassement revient : arrêt, diagnostic détaillé et proposition de correction soumise à l'accord préalable du propriétaire. |
+
+## Chantier TENSOR, lot T3 — relance CPU verte, test T3-HOST-01 et risques d'annulation, 14 décembre 2026
+
+Passage n° 456 (`f78b769`, journal seul) annulé volontairement par le chef de projet vers 22 h 40, pour que la relance
+autorisée reste la seule nouvelle mesure. Relance d'ARCH-G4 n° 455 (cinquième tentative, `a2727f5`), terminée à 23 h 05 :
+exactement les 19 échecs d'interface connus ; T2-CPU-01 PASS (écart apparié de −0,071888 point sur la configuration
+96 kHz, 512, Cross Metal, vide) ; T3, 8 sur 8 exigés ; T2, 21 sur 21 ; T1, 36 sur 36. Envoi 2 acquis ; le premier FAIL
+reste au bilan.
+
+Rapport de Codex de 23 h 20 relayé vers 23 h 36 : envoi 3 préparé localement, non envoyé ; T3-HOST-01 échoue sur son Mac
+(`tests/wrapper/TensorProjectTests.cpp`, ligne 166 : le test attend la réattaque de la note 54 un lot trop tôt après
+Reset, alors que le moteur impose deux lots à Gate fermé, `source/tensor/Sequencer.h`, `minOffBatches = 2`, et
+`tests/tensor/test_h1.cpp`, ligne 94) ; deux risques relevés à la relecture de son brouillon de `PluginProcessor.cpp`
+(lecture de l'état de l'historique avant vérification du fil d'exécution ; blocage possible d'Undo quand l'hôte a déjà
+rétabli la valeur antérieure d'un paramètre TENSOR). Questions de Codex recopiées mot pour mot : « Autorisez-vous la
+correction du contrôle temporel de T3-HOST-01 et la reprise si conforme ? » ; « Autorisez-vous également le traitement
+des deux risques relevés dans l'historique, avec leurs tests ciblés ? ». Vérification du chef de projet : la règle des
+deux lots figure bien dans le moteur figé et dans son test historique ; les deux corrections d'historique relèvent du
+périmètre P01–P02 et des tests UNDO et HOST du plan `a793d8e`.
+
+Questionnaire à cocher posé par Claude ; réponses lues vers 23 h 40 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Autorisez-vous la correction du test T3-HOST-01 ? Elle ne touche que le test : il vérifiera les deux lots de silence puis la reprise de la note au troisième, comme le fait le moteur d'origine. Le moteur et le critère ne changent pas. » | « Oui, corriger le test (Recommandé) » (« Codex montre la ligne corrigée dans son rapport. ») | Correction limitée au contrôle temporel du test ; moteur et critère inchangés ; ligne corrigée montrée dans le rapport. |
+| « Autorisez-vous Codex à traiter les deux risques d'annulation qu'il a repérés dans son brouillon, avec des tests ciblés, puis à reprendre les envois 3 à 5 ? » | « Oui, corriger et reprendre (Recommandé) » (« Dans le fichier plugin/ déjà autorisé ; les deux corrections et leurs tests seront détaillés dans le rapport. ») | Traitement des deux risques dans P01–P02, avec tests ciblés détaillés dans le rapport ; reprise des envois 3 à 5 dans les limites du plan `a793d8e`. |
