@@ -189,3 +189,12 @@ tests, avec [accord du propriétaire](DA-CYBERNETIC-DAY/DECISIONS.md). Le harnai
 de livraison sur échec ou interruption de TENSOR. Le contrôle INV-01 de `.github/workflows/arch-g4.yml`
 compare les 36 identifiants à l’inventaire. Aucun retrait, seuil ou échec connu modifié.
 Voir le [rapport T1](TENSOR/T1-RAPPORT.md).
+
+## TENSOR T2 · 14 décembre 2026
+
+**Envoi 1** — Dans `.github/workflows/arch-g4.yml`, la portée `t2` passe par la même barrière avant les paquets.
+`tests/expected_results.txt` déclare T2-R1-01 et T2-REF-01. Dans `tests/tensor-integration/`, `drivers.cmake`
+compile séparément `render.cpp` et `reference.cpp` pour la référence `b4d73b8` et le candidat. `compare.py`
+compare 84 paires de rendus, vérifie la détection d’un bit altéré, croise les lectures v6/v7 et compare les
+octets et tirages historiques. INV-01 appelle `check-inventory.sh` pour vérifier la liste et le refus d’un
+résultat absent, doublé, échoué ou d’une interruption. Aucun retrait ni changement des échecs connus.

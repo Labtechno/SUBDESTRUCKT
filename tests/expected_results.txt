@@ -597,3 +597,7 @@ tensor TENSOR-H1B-PHYSICAL
 tensor TENSOR-H1B-LIVE-REST
 tensor TENSOR-H1B-MULTIRATE
 tensor TENSOR-H1B-REUSE
+
+# TENSOR T2 · comparaison indépendante dans ARCH-G4
+t2 T2-R1-01
+t2 T2-REF-01

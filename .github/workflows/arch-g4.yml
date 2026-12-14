@@ -68,8 +68,26 @@ jobs:
           set -euo pipefail
           command -v ninja >/dev/null || brew install ninja
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSUBDESTRUCKT_JUCE_DIR="$RUNNER_TEMP/JUCE" \
+            -DCMAKE_PROJECT_SUBDESTRUCKT_INCLUDE="$PWD/tests/tensor-integration/drivers.cmake" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DSUBDESTRUCKT_BUILD_NUMBER="$BUILD" -DSUBDESTRUCKT_COMMIT="$COMMIT" 2>&1 | tee out/configure.log
           cmake --build build 2>&1 | tee out/build.log
+
+      - name: TENSOR T2 · référence indépendante, rendus et états
+        run: |
+          set -euo pipefail
+          ref=b4d73b8aa3be83ef252968a06aa6ab6418ee5b64
+          git fetch --no-tags --depth=1 origin "$ref"
+          test "$(git rev-parse FETCH_HEAD)" = "$ref"
+          test "$(git rev-parse HEAD)" = "$COMMIT"
+          mkdir "$RUNNER_TEMP/t2-src"
+          git archive "$ref" CMakeLists.txt cmake source plugin tests ui docs/DA-CYBERNETIC-DAY/fonts tools/manual-audio | tar -xf - -C "$RUNNER_TEMP/t2-src"
+          cmake -S "$RUNNER_TEMP/t2-src" -B "$RUNNER_TEMP/t2-ref" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DSUBDESTRUCKT_JUCE_DIR="$RUNNER_TEMP/JUCE" -DSUBDESTRUCKT_BUILD_NUMBER="$BUILD" -DSUBDESTRUCKT_COMMIT="$ref" \
+            -DCMAKE_PROJECT_SUBDESTRUCKT_INCLUDE="$PWD/tests/tensor-integration/drivers.cmake" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          cmake --build "$RUNNER_TEMP/t2-ref" --target t2_reference t2_render 2>&1 | tee out/t2-build.log
+          set +e
+          python3 tests/tensor-integration/compare.py "$RUNNER_TEMP/t2-ref" build out/t2 2>&1 | tee out/t2_tests.log
+          echo "${PIPESTATUS[0]}" > out/t2_exit.txt
 
       - name: DA-05 · partage et libération de la texture entre éditeurs
         run: |
@@ -130,12 +148,12 @@ jobs:
           # cœur, wrapper et TENSOR : inventaire attendu, doublons, synthèse, cohérence des codes, exceptions par portée
           bash tools/check_results.sh tests/expected_results.txt tests/known_failures.txt \
             "core=out/core_tests.log:$(cat out/core_exit.txt)" "wrapper=out/wrapper_tests.log:$(cat out/wrapper_exit.txt)" \
-            "tensor=out/tensor_tests.log:$(cat out/tensor_exit.txt)" 2>&1 | tee out/gate.log
+            "tensor=out/tensor_tests.log:$(cat out/tensor_exit.txt)" "t2=out/t2_tests.log:$(cat out/t2_exit.txt)" 2>&1 | tee out/gate.log
           unexpected=${PIPESTATUS[0]}
           grep "^BARRIERE : \|ECHEC NON ATTENDU" out/gate.log | while read -r l; do echo "::error title=barriere::${l:0:900}"; done || true
           # autres journaux de ce job (hôte, bundle, pluginval) : aucun échec toléré
           for f in out/*.log; do
-            case "$f" in out/core_tests.log|out/wrapper_tests.log|out/tensor_tests.log|out/gate.log) continue ;; esac
+            case "$f" in out/core_tests.log|out/wrapper_tests.log|out/tensor_tests.log|out/t2_tests.log|out/gate.log) continue ;; esac
             if grep -q "^RESULT [^ ]* FAIL " "$f"; then grep "^RESULT [^ ]* FAIL " "$f"; unexpected=1; fi
           done
           # controles echoues (TK_CHECK) : localisation publique pour le diagnostic
@@ -347,6 +365,7 @@ jobs:
         run: |
           set -uo pipefail
           miss=0
+          bash tests/tensor-integration/check-inventory.sh || miss=1
           for scope in core wrapper; do
             for id in $(grep -rhoE 'tk::result\("[^"]+"' "tests/$scope" | sed 's/tk::result("//; s/"$//' | sort -u); do
               awk -v s="$scope" -v i="$id" '$1 == s && $2 == i {f = 1} END {exit !f}' tests/expected_results.txt || { echo "::error title=INV-01::$scope $id absent de tests/expected_results.txt"; miss=1; }

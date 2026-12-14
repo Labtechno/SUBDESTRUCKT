@@ -1,0 +1,13 @@
+# Chargé explicitement par ARCH-G4 dans les deux arbres. Aucun changement de la
+# référence : chaque pilote est lié aux objets de production de son propre arbre.
+function(sbd_add_comparison_drivers)
+  add_executable(t2_reference "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/reference.cpp")
+  target_link_libraries(t2_reference PRIVATE subdestruckt_core)
+
+  add_executable(t2_render "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/render.cpp")
+  target_link_libraries(t2_render PRIVATE SUBDESTRUCKT subdestruckt_core)
+  target_include_directories(t2_render PRIVATE "${CMAKE_SOURCE_DIR}" "${SUBDESTRUCKT_JUCE_DIR}/modules")
+  target_compile_definitions(t2_render PRIVATE JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1
+                             ${SUBDESTRUCKT_JUCE_DEFINITIONS})
+endfunction()
+cmake_language(DEFER CALL sbd_add_comparison_drivers)
