@@ -74,7 +74,7 @@ cat > "$BIN/cmake" <<'EOF'
 case "$*" in *--version*) echo "cmake version 3.30.0 (simule)"; exit 0 ;; esac
 if [ "$1" = "--build" ]; then
   B="$2"; . "$B/fake.env"
-  mkdir -p "$B/subdestruckt_wrapper_tests_artefacts/Release" "$B/SUBDESTRUCKT_artefacts/Release/VST3/SUBDESTRUCKT.vst3/Contents/MacOS"
+  mkdir -p "$B/tests/tensor" "$B/subdestruckt_wrapper_tests_artefacts/Release" "$B/SUBDESTRUCKT_artefacts/Release/VST3/SUBDESTRUCKT.vst3/Contents/MacOS"
   cat > "$B/subdestruckt_core_tests" <<'EOT'
 #!/bin/bash
 # résultats simulés : G-01 et K-01 (inventaire) ; variables FAKE_* : échec, doublon, absence, crash, troncature
@@ -138,7 +138,20 @@ cp "$REPO/tools/local-build/build_local_macos.sh" "$REPO/tools/local-build/lib_s
 mkdir -p "$R/tools"
 cp "$REPO/tools/check_results.sh" "$R/tools/"
 printf '# simule\ncore:K-01 echec connu simule (portee core)\n' > "$R/tests/known_failures.txt"
-printf 'core G-01\ncore K-01\nwrapper G-21w\n' > "$R/tests/expected_results.txt"
+printf 'core G-01\ncore K-01\nwrapper G-21w\ntensor TENSOR-COPY-01\n' > "$R/tests/expected_results.txt"
+mkdir -p "$R/tests/tensor"
+cat > "$R/tests/tensor/run.sh" <<'EOF'
+#!/bin/bash
+[ -d "$1" ] || exit 2
+[ -z "${FAKE_TENSOR_STOP-}" ] || exit 1
+if [ -n "${FAKE_TENSOR_FAIL-}" ]; then
+  echo "RESULT TENSOR-COPY-01 FAIL simule"
+  echo "tensor_tests : 1 controles, 1 echecs, 1 criteres rapportes"
+  exit 1
+fi
+echo "RESULT TENSOR-COPY-01 PASS simule"
+echo "tensor_tests : 1 controles, 0 echecs, 1 criteres rapportes"
+EOF
 echo "ids" > "$R/tests/host/expected_vst3_param_ids.txt"
 printf '/local-build/\n' > "$R/.gitignore"
 cat > "$R/packaging/build_packages.sh" <<'EOF'
@@ -301,14 +314,14 @@ result LB-09 "$([ $a = 8 ] && [ $n1 = 1 ] && [ $b = 8 ] && [ $n2 = 1 ] && echo 1
 
 # ---------------------------------------------------------------- LB-10 : barrière exhaustive
 codes=""
-for envv in FAKE_DROP_K01=1 FAKE_DUP=1 FAKE_CORE_CRASH=1 FAKE_TRUNC=1 FAKE_CORE_EXIT=1 "FAKE_K01=FAIL FAKE_CORE_EXIT=0" FAKE_W_K01=1 "FAKE_CORE_RESULTS=RESULT G-01b PASS hors inventaire" "FAKE_CORE_RESULTS=RESULT X-99 FAIL inattendu"; do
+for envv in FAKE_TENSOR_FAIL=1 FAKE_TENSOR_STOP=1 FAKE_DROP_K01=1 FAKE_DUP=1 FAKE_CORE_CRASH=1 FAKE_TRUNC=1 FAKE_CORE_EXIT=1 "FAKE_K01=FAIL FAKE_CORE_EXIT=0" FAKE_W_K01=1 "FAKE_CORE_RESULTS=RESULT G-01b PASS hors inventaire" "FAKE_CORE_RESULTS=RESULT X-99 FAIL inattendu"; do
   # shellcheck disable=SC2086
   if [[ "$envv" == FAKE_CORE_RESULTS=* ]]; then run "$envv" -- --juce-licence=agplv3; else run $envv -- --juce-licence=agplv3; fi
   codes="$codes $RC"; none packages- || codes="$codes!"; clean
 done
 run FAKE_K01=FAIL -- --juce-licence=agplv3; k=$RC; clean
 all5=1; for c in $codes; do [ "$c" = 5 ] || all5=0; done
-result LB-10 "$([ $all5 = 1 ] && [ $k = 0 ] && echo 1 || echo 0)" "resultat absent, doublon, crash, synthese incoherente (troncature), code non nul sans echec, code 0 avec FAIL, echec connu hors de sa portee, resultat hors inventaire, FAIL inattendu : codes$codes (5 attendus, aucun paquet) ; echec connu dans sa portee : code $k (0)"
+result LB-10 "$([ $all5 = 1 ] && [ $k = 0 ] && echo 1 || echo 0)" "TENSOR en echec ou interrompu, resultat absent, doublon, crash, synthese incoherente (troncature), code non nul sans echec, code 0 avec FAIL, echec connu hors de sa portee, resultat hors inventaire, FAIL inattendu : codes$codes (5 attendus, aucun paquet) ; echec connu dans sa portee : code $k (0)"
 
 # ---------------------------------------------------------------- LB-11 : variable de filtrage
 run SBD_ONLY=dsp -- --juce-licence=agplv3; a=$RC; n=0; none build- && none packages- && n=1; clean

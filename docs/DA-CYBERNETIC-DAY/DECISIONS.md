@@ -347,3 +347,5 @@ Questionnaire à cocher posé par Claude ; réponse lue vers 10 h 25 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Codex a raison : le test B8-A de TENSOR a besoin du fichier CompositionProbe.h, que ma consigne avait oublié. Ce fichier ne sert qu'aux tests : il n'entre ni dans le moteur ni dans le plugin. Autorisez-vous sa copie à l'identique dans tests/tensor/ uniquement ? » | « Oui, tests seulement (Recommandé) » (« Je corrige la consigne ; répondez aussi « 1 » à Codex. ») | `CompositionProbe.h` (référence `54d6786`) est copié à l'identique dans `tests/tensor/` seulement, ni dans `source/tensor/` ni dans le plugin. Consigne T1 corrigée. |
+
+Réponse directe du propriétaire au questionnaire de Codex cité ci-dessus, le 14 décembre 2026 — « Oui, uniquement pour les tests (Recommandé) ».

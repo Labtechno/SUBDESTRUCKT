@@ -123,11 +123,12 @@ set +e
 # chemin relatif ; lancés depuis le dossier courant, ils lisaient celles de la copie de travail, pas celles du commit
 (cd "$SRC" && "$BLD/subdestruckt_core_tests") > "$OUT/core_tests.log" 2>&1; core=$?
 (cd "$SRC" && "$BLD/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests" tests/host/expected_vst3_param_ids.txt "$OUT/ui.png") > "$OUT/wrapper_tests.log" 2>&1; wrap=$?
+bash "$SRC/tests/tensor/run.sh" "$BLD/tests/tensor" > "$OUT/tensor_tests.log" 2>&1; tensor=$?
 bash "$SRC/tools/check_results.sh" "$SRC/tests/expected_results.txt" "$SRC/tests/known_failures.txt" \
-  "core=$OUT/core_tests.log:$core" "wrapper=$OUT/wrapper_tests.log:$wrap" > "$OUT/gate.log" 2>&1; gate=$?
+  "core=$OUT/core_tests.log:$core" "wrapper=$OUT/wrapper_tests.log:$wrap" "tensor=$OUT/tensor_tests.log:$tensor" > "$OUT/gate.log" 2>&1; gate=$?
 set -e
 cat "$OUT/gate.log"
-grep -h "^RESULT " "$OUT/core_tests.log" "$OUT/wrapper_tests.log" > "$OUT/results.txt" || true
+grep -h "^RESULT " "$OUT/core_tests.log" "$OUT/wrapper_tests.log" "$OUT/tensor_tests.log" > "$OUT/results.txt" || true
 echo "criteres : $(grep -c ' PASS ' "$OUT/results.txt" || true) PASS, $(grep -c ' FAIL ' "$OUT/results.txt" || true) FAIL"
 [ "$gate" = 0 ] || die 5 "barriere des tests refusee ($OUT/gate.log) : aucune livraison produite"
 grep -E "^RESULT (PERF-0|ZC-17)" "$OUT/results.txt" > "$OUT/perf_this_machine.txt" || true

@@ -1,0 +1,46 @@
+# T1 : reproduire l'arborescence de la référence pour garder les #include intacts.
+set(engine "${PROJECT_SOURCE_DIR}/source/tensor")
+set(native "${CMAKE_CURRENT_BINARY_DIR}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS cases.txt engine.sha256)
+file(STRINGS engine.sha256 hashes)
+foreach(entry IN LISTS hashes)
+  string(REGEX REPLACE "^[0-9a-f]+  " "" name "${entry}")
+  configure_file("${engine}/${name}" "re/TENSOR/${name}" COPYONLY)
+endforeach()
+configure_file(test_assertions.h tools/test_assertions.h COPYONLY)
+# La sonde de B8-A est réservée à ce test, hors des 17 fichiers du moteur.
+configure_file(CompositionProbe.h re/TENSOR/CompositionProbe.h COPYONLY)
+
+# Les assertions font partie des tests, y compris en Release. Les traces de BETA-05
+# exigent des multiplications et additions séparées. Aucune option globale.
+add_library(tensor_test_options INTERFACE)
+if(MSVC)
+  target_compile_options(tensor_test_options INTERFACE /UNDEBUG /fp:strict)
+else()
+  target_compile_options(tensor_test_options INTERFACE -UNDEBUG -fno-fast-math -ffp-contract=off)
+endif()
+
+# H1-B change la définition de Sequencer : compiler les deux unités avec le même observateur.
+foreach(lib IN ITEMS tensor_native tensor_observed)
+  add_library(${lib} STATIC "${native}/re/TENSOR/Sequencer.cpp")
+  target_link_libraries(${lib} PUBLIC tensor_test_options)
+endforeach()
+target_compile_definitions(tensor_observed PUBLIC TENSOR_H1B_OBSERVER)
+
+add_custom_target(subdestruckt_tensor_tests)
+file(STRINGS cases.txt cases)
+foreach(entry IN LISTS cases)
+  string(REPLACE " " ";" fields "${entry}")
+  list(GET fields 1 exe)
+  if(NOT TARGET ${exe})
+    configure_file("${exe}.cpp" "tools/${exe}.cpp" COPYONLY)
+    add_executable(${exe} "${native}/tools/${exe}.cpp")
+    if(exe STREQUAL "test_h1_b")
+      target_link_libraries(${exe} PRIVATE tensor_observed)
+    else()
+      target_link_libraries(${exe} PRIVATE tensor_native)
+    endif()
+    add_dependencies(subdestruckt_tensor_tests ${exe})
+  endif()
+endforeach()
+add_test(NAME tensor_tests COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/run.sh" "$<TARGET_FILE_DIR:test_b1>")

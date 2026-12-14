@@ -106,6 +106,12 @@ jobs:
           fi
           true
 
+      - name: TENSOR · empreintes et tests natifs
+        run: |
+          set +e -o pipefail
+          bash tests/tensor/run.sh build/tests/tensor 2>&1 | tee out/tensor_tests.log
+          echo "${PIPESTATUS[0]}" > out/tensor_exit.txt
+
       - name: Tests du cœur (G-01 à G-19, ARCH-G4)
         run: |
           set +e -o pipefail
@@ -121,13 +127,15 @@ jobs:
       - name: Barrière des résultats (exhaustive, ARCH-G4.3 LB-10 ; échecs connus bornés à leur portée)
         run: |
           set -uo pipefail
-          # cœur et wrapper : inventaire attendu, doublons, synthèse, cohérence des codes, exceptions par portée
-          bash tools/check_results.sh tests/expected_results.txt tests/known_failures.txt             "core=out/core_tests.log:$(cat out/core_exit.txt)" "wrapper=out/wrapper_tests.log:$(cat out/wrapper_exit.txt)" 2>&1 | tee out/gate.log
+          # cœur, wrapper et TENSOR : inventaire attendu, doublons, synthèse, cohérence des codes, exceptions par portée
+          bash tools/check_results.sh tests/expected_results.txt tests/known_failures.txt \
+            "core=out/core_tests.log:$(cat out/core_exit.txt)" "wrapper=out/wrapper_tests.log:$(cat out/wrapper_exit.txt)" \
+            "tensor=out/tensor_tests.log:$(cat out/tensor_exit.txt)" 2>&1 | tee out/gate.log
           unexpected=${PIPESTATUS[0]}
           grep "^BARRIERE : \|ECHEC NON ATTENDU" out/gate.log | while read -r l; do echo "::error title=barriere::${l:0:900}"; done || true
           # autres journaux de ce job (hôte, bundle, pluginval) : aucun échec toléré
           for f in out/*.log; do
-            case "$f" in out/core_tests.log|out/wrapper_tests.log|out/gate.log) continue ;; esac
+            case "$f" in out/core_tests.log|out/wrapper_tests.log|out/tensor_tests.log|out/gate.log) continue ;; esac
             if grep -q "^RESULT [^ ]* FAIL " "$f"; then grep "^RESULT [^ ]* FAIL " "$f"; unexpected=1; fi
           done
           # controles echoues (TK_CHECK) : localisation publique pour le diagnostic
@@ -221,7 +229,7 @@ jobs:
             lines="$(grep -h "^RESULT " "$f" | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"
             [ -n "$lines" ] && echo "::notice title=$(basename "$f")::$lines"
           done
-          for f in out/configure.log out/build.log out/core_tests.log out/wrapper_tests.log out/bundle.log out/host_tests.log out/pluginval.log out/pluginval_nogui.log out/packaging.log out/sandbox_tests.log out/system_tests.log out/delivery.log; do
+          for f in out/configure.log out/build.log out/core_tests.log out/wrapper_tests.log out/tensor_tests.log out/bundle.log out/host_tests.log out/pluginval.log out/pluginval_nogui.log out/packaging.log out/sandbox_tests.log out/system_tests.log out/delivery.log; do
             [ -f "$f" ] || continue
             if grep -q -E "FAIL|error:|ECHEC|FAILED|Error|inattendu" "$f"; then
               tailtxt="$(grep -E "FAIL|error|ECHEC|FAILED|Error|refus|echec|inattendu" "$f" | tail -25 | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"
@@ -344,6 +352,13 @@ jobs:
               awk -v s="$scope" -v i="$id" '$1 == s && $2 == i {f = 1} END {exit !f}' tests/expected_results.txt || { echo "::error title=INV-01::$scope $id absent de tests/expected_results.txt"; miss=1; }
             done
           done
+          # TENSOR émet ses résultats depuis le lanceur, sans tk::result.
+          { echo TENSOR-COPY-01; awk '{print $1}' tests/tensor/cases.txt; } | sort > "$RUNNER_TEMP/tensor-ids"
+          awk '$1 == "tensor" {print $2}' tests/expected_results.txt | sort > "$RUNNER_TEMP/tensor-inventory"
+          if ! diff -u "$RUNNER_TEMP/tensor-ids" "$RUNNER_TEMP/tensor-inventory" || [ "$(uniq "$RUNNER_TEMP/tensor-ids" | wc -l)" -ne 36 ]; then
+            echo "::error title=INV-01::36 identifiants TENSOR distincts requis dans les deux inventaires"
+            miss=1
+          fi
           if [ "$miss" = 0 ]; then echo "RESULT INV-01 PASS identifiants des sources presents dans l'inventaire" | tee -a "$GITHUB_STEP_SUMMARY"; else echo "RESULT INV-01 FAIL inventaire incomplet"; fi
           exit $miss
       - name: Harnais build_local_macos.sh (LB-01..14)

@@ -53,6 +53,7 @@ set_target_properties(subdestruckt_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 if(SUBDESTRUCKT_BUILD_TESTS)
   enable_testing()
+  add_subdirectory(tests/tensor)  # T1 : cibles de test autonomes, sans lien avec le cœur ou le plugin
   # Oracle de non-régression : copie figée du moteur 0.1.0-b5 (namespace sbd_b5), jamais modifiée.
   add_library(subdestruckt_b5_oracle STATIC
     tests/regression/b5/Parameters.cpp

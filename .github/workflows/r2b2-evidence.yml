@@ -81,12 +81,12 @@ jobs:
           git clone --quiet --depth 1 --branch "$JUCE_TAG" https://github.com/juce-framework/JUCE.git "$RUNNER_TEMP/JUCE"
           test "$(git -C "$RUNNER_TEMP/JUCE" rev-parse HEAD)" = "$JUCE_SHA"
 
-      - name: Compilation Release arm64 (wrapper, banc GC-01 ; référence si définie)
+      - name: Compilation Release arm64 (wrapper, TENSOR, banc GC-01 ; référence si définie)
         run: |
           set -euo pipefail
           command -v ninja >/dev/null || brew install ninja
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSUBDESTRUCKT_JUCE_DIR="$RUNNER_TEMP/JUCE" > /dev/null
-          cmake --build build --target subdestruckt_wrapper_tests subdestruckt_gc01_bench
+          cmake --build build --target subdestruckt_wrapper_tests subdestruckt_tensor_tests subdestruckt_gc01_bench
           if [ -n "$GC01_REF_SHA" ] && [ "$GC01_REF_SHA" != "$GITHUB_SHA" ]; then
             mkdir -p "$RUNNER_TEMP/ref"
             git archive "$GC01_REF_SHA" | tar -x -C "$RUNNER_TEMP/ref"
@@ -108,7 +108,11 @@ jobs:
           code="${PIPESTATUS[0]}"
           ls out/prod | head -40
           grep -a '^RESULT ' out/wrapper.log > out/pb/wrapper-results.txt
-          bash tools/check_results.sh tests/expected_results.txt tests/known_failures.txt "wrapper=out/wrapper.log:$code" | tee out/pb/barrier.txt
+          bash tests/tensor/run.sh build/tests/tensor 2>&1 | tee out/tensor.log
+          tensor="${PIPESTATUS[0]}"
+          grep -a '^RESULT ' out/tensor.log > out/pb/tensor-results.txt
+          bash tools/check_results.sh tests/expected_results.txt tests/known_failures.txt \
+            "wrapper=out/wrapper.log:$code" "tensor=out/tensor.log:$tensor" | tee out/pb/barrier.txt
           test -s out/pb/pb-summary.csv
 
       - name: Banc GC-01 (alternance référence / courant)

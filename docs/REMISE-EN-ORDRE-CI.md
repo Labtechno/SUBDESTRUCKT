@@ -180,3 +180,12 @@ Sous Linux avec xvfb, la suite wrapper complète s'arrête tôt sur une erreur X
 PB-01 à PB-J. Les étapes ciblées (CYBERNETIC DAY, TOOLS) et les groupes de tests lancés seuls y tournent normalement ;
 les reproductions de GestureTests.cpp aussi, quand le point d'entrée local rend les erreurs X11 non fatales.
 La CI macOS fait foi.
+
+## TENSOR T1 · 14 décembre 2026
+
+Les 27 tests natifs et leur en-tête sont repris à l’identique. La sonde nécessaire à B8-A est réservée aux
+tests, avec [accord du propriétaire](DA-CYBERNETIC-DAY/DECISIONS.md). Le harnais
+`tools/local-build/test_build_local.sh` simule la nouvelle suite et complète LB-10 pour vérifier le refus
+de livraison sur échec ou interruption de TENSOR. Le contrôle INV-01 de `.github/workflows/arch-g4.yml`
+compare les 36 identifiants à l’inventaire. Aucun retrait, seuil ou échec connu modifié.
+Voir le [rapport T1](TENSOR/T1-RAPPORT.md).

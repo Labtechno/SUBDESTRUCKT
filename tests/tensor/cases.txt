@@ -1,0 +1,35 @@
+TENSOR-B1 test_b1
+TENSOR-B2 test_b2
+TENSOR-B3 test_b3
+TENSOR-B4 test_b4
+TENSOR-B5 test_b5
+TENSOR-B6 test_b6
+TENSOR-B7 test_b7
+TENSOR-B8-A test_b8_a
+TENSOR-B8-B test_b8_b
+TENSOR-B8-C test_b8_c
+TENSOR-B8-D test_b8_d
+TENSOR-B8-E test_b8_e
+TENSOR-B8-F test_b8_f
+TENSOR-B8-G test_b8_g
+TENSOR-B8-H test_b8_h
+TENSOR-B8-I test_b8_i
+TENSOR-B8-J test_b8_j
+TENSOR-B8-L test_b8_l
+TENSOR-BETA01 test_beta01
+TENSOR-BETA02 test_beta02
+TENSOR-BETA03 test_beta03
+TENSOR-BETA05-A6 test_beta05
+TENSOR-BETA05-CA2 test_beta05_compose
+TENSOR-FT02B test_ft02b
+TENSOR-H1-F01 test_h1 f01
+TENSOR-H1-F02 test_h1 f02
+TENSOR-H1-F06-BACKWARD test_h1 f06-backward
+TENSOR-H1-F06-RESYNC test_h1 f06-resync
+TENSOR-H1-F06-LINEAR test_h1 f06-linear
+TENSOR-H1-F06-OFF test_h1 f06-off
+TENSOR-H1B-FOCUSED test_h1_b focused
+TENSOR-H1B-PHYSICAL test_h1_b physical
+TENSOR-H1B-LIVE-REST test_h1_b live-rest
+TENSOR-H1B-MULTIRATE test_h1_b multirate
+TENSOR-H1B-REUSE test_h1_b_reuse
