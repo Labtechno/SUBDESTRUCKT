@@ -177,6 +177,7 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q) {
   setup_.engineRate = hostRate * setup_.oversampling;
   setup_.delay = makeT2Delay(setup_.engineRate);
   setup_.supported = K > 0 && setup_.delay.valid;
+  if (setup_.supported) tensor_->prepare(hostRate);
   decL_ = Decimator(setup_.oversampling);
   decR_ = Decimator(setup_.oversampling);
   setup_.decimatorLatency = setup_.supported ? decL_.latencyHostSamples() : 0;
@@ -518,6 +519,7 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     }
     return;
   }
+  if (tensorActive_) tensor_->beginBlock(transport_, auth_.authorized());
   if (numSamples <= setup_.maxBlock) {
     processChunk(outL, outR, numSamples, events, numEvents, preDcTap);
     return;
@@ -700,6 +702,15 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
     int end = n;
     if (ei < cnt) end = std::min(end, events_[static_cast<size_t>(ei)].offset);
     if (panicActive_) end = std::min(end, pos + std::max(panicLeft_, 1));
+    // Horloge hôte. Ne pas introduire de coupure supplémentaire dans le rendu DSP à vide.
+    if (tensorActive_ && auth_.authorized()) {
+      for (int cursor = pos; cursor < end;) {
+        if (tensor_->remaining() == 0) tensor_->renderBatch();
+        const int frames = std::min(tensor_->remaining(), end - cursor);
+        tensor_->advance(frames);
+        cursor += frames;
+      }
+    }
     renderSegment(pos, end, outL, outR, tap);
     pos = end;
     if (panicActive_ && panicLeft_ <= 0) {  // fin de rampe : purge à une frontière de segment
@@ -1760,6 +1771,7 @@ void Engine::handleEvent(const MidiEvent& ev) noexcept {
       drone_ = false;
       // Panic (ARCH-G4.3, RF-01) : révocation systématique et verrou ; la configuration reste intacte
       auth_.panic(taClock_, taLog_);
+      if (tensorActive_) tensor_->release();
       captureApplyPending_ = false;
       applyAutonomyMask();
       for (auto& en : envs_) en.noteOff();

@@ -68,7 +68,7 @@ jobs:
           set -euo pipefail
           command -v ninja >/dev/null || brew install ninja
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSUBDESTRUCKT_JUCE_DIR="$RUNNER_TEMP/JUCE" \
-            -DCMAKE_PROJECT_SUBDESTRUCKT_INCLUDE="$PWD/tests/tensor-integration/drivers.cmake" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DCMAKE_PROJECT_SUBDESTRUCKT_INCLUDE="$PWD/tests/tensor-integration/drivers.cmake" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DT2_CANDIDATE=ON \
             -DSUBDESTRUCKT_BUILD_NUMBER="$BUILD" -DSUBDESTRUCKT_COMMIT="$COMMIT" 2>&1 | tee out/configure.log
           cmake --build build 2>&1 | tee out/build.log
 

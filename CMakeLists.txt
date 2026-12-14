@@ -41,7 +41,15 @@ add_library(subdestruckt_core STATIC
   source/engine/ModRuntime.cpp
   source/engine/Chain.cpp
   source/engine/AutonomyGate.cpp
+  source/engine/TensorBridge.cpp
+  source/tensor/Sequencer.cpp
   source/engine/Engine.cpp)
+# Le calcul des traces TENSOR est figé au niveau de cette seule unité de production.
+if(MSVC)
+  set_source_files_properties(source/tensor/Sequencer.cpp PROPERTIES COMPILE_OPTIONS "/fp:strict")
+else()
+  set_source_files_properties(source/tensor/Sequencer.cpp PROPERTIES COMPILE_OPTIONS "-fno-fast-math;-ffp-contract=off")
+endif()
 target_include_directories(subdestruckt_core PUBLIC source ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_compile_features(subdestruckt_core PUBLIC cxx_std_17)
 if(MSVC)
@@ -70,6 +78,8 @@ if(SUBDESTRUCKT_BUILD_TESTS)
     tests/core/test_cross_switch.cpp
     tests/core/test_state.cpp
     tests/core/test_engine.cpp
+    tests/core/test_tensor_clock.cpp
+    tests/core/test_tensor_offline.cpp
     tests/core/test_g4.cpp
     tests/core/test_g4_features.cpp
     tests/core/test_g4_filters.cpp

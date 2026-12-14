@@ -1045,6 +1045,7 @@ void testUi04Operations();
 void snapshotUi04(const std::string& prefix);
 // ARCH-UI-04-R1 (tests/wrapper/TaR1Tests.cpp)
 void testTaR1Wrapper();
+void testTensorHost();
 // ARCH-UI-04-R2-B2-01 (tests/wrapper/GestureTests.cpp) : reproductions PB-01 / PB-02, tests permanents (CE-B2-01)
 void testGestureReproduction();
 // ARCH-UI-04-R2-B2-02 (tests/wrapper/R2B2Tests.cpp) : fondation R1 (identifiants, libelles)
@@ -1517,6 +1518,7 @@ int main(int argc, char** argv) {
   testMidiLearn(learnProfile);
   std::fprintf(stderr, "[ARCH-G4.3 : TRANSPORT AUTHORIZATION]\n");
   testTransportWrapper();
+  testTensorHost();
   testTaR1Wrapper();
   testGestureReproduction();
   testR2B2Foundation();

@@ -9,5 +9,10 @@ function(sbd_add_comparison_drivers)
   target_include_directories(t2_render PRIVATE "${CMAKE_SOURCE_DIR}" "${SUBDESTRUCKT_JUCE_DIR}/modules")
   target_compile_definitions(t2_render PRIVATE JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1
                              ${SUBDESTRUCKT_JUCE_DEFINITIONS})
+  if(T2_CANDIDATE)
+    # Même test et mêmes assertions que T1, mais seule la bibliothèque du produit fournit Sequencer.
+    add_executable(t2_beta05 "${CMAKE_BINARY_DIR}/tests/tensor/tools/test_beta05.cpp")
+    target_link_libraries(t2_beta05 PRIVATE subdestruckt_core tensor_test_options)
+  endif()
 endfunction()
 cmake_language(DEFER CALL sbd_add_comparison_drivers)

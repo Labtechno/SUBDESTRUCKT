@@ -195,6 +195,7 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   const Engine& engine() const noexcept { return engine_; }
 
  private:
+  friend struct TensorTestAccess;
   void timerCallback() override;          // libération hors RT, latence, MIDI Learn
   void publishTopologyLocked();           // compile + publication lock-free vers le moteur
   void publishModLocked();

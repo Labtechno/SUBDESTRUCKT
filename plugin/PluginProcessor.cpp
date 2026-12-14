@@ -254,8 +254,36 @@ void SubdestrucktProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         tr.valid = true;
         tr.playing = pos->getIsPlaying();
         tr.recording = pos->getIsRecording();
-        if (const auto bpm = pos->getBpm()) tr.bpm = *bpm;
-        if (const auto ppq = pos->getPpqPosition()) tr.ppq = *ppq;
+        // Conserver les entrées historiques des LFO et enveloppes. Les replis de TENSOR
+        // se font dans le pont à partir des seuls repères disponibles et valides.
+        if (const auto bpm = pos->getBpm()) {
+          tr.bpm = *bpm;
+          tr.hasBpm = std::isfinite(*bpm) && *bpm > 0.0;
+        }
+        if (const auto ppq = pos->getPpqPosition()) {
+          tr.ppq = *ppq;
+          tr.hasPpq = std::isfinite(*ppq);
+        }
+        if (const auto samples = pos->getTimeInSamples()) {
+          tr.samples = *samples;
+          tr.hasSamples = true;
+        }
+        if (const auto bar = pos->getPpqPositionOfLastBarStart(); bar && std::isfinite(*bar)) {
+          tr.barStart = *bar;
+          tr.hasBar = true;
+        }
+        if (const auto sig = pos->getTimeSignature(); sig && sig->numerator > 0 && sig->denominator > 0) {
+          tr.numerator = sig->numerator;
+          tr.denominator = sig->denominator;
+          tr.hasSignature = true;
+        }
+        tr.looping = pos->getIsLooping();
+        if (const auto loop = pos->getLoopPoints(); loop && std::isfinite(loop->ppqStart) &&
+            std::isfinite(loop->ppqEnd) && loop->ppqStart < loop->ppqEnd) {
+          tr.loopStart = loop->ppqStart;
+          tr.loopEnd = loop->ppqEnd;
+          tr.hasLoop = true;
+        }
       }
     }
   }

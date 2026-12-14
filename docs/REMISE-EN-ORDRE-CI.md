@@ -198,3 +198,14 @@ compile séparément `render.cpp` et `reference.cpp` pour la référence `b4d73b
 compare 84 paires de rendus, vérifie la détection d’un bit altéré, croise les lectures v6/v7 et compare les
 octets et tirages historiques. INV-01 appelle `check-inventory.sh` pour vérifier la liste et le refus d’un
 résultat absent, doublé, échoué ou d’une interruption. Aucun retrait ni changement des échecs connus.
+
+**Envoi 2** — `tests/expected_results.txt` ajoute six résultats. Dans `tests/tensor-integration/`,
+`drivers.cmake` et `compare.py` vérifient les commandes de compilation et la trace BETA-05 liée au cœur
+(T2-FP-01). `.github/workflows/arch-g4.yml` désigne le candidat qui porte cette cible.
+`CMakeLists.txt` et `tests/core/main.cpp` enregistrent `tests/core/test_tensor_clock.cpp` pour la grille de
+64 échantillons, le transport et les quatre courbes face au séquenceur natif (T2-CLOCK-01, T2-TR-01, T2-CV-01)
+et `tests/core/test_tensor_offline.cpp` pour l’isolation des rendus et autorisations (T2-OFF-01).
+`cmake/Plugin.cmake` et `tests/wrapper/WrapperTests.cpp` enregistrent `tests/wrapper/TensorTests.cpp`
+dans la suite complète pour le transport JUCE, les décalages clavier, le MIDI et les allocations (T2-HOST-01).
+`tests/support/TensorPatterns.h` et `tests/support/TensorTestAccess.h` réservent les motifs et l’accès interne
+aux bancs. Aucun changement de critère existant.

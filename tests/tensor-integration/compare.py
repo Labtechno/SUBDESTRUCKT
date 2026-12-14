@@ -1,8 +1,10 @@
 """TENSOR T2. Piloter les deux constructions indépendantes et comparer les sorties brutes."""
 import argparse
 from hashlib import sha256
+import json
 import math
 from pathlib import Path
+import shlex
 import struct
 import subprocess
 import sys
@@ -87,9 +89,47 @@ def states(args, work):
     return f"{len(files)} fichiers identiques, v6/v7 dans les deux sens et tirages historiques"
 
 
+def floating_point(args, work):
+    def commands(directory):
+        table = json.loads((directory / "compile_commands.json").read_text())
+        for row in table:
+            argv = shlex.split(row["command"])
+            yield argv[argv.index("-o") + 1], argv
+
+    def options(argv):
+        return [v for v in argv[:argv.index("-o")] if not v.startswith("-I")]
+
+    # La liste des unités historiques vient de l'arbre de référence, jamais du candidat.
+    prefix = "CMakeFiles/subdestruckt_core.dir/"
+    prior = {obj: options(cmd) for obj, cmd in commands(args.ref) if obj.startswith(prefix)}
+    now = {obj: cmd for obj, cmd in commands(args.candidate) if obj.startswith(prefix)}
+    unit = prefix + "source/tensor/Sequencer.cpp.o"
+    bridge = prefix + "source/engine/TensorBridge.cpp.o"
+    require(prior and set(now) == set(prior) | {unit, bridge}, "inventaire des objets du cœur")
+    for obj, flags in prior.items():
+        require(flags == options(now[obj]), f"options historiques modifiées pour {obj}")
+    base = prior[prefix + "source/engine/Engine.cpp.o"]
+    require(options(now[bridge]) == base, "options flottantes propagées au pont")
+    require(options(now[unit]) == base + ["-fno-fast-math", "-ffp-contract=off"],
+            "ordre ou portée des options de Sequencer.cpp")
+    require(all("TENSOR_H1B_OBSERVER" not in v for cmd in now.values() for v in cmd),
+            "observateur natif dans le cœur")
+    with (args.out / "fp-commands.txt").open("w") as log:
+        for cmd in now.values():
+            print(shlex.join(cmd), file=log)
+    native, production = (subprocess.check_output([args.candidate / prog], text=True)
+                          for prog in ("tests/tensor/test_beta05", "t2_beta05"))
+    require(native == production and "A1 golden trace:" in production and
+            [s for s in production.splitlines() if s.startswith("BETA-05 ")] ==
+            ["BETA-05 A1 PASS", "BETA-05 A2 PASS", "BETA-05 A6 PASS"], "trace BETA-05 différente ou incomplète")
+    (args.out / "beta05.txt").write_text(production)
+    return f"{len(prior)} unités intactes, calcul strict isolé, trace BETA-05 native et production"
+
+
 CASES = {
     "T2-R1-01": renders,
     "T2-REF-01": states,
+    "T2-FP-01": floating_point,
 }
 
 

@@ -1,0 +1,223 @@
+#include "TensorBridge.h"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+#include "Engine.h"
+
+namespace sbd {
+namespace {
+// Garder de la précision pour les fractions de pas, même à la division la plus brève.
+bool usablePosition(double ppq) noexcept { return std::isfinite(ppq) && std::abs(ppq) < 0x1p32; }
+
+// Une date exacte peut être juste sous la frontière après conversion du repère
+// hôte et addition de la durée. Corriger l'arrondi sans avancer d'un échantillon.
+double snap(double now, double boundary) noexcept {
+  const double ulp = std::numeric_limits<double>::epsilon() * std::max(1.0, std::abs(boundary));
+  return std::abs(now - boundary) <= 4 * ulp ? boundary : now;
+}
+
+bool usableTempo(double bpm, double rate) noexcept {
+  if (!std::isfinite(bpm) || bpm <= 0.0) return false;
+  const double tick = bpm / (60.0 * rate) * tensor::quarter * tensor::batchFrames;
+  // Le plus long Gate avec Swing doit tenir dans les compteurs int natifs.
+  // Borner aussi le nombre de pas de la division la plus rapide dans un lot.
+  return tick > 4 * tensor::quarter / std::numeric_limits<int>::max() &&
+         tick <= 8 * tensor::divisionTicks[tensor::divisionCount - 1];
+}
+}  // namespace
+
+void TensorBridge::Context::prepare(const tensor::Sequencer& model) noexcept {
+  seq = model;
+  clock = {};
+  last = {};
+  output = {};
+  left = 0;
+  bipolar = 0;
+  batches = 0;
+  authorized = false;
+  blocked = false;
+}
+
+void TensorBridge::prepare(double rate) noexcept {
+  rate_ = rate;
+  initial.setSampleRate(rate);
+  live_.prepare(initial);
+  render_.prepare(initial);
+  offline_ = interrupted_ = toggleRun = reset = false;
+  emitted_ = -1;
+}
+
+double TensorBridge::Clock::rawPosition(double rate) const noexcept {
+  return ppq + static_cast<double>(elapsed) * tempo / (60.0 * rate);
+}
+
+double TensorBridge::Clock::position(double rate) const noexcept {
+  const double now = rawPosition(rate);
+  // Un départ au-delà du cycle reste extérieur. Le modulo ne s'applique qu'après
+  // franchissement de la borne droite depuis ce repère.
+  if (loop && ppq < end && snap(now, end) >= end) {
+    const double length = end - start;
+    const double remainder = std::fmod(snap(now, end) - end, length);
+    return snap(remainder, length) == length ? start : start + remainder;
+  }
+  return now;
+}
+
+bool TensorBridge::Clock::update(const TransportInfo& host, double rate) noexcept {
+  if (!host.valid) return false;  // continuer sur le dernier repère, sans inventer d'arête
+  const bool rolling = playing && host.playing;
+  const bool edge = playing != host.playing;
+  const double expected = position(rate);
+  const double raw = rawPosition(rate);
+  const double halfSample = 0.5 * tempo / (60.0 * rate);
+  const bool cycle = host.looping && host.hasLoop && usablePosition(host.loopStart) &&
+                     usablePosition(host.loopEnd) && host.loopStart < host.loopEnd;
+  const bool sameLoop = loop && cycle && start == host.loopStart && end == host.loopEnd;
+  const bool wrap = sameLoop && ppq < end && raw >= end - halfSample;
+  const bool sampleJump = rolling && haveSamples && host.hasSamples && host.samples != samples;
+  const bool supplied = host.hasPpq && usablePosition(host.ppq);
+  double next = supplied ? host.ppq : expected;
+  // Certaines stations signalent la position linéaire du bloc qui traverse le cycle.
+  if (wrap && supplied && next >= end && std::abs(next - raw) <= halfSample) next = expected;
+  const bool atStart = wrap && std::abs(next - start) <= halfSample && std::abs(raw - end) <= halfSample;
+  const bool moved = rolling && std::abs(next - expected) > halfSample && !atStart;
+  if (sampleJump && !wrap && !supplied) {
+    // Sans PPQ, intégrer seulement l'écart de position projet au dernier tempo fiable.
+    const double delta = static_cast<double>(host.samples) - static_cast<double>(samples);
+    const double projected = expected + delta * tempo / (60.0 * rate);
+    if (usablePosition(projected)) next = projected;
+  }
+  if (host.hasSamples) {
+    haveSamples = true;
+    samples = host.samples;
+  }
+  known = true;
+  playing = host.playing;
+  const double bpm = host.hasBpm && usableTempo(host.bpm, rate) ? host.bpm : tempo;
+  // En l'absence de PPQ, garder le même repère entier entre deux changements.
+  if (supplied || sampleJump || edge || wrap || bpm != tempo || ((cycle || loop) && !sameLoop)) {
+    ppq = next;
+    elapsed = 0;
+  }
+  tempo = bpm;
+  if (host.hasSignature && host.numerator > 0 && host.denominator > 0) {
+    numerator = host.numerator;
+    denominator = host.denominator;
+  }
+  if (host.hasBar && usablePosition(host.barStart) && host.barStart <= next && next - host.barStart < barLength())
+    barOrigin = host.barStart;
+  loop = cycle;
+  start = cycle ? host.loopStart : 0.0;
+  end = cycle ? host.loopEnd : 0.0;
+  return edge || moved || (sampleJump && !wrap);
+}
+
+tensor::Transport TensorBridge::Clock::atBatch(double rate) const noexcept {
+  const double current = position(rate);
+  const double positionPpq = snap(current, std::round(current));
+  const double length = barLength();
+  const double nearestBar = barOrigin + std::round((positionPpq - barOrigin) / length) * length;
+  const double now = snap(positionPpq, nearestBar);
+  const double bar = now == nearestBar ? nearestBar : barOrigin + std::floor((now - barOrigin) / length) * length;
+  tensor::Transport t;
+  t.hostPattern = true;  // A1, ancre fixe zéro
+  t.playing = playing;
+  t.tempo = tempo;
+  t.position = now * tensor::quarter;
+  t.barStart = bar * tensor::quarter;
+  t.numerator = numerator;
+  t.denominator = denominator;
+  t.loopEnabled = loop;
+  t.loopStart = start * tensor::quarter;
+  t.loopEnd = end * tensor::quarter;
+  return t;
+}
+
+void TensorBridge::beginBlock(const TransportInfo& host, bool authorized) noexcept {
+  const bool switched = offline_ != host.offline;
+  offline_ = host.offline;
+  if (switched && offline_) render_.prepare(initial);
+  auto& c = active();
+  const bool moved = c.clock.update(host, rate_);
+  interrupted_ = switched || moved || reset || c.authorized != authorized;
+  if (interrupted_) emitted_ = -1;
+  if (moved || reset) c.blocked = false;
+  if (!authorized) {
+    if (c.authorized) release();
+    toggleRun = reset = false;
+    return;
+  }
+  if (moved || reset || !c.authorized) c.left = 0;
+  c.authorized = true;
+}
+
+void TensorBridge::renderBatch() noexcept {
+  auto& c = active();
+  c.last = c.clock.atBatch(rate_);
+  c.left = tensor::batchFrames;
+  if (!c.authorized) return;
+  std::uint64_t visits[tensor::curveCount];
+  for (int i = 0; i < tensor::curveCount; ++i) visits[i] = c.seq.curveObservation(i).event;
+  c.output = tensor::applyOutputSwitches(c.seq.render(c.last, toggleRun && c.clock.known, reset), switches);
+  toggleRun = reset = false;
+  ++c.batches;
+  // Le séquenceur échantillonne chaque polarité à une visite distincte (Swing).
+  for (int i = 0; i < tensor::curveCount; ++i) {
+    if (c.seq.curveObservation(i).event == visits[i]) continue;
+    const unsigned bit = 1u << i;
+    if (c.seq.drift(i).settings.bipolar) c.bipolar |= bit;
+    else c.bipolar &= ~bit;
+  }
+}
+
+void TensorBridge::advance(int count) noexcept {
+  auto& c = active();
+  c.left -= count;
+  if (!c.clock.playing) return;
+  c.clock.elapsed += static_cast<std::uint64_t>(count);
+  if (c.clock.haveSamples) {
+    if (c.clock.samples <= std::numeric_limits<std::int64_t>::max() - count) c.clock.samples += count;
+    else c.clock.haveSamples = false;
+  }
+}
+
+TensorBridge::Front TensorBridge::takeFront() noexcept {
+  auto& c = active();
+  Front change;
+  if (c.output.gate <= 0.0) {
+    c.blocked = false;
+    change.off = emitted_;
+    emitted_ = -1;
+  } else if (!c.blocked) {
+    const int pitch = std::clamp(static_cast<int>(std::lround(127.0 * c.output.pitch)), 0, 127);
+    if (pitch != emitted_) {
+      change.on = pitch;
+      change.velocity = std::clamp(static_cast<int>(std::lround(127.0 * c.output.gate)), 1, 127);
+      change.off = emitted_;
+      emitted_ = pitch;
+    }
+  }
+  return change;
+}
+
+void TensorBridge::silenceNotes() noexcept {
+  // CC123 ne coupe pas l'horloge. Attendre la fin du Gate déjà engagé.
+  active().blocked = output().gate > 0;
+  emitted_ = -1;
+}
+
+void TensorBridge::release() noexcept {
+  auto& c = active();
+  emitted_ = -1;
+  c.blocked = false;
+  c.authorized = false;
+  c.seq.localRun = c.seq.running = false;
+  c.seq.resyncState = tensor::ResyncState::Idle;
+  c.output = {};
+  c.left = 0;
+  interrupted_ = true;
+  toggleRun = reset = false;
+}
+}  // namespace sbd

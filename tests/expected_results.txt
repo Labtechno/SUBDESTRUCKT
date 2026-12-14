@@ -601,3 +601,9 @@ tensor TENSOR-H1B-REUSE
 # TENSOR T2 · comparaison indépendante dans ARCH-G4
 t2 T2-R1-01
 t2 T2-REF-01
+t2 T2-FP-01
+core T2-CLOCK-01
+core T2-TR-01
+core T2-CV-01
+core T2-OFF-01
+wrapper T2-HOST-01

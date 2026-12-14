@@ -26,6 +26,8 @@ void runTopologyTests();
 void runCrossSwitchTests();
 void runStateTests();
 void runEngineTests();
+void test_tensor_clock();
+void test_tensor_offline();
 void runG4Tests();
 void runG4FeatureTests();
 void runFilterTests();
@@ -66,6 +68,8 @@ int main() {
   run("crossswitch", runCrossSwitchTests);
   run("state", runStateTests);
   run("engine", runEngineTests);
+  run("tensor", test_tensor_clock);
+  run("tensor", test_tensor_offline);
   run("g4", runG4Tests);
   run("g4features", runG4FeatureTests);
   run("filters", runFilterTests);

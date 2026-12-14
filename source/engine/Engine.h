@@ -33,6 +33,7 @@
 #include "MidiEvent.h"
 #include "ModRuntime.h"
 #include "Telemetry.h"
+#include "TensorBridge.h"
 #include "AutonomyGate.h"
 #include "TopologyExchange.h"
 
@@ -63,6 +64,12 @@ struct TransportInfo {
   bool offline = false;    // ARCH-G4.3 : traitement hors temps réel (VST3 kOffline) : rendu
   double bpm = 120.0;
   double ppq = 0.0;  // position en noires au début du bloc
+  // Champs optionnels de l'hôte. Un zéro reçu diffère d'une donnée absente.
+  bool hasBpm = false, hasPpq = false, hasSamples = false;
+  bool hasBar = false, hasSignature = false, looping = false, hasLoop = false;
+  std::int64_t samples = 0;
+  double barStart = 0.0, loopStart = 0.0, loopEnd = 0.0;  // noires
+  int numerator = 4, denominator = 4;
 };
 
 // Captures R2 à restaurer (préparées hors RT, publiées au thread audio).
@@ -165,6 +172,7 @@ class Engine {
   long long testTiltReductions() const noexcept { return smTiltReductions_; }
 
  private:
+  friend struct TensorTestAccess;
   enum class Transition { Idle = 0, FadeOut = 1, FadeIn = 2 };
   static constexpr int kMaxEvents = 1024;
 
@@ -230,6 +238,9 @@ class Engine {
   std::array<MidiEvent, kMaxEvents> events_{};
   std::array<MidiEvent, kMaxEvents> chunkEvents_{};
   TransportInfo transport_;
+  // Hors pile et préparé avant traitement. Aucun motif actif dans les mémoires d'usine.
+  std::unique_ptr<TensorBridge> tensor_ = std::make_unique<TensorBridge>();
+  bool tensorActive_ = false;
   double ppqAtSample_ = 0.0;
 
   // paramètres : Base lissée (rampes) puis Effective (après modulation)
