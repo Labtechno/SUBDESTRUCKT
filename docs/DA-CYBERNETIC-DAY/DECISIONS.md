@@ -262,3 +262,14 @@ Portée : le nettoyage du dossier `~/DEV` du Mac est reporté ; rien n'y a été
 dossiers sont connus). La demande d'accès au dossier DEV ouverte dans l'application Claude du Mac n'a pas été acceptée.
 Le développement passe à Codex ; Claude reste chef de projet ; le propriétaire relaie les messages entre les deux
 conversations. Passation : `docs/PASSATION-CODEX-2026-12-13.md`.
+
+## Essai sur le Mac et chef de projet, 14 décembre 2026
+
+Messages du propriétaire dans la première conversation Claude (celle du 13 décembre au matin), recopiés mot pour mot :
+
+- vers 9 h 24, après l'essai de `0384b5ef6478d8deddfd885b085da0f631704c7c` avec `tools/local-build/try_workflow_macos.sh` : « Ok c'est installer et ça fonctionne bien » ;
+- vers 9 h 27, ne retrouvant pas la conversation chef de projet du 13 décembre : « je la trouve pas tu deviens chef de projet ».
+
+Portée : cette conversation redevient la conversation Claude chef de projet. Le relais du développement à Codex
+(`PASSATION-CODEX-2026-12-13.md`) et la pause de l'interface restent en vigueur ; aucun travail n'est engagé sans
+nouvelle demande du propriétaire.
