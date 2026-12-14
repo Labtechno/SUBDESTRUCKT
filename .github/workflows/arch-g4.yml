@@ -314,10 +314,11 @@ jobs:
           # RTSan interrompt le processus a la premiere violation : PASS si la suite est allee au bout (ligne de
           # synthese presente) sans aucun rapport RealtimeSanitizer. Les echecs fonctionnels connus sont juges par
           # la barriere du job principal (tests/known_failures.txt).
-          if grep -q "^core_tests :" out/rtsan_tests.log && ! grep -q "RealtimeSanitizer" out/rtsan_tests.log; then
+          if grep -q "^core_tests :" out/rtsan_tests.log && ! grep -q "RealtimeSanitizer" out/rtsan_tests.log &&
+             [ "$(grep -c '^RESULT T2-RT-01 ' out/rtsan_tests.log)" = 1 ] && grep -q '^RESULT T2-RT-01 PASS ' out/rtsan_tests.log; then
             echo "RESULT G-18rt PASS RealtimeSanitizer ($(cat out/rtsan_toolchain.txt)) : 0 violation dans Engine::process sur l'ensemble des tests du coeur" | tee -a out/rtsan_tests.log
           else
-            echo "RESULT G-18rt FAIL RealtimeSanitizer : violation detectee ou suite interrompue (code $r)" | tee -a out/rtsan_tests.log
+            echo "RESULT G-18rt FAIL RealtimeSanitizer : violation, suite interrompue ou T2-RT-01 non valide (code $r)" | tee -a out/rtsan_tests.log
             grep -A12 "RealtimeSanitizer" out/rtsan_tests.log | head -40 || true
             exit 1
           fi

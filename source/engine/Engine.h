@@ -189,10 +189,18 @@ class Engine {
   void spectralUpdate(double x, double y, double absInc, const int* zt, const double* zv, const double* zs) noexcept;
   double readOpWave(int op, int wave, double phase, double inc) const noexcept;
   void handleEvent(const MidiEvent& e) noexcept;
-  void noteOn(int note, int velocity) noexcept;
-  void noteOff(int note) noexcept;
+  using Origin = MidiEvent::Origin;
+  struct HeldNote {
+    int pitch, velocity;
+    Origin origin;
+  };
+  int heldIndex(int pitch, Origin origin) const noexcept;
+  void eraseHeld(int index) noexcept;
+  void noteOn(int note, int velocity, Origin origin, int tiedFrom = -1) noexcept;
+  void noteOff(int note, Origin origin) noexcept;
+  void mergeTensor(int offset) noexcept;
   void releaseGateIfIdle() noexcept;
-  int selectNote() const noexcept;
+  const HeldNote& selectNote() const noexcept;
   void triggerVoice(bool retrigger, bool gateOpened, bool newNote) noexcept;
   void updateF0() noexcept;
   void beginTransition(CompiledTopology* incoming) noexcept;
@@ -240,7 +248,8 @@ class Engine {
   TransportInfo transport_;
   // Hors pile et préparé avant traitement. Aucun motif actif dans les mémoires d'usine.
   std::unique_ptr<TensorBridge> tensor_ = std::make_unique<TensorBridge>();
-  bool tensorActive_ = false;
+  bool tensorActive_ = false, tensorNotes_ = false;
+  std::uint64_t tensorSegments_ = 0, tensorRetriggers_ = 0;
   double ppqAtSample_ = 0.0;
 
   // paramètres : Base lissée (rampes) puis Effective (après modulation)
@@ -276,7 +285,8 @@ class Engine {
   RngStream mutRng_;
 
   // voix (V1 monophonique)
-  std::array<std::uint8_t, 128> stack_{};
+  std::array<HeldNote, 128 + 2> stack_{};  // 128 touches et le chevauchement de deux hauteurs liées
+  Origin currentOrigin_ = Origin::Keyboard;
   std::array<bool, 128> sustained_{};
   int stackSize_ = 0;
   int currentNote_ = 60;

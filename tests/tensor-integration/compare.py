@@ -41,7 +41,7 @@ def verify_audio(data, name, rate, played_init):
 def renders(args, work):
     states = work / "presets"
     states.mkdir()
-    builds = {"ref": args.ref, "candidate": args.candidate}
+    builds = {"ref": args.ref, "candidate": args.candidate, "forced": args.candidate}
     names = {f"{p:02}-{scenario}-{k}.bin": (rate, p == 0 and scenario != "A")
              for p in range(7) for scenario in "ABCD" for k, rate in enumerate((44100, 48000, 96000))}
     for mode, build in builds.items():
@@ -49,25 +49,35 @@ def renders(args, work):
         dest.mkdir()
         subprocess.run([build / "t2_render", states, dest, mode], check=True)
         require({f.name for f in dest.iterdir()} == set(names), f"{mode} inventaire des rendus")
+    first_error = None
     with (args.out / "r1-sha256.txt").open("w") as log:
         for name, (rate, played) in names.items():
-            samples = []
+            samples = {}
             for mode in builds:
                 data = (work / mode / name).read_bytes()
                 print(mode, name, sha256(data).hexdigest(), file=log)
-                samples.append(data)
-            identical(name, *samples)
-            verify_audio(samples[0], name, rate, played)
+                samples[mode] = data
+            try:
+                for mode in ("candidate", "forced"):
+                    identical(f"{mode}/{name}", samples["ref"], samples[mode])
+                verify_audio(samples["ref"], name, rate, played)
+            except ValueError as exc:
+                # Terminer l'inventaire des trois empreintes même en cas d'écart.
+                if first_error is None:
+                    first_error = str(exc)
+    if first_error is not None:
+        (args.out / "r1-difference.txt").write_text(first_error + "\n")
+        raise ValueError(first_error)
     # Contrôle négatif sur les bits de la première valeur du canal gauche.
-    probe = bytearray(samples[0])
+    probe = bytearray(samples["ref"])
     probe[4] ^= 1
     try:
-        identical(name, samples[0], probe)
+        identical(name, samples["ref"], probe)
     except ValueError as exc:
         require("octet 4," in str(exc), "mauvaise localisation du bit altéré")
     else:
         raise ValueError("un bit altéré est passé inaperçu")
-    return "84 paires stéréo, latences et bits identiques, altération d'un bit détectée"
+    return "84 paires stéréo + 84 à pont vide forcé, latences et bits identiques, altération d'un bit détectée"
 
 
 def states(args, work):

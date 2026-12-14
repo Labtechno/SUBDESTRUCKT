@@ -14,12 +14,14 @@ struct MidiEvent {
   std::uint8_t note = 60;    // note, ou numéro de contrôleur
   std::uint8_t velocity = 100;
   std::int16_t value = 0;    // pitch bend -8192..8191, valeur CC/pression 0..127
+  enum class Origin : std::uint8_t { Keyboard, Tensor };
+  Origin origin = Origin::Keyboard;
 
-  static MidiEvent noteOn(int offset, int note, int velocity) {
-    return MidiEvent{offset, Type::NoteOn, static_cast<std::uint8_t>(note), static_cast<std::uint8_t>(velocity), 0};
+  static MidiEvent noteOn(int offset, int note, int velocity, Origin origin = Origin::Keyboard) {
+    return MidiEvent{offset, Type::NoteOn, static_cast<std::uint8_t>(note), static_cast<std::uint8_t>(velocity), 0, origin};
   }
-  static MidiEvent noteOff(int offset, int note) {
-    return MidiEvent{offset, Type::NoteOff, static_cast<std::uint8_t>(note), 0, 0};
+  static MidiEvent noteOff(int offset, int note, Origin origin = Origin::Keyboard) {
+    return MidiEvent{offset, Type::NoteOff, static_cast<std::uint8_t>(note), 0, 0, origin};
   }
   static MidiEvent allSoundOff(int offset) { return MidiEvent{offset, Type::AllSoundOff, 0, 0, 0}; }
   static MidiEvent allNotesOff(int offset) { return MidiEvent{offset, Type::AllNotesOff, 0, 0, 0}; }

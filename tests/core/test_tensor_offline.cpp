@@ -107,13 +107,38 @@ void repeated(bool normal, bool cancel) {
       TK_CHECK(run.engine.autonomyAuthorized() == normal);
       TK_CHECK(Trace(run.engine) == Trace(direct.engine));
       TK_CHECK(Access::gate(run.engine) == Access::gate(direct.engine));
-      if (Access::gate(run.engine)) TK_CHECK(Access::note(run.engine) == Access::note(direct.engine));
+      TK_CHECK(Access::size(run.engine) == Access::size(direct.engine));
+      if (Access::gate(run.engine)) {
+        TK_CHECK(Access::note(run.engine) == Access::note(direct.engine));
+        TK_CHECK(Access::velocity(run.engine) == Access::velocity(direct.engine));
+      }
       live += n;
     }
   }
   TK_CHECK(active && first.size() == 384 && first.back().batches == 384);
   run.block(live, 17, false, false);
   TK_CHECK(!Access::gate(run.engine) && run.bridge.output().gate == 0);
+}
+
+void returnDuringGate() {
+  Run run;
+  t2::gates(run.bridge.initial);
+  TK_CHECK(run.engine.prepare(48000, 256));
+  run.block(0, 17, false);
+  TK_CHECK(Access::held(run.engine, 60, true) && Access::velocity(run.engine) == 1);
+  run.block(12032, 63, true);
+  TK_CHECK(Access::held(run.engine, 67, true) && Access::velocity(run.engine) == 64);
+  TK_CHECK(!Access::held(run.engine, 60, true));
+  run.block(17, 1, false);
+  TK_CHECK(Access::held(run.engine, 60, true) && Access::velocity(run.engine) == 1);
+  TK_CHECK(!Access::held(run.engine, 67, true) && run.bridge.remaining() == 46);
+  run.block(18, 1, false, false);
+  TK_CHECK(!Access::gate(run.engine) && Access::size(run.engine) == 0);
+  run.engine.setDrone(true);
+  run.block(12032, 63, true);
+  TK_CHECK(Access::held(run.engine, 67, true));
+  run.block(18, 1, false, false);
+  TK_CHECK(!Access::gate(run.engine) && Access::size(run.engine) == 0 && run.engine.telemetry().drone.load());
 }
 
 void permissions() {
@@ -146,6 +171,7 @@ void test_tensor_offline() {
   chunks();
   for (bool normal : {false, true})
     for (bool cancel : {false, true}) repeated(normal, cancel);
+  returnDuringGate();
   permissions();
   tk::result("T2-OFF-01", tk::state().failures == before,
              "retour direct, 2 exports x 384 lots, fin et annulation, autorisations, Inconnu et Panic");

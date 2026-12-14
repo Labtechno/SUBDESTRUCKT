@@ -607,3 +607,8 @@ core T2-TR-01
 core T2-CV-01
 core T2-OFF-01
 wrapper T2-HOST-01
+core T2-NOTE-01
+core T2-TIE-01
+core T2-VOICE-01
+core T2-SAFE-01
+core T2-RT-01

@@ -14,5 +14,11 @@ struct TensorTestAccess {
   static bool gate(const Engine& e) { return e.gate_; }
   static int note(const Engine& e) { return e.currentNote_; }
   static int velocity(const Engine& e) { return e.velocity_; }
+  static int size(const Engine& e) { return e.stackSize_; }
+  static bool held(const Engine& e, int pitch, bool tensor) {
+    return e.heldIndex(pitch, tensor ? MidiEvent::Origin::Tensor : MidiEvent::Origin::Keyboard) >= 0;
+  }
+  static std::uint64_t segments(const Engine& e) { return e.tensorSegments_; }
+  static std::uint64_t retriggers(const Engine& e) { return e.tensorRetriggers_; }
 };
 }  // namespace sbd

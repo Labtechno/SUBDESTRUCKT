@@ -14,6 +14,14 @@
 #include <string>
 #include <vector>
 
+#ifdef T2_CANDIDATE
+#include "tests/support/TensorTestAccess.h"
+
+namespace sbd {
+Engine& TensorTestAccess::engine(SubdestrucktProcessor& processor) { return processor.engine_; }
+}  // namespace sbd
+#endif
+
 namespace {
 namespace fs = std::filesystem;
 using namespace sbd;
@@ -92,7 +100,55 @@ void keyboard(juce::MidiBuffer& midi, char scene, int rate) {
   }
 }
 
-void render(const fs::path& output, size_t preset, PluginState state, char scene, int config) {
+#ifdef T2_CANDIDATE
+void checkEmpty(const tensor::Sequencer& s) {
+  const auto encode = [](const tensor::Pattern& pattern) {
+    char ab[tensor::encodedSize + 1], cd[tensor::extraCurvesSize + 1];
+    tensor::encodePattern(pattern, ab);
+    tensor::encodeExtraCurves(pattern, cd);
+    return std::string(ab) + cd;
+  };
+  const auto empty = encode(tensor::Pattern{});
+  for (const auto& pattern : s.patterns)
+    if (encode(pattern) != empty) throw std::runtime_error("mémoire TENSOR différente du défaut T1");
+}
+
+struct EmptyPass {
+  // Le retour du rendu restaure le compteur direct, y compris si le droit temporaire prend fin.
+  struct Progress {
+    std::uint64_t batches = 0;
+    int remaining = 0;
+  } live, offline;
+  std::uint64_t segments = 0;
+
+  void observe(const Engine& e, bool rendering, int start, int n, int panicEnd, const juce::MidiBuffer& midi) {
+    const auto& b = TensorTestAccess::bridge(e);
+    auto& previous = rendering ? offline : live;
+    if (previous.batches == 0) checkEmpty(b.sequencer());
+    if (b.sequencer().localRun || std::fpclassify(b.output().gate) != FP_ZERO || b.emitted() != -1)
+      throw std::runtime_error("RUN ou note TENSOR à vide au bloc " + std::to_string(start));
+    if (e.autonomyAuthorized() && n > previous.remaining && b.batches() <= previous.batches)
+      throw std::runtime_error("lot TENSOR absent au bloc " + std::to_string(start));
+    previous = {b.batches(), b.remaining()};
+
+    // Aucun bloc du pilote ne dépasse le maximum préparé. Seuls les offsets MIDI
+    // distincts et la fin de la rampe Panic (5 ms) coupent le rendu historique.
+    ++segments;
+    int last = 0;
+    for (const auto event : midi) {
+      if (event.samplePosition != last) ++segments;
+      last = event.samplePosition;
+    }
+    if (start < panicEnd && panicEnd < start + n) ++segments;
+    const auto actual = TensorTestAccess::segments(e);
+    if (actual != segments)
+      throw std::runtime_error("bloc " + std::to_string(start) + ", segments DSP " +
+                               std::to_string(actual) + " au lieu de " + std::to_string(segments));
+  }
+};
+#endif
+
+void render(const fs::path& output, size_t preset, PluginState state, char scene, int config, [[maybe_unused]] bool forced) {
   const int rate = rates[config];
   const int maximum = config == 0 ? 512 : config == 1 ? 257 : 256;
   const Quality quality = config == 2 ? Quality::High : Quality::Normal;
@@ -107,6 +163,15 @@ void render(const fs::path& output, size_t preset, PluginState state, char scene
   processor->setQuality(quality);
   processor->setPlayHead(&host);
   processor->setNonRealtime(scene == 'D');
+#ifdef T2_CANDIDATE
+  EmptyPass pass;
+  if (forced) {
+    auto& engine = TensorTestAccess::engine(*processor);
+    checkEmpty(TensorTestAccess::bridge(engine).initial);
+    TensorTestAccess::activate(engine);
+  }
+  const int panicEnd = scene == 'C' ? 3 * rate / 2 + static_cast<int>(std::lround(0.005 * rate)) : -1;
+#endif
   processor->prepareToPlay(rate, maximum);
   if (!processor->engine().setup().supported || processor->quality() != quality || processor->snapshotState().seed != state.seed)
     throw std::runtime_error("préparation, qualité ou graine incorrecte");
@@ -126,6 +191,9 @@ void render(const fs::path& output, size_t preset, PluginState state, char scene
     juce::MidiBuffer midi;
     midi.addEvents(events, start, n, -start);
     processor->processBlock(buffer, midi);
+#ifdef T2_CANDIDATE
+    if (forced) pass.observe(processor->engine(), processor->isNonRealtime(), start, n, panicEnd, midi);
+#endif
     if (latency < 0 || latency != processor->getLatencySamples()) throw std::runtime_error("latence invalide ou instable");
     for (int i = 0; i < n; ++i)
       for (int ch = 0; ch < 2; ++ch)
@@ -133,6 +201,14 @@ void render(const fs::path& output, size_t preset, PluginState state, char scene
     start += n;
     ++block;
   }
+#ifdef T2_CANDIDATE
+  if (forced) {
+    if ((scene == 'D' ? pass.offline : pass.live).batches == 0)
+      throw std::runtime_error("aucun lot TENSOR dans le contexte essayé");
+    std::cout << output.filename().string() << " lots directs " << pass.live.batches
+              << ", lots export " << pass.offline.batches << ", segments DSP " << pass.segments << '\n';
+  }
+#endif
   processor->releaseResources();
   static_assert(sizeof(float) == 4);
   const auto header = static_cast<std::uint32_t>(latency);
@@ -147,13 +223,18 @@ void render(const fs::path& output, size_t preset, PluginState state, char scene
 int main(int argc, char** argv) {
   std::string current;
   try {
-    if (argc != 4 || (std::string(argv[3]) != "ref" && std::string(argv[3]) != "candidate"))
-      throw std::runtime_error("usage : render <entrées> <sorties> <ref|candidate>");
+    const std::string mode = argc == 4 ? argv[3] : "";
+#ifdef T2_CANDIDATE
+    if (mode != "candidate" && mode != "forced")
+      throw std::runtime_error("usage : render <entrées> <sorties> <candidate|forced>");
+#else
+    if (mode != "ref") throw std::runtime_error("usage : render <entrées> <sorties> ref");
+#endif
     juce::ScopedJuceInitialiser_GUI juceInit;
     const fs::path inputs = argv[1], outputs = argv[2];
     fs::create_directories(outputs);
     MidiLearnMap::setPathOverride((outputs / "empty-midi-profile").string());
-    if (std::string(argv[3]) == "ref") {
+    if (mode == "ref") {
       fs::create_directories(inputs);
       const auto bank = factoryPresets();
       if (bank.size() != names.size()) throw std::runtime_error("nombre de presets de référence incorrect");
@@ -177,9 +258,9 @@ int main(int argc, char** argv) {
       for (char scene : {'A', 'B', 'C', 'D'})
         for (int config = 0; config < 3; ++config) {
           current = key + "-" + scene + "-" + std::to_string(config) + ".bin";
-          render(outputs / current, i, state, scene, config);
+          render(outputs / current, i, state, scene, config, mode == "forced");
         }
-      std::cout << argv[3] << " " << names[i] << " (12 rendus)" << std::endl;
+      std::cout << mode << " " << names[i] << " (12 rendus)" << std::endl;
     }
     return 0;
   } catch (const std::exception& e) {

@@ -80,6 +80,8 @@ if(SUBDESTRUCKT_BUILD_TESTS)
     tests/core/test_engine.cpp
     tests/core/test_tensor_clock.cpp
     tests/core/test_tensor_offline.cpp
+    tests/core/test_tensor_voice.cpp
+    tests/core/test_tensor_safety.cpp
     tests/core/test_g4.cpp
     tests/core/test_g4_features.cpp
     tests/core/test_g4_filters.cpp

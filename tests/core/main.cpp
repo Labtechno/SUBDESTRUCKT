@@ -28,6 +28,8 @@ void runStateTests();
 void runEngineTests();
 void test_tensor_clock();
 void test_tensor_offline();
+void test_tensor_voice();
+void test_tensor_safety();
 void runG4Tests();
 void runG4FeatureTests();
 void runFilterTests();
@@ -70,6 +72,8 @@ int main() {
   run("engine", runEngineTests);
   run("tensor", test_tensor_clock);
   run("tensor", test_tensor_offline);
+  run("tensor", test_tensor_voice);
+  run("tensor", test_tensor_safety);
   run("g4", runG4Tests);
   run("g4features", runG4FeatureTests);
   run("filters", runFilterTests);

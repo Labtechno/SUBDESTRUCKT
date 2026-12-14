@@ -178,6 +178,11 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q) {
   setup_.delay = makeT2Delay(setup_.engineRate);
   setup_.supported = K > 0 && setup_.delay.valid;
   if (setup_.supported) tensor_->prepare(hostRate);
+  tensorSegments_ = tensorRetriggers_ = 0;
+  tensorNotes_ = false;
+  for (const auto& pattern : tensor_->initial.patterns)
+    for (int step = 0; step < pattern.length; ++step)
+      tensorNotes_ |= (pattern.steps[step] & 128) != 0;
   decL_ = Decimator(setup_.oversampling);
   decR_ = Decimator(setup_.oversampling);
   setup_.decimatorLatency = setup_.supported ? decL_.latencyHostSamples() : 0;
@@ -275,6 +280,7 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q) {
   sustained_.fill(false);
   gate_ = false;
   currentNote_ = 60;
+  currentOrigin_ = Origin::Keyboard;
   velocity_ = 100;
   bend_ = 0.0;
   sustainPedal_ = false;
@@ -519,7 +525,16 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     }
     return;
   }
-  if (tensorActive_) tensor_->beginBlock(transport_, auth_.authorized());
+  if (tensorActive_) {
+    const int previous = tensor_->emitted();
+    tensor_->beginBlock(transport_, auth_.authorized());
+    if (tensor_->interrupted() && previous >= 0) noteOff(previous, Origin::Tensor);
+    if (auth_.returnedToRealtime() && gate_ && !stackSize_ && currentOrigin_ == Origin::Tensor) {
+      // La tenue par Drone ne peut pas transférer la note de l'export dans la lecture directe.
+      gate_ = false;
+      for (auto& envelope : envs_) envelope.noteOff();
+    }
+  }
   if (numSamples <= setup_.maxBlock) {
     processChunk(outL, outR, numSamples, events, numEvents, preDcTap);
     return;
@@ -698,12 +713,19 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
   }
   int pos = 0, ei = 0;
   while (pos < n) {
+    // Sécurité, expression et relâchements clavier précèdent l'attaque du pont.
+    while (ei < cnt && events_[static_cast<size_t>(ei)].offset == pos &&
+           events_[static_cast<size_t>(ei)].type != MidiEvent::Type::NoteOn)
+      handleEvent(events_[static_cast<size_t>(ei++)]);
+    if (tensorActive_ && tensorNotes_ && auth_.authorized()) mergeTensor(pos);
+    // À date égale, les touches sont donc les dernières attaques, dans leur ordre d'arrivée.
     while (ei < cnt && events_[static_cast<size_t>(ei)].offset == pos) handleEvent(events_[static_cast<size_t>(ei++)]);
     int end = n;
     if (ei < cnt) end = std::min(end, events_[static_cast<size_t>(ei)].offset);
     if (panicActive_) end = std::min(end, pos + std::max(panicLeft_, 1));
     // Horloge hôte. Ne pas introduire de coupure supplémentaire dans le rendu DSP à vide.
     if (tensorActive_ && auth_.authorized()) {
+      if (tensorNotes_) end = std::min(end, pos + tensor_->remaining());
       for (int cursor = pos; cursor < end;) {
         if (tensor_->remaining() == 0) tensor_->renderBatch();
         const int frames = std::min(tensor_->remaining(), end - cursor);
@@ -711,6 +733,7 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
         cursor += frames;
       }
     }
+    if (tensorActive_) ++tensorSegments_;
     renderSegment(pos, end, outL, outR, tap);
     pos = end;
     if (panicActive_ && panicLeft_ <= 0) {  // fin de rampe : purge à une frontière de segment
@@ -1716,14 +1739,29 @@ void Engine::updateF0() noexcept {
   src_[static_cast<size_t>(ModSource::Note)] = (currentNote_ - 60) / 60.0;
 }
 
-int Engine::selectNote() const noexcept {
+int Engine::heldIndex(int pitch, Origin origin) const noexcept {
+  for (int i = 0; i < stackSize_; ++i) {
+    const auto& key = stack_[static_cast<size_t>(i)];
+    if (key.pitch == pitch && key.origin == origin) return i;
+  }
+  return -1;
+}
+
+void Engine::eraseHeld(int index) noexcept {
+  for (int j = index + 1; j < stackSize_; ++j)
+    stack_[static_cast<size_t>(j - 1)] = stack_[static_cast<size_t>(j)];
+  --stackSize_;
+}
+
+const Engine::HeldNote& Engine::selectNote() const noexcept {
   const int pr = ch(ParamId::VoicePriority);
-  int n = stack_[static_cast<size_t>(stackSize_ - 1)];
-  if (pr == 1)
-    for (int i = 0; i < stackSize_; ++i) n = std::min(n, static_cast<int>(stack_[static_cast<size_t>(i)]));
-  else if (pr == 2)
-    for (int i = 0; i < stackSize_; ++i) n = std::max(n, static_cast<int>(stack_[static_cast<size_t>(i)]));
-  return n;
+  if (pr == 0) return stack_[static_cast<size_t>(stackSize_ - 1)];
+  const HeldNote* best = &stack_[0];
+  for (int i = 1; i < stackSize_; ++i) {
+    const auto& key = stack_[static_cast<size_t>(i)];
+    if (pr == 1 ? key.pitch < best->pitch : key.pitch > best->pitch) best = &key;
+  }
+  return *best;
 }
 
 void Engine::triggerVoice(bool retrigger, bool gateOpened, bool newNote) noexcept {
@@ -1736,6 +1774,7 @@ void Engine::triggerVoice(bool retrigger, bool gateOpened, bool newNote) noexcep
     if (go) envs_[static_cast<size_t>(k)].noteOn();
   }
   if (!retrigger) return;
+  if (tensorActive_) ++tensorRetriggers_;
   noteOnEdge_ = true;  // excitation « Note » des filtres/résonateurs
   for (int k = 0; k < 4; ++k) {
     const int o = idx(ParamId::Lfo1Shape) + 6 * k;
@@ -1762,6 +1801,17 @@ void Engine::triggerVoice(bool retrigger, bool gateOpened, bool newNote) noexcep
     for (int n = 1; n < kNumNodes; ++n) lines_[static_cast<size_t>(n)].reset();
 }
 
+void Engine::mergeTensor(int offset) noexcept {
+  if (tensor_->remaining() == 0) tensor_->renderBatch();
+  const auto front = tensor_->takeFront();
+  if (front.on >= 0 && front.off >= 0)
+    noteOn(front.on, front.velocity, Origin::Tensor, front.off);
+  else if (front.off >= 0)
+    handleEvent(MidiEvent::noteOff(offset, front.off, Origin::Tensor));
+  else if (front.on >= 0)
+    handleEvent(MidiEvent::noteOn(offset, front.on, front.velocity, Origin::Tensor));
+}
+
 void Engine::handleEvent(const MidiEvent& ev) noexcept {
   switch (ev.type) {
     case MidiEvent::Type::AllSoundOff:  // Panic (P0-C06) : rampe, purge, Drone désarmé
@@ -1780,6 +1830,7 @@ void Engine::handleEvent(const MidiEvent& ev) noexcept {
       ++panics_;
       break;
     case MidiEvent::Type::AllNotesOff:
+      if (tensorActive_) tensor_->silenceNotes();
       stackSize_ = 0;
       sustained_.fill(false);
       if (!droneEff()) {
@@ -1787,12 +1838,12 @@ void Engine::handleEvent(const MidiEvent& ev) noexcept {
         for (auto& en : envs_) en.noteOff();
       }
       break;
-    case MidiEvent::Type::NoteOff: noteOff(ev.note); break;
+    case MidiEvent::Type::NoteOff: noteOff(ev.note, ev.origin); break;
     case MidiEvent::Type::NoteOn:
       if (ev.velocity == 0)
-        noteOff(ev.note);
+        noteOff(ev.note, ev.origin);
       else
-        noteOn(ev.note, ev.velocity);
+        noteOn(ev.note, ev.velocity, ev.origin);
       break;
     case MidiEvent::Type::PitchBend:
       bend_ = ev.value >= 0 ? ev.value / 8191.0 : ev.value / 8192.0;
@@ -1813,7 +1864,7 @@ void Engine::handleEvent(const MidiEvent& ev) noexcept {
           for (int nn = 0; nn < 128; ++nn)
             if (sustained_[static_cast<size_t>(nn)]) {
               sustained_[static_cast<size_t>(nn)] = false;
-              noteOff(nn);
+              noteOff(nn, Origin::Keyboard);
             }
         }
       }
@@ -1822,51 +1873,51 @@ void Engine::handleEvent(const MidiEvent& ev) noexcept {
   }
 }
 
-void Engine::noteOn(int note, int velocity) noexcept {
-  sustained_[static_cast<size_t>(note)] = false;
-  for (int i = 0; i < stackSize_; ++i)
-    if (stack_[static_cast<size_t>(i)] == note) {
-      for (int j = i; j + 1 < stackSize_; ++j) stack_[static_cast<size_t>(j)] = stack_[static_cast<size_t>(j + 1)];
-      --stackSize_;
-      break;
-    }
+void Engine::noteOn(int note, int velocity, Origin origin, int tiedFrom) noexcept {
+  if (origin == Origin::Keyboard) sustained_[static_cast<size_t>(note)] = false;
+  const int old = heldIndex(note, origin);
+  if (old >= 0) eraseHeld(old);
+  if (stackSize_ == static_cast<int>(stack_.size())) return;
+  stack_[static_cast<size_t>(stackSize_++)] = {note, velocity, origin};
+  if (tiedFrom >= 0) {
+    // Une seule sélection pour le couple lié, après insertion puis retrait. Le Gate ne tombe jamais.
+    const int earlier = heldIndex(tiedFrom, Origin::Tensor);
+    if (earlier >= 0) eraseHeld(earlier);
+  }
   const bool wasGate = gate_;
-  if (stackSize_ < static_cast<int>(stack_.size())) stack_[static_cast<size_t>(stackSize_++)] = static_cast<std::uint8_t>(note);
-  const int prev = currentNote_;
-  currentNote_ = selectNote();
-  const bool changed = !wasGate || currentNote_ != prev || ch(ParamId::VoicePriority) == 0;
-  if (changed) velocity_ = velocity;
+  const auto& selected = selectNote();
+  const bool changed = !wasGate || selected.pitch != currentNote_ || ch(ParamId::VoicePriority) == 0;
+  const bool keyboardOnly = origin == Origin::Keyboard && (!tensorActive_ || tensor_->emitted() < 0);
+  if (changed || currentOrigin_ != selected.origin) velocity_ = keyboardOnly ? velocity : selected.velocity;
+  currentNote_ = selected.pitch;
+  currentOrigin_ = selected.origin;
   gate_ = true;
   const bool legato = ch(ParamId::VoiceMode) == 1;
-  // Mono : relance à chaque note qui devient la note jouée ; Legato : relance seulement sans note tenue
-  const bool retrigger = legato ? !wasGate : changed;
+  const bool attackSelected = currentNote_ == note && currentOrigin_ == origin;
+  const bool retrigger = legato ? !wasGate : (changed && (keyboardOnly || attackSelected));
   updateF0();
   triggerVoice(retrigger, !wasGate, true);
 }
 
-void Engine::noteOff(int note) noexcept {
-  if (sustainPedal_) {  // pédale enfoncée : la note reste tenue jusqu'au relâchement de la pédale
-    bool held = false;
-    for (int i = 0; i < stackSize_; ++i) held = held || stack_[static_cast<size_t>(i)] == note;
-    if (held) {
-      sustained_[static_cast<size_t>(note)] = true;
-      return;
-    }
+void Engine::noteOff(int note, Origin origin) noexcept {
+  const int index = heldIndex(note, origin);
+  if (index < 0) return;
+  if (origin == Origin::Keyboard && sustainPedal_) {
+    sustained_[static_cast<size_t>(note)] = true;
+    return;
   }
-  for (int i = 0; i < stackSize_; ++i)
-    if (stack_[static_cast<size_t>(i)] == note) {
-      for (int j = i; j + 1 < stackSize_; ++j) stack_[static_cast<size_t>(j)] = stack_[static_cast<size_t>(j + 1)];
-      --stackSize_;
-      break;
-    }
-  if (gate_ && note == currentNote_) {
-    if (stackSize_ > 0) {
-      currentNote_ = selectNote();  // retour à la note tenue selon la priorité, sans relance
-      updateF0();
-    } else {
-      releaseGateIfIdle();
-    }
+  eraseHeld(index);
+  if (!gate_ || note != currentNote_ || origin != currentOrigin_) return;
+  if (stackSize_ == 0) {
+    releaseGateIfIdle();
+    return;
   }
+  const auto& selected = selectNote();
+  // Le retour entre touches du clavier garde la règle historique. Entre origines, restaurer le niveau.
+  if (currentOrigin_ != selected.origin) velocity_ = selected.velocity;
+  currentNote_ = selected.pitch;
+  currentOrigin_ = selected.origin;
+  updateF0();
 }
 
 void Engine::releaseGateIfIdle() noexcept {

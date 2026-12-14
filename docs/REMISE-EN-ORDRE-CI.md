@@ -209,3 +209,14 @@ et `tests/core/test_tensor_offline.cpp` pour l’isolation des rendus et autoris
 dans la suite complète pour le transport JUCE, les décalages clavier, le MIDI et les allocations (T2-HOST-01).
 `tests/support/TensorPatterns.h` et `tests/support/TensorTestAccess.h` réservent les motifs et l’accès interne
 aux bancs. Aucun changement de critère existant.
+
+**Envoi 3** — `CMakeLists.txt`, `tests/core/main.cpp` et `tests/expected_results.txt` ajoutent les cinq
+résultats de `tests/core/test_tensor_voice.cpp` (T2-NOTE-01, T2-TIE-01, T2-VOICE-01) et
+`tests/core/test_tensor_safety.cpp` (T2-SAFE-01, T2-RT-01). Le premier compare les notes à la trace native,
+les priorités et les relances. Le second contrôle la pédale, le Drone, les arrêts, la file pleine et le
+chemin actif. `.github/workflows/arch-g4.yml` exige aussi un unique T2-RT-01 réussi sous RealtimeSanitizer.
+`tests/support/TensorTestAccess.h` donne au banc la pile, les relances et le nombre de segments.
+`tests/core/test_tensor_offline.cpp` complète T2-OFF-01 au retour de rendu pendant une note.
+Dans `tests/tensor-integration/`, `drivers.cmake`, `render.cpp` et `compare.py` ajoutent à T2-R1-01
+les 84 passages forcés à vide avec comptage des lots et des segments. Les 84 comparaisons initiales
+et le contrôle négatif sur un bit restent obligatoires.
