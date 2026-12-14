@@ -463,3 +463,24 @@ Questionnaire à cocher posé par Claude ; réponses lues vers 19 h 23 :
 | « Le plan de T3 est complet et je l'approuve, y compris les 4 fichiers du moteur que Codex demande d'ajouter. Feu vert pour le code ? 17 fichiers du cœur du son, 2 de plugin/ et les textes d'aide, en 4 envois vérifiés un par un ; avec TENSOR par défaut, le son reste identique au bit près. » | « Feu vert (Recommandé) » (« Verrou levé pour ces seuls changements ; Codex s'arrête au moindre écart. ») | Code de T3 autorisé dans les limites de `docs/TENSOR/T3-PLAN.md` au commit `a793d8e` : S01 à S17 de `source/`, P01 et P02 de `plugin/`, U01 de `ui/`, remise à niveau de `tools/gen_params.py`, tests et workflows décrits. Toute extension revient en relecture et à l'accord du propriétaire. La référence du verrou reste `b1042494` jusqu'à validation du bilan de T3. |
 | « Dans la liste d'automatisation de Reason, les réglages de TENSOR s'appelleraient « Rate », « Swing », « Pattern », « CV A Output »… Ceux de SUBDESTRUCKT portent un préfixe (« LFO1 Rate », « Amp Attack »). Préfixer aussi ceux de TENSOR ? » | « Oui, « TENSOR Rate »… (Recommandé) » (« On les repère d'un coup d'œil parmi les 781 réglages. ») | Les 46 noms anglais exposés à l'hôte (§ 2 du plan) prennent le préfixe « TENSOR » (« TENSOR Rate », « TENSOR Swing », « TENSOR Pattern », « TENSOR CV A Output »…). Identifiants stables inchangés. |
 | « Textes d'aide des 46 réglages de TENSOR, en français et en anglais. Exemples : Pattern, « En lecture, change de pattern à la prochaine mesure. » ; Swing, « Retarde les contretemps des pistes activées. » ; Division, « Règle la durée d'un pas. » Validez-vous les 46 textes proposés ? » | « Oui, les valider (Recommandé) » (« Je les ai relus : clairs et exacts. ») | Les textes du § 8 de `docs/TENSOR/T3-PLAN.md` (titres français, phrases française et anglaise) sont validés tels quels. |
+
+## Chantier TENSOR, lot T3 — dépassement de T2-CPU-01 à l'envoi 2, relance unique autorisée, 14 décembre 2026
+
+Rapport de Codex de 22 h 24 relayé vers 22 h 37 : envoi 1 (`1ed1fb3`) terminé et vérifié ; envoi 2 (`a2727f5`) publié,
+validation suspendue. ARCH-G4 n° 455 (quatrième tentative, les précédentes annulées faute de machine macOS disponible
+chez GitHub) : 19 échecs d'interface connus plus T2-CPU-01 en échec (`budget dépassé ['96000-512-CrossMetal-vide']`,
+écart apparié au 95ᵉ centile de 2,884369 points pour une limite de 1) ; T3, 8 sur 8 exigés à ce stade ; T2, 20 sur 21 ;
+T1, 36 sur 36 ; verrou au vert. Question de Codex recopiée mot pour mot : « Autorisez-vous une seule nouvelle exécution
+du contrôle sur le même commit a2727f55, sans modification du code, des tests ou des seuils, en conservant le premier
+FAIL dans le bilan ? »
+
+Vérification du chef de projet dans le journal du n° 455 : pour la même configuration, la série T3-CPU-01 donne un
+écart de +0,003131 point au 95ᵉ centile, et le 95ᵉ centile de la référence passe de 349,6 µs à 602,3 µs d'une série à
+l'autre ; au n° 454, il valait environ 1 130 µs pour les deux versions. Ces chiffres orientent vers la variabilité de la
+machine de CI, sans l'établir.
+
+Questionnaire à cocher posé par Claude ; réponse lue vers 22 h 41 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Envoi 2 de T3 : tout est vert sauf un contrôle de charge processeur, en dépassement sur 1 configuration sur 16 (96 kHz, Cross Metal, TENSOR vide). Il passe sur votre Mac, et la machine de CI s'est montrée très irrégulière : même l'ancienne version a varié presque du simple au double. Codex propose de relancer une seule fois la mesure, sans rien changer, en gardant ce premier échec au bilan. D'accord ? » | « Oui ; si vert, on continue (Recommandé) » (« Si l'écart revient, Codex cherche la cause et vous propose une correction avant d'y toucher. ») | Une seule nouvelle exécution d'ARCH-G4 sur `a2727f5`, sans changement de code, de tests ni de seuils ; premier FAIL conservé au bilan. Si tout est vert, reprise de l'envoi 3 et de la suite du plan. Si le dépassement revient : arrêt, diagnostic détaillé et proposition de correction soumise à l'accord préalable du propriétaire. |
