@@ -349,3 +349,25 @@ Questionnaire à cocher posé par Claude ; réponse lue vers 10 h 25 :
 | « Codex a raison : le test B8-A de TENSOR a besoin du fichier CompositionProbe.h, que ma consigne avait oublié. Ce fichier ne sert qu'aux tests : il n'entre ni dans le moteur ni dans le plugin. Autorisez-vous sa copie à l'identique dans tests/tensor/ uniquement ? » | « Oui, tests seulement (Recommandé) » (« Je corrige la consigne ; répondez aussi « 1 » à Codex. ») | `CompositionProbe.h` (référence `54d6786`) est copié à l'identique dans `tests/tensor/` seulement, ni dans `source/tensor/` ni dans le plugin. Consigne T1 corrigée. |
 
 Réponse directe du propriétaire au questionnaire de Codex cité ci-dessus, le 14 décembre 2026 — « Oui, uniquement pour les tests (Recommandé) ».
+
+## Chantier TENSOR — fin du lot T1 et étape T2 autorisée, plan d'abord, 14 décembre 2026
+
+Questionnaire à cocher posé par Claude après sa vérification de T1 sur ARCH-G4 n° 438 ; réponses lues peu après 11 h 12,
+avant le rapport final de Codex :
+
+| Question posée | Réponse du propriétaire | Portée |
+|---|---|---|
+| « T1 est conforme. Autorisez-vous l'étape T2 ? Elle branche TENSOR dans le moteur : il suit la lecture de Reason, ses notes jouent les voix avec le clavier, et ses 4 courbes deviennent des sources de la MATRIX. Elle modifie le cœur du son et plugin/ (levée du verrou). » | Réponse écrite : « Codex n'a pas terminé son travail , on pourra voir ça une fois qu'il a terminé » | T2 non autorisé à ce moment ; question reposée après le rapport final de Codex. |
+| « Voulez-vous que je prépare la maquette de l'onglet TENSOR (étape T4) pendant que Codex travaille sur T2 ? Des images seulement, aucun code. » | « Plus tard » (« Après les étapes T2 et T3. ») | Maquette de l'onglet TENSOR reportée après T2 et T3. |
+
+Rapport final de Codex daté de 11 h 46, relayé vers 11 h 55. Vérification du chef de projet : ARCH-G4 n° 438 et n° 439,
+exactement les 19 échecs d'interface connus et 36 résultats TENSOR réussis sur 36 ; R2-B2 n° 211, 36 sur 36 ; les 17
+fichiers du moteur, `CompositionProbe.h` et les 27 tests sont identiques à la référence `54d6786` ; aucun fichier
+préexistant de `source/` ni de `plugin/` modifié ; `tests/known_failures.txt` inchangé. Écart sans conséquence : envoi
+par le connecteur GitHub, Git du Mac n'étant pas authentifié ; contenu publié vérifié identique. Lot T1 terminé.
+
+Question reposée par Claude dans un questionnaire à cocher ; réponse lue vers 11 h 57 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « T1 est terminé et vérifié. Autorisez-vous l'étape T2 ? Elle branche TENSOR dans le moteur : il suit la lecture de Reason, ses notes jouent les voix avec le clavier, et ses 4 courbes deviennent des sources de la MATRIX. Elle modifie le cœur du son et plugin/ (levée du verrou). » | « Oui, plan d'abord (Recommandé) » (« Codex liste chaque changement du cœur et de plugin/, je vérifie, vous donnez le feu vert avant le code. ») | Codex rédige le plan de T2 (`docs/TENSOR/T2-PLAN.md`), sans code ni modification de `source/` ou de `plugin/`. Claude le vérifie. Le code de T2 attend le feu vert explicite du propriétaire sur ce plan ; la levée du verrou ne couvrira que les changements qui y sont listés. Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T2.md`](../TENSOR/CONSIGNE-CODEX-T2.md). |
