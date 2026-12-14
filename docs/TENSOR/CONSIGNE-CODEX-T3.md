@@ -98,3 +98,68 @@ Questions pour le propriétaire : <nombre, et une ligne chacune>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : relecture du plan par Claude, puis feu vert du propriétaire
 ```
+
+## Phase 2 : le code
+
+**Feu vert du propriétaire, 14 décembre vers 19 h 23** : « Feu vert (Recommandé) » (« Verrou levé pour ces seuls
+changements ; Codex s'arrête au moindre écart. »), après relecture et approbation du plan par Claude, S14 à S17
+compris. Décisions recopiées dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+### Message à coller dans Codex
+
+```text
+Feu vert pour le code de T3 (chantier TENSOR), donné par moi le 14 décembre
+vers 19 h 23. Branche feature/arch-g4-full-development (jamais main).
+
+Fais git pull, puis lis la section « Phase 2 » de
+docs/TENSOR/CONSIGNE-CODEX-T3.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md : deux décisions s'ajoutent au plan
+(préfixe « TENSOR » des 46 noms et textes d'aide validés).
+
+Code exactement le plan docs/TENSOR/T3-PLAN.md (commit a793d8e), dans l'ordre
+de ses envois, chacun vérifié par la CI avant le suivant. Pour toute extension
+du plan, arrête-toi et demande. Termine par le bloc « RAPPORT POUR CLAUDE ».
+```
+
+### Périmètre limitatif
+
+Le plan `docs/TENSOR/T3-PLAN.md` au commit `a793d8e` fait foi : S01 à S17 de `source/` (S14 à S17 compris), P01 et
+P02 de `plugin/`, U01 de `ui/`, remise à niveau préalable de `tools/gen_params.py` et du catalogue généré, tests,
+`CMakeLists.txt`, `cmake/` et workflows décrits. `source/tensor/` reste identique à la référence T1. Référence du
+verrou : `b1042494` jusqu'à la validation du bilan.
+
+**Décisions du 14 décembre à respecter, en plus du plan :**
+
+- **Noms exposés à l'hôte** : les 46 noms anglais du § 2 du plan prennent le préfixe « TENSOR » (par exemple
+  « TENSOR Rate », « TENSOR Swing », « TENSOR CV A Output », « TENSOR Pattern », « TENSOR Curve A Output Level »).
+  Les identifiants stables et les identifiants VST3 qui en dérivent ne changent pas. Les tests qui portent ces noms
+  (T3-REG-01, T3-HOST-01, G-22 et autres) les attendent préfixés.
+- **Textes d'aide** : les titres français et les phrases française et anglaise du § 8 du plan sont validés tels quels,
+  sans préfixe dans les bulles.
+- Sept réglages automatisables (Rate, Swing, sorties CV A à D, Pattern), les 39 autres non automatisables ; un seul
+  historique d'annulation ; décisions A, B, C, Q1 à Q3 de T2 et voix unique toujours tenues.
+
+**Hors de ce feu vert** : l'onglet et ses gestes (T4, T5), la recette physique R7 et l'essai des entrées CV dans Reason
+(T6), tout ce que le plan ne liste pas.
+
+### Déroulement et rapport
+
+- Les envois du plan, dans l'ordre. Pour chacun : message de commit contrôlé, synchronisation, envoi, verdict
+  d'ARCH-G4 (et de R2-B2 s'il est lancé) avant le suivant. Si tout est conforme, enchaîne sans attendre.
+- Arrête-toi et écris le bloc ci-dessous **dès** qu'un nouvel échec apparaît, qu'un critère n'est pas tenu, ou que le
+  plan devrait être étendu. Signale à part toute occurrence de BL-FLUID-01.
+- Après chaque envoi, une ligne d'avancement pour le propriétaire suffit.
+- Au dernier envoi : `docs/TENSOR/T3-RAPPORT.md` et le projet d'amendement du verrou par rapport à `b1042494`. La
+  référence du verrou ne change qu'après validation du propriétaire.
+
+```text
+RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
+Fait : <envois terminés, une ligne chacun>
+Commits : <sha court> <titre>, …
+CI : ARCH-G4 n° <N> <verdict>, <nombre> échecs non attendus (19 connus), nouveaux : <liste ou aucun> ; R2-B2 n° <N>
+Nouveaux résultats : <n> PASS sur 20 ; T2 : 21 sur 21 ; T1 : 36 sur 36 ; verrou : LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01
+Écarts ou adaptations déclarés : <fichier et raison, ou aucun>
+Questions pour le propriétaire : <ou aucune>
+Questions pour le chef de projet : <ou aucune>
+Prochaine étape proposée : <une ligne>
+```

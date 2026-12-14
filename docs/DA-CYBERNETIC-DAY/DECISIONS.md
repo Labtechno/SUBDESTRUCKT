@@ -437,3 +437,29 @@ Questionnaire à cocher posé par Claude ; réponses lues vers 18 h 03 :
 | « T2 est terminé et vérifié. Le cœur du son a changé (TENSOR branché), mais vos sons restent identiques au bit près. Validez-vous ce nouveau cœur comme référence protégée, à la place de celle du 13 décembre ? » | « Oui, valider (Recommandé) » (« Les étapes suivantes seront comparées à cette nouvelle référence. ») | Nouvelle référence du verrou : arbre `source/` de `b1042494` (§ 9 de `V1-DSP-FINAL-LOCK.md`, entrée datée dans `V1-DSP-LOCK-AMENDEMENTS.md`, mention mise à jour dans `AGENTS.md`). |
 | « L'essai qui relève ce que Reason transmet de la lecture (tempo, mesure, boucle) n'est pas encore fait. Quand le faire ? » | « Avec l'essai final T6 (Recommandé) » (« Une seule séance sur votre Mac ; T3 à T5 n'en dépendent pas. ») | Recette physique R7 menée pendant T6, avec l'essai du pilotage des réglages TENSOR par les entrées CV de Reason. |
 | « Autorisez-vous l'étape T3 ? Elle rend les réglages de TENSOR et le choix du pattern automatisables, ajoute la sauvegarde avec le morceau, les RANDOM et ALTER propres à TENSOR et l'annulation, et sépare les deux RANDOM dans les deux sens. Plan d'abord, comme pour T2. » | « Oui, plan d'abord (Recommandé) » (« Codex rédige le plan, je le relis, vous donnez le feu vert avant le code. ») | Codex rédige `docs/TENSOR/T3-PLAN.md`, sans code ni modification de `source/`, `plugin/`, `tests/` ou `ui/`. Le code de T3 attend le feu vert explicite du propriétaire. Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T3.md`](../TENSOR/CONSIGNE-CODEX-T3.md). |
+
+## Chantier TENSOR, lot T3 — deux choix du plan, plan approuvé, noms, textes d'aide et feu vert pour le code, 14 décembre 2026
+
+Questionnaire de Codex pendant la rédaction du plan, transmis par le propriétaire en captures d'écran à 18 h 09 et
+18 h 10. Claude avait conseillé l'option 2 pour chaque question. Message du propriétaire, vers 18 h 14, recopié mot
+pour mot : « je ne suis pas en accord avec tes decission je vais choisir 1 et 1 , c 'est plus coherent avec le tensor
+d'origine pour la question 1 . et pour la question 2 je ne vois pas l'interet de deux historique séparé à part de la
+complexité inutile ». Réponses reproduites dans `docs/TENSOR/T3-PLAN.md` (`a793d8e`) :
+
+| Question posée par Codex | Option cochée | Portée |
+|---|---|---|
+| « Dans Reason, la version de référence permet d'automatiser la division, le Swing et les quatre sorties A–D. Pour SUBDESTRUCKT, quels réglages souhaitez-vous automatiser en plus du choix « Pattern » déjà décidé ? Les autres resteront enregistrés avec le morceau. » (options « Les 6 du Rack, soit 7 avec Pattern (Recommandé) », « Les 45 réglages de lecture, soit 46 avec Pattern ») | « Les 6 du Rack, soit 7 avec Pattern (Recommandé) » | Sept réglages automatisables (Rate, Swing, sorties CV A à D, Pattern) ; les 39 autres réglages de lecture enregistrés avec le morceau, sans automatisation. Seuls ces sept peuvent recevoir les entrées CV de Reason. |
+| « Si vous modifiez le son puis utilisez RANDOM dans TENSOR, comment souhaitez-vous annuler ces actions dans SUBDESTRUCKT ? » (options « Une seule suite d'annulations, dans l'ordre inverse des actions (Recommandé) », « Deux historiques séparés, un pour le son et un pour TENSOR ») | « Une seule suite d'annulations, dans l'ordre inverse des actions (Recommandé) » | Un historique d'annulation commun au son et à TENSOR. |
+
+Rapport de Codex de 19 h 19 : plan `docs/TENSOR/T3-PLAN.md` (`a793d8e`), aucun code ; question au chef de projet sur
+l'inclusion de S14 à S17 (`source/engine/`) et des textes U01. Vérification du chef de projet : `a793d8e` ne touche que
+le plan ; ARCH-G4 n° 452, exactement les 19 échecs d'interface connus. Plan approuvé, S14 à S17 compris (nécessaires
+pour que les réglages et les mémoires atteignent le moteur).
+
+Questionnaire à cocher posé par Claude ; réponses lues vers 19 h 23 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Le plan de T3 est complet et je l'approuve, y compris les 4 fichiers du moteur que Codex demande d'ajouter. Feu vert pour le code ? 17 fichiers du cœur du son, 2 de plugin/ et les textes d'aide, en 4 envois vérifiés un par un ; avec TENSOR par défaut, le son reste identique au bit près. » | « Feu vert (Recommandé) » (« Verrou levé pour ces seuls changements ; Codex s'arrête au moindre écart. ») | Code de T3 autorisé dans les limites de `docs/TENSOR/T3-PLAN.md` au commit `a793d8e` : S01 à S17 de `source/`, P01 et P02 de `plugin/`, U01 de `ui/`, remise à niveau de `tools/gen_params.py`, tests et workflows décrits. Toute extension revient en relecture et à l'accord du propriétaire. La référence du verrou reste `b1042494` jusqu'à validation du bilan de T3. |
+| « Dans la liste d'automatisation de Reason, les réglages de TENSOR s'appelleraient « Rate », « Swing », « Pattern », « CV A Output »… Ceux de SUBDESTRUCKT portent un préfixe (« LFO1 Rate », « Amp Attack »). Préfixer aussi ceux de TENSOR ? » | « Oui, « TENSOR Rate »… (Recommandé) » (« On les repère d'un coup d'œil parmi les 781 réglages. ») | Les 46 noms anglais exposés à l'hôte (§ 2 du plan) prennent le préfixe « TENSOR » (« TENSOR Rate », « TENSOR Swing », « TENSOR Pattern », « TENSOR CV A Output »…). Identifiants stables inchangés. |
+| « Textes d'aide des 46 réglages de TENSOR, en français et en anglais. Exemples : Pattern, « En lecture, change de pattern à la prochaine mesure. » ; Swing, « Retarde les contretemps des pistes activées. » ; Division, « Règle la durée d'un pas. » Validez-vous les 46 textes proposés ? » | « Oui, les valider (Recommandé) » (« Je les ai relus : clairs et exacts. ») | Les textes du § 8 de `docs/TENSOR/T3-PLAN.md` (titres français, phrases française et anglaise) sont validés tels quels. |
