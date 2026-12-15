@@ -560,3 +560,19 @@ Portée : demande d'ouverture du lot T5 (programmation de l'onglet TENSOR d'apr�
 réponse « Pas maintenant » de 3 h 37. Comme pour T2 et T3, le lot se fait plan d'abord : Codex rédige
 `docs/TENSOR/T5-PLAN.md`, Claude le relit, le code attend le feu vert explicite du propriétaire. Consigne :
 [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md).
+
+## Chantier TENSOR — pas d'interrupteur général, 15 décembre 2026
+
+Question du propriétaire à Claude, 15 décembre à 6 h 56, recopiée mot pour mot : « Je souhaite poser une question : si
+je ne souhaite pas utiliser tensor c est possible ? ». Réponse du chef de projet, vérifiée dans le code (`755d9a5`) :
+oui ; par défaut les 16 mémoires ne contiennent que des silences (`source/tensor/Sequencer.cpp`, bit de Gate à zéro),
+les courbes sont à zéro et aucune liaison ne part de TENSOR ; le son reste identique au bit près (T2-R1-01,
+T3-R1-01) et un projet où TENSOR est au défaut s'écrit en v6, v7 ou v8. Limite signalée : aucun interrupteur général
+parmi les 46 réglages, pas plus que dans le Rack ; « Pattern » n'a que les valeurs A1 à B8, sans l'état « sans pattern »
+que donnait la piste de patterns de Reason ; une mémoire jouée qui contient des notes joue dès que l'hôte est en lecture.
+
+Questionnaire à cocher posé par Claude ; réponse lue vers 6 h 58 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « TENSOR n'a pas d'interrupteur général : une fois rempli, il joue dès que Reason est en lecture, et on le fait taire en choisissant une mémoire vide. Voulez-vous en plus un bouton pour le couper d'un clic ? Ce serait une fonction nouvelle, à prévoir avant le code de l'onglet. » | « Non, la mémoire vide suffit (Recommandé) » (« Rien ne change ; on pourra l'ajouter plus tard si l'essai sur votre Mac en montre le besoin. ») | Aucun interrupteur général de TENSOR dans T5 : ni réglage ni bouton ajouté, maquette V1 inchangée. Pour faire taire TENSOR, on sélectionne une mémoire vide. Point à revoir seulement si le propriétaire le demande, par exemple après l'essai T6. |
