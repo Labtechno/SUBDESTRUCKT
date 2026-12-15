@@ -530,3 +530,22 @@ Questionnaire à cocher posé par Claude ; réponses lues vers 3 h 16 :
 |---|---|---|
 | « T3 est terminé et vérifié. Validez-vous le cœur du son de T3 comme nouvelle référence protégée, à la place de celle de T2 ? Avec TENSOR par défaut, vos sons restent identiques au bit près. » | « Oui, valider (Recommandé) » (« Les étapes suivantes seront comparées à cette référence. ») | Nouvelle référence du verrou : arbre `source/` de `1d6adf52` (§ 10 de `V1-DSP-FINAL-LOCK.md`, entrée datée dans `V1-DSP-LOCK-AMENDEMENTS.md`, mention mise à jour dans `AGENTS.md`). |
 | « Autorisez-vous l'étape T4, la maquette de l'onglet TENSOR ? Des images seulement, aucun code, dans le style CYBERNETIC DAY, avec toutes les fonctions de TENSOR. Vous la corrigez à votre rythme avant qu'on la code. » | « Oui, par Codex (Recommandé) » (« Il connaît le code de T3 et l'onglet se branchera dessus. ») | Lot T4 autorisé, confié à Codex : maquette de l'onglet TENSOR en images et documents seulement ; aucun code, aucune modification de `source/`, `plugin/`, `ui/` ou `tests/`. Validation de la maquette par le propriétaire avant tout code (T5, autorisation distincte). Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T4.md`](../TENSOR/CONSIGNE-CODEX-T4.md). |
+
+## Chantier TENSOR — maquette T4 V1 validée, 15 décembre 2026
+
+Maquette V1 de l'onglet TENSOR livrée par Codex (`711f208`, 3 h 32 : `docs/TENSOR/T4-MAQUETTE/T4-MAQUETTE-V1.png`,
+`T4-MAQUETTE.md`, `T4-RAPPORT.md`), documents seuls. Message du propriétaire à Claude, vers 3 h 35, recopié mot pour
+mot : « J ai validé la maquette v1 de codex ». Vérification du chef de projet : l'envoi ne touche ni `source/`, ni
+`plugin/`, ni `ui/`, ni `tests/` ; la maquette place TENSOR en quatrième espace de la barre, montre les 16 mémoires,
+PLAY et EDIT, la grille de 64 pas en deux pages, les courbes A à D, le transport, la mutation, la graine, le Drift et
+la composition RANDOM V6 et ALTER V3 ; elle est au style CYBERNETIC DAY (céramique, verre fumé, pas de noir).
+
+Portée : lot T4 terminé ; `T4-MAQUETTE-V1.png` et sa légende sont la référence de l'onglet TENSOR pour le lot T5. Les
+états de lecture affichés (pas courant, GATE, STATUS, NEXT) sont illustratifs : le moteur n'expose pas encore tout ce
+qui est dessiné, ce que le plan de T5 devra régler. Le code de T5 attend une autorisation distincte.
+
+Questionnaire à cocher posé par Claude ; réponse lue vers 3 h 37 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Autorisez-vous l'étape T5, la programmation de l'onglet TENSOR d'après la maquette V1 ? Elle touche l'interface (nouvel onglet, grille, courbes, commandes, aide, tests d'interface) et doit aussi brancher les affichages que le moteur ne transmet pas encore. Plan d'abord, comme pour T2 et T3. » | « Pas maintenant » | T5 non autorisé pour l'instant. Aucun travail sur l'onglet ni sur l'interface avant une nouvelle demande du propriétaire. Le chantier TENSOR est en pause après T4. |
