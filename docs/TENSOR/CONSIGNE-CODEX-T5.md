@@ -176,6 +176,8 @@ configurations différentes, à code identique à des passages réussis (n° 461
 
 ### Déroulement et rapport
 
+- **Avant l'envoi 1 : l'envoi 0, stabilité des mesures CPU** (décision du 15 décembre, 13 h 49), décrit en fin de
+  document. L'envoi 1 n'est publié qu'après la fin de l'envoi 0.
 - Les 7 envois du plan, dans l'ordre. Pour chacun : message de commit contrôlé, synchronisation, envoi, verdict
   d'ARCH-G4 (et de R2-B2 s'il est lancé) avant le suivant. Si tout est conforme, enchaîne sans attendre.
 - Arrête-toi et écris le bloc ci-dessous **dès** qu'un nouvel échec apparaît (hors règle CPU ci-dessus), qu'un critère
@@ -196,4 +198,84 @@ Relances CPU : <passage, contrôle, configuration, verdict de la relance, ou auc
 Questions pour le propriétaire : <ou aucune>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : <une ligne>
+```
+
+## Envoi 0 : stabilité des mesures CPU, avant l'envoi 1
+
+**Décision du propriétaire, 15 décembre vers 13 h 49** : « Oui, avant l'envoi 1 (Recommandé) » (« Codex propose la
+méthode, je la relis, vous validez ; environ 2 à 3 h, puis T5 reprend. »), à la question recopiée dans
+[DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md) : rendre la mesure plus stable, limites inchangées, la mesure étant
+refaite quand la machine est agitée, avec un essai témoin qui vérifie qu'un vrai ralentissement est toujours détecté.
+
+### Message à coller dans Codex
+
+```text
+Changement d'ordre pour T5, décidé par moi le 15 décembre vers 13 h 49 :
+avant l'envoi 1, traite l'« envoi 0 » sur la stabilité des mesures CPU.
+
+Fais git pull, puis lis la section « Envoi 0 » à la fin de
+docs/TENSOR/CONSIGNE-CODEX-T5.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md.
+
+Étape A, maintenant : rédige seulement la note de méthode
+docs/TENSOR/T5-MESURE-CPU.md (aucun code), puis envoie-la et termine par le
+bloc « RAPPORT POUR CLAUDE ». Si tu as déjà commencé l'envoi 1, garde ce
+travail en local sans le publier : il reprendra après l'envoi 0.
+```
+
+### Constat
+
+T2-CPU-01 ou T3-CPU-01 ont échoué quatre fois sans changement de code du produit : ARCH-G4 n° 455 (première mesure),
+puis n° 468, 469 et 470 à la suite, sur quatre configurations « Cross Metal, à vide » différentes. Dans
+`tests/tensor-integration/compare.py`, l'écart du 95ᵉ centile est la médiane de sept différences appariées et sa
+limite « à vide » vaut 1 point, soit 6,7 µs à 96 kHz et 13,3 µs à 48 kHz pour des blocs de 64. Aux n° 469 et 470, le
+95ᵉ centile de la référence elle-même valait environ trois fois sa valeur d'un passage calme (136,8 µs contre 51,1 µs
+au n° 466 pour `96000-64-CrossMetal-vide`), à médianes égales : la résolution de la mesure était inférieure à la limite.
+
+### Étape A : note de méthode (documents seulement)
+
+`docs/TENSOR/T5-MESURE-CPU.md`, courte, avec :
+
+1. **Relecture des séries brutes** des passages n° 455, 468, 469, 470 et d'au moins quatre passages réussis (n° 461,
+   462, 465, 466), à partir des artefacts de CI : dispersion des sept différences appariées, valeurs de la référence
+   seule, ce qui distingue un passage agité d'un passage calme.
+2. **Règle de validité d'une mesure**, écrite avant toute nouvelle mesure et chiffrée : la machine est jugée assez
+   calme à partir de données qui ne dépendent pas du résultat du candidat (référence seule, comparaison de la référence
+   à elle-même, ou dispersion des paires). Dire pourquoi cette règle ne peut pas servir à faire passer un candidat plus
+   lent.
+3. **Règle de reprise** : une mesure non valide est refaite dans le même passage, avec un nombre d'essais et une durée
+   bornés ; chaque essai est écrit dans le relevé ; le verdict suit une règle fixée d'avance (on ne retient jamais « le
+   meilleur essai »).
+4. **Verdicts** : PASS si une mesure valide tient les limites ; FAIL si une mesure valide les dépasse ; FAIL avec un
+   message distinct « mesure non concluante » si aucune mesure valide n'est obtenue dans les bornes. Jamais de succès
+   silencieux.
+5. **Essai témoin** : un candidat ralenti exprès, d'une quantité connue supérieure aux limites, doit être refusé par
+   la même procédure à chaque passage ; dire comment il est construit sans toucher à `source/` ni au produit livré.
+6. **Limites inchangées** : +0,5 et +1 point à vide, +2 et +5 points en charge, mêmes statistiques, mêmes seize
+   configurations (et huit de remplacement), mêmes 7 paires de 2 048 blocs après 256 de chauffe pour la mesure de base.
+   La même procédure s'applique à T2-CPU-01, à T3-CPU-01 et au budget CPU de T5.
+7. **Effet rétroactif** : tableau de ce que la méthode aurait conclu pour les huit passages du point 1.
+8. **Coût** : durée ajoutée au passage ARCH-G4, bornée.
+9. **Fichiers touchés** : bancs et outils de test seulement (`tests/tensor-integration/`, `CMakeLists.txt` ou `cmake/`
+   pour le témoin, `tests/expected_results.txt`, workflows si nécessaire). Aucun changement dans `source/`, `plugin/`
+   ni `ui/`. Adaptation à déclarer dans `docs/REMISE-EN-ORDRE-CI.md` avec la décision citée ; aucun critère retiré.
+10. **Question au propriétaire**, fermée et compréhensible sans connaissance technique, si un choix reste ouvert.
+
+### Étape B : code de l'envoi 0
+
+Seulement après la relecture de la note par Claude et la validation du propriétaire. Un envoi, bancs et outils seuls ;
+verdict d'ARCH-G4 : les 19 échecs connus et rien d'autre, témoin refusé comme prévu, relevé des essais publié. Ensuite
+seulement, l'envoi 1 du plan. La relance unique décidée à 8 h 26 reste en vigueur pour T5.
+
+```text
+RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
+Fait : note de méthode T5-MESURE-CPU.md rédigée, aucun code (ou : envoi 0 codé)
+Commits : <sha court> <titre>
+CI : ARCH-G4 n° <N> <verdict>, <nombre> échecs non attendus (19 connus), nouveaux : <liste ou aucun>
+Méthode proposée : <trois lignes : validité, reprise, témoin>
+Effet rétroactif : <verdict de la méthode sur les n° 455, 468, 469, 470 et sur quatre passages réussis>
+État de l'envoi 1 : <non commencé / en cours en local, non publié>
+Questions pour le propriétaire : <ou aucune>
+Questions pour le chef de projet : <ou aucune>
+Prochaine étape proposée : relecture par Claude, puis validation du propriétaire
 ```
