@@ -1,0 +1,14 @@
+workflow      : R2-B2 preuves macOS (macos-15, wrapper et GC-01) (.github/workflows/r2b2-evidence.yml)
+run           : numero 217, tentative 1, identifiant 49422820640
+url           : https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/49422820640
+sha teste     : 1d6adf528385448c17c3fa8f3824dd73abd5c7ce
+plateforme    : macOS 15.8.3 (24H241), arm64, VM GitHub (comparatif, non certifiant)
+configuration : Release, Ninja, JUCE 9.0.6 (654bdbc7a9db0dae90849b44abe91f339e9f0768), echelle 2
+banc GC-01    : tests/perf/Gc01Bench.cpp blob a9217553ea832c338d4ebdde47772bd7d382fcd3 ; reference : blob 09091657bbe1fe1d0753542999e92c659e67b776
+GC-01         : 2 alternances reference / courant, mode complet
+references    : GC-01 0517426a7cded57321aeaadd99a6883a64c3142d ; bruit A/A run5-0d576ed ; barriere tests/expected_results.txt et tests/known_failures.txt
+debut (UTC)   : 2026-12-14T23:53:16Z
+fin (UTC)     : 2026-12-15T00:15:02Z
+resultat      : BARRIERE : REFUS
+GC-01         : voir gc01-verdicts.txt et gc01-campagne.txt du dossier GC01
+artefact      : r2b2-evidence-macos-217 (images, tableaux, captures et journaux bruts, conserves 30 jours)
