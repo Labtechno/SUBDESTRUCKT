@@ -741,7 +741,7 @@ Mise en œuvre retenue par le chef de projet, annoncée au propriétaire dans sa
 - **Passage Mac** avant chaque envoi : sur un export propre du commit, les étapes du job `build-test-package`
   d'ARCH-G4 jusqu'à la barrière des résultats, l'inventaire INV-01 et la mesure CPU ; relevé versé dans le dépôt,
   archive brute gardée dans `~/DEV/SUBDESTRUCKT-PASSAGES-MAC/`. Règle complète :
-  [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md), « Étape C de l'envoi 0 » (version de 23 h 10,
+  [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md), « Étape C de l'envoi 0 » (version de 23 h 05,
   qui remplace celle de 22 h 52).
 - **GitHub continue de tourner** à chaque envoi, sans marqueur de saut ni workflow désactivé : personne ne l'attend ;
   le chef de projet le lit pour information et signale au propriétaire ce qu'il montrerait de nouveau. Le

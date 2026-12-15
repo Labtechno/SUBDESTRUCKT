@@ -386,7 +386,7 @@ commencé avec la version de 22 h 52, celle-ci la remplace. Applique-la à la
 lettre et termine par le bloc « RAPPORT POUR CLAUDE ».
 ```
 
-#### Règle du passage Mac (version de 23 h 10, qui remplace celle de 22 h 52)
+#### Règle du passage Mac (version de 23 h 05, qui remplace celle de 22 h 52)
 
 1. **Le Mac du propriétaire est le seul juge.** Un envoi est conforme quand son passage Mac l'est. Le verdict de GitHub
    n'est plus attendu ni exigé, y compris en fin de T5. ARCH-G4 continue de tourner à chaque push : aucun marqueur de
