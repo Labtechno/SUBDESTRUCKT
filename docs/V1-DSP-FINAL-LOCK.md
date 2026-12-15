@@ -145,3 +145,27 @@ final T6 (décision du 14 décembre) ; les réserves des § 2 et § 3 restent in
 figée. Toute modification ultérieure de `source/` exige toujours un rapport distinct et une autorisation préalable du
 propriétaire. Contrôle de non-modification pour les missions suivantes : `git diff b1042494 -- source/` vide, hors
 changements autorisés du lot en cours (remplace la référence `be4efd7e` du § 8).
+
+## 10. Amendement validé le 15 décembre 2026 (TENSOR, lot T3)
+
+Le propriétaire a validé le 15 décembre 2026 vers 3 h 16 la nouvelle référence proposée dans
+[TENSOR/T3-RAPPORT.md](TENSOR/T3-RAPPORT.md), § « Projet d'amendement du verrou » : question « T3 est terminé et vérifié.
+Validez-vous le cœur du son de T3 comme nouvelle référence protégée, à la place de celle de T2 ? Avec TENSOR par
+défaut, vos sons restent identiques au bit près. », option cochée « Oui, valider (Recommandé) » (décision recopiée dans
+`DA-CYBERNETIC-DAY/DECISIONS.md`).
+
+| Élément | Nouvelle référence |
+|---|---|
+| `source/` | arbre du commit `1d6adf52` (identifiant d'arbre `967723e8b89662f1e941f36dead02194f87e5777`, inchangé jusqu'à `755d9a5`, tête de la branche au moment de la validation) : référence du § 9, plus S01 à S17 du plan T3 (`a793d8e`) |
+| `source/tensor/` | copie figée T1 inchangée (mêmes 17 empreintes) ; `source/dsp/` intact |
+| Paramètres | 781 : les 735 bases sonores, inchangées et dans le même ordre, plus 46 bases de projet `tensor.*` (préfixe « TENSOR » dans les noms exposés à l'hôte) ; 7 automatisables (Rate, Swing, CV A à D Output, Pattern), 39 enregistrées avec le projet |
+| Sources de modulation | 37, inchangées ; aucune destination ni famille TENSOR ; RANDOM sonore sans effet sur TENSOR en Source ou en Via |
+| Format d'état | lit les versions 1 à 9 ; écrit la version 9 si une valeur ou une donnée TENSOR diffère du défaut, sinon v8, v7 ou v6 selon les règles du § 9 ; les presets restent limités au son (v6 à v8) |
+| Tests de la référence | LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01 ; T3, 20 sur 20, dont T3-R1-01 (84 paires et 84 à pont vide identiques au bit près à `1a049546`) ; T2, 21 sur 21 ; T1, 36 sur 36 : PASS sur macOS (ARCH-G4 n° 460 et n° 461) |
+| Compilation | `source/tensor/Sequencer.cpp` et `source/core/TensorComposition.cpp` sans contraction des multiplications-additions ni calcul rapide |
+
+Réserves : la recette physique R7 dans Reason, l'essai des entrées CV et l'écoute restent à faire en T6 ; le premier
+FAIL de T2-CPU-01 au n° 455 reste au bilan (PASS aux trois passages suivants) ; les réserves des § 2, § 3 et § 9 restent
+inchangées. Toute modification ultérieure de `source/` exige toujours un rapport distinct et une autorisation préalable
+du propriétaire. Contrôle de non-modification pour les missions suivantes : `git diff 1d6adf52 -- source/` vide, hors
+changements autorisés du lot en cours (remplace la référence `b1042494` du § 9).

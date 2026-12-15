@@ -84,3 +84,11 @@ Liste, classement (classe a) et preuves : [TENSOR/T2-PROJET-AMENDEMENT.md](TENSO
 `4d53330c` et `b1042494` (T2), chacun autorisé au préalable (décisions citées dans `DA-CYBERNETIC-DAY/DECISIONS.md`).
 Validé par le propriétaire le 14 décembre 2026 vers 18 h 03 : « Oui, valider (Recommandé) ». `V1-DSP-FINAL-LOCK.md` est
 mis à jour : § 9, nouvelle référence du verrou.
+
+## Amendement du 15 décembre 2026 — TENSOR, lot T3
+
+Liste, classement et preuves : [TENSOR/T3-RAPPORT.md](TENSOR/T3-RAPPORT.md), § « Différences par rapport au verrou »
+et « Projet d'amendement du verrou ». Trois commits modifient `source/` depuis `b1042494` : `1ed1fb3e`, `a2727f55` et
+`1d6adf52` (plus `eef2e431` pour `plugin/` et `ui/`), chacun autorisé au préalable (décisions citées dans
+`DA-CYBERNETIC-DAY/DECISIONS.md`). Validé par le propriétaire le 15 décembre 2026 vers 3 h 16 : « Oui, valider
+(Recommandé) ». `V1-DSP-FINAL-LOCK.md` est mis à jour : § 10, nouvelle référence du verrou.

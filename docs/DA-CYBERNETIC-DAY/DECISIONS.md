@@ -510,3 +510,23 @@ Questionnaire à cocher posé par Claude ; réponses lues vers 23 h 37 :
 |---|---|---|
 | « Autorisez-vous la correction du test T3-HOST-01 ? Elle ne touche que le test : il vérifiera les deux lots de silence puis la reprise de la note au troisième, comme le fait le moteur d'origine. Le moteur et le critère ne changent pas. » | « Oui, corriger le test (Recommandé) » (« Codex montre la ligne corrigée dans son rapport. ») | Correction limitée au contrôle temporel du test ; moteur et critère inchangés ; ligne corrigée montrée dans le rapport. |
 | « Autorisez-vous Codex à traiter les deux risques d'annulation qu'il a repérés dans son brouillon, avec des tests ciblés, puis à reprendre les envois 3 à 5 ? » | « Oui, corriger et reprendre (Recommandé) » (« Dans le fichier plugin/ déjà autorisé ; les deux corrections et leurs tests seront détaillés dans le rapport. ») | Traitement des deux risques dans P01–P02, avec tests ciblés détaillés dans le rapport ; reprise des envois 3 à 5 dans les limites du plan `a793d8e`. |
+
+## Chantier TENSOR — lot T3 terminé, nouvelle référence du verrou, maquette T4 autorisée, 15 décembre 2026
+
+Rapport final de Codex daté du 15 décembre à 2 h 30, relayé vers 3 h 14 : envois 3 (`eef2e43`), 4 (`1d6adf5`) et 5
+(`755d9a5`) terminés ; correction autorisée de T3-HOST-01 montrée (ligne 166 : contrôle du relâchement sur deux lots puis
+réattaque unique à l'échantillon 128) ; deux corrections d'annulation faites et testées dans `PluginProcessor.cpp`
+(vérification du fil de messages dans `GestureListener` ; `applyHistory` quand l'hôte a déjà rétabli la valeur).
+Vérification du chef de projet : les 20 fichiers de production touchés par T3 sont exactement S01 à S17, P01, P02 et
+U01 du plan `a793d8e` ; `source/tensor/`, `source/dsp/` et `tests/known_failures.txt` intacts ; 781 paramètres, 46 noms
+préfixés « TENSOR », 7 automatisables ; ARCH-G4 n° 459, 460 et 461, exactement les 19 échecs d'interface connus ; T3,
+20 sur 20 (T3-R2-01 et T3-R3-01 couvrent l'isolement dans les deux sens) ; T2, 21 sur 21 ; T1, 36 sur 36 ; verrou et
+temps réel au vert. Arbre `source/` de `1d6adf52` et de `755d9a5` identique (`967723e8b89662f1e941f36dead02194f87e5777`).
+Passages n° 457 et 458 (journal seul) annulés volontairement par le chef de projet le 14 décembre vers 23 h 38.
+
+Questionnaire à cocher posé par Claude ; réponses lues vers 3 h 16 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « T3 est terminé et vérifié. Validez-vous le cœur du son de T3 comme nouvelle référence protégée, à la place de celle de T2 ? Avec TENSOR par défaut, vos sons restent identiques au bit près. » | « Oui, valider (Recommandé) » (« Les étapes suivantes seront comparées à cette référence. ») | Nouvelle référence du verrou : arbre `source/` de `1d6adf52` (§ 10 de `V1-DSP-FINAL-LOCK.md`, entrée datée dans `V1-DSP-LOCK-AMENDEMENTS.md`, mention mise à jour dans `AGENTS.md`). |
+| « Autorisez-vous l'étape T4, la maquette de l'onglet TENSOR ? Des images seulement, aucun code, dans le style CYBERNETIC DAY, avec toutes les fonctions de TENSOR. Vous la corrigez à votre rythme avant qu'on la code. » | « Oui, par Codex (Recommandé) » (« Il connaît le code de T3 et l'onglet se branchera dessus. ») | Lot T4 autorisé, confié à Codex : maquette de l'onglet TENSOR en images et documents seulement ; aucun code, aucune modification de `source/`, `plugin/`, `ui/` ou `tests/`. Validation de la maquette par le propriétaire avant tout code (T5, autorisation distincte). Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T4.md`](../TENSOR/CONSIGNE-CODEX-T4.md). |
