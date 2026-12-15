@@ -626,3 +626,33 @@ Questionnaire à cocher posé par Claude ; réponse lue vers 13 h 49 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Le contrôle de charge processeur a échoué trois fois de suite ce matin sans changement de code : les machines de GitHub sont par moments trop agitées pour cette mesure, et la relance unique décidée ce matin risque de ne pas suffire. Voulez-vous que Codex rende cette mesure plus stable avant de continuer T5 ? Les limites ne changeraient pas : la mesure serait refaite quand la machine est agitée, et un essai témoin vérifierait qu'un vrai ralentissement est toujours détecté. » | « Oui, avant l'envoi 1 (Recommandé) » (« Codex propose la méthode, je la relis, vous validez ; environ 2 à 3 h, puis T5 reprend. ») | Avant l'envoi 1 de T5 : Codex propose par écrit une méthode de mesure plus stable pour T2-CPU-01, T3-CPU-01 et le budget CPU de T5, limites inchangées, avec essai témoin d'un vrai ralentissement ; relecture par Claude, puis validation du propriétaire avant tout code de cette méthode (« envoi 0 », bancs et outils de test seulement). L'envoi 1 attend la fin de l'envoi 0. La relance unique de 8 h 26 reste en vigueur. Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md), « Envoi 0 ». |
+
+## Chantier TENSOR, lot T5, envoi 0 — méthode de mesure CPU validée, 15 décembre 2026
+
+Codex, dont la requête du matin avait expiré (Mac éteint), a repris vers 18 h 20 : rapport de fin de plan daté de
+18 h 21 (sans élément nouveau), puis étape A de l'envoi 0. Note `docs/TENSOR/T5-MESURE-CPU.md` publiée (`95d88ca`,
+18 h 37), document seul ; rapport de Codex daté de 19 h 53, relayé à 19 h 54.
+
+Relevés du chef de projet : ARCH-G4 n° 471 (`f464178`, journal seul), les 19 échecs connus plus T2-CPU-01
+(`96000-512-CrossMetal-vide`) ; n° 472 (`95d88ca`), première mesure, les 19 connus plus T3-CPU-01
+(`96000-512-CrossMetal-vide`, +1,458581 point) ; relance unique autorisée (tentative 2), exactement les 19 échecs
+connus, T1 36 sur 36, T2 21 sur 21, T3 20 sur 20, verrou au vert. Six dépassements CPU depuis le 14 décembre au soir
+(n° 455, 468, 469, 470, 471, 472), tous sans changement de code du produit.
+
+Relecture de la note par le chef de projet : méthode approuvée. Limites inchangées (+0,5 et +1 point à vide, +2 et +5
+en charge) ; essai valide si la largeur des cinq valeurs centrales sur sept reste ≤ L pour la référence et ≤ 2 L pour
+les différences appariées, médiane et 95ᵉ centile ; premier essai valide définitif, sans reprise d'un FAIL valide ;
+jusqu'à six essais par configuration et douze minutes ajoutées par passage ; « FAIL — mesure non concluante » sinon ;
+témoin CPU-NEG-01 ralenti d'au moins 100 µs par bloc, à refuser à chaque passage. Les valeurs « Réf. » et « Δ95 » du
+tableau de la note ont été recoupées avec les journaux de CI (n° 455, 461, 462, 465, 466, 468 à 471) ; les largeurs R
+et D n'ont pas pu être recalculées par le chef de projet (archives de CI inaccessibles depuis son poste) et devront
+figurer dans le journal de CI à l'étape B. Limite signalée au propriétaire : par forte agitation, un passage peut encore
+échouer en « mesure non concluante ».
+
+Message du propriétaire, 19 h 51, après avoir relayé les commentaires de Codex : « Pas besoin de nouveau prompt je
+pense . Qu'en penses tu ? ». Questionnaire à cocher posé par Claude ; réponses lues vers 19 h 54 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Codex propose une méthode plus stable pour mesurer la charge processeur, que j'ai relue et que j'approuve : limites inchangées ; une mesure trop instable est refaite, jusqu'à 6 fois et 12 minutes de plus par passage ; si elle reste instable, la CI échoue en le disant (« mesure non concluante ») ; un essai témoin ralenti exprès doit être refusé à chaque passage. La validez-vous, pour que Codex la programme (bancs de test seulement) avant l'envoi 1 de T5 ? » | « Oui, je valide (Recommandé) » (« Codex la programme dès son rapport rendu ; aucun fichier du plugin n'est touché. ») | Méthode de `docs/TENSOR/T5-MESURE-CPU.md` au commit `95d88ca` validée pour T2-CPU-01, T3-CPU-01 et le budget CPU de T5 ; étape B de l'envoi 0 autorisée : bancs et outils de test seulement, aucun changement de `source/`, `plugin/` ni `ui/`. Ses paramètres sont figés : toute modification ultérieure demande une nouvelle décision. L'envoi 1 attend la fin de l'envoi 0. |
+| « Si le seul échec nouveau d'un passage est une « mesure non concluante » de l'essai témoin (machine trop agitée), Codex peut-il relancer une fois, comme pour les autres mesures de charge processeur ? Si le témoin ralenti était accepté à tort, il s'arrêterait toujours. » | « Oui, une relance aussi (Recommandé) » (« Même règle que ce matin : une seule relance, premier échec gardé au bilan. ») | La relance unique de 8 h 26 s'étend au témoin CPU-NEG-01 quand son seul défaut est une « mesure non concluante ». Un témoin ralenti accepté à tort, ou une erreur technique, impose toujours l'arrêt. |

@@ -279,3 +279,65 @@ Questions pour le propriétaire : <ou aucune>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : relecture par Claude, puis validation du propriétaire
 ```
+
+### Étape B de l'envoi 0 : feu vert
+
+**Validation du propriétaire, 15 décembre vers 19 h 54** : « Oui, je valide (Recommandé) » (« Codex la programme dès son
+rapport rendu ; aucun fichier du plugin n'est touché. »), après relecture et approbation de la note par Claude.
+Décisions recopiées dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+#### Message à coller dans Codex
+
+```text
+Méthode de mesure CPU validée par moi le 15 décembre vers 19 h 54, après
+relecture de Claude. Feu vert pour l'étape B de l'envoi 0.
+
+Fais git pull, puis lis « Étape B de l'envoi 0 : feu vert » à la fin de
+docs/TENSOR/CONSIGNE-CODEX-T5.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md.
+
+Programme exactement la méthode de docs/TENSOR/T5-MESURE-CPU.md (commit
+95d88ca), bancs et outils de test seulement. Quand la CI de l'envoi 0 est
+conforme, enchaîne avec l'envoi 1 du plan T5, puis les suivants. Termine par
+le bloc « RAPPORT POUR CLAUDE ».
+```
+
+#### Conditions de la relecture
+
+1. **Méthode figée** : celle de `T5-MESURE-CPU.md` au commit `95d88ca`, sans variante. Largeur des cinq valeurs
+   centrales sur sept, R ≤ L et D ≤ 2 L pour la médiane et le 95ᵉ centile ; six essais complets au plus par cas ;
+   premier essai valide définitif ; aucune reprise interne d'un FAIL valide ; « FAIL — mesure non concluante » sans
+   essai valide ; 12 minutes ajoutées au plus par passage. Aucun de ces paramètres ne change après coup, surtout pas au
+   vu des résultats : toute modification revient au propriétaire.
+2. **Journal lisible sans archive** : pour chaque essai, le journal de CI affiche les sept valeurs de la référence et
+   les sept différences appariées (médiane et 95ᵉ centile, en points), R, D, la validité et la décision. Le chef de
+   projet recalculera à partir du journal seul.
+3. **Témoin CPU-NEG-01** à chaque passage et dans la barrière. Le retard ne vit que dans le pilote de test
+   (`tests/tensor-integration/cpu.cpp`), jamais dans `source/` ni dans un binaire livré. Il échoue si le candidat
+   ralenti est accepté, si la mesure n'est pas concluante ou sur erreur.
+4. **Relance unique, étendue** (décision de 19 h 54 : « Oui, une relance aussi (Recommandé) ») : elle couvre aussi le
+   cas où le seul échec nouveau est CPU-NEG-01 en « mesure non concluante ». Un témoin ralenti accepté à tort ou une
+   erreur technique imposent l'arrêt. Le reste de la règle de 8 h 26 ne change pas.
+5. **Périmètre** : `tests/tensor-integration/` (`compare.py`, `cpu.cpp`, `check-inventory.sh`),
+   `tests/expected_results.txt` (CPU-NEG-01), déclaration dans `docs/REMISE-EN-ORDRE-CI.md` avec les décisions citées.
+   Si un workflow ou la compilation devait changer malgré la note, arrête-toi et demande.
+6. **Verdict attendu de l'envoi 0** : les 19 échecs connus et rien d'autre ; T2-CPU-01 et T3-CPU-01 en PASS valide sur
+   leurs 32 cas avec la nouvelle règle ; CPU-NEG-01 PASS (témoin refusé sur ses deux cas) ; T1, T2, T3 et le verrou
+   au vert. Ce passage rétablit l'état CPU de T2 et T3 sous la nouvelle règle.
+7. **Relevé par passage**, dans chaque rapport et dans `T5-RAPPORT.md` : cas non valides au premier essai, reprises,
+   cas non concluants, durée ajoutée ; tout FAIL valide mis en évidence, même si une relance externe passe ensuite.
+8. **Suite** : envoi 0 conforme, puis envoi 1 et suivants selon la phase 2, sans nouveau message. Le budget CPU de T5
+   utilise le même juge.
+
+```text
+RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
+Fait : envoi 0 codé (méthode CPU), puis <envois T5 terminés>
+Commits : <sha court> <titre>, …
+CI : ARCH-G4 n° <N> <verdict>, <nombre> échecs non attendus (19 connus), nouveaux : <liste ou aucun>
+Mesures CPU : <cas non valides au premier essai> / <reprises> / <non concluants> ; durée ajoutée <min> ; témoin CPU-NEG-01 <verdict>
+Relances externes : <passage, contrôle, verdict, ou aucune>
+Écarts ou adaptations déclarés : <fichier et raison, ou aucun>
+Questions pour le propriétaire : <ou aucune>
+Questions pour le chef de projet : <ou aucune>
+Prochaine étape proposée : <une ligne>
+```
