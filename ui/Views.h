@@ -126,6 +126,7 @@ std::unique_ptr<SpaceView> makeSoundDesignView(UiContext& c);
 // R2-M : nouveau SOUND DESIGN en cours de réalisation (maquettes n° 1 validées) ; hors service tant que le lot n'est pas basculé
 std::unique_ptr<SpaceView> makeSoundDesignView2(UiContext& c);
 std::unique_ptr<SpaceView> makeEngineeringView(UiContext& c);
+std::unique_ptr<SpaceView> makeTensorView(UiContext& c);
 
 // Destination Inspector : contexte du paramètre sélectionné (Base / Effective / unités / plage / défaut / automation /
 // MIDI / modulations), alias de réglage, ajout de modulation, verrou Randomize, MIDI Learn ; rétractable et épinglable.

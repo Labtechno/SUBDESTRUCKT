@@ -387,3 +387,9 @@ Déclaration préalable au passage Mac du [plan § 8](TENSOR/T5-PLAN.md). `cmake
 
 - `tests/t5/Transactions.cpp` ajoute T5-TX-01 pour les éditions différées et les notifications à travers le processeur réel. `tests/t5/Controls.cpp` ajoute T5-BIND-01 et T5-MICRO-01 pour les contrôles de production, leurs alias, l’hôte et les gestes. Comparer les pixels des commandes historiques des 735 paramètres sonores au témoin `755d9a5`, et vérifier les résultats UI04. L’onglet reste absent de la barre.
 - `tests/t5/run.py`, `check-inventory.sh`, `tests/expected_results.txt` et `tools/passage-mac/passage-mac.sh` ajoutent la production des pixels et les trois identifiants à l’inventaire et à la barrière, soit sept T5 obligatoires. La copie publique des relevés abrège le dossier personnel dans le seul message RP-LANG-01. Archive brute intégrale. Aucune modification du juge, des exceptions, des seuils ni des workflows.
+
+## TENSOR T5 · envoi 3 · 16 décembre 2026
+
+Déclaration préalable au passage Mac du [plan § 8 et § 9](TENSOR/T5-PLAN.md). `cmake/Plugin.cmake` ajoute la vue de production sans activer la barre. `tests/t5/Memories.cpp`, `Main.cpp`, `Support.h`, `check-inventory.sh` et `tests/expected_results.txt` ajoutent T5-MEM-01, T5-COPY-01 et T5-LIVE-01 aux sept résultats existants. Éprouver le sélecteur, les mémoires, la copie locale, le transport et la péremption sur les composants et le processeur réels.
+
+Première lecture de la publication TENSOR dans `ui/TensorView.cpp`. Adapter `telemetryInventory`, son analyse des champs `telemetryFields` et `testB206Telemetry` dans `tests/wrapper/B206Tests.cpp` pour TEL-INV et TEL-SRC. Conserver les 89 couples et leurs sources. Ajouter le champ groupé `tensor` à l’analyse et au [CSV](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-06/B2-06-TELEMETRY-INVENTORY.csv), contrôler l’égalité dans les deux sens et le point de prélèvement du Gate. Aucune autre adaptation de contrôle historique à cette étape.

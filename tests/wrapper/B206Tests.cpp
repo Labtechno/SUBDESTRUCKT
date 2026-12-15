@@ -25,12 +25,14 @@
 #include "TestKit.h"
 #include "S7Compat.h"
 #include "core/Parameters.h"
+#include "core/WtAssets.h"
 #include "plugin/PluginProcessor.h"
 #include "support/HeadlessPeer.h"
 #include "ui/Components.h"
 #include "ui/MainEditor.h"
 #include "ui/Monitors.h"
 #include "ui/PerfScreens.h"
+#include "ui/TensorView.h"
 #include "ui/Views.h"
 
 using namespace sbd;
@@ -179,13 +181,13 @@ std::set<std::string> telemetryFields() {
   std::set<std::string> f;
   std::istringstream in(s);
   std::string line;
-  const std::regex brace("([A-Za-z_]\\w*)\\{"), ring("ScopeRing\\s+(\\w+);");
+  const std::regex brace("([A-Za-z_]\\w*)\\{"), group("(?:ScopeRing|TensorPublication)\\s+(\\w+);");
   while (std::getline(in, line)) {
     const std::string code = line.substr(0, line.find("//"));
-    if (code.find("atomic") == std::string::npos && code.find("ScopeRing") == std::string::npos) continue;
-    for (std::sregex_iterator it(code.begin(), code.end(), brace), e; it != e; ++it) f.insert((*it)[1]);
+    if (code.find("atomic") != std::string::npos)
+      for (std::sregex_iterator it(code.begin(), code.end(), brace), e; it != e; ++it) f.insert((*it)[1]);
     std::smatch m;
-    if (std::regex_search(code, m, ring)) f.insert(m[1]);
+    if (std::regex_search(code, m, group)) f.insert(m[1]);
   }
   return f;
 }
@@ -213,10 +215,16 @@ static bool telemetryInventory(bool publish) {
     int filesWithReads = 0, forbidden = 0;
     std::string firstForbidden;
     const std::regex aliasRe("auto&\\s+(\\w+)\\s*=\\s*[\\w.>()-]*telemetry\\(\\)\\s*;"), paramRe("const Telemetry&\\s+(\\w+)"), directRe("telemetry\\(\\)\\.(\\w+)");
-    const std::regex bad("testEnvStage|testEffectiveDepth|autonomousActive|\\bfrozen\\(|\\.phase\\(\\)|\\.stage\\(\\)|engine\\(\\)\\.(?!setup\\b)\\w+");
+    const std::regex bad("testEnvStage|testEffectiveDepth|autonomousActive|\\bfrozen\\(|\\.phase\\(\\)|\\.stage\\(\\)|\\bengine\\s*\\(\\s*\\)");
     for (const auto& f : uiFiles()) {
       const std::string name = f.getFileName().toStdString();
-      const std::string s = stripComments(fileText(f));
+      std::string s = stripComments(fileText(f));
+      // Seul accès antérieur au matériel dans EngineeringView. Aucun accès direct pour TENSOR.
+      if (name == "EngineeringView.cpp") {
+        const std::string setup = "ctx_.proc.engine().setup()";
+        const auto pos = s.find(setup);
+        if (pos != std::string::npos) s.erase(pos, setup.size());
+      }
       std::smatch bm;
       if (std::regex_search(s, bm, bad)) {  // TEL-03 : tous les fichiers de ui/, éditeur hors produit compris
         ++forbidden;
@@ -237,10 +245,19 @@ static bool telemetryInventory(bool publish) {
         if (fields.count((*it)[1])) scanned.insert({name, (*it)[1]});
       filesWithReads += scanned.size() > before ? 1 : 0;
     }
+    // Inventaire à l'entrée de T5, en-tête et 89 lectures avec leurs sources, fins de ligne LF.
+    std::istringstream input(repoText(kInv));
+    std::string prefix, line;
+    for (int i = 0; i < 90 && std::getline(input, line); ++i) {
+      if (!line.empty() && line.back() == '\r') line.pop_back();
+      prefix += line + '\n';
+    }
+    const bool legacy = sha256Hex(prefix.data(), prefix.size()) == "82583a22cd8636f8b3154934c8e41b9246b96ba9c7eec279afb710bfe7620b81";
     const auto csv = readSemi(kInv);
     std::set<std::pair<std::string, std::string>> inv;
     int badClass = 0, cdRows = 0, emptySrc = 0, measNoTap = 0;
     int maskRows = 0;
+    bool tensorFrame = false;
     // données C/D du catalogue (R2-TELEMETRY-FEASIBILITY.md) ; T-10 (phase des LFO) est de classe A depuis R2-M (M-7) :
     // publiée par le moteur, verrou de source/ levé pour cela seul (décision du propriétaire du 2026-12-03, 13 h 19) ;
     // T-08 (étape des enveloppes) de classe A depuis Q-9, même règle (décision du propriétaire du 2026-12-04, 14 h 13)
@@ -250,6 +267,14 @@ static bool telemetryInventory(bool publish) {
       if (r.size() < 7) continue;
       inv.insert({r[0], r[1]});
       if (r[0] == "MainEditor.cpp" && r[1] == "tensorBipolarMask") ++maskRows;
+      if (r[0] == "TensorView.cpp" && r[1] == "tensor") {
+        tensorFrame = r.size() == 8 && r[2] == "T5-LIVE-01" && r[3] == "A" && r[6] == "mesure" &&
+                      r[7].find("30") != std::string::npos && r[7].find("—") != std::string::npos;
+        for (const char* source : {"TensorBridge::renderBatch", "valid", "Clock::known", "authorized", "Transport::playing",
+                                   "localRun", "running", "sounding()", "playPattern", "pendingMemory()", "step",
+                                   "generation", "batches", "epoch", "TensorBridge::output().gate", "resyncState"})
+          if (r[5].find(source) == std::string::npos) tensorFrame = false;
+      }
       badClass += (r[3] != "A" && r[3] != "B") ? 1 : 0;
       cdRows += cd.count(r[2]) ? 1 : 0;
       emptySrc += r[5].empty() || r[4].empty() ? 1 : 0;
@@ -272,16 +297,17 @@ static bool telemetryInventory(bool publish) {
         if (firstOrphan.empty()) firstOrphan = "inventaire sans lecture " + x.first + ":" + x.second;
       }
     const bool tensor = maskRows == 1 && scanned.count({"MainEditor.cpp", "tensorBipolarMask"}) == 1;
-    const bool ok = tensor && fields.size() >= 40 && !scanned.empty() && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 && emptySrc == 0 && measNoTap == 0 &&
-                    forbidden == 0;
+    const bool ok = legacy && tensor && tensorFrame && fields.size() >= 55 && scanned.size() == 90 && filesWithReads == 13 &&
+                    csv.size() == 91 && inv.size() == 90 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
+                    emptySrc == 0 && measNoTap == 0 && forbidden == 0;
     if (!publish) return ok;
     TK_CHECK(ok);
     tk::result("TEL-INV", ok,
                "%d champs publies ; %d lectures relevees dans %d fichiers ; inventaire %d lignes ; orphelines : lecture %d, inventaire %d%s%s ; classe hors A/B %d ; "
-               "donnees C/D %d ; source vide %d ; mesure sans point de prelevement %d ; acces C/D dans ui/ %d%s%s",
+               "donnees C/D %d ; source vide %d ; mesure sans point de prelevement %d ; acces C/D dans ui/ %d%s%s ; 89 lectures initiales intactes %d ; trame TENSOR %d",
                static_cast<int>(fields.size()), static_cast<int>(scanned.size()), filesWithReads, static_cast<int>(inv.size()), orphanScan, orphanInv,
                firstOrphan.empty() ? "" : " premiere ", firstOrphan.c_str(), badClass, cdRows, emptySrc, measNoTap, forbidden, firstForbidden.empty() ? "" : " premier ",
-               firstForbidden.c_str());
+               firstForbidden.c_str(), legacy, tensorFrame);
     return ok;
   }
 }
@@ -513,11 +539,74 @@ void testB206Telemetry() {
     const bool needKinds = kinds.count("scope") && kinds.count("spectrum") && kinds.count("optical") && xySeen &&
                            kinds.count("hud:peak") &&  // R2-J (INC-09) : plus d'afficheur Autonomy dans les vues (états dans DIAGNOSTICS)
                            kinds.count(std::string("hud:") + std::to_string(static_cast<int>(sbd::r2::HudVariant::Diagnostic)));
-    const bool ok = needKinds && empty == 0 && tapPeak && tapScope && tapSpec && tapBar;
+    // E3 : la vue TENSOR n'est pas encore dans la barre. Contrôler séparément
+    // le trajet du lot réel jusqu'aux chiffres peints, sans étoffer le décompte historique.
+    juce::TemporaryFile sandbox(".tensor-telemetry");
+    const auto directory = sandbox.getFile();
+    const char* tensorStage = "ouverture";
+    const bool tapTensor = [&] {
+      if (directory.createDirectory().failed()) return false;
+      StoppedHead host;
+      auto processor = std::make_unique<SubdestrucktProcessor>(directory.getChildFile("Presets").getFullPathName().toStdString());
+      auto& p = *processor;
+      p.setPlayHead(&host);
+      p.prepareToPlay(48000, 64);
+      UiContext ctx{p, {}};
+      auto view = std::make_unique<TensorView>(ctx);
+      view->setSize(1440, view->minimumHeightFor(1440));
+      view->setVisible(true);
+      const auto poll = [&] {
+        ctx.watch.poll(p.telemetry());
+        view->tick();
+      };
+      const auto& d = view->readout();
+      const auto dash = juce::String::fromUTF8("—");
+      poll();
+      if (d.live || d.running || d.play != dash || d.next != dash || d.origin != dash ||
+          d.step != dash || d.gate != dash || d.status != dash) return false;
+
+      tensorStage = "lot RUN et Gate avant clavier";
+      tensor::Pattern pattern;
+      pattern.length = 4;
+      pattern.steps[0] = 128 + 54;
+      pattern.articulation[0] = {112, 99, false, 100};
+      if (!p.editTensor(p.beginTensorEdit(), pattern).changed()) return false;
+      juce::AudioBuffer<float> audio(2, 64);
+      juce::MidiBuffer midi;
+      TensorFrame f;
+      const auto block = [&] {
+        audio.clear();
+        p.processBlock(audio, midi);
+        midi.clear();
+        poll();
+        return p.telemetry().tensor.read(f, 0) && f.valid && f.authorized && f.known && !f.hostPlaying &&
+               f.generation == p.beginTensorEdit().revision() && f.localRun && f.running && f.sounding &&
+               f.play == 0 && f.step == 0 && f.gate == 112.0 / 127.0 &&
+               d.live && d.localRun && d.running && d.origin == "RUN" && d.play == "A1" && d.step == "01" && d.gate == "88%";
+      };
+      p.requestTensorRun();
+      midi.addEvent(juce::MidiMessage::noteOn(1, 72, 0.25f), 1);  // niveau du clavier distinct de Gate
+      if (!block() || f.next != -1 || f.resync != tensor::ResyncState::Idle || d.next != dash || d.status != "IDLE") return false;
+      tensorStage = "lot NEXT et RESYNC";
+      const auto batch = f.batch;
+      if (!p.setTensorParameter(ParamId::TensorPattern, 5)) return false;
+      p.requestTensorResync();
+      if (!block() || f.batch != batch + 1 || f.next != 5 || f.resync != tensor::ResyncState::Pending ||
+          d.next != "A6" || d.status != "PENDING") return false;
+      tensorStage = "fraicheur a 29 lectures";
+      for (int n = 1; n < 30; ++n) poll();
+      if (!d.live || d.gate != "88%") return false;
+      tensorStage = "peremption a 30 lectures";
+      poll();
+      return !d.live && !d.running && d.origin == dash && d.step == dash && d.gate == dash;
+    }();
+    directory.deleteRecursively();
+    const bool ok = seen >= 85 && kinds.size() >= 10 && needKinds && empty == 0 && tapPeak && tapScope && tapSpec && tapBar && tapTensor;
     TK_CHECK(ok);
     tk::result("TEL-SRC", ok, "%d occurrences d'afficheurs (%d types) dans tous les contextes : source vide %d%s%s ; types requis presents %d ; point de prelevement : PEAK %d, "
-                              "oscilloscope %d, spectre %d, barre %d",
-               seen, static_cast<int>(kinds.size()), empty, firstEmpty.empty() ? "" : " premier ", firstEmpty.c_str(), needKinds, tapPeak, tapScope, tapSpec, tapBar);
+                              "oscilloscope %d, spectre %d, barre %d ; TENSOR hors decompte (lot direct, Gate avant clavier, absence et peremption) %d%s%s",
+               seen, static_cast<int>(kinds.size()), empty, firstEmpty.empty() ? "" : " premier ", firstEmpty.c_str(), needKinds,
+               tapPeak, tapScope, tapSpec, tapBar, tapTensor, tapTensor ? "" : " echec ", tapTensor ? "" : tensorStage);
   }
 
   // ================================================================ TEL-STATES (TEL-05) et TEL-PEAK (CD-05)

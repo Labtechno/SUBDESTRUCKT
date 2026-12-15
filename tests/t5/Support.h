@@ -19,4 +19,7 @@ bool legacyControls();
 bool txTest();
 bool bindTest();
 bool microTest();
+bool memTest();
+bool copyTest();
+bool liveTest();
 }  // namespace t5

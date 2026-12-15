@@ -13,6 +13,20 @@ bool segments(ParamId id) {
          id == ParamId::TensorCurveBPolarity || id == ParamId::TensorCurveCPolarity ||
          id == ParamId::TensorCurveDPolarity;
 }
+bool toggleKey(TensorCommand command) {
+  return command == TensorCommand::Follow || command == TensorCommand::Run || command == TensorCommand::Help;
+}
+
+bool bankKey(TensorCommand command) {
+  return command == TensorCommand::BankA || command == TensorCommand::BankB;
+}
+
+juce::String actionCaption(TensorCommand command) {
+  static constexpr const char* names[] = {"EDIT", "COPY", "PASTE", "LENGTH −", "LENGTH +", "EDIT FOLLOWS PLAY",
+                                           "RUN", "RESET", "RESYNC", "HELP", "A", "B"};
+  static_assert(std::size(names) == static_cast<std::size_t>(TensorCommand::Count));
+  return juce::String::fromUTF8(names[static_cast<std::size_t>(command)]);
+}
 }  // namespace
 
 juce::String tensorCaption(ParamId id) {
@@ -43,10 +57,236 @@ std::unique_ptr<juce::Component> makeTensorControl(UiContext& ctx, ParamId id, b
 }
 
 void cancelTensorGesture(juce::Component& c) {
+  if (auto* action = dynamic_cast<TensorButton*>(&c)) return action->cancelGesture();
   if (auto* b = asBound(&c); !b || !isTensorParam(b->boundId())) return;
   if (auto* micro = dynamic_cast<ContinuousControl*>(&c)) micro->cancelGesture();
   if (auto* list = dynamic_cast<MicroChoice*>(&c)) list->cancelGesture();
   if (auto* keys = dynamic_cast<TensorKeys*>(&c)) keys->cancelGesture();
+}
+
+TensorButton::TensorButton(UiContext& ctx, TensorCommand command)
+    : processor_(ctx.proc), command_(command) {
+  setTitle(actionCaption(command));
+  setWantsKeyboardFocus(true);
+  setMouseCursor(juce::MouseCursor::PointingHandCursor);
+}
+
+void TensorButton::update(int target, bool follow, bool localRun, bool help, int bank, bool available) {
+  const bool on = (command_ == TensorCommand::Follow && follow) ||
+                  (command_ == TensorCommand::Run && available && localRun) ||
+                  (command_ == TensorCommand::Help && help) ||
+                  (command_ == TensorCommand::BankA && bank == 0) ||
+                  (command_ == TensorCommand::BankB && bank == 1);
+  const int shown = command_ == TensorCommand::Edit ? target : -1;
+  const bool known = command_ != TensorCommand::Run || available;
+  if (target_ == shown && on_ == on && available_ == known) return;
+  target_ = shown;
+  on_ = on;
+  available_ = known;
+  repaint();
+}
+
+int TensorButton::frozenTarget() const {
+  if (!pending()) return -1;
+  switch (command_) {
+    case TensorCommand::Edit:
+    case TensorCommand::Copy:
+    case TensorCommand::Paste:
+    case TensorCommand::LengthMinus:
+    case TensorCommand::LengthPlus:
+    case TensorCommand::Follow: return edit_->target();
+    default: return -1;
+  }
+}
+
+juce::String TensorButton::valueText() const {
+  if (command_ == TensorCommand::Edit) {
+    const int target = pending() ? edit_->target() : target_;
+    return validTensorMemory(target) ? juce::String(choiceLabel(ParamId::TensorPattern, target))
+                                     : juce::String::fromUTF8("—");
+  }
+  if (command_ == TensorCommand::Run && !available_) return juce::String::fromUTF8("—");
+  if (toggleKey(command_) || bankKey(command_)) return on_ ? "ON" : "OFF";
+  return {};
+}
+
+void TensorButton::paint(juce::Graphics& g) {
+  const auto& paint = day::painter();
+  const auto box = getLocalBounds().toFloat().reduced(2);
+  const auto state = day::state(!isEnabled(), pending(), isMouseOver(), focusShown(*this));
+  if (command_ == TensorCommand::Edit) {
+    paint.field(g, box, {}, {}, {}, state);
+    paint.text(g, box.withTrimmedLeft(9).withTrimmedRight(18), valueText(), 16, day::graphite,
+               day::Face::bold, juce::Justification::centredLeft);
+  } else if (toggleKey(command_)) {
+    paint.key(g, box, getTitle(), state, {}, true, on_, valueText());
+  } else if (command_ == TensorCommand::LengthMinus || command_ == TensorCommand::LengthPlus) {
+    paint.key(g, box, {}, state);
+    paint.text(g, box, getTitle().getLastCharacters(1), 14, day::graphite, day::Face::bold);
+  } else {
+    paint.key(g, box, getTitle(), state, bankKey(command_) && on_ ? day::graphite : juce::Colour{});
+  }
+}
+
+juce::StringArray TensorButton::menuChoices(bool secondary) const {
+  if (command_ != TensorCommand::Edit) return {};
+  if (secondary) return {"Copy", "Paste"};
+  juce::StringArray items;
+  for (int i = 0; i < tensor::memoryCount; ++i) items.add(choiceLabel(ParamId::TensorPattern, i));
+  items.add(actionCaption(TensorCommand::Follow));
+  return items;
+}
+
+bool TensorButton::beginAction(bool secondary) {
+  if (!isEnabled() || pending() || (secondary && command_ != TensorCommand::Edit)) return false;
+  auto capture = processor_.beginTensorEdit();
+  if (!validTensorMemory(capture.target())) return false;
+  edit_ = std::make_unique<Edit>(std::move(capture));
+  secondary_ = secondary;
+  ++ticket_;
+  repaint();
+  return true;
+}
+
+bool TensorButton::apply(const Edit& capture, int choice) {
+  auto command = command_;
+  if (command == TensorCommand::Edit && secondary_) {
+    if (choice != 1 && choice != 2) return false;
+    command = choice == 1 ? TensorCommand::Copy : TensorCommand::Paste;
+  }
+
+  // Ces quatre opérations délèguent la validation de la cible et de la
+  // révision au processeur, sous le même verrou que l'écriture. Le collage
+  // y retrouve aussi le presse-papiers de l'appui, même après une autre copie.
+  if (command == TensorCommand::Copy) return processor_.copyTensor(capture).status == TensorStatus::Copied;
+  if (command == TensorCommand::Paste) return processor_.pasteTensor(capture).changed();
+  if (command == TensorCommand::LengthMinus || command == TensorCommand::LengthPlus) {
+    tensor::Pattern pattern;
+    if (!capture.read(pattern)) return false;
+    const int length = pattern.length + (command == TensorCommand::LengthMinus ? -1 : 1);
+    if (length < 1 || length > tensor::stepCount) return false;
+    pattern.length = static_cast<std::uint8_t>(length);
+    return processor_.editTensor(capture, pattern).changed();
+  }
+
+  // Le reste utilise les commandes immédiates T3, seulement si le projet
+  // est toujours celui du début du geste. PLAY peut avoir avancé entre-temps.
+  const auto now = processor_.beginTensorEdit();
+  if (!validTensorMemory(now.target()) || now.revision() != capture.revision()) return false;
+  switch (command) {
+    case TensorCommand::Edit:
+      if (choice == tensor::memoryCount + 1) return processor_.setTensorFollow(true);
+      return choice >= 1 && choice <= tensor::memoryCount && processor_.selectTensorMemory(choice - 1);
+    case TensorCommand::Follow: {
+      const bool follow = !capture.projection().tensor.editFollow;
+      if (!follow && now.target() != capture.target()) return processor_.selectTensorMemory(capture.target());
+      return processor_.setTensorFollow(follow);
+    }
+    case TensorCommand::Run: processor_.requestTensorRun(); return true;
+    case TensorCommand::Reset: processor_.requestTensorReset(); return true;
+    case TensorCommand::Resync: processor_.requestTensorResync(); return true;
+    case TensorCommand::Help:
+    case TensorCommand::BankA:
+    case TensorCommand::BankB: return true;  // état local de la vue, sans Undo
+    default: return false;
+  }
+}
+
+bool TensorButton::finishAction(int choice) {
+  if (!pending()) return false;
+  // Une validation peut notifier l'éditeur et détruire le composant.
+  auto capture = std::move(edit_);
+  ++ticket_;
+  repaint();
+  if (!isEnabled() || (command_ == TensorCommand::Edit && choice == 0)) return false;
+  const auto command = command_;
+  juce::Component::SafePointer<TensorButton> self(this);
+  const bool accepted = apply(*capture, choice);
+  if (accepted && self && self->onAction) {
+    auto callback = self->onAction;
+    callback(command);
+  }
+  return accepted;
+}
+
+void TensorButton::cancelGesture() {
+  if (!pending()) return;
+  ++ticket_;
+  edit_.reset();
+  repaint();
+}
+
+void TensorButton::openMenu(bool secondary) {
+  if (!beginAction(secondary)) return;
+  const auto choices = menuChoices(secondary);
+  const int selected = edit_->projection().tensor.editFollow ? tensor::memoryCount : edit_->target();
+  juce::PopupMenu menu;
+  for (int i = 0; i < choices.size(); ++i) {
+    if (i == tensor::memoryCount) menu.addSeparator();
+    menu.addItem(i + 1, choices[i], true, !secondary && i == selected);
+  }
+  const auto ticket = ticket_;
+  juce::Component::SafePointer<TensorButton> self(this);
+  menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withDeletionCheck(*this),
+                     [self, ticket](int result) {
+                       if (self && ticket == self->ticket_) self->finishAction(result);
+                     });
+}
+
+void TensorButton::mouseDown(const juce::MouseEvent& e) {
+  const bool secondary = e.mods.isPopupMenu();
+  if (!isEnabled() || (!secondary && !e.mods.isLeftButtonDown())) return;
+  juce::Component::SafePointer<TensorButton> self(this);
+  if (isShowing()) grabKeyboardFocus();
+  if (!self) return;
+  if (command_ == TensorCommand::Edit) openMenu(secondary);
+  else if (!secondary) beginAction();
+}
+
+void TensorButton::mouseUp(const juce::MouseEvent& e) {
+  if (command_ == TensorCommand::Edit || !pending()) return;
+  if (getLocalBounds().contains(e.getPosition())) finishAction();
+  else cancelGesture();
+}
+
+void TensorButton::focusLost(FocusChangeType) {
+  // Le menu JUCE prend le focus jusqu'au choix ou à Échap.
+  if (command_ != TensorCommand::Edit) cancelGesture();
+  repaint();
+}
+
+bool TensorButton::keyPressed(const juce::KeyPress& k) {
+  const auto code = k.getKeyCode();
+  if (code == juce::KeyPress::escapeKey && pending()) return cancelGesture(), true;
+  if (!isEnabled() || pending()) return false;
+  if (command_ == TensorCommand::Edit && code == juce::KeyPress::F10Key && k.getModifiers().isShiftDown())
+    return openMenu(true), true;
+  if (code != juce::KeyPress::returnKey && code != juce::KeyPress::spaceKey) return false;
+  if (command_ == TensorCommand::Edit) openMenu(false);
+  else if (beginAction()) finishAction();
+  return true;
+}
+
+std::unique_ptr<juce::AccessibilityHandler> TensorButton::createAccessibilityHandler() {
+  using Role = juce::AccessibilityRole;
+  using Action = juce::AccessibilityActionType;
+  struct Value final : juce::AccessibilityTextValueInterface {
+    explicit Value(TensorButton& owner) : button(owner) {}
+    bool isReadOnly() const override { return true; }
+    juce::String getCurrentValueAsString() const override { return button.valueText(); }
+    void setValueAsString(const juce::String&) override {}
+    TensorButton& button;
+  };
+  const bool edit = command_ == TensorCommand::Edit;
+  const bool toggle = toggleKey(command_) || bankKey(command_);
+  auto press = [this] { keyPressed(juce::KeyPress(juce::KeyPress::returnKey)); };
+  juce::AccessibilityActions actions;
+  actions.addAction(Action::press, press);
+  if (toggle) actions.addAction(Action::toggle, press);
+  if (edit) actions.addAction(Action::showMenu, [this] { openMenu(true); });
+  const auto role = edit ? Role::comboBox : toggle ? Role::toggleButton : Role::button;
+  return std::make_unique<juce::AccessibilityHandler>(*this, role, std::move(actions),
+      juce::AccessibilityHandler::Interfaces{std::make_unique<Value>(*this)});
 }
 
 TensorKeys::TensorKeys(UiContext& c, ParamId id)
