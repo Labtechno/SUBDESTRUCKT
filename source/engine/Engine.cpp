@@ -178,6 +178,7 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q, bool preserve
   setup_.engineRate = hostRate * setup_.oversampling;
   setup_.delay = makeT2Delay(setup_.engineRate);
   setup_.supported = K > 0 && setup_.delay.valid;
+  if (!keepClock || !setup_.supported) telemetry_.tensor.invalidate();
   if (keepClock) {
     // La voix sonore est reconstruite ci-dessous. Le prochain front réconcilie
     // le Gate du lot courant, sans relancer le séquenceur ni lever un blocage.
@@ -820,6 +821,8 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
     tensorPending_.store(tensor_->sequencer().pendingMemory(), std::memory_order_release);
     tensorGeneration_.store(tensor_->generation(), std::memory_order_release);
   }
+  if (!transport_.offline && !tensorInput_ && tensorClocked_ && auth_.authorized())
+    tensor_->publishLive(telemetry_.tensor);
   publishTelemetry();
 }
 
@@ -2069,6 +2072,8 @@ void Engine::crossReset() noexcept {
 
 void Engine::publishTelemetry() noexcept {
   auto& t = telemetry_;
+  if (!transport_.offline && !tensorInput_ && (!tensorClocked_ || !auth_.authorized()))
+    t.tensor.invalidate();
   t.currentNote.store(gate_ ? currentNote_ : -1, std::memory_order_relaxed);
   t.gate.store(gate_, std::memory_order_relaxed);
   t.drone.store(drone_, std::memory_order_relaxed);

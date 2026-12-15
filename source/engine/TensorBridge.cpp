@@ -28,7 +28,19 @@ bool usableTempo(double bpm, double rate) noexcept {
 }
 }  // namespace
 
+void TensorBridge::Context::beginEpoch() noexcept {
+  ++frame.epoch;
+  dirty = {};
+  for (auto& track : frame.tracks) {
+    track.valid = false;
+    track.step = track.memory = -1;
+    track.turn = 1;
+  }
+}
+
 void TensorBridge::Context::prepare(const tensor::Sequencer& model) noexcept {
+  frame.valid = false;
+  beginEpoch();
   seq = model;
   clock = {};
   last = {};
@@ -163,6 +175,8 @@ void TensorBridge::beginBlock(const TransportInfo& host, bool authorized) noexce
   }
   auto& c = active();
   const bool moved = c.clock.update(host, rate_);
+  // Le passage en export ne coupe pas le reliquat de lecture directe.
+  if (moved) c.beginEpoch();
   interrupted_ = switched || moved || reset || c.authorized != authorized;
   if (interrupted_) emitted_ = -1;
   if (moved || reset) c.blocked = false;
@@ -188,6 +202,8 @@ void TensorBridge::renderBatch() noexcept {
   c.last = c.clock.atBatch(rate_);
   c.left = tensor::batchFrames;
   if (!c.authorized) return;
+  const auto seed = c.seq.random().seed();
+  const auto memory = c.seq.playPattern;
   if (configured_) {
     c.seq.setGeneration(settings_.seed, settings_.locked);
     c.seq.setPolicy(settings_.policy);
@@ -212,17 +228,54 @@ void TensorBridge::renderBatch() noexcept {
   std::uint64_t visits[tensor::curveCount];
   for (int i = 0; i < tensor::curveCount; ++i) visits[i] = c.seq.curveObservation(i).event;
   const bool run = (c.runPending != toggleRun) && c.clock.known;
+  const bool pending = c.seq.resyncState == tensor::ResyncState::Pending;
   c.output = tensor::applyOutputSwitches(c.seq.render(c.last, run, reset), switches);
+  auto& f = c.frame;
+  if (reset || c.generation != f.generation || c.seq.random().seed() != seed ||
+      c.seq.playPattern != memory || (f.valid && f.sounding && !c.seq.sounding()) ||
+      (pending && c.seq.resyncState == tensor::ResyncState::Applied))
+    c.beginEpoch();
   c.runPending = c.resyncPending = false;
   toggleRun = reset = resync_ = false;
   ++c.batches;
+  f.valid = true;
+  f.known = c.clock.known;
+  f.authorized = c.authorized;
+  f.hostPlaying = c.last.playing;
+  f.localRun = c.seq.localRun;
+  f.running = c.seq.running;
+  f.sounding = c.seq.sounding();
+  f.play = c.seq.playPattern;
+  f.next = c.seq.pendingMemory();
+  f.step = c.seq.step;
+  f.generation = c.generation;
+  f.batch = c.batches;
+  f.gate = c.output.gate;
+  f.resync = c.seq.resyncState;
   // Le séquenceur échantillonne chaque polarité à une visite distincte (Swing).
   for (int i = 0; i < tensor::curveCount; ++i) {
-    if (c.seq.curveObservation(i).event == visits[i]) continue;
+    const auto& obs = c.seq.curveObservation(i);
+    auto& track = f.tracks[i];
+    track.event = obs.event;
+    track.original = obs.original;
+    track.generated = obs.generated;
+    const bool visited = obs.event != visits[i];
+    const bool current = f.sounding && obs.memory == f.play && obs.step >= 0;
+    track.valid = current && (visited || track.valid);
+    if (!visited) continue;
     const unsigned bit = 1u << i;
     if (c.seq.drift(i).settings.bipolar) c.bipolar |= bit;
     else c.bipolar &= ~bit;
+    if (!current) continue;
+    // Un retour au même indice compte aussi pour un motif de longueur un.
+    if (obs.step <= track.step) ++track.turn;
+    track.step = obs.step;
+    track.memory = obs.memory;
+    const auto slot = track.turn & 1;
+    track.points[slot][obs.step] = {f.epoch, track.turn, obs.generated, (c.bipolar & bit) != 0};
+    c.dirty[i][slot] |= std::uint64_t{1} << obs.step;
   }
+  f.bipolar = c.bipolar;
 }
 
 void TensorBridge::advance(int count) noexcept {
@@ -264,6 +317,8 @@ void TensorBridge::silenceNotes() noexcept {
 
 void TensorBridge::release() noexcept {
   auto& c = active();
+  c.frame.valid = false;
+  c.beginEpoch();
   emitted_ = -1;
   c.blocked = false;
   c.authorized = false;

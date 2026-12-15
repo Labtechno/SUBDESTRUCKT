@@ -1,0 +1,18 @@
+// Contrôles T5 sans JUCE. Une erreur remonte jusqu'au critère, la suite continue.
+#pragma once
+
+#include <cstdio>
+
+#define T5_CHECK(condition)                                                         \
+  do {                                                                              \
+    if (!(condition)) {                                                             \
+      std::fprintf(stderr, "  ECHEC %s:%d : %s\n", __FILE__, __LINE__, #condition); \
+      return false;                                                                 \
+    }                                                                               \
+  } while (false)
+
+namespace t5 {
+bool clockTest();
+bool obsTest();
+bool rtTest();
+}  // namespace t5

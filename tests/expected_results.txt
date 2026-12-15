@@ -643,3 +643,9 @@ wrapper T3-UNDO-01
 
 # TENSOR T5 · envoi 0, témoin obligatoire du banc CPU
 t2 CPU-NEG-01
+
+# TENSOR T5 · envoi 1, lecture et contrôle du rendu
+t5 T5-R1-01
+t5 T5-CLOCK-01
+t5 T5-OBS-01
+t5 T5-RT-01

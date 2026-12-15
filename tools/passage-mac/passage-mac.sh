@@ -20,8 +20,10 @@ juce=${SUBDESTRUCKT_JUCE_DIR:-"$HOME/DEV/SUBDESTRUCKT/local-build/JUCE-9.0.6"}
   [ -z "$(git -C "$juce" status --porcelain)" ] || stop "JUCE 9.0.6 épinglé, copie propre requise"
 ref2=b4d73b8aa3be83ef252968a06aa6ab6418ee5b64
 ref3=1a049546e47d560751ff0504f35e9b098643ed10
+ref5=755d9a57230781099166fc2dc1ece6fbd22b99f8
 [ "$(git rev-parse "$ref2:source")" = e7c11634c87170efa6700df740ea90240b935c5a ] || stop "référence T2"
 [ "$(git rev-parse "$ref3:source")" = 1d77242111caf17e8240721bbccddec3f12068cb ] || stop "référence T3"
+[ "$(git rev-parse "$ref5:source")" = 967723e8b89662f1e941f36dead02194f87e5777 ] || stop "référence T5"
 [ "$(git hash-object tools/passage-mac/passage-mac.sh)" = "$(git rev-parse "$COMMIT:tools/passage-mac/passage-mac.sh")" ] || stop "lanceur différent du commit"
 
 records="$root/docs/TENSOR/PASSAGES-MAC"
@@ -154,8 +156,13 @@ configure() {
 }
 configure . build "$COMMIT" -DT2_CANDIDATE=ON > out/configure.log 2>&1
 cmake --build build > out/build.log 2>&1
-for lot in t2 t3; do
-  if [ "$lot" = t2 ]; then ref=$ref2; else ref=$ref3; fi
+for lot in t2 t3 t5; do
+  targets=(t2_reference t2_render t2_cpu)
+  case "$lot" in
+    t2) ref=$ref2 ;;
+    t3) ref=$ref3 ;;
+    t5) ref=$ref5; targets=(t2_render) ;;
+  esac
   stage "Référence $lot $ref"
   echo "$lot $ref source $(git -C "$root" rev-parse "$ref:source")" >> out/references.txt
   refsrc="$RUNNER_TEMP/$lot-src"
@@ -163,7 +170,7 @@ for lot in t2 t3; do
   git -C "$root" archive "$ref" CMakeLists.txt cmake source plugin tests ui docs/DA-CYBERNETIC-DAY/fonts tools/manual-audio |
     tar -xf - -C "$refsrc"
   configure "$refsrc" "$RUNNER_TEMP/$lot-ref" "$ref" > "out/$lot-configure.log" 2>&1
-  cmake --build "$RUNNER_TEMP/$lot-ref" --target t2_reference t2_render t2_cpu > "out/$lot-build.log" 2>&1
+  cmake --build "$RUNNER_TEMP/$lot-ref" --target "${targets[@]}" > "out/$lot-build.log" 2>&1
 done
 
 wrapper=./build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrapper_tests
@@ -171,7 +178,7 @@ wrapper=./build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrappe
   echo "SHA-256 des binaires"
   (
     cd "$RUNNER_TEMP"
-    find src/build t2-ref t3-ref -type f -perm -100 ! -path '*/CMakeFiles/*' -print |
+    find src/build t2-ref t3-ref t5-ref -type f -perm -100 ! -path '*/CMakeFiles/*' -print |
       LC_ALL=C sort | while IFS= read -r item; do shasum -a 256 "$item"; done
   )
 } >> "$hashes"
@@ -186,6 +193,9 @@ stage "Mesure isolée T2, T3 et témoin"
 load_mac "avant compare.py" >> "$machine"
 suite t2 python3 tests/tensor-integration/compare.py "$RUNNER_TEMP/t2-ref" build out/t2 --ref-t3 "$RUNNER_TEMP/t3-ref"
 load_mac "après compare.py" >> "$machine"
+
+stage "T5, rendu indépendant et bancs"
+suite t5 python3 tests/t5/run.py build out/t5 "$RUNNER_TEMP/t2-ref" "$RUNNER_TEMP/t3-ref" "$RUNNER_TEMP/t5-ref"
 
 stage "DA-05, CYBERNETIC DAY, TOOLS, panneau FM"
 SBD_DA05_MATERIAL_TEST=1 "$wrapper" > out/da05-material.log 2>&1
@@ -219,10 +229,12 @@ else
   inv=1
 fi
 echo "$inv" > out/inv_exit.txt
+bash tests/t5/check-inventory.sh > out/t5-inventory.log 2>&1
 gate=0
 bash tools/check_results.sh tests/expected_results.txt tests/known_failures.txt \
   "core=out/core_tests.log:$(cat out/core_exit.txt)" "wrapper=out/wrapper_tests.log:$(cat out/wrapper_exit.txt)" \
   "tensor=out/tensor_tests.log:$(cat out/tensor_exit.txt)" "t2=out/t2_tests.log:$(cat out/t2_exit.txt)" \
+  "t5=out/t5_tests.log:$(cat out/t5_exit.txt)" \
   > out/gate.log 2>&1 || gate=$?
 echo "$gate" > out/gate_exit.txt
 

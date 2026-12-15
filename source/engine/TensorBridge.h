@@ -5,6 +5,7 @@
 
 #include "../core/TensorState.h"
 #include "../tensor/Sequencer.h"
+#include "Telemetry.h"
 
 namespace sbd {
 struct TransportInfo;
@@ -68,6 +69,7 @@ class TensorBridge {
 
  private:
   friend struct TensorTestAccess;
+  friend class Engine;
 
   struct Clock {
     bool playing = false, known = false;
@@ -99,6 +101,9 @@ class TensorBridge {
     bool install = false, notes = false;
     bool runPending = false, resyncPending = false, resyncBar = false;
     std::uint64_t generation = 0;
+    TensorFrame frame;
+    TensorDirty dirty{};
+    void beginEpoch() noexcept;
     void prepare(const tensor::Sequencer& model) noexcept;
   };
   Context live_, render_;
@@ -112,5 +117,9 @@ class TensorBridge {
   double rate_ = 48000.0;
   Context& active() noexcept { return offline_ ? render_ : live_; }
   const Context& active() const noexcept { return offline_ ? render_ : live_; }
+  void publishLive(TensorPublication& dest) noexcept {
+    if (live_.frame.valid) dest.publish(live_.frame, live_.dirty);
+    else dest.invalidate();
+  }
 };
 }  // namespace sbd
