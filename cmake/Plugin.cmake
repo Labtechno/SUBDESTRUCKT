@@ -29,6 +29,7 @@ set(SUBDESTRUCKT_WRAPPER_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/plugin/PluginProcessor.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/DiagnosticEditor.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/Components.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui/TensorControls.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/EngineText.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/SymbioticLook.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/CurveEditors.cpp
@@ -73,6 +74,13 @@ target_link_libraries(SUBDESTRUCKT
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 
 if(SUBDESTRUCKT_BUILD_TESTS)
+  # Production déjà compilée par la cible du plugin. Aucun point d'entrée de test dans celle-ci.
+  add_executable(t5_ui tests/t5/Main.cpp tests/t5/Transactions.cpp tests/t5/Controls.cpp)
+  set_target_properties(t5_ui PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests/t5")
+  target_include_directories(t5_ui PRIVATE "${CMAKE_SOURCE_DIR}" tests "${SUBDESTRUCKT_JUCE_DIR}/modules")
+  target_compile_definitions(t5_ui PRIVATE T5_UI=1 JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1 ${SUBDESTRUCKT_JUCE_DEFINITIONS})
+  target_link_libraries(t5_ui PRIVATE SUBDESTRUCKT subdestruckt_core sbd_day_fonts)
+
   # Tests du wrapper : le processeur est instancié directement (sans client VST3) pour instrumenter processBlock.
   juce_add_console_app(subdestruckt_wrapper_tests PRODUCT_NAME "subdestruckt_wrapper_tests")
   target_sources(subdestruckt_wrapper_tests PRIVATE tests/wrapper/WrapperTests.cpp tests/wrapper/Ui04Tests.cpp tests/wrapper/TaR1Tests.cpp tests/wrapper/GestureTests.cpp tests/wrapper/R2B2Tests.cpp tests/wrapper/NexusTests.cpp tests/wrapper/PlasmaTests.cpp tests/wrapper/NeuralCellTests.cpp tests/wrapper/HudTests.cpp tests/wrapper/B204Tests.cpp tests/wrapper/CoverageTests.cpp tests/wrapper/B205Tests.cpp tests/wrapper/B206Tests.cpp tests/wrapper/B207Tests.cpp tests/wrapper/R2CTests.cpp tests/wrapper/R2DTests.cpp tests/wrapper/R2ETests.cpp tests/wrapper/R2FTests.cpp tests/wrapper/R2F03aTests.cpp tests/wrapper/R2GTests.cpp tests/wrapper/R2ITests.cpp

@@ -148,10 +148,11 @@ for pass in 1 2; do
 done
 echo "T3 : trois préfixes Git vérifiés, deux générations identiques" >> out/t3-prefix.txt
 stage "Compilation Release arm64"
+drivers="$src/tests/tensor-integration/drivers.cmake"
 configure() {
   cmake -S "$1" -B "$2" -G Ninja -DCMAKE_BUILD_TYPE=Release -DSUBDESTRUCKT_JUCE_DIR="$juce" \
     -DSUBDESTRUCKT_BUILD_NUMBER="$BUILD" -DSUBDESTRUCKT_COMMIT="$3" \
-    -DCMAKE_PROJECT_SUBDESTRUCKT_INCLUDE="$src/tests/tensor-integration/drivers.cmake" \
+    -DCMAKE_PROJECT_SUBDESTRUCKT_INCLUDE="$drivers" \
     -DCMAKE_EXPORT_COMPILE_COMMANDS=ON "${@:4}"
 }
 configure . build "$COMMIT" -DT2_CANDIDATE=ON > out/configure.log 2>&1
@@ -161,7 +162,7 @@ for lot in t2 t3 t5; do
   case "$lot" in
     t2) ref=$ref2 ;;
     t3) ref=$ref3 ;;
-    t5) ref=$ref5; targets=(t2_render) ;;
+    t5) ref=$ref5; targets=(t2_render t5_pixels); drivers="$src/tests/t5/CMakeLists.txt" ;;
   esac
   stage "Référence $lot $ref"
   echo "$lot $ref source $(git -C "$root" rev-parse "$ref:source")" >> out/references.txt

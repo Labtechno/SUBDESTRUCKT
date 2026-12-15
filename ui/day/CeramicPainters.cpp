@@ -281,7 +281,8 @@ void Paint::dialShell(Graphics& g, Point p, float r, float cap, State state) con
         g.drawEllipse(p.x-radius,p.y-radius,2*radius,2*radius,0.6f);
 }
 
-void Paint::dial(Graphics& g, Point p, float r, float cap, float norm, float zero, Colour accent, State state) const
+void Paint::dial(Graphics& g, Point p, float r, float cap, float norm, float zero, Colour accent, State state,
+                 DialStyle style) const
 {
     const bool disabled=state==State::disabled, off=state==State::inactive;
     const auto shellState=state==State::focus || state==State::modulated ? State::rest : state;
@@ -299,7 +300,7 @@ void Paint::dial(Graphics& g, Point p, float r, float cap, float norm, float zer
     if (!disabled && !off)
     {
         g.setColour(accent);
-        arc(g,p,r,zero,norm,2.2f);
+        arc(g,p,r,zero,norm,style == DialStyle::tensor ? 3.1f : 2.2f);
     }
     const float inner=std::max(1.0f,cap-1.5f);
     const float shownAngle=angle(off ? 0.0f : norm);

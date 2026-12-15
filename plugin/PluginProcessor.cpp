@@ -611,15 +611,21 @@ bool SubdestrucktProcessor::setTensorFollow(bool follow) {
 }
 
 bool SubdestrucktProcessor::setTensorParameter(ParamId id, float value) {
+  return setTensorParameter(beginTensorEdit(), id, value);
+}
+
+bool SubdestrucktProcessor::setTensorParameter(const TensorEdit& edit, ParamId id, float value) {
   if (!isTensorParam(id) || id == ParamId::TensorMasterSeedHi || id == ParamId::TensorMasterSeedLo) return false;
-  const auto edit = beginTensorEdit();
   auto next = edit.before_;
   next.params[id] = value;
   return applyTensorChange(edit.before_, next, paramSpec(id).name, &edit);
 }
 
 bool SubdestrucktProcessor::setTensorSeed(std::uint32_t seed) {
-  const auto edit = beginTensorEdit();
+  return setTensorSeed(beginTensorEdit(), seed);
+}
+
+bool SubdestrucktProcessor::setTensorSeed(const TensorEdit& edit, std::uint32_t seed) {
   auto next = edit.before_;
   next.params[ParamId::TensorMasterSeedHi] = static_cast<float>(seed >> 16);
   next.params[ParamId::TensorMasterSeedLo] = static_cast<float>(seed & 0xffffu);
@@ -632,7 +638,10 @@ TensorCompositionOptions SubdestrucktProcessor::tensorComposition() const {
 }
 
 bool SubdestrucktProcessor::setTensorComposition(const TensorCompositionOptions& options) {
-  const auto edit = beginTensorEdit();
+  return setTensorComposition(beginTensorEdit(), options);
+}
+
+bool SubdestrucktProcessor::setTensorComposition(const TensorEdit& edit, const TensorCompositionOptions& options) {
   auto next = edit.before_;
   return editTensorComposition(next.tensor, options).changed() &&
          applyTensorChange(edit.before_, next, "TENSOR Composition", &edit);
@@ -663,6 +672,13 @@ TensorResult SubdestrucktProcessor::copyTensor() {
   return copyTensorMemory(tensorState_, tensorState_.editTarget(tensorPlaying()), tensorClipboard_);
 }
 
+TensorResult SubdestrucktProcessor::copyTensor(const TensorEdit& edit) {
+  std::lock_guard<std::mutex> lock(controlMutex_);
+  if (publishingTensor_ || applyingHistory_ || restoringFromHost_ || edit.owner_ != this ||
+      edit.revision_ != engine_.tensorRevision() || !validTensorMemory(edit.target_)) return {};
+  return copyTensorMemory(edit.before_.tensor, edit.target_, tensorClipboard_);
+}
+
 TensorResult SubdestrucktProcessor::pasteTensor(const TensorEdit& edit) {
   auto next = edit.before_;
   const auto result = pasteTensorMemory(next.tensor, edit.target_, edit.clipboard_);
@@ -691,24 +707,35 @@ bool SubdestrucktProcessor::applyTensorChange(const PluginState& before, const P
                                             const std::string& cause, const TensorEdit* edit) {
   if (sameTensorProjection(before, after)) return false;
   auto image = std::make_unique<TensorImage>();
+  auto publication = after.params;
   std::string error;
   {
     std::lock_guard<std::mutex> lock(controlMutex_);
     if (publishingTensor_ || before.tensor != tensorState_) return false;
     // Un changement de PLAY est licite. Une autre transaction, un Undo ou
     // un rappel du projet, même identique, périme en revanche le point de départ.
-    if (edit && (edit->owner_ != this || edit->revision_ != engine_.tensorRevision() ||
+    if (edit && (edit->owner_ != this || !validTensorMemory(edit->target_) || edit->revision_ != engine_.tensorRevision() ||
                  applyingHistory_ || restoringFromHost_)) return false;
+    // La graine est une seule cible, y compris quand le geste ne modifie
+    // qu'un mot. Une écriture hôte sur l'autre mot périme aussi la capture.
+    const bool seedEdit = edit && tensorSeed(before.params) != tensorSeed(after.params);
     for (int i = kNumSoundParams; i < kNumParams; ++i) {
       const auto id = static_cast<ParamId>(i);
       const auto value = after.params[id];
-      if (!std::isfinite(value) || sanitize(id, value) != value ||
-          (before.params[id] != value && bridge_.base(i) != before.params[id])) return false;
+      const bool seedWord = id == ParamId::TensorMasterSeedHi || id == ParamId::TensorMasterSeedLo;
+      if (!std::isfinite(value) || sanitize(id, value) != value) return false;
+      if (before.params[id] != value || (seedEdit && seedWord)) {
+        if (bridge_.base(i) != before.params[id]) return false;
+      } else if (edit) {
+        // Le rappel synchrone qui relit snapshotState voit aussi l'automation
+        // étrangère survenue pendant le geste. Aucune réécriture de cette base.
+        publication[id] = bridge_.base(i);
+      }
     }
     if (!prepareTensorImage(after.tensor, engine_.tensorRevision() + 2, *image, error)) return false;
     image->project = tensorProject_;
     engine_.beginTensorUpdate();
-    publishingTensor_ = &after.params;
+    publishingTensor_ = &publication;
     tensorState_ = after.tensor;
     if (!applyingHistory_) undo_.push(before, after, cause, HistoryDomain::Tensor);
   }

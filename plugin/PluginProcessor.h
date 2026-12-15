@@ -158,6 +158,9 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   class TensorEdit {
    public:
     int target() const noexcept { return target_; }
+    std::uint64_t revision() const noexcept { return revision_; }
+    // Vue de la copie détenue par cette édition, sans accès à l'état vivant.
+    const PluginState& projection() const noexcept { return before_; }
     bool read(tensor::Pattern& pattern) const {
       return validTensorMemory(target_) && before_.tensor.memories[static_cast<std::size_t>(target_)].decode(pattern);
     }
@@ -174,12 +177,16 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   bool selectTensorMemory(int index);
   bool setTensorFollow(bool follow);
   bool setTensorParameter(ParamId id, float value);
+  bool setTensorParameter(const TensorEdit& edit, ParamId id, float value);
   bool setTensorSeed(std::uint32_t seed);
+  bool setTensorSeed(const TensorEdit& edit, std::uint32_t seed);
   TensorCompositionOptions tensorComposition() const;
   bool setTensorComposition(const TensorCompositionOptions& options);
+  bool setTensorComposition(const TensorEdit& edit, const TensorCompositionOptions& options);
   TensorResult editTensor(const TensorEdit& edit, const tensor::Pattern& pattern);
   TensorResult composeTensor(const TensorEdit& edit, TensorAction action);
   TensorResult copyTensor();
+  TensorResult copyTensor(const TensorEdit& edit);
   TensorResult pasteTensor(const TensorEdit& edit);
   void requestPanic() noexcept { panicRequested_.store(true); }
   std::string lastMessage() const;

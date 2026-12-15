@@ -18,9 +18,9 @@ import run
 inv = Path("tests/expected_results.txt")
 listed = [line.split()[1] for line in inv.read_text().splitlines() if line.startswith("t5 ")]
 cpp = (run.HERE / "Main.cpp").read_text()
-audio = re.findall(r'^\s*\{\s*"(T5-[A-Z0-9-]+)"\s*,', cpp, re.M)
-ids = [render.CRITERION, *audio]
-if len(set(ids)) != 4 or sorted(ids) != sorted(listed) or len(ids) != 4:
+produced = re.findall(r'^\s*\{\s*"(T5-[A-Z0-9-]+)"\s*,', cpp, re.M)
+ids = [render.CRITERION, *produced]
+if len(set(ids)) != 7 or sorted(ids) != sorted(listed) or len(ids) != 7:
     sys.exit(f"INV-01 t5 : producteurs {ids}, inventaire {listed}")
 
 
@@ -48,11 +48,12 @@ def exercise(root, mode):
         code = 1
     truncated = mode == "troncature"
     logs = {"t5_render": journal("t5_render", rows[:1], 0),
-            "t5_audio": journal("t5_audio", rows[1:], failed, truncated)}
+            "t5_audio": journal("t5_audio", rows[1:4], 0),
+            "t5_ui": journal("t5_ui", rows[4:], failed, truncated)}
 
     def simulate(name, stdout, stderr, timeout):
         stdout.write(logs[name].encode())
-        return subprocess.CompletedProcess(name, code if name == "t5_audio" else 0)
+        return subprocess.CompletedProcess(name, code if name == "t5_ui" else 0)
 
     # Les synthèses restent cohérentes même en cas d'ajout, absence ou doublon.
     # Le collecteur doit refuser ces journaux avant la barrière.

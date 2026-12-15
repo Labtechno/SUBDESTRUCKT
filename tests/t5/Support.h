@@ -1,4 +1,4 @@
-// Contrôles T5 sans JUCE. Une erreur remonte jusqu'au critère, la suite continue.
+// Contrôles T5. Une erreur remonte jusqu'au critère, la suite continue.
 #pragma once
 
 #include <cstdio>
@@ -15,4 +15,8 @@ namespace t5 {
 bool clockTest();
 bool obsTest();
 bool rtTest();
+bool legacyControls();
+bool txTest();
+bool bindTest();
+bool microTest();
 }  // namespace t5

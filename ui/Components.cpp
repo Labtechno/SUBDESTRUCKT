@@ -232,7 +232,52 @@ ParamLink::ParamLink(SubdestrucktProcessor& p, ParamId id, std::function<void()>
   });
 }
 
-float ParamLink::base() const { return proc_.parameters().base(idx(id_)); }
+float ParamLink::base() const { return pending() ? preview_ : proc_.parameters().base(idx(id_)); }
+
+void ParamLink::begin() {
+  if (!isTensor()) return att_->beginGesture();
+  auto edit = proc_.beginTensorEdit();
+  if (!validTensorMemory(edit.target())) return cancel();
+  preview_ = edit.projection().params[id_];
+  edit_ = std::make_unique<SubdestrucktProcessor::TensorEdit>(std::move(edit));
+}
+
+void ParamLink::during(float v) {
+  if (!isTensor()) return att_->setValueAsPartOfGesture(v);
+  if (!std::isfinite(v)) return cancel();
+  if (pending()) preview_ = sanitize(id_, v);
+}
+
+void ParamLink::end() {
+  if (!isTensor()) return att_->endGesture();
+  // Le processeur peut notifier l'éditeur et détruire cet alias pendant la
+  // validation. Détacher la capture et ne plus consulter le composant ensuite.
+  auto edit = std::move(edit_);
+  if (!edit || edit->projection().params.choice(id_) == static_cast<int>(preview_)) return;
+  const auto id = id_;
+  const float value = preview_;
+  auto& proc = proc_;
+  auto& parameter = param_;
+  if (id == ParamId::TensorMasterSeedHi || id == ParamId::TensorMasterSeedLo) {
+    auto params = edit->projection().params;
+    params[id] = value;
+    proc.setTensorSeed(*edit, tensorSeed(params));
+    return;
+  }
+  // L'attachement écoute seulement. T3 effectue l'unique notification de
+  // valeur. Un refus tardif doit aussi refermer le geste d'automatisation.
+  const bool automate = paramSpec(id).automatable;
+  if (automate) parameter.beginChangeGesture();
+  proc.setTensorParameter(*edit, id, value);
+  if (automate) parameter.endChangeGesture();
+}
+
+void ParamLink::complete(float v) {
+  if (!isTensor()) return att_->setValueAsCompleteGesture(v);
+  if (!pending()) begin();
+  during(v);
+  end();
+}
 
 // ================================================================ NEXUS / PLASMA
 namespace {
@@ -256,6 +301,26 @@ bool bipolar(ParamId id) {
   return s.minValue < 0.0f && s.maxValue > 0.0f;
 }
 float valueFont(Density d) { return d == Density::XL ? tok::fontXL : (d == Density::Micro ? 10.0f : tok::fontValue); }
+
+juce::String tensorUnit(ParamId id) {
+  return id == ParamId::TensorMutationRange ? " deg" : paramSpec(id).unit;
+}
+
+// Les dix-sept Micro TENSOR n'acceptent que des entiers dans leur plage.
+// Accepter aussi la valeur telle que rendue à l'écran ou par le lecteur.
+bool parseControlValue(ParamId id, const juce::String& text, float& value) {
+  if (!isTensorParam(id)) return parseValueText(id, text, value);
+  auto input = text.trim();
+  const auto unit = tensorUnit(id).trim();
+  if (unit.isNotEmpty() && input.endsWithIgnoreCase(unit))
+    input = input.dropLastCharacters(unit.length()).trimEnd();
+  if (input.isEmpty() || !input.containsOnly("0123456789")) return false;
+  const double n = input.getDoubleValue();
+  const auto& spec = paramSpec(id);
+  if (!std::isfinite(n) || n < spec.minValue || n > spec.maxValue) return false;
+  value = static_cast<float>(n);
+  return true;
+}
 }  // namespace
 
 // valeur accessible (AX-01, EC-11 ; B2-05) : la valeur numérique et la plage restent exposées ; le texte lu par le lecteur
@@ -266,10 +331,16 @@ class NexusAccessibleValue : public juce::AccessibilityValueInterface {
   bool isReadOnly() const override { return !c_.isValueEditable(); }
   double getCurrentValue() const override { return c_.shown_; }
   juce::String getCurrentValueAsString() const override { return c_.valueText(); }
-  void setValue(double v) override { c_.userSet(static_cast<float>(v)); }
+  void setValue(double v) override {
+    if (c_.link_.isTensor()) {
+      const auto& spec = paramSpec(c_.id_);
+      if (!std::isfinite(v) || v < spec.minValue || v > spec.maxValue || std::trunc(v) != v) return;
+    }
+    c_.userSet(static_cast<float>(v));
+  }
   void setValueAsString(const juce::String& s) override {
     float v = 0.0f;
-    if (parseValueText(c_.id_, s, v)) c_.userSet(v);
+    if (parseControlValue(c_.id_, s, v)) c_.userSet(v);
   }
   AccessibleValueRange getRange() const override {
     const auto& s = paramSpec(c_.id_);
@@ -298,12 +369,31 @@ ContinuousControl::ContinuousControl(UiContext& ctx, ParamId id, Form form, Dens
                                        // PLASMA (DB2-08, DB2-09) : interactions réellement disponibles
                                        : juce::String::fromUTF8("  |  click or drag in the channel: adjust, Shift: fine, Alt+click, Delete or menu: default, "
                                                                 "double-click the value or press Enter: type a value"));
+  if (link_.isTensor()) baseTooltip_ = s.name;
   setTooltip(baseTooltip_);
 }
 
 ContinuousControl::~ContinuousControl() {
-  if (dragging_ || wheelGesture_) link_.end();
+  if (link_.isTensor()) {
+    if (entry_) entry_->onFocusLost = nullptr;
+    link_.cancel();
+  } else if (dragging_ || wheelGesture_) link_.end();
   if (heldRing_ >= 0) ctx_.proc.modGestureEnd();  // R2-O (O-1g) : geste de la matrice interrompu, fermé (une transaction)
+}
+
+void ContinuousControl::cancelGesture() {
+  if (!link_.isTensor() || (!dragging_ && !link_.pending() && !entry_)) return;
+  dragging_ = false;
+  link_.cancel();
+  finishNumericEntry(false);
+  shown_ = link_.base();
+  repaint();
+}
+
+juce::String ContinuousControl::valueText() const {
+  if (form_ == Form::Rotary && inactive_) return "OFF";
+  auto text = displayValue(id_, shown_);
+  return link_.isTensor() ? text + tensorUnit(id_) : text;
 }
 
 void ContinuousControl::enableRouteLever() {
@@ -387,7 +477,8 @@ void ContinuousControl::setInactive(bool inactive, const juce::String& why) {
   inactive_ = inactive;
   const auto& s = paramSpec(id_);
   const juce::String nl = juce::newLine;
-  baseTooltip_ = juce::String(s.name) + nl + s.stableId + (inactive ? nl + "INACTIVE: " + why : juce::String());
+  baseTooltip_ = link_.isTensor() ? juce::String(s.name)
+                                 : juce::String(s.name) + nl + s.stableId + (inactive ? nl + "INACTIVE: " + why : juce::String());
   refreshTooltip();
   if (form_ == Form::Rotary && inactive_) {
     // Fermer chaque geste une seule fois, avant les notifications qui peuvent rappeler le contrôle.
@@ -398,7 +489,10 @@ void ContinuousControl::setInactive(bool inactive, const juce::String& why) {
     heldRing_ = -1;
     stopTimer();
     finishNumericEntry(false);
-    if (endValue) link_.end();
+    if (endValue) {
+      if (link_.isTensor()) cancelGesture();
+      else link_.end();
+    }
     if (endMod) {
       ctx_.proc.modGestureEnd();
       matrixChanged();
@@ -466,6 +560,7 @@ juce::Rectangle<float> ContinuousControl::manipulationArea() const {
 }
 
 void ContinuousControl::resized() {
+  if (link_.isTensor()) cancelGesture();
   if (form_ != Form::Rotary) layoutPlasma();
   else layoutNexus();
   layoutRouteLever();
@@ -475,6 +570,11 @@ void ContinuousControl::layoutNexus() {
   // mise en page du libellé et zone du bouton : mesures de texte faites ici, une fois, et non à chaque peinture (GC-01)
   nexus_.bounds = getLocalBounds();
   nexus_.caption = caption_;
+  if (link_.isTensor()) {
+    nexus_.px = 9.6f;
+    nexus_.knob = juce::Rectangle<float>(38.f, 38.f).withCentre({static_cast<float>(getWidth()) * .5f, 21.f});
+    return;
+  }
   const auto size = nexusSize(density_);
   const float family = day::workflow(*this) ? (getHeight() >= 120 ? 16.f : 12.5f) : critical_ ? std::max(sbd::r2::nexusFamilyLabelPx(size), sbd::r2::tok2::fontCritical) : sbd::r2::nexusFamilyLabelPx(size);
   const auto content = rotaryContentBounds();
@@ -577,6 +677,7 @@ void ContinuousControl::setCritical(bool critical) {
   repaint();
 }
 float ContinuousControl::labelPxRequested() const {
+  if (link_.isTensor()) return 9.6f;
   if (form_ == Form::Rotary) {
     const float family = sbd::r2::nexusFamilyLabelPx(nexusSize(density_));
     return critical_ ? std::max(family, sbd::r2::tok2::fontCritical) : family;
@@ -586,6 +687,7 @@ float ContinuousControl::labelPxRequested() const {
 float ContinuousControl::labelPxUsed() const { return form_ == Form::Rotary ? nexusLabelPx() : labelSize(); }
 
 juce::Rectangle<float> ContinuousControl::labelArea() const {
+  if (link_.isTensor()) return {0.f, 40.f, float(getWidth()), 16.f};
   if (routeLever_ && day::workflow(*this))
     return getLocalBounds().toFloat().reduced(3.f).withHeight(getHeight() < 86 ? 15.f : 19.f);
   if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(rotaryContentBounds(), nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).label;
@@ -600,6 +702,7 @@ juce::Rectangle<float> ContinuousControl::labelArea() const {
   return r.removeFromTop(lh);
 }
 juce::Rectangle<float> ContinuousControl::valueArea() const {
+  if (link_.isTensor()) return {static_cast<float>(getWidth()) * .5f - 25.f, 56.5f, 50.f, 14.5f};
   if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(rotaryContentBounds(), nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).value;
   if (form_ == Form::Rotary) return sbd::r2::nexusValueArea(rotaryContentBounds(), nexusSize(density_));
   if (!plasma_.tpl.isEmpty()) {  // fenêtre de valeur du peintre PLASMA R1 (aussi pour vérifier si la valeur y tient)
@@ -641,6 +744,20 @@ float ContinuousControl::nexusLabelPx() const {
 }
 
 bool ContinuousControl::textFits() const {
+  if (link_.isTensor()) {
+    const auto& paint = day::painter();
+    const auto& s = paramSpec(id_);
+    const auto value = valueArea();
+    if (!getLocalBounds().toFloat().contains(value) || !getLocalBounds().toFloat().contains(knobArea())) return false;
+    const auto font = paint.font(10.5f);
+    for (float v : {s.minValue, s.maxValue, s.defaultValue, shown_})
+      if (juce::GlyphArrangement::getStringWidth(font, displayValue(id_, v) + tensorUnit(id_)) > value.getWidth() - 2)
+        return false;
+    // Inter reste au corps 9,6. Le peintre resserre horizontalement le
+    // libellé OUTPUT LEVEL dans sa cellule sans en retrancher un caractère.
+    const auto label = paint.font(nexusLabelPx(), day::Face::label, 0.f);
+    return juce::GlyphArrangement::getStringWidth(label, caption_) * .85f <= labelArea().getWidth();
+  }
   if (plasma_.r1) {  // PLASMA R1 : libellé et valeurs vérifiés au choix du gabarit ; valeur courante revérifiée
     return sbd::r2::draw::textWidth(sbd::r2::valueFont(10.0f), displayValue(id_, shown_)) <= valueArea().getWidth();
   }
@@ -669,6 +786,19 @@ bool ContinuousControl::textFits() const {
 }
 
 void ContinuousControl::paint(juce::Graphics& g) {
+  if (link_.isTensor()) {
+    const auto& paint = day::painter();
+    const bool focus = sbd::ui::focusShown(*this, false);
+    const auto state = inactive_ ? day::State::inactive : day::state(!isEnabled(), dragging_, isMouseOver(), focus);
+    paint.dial(g, knobArea().getCentre(), 15.5f, 11.f, shownNorm(), 0.f, day::tensorArc, state, day::DialStyle::tensor);
+    paint.text(g, labelArea(), caption_, nexusLabelPx(), day::graphite, day::Face::label, juce::Justification::centred, 0.f);
+    paint.value(g, valueArea(), valueText(), !isEnabled());
+    if (focus) {
+      g.setColour(day::graphite);
+      g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1.f), 4.f, 1.4f);
+    }
+    return;
+  }
   if (plasma_.r1) {  // PLASMA R1 (B2-03.2) : peintre partagé, gabarit normatif dans la cellule, données publiées seulement
     sbd::r2::PlasmaView v;
     v.orientation = form_ == Form::LinearV ? sbd::r2::PlasmaOrientation::Vertical : sbd::r2::PlasmaOrientation::Horizontal;
@@ -1064,6 +1194,14 @@ float modReach(ParamId dest, float base, float signedDepth) {
 }
 
 void ContinuousControl::tick() {
+  if (link_.isTensor()) {
+    const auto value = link_.base();
+    if (static_cast<int>(shown_) != static_cast<int>(value)) {
+      shown_ = value;
+      repaint();
+    }
+    return;
+  }
   auto& t = ctx_.proc.telemetry();
   if (form_ == Form::Rotary && (ctx_.modRevision != routeRevision_ || ((ringMask_ ^ ctx_.tensorMask) & tensorSources_) != 0)) {
     routeRevision_ = ctx_.modRevision;
@@ -1144,6 +1282,26 @@ int ContinuousControl::nearestRing(juce::Point<float> p) const {
 }
 
 void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
+  if (link_.isTensor()) {
+    if (!isValueEditable() || entry_ != nullptr) return;
+    const bool reset = e.mods.isCommandDown() || e.mods.isCtrlDown();
+    if (e.mods.isPopupMenu() && !reset) return;
+    juce::Component::SafePointer<ContinuousControl> self(this);
+    if (isShowing()) grabKeyboardFocus();
+    if (!self) return;
+    link_.begin();
+    if (ctx_.select) ctx_.select(id_);
+    if (!self || !link_.pending()) return;
+    if (reset) return resetToDefault();
+    if (!knobArea().contains(e.position)) return link_.cancel();
+    dragging_ = true;
+    dragStart_ = e.position;
+    dragFine_ = e.mods.isShiftDown();
+    tensorDragBase_ = link_.base();
+    tick();
+    repaint();
+    return;
+  }
   if (routeLeverBox().toFloat().contains(e.position)) return;  // the child lever owns this hit target
   closeWheelGesture();  // PB-01e
   if (ctx_.select) ctx_.select(id_);
@@ -1203,6 +1361,22 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
 
 void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
   if (!isValueEditable()) return;
+  if (link_.isTensor()) {
+    if (!dragging_ || !link_.pending()) return;
+    const auto& spec = paramSpec(id_);
+    const double scale = (spec.maxValue - spec.minValue) / tok::dragPixelsFull;
+    const double dy = dragStart_.y - e.position.y;
+    const double value = juce::jlimit<double>(spec.minValue, spec.maxValue,
+        tensorDragBase_ + dy * scale * (dragFine_ ? tok::fineFactor : 1.0));
+    if (dragFine_ != e.mods.isShiftDown()) {
+      dragFine_ = e.mods.isShiftDown();
+      dragStart_ = e.position;
+      tensorDragBase_ = value;
+    }
+    link_.during(static_cast<float>(std::round(value)));
+    tick();
+    return;
+  }
   if (heldRing_ >= 0) {  // R2-O (O-1b, O-1g) : la profondeur suit la souris, dans le geste de la matrice (aucune transaction)
     // O-1j (GEST-FINE-01) : le déplacement jusqu'à cet événement compte au rythme d'avant ; si Maj change, on repart de la
     // position (aucun saut)
@@ -1245,6 +1419,18 @@ void ContinuousControl::mouseDrag(const juce::MouseEvent& e) {
 }
 
 void ContinuousControl::mouseUp(const juce::MouseEvent&) {
+  if (link_.isTensor()) {
+    if (!dragging_) return;
+    if (!isValueEditable()) return cancelGesture();
+    dragging_ = false;
+    juce::Component::SafePointer<ContinuousControl> self(this);
+    link_.end();
+    if (self) {
+      tick();  // refus tardif ou valeur identique : relire sans attendre le prochain tick
+      repaint();
+    }
+    return;
+  }
   if (heldRing_ >= 0) {  // R2-O (O-1b, O-1g) : fin du geste de la matrice : une seule transaction si la profondeur a changé
     heldRing_ = -1;
     ctx_.proc.modGestureEnd();
@@ -1261,6 +1447,14 @@ void ContinuousControl::mouseUp(const juce::MouseEvent&) {
 void ContinuousControl::mouseDoubleClick(const juce::MouseEvent& e) {
   if (routeLeverBox().toFloat().contains(e.position)) return;
   if (!isValueEditable()) return;
+  if (link_.isTensor()) {
+    if (valueArea().contains(e.position)) beginNumericEntry();
+    else if (knobArea().contains(e.position)) {
+      dragging_ = false;
+      resetToDefault();
+    }
+    return;
+  }
   if (valueArea().contains(e.position)) beginNumericEntry();
   else if (form_ == Form::Rotary) resetToDefault();
   // PLASMA (DB2-09) : aucun retour au défaut par double-clic ; dans le canal, les deux clics ont déjà posé la position
@@ -1268,6 +1462,7 @@ void ContinuousControl::mouseDoubleClick(const juce::MouseEvent& e) {
 }
 
 void ContinuousControl::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& w) {
+  if (link_.isTensor()) return juce::Component::mouseWheelMove(e, w);
   if (routeLeverBox().toFloat().contains(e.position)) return;
   if (!isValueEditable()) return;
   const float dy = (std::abs(w.deltaY) > std::abs(w.deltaX) ? w.deltaY : -w.deltaX) * (w.isReversed ? -1.0f : 1.0f);
@@ -1304,6 +1499,21 @@ void ContinuousControl::stepNorm(double delta) {
 }
 
 bool ContinuousControl::keyPressed(const juce::KeyPress& k) {
+  if (link_.isTensor()) {
+    const auto code = k.getKeyCode();
+    if (code == juce::KeyPress::escapeKey && inGesture()) return cancelGesture(), true;
+    if (inGesture()) return false;
+    if (code == juce::KeyPress::upKey || code == juce::KeyPress::rightKey) return userSet(link_.base() + 1), true;
+    if (code == juce::KeyPress::downKey || code == juce::KeyPress::leftKey) return userSet(link_.base() - 1), true;
+    if (code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) return resetToDefault(), true;
+    if (code == juce::KeyPress::returnKey) {
+      juce::Component::SafePointer<ContinuousControl> self(this);
+      if (ctx_.select) ctx_.select(id_);
+      if (self) beginNumericEntry();
+      return true;
+    }
+    return false;
+  }
   closeWheelGesture();  // PB-01e
   if (k.getKeyCode() == juce::KeyPress::F10Key && k.getModifiers().isShiftDown()) return showMenu(), true;  // R2-O (O-1d) : menu au clavier
   const double f = k.getModifiers().isShiftDown() ? tok::fineFactor : 1.0;
@@ -1330,11 +1540,18 @@ void ContinuousControl::beginNumericEntry() {
   if (!isValueEditable() || entry_ != nullptr) return;
   closeWheelGesture();
   if (!isValueEditable()) return;
+  if (link_.isTensor()) {
+    if (dragging_) return;
+    link_.begin();
+    if (!link_.pending()) return;
+    tick();
+  }
   entry_ = std::make_unique<juce::TextEditor>();
   auto* ed = entry_.get();
   // NEXUS R1 : le champ prend la typographie de la fenêtre de valeur R1 qu'il recouvre
   ed->setFont(form_ == Form::Rotary ? sbd::r2::valueFont(sbd::r2::nexusValuePx(nexusSize(density_)))
                                     : (plasma_.r1 ? sbd::r2::valueFont(10.0f) : numFont(valueFont(density_))));
+  if (link_.isTensor()) ed->setFont(day::painter().font(10.5f));
   ed->setJustification(juce::Justification::centred);
   ed->setText(juce::String(formatValue(id_, shown_)).upToFirstOccurrenceOf(" ", false, false), false);
   ed->setTitle(juce::String("Entry: ") + paramSpec(id_).name);
@@ -1351,7 +1568,7 @@ void ContinuousControl::beginNumericEntry() {
   };
   ed->onReturnKey = [finish] { finish(true); };
   ed->onEscapeKey = [finish] { finish(false); };
-  ed->onFocusLost = [finish] { finish(true); };
+  ed->onFocusLost = [finish, confirm = !link_.isTensor()] { finish(confirm); };
 }
 
 void ContinuousControl::finishNumericEntry(bool commit) {
@@ -1360,15 +1577,21 @@ void ContinuousControl::finishNumericEntry(bool commit) {
   juce::Component::SafePointer<ContinuousControl> safe(this);
   juce::Component::SafePointer<juce::TextEditor> editor(entry_.get());
   float v = 0.0f;
-  const bool apply = commit && isValueEditable() && parseValueText(id_, entry_->getText(), v);
+  const bool tensorControl = link_.isTensor();
+  const bool apply = commit && isValueEditable() && parseControlValue(id_, entry_->getText(), v);
+  const bool returnFocus = !tensorControl || entry_->hasKeyboardFocus(false);
   entry_->setVisible(false);
-  if (safe != nullptr && apply) safe->userSet(v);
+  if (safe != nullptr && tensorControl) {
+    if (apply && link_.pending()) link_.complete(v);
+    else link_.cancel();
+    if (safe) safe->tick();
+  } else if (safe != nullptr && apply) safe->userSet(v);
   // Ne pas détruire le TextEditor pendant son propre callback (Return, Escape ou perte du focus).
-  juce::MessageManager::callAsync([safe, editor] {
+  juce::MessageManager::callAsync([safe, editor, returnFocus] {
     if (safe == nullptr || editor == nullptr || safe->entry_.get() != editor.getComponent()) return;
     safe->entry_.reset();
     safe->entryClosing_ = false;
-    safe->grabKeyboardFocus();
+    if (returnFocus && (!safe->link_.isTensor() || safe->isShowing())) safe->grabKeyboardFocus();
   });
 }
 
@@ -1390,6 +1613,7 @@ juce::String signedPercent(float depth) {
 juce::PopupMenu ContinuousControl::buildMenu() {
   const auto& s = paramSpec(id_);
   juce::PopupMenu m;
+  if (link_.isTensor()) return m;
   m.addSectionHeader(juce::String(s.name));  // R2-T (validé le 2026-12-05, 21 h 53) : sans identifiant interne
   m.addItem(1, juce::String::fromUTF8("Type a value…"), isValueEditable());
   m.addItem(2, juce::String::fromUTF8("Reset (default ") + displayValue(id_, s.defaultValue) + ")", isValueEditable());

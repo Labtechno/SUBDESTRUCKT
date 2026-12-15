@@ -37,7 +37,10 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
   }
   ParamId boundId() const override { return id_; }
   juce::Component& asComponent() override { return *this; }
-  void userSet(float base) override { link_.complete(base); }
+  void userSet(float base) override {
+    if (link_.isTensor() && (!isEnabled() || link_.pending())) return;
+    link_.complete(base);
+  }
   float shownBase() const override { return link_.base(); }
   const char* labelFamily() const override { return "MICRO CHOICE"; }
   juce::String labelShown() const override { return caption_; }
@@ -46,9 +49,36 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
   juce::StringArray optionsShown() const override { return paramSpec(id_).type == ParamType::Bool ? juce::StringArray() : options_; }
   int index() const { return juce::jlimit(0, options_.size() - 1, static_cast<int>(link_.base() + 0.5f)); }
   juce::String shownOption() const { return options_[index()]; }  // option peinte (accessibilité, AX-01)
-  juce::Rectangle<float> box() const { return juce::Rectangle<float>(1.0f, 24.0f, static_cast<float>(getWidth()) - 2.0f, 26.0f); }
-  juce::Rectangle<float> textBox() const { return box().reduced(2.0f, 1.0f); }
+  juce::String fullOption() const { return juce::String(choiceLabel(id_, index())); }
+  juce::String getTooltip() override {
+    if (link_.isTensor()) return juce::String(paramSpec(id_).name) + juce::newLine + fullOption();
+    return juce::SettableTooltipClient::getTooltip();
+  }
+  juce::Rectangle<float> box() const {
+    if (link_.isTensor()) {
+      auto r = getLocalBounds().toFloat().reduced(2);
+      if (getHeight() >= 42) r.removeFromTop(15);
+      return r.withSizeKeepingCentre(r.getWidth(), std::min(r.getHeight(), 35.f));
+    }
+    return juce::Rectangle<float>(1.0f, 24.0f, static_cast<float>(getWidth()) - 2.0f, 26.0f);
+  }
+  juce::Rectangle<float> textBox() const {
+    return link_.isTensor() ? box().withTrimmedLeft(9).withTrimmedRight(18) : box().reduced(2.0f, 1.0f);
+  }
   bool textFits() const override {
+    if (link_.isTensor()) {
+      const auto& paint = day::painter();
+      if (getHeight() >= 42 && juce::GlyphArrangement::getStringWidth(paint.font(9.6f), caption_) > getWidth()) return false;
+      const auto line = paint.font(10.f);
+      const auto width = textBox().getWidth();
+      for (const auto& option : options_) {
+        if (juce::GlyphArrangement::getStringWidth(paint.font(11.f), option) <= width) continue;
+        if (!option.containsChar(' ') || box().getHeight() < 26 ||
+            juce::GlyphArrangement::getStringWidth(line, option.upToLastOccurrenceOf(" ", false, false)) > width ||
+            juce::GlyphArrangement::getStringWidth(line, option.fromLastOccurrenceOf(" ", false, false)) > width) return false;
+      }
+      return textBox().getHeight() >= 13;
+    }
     // option : une ligne, sinon deux lignes coupées à l'espace (règle du Design System pour les libellés, fittedText)
     const auto f = uiFont(9.5f, true);
     for (const auto& o : options_)
@@ -56,6 +86,25 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
     return juce::GlyphArrangement::getStringWidth(uiFont(10.0f), caption_) <= static_cast<float>(getWidth()) - 2.0f;
   }
   void paint(juce::Graphics& g) override {
+    if (link_.isTensor()) {
+      const auto& paint = day::painter();
+      if (getHeight() >= 42)
+        paint.text(g, getLocalBounds().toFloat().withHeight(16.f), caption_, 9.6f, day::smoke);
+      const auto field = box();
+      const auto state = day::state(!isEnabled(), link_.pending(), isMouseOver(), sbd::ui::focusShown(*this, false));
+      const auto option = shownOption();
+      if (option.containsChar(' ') && field.getHeight() >= 26 &&
+          juce::GlyphArrangement::getStringWidth(paint.font(11.f), option) > textBox().getWidth()) {
+        paint.field(g, field, {}, {}, {}, state);
+        auto text = textBox();
+        const auto top = text.removeFromTop(text.getHeight() * .5f);
+        paint.text(g, top, option.upToLastOccurrenceOf(" ", false, false), 10.f, day::graphite);
+        paint.text(g, text, option.fromLastOccurrenceOf(" ", false, false), 10.f, day::graphite);
+      } else {
+        paint.field(g, field, option, {}, {}, state);
+      }
+      return;
+    }
     if (day::active(*this) && day::workflow(*this)) {
       auto b=getLocalBounds().toFloat().reduced(2);
       day::painter().text(g,b.removeFromTop(getHeight()<50?13.f:19.f),caption_,getHeight()<50?10.5f:12.f,day::graphite,day::Face::label);
@@ -86,6 +135,28 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
   }
   // liste des options : clic (gauche ou droit), Entrée, Espace, Maj + F10 (même fonction, AX-MENU)
   void openList() {
+    if (link_.isTensor()) {
+      if (!isEnabled() || link_.pending()) return;
+      link_.begin();
+      if (!link_.pending()) return;
+      const auto ticket = ++ticket_;
+      juce::Component::SafePointer<MicroChoice> self(this);
+      if (ctx_.select) ctx_.select(id_);
+      if (!self || !link_.pending()) return;
+      juce::PopupMenu menu;
+      for (int k = 0; k < options_.size(); ++k)
+        menu.addItem(k + 1, juce::String(choiceLabel(id_, k)), true, k == index());
+      const auto options = juce::PopupMenu::Options().withTargetComponent(this).withDeletionCheck(*this);
+      menu.showMenuAsync(options, [self, ticket](int result) {
+        if (!self || ticket != self->ticket_ || !self->link_.pending()) return;
+        if (result > 0 && result <= self->options_.size() && self->isEnabled())
+          self->link_.complete(static_cast<float>(result - 1));
+        else self->cancelGesture();
+        if (self) self->repaint();
+      });
+      repaint();
+      return;
+    }
     if (ctx_.select) ctx_.select(id_);
     juce::PopupMenu m;
     for (int k = 0; k < options_.size(); ++k) m.addItem(k + 1, options_[k], true, k == index());
@@ -94,6 +165,13 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
       if (self != nullptr && r > 0) self->link_.complete(static_cast<float>(r - 1));
     });
   }
+  void cancelGesture() {
+    if (!link_.pending()) return;
+    ++ticket_;  // un ancien rappel JUCE ne valide pas une liste rouverte
+    link_.cancel();
+    repaint();
+  }
+  void visibilityChanged() override { if (link_.isTensor() && !isVisible()) cancelGesture(); }
   void mouseDown(const juce::MouseEvent&) override {
     grabKeyboardFocus();
     openList();
@@ -101,6 +179,10 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
   // clavier : mêmes touches que SYNAPTIC TRACK (AX-03)
   bool keyPressed(const juce::KeyPress& k) override {
     const int n = options_.size(), code = k.getKeyCode();
+    if (link_.pending()) {
+      if (code == juce::KeyPress::escapeKey) return cancelGesture(), true;
+      return false;
+    }
     if (code == juce::KeyPress::upKey || code == juce::KeyPress::leftKey) return link_.complete(static_cast<float>(std::max(0, index() - 1))), true;
     if (code == juce::KeyPress::downKey || code == juce::KeyPress::rightKey) return link_.complete(static_cast<float>(std::min(n - 1, index() + 1))), true;
     if (code == juce::KeyPress::homeKey) return link_.complete(0.0f), true;
@@ -118,7 +200,7 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
       juce::String getCurrentValueAsString() const override { return c_.shownOption(); }
       void setValueAsString(const juce::String& v) override {
         const int k = c_.options_.indexOf(v, true);
-        if (k >= 0) c_.link_.complete(static_cast<float>(k));
+        if (k >= 0) c_.userSet(static_cast<float>(k));
       }
       MicroChoice& c_;
     };
@@ -137,6 +219,7 @@ class MicroChoice : public juce::Component, public juce::SettableTooltipClient, 
   juce::Colour accent_;
   juce::StringArray options_;
   ParamLink link_;
+  std::uint64_t ticket_ = 0;
 };
 
 }  // namespace sbd::ui

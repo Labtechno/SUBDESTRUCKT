@@ -3,9 +3,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 HERE = Path(__file__).resolve().parent
-BENCHES = ("t5_audio",)
 
 
 def validate(name, log, code):
@@ -37,7 +37,7 @@ def collect(out, commands):
         status = out / f"{name}_exit.txt"
         with path.open("wb") as stream:
             # Surveiller un blocage de T5-RT-01 hors du processus audio.
-            timeout = 300 if name == "t5_audio" else None
+            timeout = 300 if name in ("t5_audio", "t5_ui") else None
             try:
                 code = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout).returncode
             except subprocess.TimeoutExpired:
@@ -68,9 +68,20 @@ def main():
         sys.exit("usage : run.py <build> <sorties> <référence T2> <référence T3> <référence T5>")
     build, out = map(Path, sys.argv[1:3])
     commands = [("t5_render", [sys.executable, HERE / "render.py", *sys.argv[1:]])]
-    commands.extend((name, [build / "tests" / "t5" / name]) for name in BENCHES)
+    commands.append(("t5_audio", [build / "tests" / "t5" / "t5_audio"]))
     try:
-        return collect(out, commands)
+        out.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory() as work:
+            base = Path(work)
+            pixels = base / "reference.argb"
+            with (out / "t5_pixels.log").open("wb") as stream:
+                status = subprocess.run([Path(sys.argv[5]) / "t5_pixels", base / "ref", pixels],
+                                        stdout=stream, stderr=subprocess.STDOUT).returncode
+            (out / "t5_pixels_exit.txt").write_text(f"{status}\n")
+            if status or not pixels.is_file() or not pixels.stat().st_size:
+                raise ValueError(f"témoin des commandes historiques indisponible, code {status}")
+            commands.append(("t5_ui", [build / "tests" / "t5" / "t5_ui", base / "ui", pixels]))
+            return collect(out, commands)
     except (OSError, ValueError) as error:
         # Pas de synthèse globale en cas d'interruption ou de journal invalide.
         print(f"Collecte T5 interrompue : {error}", file=sys.stderr)

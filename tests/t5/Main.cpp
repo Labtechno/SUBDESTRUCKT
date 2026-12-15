@@ -1,5 +1,93 @@
-// T5 — contrôles du moteur et de la publication, sans JUCE.
+// T5 — exécutables séparés. Le banc audio reste indépendant de JUCE.
 #include "Support.h"
+#if defined(T5_UI)
+#include "ui/DisplayPrefs.h"
+#include "ui/HelpBubbles.h"
+#include "ui/MicroChoice.h"
+#include <fstream>
+
+namespace t5 {
+static std::string pixelFile;
+
+// Exécuter exactement ce dessin sur les deux arbres. Fichiers éphémères,
+// sans encodage, tolérance nulle, même moteur logiciel de JUCE.
+bool legacyControls() {
+  using namespace sbd;
+  using namespace sbd::ui;
+#if defined(T5_PAINT_REFERENCE)
+  std::ofstream pixels(pixelFile, std::ios::binary);
+#else
+  std::ifstream pixels(pixelFile, std::ios::binary);
+  std::vector<char> reference;
+#endif
+  T5_CHECK(pixels.good());
+  SubdestrucktProcessor processor(juce::File::getCurrentWorkingDirectory().getChildFile("legacy-presets")
+                                     .getFullPathName().toStdString());
+  UiContext ctx{processor, {}};
+  int count = 0;
+  std::uint64_t total = 0;
+  auto compare = [&](juce::Component& c, int i, int width, int height, bool workflow) {
+    day::enable(c);
+    c.getProperties().set("dayWorkflow", workflow);
+    c.setSize(width, height);
+    c.setVisible(true);
+    for (const float scale : {.75f, 1.f, 1.25f, 1.5f}) {
+      juce::Image image(juce::Image::ARGB, juce::roundToInt(width * scale), juce::roundToInt(height * scale),
+                        true, juce::SoftwareImageType{});
+      {
+        juce::Graphics g(image);
+        g.addTransform(juce::AffineTransform::scale(scale));
+        c.paintEntireComponent(g, false);
+      }
+      const juce::Image::BitmapData data(image, juce::Image::BitmapData::readOnly);
+      const auto bytes = static_cast<std::size_t>(data.width * data.pixelStride);
+      bool visible = false;
+      for (int y = 0; y < data.height; ++y) {
+        const auto* row = reinterpret_cast<const char*>(data.getLinePointer(y));
+        if (!visible) visible = std::any_of(row, row + bytes, [](char v) { return v != 0; });
+#if defined(T5_PAINT_REFERENCE)
+        pixels.write(row, static_cast<std::streamsize>(bytes));
+#else
+        reference.resize(bytes);
+        pixels.read(reference.data(), static_cast<std::streamsize>(bytes));
+        if (!pixels.good() || std::memcmp(row, reference.data(), bytes)) {
+          std::fprintf(stderr, "Pixels historiques : %s, zoom %.2f, ligne %d, workflow %d\n",
+                       paramSpec(static_cast<ParamId>(i)).stableId, scale, y, int(workflow));
+          return false;
+        }
+#endif
+      }
+      T5_CHECK(visible && pixels.good());
+      ++count;
+      total += static_cast<std::uint64_t>(data.width) * data.height;
+    }
+    return true;
+  };
+  for (int i = 0; i < kNumSoundParams; ++i) {
+    const auto id = static_cast<ParamId>(i);
+    const auto type = paramSpec(id).type;
+    auto c = makeControl(ctx, id);
+    T5_CHECK(compare(*c, i, 160, 96, false));
+    if (type == ParamType::Bool || type == ParamType::Choice) {
+      MicroChoice compact(ctx, id, paramSpec(id).name, day::graphite);
+      T5_CHECK(compare(compact, i, 64, 74, true));
+    } else {
+      auto compact = makeControl(ctx, id, Density::Micro);
+      T5_CHECK(compare(*compact, i, 64, 74, true));
+    }
+  }
+#if defined(T5_PAINT_REFERENCE)
+  pixels.flush();
+  T5_CHECK(pixels.good());
+#else
+  T5_CHECK(pixels.peek() == std::char_traits<char>::eof() && pixels.eof());
+#endif
+  std::printf("Comparaison historique : %d paramètres, %d dessins, %llu pixels\n",
+              kNumSoundParams, count, static_cast<unsigned long long>(total));
+  return count == 735 * 8;
+}
+}  // namespace t5
+#else
 #include "TestKit.h"
 
 #include <cstdlib>
@@ -19,16 +107,39 @@ void operator delete(void* p) noexcept {
 void operator delete[](void* p) noexcept { operator delete(p); }
 void operator delete(void* p, std::size_t) noexcept { operator delete(p); }
 void operator delete[](void* p, std::size_t) noexcept { operator delete(p); }
+#endif
 
-int main() {
+int main(int argc, char** argv) {
+#if defined(T5_UI)
+  if (argc != 3) return 2;
+  juce::ScopedJuceInitialiser_GUI gui;
+  const juce::File temp(juce::String::fromUTF8(argv[1]));
+  if (temp.createDirectory().failed() || !temp.setAsCurrentWorkingDirectory()) return 2;
+  t5::pixelFile = argv[2];
+  sbd::ui::DisplayPrefs::setPathOverride(temp.getChildFile("display.txt").getFullPathName().toStdString());
+  sbd::ui::help::Prefs::setPathOverride(temp.getChildFile("help.txt").getFullPathName().toStdString());
+  sbd::MidiLearnMap::setPathOverride(temp.getChildFile("midi.txt").getFullPathName().toStdString());
+#else
+  (void)argc;
+  (void)argv;
+#endif
+#if defined(T5_PAINT_REFERENCE)
+  return t5::legacyControls() ? 0 : 1;
+#else
   constexpr struct {
     const char* id;
     bool (*test)();
     const char* detail;
   } criteria[] = {
+#if !defined(T5_UI)
       {"T5-CLOCK-01", t5::clockTest, "transport, horloge et lecture"},
       {"T5-OBS-01", t5::obsTest, "observations et historique des quatre pistes"},
       {"T5-RT-01", t5::rtTest, "publication, export, Panic et suspension"},
+#else
+      {"T5-TX-01", t5::txTest, "captures, restauration et notifications"},
+      {"T5-BIND-01", t5::bindTest, "46 liaisons et alias, commandes historiques au pixel près"},
+      {"T5-MICRO-01", t5::microTest, "17 Micro et graine à deux mots"},
+#endif
   };
   int checks = 0, failures = 0;
   for (const auto& criterion : criteria) {
@@ -38,6 +149,12 @@ int main() {
     std::printf("RESULT %s %s %s\n", criterion.id, ok ? "PASS" : "FAIL", criterion.detail);
     std::fflush(stdout);
   }
-  std::printf("\nt5_audio : %d controles, %d echecs, %d criteres rapportes\n", checks, failures, checks);
+#if defined(T5_UI)
+  constexpr auto name = "t5_ui";
+#else
+  constexpr auto name = "t5_audio";
+#endif
+  std::printf("\n%s : %d controles, %d echecs, %d criteres rapportes\n", name, checks, failures, checks);
   return failures ? 1 : 0;
+#endif
 }

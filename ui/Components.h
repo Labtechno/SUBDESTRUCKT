@@ -224,19 +224,24 @@ class ParamLink {
  public:
   ParamLink(SubdestrucktProcessor& p, ParamId id, std::function<void()> onChange);
   float base() const;
-  float norm() const { return param_.getValue(); }
+  float norm() const { return pending() ? toNorm(preview_) : param_.getValue(); }
   float fromNorm(float n) const { return param_.convertFrom0to1(juce::jlimit(0.0f, 1.0f, n)); }
   float toNorm(float v) const { return param_.convertTo0to1(v); }
-  void begin() { att_->beginGesture(); }
-  void during(float v) { att_->setValueAsPartOfGesture(v); }
-  void end() { att_->endGesture(); }
-  void complete(float v) { att_->setValueAsCompleteGesture(v); }
+  void begin();
+  void during(float v);
+  void end();
+  void complete(float v);
+  bool isTensor() const { return isTensorParam(id_); }
+  bool pending() const { return edit_ != nullptr; }
+  void cancel() { edit_.reset(); }  // TENSOR : aucun geste hôte avant la validation
   juce::RangedAudioParameter& param() { return param_; }
 
  private:
   SubdestrucktProcessor& proc_;
   ParamId id_;
   juce::RangedAudioParameter& param_;
+  std::unique_ptr<SubdestrucktProcessor::TensorEdit> edit_;
+  float preview_ = 0.0f;
   std::unique_ptr<juce::ParameterAttachment> att_;
 };
 
@@ -272,7 +277,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   // CE-B2-08 : zone de l'indicateur MIDI Learn dans la sérigraphie (vide si aucun CC appris, en Micro, ou si la place
   // n'est pas libre à côté du libellé : l'indicateur ne recouvre jamais un élément du composant R1)
   juce::Rectangle<float> ccTagBox() const;
-  juce::String valueText() const { return form_ == Form::Rotary && inactive_ ? juce::String("OFF") : displayValue(id_, shown_); }
+  juce::String valueText() const;
   float shownNorm() const { return link_.toNorm(shown_); }
   float shownEffective() const { return effNorm_; }  // G-03a (RG-OFF) : repère Effective dessiné (-1 : aucun)
   void tick() override;
@@ -284,7 +289,8 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   bool hasMeter() const { return static_cast<bool>(meter_); }  // EC-03 : aucune mesure dans un canal de paramètre
   Density density() const { return density_; }
   Form form() const { return form_; }
-  bool inGesture() const { return dragging_ || wheelGesture_; }  // geste hôte ouvert (R2-C : changement de disposition différé)
+  bool inGesture() const { return dragging_ || wheelGesture_ || link_.pending(); }
+  void cancelGesture();  // aperçu local TENSOR, y compris pendant une saisie
   // Valeur conservée mais sans effet : un potard rotatif OFF est verrouillé jusqu'à sa réactivation.
   // Le paramètre reste disponible pour l'hôte ; l'inactivité ne verrouille pas les contrôles linéaires.
   void setInactive(bool inactive, const juce::String& why = {});
@@ -309,7 +315,11 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
   bool keyPressed(const juce::KeyPress&) override;
   void focusGained(FocusChangeType) override { repaint(); }
-  void focusLost(FocusChangeType) override { repaint(); }
+  void focusLost(FocusChangeType) override {
+    if (link_.isTensor() && dragging_) cancelGesture();
+    repaint();
+  }
+  void visibilityChanged() override { if (link_.isTensor() && !isVisible()) cancelGesture(); }
   void resized() override;
   std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
   void beginNumericEntry();     // saisie numérique (Entrée, double-clic sur la valeur, menu)
@@ -397,6 +407,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   juce::String inactiveWhy_;  // R2-P : raison courante (vide si actif)
   bool dragFine_ = false;  // O-1j (GEST-FINE-01) : mode fin en vigueur dans le glisser (Maj), pour repartir sans saut
   float dragStartNorm_ = 0.0f;
+  double tensorDragBase_ = 0.0;  // avant arrondi, y compris lors d'un changement du mode fin
   juce::Point<float> dragStart_;
   std::unique_ptr<juce::TextEditor> entry_;
   bool entryClosing_ = false;
