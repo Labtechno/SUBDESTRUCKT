@@ -8,7 +8,7 @@ La [consigne du 13 décembre 2026](docs/CONSIGNE-CODEX-2026-12-13.md) a été fo
 
 Nouveau travail : seulement sur demande du propriétaire. **Pas de travail sur l'interface sans sa demande** (« Relis j ai demandé de ne pas passer de temps sur l interface », 13 décembre à 14 h 26 ; « J'attends vos demandes (Recommandé) », vers 22 h 19). Le retour des menus SOUND DESIGN et les leviers CROSS conservés par `fd260ed` constituent la référence du produit ; la référence du DSP est l'arbre `source/` du commit `1d6adf52` (§ 10 du verrou, validée le 15 décembre ; les précédentes : `b1042494` le 14 décembre, `be4efd7e` le 13 décembre). Toute modification de `source/` ou de `plugin/` reste soumise aux règles ci-dessous.
 
-Chaque travail se termine par un rapport court dans `docs/`, un envoi dont la CI a réellement tourné et une question au propriétaire. Une validation technique ou un « oui » donné pour un travail ne vaut pas autorisation des suivants.
+Chaque travail se termine par un rapport court dans `docs/`, un envoi contrôlé (depuis le 15 décembre 2026 : passage Mac conforme, voir les règles de travail ; auparavant : CI réellement tournée) et une question au propriétaire. Une validation technique ou un « oui » donné pour un travail ne vaut pas autorisation des suivants.
 
 L'installateur est reporté et hors périmètre. Ne pas rouvrir dans ce chantier les essais d'installation sur un autre Mac ni le défaut lié à `lipo`.
 
@@ -27,8 +27,15 @@ Règles de travail en vigueur dans le projet :
 - **Marqueur de saut de CI : ne l'écris plus du tout**, ni dans un message de commit, ni dans un titre ; contrôle
   chaque message avec `grep -n -i -E "skip|\[ci|no ci"` avant `git commit -F`. Ensuite `git pull --rebase`, puis
   `git -c push.negotiate=true push`. Après chaque envoi, vérifie avec
-  `gh run list --branch feature/arch-g4-full-development` qu'une construction a bien démarré pour le SHA de tête, et
-  attends son verdict avant d'empiler d'autres changements du produit.
+  `gh run list --branch feature/arch-g4-full-development` qu'une construction a bien démarré pour le SHA de tête.
+- **Mesures et tests sur le Mac du propriétaire, seul juge** (décision du 15 décembre 2026 vers 23 h : « L idée c est
+  de gagner du temps en le fesant sur le mac seulement. Je te rappelle que je ne compte pas distribuer »). Avant
+  chaque envoi du produit, le « passage Mac » décrit dans
+  [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](docs/TENSOR/CONSIGNE-CODEX-T5.md) (« Étape C de l'envoi 0 ») doit être conforme
+  et son relevé versé : mêmes tests, même barrière, mêmes limites. La CI de GitHub continue de tourner à chaque
+  envoi, sans marqueur de saut ni workflow désactivé, mais son verdict n'est plus attendu ni exigé ; le chef de projet
+  le lit pour information. Règle en vigueur jusqu'à cette date : attendre le verdict d'ARCH-G4 avant d'empiler
+  d'autres changements du produit.
 - Adaptations de tests déclarées (fichier et raison) dans `docs/REMISE-EN-ORDRE-CI.md` ; un retrait, même partiel, va
   dans `docs/REMISE-EN-ORDRE-RETIRED-CRITERIA.csv` en citant mot pour mot la décision datée du propriétaire. Sans
   décision à citer, demande-lui.

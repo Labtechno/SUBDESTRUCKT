@@ -180,6 +180,8 @@ configurations différentes, à code identique à des passages réussis (n° 461
   document. L'envoi 1 n'est publié qu'après la fin de l'envoi 0.
 - Les 7 envois du plan, dans l'ordre. Pour chacun : message de commit contrôlé, synchronisation, envoi, verdict
   d'ARCH-G4 (et de R2-B2 s'il est lancé) avant le suivant. Si tout est conforme, enchaîne sans attendre.
+  **Depuis le 15 décembre vers 23 h** : le contrôle de chaque envoi est le passage Mac de l'« Étape C de l'envoi 0 »,
+  fait avant le push ; le verdict de GitHub n'est plus attendu.
 - Arrête-toi et écris le bloc ci-dessous **dès** qu'un nouvel échec apparaît (hors règle CPU ci-dessus), qu'un critère
   n'est pas tenu, qu'un indicateur n'a pas de source réelle, ou que le plan devrait être étendu. Signale à part toute
   occurrence de BL-FLUID-01.
@@ -342,7 +344,7 @@ Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : <une ligne>
 ```
 
-### Étape C de l'envoi 0 : mesure sur le Mac du propriétaire
+### Étape C de l'envoi 0 : mesures et tests sur le Mac du propriétaire
 
 **Constat du chef de projet, 15 décembre vers 22 h 45.** Rapport de Codex de 22 h 25 vérifié et exact : `beead34`
 ne touche que les cinq fichiers autorisés, le produit est identique à `1d6adf52`, le code suit la note `95d88ca`.
@@ -359,92 +361,110 @@ mesure. ») et « Oui, il enchaîne (Recommandé) » (« T5 avance cette nuit si
 à son prochain rapport ; si elle ne tient pas, l'envoi est annulé. »). Questions et portée recopiées dans
 [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
 
+**Décision du propriétaire, 15 décembre vers 23 h.** Message de 22 h 54 : « Je pense qu il faut privilégier les
+mesures et tests sur mon Mac ». À la question « Pour les tests, que doit faire Codex pendant T5 ? », réponse saisie :
+« L idée c est de gagner du temps en le fesant sur le mac seulement. Je te rappelle que je ne compte pas distribuer ».
+Le Mac devient donc le seul juge, pour les tests comme pour les mesures : la règle ci-dessous remplace celle publiée
+à 22 h 52 (`a9b9011`), qui gardait GitHub comme juge des tests.
+
 **Réponse à la question de Codex** (« peut-on vérifier la reproductibilité du banc sur une machine macOS arm64 à
-charge maîtrisée, en conservant intégralement la méthode validée ? ») : oui, sur le Mac du propriétaire, et cette
-mesure devient le juge de la charge processeur quand GitHub ne conclut pas. Règle ci-dessous.
+charge maîtrisée, en conservant intégralement la méthode validée ? ») : oui, sur le Mac du propriétaire, qui devient
+le juge. Règle ci-dessous.
 
 #### Message à coller dans Codex
 
 ```text
-Décision prise le 15 décembre vers 22 h 46, après relecture de Claude : quand
-GitHub ne peut pas conclure, la charge processeur se mesure sur mon Mac, même
-méthode et mêmes limites. Si la mesure y est bonne, tu enchaînes avec l'envoi 1
-et les suivants sans m'attendre.
+Décisions du 15 décembre au soir, après relecture de Claude : les mesures et
+les tests se font désormais sur mon Mac seulement, mêmes tests et mêmes
+limites. On n'attend plus GitHub. Si le passage sur le Mac est bon, tu
+enchaînes avec l'envoi 1 et les suivants sans m'attendre.
 
 Fais git pull, puis lis « Étape C de l'envoi 0 » à la fin de
-docs/TENSOR/CONSIGNE-CODEX-T5.md et la fin de
-docs/DA-CYBERNETIC-DAY/DECISIONS.md. Applique-les à la lettre et termine par
-le bloc « RAPPORT POUR CLAUDE ».
+docs/TENSOR/CONSIGNE-CODEX-T5.md, la règle « Mesures et tests sur le Mac »
+d'AGENTS.md et la fin de docs/DA-CYBERNETIC-DAY/DECISIONS.md. Si tu avais
+commencé avec la version de 22 h 52, celle-ci la remplace. Applique-la à la
+lettre et termine par le bloc « RAPPORT POUR CLAUDE ».
 ```
 
-#### Règle de la mesure sur le Mac
+#### Règle du passage Mac (version de 23 h 10, qui remplace celle de 22 h 52)
 
-1. **Rien n'est assoupli.** Le juge est celui de `beead34` : `tests/tensor-integration/compare.py` et `cpu.cpp` ne
-   changent pas. Limites, règle de précision, six essais, premier essai valide définitif, plafond de 12 minutes et
-   témoin sont les mêmes sur le Mac que sur GitHub. `tests/known_failures.txt` intouché, aucun critère retiré, aucun
-   marqueur de saut de CI. Les contrôles CPU continuent de tourner sur GitHub à chaque passage.
-2. **Campagne Mac.** La commande complète de la CI, avec ses huit résultats (T2-R1-01, T2-REF-01, T2-FP-01,
-   T2-CPU-01, T3-R1-01, T3-CPU-01, T3-REF-01, CPU-NEG-01), sur le Mac du propriétaire : candidat construit depuis le
-   commit mesuré, références `b4d73b8` et `1a049546` construites à part, mêmes options qu'en CI. Arbre de travail
-   propre. Pendant la campagne, Codex ne lance rien d'autre : ni compilation, ni test, ni autre tâche.
-3. **Lanceur unique.** `tools/tensor-cpu/mesure-mac.sh` et un `README.md` court, sur le modèle de `tools/m3/` :
-   construit, lance la campagne, écrit le relevé, l'archive et le registre. Une seule commande, que le propriétaire
-   peut lancer lui-même. Si le juge devait être adapté pour tourner sur le Mac : arrêt et question.
-4. **Registre.** `docs/TENSOR/MESURES-MAC/REGISTRE.md` : une ligne écrite **avant** chaque campagne (date, heure,
-   commit mesuré, numéro), complétée après (verdict, durée, nom et SHA-256 de l'archive). Toute campagne lancée y
-   figure, même interrompue ou en échec. Rien n'y est effacé ni réécrit.
-5. **Relevé versé.** `docs/TENSOR/MESURES-MAC/<sha court>-<numéro>/` : `journal.txt` (sortie complète de la campagne :
-   lignes « CPU … », bilans, lignes RESULT), `machine.txt` (modèle, macOS, date et heure, charge du système avant et
-   après) et `empreintes.txt` (commit mesuré ; empreintes git de `source`, `plugin`, `ui`, `cmake`, `CMakeLists.txt`
-   et `tests` à ce commit ; SHA-256 des binaires ; SHA-256 de l'archive).
-6. **Archive brute hors dépôt.** Séries et journaux par essai dans
-   `~/DEV/SUBDESTRUCKT-MESURES-CPU/<sha court>-<numéro>.tar.gz`, jamais écrasée ni supprimée : le chef de projet la
+1. **Le Mac du propriétaire est le seul juge.** Un envoi est conforme quand son passage Mac l'est. Le verdict de GitHub
+   n'est plus attendu ni exigé, y compris en fin de T5. ARCH-G4 continue de tourner à chaque push : aucun marqueur de
+   saut, aucun workflow désactivé ni modifié. Le chef de projet le lit pour information et signale au propriétaire ce
+   qu'il montrerait de nouveau. Les relances GitHub de 8 h 26 et de 19 h 54 n'ont plus d'objet.
+2. **Aucun critère ne change.** Mêmes tests, même barrière (`tools/check_results.sh`, `tests/expected_results.txt`,
+   `tests/known_failures.txt` intouché), mêmes limites, même méthode CPU : celle de `beead34`, `compare.py` et
+   `cpu.cpp` inchangés. Aucun critère retiré ni abaissé.
+3. **Contenu du passage Mac.** Sur un export propre du commit mesuré, les commandes du job `build-test-package`
+   d'ARCH-G4, de « TENSOR T3 · préfixes du registre » à « Barrière des résultats » incluse : compilation, T2 et T3
+   avec les références indépendantes `b4d73b8` et `1a049546`, DA-05, parcours CYBERNETIC DAY, TOOLS, panneau FM,
+   tests natifs TENSOR, cœur, wrapper, barrière. Mêmes options qu'en CI. Ce sont les étapes que GitHub exécutait
+   réellement : au n° 474, rien ne tourne après la barrière. L'inventaire INV-01 s'y ajoute s'il tourne tel quel sur
+   macOS ; sinon, le signaler au rapport sans l'adapter ni s'arrêter.
+4. **Mesure CPU isolée.** Pendant `compare.py` (ses huit résultats, dont T2-CPU-01, T3-CPU-01 et CPU-NEG-01), Codex ne
+   lance rien d'autre : ni compilation, ni test, ni autre tâche.
+5. **Lanceur unique.** `tools/passage-mac/passage-mac.sh` et un `README.md` court, sur le modèle de `tools/m3/` :
+   export, compilation, tests, barrière, mesure CPU, relevé, archive, registre. Une seule commande, que le propriétaire
+   peut lancer lui-même. Un lanceur déjà commencé pour la version de 22 h 52 y est fondu. Le lanceur s'adapte au Mac ;
+   les tests et le juge CPU, jamais. Si le juge CPU devait être modifié pour tourner sur le Mac : arrêt et question.
+6. **Registre.** `docs/TENSOR/PASSAGES-MAC/REGISTRE.md` : une ligne écrite **avant** chaque passage (date, heure,
+   commit mesuré, numéro), complétée après (verdict, durée, nom et SHA-256 de l'archive). Tout passage lancé y figure,
+   même interrompu ou en échec. Rien n'y est effacé ni réécrit.
+7. **Relevé versé.** `docs/TENSOR/PASSAGES-MAC/<sha court>-<numéro>/` : `resultats.txt` (toutes les lignes RESULT et
+   la sortie complète de la barrière), `cpu.txt` (lignes « CPU … » et bilans), `machine.txt` (modèle, macOS, date et
+   heure, charge du système avant et après) et `empreintes.txt` (commit mesuré ; empreintes git de `source`, `plugin`,
+   `ui`, `cmake`, `CMakeLists.txt` et `tests` à ce commit ; SHA-256 des binaires ; SHA-256 de l'archive).
+8. **Archive brute hors dépôt.** Journaux complets et séries CPU dans
+   `~/DEV/SUBDESTRUCKT-PASSAGES-MAC/<sha court>-<numéro>.tar.gz`, jamais écrasée ni supprimée : le chef de projet la
    relit depuis son poste.
-7. **Verdict d'une campagne.**
-   - **Valide** : T2-CPU-01 et T3-CPU-01 PASS avec leurs 32 cas valides et les 8 cas de remplacement, CPU-NEG-01 PASS
-     (deux refus valides), les cinq autres résultats PASS.
-   - **FAIL valide, témoin mal jugé, signal différent ou erreur technique** : arrêt, diagnostic, rapport. Jamais de
-     nouvelle campagne pour l'effacer, même après correction supposée.
-   - **Mesure non concluante sur le Mac** : vérifier que rien d'autre ne tourne, puis nouvelle campagne. Trois
-     campagnes au plus par commit, toutes au registre ; au-delà, arrêt et rapport.
-8. **Portée d'un relevé.** Il vaut pour tout commit dont les empreintes git de `source`, `plugin`, `ui`, `cmake`,
-   `CMakeLists.txt` et `tests` sont celles du commit mesuré. Un commit de documents ou d'outils sous `tools/` ne
-   demande donc pas de nouvelle mesure.
-9. **Une campagne par envoi, avant le push.** Commit local de l'envoi, campagne sur ce commit, relevé et registre dans
-   un second commit (documents seulement), puis un seul push : un seul passage ARCH-G4 par envoi.
-10. **Conformité d'un envoi** (envoi 0 et tous les envois de T5). Le passage ARCH-G4 du commit poussé montre :
-    - **a.** les 19 échecs connus et rien d'autre ; ou
-    - **b.** les 19 échecs connus plus, seulement, des « mesures non concluantes » de T2-CPU-01, T3-CPU-01,
-      CPU-NEG-01 ou du budget CPU de T5, **et** un relevé Mac valide (point 7) qui porte sur ce commit (point 8).
-      Aucune relance GitHub n'est alors nécessaire.
+9. **Passage conforme.**
+   - Barrière : aucun résultat dupliqué ; aucun échec ni résultat absent hors de l'état de référence du Mac (point 10).
+   - Charge processeur : T2-CPU-01 et T3-CPU-01 PASS avec leurs 32 cas valides et les 8 cas de remplacement,
+     CPU-NEG-01 PASS (deux refus valides), budget CPU de T5 PASS dès qu'il existe.
+   - T1 36 sur 36, T2 21 sur 21, T3 20 sur 20 ; LOCK-ST-01, LOCK-ST-02 et LOCK-OFF-01 PASS.
 
-    Tout autre échec nouveau : arrêt, diagnostic, rapport. Un FAIL valide sur le Mac impose l'arrêt même si GitHub
-    passe. Un FAIL valide sur GitHub reste soumis à la règle de 8 h 26 (une relance, premier échec gardé au bilan,
-    arrêt au second).
-11. **Envoi 0.** Le lanceur, le relevé et la déclaration forment un envoi d'outils et de documents : `source`,
-    `plugin`, `ui`, `cmake`, `CMakeLists.txt` et `tests` y restent ceux de `beead34`, de sorte que son relevé couvre
-    aussi `beead34`. L'envoi 0 est conforme si ce relevé est valide et si le passage ARCH-G4 de cet envoi est dans le
-    cas a ou b. Le n° 474 reste au bilan avec ses deux mesures.
-12. **Enchaînement.** Envoi 0 conforme : envoi 1 puis les suivants selon la phase 2, sans nouveau message, avec la
-    même règle à chaque envoi. Le chef de projet contrôle chaque relevé au rapport suivant ; un relevé qui ne tient
-    pas annule la conformité de l'envoi concerné et de ceux qui s'appuient dessus.
-13. **Déclaration.** Dans `docs/REMISE-EN-ORDRE-CI.md` : lieu de la mesure quand GitHub ne conclut pas, avec les deux
-    décisions de 22 h 46 citées mot pour mot. Dans `T5-RAPPORT.md`, par envoi : côté GitHub, cas non valides au
-    premier essai, reprises, non concluants, durée ajoutée ; côté Mac, numéro de campagne et verdict.
-14. **Périmètre de l'étape C.** `tools/tensor-cpu/` (nouveau), `docs/TENSOR/MESURES-MAC/` (nouveau),
+   FAIL valide, témoin mal jugé, signal différent, nouvel échec ou erreur technique : arrêt, diagnostic, rapport ;
+   jamais de nouveau passage pour l'effacer, même après correction supposée. Mesure CPU non concluante sur le Mac :
+   vérifier que rien d'autre ne tourne, puis nouveau passage ; trois passages au plus par commit, tous au registre ;
+   au-delà, arrêt et rapport.
+10. **État de référence du Mac.** Le premier passage porte sur le produit du verrou (`1d6adf52`, envoi 0). Ses échecs
+    forment l'état de référence, attendu dans les 19 échecs connus. Un échec connu qui réussit sur le Mac est signalé,
+    sans autre action. Un contrôle qui échoue, ou ne peut pas tourner tel quel, sur le Mac alors qu'il a réussi au
+    n° 474 sur le même produit tient à la machine, pas à T5 : Codex le liste à part avec son message, ne modifie aucune
+    liste ni aucun test, et continue ; le chef de projet le soumettra au propriétaire. Cette tolérance vaut pour cinq
+    contrôles au plus, tous hors T1, T2, T3 et verrou ; au-delà, arrêt et rapport. Ensuite, aucun envoi ne doit
+    ajouter d'échec à cet état de référence.
+11. **Portée d'un relevé.** Il vaut pour tout commit dont les empreintes git de `source`, `plugin`, `ui`, `cmake`,
+    `CMakeLists.txt` et `tests` sont celles du commit mesuré. Un commit de documents ou d'outils sous `tools/` ne
+    demande donc pas de nouveau passage.
+12. **Un passage par envoi, avant le push.** Commit local de l'envoi, passage sur ce commit, relevé et registre dans un
+    second commit (documents seulement), puis un seul push. Aucune attente de GitHub.
+13. **Envoi 0.** Le lanceur, le relevé et la déclaration forment un envoi d'outils et de documents : `source`,
+    `plugin`, `ui`, `cmake`, `CMakeLists.txt` et `tests` y restent ceux de `beead34`. L'envoi 0 est conforme si son
+    passage l'est. Le n° 474 reste au bilan avec ses deux mesures.
+14. **Enchaînement.** Envoi 0 conforme : envoi 1 puis les suivants selon la phase 2, sans nouveau message, avec la
+    même règle à chaque envoi ; là où la phase 2 demande le verdict d'ARCH-G4 avant l'envoi suivant, lire « passage
+    Mac conforme ». Les motifs d'arrêt de la phase 2 restent en vigueur. Le chef de projet contrôle chaque relevé au
+    rapport suivant ; un relevé qui ne tient pas annule la conformité de l'envoi concerné et de ceux qui s'appuient
+    dessus.
+15. **Déclaration.** Dans `docs/REMISE-EN-ORDRE-CI.md` : lieu du contrôle (le Mac, seul juge), avec les décisions de
+    22 h 46 et de 23 h citées mot pour mot. Dans `T5-RAPPORT.md`, par envoi : numéro de passage, verdict, cas CPU non
+    valides au premier essai, reprises, non concluants.
+16. **Périmètre de l'étape C.** `tools/passage-mac/` (nouveau), `docs/TENSOR/PASSAGES-MAC/` (nouveau),
     `docs/REMISE-EN-ORDRE-CI.md`, `docs/TENSOR/T5-RAPPORT.md`. Rien sous `tests/`, aucun workflow, aucune option de
     compilation, aucun fichier du produit.
-15. **Fin de T5.** Avant la validation de la nouvelle référence, le chef de projet proposera au propriétaire de lancer
-    lui-même une campagne avec le lanceur (contrôle indépendant).
+17. **Fin de T5.** Le dernier envoi se termine par un passage Mac conforme, puis viennent le rapport et le projet
+    d'amendement du verrou. Le chef de projet proposera au propriétaire de lancer lui-même un passage avec le lanceur
+    (contrôle indépendant). L'essai dans Reason (T6) demande toujours une autorisation distincte.
 
 ```text
 RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
-Fait : étape C (lanceur, relevé Mac de l'envoi 0), puis <envois T5 terminés>
+Fait : étape C (lanceur, passage Mac de l'envoi 0), puis <envois T5 terminés>
 Commits : <sha court> <titre>, …
-CI : ARCH-G4 n° <N> <verdict>, cas <a ou b>, nouveaux échecs : <liste ou aucun>
-Mesures CPU GitHub : <cas non valides au premier essai> / <reprises> / <non concluants> ; durée ajoutée <min> ; témoin <verdict>
-Mesures CPU Mac : commit <sha court>, campagne n° <n> sur <total lancées>, <verdict>, archive <nom> SHA-256 <empreinte>
-Relances externes : <passage, contrôle, verdict, ou aucune>
+Passages Mac : commit <sha court>, passage n° <n> sur <total lancés>, <verdict>, durée <min>, archive <nom> SHA-256 <empreinte>
+Barrière sur le Mac : <nombre> échecs, tous dans l'état de référence : <oui ou liste des écarts> ; connus qui réussissent : <liste ou aucun>
+Mesures CPU sur le Mac : <cas non valides au premier essai> / <reprises> / <non concluants> ; témoin <verdict>
+Nouveaux résultats : <n> PASS sur 28 ; T3 : 20 sur 20 ; T2 : 21 sur 21 ; T1 : 36 sur 36 ; verrou : LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01
 Écarts ou adaptations déclarés : <fichier et raison, ou aucun>
 Questions pour le propriétaire : <ou aucune>
 Questions pour le chef de projet : <ou aucune>

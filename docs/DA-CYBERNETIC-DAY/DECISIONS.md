@@ -724,3 +724,32 @@ Questionnaire à cocher posé par Claude ; réponses lues vers 22 h 46 :
 |---|---|---|
 | « Les machines de GitHub sont trop agitées pour mesurer la charge processeur (2 mesures sur 2 « non concluantes » ce soir, aucun ralentissement constaté, plugin inchangé). Quand GitHub ne peut pas conclure, où Codex doit-il faire cette mesure ? » (options « Sur votre Mac (Recommandé) », « Retenter sur GitHub », « Revoir la mesure d'abord ») | « Sur votre Mac (Recommandé) » (« Même méthode, mêmes limites, rien n'est assoupli. GitHub continue de vérifier tout le reste. Mac à laisser tranquille environ 15 min par mesure. ») | Pour l'envoi 0 et tous les envois de T5 : quand les seuls échecs en plus des 19 connus sont des « mesures non concluantes » de T2-CPU-01, T3-CPU-01, CPU-NEG-01 ou du budget CPU de T5, le verdict de charge processeur est pris sur le Mac du propriétaire, avec la méthode validée à 19 h 54 (`95d88ca`, programmée en `beead34`) et les mêmes limites, sans aucun changement du juge. Les contrôles CPU continuent de tourner sur GitHub à chaque passage ; tout FAIL valide, sur GitHub ou sur le Mac, garde sa portée. Aucun critère abaissé ni retiré, `tests/known_failures.txt` intouché. Modalités : [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md), « Étape C de l'envoi 0 ». |
 | « Si vous choisissez votre Mac et que la mesure y est bonne, Codex enchaîne-t-il directement avec l'onglet TENSOR (envoi 1) sans attendre votre retour ? » | « Oui, il enchaîne (Recommandé) » (« T5 avance cette nuit si le Mac reste allumé. Je contrôle la mesure à son prochain rapport ; si elle ne tient pas, l'envoi est annulé. ») | Envoi 0 conforme selon la règle ci-dessus : Codex enchaîne avec l'envoi 1 puis les suivants, sans nouveau message, la même règle s'appliquant à chaque envoi. Le chef de projet contrôle chaque relevé du Mac au rapport suivant ; un relevé qui ne tient pas annule la conformité de l'envoi concerné. |
+
+## Chantier TENSOR — mesures et tests sur le Mac du propriétaire seulement, 15 décembre 2026
+
+Message du propriétaire, 22 h 54, après les décisions de 22 h 46 : « Je pense qu il faut privilégier les mesures et
+tests sur mon Mac ». Question à cocher posée par Claude, réponse lue vers 23 h :
+
+| Question posée | Réponse | Portée |
+|---|---|---|
+| « D'accord sur le fond. Pour la charge processeur, c'est déjà le cas : chaque envoi est mesuré sur votre Mac avant d'être publié (décision de 22 h 46). Pour les tests, que doit faire Codex pendant T5 ? » (options « Mac d'abord, GitHub ensuite (Recommandé) » : « Codex teste tout sur votre Mac et avance sans attendre GitHub. GitHub contrôle derrière : un échec nouveau arrête Codex, et la validation finale de T5 exige toujours son feu vert. Assouplit une règle d'AGENTS.md, pour T5 seulement. Mac occupé 20 à 30 min par envoi. » ; « GitHub reste le juge » : « Rien ne change : Codex attend le verdict de GitHub avant de publier l'envoi suivant. Aucune règle assouplie, mais T5 s'arrête si GitHub n'a pas de machine libre, comme deux fois ce soir. ») | Aucune option cochée ; réponse saisie : « L idée c est de gagner du temps en le fesant sur le mac seulement. Je te rappelle que je ne compte pas distribuer » | Mesures et tests se font sur le Mac du propriétaire seulement : un envoi est conforme quand son « passage Mac » l'est, et le verdict de GitHub n'est plus attendu ni exigé, y compris en fin de T5. La règle d'AGENTS.md « attends son verdict avant d'empiler d'autres changements du produit » est remplacée en conséquence, à compter de l'envoi 0 de T5 et jusqu'à nouvelle décision. |
+
+Mise en œuvre retenue par le chef de projet, annoncée au propriétaire dans sa réponse et révisable par lui :
+
+- **Les critères ne changent pas** : mêmes tests, même barrière, mêmes limites, même méthode de mesure CPU ;
+  `tests/known_failures.txt` intouché, aucun critère retiré. Seul le lieu du contrôle change.
+- **Passage Mac** avant chaque envoi : sur un export propre du commit, les étapes du job `build-test-package`
+  d'ARCH-G4 jusqu'à la barrière des résultats, l'inventaire INV-01 et la mesure CPU ; relevé versé dans le dépôt,
+  archive brute gardée dans `~/DEV/SUBDESTRUCKT-PASSAGES-MAC/`. Règle complète :
+  [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md), « Étape C de l'envoi 0 » (version de 23 h 10,
+  qui remplace celle de 22 h 52).
+- **GitHub continue de tourner** à chaque envoi, sans marqueur de saut ni workflow désactivé : personne ne l'attend ;
+  le chef de projet le lit pour information et signale au propriétaire ce qu'il montrerait de nouveau. Le
+  RealtimeSanitizer et les tests du manuel ne tournent que là.
+- **Constat à l'appui** : au n° 474, le job de GitHub s'arrête à la barrière (refus dû aux 19 échecs connus) ; les
+  étapes placées après elle (paquets, bundle livré, tests d'hôte, pluginval, recette des paquets, livraison) n'ont pas
+  tourné. Le passage Mac couvre donc ce que ce job vérifiait réellement.
+- **Limite signalée au propriétaire** : il n'y a plus de contre-vérification par une machine extérieure avant de
+  poursuivre. Parades : export propre du commit, relevés et archives relus par le chef de projet, lecture du passage
+  GitHub pour information, passage lancé par le propriétaire lui-même en fin de lot.
+- `AGENTS.md` (règles de travail et portée) et le cadrage (§ 6 et § 7) sont alignés sur cette décision.
