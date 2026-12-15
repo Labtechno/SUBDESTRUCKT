@@ -549,3 +549,14 @@ Questionnaire à cocher posé par Claude ; réponse lue vers 3 h 37 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Autorisez-vous l'étape T5, la programmation de l'onglet TENSOR d'après la maquette V1 ? Elle touche l'interface (nouvel onglet, grille, courbes, commandes, aide, tests d'interface) et doit aussi brancher les affichages que le moteur ne transmet pas encore. Plan d'abord, comme pour T2 et T3. » | « Pas maintenant » | T5 non autorisé pour l'instant. Aucun travail sur l'onglet ni sur l'interface avant une nouvelle demande du propriétaire. Le chantier TENSOR est en pause après T4. |
+
+## Chantier TENSOR — lot T5 demandé, plan d'abord, 15 décembre 2026
+
+Rapport de clôture de T4 par Codex (4 h 42, `a164fd7`, rapport seul) relayé à 5 h 06 puis à 6 h 42 ; vérification du
+chef de projet : ARCH-G4 n° 465, exactement les 19 échecs d'interface connus ; T3 20 sur 20, T2 21 sur 21, T1 36 sur 36.
+Message du propriétaire à Claude, 15 décembre à 6 h 42, recopié mot pour mot : « T5 ».
+
+Portée : demande d'ouverture du lot T5 (programmation de l'onglet TENSOR d'après la maquette V1 validée). Elle lève la
+réponse « Pas maintenant » de 3 h 37. Comme pour T2 et T3, le lot se fait plan d'abord : Codex rédige
+`docs/TENSOR/T5-PLAN.md`, Claude le relit, le code attend le feu vert explicite du propriétaire. Consigne :
+[`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md).
