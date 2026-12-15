@@ -5,3 +5,4 @@ Les heures sont celles de Paris. Le numéro repart à 1 pour chaque commit mesur
 | Début | Commit mesuré | N° | Verdict Mac | Durée | Archive | SHA-256 |
 |---|---|---:|---|---:|---|---|
 | 2026-12-15 23:14:02 +0100 | 83105c6b1735b7cfcacdef427c3369bdf32fd99c | 1 | CONFORME | 733 s | 83105c6b-1.tar.gz | 27d9eaf3bdb61fb87c4408417f7537ac3d0da61e384171386c859f1569412986 |
+| 2026-12-15 23:36:01 +0100 | d5a56d43422b356ed23ad04ad792a9187d879b8e | 1 | CONFORME | 808 s | d5a56d43-1.tar.gz | f30bb76c4ea1eb61c152ccba7098b92325e0e964da967c33cdd0425975eb6d0f |
