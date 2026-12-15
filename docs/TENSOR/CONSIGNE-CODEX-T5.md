@@ -95,3 +95,105 @@ Questions pour le propriétaire : <nombre, et une ligne chacune>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : relecture du plan par Claude, puis feu vert du propriétaire
 ```
+
+## Phase 2 : le code
+
+**Feu vert du propriétaire, 15 décembre vers 8 h 26** : « Feu vert (Recommandé) » (« Verrou levé pour ces seuls
+changements ; Codex démarre quand votre Mac est rallumé. »), après relecture et approbation du plan par Claude.
+Décisions recopiées dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+### Message à coller dans Codex
+
+```text
+Feu vert pour le code de T5 (chantier TENSOR), donné par moi le 15 décembre
+vers 8 h 26. Branche feature/arch-g4-full-development (jamais main).
+
+Mon Mac a été éteint depuis ta dernière réponse : vérifie d'abord l'état
+local (branche, git status, SHA), puis fais git pull. Lis la section
+« Phase 2 » de docs/TENSOR/CONSIGNE-CODEX-T5.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md (nouvelle règle pour les mesures CPU).
+
+Code exactement le plan docs/TENSOR/T5-PLAN.md (commit 08b4cb7), dans l'ordre
+de ses 7 envois, chacun vérifié par la CI avant le suivant. Pour toute
+extension du plan, arrête-toi et demande. Termine par le bloc
+« RAPPORT POUR CLAUDE ».
+```
+
+### Périmètre limitatif
+
+Le plan `docs/TENSOR/T5-PLAN.md` au commit `08b4cb7` fait foi : S01 à S04 dans `source/engine/`, P01 et P02 dans
+`plugin/`, U01 à U22 dans `ui/`, fichiers de soutien, bancs et adaptations de tests de ses § 8 et § 9. `source/tensor/`,
+`source/dsp/`, `source/core/`, `Engine.h`, le registre des 781 paramètres et les formats restent intacts. Référence du
+verrou : `1d6adf52` jusqu'à la validation du bilan de T5. `tests/known_failures.txt` intouché, aucun critère abaissé,
+aucun point d'entrée local versé.
+
+**Décisions à respecter, en plus du plan :**
+
+- Maquette V1 validée : disposition, commandes, libellés et gestes de sa légende ; rien de plus, rien de moins.
+- Aucun interrupteur général de TENSOR, aucun dix-septième choix « sans pattern » (décision du 15 décembre, 6 h 58).
+- DIAG EXPORT : « Enregistrer ce journal dans un fichier texte choisi par vous (Recommandé) », confirmée à 8 h 26 ;
+  contenu limité à la liste fermée du § 5.5 du plan, sans notes ni données personnelles.
+- Aides supplémentaires du § 7 du plan : « Je valide les textes complémentaires du § 7 (Recommandé) », confirmée à
+  8 h 26 ; textes repris mot pour mot. Les 46 textes de T3 ne changent pas.
+- Décisions de T2 et T3 toujours tenues : A, B, C, Q1 à Q3, voix unique, sept réglages automatisables, historique
+  commun, préfixe « TENSOR » des noms exposés à l'hôte.
+
+### Règle pour les mesures de charge processeur (décision du 15 décembre, 8 h 26)
+
+« Relancer une fois, continuer si vert (Recommandé) » (« Limites inchangées, premier échec gardé au bilan ; si la relance
+échoue aussi, arrêt et diagnostic. »). Elle vaut pour T5 seulement et s'applique ainsi :
+
+1. Cas visé : après un envoi, les seuls échecs en dehors des 19 connus sont des mesures de charge processeur du
+   traitement audio, c'est-à-dire T2-CPU-01, T3-CPU-01 ou le budget CPU de T5 (§ 8 du plan, « Temps réel et son »).
+2. Une seule relance du même passage sur le même commit, sans rien changer : ni code, ni test, ni seuil.
+3. Le premier FAIL reste au bilan : tableau des occurrences dans `T5-RAPPORT.md` (passage, contrôle, configuration,
+   valeurs de la première mesure et de la relance).
+4. Si la relance ne montre que les 19 échecs connus et que tous les critères exigés passent : poursuite.
+5. Si la relance montre un échec nouveau, même sur un autre contrôle CPU : arrêt, diagnostic et rapport. Pas de
+   troisième passage sans accord du propriétaire.
+6. La règle ne s'étend à aucun autre contrôle, en particulier pas à T5-COST-01. Un passage annulé par GitHub avant
+   exécution, faute de machine, se relance comme avant : ce n'est pas une mesure.
+
+Relevé à l'origine de cette règle : ARCH-G4 n° 455 (première mesure), n° 468 et n° 469, trois échecs sur trois
+configurations différentes, à code identique à des passages réussis (n° 461, 462, 465, 466).
+
+### Remarques de relecture du chef de projet
+
+1. **Composants communs** (U04 à U06, U17, U18) : aucun changement de comportement ni de dessin pour les commandes
+   des trois autres espaces. Le prouver dans le rapport de l'envoi concerné (comparaisons de pixels des contrôles
+   existants, UI04), en plus des tests prévus.
+2. **Budget CPU de T5** : dans le rapport de l'envoi 1, nomme l'identifiant qui porte les limites du § 8 « Temps réel
+   et son ».
+3. **Coût d'affichage** : dès l'envoi 4, donne pour information les durées brutes de dessin de la grille sur la CI,
+   sans verdict, pour anticiper T5-COST-01 à l'envoi 6. Les seuils du § 8 ne changent pas ; un dépassement à l'envoi 6
+   impose l'arrêt et un rapport.
+4. **Les 19 échecs connus** : compare leurs messages et leurs dénominateurs, pas seulement leurs identifiants ; signale
+   tout changement de libellé.
+5. **Commits du chef de projet** : des envois de documents (journal des décisions) peuvent arriver entre les tiens ;
+   fais `git pull --rebase` avant chaque envoi. Leurs passages de CI peuvent être annulés par le chef de projet.
+6. **Mac éteint entre deux séances** : à chaque reprise, vérifie l'état local avant de continuer ; ne repars jamais
+   d'un travail local non vérifié et ne refais pas un envoi déjà publié.
+
+### Déroulement et rapport
+
+- Les 7 envois du plan, dans l'ordre. Pour chacun : message de commit contrôlé, synchronisation, envoi, verdict
+  d'ARCH-G4 (et de R2-B2 s'il est lancé) avant le suivant. Si tout est conforme, enchaîne sans attendre.
+- Arrête-toi et écris le bloc ci-dessous **dès** qu'un nouvel échec apparaît (hors règle CPU ci-dessus), qu'un critère
+  n'est pas tenu, qu'un indicateur n'a pas de source réelle, ou que le plan devrait être étendu. Signale à part toute
+  occurrence de BL-FLUID-01.
+- Après chaque envoi, une ligne d'avancement pour le propriétaire suffit.
+- À l'envoi 7 : `docs/TENSOR/T5-RAPPORT.md` et le projet d'amendement du verrou par rapport à `1d6adf52`. La référence
+  du verrou ne change qu'après validation du propriétaire. L'essai sur le Mac (T6) demande une autorisation distincte.
+
+```text
+RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
+Fait : <envois terminés, une ligne chacun>
+Commits : <sha court> <titre>, …
+CI : ARCH-G4 n° <N> <verdict>, <nombre> échecs non attendus (19 connus), nouveaux : <liste ou aucun> ; R2-B2 n° <N>
+Nouveaux résultats : <n> PASS sur 28 ; T3 : 20 sur 20 ; T2 : 21 sur 21 ; T1 : 36 sur 36 ; verrou : LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01
+Relances CPU : <passage, contrôle, configuration, verdict de la relance, ou aucune>
+Écarts ou adaptations déclarés : <fichier et raison, ou aucun>
+Questions pour le propriétaire : <ou aucune>
+Questions pour le chef de projet : <ou aucune>
+Prochaine étape proposée : <une ligne>
+```

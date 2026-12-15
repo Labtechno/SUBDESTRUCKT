@@ -576,3 +576,31 @@ Questionnaire à cocher posé par Claude ; réponse lue vers 6 h 58 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « TENSOR n'a pas d'interrupteur général : une fois rempli, il joue dès que Reason est en lecture, et on le fait taire en choisissant une mémoire vide. Voulez-vous en plus un bouton pour le couper d'un clic ? Ce serait une fonction nouvelle, à prévoir avant le code de l'onglet. » | « Non, la mémoire vide suffit (Recommandé) » (« Rien ne change ; on pourra l'ajouter plus tard si l'essai sur votre Mac en montre le besoin. ») | Aucun interrupteur général de TENSOR dans T5 : ni réglage ni bouton ajouté, maquette V1 inchangée. Pour faire taire TENSOR, on sélectionne une mémoire vide. Point à revoir seulement si le propriétaire le demande, par exemple après l'essai T6. |
+
+## Chantier TENSOR, lot T5 — plan approuvé, règle de relance des mesures CPU, feu vert pour le code, 15 décembre 2026
+
+Plan de Codex : `docs/TENSOR/T5-PLAN.md` (`33571fe` à 7 h 02, complété par `08b4cb7` à 7 h 45), documents seuls. Le
+propriétaire a écrit à Claude vers 7 h 58 : « Je dois partir puis je enteindre mon Mac ? » ; Codex tournant sur ce Mac,
+son rapport de fin de phase 1 n'a pas été relayé et la relecture s'appuie sur le dépôt.
+
+Relecture du chef de projet : plan approuvé. Périmètre fermé : S01 à S04 dans `source/engine/` (`TensorBridge.h`,
+`TensorBridge.cpp`, `Telemetry.h`, `Engine.cpp`), P01 et P02 dans `plugin/`, U01 à U22 dans `ui/` (22 fichiers, dont 8
+nouveaux), 28 critères nouveaux de portée `t5`, 60 critères existants adaptés dans 20 fichiers, 7 envois. Sources des
+indicateurs de lecture vérifiées dans le code (`Sequencer.h` : `resyncState`, `pendingMemory`, `playPattern`,
+`localRun`, `sounding`, `step` ; `Drift.h` : `CurveObservation`) ; tout élément affiché figure dans la légende validée
+de T4 ; aucun paramètre nouveau, aucun interrupteur général, `source/tensor/`, `source/dsp/` et `source/core/` intacts.
+
+CI des deux envois du plan : ARCH-G4 n° 468 (`33571fe`), les 19 échecs d'interface connus plus T2-CPU-01
+(`budget dépassé ['48000-512-CrossMetal-vide']`) ; n° 469 (`08b4cb7`), les 19 connus plus T3-CPU-01
+(`budget dépassé ['48000-64-CrossMetal-vide']`), T2-CPU-01 PASS. Le code du produit est identique à `755d9a5`
+(documents seuls depuis), qui passait ces deux contrôles aux n° 461, 462, 465 et 466. Avec le premier FAIL du n° 455,
+cela fait trois échecs de mesure CPU depuis le 14 décembre au soir, sur trois configurations différentes : ces relevés
+orientent vers la variabilité des machines macOS de GitHub, sans l'établir. Aucune relance des n° 468 et 469.
+
+Questionnaire à cocher posé par Claude ; réponses lues vers 8 h 26 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « J'ai relu le plan de T5 et je l'approuve : onglet TENSOR fidèle à la maquette V1, 22 fichiers d'interface, plus 4 fichiers du moteur et 2 de plugin/ pour les affichages de lecture, en 7 envois vérifiés un par un (14 à 20 h pour Codex). Avec TENSOR par défaut, le son reste identique au bit près. Feu vert pour le code ? » | « Feu vert (Recommandé) » (« Verrou levé pour ces seuls changements ; Codex démarre quand votre Mac est rallumé. ») | Code de T5 autorisé dans les limites de `docs/TENSOR/T5-PLAN.md` au commit `08b4cb7` : S01 à S04, P01, P02, U01 à U22, fichiers de soutien et tests décrits. Toute extension revient en relecture et à l'accord du propriétaire. La référence du verrou reste `1d6adf52` jusqu'à validation du bilan de T5. Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md), phase 2. |
+| « Sur les machines de GitHub, un contrôle de charge processeur échoue parfois alors que le code n'a pas changé (3 fois depuis hier soir, dont les deux passages de ce matin). Que doit faire Codex quand cela arrive pendant T5 ? » (options « Relancer une fois, continuer si vert (Recommandé) », « S'arrêter et me demander », « Fiabiliser la mesure d'abord ») | « Relancer une fois, continuer si vert (Recommandé) » (« Limites inchangées, premier échec gardé au bilan ; si la relance échoue aussi, arrêt et diagnostic. ») | Pendant T5 seulement : si les seuls échecs hors des 19 connus sont des mesures de charge processeur (T2-CPU-01, T3-CPU-01, budget CPU de T5), une seule relance du même passage sur le même commit, sans changement de code, de tests ni de seuils ; premier FAIL conservé au bilan ; poursuite si la relance ne montre que les 19 échecs connus ; sinon arrêt, diagnostic et rapport. Aucune limite n'est modifiée ; la règle ne s'étend à aucun autre contrôle. |
+| « Codex indique deux réponses de votre part ce matin. Pour DIAG EXPORT : « Enregistrer ce journal dans un fichier texte choisi par vous ». Pour les textes d'aide supplémentaires de l'onglet : « Je valide les textes complémentaires du § 7 ». Je les inscris au journal des décisions ? » | « Oui, les deux sont exactes » | Réponses données à Codex et reproduites au § 11 du plan, confirmées : DIAG EXPORT, « Enregistrer ce journal dans un fichier texte choisi par vous (Recommandé) » (fichier texte local, contenu limité à la liste fermée du § 5.5 du plan, sans notes ni données personnelles) ; aides supplémentaires FR et EN du § 7 du plan, « Je valide les textes complémentaires du § 7 (Recommandé) », vers 7 h 12, validées telles quelles. |
