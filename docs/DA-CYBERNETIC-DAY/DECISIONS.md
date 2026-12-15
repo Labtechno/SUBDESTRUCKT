@@ -656,3 +656,71 @@ pense . Qu'en penses tu ? ». Questionnaire à cocher posé par Claude ; répons
 |---|---|---|
 | « Codex propose une méthode plus stable pour mesurer la charge processeur, que j'ai relue et que j'approuve : limites inchangées ; une mesure trop instable est refaite, jusqu'à 6 fois et 12 minutes de plus par passage ; si elle reste instable, la CI échoue en le disant (« mesure non concluante ») ; un essai témoin ralenti exprès doit être refusé à chaque passage. La validez-vous, pour que Codex la programme (bancs de test seulement) avant l'envoi 1 de T5 ? » | « Oui, je valide (Recommandé) » (« Codex la programme dès son rapport rendu ; aucun fichier du plugin n'est touché. ») | Méthode de `docs/TENSOR/T5-MESURE-CPU.md` au commit `95d88ca` validée pour T2-CPU-01, T3-CPU-01 et le budget CPU de T5 ; étape B de l'envoi 0 autorisée : bancs et outils de test seulement, aucun changement de `source/`, `plugin/` ni `ui/`. Ses paramètres sont figés : toute modification ultérieure demande une nouvelle décision. L'envoi 1 attend la fin de l'envoi 0. |
 | « Si le seul échec nouveau d'un passage est une « mesure non concluante » de l'essai témoin (machine trop agitée), Codex peut-il relancer une fois, comme pour les autres mesures de charge processeur ? Si le témoin ralenti était accepté à tort, il s'arrêterait toujours. » | « Oui, une relance aussi (Recommandé) » (« Même règle que ce matin : une seule relance, premier échec gardé au bilan. ») | La relance unique de 8 h 26 s'étend au témoin CPU-NEG-01 quand son seul défaut est une « mesure non concluante ». Un témoin ralenti accepté à tort, ou une erreur technique, impose toujours l'arrêt. |
+
+## Chantier TENSOR — arrêt du Mac le matin et ménage du dossier ~/DEV, 15 décembre 2026
+
+Remarque du propriétaire, 20 h 00 : « Pour info c'est de ta faute si on a perdu du temps. ce matin je t'ai demander si je
+pouvais eteindre mon mac . Ce que tu as confirmé ». Erreur reconnue par le chef de projet : le matin, il avait confirmé
+que le Mac pouvait être éteint sans prévenir que T5 attendrait son rallumage ; une dizaine d'heures de travail de Codex
+n'ont pas eu lieu. Engagement pris : quand un choix pratique du propriétaire joue sur le calendrier, le chef de projet
+le dit avant la décision. Commande donnée pour empêcher la mise en veille du Mac pendant le travail de Codex :
+`caffeinate -is`.
+
+Message du propriétaire, 20 h 09 : « Peux tu checker le dossier /Users/subd/DEV , il fait 79 GIGA c'est beaucoup trop
+j'aimerais que tu analyses pour faire de la place et conservé les fichiers utiles seulement. Attention si tout est
+necessaire je prefere ne rien effacer . » Analyse en lecture seule par le chef de projet, puis questionnaire à cocher :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Que voulez-vous effacer dans /Users/subd/DEV ? L'effacement est définitif, sans passer par la Corbeille, mais tout ce qui est listé ici peut être recréé depuis Git. » | « Tout le régénérable, environ 71 Go (Recommandé) » (« Les 18 copies d'anciennes versions, leurs 18 compilations et la copie DA05-mesure. Tout le reste est gardé. ») | Effacés dans `~/DEV/SUBDESTRUCKT/local-build/` : les 18 dossiers `src-<commit>` et les 18 dossiers `build-<commit>` (commits du 27 novembre au 6 décembre, tous vérifiés présents dans Git avant l'effacement) ; effacée aussi la copie de travail `~/DEV/DA05-mesure.H2mJ5I` (commit `83edaa9a`, sans modification locale). Conservés : les sept dossiers `essai-*` (dont `essai-0384b5e`, version installée), `JUCE-9.0.6`, les dossiers `out-*`, `packages-*`, `delivery-*`, `da04`, `A-COPIER-SUR-LE-MACBOOK`, la campagne M3 du 1ᵉʳ décembre et `PROJECT-UNKNOWN`. Le dossier passe de 76 Go à 6,2 Go. Le nom de l'ancienne copie `DA05-mesure` reste inscrit dans la liste interne de Git (`git worktree prune` non lancé, pour ne pas intervenir dans le dépôt pendant le travail de Codex) ; sans effet. |
+
+## Chantier TENSOR, lot T5, envoi 0 — étape B non concluante sur GitHub, mesure sur le Mac du propriétaire, 15 décembre 2026
+
+Rapport de Codex daté de 22 h 25, relayé à 22 h 27 : étape B codée et publiée (`beead34`, 20 h 09), arrêt avant
+l'envoi 1 ; ARCH-G4 n° 474 en échec aux deux mesures ; question au chef de projet : « peut-on vérifier la
+reproductibilité du banc sur une machine macOS arm64 à charge maîtrisée, en conservant intégralement la méthode
+validée ? »
+
+Relevés du chef de projet :
+
+- **Périmètre.** `beead34` modifie cinq fichiers, tous autorisés : `tests/tensor-integration/compare.py`, `cpu.cpp`,
+  `check-inventory.sh`, `tests/expected_results.txt`, `docs/REMISE-EN-ORDRE-CI.md`. `source/`, `plugin/`, `ui/`,
+  `cmake/` et `CMakeLists.txt` sont identiques à la référence `1d6adf52` (arbre de `source/` :
+  `967723e8b89662f1e941f36dead02194f87e5777`) : le produit mesuré est celui du verrou, sans une ligne de différence.
+  Code relu : règle de précision, six essais, premier essai valide définitif, plafond de 720 s et témoin conformes à
+  la note `95d88ca` ; limites inchangées.
+- **ARCH-G4 n° 474, tentative 1** (20 h 09 – 20 h 54) : les 19 échecs connus plus T2-CPU-01 « mesure non concluante »
+  (`96000-64-CrossMetal-vide`, six essais imprécis). T3-CPU-01 PASS, CPU-NEG-01 PASS (deux refus valides). 13 cas
+  invalides au premier essai, 27 reprises, 1 non concluant, 215 s ajoutées.
+- **Tentatives 2 et 3** : annulées par GitHub avant toute exécution, sans machine attribuée ni étape lancée (« The job
+  was not acquired by Runner of type hosted even after multiple attempts » ; avis « Due to capacity constraints, jobs
+  targeting macOS arm64 runners may experience longer queue times »). Le n° 473 (`9b0a418`, journal seul) a été annulé
+  de la même façon. Une seule relance a donc réellement tourné, conformément à la règle de 8 h 26.
+- **Tentative 4, relance effective** (21 h 38 – 22 h 22) : les 19 échecs connus plus trois « mesures non concluantes » :
+  T2-CPU-01 (`48000-64-CrossMetal-vide`, `96000-512-CrossMetal-vide`), T3-CPU-01 (`48000-512-CrossMetal-vide`,
+  `96000-64-CrossMetal-vide`, `96000-512-CrossMetal-vide`) et CPU-NEG-01 (`48000-64-CrossMetal-vide`). 13 cas invalides
+  au premier essai, 49 reprises, 6 non concluants, 320 s ajoutées.
+- **Reste des contrôles**, aux deux mesures : T1 36 sur 36 ; T2 20 sur 20 hors CPU ; T3 20 sur 20 à la tentative 1,
+  19 sur 19 hors CPU à la tentative 4 ; LOCK-ST-01, LOCK-ST-02 et LOCK-OFF-01 PASS ; aucun autre échec nouveau.
+- **Recalcul à partir du journal seul** : 160 essais (69 et 91), 320 lignes de statistiques. Largeurs R et D, écart
+  médian et validité recalculés pour chacune : aucun écart avec le journal ni avec le rapport de Codex.
+- **Aucun dépassement valide.** Dans les essais valides, l'écart du produit reste à vide sous +0,06 point en médiane
+  (limite 0,5) et sous +0,34 point au 95ᵉ centile (limite 1) ; en charge sous +0,33 (limite 2) et sous +0,75
+  (limite 5). Le témoin ralenti montre +7,5 à +7,8 points en médiane dans ses dix essais ; il n'a jamais été accepté.
+- **Cause.** 83 essais invalides sur 144 jugés, tous pour l'imprécision du 95ᵉ centile (quatre aussi pour la médiane) ;
+  dans 72 d'entre eux la référence seule est trop dispersée. D'un essai à l'autre, le 95ᵉ centile de la référence
+  passe d'environ 1,03 à 3,5 fois sa médiane : la machine partagée de GitHub ralentit par moments quelques blocs sur
+  cent, ce qui rend cette statistique impossible à reproduire à un point près. La limite signalée à 19 h 54 (« par
+  forte agitation, un passage peut encore échouer en mesure non concluante ») s'est réalisée dès le premier passage.
+- **Mesure locale annoncée par Codex** (« 8/8 PASS, 32 configurations valides sans reprise, deux témoins refusés ») :
+  non vérifiée par le chef de projet à ce stade, faute de relevé versé.
+
+Précédent du projet : pour les performances graphiques, la CI « tourne sur une machine virtuelle qui ne certifie
+rien » et seule une mesure sur Mac physique certifie (DB2-01, `tools/m3/README.md`).
+
+Questionnaire à cocher posé par Claude ; réponses lues vers 22 h 46 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Les machines de GitHub sont trop agitées pour mesurer la charge processeur (2 mesures sur 2 « non concluantes » ce soir, aucun ralentissement constaté, plugin inchangé). Quand GitHub ne peut pas conclure, où Codex doit-il faire cette mesure ? » (options « Sur votre Mac (Recommandé) », « Retenter sur GitHub », « Revoir la mesure d'abord ») | « Sur votre Mac (Recommandé) » (« Même méthode, mêmes limites, rien n'est assoupli. GitHub continue de vérifier tout le reste. Mac à laisser tranquille environ 15 min par mesure. ») | Pour l'envoi 0 et tous les envois de T5 : quand les seuls échecs en plus des 19 connus sont des « mesures non concluantes » de T2-CPU-01, T3-CPU-01, CPU-NEG-01 ou du budget CPU de T5, le verdict de charge processeur est pris sur le Mac du propriétaire, avec la méthode validée à 19 h 54 (`95d88ca`, programmée en `beead34`) et les mêmes limites, sans aucun changement du juge. Les contrôles CPU continuent de tourner sur GitHub à chaque passage ; tout FAIL valide, sur GitHub ou sur le Mac, garde sa portée. Aucun critère abaissé ni retiré, `tests/known_failures.txt` intouché. Modalités : [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md), « Étape C de l'envoi 0 ». |
+| « Si vous choisissez votre Mac et que la mesure y est bonne, Codex enchaîne-t-il directement avec l'onglet TENSOR (envoi 1) sans attendre votre retour ? » | « Oui, il enchaîne (Recommandé) » (« T5 avance cette nuit si le Mac reste allumé. Je contrôle la mesure à son prochain rapport ; si elle ne tient pas, l'envoi est annulé. ») | Envoi 0 conforme selon la règle ci-dessus : Codex enchaîne avec l'envoi 1 puis les suivants, sans nouveau message, la même règle s'appliquant à chaque envoi. Le chef de projet contrôle chaque relevé du Mac au rapport suivant ; un relevé qui ne tient pas annule la conformité de l'envoi concerné. |
