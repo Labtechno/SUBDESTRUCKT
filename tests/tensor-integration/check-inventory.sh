@@ -5,10 +5,11 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 inv=tests/expected_results.txt
 known=tests/known_failures.txt
-sed -nE 's/^    "(T[23]-[A-Z0-9-]+)": .*/\1/p' tests/tensor-integration/compare.py | sort > "$tmp/cases"
+sed -nE '/^CASES = [{]$/,/^[}]$/s/^    "([A-Z0-9-]+)": .*/\1/p' tests/tensor-integration/compare.py | sort > "$tmp/cases"
 awk '$1 == "t2" {print $2}' "$inv" | sort > "$tmp/ids"
-grep -qx 'T2-R1-01' "$tmp/cases"
-for id in T3-R1-01 T3-CPU-01 T3-REF-01; do grep -qx "$id" "$tmp/cases"; done
+for id in T2-R1-01 T2-REF-01 T2-FP-01 T2-CPU-01 T3-R1-01 T3-CPU-01 T3-REF-01 CPU-NEG-01; do
+  grep -qx "$id" "$tmp/cases" || { echo "Critère t2 obligatoire absent : $id"; exit 1; }
+done
 diff -u "$tmp/cases" "$tmp/ids"
 diff -u "$tmp/cases" <(uniq "$tmp/cases")
 
@@ -16,13 +17,23 @@ check() {
   bash tools/check_results.sh "$inv" "$known" "t2=$tmp/test.log:$1"
 }
 n=$(awk 'END {print NR}' "$tmp/ids")
-for mode in normal absent doublon echec interruption; do
+awk '{print "RESULT " $1 " PASS simulation"}' "$tmp/ids" > "$tmp/results"
+for mode in normal absent doublon echec interruption cpu-absent cpu-doublon cpu-accepte cpu-incertain cpu-erreur; do
   code=0
-  awk '{print "RESULT " $1 " PASS simulation"}' "$tmp/ids" > "$tmp/results"
   case "$mode" in
-    absent) tail -n +2 "$tmp/results" > "$tmp/test.log" ;;
+    absent) grep -v '^RESULT T2-R1-01 ' "$tmp/results" > "$tmp/test.log" ;;
     doublon) cat "$tmp/results" "$tmp/results" > "$tmp/test.log" ;;
-    echec) sed '1s/ PASS / FAIL /' "$tmp/results" > "$tmp/test.log"; code=1 ;;
+    echec) sed '/^RESULT T2-R1-01 /s/ PASS / FAIL /' "$tmp/results" > "$tmp/test.log"; code=1 ;;
+    cpu-absent) grep -v '^RESULT CPU-NEG-01 ' "$tmp/results" > "$tmp/test.log" ;;
+    cpu-doublon) awk '{print} $2 == "CPU-NEG-01" {print}' "$tmp/results" > "$tmp/test.log" ;;
+    cpu-accepte|cpu-incertain|cpu-erreur)
+      case "$mode" in
+        cpu-accepte) detail="ralenti accepté" ;;
+        cpu-incertain) detail="mesure non concluante" ;;
+        cpu-erreur) detail="erreur technique" ;;
+      esac
+      sed "s/^RESULT CPU-NEG-01 PASS simulation$/RESULT CPU-NEG-01 FAIL $detail/" "$tmp/results" > "$tmp/test.log"
+      code=1 ;;
     *) cp "$tmp/results" "$tmp/test.log" ;;
   esac
   count=$(awk 'END {print NR}' "$tmp/test.log")
@@ -34,6 +45,11 @@ for mode in normal absent doublon echec interruption; do
   else
     [ "$mode" != normal ] || { cat "$tmp/gate"; exit 1; }
     grep -q '^BARRIERE : REFUS' "$tmp/gate"
+    case "$mode" in
+      cpu-absent) grep -q 'resultats obligatoires absents .*CPU-NEG-01' "$tmp/gate" ;;
+      cpu-doublon) grep -q 'resultats dupliques .*CPU-NEG-01' "$tmp/gate" ;;
+      cpu-*) grep -Fq "ECHEC NON ATTENDU (t2) : RESULT CPU-NEG-01 FAIL $detail" "$tmp/gate" ;;
+    esac
   fi
 done
-echo "INV-01 t2 : $n identifiants, témoin positif et quatre refus vérifiés"
+echo "INV-01 t2 : $n identifiants, témoin positif et neuf refus vérifiés dont cinq pour CPU-NEG-01"

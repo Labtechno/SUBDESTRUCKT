@@ -1,4 +1,4 @@
-// T2-CPU-01 et T3-CPU-01. Une invocation = une série complète sur un seul cœur, sans éditeur.
+// T2-CPU-01, T3-CPU-01 et CPU-NEG-01. Une invocation = une série complète sur un seul cœur, sans éditeur.
 #include "core/PresetOps.h"
 #include "engine/Engine.h"
 #ifdef T2_CANDIDATE
@@ -9,6 +9,7 @@
 #include "engine/TensorBridge.h"
 #endif
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -106,13 +107,10 @@ std::vector<tensor::Output> trace(double rate, int frames) {
   return result;
 }
 #endif
-}  // namespace
 
-int main(int argc, char** argv) try {
-  if (argc != 7) throw std::runtime_error("usage : cpu mode preset fréquence taille preuve|mesure fichier");
-  const std::string mode(argv[1]);
-  const int preset = std::stoi(argv[2]), rate = std::stoi(argv[3]), size = std::stoi(argv[4]);
-  const bool proof = std::string(argv[5]) == "preuve";
+// La spécialisation normale ne chronomètre que le traitement d'origine.
+template<bool slow>
+int runSeries(const std::string& mode, int preset, int rate, int size, bool proof, const char* path) {
   const auto bank = factoryPresets();
   auto state = bank.at(preset).second;
   if (bank.at(preset).first.name != (preset ? "Cross Metal" : "Init (0.1.0-b5)") ||
@@ -163,7 +161,7 @@ int main(int argc, char** argv) try {
   e.setTopologyImmediate(routes.compile());
   e.setModMatrixImmediate(*compileModMatrix(state.mod));
 
-  std::ofstream file(argv[6], std::ios::binary);
+  std::ofstream file(path, std::ios::binary);
   file.exceptions(std::ios::failbit | std::ios::badbit);
   std::array<float, 512> l{}, r{};
   std::array<long long, blocks> ns{};
@@ -175,6 +173,11 @@ int main(int argc, char** argv) try {
 #endif
   bool audible = false;
   using Clock = std::chrono::steady_clock;
+#ifndef T3_CANDIDATE
+  constexpr auto delay = std::chrono::microseconds(100);
+  auto minimum = Clock::duration::max();
+  int delayed = 0;
+#endif
   for (int i = 0; i < warmup + blocks; ++i) {
     t.ppq = 2.0 * i * size / rate;
     e.setTransport(t);
@@ -194,8 +197,20 @@ int main(int argc, char** argv) try {
     }
     images.observe(e, i, proof);  // contrôle et collecte hors mesure
 #else
-    if (proof || i < warmup) e.process(l.data(), r.data(), size, &key, count);
-    else {
+    if constexpr (slow) {
+      // Même retard après chaque bloc, y compris pendant la chauffe et la preuve audio.
+      const auto a = Clock::now();
+      e.process(l.data(), r.data(), size, &key, count);
+      const auto start = Clock::now();
+      auto b = start;
+      while (b - start < delay) b = Clock::now();
+      minimum = std::min(minimum, b - start);
+      ++delayed;
+      if (!proof && i >= warmup)
+        ns[i - warmup] = std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count();
+    } else if (proof || i < warmup) {
+      e.process(l.data(), r.data(), size, &key, count);
+    } else {
       const auto a = Clock::now();
       e.process(l.data(), r.data(), size, &key, count);
       const auto b = Clock::now();
@@ -224,11 +239,35 @@ int main(int argc, char** argv) try {
     throw std::runtime_error("nombre de lots CPU T3");
 #elif defined(T2_CANDIDATE)
   const auto batches = TensorTestAccess::bridge(e).batches();
-  if ((mode == "active" && batches != (warmup + blocks) * size / 64) ||
+  if ((mode == "active" && batches != static_cast<std::uint64_t>((warmup + blocks) * size / 64)) ||
       (mode == "replay" && (batches || overflow || nextBatch != endBatch)))
     throw std::runtime_error("nombre de lots CPU");
 #endif
+#ifndef T3_CANDIDATE
+  if constexpr (slow) {
+    if (delayed != warmup + blocks || minimum < delay)
+      throw std::runtime_error("retard CPU-NEG-01 incomplet");
+    const long long minNs = std::chrono::duration_cast<std::chrono::nanoseconds>(minimum).count();
+    std::printf("CPU-NEG-01 blocks=%d min_ns=%lld\n", delayed, minNs);
+  }
+#endif
   return 0;
+}
+}  // namespace
+
+int main(int argc, char** argv) try {
+  if (argc != 7) throw std::runtime_error("usage : cpu mode preset fréquence taille preuve|mesure fichier");
+  const std::string mode(argv[1]);
+  const int preset = std::stoi(argv[2]), rate = std::stoi(argv[3]), size = std::stoi(argv[4]);
+  const bool proof = std::string(argv[5]) == "preuve";
+  if (!proof && std::string(argv[5]) != "mesure") throw std::runtime_error("action CPU inconnue");
+#if defined(T2_CANDIDATE) && !defined(T3_CANDIDATE)
+  if (mode == "empty-slow" || mode == "replay-slow") {
+    if (preset != 1 || rate != 48000 || size != 64) throw std::runtime_error("configuration CPU-NEG-01 invalide");
+    return runSeries<true>(mode == "empty-slow" ? "empty" : "replay", preset, rate, size, proof, argv[6]);
+  }
+#endif
+  return runSeries<false>(mode, preset, rate, size, proof, argv[6]);
 } catch (const std::exception& e) {
   std::fprintf(stderr, "CPU : %s\n", e.what());
   return 1;

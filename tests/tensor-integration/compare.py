@@ -3,14 +3,17 @@ import argparse
 from hashlib import sha256
 import json
 import math
+import os
 from pathlib import Path
 import platform
+import re
 import shlex
 from statistics import median
 import struct
 import subprocess
 import sys
 import tempfile
+from time import monotonic
 
 
 def require(condition, detail):
@@ -224,88 +227,306 @@ def cpu_series(path, mode):
         if mode == "replace":
             taken = len(generations)
         lines = [r[0] for r in rows]
-    times = sorted(int(s) / 1000 for s in lines)
+    # Demi-nanosecondes entières : médiane des deux valeurs centrales sans arrondi.
+    times = sorted(int(s) for s in lines)
     require(len(times) == 2048 and times[0] > 0, f"{path.name} mesure incomplète")
-    return (median(times), times[math.ceil(0.95 * len(times)) - 1], times[-1]), taken
+    return (times[1023] + times[1024], 2 * times[1945], 2 * times[-1]), taken
 
 
-def cpu(args, work, *, t3=False):
-    dest = args.out / "t3" / "cpu" if t3 else args.out / "cpu"
-    dest.mkdir(parents=True, exist_ok=True)
-    require(platform.machine() == "arm64", "machine de mesure non arm64")
+def cpu_metrics(series, rate, block, kind):
+    """Les sept paires décident du verdict. Les cinq centrales ne jugent que la précision."""
+    def width(values):
+        ordered = sorted(values)
+        return ordered[5] - ordered[1]
+
+    require([len(side) for side in series] == [7, 7], "paires CPU incomplètes")
+    limits = {"vide": (0.5, 1), "charge": (2, 5), "prise": (None, None)}
+    unit = block * 20_000_000  # temps d'un bloc en demi-ns divisé par 100, avant division par la fréquence
+    metrics = []
+    for j, limit in enumerate(limits[kind]):
+        ref = [x[j] * rate for x in series[0]]
+        diffs = [(y[j] - x[j]) * rate for x, y in zip(*series)]
+        r, d = width(ref), width(diffs)
+        valid = limit is None or (r <= unit * limit and d <= 2 * unit * limit)
+        metrics.append(dict(ref=[x / unit for x in ref], diffs=[x / unit for x in diffs],
+                            R=r / unit, D=d / unit, L=limit, valid=valid, delta=median(diffs) / unit))
+    return metrics
+
+
+class CpuBudget:
+    """Un seul compte pour T2, T3 et le témoin. La campagne historique reste entière."""
+    def __init__(self):
+        self.base = 0.0
+        self.retries = 0.0
+        self.negative = 0.0
+        self.control = 0.0
+        self.binaries = {}
+
+    def begin(self):
+        self.started = monotonic()
+        self.previous = self.base + self.retries + self.negative
+
+    def controls(self, now):
+        measured = self.base + self.retries + self.negative - self.previous
+        return self.control + (now - self.started - measured)
+
+    def deadline(self, now, negative):
+        control = self.controls(now)
+        total_left = 720 - control - self.retries - self.negative
+        allowance = 120 - self.negative if negative else 570 - self.retries
+        if control >= 30:
+            return now
+        return now + min(allowance, total_left)
+
+    def digest(self, path):
+        digest = sha256(path.read_bytes()).hexdigest()
+        require(self.binaries.setdefault(path, digest) == digest, f"binaire CPU modifié {path}")
+        return digest
+
+    def report(self):
+        added = self.retries + self.negative + self.control
+        return (f"reprises_s={self.retries:.3f} témoin_s={self.negative:.3f} "
+                f"contrôle_s={self.control:.3f} ajout_s={added:.3f}")
+
+
+class CpuDeadline(Exception):
+    """Seule l'expiration du solde d'une mesure additionnelle est récupérable."""
+
+
+def remaining(deadline):
+    if deadline is None:
+        return None
+    seconds = deadline - monotonic()
+    if seconds <= 0:
+        raise CpuDeadline("temps alloué épuisé")
+    return seconds
+
+
+def cpu_cases(args, t3, negative):
+    candidate, project = args.candidate / "t2_cpu", args.candidate / "t3_cpu"
+    if negative:
+        for kind, mode in (("vide", "empty"), ("charge", "replay")):
+            yield 48000, 64, 1, kind, ((candidate, mode), (candidate, mode + "-slow"))
+        return
+    reference = (args.ref_t3 if t3 else args.ref) / "t2_cpu"
+    require(not reference.samefile(candidate), "témoin CPU non indépendant")
     if t3:
-        require(platform.system() == "Darwin", "mesure T3 hors macOS")
-        for build in (args.ref, args.candidate):
-            require(not (args.ref_t3 / "t2_cpu").samefile(build / "t2_cpu"), "témoin CPU T3 non indépendant")
-    (dest / "machine.txt").write_text(f"{platform.platform()} {platform.machine()} {sys.version}\n")
-    excess = []
-    replacements = 0
-    with (dest / "summary.tsv").open("w") as summary:
-        print("cas\tref_med_us\tref_p95_us\tref_max_us\tcand_med_us\tcand_p95_us\tcand_max_us"
-              "\tdelta_med_points\tdelta_p95_points"
-              "\tref_med_pct\tref_p95_pct\tref_max_pct\tcand_med_pct\tcand_p95_pct\tcand_max_pct"
-              + ("\tprises_hors_chauffe" if t3 else ""), file=summary)
-        for rate in (48000, 96000):
-            for block in (64, 512):
-                for preset in (0, 1):
-                    candidate = args.candidate / "t2_cpu"
-                    project = args.candidate / "t3_cpu"
-                    reference = (args.ref_t3 if t3 else args.ref) / "t2_cpu"
-                    pairs = {
-                        "vide": [(reference, "empty"), (candidate, "empty")],
-                        "charge": [(candidate, "replay"), (project, "image") if t3 else (candidate, "active")],
-                    }
-                    if t3:
-                        pairs["prise"] = [(project, "stable"), (project, "replace")]
-                    for kind, pair in pairs.items():
-                        tag = f"{rate}-{block}-{'CrossMetal' if preset else 'Init'}-{kind}"
+        require(not reference.samefile(args.ref / "t2_cpu"), "témoin CPU T3 non indépendant")
+    for rate in (48000, 96000):
+        for block in (64, 512):
+            for preset in (0, 1):
+                yield rate, block, preset, "vide", ((reference, "empty"), (candidate, "empty"))
+                active = (project, "image") if t3 else (candidate, "active")
+                yield rate, block, preset, "charge", ((candidate, "replay"), active)
+                if t3:
+                    yield rate, block, preset, "prise", ((project, "stable"), (project, "replace"))
 
-                        def run(index, action, output):
-                            program, mode = pair[index]
-                            subprocess.run([program, mode, str(preset), str(rate), str(block),
-                                            action, output], check=True)
 
-                        paths = [work / "witness.raw", work / "measured.raw"]
-                        for k in (0, 1):
-                            run(k, "preuve", paths[k])
-                        a, b = [p.read_bytes() for p in paths]
-                        require(len(a) == (256 + 2048) * block * 8 and a == b, f"{tag} signal témoin différent")
-                        (dest / f"{tag}.sha256").write_text(sha256(a).hexdigest() + "\n")
-                        series = [[], []]
-                        taken = 0
-                        for i in range(7):
-                            for k in ((0, 1) if i % 2 == 0 else (1, 0)):
-                                program, mode = pair[k]
-                                path = dest / f"{tag}-{i+1}-{k}.{'tsv' if program == project else 'ns'}"
-                                run(k, "mesure", path)
-                                stats, count = cpu_series(path, mode)
-                                taken += count
-                                series[k].append(stats)
-                        absolute = [fn(values) for side in series for fn, values in
-                                    zip((median, median, max), zip(*side))]
-                        factor = rate / (block * 10000.0)
-                        delta = [median(y[j] - x[j] for x, y in zip(*series)) * factor for j in (0, 1)]
-                        pct = [v * factor for v in absolute]
-                        row = "\t".join([tag] + [f"{n:.6f}" for n in absolute + delta + pct])
-                        if t3:
-                            row += f"\t{taken}"
-                            replacements += taken
-                        print(row, file=summary, flush=True)
-                        print("CPU us et points", row, flush=True)
-                        if kind == "prise":
-                            require(taken == 7 * 2048, f"{tag} nombre de prises incorrect")
-                        elif delta[0] > (2 if kind == "charge" else 0.5) or delta[1] > (5 if kind == "charge" else 1):
-                            excess.append(tag)
-    require(not excess, f"budget dépassé {excess}")
-    if t3:
-        require(replacements == 8 * 7 * 2048, "nombre de prises T3 incomplet")
-        return (f"16 configurations + 8 de remplacement, {replacements} prises vérifiées hors chauffe, "
-                "signaux identiques, 7 paires alternées × 2048 blocs après 256 de chauffe")
-    return "16 configurations, signaux identiques, 7 paires alternées × 2048 blocs après 256 de chauffe"
+def cpu_sample(args, work, case, directory, deadline, log):
+    rate, block, preset, kind, pair = case
+    for program, mode in pair:
+        print(program, mode, args.budget.digest(program), file=log, flush=True)
+
+    def run(index, action, output):
+        program, mode = pair[index]
+        cmd = [program, mode, str(preset), str(rate), str(block), action, output]
+        print("début", monotonic(), *cmd, file=log, flush=True)
+        timeout = remaining(deadline)
+        start = monotonic()
+        try:
+            result = subprocess.run(cmd, check=True, timeout=timeout, stdout=subprocess.PIPE, text=True)
+        except subprocess.TimeoutExpired as exc:
+            if deadline is None or monotonic() < deadline:
+                raise
+            raise CpuDeadline(str(exc)) from exc
+        finally:
+            if deadline is None:
+                args.budget.base += monotonic() - start
+        print("fin", monotonic(), result.stdout.strip(), file=log, flush=True)
+        if mode.endswith("-slow"):
+            verified = re.fullmatch(r"CPU-NEG-01 blocks=2304 min_ns=(\d+)\n", result.stdout)
+            require(verified and int(verified[1]) >= 100000, "retard du témoin non vérifié")
+        remaining(deadline)
+
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        paths = [Path(tmp) / name for name in ("witness.raw", "measured.raw")]
+        for k in (0, 1):
+            run(k, "preuve", paths[k])
+        a, b = [path.read_bytes() for path in paths]
+        print("audio SHA-256", sha256(a).hexdigest(), sha256(b).hexdigest(), file=log, flush=True)
+        require(len(a) == (256 + 2048) * block * 8 and a == b, "signal témoin différent ou incomplet")
+        (directory / "audio.sha256").write_text(sha256(a).hexdigest() + "\n")
+
+    series = [[], []]
+    taken = 0
+    for i in range(7):
+        for k in ((0, 1) if i % 2 == 0 else (1, 0)):
+            program, mode = pair[k]
+            ext = "tsv" if program == args.candidate / "t3_cpu" else "ns"
+            path = directory / f"{i+1}-{k}.{ext}"
+            run(k, "mesure", path)
+            stats, count = cpu_series(path, mode)
+            print(path.name, "demi-ns", *stats, file=log, flush=True)
+            taken += count
+            series[k].append(stats)
+    require(kind != "prise" or taken == 7 * 2048, "nombre de prises incorrect")
+    absolute = [fn(values) / 2000 for side in series for fn, values in
+                zip((median, median, max), zip(*side))]
+    metrics = cpu_metrics(series, rate, block, kind)
+    pct = [v * rate / (block * 10000) for v in absolute]
+    row = "\t".join(f"{n:.6f}" for n in absolute + [m["delta"] for m in metrics] + pct)
+    return metrics, row, taken
+
+
+def cpu_decision(metrics, kind, negative):
+    if kind == "prise":
+        return "prises vérifiées"
+    if not all(m["valid"] for m in metrics):
+        return "invalide"
+    exceeded = [m["delta"] > m["L"] for m in metrics]
+    if negative:
+        return "FAIL valide (refus attendu)" if all(exceeded) else "témoin mal jugé"
+    return "FAIL valide" if any(exceeded) else "PASS"
+
+
+def cpu_attempt(args, work, case, dest, tag, number, deadline, key, machine):
+    directory = dest / tag / f"essai-{number}"
+    directory.mkdir(parents=True)
+    label = f"{key} {tag} essai={number}"
+    start = monotonic()
+    with (directory / "journal.txt").open("x") as log:
+        def emit(*values):
+            print("CPU", label, *values, file=log, flush=True)
+            print("CPU", label, *values, flush=True)
+
+        print(machine, file=log, flush=True)
+        emit("début", start)
+        try:
+            metrics, row, taken = cpu_sample(args, work, case, directory, deadline, log)
+            for name, m in zip(("médiane", "p95"), metrics):
+                refs = ",".join(f"{v:.10f}" for v in m["ref"])
+                diffs = ",".join(f"{v:.10f}" for v in m["diffs"])
+                emit(name, f"points réf=[{refs}] écarts=[{diffs}] R={m['R']:.10f} D={m['D']:.10f}",
+                     f"L={m['L']} delta={m['delta']:.10f} précision={m['valid']}")
+            emit("us et points", row, f"prises={taken}")
+            remaining(deadline)
+            decision = cpu_decision(metrics, case[3], key == "CPU-NEG-01")
+            emit(f"décision={decision} durée_s={monotonic()-start:.3f}")
+            return decision, row, taken
+        except CpuDeadline as exc:
+            emit("interrompu", str(exc), f"durée_s={monotonic()-start:.3f}")
+            return "interrompu", None, 0
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            emit("FAIL technique", str(exc), f"durée_s={monotonic()-start:.3f}")
+            raise ValueError(f"{tag} essai {number} {exc}") from exc
+
+
+def cpu(args, work, *, t3=False, negative=False):
+    key = "CPU-NEG-01" if negative else ("T3-CPU-01" if t3 else "T2-CPU-01")
+    dest = args.out / ("cpu-negative" if negative else ("t3/cpu" if t3 else "cpu"))
+    budget = args.budget
+    budget.begin()
+    results = {}
+    retries = 0
+    invalid = []
+    unmeasured = []
+    failures = []
+    try:
+        dest.mkdir(parents=True, exist_ok=True)
+        require(platform.machine() == "arm64", "machine de mesure non arm64")
+        if t3:
+            require(platform.system() == "Darwin", "mesure T3 hors macOS")
+        commit = os.getenv("COMMIT") or subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True, timeout=5).strip()
+        machine = f"{key} {commit} {platform.platform()} {platform.machine()} {platform.node()} {sys.version}"
+        (dest / "machine.txt").write_text(machine + "\n")
+        cases = {}
+        for case in cpu_cases(args, t3, negative):
+            rate, block, preset, kind, _ = case
+            cases[f"{rate}-{block}-{'CrossMetal' if preset else 'Init'}-{kind}"] = case
+        require(len(cases) == (2 if negative else 24 if t3 else 16), "inventaire CPU incomplet")
+        pending = list(cases)
+        for number in range(1, 7):
+            following = []
+            for tag in pending:
+                # Aucune échéance ajoutée à la preuve ou aux mesures historiques.
+                now = monotonic()
+                deadline = budget.deadline(now, negative) if negative or number > 1 else None
+                if deadline is not None and deadline <= now:
+                    unmeasured.append(f"{tag} temps épuisé avant essai {number}")
+                    continue
+                retries += int(number > 1)
+                try:
+                    decision, row, taken = cpu_attempt(args, work, cases[tag], dest, tag, number,
+                                                       deadline, key, machine)
+                finally:
+                    if negative:
+                        budget.negative += monotonic() - now
+                    elif number > 1:
+                        budget.retries += monotonic() - now
+                if decision == "invalide":
+                    if number == 1:
+                        invalid.append(tag)
+                    if number < 6:
+                        following.append(tag)
+                    else:
+                        unmeasured.append(f"{tag} six essais imprécis")
+                elif decision == "interrompu":
+                    unmeasured.append(f"{tag} essai {number} interrompu")
+                else:
+                    results[tag] = (row, taken)
+                    if decision in ("FAIL valide", "témoin mal jugé"):
+                        failures.append(f"{tag} {decision}")
+            pending = following
+            if not pending:
+                break
+
+        with (dest / "summary.tsv").open("w") as summary:
+            print("cas\tref_med_us\tref_p95_us\tref_max_us\tcand_med_us\tcand_p95_us\tcand_max_us"
+                  "\tdelta_med_points\tdelta_p95_points"
+                  "\tref_med_pct\tref_p95_pct\tref_max_pct\tcand_med_pct\tcand_p95_pct\tcand_max_pct"
+                  + ("\tprises_hors_chauffe" if t3 else ""), file=summary)
+            # Seules les séries retenues alimentent la synthèse, dans l'ordre historique.
+            for tag in cases:
+                if tag not in results:
+                    continue
+                values, taken = results[tag]
+                row = f"{tag}\t{values}" + (f"\t{taken}" if t3 else "")
+                print(row, file=summary)
+                print("CPU us et points", row, flush=True)
+        if t3:
+            require(sum(taken for _, taken in results.values()) == 8 * 7 * 2048, "nombre de prises T3 incomplet")
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        failures.append(f"erreur technique {exc}")
+    finally:
+        closing = monotonic()
+        budget.control = budget.controls(closing)
+        report = (f"CPU bilan {key} invalides={len(invalid)} reprises={retries} "
+                  f"non_concluants={len(unmeasured)} cumul {budget.report()}\n"
+                  f"CPU détails {key} invalides={invalid} non_concluants={unmeasured} échecs={failures}")
+        print(report, flush=True)
+        (dest / "bilan.txt").write_text(report + "\n")
+        budget.control += monotonic() - closing
+    if unmeasured:
+        failures.append(f"mesure non concluante {unmeasured}")
+    if budget.control > 30:
+        failures.append("erreur technique, contrôle et clôture au-delà de 30 secondes")
+    if budget.control + budget.retries + budget.negative > 720:
+        failures.append("erreur technique, durée ajoutée supérieure à 12 minutes")
+    require(not failures, " / ".join(failures))
+    require(len(results) == len(cases), "résultats CPU incomplets")
+    if negative:
+        return "deux refus valides, médiane et p95 dépassés à vide et en charge, retard ≥ 100 µs par bloc"
+    count = "16 configurations" + (" + 8 de remplacement, 114688 prises vérifiées hors chauffe" if t3 else "")
+    return f"{count}, signaux identiques, 7 paires alternées × 2048 blocs après 256 de chauffe"
 
 
 def cpu_t3(args, work):
     return cpu(args, work, t3=True)
+
+
+def cpu_negative(args, work):
+    return cpu(args, work, negative=True)
 
 
 CASES = {
@@ -316,6 +537,7 @@ CASES = {
     "T3-R1-01": renders_t3,
     "T3-CPU-01": cpu_t3,
     "T3-REF-01": states_t3,
+    "CPU-NEG-01": cpu_negative,
 }
 
 
@@ -325,6 +547,7 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--ref-t3", type=Path, required=True, help="construction indépendante de 1a049546")
     args = parser.parse_args()
+    args.budget = CpuBudget()
     args.out.mkdir(parents=True, exist_ok=True)
     failures = 0
     with tempfile.TemporaryDirectory(prefix="sbd-t2-") as root:

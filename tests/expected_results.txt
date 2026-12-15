@@ -640,3 +640,6 @@ wrapper T3-AIDE-01
 wrapper T3-EDIT-01
 wrapper T3-R3-01
 wrapper T3-UNDO-01
+
+# TENSOR T5 · envoi 0, témoin obligatoire du banc CPU
+t2 CPU-NEG-01
