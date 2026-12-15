@@ -227,9 +227,9 @@ Table rapprochée du registre à `d0511588` et de la légende T4. Noms hôte com
 | 779 | `tensor.curve_d_polarity` | 7 · D / UNI / BI | 2 segments | Non |
 | 780 | `tensor.curve_d_level` | 7 · D / OUTPUT LEVEL | Micro | Non |
 
-## 7. Aides supplémentaires soumises au propriétaire
+## 7. Aides supplémentaires validées par le propriétaire
 
-Le panneau reste en anglais. La préférence existante choisit uniquement la langue des bulles. Les titres suivent les commandes visibles. Les 46 réglages de T3 gardent les deux textes validés à l’identique. Les textes ci-dessous complètent ceux de T3. Les lettres entre accolades sont remplacées par le nom affiché.
+Le panneau reste en anglais. La préférence existante choisit uniquement la langue des bulles. Les titres suivent les commandes visibles. Les 46 réglages de T3 gardent les deux textes validés à l’identique. Les textes ci-dessous complètent ceux de T3. Le contenu des deux tableaux reste celui du plan publié dans `33571fee`. Les lettres entre accolades sont remplacées par le nom affiché.
 
 | Commande | Bulle française | English tooltip |
 |---|---|---|
@@ -380,7 +380,7 @@ Chaque ligne produit un résultat obligatoire distinct sous la portée **t5**. E
 | Fichier ou groupe | Intervention |
 |---|---|
 | `docs/TENSOR/T5-LABEL-ADDITIONS.csv`, `tools/gen_ui_labels.py` | Liste fermée tirée de T4, avant mesure. Définir références, variantes, options indexées, famille, nom affiché, statut et types des actions, états ou textes statiques. Ajouter space.tensor comme titre P3, sans produire automatiquement une navigation de ce seul titre. Générer U19 et U20 et contrôler le préfixe R1 inchangé. |
-| `tools/r2p_gen_texts.py`, `docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv` et `R2P-LIGNES.csv` du même dossier | Après validation, ajouter les entrées du § 7 et les cinq lignes, puis générer U21 et U22 avec l’outil existant `tools/r2p_gen_help_inc.py` en dossier temporaire. Deux générations identiques des ajouts. Ne remplacer aucun préfixe. L’écart ancien de ui.bar.presets et les 16 entrées anciennes omises par la régénération générale restent isolés. |
+| `tools/r2p_gen_texts.py`, `docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv` et `R2P-LIGNES.csv` du même dossier | Ajouter en phase 2 les entrées validées du § 7 et les cinq lignes, puis générer U21 et U22 avec l’outil existant `tools/r2p_gen_help_inc.py` en dossier temporaire. Deux générations identiques des ajouts. Ne remplacer aucun préfixe. L’écart ancien de ui.bar.presets et les 16 entrées anciennes omises par la régénération générale restent isolés. |
 | `docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-06/B2-06-TELEMETRY-INVENTORY.csv` | Ajouter les seules lectures effectives et leur classe, la grandeur, la source et le traitement de l’absence de données à chaque nouveau consommateur. |
 | `CMakeLists.txt`, `cmake/Plugin.cmake` | Déclarer une cible de contrôle sans JUCE utilisable sous RTSan, puis les nouvelles unités UI dans la liste partagée et le banc séparé T5 lié aux mêmes objets de production, aux polices et à JUCE. Aucun point d’entrée local versé dans WrapperTests.cpp. |
 | `tests/t5/CMakeLists.txt`, `tests/t5/Main.cpp`, `tests/t5/Support.h` et les unités du § 8 | Bancs autonomes, séparation audio et JUCE, mêmes unités de vérification audio en Release et sous instrumentation. Dossiers éphémères pour préférences, exports et presets. Témoins, captures, durées et vérifications des échecs par critère. |
@@ -423,8 +423,16 @@ Pour garder les 735 contrôles établis et éviter un onglet public incomplet, p
 
 1. DIAG EXPORT. À la question du choix entre enregistrer localement le journal technique et reporter la commande, réponse reçue le 15 décembre. « Enregistrer ce journal dans un fichier texte choisi par vous (Recommandé) »
 2. Interrupteur général, réponse lue par Claude vers 6 h 58 et consignée dans `e90fdb74`. « Non, la mémoire vide suffit (Recommandé) »
-3. Aides supplémentaires. Les textes du § 7 ont été soumis au propriétaire le 15 décembre. Validation en attente.
+3. Aides supplémentaires FR/EN du § 7, réponse reçue le 15 décembre vers 7 h 12 après publication du plan `33571fee`. « Je valide les textes complémentaires du § 7 (Recommandé) » Cette validation porte uniquement sur les aides.
 
-**Question en attente pour le propriétaire.** Validez-vous les textes complémentaires du § 7 en français et en anglais, indépendamment de toute autorisation de code ?
+**Questions fonctionnelles encore ouvertes pour le propriétaire.** Aucune. Le feu vert de réalisation reste distinct de la validation des textes.
 
 **Pour Claude.** Relire notamment la portée fermée S01–S04 et P01–P02, les seuils proposés et la comparaison des échecs antérieurs. Relayer les réponses datées dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md). Aucun autre arbitrage fonctionnel identifié. Le prochain accord explicite du propriétaire après relecture reste indispensable avant E1.
+
+### Trace de la phase documentaire
+
+Le [passage ARCH-G4 n° 468](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/49475898876/job/152312574212) sur `33571fee` a été refusé avec les 19 échecs d’interface connus et **T2-CPU-01 en échec**. Cette mesure est conservée. T1 36/36, T2 20/21, T3 20/20. Les deux comparaisons R1 existantes, les trois contrôles du verrou, INV-01, G-18w, RTSan et son témoin négatif passent. Les contrôles T5 du § 8 sont à réaliser après accord.
+
+Pour Cross Metal à vide, 48 kHz et 512 échantillons, T2 mesure 357,271 puis 353,938 µs en médiane et 846,458 puis 1 056,958 µs au 95e centile, référence puis candidat. Les écarts appariés sont de −0,024614 et +1,973438 point pour des limites de +0,5 et +1. Les 15 autres configurations T2 respectent leurs limites. La série T3 du même passage, même candidat à vide mais référence différente, mesure 401,417 puis 404,875 µs au 95e centile, soit +0,001959 point selon la médiane des sept écarts appariés. Dans le [passage n° 466](https://github.com/Labtechno/SUBDESTRUCKT/actions/runs/49473373408/job/152298975530) sans différence de code, T2 mesurait 433,458 puis 374,875 µs et −0,589838 point au même centile. Ces chiffres montrent une variation entre séries. Ils ne suffisent pas à établir sa cause.
+
+Aucun nouvel essai du n° 468, aucune modification du produit, du banc ou des seuils. L’envoi suivant consigne la validation reçue et cette trace dans le seul plan. Son verdict sera donné séparément à Claude.
