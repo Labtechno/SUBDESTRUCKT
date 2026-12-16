@@ -1075,3 +1075,24 @@ Question à cocher posée par Claude ; réponse lue vers 12 h 26 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Couper TENSOR en pleine lecture peut faire un clic quand une courbe agit sur le son. Que fait-on ? » (options « Étudier un fondu court (Recommandé) », « Garder la coupure nette », « Écouter d'abord la coupure nette ») | « Étudier un fondu court (Recommandé) » (« Codex propose d'abord 2 ou 3 durées avec de courts extraits audio, que vous écoutez sur votre téléphone. Vous choisissez, puis il code. Environ 1 h de plus avant de reprendre. ») | Étude sur document d'un fondu court des contributions TENSOR aux deux bascules, avec extraits audio ; aucun code de produit avant le choix de la durée par le propriétaire. Cadre : [`CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md), « Envoi 2 : étude du fondu ». |
+
+## Chantier TENSOR, lot T5b — étude du fondu vérifiée, fondu de 5 ms, extension à `Engine::renderSegment`, 16 décembre 2026
+
+Rapport de Codex daté de 13 h 12, relayé à 13 h 19 : étude publiée (`1626737`, `docs/TENSOR/T5B-FONDU.md` et huit
+extraits WAV dans `docs/TENSOR/T5B-FONDU/`) ; fondus de 5 et 12 ms conformes au contrôle du transitoire en simulation
+(32 sur 32 à la coupure, 32 sur 32 au retour), coupure nette au-dessus du seuil ; extension demandée à
+`Engine::renderSegment`, fonction absente de la liste fermée S10.
+
+Relevés du chef de projet : publication de documents et d'extraits seulement, six empreintes du produit identiques à
+celles de l'envoi 1 (`65c7f06`). Mesure indépendante des huit WAV (24 bits, 48 kHz, 1,28 s) : sur la scène de mesure,
+plus grand saut entre échantillons voisins 0,04495 pour la coupure nette, à 42,7 ms, contre 0,00674 au plus pour le
+relâchement ordinaire et pour les deux fondus, dont le maximum n'est pas à la coupure ; sur Cross Metal, 0,20587 pour
+la coupure nette contre 0,19914 au plus pour les trois autres versions (son déjà riche en sauts naturels). Les huit
+extraits ont été envoyés au propriétaire pour écoute sur téléphone.
+
+Questionnaire à cocher posé par Claude ; réponses lues vers 14 h 04 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Après écoute des extraits a, b, c et d, quelle coupure voulez-vous quand on passe TENSOR sur OFF ou sur ON ? » (options « Fondu de 5 ms » : « Le plus court qui supprime le saut. » ; « Fondu de 12 ms » : « Plus doux, un peu plus lent. » ; « Coupure nette » : « Comme aujourd'hui : saut possible, le contrôle du plan est retiré. » ; présentées sans recommandation, choix d'écoute) | « Fondu de 5 ms » | Fondu de 5 ms des contributions des liaisons dont la Source ou le Via est TENSOR A à D, aux deux bascules, forme et règle d'arrondi de `T5B-FONDU.md`. L'exigence d'identité au bit près avec le retrait physique dès l'échantillon de la bascule est remplacée par les points 1 à 4 de « Proposition de remplacement du critère » de `T5B-FONDU.md` ; seuil du transitoire, T5B-DEFAULT-01, T5B-OFF-01 et T5B-ON-01 inchangés. |
+| « Pour faire ce fondu, Codex doit modifier une fonction de plus : le calcul de la sortie, dans un fichier déjà autorisé. Les contrôles ne baissent pas : sans bascule, le son reste identique au bit près. L'autorisez-vous ? » (options « Oui, autoriser (Recommandé) », « Non ») | « Oui, autoriser (Recommandé) » (« Seule cette fonction s'ajoute. Si une autre devenait nécessaire, Codex s'arrête et demande. ») | `Engine::renderSegment` (`source/engine/Engine.cpp`) ajoutée au périmètre S10, pour le seul fondu : suite à la fréquence hôte pour la part en transition, avant la garde DC et le limiteur, chemin ordinaire inchangé hors transition. Toute autre fonction hors liste : arrêt et rapport. |

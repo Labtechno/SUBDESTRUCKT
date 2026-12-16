@@ -231,3 +231,62 @@ Questions pour le propriétaire : <liste>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : <une ligne>
 ```
+
+## Envoi 2 : reprise avec le fondu de 5 ms (décisions du 16 décembre vers 14 h 04)
+
+**Constat du chef de projet.** Étude `1626737` vérifiée : documents et extraits seulement, empreintes du produit
+inchangées ; mesures des WAV recalculées à part et cohérentes avec l'étude.
+
+**Décisions du propriétaire** : « Fondu de 5 ms » ; « Oui, autoriser (Recommandé) » pour `Engine::renderSegment`.
+Questions et portée dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+### Message à coller dans Codex
+
+```text
+Décisions du 16 décembre vers 14 h 04, après vérification de Claude : fondu de
+5 ms, et Engine::renderSegment ajoutée au périmètre pour ce seul fondu. Reprends
+l'envoi 2 puis l'envoi 3, sans m'attendre si tout est conforme.
+
+Fais git pull, puis lis « Envoi 2 : reprise avec le fondu de 5 ms » à la fin de
+docs/TENSOR/CONSIGNE-CODEX-T5B.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md. Applique-les à la lettre et termine par
+le bloc « RAPPORT POUR CLAUDE ».
+```
+
+### Règles de la reprise
+
+1. **Fondu** : 5 ms, `N = max(1, floor(F × 5 / 1000 + 0,5))`, forme quintique et comportement exactement comme écrits
+   dans `T5B-FONDU.md` (« Ce qui changerait pendant la bascule »), dans les deux sens, bascule inverse comprise.
+2. **Critère remplacé, déclaré avant toute adaptation** : dans `docs/REMISE-EN-ORDRE-RETIRED-CRITERIA.csv` (l'attente
+   antérieure : identité au bit près avec le retrait physique dès l'échantillon de la bascule) et dans
+   `docs/REMISE-EN-ORDRE-CI.md` (la remplaçante : points 1 à 4 de « Proposition de remplacement du critère »), avec les
+   deux décisions de 12 h 26 et de 14 h 04 citées mot pour mot depuis DECISIONS.md. Rien d'autre n'est retiré ni
+   abaissé : seuil du transitoire, T5B-DEFAULT-01, T5B-OFF-01, T5B-ON-01, CPU, temps réel et RTSan inchangés. La
+   contre-épreuve de coupure nette reste un témoin du banc.
+3. **Périmètre** : celui du plan `6a28fb1`, plus `Engine::renderSegment` pour le seul fondu (suite à la fréquence hôte
+   pour la part en transition, avant la garde DC et le limiteur ; chemin ordinaire inchangé hors transition). Toute
+   autre fonction ou tout autre fichier hors liste : arrêt et rapport.
+4. **Le reste ne change pas** : phase 2 (règles 1 à 6), règles de correction reconduites, passage Mac conforme avant
+   chaque publication, `T5B-RAPPORT.md` et captures à chaque publication et à chaque arrêt. Joindre au rapport de
+   l'envoi 2 la mesure du transitoire à 5 ms sur le produit réel (et non plus en simulation), pour les 32 cas dans
+   chaque sens.
+5. **Écoute** : si le fondu réel s'écarte de l'étude (saut au-dessus du seuil, ou effet audible autre que celui des
+   extraits), arrêt et rapport avec un nouvel extrait.
+
+```text
+RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
+Fait : <envois T5b terminés>
+Commits : <sha court publié> <titre> (mesuré : <sha court local>), …
+Passages Mac : commit <sha court>, passage n° <n>, <verdict>, durée <min>, archive <nom> SHA-256 <empreinte> ; refusés : <liste ou aucun>
+Barrière sur le Mac : <nombre> échecs, tous dans l'état de référence : <oui ou liste des écarts>
+Mesures CPU sur le Mac : <cas non valides au premier essai> / <reprises> / <non concluants> ; témoin <verdict>
+Transitoire à 5 ms sur le produit : coupure <n>/32, retour <n>/32, plus grand rapport au relâchement ordinaire <valeur>
+Nouveaux résultats : T5B <n> sur 17 ; T5 28 sur 28 ; T3 20 sur 20 ; T2 21 sur 21 ; T1 36 sur 36 ; verrou 3 sur 3
+Corrections sous les règles reconduites : <règle, fichier:ligne, avant, après, texte cité> ou aucune
+Critère remplacé : <lignes ajoutées aux deux registres>
+Écarts ou adaptations déclarés : <fichier et raison, ou aucun>
+Rapport et captures versés : <chemins>
+Questions pour le propriétaire : <ou aucune>
+Questions pour le chef de projet : <ou aucune>
+Prochaine étape proposée : <une ligne>
+```
