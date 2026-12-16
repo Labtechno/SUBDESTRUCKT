@@ -4,7 +4,12 @@
 (« Vous, avec ma liste (Recommandé) », voir [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md)).*
 
 - **Version essayée** : essai privé du commit `d1f7f359` (référence du verrou, § 12), construit par Codex avec
-  `tools/local-build/try_workflow_macos.sh`. Rien n'est publié ni diffusé.
+  `tools/local-build/try_workflow_macos.sh`. Rien n'est publié ni diffusé. Rapport de Codex relayé à 17 h 14 :
+  dossier `~/DEV/SUBDESTRUCKT/local-build/essai-d1f7f35-65cswH`, version 0.5.0-b263501646 (`d1f7f35`), arm64,
+  pluginval rigueur 10 PASS. Vérifié par le chef de projet sur le Mac : SHA-256 du binaire VST3 signé, dans le dossier
+  préparé comme dans le paquet, `a421b519244da54a11e5ab30cad5417dee7164856a026d266e489ef49b6713ca` ; journal de
+  pluginval « pluginval rigueur 10 : PASS » ; installateur `packages/SUBDESTRUCKT_Installer.pkg` ; version
+  précédemment installée sauvegardée dans `sauvegarde/` (binaire `a30383412007c8e6…`).
 - **Qui fait quoi** : le propriétaire installe l'essai (Reason fermé, son mot de passe), manipule Reason et juge à
   l'oreille et à l'œil ; le chef de projet tient le journal ci-dessous. Toute correction éventuelle du produit passe
   par une nouvelle autorisation (verrou).

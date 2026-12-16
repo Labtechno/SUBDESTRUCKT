@@ -228,3 +228,8 @@ contrôle RTSan de T5B-RT-01 sur GitHub n'avait pas encore tourné (lecture pour
 et une autorisation préalable du propriétaire ; celle de `plugin/`, sa décision explicite. Contrôle de non-modification
 pour les missions suivantes : `git diff d1f7f359 -- source/ plugin/` vide, hors changements autorisés du lot en cours
 (remplace la référence `c76bf80` du § 11).
+
+Complément du 16 décembre 2026 vers 17 h 15 : le contrôle RTSan de GitHub a tourné après la validation (ARCH-G4 n° 513
+et n° 514, job RealtimeSanitizer réussi). Journal du n° 514 relu par le chef de projet : T5B-RT-01, T5-RT-01 et G-18rt
+PASS (0 violation dans `Engine::process`), témoin G-18rt-neg PASS (code 134). Lecture pour information ; le Mac reste
+seul juge.
