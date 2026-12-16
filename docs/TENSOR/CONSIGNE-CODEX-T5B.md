@@ -104,3 +104,59 @@ Questions pour le propriétaire : <liste>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : <une ligne>
 ```
+
+## Phase 2 : le code (feu vert du 16 décembre vers 11 h)
+
+**Constat du chef de projet, vers 10 h 59.** Plan `6a28fb1` relu : conforme aux décisions de 10 h 01–02 et aux cinq
+réponses recueillies pendant la rédaction (recopiées dans DECISIONS.md). Maquette regardée.
+
+**Décisions du propriétaire, vers 11 h** : « Oui, selon ce plan (Recommandé) » et « Oui, les reconduire (Recommandé) ».
+
+### Message à coller dans Codex
+
+```text
+Feu vert du 16 décembre vers 11 h, après relecture de Claude : code T5b selon
+ton plan 6a28fb1, et les trois règles de correction de T5 sont reconduites aux
+conditions de ton § 10.
+
+Fais git pull, puis lis « Phase 2 : le code » à la fin de
+docs/TENSOR/CONSIGNE-CODEX-T5B.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md. Enchaîne les trois envois sans
+m'attendre si tout est conforme et termine par le bloc « RAPPORT POUR CLAUDE ».
+```
+
+### Règles
+
+1. **Périmètre** : celui de `T5B-PLAN.md` (`6a28fb1`), et rien d'autre. `source/` S01–S10, `plugin/` P01–P02,
+   `ui/` U01–U05, tests et outils des § 7 et 8, ajouts à `arch-g4.yml` du § 8. Tout fichier ou toute fonction hors de
+   cette liste : arrêt et rapport. `source/tensor/`, `source/dsp/`, `tests/known_failures.txt`,
+   `tools/check_results.sh` intouchés.
+2. **Contrôle** : passage Mac conforme avant chaque publication (étape C de T5, avec les ajouts du plan § 8) ;
+   `T5B-RAPPORT.md` et captures `T5B-CAPTURES/` versés à chaque publication et à chaque arrêt. GitHub tourne à chaque
+   envoi, lu pour information.
+3. **Règles de correction reconduites** (plan § 10, question 2) : banc neuf de l'envoi en cours, contrôle oublié par
+   le seul passage à 782 paramètres ou 8 automatisables, défaut du produit neuf non publié. Chaque cas déclaré avant le
+   passage et porté au rapport. Arrêt dans tous les cas listés par le plan (troisième refus d'un envoi, doute,
+   contradiction, extension, minimum typographique, produit déjà publié, régression audio, FAIL CPU valide, témoin mal
+   jugé, différence de signal).
+4. **Transitoire** : si le retour immédiat d'une modulation à la coupure crée un saut au-delà du relâchement ordinaire
+   (plan § 6.1), arrêt et rapport avant tout lissage : l'écoute appartient au propriétaire.
+5. **Mac** : un installateur de `96b36a4` peut rester ouvert ou être utilisé par le propriétaire ; ne pas le toucher.
+   Si le propriétaire utilise le Mac pendant une mesure, la mesure non concluante se refait selon la règle.
+6. **Hors de ce travail** : T6 (Reason), installation, nouvelle référence du verrou.
+
+```text
+RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
+Fait : <envois T5b terminés>
+Commits : <sha court publié> <titre> (mesuré : <sha court local>), …
+Passages Mac : commit <sha court>, passage n° <n>, <verdict>, durée <min>, archive <nom> SHA-256 <empreinte> ; refusés : <liste ou aucun>
+Barrière sur le Mac : <nombre> échecs, tous dans l'état de référence : <oui ou liste des écarts>
+Mesures CPU sur le Mac : <cas non valides au premier essai> / <reprises> / <non concluants> ; témoin <verdict>
+Nouveaux résultats : T5B <n> sur 17 ; T5 28 sur 28 ; T3 20 sur 20 ; T2 21 sur 21 ; T1 36 sur 36 ; verrou 3 sur 3
+Corrections sous les règles reconduites : <règle, fichier:ligne, avant, après, texte cité> ou aucune
+Écarts ou adaptations déclarés : <fichier et raison, ou aucun>
+Rapport et captures versés : <chemins>
+Questions pour le propriétaire : <ou aucune>
+Questions pour le chef de projet : <ou aucune>
+Prochaine étape proposée : <une ligne>
+```

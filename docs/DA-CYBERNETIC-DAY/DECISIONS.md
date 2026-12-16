@@ -1010,3 +1010,42 @@ Questionnaires à cocher posés par Claude ; réponses lues vers 10 h 01 et 10 h
 | « Le bouton doit-il pouvoir être piloté depuis Reason (automation, ou câble CV par le Programmer) ? » (options « Oui (Recommandé) », « Non, seulement à la souris ») | « Oui (Recommandé) » (« Vous pourrez allumer ou couper TENSOR à un moment précis du morceau. Il rejoint les 7 réglages TENSOR déjà pilotables. ») | L'interrupteur est un réglage automatisable par l'hôte. |
 
 Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md).
+
+## Chantier TENSOR, lot T5b — plan vérifié, décisions de rédaction, feu vert pour le code, 16 décembre 2026
+
+Rapport de Codex daté de 10 h 32, relayé à 10 h 58 : plan publié (`6a28fb1`, `docs/TENSOR/T5B-PLAN.md` et maquette
+`docs/TENSOR/T5B-MAQUETTE/`), documents seuls, six empreintes du produit inchangées depuis `c76bf80`.
+
+**Décisions recueillies directement par Codex pendant la rédaction**, recopiées de `T5B-PLAN.md` § 10 (questions et
+libellés des options tels que Codex les y a consignés ; la question « Via » a aussi été transmise au chef de projet en
+capture d'écran à 10 h 13, et le chef de projet a conseillé l'option recommandée) :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « À la réouverture d’un ancien morceau enregistré avec une mémoire TENSOR remplie, quel réglage souhaitez-vous retrouver ? » (options « ON pour conserver la lecture d’origine (Recommandé) », « OFF pour appliquer le nouveau défaut ») | « ON pour conserver la lecture d’origine (Recommandé) » | Projet v9 avec une mémoire remplie : relu sur ON (plan § 3.2). |
+| « Pour l’aspect du bouton TENSOR ON/OFF, la proposition entre TRANSPORT et HELP, en gris avec l’état écrit à droite, vous convient-elle ? » (options « Conserver cette proposition », « Demander une retouche ») | « Conserver cette proposition » | Bouton de 110 × 26 points dans TRANSPORT, avant HELP (plan § 4, maquette 01). |
+| « Quand une courbe TENSOR dose une autre modulation dans la case « Via », que doit faire OFF ? Couper toute la liaison évite de faire apparaître soudainement une modulation à pleine force. La liaison reste mémorisée dans les deux cas. » (options « Couper toute la liaison concernée (Recommandé) », « Laisser la source agir sans le dosage de TENSOR ») | « Couper toute la liaison concernée (Recommandé) » | Sur OFF, toute liaison dont la Source ou le Via est TENSOR A à D est retirée du calcul ; le graphe enregistré reste intact (plan § 2.2). |
+| « Pour le plan T5b, souhaitez-vous conserver cette aide du bouton ? » (textes FR et EN du § 4 ; options « Conserver ces deux textes », « Revoir les textes avant le code ») | « Conserver ces deux textes » | Aide FR « Active les notes et les quatre courbes de TENSOR. Sur OFF, le clavier reste actif et les mémoires restent modifiables. » et EN “Turns on TENSOR notes and all four curves. When off, you can still play the keyboard and edit the patterns.” |
+| « Pour un ancien morceau sans aucune mémoire remplie, mais dont la MATRIX utilise TENSOR, certaines liaisons peuvent encore agir sur le son. Quel réglage souhaitez-vous à la réouverture ? » (options « ON pour préserver aussi ces anciens sons (Recommandé) », « OFF dès que toutes les mémoires sont vides ») | « ON pour préserver aussi ces anciens sons (Recommandé) » | Projet v8 ou v9 avec une liaison TENSOR en Source ou en Via : relu sur ON (plan § 3.2). |
+
+Relevés du chef de projet sur le plan :
+
+- Conforme aux décisions de 10 h 01–02 et aux cinq ci-dessus : OFF par défaut, OFF sans note ni contribution des
+  courbes, réglage automatisable `tensor.enabled` ajouté en fin de registre (782 paramètres, 8 automatisables,
+  indices des 781 existants inchangés), format de projet v10 seulement quand les formats anciens ne suffisent pas.
+- Périmètre fermé : `source/` 10 fichiers (S01–S10 : registre, format d'état, PresetOps, MATRIX compilée, pont,
+  moteur), `plugin/` 2 (P01–P02), `ui/` 5 (U01–U05) ; `source/tensor/` et `source/dsp/` figés ; 17 critères T5B écrits
+  avant mesure, dont trois preuves sonores au bit près (défaut contre `755d9a5`, OFF contre le même morceau sans
+  TENSOR, ON contre `c76bf80`) ; 91 identifiants de 44 fichiers de tests adaptés, listés un par un ; trois envois,
+  8 à 12 h estimées.
+- Conséquences signalées au propriétaire : un morceau écrit en v10 ne s'ouvre pas dans une version antérieure ;
+  l'ampleur tient à la coupure complète des courbes et des liaisons. Conséquence notée, non soumise : sur OFF, la
+  MATRIX est calculée comme si les liaisons TENSOR n'existaient pas ; si 16 liaisons actives en comptaient une de
+  TENSOR, une 17ᵉ jusque-là inactive peut alors agir, ce qui est la définition même de T5B-OFF-01.
+
+Questionnaire à cocher posé par Claude ; réponses lues vers 11 h :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Autorisez-vous Codex à coder le bouton TENSOR ON/OFF selon son plan (environ 8 à 12 h, Mac allumé) ? Cela touche au cœur protégé du plugin, comme prévu au plan. » (options « Oui, selon ce plan (Recommandé) », « Demander une révision », « Garder T5 sans bouton ») | « Oui, selon ce plan (Recommandé) » (« Codex code, contrôle sur votre Mac et s'arrête au moindre vrai problème. Je vérifie chaque envoi. ») | Code de T5b autorisé dans le seul périmètre de `T5B-PLAN.md` (`6a28fb1`) : S01–S10 de `source/` et P01–P02 de `plugin/` (levée du verrou § 11 pour ces seuls points), U01–U05, tests et outils listés aux § 7 et 8, ajouts de vérification à `.github/workflows/arch-g4.yml` décrits au § 8. Nouvelle référence du verrou seulement sur nouvelle décision. |
+| « Pendant T5, trois règles ont évité des arrêts inutiles : Codex corrige seul une erreur dans un test qu'il vient d'écrire, un ancien contrôle qui ne compte pas le nouveau réglage, ou un défaut de son propre code neuf, sans jamais toucher aux seuils. Les reconduit-on pour le bouton ? » (options « Oui, les reconduire (Recommandé) », « Seulement le code neuf », « Arrêt à chaque refus ») | « Oui, les reconduire (Recommandé) » (« Mêmes limites qu'en T5. Chaque refus reste inscrit, je contrôle tout après coup. Le travail avance la nuit. ») | Les règles de 1 h 39, 6 h 50 et 7 h 30 valent pour T5b, dans les termes transposés de `T5B-PLAN.md` § 10 (« À décider après relecture de Claude », question 2, points 1 à 3 et limites qui suivent). |
