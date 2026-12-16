@@ -69,3 +69,21 @@ DESSIN grille 1024 CV-A echelle 1.0 us 5673.500 1980.042 1975.500 1976.000 1977.
 DESSIN grille 614 KEYS echelle 1.5 us 8882.416 2770.625 2729.667 2732.958 2698.000 2715.250 2716.833 2733.500 2687.917 2720.291 2722.958 2716.625 2697.541 2714.875 2706.500 2713.167 2690.000 2713.250 2701.958 2700.958 2691.458 2700.084 2706.458 2702.542 2687.667 2699.667 2713.750 2712.083 2713.542 2744.291 2748.666 plaques=1
 DESSIN grille 614 CV-A echelle 1.5 us 7866.458 2496.417 2524.125 2497.958 2482.958 2525.042 2517.166 2512.250 2514.750 2530.708 2631.708 2603.916 2545.666 2531.708 2522.167 2521.709 2516.042 2542.334 2526.167 2531.250 2520.125 2547.583 2544.375 2534.083 2536.583 2546.416 2550.333 2555.084 2553.625 2559.208 2574.167 plaques=1
 ```
+
+## Envoi 5 · 16 décembre 2026
+
+**Passage Mac [a933096f-1](./PASSAGES-MAC/a933096f-1/resultats.txt) conforme en 13 min 40 s.** T5 **21/21**. Commit local `a933096f88fc8e571b88f90df65dc9f19820d08b`. [Empreintes et archive](./PASSAGES-MAC/a933096f-1/empreintes.txt), [machine](./PASSAGES-MAC/a933096f-1/machine.txt), [mesures CPU](./PASSAGES-MAC/a933096f-1/cpu.txt). Les arbres de l’envoi précédent correspondent aux publications `9d4b11ea` et `5db822b2`. Le préfixe du dossier personnel est abrégé en `~` pour RP-LANG-01 dans la copie publique. Archive vérifiée, barrière intégrale.
+
+- T5-PITCH-01 et DRIFT vérifient 180 couples de fondamentale et gamme, les deux modes à RESET avec 0x89ABCDEF et les observations natives sur les quatre sorties coupées. T5-SCOPE-01 et COMPOSE couvrent les sept portées, les seize mémoires, 01–06 et 01–03, le prochain tirage et les refus.
+- T5-DIAG-01 emploie les écritures réelles et des réponses simulées aux dialogues. Empreintes témoins, remplacement, refus et annulation vérifiés. T5-UNDO-01 et ISOL vérifient l’ordre commun, les gestes annulés, les projets v7 et v9, les deux instances et la protection des liaisons Source et Via. Aucun refus de passage, aucune correction après mesure. Barre et Inspector réservés à E6.
+- T1 36/36, T2 21/21, T3 20/20, trois verrous PASS. CPU 32 cas et 8 remplacements, signaux identiques, 0 invalide au premier essai, 0 reprise, 0 non concluant, CPU-NEG-01 PASS avec deux refus valides. INV-01 conforme. T5-RT-01 en Release, volet RTSan toujours à traiter.
+- 653 résultats. Aucun absent, 9 exceptions documentées et 19 refus historiques. Comparés à E4, 14 messages de refus identiques. Les temps de MX-COST, BL-COST et S-COST varient, mêmes motifs et bases. M1-APPLY et MICRO-COLON portent sur 3 927 littéraux au lieu de 3 825, toujours 171 français, une proposition absente et 21 espaces. ENG-TEXT 26/773, UI04-CLIP 646/68/36 pour 20 484 commandes. BL-FLUID-01 PASS.
+
+Durées brutes de dessin intégral de la grille, en µs, extraites de `out/t5/t5_ui.log`. Chaque série contient le premier dessin à froid puis 30 dessins. Une seule construction du fond par série. Relevé indicatif, sans verdict de coût.
+
+```text
+DESSIN grille 1024 KEYS echelle 1.0 us 6833.000 2146.000 2130.000 2114.958 2100.416 2104.834 2117.125 2105.459 2104.917 2111.917 2111.500 2133.500 2115.375 2116.125 2126.958 2135.042 2116.625 2126.625 2118.791 2121.834 2119.875 2121.667 2138.125 2129.125 2103.667 2104.375 2103.750 2112.500 2119.875 2137.042 2123.792 plaques=1
+DESSIN grille 1024 CV-A echelle 1.0 us 5700.083 1988.333 1988.125 1968.583 1988.166 1981.708 2157.542 1974.833 1979.083 1982.500 2041.958 1973.542 1983.166 1994.958 1975.958 2001.958 1975.375 1993.333 1999.125 1984.084 2008.333 1986.708 2010.500 1990.000 2013.375 2112.958 2048.875 2025.791 2008.834 2019.250 2017.209 plaques=1
+DESSIN grille 614 KEYS echelle 1.5 us 8859.333 2760.250 2737.625 2722.000 2710.208 2722.709 2708.292 2711.875 2720.250 2726.584 2703.916 2707.250 2699.750 2709.667 2709.292 2745.541 2691.958 2732.167 2712.916 2727.916 2693.375 2705.166 2736.500 2714.625 2707.833 2726.666 2722.750 2717.500 2698.417 2833.292 2759.875 plaques=1
+DESSIN grille 614 CV-A echelle 1.5 us 7734.084 2543.958 2528.041 2517.834 2504.166 2518.833 2510.833 2517.375 2516.750 2549.417 2526.000 2552.708 2531.167 2584.834 2579.958 2561.625 2588.583 2577.291 2577.833 2602.458 2598.834 2609.250 2576.834 2588.958 2600.375 2648.917 2608.292 2621.167 2589.583 2631.375 2638.708 plaques=1
+```
