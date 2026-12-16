@@ -938,3 +938,23 @@ le Terminal, puis message à coller dans Codex) : « Toutes ces actions doivent 
 lance lui-même la construction de l'essai privé (`tools/local-build/try_workflow_macos.sh`, commit `96b36a4`), puis
 traite le volet RTSan. Restent au propriétaire, selon `AGENTS.md` : suivre l'installateur, Reason fermé, saisir son
 mot de passe, et juger l'onglet dans Reason.
+
+## Chantier TENSOR — essai privé construit, volet RTSan constaté sur GitHub, 16 décembre 2026
+
+Rapport de Codex daté de 9 h 13, relayé à 9 h 14 : essai privé construit sur `96b36a4` (version 0.5.0-b263500907,
+dossier `essai-96b36a4-jfj6UQ`, pluginval rigueur 10 PASS selon Codex, installateur ouvert) ; commit `c61c8ca`,
+workflow seul.
+
+Relevés du chef de projet :
+
+- `c61c8ca` ne modifie que `.github/workflows/arch-g4.yml` (15 lignes ajoutées, 1 remplacée) : la sortie de la
+  compilation instrumentée est conservée, et une étape exige une ligne « RESULT T5-RT-01 PASS », la synthèse
+  « t5_audio : 3 controles, 0 echecs », l'absence d'alerte RealtimeSanitizer et le témoin G-18rt-neg. Les six
+  empreintes du produit sont celles de `96b36a4`. Conforme à la consigne de 9 h 02.
+- **Volet RTSan constaté.** Journal du job RealtimeSanitizer du n° 488 (commit `96b36a4`, Homebrew clang 23.1.7) :
+  le banc `t5_audio` est exécuté par la cible `t5_rtsan` pendant la compilation instrumentée, « RESULT T5-RT-01 PASS »,
+  « RT ralenti » et « RT concurrent » à 100 000 publications et zéro allocation ou libération, « t5_audio : 3
+  controles, 0 echecs » ; G-18rt PASS, zéro violation ; G-18rt-neg PASS, allocation volontaire détectée (code 134).
+  Ce volet tournait donc sur GitHub depuis que le banc existe ; l'affirmation du chef de projet selon laquelle il
+  n'avait tourné nulle part était inexacte, faute d'avoir lu ce journal. Le n° 491 dira si l'étape ajoutée passe.
+- Non vérifiés par le chef de projet : le journal de pluginval et le dossier d'essai, restés sur le Mac.
