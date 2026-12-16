@@ -235,3 +235,26 @@ Les trois sorties texte, les trois tableaux de 68 mesures et les trois enregistr
 - Seuls ce rapport et les deux nouveaux tracés sont publiés. Les six empreintes restent celles du passage conforme `2f701b81-1`. Le code de l’envoi 2 reste local et l’envoi 3 n’a pas commencé. Le verrou `c76bf80` est inchangé. Aucun accès à Reason ni à l’installateur.
 
 **Prochaine décision proposée après relecture de Claude.** Un diagnostic séparé, uniquement sur copie, pourrait comparer les entrées en double de la garde DC depuis l’échantillon zéro puis isoler les deux ordres d’arrondi de cette garde sur une même suite d’entrées. Cette comparaison nécessiterait une nouvelle autorisation. Aucune modification du DSP historique, du témoin, du banc ou des seuils proposée à ce stade.
+
+## Envoi 2 · 16 décembre · Preuve de la garde DC et alignement à 15 h 19
+
+**Les quatre conditions de la décision de 15 h 01 sont réunies.** L’écart d’un bit provenait de l’arrondi de la garde du témoin indépendant. Le produit conserve la garde historique. Après alignement du seul calcul du témoin, coupure **32/32**, retour **32/32**, note seule **4/4**, rapport maximal au relâchement ordinaire **1,000000**. Les deux fenêtres et l’identité complète float32 sont satisfaites dans les 68 cas. La bascule nette dépasse le témoin dans les 32 cas de chaque sens comme attendu.
+
+### Diagnostic sur copie, avant toute modification
+
+[Décision du propriétaire](../DA-CYBERNETIC-DAY/DECISIONS.md) « Oui, si c'est prouvé (Recommandé) » (« Codex continue seul si la preuve est complète. Sinon, il s'arrête. Le calcul neuf du fondu reste vérifié indépendamment ; je contrôle la preuve après coup. »). La copie distincte reprend l’arbre `fb804c2253643d72699d34438eacee9790822d10`. Les fichiers d’origine sont identiques avant et après le diagnostic. [Méthode et programme](T5B-GARDE-DC/) · [Options](T5B-GARDE-DC/compilation.txt) · [Instructions arm64](T5B-GARDE-DC/otool.txt) · [Bilan par canal](T5B-GARDE-DC/bilan.tsv) · [Relevé hexadécimal complet du cas B](T5B-GARDE-DC/coupure-44100-Source-B.tsv.gz).
+
+1. Aucun écart au verrou par `git diff --exit-code c76bf80 -- source/dsp/`. L’objet de `c76bf80` contient les instructions `fmadd` des deux canaux. La classe A compilée seule avec le même compilateur et les mêmes options contient `fmadd` à `004c`.
+2. De 0 à 14 335, les **974 848** entrées des 68 canaux coïncident bit à bit entre moteur et témoin. Aucune divergence de `x1`. Les données de l’interface de la bibliothèque intacte et du moteur observé sont identiques.
+3. États et sorties en double puis en float32 identiques pour A, B (`std::fma`) et le produit sur **974 848/974 848** positions. La forme C à opérations séparées reproduit le témoin initial à **974 848/974 848** positions.
+4. Coupure de B à 44,1 kHz, deux canaux. Première divergence en **sortie double à 4**, `0x3dcc4d02164b65c5` contre `0x3dcc4d02164b65c4`. L’état `y1` diverge à 5. Le front n’arrive qu’à 1 024. Premier écart float32 à 8 488. En fournissant à B la seule entrée du témoin, on retrouve `0x363782e5` à 8 488 sur les deux canaux et l’identité entière avec le produit.
+
+Les 34 fichiers stéréo compressés sont dans `outputs/T5b-20261216-151347-DC/`. Le [manifeste des SHA-256 individuels](T5B-GARDE-DC/SHA256SUMS), vérifié sur les 34 fichiers, a pour SHA-256 `0cfb81b759755f75722f64c1346b26ce381e81a9c589278d957d4f47e64a570c`. Celui du relevé complet de B est `65adfddc8b40f6455b27065723591cfbc8d9471bdc3670d8e8e0d49110505ddb`.
+
+### Adaptation conditionnelle et vérification
+
+Conformément à [l’étude, point 3](T5B-FONDU.md#proposition-de-remplacement-du-critère), reproduire « la garde DC native à 5 Hz avec son historique complet sur chaque canal ». Déclaration dans la copie locale de `docs/REMISE-EN-ORDRE-CI.md` avant l’adaptation. Dans `tests/t5b/Audio.cpp`, `transients`, lignes d’origine 327–328 et 377, l’appel `dc.process(expected)` de l’ancien témoin compilé sans fusion est remplacé par le calcul autonome `std::fma(r, y1, expected - x1)` et l’avancement des deux états, lignes 327–331 et 380–383. Même coefficient à 5 Hz. La référence est la classe A figée. Le polynôme du banc demeure sans contraction. Aucun changement de seuil, durée, fenêtres, retrait physique, options ni produit.
+
+Le [rendu isolé du 16 décembre à 15 h 19 min 34 s](T5B-GARDE-DC/apres.tsv) donne le code 0. La bibliothèque du moteur est identique à celle de 14 h 53. Sur les 454 784 trames enregistrées, seule une trame stéréo du témoin change, à 8 488 sur B. Les sorties du produit, du retrait et du relâchement restent identiques. Les trois refus antérieurs sont conservés. [Tracé 1×](T5B-CAPTURES/7a241600-fb804c22-garde-1x.png) · [Tracé 2×](T5B-CAPTURES/7a241600-fb804c22-garde-2x.png).
+
+La présente publication se limite aux documents de preuve, au programme de diagnostic externe et aux captures. Les six empreintes restent celles du passage `2f701b81-1`. L’alignement du banc et sa déclaration appartiennent à l’envoi 2 encore local. Le transitoire est conforme. Les autres contrôles et le passage Mac complet sont distincts et restent à valider avant publication du produit.

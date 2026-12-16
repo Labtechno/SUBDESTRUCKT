@@ -1,0 +1,14 @@
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+Target: arm64-apple-darwin25.5.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
+
+/usr/bin/c++  -ICOPIE/tests -ICOPIE/source -IBUILD/generated -O3 -DNDEBUG -std=c++17 -arch arm64 -mmacosx-version-min=14.0 -fno-fast-math -ffp-contract=off -MD -MT CMakeFiles/t5b_audio.dir/tests/t5b/Audio.cpp.o -MF CMakeFiles/t5b_audio.dir/tests/t5b/Audio.cpp.o.d -o CMakeFiles/t5b_audio.dir/tests/t5b/Audio.cpp.o -c COPIE/tests/t5b/Audio.cpp
+/usr/bin/c++  -ICOPIE/source -IBUILD/generated -O3 -DNDEBUG -std=c++17 -arch arm64 -mmacosx-version-min=14.0 -fPIC -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion -MD -MT CMakeFiles/subdestruckt_core.dir/source/engine/Engine.cpp.o -MF CMakeFiles/subdestruckt_core.dir/source/engine/Engine.cpp.o.d -o CMakeFiles/subdestruckt_core.dir/source/engine/Engine.cpp.o -c COPIE/source/engine/Engine.cpp
+
++ /usr/bin/c++ -I../verrou/source -Igenerated -O3 -DNDEBUG -std=c++17 -arch arm64 -mmacosx-version-min=14.0 -fPIC -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion -MD -MT native.o -MF native.o.d -o native.o -c ../programme/native.cpp
++ /usr/bin/c++ -I../copie/source -Igenerated -O3 -DNDEBUG -std=c++17 -arch arm64 -mmacosx-version-min=14.0 -fPIC -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion -I../programme -I../copie/source/engine -MD -MT observe.o -MF observe.o.d -o observe.o -c observation-Engine.cpp
++ /usr/bin/c++ -I../copie/tests -I../copie/source -Igenerated -O3 -DNDEBUG -std=c++17 -arch arm64 -mmacosx-version-min=14.0 -fno-fast-math -ffp-contract=off -I../programme -MD -MT witness.o -MF witness.o.d -o witness.o -c observation-Audio.cpp
++ /usr/bin/c++ -I../copie/source -O3 -DNDEBUG -std=c++17 -arch arm64 -mmacosx-version-min=14.0 -fno-fast-math -ffp-contract=off -o analyse.o -c ../programme/analyse.cpp
++ /usr/bin/c++ -O3 -DNDEBUG -arch arm64 -mmacosx-version-min=14.0 -Wl,-search_paths_first -Wl,-headerpad_max_install_names witness.o analyse.o native.o -o intact libsubdestruckt_core.a
++ /usr/bin/c++ -O3 -DNDEBUG -arch arm64 -mmacosx-version-min=14.0 -Wl,-search_paths_first -Wl,-headerpad_max_install_names witness.o analyse.o native.o observe.o -o observe libsubdestruckt_core.a

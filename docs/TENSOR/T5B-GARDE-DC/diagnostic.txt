@@ -1,0 +1,17 @@
+49ad90a8af64b43388239a296f63ec3eddc05c79f30ecedde3169f75234e50a9  intact-traces/interface.bin
+49ad90a8af64b43388239a296f63ec3eddc05c79f30ecedde3169f75234e50a9  observe-traces/interface.bin
+  coupure Source-B 44100 G : 5ms 0.0039221667684614658 @961, net 0.049037881195545197 @1024, témoin 0.0039221667684614658 @961, excès 0, oracle 8488, tap -1
+  coupure Source-B 44100 D : 5ms 0.0039221667684614658 @961, net 0.049037881195545197 @1024, témoin 0.0039221667684614658 @961, excès 0, oracle 8488, tap -1
+  5 ms : coupure 30/32, retour 32/32, rapport max 1, note seule 4/4, 0 excès, contre-épreuves nettes 32/32 + 32/32, echantillons.tsv et transitoires.tsv
+coupure-44100-Source-B G produit_double 4 0x3dcc4d02164b65c5 0x3dcc4d02164b65c4
+coupure-44100-Source-B D produit_double 4 0x3dcc4d02164b65c5 0x3dcc4d02164b65c4
+coupure-44100-Source-B G produit_y1 5 0x3dcc4d02164b65c5 0x3dcc4d02164b65c4
+coupure-44100-Source-B D produit_y1 5 0x3dcc4d02164b65c5 0x3dcc4d02164b65c4
+coupure-44100-Source-B G produit_float32 8488 0x363782e5 0x363782e4
+8488 G 0x363782e5 0x363782e4 0x363782e5 0x363782e5 0x363782e4 0x363782e5
+coupure-44100-Source-B D produit_float32 8488 0x363782e5 0x363782e4
+8488 D 0x363782e5 0x363782e4 0x363782e5 0x363782e5 0x363782e4 0x363782e5
+Trames, entrees, etats, A=B=produit, C=temoin, B_temoin=produit, ecarts initiaux, 8488 conformes : 974848 974848 974848 974848 974848 974848 2 2
+Premiers refus : {}
+SHA256SUMS 0cfb81b759755f75722f64c1346b26ce381e81a9c589278d957d4f47e64a570c
+  5 ms : coupure 32/32, retour 32/32, rapport max 1, note seule 4/4, 0 excès, contre-épreuves nettes 32/32 + 32/32, echantillons.tsv et transitoires.tsv
