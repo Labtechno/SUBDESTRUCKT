@@ -2,6 +2,7 @@
 #pragma once
 #include "ui/Views.h"
 #include "ui/TensorControls.h"
+#include "ui/TensorGrid.h"
 
 namespace sbd::ui {
 struct TensorReadout {
@@ -33,6 +34,7 @@ class TensorView final : public SpaceView {
   juce::Component& control(ParamId id) const { return *controls_[static_cast<std::size_t>(idx(id) - kNumSoundParams)]; }
   TensorButton& button(TensorCommand id) const { return *buttons_[static_cast<std::size_t>(id)]; }
   const TensorReadout& readout() const noexcept { return display_; }
+  TensorGrid& grid() { return grid_; }
 
  private:
   using Box = juce::Rectangle<int>;
@@ -50,6 +52,7 @@ class TensorView final : public SpaceView {
   SubdestrucktProcessor::TensorEdit edit_;
   tensor::Pattern pattern_;
   TensorFrame frames_[2];
+  TensorGrid grid_;
   int current_ = 0, idle_ = TelemetryWatch::kStalePolls;
   int drift_ = 0, bank_ = 0;
   bool help_ = false, documentValid_ = false;

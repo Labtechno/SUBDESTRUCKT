@@ -32,7 +32,7 @@ struct Layout {
     const int topLeft = wide ? (full - 8 - 56) / 2 : full;
     pattern = {8, 8, topLeft, 112};
     transport = {wide ? pattern.getRight() + 8 : 8, wide ? 8 : 128, wide ? full - topLeft - 8 : full, 112};
-    sequencer = {8, transport.getBottom() + 8, left, left >= 970 ? 431 : 463};
+    sequencer = {8, transport.getBottom() + 8, left, left >= 970 ? 431 : 495};
     curves = {8, sequencer.getBottom() + 8, left, left >= 970 ? 249 : 283};
     pitch = {wide ? sequencer.getRight() + 8 : 8, wide ? sequencer.getY() : curves.getBottom() + 8, wide ? 392 : full, 214};
     drift = {pitch.getX(), pitch.getBottom() + 8, pitch.getWidth(), 175};
@@ -64,10 +64,14 @@ void window(juce::Graphics& g, Rect b) {
 
 std::unique_ptr<SpaceView> makeTensorView(UiContext& c) { return std::make_unique<TensorView>(c); }
 
-TensorView::TensorView(UiContext& c) : SpaceView(c) {
+TensorView::TensorView(UiContext& c) : SpaceView(c), grid_(c) {
   day::enable(*this);
   setTitle("TENSOR");
+  grid_.onCommit = [this] { refreshState(); };
+  addAndMakeVisible(grid_);
   for (auto id : {Id::TensorPattern, Id::TensorResyncMode, Id::TensorTimingDivision, Id::TensorTimingSwing,
+                  Id::TensorMusicalPolicy, Id::TensorCurveAOutput, Id::TensorCurveBOutput,
+                  Id::TensorCurveCOutput, Id::TensorCurveDOutput,
                   Id::TensorSwingPitch, Id::TensorSwingA, Id::TensorSwingB, Id::TensorSwingC, Id::TensorSwingD}) {
     auto& cell = controls_[static_cast<std::size_t>(idx(id) - kNumSoundParams)];
     cell = makeTensorControl(c, id);
@@ -94,6 +98,7 @@ juce::String TensorView::subContextName(int tab, int sub) const {
 }
 
 void TensorView::cancelGestures() {
+  grid_.cancelGesture();
   for (auto& b : buttons_) b->cancelGesture();
   for (auto& c : controls_) if (c) cancelTensorGesture(*c);
 }
@@ -117,6 +122,7 @@ void TensorView::onAction(Cmd command) {
 }
 
 bool TensorView::targetHeld() const {
+  if (grid_.pending()) return true;
   for (const auto& b : buttons_)
     if (b->frozenTarget() >= 0) return true;
   return false;
@@ -141,8 +147,17 @@ void TensorView::tick() {
   auto& previous = frames_[current_];
   auto& received = frames_[1 - current_];
   if (idle_ < TelemetryWatch::kStalePolls) ++idle_;
-  // Une seule prise. Les deux afficheurs du haut n'utilisent aucun point de courbe.
-  if (ctx_.proc.telemetry().tensor.read(received, 0)) {
+  // Une prise commune. Une vue CV suivie peut franchir la frontière des deux
+  // pages dans ce même lot. KEYS n'utilise que les champs courants.
+  const auto page = std::uint64_t{0xffffffff} << grid_.first();
+  const auto points = grid_.curve() < 0 ? 0 : grid_.follow() ? ~std::uint64_t{0} : page;
+  if (ctx_.proc.telemetry().tensor.read(received, points)) {
+    // Hors masque, le tampon de travail peut contenir un point d'une visite
+    // antérieure à la prise. Le rendre inéligible même si le tour est identique.
+    for (auto& track : received.tracks)
+      for (auto& turn : track.points)
+        for (int i = 0; i < tensor::stepCount; ++i)
+          if (!(points & (std::uint64_t{1} << i))) turn[i].epoch = 0;
     if (!received.valid) {
       idle_ = TelemetryWatch::kStalePolls;
     } else if (!previous.valid || received.epoch != previous.epoch || received.batch != previous.batch ||
@@ -183,6 +198,7 @@ void TensorView::updateDisplay() {
   next.follow = documentValid_ && edit_.projection().tensor.editFollow;
   next.length = documentValid_ ? pattern_.length : 0;
   next.help = help_;
+  if (documentValid_) grid_.sync(edit_, pattern_, f, next.live);
   next.bank = keys().bank();
   if (next.bank >= 0) bank_ = next.bank;
   for (auto& b : buttons_)
@@ -206,6 +222,14 @@ void TensorView::resized() {
   transportPlate_ = plan.transport;
   layoutPattern();
   layoutTransport();
+  grid_.setBounds(plan.sequencer.getUnion(plan.curves));
+  auto place = [this](Id id, TensorGrid::Zone zone) {
+    control(id).setBounds(grid_.box(zone) + grid_.getPosition());
+  };
+  place(Id::TensorMusicalPolicy, TensorGrid::Zone::Policy);
+  for (int i = 0; i < tensor::curveCount; ++i)
+    place(static_cast<Id>(idx(Id::TensorCurveAOutput) + i),
+          static_cast<TensorGrid::Zone>(static_cast<int>(TensorGrid::Zone::OutputA) + i));
   updateDisplay();
   fixed_ = {};
 }

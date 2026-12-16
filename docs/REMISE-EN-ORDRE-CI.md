@@ -393,3 +393,48 @@ Déclaration préalable au passage Mac du [plan § 8](TENSOR/T5-PLAN.md). `cmake
 Déclaration préalable au passage Mac du [plan § 8 et § 9](TENSOR/T5-PLAN.md). `cmake/Plugin.cmake` ajoute la vue de production sans activer la barre. `tests/t5/Memories.cpp`, `Main.cpp`, `Support.h`, `check-inventory.sh` et `tests/expected_results.txt` ajoutent T5-MEM-01, T5-COPY-01 et T5-LIVE-01 aux sept résultats existants. Éprouver le sélecteur, les mémoires, la copie locale, le transport et la péremption sur les composants et le processeur réels.
 
 Première lecture de la publication TENSOR dans `ui/TensorView.cpp`. Adapter `telemetryInventory`, son analyse des champs `telemetryFields` et `testB206Telemetry` dans `tests/wrapper/B206Tests.cpp` pour TEL-INV et TEL-SRC. Conserver les 89 couples et leurs sources. Ajouter le champ groupé `tensor` à l’analyse et au [CSV](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-06/B2-06-TELEMETRY-INVENTORY.csv), contrôler l’égalité dans les deux sens et le point de prélèvement du Gate. Aucune autre adaptation de contrôle historique à cette étape.
+
+## TENSOR T5 · envoi 4 · 16 décembre 2026
+
+Déclaration préalable au passage Mac du [plan § 8](TENSOR/T5-PLAN.md). `cmake/Plugin.cmake` ajoute TensorGrid et le banc `tests/t5/Grid.cpp`. `Main.cpp`, `Support.h`, `check-inventory.sh` et `tests/expected_results.txt` exigent désormais quatorze résultats, avec T5-PAGE-01, STROKE, GATE et CV. Contrôler les gestes réels sur deux pages et le contenu complet des mémoires, la sélection, la lecture et les visites. Conserver les temps bruts de dessin dans le journal du banc JUCE à titre informatif en prévision de T5-COST-01. Aucun seuil d’affichage de T5 appliqué avant E6.
+
+Préciser dans le [CSV de télémétrie](ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-06/B2-06-TELEMETRY-INVENTORY.csv) les champs de la trame commune consommés pour la tête et les observations par piste et par tour. Même prise de TensorView, aucun couple supplémentaire, aucun changement de contrôle historique.
+
+## TENSOR T5 · envoi 4 · T5-CV-01 · 16 décembre 2026
+
+Passage [7906079d-1](TENSOR/PASSAGES-MAC/7906079d-1/resultats.txt) refusé et conservé avec son archive. Dans `tests/t5/Grid.cpp` à la ligne 560 de `7906079d`, le témoin imposait une descente stricte même au centre bipolaire. Décisions du propriétaire vers 1 h 39, [journal](DA-CYBERNETIC-DAY/DECISIONS.md) et [consigne](TENSOR/CONSIGNE-CODEX-T5.md) :
+
+- « Oui, corriger ce test (Recommandé) » (« Le refus reste inscrit au registre, aucun critère ne change, et je contrôle la correction à son prochain rapport. Codex reprend tout de suite. »)
+- « Corriger et continuer (Recommandé) » (« Seulement si le test contredit le plan validé ou le moteur d'origine, texte cité à l'appui. Refus gardé au registre. Je contrôle après coup et j'annule si besoin. La nuit n'est pas perdue. »)
+
+[Plan validé](TENSOR/T5-PLAN.md), § 5.3, ligne 148 : « Original sur 16 bits, 0…65 535. curveValueAt et curvePercent, centre 32 768. Accrochage UNI 1/256 et BI 3/215 de la hauteur utile. » § 8, T5-CV-01, ligne 322 : « Bornes, accrochage de part et d’autre du centre et zéro exact, interpolation, édition isolée de C/D avec B absent ou ancien. » Voir aussi `source/tensor/PatternStroke.h`, lignes 41 à 55 et 224 à 235.
+
+Ancienne assertion :
+
+```cpp
+for (int n = 1; n < 32; ++n) T5_CHECK(lane.original[first + n] < lane.original[first + n - 1]);
+```
+
+Nouvelle vérification des 32 colonnes sur chacune des deux pages :
+
+```cpp
+// Diagonale de 32 colonnes : calcul rationnel indépendant du tracé natif.
+// La valeur avant accrochage est 3/4 - n/62, soit (93 - 2n)/124.
+T5_CHECK(tensor::curveZeroSnap == 1.f / 256 && tensor::curveBipolarZeroSnap == 3.f / 215);
+const auto snapped = [bi](int n) {
+  return std::abs(31 - 2 * n) * (bi ? 215 : 256) < 124 * (bi ? 3 : 1);
+};
+for (int n = 0; n < 32; ++n) {
+  const int expected = snapped(n) ? 32768 : ((93 - 2 * n) * 65535 + 62) / 124;
+  const int current = lane.original[first + n];
+  T5_CHECK(current == expected);
+  if (n == 0) continue;
+  const int previous = lane.original[first + n - 1];
+  if (bi && snapped(n - 1) && snapped(n))
+    T5_CHECK(previous == 32768 && current == 32768);
+  else
+    T5_CHECK(current < previous);
+}
+```
+
+L’écart au centre des colonnes 16 et 17 est 1/124. Elles valent 33 296 puis 32 239 en UNI et 32 768 puis 32 768 en BI. Ailleurs la décroissance stricte est exigée. Les vérifications du geste, des octets et des deux côtés du centre restent intactes. Aucun changement du produit ni du critère.

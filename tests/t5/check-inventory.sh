@@ -20,7 +20,7 @@ listed = [line.split()[1] for line in inv.read_text().splitlines() if line.start
 cpp = (run.HERE / "Main.cpp").read_text()
 produced = re.findall(r'^\s*\{\s*"(T5-[A-Z0-9-]+)"\s*,', cpp, re.M)
 ids = [render.CRITERION, *produced]
-if len(set(ids)) != 10 or sorted(ids) != sorted(listed) or len(ids) != 10:
+if len(set(ids)) != 14 or sorted(ids) != sorted(listed) or len(ids) != 14:
     sys.exit(f"INV-01 t5 : producteurs {ids}, inventaire {listed}")
 
 

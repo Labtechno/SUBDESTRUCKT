@@ -142,6 +142,10 @@ int main(int argc, char** argv) {
       {"T5-MEM-01", t5::memTest, "16 mémoires, demande, attente, lecture et édition"},
       {"T5-COPY-01", t5::copyTest, "copie et collage sur mémoires figées"},
       {"T5-LIVE-01", t5::liveTest, "lecture réelle, transport, Gate et péremption"},
+      {"T5-PAGE-01", t5::pageTest, "longueur, pages et suivi de lecture"},
+      {"T5-STROKE-01", t5::strokeTest, "tracés, interpolation, captures et abandon"},
+      {"T5-GATE-01", t5::gateTest, "articulations, liaisons et politique"},
+      {"T5-CV-01", t5::cvTest, "quatre courbes, deux tours, polarités, modes et sélection"},
 #endif
   };
   int checks = 0, failures = 0;

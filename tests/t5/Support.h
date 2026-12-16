@@ -22,4 +22,8 @@ bool microTest();
 bool memTest();
 bool copyTest();
 bool liveTest();
+bool pageTest();
+bool strokeTest();
+bool gateTest();
+bool cvTest();
 }  // namespace t5
