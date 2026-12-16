@@ -2,6 +2,7 @@
 #include "ui/FocusVisible.h"
 #include "ui/MicroChoice.h"
 #include "ui/day/DayStyle.h"
+#include "ui/r2/ComponentIds.h"
 
 namespace sbd::ui {
 namespace {
@@ -21,13 +22,62 @@ bool bankKey(TensorCommand command) {
   return command == TensorCommand::BankA || command == TensorCommand::BankB;
 }
 
+const char* actionId(TensorCommand command) {
+  static constexpr const char* ids[] = {
+      "action:t5.edit", "action:t5.copy", "action:t5.paste", "action:t5.length.minus",
+      "action:t5.length.plus", "action:t5.follow", "action:t5.run", "action:t5.reset", "action:t5.resync",
+      "action:t5.help", "nav:t5/bank/a", "nav:t5/bank/b"};
+  static_assert(std::size(ids) == static_cast<std::size_t>(TensorCommand::Count));
+  return ids[static_cast<std::size_t>(command)];
+}
+
 juce::String actionCaption(TensorCommand command) {
   static constexpr const char* names[] = {"EDIT", "COPY", "PASTE", "LENGTH −", "LENGTH +", "EDIT FOLLOWS PLAY",
                                            "RUN", "RESET", "RESYNC", "HELP", "A", "B"};
   static_assert(std::size(names) == static_cast<std::size_t>(TensorCommand::Count));
-  return juce::String::fromUTF8(names[static_cast<std::size_t>(command)]);
+  const auto ref = juce::String(actionId(command)).fromFirstOccurrenceOf(":", false, false).replaceCharacter('/', '.');
+  return nomenclatureText(ref.toRawUTF8(), nomen::kOut, juce::String::fromUTF8(names[static_cast<std::size_t>(command)]));
 }
 }  // namespace
+
+// Les zones sont des cibles au sein d'un seul composant de dessin. Les
+// cases liées au registre conservent leur propre param:<StableID>.
+const char* tensorGridId(int zone) {
+  static constexpr const char* ids[] = {
+      "nav:t5/grid/keys", "nav:t5/grid/a", "nav:t5/grid/b", "nav:t5/grid/c", "nav:t5/grid/d",
+      "action:t5.grid.oct.minus", "action:t5.grid.oct.plus", "nav:t5/grid/page1", "nav:t5/grid/page2",
+      "action:t5.grid.follow", "action:t5.grid.numbers", "action:t5.grid.draw", "action:t5.grid.field",
+      "action:t5.grid.gate", "action:t5.grid.rest", "action:t5.grid.tie", "action:t5.grid.note.minus",
+      "action:t5.grid.note.plus", "action:t5.grid.level.minus", "action:t5.grid.level.plus",
+      "action:t5.grid.length.minus", "action:t5.grid.length.plus", "action:t5.grid.probability.minus",
+      "action:t5.grid.probability.plus"};
+  return juce::isPositiveAndBelow(zone, static_cast<int>(std::size(ids))) ? ids[zone] : "";
+}
+
+juce::String tensorGridCaption(int zone) {
+  static constexpr const char* names[] = {
+      "KEYS", "CV A", "CV B", "CV C", "CV D", "OCT −", "OCT +", "01–32", "33–64", "FOLLOW", "STEP", "KEYS",
+      "GATE", "GATE", "REST", "TIE", "NOTE −", "NOTE +", "LEVEL −", "LEVEL +", "LENGTH −", "LENGTH +",
+      "PROBABILITY −", "PROBABILITY +"};
+  if (!juce::isPositiveAndBelow(zone, static_cast<int>(std::size(names)))) return {};
+  const auto ref = juce::String(tensorGridId(zone)).fromFirstOccurrenceOf(":", false, false).replaceCharacter('/', '.');
+  return nomenclatureText(ref.toRawUTF8(), nomen::kOut, juce::String::fromUTF8(names[zone]));
+}
+
+void attachTensorCompositionIds(TensorCompose& compose) {
+  static constexpr const char* ids[] = {
+      "action:t5.compose.random", "action:t5.compose.alter", "action:t5.compose.all",
+      "action:t5.compose.keys", "action:t5.compose.gate", "action:t5.compose.a", "action:t5.compose.b",
+      "action:t5.compose.c", "action:t5.compose.d", "action:t5.compose.musical", "action:t5.compose.free",
+      "action:t5.compose.curve", "action:t5.compose.range", "action:t5.compose.low.minus",
+      "action:t5.compose.low.plus", "action:t5.compose.high.minus", "action:t5.compose.high.plus",
+      "action:t5.compose.root", "action:t5.compose.scale", "action:t5.compose.amount",
+      "action:t5.compose.density", "action:t5.compose.tie", "action:t5.compose.execute",
+      "action:t5.compose.diagnostic"};
+  static_assert(std::size(ids) == static_cast<std::size_t>(TensorCompose::Zone::Count));
+  for (std::size_t i = 0; i < std::size(ids); ++i)
+    compose.control(static_cast<TensorCompose::Zone>(i)).setComponentID(ids[i]);
+}
 
 juce::String tensorCaption(ParamId id) {
   static constexpr const char* names[] = {
@@ -45,15 +95,19 @@ juce::String tensorCaption(ParamId id) {
 std::unique_ptr<juce::Component> makeTensorControl(UiContext& ctx, ParamId id, bool alias) {
   if (!isTensorParam(id)) return {};
   const auto type = paramSpec(id).type;
+  std::unique_ptr<juce::Component> control;
   if (type == ParamType::Int) {
     auto micro = std::make_unique<ContinuousControl>(ctx, id, Form::Rotary, Density::Micro);
     micro->setCaption(tensorCaption(id));
-    return micro;
+    control = std::move(micro);
   }
   // La liste de l’Inspector montre les seize options de Pattern dans une seule cellule.
-  if (type == ParamType::Choice && (alias || (!segments(id) && id != ParamId::TensorPattern)))
-    return std::make_unique<MicroChoice>(ctx, id, tensorCaption(id), day::graphite);
-  return std::make_unique<TensorKeys>(ctx, id);
+  else if (type == ParamType::Choice && (alias || (!segments(id) && id != ParamId::TensorPattern)))
+    control = std::make_unique<MicroChoice>(ctx, id, tensorCaption(id), day::graphite);
+  else
+    control = std::make_unique<TensorKeys>(ctx, id);
+  control->setComponentID(ids::param(id));
+  return control;
 }
 
 void cancelTensorGesture(juce::Component& c) {
@@ -66,6 +120,7 @@ void cancelTensorGesture(juce::Component& c) {
 
 TensorButton::TensorButton(UiContext& ctx, TensorCommand command)
     : processor_(ctx.proc), command_(command) {
+  setComponentID(actionId(command));
   setTitle(actionCaption(command));
   setWantsKeyboardFocus(true);
   setMouseCursor(juce::MouseCursor::PointingHandCursor);
@@ -297,7 +352,9 @@ TensorKeys::TensorKeys(UiContext& c, ParamId id)
   setTooltip(spec.name);
   setWantsKeyboardFocus(true);
   setMouseCursor(juce::MouseCursor::PointingHandCursor);
-  for (int i = 0; i < choiceCount(id); ++i) options_.add(choiceLabel(id, i));
+  for (int i = 0; i < choiceCount(id); ++i)
+    options_.add(nomenclatureCaption(id, "SYNAPTIC TRACK", choiceLabel(id, i), i));
+  caption_ = nomenclatureCaption(id, labelFamily(), caption_);
 }
 
 const char* TensorKeys::labelFamily() const {

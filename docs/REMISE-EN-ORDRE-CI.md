@@ -444,3 +444,70 @@ L’écart au centre des colonnes 16 et 17 est 1/124. Elles valent 33 296 puis 3
 Déclaration préalable au passage Mac du [plan § 5 et § 8](TENSOR/T5-PLAN.md). `cmake/Plugin.cmake` ajoute TensorCompose et TensorDiagnostic à la vue de production et les bancs `tests/t5/Composition.cpp`, `Diagnostic.cpp` et `History.cpp` à l’exécutable JUCE. `Main.cpp`, `Support.h`, `check-inventory.sh` et `tests/expected_results.txt` ajoutent T5-PITCH-01, DRIFT, SCOPE, COMPOSE, DIAG, UNDO et ISOL. Vingt et un critères exigés. Les quatorze précédents et les contrôles historiques restent intacts.
 
 Vérifier la mutation, les demi-vies et l’avancement contre le séquenceur natif, les versions et portées de composition, l’écriture réelle du diagnostic sur des fichiers temporaires avec choix simulés, le prochain tirage, l’historique commun et la séparation du son et du morceau. Même lecture de télémétrie, mêmes limites CPU. Les temps de dessin de la grille restent informatifs jusqu’à E6.
+
+## TENSOR T5 · envoi 6 · 16 décembre 2026
+
+Déclaration préalable au passage Mac du [plan 08b4cb7, § 8 et § 9](TENSOR/T5-PLAN.md). La barre monte le quatrième espace. Les trois parcours antérieurs restent exigés. L’observation de TENSOR s’ajoute à chaque témoin concerné. Mesurer séparément la part historique des refus concernés et celle du nouvel espace. Les motifs de référence restent ceux du [relevé de l’envoi 5](TENSOR/PASSAGES-MAC/a933096f-1/resultats.txt).
+
+### Contrôles historiques prévus au § 9
+
+Les 20 fichiers suivants sont sous `tests/wrapper/`. Le tableau reprend les 60 identifiants et les raisons de leur adaptation dans le plan approuvé. Les 36 contextes et 1 788 états existants restent couverts. Les quatre sous-contextes de DRIFT ajoutent 296 états. Les 46 paramètres graphiques s’ajoutent aux 735 témoins sans se substituer à la vérification des 46 accès hôte. Aucun retrait ni nouvel échec admis.
+
+| Fichier | Critères concernés | Adaptation et exigences conservées |
+|---|---|---|
+| `Ui04Tests.cpp` | UI04-COV, UI04-INACT, UI04-BIND, UI04-ALIAS, UI04-NAV, UI04-CLIP, UI04-PANIC, UI04-OPEN, UI04-RT, UI04-DSP, UI04-DECO, UI04-OPS | contexts, testUi04Coverage, Layout, Runtime et Operations. Décompte ci-dessous, vérification des alias et contrôles OFF. Navigation 24 × 40 sans écriture ni destruction, contrôle des coupes 12 × 40. Garder les 12 contrôles PANIC et ajouter ceux de TENSOR. 100 cycles d’ouverture, 300 × 256 stéréo, zéro allocation, bits identiques. Distinguer les nouvelles actions par identifiant exact. |
+| `B204Tests.cpp` | P1-APPLY, B204-APPLY | testB204Application, visit, record et explore à profondeur 3. Exiger bijection des légendes et options pour 735 + 46 et des nouvelles occurrences, variantes et commandes hors registre. Conserver les listes fermées, les traces et les motifs antérieurs. |
+| `B205Tests.cpp` | AX-01, AX-03 | testB205Accessibility et axCheck. Garder 735 témoins et 46 accès hôte, ajouter 46 graphiques sans compensation arithmétique. Titre du registre exact, rôle, valeur, cible clavier et nouveaux types contrôlés sur 12 configurations. |
+| `B206Tests.cpp` | TEL-INV, TEL-SRC | telemetryInventory et testB206Telemetry. Conserver les 89 lectures et leur source. Ajouter les couples fichier/champ exacts du § 3, y compris les champs groupés, à l’analyse et au CSV. Exiger égalité dans les deux sens, classes A/B seules, aucun accès direct à engine(), point de prélèvement nommé et zéro donnée inventée. |
+| `B207Tests.cpp` | ROB-CONC | testB207Robustness. Aux 30 cycles concurrents ajouter 10 cycles TENSOR. Même vérification de l’état, aucun blocage, rappel sur éditeur détruit ou instance résiduelle. |
+| `CoverageTests.cpp` | COV-R1 | testCoverageR1, lotFor, spaceNames et classify. 432 passages historiques plus 48 nouveaux. Conserver les 9 dénominateurs et motifs historiques par famille, compter séparément toutes les occurrences T5 attendues, y compris les sélecteurs compacts. Aucune classification par défaut dans une famille vide. |
+| `HudTests.cpp` | HUD-CTX | testHudIntegration. Ajouter le couple espace 3, onglet 0 aux deux couples actuels sur les trois zooms. Comparer les pixels opaques sur surfaces non vides. Zéro nouvel écart, recadrage ou transformation hors périmètre. |
+| `R2B2Tests.cpp` | ID-UNIQ, LBL-TABLE | testR2B2Foundation. Conserver le préfixe 74 identifiants hors paramètres et 2 957 occurrences, dont 537 options. Exiger exactement les ajouts validés, 641 options au total. Ordre, unicité, familles, unités, validation et clés inchangés. |
+| `R2CTests.cpp` | BAR-R1, BAR-AUTO, WS-P13, WS-P15 | testR2CBar. 18 → 24 cas taille/état/espace et 72 → 96 avec zoom. Garder les 48 cas BAR-01. PANIC ≥ 60 px, PEAK ≥ 180, UNDO et REDO ≥ 50, mêmes emprises à tous les zooms et libellés complets. Vérifier les 4 onglets et AUTHORIZE aux seuils. |
+| `R2DTests.cpp` | MOUNT-TAB | testR2DMountTab. Ajouter l’espace 3 aux détours par 1 et 2. Garder 60 rafraîchissements, aucun cache de monture caché et zéro pixel d’écart à 2× au retour au même état. |
+| `R2ETests.cpp` | T2-UI-01, INS-INV, INS-ORD, INS-FORM, INS-BAND, WS-I02, WS-I07, WS-I10, HUD-KEYS, HUD-TITLE | testTensorInspector, testR2EInventory, InspectorOrder, InspectorForm et HudKeys. Étendre 36 → 48 sélections, 9 → 12 configurations, 54 → 72 passages d’ordre, 45 → 60 de forme. Conserver les constats et seuils distincts, 300 px, bande basse, six actions visibles, 60 cas HUD avec 5 passages. T2-UI-01 reste émis une seule fois, avec tous ses témoins. |
+| `R2FTests.cpp` | ROB-ASYNC | testR2FAsync. Conserver les 30 cycles et en ajouter 10 avec TENSOR, menus et dialogue différé. Zéro utilisation après destruction, aucune fuite de rappel, aucun blocage. |
+| `R2GTests.cpp` | RG-INV, RG-OFF, RG-HIDE, RG-REST | testR2GInventory et testR2GProdA. Ajouter le 17e contexte en fin des deux tables, indices antérieurs fixes. Trois états × 30 lectures, témoins OFF/ON, repos ≤ 1/30, aucune reconstruction ou invalidation masquée. Garder collecte 1/1 et mesure au retour. |
+| `R2ITests.cpp` | RI-TIP-01, RI-TIP-02, RI-TIP-03, RI-INSP-05 | testTooltips et testInspector. 6 × 40 contextes, plus de 20 bulles, largeur et bords, coins et centre à 960 × 640. Étendre le relevé Inspector à 4 × 2, médiane de 5. Conserver le statut de constat des mesures non jugées. |
+| `WrapperTests.cpp` | UI-01w, AUT-08 | testUiCoherence et testAutonomyWrapper. Garder les vues, sélections et tailles historiques. Ajouter TENSOR réellement monté, titre et identifiant exacts, état et suspension inchangés. Aucun point d’entrée local dans ce fichier. |
+| `GestureTests.cpp` | TRK-G, TRK-MAP, TRK-TABS | runTrackContract. Conserver les parcours existants puis inclure le 4e espace, sa géométrie, ses listes et le choix effectif de la quatrième touche. Événements réels aux zooms 75, 100 et 150, une ouverture et une fin par geste. |
+| `NeuralCellTests.cpp` | NC-G | testNeuralCellIntegration. Parcourir 12 × 40 contextes. Ajouter les bascules et actions T5 avec leurs motifs fermés. Zéro nouvelle coupe ou commande bloquée sans justification. |
+| `R2OTests.cpp` | MO-RING-01, MO-DND-01, MO-RING-GAP-01 | testR2ORings, testR2ODragDrop et testRingGap. Garder trois espaces de destinations valides, six poignées, 21 sources et 1,5 px. Dans le quatrième, vérifier le refus de toute destination TENSOR et l’absence d’anneau parasite. |
+| `R2PTests.cpp` | RP-TXT-01, RP-OFF-01, RP-FIT-01 | scopeContexts, probesOf, testR2PText, testR2POff et checkBubbleFit. Quatrième onglet, chacune des zones, 781 paramètres, plus de 300 sondes, deux langues, 4 aides de sources préservées, 3 916 variantes antérieures plus toutes les nouvelles à ≤ 360 px. Afficher le compte réel au lieu du nombre 812 périmé. Préserver le désaccord ui.bar.presets. |
+| `R2TTests.cpp` | RT-MENU-01 | testMenuT. Étendre perSpace à quatre, au moins un menu de commande continue contrôlé dans chacun, zéro identifiant interne affiché dans les titres. Conserver la redirection de l’ancien onglet 2 d’ENGINEERING vers SOUND DESIGN › MATRIX. |
+
+### Ajustement hors tableau · RP-GEST-01
+
+Décision du propriétaire du 16 décembre vers 6 h 50, [journal](DA-CYBERNETIC-DAY/DECISIONS.md) et [consigne](TENSOR/CONSIGNE-CODEX-T5.md) :
+
+« Oui, et pour tout oubli du même genre (Recommandé) » (« Même ajustement minimal si un autre ancien contrôle oublié par le plan bute sur le quatrième onglet. Ses mesures et ses exigences restent identiques. Je contrôle chaque cas après coup. Évite un nouvel arrêt. »)
+
+`tests/wrapper/R2PTests.cpp`, fonction `testR2PGestures`, ligne 1128 de `7be10546`, ligne 1199 de l’envoi 6. Le filtre à trois onglets ne trouverait plus la barre et remplacerait les deux gestes par « onglets de page introuvables ». Seul l’effectif du filtre passe de trois à quatre.
+
+```diff
+-    return t.count() == 3 && t.helpAt(t.tabBox(0).getCentre().toInt(), help::Lang::En, s) && s.ref == "ui.bar.tab.performance";
++    return t.count() == 4 && t.helpAt(t.tabBox(0).getCentre().toInt(), help::Lang::En, s) && s.ref == "ui.bar.tab.performance";
+```
+
+Conserver le premier onglet PERFORMANCE, le clic sur le deuxième (espace 1), la flèche droite (espace 2) et le retour par la flèche gauche. Attendu du Mac identique à la ligne 622 du relevé E5, FAIL, 80 gestes, 31 familles et un seul écart « ecran d'enveloppe : Glisser un point : temps et niveau ». Les gestes de TENSOR sont vérifiés dans T5-BAR-01. Aucun autre contrôle historique ajouté au tableau.
+
+### Sept critères supplémentaires et preuves
+
+- `cmake/Plugin.cmake`, `tests/t5/Main.cpp` et `Support.h` raccordent les sept contrôles à l’éditeur de production et à un hôte JUCE de test. `tests/t5/Editor.cpp` exerce BAR, LAY, STYLE, INS, KEY et HELP, avec captures 1× et 2×, historique commun, clavier, accessibilité et fermetures différées. BAR compare les textes à la largeur de l’étiquette réellement positionnée. Les onglets sont vérifiés aux deux bords de chaque touche. Les noms et les quatre références sont contrôlés ici.
+- `tests/t5/Cost.cpp` exerce COST. Quatre séries à 30 Hz, 30 lectures de chauffe, 300 mesurées, 30 au repos et 30 masquées. Toute invalidation depuis le début du cycle est incluse, y compris pendant le service du processeur. Pour chaque série, médiane ≤ 8 ms et 95e centile ≤ 16 ms du rafraîchissement et du dessin. Conserver les contraintes sur les plaques et les surfaces du § 8.
+- `tests/t5/run.py` conserve les captures et les journaux de coût dans l’archive. `check-inventory.sh` et `tests/expected_results.txt` exigent les 28 identifiants cumulés. Même barrière et mêmes listes d’exceptions.
+- `tools/gen_ui_labels.py` et `docs/TENSOR/T5-LABEL-ADDITIONS.csv` complètent la nomenclature avec 69 identifiants hors registre et 230 occurrences dont 104 options. `tools/r2p_gen_texts.py`, `R2P-TEXTES.csv` et `R2P-LIGNES.csv` étendent les aides de 95 textes et cinq lignes selon le § 7. Les quatre préfixes des fichiers générés de `ui/r2/` restent entiers.
+- `B2-06-TELEMETRY-INVENTORY.csv` déclare la lecture de `MainEditor.cpp` pour la valeur jouée de Pattern dans l’Inspector, y compris lorsqu’il reste épinglé hors de TENSOR. Le contrôle réciproque porte désormais sur 91 couples fichier/champ.
+
+## TENSOR T5 · envoi 6 · après le refus 9c86db48-1 · 16 décembre 2026
+
+Décision du propriétaire vers 7 h 30, [journal](DA-CYBERNETIC-DAY/DECISIONS.md) et [consigne](TENSOR/CONSIGNE-CODEX-T5.md) : « Corriger son code et continuer (Recommandé) » (« Les anciens contrôles et leurs seuils ne changent pas : c'est le code neuf qui s'y plie. Même règle ensuite : Codex ne s'arrête plus quand un contrôle trouve un défaut dans son code de l'envoi en cours. Je vérifie tout après coup. »).
+
+**Préparation de T5-LAY-01.** [Plan 08b4cb7, § 4, ligne 110](TENSOR/T5-PLAN.md) : « 960 × 640, 1 440 × 900 et 1 920 × 1 200, chacun aux zooms 75, 100, 125 et 150 %, avec et sans Inspector, autorisé et suspendu, soit 48 configurations de base. » La ligne 265 de `tests/t5/Editor.cpp` distinguait seulement le dossier de travail. Le constructeur de `tests/t5/Support.h:104` prend par défaut la valeur false. Transmettre l’état réel dans les deux séries. L’assertion de la ligne 277 sur AUTHORIZE et la suspension reste entière.
+
+```diff
+-  Fixture f(suspended ? "sizes-paused" : "sizes");
++  Fixture f(suspended ? "sizes-paused" : "sizes", suspended);
+```
+
+**Corrections du produit.** WS-P13 (UNDO 47 px), T5-BAR-01 (message à 960 px) conduisent à réserver les actions et la navigation dans `ui/MainEditor.cpp` avant la répartition des textes. T5-LAY-01 (RATE 65 points) et TRK-MAP (12 écarts de géométrie) conduisent à conserver les 70 points de RATE dans `ui/TensorView.cpp`. Aucun changement d’assertion, de police, de seuil, de contrôle historique, du juge CPU ou de la barrière. Passage refusé conservé, nouveau commit soumis au lanceur Mac.

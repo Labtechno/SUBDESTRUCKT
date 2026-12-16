@@ -39,6 +39,9 @@
 #include "ui/Monitors.h"
 #include "ui/NeuralViews.h"
 #include "ui/Views.h"
+#include "ui/TensorView.h"
+#include "ui/MicroChoice.h"
+#include "ui/r2/ComponentIds.h"
 
 using namespace sbd;
 
@@ -75,6 +78,36 @@ const std::string kFlat = "DB2-12 option B : cadre plat d\xc3\xa9" "finitif (d\x
 
 bool classify(ui::MainEditor& m, juce::Component* c, Occ& o) {
   o = {};
+  if (auto* keys = dynamic_cast<ui::TensorKeys*>(c)) {
+    o.fam = paramSpec(keys->boundId()).type == ParamType::Bool ? Fam::NeuralCell : Fam::Synaptic;
+    o.key = paramSpec(keys->boundId()).stableId;
+    o.r1 = true;
+    return true;
+  }
+  if (auto* menu = dynamic_cast<ui::MicroChoice*>(c); menu && isTensorParam(menu->boundId())) {
+    o.fam = Fam::Synaptic;
+    o.key = paramSpec(menu->boundId()).stableId;
+    o.r1 = true;
+    return true;
+  }
+  if (dynamic_cast<ui::TensorTrackChoice*>(c) || dynamic_cast<ui::TensorButton*>(c) ||
+      dynamic_cast<ui::TensorGrid*>(c) || dynamic_cast<ui::TensorCompose*>(c) ||
+      dynamic_cast<ui::TensorCompose*>(c->getParentComponent())) {
+    o.key = c->getComponentID().toStdString();
+    if (!ui::ids::isRegistered(c->getComponentID())) return false;
+    if (dynamic_cast<ui::TensorGrid*>(c) || dynamic_cast<ui::TensorCompose*>(c))
+      o.fam = Fam::Hud;
+    else if (dynamic_cast<ui::TensorTrackChoice*>(c) || o.key == "action:t5.compose.curve" ||
+             o.key == "action:t5.compose.root" || o.key == "action:t5.compose.scale")
+      o.fam = Fam::Synaptic;
+    else if (o.key == "action:t5.compose.density" || o.key == "action:t5.compose.tie" ||
+             o.key == "action:t5.compose.amount")
+      o.fam = Fam::Nexus;
+    else if (o.key == "action:t5.compose.range") o.fam = Fam::Field;
+    else o.fam = Fam::ActionCell;
+    o.r1 = true;
+    return true;
+  }
   if (c == &m.panicButton()) {
     auto* a = dynamic_cast<ui::ActionCell*>(c);
     o.fam = Fam::Panic;
@@ -199,6 +232,7 @@ std::string lotFor(const Occ& o, const std::string& zone, int space) {
   if (zone == "Inspector") return "R2-E (Inspector)";
   if (space == 0) return "R2-C (PERFORMANCE)";
   if (space == 1) return "R2-D (SOUND DESIGN)";
+  if (space == 3) return "T5 (TENSOR)";
   return "R2-E (ENGINEERING)";
 }
 
@@ -239,13 +273,16 @@ void testCoverageR1() {
     return;
   }
   auto& m = *mp;
-  static const char* spaceNames[] = {"PERFORMANCE", "SOUND DESIGN", "ENGINEERING"};
+  static const char* spaceNames[] = {"PERFORMANCE", "SOUND DESIGN", "ENGINEERING", "TENSOR"};
   // synthèse : famille, espace, zone, configuration, zoom, rendu, motif -> occurrences
   std::map<std::tuple<int, int, std::string, std::string, int, int, std::string>, int> synth;
   std::map<std::tuple<int, std::string, std::string>, std::pair<int, int>> perComponent;  // famille, zone, clé -> (vues, R1)
   const int nf = static_cast<int>(Fam::Count);
   std::vector<int> seen(nf, 0), eligible(nf, 0), r1(nf, 0);
   int noReason = 0, contexts = 0, configs = 0;
+  std::vector<int> t5Seen(nf, 0), t5R1(nf, 0);
+  int t5Contexts = 0, t5Bad = 0, menus = 0, targets = 0;
+  std::set<std::string> parameterSet;
   std::map<std::string, int> lots;
   for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
     for (int z : {75, 100, 125, 150}) {
@@ -254,12 +291,30 @@ void testCoverageR1() {
       m.setZoomPercent(z);
       m.setInspectorOpen(sz.first >= 1200);
       const std::string cfg = std::to_string(sz.first) + "x" + std::to_string(sz.second);
-      for (int s = 0; s < 3; ++s)
+      for (int s = 0; s < 4; ++s)
         for (int t = 0; t < m.numTabs(s); ++t)
           for (int k = 0; k < m.numSubContexts(s, t); ++k) {
             m.showSubContext(s, t, k);
             m.refreshLayout();
-            ++contexts;
+            if (s == 3) ++t5Contexts;
+            else ++contexts;
+            std::set<std::string> expected;
+            auto* view = dynamic_cast<ui::TensorView*>(m.viewport().getViewedComponent());
+            if (s == 3) {
+              if (!view || view->tracks().selected() != k) ++t5Bad;
+              for (int i = kNumSoundParams; i < kNumParams; ++i) {
+                if (i >= idx(ParamId::TensorCurveAEnabled) && (i - idx(ParamId::TensorCurveAEnabled)) / 6 != k) continue;
+                expected.insert(paramSpec(static_cast<ParamId>(i)).stableId);
+              }
+              // COMPOSE démarre sur RANDOM. Trois réglages n'apparaissent qu'en
+              // ALTER, deux touches de banque sont propres au format compact.
+              for (const std::string id : ui::ids::registered()) {
+                if (id.rfind("action:t5.", 0) != 0 && id.rfind("nav:t5/", 0) != 0) continue;
+                if (id == "action:t5.compose.musical" || id == "action:t5.compose.free" || id == "action:t5.compose.amount") continue;
+                if (id.rfind("nav:t5/bank/", 0) == 0 && view && view->getWidth() >= 1400) continue;
+                expected.insert(id);
+              }
+            }
             std::vector<juce::Component*> all;
             collectAll(m, all);
             for (auto* c : all) {
@@ -270,9 +325,30 @@ void testCoverageR1() {
                                        : m.inspector().isParentOf(c)                              ? "Inspector"
                                                                                                   : "vue";
               const int f = static_cast<int>(o.fam);
-              ++seen[f];
-              eligible[f] += o.eligible ? 1 : 0;
-              r1[f] += o.r1 ? 1 : 0;
+              if (s != 3) {
+                ++seen[f];
+                eligible[f] += o.eligible ? 1 : 0;
+                r1[f] += o.r1 ? 1 : 0;
+              } else {
+                ++t5Seen[f];
+                t5R1[f] += o.r1;
+                if (view && view->isParentOf(c)) {
+                  if (!expected.erase(o.key) || c->getBounds().isEmpty() || !o.r1) ++t5Bad;
+                  ++targets;
+                  if (auto* bound = dynamic_cast<ui::BoundControl*>(c)) {
+                    parameterSet.insert(o.key);
+                    if (c->getComponentID() != ui::ids::param(bound->boundId())) ++t5Bad;
+                  }
+                  menus += dynamic_cast<ui::MicroChoice*>(c) != nullptr;
+                  if (auto* grid = dynamic_cast<ui::TensorGrid*>(c)) {
+                    for (int i = 0; i < static_cast<int>(ui::TensorGrid::Zone::Policy); ++i) {
+                      const auto box = grid->box(static_cast<ui::TensorGrid::Zone>(i));
+                      if (box.isEmpty() || !grid->getLocalBounds().contains(box) || !expected.erase(ui::tensorGridId(i))) ++t5Bad;
+                      ++targets;
+                    }
+                  }
+                }
+              }
               if (!o.r1 && o.why.empty()) ++noReason;
               if (!o.r1) ++lots[lotFor(o, zone, s)];
               ++synth[{f, s, zone, cfg, z, o.r1 ? 1 : 0, o.why}];
@@ -280,6 +356,7 @@ void testCoverageR1() {
               ++pc.first;
               pc.second += o.r1 ? 1 : 0;
             }
+            if (!expected.empty()) t5Bad += static_cast<int>(expected.size());
           }
     }
   // dénominateurs publiés (avant / après B2-04, justification de tout écart)
@@ -333,6 +410,14 @@ void testCoverageR1() {
     return false;
   };
   for (int f = 0; f < nf; ++f) allSeen = allSeen && (seen[f] > 0 || publishedZero(f));
+  const bool tensorOk = configs == 12 && contexts == 432 && t5Contexts == 48 &&
+                        menus == 6 * 48 && parameterSet.size() == 46 && t5Bad == 0 &&
+                        t5Seen[static_cast<int>(Fam::Panic)] == 48;
+  juce::String extra;
+  for (int f = 0; f < nf; ++f)
+    extra << famName(static_cast<Fam>(f)) << " " << t5R1[f] << "/" << t5Seen[f] << " ; ";
+  tk::info("COV-R1 T5 : %d contextes, %d cibles dont %d listes compactes, %d parametres distincts, %d ecarts : %s",
+           t5Contexts, targets, menus, int(parameterSet.size()), t5Bad, extra.toRawUTF8());
   const auto dir = juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {});
   if (dir.isNotEmpty()) {
     juce::StringArray rows{"famille;espace;zone;configuration;zoom;rendu;motif;lot;occurrences"};
@@ -355,9 +440,9 @@ void testCoverageR1() {
     fams << famName(static_cast<Fam>(f)) << " " << r1[f] << "/" << seen[f] << (eligible[f] != seen[f] ? " (eligibles " + juce::String(eligible[f]) + ")" : juce::String()) << " ; ";
   for (const auto& [lot, n] : lots) lotText << juce::String::fromUTF8(lot.c_str()) << " x" << n << " ; ";
 #ifdef SBD_COV_BEFORE
-  const bool ok = allSeen && noReason == 0;
+  const bool ok = tensorOk && allSeen && noReason == 0;
 #else
-  const bool ok = allSeen && noReason == 0 && denMismatch == 0 && denUnjustified == 0 && denRows == nf;
+  const bool ok = tensorOk && allSeen && noReason == 0 && denMismatch == 0 && denUnjustified == 0 && denRows == nf;
 #endif
   TK_CHECK(ok);
   tk::result("COV-R1", ok,

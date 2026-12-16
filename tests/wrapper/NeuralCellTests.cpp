@@ -15,6 +15,9 @@
 #include "core/Parameters.h"
 #include "ui/Components.h"
 #include "ui/MainEditor.h"
+#include "ui/TensorView.h"
+#include "ui/day/DayStyle.h"
+#include "ui/r2/ComponentIds.h"
 
 using namespace sbd;
 
@@ -122,6 +125,34 @@ void testPanicContrast() {
              b.getWidth(), b.getHeight(), worst, configs, pixels, isR1);
 }
 
+namespace {
+// T5. Largeurs des zones de texte du peintre, sans le voyant ni le
+// marqueur ON/OFF. Les légendes doivent tenir à leur corps nominal.
+bool tensorCellFits(const juce::Component& c, const juce::String& text, float width, float height,
+                    day::Face face = day::Face::label, float tracking = .025f) {
+  return c.isVisible() && c.isEnabled() && text.isNotEmpty() && c.getHeight() >= height &&
+         juce::GlyphArrangement::getStringWidth(day::painter().font(height, face, tracking), text) <= width;
+}
+
+bool tensorButtonFits(const ui::TensorButton& key) {
+  using Cmd = ui::TensorCommand;
+  const auto cmd = key.action();
+  const auto w = float(key.getWidth()) - 4;
+  if (!ui::ids::isRegistered(key.getComponentID())) return false;
+  if (cmd == Cmd::Edit) return tensorCellFits(key, key.valueText(), w - 27, 16, day::Face::bold);
+  if (cmd == Cmd::LengthMinus || cmd == Cmd::LengthPlus)
+    return tensorCellFits(key, key.getTitle().getLastCharacters(1), w, 14, day::Face::bold);
+  if (cmd == Cmd::Follow || cmd == Cmd::Run || cmd == Cmd::Help) {
+    for (const auto* status : {"ON", "OFF"}) {
+      const auto statusWidth = juce::GlyphArrangement::getStringWidth(day::painter().font(9), status) + 8;
+      if (!tensorCellFits(key, key.getTitle(), w - 20 - statusWidth, 10.5f)) return false;
+    }
+    return true;
+  }
+  return tensorCellFits(key, key.getTitle(), w - 6, 11, day::Face::label, .035f);
+}
+}  // namespace
+
 void testNeuralCellIntegration() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-B2-03 (3) : NEURAL CELL R1 de production]\n");
   // ---- NC-G
@@ -130,20 +161,43 @@ void testNeuralCellIntegration() {
     auto& m = *fx->m;
     int seenCells = 0, r1Cells = 0, seenActions = 0, r1Actions = 0, noReason = 0, clipped = 0;
     std::map<std::string, int> blocked;
+    int historical = 0, t5 = 0, t5Keys = 0, t5Buttons = 0, t5Cells = 0, t5Bad = 0;
+    std::set<std::string> idsSeen;
     for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
       for (int z : {75, 100, 125, 150}) {
         m.setSize(sz.first, sz.second);
         m.setZoomPercent(z);
         m.setInspectorOpen(sz.first >= 1200);
-        for (int s = 0; s < 3; ++s)
+        for (int s = 0; s < 4; ++s)
           for (int t = 0; t < m.numTabs(s); ++t)
             for (int k = 0; k < m.numSubContexts(s, t); ++k) {
               m.showSubContext(s, t, k);
               m.refreshLayout();
               std::vector<juce::Component*> all;
               collectAll(m, all);
+              if (s == 3) ++t5;
+              else ++historical;
+              int switches = 0, actions = 0;
+              auto* view = dynamic_cast<ui::TensorView*>(m.viewport().getViewedComponent());
               for (auto* c : all) {
                 if (!m.isVisibleInEditor(c)) continue;
+                if (s == 3 && view && view->isParentOf(c)) {
+                  if (auto* key = dynamic_cast<ui::TensorKeys*>(c);
+                      key && paramSpec(key->boundId()).type == ParamType::Bool) {
+                    const auto id = key->boundId();
+                    const bool lane = id >= ParamId::TensorSwingPitch && id <= ParamId::TensorSwingD;
+                    const float w = float(c->getWidth()) - (lane ? 14 : 51);
+                    if (c->getComponentID() != ui::ids::param(id) ||
+                        !tensorCellFits(*c, key->labelShown(), w, 10.5f, lane ? day::Face::bold : day::Face::label)) ++t5Bad;
+                    ++switches;
+                    idsSeen.insert(c->getComponentID().toStdString());
+                  }
+                  if (auto* button = dynamic_cast<ui::TensorButton*>(c)) {
+                    if (!tensorButtonFits(*button)) ++t5Bad;
+                    ++actions;
+                    idsSeen.insert(c->getComponentID().toStdString());
+                  }
+                }
                 if (auto* n = dynamic_cast<ui::NeuralCell*>(c)) {
                   ++seenCells;
                   if (n->r1()) ++r1Cells;
@@ -166,13 +220,51 @@ void testNeuralCellIntegration() {
                   clipped += a->textFits() ? 0 : 1;
                 }
               }
+              if (s == 3 && view) {
+                t5Keys += switches;
+                t5Buttons += actions;
+                if (switches != 11 || actions != (view->getWidth() < 1400 ? 12 : 10)) ++t5Bad;
+                // Les touches de portée et d'action ne sont pas des juce::Button.
+                // La touche ALTER rend visibles les deux modes supplémentaires.
+                using Z = ui::TensorCompose::Zone;
+                auto& group = view->compose();
+                const auto before = fx->p.snapshotState();
+                for (bool alternate : {false, true}) {
+                  if (alternate) group.control(Z::Alter).keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+                  if (group.altering() != alternate) ++t5Bad;
+                  int count = 0;
+                  for (int i = 0; i < int(Z::Count); ++i) {
+                    const auto z = static_cast<Z>(i);
+                    const bool step = z >= Z::LowMinus && z <= Z::HighPlus;
+                    const bool execute = z == Z::Execute || z == Z::Diagnostic;
+                    if (!(z <= Z::Free || step || execute)) continue;
+                    auto& key = group.control(z);
+                    if (!m.isVisibleInEditor(&key)) continue;
+                    const auto text = step ? key.getTitle().getLastCharacters(1) : key.getTitle();
+                    const auto font = step || z == Z::Execute ? 14.f : execute ? 11.f : 9.8f;
+                    if (!ui::ids::isRegistered(key.getComponentID()) ||
+                        !tensorCellFits(key, text, float(key.getWidth()) - (step ? 0 : execute ? 10 : 4),
+                                        font, execute ? day::Face::label : day::Face::bold,
+                                        execute ? .035f : .025f)) ++t5Bad;
+                    idsSeen.insert(key.getComponentID().toStdString());
+                    ++count;
+                  }
+                  if (count != (alternate ? 17 : 15)) ++t5Bad;
+                  t5Cells += count;
+                }
+                group.control(Z::Random).keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+                if (group.altering() || fx->p.snapshotState() != before) ++t5Bad;
+              } else if (s == 3) ++t5Bad;
             }
       }
     juce::String detail;
     int shown = 0;
     for (const auto& [why, n] : blocked)
       if (shown++ < 12) detail << juce::String::fromUTF8(why.c_str()) << " x" << n << " ; ";
-    const bool ok = seenCells > 0 && seenActions > 0 && r1Cells + r1Actions > 0 && noReason == 0 && clipped == 0;
+    tk::info("NC-G T5 : %d contextes, %d bascules, %d touches, %d touches COMPOSE, %d identifiants, %d ecarts",
+             t5, t5Keys, t5Buttons, t5Cells, int(idsSeen.size()), t5Bad);
+    const bool tensorOk = historical == 432 && t5 == 48 && t5Bad == 0 && idsSeen.size() == 14 + 12 + 17;
+    const bool ok = tensorOk && seenCells > 0 && seenActions > 0 && r1Cells + r1Actions > 0 && noReason == 0 && clipped == 0;
     TK_CHECK(ok);
     const auto dir = juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {});
     if (dir.isNotEmpty()) {

@@ -32,6 +32,7 @@
 #include "ui/CurveEditors.h"
 #include "ui/EngineText.h"
 #include "ui/MainEditor.h"
+#include "ui/TensorView.h"
 #include "ui/Monitors.h"
 #include "ui/Views.h"
 #include "ui/r2/R2Hud.h"
@@ -292,7 +293,7 @@ void testR2FAsync() {
     return nullptr;
   });
 
-  // ---- (b4) et (c4) : quatre menus différés
+  // ---- (b4) et (c4) : menus différés du son et de TENSOR
   struct MenuCase {
     const char* tag;
     std::function<juce::Component*(AsyncRig&)> open;  // ouvre le menu ; renvoie le composant ciblé (nullptr : introuvable)
@@ -341,6 +342,26 @@ void testR2FAsync() {
          }
          return nullptr;
        }},
+      {"TENSOR EDIT",
+       [](AsyncRig& rig) -> juce::Component* {
+         rig.m->showSubContext(3, 0, 1);
+         rig.m->refreshNow();
+         auto* view = dynamic_cast<TensorView*>(rig.m->currentView());
+         if (!view) return nullptr;
+         auto& edit = view->button(TensorCommand::Edit);
+         leftClick(edit, edit.getLocalBounds().getCentre().toFloat());
+         return edit.pending() ? &edit : nullptr;
+       }},
+      {"TENSOR Copy / Paste",
+       [](AsyncRig& rig) -> juce::Component* {
+         rig.m->showSubContext(3, 0, 2);
+         rig.m->refreshNow();
+         auto* view = dynamic_cast<TensorView*>(rig.m->currentView());
+         if (!view) return nullptr;
+         auto& edit = view->button(TensorCommand::Edit);
+         rightClick(edit, edit.getLocalBounds().getCentre().toFloat());
+         return edit.pending() ? &edit : nullptr;
+       }},
       // Remise en ordre, phase 3 (retrait partiel déclaré) : le cas « menu de l'éditeur de courbe » visait la courbe des
       // rangées de l'outil MODULATION d'ENGINEERING, supprimé par les décisions du propriétaire du 2026-12-07 (« je valide
       // tous sauf Modulation […] » puis « oui ok je valide ») ; choix du 2026-12-13 : n° 1, puis réponse « Retire » à la
@@ -370,6 +391,7 @@ void testR2FAsync() {
       AsyncRig rig;
       if (rig.m == nullptr) continue;
       juce::Component* target = mc.open(rig);
+      chk(target != nullptr, std::string("(c) ") + mc.tag + " : composant introuvable");
       if (target == nullptr) continue;
       const auto snap = stateOf(*rig.p);
       rig.close();
@@ -382,8 +404,57 @@ void testR2FAsync() {
     }
   }
 
+  // ---- (b5) et (c5) : vraie requête DIAG, réponse différée sur la file JUCE.
+  // Seul le sélecteur de fichier est remplacé. Garder la réponse déjà en file
+  // après la destruction du parent et du dialogue, comme dans T5-DIAG.
+  struct Answer {
+    int selected = 0, delivered = 0, unexpected = 0;
+  };
+  struct Delayed final : TensorDiagnostic::Dialog {
+    explicit Delayed(std::shared_ptr<Answer> a) : answer(std::move(a)) {}
+    std::shared_ptr<Answer> answer;
+    void select(juce::Component&, std::function<void(juce::File)> f) override {
+      ++answer->selected;
+      juce::MessageManager::callAsync([a = answer, reply = std::move(f)] {
+        ++a->delivered;
+        reply(juce::File{});
+      });
+    }
+    void confirm(juce::Component&, const juce::File&, std::function<void(bool)>) override { ++answer->unexpected; }
+    void failure(juce::Component&, const juce::String&) override { ++answer->unexpected; }
+    void cancel() override {}
+  };
+  for (bool close : {false, true}) {
+    AsyncRig rig;
+    chk(rig.m != nullptr, "TENSOR DIAG : editeur absent");
+    if (!rig.m) continue;
+    rig.m->showSubContext(3, 0, 3);
+    rig.m->refreshNow();
+    auto* view = dynamic_cast<TensorView*>(rig.m->currentView());
+    chk(view != nullptr, "TENSOR DIAG : vue absente");
+    if (!view) continue;
+    const auto snap = stateOf(*rig.p);
+    auto a = std::make_shared<Answer>();
+    std::weak_ptr<Answer> witness = a;
+    auto diagnostic = std::make_unique<TensorDiagnostic>(rig.m->context(), std::make_unique<Delayed>(a));
+    diagnostic->open(*view);
+    chk(diagnostic->pending() && a->selected == 1 && a->delivered == 0, "TENSOR DIAG : reponse non differee");
+    if (close) {
+      diagnostic.reset();
+      rig.close();
+      chk(!rig.p->getActiveEditor(), "TENSOR DIAG : editeur residuel");
+      ++destroyed;
+    } else ++positive;
+    chk(pumpUntilSentinel(2000, 50), "TENSOR DIAG : pompe");
+    chk(a->delivered == 1 && !a->unexpected && (!diagnostic || !diagnostic->pending()) && stateOf(*rig.p) == snap,
+        "TENSOR DIAG : reponse, annulation ou etat");
+    diagnostic.reset();
+    a.reset();
+    chk(witness.expired(), "TENSOR DIAG : rappel retenu");
+  }
+
   // ---- (d) concurrence : restauration d'état par le chemin hôte sur un autre thread, éditeur créé et détruit
-  int cycles = 0;
+  int cycles = 0, tensorCycles = 0;
   bool workerDone = false;
   {
     auto p = std::make_unique<SubdestrucktProcessor>();
@@ -408,34 +479,39 @@ void testR2FAsync() {
     host.setBounds(40, 40, 1440, 900);
     host.setVisible(true);
     host.addToDesktop(0);
-    for (int i = 0; i < 30; ++i) {
+    for (int i = 0; i < 40; ++i) {
       std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
       if (auto* m = dynamic_cast<MainEditor*>(ed.get())) {
         m->setBounds(0, 0, 1440, 900);
         host.addAndMakeVisible(*m);
-        m->showSubTab(i % 3, 0);
+        if (i < 30) m->showSubTab(i % 3, 0);
+        else {
+          m->showSubContext(3, 0, (i - 30) % 4);
+          auto* view = dynamic_cast<TensorView*>(m->currentView());
+          if (m->space() == 3 && view && view->tracks().selected() == (i - 30) % 4) ++tensorCycles;
+        }
         m->refreshNow();
       }
-      pumpUntilSentinel(2000, 30);
+      chk(pumpUntilSentinel(2000, 30), "(d) pompe avant destruction");
       p->editorBeingDeleted(ed.get());
       ed.reset();
-      pumpUntilSentinel(2000, 10);
+      chk(pumpUntilSentinel(2000, 10) && p->getActiveEditor() == nullptr, "(d) pompe ou editeur residuel");
       ++cycles;
     }
     stop.store(true);
     worker.join();
     workerDone = true;
     host.removeFromDesktop();
-    chk(cycles == 30 && restores.load() > 0, "(d) " + std::to_string(cycles) + " cycles, " + std::to_string(restores.load()) + " restaurations");
+    chk(cycles == 40 && tensorCycles == 10 && restores.load() > 0 && stateOf(*p) == blob, "(d) " + std::to_string(cycles) + " cycles, " + std::to_string(restores.load()) + " restaurations");
     pumpUntilSentinel(2000, 50);
   }
   chk(workerDone, "(d) second thread non termine");
 
   tk::result("ROB-ASYNC", bad == 0 && pumpOk,
              "file de messages reellement traitee (temoin) : %s ; controles positifs %d (liste des presets mise a jour par le rappel seulement apres traitement ; champ de saisie NEXUS et VALUE FIELD "
-             "retire apres traitement ; %d menus ouverts puis fermes sans ecriture) ; destructions avant traitement %d (etat du processeur inchange, aucun menu restant) ; concurrence : %d cycles "
+             "retire apres traitement ; %d menus ouverts puis fermes sans ecriture) ; destructions avant traitement %d (etat du processeur inchange, aucun menu restant) ; concurrence : %d cycles (dont %d TENSOR) "
              "editeur pendant des restaurations d'etat sur un autre thread ; %d verifications, ecarts %d%s%s",
-             pumpOk ? "oui" : "NON", positive, menusOpened, destroyed, cycles, checks, bad, bad > 0 ? " : " : "", detail.c_str());
+             pumpOk ? "oui" : "NON", positive, menusOpened, destroyed, cycles, tensorCycles, checks, bad, bad > 0 ? " : " : "", detail.c_str());
 }
 
 // R2-F (F-03c, déclaré) : les tests du prototype (NET-MOCK, NET-COST, NET-COST-R, F-02) sont retirés de la barrière et

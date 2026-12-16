@@ -10,7 +10,7 @@
 //  RT-MON-01   MONITOR agrandi au double-clic, retour au double-clic
 //  RT-PRISM-01 prisme en 3D : gestes, bornes, position, repos
 //  RT-CAR-01   CARRIER sans effet stroboscopique
-//  RT-MENU-01  menu du clic droit sans identifiant interne (trois espaces)
+//  RT-MENU-01  menu du clic droit sans identifiant interne (quatre espaces)
 //  RT-GRIP-01  plus de poignées de macro dans PERFORMANCE ; poignées de SOUND DESIGN présentes
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -822,9 +822,9 @@ void testMenuT() {
     tk::result("RT-MENU-01", false, "editeur indisponible");
     return;
   }
-  int menus = 0, withId = 0, perSpace[3] = {0, 0, 0}, redirected = 0;
+  int menus = 0, withId = 0, perSpace[4]{}, redirected = 0, badTensor = 0;
   std::string first;
-  for (int space = 0; space < 3; ++space) {
+  for (int space = 0; space < 4; ++space) {
     rig.m->showSpace(space);
     rig.m->refreshNow();
     auto* v = dynamic_cast<SpaceView*>(rig.m->currentView());
@@ -849,21 +849,28 @@ void testMenuT() {
         ++perSpace[space];
         const juce::String sid(paramSpec(cc->boundId()).stableId);
         const auto menu = cc->buildMenu();  // le menu doit vivre pendant le parcours
-        for (juce::PopupMenu::MenuItemIterator it(menu); it.next();)
-          if (it.getItem().isSectionHeader && it.getItem().text.contains(sid)) {
+        int titles = 0;
+        std::set<int> actions;
+        for (juce::PopupMenu::MenuItemIterator it(menu); it.next();) {
+          const auto& item = it.getItem();
+          if (item.isSectionHeader && item.text == paramSpec(cc->boundId()).name) ++titles;
+          if (item.itemID > 0) actions.insert(item.itemID);
+          if (item.isSectionHeader && item.text.contains(sid)) {
             ++withId;
             if (first.empty()) first = it.getItem().text.toStdString();
           }
+        }
+        if (space == 3 && (!isTensorParam(cc->boundId()) || titles != 1 || actions != std::set<int>{1, 2})) ++badTensor;
       });
     }
   }
   rig.m->showSpace(0);
-  const bool ok = perSpace[0] > 0 && perSpace[1] > 0 && perSpace[2] > 0 && withId == 0;
+  const bool ok = perSpace[0] > 0 && perSpace[1] > 0 && perSpace[2] > 0 && perSpace[3] > 0 && badTensor == 0 && withId == 0 && redirected == 1;
   TK_CHECK(ok);
   tk::result("RT-MENU-01", ok,
-             "menus du clic droit des commandes continues des trois espaces (tous les onglets) : %d menus (PERFORMANCE %d, SOUND DESIGN %d, ENGINEERING %d, chacun > 0), titre avec "
+             "menus du clic droit des commandes continues des quatre espaces (tous les onglets) : %d menus (PERFORMANCE %d, SOUND DESIGN %d, ENGINEERING %d, TENSOR %d, chacun > 0, menus TENSOR incorrects %d), titre avec "
              "l'identifiant interne %d (0 attendu) ; adresses renvoyees vers une autre page (ENGINEERING 2 -> SOUND DESIGN > MATRIX) %d%s%s",
-             menus, perSpace[0], perSpace[1], perSpace[2], withId, redirected, first.empty() ? "" : " ; premier : ", first.c_str());
+             menus, perSpace[0], perSpace[1], perSpace[2], perSpace[3], badTensor, withId, redirected, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
 // ---------------------------------------------------------------- RT-GRIP-01

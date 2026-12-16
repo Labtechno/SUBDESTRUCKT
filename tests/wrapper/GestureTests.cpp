@@ -36,6 +36,8 @@
 #include "ui/CurveEditors.h"
 #include "ui/ModEditors.h"
 #include "ui/MainEditor.h"
+#include "ui/TensorView.h"
+#include "ui/MicroChoice.h"
 #include "SoundTabs.h"
 
 using namespace sbd;
@@ -1501,6 +1503,9 @@ void runPlasmaDoubleClickContract() {
 //          donnent la première et la dernière option ; un geste par clic, aucun geste résiduel.
 // TRK-TABS pour chaque barre d'onglets R1 visible, un clic au centre de l'onglet k active l'onglet k.
 void runTrackContract() {
+  // Les pistes et coupes historiques gardent leurs propres compteurs.
+  int legacy = 0, t5Layouts = 0, t5LayoutBad = 0, t5Bars = 0, t5Tabs = 0, t5TabBad = 0;
+  int t5Keys = 0, t5Menus = 0, t5Moves = 0, t5Bad = 0;
   int seenTracks = 0, r1Tracks = 0, seenTabs = 0, r1Tabs = 0, noReason = 0, clipped = 0;
   std::map<std::string, int> blockedWhy;
   {
@@ -1513,13 +1518,50 @@ void runTrackContract() {
         m.setSize(sz.first, sz.second);
         m.setZoomPercent(z);
         m.setInspectorOpen(sz.first >= 1200);
-        for (int s2 = 0; s2 < 3; ++s2)
+        for (int s2 = 0; s2 < 4; ++s2)
           for (int t = 0; t < m.numTabs(s2); ++t)
             for (int k = 0; k < m.numSubContexts(s2, t); ++k) {
               m.showSubContext(s2, t, k);
               m.refreshLayout();
               std::vector<juce::Component*> all;
               collect(m, all);
+              if (s2 == 3) {
+                ++t5Layouts;
+                auto* view = dynamic_cast<TensorView*>(m.viewport().getViewedComponent());
+                if (!view || view->tracks().selected() != k) ++t5LayoutBad;
+                int segmented = 0, menus = 0;
+                for (auto* c : all) {
+                  if (!m.isVisibleInEditor(c)) continue;
+                  if (auto* tab = dynamic_cast<TabStrip*>(c); tab && m.barComponent().isParentOf(tab)) {
+                    ++t5Bars;
+                    if (tab->count() != 4 || tab->name(3) != "TENSOR" || tab->current() != 3 || !tab->textFits()) ++t5LayoutBad;
+                    for (int i = 0; i < tab->count(); ++i) {
+                      const auto box = tab->tabBox(i);
+                      if (box.isEmpty() || !tab->getLocalBounds().toFloat().contains(box) ||
+                          (i && box.intersects(tab->tabBox(i - 1)))) ++t5LayoutBad;
+                    }
+                  }
+                  if (!view || !view->isParentOf(c)) continue;
+                  if (auto* menu = dynamic_cast<MicroChoice*>(c)) {
+                    ++menus;
+                    if (!menu->textFits() || menu->optionsShown().size() != choiceCount(menu->boundId())) ++t5LayoutBad;
+                  }
+                  if (auto* keys = dynamic_cast<TensorKeys*>(c);
+                      keys && paramSpec(keys->boundId()).type == ParamType::Choice) {
+                    ++segmented;
+                    const int n = choiceCount(keys->boundId());
+                    if (keys->optionsShown().size() != n) ++t5LayoutBad;
+                    for (int i = 0; i < n; ++i) {
+                      const bool hidden = keys->bank() >= 0 && keys->bank() != i / 8;
+                      const auto box = keys->keyBox(i);
+                      if (hidden != box.isEmpty() || (!hidden && !keys->getLocalBounds().contains(box))) ++t5LayoutBad;
+                    }
+                  }
+                }
+                if (menus != 6 || segmented != 3) ++t5LayoutBad;
+                continue;
+              }
+              ++legacy;
               for (auto* c : all) {
                 if (!m.isVisibleInEditor(c)) continue;
                 if (auto* tr = dynamic_cast<SynapticTrack*>(c)) {
@@ -1545,7 +1587,9 @@ void runTrackContract() {
   int shown = 0;
   for (const auto& [why, n] : blockedWhy)
     if (shown++ < 10) detail << juce::String::fromUTF8(why.c_str()) << " x" << n << " ; ";
-  const bool okG = seenTracks > 0 && r1Tracks > 0 && seenTabs > 0 && noReason == 0 && clipped == 0;
+  const bool geometry = legacy == 432 && t5Layouts == 48 && t5Bars == 48 && t5LayoutBad == 0;
+  tk::info("TRK-G T5 : %d contextes, %d barres, %d ecarts", t5Layouts, t5Bars, t5LayoutBad);
+  const bool okG = geometry && seenTracks > 0 && r1Tracks > 0 && seenTabs > 0 && noReason == 0 && clipped == 0;
   tk::result("TRK-G", okG, "SYNAPTIC : %d pistes visibles (12 configurations, tous contextes), R1 %d ; %d barres d'onglets, R1 %d ; sans raison %d, "
              "textes tronques %d ; raisons : %s", seenTracks, r1Tracks, seenTabs, r1Tabs, noReason, clipped, detail.toRawUTF8());
 
@@ -1622,12 +1666,91 @@ void runTrackContract() {
             break;
           }
         }
+    // T5. Atteindre la quatrième touche dans la barre réelle depuis
+    // PERFORMANCE. Aucune sélection programmatique de l'espace cible.
+    r.m->setInspectorOpen(false);
+    r.m->showSpace(0);
+    r.m->refreshLayout();
+    std::vector<juce::Component*> bar;
+    collect(r.m->barComponent(), bar);
+    for (auto* component : bar) {
+      auto* tabs = dynamic_cast<TabStrip*>(component);
+      if (!tabs || !tabs->isShowing() || tabs->count() != 4 || tabs->name(3) != "TENSOR") continue;
+      const auto pt = tabs->tabBox(3).getCentre();
+      const auto before = r.p->snapshotState();
+      r.move(*tabs, pt);
+      r.down(*tabs, pt);
+      r.up(*tabs, pt);
+      r.pause();
+      ++t5Tabs;
+      if (tabs->current() != 3 || r.m->space() != 3 || r.p->snapshotState() != before) ++t5TabBad;
+      break;
+    }
+    auto* view = dynamic_cast<TensorView*>(r.m->viewport().getViewedComponent());
+    if (!view || !view->isShowing()) {
+      ++t5TabBad;
+      continue;
+    }
+    for (int sub = 0; sub < 4; ++sub) {
+      auto& tracks = view->tracks();
+      const auto target = tracks.keyBox(sub).toFloat().getCentre();
+      r.move(tracks, target);
+      r.down(tracks, target);
+      r.up(tracks, target);
+      r.pause();
+      if (tracks.selected() != sub) ++t5Bad;
+      for (auto* b : r.m->visibleControls()) {
+        auto& control = b->asComponent();
+        const auto id = b->boundId();
+        if (!view->isParentOf(&control) || !isTensorParam(id) || paramSpec(id).type != ParamType::Choice) continue;
+        auto* keys = dynamic_cast<TensorKeys*>(&control);
+        auto* menu = dynamic_cast<MicroChoice*>(&control);
+        if ((!keys && !menu) || !control.isShowing() || !control.isEnabled()) {
+          ++t5Bad;
+          continue;
+        }
+        if (keys) ++t5Keys;
+        else ++t5Menus;
+        const int n = choiceCount(id);
+        const int original = juce::roundToInt(r.base(id));
+        if (menu) menu->grabKeyboardFocus();
+        // Chaque visite change effectivement l'option. Les listes répondent
+        // au clavier via le pair JUCE, les touches au clic sur leur centre.
+        for (int step = 1; step <= n; ++step) {
+          const int value = (original + step) % n;
+          Probe probe(*r.p);
+          if (keys) {
+            const auto box = keys->keyBox(value);
+            if (box.isEmpty()) { ++t5Bad; continue; }
+            const auto pt = box.toFloat().getCentre();
+            r.move(*keys, pt);
+            r.down(*keys, pt);
+            r.up(*keys, pt);
+            r.pause();
+          } else {
+            const auto code = value ? juce::KeyPress::rightKey : juce::KeyPress::homeKey;
+            if (!menu->hasKeyboardFocus(false) || !r.peer->handleKeyPress(juce::KeyPress(code))) ++t5Bad;
+          }
+          ++t5Moves;
+          // Les seuls choix automatisables sont Pattern et RATE. Les
+          // autres documentent une valeur sans fabriquer un geste hôte.
+          const int gestures = id == ParamId::TensorPattern || id == ParamId::TensorTimingDivision ? 1 : 0;
+          if (juce::roundToInt(r.base(id)) != value || juce::roundToInt(b->shownBase()) != value ||
+              Probe::total(probe.writes) != 1 || probe.writes[idx(id)] != 1 || probe.open() ||
+              probe.maxD() != gestures || Probe::total(probe.begins) != gestures || Probe::total(probe.ends) != gestures ||
+              probe.begins[idx(id)] != gestures || probe.ends[idx(id)] != gestures) ++t5Bad;
+        }
+      }
+    }
   }
-  const bool okMap = tracksTested > 0 && segChecks > 0 && segFails == 0 && keyFails == 0 && gestureFails == 0;
+  tk::info("TRK-MAP T5 : %d pistes, %d listes, %d choix, %d ecarts. TRK-TABS T5 : %d clics, %d ecarts",
+           t5Keys, t5Menus, t5Moves, t5Bad, t5Tabs, t5TabBad);
+  const bool tensorMap = geometry && t5Keys == 3 * 4 * 3 && t5Menus == 3 * 4 * 6 && t5Moves == 3 * 4 * 71 && t5Bad == 0;
+  const bool okMap = tensorMap && tracksTested > 0 && segChecks > 0 && segFails == 0 && keyFails == 0 && gestureFails == 0;
   tk::result("TRK-MAP", okMap, "pistes R1 en segments (zooms 75/100/150) : %d pistes, %d segments cliques, ecarts segment/hote/affichage %d%s%s, "
              "Origine/Fin en echec %d, gestes non apparies %d", tracksTested, segChecks, segFails, firstFail.empty() ? "" : " : ", firstFail.c_str(),
              keyFails, gestureFails);
-  const bool okTabs = tabChecks > 0 && tabFails == 0;
+  const bool okTabs = t5Tabs == 3 && t5TabBad == 0 && tabChecks > 0 && tabFails == 0;
   tk::result("TRK-TABS", okTabs, "barres d'onglets R1 : %d clics, onglet active different de l'onglet clique %d", tabChecks, tabFails);
 }
 

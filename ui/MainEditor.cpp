@@ -1,5 +1,6 @@
 #include "ui/day/DayStyle.h"
 #include "MainEditor.h"
+#include "ui/TensorView.h"
 #include <cstring>
 #include "PresetLibraryPanel.h"
 #include "ui/DisplayPrefs.h"
@@ -40,6 +41,7 @@ struct InspectorPanel::Impl {
     juce::ignoreUnused(c);
   }
   juce::Label title, info, mods, tech;
+  juce::String tensorPlay;
   std::vector<std::unique_ptr<juce::Label>> modRows;  // bande basse : une ligne par lien de modulation (E-02c)
   juce::StringArray modLines;  // tech : rangs 6 à 8 (automation, MIDI, cadences, chemin, STABLE ID), en bas (E-02)
   int infoLines = 6, techLines = 4;
@@ -68,6 +70,7 @@ InspectorPanel::InspectorPanel(UiContext& c) : impl_(std::make_unique<Impl>(c)),
   m.pin.setTooltip(juce::String::fromUTF8("Pinned: selecting another control does not replace this context"));
   m.lock.setClickingTogglesState(true);
   m.lock.onClick = [this] {
+    if (isTensorParam(id_)) return;
     if (impl_->lock.getToggleState()) ctx_.random.locks.insert(id_);
     else ctx_.random.locks.erase(id_);
   };
@@ -78,7 +81,7 @@ InspectorPanel::InspectorPanel(UiContext& c) : impl_(std::make_unique<Impl>(c)),
   m.entry.onClick = [this] {
     if (auto* cc = dynamic_cast<ContinuousControl*>(impl_->alias)) cc->beginNumericEntry();
   };
-  m.learn.onClick = [this] { ctx_.proc.setMidiLearnTarget(idx(id_)); };
+  m.learn.onClick = [this] { if (!isTensorParam(id_)) ctx_.proc.setMidiLearnTarget(idx(id_)); };
   for (int s = 1; s < kNumModSources; ++s) m.src.addItem(modSourceLabel(static_cast<ModSource>(s)), s);
   m.src.setSelectedId(static_cast<int>(ModSource::Lfo1));
   m.src.setTitle("Modulation source");
@@ -92,6 +95,7 @@ InspectorPanel::InspectorPanel(UiContext& c) : impl_(std::make_unique<Impl>(c)),
   m.depth.setTextBoxStyle(juce::Slider::TextBoxRight, false, 50, 18);
   m.depth.setTitle("Depth");
   m.add.onClick = [this] {
+    if (isTensorParam(id_)) return;
     ModRoute r;
     r.source = static_cast<ModSource>(impl_->src.getSelectedId());
     r.dest = id_;
@@ -125,21 +129,31 @@ void InspectorPanel::show(ParamId id) {
   if (id == id_ && m.alias) return;
   id_ = id;
   ctx_.inspected = id;
+  cancelTensorEdit();
   if (m.alias) m.alias->setVisible(false);
   auto& slot = m.aliases[idx(id)];
   if (!slot) {
-    slot = makeControl(ctx_, id, Density::S);
+    slot = isTensorParam(id) ? makeTensorControl(ctx_, id, true) : makeControl(ctx_, id, Density::S);
     addChildComponent(*slot);
   }
   m.alias = slot.get();
   m.alias->setVisible(true);
-  m.lock.setToggleState(ctx_.random.locks.count(id) > 0, juce::dontSendNotification);
+  m.lock.setEnabled(!isTensorParam(id));
+  m.lock.setToggleState(!isTensorParam(id) && ctx_.random.locks.count(id) > 0, juce::dontSendNotification);
   const bool mod = paramModulatable(id);
   for (auto* c : std::initializer_list<juce::Component*>{&m.src, &m.rate, &m.depth, &m.add}) c->setEnabled(mod);
-  m.learn.setEnabled(MidiLearnMap::learnableParam(idx(id)));
+  m.learn.setEnabled(!isTensorParam(id) && MidiLearnMap::learnableParam(idx(id)));
   m.entry.setEnabled(dynamic_cast<ContinuousControl*>(m.alias) != nullptr);
   refresh();
   resized();
+}
+
+void InspectorPanel::cancelTensorEdit() {
+  if (auto* alias = impl_->alias) cancelTensorGesture(*alias);
+}
+void InspectorPanel::setTensorPlay(const juce::String& value) {
+  impl_->tensorPlay = value;
+  if (id_ == ParamId::TensorPattern) refresh();
 }
 
 void InspectorPanel::refresh() {
@@ -160,7 +174,9 @@ void InspectorPanel::refresh() {
   // R2-S (étape 7, décision du propriétaire du 2026-12-05, 12 h 15, « Oui (Recommandé) ») : « NOW … (what the engine
   // plays) » au lieu de « EFFECTIVE … (engine, decimated sample) » ; cadences, chemin et StableID retirés de l'Inspector
   const juce::String effKey("NOW");
-  if (!ctx_.watch.published())  // B2-06 : aucun bloc publié, l'état « non modulé » serait une déduction sans donnée
+  if (id_ == ParamId::TensorPattern)
+    t << "\n" << effKey.paddedRight(' ', 11) << (m.tensorPlay.isEmpty() ? juce::String(kTelNoData) : m.tensorPlay);
+  else if (!ctx_.watch.published())  // B2-06 : aucun bloc publié, l'état « non modulé » serait une déduction sans donnée
     t << "\n" << effKey.paddedRight(' ', 11) << kTelNoData << " (" << kTelNoBlock << ")";
   else if (tel.modulated[static_cast<size_t>(idx(id_))].load())
     t << "\n" << effKey.paddedRight(' ', 11) << fmtV(id_, tel.effective[static_cast<size_t>(idx(id_))].load())
@@ -267,7 +283,7 @@ void InspectorPanel::resized() {
     m.lock.setBounds(c1.removeFromTop(28).reduced(1));
     r.removeFromLeft(tok::gap);
     if (m.alias) {
-      auto cell = preferredCell(id_, Density::S);
+      auto cell = isTensorParam(id_) ? juce::Rectangle<int>(0, 0, 152, 74) : preferredCell(id_, Density::S);
       const int w = std::min(std::max(cell.getWidth(), 96), 180);
       m.alias->setBounds(r.removeFromLeft(w).withSizeKeepingCentre(w, std::min(cell.getHeight(), r.getHeight())));
     }
@@ -309,7 +325,7 @@ void InspectorPanel::resized() {
   m.lock.setBounds(row.reduced(1));
   r.removeFromTop(4);
   if (m.alias) {
-    auto cell = preferredCell(id_, Density::S);
+    auto cell = isTensorParam(id_) ? juce::Rectangle<int>(0, 0, 152, 74) : preferredCell(id_, Density::S);
     m.alias->setBounds(r.removeFromTop(cell.getHeight()).withSizeKeepingCentre(std::min(r.getWidth(), std::max(cell.getWidth(), 120)), cell.getHeight()));
   }
   auto row2 = r.removeFromTop(30);
@@ -422,20 +438,21 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   };
   ctx_.resetPeakHold = [this] { resetPeakHold(); };
   peak_.onClick = [this] { resetPeakHold(); };  // R2-I (INC-10) : un clic sur la lecture remet le maintien à zéro
-  ctx_.requestLearn = [this](ParamId id) { proc_.setMidiLearnTarget(idx(id)); };
+  ctx_.requestLearn = [this](ParamId id) { if (!isTensorParam(id)) proc_.setMidiLearnTarget(idx(id)); };
   ctx_.navigate = [this](int s, int t) { showSubTab(s, t); };
   ctx_.startModDrag = [this](ModSource s, juce::Component* from) {  // R2-O (O-1c) : poignée -> glisser de l'éditeur
     dragAsked_ = s;
     if (!isDragAndDropActive()) startDragging(modDragDescription(s), from);
   };
   ctx_.relayout = [this] {  // remise en page sans navigation : chaque espace garde sa position de défilement (WS-S01)
-    juce::Point<int> pos[3];
-    for (int i = 0; i < 3; ++i) pos[i] = vps_[i].getViewPosition();
+    juce::Point<int> pos[kSpaces];
+    for (int i = 0; i < kSpaces; ++i) pos[i] = vps_[i].getViewPosition();
     layoutContent();
-    for (int i = 0; i < 3; ++i) vps_[i].setViewPosition(pos[i]);  // ramenée dans les bornes si le contenu a raccourci
+    for (int i = 0; i < kSpaces; ++i) vps_[i].setViewPosition(pos[i]);  // ramenée dans les bornes si le contenu a raccourci
   };
   spaces_.setTabs({nomenclatureText("space.performance", nomen::kTitle, "PERFORMANCE"), nomenclatureText("space.sound", nomen::kTitle, "SOUND DESIGN"),
-                   nomenclatureText("space.engineering", nomen::kTitle, "ENGINEERING")});
+                   nomenclatureText("space.engineering", nomen::kTitle, "ENGINEERING"), nomenclatureText("space.tensor", nomen::kTitle, "TENSOR")});
+  spaces_.setSpaceBar();
   spaces_.getProperties().set("dayWorkflow", true);
   spaces_.onChange = [this](int k) { showSpace(k); };
   preset_.setFont(uiFont(tok::fontTitle, true));
@@ -458,8 +475,16 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   save_.setTooltip(juce::String::fromUTF8("Save a preset (Engineering › Presets / State)"));
   open_.onClick = [this] { setPresetLibraryOpen(!presetLibraryOpen()); };
   save_.onClick = [this] { showSubContext(2, 5, 1); };  // WS-E03 : STATE › PRESETS / STATE, focus sur le champ de nom
-  undo_.onClick = [this] { proc_.undo(); };
-  redo_.onClick = [this] { proc_.redo(); };
+  const auto history = [this](bool forward) {
+    views_[3]->cancelGestures();
+    inspector_->cancelTensorEdit();
+    juce::Component::SafePointer<MainEditor> self(this);
+    if (forward) proc_.redo();
+    else proc_.undo();
+    if (self && space_ == 3) views_[3]->refreshState();
+  };
+  undo_.onClick = [history] { history(false); };
+  redo_.onClick = [history] { history(true); };
   panic_.setTooltip(juce::String::fromUTF8("PANIC: All Sound Off, disarms the Drone and revokes the authorization of autonomous states"));
   panic_.onClick = [this] { proc_.requestPanic(); };
   inspectorBtn_.setClickingTogglesState(true);
@@ -534,7 +559,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
     help::tag(drone_, "ui.bar.drone", Gest::Switch, nomenclatureText("bar.drone", nomen::kOut, "Drone"));
     help::tag(inspectorBtn_, "ui.bar.inspector", Gest::Switch, help::textCaption());
     help::tag(panic_, "ui.bar.panic", Gest::Action, help::textCaption());
-    spaces_.setHelpRefs({"ui.bar.tab.performance", "ui.bar.tab.sound", "ui.bar.tab.engineering"});
+    spaces_.setHelpRefs({"ui.bar.tab.performance", "ui.bar.tab.sound", "ui.bar.tab.engineering", "ui.bar.tab.tensor"});
   }
   // C-04 (GC-01) : les cellules, les onglets et les afficheurs de la barre gardent leur rendu en image tant qu'ils ne
   // changent pas (matière R1 : dégradés, biseaux, monture) ; la barre est présente dans chaque rendu de l'éditeur
@@ -544,10 +569,11 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   views_[0] = makePerformanceView2(ctx_);  // R2-K (K-7) : nouvelle PERFORMANCE en service (maquette n° 8, décisions du 2026-12-02)
   views_[1] = makeSoundDesignView2(ctx_);  // R2-M (M-6) : nouveau SOUND DESIGN en service ; l'ancien reste compilé (useSoundDesignV1)
   views_[2] = makeEngineeringView(ctx_);
+  views_[3] = makeTensorView(ctx_);
   inspector_ = std::make_unique<InspectorPanel>(ctx_);
   inspector_->onHeightChanged = [this] { resized(); };
-  for (int k = 0; k < 3; ++k) {
-    vps_[k].setScrollBarsShown(true, true);
+  for (int k = 0; k < kSpaces; ++k) {
+    vps_[k].setScrollBarsShown(true, k != 3);
     vps_[k].setScrollBarThickness(10);
     vps_[k].setViewedComponent(views_[k].get(), false);
     content_.addChildComponent(vps_[k]);
@@ -556,9 +582,14 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
   addAndMakeVisible(*inspector_);
   juce::Component::SafePointer<MainEditor> safe(this);
   proc_.setStateListener([safe] {
+    // Une commande ou un alias peut être suivi d'un tick avant le rappel
+    // différé. Réconcilier la révision avant d'afficher NOW dans ce cas.
+    if (juce::MessageManager::existsAndIsCurrentThread() && safe) safe->tensorRefresh_ = true;
     juce::MessageManager::callAsync([safe] {
       if (auto* e = safe.getComponent()) {
-        for (auto& v : e->views_) v->refreshState();
+        e->tensorRefresh_ = false;
+        for (auto& v : e->views_)
+          if (v != e->views_[3] || (e->space_ == 3 && !e->hidden_ && !e->presetLibraryOpen())) v->refreshState();
         e->refreshControlAvailability();
       }
     });
@@ -578,6 +609,8 @@ MainEditor::~MainEditor() {
   // un menu modal : un menu ouvert à cet instant appartient à cet éditeur.
   juce::PopupMenu::dismissAllActiveMenus();
   stopTimer();
+  views_[3]->cancelGestures();
+  inspector_->cancelTensorEdit();
   proc_.setStateListener(nullptr);
   for (auto& v : vps_) v.setViewedComponent(nullptr, false);
   setLookAndFeel(nullptr);
@@ -606,6 +639,8 @@ void MainEditor::setPresetLibraryOpen(bool open) {
   if (open == presetLibraryOpen()) return;
   if (open) {
     for (auto& view : views_) if (view) view->cancelGestures();
+    static_cast<TensorView&>(*views_[3]).invalidateLive();
+    inspector_->cancelTensorEdit();
     if (!presetLibrary_) {
       presetLibrary_ = std::make_unique<PresetLibraryPanel>(proc_);
       juce::Component::SafePointer<MainEditor> safe(this);
@@ -652,11 +687,11 @@ void MainEditor::useSoundDesignV1() {
   vps_[1].setViewedComponent(views_[1].get(), false);
   refreshLayout();
 }
-int MainEditor::numTabs(int s) const { return views_[juce::jlimit(0, 2, s)]->numTabs(); }
-int MainEditor::numSubContexts(int s, int t) const { return views_[juce::jlimit(0, 2, s)]->numSubContexts(t); }
+int MainEditor::numTabs(int s) const { return views_[juce::jlimit(0, kSpaces - 1, s)]->numTabs(); }
+int MainEditor::numSubContexts(int s, int t) const { return views_[juce::jlimit(0, kSpaces - 1, s)]->numSubContexts(t); }
 juce::String MainEditor::contextName(int s, int t, int sub) const {
-  auto& v = *views_[juce::jlimit(0, 2, s)];
-  juce::String n = (s == 0 ? "PERFORMANCE" : s == 1 ? "SOUND DESIGN" : "ENGINEERING");
+  auto& v = *views_[juce::jlimit(0, kSpaces - 1, s)];
+  juce::String n = (s == 0 ? "PERFORMANCE" : s == 1 ? "SOUND DESIGN" : s == 3 ? "TENSOR" : "ENGINEERING");
   n << " / " << v.tabName(t);
   const auto sc = v.subContextName(t, sub);
   if (sc.isNotEmpty()) n << " / " << sc;
@@ -665,9 +700,10 @@ juce::String MainEditor::contextName(int s, int t, int sub) const {
 
 void MainEditor::showSpace(int k) {
   if (presetLibraryOpen()) setPresetLibraryOpen(false);
-  const int next = juce::jlimit(0, 2, k);
+  const int next = juce::jlimit(0, kSpaces - 1, k);
   if (next != space_ && views_[space_] != nullptr) {
     views_[space_]->cancelGestures();  // CORE-11 : masquage = geste refermé
+    if (space_ == 3) static_cast<TensorView&>(*views_[3]).invalidateLive();
     // C-07 (GC-01, mémoire) : les afficheurs de l'espace masqué rendent leur monture gardée en image
     std::function<void(juce::Component&)> release = [&release](juce::Component& c) {
       if (auto* o = dynamic_cast<sbd::r2::HudMountOwner*>(&c)) o->releaseMountCache();
@@ -687,7 +723,7 @@ void MainEditor::showSpace(int k) {
   for (auto* child : bar_.getChildren()) child->repaint();
   repaint();
   spaces_.setCurrent(space_);
-  for (int i = 0; i < 3; ++i) vps_[i].setVisible(i == space_);
+  for (int i = 0; i < kSpaces; ++i) vps_[i].setVisible(i == space_);
   views_[space_]->refreshState();
   layoutContent();
 }
@@ -735,6 +771,7 @@ bool MainEditor::inspectorBand() const {
 
 void MainEditor::setInspectorOpen(bool open) {
   if (presetLibraryOpen()) setPresetLibraryOpen(false);
+  if (!open) inspector_->cancelTensorEdit();
   inspectorOpen_ = open;
   inspectorBtn_.setToggleState(open, juce::dontSendNotification);
   resized();
@@ -757,13 +794,16 @@ void MainEditor::paint(juce::Graphics& g) {
     day::painter().value(g,preset_.getBounds().toFloat().reduced(0,3),{});
     if (!brandBox_.isEmpty()) {
       const bool large = brandBox_.getWidth() >= 220;
-      auto b=brandBox_.reduced(large ? 8 : 4,large ? 3 : 6).toFloat();
+      const int insetY = brandBox_.getHeight() <= 18 ? 1 : (large ? 3 : 6);
+      auto b = brandBox_.reduced(large ? 8 : 4, insetY).toFloat();
       if (large) {
         // The name is a primary landmark in the approved workflow mockups.
         // Render it as typography, not as a scaled bitmap of the mockup.
         g.setColour(day::graphite);
         g.setFont(day::painter().font(24.0f,day::Face::title,0.0f).boldened());
         g.drawFittedText("SUBDESTRUCKT", b.toNearestInt(), juce::Justification::centredLeft, 1, 0.9f);
+      } else if (brandBox_.getWidth() < 182) {
+        day::painter().text(g,b,"SUBDESTRUCKT",12,day::graphite,day::Face::title,juce::Justification::centred,0.f);
       } else {
         day::painter().text(g,b.removeFromTop(17),"SUBDESTRUCKT",13,day::graphite,day::Face::title,juce::Justification::centredLeft,0.08f);
         day::painter().text(g,b.removeFromTop(12),"SYMBIOTIC HYBRID SYNTHESIZER",8.5f,day::graphite,day::Face::label,juce::Justification::centredLeft);
@@ -832,7 +872,7 @@ void MainEditor::layoutBar() {
     bottom.removeFromRight(10);
     const int fullWidth = std::max(236, HudDisplay::rowWidth("AUTONOMY", autoFull_));
     const int shortWidth = std::max(184, HudDisplay::rowWidth("AUTONOMY", autoShort_));
-    autoFullShown_ = bottom.getWidth() >= fullWidth + 432 + gap;
+    autoFullShown_ = bottom.getWidth() >= fullWidth + std::max(432, spaces_.preferredWidth()) + gap;
     const int hudWidth = autoFullShown_ ? fullWidth : shortWidth;
     autoHud_.setVisible(true);
     autoHud_.setBounds(bottom.removeFromRight(hudWidth).withSizeKeepingCentre(hudWidth, 32));
@@ -867,7 +907,9 @@ void MainEditor::layoutBar() {
   const int droneState = static_cast<int>(std::ceil(std::max(sbd::r2::draw::textWidth(stateFont, nomenclatureText("state.armed", nomen::kState, juce::String::fromUTF8("ARMÉ"))),
                                                                 sbd::r2::draw::textWidth(stateFont, nomenclatureText("state.active", nomen::kState, "ACTIF")))));
   const int wInsp = inspectorBtn_.r1Width(), wDrone = drone_.r1Width() + std::max(0, droneState + 8 - 30), wAuth = authorize_.isVisible() ? authorize_.r1Width() : 0;
-  const int wSpaces = spaces_.preferredWidth() + 8;
+  // Réserver la navigation avant de répartir les états. La largeur minimum
+  // ne dépend pas de la hauteur laissée par la disposition précédente.
+  const int wSpaces = spaces_.r1Width() + 8;
   const int wQuality = 130, wZoom = 82;
   const int wAutoFull = HudDisplay::rowWidth("AUTONOMY", autoFull_), wAutoShort = HudDisplay::rowWidth("AUTONOMY", autoShort_);
 
@@ -875,41 +917,56 @@ void MainEditor::layoutBar() {
   int rest2 = row2.getWidth() - wSpaces - wInsp - wDrone - (wAuth > 0 ? wAuth + gap : 0) - wQuality - wZoom - 4 * gap;
   const bool zoomUp = rest2 < wAutoShort + gap;
   if (zoomUp) rest2 += wZoom + gap;
+  const bool authUp = wAuth > 0 && rest2 < wAutoShort + gap;
+  if (authUp) rest2 += wAuth + gap;
   const bool autoShown = rest2 >= wAutoShort + gap;
   autoFullShown_ = rest2 >= wAutoFull + gap;
 
   // ---- rangée 1, de la droite : PANIC, crête, [zoom]
-  panic_.setBounds(row1.removeFromRight(96).reduced(1, 2));
+  panic_.setBounds(row1.removeFromRight(getWidth() < 1080 ? std::max(68, panic_.r1Width() + 2) : 96).reduced(1, 2));
   row1.removeFromRight(gap);
-  const int fixedLeft = wPrev + wNext + 6 + wOpen + wSave + 6 + wUndo + wRedo + 8 + (zoomUp ? wZoom + gap : 0);
-  int wPeak = 230, wPreset = 180;  // crête : 230 px, 204 au moins ; nom du préréglage : 180 px, 110 au moins
-  if (const int avail = row1.getWidth() - fixedLeft - 6; avail < wPeak + wPreset) {
-    int lack = wPeak + wPreset - avail;
-    const int dPreset = std::min(lack, 70);
-    wPreset -= dPreset;
-    lack -= dPreset;
-    wPeak -= std::min(lack, 26);
+  // EC-25 : les valeurs extrêmes de PEAK avec unité exigent la réserve de 204 px.
+  // Resserrer les intervalles en amont, sans déplacer PEAK ou PANIC avec AUTHORIZE.
+  const int groupGap = getWidth() < 1080 ? 2 : 6;
+  peak_.setBounds(row1.removeFromRight(getWidth() < 1080 ? 204 : 230));
+  row1.removeFromRight(groupGap);
+  if (authUp) {
+    authorize_.setBounds(key(row1.removeFromRight(wAuth)));
+    row1.removeFromRight(std::min(groupGap, gap));
   }
-  peak_.setBounds(row1.removeFromRight(wPeak));
-  row1.removeFromRight(6);
   if (zoomUp) {
     zoom_.setBounds(key(row1.removeFromRight(wZoom)).reduced(2, 4));
-    row1.removeFromRight(gap);
+    row1.removeFromRight(std::min(groupGap, gap));
   }
-  const int kBrandW = 208, kStatusMin = 220;
-  brandBox_ = row1.getWidth() - (fixedLeft - (zoomUp ? wZoom + gap : 0)) - wPreset >= kBrandW + kStatusMin ? row1.removeFromLeft(kBrandW) : juce::Rectangle<int>();
+  // Déduire la navigation et les quatre actions avant de répartir les textes.
+  // Si la place manque, la marque et le message partagent les 18 points
+  // au-dessus des actions. Les touches conservent leurs largeurs R1 et 26 points de haut.
+  const int actionWidth = wOpen + wSave + groupGap + wUndo + wRedo;
+  const int free = row1.getWidth() - wPrev - wNext - groupGap - actionWidth;
+  constexpr int minBrand = 98, minPreset = 75, minStatus = 96;
+  const bool stacked = free < minBrand + minPreset + 8 + minStatus;
+  const int wPreset = std::min(180, stacked ? free : free - minBrand - 8 - minStatus);
+  if (!stacked) brandBox_ = row1.removeFromLeft(std::min(208, free - wPreset - 8 - minStatus));
   prev_.setBounds(key(row1.removeFromLeft(wPrev)));
   preset_.setBounds(key(row1.removeFromLeft(wPreset)));
   next_.setBounds(key(row1.removeFromLeft(wNext)));
-  row1.removeFromLeft(6);
-  open_.setBounds(key(row1.removeFromLeft(wOpen)));
-  save_.setBounds(key(row1.removeFromLeft(wSave)));
-  row1.removeFromLeft(6);
-  undo_.setBounds(key(row1.removeFromLeft(wUndo)));
-  redo_.setBounds(key(row1.removeFromLeft(wRedo)));
-  row1.removeFromLeft(8);
-  status_.setBounds(key(row1).reduced(4, 0));
-  status_.setVisible(row1.getWidth() >= 80);
+  row1.removeFromLeft(groupGap);
+  auto actions = row1.removeFromLeft(actionWidth);
+  if (stacked) {
+    auto line = actions.removeFromTop(18);
+    brandBox_ = line.removeFromLeft(110);
+    status_.setBounds(line.reduced(4, 0));
+  } else {
+    row1.removeFromLeft(8);
+    status_.setBounds(key(row1).reduced(4, 0));
+    actions = key(actions);
+  }
+  status_.setVisible(true);
+  open_.setBounds(actions.removeFromLeft(wOpen));
+  save_.setBounds(actions.removeFromLeft(wSave));
+  actions.removeFromLeft(groupGap);
+  undo_.setBounds(actions.removeFromLeft(wUndo));
+  redo_.setBounds(actions.removeFromLeft(wRedo));
 
   // ---- rangée 2, de la droite : INSPECTOR, [zoom], [AUTHORIZE], DRONE, QUALITY ; à gauche : espaces ; entre les deux : autonomie
   inspectorBtn_.setBounds(row2.removeFromRight(wInsp));
@@ -918,7 +975,7 @@ void MainEditor::layoutBar() {
     zoom_.setBounds(row2.removeFromRight(wZoom).reduced(2, 4));
     row2.removeFromRight(gap);
   }
-  if (wAuth > 0) {
+  if (wAuth > 0 && !authUp) {
     authorize_.setBounds(row2.removeFromRight(wAuth));
     row2.removeFromRight(gap);
   }
@@ -961,7 +1018,7 @@ void MainEditor::layoutContent() {
   const int lw = static_cast<int>(r.getWidth() / zoomF_), lh = static_cast<int>(r.getHeight() / zoomF_);
   content_.setBounds(0, 0, lw, lh);
   content_.setTransform(juce::AffineTransform::scale(zoomF_).translated(static_cast<float>(r.getX()), static_cast<float>(r.getY())));
-  for (int i = 0; i < 3; ++i) {
+  for (int i = 0; i < kSpaces; ++i) {
     vps_[i].setBounds(0, 0, lw, lh);
     const auto mn = views_[i]->minimumSize();
     const int sb = vps_[i].getScrollBarThickness();
@@ -1353,6 +1410,9 @@ void MainEditor::timerCallback() {
   if (getPeer() != nullptr && !isShowing()) {
     if (!hidden_) {
       hidden_ = true;
+      views_[3]->cancelGestures();
+      static_cast<TensorView&>(*views_[3]).invalidateLive();
+      inspector_->cancelTensorEdit();
       std::function<void(juce::Component&)> release = [&release](juce::Component& c) {
         if (auto* o = dynamic_cast<sbd::r2::HudMountOwner*>(&c); o != nullptr && o->holdsMountCache()) o->releaseMountCache();
         for (auto* ch : c.getChildren()) release(*ch);
@@ -1401,14 +1461,32 @@ void MainEditor::timerCallback() {
       ctx_.learnCc = lc;
       for (auto* b : ctx_.registry) b->asComponent().repaint();
     }
-    if (inspectorOpen_) inspector_->refresh();
+    if (inspectorOpen_ && inspector_->current() != ParamId::TensorPattern) inspector_->refresh();
   }
   const unsigned mask = proc_.telemetry().tensorBipolarMask.load(std::memory_order_relaxed);
   if (mask != ctx_.tensorMask) {
     ctx_.tensorMask = mask;
     contextModRevision_ = ~std::uint64_t(0);
   }
+  if (space_ == 3 && tensorRefresh_) {
+    tensorRefresh_ = false;
+    views_[3]->refreshState();
+  }
   views_[space_]->tick();
+  if (inspectorOpen_ && inspector_->current() == ParamId::TensorPattern) {
+    juce::String play;
+    if (space_ == 3) {
+      // Pas de seconde prise lorsque la vue a déjà lu la trame du tick.
+      const auto& current = static_cast<TensorView&>(*views_[3]).readout().play;
+      if (current != juce::String::fromUTF8("—")) play = current;
+    } else {
+      TensorFrame f;
+      if (proc_.telemetry().tensor.read(f, 0) && f.valid && f.authorized && validTensorMemory(f.play) &&
+          f.generation == proc_.beginTensorEdit().revision())
+        play = choiceLabel(ParamId::TensorPattern, f.play);
+    }
+    inspector_->setTensorPlay(play);
+  }
   refreshControlAvailability();
   // télémétrie : seules les commandes visibles sont rafraîchies (aucune écriture DSP)
   const auto reg = ctx_.registry;

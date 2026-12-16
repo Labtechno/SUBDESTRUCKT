@@ -61,3 +61,8 @@ SBD_HELP_LINE("gest.slider", "Glisser \303\240 l'horizontale \302\267 Clic sur l
 SBD_HELP_LINE("gest.text_field", "Clic : \303\251crire", "Click: type")
 SBD_HELP_LINE("gest.orbit3d", "Glisser : tourner \302\267 Molette : zoom \302\267 Double-clic : vue de face", "Drag: rotate \302\267 Mouse wheel: zoom \302\267 Double-click: front view")
 SBD_HELP_LINE("gest.enlarge", "Double-clic : agrandir \303\240 la place de SYMBIOTIC CORE \302\267 Double-clic : revenir", "Double-click: enlarge in place of SYMBIOTIC CORE \302\267 Double-click: back")
+SBD_HELP_LINE("gest.t5.micro", "Glisser verticalement. Maj pour affiner. Entr\303\251e pour saisir. Double-clic sur le corps pour r\303\251tablir le d\303\251faut.", "Drag vertically. Hold Shift for fine adjustment. Press Return to type. Double-click the knob to reset.")
+SBD_HELP_LINE("gest.t5.action", "Clic, Entr\303\251e ou Espace.", "Click, Return or Space.")
+SBD_HELP_LINE("gest.t5.stroke", "Glisser pour dessiner. Rel\303\242cher pour valider. \303\211chap pour annuler.", "Drag to draw. Release to apply. Press Escape to cancel.")
+SBD_HELP_LINE("state.t5.ineffective", "Sans effet dans ce contexte.", "No effect in this context.")
+SBD_HELP_LINE("state.t5.tie", "Les deux notes doivent \303\252tre actives dans la boucle.", "Both notes must be active in the loop.")

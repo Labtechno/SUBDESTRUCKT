@@ -46,6 +46,7 @@
 #include "ui/PerfScreens.h"
 #include "ui/NeuralViews.h"
 #include "ui/TelemetryWatch.h"
+#include "ui/TensorView.h"
 #include "ui/Views.h"
 #include "ui/r2/R2Flow.h"
 #include "ui/r2/R2Hud.h"
@@ -180,6 +181,7 @@ struct Measure {
 int toolRebuilds(MainEditor& m) {
   int n = 0;
   walk(m, [&](juce::Component& c) {
+    if (auto* t = dynamic_cast<TensorView*>(&c)) n += t->grid().rebuilds() + static_cast<int>(t->fixedRebuilds());
     if (auto* t = dynamic_cast<NetworkTool*>(&c)) n += t->rebuilds();
     if (auto* t = dynamic_cast<MatrixToolApi*>(&c)) n += t->rebuilds();
   });
@@ -246,7 +248,7 @@ void testR2GInventory() {
   const Ctx ctxs[] = {{"PERF-SCOPE", 0, 0, 0},     {"PERF-SPECTRUM", 0, 0, 1}, {"PERF-XY", 0, 0, 2},    {"SD-ENGINES", 1, 0, -1},  // PERF-NETWORK retiré (R2-I, INC-03)
                       {"SD-PROCESS", 1, 1, -1},    {"SD-MODULATION", 1, 2, -1}, {"ENG-0", 2, 0, -1},     {"ENG-1", 2, 1, -1},       {"ENG-2", 2, 2, -1},
                       {"ENG-3", 2, 3, -1},         {"ENG-4", 2, 4, -1},        {"ENG-5", 2, 5, -1},     {"ENG-6", 2, 6, -1},       {"ENG-7", 2, 7, -1},
-                      {"ENG-8", 2, 8, -1},         {"ENG-9", 2, 9, -1}};
+                      {"ENG-8", 2, 8, -1},         {"ENG-9", 2, 9, -1}, {"TENSOR", 3, 0, -1}};
   juce::String csv = "contexte;etat;rafraichissements_invalides;aire_mediane_px;aire_mediane_invalide_px;appels_vides;duree_mediane_ms;rendu_median_ms;reconstructions;origines\n";
   int measured = 0, playDirty = 0, restDirty = 0, hiddenDirty = 0, hiddenRebuilds = 0;
   std::vector<double> playTicks, hiddenTicks;
@@ -987,7 +989,7 @@ namespace {
 const Ctx kCtx17[] = {{"PERF-SCOPE", 0, 0, 0}, {"PERF-SPECTRUM", 0, 0, 1}, {"PERF-XY", 0, 0, 2}, {"SD-ENGINES", 1, 0, -1},  // PERF-NETWORK retiré (R2-I, INC-03)
                       {"SD-PROCESS", 1, 1, -1}, {"SD-MODULATION", 1, 2, -1}, {"ENG-0", 2, 0, -1},     {"ENG-1", 2, 1, -1},       {"ENG-2", 2, 2, -1},
                       {"ENG-3", 2, 3, -1},     {"ENG-4", 2, 4, -1},       {"ENG-5", 2, 5, -1},       {"ENG-6", 2, 6, -1},       {"ENG-7", 2, 7, -1},
-                      {"ENG-8", 2, 8, -1},     {"ENG-9", 2, 9, -1}};
+                      {"ENG-8", 2, 8, -1},     {"ENG-9", 2, 9, -1}, {"TENSOR", 3, 0, -1}};
 
 void showContext(Rig& rig, const Ctx& c) {
   rig.m->showSpace(c.space);

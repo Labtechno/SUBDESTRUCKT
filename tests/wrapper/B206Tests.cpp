@@ -257,7 +257,7 @@ static bool telemetryInventory(bool publish) {
     std::set<std::pair<std::string, std::string>> inv;
     int badClass = 0, cdRows = 0, emptySrc = 0, measNoTap = 0;
     int maskRows = 0;
-    bool tensorFrame = false;
+    bool tensorFrame = false, inspectorPlay = false;
     // données C/D du catalogue (R2-TELEMETRY-FEASIBILITY.md) ; T-10 (phase des LFO) est de classe A depuis R2-M (M-7) :
     // publiée par le moteur, verrou de source/ levé pour cela seul (décision du propriétaire du 2026-12-03, 13 h 19) ;
     // T-08 (étape des enveloppes) de classe A depuis Q-9, même règle (décision du propriétaire du 2026-12-04, 14 h 13)
@@ -267,6 +267,10 @@ static bool telemetryInventory(bool publish) {
       if (r.size() < 7) continue;
       inv.insert({r[0], r[1]});
       if (r[0] == "MainEditor.cpp" && r[1] == "tensorBipolarMask") ++maskRows;
+      if (r[0] == "MainEditor.cpp" && r[1] == "tensor")
+        inspectorPlay = r.size() == 8 && r[2] == "T5-INS-01" && r[3] == "A" && r[6] == "mesure" &&
+                        r[5].find("playPattern") != std::string::npos && r[5].find("generation") != std::string::npos &&
+                        r[7].find("NOW") != std::string::npos;
       if (r[0] == "TensorView.cpp" && r[1] == "tensor") {
         tensorFrame = r.size() == 8 && r[2] == "T5-LIVE-01" && r[3] == "A" && r[6] == "mesure" &&
                       r[7].find("30") != std::string::npos && r[7].find("—") != std::string::npos;
@@ -297,8 +301,8 @@ static bool telemetryInventory(bool publish) {
         if (firstOrphan.empty()) firstOrphan = "inventaire sans lecture " + x.first + ":" + x.second;
       }
     const bool tensor = maskRows == 1 && scanned.count({"MainEditor.cpp", "tensorBipolarMask"}) == 1;
-    const bool ok = legacy && tensor && tensorFrame && fields.size() >= 55 && scanned.size() == 90 && filesWithReads == 13 &&
-                    csv.size() == 91 && inv.size() == 90 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
+    const bool ok = legacy && tensor && tensorFrame && inspectorPlay && fields.size() >= 55 && scanned.size() == 91 && filesWithReads == 13 &&
+                    csv.size() == 92 && inv.size() == 91 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
                     emptySrc == 0 && measNoTap == 0 && forbidden == 0;
     if (!publish) return ok;
     TK_CHECK(ok);

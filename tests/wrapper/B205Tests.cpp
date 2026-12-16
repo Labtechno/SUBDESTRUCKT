@@ -28,6 +28,7 @@
 #include "ui/FocusVisible.h"
 #include "ui/EngineText.h"
 #include "ui/MainEditor.h"
+#include "ui/TensorView.h"
 #include "ui/MicroChoice.h"
 #include "ui/Views.h"
 #include "ui/Monitors.h"
@@ -261,7 +262,7 @@ void testB205Microcopy() {
 }
 
 // ======================================================================= AX-01, AX-03, AX-MENU, NX-08 (B2-05)
-//  AX-01    703 / 703 StableID : une commande liée visible (exploration d'UI04-COV) expose un gestionnaire d'accessibilité non
+//  AX-01    781 / 781 StableID : une commande liée visible (exploration d'UI04-COV) expose un gestionnaire d'accessibilité non
 //           ignoré ; titre = nom du registre ; rôle slider / comboBox / toggleButton ; valeur = texte affiché (continu : format
 //           D-5 avec unité ; liste : option peinte), non vide ; booléen : état cochable conforme à la valeur Base.
 //  AX-03    chaque occurrence visible des familles focalisables accepte le focus clavier (12 configurations x contextes, comme
@@ -326,6 +327,16 @@ std::string axCheck(BoundControl& b) {  // vide si conforme (AX-01)
     if (vi->getCurrentValueAsString().isEmpty() || vi->getCurrentValueAsString() != cc->valueText())
       return "valeur \"" + vi->getCurrentValueAsString().toStdString() + "\" / affichee \"" + cc->valueText().toStdString() + "\"";
     if (!vi->getRange().isValid()) return "plage";
+    return {};
+  }
+  if (auto* keys = dynamic_cast<TensorKeys*>(&c)) {
+    const bool toggle = s.type == ParamType::Bool;
+    const auto role = toggle ? juce::AccessibilityRole::toggleButton : juce::AccessibilityRole::comboBox;
+    if (h->getRole() != role || !c.getWantsKeyboardFocus()) return "role ou focus (touches TENSOR)";
+    const int value = juce::roundToInt(keys->shownBase());
+    const juce::String label = toggle ? (value ? "ON" : "OFF") : choiceLabel(b.boundId(), value);
+    auto* vi = h->getValueInterface();
+    if (!vi || label.isEmpty() || vi->getCurrentValueAsString() != label) return "valeur (touches TENSOR)";
     return {};
   }
   if (auto* st = dynamic_cast<SynapticTrack*>(&c)) {
@@ -459,7 +470,7 @@ void testB205Accessibility() {
         m.refreshLayout();
       }
     };
-    for (int s = 0; s < 3; ++s)
+    for (int s = 0; s < 4; ++s)
       for (int t = 0; t < m.numTabs(s); ++t)
         for (int k = 0; k < m.numSubContexts(s, t); ++k) {
           m.showSubContext(s, t, k);
@@ -468,7 +479,7 @@ void testB205Accessibility() {
         }
     std::string first;
     std::map<std::string, int> reasons;
-    for (int i = 0; i < kNumSoundParams; ++i)
+    for (int i = 0; i < kNumParams; ++i)
       if (passed.count(i) == 0) {
         const std::string w = seen.count(i) ? why[i] : std::string("jamais visible");
         ++reasons[w.substr(0, w.find(' '))];
@@ -477,10 +488,15 @@ void testB205Accessibility() {
     juce::String detail;
     for (const auto& [w, n] : reasons) detail << juce::String::fromUTF8(w.c_str()) << " x" << n << " ; ";
     const int host = tensor_host_access::verify(*r.p);
-    const bool ok = reasons.empty() && seen.size() == kNumSoundParams && seen == passed && host == 46;
+    int sound = 0, tensor = 0;
+    for (int id : passed)
+      if (id < kNumSoundParams) ++sound;
+      else ++tensor;
+    const bool ok = reasons.empty() && seen.size() == kNumParams && seen == passed &&
+                    sound == 735 && tensor == 46 && host == 46 && states == 2084;
     TK_CHECK(ok);
     tk::result("AX-01", ok, "%zu/%d StableID exposes (titre = nom du registre, role, valeur affichee), %d/46 via l'hote ; %d etats explores, %d verifications ; ecarts %d%s%s%s%s",
-               passed.size(), kNumSoundParams, host, states, checks, kNumParams - host - static_cast<int>(passed.size()), first.empty() ? "" : " premier ", first.c_str(),
+               passed.size(), kNumParams, host, states, checks, kNumParams - static_cast<int>(passed.size()), first.empty() ? "" : " premier ", first.c_str(),
                detail.isEmpty() ? "" : " ; motifs : ", detail.toRawUTF8());
   }
   // ---- AX-03 (a) : focus clavier de chaque occurrence visible, 12 configurations x contextes
@@ -488,6 +504,7 @@ void testB205Accessibility() {
     AxRig r;
     if (r.m == nullptr) return tk::result("AX-03", false, "editeur indisponible");
     auto& m = *r.m;
+    int tensorViews = 0, tensorErrors = 0;
     int seenOcc = 0, disabled = 0, notFocusable = 0;
     std::string firstNf;
     for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
@@ -495,17 +512,31 @@ void testB205Accessibility() {
         m.setSize(sz.first, sz.second);
         m.setZoomPercent(z);
         m.setInspectorOpen(sz.first >= 1200);
-        for (int s = 0; s < 3; ++s)
+        for (int s = 0; s < 4; ++s)
           for (int t = 0; t < m.numTabs(s); ++t)
             for (int k = 0; k < m.numSubContexts(s, t); ++k) {
               m.showSubContext(s, t, k);
               m.refreshLayout();
+              if (s == 3) {
+                ++tensorViews;
+                auto* view = dynamic_cast<TensorView*>(m.currentView());
+                std::set<int> ids;
+                for (auto* b : m.visibleControls()) {
+                  if (!view || !view->isParentOf(&b->asComponent())) continue;
+                  ids.insert(idx(b->boundId()));
+                  if (!isTensorParam(b->boundId()) || !axCheck(*b).empty() || !b->asComponent().getWantsKeyboardFocus())
+                    ++tensorErrors;
+                }
+                if (!view || view->tracks().selected() != k || ids.size() != 28) ++tensorErrors;
+              }
               std::vector<juce::Component*> all;
               collectAx(m, all);
               for (auto* c : all) {
                 if (!m.isVisibleInEditor(c)) continue;
                 const bool fam = dynamic_cast<ContinuousControl*>(c) || dynamic_cast<SynapticTrack*>(c) || dynamic_cast<NeuralCell*>(c) ||
-                                 dynamic_cast<ActionCell*>(c) || dynamic_cast<TabStrip*>(c) || dynamic_cast<ModeSelector*>(c) || isMicroChoice(*c);
+                                 dynamic_cast<ActionCell*>(c) || dynamic_cast<TabStrip*>(c) || dynamic_cast<ModeSelector*>(c) || isMicroChoice(*c) ||
+                                 dynamic_cast<TensorKeys*>(c) || dynamic_cast<TensorButton*>(c) || dynamic_cast<TensorGrid*>(c) ||
+                                 dynamic_cast<TensorTrackChoice*>(c) || dynamic_cast<TensorCompose*>(c->getParentComponent());
                 if (!fam) continue;
                 ++seenOcc;
                 if (!c->isEnabled()) {
@@ -662,12 +693,12 @@ void testB205Accessibility() {
       badN += famBad[f];
       fams << f << " " << famOk[f] << "/" << famOk[f] + famBad[f] << " ; ";
     }
-    const bool ok = seenOcc > 0 && notFocusable == 0 && badN == 0 && okN > 0;
+    const bool ok = tensorViews == 48 && tensorErrors == 0 && seenOcc > 0 && notFocusable == 0 && badN == 0 && okN > 0;
     TK_CHECK(ok);
     tk::result("AX-03", ok,
-               "focus clavier : %d occurrences visibles des familles (12 configurations, tous contextes), desactivees %d, non focalisables %d%s%s ; touches par "
+               "focus clavier : TENSOR %d vues, %d ecarts ; %d occurrences visibles des familles (12 configurations, tous contextes), desactivees %d, non focalisables %d%s%s ; touches par "
                "famille : %sechecs %d%s%s",
-               seenOcc, disabled, notFocusable, firstNf.empty() ? "" : " premiere ", firstNf.c_str(), fams.toRawUTF8(), badN, firstBad.empty() ? "" : " premier ",
+               tensorViews, tensorErrors, seenOcc, disabled, notFocusable, firstNf.empty() ? "" : " premiere ", firstNf.c_str(), fams.toRawUTF8(), badN, firstBad.empty() ? "" : " premier ",
                firstBad.c_str());
     // ---- AX-MENU : Maj + F10 et clic droit ouvrent le même menu (NEXUS, PLASMA, SYNAPTIC)
     {

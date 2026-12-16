@@ -365,6 +365,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   int menuOpens() const { return menuOpens_; }
  private:
   int menuOpens_ = 0;
+  std::uint64_t tensorMenu_ = 0;
   void stepNorm(double delta);
   juce::Rectangle<float> knobArea() const;
   juce::Rectangle<float> valueArea() const;
@@ -587,6 +588,9 @@ class TabStrip : public juce::Component, public help::Provider {
   void setHelpRefs(const juce::StringArray& refs) { helpRefs_ = refs; }
   bool helpAt(juce::Point<int> local, help::Lang lang, help::Spot& out) const override;
   void setTabs(const juce::StringArray& names);
+  void setSpaceBar() { spaceBar_ = true; }
+  int spaceWidth() const;
+  float spaceFont() const { return getHeight() >= 32 ? 14.f : 11.f; }
   void setCurrent(int k);
   int current() const { return current_; }
   int count() const { return names_.size(); }
@@ -608,6 +612,7 @@ class TabStrip : public juce::Component, public help::Provider {
   sbd::r2::TrackView r1View() const;
   juce::Rectangle<float> tabRect(int k) const;
   juce::StringArray names_, helpRefs_;
+  bool spaceBar_ = false;
   int current_ = 0, hover_ = -1;
   juce::Colour accent_;
 };

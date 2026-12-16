@@ -134,6 +134,8 @@ class InspectorPanel : public juce::Component {
  public:
   explicit InspectorPanel(UiContext& c);
   ~InspectorPanel() override;
+  void cancelTensorEdit();
+  void setTensorPlay(const juce::String&);
   void show(ParamId id);
   void refresh();
   ParamId current() const { return id_; }

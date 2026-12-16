@@ -87,6 +87,9 @@ enum class Gest {
   TextField,     // R2-R : champ de texte (nom dans la bibliothèque)
   Orbit3D,       // R2-T : écran en 3D (prisme) : tourner, zoom à la molette, vue de face
   Enlarge,       // R2-T : écran agrandi au double-clic (MONITOR)
+  TensorMicro,
+  TensorAction,
+  TensorStroke,
   Count
 };
 juce::String gestures(Gest g, Lang l);
@@ -121,6 +124,8 @@ juce::String compose(const Spot& s, Lang l);
 // étiquette) ; faux si aucun
 bool spotFor(UiContext& ctx, juce::Component& c, juce::Point<int> local, Lang l, Spot& out, juce::Component** owner = nullptr);
 juce::String bubbleFor(UiContext& ctx, juce::Component& c, juce::Point<int> local, Lang l);
+// La garde s'applique aussi aux enfants et au repli JUCE, jamais à la barre commune.
+bool localHelpAllowed(const juce::Component& c);
 
 // ---- forme du texte composé : marque, puis une ligne par élément ('N' nom, 'P' phrase, 'G' gestes, 'S' état)
 constexpr juce::juce_wchar kMark = 0x01;

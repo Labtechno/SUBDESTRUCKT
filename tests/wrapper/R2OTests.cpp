@@ -22,6 +22,7 @@
 #include "ui/Components.h"
 #include "ui/DesignTokens.h"
 #include "ui/MainEditor.h"
+#include "ui/TensorView.h"
 #include "ui/Views.h"
 #include "ui/MatrixPage.h"
 #include "ui/MicroChoice.h"
@@ -375,6 +376,49 @@ int scanCircle(const juce::Image& img, juce::Point<float> c, float r, juce::Colo
   }
   return n;
 }
+
+// Les 17 Micro de TENSOR ne sont jamais des destinations. Comparer les
+// images avec et sans anneaux, puis sonder les trois cercles séparément
+// comme pour les commandes sonores sans liaison. Le seuil de 1,5 px du son
+// reste mesuré dans les trois espaces qui acceptent des liaisons.
+bool noTensorRings(MainEditor& editor) {
+  const bool active = editor.context().modRings;
+  const bool inspector = editor.inspectorOpen();
+  editor.setInspectorOpen(false);
+  std::set<int> seen;
+  int visits = 0, differences = 0, hits = 0;
+  for (int track = 0; track < 4; ++track) {
+    editor.showSubContext(3, 0, track);
+    editor.refreshLayout();
+    for (auto* control : editor.visibleControls()) {
+      auto* knob = dynamic_cast<ContinuousControl*>(&control->asComponent());
+      if (!knob || !isTensorParam(knob->boundId())) continue;
+      ++visits;
+      if (!seen.insert(idx(knob->boundId())).second) continue;
+      if (knob->density() != Density::Micro || knob->form() != Form::Rotary || paramModulatable(knob->boundId())) ++differences;
+      const auto capture = [&](bool rings) {
+        editor.context().modRings = rings;
+        knob->tick();
+        return knob->createComponentSnapshot(knob->getLocalBounds(), true, 1.f);
+      };
+      const auto without = capture(false), with = capture(true);
+      if (with.isNull() || without.isNull()) ++differences;
+      for (int y = 0; y < with.getHeight(); ++y)
+        for (int x = 0; x < with.getWidth(); ++x)
+          if (with.getPixelAt(x, y) != without.getPixelAt(x, y)) ++differences;
+      for (int r = 0; r < 3; ++r) {
+        const auto ring = sbd::r2::nexusRingGeo(knob->knobBox(), sbd::r2::NexusSize::Micro, r);
+        double far = 0.;
+        hits += scanCircle(with, ring.centre, ring.radius, day::modulation, 1, far);
+      }
+    }
+  }
+  editor.context().modRings = active;
+  editor.setInspectorOpen(inspector);
+  tk::info("TENSOR : %zu/17 Micro, %d visites, %d ecarts avec/sans anneaux, %d pixels de modulation",
+           seen.size(), visits, differences, hits);
+  return seen.size() == 17 && visits == 32 && differences == 0 && hits == 0;
+}
 }  // namespace
 
 void testR2ORings() {
@@ -594,7 +638,9 @@ void testR2ORings() {
     }
   sheet.clear();
   DisplayPrefs::setReactive(true);
-  const bool ok = endN > 0 && endBad == 0 && fourN >= 3 && fourBad == 0 && plainN > 0 && plainBad == 0 && gateN == 6 && gateBad == 0 && sizesSeen.size() == 3;
+  const bool tensorOk = noTensorRings(*m);
+  TK_CHECK(tensorOk);
+  const bool ok = tensorOk && endN > 0 && endBad == 0 && fourN >= 3 && fourBad == 0 && plainN > 0 && plainBad == 0 && gateN == 6 && gateBad == 0 && sizesSeen.size() == 3;
   TK_CHECK(ok);
   tk::result("MO-RING-01", ok,
              "(a) extremite de l'anneau a la valeur Effective publiee par le moteur (Macro 1 a 1 ; lineaire, profondeur negative, octaves, temps, bipolaire) : %d "
@@ -922,9 +968,44 @@ void testR2ODragDrop() {
           }
         }
       }
+  // (e) TENSOR : chacune des 21 sources doit être refusée sur chacun
+  // des 46 paramètres, y compris les touches, listes et pistes B à D.
+  std::set<int> tensorIds;
+  int tensorDrops = 0, tensorBad = 0;
+  const auto saved = p->encodeCurrentState();
+  for (int track = 0; track < 4; ++track) {
+    showCtx(3, 0, track);
+    auto* tensor = dynamic_cast<TensorView*>(m->currentView());
+    if (!tensor || tensor->tracks().selected() != track) ++tensorBad;
+    for (auto* b : m->visibleControls()) {
+      if (!isTensorParam(b->boundId()) || !tensorIds.insert(idx(b->boundId())).second) continue;
+      auto& c = b->asComponent();
+      if (paramModulatable(b->boundId()) || !c.isShowing()) ++tensorBad;
+      const auto centre = m->getLocalArea(&c, c.getLocalBounds()).getCentre();
+      for (int x : expected) {
+        const juce::DragAndDropTarget::SourceDetails drag(modDragDescription(static_cast<ModSource>(x)), nullptr, centre);
+        m->dragOperationStarted(drag);
+        m->itemDragMove(drag);
+        const bool refused = m->modDropRefused() == b && m->modDropMarks().empty();
+        const auto before = p->currentMod();
+        m->itemDropped(drag);
+        m->dragOperationEnded(drag);
+        ++tensorDrops;
+        if (!refused || !(p->currentMod() == before) || !m->statusLabel().getText().contains("not modulatable") ||
+            m->modDropRefused() || m->modDragActive() != ModSource::None || !m->modDropMarks().empty()) {
+          ++tensorBad;
+          if (first.empty()) first = std::string("refus TENSOR sur ") + paramSpec(b->boundId()).stableId;
+        }
+      }
+    }
+  }
+  const bool tensorOk = tensorIds.size() == 46 && expected.size() == 21 && tensorDrops == 46 * 21 &&
+                        tensorBad == 0 && p->encodeCurrentState() == saved;
+  tk::info("MO-DND-01 TENSOR : %zu/46 destinations, %d refus attendus, %d ecarts", tensorIds.size(), tensorDrops, tensorBad);
+  TK_CHECK(tensorOk);
   std::set<int> spacesCovered;
   for (const auto& ss : spaceSize) spacesCovered.insert(ss.first);
-  const bool ok = missing == 0 && gripBad == 0 && found.size() == expectedGrips.size() && spacesCovered.size() == 3 && dropBad == 0 && undoBad == 0 && refusals > 0 &&
+  const bool ok = tensorOk && missing == 0 && gripBad == 0 && found.size() == expectedGrips.size() && spacesCovered.size() == 3 && dropBad == 0 && undoBad == 0 && refusals > 0 &&
                   refuseBad == 0 && markBad == 0;
   TK_CHECK(ok);
   tk::result("MO-DND-01", ok,
@@ -4756,7 +4837,9 @@ void testRingGap() {
     }
     for (const auto& r0 : o.p->currentMod().routes) o.p->modRemove(r0.id);
   }
-  const bool ok = knobs >= 100 && gapBad == 0 && outBad == 0 && labelBad == 0 && textPx > 20 && haloBad == 0;
+  const bool tensorOk = noTensorRings(*o.m);
+  TK_CHECK(tensorOk);
+  const bool ok = tensorOk && knobs >= 100 && gapBad == 0 && outBad == 0 && labelBad == 0 && textPx > 20 && haloBad == 0;
   TK_CHECK(ok);
   tk::result("MO-RING-GAP-01", ok,
              "%d boutons du produit (toutes les pages, 1440 x 900, trois liaisons) : (a) espace < 1,5 px %d (plus petit %.2f px) ; (b) anneaux hors de la commande %d ; "

@@ -1,6 +1,7 @@
 """Exécuter les producteurs T5 et agréger leurs seuls résultats vérifiés."""
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -81,7 +82,13 @@ def main():
             if status or not pixels.is_file() or not pixels.stat().st_size:
                 raise ValueError(f"témoin des commandes historiques indisponible, code {status}")
             commands.append(("t5_ui", [build / "tests" / "t5" / "t5_ui", base / "ui", pixels]))
-            return collect(out, commands)
+            try:
+                return collect(out, commands)
+            finally:
+                # Conserver même les captures et mesures d'un passage refusé.
+                evidence = base / "ui" / "preuves"
+                if evidence.is_dir():
+                    shutil.copytree(evidence, out / "preuves")
     except (OSError, ValueError) as error:
         # Pas de synthèse globale en cas d'interruption ou de journal invalide.
         print(f"Collecte T5 interrompue : {error}", file=sys.stderr)

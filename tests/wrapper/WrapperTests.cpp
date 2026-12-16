@@ -22,6 +22,7 @@
 #include "ui/DisplayPrefs.h"
 #include "ui/HelpBubbles.h"
 #include "ui/MainEditor.h"
+#include "ui/TensorView.h"
 
 void* operator new(std::size_t n) {
   if (tk::countingAllocations().load(std::memory_order_relaxed)) tk::allocationCount().fetch_add(1);
@@ -373,7 +374,7 @@ void testBankEditingWrapper() {
              b1.c_str(), b2.c_str(), content, b0.c_str(), p.currentBank() == b1);
 }
 
-// UI-01w : cohérence des trois espaces (naviguer, sélectionner, redimensionner ne modifie jamais l'état), titres
+// UI-01w : cohérence des quatre espaces (naviguer, sélectionner, redimensionner ne modifie jamais l'état), titres
 // accessibles des contrôles de paramètres, couverture de l'UI (part des paramètres atteignables par un contrôle).
 void collectComponents(juce::Component& c, std::vector<juce::Component*>& out) {
   out.push_back(&c);
@@ -405,6 +406,27 @@ void testUiCoherence() {
   }
   for (int k = 0; k < kNumParams; k += 7) main->selectParam(static_cast<ParamId>(k));  // Inspector
   main->refreshNow();
+  std::set<int> tensor;
+  bool tensorOk = main->numTabs(3) == 1 && main->numSubContexts(3, 0) == 4;
+  for (int sub = 0; sub < 4; ++sub) {
+    main->showSubContext(3, 0, sub);
+    main->refreshNow();
+    auto* view = dynamic_cast<ui::TensorView*>(main->currentView());
+    tensorOk &= main->space() == 3 && view && view->getTitle() == "TENSOR" &&
+                view->getComponentID() == "view:tensor" && view->tracks().selected() == sub;
+    std::set<int> visible;
+    for (auto* b : main->visibleControls()) {
+      auto& c = b->asComponent();
+      if (!view || !view->isParentOf(&c)) continue;
+      const auto& spec = paramSpec(b->boundId());
+      tensorOk &= isTensorParam(b->boundId()) && c.getTitle() == spec.name && c.getHelpText() == spec.stableId &&
+                  c.getComponentID() == "param:" + juce::String(spec.stableId);
+      visible.insert(idx(b->boundId()));
+    }
+    tensorOk &= visible.size() == 28;
+    tensor.insert(visible.begin(), visible.end());
+  }
+  for (int k = kNumSoundParams; k < kNumParams; ++k) tensorOk &= tensor.count(k) == 1;
   juce::MemoryBlock after;
   p.getStateInformation(after);
   const bool unchanged = before == after;
@@ -426,10 +448,10 @@ void testUiCoherence() {
     covered.insert(help);
     if (c->getTitle().toStdString() != paramSpec(id).name) ++untitled;
   }
-  const bool ok = layoutOk && unchanged && untitled == 0 && controls > 0;
+  const bool ok = layoutOk && tensorOk && tensor.size() == 46 && unchanged && untitled == 0 && controls > 0;
   TK_CHECK(ok);
-  tk::result("UI-01w", ok, "3 espaces x 6 sous-onglets, 3 tailles, %d selections Inspector : etat inchange %d, tailles respectees %d ; %d controles de parametres, titres accessibles manquants %d ; %zu/%d parametres atteignables par un controle visible",
-             (kNumParams + 6) / 7, unchanged, layoutOk, controls, untitled, covered.size(), kNumParams);
+  tk::result("UI-01w", ok, "3 espaces x 6 sous-onglets et TENSOR (4 pistes, %zu/46 titres et identifiants), 3 tailles, %d selections Inspector : etat inchange %d, tailles respectees %d ; %d controles de parametres, titres accessibles manquants %d ; %zu/%d parametres atteignables par un controle visible",
+             tensor.size(), (kNumParams + 6) / 7, unchanged, layoutOk, controls, untitled, covered.size(), kNumParams);
 }
 
 // Capture PNG de l'UI de diagnostic (contrôle visuel, non bloquant) après quelques blocs joués à 44,1 kHz.
@@ -736,10 +758,23 @@ void testAutonomyWrapper() {
       if (auto* tb = dynamic_cast<juce::TextButton*>(comp))
         if (tb->getButtonText() == "AUTHORIZE") shown = tb->isVisible();  // libellé P1 (B2-04)
     stillSusp = s2.autonomySuspended() && !s2.autonomyAuthorized();
+    const auto beforeTensor = s2.encodeCurrentState();
+    m2->showSpace(3);
+    m2->refreshNow();
+    auto* tensor = dynamic_cast<ui::TensorView*>(m2->currentView());
+    shown &= m2->space() == 3 && tensor && tensor->getTitle() == "TENSOR" && tensor->getComponentID() == "view:tensor";
+    bool authorize = false;
+    all.clear();
+    collectComponents(*m2, all);
+    for (auto* comp : all)
+      if (auto* tb = dynamic_cast<juce::TextButton*>(comp))
+        if (tb->getButtonText() == "AUTHORIZE") authorize = m2->isVisibleInEditor(tb);
+    shown &= authorize;
+    stillSusp &= s2.autonomySuspended() && !s2.autonomyAuthorized() && s2.encodeCurrentState() == beforeTensor;
   }
   const bool a8 = m2 && shown && stillSusp;
   TK_CHECK(a8);
-  tk::result("AUT-08", a8, "UI : bouton Autoriser visible pour une instance suspendue %d ; navigation des 3 espaces sans effet sur l'autorisation %d", shown, stillSusp);
+  tk::result("AUT-08", a8, "UI : bouton Autoriser visible pour une instance suspendue %d ; navigation des 4 espaces sans effet sur l'autorisation %d", shown, stillSusp);
 }
 
 // ------------------------------------------------------------------ ARCH-G4.2 : ML-01w..07w (MIDI Learn)

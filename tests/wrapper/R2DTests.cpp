@@ -1195,7 +1195,7 @@ void testR2DMountTab() {
   rig.configure(1440, 900, false);
   int bad = 0, heldHiddenTotal = 0, ownersTotal = 0, diffTotal = 0, heldShownTotal = 0;
   std::string detail;
-  for (int space : {1, 2}) {
+  for (int space : {1, 2, 3}) {
     rig.m->showSubTab(space, 0);
     rig.m->refreshLayout();
     for (int i = 0; i < 4; ++i) rig.m->refreshNow();
@@ -1230,7 +1230,7 @@ void testR2DMountTab() {
     heldShownTotal += heldShown;
     diffTotal += diff;
     bad += (heldHidden == 0 && diff == 0) ? 0 : 1;
-    detail += std::string(space == 1 ? "SOUND DESIGN" : " ; ENGINEERING") + " : " + std::to_string(owners) + " porteurs, images gardees par des porteurs non affiches " + std::to_string(heldHidden) +
+    detail += std::string(space == 1 ? "SOUND DESIGN" : space == 2 ? " ; ENGINEERING" : " ; TENSOR") + " : " + std::to_string(owners) + " porteurs, images gardees par des porteurs non affiches " + std::to_string(heldHidden) +
               ", par des porteurs affiches " + std::to_string(heldShown) + ", pixels differents au retour " + std::to_string(diff);
   }
   rig.m->showSpace(0);

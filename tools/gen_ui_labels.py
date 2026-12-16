@@ -29,6 +29,8 @@ Ajouts (R2-T) : docs/ARCH-UI-04-R2/T-PERFORMANCE-3/T-LABEL-ADDITIONS.csv ajoute 
 de R1, ou, pour un paramètre nouveau du moteur (fm.volume), occurrence canonique d'une référence absente de R1 mais
 présente au registre des paramètres (source/core/ParamTable.inc) ; seules les lignes dont le statut nomme la validation du
 propriétaire (« Validé par le propriétaire le 2026-12-05 (R2-T ») sont lues ; clé unique, libellé non vide.
+Ajouts T5 : docs/TENSOR/T5-LABEL-ADDITIONS.csv, liste fermée de la maquette T4. Le type explicite distingue
+les navigations des actions, des indicateurs et des textes fixes. Le titre space.tensor ne crée pas de navigation.
 Arrêts ciblés : B2-04-HOLDS.csv liste les occurrences validées dont l'application est suspendue jusqu'à l'arbitrage du
 propriétaire (validé = 0 dans la table générée : le libellé de production est conservé).
 Sorties :
@@ -43,7 +45,7 @@ Chaînes : octets non ASCII en échappements octaux (aucune dépendance à l'enc
 Usage : py -3.11 tools/gen_ui_labels.py           (réécrit les deux fichiers)
         py -3.11 tools/gen_ui_labels.py --check   (identité octet pour octet et ajout seul ; code 1 sinon)
 """
-import csv, pathlib, re, sys
+import csv, hashlib, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CSV = ROOT / 'docs/ARCH-UI-04-R2/R2-CONTROL-LABELS-R1.csv'
@@ -165,6 +167,40 @@ if TADDS.exists():  # R2-T : occurrences de la troisième PERFORMANCE, validées
                        for r in rows), f"ajout R2-T : occurrence deja presente ({a['Référence']} / {a['Famille graphique']} / {a['Libellé actuel']})"
         tadds.append(a)
         rows.append({**{k: '' for k in rows[0]}, REF: a['Référence'], **{k: v for k, v in a.items() if k != 'Référence' and k in rows[0]}, '_k': '1'})
+# T5 : figer le préfixe historique avant tout ajout. Les six variantes sont
+# les sélecteurs compacts de l'Inspector remplaçant des touches de la vue.
+legacy_rows = len(rows)
+assert legacy_rows == 2957
+t5 = list(csv.DictReader(open(ROOT / 'docs/TENSOR/T5-LABEL-ADDITIONS.csv', encoding='utf-8-sig')))
+t5_params = [next(csv.reader([line[10:-1]], skipinitialspace=True)) for line in PARAMS.read_text(encoding='utf-8').splitlines()
+             if line.startswith("SBD_PARAM(Tensor")]
+t5_options = [(p[1] + '#' + str(i), lab) for p in t5_params if p[3] == 'ParamType::Choice'
+              for i, lab in enumerate(p[-3].split('|'))]
+assert len(t5_params) == 46 and len(t5_options) == 104
+assert [(a['Référence'], a['Nom complet (Inspector, infobulle)']) for a in t5 if a['Type'] == 'param'] == [
+    (p[1], p[2]) for p in t5_params]
+assert [(a['Référence'], a['Libellé actuel']) for a in t5 if a['Type'] == 'option'] == t5_options
+assert [a['Référence'] for a in t5 if a['Type'] == 'variant'] == [p[1] for p in t5_params
+    if p[1] in ('tensor.pattern', 'tensor.seed_mode') or p[1].endswith('_polarity')]
+assert [sum(a['Type'] == kind for a in t5) for kind in ('action', 'state', 'nav', 'static')] == [54, 5, 10, 5]
+assert len(t5) == 230
+t5_keys = set()
+for a in t5:
+    ref, kind, lab, fam = a['Référence'], a['Type'], a['Libellé actuel'], a['Famille graphique']
+    title = ref == 'space.tensor'
+    assert a['Statut'] == 'T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6' and a['Emplacement'].endswith(' (T5)')
+    assert lab.strip() and lab == a['Libellé court proposé'] and a['Nom complet (Inspector, infobulle)']
+    assert a['Priorité'] == ('P3' if title else 'P2') and (kind == 'option') == ('#' in ref)
+    assert (ref, fam) not in t5_keys and all(r[REF] != ref for r in rows[:legacy_rows]), ref
+    t5_keys.add((ref, fam))
+    if kind in ('action', 'state', 'nav', 'static'):
+        assert (title and kind == 'static' and fam == 'Titre' and lab == 'TENSOR') or (
+            ref.startswith('t5.') and fam == 'Hors registre')
+    else:
+        assert fam in ('NEXUS Micro', 'SYNAPTIC TRACK', 'NEURAL CELL', 'MICRO CHOICE')
+        assert kind != 'variant' or (fam == 'MICRO CHOICE' and a['Occurrence'] == "Variante d'emplacement")
+        assert kind != 'option' or fam == 'SYNAPTIC TRACK'
+    rows.append({**a, REF: ref, '_t5': kind})
 unused = sorted(set(amend) - {r[REF] for r in rows})
 assert not unused, f'amendements sans occurrence : {unused}'
 holds = {h['reference'] for h in csv.DictReader(open(HOLDS, encoding='utf-8-sig'))}
@@ -189,7 +225,13 @@ ids = []
 for r in rows:
     fam = r['Famille graphique']
     base = r[REF].split('#')[0]
-    if fam == 'Hors registre':
+    if '_t5' in r:
+        kind = r['_t5']
+        if kind not in ('action', 'state', 'nav'):
+            continue
+        ident = nav_id(base) if kind == 'nav' else kind + ':' + base
+        assert ident not in ids, ident
+    elif fam == 'Hors registre':
         if base in STATIC_REFS:
             continue
         ident = ('state:' if base in STATE_REFS else 'action:') + base
@@ -237,24 +279,31 @@ for r in rows:
                                                                                c_str(r['Priorité']), validated, c_str(r['Famille graphique']),
                                                                                c_str(r['Libellé actuel']))
 
+# Ces deux empreintes couvrent les en-têtes et chaque octet des 74 identifiants
+# et des 2 957 occurrences, dans leur ordre de publication avant T5.
+for text, count, signature in (
+    (ids_txt, 2 + 74, 'f58b62efe1d0d59b2109daa6cf3650a68d3e9d15ea95332869b7f9d1f46e5f07'),
+    (lab_txt, 6 + legacy_rows, '40546268bdf0109122519b67f71d3084d2f213ec94dd40671ff57e0df9d00c5f')):
+    prefix = ''.join(text.splitlines(keepends=True)[:count])
+    assert hashlib.sha256(prefix.encode('utf-8')).hexdigest() == signature, 'préfixe historique modifié'
 if CHECK:
     ok = True
     for p, txt in [(IDS, ids_txt), (LAB, lab_txt)]:
-        cur = p.read_text(encoding='utf-8') if p.exists() else ''
-        if cur != txt:
+        cur = p.read_bytes() if p.exists() else b''
+        if cur != txt.encode('utf-8'):
             print(f'DIFFERENT : {p.relative_to(ROOT)}')
             ok = False
     old = re.findall(r'SBD_UI_COMPONENT_ID\("([^"]*)"\)', IDS.read_text(encoding='utf-8')) if IDS.exists() else []
     missing = [i for i in old if i not in ids]
-    if missing:
+    if missing or old != ids[:len(old)]:
         print('IDENTIFIANTS RETIRES (interdit, ajout seul) :', missing)
         ok = False
     print('identifiants et libelles identiques octet pour octet' if ok else 'ECHEC')
     sys.exit(0 if ok else 1)
-IDS.write_text(ids_txt, encoding='utf-8', newline='\n')
-LAB.write_text(lab_txt, encoding='utf-8', newline='\n')
+IDS.write_bytes(ids_txt.encode('utf-8'))
+LAB.write_bytes(lab_txt.encode('utf-8'))
 print(f'{len(ids)} identifiants ({sum(i.startswith("action:") for i in ids)} action, {sum(i.startswith("state:") for i in ids)} state, '
       f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles dont {len(adds)} ajouts R2-C, {len(kadds)} ajouts R2-K et {len(madds)} ajouts R2-M ({n_valid} valides, '
       f'{len(amend)} amendements, {len(holds)} arrets cibles) ; R2-M en attente de validation : {m_pending} ajouts, {m_amend_pending} amendements ; '
       f'ajouts MM-4 : {len(mm4adds)} (en attente {mm4_pending}) ; ajouts R2-T : {len(tadds)} (en attente {t_pending}) ; '
-      f'R2-S en attente de mise en service : {s_amend_pending} amendements')
+      f'R2-S en attente de mise en service : {s_amend_pending} amendements. T5 : {len(t5)} ajouts')

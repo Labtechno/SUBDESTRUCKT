@@ -61,7 +61,7 @@ struct TensorReadout {
   bool live = false, running = false, localRun = false, follow = false, help = false;
 };
 
-class TensorView final : public SpaceView {
+class TensorView final : public SpaceView, private juce::FocusChangeListener {
  public:
   explicit TensorView(UiContext&);
   ~TensorView() override;
@@ -76,6 +76,8 @@ class TensorView final : public SpaceView {
   int minimumHeightFor(int width) const override;
   void resized() override;
   void visibilityChanged() override;
+  // Le viewport et la fenêtre peuvent masquer la vue sans changer son propre indicateur de visibilité.
+  void invalidateLive() { idle_ = TelemetryWatch::kStalePolls; }
   void paint(juce::Graphics&) override;
   void refreshState() override;
   void tick() override;
@@ -88,11 +90,24 @@ class TensorView final : public SpaceView {
   TensorTrackChoice& tracks() { return tracks_; }
   TensorTrackChoice& mode() { return mode_; }
   TensorCompose& compose() { return compose_; }
+  auto memoryBox() const { return readMemory_; }
+  auto transportBox() const { return readTransport_; }
+  auto lengthBox() const { return length_; }
+  auto statusBox() const { return status_; }
+  auto seedBox() const { return seedPanel_; }
+  auto keyboardBox() const { return keyboard_; }
+  auto pitchBox() const { return pitchPlate_; }
+  auto driftBox() const { return driftPlate_; }
+  auto patternBox() const { return patternPlate_; }
+  auto transportPlate() const { return transportPlate_; }
+  unsigned fixedRebuilds() const { return rebuilds_; }
   bool scaleKey(int note) const { return note >= 0 && note < 12 && (keyMask_ & (1u << note)) != 0; }
   const juce::String& seedText() const { return seed_; }
 
  private:
   using Box = juce::Rectangle<int>;
+  void globalFocusChanged(juce::Component*) override;
+  void orderControls();
   void onAction(TensorCommand);
   void updateDisplay();
   void loadDocument();
@@ -125,6 +140,7 @@ class TensorView final : public SpaceView {
   TensorReadout display_;
   Box patternPlate_, transportPlate_, readMemory_, readTransport_, length_, status_;
   juce::Image fixed_;
+  unsigned rebuilds_ = 0;
   float fixedScale_ = 0;
 };
 }  // namespace sbd::ui

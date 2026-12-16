@@ -1625,6 +1625,190 @@ for x in "ABCD":
     tensor_text(f"curve_{x.lower()}_level", NX, f"Niveau {x}", f"Règle le niveau de sortie de {x}.",
                 f"Curve {x} Output Level", f"Sets the output level of curve {x}.")
 
+
+# T5-PLAN § 7. Les titres sont les libellés de la façade dans les deux langues.
+# Les variantes sont développées ici, sans substitution partielle à l'affichage.
+def tensor_view(key, panel, name, family, fr, en):
+    options = ["AB"[i // 8] + str(i % 8 + 1) for i in range(16)] if "{A3}" in name else (
+        "ABCD" if "{A–D}" in name else [""])
+    for value in options:
+        ref = "ui.bar.tab.tensor" if key == "tab" else "ui.t5." + key
+        if value:
+            ref += "." + value.lower()
+        label = name.replace("{A–D}", value).replace("{A3}", value)
+        add(ref, panel, label, family, label, fr.replace("{A}", value).replace("{A3}", value),
+            label, en.replace("{A}", value).replace("{A3}", value))
+        STATUT_REF[ref] = "validé par le propriétaire le 2026-12-15 (TENSOR T5, plan § 7)"
+
+tensor_view("tab", "BARRE DU HAUT", "TENSOR", "ONGLET",
+            "Ouvre le séquenceur du morceau.",
+            "Opens the song’s sequencer.")
+tensor_view("bank", "PATTERN", "A / B", "TENSOR ACTION",
+            "Affiche les huit mémoires de la banque choisie.",
+            "Shows the eight memories in the selected bank.")
+tensor_view("edit", "PATTERN", "EDIT", "TENSOR ACTION",
+            "Cliquez pour choisir la mémoire à modifier. Un clic droit propose Copier et Coller.",
+            "Click to choose the memory to edit. Right-click for Copy and Paste.")
+tensor_view("play", "PATTERN", "PLAY", "ÉCRAN",
+            "Indique la mémoire en cours de lecture.",
+            "Shows which memory is playing.")
+tensor_view("next", "PATTERN", "NEXT", "ÉCRAN",
+            "Indique la mémoire en attente de lecture.",
+            "Shows which memory will play next.")
+tensor_view("follow", "PATTERN", "EDIT FOLLOWS PLAY", "TENSOR ACTION",
+            "Affiche la mémoire jouée dès qu’elle prend le relais.",
+            "Switches editing to the new memory when it starts playing.")
+tensor_view("copy", "PATTERN", "COPY", "TENSOR ACTION",
+            "Copie la mémoire éditée dans cette instance de TENSOR.",
+            "Copies the edited memory within this instance of TENSOR.")
+tensor_view("paste", "PATTERN", "PASTE", "TENSOR ACTION",
+            "Remplace toute la mémoire éditée, même si la copie est vide.",
+            "Replaces the entire edited memory, even with a blank copy.")
+tensor_view("length", "PATTERN", "LENGTH", "TENSOR ACTION",
+            "Règle le nombre de pas joués. Les autres pas restent en mémoire.",
+            "Sets how many steps play. Hidden steps are kept.")
+tensor_view("origin", "TRANSPORT", "HOST / RUN", "ÉCRAN",
+            "Indique si l’hôte ou TENSOR dirige la lecture.",
+            "Shows whether the host or TENSOR controls playback.")
+tensor_view("step", "TRANSPORT", "STEP", "ÉCRAN",
+            "Indique le pas en cours de lecture.",
+            "Shows the step currently playing.")
+tensor_view("gate_out", "TRANSPORT", "GATE OUT", "ÉCRAN",
+            "Affiche le niveau du Gate de TENSOR.",
+            "Shows TENSOR’s current gate level.")
+tensor_view("run", "TRANSPORT", "RUN", "TENSOR ACTION",
+            "Lance ou arrête la lecture locale. Si l’hôte joue, suspend ou reprend TENSOR.",
+            "Starts or stops local playback. While the host plays, pauses or resumes TENSOR.")
+tensor_view("reset", "TRANSPORT", "RESET", "TENSOR ACTION",
+            "Relance la séquence au début en local ou à la position de l’hôte. La demande en attente est conservée.",
+            "Restarts locally from the beginning or at the host position. Keeps the queued memory change.")
+tensor_view("resync", "TRANSPORT", "RESYNC", "TENSOR ACTION",
+            "Demande un recalage sur le prochain temps ou la prochaine mesure.",
+            "Requests alignment to the next beat or bar.")
+tensor_view("status", "TRANSPORT", "STATUS", "ÉCRAN",
+            "Indique si le recalage est en attente, appliqué, indisponible ou au repos.",
+            "Shows whether resync is pending, applied, unavailable or idle.")
+tensor_view("help", "TRANSPORT", "HELP", "TENSOR ACTION",
+            "Affiche les explications au survol dans TENSOR.",
+            "Shows tips when you point at controls in TENSOR.")
+tensor_view("keys", "SEQUENCER", "KEYS", "TENSOR ACTION",
+            "Dessinez les hauteurs sans changer les silences ni les articulations.",
+            "Draw pitches while keeping rests and articulations.")
+tensor_view("cv", "SEQUENCER", "CV {A–D}", "TENSOR ACTION",
+            "Cliquez ou glissez pour dessiner la courbe {A}.",
+            "Click or drag to draw curve {A}.")
+tensor_view("oct", "SEQUENCER", "OCT − / +", "TENSOR ACTION",
+            "Décale la vue d’une octave sans transposer les notes.",
+            "Moves the view by one octave without transposing the notes.")
+tensor_view("page", "SEQUENCER", "01–32 / 33–64", "TENSOR ACTION",
+            "Affiche cette page et quitte le suivi de page.",
+            "Shows this page and turns off page following.")
+tensor_view("page_follow", "SEQUENCER", "FOLLOW", "TENSOR ACTION",
+            "Suit la page jouée quand EDIT et PLAY coïncident.",
+            "Follows the playing page when EDIT and PLAY match.")
+tensor_view("step_number", "SEQUENCER", "STEP", "TENSOR ACTION",
+            "Cliquez sur un numéro pour modifier les valeurs de ce pas.",
+            "Click a step number to edit its values.")
+tensor_view("note", "SEQUENCER", "NOTE − / +", "TENSOR ACTION",
+            "Déplace la note choisie d’un demi-ton.",
+            "Moves the selected note by one semitone.")
+tensor_view("gate", "SEQUENCER", "GATE", "TENSOR ACTION",
+            "Choisissez le niveau, la durée ou la probabilité, puis dessinez sur les barres.",
+            "Choose level, length or probability, then draw across the bars.")
+tensor_view("level", "SEQUENCER", "LEVEL", "TENSOR ACTION",
+            "Règle la vélocité du pas choisi.",
+            "Sets the velocity of the selected step.")
+tensor_view("step_length", "SEQUENCER", "LENGTH", "TENSOR ACTION",
+            "Règle la durée du Gate en pourcentage du pas.",
+            "Sets gate length as a percentage of the step.")
+tensor_view("probability", "SEQUENCER", "PROBABILITY", "TENSOR ACTION",
+            "Règle la probabilité de jouer le pas choisi.",
+            "Sets the chance of playing the selected step.")
+tensor_view("rest", "SEQUENCER", "REST", "TENSOR TRAIT",
+            "Cliquez ou glissez pour couper ou rétablir les notes sans effacer leur hauteur.",
+            "Click or drag to mute or restore notes while keeping their pitches.")
+tensor_view("tie", "SEQUENCER", "TIE", "TENSOR TRAIT",
+            "Relie deux notes actives consécutives, y compris de la dernière à la première.",
+            "Ties adjacent active notes, including the last and first.")
+tensor_view("curves", "CURVES", "CURVES", "ÉCRAN",
+            "Affiche les valeurs enregistrées au pas choisi, avant variation.",
+            "Shows stored values at the selected step before variation.")
+tensor_view("observed", "SEQUENCER", "OBSERVED STEP", "ÉCRAN",
+            "Indique le dernier pas visité par cette courbe.",
+            "Shows the last step visited by this curve.")
+tensor_view("values", "SEQUENCER", "ORIGINAL / GENERATED", "ÉCRAN",
+            "Compare la valeur d’origine à la valeur après variation, avant la sortie.",
+            "Compares the original value with the varied value before output.")
+tensor_view("drift", "DRIFT", "A / B / C / D", "TENSOR ACTION",
+            "Choisit la courbe à régler sans changer la vue de la grille.",
+            "Selects the curve to adjust while keeping the grid view.")
+tensor_view("mode", "DRIFT", "STEPPED / LINEAR", "TENSOR ACTION",
+            "Maintient chaque valeur ou relie les points de cette mémoire.",
+            "Holds each value or joins the points in this memory.")
+tensor_view("seed", "MASTER SEED", "MASTER SEED", "ÉCRAN",
+            "Réunit les deux moitiés de la graine en une valeur hexadécimale.",
+            "Shows both halves of the seed as one hexadecimal value.")
+tensor_view("action", "COMPOSE", "RANDOM / ALTER", "TENSOR ACTION",
+            "Affiche les réglages de l’action sans la lancer.",
+            "Shows settings for the action without running it.")
+tensor_view("random", "COMPOSE", "RANDOM {A3}", "TENSOR ACTION",
+            "Génère de nouvelles données dans la portée choisie de {A3}.",
+            "Generates new data in the selected scope of {A3}.")
+tensor_view("alter", "COMPOSE", "ALTER {A3}", "TENSOR ACTION",
+            "Modifie une partie des données dans la portée choisie de {A3}.",
+            "Changes some of the data in the selected scope of {A3}.")
+tensor_view("random.all", "COMPOSE", "RANDOM · ALL", "TENSOR ACTION",
+            "Génère les notes, les Gates et toutes les courbes prises en charge.",
+            "Generates notes, gates and all supported curves.")
+tensor_view("random.keys", "COMPOSE", "RANDOM · KEYS", "TENSOR ACTION",
+            "Génère uniquement les hauteurs.",
+            "Generates pitches only.")
+tensor_view("random.gate", "COMPOSE", "RANDOM · GATE", "TENSOR ACTION",
+            "Génère uniquement le rythme et les articulations.",
+            "Generates rhythm and articulations only.")
+tensor_view("random.cv", "COMPOSE", "RANDOM · CV {A–D}", "TENSOR ACTION",
+            "Génère uniquement les valeurs de la courbe {A}.",
+            "Generates values for curve {A} only.")
+tensor_view("alter.all", "COMPOSE", "ALTER · ALL", "TENSOR ACTION",
+            "Modifie une partie des notes, Gates et courbes prises en charge.",
+            "Changes some notes, gates and supported curve values.")
+tensor_view("alter.keys", "COMPOSE", "ALTER · KEYS", "TENSOR ACTION",
+            "Modifie uniquement certaines hauteurs.",
+            "Changes some pitches only.")
+tensor_view("alter.gate", "COMPOSE", "ALTER · GATE", "TENSOR ACTION",
+            "Modifie uniquement certains rythmes et articulations.",
+            "Changes some rhythms and articulations only.")
+tensor_view("alter.cv", "COMPOSE", "ALTER · CV {A–D}", "TENSOR ACTION",
+            "Modifie certaines valeurs de la seule courbe {A}.",
+            "Changes some values on curve {A} only.")
+tensor_view("pitch_mode", "COMPOSE", "MUSICAL / FREE", "TENSOR ACTION",
+            "En mode libre, seules les limites de hauteur restent imposées aux notes.",
+            "In Free mode, only the pitch limits constrain notes.")
+tensor_view("amount", "COMPOSE", "AMOUNT", "TENSOR MICRO",
+            "Dose l’altération dans la portée choisie.",
+            "Sets the amount of change in the selected scope.")
+tensor_view("curve", "COMPOSE", "CURVE", "TENSOR ACTION",
+            "Choisit des valeurs aléatoires ou adoucies pour les courbes composées.",
+            "Chooses random or smoothed values for generated curves.")
+tensor_view("range", "COMPOSE", "MIDI RANGE · LOW / HIGH", "TENSOR ACTION",
+            "Fixe les notes extrêmes. Les touches − et + avancent d’un demi-ton, ou d’une octave avec Maj.",
+            "Sets the note limits. Use − and + for semitones or hold Shift for octaves.")
+tensor_view("root", "COMPOSE", "ROOT", "TENSOR ACTION",
+            "Choisit la fondamentale du filtre de composition.",
+            "Sets the root of the composition scale filter.")
+tensor_view("scale", "COMPOSE", "SCALE FILTER", "TENSOR ACTION",
+            "Limite les notes composées à la gamme choisie.",
+            "Limits generated notes to the selected scale.")
+tensor_view("density", "COMPOSE", "DENSITY", "TENSOR MICRO",
+            "Règle la proportion de pas joués.",
+            "Sets the proportion of active steps.")
+tensor_view("composition_tie", "COMPOSE", "TIE", "TENSOR MICRO",
+            "Règle la probabilité de lier des notes voisines.",
+            "Sets the chance of tying adjacent notes.")
+tensor_view("diagnostic", "COMPOSE", "DIAG EXPORT", "TENSOR ACTION",
+            "Enregistre un diagnostic local sans notes ni données personnelles.",
+            "Saves a local diagnostic report without notes or personal data.")
+
 # contrôles : une bulle par référence ; aucun identifiant interne (StableID) dans un nom ou une phrase (RP-TXT-01)
 import re
 refs = [r[0] for r in rows]

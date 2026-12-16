@@ -3,6 +3,10 @@
 #include "ui/Components.h"
 
 namespace sbd::ui {
+class TensorCompose;
+void attachTensorCompositionIds(TensorCompose&);
+const char* tensorGridId(int zone);
+juce::String tensorGridCaption(int zone);
 juce::String tensorCaption(ParamId);
 std::unique_ptr<juce::Component> makeTensorControl(UiContext&, ParamId, bool alias = false);
 void cancelTensorGesture(juce::Component&);

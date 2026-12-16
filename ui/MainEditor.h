@@ -1,4 +1,4 @@
-// SUBDESTRUCKT — UI — éditeur principal ARCH-UI-04 « SYMBIOTIC INDUSTRIAL » : trois espaces sur un état unique
+// SUBDESTRUCKT — UI — éditeur principal ARCH-UI-04 « SYMBIOTIC INDUSTRIAL » : quatre espaces sur un état unique
 // (PERFORMANCE / SOUND DESIGN / ENGINEERING), barre globale adaptative (preset, état modifié, Ouvrir/Enregistrer,
 // Undo/Redo, Quality, Drone, Autoriser, zoom, Inspector, PANIC toujours visible), Destination Inspector rétractable et
 // épinglable, zoom 75–150 % avec défilement local. Changer d'espace, d'onglet, de zoom ou de taille ne modifie ni le
@@ -25,7 +25,7 @@ class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropCo
   ~MainEditor() override;
   void paint(juce::Graphics&) override;
   void resized() override;
-  void showSpace(int k);              // 0 Performance, 1 Sound Design, 2 Engineering
+  void showSpace(int k);              // 0 Performance, 1 Sound Design, 2 Engineering, 3 Tensor
   void showSubTab(int space, int tab);
   void refreshNow() { timerCallback(); }
   void selectParam(ParamId id);
@@ -46,7 +46,7 @@ class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropCo
   // R2-I (INC-10) : remise à zéro du maintien de crête (clic sur une lecture) ; horloge injectable pour les tests
   void resetPeakHold();
   void setPeakClock(std::function<unsigned()> clock) { peakClock_ = std::move(clock); }
-  bool inspectorBand() const;  // E-02c : forme de l'Inspector pour la taille courante (règle unique, trois espaces)
+  bool inspectorBand() const;  // E-02c : forme de l'Inspector pour la taille courante (règle commune, quatre espaces)
   bool inspectorOpen() const { return inspectorOpen_; }
   UiContext& context() { return ctx_; }
   juce::Component& panicButton() { return panic_; }
@@ -131,8 +131,9 @@ class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropCo
   juce::Component content_;
   // un viewport par espace, vues attachées en permanence (visibilité seule) : aucun re-parentage, donc aucun
   // changement transitoire de LookAndFeel ni recréation de sous-composants lors de la navigation
-  juce::Viewport vps_[3];
-  std::unique_ptr<SpaceView> views_[3];
+  static constexpr int kSpaces = 4;
+  juce::Viewport vps_[kSpaces];
+  std::unique_ptr<SpaceView> views_[kSpaces];
   std::unique_ptr<InspectorPanel> inspector_;
   std::unique_ptr<PresetLibraryPanel> presetLibrary_;
   ModSource dragSrc_ = ModSource::None, dragAsked_ = ModSource::None;
@@ -147,6 +148,7 @@ class MainEditor : public juce::AudioProcessorEditor, public juce::DragAndDropCo
   bool inspectorOpen_ = false;  // R2-I (INC-01, décision du 2026-12-01) : toujours fermé à l'ouverture, rien n'est mémorisé
   std::function<unsigned()> peakClock_;  // horloge du maintien de crête (tests : horloge injectée) ; vide : compteur système
   int ticks_ = 0;
+  bool tensorRefresh_ = false;
   bool hidden_ = false;  // G-03a (TEL-04) : éditeur masqué au dernier rafraîchissement
 };
 

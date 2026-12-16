@@ -69,6 +69,12 @@ TensorView::TensorView(UiContext& c) : SpaceView(c), grid_(c), tracks_(c, false)
                                             compose_(c), diagnostic_(c) {
   day::enable(*this);
   setTitle("TENSOR");
+  setComponentID("view:tensor");
+  tracks_.setComponentID("nav:t5/drift");
+  mode_.setComponentID("action:t5.mode");
+  grid_.setComponentID("action:t5.grid");
+  compose_.setComponentID("action:t5.compose");
+  attachTensorCompositionIds(compose_);
   grid_.onCommit = [this] { refreshState(); };
   addAndMakeVisible(grid_);
   addAndMakeVisible(tracks_);
@@ -98,11 +104,58 @@ TensorView::TensorView(UiContext& c) : SpaceView(c), grid_(c), tracks_(c, false)
     addAndMakeVisible(*b);
   }
   selectTrack(0);
+  juce::Desktop::getInstance().addFocusChangeListener(this);
   bank_ = static_cast<int>(keys().shownBase()) / 8;
   refreshState();
 }
 
-TensorView::~TensorView() { diagnostic_.cancel(); cancelGestures(); }
+TensorView::~TensorView() {
+  juce::Desktop::getInstance().removeFocusChangeListener(this);
+  diagnostic_.cancel();
+  cancelGestures();
+}
+
+void TensorView::globalFocusChanged(juce::Component* c) {
+  // TensorGrid défile déjà vers sa zone de focus interne, y compris à rebours.
+  if (!c || c == &grid_ || !isParentOf(c) || !c->isShowing()) return;
+  auto* viewport = findParentComponentOfClass<juce::Viewport>();
+  if (!viewport) return;
+  const auto visible = viewport->getViewArea();
+  const auto box = getLocalArea(c, c->getLocalBounds());
+  if (visible.getY() > box.getY() || box.getHeight() >= visible.getHeight())
+    viewport->setViewPosition(0, box.getY());
+  else if (box.getBottom() > visible.getBottom())
+    viewport->setViewPosition(0, box.getBottom() - visible.getHeight());
+}
+
+void TensorView::orderControls() {
+  // Ordre de lecture par plaque, puis par ligne. Les commandes de même rôle
+  // des quatre pistes partagent une place visuelle, une seule est affichée.
+  const auto sort = [](juce::Component& parent, const auto& group) {
+    std::vector<juce::Component*> controls;
+    for (auto* c : parent.getChildren()) controls.push_back(c);
+    std::stable_sort(controls.begin(), controls.end(), [&](auto* a, auto* b) {
+      return group(*a) < group(*b);
+    });
+    int order = 1;
+    for (auto* c : controls) c->setExplicitFocusOrder(order++);
+  };
+  sort(*this, [&](const juce::Component& c) {
+    const auto p = c.getBounds().getCentre();
+    const int plate = patternPlate_.contains(p) ? 0 : transportPlate_.contains(p) ? 1 :
+                      &c == &grid_ ? 2 : grid_.getBounds().contains(p) ? 3 :
+                      pitchPlate_.contains(p) ? 4 : driftPlate_.contains(p) ? 5 : 6;
+    const bool bank = &c == &button(Cmd::BankA) || &c == &button(Cmd::BankB);
+    const int row = plate == 0 ? (c.getY() < patternPlate_.getY() + 34 ? 0 : bank ? 1 : 2) :
+                    plate == 1 ? (c.getY() - transportPlate_.getY()) / 33 :
+                    plate == 4 ? (p.y - pitchPlate_.getY()) / 52 :
+                    plate == 5 ? (c.getY() - driftPlate_.getY()) / 40 : c.getY();
+    return std::make_tuple(plate, row, c.getX());
+  });
+  sort(compose_, [](const juce::Component& c) {
+    return std::make_pair(c.getY() / 18, c.getX());
+  });
+}
 
 void TensorView::showSubContext(int tab, int sub) {
   if (tab == 0 && sub >= 0 && sub < tensor::curveCount) selectTrack(sub);
@@ -127,7 +180,7 @@ void TensorView::visibilityChanged() {
   } else {
     diagnostic_.cancel();
     cancelGestures();
-    idle_ = TelemetryWatch::kStalePolls;
+    invalidateLive();
   }
 }
 
@@ -256,6 +309,7 @@ void TensorView::resized() {
   for (int i = 0; i < tensor::curveCount; ++i)
     place(static_cast<Id>(idx(Id::TensorCurveAOutput) + i),
           static_cast<TensorGrid::Zone>(static_cast<int>(TensorGrid::Zone::OutputA) + i));
+  orderControls();
   updateDisplay();
   fixed_ = {};
 }
@@ -291,7 +345,9 @@ void TensorView::layoutTransport() {
   const int lanes = small ? 141 : 156;
   const int laneX = right - lanes - 12;
   const int swing = laneX - (small ? 67 : 84);
-  const int rate = swing - (small ? 66 : 77);
+  // RATE garde 39 points de texte pour les onze divisions, même en mode compact.
+  constexpr int rateWidth = 70;
+  const int rate = swing - rateWidth - (small ? 1 : 7);
   const int sync = rate - (small ? 139 : 169);
   button(Cmd::Help).setBounds(x + 239, y + 6, 105, 26);
   readTransport_ = {x + 15, y + 42, sync - x - 35, 27};
@@ -300,7 +356,7 @@ void TensorView::layoutTransport() {
   button(Cmd::Resync).setBounds(sync, y + 41, small ? 70 : 83, 29);
   control(Id::TensorResyncMode).setBounds(button(Cmd::Resync).getRight() + 1, y + 41, 66, 30);
   status_ = {sync + (small ? 46 : 61), y + 76, small ? 87 : 90, 24};
-  control(Id::TensorTimingDivision).setBounds(rate, y + 43, small ? 65 : 70, 58);
+  control(Id::TensorTimingDivision).setBounds(rate, y + 43, rateWidth, 58);
   control(Id::TensorTimingSwing).setBounds(swing, y + 35, 64, 74);
   control(Id::TensorSwingPitch).setBounds(laneX, y + 41, lanes, 29);
   for (int i = 0; i < 4; ++i) {
@@ -312,19 +368,19 @@ void TensorView::layoutTransport() {
 
 void TensorView::paintFixed(juce::Graphics& g) {
   const auto& p = day::painter();
-  p.panel(g, patternPlate_.toFloat(), "PATTERN", day::titanium);
-  p.panel(g, transportPlate_.toFloat(), "TRANSPORT", day::titanium);
+  p.panel(g, patternPlate_.toFloat(), nomenclatureText("t5.pattern", nomen::kOut, "PATTERN"), day::titanium);
+  p.panel(g, transportPlate_.toFloat(), nomenclatureText("t5.transport", nomen::kOut, "TRANSPORT"), day::titanium);
   const auto ed = button(Cmd::Edit).getBounds();
   const int y = patternPlate_.getY() + 41;
   caption(g, {ed.getX(), y, ed.getWidth(), 20}, "EDIT");
-  caption(g, {length_.getCentreX() - 38, y, 76, 20}, "LENGTH");
+  caption(g, {length_.getCentreX() - 38, y, 76, 20}, nomenclatureText("t5.length", nomen::kOut, "LENGTH"));
   separator(g, ed.getX() - 7, y, 61);
   separator(g, length_.getX() - 28, y, 61);
   const auto lanes = control(Id::TensorSwingPitch).getBounds();
   const int ty = transportPlate_.getY();
-  caption(g, {lanes.getX(), ty + 9, lanes.getWidth(), 20}, "SWING LANES");
+  caption(g, {lanes.getX(), ty + 9, lanes.getWidth(), 20}, nomenclatureText("t5.lanes", nomen::kOut, "SWING LANES"));
   const auto sync = button(Cmd::Resync).getX();
-  caption(g, {sync, status_.getY(), status_.getX() - sync, status_.getHeight()}, "STATUS");
+  caption(g, {sync, status_.getY(), status_.getX() - sync, status_.getHeight()}, nomenclatureText("t5.status", nomen::kOut, "STATUS"));
   for (const int x : {sync - 10, control(Id::TensorTimingDivision).getX() - 6, lanes.getX() - 6})
     separator(g, x, ty + 42, 59);
   window(g, readMemory_);
@@ -338,7 +394,7 @@ void TensorView::paintReadout(juce::Graphics& g) {
     auto row = readMemory_.toFloat().reduced(5);
     for (const bool first : {true, false}) {
       auto r = first ? row.removeFromLeft(row.getWidth() * .5f) : row;
-      p.text(g, r.removeFromTop(19), first ? "PLAY" : "NEXT", 10, pale, day::Face::bold);
+      p.text(g, r.removeFromTop(19), first ? nomenclatureText("t5.play", nomen::kOut, "PLAY") : nomenclatureText("t5.next", nomen::kOut, "NEXT"), 10, pale, day::Face::bold);
       p.text(g, r, first ? display_.play : display_.next, 18, light, day::Face::bold);
     }
     g.setColour(pale.withAlpha(.36f));
@@ -356,8 +412,8 @@ void TensorView::paintReadout(juce::Graphics& g) {
       g.fillPath(triangle);
     }
     p.text(g, source, display_.origin, 10.5f, light, day::Face::bold);
-    p.text(g, row.removeFromLeft(w * .302f), "STEP  " + display_.step, 10, light, day::Face::bold);
-    p.text(g, row, "GATE  " + display_.gate, 10, light, day::Face::bold);
+    p.text(g, row.removeFromLeft(w * .302f), nomenclatureText("t5.step", nomen::kOut, "STEP") + "  " + display_.step, 10, light, day::Face::bold);
+    p.text(g, row, nomenclatureText("t5.gate", nomen::kOut, "GATE") + "  " + display_.gate, 10, light, day::Face::bold);
   }
   if (g.clipRegionIntersects(status_)) p.value(g, status_.toFloat(), display_.status);
   if (g.clipRegionIntersects(length_)) p.value(g, length_.toFloat(), display_.length ? juce::String(display_.length) : dash);
@@ -374,6 +430,7 @@ void TensorView::paint(juce::Graphics& g) {
     juce::Graphics cache(fixed_);
     cache.addTransform(juce::AffineTransform::scale(scale));
     paintFixed(cache);
+    ++rebuilds_;
   }
   g.drawImageTransformed(fixed_, juce::AffineTransform::scale(1.f / scale));
   paintReadout(g);

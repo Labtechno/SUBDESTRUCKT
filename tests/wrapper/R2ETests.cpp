@@ -123,7 +123,7 @@ bool testTensorInspector() {
   const juce::Point<int> sizes[] = {{1440, 900}, {1180, 760}, {960, 640}};
   int reachable = 0;
   for (const auto sz : sizes)
-    for (int space : {0, 1, 2}) {
+    for (int space : {0, 1, 2, 3}) {
       rig.configure(sz.x, sz.y, true);
       rig.m->showSpace(space);
       rig.m->refreshLayout();
@@ -133,8 +133,8 @@ bool testTensorInspector() {
             if (access) ++reachable;
           }, &rig.m->context())) return false;
     }
-  tk::info("T2-UI-01 INS-INV : %d/36 choix accessibles, 3 fenêtres et 3 espaces", reachable);
-  return reachable == 36;
+  tk::info("T2-UI-01 INS-INV : %d/48 choix accessibles, 3 fenêtres et 4 espaces", reachable);
+  return reachable == 48;
 }
 
 void testR2EInventory() {
@@ -230,7 +230,7 @@ void testR2EInventory() {
     int tensorEntries = 0;
     static const char* kActions[] = {"PIN", "LOCK", "DEFAULT", "ENTER", "LEARN", "+ MOD"};
     for (const auto sz : sizes)
-      for (int space : {0, 1, 2}) {
+      for (int space : {0, 1, 2, 3}) {
         rig.configure(sz.x, sz.y, true);
         rig.m->showSpace(space);
         rig.m->refreshLayout();
@@ -300,9 +300,9 @@ void testR2EInventory() {
         savePng(d.getChildFile("e01-ins-" + juce::String(sz.x) + "x" + juce::String(sz.y) + ".png"), rig.m->createComponentSnapshot(rig.m->getLocalBounds(), true, 1.0f));
       }
     }
-    const bool ok = rows > tensorEntries && configs == 9 && tensorEntries == 4 * configs;
+    const bool ok = rows > tensorEntries && configs == 12 && tensorEntries == 4 * configs;
     TK_CHECK(ok);
-    tk::result("INS-INV", ok, "[CONSTAT, aucun seuil juge] Inspector, wt.x selectionne : %d configurations (3 fenetres x 3 espaces), %d elements releves ; Inspector au-dela de 25 %% de la largeur de fenetre : %d ; "
+    tk::result("INS-INV", ok, "[CONSTAT, aucun seuil juge] Inspector, wt.x selectionne : %d configurations (3 fenetres x 4 espaces), %d elements releves ; Inspector au-dela de 25 %% de la largeur de fenetre : %d ; "
                               "actions PIN, LOCK, DEFAULT, ENTER, LEARN, + MOD non trouvees ou non atteignables (cumul) : %d (e01-ins-inventaire.csv)",
                configs, rows, over25, actionsMissing);
   }
@@ -373,7 +373,7 @@ void testR2EInspectorOrder() {
     }
     const ParamId pid = pass == 2 ? ParamId::OutGain : ParamId::WtX;
     for (const auto& cf : cfgs)
-      for (int space : {0, 1, 2}) {
+      for (int space : {0, 1, 2, 3}) {
         rig.configure(cf.w, cf.h, true, cf.zoom);
         rig.m->showSpace(space);
         rig.m->refreshLayout();
@@ -426,9 +426,9 @@ void testR2EInspectorOrder() {
       }
   }
   {
-    const bool ok = cases > 0 && cases + bandSkipped == 54 && badOrd == 0;
+    const bool ok = cases > 0 && cases + bandSkipped == 72 && badOrd == 0;
     TK_CHECK(ok);
-    tk::result("INS-ORD", ok, "Inspector ancre, %d cas (6 configurations x 3 espaces x wt.x sans modulation, wt.x avec un lien, out.gain ; %d cas en bande basse renvoyes a INS-BAND) : ordre nom, "
+    tk::result("INS-ORD", ok, "Inspector ancre, %d cas (6 configurations x 4 espaces x wt.x sans modulation, wt.x avec un lien, out.gain ; %d cas en bande basse renvoyes a INS-BAND) : ordre nom, "
                               "commande, BASE, EFFECTIVE, RANGE, UNIT, DEFAULT, modulations, automation, RATES, path, STABLE ID en dernier ; ecarts %d%s%s",
                cases, bandSkipped, badOrd, firstOrd.empty() ? "" : " ; premier : ", firstOrd.c_str());
     const bool ok2 = cases > 0 && bad2 == 0;
@@ -558,7 +558,7 @@ void testR2EInspectorForm() {
   const juce::Point<int> sizes[] = {{1920, 1200}, {1440, 900}, {1280, 800}, {1180, 760}, {960, 640}};
   for (const auto sz : sizes)
     for (int z : {75, 100, 150})
-      for (int space : {0, 1, 2}) {
+      for (int space : {0, 1, 2, 3}) {
         rig.configure(sz.x, sz.y, true, z);
         rig.m->showSpace(space);
         rig.m->refreshLayout();
@@ -703,13 +703,13 @@ void testR2EInspectorForm() {
     }
   }
   {
-    const bool ok = cases == 45 && badForm == 0 && bands > 0 && docked > 0;
+    const bool ok = cases == 60 && badForm == 0 && bands > 0 && docked > 0;
     TK_CHECK(ok);
-    tk::result("INS-FORM", ok, "forme de l'Inspector, %d cas (5 fenetres x zooms 75, 100, 150 x 3 espaces) : ancre %d, bande basse %d ; ecarts (forme, bornes, recouvrement de la vue) %d%s%s", cases, docked, bands,
+    tk::result("INS-FORM", ok, "forme de l'Inspector, %d cas (5 fenetres x zooms 75, 100, 150 x 4 espaces) : ancre %d, bande basse %d ; ecarts (forme, bornes, recouvrement de la vue) %d%s%s", cases, docked, bands,
                badForm, firstForm.empty() ? "" : " ; premier : ", firstForm.c_str());
     const bool ok10 = dockedCommon > 0 && bad10 == 0;
     TK_CHECK(ok10);
-    tk::result("WS-I10", ok10, "Inspector ancre au-dela de 25 %% de la largeur de fenetre, SOUND DESIGN et ENGINEERING : %d cas sur %d ; information, PERFORMANCE (exception du proprietaire) : %d cas au-dela de 25 %%", bad10,
+    tk::result("WS-I10", ok10, "Inspector ancre au-dela de 25 %% de la largeur de fenetre, SOUND DESIGN, ENGINEERING et TENSOR : %d cas sur %d ; information, PERFORMANCE (exception du proprietaire) : %d cas au-dela de 25 %%", bad10,
                dockedCommon, perfOver25);
     const bool okB = bands > 0 && badBand == 0;
     TK_CHECK(okB);
@@ -1463,7 +1463,7 @@ void testR2EHudKeys() {
   juce::File outDir;
   if (const char* dir = std::getenv("SBD_B2_OUT"); dir != nullptr && *dir != 0) outDir = juce::File(juce::String::fromUTF8(dir));
   std::string csv = "etat,espace,outil,fenetre,inspector,zoom,afficheur,largeur,lignes,cles_coupees,valeurs_coupees\n";
-  int configs = 0, displays = 0, rowsAll = 0, keysCut = 0, valuesCut = 0, worstDisplays = 0, titled = 0, titleOver = 0, titleCut = 0, titleSqueezed = 0;
+  int configs = 0, visits = 0, displays = 0, rowsAll = 0, keysCut = 0, valuesCut = 0, worstDisplays = 0, titled = 0, titleOver = 0, titleCut = 0, titleSqueezed = 0;
   std::map<std::string, int> overBy;
   const juce::Point<int> sizes[] = {{960, 640}, {1180, 760}, {1280, 700}, {1440, 900}, {1920, 1200}};
   for (int state = 0; state < 2; ++state) {
@@ -1478,9 +1478,10 @@ void testR2EHudKeys() {
         for (int zoom : {75, 100, 150}) {
           rig.configure(sz.x, sz.y, insp, zoom);
           ++configs;
-          for (int space = 0; space < 3; ++space)
+          for (int space = 0; space < 4; ++space)
             for (int tool : (space == 2 ? std::vector<int>{0, 8} : std::vector<int>{0})) {
               rig.m->showSubTab(space, tool);
+              if (rig.m->space() == space) ++visits;
               rig.m->refreshLayout();
               rig.settle(4);
               walkE(*rig.m, [&](juce::Component& c) {
@@ -1513,12 +1514,12 @@ void testR2EHudKeys() {
         }
   }
   if (outDir != juce::File()) outDir.getChildFile("e07-hud-cles.csv").replaceWithText(csv);
-  tk::result("HUD-KEYS", configs == 60 && displays > 0 && keysCut == 0,
-             "afficheurs a lignes, %d configurations (5 fenetres x Inspector x 3 zooms x etat initial et Drone arme) x 3 espaces : %d afficheurs mesures, %d lignes ; cles coupees %d (dans %d "
+  tk::result("HUD-KEYS", configs == 60 && visits == 5 * configs && displays > 0 && keysCut == 0,
+             "afficheurs a lignes, %d configurations (5 fenetres x Inspector x 3 zooms x etat initial et Drone arme) x 5 passages (4 espaces) : %d afficheurs mesures, %d lignes ; cles coupees %d (dans %d "
              "afficheurs) ; releve : valeurs coupees %d",
              configs, displays, rowsAll, keysCut, worstDisplays, valuesCut);
   for (const auto& kv : overBy) tk::info("HUD-TITLE : titre plus large que sa place : %s x%d", kv.first.c_str(), kv.second);
-  tk::result("HUD-TITLE", titled > 0 && titleCut == 0 && kHudTitleSqueezes,
+  tk::result("HUD-TITLE", visits == 300 && titled > 0 && titleCut == 0 && kHudTitleSqueezes,
              "%d afficheurs a en-tete : titres plus larges que la place libre a gauche des pastilles %d, dont resserres (80 %% au moins) %d et coupes %d", titled, titleOver, titleSqueezed, titleCut);
   rig.configure(1440, 900, true);
   rig.m->showSpace(0);

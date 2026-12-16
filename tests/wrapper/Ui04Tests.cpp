@@ -1,8 +1,8 @@
 // SUBDESTRUCKT — tests ARCH-UI-04 (interface SYMBIOTIC INDUSTRIAL), exécutés par subdestruckt_wrapper_tests.
 // Critères (enregistrés avant mesure, docs/V1-ARCH-UI-04-REPORT.md §3) :
 //  UI04-INV   registre compilé : 781 StableID uniques, identiques à la liste figée
-//  UI04-COV   735 commandes graphiques, 46 paramètres via l’hôte, ensembles exacts
-//  UI04-BIND  chaque StableID : édition par sa commande ou par l’hôte -> valeur Base hôte attendue, aucune autre écriture, retour exact
+//  UI04-COV   735 + 46 commandes graphiques, 46 accès hôte indépendants, ensembles exacts
+//  UI04-BIND  chaque StableID : édition par sa commande, et par l’hôte pour TENSOR -> valeur Base hôte attendue, aucune autre écriture, retour exact
 //  UI04-ALIAS commandes multiples d'un même StableID : même valeur affichée
 //  UI04-INACT changer d'algorithme/de contexte puis revenir : toutes les autres valeurs conservées (bit à bit)
 //  UI04-NAV   navigation, zoom, Inspector, tailles : aucune écriture de paramètre ni d'état
@@ -31,11 +31,13 @@
 #include <thread>
 #include <typeinfo>
 
+#include <cstring>
 #include "TestKit.h"
 #include "S7Compat.h"
 #include "core/StateCodec.h"
 #include "plugin/PluginProcessor.h"
 #include "ui/MainEditor.h"
+#include "ui/TensorView.h"
 #include "ui/Monitors.h"
 
 using namespace sbd;
@@ -64,7 +66,7 @@ struct Ctx {
 
 std::vector<Ctx> contexts(MainEditor& m) {
   std::vector<Ctx> v;
-  for (int s = 0; s < 3; ++s)
+  for (int s = 0; s < 4; ++s)
     for (int t = 0; t < m.numTabs(s); ++t)
       for (int k = 0; k < m.numSubContexts(s, t); ++k) v.push_back({s, t, k});
   return v;
@@ -272,6 +274,8 @@ void testUi04Coverage(const std::string& mapPath) {
   std::map<int, Recipe> found;
   std::map<int, int> seenCount;
   int states = 0, inactChecks = 0, inactViol = 0;
+  int soundContexts = 0, soundStates = 0, tensorContexts = 0, tensorStates = 0, tensorChecks = 0;
+  bool tensorInventory = m.numTabs(3) == 1 && m.numSubContexts(3, 0) == 4;
   std::string inactFirst;
   // exploration : chaque contexte, puis chaque commande discrète visible (et celles qu'elle révèle) sur toutes ses valeurs
   std::function<void(const Ctx&, std::vector<std::pair<ParamId, float>>, int, const std::set<int>&)> explore =
@@ -279,6 +283,23 @@ void testUi04Coverage(const std::string& mapPath) {
         ++states;
         std::set<int> vis;
         for (auto* b : m.visibleControls()) vis.insert(idx(b->boundId()));
+        if (c.s == 3) {
+          ++tensorStates;
+          // § 6 : 22 réglages communs et les six réglages de la piste choisie.
+          // L'exploration d'un choix ne doit ni en cacher ni en ajouter.
+          std::set<int> expected;
+          for (int i = 735; i <= 756; ++i) expected.insert(i);
+          for (int i = 0; i < 6; ++i) expected.insert(757 + 6 * c.sub + i);
+          int choices = 0, options = 0, toggles = 0;
+          for (int i : vis) {
+            if (paramSpec(i).type == ParamType::Choice) {
+              ++choices;
+              options += choiceCount(static_cast<ParamId>(i));
+            }
+            if (paramSpec(i).type == ParamType::Bool) ++toggles;
+          }
+          tensorInventory &= vis == expected && choices == 9 && options == 71 && toggles == 11;
+        }
         for (int id : vis) {
           if (!found.count(id)) found[id] = Recipe{c, drivers};
           ++seenCount[id];
@@ -301,6 +322,9 @@ void testUi04Coverage(const std::string& mapPath) {
             if (!b) break;
             b->userSet(v);
             m.refreshLayout();
+            if (c.s == 3 && (p.parameters().base(idx(d)) != v || !sameExcept(before, p.parameters().values(), d))) {
+              if (inactViol++ == 0) inactFirst = std::string(paramSpec(d).stableId) + " (choix ou ecriture laterale)";
+            }
             auto dr = drivers;
             dr.push_back({d, v});
             explore(c, dr, depth + 1, vis);
@@ -309,6 +333,7 @@ void testUi04Coverage(const std::string& mapPath) {
           m.refreshLayout();
           const auto after = p.parameters().values();
           ++inactChecks;
+          if (c.s == 3) ++tensorChecks;
           int diff = -1;
           if (!sameExcept(before, after, ParamId::Count, &diff)) {
             if (inactViol++ == 0) inactFirst = std::string(paramSpec(d).stableId) + " -> " + paramSpec(diff).stableId;
@@ -318,24 +343,40 @@ void testUi04Coverage(const std::string& mapPath) {
   const auto ctxs = contexts(m);
   for (const auto& c : ctxs) {
     show(m, c);
+    const auto start = states;
     explore(c, {}, 0, {});
+    if (c.s == 3) {
+      ++tensorContexts;
+      tensorInventory &= states - start == 74;
+    } else {
+      ++soundContexts;
+      soundStates += states - start;
+    }
   }
   std::vector<std::string> missing;
-  for (int i = 0; i < kNumSoundParams; ++i)
-    if (!found.count(i) || isTensorParam(static_cast<ParamId>(i))) missing.push_back(paramSpec(i).stableId);
-  const bool exactUi = missing.empty() && found.size() == kNumSoundParams;
+  for (int i = 0; i < kNumParams; ++i) {
+    const bool tensor = i >= kNumSoundParams;
+    if (!found.count(i) || seenCount[i] <= 0 || (found.at(i).c.s == 3) != tensor ||
+        isTensorParam(static_cast<ParamId>(i)) != tensor)
+      missing.push_back(paramSpec(i).stableId);
+  }
+  const bool exactUi = missing.empty() && found.size() == kNumParams && tensorInventory;
   const int host = tensor_host_access::verify(p);
-  const bool cov = exactUi && ctxs.size() == 36 && states == 1788 && host == 46;
+  const bool cov = exactUi && soundContexts == 36 && soundStates == 1788 && tensorContexts == 4 && tensorStates == 296 &&
+                   ctxs.size() == 40 && states == 2084 && host == 46;
+  tk::info("UI04-COV : son %d contextes / %d etats, TENSOR %d contextes / %d etats, inventaire 28 commandes par piste %d",
+           soundContexts, soundStates, tensorContexts, tensorStates, tensorInventory);
   TK_CHECK(cov);
   tk::result("UI04-COV", cov, "%zu/%d StableID atteints par une commande liee visible, %d/46 via l'hote ; %zu contextes de navigation, %d etats explores (algorithmes et modes compris) ; manquants : %zu%s%s",
-             found.size(), kNumSoundParams, host, ctxs.size(), states, missing.size(), missing.empty() ? "" : " premier ", missing.empty() ? "" : missing.front().c_str());
-  const bool inact = inactViol == 0 && inactChecks > 0;
+             found.size(), kNumParams, host, ctxs.size(), states, missing.size(), missing.empty() ? "" : " premier ", missing.empty() ? "" : missing.front().c_str());
+  const bool inact = inactViol == 0 && inactChecks > tensorChecks && tensorChecks == 4 * (9 + 11);
   TK_CHECK(inact);
   tk::result("UI04-INACT", inact, "%d changements de contexte (algorithmes, modes, types) puis retour : autres valeurs conservees bit a bit ; violations %d%s%s", inactChecks, inactViol,
              inactFirst.empty() ? "" : " premiere ", inactFirst.c_str());
 
   // UI04-BIND / UI04-ALIAS : chaque StableID édité par sa commande, dans son contexte
   int bindOk = 0, bindFail = 0, sideWrites = 0, restoreFail = 0, aliasParams = 0, aliasFail = 0, lockedSeen = 0, lockedBad = 0;
+  int tensorBound = 0, tensorAliases = 0;
   std::string firstFail;
   for (const auto& [id, rec] : found) {
     const auto pid = static_cast<ParamId>(id);
@@ -346,6 +387,11 @@ void testUi04Coverage(const std::string& mapPath) {
       continue;
     }
     auto* b = visibleControl(m, pid);
+    if (isTensorParam(pid)) {
+      m.setInspectorOpen(true);
+      m.inspector().show(pid);
+      m.refreshLayout();
+    }
     const auto& s = paramSpec(pid);
     const auto mid = p.parameters().values();
     const float orig = mid[pid];
@@ -397,14 +443,25 @@ void testUi04Coverage(const std::string& mapPath) {
           }
         }
       }
+      if (isTensorParam(pid)) {
+        bool direct = false, alias = false;
+        for (auto* a : m.visibleControls())
+          if (a->boundId() == pid) {
+            direct |= m.currentView()->isParentOf(&a->asComponent());
+            alias |= m.inspector().isParentOf(&a->asComponent());
+          }
+        aliasOk &= n == 2 && direct && alias;
+        if (aliasOk) ++tensorAliases;
+      }
       if (n > 1) ++aliasParams;
       aliasFail += !aliasOk;
       auto* b2 = visibleControl(m, pid);
       if (b2) b2->userSet(orig);
       m.refreshLayout();
-      const bool back = std::abs(p.parameters().base(id) - orig) <= tolOf(pid);
+      const bool back = std::abs(p.parameters().base(id) - orig) <= tolOf(pid) &&
+                        (!isTensorParam(pid) || sameExcept(p.parameters().values(), mid, ParamId::Count));
       restoreFail += !back;
-      ok = valOk && noSide && aliasOk && back && b2 != nullptr;
+      ok = valOk && noSide && aliasOk && back && b2 != nullptr && !(locked && isTensorParam(pid));
       if (locked) {
         ++lockedSeen;
         lockedBad += ok ? 0 : 1;
@@ -413,14 +470,18 @@ void testUi04Coverage(const std::string& mapPath) {
         firstFail = std::string(s.stableId) + (locked ? " (OFF, valeur " : " (valeur ") + std::to_string(valOk) + ", ecritures annexes " + std::to_string(!noSide) + ", alias " + std::to_string(aliasOk) +
                     ", retour " + std::to_string(back) + ")";
     }
+    if (isTensorParam(pid)) {
+      m.setInspectorOpen(false);
+      if (ok) ++tensorBound;
+    }
     undoRecipe(m, rec, before);
     ok ? ++bindOk : ++bindFail;
   }
-  const bool bind = exactUi && bindOk == kNumSoundParams && bindFail == 0 && lockedSeen == 84 && lockedBad == 0 &&
+  const bool bind = exactUi && bindOk == kNumParams && tensorBound == 46 && bindFail == 0 && lockedSeen == 84 && lockedBad == 0 &&
                     sideWrites == 0 && restoreFail == 0 && host == 46;
   TK_CHECK(bind);
   tk::result("UI04-BIND", bind, "%d/%d StableID edites par leur commande, %d/46 par l'hote (Base hote = cible, aucune autre ecriture, retour ; potards OFF : aucune ecriture, decision du 2026-12-08) ; "
-             "echecs %d, ecritures annexes %d, retours %d ; dont potards OFF verrouilles %d, modifies %d%s%s", bindOk, kNumSoundParams, host,
+             "echecs %d, ecritures annexes %d, retours %d ; dont potards OFF verrouilles %d, modifies %d%s%s", bindOk, kNumParams, host,
              bindFail, sideWrites, restoreFail, lockedSeen, lockedBad, firstFail.empty() ? "" : " ; premier ", firstFail.c_str());
   // R2-K (K-7) : pads de la nouvelle PERFORMANCE (le paramètre peut être d'abord trouvé dans un autre espace par la boucle
   // ci-dessus) : dans PERFORMANCE, la commande règle la valeur, le pad affiche la même
@@ -451,9 +512,9 @@ void testUi04Coverage(const std::string& mapPath) {
       m.refreshNow();
     }
   }
-  const bool alias = aliasFail == 0 && aliasParams > 0;
+  const bool alias = aliasFail == 0 && aliasParams > tensorAliases && tensorAliases == 46;
   TK_CHECK(alias);
-  tk::result("UI04-ALIAS", alias, "%d StableID presentes par plusieurs commandes simultanees : valeurs affichees identiques (echecs %d)", aliasParams, aliasFail);
+  tk::result("UI04-ALIAS", alias, "%d StableID (dont %d TENSOR) presentes par plusieurs commandes simultanees : valeurs affichees identiques (echecs %d)", aliasParams, tensorAliases, aliasFail);
 
   // cartographie (artefact) : StableID, nom, contexte d'accès, recette, nombre d'états où visible
   if (!mapPath.empty()) {
@@ -463,8 +524,7 @@ void testUi04Coverage(const std::string& mapPath) {
       const auto it = found.find(i);
       static const char* tn[] = {"Float", "Choice", "Bool", "Int"};
       f << i << '\t' << paramSpec(i).stableId << '\t' << paramSpec(i).name << '\t' << tn[static_cast<int>(paramSpec(i).type)] << '\t'
-        << (it != found.end() ? recipeText(m, it->second) :
-            (isTensorParam(static_cast<ParamId>(i)) && host == 46 ? "HOTE SEUL" : "NON ATTEINT")) << '\t' << seenCount[i] << '\n';
+        << (it != found.end() ? recipeText(m, it->second) : "NON ATTEINT") << '\t' << seenCount[i] << '\n';
     }
     tk::info("UI04 : cartographie -> %s", mapPath.c_str());
   }
@@ -496,7 +556,7 @@ void testUi04Layout() {
     juce::MemoryBlock a;
     fx.p.getStateInformation(a);
     const bool undo0 = fx.p.canUndo();
-    int views = 0;
+    int views = 0, tensorViews = 0;
     for (int z : {75, 100, 125, 150})
       for (bool insp : {true, false})
         for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}}) {
@@ -506,6 +566,10 @@ void testUi04Layout() {
           for (const auto& c : contexts(m)) {
             show(m, c);
             ++views;
+            if (c.s == 3) {
+              auto* view = dynamic_cast<TensorView*>(m.currentView());
+              if (view && m.space() == 3 && view->tracks().selected() == c.sub) ++tensorViews;
+            }
           }
         }
     // une navigation ne détruit aucun composant (pointeurs conservés par l'hôte, l'accessibilité ou un test)
@@ -527,7 +591,7 @@ void testUi04Layout() {
     juce::MemoryBlock b;
     fx.p.getStateInformation(b);
     for (int i = 0; i < kNumParams; ++i) fx.p.parameters().param(i)->removeListener(&cnt);
-    const bool ok = a == b && cnt.changes == 0 && cnt.gestures == 0 && fx.p.canUndo() == undo0 && destroyed == 0;
+    const bool ok = views == 24 * 40 && tensorViews == 24 * 4 && a == b && cnt.changes == 0 && cnt.gestures == 0 && fx.p.canUndo() == undo0 && destroyed == 0;
     TK_CHECK(ok);
     tk::result("UI04-NAV", ok, "%d vues (contextes x 3 tailles x 4 zooms x Inspector ouvert/ferme) + %d selections Inspector : ecritures %d, gestes %d, etat identique %d, pile Undo inchangee %d ; composants detruits par la navigation %d / %zu",
                views, (kNumParams + 2) / 3, cnt.changes, cnt.gestures, a == b, fx.p.canUndo() == undo0, destroyed, guards.size());
@@ -538,6 +602,7 @@ void testUi04Layout() {
     auto& fx = *fxHeap;
     auto& m = *fx.m;
     int checked = 0, textBad = 0, outside = 0, overlap = 0, tabsBad = 0, configs = 0, panicBad = 0;
+    int contextsChecked = 0, tensorClip = 0, tensorBad = 0, tensorPanic = 0, tensorChecked = 0;
     std::string firstText, firstOut, firstOver;
     for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
       for (int z : {75, 100, 125, 150}) {
@@ -550,10 +615,19 @@ void testUi04Layout() {
         panicBad += !panicOk;
         for (const auto& c : contexts(m)) {
           show(m, c);
+          ++contextsChecked;
+          const int issuesBefore = textBad + outside + overlap + tabsBad;
+          if (c.s == 3) {
+            ++tensorClip;
+            if (m.space() == 3 && m.isVisibleInEditor(&pb) &&
+                m.getLocalBounds().contains(pb.getBoundsInParent() + m.barComponent().getPosition()) &&
+                pb.getWidth() >= 60) ++tensorPanic;
+          }
           auto vis = m.visibleControls();
           for (auto* b : vis) {
             auto& comp = b->asComponent();
             ++checked;
+            if (c.s == 3) ++tensorChecked;
             if (!b->textFits()) {
               ++textBad;
               if (firstText.empty()) firstText = std::string(paramSpec(b->boundId()).stableId) + " @ " + m.contextName(c.s, c.t, c.sub).toStdString();
@@ -578,9 +652,13 @@ void testUi04Layout() {
           for (auto* x : all)
             if (auto* t = dynamic_cast<TabStrip*>(x))
               if (m.isVisibleInEditor(t) && !t->textFits()) ++tabsBad;
+          if (c.s == 3) tensorBad += textBad + outside + overlap + tabsBad - issuesBefore;
         }
       }
-    const bool ok = textBad == 0 && outside == 0 && overlap == 0 && tabsBad == 0;
+    tk::info("UI04-CLIP : %d contextes historiques (%d commandes), %d TENSOR (%d commandes, ecarts TENSOR %d)",
+             contextsChecked - tensorClip, checked - tensorChecked, tensorClip, tensorChecked, tensorBad);
+    TK_CHECK(tensorClip == 48 && tensorBad == 0);
+    const bool ok = contextsChecked == 12 * 40 && tensorClip == 48 && textBad == 0 && outside == 0 && overlap == 0 && tabsBad == 0;
     TK_CHECK(ok);
     tk::result("UI04-CLIP", ok, "%d configurations (1440x900, 960x640, 1920x1200 ; zoom 75-150 %%), %d commandes visibles verifiees : troncatures %d%s%s, hors parent %d%s%s, chevauchements %d%s%s, onglets tronques %d",
                configs, checked, textBad, firstText.empty() ? "" : " (", firstText.empty() ? "" : (firstText + ")").c_str(), outside, firstOut.empty() ? "" : " (",
@@ -593,9 +671,9 @@ void testUi04Layout() {
     juce::MidiBuffer midi;
     fx.p.processBlock(buf, midi);
     const bool clicked = fx.p.telemetry().panics.load() == panics0 + 1 && !fx.p.autonomyAuthorized();
-    const bool pok = panicBad == 0 && clicked;
+    const bool pok = configs == 12 && tensorPanic == 48 && panicBad == 0 && clicked;
     TK_CHECK(pok);
-    tk::result("UI04-PANIC", pok, "Panic visible et entier dans %d configurations (echecs %d) ; clic -> Panic compte %d, autorisation revoquee %d", configs, panicBad, clicked,
+    tk::result("UI04-PANIC", pok, "Panic visible et entier dans %d configurations (echecs %d), plus %d/48 passages TENSOR ; clic -> Panic compte %d, autorisation revoquee %d", configs, panicBad, tensorPanic, clicked,
                !fx.p.autonomyAuthorized());
   }
 }
@@ -818,6 +896,10 @@ void testUi04Runtime() {
         m->setSize(1440, 900);
         m->showSpace(i % 3);
         m->refreshNow();
+        m->showSubContext(3, 0, i % 4);
+        m->refreshNow();
+        auto* view = dynamic_cast<TensorView*>(m->currentView());
+        ok &= view && m->space() == 3 && view->tracks().selected() == i % 4;
       }
       p.editorBeingDeleted(ed.get());  // protocole de l'hôte
       ed.reset();
@@ -856,6 +938,7 @@ void testUi04Runtime() {
   }
   // UI04-RT et UI04-DSP : même scénario, avec éditeur actif (navigation entre les blocs) et sans éditeur
   {
+    int tensorVisits = 0;
     auto run = [&](bool withEditor, long long& allocs) {
       auto pHeap = std::make_unique<SubdestrucktProcessor>();
       auto& p = *pHeap;
@@ -894,6 +977,7 @@ void testUi04Runtime() {
           const auto& c = ctxs[static_cast<size_t>(blk) % ctxs.size()];
           m->showSubContext(c.s, c.t, c.sub);
           m->refreshNow();
+          if (c.s == 3 && m->space() == 3 && dynamic_cast<TensorView*>(m->currentView())) ++tensorVisits;
           if (blk % 50 == 0) m->setZoomPercent(75 + (blk / 50 % 4) * 25);
         }
       }
@@ -902,14 +986,15 @@ void testUi04Runtime() {
     long long allocA = 0, allocB = 0;
     const auto a = run(true, allocA);
     const auto b = run(false, allocB);
-    const bool rt = allocA == 0;
+    const bool rt = allocA == 0 && tensorVisits == 7 * 4;
     TK_CHECK(rt);
     tk::result("UI04-RT", rt, "processBlock avec editeur ouvert (navigation, zoom, telemetrie entre les 300 blocs) : %lld allocation(s)", allocA);
     size_t diff = 0;
     for (size_t i = 0; i < std::min(a.size(), b.size()); ++i) diff += a[i] != b[i];
     double e = 0.0;
     for (float v : a) e += static_cast<double>(v) * v;
-    const bool dsp = a.size() == b.size() && diff == 0 && e > 0.0;
+    const bool dsp = tensorVisits == 7 * 4 && a.size() == 300 * 256 * 2 && a.size() == b.size() && diff == 0 &&
+                     e > 0.0 && std::memcmp(a.data(), b.data(), a.size() * sizeof(float)) == 0;
     TK_CHECK(dsp);
     tk::result("UI04-DSP", dsp, "rendu 300 blocs x 256 (2 canaux) avec et sans editeur : echantillons differents %zu / %zu (energie %.3g) ; bit a bit %d", diff, a.size(), e, dsp);
   }
@@ -925,6 +1010,53 @@ void testUi04Operations() {
   route.dest = ParamId::WtY;
   route.depth = 0.2f;
   fx.p.modAdd(route);
+  // OPS et DECO : RESET et COPY, entre autres, existent aussi dans le son.
+  // Les vérifier par composant, emplacement et identifiant, sans partager les
+  // preuves des deux inventaires ni confondre les touches A/B et les pistes.
+  static constexpr const char* commands[] = {
+      "action:t5.edit", "action:t5.copy", "action:t5.paste", "action:t5.length.minus",
+      "action:t5.length.plus", "action:t5.follow", "action:t5.run", "action:t5.reset",
+      "action:t5.resync", "action:t5.help", "nav:t5/bank/a", "nav:t5/bank/b"};
+  static constexpr const char* cells[] = {
+      "random", "alter", "all", "keys", "gate", "a", "b", "c", "d", "musical", "free", "curve", "range",
+      "low.minus", "low.plus", "high.minus", "high.plus", "root", "scale", "amount", "density", "tie", "execute", "diagnostic"};
+  static constexpr const char* zones[] = {
+      "nav:t5/grid/keys", "nav:t5/grid/a", "nav:t5/grid/b", "nav:t5/grid/c", "nav:t5/grid/d",
+      "action:t5.grid.oct.minus", "action:t5.grid.oct.plus", "nav:t5/grid/page1", "nav:t5/grid/page2",
+      "action:t5.grid.follow", "action:t5.grid.numbers", "action:t5.grid.draw", "action:t5.grid.field",
+      "action:t5.grid.gate", "action:t5.grid.rest", "action:t5.grid.tie", "action:t5.grid.note.minus",
+      "action:t5.grid.note.plus", "action:t5.grid.level.minus", "action:t5.grid.level.plus", "action:t5.grid.length.minus",
+      "action:t5.grid.length.plus", "action:t5.grid.probability.minus", "action:t5.grid.probability.plus"};
+  static_assert(std::size(commands) == static_cast<size_t>(TensorCommand::Count));
+  static_assert(std::size(cells) == static_cast<size_t>(TensorCompose::Zone::Count));
+  static_assert(std::size(zones) == static_cast<size_t>(TensorGrid::Zone::Policy));
+  int tensorMissing = 0, tensorUnwired = 0, tracks = 0;
+  std::string firstTensor;
+  auto probe = [&](TensorView& view) {
+    auto item = [&](juce::Component& c, const juce::String& id, bool connected) {
+      if (c.getComponentID() != id && tensorMissing++ == 0) firstTensor = id.toStdString();
+      if (!connected) ++tensorUnwired;
+    };
+    item(view.grid(), "action:t5.grid", bool(view.grid().onCommit));
+    item(view.tracks(), "nav:t5/drift", bool(view.tracks().accept));
+    item(view.mode(), "action:t5.mode", bool(view.mode().accept));
+    item(view.compose(), "action:t5.compose", view.compose().onCommit && view.compose().onDiagnostic);
+    for (size_t i = 0; i < std::size(commands); ++i) {
+      const auto action = static_cast<TensorCommand>(i);
+      auto& button = view.button(action);
+      item(button, commands[i], button.action() == action && button.onAction && button.getWantsKeyboardFocus());
+    }
+    for (size_t i = 0; i < std::size(cells); ++i) {
+      auto& cell = view.compose().control(static_cast<TensorCompose::Zone>(i));
+      item(cell, juce::String("action:t5.compose.") + cells[i], cell.getWantsKeyboardFocus() && view.compose().isParentOf(&cell));
+    }
+    for (int i = 0; i < static_cast<int>(std::size(zones)); ++i) {
+      if (juce::String(tensorGridId(i)) != zones[i] && tensorMissing++ == 0) firstTensor = zones[i];
+      const auto zone = static_cast<TensorGrid::Zone>(i);
+      const auto box = view.grid().box(zone);
+      if (box.isEmpty() || view.grid().zoneAt(box.getCentre()) != zone) ++tensorUnwired;
+    }
+  };
   std::set<std::string> texts;
   int buttons = 0, unwired = 0, combos = 0, combosUnwired = 0, stateInputs = 0;
   std::string firstUnwired;
@@ -933,6 +1065,14 @@ void testUi04Operations() {
     std::vector<juce::Component*> all;
     collect(m, all);
     for (auto* x : all) {
+      if (auto* tensor = dynamic_cast<TensorView*>(x)) {
+        if (c.s == 3 && m.currentView() == tensor && tensor->tracks().selected() == c.sub) {
+          ++tracks;
+          probe(*tensor);
+        }
+        continue;
+      }
+      if (x->findParentComponentOfClass<TensorView>()) continue;  // inventaire distinct ci-dessus
       if (auto* b = dynamic_cast<juce::Button*>(x)) {
         texts.insert(b->getButtonText().toStdString());
         if (!m.isVisibleInEditor(b) || b->getBounds().isEmpty()) continue;
@@ -956,7 +1096,9 @@ void testUi04Operations() {
     }
   }
   // les listes sans onChange sont des paramètres d'action (source, cadence...) lues par le bouton associé
-  const bool deco = unwired == 0;
+  tk::info("UI04-DECO / OPS TENSOR : %d pistes, 64 identifiants par piste, %d manquants%s%s, %d non relies",
+           tracks, tensorMissing, firstTensor.empty() ? "" : " ; premier ", firstTensor.c_str(), tensorUnwired);
+  const bool deco = unwired == 0 && tracks == 4 && tensorUnwired == 0;
   TK_CHECK(deco);
   tk::result("UI04-DECO", deco, "%d boutons visibles (tous contextes) : non relies %d%s%s ; %d entrees d'etat (cases lues par une action) ; %d listes (%d parametres d'action lus par leur bouton)", buttons,
              unwired, firstUnwired.empty() ? "" : " premier ", firstUnwired.c_str(), stateInputs, combos, combosUnwired);
@@ -996,7 +1138,7 @@ void testUi04Operations() {
       if (first.empty()) first = u;
     }
   }
-  const bool ok = missing == 0;
+  const bool ok = missing == 0 && tracks == 4 && tensorMissing == 0;
   TK_CHECK(ok);
   tk::result("UI04-OPS", ok, "operations hors registre presentes (presets, banques, formes, routes, modulations, courbes, MIDI Learn, Randomize/Evolve, captures, Drone, Panic, Undo, Quality, zoom, Inspector) : manquantes %d%s%s",
              missing, first.empty() ? "" : " premiere ", first.c_str());

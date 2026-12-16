@@ -10,12 +10,14 @@
 //             sans affichage (units.pos, units.lin, units.bip ; D-7, NAM-11)
 #include <juce_core/juce_core.h>
 
+#include <array>
 #include <fstream>
 #include <set>
 #include <string>
 
 #include "TestKit.h"
 #include "core/Parameters.h"
+#include "core/WtAssets.h"
 #include "ui/r2/ComponentIds.h"
 #include "ui/r2/Labels.h"
 
@@ -38,14 +40,21 @@ void testR2B2Foundation() {
       dup += all.insert(id.toStdString()).second ? 0 : 1;
       ++params;
     }
+    // Deux témoins indépendants, ordre compris. Un zéro après chaque champ.
+    std::string prefix, suffix;
     int reg = 0;
     for (const char* r : ui::ids::registered()) {
       const juce::String id(r);
       bad += (ui::ids::isWellFormed(id) && !id.startsWith("param:")) ? 0 : 1;
       dup += all.insert(id.toStdString()).second ? 0 : 1;
+      auto& bytes = reg < 74 ? prefix : suffix;
+      bytes.append(r).push_back(0);
       ++reg;
     }
-    const bool ok = params == 781 && kNumSoundParams == 735 && reg == 74
+    const bool ok = params == 781 && kNumSoundParams == 735 && reg == 74 + 69
+                    && sha256Hex(prefix.data(), prefix.size()) == "f7ff1db2bee9f18632da0a2bafe34bf8e58aa10113ae504f919330f87e329cea"
+                    && sha256Hex(suffix.data(), suffix.size()) == "d44f8a1ef72f40724a6a1e4024ce36e78305295a85ddd2d7463114bf1be63d96"
+                    && !ui::ids::isRegistered("nav:space/tensor")
                     && bad == 0 && dup == 0 && ui::ids::isRegistered("action:bar.panic") &&
                     ui::ids::isRegistered("action:bar.authorize") && ui::ids::isRegistered("action:bar.drone") &&
                     !ui::ids::isWellFormed("PANIC") && !ui::ids::isWellFormed("action:Bar.Panic");
@@ -71,8 +80,34 @@ void testR2B2Foundation() {
     // propriétaire le 2026-12-05 (T-PERFORMANCE-3/T-LABEL-ADDITIONS.csv : réglages du type choisi, FLT MIX, MOD TYPE, OP1 à
     // OP4 WAVE, CHAR MODE, FM VOLUME)
     constexpr int kAddsT = 25;
+    std::string prefix, suffix;
+    int beforeOptions = 0, t5Options = 0, t5Commands = 0, variants = 0, other = 0, invalid = 0;
+    std::set<std::string> keys;
     for (const auto& e : ui::labels::table()) {
       ++n;
+      auto& bytes = n <= 2957 ? prefix : suffix;
+      // Tous les champs, dont la priorité, la famille, l'indice, le statut,
+      // la légende de production et le numéro de variante de chaque entrée.
+      for (const std::string& field : std::array<std::string, 10>{e.ref, std::to_string(e.occurrence),
+               std::to_string(e.option), e.location, e.shortLabel, e.fullName, e.priority,
+               e.validated ? "1" : "0", e.family, e.current})
+        bytes.append(field).push_back(0);
+      if (n <= 2957) beforeOptions += e.option >= 0;
+      else {
+        const std::string ref = e.ref;
+        const auto key = ui::labels::detail::key(ref, e.family, e.option, e.current);
+        const auto* label = ui::labels::validatedAlias(ref, e.family, e.option, e.current, false);
+        if (!keys.insert(key).second || !label || std::string(label) != e.shortLabel ||
+            !e.validated || std::string(e.location).find("(T5)") == std::string::npos) ++invalid;
+        if (stable.count(ref)) {
+          if (e.option >= 0) ++t5Options;
+          else if (e.occurrence == 1) ++t5Commands;
+          else ++variants;
+        } else {
+          ++other;
+          if (ref != "space.tensor" && ref.rfind("t5.", 0) != 0) ++invalid;
+        }
+      }
       addsR2C += std::string(e.location).find("(COMPACT)") != std::string::npos ? 1 : 0;
       addsR2K += std::string(e.location).find("(R2-K)") != std::string::npos ? 1 : 0;
       addsR2M += std::string(e.location).find("(R2-M)") != std::string::npos ? 1 : 0;
@@ -97,19 +132,22 @@ void testR2B2Foundation() {
       // une référence d'emplacement de paramètre (contenant un point et sans espace de nommage hors registre) doit exister
       const bool nonParamNamespace = ref.rfind("bar.", 0) == 0 || ref.rfind("perf.", 0) == 0 || ref.rfind("sound.", 0) == 0 ||
                                      ref.rfind("eng.", 0) == 0 || ref.rfind("inspector.", 0) == 0 || ref.rfind("state.", 0) == 0 ||
-                                     ref.rfind("units.", 0) == 0;
+                                     ref.rfind("units.", 0) == 0 || ref.rfind("t5.", 0) == 0 || ref == "space.tensor";
       unknownParam += (!looksParam && !nonParamNamespace && ref.find(':') == std::string::npos && ref.find("choice") == std::string::npos &&
                        ref.find('=') == std::string::npos && ref.find('/') == std::string::npos && ref.find('[') == std::string::npos)
                           ? 1
                           : 0;
     }
-    const bool ok = n == 2214 + 2 + kAddsK + kAddsM + kAddsMM4 + kAddsT && addsR2C == 2 && addsR2K == kAddsK && addsR2M == kAddsM && addsMM4 == kAddsMM4 &&
+    const bool ok = n == 2214 + 2 + kAddsK + kAddsM + kAddsMM4 + kAddsT + 230 && addsR2C == 2 && addsR2K == kAddsK && addsR2M == kAddsM && addsMM4 == kAddsMM4 &&
                     addsR2T == kAddsT && validated == n && validatedP1 == 324 + 2 + kAddsKP1 + kAddsMP1 &&
-                    validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 + kAddsT && held == 0 && heldOther == 0 && empty == 0 &&
-                    emptyUnits == 3 && paramRefs > 0 && options == 537;
+                    validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 + kAddsT + 230 && held == 0 && heldOther == 0 && empty == 0 &&
+                    emptyUnits == 3 && paramRefs > 0 && beforeOptions == 537 && options == 641 &&
+                    t5Commands == 46 && variants == 6 && t5Options == 104 && other == 74 && invalid == 0 &&
+                    sha256Hex(prefix.data(), prefix.size()) == "ad4a1c55b6cdc0ac9aa98aa5488828ceaa4a911a5e31276eaf6a2abf7edbadfd" &&
+                    sha256Hex(suffix.data(), suffix.size()) == "ef6476bc6e25890f6cc10d81c0bbd75a7b54a44b55bc7864eb3ae8aa264597d4";
     TK_CHECK(ok);
-    tk::result("LBL-TABLE", ok, "table des libelles : %d occurrences (R1 2214 + ajouts R2-C %d + ajouts R2-K %d + ajouts R2-M %d + ajouts MM-4 %d + ajouts R2-T %d) dont %d options de liste, %d validees (P1 %d, P2/P3 %d, validation groupee B2-04), en arret cible %d "
+    tk::result("LBL-TABLE", ok, "table des libelles : %d occurrences (R1 2214 + ajouts R2-C %d + ajouts R2-K %d + ajouts R2-M %d + ajouts MM-4 %d + ajouts R2-T %d + T5 %d commandes, %d variantes, %d options, %d autres, %d invalides) dont %d options de liste, %d validees (P1 %d, P2/P3 %d, validation groupee B2-04), en arret cible %d "
                "(options de type Z ; autres %d), vides ou mal indexees %d, unites validees sans affichage %d, references parametriques %d, references non resolues (information) %d",
-               n, addsR2C, addsR2K, addsR2M, addsMM4, addsR2T, options, validated, validatedP1, validatedP2P3, held, heldOther, empty, emptyUnits, paramRefs, unknownParam);
+               n, addsR2C, addsR2K, addsR2M, addsMM4, addsR2T, t5Commands, variants, t5Options, other, invalid, options, validated, validatedP1, validatedP2P3, held, heldOther, empty, emptyUnits, paramRefs, unknownParam);
   }
 }

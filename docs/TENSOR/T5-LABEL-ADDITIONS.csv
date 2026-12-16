@@ -1,0 +1,231 @@
+Référence,Occurrence,Famille graphique,Emplacement,Libellé actuel,Libellé court proposé,"Nom complet (Inspector, infobulle)",Priorité,Statut,Type
+space.tensor,Hors registre,Titre,Barre / Espaces (T5),TENSOR,TENSOR,TENSOR,P3,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",static
+tensor.timing_division,Paramètre (canonique),MICRO CHOICE,TENSOR / TRANSPORT (T5),RATE,RATE,TENSOR Rate,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.timing_division#0,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),1/2,1/2,TENSOR Rate / 1/2,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.timing_division#1,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),1/4,1/4,TENSOR Rate / 1/4,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.timing_division#2,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),1/8,1/8,TENSOR Rate / 1/8,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.timing_division#3,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),1/16,1/16,TENSOR Rate / 1/16,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.timing_division#4,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),1/32,1/32,TENSOR Rate / 1/32,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.timing_division#5,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),1/64,1/64,TENSOR Rate / 1/64,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.timing_division#6,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),1/4T,1/4T,TENSOR Rate / 1/4T,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.timing_division#7,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),1/8T,1/8T,TENSOR Rate / 1/8T,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.timing_division#8,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),1/16T,1/16T,TENSOR Rate / 1/16T,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.timing_division#9,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),1/32T,1/32T,TENSOR Rate / 1/32T,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.timing_division#10,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),1/64T,1/64T,TENSOR Rate / 1/64T,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.timing_swing,Paramètre (canonique),NEXUS Micro,TENSOR / TRANSPORT (T5),SWING,SWING,TENSOR Swing,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_a_output,Paramètre (canonique),NEURAL CELL,TENSOR / CURVES (T5),CV A OUTPUT,CV A OUTPUT,TENSOR CV A Output,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_b_output,Paramètre (canonique),NEURAL CELL,TENSOR / CURVES (T5),CV B OUTPUT,CV B OUTPUT,TENSOR CV B Output,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_c_output,Paramètre (canonique),NEURAL CELL,TENSOR / CURVES (T5),CV C OUTPUT,CV C OUTPUT,TENSOR CV C Output,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_d_output,Paramètre (canonique),NEURAL CELL,TENSOR / CURVES (T5),CV D OUTPUT,CV D OUTPUT,TENSOR CV D Output,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.pattern,Paramètre (canonique),SYNAPTIC TRACK,TENSOR / PATTERN (T5),PATTERN,PATTERN,TENSOR Pattern,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.pattern,Variante d'emplacement,MICRO CHOICE,TENSOR / Inspector (T5),PATTERN,PATTERN,TENSOR Pattern,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",variant
+tensor.pattern#0,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),A1,A1,TENSOR Pattern / A1,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#1,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),A2,A2,TENSOR Pattern / A2,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#2,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),A3,A3,TENSOR Pattern / A3,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#3,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),A4,A4,TENSOR Pattern / A4,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#4,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),A5,A5,TENSOR Pattern / A5,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#5,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),A6,A6,TENSOR Pattern / A6,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#6,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),A7,A7,TENSOR Pattern / A7,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#7,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),A8,A8,TENSOR Pattern / A8,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#8,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),B1,B1,TENSOR Pattern / B1,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#9,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),B2,B2,TENSOR Pattern / B2,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#10,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),B3,B3,TENSOR Pattern / B3,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#11,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),B4,B4,TENSOR Pattern / B4,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#12,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),B5,B5,TENSOR Pattern / B5,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#13,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),B6,B6,TENSOR Pattern / B6,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#14,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),B7,B7,TENSOR Pattern / B7,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.pattern#15,Option,SYNAPTIC TRACK,TENSOR / PATTERN (T5),B8,B8,TENSOR Pattern / B8,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.musical_policy,Paramètre (canonique),MICRO CHOICE,TENSOR / SEQUENCER (T5),GATE POLICY,GATE POLICY,TENSOR Gate Policy: Legacy / Logical V1,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.musical_policy#0,Option,SYNAPTIC TRACK,TENSOR / SEQUENCER (T5),Legacy,Legacy,TENSOR Gate Policy: Legacy / Logical V1 / Legacy,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.musical_policy#1,Option,SYNAPTIC TRACK,TENSOR / SEQUENCER (T5),Logical V1,Logical V1,TENSOR Gate Policy: Legacy / Logical V1 / Logical V1,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_enabled,Paramètre (canonique),NEURAL CELL,TENSOR / PITCH MUTATION (T5),ENABLED,ENABLED,TENSOR Pitch Mutation Enabled,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.mutation_probability,Paramètre (canonique),NEXUS Micro,TENSOR / PITCH MUTATION (T5),PROBABILITY,PROBABILITY,TENSOR Pitch Mutation Probability,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.mutation_range,Paramètre (canonique),NEXUS Micro,TENSOR / PITCH MUTATION (T5),RANGE,RANGE,TENSOR Pitch Mutation Range in Degrees,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.mutation_root,Paramètre (canonique),MICRO CHOICE,TENSOR / PITCH MUTATION (T5),ROOT,ROOT,TENSOR Pitch Mutation Root,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.mutation_root#0,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),C,C,TENSOR Pitch Mutation Root / C,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_root#1,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),C#,C#,TENSOR Pitch Mutation Root / C#,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_root#2,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),D,D,TENSOR Pitch Mutation Root / D,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_root#3,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),D#,D#,TENSOR Pitch Mutation Root / D#,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_root#4,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),E,E,TENSOR Pitch Mutation Root / E,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_root#5,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),F,F,TENSOR Pitch Mutation Root / F,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_root#6,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),F#,F#,TENSOR Pitch Mutation Root / F#,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_root#7,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),G,G,TENSOR Pitch Mutation Root / G,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_root#8,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),G#,G#,TENSOR Pitch Mutation Root / G#,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_root#9,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),A,A,TENSOR Pitch Mutation Root / A,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_root#10,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),A#,A#,TENSOR Pitch Mutation Root / A#,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_root#11,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),B,B,TENSOR Pitch Mutation Root / B,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale,Paramètre (canonique),MICRO CHOICE,TENSOR / PITCH MUTATION (T5),SCALE,SCALE,TENSOR Pitch Mutation Scale,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.mutation_scale#0,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Ionian,Ionian,TENSOR Pitch Mutation Scale / Ionian,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#1,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Dorian,Dorian,TENSOR Pitch Mutation Scale / Dorian,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#2,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Phrygian,Phrygian,TENSOR Pitch Mutation Scale / Phrygian,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#3,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Lydian,Lydian,TENSOR Pitch Mutation Scale / Lydian,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#4,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Mixolydian,Mixolydian,TENSOR Pitch Mutation Scale / Mixolydian,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#5,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Aeolian,Aeolian,TENSOR Pitch Mutation Scale / Aeolian,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#6,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Locrian,Locrian,TENSOR Pitch Mutation Scale / Locrian,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#7,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Major Pentatonic,Major Pentatonic,TENSOR Pitch Mutation Scale / Major Pentatonic,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#8,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Minor Pentatonic,Minor Pentatonic,TENSOR Pitch Mutation Scale / Minor Pentatonic,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#9,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Minor Blues,Minor Blues,TENSOR Pitch Mutation Scale / Minor Blues,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#10,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Harmonic Minor,Harmonic Minor,TENSOR Pitch Mutation Scale / Harmonic Minor,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#11,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Melodic Minor Ascending,Melodic Minor Ascending,TENSOR Pitch Mutation Scale / Melodic Minor Ascending,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#12,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Whole Tone,Whole Tone,TENSOR Pitch Mutation Scale / Whole Tone,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#13,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Diminished Half-Whole,Diminished Half-Whole,TENSOR Pitch Mutation Scale / Diminished Half-Whole,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.mutation_scale#14,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Diminished Whole-Half,Diminished Whole-Half,TENSOR Pitch Mutation Scale / Diminished Whole-Half,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.master_seed_hi,Paramètre (canonique),NEXUS Micro,TENSOR / PITCH MUTATION (T5),HIGH WORD,HIGH WORD,TENSOR Master Seed High Word,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.master_seed_lo,Paramètre (canonique),NEXUS Micro,TENSOR / PITCH MUTATION (T5),LOW WORD,LOW WORD,TENSOR Master Seed Low Word,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.seed_mode,Paramètre (canonique),SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),LOCKED / EVOLVING,LOCKED / EVOLVING,TENSOR Locked or Evolving,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.seed_mode,Variante d'emplacement,MICRO CHOICE,TENSOR / Inspector (T5),LOCKED / EVOLVING,LOCKED / EVOLVING,TENSOR Locked or Evolving,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",variant
+tensor.seed_mode#0,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Locked,Locked,TENSOR Locked or Evolving / Locked,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.seed_mode#1,Option,SYNAPTIC TRACK,TENSOR / PITCH MUTATION (T5),Evolving,Evolving,TENSOR Locked or Evolving / Evolving,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.swing_pitch,Paramètre (canonique),NEURAL CELL,TENSOR / TRANSPORT (T5),PITCH / GATE,PITCH / GATE,TENSOR Swing Pitch Gate,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.swing_a,Paramètre (canonique),NEURAL CELL,TENSOR / TRANSPORT (T5),A,A,TENSOR Swing Curve A,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.swing_b,Paramètre (canonique),NEURAL CELL,TENSOR / TRANSPORT (T5),B,B,TENSOR Swing Curve B,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.swing_c,Paramètre (canonique),NEURAL CELL,TENSOR / TRANSPORT (T5),C,C,TENSOR Swing Curve C,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.swing_d,Paramètre (canonique),NEURAL CELL,TENSOR / TRANSPORT (T5),D,D,TENSOR Swing Curve D,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.resync_mode,Paramètre (canonique),MICRO CHOICE,TENSOR / TRANSPORT (T5),RESYNC,RESYNC,TENSOR Resync Beat or Bar,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.resync_mode#0,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),Beat,Beat,TENSOR Resync Beat or Bar / Beat,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.resync_mode#1,Option,SYNAPTIC TRACK,TENSOR / TRANSPORT (T5),Bar,Bar,TENSOR Resync Beat or Bar / Bar,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_a_enabled,Paramètre (canonique),NEURAL CELL,TENSOR / CURVE A // DRIFT (T5),VARIATION,VARIATION,TENSOR Curve A Variation Enabled,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_a_probability,Paramètre (canonique),NEXUS Micro,TENSOR / CURVE A // DRIFT (T5),PROBABILITY,PROBABILITY,TENSOR Curve A Excitation Probability,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_a_deviation,Paramètre (canonique),NEXUS Micro,TENSOR / CURVE A // DRIFT (T5),DEVIATION,DEVIATION,TENSOR Curve A Drift Deviation,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_a_speed,Paramètre (canonique),MICRO CHOICE,TENSOR / CURVE A // DRIFT (T5),HALF LIFE,HALF LIFE,TENSOR Curve A Drift Half Life,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_a_speed#0,Option,SYNAPTIC TRACK,TENSOR / CURVE A // DRIFT (T5),0.5,0.5,TENSOR Curve A Drift Half Life / 0.5,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_a_speed#1,Option,SYNAPTIC TRACK,TENSOR / CURVE A // DRIFT (T5),1,1,TENSOR Curve A Drift Half Life / 1,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_a_speed#2,Option,SYNAPTIC TRACK,TENSOR / CURVE A // DRIFT (T5),2,2,TENSOR Curve A Drift Half Life / 2,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_a_speed#3,Option,SYNAPTIC TRACK,TENSOR / CURVE A // DRIFT (T5),4,4,TENSOR Curve A Drift Half Life / 4,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_a_speed#4,Option,SYNAPTIC TRACK,TENSOR / CURVE A // DRIFT (T5),8,8,TENSOR Curve A Drift Half Life / 8,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_a_speed#5,Option,SYNAPTIC TRACK,TENSOR / CURVE A // DRIFT (T5),16,16,TENSOR Curve A Drift Half Life / 16,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_a_speed#6,Option,SYNAPTIC TRACK,TENSOR / CURVE A // DRIFT (T5),32,32,TENSOR Curve A Drift Half Life / 32,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_a_speed#7,Option,SYNAPTIC TRACK,TENSOR / CURVE A // DRIFT (T5),64,64,TENSOR Curve A Drift Half Life / 64,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_a_speed#8,Option,SYNAPTIC TRACK,TENSOR / CURVE A // DRIFT (T5),128,128,TENSOR Curve A Drift Half Life / 128,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_a_polarity,Paramètre (canonique),SYNAPTIC TRACK,TENSOR / CURVE A // DRIFT (T5),UNI / BI,UNI / BI,TENSOR Curve A UNI or BI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_a_polarity,Variante d'emplacement,MICRO CHOICE,TENSOR / Inspector (T5),UNI / BI,UNI / BI,TENSOR Curve A UNI or BI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",variant
+tensor.curve_a_polarity#0,Option,SYNAPTIC TRACK,TENSOR / CURVE A // DRIFT (T5),UNI,UNI,TENSOR Curve A UNI or BI / UNI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_a_polarity#1,Option,SYNAPTIC TRACK,TENSOR / CURVE A // DRIFT (T5),BI,BI,TENSOR Curve A UNI or BI / BI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_a_level,Paramètre (canonique),NEXUS Micro,TENSOR / CURVE A // DRIFT (T5),OUTPUT LEVEL,OUTPUT LEVEL,TENSOR Curve A Output Level,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_b_enabled,Paramètre (canonique),NEURAL CELL,TENSOR / CURVE B // DRIFT (T5),VARIATION,VARIATION,TENSOR Curve B Variation Enabled,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_b_probability,Paramètre (canonique),NEXUS Micro,TENSOR / CURVE B // DRIFT (T5),PROBABILITY,PROBABILITY,TENSOR Curve B Excitation Probability,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_b_deviation,Paramètre (canonique),NEXUS Micro,TENSOR / CURVE B // DRIFT (T5),DEVIATION,DEVIATION,TENSOR Curve B Drift Deviation,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_b_speed,Paramètre (canonique),MICRO CHOICE,TENSOR / CURVE B // DRIFT (T5),HALF LIFE,HALF LIFE,TENSOR Curve B Drift Half Life,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_b_speed#0,Option,SYNAPTIC TRACK,TENSOR / CURVE B // DRIFT (T5),0.5,0.5,TENSOR Curve B Drift Half Life / 0.5,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_b_speed#1,Option,SYNAPTIC TRACK,TENSOR / CURVE B // DRIFT (T5),1,1,TENSOR Curve B Drift Half Life / 1,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_b_speed#2,Option,SYNAPTIC TRACK,TENSOR / CURVE B // DRIFT (T5),2,2,TENSOR Curve B Drift Half Life / 2,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_b_speed#3,Option,SYNAPTIC TRACK,TENSOR / CURVE B // DRIFT (T5),4,4,TENSOR Curve B Drift Half Life / 4,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_b_speed#4,Option,SYNAPTIC TRACK,TENSOR / CURVE B // DRIFT (T5),8,8,TENSOR Curve B Drift Half Life / 8,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_b_speed#5,Option,SYNAPTIC TRACK,TENSOR / CURVE B // DRIFT (T5),16,16,TENSOR Curve B Drift Half Life / 16,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_b_speed#6,Option,SYNAPTIC TRACK,TENSOR / CURVE B // DRIFT (T5),32,32,TENSOR Curve B Drift Half Life / 32,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_b_speed#7,Option,SYNAPTIC TRACK,TENSOR / CURVE B // DRIFT (T5),64,64,TENSOR Curve B Drift Half Life / 64,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_b_speed#8,Option,SYNAPTIC TRACK,TENSOR / CURVE B // DRIFT (T5),128,128,TENSOR Curve B Drift Half Life / 128,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_b_polarity,Paramètre (canonique),SYNAPTIC TRACK,TENSOR / CURVE B // DRIFT (T5),UNI / BI,UNI / BI,TENSOR Curve B UNI or BI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_b_polarity,Variante d'emplacement,MICRO CHOICE,TENSOR / Inspector (T5),UNI / BI,UNI / BI,TENSOR Curve B UNI or BI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",variant
+tensor.curve_b_polarity#0,Option,SYNAPTIC TRACK,TENSOR / CURVE B // DRIFT (T5),UNI,UNI,TENSOR Curve B UNI or BI / UNI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_b_polarity#1,Option,SYNAPTIC TRACK,TENSOR / CURVE B // DRIFT (T5),BI,BI,TENSOR Curve B UNI or BI / BI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_b_level,Paramètre (canonique),NEXUS Micro,TENSOR / CURVE B // DRIFT (T5),OUTPUT LEVEL,OUTPUT LEVEL,TENSOR Curve B Output Level,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_c_enabled,Paramètre (canonique),NEURAL CELL,TENSOR / CURVE C // DRIFT (T5),VARIATION,VARIATION,TENSOR Curve C Variation Enabled,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_c_probability,Paramètre (canonique),NEXUS Micro,TENSOR / CURVE C // DRIFT (T5),PROBABILITY,PROBABILITY,TENSOR Curve C Excitation Probability,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_c_deviation,Paramètre (canonique),NEXUS Micro,TENSOR / CURVE C // DRIFT (T5),DEVIATION,DEVIATION,TENSOR Curve C Drift Deviation,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_c_speed,Paramètre (canonique),MICRO CHOICE,TENSOR / CURVE C // DRIFT (T5),HALF LIFE,HALF LIFE,TENSOR Curve C Drift Half Life,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_c_speed#0,Option,SYNAPTIC TRACK,TENSOR / CURVE C // DRIFT (T5),0.5,0.5,TENSOR Curve C Drift Half Life / 0.5,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_c_speed#1,Option,SYNAPTIC TRACK,TENSOR / CURVE C // DRIFT (T5),1,1,TENSOR Curve C Drift Half Life / 1,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_c_speed#2,Option,SYNAPTIC TRACK,TENSOR / CURVE C // DRIFT (T5),2,2,TENSOR Curve C Drift Half Life / 2,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_c_speed#3,Option,SYNAPTIC TRACK,TENSOR / CURVE C // DRIFT (T5),4,4,TENSOR Curve C Drift Half Life / 4,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_c_speed#4,Option,SYNAPTIC TRACK,TENSOR / CURVE C // DRIFT (T5),8,8,TENSOR Curve C Drift Half Life / 8,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_c_speed#5,Option,SYNAPTIC TRACK,TENSOR / CURVE C // DRIFT (T5),16,16,TENSOR Curve C Drift Half Life / 16,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_c_speed#6,Option,SYNAPTIC TRACK,TENSOR / CURVE C // DRIFT (T5),32,32,TENSOR Curve C Drift Half Life / 32,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_c_speed#7,Option,SYNAPTIC TRACK,TENSOR / CURVE C // DRIFT (T5),64,64,TENSOR Curve C Drift Half Life / 64,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_c_speed#8,Option,SYNAPTIC TRACK,TENSOR / CURVE C // DRIFT (T5),128,128,TENSOR Curve C Drift Half Life / 128,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_c_polarity,Paramètre (canonique),SYNAPTIC TRACK,TENSOR / CURVE C // DRIFT (T5),UNI / BI,UNI / BI,TENSOR Curve C UNI or BI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_c_polarity,Variante d'emplacement,MICRO CHOICE,TENSOR / Inspector (T5),UNI / BI,UNI / BI,TENSOR Curve C UNI or BI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",variant
+tensor.curve_c_polarity#0,Option,SYNAPTIC TRACK,TENSOR / CURVE C // DRIFT (T5),UNI,UNI,TENSOR Curve C UNI or BI / UNI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_c_polarity#1,Option,SYNAPTIC TRACK,TENSOR / CURVE C // DRIFT (T5),BI,BI,TENSOR Curve C UNI or BI / BI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_c_level,Paramètre (canonique),NEXUS Micro,TENSOR / CURVE C // DRIFT (T5),OUTPUT LEVEL,OUTPUT LEVEL,TENSOR Curve C Output Level,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_d_enabled,Paramètre (canonique),NEURAL CELL,TENSOR / CURVE D // DRIFT (T5),VARIATION,VARIATION,TENSOR Curve D Variation Enabled,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_d_probability,Paramètre (canonique),NEXUS Micro,TENSOR / CURVE D // DRIFT (T5),PROBABILITY,PROBABILITY,TENSOR Curve D Excitation Probability,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_d_deviation,Paramètre (canonique),NEXUS Micro,TENSOR / CURVE D // DRIFT (T5),DEVIATION,DEVIATION,TENSOR Curve D Drift Deviation,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_d_speed,Paramètre (canonique),MICRO CHOICE,TENSOR / CURVE D // DRIFT (T5),HALF LIFE,HALF LIFE,TENSOR Curve D Drift Half Life,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_d_speed#0,Option,SYNAPTIC TRACK,TENSOR / CURVE D // DRIFT (T5),0.5,0.5,TENSOR Curve D Drift Half Life / 0.5,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_d_speed#1,Option,SYNAPTIC TRACK,TENSOR / CURVE D // DRIFT (T5),1,1,TENSOR Curve D Drift Half Life / 1,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_d_speed#2,Option,SYNAPTIC TRACK,TENSOR / CURVE D // DRIFT (T5),2,2,TENSOR Curve D Drift Half Life / 2,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_d_speed#3,Option,SYNAPTIC TRACK,TENSOR / CURVE D // DRIFT (T5),4,4,TENSOR Curve D Drift Half Life / 4,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_d_speed#4,Option,SYNAPTIC TRACK,TENSOR / CURVE D // DRIFT (T5),8,8,TENSOR Curve D Drift Half Life / 8,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_d_speed#5,Option,SYNAPTIC TRACK,TENSOR / CURVE D // DRIFT (T5),16,16,TENSOR Curve D Drift Half Life / 16,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_d_speed#6,Option,SYNAPTIC TRACK,TENSOR / CURVE D // DRIFT (T5),32,32,TENSOR Curve D Drift Half Life / 32,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_d_speed#7,Option,SYNAPTIC TRACK,TENSOR / CURVE D // DRIFT (T5),64,64,TENSOR Curve D Drift Half Life / 64,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_d_speed#8,Option,SYNAPTIC TRACK,TENSOR / CURVE D // DRIFT (T5),128,128,TENSOR Curve D Drift Half Life / 128,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_d_polarity,Paramètre (canonique),SYNAPTIC TRACK,TENSOR / CURVE D // DRIFT (T5),UNI / BI,UNI / BI,TENSOR Curve D UNI or BI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+tensor.curve_d_polarity,Variante d'emplacement,MICRO CHOICE,TENSOR / Inspector (T5),UNI / BI,UNI / BI,TENSOR Curve D UNI or BI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",variant
+tensor.curve_d_polarity#0,Option,SYNAPTIC TRACK,TENSOR / CURVE D // DRIFT (T5),UNI,UNI,TENSOR Curve D UNI or BI / UNI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_d_polarity#1,Option,SYNAPTIC TRACK,TENSOR / CURVE D // DRIFT (T5),BI,BI,TENSOR Curve D UNI or BI / BI,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",option
+tensor.curve_d_level,Paramètre (canonique),NEXUS Micro,TENSOR / CURVE D // DRIFT (T5),OUTPUT LEVEL,OUTPUT LEVEL,TENSOR Curve D Output Level,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",param
+t5.edit,Hors registre,Hors registre,TENSOR / PATTERN (T5),EDIT,EDIT,EDIT,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.copy,Hors registre,Hors registre,TENSOR / PATTERN (T5),COPY,COPY,COPY,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.paste,Hors registre,Hors registre,TENSOR / PATTERN (T5),PASTE,PASTE,PASTE,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.length.minus,Hors registre,Hors registre,TENSOR / PATTERN (T5),LENGTH −,LENGTH −,LENGTH −,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.length.plus,Hors registre,Hors registre,TENSOR / PATTERN (T5),LENGTH +,LENGTH +,LENGTH +,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.follow,Hors registre,Hors registre,TENSOR / PATTERN (T5),EDIT FOLLOWS PLAY,EDIT FOLLOWS PLAY,EDIT FOLLOWS PLAY,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.run,Hors registre,Hors registre,TENSOR / TRANSPORT (T5),RUN,RUN,RUN,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.reset,Hors registre,Hors registre,TENSOR / TRANSPORT (T5),RESET,RESET,RESET,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.resync,Hors registre,Hors registre,TENSOR / TRANSPORT (T5),RESYNC,RESYNC,RESYNC,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.help,Hors registre,Hors registre,TENSOR / TRANSPORT (T5),HELP,HELP,HELP,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.bank.a,Hors registre,Hors registre,TENSOR / PATTERN (T5),A,A,A,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",nav
+t5.bank.b,Hors registre,Hors registre,TENSOR / PATTERN (T5),B,B,B,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",nav
+t5.grid,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),SEQUENCER,SEQUENCER,SEQUENCER,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose,Hors registre,Hors registre,TENSOR / COMPOSE (T5),COMPOSE,COMPOSE,COMPOSE,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.drift,Hors registre,Hors registre,TENSOR / DRIFT (T5),CURVE A-D,CURVE A-D,CURVE A-D,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",nav
+t5.mode,Hors registre,Hors registre,TENSOR / DRIFT (T5),STEPPED / LINEAR,STEPPED / LINEAR,STEPPED / LINEAR,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.keys,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),KEYS,KEYS,KEYS,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",nav
+t5.grid.a,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),CV A,CV A,CV A,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",nav
+t5.grid.b,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),CV B,CV B,CV B,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",nav
+t5.grid.c,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),CV C,CV C,CV C,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",nav
+t5.grid.d,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),CV D,CV D,CV D,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",nav
+t5.grid.oct.minus,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),OCT −,OCT −,OCT −,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.oct.plus,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),OCT +,OCT +,OCT +,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.page1,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),01–32,01–32,01–32,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",nav
+t5.grid.page2,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),33–64,33–64,33–64,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",nav
+t5.grid.follow,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),FOLLOW,FOLLOW,FOLLOW,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.numbers,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),STEP,STEP,STEP,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.draw,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),KEYS,KEYS,KEYS,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.field,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),GATE,GATE,GATE,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.gate,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),GATE,GATE,GATE,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.rest,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),REST,REST,REST,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.tie,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),TIE,TIE,TIE,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.note.minus,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),NOTE −,NOTE −,NOTE −,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.note.plus,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),NOTE +,NOTE +,NOTE +,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.level.minus,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),LEVEL −,LEVEL −,LEVEL −,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.level.plus,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),LEVEL +,LEVEL +,LEVEL +,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.length.minus,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),LENGTH −,LENGTH −,LENGTH −,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.length.plus,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),LENGTH +,LENGTH +,LENGTH +,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.probability.minus,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),PROBABILITY −,PROBABILITY −,PROBABILITY −,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.grid.probability.plus,Hors registre,Hors registre,TENSOR / SEQUENCER (T5),PROBABILITY +,PROBABILITY +,PROBABILITY +,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.random,Hors registre,Hors registre,TENSOR / COMPOSE (T5),RANDOM V6,RANDOM V6,RANDOM V6,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.alter,Hors registre,Hors registre,TENSOR / COMPOSE (T5),ALTER V3,ALTER V3,ALTER V3,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.all,Hors registre,Hors registre,TENSOR / COMPOSE (T5),ALL,ALL,ALL,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.keys,Hors registre,Hors registre,TENSOR / COMPOSE (T5),KEYS,KEYS,KEYS,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.gate,Hors registre,Hors registre,TENSOR / COMPOSE (T5),GATE,GATE,GATE,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.a,Hors registre,Hors registre,TENSOR / COMPOSE (T5),CV A,CV A,CV A,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.b,Hors registre,Hors registre,TENSOR / COMPOSE (T5),CV B,CV B,CV B,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.c,Hors registre,Hors registre,TENSOR / COMPOSE (T5),CV C,CV C,CV C,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.d,Hors registre,Hors registre,TENSOR / COMPOSE (T5),CV D,CV D,CV D,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.musical,Hors registre,Hors registre,TENSOR / COMPOSE (T5),MUSICAL,MUSICAL,MUSICAL,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.free,Hors registre,Hors registre,TENSOR / COMPOSE (T5),FREE,FREE,FREE,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.curve,Hors registre,Hors registre,TENSOR / COMPOSE (T5),CURVE,CURVE,CURVE,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.range,Hors registre,Hors registre,TENSOR / COMPOSE (T5),MIDI RANGE LOW / HIGH,MIDI RANGE LOW / HIGH,MIDI RANGE LOW / HIGH,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.low.minus,Hors registre,Hors registre,TENSOR / COMPOSE (T5),LOW −,LOW −,LOW −,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.low.plus,Hors registre,Hors registre,TENSOR / COMPOSE (T5),LOW +,LOW +,LOW +,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.high.minus,Hors registre,Hors registre,TENSOR / COMPOSE (T5),HIGH −,HIGH −,HIGH −,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.high.plus,Hors registre,Hors registre,TENSOR / COMPOSE (T5),HIGH +,HIGH +,HIGH +,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.root,Hors registre,Hors registre,TENSOR / COMPOSE (T5),ROOT,ROOT,ROOT,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.scale,Hors registre,Hors registre,TENSOR / COMPOSE (T5),SCALE FILTER,SCALE FILTER,SCALE FILTER,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.amount,Hors registre,Hors registre,TENSOR / COMPOSE (T5),AMOUNT,AMOUNT,AMOUNT,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.density,Hors registre,Hors registre,TENSOR / COMPOSE (T5),DENSITY,DENSITY,DENSITY,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.tie,Hors registre,Hors registre,TENSOR / COMPOSE (T5),TIE,TIE,TIE,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.execute,Hors registre,Hors registre,TENSOR / COMPOSE (T5),RANDOM A1,RANDOM A1,RANDOM A1,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.compose.diagnostic,Hors registre,Hors registre,TENSOR / COMPOSE (T5),DIAG EXPORT,DIAG EXPORT,DIAG EXPORT,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",action
+t5.pattern,Hors registre,Hors registre,TENSOR / PATTERN (T5),PATTERN,PATTERN,PATTERN,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",static
+t5.transport,Hors registre,Hors registre,TENSOR / TRANSPORT (T5),TRANSPORT,TRANSPORT,TRANSPORT,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",static
+t5.length,Hors registre,Hors registre,TENSOR / PATTERN (T5),LENGTH,LENGTH,LENGTH,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",static
+t5.lanes,Hors registre,Hors registre,TENSOR / TRANSPORT (T5),SWING LANES,SWING LANES,SWING LANES,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",static
+t5.status,Hors registre,Hors registre,TENSOR / TRANSPORT (T5),STATUS,STATUS,STATUS,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",state
+t5.play,Hors registre,Hors registre,TENSOR / PATTERN (T5),PLAY,PLAY,PLAY,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",state
+t5.next,Hors registre,Hors registre,TENSOR / PATTERN (T5),NEXT,NEXT,NEXT,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",state
+t5.step,Hors registre,Hors registre,TENSOR / TRANSPORT (T5),STEP,STEP,STEP,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",state
+t5.gate,Hors registre,Hors registre,TENSOR / TRANSPORT (T5),GATE,GATE,GATE,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",state

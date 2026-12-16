@@ -38,6 +38,8 @@
 #include "ui/MainEditor.h"
 #include "ui/MicroChoice.h"
 #include "ui/r2/Labels.h"
+#include "ui/r2/ComponentIds.h"
+#include "ui/TensorView.h"
 
 using namespace sbd;
 using namespace sbd::ui;
@@ -157,6 +159,11 @@ void testB204Application() {
   const std::set<std::string> renamedIds{"action:bar.drone", "action:bar.authorize", "action:sound.chain.capture", "action:eng.captures.now", "action:eng.state.drone"};
   int zSeen = 0, zR1 = 0, zFitsBad = 0;  // listes de type Z (wt.za.type, wt.zb.type) relevées : gabarit R1, troncature
   std::map<std::string, int> zBlock;      // raisons de repli 0.4.1 des listes de type Z (information)
+  // T5 est évalué séparément, y compris si une occurrence historique
+  // échoue. La présence d'un mot dans une autre plaque ne le valide pas.
+  std::set<int> soundIds, tensorIds, aliases;
+  std::set<std::string> tensorLabels, tensorOptions, mounted;
+  int t5Bad = 0, t5States = 0, t5Contexts = 0;
   auto record = [&](BoundControl* b) {
     ++controls;
     const std::string ref = paramSpec(b->boundId()).stableId;
@@ -174,6 +181,24 @@ void testB204Application() {
         zFitsBad += mc->textFits() ? 0 : 1;
       }
     }
+    if (isTensorParam(b->boundId())) {
+      auto& c = b->asComponent();
+      if (m->inspector().isParentOf(&c)) aliases.insert(idx(b->boundId()));
+      else tensorIds.insert(idx(b->boundId()));
+      if (c.getComponentID() != ids::param(b->boundId())) ++t5Bad;
+      const auto label = b->labelShown().toStdString();
+      const auto* exact = labels::validatedAlias(ref, b->labelFamily(), -1, label, false);
+      if (!exact || label != exact) ++t5Bad;
+      tensorLabels.insert(k2(ref, b->labelFamily()));
+      const auto list = b->optionsShown();
+      if (list.size() != choiceCount(b->boundId())) ++t5Bad;
+      for (int i = 0; i < list.size(); ++i) {
+        const auto text = list[i].toStdString();
+        const auto* option = labels::validatedAlias(ref, "SYNAPTIC TRACK", i, text, false);
+        if (!option || text != option || text != choiceLabel(b->boundId(), i)) ++t5Bad;
+        tensorOptions.insert(k2(ref, std::to_string(i)));
+      }
+    } else soundIds.insert(idx(b->boundId()));
     shown[k2(ref, b->labelFamily())].insert(b->labelShown().toStdString());
     const auto opts = b->optionsShown();
     if (!opts.isEmpty()) {
@@ -224,7 +249,7 @@ void testB204Application() {
   // collect : relevé des commandes (exploration) et des boutons ; all : tous les contextes (sinon Performance, Traitements,
   // Diagnostics)
   auto visit = [&](bool collect, bool all, bool perfOnly = false) {
-    for (int s = 0; s < 3; ++s)
+    for (int s = 0; s < 4; ++s)
       for (int t = 0; t < m->numTabs(s); ++t)
         for (int k = 0; k < m->numSubContexts(s, t); ++k) {
           const auto name = m->contextName(s, t, k);
@@ -235,7 +260,14 @@ void testB204Application() {
           for (int r = 0; r < 6; ++r) m->refreshNow();  // cadences des vues (disposition, diagnostics, états)
           if (collect) {
             ++contexts;
+            const int start = states;
+            if (s == 3) m->selectParam(ParamId::WtX);
             explore({}, 0, {});
+            if (s == 3) {
+              ++t5Contexts;
+              t5States += states - start;
+              if (states - start != 74) ++t5Bad;
+            }
             std::vector<juce::Component*> comps;
             collectAll(*m, comps);
             for (auto* c : comps)
@@ -269,6 +301,65 @@ void testB204Application() {
     visit(true, true, true);  // COMPACT
     m->setSize(1440, 900);
     m->setInspectorOpen(true);
+    // L'Inspector peut ajouter une seconde famille (pattern et cinq
+    // sélecteurs à segments). Lire les 46 véritables alias, sans écriture.
+    m->showSubContext(3, 0, 0);
+    for (int i = kNumSoundParams; i < kNumParams; ++i) {
+      m->selectParam(static_cast<ParamId>(i));
+      m->refreshLayout();
+      for (auto* b : m->visibleControls())
+        if (m->inspector().isParentOf(&b->asComponent()) && idx(b->boundId()) == i) record(b);
+    }
+    m->selectParam(ParamId::WtX);
+    // Inclure les deux touches de banque compactes et les cellules propres
+    // à ALTER. Vérifier les titres réels et les zones de la grille montée.
+    std::vector<juce::Component*> components;
+    collectAll(*m, components);
+    auto match = [&](const juce::String& id, const juce::String& title) {
+      const auto ref = id.fromFirstOccurrenceOf(":", false, false).replaceCharacter('/', '.').toStdString();
+      const auto text = title.toStdString();
+      const auto* alias = labels::validatedAlias(ref, nomen::kOut, -1, text, false);
+      if (!ids::isRegistered(id) || !alias || text != alias) ++t5Bad;
+      else mounted.insert(k2(ref, text));
+    };
+    for (auto* c : components) {
+      auto* view = dynamic_cast<TensorView*>(c);
+      if (!view || !m->isVisibleInEditor(view)) continue;
+      auto& grid = view->grid();
+      for (int i = 0; i < static_cast<int>(TensorGrid::Zone::Policy); ++i) {
+        const auto box = grid.box(static_cast<TensorGrid::Zone>(i));
+        if (box.isEmpty() || !grid.getLocalBounds().contains(box)) ++t5Bad;
+        match(tensorGridId(i), tensorGridCaption(i));
+      }
+      for (auto* part : std::initializer_list<juce::Component*>{&view->tracks(), &view->mode(), &grid, &view->compose()})
+        match(part->getComponentID(), part->getTitle());
+      auto& compose = view->compose();
+      using Z = TensorCompose::Zone;
+      const auto initial = p.snapshotState();
+      for (bool alternate : {false, true}) {
+        m->setSize(alternate ? 960 : 1440, alternate ? 640 : 900);
+        m->refreshLayout();
+        if (alternate) compose.control(Z::Alter).keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+        if (compose.altering() != alternate) ++t5Bad;
+        for (int i = 0; i < static_cast<int>(TensorCommand::Count); ++i) {
+          auto& key = view->button(static_cast<TensorCommand>(i));
+          if (m->isVisibleInEditor(&key) && !key.getBounds().isEmpty()) match(key.getComponentID(), key.getTitle());
+        }
+        for (int i = 0; i < static_cast<int>(Z::Count); ++i) {
+          const auto zone = static_cast<Z>(i);
+          auto& key = compose.control(zone);
+          if (!m->isVisibleInEditor(&key) || key.getBounds().isEmpty()) continue;
+          if (zone == Z::Execute && alternate) {
+            if (key.getTitle() != "ALTER A1") ++t5Bad;
+          } else match(key.getComponentID(), key.getTitle());
+        }
+      }
+      compose.control(Z::Random).keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+      if (compose.altering() || p.snapshotState() != initial) ++t5Bad;
+      break;  // la disposition peut avoir reconstruit les autres vues
+    }
+    m->setSize(1440, 900);
+    m->refreshLayout();
     // projet restauré avec un armement (filtre WT F1 armé) et le Drone configuré : exécution suspendue (ARMED, SUSPENDED,
     // Drone CONFIGURÉ · SUSPENDU)
     setParam(p, ParamId::FltWtType, 1.0f);
@@ -342,7 +433,7 @@ void testB204Application() {
           ev.deferredSeen.insert(ref);
           continue;
         }
-        if (trace.count(k2(ref, lab)) > 0) {
+        if (trace.count(k2(ref, lab)) > 0 || mounted.count(k2(ref, lab)) > 0) {
           ++ev.appliedOut;
           continue;
         }
@@ -395,7 +486,9 @@ void testB204Application() {
   // bijection (NAM-03) : tout libellé peint d'une commande liée ou d'une option provient de la table (libellé validé de sa
   // référence, ou texte hors registre validé effectivement rendu, ex. FM INDEX sur une commande de route)
   std::set<std::string> outTexts;
-  for (const auto& tr : trace) outTexts.insert(tr.substr(tr.find('\x1f') + 1));
+  for (const auto& tr : trace)
+    if (tr.rfind("t5.", 0) != 0 && tr.rfind("space.tensor", 0) != 0)
+      outTexts.insert(tr.substr(tr.find('\x1f') + 1));
   int outsideTable = 0;
   std::string firstOutside;
   const auto macroNames = p.macroNames();
@@ -440,7 +533,15 @@ void testB204Application() {
   }
   if (ed) p.editorBeingDeleted(ed.get());
   ed.reset();
-  const bool invariants = m != nullptr && hostBad == 0 && params.size() == kNumParams && optionCountBad == 0 && buttonsBad == 0 && buttonsChecked > 0;
+  for (const auto& e : labels::table())
+    if (std::string(e.location).find("(T5)") != std::string::npos && outOfRegistry(e.family) &&
+        !trace.count(k2(e.ref, e.shortLabel)) && !mounted.count(k2(e.ref, e.shortLabel))) ++t5Bad;
+  const bool t5Exact = t5Contexts == 4 && t5States == 296 && tensorIds.size() == 46 && aliases == tensorIds &&
+                       tensorLabels.size() == 52 && tensorOptions.size() == 104 && mounted.size() == 64 && t5Bad == 0;
+  tk::info("P1-APPLY / B204-APPLY : son %d, T5 %d commandes, %d alias, %d legendes, %d options, %d hors registre montes, %d contextes, %d etats, %d ecarts",
+           int(soundIds.size()), int(tensorIds.size()), int(aliases.size()), int(tensorLabels.size()),
+           int(tensorOptions.size()), int(mounted.size()), t5Contexts, t5States, t5Bad);
+  const bool invariants = t5Exact && soundIds.size() == 735 && m != nullptr && hostBad == 0 && params.size() == kNumParams && optionCountBad == 0 && buttonsBad == 0 && buttonsChecked > 0;
   {
     const int applied = p1.appliedCtl + p1.appliedVariant + p1.appliedOpt + p1.appliedOut;
     const bool closed = p1.deferredSeen == deferredP1();
@@ -460,7 +561,7 @@ void testB204Application() {
     const bool closed = all.deferredSeen == deferredAll();
     const bool retiredClosed = all.retiredSeen == retiredR2J() && all.retiredStill == 0;  // liste R2-J fermée : chaque ligne retrouvée, absente
     const bool ok = invariants && all.total == 2214 + 2 + 66 /* R2-K : K-LABEL-ADDITIONS.csv */ + 630 /* R2-M : M-LABEL-ADDITIONS.csv */ +
-                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 230 /* T5 */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
                     held == 0 && retiredClosed;
     TK_CHECK(ok);
     tk::result("B204-APPLY", ok,

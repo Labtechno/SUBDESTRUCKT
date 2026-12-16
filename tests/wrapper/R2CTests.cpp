@@ -691,6 +691,7 @@ void testR2CBar() {
   // ---- BAR-R1, WS-P13, WS-P15, BAR-AUTO : états initial puis suspendu
   int cells = 0, notR1 = 0, cut = 0, overlap = 0, outside = 0, rowBad = 0, undoMin = 100000, redoMin = 100000;
   int p15 = 0, p15Bad = 0;
+  int visits = 0, newCells = 0, newR1 = 0, newCut = 0, newGeometry = 0;
   std::string firstR1, first15;
   struct AutoSeen {
     juce::String text;
@@ -700,10 +701,10 @@ void testR2CBar() {
   std::map<std::string, AutoSeen> seen;  // "<état>@<largeur>"
   int autoSpaceBad = 0, autoCountBad = 0, authBad = 0;
   const auto sweep = [&](const char* stateName) {
-    // BAR-R1 : trois largeurs de référence, trois espaces
+    // BAR-R1 : trois largeurs de référence, quatre espaces
     for (const auto& sz : {juce::Point<int>{960, 640}, juce::Point<int>{1440, 900}, juce::Point<int>{1920, 1200}}) {
       juce::String autoText0;
-      for (int space = 0; space < 3; ++space) {
+      for (int space = 0; space < 4; ++space) {
         rig.host->setSize(sz.x, sz.y);
         m->setSize(sz.x, sz.y);
         m->setZoomPercent(100);
@@ -713,6 +714,8 @@ void testR2CBar() {
         rig.blocks(1);
         rig.ticks(2);
         const std::string cfg = std::string(stateName) + " " + std::to_string(sz.x) + " espace " + std::to_string(space);
+        ++visits;
+        const int before = cells, badR1 = notR1, clipped = cut, conflicts = rowBad + overlap + outside;
         const auto parts = barParts(*m);
         for (auto* c : parts) {
           const auto b = c->getBounds();
@@ -762,7 +765,13 @@ void testR2CBar() {
         // du bandeau compacté à la demande du propriétaire du 2026-12-07, comme BAR-01)
         const int row1 = sz.x >= 1280 ? 44 : 47, row2 = sz.x >= 1280 ? 44 : 49;
         for (auto* c : parts) rowBad += (c->getBottom() <= row1 || c->getY() >= row2) ? 0 : 1;
-        // BAR-AUTO : état lu dans la barre, identique dans les trois espaces ; AUTHORIZE si et seulement si suspendu
+        if (space == 3) {
+          newCells += cells - before;
+          newR1 += notR1 - badR1;
+          newCut += cut - clipped;
+          newGeometry += rowBad + overlap + outside - conflicts;
+        }
+        // BAR-AUTO : état lu dans la barre, identique dans les quatre espaces ; AUTHORIZE si et seulement si suspendu
         auto& ah = m->autonomyDisplay();
         const juce::String text = ah.isVisible() && !ah.data().rows.empty() ? ah.data().rows[0].value : juce::String();
         if (space == 0) {
@@ -809,7 +818,7 @@ void testR2CBar() {
     for (const auto& sz : {juce::Point<int>{1440, 900}, juce::Point<int>{960, 640}, juce::Point<int>{1920, 1200}}) {
       juce::Rectangle<int> panic0, peak0;
       for (int z : {75, 100, 125, 150})
-        for (int space = 0; space < 3; ++space) {
+        for (int space = 0; space < 4; ++space) {
           rig.host->setSize(sz.x, sz.y);
           m->setSize(sz.x, sz.y);
           m->setZoomPercent(z);
@@ -860,18 +869,20 @@ void testR2CBar() {
   const bool panicAuth = m->authorizeButton().isVisible() == rig.p->autonomySuspended();
 
   {
-    const bool ok = cells > 0 && notR1 == 0 && cut == 0 && overlap == 0 && outside == 0 && rowBad == 0;
+    tk::info("BAR-R1 : anciens %d cellules hors R1 %d ; TENSOR %d cellules hors R1 %d, coupes %d, geometrie %d",
+             cells - newCells, notR1 - newR1, newCells, newR1, newCut, newGeometry);
+    const bool ok = visits == 24 && newCells > 0 && cells > 0 && notR1 == 0 && cut == 0 && overlap == 0 && outside == 0 && rowBad == 0;
     TK_CHECK(ok);
     tk::result("BAR-R1", ok,
-               "960, 1440 et 1920 px x 3 espaces x 2 etats (initial, suspendu) : %d cellules, onglets, afficheurs et listes de la barre : hors gabarit R1 %d, textes coupes %d, "
+               "960, 1440 et 1920 px x 4 espaces x 2 etats (initial, suspendu) : %d cellules, onglets, afficheurs et listes de la barre : hors gabarit R1 %d, textes coupes %d, "
                "chevauchements %d, hors barre %d, a cheval sur les deux rangees %d%s%s",
                cells, notR1, cut, overlap, outside, rowBad, firstR1.empty() ? "" : " ; premier : ", firstR1.c_str());
     const bool ok13 = undoMin >= 50 && redoMin >= 50 && undoMin < 100000;
     TK_CHECK(ok13);
     tk::result("WS-P13", ok13, "largeur minimale relevee : UNDO %d px, REDO %d px (seuil 50)", undoMin, redoMin);
-    const bool ok15 = p15 == 72 && p15Bad == 0;
+    const bool ok15 = p15 == 96 && p15Bad == 0;
     TK_CHECK(ok15);
-    tk::result("WS-P15", ok15, "PANIC et crete : %d verifications (3 tailles x 4 zooms x 3 espaces x 2 etats), entiers, visibles, memes bornes a tous les zooms ; ecarts %d%s%s", p15,
+    tk::result("WS-P15", ok15, "PANIC et crete : %d verifications (3 tailles x 4 zooms x 4 espaces x 2 etats), entiers, visibles, memes bornes a tous les zooms ; ecarts %d%s%s", p15,
                p15Bad, first15.empty() ? "" : " premier ", first15.c_str());
   }
   {

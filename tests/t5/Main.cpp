@@ -153,6 +153,13 @@ int main(int argc, char** argv) {
       {"T5-DIAG-01", t5::diagTest, "journal local et fermeture du dialogue"},
       {"T5-UNDO-01", t5::undoTest, "historique commun et abandon des gestes"},
       {"T5-ISOL-01", t5::isolTest, "isolation du son, des instances et des projets"},
+      {"T5-BAR-01", t5::barTest, "navigation, états et limites de la barre commune"},
+      {"T5-LAY-01", t5::layTest, "géométrie T4 et accès aux deux pages"},
+      {"T5-STYLE-01", t5::styleTest, "composants peints, polices, couleurs et géométrie"},
+      {"T5-INS-01", t5::insTest, "alias, historique et Pattern effectif"},
+      {"T5-KEY-01", t5::keyTest, "gestes JUCE, ordre du focus et fermetures"},
+      {"T5-HELP-01", t5::helpTest, "aides approuvées, substitutions et indépendance"},
+      {"T5-COST-01", t5::costTest, "rafraîchissement et dessin, 4 séries de 300 ticks"},
 #endif
   };
   int checks = 0, failures = 0;

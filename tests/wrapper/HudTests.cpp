@@ -310,12 +310,14 @@ void testHudIntegration() {
   // partagé avec ses données publiées), sur toute sa surface opaque, et entièrement visible ; zooms 75, 100 et 150 %.
   {
     int seen = 0, diffPx = 0, comparedPx = 0, hidden = 0, sizeMismatch = 0;
+    int tensorViews = 0, tensorBad = 0, tensorPixels = 0, tensorDelta = 0;
     juce::String worst;
     for (int z : {75, 100, 150}) {
       // à 150 %, fenêtre agrandie d'autant (2160 x 1350) : même disposition logique qu'à 100 %, sans défilement
       m.setSize(z == 150 ? 2160 : 1440, z == 150 ? 1350 : 900);
       m.setZoomPercent(z);
-      for (const auto& st : {std::pair<int, int>{0, 0}, std::pair<int, int>{2, 8}}) {
+      for (const auto& st : {std::pair<int, int>{0, 0}, std::pair<int, int>{2, 8}, std::pair<int, int>{3, 0}}) {
+        const int base = comparedPx, delta = diffPx, issues = hidden + sizeMismatch;
         m.showSubTab(st.first, st.second);
         m.refreshLayout();
         for (int k = 0; k < 2; ++k) m.refreshNow();
@@ -363,13 +365,21 @@ void testHudIntegration() {
           if (d > 0 && worst.isEmpty()) worst = juce::String(typeid(*c).name()) + " @" + juce::String(z) + " : " + juce::String(d) + " px";
           diffPx += d;
         }
+        if (st.first == 3) {
+          ++tensorViews;
+          tensorBad += comparedPx == base || diffPx != delta || hidden + sizeMismatch != issues;
+          tensorPixels += comparedPx - base;
+          tensorDelta += diffPx - delta;
+        }
       }
     }
     m.setSize(1440, 900);
     m.setZoomPercent(100);
     m.showSubTab(0, 0);
     m.refreshLayout();
-    const bool ok = seen >= 12 && diffPx == 0 && hidden == 0 && sizeMismatch == 0 && comparedPx > 0;
+    tk::info("HUD-CTX : initial %d px, ecarts %d ; TENSOR %d zooms, %d px, ecarts %d, cas incorrects %d",
+             comparedPx - tensorPixels, diffPx - tensorDelta, tensorViews, tensorPixels, tensorDelta, tensorBad);
+    const bool ok = tensorViews == 3 && tensorBad == 0 && seen >= 12 && diffPx == 0 && hidden == 0 && sizeMismatch == 0 && comparedPx > 0;
     TK_CHECK(ok);
     tk::result("HUD-CTX", ok, "HUD en contexte reel (3 zooms) : %d afficheurs, %d px opaques compares, ecarts %d%s%s, partiellement caches %d, transformation hors perimetre %d",
                seen, comparedPx, diffPx, worst.isEmpty() ? "" : " : ", worst.toRawUTF8(), hidden, sizeMismatch);

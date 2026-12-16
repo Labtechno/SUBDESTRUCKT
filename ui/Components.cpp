@@ -382,6 +382,7 @@ ContinuousControl::~ContinuousControl() {
 }
 
 void ContinuousControl::cancelGesture() {
+  ++tensorMenu_;
   if (!link_.isTensor() || (!dragging_ && !link_.pending() && !entry_)) return;
   dragging_ = false;
   link_.cancel();
@@ -1285,7 +1286,7 @@ void ContinuousControl::mouseDown(const juce::MouseEvent& e) {
   if (link_.isTensor()) {
     if (!isValueEditable() || entry_ != nullptr) return;
     const bool reset = e.mods.isCommandDown() || e.mods.isCtrlDown();
-    if (e.mods.isPopupMenu() && !reset) return;
+    if (e.mods.isPopupMenu() && !reset) return showMenu();
     juce::Component::SafePointer<ContinuousControl> self(this);
     if (isShowing()) grabKeyboardFocus();
     if (!self) return;
@@ -1502,6 +1503,7 @@ bool ContinuousControl::keyPressed(const juce::KeyPress& k) {
   if (link_.isTensor()) {
     const auto code = k.getKeyCode();
     if (code == juce::KeyPress::escapeKey && inGesture()) return cancelGesture(), true;
+    if (code == juce::KeyPress::F10Key && k.getModifiers().isShiftDown()) return showMenu(), true;
     if (inGesture()) return false;
     if (code == juce::KeyPress::upKey || code == juce::KeyPress::rightKey) return userSet(link_.base() + 1), true;
     if (code == juce::KeyPress::downKey || code == juce::KeyPress::leftKey) return userSet(link_.base() - 1), true;
@@ -1542,7 +1544,7 @@ void ContinuousControl::beginNumericEntry() {
   if (!isValueEditable()) return;
   if (link_.isTensor()) {
     if (dragging_) return;
-    link_.begin();
+    if (!link_.pending()) link_.begin();
     if (!link_.pending()) return;
     tick();
   }
@@ -1613,10 +1615,10 @@ juce::String signedPercent(float depth) {
 juce::PopupMenu ContinuousControl::buildMenu() {
   const auto& s = paramSpec(id_);
   juce::PopupMenu m;
-  if (link_.isTensor()) return m;
   m.addSectionHeader(juce::String(s.name));  // R2-T (validé le 2026-12-05, 21 h 53) : sans identifiant interne
   m.addItem(1, juce::String::fromUTF8("Type a value…"), isValueEditable());
   m.addItem(2, juce::String::fromUTF8("Reset (default ") + displayValue(id_, s.defaultValue) + ")", isValueEditable());
+  if (link_.isTensor()) return m;
   if (MidiLearnMap::learnableParam(idx(id_))) m.addItem(3, "MIDI Learn");
   m.addItem(4, "Inspect / modulate");
   if (ctx_.modRings && paramModulatable(id_)) {  // R2-O (O-1d) : modulation au clic droit
@@ -1646,6 +1648,7 @@ juce::PopupMenu ContinuousControl::buildMenu() {
 }
 
 void ContinuousControl::menuChosen(int r) {
+  if (link_.isTensor() && r != 1 && r != 2) return cancelGesture();
   if (r == 1) beginNumericEntry();
   if (r == 2) resetToDefault();
   if (r == 3 && ctx_.requestLearn) ctx_.requestLearn(id_);
@@ -1688,6 +1691,21 @@ void ContinuousControl::menuChosen(int r) {
 }
 
 void ContinuousControl::showMenu() {
+  if (link_.isTensor()) {
+    if (inGesture() || !isValueEditable()) return;
+    link_.begin();
+    if (!link_.pending()) return;
+    const auto ticket = ++tensorMenu_;
+    ++menuOpens_;
+    juce::Component::SafePointer<ContinuousControl> self(this);
+    if (ctx_.select) ctx_.select(id_);
+    if (!self || !link_.pending()) return;
+    buildMenu().showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withDeletionCheck(*this),
+                             [self, ticket](int result) {
+      if (self && self->tensorMenu_ == ticket && self->link_.pending()) self->menuChosen(result);
+    });
+    return;
+  }
   ++menuOpens_;
   juce::Component::SafePointer<ContinuousControl> safe(this);
   buildMenu().showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [safe](int r) {
@@ -2284,12 +2302,31 @@ int TabStrip::r1Width() const {
   const float margin = 400.0f - sbd::r2::trackArea(probe, sbd::r2::TrackMode::Tabs, false).getWidth();
   return static_cast<int>(std::ceil(total + margin)) + 1;
 }
+namespace {
+int spaceTextWidth(const juce::String& name, float height) {
+  const auto font = day::painter().font(height, day::Face::bold, 0.f);
+  return static_cast<int>(std::ceil(juce::GlyphArrangement::getStringWidth(font, name))) + 14;
+}
+}
+int TabStrip::spaceWidth() const {
+  int width = 0;
+  for (const auto& name : names_) width += spaceTextWidth(name, spaceFont());
+  return width;
+}
 int TabStrip::preferredWidth() const {
+  if (spaceBar_) return std::max(r1Width(), spaceWidth());
   float w = 0.0f;
   for (const auto& n : names_) w += juce::GlyphArrangement::getStringWidth(uiFont(tok::fontLabel, true), n) + 22.0f;
   return static_cast<int>(std::ceil(w));
 }
 juce::Rectangle<float> TabStrip::tabRect(int k) const {
+  if (spaceBar_ && juce::isPositiveAndBelow(k, names_.size())) {
+    const int extra = getWidth() - spaceWidth();
+    int x = extra * k / names_.size();
+    for (int i = 0; i < k; ++i) x += spaceTextWidth(names_[i], spaceFont());
+    const int w = spaceTextWidth(names_[k], spaceFont()) + extra * (k + 1) / names_.size() - extra * k / names_.size();
+    return juce::Rectangle<int>(x, 0, w, getHeight()).toFloat();
+  }
   if (day::workflow(*this) && getHeight() >= 32 && !names_.isEmpty()) {
     const float w = float(getWidth()) / names_.size();
     return {w*k, 0.f, w, float(getHeight())};
@@ -2305,8 +2342,28 @@ juce::Rectangle<float> TabStrip::tabRect(int k) const {
   }
   return {};
 }
-bool TabStrip::textFits() const { return r1() || preferredWidth() <= getWidth(); }
+bool TabStrip::textFits() const {
+  if (spaceBar_) return spaceWidth() <= getWidth();
+  return r1() || preferredWidth() <= getWidth();
+}
 void TabStrip::paint(juce::Graphics& g) {
+  if (spaceBar_) {
+    for (int i = 0; i < count(); ++i) {
+      auto r = tabRect(i).reduced(2.f, 2.f);
+      if (i == current_ || i == hover_) {
+        g.setColour(juce::Colours::white.withAlpha(i == current_ ? .92f : .45f));
+        g.fillRoundedRectangle(r, 4.f);
+      }
+      day::painter().text(g, r, names_[i], spaceFont(), day::graphite, day::Face::bold,
+                          juce::Justification::centred, 0.f);
+      if (i == current_) {
+        g.setColour(day::graphite);
+        g.fillRoundedRectangle(r.removeFromBottom(2.5f).reduced(6, 0), 1.25f);
+        if (focusShown(*this, false)) g.drawRoundedRectangle(tabRect(i).reduced(1), 4, 1.3f);
+      }
+    }
+    return;
+  }
   if (day::active(*this) && !names_.isEmpty()) {
     if (day::workflow(*this) && getHeight() >= 32) {
       for (int k=0;k<names_.size();++k) {
@@ -2357,6 +2414,7 @@ void TabStrip::paint(juce::Graphics& g) {
   }
 }
 void TabStrip::mouseDown(const juce::MouseEvent& e) {
+  if (spaceBar_ && isShowing()) grabKeyboardFocus();
   for (int k = 0; k < names_.size(); ++k)
     if (tabRect(k).contains(e.position)) {
       setCurrent(k);

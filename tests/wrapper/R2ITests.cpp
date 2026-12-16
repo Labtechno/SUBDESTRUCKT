@@ -41,6 +41,7 @@
 #include "ui/SoundLayout.h"
 #include "ui/SymbioticLook.h"
 #include "ui/TelemetryWatch.h"
+#include "ui/TensorView.h"
 #include "ui/Views.h"
 #include "ui/r2/R2Flow.h"
 #include "ui/r2/R2Hud.h"
@@ -184,21 +185,39 @@ void testTooltips() {
     return;
   }
   std::set<juce::String> texts;
-  int contexts = 0;
+  int contexts = 0, tensorContexts = 0;
+  std::set<juce::String> legacyTexts;
+  std::set<juce::String> tensorTexts;
   for (const auto sz : kSizes)
     for (bool insp : {false, true}) {
       rig.size(sz.x, sz.y);
       rig.m->setInspectorOpen(insp);
-      for (int s = 0; s < 3; ++s)
+      for (int s = 0; s < 4; ++s)
         for (int tb = 0; tb < rig.m->numTabs(s); ++tb)
           for (int k = 0; k < std::max(1, rig.m->numSubContexts(s, tb)); ++k) {
             rig.go(s, tb, k);
             ++contexts;
-            walk(*rig.m, [&texts](juce::Component& c) {
+            walk(*rig.m, [&](juce::Component& c) {
               if (!c.isShowing()) return;
+              if (auto* tensor = dynamic_cast<TensorView*>(&c)) {
+                if (!tensor->readout().help) tensor->button(TensorCommand::Help).keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+                if (tensor->readout().help && tensor->tracks().selected() == k && s == 3) ++tensorContexts;
+              }
+              if (s == 3 && c.findParentComponentOfClass<TensorView>()) {
+                for (auto lang : {help::Lang::En, help::Lang::Fr}) {
+                  const auto helpText = help::bubbleFor(rig.m->context(), c, c.getLocalBounds().getCentre(), lang);
+                  if (helpText.isNotEmpty()) {
+                    tensorTexts.insert(helpText);
+                    texts.insert(helpText);
+                  }
+                }
+              }
               if (auto* tc = dynamic_cast<juce::TooltipClient*>(&c)) {
                 const auto tip = tc->getTooltip();
-                if (tip.isNotEmpty()) texts.insert(tip);
+                if (tip.isNotEmpty()) {
+                  texts.insert(tip);
+                  if (s < 3) legacyTexts.insert(tip);
+                }
               }
             });
           }
@@ -206,7 +225,7 @@ void testTooltips() {
   rig.m->setInspectorOpen(false);
   auto& lf = rig.m->getLookAndFeel();
   const juce::Rectangle<int> huge(0, 0, 4000, 4000);
-  int cut = 0, boundsBad = 0, oldCut = 0;
+  int cut = 0, boundsBad = 0, oldCut = 0, wide = 0;
   std::string firstCut;
   juce::String longest;
   int longestArea = 0;
@@ -214,6 +233,7 @@ void testTooltips() {
     const auto b = lf.getTooltipBounds(tip, {2000, 2000}, huge);
     const int w = b.getWidth(), h = b.getHeight();
     const auto tl = SymbioticLook::tooltipLayout(tip);
+    if (tensorTexts.count(tip) && tl.getWidth() > 360.f) ++wide;
     // bornes = mise en page arrondie au pixel supérieur, plus les marges
     if (w != static_cast<int>(std::ceil(tl.getWidth())) + 2 * SymbioticLook::kTooltipPadX || h != static_cast<int>(std::ceil(tl.getHeight())) + 2 * SymbioticLook::kTooltipPadY) ++boundsBad;
     // rendu réel dans une image plus haute que la bulle : aucun texte au-delà de ses bornes
@@ -238,10 +258,11 @@ void testTooltips() {
       if (d.getNumLines() > a.getNumLines()) ++oldCut;  // une ligne de plus que la hauteur calculée : dernière ligne coupée
     }
   }
-  const bool ok1 = contexts > 0 && texts.size() > 20 && cut == 0 && boundsBad == 0;
+  const bool ok1 = contexts == 6 * 40 && tensorContexts == 6 * 4 && legacyTexts.size() > 20 && tensorTexts.size() > 20 &&
+                   cut == 0 && boundsBad == 0 && wide == 0;
   TK_CHECK(ok1);
-  tk::result("RI-TIP-01", ok1, "%d bulles distinctes relevees dans %d contextes (3 tailles x Inspector ferme et ouvert) : texte rendu hors de la bulle %d, bornes differentes de la mise en page %d%s",
-             static_cast<int>(texts.size()), contexts, cut, boundsBad, first(firstCut).c_str());
+  tk::result("RI-TIP-01", ok1, "%d bulles distinctes relevees dans %d contextes (3 tailles x Inspector ferme et ouvert, dont %d contextes TENSOR) : texte rendu hors de la bulle %d, bornes differentes de la mise en page %d, TENSOR au-dela de 360 px %d%s",
+             static_cast<int>(texts.size()), contexts, tensorContexts, cut, boundsBad, wide, first(firstCut).c_str());
   // RI-TIP-02 : la plus grande bulle reste dans la fenêtre de 960 x 640, aux quatre coins et au centre
   int outside = 0;
   const juce::Rectangle<int> area(0, 0, 960, 640);
@@ -843,9 +864,9 @@ void testInspector() {
   // d'ouverture) et ouvert (configuration que le banc GC-01 continue de mesurer)
   {
     Rig r;
-    double ms[3][2] = {};
+    double ms[4][2] = {};
     if (r.ok())
-      for (int space = 0; space < 3; ++space)
+      for (int space = 0; space < 4; ++space)
         for (int open = 0; open < 2; ++open) {
           r.m->setInspectorOpen(open == 1);
           r.go(space, 0);
@@ -859,8 +880,8 @@ void testInspector() {
           std::sort(v.begin(), v.end());
           ms[space][open] = v[2];
         }
-    tk::result("RI-INSP-05", r.ok(), "[CONSTAT, non juge] rendu complet a 1440 x 900, mediane de 5, Inspector ferme / ouvert : PERFORMANCE %.1f / %.1f ms ; SOUND DESIGN %.1f / %.1f ms ; ENGINEERING %.1f / %.1f ms",
-               ms[0][0], ms[0][1], ms[1][0], ms[1][1], ms[2][0], ms[2][1]);
+    tk::result("RI-INSP-05", r.ok(), "[CONSTAT, non juge] rendu complet a 1440 x 900, mediane de 5, Inspector ferme / ouvert : PERFORMANCE %.1f / %.1f ms ; SOUND DESIGN %.1f / %.1f ms ; ENGINEERING %.1f / %.1f ms ; TENSOR %.1f / %.1f ms",
+               ms[0][0], ms[0][1], ms[1][0], ms[1][1], ms[2][0], ms[2][1], ms[3][0], ms[3][1]);
   }
 }
 

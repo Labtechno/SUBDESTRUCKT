@@ -37,6 +37,7 @@
 #include "ui/ModEditors.h"
 #include "ui/Monitors.h"
 #include "ui/SymbioticLook.h"
+#include "ui/TensorView.h"
 #include "SoundTabs.h"
 
 using namespace sbd;
@@ -291,6 +292,7 @@ std::string classOf(const juce::Component& c) {
 struct PCtx {
   int space, tab;
   std::string name;
+  int sub = 0;
 };
 
 // périmètre de la phase de code (décisions du 2026-12-05) : PERFORMANCE, les onglets du SOUND DESIGN, ENGINEERING › VOICE /
@@ -299,6 +301,8 @@ std::vector<PCtx> scopeContexts(MainEditor& m) {
   std::vector<PCtx> v{{0, 0, "PERFORMANCE"}};
   for (int t = 0; t < m.numTabs(1); ++t) v.push_back({1, t, ("SOUND DESIGN / " + m.contextName(1, t, 0)).toStdString()});
   v.push_back({2, 4, ("ENGINEERING / " + m.contextName(2, 4, 0)).toStdString()});
+  for (int sub = 0; sub < 4; ++sub)
+    v.push_back({3, 0, std::string("TENSOR / DRIFT ") + "ABCD"[sub], sub});
   return v;
 }
 
@@ -315,6 +319,39 @@ std::vector<PProbe> probesOf(juce::Component& root) {
     if (&c == &root || !c.isShowing() || c.getBounds().isEmpty()) return;
     if (auto* ts = dynamic_cast<TabStrip*>(&c)) {
       for (int k = 0; k < ts->count(); ++k) out.push_back({&c, ts->tabBox(k).getCentre().toInt(), true});
+      return;
+    }
+    if (auto* view = dynamic_cast<TensorView*>(&c)) {
+      for (auto b : {view->memoryBox(), view->transportBox()}) {
+        const int n = b == view->memoryBox() ? 2 : 3;
+        for (int i = 0; i < n; ++i)
+          out.push_back({&c, {b.getX() + (2 * i + 1) * b.getWidth() / (2 * n), b.getCentreY()}, true});
+      }
+      for (auto b : {view->statusBox(), view->lengthBox(), view->seedBox(), view->keyboardBox()})
+        out.push_back({&c, b.getCentre(), true});
+      return;
+    }
+    if (auto* grid = dynamic_cast<TensorGrid*>(&c)) {
+      using Z = TensorGrid::Zone;
+      for (int i = 0; i < static_cast<int>(Z::OutputA); ++i) {
+        const auto z = static_cast<Z>(i);
+        if (z == Z::Policy) continue;  // commande liée, sondée directement
+        out.push_back({&c, grid->box(z).getCentre(), true});
+      }
+      const auto x = grid->box(Z::FieldMenu).getCentreX();
+      const auto draw = grid->box(Z::Draw);
+      for (int i = 0; i < 3; ++i)
+        out.push_back({&c, {x, draw.getY() + (2 * i + 1) * draw.getHeight() / 6}, true});
+      return;
+    }
+    if (auto* strip = dynamic_cast<TensorTrackChoice*>(&c)) {
+      for (int i = 0; i < 4; ++i)
+        if (const auto box = strip->keyBox(i); !box.isEmpty()) out.push_back({&c, box.getCentre(), true});
+      return;
+    }
+    if (auto* keys = dynamic_cast<TensorKeys*>(&c); keys && keys->boundId() == ParamId::TensorPattern) {
+      for (int i = 0; i < 16; ++i)
+        if (const auto key = keys->keyBox(i); !key.isEmpty()) out.push_back({&c, key.getCentre(), true});
       return;
     }
     if (auto* mp = dynamic_cast<MatrixPage*>(&c)) {
@@ -647,6 +684,7 @@ void testR2PText() {
   // VOICE / TUNING, barre du haut ; chaque commande montre sa bulle composée en français et en anglais, traduite
   PRig rig;
   int probed = 0, covered = 0, uncovered = 0, notTranslated = 0, idInBubble = 0;
+  int tensorProbes = 0, tensorCovered = 0, commonProbes = 0, commonCovered = 0;
   std::set<std::string> excluded, holes;
   if (rig.ok()) {
     ModRoute r;
@@ -663,6 +701,13 @@ void testR2PText() {
           continue;
         }
         ++probed;
+        const auto* strip = dynamic_cast<TabStrip*>(pr.c);
+        const bool fourth = strip && strip->getParentComponent() == &rig.m->barComponent() &&
+                            strip->count() == 4 && strip->tabBox(3).contains(pr.at.toFloat());
+        const bool tensor = fourth || dynamic_cast<TensorView*>(pr.c) || pr.c->findParentComponentOfClass<TensorView>();
+        const bool common = !tensor && rig.m->space() == 3;
+        tensorProbes += tensor;
+        commonProbes += common;
         const auto fr = help::bubbleFor(rig.m->context(), *pr.c, pr.at, help::Lang::Fr), en = help::bubbleFor(rig.m->context(), *pr.c, pr.at, help::Lang::En);
         if (fr.isEmpty() || en.isEmpty()) {
           ++uncovered;
@@ -670,6 +715,8 @@ void testR2PText() {
           continue;
         }
         ++covered;
+        tensorCovered += tensor;
+        commonCovered += common;
         const auto lf = help::lines(fr), le = help::lines(en);
         if (lf.phrase == le.phrase || lf.name.isEmpty() || le.name.isEmpty()) ++notTranslated, holes.insert(name + " : non traduit " + lf.name.toStdString());
         std::string w;
@@ -678,6 +725,19 @@ void testR2PText() {
     };
     for (const auto& cx : scopeContexts(*rig.m)) {
       rig.go(cx.space, cx.tab);
+      if (cx.space == 3) {
+        auto* v = firstShowingP<TensorView>(*rig.m);
+        if (!v) { ++uncovered; holes.insert("TENSOR absent"); continue; }
+        rig.m->showSubContext(3, 0, cx.sub);
+        const juce::KeyPress activate(juce::KeyPress::returnKey);
+        if (!v->readout().help) v->button(TensorCommand::Help).keyPressed(activate);
+        if (v->tracks().selected() != cx.sub || !v->readout().help) ++uncovered;
+        using Zone = TensorCompose::Zone;
+        v->compose().control(Zone::Random).keyPressed(activate);
+        probeAll(cx.name + " / RANDOM", *rig.m);
+        v->compose().control(Zone::Alter).keyPressed(activate);
+        if (!v->compose().altering()) ++uncovered;
+      }
       probeAll(cx.name, *rig.m);
     }
     // R2-S (phase S-4, textes validés par le propriétaire) : reste d'ENGINEERING et INSPECTOR, même exigence
@@ -686,11 +746,13 @@ void testR2PText() {
   for (const auto& h : holes) bad.push_back(h);
   std::string ex;
   for (const auto& e : excluded) ex += (ex.empty() ? "" : ", ") + e;
-  const bool ok = tensorHelpText() && rig.ok() && tableOk && noText == 0 && probed > 300 && uncovered == 0 && notTranslated == 0 && idInBubble == 0;
+  tk::info("RP-TXT-01 : bulles FR et EN historiques %d/%d, TENSOR et quatrieme onglet %d/%d, commandes communes revisitees %d/%d",
+           covered - tensorCovered - commonCovered, probed - tensorProbes - commonProbes, tensorCovered, tensorProbes, commonCovered, commonProbes);
+  const bool ok = tensorHelpText() && rig.ok() && tableOk && kNumParams == 781 && noText == 0 && probed > 300 && uncovered == 0 && notTranslated == 0 && idInBubble == 0;
   TK_CHECK(ok);
   tk::result("RP-TXT-01", ok,
              "table : %d lignes du CSV, %d validees = %d textes compiles, ecarts %d, identifiants internes %d ; registre sans texte %d / %d ; interface : %d "
-             "commandes sondees (PERFORMANCE, SOUND DESIGN, ENGINEERING, INSPECTOR, barre), bulle FR et EN %d, sans bulle %d, non traduites %d, identifiant interne %d ; "
+             "commandes sondees (PERFORMANCE, SOUND DESIGN, ENGINEERING, TENSOR, INSPECTOR, barre), bulle FR et EN %d, sans bulle %d, non traduites %d, identifiant interne %d ; "
              "hors perimetre : %s%s",
              rows, valid, static_cast<int>(help::texts().size()), mismatch, internal, noText, kNumParams, probed, covered, uncovered, notTranslated, idInBubble, ex.c_str(),
              firstOf(bad).c_str());
@@ -712,17 +774,24 @@ static bool checkBubbleFit(bool sourceOnly) {
       }
     return -1;
   };
-  int sourceBubbles = 0;
+  int sourceBubbles = 0, tensorBubbles = 0;
   for (const auto& t : help::texts()) {
     const bool source = juce::String(t.ref) == "ui.mx.source";
+    const bool t5 = juce::String(t.ref).startsWith("ui.t5.") || juce::String(t.ref) == "ui.bar.tab.tensor";
     if (sourceOnly && !source) continue;
     for (auto lang : {help::Lang::Fr, help::Lang::En})
       for (int variant = 0; variant < 2; ++variant) {
         help::Spot s;
         s.ref = t.ref;
-        s.caption = "CAPTION";
+        if (!t5) s.caption = "CAPTION";
         if (variant == 0) {
           s.gest = gestOfFamily(juce::String::fromUTF8(t.family));
+          if (t5) {
+            const auto family = juce::String::fromUTF8(t.family);
+            s.gest = family == "ONGLET" ? help::Gest::Tabs : family == "TENSOR MICRO" ? help::Gest::TensorMicro :
+                     family == "TENSOR ACTION" ? help::Gest::TensorAction : family == "TENSOR TRAIT" ? help::Gest::TensorStroke :
+                     help::Gest::None;
+          }
         } else {  // pire cas : ligne de gestes la plus longue, bouton modulé, deux lignes d'état
           s.gest = help::Gest::Knob;
           s.modulated = true;
@@ -737,7 +806,8 @@ static bool checkBubbleFit(bool sourceOnly) {
             b.getHeight() != static_cast<int>(std::ceil(tl.getHeight())) + 2 * SymbioticLook::kTooltipPadY)
           ++boundsBad;
         if (source) ++sourceBubbles;
-        if (tl.getWidth() > (source ? 360.0f : SymbioticLook::kTooltipTextMaxW + 0.5f)) ++wide;
+        if (t5) ++tensorBubbles;
+        if (tl.getWidth() > (source || t5 ? 360.0f : SymbioticLook::kTooltipTextMaxW + 0.5f)) ++wide;
         if (tl.getNumLines() > maxLines) maxLines = tl.getNumLines(), worst = t.ref;
         juce::Image img(juce::Image::ARGB, b.getWidth(), b.getHeight() + 60, true);
         {
@@ -752,13 +822,14 @@ static bool checkBubbleFit(bool sourceOnly) {
       }
   }
   const bool ok = sourceBubbles == 4 && SymbioticLook::kTooltipTextMaxW == 360.0f &&
-                  boundsBad == 0 && cut == 0 && wide == 0 && (sourceOnly || bubbles > 3000);
+                  boundsBad == 0 && cut == 0 && wide == 0 &&
+                  (sourceOnly || (bubbles - tensorBubbles == 3916 && tensorBubbles == 95 * 4));
   if (sourceOnly) return ok;
   TK_CHECK(ok);
   tk::result("RP-FIT-01", ok,
-             "%d bulles composees (812 textes x FR / EN x ligne de la famille et pire cas : bouton module, deux lignes d'etat) : bornes differentes de la mise "
+             "%d bulles composees (%d textes x FR / EN x ligne de la famille et pire cas : bouton module, deux lignes d'etat) : bornes differentes de la mise "
              "en page %d, texte rendu hors de la bulle %d%s, largeur au-dela de %.0f px %d ; plus haute : %d lignes (%s)",
-             bubbles, boundsBad, cut, first.empty() ? "" : (" (premier : " + first + ")").c_str(), static_cast<double>(SymbioticLook::kTooltipTextMaxW), wide, maxLines,
+             bubbles, static_cast<int>(help::texts().size()), boundsBad, cut, first.empty() ? "" : (" (premier : " + first + ")").c_str(), static_cast<double>(SymbioticLook::kTooltipTextMaxW), wide, maxLines,
              worst.c_str());
   return ok;
 }
@@ -1125,7 +1196,7 @@ void testR2PGestures() {
   }
   TabStrip* spaces = firstShowingP<TabStrip>(*rig.m, [](TabStrip& t) {
     help::Spot s;
-    return t.count() == 3 && t.helpAt(t.tabBox(0).getCentre().toInt(), help::Lang::En, s) && s.ref == "ui.bar.tab.performance";
+    return t.count() == 4 && t.helpAt(t.tabBox(0).getCentre().toInt(), help::Lang::En, s) && s.ref == "ui.bar.tab.performance";
   });
   if (spaces != nullptr) {
     rig.click(*spaces, spaces->tabBox(1).getCentre());
@@ -1479,11 +1550,26 @@ void testR2POff() {
   for (auto* ch : rig.m->getChildren())
     if (auto* w = dynamic_cast<help::TooltipWindow*>(ch)) tw = w;
   int checked = 0, differ = 0, composed = 0;
+  int localOff = 0, unexpected = 0;
   std::string first;
   juce::TooltipWindow stock(nullptr, 700);  // fenêtre de JUCE d'origine : mêmes gardes, infobulles actuelles
   help::TooltipWindow::setForegroundCheck([] { return true; });
   for (const auto& cx : scopeContexts(*rig.m)) {
     rig.go(cx.space, cx.tab);
+    if (cx.space == 3 && tw) {
+      rig.m->showSubContext(3, 0, cx.sub);
+      auto* view = firstShowingP<TensorView>(*rig.m);
+      if (!view) { ++unexpected; continue; }
+      const juce::KeyPress activate(juce::KeyPress::returnKey);
+      auto& toggle = view->button(TensorCommand::Help);
+      if (view->readout().help) toggle.keyPressed(activate);
+      for (const auto& p : probesOf(*view)) {
+        ++localOff;
+        if (tw->getTipFor(*p.c).isNotEmpty()) ++unexpected;
+      }
+      toggle.keyPressed(activate);  // avec HELP local ouvert, la garde historique JUCE reste exigée
+      if (!view->readout().help) ++unexpected;
+    }
     for (const auto& pr : probesOf(*rig.m)) {
       if (tw == nullptr) break;
       const auto legacy = stock.getTipFor(*pr.c);
@@ -1500,10 +1586,10 @@ void testR2POff() {
   rig.go(2, 8);
   auto* sel = byId(*rig.m, "action:eng.diag.help_language");
   const bool hidden = sel != nullptr && !sel->isVisible();
-  const bool ok = tw != nullptr && checked > 300 && differ == 0 && composed == 0 && hidden;
+  const bool ok = tw != nullptr && checked > 300 && differ == 0 && composed == 0 && hidden && localOff > 0 && unexpected == 0;
   TK_CHECK(ok);
-  tk::result("RP-OFF-01", ok, "interrupteur eteint : %d composants sondes, bulle differente de l'infobulle actuelle %d, bulle composee %d%s ; HELP LANGUAGE %s",
-             checked, differ, composed, first.empty() ? "" : (" (premier : " + first + ")").c_str(), hidden ? "cache" : "MONTRE ou absent");
+  tk::result("RP-OFF-01", ok, "interrupteur eteint : %d composants sondes, bulle differente de l'infobulle actuelle %d, bulle composee %d%s ; HELP LANGUAGE %s ; HELP local, %d sondes, ecarts %d",
+             checked, differ, composed, first.empty() ? "" : (" (premier : " + first + ")").c_str(), hidden ? "cache" : "MONTRE ou absent", localOff, unexpected);
 }
 
 // ---- captures de la phase de code (aucun critère) : bulles réelles dans l'éditeur, en français et en anglais.
