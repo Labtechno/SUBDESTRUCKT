@@ -1216,3 +1216,13 @@ Questions à cocher posées par Claude ; réponses lues vers 16 h 41 :
 |---|---|---|
 | « T5b (bouton TENSOR On/Off) est vérifié et conforme sur votre Mac. Validez-vous cette version comme nouvelle référence protégée du plugin, à la place de celle de ce matin ? » (options « Oui, valider T5b (Recommandé) », « Pas encore ») | « Oui, valider T5b (Recommandé) » (« Elle remplace la référence de ce matin. Toute modification future du moteur restera soumise à votre accord. ») | Nouvelle référence du verrou : arbres `source/` et `plugin/` du commit `d1f7f359` (§ 12 de `V1-DSP-FINAL-LOCK.md`), à la place de `c76bf80` (§ 11). |
 | « Pour l'essai dans Reason (T6) : l'installateur resté ouvert sur votre Mac date d'avant le bouton On/Off. Que fait-on ? » (options « Nouvel installateur (Recommandé) », « Garder l'ancien ») | « Nouvel installateur (Recommandé) » (« Codex le prépare d'abord, sans le publier (attente estimée : moins d'une heure). Vous l'installez vous-même, Reason fermé. ») | Codex construit l'essai privé du commit `d1f7f359` avec le script d'essai, sans le publier ni l'installer ; l'installateur de `96b36a4` n'est plus utilisé. Modalités : [`CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md), « Fin de T5b : nouvelle référence et installateur d'essai ». |
+
+## Chantier TENSOR, lot T6 — essai dans Reason mené par le propriétaire, avec la liste du chef de projet, 16 décembre 2026
+
+Demande du propriétaire vers 16 h 52 : « Parle moi de T6 ». Explication donnée (essai en conditions réelles dans
+Reason : ouverture, OFF, ON en lecture, transport, bascule sans clic, automatisation, câble CV, RANDOM de
+SUBDESTRUCKT, sauvegarde et réouverture, écoute), puis question à cocher posée par Claude ; réponse lue vers 16 h 54 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Pour l'essai de TENSOR dans Reason (T6), qui manipule Reason ? L'écoute et le jugement de l'onglet restent les vôtres dans tous les cas. » (options « Vous, avec ma liste (Recommandé) », « Moi, avec des captures ») | « Vous, avec ma liste (Recommandé) » (« Je vous envoie une liste d'une dizaine de points à cocher (environ 30 min). Je vérifie vos réponses et je tiens le journal. ») | Le propriétaire mène la recette dans Reason avec la liste de [`T6-RECETTE.md`](../TENSOR/T6-RECETTE.md), après installation de l'essai privé de `d1f7f359` ; le chef de projet tient le journal. Aucune modification du produit dans T6 sans nouvelle autorisation. |
