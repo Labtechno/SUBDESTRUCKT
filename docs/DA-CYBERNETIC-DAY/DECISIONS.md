@@ -858,3 +858,34 @@ Questionnaire à cocher posé par Claude ; réponse lue vers 6 h 50 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Un ancien contrôle (RP-GEST-01) cherche la barre du haut en exigeant « exactement trois onglets ». Avec l'onglet TENSOR, il ne la trouverait plus. Le plan prévoyait cet ajustement pour 60 contrôles mais a oublié celui-ci. Autorisez-vous Codex à le faire passer de trois à quatre onglets, sans rien changer d'autre ? » (options « Oui, et pour tout oubli du même genre (Recommandé) », « Oui, pour RP-GEST-01 seulement », « Non, attendre ») | « Oui, et pour tout oubli du même genre (Recommandé) » (« Même ajustement minimal si un autre ancien contrôle oublié par le plan bute sur le quatrième onglet. Ses mesures et ses exigences restent identiques. Je contrôle chaque cas après coup. Évite un nouvel arrêt. ») | RP-GEST-01 : le repérage de la barre passe de trois à quatre onglets, sans autre changement ; les 80 gestes, les 31 familles et l'écart connu restent les mêmes. Jusqu'à la fin de T5, même ajustement minimal, sans arrêt, pour tout autre contrôle historique absent de la liste du plan § 9 que le seul passage de trois à quatre onglets ou espaces empêche de tourner comme avant : ni mesure, ni seuil, ni attente, ni motif d'échec connu ne changent ; chaque cas est déclaré et contrôlé après coup par le chef de projet, qui peut l'annuler. Modalités : [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md), « Envoi 6 ». |
+
+## Chantier TENSOR, lot T5 — envoi 6 refusé par le Mac, défauts du code neuf, 16 décembre 2026
+
+Rapport de Codex daté de 7 h 18, relayé à 7 h 27 : envoi 6 gardé sur le Mac (commit local `9c86db48`), passage
+`9c86db48-1` refusé en 14 min 40 s, archive conservée (SHA-256 `54edab63…9c5669`), aucune publication ni correction.
+Barrière : 23 refus, les 19 connus et quatre nouveaux, WS-P13 (« UNDO mesure 47 px, minimum exigé 50 px »), TRK-MAP
+(« 12 écarts géométriques dans TENSOR »), T5-BAR-01 (« message d’état invisible à 960 px ») et T5-LAY-01 (« largeur
+insuffisante de RATE »). T5 26 sur 28, T5-COST-01 PASS, T1, T2, T3 et verrou complets, mesures CPU valides, BL-MEM-01
+et BL-FLUID-01 PASS. RP-GEST-01 ajusté selon la décision de 6 h 50 (`t.count() == 3` devenu `t.count() == 4`,
+`tests/wrapper/R2PTests.cpp`), 80 gestes, 31 familles et écart historique conservés. Question au propriétaire :
+« Autoriser les deux corrections de disposition et la transmission de l’état suspendu au test LAY, sans modifier les
+contrôles historiques ni les seuils. »
+
+Constats du chef de projet :
+
+- Rien n'est publié depuis `50c51e6` ; ces éléments reposent sur le rapport de Codex et seront contrôlés sur les
+  relevés à la publication. Le rapport détaillé, la sauvegarde et la capture de l'onglet sont dans un dossier du Mac
+  que le chef de projet ne lit pas ; leur versement dans le dépôt est demandé.
+- Les quatre refus correspondent à des exigences écrites avant la mesure : plan § 4 (barre fixe, « UNDO, REDO,
+  messages », matrice « autorisé et suspendu », 960 × 640) et § 9 (WS-P13 : « UNDO et REDO ≥ 50 » ; TRK-MAP : « inclure
+  le 4e espace, sa géométrie »), critères T5-BAR-01 et T5-LAY-01 du § 8. Ils désignent le code neuf de l'envoi 6, pas
+  les contrôles.
+- L'arrêt de Codex applique à la lettre les consignes de 1 h 39 et de 6 h 50, qui imposaient l'arrêt à tout échec
+  d'un contrôle historique sans distinguer le défaut du code neuf de l'envoi en cours. Imprécision du chef de projet,
+  corrigée par la décision ci-dessous.
+
+Questionnaire à cocher posé par Claude ; réponse lue vers 7 h 30 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Envoi 6 : les contrôles ont trouvé deux défauts de mise en page dans le code neuf de Codex (bouton UNDO trop étroit et message d'état caché à 960 px ; réglage RATE trop étroit dans TENSOR), plus un oubli dans un de ses nouveaux tests. Que doit faire Codex ? » (options « Corriger son code et continuer (Recommandé) », « Corriger cette fois seulement », « Voir le détail d'abord ») | « Corriger son code et continuer (Recommandé) » (« Les anciens contrôles et leurs seuils ne changent pas : c'est le code neuf qui s'y plie. Même règle ensuite : Codex ne s'arrête plus quand un contrôle trouve un défaut dans son code de l'envoi en cours. Je vérifie tout après coup. ») | Envoi 6 : Codex corrige les deux défauts de disposition dans son code et complète la préparation de son banc T5-LAY-01 (état suspendu), sans toucher aux contrôles historiques ni aux seuils. Jusqu'à la fin de T5 : quand un contrôle, historique ou non, révèle un défaut du code écrit pour l'envoi en cours, Codex corrige ce code dans le périmètre du plan et continue sans arrêt ; le contrôle, ses seuils et ses attentes restent intouchables ; chaque passage refusé reste au registre ; le chef de projet contrôle après coup. Modalités : [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md), « Envoi 6 : défauts du code neuf ». |

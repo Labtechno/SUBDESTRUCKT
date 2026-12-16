@@ -633,3 +633,84 @@ Questions pour le propriétaire : <ou aucune>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : <une ligne>
 ```
+
+### Envoi 6 : défauts du code neuf révélés par les contrôles
+
+**Constat du chef de projet, 16 décembre vers 7 h 30.** Rapport de 7 h 18 reçu ; rien de publié depuis `50c51e6`,
+donc rien de vérifiable sur relevé à ce stade. Les quatre refus (WS-P13, TRK-MAP, T5-BAR-01, T5-LAY-01) correspondent
+à des exigences écrites avant la mesure (plan § 4, § 8 et § 9) et désignent le code neuf de l'envoi 6. L'arrêt était
+conforme à la lettre des consignes de 1 h 39 et de 6 h 50, qui ne distinguaient pas ce cas : la règle ci-dessous les
+précise.
+
+**Décision du propriétaire, 16 décembre vers 7 h 30** : « Corriger son code et continuer (Recommandé) » (« Les anciens
+contrôles et leurs seuils ne changent pas : c'est le code neuf qui s'y plie. Même règle ensuite : Codex ne s'arrête
+plus quand un contrôle trouve un défaut dans son code de l'envoi en cours. Je vérifie tout après coup. »). Question et
+portée dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+#### Message à coller dans Codex
+
+```text
+Décision du 16 décembre vers 7 h 30, après lecture de Claude : corrige ton
+code de l'envoi 6 et continue. Les anciens contrôles et leurs seuils ne
+changent pas. Désormais, quand un contrôle trouve un défaut dans ton code de
+l'envoi en cours, tu le corriges et tu continues sans m'attendre.
+
+Fais git pull, puis lis « Envoi 6 : défauts du code neuf révélés par les
+contrôles » à la fin de docs/TENSOR/CONSIGNE-CODEX-T5.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md. Applique-les à la lettre, termine les
+envois 6 et 7 et finis par le bloc « RAPPORT POUR CLAUDE ».
+```
+
+#### Envoi 6
+
+1. Corriger dans le code de l'envoi 6 les deux défauts de disposition : la barre (UNDO et REDO à 50 px au moins,
+   message d'état visible, à toutes les tailles et dans les deux états d'autorisation de la matrice du § 4) et la vue
+   TENSOR (largeur de RATE, géométrie relevée par TRK-MAP). Respecter le plan § 4, notamment : réserver d'abord les
+   largeurs de sécurité et de navigation, ne jamais réduire une police sous son minimum.
+2. Compléter la préparation du banc T5-LAY-01 pour qu'il transmette l'état suspendu, comme l'exige la matrice
+   « autorisé et suspendu » du § 4 : règle des tests de l'envoi en cours (1 h 39), texte du plan cité.
+3. WS-P13, TRK-MAP et tout autre contrôle historique : aucune ligne modifiée au-delà des adaptations du § 9 et de
+   l'ajustement de RP-GEST-01. Seuils et attentes inchangés.
+4. Le passage refusé `9c86db48-1` reste au registre avec son archive. Nouveau commit, nouveau passage.
+
+#### Règle des défauts du code neuf (jusqu'à la fin de T5)
+
+5. **Champ.** Un passage Mac refusé parce qu'un contrôle, historique, T5 d'un envoi publié ou T5 de l'envoi en cours,
+   échoue à cause du code du produit écrit pour l'envoi en cours et pas encore publié.
+6. **Action.** Codex corrige ce code, dans le périmètre du plan, puis nouveau commit et nouveau passage. Pas d'arrêt.
+7. **Intouchable.** Le contrôle qui a échoué, ses seuils, ses attentes, ses comptes ; `tests/known_failures.txt`, la
+   barrière, le juge CPU, les critères du § 8. Un contrôle historique n'est jamais retouché pour faire passer le code
+   neuf, hors adaptations du § 9 et ajustements de la décision de 6 h 50 (nombre d'onglets ou d'espaces seulement).
+8. **Arrêt et rapport, comme avant,** si : la correction demande un fichier hors périmètre ou un changement du plan,
+   d'un critère ou de la recette V1 ; deux exigences écrites se contredisent ; une police devrait passer sous son
+   minimum ; un contrôle audio régresse (T1, T2, T3, verrou, signal différent, FAIL valide de charge processeur) ;
+   l'échec vient d'un code déjà publié ; l'envoi compte trois passages refusés ; il y a un doute sur la cause.
+9. **Trace.** Chaque passage refusé reste au registre avec son archive. Le rapport donne, par défaut corrigé : le
+   contrôle, la valeur mesurée, la cause, les fichiers modifiés.
+10. Cette règle précise le point 5 de la consigne de 1 h 39 et le point 7 de celle de 6 h 50. Le reste ne change pas.
+
+#### Rapports et captures dans le dépôt
+
+11. Le chef de projet ne lit ni `~/.codex` ni le dossier Documents. À chaque publication et à chaque arrêt, verser le
+    rapport complet et le diagnostic dans `docs/TENSOR/T5-RAPPORT.md` ; un commit de documents seul est permis pendant
+    un arrêt.
+12. Verser les captures réelles de l'onglet TENSOR (PNG 1×, et 2× si disponible) dans `docs/TENSOR/T5-CAPTURES/`,
+    nommées par commit mesuré, à chaque envoi qui change son aspect. La première dès la prochaine publication.
+
+```text
+RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
+Fait : <envois T5 terminés>
+Commits : <sha court publié> <titre> (mesuré : <sha court local>), …
+Passages Mac : commit <sha court>, passage n° <n>, <verdict>, durée <min>, archive <nom> SHA-256 <empreinte> ; refusés : <liste ou aucun>
+Barrière sur le Mac : <nombre> échecs, tous dans l'état de référence : <oui ou liste des écarts>
+Mesures CPU sur le Mac : <cas non valides au premier essai> / <reprises> / <non concluants> ; témoin <verdict>
+Nouveaux résultats : <n> PASS sur 28 ; T3 : 20 sur 20 ; T2 : 21 sur 21 ; T1 : 36 sur 36 ; verrou : LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01
+Défauts du code neuf corrigés après refus : <contrôle, valeur mesurée, cause, fichiers> ou aucun
+Ajustements de contrôles historiques hors § 9 : <fichier:ligne, ancien et nouveau code, résultat avant et après> ou aucun
+Corrections de tests de l'envoi en cours : <fichier:ligne, ancienne assertion, nouvelle assertion, texte cité> ou aucune
+Écarts ou adaptations déclarés : <fichier et raison, ou aucun>
+Rapport complet et captures versés : <chemins dans le dépôt>
+Questions pour le propriétaire : <ou aucune>
+Questions pour le chef de projet : <ou aucune>
+Prochaine étape proposée : <une ligne>
+```
