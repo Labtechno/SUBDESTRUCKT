@@ -1130,3 +1130,34 @@ Question à cocher posée par Claude ; réponse lue vers 14 h 46 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Le plugin calcule le fondu dans un ordre légèrement différent de celui prévu, d'où 2 valeurs sur 856 064 qui diffèrent au dernier chiffre (inaudible). Codex peut-il remettre le calcul du plugin dans l'ordre prévu, sans toucher au contrôle, qui doit alors passer à l'identique ? » (options « Oui, et cas identiques (Recommandé) », « Oui, ce cas seulement », « Non ») | « Oui, et cas identiques (Recommandé) » (« Si un autre écart du même genre apparaît dans son code neuf, Codex le corrige de la même façon sans s'arrêter. Le contrôle ne bouge jamais, l'identité exacte reste exigée, je vérifie après coup. ») | Correction de l'ordre des opérations du gain en transition dans le code neuf de l'envoi 2, pour suivre l'arithmétique écrite dans `T5B-FONDU.md` ; banc, témoin et exigences inchangés, identité float32 exigée. Jusqu'à la fin de T5b, même correction sans arrêt pour tout écart du même genre. Modalités : [`CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md), « Écarts d'arrondi du code neuf ». |
+
+## Chantier TENSOR, lot T5b — écart persistant de 2⁻⁴², garde DC historique, alignement conditionnel du témoin, 16 décembre 2026
+
+Rapports de Codex `a513336` (14 h 48) et `333fd12` (14 h 53), relayés à 14 h 58 ; documents et tracés seulement, six
+empreintes du produit identiques à celles du passage `2f701b81-1`. Après la correction de l'ordre du gain autorisée à
+14 h 46, puis l'interdiction des fusions dans le calcul neuf du fondu (vérifiée sur le code compilé), le même écart
+demeure : source B vers le gain, 44,1 kHz, échantillon 8 488, `0x363782e5` contre `0x363782e4` sur les deux canaux ;
+exports PCM 24 bits identiques ; aucun saut dans les 68 cas.
+
+Décision prise par le propriétaire directement dans la conversation de Codex, telle que Codex la rapporte dans
+[`T5B-RAPPORT.md`](../TENSOR/T5B-RAPPORT.md) (commit `333fd12`) ; le texte exact de la question n'a pas été transmis à
+Claude :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| Texte non transmis ; « Portée de la question » rapportée par Codex : « empêcher ces fusions uniquement dans le calcul neuf du fondu, à vérifier le code compilé avant un nouvel essai, puis à reprendre si l'identité exacte est obtenue » | « Oui, corriger localement et vérifier (Recommandé) » (réponse du 16 décembre vers 14 h 53) | Fusions flottantes interdites dans le seul calcul neuf du fondu (`TensorFade::progress` et `weight`), vérifié sur le code compilé. Écart inchangé à l'essai de 14 h 53 min 37 s ; aucun autre changement du produit. |
+
+Constat du chef de projet, vers 15 h : la garde DC historique (`source/dsp/Envelope.h`, lignes 117 à 120,
+`y = x - x1_ + r_ * y1_`), inchangée depuis le verrou, est compilée dans le produit avec la contraction par défaut du
+compilateur (instruction `fmadd` relevée par Codex, déjà présente dans l'objet de `c76bf80`) ; selon le relevé de Codex,
+la garde du témoin indépendant calcule sans fusion. Si cela se confirme, le produit garde le calcul historique, et c'est
+le témoin qui ne reproduit pas exactement « la garde DC native » que l'étude lui demande d'appliquer (`T5B-FONDU.md`,
+« Gain » et point 3). Modifier la garde du produit est exclu (verrou `c76bf80`, identité de tous les sons). Le
+diagnostic sur copie proposé par Codex est autorisé par le chef de projet : il reste dans le périmètre de T5b et ne
+modifie rien.
+
+Question à cocher posée par Claude ; réponse lue vers 15 h 01 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Si Codex prouve, sans rien modifier, que l'écart vient du vieux filtre de sortie (calculé ainsi depuis toujours), autorisez-vous Codex à aligner le contrôle sur ce calcul historique ? Le plugin ne change pas, et l'identité exacte reste exigée. » (options « Oui, si c'est prouvé (Recommandé) », « Me redemander après la preuve ») | « Oui, si c'est prouvé (Recommandé) » (« Codex continue seul si la preuve est complète. Sinon, il s'arrête. Le calcul neuf du fondu reste vérifié indépendamment ; je contrôle la preuve après coup. ») | Seulement si toutes les conditions de preuve sont réunies : la seule garde DC du témoin reprend exactement l'arithmétique de la garde historique figée. Produit, `source/dsp/`, fondu du témoin, seuils, barrière et exigence d'identité float32 inchangés. Sinon : arrêt et rapport. Modalités : [`CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md), « Garde DC historique : diagnostic, puis alignement du témoin ». |

@@ -370,3 +370,72 @@ le bloc « RAPPORT POUR CLAUDE ».
 5. **`probeTensorMatrix`** : comparer, comme prévu, les lignes complètes de MO3-MSG-01 et T2-UI-01 au relevé
    `2f701b81-1` ; tout écart de message impose l'arrêt.
 6. **Le reste ne change pas.**
+
+## Garde DC historique : diagnostic, puis alignement du témoin (décision du 16 décembre vers 15 h 01)
+
+**Constat du chef de projet.** Rapports `a513336` et `333fd12` vérifiés : documents et tracés seuls, empreintes du
+produit inchangées, arrêts conformes. L'écart de 2⁻⁴² à l'échantillon 8 488 résiste à la correction de l'ordre du gain
+(14 h 46) et à l'interdiction des fusions dans le calcul neuf du fondu (14 h 53). Piste restante : la garde DC
+historique (`source/dsp/Envelope.h`, lignes 117 à 120) est compilée dans le produit avec `fmadd`, comme dans l'objet de
+`c76bf80`, alors que la garde du témoin calcule sans fusion. L'étude demande au banc d'appliquer « la garde DC native à
+5 Hz avec son historique complet sur chaque canal » (`T5B-FONDU.md`, « Gain ») : si la garde du témoin s'en écarte,
+c'est le témoin qu'il faut corriger, jamais le produit. Le diagnostic sur copie proposé par Codex est autorisé par le
+chef de projet : il reste dans le périmètre de T5b et ne modifie rien.
+
+**Décision du propriétaire** : « Oui, si c'est prouvé (Recommandé) » (« Codex continue seul si la preuve est complète.
+Sinon, il s'arrête. Le calcul neuf du fondu reste vérifié indépendamment ; je contrôle la preuve après coup. »).
+Question et portée dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+### Message à coller dans Codex
+
+```text
+Décision du 16 décembre vers 15 h 01, après relecture de Claude : fais le
+diagnostic de la garde DC sur une copie, sans rien modifier. Si la preuve est
+complète, aligne la seule garde du témoin sur le calcul historique figé, puis
+reprends les envois 2 et 3. Sinon, arrête-toi et fais ton rapport.
+
+Fais git pull, puis lis « Garde DC historique : diagnostic, puis alignement du
+témoin » à la fin de docs/TENSOR/CONSIGNE-CODEX-T5B.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md. Applique-les à la lettre et termine par
+le bloc « RAPPORT POUR CLAUDE ».
+```
+
+### Conditions
+
+1. **Copie séparée.** Le diagnostic se fait dans une copie de travail distincte de l'arbre de l'envoi 2. Pendant le
+   diagnostic, rien ne change : produit, `source/`, `plugin/`, banc, témoin, seuils, barrière.
+2. **Relevé depuis l'échantillon 0.** Sur le cas en échec (coupure, source B vers le gain, 44,1 kHz), à chaque
+   échantillon et sur chaque canal, pour le produit et pour le témoin : entrée de la garde, états `x1` et `y1`, sortie
+   en double et sortie float32, en hexadécimal exact. Indiquer le premier échantillon où une valeur diffère, et à quel
+   étage. Sur tous les cas comparés au témoin (68 attendus), comparer aussi les entrées de la garde du produit et du
+   témoin depuis l'échantillon 0 : nombre de valeurs identiques, premier écart éventuel.
+3. **Trois calculs de la garde sur la suite d'entrées du produit**, avec le coefficient `r` calculé comme dans
+   `DcGuard::setup` : (A) la classe `DcGuard` de `source/dsp/Envelope.h`, compilée seule avec exactement le compilateur
+   et les options de l'objet moteur du produit, avec un relevé `otool` qui montre le même `fmadd` que l'objet de
+   `c76bf80` ; (B) `y = std::fma(r, y1, x - x1)` ; (C) `y = (x - x1) + (r * y1)`, sans contraction.
+4. **Preuve complète** si et seulement si ces quatre points sont vrais :
+   a. `git diff --exit-code c76bf80 -- source/dsp/` ne montre aucune différence ;
+   b. les entrées de la garde du produit et du témoin sont identiques au bit près depuis l'échantillon 0, sur tous les
+      cas comparés ;
+   c. (A) et (B) sont identiques au bit près à chaque échantillon (états et sorties) et égaux à la garde du produit ;
+   d. (C) est identique au bit près à la garde du témoin, et l'écart s'explique : avec (B), le témoin donne
+      `0x363782e5` à 8 488 sur les deux canaux.
+5. **Alignement, seulement si le point 4 est complet.** Dans le témoin, remplacer le seul calcul de la sortie de la
+   garde par la forme (B), avec un commentaire qui cite `source/dsp/Envelope.h` ligne 119, le verrou `c76bf80` et cette
+   décision. Rien d'autre ne change dans le témoin : son fondu, son retrait des liaisons, l'ordre de ses autres calculs
+   et ses options de compilation restent indépendants du produit. Aucune autre partie du produit n'est recopiée dans le
+   témoin, et le témoin n'est jamais ajusté sur une sortie du candidat : sa référence est la garde figée (A). Fenêtres,
+   durée, seuils et exigence d'identité float32 inchangés.
+6. **Vérification, puis reprise.** De nouveau les 32 cas dans chaque sens, les 4 notes seules, les deux fenêtres et
+   l'identité float32 complète sur tous les cas, puis les autres contrôles de l'envoi (dont `probeTensorMatrix`) et le
+   passage Mac. Ensuite l'envoi 3, comme prévu.
+7. **Trace et preuves.** Déclarer l'adaptation dans `docs/REMISE-EN-ORDRE-CI.md` (fichier, ligne, raison : reproduction
+   exacte de la garde native exigée par l'étude ; aucun critère abaissé) et ajouter à `T5B-FONDU.md`, sous le point 3,
+   une note datée qui renvoie à cette section. Verser dans `docs/TENSOR/T5B-GARDE-DC/` le programme du diagnostic, ses
+   options de compilation exactes, le relevé complet du cas en échec (TSV compressé, hexadécimal) et les extraits
+   `otool` ; garder les relevés de tous les cas dans `outputs/`, avec leurs SHA-256 au rapport. Publier ces preuves
+   (documents seulement) dès qu'elles sont prêtes, sans attendre la relecture du chef de projet pour continuer.
+8. **Arrêt et rapport** si un point de 4 manque, si l'identité exacte n'est pas obtenue sur tous les cas après
+   l'alignement, ou si la cause est autre. Seule exception, déjà prévue : un écart d'ordre des calculs dans le code neuf
+   du produit relève de la règle de 14 h 46 (correction sans arrêt).
+9. **Le reste ne change pas.**
