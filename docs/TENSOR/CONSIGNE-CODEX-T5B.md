@@ -327,3 +327,46 @@ le bloc « RAPPORT POUR CLAUDE ».
    résultat, raison, décision de 14 h 16 citée mot pour mot) et liste au rapport. Le chef de projet contrôle chaque cas
    au rapport suivant ; un ajout qui ne tient pas annule la conformité de l'envoi.
 6. **Le reste ne change pas** : règles de la reprise de 14 h 04, de la phase 2 et règles de correction reconduites.
+
+## Écarts d'arrondi du code neuf (décision du 16 décembre vers 14 h 46)
+
+**Constat du chef de projet.** Rapport `63e361b` vérifié : documents seuls, empreintes du produit inchangées. Arrêt
+conforme au § 10 du plan. Le fondu de 5 ms passe le contrôle du transitoire dans les 68 cas ; l'écart est un arrondi
+(2⁻⁴², 2 valeurs sur 856 064), dont la cause probable est un ordre d'opérations du moteur différent de l'arithmétique
+écrite dans `T5B-FONDU.md`.
+
+**Décision du propriétaire** : « Oui, et cas identiques (Recommandé) » (« Si un autre écart du même genre apparaît dans
+son code neuf, Codex le corrige de la même façon sans s'arrêter. Le contrôle ne bouge jamais, l'identité exacte reste
+exigée, je vérifie après coup. »). Question et portée dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+### Message à coller dans Codex
+
+```text
+Décision du 16 décembre vers 14 h 46, après vérification de Claude : remets le
+calcul du gain en transition dans l'ordre écrit dans l'étude, sans toucher au
+banc ni au témoin, et corrige de la même façon tout écart d'arrondi du même
+genre dans ton code neuf. Reprends les envois 2 et 3.
+
+Fais git pull, puis lis « Écarts d'arrondi du code neuf » à la fin de
+docs/TENSOR/CONSIGNE-CODEX-T5B.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md. Applique-les à la lettre et termine par
+le bloc « RAPPORT POUR CLAUDE ».
+```
+
+### Conditions
+
+1. **Correction** : dans le seul code neuf de l'envoi 2 (périmètre déjà ouvert, `Engine::renderSegment` comprise),
+   aligner le calcul du produit sur l'arithmétique écrite dans `T5B-FONDU.md` (ordre des opérations, double, sans
+   contraction flottante). Le banc `tests/t5b/Audio.cpp`, le témoin indépendant, les fenêtres, la durée et toutes les
+   exigences restent inchangés : c'est le produit qui rejoint la spécification, jamais l'inverse.
+2. **Vérification** : de nouveau les 32 cas dans chaque sens, les 4 notes seules, les deux fenêtres et l'identité
+   float32 complète, puis les autres contrôles de l'envoi.
+3. **Même genre** (sans arrêt, jusqu'à la fin de T5b) : un écart limité à l'arrondi (exports PCM 24 bits identiques,
+   aucun saut ni différence audible), dans du code écrit pour l'envoi en cours et non publié, dont la cause est un ordre
+   d'opérations qui s'écarte de l'arithmétique écrite dans le plan ou l'étude. Correction de la même façon ; si
+   l'identité exacte n'est pas obtenue après la correction, ou si la cause est autre : arrêt et rapport.
+4. **Trace** : le premier refus reste au rapport et à ses archives ; chaque correction est portée au rapport (fichier,
+   lignes, ancien et nouvel ordre, texte de l'étude cité).
+5. **`probeTensorMatrix`** : comparer, comme prévu, les lignes complètes de MO3-MSG-01 et T2-UI-01 au relevé
+   `2f701b81-1` ; tout écart de message impose l'arrêt.
+6. **Le reste ne change pas.**

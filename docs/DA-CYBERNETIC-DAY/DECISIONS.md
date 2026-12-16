@@ -1112,3 +1112,21 @@ Question à cocher posée par Claude ; réponse lue vers 14 h 16 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Un ancien test de la MATRIX suppose que TENSOR joue, ce qui était toujours vrai avant le bouton. Avec OFF par défaut, il faut juste lui ajouter une ligne « TENSOR sur ON » au départ. Ce qu'il vérifie ne change pas, et le plan le prévoyait déjà pour ses voisins. Autorisez-vous cette ligne ? » (options « Oui, et tout cas identique (Recommandé) », « Oui, ce test seulement », « Non ») | « Oui, et tout cas identique (Recommandé) » (« Même ajout d'une ligne ON au départ pour tout ancien test oublié du même genre, avec résultat identique à avant. Je contrôle chaque cas après coup. Évite d'autres arrêts. ») | Ajout autorisé dans `probeTensorMatrix`. Jusqu'à la fin de T5b, même ajout sans arrêt pour tout contrôle historique absent du § 7 dont le scénario faisait jouer TENSOR implicitement sous T5 : une seule mise sur ON explicite au début de sa préparation, avant son premier bloc et hors du comptage des gestes, sans autre changement ; résultat et message identiques au relevé `2f701b81-1`. Modalités : [`CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md), « Témoins historiques à mettre sur ON ». |
+
+## Chantier TENSOR, lot T5b — écart d'arrondi du fondu, correction de l'ordre des calculs, 16 décembre 2026
+
+Rapport de Codex daté de 14 h 32, relayé à 14 h 43 : envoi 2 arrêté sur une différence de signal (§ 10 du plan),
+rapport `63e361b` (documents, tracés, mesures et extraits seulement ; six empreintes du produit identiques à celles de
+l'envoi 1). Premier rendu réel du fondu de 5 ms : aucun saut au-dessus du témoin ordinaire (coupure 32 sur 32, retour
+32 sur 32, note seule 4 sur 4, rapport maximal 1,000000) ; identité float32 sur toute la suite : coupure 30 sur 32,
+retour 32 sur 32. Écart : source B vers le gain à 44,1 kHz, une trame stéréo à l'échantillon 8 488, 2⁻⁴² d'écart
+(`0x363782e5` contre `0x363782e4`), soit 2 valeurs sur 856 064 ; exports PCM 24 bits identiques. Cause probable :
+`source/engine/Engine.cpp` applique la pondération du fondu à la contribution puis réajoute et retire la base, alors
+que l'étude et le banc pondèrent directement l'écart au gain de base ; l'arrondi en double diffère et la garde DC en
+garde la trace. Ajout de 14 h 16 appliqué localement à `probeTensorMatrix` (un seul cas hors § 7).
+
+Question à cocher posée par Claude ; réponse lue vers 14 h 46 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Le plugin calcule le fondu dans un ordre légèrement différent de celui prévu, d'où 2 valeurs sur 856 064 qui diffèrent au dernier chiffre (inaudible). Codex peut-il remettre le calcul du plugin dans l'ordre prévu, sans toucher au contrôle, qui doit alors passer à l'identique ? » (options « Oui, et cas identiques (Recommandé) », « Oui, ce cas seulement », « Non ») | « Oui, et cas identiques (Recommandé) » (« Si un autre écart du même genre apparaît dans son code neuf, Codex le corrige de la même façon sans s'arrêter. Le contrôle ne bouge jamais, l'identité exacte reste exigée, je vérifie après coup. ») | Correction de l'ordre des opérations du gain en transition dans le code neuf de l'envoi 2, pour suivre l'arithmétique écrite dans `T5B-FONDU.md` ; banc, témoin et exigences inchangés, identité float32 exigée. Jusqu'à la fin de T5b, même correction sans arrêt pour tout écart du même genre. Modalités : [`CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md), « Écarts d'arrondi du code neuf ». |
