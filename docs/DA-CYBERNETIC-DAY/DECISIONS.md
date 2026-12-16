@@ -753,3 +753,54 @@ Mise en œuvre retenue par le chef de projet, annoncée au propriétaire dans sa
   poursuivre. Parades : export propre du commit, relevés et archives relus par le chef de projet, lecture du passage
   GitHub pour information, passage lancé par le propriétaire lui-même en fin de lot.
 - `AGENTS.md` (règles de travail et portée) et le cadrage (§ 6 et § 7) sont alignés sur cette décision.
+
+## Chantier TENSOR, lot T5 — envois 0 à 3 vérifiés, arrêt à l'envoi 4, correction d'un test, 16 décembre 2026
+
+Rapport de Codex daté de 1 h 02, relayé à 1 h 17 : étape C et envois 1 à 3 terminés et publiés, envoi 4 gardé sur le
+Mac après le refus de son passage (T5-CV-01), aucune correction ni relance ; question au propriétaire : « Autoriser la
+correction du seul témoin T5-CV-01, en conservant le premier refus et tous les critères. »
+
+Relevés du chef de projet :
+
+- **Publication.** Huit commits de Codex (`3f3f6c2` à `4a0ec0f`), publiés par le connecteur GitHub. Pour chacun des
+  quatre envois, l'arbre complet du commit publié est celui du commit mesuré sur le Mac (`83105c6b` → `3f3f6c2`,
+  `d5a56d43` → `376b2c7`, `cbb6f2c5` → `19e1285`, `20a3c72e` → `5a65c99`) ; les six empreintes du produit restent
+  identiques dans les commits de relevé qui suivent.
+- **Périmètre.** `source/` : les quatre fichiers S01 à S04 seulement ; `plugin/` : P01 et P02 ; `ui/` : dix fichiers,
+  tous dans la liste U du plan ; bancs `tests/t5/`, `tests/expected_results.txt`, `tests/wrapper/B206Tests.cpp`
+  (TEL-INV, TEL-SRC), `CMakeLists.txt`, `cmake/Plugin.cmake` et l'inventaire de télémétrie, tous prévus au plan § 9 ;
+  lanceur `tools/passage-mac/`. Aucun workflow modifié, `tests/known_failures.txt` intouché.
+- **Barrière sur le Mac**, quatre relevés : les 19 échecs connus et rien d'autre, aucun résultat disparu, doublé ou
+  changé par rapport au passage de référence. T1 36 sur 36, T2 21 sur 21, T3 20 sur 20, verrou 3 sur 3, BL-FLUID-01
+  PASS. Nouveaux résultats T5 : 4, puis 7, puis 10 PASS, dans l'ordre du plan § 8. Sur le Mac comme sur GitHub, les
+  19 échecs connus échouent tous : l'état de référence du Mac est celui du n° 474.
+- **Charge processeur sur le Mac** : 4 × 42 essais, tous valides au premier essai, aucune reprise ; 336 lignes
+  recalculées sans écart. Largeurs de précision au plus à 52 % de leur limite, écart du produit au plus à 16 % de la
+  sienne. Témoin refusé à chaque passage (+7,5 points).
+- **Archives.** Les quatre empreintes SHA-256 relues sur le Mac sont celles du registre. L'archive du passage refusé
+  `7906079d-1` (SHA-256 `ef8186a6…3780c`) confirme le rapport : 13 T5 PASS, T5-CV-01 FAIL sur
+  `tests/t5/Grid.cpp:560 : lane.original[first + n] < lane.original[first + n - 1]`, verdict REFUS.
+- **GitHub, pour information.** n° 478 et n° 481 : RealtimeSanitizer, inventaire et manuel au vert. n° 480 (envoi 2) :
+  les 19 échecs connus et T2-CPU-01 « mesure non concluante », rien que le Mac n'ait pas vu. Les bancs T5 n'y
+  tournent pas (workflow inchangé).
+- **Diagnostic de l'envoi 4 confirmé.** Le plan validé prévoit l'accrochage (§ 5.3 : « Accrochage UNI 1/256 et BI
+  3/215 de la hauteur utile » ; critère T5-CV-01 : « accrochage de part et d'autre du centre et zéro exact »). Calcul
+  refait par le chef de projet avec `curveValueAt` du moteur figé (`source/tensor/PatternStroke.h`) : sur une
+  diagonale de 64 colonnes, les deux colonnes centrales valent toutes deux 32 768 en bipolaire, alors qu'en
+  unipolaire, ou sur 32 colonnes, la suite décroît strictement. L'exigence de décroissance stricte du banc contredit
+  donc le critère ; le produit suit le plan et le moteur d'origine.
+- **Restent à faire par le chef de projet** : relecture détaillée du code des dix bancs T5 publiés au regard des
+  critères du § 8 ; le volet « sous RTSan » de T5-RT-01, prévu sur GitHub par le plan § 9, n'a tourné nulle part et
+  n'est pas acquis. Le rapport complet de Codex et le code de l'envoi 4, restés dans le dossier Documents du Mac,
+  n'ont pas pu être lus (accès accordé pendant la vérification, lecture restée sans réponse).
+
+Questionnaire à cocher posé par Claude ; réponses lues vers 1 h 39 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Envoi 4 : le test T5-CV-01 écrit par Codex refuse un comportement prévu par le plan validé (l'accrochage du zéro au centre des courbes bipolaires). Le plugin est correct, le test est faux. Autorisez-vous Codex à corriger ce seul test ? » | « Oui, corriger ce test (Recommandé) » (« Le refus reste inscrit au registre, aucun critère ne change, et je contrôle la correction à son prochain rapport. Codex reprend tout de suite. ») | Correction de la seule assertion fautive de `tests/t5/Grid.cpp` (T5-CV-01), sans toucher au produit ni au critère du plan ; le passage refusé `7906079d-1` et son archive restent au registre ; correction déclarée et contrôlée par le chef de projet au rapport suivant. |
+| « Si Codex trouve cette nuit une autre erreur dans un test qu'il vient d'écrire pour l'envoi en cours, que doit-il faire ? » | « Corriger et continuer (Recommandé) » (« Seulement si le test contredit le plan validé ou le moteur d'origine, texte cité à l'appui. Refus gardé au registre. Je contrôle après coup et j'annule si besoin. La nuit n'est pas perdue. ») | Pour un banc écrit pour l'envoi en cours et jamais publié comme conforme : Codex corrige l'assertion et continue, si elle contredit une phrase du plan validé ou le code du moteur figé, citée à l'appui, et sans rien relâcher. Tout le reste (contrôles déjà publiés, juge CPU, barrière, listes, critères du § 8) reste intouchable et impose l'arrêt. Modalités : [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md), « Envoi 4 ». |
+
+Précision du chef de projet, hors décision du propriétaire : une erreur de programmation dans le code nouveau de
+l'envoi en cours, révélée par son propre passage, se corrige dans le périmètre du plan sans arrêt, comme avant un
+envoi sous le régime GitHub ; le passage refusé reste au registre et figure au rapport.

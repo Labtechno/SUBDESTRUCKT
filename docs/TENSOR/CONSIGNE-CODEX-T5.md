@@ -470,3 +470,83 @@ Questions pour le propriétaire : <ou aucune>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : <une ligne>
 ```
+
+### Envoi 4 : correction de T5-CV-01 et tests de l'envoi en cours
+
+**Constat du chef de projet, 16 décembre vers 1 h 35.** Rapport de 1 h 02 vérifié. Envois 0 à 3 conformes : arbres
+publiés identiques aux arbres mesurés, 19 échecs connus et rien d'autre aux quatre relevés, 168 mesures CPU valides au
+premier essai et recalculées, empreintes des archives conformes au registre, périmètre du plan respecté. Sont
+acceptées la publication par le connecteur GitHub à arbres identiques et l'abréviation du dossier personnel dans les
+relevés publics, archives intactes. Diagnostic de l'envoi 4 confirmé avec `curveValueAt` du moteur figé : sur 64
+colonnes en bipolaire, les deux colonnes centrales valent 32 768 ; l'assertion de `tests/t5/Grid.cpp:560` contredit
+le plan § 5.3 et le critère T5-CV-01.
+
+**Décisions du propriétaire, 16 décembre vers 1 h 39** : « Oui, corriger ce test (Recommandé) » et « Corriger et
+continuer (Recommandé) » (« Seulement si le test contredit le plan validé ou le moteur d'origine, texte cité à
+l'appui. Refus gardé au registre. Je contrôle après coup et j'annule si besoin. La nuit n'est pas perdue. »).
+Questions et portée dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+#### Message à coller dans Codex
+
+```text
+Décisions du 16 décembre vers 1 h 39, après vérification de Claude : envois 0
+à 3 conformes. Tu peux corriger le test T5-CV-01, et corriger sans m'attendre
+une autre erreur dans un test de l'envoi en cours, aux conditions écrites.
+
+Fais git pull, puis lis « Envoi 4 : correction de T5-CV-01 et tests de l'envoi
+en cours » à la fin de docs/TENSOR/CONSIGNE-CODEX-T5.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md. Applique-les à la lettre, reprends les
+envois et termine par le bloc « RAPPORT POUR CLAUDE ».
+```
+
+#### Correction de T5-CV-01
+
+1. Seule l'assertion de décroissance stricte de `tests/t5/Grid.cpp` (ligne 560 au commit `7906079d`) change. Aucun
+   fichier du produit n'est modifié pour elle ; le critère du plan § 8 reste entier.
+2. La nouvelle vérification est au moins aussi exigeante que le plan : chaque colonne égale la valeur calculée à part
+   par le témoin (centre 32 768, accrochage UNI 1/256 et BI 3/215 de la hauteur utile) ; décroissance stricte pour
+   toute paire de colonnes successives, sauf celles dont les deux colonnes tombent dans la bande d'accrochage, qui
+   valent alors exactement 32 768 ; en unipolaire, sur le même tracé, décroissance stricte sans aucune égalité. Une
+   bande d'accrochage fausse, trop large, trop étroite ou appliquée à la mauvaise polarité, doit faire échouer le banc.
+3. Le passage refusé `7906079d-1` reste au registre avec son archive. L'envoi 4 corrigé est un nouveau commit, avec
+   son propre passage.
+4. Déclaration dans `docs/REMISE-EN-ORDRE-CI.md` : fichier, ligne, ancienne et nouvelle assertion, texte du plan
+   cité, décision de 1 h 39 citée mot pour mot.
+
+#### Règle des tests de l'envoi en cours (jusqu'à la fin de T5)
+
+5. **Champ.** Un banc écrit pour l'envoi en cours et jamais publié comme conforme. Tout le reste est intouchable et
+   son échec impose l'arrêt comme avant : T1, T2, T3, verrou, contrôles historiques, bancs T5 des envois déjà publiés,
+   juge CPU, barrière, `tests/expected_results.txt` hors ajouts du plan, `tests/known_failures.txt`, critères du § 8.
+6. **Condition.** L'assertion en échec contredit une phrase du plan validé (`T5-PLAN.md`) ou le code du moteur figé
+   (`source/tensor/`). Codex cite ce texte (fichier, paragraphe ou ligne). Sans texte à citer : arrêt et rapport.
+7. **Correction.** Remplacer l'assertion par une vérification au moins aussi exigeante que le texte cité. Ne supprimer
+   aucun contrôle, n'élargir aucune tolérance, ne rien retirer de la « condition de réussite » du critère.
+8. **Erreur du produit.** Si l'échec vient du code nouveau de l'envoi en cours, Codex le corrige dans le périmètre du
+   plan, sans arrêt. Si la correction demandait un fichier hors périmètre, ou un changement du plan : arrêt et rapport.
+9. **Trace.** Chaque passage refusé reste au registre avec son archive ; l'envoi corrigé est un nouveau commit avec
+   son propre passage. Au plus trois passages refusés par envoi ; au-delà, arrêt et rapport.
+10. **Rapport.** Pour chaque correction de test : fichier, ligne, ancienne et nouvelle assertion, texte cité. Le chef
+    de projet contrôle chacune au rapport suivant ; une correction qui ne tient pas annule la conformité de l'envoi et
+    de ceux qui s'appuient dessus.
+11. **Le reste de la règle du passage Mac ne change pas.** En particulier : FAIL valide de charge processeur, témoin
+    mal jugé, signal différent, échec d'un contrôle déjà publié : arrêt, diagnostic, rapport.
+
+**À porter au rapport de T5.** Le volet « sous RTSan » de T5-RT-01 (plan § 8 et § 9) n'a encore tourné nulle part :
+ne pas le présenter comme acquis ; il sera traité avant la clôture du lot, sur décision du propriétaire.
+
+```text
+RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
+Fait : <envois T5 terminés>
+Commits : <sha court publié> <titre> (mesuré : <sha court local>), …
+Passages Mac : commit <sha court>, passage n° <n>, <verdict>, durée <min>, archive <nom> SHA-256 <empreinte> ; refusés : <liste ou aucun>
+Barrière sur le Mac : <nombre> échecs, tous dans l'état de référence : <oui ou liste des écarts>
+Mesures CPU sur le Mac : <cas non valides au premier essai> / <reprises> / <non concluants> ; témoin <verdict>
+Nouveaux résultats : <n> PASS sur 28 ; T3 : 20 sur 20 ; T2 : 21 sur 21 ; T1 : 36 sur 36 ; verrou : LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01
+Corrections de tests : <fichier:ligne, ancienne assertion, nouvelle assertion, texte cité> ou aucune
+Corrections du produit après refus : <fichier, raison> ou aucune
+Écarts ou adaptations déclarés : <fichier et raison, ou aucun>
+Questions pour le propriétaire : <ou aucune>
+Questions pour le chef de projet : <ou aucune>
+Prochaine étape proposée : <une ligne>
+```
