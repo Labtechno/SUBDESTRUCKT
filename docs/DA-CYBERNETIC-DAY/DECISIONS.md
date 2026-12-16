@@ -958,3 +958,32 @@ Relevés du chef de projet :
   Ce volet tournait donc sur GitHub depuis que le banc existe ; l'affirmation du chef de projet selon laquelle il
   n'avait tourné nulle part était inexacte, faute d'avoir lu ce journal. Le n° 491 dira si l'étape ajoutée passe.
 - Non vérifiés par le chef de projet : le journal de pluginval et le dossier d'essai, restés sur le Mac.
+
+## Chantier TENSOR — essai dans Reason reporté, dernières vérifications, validation de T5 suspendue, 16 décembre 2026
+
+- 9 h 44, propriétaire absent du Mac : « Je ne suis pas devant mon ordinateur je te demande de la faire pour moi et de
+  me faire des captures d écran ». Tentative du chef de projet par la commande à distance : Reason déjà fermé, mais
+  aucune capture de l'installateur possible (session du Mac verrouillée ou écran en veille) ; l'installateur demande
+  de toute façon le mot de passe du propriétaire, que le chef de projet ne saisit jamais. Installation non faite,
+  installateur laissé ouvert.
+- 9 h 50 : « Et le faire sur une machine github exceptionnellement ? ». Réponse : Reason ne peut pas tourner sur une
+  machine de GitHub (licence et compte Reason Studios ; achat de licence exclu par AGENTS.md). Trois captures réelles
+  du plugin final envoyées (`3889727d`, vue V1, CV A, 960 × 640 à 150 %). Question à cocher « Reason ne peut pas
+  tourner sur une machine GitHub. Que fait-on en attendant votre retour devant le Mac ? » (options « Attendre mon
+  retour (Recommandé) », « Essai sur GitHub sans Reason ») ; réponse saisie : « Si les capture n apportent rien
+  autant continuer par rapport à celle qui existe déjà . Pour moi il faut continuer ». Portée : pas d'essai sur
+  GitHub ; poursuite des vérifications de clôture de T5.
+- Vérifications du chef de projet : les 11 archives de `~/DEV/SUBDESTRUCKT-PASSAGES-MAC/` ont les empreintes SHA-256
+  du registre ; les 28 bancs T5 sont des fonctions à vérifications enchaînées qui s'arrêtent au premier écart
+  (environ 1 240 `T5_CHECK`, aucun banc sans vérification) ; lus de près : T5-BAR-01, T5-LAY-01 (référence V1),
+  T5-CV-01, T5-COST-01 (médiane ≤ 8 ms, 95ᵉ centile ≤ 16 ms), T5-RT-01, T5-HELP-01 ; les autres vérifiés par leur
+  structure et leurs résultats. Empreintes proposées pour le § 11 confirmées : `source/` `8fe567ba…`, `plugin/`
+  `882f1853…` au commit `c76bf80`, inchangées jusqu'à la tête ; écarts au § 10 limités à S01–S04 et P01–P02. Le projet
+  d'amendement de `T5-RAPPORT.md` dit à tort que le volet RTSan n'a pas tourné : il a tourné au n° 488 (voir plus
+  haut). n° 491 annulé par le passage suivant ; n° 492 en cours avec l'étape RTSan ajoutée.
+- Question à cocher « T5 est terminé et vérifié. Validez-vous cette version comme nouvelle référence protégée, à la
+  place de celle de T3 ? Avec TENSOR au repos, vos sons restent identiques au bit près. L'essai dans Reason reste à
+  faire ensuite (T6). » (options « Oui, valider (Recommandé) », « Après l'essai dans Reason », « Après mon propre
+  contrôle ») ; réponse saisie vers 10 h : « Il y a quand même quelques chose que j aimerais ajouter , je veux en
+  parler avec toi ». Portée : **validation de T5 suspendue**, la référence reste `1d6adf52` ; demande du propriétaire
+  à recueillir avant toute suite.
