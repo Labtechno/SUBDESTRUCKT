@@ -98,3 +98,62 @@ Le propriétaire accepte-t-il l’étude sur papier d’une courte transition du
 - Travail non publié préservé sur la base `1d239e66`, arbre local `fde200d607818b288ac025e9b1756fb09d342ca7`. Copie `work/T5b-20261216-1411/envoi-2-inacheve.patch`, SHA-256 `622eefc98ff8df49107852d237f6b216f800ab33bf57822b7e2ca83284d28791`, applicabilité vérifiée sur une copie de la branche.
 - Les [captures déjà versées](T5B-CAPTURES/) restent celles de la référence et du diagnostic initial, arbre `196b9cfba4cebc0fba2690cc617f9f10a986d95c`. [Éditeur 1×](T5B-CAPTURES/2f701b81-TENSOR-V1-1x.png) · [Éditeur 2×](T5B-CAPTURES/2f701b81-TENSOR-V1-2x.png) · [Tracé initial](T5B-CAPTURES/65c7f069-fe088b54-coupure-2x.png). Aucun nouvel éditeur construit, aucune nouvelle mesure sonore ou écoute à signaler.
 - Les six empreintes de cette publication documentaire restent celles du passage conforme `2f701b81-1`. Aucun passage Mac de l’envoi 2, aucune mesure du fondu réel, aucun verdict T5B acquis et aucune des trois règles de correction utilisée. Envoi 3 non commencé. Référence `c76bf80` inchangée.
+
+## Envoi 2 · 16 décembre à 14 h 25 · Arrêt sur une différence de signal à 44,1 kHz
+
+**Résultat du premier rendu réel avec fondu de 5 ms.** Aucun saut ne dépasse celui du témoin ordinaire. Le contrôle complet du transitoire échoue à la coupure de la source B sur les deux canaux. Une seule trame stéréo diffère du calcul indépendant, d’un bit par canal. Le [point 3 de la méthode](T5B-FONDU.md#proposition-de-remplacement-du-critère) exige « sur chaque canal l’identité float32 au bit près avec un témoin indépendant qui a parcouru toute la même transition ». Le § 10 du [plan](T5B-PLAN.md) et la [phase 2](CONSIGNE-CODEX-T5B.md) imposent l’arrêt pour différence de signal. Aucune correction audio ou nouvelle exécution après le constat.
+
+### Décision de 14 h 16 appliquée localement
+
+Dans `tests/wrapper/R2OTests.cpp`, `probeTensorMatrix`, une seule ligne ajoutée après [la ligne 6838 de la base](https://github.com/Labtechno/SUBDESTRUCKT/blob/e1a56afabf507aac524c51bb36abaf7addca4eda/tests/wrapper/R2OTests.cpp#L6838), avant toute liaison de cette instance. Ligne 6840 dans la copie locale, compte tenu de l’ajout antérieur prévu dans `tensorPolarity`.
+
+```cpp
+rig.set(ParamId::TensorEnabled, 1.0f);
+```
+
+Un seul cas hors § 7. Aucune autre ligne de la fonction modifiée. Le projet avec liaison doit rester v8 comme sous T5. Déclaration locale préalable dans `docs/REMISE-EN-ORDRE-CI.md`, lignes 588 à 592, [choix du propriétaire vers 14 h 16](../DA-CYBERNETIC-DAY/DECISIONS.md) « Oui, et tout cas identique (Recommandé) » (« Même ajout d'une ligne ON au départ pour tout ancien test oublié du même genre, avec résultat identique à avant. Je contrôle chaque cas après coup. Évite d'autres arrêts. »). MO3-MSG-01 et T2-UI-01 étaient PASS au [relevé 2f701b81-1](PASSAGES-MAC/2f701b81-1/resultats.txt). Leurs deux lignes complètes, message compris, restent à comparer après autorisation de reprise. Aucun verdict anticipé.
+
+### Mesure du produit et contre-épreuves
+
+Exécution isolée unique sur le Mac du propriétaire, de 14 h 25 min 33 s à 14 h 25 min 34 s, `t5b_audio trans1 --transient`, sortie 1. 48 et 44,1 kHz, quatre pistes en Source ou en Via, un verdict par canal. La note seule ajoute quatre comparaisons. Les fenêtres couvrent le voisinage du front et la durée étendue, puis la comparaison des échantillons se poursuit jusqu’à 14 335 inclus.
+
+| Épreuve | Aucun excès sur les deux fenêtres | Identité avant garde DC dès N avec la bascule nette | Verdict avec identité float32 sur toute la suite |
+|---|---:|---:|---:|
+| Coupure | 32/32 | 32/32 | **30/32** |
+| Retour | 32/32 | 32/32 | **32/32** |
+| Note seule | 4/4 | 4/4 | 4/4 |
+
+Le plus grand rapport au relâchement ordinaire est **1,000000** dans les deux fenêtres. La contre-épreuve nette dépasse le témoin dans les 32 cas de chaque sens. Pour la source B en coupure à 44,1 kHz, maximum commun de 0,0039221667684614658 à 961. La coupure nette atteint 0,049037881195545197 à 1 024. La transition commence à 1 024 et termine ses 221 intervalles à 1 245. La latence vaut 32 échantillons. À partir de N, le gain avant garde DC est identique au retrait physique. Sur le signal de sortie, à **8 488**, soit 7 464 échantillons après le front, les valeurs sont les suivantes.
+
+| Stéréo, canaux identiques | Valeur float32 | Mot hexadécimal |
+|---|---:|---|
+| Produit | 0,0000027345315629645484 | `0x363782e5` |
+| Témoin et étude | 0,000002734531335590873 | `0x363782e4` |
+
+L’écart absolu est de 2⁻⁴², environ 2,274 × 10⁻¹³. Vérification sur les traces conservées, sans second rendu. Les 32 scènes routées de [l’étude 16267371](T5B-FONDU.md), de 960 à 14 335 inclus, fournissent 856 064 valeurs de canal. Les 856 064 valeurs du témoin indépendant restituent exactement ces données. 856 062 valeurs du produit leur sont identiques. Les deux autres correspondent à la trame ci-dessus. L’export en PCM 24 bits des deux extraits donne les mêmes octets. L’exigence en float32 demeure entière. Aucune appréciation à l’oreille.
+
+[Mesures des 68 cas et dates des maxima](T5B-CAPTURES/e1a56afa-486d4be4-fondu-5ms-transitoires.tsv) · [Tracé 1×](T5B-CAPTURES/e1a56afa-486d4be4-fondu-5ms-1x.png) · [Tracé 2×](T5B-CAPTURES/e1a56afa-486d4be4-fondu-5ms-2x.png) · [WAV du produit](T5B-CAPTURES/e1a56afa-486d4be4-fondu-5ms-produit-B-44100-float32.wav) · [WAV du témoin](T5B-CAPTURES/e1a56afa-486d4be4-fondu-5ms-temoin-B-44100-float32.wav). Les deux WAV contiennent chacun les 13 376 trames stéréo enregistrées, en float32 à 44,1 kHz, sans normalisation. La trame d’écart se trouve à l’indice 7 528 des extraits. Les tracés montrent le front. Les [captures de l’éditeur](T5B-CAPTURES/) restent celles de l’envoi 1.
+
+![Coupure de la source B et différence en fin de signal](T5B-CAPTURES/e1a56afa-486d4be4-fondu-5ms-1x.png)
+
+### Diagnostic et demande de reprise
+
+Le calcul des facteurs de gain n’applique pas les opérations dans le même ordre. Dans le banc `tests/t5b/Audio.cpp`, lignes 332 et 375–377, comme dans l’étude, le départ est le gain effectif moins la base, puis cette différence en dB est multipliée par `1 − s`. Dans `source/engine/Engine.cpp`, lignes 641, 1055 et 1067–1068, le moteur conserve la contribution de liaison, la pondère, la réajoute à la base de −6 dB dans `finalize` et soustrait la base avant conversion en amplitude. Ces opérations ne garantissent pas le même arrondi en double. La garde DC récursive peut conserver la trace de ces écarts après N. C’est une cause probable. Le relevé n’isole pas la première différence interne pendant les 221 intervalles.
+
+**Proposition soumise au propriétaire.** Autoriser la vérification des valeurs en double et la correction de l’ordre des opérations dans le seul code neuf du gain en transition, dans le périmètre déjà ouvert, sans modifier la durée, la note, les autres liaisons, les bornes, le témoin ni aucune exigence. Vérifier de nouveau les 32 cas dans chaque sens, les quatre notes seules, les deux fenêtres et l’identité complète avant de reprendre les autres contrôles. Conserver ce premier refus isolé. Aucune autorisation présumée.
+
+### Ajustements locaux avant l’arrêt
+
+Ces éléments concernent l’envoi 2 en développement. Chaque ligne cite le [plan 6a28fb1](T5B-PLAN.md). Les lignes de code indiquées sont celles de la copie de travail et les vérifications d’exécution restent à faire.
+
+- **Règle 1, lecture du registre.** `tests/t5b/Editor.cpp`, anciennes lignes 314–315 et 323, nouvelles 316–331. Après deux ou trois lignes d’en-tête, `(labels >> sid >> type >> version) && (ids >> vst >> hash)` aurait lu les commentaires internes MM-3 et MM-4 comme des données. Pour « Vérifier les six préfixes du § 3, la régénération, les 782 identifiants et noms uniques », isoler les commentaires `#` lors de la lecture des champs uniquement. Exiger `(label >> sid >> type >> version) && !(label >> extra)` et `(id >> vst >> hash) && !(id >> extra)` pour chaque ligne de données. Fin de fichier et six empreintes brutes conservées.
+- **Règle 1 et code neuf, Inspector.** Le § 4 exige « PLAY, NEXT, STEP, GATE, état RUN et PLAY dans l’Inspector affichent “—” ». Dans `tests/t5b/Editor.cpp`, ancien contrôle ligne 1120, A6 et `kTelNoData` sur OFF, nouvelle ligne 1132, A6 et `juce::String::fromUTF8("—")`. Dans `ui/MainEditor.cpp`, lignes 179–180, l’ancienne garde commune de la première ébauche affichait `NO DATA` sur OFF. La garde distingue maintenant OFF avec le tiret et ON sans mesure avec `NO DATA`. Écart repéré à la lecture avant le premier essai. Aucun ancien contrôle modifié pour cette correction.
+- **Compilation et préparation.** `ui/TensorControls.cpp:89`, l’assertion de taille refusait 46 contre 47. U01 impose « borne 22 + 4 × 6 + 1 ». Le bouton terminal est compté. Pour `tests/t5b/Editor.cpp`, ajout de la déclaration de `editTensorMemory` par son en-tête et qualification de `Rect` ambigu par `TestRect = juce::Rectangle<int>`, ligne 254. L’export des projets du § 8 doit « faire également produire hors audio les séries aléatoires v9 ». Ancienne ligne 438, seule création du dossier parent. Lignes 446–450, création vérifiée aussi de `v9/` et `draws-v9/` sous le parent pour les deux appels. Les cibles de développement de l’éditeur, de l’hôte et du VST3 ont fini de compiler. Aucune exécution de ces contrôles.
+- **Bancs en construction.** `tests/t5b/run.py`, à partir de la ligne 60, restitution prévue d’un FAIL complet CPU ou coût au lieu d’une exception avant synthèse. Lignes 167–194, comparaison ON actif et témoin muet aux trois fréquences, en plus des vérifications séparées. Le plan exige un « effet audible mesurable par différence binaire avec le témoin silencieux de TENSOR » et « Conserver entrées et détails hors du journal agrégé ». `tools/passage-mac/passage-mac.sh`, lignes 307–360, ajout du contrôle de la synthèse exacte « t5b_tests : 17 controles, 0 echecs, 17 criteres rapportes » pour une réussite et de la cohérence du code. Ces modifications restent à vérifier. Les refus sur copies des quatre anomalies CPU du § 8 restent à compléter. Aucune mesure CPU de l’envoi 2.
+- **Critère remplacé avant travaux.** Inscription locale au CSV de retrait ligne 19 et dans `docs/REMISE-EN-ORDRE-CI.md` lignes 577–586, décisions du 16 décembre vers 12 h 26 et 14 h 04. Seule l’identité immédiate au retrait physique au front est remplacée par les points 1 à 4 de l’étude. Le refus ci-dessus porte sur le point 3. Aucun changement de seuil, du juge ni des listes à la suite de ce refus.
+
+### État conservé et limites de la publication
+
+- Base Git `e1a56afabf507aac524c51bb36abaf7addca4eda`. Copie locale figée `486d4be486a2f9ceb428662b702a9c3b7fd2672c`, arbre source `96f8defcd23b924ccf0d7d20d23ef54a03d60707`. Les 10 fichiers source, 2 plugin et 5 ui sont en cours de vérification. `source/tensor/`, `source/dsp/`, `tests/known_failures.txt` et `tools/check_results.sh` sont intacts. Copie `work/T5b-20261216-142533/envoi-2-inacheve.patch`, SHA-256 `d3953895ad6bf14ac0367d1f45d7865d47bf736972c5ed26c8b334679376f766`, contrôlée par `git apply --check` sur la base.
+- SHA-256 de `tests/t5b/Audio.cpp` `c699c24c52ada8e167a509d9f1015929a2595f0e3e421b83183821a81a5fbc9e`. Exécutable `t5b_audio` `dd40c1d731d6218c133f724fe7bdacac570be19950d481d1bf6f34a5f2b211b8`. Les journaux, les deux extraits et les données complètes sont conservés dans `outputs/T5b-20261216-142533/`. SHA-256 de `echantillons.tsv` `c4fe0ec9cd3fa25755430b79e334f695ab063c57a037ab7f396106f039c1baf1` et de `transitoires.tsv` `1c1defcd37e5fc8f6e8637e9e5206493582d6423ba657d70a934022f025acf39`.
+- Aucun passage Mac complet de l’envoi 2. Aucun des 17 verdicts T5B acquis. Le sous-contrôle de T5B-NOTE-01 a échoué. Les six empreintes de cette publication documentaire sont celles de [2f701b81-1](PASSAGES-MAC/2f701b81-1/empreintes.txt). Seuls le rapport, les deux tracés, les deux extraits et le tableau sont versés. Aucun code de l’envoi 2 publié, envoi 3 non commencé, aucun RTSan sur le candidat. Référence `c76bf80` inchangée. Aucun accès à Reason ni à l’installateur.
