@@ -804,3 +804,57 @@ Questionnaire à cocher posé par Claude ; réponses lues vers 1 h 39 :
 Précision du chef de projet, hors décision du propriétaire : une erreur de programmation dans le code nouveau de
 l'envoi en cours, révélée par son propre passage, se corrige dans le périmètre du plan sans arrêt, comme avant un
 envoi sous le régime GitHub ; le passage refusé reste au registre et figure au rapport.
+
+## Chantier TENSOR, lot T5 — envois 4 et 5 vérifiés, envoi 6 suspendu pour RP-GEST-01, 16 décembre 2026
+
+Rapport de Codex daté de 2 h 51, relayé à 6 h 33 : envois 4 et 5 conformes et publiés, envoi 6 suspendu avant son
+passage Mac ; question au propriétaire : « Autoriser l’adaptation du seul repérage des quatre onglets dans
+RP-GEST-01. Ce contrôle historique exige actuellement trois onglets. Il perdrait deux gestes avec TENSOR. Son
+adaptation dépasse la liste autorisée du § 9. »
+
+Relevés du chef de projet :
+
+- **Publication.** Envoi 4 : `9d4b11e`, arbre complet identique au commit mesuré `85a3425d`. Envoi 5 : `a7fafee`,
+  mesuré sur `a933096f` ; les six empreintes du produit sont identiques, l'arbre complet diffère par les seuls
+  documents de preuve déposés entre-temps par le workflow R2-B2 (`5001822`). Relevés `5db822b` et `50c51e6`.
+- **Périmètre.** Envoi 4 : `ui/TensorGrid.h` et `.cpp` (U11, U12), `ui/TensorView.*`, banc `tests/t5/Grid.cpp`.
+  Envoi 5 : `ui/TensorCompose.cpp` (U13), `ui/TensorDiagnostic.cpp` (U14), `ui/TensorControls.h`, `ui/TensorView.*`,
+  bancs `Composition.cpp`, `Diagnostic.cpp`, `History.cpp`. Périmètre cumulé depuis `1d6adf52` : `source/` S01 à S04,
+  `plugin/` P01 et P02, quatorze fichiers `ui/` tous dans la liste U, fichiers de soutien du plan § 9. Aucun workflow,
+  `tests/known_failures.txt` intouché.
+- **Barrière sur le Mac.** `85a3425d-1` et `a933096f-1` : les 19 échecs connus et rien d'autre, aucun résultat disparu
+  ou changé par rapport à la référence ; T1 36 sur 36, T2 21 sur 21, T3 20 sur 20, verrou 3 sur 3, BL-FLUID-01 PASS ;
+  T5 14 puis 21 PASS, dans l'ordre du plan. Le passage refusé `7906079d-1` figure au registre (20 refus, dont
+  T5-CV-01).
+- **Charge processeur sur le Mac.** 2 × 42 essais valides au premier essai, 168 lignes recalculées sans écart ;
+  largeurs au plus à 33 % de leur limite, écart du produit au plus à 8 % de la sienne ; témoin refusé.
+- **Correction de T5-CV-01 contrôlée** (`tests/t5/Grid.cpp`, déclaration dans `REMISE-EN-ORDRE-CI.md` avec ancienne
+  et nouvelle assertion et textes cités). Chaque colonne est comparée à une valeur calculée à part en arithmétique
+  entière ((93 − 2n)/124, accrochage UNI 1/256 et BI 3/215) ; décroissance stricte partout, sauf la paire centrale en
+  bipolaire qui doit valoir exactement 32 768 deux fois ; les constantes d'accrochage sont vérifiées. La vérification
+  est plus exigeante que l'ancienne. Conditions de 1 h 39 respectées.
+- **Durées.** Quatre passages de 820 s : les heures de début et de fin de chaque `machine.txt` diffèrent, les mesures
+  CPU aussi (3 à 5 lignes communes sur 258) ; les passages sont bien distincts.
+- **GitHub, pour information.** n° 483 (envoi 4) : rien de plus que les 19 connus et le bruit CPU. n° 484 (envoi 5) :
+  les 19 connus, T2-CPU-01 et T3-CPU-01 « mesure non concluante », et **BL-MEM-01 FAIL** (« apres 20 APPLY, 3
+  gardee(s) (2 au plus) »). Ce contrôle de BANK LAB réussit sur le Mac au même envoi, et sur GitHub aux n° 474, 480 et
+  483 ; il compte des banques libérées de façon différée par le moteur et T5 ne touche pas à BANK LAB. Hypothèse du
+  chef de projet : effet de la charge de la machine de GitHub ; à surveiller, signalé au propriétaire.
+  RealtimeSanitizer, inventaire et manuel au vert aux deux passages.
+- **RP-GEST-01.** `tests/wrapper/R2PTests.cpp`, ligne 1128 : la barre est repérée par `t.count() == 3` et l'aide
+  « ui.bar.tab.performance » de son premier onglet. Avec quatre onglets, le repérage échoue : les deux gestes de la
+  famille « onglets » (« Clic : ouvrir », « Fleches gauche / droite : onglet voisin ») seraient remplacés par
+  « onglets de page introuvables », ce qui changerait le motif de cet échec connu (aujourd'hui 80 gestes, 31
+  familles, 1 écart). Le plan § 9 adapte 60 identifiants de 20 fichiers au quatrième onglet, dont RP-TXT-01,
+  RP-OFF-01 et RP-FIT-01 dans ce même fichier, mais pas RP-GEST-01 : oubli du plan, non relevé à la relecture du
+  chef de projet. L'arrêt de Codex était conforme à la règle de 1 h 39 ; il a duré de 2 h 51 à 6 h 33.
+- **Incident du dossier Documents.** Codex signale un blocage des lectures de son dossier de travail et une reprise
+  dans une copie indépendante. La demande d'accès en lecture faite par le chef de projet à ce dossier pendant la
+  vérification précédente (entre 1 h 17 et 1 h 40), restée sans réponse côté Mac, en est la cause probable. Le chef de projet n'y touche plus ; les archives des envois
+  4 et 5 n'ont pas été relues sur le Mac à cette vérification et le seront à la clôture.
+
+Questionnaire à cocher posé par Claude ; réponse lue vers 6 h 50 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Un ancien contrôle (RP-GEST-01) cherche la barre du haut en exigeant « exactement trois onglets ». Avec l'onglet TENSOR, il ne la trouverait plus. Le plan prévoyait cet ajustement pour 60 contrôles mais a oublié celui-ci. Autorisez-vous Codex à le faire passer de trois à quatre onglets, sans rien changer d'autre ? » (options « Oui, et pour tout oubli du même genre (Recommandé) », « Oui, pour RP-GEST-01 seulement », « Non, attendre ») | « Oui, et pour tout oubli du même genre (Recommandé) » (« Même ajustement minimal si un autre ancien contrôle oublié par le plan bute sur le quatrième onglet. Ses mesures et ses exigences restent identiques. Je contrôle chaque cas après coup. Évite un nouvel arrêt. ») | RP-GEST-01 : le repérage de la barre passe de trois à quatre onglets, sans autre changement ; les 80 gestes, les 31 familles et l'écart connu restent les mêmes. Jusqu'à la fin de T5, même ajustement minimal, sans arrêt, pour tout autre contrôle historique absent de la liste du plan § 9 que le seul passage de trois à quatre onglets ou espaces empêche de tourner comme avant : ni mesure, ni seuil, ni attente, ni motif d'échec connu ne changent ; chaque cas est déclaré et contrôlé après coup par le chef de projet, qui peut l'annuler. Modalités : [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md), « Envoi 6 ». |

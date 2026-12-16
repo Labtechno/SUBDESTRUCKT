@@ -550,3 +550,86 @@ Questions pour le propriétaire : <ou aucune>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : <une ligne>
 ```
+
+### Envoi 6 : RP-GEST-01 et contrôles historiques oubliés par le plan § 9
+
+**Constat du chef de projet, 16 décembre vers 6 h 45.** Rapport de 2 h 51 vérifié. Envois 4 et 5 conformes : six
+empreintes du produit identiques entre commits mesurés et publiés, 19 échecs connus et rien d'autre aux deux relevés,
+84 mesures CPU valides au premier essai et recalculées, périmètre du plan respecté. Correction de T5-CV-01 contrôlée :
+conforme aux conditions de 1 h 39 et plus exigeante que l'assertion remplacée. L'arrêt pour RP-GEST-01 était
+conforme à la règle. Constat sur le code : `tests/wrapper/R2PTests.cpp`, ligne 1128, repère la barre par
+`t.count() == 3` ; avec quatre onglets, les deux gestes de la famille « onglets » deviendraient « onglets de page
+introuvables ».
+
+**Décision du propriétaire, 16 décembre vers 6 h 50** : « Oui, et pour tout oubli du même genre (Recommandé) »
+(« Même ajustement minimal si un autre ancien contrôle oublié par le plan bute sur le quatrième onglet. Ses mesures et
+ses exigences restent identiques. Je contrôle chaque cas après coup. Évite un nouvel arrêt. »). Question et portée
+dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+#### Message à coller dans Codex
+
+```text
+Décision du 16 décembre vers 6 h 50, après vérification de Claude : envois 4
+et 5 conformes. Tu peux adapter le repérage des quatre onglets dans
+RP-GEST-01, et faire le même ajustement minimal, sans m'attendre, pour tout
+autre ancien contrôle oublié par le plan § 9, aux conditions écrites.
+
+Fais git pull, puis lis « Envoi 6 : RP-GEST-01 et contrôles historiques
+oubliés par le plan § 9 » à la fin de docs/TENSOR/CONSIGNE-CODEX-T5.md et la
+fin de docs/DA-CYBERNETIC-DAY/DECISIONS.md. Applique-les à la lettre, termine
+les envois 6 et 7 et finis par le bloc « RAPPORT POUR CLAUDE ».
+```
+
+#### RP-GEST-01
+
+1. Dans `tests/wrapper/R2PTests.cpp`, seul le repérage de la barre change : quatre onglets exactement, le premier
+   toujours reconnu par « ui.bar.tab.performance ». Aucune autre ligne du contrôle.
+2. Les deux gestes mesurés restent les mêmes, sur les mêmes onglets, avec les mêmes attentes (clic sur le deuxième
+   onglet : espace 1 ; flèche droite : espace 2 ; retour par flèche gauche).
+3. Le résultat attendu sur le Mac reste celui de l'état de référence : FAIL, 80 gestes, 31 familles, 1 écart
+   (« ecran d'enveloppe : Glisser un point : temps et niveau »). Tout autre compte ou motif : arrêt et rapport. Les
+   gestes de l'onglet TENSOR relèvent de T5-BAR-01, pas de ce contrôle.
+
+#### Règle des contrôles historiques oubliés par le plan § 9 (jusqu'à la fin de T5)
+
+4. **Champ.** Un contrôle historique absent de la liste du § 9 que le seul passage de trois à quatre onglets ou
+   espaces empêche de tourner comme avant : repérage de la barre, borne de parcours, effectif ou table qui suppose
+   trois. Pour un contrôle déjà listé au § 9, c'est le plan qui s'applique.
+5. **Ajustement.** Le minimum pour que le contrôle retrouve la barre ou parcoure les quatre espaces, selon ce que le
+   § 9 fait pour ses voisins. Ni suppression ni relâchement : aucune mesure retirée, aucun seuil, aucune attente,
+   aucune tolérance modifiés ; le résultat reste émis une seule fois.
+6. **Résultat inchangé.** Un contrôle qui réussissait réussit toujours. Un des 19 échecs connus garde son motif, ses
+   comptes et ses dénominateurs historiques ; ce qu'il observe en plus sur TENSOR est rapporté à part. Si le résultat
+   change autrement : arrêt et rapport.
+7. **Hors champ, donc arrêt et rapport comme avant.** Tout changement d'un contrôle historique qui ne tient pas au
+   seul nombre d'onglets ou d'espaces ; `tests/known_failures.txt`, la barrière, le juge CPU, les critères du § 8 ;
+   tout échec nouveau d'un contrôle historique que cet ajustement ne suffit pas à expliquer.
+8. **Trace.** Chaque ajustement est déclaré dans `docs/REMISE-EN-ORDRE-CI.md` avant le passage (fichier, ligne,
+   ancien et nouveau code, raison, décision de 6 h 50 citée mot pour mot) et porté au rapport. Le chef de projet
+   contrôle chaque cas au rapport suivant ; un ajustement qui ne tient pas annule la conformité de l'envoi.
+9. **Le reste ne change pas** : règle du passage Mac, règle des tests de l'envoi en cours (1 h 39), périmètre du
+   plan, volet RTSan de T5-RT-01 à ne pas présenter comme acquis.
+
+**Pour information.** Sur GitHub, le n° 484 (envoi 5) montre BL-MEM-01 en échec (« apres 20 APPLY, 3 gardee(s) (2 au
+plus) ») alors qu'il réussit sur le Mac au même envoi et sur GitHub à l'envoi 4. Aucune action demandée ; si ce
+contrôle échouait sur le Mac, arrêt et rapport.
+
+**Dossier de travail.** Le blocage des lectures du dossier Documents tient probablement à une demande d'accès du chef
+de projet, qui n'y touchera plus. La reprise dans une copie indépendante à empreintes identiques est acceptée.
+
+```text
+RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
+Fait : <envois T5 terminés>
+Commits : <sha court publié> <titre> (mesuré : <sha court local>), …
+Passages Mac : commit <sha court>, passage n° <n>, <verdict>, durée <min>, archive <nom> SHA-256 <empreinte> ; refusés : <liste ou aucun>
+Barrière sur le Mac : <nombre> échecs, tous dans l'état de référence : <oui ou liste des écarts>
+Mesures CPU sur le Mac : <cas non valides au premier essai> / <reprises> / <non concluants> ; témoin <verdict>
+Nouveaux résultats : <n> PASS sur 28 ; T3 : 20 sur 20 ; T2 : 21 sur 21 ; T1 : 36 sur 36 ; verrou : LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01
+Ajustements de contrôles historiques hors § 9 : <fichier:ligne, ancien et nouveau code, résultat avant et après> ou aucun
+Corrections de tests de l'envoi en cours : <fichier:ligne, ancienne assertion, nouvelle assertion, texte cité> ou aucune
+Corrections du produit après refus : <fichier, raison> ou aucune
+Écarts ou adaptations déclarés : <fichier et raison, ou aucun>
+Questions pour le propriétaire : <ou aucune>
+Questions pour le chef de projet : <ou aucune>
+Prochaine étape proposée : <une ligne>
+```
