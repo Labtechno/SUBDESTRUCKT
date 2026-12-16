@@ -76,6 +76,9 @@ struct Instance {
   explicit Instance(bool opposite) : mask(opposite ? 3u : 12u) {
     t2::curves(native, opposite);
     TensorTestAccess::bridge(engine).initial = native;
+    auto on = sbd::ParamValues::defaults();
+    on[sbd::ParamId::TensorEnabled] = 1;
+    engine.setParameters(on);
     TK_CHECK(engine.prepare(48000, 256));
   }
 

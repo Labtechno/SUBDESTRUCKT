@@ -129,7 +129,8 @@ bool playAdvances() {
   auto& p = *a;
   p.setPlayHead(&host);
   p.prepareToPlay(48000, 64);
-  T5_CHECK(p.setTensorParameter(pattern, 2));
+  automate(p, Id::TensorEnabled, 1);
+  T5_CHECK(!p.canUndo() && p.setTensorParameter(pattern, 2));
   block(p);
   T5_CHECK(p.tensorPlaying() == 2);
   tensor::Pattern notes;
@@ -193,7 +194,8 @@ bool callbacks() {
   auto& p = *a;
   p.setPlayHead(&host);
   p.prepareToPlay(48000, 64);
-  T5_CHECK(p.setTensorParameter(pattern, 2));
+  automate(p, Id::TensorEnabled, 1);
+  T5_CHECK(!p.canUndo() && p.setTensorParameter(pattern, 2));
   block(p);
   const auto rev = p.engine().tensorRevision();
   T5_CHECK(p.engine().tensorGeneration() == rev);

@@ -88,6 +88,18 @@ if(SUBDESTRUCKT_BUILD_TESTS)
   target_compile_definitions(t5_ui PRIVATE T5_UI=1 JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1 ${SUBDESTRUCKT_JUCE_DEFINITIONS})
   target_link_libraries(t5_ui PRIVATE SUBDESTRUCKT subdestruckt_core sbd_day_fonts)
 
+  # L’hôte de comparaison a ses propres modules JUCE et charge un seul bundle par processus.
+  add_executable(t5b_editor tests/t5b/Editor.cpp)
+  target_include_directories(t5b_editor PRIVATE "${CMAKE_SOURCE_DIR}" tests "${SUBDESTRUCKT_JUCE_DIR}/modules")
+  target_compile_definitions(t5b_editor PRIVATE JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1 ${SUBDESTRUCKT_JUCE_DEFINITIONS})
+  target_link_libraries(t5b_editor PRIVATE SUBDESTRUCKT subdestruckt_core sbd_day_fonts)
+  juce_add_console_app(t5b_host PRODUCT_NAME "t5b_host")
+  target_sources(t5b_host PRIVATE tests/t5b/Editor.cpp)
+  target_include_directories(t5b_host PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} tests)
+  target_compile_definitions(t5b_host PRIVATE T5B_HOST=1 JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+  target_link_libraries(t5b_host PRIVATE subdestruckt_core juce::juce_audio_processors_headless
+    juce::juce_recommended_config_flags)
+
   # Tests du wrapper : le processeur est instancié directement (sans client VST3) pour instrumenter processBlock.
   juce_add_console_app(subdestruckt_wrapper_tests PRODUCT_NAME "subdestruckt_wrapper_tests")
   target_sources(subdestruckt_wrapper_tests PRIVATE tests/wrapper/WrapperTests.cpp tests/wrapper/Ui04Tests.cpp tests/wrapper/TaR1Tests.cpp tests/wrapper/GestureTests.cpp tests/wrapper/R2B2Tests.cpp tests/wrapper/NexusTests.cpp tests/wrapper/PlasmaTests.cpp tests/wrapper/NeuralCellTests.cpp tests/wrapper/HudTests.cpp tests/wrapper/B204Tests.cpp tests/wrapper/CoverageTests.cpp tests/wrapper/B205Tests.cpp tests/wrapper/B206Tests.cpp tests/wrapper/B207Tests.cpp tests/wrapper/R2CTests.cpp tests/wrapper/R2DTests.cpp tests/wrapper/R2ETests.cpp tests/wrapper/R2FTests.cpp tests/wrapper/R2F03aTests.cpp tests/wrapper/R2GTests.cpp tests/wrapper/R2ITests.cpp

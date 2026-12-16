@@ -257,6 +257,7 @@ bool pages() {
 
 bool follow() {
   Rig r("grid-follow");
+  r.p.parameters().param(idx(Id::TensorEnabled))->setValueNotifyingHost(1.f);
   auto& g = r.g;
   T5_CHECK(r.load(fixture()) && r.page(0) && r.hit(Z::Numbers, 6) && r.hit(Z::Follow));
   T5_CHECK(g.selection() == 6 && g.follow() && g.head() == -1);
@@ -385,6 +386,7 @@ bool cancellations() {
 
 bool frozen() {
   Rig r("grid-frozen");
+  r.p.parameters().param(idx(Id::TensorEnabled))->setValueNotifyingHost(1.f);
   auto pat = fixture();
   T5_CHECK(r.load(pat) && r.page(32) && r.octave(4));
   auto expected = r.p.snapshotState();
@@ -448,6 +450,7 @@ bool histogram() {
 
 bool rhythm() {
   Rig r("grid-rhythm");
+  r.p.parameters().param(idx(Id::TensorEnabled))->setValueNotifyingHost(1.f);
   auto pat = fixture();
   pat.length = 5;
   for (int i = 0; i < 6; ++i) {
@@ -652,6 +655,7 @@ bool visits() {
   auto pat = fixture();
   pat.length = 4;
   song.tensor.memories[0] = pack(pat);
+  song.params[Id::TensorEnabled] = 1;
   song.params[Id::TensorTimingDivision] = 5; // quatre lots par pas
   song.params[Id::TensorTimingSwing] = 75;
   song.params[Id::TensorSwingA] = song.params[Id::TensorSwingC] = 0;
@@ -726,6 +730,7 @@ bool drawings() {
   for (int width : {1440, 630}) {
     for (bool cv : {false, true}) {
       Rig r("grid-timing");
+      r.p.parameters().param(idx(Id::TensorEnabled))->setValueNotifyingHost(1.f);
       auto pat = fixture();
       for (int n = 0; n < 64; ++n)
         pat.steps[n] = static_cast<std::uint8_t>((pat.steps[n] & 128) | (48 + (7 * n) % 12));

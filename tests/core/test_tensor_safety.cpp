@@ -23,6 +23,9 @@ struct Bench {
   float l[256]{}, r[256]{};
 
   explicit Bench(bool load = false) {
+    auto on = sbd::ParamValues::defaults();
+    on[sbd::ParamId::TensorEnabled] = 1;
+    e.setParameters(on);
     Access::activate(e);
     if (load) t2::load(bridge.initial);
     else t2::gates(bridge.initial);

@@ -1809,6 +1809,12 @@ tensor_view("diagnostic", "COMPOSE", "DIAG EXPORT", "TENSOR ACTION",
             "Enregistre un diagnostic local sans notes ni données personnelles.",
             "Saves a local diagnostic report without notes or personal data.")
 
+tensor_text("enabled", "INTERRUPTEUR", "TENSOR On/Off",
+            "Active les notes et les quatre courbes de TENSOR. Sur OFF, le clavier reste actif et les mémoires restent modifiables.",
+            "TENSOR On/Off",
+            "Turns on TENSOR notes and all four curves. When off, you can still play the keyboard and edit the patterns.")
+STATUT_REF["tensor.enabled"] = "validé par le propriétaire le 2026-12-16 (TENSOR T5b, plan § 4)"
+
 # contrôles : une bulle par référence ; aucun identifiant interne (StableID) dans un nom ou une phrase (RP-TXT-01)
 import re
 refs = [r[0] for r in rows]

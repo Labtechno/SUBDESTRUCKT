@@ -41,6 +41,9 @@ struct Run {
   float left[2049]{}, right[2049]{};
 
   Run() {
+    auto on = sbd::ParamValues::defaults();
+    on[sbd::ParamId::TensorEnabled] = 1;
+    engine.setParameters(on);
     Access::activate(engine);
     t2::load(bridge.initial);
     TK_CHECK(engine.prepare(48000, 256, Quality::High));

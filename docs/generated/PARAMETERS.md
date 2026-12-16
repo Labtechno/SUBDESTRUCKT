@@ -1,6 +1,6 @@
 # SUBDESTRUCKT — Registre des paramètres (généré)
 
-Généré par `tools/gen_params.py` depuis la table compilée. 781 paramètres. Ne pas éditer.
+Généré par `tools/gen_params.py` depuis la table compilée. 782 paramètres. Ne pas éditer.
 
 | # | StableID | Nom | Type | Unité | Min | Max | Défaut | Auto | Rates | Domaine | Version |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -785,3 +785,4 @@ Généré par `tools/gen_params.py` depuis la table compilée. 781 paramètres. 
 | 778 | `tensor.curve_d_speed` | TENSOR Curve D Drift Half Life | Choice (0.5 / 1 / 2 / 4 / 8 / 16 / 32 / 64 / 128) | — | 0 | 8 | 4 | non | E | Disc | 9 |
 | 779 | `tensor.curve_d_polarity` | TENSOR Curve D UNI or BI | Choice (UNI / BI) | — | 0 | 1 | 0 | non | E | Disc | 9 |
 | 780 | `tensor.curve_d_level` | TENSOR Curve D Output Level | Int | % | 0 | 100 | 100 | non | E | Disc | 9 |
+| 781 | `tensor.enabled` | TENSOR On/Off | Bool | — | 0 | 1 | 0 | oui | E | Disc | 10 |

@@ -95,37 +95,49 @@ void testStateV2() {
   int bad = 0;
   // Série historique intacte, puis mêmes tirages avec les quatre sources ajoutées.
   auto extended = rng;
-  static_assert(kNumSoundParams == 735 && kNumParams == 781 && kNumModSources == 38);
+  static_assert(kNumSoundParams == 735 && kNumParams == 782 && kNumModSources == 38);
   std::mt19937_64 project(0x57A7E9ULL);
   auto projectExtended = project;
-  for (int i = 0; i < 1200; ++i) {
-    const bool v9 = i >= 600;
+  std::mt19937_64 current(0x57A7EAULL);
+  auto currentExtended = current;
+  for (int i = 0; i < 1800; ++i) {
+    const bool projectData = i >= 600;
     const bool allSources = (i % 600) >= 300;
-    auto& stream = v9 ? (allSources ? projectExtended : project) : (allSources ? extended : rng);
-    const PluginState s = randomState(stream, allSources ? 37 : 33, v9 ? 781 : 735);
+    auto& stream = i >= 1200 ? (allSources ? currentExtended : current) :
+                   projectData ? (allSources ? projectExtended : project) : (allSources ? extended : rng);
+    PluginState s = randomState(stream, allSources ? 37 : 33, i >= 1200 ? 782 : projectData ? 781 : 735);
+    if (!projectData && std::any_of(s.mod.routes.begin(), s.mod.routes.end(), isTensorRoute)) {
+      PluginState off;
+      std::string why;
+      const auto bytes = encodeState(s, "w", StateScope::Daw);
+      if (!decodeState(bytes, off, why) || off != s || off.sourceVersion != 10 || !off.tensorSection ||
+          encodeState(off, "w", StateScope::Daw) != bytes) ++bad;
+      s.params[ParamId::TensorEnabled] = 1;
+    }
     PluginState back;
     std::string err;
     const std::string txt = encodeState(s, "w", StateScope::Daw);
     if (!decodeState(txt, back, err) || !(back == s) || encodeState(back, "w", StateScope::Daw) != txt ||
-        back.tensorSection != v9 || (back.sourceVersion == 9) != v9) {
+        back.tensorSection != projectData || (back.sourceVersion == 10) != projectData) {
       if (bad < 3) tk::info("ST-01 echec : %s", err.c_str());
       ++bad;
     }
     PluginState pre;
     auto sound = s;
     sound.instance = {};
-    for (int p = 735; p < 781; ++p) sound.params.v[static_cast<std::size_t>(p)] = paramSpec(p).defaultValue;
+    for (int p = 735; p < 782; ++p) sound.params.v[static_cast<std::size_t>(p)] = paramSpec(p).defaultValue;
     const auto preset = encodeState(s, "w", StateScope::Preset);
     if (!decodeState(preset, pre, err) || pre.hasInstance || pre.tensorSection || pre != sound ||
         preset != encodeState(sound, "w", StateScope::Preset) || preset != encodeState(pre, "w", StateScope::Preset)) ++bad;
   }
   TK_CHECK(bad == 0);
-  tk::result("ST-01", bad == 0, "300 etats x 33/37 sources x 735/781 parametres, projets et presets exacts (%d echecs)", bad);
+  tk::result("ST-01", bad == 0, "300 etats x 33/37 sources x 735/781/782 parametres, projets et presets exacts (%d echecs)", bad);
 
   PluginState s = randomState(rng);
   const std::string good = encodeState(s, "w", StateScope::Daw);
   const std::string m = std::string("mod 899 lfo1 wt.x");
   const std::vector<std::pair<const char*, std::string>> cases = {
+      {"v10 sans section", replaceLine(good, "SUBDESTRUCKT_STATE", "SUBDESTRUCKT_STATE 10")},
       {"version future", replaceLine(good, "SUBDESTRUCKT_STATE", "SUBDESTRUCKT_STATE " + std::to_string(kStateVersion + 1))},
       {"scope inconnu", replaceLine(good, "scope", "scope other")},
       {"scope manquant", replaceLine(good, "scope", "")},
@@ -802,8 +814,8 @@ void testBoundsExtended() {
     std::mt19937_64 rng(seed), settings(0x543315cULL);
     int bad = 0;
     unsigned guard = 0;
-    for (int c = 0; c < 200 * (1 + variant); ++c) {
-      if (c == 200) rng.seed(seed);
+    for (int c = 0; c < 200 * (1 + 2 * variant); ++c) {
+      if (c == 200 || c == 400) rng.seed(seed);
       const bool campaign = c >= 200;
       G4Scenario sc;
       const double rates[4] = {44100.0, 48000.0, 88200.0, 96000.0};
@@ -812,7 +824,7 @@ void testBoundsExtended() {
       sc.block = blocks[rng() % 5];
       sc.samples = static_cast<long long>(sc.fs * 2.0);
       sc.state = defaultState();
-      const int np = variant == 0 ? kNumV1Params : (campaign ? kNumParams : kNumSoundParams);
+      const int np = variant == 0 ? kNumV1Params : (c >= 400 ? kNumParams : campaign ? 781 : kNumSoundParams);
       for (int p = 0; p < np; ++p) {
         const auto& sp = paramSpec(p);
         std::uniform_real_distribution<float> u(sp.minValue, sp.maxValue);
@@ -845,7 +857,9 @@ void testBoundsExtended() {
       bool active = false;
       if (campaign) {
         sc.transport.valid = sc.transport.playing = true;
-        sc.beforeBlock = [&active](Engine& e, ParamValues&, long long pos) {
+        sc.state.params[ParamId::TensorEnabled] = 1;
+        sc.beforeBlock = [&active, c](Engine& e, ParamValues& p, long long pos) {
+          if (c >= 400) p[ParamId::TensorEnabled] = (pos / 4096) % 2 == 0 ? 1.f : 0.f;
           if (pos == 0) tensor_bounds::setup(e);
           else if (tensor_bounds::active(e)) active = true;
         };
@@ -857,8 +871,8 @@ void testBoundsExtended() {
     const bool ok = bad == 0;
     TK_CHECK(ok);
     tk::result(variant == 0 ? "G-15b" : "G-15c", ok, "%s : %d configurations x 2 s : %d en defaut ; garde |y|>32 : %u",
-               variant == 0 ? "espace des 22 parametres v1 (protocole G-15)" : "200 son + 200 TENSOR, gains de sortie <= 0 dB",
-               200 * (1 + variant), bad, guard);
+               variant == 0 ? "espace des 22 parametres v1 (protocole G-15)" : "200 son + 200 TENSOR + 200 bascules, gains de sortie <= 0 dB",
+               200 * (1 + 2 * variant), bad, guard);
   }
 }
 

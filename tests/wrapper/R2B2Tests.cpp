@@ -1,6 +1,6 @@
 // SUBDESTRUCKT — ARCH-UI-04-R2-B2 : tests de la fondation R1 (B2-02), exécutés par subdestruckt_wrapper_tests.
 // Critères (enregistrés avant mesure, docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2-TEST-PLAN.md §4) :
-//  ID-UNIQ    registre des identifiants de composants (OD-01) : 781 identifiants param:<StableID> et registre généré
+//  ID-UNIQ    registre des identifiants de composants (OD-01) : 782 identifiants param:<StableID> et registre généré
 //             action: / state: / nav: (ajout seul) uniques, bien formés (ASCII, schéma ID-02), sans collision d'espèce
 //  LBL-TABLE  table des alias d'affichage générée depuis la nomenclature R1 : 2 214 occurrences (dont 537 options de liste
 //             indexées 0..n-1), chaque référence paramétrique désigne un StableID du registre. Validation : 324 P1 (LAB-A08)
@@ -51,7 +51,7 @@ void testR2B2Foundation() {
       bytes.append(r).push_back(0);
       ++reg;
     }
-    const bool ok = params == 781 && kNumSoundParams == 735 && reg == 74 + 69
+    const bool ok = params == 782 && kNumSoundParams == 735 && reg == 74 + 69
                     && sha256Hex(prefix.data(), prefix.size()) == "f7ff1db2bee9f18632da0a2bafe34bf8e58aa10113ae504f919330f87e329cea"
                     && sha256Hex(suffix.data(), suffix.size()) == "d44f8a1ef72f40724a6a1e4024ce36e78305295a85ddd2d7463114bf1be63d96"
                     && !ui::ids::isRegistered("nav:space/tensor")
@@ -85,20 +85,26 @@ void testR2B2Foundation() {
     std::set<std::string> keys;
     for (const auto& e : ui::labels::table()) {
       ++n;
-      auto& bytes = n <= 2957 ? prefix : suffix;
       // Tous les champs, dont la priorité, la famille, l'indice, le statut,
       // la légende de production et le numéro de variante de chaque entrée.
-      for (const std::string& field : std::array<std::string, 10>{e.ref, std::to_string(e.occurrence),
+      const std::array<std::string, 10> fields{e.ref, std::to_string(e.occurrence),
                std::to_string(e.option), e.location, e.shortLabel, e.fullName, e.priority,
-               e.validated ? "1" : "0", e.family, e.current})
-        bytes.append(field).push_back(0);
+               e.validated ? "1" : "0", e.family, e.current};
+      if (n <= 3187) {
+        auto& bytes = n <= 2957 ? prefix : suffix;
+        for (const auto& field : fields) bytes.append(field).push_back(0);
+      } else {
+        const std::array<std::string, 10> expected{"tensor.enabled", "1", "-1", "TENSOR / TRANSPORT (T5b)",
+                "TENSOR", "TENSOR On/Off", "P2", "1", "NEURAL CELL", "TENSOR"};
+        if (n != 3188 || fields != expected) ++invalid;
+      }
       if (n <= 2957) beforeOptions += e.option >= 0;
       else {
         const std::string ref = e.ref;
         const auto key = ui::labels::detail::key(ref, e.family, e.option, e.current);
         const auto* label = ui::labels::validatedAlias(ref, e.family, e.option, e.current, false);
         if (!keys.insert(key).second || !label || std::string(label) != e.shortLabel ||
-            !e.validated || std::string(e.location).find("(T5)") == std::string::npos) ++invalid;
+            !e.validated || (n <= 3187 && std::string(e.location).find("(T5)") == std::string::npos)) ++invalid;
         if (stable.count(ref)) {
           if (e.option >= 0) ++t5Options;
           else if (e.occurrence == 1) ++t5Commands;
@@ -138,11 +144,11 @@ void testR2B2Foundation() {
                           ? 1
                           : 0;
     }
-    const bool ok = n == 2214 + 2 + kAddsK + kAddsM + kAddsMM4 + kAddsT + 230 && addsR2C == 2 && addsR2K == kAddsK && addsR2M == kAddsM && addsMM4 == kAddsMM4 &&
+    const bool ok = n == 2214 + 2 + kAddsK + kAddsM + kAddsMM4 + kAddsT + 230 + 1 && addsR2C == 2 && addsR2K == kAddsK && addsR2M == kAddsM && addsMM4 == kAddsMM4 &&
                     addsR2T == kAddsT && validated == n && validatedP1 == 324 + 2 + kAddsKP1 + kAddsMP1 &&
-                    validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 + kAddsT + 230 && held == 0 && heldOther == 0 && empty == 0 &&
+                    validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 + kAddsT + 230 + 1 && held == 0 && heldOther == 0 && empty == 0 &&
                     emptyUnits == 3 && paramRefs > 0 && beforeOptions == 537 && options == 641 &&
-                    t5Commands == 46 && variants == 6 && t5Options == 104 && other == 74 && invalid == 0 &&
+                    t5Commands == 47 && variants == 6 && t5Options == 104 && other == 74 && invalid == 0 &&
                     sha256Hex(prefix.data(), prefix.size()) == "ad4a1c55b6cdc0ac9aa98aa5488828ceaa4a911a5e31276eaf6a2abf7edbadfd" &&
                     sha256Hex(suffix.data(), suffix.size()) == "ef6476bc6e25890f6cc10d81c0bbd75a7b54a44b55bc7864eb3ae8aa264597d4";
     TK_CHECK(ok);

@@ -171,12 +171,18 @@ if TADDS.exists():  # R2-T : occurrences de la troisième PERFORMANCE, validées
 # les sélecteurs compacts de l'Inspector remplaçant des touches de la vue.
 legacy_rows = len(rows)
 assert legacy_rows == 2957
-t5 = list(csv.DictReader(open(ROOT / 'docs/TENSOR/T5-LABEL-ADDITIONS.csv', encoding='utf-8-sig')))
+t5_csv = ROOT / 'docs/TENSOR/T5-LABEL-ADDITIONS.csv'
+prefix = b''.join(t5_csv.read_bytes().splitlines(keepends=True)[:1 + 230])
+assert hashlib.sha256(prefix).hexdigest() == '2a3ff846addf7f57c92c78ada0e23636f82fba598ef9a9a9c73a25ad9f7a3c16'
+t5 = list(csv.DictReader(open(t5_csv, encoding='utf-8-sig')))
+t5b = t5.pop()
 t5_params = [next(csv.reader([line[10:-1]], skipinitialspace=True)) for line in PARAMS.read_text(encoding='utf-8').splitlines()
              if line.startswith("SBD_PARAM(Tensor")]
 t5_options = [(p[1] + '#' + str(i), lab) for p in t5_params if p[3] == 'ParamType::Choice'
               for i, lab in enumerate(p[-3].split('|'))]
-assert len(t5_params) == 46 and len(t5_options) == 104
+assert len(t5_params) == 47 and len(t5_options) == 104
+t5b_param = t5_params.pop()
+assert t5b_param[:4] == ['TensorEnabled', 'tensor.enabled', 'TENSOR On/Off', 'ParamType::Bool']
 assert [(a['Référence'], a['Nom complet (Inspector, infobulle)']) for a in t5 if a['Type'] == 'param'] == [
     (p[1], p[2]) for p in t5_params]
 assert [(a['Référence'], a['Libellé actuel']) for a in t5 if a['Type'] == 'option'] == t5_options
@@ -201,6 +207,12 @@ for a in t5:
         assert kind != 'variant' or (fam == 'MICRO CHOICE' and a['Occurrence'] == "Variante d'emplacement")
         assert kind != 'option' or fam == 'SYNAPTIC TRACK'
     rows.append({**a, REF: ref, '_t5': kind})
+# T5b ne crée qu'une occurrence, en fin de table.
+assert list(t5b.values()) == [
+    'tensor.enabled', 'Paramètre (canonique)', 'NEURAL CELL', 'TENSOR / TRANSPORT (T5b)',
+    'TENSOR', 'TENSOR', 'TENSOR On/Off', 'P2', 'Validé par le propriétaire le 2026-12-16 (T5b § 4)', 'param']
+assert all(r[REF] != t5b['Référence'] for r in rows)
+rows.append({**t5b, REF: t5b['Référence'], '_t5': 'param'})
 unused = sorted(set(amend) - {r[REF] for r in rows})
 assert not unused, f'amendements sans occurrence : {unused}'
 holds = {h['reference'] for h in csv.DictReader(open(HOLDS, encoding='utf-8-sig'))}
@@ -279,11 +291,11 @@ for r in rows:
                                                                                c_str(r['Priorité']), validated, c_str(r['Famille graphique']),
                                                                                c_str(r['Libellé actuel']))
 
-# Ces deux empreintes couvrent les en-têtes et chaque octet des 74 identifiants
-# et des 2 957 occurrences, dans leur ordre de publication avant T5.
+# Préfixes publiés avant T5 et avant T5b, en-têtes compris.
 for text, count, signature in (
     (ids_txt, 2 + 74, 'f58b62efe1d0d59b2109daa6cf3650a68d3e9d15ea95332869b7f9d1f46e5f07'),
-    (lab_txt, 6 + legacy_rows, '40546268bdf0109122519b67f71d3084d2f213ec94dd40671ff57e0df9d00c5f')):
+    (lab_txt, 6 + legacy_rows, '40546268bdf0109122519b67f71d3084d2f213ec94dd40671ff57e0df9d00c5f'),
+    (lab_txt, 6 + legacy_rows + len(t5), 'cb83d42812f743627457b76553345220782a84d7785e7508721715fc922bad8c')):
     prefix = ''.join(text.splitlines(keepends=True)[:count])
     assert hashlib.sha256(prefix.encode('utf-8')).hexdigest() == signature, 'préfixe historique modifié'
 if CHECK:
@@ -306,4 +318,4 @@ print(f'{len(ids)} identifiants ({sum(i.startswith("action:") for i in ids)} act
       f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles dont {len(adds)} ajouts R2-C, {len(kadds)} ajouts R2-K et {len(madds)} ajouts R2-M ({n_valid} valides, '
       f'{len(amend)} amendements, {len(holds)} arrets cibles) ; R2-M en attente de validation : {m_pending} ajouts, {m_amend_pending} amendements ; '
       f'ajouts MM-4 : {len(mm4adds)} (en attente {mm4_pending}) ; ajouts R2-T : {len(tadds)} (en attente {t_pending}) ; '
-      f'R2-S en attente de mise en service : {s_amend_pending} amendements. T5 : {len(t5)} ajouts')
+      f'R2-S en attente de mise en service : {s_amend_pending} amendements. T5 : {len(t5)} ajouts, T5b : 1 ajout')

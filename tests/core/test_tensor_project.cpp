@@ -18,7 +18,8 @@ namespace {
 namespace project {
 using namespace sbd;
 constexpr auto writer = "T3-STATE-01";
-static_assert(kNumSoundParams == 735 && kNumParams == 781 && kStateVersion == 9);
+static_assert(kNumSoundParams == 735 && kNumParams == 782 && kStateVersion == 10);
+static_assert(idx(ParamId::TensorEnabled) == 781);
 
 std::string header(int v) { return "SUBDESTRUCKT_STATE " + std::to_string(v) + "\n"; }
 
@@ -28,6 +29,7 @@ PluginState sound(int version) {
   s.instance = {Quality::High, true, true};
   s.streamCounters = {99, 17, 10000000000ULL};
   if (version >= 7) s.routes.front().enabled = false;
+  s.params[ParamId::TensorEnabled] = version == 8 ? 1 : 0;
   ModRoute route;
   route.source = ModSource::Lfo1;
   route.dest = ParamId::WtY;
@@ -85,23 +87,25 @@ void changeParam(PluginState& s, int i) {
 
 PluginState complete(int version) {
   auto s = sound(version);
-  for (int i = 735; i < 781; ++i) changeParam(s, i);
+  for (int i = 735; i < 782; ++i) changeParam(s, i);
   for (int i = 0; i < 11; ++i) changeField(s.tensor, i);
   for (unsigned i = 0; i < 16; ++i) s.tensor.memories[i] = memory(i, 64);
   return s;
 }
 
-void clearProject(PluginState& s) {
+void clearProject(PluginState& s, bool implicit = false) {
   s.tensor = {};
-  for (int i = 735; i < 781; ++i) s.params[static_cast<ParamId>(i)] = paramSpec(i).defaultValue;
+  for (int i = 735; i < 782; ++i) s.params[static_cast<ParamId>(i)] = paramSpec(i).defaultValue;
+  if (implicit) s.params[ParamId::TensorEnabled] = 1;
 }
 
-// Construire le texte attendu à partir des entrées, sans le sérialiseur v9.
-std::string section(const PluginState& s) {
+// Construire le texte attendu à partir des entrées, sans le sérialiseur v9/v10.
+std::string section(const PluginState& s, int version) {
   std::ostringstream o;
-  o << "tensor_begin 1\n";
+  o << (version == 9 ? "tensor_begin 1\n" : "tensor_begin 2\n");
   for (int i = 735; i < 781; ++i)
     o << "tensor_param " << paramSpec(i).stableId << ' ' << static_cast<int>(s.params[static_cast<ParamId>(i)]) << '\n';
+  if (version == 10) o << "tensor_param tensor.enabled " << int(s.params[ParamId::TensorEnabled]) << '\n';
   const auto& t = s.tensor;
   o << "tensor_field mutation_distribution near\n"
     << "tensor_field edit_memory " << t.editMemory << '\n'
@@ -144,26 +148,52 @@ void presetLines(const PluginState& s, int version) {
            loaded == expected && encodeState(loaded, writer, StateScope::Preset) == preset);
 }
 
-bool roundTrip(const PluginState& s, int minimal, PluginState& loaded) {
+// Le corps sonore est celui de la version minimale, y compris le ON implicite de v8.
+// Les deux sections sont construites par le banc, sans écrivain v9 dans le produit.
+std::string projectText(const PluginState& s, int minimal, int version) {
+  auto base = s;
+  clearProject(base, minimal == 8);
+  const auto original = encodeState(base, writer);
+  const auto payload = section(s, version);
+  if (!TK_CHECK(original.rfind(header(minimal), 0) == 0 && original.size() > 4 &&
+                original.substr(original.size() - 4) == "end\n" && payload.size() <= 32768)) return {};
+  const auto prefix = header(minimal).size();
+  return header(version) + original.substr(prefix, original.size() - prefix - 4) + payload + "end\n";
+}
+
+bool roundTrip(const PluginState& s, int minimal, PluginState& loaded, bool historical = true) {
   std::string error;
   auto base = s;
-  clearProject(base);
+  clearProject(base, minimal == 8);
   const auto original = encodeState(base, writer);
-  const auto payload = section(s);
+  if (historical) {
+    auto expected = s;
+    bool enabled = minimal == 8;
+    for (const auto& m : s.tensor.memories) enabled |= !m.pattern.empty() || !m.curvesCD.empty();
+    expected.params[ParamId::TensorEnabled] = enabled ? 1 : 0;
+    const auto old = projectText(s, minimal, 9);
+    auto migrated = s;
+    migrated.params[ParamId::TensorEnabled] = enabled ? 0 : 1;
+    if (!TK_CHECK(decodeState(old, migrated, error) && migrated.tensorSection && migrated.hasInstance &&
+                  migrated.sourceVersion == 9 && migrated == expected && projectText(migrated, minimal, 9) == old))
+      return false;
+    const auto saved = encodeState(migrated, writer);
+    TK_CHECK(saved == projectText(expected, minimal, 10));
+    TK_CHECK(decodeState(saved, loaded, error) && loaded.sourceVersion == 10 && loaded.tensorSection &&
+             loaded.hasInstance && loaded == expected && encodeState(loaded, writer) == saved);
+  }
   const auto text = encodeState(s, writer);
-  if (!TK_CHECK(original.rfind(header(minimal), 0) == 0 && original.size() > 4 &&
-                original.substr(original.size() - 4) == "end\n" && payload.size() <= 32768)) return false;
-  const auto prefix = header(minimal).size();
-  TK_CHECK(text == header(9) + original.substr(prefix, original.size() - prefix - 4) + payload + "end\n");
-  if (!TK_CHECK(s.hasTensorData() && decodeState(text, loaded, error))) {
+  TK_CHECK(text == projectText(s, minimal, 10));
+  const bool offAlone = minimal == 8 && !s.params.flag(ParamId::TensorEnabled) && !historical && s.tensor == TensorState{};
+  if (!TK_CHECK(s.hasTensorData() == !offAlone && decodeState(text, loaded, error))) {
     tk::info("T3-STATE-01 : %s", error.c_str());
     return false;
   }
-  TK_CHECK(loaded.tensorSection && loaded.hasInstance && loaded.sourceVersion == 9 && loaded == s);
+  TK_CHECK(loaded.tensorSection && loaded.hasInstance && loaded.sourceVersion == 10 && loaded == s);
   TK_CHECK(encodeState(loaded, writer) == text);
   auto reset = loaded;
-  clearProject(reset);
-  TK_CHECK(!reset.hasTensorData() && reset.tensorSection && encodeState(reset, writer) == original);
+  clearProject(reset, minimal == 8);
+  TK_CHECK(reset.hasTensorData() == (minimal == 8) && reset.tensorSection && encodeState(reset, writer) == original);
   TK_CHECK(decodeState(original, reset, error) && !reset.tensorSection && reset.sourceVersion == minimal && reset == base);
   presetLines(s, minimal);
   return true;
@@ -201,17 +231,17 @@ void historicalStrings() {
   // Une section physique reste repérable même si tous ses champs sont au défaut.
   auto base = sound(6);
   const auto old = encodeState(base, writer);
-  auto bytes = old;
-  bytes.replace(0, header(6).size(), header(9));
-  bytes.insert(bytes.size() - 4, section(base));
   std::string error;
-  TK_CHECK(decodeState(bytes, loaded, error) && loaded.tensorSection && !loaded.hasTensorData() &&
-           loaded == base && encodeState(loaded, writer) == old);
+  for (int version : {9, 10}) {
+    const auto bytes = projectText(base, 6, version);
+    TK_CHECK(decodeState(bytes, loaded, error) && loaded.tensorSection && !loaded.hasTensorData() &&
+             loaded.sourceVersion == version && loaded == base && encodeState(loaded, writer) == old);
+  }
 }
 
 void stateTests() {
   const int start = tk::state().failures;
-  int isolated = 0, draws = 0;
+  int isolated = 0, switches = 0, draws[2]{};
   for (int v : {6, 7, 8}) {
     const auto base = sound(v);
     PluginState loaded;
@@ -235,9 +265,12 @@ void stateTests() {
         if (roundTrip(s, v, loaded)) ++isolated;
       }
     roundTrip(complete(v), v, loaded);
+    auto toggled = base;
+    toggled.params[ParamId::TensorEnabled] = v == 8 ? 0 : 1;
+    if (roundTrip(toggled, v, loaded, false)) ++switches;
   }
   historicalStrings();
-  std::mt19937 rng(0x714CEu);
+  std::mt19937 rng(0x714CEu), switchesRng(0x714CFu);
   for (int i = 0; i < 300; ++i) {
     const int v = 6 + i % 3;
     auto s = sound(v);
@@ -260,22 +293,34 @@ void stateTests() {
       const auto n = static_cast<unsigned>(rng() & 0xfff0u) + m;
       t.memories[m] = memory(n, 1 + static_cast<int>(rng() % 64));
     }
-    PluginState loaded;
-    if (!roundTrip(s, v, loaded)) continue;
-    const auto action = i % 2 ? TensorAction::Random : TensorAction::Alter;
-    const auto master = [](const PluginState& p) {
-      return (static_cast<std::uint32_t>(p.params[ParamId::TensorMasterSeedHi]) << 16) |
-             static_cast<std::uint32_t>(p.params[ParamId::TensorMasterSeedLo]);
-    };
-    const auto expected = composeTensor(t, t.editMemory, master(s), action);
-    const auto replay = composeTensor(loaded.tensor, loaded.tensor.editMemory, master(loaded), action);
-    if (TK_CHECK(expected.changed() && replay.changed() && expected.derived == replay.derived && s == loaded &&
-                 encodeState(s, writer) == encodeState(loaded, writer))) ++draws;
+    // Deux passages sans décaler un seul tirage historique. Toutes les mémoires
+    // de la série v9 sont remplies, la migration doit activer la lecture.
+    const auto initial = s;
+    for (int campaign : {0, 1}) {
+      s = initial;
+      s.params[ParamId::TensorEnabled] = campaign == 0 ? 1.0f : static_cast<float>(switchesRng() & 1u);
+      PluginState loaded;
+      if (!roundTrip(s, v, loaded, campaign == 0)) continue;
+      if (campaign == 0) {
+        std::string error;
+        if (!TK_CHECK(decodeState(projectText(s, v, 9), loaded, error) && loaded.sourceVersion == 9 && loaded == s))
+          continue;
+      }
+      const auto action = i % 2 ? TensorAction::Random : TensorAction::Alter;
+      const auto master = [](const PluginState& p) {
+        return (static_cast<std::uint32_t>(p.params[ParamId::TensorMasterSeedHi]) << 16) |
+               static_cast<std::uint32_t>(p.params[ParamId::TensorMasterSeedLo]);
+      };
+      const auto expected = composeTensor(s.tensor, s.tensor.editMemory, master(s), action);
+      const auto replay = composeTensor(loaded.tensor, loaded.tensor.editMemory, master(loaded), action);
+      if (TK_CHECK(expected.changed() && replay.changed() && expected.derived == replay.derived && s == loaded &&
+                   encodeState(s, writer) == encodeState(loaded, writer))) ++draws[campaign];
+    }
   }
-  TK_CHECK(isolated == 3 * (46 + 11 + 32) && draws == 300);
+  TK_CHECK(isolated == 3 * (46 + 11 + 32) && switches == 3 && draws[0] == 300 && draws[1] == 300);
   tk::result("T3-STATE-01", tk::state().failures == start,
-             "%d differences isolees, 16 memoires B1/B2/B3/B5/C1, v9 vers v6/v7/v8, presets et %d tirages exacts",
-             isolated, draws);
+             "%d + %d differences isolees, 16 memoires B1/B2/B3/B5/C1, v9/v10 vers v6/v7/v8, presets et %d + %d tirages exacts",
+             isolated, switches, draws[0], draws[1]);
 }
 
 // Les anciens en-têtes doivent rester lisibles sans la section de projet.
@@ -295,11 +340,10 @@ std::string previous(int version) {
   return result;
 }
 
-void badTests() {
-  const int start = tk::state().failures;
+void badSeries(int format, int& refused, int& cuts) {
   const auto full = complete(6);
-  const auto text = encodeState(full, writer);
-  const auto payload = section(full);
+  const auto text = projectText(full, 6, format);
+  const auto payload = section(full, format);
   const auto sectionAt = text.find(payload);
   auto sentinel = complete(8);
   sentinel.sourceVersion = 4;
@@ -308,10 +352,9 @@ void badTests() {
   sentinel.tensor.memories[3] = memory(35, 7);
   const auto before = encodeState(sentinel, writer);
   std::string error;
-  int refused = 0, cuts = 0;
   PluginState control;
   if (!TK_CHECK(sectionAt != std::string::npos && decodeState(text, control, error) && control == full)) {
-    tk::result("T3-BAD-01", false, "temoin v9 invalide");
+    tk::info("T3-BAD-01 : temoin v%d invalide", format);
     return;
   }
   const auto reject = [&](const std::string& bytes) {
@@ -349,21 +392,23 @@ void badTests() {
     auto old = previous(version);
     auto loaded = sentinel;
     TK_CHECK(decodeState(old, loaded, error) && loaded.sourceVersion == version && !loaded.tensorSection &&
-             !loaded.hasTensorData() && loaded.tensor == TensorState{});
+             loaded.hasTensorData() == (version == 8) && loaded.params.flag(ParamId::TensorEnabled) == (version == 8) &&
+             loaded.tensor == TensorState{});
     if (old.size() >= 4) reject(old.insert(old.size() - 4, payload));
   }
-  replace(header(9), header(10));
+  replace(header(format), header(format + 1));
   replace("scope daw", "scope preset");
   replace("scope daw", "scope other");
   replace(payload, "");
   replace(payload, payload + payload);
-  replace("tensor_begin 1", "tensor_begin 2");
-  replace("tensor_begin 1", "tensor_begin 01");
-  replace("tensor_begin 1", "tensor_begin  1");
-  replace("tensor_begin 1", "tensor_begin 1\r");
-  replace("tensor_begin 1", "tensor_begin 1\n" + std::string(32768, 'X'));
-  replace("tensor_begin 1", "tensor_begin 1\ntensor_field unknown 0");
-  replace("tensor_begin 1", "writer extra\ntensor_begin 1");
+  const std::string begin = format == 9 ? "tensor_begin 1" : "tensor_begin 2";
+  replace(begin, format == 9 ? "tensor_begin 2" : "tensor_begin 1");
+  replace(begin, format == 9 ? "tensor_begin 01" : "tensor_begin 02");
+  replace(begin, format == 9 ? "tensor_begin  1" : "tensor_begin  2");
+  replace(begin, begin + "\r");
+  replace(begin, begin + "\n" + std::string(32768, 'X'));
+  replace(begin, begin + "\ntensor_field unknown 0");
+  replace(begin, "writer extra\n" + begin);
   replace("tensor_end\n", "");
   replace("tensor_end\n", "tensor_end\nwriter extra\n");
   reject(text + "extra\n");
@@ -384,7 +429,7 @@ void badTests() {
     reject(std::string(text).insert(pos, line));
     pos = n;
   }
-  for (int i = 735; i < 781; ++i) {
+  for (int i = 735; i < (format == 9 ? 781 : 782); ++i) {
     const auto& spec = paramSpec(i);
     const auto key = std::string("tensor_param ") + spec.stableId + " ";
     set(key, std::to_string(1 + static_cast<int>(spec.maxValue)));
@@ -434,8 +479,17 @@ void badTests() {
     TK_CHECK(!validateState(bad, error) && !error.empty() && encodeState(bad, writer).empty());
   }
   TK_CHECK(refused > cuts && cuts > 0);
-  tk::result("T3-BAD-01", tk::state().failures == start, "%d refus atomiques avec diagnostic, dont %d troncatures",
-             refused, cuts);
+}
+
+void badTests() {
+  const int start = tk::state().failures;
+  int old = 0, cuts9 = 0, current = 0, cuts10 = 0;
+  badSeries(9, old, cuts9);
+  badSeries(10, current, cuts10);
+  // Une ligne de plus, deux troncatures, retrait/doublon et trois cas de domaine et destination.
+  TK_CHECK(old == 2070 && cuts9 == 1663 && current == old + 7 && cuts10 == cuts9 + 2);
+  tk::result("T3-BAD-01", tk::state().failures == start,
+             "%d refus v9 et %d v10 atomiques avec diagnostic, dont %d et %d troncatures", old, current, cuts9, cuts10);
 }
 }  // namespace project
 }  // namespace
@@ -502,8 +556,9 @@ constexpr Expected table[] = {
   {"tensor.curve_d_speed", "TENSOR Curve D Drift Half Life", ParamType::Choice, 8, 4, false, "", "0.5|1|2|4|8|16|32|64|128", 990652551u},
   {"tensor.curve_d_polarity", "TENSOR Curve D UNI or BI", ParamType::Choice, 1, 0, false, "", "UNI|BI", 186120304u},
   {"tensor.curve_d_level", "TENSOR Curve D Output Level", ParamType::Int, 100, 100, false, "%", "", 983876548u},
+  {"tensor.enabled", "TENSOR On/Off", ParamType::Bool, 1, 0, true, "", "", 1612275372u},
 };
-static_assert(sizeof(table) / sizeof(*table) == 46);
+static_assert(sizeof(table) / sizeof(*table) == 47);
 
 bool rejectsDestination(ParamId id) {
   ModMatrixState ok;
@@ -522,7 +577,7 @@ bool rejectsDestination(ParamId id) {
 }
 
 bool registry() {
-  if (kNumV1Params != 22 || kNumSoundParams != 735 || kNumParams != 781 || isTensorParam(ParamId::Count) ||
+  if (kNumV1Params != 22 || kNumSoundParams != 735 || kNumParams != 782 || isTensorParam(ParamId::Count) ||
       isTensorParam(static_cast<ParamId>(-1))) return false;
   const auto defaults = ParamValues::defaults();
   std::set<std::string> names, stable;
@@ -547,7 +602,7 @@ bool registry() {
       row &= std::strcmp(spec.stableId, want.stable) == 0 && std::strcmp(spec.name, want.name) == 0 &&
              std::strcmp(spec.unit, want.unit) == 0 && std::strcmp(spec.choices, want.labels) == 0 &&
              std::strcmp(spec.group, "tensor") == 0 && hash == want.vst3 && spec.type == want.type &&
-             spec.version == 9 && spec.minValue == 0 && spec.maxValue == maximum &&
+             spec.version == (i == 781 ? 10 : 9) && spec.minValue == 0 && spec.maxValue == maximum &&
              spec.hardMin == 0 && spec.hardMax == maximum && spec.defaultValue == initial &&
              defaults[id] == initial && spec.smoothingMs == 0 && spec.domain == Domain::Disc &&
              spec.rates == kRateEvent && !spec.randomizable && spec.modScale == 0 && spec.stage == 0 &&
@@ -576,7 +631,7 @@ bool registry() {
     if (!row) tk::info("T3-REG-01 : indice %d (%s)", i, spec.stableId);
     ok &= row;
   }
-  return ok && automatic == 7 && names.size() == 781 && stable.size() == 781 && hashes.size() == 781;
+  return ok && automatic == 8 && names.size() == 782 && stable.size() == 782 && hashes.size() == 782;
 }
 
 // Une grille exactement représentable (64 lots/noire) permet de comparer chaque lot au natif.
@@ -598,6 +653,7 @@ bool playback(std::uint32_t seed, bool locked) {
   tensor::encodePattern(pattern, bytes);
   state.tensor.memories[0].pattern.assign(bytes, tensor::encodedSize);
   auto& params = state.params;
+  params[ParamId::TensorEnabled] = 1;
   params[ParamId::TensorMasterSeedHi] = static_cast<float>(seed / 65536u);
   params[ParamId::TensorMasterSeedLo] = static_cast<float>(seed % 65536u);
   params[ParamId::TensorSeedMode] = locked ? 0.0f : 1.0f;
@@ -655,7 +711,7 @@ bool playback(std::uint32_t seed, bool locked) {
 void run() {
   const bool reg = registry();
   TK_CHECK(reg);
-  tk::result("T3-REG-01", reg, "735 + 46, 781 noms et identifiants, automatisation 7/39, options et pas, refus MATRIX et familles");
+  tk::result("T3-REG-01", reg, "735 + 46 + 1, 782 noms et identifiants, automatisation 8/39, options et pas, refus MATRIX et familles");
   auto p = ParamValues::defaults();
   const auto check = [&p](std::uint32_t hi, std::uint32_t lo) {
     p[ParamId::TensorMasterSeedHi] = sanitize(ParamId::TensorMasterSeedHi, static_cast<float>(hi));

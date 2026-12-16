@@ -46,7 +46,8 @@ void TensorBridge::Context::prepare(const tensor::Sequencer& model) noexcept {
   last = {};
   output = {};
   left = 0;
-  bipolar = 0;
+  bipolar = awaitVisit = 0;
+  enabled = false;
   batches = 0;
   authorized = false;
   blocked = false;
@@ -166,7 +167,7 @@ tensor::Transport TensorBridge::Clock::atBatch(double rate) const noexcept {
   return t;
 }
 
-void TensorBridge::beginBlock(const TransportInfo& host, bool authorized) noexcept {
+void TensorBridge::beginBlock(const TransportInfo& host, bool authorized, bool enabled) noexcept {
   const bool switched = offline_ != host.offline;
   offline_ = host.offline;
   if (switched && offline_) {
@@ -180,6 +181,25 @@ void TensorBridge::beginBlock(const TransportInfo& host, bool authorized) noexce
   interrupted_ = switched || moved || reset || c.authorized != authorized;
   if (interrupted_) emitted_ = -1;
   if (moved || reset) c.blocked = false;
+  const bool falling = c.enabled && !enabled;
+  c.enabled = enabled;
+  if (!enabled) {
+    if (falling) {
+      // Un arrêt natif met fin au Gate, à la pause hôte et au RUN sans
+      // avancer l'horloge ni appeler le chemin musical de renderBatch.
+      auto stop = c.clock.atBatch(rate_);
+      stop.playing = false;
+      stop.requestStop = true;
+      if (configured_) stop.patternIndex = settings_.pattern;
+      c.seq.render(stop, false, false);
+      release();
+      c.bipolar = 0;
+      c.awaitVisit = (1u << tensor::curveCount) - 1;
+    }
+    c.runPending = c.resyncPending = false;
+    toggleRun = reset = resync_ = false;
+    return;
+  }
   if (!authorized) {
     if (c.authorized) release();
     toggleRun = reset = resync_ = false;
@@ -199,6 +219,7 @@ void TensorBridge::beginBlock(const TransportInfo& host, bool authorized) noexce
 
 void TensorBridge::renderBatch() noexcept {
   auto& c = active();
+  if (!c.enabled) return;
   c.last = c.clock.atBatch(rate_);
   c.left = tensor::batchFrames;
   if (!c.authorized) return;
@@ -262,8 +283,12 @@ void TensorBridge::renderBatch() noexcept {
     const bool visited = obs.event != visits[i];
     const bool current = f.sounding && obs.memory == f.play && obs.step >= 0;
     track.valid = current && (visited || track.valid);
-    if (!visited) continue;
     const unsigned bit = 1u << i;
+    if (!visited) {
+      if (c.awaitVisit & bit) c.output.curves[i] = 0.0;
+      continue;
+    }
+    c.awaitVisit &= ~bit;
     if (c.seq.drift(i).settings.bipolar) c.bipolar |= bit;
     else c.bipolar &= ~bit;
     if (!current) continue;
@@ -280,7 +305,12 @@ void TensorBridge::renderBatch() noexcept {
 
 void TensorBridge::advance(int count) noexcept {
   auto& c = active();
-  c.left -= count;
+  if (c.enabled) c.left -= count;
+  advanceClock(count);
+}
+
+void TensorBridge::advanceClock(int count) noexcept {
+  auto& c = active();
   if (!c.clock.playing) return;
   c.clock.elapsed += static_cast<std::uint64_t>(count);
   if (c.clock.haveSamples) {
@@ -292,6 +322,7 @@ void TensorBridge::advance(int count) noexcept {
 TensorBridge::Front TensorBridge::takeFront() noexcept {
   auto& c = active();
   Front change;
+  if (!c.enabled) return change;
   // Après suppression du dernier Gate, retirer aussi une note tenue par Tie.
   if (c.output.gate <= 0.0 || (haveImage_ && !c.install && !c.notes)) {
     c.blocked = false;

@@ -120,6 +120,8 @@ int runSeries(const std::string& mode, int preset, int rate, int size, bool proo
   if (!waves) throw std::runtime_error("banque indisponible");
   Engine e(waves);
 #ifdef T2_CANDIDATE
+  // Y compris les témoins ralentis. Le choix reste hors de la boucle chronométrée.
+  state.params[ParamId::TensorEnabled] = mode == "empty" ? 0.0f : 1.0f;
   const auto connect = [&] {
     const ParamId dest[]{ParamId::WtX, ParamId::WtY, ParamId::WtLevel, ParamId::Op1Level};
     for (int i = 0; i < 4; ++i) {

@@ -361,6 +361,8 @@ bool auditTensor(ParamId id, int& renders) {
   scenario.transport.playing = id != P::TensorResyncMode;
   auto& state = scenario.state;
   auto& params = state.params;
+  params[P::TensorEnabled] = 1;
+  if (id == P::TensorEnabled) scenario.events.push_back(MidiEvent::noteOn(0, 40, 100));
   params[P::TensorMutationEnabled] = 1;
   params[P::TensorMutationProbability] = 100;
   params[P::TensorMutationRange] = 7;
@@ -371,7 +373,7 @@ bool auditTensor(ParamId id, int& renders) {
   int lane = -1;
   if (id >= P::TensorCurveAOutput && id <= P::TensorCurveDOutput) lane = idx(id) - idx(P::TensorCurveAOutput);
   if (id >= P::TensorSwingA && id <= P::TensorSwingD) lane = idx(id) - idx(P::TensorSwingA);
-  if (id >= P::TensorCurveAEnabled) lane = (idx(id) - idx(P::TensorCurveAEnabled)) / 6;
+  if (id >= P::TensorCurveAEnabled && id <= P::TensorCurveDLevel) lane = (idx(id) - idx(P::TensorCurveAEnabled)) / 6;
   if (id == P::TensorSeedMode || id == P::TensorMasterSeedHi || id == P::TensorMasterSeedLo) lane = 0;
   if (lane >= 0) {
     const auto at = [lane](P first) { return static_cast<P>(idx(first) + 6 * lane); };
@@ -464,7 +466,7 @@ void runAuditTests() {
       tk::info("AUD-01 sans effet audio valide : %s", paramSpec(p).stableId);
     }
   }
-  const bool ok = silent.empty() && kNumSoundParams == 735 && tensorEffective == 46;
+  const bool ok = silent.empty() && kNumSoundParams == 735 && tensorEffective == 47 && effective == 773 && excepted == 9;
   TK_CHECK(ok);
   tk::result("AUD-01", ok, "%d parametres : %d avec effet audio mesure (dont %d TENSOR), %d exceptions justifiees (armements, criteres dedies), %zu sans effet ; %d rendus",
              kNumParams, effective, tensorEffective, excepted, silent.size(), renders);

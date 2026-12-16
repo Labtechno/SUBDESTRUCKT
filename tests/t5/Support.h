@@ -159,6 +159,7 @@ struct Fixture {
   }
   bool scene() {
     auto state = p.snapshotState();
+    state.params[Id::TensorEnabled] = 1;
     state.params[Id::TensorPattern] = 2;
     state.params[Id::TensorTimingSwing] = 22;
     state.params[Id::TensorSwingC] = 0;

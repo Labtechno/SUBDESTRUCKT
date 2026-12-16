@@ -266,7 +266,7 @@ void testB204Application() {
             if (s == 3) {
               ++t5Contexts;
               t5States += states - start;
-              if (states - start != 74) ++t5Bad;
+              if (states - start != 75) ++t5Bad;
             }
             std::vector<juce::Component*> comps;
             collectAll(*m, comps);
@@ -302,7 +302,7 @@ void testB204Application() {
     m->setSize(1440, 900);
     m->setInspectorOpen(true);
     // L'Inspector peut ajouter une seconde famille (pattern et cinq
-    // sélecteurs à segments). Lire les 46 véritables alias, sans écriture.
+    // sélecteurs à segments). Lire les 47 véritables alias, sans écriture.
     m->showSubContext(3, 0, 0);
     for (int i = kNumSoundParams; i < kNumParams; ++i) {
       m->selectParam(static_cast<ParamId>(i));
@@ -536,8 +536,8 @@ void testB204Application() {
   for (const auto& e : labels::table())
     if (std::string(e.location).find("(T5)") != std::string::npos && outOfRegistry(e.family) &&
         !trace.count(k2(e.ref, e.shortLabel)) && !mounted.count(k2(e.ref, e.shortLabel))) ++t5Bad;
-  const bool t5Exact = t5Contexts == 4 && t5States == 296 && tensorIds.size() == 46 && aliases == tensorIds &&
-                       tensorLabels.size() == 52 && tensorOptions.size() == 104 && mounted.size() == 64 && t5Bad == 0;
+  const bool t5Exact = t5Contexts == 4 && t5States == 300 && tensorIds.size() == 47 && aliases == tensorIds &&
+                       tensorLabels.size() == 53 && tensorOptions.size() == 104 && mounted.size() == 64 && t5Bad == 0;
   tk::info("P1-APPLY / B204-APPLY : son %d, T5 %d commandes, %d alias, %d legendes, %d options, %d hors registre montes, %d contextes, %d etats, %d ecarts",
            int(soundIds.size()), int(tensorIds.size()), int(aliases.size()), int(tensorLabels.size()),
            int(tensorOptions.size()), int(mounted.size()), t5Contexts, t5States, t5Bad);
@@ -561,7 +561,7 @@ void testB204Application() {
     const bool closed = all.deferredSeen == deferredAll();
     const bool retiredClosed = all.retiredSeen == retiredR2J() && all.retiredStill == 0;  // liste R2-J fermée : chaque ligne retrouvée, absente
     const bool ok = invariants && all.total == 2214 + 2 + 66 /* R2-K : K-LABEL-ADDITIONS.csv */ + 630 /* R2-M : M-LABEL-ADDITIONS.csv */ +
-                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 230 /* T5 */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 230 /* T5 */ + 1 /* T5b */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
                     held == 0 && retiredClosed;
     TK_CHECK(ok);
     tk::result("B204-APPLY", ok,

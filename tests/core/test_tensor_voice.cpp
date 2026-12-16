@@ -39,6 +39,7 @@ struct Voice {
     mode = legato;
     priority = pr;
     auto params = ParamValues::defaults();
+    params[ParamId::TensorEnabled] = 1;
     params[ParamId::VoiceMode] = static_cast<float>(mode);
     params[ParamId::VoicePriority] = static_cast<float>(priority);
     // Le délai de 5 ms rend les trois déclenchements observables sur le

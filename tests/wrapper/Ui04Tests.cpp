@@ -1,7 +1,7 @@
 // SUBDESTRUCKT — tests ARCH-UI-04 (interface SYMBIOTIC INDUSTRIAL), exécutés par subdestruckt_wrapper_tests.
 // Critères (enregistrés avant mesure, docs/V1-ARCH-UI-04-REPORT.md §3) :
-//  UI04-INV   registre compilé : 781 StableID uniques, identiques à la liste figée
-//  UI04-COV   735 + 46 commandes graphiques, 46 accès hôte indépendants, ensembles exacts
+//  UI04-INV   registre compilé : 782 StableID uniques, identiques à la liste figée
+//  UI04-COV   735 + 47 commandes graphiques, 47 accès hôte indépendants, ensembles exacts
 //  UI04-BIND  chaque StableID : édition par sa commande, et par l’hôte pour TENSOR -> valeur Base hôte attendue, aucune autre écriture, retour exact
 //  UI04-ALIAS commandes multiples d'un même StableID : même valeur affichée
 //  UI04-INACT changer d'algorithme/de contexte puis revenir : toutes les autres valeurs conservées (bit à bit)
@@ -209,8 +209,9 @@ constexpr Entry expected[] = {
     {"tensor.curve_d_speed", "TENSOR Curve D Drift Half Life", ParamType::Choice, 4.0f},
     {"tensor.curve_d_polarity", "TENSOR Curve D UNI or BI", ParamType::Choice, 0.0f},
     {"tensor.curve_d_level", "TENSOR Curve D Output Level", ParamType::Int, 100.0f},
+    {"tensor.enabled", "TENSOR On/Off", ParamType::Bool, 0.0f},
 };
-static_assert(kNumSoundParams == 735 && kNumParams == 781 && sizeof(expected) / sizeof(*expected) == 46);
+static_assert(kNumSoundParams == 735 && kNumParams == 782 && sizeof(expected) / sizeof(*expected) == 47);
 
 int verify(SubdestrucktProcessor& p) {
   if (p.getParameters().size() != kNumParams) return 0;
@@ -222,7 +223,7 @@ int verify(SubdestrucktProcessor& p) {
     const auto& spec = paramSpec(id);
     if (!isTensorParam(id) || !a || a != p.getParameters()[i] || a->paramID != want.id || a->getName(256) != want.name ||
         juce::String(spec.stableId) != want.id || juce::String(spec.name) != want.name || spec.type != want.type ||
-        a->isAutomatable() != (i < 742) || spec.automatable != (i < 742) || a->getCurrentValueAsText().isEmpty() ||
+        a->isAutomatable() != (i < 742 || i == 781) || spec.automatable != (i < 742 || i == 781) || a->getCurrentValueAsText().isEmpty() ||
         (want.type == ParamType::Bool && !dynamic_cast<juce::AudioParameterBool*>(a)) ||
         (want.type == ParamType::Int && !dynamic_cast<juce::AudioParameterInt*>(a)) ||
         (want.type == ParamType::Choice && !dynamic_cast<juce::AudioParameterChoice*>(a))) continue;
@@ -257,7 +258,7 @@ void testUi04Coverage(const std::string& mapPath) {
       same = same && k < kNumParams && id == paramSpec(k).stableId;
       ++listed, ++k;
     }
-    const bool ok = kNumParams == 781 && kNumSoundParams == 735 && static_cast<int>(ids.size()) == kNumParams && listed == kNumParams && same;
+    const bool ok = kNumParams == 782 && kNumSoundParams == 735 && static_cast<int>(ids.size()) == kNumParams && listed == kNumParams && same;
     TK_CHECK(ok);
     tk::result("UI04-INV", ok, "registre compile : %d parametres, %zu StableID uniques ; liste figee : %d, identique (ordre) %d", kNumParams, ids.size(), listed, same);
   }
@@ -285,10 +286,11 @@ void testUi04Coverage(const std::string& mapPath) {
         for (auto* b : m.visibleControls()) vis.insert(idx(b->boundId()));
         if (c.s == 3) {
           ++tensorStates;
-          // § 6 : 22 réglages communs et les six réglages de la piste choisie.
+          // § 6 : 23 réglages communs et les six réglages de la piste choisie.
           // L'exploration d'un choix ne doit ni en cacher ni en ajouter.
           std::set<int> expected;
           for (int i = 735; i <= 756; ++i) expected.insert(i);
+          expected.insert(781);
           for (int i = 0; i < 6; ++i) expected.insert(757 + 6 * c.sub + i);
           int choices = 0, options = 0, toggles = 0;
           for (int i : vis) {
@@ -298,7 +300,7 @@ void testUi04Coverage(const std::string& mapPath) {
             }
             if (paramSpec(i).type == ParamType::Bool) ++toggles;
           }
-          tensorInventory &= vis == expected && choices == 9 && options == 71 && toggles == 11;
+          tensorInventory &= vis == expected && choices == 9 && options == 71 && toggles == 12;
         }
         for (int id : vis) {
           if (!found.count(id)) found[id] = Recipe{c, drivers};
@@ -347,7 +349,7 @@ void testUi04Coverage(const std::string& mapPath) {
     explore(c, {}, 0, {});
     if (c.s == 3) {
       ++tensorContexts;
-      tensorInventory &= states - start == 74;
+      tensorInventory &= states - start == 75;
     } else {
       ++soundContexts;
       soundStates += states - start;
@@ -362,14 +364,14 @@ void testUi04Coverage(const std::string& mapPath) {
   }
   const bool exactUi = missing.empty() && found.size() == kNumParams && tensorInventory;
   const int host = tensor_host_access::verify(p);
-  const bool cov = exactUi && soundContexts == 36 && soundStates == 1788 && tensorContexts == 4 && tensorStates == 296 &&
-                   ctxs.size() == 40 && states == 2084 && host == 46;
-  tk::info("UI04-COV : son %d contextes / %d etats, TENSOR %d contextes / %d etats, inventaire 28 commandes par piste %d",
+  const bool cov = exactUi && soundContexts == 36 && soundStates == 1788 && tensorContexts == 4 && tensorStates == 300 &&
+                   ctxs.size() == 40 && states == 2088 && host == 47;
+  tk::info("UI04-COV : son %d contextes / %d etats, TENSOR %d contextes / %d etats, inventaire 29 commandes par piste %d",
            soundContexts, soundStates, tensorContexts, tensorStates, tensorInventory);
   TK_CHECK(cov);
-  tk::result("UI04-COV", cov, "%zu/%d StableID atteints par une commande liee visible, %d/46 via l'hote ; %zu contextes de navigation, %d etats explores (algorithmes et modes compris) ; manquants : %zu%s%s",
+  tk::result("UI04-COV", cov, "%zu/%d StableID atteints par une commande liee visible, %d/47 via l'hote ; %zu contextes de navigation, %d etats explores (algorithmes et modes compris) ; manquants : %zu%s%s",
              found.size(), kNumParams, host, ctxs.size(), states, missing.size(), missing.empty() ? "" : " premier ", missing.empty() ? "" : missing.front().c_str());
-  const bool inact = inactViol == 0 && inactChecks > tensorChecks && tensorChecks == 4 * (9 + 11);
+  const bool inact = inactViol == 0 && inactChecks > tensorChecks && tensorChecks == 4 * (9 + 12);
   TK_CHECK(inact);
   tk::result("UI04-INACT", inact, "%d changements de contexte (algorithmes, modes, types) puis retour : autres valeurs conservees bit a bit ; violations %d%s%s", inactChecks, inactViol,
              inactFirst.empty() ? "" : " premiere ", inactFirst.c_str());
@@ -477,10 +479,10 @@ void testUi04Coverage(const std::string& mapPath) {
     undoRecipe(m, rec, before);
     ok ? ++bindOk : ++bindFail;
   }
-  const bool bind = exactUi && bindOk == kNumParams && tensorBound == 46 && bindFail == 0 && lockedSeen == 84 && lockedBad == 0 &&
-                    sideWrites == 0 && restoreFail == 0 && host == 46;
+  const bool bind = exactUi && bindOk == kNumParams && tensorBound == 47 && bindFail == 0 && lockedSeen == 84 && lockedBad == 0 &&
+                    sideWrites == 0 && restoreFail == 0 && host == 47;
   TK_CHECK(bind);
-  tk::result("UI04-BIND", bind, "%d/%d StableID edites par leur commande, %d/46 par l'hote (Base hote = cible, aucune autre ecriture, retour ; potards OFF : aucune ecriture, decision du 2026-12-08) ; "
+  tk::result("UI04-BIND", bind, "%d/%d StableID edites par leur commande, %d/47 par l'hote (Base hote = cible, aucune autre ecriture, retour ; potards OFF : aucune ecriture, decision du 2026-12-08) ; "
              "echecs %d, ecritures annexes %d, retours %d ; dont potards OFF verrouilles %d, modifies %d%s%s", bindOk, kNumParams, host,
              bindFail, sideWrites, restoreFail, lockedSeen, lockedBad, firstFail.empty() ? "" : " ; premier ", firstFail.c_str());
   // R2-K (K-7) : pads de la nouvelle PERFORMANCE (le paramètre peut être d'abord trouvé dans un autre espace par la boucle
@@ -512,7 +514,7 @@ void testUi04Coverage(const std::string& mapPath) {
       m.refreshNow();
     }
   }
-  const bool alias = aliasFail == 0 && aliasParams > tensorAliases && tensorAliases == 46;
+  const bool alias = aliasFail == 0 && aliasParams == 55 && tensorAliases == 47;
   TK_CHECK(alias);
   tk::result("UI04-ALIAS", alias, "%d StableID (dont %d TENSOR) presentes par plusieurs commandes simultanees : valeurs affichees identiques (echecs %d)", aliasParams, tensorAliases, aliasFail);
 
@@ -591,7 +593,7 @@ void testUi04Layout() {
     juce::MemoryBlock b;
     fx.p.getStateInformation(b);
     for (int i = 0; i < kNumParams; ++i) fx.p.parameters().param(i)->removeListener(&cnt);
-    const bool ok = views == 24 * 40 && tensorViews == 24 * 4 && a == b && cnt.changes == 0 && cnt.gestures == 0 && fx.p.canUndo() == undo0 && destroyed == 0;
+    const bool ok = views == 24 * 40 && tensorViews == 24 * 4 && (kNumParams + 2) / 3 == 261 && a == b && cnt.changes == 0 && cnt.gestures == 0 && fx.p.canUndo() == undo0 && destroyed == 0;
     TK_CHECK(ok);
     tk::result("UI04-NAV", ok, "%d vues (contextes x 3 tailles x 4 zooms x Inspector ouvert/ferme) + %d selections Inspector : ecritures %d, gestes %d, etat identique %d, pile Undo inchangee %d ; composants detruits par la navigation %d / %zu",
                views, (kNumParams + 2) / 3, cnt.changes, cnt.gestures, a == b, fx.p.canUndo() == undo0, destroyed, guards.size());
@@ -602,7 +604,7 @@ void testUi04Layout() {
     auto& fx = *fxHeap;
     auto& m = *fx.m;
     int checked = 0, textBad = 0, outside = 0, overlap = 0, tabsBad = 0, configs = 0, panicBad = 0;
-    int contextsChecked = 0, tensorClip = 0, tensorBad = 0, tensorPanic = 0, tensorChecked = 0;
+    int contextsChecked = 0, tensorClip = 0, tensorBad = 0, tensorPanic = 0, tensorChecked = 0, enabledChecked = 0;
     std::string firstText, firstOut, firstOver;
     for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
       for (int z : {75, 100, 125, 150}) {
@@ -627,7 +629,10 @@ void testUi04Layout() {
           for (auto* b : vis) {
             auto& comp = b->asComponent();
             ++checked;
-            if (c.s == 3) ++tensorChecked;
+            if (c.s == 3) {
+              ++tensorChecked;
+              enabledChecked += b->boundId() == ParamId::TensorEnabled;
+            }
             if (!b->textFits()) {
               ++textBad;
               if (firstText.empty()) firstText = std::string(paramSpec(b->boundId()).stableId) + " @ " + m.contextName(c.s, c.t, c.sub).toStdString();
@@ -655,10 +660,11 @@ void testUi04Layout() {
           if (c.s == 3) tensorBad += textBad + outside + overlap + tabsBad - issuesBefore;
         }
       }
-    tk::info("UI04-CLIP : %d contextes historiques (%d commandes), %d TENSOR (%d commandes, ecarts TENSOR %d)",
-             contextsChecked - tensorClip, checked - tensorChecked, tensorClip, tensorChecked, tensorBad);
-    TK_CHECK(tensorClip == 48 && tensorBad == 0);
-    const bool ok = contextsChecked == 12 * 40 && tensorClip == 48 && textBad == 0 && outside == 0 && overlap == 0 && tabsBad == 0;
+    tk::info("UI04-CLIP : %d contextes historiques (%d commandes), %d TENSOR (%d commandes dont %d On/Off, ecarts TENSOR %d)",
+             contextsChecked - tensorClip, checked - tensorChecked, tensorClip, tensorChecked, enabledChecked, tensorBad);
+    const bool coverage = checked - tensorChecked == 20484 && tensorClip == 48 && tensorChecked == 1424 && enabledChecked == 48;
+    TK_CHECK(coverage && tensorBad == 0);
+    const bool ok = contextsChecked == 12 * 40 && coverage && textBad == 0 && outside == 0 && overlap == 0 && tabsBad == 0;
     TK_CHECK(ok);
     tk::result("UI04-CLIP", ok, "%d configurations (1440x900, 960x640, 1920x1200 ; zoom 75-150 %%), %d commandes visibles verifiees : troncatures %d%s%s, hors parent %d%s%s, chevauchements %d%s%s, onglets tronques %d",
                configs, checked, textBad, firstText.empty() ? "" : " (", firstText.empty() ? "" : (firstText + ")").c_str(), outside, firstOut.empty() ? "" : " (",
@@ -1004,6 +1010,7 @@ void testUi04Runtime() {
 void testUi04Operations() {
   auto fxHeap = std::make_unique<Fixture>();  // processeur complet : sur le tas
   auto& fx = *fxHeap;
+  fx.p.parameters().param(idx(ParamId::TensorEnabled))->setValueNotifyingHost(1.0f);
   auto& m = *fx.m;
   ModRoute route;  // une route globale pour que l'éditeur de lignes de la matrice soit présent
   route.source = ModSource::Lfo2;

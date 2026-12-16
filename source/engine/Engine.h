@@ -199,6 +199,7 @@ class Engine {
   void testInjectNaN() noexcept { lines_[kNodeOP1].poisonForTest(std::numeric_limits<double>::quiet_NaN()); }
   long long testOverlapSamples() const noexcept { return overlapSamples_; }
   double testEffectiveDepth(int slot) const noexcept;
+  double testTensorContribution(std::uint32_t id) const noexcept;
   double testEffective(ParamId id) const noexcept { return eff_[static_cast<size_t>(id)]; }
   double testSource(ModSource s) const noexcept { return src_[static_cast<size_t>(s)]; }
   int testTransitionPhase() const noexcept { return static_cast<int>(transition_); }
@@ -237,7 +238,7 @@ class Engine {
   void noteOn(int note, int velocity, Origin origin, int tiedFrom = -1) noexcept;
   void noteOff(int note, Origin origin) noexcept;
   void mergeTensor(int offset) noexcept;
-  void releaseGateIfIdle() noexcept;
+  void releaseGateIfIdle(bool cutTensor = false) noexcept;
   const HeldNote& selectNote() const noexcept;
   void triggerVoice(bool retrigger, bool gateOpened, bool newNote) noexcept;
   void updateF0() noexcept;
@@ -292,6 +293,9 @@ class Engine {
   std::uint64_t tensorRead_ = 0;
   bool tensorPaired_ = false, tensorDirect_ = false, tensorChanged_ = false;
   void acceptTensorBlock() noexcept;
+  bool tensorRequested_ = false, tensorEnabled_ = false;
+  void selectTensorView(bool on) noexcept;
+  const ModView& activeMod() const noexcept { return mod_->view(tensorEnabled_); }
   std::atomic<std::uint64_t> tensorGeneration_{0};
   std::atomic<int> tensorPlaying_{0}, tensorPending_{-1};
   bool tensorActive_ = false, tensorNotes_ = false;
@@ -319,7 +323,42 @@ class Engine {
   CompiledMod* mod_ = nullptr;
   std::array<double, kNumModSources> src_{};
   std::array<double, kMaxModRoutes> routeSmooth_{}, routeCtl_{}, routeCtlStep_{};
-  std::array<double, kMaxModRoutes> destAcc_{};
+  std::array<double, kMaxModRoutes> destAcc_{}, routeValue_{};
+  struct RouteMemory {
+    std::array<double, kMaxModRoutes> smooth{}, ctl{}, step{}, value{};
+  } transfer_;
+  struct TensorFade {
+    bool initialized = false, on = false, running = false;
+    int position = 0;
+    std::array<double, kMaxModRoutes> start{}, applied{};
+    std::array<bool, kMaxModRoutes> participating{};
+    std::array<double, 4> targetMacros{}, audibleMacros{};
+    RouteMemory audible;
+    static double progress(int k, int n) noexcept {
+#if defined(__clang__)
+      // Même arrondi séparé que l'étude, sans changer le DSP appelant.
+#pragma clang fp contract(off)
+#endif
+      if (k >= n) return 1.0;
+      const double u = double(k) / n;
+      return u * u * u * (10.0 + u * (6.0 * u - 15.0));
+    }
+    double weight(size_t i, double value, double s) const noexcept {
+#if defined(__clang__)
+#pragma clang fp contract(off)
+#endif
+      if (!participating[i]) return on ? value : 0.;
+      if (s == 0.) return start[i];
+      if (!on) return start[i] * (1. - s);
+      return start[i] == 0. ? value * s : start[i] + (value - start[i]) * s;
+    }
+  } liveFade_, exportFade_;
+  TensorFade* fade_ = &liveFade_;
+  int fadeSamples_ = 1;
+  RouteMemory liveRoutes_;
+  int liveCounter_ = 0;
+  void mapTensorFade(const CompiledMod& next) noexcept;
+  void markFadeDestinations(bool active) noexcept;
   int controlCounter_ = 0, controlPeriod_ = 48;
   std::array<Envelope, 5> envs_{};  // Amp, WT, FM, AUX1, AUX2
   std::array<Lfo, 4> lfos_{};

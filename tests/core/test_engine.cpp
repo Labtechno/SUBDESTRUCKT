@@ -465,10 +465,10 @@ void testBounds() {
   std::mt19937_64 rng(0x5EEDBEEFULL), settings(0x54334715ULL);
   int configs = 0, bad = 0;
   unsigned pmClamps = 0, outClamps = 0;
-  for (int c = 0; c < 400; ++c) {
-    if (c == 200) rng.seed(0x5EEDBEEFULL);
+  for (int c = 0; c < 600; ++c) {
+    if (c == 200 || c == 400) rng.seed(0x5EEDBEEFULL);
     const bool project = c >= 200;
-    const int count = project ? kNumParams : kNumSoundParams;
+    const int count = c >= 400 ? kNumParams : project ? 781 : kNumSoundParams;
     th::Scenario s;
     s.fs = kRates[rng() % 4];
     const int blocks[5] = {32, 64, 128, 256, 512};
@@ -495,6 +495,7 @@ void testBounds() {
     std::uniform_real_distribution<float> u01(0.0f, 1.0f);
     std::mt19937_64 prng(rng());
     bool active = false;
+    if (project) s.params[ParamId::TensorEnabled] = 1;
     s.beforeBlock = [&prng, &active, count, project, u01](Engine& e, ParamValues& p, RouteTable&, long long pos) mutable {
       if (project) {
         if (pos == 0) {
@@ -504,6 +505,7 @@ void testBounds() {
           e.setTransport(t);
         } else if (tensor_bounds::active(e)) active = true;
       }
+      if (count == 782) p[ParamId::TensorEnabled] = (pos / 4096) % 2 == 0 ? 1.f : 0.f;
       if (prng() % 50 == 0) {  // automation aléatoire en cours de rendu
         const int k = static_cast<int>(prng() % count);
         const auto& sp = paramSpec(k);
@@ -516,9 +518,9 @@ void testBounds() {
     outClamps += r.outputClamp;
     if (r.nonFinite != 0 || r.outputClamp != 0 || r.pmClamp != 0 || !allFinite(r.L) || (project && !active)) ++bad;
   }
-  const bool ok = configs == 400 && bad == 0;
+  const bool ok = configs == 600 && bad == 0;
   TK_CHECK(ok);
-  tk::result("G-15", ok, "%d configurations aleatoires x 2 s (200 son + 200 TENSOR, topologies, notes, automation) : %d en defaut ; garde |y|>32 : %u ; borne PM +/-32 rad atteinte : %u",
+  tk::result("G-15", ok, "%d configurations aleatoires x 2 s (200 son + 200 TENSOR + 200 bascules, topologies, notes, automation) : %d en defaut ; garde |y|>32 : %u ; borne PM +/-32 rad atteinte : %u",
              configs, bad, outClamps, pmClamps);
 }
 

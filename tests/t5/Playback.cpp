@@ -89,6 +89,9 @@ struct Player {
   bool prepare(int rate, const TensorImage& image) {
     grid.rate = rate;
     seq.setSampleRate(rate);
+    auto p = sbd::ParamValues::defaults();
+    p[sbd::ParamId::TensorEnabled] = 1;
+    e.setParameters(p);
     T5_CHECK(e.prepare(rate, 512));
     T5_CHECK(e.telemetry().tensor.read(frame) && !frame.valid);
     install(image);
@@ -638,6 +641,9 @@ bool exportAndStop(bool panic) {
   auto& bridge = TensorTestAccess::bridge(e);
   TensorTestAccess::activate(e);
   t2::gates(bridge.initial);
+  auto initial = ParamValues::defaults();
+  initial[ParamId::TensorEnabled] = 1;
+  e.setParameters(initial);
   T5_CHECK(e.prepare(48000, 256, Quality::Normal));
   TensorFrame live{}, current{};
   const auto& p = e.telemetry().tensor;

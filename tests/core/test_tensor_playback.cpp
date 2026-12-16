@@ -200,7 +200,12 @@ struct Machine {
   long long allocations = 0;
   int calls = 0;
 
-  Machine() { TK_CHECK(e.prepare(rate, batchFrames)); }
+  Machine() {
+    auto on = sbd::ParamValues::defaults();
+    on[sbd::ParamId::TensorEnabled] = 1;
+    e.setParameters(on);
+    TK_CHECK(e.prepare(rate, batchFrames));
+  }
 
   void process(const TransportInfo& t, int n = batchFrames) {
     float left[batchFrames]{}, right[batchFrames]{};
@@ -569,6 +574,7 @@ void pairedImages() {
   Grid grid;
   using Id = sbd::ParamId;
   auto p = sbd::ParamValues::defaults();
+  p[Id::TensorEnabled] = 1;
   const auto read = [&](std::uint64_t revision, int high, int low) {
     p[Id::TensorMasterSeedHi] = static_cast<float>(high);
     p[Id::TensorMasterSeedLo] = static_cast<float>(low);

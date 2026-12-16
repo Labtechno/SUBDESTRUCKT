@@ -786,3 +786,4 @@ SBD_PARAM(TensorCurveDDeviation, "tensor.curve_d_deviation", "TENSOR Curve D Dri
 SBD_PARAM(TensorCurveDSpeed, "tensor.curve_d_speed", "TENSOR Curve D Drift Half Life", ParamType::Choice, "", 0.0f, 8.0f, 4.0f, 0.0f, false, 9, Domain::Disc, kRateEvent, false, 0.0f, 0.0f, 8.0f, "0.5|1|2|4|8|16|32|64|128", "tensor", 0)
 SBD_PARAM(TensorCurveDPolarity, "tensor.curve_d_polarity", "TENSOR Curve D UNI or BI", ParamType::Choice, "", 0.0f, 1.0f, 0.0f, 0.0f, false, 9, Domain::Disc, kRateEvent, false, 0.0f, 0.0f, 1.0f, "UNI|BI", "tensor", 0)
 SBD_PARAM(TensorCurveDLevel, "tensor.curve_d_level", "TENSOR Curve D Output Level", ParamType::Int, "%", 0.0f, 100.0f, 100.0f, 0.0f, false, 9, Domain::Disc, kRateEvent, false, 0.0f, 0.0f, 100.0f, "", "tensor", 0)
+SBD_PARAM(TensorEnabled, "tensor.enabled", "TENSOR On/Off", ParamType::Bool, "", 0.0f, 1.0f, 0.0f, 0.0f, true, 10, Domain::Disc, kRateEvent, false, 0.0f, 0.0f, 1.0f, "", "tensor", 0)

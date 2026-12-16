@@ -18,6 +18,7 @@
 //   capture <slot> <D2|S2> <fs bits> <frames> <sha16> <float32 LE base64>   (captures créatives R2, intégrité)
 //   seed <master 16 hex> <randomize> <mutate> <evolve>  (compteurs de flux)
 //   instance quality=<Eco|Normal|High> drone=<0|1> drone_restore=<0|1>   (scope daw uniquement)
+//   tensor_begin 2 ... tensor_end   (v10 daw : 47 réglages dont le choix ON/OFF, mêmes champs et mémoires)
 //   tensor_begin 1 ... tensor_end   (v9 daw : 46 réglages, 12 champs, 16 paires de chaînes)
 //   end
 // Aucune autorisation d'exécution n'est jamais enregistrée (TRANSPORT AUTHORIZATION, ARCH-G4.3) ; `drone_restore`
@@ -38,10 +39,11 @@
 
 namespace sbd {
 
-// Version maximale lue. v9 pour le seul projet comportant des données TENSOR.
+// Version maximale lue. Écrire v10 si le document ou les réglages l'exigent,
+// ou si le choix explicite diffère du défaut implicite (présence de liaison).
 // Sinon, y compris en preset, v8 dès qu'une liaison de la MATRIX cite TENSOR en
 // Source ou Via, même désactivée ou à 0 %, v7 pour une route OFF, v6 autrement.
-constexpr int kStateVersion = 9;
+constexpr int kStateVersion = 10;
 
 
 struct CurvePoints {
@@ -88,7 +90,7 @@ struct PluginState {
   std::uint64_t seed = 0x5B0D5EEDULL;
   std::array<std::uint64_t, 3> streamCounters{};  // Randomize, Mutate, Evolve
   InstanceState instance;
-  TensorState tensor;  // projet uniquement, les 46 paramètres restent dans params
+  TensorState tensor;  // projet uniquement, les 47 paramètres restent dans params
   std::vector<CaptureAsset> captures;  // captures créatives R2 (presets et projets autonomes)
   int sourceVersion = kStateVersion;  // version lue (diagnostic de migration) ; non comparée
   bool hasInstance = true;            // faux pour un preset (section instance absente) ; non comparé

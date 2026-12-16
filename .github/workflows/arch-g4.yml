@@ -393,6 +393,21 @@ jobs:
             echo "T5-RT-01 sous RTSan : résultat, synthèse ou témoin non valide. Voir out/rtsan_t5.log et out/rtsan_tests.log." >&2
             exit 1
           fi
+      - name: T5B-RT-01 sous RTSan, cinq contrôles et témoin négatif
+        run: |
+          set -euo pipefail
+          log=out/rtsan_t5b.log
+          ./build-rtsan/t5b_audio "$RUNNER_TEMP/t5b-audio" 2>&1 | tee "$log"
+          test "$(grep -c '^RESULT ' "$log")" = 5
+          for key in NOTE MATRIX TIME RUN RT; do
+            test "$(grep -c "^RESULT T5B-$key-01 PASS " "$log")" = 1
+          done
+          test "$(grep -c '^t5b_audio :' "$log")" = 1
+          grep -qx 't5b_audio : 5 controles, 0 echecs, 5 criteres rapportes' "$log"
+          if grep -q 'RealtimeSanitizer' "$log"; then exit 1; fi
+          test "$(grep -c '^RESULT G-18rt-neg ' out/rtsan_tests.log)" = 1
+          grep -q '^RESULT G-18rt-neg PASS ' out/rtsan_tests.log
+          grep '^RESULT T5B-RT-01 ' "$log" | tee -a out/rtsan_tests.log >> "$GITHUB_STEP_SUMMARY"
       - name: Annotations RTSan
         if: always()
         run: |
@@ -424,6 +439,7 @@ jobs:
           set -uo pipefail
           miss=0
           bash tests/tensor-integration/check-inventory.sh || miss=1
+          bash tests/t5b/check-inventory.sh || miss=1
           for scope in core wrapper; do
             for id in $(grep -rhoE 'tk::result\("[^"]+"' "tests/$scope" | sed 's/tk::result("//; s/"$//' | sort -u); do
               awk -v s="$scope" -v i="$id" '$1 == s && $2 == i {f = 1} END {exit !f}' tests/expected_results.txt || { echo "::error title=INV-01::$scope $id absent de tests/expected_results.txt"; miss=1; }

@@ -158,10 +158,11 @@ void testNeuralCellIntegration() {
   // ---- NC-G
   {
     auto fx = std::make_unique<NcFixture>();
+    fx->p.parameters().param(idx(ParamId::TensorEnabled))->setValueNotifyingHost(1.0f);
     auto& m = *fx->m;
     int seenCells = 0, r1Cells = 0, seenActions = 0, r1Actions = 0, noReason = 0, clipped = 0;
     std::map<std::string, int> blocked;
-    int historical = 0, t5 = 0, t5Keys = 0, t5Buttons = 0, t5Cells = 0, t5Bad = 0;
+    int historical = 0, t5 = 0, t5Keys = 0, t5Buttons = 0, t5Cells = 0, t5Bad = 0, enabledKeys = 0;
     std::set<std::string> idsSeen;
     for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
       for (int z : {75, 100, 125, 150}) {
@@ -185,6 +186,10 @@ void testNeuralCellIntegration() {
                   if (auto* key = dynamic_cast<ui::TensorKeys*>(c);
                       key && paramSpec(key->boundId()).type == ParamType::Bool) {
                     const auto id = key->boundId();
+                    if (id == ParamId::TensorEnabled) {
+                      ++enabledKeys;
+                      if (key->labelShown() != "TENSOR" || !key->textFits()) ++t5Bad;
+                    }
                     const bool lane = id >= ParamId::TensorSwingPitch && id <= ParamId::TensorSwingD;
                     const float w = float(c->getWidth()) - (lane ? 14 : 51);
                     if (c->getComponentID() != ui::ids::param(id) ||
@@ -223,7 +228,7 @@ void testNeuralCellIntegration() {
               if (s == 3 && view) {
                 t5Keys += switches;
                 t5Buttons += actions;
-                if (switches != 11 || actions != (view->getWidth() < 1400 ? 12 : 10)) ++t5Bad;
+                if (switches != 12 || actions != (view->getWidth() < 1400 ? 12 : 10)) ++t5Bad;
                 // Les touches de portée et d'action ne sont pas des juce::Button.
                 // La touche ALTER rend visibles les deux modes supplémentaires.
                 using Z = ui::TensorCompose::Zone;
@@ -261,9 +266,9 @@ void testNeuralCellIntegration() {
     int shown = 0;
     for (const auto& [why, n] : blocked)
       if (shown++ < 12) detail << juce::String::fromUTF8(why.c_str()) << " x" << n << " ; ";
-    tk::info("NC-G T5 : %d contextes, %d bascules, %d touches, %d touches COMPOSE, %d identifiants, %d ecarts",
-             t5, t5Keys, t5Buttons, t5Cells, int(idsSeen.size()), t5Bad);
-    const bool tensorOk = historical == 432 && t5 == 48 && t5Bad == 0 && idsSeen.size() == 14 + 12 + 17;
+    tk::info("NC-G T5 : %d contextes, %d bascules dont %d TENSOR On/Off, %d touches, %d touches COMPOSE, %d identifiants, %d ecarts",
+             t5, t5Keys, enabledKeys, t5Buttons, t5Cells, int(idsSeen.size()), t5Bad);
+    const bool tensorOk = historical == 432 && t5 == 48 && t5Bad == 0 && enabledKeys == 48 && idsSeen.size() == 15 + 12 + 17;
     const bool ok = tensorOk && seenCells > 0 && seenActions > 0 && r1Cells + r1Actions > 0 && noReason == 0 && clipped == 0;
     TK_CHECK(ok);
     const auto dir = juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {});

@@ -148,6 +148,7 @@ bool reference() {
   auto& g = v.grid();
   T5_CHECK(f.m->barHeight() == 76 && v.getBounds() == Rect(0, 0, 1440, 824));
   T5_CHECK(v.patternBox() == Rect(8, 8, 680, 112) && v.transportPlate() == Rect(696, 8, 736, 112));
+  T5_CHECK(v.control(Id::TensorEnabled).getBounds() == Rect(821, 14, 110, 26));
   T5_CHECK(g.getBounds() == Rect(8, 128, 1024, 688) && g.sequencerHeight() == 431);
   T5_CHECK(g.getY() + 76 + g.sequencerHeight() + 8 == 643 && g.getBottom() + 76 == 892);
   T5_CHECK(v.pitchBox() == Rect(1040, 128, 392, 214) && v.driftBox() == Rect(1040, 350, 392, 175));
@@ -230,7 +231,11 @@ bool targets(TensorView& v, juce::Viewport* viewport) {
       }
     }
   }
-  T5_CHECK(visible == 28 && micros == 8);
+  T5_CHECK(visible == 29 && micros == 8);
+  const auto transport = v.transportPlate();
+  auto& enabled = v.control(Id::TensorEnabled);
+  T5_CHECK(enabled.isVisible() && enabled.getBounds() == Rect(transport.getX() + 125, transport.getY() + 6, 110, 26));
+  T5_CHECK(v.button(Cmd::Help).getX() == transport.getX() + 239);
   T5_CHECK(nonOverlapping(v.getLocalBounds(), cells));
   const auto left = grid.cell(Z::Numbers, 0).getX();
   int x = left;
@@ -356,8 +361,8 @@ using Point = juce::Point<int>;
 using Component = juce::Component;
 S utf(const char* x) { return S::fromUTF8(x); }
 
-// Témoins de T3-AIDE et T5-PLAN § 7, indépendants du CSV et du générateur.
-constexpr help::Text approvedT3[] = {
+// Témoins de T3-AIDE, T5-PLAN § 7 et T5B-PLAN § 4, indépendants du CSV et du générateur.
+constexpr help::Text approvedParams[] = {
     {"tensor.timing_division", "MICRO CHOICE", "Division", "Règle la durée d’un pas.", "Rate", "Sets the duration of a step."},
     {"tensor.timing_swing", "NEXUS Micro", "Swing", "Retarde les contretemps des pistes activées.", "Swing", "Delays offbeats on the enabled lanes."},
     {"tensor.curve_a_output", "INTERRUPTEUR", "Sortie CV A", "Active la sortie A vers la matrice.", "CV A Output", "Enables output A to the matrix."},
@@ -404,6 +409,8 @@ constexpr help::Text approvedT3[] = {
     {"tensor.curve_d_speed", "MICRO CHOICE", "Demi-vie D", "Règle la demi-vie de la dérive de D en noires.", "Curve D Drift Half Life", "Sets the drift half-life of curve D in quarter notes."},
     {"tensor.curve_d_polarity", "MICRO CHOICE", "Polarité D", "Choisit une sortie D unipolaire ou bipolaire.", "Curve D UNI or BI", "Selects unipolar or bipolar output for curve D."},
     {"tensor.curve_d_level", "NEXUS Micro", "Niveau D", "Règle le niveau de sortie de D.", "Curve D Output Level", "Sets the output level of curve D."},
+    {"tensor.enabled", "INTERRUPTEUR", "TENSOR On/Off", "Active les notes et les quatre courbes de TENSOR. Sur OFF, le clavier reste actif et les mémoires restent modifiables.",
+     "TENSOR On/Off", "Turns on TENSOR notes and all four curves. When off, you can still play the keyboard and edit the patterns."},
 };
 struct Example { const char *ref, *name, *fr, *en; };
 constexpr Example approvedT5[]{
@@ -471,7 +478,7 @@ constexpr Example approvedLines[]{
   {"state.t5.ineffective", "", "Sans effet dans ce contexte.", "No effect in this context."},
   {"state.t5.tie", "", "Les deux notes doivent être actives dans la boucle.", "Both notes must be active in the loop."},
 };
-static_assert(std::size(approvedT3) == 46 && std::size(approvedT5) == 56 && std::size(approvedLines) == 5);
+static_assert(std::size(approvedParams) == 46 + 1 && std::size(approvedT5) == 56 && std::size(approvedLines) == 5);
 
 struct Bench {
   std::unique_ptr<SubdestrucktProcessor> p;
@@ -559,7 +566,7 @@ struct Checks {
   bool corpus() {
     T5_CHECK(SymbioticLook::kTooltipTextMaxW == 360.f);
     int index = kNumSoundParams;
-    for (const auto& a : approvedT3) {
+    for (const auto& a : approvedParams) {
       const auto* t = help::find(a.ref);
       T5_CHECK(S(a.ref) == paramSpec(index++).stableId && t && utf(t->family) == utf(a.family));
       T5_CHECK(utf(t->nameFr) == utf(a.nameFr) && utf(t->phraseFr) == utf(a.phraseFr));
@@ -580,7 +587,7 @@ struct Checks {
           ++variants;
         }
     }
-    T5_CHECK(variants == 184 && index == kNumParams);
+    T5_CHECK(variants == 188 && index == kNumParams);
     for (const auto& a : approvedT5) {
       const S name = utf(a.name);
       const int count = name.contains("{A3}") ? 16 : name.contains("{") ? 4 : 1;
@@ -596,7 +603,7 @@ struct Checks {
         T5_CHECK(utf(t->phraseEn) == utf(a.en).replace("{A3}", part).replace("{A}", part));
       }
     }
-    T5_CHECK(all.size() == 95 && help::texts().size() == 979 + all.size());
+    T5_CHECK(all.size() == 95 && help::texts().size() == 979 + all.size() + 1);
     for (const auto& a : approvedLines)
       T5_CHECK(help::line(a.ref, Lang::Fr) == utf(a.fr) && help::line(a.ref, Lang::En) == utf(a.en));
     return true;
@@ -652,9 +659,9 @@ struct Checks {
         params.insert(id);
         ++count;
       }
-      T5_CHECK(count == 28);
+      T5_CHECK(count == 29);
     }
-    T5_CHECK(params.size() == 46);
+    T5_CHECK(params.size() == 47);
     auto& scale = view.control(Id::TensorMutationScale);
     auto* bound = asBound(&scale);
     T5_CHECK(bound);
@@ -1114,7 +1121,7 @@ bool insTest() {
     const auto& spec = paramSpec(id);
     const int zoom = zooms[(i - kNumSoundParams) % 4];
     f.resize(1920, 1200, zoom, true);
-    f.m->showSubContext(3, 0, i < idx(Id::TensorCurveAEnabled) ? 0 : (i - idx(Id::TensorCurveAEnabled)) / 6);
+    f.m->showSubContext(3, 0, id < Id::TensorCurveAEnabled || id == Id::TensorEnabled ? 0 : (i - idx(Id::TensorCurveAEnabled)) / 6);
     auto& face = f.view->control(id);
     auto* direct = asBound(&face);
     T5_CHECK(direct && direct->boundId() == id && face.isShowing() && face.isEnabled());
@@ -1172,7 +1179,7 @@ bool insTest() {
     T5_CHECK(f.p.undo() && check(false) && !f.p.canUndo());
     pin->setToggleState(false, juce::sendNotificationSync);
   }
-  T5_CHECK(aliases.size() == 46);
+  T5_CHECK(aliases.size() == 47);
   f.resize(1440, 900, 100, true);
   T5_CHECK(f.scene());
   f.m->selectParam(Id::TensorPattern);
@@ -1265,7 +1272,7 @@ bool accessibility(Fixture& f) {
       }
     }
   }
-  T5_CHECK(params.size() == 46);
+  T5_CHECK(params.size() == 47);
   f.m->showSubContext(3, 0, 0);
   T5_CHECK(accessible(v.grid(), "SEQUENCER", Role::group, "KEYS ON"));
   const char* names[]{"EDIT", "COPY", "PASTE", "LENGTH −", "LENGTH +", "EDIT FOLLOWS PLAY",
@@ -1306,7 +1313,9 @@ bool traversal(Fixture& f, bool compact) {
   for (auto cmd : {Cmd::Follow, Cmd::Copy, Cmd::Paste, Cmd::BankA, Cmd::BankB})
     if (v.button(cmd).isVisible()) path.push_back({&v.button(cmd)});
   path.push_back({&v.control(Id::TensorPattern)});
-  for (auto cmd : {Cmd::Edit, Cmd::LengthMinus, Cmd::LengthPlus, Cmd::Help, Cmd::Resync}) path.push_back({&v.button(cmd)});
+  for (auto cmd : {Cmd::Edit, Cmd::LengthMinus, Cmd::LengthPlus}) path.push_back({&v.button(cmd)});
+  path.push_back({&v.control(Id::TensorEnabled)});
+  for (auto cmd : {Cmd::Help, Cmd::Resync}) path.push_back({&v.button(cmd)});
   for (auto id : {Id::TensorResyncMode, Id::TensorTimingDivision, Id::TensorTimingSwing, Id::TensorSwingPitch})
     path.push_back({&v.control(id)});
   for (auto cmd : {Cmd::Run, Cmd::Reset}) path.push_back({&v.button(cmd)});
@@ -1558,6 +1567,8 @@ bool keyTest() {
   using namespace editor::entry;
   Fixture f("editor-key");
   T5_CHECK(f.ready() && !Comp::getCurrentlyModalComponent());
+  f.p.parameters().param(idx(Id::TensorEnabled))->setValueNotifyingHost(1.0f);
+  f.m->refreshNow();
   struct Cleanup {
     ~Cleanup() { juce::PopupMenu::dismissAllActiveMenus(); flushEvents(); }
   } cleanup;

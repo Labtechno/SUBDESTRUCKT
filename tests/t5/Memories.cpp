@@ -131,6 +131,7 @@ TensorMemory encoded(const tensor::Pattern& pattern) {
 
 bool choices() {
   Rig r("mem-choices");
+  r.p.parameters().param(idx(ParamId::TensorEnabled))->setValueNotifyingHost(1.f);
   auto* keys = dynamic_cast<TensorKeys*>(&r.view.control(patternId));
   T5_CHECK(keys && keys->optionsShown().size() == 16 && keys->keyBox(16).isEmpty());
   T5_CHECK(r.p.parameters().param(idx(patternId))->getNumSteps() == 16);
@@ -190,6 +191,7 @@ bool choices() {
 bool boundary(bool host) {
   Rig r(host ? "mem-host" : "mem-run");
   auto song = r.p.snapshotState();
+  song.params[ParamId::TensorEnabled] = 1;
   song.params[patternId] = 2;
   auto pattern = notes();
   pattern.length = 1;
@@ -284,6 +286,7 @@ bool copy() {
   song.tensor.memories[15] = encoded(notes());
   song.tensor.compositionState = "01000000000000000B";
   song.tensor.alterAmount = 67;
+  song.params[ParamId::TensorEnabled] = 1;
   song.params[patternId] = 2;
   T5_CHECK(r.restore(song) && noPaste(r, TensorStatus::Empty));
   const auto rev = p.engine().tensorRevision();
@@ -370,6 +373,8 @@ bool unavailable(const Rig& r) {
 
 bool live() {
   Rig r("live");
+  r.p.parameters().param(idx(ParamId::TensorEnabled))->setValueNotifyingHost(1.f);
+  r.tick();
   auto& p = r.p;
   const auto& d = r.d;
   const auto& engine = p.engine();

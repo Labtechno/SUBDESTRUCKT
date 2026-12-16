@@ -23,7 +23,7 @@ struct CompiledModRoute {
   std::array<float, kMaxCurvePoints> px{}, py{};
 };
 
-struct CompiledMod {
+struct ModView {
   std::array<CompiledModRoute, kMaxModRoutes> routes{};
   int numRoutes = 0;
   bool usesTensor = false;
@@ -32,6 +32,22 @@ struct CompiledMod {
   int numDests = 0;
   int numMacroDests = 0;
   std::array<std::uint8_t, kMaxModRoutes> status{};  // ModInactive par route de l'état source (diagnostic)
+  // Pour chaque liaison, indice dans l'autre vue, ou -1 si son historique
+  // dépend du front (nouvelle liaison ou chaîne de macros affectée).
+  std::array<std::int8_t, kMaxModRoutes> fromOther{};
+  std::array<bool, kMaxModRoutes> refresh{};
+  std::array<std::int8_t, kMaxModRoutes> shared{};
+  std::array<std::int8_t, kNumSoundParams> slot{};
+};
+
+struct CompiledMod : ModView {
+  ModView off;
+  // Indices ON d'abord. Les destinations absentes sur OFF se rangent
+  // après les destinations actives, sans réserver de liaison de calcul.
+  std::array<std::uint8_t, kMaxModRoutes> tensorRoutes{};
+  int numTensor = 0, endOff = 0;
+  bool fadesOutput = false;
+  const ModView& view(bool enabled) const noexcept { return enabled ? static_cast<const ModView&>(*this) : off; }
   std::uint64_t serial = 0;
 };
 

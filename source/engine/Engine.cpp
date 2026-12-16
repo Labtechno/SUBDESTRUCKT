@@ -169,6 +169,7 @@ int Engine::chainLatencyFor(const ParamValues& p, double engineRate, int K, Qual
 
 bool Engine::prepare(double hostRate, int maxBlockHost, Quality q, bool preserveTensor) {
   const bool keepClock = preserveTensor && setup_.supported && setup_.hostRate == hostRate;
+  const int oldFactor = setup_.oversampling;
   setup_ = EngineSetup{};
   setup_.hostRate = hostRate;
   setup_.quality = q;
@@ -179,6 +180,15 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q, bool preserve
   setup_.delay = makeT2Delay(setup_.engineRate);
   setup_.supported = K > 0 && setup_.delay.valid;
   if (!keepClock || !setup_.supported) telemetry_.tensor.invalidate();
+  if (keepClock) {
+    for (auto* f : {&liveFade_, &exportFade_})
+      if (f->running) f->position = f->position / oldFactor * setup_.oversampling;
+  } else {
+    if (fade_->running) markFadeDestinations(false);
+    liveFade_ = exportFade_ = {};
+    fade_ = &liveFade_;
+    if (setup_.supported) fadeSamples_ = std::max(1, int(std::floor(hostRate * 5. / 1000. + 0.5)));
+  }
   if (keepClock) {
     // La voix sonore est reconstruite ci-dessous. Le prochain front réconcilie
     // le Gate du lot courant, sans relancer le séquenceur ni lever un blocage.
@@ -196,6 +206,7 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q, bool preserve
     if (tensor_->hasImage()) tensorChanged_ = true;
   }
   collectTensorGarbage();
+  routeValue_.fill(0.0);
   tensorSegments_ = tensorRetriggers_ = 0;
   tensorNotes_ = false;
   for (const auto& pattern : tensor_->initial.patterns)
@@ -385,9 +396,13 @@ void Engine::setTopologyImmediate(const CompiledTopology& topology) {
 }
 
 void Engine::setModMatrixImmediate(const CompiledMod& mod) {
+  mapTensorFade(mod);
   *mod_ = mod;
+  routeValue_.fill(0.0);
   modulated_.fill(false);
-  for (int k = 0; k < mod_->numDests; ++k) modulated_[static_cast<size_t>(mod_->dests[static_cast<size_t>(k)])] = true;
+  const auto& view = activeMod();
+  for (int k = 0; k < view.numDests; ++k) modulated_[static_cast<size_t>(view.dests[static_cast<size_t>(k)])] = true;
+  if (fade_->running) markFadeDestinations(true);
   envModulated_ = anyEnvelopeModulated();
   routeSmooth_.fill(0.0);
   routeCtl_.fill(0.0);
@@ -476,7 +491,9 @@ void Engine::setProjectParameters(const ParamValues& base, std::uint64_t revisio
 }
 
 void Engine::setParameters(const ParamValues& base) noexcept {
-  if (!std::equal(base.v.begin() + kNumSoundParams, base.v.end(), base_.v.begin() + kNumSoundParams))
+  tensorRequested_ = base.flag(ParamId::TensorEnabled);
+  if (!std::equal(base.v.begin() + kNumSoundParams, base.v.begin() + idx(ParamId::TensorEnabled),
+                  base_.v.begin() + kNumSoundParams))
     tensorChanged_ = true;
   base_ = base;
   for (int i = 0; i < kNumSoundParams; ++i) {
@@ -521,6 +538,181 @@ bool Engine::anyArmConfigured() const noexcept {
   return false;
 }
 
+double Engine::testTensorContribution(std::uint32_t id) const noexcept {
+  for (int j = 0; j < mod_->numTensor; ++j) {
+    const auto i = mod_->tensorRoutes[static_cast<size_t>(j)];
+    if (mod_->routes[i].id == id)
+      return fade_->running ? fade_->applied[i] : (tensorEnabled_ ? routeValue_[i] : 0.);
+  }
+  return 0.;
+}
+
+void Engine::markFadeDestinations(bool active) noexcept {
+  if (tensorEnabled_) return;
+  for (int k = mod_->off.numDests; k < mod_->endOff; ++k) {
+    const auto d = static_cast<size_t>(mod_->off.dests[static_cast<size_t>(k)]);
+    modulated_[d] = active;
+    if (!active) eff_[d] = cur_[d];
+  }
+}
+
+// Une édition manuelle retire immédiatement les identifiants disparus.
+// Les lignes ajoutées prennent l'état courant sans fabriquer un front.
+void Engine::mapTensorFade(const CompiledMod& next) noexcept {
+  if (fade_->running) markFadeDestinations(false);
+  for (auto* f : {&liveFade_, &exportFade_}) {
+    if (!f->running) continue;
+    const auto start = f->start, applied = f->applied;
+    const auto participating = f->participating;
+    f->participating.fill(false);
+    f->applied.fill(0.);
+    f->running = false;
+    for (int j = 0; j < next.numTensor; ++j) {
+      const auto i = next.tensorRoutes[static_cast<size_t>(j)];
+      for (int k = 0; k < mod_->numTensor; ++k) {
+        const auto old = mod_->tensorRoutes[static_cast<size_t>(k)];
+        if (!participating[old] || mod_->routes[old].id != next.routes[i].id) continue;
+        f->start[i] = start[old];
+        f->applied[i] = applied[old];
+        f->participating[i] = f->running = true;
+        break;
+      }
+    }
+    const auto& from = mod_->view(f->on);
+    const auto& to = next.view(f->on);
+    const auto before = f->audible;
+    f->audible = {};
+    for (int i = 0; i < to.numRoutes; ++i) {
+      const auto ri = static_cast<size_t>(i);
+      for (int j = 0; j < from.numRoutes; ++j) {
+        const auto old = static_cast<size_t>(j);
+        if (to.routes[ri].id != from.routes[old].id) continue;
+        f->audible.smooth[ri] = before.smooth[old];
+        f->audible.ctl[ri] = before.ctl[old];
+        break;
+      }
+    }
+  }
+}
+
+void Engine::selectTensorView(bool on) noexcept {
+  // L'export commence dans son état demandé. Le direct reprend à son
+  // propre échantillon, y compris au milieu d'une transition.
+  auto* requested = transport_.offline ? &exportFade_ : &liveFade_;
+  if (fade_ != requested) {
+    const bool leavingLive = fade_ == &liveFade_;
+    if (fade_->running) markFadeDestinations(false);
+    if (leavingLive) {
+      exportFade_ = {};
+      if (mod_->usesTensor) {
+        liveRoutes_ = {routeSmooth_, routeCtl_, routeCtlStep_, routeValue_};
+        liveCounter_ = controlCounter_;
+      }
+    }
+    fade_ = requested;
+    if (mod_->usesTensor && !leavingLive && fade_->initialized) {
+      for (int k = 0; k < activeMod().numDests; ++k) {
+        const auto d = static_cast<size_t>(activeMod().dests[static_cast<size_t>(k)]);
+        modulated_[d] = false;
+        eff_[d] = cur_[d];
+      }
+      tensorEnabled_ = fade_->on;
+      routeSmooth_ = liveRoutes_.smooth;
+      routeCtl_ = liveRoutes_.ctl;
+      routeCtlStep_ = liveRoutes_.step;
+      routeValue_ = liveRoutes_.value;
+      controlCounter_ = liveCounter_;
+      for (int k = 0; k < activeMod().numDests; ++k)
+        modulated_[static_cast<size_t>(activeMod().dests[static_cast<size_t>(k)])] = true;
+      if (fade_->running) markFadeDestinations(true);
+      envModulated_ = anyEnvelopeModulated();
+    }
+  }
+  auto& f = *fade_;
+  const bool edge = f.initialized && f.on != on && mod_->usesTensor;
+  f.initialized = true;
+  f.on = on;
+  if (tensorEnabled_ == on) return;
+  const auto& prev = activeMod();
+  if (f.running) markFadeDestinations(false);
+  if (edge) {
+    int gainRoutes = 0;
+    for (int j = 0; j < mod_->numRoutes; ++j)
+      gainRoutes += mod_->routes[static_cast<size_t>(j)].dest == idx(ParamId::OutGain);
+    for (int j = 0; j < mod_->numTensor; ++j) {
+      const auto i = mod_->tensorRoutes[static_cast<size_t>(j)];
+      f.start[i] = f.running ? f.applied[i] : (on ? 0. : routeValue_[i]);
+      // Pour une liaison seule, le départ est l'écart de gain réellement
+      // appliqué en dB, bornes comprises. Une inversion garde le dernier poids.
+      if (!on && !f.running && gainRoutes == 1 && mod_->routes[i].dest == idx(ParamId::OutGain))
+        f.start[i] = eff_[static_cast<size_t>(ParamId::OutGain)] - base_[ParamId::OutGain];
+      f.participating[i] = true;
+    }
+    if (!f.running) {
+      f.audible = {routeSmooth_, routeCtl_, routeCtlStep_, routeValue_};
+      for (int k = 0; k < 4; ++k)
+        f.audibleMacros[static_cast<size_t>(k)] = eff_[static_cast<size_t>(idx(ParamId::Macro1) + k)];
+    }
+    f.position = 0;
+    f.running = true;
+  }
+  tensorEnabled_ = on;
+  const auto& next = activeMod();
+  if (!on) {
+    for (int k = 0; k < tensor::curveCount; ++k) src_[static_cast<size_t>(ModSource::TensorA) + k] = 0.0;
+  }
+  if (!mod_->usesTensor) return;
+  transfer_.ctl = routeCtl_;
+  transfer_.step = routeCtlStep_;
+  transfer_.smooth = routeSmooth_;
+  transfer_.value = routeValue_;
+  for (int k = 0; k < prev.numDests; ++k)
+    modulated_[static_cast<size_t>(prev.dests[static_cast<size_t>(k)])] = false;
+  for (int k = 0; k < next.numDests; ++k) {
+    modulated_[static_cast<size_t>(next.dests[static_cast<size_t>(k)])] = true;
+    destAcc_[static_cast<size_t>(k)] = 0.0;
+  }
+  for (int k = 0; k < prev.numDests; ++k) {
+    const auto d = static_cast<size_t>(prev.dests[static_cast<size_t>(k)]);
+    if (!modulated_[d]) eff_[d] = cur_[d];
+  }
+  // Ne faire avancer ni le compteur de contrôle ni les rampes. Les liens
+  // dépendants repartiront des nouvelles sources au prochain échantillon.
+  for (int i = 0; i < next.numRoutes; ++i) {
+    const auto ri = static_cast<size_t>(i);
+    const int old = next.fromOther[ri];
+    const auto j = static_cast<size_t>(old);
+    routeCtl_[ri] = old < 0 ? 0.0 : transfer_.ctl[j];
+    routeCtlStep_[ri] = old < 0 ? 0.0 : transfer_.step[j];
+    routeSmooth_[ri] = old < 0 ? 0.0 : transfer_.smooth[j];
+    routeValue_[ri] = old < 0 ? 0.0 : transfer_.value[j];
+    destAcc_[next.routes[ri].destSlot] += routeValue_[ri];
+  }
+  for (int k = 0; k < next.numDests; ++k) {
+    const auto slot = static_cast<size_t>(k);
+    const int d = next.dests[slot];
+    if (next.refresh[slot]) eff_[static_cast<size_t>(d)] = finalize(d, destAcc_[slot]);
+  }
+  if (edge) {
+    transfer_ = f.audible;
+    f.audible = {};
+    for (int i = 0; i < next.numRoutes; ++i) {
+      const auto ri = static_cast<size_t>(i);
+      if (next.shared[ri] < 0) continue;
+      const auto old = static_cast<size_t>(next.shared[ri]);
+      f.audible.ctl[ri] = transfer_.ctl[old];
+      f.audible.step[ri] = transfer_.step[old];
+      f.audible.smooth[ri] = transfer_.smooth[old];
+    }
+    for (int k = 0; k < 4; ++k)
+      f.targetMacros[static_cast<size_t>(k)] = eff_[static_cast<size_t>(idx(ParamId::Macro1) + k)];
+    markFadeDestinations(true);
+  }
+  const bool hadEnv = envModulated_;
+  envModulated_ = anyEnvelopeModulated();
+  if (hadEnv || envModulated_) applyEnvelopeParameters();
+}
+
 void Engine::acceptTensorBlock() noexcept {
   if (tensorPaired_ && (tensorRead_ & 1)) return;
   if (tensorExchange_.hasPending() && tensorExchange_.canRetire()) {
@@ -533,12 +725,17 @@ void Engine::acceptTensorBlock() noexcept {
   // Une publication plus récente peut avoir gagné l'échange. Conserver alors
   // l'image dans la zone fixe sans mélanger les deux générations, sans attendre.
   if (tensorPaired_ && (tensorRead_ != tensorRevision() || !tensor_->ready(tensorRead_))) return;
+  selectTensorView(tensorRequested_);
   if (tensorChanged_) {
     const int previous = tensor_->emitted();
     if (tensor_->installStaged() && previous >= 0) noteOff(previous, Origin::Tensor);
     if (!tensorDirect_) tensor_->setSettings(tensorSettings(base_));
     tensorChanged_ = false;
     tensorActive_ = true;
+  }
+  if (!tensorEnabled_) {
+    if (tensorPaired_) clearTensorCommands();
+    return;
   }
   if (tensorPaired_) {
     const auto actions = tensorCommands_.exchange(0, std::memory_order_acq_rel);
@@ -585,16 +782,17 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     return;
   }
   acceptTensorBlock();
-  tensorClocked_ = tensorActive_ || mod_->usesTensor;
-  if (tensorClocked_ && !tensorInput_) {
-    const int previous = tensor_->emitted();
-    tensor_->beginBlock(transport_, auth_.authorized());
+  // Comme en T5, un projet vierge sur ON ne produit aucune trame
+  // tant qu’aucune image, commande ou liaison ne réclame un lot.
+  tensorClocked_ = tensorEnabled_ && (tensorActive_ || mod_->usesTensor);
+  const int previous = tensor_->emitted();
+  if (!tensorInput_) {
+    tensor_->beginBlock(transport_, auth_.authorized(), tensorEnabled_);
     if (tensor_->interrupted() && previous >= 0) noteOff(previous, Origin::Tensor);
-    if (auth_.returnedToRealtime() && gate_ && !stackSize_ && currentOrigin_ == Origin::Tensor) {
-      // La tenue par Drone ne peut pas transférer la note de l'export dans la lecture directe.
-      gate_ = false;
-      for (auto& envelope : envs_) envelope.noteOff();
-    }
+    if (!tensorEnabled_ || auth_.returnedToRealtime()) releaseGateIfIdle(true);
+  } else {
+    // Témoin de relecture : les lots sont fournis par le banc.
+    tensor_->active().enabled = tensorEnabled_;
   }
   if (numSamples <= setup_.maxBlock) {
     processChunk(outL, outR, numSamples, events, numEvents, preDcTap);
@@ -730,29 +928,32 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
   }
   if (modExchange_.canRetire()) {
     if (CompiledMod* m = modExchange_.acquire()) {
-      // conserve l'état lissé des connexions survivantes (même identifiant)
+      const auto& prev = activeMod();
+      const auto& next = m->view(tensorEnabled_);
+      // Même politique de remplacement que T5, dans la vue en cours.
       std::array<double, kMaxModRoutes> sm{}, ctl{};
-      for (int i = 0; i < m->numRoutes; ++i)
-        for (int j = 0; j < mod_->numRoutes; ++j)
-          if (m->routes[static_cast<size_t>(i)].id == mod_->routes[static_cast<size_t>(j)].id) {
+      for (int i = 0; i < next.numRoutes; ++i)
+        for (int j = 0; j < prev.numRoutes; ++j)
+          if (next.routes[static_cast<size_t>(i)].id == prev.routes[static_cast<size_t>(j)].id) {
             sm[static_cast<size_t>(i)] = routeSmooth_[static_cast<size_t>(j)];
             ctl[static_cast<size_t>(i)] = routeCtl_[static_cast<size_t>(j)];
           }
+      mapTensorFade(*m);
       CompiledMod* old = mod_;
       mod_ = m;
-      if (mod_->usesTensor && !tensorClocked_) {
-        tensor_->beginBlock(transport_, auth_.authorized());
-        tensorClocked_ = true;
-      }
+      // Le transport de ce bloc a déjà été pris, même à vide.
+      if (tensorEnabled_ && m->usesTensor) tensorClocked_ = true;
       routeSmooth_ = sm;
       routeCtl_ = ctl;
       routeCtlStep_.fill(0.0);
-      for (int k = 0; k < old->numDests; ++k) {
-        const auto d = static_cast<size_t>(old->dests[static_cast<size_t>(k)]);
+      routeValue_.fill(0.0);
+      for (int k = 0; k < prev.numDests; ++k) {
+        const auto d = static_cast<size_t>(prev.dests[static_cast<size_t>(k)]);
         modulated_[d] = false;
         eff_[d] = cur_[d];
       }
-      for (int k = 0; k < mod_->numDests; ++k) modulated_[static_cast<size_t>(mod_->dests[static_cast<size_t>(k)])] = true;
+      for (int k = 0; k < next.numDests; ++k) modulated_[static_cast<size_t>(next.dests[static_cast<size_t>(k)])] = true;
+      if (fade_->running) markFadeDestinations(true);
       if (envModulated_) applyEnvelopeParameters();  // MM-3 : liaisons retirées, retour aux valeurs de base
       envModulated_ = anyEnvelopeModulated();
       modExchange_.retire(old);
@@ -783,7 +984,7 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
            events_[static_cast<size_t>(ei)].type != MidiEvent::Type::NoteOn)
       handleEvent(events_[static_cast<size_t>(ei++)]);
     const bool runTensor = tensorClocked_ && auth_.authorized();
-    const bool useBatch = runTensor && (tensorNotes_ || tensor_->needsFronts() || mod_->usesTensor);
+    const bool useBatch = runTensor && (tensorNotes_ || tensor_->needsFronts() || activeMod().usesTensor);
     if (useBatch) mergeTensor(pos);
     // À date égale, les touches sont donc les dernières attaques, dans leur ordre d'arrivée.
     while (ei < cnt && events_[static_cast<size_t>(ei)].offset == pos) handleEvent(events_[static_cast<size_t>(ei++)]);
@@ -800,7 +1001,8 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
         cursor += frames;
       }
     }
-    if (tensorActive_) ++tensorSegments_;
+    if (!tensorClocked_) tensor_->advanceClock(end - pos);
+    if (tensorActive_ && tensorEnabled_) ++tensorSegments_;
     renderSegment(pos, end, outL, outR, tap);
     pos = end;
     if (panicActive_ && panicLeft_ <= 0) {  // fin de rampe : purge à une frontière de segment
@@ -821,8 +1023,10 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
     tensorPending_.store(tensor_->sequencer().pendingMemory(), std::memory_order_release);
     tensorGeneration_.store(tensor_->generation(), std::memory_order_release);
   }
-  if (!transport_.offline && !tensorInput_ && tensorClocked_ && auth_.authorized())
-    tensor_->publishLive(telemetry_.tensor);
+  if (!transport_.offline && !tensorInput_) {
+    if (tensorClocked_ && auth_.authorized()) tensor_->publishLive(telemetry_.tensor);
+    else telemetry_.tensor.invalidate();
+  }
   publishTelemetry();
 }
 
@@ -830,6 +1034,9 @@ void Engine::renderSegment(int a, int b, float* outL, float* outR, double* tap) 
   const int nh = b - a;
   const int K = setup_.oversampling;
   const int ne = nh * K;
+  auto& transition = *fade_;
+  const int initial = transition.position / K;
+  const bool outputFade = transition.running && mod_->fadesOutput && initial < fadeSamples_;
   for (int i = 0; i < ne; ++i) {
     tick(engineL_[static_cast<size_t>(i)], engineR_[static_cast<size_t>(i)]);
     ppqAtSample_ += transport_.bpm / 60.0 / setup_.engineRate;
@@ -842,10 +1049,55 @@ void Engine::renderSegment(int a, int b, float* outL, float* outR, double* tap) 
   const int og = idx(ParamId::OutGain), oc = idx(ParamId::OutCeiling);
   const double gainMod = modulated_[static_cast<size_t>(og)] ? dbToGain(eff_[static_cast<size_t>(og)] - base_[ParamId::OutGain]) : 1.0;
   const double ceiling = dbToGain(modulated_[static_cast<size_t>(oc)] ? eff_[static_cast<size_t>(oc)] : base_[ParamId::OutCeiling]);
+  int gainRoutes = 0;
+  if (outputFade)
+    for (int j = 0; j < mod_->numRoutes; ++j)
+      gainRoutes += mod_->routes[static_cast<size_t>(j)].dest == og;
   const double limRelease = std::exp(-1.0 / (0.1 * setup_.hostRate));
   for (int h = 0; h < nh; ++h) {
     double g = outGain_.next();
-    if (gainMod != 1.0) g *= gainMod;
+    double factor = gainMod, cap = ceiling;
+    if (outputFade && initial + h < fadeSamples_) {
+      // Même cible de fin de segment pour les modulations de contrôle.
+      // Seules les contributions TENSOR changent à la fréquence de l'hôte.
+      double sum[2]{};
+      bool touched[2]{};
+      const double s = TensorFade::progress(initial + h, fadeSamples_);
+      for (int j = 0; j < mod_->numTensor; ++j) {
+        const auto i = mod_->tensorRoutes[static_cast<size_t>(j)];
+        const int d = mod_->routes[i].dest;
+        if (d != og && d != oc) continue;
+        // Calculer d'abord la contribution native. Sur une destination
+        // partagée le bornage s'applique à la somme et non à chaque ligne.
+        const double native = d == og && gainRoutes == 1 && transition.on
+            ? finalize(og, routeValue_[i]) - base_[ParamId::OutGain] : routeValue_[i];
+        transition.applied[i] = transition.weight(i, native, s);
+        sum[d == oc] += transition.applied[i];
+        touched[d == oc] = true;
+      }
+      const auto& m = activeMod();
+      for (int j = 0; j < m.numRoutes; ++j) {
+        const auto i = static_cast<size_t>(j);
+        const auto& r = m.routes[i];
+        if ((r.dest == og || r.dest == oc) && r.tensorSource < 0 && r.tensorVia < 0)
+          sum[r.dest == oc] += transition.running ? transition.audible.value[i] : routeValue_[i];
+      }
+      if (touched[0]) {
+        // Convertir directement la contribution pondérée. Réajouter puis
+        // soustraire la base ici changerait l'arrondi avant la garde DC.
+        const auto& spec = paramSpec(og);
+        const double base = base_[ParamId::OutGain];
+        const double delta = clampd(sum[0], double(spec.minValue) - base, double(spec.maxValue) - base);
+        factor = dbToGain(delta);
+        if (h + 1 == nh) eff_[static_cast<size_t>(og)] = base + delta;
+      }
+      if (touched[1]) {
+        const double value = finalize(oc, sum[1]);
+        cap = dbToGain(value);
+        if (h + 1 == nh) eff_[static_cast<size_t>(oc)] = value;
+      }
+    }
+    if (factor != 1.0) g *= factor;
     double y[2] = {hostL_[static_cast<size_t>(h)] * g, hostR_[static_cast<size_t>(h)] * g};
     if (tap) tap[a + h] = y[0];
     for (int c = 0; c < 2; ++c) {
@@ -878,7 +1130,7 @@ void Engine::renderSegment(int a, int b, float* outL, float* outR, double* tap) 
     if (limiter && !muteRest_) {
       // limiteur musical optionnel (distinct de la garde numérique) : attaque instantanée, relâchement 100 ms
       const double pk = std::max(std::fabs(y[0]), std::fabs(y[1]));
-      const double target = pk > ceiling ? ceiling / pk : 1.0;
+      const double target = pk > cap ? cap / pk : 1.0;
       if (target < limGain_) {
         limGain_ = target;
         ++limiterHits_;
@@ -986,72 +1238,125 @@ double Engine::finalize(int dest, double acc) const noexcept {
 }
 
 void Engine::evaluateModulation() noexcept {
-  const CompiledMod& M = *mod_;
-  if (M.numRoutes == 0) return;
-  const bool ctlTick = controlCounter_ == 0;
-  if (++controlCounter_ >= controlPeriod_) controlCounter_ = 0;
-  for (int k = 0; k < M.numDests; ++k) destAcc_[static_cast<size_t>(k)] = 0.0;
-  const double fsE = setup_.engineRate;
-  // Connexions vers macros d'abord (ordre topologique des macros), puis finalisation des macros, puis le reste.
-  // Une macro modulée par une autre macro lit la valeur finalisée de l'échantillon précédent (retard d'un
-  // échantillon moteur, déterministe).
-  auto finalizeMacros = [&]() {
-    for (int k = 0; k < M.numMacroDests; ++k) {
-      const int d = M.dests[static_cast<size_t>(k)];
-      eff_[static_cast<size_t>(d)] = finalize(d, destAcc_[static_cast<size_t>(k)]);
-      src_[static_cast<size_t>(static_cast<int>(ModSource::Macro1) + d - idx(ParamId::Macro1))] = eff_[static_cast<size_t>(d)];
+  const ModView& M = activeMod();
+  auto& f = *fade_;
+  const int total = fadeSamples_ * setup_.oversampling;
+  const auto setMacros = [&](const std::array<double, 4>& values) {
+    for (size_t j = 0; j < 4; ++j) {
+      const auto d = static_cast<size_t>(idx(ParamId::Macro1)) + j;
+      src_[static_cast<size_t>(ModSource::Macro1) + j] = modulated_[d] ? values[j] : cur_[d];
     }
   };
-  for (int i = 0; i < M.numRoutes; ++i) {
-    if (i == M.numMacroRoutes) finalizeMacros();
-    const auto& r = M.routes[static_cast<size_t>(i)];
-    const auto ri = static_cast<size_t>(i);
-    double target = 0.0;
-    if (r.audio || ctlTick) {
-      double s = src_[r.src];
-      const bool bipolar = r.tensorSource < 0 ? r.srcBipolar : (tensor_->mask() & (1u << r.tensorSource)) != 0;
-      if (r.invert) s = bipolar ? -s : 1.0 - s;
-      double c;
-      const auto cv = static_cast<ModCurve>(r.curve);
-      if (r.centered) {
-        c = modCurveValue(cv, r.numPoints, r.px.data(), r.py.data(), static_cast<float>(std::fabs(s)));
-        if (s < 0.0) c = -c;
-      } else {
-        if (bipolar)
-          c = 2.0 * modCurveValue(cv, r.numPoints, r.px.data(), r.py.data(), static_cast<float>(0.5 * (s + 1.0))) - 1.0;
-        else
-          c = modCurveValue(cv, r.numPoints, r.px.data(), r.py.data(), static_cast<float>(s));
-        c += r.offset;
-      }
-      double v = c * r.depth * r.scale;
-      if (r.via != 0) {
-        double vv = src_[r.via];
-        const bool viaBipolar = r.tensorVia < 0 ? r.viaBipolar : (tensor_->mask() & (1u << r.tensorVia)) != 0;
-        if (viaBipolar) vv = 0.5 * (vv + 1.0);
-        vv = clampd(vv, 0.0, 1.0);
-        v *= (1.0 - r.viaAmount) + r.viaAmount * vv;  // Via multiplicatif unipolaire
-      }
-      target = v;
-    }
-    double val;
-    if (r.audio) {
-      val = target;
-    } else {  // control-rate : nouvelle cible à chaque période, interpolation linéaire entre périodes
-      if (ctlTick) routeCtlStep_[ri] = (target - routeCtl_[ri]) / controlPeriod_;
-      routeCtl_[ri] += routeCtlStep_[ri];
-      val = routeCtl_[ri];
-    }
-    if (r.smoothMs > 0.0f) {
-      const double coef = 1.0 - std::exp(-1000.0 / (r.smoothMs * fsE));
-      routeSmooth_[ri] += coef * (val - routeSmooth_[ri]);
-      val = routeSmooth_[ri];
-    }
-    destAcc_[r.destSlot] += val;
+  if (f.running && f.position == total) {
+    f.running = false;
+    markFadeDestinations(false);
+    setMacros(f.targetMacros);
+    const bool hadEnv = envModulated_;
+    envModulated_ = anyEnvelopeModulated();
+    if (hadEnv && !envModulated_) applyEnvelopeParameters();
   }
-  if (M.numMacroRoutes == M.numRoutes) finalizeMacros();
-  for (int k = M.numMacroDests; k < M.numDests; ++k) {
-    const int d = M.dests[static_cast<size_t>(k)];
-    eff_[static_cast<size_t>(d)] = finalize(d, destAcc_[static_cast<size_t>(k)]);
+  if (!f.running && M.numRoutes == 0) return;
+  const bool ctlTick = controlCounter_ == 0;
+  if (M.numRoutes && ++controlCounter_ >= controlPeriod_) controlCounter_ = 0;
+  auto evaluate = [&](bool heard, auto& ctl, auto& step, auto& smooth, auto& values) {
+    const int end = heard && !tensorEnabled_ ? mod_->endOff : M.numDests;
+    for (int k = 0; k < end; ++k) destAcc_[static_cast<size_t>(k)] = 0.0;
+    if (heard) {
+      // Une seule contribution par identifiant, même lorsque les deux
+      // champs Source et Via utilisent TENSOR. Le graphe cible est déjà évalué.
+      const double s = TensorFade::progress(f.position, total);
+      for (int k = 0; k < mod_->numTensor; ++k) {
+        const auto i = mod_->tensorRoutes[static_cast<size_t>(k)];
+        const auto d = static_cast<size_t>(mod_->routes[i].dest);
+        const auto slot = static_cast<size_t>(M.slot[d]);
+        f.applied[i] = f.weight(i, routeValue_[i], s);
+        destAcc_[slot] += f.applied[i];
+      }
+    }
+    const double fsE = setup_.engineRate;
+    // Connexions vers macros d'abord (ordre topologique des macros), puis finalisation des macros, puis le reste.
+    // Une macro modulée par une autre macro lit la valeur finalisée de l'échantillon précédent (retard d'un
+    // échantillon moteur, déterministe).
+    auto finalizeMacros = [&]() {
+      for (int k = 0; k < M.numMacroDests; ++k) {
+        const int d = M.dests[static_cast<size_t>(k)];
+        eff_[static_cast<size_t>(d)] = finalize(d, destAcc_[static_cast<size_t>(k)]);
+        src_[static_cast<size_t>(static_cast<int>(ModSource::Macro1) + d - idx(ParamId::Macro1))] = eff_[static_cast<size_t>(d)];
+      }
+      for (int k = M.numDests; k < end; ++k) {
+        const auto d = static_cast<size_t>(M.dests[static_cast<size_t>(k)]);
+        if (d < idx(ParamId::Macro1) || d > idx(ParamId::Macro4)) continue;
+        eff_[d] = finalize(int(d), destAcc_[static_cast<size_t>(k)]);
+        src_[static_cast<size_t>(ModSource::Macro1) + d - idx(ParamId::Macro1)] = eff_[d];
+      }
+    };
+    for (int i = 0; i < M.numRoutes; ++i) {
+      if (i == M.numMacroRoutes) finalizeMacros();
+      const auto& r = M.routes[static_cast<size_t>(i)];
+      const auto ri = static_cast<size_t>(i);
+      if (heard && (r.tensorSource >= 0 || r.tensorVia >= 0)) continue;
+      double target = 0.0;
+      if (r.audio || ctlTick) {
+        double s = src_[r.src];
+        const bool bipolar = r.tensorSource < 0 ? r.srcBipolar : (tensor_->mask() & (1u << r.tensorSource)) != 0;
+        if (r.invert) s = bipolar ? -s : 1.0 - s;
+        double c;
+        const auto cv = static_cast<ModCurve>(r.curve);
+        if (r.centered) {
+          c = modCurveValue(cv, r.numPoints, r.px.data(), r.py.data(), static_cast<float>(std::fabs(s)));
+          if (s < 0.0) c = -c;
+        } else {
+          if (bipolar)
+            c = 2.0 * modCurveValue(cv, r.numPoints, r.px.data(), r.py.data(), static_cast<float>(0.5 * (s + 1.0))) - 1.0;
+          else
+            c = modCurveValue(cv, r.numPoints, r.px.data(), r.py.data(), static_cast<float>(s));
+          c += r.offset;
+        }
+        double v = c * r.depth * r.scale;
+        if (r.via != 0) {
+          double vv = src_[r.via];
+          const bool viaBipolar = r.tensorVia < 0 ? r.viaBipolar : (tensor_->mask() & (1u << r.tensorVia)) != 0;
+          if (viaBipolar) vv = 0.5 * (vv + 1.0);
+          vv = clampd(vv, 0.0, 1.0);
+          v *= (1.0 - r.viaAmount) + r.viaAmount * vv;  // Via multiplicatif unipolaire
+        }
+        target = v;
+      }
+      double val;
+      if (r.audio) {
+        val = target;
+      } else {  // control-rate : nouvelle cible à chaque période, interpolation linéaire entre périodes
+        if (ctlTick) step[ri] = (target - ctl[ri]) / controlPeriod_;
+        ctl[ri] += step[ri];
+        val = ctl[ri];
+      }
+      if (r.smoothMs > 0.0f) {
+        const double coef = 1.0 - std::exp(-1000.0 / (r.smoothMs * fsE));
+        smooth[ri] += coef * (val - smooth[ri]);
+        val = smooth[ri];
+      }
+      values[ri] = val;
+      destAcc_[r.destSlot] += val;
+    }
+    if (M.numMacroRoutes == M.numRoutes) finalizeMacros();
+    for (int k = M.numMacroDests; k < end; ++k) {
+      const int d = M.dests[static_cast<size_t>(k)];
+      eff_[static_cast<size_t>(d)] = finalize(d, destAcc_[static_cast<size_t>(k)]);
+    }
+  };
+  if (f.running) setMacros(f.targetMacros);
+  evaluate(false, routeCtl_, routeCtlStep_, routeSmooth_, routeValue_);
+  if (f.running) {
+    for (size_t k = 0; k < 4; ++k) {
+      const auto d = static_cast<size_t>(idx(ParamId::Macro1)) + k;
+      const int slot = M.slot[d];
+      f.targetMacros[k] = slot >= 0 && slot < M.numDests ? eff_[d] : cur_[d];
+    }
+    setMacros(f.audibleMacros);
+    evaluate(true, f.audible.ctl, f.audible.step, f.audible.smooth, f.audible.value);
+    for (size_t k = 0; k < 4; ++k)
+      f.audibleMacros[k] = eff_[static_cast<size_t>(idx(ParamId::Macro1)) + k];
+    ++f.position;
   }
   // MM-3 (MM3-03) : un réglage d'enveloppe modulé est relu au rythme de contrôle (auparavant la modulation était calculée
   // mais les enveloppes lisaient la Base : sans effet sur le son) ; aucun réglage d'enveloppe modulé : rien ne change
@@ -2004,8 +2309,9 @@ void Engine::noteOff(int note, Origin origin) noexcept {
   updateF0();
 }
 
-void Engine::releaseGateIfIdle() noexcept {
-  if (droneEff() || stackSize_ > 0 || !gate_) return;  // Drone autorisé maintient le Gate normal (P0-C05)
+void Engine::releaseGateIfIdle(bool cutTensor) noexcept {
+  if (cutTensor && currentOrigin_ != Origin::Tensor) return;
+  if ((!cutTensor && droneEff()) || stackSize_ > 0 || !gate_) return;  // Drone autorisé maintient le Gate normal (P0-C05)
   gate_ = false;
   for (auto& en : envs_) en.noteOff();
 }
@@ -2113,11 +2419,16 @@ void Engine::publishTelemetry() noexcept {
     t.envStageTime[k].store(static_cast<float>(static_cast<double>(envs_[k].stageSamples()) / setup_.engineRate), std::memory_order_relaxed);
   }
   t.envBpm.store(static_cast<float>(transport_.bpm > 1.0 ? transport_.bpm : 120.0), std::memory_order_relaxed);
-  for (int k = 0; k < mod_->numDests; ++k) {
-    const auto d = static_cast<size_t>(mod_->dests[static_cast<size_t>(k)]);
+  const auto& view = activeMod();
+  for (int k = 0; k < view.numDests; ++k) {
+    const auto d = static_cast<size_t>(view.dests[static_cast<size_t>(k)]);
     t.effective[d].store(static_cast<float>(eff_[d]), std::memory_order_relaxed);
   }
-  for (int i = 0; i < kNumParams; ++i) t.modulated[static_cast<size_t>(i)].store(modulated_[static_cast<size_t>(i)] ? 1 : 0, std::memory_order_relaxed);
+  for (int i = 0; i < kNumParams; ++i) {
+    const bool audibleOnly = !tensorEnabled_ && fade_->running && i < kNumSoundParams &&
+                             activeMod().slot[static_cast<size_t>(i)] >= activeMod().numDests;
+    t.modulated[static_cast<size_t>(i)].store(!audibleOnly && modulated_[static_cast<size_t>(i)] ? 1 : 0, std::memory_order_relaxed);
+  }
   for (int s = 0; s < kMaxRoutes; ++s) {
     t.effectiveDepth[static_cast<size_t>(s)].store(static_cast<float>(testEffectiveDepth(s)), std::memory_order_relaxed);
     float g = 0.0f;

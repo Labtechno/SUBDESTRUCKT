@@ -146,9 +146,10 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
   static std::string taFlagPath();
   void requestCrossReset() noexcept { engine_.requestCrossReset(); }
   void requestManualExcite() noexcept { engine_.requestManualExcite(); }
-  void requestTensorRun() noexcept { engine_.postTensorRun(); }
-  void requestTensorReset() noexcept { engine_.postTensorReset(); }
-  void requestTensorResync() noexcept { engine_.postTensorResync(bridge_.base(idx(ParamId::TensorResyncMode)) >= .5f); }
+  bool tensorEnabled() const noexcept { return bridge_.base(idx(ParamId::TensorEnabled)) >= .5f; }
+  void requestTensorRun() noexcept { if (tensorEnabled()) engine_.postTensorRun(); }
+  void requestTensorReset() noexcept { if (tensorEnabled()) engine_.postTensorReset(); }
+  void requestTensorResync() noexcept { if (tensorEnabled()) engine_.postTensorResync(bridge_.base(idx(ParamId::TensorResyncMode)) >= .5f); }
   int tensorPlaying() const noexcept { return engine_.tensorPlaying(); }
   int tensorPending() const noexcept { return engine_.tensorPending(); }
   int tensorEditTarget() const;

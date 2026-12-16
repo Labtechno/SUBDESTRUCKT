@@ -138,20 +138,37 @@ def states(args, work, t3=False):
         writer9 = args.ref_t5b / "t2_reference"
         for other in (a, b, args.ref / "t2_reference"):
             require(not writer9.samefile(other), "écrivain v9 de c76bf80 non indépendant")
-        candidate9 = work / "candidate-v9"
-        candidate9.mkdir()
+        v10, draws9, draws10 = (work / f for f in ("v10", "draws-v9", "draws-v10"))
+        for directory in (v10, draws9, draws10):
+            directory.mkdir()
         expected9 = {f"{family}.state" for family in (
             "timing", "output", "pattern", "policy", "mutation", "seed", "drift", "edit", "versions",
             "counter", "config", "scopes", "alter", "b5", "c1", "complete")}
-        for driver, path in ((writer9, v9), (b, candidate9)):
-            subprocess.run([driver, "export-v9", path], check=True)
-            require({f.name for f in path.iterdir()} == expected9, f"inventaire des familles v9 de {driver}")
+        draws = {f"{family}-{n}.{ext}" for family in ("g03", "st33", "st37", "project")
+                 for n in range(300) for ext in ("state", "sdpreset")}
+        subprocess.run([writer9, "export-v9", work], check=True)
+        subprocess.run([a, "reject-v9", work], check=True)
+        subprocess.run([b, "migrate-v9", work], check=True)
+        subprocess.run([writer9, "reject-v10", work], check=True)
         with (args.out / "states-v9-sha256.txt").open("w") as log:
-            for name in sorted(expected9):
-                old, new = ((path / name).read_bytes() for path in (v9, candidate9))
-                print(name, sha256(old).hexdigest(), sha256(new).hexdigest(), file=log)
-                require(old and old == new, f"{name} états v9 différents entre c76bf80 et le candidat")
-        subprocess.run([a, "reject-v9", v9], check=True)
+            for src, dst, inventory in ((v9, v10, expected9), (draws9, draws10, draws)):
+                for folder in (src, dst):
+                    require({f.name for f in folder.iterdir()} == inventory, f"inventaire de {folder.name}")
+                for name in sorted(inventory):
+                    old, new = ((path / name).read_bytes() for path in (src, dst))
+                    print(name, sha256(old).hexdigest(), sha256(new).hexdigest(), file=log)
+                    canonical = old
+                    if name.endswith(".state"):
+                        # Prédire la seule migration admise depuis les octets du témoin indépendant.
+                        on = any((line.startswith(b"tensor_memory ") and not line.endswith(b" - -"))
+                                 or (line.startswith(b"mod ") and b"tensor." in line) for line in old.splitlines())
+                        field = b"tensor_param tensor.enabled " + (b"1" if on else b"0") + b"\n"
+                        require(old.startswith(b"SUBDESTRUCKT_STATE 9\n") and old.count(b"tensor_param ") == 46
+                                and old.count(b"tensor_begin 1\n") == 1, f"{name} témoin v9 invalide")
+                        canonical = (old.replace(b"SUBDESTRUCKT_STATE 9\n", b"SUBDESTRUCKT_STATE 10\n", 1)
+                                     .replace(b"tensor_begin 1\n", b"tensor_begin 2\n", 1)
+                                     .replace(b"tensor_field ", field + b"tensor_field ", 1))
+                    require(old and canonical == new, f"{name} divergence après migration de c76bf80")
     else:
         subprocess.run([a, "reject-v8", v8], check=True)
     with (args.out / ("states-t3-sha256.txt" if t3 else "states-sha256.txt")).open("w") as log:
@@ -176,7 +193,7 @@ def states(args, work, t3=False):
                 print("v9", name, digest, file=log)
             require(len(fingerprints) == 16, "témoins v9 non distincts")
             return (f"1a049546, {len(files)} témoins et 16 v8 identiques dans les deux sens, "
-                    "16 v9 identiques à c76bf80, 16 refus v9 atomiques")
+                    "16 v9 de c76bf80 et 1200 tirages migrés, presets identiques, 16 refus atomiques par version v9/v10")
     return f"{len(files)} fichiers identiques, v6/v7 dans les deux sens, tirages historiques et 16 refus v8 atomiques"
 
 

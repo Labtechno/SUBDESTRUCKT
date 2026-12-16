@@ -174,7 +174,7 @@ for lot in t2 t3 t5 t5b; do
     t2) ref=$ref2 ;;
     t3) ref=$ref3 ;;
     t5) ref=$ref5; targets=(t2_render t5_pixels); drivers="$src/tests/t5/CMakeLists.txt" ;;
-    t5b) ref=$ref5b; targets=(t2_reference t2_render SUBDESTRUCKT_VST3); drivers="$src/tests/tensor-integration/drivers.cmake" ;;
+    t5b) ref=$ref5b; targets=(t2_reference t2_render t5b_render SUBDESTRUCKT_VST3); drivers="$src/tests/tensor-integration/drivers.cmake" ;;
   esac
   stage "Référence $lot $ref"
   echo "$lot $ref source $(git -C "$root" rev-parse "$ref:source")" >> out/references.txt
@@ -216,6 +216,9 @@ load_mac "après compare.py" >> "$machine"
 stage "T5, rendu indépendant et bancs"
 suite t5 python3 tests/t5/run.py build out/t5 "$RUNNER_TEMP/t2-ref" "$RUNNER_TEMP/t3-ref" "$RUNNER_TEMP/t5-ref"
 
+stage "T5b, rendus comparés, audio, hôte, éditeur et synthèse CPU"
+suite t5b python3 tests/t5b/run.py build out/t5b "$RUNNER_TEMP/t5-ref" "$RUNNER_TEMP/t5b-ref"
+
 stage "DA-05, CYBERNETIC DAY, TOOLS, panneau FM"
 SBD_DA05_MATERIAL_TEST=1 "$wrapper" > out/da05-material.log 2>&1
 SBD_DA05_OPACITY_TEST=1 "$wrapper" > out/da05-opacity.log 2>&1
@@ -256,11 +259,12 @@ else
 fi
 echo "$inv" > out/inv_exit.txt
 bash tests/t5/check-inventory.sh > out/t5-inventory.log 2>&1
+bash tests/t5b/check-inventory.sh > out/t5b-inventory.log 2>&1
 gate=0
 bash tools/check_results.sh tests/expected_results.txt tests/known_failures.txt \
   "core=out/core_tests.log:$(cat out/core_exit.txt)" "wrapper=out/wrapper_tests.log:$(cat out/wrapper_exit.txt)" \
   "tensor=out/tensor_tests.log:$(cat out/tensor_exit.txt)" "t2=out/t2_tests.log:$(cat out/t2_exit.txt)" \
-  "t5=out/t5_tests.log:$(cat out/t5_exit.txt)" \
+  "t5=out/t5_tests.log:$(cat out/t5_exit.txt)" "t5b=out/t5b_tests.log:$(cat out/t5b_exit.txt)" \
   > out/gate.log 2>&1 || gate=$?
 echo "$gate" > out/gate_exit.txt
 
@@ -291,7 +295,7 @@ known = {row[0] for row in listed("known_failures.txt")}
 inventory = {scope + ":" + key for scope, key in listed("expected_results.txt")}
 scopes = {s.split(":")[0] for s in inventory}
 counts = {scope: sum(k.startswith(scope + ":") for k in inventory) for scope in scopes}
-if counts != {"core": 246, "wrapper": 340, "tensor": 36, "t2": 8, "t5": 28}:
+if counts != {"core": 246, "wrapper": 340, "tensor": 36, "t2": 8, "t5": 28, "t5b": 17}:
     errors.append(f"effectifs de l’inventaire inattendus {counts}")
 ui = {"wrapper:" + key for key in """
     RG-FLOW UI04-CLIP TRK-G HUD-CTX B204-APPLY M1-APPLY MICRO-COLON ENG-TEXT BAR-R1
@@ -300,6 +304,7 @@ ui = {"wrapper:" + key for key in """
 cpu = {"t2:T2-CPU-01", "t2:T3-CPU-01", "t2:CPU-NEG-01"}
 status, detail = {}, {}
 host_results, host_summaries = [], []
+t5b_summaries = []
 for path in sorted(out.glob("*.log")):
     if path.name == "gate.log":
         continue
@@ -307,6 +312,8 @@ for path in sorted(out.glob("*.log")):
     for line in read(path).splitlines():
         if path.name == "host.log" and line.startswith("host_tests :"):
             host_summaries.append(line)
+        if scope == "t5b" and line.startswith("t5b_tests :"):
+            t5b_summaries.append(line)
         if not line.startswith("RESULT "):
             continue
         print(line)
@@ -319,6 +326,8 @@ for path in sorted(out.glob("*.log")):
             if host_summaries:
                 errors.append("résultat hôte après synthèse")
             host_results.append((key, value))
+        if scope == "t5b" and (t5b_summaries or not message):
+            errors.append(f"résultat T5b après synthèse ou sans détail {key}")
         name = f"{scope}:{key}"
         if name in status:
             errors.append(f"doublon {name}")
@@ -345,6 +354,10 @@ for scope in sorted(scopes):
 
 failed = {k for k, v in status.items() if v == "FAIL" and k != "annexe:INV-01"}
 missing = inventory - status.keys()
+t5b_failures = sum(k.startswith("t5b:") for k in failed)
+if (t5b_summaries != [f"t5b_tests : 17 controles, {t5b_failures} echecs, 17 criteres rapportes"] or
+        read(out / "t5b_exit.txt").strip() != str(int(t5b_failures != 0))):
+    errors.append(f"synthèse T5b ou code incohérent {t5b_summaries}")
 refusals = set()
 absent = set()
 for line in gate.splitlines():
@@ -365,7 +378,7 @@ if (read(out / "gate_exit.txt").strip() != str(int(red)) or
         not gate.strip().endswith("BARRIERE : REFUS" if red else "BARRIERE : PASS")):
     errors.append("sortie de la barrière incohérente")
 
-for prefix, count in (("TENSOR-", 36), ("T2-", 21), ("T3-", 20), ("T5-", 28), ("LOCK-", 3)):
+for prefix, count in (("TENSOR-", 36), ("T2-", 21), ("T3-", 20), ("T5-", 28), ("T5B-", 17), ("LOCK-", 3)):
     names = {k for k in inventory if k.split(":")[1].startswith(prefix)}
     print(prefix.rstrip("-"), sum(status.get(k) == "PASS" for k in names), "/", count)
     if len(names) != count:
@@ -377,8 +390,17 @@ if status.get("annexe:INV-01") != "PASS":
 
 issues = failed | missing
 uncertain = {k for k in cpu & failed if re.fullmatch(r"mesure non concluante \[[^\]]+\]", detail[k])}
-protected = {k for k in issues if k.startswith(("tensor:", "t2:", "t5:")) or
-             k.split(":")[1].startswith(("TENSOR-", "T2-", "T3-", "T5-", "LOCK-"))}
+protected = {k for k in issues if k.startswith(("tensor:", "t2:", "t5:", "t5b:")) or
+             k.split(":")[1].startswith(("TENSOR-", "T2-", "T3-", "T5-", "T5B-", "LOCK-"))}
+# T5B-CPU-01 rapporte la décision existante. Exiger une correspondance exacte.
+mirror = "t5b:T5B-CPU-01"
+if uncertain and not (issues & protected - uncertain - {mirror}):
+    keys = ("t2:T2-CPU-01", "t2:T3-CPU-01", "t2:CPU-NEG-01")
+    message = " / ".join(k[3:] + " " + detail[k] for k in keys if k in uncertain)
+    if mirror in failed and detail.get(mirror) == message:
+        uncertain.add(mirror)
+    else:
+        errors.append("désaccord entre bilan T5b et mesures CPU non concluantes")
 for key in sorted(protected - uncertain):
     errors.append(f"échec ou absence obligatoire {key}")
 print("Échecs documentés", len(failed & known), "refus individuels", len(refusals),

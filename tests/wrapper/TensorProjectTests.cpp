@@ -29,16 +29,16 @@ using Processor = SubdestrucktProcessor;
 void history();
 
 void typed(Processor& p) {
-  TK_CHECK(p.getParameters().size() == 781);
-  if (p.getParameters().size() != 781) return;
+  TK_CHECK(p.getParameters().size() == 782);
+  if (p.getParameters().size() != 782) return;
   int automatic = 0;
   auto file = juce::File::createTempFile(".tensor-midi");
-  for (int i = 735; i < 781; ++i) {
+  for (int i = 735; i < 782; ++i) {
     auto* a = p.parameters().param(i);
     const auto& spec = paramSpec(i);
     const int steps = static_cast<int>(spec.maxValue - spec.minValue) + 1;
     TK_CHECK(a->getParameterID() == spec.stableId && a->getName(256) == spec.name &&
-             a->getName(256).startsWith("TENSOR ") && a->isAutomatable() == (i < 742));
+             a->getName(256).startsWith("TENSOR ") && a->isAutomatable() == (i < 742 || i == 781));
     TK_CHECK(a->getNumSteps() == steps && a->convertFrom0to1(0) == spec.minValue &&
              a->convertFrom0to1(1) == spec.maxValue && p.parameters().base(i) == spec.defaultValue);
     TK_CHECK((spec.type == ParamType::Bool && dynamic_cast<juce::AudioParameterBool*>(a)) ||
@@ -58,7 +58,7 @@ void typed(Processor& p) {
     MidiLearnMap map;
     TK_CHECK(map.load(file.getFullPathName().toStdString()) && map == MidiLearnMap{});
   }
-  TK_CHECK(file.deleteFile() && automatic == 7 && !p.canUndo() && !p.dirty());
+  TK_CHECK(file.deleteFile() && automatic == 8 && !p.canUndo() && !p.dirty());
 }
 
 struct Position : juce::AudioPlayHead {
@@ -77,6 +77,7 @@ struct Machine {
 
   void prepare(int first) {
     auto s = defaultState();
+    s.params[ParamId::TensorEnabled] = 1;
     for (int index = 0; index < 16; ++index) {
       tensor::Pattern pattern;
       pattern.length = 4;
@@ -200,7 +201,7 @@ void testTensorProjectHost() {
   tensor_project_host::playback();
   tensor_project_host::history();
   tk::result("T3-HOST-01", tk::state().failures == before,
-             "46 paramètres JUCE, 7 automatisables, deux mots exhaustifs, MIDI, 2 instances, 0/1/17+47+1/64/257/512, RUN, Resync, Reset +128, Panic, export, geste hors fil et Undo/Redo déjà appliqués");
+             "47 paramètres JUCE, 8 automatisables, deux mots exhaustifs, MIDI, 2 instances, 0/1/17+47+1/64/257/512, RUN, Resync, Reset +128, Panic, export, geste hors fil et Undo/Redo déjà appliqués");
 }
 
 namespace tensor_project_store {
@@ -208,7 +209,7 @@ using namespace sbd;
 using Processor = SubdestrucktProcessor;
 
 // Compter séparément les changements d'état signalés à l'hôte et les écritures JUCE,
-// y compris celles d'une valeur identique. Un rappel de projet écrit aussi les 46 bases,
+// y compris celles d'une valeur identique. Un rappel de projet écrit aussi les 47 bases,
 // un chargement de son ne doit en écrire aucune.
 struct Notifications final : juce::AudioProcessorListener, juce::AudioProcessorParameter::Listener {
   Processor& p;
@@ -292,7 +293,10 @@ static std::string legacy(int version) {
   auto s = defaultState();
   s.params[ParamId::AmpAttack] = 0.125f;
   if (version == 7) s.routes.front().enabled = false;
-  if (version == 8) s.mod = document().mod;
+  if (version == 8) {
+    s.mod = document().mod;
+    s.params[ParamId::TensorEnabled] = 1;
+  }
   const auto full = encodeState(s, "T3-STORE-01", StateScope::Daw);
   if (version >= 6) return full;
   std::istringstream input(full);
@@ -307,6 +311,20 @@ static std::string legacy(int version) {
     old += line + "\n";
   }
   return old;
+}
+
+// Rejouer aussi les anciennes entrées JUCE v9. L'échange de témoins issus de
+// l'écrivain c76bf80 lui-même est assuré séparément par T3-REF-01.
+static std::string version9(std::string text) {
+  const auto replace = [&](const std::string& from, const std::string& to) {
+    const auto at = text.find(from);
+    if (TK_CHECK(at != std::string::npos && text.find(from, at + 1) == std::string::npos))
+      text.replace(at, from.size(), to);
+  };
+  replace("SUBDESTRUCKT_STATE 10\n", "SUBDESTRUCKT_STATE 9\n");
+  replace("tensor_begin 2\n", "tensor_begin 1\n");
+  replace("tensor_param tensor.enabled 1\n", "");
+  return text;
 }
 
 static void samePlayback(Processor& a, Processor& b, int start) {
@@ -357,7 +375,10 @@ static void run(const juce::File& dir) {
   a->setStateInformation(encoded.data(), static_cast<int>(encoded.size()));
   TK_CHECK(a->snapshotState() == model);
   const auto project = save(*a);
-  TK_CHECK(project.rfind("SUBDESTRUCKT_STATE 9\n", 0) == 0);
+  TK_CHECK(project.rfind("SUBDESTRUCKT_STATE 10\n", 0) == 0 && model.params.flag(ParamId::TensorEnabled));
+  const auto previous = version9(project);
+  restore(*b, n, previous, model);
+  TK_CHECK(save(*b) == project);
   restore(*b, n, project, model);
   TK_CHECK(save(*b) == project);
   a->prepareToPlay(48000, 257);
@@ -375,9 +396,12 @@ static void run(const juce::File& dir) {
   auto invalid = project;
   const auto counter = invalid.find("01000000000000007F");
   if (TK_CHECK(counter != std::string::npos)) invalid[counter + 1] = '2';
-  b->setStateInformation(invalid.data(), static_cast<int>(invalid.size()));
-  TK_CHECK(b->lastMessage().rfind("Etat refuse", 0) == 0 && save(*b) == project && !b->canUndo() && !b->canRedo());
-  TK_CHECK(n.dirty == 0 && n.counts(0, 0));
+  const auto invalid9 = version9(invalid);
+  for (const auto& bad : {invalid9, invalid}) {
+    b->setStateInformation(bad.data(), static_cast<int>(bad.size()));
+    TK_CHECK(b->lastMessage().rfind("Etat refuse", 0) == 0 && save(*b) == project && !b->canUndo() && !b->canRedo());
+    TK_CHECK(n.dirty == 0 && n.counts(0, 0));
+  }
   samePlayback(*a, *b, 8 * 257);
 
   for (int version = 1; version <= 8; ++version) {
@@ -385,10 +409,25 @@ static void run(const juce::File& dir) {
     const auto old = legacy(version);
     PluginState prior;
     std::string error;
-    if (!TK_CHECK(decodeState(old, prior, error) && prior.sourceVersion == version && !prior.hasTensorData())) continue;
+    if (!TK_CHECK(decodeState(old, prior, error) && prior.sourceVersion == version && !prior.tensorSection &&
+                  prior.hasTensorData() == (version == 8) && prior.params.flag(ParamId::TensorEnabled) == (version == 8))) continue;
     if (!prior.hasInstance) prior.instance = model.instance;
     restore(*b, n, old, prior);
-    TK_CHECK(!b->snapshotState().hasTensorData() && b->snapshotState().params[ParamId::AmpAttack] == 0.125f);
+    TK_CHECK(b->snapshotState().hasTensorData() == (version == 8) && b->snapshotState().params[ParamId::AmpAttack] == 0.125f);
+    if (version == 8) {
+      TK_CHECK(save(*b).rfind("SUBDESTRUCKT_STATE 8\n", 0) == 0);
+      n.clear();
+      TK_CHECK(b->setTensorParameter(ParamId::TensorEnabled, 0));
+      prior.params[ParamId::TensorEnabled] = 0;
+      const auto off = save(*b);
+      TK_CHECK(off.rfind("SUBDESTRUCKT_STATE 10\n", 0) == 0 &&
+               off.find("\ntensor_param tensor.enabled 0\n") != std::string::npos);
+      TK_CHECK(n.dirty == 1 && n.writes[idx(ParamId::TensorEnabled)] == 1);
+      n.writes[idx(ParamId::TensorEnabled)] = 0;
+      TK_CHECK(n.counts(0, 0));
+      restore(*b, n, off, prior);
+      TK_CHECK(save(*b) == off);
+    }
   }
   restore(*b, n, project, model);
   n.clear();
@@ -439,7 +478,7 @@ static void run(const juce::File& dir) {
   const auto history = b->undoLabel();
   const auto count = b->presets().size();
   TK_CHECK(b->canUndo());
-  for (const std::string& bytes : {project, invalid}) {
+  for (const std::string& bytes : {previous, invalid9, project, invalid}) {
     PresetInfo forged;
     const auto file = dir.getChildFile("Project.sdpreset");
     forged.path = file.getFullPathName().toStdString();
@@ -506,7 +545,7 @@ void tensor_project_host::history() {
            p.engine().tensorRevision() == revision + 2 && meter.writes[rate] == 1 && meter.dirty == 1);
   p.setStateListener({});
 
-  // Les 44 bases éditables séparément et la graine en une opération.
+  // Les 45 bases éditables séparément et la graine en une opération.
   auto controls = std::make_unique<Processor>();
   auto& c = *controls;
   const auto initial = c.snapshotState();
@@ -529,7 +568,7 @@ void tensor_project_host::history() {
     TK_CHECK(notices.counts(0, 0));
     ++separate;
   }
-  TK_CHECK(separate == 44 && c.setTensorSeed(0x89abcdefu) && tensorSeed(c.snapshotState().params) == 0x89abcdefu);
+  TK_CHECK(separate == 45 && c.setTensorSeed(0x89abcdefu) && tensorSeed(c.snapshotState().params) == 0x89abcdefu);
   TK_CHECK(c.undo() && !c.canUndo() && c.snapshotState() == initial);
   notices.clear();
   const auto rev = c.engine().tensorRevision();
@@ -560,7 +599,7 @@ void testTensorProjectStore() {
     TK_CHECK(dir.deleteRecursively());
   }
   tk::result("T3-STORE-01", tk::state().failures == before,
-             "DAW v9, son et prochain RANDOM, v1-v8, usine/utilisateur/export/import/Init/banque, refus et notifications");
+             "DAW v9/v10, son et prochain RANDOM, v1-v8, v8 ON puis OFF v10, usine/utilisateur/export/import/Init/banque, refus et notifications");
 }
 
 namespace tensor_project_help {
@@ -615,8 +654,9 @@ constexpr help::Text expected[] = {
     {"tensor.curve_d_speed", "MICRO CHOICE", "Demi-vie D", "Règle la demi-vie de la dérive de D en noires.", "Curve D Drift Half Life", "Sets the drift half-life of curve D in quarter notes."},
     {"tensor.curve_d_polarity", "MICRO CHOICE", "Polarité D", "Choisit une sortie D unipolaire ou bipolaire.", "Curve D UNI or BI", "Selects unipolar or bipolar output for curve D."},
     {"tensor.curve_d_level", "NEXUS Micro", "Niveau D", "Règle le niveau de sortie de D.", "Curve D Output Level", "Sets the output level of curve D."},
+    {"tensor.enabled", "INTERRUPTEUR", "TENSOR On/Off", "Active les notes et les quatre courbes de TENSOR. Sur OFF, le clavier reste actif et les mémoires restent modifiables.", "TENSOR On/Off", "Turns on TENSOR notes and all four curves. When off, you can still play the keyboard and edit the patterns."},
 };
-static_assert(sizeof(expected) / sizeof(*expected) == 46);
+static_assert(sizeof(expected) / sizeof(*expected) == 47);
 
 bool fit(SymbioticLook& look, const help::Text& t, help::Lang lang, bool worst) {
   help::Spot s;
@@ -668,7 +708,7 @@ void testTensorProjectHelp() {
     if (juce::String(t.ref).startsWith("tensor.")) ++compiledEntries;
   for (const auto& line : lines)
     if (line.startsWith("tensor.")) ++csvEntries;
-  TK_CHECK(csvEntries == 46 && compiledEntries == 46 && SymbioticLook::kTooltipTextMaxW == 360.0f);
+  TK_CHECK(csvEntries == 47 && compiledEntries == 47 && SymbioticLook::kTooltipTextMaxW == 360.0f);
   for (const auto& ref : expected) {
     const juce::String id(ref.ref);
     TK_CHECK(id == paramSpec(kNumSoundParams + entries).stableId);
@@ -696,7 +736,7 @@ void testTensorProjectHelp() {
         else tk::info("T3-AIDE-01 %s %s variante %d", t->ref, lang == help::Lang::Fr ? "fr" : "en", static_cast<int>(worst));
       }
   }
-  TK_CHECK(entries == 46 && variants == 184);
+  TK_CHECK(entries == 47 && variants == 188);
   tk::result("T3-AIDE-01", tk::state().failures == before,
              "%d textes FR/EN (CSV et table), %d variantes de largeur <= 360 px sans coupe ni identifiant interne", entries, variants);
 }
@@ -710,7 +750,7 @@ static PluginState filled(bool full) {
   s.bank = "factory:basic";
   s.params[ParamId::WtX] = 0.375f;
   s.streamCounters = {7, 11, 13};
-  for (int i = 735; i < 781; ++i) {
+  for (int i = 735; i < 782; ++i) {
     const auto& spec = paramSpec(i);
     s.params[static_cast<ParamId>(i)] = spec.defaultValue == spec.maxValue ? spec.minValue : spec.maxValue;
   }
@@ -774,7 +814,7 @@ static PluginState filled(bool full) {
 }
 
 static std::string section(const std::string& text) {
-  const auto pos = text.find("\ntensor_begin 1\n");
+  const auto pos = text.find("\ntensor_begin 2\n");
   if (!TK_CHECK(pos != std::string::npos && text.find("\ntensor_end\nend\n", pos) != std::string::npos)) return {};
   return text.substr(pos);
 }
@@ -797,18 +837,18 @@ static std::string protectedLinks(const std::string& text, const ModMatrixState&
 struct Witness final : juce::AudioProcessorParameter::Listener {
   Processor& p;
   PluginState model;
-  std::array<int, 46> writes{};
+  std::array<int, 47> writes{};
   int gestures = 0;
   std::uint64_t revision = 0;
   std::string raw, links;
   explicit Witness(Processor& processor) : p(processor) {
-    for (int i = 735; i < 781; ++i) p.parameters().param(i)->addListener(this);
+    for (int i = 735; i < 782; ++i) p.parameters().param(i)->addListener(this);
   }
   ~Witness() override {
-    for (int i = 735; i < 781; ++i) p.parameters().param(i)->removeListener(this);
+    for (int i = 735; i < 782; ++i) p.parameters().param(i)->removeListener(this);
   }
   void parameterValueChanged(int index, float) override {
-    if (TK_CHECK(index >= 735 && index < 781)) ++writes[static_cast<std::size_t>(index - 735)];
+    if (TK_CHECK(index >= 735 && index < 782)) ++writes[static_cast<std::size_t>(index - 735)];
   }
   void parameterGestureChanged(int, bool) override { ++gestures; }
 
@@ -831,7 +871,7 @@ struct Witness final : juce::AudioProcessorParameter::Listener {
     const auto current = p.snapshotState();
     const auto& a = current.tensor;
     const auto& b = model.tensor;
-    TK_CHECK(std::memcmp(current.params.v.data() + 735, model.params.v.data() + 735, sizeof(float) * 46) == 0);
+    TK_CHECK(std::memcmp(current.params.v.data() + 735, model.params.v.data() + 735, sizeof(float) * 47) == 0);
     TK_CHECK(a.editFollow == b.editFollow && a.editMemory == b.editMemory && a.mutationDistribution == b.mutationDistribution &&
              a.randomGenerationVersion == b.randomGenerationVersion && a.alterGenerationVersion == b.alterGenerationVersion &&
              a.randomV3Config == b.randomV3Config && a.compositionState == b.compositionState &&
@@ -874,7 +914,7 @@ static bool moved(const PluginState& a, const PluginState& b) {
          a.bank != b.bank || a.routes != b.routes || !(a.mod == b.mod);
 }
 
-struct Counts { int draws = 0, random = 0, mutate = 0, evolve = 0, context = 0, links = 0; };
+struct Counts { int draws = 0, random = 0, mutate = 0, evolve = 0, evolutions = 0, context = 0, links = 0; };
 
 static void draws(Witness& w, const RandomOptions& options, Counts& counts) {
   auto& p = w.p;
@@ -910,7 +950,7 @@ static void evolve(Witness& w, const RandomOptions& opt, Counts& counts) {
     p.evolveReset();
     TK_CHECK(w.check() == w.model);
     p.serviceMessageThread();
-    TK_CHECK(w.check() == w.model && p.evolveCommit());
+    if (TK_CHECK(w.check() == w.model && p.evolveCommit())) ++counts.evolutions;
     const auto after = w.check();
     TK_CHECK(after.mod == w.model.mod);
     if (moved(w.model, after)) {
@@ -927,7 +967,7 @@ static Counts combinations(Witness& w) {
   Counts counts;
   for (auto purpose : {RandomContextPurpose::Variation, RandomContextPurpose::ResetInactive}) {
     const auto context = computeRandomContext(w.model, purpose);
-    for (int i = 735; i < 781; ++i) TK_CHECK(!context.active(static_cast<ParamId>(i)));
+    for (int i = 735; i < 782; ++i) TK_CHECK(!context.active(static_cast<ParamId>(i)));
     TK_CHECK(context.active(ParamId::WtLevel));
   }
   constexpr auto families = static_cast<int>(RandomFamily::Count);
@@ -1059,7 +1099,7 @@ static void run(const juce::File& dir) {
       opt.linkCount = 16;
       draws(w, opt, counts);
     }
-  TK_CHECK(counts.draws == 558);
+  TK_CHECK(counts.draws == 558 && counts.evolutions == 160);
   tk::info("T3-R2-01 : %d operations, son effectivement modifie par Randomize %d, Mutate %d, Evolve %d, "
            "matrice variee %d, cas avec inactifs %d", counts.draws, counts.random, counts.mutate, counts.evolve,
            counts.links, counts.context);
@@ -1575,7 +1615,8 @@ static void run(const juce::File& dir, bool modified) {
   state.macroNames[1] = "Temoin";
   state.lfoCurves[1] = CurvePoints{3, {0, 0.25f, 1}, {-1.0f, 0.5f, 1.0f}};
   state.captures.push_back({0, 0, 48000.0, 64, std::vector<float>(128, 0.125f)});
-  for (int i = 735; i < 781; ++i) state.params.v[static_cast<std::size_t>(i)] = paramSpec(i).defaultValue;
+  for (int i = 735; i < 782; ++i) state.params.v[static_cast<std::size_t>(i)] = paramSpec(i).defaultValue;
+  state.params[ParamId::TensorEnabled] = 1;
   state.params[ParamId::TensorPattern] = 9;
   state.tensor.compositionState = "010000000000000029";
   tensor_project_store::restore(p, meter, encodeState(state, "T3-R3-01"), state);
@@ -1887,6 +1928,7 @@ static void budget() {
   auto b = a;
   b.params[ParamId::WtY] = 0.5f;
   b.params[ParamId::TensorTimingSwing] = 22;
+  b.params[ParamId::TensorEnabled] = 0;
   const auto cost = [](const PluginState& x, const PluginState& y, HistoryDomain domain) {
     UndoStack single;
     single.push(x, y, "0", domain);

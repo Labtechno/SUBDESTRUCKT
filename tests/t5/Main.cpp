@@ -137,7 +137,7 @@ int main(int argc, char** argv) {
       {"T5-RT-01", t5::rtTest, "publication, export, Panic et suspension"},
 #else
       {"T5-TX-01", t5::txTest, "captures, restauration et notifications"},
-      {"T5-BIND-01", t5::bindTest, "46 liaisons et alias, commandes historiques au pixel près"},
+      {"T5-BIND-01", t5::bindTest, "46 + 1 liaisons et alias, commandes historiques au pixel près"},
       {"T5-MICRO-01", t5::microTest, "17 Micro et graine à deux mots"},
       {"T5-MEM-01", t5::memTest, "16 mémoires, demande, attente, lecture et édition"},
       {"T5-COPY-01", t5::copyTest, "copie et collage sur mémoires figées"},

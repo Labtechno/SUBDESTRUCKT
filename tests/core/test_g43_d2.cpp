@@ -115,7 +115,7 @@ void testD2Regenerative() {
   // D2R-01 : registre
   {
     const char* want[6] = {"dst.wt1.d2.fb_mode", "dst.wt2.d2.fb_mode", "dst.fm1.d2.fb_mode", "dst.fm2.d2.fb_mode", "dst.gl1.d2.fb_mode", "dst.gl2.d2.fb_mode"};
-    bool ok = kNumSoundParams == 735 && kNumParams - kNumSoundParams == 46 && kNumParams == 781 &&
+    bool ok = kNumSoundParams == 735 && kNumParams - kNumSoundParams == 47 && kNumParams == 782 &&
               idx(ParamId::DstWt1D2FbMode) == 695;
     for (int k = 0; k < 6; ++k)
       ok = ok && std::string(paramSpec(695 + k).stableId) == want[k] && paramSpec(695 + k).type == ParamType::Choice && paramSpec(695 + k).version == 4 &&

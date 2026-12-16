@@ -419,6 +419,9 @@ for lane in "ABCD":
     I(E + "Level", key + "level", label + "Output Level", "%", 0, 100, 100, auto=False, **V9)
 
 
+# v10 : choix de lecture du projet, indépendant des quatre sorties v9.
+B("TensorEnabled", "tensor.enabled", "TENSOR On/Off", df=0, auto=True, ver=10, rnd=False, group="tensor")
+
 # ------------------------------------------------------------------ sorties
 def cstr(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
@@ -453,6 +456,11 @@ prefix = ("\n".join(lines[:742]) + "\n").encode("utf-8")
 blob = hashlib.sha1(f"blob {len(prefix)}\0".encode("ascii") + prefix).hexdigest()
 if blob != "b24d3152ef31fea2cdf6d863f1c1399fdf973361":
     raise SystemExit(f"Préfixe de ParamTable.inc différent du verrou b1042494 (objet Git {blob})")
+
+prefix = ("\n".join(lines[:788]) + "\n").encode("utf-8")
+blob = hashlib.sha1(f"blob {len(prefix)}\0".encode("ascii") + prefix).hexdigest()
+if blob != "e80f06d83827ddc97ebd3ce30f9593264900d8a6" or len(lines) != 789:
+    raise SystemExit(f"Préfixe de ParamTable.inc différent de c76bf80 ou effectif incorrect ({blob}, {len(lines)})")
 
 os.makedirs(os.path.join(ROOT, "source", "core"), exist_ok=True)
 with open(os.path.join(ROOT, "source", "core", "ParamTable.inc"), "w", encoding="utf-8", newline="\n") as f:

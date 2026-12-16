@@ -218,6 +218,13 @@ void TensorView::refreshState() {
 void TensorView::tick() {
   if (!isVisible()) return;
   compose_.checkCapture();
+  if (!ctx_.proc.tensorEnabled()) {
+    // Sans trame de lecture, la révision du document peut changer même
+    // pour une mémoire épinglée. loadDocument vérifie révision et cible.
+    loadDocument();
+    updateDisplay();
+    return;
+  }
   auto& previous = frames_[current_];
   auto& received = frames_[1 - current_];
   if (idle_ < TelemetryWatch::kStalePolls) ++idle_;
@@ -232,6 +239,11 @@ void TensorView::tick() {
       for (auto& turn : track.points)
         for (int i = 0; i < tensor::stepCount; ++i)
           if (!(points & (std::uint64_t{1} << i))) turn[i].epoch = 0;
+    // Avant le premier bloc du retour ON, la publication peut encore contenir
+    // le dernier lot lu avant OFF. Il ne redevient jamais une nouvelle mesure.
+    if (!previous.valid && previous.epoch && previous.epoch == received.epoch &&
+        previous.batch == received.batch && previous.generation == received.generation)
+      received.valid = false;
     if (!received.valid) {
       idle_ = TelemetryWatch::kStalePolls;
     } else if (!previous.valid || received.epoch != previous.epoch || received.batch != previous.batch ||
@@ -251,7 +263,12 @@ void TensorView::tick() {
 }
 
 void TensorView::updateDisplay() {
-  const auto& f = frames_[current_];
+  const bool enabled = ctx_.proc.tensorEnabled();
+  auto& f = frames_[current_];
+  if (!enabled) {
+    f.valid = false;
+    invalidateLive();
+  }
   const bool available = f.valid && f.authorized && documentValid_ && f.generation == edit_.revision();
   TensorReadout next;
   next.play = available ? memoryName(f.play) : dash;
@@ -259,7 +276,7 @@ void TensorView::updateDisplay() {
   next.live = available && ctx_.watch.live() && idle_ < TelemetryWatch::kStalePolls;
   next.localRun = available && f.localRun;
   next.running = next.live && f.running;
-  next.origin = dash;
+  next.origin = enabled ? dash : juce::String("OFF");
   if (next.live && f.known) {
     if (f.hostPlaying) next.origin = f.running ? "HOST" : "PAUSE";
     else if (f.localRun) next.origin = "RUN";
@@ -267,7 +284,7 @@ void TensorView::updateDisplay() {
   next.step = next.live && f.sounding && f.step >= 0 && f.step < tensor::stepCount
                   ? juce::String(f.step + 1).paddedLeft('0', 2) : dash;
   next.gate = next.live ? juce::String(juce::roundToInt(100.0 * f.gate)) + "%" : dash;
-  next.status = available ? resyncName(f.resync) : dash;
+  next.status = available ? resyncName(f.resync) : next.origin;
   next.edit = documentValid_ ? edit_.target() : -1;
   next.follow = documentValid_ && edit_.projection().tensor.editFollow;
   next.length = documentValid_ ? pattern_.length : 0;
@@ -349,6 +366,7 @@ void TensorView::layoutTransport() {
   constexpr int rateWidth = 70;
   const int rate = swing - rateWidth - (small ? 1 : 7);
   const int sync = rate - (small ? 139 : 169);
+  control(Id::TensorEnabled).setBounds(x + 125, y + 6, 110, 26);
   button(Cmd::Help).setBounds(x + 239, y + 6, 105, 26);
   readTransport_ = {x + 15, y + 42, sync - x - 35, 27};
   button(Cmd::Run).setBounds(x + 14, y + 73, readTransport_.getWidth() / 2, 30);

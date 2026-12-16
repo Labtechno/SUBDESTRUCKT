@@ -132,13 +132,19 @@ void formats(StateScope scope) {
               r.locked = locked;
               r.viaAmount = part;
               r.rate = enabled ? ModRate::Audio : ModRate::Control;
+              if (scope == StateScope::Daw) {
+                s.params[ParamId::TensorEnabled] = 0;
+                roundTrip(s, scope, 10);
+                s.params[ParamId::TensorEnabled] = 1;
+              }
               roundTrip(s, scope, 8);
             }
       s.routes.front().enabled = true;
       const auto bytes = encodeState(s, writer, scope);
       for (int v = 2; v <= 7; ++v) reject(asVersion(bytes, v));
       reject(asVersion(bytes, 9));  // v8 sans section de projet
-      reject(asVersion(bytes, 10)); // version future
+      reject(asVersion(bytes, 10)); // sans section 2
+      reject(asVersion(bytes, 11)); // version future
       auto unknown = bytes;
       const auto name = unknown.find("tensor.");
       if (TK_CHECK(name != std::string::npos)) {
@@ -159,6 +165,10 @@ void formats(StateScope scope) {
   std::string error;
   if (TK_CHECK(decodeState(encodeState(s, writer, scope), loaded, error) && loaded.mod.routes.size() == 2)) {
     loaded.mod.routes.pop_back();
+    if (scope == StateScope::Daw) {
+      roundTrip(loaded, scope, 10);  // ON explicite sans liaison
+      loaded.params[ParamId::TensorEnabled] = 0;
+    }
     TK_CHECK(roundTrip(loaded, scope, 7) == v7);
     loaded.routes.front().enabled = true;
     TK_CHECK(roundTrip(loaded, scope, 6) == v6);

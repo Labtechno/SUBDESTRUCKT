@@ -186,13 +186,17 @@ int main(int argc, char** argv) {
     auto inst = create(fmt, d, 48000.0, 256);
     std::map<juce::String, juce::uint32> byName;
     std::map<juce::String, bool> automatable;
-    int hostedParams = 0;
+    int hostedParams = 0, productIndex = 0;
+    std::map<juce::String, int> order;
+    for (int i = 0; i < sbd::kNumParams; ++i) order.emplace(sbd::paramSpec(i).name, i);
     if (inst) {
       for (auto* prm : inst->getParameters()) {
         auto* hp = dynamic_cast<juce::HostedAudioProcessorParameter*>(prm);
         if (!hp) continue;
         ++hostedParams;
         const auto name = prm->getName(256);
+        const auto match = order.find(name);
+        if (match != order.end() && match->second != productIndex++) idsOk = false;
         byName[name] = static_cast<juce::uint32>(hp->getParameterID().getLargeIntValue());
         if (name.startsWith("TENSOR ") && !automatable.emplace(name, prm->isAutomatable()).second) idsOk = false;
       }
@@ -205,17 +209,17 @@ int main(int argc, char** argv) {
       idsOk = idsOk && match;
       if (i >= 735) {
         const auto flag = automatable.find(juce::String(spec.name));
-        if (flag == automatable.end() || flag->second != (i <= 741)) {
+        if (flag == automatable.end() || flag->second != (i <= 741 || i == 781)) {
           std::printf("  G-22 automatisation VST3 inattendue pour %s\n", spec.stableId);
           idsOk = false;
         }
       }
     }
-    idsOk = idsOk && automatable.size() == 46;
+    idsOk = idsOk && automatable.size() == 47 && productIndex == 782 && order.size() == 782;
     std::printf("  %d parametres exposes par l'interface VST3\n", hostedParams);
   }
   TK_CHECK(idsOk);
-  tk::result(id("G-22").c_str(), idsOk, "identifiants VST3 des %d parametres = liste de reference derivee des StableID ; TENSOR 7 automatisables et 39 non automatisables",
+  tk::result(id("G-22").c_str(), idsOk, "identifiants VST3 des %d parametres = liste de reference derivee des StableID ; TENSOR 8 automatisables et 39 non automatisables",
              sbd::kNumParams);
 
   // ---- G-21 : état via l'interface VST3 (IComponent/IEditController), rendu identique après rechargement

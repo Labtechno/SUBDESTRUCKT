@@ -65,6 +65,18 @@ if(SUBDESTRUCKT_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests/tensor)  # T1 : cibles de test autonomes, sans lien avec le cœur ou le plugin
   add_subdirectory(tests/t5)
+
+  # T5b : même exécutable avec ou sans instrumentation, sans JUCE.
+  find_package(Threads REQUIRED)
+  add_executable(t5b_audio tests/t5b/Audio.cpp)
+  target_include_directories(t5b_audio PRIVATE tests)
+  target_link_libraries(t5b_audio PRIVATE subdestruckt_core Threads::Threads)
+  if(MSVC)
+    target_compile_options(t5b_audio PRIVATE /fp:strict)
+    target_link_options(t5b_audio PRIVATE /STACK:8388608)
+  else()
+    target_compile_options(t5b_audio PRIVATE -fno-fast-math -ffp-contract=off)
+  endif()
   # Oracle de non-régression : copie figée du moteur 0.1.0-b5 (namespace sbd_b5), jamais modifiée.
   add_library(subdestruckt_b5_oracle STATIC
     tests/regression/b5/Parameters.cpp

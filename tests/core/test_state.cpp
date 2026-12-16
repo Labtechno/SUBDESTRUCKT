@@ -41,14 +41,14 @@ void testDefaultAndRoundTrip() {
   std::string err;
   ok = ok && decodeState(a, r, err) && r == d && encodeState(r, "test") == a;
   // Garder les 300 états historiques et leurs tirages de topologie à l'identique.
-  std::mt19937_64 historical(77), project(0x390077);
-  static_assert(kNumSoundParams == 735 && kNumParams == 781);
+  std::mt19937_64 historical(77), project(0x390077), current(0x3a0077);
+  static_assert(kNumSoundParams == 735 && kNumParams == 782);
   int bad = 0;
-  for (int i = 0; i < 600; ++i) {
-    const bool v9 = i >= 300;
-    auto& rng = v9 ? project : historical;
+  for (int i = 0; i < 900; ++i) {
+    const bool projectData = i >= 300;
+    auto& rng = i >= 600 ? current : projectData ? project : historical;
     PluginState s;
-    for (int p = 0; p < (v9 ? 781 : 735); ++p) {
+    for (int p = 0; p < (i >= 600 ? 782 : projectData ? 781 : 735); ++p) {
       const auto& sp = paramSpec(p);
       std::uniform_real_distribution<float> u(sp.minValue, sp.maxValue);
       s.params.v[static_cast<size_t>(p)] = sanitize(static_cast<ParamId>(p), u(rng));  // discrets : valeurs entières
@@ -65,7 +65,7 @@ void testDefaultAndRoundTrip() {
     PluginState back;
     const auto text = encodeState(s, "w");
     if (!decodeState(text, back, err) || back != s || encodeState(back, "w") != text ||
-        back.tensorSection != v9 || (back.sourceVersion == 9) != v9) ++bad;
+        back.tensorSection != projectData || (back.sourceVersion == 10) != projectData) ++bad;
     auto sound = s;
     std::copy(d.params.v.begin() + 735, d.params.v.end(), sound.params.v.begin() + 735);
     const auto preset = encodeState(s, "w", StateScope::Preset);
@@ -74,7 +74,7 @@ void testDefaultAndRoundTrip() {
   }
   ok = ok && bad == 0;
   TK_CHECK(ok);
-  tk::result("G-03a", ok, "preset minimal conforme, encodage deterministe, 300 historiques + 300 v9, presets exacts (%d echecs)", bad);
+  tk::result("G-03a", ok, "preset minimal conforme, encodage deterministe, 300 historiques + 300 a 781 + 300 a 782, presets exacts (%d echecs)", bad);
 }
 
 void testRefusals() {
@@ -82,6 +82,7 @@ void testRefusals() {
   const std::string good = encodeState(d, "test");
   struct Case { const char* name; std::string text; };
   std::vector<Case> cases = {
+      {"v10 sans section", replaceLine(good, "SUBDESTRUCKT_STATE", "SUBDESTRUCKT_STATE 10")},
       {"version future", replaceLine(good, "SUBDESTRUCKT_STATE", "SUBDESTRUCKT_STATE " + std::to_string(kStateVersion + 1))},
       {"en-tete invalide", replaceLine(good, "SUBDESTRUCKT_STATE", "SUBDESTRUKT_STATE 1")},
       {"cycle Immediate", replaceLine(good, "route 3 ", "route 3 OP1 WT I")},

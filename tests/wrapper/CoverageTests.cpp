@@ -281,7 +281,7 @@ void testCoverageR1() {
   std::vector<int> seen(nf, 0), eligible(nf, 0), r1(nf, 0);
   int noReason = 0, contexts = 0, configs = 0;
   std::vector<int> t5Seen(nf, 0), t5R1(nf, 0);
-  int t5Contexts = 0, t5Bad = 0, menus = 0, targets = 0;
+  int t5Contexts = 0, t5Bad = 0, menus = 0, targets = 0, switches = 0;
   std::set<std::string> parameterSet;
   std::map<std::string, int> lots;
   for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
@@ -303,7 +303,8 @@ void testCoverageR1() {
             if (s == 3) {
               if (!view || view->tracks().selected() != k) ++t5Bad;
               for (int i = kNumSoundParams; i < kNumParams; ++i) {
-                if (i >= idx(ParamId::TensorCurveAEnabled) && (i - idx(ParamId::TensorCurveAEnabled)) / 6 != k) continue;
+                if (i >= idx(ParamId::TensorCurveAEnabled) && i <= idx(ParamId::TensorCurveDLevel) &&
+                    (i - idx(ParamId::TensorCurveAEnabled)) / 6 != k) continue;
                 expected.insert(paramSpec(static_cast<ParamId>(i)).stableId);
               }
               // COMPOSE démarre sur RANDOM. Trois réglages n'apparaissent qu'en
@@ -337,6 +338,7 @@ void testCoverageR1() {
                   ++targets;
                   if (auto* bound = dynamic_cast<ui::BoundControl*>(c)) {
                     parameterSet.insert(o.key);
+                    switches += bound->boundId() == ParamId::TensorEnabled;
                     if (c->getComponentID() != ui::ids::param(bound->boundId())) ++t5Bad;
                   }
                   menus += dynamic_cast<ui::MicroChoice*>(c) != nullptr;
@@ -411,7 +413,7 @@ void testCoverageR1() {
   };
   for (int f = 0; f < nf; ++f) allSeen = allSeen && (seen[f] > 0 || publishedZero(f));
   const bool tensorOk = configs == 12 && contexts == 432 && t5Contexts == 48 &&
-                        menus == 6 * 48 && parameterSet.size() == 46 && t5Bad == 0 &&
+                        menus == 6 * 48 && parameterSet.size() == 47 && parameterSet.count("tensor.enabled") && switches == 48 && t5Bad == 0 &&
                         t5Seen[static_cast<int>(Fam::Panic)] == 48;
   juce::String extra;
   for (int f = 0; f < nf; ++f)

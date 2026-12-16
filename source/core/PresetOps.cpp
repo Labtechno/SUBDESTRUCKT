@@ -1049,7 +1049,7 @@ bool PresetLibrary::load(const PresetInfo& info, PluginState& out, std::string& 
   PluginState decoded;
   if (!decodeState(text, decoded, error)) return false;
   if (decoded.tensorSection) {
-    error = "ligne scope invalide (preset, TENSOR v9)";
+    error = "ligne scope invalide (preset, TENSOR v" + std::to_string(decoded.sourceVersion) + ")";
     return false;
   }
   out = std::move(decoded);

@@ -86,7 +86,9 @@ juce::String tensorCaption(ParamId id) {
       "HIGH WORD", "LOW WORD", "LOCKED / EVOLVING", "PITCH / GATE", "A", "B", "C", "D", "RESYNC"};
   static constexpr const char* drift[] = {
       "VARIATION", "PROBABILITY", "DEVIATION", "HALF LIFE", "UNI / BI", "OUTPUT LEVEL"};
-  static_assert(std::size(names) + 4 * std::size(drift) == kNumParams - kNumSoundParams);
+  static_assert(std::size(names) + 4 * std::size(drift) + 1 == kNumParams - kNumSoundParams);
+  static_assert(idx(ParamId::TensorEnabled) == kNumParams - 1);
+  if (id == ParamId::TensorEnabled) return "TENSOR";
   if (!isTensorParam(id)) return {};
   const auto i = static_cast<std::size_t>(idx(id) - kNumSoundParams);
   return i < std::size(names) ? names[i] : drift[(i - std::size(names)) % std::size(drift)];
@@ -127,6 +129,11 @@ TensorButton::TensorButton(UiContext& ctx, TensorCommand command)
 }
 
 void TensorButton::update(int target, bool follow, bool localRun, bool help, int bank, bool available) {
+  if (command_ == TensorCommand::Run || command_ == TensorCommand::Reset || command_ == TensorCommand::Resync) {
+    const bool enabled = processor_.tensorEnabled();
+    if (!enabled) cancelGesture();
+    setEnabled(enabled);
+  }
   const bool on = (command_ == TensorCommand::Follow && follow) ||
                   (command_ == TensorCommand::Run && available && localRun) ||
                   (command_ == TensorCommand::Help && help) ||
@@ -205,6 +212,9 @@ bool TensorButton::beginAction(bool secondary) {
 
 bool TensorButton::apply(const Edit& capture, int choice) {
   auto command = command_;
+  // Une automation peut couper TENSOR entre l'appui et le prochain tick de la vue.
+  if ((command == TensorCommand::Run || command == TensorCommand::Reset || command == TensorCommand::Resync) &&
+      !processor_.tensorEnabled()) return false;
   if (command == TensorCommand::Edit && secondary_) {
     if (choice != 1 && choice != 2) return false;
     command = choice == 1 ? TensorCommand::Copy : TensorCommand::Paste;
@@ -508,10 +518,12 @@ std::unique_ptr<juce::AccessibilityHandler> TensorKeys::createAccessibilityHandl
     }
     TensorKeys& keys;
   };
+  const auto press = [this] { keyPressed(juce::KeyPress(juce::KeyPress::spaceKey)); };
+  juce::AccessibilityActions actions;
+  actions.addAction(juce::AccessibilityActionType::press, press);
+  if (id_ == ParamId::TensorEnabled) actions.addAction(juce::AccessibilityActionType::toggle, press);
   return std::make_unique<juce::AccessibilityHandler>(*this,
       options_.isEmpty() ? juce::AccessibilityRole::toggleButton : juce::AccessibilityRole::comboBox,
-      juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] {
-        keyPressed(juce::KeyPress(juce::KeyPress::spaceKey));
-      }), juce::AccessibilityHandler::Interfaces{std::make_unique<Value>(*this)});
+      std::move(actions), juce::AccessibilityHandler::Interfaces{std::make_unique<Value>(*this)});
 }
 }  // namespace sbd::ui

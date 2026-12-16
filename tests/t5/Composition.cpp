@@ -52,6 +52,7 @@ struct Generation {
 
   bool init() {
     auto state = p.snapshotState();
+    state.params[Id::TensorEnabled] = 1;
     ModRoute route;
     route.source = ModSource::TensorA;
     route.dest = Id::WtX;

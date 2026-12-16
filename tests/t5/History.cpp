@@ -24,7 +24,7 @@ using Z = TensorGrid::Zone;
 using C = TensorCompose::Zone;
 using Pt = juce::Point<float>;
 constexpr Id swing = Id::TensorTimingSwing;
-static_assert(kNumSoundParams == 735 && kNumParams == 781);
+static_assert(kNumSoundParams == 735 && kNumParams == 782);
 
 struct Mouse {
   juce::Component& target;
@@ -179,6 +179,7 @@ bool chronology() {
   Machine m("history-order");
   auto& p = m.p;
   auto song = defaultState();
+  song.params[Id::TensorEnabled] = 1;
   song.tensor.alterScope = 6;  // CV D, même si les hauteurs sont toutes au repos
   song.tensor.alterAmount = 100;
   T5_CHECK(m.restore(encodeState(song, "T5"), song));
@@ -312,7 +313,7 @@ struct Notifications final : juce::AudioProcessorListener, juce::AudioProcessorP
 };
 
 // Les lignes « mod » appartiennent au son, même lorsqu'elles citent tensor.*.
-// En revanche aucune des 46 bases ni des mémoires ne peut entrer dans le preset.
+// En revanche aucune des 47 bases ni des mémoires ne peut entrer dans le preset.
 bool presetOnly(Processor& p) {
   const auto text = p.encodeCurrentState(StateScope::Preset);
   PluginState parsed;
@@ -360,7 +361,7 @@ bool tensorEdits(Editor& e, Notifications& n, bool dirty) {
 }
 
 std::string tensorSection(const std::string& project) {
-  const auto start = project.find("\ntensor_begin 1\n");
+  const auto start = project.find("\ntensor_begin 2\n");
   return start == std::string::npos ? std::string{} : project.substr(start);
 }
 
@@ -387,7 +388,7 @@ bool soundEdits(Editor& e, Notifications& n) {
   auto check = [&](bool keepLinks = true) {
     const auto current = p.snapshotState();
     T5_CHECK(current.tensor == before.tensor && tensorSection(p.encodeCurrentState()) == tensor);
-    T5_CHECK(std::memcmp(current.params.v.data() + 735, before.params.v.data() + 735, 46 * sizeof(float)) == 0);
+    T5_CHECK(std::memcmp(current.params.v.data() + 735, before.params.v.data() + 735, 47 * sizeof(float)) == 0);
     T5_CHECK(p.engine().tensorRevision() == revision && n.tensorGestures == 0);
     T5_CHECK(std::all_of(n.writes.begin() + 735, n.writes.end(), [](int count) { return count == 0; }));
     if (keepLinks) T5_CHECK(protectedRoutes(current) == links);
@@ -441,6 +442,7 @@ bool isolation() {
   auto& p = a.p;
   Notifications n(p), other(b.p);
   auto song = defaultState();
+  song.params[Id::TensorEnabled] = 1;
   song.tensor.alterScope = 6;
   song.tensor.alterAmount = 100;
   song.params[swing] = 17;
@@ -483,7 +485,17 @@ bool isolation() {
   T5_CHECK(b.save() == untouched && other.documents == 0 && !b.p.canUndo());
   T5_CHECK(a.save() == project && !p.dirty());
   const auto current = p.snapshotState();
-  T5_CHECK(project.rfind("SUBDESTRUCKT_STATE 9\n", 0) == 0 && current.hasTensorData());
+  T5_CHECK(project.rfind("SUBDESTRUCKT_STATE 10\n", 0) == 0 && current.hasTensorData());
+  // Reconstituer le même projet tel qu'il s'écrivait sans la 47e ligne.
+  auto v9 = project;
+  const std::string v10Header = "SUBDESTRUCKT_STATE 10\n";
+  const std::string bit = "tensor_param tensor.enabled 1\n";
+  T5_CHECK(v9.find("tensor_begin 2\n") != std::string::npos && v9.find(bit) != std::string::npos);
+  v9.replace(0, v10Header.size(), "SUBDESTRUCKT_STATE 9\n");
+  v9.replace(v9.find("tensor_begin 2\n"), std::string("tensor_begin 2\n").size(), "tensor_begin 1\n");
+  v9.erase(v9.find(bit), bit.size());
+  other.clear();
+  T5_CHECK(b.restore(v9, current) && other.restored() && b.save() == project);
   {
     Editor second(a);
     T5_CHECK(!second.grid.pending() && second.grid.first() == 0 && second.grid.curve() == -1);

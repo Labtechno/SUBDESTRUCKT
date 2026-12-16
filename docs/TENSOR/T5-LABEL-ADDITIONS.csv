@@ -229,3 +229,4 @@ t5.play,Hors registre,Hors registre,TENSOR / PATTERN (T5),PLAY,PLAY,PLAY,P2,"T4 
 t5.next,Hors registre,Hors registre,TENSOR / PATTERN (T5),NEXT,NEXT,NEXT,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",state
 t5.step,Hors registre,Hors registre,TENSOR / TRANSPORT (T5),STEP,STEP,STEP,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",state
 t5.gate,Hors registre,Hors registre,TENSOR / TRANSPORT (T5),GATE,GATE,GATE,P2,"T4 V1 validée le 2026-12-15, plan T5 § 5 et § 6",state
+tensor.enabled,Paramètre (canonique),NEURAL CELL,TENSOR / TRANSPORT (T5b),TENSOR,TENSOR,TENSOR On/Off,P2,Validé par le propriétaire le 2026-12-16 (T5b § 4),param

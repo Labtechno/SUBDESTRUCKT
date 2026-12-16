@@ -783,3 +783,4 @@ tensor.curve_d_deviation Int 9
 tensor.curve_d_speed Choice 9
 tensor.curve_d_polarity Choice 9
 tensor.curve_d_level Int 9
+tensor.enabled Bool 10

@@ -1,0 +1,1521 @@
+// T5b. Le processus d'hébergement n'est lié à aucun des deux plugins.
+// Chaque appel charge exactement un module et consigne aussi les paramètres JUCE.
+#include "core/PresetOps.h"
+#include "core/TensorComposition.h"
+#if defined(T5B_HOST)
+#include <juce_audio_processors_headless/juce_audio_processors_headless.h>
+#else
+#define T5_EDITOR_FIXTURE
+#include "t5/Support.h"
+#include "core/RandomContext.h"
+#include "core/WtAssets.h"
+#include "engine/ModRuntime.h"
+#include "support/TensorTestAccess.h"
+#include "ui/DisplayPrefs.h"
+#include "ui/HelpBubbles.h"
+#include "ui/SymbioticLook.h"
+#if JUCE_MAC
+#include <CoreFoundation/CoreFoundation.h>
+#endif
+#endif
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
+#include <map>
+#include <memory>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+using namespace sbd;
+namespace fs = std::filesystem;
+using Str = std::string;
+constexpr ParamId power = ParamId::TensorEnabled;
+static_assert(kNumSoundParams == 735 && kNumParams == 782 && idx(power) == 781);
+#define REQUIRE(...) do { if (!(__VA_ARGS__)) throw std::runtime_error( \
+    Str("Editor.cpp:") + std::to_string(__LINE__) + " " #__VA_ARGS__); } while (false)
+
+std::uint32_t numericId(const Str& stable) {
+  std::uint32_t h = 0;
+  for (unsigned char c : stable) h = h * 31 + c;
+  return h & 0x7fffffffu;
+}
+
+bool automatic(int i) { return i >= 735 ? (i <= 741 || i == 781) : paramSpec(i).automatable; }
+
+PluginState playable() {
+  auto s = defaultState();
+  tensor::Pattern a;
+  a.length = 64;
+  for (int i = 0; i < 64; ++i) {
+    a.steps[i] = 128 + 54;
+    a.articulation[i] = {118, 99, false, 100};
+  }
+  REQUIRE(editTensorMemory(s.tensor, 0, a).changed());
+  tensor::Pattern decoded;
+  REQUIRE(s.tensor.memories[0].decode(decoded) && decoded.length == 64);
+  for (int i = 0; i < 64; ++i) {
+    const auto& gate = decoded.articulation[i];
+    REQUIRE(decoded.steps[i] == 128 + 54 && gate.level == 118 && gate.lengthPercent == 99 &&
+            !gate.tie && gate.probability == 100);
+  }
+  return s;
+}
+
+// Chaque ligne se termine par un bloc, même les répétitions à l'identique.
+const std::vector<std::vector<float>> sequence{
+    {0}, {.499f}, {.5f}, {.501f}, {1}, {1}, {1, 0}, {0}, {0, 1}, {.5f, .499f}};
+
+struct Listeners final : juce::AudioProcessorParameter::Listener {
+  juce::AudioProcessor& owner;
+  int first;
+  Str calls;
+  std::vector<int> indices;
+  explicit Listeners(juce::AudioProcessor& p, int lo = 0) : owner(p), first(lo) {
+    for (auto* a : p.getParameters()) if (a->getParameterIndex() >= first) a->addListener(this);
+  }
+  ~Listeners() override {
+    for (auto* a : owner.getParameters()) if (a->getParameterIndex() >= first) a->removeListener(this);
+  }
+  void parameterValueChanged(int index, float) override { calls += 'V'; indices.push_back(index); }
+  void parameterGestureChanged(int index, bool down) override { calls += down ? '[' : ']'; indices.push_back(index); }
+  void expect(Str expected, int index = 781) {
+    REQUIRE(calls == expected && std::all_of(indices.begin(), indices.end(), [index](int i) { return i == index; }));
+    calls.clear();
+    indices.clear();
+  }
+};
+
+#if defined(T5B_HOST)
+using Plugin = juce::AudioPluginInstance;
+struct Playing final : juce::AudioPlayHead {
+  int sample = 0;
+  juce::Optional<PositionInfo> getPosition() const override {
+    PositionInfo info;
+    info.setIsPlaying(true);
+    info.setTimeInSamples(sample);
+    info.setBpm(120);
+    info.setPpqPosition(sample / 24000.);
+    info.setPpqPositionOfLastBarStart(0.);
+    info.setTimeSignature(TimeSignature{4, 4});
+    return info;
+  }
+};
+
+// Ne pas déduire le bit du cache du contrôleur VST3 (valeur normalisée
+// continue). Demander après chaque bloc l'état effectivement pris par IComponent.
+PluginState observed(Plugin& p) {
+  juce::MemoryBlock data;
+  p.getStateInformation(data);
+  auto xml = juce::AudioProcessor::getXmlFromBinary(data.getData(), static_cast<int>(data.getSize()));
+  REQUIRE(xml && xml->hasTagName("VST3PluginState"));
+  auto* component = xml->getChildByName("IComponent");
+  juce::MemoryBlock chunk;
+  REQUIRE(component && chunk.fromBase64Encoding(component->getAllSubText()));
+  Str text(static_cast<const char*>(chunk.getData()), chunk.getSize());
+  const auto end = text.find("\nend\n");
+  REQUIRE(end != Str::npos);
+  PluginState state;
+  Str error;
+  REQUIRE(decodeState(text.substr(0, end + 5), state, error));
+  return state;
+}
+
+void inject(Plugin& p, const PluginState& s) {
+  const auto text = encodeState(s, "T5B");
+  juce::XmlElement state("VST3PluginState");
+  state.createNewChildElement("IComponent")->addTextElement(
+      juce::MemoryBlock(text.data(), text.size()).toBase64Encoding());
+  juce::MemoryBlock data;
+  juce::AudioProcessor::copyXmlToBinary(state, data);
+  p.setStateInformation(data.getData(), static_cast<int>(data.getSize()));
+  REQUIRE(observed(p) == s);
+}
+
+bool process(Plugin& p, Playing& head) {
+  juce::AudioBuffer<float> audio(2, 64);
+  audio.clear();
+  juce::MidiBuffer midi;
+  p.processBlock(audio, midi);
+  head.sample += 64;
+  for (int ch = 0; ch < 2; ++ch)
+    for (int i = 0; i < 64; ++i) REQUIRE(std::isfinite(audio.getSample(ch, i)));
+  return audio.getMagnitude(0, 64) > 0;
+}
+
+void hosted(const char* bundle, const fs::path& out, int count) {
+  REQUIRE(count == 781 || count == 782);
+  juce::VST3PluginFormatHeadless format;
+  juce::OwnedArray<juce::PluginDescription> types;
+  format.findAllTypesForFile(types, juce::String(bundle));
+  REQUIRE(types.size() == 1 && types[0]->isInstrument && types[0]->name == "SUBDESTRUCKT" &&
+          types[0]->manufacturerName == "Labtechno");
+  juce::String error;
+  Playing clock, other;
+  const auto open = [&](Playing& head) {
+    auto p = format.createInstanceFromDescription(*types[0], 48000, 64, error);
+    REQUIRE(p);
+    p->setPlayHead(&head);
+    p->setRateAndBufferSizeDetails(48000, 64);
+    p->prepareToPlay(48000, 64);
+    return p;
+  };
+  auto p = open(clock), b = open(other);
+  std::ofstream product(out), technical(out.string() + ".juce"), log(out.string() + ".blocs");
+  std::map<std::uint32_t, int> names;
+  for (int i = 0; i < kNumParams; ++i) REQUIRE(names.emplace(numericId(paramSpec(i).stableId), i).second);
+  std::vector<juce::AudioProcessorParameter*> params;
+  int position = 0;
+  for (auto* q : p->getParameters()) {
+    auto* hp = dynamic_cast<juce::HostedAudioProcessorParameter*>(q);
+    REQUIRE(hp && q->getParameterIndex() == position);
+    const auto id = static_cast<std::uint32_t>(hp->getParameterID().getLargeIntValue());
+    const auto found = names.find(id);
+    auto& output = found == names.end() ? technical : product;
+    output << position++ << '\t' << id << '\t' << q->getName(256).toStdString() << '\t'
+           << q->getLabel().toStdString() << '\t' << std::hexfloat << q->getDefaultValue()
+           << '\t' << q->getNumSteps() << '\t' << q->isAutomatable() << '\n';
+    if (found == names.end()) continue;
+    const int i = found->second;
+    REQUIRE(i == static_cast<int>(params.size()) && i < count);
+    REQUIRE(q->getName(256) == juce::String(paramSpec(i).name) && q->isAutomatable() == automatic(i));
+    params.push_back(q);
+  }
+  REQUIRE(static_cast<int>(params.size()) == count);
+  REQUIRE(observed(*p).params[power] == 0 && observed(*b).params[power] == 0);
+  if (count == 782) {
+    auto* key = params[781];
+    REQUIRE(key->getDefaultValue() == 0 && key->getNumSteps() == 2 && key->getLabel().isEmpty());
+    auto model = playable();
+    inject(*p, model);
+    inject(*b, model);
+    Listeners a(*p), isolated(*b);
+    for (const auto& writes : sequence) {
+      for (float v : writes) { key->setValue(v); log << v << ' '; }
+      const bool expected = writes.back() >= .5f;
+      model.params[power] = expected;
+      const bool sound = process(*p, clock);
+      auto image = observed(*p);
+      log << "=> " << image.params[power] << " @" << clock.sample - 64 << " audio=" << sound << '\n';
+      REQUIRE(image == model && !process(*b, other) && observed(*b).params[power] == 0);
+      a.expect("");
+      isolated.expect("");
+    }
+    // Une mémoire remplie, aucune entrée MIDI. L'instance témoin reste éteinte.
+    key->setValue(1);
+    bool active = false;
+    for (int i = 0; i < 128; ++i) {
+      active |= process(*p, clock);
+      REQUIRE(!process(*b, other));
+    }
+    REQUIRE(active && observed(*p).params.flag(power) && observed(*b) == playable());
+    a.expect("");
+    isolated.expect("");
+  }
+  {
+    Listeners a(*p);
+    for (int i = 735; i <= 741; ++i) {
+      const auto& spec = paramSpec(i);
+      const bool high = spec.defaultValue != spec.maxValue;
+      params[i]->setValue(high ? 1.f : 0.f);
+      process(*p, clock);
+      REQUIRE(observed(*p).params.v[i] == (high ? spec.maxValue : spec.minValue));
+      REQUIRE(observed(*b).params.v[i] == spec.defaultValue);
+      a.expect("");
+    }
+  }
+  p->releaseResources();
+  b->releaseResources();
+  product.close();
+  technical.close();
+  log.close();
+  REQUIRE(product && technical && log);
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+  juce::MessageManager::getInstance();
+  int exit = 0;
+  try {
+    REQUIRE(argc == 4);
+    hosted(argv[1], argv[2], std::stoi(argv[3]));
+  } catch (const std::exception& e) {
+    std::fprintf(stderr, "Hôte T5b : %s\n", e.what());
+    exit = 1;
+  }
+  juce::MessageManager::deleteInstance();
+  return exit;
+}
+#else
+using namespace t5::editor;
+using Processor = SubdestrucktProcessor;
+using TestRect = juce::Rectangle<int>;
+fs::path repo, proof, hostProgram, previousVst, currentVst, writerProgram;
+juce::String path(const fs::path& p) { return juce::String(p.string()); }
+
+Str readBytes(const fs::path& p) {
+  std::ifstream in(p, std::ios::binary);
+  if (!in) throw std::runtime_error("Lecture " + p.string());
+  return Str(std::istreambuf_iterator<char>(in), {});
+}
+
+void command(const juce::StringArray& args) {
+  juce::ChildProcess child;
+  REQUIRE(child.start(args));
+  const auto output = child.readAllProcessOutput();
+  const bool finished = child.waitForProcessToFinish(30000);
+  if (!finished || child.getExitCode() != 0)
+    throw std::runtime_error((args.joinIntoString(" ") + "\n" + output).toStdString());
+}
+
+Str prefix(const Str& s, int lines) {
+  std::size_t pos = 0;
+  while (lines--) {
+    pos = s.find('\n', pos);
+    REQUIRE(pos != Str::npos);
+    ++pos;
+  }
+  return s.substr(0, pos);
+}
+void frozen(const Str& s, int n, const char* hash) {
+  const auto bytes = prefix(s, n);
+  REQUIRE(sha256Hex(bytes.data(), bytes.size()) == hash);
+}
+
+void restore(Processor& p, const Str& bytes) {
+  p.setStateInformation(bytes.data(), static_cast<int>(bytes.size()));
+}
+
+void registry() {
+  struct File { const char* name; int n; const char *old735, *old781; };
+  const File files[]{
+    {"source/core/ParamTable.inc", 788, "11a1da17c324c88e05b9366bc595892bf108ce35ed6bed0663ef91a858b58ea3",
+     "b7ae4196656b399f1c6626416e2370763e6bb91b395e01f76aead592f00dd4dc"},
+    {"tests/core/expected_param_ids.txt", 785, "8af3f56fbb842a72e616a712f5fca3d0a87bb79ca227601963b03e48c3322128",
+     "831136eff64d7cbe2ef69d505850c88250f78b4968014c9ae23fe08fbd39042c"},
+    {"tests/host/expected_vst3_param_ids.txt", 786, "1423199faf1bf6979fcfc78760d3a0ea74cb3beff81787d0e6c751ad4649dba7",
+     "4ef865e55d1372964670bfa5d53c72ae318d23217d8e0c399616351b5c73e4bc"}};
+  for (int pass = 0; pass <= 2; ++pass) {
+    if (pass) command({"python3", path(repo / "tools/gen_params.py"), "--output-root", path(fs::absolute("gen"))});
+    for (const auto& f : files) {
+      const auto text = readBytes(repo / f.name);
+      REQUIRE(prefix(text, f.n + 1) == text);
+      frozen(text, f.n - 46, f.old735);
+      frozen(text, f.n, f.old781);
+    }
+    if (pass) for (auto file : {"source/core/ParamTable.inc", "docs/generated/PARAMETERS.md"})
+      REQUIRE(readBytes(fs::path("gen") / file) == readBytes(repo / file));
+  }
+  auto p = std::make_unique<Processor>(fs::absolute("registre").string());
+  REQUIRE(p->getParameters().size() == kNumParams);
+  std::istringstream labels(readBytes(repo / files[1].name)), ids(readBytes(repo / files[2].name));
+  // Les deux témoins contiennent aussi les commentaires MM-3 et MM-4
+  // au milieu des données. Les empreintes ci-dessus les incluent.
+  const auto row = [](std::istream& input) {
+    Str line;
+    do { REQUIRE(std::getline(input, line)); } while (line.rfind("#", 0) == 0);
+    return std::istringstream(line);
+  };
+  Str sid, vst, type, extra;
+  std::set<Str> seen, names;
+  std::set<std::uint32_t> hashes;
+  int version = 0;
+  std::uint32_t hash = 0;
+  const char* types[]{"Float","Choice","Bool","Int"};
+  for (int i = 0; i < kNumParams; ++i) {
+    const auto& spec = paramSpec(i);
+    auto label = row(labels), id = row(ids);
+    REQUIRE((label >> sid >> type >> version) && !(label >> extra));
+    REQUIRE((id >> vst >> hash) && !(id >> extra));
+    REQUIRE(sid == vst && sid == spec.stableId && version == spec.version && type == types[int(spec.type)]);
+    REQUIRE(seen.insert(sid).second && names.insert(spec.name).second && hashes.insert(hash).second && hash == numericId(sid));
+    const auto* a = p->parameters().param(i);
+    REQUIRE(a == p->getParameters()[i] && a->getParameterIndex() == i && a->getParameterID() == juce::String(sid));
+    REQUIRE(a->getName(256) == juce::String(spec.name) && a->getVersionHint() == version);
+    REQUIRE(a->isAutomatable() == automatic(i) && spec.automatable == automatic(i));
+    const auto range = a->getNormalisableRange();
+    REQUIRE(range.start == spec.minValue && range.end == spec.maxValue && a->getDefaultValue() == a->convertTo0to1(spec.defaultValue));
+    REQUIRE(p->parameters().base(i) == spec.defaultValue);
+    if (spec.type != ParamType::Float) REQUIRE(a->getNumSteps() == int(spec.maxValue - spec.minValue + 1));
+  }
+  REQUIRE(!(labels >> sid) && !(ids >> vst));
+  const auto& last = paramSpec(power);
+  REQUIRE(numericId("tensor.enabled") == 1612275372u && hash == 1612275372u && Str(last.stableId) == "tensor.enabled");
+  REQUIRE(Str(last.name) == "TENSOR On/Off" && last.version == 10 && last.type == ParamType::Bool &&
+          last.domain == Domain::Disc && last.rates == kRateEvent && last.smoothingMs == 0 && last.defaultValue == 0 &&
+          last.minValue == 0 && last.maxValue == 1 && Str(last.presetScope) == "project" && Str(last.group) == "tensor" &&
+          !last.randomizable && !last.modScale && last.automatable);
+}
+
+void host() {
+  for (int i = 0; i < 2; ++i) {
+    Fixture f(i ? "wrapper" : "ferme"), other(i ? "isole" : "sans-vue");
+    REQUIRE(f.ready() && other.ready());
+    if (!i) { f.close(); other.close(); }
+    const auto s = playable();
+    restore(f.p, encodeState(s, "T5B"));
+    restore(other.p, encodeState(s, "T5B"));
+    f.clock.running = other.clock.running = true;
+    f.advance(2);
+    other.advance(2);
+    Listeners calls(f.p), untouched(other.p);
+    auto* param = f.p.parameters().param(781);
+    for (const auto& writes : sequence) {
+      auto& bridge = TensorTestAccess::bridge(f.p.engine());
+      const auto before = bridge.batches();
+      for (float v : writes) param->setValueNotifyingHost(v);
+      bool expected = writes.back() >= .5f;
+      f.advance(1);
+      other.advance(1);
+      REQUIRE(f.p.parameters().base(781) == float(expected) && f.p.snapshotState().params.flag(power) == expected);
+      REQUIRE(bridge.batches() == before + int(expected));
+      if (i) {
+        f.m->refreshNow();
+        other.m->refreshNow();
+        REQUIRE((f.view->readout().origin == "OFF") != expected && other.view->readout().origin == "OFF");
+      }
+      REQUIRE(!f.p.canUndo() && !f.p.canRedo() && other.p.snapshotState() == s);
+      calls.expect(Str(writes.size(), 'V'));
+      untouched.expect("");
+    }
+    for (int n = 735; n < 781; ++n) {
+      auto* q = f.p.parameters().param(n);
+      REQUIRE(q->isAutomatable() == (n <= 741));
+      if (n > 741) continue;
+      const auto& spec = paramSpec(n);
+      q->setValueNotifyingHost(spec.defaultValue == spec.maxValue ? 0.f : 1.f);
+      f.advance(1);
+      if (i) f.m->refreshNow();
+      REQUIRE(f.p.parameters().base(n) == (spec.defaultValue == spec.maxValue ? spec.minValue : spec.maxValue));
+      REQUIRE(!f.p.canUndo() && !f.p.canRedo() && other.p.snapshotState() == s);
+      calls.expect("V", n);
+      untouched.expect("");
+    }
+  }
+  const auto old = proof / "VST3-c76bf80.tsv", now = proof / "VST3-T5b.tsv";
+  REQUIRE(!fs::equivalent(previousVst, currentVst));
+  command({path(hostProgram), path(previousVst), path(old), "781"});
+  command({path(hostProgram), path(currentVst), path(now), "782"});
+  REQUIRE(prefix(readBytes(now), 781) == readBytes(old) && prefix(readBytes(now), 782) == readBytes(now));
+}
+
+constexpr auto writer = "T2-REF-01";
+Str header(int v) { return "SUBDESTRUCKT_STATE " + std::to_string(v) + "\n"; }
+Str changed(Str bytes, const Str& from, const Str& replacement) {
+  const auto pos = bytes.find(from);
+  REQUIRE(pos != Str::npos);
+  return bytes.replace(pos, from.size(), replacement);
+}
+PluginState decode(const Str& bytes, int version, bool bit) {
+  auto s = playable();
+  s.params[power] = !bit;
+  Str reason;
+  if (!decodeState(bytes, s, reason)) throw std::runtime_error("Lecture v" + std::to_string(version) + " " + reason);
+  REQUIRE(s.sourceVersion == version && s.tensorSection == (version >= 9) && s.params[power] == float(bit));
+  return s;
+}
+void canonical(const PluginState& s, int v, const Str& expected = {}) {
+  const auto text = encodeState(s, writer);
+  REQUIRE(text.rfind(header(v), 0) == 0 && (expected.empty() || text == expected));
+  const auto first = decode(text, v, s.params.flag(power));
+  REQUIRE(first == s && first.hasInstance && encodeState(first, writer) == text);
+  const auto second = decode(encodeState(first, writer), v, s.params.flag(power));
+  REQUIRE(second == first && encodeState(second, writer) == text);
+}
+
+// Tous les préfixes v1–v8 dérivent de l'écrivain c76bf80. La v1 n'avait
+// ni instance, ni matrice. Une version ne connaît que ses paramètres.
+Str historical(const Str& v6, int version) {
+  std::istringstream input(v6);
+  Str line, out = header(version);
+  REQUIRE(std::getline(input, line) && line + "\n" == header(6));
+  while (std::getline(input, line)) {
+    if (line.rfind("param ", 0) == 0) {
+      Id id;
+      REQUIRE(findParam(line.substr(6, line.find(' ', 6) - 6), id));
+      if (paramSpec(id).version > version) continue;
+    } else if (version == 1 && line.rfind("topology ", 0) && line.rfind("route ", 0) && line != "end") continue;
+    out += line + "\n";
+  }
+  return out;
+}
+
+void exportFromReference(const fs::path& dir, const char* mode) {
+  REQUIRE(fs::create_directories(dir));
+  if (Str(mode) == "export-v9") {
+    REQUIRE(fs::create_directory(dir / "v9"));
+    REQUIRE(fs::create_directory(dir / "draws-v9"));
+  }
+  command({path(writerProgram), mode, path(fs::absolute(dir))});
+}
+Str explicitBit(const Str& v9, bool bit) {
+  auto result = changed(changed(v9, header(9), header(10)), "tensor_begin 1\n", "tensor_begin 2\n");
+  return changed(result, "tensor_field mutation_distribution ",
+                 Str("tensor_param tensor.enabled ") + (bit ? "1" : "0") + "\ntensor_field mutation_distribution ");
+}
+void state() {
+  exportFromReference("v6", "export");
+  exportFromReference("v8", "export-v8");
+  exportFromReference("v9", "export-v9");
+  auto p = std::make_unique<Processor>(fs::absolute("etat").string());
+  REQUIRE(p->snapshotState().params[power] == 0);
+  const auto v6 = readBytes("v6/v6-daw.state");
+  for (int v = 1; v <= 7; ++v) {
+    auto bytes = v < 6 ? historical(v6, v) : readBytes("v6/v" + std::to_string(v) + "-daw.state");
+    const auto old = decode(bytes, v, false);
+    REQUIRE(!old.hasTensorData() && old.tensor == TensorState{});
+    if (v < 4)
+      for (auto id : {Id::DstWt1D2FbMode, Id::DstWt2D2FbMode, Id::DstFm1D2FbMode, Id::DstFm2D2FbMode,
+                      Id::DstGl1D2FbMode, Id::DstGl2D2FbMode}) REQUIRE(old.params[id] == 0);
+    canonical(old, v == 7 ? 7 : 6, v < 6 ? Str{} : bytes);
+    auto on = old;
+    on.params[power] = 1;
+    REQUIRE(on.hasTensorData());
+    canonical(on, 10);
+    restore(*p, encodeState(on, writer));
+    REQUIRE(p->snapshotState() == on);
+    restore(*p, bytes);
+    REQUIRE(p->snapshotState() == old);
+  }
+  const auto blank = decode(changed(v6, header(6), header(8)), 8, false);
+  canonical(blank, 6, v6);
+  const auto constant = changed(readBytes("v9/v9/timing.state"), "tensor_param tensor.timing_swing 100\n",
+                                "tensor_param tensor.timing_swing 0\n");
+  const auto section = constant.substr(constant.find("tensor_begin 1\n"));
+  REQUIRE(decode(constant, 9, false) == blank);
+  canonical(blank, 6, v6);
+  for (auto kind : {"source-", "via-"}) for (char c : {'a', 'b', 'c', 'd'}) {
+    const auto suffix = Str(kind) + c + ".state";
+    const auto original = readBytes("v8/daw-" + suffix), preset = readBytes("v8/preset-" + suffix);
+    auto model = decode(original, 8, true);
+    REQUIRE(model.mod.routes.size() == 1 && isTensorRoute(model.mod.routes[0]));
+    canonical(model, 8, original);
+    const auto patch = decode(preset, 8, false);
+    REQUIRE(!patch.hasInstance && patch.mod == model.mod && encodeState(model, writer, StateScope::Preset) == preset);
+    for (bool enabled : {true, false}) {
+      auto on = model;
+      auto& link = on.mod.routes.front();
+      if (!enabled) { link.enabled = false; link.locked = true; link.viaAmount = 0; link.depth = 0; }
+      // Depuis le preset (v8 indépendante du choix du bit), reprendre seulement
+      // la ligne de liaison pour décliner le témoin initial désactivé.
+      const auto line = [](const Str& text) {
+        const auto start = text.find("\nmod ");
+        REQUIRE(start != Str::npos);
+        return text.substr(start + 1, text.find('\n', start + 1) - start - 1);
+      };
+      auto v8 = changed(original, line(original), line(encodeState(on, writer, StateScope::Preset)));
+      REQUIRE(decode(v8, 8, true) == on);
+      canonical(on, 8, v8);
+      auto v9 = changed(v8, header(8), header(9));
+      v9.replace(v9.size() - 4, 4, section);
+      REQUIRE(decode(v9, 9, true) == on);
+      auto off = on;
+      off.params[power] = 0;
+      canonical(off, 10, explicitBit(v9, false));
+      restore(*p, v8);
+      REQUIRE(p->snapshotState() == on && p->setTensorParameter(power, 0));
+      const auto saved = p->encodeCurrentState(StateScope::Daw);
+      REQUIRE(decode(saved, 10, false) == off);
+      restore(*p, saved);
+      REQUIRE(p->snapshotState() == off);
+      on.mod.routes.clear();
+      canonical(on, 10);
+      on.params[power] = 0;
+      canonical(on, 6);
+    }
+  }
+  int files = 0;
+  for (const Str family : {"timing", "output", "pattern", "policy", "mutation", "seed", "drift", "edit", "versions",
+                            "counter", "config", "scopes", "alter", "b5", "c1", "complete"}) {
+    const auto old = readBytes("v9/v9/" + family + ".state");
+    const bool populated = family == "complete" || family == "b5" || family == "c1";
+    auto model = decode(old, 9, populated);
+    canonical(model, 10, explicitBit(old, populated));
+    for (bool bit : {false, true}) {
+      model.params[power] = bit;
+      canonical(model, 10, explicitBit(old, bit));
+    }
+    auto prior = playable();
+    prior.params[power] = 1;
+    restore(*p, encodeState(prior, writer));
+    REQUIRE(p->snapshotState() == prior);
+    restore(*p, old);
+    model.params[power] = populated;
+    REQUIRE(p->snapshotState() == model);
+    ++files;
+  }
+  REQUIRE(files == 16);
+  constexpr int length[]{0, 132, 646, 902, 1030};
+  for (int m = 0; m < 16; ++m) {
+    tensor::Pattern a;
+    a.length = 1;
+    a.steps[63] = static_cast<std::uint8_t>(128 + m);
+    a.curves[2].original[63] = static_cast<std::uint16_t>(44000 + m);
+    a.curves[3].original[63] = static_cast<std::uint16_t>(55000 + m);
+    char b[1031], c[517];
+    tensor::encodePattern(a, b);
+    tensor::encodeExtraCurves(a, c);
+    for (int n = 0; n < 5; ++n) for (bool cd : {false, true}) {
+      auto expected = blank;
+      auto& item = expected.tensor.memories[m];
+      item.pattern.assign(b, length[n]);
+      if (n) item.pattern[1] = "01235"[n];
+      if (cd) item.curvesCD = c;
+      const auto key = "tensor_memory " + std::to_string(m) + " ";
+      const auto old = changed(constant, key + "- -\n", key + (n ? item.pattern : "-") + " " + (cd ? c : "-") + "\n");
+      expected.params[power] = n || cd;
+      auto observed = decode(old, 9, n || cd);
+      REQUIRE(observed == expected);
+      tensor::Pattern pattern;
+      REQUIRE(observed.tensor.memories[m].decode(pattern));
+      if (n) REQUIRE(pattern.length == 1 && pattern.steps[63] == 128 + m);
+      if (cd) REQUIRE(pattern.curves[2].original[63] == 44000 + m && pattern.curves[3].original[63] == 55000 + m);
+      for (bool bit : {false, true}) {
+        expected.params[power] = bit;
+        const auto explicitData = explicitBit(old, bit);
+        REQUIRE(decode(explicitData, 10, bit) == expected);
+        if (!bit && !n && !cd) canonical(expected, 6, v6);
+        else canonical(expected, 10, explicitData);
+      }
+    }
+  }
+}
+
+void invalid() {
+  exportFromReference("ref-bad", "export-v9");
+  const auto old = readBytes("ref-bad/v9/timing.state");
+  const auto good = explicitBit(old, true);
+  auto sentinel = playable();
+  sentinel.params[power] = 1;
+  sentinel.streamCounters = {7, 11, 13};
+  sentinel.sourceVersion = 4;
+  sentinel.hasInstance = false;
+  sentinel.tensorSection = true;
+  const auto unchanged = [&](const PluginState& s) {
+    return s == sentinel && s.sourceVersion == 4 && !s.hasInstance && s.tensorSection;
+  };
+  auto reject = [&](const Str& bytes) {
+    auto out = sentinel;
+    Str reason;
+    if (decodeState(bytes, out, reason) || reason.empty() || !unchanged(out))
+      throw std::runtime_error("Refus non atomique, taille " + std::to_string(bytes.size()) + " " + reason);
+    return reason;
+  };
+  std::vector<Str> defects;
+  const Str row = "tensor_param tensor.enabled 1\n";
+  for (auto v : {"", "-1", "-0", "2", "01", "00", "+1", "+0", "0.5", "1.0", "1e0", "true", "1 ", " 1", "1\r", "1\t"})
+    defects.push_back(changed(good, row, Str("tensor_param tensor.enabled ") + v + "\n"));
+  defects.push_back(changed(good, row, ""));
+  defects.push_back(changed(good, row, row + row));
+  defects.push_back(changed(good, row, "tensor_param tensor.enable 1\n"));
+  defects.push_back(changed(good, row, "tensor_param\ttensor.enabled 1\n"));
+  defects.push_back(changed(changed(good, row, ""), "tensor_begin 2\n", "tensor_begin 2\n" + row));
+  defects.push_back(changed(good, header(10), header(9)));
+  defects.push_back(changed(old, header(9), header(10)));
+  defects.push_back(changed(good, "tensor_begin 2\n", "tensor_begin 1\n"));
+  defects.push_back(changed(old, "tensor_begin 1\n", "tensor_begin 2\n"));
+  defects.push_back(changed(old, "tensor_field mutation_distribution ", row + "tensor_field mutation_distribution "));
+  REQUIRE(reject(changed(good, header(10), header(11))).find("format 11") != Str::npos);
+  for (int v : {9, 10}) {
+    const auto& text = v == 9 ? old : good;
+    decode(text, v, v == 10);
+    for (std::size_t n = 0; n < text.size(); ++n) reject(text.substr(0, n));
+    const auto pos = text.find("tensor_begin ");
+    REQUIRE(pos != Str::npos);
+    for (int n : {32768, 32769}) {
+      const auto tail = Str(n, 'X') + "end\n";
+      const auto reason = reject(text.substr(0, pos) + tail);
+      REQUIRE((reason.find("32 KiB") != Str::npos) == (n > 32768));
+      if (n == 32768) REQUIRE(reason.find("en-tete") != Str::npos);
+    }
+    defects.push_back(changed(text, "scope daw", "scope preset"));
+    defects.push_back(changed(text, "scope daw", "scope inattendu"));
+    defects.push_back(changed(text, "tensor_end\nend\n", "tensor_end\r\nend\n"));
+    defects.push_back(changed(text, "tensor_end\nend\n", "tensor_end\nend\r\n"));
+    defects.push_back(text + "\n");
+    defects.push_back(text + "X");
+    defects.push_back(text + '\0');
+    PresetInfo info;
+    info.path = fs::absolute("projet.sdpreset").string();
+    { std::ofstream out(info.path, std::ios::binary); out << text; out.close(); REQUIRE(out); }
+    auto result = sentinel;
+    Str error;
+    REQUIRE(!PresetLibrary(fs::current_path().string()).load(info, result, error) && unchanged(result) &&
+            error == "ligne scope invalide (preset, TENSOR v" + std::to_string(v) + ")");
+  }
+  Fixture f("invalide"), twin("intact");
+  for (auto* a : {&f, &twin}) {
+    REQUIRE(a->ready());
+    restore(a->p, encodeState(sentinel, writer));
+    REQUIRE(a->p.setTensorParameter(Id::TensorTimingSwing, 7));
+    REQUIRE(a->p.copyTensor().status == TensorStatus::Copied);
+    a->clock.running = true;
+    a->advance(4);
+  }
+  const auto before = f.p.snapshotState();
+  const auto revision = f.p.engine().tensorRevision();
+  Listeners calls(f.p);
+  for (const auto& text : defects) {
+    reject(text);
+    restore(f.p, text);
+    REQUIRE(f.p.lastMessage().rfind("Etat refuse", 0) == 0 && f.p.engine().tensorRevision() == revision);
+    REQUIRE(f.p.snapshotState() == before && f.p.canUndo() && !f.p.canRedo());
+    f.advance(1);
+    twin.advance(1);
+    for (int ch = 0; ch < 2; ++ch)
+      REQUIRE(!std::memcmp(f.audio.getReadPointer(ch), twin.audio.getReadPointer(ch), 64 * sizeof(float)));
+    calls.expect("");
+  }
+  REQUIRE(f.p.undo() && f.p.snapshotState() == sentinel && !f.p.canUndo());
+  REQUIRE(f.p.selectTensorMemory(3) && f.p.pasteTensor(f.p.beginTensorEdit()).changed());
+  REQUIRE(f.p.snapshotState().tensor.memories[3] == sentinel.tensor.memories[0]);
+}
+
+// Campagne T3-R2 reproduite pour chaque état du bouton. Le témoin des
+// liaisons protégées utilise les lignes sérialisées, jamais isTensorRoute.
+PluginState loaded(bool full, bool bit) {
+  auto s = defaultState();
+  s.bank = "factory:basic";
+  s.params[Id::WtX] = .375f;
+  s.streamCounters = {7, 11, 13};
+  for (int i = 735; i < 781; ++i) {
+    const auto& spec = paramSpec(i);
+    s.params.v[i] = spec.defaultValue == spec.maxValue ? spec.minValue : spec.maxValue;
+  }
+  s.params[power] = bit;
+  s.params[Id::TensorMasterSeedHi] = 35243;
+  s.params[Id::TensorMasterSeedLo] = 52719;
+  auto& t = s.tensor;
+  t.editFollow = false;
+  t.editMemory = 11;
+  t.alterAmount = 81;
+  t.alterMode = t.curveCharacter = 1;
+  t.randomScope = 3;
+  t.alterScope = 4;
+  t.randomGenerationVersion = "05";
+  t.alterGenerationVersion = "02";
+  t.compositionState = "0189ABCDEF12345678";
+  t.randomV3Config = "245401025021";
+  for (int m = 0; m < 16; ++m) {
+    tensor::Pattern a;
+    a.length = static_cast<std::uint8_t>(17 + m);
+    a.steps[0] = static_cast<std::uint8_t>(128 + 36 + m);
+    a.steps[63] = static_cast<std::uint8_t>(128 + 100 + m);
+    a.articulation[63] = {127, 99, true, 11};
+    for (int c = 0; c < 4; ++c) {
+      auto& curve = a.curves[c];
+      curve.linear = (m & (1 << c)) != 0;
+      curve.original[0] = static_cast<std::uint16_t>(1000 + c * 4096 + m);
+      curve.original[63] = static_cast<std::uint16_t>(65535 - m - c);
+    }
+    REQUIRE(editTensorMemory(t, m, a).changed());
+  }
+  ModRoute ordinary;
+  ordinary.source = ModSource::Velocity;
+  ordinary.dest = Id::WtLevel;
+  ordinary.depth = -.5f;
+  ordinary.rate = full ? ModRate::Audio : ModRate::Control;
+  REQUIRE(modAdd(s.mod, ordinary).ok);
+  const ModSource tracks[]{ModSource::TensorA, ModSource::TensorB, ModSource::TensorC, ModSource::TensorD};
+  for (int i = 0; i < (full ? 63 : 12); ++i) {
+    ModRoute route;
+    route.source = i % 3 == 1 ? ModSource::Lfo1 : tracks[i % 4];
+    route.via = i % 3 == 0 ? ModSource::Velocity : tracks[(i + 1) % 4];
+    route.viaAmount = i % 3 == 1 ? 0.f : .25f;
+    route.dest = Id::WtLevel;
+    route.depth = float(i + 1) / 64;
+    route.invert = i % 2 == 0;
+    route.smoothMs = 7.5f;
+    route.locked = i == 5;
+    route.enabled = full || i != 3;
+    route.rate = full && i < 16 ? ModRate::Audio : ModRate::Control;
+    REQUIRE(modAdd(s.mod, route).ok);
+  }
+  if (full) {
+    auto fewer = s.mod;
+    fewer.routes.erase(fewer.routes.begin());
+    REQUIRE(compileModMatrix(s.mod)->status[16] == unsigned(ModInactive::AudioRateBudget));
+    REQUIRE(compileModMatrix(fewer)->status[15] == unsigned(ModInactive::Active));
+  }
+  return s;
+}
+Str links(const PluginState& s) {
+  const auto status = compileModMatrix(s.mod);
+  Str line, signature;
+  std::size_t n = 0;
+  std::istringstream input(encodeState(s, writer));
+  while (std::getline(input, line)) if (line.rfind("mod ", 0) == 0) {
+    REQUIRE(n < status->status.size());
+    if (line.find("tensor.") != Str::npos) signature += line + " " + std::to_string(status->status[n]) + "\n";
+    ++n;
+  }
+  REQUIRE(n == s.mod.routes.size());
+  return signature;
+}
+Str project(const PluginState& s) {
+  const auto bytes = encodeState(s, writer);
+  const auto offset = bytes.find("\ntensor_begin 2\n");
+  REQUIRE(offset != Str::npos);
+  return bytes.substr(offset);
+}
+
+void campaign(bool bit) {
+  auto processor = std::make_unique<Processor>(fs::absolute(bit ? "r2-on" : "r2-off").string());
+  auto& p = *processor;
+  p.prepareToPlay(48000, 64);
+  int draws = 0, evolves = 0, rewired = 0, skipped = 0;
+  int moves[]{0, 0, 0};
+  for (bool full : {false, true}) {
+    auto expected = loaded(full, bit);
+    restore(p, encodeState(expected, writer));
+    const auto revision = p.engine().tensorRevision();
+    const auto signature = links(expected);
+    REQUIRE(std::count(signature.begin(), signature.end(), '\n') == (full ? 63 : 12));
+    auto raw = project(expected);
+    Listeners calls(p, 735);
+    const auto check = [&](bool keepLinks = true) {
+      auto s = p.snapshotState();
+      REQUIRE(!std::memcmp(s.params.v.data() + 735, expected.params.v.data() + 735, 47 * sizeof(float)));
+      REQUIRE(s.tensor == expected.tensor && project(s) == raw && p.engine().tensorRevision() == revision);
+      REQUIRE(!keepLinks || links(s) == signature);
+      const auto bytes = encodeState(s, writer, StateScope::Preset);
+      REQUIRE(!bytes.empty() && bytes.find("\ntensor_") == Str::npos);
+      auto sound = s;
+      sound.tensor = {};
+      for (int i = 735; i < 782; ++i) sound.params.v[i] = paramSpec(i).defaultValue;
+      REQUIRE(encodeState(sound, writer, StateScope::Preset) == bytes);
+      calls.expect("");
+      return s;
+    };
+    REQUIRE(check() == expected && !p.canUndo() && !p.canRedo());
+    auto unwind = [&](const PluginState& result, int kind) {
+      if (result != expected) {
+        if (!std::equal(expected.params.v.begin(), expected.params.v.begin() + 735, result.params.v.begin()) ||
+            expected.bank != result.bank || expected.routes != result.routes || !(expected.mod == result.mod)) ++moves[kind];
+        REQUIRE(p.canUndo() && p.undo() && p.canRedo());
+      }
+      REQUIRE(check() == expected && !p.canUndo());
+    };
+    auto draw = [&](const RandomOptions& opt) {
+      for (int kind : {0, 1}) {
+        REQUIRE(kind ? p.mutate(opt) : p.randomize(opt));
+        const auto result = check();
+        if (opt.intensity == 0) REQUIRE(result == expected);
+        if (!opt.includeLinks || !opt.linkNetworks[2]) REQUIRE(result.mod == expected.mod);
+        for (auto id : opt.locks) REQUIRE(expected.params[id] == result.params[id]);
+        if (!kind && opt.includeWavetable && opt.intensity > 0 && opt.families[0]) REQUIRE(result.bank != expected.bank);
+        if (opt.contextual && p.randomSkippedInactive() > 0) ++skipped;
+        if (!(result.mod == expected.mod)) ++rewired;
+        ++draws;
+        unwind(result, kind);
+      }
+    };
+    const RandomLinkMode modes[]{RandomLinkMode::Depths, RandomLinkMode::Rewire, RandomLinkMode::Generate};
+    if (full) {
+      for (bool contextual : {false, true}) for (auto mode : modes) {
+        RandomOptions opt;
+        opt.contextual = contextual;
+        opt.includeLinks = true;
+        opt.linkNetworks = {false, false, true};
+        opt.linkMode = mode;
+        opt.linkCount = 16;
+        draw(opt);
+      }
+      continue;
+    }
+    for (auto purpose : {RandomContextPurpose::Variation, RandomContextPurpose::ResetInactive}) {
+      const auto ctx = computeRandomContext(expected, purpose);
+      REQUIRE(ctx.active(Id::WtLevel));
+      for (int i = 735; i < 782; ++i) REQUIRE(!ctx.active(static_cast<Id>(i)));
+    }
+    constexpr int families = int(RandomFamily::Count);
+    for (auto profile : {RandomProfile::Controlled, RandomProfile::Industrial, RandomProfile::Experimental, RandomProfile::Custom})
+      for (int family = 0; family < families + 2; ++family) for (bool contextual : {false, true}) {
+        RandomOptions opt;
+        opt.profile = profile;
+        opt.contextual = contextual;
+        opt.families.fill(family == families);
+        if (family < families) opt.families[family] = true;
+        opt.includeLinks = true;
+        opt.linkNetworks.fill(true);
+        opt.linkCount = 16;
+        for (auto mode : modes) { opt.linkMode = mode; draw(opt); }
+        for (auto mode : {EvolveMode::Anchored, EvolveMode::Drift}) {
+          juce::AudioBuffer<float> audio(2, 64);
+          juce::MidiBuffer midi;
+          p.evolveStart(opt, mode, 2.f);
+          REQUIRE(p.evolveRunning() && check() == expected);
+          p.serviceMessageThread();
+          audio.clear();
+          p.processBlock(audio, midi);
+          REQUIRE(check() == expected);
+          p.evolveReset();
+          REQUIRE(check() == expected);
+          p.serviceMessageThread();
+          REQUIRE(check() == expected && p.evolveCommit());
+          const auto result = check();
+          REQUIRE(result.mod == expected.mod);
+          p.evolveStop();
+          REQUIRE(!p.evolveRunning() && check() == result);
+          const auto before = moves[2];
+          unwind(result, 2);
+          if (moves[2] > before) REQUIRE(result.streamCounters[2] > expected.streamCounters[2]);
+          ++evolves;
+        }
+      }
+    for (unsigned mask = 0; mask < 8; ++mask) for (bool delays : {false, true}) for (bool enabled : {false, true}) {
+      RandomOptions opt;
+      opt.families.fill(true);
+      opt.includeLinks = enabled;
+      opt.includeEnvelopeDelays = delays;
+      opt.includeWavetable = true;
+      opt.locks = {Id::WtLevel, Id::DepthOp2Op1, Id::TensorPattern};
+      for (int i = 0; i < 3; ++i) opt.linkNetworks[i] = mask & (1u << i);
+      draw(opt);
+    }
+    RandomOptions opt;
+    opt.includeLinks = true;
+    opt.intensity = 0;
+    draw(opt);
+    opt.intensity = 1;
+    opt.linkMode = static_cast<RandomLinkMode>(255);
+    REQUIRE(!p.randomize(opt) && check() == expected && !p.mutate(opt) && check() == expected);
+    auto automate = [&](float value) {
+      auto* a = p.parameters().param(736);
+      a->setValueNotifyingHost(a->convertTo0to1(value));
+      calls.expect("V", 736);
+      expected.params[Id::TensorTimingSwing] = value;
+      raw = project(expected);
+      check();
+    };
+    opt = RandomOptions{};
+    opt.includeLinks = opt.includeWavetable = true;
+    opt.linkNetworks.fill(true);
+    REQUIRE(p.randomize(opt));
+    auto edited = check();
+    automate(37);
+    REQUIRE(p.undo() && check() == expected);
+    automate(61);
+    edited.params[Id::TensorTimingSwing] = 61;
+    REQUIRE(p.redo() && check() == edited && p.undo() && check() == expected);
+    REQUIRE(p.transact([](PluginState& s) {
+      s.params[Id::WtX] = .875f;
+      s.params[power] = -1;
+      s.tensor.memories[0].pattern = "B5";
+      return true;
+    }, "T5b"));
+    REQUIRE(check().params[Id::WtX] == .875f);
+    unwind(check(), 0);
+    REQUIRE(p.setBank("factory:harmonic") && check().bank == "factory:harmonic");
+    REQUIRE(p.generateBank(WtProcedure::PulseWidth, 2, 1, 123, .5));
+    auto generated = check();
+    REQUIRE(generated.bank.rfind("user:", 0) == 0 && generated.bankRaw.size() == 4096);
+    REQUIRE(p.undo() && check().bank == "factory:harmonic" && p.redo() && check() == generated);
+    REQUIRE(p.savePreset("T5b", {}) && !p.dirty() && check() == generated);
+    automate(23);
+    generated.params[Id::TensorTimingSwing] = 23;
+    auto* x = p.parameters().param(idx(Id::WtX));
+    const auto old = x->getValue();
+    REQUIRE(!p.dirty());
+    x->setValueNotifyingHost(.875f);
+    REQUIRE(p.dirty());
+    check();
+    x->setValueNotifyingHost(old);
+    REQUIRE(!p.dirty() && check() == generated);
+    bool factory = false, user = false;
+    const auto entries = p.presets();
+    for (const auto& entry : entries) if (entry.factory && entry.name == "Cross Metal") {
+      REQUIRE(p.loadPreset(entry) && check(false) != generated);
+      factory = true;
+    }
+    for (const auto& entry : entries) if (!entry.factory && entry.name == "T5b") {
+      REQUIRE(p.loadPreset(entry) && check() == generated);
+      user = true;
+    }
+    REQUIRE(factory && user);
+    p.loadDefaultPreset();
+    REQUIRE(encodeState(check(false), writer, StateScope::Preset) == encodeState(defaultState(), writer, StateScope::Preset));
+  }
+  REQUIRE(draws == 558 && evolves == 160 && rewired && skipped && moves[0] && moves[1] && moves[2]);
+  REQUIRE(p.savePreset("Controle", {}) && !p.dirty());
+  auto s = p.snapshotState();
+  const auto before = p.encodeCurrentState(StateScope::Preset);
+  REQUIRE(p.setTensorParameter(power, !bit));
+  s.params[power] = !bit;
+  REQUIRE(!p.dirty() && p.snapshotState() == s && p.encodeCurrentState(StateScope::Preset) == before);
+}
+void randomProtection() { campaign(false); campaign(true); }
+
+BoundControl& alias(Fixture& f) {
+  f.m->setInspectorOpen(true);
+  f.m->selectParam(power);
+  f.m->refreshLayout();
+  auto& panel = f.m->inspector();
+  REQUIRE(panel.current() == power);
+  BoundControl* found = nullptr;
+  for (auto* child : panel.getChildren()) if (auto* b = asBound(child); b && child->isShowing()) {
+    REQUIRE(!found && b->boundId() == power && b->asComponent().getTitle() == "TENSOR On/Off");
+    found = b;
+  }
+  REQUIRE(found && found != asBound(&f.view->control(power)));
+  return *found;
+}
+
+void history() {
+  Fixture f("historique");
+  REQUIRE(f.ready());
+  auto& p = f.p;
+  auto& key = f.view->control(power);
+  auto& alt = alias(f);
+  auto& panel = f.m->inspector();
+  const auto action = [&](const char* name) -> ActionCell& {
+    for (auto* c : panel.getChildren())
+      if (auto* a = dynamic_cast<ActionCell*>(c); a && a->getButtonText() == name) return *a;
+    throw std::runtime_error(name);
+  };
+  action("PIN").setToggleState(true, juce::sendNotificationSync);
+  f.m->selectParam(Id::WtX);
+  REQUIRE(panel.pinned() && panel.current() == power && !action("LOCK").isEnabled() &&
+          !action("LEARN").isEnabled() && !action("+ MOD").isEnabled());
+  Listeners calls(p, 735);
+  const auto point = key.getLocalBounds().toFloat().getCentre();
+  auto send = [&](bool down) {
+    const auto now = juce::Time::getCurrentTime();
+    const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), point,
+                             Mods(down ? Mods::leftButtonModifier : 0), 0, 0, 0, 0, 0, &key, &key, now, point, now, 1, false);
+    if (down) key.mouseDown(e);
+    else key.mouseUp(e);
+  };
+  send(true);
+  REQUIRE(key.keyPressed(Key(Key::escapeKey)));
+  send(false);
+  alt.userSet(0.f);
+  REQUIRE(!p.canUndo() && !p.canRedo() && p.parameters().base(781) == 0);
+  calls.expect("");
+  std::vector<PluginState> stack{p.snapshotState()};
+  const auto record = [&](bool gesture = false) {
+    f.m->refreshLayout();
+    calls.expect(gesture ? "[V]" : "");
+    REQUIRE(p.canUndo() && !p.canRedo() && p.snapshotState() != stack.back());
+    stack.push_back(p.snapshotState());
+    REQUIRE(alt.shownBase() == stack.back().params[power] && asBound(&key)->shownBase() == alt.shownBase());
+  };
+  REQUIRE(p.transact([](PluginState& s) { s.params[Id::WtX] = .875f; return true; }, "Son"));
+  record();
+  REQUIRE(click(key) && p.parameters().base(781) == 1);
+  record(true);
+  tensor::Pattern pattern;
+  pattern.steps[0] = 128 + 61;
+  REQUIRE(p.editTensor(p.beginTensorEdit(), pattern).changed());
+  record();
+  REQUIRE(p.copyTensor().status == TensorStatus::Copied);
+  alt.userSet(0);
+  record(true);
+  REQUIRE(p.parameters().base(781) == 0);
+  auto automate = [&](Id id, float value) {
+    auto* a = p.parameters().param(idx(id));
+    a->setValueNotifyingHost(a->convertTo0to1(value));
+    calls.expect("V", idx(id));
+    for (auto& s : stack) s.params[id] = value;
+  };
+  automate(Id::TensorPattern, 5);
+  REQUIRE(p.tensorEditTarget() == 5 && p.beginTensorEdit().target() == 5);
+  REQUIRE(p.pasteTensor(p.beginTensorEdit()).changed());
+  record();
+  REQUIRE(stack.back().tensor.memories[5] == stack.back().tensor.memories[0]);
+  REQUIRE(p.selectTensorMemory(7));
+  record();
+  automate(Id::TensorPattern, 12);
+  REQUIRE(p.tensorEditTarget() == 7 && p.beginTensorEdit().target() == 7);
+  REQUIRE(p.composeTensor(p.beginTensorEdit(), TensorAction::Random).changed());
+  record();
+  REQUIRE(!stack.back().tensor.memories[7].pattern.empty() && !stack.back().params.flag(power));
+  alt.userSet(1);
+  record(true);
+  action("DEFAULT").onClick();
+  record(true);
+  REQUIRE(!stack.back().params.flag(power));
+  automate(Id::TensorTimingSwing, 37);
+  int index = static_cast<int>(stack.size()) - 1;
+  auto move = [&](int dir) {
+    const bool switched = stack[index].params[power] != stack[index + dir].params[power];
+    REQUIRE(dir > 0 ? p.redo() : p.undo());
+    index += dir;
+    calls.expect(switched ? "V" : "");
+    REQUIRE(p.snapshotState() == stack[index] && p.canUndo() == (index > 0) && p.canRedo() == (index + 1 < int(stack.size())));
+  };
+  while (index) { move(-1); move(1); move(-1); }
+  automate(Id::TensorTimingSwing, 61);
+  while (index + 1 < int(stack.size())) move(1);
+  auto stale = p.beginTensorEdit();
+  restore(p, encodeState(stack.back(), writer));
+  REQUIRE(!p.setTensorParameter(stale, power, 1) && p.snapshotState() == stack.back() && !p.canUndo() && !p.canRedo());
+  // Un changement de son ne doit jamais réécrire une automation du bouton.
+  REQUIRE(p.transact([](PluginState& s) { s.params[Id::WtX] = .125f; return true; }, "Son"));
+  p.parameters().param(781)->setValueNotifyingHost(1);
+  REQUIRE(p.undo() && p.parameters().base(781) == 1 && !p.canUndo() && p.redo() && p.parameters().base(781) == 1);
+}
+
+void offReadout(TensorView& v) {
+  const auto& d = v.readout();
+  const auto dash = juce::String::fromUTF8("—");
+  REQUIRE(!d.live && !d.running && !d.localRun && d.origin == "OFF" && d.status == "OFF");
+  REQUIRE(d.play == dash && d.next == dash && d.step == dash && d.gate == dash && v.button(Cmd::Run).valueText() == dash);
+  REQUIRE(!v.button(Cmd::Run).isEnabled() && !v.button(Cmd::Reset).isEnabled() && !v.button(Cmd::Resync).isEnabled());
+  REQUIRE(v.control(Id::TensorResyncMode).isEnabled() && v.grid().head() < 0);
+  for (int c = 0; c < 4; ++c) {
+    REQUIRE(v.grid().observation(c).step < 0);
+    for (int i = 0; i < 64; ++i)
+      REQUIRE(!v.grid().point(c, i, false).valid && !v.grid().point(c, i, true).valid);
+  }
+}
+
+void photograph(Fixture& f, const Str& tag, bool reference = false) {
+  for (int scale : {1, 2}) {
+    const auto shot = f.m->createComponentSnapshot(f.m->getLocalBounds(), true, float(scale));
+    REQUIRE(shot.isValid() && shot.getWidth() == f.m->getWidth() * scale && shot.getHeight() == f.m->getHeight() * scale);
+    const auto suffix = "-" + std::to_string(scale) + "x.png";
+    const juce::File dest(path(proof / ("T5B-" + tag + suffix)));
+    {
+      auto stream = dest.createOutputStream();
+      REQUIRE(stream && stream->openedOk() && juce::PNGImageFormat().writeImageToStream(shot, *stream));
+      stream->flush();
+      REQUIRE(stream->getStatus().wasOk());
+    }
+    const auto current = juce::ImageFileFormat::loadFrom(dest);
+    REQUIRE(current.getBounds() == shot.getBounds());
+    if (!reference) continue;
+    const auto previous = repo / "docs/TENSOR/T5-CAPTURES" / ("3889727d-TENSOR-" + tag.substr(3) + suffix);
+    auto old = juce::ImageFileFormat::loadFrom(juce::File(path(previous)));
+    REQUIRE(old.getBounds() == current.getBounds());
+    const TestRect box(821 * scale, 90 * scale, 110 * scale, 26 * scale);
+    juce::Image::BitmapData a(old, juce::Image::BitmapData::readOnly), b(current, juce::Image::BitmapData::readOnly);
+    int inside = 0, outside = 0;
+    for (int y = 0; y < a.height; ++y) for (int x = 0; x < a.width; ++x) {
+      if (a.getPixelColour(x, y) == b.getPixelColour(x, y)) continue;
+      if (box.contains(x, y)) ++inside;
+      else if (++outside == 1) std::fprintf(stderr, "%s premier pixel extérieur %d,%d\n", tag.c_str(), x, y);
+    }
+    std::printf("Pixels %s %dx, différents dans la touche %d, hors touche %d\n", tag.c_str(), scale, inside, outside);
+    REQUIRE(inside > 0 && outside == 0);
+  }
+}
+
+void captures() {
+  Fixture f("facade");
+  REQUIRE(f.ready() && f.scene() && f.pending());
+  auto& v = *f.view;
+  auto& grid = v.grid();
+  REQUIRE(f.m->getLocalArea(&v, v.control(power).getBounds()) == TestRect(821, 90, 110, 26));
+  photograph(f, "ON-V1", true);
+  REQUIRE(click(grid, grid.box(Z::CvA)));
+  photograph(f, "ON-CV-A", true);
+  const auto selection = grid.selection();
+  REQUIRE(click(v.control(power)));
+  f.advance(1);
+  f.m->refreshNow();
+  offReadout(v);
+  REQUIRE(grid.selection() == selection && v.readout().edit == 5 && f.p.tensorEditTarget() == 5);
+  photograph(f, "OFF-CV-A");
+  REQUIRE(click(grid, grid.box(Z::Keys)));
+  photograph(f, "OFF-V1");
+  f.m->setInspectorOpen(true);
+  f.m->selectParam(Id::TensorPattern);
+  f.m->refreshLayout();
+  f.m->refreshNow();
+  bool unavailable = false;
+  for (auto* child : f.m->inspector().getChildren()) if (auto* label = dynamic_cast<juce::Label*>(child)) {
+    const auto lines = juce::StringArray::fromLines(label->getText());
+    if (lines.size() >= 2 && label->isShowing() && lines[0].startsWith("BASE") && lines[1].startsWith("NOW"))
+      unavailable = lines[0].substring(4).trim() == "A6" && lines[1].substring(3).trim() == juce::String::fromUTF8("—");
+  }
+  REQUIRE(unavailable);
+  f.m->setInspectorOpen(false);
+  auto edit = f.p.beginTensorEdit();
+  tensor::Pattern a;
+  REQUIRE(edit.read(a));
+  a.steps[6] = 128 + 65;
+  a.curves[2].original[6] = 54321;
+  REQUIRE(f.p.editTensor(edit, a).changed());
+  f.advance(1);
+  f.m->refreshNow();
+  REQUIRE(grid.pattern().steps[6] == 193 && grid.pattern().curves[2].original[6] == 54321);
+  offReadout(v);
+  // L'export est autorisé à jouer mais ne doit jamais alimenter le curseur.
+  f.p.setNonRealtime(true);
+  REQUIRE(click(v.control(power)));
+  f.m->refreshNow();
+  REQUIRE(!v.readout().live && grid.head() < 0);
+  const auto time = f.clock.sample;
+  for (int i = 0; i < 12; ++i) {
+    f.advance(32);
+    f.m->refreshNow();
+    REQUIRE(!v.readout().live && grid.head() < 0);
+  }
+  f.p.setNonRealtime(false);
+  f.clock.sample = time;
+  f.advance(2);
+  f.m->refreshNow();
+  REQUIRE(v.readout().live && v.readout().play == "A6" && v.readout().running);
+  for (int i = 0; i <= TelemetryWatch::kStalePolls; ++i) f.m->refreshNow();
+  REQUIRE(!v.readout().live && grid.head() < 0);
+}
+
+void location(TensorView& v, juce::Viewport* port, bool on) {
+  auto& key = v.control(power);
+  const auto plate = v.transportPlate();
+  const auto expected = TestRect(plate.getX() + 125, plate.getY() + 6, 110, 26);
+  REQUIRE(key.isVisible() && key.isEnabled() && key.getBounds() == expected && plate.contains(expected));
+  REQUIRE(v.button(Cmd::Help).getX() == key.getRight() + 4 && v.getLocalBounds().contains(plate));
+  REQUIRE((plate.getY() == 8) == (v.getWidth() >= 1180));
+  REQUIRE(!plate.intersects(v.patternBox()) && plate.getBottom() + 8 == v.grid().getY());
+  auto* binding = asBound(&key);
+  REQUIRE(binding && binding->boundId() == power && binding->shownBase() == float(on));
+  REQUIRE(binding->textFits() && binding->labelShown() == "TENSOR" && Str(binding->labelFamily()) == "NEURAL CELL");
+  int visible = 0;
+  for (auto* c : v.getChildren()) if (c->isVisible()) {
+    if (auto* control = asBound(c)) { REQUIRE(control->textFits()); ++visible; }
+    REQUIRE(!c->getBounds().isEmpty() && v.getLocalBounds().contains(c->getBounds()));
+    REQUIRE(c == &key || !expected.intersects(c->getBounds()));
+    if (port) {
+      const auto target = c->getBounds();
+      port->setViewPosition(0, target.getY());
+      REQUIRE(port->getViewArea().contains(target.getTopLeft()));
+      port->setViewPosition(0, target.getBottom() - port->getViewHeight());
+      REQUIRE(port->getViewArea().contains(target.getRight() - 1, target.getBottom() - 1));
+    }
+  }
+  REQUIRE(visible == 29);
+  if (port) {
+    REQUIRE(!port->getHorizontalScrollBar().isVisible() && port->getViewWidth() >= v.getWidth());
+    port->setViewPosition(0, key.getY());
+    REQUIRE(port->getViewArea().contains(expected));
+  }
+  for (int scale : {1, 2}) {
+    auto shot = key.createComponentSnapshot(key.getLocalBounds(), true, float(scale));
+    REQUIRE(shot.isValid() && shot.getWidth() == 110 * scale && shot.getHeight() == 26 * scale);
+    // De l'encre dans chacune des deux parties, sur le fond gris.
+    for (auto area : {TestRect(8, 4, 58, 18), TestRect(75, 4, 32, 18)}) {
+      int low = 255, high = 0;
+      for (int x = area.getX()*scale; x < area.getRight()*scale; ++x)
+        for (int y = area.getY()*scale; y < area.getBottom()*scale; ++y) {
+          const auto pixel = shot.getPixelAt(x, y);
+          const int level = (pixel.getRed() + pixel.getGreen() + pixel.getBlue()) / 3;
+          low = std::min(low, level);
+          high = std::max(high, level);
+        }
+      REQUIRE(low < high);
+    }
+  }
+  if (port) port->setViewPosition(0, 0);
+}
+
+void geometry(bool suspended) {
+  Fixture f(suspended ? "etroit-suspendu" : "etroit-autorise", suspended);
+  REQUIRE(f.ready());
+  auto& m = *f.m;
+  auto& v = *f.view;
+  int cases = 0;
+  for (bool on : {false, true}) {
+    if (on) REQUIRE(f.p.setTensorParameter(power, 1));
+    f.advance(2);
+    m.refreshNow();
+    auto check = [&](int w, int h, int zoom, bool open) {
+      f.resize(w, h, zoom, open);
+      const bool band = w < 1200 || (w - 300) * 100 < 1080 * zoom;
+      REQUIRE(m.inspectorOpen() == open && (!open || m.inspectorBand() == band));
+      REQUIRE(f.p.autonomySuspended() == suspended && m.authorizeButton().isShowing() == suspended);
+      REQUIRE(m.viewport().getWidth() == (w - (open && !band ? 300 : 0)) * 100 / zoom);
+      REQUIRE(v.getWidth() >= 620);
+      location(v, &m.viewport(), on);
+      if (!on) offReadout(v);
+    };
+    for (auto size : {juce::Point<int>(960, 640), juce::Point<int>(1440, 900), juce::Point<int>(1920, 1200)})
+      for (int zoom : {75, 100, 125, 150}) for (bool open : {false, true}) {
+        check(size.x, size.y, zoom, open);
+        ++cases;
+        if (size.x == 960 && zoom == 150 && open) for (bool lower : {false, true}) {
+          m.viewport().setViewPosition(0, lower ? v.getHeight() : 0);
+          photograph(f, Str(on ? "ON" : "OFF") + "-960-150-" + (suspended ? "suspendu" : "autorise") +
+                        (lower ? "-bas" : "-haut"));
+        }
+      }
+    for (int w : {1199, 1200, 1279, 1280, 1379, 1380, 1479, 1480, 1489, 1490})
+      for (bool open : {false, true}) check(w, 900, 100, open);
+    for (int w : {1199, 1200}) check(w, 900, 75, true);
+    UiContext ctx{f.p, {}};
+    TensorView probe(ctx);
+    probe.setVisible(true);
+    for (int w : {620, 1079, 1080, 1179, 1180}) {
+      probe.setSize(w, probe.minimumHeightFor(w));
+      if (w == 620) REQUIRE(probe.transportPlate().getWidth() == 604);
+      for (int n = 0; n < 4; ++n) {
+        probe.showSubContext(0, n);
+        location(probe, nullptr, on);
+      }
+    }
+  }
+  REQUIRE(cases == 48);
+}
+
+void dispatch() {
+#if JUCE_MAC
+  auto done = std::make_shared<std::atomic<bool>>(false);
+  REQUIRE(juce::MessageManager::callAsync([done] { done->store(true); }));
+  const auto start = juce::Time::getMillisecondCounter();
+  while (!done->load() && juce::Time::getMillisecondCounter() - start < 2000)
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, .002, true);
+  REQUIRE(done->load());
+#endif
+}
+
+void actions(bool compact) {
+  Fixture f(compact ? "petit" : "grand");
+  REQUIRE(f.ready());
+  f.resize(compact ? 960 : 1440, compact ? 640 : 900, compact ? 150 : 100, false);
+  auto& v = *f.view;
+  auto& key = v.control(power);
+  auto* keys = dynamic_cast<TensorKeys*>(&key);
+  REQUIRE(keys);
+  auto ax = keys->createAccessibilityHandler();
+  REQUIRE(ax && ax->getRole() == juce::AccessibilityRole::toggleButton && ax->getValueInterface());
+  auto verify = [&](bool on) {
+    f.advance(2);
+    f.m->refreshNow();
+    REQUIRE(ax->getValueInterface()->getCurrentValueAsString() == (on ? "ON" : "OFF"));
+    auto& from = v.button(Cmd::LengthPlus);
+    from.grabKeyboardFocus();
+    dispatch();
+    REQUIRE(from.hasKeyboardFocus(false));
+    auto tab = [&](juce::Component& target, bool reverse = false) {
+      REQUIRE(f.peer->handleKeyPress(Key(Key::tabKey, Mods(reverse ? Mods::shiftModifier : 0), 0)));
+      dispatch();
+      REQUIRE(target.hasKeyboardFocus(false) && target.isEnabled() && target.isShowing());
+      REQUIRE(f.m->viewport().getViewArea().contains(target.getBounds()));
+    };
+    tab(key);
+    tab(v.button(Cmd::Help));
+    if (on) { tab(v.button(Cmd::Resync)); tab(v.button(Cmd::Help), true); }
+    else { tab(v.control(Id::TensorResyncMode)); tab(v.button(Cmd::Help), true); }
+    tab(key, true);
+    tab(from, true);
+  };
+  Listeners calls(f.p);
+  verify(false);
+  REQUIRE(click(key));
+  calls.expect("[V]");
+  verify(true);
+  REQUIRE(key.keyPressed(Key(Key::spaceKey)));
+  calls.expect("[V]");
+  verify(false);
+  REQUIRE(key.keyPressed(Key(Key::returnKey)));
+  calls.expect("[V]");
+  verify(true);
+  REQUIRE(ax->getActions().invoke(juce::AccessibilityActionType::press));
+  calls.expect("[V]");
+  verify(false);
+  for (int i = 0; i < 4; ++i) REQUIRE(f.p.undo());
+  REQUIRE(!f.p.canUndo() && !f.p.parameters().base(781));
+}
+
+void idle(bool compact, bool cv) {
+  Fixture f("repos", false, 24000);
+  REQUIRE(f.ready());
+  f.resize(compact ? 960 : 1440, compact ? 640 : 900, compact ? 150 : 100, false);
+  REQUIRE(f.scene());
+  auto& v = *f.view;
+  if (cv) REQUIRE(click(v.grid(), v.grid().box(Z::CvA)));
+  REQUIRE(click(v.control(power)));
+  f.m->viewport().setViewPosition(0, compact ? v.grid().getY() : 0);
+  auto& dirt = f.peer->dirty;
+  const auto window = f.m->getLocalArea(&f.m->viewport(), f.m->viewport().getLocalBounds()).getIntersection(f.host.getLocalBounds());
+  REQUIRE(!window.isEmpty());
+  juce::Image image(juce::Image::ARGB, f.host.getWidth(), f.host.getHeight(), true, juce::SoftwareImageType{});
+  auto sample = [&](bool advance) {
+    dirt.clear();
+    if (advance) f.advance(25);
+    f.m->refreshNow();
+    if (!dirt.isEmpty()) {
+      juce::Graphics g(image);
+      g.reduceClipRegion(dirt);
+      f.host.paintEntireComponent(g, true);
+    }
+  };
+  for (int n = 0; n < 30; ++n) sample(true);
+  offReadout(v);
+  int dirty = 0, hidden = 0;
+  for (int n = 0; n < 30; ++n) {
+    sample(false);
+    if (dirt.intersectsRectangle(window)) ++dirty;
+  }
+  f.host.setVisible(false);
+  const auto plate = v.fixedRebuilds();
+  const auto grid = v.grid().rebuilds();
+  for (int n = 0; n < 30; ++n) {
+    sample(true);
+    if (!dirt.isEmpty()) ++hidden;
+  }
+  std::printf("Repos OFF %d %s %d/30, masqué %d/30, reconstructions %u/%d\n", f.m->getWidth(),
+              cv ? "CV-A" : "KEYS", dirty, hidden, v.fixedRebuilds() - plate, v.grid().rebuilds() - grid);
+  REQUIRE(dirty <= 1 && hidden == 0 && plate == v.fixedRebuilds() && grid == v.grid().rebuilds());
+}
+
+void uiTest() {
+  captures();
+  geometry(false);
+  geometry(true);
+  for (bool compact : {false, true}) {
+    actions(compact);
+    for (bool cv : {false, true}) idle(compact, cv);
+  }
+}
+
+void tooltip(const juce::String& tip, const juce::String& expected, SymbioticLook& look) {
+  REQUIRE(help::isComposed(tip));
+  const auto lines = help::lines(tip);
+  REQUIRE(lines.name.isNotEmpty() && lines.phrase == expected);
+  const auto text = help::plainText(tip);
+  REQUIRE(text.isNotEmpty() && !text.contains("ui.") && !text.containsAnyOf("{}"));
+  for (int i = 0; i < kNumParams; ++i) REQUIRE(!text.contains(paramSpec(i).stableId));
+  const auto size = look.getTooltipBounds(tip, {2000, 2000}, {0, 0, 4000, 4000});
+  const auto layout = SymbioticLook::tooltipLayout(tip);
+  REQUIRE(layout.getWidth() > 0 && layout.getWidth() <= 360.f && layout.getHeight() > 0);
+  REQUIRE(size.getWidth() == int(std::ceil(layout.getWidth())) + 2 * SymbioticLook::kTooltipPadX);
+  REQUIRE(size.getHeight() == int(std::ceil(layout.getHeight())) + 2 * SymbioticLook::kTooltipPadY);
+  juce::Image image(juce::Image::ARGB, size.getWidth(), size.getHeight() + 60, true);
+  juce::Graphics g(image);
+  look.drawTooltip(g, tip, size.getWidth(), image.getHeight());
+  const auto bg = tok::carbon;
+  int last = -1;
+  for (int y = 3; y < image.getHeight() - 3; ++y)
+    for (int x = 4; x < image.getWidth() - 4; ++x) {
+      const auto pixel = image.getPixelAt(x, y);
+      if (std::abs(int(pixel.getRed()) - bg.getRed()) + std::abs(int(pixel.getGreen()) - bg.getGreen()) +
+          std::abs(int(pixel.getBlue()) - bg.getBlue()) > 60) last = y;
+    }
+  REQUIRE(last > 0 && last <= size.getHeight() - 2);
+}
+
+void helpTest() {
+  const Str fr = "Active les notes et les quatre courbes de TENSOR. Sur OFF, le clavier reste actif et les mémoires restent modifiables.";
+  const Str en = "Turns on TENSOR notes and all four curves. When off, you can still play the keyboard and edit the patterns.";
+  const auto csv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
+  const auto table = readBytes(repo / "ui/r2/HelpTexts.inc");
+  frozen(csv, 1075, "18751b4291755b2bb304aaa7a183ce37f73489b3d042d23cd915c6eb60edf139");
+  frozen(table, 1076, "58727f8454d0e188feabf2e6c57110f10d6c4b0d6d6bfbc4addaee7d02e88d92");
+  REQUIRE(prefix(csv, 1076) == csv && prefix(table, 1077) == table);
+  const auto last = csv.substr(prefix(csv, 1075).size());
+  const auto fields = juce::StringArray::fromTokens(juce::String(last).trimEnd(), ";", "\"");
+  REQUIRE(fields.size() == 10 && fields[0] == "tensor.enabled" && fields[6].toStdString() == fr && fields[8].toStdString() == en);
+  auto* t = help::find("tensor.enabled");
+  REQUIRE(t && Str(t->phraseFr) == fr && Str(t->phraseEn) == en);
+  Fixture a("aide-a"), b("aide-b");
+  REQUIRE(a.ready() && b.ready() && !a.view->readout().help && !b.view->readout().help);
+  const auto toggle = [](Fixture& f) {
+    const auto state = f.p.snapshotState();
+    const auto was = f.view->readout().help;
+    REQUIRE(f.view->button(Cmd::Help).keyPressed(Key(Key::returnKey)));
+    REQUIRE(was != f.view->readout().help && state == f.p.snapshotState());
+  };
+  auto& direct = a.view->control(power);
+  auto& other = b.view->control(power);
+  REQUIRE(!help::localHelpAllowed(direct) && !help::localHelpAllowed(other));
+  toggle(a);
+  SymbioticLook look;
+  for (int n = 0; n < 4; ++n) {
+    a.m->showSubContext(3, 0, n);
+    REQUIRE(a.view->tracks().selected() == n);
+    auto& mirror = alias(a).asComponent();
+    for (bool on : {false, true}) {
+      asBound(&direct)->userSet(on);
+      a.m->refreshLayout();
+      REQUIRE(a.view->readout().help && !b.view->readout().help && !b.p.snapshotState().params.flag(power));
+      for (auto lang : {help::Lang::Fr, help::Lang::En}) {
+        const auto expected = juce::String(lang == help::Lang::Fr ? fr : en);
+        REQUIRE(help::bubbleFor(b.m->context(), other, other.getLocalBounds().getCentre(), lang).isEmpty());
+        for (auto* control : {&direct, &mirror}) {
+          REQUIRE(control->isShowing());
+          const auto pt = control->getLocalBounds().getCentre();
+          help::Spot s;
+          REQUIRE(help::spotFor(a.m->context(), *control, pt, lang, s));
+          REQUIRE(s.ref == "tensor.enabled" && s.gest == help::Gest::TensorAction);
+          tooltip(help::bubbleFor(a.m->context(), *control, pt, lang), expected, look);
+          s.gest = help::Gest::Knob;
+          s.modulated = true;
+          s.states = {help::inactiveLine("no route: depth kept, no effect", lang), help::learnLine(127, lang)};
+          tooltip(help::compose(s, lang), expected, look);
+        }
+      }
+    }
+  }
+  toggle(b);
+  toggle(a);
+  REQUIRE(help::localHelpAllowed(other) && !help::localHelpAllowed(direct));
+  REQUIRE(help::localHelpAllowed(alias(a).asComponent()));
+}
+
+struct Workspace {
+  juce::File parent = juce::File::getCurrentWorkingDirectory();
+  juce::File temp = juce::File::createTempFile(".t5b");
+  void enter() {
+    REQUIRE(temp.createDirectory().wasOk() && temp.setAsCurrentWorkingDirectory());
+    DisplayPrefs::setPathOverride(temp.getChildFile("display.txt").getFullPathName().toStdString());
+    help::Prefs::setPathOverride(temp.getChildFile("help.txt").getFullPathName().toStdString());
+    MidiLearnMap::setPathOverride(temp.getChildFile("midi.txt").getFullPathName().toStdString());
+  }
+  ~Workspace() {
+    parent.setAsCurrentWorkingDirectory();
+    temp.deleteRecursively();
+  }
+};
+}  // namespace
+
+int main(int argc, char** argv) {
+  if (argc != 6) return 2;
+  juce::ScopedJuceInitialiser_GUI gui;
+  repo = fs::absolute(__FILE__).parent_path().parent_path().parent_path();
+  proof = fs::absolute(argv[1]);
+  hostProgram = fs::absolute(argv[2]);
+  previousVst = fs::absolute(argv[3]);
+  currentVst = fs::absolute(argv[4]);
+  writerProgram = fs::absolute(argv[5]);
+  fs::create_directories(proof);
+  Workspace workspace;
+  workspace.enter();
+  struct Test { const char* id; void (*run)(); const char* detail; };
+  const Test tests[]{
+    {"T5B-REG-01", registry, "six préfixes, deux générations, 782 noms, domaines et identifiants"},
+    {"T5B-HOST-01", host, "wrapper avec et sans éditeur, deux VST3 séparés, automatisations et blocs"},
+    {"T5B-STATE-01", state, "v1–v10, 16 mémoires, C/D seuls, Source/Via, bit explicite et réécriture"},
+    {"T5B-BAD-01", invalid, "v9/v10, troncatures, grammaire, 32 KiB, projet comme preset, refus atomique"},
+    {"T5B-R2-01", randomProtection, "deux états, 558 tirages et 160 Evolve chacun, mémoire et preset"},
+    {"T5B-UNDO-01", history, "historique mixte, cible, alias, gestes, annulation et automatisations"},
+    {"T5B-UI-01", uiTest, "matrice 48, seuils, captures 1x/2x, pixels, focus, accessibilité et repos OFF"},
+    {"T5B-HELP-01", helpTest, "deux langues, quatre pistes, alias, géométrie et indépendance"}};
+  int failures = 0, count = 0;
+  for (const auto& test : tests) {
+    bool ok = false;
+    try {
+      test.run();
+      ok = true;
+    } catch (const std::exception& e) {
+      std::fprintf(stderr, "%s : %s\n", test.id, e.what());
+    }
+    ++count;
+    if (!ok) ++failures;
+    std::printf("RESULT %s %s %s\n", test.id, ok ? "PASS" : "FAIL", test.detail);
+    std::fflush(stdout);
+  }
+  std::printf("t5b_editor : %d controles, %d echecs, %d criteres rapportes\n", count, failures, count);
+  return failures ? 1 : 0;
+}
+#endif

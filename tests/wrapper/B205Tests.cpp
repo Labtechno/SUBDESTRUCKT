@@ -36,7 +36,7 @@
 using namespace sbd;
 using namespace sbd::ui;
 
-// Même contrat explicite des 46 paramètres que UI04-COV, vérifié ici sur l'instance d'accessibilité.
+// Même contrat explicite des 47 paramètres que UI04-COV, vérifié ici sur l'instance d'accessibilité.
 namespace tensor_host_access {
 int verify(SubdestrucktProcessor& p);
 }
@@ -262,7 +262,7 @@ void testB205Microcopy() {
 }
 
 // ======================================================================= AX-01, AX-03, AX-MENU, NX-08 (B2-05)
-//  AX-01    781 / 781 StableID : une commande liée visible (exploration d'UI04-COV) expose un gestionnaire d'accessibilité non
+//  AX-01    782 / 782 StableID : une commande liée visible (exploration d'UI04-COV) expose un gestionnaire d'accessibilité non
 //           ignoré ; titre = nom du registre ; rôle slider / comboBox / toggleButton ; valeur = texte affiché (continu : format
 //           D-5 avec unité ; liste : option peinte), non vide ; booléen : état cochable conforme à la valeur Base.
 //  AX-03    chaque occurrence visible des familles focalisables accepte le focus clavier (12 configurations x contextes, comme
@@ -493,9 +493,9 @@ void testB205Accessibility() {
       if (id < kNumSoundParams) ++sound;
       else ++tensor;
     const bool ok = reasons.empty() && seen.size() == kNumParams && seen == passed &&
-                    sound == 735 && tensor == 46 && host == 46 && states == 2084;
+                    sound == 735 && tensor == 47 && host == 47 && states == 2088;
     TK_CHECK(ok);
-    tk::result("AX-01", ok, "%zu/%d StableID exposes (titre = nom du registre, role, valeur affichee), %d/46 via l'hote ; %d etats explores, %d verifications ; ecarts %d%s%s%s%s",
+    tk::result("AX-01", ok, "%zu/%d StableID exposes (titre = nom du registre, role, valeur affichee), %d/47 via l'hote ; %d etats explores, %d verifications ; ecarts %d%s%s%s%s",
                passed.size(), kNumParams, host, states, checks, kNumParams - static_cast<int>(passed.size()), first.empty() ? "" : " premier ", first.c_str(),
                detail.isEmpty() ? "" : " ; motifs : ", detail.toRawUTF8());
   }
@@ -503,6 +503,7 @@ void testB205Accessibility() {
   {
     AxRig r;
     if (r.m == nullptr) return tk::result("AX-03", false, "editeur indisponible");
+    r.p->parameters().param(idx(ParamId::TensorEnabled))->setValueNotifyingHost(1.0f);
     auto& m = *r.m;
     int tensorViews = 0, tensorErrors = 0;
     int seenOcc = 0, disabled = 0, notFocusable = 0;
@@ -527,7 +528,7 @@ void testB205Accessibility() {
                   if (!isTensorParam(b->boundId()) || !axCheck(*b).empty() || !b->asComponent().getWantsKeyboardFocus())
                     ++tensorErrors;
                 }
-                if (!view || view->tracks().selected() != k || ids.size() != 28) ++tensorErrors;
+                if (!view || view->tracks().selected() != k || ids.size() != 29 || !ids.count(idx(ParamId::TensorEnabled))) ++tensorErrors;
               }
               std::vector<juce::Component*> all;
               collectAx(m, all);

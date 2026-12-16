@@ -35,7 +35,7 @@ class TensorBridge {
   std::uint64_t generation() const noexcept { return active().generation; }
 
   // Un appel par bloc hôte non vide. Les découpes DSP ne fournissent pas de nouveaux repères.
-  void beginBlock(const TransportInfo& host, bool authorized) noexcept;
+  void beginBlock(const TransportInfo& host, bool authorized, bool enabled = true) noexcept;
   void renderBatch() noexcept;  // au premier échantillon à traiter quand remaining() == 0
   void advance(int count) noexcept;  // 0 <= count <= remaining(), en échantillons hôte
   void release() noexcept;
@@ -54,7 +54,7 @@ class TensorBridge {
   const tensor::Output& output() const noexcept { return active().output; }
   const tensor::Sequencer& sequencer() const noexcept { return active().seq; }
   const tensor::Transport& transport() const noexcept { return active().last; }
-  unsigned mask() const noexcept { return active().bipolar; }
+  unsigned mask() const noexcept { return active().enabled ? active().bipolar : 0u; }
   std::uint64_t batches() const noexcept { return active().batches; }
 
   bool switches[tensor::curveCount]{true, true, true, true};
@@ -94,7 +94,8 @@ class TensorBridge {
     tensor::Transport last;
     tensor::Output output;
     int left = 0;
-    unsigned bipolar = 0;
+    unsigned bipolar = 0, awaitVisit = 0;
+    bool enabled = false;
     std::uint64_t batches = 0;
     bool authorized = false;
     bool blocked = false;
@@ -117,8 +118,9 @@ class TensorBridge {
   double rate_ = 48000.0;
   Context& active() noexcept { return offline_ ? render_ : live_; }
   const Context& active() const noexcept { return offline_ ? render_ : live_; }
+  void advanceClock(int count) noexcept;
   void publishLive(TensorPublication& dest) noexcept {
-    if (live_.frame.valid) dest.publish(live_.frame, live_.dirty);
+    if (live_.enabled && live_.frame.valid) dest.publish(live_.frame, live_.dirty);
     else dest.invalidate();
   }
 };

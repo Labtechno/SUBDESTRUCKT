@@ -3191,3 +3191,4 @@ SBD_UI_LABEL("t5.play", 1, -1, "TENSOR / PATTERN (T5)", "PLAY", "PLAY", "P2", 1,
 SBD_UI_LABEL("t5.next", 1, -1, "TENSOR / PATTERN (T5)", "NEXT", "NEXT", "P2", 1, "Hors registre", "NEXT")
 SBD_UI_LABEL("t5.step", 1, -1, "TENSOR / TRANSPORT (T5)", "STEP", "STEP", "P2", 1, "Hors registre", "STEP")
 SBD_UI_LABEL("t5.gate", 1, -1, "TENSOR / TRANSPORT (T5)", "GATE", "GATE", "P2", 1, "Hors registre", "GATE")
+SBD_UI_LABEL("tensor.enabled", 1, -1, "TENSOR / TRANSPORT (T5b)", "TENSOR", "TENSOR On/Off", "P2", 1, "NEURAL CELL", "TENSOR")

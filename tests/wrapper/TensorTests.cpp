@@ -57,6 +57,7 @@ void checkTransport(Run& run) {
   auto p = std::make_unique<SubdestrucktProcessor>();
   auto& e = Access::engine(*p);
   auto& b = Access::bridge(e);
+  p->parameters().param(idx(ParamId::TensorEnabled))->setValueNotifyingHost(1.f);
   t2::gates(b.initial);
   Access::activate(e);
   p->prepareToPlay(48000, 256);
@@ -183,6 +184,8 @@ void checkKeyboard(Run& run) {
   auto& e = Access::engine(*active);
   auto& b = Access::bridge(e);
   auto& empty = Access::bridge(Access::engine(*production));
+  active->parameters().param(idx(ParamId::TensorEnabled))->setValueNotifyingHost(1.f);
+  TK_CHECK(production->parameters().base(idx(ParamId::TensorEnabled)) == 0.f);
   t2::curves(b.initial);
   Access::activate(e);
   for (auto* p : {active.get(), production.get()}) {
@@ -368,7 +371,12 @@ void testTensorStore() {
         r.locked = curve == ModSource::TensorC;
         state.mod.routes.push_back(r);
       }
+    // Charger d'abord le son seul afin de conserver le modèle T2 que le
+    // banc injecte dans initial. Le projet v8 à liaisons seules équivaut à ON.
     TK_CHECK(source->applyState(state));
+    source->parameters().param(idx(ParamId::TensorEnabled))->setValueNotifyingHost(1.f);
+    state.params[ParamId::TensorEnabled] = 1.f;
+    TK_CHECK(source->snapshotState() == state);
     auto& engine = TensorTestAccess::engine(*source);
     auto& bridge = TensorTestAccess::bridge(engine);
     t2::load(bridge.initial);
@@ -393,6 +401,16 @@ void testTensorStore() {
     TK_CHECK(project->currentMod() == state.mod && project->encodeCurrentState() == text);
     const auto& fresh = TensorTestAccess::bridge(project->engine());
     TK_CHECK(emptyPatterns(fresh.initial) && emptyPatterns(fresh.sequencer()) && !fresh.sequencer().localRun && fresh.mask() == 0);
+
+    auto off = state;
+    off.params[ParamId::TensorEnabled] = 0.f;
+    project->parameters().param(idx(ParamId::TensorEnabled))->setValueNotifyingHost(0.f);
+    const auto v10 = project->encodeCurrentState();
+    TK_CHECK(v10.rfind("SUBDESTRUCKT_STATE 10\n", 0) == 0 && v10.find("\ntensor_param tensor.enabled 0\n") != std::string::npos);
+    project->setStateInformation(text.data(), static_cast<int>(text.size()));
+    TK_CHECK(project->snapshotState() == state);
+    project->setStateInformation(v10.data(), static_cast<int>(v10.size()));
+    TK_CHECK(project->snapshotState() == off && project->currentMod() == state.mod && project->encodeCurrentState() == v10);
 
     // Preset sur disque : il remplace la matrice, sans remplacer le motif
     // de la troisième instance ni ses réglages de projet.
@@ -419,6 +437,7 @@ void testTensorStore() {
       TK_CHECK(preset->loadPreset(entry) && preset->lastMessage().rfind("Etat charge", 0) == 0);
       auto expected = state;
       expected.instance = preferences;
+      expected.params[ParamId::TensorEnabled] = 0.f; // le preset n’impose jamais la lecture
       TK_CHECK(preset->snapshotState() == expected && preset->currentMod() == state.mod);
       TK_CHECK(encodeState(preset->snapshotState(), "preset", StateScope::Preset) == data);
       const auto& retained = localBridge.sequencer().patterns[0];
@@ -429,7 +448,7 @@ void testTensorStore() {
     TK_CHECK(folder.deleteRecursively());
   }
   tk::result("T2-STORE-01", tk::state().failures == before,
-             "v8 entre trois instances, projet et .sdpreset, ordre des 8 liaisons, préférences et séquence séparées");
+             "v8 entre trois instances, projet ON et .sdpreset, projet OFF v10, ordre des 8 liaisons, préférences et séquence séparées");
 }
 
 bool testTensorMatrix();

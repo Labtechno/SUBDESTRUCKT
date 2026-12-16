@@ -1074,3 +1074,4 @@ SBD_HELP_TEXT("ui.t5.scale", "TENSOR ACTION", "SCALE FILTER", "Limite les notes 
 SBD_HELP_TEXT("ui.t5.density", "TENSOR MICRO", "DENSITY", "R\303\250gle la proportion de pas jou\303\251s.", "DENSITY", "Sets the proportion of active steps.")
 SBD_HELP_TEXT("ui.t5.composition_tie", "TENSOR MICRO", "TIE", "R\303\250gle la probabilit\303\251 de lier des notes voisines.", "TIE", "Sets the chance of tying adjacent notes.")
 SBD_HELP_TEXT("ui.t5.diagnostic", "TENSOR ACTION", "DIAG EXPORT", "Enregistre un diagnostic local sans notes ni donn\303\251es personnelles.", "DIAG EXPORT", "Saves a local diagnostic report without notes or personal data.")
+SBD_HELP_TEXT("tensor.enabled", "INTERRUPTEUR", "TENSOR On/Off", "Active les notes et les quatre courbes de TENSOR. Sur OFF, le clavier reste actif et les m\303\251moires restent modifiables.", "TENSOR On/Off", "Turns on TENSOR notes and all four curves. When off, you can still play the keyboard and edit the patterns.")

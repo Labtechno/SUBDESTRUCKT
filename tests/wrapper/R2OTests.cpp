@@ -969,7 +969,7 @@ void testR2ODragDrop() {
         }
       }
   // (e) TENSOR : chacune des 21 sources doit être refusée sur chacun
-  // des 46 paramètres, y compris les touches, listes et pistes B à D.
+  // des 47 paramètres, y compris les touches, listes et pistes B à D.
   std::set<int> tensorIds;
   int tensorDrops = 0, tensorBad = 0;
   const auto saved = p->encodeCurrentState();
@@ -999,9 +999,9 @@ void testR2ODragDrop() {
       }
     }
   }
-  const bool tensorOk = tensorIds.size() == 46 && expected.size() == 21 && tensorDrops == 46 * 21 &&
+  const bool tensorOk = tensorIds.size() == 47 && expected.size() == 21 && tensorDrops == 47 * 21 &&
                         tensorBad == 0 && p->encodeCurrentState() == saved;
-  tk::info("MO-DND-01 TENSOR : %zu/46 destinations, %d refus attendus, %d ecarts", tensorIds.size(), tensorDrops, tensorBad);
+  tk::info("MO-DND-01 TENSOR : %zu/47 destinations, %d refus attendus, %d ecarts", tensorIds.size(), tensorDrops, tensorBad);
   TK_CHECK(tensorOk);
   std::set<int> spacesCovered;
   for (const auto& ss : spaceSize) spacesCovered.insert(ss.first);
@@ -6760,6 +6760,7 @@ bool tensorPolarity() {
   if (!a.open() || !b.open()) return false;
   const auto dest = ParamId::WtX;
   for (auto* rig : {&a, &b}) {
+    rig->set(ParamId::TensorEnabled, 1.0f);
     rig->set(dest, 0.35f);
     ModRoute route;
     route.dest = dest;
@@ -6836,6 +6837,7 @@ TensorMatrixChecks probeTensorMatrix() {
   out.polarity = tensorPolarity();
   RigO rig;
   if (!rig.open()) return out;
+  rig.set(ParamId::TensorEnabled, 1.0f);
   for (int i = 0; i < 4; ++i) {
     ModRoute route;
     route.source = tensorKeys[i];

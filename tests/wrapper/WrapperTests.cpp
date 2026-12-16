@@ -91,14 +91,14 @@ bool sameFloats(const std::vector<float>& a, const std::vector<float>& b) {
 }
 
 // G-18w : le scénario historique garde sa suite de tirages modulo 735.
-// La seconde passe relit un vrai projet TENSOR et tire sur tout le registre.
-long long realtimeCampaign(bool tensorActive, bool& latOk, int& playing) {
+// Conserver aussi la campagne modulo 781, avant celle du registre étendu.
+long long realtimeCampaign(unsigned count, bool& latOk, int& playing) {
   struct PlayHead final : juce::AudioPlayHead {
     PositionInfo position;
     juce::Optional<PositionInfo> getPosition() const override { return position; }
   };
   long long total = 0;
-  const unsigned count = tensorActive ? kNumParams : kNumSoundParams;
+  const bool tensorActive = count > kNumSoundParams;
   for (double fs : kRates) {
     for (int block : {32, 512}) {
       PlayHead host;
@@ -106,6 +106,7 @@ long long realtimeCampaign(bool tensorActive, bool& latOk, int& playing) {
       bool observed = false;
       if (tensorActive) {
         auto state = defaultState();
+        state.params[ParamId::TensorEnabled] = 1.f;
         tensor::Pattern pattern;
         for (int i = 0; i < pattern.length; ++i) {
           pattern.steps[i] = static_cast<std::uint8_t>(128 + 60 + i % 4);
@@ -165,13 +166,16 @@ long long realtimeCampaign(bool tensorActive, bool& latOk, int& playing) {
 
 void testRealtimeAndLatency() {
   bool latOk = true;
-  int playing = 0;
-  const auto historical = realtimeCampaign(false, latOk, playing);
-  const auto project = realtimeCampaign(true, latOk, playing);
-  const bool ok = historical == 0 && project == 0 && playing == 8;
+  static_assert(kNumSoundParams == 735 && kNumParams == 782);
+  int empty = 0, playing = 0, extended = 0;
+  const auto historical = realtimeCampaign(735, latOk, empty);
+  const auto project = realtimeCampaign(781, latOk, playing);
+  const auto current = realtimeCampaign(782, latOk, extended);
+  const bool ok = historical == 0 && empty == 0 && project == 0 && playing == 8 && current == 0 && extended == 8;
   TK_CHECK(ok);
-  tk::result("G-18w", ok, "AudioProcessor::processBlock : allocations/liberations 735=%lld, 781=%lld, notes TENSOR %d/8 "
-             "(2 x 4 frequences x blocs 32/512, notes, CC120, automation, transactions de topologie)", historical, project, playing);
+  tk::result("G-18w", ok, "AudioProcessor::processBlock : allocations/liberations 735=%lld, 781=%lld, notes TENSOR %d/8, "
+             "782=%lld, notes TENSOR %d/8 (3 x 4 frequences x blocs 32/512, CC120, automation, transactions de topologie)",
+             historical, project, playing, current, extended);
   TK_CHECK(latOk);
   tk::result("G-06w", latOk, "latence declaree a l'hote (setLatencySamples) : 32 a 44,1 kHz, 0 a 48/88,2/96 kHz");
 }
@@ -208,14 +212,22 @@ void testState() {
   juce::MemoryBlock after;
   b.getStateInformation(after);
   const bool refused = before == after && juce::String(b.lastMessage()).startsWith("Etat refuse");
-  const std::string future = "SUBDESTRUCKT_STATE " + std::to_string(kStateVersion + 1) + "\nend\n";
+  static_assert(kStateVersion == 10);
+  const std::string text(static_cast<const char*>(blobA.getData()), blobA.getSize());
+  ok = ok && text.rfind("SUBDESTRUCKT_STATE 10\n", 0) == 0;
+  const std::string incomplete = "SUBDESTRUCKT_STATE 10\nend\n";
+  b.setStateInformation(incomplete.data(), static_cast<int>(incomplete.size()));
+  juce::MemoryBlock after10;
+  b.getStateInformation(after10);
+  ok = ok && after10 == before && juce::String(b.lastMessage()).startsWith("Etat refuse");
+  const std::string future = "SUBDESTRUCKT_STATE 11\nend\n";
   b.setStateInformation(future.data(), static_cast<int>(future.size()));
   juce::MemoryBlock after2;
   b.getStateInformation(after2);
   const bool refusedFuture = before == after2;
   ok = ok && sameBlob && sameRoutes && sameAudio && refused && refusedFuture;
   TK_CHECK(ok);
-  tk::result("G-21w", ok, "etat du wrapper : blob identique apres rechargement (%s), routes/ids/classes (%s), rendu bit a bit (%s), etat invalide refuse (%s), version future refusee (%s)",
+  tk::result("G-21w", ok, "etat du wrapper : v10, v10 incomplet et v11 refuses, blob identique apres rechargement (%s), routes/ids/classes (%s), rendu bit a bit (%s), etat invalide refuse (%s), version future refusee (%s)",
              sameBlob ? "oui" : "NON", sameRoutes ? "oui" : "NON", sameAudio ? "oui" : "NON", refused ? "oui" : "NON",
              refusedFuture ? "oui" : "NON");
 }
@@ -234,7 +246,8 @@ void testIdentity(const std::string& expectedFile) {
   }
   SubdestrucktProcessor p;
   const auto& params = p.getParameters();
-  bool ok = static_cast<int>(params.size()) == kNumParams && static_cast<int>(expected.size()) == kNumParams;
+  bool ok = static_cast<int>(params.size()) == 782 && static_cast<int>(expected.size()) == 782;
+  ok = ok && idx(ParamId::TensorEnabled) == 781 && expected.count("tensor.enabled") && expected.at("tensor.enabled") == 1612275372u;
   std::set<juce::uint32> seen;
   for (int i = 0; i < params.size(); ++i) {
     auto* wp = dynamic_cast<juce::AudioProcessorParameterWithID*>(params[i]);
@@ -404,7 +417,12 @@ void testUiCoherence() {
     main->refreshNow();
     layoutOk = layoutOk && main->getWidth() == sz.first && main->getHeight() == sz.second;
   }
-  for (int k = 0; k < kNumParams; k += 7) main->selectParam(static_cast<ParamId>(k));  // Inspector
+  int historical = 0;
+  for (int k = 0; k < 781; k += 7) {
+    main->selectParam(static_cast<ParamId>(k));
+    ++historical;
+  }
+  main->selectParam(ParamId::TensorEnabled);
   main->refreshNow();
   std::set<int> tensor;
   bool tensorOk = main->numTabs(3) == 1 && main->numSubContexts(3, 0) == 4;
@@ -423,7 +441,7 @@ void testUiCoherence() {
                   c.getComponentID() == "param:" + juce::String(spec.stableId);
       visible.insert(idx(b->boundId()));
     }
-    tensorOk &= visible.size() == 28;
+    tensorOk &= visible.size() == 29 && visible.count(idx(ParamId::TensorEnabled)) == 1;
     tensor.insert(visible.begin(), visible.end());
   }
   for (int k = kNumSoundParams; k < kNumParams; ++k) tensorOk &= tensor.count(k) == 1;
@@ -448,10 +466,10 @@ void testUiCoherence() {
     covered.insert(help);
     if (c->getTitle().toStdString() != paramSpec(id).name) ++untitled;
   }
-  const bool ok = layoutOk && tensorOk && tensor.size() == 46 && unchanged && untitled == 0 && controls > 0;
+  const bool ok = layoutOk && historical == 112 && tensorOk && tensor.size() == 47 && unchanged && untitled == 0 && controls > 0;
   TK_CHECK(ok);
-  tk::result("UI-01w", ok, "3 espaces x 6 sous-onglets et TENSOR (4 pistes, %zu/46 titres et identifiants), 3 tailles, %d selections Inspector : etat inchange %d, tailles respectees %d ; %d controles de parametres, titres accessibles manquants %d ; %zu/%d parametres atteignables par un controle visible",
-             tensor.size(), (kNumParams + 6) / 7, unchanged, layoutOk, controls, untitled, covered.size(), kNumParams);
+  tk::result("UI-01w", ok, "3 espaces x 6 sous-onglets et TENSOR (4 pistes, %zu/47 titres et identifiants), 3 tailles, %d + 1 selections Inspector : etat inchange %d, tailles respectees %d ; %d controles de parametres, titres accessibles manquants %d ; %zu/%d parametres atteignables par un controle visible",
+             tensor.size(), historical, unchanged, layoutOk, controls, untitled, covered.size(), kNumParams);
 }
 
 // Capture PNG de l'UI de diagnostic (contrôle visuel, non bloquant) après quelques blocs joués à 44,1 kHz.

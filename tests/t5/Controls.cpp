@@ -69,10 +69,11 @@ std::vector<Expected> contract() {
     rows.push_back({key + "polarity", name + "UNI or BI", 1, 0, "UNI|BI"});
     rows.push_back({key + "level", name + "Output Level", 100, 100});
   }
+  rows.push_back({"enabled", "On/Off", 1, 0});
   return rows;
 }
 
-// Un témoin attaché aux 781 paramètres détecte aussi un écho d'une valeur
+// Un témoin attaché aux 782 paramètres détecte aussi un écho d'une valeur
 // inchangée ou un geste parasite sur une autre commande.
 struct Monitor final : juce::AudioProcessorParameter::Listener {
   Processor& p;
@@ -192,7 +193,7 @@ struct Pair {
     if (before.params[id] == value) return untouched();
     auto expected = before;
     expected.params[id] = static_cast<float>(value);
-    T5_CHECK(log.match(id, idx(id) < 742 ? "[V]" : "V", 1));
+    T5_CHECK(log.match(id, (idx(id) < 742 || idx(id) == 781) ? "[V]" : "V", 1));
     T5_CHECK(p.snapshotState() == expected && p.beginTensorEdit().revision() == revision + 2);
     if (idx(id) == 748 || idx(id) == 749) {
       const auto seed = (std::uint32_t(expected.params.choice(ParamId::TensorMasterSeedHi)) << 16) |
@@ -213,7 +214,7 @@ struct Pair {
     T5_CHECK(a && p.getParameters()[i] == a && a->getParameterIndex() == i);
     T5_CHECK(a->getParameterID() == juce::String("tensor." + row.key));
     T5_CHECK(a->getName(256) == juce::String("TENSOR " + row.name));
-    T5_CHECK(a->isAutomatable() == (i < 742));
+    T5_CHECK(a->isAutomatable() == (i < 742 || i == 781));
     T5_CHECK(a->getNumSteps() == row.maximum + 1 && a->convertFrom0to1(0) == 0 &&
              a->convertFrom0to1(1) == row.maximum && a->convertFrom0to1(a->getDefaultValue()) == row.initial);
     T5_CHECK(p.parameters().base(i) == row.initial && reflect(row.initial));
@@ -415,7 +416,7 @@ bool bindTest() {
   using namespace controls;
   Machine rig("BIND");
   const auto rows = contract();
-  T5_CHECK(rig.p.getParameters().size() == 781 && rows.size() == 46);
+  T5_CHECK(rig.p.getParameters().size() == 782 && rows.size() == 47);
   int integers = 0, booleans = 0, choices = 0, options = 0, automatic = 0;
   int i = 735;
   for (const auto& row : rows) {
@@ -431,11 +432,12 @@ bool bindTest() {
       ++choices;
       options += row.maximum + 1;
     }
+    if (i == 780) T5_CHECK(integers == 17 && booleans == 14 && choices == 15 && options == 104 && automatic == 7);
     ++i;
   }
-  T5_CHECK(rig.ctx.registry.empty() && integers == 17 && booleans == 14 && choices == 15 &&
-           options == 104 && automatic == 7);
-  std::printf("  46 commandes et 46 alias, 17 entiers, 14 bascules, 15 choix, 104 options, 7 automatisables\n");
+  T5_CHECK(rig.ctx.registry.empty() && integers == 17 && booleans == 15 && choices == 15 &&
+           options == 104 && automatic == 8);
+  std::printf("  46 + 1 commandes et alias, 17 entiers, 14 + 1 bascules, 15 choix, 104 options, 7 + 1 automatisables\n");
   return legacyControls();
 }
 

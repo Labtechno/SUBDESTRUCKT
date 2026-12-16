@@ -152,7 +152,7 @@ void InspectorPanel::cancelTensorEdit() {
   if (auto* alias = impl_->alias) cancelTensorGesture(*alias);
 }
 void InspectorPanel::setTensorPlay(const juce::String& value) {
-  impl_->tensorPlay = value;
+  impl_->tensorPlay = ctx_.proc.tensorEnabled() ? value : juce::String{};
   if (id_ == ParamId::TensorPattern) refresh();
 }
 
@@ -175,7 +175,9 @@ void InspectorPanel::refresh() {
   // plays) » au lieu de « EFFECTIVE … (engine, decimated sample) » ; cadences, chemin et StableID retirés de l'Inspector
   const juce::String effKey("NOW");
   if (id_ == ParamId::TensorPattern)
-    t << "\n" << effKey.paddedRight(' ', 11) << (m.tensorPlay.isEmpty() ? juce::String(kTelNoData) : m.tensorPlay);
+    t << "\n" << effKey.paddedRight(' ', 11)
+      << (!ctx_.proc.tensorEnabled() ? juce::String::fromUTF8("—")
+                                    : m.tensorPlay.isEmpty() ? juce::String(kTelNoData) : m.tensorPlay);
   else if (!ctx_.watch.published())  // B2-06 : aucun bloc publié, l'état « non modulé » serait une déduction sans donnée
     t << "\n" << effKey.paddedRight(' ', 11) << kTelNoData << " (" << kTelNoBlock << ")";
   else if (tel.modulated[static_cast<size_t>(idx(id_))].load())
@@ -1479,7 +1481,7 @@ void MainEditor::timerCallback() {
       // Pas de seconde prise lorsque la vue a déjà lu la trame du tick.
       const auto& current = static_cast<TensorView&>(*views_[3]).readout().play;
       if (current != juce::String::fromUTF8("—")) play = current;
-    } else {
+    } else if (proc_.tensorEnabled()) {
       TensorFrame f;
       if (proc_.telemetry().tensor.read(f, 0) && f.valid && f.authorized && validTensorMemory(f.play) &&
           f.generation == proc_.beginTensorEdit().revision())

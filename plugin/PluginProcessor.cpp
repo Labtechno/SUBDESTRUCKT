@@ -197,7 +197,8 @@ void SubdestrucktProcessor::prepareToPlay(double sampleRate, int samplesPerBlock
   std::lock_guard<std::mutex> lock(controlMutex_);
   sampleRate_ = sampleRate;
   blockSize_ = samplesPerBlock;
-  engine_.setProjectParameters(bridge_.values(), engine_.tensorRevision());
+  const auto revision = engine_.tensorRevision();
+  engine_.setProjectParameters(bridge_.values(), revision);
   engine_.setSeed(seed_);
   engine_.setLfoCurves(lfoCurves_);
   if (auto b = resolveBank(bank_)) engine_.setBankImmediate(b);
@@ -216,7 +217,8 @@ void SubdestrucktProcessor::prepareToPlay(double sampleRate, int samplesPerBlock
 void SubdestrucktProcessor::reprepareLocked() {
   if (!(sampleRate_ > 0.0)) return;
   suspendProcessing(true);  // transition contrôlée hors RT : aucun bloc pendant la reconstruction
-  engine_.setProjectParameters(bridge_.values(), engine_.tensorRevision());
+  const auto revision = engine_.tensorRevision();
+  engine_.setProjectParameters(bridge_.values(), revision);
   engine_.setSeed(seed_);
   engine_.setLfoCurves(lfoCurves_);
   if (auto b = resolveBank(bank_)) engine_.setBankImmediate(b);
@@ -579,7 +581,8 @@ void SubdestrucktProcessor::GestureListener::parameterGestureChanged(int index, 
 
 int SubdestrucktProcessor::tensorEditTarget() const {
   std::lock_guard<std::mutex> lock(controlMutex_);
-  return tensorState_.editTarget(tensorPlaying());
+  const int target = tensorEnabled() ? tensorPlaying() : static_cast<int>(bridge_.base(idx(ParamId::TensorPattern)));
+  return tensorState_.editTarget(target);
 }
 
 SubdestrucktProcessor::TensorEdit SubdestrucktProcessor::beginTensorEdit() const {
@@ -588,11 +591,12 @@ SubdestrucktProcessor::TensorEdit SubdestrucktProcessor::beginTensorEdit() const
   if (publishingTensor_ || applyingHistory_ || restoringFromHost_) return edit;
   edit.owner_ = this;
   edit.revision_ = engine_.tensorRevision();
-  edit.playing_ = tensorPlaying();
-  edit.target_ = tensorState_.editTarget(edit.playing_);
   edit.before_.tensor = tensorState_;
   for (int i = kNumSoundParams; i < kNumParams; ++i)
     edit.before_.params[static_cast<ParamId>(i)] = bridge_.base(i);
+  edit.playing_ = edit.before_.params.flag(ParamId::TensorEnabled)
+                      ? tensorPlaying() : edit.before_.params.choice(ParamId::TensorPattern);
+  edit.target_ = tensorState_.editTarget(edit.playing_);
   edit.clipboard_ = tensorClipboard_;
   return edit;
 }
@@ -669,7 +673,8 @@ TensorResult SubdestrucktProcessor::composeTensor(const TensorEdit& edit, Tensor
 TensorResult SubdestrucktProcessor::copyTensor() {
   std::lock_guard<std::mutex> lock(controlMutex_);
   if (publishingTensor_ || applyingHistory_ || restoringFromHost_) return {};
-  return copyTensorMemory(tensorState_, tensorState_.editTarget(tensorPlaying()), tensorClipboard_);
+  const int target = tensorEnabled() ? tensorPlaying() : static_cast<int>(bridge_.base(idx(ParamId::TensorPattern)));
+  return copyTensorMemory(tensorState_, tensorState_.editTarget(target), tensorClipboard_);
 }
 
 TensorResult SubdestrucktProcessor::copyTensor(const TensorEdit& edit) {

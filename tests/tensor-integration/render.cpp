@@ -165,7 +165,11 @@ void render(const fs::path& output, size_t preset, PluginState state, char scene
   processor->setNonRealtime(scene == 'D');
 #ifdef T2_CANDIDATE
   EmptyPass pass;
+  if (processor->parameters().base(idx(ParamId::TensorEnabled)) != 0.0f)
+    throw std::runtime_error("TENSOR actif par défaut");
   if (forced) {
+    if (!processor->setTensorParameter(ParamId::TensorEnabled, 1.0f))
+      throw std::runtime_error("activation du pont forcé refusée");
     auto& engine = TensorTestAccess::engine(*processor);
     checkEmpty(TensorTestAccess::bridge(engine).initial);
     TensorTestAccess::activate(engine);
@@ -193,6 +197,8 @@ void render(const fs::path& output, size_t preset, PluginState state, char scene
     processor->processBlock(buffer, midi);
 #ifdef T2_CANDIDATE
     if (forced) pass.observe(processor->engine(), processor->isNonRealtime(), start, n, panicEnd, midi);
+    else if (TensorTestAccess::bridge(processor->engine()).batches() != 0)
+      throw std::runtime_error("lot TENSOR sur OFF au bloc " + std::to_string(start));
 #endif
     if (latency < 0 || latency != processor->getLatencySamples()) throw std::runtime_error("latence invalide ou instable");
     for (int i = 0; i < n; ++i)

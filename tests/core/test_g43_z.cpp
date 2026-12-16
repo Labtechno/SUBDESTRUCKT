@@ -112,7 +112,7 @@ double aliasDb(const std::vector<float>& L, double fs, int note) {
 void testZ() {
   // ZC-01 : registre
   {
-    bool ok = kNumSoundParams == 735 && kNumParams - kNumSoundParams == 46 && kNumParams == 781 &&
+    bool ok = kNumSoundParams == 735 && kNumParams - kNumSoundParams == 47 && kNumParams == 782 &&
               choiceCount(ParamId::WtZAType) == 9
               && choiceCount(ParamId::WtZBType) == 9 &&
               std::string(paramSpec(ParamId::WtZAShape).stableId) == "wt.za.shape" && idx(ParamId::WtZAShape) == 701 && idx(ParamId::WtZBShape) == 702;

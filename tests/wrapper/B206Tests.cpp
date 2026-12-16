@@ -301,7 +301,7 @@ static bool telemetryInventory(bool publish) {
         if (firstOrphan.empty()) firstOrphan = "inventaire sans lecture " + x.first + ":" + x.second;
       }
     const bool tensor = maskRows == 1 && scanned.count({"MainEditor.cpp", "tensorBipolarMask"}) == 1;
-    const bool ok = legacy && tensor && tensorFrame && inspectorPlay && fields.size() >= 55 && scanned.size() == 91 && filesWithReads == 13 &&
+    const bool ok = legacy && tensor && tensorFrame && inspectorPlay && fields.size() == 55 && scanned.size() == 91 && filesWithReads == 13 &&
                     csv.size() == 92 && inv.size() == 91 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
                     emptySrc == 0 && measNoTap == 0 && forbidden == 0;
     if (!publish) return ok;
@@ -554,6 +554,7 @@ void testB206Telemetry() {
       auto processor = std::make_unique<SubdestrucktProcessor>(directory.getChildFile("Presets").getFullPathName().toStdString());
       auto& p = *processor;
       p.setPlayHead(&host);
+      p.parameters().param(idx(ParamId::TensorEnabled))->setValueNotifyingHost(1.0f);
       p.prepareToPlay(48000, 64);
       UiContext ctx{p, {}};
       auto view = std::make_unique<TensorView>(ctx);

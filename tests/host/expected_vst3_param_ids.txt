@@ -784,3 +784,4 @@ tensor.curve_d_deviation 1939897537
 tensor.curve_d_speed 990652551
 tensor.curve_d_polarity 186120304
 tensor.curve_d_level 983876548
+tensor.enabled 1612275372
