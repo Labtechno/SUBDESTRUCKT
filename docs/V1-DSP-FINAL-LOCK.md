@@ -169,3 +169,32 @@ FAIL de T2-CPU-01 au n° 455 reste au bilan (PASS aux trois passages suivants) ;
 inchangées. Toute modification ultérieure de `source/` exige toujours un rapport distinct et une autorisation préalable
 du propriétaire. Contrôle de non-modification pour les missions suivantes : `git diff 1d6adf52 -- source/` vide, hors
 changements autorisés du lot en cours (remplace la référence `b1042494` du § 9).
+
+## 11. Amendement validé le 16 décembre 2026 (TENSOR, lot T5)
+
+Le propriétaire a validé le 16 décembre 2026 vers 10 h 01 la nouvelle référence proposée dans
+[TENSOR/T5-RAPPORT.md](TENSOR/T5-RAPPORT.md), § « Projet d’amendement du verrou · § 11 proposé, à valider » : question
+« Le bouton, si vous le voulez, viendrait par-dessus T5 sans le modifier. Validez-vous dès maintenant T5 comme nouvelle
+référence protégée ? », option cochée « Oui, valider T5 (Recommandé) » (« Avec TENSOR au repos, vos sons restent
+identiques au bit près. L'essai dans Reason reste à faire. ») ; décision recopiée dans `DA-CYBERNETIC-DAY/DECISIONS.md`.
+
+| Élément | Nouvelle référence |
+|---|---|
+| `source/` | arbre du commit `c76bf80` (identifiant d'arbre `8fe567ba1baabdb1468279d3da6f38b6c87b1b22`, inchangé jusqu'à `347abb5`, tête de la branche au moment de la validation) : référence du § 10, plus S01 à S04 du plan T5 (`08b4cb7`) : `source/engine/TensorBridge.h`, `TensorBridge.cpp`, `Telemetry.h` et `Engine.cpp` (publication bornée des données de lecture pour l'affichage, sans effet sur le calcul du son) |
+| `plugin/` | arbre du même commit (identifiant `882f18530cbf3646c35c079de410a76362ed7556`) : P01 et P02 du plan T5 (révision et projection TENSOR lisibles hors audio, copie vérifiée sous le verrou de contrôle) |
+| `source/tensor/`, `source/dsp/`, `source/core/` | inchangés depuis le § 10 ; copie figée T1 intacte |
+| Paramètres | 781, inchangés : 735 bases sonores dans le même ordre et 46 bases de projet `tensor.*` ; 7 automatisables, 39 enregistrées avec le projet |
+| Sources de modulation | 37, inchangées ; aucune destination ni famille TENSOR ; RANDOM sonore sans effet sur TENSOR |
+| Format d'état | inchangé depuis le § 10 : lit les versions 1 à 9, écrit la version 9 si TENSOR diffère du défaut, sinon v8, v7 ou v6 ; presets limités au son |
+| Tests de la référence | passages Mac conformes `3889727d-1` et `26bdeda1-1` (relevés dans `TENSOR/PASSAGES-MAC/`, archives au registre) : T5 28 sur 28, dont T5-R1-01 (TENSOR par défaut identique au bit près à `755d9a5`, 84 paires et 84 à pont vide forcé) ; T3 20 sur 20 ; T2 21 sur 21 ; T1 36 sur 36 ; LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01 PASS ; mesures CPU T2-CPU-01, T3-CPU-01 et témoin CPU-NEG-01 PASS. Volet RTSan de T5-RT-01 : PASS sur GitHub au n° 488 (`96b36a4`, même produit), témoin G-18rt-neg détecté |
+| Compilation | inchangée : `source/tensor/Sequencer.cpp` et `source/core/TensorComposition.cpp` sans contraction des multiplications-additions ni calcul rapide |
+| Lieu du contrôle | depuis le 15 décembre 2026 vers 23 h : passage sur le Mac du propriétaire, seul juge (`AGENTS.md`) |
+
+Réserves : la recette physique R7 dans Reason, l'essai des entrées CV et l'écoute restent à faire en T6 ; la barrière
+conserve les 19 échecs historiques de l'interface ; les passages refusés `7906079d-1`, `9c86db48-1` et `1cd37553-1`
+restent au registre ; les réserves des § 2, § 3, § 9 et § 10 restent inchangées, dont le premier FAIL de T2-CPU-01 au
+n° 455 et les mesures non concluantes de GitHub (n° 474, 480, 483, 484). Le projet d'amendement de `T5-RAPPORT.md`
+indiquait à tort que le volet RTSan n'avait pas été exécuté. Toute modification ultérieure de `source/` exige toujours
+un rapport distinct et une autorisation préalable du propriétaire ; celle de `plugin/`, sa décision explicite.
+Contrôle de non-modification pour les missions suivantes : `git diff c76bf80 -- source/ plugin/` vide, hors changements
+autorisés du lot en cours (remplace la référence `1d6adf52` du § 10).

@@ -987,3 +987,26 @@ Relevés du chef de projet :
   contrôle ») ; réponse saisie vers 10 h : « Il y a quand même quelques chose que j aimerais ajouter , je veux en
   parler avec toi ». Portée : **validation de T5 suspendue**, la référence reste `1d6adf52` ; demande du propriétaire
   à recueillir avant toute suite.
+
+## Chantier TENSOR — fonctionnement sans TENSOR, validation de T5, interrupteur TENSOR (lot T5b), 16 décembre 2026
+
+Message du propriétaire, 9 h 59 : « je ne suis pas certain de vouloir le faire a toi de me guider. J'ai besoin que tu
+m'explique le fonctionnement si je n'ai pas envie d'utiliser TENSOR, si je veux utiliser mon propre clavier dans le
+sequenceur daw sans que TENSOR influe sur la lecture des notes et cv ». Réponse du chef de projet (décisions du 14 et
+du 15 décembre et code de `c76bf80`) : dans un nouveau morceau, mémoires vides, courbes à zéro, aucune liaison partant
+de TENSOR, son identique au bit près et coût processeur négligeable ; les courbes n'agissent que par une liaison de la
+MATRIX créée par l'utilisateur, jamais par RANDOM ; les CV envoyées par Reason au plugin ne passent pas par TENSOR ;
+limite : aucun interrupteur, une mémoire remplie joue dès la lecture de Reason, avec le clavier en voix unique, et on
+la fait taire en choisissant une mémoire vide ; changer de preset ou faire un RANDOM ne l'arrête pas.
+
+Questionnaires à cocher posés par Claude ; réponses lues vers 10 h 01 et 10 h 02 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Aujourd'hui, pour faire taire TENSOR, il faut choisir une mémoire vide. Voulez-vous ajouter un bouton TENSOR ON/OFF ? » (options « Oui, maintenant (Recommandé) », « Après l'essai dans Reason », « Non, garder tel quel ») | « Oui, maintenant (Recommandé) » (« Codex prépare le plan pendant votre absence ; je vous le soumets avant tout code. Le gain de temps est réel : Codex ne fait rien en ce moment. ») | Lot T5b : interrupteur TENSOR ON/OFF, plan d'abord, aucun code avant approbation du plan. Remplace la décision du 15 décembre à 6 h 58 (« Non, la mémoire vide suffit »), qui réservait ce point à une demande du propriétaire. |
+| « Le bouton, si vous le voulez, viendrait par-dessus T5 sans le modifier. Validez-vous dès maintenant T5 comme nouvelle référence protégée ? » (options « Oui, valider T5 (Recommandé) », « Pas encore ») | « Oui, valider T5 (Recommandé) » (« Avec TENSOR au repos, vos sons restent identiques au bit près. L'essai dans Reason reste à faire. ») | Nouvelle référence du verrou : `source/` et `plugin/` du commit `c76bf80`, § 11 de `V1-DSP-FINAL-LOCK.md` ; amendement inscrit dans `V1-DSP-LOCK-AMENDEMENTS.md` ; `AGENTS.md` et le cadrage mis à jour. T6 (essai dans Reason) reste à faire. |
+| « Dans un nouveau morceau, le bouton TENSOR doit-il être sur ON ou sur OFF ? » (options « ON (Recommandé) », « OFF ») | « OFF » (« TENSOR ne joue jamais tant que vous ne l'allumez pas, même avec une mémoire remplie. ») | Valeur par défaut de l'interrupteur : OFF. |
+| « Quand TENSOR est sur OFF, que deviennent ses 4 courbes CV reliées au son ? » (options « Elles se taisent aussi (Recommandé) », « Elles continuent ») | « Elles se taisent aussi (Recommandé) » (« OFF coupe les notes et ramène les courbes au repos : TENSOR n'influe plus du tout sur le son. ») | Sur OFF : aucune note TENSOR et sources TENSOR A à D au repos. |
+| « Le bouton doit-il pouvoir être piloté depuis Reason (automation, ou câble CV par le Programmer) ? » (options « Oui (Recommandé) », « Non, seulement à la souris ») | « Oui (Recommandé) » (« Vous pourrez allumer ou couper TENSOR à un moment précis du morceau. Il rejoint les 7 réglages TENSOR déjà pilotables. ») | L'interrupteur est un réglage automatisable par l'hôte. |
+
+Consigne : [`docs/TENSOR/CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md).
