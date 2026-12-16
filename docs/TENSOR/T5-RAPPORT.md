@@ -616,3 +616,68 @@ index ac985b5d..1da0b8a2 100644
 - **Périmètre.** Les 17 fichiers de T1, `source/core/`, `source/dsp/`, `Engine.h` et les formats sont conservés. Le relevé par envoi documente les changements de dénominateurs. Les [adaptations déclarées](../REMISE-EN-ORDRE-CI.md) préservent les critères. Aucun retrait, aucun changement de `tests/known_failures.txt`, aucun seuil assoupli. Aucun verdict d’écoute ou de recette dans Reason.
 
 La reprise a utilisé une copie Git indépendante sur le même Mac après le blocage de la lecture de Documents. La publication par le connecteur GitHub recrée les métadonnées des commits. Les arbres Git du code et du relevé ont été vérifiés à l’identique. ARCH-G4 n° 487 et R2-B2 n° 222 ont été déclenchés sur `edbb8d78`. Le verdict attendu pour la poursuite est celui du Mac.
+
+## Envoi 7 · 16 décembre 2026
+
+**Passage Mac [26bdeda1-1](./PASSAGES-MAC/26bdeda1-1/resultats.txt) conforme en 14 min 57 s.** T5 **28/28**. Commit local `26bdeda1b16de2c58c62a925fb602f2d4e8a3a28`. [Empreintes et archive](./PASSAGES-MAC/26bdeda1-1/empreintes.txt), [machine](./PASSAGES-MAC/26bdeda1-1/machine.txt), [mesures CPU](./PASSAGES-MAC/26bdeda1-1/cpu.txt). Les arbres de l’envoi précédent correspondent aux publications `c76bf801` et `edbb8d78`. Le préfixe du dossier personnel est abrégé en `~` pour RP-LANG-01 dans la copie publique. Archive vérifiée, barrière intégrale.
+
+**Envoi documentaire seul.** Les six empreintes de `26bdeda1` et celles de `3889727d` et de la publication `c76bf801` sont identiques. Le diff intégral ci-dessus a été vérifié sur les deux commits publics. Le [registre](PASSAGES-MAC/REGISTRE.md) conserve les onze passages effectués de E0 à E7, dont les trois refus. Aucun passage du même commit n’a été relancé.
+
+| Contrôles | Résultat du passage final |
+|---|---|
+| T5 | 28/28, mêmes résultats et libellés qu’en E6. Le volet instrumenté reste en attente. |
+| T1, T2, T3 | 36/36 dont TENSOR-COPY-01, 21/21, 20/20. Les 17 empreintes du moteur T1 sont intactes. |
+| R1 et verrou | T5-R1-01, LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01, G-18 et G-18w PASS. Bit altéré détecté. |
+| Inventaire | 660 résultats, aucun absent ou doublon. Neuf exceptions documentées et les 19 échecs individuels de la référence Mac. |
+| Comparaison E6 → E7 | Sur les 19 lignes, 16 identiques et trois variations de durées seulement, MX-COST-01, BL-COST-01 et S-COST-01. Mêmes motifs et dénominateurs. RP-GEST-01 reste à un écart sur 80 gestes de 31 familles. |
+| Barre et TENSOR | UNDO et REDO 78 px, PEAK 204 px et zéro troncature sur 15, 56 configurations de barre. Zéro écart de géométrie sur 48 contextes TENSOR. Les 12 PNG de l’archive ont les mêmes SHA-256 que ceux d’E6, y compris les captures à 960 px. |
+| BL-MEM-01 | PASS, deux banques conservées après 20 APPLY pour deux au plus. Le résultat GitHub du n° 484 avec trois banques reste signalé à titre informatif. |
+| BL-FLUID-01 | PASS, opération la plus lente 13,9 ms. Arrêts de 7,7 ms pendant APPLY et 8,5 ms pendant CREATE, limite 50 ms. |
+
+### Mesures finales
+
+T2-CPU-01 et T3-CPU-01 PASS. 32 cas valides et huit remplacements, 114 688 prises T3 vérifiées, signaux identiques. **0 cas invalide au premier essai, 0 reprise, 0 non concluant, 6,649 s ajoutées.** Recalcul des largeurs et médianes sur les 84 lignes statistiques des 42 décisions. Aucun dépassement du produit. Le tableau donne les plus grands écarts appariés observés par limite, en points de temps de bloc.
+
+| Situation | Médiane | Limite | 95e centile | Limite |
+|---|---:|---:|---:|---:|
+| À vide | +0,024975 | +0,5 | +0,020325 | +1 |
+| En charge | +0,162450 | +2 | +0,187350 | +5 |
+| Témoin ralenti à vide | +7,493775 | +0,5 | +7,334400 | +1 |
+| Témoin ralenti en charge | +7,493775 | +2 | +7,375050 | +5 |
+
+CPU-NEG-01 PASS. Les deux cas ralentis sont valides et refusés. À vide, les maxima du produit viennent de T2 Init à 96 kHz, blocs de 64 pour la médiane et de 512 pour le 95e centile. En charge, ils viennent de T3 Cross Metal à 96 kHz par blocs de 64.
+
+T5-COST-01 PASS. Recalcul des quatre séries sur les 300 mesures actives de chacune. Les limites portent sur la médiane (8 ms) et le 95e centile (16 ms). Le maximum de 23,263 ms à 1 440 en CV A figure dans le relevé.
+
+| Cas | Médiane (ms) | 95e centile (ms) | Maximum (ms) | Surface TENSOR maximale (px) | Repos | Masqué | Reconstructions barre / grille |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1440 KEYS | 0,583 | 3,108 | 3,866 | 42057 | 1/30 | 0/30 | 0 / 0 |
+| 1440 CV A | 1,547 | 4,648 | 23,263 | 229149 | 1/30 | 0/30 | 0 / 0 |
+| 960 KEYS | 0,379 | 2,012 | 4,693 | 31464 | 1/30 | 0/30 | 0 / 0 |
+| 960 CV A | 1,648 | 4,771 | 10,517 | 282760 | 1/30 | 0/30 | 0 / 0 |
+
+Durées brutes de dessin intégral de la grille, en µs, extraites de `out/t5/t5_ui.log`. Chaque série contient le premier dessin à froid puis 30 dessins. Une seule construction du fond par série. Relevé indicatif, sans verdict de coût.
+
+```text
+DESSIN grille 1024 KEYS echelle 1.0 us 7020.542 2168.500 2172.792 2156.125 2108.917 2125.500 2137.625 2138.875 2109.750 2116.333 2163.333 2132.916 2127.208 2150.834 2141.958 2112.167 2105.916 2146.042 2126.916 2121.000 2159.459 2138.791 2111.084 2147.416 2142.542 2148.708 2135.750 2193.125 2118.667 2144.792 2165.916 plaques=1
+DESSIN grille 1024 CV-A echelle 1.0 us 5780.625 2012.917 1997.125 1982.666 2010.708 1996.709 1977.167 2026.041 1988.250 2011.584 2007.542 2017.542 2012.667 1996.791 2058.084 2117.291 2010.584 2022.084 2000.334 1980.208 1984.416 1987.417 2011.334 2025.375 2004.292 2028.750 2046.959 2044.125 2058.833 2088.542 2023.125 plaques=1
+DESSIN grille 614 KEYS echelle 1.5 us 9164.083 2870.541 2827.834 2774.792 2778.667 2820.542 2818.084 2810.667 2785.583 2790.291 2823.166 2802.666 2796.375 2803.583 2831.000 2824.000 2782.708 2832.417 2805.417 2828.458 2795.542 2784.833 2812.583 2939.000 2983.583 2771.875 2754.625 2758.375 2721.583 2792.292 2783.875 plaques=1
+DESSIN grille 614 CV-A echelle 1.5 us 8031.291 2581.000 2602.250 2551.666 2576.792 2613.083 2614.167 2590.958 2594.250 2606.542 2630.792 2641.042 2605.375 2617.917 2638.000 2592.667 2631.125 2672.791 2656.584 2683.292 2634.709 2664.167 2662.584 2655.875 2640.458 2681.917 2670.458 2678.542 2645.708 2743.125 2685.709 plaques=1
+```
+
+### Projet d’amendement du verrou · § 11 proposé, à valider
+
+**Aucun changement du verrou à ce stade.** La référence reste `1d6adf52`. Proposition à soumettre au propriétaire après relecture de Claude et traitement de la vérification sous RTSan.
+
+| Élément | Proposition pour T5 |
+|---|---|
+| Référence du moteur | Arbre `source/` du commit publié [c76bf801](https://github.com/Labtechno/SUBDESTRUCKT/commit/c76bf801a9046b4a28a27444a31414039852d0a4), empreinte `8fe567ba1baabdb1468279d3da6f38b6c87b1b22`. § 10 complété uniquement par S01 à S04 du plan `08b4cb7`. Les données de lecture alimentent l’affichage sans modifier le calcul sonore. |
+| Processeur associé | Arbre `plugin/` du même commit, empreinte `882f18530cbf3646c35c079de410a76362ed7556`. P01 et P02 seulement, pour les gestes différés, la projection et la copie. |
+| Invariants | Moteur T1 figé, DSP et cœur inchangés. 735 paramètres sonores dans le même ordre et 46 réglages de projet avec préfixe TENSOR, sept automatisables et 39 enregistrés avec le projet. Toujours 37 sources de modulation, aucune destination ni famille TENSOR. Protection des liaisons Source et Via lors de RANDOM sonore. |
+| États | Lecture v1 à v9. Projet en v9 lorsque TENSOR diffère du défaut, sinon v8, v7 ou v6 suivant le § 9. Presets sonores en v6 à v8. Historique commun. |
+| Compilation | Conserver `source/tensor/Sequencer.cpp` et `source/core/TensorComposition.cpp` sans contraction des multiplications-additions ni calcul rapide. |
+| Preuve sur le Mac | Passages conformes [3889727d-1](PASSAGES-MAC/3889727d-1/empreintes.txt) et [26bdeda1-1](PASSAGES-MAC/26bdeda1-1/empreintes.txt). T5-R1-01 à TENSOR par défaut identique à `755d9a5`, 84 paires et 84 à pont vide forcé, T1, T2, T3 et trois LOCK complets. |
+
+**Réserves maintenues.** Conserver les réserves des § 2, 3, 9 et 10, dont le premier échec de T2-CPU-01 au n° 455, et les occurrences CPU consignées plus haut. La barrière brute conserve les 19 échecs historiques. Les deux refus de disposition et le refus du témoin de courbe sont archivés. Le volet RTSan de T5-RT-01 n’a pas été exécuté. Il reste à organiser avec son témoin négatif sur décision du propriétaire avant clôture. La recette R7 dans Reason, les entrées CV et l’écoute relèvent de T6 et exigent une autorisation distincte.
+
+**Suite proposée.** Claude vérifie les relevés et propose au propriétaire un passage indépendant avec le lanceur Mac. Si le propriétaire valide ultérieurement l’amendement, la comparaison de référence proposée devient `git diff c76bf801 -- source/` vide hors changements autorisés. Toute modification ultérieure du moteur ou du processeur reste soumise à autorisation préalable et au rapport requis. Les documents du verrou et AGENTS.md sont inchangés par ces deux envois.
