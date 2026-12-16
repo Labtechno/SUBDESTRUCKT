@@ -731,8 +731,9 @@ l'attend, je lis le résultat. Rien à installer sur votre Mac. »). Questions e
 #### Message à coller dans Codex
 
 ```text
-Décision du 16 décembre vers 9 h 02, après vérification de Claude : envois 6
-et 7 conformes. Le contrôle RTSan de T5-RT-01 se fait sur GitHub, en
+Décisions du 16 décembre vers 9 h 05, après vérification de Claude : envois 6
+et 7 conformes. Construis d'abord la version d'essai pour Reason et ouvre
+l'installateur. Ensuite, le contrôle RTSan de T5-RT-01 se fait sur GitHub, en
 arrière-plan, comme le plan le prévoyait.
 
 Fais git pull, puis lis « Fin de T5 : volet RTSan sur GitHub » à la fin de
@@ -754,14 +755,20 @@ le bloc « RAPPORT POUR CLAUDE ».
    lignes du journal RTSan (T5-RT-01 et témoin). Un témoin négatif qui ne détecte rien, ou une alerte RTSan sur le
    code de T5 : ne rien corriger, rapport au chef de projet.
 5. **Machines de GitHub.** Un job annulé faute de machine se relance ; ce n'est pas un échec.
-6. **Mac occupé.** Le propriétaire construit en ce moment une version d'essai sur le Mac. Ne lancer aucun passage Mac
-   avant qu'il ait collé ce message : il le colle une fois sa construction terminée.
+6. **Essai privé d'abord, lancé par Codex** (message du propriétaire de 9 h 05 : « Toutes ces actions doivent être
+   faites par codex »). Avant le volet RTSan, dans la copie `~/DEV/SUBDESTRUCKT` du propriétaire :
+   `cd ~/DEV/SUBDESTRUCKT && git pull -q --ff-only && bash tools/local-build/try_workflow_macos.sh --juce-licence=starter --commit=96b36a4b610c4a5367341244fb34bacf7fd1e407`.
+   Ne rien lancer d'autre pendant cette construction, et aucun passage Mac avant sa fin. Si le script s'arrête,
+   rapporter son message sans le contourner. Quand l'installateur s'ouvre, le dire au propriétaire en une phrase :
+   c'est lui qui ferme Reason, suit l'installateur et saisit son mot de passe. Codex ne clique pas dans l'installateur,
+   ne saisit aucun mot de passe et ne juge pas l'onglet à sa place. Porter au rapport le dossier `essai-96b36a4-…`,
+   la version affichée et le verdict de pluginval.
 7. **Hors de ce travail.** L'amendement du verrou (§ 11 proposé) n'est pas validé : la référence reste `1d6adf52`.
    Aucune autre modification du produit sans nouvelle demande du propriétaire.
 
 ```text
 RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
-Fait : volet RTSan de T5-RT-01 ajouté au passage GitHub
+Fait : essai privé construit (dossier, version, pluginval), puis volet RTSan de T5-RT-01 ajouté au passage GitHub
 Commits : <sha court publié> <titre>
 Fichiers modifiés : <liste>
 Passage Mac : <sans objet, ou commit, verdict, archive et SHA-256>
