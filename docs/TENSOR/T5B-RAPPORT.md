@@ -202,3 +202,36 @@ Vérification arithmétique du seul polynôme, sans signal audio. Pour chaque po
 - Publication limitée au rapport et aux deux nouveaux tracés. Les six empreintes restent celles du [passage conforme 2f701b81-1](PASSAGES-MAC/2f701b81-1/empreintes.txt). Envoi 3 non commencé, référence `c76bf80` maintenue. Aucun accès à Reason ni à l’installateur.
 
 **Proposition au propriétaire après relecture de Claude.** Autoriser une correction locale empêchant les fusions dans le seul calcul neuf des poids et des inversions de fondu. Contrôler les instructions compilées avant toute nouvelle mesure. Conserver intégralement le banc, le témoin, le fonctionnement historique de la garde DC, les options globales, la durée et les seuils. Si la différence persiste, arrêter de nouveau avant toute autre intervention.
+
+## Envoi 2 · 16 décembre à 14 h 53 · Arrêt après vérification des instructions du fondu
+
+**Même écart à 8 488.** Le propriétaire a autorisé dans la conversation une intervention locale supplémentaire après le [rapport a513336a](https://github.com/Labtechno/SUBDESTRUCKT/commit/a513336a084ec75be79a759efd4025dc9e68933e). Réponse du 16 décembre vers 14 h 53 « Oui, corriger localement et vérifier (Recommandé) ». Portée de la question « empêcher ces fusions uniquement dans le calcul neuf du fondu, à vérifier le code compilé avant un nouvel essai, puis à reprendre si l’identité exacte est obtenue ». L’identité exacte manque toujours. Aucun autre essai ni autre changement du produit après le constat.
+
+### Correction et contrôle avant exécution
+
+Le réordonnancement du gain de l’essai de 14 h 48 reste en place. Depuis l’arbre `d9d56d47`, la seule modification du code est dans `source/engine/Engine.h`, lignes 337–351, sept lignes ajoutées. Dans `TensorFade::progress` et `TensorFade::weight`, `#pragma clang fp contract(off)` s’applique uniquement au corps de chacune des deux fonctions. Les expressions et la durée ne changent pas. [Étude, point 1](T5B-FONDU.md#proposition-de-remplacement-du-critère) « Même ordre arithmétique en double, sans contraction flottante. » Le témoin, le banc, les options globales, le parcours ordinaire et la garde DC restent intacts.
+
+Lecture de `Engine.cpp.o` sur le Mac avec `otool -tvV`, avant exécution. Les adresses indiquées ci-dessous sont celles de cet objet, en hexadécimal.
+
+| Calcul neuf | Avant | Après, dans le rendu hôte | Après, dans le calcul de modulation |
+|---|---|---|---|
+| Courbe quintique | Deux multiplications et additions fusionnées | Multiplications et additions distinctes, additions à `e2c8` et `e2d4` | Additions à `1090c` et `10918` |
+| Inversion avant la fin | Addition du produit en une opération | Soustraction, multiplication, addition à `e530`, `e534`, `e538` | Même ordre à `10a3c`, `10a40`, `10a44` |
+
+L’objet du banc `Audio.cpp.o` est identique octet pour octet à celui de 14 h 48, SHA-256 `5b5aa3d77cb36d2c88d20083687847e6b96ffb89c3fd3bb9a3e75276edcdf169`. Les opérations fusionnées de la garde DC des deux canaux restent aux décalages `e7c0` et `e81c` dans le moteur, comme dans le parcours historique. Aucun changement de `source/dsp/` ni de `source/tensor/`.
+
+### Verdict et conservation des preuves
+
+Une exécution isolée de `t5b_audio trans3 --transient`, de 14 h 53 min 37 s à 14 h 53 min 38 s, sortie 1. **Coupure 30/32, retour 32/32, note seule 4/4.** Sur les 68 comparaisons, zéro saut excessif dans les deux fenêtres. Rapport maximal 1,000000. Les contre-épreuves de bascule nette dépassent le témoin dans les 32 cas de chaque sens. Aucune différence avant garde DC avec le retrait physique dès N. L’identité de la sortie complète avec le témoin indépendant échoue en coupure de la source B à 44,1 kHz. Une trame, 8 488, canaux gauche et droit, produit `0x363782e5` et témoin `0x363782e4`, écart 2⁻⁴² par canal. Les 856 062 autres valeurs routées correspondent. Les exports PCM 24 bits sont identiques.
+
+Les trois sorties texte, les trois tableaux de 68 mesures et les trois enregistrements des échantillons sont identiques octet pour octet, vérification effectuée sur les fichiers conservés séparément. La série de 14 h 25 demeure le premier refus. La correction du gain puis la suppression vérifiée des fusions du fondu ne suffisent donc pas à expliquer la divergence. **La responsabilité de la garde DC reste à établir.** La comparaison avant garde dès N porte sur le retrait physique, sans relever les états internes en double depuis l’origine face au témoin.
+
+![Écart par trame pour la coupure de la source B](T5B-CAPTURES/a513336a-fb804c22-identite-1x.png)
+
+[Tracé 1×](T5B-CAPTURES/a513336a-fb804c22-identite-1x.png) · [2×](T5B-CAPTURES/a513336a-fb804c22-identite-2x.png) · [Mesures identiques aux trois essais](T5B-CAPTURES/e1a56afa-486d4be4-fondu-5ms-transitoires.tsv) · [Extrait du produit](T5B-CAPTURES/e1a56afa-486d4be4-fondu-5ms-produit-B-44100-float32.wav) · [Extrait du témoin](T5B-CAPTURES/e1a56afa-486d4be4-fondu-5ms-temoin-B-44100-float32.wav). Les deux nouveaux extraits comparés aux deux fichiers déjà versés sont identiques à leurs homologues.
+
+- Base `a513336a084ec75be79a759efd4025dc9e68933e`, arbre de travail non publié `fb804c2253643d72699d34438eacee9790822d10`, sous-arbre source `2ee791f45fc7ccdf3a8963d2c1a490e606cb5964`. Copie `work/T5b-20261216-145310/envoi-2-inacheve.patch`, SHA-256 `7692c1b1e9cd5175f498c92b7a6a903fd63832ceb558e26497dfc76e35a4a917`, applicabilité vérifiée sur cette base. Objet moteur `851959724456a7eb2b505aba95369730d194b35d09fdddadf6a334857e73e02b`. Exécutable `26d818b439e67e722877e1b02bfe952879eae2b5bc8b70d5235332886d9aa109`.
+- Preuves locales dans `outputs/T5b-20261216-145310/`, les deux précédentes séries restent dans les dossiers `142533` et `144811` du même jour. Les SHA-256 des traces sont ceux indiqués au relevé de 14 h 48. Trois refus isolés du sous-contrôle de T5B-NOTE-01 avec fondu de 5 ms. Aucun passage Mac complet de l’envoi 2, aucune mesure CPU ou RTSan du candidat et aucun des 17 résultats T5B acquis. Le test historique `probeTensorMatrix` reste à contrôler sur les deux lignes intégrales de MO3-MSG-01 et T2-UI-01. Aucun autre témoin historique ajouté.
+- Seuls ce rapport et les deux nouveaux tracés sont publiés. Les six empreintes restent celles du passage conforme `2f701b81-1`. Le code de l’envoi 2 reste local et l’envoi 3 n’a pas commencé. Le verrou `c76bf80` est inchangé. Aucun accès à Reason ni à l’installateur.
+
+**Prochaine décision proposée après relecture de Claude.** Un diagnostic séparé, uniquement sur copie, pourrait comparer les entrées en double de la garde DC depuis l’échantillon zéro puis isoler les deux ordres d’arrondi de cette garde sur une même suite d’entrées. Cette comparaison nécessiterait une nouvelle autorisation. Aucune modification du DSP historique, du témoin, du banc ou des seuils proposée à ce stade.
