@@ -1161,3 +1161,31 @@ Question à cocher posée par Claude ; réponse lue vers 15 h 01 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Si Codex prouve, sans rien modifier, que l'écart vient du vieux filtre de sortie (calculé ainsi depuis toujours), autorisez-vous Codex à aligner le contrôle sur ce calcul historique ? Le plugin ne change pas, et l'identité exacte reste exigée. » (options « Oui, si c'est prouvé (Recommandé) », « Me redemander après la preuve ») | « Oui, si c'est prouvé (Recommandé) » (« Codex continue seul si la preuve est complète. Sinon, il s'arrête. Le calcul neuf du fondu reste vérifié indépendamment ; je contrôle la preuve après coup. ») | Seulement si toutes les conditions de preuve sont réunies : la seule garde DC du témoin reprend exactement l'arithmétique de la garde historique figée. Produit, `source/dsp/`, fondu du témoin, seuils, barrière et exigence d'identité float32 inchangés. Sinon : arrêt et rapport. Modalités : [`CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md), « Garde DC historique : diagnostic, puis alignement du témoin ». |
+
+## Chantier TENSOR, lot T5b — preuve de la garde DC vérifiée, ancien test UI04-DECO à mettre sur ON, 16 décembre 2026
+
+Rapports de Codex `0444c47` (15 h 23) et `27a1885` (15 h 32), relayés à 15 h 38 ; documents, preuves et captures
+seulement, six empreintes du produit identiques à celles du passage `2f701b81-1`.
+
+Vérification du chef de projet (preuve demandée par la décision de 15 h 01) : recalcul indépendant, sur une autre
+machine (Linux, x86-64), des 28 672 lignes de la scène en échec (14 336 trames × 2 canaux), à partir des entrées
+relevées et du coefficient `0x3feffa2a907a281c`. Entrées du produit et du témoin identiques sur toutes les lignes ; la
+forme fusionnée `std::fma(r, y1, x - x1)` reproduit au bit près toutes les sorties du produit, en double et en
+float32 ; la forme séparée reproduit au bit près toutes celles de l'ancien témoin. Premier écart en double à
+l'échantillon 4 ; seul écart float32 à 8 488 (`0x363782e5` contre `0x363782e4`). Le bilan des 68 relevés (34 scènes ×
+2 canaux, 974 848 positions) et les instructions `fmadd` relevées dans la garde figée compilée seule, dans l'objet de
+`c76bf80` et dans celui du candidat sont cohérents. Les quatre conditions sont réunies ; la seule garde du témoin a été
+alignée (note datée dans `T5B-FONDU.md`). Après l'alignement : 68 mesures conformes (coupure 32 sur 32, retour 32 sur
+32, note seule 4 sur 4), rapport maximal 1, identité float32 intégrale.
+
+Arrêt suivant, conforme : UI04-DECO (`tests/wrapper/Ui04Tests.cpp`, `testUi04Operations`) passe de PASS à FAIL avec
+12 refus de focus. Sur OFF, RUN, RESET et RESYNC des quatre pistes sont grisés comme le prévoit le plan (§ 4), et JUCE
+refuse le focus clavier à une commande désactivée. Le plan cite ce contrôle au § 7.4 (« sans réécriture de leurs
+assertions ») sans y prévoir de mise sur ON : la règle de 14 h 16, limitée aux contrôles absents du § 7, ne
+s'appliquait pas.
+
+Question à cocher posée par Claude ; réponse lue vers 15 h 43 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Un ancien test vérifie que les boutons RUN, RESET et RESYNC des 4 pistes TENSOR répondent au clavier. Sur OFF (réglage par défaut), ces boutons sont grisés, comme prévu : le test échoue. Le plan avait oublié ce cas. Codex peut-il mettre TENSOR sur ON au début de ce test, comme à 14 h 16 pour un autre ? Ce que le test vérifie ne change pas. » (options « Oui, et tout cas identique (Recommandé) », « Oui, ce test seulement », « Non ») | « Oui, et tout cas identique (Recommandé) » (« Même ajout sans arrêt pour un autre ancien test qui échouerait pour cette seule raison, avec un résultat identique à avant. Évite un nouvel arrêt pendant le passage complet. Je contrôle chaque cas après coup. ») | Une seule mise sur ON au départ de `testUi04Operations`, assertions inchangées, lignes de UI04-DECO et UI04-OPS identiques au relevé `2f701b81-1`. Jusqu'à la fin de T5b, même ajout sans arrêt pour tout contrôle historique cité au § 7 sans « activer » qui échoue pour cette seule raison : échec entièrement expliqué par un comportement d'OFF écrit dans le plan, une seule mise sur ON au début de sa préparation, rien d'autre changé, ligne et message identiques au relevé `2f701b81-1` (hormis les dénominateurs relevés selon le § 7.4). Modalités : [`CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md), « UI04-DECO et cas identiques du § 7 à mettre sur ON ». |

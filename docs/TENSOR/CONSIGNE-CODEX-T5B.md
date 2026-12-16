@@ -439,3 +439,53 @@ le bloc « RAPPORT POUR CLAUDE ».
    l'alignement, ou si la cause est autre. Seule exception, déjà prévue : un écart d'ordre des calculs dans le code neuf
    du produit relève de la règle de 14 h 46 (correction sans arrêt).
 9. **Le reste ne change pas.**
+
+## UI04-DECO et cas identiques du § 7 à mettre sur ON (décision du 16 décembre vers 15 h 43)
+
+**Constat du chef de projet.** Rapports `0444c47` et `27a1885` vérifiés : documents, preuves et captures seuls,
+empreintes du produit inchangées. Preuve de la garde DC recalculée de façon indépendante sur les 28 672 lignes de la
+scène en échec : les quatre conditions sont réunies, l'alignement de la garde du témoin est accepté. Arrêt sur
+UI04-DECO conforme : contrôle cité au § 7.4, hors de la règle de 14 h 16. Les corrections des bancs neufs (CC123,
+Gate) relèvent de la règle 3 de la phase 2 ; elles seront relues avec le code à la publication, comme les déclarations
+de `REMISE-EN-ORDRE-CI.md` (lignes 594 à 609) et les ajouts aux outils du passage (§ 8 du plan : juge, seuils et listes
+historiques intacts).
+
+**Décision du propriétaire** : « Oui, et tout cas identique (Recommandé) » (« Même ajout sans arrêt pour un autre ancien
+test qui échouerait pour cette seule raison, avec un résultat identique à avant. Évite un nouvel arrêt pendant le
+passage complet. Je contrôle chaque cas après coup. »). Question et portée dans
+[DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+### Message à coller dans Codex
+
+```text
+Décision du 16 décembre vers 15 h 43, après vérification de Claude : la preuve
+de la garde DC est acceptée. Ajoute la mise sur ON au départ de
+testUi04Operations, sans toucher à ses assertions, et fais de même sans
+t'arrêter pour tout ancien contrôle du § 7 qui échouerait pour cette seule
+raison. Reprends les envois 2 et 3.
+
+Fais git pull, puis lis « UI04-DECO et cas identiques du § 7 à mettre sur ON »
+à la fin de docs/TENSOR/CONSIGNE-CODEX-T5B.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md. Applique-les à la lettre et termine par
+le bloc « RAPPORT POUR CLAUDE ».
+```
+
+### Conditions
+
+1. **UI04-DECO.** Ajouter seulement la mise sur ON proposée par Codex (`TensorEnabled` à 1 par le paramètre, avant
+   tout geste du scénario) au départ de `testUi04Operations`. Assertions de focus et de présence inchangées. Lignes
+   complètes de UI04-DECO et UI04-OPS identiques au relevé `2f701b81-1`, fin de ligne comprise ; compteur TENSOR des
+   commandes non reliées revenu à 0.
+2. **Cas identiques, sans arrêt, jusqu'à la fin de T5b** : un contrôle historique cité au § 7 pour lequel le plan ne
+   prévoit pas « activer », si ces quatre points sont vrais :
+   a. son scénario faisait jouer TENSOR implicitement sous T5 ;
+   b. son échec s'explique entièrement par un comportement d'OFF écrit dans le plan (passage cité au rapport) ;
+   c. la correction est une seule mise sur ON explicite au début de sa préparation, avant son premier bloc et hors du
+      comptage des gestes ; aucune assertion, borne, seuil ni ligne du produit ne change ;
+   d. sa ligne de résultat et son message sont identiques au relevé `2f701b81-1`, fin de ligne comprise, hormis les
+      seuls dénominateurs dont le § 7.4 prévoit le relevé avant et après.
+3. **Trace.** Chaque cas est déclaré dans `docs/REMISE-EN-ORDRE-CI.md` (fichier, ligne, raison) et porté au rapport,
+   avec le passage du plan cité et la comparaison des lignes (octets et SHA-256).
+4. **Arrêt et rapport** si un point de 2 manque : échec qu'aucun comportement d'OFF écrit dans le plan n'explique,
+   mise sur ON insuffisante, ligne ou message différents.
+5. **Le reste ne change pas.**
