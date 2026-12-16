@@ -290,3 +290,40 @@ Questions pour le propriétaire : <ou aucune>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : <une ligne>
 ```
+
+## Témoins historiques à mettre sur ON (décision du 16 décembre vers 14 h 16)
+
+**Décision du propriétaire** : « Oui, et tout cas identique (Recommandé) » (« Même ajout d'une ligne ON au départ pour
+tout ancien test oublié du même genre, avec résultat identique à avant. Je contrôle chaque cas après coup. Évite
+d'autres arrêts. »). Question et portée dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+### Message à coller dans Codex
+
+```text
+Décision du 16 décembre vers 14 h 16, après vérification de Claude : ajoute la
+mise sur ON dans probeTensorMatrix, et fais le même ajout sans m'attendre pour
+tout ancien test du même genre, aux conditions écrites. Reprends les envois 2
+et 3.
+
+Fais git pull, puis lis « Témoins historiques à mettre sur ON » à la fin de
+docs/TENSOR/CONSIGNE-CODEX-T5B.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md. Applique-les à la lettre et termine par
+le bloc « RAPPORT POUR CLAUDE ».
+```
+
+### Conditions
+
+1. **`probeTensorMatrix`** (`tests/wrapper/R2OTests.cpp`) : `rig.set(ParamId::TensorEnabled, 1.0f);` après la ligne
+   6838, et rien d'autre dans la fonction.
+2. **Même genre** : un contrôle historique absent du § 7 dont le scénario faisait jouer TENSOR implicitement sous T5
+   (mémoire remplie, liaison TENSOR, lecture ou état écrit qui en dépend), et que le seul défaut OFF fait échouer.
+3. **Ajout permis** : une seule mise sur ON explicite au début de la préparation du scénario, avant son premier bloc,
+   hors du comptage des gestes, des notifications et de l'historique, comme le prévoit le § 7 (« Activer »). Aucune
+   autre ligne, aucune assertion, aucun seuil, aucun format attendu, aucune donnée d'entrée modifiés. Les témoins qui
+   doivent rester sans TENSOR restent au défaut.
+4. **Résultat identique** : le résultat et son message restent identiques à ceux du relevé `2f701b81-1`. Sinon, ou si
+   l'ajout ne suffit pas, arrêt et rapport.
+5. **Trace** : déclaration avant le passage dans `docs/REMISE-EN-ORDRE-CI.md` (fichier, fonction, ligne, identifiant du
+   résultat, raison, décision de 14 h 16 citée mot pour mot) et liste au rapport. Le chef de projet contrôle chaque cas
+   au rapport suivant ; un ajout qui ne tient pas annule la conformité de l'envoi.
+6. **Le reste ne change pas** : règles de la reprise de 14 h 04, de la phase 2 et règles de correction reconduites.

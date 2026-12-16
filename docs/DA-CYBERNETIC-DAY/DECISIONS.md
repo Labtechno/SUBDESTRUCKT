@@ -1096,3 +1096,19 @@ Questionnaire à cocher posé par Claude ; réponses lues vers 14 h 04 :
 |---|---|---|
 | « Après écoute des extraits a, b, c et d, quelle coupure voulez-vous quand on passe TENSOR sur OFF ou sur ON ? » (options « Fondu de 5 ms » : « Le plus court qui supprime le saut. » ; « Fondu de 12 ms » : « Plus doux, un peu plus lent. » ; « Coupure nette » : « Comme aujourd'hui : saut possible, le contrôle du plan est retiré. » ; présentées sans recommandation, choix d'écoute) | « Fondu de 5 ms » | Fondu de 5 ms des contributions des liaisons dont la Source ou le Via est TENSOR A à D, aux deux bascules, forme et règle d'arrondi de `T5B-FONDU.md`. L'exigence d'identité au bit près avec le retrait physique dès l'échantillon de la bascule est remplacée par les points 1 à 4 de « Proposition de remplacement du critère » de `T5B-FONDU.md` ; seuil du transitoire, T5B-DEFAULT-01, T5B-OFF-01 et T5B-ON-01 inchangés. |
 | « Pour faire ce fondu, Codex doit modifier une fonction de plus : le calcul de la sortie, dans un fichier déjà autorisé. Les contrôles ne baissent pas : sans bascule, le son reste identique au bit près. L'autorisez-vous ? » (options « Oui, autoriser (Recommandé) », « Non ») | « Oui, autoriser (Recommandé) » (« Seule cette fonction s'ajoute. Si une autre devenait nécessaire, Codex s'arrête et demande. ») | `Engine::renderSegment` (`source/engine/Engine.cpp`) ajoutée au périmètre S10, pour le seul fondu : suite à la fréquence hôte pour la part en transition, avant la garde DC et le limiteur, chemin ordinaire inchangé hors transition. Toute autre fonction hors liste : arrêt et rapport. |
+
+## Chantier TENSOR, lot T5b — témoins historiques à mettre explicitement sur ON, 16 décembre 2026
+
+Rapport de Codex daté de 14 h 13, relayé à 14 h 14 : envoi 2 repris puis suspendu (règle 3 de la reprise), rapport
+`3d2a5f6` (document seul). `probeTensorMatrix` (`tests/wrapper/R2OTests.cpp`, ligne 6834) prépare un projet avec
+quatre liaisons TENSOR ; avec le défaut OFF, ce projet s'écrirait en v10 alors que le contrôle historique exige v8 ;
+il faut mettre ce témoin explicitement sur ON (`rig.set(ParamId::TensorEnabled, 1.0f);` après la ligne 6838), comme le
+plan § 7 le prévoit déjà pour ses voisins du même fichier (« activer pour les deux masques », MO-DND-01, MO-POL-01).
+Constat du chef de projet : la fonction n'est pas dans la liste fermée du § 7, et le cas n'entre pas dans la règle
+reconduite des contrôles oubliés (nombre de paramètres seulement) : l'arrêt était conforme.
+
+Question à cocher posée par Claude ; réponse lue vers 14 h 16 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Un ancien test de la MATRIX suppose que TENSOR joue, ce qui était toujours vrai avant le bouton. Avec OFF par défaut, il faut juste lui ajouter une ligne « TENSOR sur ON » au départ. Ce qu'il vérifie ne change pas, et le plan le prévoyait déjà pour ses voisins. Autorisez-vous cette ligne ? » (options « Oui, et tout cas identique (Recommandé) », « Oui, ce test seulement », « Non ») | « Oui, et tout cas identique (Recommandé) » (« Même ajout d'une ligne ON au départ pour tout ancien test oublié du même genre, avec résultat identique à avant. Je contrôle chaque cas après coup. Évite d'autres arrêts. ») | Ajout autorisé dans `probeTensorMatrix`. Jusqu'à la fin de T5b, même ajout sans arrêt pour tout contrôle historique absent du § 7 dont le scénario faisait jouer TENSOR implicitement sous T5 : une seule mise sur ON explicite au début de sa préparation, avant son premier bloc et hors du comptage des gestes, sans autre changement ; résultat et message identiques au relevé `2f701b81-1`. Modalités : [`CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md), « Témoins historiques à mettre sur ON ». |
