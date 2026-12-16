@@ -1,0 +1,10 @@
+etiquette : cur-edbb8d7-1
+code : edbb8d781d5b37b7eb5b537028d4c1e143e755c8
+os : Mac OSX 15.8.3
+cpu : Apple M1 (Virtual) (3 coeurs physiques, 3 logiques)
+memoire : 7168 Mio
+juce : JUCE v9.0.6
+audio : 48000 Hz, blocs de 256
+rendu : image natif CoreGraphics, echelle 2, rendu force (lecture d'un pixel)
+repetitions : 30 (+ 5 de chauffe)
+mode : complet
