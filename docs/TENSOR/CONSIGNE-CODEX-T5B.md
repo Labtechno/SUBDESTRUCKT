@@ -160,3 +160,74 @@ Questions pour le propriétaire : <ou aucune>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : <une ligne>
 ```
+
+## Envoi 2 : étude du fondu (décision du 16 décembre vers 12 h 26)
+
+**Constat du chef de projet.** Envoi 1 vérifié et conforme. Arrêt de l'envoi 2 conforme à la règle 4. Le saut vient de
+la disparition immédiate de l'atténuation portée par la liaison ; la suppression physique d'une liaison en pleine
+lecture fait déjà le même saut dans T5.
+
+**Décision du propriétaire** : « Étudier un fondu court (Recommandé) » (« Codex propose d'abord 2 ou 3 durées avec de
+courts extraits audio, que vous écoutez sur votre téléphone. Vous choisissez, puis il code. Environ 1 h de plus avant
+de reprendre. »).
+
+### Message à coller dans Codex
+
+```text
+Décision du 16 décembre vers 12 h 26, après vérification de Claude : envoi 1
+conforme. Étudie sur document un fondu court à la coupure et au retour de
+TENSOR, avec 2 ou 3 durées et de courts extraits audio que j'écouterai sur mon
+téléphone. Aucun code de produit avant mon choix.
+
+Fais git pull, puis lis « Envoi 2 : étude du fondu » à la fin de
+docs/TENSOR/CONSIGNE-CODEX-T5B.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md. Applique-les à la lettre et termine par
+le bloc « RAPPORT POUR CLAUDE ».
+```
+
+### Cadre de l'étude (réponse à la question de Codex au chef de projet)
+
+1. **Champ du fondu.** Seulement les contributions des liaisons dont la Source ou le Via est TENSOR A à D, au moment
+   d'une bascule ON vers OFF et OFF vers ON (étudier les deux sens). Ne changent pas : la coupure des notes (Note Off
+   d'origine TENSOR et relâchement ordinaire, immédiats), la suppression manuelle d'une liaison, le jeu des courbes
+   pendant ON, tout le reste du son.
+2. **Forme.** Une durée fixe, en millisecondes, convertie en échantillons par une règle d'arrondi écrite ; une forme
+   écrite (linéaire ou autre, justifiée) ; aucune durée variable ni adaptative. Dire où se ferait le fondu dans les
+   fichiers déjà autorisés (S05–S10) ; tout fichier en plus du périmètre approuvé doit être signalé comme tel.
+3. **Exigences inchangées.** T5B-DEFAULT-01, T5B-OFF-01 (OFF dès le début du rendu, sans bascule : identité au bit près
+   avec le même morceau sans liaison TENSOR) et T5B-ON-01 (ON identique au bit près à `c76bf80`) restent tels quels. Le
+   contrôle du transitoire garde son seuil : le plus grand saut entre échantillons voisins autour de la bascule ne doit
+   pas dépasser celui du relâchement ordinaire correspondant. Les limites CPU et l'absence d'allocation en temps réel
+   restent les mêmes.
+4. **Exigence remplacée, à proposer.** Seule l'identité au bit près avec la suppression physique **dès l'échantillon de
+   la bascule** change. Proposer son remplacement : (a) pendant le fondu, la contribution de chaque liaison suit
+   exactement la courbe attendue, calculée à part par le banc, jusqu'à +0 exact (ou depuis +0 au retour) ; (b) à la fin
+   du fondu, plus aucune contribution, et des valeurs de destination identiques à celles du témoin sans liaison ; (c)
+   pour le signal audio après le fondu, le critère le plus strict tenable, justifié (par exemple identité une fois les
+   mémoires du son écoulées). Ce remplacement sera inscrit dans `docs/REMISE-EN-ORDRE-RETIRED-CRITERIA.csv` et
+   `docs/REMISE-EN-ORDRE-CI.md` avec la décision du propriétaire, après son choix.
+5. **Extraits audio** dans `docs/TENSOR/T5B-FONDU/` : WAV stéréo 48 kHz, 24 bits, 1 à 2 secondes chacun, sans
+   normalisation ni écrêtage, noms clairs en français. Pour la scène de mesure et pour au moins une scène musicale (un
+   des presets du corpus, courbe vers le volume puis vers une autre destination audible) : relâchement ordinaire de
+   référence, coupure nette actuelle, puis chaque durée proposée. Moins de 3 Mo au total. Rendus avec le code local de
+   l'envoi 2, non publié : préciser l'empreinte de l'arbre local utilisé.
+6. **Document** `docs/TENSOR/T5B-FONDU.md` : mesures des sauts pour chaque durée et chaque cas des 32 comparaisons,
+   coût CPU estimé, effet sur les témoins, critères remplacés proposés (point 4), fichiers concernés, temps de reprise
+   estimé. **Question au propriétaire** : la durée, présentée sans recommandation (choix d'écoute), en indiquant la plus
+   courte qui passe le contrôle du transitoire ; l'option « coupure nette » reste proposée.
+7. **Envoi** : un seul commit de documents et d'extraits ; six empreintes du produit inchangées, donc pas de passage
+   Mac. Puis arrêt et rapport. Reprise du code de l'envoi 2 seulement après le choix du propriétaire et la relecture du
+   chef de projet.
+
+```text
+RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
+Fait : étude du fondu
+Commit : <sha court> <titre>
+Durées étudiées : <liste> ; plus courte qui passe le transitoire : <durée>
+Extraits : <liste des fichiers>
+Critère remplacé proposé : <résumé>
+Fichiers du produit concernés : <liste, et hors périmètre éventuel>
+Questions pour le propriétaire : <liste>
+Questions pour le chef de projet : <ou aucune>
+Prochaine étape proposée : <une ligne>
+```

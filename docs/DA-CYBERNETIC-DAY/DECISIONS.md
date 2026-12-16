@@ -1049,3 +1049,29 @@ Questionnaire à cocher posé par Claude ; réponses lues vers 11 h :
 |---|---|---|
 | « Autorisez-vous Codex à coder le bouton TENSOR ON/OFF selon son plan (environ 8 à 12 h, Mac allumé) ? Cela touche au cœur protégé du plugin, comme prévu au plan. » (options « Oui, selon ce plan (Recommandé) », « Demander une révision », « Garder T5 sans bouton ») | « Oui, selon ce plan (Recommandé) » (« Codex code, contrôle sur votre Mac et s'arrête au moindre vrai problème. Je vérifie chaque envoi. ») | Code de T5b autorisé dans le seul périmètre de `T5B-PLAN.md` (`6a28fb1`) : S01–S10 de `source/` et P01–P02 de `plugin/` (levée du verrou § 11 pour ces seuls points), U01–U05, tests et outils listés aux § 7 et 8, ajouts de vérification à `.github/workflows/arch-g4.yml` décrits au § 8. Nouvelle référence du verrou seulement sur nouvelle décision. |
 | « Pendant T5, trois règles ont évité des arrêts inutiles : Codex corrige seul une erreur dans un test qu'il vient d'écrire, un ancien contrôle qui ne compte pas le nouveau réglage, ou un défaut de son propre code neuf, sans jamais toucher aux seuils. Les reconduit-on pour le bouton ? » (options « Oui, les reconduire (Recommandé) », « Seulement le code neuf », « Arrêt à chaque refus ») | « Oui, les reconduire (Recommandé) » (« Mêmes limites qu'en T5. Chaque refus reste inscrit, je contrôle tout après coup. Le travail avance la nuit. ») | Les règles de 1 h 39, 6 h 50 et 7 h 30 valent pour T5b, dans les termes transposés de `T5B-PLAN.md` § 10 (« À décider après relecture de Claude », question 2, points 1 à 3 et limites qui suivent). |
+
+## Chantier TENSOR, lot T5b — envoi 1 vérifié, arrêt de l'envoi 2 sur le saut à la coupure, étude d'un fondu court, 16 décembre 2026
+
+Rapport de Codex daté de 11 h 40, relayé à 12 h 07 : envoi 1 publié (`993c0fc`, relevé `65c7f06`), envoi 2 arrêté au
+contrôle du transitoire de T5B-NOTE-01 (rapport `095b40d`), aucun code de produit publié ; questions : au propriétaire,
+« autoriser une étude documentaire d’une courte transition du gain ? » ; au chef de projet, « comment encadrer cette
+transition et ses témoins sans affaiblir les exigences sonores ? ».
+
+Relevés du chef de projet :
+
+- **Envoi 1 conforme.** Passage `2f701b81-1` : six empreintes du produit identiques à celles des trois commits publiés
+  et à `c76bf80` ; 665 résultats, 637 PASS, 28 FAIL (les 19 échecs connus et les 9 échecs documentés de
+  `tests/known_failures.txt`), aucun verdict changé ou disparu par rapport à `26bdeda1-1`, cinq épreuves VST3 nouvelles
+  PASS (G-20a, G-20, G-22, G-21, G-19h) ; T1 36, T2 21, T3 20, T5 28, verrou 3 ; 42 essais CPU valides au premier essai,
+  recalculés sans écart. Empreinte de l'archive conforme au registre. Le workflow ARCH-G4 garde ses trois préfixes T3 et
+  y ajoute les trois de T5b et la référence `c76bf80` ; aucun contrôle retiré.
+- **Arrêt de l'envoi 2 conforme à la règle 4 de la phase 2.** Sur la scène de mesure (courbe TENSOR vers le gain de
+  sortie, profondeur −0,125), la coupure produit un saut jusqu'à 14,94 fois le plus grand saut du relâchement ordinaire,
+  dans les 32 cas avec liaison ; note seule identique. OFF et suppression physique de la liaison donnent le même signal
+  au bit près : le produit T5 fait déjà ce saut quand on supprime une liaison en pleine lecture.
+
+Question à cocher posée par Claude ; réponse lue vers 12 h 26 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Couper TENSOR en pleine lecture peut faire un clic quand une courbe agit sur le son. Que fait-on ? » (options « Étudier un fondu court (Recommandé) », « Garder la coupure nette », « Écouter d'abord la coupure nette ») | « Étudier un fondu court (Recommandé) » (« Codex propose d'abord 2 ou 3 durées avec de courts extraits audio, que vous écoutez sur votre téléphone. Vous choisissez, puis il code. Environ 1 h de plus avant de reprendre. ») | Étude sur document d'un fondu court des contributions TENSOR aux deux bascules, avec extraits audio ; aucun code de produit avant le choix de la durée par le propriétaire. Cadre : [`CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md), « Envoi 2 : étude du fondu ». |
