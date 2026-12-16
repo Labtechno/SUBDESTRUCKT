@@ -198,3 +198,33 @@ indiquait à tort que le volet RTSan n'avait pas été exécuté. Toute modifica
 un rapport distinct et une autorisation préalable du propriétaire ; celle de `plugin/`, sa décision explicite.
 Contrôle de non-modification pour les missions suivantes : `git diff c76bf80 -- source/ plugin/` vide, hors changements
 autorisés du lot en cours (remplace la référence `1d6adf52` du § 10).
+
+## 12. Amendement validé le 16 décembre 2026 (TENSOR, lot T5b)
+
+Le propriétaire a validé le 16 décembre 2026 vers 16 h 41 la nouvelle référence proposée dans
+[TENSOR/T5B-RAPPORT.md](TENSOR/T5B-RAPPORT.md), § « Proposition d’amendement du verrou · § 12 à soumettre au
+propriétaire » : question « T5b (bouton TENSOR On/Off) est vérifié et conforme sur votre Mac. Validez-vous cette version
+comme nouvelle référence protégée du plugin, à la place de celle de ce matin ? », option cochée « Oui, valider T5b
+(Recommandé) » (« Elle remplace la référence de ce matin. Toute modification future du moteur restera soumise à votre
+accord. ») ; décision recopiée dans `DA-CYBERNETIC-DAY/DECISIONS.md`.
+
+| Élément | Nouvelle référence |
+|---|---|
+| `source/` | arbre du commit `d1f7f359` (identifiant `6ccf720cbe47854663e5d57e7118642a1a1862bf`) : référence du § 11, plus S01 à S10 du plan T5b (`6a28fb1`) : `source/core/ParamTable.inc`, `StateCodec.h`, `StateCodec.cpp`, `PresetOps.cpp`, `source/engine/ModRuntime.h`, `ModRuntime.cpp`, `TensorBridge.h`, `TensorBridge.cpp`, `Engine.h` et `Engine.cpp` (interrupteur `tensor.enabled`, deux vues de la MATRIX, fondu quintique de 5 ms des seules contributions des liaisons TENSOR, gain de transition dans `Engine::renderSegment`) |
+| `plugin/` | arbre du même commit (identifiant `c2086c9fe2556532861b8a1a475095006c0ab23c`) : P01 et P02 du plan T5b (choix demandé exposé à la vue, RUN, RESET et RESYNC refusés sur OFF, révision lue avant les valeurs) |
+| `source/tensor/`, `source/dsp/` | inchangés depuis le § 11 ; copie figée T1 et garde DC intactes |
+| Paramètres | 782 : 735 bases sonores dans le même ordre et 47 bases de projet `tensor.*`, dont 8 automatisables ; le dernier, `tensor.enabled` (« TENSOR On/Off »), sur OFF par défaut |
+| Sources de modulation | 37, inchangées ; aucune destination ni famille ajoutée |
+| Format d'état | lit les versions 1 à 10 ; écrit la v10 seulement si nécessaire (bit différent du choix implicite, ou contenu TENSOR qui l'exige), sinon les formats minimaux ; anciens projets v8 et v9 rouverts sur ON si une mémoire est remplie ou si une liaison TENSOR existe en Source ou Via ; presets limités au son |
+| Tests de la référence | passages Mac conformes `2f701b81-1` (envoi 1) et `3399766d-1` (envois 2 et 3) : T5B 17 sur 17, dont T5B-DEFAULT-01 (84 rendus identiques à `755d9a5`), T5B-OFF-01 (identique au témoin sans TENSOR aux trois fréquences) et T5B-ON-01 (84 scènes identiques à `c76bf80`) ; T5 28 sur 28 ; T3 20 sur 20 ; T2 21 sur 21 ; T1 36 sur 36 ; LOCK-ST-01, LOCK-ST-02, LOCK-OFF-01 PASS ; mesures CPU conformes au premier essai ; transitoire à 5 ms conforme dans les 68 cas, identité float32 intégrale ; preuve de la garde native dans `TENSOR/T5B-GARDE-DC/` |
+| Compilation | options du produit inchangées ; calcul neuf du fondu sans contraction flottante (`#pragma clang fp contract(off)` dans `Engine.h`) |
+| Lieu du contrôle | passage sur le Mac du propriétaire, seul juge (`AGENTS.md`) |
+
+Réserves : la recette physique R7 dans Reason, l'essai des entrées CV, l'écoute du propriétaire et l'usage du bouton
+dans Reason restent à faire en T6 ; la barrière conserve les 19 échecs historiques de l'interface ; les trois premiers
+refus du fondu et le premier refus de UI04-DECO restent consignés dans `TENSOR/T5B-RAPPORT.md` ; à la validation, le
+contrôle RTSan de T5B-RT-01 sur GitHub n'avait pas encore tourné (lecture pour information) ; les réserves des § 2,
+§ 3, § 9, § 10 et § 11 restent inchangées. Toute modification ultérieure de `source/` exige toujours un rapport distinct
+et une autorisation préalable du propriétaire ; celle de `plugin/`, sa décision explicite. Contrôle de non-modification
+pour les missions suivantes : `git diff d1f7f359 -- source/ plugin/` vide, hors changements autorisés du lot en cours
+(remplace la référence `c76bf80` du § 11).

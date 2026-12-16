@@ -100,3 +100,13 @@ fonction » et « Projet d’amendement du verrou ». Deux commits modifient `so
 `376b2c7` (envoi 1) et `19e1285` (envoi 2), autorisés au préalable par le plan T5 approuvé et le feu vert du 15 décembre
 (décisions citées dans `DA-CYBERNETIC-DAY/DECISIONS.md`). Validé par le propriétaire le 16 décembre 2026 vers 10 h 01 :
 « Oui, valider T5 (Recommandé) ». `V1-DSP-FINAL-LOCK.md` est mis à jour : § 11, nouvelle référence du verrou.
+
+## Amendement du 16 décembre 2026 — TENSOR, lot T5b
+
+Liste par repère, preuves et proposition : [TENSOR/T5B-RAPPORT.md](TENSOR/T5B-RAPPORT.md), § « Écarts du produit par
+rapport au verrou » et « Proposition d’amendement du verrou · § 12 à soumettre au propriétaire ». Un seul commit modifie
+`source/` et `plugin/` depuis `c76bf80` : `d1f7f359` (envoi 2 ; 17 fichiers, repères S01 à S10, P01, P02 et U01 à U05),
+autorisé au préalable par le plan T5b approuvé, le feu vert du 16 décembre vers 11 h et les décisions du fondu de
+12 h 26 et 14 h 04 (citées dans `DA-CYBERNETIC-DAY/DECISIONS.md`). Validé par le propriétaire le 16 décembre 2026 vers
+16 h 41 : « Oui, valider T5b (Recommandé) ». `V1-DSP-FINAL-LOCK.md` est mis à jour : § 12, nouvelle référence du
+verrou.

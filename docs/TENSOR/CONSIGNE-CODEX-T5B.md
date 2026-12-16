@@ -489,3 +489,44 @@ le bloc « RAPPORT POUR CLAUDE ».
 4. **Arrêt et rapport** si un point de 2 manque : échec qu'aucun comportement d'OFF écrit dans le plan n'explique,
    mise sur ON insuffisante, ligne ou message différents.
 5. **Le reste ne change pas.**
+
+## Fin de T5b : nouvelle référence et installateur d'essai (décisions du 16 décembre vers 16 h 41)
+
+**Constat du chef de projet.** Clôture vérifiée : passage `3399766d-1` conforme (barrière, résultats et CPU
+recalculés), arbre publié de `d1f7f359` identique à l'arbre mesuré, archive conforme au registre, sept lignes
+historiques identiques, 17 fichiers du produit autorisés, zones intouchables inchangées. Détail dans `DECISIONS.md`.
+
+**Décisions du propriétaire** : « Oui, valider T5b (Recommandé) » ; « Nouvel installateur (Recommandé) ». Questions et
+portée dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md). Le verrou passe à `d1f7f359` (§ 12 de
+`V1-DSP-FINAL-LOCK.md`).
+
+### Message à coller dans Codex
+
+```text
+Décisions du 16 décembre vers 16 h 41, après vérification de Claude : T5b est
+validé, la nouvelle référence du verrou est d1f7f359 (§ 12). Construis le
+nouvel installateur d'essai privé de d1f7f359, sans le publier ni l'installer,
+puis relève le contrôle RTSan de GitHub quand il aura tourné.
+
+Fais git pull, puis lis « Fin de T5b : nouvelle référence et installateur
+d'essai » à la fin de docs/TENSOR/CONSIGNE-CODEX-T5B.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md. Applique-les à la lettre et termine par
+le bloc « RAPPORT POUR CLAUDE ».
+```
+
+### Conditions
+
+1. **Essai privé.** Dans la copie `~/DEV/SUBDESTRUCKT` du propriétaire :
+   `cd ~/DEV/SUBDESTRUCKT && git pull -q --ff-only && bash tools/local-build/try_workflow_macos.sh --juce-licence=starter --commit=d1f7f359bf415ade71debae4099a4f5a0cb0eb84`.
+   Ne rien lancer d'autre pendant la construction. Si le script s'arrête, rapporter son message sans le contourner.
+2. **Installateur.** L'ancien installateur de `96b36a4` n'est plus utilisé : ne pas le toucher, le propriétaire le
+   ferme. Quand le nouveau s'ouvre, le dire au propriétaire en une phrase : c'est lui qui ferme Reason, suit
+   l'installateur et saisit son mot de passe. Codex ne clique pas dans l'installateur, ne saisit aucun mot de passe et
+   ne juge pas l'onglet à sa place. Rien n'est publié ni diffusé.
+3. **Rapport.** Dossier `essai-d1f7f35-…`, version affichée, verdict de pluginval (rigueur 10) et SHA-256 du VST3 de
+   l'essai.
+4. **RTSan.** Quand ARCH-G4 a tourné sur la tête de la branche, porter au rapport son numéro, le verdict du job
+   RealtimeSanitizer et les lignes de T5B-RT-01, T5-RT-01, G-18rt et du témoin G-18rt-neg. Personne ne l'attend. Alerte
+   RTSan ou témoin muet : ne rien corriger, rapport au chef de projet. Un job annulé faute de machine se relance.
+5. **Hors de ce travail.** Aucune modification de `source/`, `plugin/`, `ui/` ni des tests, donc aucun passage Mac.
+   T6 (recette dans Reason) commence après l'installation, sur décision du propriétaire.

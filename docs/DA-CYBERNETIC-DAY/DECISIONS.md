@@ -1189,3 +1189,30 @@ Question à cocher posée par Claude ; réponse lue vers 15 h 43 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Un ancien test vérifie que les boutons RUN, RESET et RESYNC des 4 pistes TENSOR répondent au clavier. Sur OFF (réglage par défaut), ces boutons sont grisés, comme prévu : le test échoue. Le plan avait oublié ce cas. Codex peut-il mettre TENSOR sur ON au début de ce test, comme à 14 h 16 pour un autre ? Ce que le test vérifie ne change pas. » (options « Oui, et tout cas identique (Recommandé) », « Oui, ce test seulement », « Non ») | « Oui, et tout cas identique (Recommandé) » (« Même ajout sans arrêt pour un autre ancien test qui échouerait pour cette seule raison, avec un résultat identique à avant. Évite un nouvel arrêt pendant le passage complet. Je contrôle chaque cas après coup. ») | Une seule mise sur ON au départ de `testUi04Operations`, assertions inchangées, lignes de UI04-DECO et UI04-OPS identiques au relevé `2f701b81-1`. Jusqu'à la fin de T5b, même ajout sans arrêt pour tout contrôle historique cité au § 7 sans « activer » qui échoue pour cette seule raison : échec entièrement expliqué par un comportement d'OFF écrit dans le plan, une seule mise sur ON au début de sa préparation, rien d'autre changé, ligne et message identiques au relevé `2f701b81-1` (hormis les dénominateurs relevés selon le § 7.4). Modalités : [`CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md), « UI04-DECO et cas identiques du § 7 à mettre sur ON ». |
+
+## Chantier TENSOR, lot T5b — clôture vérifiée, nouvelle référence `d1f7f359` (§ 12), nouvel installateur pour T6, 16 décembre 2026
+
+Rapport de Codex daté de 16 h 22, relayé à 16 h 31 : T5b terminé ; commits `d1f7f35` (produit), `d1256da` (relevés et
+24 captures) et `e46967e` (clôture et proposition d'amendement du verrou). Vérification du chef de projet :
+
+- passage Mac `3399766d-1` conforme (1 101 s) : 682 résultats, 654 PASS et 28 FAIL (les 19 refus historiques de
+  l'interface et les 9 échecs documentés), ni nouvel échec ni résultat absent ; T5B 17 sur 17, T5 28 sur 28, T3 20 sur
+  20, T2 21 sur 21, T1 36 sur 36, verrou 3 sur 3, hôte VST3 5 sur 5 ;
+- arbre publié de `d1f7f359` identique à l'arbre mesuré (`6b2b9676…`) ; archive du Mac de SHA-256 égal au registre
+  (`2dffbcae…4a7b`) ; mesures CPU recalculées sans écart (42 essais, aucune reprise) ;
+- sept lignes historiques (UI04-DECO, UI04-OPS, MO3-MSG-01, T2-UI-01, T5-GATE-01, T5-LIVE-01, T5-SCOPE-01)
+  identiques octet pour octet au relevé `2f701b81-1` ;
+- depuis `c76bf80`, un seul commit du produit, `d1f7f35` : 17 fichiers autorisés (S01 à S10, P01, P02, U01 à U05),
+  653 ajouts et 139 retraits ; `source/dsp/`, `source/tensor/`, `tests/known_failures.txt` et
+  `tools/check_results.sh` inchangés ; construction modifiée pour les seules cibles de test ; outils du passage et
+  ARCH-G4 complétés sans assouplissement ; adaptations déclarées dans `REMISE-EN-ORDRE-CI.md` ; critère remplacé inscrit
+  au registre des critères retirés avec la décision de 14 h 04 ;
+- GitHub, pour information : constructions n° 511 et 512 annulées par des envois plus récents, n° 513 en file au
+  relevé ; contrôle RTSan de T5B-RT-01 pas encore exécuté.
+
+Questions à cocher posées par Claude ; réponses lues vers 16 h 41 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « T5b (bouton TENSOR On/Off) est vérifié et conforme sur votre Mac. Validez-vous cette version comme nouvelle référence protégée du plugin, à la place de celle de ce matin ? » (options « Oui, valider T5b (Recommandé) », « Pas encore ») | « Oui, valider T5b (Recommandé) » (« Elle remplace la référence de ce matin. Toute modification future du moteur restera soumise à votre accord. ») | Nouvelle référence du verrou : arbres `source/` et `plugin/` du commit `d1f7f359` (§ 12 de `V1-DSP-FINAL-LOCK.md`), à la place de `c76bf80` (§ 11). |
+| « Pour l'essai dans Reason (T6) : l'installateur resté ouvert sur votre Mac date d'avant le bouton On/Off. Que fait-on ? » (options « Nouvel installateur (Recommandé) », « Garder l'ancien ») | « Nouvel installateur (Recommandé) » (« Codex le prépare d'abord, sans le publier (attente estimée : moins d'une heure). Vous l'installez vous-même, Reason fermé. ») | Codex construit l'essai privé du commit `d1f7f359` avec le script d'essai, sans le publier ni l'installer ; l'installateur de `96b36a4` n'est plus utilisé. Modalités : [`CONSIGNE-CODEX-T5B.md`](../TENSOR/CONSIGNE-CODEX-T5B.md), « Fin de T5b : nouvelle référence et installateur d'essai ». |
