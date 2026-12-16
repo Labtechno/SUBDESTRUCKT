@@ -438,3 +438,9 @@ for (int n = 0; n < 32; ++n) {
 ```
 
 L’écart au centre des colonnes 16 et 17 est 1/124. Elles valent 33 296 puis 32 239 en UNI et 32 768 puis 32 768 en BI. Ailleurs la décroissance stricte est exigée. Les vérifications du geste, des octets et des deux côtés du centre restent intactes. Aucun changement du produit ni du critère.
+
+## TENSOR T5 · envoi 5 · 16 décembre 2026
+
+Déclaration préalable au passage Mac du [plan § 5 et § 8](TENSOR/T5-PLAN.md). `cmake/Plugin.cmake` ajoute TensorCompose et TensorDiagnostic à la vue de production et les bancs `tests/t5/Composition.cpp`, `Diagnostic.cpp` et `History.cpp` à l’exécutable JUCE. `Main.cpp`, `Support.h`, `check-inventory.sh` et `tests/expected_results.txt` ajoutent T5-PITCH-01, DRIFT, SCOPE, COMPOSE, DIAG, UNDO et ISOL. Vingt et un critères exigés. Les quatorze précédents et les contrôles historiques restent intacts.
+
+Vérifier la mutation, les demi-vies et l’avancement contre le séquenceur natif, les versions et portées de composition, l’écriture réelle du diagnostic sur des fichiers temporaires avec choix simulés, le prochain tirage, l’historique commun et la séparation du son et du morceau. Même lecture de télémétrie, mêmes limites CPU. Les temps de dessin de la grille restent informatifs jusqu’à E6.

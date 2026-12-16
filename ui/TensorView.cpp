@@ -1,4 +1,5 @@
 #include "ui/TensorView.h"
+#include "ui/FocusVisible.h"
 #include "ui/day/DayStyle.h"
 
 namespace sbd::ui {
@@ -64,16 +65,29 @@ void window(juce::Graphics& g, Rect b) {
 
 std::unique_ptr<SpaceView> makeTensorView(UiContext& c) { return std::make_unique<TensorView>(c); }
 
-TensorView::TensorView(UiContext& c) : SpaceView(c), grid_(c) {
+TensorView::TensorView(UiContext& c) : SpaceView(c), grid_(c), tracks_(c, false), mode_(c, true),
+                                            compose_(c), diagnostic_(c) {
   day::enable(*this);
   setTitle("TENSOR");
   grid_.onCommit = [this] { refreshState(); };
   addAndMakeVisible(grid_);
-  for (auto id : {Id::TensorPattern, Id::TensorResyncMode, Id::TensorTimingDivision, Id::TensorTimingSwing,
-                  Id::TensorMusicalPolicy, Id::TensorCurveAOutput, Id::TensorCurveBOutput,
-                  Id::TensorCurveCOutput, Id::TensorCurveDOutput,
-                  Id::TensorSwingPitch, Id::TensorSwingA, Id::TensorSwingB, Id::TensorSwingC, Id::TensorSwingD}) {
-    auto& cell = controls_[static_cast<std::size_t>(idx(id) - kNumSoundParams)];
+  addAndMakeVisible(tracks_);
+  addAndMakeVisible(mode_);
+  addAndMakeVisible(compose_);
+  compose_.onCommit = [this] { refreshState(); };
+  compose_.onDiagnostic = [this] { diagnostic_.open(*this); };
+  tracks_.accept = [this](int track, const auto&) { selectTrack(track); };
+  mode_.accept = [this](int linear, const auto& edit) {
+    tensor::Pattern pattern;
+    if (!edit.read(pattern)) return;
+    pattern.curves[drift_].linear = linear != 0;
+    juce::Component::SafePointer<TensorView> self(this);
+    ctx_.proc.editTensor(edit, pattern);
+    if (self) refreshState();
+  };
+  for (int i = kNumSoundParams; i < kNumParams; ++i) {
+    const auto id = static_cast<Id>(i);
+    auto& cell = controls_[static_cast<std::size_t>(i - kNumSoundParams)];
     cell = makeTensorControl(c, id);
     addAndMakeVisible(*cell);
   }
@@ -83,14 +97,15 @@ TensorView::TensorView(UiContext& c) : SpaceView(c), grid_(c) {
     b->onAction = [this](Cmd action) { onAction(action); };
     addAndMakeVisible(*b);
   }
+  selectTrack(0);
   bank_ = static_cast<int>(keys().shownBase()) / 8;
   refreshState();
 }
 
-TensorView::~TensorView() { cancelGestures(); }
+TensorView::~TensorView() { diagnostic_.cancel(); cancelGestures(); }
 
 void TensorView::showSubContext(int tab, int sub) {
-  if (tab == 0 && sub >= 0 && sub < tensor::curveCount) drift_ = sub;
+  if (tab == 0 && sub >= 0 && sub < tensor::curveCount) selectTrack(sub);
 }
 juce::String TensorView::subContextName(int tab, int sub) const {
   if (tab != 0 || sub < 0 || sub >= tensor::curveCount) return {};
@@ -99,6 +114,9 @@ juce::String TensorView::subContextName(int tab, int sub) const {
 
 void TensorView::cancelGestures() {
   grid_.cancelGesture();
+  mode_.cancelGesture();
+  tracks_.cancelGesture();
+  compose_.cancelGesture();
   for (auto& b : buttons_) b->cancelGesture();
   for (auto& c : controls_) if (c) cancelTensorGesture(*c);
 }
@@ -107,6 +125,7 @@ void TensorView::visibilityChanged() {
   if (isVisible()) {
     refreshState();
   } else {
+    diagnostic_.cancel();
     cancelGestures();
     idle_ = TelemetryWatch::kStalePolls;
   }
@@ -122,7 +141,7 @@ void TensorView::onAction(Cmd command) {
 }
 
 bool TensorView::targetHeld() const {
-  if (grid_.pending()) return true;
+  if (grid_.pending() || mode_.pending() || compose_.pending()) return true;
   for (const auto& b : buttons_)
     if (b->frozenTarget() >= 0) return true;
   return false;
@@ -135,6 +154,7 @@ void TensorView::loadDocument() {
       (edit_.target() == snapshot.target() || targetHeld())) return;
   documentValid_ = snapshot.read(pattern_);
   edit_ = std::move(snapshot);
+  if (documentValid_) compose_.sync(edit_);
 }
 
 void TensorView::refreshState() {
@@ -144,6 +164,7 @@ void TensorView::refreshState() {
 
 void TensorView::tick() {
   if (!isVisible()) return;
+  compose_.checkCapture();
   auto& previous = frames_[current_];
   auto& received = frames_[1 - current_];
   if (idle_ < TelemetryWatch::kStalePolls) ++idle_;
@@ -199,6 +220,7 @@ void TensorView::updateDisplay() {
   next.length = documentValid_ ? pattern_.length : 0;
   next.help = help_;
   if (documentValid_) grid_.sync(edit_, pattern_, f, next.live);
+  if (isVisible()) refreshGeneration();
   next.bank = keys().bank();
   if (next.bank >= 0) bank_ = next.bank;
   for (auto& b : buttons_)
@@ -222,6 +244,10 @@ void TensorView::resized() {
   transportPlate_ = plan.transport;
   layoutPattern();
   layoutTransport();
+  pitchPlate_ = plan.pitch;
+  driftPlate_ = plan.drift;
+  compose_.setBounds(plan.compose);
+  layoutGeneration();
   grid_.setBounds(plan.sequencer.getUnion(plan.curves));
   auto place = [this](Id id, TensorGrid::Zone zone) {
     control(id).setBounds(grid_.box(zone) + grid_.getPosition());
@@ -351,5 +377,201 @@ void TensorView::paint(juce::Graphics& g) {
   }
   g.drawImageTransformed(fixed_, juce::AffineTransform::scale(1.f / scale));
   paintReadout(g);
+  paintGeneration(g);
+}
+}  // namespace sbd::ui
+
+namespace sbd::ui {
+TensorTrackChoice::TensorTrackChoice(UiContext& c, bool mode)
+    : ctx_(c), labels_(mode ? juce::StringArray{"STEPPED", "LINEAR"} : juce::StringArray{"A", "B", "C", "D"}) {
+  setWantsKeyboardFocus(true);
+  setTitle(mode ? "STEPPED / LINEAR" : "CURVE A-D");
+  setMouseCursor(juce::MouseCursor::PointingHandCursor);
+}
+
+juce::Rectangle<int> TensorTrackChoice::keyBox(int i) const {
+  if (i < 0 || i >= labels_.size()) return {};
+  const int left = getWidth() * i / labels_.size();
+  return {left, 0, getWidth() * (i + 1) / labels_.size() - left, getHeight()};
+}
+
+void TensorTrackChoice::show(int i) {
+  if (i == selected_ || !juce::isPositiveAndBelow(i, labels_.size())) return;
+  selected_ = i;
+  repaint();
+}
+
+void TensorTrackChoice::paint(juce::Graphics& g) {
+  day::painter().tabs(g, getLocalBounds().toFloat().reduced(2), labels_, down_ >= 0 ? down_ : selected_);
+  if (focusShown(*this)) {
+    g.setColour(day::graphite);
+    g.drawRoundedRectangle(keyBox(selected_).toFloat().reduced(1), 3, 1.4f);
+  }
+}
+
+void TensorTrackChoice::cancelGesture() {
+  if (!pending()) return;
+  down_ = -1;
+  edit_.reset();
+  repaint();
+}
+
+void TensorTrackChoice::mouseDown(const juce::MouseEvent& e) {
+  if (!isEnabled() || pending() || !e.mods.isLeftButtonDown() || e.mods.isPopupMenu()) return;
+  juce::Component::SafePointer<TensorTrackChoice> self(this);
+  if (isShowing()) grabKeyboardFocus();
+  if (!self) return;
+  for (int i = 0; i < labels_.size(); ++i) {
+    if (!keyBox(i).contains(e.getPosition())) continue;
+    edit_ = std::make_unique<Edit>(ctx_.proc.beginTensorEdit());
+    down_ = i;
+    repaint();
+    break;
+  }
+}
+
+void TensorTrackChoice::apply(int i) {
+  if (!isEnabled() || !juce::isPositiveAndBelow(i, labels_.size())) return cancelGesture();
+  auto snapshot = std::move(edit_);
+  down_ = -1;
+  repaint();
+  if (!snapshot) snapshot = std::make_unique<Edit>(ctx_.proc.beginTensorEdit());
+  auto callback = accept;
+  if (callback && validTensorMemory(snapshot->target())) callback(i, *snapshot);
+}
+
+void TensorTrackChoice::mouseUp(const juce::MouseEvent& e) {
+  if (!pending()) return;
+  if (keyBox(down_).contains(e.getPosition())) apply(down_);
+  else cancelGesture();
+}
+
+bool TensorTrackChoice::keyPressed(const juce::KeyPress& k) {
+  using Key = juce::KeyPress;
+  const auto code = k.getKeyCode();
+  if (code == Key::escapeKey && pending()) return cancelGesture(), true;
+  if (pending() || !isEnabled()) return false;
+  int i = selected_;
+  if (code == Key::returnKey || code == Key::spaceKey) i = (i + 1) % labels_.size();
+  else if (code == Key::leftKey || code == Key::upKey) --i;
+  else if (code == Key::rightKey || code == Key::downKey) ++i;
+  else if (code == Key::homeKey) i = 0;
+  else if (code == Key::endKey) i = labels_.size() - 1;
+  else return false;
+  apply(juce::jlimit(0, labels_.size() - 1, i));
+  return true;
+}
+
+std::unique_ptr<juce::AccessibilityHandler> TensorTrackChoice::createAccessibilityHandler() {
+  struct Value final : juce::AccessibilityTextValueInterface {
+    explicit Value(TensorTrackChoice& c) : owner(c) {}
+    bool isReadOnly() const override { return false; }
+    juce::String getCurrentValueAsString() const override { return owner.labels_[owner.selected_]; }
+    void setValueAsString(const juce::String& s) override { owner.apply(owner.labels_.indexOf(s, true)); }
+    TensorTrackChoice& owner;
+  };
+  return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::comboBox,
+      juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] {
+        keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+      }), juce::AccessibilityHandler::Interfaces{std::make_unique<Value>(*this)});
+}
+
+void TensorView::selectTrack(int track) {
+  mode_.cancelGesture();
+  drift_ = track;
+  tracks_.show(track);
+  for (int i = 0; i < 24; ++i) {
+    auto& c = control(static_cast<Id>(idx(Id::TensorCurveAEnabled) + i));
+    if (i / 6 != drift_) cancelTensorGesture(c);
+    c.setVisible(i / 6 == drift_);
+  }
+  mode_.show(pattern_.curves[track].linear ? 1 : 0);
+  repaint(driftPlate_);
+}
+
+void TensorView::layoutGeneration() {
+  // Gabarit de droite de la planche V1, centré en disposition verticale.
+  const int x = pitchPlate_.getCentreX() - 196, y = pitchPlate_.getY(), d = driftPlate_.getY();
+  auto put = [&](Id id, int dx, int dy, int w, int h) { control(id).setBounds(x + dx, y + dy, w, h); };
+  put(Id::TensorMutationEnabled, 242, 6, 136, 28);
+  put(Id::TensorMutationRoot, 14, 47, 67, 52);
+  put(Id::TensorMutationScale, 85, 47, 134, 52);
+  put(Id::TensorMutationProbability, 233, 41, 64, 74);
+  put(Id::TensorMutationRange, 311, 41, 64, 74);
+  keyboard_ = {x + 14, y + 102, 205, 25};
+  seedPanel_ = {x + 14, y + 140, 181, 24};
+  put(Id::TensorSeedMode, 14, 165, 167, 30);
+  put(Id::TensorMasterSeedHi, 211, 135, 64, 74);
+  put(Id::TensorMasterSeedLo, 302, 135, 64, 74);
+  tracks_.setBounds(x + 207, d + 6, 171, 29);
+  mode_.setBounds(x + 263, d + 45, 114, 30);
+  for (int i = 0; i < 4; ++i) {
+    const auto at = [i](Id id) { return static_cast<Id>(idx(id) + i * 6); };
+    control(at(Id::TensorCurveAEnabled)).setBounds(x + 14, d + 45, 125, 30);
+    control(at(Id::TensorCurveAPolarity)).setBounds(x + 144, d + 45, 115, 30);
+    control(at(Id::TensorCurveAProbability)).setBounds(x + 25, d + 84, 64, 74);
+    control(at(Id::TensorCurveADeviation)).setBounds(x + 109, d + 84, 64, 74);
+    control(at(Id::TensorCurveASpeed)).setBounds(x + 199, d + 91, 73, 52);
+    control(at(Id::TensorCurveALevel)).setBounds(x + 299, d + 84, 64, 74);
+  }
+}
+
+void TensorView::refreshGeneration() {
+  // Les mots de la graine reflètent aussi l'aperçu du Micro en cours.
+  const auto value = [this](Id id) { return juce::roundToInt(asBound(&control(id))->shownBase()); };
+  const auto root = value(Id::TensorMutationRoot);
+  const auto& scale = tensor::scales[value(Id::TensorMutationScale)];
+  unsigned mask = 0;
+  for (int i = 0; i < scale.count; ++i) mask |= 1u << ((root + scale.intervals[i]) % 12);
+  if (keyMask_ != mask) {
+    keyMask_ = mask;
+    repaint(keyboard_);
+  }
+  const auto seed = tensorSeed(static_cast<std::uint16_t>(value(Id::TensorMasterSeedHi)),
+                               static_cast<std::uint16_t>(value(Id::TensorMasterSeedLo)));
+  if (seed_.isEmpty() || seed != seedValue_) {
+    seedValue_ = seed;
+    seed_ = "0x" + juce::String::toHexString(static_cast<juce::int64>(seed)).toUpperCase().paddedLeft('0', 8);
+    repaint(seedPanel_);
+  }
+  mode_.show(pattern_.curves[drift_].linear ? 1 : 0);
+}
+
+void TensorView::paintGeneration(juce::Graphics& g) {
+  const auto& p = day::painter();
+  const int x = pitchPlate_.getCentreX() - 196;
+  if (g.clipRegionIntersects(pitchPlate_)) {
+    p.panel(g, pitchPlate_.toFloat(), "PITCH MUTATION", day::titanium);
+    const auto y = pitchPlate_.getY();
+    for (int i = 0; i < 12; ++i) {
+      auto r = keyboard_.toFloat().withTrimmedLeft(i * keyboard_.getWidth() / 12.f)
+                                  .withWidth(keyboard_.getWidth() / 12.f).reduced(.6f, .8f);
+      const bool black = juce::MidiMessage::isMidiNoteBlack(i);
+      const auto ink = black ? juce::Colours::white : day::graphite;
+      g.setColour(black ? day::smoke : day::ceramic);
+      g.fillRoundedRectangle(r, 2);
+      g.setColour(day::smoke);
+      g.drawRoundedRectangle(r, 2, .7f);
+      p.text(g, r, choiceLabel(Id::TensorMutationRoot, i), 9.6f, ink, day::Face::bold);
+      if (scaleKey(i)) {
+        g.setColour(ink);
+        g.fillRoundedRectangle(r.reduced(3, 3).removeFromBottom(1.6f), .8f);
+      }
+    }
+    caption(g, {x + 233, y + 115, 142, 16}, "NEAR  /  PER PHRASE");
+    g.setColour(day::smoke.withAlpha(.42f));
+    g.drawHorizontalLine(y + 131, x + 12.f, x + 380.f);
+    separator(g, x + 225, y + 46, 80);
+    separator(g, x + 195, y + 137, 67);
+    caption(g, seedPanel_.withWidth(87), "MASTER SEED");
+    p.text(g, seedPanel_.toFloat().withTrimmedLeft(90), seed_, 11.f, day::smoke, day::Face::bold);
+  }
+  if (g.clipRegionIntersects(driftPlate_)) {
+    p.panel(g, driftPlate_.toFloat(), subContextName(0, drift_), day::titanium);
+    const int d = driftPlate_.getY();
+    caption(g, {x + 199, d + 144, 73, 17}, "BEATS");
+    separator(g, x + 185, d + 87, 72);
+    separator(g, x + 288, d + 87, 72);
+  }
 }
 }  // namespace sbd::ui

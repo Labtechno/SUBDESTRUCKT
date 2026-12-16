@@ -146,6 +146,13 @@ int main(int argc, char** argv) {
       {"T5-STROKE-01", t5::strokeTest, "tracés, interpolation, captures et abandon"},
       {"T5-GATE-01", t5::gateTest, "articulations, liaisons et politique"},
       {"T5-CV-01", t5::cvTest, "quatre courbes, deux tours, polarités, modes et sélection"},
+      {"T5-PITCH-01", t5::pitchTest, "gammes, mutation et graine"},
+      {"T5-DRIFT-01", t5::driftTest, "réglages et sorties des quatre courbes"},
+      {"T5-SCOPE-01", t5::scopeTest, "portées et réglages de composition"},
+      {"T5-COMPOSE-01", t5::composeTest, "versions, tirages et refus"},
+      {"T5-DIAG-01", t5::diagTest, "journal local et fermeture du dialogue"},
+      {"T5-UNDO-01", t5::undoTest, "historique commun et abandon des gestes"},
+      {"T5-ISOL-01", t5::isolTest, "isolation du son, des instances et des projets"},
 #endif
   };
   int checks = 0, failures = 0;

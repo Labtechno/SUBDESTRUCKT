@@ -5,6 +5,56 @@
 #include "ui/TensorGrid.h"
 
 namespace sbd::ui {
+// Le dialogue et l'écriture se déroulent exclusivement sur le fil message.
+// La réponse différée n'a accès qu'au texte déjà constitué à l'ouverture.
+class TensorDiagnostic final {
+ public:
+  struct Dialog {
+    virtual ~Dialog() = default;
+    virtual void select(juce::Component&, std::function<void(juce::File)>) = 0;
+    virtual void confirm(juce::Component&, const juce::File&, std::function<void(bool)>) = 0;
+    virtual void failure(juce::Component&, const juce::String&) = 0;
+    virtual void cancel() = 0;
+  };
+  explicit TensorDiagnostic(UiContext&, std::unique_ptr<Dialog> = {});
+  ~TensorDiagnostic();
+  void open(juce::Component& parent);
+  void cancel();
+  bool pending() const;
+
+ private:
+  struct Request;
+  UiContext& ctx_;
+  std::unique_ptr<Dialog> dialog_;
+  std::shared_ptr<Request> request_;
+};
+
+// Sélecteurs de DRIFT et du mode mémorisé par courbe.
+class TensorTrackChoice final : public juce::Component {
+ public:
+  using Edit = SubdestrucktProcessor::TensorEdit;
+  TensorTrackChoice(UiContext&, bool mode);
+  std::function<void(int, const Edit&)> accept;
+  void show(int i);
+  int selected() const { return selected_; }
+  juce::Rectangle<int> keyBox(int i) const;
+  bool pending() const { return bool(edit_); }
+  void cancelGesture();
+  void paint(juce::Graphics&) override;
+  void mouseDown(const juce::MouseEvent&) override;
+  void mouseUp(const juce::MouseEvent&) override;
+  void focusLost(FocusChangeType) override { cancelGesture(); repaint(); }
+  void focusGained(FocusChangeType) override { repaint(); }
+  bool keyPressed(const juce::KeyPress&) override;
+  std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+ private:
+  void apply(int);
+  UiContext& ctx_;
+  juce::StringArray labels_;
+  int selected_ = 0, down_ = -1;
+  std::unique_ptr<Edit> edit_;
+};
+
 struct TensorReadout {
   juce::String play, next, origin, step, gate, status;
   int edit = -1, length = 0, bank = -1;
@@ -35,6 +85,11 @@ class TensorView final : public SpaceView {
   TensorButton& button(TensorCommand id) const { return *buttons_[static_cast<std::size_t>(id)]; }
   const TensorReadout& readout() const noexcept { return display_; }
   TensorGrid& grid() { return grid_; }
+  TensorTrackChoice& tracks() { return tracks_; }
+  TensorTrackChoice& mode() { return mode_; }
+  TensorCompose& compose() { return compose_; }
+  bool scaleKey(int note) const { return note >= 0 && note < 12 && (keyMask_ & (1u << note)) != 0; }
+  const juce::String& seedText() const { return seed_; }
 
  private:
   using Box = juce::Rectangle<int>;
@@ -46,6 +101,10 @@ class TensorView final : public SpaceView {
   void paintReadout(juce::Graphics&);
   void layoutPattern();
   void layoutTransport();
+  void layoutGeneration();
+  void refreshGeneration();
+  void paintGeneration(juce::Graphics&);
+  void selectTrack(int);
   TensorKeys& keys() const { return static_cast<TensorKeys&>(control(ParamId::TensorPattern)); }
   std::array<std::unique_ptr<juce::Component>, kNumParams - kNumSoundParams> controls_;
   std::array<std::unique_ptr<TensorButton>, static_cast<std::size_t>(TensorCommand::Count)> buttons_;
@@ -53,6 +112,13 @@ class TensorView final : public SpaceView {
   tensor::Pattern pattern_;
   TensorFrame frames_[2];
   TensorGrid grid_;
+  TensorTrackChoice tracks_, mode_;
+  TensorCompose compose_;
+  TensorDiagnostic diagnostic_;
+  Box pitchPlate_, driftPlate_, keyboard_, seedPanel_;
+  unsigned keyMask_ = 0;
+  juce::String seed_;
+  std::uint32_t seedValue_ = 0;
   int current_ = 0, idle_ = TelemetryWatch::kStalePolls;
   int drift_ = 0, bank_ = 0;
   bool help_ = false, documentValid_ = false;

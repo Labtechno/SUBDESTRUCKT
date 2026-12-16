@@ -32,6 +32,8 @@ set(SUBDESTRUCKT_WRAPPER_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/TensorControls.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/TensorView.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/TensorGrid.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui/TensorCompose.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ui/TensorDiagnostic.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/EngineText.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/SymbioticLook.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ui/CurveEditors.cpp
@@ -78,7 +80,8 @@ target_link_libraries(SUBDESTRUCKT
 if(SUBDESTRUCKT_BUILD_TESTS)
   # Production déjà compilée par la cible du plugin. Aucun point d'entrée de test dans celle-ci.
   add_executable(t5_ui tests/t5/Main.cpp tests/t5/Transactions.cpp tests/t5/Controls.cpp
-                       tests/t5/Memories.cpp tests/t5/Grid.cpp)
+                       tests/t5/Memories.cpp tests/t5/Grid.cpp
+                       tests/t5/Composition.cpp tests/t5/Diagnostic.cpp tests/t5/History.cpp)
   set_target_properties(t5_ui PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests/t5")
   target_include_directories(t5_ui PRIVATE "${CMAKE_SOURCE_DIR}" tests "${SUBDESTRUCKT_JUCE_DIR}/modules")
   target_compile_definitions(t5_ui PRIVATE T5_UI=1 JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1 ${SUBDESTRUCKT_JUCE_DEFINITIONS})

@@ -26,4 +26,11 @@ bool pageTest();
 bool strokeTest();
 bool gateTest();
 bool cvTest();
+bool pitchTest();
+bool driftTest();
+bool scopeTest();
+bool composeTest();
+bool diagTest();
+bool undoTest();
+bool isolTest();
 }  // namespace t5
