@@ -299,3 +299,111 @@ Les vues brutes de développement sont désignées par leur base et leur arbre l
 - Base `0444c476`, arbre local `34875753a752f6989d457e6ac785192dcbd2620d`. Sauvegarde `work/T5b-20261216-151347-DC/ui04-deco/envoi-2-inacheve.patch`, vérifiée par `git apply --check`, SHA-256 `cd3d6f8d88ebf95596c788d6246d7f57759a7c40bb92ef5bd4e12a355397d4ed`.
 - Journaux et captures dans `outputs/T5b-20261216-151347-DC/controles/`. SHA-256 de leur manifeste `ee75c6922eaea3d27f1c144dcbfcc0f58bd70f204ec5012018b9102885425eba`. Les 34 relevés du diagnostic sont conservés dans le dossier parent.
 - Seuls ce rapport et quatre captures sont versés. Les six empreintes restent celles du passage conforme `2f701b81-1`. Les 80 fichiers de l’envoi 2 restent locaux. Aucun changement de `source/tensor/`, `source/dsp/`, `tests/known_failures.txt`, `tools/check_results.sh` ou de la référence `c76bf80`. Envoi 3 en attente.
+
+## Envoi 2 · 16 décembre · Interrupteur à 782 paramètres
+
+**Passage Mac 3399766d-1 conforme.** Commit local mesuré `3399766dc8b7f131491104d6280d8250a23a9dfb`, lancé à 15 h 54 min 46 s, durée 1 101 s (18 min 21 s). Premier et seul passage de cet envoi. [Registre](PASSAGES-MAC/REGISTRE.md) · [Résultats et barrière](PASSAGES-MAC/3399766d-1/resultats.txt) · [Mesures CPU](PASSAGES-MAC/3399766d-1/cpu.txt) · [Mac](PASSAGES-MAC/3399766d-1/machine.txt) · [Empreintes](PASSAGES-MAC/3399766d-1/empreintes.txt).
+
+- **682 résultats uniques, 654 PASS et 28 FAIL**, les 665 verdicts de l’envoi 1 sont reconduits exactement. La barrière brute conserve les 9 échecs documentés et les 19 refus individuels de référence. Ni nouvel échec ni résultat absent. L’inventaire INV-01, les vérifications sur copies de l’inventaire T5b, les 40 contrôles FM et les cinq essais sur le VST3 local sont conformes.
+- T1 36/36, T2 21/21, T3 20/20, T5 28/28, T5b 17/17 et verrou 3/3. Le Mac reste le seul juge du passage. Les contrôles RTSan de GitHub se déclenchent avec la publication et seront signalés dans la clôture selon leur disponibilité.
+- Archive conservée hors dépôt, `~/DEV/SUBDESTRUCKT-PASSAGES-MAC/3399766d-1.tar.gz`. SHA-256 recalculé `2dffbcae0be9a45570cced53e08322497951d7a9ca85d75c7d9b0c3ea19c4a7b`. Les quatre relevés correspondent à l’archive, avec l’empreinte de l’archive elle-même ajoutée après fermeture dans `empreintes.txt`. Les 63 empreintes de binaires y figurent. Le lanceur efface ses compilations temporaires après succès.
+- Les [24 PNG](T5B-CAPTURES/) à 1× et 2× proviennent directement de cette archive. [OFF 1×](T5B-CAPTURES/3399766d-T5B-OFF-V1-1x.png) · [ON 1×](T5B-CAPTURES/3399766d-T5B-ON-V1-1x.png) · [OFF 2×](T5B-CAPTURES/3399766d-T5B-OFF-V1-2x.png) · [ON 2×](T5B-CAPTURES/3399766d-T5B-ON-V1-2x.png). Les vues CV A et les positions haute et basse à 960 × 640, zoom 150 %, portent le même préfixe `3399766d-`.
+
+### Reprise du 16 décembre à 15 h 43
+
+Le chef de projet a validé le [diagnostic de la garde DC](T5B-GARDE-DC/) après recalcul des 28 672 lignes du cas B. Le premier refus UI04-DECO et les trois refus du fondu restent au bilan ci-dessus. [Déclarations des adaptations](../REMISE-EN-ORDRE-CI.md), lignes 577–626 dans le commit mesuré. Les deux mises sur ON de cette reprise sont chacune une seule ligne avant les gestes. Les assertions sont conservées.
+
+[Décision de 15 h 43](DA-CYBERNETIC-DAY/DECISIONS.md) « Oui, et tout cas identique (Recommandé) » (« Même ajout sans arrêt pour un autre ancien test qui échouerait pour cette seule raison, avec un résultat identique à avant. Évite un nouvel arrêt pendant le passage complet. Je contrôle chaque cas après coup. »).
+
+- `tests/wrapper/Ui04Tests.cpp:1013`, `testUi04Operations`. [Plan § 4](TENSOR/T5B-PLAN.md) « RUN, RESET et RESYNC sont grisés. » Sur OFF, JUCE refuse le focus de ces trois boutons désactivés sur les quatre pistes. Premier refus de UI04-DECO conservé dans le [rapport](TENSOR/T5B-RAPPORT.md). Une seule ligne avant le premier geste pour rétablir l’état de lecture initial des contrôles du § 7.4, `fx.p.parameters().param(idx(ParamId::TensorEnabled))->setValueNotifyingHost(1.0f);`. Assertions de focus et de présence intactes. Le banc T5B-UI-01 vérifie toujours la désactivation sur OFF.
+
+Contrôles de développement sur le Mac, avant passage. Premier essai des 28 résultats T5, 25 PASS et 3 FAIL, dont les causes sont distinctes.
+
+- `tests/t5/Grid.cpp:453`, `grid::rhythm`, T5-GATE-01, cité au [§ 7.4](TENSOR/T5B-PLAN.md) sans « activer ». [Décision de 15 h 43](DA-CYBERNETIC-DAY/DECISIONS.md) « Oui, et tout cas identique (Recommandé) » (« Même ajout sans arrêt pour un autre ancien test qui échouerait pour cette seule raison, avec un résultat identique à avant. Évite un nouvel arrêt pendant le passage complet. Je contrôle chaque cas après coup. »). Le scénario chargeait une mémoire remplie et T5 rendait implicitement le lot. Le § 2.1 impose sur OFF « Aucun lot rendu, aucune découpe audio supplémentaire, aucun tirage de lecture. » La liste affiche Logical V1, mais le séquenceur reste en Legacy car `TensorBridge::renderBatch` applique la politique. Premier échec ligne 503. Unique ajout avant `load` et le premier bloc, `r.p.parameters().param(idx(Id::TensorEnabled))->setValueNotifyingHost(1.f);`. Aucune assertion changée. La ligne RESULT attendue, fin de ligne comprise, fait 60 octets, SHA-256 `59002e77bb2f7c9c632227bad8dad71e7fcfbbb21bf4b075a66f57ecfbd06b20`.
+- Règle 3 du [§ 10](TENSOR/T5B-PLAN.md), S10. T5-LIVE-01, `tests/t5/Memories.cpp:367,383`, premier bloc de 64 échantillons, projet vierge sur ON et transport arrêté. Trame valide indue. Le § 2.1 demande « Préserver le chemin initial ON de T5 et ses arrêts ordinaires. » Dans `source/engine/Engine.cpp:785–787,944–945,1004`, remplacer `tensorClocked_ = tensorEnabled_` par `tensorClocked_ = tensorEnabled_ && (tensorActive_ || mod_->usesTensor)`, activer aussi à la prise d’une MATRIX concernée sur ON et suivre uniquement l’horloge si aucun lot n’est rendu. Contrôle révélateur intact.
+- Règle 3 du § 10, U02. T5-SCOPE-01, `tests/t5/Composition.cpp:546–548,688`, premier choix de composition refusé sur OFF après deux changements de paramètres. La cible épinglée restait la même et la vue gardait une révision périmée. Le § 2.3 maintient « Écrire, composer, RANDOM de TENSOR, ALTER, effacer, copier et coller restent disponibles sur OFF sans le rallumer. » Dans `ui/TensorView.cpp:221–226`, la branche OFF appelle `loadDocument()` avant affichage. Cette fonction vérifie la révision et la cible et évite le décodage et la synchronisation quand elles sont inchangées. Aucun accès direct au moteur ni à la télémétrie de lecture sur OFF. Test laissé sur OFF et inchangé.
+
+Les deux contrôles révélateurs des défauts de S10 et U02 sont inchangés entre les deux essais. Le second donne **28/28**. Contrôle séparé des rendus après ces corrections, DEFAULT, OFF et ON conformes. Lors d’une vérification préalable des formats, une erreur de lancement de Codex a associé le pilote de lecture de T5 à la nouvelle organisation des fichiers v9. L’ancien pilote cherchait `timing.state` à la racine au lieu de `v9/timing.state` et s’est interrompu avant lecture. Après compilation des pilotes prévus sur les sources de référence, les 388 témoins, 16 projets v8, 16 v9 et 1 200 tirages ont passé leurs contrôles sans changement du dépôt. Les journaux de développement sont conservés dans `outputs/T5b-20261216-1543/`, manifeste SHA-256 `af01c70dacc9165bf05eb51774554d2e20ab4460841fb840222cb15cedf04c09`.
+### Vérification des scénarios historiques
+
+La décision de 14 h 16 couvre `probeTensorMatrix`, celle de 15 h 43 couvre `testUi04Operations` et un seul autre scénario, `grid::rhythm`. Les sept lignes RESULT suivantes coïncident octet par octet entre le [relevé de départ](PASSAGES-MAC/2f701b81-1/resultats.txt), le relevé mesuré et les journaux bruts correspondants de l’archive. Chaque empreinte inclut la fin de ligne LF.
+
+| Résultat | Octets avant et après | SHA-256 commun |
+|---|---:|---|
+| UI04-DECO | 181 | `d3634a24e10537f56da0b4857f42de07c1017b81b8e60494921850bcff98564a` |
+| UI04-OPS | 214 | `2cb3b40aea1c10928a05d1231c5c4686054801d50c611030d1d915f3e1545681` |
+| MO3-MSG-01 | 257 | `d83469ddb620f3479c57711b83da3cfc26d339824c5340d5dffefd9d286bb252` |
+| T2-UI-01 | 115 | `b245fbbe622ba10c4506f6de9a1659b2dfae2c0888369a52b4ff2a265b629601` |
+| T5-GATE-01 | 60 | `59002e77bb2f7c9c632227bad8dad71e7fcfbbb21bf4b075a66f57ecfbd06b20` |
+| T5-LIVE-01 | 71 | `a2487179c0b743e941c63f8a796bf95738e8dfa82abe6c22aa3f6a23875d0823` |
+| T5-SCOPE-01 | 61 | `5f49e2ce639bfb93cbab4c12580888549e8fbdba8afb721e323dbcb1e6ce11e2` |
+
+Le compteur interne UI04-DECO / OPS indique 4 pistes de 64 identifiants, zéro manquant et **0 commande non reliée** après les 12 refus. Décomptes du § 7.4 avant et après, sans retrait de cible.
+
+| Contrôles | Envoi 1 | Envoi 2 |
+|---|---|---|
+| LOCK-ST-01 | 1 406 paramètres relus, 156 ajouts au défaut | 1 406 relus, 158 ajouts au défaut |
+| ST-02 et G-21 | 40 v1, registre 781 | 40 v1, registre 782 |
+| AUT-05 et AUT-07 | 781 paramètres, 684 v1/v2, une migration et deux cas Drone | 782 paramètres, 684 v1/v2 et mêmes cas |
+| RI-TIP-01/02 | 563 bulles, 240 contextes dont 24 TENSOR, maximum 376 × 252, 5 positions | 566 bulles, mêmes contextes, maximum et positions, aucun débordement |
+| RI-TIP-03, constat de l’ancien calcul | 391/563 | 392/566 |
+| TRK-MAP | 36 pistes et 84 segments, trois zooms | Identique, aucun écart |
+| UI04-DECO et UI04-OPS | 688 boutons, 28 entrées, 149 listes dont 12 paramètres d’action, zéro opération absente | Identique |
+| UI04-CLIP | 20 484 historiques et 1 376 TENSOR | 20 484 historiques et 1 424 TENSOR. Les 646 troncatures, 68 sorties et 36 chevauchements sont historiques. Zéro onglet tronqué |
+
+Les six contrôles T5-MICRO, GATE, SCOPE, COMPOSE, DIAG et BAR restent conformes. AUD-01 mesure 773 effets, dont les 47 de TENSOR, neuf exceptions justifiées et zéro paramètre sans effet. Les quatre suites de références n’ajoutent aucun échec. Aucun accès à Reason ni à l’installateur.
+
+### Mesures du produit
+
+- Transitoire à 5 ms, 32/32 coupures, 32/32 retours et 4/4 notes seules aux deux fenêtres, aucun dépassement. Rapport maximal au relâchement ordinaire 1,000000. Les deux séries de 32 bascules nettes sont bien discriminées. Les [68 lignes issues du produit](T5B-GARDE-DC/apres.tsv) et les 454 784 trames enregistrées sont identiques octet pour octet à celles du commit mesuré, dans `out/t5b/audio/` de l’archive. SHA-256 de `transitoires.tsv`, `dd443e0baa689d387f24617cc32c26e6624d465ac955561c7c34580607d0b16d`. SHA-256 de `echantillons.tsv`, `e6f2ec9de20526143eaaf0083e921b0c57df00936ecda57ac2939e45e2c9f8cb`.
+- T5B-DEFAULT-01, 84 rendus identiques à `755d9a5`. T5B-OFF-01, trois séries de 84 rendus identiques au témoin sans TENSOR, notes et courbes discriminantes aux trois fréquences. T5B-ON-01, 84 scènes et trois lectures actives identiques à `c76bf80`, latences et événements compris. Altération volontaire d’un bit détectée dans les trois campagnes. Les sept presets, les six binaires actifs et leurs six traces sont archivés.
+- T5B-NOTE-01, 64 positions × 23 cas. MATRIX, 576 cas. T5B-RT-01 sur Mac, 100 000 bascules et 500 publications concurrentes dans chacun des deux contextes, 64 liaisons, saturation, 10 Panic et 576 Gate par contexte. Zéro allocation ou libération. Le volet instrumenté RTSan relève du passage GitHub en arrière-plan.
+- Anciennes lectures T2 et T3, 388 témoins par comparaison, 16 v8 croisés, 16 v9 et 1 200 tirages migrés avec leurs presets inchangés. Contrôle du refus atomique des 16 cas par version. Dans `out/t2/states-v9-sha256.txt`, 2 416 lignes.
+- VST3 local chargé sans installation. La table de 781 paramètres reste le préfixe exact de celle à 782. Le dernier a l’indice 781, l’identifiant 1612275372, le nom « TENSOR On/Off » et le défaut 0. Huit automatisables sur 47 pour TENSOR. Le journal de dix blocs vérifie notamment 0,499 → OFF, 0,5 → ON, 1 puis 0 → OFF et 0 puis 1 → ON. Les paramètres propres à JUCE sont relevés à part.
+
+### Coûts observés sur le Mac
+
+Aucun cas invalide au premier essai, aucune reprise, aucun non-concluant. 32 configurations, huit remplacements et 114 688 prises vérifiées. Plus grands écarts mesurés en points de charge, les deux colonnes étant maximisées séparément.
+
+| Série | Cas | Médiane | 95e centile |
+|---|---:|---:|---:|
+| T2 à vide | 8 | +0,031350 | +0,043650 |
+| T2 en charge | 8 | +0,023438 | +0,012506 |
+| T3 à vide | 8 | +0,068850 | +0,075000 |
+| T3 en charge | 8 | +0,150000 | +0,168750 |
+| T3 en remplacement | 8 | +0,100050 | +0,112500 |
+
+Les deux ralentissements d’au moins 100 µs par bloc ont été refusés dès le premier essai. À vide, +7,490625 et +7,318800 points. En charge, +7,493700 et +7,331175. Coût additionnel total de la méthode 6,633 s, dont 6,047 s de témoin.
+
+| T5-COST-01, 300 ticks après 30 de chauffe | Médiane (ms) | 95e centile (ms) | Maximum isolé (ms) |
+|---|---:|---:|---:|
+| 1 440, KEYS | 0,300 | 2,931 | 3,781 |
+| 1 440, CV A | 1,084 | 4,646 | 23,036 |
+| 960, KEYS | 0,209 | 1,666 | 3,512 |
+| 960, CV A | 1,218 | 4,177 | 10,727 |
+
+Les limites de 8 et 16 ms portent sur la médiane et le 95e centile. Le pic à 23,036 ms figure donc au bilan avec le PASS. Aucune repeinture globale. Au repos OFF, 0/30 invalidation dans les quatre cas, 0/30 masqué, zéro reconstruction. Hors touche, zéro pixel différent sur les vues ON calées en V1 et CV A aux deux densités.
+
+### Écarts du produit par rapport au verrou
+
+[Plan approuvé](T5B-PLAN.md), [décisions](../DA-CYBERNETIC-DAY/DECISIONS.md) et [étude du fondu](T5B-FONDU.md). Les 17 fichiers autorisés totalisent 653 ajouts et 139 retraits de lignes dans le produit. Aucune différence dans `source/tensor/` ou `source/dsp/`. Les listes historiques, le juge CPU et `tools/check_results.sh` restent intacts.
+
+| Repère | Fichier | Modification mesurée |
+|---|---|---|
+| S01 | `source/core/ParamTable.inc` | Ajout final du seul booléen `tensor.enabled`, version 10, OFF par défaut. Les 781 entrées antérieures sont conservées. |
+| S02 | `source/core/StateCodec.h` | Lecture jusqu’à v10 et description de la section 2. Le bit reste dans la table des paramètres du projet. |
+| S03 | `source/core/StateCodec.cpp` | v9 à 46 réglages, v10 à 47. Lecture stricte. Pour un ancien projet v8 ou v9, ON si une mémoire comporte des données AB ou CD ou si la MATRIX contient une liaison TENSOR en Source ou Via. Écriture v10 si le bit diffère du choix implicite ou si le contenu TENSOR l’exige. Sinon conserver les formats minimaux v6 à v8. Les presets restent sonores. |
+| S04 | `source/core/PresetOps.cpp` | Conserver le refus d’une section de projet dans un preset et citer la version réellement lue. |
+| S05 | `source/engine/ModRuntime.h` | Stocker la seconde vue de MATRIX, les indices de liaison et les dépendances des destinations dans des tableaux de taille fixe. |
+| S06 | `source/engine/ModRuntime.cpp` | Compiler hors audio la vue ON et la vue OFF, après retrait complet des liaisons TENSOR, Via compris. Précalculer les correspondances par identifiant et la propagation par macros. |
+| S07 | `source/engine/TensorBridge.h` | Séparer l’état actif et les nouvelles visites des pistes pour le direct et l’export. Avancer l’horloge seule et protéger la publication de lecture. |
+| S08 | `source/engine/TensorBridge.cpp` | Sur OFF, suivre le transport sans jouer, arrêter une fois T1, abandonner le reliquat et purger les commandes. À la reprise, utiliser le repère courant et attendre une nouvelle visite par piste. |
+| S09 | `source/engine/Engine.h` | Distinguer choix demandé et accepté. Garder les états de transfert et de fondu dans le moteur, avec progression quintique et inversions sans contraction flottante. |
+| S10 | `source/engine/Engine.cpp` | Prendre le changement au premier échantillon du bloc cohérent. Relâcher seulement la tenue TENSOR, préserver clavier et pédale. Transférer les liaisons et leurs historiques. Le fondu de 5 ms porte sur leurs seules contributions. L’extension de 14 h 04 à `renderSegment` traite le gain en transition avant garde DC et limiteur. Maintenir le chemin normal hors transition. |
+| P01 | `plugin/PluginProcessor.h` | Exposer le choix demandé à la vue. Refuser RUN, RESET et RESYNC sur OFF. |
+| P02 | `plugin/PluginProcessor.cpp` | Lire la révision avant les valeurs pendant la préparation et la reprise. Sur OFF, Follow, édition et copie visent le Pattern demandé, sans déplacer une mémoire épinglée. |
+| U01 | `ui/TensorControls.cpp` | Touche terminale et alias, valeur accessible et gestes. Désactivation des trois commandes de transport. |
+| U02 | `ui/TensorView.cpp` | Position dans TRANSPORT, parcours Tab et état visuel. Sur OFF, masquer les mesures et maintenir l’édition. Sur ON, attendre une lecture directe fraîche. |
+| U03 | `ui/MainEditor.cpp` | Actualiser l’alias dans l’Inspector et indiquer PLAY indisponible sur OFF. |
+| U04 | `ui/r2/Labels.inc` | Une occurrence P2 de la commande de TRANSPORT, préfixes conservés. |
+| U05 | `ui/r2/HelpTexts.inc` | Une entrée bilingue après les 1 074 précédentes, vérifiée sur quatre pistes et alias. |
