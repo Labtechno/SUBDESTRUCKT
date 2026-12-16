@@ -331,7 +331,8 @@ jobs:
             -DCMAKE_CXX_COMPILER="$LLVM/bin/clang++" -DCMAKE_C_COMPILER="$LLVM/bin/clang" \
             -DCMAKE_CXX_FLAGS="-fsanitize=realtime -DSBD_RTSAN" \
             -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=realtime -L$LLVM/lib/c++ -Wl,-rpath,$LLVM/lib/c++"
-          cmake --build build-rtsan 2>&1 | tail -20
+          # La cible t5_rtsan (ALL) exécute déjà t5_audio. Conserver sa sortie avant la coupe.
+          cmake --build build-rtsan 2>&1 | tee out/rtsan_t5.log | tail -20
       - name: Tests du cœur sous RTSan (G-18rt)
         run: |
           set +e -o pipefail
@@ -360,6 +361,19 @@ jobs:
             echo "RESULT G-18rt-neg PASS controle negatif : allocation volontaire dans une fonction nonblocking detectee par RTSan (code $r)" | tee -a out/rtsan_tests.log
           else
             echo "RESULT G-18rt-neg FAIL controle negatif non detecte (code $r) : RTSan inactif, G-18rt non probant" | tee -a out/rtsan_tests.log
+            exit 1
+          fi
+      - name: T5-RT-01 sous RTSan avec témoin négatif
+        run: |
+          set -euo pipefail
+          log=out/rtsan_t5.log
+          if [ "$(grep -c '^RESULT T5-RT-01 ' "$log")" = 1 ] && grep -q '^RESULT T5-RT-01 PASS ' "$log" &&
+             grep -qx 't5_audio : 3 controles, 0 echecs, 3 criteres rapportes' "$log" &&
+             ! grep -q 'RealtimeSanitizer' "$log" &&
+             [ "$(grep -c '^RESULT G-18rt-neg ' out/rtsan_tests.log)" = 1 ] && grep -q '^RESULT G-18rt-neg PASS ' out/rtsan_tests.log; then
+            grep '^RESULT T5-RT-01 ' "$log" | tee -a out/rtsan_tests.log >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "T5-RT-01 sous RTSan : résultat, synthèse ou témoin non valide. Voir out/rtsan_t5.log et out/rtsan_tests.log." >&2
             exit 1
           fi
       - name: Annotations RTSan
