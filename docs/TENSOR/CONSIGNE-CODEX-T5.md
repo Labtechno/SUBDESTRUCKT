@@ -714,3 +714,60 @@ Questions pour le propriétaire : <ou aucune>
 Questions pour le chef de projet : <ou aucune>
 Prochaine étape proposée : <une ligne>
 ```
+
+### Fin de T5 : volet RTSan sur GitHub
+
+**Constat du chef de projet, 16 décembre vers 8 h 50.** Rapport de 8 h 31 vérifié. Envois 6 et 7 conformes : six
+empreintes identiques, 19 échecs connus et rien d'autre, 28 contrôles T5 sur 28, mesures CPU valides et recalculées.
+Les conditions de réussite modifiées dans les 20 fichiers de `tests/wrapper/` ont été relues : toutes renforcées ou
+étendues, aucune relâchée. Corrections après refus faites dans le produit seulement. Rapport et captures bien versés.
+
+**Décisions du propriétaire, 16 décembre vers 9 h 02** : « Oui, je l'essaie maintenant (Recommandé) » pour l'essai
+dans Reason (T6, commande donnée par le chef de projet, commit `96b36a4`) ; « Sur GitHub, en arrière-plan
+(Recommandé) » pour RTSan (« Comme le plan le prévoyait. Codex ajoute ce test au passage GitHub ; personne ne
+l'attend, je lis le résultat. Rien à installer sur votre Mac. »). Questions et portée dans
+[DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+#### Message à coller dans Codex
+
+```text
+Décision du 16 décembre vers 9 h 02, après vérification de Claude : envois 6
+et 7 conformes. Le contrôle RTSan de T5-RT-01 se fait sur GitHub, en
+arrière-plan, comme le plan le prévoyait.
+
+Fais git pull, puis lis « Fin de T5 : volet RTSan sur GitHub » à la fin de
+docs/TENSOR/CONSIGNE-CODEX-T5.md et la fin de
+docs/DA-CYBERNETIC-DAY/DECISIONS.md. Applique-les à la lettre et termine par
+le bloc « RAPPORT POUR CLAUDE ».
+```
+
+#### Volet RTSan
+
+1. **Objet.** Faire tourner T5-RT-01 sous RTSan dans le job RealtimeSanitizer d'ARCH-G4, avec son témoin négatif
+   obligatoire, comme le prévoient le plan § 8 et § 9. Rien d'autre.
+2. **Périmètre.** `.github/workflows/arch-g4.yml` pour ce seul ajout, et, si le plan § 9 l'exige, la cible de
+   contrôle sans JUCE sous `tests/t5/` et sa déclaration CMake. Aucun fichier de `source/`, `plugin/` ou `ui/`. Aucun
+   autre job, aucune autre étape, aucun seuil modifiés ; aucun marqueur de saut.
+3. **Passage Mac.** Si une des six empreintes du produit change (`tests`, `cmake`, `CMakeLists.txt`), passage Mac
+   conforme avant publication, comme pour tout envoi. Si seul le workflow change, pas de passage.
+4. **Résultat.** Personne n'attend GitHub. Dès que le job a tourné, porter au rapport son numéro, son verdict et les
+   lignes du journal RTSan (T5-RT-01 et témoin). Un témoin négatif qui ne détecte rien, ou une alerte RTSan sur le
+   code de T5 : ne rien corriger, rapport au chef de projet.
+5. **Machines de GitHub.** Un job annulé faute de machine se relance ; ce n'est pas un échec.
+6. **Mac occupé.** Le propriétaire construit en ce moment une version d'essai sur le Mac. Ne lancer aucun passage Mac
+   avant qu'il ait collé ce message : il le colle une fois sa construction terminée.
+7. **Hors de ce travail.** L'amendement du verrou (§ 11 proposé) n'est pas validé : la référence reste `1d6adf52`.
+   Aucune autre modification du produit sans nouvelle demande du propriétaire.
+
+```text
+RAPPORT POUR CLAUDE (chef de projet) — <date et heure>
+Fait : volet RTSan de T5-RT-01 ajouté au passage GitHub
+Commits : <sha court publié> <titre>
+Fichiers modifiés : <liste>
+Passage Mac : <sans objet, ou commit, verdict, archive et SHA-256>
+GitHub : ARCH-G4 n° <N>, job RealtimeSanitizer <verdict> ; T5-RT-01 sous RTSan <verdict> ; témoin négatif <verdict>
+Écarts ou adaptations déclarés : <fichier et raison, ou aucun>
+Questions pour le propriétaire : <ou aucune>
+Questions pour le chef de projet : <ou aucune>
+Prochaine étape proposée : <une ligne>
+```

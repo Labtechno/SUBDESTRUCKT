@@ -889,3 +889,46 @@ Questionnaire à cocher posé par Claude ; réponse lue vers 7 h 30 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Envoi 6 : les contrôles ont trouvé deux défauts de mise en page dans le code neuf de Codex (bouton UNDO trop étroit et message d'état caché à 960 px ; réglage RATE trop étroit dans TENSOR), plus un oubli dans un de ses nouveaux tests. Que doit faire Codex ? » (options « Corriger son code et continuer (Recommandé) », « Corriger cette fois seulement », « Voir le détail d'abord ») | « Corriger son code et continuer (Recommandé) » (« Les anciens contrôles et leurs seuils ne changent pas : c'est le code neuf qui s'y plie. Même règle ensuite : Codex ne s'arrête plus quand un contrôle trouve un défaut dans son code de l'envoi en cours. Je vérifie tout après coup. ») | Envoi 6 : Codex corrige les deux défauts de disposition dans son code et complète la préparation de son banc T5-LAY-01 (état suspendu), sans toucher aux contrôles historiques ni aux seuils. Jusqu'à la fin de T5 : quand un contrôle, historique ou non, révèle un défaut du code écrit pour l'envoi en cours, Codex corrige ce code dans le périmètre du plan et continue sans arrêt ; le contrôle, ses seuils et ses attentes restent intouchables ; chaque passage refusé reste au registre ; le chef de projet contrôle après coup. Modalités : [`docs/TENSOR/CONSIGNE-CODEX-T5.md`](../TENSOR/CONSIGNE-CODEX-T5.md), « Envoi 6 : défauts du code neuf ». |
+
+## Chantier TENSOR, lot T5 — envois 6 et 7 vérifiés, essai dans Reason et contrôle RTSan, 16 décembre 2026
+
+Rapport de Codex daté de 8 h 31, relayé à 8 h 45 : envois 6 (`c76bf80`, relevé `edbb8d7`) et 7 (`06519a7`, relevé
+`96b36a4`) publiés, 28 contrôles T5 sur 28, projet d'amendement du verrou rédigé dans `docs/TENSOR/T5-RAPPORT.md`
+(§ 11 proposé), rapport complet et 28 captures versés dans le dépôt.
+
+Relevés du chef de projet :
+
+- **Publication.** Six empreintes du produit identiques entre commits mesurés et publiés (`3889727d` → `c76bf80`,
+  `26bdeda1` → `06519a7`), et jusqu'à la tête `f8d6694`. L'envoi 7 ne contient que le rapport.
+- **Barrière sur le Mac.** `3889727d-1` et `26bdeda1-1` : les 19 échecs connus et rien d'autre, aucun résultat disparu
+  ou changé par rapport à la référence, 660 résultats sans doublon ; T1 36 sur 36, T2 21 sur 21, T3 20 sur 20, T5 28
+  sur 28, verrou 3 sur 3, BL-MEM-01 et BL-FLUID-01 PASS. Onze des 19 échecs connus voient leurs comptes étendus au
+  quatrième espace, comme prévu au plan § 9 (BAR-R1 : 258 cellules et 60 hors gabarit sur trois espaces, 348 et 80
+  sur quatre, soit 20 par espace avant comme après) ; RP-GEST-01, TRK-G et MO-RING-GAP-01 gardent leur message exact.
+- **Passages refusés conservés.** `9c86db48-1` : 23 refus, dont WS-P13 (UNDO 47 px), TRK-MAP, T5-BAR-01, T5-LAY-01.
+  `1cd37553-1` : 20 refus, dont EC-25 (3 troncatures de la crête, largeur 184 px). Aucune correction ne touche un
+  contrôle : après correction de `ui/MainEditor.cpp` et `ui/TensorView.cpp`, WS-P13 relève UNDO 78 px et REDO 78 px
+  (seuil 50), EC-25 zéro troncature sur 15 (largeur minimale de la crête 204 px, contre 230 px avant T5), TRK-MAP
+  zéro écart.
+- **Charge processeur sur le Mac.** 4 × 42 essais valides au premier essai, 336 lignes recalculées sans écart ;
+  largeurs au plus à 37 % de leur limite, écart du produit au plus à 8 % de la sienne ; témoin refusé.
+- **Contrôles historiques adaptés (envoi 6).** Les 20 fichiers modifiés sous `tests/wrapper/` sont ceux du plan § 9.
+  Les 153 lignes supprimées ont été relues : chaque condition de réussite remplacée est renforcée ou étendue au
+  quatrième espace (comptes exacts, conditions TENSOR ajoutées), aucune n'est relâchée, aucun seuil ne baisse.
+  Hors § 9 : RP-GEST-01 seulement, `t.count() == 3` devenu `t.count() == 4`. Le point d'entrée local du banc n'est pas
+  versé. `tests/known_failures.txt`, la barrière, le juge CPU et les workflows sont intouchés.
+- **Correction de banc.** `tests/t5/Editor.cpp:265` : l'état suspendu est transmis à la préparation, assertions
+  inchangées ; conforme à la matrice « autorisé et suspendu » du plan § 4.
+- **Captures.** Vue V1 à 1 440 × 900 et vues à 960 × 640 et 150 % regardées par le chef de projet : conformes à la
+  recette V1 dans leur disposition ; l'appréciation des images appartient au propriétaire.
+- **GitHub, pour information.** n° 485 et 486 en échec à la barrière comme toujours ; n° 487 et 488 en cours à 8 h 50.
+- **Restent ouverts avant validation de la référence** : volet RTSan de T5-RT-01 ; relecture détaillée, par le chef de
+  projet, du code des 28 bancs T5 (résultats, seuils de T5-COST-01 et corrections relus, pas chaque banc ligne à
+  ligne) ; relecture des archives des envois 4 à 7 sur le Mac ; passage lancé par le propriétaire.
+
+Questionnaire à cocher posé par Claude ; réponses lues vers 9 h 02 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « T5 est terminé : l'onglet TENSOR est prêt. Voulez-vous l'essayer dans Reason maintenant (lot T6) ? Je vous donne une commande à coller dans le Terminal ; elle construit le plugin (10 à 15 min), sauvegarde la version installée, puis ouvre l'installateur. » | « Oui, je l'essaie maintenant (Recommandé) » (« Vous voyez l'onglet aujourd'hui. Les contrôles restants se font en parallèle. La référence officielle n'est validée qu'après. ») | Autorisation de l'essai privé du lot T6 sur le Mac du propriétaire, au commit `96b36a4b610c4a5367341244fb34bacf7fd1e407`, par `tools/local-build/try_workflow_macos.sh`. Ne vaut ni validation de T5 ni validation de la nouvelle référence du verrou, qui reste `1d6adf52`. |
+| « Le contrôle de sécurité audio « RTSan » prévu au plan pour TENSOR n'a pas encore tourné : il demande un outil qui n'est pas sur votre Mac. Où le faire ? » (options « Sur GitHub, en arrière-plan (Recommandé) », « Sur mon Mac », « Y renoncer ») | « Sur GitHub, en arrière-plan (Recommandé) » (« Comme le plan le prévoyait. Codex ajoute ce test au passage GitHub ; personne ne l'attend, je lis le résultat. Rien à installer sur votre Mac. ») | Codex ajoute au passage GitHub le volet RTSan de T5-RT-01, comme le plan § 9 le prévoit ; modification du workflow autorisée pour ce seul objet. Personne n'attend ce passage ; le chef de projet lit le résultat et le rapporte au propriétaire avant la validation de la référence. |
