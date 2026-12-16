@@ -179,3 +179,440 @@ DESSIN grille 1024 CV-A echelle 1.0 us 5913.667 2035.000 2055.500 2017.041 2028.
 DESSIN grille 614 KEYS echelle 1.5 us 8959.084 2765.958 2846.125 2739.000 2760.042 2785.916 2771.333 2775.916 2753.292 2751.750 2803.958 2766.292 2813.666 2797.625 2795.750 2769.792 2788.375 2791.042 2762.625 2769.708 2766.583 2770.750 2780.166 2840.667 2758.167 2807.542 2785.458 2810.041 2763.625 2759.750 2888.333 plaques=1
 DESSIN grille 614 CV-A echelle 1.5 us 7895.625 2563.208 2524.417 2592.167 2534.000 2561.875 2608.458 2572.459 2561.167 2615.667 2568.750 2610.458 2630.916 2599.667 2629.584 2612.583 2605.375 2638.041 2615.750 2635.417 2769.375 2680.583 2620.541 2729.041 2597.833 2640.125 2663.500 2642.709 2617.334 2679.458 2651.000 plaques=1
 ```
+
+## Bilan technique de T5 avant le dernier passage
+
+La version publiée dans `c76bf801` réunit les 28 contrôles T5 sur le Mac. Les 19 échecs historiques de l’interface restent au bilan. La vérification instrumentée sous RTSan reste ouverte. Le verrou en vigueur demeure celui du [§ 10](../V1-DSP-FINAL-LOCK.md) jusqu’à décision du propriétaire. La décision sur le son à l’écoute et sur l’aspect revient au propriétaire.
+
+### Périmètre et preuves
+
+[Plan au commit approuvé](https://github.com/Labtechno/SUBDESTRUCKT/blob/08b4cb7/docs/TENSOR/T5-PLAN.md). Pour chaque envoi conforme, les six empreintes du relevé ont été rapprochées de celles des deux commits publiés. Les trois refus ont chacun leur archive, leur diagnostic et une entrée au [registre](PASSAGES-MAC/REGISTRE.md). Les lignes de refus ne désignent aucune version publiée du produit. Les nombres de fichiers indiquent le cumul par rapport à `1d6adf52`, dans l’ordre `source/`, `plugin/`, `ui/`. La colonne CPU donne les cas invalides au premier essai, les reprises et les non concluants. Le temps ajouté inclut le témoin et le contrôle.
+
+| Envoi | Passage Mac | Verdict | T5 | Publication / relevé | Fichiers | CPU | Ajout (s) |
+|---|---|---|---:|---|---:|---:|---:|
+| E0 | [83105c6b-1](PASSAGES-MAC/83105c6b-1/resultats.txt) | Conforme | — | `3f3f6c24` / `2a3b6b91` | 0/0/0 | [0 / 0 / 0](PASSAGES-MAC/83105c6b-1/cpu.txt) | 6,580 |
+| E1 | [d5a56d43-1](PASSAGES-MAC/d5a56d43-1/resultats.txt) | Conforme | 4/4 | `376b2c72` / `96918eb5` | 4/0/0 | [0 / 0 / 0](PASSAGES-MAC/d5a56d43-1/cpu.txt) | 6,575 |
+| E2 | [cbb6f2c5-1](PASSAGES-MAC/cbb6f2c5-1/resultats.txt) | Conforme | 7/7 | `19e12852` / `494ef086` | 4/2/7 | [0 / 0 / 0](PASSAGES-MAC/cbb6f2c5-1/cpu.txt) | 6,592 |
+| E3 | [20a3c72e-1](PASSAGES-MAC/20a3c72e-1/resultats.txt) | Conforme | 10/10 | `5a65c995` / `4a0ec0f0` | 4/2/10 | [0 / 0 / 0](PASSAGES-MAC/20a3c72e-1/cpu.txt) | 6,639 |
+| E4 | [7906079d-1](PASSAGES-MAC/7906079d-1/resultats.txt) | Refus | 13/14 | Relevé seul | 4/2/12 | [0 / 0 / 0](PASSAGES-MAC/7906079d-1/cpu.txt) | 6,588 |
+| E4 | [85a3425d-1](PASSAGES-MAC/85a3425d-1/resultats.txt) | Conforme | 14/14 | `9d4b11ea` / `5db822b2` | 4/2/12 | [0 / 0 / 0](PASSAGES-MAC/85a3425d-1/cpu.txt) | 6,582 |
+| E5 | [a933096f-1](PASSAGES-MAC/a933096f-1/resultats.txt) | Conforme | 21/21 | `a7fafeee` / `50c51e66` | 4/2/14 | [0 / 0 / 0](PASSAGES-MAC/a933096f-1/cpu.txt) | 6,591 |
+| E6 | [9c86db48-1](PASSAGES-MAC/9c86db48-1/resultats.txt) | Refus | 26/28 | Relevé seul | 4/2/22 | [0 / 0 / 0](PASSAGES-MAC/9c86db48-1/cpu.txt) | 6,571 |
+| E6 | [1cd37553-1](PASSAGES-MAC/1cd37553-1/resultats.txt) | Refus | 28/28 | Relevé seul | 4/2/22 | [0 / 0 / 0](PASSAGES-MAC/1cd37553-1/cpu.txt) | 6,722 |
+| E6 | [3889727d-1](PASSAGES-MAC/3889727d-1/resultats.txt) | Conforme | 28/28 | `c76bf801` / `edbb8d78` | 4/2/22 | [0 / 0 / 0](PASSAGES-MAC/3889727d-1/cpu.txt) | 6,685 |
+
+De E0 à E6, les 32 cas de T2-CPU-01 et T3-CPU-01 sont valides dès le premier essai à chaque passage. Huit remplacements T3 à part, signaux identiques, témoin CPU-NEG-01 refusé à vide et en charge comme attendu. Les largeurs R et D et les médianes des sept écarts ont été recalculées sur les lignes de chaque relevé. Les 588 séries par passage sont conservées dans les archives brutes du Mac. Aucun échec CPU valide du produit sur ces passages. La barrière brute reste en échec sur les 19 contrôles de référence, en plus des neuf exceptions qu’elle reconnaît. Les écarts propres aux passages refusés sont détaillés sous E4 et E6.
+
+### Historique CPU conservé
+
+[Mesures et protocole](T5-MESURE-CPU.md). Pour les mesures antérieures au changement de méthode, les valeurs indiquent les écarts au 95e centile en points du temps de bloc, sur Cross Metal à vide. Les relances n’effacent aucun premier échec.
+
+| ARCH-G4 | Contrôle | kHz / bloc | Première mesure | Relance |
+|---|---|---|---|---|
+| 455 | T2-CPU-01 | 96 / 512 | +2,884 FAIL | −0,072 PASS |
+| 468 | T2-CPU-01 | 48 / 512 | +1,973 FAIL | Aucune |
+| 469 | T3-CPU-01 | 48 / 64 | +1,159 FAIL | Aucune |
+| 470 | T3-CPU-01 | 96 / 64 | +1,225 FAIL | Aucune |
+| 471 | T2-CPU-01 | 96 / 512 | +1,160 FAIL | Aucune |
+| 472 | T3-CPU-01 | 96 / 512 | +1,458581 FAIL | −0,007031 PASS |
+| 474 | Nouveau banc, tous cas | Toutes | Essai 1, 13 invalides, 27 reprises, un T2 non concluant, +215,090 s | Essai 4, 13 invalides, 49 reprises, deux T2, trois T3 et un témoin non concluants, +319,804 s |
+
+Les essais 2 et 3 du n° 474 ont été annulés avant exécution. Le premier passage Mac sur le même produit établit la référence locale. Seul le Mac fait foi depuis la décision du 15 décembre au soir.
+
+### Écarts exacts au verrou, par fonction
+
+| Arbre Git | Référence `1d6adf52` | Produit `c76bf801` | Stable depuis |
+|---|---|---|---|
+| `source/` | `967723e8b89662f1e941f36dead02194f87e5777` | `8fe567ba1baabdb1468279d3da6f38b6c87b1b22` | E1, `376b2c72` |
+| `plugin/` | `6be35ffc8743b464fd8d2ada599d8d023eb74e20` | `882f18530cbf3646c35c079de410a76362ed7556` | E2, `19e12852` |
+
+Les quatre fichiers S sont dans `source/engine/`, les deux P dans `plugin/`. Six fichiers, 264 lignes ajoutées et huit retirées. Aucun autre écart dans ces deux arbres. Les noms courts des contrôles renvoient à T5 et aux [résultats du passage E6](PASSAGES-MAC/3889727d-1/resultats.txt).
+
+| Fichier | Fonctions et modifications | Raison | Contrôles |
+|---|---|---|---|
+| S01 · `TensorBridge.h` (+9) | `Context` détient la trame, les masques de points modifiés et `beginEpoch`. Accès réservé à `Engine`. `publishLive` transfère le direct valide ou invalide la publication. | Garder deux tours par piste sans lire le séquenceur depuis l’écran. | CLOCK, OBS, RT |
+| S02 · `TensorBridge.cpp` (+56 −1) | `Context::beginEpoch` périme pistes et masques. `prepare` et `release` invalident la trame. `beginBlock` repère les sauts. `renderBatch` change d’époque après réinitialisation, changement de génération, graine ou mémoire, arrêt sonore ou resynchronisation appliquée. Il relève le transport, le lot, PLAY, NEXT, le pas et Gate. Il sépare LINEAR des visites. Seule une visite courante écrit le point et sa polarité. Un pas égal ou inférieur au précédent ouvre le tour suivant. | Préserver les visites entre deux lectures, même pour un motif d’un pas. Historiques du direct et de l’export séparés. | CLOCK, OBS, RT, R1 |
+| S03 · `Telemetry.h` (+153) | `header` et `points` copient les champs et les points masqués de 4 pistes × 2 tours × 64 pas. Mots atomiques sans verrou. `TensorPublication::begin`, `publish` et `invalidate` encadrent l’écriture par une séquence impaire puis paire. `read` exige une séquence stable en deux essais au plus. | Empêcher le mélange de deux lots, sans attente du producteur. | RT, OBS, LIVE |
+| S04 · `Engine.cpp` (+5) | `prepare` invalide si l’horloge est abandonnée ou le format refusé. `processChunk` publie seulement en direct autorisé avec horloge. `publishTelemetry` invalide le direct sans horloge ou sans autorisation. Les deux excluent le fournisseur témoin. | Donner la lecture effective même sans front de note et isoler l’export. | CLOCK, RT, R1, LIVE |
+| P01 · `PluginProcessor.h` (+7) | `TensorEdit::revision` et `projection` exposent la révision et la copie détenue en lecture seule. Quatre surcharges reçoivent l’édition de départ. | Conserver les données de départ du geste et du diagnostic sans référence à l’état vivant. | TX, MICRO, DIAG |
+| P02 · `PluginProcessor.cpp` (+34 −7) | `setTensorParameter`, `setTensorSeed` et `setTensorComposition` délèguent par `beginTensorEdit` ou partent de la capture. `copyTensor(edit)` vérifie instance, révision, cible et état de publication, historique et restauration sous le verrou de contrôle. Copie de la mémoire figée sans annulation ajoutée. `applyTensorChange` vérifie aussi la cible et les deux mots de graine. Les rappels voient les bases étrangères actualisées sans réécriture. `finishTensorChange` et les notifications hors verrou sont conservés. | Écarter une édition périmée après restauration, préserver l’automatisation et le fil commun des annulations. | TX, BIND, MICRO, UNDO, ISOL, COPY |
+
+<details>
+<summary>Diff intégral de source/ et plugin/ entre 1d6adf52 et c76bf801, sans lignes de contexte</summary>
+
+```diff
+diff --git a/plugin/PluginProcessor.cpp b/plugin/PluginProcessor.cpp
+index 1c62a997..44f11cc9 100644
+--- a/plugin/PluginProcessor.cpp
++++ b/plugin/PluginProcessor.cpp
+@@ -613,0 +614,4 @@ bool SubdestrucktProcessor::setTensorParameter(ParamId id, float value) {
++  return setTensorParameter(beginTensorEdit(), id, value);
++}
++
++bool SubdestrucktProcessor::setTensorParameter(const TensorEdit& edit, ParamId id, float value) {
+@@ -615 +618,0 @@ bool SubdestrucktProcessor::setTensorParameter(ParamId id, float value) {
+-  const auto edit = beginTensorEdit();
+@@ -622 +625,4 @@ bool SubdestrucktProcessor::setTensorSeed(std::uint32_t seed) {
+-  const auto edit = beginTensorEdit();
++  return setTensorSeed(beginTensorEdit(), seed);
++}
++
++bool SubdestrucktProcessor::setTensorSeed(const TensorEdit& edit, std::uint32_t seed) {
+@@ -635 +641,4 @@ bool SubdestrucktProcessor::setTensorComposition(const TensorCompositionOptions&
+-  const auto edit = beginTensorEdit();
++  return setTensorComposition(beginTensorEdit(), options);
++}
++
++bool SubdestrucktProcessor::setTensorComposition(const TensorEdit& edit, const TensorCompositionOptions& options) {
+@@ -665,0 +675,7 @@ TensorResult SubdestrucktProcessor::copyTensor() {
++TensorResult SubdestrucktProcessor::copyTensor(const TensorEdit& edit) {
++  std::lock_guard<std::mutex> lock(controlMutex_);
++  if (publishingTensor_ || applyingHistory_ || restoringFromHost_ || edit.owner_ != this ||
++      edit.revision_ != engine_.tensorRevision() || !validTensorMemory(edit.target_)) return {};
++  return copyTensorMemory(edit.before_.tensor, edit.target_, tensorClipboard_);
++}
++
+@@ -693,0 +710 @@ bool SubdestrucktProcessor::applyTensorChange(const PluginState& before, const P
++  auto publication = after.params;
+@@ -700 +717 @@ bool SubdestrucktProcessor::applyTensorChange(const PluginState& before, const P
+-    if (edit && (edit->owner_ != this || edit->revision_ != engine_.tensorRevision() ||
++    if (edit && (edit->owner_ != this || !validTensorMemory(edit->target_) || edit->revision_ != engine_.tensorRevision() ||
+@@ -701,0 +719,3 @@ bool SubdestrucktProcessor::applyTensorChange(const PluginState& before, const P
++    // La graine est une seule cible, y compris quand le geste ne modifie
++    // qu'un mot. Une écriture hôte sur l'autre mot périme aussi la capture.
++    const bool seedEdit = edit && tensorSeed(before.params) != tensorSeed(after.params);
+@@ -705,2 +725,9 @@ bool SubdestrucktProcessor::applyTensorChange(const PluginState& before, const P
+-      if (!std::isfinite(value) || sanitize(id, value) != value ||
+-          (before.params[id] != value && bridge_.base(i) != before.params[id])) return false;
++      const bool seedWord = id == ParamId::TensorMasterSeedHi || id == ParamId::TensorMasterSeedLo;
++      if (!std::isfinite(value) || sanitize(id, value) != value) return false;
++      if (before.params[id] != value || (seedEdit && seedWord)) {
++        if (bridge_.base(i) != before.params[id]) return false;
++      } else if (edit) {
++        // Le rappel synchrone qui relit snapshotState voit aussi l'automation
++        // étrangère survenue pendant le geste. Aucune réécriture de cette base.
++        publication[id] = bridge_.base(i);
++      }
+@@ -711 +738 @@ bool SubdestrucktProcessor::applyTensorChange(const PluginState& before, const P
+-    publishingTensor_ = &after.params;
++    publishingTensor_ = &publication;
+diff --git a/plugin/PluginProcessor.h b/plugin/PluginProcessor.h
+index 063663b2..4323112b 100644
+--- a/plugin/PluginProcessor.h
++++ b/plugin/PluginProcessor.h
+@@ -160,0 +161,3 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
++    std::uint64_t revision() const noexcept { return revision_; }
++    // Vue de la copie détenue par cette édition, sans accès à l'état vivant.
++    const PluginState& projection() const noexcept { return before_; }
+@@ -176,0 +180 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
++  bool setTensorParameter(const TensorEdit& edit, ParamId id, float value);
+@@ -177,0 +182 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
++  bool setTensorSeed(const TensorEdit& edit, std::uint32_t seed);
+@@ -179,0 +185 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
++  bool setTensorComposition(const TensorEdit& edit, const TensorCompositionOptions& options);
+@@ -182,0 +189 @@ class SubdestrucktProcessor : public juce::AudioProcessor, private juce::Timer {
++  TensorResult copyTensor(const TensorEdit& edit);
+diff --git a/source/engine/Engine.cpp b/source/engine/Engine.cpp
+index d77f2425..ed1342b6 100644
+--- a/source/engine/Engine.cpp
++++ b/source/engine/Engine.cpp
+@@ -180,0 +181 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q, bool preserve
++  if (!keepClock || !setup_.supported) telemetry_.tensor.invalidate();
+@@ -822,0 +824,2 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
++  if (!transport_.offline && !tensorInput_ && tensorClocked_ && auth_.authorized())
++    tensor_->publishLive(telemetry_.tensor);
+@@ -2071,0 +2075,2 @@ void Engine::publishTelemetry() noexcept {
++  if (!transport_.offline && !tensorInput_ && (!tensorClocked_ || !auth_.authorized()))
++    t.tensor.invalidate();
+diff --git a/source/engine/Telemetry.h b/source/engine/Telemetry.h
+index 7034a38a..4da4407a 100644
+--- a/source/engine/Telemetry.h
++++ b/source/engine/Telemetry.h
+@@ -11,0 +12 @@
++#include "../tensor/Sequencer.h"
+@@ -26,0 +28,151 @@ struct ScopeRing {
++// TENSOR. Même disposition logique pour la copie privée et les mots partagés.
++// Les observations continues et les échantillons des visites sont distincts.
++namespace tensor_frame {
++template<class T> using Plain = T;
++template<class T>
++struct Word {
++  static_assert(std::atomic<T>::is_always_lock_free, "mot de télémétrie non RT");
++  std::atomic<T> value;
++  explicit Word(T v) noexcept : value(v) {}
++  void operator=(T v) noexcept { value.store(v, std::memory_order_relaxed); }
++  operator T() const noexcept { return value.load(std::memory_order_relaxed); }
++};
++
++template<template<class> class Field>
++struct Point {
++  Field<std::uint64_t> epoch{0}, turn{0};
++  Field<double> generated{0};
++  Field<bool> bipolar{false};
++};
++
++template<template<class> class Field>
++struct Track {
++  Field<bool> valid{false};
++  Field<int> step{-1}, memory{-1};
++  Field<std::uint64_t> event{0}, turn{1};
++  Field<double> original{0}, generated{0};
++  Point<Field> points[2][tensor::stepCount];
++};
++
++template<template<class> class Field>
++struct Frame {
++  Field<bool> valid{false}, known{false}, authorized{false}, hostPlaying{false};
++  Field<bool> localRun{false}, running{false}, sounding{false};
++  Field<int> play{-1}, next{-1}, step{-1};
++  Field<std::uint64_t> generation{0}, batch{0}, epoch{0};
++  Field<unsigned> bipolar{0};
++  Field<double> gate{0};
++  Field<tensor::ResyncState> resync{tensor::ResyncState::Idle};
++  Track<Field> tracks[tensor::curveCount];
++};
++
++template<class Dest, class Source>
++void header(Dest& d, const Source& s) noexcept {
++  d.valid = s.valid;
++  d.known = s.known;
++  d.authorized = s.authorized;
++  d.hostPlaying = s.hostPlaying;
++  d.localRun = s.localRun;
++  d.running = s.running;
++  d.sounding = s.sounding;
++  d.play = s.play;
++  d.next = s.next;
++  d.step = s.step;
++  d.generation = s.generation;
++  d.batch = s.batch;
++  d.epoch = s.epoch;
++  d.bipolar = s.bipolar;
++  d.gate = s.gate;
++  d.resync = s.resync;
++  for (int i = 0; i < tensor::curveCount; ++i) {
++    auto& a = d.tracks[i];
++    const auto& b = s.tracks[i];
++    a.valid = b.valid;
++    a.step = b.step;
++    a.memory = b.memory;
++    a.event = b.event;
++    a.turn = b.turn;
++    a.original = b.original;
++    a.generated = b.generated;
++  }
++}
++
++template<class Dest, class Source>
++void points(Dest& dest, const Source& src, std::uint64_t mask) noexcept {
++  static_assert(tensor::stepCount == 64);
++  while (mask) {
++#if defined(__clang__) || defined(__GNUC__)
++    const auto step = __builtin_ctzll(mask);
++#else
++    int step = 0;
++    while (!(mask & (std::uint64_t{1} << step))) ++step;
++#endif
++    mask &= mask - 1;
++    auto& d = dest[step];
++    const auto& s = src[step];
++    d.epoch = s.epoch;
++    d.turn = s.turn;
++    d.generated = s.generated;
++    d.bipolar = s.bipolar;
++  }
++}
++}  // namespace tensor_frame
++
++using TensorFrame = tensor_frame::Frame<tensor_frame::Plain>;
++using TensorTrack = tensor_frame::Track<tensor_frame::Plain>;
++using TensorPoint = tensor_frame::Point<tensor_frame::Plain>;
++using TensorDirty = std::array<std::array<std::uint64_t, 2>, tensor::curveCount>;
++
++class TensorPublication {
++ public:
++  // Producteur unique. La rupture d'époque suffit pour invalider les anciens points.
++  void publish(const TensorFrame& frame, TensorDirty& dirty) noexcept {
++    const auto next = begin();
++    tensor_frame::header(shared, frame);
++    for (int i = 0; i < tensor::curveCount; ++i) {
++      for (int j = 0; j < 2; ++j) {
++        auto& mask = dirty[i][j];
++        tensor_frame::points(shared.tracks[i].points[j], frame.tracks[i].points[j], mask);
++        mask = 0;
++      }
++    }
++    sequence.store(next, std::memory_order_release);
++  }
++
++  void invalidate() noexcept {
++    if (!shared.valid) return;
++    const auto next = begin();
++    shared.valid = false;
++    sequence.store(next, std::memory_order_release);
++  }
++
++  // Hors audio, destination de travail. Ne la retenir que sur succès. Hors du
++  // masque, les points ne sont pas lus. Un point exige l'époque et le tour voulus.
++  bool read(TensorFrame& out, std::uint64_t steps = ~std::uint64_t{0}) const noexcept {
++    for (int attempt = 0; attempt < 2; ++attempt) {
++      const auto before = sequence.load(std::memory_order_acquire);
++      if (before & 1) continue;
++      tensor_frame::header(out, shared);
++      for (int i = 0; i < tensor::curveCount; ++i)
++        for (int j = 0; j < 2; ++j)
++          tensor_frame::points(out.tracks[i].points[j], shared.tracks[i].points[j], steps);
++      std::atomic_thread_fence(std::memory_order_acquire);
++      if (sequence.load(std::memory_order_relaxed) == before) return true;
++    }
++    return false;
++  }
++
++ private:
++  friend struct TensorPublicationProbe;
++  std::atomic<std::uint64_t> sequence{0};
++  tensor_frame::Frame<tensor_frame::Word> shared;
++  std::uint64_t begin() noexcept {
++    const auto previous = sequence.load(std::memory_order_relaxed);
++    sequence.store(previous + 1, std::memory_order_relaxed);
++    // Toute charge qui voit déjà un nouveau mot relie cette barrière à celle
++    // du lecteur. Sa vérification finale ne peut alors revoir l'ancien numéro.
++    std::atomic_thread_fence(std::memory_order_release);
++    return previous + 2;
++  }
++};
++
+@@ -27,0 +180 @@ struct Telemetry {
++  TensorPublication tensor;
+diff --git a/source/engine/TensorBridge.cpp b/source/engine/TensorBridge.cpp
+index 1f27d55a..1033430c 100644
+--- a/source/engine/TensorBridge.cpp
++++ b/source/engine/TensorBridge.cpp
+@@ -30,0 +31,10 @@ bool usableTempo(double bpm, double rate) noexcept {
++void TensorBridge::Context::beginEpoch() noexcept {
++  ++frame.epoch;
++  dirty = {};
++  for (auto& track : frame.tracks) {
++    track.valid = false;
++    track.step = track.memory = -1;
++    track.turn = 1;
++  }
++}
++
+@@ -31,0 +42,2 @@ void TensorBridge::Context::prepare(const tensor::Sequencer& model) noexcept {
++  frame.valid = false;
++  beginEpoch();
+@@ -165,0 +178,2 @@ void TensorBridge::beginBlock(const TransportInfo& host, bool authorized) noexce
++  // Le passage en export ne coupe pas le reliquat de lecture directe.
++  if (moved) c.beginEpoch();
+@@ -190,0 +205,2 @@ void TensorBridge::renderBatch() noexcept {
++  const auto seed = c.seq.random().seed();
++  const auto memory = c.seq.playPattern;
+@@ -214,0 +231 @@ void TensorBridge::renderBatch() noexcept {
++  const bool pending = c.seq.resyncState == tensor::ResyncState::Pending;
+@@ -215,0 +233,5 @@ void TensorBridge::renderBatch() noexcept {
++  auto& f = c.frame;
++  if (reset || c.generation != f.generation || c.seq.random().seed() != seed ||
++      c.seq.playPattern != memory || (f.valid && f.sounding && !c.seq.sounding()) ||
++      (pending && c.seq.resyncState == tensor::ResyncState::Applied))
++    c.beginEpoch();
+@@ -218,0 +241,14 @@ void TensorBridge::renderBatch() noexcept {
++  f.valid = true;
++  f.known = c.clock.known;
++  f.authorized = c.authorized;
++  f.hostPlaying = c.last.playing;
++  f.localRun = c.seq.localRun;
++  f.running = c.seq.running;
++  f.sounding = c.seq.sounding();
++  f.play = c.seq.playPattern;
++  f.next = c.seq.pendingMemory();
++  f.step = c.seq.step;
++  f.generation = c.generation;
++  f.batch = c.batches;
++  f.gate = c.output.gate;
++  f.resync = c.seq.resyncState;
+@@ -221 +257,9 @@ void TensorBridge::renderBatch() noexcept {
+-    if (c.seq.curveObservation(i).event == visits[i]) continue;
++    const auto& obs = c.seq.curveObservation(i);
++    auto& track = f.tracks[i];
++    track.event = obs.event;
++    track.original = obs.original;
++    track.generated = obs.generated;
++    const bool visited = obs.event != visits[i];
++    const bool current = f.sounding && obs.memory == f.play && obs.step >= 0;
++    track.valid = current && (visited || track.valid);
++    if (!visited) continue;
+@@ -224,0 +269,8 @@ void TensorBridge::renderBatch() noexcept {
++    if (!current) continue;
++    // Un retour au même indice compte aussi pour un motif de longueur un.
++    if (obs.step <= track.step) ++track.turn;
++    track.step = obs.step;
++    track.memory = obs.memory;
++    const auto slot = track.turn & 1;
++    track.points[slot][obs.step] = {f.epoch, track.turn, obs.generated, (c.bipolar & bit) != 0};
++    c.dirty[i][slot] |= std::uint64_t{1} << obs.step;
+@@ -225,0 +278 @@ void TensorBridge::renderBatch() noexcept {
++  f.bipolar = c.bipolar;
+@@ -266,0 +320,2 @@ void TensorBridge::release() noexcept {
++  c.frame.valid = false;
++  c.beginEpoch();
+diff --git a/source/engine/TensorBridge.h b/source/engine/TensorBridge.h
+index ac985b5d..1da0b8a2 100644
+--- a/source/engine/TensorBridge.h
++++ b/source/engine/TensorBridge.h
+@@ -7,0 +8 @@
++#include "Telemetry.h"
+@@ -70,0 +72 @@ class TensorBridge {
++  friend class Engine;
+@@ -101,0 +104,3 @@ class TensorBridge {
++    TensorFrame frame;
++    TensorDirty dirty{};
++    void beginEpoch() noexcept;
+@@ -114,0 +120,4 @@ class TensorBridge {
++  void publishLive(TensorPublication& dest) noexcept {
++    if (live_.frame.valid) dest.publish(live_.frame, live_.dirty);
++    else dest.invalidate();
++  }
+```
+
+</details>
+
+### Résultats cumulés du produit publié en E6
+
+| Depuis | Identifiant | Mac | Portée |
+|---|---|---|---|
+| E1 | T5-R1-01 | PASS | référence 755d9a5, 7 presets T2/T3 identiques, 84 paires stéréo + 84 à pont vide forcé, latences et bits identiques, altération d'un bit détectée |
+| E1 | T5-CLOCK-01 | PASS | transport, horloge et lecture |
+| E1 | T5-OBS-01 | PASS | observations et historique des quatre pistes |
+| E1 | T5-RT-01 | PASS | publication, export, Panic et suspension en Release, RTSan à faire |
+| E2 | T5-TX-01 | PASS | captures, restauration et notifications |
+| E2 | T5-BIND-01 | PASS | 46 liaisons et alias, commandes historiques au pixel près |
+| E2 | T5-MICRO-01 | PASS | 17 Micro et graine à deux mots |
+| E3 | T5-MEM-01 | PASS | 16 mémoires, demande, attente, lecture et édition |
+| E3 | T5-COPY-01 | PASS | copie et collage sur mémoires figées |
+| E3 | T5-LIVE-01 | PASS | lecture réelle, transport, Gate et péremption |
+| E4 | T5-PAGE-01 | PASS | longueur, pages et suivi de lecture |
+| E4 | T5-STROKE-01 | PASS | tracés, interpolation, captures et abandon |
+| E4 | T5-GATE-01 | PASS | articulations, liaisons et politique |
+| E4 | T5-CV-01 | PASS | quatre courbes, deux tours, polarités, modes et sélection |
+| E5 | T5-PITCH-01 | PASS | gammes, mutation et graine |
+| E5 | T5-DRIFT-01 | PASS | réglages et sorties des quatre courbes |
+| E5 | T5-SCOPE-01 | PASS | portées et réglages de composition |
+| E5 | T5-COMPOSE-01 | PASS | versions, tirages et refus |
+| E5 | T5-DIAG-01 | PASS | journal local et fermeture du dialogue |
+| E5 | T5-UNDO-01 | PASS | historique commun et abandon des gestes |
+| E5 | T5-ISOL-01 | PASS | isolation du son, des instances et des projets |
+| E6 | T5-BAR-01 | PASS | navigation, états et limites de la barre commune |
+| E6 | T5-LAY-01 | PASS | géométrie T4 et accès aux deux pages |
+| E6 | T5-STYLE-01 | PASS | composants peints, polices, couleurs et géométrie |
+| E6 | T5-INS-01 | PASS | alias, historique et Pattern effectif |
+| E6 | T5-KEY-01 | PASS | gestes JUCE, ordre du focus et fermetures |
+| E6 | T5-HELP-01 | PASS | aides approuvées, substitutions et indépendance |
+| E6 | T5-COST-01 | PASS | rafraîchissement et dessin, 4 séries de 300 ticks |
+
+- **Son.** T5-R1-01 reprend sept presets identiques à ceux de T2/T3. À TENSOR par défaut, 84 paires ordinaires et 84 à pont vide forcé sont identiques à `755d9a5`, bits et latence compris. Le témoin à un bit altéré est détecté. LOCK-ST-01 relit au bit près 1 406 paramètres des projets et presets v4, les 156 ajouts aux valeurs par défaut. LOCK-ST-02 rejette une liaison OFF illégale en v6 sans modifier l’état. LOCK-OFF-01 distingue ON du rendu sans liaison et retrouve celui-ci à l’identique sur OFF dans les quatre cas.
+- **Temps réel.** G-18 et G-18w relèvent zéro allocation ou libération, avec les deux tailles de registre et huit cas de notes TENSOR réussis sur huit pour le processeur. T5-RT-01 éprouve la lecture différée et concurrente, la suspension, Panic et l’export dans le banc Release. Le résultat ne couvre ni l’exécution instrumentée de T5-RT-01 ni G-18rt et G-18rt-neg dans ce passage Mac. Le contrôle sous RTSan, témoin négatif compris, reste à traiter avant clôture sur décision du propriétaire.
+- **Interface.** UI04-INV, UI04-COV, UI04-BIND et AX-01 retrouvent les 781 identifiants dont 46 via l’hôte, sans écriture annexe ni modification des 84 commandes OFF. Le contrôle des composants partagés compare 5 880 dessins et 79 380 000 pixels. TEL-INV recense 91 lectures dans 13 fichiers, les 89 lectures initiales intactes et aucune lecture orpheline. L’onglet expose les 16 mémoires et les deux pages de 32 pas, sans interrupteur général ni choix de mémoire supplémentaire. DIAG EXPORT reste local, sur choix du fichier, sans notes ni données personnelles.
+- **Périmètre.** Les 17 fichiers de T1, `source/core/`, `source/dsp/`, `Engine.h` et les formats sont conservés. Le relevé par envoi documente les changements de dénominateurs. Les [adaptations déclarées](../REMISE-EN-ORDRE-CI.md) préservent les critères. Aucun retrait, aucun changement de `tests/known_failures.txt`, aucun seuil assoupli. Aucun verdict d’écoute ou de recette dans Reason.
+
+La reprise a utilisé une copie Git indépendante sur le même Mac après le blocage de la lecture de Documents. La publication par le connecteur GitHub recrée les métadonnées des commits. Les arbres Git du code et du relevé ont été vérifiés à l’identique. ARCH-G4 n° 487 et R2-B2 n° 222 ont été déclenchés sur `edbb8d78`. Le verdict attendu pour la poursuite est celui du Mac.
