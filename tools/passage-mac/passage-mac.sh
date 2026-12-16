@@ -1,5 +1,5 @@
 #!/bin/bash
-# TENSOR T5, étape C. Le commit local est la seule entrée du passage.
+# TENSOR T5, étape C et T5b. Le commit local est la seule entrée du passage.
 set -euo pipefail
 export TZ=Europe/Paris
 root=$(cd "$(dirname "$0")/../.." && pwd -P)
@@ -21,9 +21,13 @@ juce=${SUBDESTRUCKT_JUCE_DIR:-"$HOME/DEV/SUBDESTRUCKT/local-build/JUCE-9.0.6"}
 ref2=b4d73b8aa3be83ef252968a06aa6ab6418ee5b64
 ref3=1a049546e47d560751ff0504f35e9b098643ed10
 ref5=755d9a57230781099166fc2dc1ece6fbd22b99f8
+ref5b=c76bf801a9046b4a28a27444a31414039852d0a4
 [ "$(git rev-parse "$ref2:source")" = e7c11634c87170efa6700df740ea90240b935c5a ] || stop "référence T2"
 [ "$(git rev-parse "$ref3:source")" = 1d77242111caf17e8240721bbccddec3f12068cb ] || stop "référence T3"
 [ "$(git rev-parse "$ref5:source")" = 967723e8b89662f1e941f36dead02194f87e5777 ] || stop "référence T5"
+[ "$(git rev-parse "$ref5b^{commit}")" = "$ref5b" ] &&
+  [ "$(git rev-parse "$ref5b:source")" = 8fe567ba1baabdb1468279d3da6f38b6c87b1b22 ] &&
+  [ "$(git rev-parse "$ref5b:plugin")" = 882f18530cbf3646c35c079de410a76362ed7556 ] || stop "référence T5b"
 [ "$(git hash-object tools/passage-mac/passage-mac.sh)" = "$(git rev-parse "$COMMIT:tools/passage-mac/passage-mac.sh")" ] || stop "lanceur différent du commit"
 
 records="$root/docs/TENSOR/PASSAGES-MAC"
@@ -136,17 +140,24 @@ git cat-file commit "$COMMIT" > "$out/commit.txt"
 stage "Export Git du commit $COMMIT"
 git archive "$COMMIT" | tar -xf - -C "$src"
 cd "$src"
-stage "Préfixes T3 et double génération"
-test "$(head -n 742 source/core/ParamTable.inc | git hash-object --stdin)" = b24d3152ef31fea2cdf6d863f1c1399fdf973361
-test "$(head -n 739 tests/core/expected_param_ids.txt | git hash-object --stdin)" = 1dfd83fc3fb45d20e78256c32e6e0b99d9a9ec08
-test "$(head -n 740 tests/host/expected_vst3_param_ids.txt | git hash-object --stdin)" = f703af1955f3d732fd41e32da26831d992a02ecb
+stage "Préfixes T3 et T5, double génération"
+check_prefixes() {
+  test "$(head -n 742 source/core/ParamTable.inc | git hash-object --stdin)" = b24d3152ef31fea2cdf6d863f1c1399fdf973361
+  test "$(head -n 739 tests/core/expected_param_ids.txt | git hash-object --stdin)" = 1dfd83fc3fb45d20e78256c32e6e0b99d9a9ec08
+  test "$(head -n 740 tests/host/expected_vst3_param_ids.txt | git hash-object --stdin)" = f703af1955f3d732fd41e32da26831d992a02ecb
+  test "$(head -n 788 source/core/ParamTable.inc | git hash-object --stdin)" = e80f06d83827ddc97ebd3ce30f9593264900d8a6
+  test "$(head -n 785 tests/core/expected_param_ids.txt | git hash-object --stdin)" = ae6081433c70725031fda312ec82f3d8d2a3904f
+  test "$(head -n 786 tests/host/expected_vst3_param_ids.txt | git hash-object --stdin)" = 2ec756ff0a6dc67abd0f520d2267e38f66f23dca
+}
+check_prefixes
 for pass in 1 2; do
   python3 tools/gen_params.py --output-root "$RUNNER_TEMP/register-$pass" >> out/t3-prefix.txt 2>&1
   for generated in source/core/ParamTable.inc docs/generated/PARAMETERS.md; do
     cmp "$generated" "$RUNNER_TEMP/register-$pass/$generated" >> out/t3-prefix.txt 2>&1
   done
+  check_prefixes
 done
-echo "T3 : trois préfixes Git vérifiés, deux générations identiques" >> out/t3-prefix.txt
+echo "T3 et T5 : six préfixes Git vérifiés, deux générations identiques" >> out/t3-prefix.txt
 stage "Compilation Release arm64"
 drivers="$src/tests/tensor-integration/drivers.cmake"
 configure() {
@@ -157,12 +168,13 @@ configure() {
 }
 configure . build "$COMMIT" -DT2_CANDIDATE=ON > out/configure.log 2>&1
 cmake --build build > out/build.log 2>&1
-for lot in t2 t3 t5; do
+for lot in t2 t3 t5 t5b; do
   targets=(t2_reference t2_render t2_cpu)
   case "$lot" in
     t2) ref=$ref2 ;;
     t3) ref=$ref3 ;;
     t5) ref=$ref5; targets=(t2_render t5_pixels); drivers="$src/tests/t5/CMakeLists.txt" ;;
+    t5b) ref=$ref5b; targets=(t2_reference t2_render SUBDESTRUCKT_VST3); drivers="$src/tests/tensor-integration/drivers.cmake" ;;
   esac
   stage "Référence $lot $ref"
   echo "$lot $ref source $(git -C "$root" rev-parse "$ref:source")" >> out/references.txt
@@ -170,7 +182,12 @@ for lot in t2 t3 t5; do
   mkdir "$refsrc"
   git -C "$root" archive "$ref" CMakeLists.txt cmake source plugin tests ui docs/DA-CYBERNETIC-DAY/fonts tools/manual-audio |
     tar -xf - -C "$refsrc"
-  configure "$refsrc" "$RUNNER_TEMP/$lot-ref" "$ref" > "out/$lot-configure.log" 2>&1
+  if [ "$lot" = t5b ]; then
+    echo "$lot $ref plugin $(git -C "$root" rev-parse "$ref:plugin")" >> out/references.txt
+    configure "$refsrc" "$RUNNER_TEMP/$lot-ref" "$ref" -DT5B_REFERENCE=ON > "out/$lot-configure.log" 2>&1
+  else
+    configure "$refsrc" "$RUNNER_TEMP/$lot-ref" "$ref" > "out/$lot-configure.log" 2>&1
+  fi
   cmake --build "$RUNNER_TEMP/$lot-ref" --target "${targets[@]}" > "out/$lot-build.log" 2>&1
 done
 
@@ -179,7 +196,7 @@ wrapper=./build/subdestruckt_wrapper_tests_artefacts/Release/subdestruckt_wrappe
   echo "SHA-256 des binaires"
   (
     cd "$RUNNER_TEMP"
-    find src/build t2-ref t3-ref t5-ref -type f -perm -100 ! -path '*/CMakeFiles/*' -print |
+    find src/build t2-ref t3-ref t5-ref t5b-ref -type f -perm -100 ! -path '*/CMakeFiles/*' -print |
       LC_ALL=C sort | while IFS= read -r item; do shasum -a 256 "$item"; done
   )
 } >> "$hashes"
@@ -192,7 +209,8 @@ suite() {
 }
 stage "Mesure isolée T2, T3 et témoin"
 load_mac "avant compare.py" >> "$machine"
-suite t2 python3 tests/tensor-integration/compare.py "$RUNNER_TEMP/t2-ref" build out/t2 --ref-t3 "$RUNNER_TEMP/t3-ref"
+suite t2 python3 tests/tensor-integration/compare.py "$RUNNER_TEMP/t2-ref" build out/t2 \
+  --ref-t3 "$RUNNER_TEMP/t3-ref" --ref-t5b "$RUNNER_TEMP/t5b-ref"
 load_mac "après compare.py" >> "$machine"
 
 stage "T5, rendu indépendant et bancs"
@@ -216,6 +234,13 @@ suite tensor bash tests/tensor/run.sh build/tests/tensor
 suite core ./build/subdestruckt_core_tests
 stage "Wrapper JUCE"
 suite wrapper "$wrapper" tests/host/expected_vst3_param_ids.txt out/ui_snapshot.png out/ui04_map.tsv
+
+stage "Hôte VST3, bundle Release non installé"
+host_rc=0
+./build/subdestruckt_host_tests_artefacts/Release/subdestruckt_host_tests \
+  "$PWD/build/SUBDESTRUCKT_artefacts/Release/VST3/SUBDESTRUCKT.vst3" \
+  tests/host/expected_vst3_param_ids.txt > out/host.log 2>&1 || host_rc=$?
+printf '%s\n' "$host_rc" > out/host_exit.txt
 
 stage "Inventaire et barrière"
 # Reprendre le bloc INV-01 du même commit sans adapter ses commandes à macOS.
@@ -265,17 +290,23 @@ def listed(filename):
 known = {row[0] for row in listed("known_failures.txt")}
 inventory = {scope + ":" + key for scope, key in listed("expected_results.txt")}
 scopes = {s.split(":")[0] for s in inventory}
+counts = {scope: sum(k.startswith(scope + ":") for k in inventory) for scope in scopes}
+if counts != {"core": 246, "wrapper": 340, "tensor": 36, "t2": 8, "t5": 28}:
+    errors.append(f"effectifs de l’inventaire inattendus {counts}")
 ui = {"wrapper:" + key for key in """
     RG-FLOW UI04-CLIP TRK-G HUD-CTX B204-APPLY M1-APPLY MICRO-COLON ENG-TEXT BAR-R1
     RI-HOLD-02 RI-HOLD-05 MX-SYNC-01 MX-LAY-01 MX-COST-01 MO-RING-GAP-01 RP-TXT-01
     RP-GEST-01 BL-COST-01 S-COST-01""".split()}
 cpu = {"t2:T2-CPU-01", "t2:T3-CPU-01", "t2:CPU-NEG-01"}
 status, detail = {}, {}
+host_results, host_summaries = [], []
 for path in sorted(out.glob("*.log")):
     if path.name == "gate.log":
         continue
     scope = path.name[:-10] if path.name.endswith("_tests.log") else "annexe"
     for line in read(path).splitlines():
+        if path.name == "host.log" and line.startswith("host_tests :"):
+            host_summaries.append(line)
         if not line.startswith("RESULT "):
             continue
         print(line)
@@ -284,6 +315,10 @@ for path in sorted(out.glob("*.log")):
             errors.append(f"{path} ligne invalide {line}")
             continue
         key, value, message = match.groups()
+        if path.name == "host.log":
+            if host_summaries:
+                errors.append("résultat hôte après synthèse")
+            host_results.append((key, value))
         name = f"{scope}:{key}"
         if name in status:
             errors.append(f"doublon {name}")
@@ -293,6 +328,15 @@ gate = read(out / "gate.log")
 print("\nBarrière intégrale")
 print(gate, end="\n" if not gate.endswith("\n") else "")
 print("\nBilan Mac")
+host_ids = {"G-20a", "G-20", "G-22", "G-21", "G-19h"}
+if read(out / "host_exit.txt").strip() != "0":
+    errors.append("sortie anormale du banc hôte")
+if len(host_summaries) != 1 or not re.fullmatch(
+        r"host_tests : [1-9]\d* controles, 0 echecs, 5 criteres rapportes", host_summaries[0]):
+    errors.append(f"synthèse hôte invalide {host_summaries}")
+if len(host_results) != 5 or set(host_results) != {(k, "PASS") for k in host_ids}:
+    errors.append(f"cinq succès hôte distincts exigés, obtenu {host_results}")
+print("Hôte VST3", sum(value == "PASS" for _, value in host_results), "/ 5")
 for scope in sorted(scopes):
     if not re.search(rf"^{scope} : \d+ criteres .*code [01]$", gate, re.M):
         errors.append(f"synthèse de barrière absente ou code anormal pour {scope}")
@@ -321,7 +365,7 @@ if (read(out / "gate_exit.txt").strip() != str(int(red)) or
         not gate.strip().endswith("BARRIERE : REFUS" if red else "BARRIERE : PASS")):
     errors.append("sortie de la barrière incohérente")
 
-for prefix, count in (("TENSOR-", 36), ("T2-", 21), ("T3-", 20), ("LOCK-", 3)):
+for prefix, count in (("TENSOR-", 36), ("T2-", 21), ("T3-", 20), ("T5-", 28), ("LOCK-", 3)):
     names = {k for k in inventory if k.split(":")[1].startswith(prefix)}
     print(prefix.rstrip("-"), sum(status.get(k) == "PASS" for k in names), "/", count)
     if len(names) != count:

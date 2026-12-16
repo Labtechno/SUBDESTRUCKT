@@ -511,3 +511,15 @@ Décision du propriétaire vers 7 h 30, [journal](DA-CYBERNETIC-DAY/DECISIONS.md
 ```
 
 **Corrections du produit.** WS-P13 (UNDO 47 px), T5-BAR-01 (message à 960 px) conduisent à réserver les actions et la navigation dans `ui/MainEditor.cpp` avant la répartition des textes. T5-LAY-01 (RATE 65 points) et TRK-MAP (12 écarts de géométrie) conduisent à conserver les 70 points de RATE dans `ui/TensorView.cpp`. Aucun changement d’assertion, de police, de seuil, de contrôle historique, du juge CPU ou de la barrière. Passage refusé conservé, nouveau commit soumis au lanceur Mac.
+
+## TENSOR T5b · envoi 1 · 16 décembre 2026
+
+[Plan 6a28fb1, §§ 3, 7, 8 et 9](TENSOR/T5B-PLAN.md), [feu vert du propriétaire vers 11 h](DA-CYBERNETIC-DAY/DECISIONS.md). Avant le passage, conserver le produit à 781 paramètres et vérifier sa capacité à servir de témoin indépendant quand le format changera.
+
+- `tests/tensor-integration/drivers.cmake`, `sbd_add_comparison_drivers`. Réserver `T5B_REFERENCE` à la construction séparée de `c76bf80`. Refuser toute confusion avec le candidat.
+- `tests/tensor-integration/reference.cpp`, `version9`. Ouvrir la production des 16 familles au témoin à 781 paramètres et format 9. Même contrôle de décodage et réécriture canonique.
+- `tests/tensor-integration/compare.py`, `states` et `main`. Pour T3-REF-01, exiger un quatrième répertoire de référence Mac, des exécutables distincts et les mêmes 16 états v9 au caractère près entre témoin et candidat, avec les deux SHA-256 par fichier. Conserver les 388 témoins, échanges v8, 16 refus v9 de `1a049546`, T2-REF-01 et les huit résultats de la portée t2. Juge et limites CPU inchangés.
+- `tools/passage-mac/passage-mac.sh` et son `README.md`. Garder les trois empreintes du préfixe 735 et ajouter les trois du préfixe 781. Vérifier les arbres source et plugin du nouveau témoin avant construction. Charger le bundle Release local sans l’installer, exiger la sortie normale de la suite hôte complète et cinq succès uniques G-20a, G-20, G-22, G-21, G-19h en annexe. Conserver les 658 critères de la barrière et les annexes antérieures.
+- `.github/workflows/arch-g4.yml`. Mêmes trois préfixes supplémentaires et même écrivain v9 indépendant pour les échanges d’états. Conserver les jobs et le lancement automatique.
+
+Aucun retrait, aucune exception ajoutée, aucune modification du moteur, des seuils, du juge des résultats ou de `tests/known_failures.txt`.

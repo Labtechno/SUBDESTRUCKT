@@ -1,4 +1,4 @@
-# Chargé explicitement par ARCH-G4 dans les trois arbres. Aucun changement de la
+# Chargé séparément dans chaque arbre. Aucun changement de la
 # référence : chaque pilote est lié aux objets de production de son propre arbre.
 function(sbd_add_comparison_drivers)
   add_executable(t2_reference "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/reference.cpp")
@@ -11,6 +11,12 @@ function(sbd_add_comparison_drivers)
   target_include_directories(t2_render PRIVATE "${CMAKE_SOURCE_DIR}" "${SUBDESTRUCKT_JUCE_DIR}/modules")
   target_compile_definitions(t2_render PRIVATE JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1
                              ${SUBDESTRUCKT_JUCE_DEFINITIONS})
+  if(T5B_REFERENCE)
+    if(T2_CANDIDATE)
+      message(FATAL_ERROR "La référence T5b doit être construite hors du candidat")
+    endif()
+    target_compile_definitions(t2_reference PRIVATE T5B_REFERENCE=1)
+  endif()
   if(T2_CANDIDATE)
     target_compile_definitions(t2_reference PRIVATE T3_CANDIDATE=1)
     target_compile_definitions(t2_cpu PRIVATE T2_CANDIDATE=1)

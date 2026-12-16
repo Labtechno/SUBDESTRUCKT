@@ -1,4 +1,4 @@
-// T2-REF-01 et T3-REF-01 — même pilote lié séparément aux deux références et au candidat.
+// T2-REF-01 et T3-REF-01 — même pilote lié séparément aux références et au candidat.
 #include "core/PresetOps.h"
 
 #include <cstdio>
@@ -73,8 +73,8 @@ void version8(const fs::path& directory, const std::string& action) {
       }
 }
 
-// Les deux pilotes connaissent le même inventaire. Seul le candidat sait préparer
-// ces projets. Le lecteur de 1a049546 doit refuser le format avant toute mutation.
+// Le témoin c76bf80 et le candidat T5 produisent séparément les mêmes 16 projets.
+// Le lecteur de 1a049546 doit refuser le format avant toute mutation.
 void version9(const fs::path& directory, bool exporting) {
   for (const std::string family : {"timing", "output", "pattern", "policy", "mutation", "seed", "drift",
                                    "edit", "versions", "counter", "config", "scopes", "alter", "b5", "c1", "complete"}) {
@@ -92,7 +92,8 @@ void version9(const fs::path& directory, bool exporting) {
         throw std::runtime_error(family + " : refus v9 non atomique ou motif inattendu " + error);
       continue;
     }
-#if defined(T3_CANDIDATE)
+#if defined(T5B_REFERENCE) || defined(T3_CANDIDATE)
+    static_assert(kNumParams == 781 && kStateVersion == 9);
     const bool full = family == "complete";
     if (full) {
       for (int i = 735; i < 781; ++i) {
@@ -130,13 +131,13 @@ void version9(const fs::path& directory, bool exporting) {
     PluginState read;
     if (!decodeState(bytes, read, error) || read.sourceVersion != 9 || !read.hasInstance || !read.tensorSection ||
         read != state || encodeState(read, writer) != bytes)
-      throw std::runtime_error(family + " : v9 candidate invalide " + error);
+      throw std::runtime_error(family + " : v9 invalide " + error);
     std::ofstream out(path, std::ios::binary);
     out << bytes;
     out.close();
     if (!out) throw std::runtime_error(family + " : écriture impossible");
 #else
-    throw std::runtime_error("export v9 réservé au candidat");
+    throw std::runtime_error("export v9 réservé aux deux écrivains à 781 paramètres");
 #endif
   }
 }

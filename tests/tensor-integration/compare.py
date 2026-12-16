@@ -1,4 +1,4 @@
-"""TENSOR T2 et T3. Comparer les sorties brutes du candidat à deux références indépendantes."""
+"""TENSOR T2 et T3. Comparer les sorties brutes du candidat aux références indépendantes."""
 import argparse
 from hashlib import sha256
 import json
@@ -135,11 +135,22 @@ def states(args, work, t3=False):
         require({f.name for f in old8.iterdir()} == expected, "inventaire v8 de 1a049546")
         for driver, path in ((a, v8), (b, old8)):
             subprocess.run([driver, "verify-v8", path], check=True)
-        subprocess.run([b, "export-v9", v9], check=True)
+        writer9 = args.ref_t5b / "t2_reference"
+        for other in (a, b, args.ref / "t2_reference"):
+            require(not writer9.samefile(other), "écrivain v9 de c76bf80 non indépendant")
+        candidate9 = work / "candidate-v9"
+        candidate9.mkdir()
         expected9 = {f"{family}.state" for family in (
             "timing", "output", "pattern", "policy", "mutation", "seed", "drift", "edit", "versions",
             "counter", "config", "scopes", "alter", "b5", "c1", "complete")}
-        require({f.name for f in v9.iterdir()} == expected9, "inventaire des familles v9")
+        for driver, path in ((writer9, v9), (b, candidate9)):
+            subprocess.run([driver, "export-v9", path], check=True)
+            require({f.name for f in path.iterdir()} == expected9, f"inventaire des familles v9 de {driver}")
+        with (args.out / "states-v9-sha256.txt").open("w") as log:
+            for name in sorted(expected9):
+                old, new = ((path / name).read_bytes() for path in (v9, candidate9))
+                print(name, sha256(old).hexdigest(), sha256(new).hexdigest(), file=log)
+                require(old and old == new, f"{name} états v9 différents entre c76bf80 et le candidat")
         subprocess.run([a, "reject-v9", v9], check=True)
     else:
         subprocess.run([a, "reject-v8", v8], check=True)
@@ -164,7 +175,8 @@ def states(args, work, t3=False):
                 fingerprints.add(digest)
                 print("v9", name, digest, file=log)
             require(len(fingerprints) == 16, "témoins v9 non distincts")
-            return f"1a049546, {len(files)} témoins et 16 v8 identiques dans les deux sens, 16 refus v9 atomiques"
+            return (f"1a049546, {len(files)} témoins et 16 v8 identiques dans les deux sens, "
+                    "16 v9 identiques à c76bf80, 16 refus v9 atomiques")
     return f"{len(files)} fichiers identiques, v6/v7 dans les deux sens, tirages historiques et 16 refus v8 atomiques"
 
 
@@ -546,6 +558,7 @@ def main():
     for name in ("ref", "candidate", "out"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--ref-t3", type=Path, required=True, help="construction indépendante de 1a049546")
+    parser.add_argument("--ref-t5b", type=Path, required=True, help="construction indépendante de c76bf80")
     args = parser.parse_args()
     args.budget = CpuBudget()
     args.out.mkdir(parents=True, exist_ok=True)
