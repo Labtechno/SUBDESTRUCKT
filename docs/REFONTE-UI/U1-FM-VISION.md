@@ -57,3 +57,8 @@ Notes de travail de la page FM, décisions du propriétaire recopiées mot pour 
   - Pointillé gris quand un réglage est sans effet (règles de pertinence du produit) : MOD pour un opérateur que rien ne
     transforme ; COUPL. pour un opérateur qui ne transforme rien ; PAN quand l'opérateur n'est pas entendu ; GRAIN GLOBAL
     quand tous les CHAR sont à 0.
+- Retouche demandée (18 décembre, 0 h 06) : « cadran niveau et panoramique : propose moi un cadran plus ludique moin
+  ennuyeux ». Trois propositions, mêmes réglages (LVL et PAN de chaque opérateur), silencieux à part :
+  [planche](maquettes/U1-FM-MIX-PROPOSITIONS.png) — 1 SCÈNE (plus près de l'auditeur = plus fort, gauche-droite =
+  panoramique, silencieux en coulisses) ; 2 CONSOLE (fader, panoramique et LED par opérateur) ; 3 BULLES (taille de la
+  bulle = niveau, place = panoramique).

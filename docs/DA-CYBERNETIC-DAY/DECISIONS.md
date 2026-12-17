@@ -1459,3 +1459,7 @@ bas) : qu'en pensez-vous ? » ; réponse écrite du propriétaire : « Explique 
 Explication donnée en image (hauteur du point : LVL ; gauche-droite : PAN ; bac des opérateurs silencieux), puis question
 à cocher : « Avec cette explication, la maquette V1 de l'onglet JEU & MIX de la page FM vous convient-elle ? » (options
 « Oui, valider », « Retouche à faire ») ; réponse : « Retouche à faire ». Retouche à préciser par le propriétaire.
+
+0 h 06, retouche précisée par le propriétaire : « cadran niveau et panoramique : propose moi un cadran plus ludique moin
+ennuyeux ». Trois propositions présentées
+(U1-FM-MIX-PROPOSITIONS.png : 1 — SCÈNE, 2 — CONSOLE, 3 — BULLES), choix à recevoir.
