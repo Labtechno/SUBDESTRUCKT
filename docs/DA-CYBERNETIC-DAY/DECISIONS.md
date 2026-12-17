@@ -1467,3 +1467,7 @@ ennuyeux ». Trois propositions présentées
 Question à cocher : « Quel cadran voulez-vous pour le niveau et le panoramique des opérateurs (page FM, onglet JEU &
 MIX) ? » (options « 1 — Scène », « 2 — Console », « 3 — Bulles ») ; réponse : « 1 — Scène ». Maquette V2 de l'onglet JEU & MIX (U1-FM-ONGLET3-V2.png) avec le cadran
 « scène », à valider.
+
+Question à cocher : « Maquette V2 de l'onglet JEU & MIX de la page FM (la scène à la place du plan, le reste inchangé) :
+on la valide ? » (options « Oui, valider », « Retouche à faire ») ; réponse : « Oui, valider ». Maquette de l'onglet
+JEU & MIX validée (U1-FM-ONGLET3-V2.png) : les trois onglets de la page FM sont dessinés et validés.

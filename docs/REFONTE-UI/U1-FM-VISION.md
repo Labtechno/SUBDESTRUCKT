@@ -62,6 +62,6 @@ Notes de travail de la page FM, décisions du propriétaire recopiées mot pour 
   [planche](maquettes/U1-FM-MIX-PROPOSITIONS.png) — 1 SCÈNE (plus près de l'auditeur = plus fort, gauche-droite =
   panoramique, silencieux en coulisses) ; 2 CONSOLE (fader, panoramique et LED par opérateur) ; 3 BULLES (taille de la
   bulle = niveau, place = panoramique).
-- Choix du propriétaire : **« 1 — Scène »**. Maquette V2 : [U1-FM-ONGLET3-V2.png](maquettes/U1-FM-ONGLET3-V2.png), à
-  valider : glisser un opérateur sur la scène (plus près de vous, plus fort ; à gauche ou à droite, panoramique) ; les
+- Choix du propriétaire : **« 1 — Scène »**. Maquette V2 : [U1-FM-ONGLET3-V2.png](maquettes/U1-FM-ONGLET3-V2.png),
+  **validée** le 18 décembre vers 0 h 14 (les trois onglets de FM sont validés) : glisser un opérateur sur la scène (plus près de vous, plus fort ; à gauche ou à droite, panoramique) ; les
   silencieux attendent en coulisses et entrent en scène quand on les glisse ; le reste de l'onglet est inchangé.
