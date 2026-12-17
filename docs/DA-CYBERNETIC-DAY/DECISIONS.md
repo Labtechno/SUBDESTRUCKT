@@ -1305,3 +1305,22 @@ lui, donc c'est plus lent. » Réponse du propriétaire du 17 décembre vers 22 
 Portée : cadrage validé ; lot U1 (SOUND DESIGN) autorisé pour l'inventaire et la maquette, sans code ; les maquettes
 sont dessinées par Claude, à l'échelle réelle et dans le style CYBERNETIC DAY ; le code de chaque écran, confié à
 Codex, attend la validation de sa maquette par le propriétaire.
+
+## Refonte de l'interface, lot U1 — vision du propriétaire pour WAVETABLE, 17 décembre 2026
+
+Inventaire de SOUND DESIGN versé (`REFONTE-UI/U1-INVENTAIRE-SOUND-DESIGN.md`). Claude avait commencé une maquette sans
+recueillir la vision du propriétaire ; message de celui-ci vers 22 h 21 : « je sais pas ce que tu fais , je te laisse
+finir . Mais bon tu m'as pas trop demandé qu'elle est ma vision des choses ». Maquette arrêtée ; questionnaire posé.
+Réponses lues vers 22 h 26 : « Pour la refonte de SOUND DESIGN, avez-vous déjà une image en tête ? » → « Oui » ; questions
+sur les pages et sur la pédagogie sans réponse ; vision décrite, recopiée mot pour mot :
+
+> « t'es question sont trop global sur l'onglet sound design . Commencons par parler de Wavetable . Je veux ajouter un
+> niveau d'onglet pour multiplier le nombre d'ecran afon de gagner de l'espace . Dans wavetable je veux 3 onglets . 1
+> pour Choisir et parcourir ( d'ailleurs ce non n'est vraiment pas bien trouver je pense , d'ailleurs les autre noms sont
+> en anglais . note ça pour plus tard ) . 1 onglet pour TRANFORMER. Et 1 onglet pour ACOORDER et DOSER . TU as compris .
+> Je peux continuer ? »
+
+Portée : la refonte se discute page par page, en commençant par WAVETABLE ; un niveau d'onglets supplémentaire est ajouté
+sous les pages de SOUND DESIGN ; WAVETABLE en compte trois (actuels CHOISIR & PARCOURIR, TRANSFORMER, ACCORDER & DOSER).
+Noté pour plus tard : le nom « Choisir et parcourir » ne convient pas, et les noms des onglets sont à harmoniser (les
+autres sont en anglais). Aucune maquette avant la fin de sa description.
