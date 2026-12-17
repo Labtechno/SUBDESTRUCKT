@@ -1292,3 +1292,16 @@ Questionnaire posé par Claude ; réponses lues vers 22 h 00 :
 
 Cadrage proposé par le chef de projet : [`REFONTE-UI/CADRAGE-2026-12-17.md`](../REFONTE-UI/CADRAGE-2026-12-17.md), à
 valider par le propriétaire. Aucun travail engagé avant cette validation.
+
+## Refonte de l'interface — cadrage validé, lot U1 autorisé, maquettes par Claude, 17 décembre 2026
+
+Le questionnaire à cocher de validation étant resté sans réponse, Claude a reposé les deux questions en clair, avec des
+options lettrées : « 1. Le cadrage vous convient-il ? A. Oui, on lance SOUND DESIGN (recommandé) : d'abord la liste de
+tout ce que contient l'écran, puis la première maquette. Aucun code à ce stade. B. Je veux changer un point. 2. Qui
+dessine les maquettes ? A. Moi, Claude (recommandé) : c'est plus rapide, car on retouche ici sans passer par Codex.
+Codex code ensuite. B. Codex : le rendu sort directement des vrais composants, mais chaque retouche passe par vous et
+lui, donc c'est plus lent. » Réponse du propriétaire du 17 décembre vers 22 h 06, recopiée mot pour mot : « 1A 2A ».
+
+Portée : cadrage validé ; lot U1 (SOUND DESIGN) autorisé pour l'inventaire et la maquette, sans code ; les maquettes
+sont dessinées par Claude, à l'échelle réelle et dans le style CYBERNETIC DAY ; le code de chaque écran, confié à
+Codex, attend la validation de sa maquette par le propriétaire.
