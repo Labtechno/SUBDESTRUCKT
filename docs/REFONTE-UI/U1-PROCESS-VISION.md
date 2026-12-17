@@ -26,3 +26,8 @@ Notes de travail de la page PROCESS, décisions du propriétaire recopiées mot 
   couleur d'accent : trois jeux proposés ([planche](maquettes/U1-PROCESS-COULEURS.png)) — A ciel, ambre, rose (trois
   nouvelles couleurs) ; B nuances du cyan de la chaîne ; C cyan, céramique, titane (aucune nouvelle couleur). Dans
   l'écran : l'entrée en gris, puis l'onde après chaque module, à la couleur du module.
+- Choix du propriétaire : **« A — Ciel, ambre, rose »** (amendement de la palette pour les modules de PROCESS : FILTER
+  #5AA9FF, DESTRUCT 1 #F2B33D, DESTRUCT 2 #FF6FA8, dans les trois chaînes). Maquette V2 :
+  [U1-PROCESS-ONGLET1-V2.png](maquettes/U1-PROCESS-ONGLET1-V2.png), à valider : chaque module à sa couleur (barre de
+  titre, réglages, petit écran) ; dans l'écran ONDE, l'entrée en gris puis l'onde après FILTER, après DESTRUCT 1 et après
+  DESTRUCT 2, chacune à la couleur de son module ; DESTRUCT 2 actif dans l'exemple (D1 Variable Rate Crusher).

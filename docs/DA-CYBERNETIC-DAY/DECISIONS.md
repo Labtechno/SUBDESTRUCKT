@@ -1536,3 +1536,10 @@ destruct 2 d'une autre couleur. Dans le cadran de l'onde je veux voir la curve o
 couleur de l'effet correspondant ». Le cahier de la direction artistique interdit
 d'introduire de nouvelles couleurs d'accent sans validation : trois jeux présentés au propriétaire (U1-PROCESS-COULEURS.png :
 A — ciel, ambre, rose, trois nouvelles couleurs ; B — nuances du moteur ; C — moteur, céramique, titane), choix à recevoir.
+
+Question à cocher : « Quel jeu de couleurs pour FILTER, DESTRUCT 1 et DESTRUCT 2 (mêmes couleurs dans les trois chaînes de
+PROCESS) ? » (options « A — Ciel, ambre, rose » : trois nouvelles couleurs, ajoutées à la charte par le propriétaire ;
+« B — Nuances du moteur » ; « C — Moteur, céramique, titane » ; « Je ne vois pas l'image ») ; réponse : « A — Ciel, ambre,
+rose ». Amendement de la palette validé par ce choix, pour les modules de PROCESS seulement : FILTER ciel #5AA9FF,
+DESTRUCT 1 ambre #F2B33D, DESTRUCT 2 rose #FF6FA8, dans les trois chaînes. Maquette V2 de l'onglet CHAÎNE WT (U1-PROCESS-ONGLET1-V2.png) : une couleur par
+module, l'onde après chaque module à sa couleur dans l'écran ; DESTRUCT 2 actif dans l'exemple ; à valider.
