@@ -13,7 +13,8 @@ Notes de travail de la page CROSS, décisions du propriétaire recopiées mot po
 
 ## Onglet 1 — WT → FM
 
-- Proposition V1 du chef de projet, à valider : [U1-CROSS-ONGLET1-V1.png](maquettes/U1-CROSS-ONGLET1-V1.png).
+- Proposition V1 du chef de projet : [U1-CROSS-ONGLET1-V1.png](maquettes/U1-CROSS-ONGLET1-V1.png), **validée** le
+  18 décembre vers 0 h 20.
   - **En tête, MODULATION CROISÉE** : CROSS LVL, DIR en sélecteur rotatif à trois crans avec un petit schéma WT ⇄ FM des
     sens ouverts, CROSS RESET.
   - **À gauche, la carte « la table transforme la FM »** : la table d'ondes (son onde) reliée aux quatre opérateurs ; une
@@ -23,3 +24,15 @@ Notes de travail de la page CROSS, décisions du propriétaire recopiées mot po
     WT→FM en bouton façon Moog, puis pour chaque opérateur son levier et sa profondeur WT→OP.
   - Pointillé gris quand une liaison est sans effet : levier fermé (OFF, valeur gardée), sens coupé par DIR, opérateur
     sans effet audible.
+
+## Onglet 2 — FM → WT
+
+- Proposition V1 du chef de projet, à valider : [U1-CROSS-ONGLET2-V1.png](maquettes/U1-CROSS-ONGLET2-V1.png).
+  - **À gauche, la grille « la FM transforme la table »** : une case par liaison, 5 sources (OP1 à OP4, BUS) × 7 cibles
+    (WT audio, FREQ, X, Y, Z, LEVEL, CHAR) ; dans chaque case son levier et sa profondeur ; clic pour la choisir. FREQ MODE
+    rappelé en tête de la colonne FREQ.
+  - **À droite, ONDE** : l'écran WAVE › HARMONICS à la même place (table sans et avec CROSS) ; carte **LIAISON CHOISIE**
+    (levier et INTENSITÉ en bouton façon Moog) ; carte **DOSAGE FM → WT** (FM→WT façon Moog, FREQ MODE en sélecteur
+    rotatif à trois crans, pour la colonne FREQ) ; carte **BUS DES OPÉRATEURS** (OP1 W à OP4 W, BUS MODE à deux crans).
+  - Pointillé gris quand une liaison est sans effet : levier fermé, profondeur nulle, BUS vide (poids à 0), sens coupé
+    par DIR.

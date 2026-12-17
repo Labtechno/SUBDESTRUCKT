@@ -1480,3 +1480,10 @@ Question à cocher : « Page CROSS, découpage en 3 onglets : lequel préférez-
 « ENSEMBLE · WT→FM · FM→WT », « WT→FM · FM→WT · AUDIO » : un onglet par sens, puis CROSS AUDIO ; CROSS LVL, DIR et RESET
 en tête du premier) ; réponse : « WT→FM · FM→WT · AUDIO ». Maquette V1 de l'onglet WT → FM de la page CROSS
 proposée par Claude (U1-CROSS-ONGLET1-V1.png), à valider.
+
+Question à cocher : « Maquette V1 de l'onglet WT → FM de la page CROSS (la table reliée aux opérateurs à gauche, le dosage à
+droite) : qu'en pensez-vous ? » ; réponse écrite : « je ne vois pas la maquette ». Image renvoyée en version plus légère
+(copie JPEG hors dépôt), puis question à cocher : « Je vous ai renvoyé la maquette CROSS (onglet WT → FM) en version plus
+légère. La voyez-vous maintenant, et qu'en pensez-vous ? » (options « Oui, valider », « Retouche à faire », « Je ne la
+vois toujours pas ») ; réponse : « Oui, valider ». Maquette de l'onglet WT → FM validée (U1-CROSS-ONGLET1-V1.png). Maquette V1 de l'onglet FM → WT de la page CROSS proposée par Claude
+(U1-CROSS-ONGLET2-V1.png), à valider.
