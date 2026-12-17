@@ -3,6 +3,7 @@
 # 1440 x 900, dans la logique des onglets validés. Exemple (capture du 13 décembre) : FM→WT 1.00 ; OP1 → WT audio
 # 0.50 rad, levier ouvert, liaison choisie ; OP2 → X levier ouvert mais profondeur nulle (sans effet) ; autres leviers
 # fermés ; poids du bus tous à 0, donc la ligne BUS est sans effet ; FREQ MODE Linear FM (colonne FREQ seulement).
+# V2 : commutateur « bouton-poussoir » dans la grille (choix du propriétaire du 18 décembre 2026, « 1 — Bouton-poussoir »).
 # Usage : u1_cross2.py <sortie.png>
 import importlib.util, math, sys
 from pathlib import Path
@@ -19,6 +20,7 @@ o1 = load('onglet1', 'u1_onglet1.py')
 o2 = load('onglet2', 'u1_onglet2.py')
 fm1 = load('fm1', 'u1_fm1.py')
 cr1 = load('cross1', 'u1_cross1.py')
+sw2 = load('switches2', 'u1_cross_switches2.py')
 CRC, FMC, WTC = cr1.CRC, cr1.FMC, cr1.WTC
 o1.CYA = CRC
 d2 = o1.d2
@@ -69,9 +71,7 @@ def grid(c, x, y, w, h):
             if not live:
                 p = P(stroke=0.9, color=col(CER, 0.32)); p.setPathEffect(skia.DashPathEffect.Make([3, 2.5], 0))
                 c.drawRRect(rr(cx0 + 3, cy0 + 3, cw - 6, ch - 6, 5), p)
-            cr1.lever(c, cx0 + cw / 2 - 9, cy0 + 12, on, 0.75)
-            label = 'OFF' if not on else (f'{v:.2f}' + (' ' + UNITS[t] if UNITS[t] == 'rad' else ''))
-            text(c, label, cx0 + cw / 2, cy0 + ch - 16, TF_SB, 8.8, col(CRC if live else CER, 1 if live else 0.55), align='center')
+            sw2.push_knob(c, cx0 + 3, cy0 + 3, cw - 6, ch - 6, v if on and not empty else (None if not on else v))
             if (src, t) == SEL:
                 c.drawRRect(rr(cx0 + 1, cy0 + 1, cw - 2, ch - 2, 6), P(stroke=2.0, color=col(CRC)))
 
@@ -124,10 +124,10 @@ def main(out):
         d2.nexus(c, 930 + k * 70, 748, f'OP{k + 1} W', '', 0.0, CRC, state='inactive')
     o1.selector(c, 1226, 746, 'BUS MODE', ['RAW', 'NORMALIZED'], 1, w=150)
     note = lambda t, yy: text(c, t, 730, yy, TF_M, 10, col(GRA, 0.62))
-    note('Grille : une case par liaison (source → cible) ; clic pour la choisir, clic sur son levier pour l’ouvrir.', 842)
+    note('Grille : une case par liaison ; toucher son bouton l’ouvre ou la ferme, le tourner dose (couronne violette : ouverte).', 842)
     note('BUS : le mélange des opérateurs, composé en bas (ici vide : poids à 0).  FREQ MODE : colonne FREQ.', 856)
     note('Pointillé : sans effet ici (levier fermé, profondeur nulle, BUS vide, sens coupé par DIR).', 870)
-    text(c, 'Maquette U1 · CROSS, onglet 2 (nom provisoire) · 1440 × 900 · valeurs d’exemple', 730, 884, TF_R, 9, col(GRA, 0.45))
+    text(c, 'Maquette U1 · CROSS, onglet 2 (nom provisoire) · V2, bouton-poussoir · valeurs d’exemple', 730, 884, TF_R, 9, col(GRA, 0.45))
     surf.makeImageSnapshot().save(out, skia.kPNG)
 
 

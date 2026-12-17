@@ -45,3 +45,7 @@ Notes de travail de la page CROSS, décisions du propriétaire recopiées mot po
   [planche](maquettes/U1-CROSS-COMMUTATEURS-2.png) — 1 BOUTON-POUSSOIR façon Moog (le bouton de la case : toucher ouvre
   ou ferme, tourner dose ; couronne violette quand la liaison est ouverte), 2 BASCULE FAÇON MOOG (comme sur le Minimoog),
   3 TOUCHE À VOYANT (touche de la direction artistique).
+- Choix du propriétaire : **« 1 — Bouton-poussoir »**. Maquette V2 : [U1-CROSS-ONGLET2-V2.png](maquettes/U1-CROSS-ONGLET2-V2.png),
+  à valider : chaque case de la grille porte un petit bouton façon Moog ; le toucher ouvre ou ferme la liaison, le
+  tourner dose ; couronne violette quand la liaison est ouverte ; fermée : OFF, valeur gardée. Le reste de l'onglet est
+  inchangé (le levier de la carte LIAISON CHOISIE reste, la grille seule change).

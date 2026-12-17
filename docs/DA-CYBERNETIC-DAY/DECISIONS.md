@@ -1502,3 +1502,8 @@ réponse : « Je ne vois pas l'image » ; « Ce nouveau commutateur doit-il auss
 Image renvoyée, puis question à cocher : « Je vous ai renvoyé l'image des trois commutateurs. Lequel voulez-vous dans la
 grille des liaisons CROSS ? » ; réponse écrite : « les 3 propositions sont moches ». Deuxième série présentée, à la taille réelle des cases
 (U1-CROSS-COMMUTATEURS-2.png : 1 — BOUTON-POUSSOIR, 2 — BASCULE FAÇON MOOG, 3 — TOUCHE À VOYANT), choix à recevoir.
+
+Question à cocher : « Deuxième série de commutateurs pour la grille CROSS, cases à la taille réelle : lequel
+préférez-vous ? » ; réponse : « Je ne vois pas l'image ». Image renvoyée, puis même question ; réponse : « 1 —
+Bouton-poussoir ». Maquette V2 de l'onglet FM → WT (U1-CROSS-ONGLET2-V2.png), boutons-poussoirs
+dans la grille, à valider.
