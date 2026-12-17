@@ -1526,3 +1526,7 @@ Question à cocher : « Page PROCESS, découpage en 3 onglets : lequel préfére
 onglet par chaîne » : CHAÎNE WT · CHAÎNE FM · CHAÎNE GLOBALE, FILTER, DESTRUCT 1 et 2 en grand, SORTIE & ACTIONS avec la
 globale ; « Un onglet par module ») ; réponse : « Un onglet par chaîne ». Maquette V1 de l'onglet CHAÎNE WT de la page PROCESS proposée par
 Claude (U1-PROCESS-ONGLET1-V1.png), à valider.
+
+Question à cocher : « Maquette V1 de l'onglet CHAÎNE WT de la page PROCESS (la chaîne des modules à gauche, le module
+choisi et l'ordre à droite) : qu'en pensez-vous ? » ; réponse : « Je ne vois pas l'image ». Image renvoyée, puis même
+question ; réponse : « Retouche à faire ». Retouche à préciser par le propriétaire.
