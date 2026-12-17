@@ -1487,3 +1487,11 @@ droite) : qu'en pensez-vous ? » ; réponse écrite : « je ne vois pas la maque
 légère. La voyez-vous maintenant, et qu'en pensez-vous ? » (options « Oui, valider », « Retouche à faire », « Je ne la
 vois toujours pas ») ; réponse : « Oui, valider ». Maquette de l'onglet WT → FM validée (U1-CROSS-ONGLET1-V1.png). Maquette V1 de l'onglet FM → WT de la page CROSS proposée par Claude
 (U1-CROSS-ONGLET2-V1.png), à valider.
+
+Question à cocher : « Maquette V1 de l'onglet FM → WT de la page CROSS (la grille des liaisons à gauche, la liaison choisie,
+le dosage et le bus à droite) : qu'en pensez-vous ? » ; réponse écrite : « je ne voit pas la maquette ». Image renvoyée,
+puis question à cocher : « Je vous ai renvoyé la maquette CROSS (onglet FM → WT). La voyez-vous maintenant, et qu'en
+pensez-vous ? » ; réponse écrite : « c'est bien sauf pour les petits commutator ils ont l'air ridicule dans ce cadran ,
+propose moi autre chose comme commutator ». Trois propositions de
+commutateur présentées (U1-CROSS-COMMUTATEURS.png : 1 — PADS LUMINEUX, 2 — MATRICE À FICHES, 3 — VOYANTS), choix à
+recevoir.

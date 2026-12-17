@@ -36,3 +36,7 @@ Notes de travail de la page CROSS, décisions du propriétaire recopiées mot po
     rotatif à trois crans, pour la colonne FREQ) ; carte **BUS DES OPÉRATEURS** (OP1 W à OP4 W, BUS MODE à deux crans).
   - Pointillé gris quand une liaison est sans effet : levier fermé, profondeur nulle, BUS vide (poids à 0), sens coupé
     par DIR.
+- Retour du propriétaire (18 décembre) : « c'est bien sauf pour les petits commutator ils ont l'air ridicule dans ce
+  cadran , propose moi autre chose comme commutator ». Trois propositions, même fonction (ouvrir ou fermer une liaison ;
+  fermée : OFF, valeur gardée) : [planche](maquettes/U1-CROSS-COMMUTATEURS.png) — 1 PADS LUMINEUX (toute la case
+  s'allume), 2 MATRICE À FICHES (fiche enfoncée, comme sur un modulaire), 3 VOYANTS (voyant dans le coin de la case).
