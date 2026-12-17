@@ -1324,3 +1324,23 @@ Portée : la refonte se discute page par page, en commençant par WAVETABLE ; un
 sous les pages de SOUND DESIGN ; WAVETABLE en compte trois (actuels CHOISIR & PARCOURIR, TRANSFORMER, ACCORDER & DOSER).
 Noté pour plus tard : le nom « Choisir et parcourir » ne convient pas, et les noms des onglets sont à harmoniser (les
 autres sont en anglais). Aucune maquette avant la fin de sa description.
+
+Suite de l'échange sur l'onglet CHOISIR & PARCOURIR, messages recopiés mot pour mot (notes de synthèse :
+[`REFONTE-UI/U1-WAVETABLE-VISION.md`](../REFONTE-UI/U1-WAVETABLE-VISION.md)) :
+
+- vers 22 h 32 : « parlons de CHOISIR & PARCOURIR. sur le menu de choix des tables d'ondes pas de soucis on peux laisser
+  comme ça . les Bouton X et Y sont actif en fonction de la table d'onde sélectionné sauf erreur de ma part , donc
+  parfois les deux bouton sont actif parfois c'est 1 sur 2 parfois c'est aucun.  Ce qui manque entre ce menu et les
+  Bouton X Et Y c'est une information qui nous fait comprendre ce qu'il manque ou ce qu'il faut dans la table d'onde
+  pour que X ou Y soit actif . Tu comprend ce que je veux dire ? » ;
+- vers 22 h 36, après la reformulation de Claude : « c'est bien ça , mais tu vois meme tes explication sont complexe
+  j'ai du mal a les comprendre . comment le faire comprendre simplement ?  graphiquement ? ou du texte ? (j'aime moi
+  l'idee du texte sauf s i pas de solution autre) . Que proposes tu ? » ;
+- vers 22 h 39, après le croquis du plan de la table : « oui c'est pas mal poue le coté graphique on comprend bien , pas
+  besoin de texte pour le coup . comment rendre cela esthétique ? comment evisage tu un nombre eleve de colonne ou de
+  ligne ? il y a t'il un maximun ? » ;
+- vers 22 h 41, après le croquis des tailles extrêmes (64 × 16 au plus) : « oui c'est ok . Je continue ».
+
+Portée : menu des tables inchangé ; plan de la table, sans texte, entre le menu et les boutons X et Y, selon la
+direction validée (fenêtre fixe en verre fumé, cases LED, barres serrées au-delà de 16 colonnes, fondu partagé entre
+deux cases, flèches X et Y allumées ou en pointillé) ; affichage seul, sans fonction nouvelle.
