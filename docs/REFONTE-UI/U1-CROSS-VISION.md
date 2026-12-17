@@ -52,7 +52,8 @@ Notes de travail de la page CROSS, décisions du propriétaire recopiées mot po
 
 ## Onglet 3 — AUDIO
 
-- Proposition V1 du chef de projet, à valider : [U1-CROSS-ONGLET3-V1.png](maquettes/U1-CROSS-ONGLET3-V1.png).
+- Proposition V1 du chef de projet : [U1-CROSS-ONGLET3-V1.png](maquettes/U1-CROSS-ONGLET3-V1.png), **validée** le
+  18 décembre vers 0 h 41 (les trois onglets de CROSS sont validés).
   - **À gauche, MÉLANGE DES DEUX CHAÎNES** : en haut, la chaîne WT (cyan) et la chaîne FM (orange) ; dessous, les quatre
     modes en cartes (MIX, CROSSFADE, RING, AM), chacune montrant ce qu'elle ferait des deux chaînes (comme les cases de la
     carte des ondes) ; clic sur une carte pour choisir le mode ; en bas, « vers la chaîne globale ».

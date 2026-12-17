@@ -1512,3 +1512,8 @@ Question à cocher : « Maquette V2 de l'onglet FM → WT de la page CROSS (bout
 valide ? » ; réponse : « Je ne vois pas l'image ». Image renvoyée, puis même question ; réponse : « Oui, valider ».
 Maquette de l'onglet FM → WT validée (U1-CROSS-ONGLET2-V2.png). Maquette V1 de l'onglet AUDIO de la page CROSS proposée par Claude
 (U1-CROSS-ONGLET3-V1.png), à valider.
+
+Question à cocher : « Maquette V1 de l'onglet AUDIO de la page CROSS (les quatre modes en cartes à gauche, le mélange à
+droite) : qu'en pensez-vous ? » (options « Oui, valider », « Retouche à faire », « Je ne vois pas l'image ») ; réponse :
+« Oui, valider ». Maquette de l'onglet AUDIO validée (U1-CROSS-ONGLET3-V1.png) : les trois onglets de la page CROSS sont
+dessinés et validés.
