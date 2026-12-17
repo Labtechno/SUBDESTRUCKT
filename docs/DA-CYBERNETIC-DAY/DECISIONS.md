@@ -1276,3 +1276,19 @@ Question à cocher posée par Claude ; réponse lue vers 21 h 49 :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « La recette T6 est conforme : 10 points sur 10, votre écoute comprise. Clôturez-vous T6, et donc tout le chantier TENSOR (T1 à T6) ? » (options « Oui, clore (Recommandé) », « Pas encore ») | « Oui, clore (Recommandé) » (« TENSOR est terminé. La référence protégée reste celle validée hier (bouton On/Off). Tout nouveau travail se fera à votre demande. ») | T6 clos et chantier TENSOR terminé ; la référence du verrou reste `d1f7f359` (§ 12). Tout nouveau travail, y compris les sujets reportés (refonte de l'interface, choix n° 7 et n° 8, installateur), attend une demande du propriétaire. |
+
+## Refonte de l'interface — demande et premiers choix, 17 décembre 2026
+
+Demande du propriétaire du 17 décembre vers 21 h 52 : « partons sur la refonte interface ».
+
+Questionnaire posé par Claude ; réponses lues vers 22 h 00 :
+
+| Question posée | Réponse du propriétaire | Portée |
+|---|---|---|
+| « Refonte de l'interface de SUBDESTRUCKT : jusqu'où voulez-vous aller ? Le son et les fonctions restent les mêmes dans tous les cas. » (options « Style seulement », « Style et disposition », « Repartir de zéro ») | « Repartir de zéro » (« Nouvelle organisation complète des écrans. ») | Organisation des écrans entièrement ouverte ; son et fonctions inchangés. |
+| « Quels écrans de SUBDESTRUCKT la refonte de l'interface doit-elle toucher ? » (options à cocher « PERFORMANCE », « SOUND DESIGN », « ENGINEERING », « TENSOR et barre du haut ») | Réponse écrite : « Nous commencerons par SOUND DESIGN ensuite ENGINEERING ensuite PERFORMANCE et pour finir la barre d'onglet général . » | Ordre des lots : SOUND DESIGN, ENGINEERING, PERFORMANCE, barre d'onglets générale. |
+| « Pour la refonte de l'interface, garde-t-on la direction artistique actuelle CYBERNETIC DAY (mode jour, céramique claire, titane) ? » (options « Garder CYBERNETIC DAY », « Nouvelle direction ») | Réponse écrite : « On change rien sur la direction artistique » | Direction artistique CYBERNETIC DAY inchangée. |
+| « Qu'est-ce qui vous gêne aujourd'hui dans l'interface, ou que voulez-vous à la place ? Quelques mots par écran suffisent. » | Réponse écrite : « J'aimerais pour certains ecrans et cadres gagner de la place pour permettre une disposition plus pédagogique et certainement logique aussi . il y certaine menu deroulant a chois multiples que j'aimerais remplacer par de bouton totatif a choix multiple . (Nous avions fait des essais le resultat final etait correct au niveau des selecteurs mais niveau espace et disposition c'etait le chaos ) » | Objectifs : gagner de la place, disposition pédagogique et logique, certains menus remplacés par des sélecteurs rotatifs dans un espace conçu pour eux. |
+
+Cadrage proposé par le chef de projet : [`REFONTE-UI/CADRAGE-2026-12-17.md`](../REFONTE-UI/CADRAGE-2026-12-17.md), à
+valider par le propriétaire. Aucun travail engagé avant cette validation.
