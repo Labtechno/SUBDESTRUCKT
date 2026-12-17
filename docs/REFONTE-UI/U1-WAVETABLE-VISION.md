@@ -45,4 +45,4 @@
 - Maquette V1 de l'onglet : [U1-WAVETABLE-ONGLET1-V1.png](maquettes/U1-WAVETABLE-ONGLET1-V1.png) ; jugée « pas mal ».
 - Boutons X et Y : plus gros, façon Moog. Maquette V2 : [U1-WAVETABLE-ONGLET1-V2.png](maquettes/U1-WAVETABLE-ONGLET1-V2.png).
 - Position réglée : le réticule devient un **poulpe** (style A, trait ; position exacte entre ses yeux). Maquette V3 :
-  [U1-WAVETABLE-ONGLET1-V3.png](maquettes/U1-WAVETABLE-ONGLET1-V3.png), à valider.
+  [U1-WAVETABLE-ONGLET1-V3.png](maquettes/U1-WAVETABLE-ONGLET1-V3.png), **validée** le 17 décembre vers 23 h 25.

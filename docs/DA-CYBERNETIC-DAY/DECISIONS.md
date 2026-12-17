@@ -1404,3 +1404,8 @@ présentés au propriétaire (planche U1-POULPE-STYLES.png), choix à recevoir.
 Question à cocher : « Quel poulpe voulez-vous à la place de la cible sur la carte des ondes ? » (options « A — Trait »,
 « B — Plein », « C — Épuré ») ; réponse : « A — Trait ». Maquette V3 de l'onglet 1 : la position réglée est montrée par
 le poulpe A (position exacte entre ses yeux).
+
+Question à cocher : « Maquette V3 de l'onglet 1 de WAVETABLE (le poulpe A remplace la cible) : on la valide ? » (options
+« Oui, valider (Recommandé) », « Poulpe plus gros », « Autre retouche ») ; réponse : « Oui, valider (Recommandé) ».
+Maquette de l'onglet 1 validée (U1-WAVETABLE-ONGLET1-V3.png) ; le code par Codex attend la suite du lot ; prochain
+écran : onglet TRANSFORMER.
