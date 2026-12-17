@@ -246,16 +246,16 @@ def harmonics(c, x, y, w, h):
 
 
 # ------------------------------------------------------------------------------------------------ page
-def page_base(active):
-    """Fond, barre du haut (capture réelle) et troisième niveau d'onglets ; active : 0, 1 ou 2."""
+def page_base(active, names=None, capture='1440x900-sound-design-0.png'):
+    """Fond, barre du haut (capture réelle de la page) et troisième niveau d'onglets ; active : 0, 1 ou 2."""
     surf = skia.Surface(int(W * S), int(H * S))
     c = surf.getCanvas(); c.scale(S, S)
     c.drawRect(skia.Rect.MakeWH(W, H), P(color=col('#D7DDE1')))
-    top = skia.Image.open(str(DA / 'retour-menus-2026-12-13/1440x900-sound-design-0.png'))
+    top = skia.Image.open(str(DA / 'retour-menus-2026-12-13' / capture))
     c.drawImageRect(top, skia.Rect.MakeXYWH(0, 0, 1440, 116), skia.Rect.MakeXYWH(0, 0, 1440, 116), skia.SamplingOptions(skia.FilterMode.kLinear))
 
     # troisième niveau d'onglets (nouveau)
-    names = ['CHOISIR & PARCOURIR', 'TRANSFORMER', 'ACCORDER & DOSER']
+    names = names or ['CHOISIR & PARCOURIR', 'TRANSFORMER', 'ACCORDER & DOSER']
     slot = skia.Path(); slot.addRRect(rr(10, 121, 1420, 30, 5))
     c.drawPath(slot, P(color=col('#CDD4D9')))
     d2.inset(c, slot, 0.30, 1.6, 1.2)

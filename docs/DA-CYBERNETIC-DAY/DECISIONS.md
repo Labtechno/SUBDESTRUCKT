@@ -1432,3 +1432,12 @@ WAVETABLE sont dessinés et validés.
 Question à cocher : « Les trois onglets de WAVETABLE sont validés. Pour la suite, que préférez-vous ? (Le choix joue sur
 le calendrier.) » (options « Codex code WAVETABLE (Recommandé) », « Tout dessiner d'abord ») ; réponse : « Tout dessiner
 d'abord ». Le code de la refonte attend la fin des maquettes de SOUND DESIGN ; prochaine page : FM.
+
+Question à cocher : « Page suivante de SOUND DESIGN : FM (quatre opérateurs, le réseau « qui transforme qui », les
+réglages communs). Comment voulez-vous procéder ? » (options « Je donne ma vision », « Proposez, même logique ») ;
+réponse : « Proposez, même logique ».
+
+Question à cocher : « Page FM, découpage en onglets : lequel préférez-vous ? (Noms provisoires, comme pour WAVETABLE.) »
+(options « 3 onglets par étape » : RÉSEAU (qui transforme qui) · ACCORD & SOURCE · JEU & MIX, les 4 opérateurs côte à
+côte dans chaque onglet ; « 1 onglet par opérateur ») ; réponse : « 3 onglets par étape ». Maquette V1 de l'onglet RÉSEAU de la page FM proposée par Claude
+(U1-FM-ONGLET1-V1.png), à valider.

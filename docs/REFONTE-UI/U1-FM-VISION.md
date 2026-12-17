@@ -1,0 +1,29 @@
+# Refonte de l'interface, lot U1 — page FM de SOUND DESIGN
+
+Notes de travail de la page FM, décisions du propriétaire recopiées mot pour mot et datées dans
+[DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md). Contrat de contenu : [inventaire](U1-INVENTAIRE-SOUND-DESIGN.md), § 2.
+
+## Démarche et structure
+
+- 17 décembre 2026 : « Proposez, même logique » (même démarche que WAVETABLE).
+- Découpage choisi : **« 3 onglets par étape »** — RÉSEAU (qui transforme qui) · ACCORD & SOURCE · JEU & MIX ; les
+  quatre opérateurs côte à côte dans chaque onglet. Noms provisoires, comme pour WAVETABLE.
+- Accent du moteur FM (orange de la direction artistique) à la place du cyan de la table d'ondes.
+
+## Onglet 1 — RÉSEAU
+
+- Proposition V1 du chef de projet, à valider : [U1-FM-ONGLET1-V1.png](maquettes/U1-FM-ONGLET1-V1.png).
+  - **À gauche, RÉSEAU** : STRUCTURE DE DÉPART en liste (10 choix, comme la liste des tables), avec son aperçu et
+    APPLIQUER ; dessous, le grand réseau « QUI TRANSFORME QUI ? » : les quatre opérateurs à place fixe (ratio et onde
+    rappelés), une flèche par liaison (épaisseur = intensité, valeur affichée), la boucle sur l'opérateur, et en bas
+    « VERS LE MIX » avec un trait depuis chaque opérateur entendu. Glisser pour relier et clic sur une flèche, comme
+    aujourd'hui.
+  - **À droite, ONDE** : l'écran FM WAVE à la même place que l'écran de WAVETABLE (sortie FM, sinus de la note en
+    gris) ; carte **LIAISON CHOISIE** : SOURCE et TRANSFORME en sélecteurs rotatifs (4 crans), INTENSITÉ en bouton façon
+    Moog, RELIER ou RETIRER et l'état de la liaison ; carte **TOUTES LES LIAISONS** : les 16 intensités en grille
+    (lignes : source, colonnes : transformé ; diagonale : boucles), clic sur une case pour la choisir ; carte
+    **BOUCLES** : DÉPART DES BOUCLES en sélecteur rotatif à deux crans.
+  - **Même logique que WAVETABLE** : pointillé gris pour ce qui est sans effet (flèche à intensité nulle ; opérateur
+    qui ne va pas au mix et ne transforme rien d'audible).
+  - Nouveautés d'interface à valider : la grille des 16 intensités et le trait « vers le mix » (affichage et sélection
+    seulement, aucune fonction de son nouvelle).
