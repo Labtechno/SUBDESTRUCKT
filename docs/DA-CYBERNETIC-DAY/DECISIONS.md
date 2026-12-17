@@ -1554,3 +1554,9 @@ Questions à cocher : « Maquette de l'onglet CHAÎNE FM (PROCESS, sur le modèl
 l'onglet CHAÎNE GLOBALE (avec SORTIE & ACTIONS en bas à droite) : on la valide ? » (options « Oui, valider », « Retouche à
 faire », « Je ne vois pas l'image ») ; réponses : « Oui, valider » et « Oui, valider ». Les trois onglets de la page PROCESS
 sont dessinés et validés.
+
+Question à cocher : « PROCESS est validé (WAVETABLE, FM, CROSS et PROCESS sont dessinées). Restent MODULATION puis MATRIX.
+Comment voulez-vous continuer ? » ; réponse écrite : « encore une question sur process . Les effets sont maintenant visible
+dans le cadran de l'onde de la chaine selectionner .ce qui permet de voir l'onde appliqué et l'effet sur l'onde selectionné
+. Mais voit on l'effet applique sur la vue harminiques et 3D ? ». Proposition de Claude : oui, même logique de couleurs dans les vues
+HARMONIQUES et 3D (U1-PROCESS-VUES.png), à valider.
