@@ -1507,3 +1507,8 @@ Question à cocher : « Deuxième série de commutateurs pour la grille CROSS, c
 préférez-vous ? » ; réponse : « Je ne vois pas l'image ». Image renvoyée, puis même question ; réponse : « 1 —
 Bouton-poussoir ». Maquette V2 de l'onglet FM → WT (U1-CROSS-ONGLET2-V2.png), boutons-poussoirs
 dans la grille, à valider.
+
+Question à cocher : « Maquette V2 de l'onglet FM → WT de la page CROSS (boutons-poussoirs dans la grille) : on la
+valide ? » ; réponse : « Je ne vois pas l'image ». Image renvoyée, puis même question ; réponse : « Oui, valider ».
+Maquette de l'onglet FM → WT validée (U1-CROSS-ONGLET2-V2.png). Maquette V1 de l'onglet AUDIO de la page CROSS proposée par Claude
+(U1-CROSS-ONGLET3-V1.png), à valider.

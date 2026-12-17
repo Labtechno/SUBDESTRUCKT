@@ -46,6 +46,18 @@ Notes de travail de la page CROSS, décisions du propriétaire recopiées mot po
   ou ferme, tourner dose ; couronne violette quand la liaison est ouverte), 2 BASCULE FAÇON MOOG (comme sur le Minimoog),
   3 TOUCHE À VOYANT (touche de la direction artistique).
 - Choix du propriétaire : **« 1 — Bouton-poussoir »**. Maquette V2 : [U1-CROSS-ONGLET2-V2.png](maquettes/U1-CROSS-ONGLET2-V2.png),
-  à valider : chaque case de la grille porte un petit bouton façon Moog ; le toucher ouvre ou ferme la liaison, le
+  **validée** le 18 décembre vers 0 h 36 : chaque case de la grille porte un petit bouton façon Moog ; le toucher ouvre ou ferme la liaison, le
   tourner dose ; couronne violette quand la liaison est ouverte ; fermée : OFF, valeur gardée. Le reste de l'onglet est
   inchangé (le levier de la carte LIAISON CHOISIE reste, la grille seule change).
+
+## Onglet 3 — AUDIO
+
+- Proposition V1 du chef de projet, à valider : [U1-CROSS-ONGLET3-V1.png](maquettes/U1-CROSS-ONGLET3-V1.png).
+  - **À gauche, MÉLANGE DES DEUX CHAÎNES** : en haut, la chaîne WT (cyan) et la chaîne FM (orange) ; dessous, les quatre
+    modes en cartes (MIX, CROSSFADE, RING, AM), chacune montrant ce qu'elle ferait des deux chaînes (comme les cases de la
+    carte des ondes) ; clic sur une carte pour choisir le mode ; en bas, « vers la chaîne globale ».
+  - **À droite, ONDE** : l'écran de sortie à la même place (mix simple en gris, mode choisi en violet) ; carte
+    **MÉLANGE** : MODE en sélecteur rotatif à quatre crans, AMOUNT en bouton façon Moog, AM DIR à deux crans ; carte
+    **PLACE DANS LE SIGNAL** : chaîne WT + chaîne FM → CROSS AUDIO → chaîne globale.
+  - Pointillé gris quand un réglage est sans effet (règles de pertinence du produit) : AMOUNT en MIX ; AM DIR hors du
+    mode AM.
