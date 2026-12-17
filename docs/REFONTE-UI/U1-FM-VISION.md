@@ -12,7 +12,8 @@ Notes de travail de la page FM, décisions du propriétaire recopiées mot pour 
 
 ## Onglet 1 — RÉSEAU
 
-- Proposition V1 du chef de projet, à valider : [U1-FM-ONGLET1-V1.png](maquettes/U1-FM-ONGLET1-V1.png).
+- Proposition V1 du chef de projet : [U1-FM-ONGLET1-V1.png](maquettes/U1-FM-ONGLET1-V1.png), **validée** le
+  17 décembre vers 23 h 58 (grille des 16 liaisons et trait « vers le mix » compris).
   - **À gauche, RÉSEAU** : STRUCTURE DE DÉPART en liste (10 choix, comme la liste des tables), avec son aperçu et
     APPLIQUER ; dessous, le grand réseau « QUI TRANSFORME QUI ? » : les quatre opérateurs à place fixe (ratio et onde
     rappelés), une flèche par liaison (épaisseur = intensité, valeur affichée), la boucle sur l'opérateur, et en bas
@@ -27,3 +28,17 @@ Notes de travail de la page FM, décisions du propriétaire recopiées mot pour 
     qui ne va pas au mix et ne transforme rien d'audible).
   - Nouveautés d'interface à valider : la grille des 16 intensités et le trait « vers le mix » (affichage et sélection
     seulement, aucune fonction de son nouvelle).
+
+## Onglet 2 — ACCORD & SOURCE
+
+- Proposition V1 du chef de projet, à valider : [U1-FM-ONGLET2-V1.png](maquettes/U1-FM-ONGLET2-V1.png).
+  - **En haut à gauche, HAUTEURS** : une règle des ratios (de ×0.25 à ×16, par octaves, lignes des harmoniques de la
+    note) avec une ligne par opérateur : son onde et sa position. Sur une ligne : son harmonique ; entre deux lignes :
+    son métallique.
+  - **En haut à droite, ONDE** : l'écran FM WAVE, à la même place que dans les autres onglets.
+  - **En bas, les quatre opérateurs côte à côte** (choix du propriétaire), chacun avec son rôle dans le réseau en
+    sous-titre : ACCORD (RATIO en bouton façon Moog, TUNING en sélecteur rotatif à deux crans, FIXED, COARSE, FINE,
+    OFFSET) et SOURCE (WAVE en liste, 9 choix ; WT X et WT Y).
+  - Pointillé gris quand un réglage est sans effet (règles de pertinence du produit) : FIXED quand TUNING est sur RATIO
+    (et RATIO quand il est sur FIXED) ; WT X et WT Y quand l'onde n'est pas la table d'ondes ; l'opérateur sans effet
+    audible sur la règle.

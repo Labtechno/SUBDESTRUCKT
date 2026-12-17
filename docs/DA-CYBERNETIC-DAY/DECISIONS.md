@@ -1441,3 +1441,9 @@ Question à cocher : « Page FM, découpage en onglets : lequel préférez-vous 
 (options « 3 onglets par étape » : RÉSEAU (qui transforme qui) · ACCORD & SOURCE · JEU & MIX, les 4 opérateurs côte à
 côte dans chaque onglet ; « 1 onglet par opérateur ») ; réponse : « 3 onglets par étape ». Maquette V1 de l'onglet RÉSEAU de la page FM proposée par Claude
 (U1-FM-ONGLET1-V1.png), à valider.
+
+Question à cocher : « Maquette V1 de l'onglet RÉSEAU de la page FM (le réseau à gauche, la liaison choisie et la grille
+des 16 liaisons à droite) : qu'en pensez-vous ? » (options « Oui, valider », « Retouche à faire », « M'expliquer un
+élément ») ; réponse : « Oui, valider ». Maquette de l'onglet RÉSEAU validée (U1-FM-ONGLET1-V1.png), grille des 16
+liaisons et trait « vers le mix » compris. Maquette V1 de l'onglet ACCORD & SOURCE de la page FM proposée par
+Claude (U1-FM-ONGLET2-V1.png), à valider.
