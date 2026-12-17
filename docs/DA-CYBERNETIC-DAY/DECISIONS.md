@@ -1428,3 +1428,7 @@ Question à cocher : « Maquette V1 de l'onglet ACCORDER & DOSER (les étapes du
 réglages à droite) : qu'en pensez-vous ? » (options « Oui, valider », « Retouche à faire », « M'expliquer un élément ») ;
 réponse : « Oui, valider ». Maquette de l'onglet 3 validée (U1-WAVETABLE-ONGLET3-V1.png) : les trois onglets de la page
 WAVETABLE sont dessinés et validés.
+
+Question à cocher : « Les trois onglets de WAVETABLE sont validés. Pour la suite, que préférez-vous ? (Le choix joue sur
+le calendrier.) » (options « Codex code WAVETABLE (Recommandé) », « Tout dessiner d'abord ») ; réponse : « Tout dessiner
+d'abord ». Le code de la refonte attend la fin des maquettes de SOUND DESIGN ; prochaine page : FM.
