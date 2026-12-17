@@ -34,4 +34,29 @@
 
 ## Journal
 
-À remplir après l'essai : date, point par point conforme ou non, constats et captures éventuelles.
+Le 17 décembre 2026 à 21 h 06 environ, le propriétaire a confié à Codex les points 1 à 10. Les jugements à l’oreille restent au propriétaire. Ce partage remplace celui prévu au début de la fiche. Voir [la décision du 17 décembre](../DA-CYBERNETIC-DAY/DECISIONS.md) et le [rapport avec les gestes et captures](T6-RAPPORT.md).
+
+**Point 11 · Essais personnels du propriétaire, le 17 décembre vers 21 h 06**
+
+> « j'ai fais des tests c'est ok pour moi. Apres j'ai pas fais les test que tu souhaitais je pense. Peux tu demander a codex de les faire ? et je repondrais au questionaire codex si jamais il y a des control niveau son que tu voulais faire »
+
+Cet avis général favorable ne précise pas les résultats des contrôles individuels.
+
+**Recette dans Reason 14 du 17 décembre 2026, de 21 h 14 à 21 h 35, heure de Paris**
+
+Le SHA-256 installé correspond à l’essai privé de `d1f7f359`. Un seul morceau d’essai, hors du dépôt. Les dix points sont conformes. Les neuf réponses du propriétaire reçues le 17 décembre vers 21 h 41 sont reproduites mot pour mot dans le [questionnaire du rapport](T6-RAPPORT.md#écoute-du-propriétaire).
+
+| Point | Verdict | Constat et capture |
+|---|---|---|
+| 1 · Ouverture | Conforme | TENSOR s’ouvre sur OFF à gauche de HELP. [Capture](T6-CAPTURES/01-defaut.png) |
+| 2 · Clavier et OFF | Conforme | Clavier normal, puis silence en lecture sans notes. RUN, RESET et RESYNC sont désactivés. [Capture](T6-CAPTURES/02-clavier.png) |
+| 3 · Lecture synchronisée | Conforme | A1 sur ON avec quatre notes. HOST et STEP progressent. Le propriétaire confirme le rythme. [Capture](T6-CAPTURES/03-motif.png) |
+| 4 · Transport et RUN | Conforme | Reprise, passage de 120 à 90 BPM, boucle et saut. RUN local et RESET audibles, retour au pas 01. [Capture](T6-CAPTURES/04-arret.png) |
+| 5 · Bascules avec clavier | Conforme | Trois allers-retours pendant les notes de clavier. Le propriétaire confirme l’absence de clic et le maintien du clavier. [Capture](T6-CAPTURES/05-prise.png) |
+| 6 · Courbe A | Conforme | TENSOR A vers WT Coarse à +25 %. Le propriétaire confirme la variation et le retour en douceur sur OFF. [Capture](T6-CAPTURES/06-courbe.png) |
+| 7 · Automatisation | Conforme | La piste TENSOR On/Off commande le bouton sur OFF puis ON à la relecture. [Capture](T6-CAPTURES/07-piste.png) |
+| 8 · CV de Reason | Conforme | Pulsar fait varier Swing, puis alterner OFF et ON par la même entrée CV 1. [Capture](T6-CAPTURES/08-cable.png) |
+| 9 · RANDOMIZE | Conforme | Le propriétaire entend le changement de son. Les 16 empreintes et 47 valeurs TENSOR sont conservées. [Capture](T6-CAPTURES/09-randomize.png) |
+| 10 · Fermeture et réouverture | Conforme | Mémoires, bouton sur ON, automatisation et CV 1 retrouvés après avoir quitté puis relancé Reason. [Capture](T6-CAPTURES/10-memoire-avant.png) |
+
+Le morceau, les deux extraits WAV et les diagnostics sont privés. Reason a été quitté. Aucun changement du produit. Le verrou du § 12 reste en vigueur.
