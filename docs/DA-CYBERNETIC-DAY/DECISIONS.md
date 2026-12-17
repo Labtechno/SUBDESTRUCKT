@@ -1543,3 +1543,9 @@ PROCESS) ? » (options « A — Ciel, ambre, rose » : trois nouvelles couleurs,
 rose ». Amendement de la palette validé par ce choix, pour les modules de PROCESS seulement : FILTER ciel #5AA9FF,
 DESTRUCT 1 ambre #F2B33D, DESTRUCT 2 rose #FF6FA8, dans les trois chaînes. Maquette V2 de l'onglet CHAÎNE WT (U1-PROCESS-ONGLET1-V2.png) : une couleur par
 module, l'onde après chaque module à sa couleur dans l'écran ; DESTRUCT 2 actif dans l'exemple ; à valider.
+
+Question à cocher : « Maquette V2 de l'onglet CHAÎNE WT de la page PROCESS (une couleur par module, une courbe par module
+dans l'écran) : on la valide ? » (options « Oui, valider » : CHAÎNE FM et CHAÎNE GLOBALE suivront ce modèle ; « Retouche
+à faire » ; « Je ne vois pas l'image ») ; réponse : « Oui, valider ». Maquette de l'onglet CHAÎNE WT validée
+(U1-PROCESS-ONGLET1-V2.png) ; CHAÎNE FM et CHAÎNE GLOBALE suivent ce modèle. Maquettes V1 des onglets CHAÎNE FM et CHAÎNE GLOBALE (U1-PROCESS-ONGLET2-V1.png,
+U1-PROCESS-ONGLET3-V1.png, sur le modèle validé ; SORTIE & ACTIONS dans la globale) proposées par Claude, à valider.
