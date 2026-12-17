@@ -1471,3 +1471,12 @@ MIX) ? » (options « 1 — Scène », « 2 — Console », « 3 — Bulles ») 
 Question à cocher : « Maquette V2 de l'onglet JEU & MIX de la page FM (la scène à la place du plan, le reste inchangé) :
 on la valide ? » (options « Oui, valider », « Retouche à faire ») ; réponse : « Oui, valider ». Maquette de l'onglet
 JEU & MIX validée (U1-FM-ONGLET3-V2.png) : les trois onglets de la page FM sont dessinés et validés.
+
+Question à cocher : « La page FM est validée. Page suivante de SOUND DESIGN : CROSS (les liens entre la table d'ondes et la
+FM). Comment voulez-vous continuer ? » (options « Proposez, même logique », « Je donne ma vision », « On s'arrête pour ce
+soir ») ; réponse : « Proposez, même logique ».
+
+Question à cocher : « Page CROSS, découpage en 3 onglets : lequel préférez-vous ? (Noms provisoires.) » (options
+« ENSEMBLE · WT→FM · FM→WT », « WT→FM · FM→WT · AUDIO » : un onglet par sens, puis CROSS AUDIO ; CROSS LVL, DIR et RESET
+en tête du premier) ; réponse : « WT→FM · FM→WT · AUDIO ». Maquette V1 de l'onglet WT → FM de la page CROSS
+proposée par Claude (U1-CROSS-ONGLET1-V1.png), à valider.
