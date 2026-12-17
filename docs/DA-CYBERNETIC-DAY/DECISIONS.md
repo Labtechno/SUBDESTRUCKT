@@ -1409,3 +1409,7 @@ Question à cocher : « Maquette V3 de l'onglet 1 de WAVETABLE (le poulpe A remp
 « Oui, valider (Recommandé) », « Poulpe plus gros », « Autre retouche ») ; réponse : « Oui, valider (Recommandé) ».
 Maquette de l'onglet 1 validée (U1-WAVETABLE-ONGLET1-V3.png) ; le code par Codex attend la suite du lot ; prochain
 écran : onglet TRANSFORMER.
+
+23 h 25, onglet TRANSFORMER, en réponse à la question de Claude sur sa vision : « Pour Transformer , je te laisse me
+proposer quelque chose dans la meme logique que ce qu'on a fait dans Choisir et parcourir ». Maquette V1 de l'onglet 2
+proposée par Claude (U1-WAVETABLE-ONGLET2-V1.png), à valider.

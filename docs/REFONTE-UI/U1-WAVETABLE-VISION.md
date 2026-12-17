@@ -46,3 +46,25 @@
 - Boutons X et Y : plus gros, façon Moog. Maquette V2 : [U1-WAVETABLE-ONGLET1-V2.png](maquettes/U1-WAVETABLE-ONGLET1-V2.png).
 - Position réglée : le réticule devient un **poulpe** (style A, trait ; position exacte entre ses yeux). Maquette V3 :
   [U1-WAVETABLE-ONGLET1-V3.png](maquettes/U1-WAVETABLE-ONGLET1-V3.png), **validée** le 17 décembre vers 23 h 25.
+
+## Onglet 2 — TRANSFORMER
+
+- Consigne du propriétaire (17 décembre, vers 23 h 25) : « Pour Transformer , je te laisse me proposer quelque chose
+  dans la meme logique que ce qu'on a fait dans Choisir et parcourir ».
+- Proposition V1 du chef de projet, à valider : [U1-WAVETABLE-ONGLET2-V1.png](maquettes/U1-WAVETABLE-ONGLET2-V1.png).
+  - **À gauche, TRANSFORMATIONS** : TYPE de A et TYPE de B en listes (9 choix, comme la liste des tables), chacune
+    affichant l'étape où le type agit ; dessous, la **chaîne de Z**, version graphique de l'affichage « ordre effectif » :
+    DÉPART, SPECTRAL, PHASE, LECTURE, FORME, dans l'ordre réel du moteur. Chaque étape montre l'onde après elle (comme les
+    cases de la carte des ondes) ; l'étape où agit A ou B est allumée et porte son étiquette ; une étape libre indique en
+    pointillé les types qui peuvent s'y placer.
+  - **À droite, ONDE** : le même écran WAVE › HARMONICS qu'à l'onglet 1, à la même place, avec l'onde avant Z en gris et
+    l'onde après Z en cyan ; carte **DOSAGE PAR Z** : Z en bouton façon Moog qui alimente A et B (comme aujourd'hui), puis
+    pour chacun DEPTH, CURVE en sélecteur rotatif à libellés (4 crans), un petit graphe de l'effet de Z selon CURVE, et
+    SHAPE ; carte **ORDRE ET PRÉSERVATION** : ORDER, KEEP F0 et GAIN CMP en sélecteurs rotatifs à deux crans (logique
+    d'INTERP et RENDER).
+  - **Même logique que l'onglet 1** : un réglage sans effet passe en pointillé gris (ORDER quand A et B sont dans deux
+    étapes différentes ; SHAPE quand le type ne l'utilise pas), comme les flèches X et Y ; une jauge donne la dose
+    actuelle de A et de B (DEPTH × courbe de Z).
+  - À vérifier par Codex avant le code : calculer côté interface l'onde après chaque étape sans toucher au moteur (les
+    transformations spectrales sont des fonctions appelables ; le pliage, la phase et la courbe de Z sont écrits dans le
+    moteur). Si le moteur devait être touché, rapport distinct et autorisation préalable du propriétaire.

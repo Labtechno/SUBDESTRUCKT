@@ -245,47 +245,57 @@ def harmonics(c, x, y, w, h):
 
 
 # ------------------------------------------------------------------------------------------------ page
-surf = skia.Surface(int(W * S), int(H * S))
-c = surf.getCanvas(); c.scale(S, S)
-c.drawRect(skia.Rect.MakeWH(W, H), P(color=col('#D7DDE1')))
-top = skia.Image.open(str(DA / 'retour-menus-2026-12-13/1440x900-sound-design-0.png'))
-c.drawImageRect(top, skia.Rect.MakeXYWH(0, 0, 1440, 116), skia.Rect.MakeXYWH(0, 0, 1440, 116), skia.SamplingOptions(skia.FilterMode.kLinear))
+def page_base(active):
+    """Fond, barre du haut (capture réelle) et troisième niveau d'onglets ; active : 0, 1 ou 2."""
+    surf = skia.Surface(int(W * S), int(H * S))
+    c = surf.getCanvas(); c.scale(S, S)
+    c.drawRect(skia.Rect.MakeWH(W, H), P(color=col('#D7DDE1')))
+    top = skia.Image.open(str(DA / 'retour-menus-2026-12-13/1440x900-sound-design-0.png'))
+    c.drawImageRect(top, skia.Rect.MakeXYWH(0, 0, 1440, 116), skia.Rect.MakeXYWH(0, 0, 1440, 116), skia.SamplingOptions(skia.FilterMode.kLinear))
 
-# troisième niveau d'onglets (nouveau)
-names = ['CHOISIR & PARCOURIR', 'TRANSFORMER', 'ACCORDER & DOSER']
-slot = skia.Path(); slot.addRRect(rr(10, 121, 1420, 30, 5))
-c.drawPath(slot, P(color=col('#CDD4D9')))
-d2.inset(c, slot, 0.30, 1.6, 1.2)
-seg = 1420 / 3
-for i, n in enumerate(names):
-    sx = 10 + i * seg
-    if i == 0:
-        c.drawRRect(rr(sx + 3, 123, seg - 6, 26, 4), P(color=col(SM)))
-        c.drawRRect(rr(sx + 14, 145, seg - 28, 2.5, 1.2), P(color=col(VIO)))
-        text(c, n, sx + seg / 2, 141, TF_B, 12, col('#FFFFFF'), align='center', sp=0.6)
-    else:
-        text(c, n, sx + seg / 2, 141, TF_SB, 12, col(GRA, 0.8), align='center', sp=0.6)
+    # troisième niveau d'onglets (nouveau)
+    names = ['CHOISIR & PARCOURIR', 'TRANSFORMER', 'ACCORDER & DOSER']
+    slot = skia.Path(); slot.addRRect(rr(10, 121, 1420, 30, 5))
+    c.drawPath(slot, P(color=col('#CDD4D9')))
+    d2.inset(c, slot, 0.30, 1.6, 1.2)
+    seg = 1420 / 3
+    for i, n in enumerate(names):
+        sx = 10 + i * seg
+        if i == active:
+            c.drawRRect(rr(sx + 3, 123, seg - 6, 26, 4), P(color=col(SM)))
+            c.drawRRect(rr(sx + 14, 145, seg - 28, 2.5, 1.2), P(color=col(VIO)))
+            text(c, n, sx + seg / 2, 141, TF_B, 12, col('#FFFFFF'), align='center', sp=0.6)
+        else:
+            text(c, n, sx + seg / 2, 141, TF_SB, 12, col(GRA, 0.8), align='center', sp=0.6)
+    return surf, c
 
-# panneau gauche : table et carte des ondes
-plate(c, 10, 158, 700, 734, 'TABLE', 'choisir la table, se placer dedans')
-d2.field(c, 46, 210, 628, 34, 'Metal Spectra', '7 / 30', CYA)
-wave_map(c, 80, 262, 594, 534)
 
-# panneau droit : onde, axes, lecture
-plate(c, 716, 158, 714, 734, 'ONDE', 'ce que l’on entend à cette position')
-harmonics(c, 734, 210, 678, 296)
-subcard(c, 730, 524, 342, 196, 'AXE X')
-moog(c, 790, 620, 'X', '0.40', 0.40)
-selector(c, 846, 574, 'BOUND', ['CLAMP', 'WRAP', 'MIRROR'], 2)
-selector(c, 950, 574, 'MORPH', ['LINEAR', 'STEPPED', 'SPECTRAL'], 0)
-subcard(c, 1080, 524, 336, 196, 'AXE Y')
-moog(c, 1140, 620, 'Y', '0.36', 0.36)
-selector(c, 1194, 574, 'BOUND', ['CLAMP', 'WRAP', 'MIRROR'], 0)
-selector(c, 1298, 574, 'MORPH', ['LINEAR', 'STEPPED', 'SPECTRAL'], 2)
-subcard(c, 730, 730, 686, 92, 'LECTURE DE LA TABLE')
-selector(c, 960, 738, 'INTERP', ['LINEAR', 'CUBIC'], 1)
-selector(c, 1110, 738, 'RENDER', ['CLEAN', 'RAW'], 0)
-text(c, 'TRACER (pointillé) : trajectoire dessinée, nouvelle modulation — chantier moteur à autoriser à part.', 730, 842, TF_M, 10, col(GRA, 0.62))
-text(c, 'Clic sur une case : X et Y vont à cette onde.  Traînée : chemin de la modulation.  Repères au bout des flèches : réglage BOUND.', 730, 858, TF_M, 10, col(GRA, 0.62))
-text(c, 'Maquette U1 · onglet 1 (nom provisoire) · 1440 × 900 · valeurs d’exemple', 730, 878, TF_R, 9, col(GRA, 0.45))
-surf.makeImageSnapshot().save(sys.argv[1], skia.kPNG)
+def main(out):
+    surf, c = page_base(0)
+    # panneau gauche : table et carte des ondes
+    plate(c, 10, 158, 700, 734, 'TABLE', 'choisir la table, se placer dedans')
+    d2.field(c, 46, 210, 628, 34, 'Metal Spectra', '7 / 30', CYA)
+    wave_map(c, 80, 262, 594, 534)
+
+    # panneau droit : onde, axes, lecture
+    plate(c, 716, 158, 714, 734, 'ONDE', 'ce que l’on entend à cette position')
+    harmonics(c, 734, 210, 678, 296)
+    subcard(c, 730, 524, 342, 196, 'AXE X')
+    moog(c, 790, 620, 'X', '0.40', 0.40)
+    selector(c, 846, 574, 'BOUND', ['CLAMP', 'WRAP', 'MIRROR'], 2)
+    selector(c, 950, 574, 'MORPH', ['LINEAR', 'STEPPED', 'SPECTRAL'], 0)
+    subcard(c, 1080, 524, 336, 196, 'AXE Y')
+    moog(c, 1140, 620, 'Y', '0.36', 0.36)
+    selector(c, 1194, 574, 'BOUND', ['CLAMP', 'WRAP', 'MIRROR'], 0)
+    selector(c, 1298, 574, 'MORPH', ['LINEAR', 'STEPPED', 'SPECTRAL'], 2)
+    subcard(c, 730, 730, 686, 92, 'LECTURE DE LA TABLE')
+    selector(c, 960, 738, 'INTERP', ['LINEAR', 'CUBIC'], 1)
+    selector(c, 1110, 738, 'RENDER', ['CLEAN', 'RAW'], 0)
+    text(c, 'TRACER (pointillé) : trajectoire dessinée, nouvelle modulation — chantier moteur à autoriser à part.', 730, 842, TF_M, 10, col(GRA, 0.62))
+    text(c, 'Clic sur une case : X et Y vont à cette onde.  Traînée : chemin de la modulation.  Repères au bout des flèches : réglage BOUND.', 730, 858, TF_M, 10, col(GRA, 0.62))
+    text(c, 'Maquette U1 · onglet 1 (nom provisoire) · 1440 × 900 · valeurs d’exemple', 730, 878, TF_R, 9, col(GRA, 0.45))
+    surf.makeImageSnapshot().save(out, skia.kPNG)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])
