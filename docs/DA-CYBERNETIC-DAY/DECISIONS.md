@@ -1453,3 +1453,9 @@ hauteurs en haut, les quatre opérateurs en bas) : qu'en pensez-vous ? » (optio
 « M'expliquer un élément ») ; réponse : « Oui, valider ». Maquette de l'onglet ACCORD & SOURCE validée
 (U1-FM-ONGLET2-V1.png). Maquette V1 de l'onglet JEU & MIX de la page FM proposée par Claude
 (U1-FM-ONGLET3-V1.png), à valider.
+
+Question à cocher : « Maquette V1 de l'onglet JEU & MIX de la page FM (le plan du mix en haut, les quatre opérateurs en
+bas) : qu'en pensez-vous ? » ; réponse écrite du propriétaire : « Explique moi le cadran niveau et panoramique ».
+Explication donnée en image (hauteur du point : LVL ; gauche-droite : PAN ; bac des opérateurs silencieux), puis question
+à cocher : « Avec cette explication, la maquette V1 de l'onglet JEU & MIX de la page FM vous convient-elle ? » (options
+« Oui, valider », « Retouche à faire ») ; réponse : « Retouche à faire ». Retouche à préciser par le propriétaire.
