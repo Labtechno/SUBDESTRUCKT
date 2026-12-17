@@ -32,4 +32,6 @@
 - **Un seul écran** : le plan de la table est fusionné dans la carte des ondes (flèches X / Y allumées ou en pointillé,
   repères de bord, fondu partagé, barres serrées au-delà de 16 colonnes). Quand les cases deviennent trop petites pour
   montrer leur onde (tables très grandes), elles passent en LED ; l'onde jouée reste lisible.
+- Cases adaptatives : elles se partagent toujours toute la surface du cadran (2 ondes sur 1 ligne : deux grandes
+  moitiés ; 1 onde : tout le cadran).
 - Suite : à recevoir du propriétaire.

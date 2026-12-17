@@ -1368,3 +1368,11 @@ planche `REFONTE-UI/maquettes/U1-PAD-XY-PROPOSITIONS.png` présentée, puis ques
 |---|---|---|
 | « Pad X / Y de l'onglet 1 de WAVETABLE : quelle version voulez-vous (image U1-PAD-XY-PROPOSITIONS) ? » (options « 1 — Carte des ondes », « 2 — Radar », « 3 — Palet », « Aucune ») | « 1 — Carte des ondes » (« Chaque case montre son onde ; peut fusionner avec le plan de la table. ») | Pad X / Y ajouté dans l'onglet 1, en carte des ondes ; fonctions du pad inchangées (glisser, position jouée, BASE / EFF). |
 | « La carte des ondes montre déjà toutes les cases de la table. Fusionne-t-on le plan de la table (validé tout à l'heure) dans cette carte, pour n'avoir qu'un seul écran ? » (options « Oui, un seul écran (Recommandé) », « Non, garder les deux ») | « Oui, un seul écran (Recommandé) » (« La carte porte aussi les flèches X / Y et les repères de bord. Plus de place gagnée. ») | Un seul écran : la carte des ondes reprend le plan de la table et ses repères. |
+
+Vers 23 h 01 : « La taille de carrés qui représente le nombre d'ondes sera adaptative ? C'est a dire pour exemple si j'ai
+seulement un ligne avec 2 ondes , ces 2 ondes prendront elles toutes la place du cadran ? » ; question à cocher posée par
+Claude :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Carte des ondes de WAVETABLE : les cases s'adaptent-elles pour remplir tout le cadran, quel que soit le nombre d'ondes ? » (options « Oui, tout le cadran (Recommandé) », « Non, cases carrées centrées ») | « Oui, tout le cadran (Recommandé) » (« 2 ondes sur 1 ligne = deux grandes moitiés ; 1 onde = tout le cadran. ») | Cases adaptatives qui remplissent toujours le cadran. |
