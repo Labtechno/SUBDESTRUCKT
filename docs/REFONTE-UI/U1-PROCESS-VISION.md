@@ -37,7 +37,8 @@ Notes de travail de la page PROCESS, décisions du propriétaire recopiées mot 
 
 - Sur le modèle de CHAÎNE WT validé : [U1-PROCESS-ONGLET2-V1.png](maquettes/U1-PROCESS-ONGLET2-V1.png) (entrée : son de
   la FM ; titre à la couleur de la FM) et [U1-PROCESS-ONGLET3-V1.png](maquettes/U1-PROCESS-ONGLET3-V1.png) (entrée :
-  sortie de CROSS AUDIO ; vers la sortie du plugin), à valider.
+  sortie de CROSS AUDIO ; vers la sortie du plugin), **validées** le 18 décembre vers 0 h 58 (les trois onglets de
+  PROCESS sont validés).
 - CHAÎNE GLOBALE porte en bas à droite **SORTIE & ACTIONS** : LIMITER en sélecteur rotatif à deux crans, CEILING (sans
   effet quand LIMITER est sur OFF), EXCITE (sans effet tant qu'aucun filtre n'est en excitation MANUAL), CAPTURE (gèle les
   modules D2 et S2 actifs). La carte « ordre dans la chaîne » des deux autres onglets y est remplacée ; l'ordre reste

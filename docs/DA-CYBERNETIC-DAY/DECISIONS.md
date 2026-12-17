@@ -1549,3 +1549,8 @@ dans l'écran) : on la valide ? » (options « Oui, valider » : CHAÎNE FM et C
 à faire » ; « Je ne vois pas l'image ») ; réponse : « Oui, valider ». Maquette de l'onglet CHAÎNE WT validée
 (U1-PROCESS-ONGLET1-V2.png) ; CHAÎNE FM et CHAÎNE GLOBALE suivent ce modèle. Maquettes V1 des onglets CHAÎNE FM et CHAÎNE GLOBALE (U1-PROCESS-ONGLET2-V1.png,
 U1-PROCESS-ONGLET3-V1.png, sur le modèle validé ; SORTIE & ACTIONS dans la globale) proposées par Claude, à valider.
+
+Questions à cocher : « Maquette de l'onglet CHAÎNE FM (PROCESS, sur le modèle validé) : on la valide ? » et « Maquette de
+l'onglet CHAÎNE GLOBALE (avec SORTIE & ACTIONS en bas à droite) : on la valide ? » (options « Oui, valider », « Retouche à
+faire », « Je ne vois pas l'image ») ; réponses : « Oui, valider » et « Oui, valider ». Les trois onglets de la page PROCESS
+sont dessinés et validés.
