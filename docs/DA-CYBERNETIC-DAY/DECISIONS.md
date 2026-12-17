@@ -1243,3 +1243,36 @@ Reason, avec les seuls moyens dont il dispose déjà pour voir et manipuler l'in
 s'il n'en a pas ; les contrôles à l'oreille passent par un questionnaire à cocher posé par Codex au propriétaire, dont
 les réponses sont recopiées mot pour mot ; aucune modification du produit (verrou `d1f7f359`). Modalités :
 [`CONSIGNE-CODEX-T6.md`](../TENSOR/CONSIGNE-CODEX-T6.md).
+
+## Chantier TENSOR, lot T6 — recette conforme, écoute du propriétaire, clôture du chantier, 17 décembre 2026
+
+Rapport de Codex relayé à 21 h 46 (commit `ea6b481`, 21 h 44) : les dix points de
+[`T6-RECETTE.md`](../TENSOR/T6-RECETTE.md) sont conformes dans Reason 14, avec l'essai de `d1f7f359` dont Codex a
+vérifié l'empreinte avant tout geste ; journal, [rapport](../TENSOR/T6-RAPPORT.md) et 50 captures ciblées publiés ;
+fichiers audio, morceau d'essai et diagnostics gardés privés. Codex indique aussi : « Publication autorisée après le
+refus du contrôle automatique » (texte exact de l'autorisation non transmis à Claude) et « Un brouillon antérieur sans
+verdicts d'écoute avait été transféré comme objet Git, sans être intégré à la branche ». Vérification du chef de
+projet : commit limité aux documents et aux captures ; produit, tests, outils et construction inchangés depuis
+`d1f7f359` ; message sans marqueur de saut, construction n° 518 démarrée ; rapport relu ; captures examinées par
+sondage, recadrées sur les seules zones contrôlées, sans contenu privé.
+
+Questions à cocher posées par Codex au propriétaire ; réponses reçues vers 21 h 41, recopiées mot pour mot depuis
+`T6-RAPPORT.md` :
+
+| Question posée | Réponse du propriétaire |
+|---|---|
+| Point 2, TENSOR sur OFF. Avez-vous entendu les trois notes du clavier de Reason normalement, puis le silence pendant la lecture sans notes ? | « Oui, clavier normal puis silence » |
+| Points 3 et 4. Avez-vous entendu le motif de quatre notes suivre Reason à 120 puis 90 BPM, y compris à la reprise et pendant la boucle ? | « Oui, le rythme suivait » |
+| Point 4. Reason à l’arrêt, avez-vous entendu RUN lancer TENSOR seul et RESET relancer le motif ? Le dernier essai était volontairement très lent. | « Oui, départ et reprise audibles » |
+| Point 5. Pendant les trois bascules de TENSOR que vous venez d’entendre, y a-t-il eu un clic à la coupure ou au retour ? | « Aucun clic » |
+| Point 5. Sur OFF, les notes graves de TENSOR se sont-elles éteintes normalement en laissant continuer les notes longues du clavier, en dehors des silences entre les notes ? | « Oui, les notes tenues continuaient » |
+| Point 6. Avec TENSOR A relié à WT Coarse, avez-vous entendu la hauteur monter et descendre sur ON, puis retrouver sa valeur de départ en douceur sur OFF ? | « Oui, variation et retour doux » |
+| Point 9. Sur les deux passages du même motif TENSOR, le son du synthétiseur vous a-t-il paru différent après RANDOMIZE ? | « Oui, son différent » |
+| Point 5, extrait sans courbe. Vers 6,3 s et 9 s, entendez-vous un clic ou une coupure de la note tenue du clavier quand TENSOR s’arrête puis reprend ? | « Aucun clic, clavier maintenu » |
+| Point 6, extrait avec courbe. Le son suit-il la montée et la descente de la courbe A puis revient-il en douceur quand TENSOR passe sur OFF ? | « Oui, variation et retour doux » |
+
+Question à cocher posée par Claude ; réponse lue vers 21 h 49 :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « La recette T6 est conforme : 10 points sur 10, votre écoute comprise. Clôturez-vous T6, et donc tout le chantier TENSOR (T1 à T6) ? » (options « Oui, clore (Recommandé) », « Pas encore ») | « Oui, clore (Recommandé) » (« TENSOR est terminé. La référence protégée reste celle validée hier (bouton On/Off). Tout nouveau travail se fera à votre demande. ») | T6 clos et chantier TENSOR terminé ; la référence du verrou reste `d1f7f359` (§ 12). Tout nouveau travail, y compris les sujets reportés (refonte de l'interface, choix n° 7 et n° 8, installateur), attend une demande du propriétaire. |

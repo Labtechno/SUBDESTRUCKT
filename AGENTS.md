@@ -77,7 +77,7 @@ Le propriétaire a précisé dans la conversation : « non laisse le modu publiq
 - [Audit du dépôt du 13 décembre](docs/AUDIT-DEPOT-2026-12-13.md), constats à distinguer des vérifications nouvelles
 - [Décisions du propriétaire](docs/DA-CYBERNETIC-DAY/DECISIONS.md)
 - [Chantier TENSOR](docs/TENSOR/CADRAGE-2026-12-14.md) : cadrage validé le 14 décembre ; consignes, plans et rapports des lots
-  dans `docs/TENSOR/`
+  dans `docs/TENSOR/` ; chantier terminé le 17 décembre (lots T1 à T6 clos)
 - [Verrou DSP](docs/V1-DSP-FINAL-LOCK.md), amendé et validé le 13 décembre (§ 8), le 14 décembre (§ 9, TENSOR T2), le 15 décembre (§ 10, TENSOR T3) et le 16 décembre (§ 11, TENSOR T5, puis § 12, TENSOR T5b ;
   [amendements](docs/V1-DSP-LOCK-AMENDEMENTS.md))
 - Rapports de phase [1](docs/REMISE-EN-ORDRE-PHASE-1.md), [2](docs/REMISE-EN-ORDRE-PHASE-2.md),
