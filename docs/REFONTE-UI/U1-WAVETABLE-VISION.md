@@ -38,4 +38,8 @@
   HARMONIQUES, 3D ; chaque vue prend tout l'écran, passage animé
   ([propositions](maquettes/U1-PRISME-PROPOSITIONS.png)). Hypothèse du chef de projet : la vue 3D reprend la version
   épurée (B) ; contenu inchangé (onde à la position jouée, 16 harmoniques, sans les transformations Z).
-- Suite : à recevoir du propriétaire.
+- Idées retenues : **clic sur une case** (X et Y vont à cette onde ; interface seule), **traînée de modulation**
+  (chemin parcouru par la position jouée ; affichage seul), **trajectoire dessinée** (TRACER : nouvelle source de
+  modulation ; touche le moteur sous verrou : rapport distinct et autorisation préalable du propriétaire avant tout code,
+  lot moteur à part).
+- Maquette V1 de l'onglet : [U1-WAVETABLE-ONGLET1-V1.png](maquettes/U1-WAVETABLE-ONGLET1-V1.png), à valider.

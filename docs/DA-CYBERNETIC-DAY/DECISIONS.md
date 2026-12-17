@@ -1384,3 +1384,11 @@ niveau de lecture . Je ne suis pas satisfait de l'actuel . que proposes tu ? » 
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Écran WAVE › HARMONICS de l'onglet 1 de WAVETABLE : quelle version voulez-vous (image U1-PRISME-PROPOSITIONS) ? » (options « A — Deux vues à plat », « B — 3D épurée », « C — Une vue à la fois », « Aucune ») | « C — Une vue à la fois » (« ONDE, HARMONIQUES ou 3D, au choix. ») | Écran ajouté dans l'onglet 1 avec trois vues au choix ; contenu inchangé. Hypothèse du chef de projet, signalée au propriétaire : la vue 3D reprend la version épurée. |
+
+Vers 23 h 09 : « as tu une suggestion pour cette onglet ? une amélioration visuel ou meme une nouvelle fonctionnalité qui
+influe sur le son ou sur le jeu via action manuel ou modulation . Si non , propose moi la maquette de l'onglet. » ; trois
+idées proposées, puis question à cocher posée par Claude :
+
+| Question posée | Options cochées | Portée |
+|---|---|---|
+| « Onglet 1 de WAVETABLE : quelles idées retenez-vous ? Cochez celles que vous voulez ; la maquette suit dans tous les cas. » (options « Clic sur une case », « Traînée de modulation », « Trajectoire dessinée », « Aucune, la maquette ») | « Clic sur une case », « Traînée de modulation », « Trajectoire dessinée » | Clic sur une case et traînée : interface et affichage, dans le lot U1. Trajectoire dessinée : nouvelle source de modulation, qui touche `source/` ; ce choix exprime l'envie du propriétaire et n'autorise pas encore la modification du moteur : rapport distinct et autorisation préalable requis, lot moteur à part. Maquette V1 de l'onglet 1 présentée. |
