@@ -42,4 +42,5 @@
   (chemin parcouru par la position jouée ; affichage seul), **trajectoire dessinée** (TRACER : nouvelle source de
   modulation ; touche le moteur sous verrou : rapport distinct et autorisation préalable du propriétaire avant tout code,
   lot moteur à part).
-- Maquette V1 de l'onglet : [U1-WAVETABLE-ONGLET1-V1.png](maquettes/U1-WAVETABLE-ONGLET1-V1.png), à valider.
+- Maquette V1 de l'onglet : [U1-WAVETABLE-ONGLET1-V1.png](maquettes/U1-WAVETABLE-ONGLET1-V1.png) ; jugée « pas mal ».
+- Boutons X et Y : plus gros, façon Moog. Maquette V2 : [U1-WAVETABLE-ONGLET1-V2.png](maquettes/U1-WAVETABLE-ONGLET1-V2.png), à valider.

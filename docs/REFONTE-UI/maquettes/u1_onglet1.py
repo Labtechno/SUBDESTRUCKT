@@ -90,6 +90,49 @@ def badge(c, x, y, t, on, w=44, dashed=False):
     text(c, t, x + w / 2, y + 11, TF_SB, 8, col(CYA if on else CER, 0.95 if on else 0.75), align='center', sp=0.6)
 
 
+
+def moog(c, cx, cy, label, val, v, R=30):
+    """Bouton façon Moog : jupe noire, corps cannelé, capuchon alu, trait blanc ; graduation 0-10 sur la plaque."""
+    a0, sw = 135, 270
+    for k in range(11):
+        a = math.radians(a0 + sw * k / 10)
+        r1, r2 = R + 9, R + (15 if k % 5 == 0 else 12)
+        c.drawLine(cx + math.cos(a) * r1, cy + math.sin(a) * r1, cx + math.cos(a) * r2, cy + math.sin(a) * r2,
+                   P(stroke=1.4 if k % 5 == 0 else 1, color=col(GRA, 0.75 if k % 5 == 0 else 0.45)))
+        if k % 2 == 0:
+            text(c, str(k), cx + math.cos(a) * (R + 23), cy + math.sin(a) * (R + 23) + 3, TF_SB, 8, col(GRA, 0.6), align='center')
+    c.drawCircle(cx, cy + 4, R + 6, P(color=col('#000000', 0.35), blur=4))
+    c.drawCircle(cx, cy, R + 6, P(shader=lin(cx, cy - R, cx, cy + R, [col('#3A4046'), col('#16191C')])))
+    c.drawCircle(cx, cy, R + 6, P(stroke=0.8, color=col('#000000', 0.6)))
+    fl = skia.Path()
+    for k in range(361):
+        t = math.radians(k)
+        r = R - 1.6 * (0.5 + 0.5 * math.cos(24 * t))
+        x, y = cx + math.cos(t) * r, cy + math.sin(t) * r
+        fl.moveTo(x, y) if k == 0 else fl.lineTo(x, y)
+    fl.close()
+    c.drawPath(fl, P(shader=lin(cx - R, cy - R, cx + R, cy + R, [col('#4A5157'), col('#24282C'), col('#0F1113')], [0, 0.45, 1])))
+    for k in range(24):
+        t = math.radians(k * 15 + 7.5)
+        lit = 0.10 + 0.22 * max(0, -math.sin(t + 0.8))
+        c.drawLine(cx + math.cos(t) * R * 0.66, cy + math.sin(t) * R * 0.66, cx + math.cos(t) * (R - 2), cy + math.sin(t) * (R - 2),
+                   P(stroke=1, color=col('#FFFFFF', lit)))
+    rc = R * 0.60
+    c.drawCircle(cx, cy, rc + 1.2, P(color=col('#0B0D0F')))
+    c.drawCircle(cx, cy, rc, P(shader=skia.GradientShader.MakeSweep(cx, cy,
+                 [col('#E9EDF0'), col('#9AA3AA'), col('#F4F6F7'), col('#8D969E'), col('#E9EDF0'), col('#A3ACB3'), col('#E9EDF0')])))
+    c.drawCircle(cx, cy, rc, P(shader=rad(cx - rc * 0.3, cy - rc * 0.4, rc * 1.6, [col('#FFFFFF', 0.35), col('#FFFFFF', 0)])))
+    c.drawCircle(cx, cy, rc, P(stroke=0.7, color=col('#000000', 0.5)))
+    a = math.radians(a0 + sw * v)
+    ip = P(stroke=2.6, color=col('#FFFFFF')); ip.setStrokeCap(skia.Paint.kRound_Cap)
+    c.drawLine(cx + math.cos(a) * (R + 0.5), cy + math.sin(a) * (R + 0.5), cx + math.cos(a) * (R + 5), cy + math.sin(a) * (R + 5), ip)
+    c.drawLine(cx + math.cos(a) * (rc * 0.35), cy + math.sin(a) * (rc * 0.35), cx + math.cos(a) * (rc - 2), cy + math.sin(a) * (rc - 2),
+               P(stroke=2, color=col('#1B1F23')))
+    text(c, label, cx, cy + R + 32, TF_B, 12, col(GRA), align='center')
+    c.drawRRect(rr(cx - 26, cy + R + 38, 52, 18, 3), P(color=col('#F7F8F9')))
+    c.drawRRect(rr(cx - 26, cy + R + 38, 52, 18, 3), P(stroke=0.8, color=col('#A5ACB3')))
+    text(c, val, cx, cy + R + 51, TF_SB, 11, col(GRA), align='center')
+
 # ------------------------------------------------------------------------------------------------ carte des ondes
 def wave(c, x, y, w, h, i, j, lit):
     u, v = i / (NX - 1), j / (NY - 1)
@@ -230,19 +273,19 @@ wave_map(c, 80, 262, 594, 534)
 
 # panneau droit : onde, axes, lecture
 plate(c, 716, 158, 714, 734, 'ONDE', 'ce que l’on entend à cette position')
-harmonics(c, 734, 210, 678, 300)
-subcard(c, 730, 532, 342, 132, 'AXE X')
-d2.nexus(c, 742, 566, 'X', '0.40', 0.40, CYA)
-selector(c, 812, 566, 'BOUND', ['CLAMP', 'WRAP', 'MIRROR'], 2)
-selector(c, 940, 566, 'MORPH', ['LINEAR', 'STEPPED', 'SPECTRAL'], 0)
-subcard(c, 1080, 532, 336, 132, 'AXE Y')
-d2.nexus(c, 1092, 566, 'Y', '0.36', 0.36, CYA)
-selector(c, 1162, 566, 'BOUND', ['CLAMP', 'WRAP', 'MIRROR'], 0)
-selector(c, 1288, 566, 'MORPH', ['LINEAR', 'STEPPED', 'SPECTRAL'], 2)
-subcard(c, 730, 676, 686, 120, 'LECTURE DE LA TABLE')
-selector(c, 960, 708, 'INTERP', ['LINEAR', 'CUBIC'], 1)
-selector(c, 1110, 708, 'RENDER', ['CLEAN', 'RAW'], 0)
-text(c, 'TRACER (pointillé) : trajectoire dessinée, nouvelle modulation — chantier moteur à autoriser à part.', 730, 830, TF_M, 10, col(GRA, 0.62))
-text(c, 'Clic sur une case : X et Y vont à cette onde.  Traînée : chemin de la modulation.  Repères au bout des flèches : réglage BOUND.', 730, 848, TF_M, 10, col(GRA, 0.62))
+harmonics(c, 734, 210, 678, 296)
+subcard(c, 730, 524, 342, 196, 'AXE X')
+moog(c, 790, 620, 'X', '0.40', 0.40)
+selector(c, 846, 574, 'BOUND', ['CLAMP', 'WRAP', 'MIRROR'], 2)
+selector(c, 950, 574, 'MORPH', ['LINEAR', 'STEPPED', 'SPECTRAL'], 0)
+subcard(c, 1080, 524, 336, 196, 'AXE Y')
+moog(c, 1140, 620, 'Y', '0.36', 0.36)
+selector(c, 1194, 574, 'BOUND', ['CLAMP', 'WRAP', 'MIRROR'], 0)
+selector(c, 1298, 574, 'MORPH', ['LINEAR', 'STEPPED', 'SPECTRAL'], 2)
+subcard(c, 730, 730, 686, 92, 'LECTURE DE LA TABLE')
+selector(c, 960, 738, 'INTERP', ['LINEAR', 'CUBIC'], 1)
+selector(c, 1110, 738, 'RENDER', ['CLEAN', 'RAW'], 0)
+text(c, 'TRACER (pointillé) : trajectoire dessinée, nouvelle modulation — chantier moteur à autoriser à part.', 730, 842, TF_M, 10, col(GRA, 0.62))
+text(c, 'Clic sur une case : X et Y vont à cette onde.  Traînée : chemin de la modulation.  Repères au bout des flèches : réglage BOUND.', 730, 858, TF_M, 10, col(GRA, 0.62))
 text(c, 'Maquette U1 · onglet 1 (nom provisoire) · 1440 × 900 · valeurs d’exemple', 730, 878, TF_R, 9, col(GRA, 0.45))
 surf.makeImageSnapshot().save(sys.argv[1], skia.kPNG)

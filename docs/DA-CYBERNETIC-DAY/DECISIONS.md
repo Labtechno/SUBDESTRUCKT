@@ -1392,3 +1392,7 @@ idées proposées, puis question à cocher posée par Claude :
 | Question posée | Options cochées | Portée |
 |---|---|---|
 | « Onglet 1 de WAVETABLE : quelles idées retenez-vous ? Cochez celles que vous voulez ; la maquette suit dans tous les cas. » (options « Clic sur une case », « Traînée de modulation », « Trajectoire dessinée », « Aucune, la maquette ») | « Clic sur une case », « Traînée de modulation », « Trajectoire dessinée » | Clic sur une case et traînée : interface et affichage, dans le lot U1. Trajectoire dessinée : nouvelle source de modulation, qui touche `source/` ; ce choix exprime l'envie du propriétaire et n'autorise pas encore la modification du moteur : rapport distinct et autorisation préalable requis, lot moteur à part. Maquette V1 de l'onglet 1 présentée. |
+
+23 h 16 : retour du propriétaire sur la maquette V1 de l'onglet 1 : « pas mal , juste un details je veux que les rotatifs X
+et Y soit un peu plus gros et qu'il ressemble a des rotatif de moog ». Maquette V2 : boutons X et Y agrandis, façon Moog
+(jupe noire, corps cannelé, capuchon aluminium, trait blanc, graduation 0 à 10) ; le reste inchangé.
