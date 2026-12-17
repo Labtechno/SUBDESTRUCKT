@@ -1517,3 +1517,12 @@ Question à cocher : « Maquette V1 de l'onglet AUDIO de la page CROSS (les quat
 droite) : qu'en pensez-vous ? » (options « Oui, valider », « Retouche à faire », « Je ne vois pas l'image ») ; réponse :
 « Oui, valider ». Maquette de l'onglet AUDIO validée (U1-CROSS-ONGLET3-V1.png) : les trois onglets de la page CROSS sont
 dessinés et validés.
+
+Question à cocher : « La page CROSS est validée (WAVETABLE, FM et CROSS sont dessinées). Page suivante : PROCESS (filtres et
+destructions des trois chaînes). Comment voulez-vous continuer ? » (options « Proposez, même logique », « Je donne ma
+vision », « On s'arrête pour ce soir ») ; réponse : « Proposez, même logique ».
+
+Question à cocher : « Page PROCESS, découpage en 3 onglets : lequel préférez-vous ? (Noms provisoires.) » (options « Un
+onglet par chaîne » : CHAÎNE WT · CHAÎNE FM · CHAÎNE GLOBALE, FILTER, DESTRUCT 1 et 2 en grand, SORTIE & ACTIONS avec la
+globale ; « Un onglet par module ») ; réponse : « Un onglet par chaîne ». Maquette V1 de l'onglet CHAÎNE WT de la page PROCESS proposée par
+Claude (U1-PROCESS-ONGLET1-V1.png), à valider.

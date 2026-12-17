@@ -58,12 +58,12 @@ def cap(c, cx, cy, rc, ang):
     c.drawLine(cx + math.cos(a) * 2.5, cy + math.sin(a) * 2.5, cx + math.cos(a) * (ri - 1.2), cy + math.sin(a) * (ri - 1.2), p)
 
 
-def selector(c, x, y, label, opts, cur, w=128):
+def selector(c, x, y, label, opts, cur, w=128, step=15):
     """Sélecteur rotatif, libellés en colonne (disposition B validée)."""
     text(c, label, x + w / 2, y + 12, TF_SB, 10, col(GRA), align='center', sp=0.4)
     n = len(opts)
     cx, cy, rc = x + 30, y + 50, 15
-    rows = [cy + (i - (n - 1) / 2) * 15 for i in range(n)]
+    rows = [cy + (i - (n - 1) / 2) * step for i in range(n)]
     for i, o in enumerate(opts):
         a = math.degrees(math.asin(max(-0.95, min(0.95, (rows[i] - cy) / 34))))
         r = math.radians(a)
