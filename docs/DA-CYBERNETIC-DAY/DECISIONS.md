@@ -1226,3 +1226,20 @@ SUBDESTRUCKT, sauvegarde et réouverture, écoute), puis question à cocher pos�
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Pour l'essai de TENSOR dans Reason (T6), qui manipule Reason ? L'écoute et le jugement de l'onglet restent les vôtres dans tous les cas. » (options « Vous, avec ma liste (Recommandé) », « Moi, avec des captures ») | « Vous, avec ma liste (Recommandé) » (« Je vous envoie une liste d'une dizaine de points à cocher (environ 30 min). Je vérifie vos réponses et je tiens le journal. ») | Le propriétaire mène la recette dans Reason avec la liste de [`T6-RECETTE.md`](../TENSOR/T6-RECETTE.md), après installation de l'essai privé de `d1f7f359` ; le chef de projet tient le journal. Aucune modification du produit dans T6 sans nouvelle autorisation. |
+
+## Chantier TENSOR, lot T6 — essais du propriétaire, recette confiée à Codex, 17 décembre 2026
+
+Le 16 décembre vers 18 h 40, le propriétaire a demandé lequel des deux installateurs ouverts utiliser ; réponse : celui
+de la version 0.5.0-b263501646 (essai de `d1f7f359`). Message du propriétaire du 17 décembre vers 21 h 06, recopié mot
+pour mot :
+
+> « j'ai fais des tests c'est ok pour moi. Apres j'ai pas fais les test que tu souhaitais je pense. Peux tu demander a
+> codex de les faire ? et je repondrais au questionaire codex si jamais il y a des control niveau son que tu voulais
+> faire »
+
+Portée retenue par le chef de projet : les essais personnels du propriétaire dans Reason sont consignés comme bons à
+son jugement (point 11 de la liste) ; Codex mène les points 1 à 10 de [`T6-RECETTE.md`](../TENSOR/T6-RECETTE.md) dans
+Reason, avec les seuls moyens dont il dispose déjà pour voir et manipuler l'interface, et s'arrête sans contournement
+s'il n'en a pas ; les contrôles à l'oreille passent par un questionnaire à cocher posé par Codex au propriétaire, dont
+les réponses sont recopiées mot pour mot ; aucune modification du produit (verrou `d1f7f359`). Modalités :
+[`CONSIGNE-CODEX-T6.md`](../TENSOR/CONSIGNE-CODEX-T6.md).
