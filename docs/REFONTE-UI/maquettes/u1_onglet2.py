@@ -78,12 +78,12 @@ def dotted_box(c, x, y, w, h):
     c.drawRRect(rr(x, y, w, h, 5), p)
 
 
-def selector_off(c, x, y, label, opts, cur, w=128):
+def selector_off(c, x, y, label, opts, cur, w=128, step=15):
     """Sélecteur rotatif sans effet ici : libellés éteints, capuchon gris de la DA, cadre en pointillé."""
     text(c, label, x + w / 2, y + 12, TF_SB, 10, col(GRA, 0.45), align='center', sp=0.4)
     n = len(opts)
     cx, cy, rc = x + 30, y + 50, 15
-    rows = [cy + (i - (n - 1) / 2) * 15 for i in range(n)]
+    rows = [cy + (i - (n - 1) / 2) * step for i in range(n)]
     for i, o in enumerate(opts):
         a = math.degrees(math.asin(max(-0.95, min(0.95, (rows[i] - cy) / 34))))
         r = math.radians(a)
@@ -99,7 +99,11 @@ def selector_off(c, x, y, label, opts, cur, w=128):
     a = math.radians(ang)
     p = P(stroke=2.0, color=col(CER, 0.8)); p.setStrokeCap(skia.Paint.kRound_Cap)
     c.drawLine(cx + math.cos(a) * 2.5, cy + math.sin(a) * 2.5, cx + math.cos(a) * (ri - 1.2), cy + math.sin(a) * (ri - 1.2), p)
-    dotted_box(c, x + 4, y + 22, w - 10, 56)
+    if n <= 3:
+        dotted_box(c, x + 4, y + 22, w - 10, 56)
+    else:
+        half = (n - 1) / 2 * step + 8
+        dotted_box(c, x + 4, cy - half, w - 10, 2 * half)
 
 
 def mini_curve(c, x, y, w, h, k, z):

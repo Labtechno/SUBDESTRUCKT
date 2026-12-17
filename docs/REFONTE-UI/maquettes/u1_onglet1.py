@@ -94,7 +94,7 @@ def badge(c, x, y, t, on, w=44, dashed=False):
 
 
 
-def moog(c, cx, cy, label, val, v, R=30):
+def moog(c, cx, cy, label, val, v, R=30, nums=None):
     """Bouton façon Moog : jupe noire, corps cannelé, capuchon alu, trait blanc ; graduation 0-10 sur la plaque."""
     a0, sw = 135, 270
     for k in range(11):
@@ -102,8 +102,9 @@ def moog(c, cx, cy, label, val, v, R=30):
         r1, r2 = R + 9, R + (15 if k % 5 == 0 else 12)
         c.drawLine(cx + math.cos(a) * r1, cy + math.sin(a) * r1, cx + math.cos(a) * r2, cy + math.sin(a) * r2,
                    P(stroke=1.4 if k % 5 == 0 else 1, color=col(GRA, 0.75 if k % 5 == 0 else 0.45)))
-        if k % 2 == 0:
-            text(c, str(k), cx + math.cos(a) * (R + 23), cy + math.sin(a) * (R + 23) + 3, TF_SB, 8, col(GRA, 0.6), align='center')
+        lab = (str(k) if k % 2 == 0 else None) if nums is None else nums.get(k)
+        if lab:
+            text(c, lab, cx + math.cos(a) * (R + 23), cy + math.sin(a) * (R + 23) + 3, TF_SB, 8, col(GRA, 0.6), align='center')
     c.drawCircle(cx, cy + 4, R + 6, P(color=col('#000000', 0.35), blur=4))
     c.drawCircle(cx, cy, R + 6, P(shader=lin(cx, cy - R, cx, cy + R, [col('#3A4046'), col('#16191C')])))
     c.drawCircle(cx, cy, R + 6, P(stroke=0.8, color=col('#000000', 0.6)))

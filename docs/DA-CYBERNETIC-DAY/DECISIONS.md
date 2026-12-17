@@ -1418,3 +1418,8 @@ Question à cocher : « Maquette V1 de l'onglet TRANSFORMER (la chaîne de Z à 
 pensez-vous ? » (options « Oui, valider », « Retouche à faire », « M'expliquer un élément ») ; réponse : « Oui, valider ».
 Maquette de l'onglet 2 validée (U1-WAVETABLE-ONGLET2-V1.png) ; le code par Codex attend la suite du lot ; prochain écran :
 onglet ACCORDER & DOSER.
+
+Question à cocher : « Dernier onglet de WAVETABLE, ACCORDER & DOSER (réglages COARSE, FINE, PH MODE, PHASE, SYNC, SRC,
+PROFILE, CHAR et LVL) : comment voulez-vous procéder ? » (options « Proposez, même logique », « Je donne ma vision ») ;
+réponse : « Proposez, même logique ». Maquette V1 de l'onglet 3 proposée par Claude
+(U1-WAVETABLE-ONGLET3-V1.png), à valider.

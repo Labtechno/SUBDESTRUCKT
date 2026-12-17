@@ -69,3 +69,17 @@
   - À vérifier par Codex avant le code : calculer côté interface l'onde après chaque étape sans toucher au moteur (les
     transformations spectrales sont des fonctions appelables ; le pliage, la phase et la courbe de Z sont écrits dans le
     moteur). Si le moteur devait être touché, rapport distinct et autorisation préalable du propriétaire.
+
+## Onglet 3 — ACCORDER & DOSER
+
+- Choix du propriétaire (17 décembre, vers 23 h 42) : « Proposez, même logique ».
+- Proposition V1 du chef de projet, à valider : [U1-WAVETABLE-ONGLET3-V1.png](maquettes/U1-WAVETABLE-ONGLET3-V1.png).
+  - **À gauche, DU JEU AU MIX** : les étapes ACCORD, DÉPART, SYNCHRO, CARACTÈRE, NIVEAU, dans l'ordre du moteur pour ces
+    réglages (hauteur, départ à la note, synchro, caractère, niveau). Chaque étape montre l'effet sur l'onde (comme la
+    chaîne de Z) et s'allume quand elle change le son ; une étape sans effet indique en pointillé ce qui l'activerait.
+  - **À droite, ONDE** : le même écran, à la même place, avant et après ces réglages ; trois cartes dans l'ordre des
+    étapes : **ACCORD** (COARSE et FINE en boutons façon Moog), **DÉPART ET SYNCHRO** (PH MODE, PHASE, SYNC, SRC),
+    **CARACTÈRE ET NIVEAU** (CHAR, PROFILE, LVL en bouton façon Moog). PH MODE, SYNC, SRC et PROFILE en sélecteurs
+    rotatifs à libellés.
+  - Pointillé gris quand un réglage est sans effet : PHASE hors du mode FIXED, SRC quand SYNC est sur OFF, PROFILE quand
+    CHAR vaut 0 (règles de pertinence du produit).
