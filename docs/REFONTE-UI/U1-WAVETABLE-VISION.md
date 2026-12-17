@@ -51,7 +51,8 @@
 
 - Consigne du propriétaire (17 décembre, vers 23 h 25) : « Pour Transformer , je te laisse me proposer quelque chose
   dans la meme logique que ce qu'on a fait dans Choisir et parcourir ».
-- Proposition V1 du chef de projet, à valider : [U1-WAVETABLE-ONGLET2-V1.png](maquettes/U1-WAVETABLE-ONGLET2-V1.png).
+- Proposition V1 du chef de projet : [U1-WAVETABLE-ONGLET2-V1.png](maquettes/U1-WAVETABLE-ONGLET2-V1.png),
+  **validée** le 17 décembre vers 23 h 40.
   - **À gauche, TRANSFORMATIONS** : TYPE de A et TYPE de B en listes (9 choix, comme la liste des tables), chacune
     affichant l'étape où le type agit ; dessous, la **chaîne de Z**, version graphique de l'affichage « ordre effectif » :
     DÉPART, SPECTRAL, PHASE, LECTURE, FORME, dans l'ordre réel du moteur. Chaque étape montre l'onde après elle (comme les

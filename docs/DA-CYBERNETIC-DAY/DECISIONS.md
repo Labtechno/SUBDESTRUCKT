@@ -1413,3 +1413,8 @@ Maquette de l'onglet 1 validée (U1-WAVETABLE-ONGLET1-V3.png) ; le code par Code
 23 h 25, onglet TRANSFORMER, en réponse à la question de Claude sur sa vision : « Pour Transformer , je te laisse me
 proposer quelque chose dans la meme logique que ce qu'on a fait dans Choisir et parcourir ». Maquette V1 de l'onglet 2
 proposée par Claude (U1-WAVETABLE-ONGLET2-V1.png), à valider.
+
+Question à cocher : « Maquette V1 de l'onglet TRANSFORMER (la chaîne de Z à gauche, le dosage par Z à droite) : qu'en
+pensez-vous ? » (options « Oui, valider », « Retouche à faire », « M'expliquer un élément ») ; réponse : « Oui, valider ».
+Maquette de l'onglet 2 validée (U1-WAVETABLE-ONGLET2-V1.png) ; le code par Codex attend la suite du lot ; prochain écran :
+onglet ACCORDER & DOSER.
