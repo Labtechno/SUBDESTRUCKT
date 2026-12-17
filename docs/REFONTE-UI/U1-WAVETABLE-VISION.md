@@ -26,4 +26,10 @@
 - Sélecteurs rotatifs à libellés pour X BOUND, Y BOUND, X MORPH, Y MORPH, INTERP et RENDER (deux choix pour ces deux
   derniers) ; disposition **B, libellés en colonne** à droite du bouton, chacun face à son cran ; cran choisi en cyan,
   libellé en gras ([planche](maquettes/U1-SELECTEURS-EXEMPLES.png)).
+- Pad X / Y de PERFORMANCE ajouté dans l'onglet, sous la forme **« carte des ondes »** (chaque case montre son onde ;
+  réticule = position réglée par glissement, point cyan = position jouée, BASE / EFF conservés ;
+  [propositions](maquettes/U1-PAD-XY-PROPOSITIONS.png)).
+- **Un seul écran** : le plan de la table est fusionné dans la carte des ondes (flèches X / Y allumées ou en pointillé,
+  repères de bord, fondu partagé, barres serrées au-delà de 16 colonnes). Quand les cases deviennent trop petites pour
+  montrer leur onde (tables très grandes), elles passent en LED ; l'onde jouée reste lisible.
 - Suite : à recevoir du propriétaire.
