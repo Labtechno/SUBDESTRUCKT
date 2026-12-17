@@ -1344,3 +1344,10 @@ Suite de l'échange sur l'onglet CHOISIR & PARCOURIR, messages recopiés mot pou
 Portée : menu des tables inchangé ; plan de la table, sans texte, entre le menu et les boutons X et Y, selon la
 direction validée (fenêtre fixe en verre fumé, cases LED, barres serrées au-delà de 16 colonnes, fondu partagé entre
 deux cases, flèches X et Y allumées ou en pointillé) ; affichage seul, sans fonction nouvelle.
+
+Suite, vers 22 h 42 : « Explique moi le X bound et Y bound ? » (explication de CLAMP, WRAP, MIRROR) ; vers 22 h 45 :
+« que veux tu dire par "Sur le plan de la table que nous venons de valider, ce choix pourrait aussi se voir : la lumière
+qui se bloque, saute ou rebondit au bord. Voulez-vous qu'on en parle, ou vous continuez ?" » (animation des trois cas,
+puis proposition d'un repère fixe au bout de la flèche : mur pour CLAMP, boucle pour WRAP, rebond pour MIRROR) ; réponse
+vers 22 h 47 : « oui c'est une bonne idée ». Portée : le plan suit la position réelle, modulation comprise, et porte au
+bout des flèches X et Y un repère du réglage BOUND ; affichage seul.

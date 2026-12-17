@@ -19,5 +19,8 @@
   - Cases séparées jusqu'à 16 colonnes ; au-delà, fines barres serrées, comme une règle graduée.
   - Entre deux ondes, la lumière se partage entre les deux cases voisines (fondu visible).
   - Flèche X et flèche Y : trait fin cyan quand le bouton sert, pointillé gris quand il ne sert pas.
+  - Le plan suit la position réelle (modulation comprise) : au bord, la lumière se bloque (CLAMP), repart de l'autre
+    bout (WRAP) ou rebondit (MIRROR), selon X BOUND et Y BOUND.
+  - Au bout de chaque flèche, un petit repère fixe rappelle le réglage : mur (CLAMP), boucle (WRAP), rebond (MIRROR).
   - Affichage seul : aucune fonction nouvelle.
 - Suite : à recevoir du propriétaire.
