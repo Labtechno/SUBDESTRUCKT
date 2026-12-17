@@ -1359,3 +1359,12 @@ puis question à cocher posée par Claude :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Sélecteurs rotatifs de WAVETABLE (X et Y BOUND, X et Y MORPH, INTERP, RENDER) : quelle disposition des libellés préférez-vous sur l'image U1-SELECTEURS-EXEMPLES ? » (options « A — en arc », « B — en colonne », « Ni l'un ni l'autre ») | « B — en colonne » (« Libellés alignés à droite du bouton. ») | Ces six choix deviennent des sélecteurs rotatifs, libellés en colonne à droite du bouton ; INTERP et RENDER en sélecteurs à deux crans, à la demande du propriétaire. |
+
+Vers 22 h 56, avec une capture du pad XY de PERFORMANCE : « ajoute ce cadran de control dans l'onglet ( celui qui est
+dans performance ) . Peux tu me proposer un autre type de cadran de control plus ludique celui ci est ennuyeux . » ;
+planche `REFONTE-UI/maquettes/U1-PAD-XY-PROPOSITIONS.png` présentée, puis questions à cocher posées par Claude :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Pad X / Y de l'onglet 1 de WAVETABLE : quelle version voulez-vous (image U1-PAD-XY-PROPOSITIONS) ? » (options « 1 — Carte des ondes », « 2 — Radar », « 3 — Palet », « Aucune ») | « 1 — Carte des ondes » (« Chaque case montre son onde ; peut fusionner avec le plan de la table. ») | Pad X / Y ajouté dans l'onglet 1, en carte des ondes ; fonctions du pad inchangées (glisser, position jouée, BASE / EFF). |
+| « La carte des ondes montre déjà toutes les cases de la table. Fusionne-t-on le plan de la table (validé tout à l'heure) dans cette carte, pour n'avoir qu'un seul écran ? » (options « Oui, un seul écran (Recommandé) », « Non, garder les deux ») | « Oui, un seul écran (Recommandé) » (« La carte porte aussi les flèches X / Y et les repères de bord. Plus de place gagnée. ») | Un seul écran : la carte des ondes reprend le plan de la table et ses repères. |
