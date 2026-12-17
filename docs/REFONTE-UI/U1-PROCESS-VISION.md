@@ -20,3 +20,9 @@ Notes de travail de la page PROCESS, décisions du propriétaire recopiées mot 
     CHOISI** : réglages communs du module (pour FILTER : POS, STEREO, EXC, ARM en sélecteurs rotatifs ; SPREAD, EXC LVL,
     MIX, OUT) ; carte **ORDRE DANS LA CHAÎNE** (PRE : FILTER → D1 → D2 ; POST : D1 → D2 → FILTER).
   - Pointillé gris quand un réglage est sans effet : module sur OFF ; EXC LVL quand EXC est sur OFF.
+- Retouche demandée (18 décembre, 0 h 46) : « Le filtre doit etre d'une couleur , destruct 1 d'une autre couleur ,
+  destruct 2 d'une autre couleur. Dans le cadran de l'onde je veux voir la curve ou la courbe appliqué sur l'onde a la
+  couleur de l'effet correspondant ». Le cahier de la direction artistique demande une validation pour toute nouvelle
+  couleur d'accent : trois jeux proposés ([planche](maquettes/U1-PROCESS-COULEURS.png)) — A ciel, ambre, rose (trois
+  nouvelles couleurs) ; B nuances du cyan de la chaîne ; C cyan, céramique, titane (aucune nouvelle couleur). Dans
+  l'écran : l'entrée en gris, puis l'onde après chaque module, à la couleur du module.

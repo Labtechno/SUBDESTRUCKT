@@ -1530,3 +1530,9 @@ Claude (U1-PROCESS-ONGLET1-V1.png), à valider.
 Question à cocher : « Maquette V1 de l'onglet CHAÎNE WT de la page PROCESS (la chaîne des modules à gauche, le module
 choisi et l'ordre à droite) : qu'en pensez-vous ? » ; réponse : « Je ne vois pas l'image ». Image renvoyée, puis même
 question ; réponse : « Retouche à faire ». Retouche à préciser par le propriétaire.
+
+0 h 46, retouche précisée par le propriétaire : « Le filtre doit etre d'une couleur , destruct 1 d'une autre couleur ,
+destruct 2 d'une autre couleur. Dans le cadran de l'onde je veux voir la curve ou la courbe appliqué sur l'onde a la
+couleur de l'effet correspondant ». Le cahier de la direction artistique interdit
+d'introduire de nouvelles couleurs d'accent sans validation : trois jeux présentés au propriétaire (U1-PROCESS-COULEURS.png :
+A — ciel, ambre, rose, trois nouvelles couleurs ; B — nuances du moteur ; C — moteur, céramique, titane), choix à recevoir.
