@@ -31,7 +31,8 @@ Notes de travail de la page FM, décisions du propriétaire recopiées mot pour 
 
 ## Onglet 2 — ACCORD & SOURCE
 
-- Proposition V1 du chef de projet, à valider : [U1-FM-ONGLET2-V1.png](maquettes/U1-FM-ONGLET2-V1.png).
+- Proposition V1 du chef de projet : [U1-FM-ONGLET2-V1.png](maquettes/U1-FM-ONGLET2-V1.png), **validée** le
+  18 décembre vers 0 h 02.
   - **En haut à gauche, HAUTEURS** : une règle des ratios (de ×0.25 à ×16, par octaves, lignes des harmoniques de la
     note) avec une ligne par opérateur : son onde et sa position. Sur une ligne : son harmonique ; entre deux lignes :
     son métallique.
@@ -42,3 +43,17 @@ Notes de travail de la page FM, décisions du propriétaire recopiées mot pour 
   - Pointillé gris quand un réglage est sans effet (règles de pertinence du produit) : FIXED quand TUNING est sur RATIO
     (et RATIO quand il est sur FIXED) ; WT X et WT Y quand l'onde n'est pas la table d'ondes ; l'opérateur sans effet
     audible sur la règle.
+
+## Onglet 3 — JEU & MIX
+
+- Proposition V1 du chef de projet, à valider : [U1-FM-ONGLET3-V1.png](maquettes/U1-FM-ONGLET3-V1.png).
+  - **En haut à gauche, MIX** : un plan niveau (bas-haut) et panoramique (gauche-droite) où chaque opérateur entendu est
+    un point qu'on peut glisser (LVL et PAN, interface seule) ; dessous, le bac « SILENCIEUX » des opérateurs qui
+    transforment sans être entendus (en glisser un vers le haut le rend audible) ; à droite, GRAIN GLOBAL en bouton façon
+    Moog, avec la phrase actuelle (« Dose les CHAR des opérateurs. Tous à 0 : aucun grain ajouté. »).
+  - **En haut à droite, ONDE** : l'écran FM WAVE, à la même place.
+  - **En bas, les quatre opérateurs côte à côte** : INTERACTIONS (MOD en sélecteur rotatif à 4 crans, COUPL. à 2 crans,
+    CHAR), DÉPART (PH MODE à 3 crans, SYNC et ENABLE à 2 crans), VERS LE MIX (LVL, PAN, MUTE à 2 crans).
+  - Pointillé gris quand un réglage est sans effet (règles de pertinence du produit) : MOD pour un opérateur que rien ne
+    transforme ; COUPL. pour un opérateur qui ne transforme rien ; PAN quand l'opérateur n'est pas entendu ; GRAIN GLOBAL
+    quand tous les CHAR sont à 0.

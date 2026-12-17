@@ -1447,3 +1447,9 @@ des 16 liaisons à droite) : qu'en pensez-vous ? » (options « Oui, valider »,
 élément ») ; réponse : « Oui, valider ». Maquette de l'onglet RÉSEAU validée (U1-FM-ONGLET1-V1.png), grille des 16
 liaisons et trait « vers le mix » compris. Maquette V1 de l'onglet ACCORD & SOURCE de la page FM proposée par
 Claude (U1-FM-ONGLET2-V1.png), à valider.
+
+Question à cocher (18 décembre, vers 0 h 02) : « Maquette V1 de l'onglet ACCORD & SOURCE de la page FM (la règle des
+hauteurs en haut, les quatre opérateurs en bas) : qu'en pensez-vous ? » (options « Oui, valider », « Retouche à faire »,
+« M'expliquer un élément ») ; réponse : « Oui, valider ». Maquette de l'onglet ACCORD & SOURCE validée
+(U1-FM-ONGLET2-V1.png). Maquette V1 de l'onglet JEU & MIX de la page FM proposée par Claude
+(U1-FM-ONGLET3-V1.png), à valider.
