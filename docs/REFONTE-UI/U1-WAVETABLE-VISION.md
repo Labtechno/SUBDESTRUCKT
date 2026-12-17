@@ -73,7 +73,8 @@
 ## Onglet 3 — ACCORDER & DOSER
 
 - Choix du propriétaire (17 décembre, vers 23 h 42) : « Proposez, même logique ».
-- Proposition V1 du chef de projet, à valider : [U1-WAVETABLE-ONGLET3-V1.png](maquettes/U1-WAVETABLE-ONGLET3-V1.png).
+- Proposition V1 du chef de projet : [U1-WAVETABLE-ONGLET3-V1.png](maquettes/U1-WAVETABLE-ONGLET3-V1.png),
+  **validée** le 17 décembre vers 23 h 47. Les trois onglets de WAVETABLE sont validés.
   - **À gauche, DU JEU AU MIX** : les étapes ACCORD, DÉPART, SYNCHRO, CARACTÈRE, NIVEAU, dans l'ordre du moteur pour ces
     réglages (hauteur, départ à la note, synchro, caractère, niveau). Chaque étape montre l'effet sur l'onde (comme la
     chaîne de Z) et s'allume quand elle change le son ; une étape sans effet indique en pointillé ce qui l'activerait.

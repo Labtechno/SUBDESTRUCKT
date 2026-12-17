@@ -1423,3 +1423,8 @@ Question à cocher : « Dernier onglet de WAVETABLE, ACCORDER & DOSER (réglages
 PROFILE, CHAR et LVL) : comment voulez-vous procéder ? » (options « Proposez, même logique », « Je donne ma vision ») ;
 réponse : « Proposez, même logique ». Maquette V1 de l'onglet 3 proposée par Claude
 (U1-WAVETABLE-ONGLET3-V1.png), à valider.
+
+Question à cocher : « Maquette V1 de l'onglet ACCORDER & DOSER (les étapes du jeu au mix à gauche, trois cartes de
+réglages à droite) : qu'en pensez-vous ? » (options « Oui, valider », « Retouche à faire », « M'expliquer un élément ») ;
+réponse : « Oui, valider ». Maquette de l'onglet 3 validée (U1-WAVETABLE-ONGLET3-V1.png) : les trois onglets de la page
+WAVETABLE sont dessinés et validés.
