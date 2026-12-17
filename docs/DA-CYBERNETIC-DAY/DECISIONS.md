@@ -1495,3 +1495,10 @@ pensez-vous ? » ; réponse écrite : « c'est bien sauf pour les petits commuta
 propose moi autre chose comme commutator ». Trois propositions de
 commutateur présentées (U1-CROSS-COMMUTATEURS.png : 1 — PADS LUMINEUX, 2 — MATRICE À FICHES, 3 — VOYANTS), choix à
 recevoir.
+
+Questions à cocher : « Quel commutateur voulez-vous dans la grille des liaisons CROSS (ouvrir ou fermer une liaison) ? » ;
+réponse : « Je ne vois pas l'image » ; « Ce nouveau commutateur doit-il aussi remplacer les leviers de l'onglet WT → FM
+(carte et dosage) ? » (options « Oui, partout », « Non, la grille seulement ») ; réponse : « Non, la grille seulement ».
+Image renvoyée, puis question à cocher : « Je vous ai renvoyé l'image des trois commutateurs. Lequel voulez-vous dans la
+grille des liaisons CROSS ? » ; réponse écrite : « les 3 propositions sont moches ». Deuxième série présentée, à la taille réelle des cases
+(U1-CROSS-COMMUTATEURS-2.png : 1 — BOUTON-POUSSOIR, 2 — BASCULE FAÇON MOOG, 3 — TOUCHE À VOYANT), choix à recevoir.

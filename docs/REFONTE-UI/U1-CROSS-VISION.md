@@ -40,3 +40,8 @@ Notes de travail de la page CROSS, décisions du propriétaire recopiées mot po
   cadran , propose moi autre chose comme commutator ». Trois propositions, même fonction (ouvrir ou fermer une liaison ;
   fermée : OFF, valeur gardée) : [planche](maquettes/U1-CROSS-COMMUTATEURS.png) — 1 PADS LUMINEUX (toute la case
   s'allume), 2 MATRICE À FICHES (fiche enfoncée, comme sur un modulaire), 3 VOYANTS (voyant dans le coin de la case).
+- Réponses (18 décembre) : le nouveau commutateur ne vaut que pour la grille (« Non, la grille seulement » ; les leviers
+  restent dans l'onglet WT → FM) ; première série jugée « moches ». Deuxième série, cases à la taille réelle :
+  [planche](maquettes/U1-CROSS-COMMUTATEURS-2.png) — 1 BOUTON-POUSSOIR façon Moog (le bouton de la case : toucher ouvre
+  ou ferme, tourner dose ; couronne violette quand la liaison est ouverte), 2 BASCULE FAÇON MOOG (comme sur le Minimoog),
+  3 TOUCHE À VOYANT (touche de la direction artistique).
