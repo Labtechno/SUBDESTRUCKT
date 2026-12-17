@@ -3,6 +3,7 @@
 # 1440 x 900, dans la logique des onglets validés. Exemple cohérent avec l'onglet RÉSEAU : seul OP1 va au mix (LVL 0.50,
 # PAN centre) ; OP2 à OP4 silencieux (PAN sans effet) ; MOD sert à l'opérateur transformé, COUPL. à l'opérateur qui
 # transforme ; OP4 a du grain (CHAR 0.20), donc GRAIN GLOBAL agit ; OP3 sans effet audible (voir RÉSEAU).
+# V2 : cadran « scène » choisi par le propriétaire le 18 décembre 2026 (« 1 — Scène »).
 # Règles de pertinence : source/core/RandomContext.cpp (lecture seule). Usage : u1_fm3.py <sortie.png>
 import importlib.util, math, sys
 from pathlib import Path
@@ -18,6 +19,7 @@ def load(name, file):
 o1 = load('onglet1', 'u1_onglet1.py')
 o2 = load('onglet2', 'u1_onglet2.py')
 fm1 = load('fm1', 'u1_fm1.py')
+mix = load('fm_mix', 'u1_fm_mix.py')
 FMC = fm1.FMC
 o1.CYA = FMC
 d2 = o1.d2
@@ -46,45 +48,48 @@ def section(c, x, y, t):
     c.drawLine(x + tw + 8, y - 3.5, x + 320, y - 3.5, P(stroke=0.8, color=col(GRA, 0.16)))
 
 
-# ------------------------------------------------------------------------------------------------ carte du mix
-def mix_map(c, x, y, w, h):
-    o1.mount(c, x, y, w, h)
-    text(c, 'MIX', x + 12, y + 20, TF_SB, 9, col(CER, 0.9), sp=1.1)
-    text(c, '·  NIVEAU ET PANORAMIQUE', x + 42, y + 20, TF_SB, 9, col(CER, 0.6), sp=0.8)
+# ------------------------------------------------------------------------------------------------ scène (choix « 1 — Scène »)
+def stage_map(c, x, y, w, h):
+    g = o1.mount(c, x, y, w, h)
+    text(c, 'SCÈNE', x + 12, y + 20, TF_SB, 9, col(CER, 0.9), sp=1.1)
+    text(c, '·  PLUS PRÈS DE VOUS, PLUS FORT', x + 64, y + 20, TF_SB, 9, col(CER, 0.6), sp=0.8)
     o1.badge(c, x + w - 136, y + 9, 'BASE', True)
     o1.badge(c, x + w - 86, y + 9, 'EFF', False)
-    px, py, pw, ph = x + 40, y + 40, w - 60, h - 108            # plan : panoramique (gauche-droite), niveau (bas-haut)
-    c.drawRRect(rr(px, py, pw, ph, 4), P(color=col('#1E2A33', 0.35)))
-    for k in range(1, 4):
-        c.drawLine(px, py + ph * k / 4, px + pw, py + ph * k / 4, P(stroke=0.6, color=col('#8FB3C2', 0.16)))
-    c.drawLine(px + pw / 2, py, px + pw / 2, py + ph, P(stroke=1.0, color=col(CER, 0.35)))
-    text(c, 'G', px + 6, py + ph - 6, TF_SB, 8.5, col(CER, 0.6))
-    text(c, 'D', px + pw - 6, py + ph - 6, TF_SB, 8.5, col(CER, 0.6), align='right')
-    text(c, 'LVL', px - 8, py + 10, TF_SB, 8, col(CER, 0.6), align='right')
-    text(c, '1', px - 8, py + 22, TF_SB, 7.5, col(CER, 0.45), align='right')
-    text(c, '0', px - 8, py + ph, TF_SB, 7.5, col(CER, 0.45), align='right')
+    c.save(); c.clipPath(g, doAntiAlias=True)
+    cx, cy, R = x + w / 2, y + h - 58, 178
+    for k in (1, 2, 3):
+        a = skia.Path(); a.addArc(skia.Rect.MakeXYWH(cx - R * k / 3, cy - R * k / 3, 2 * R * k / 3, 2 * R * k / 3), 180, 180)
+        c.drawPath(a, P(stroke=0.8, color=col('#8FB3C2', 0.22 if k < 3 else 0.4)))
+    c.drawLine(cx - R, cy, cx + R, cy, P(stroke=0.8, color=col('#8FB3C2', 0.3)))
+    for k in (-2, -1, 1, 2):                             # repères de panoramique
+        th = math.radians(90 - 40 * k)
+        c.drawLine(cx + R * 0.36 * math.cos(th), cy - R * 0.36 * math.sin(th), cx + R * math.cos(th), cy - R * math.sin(th),
+                   P(stroke=0.6, color=col('#8FB3C2', 0.12)))
+    text(c, 'G', cx - R + 6, cy + 15, TF_SB, 9, col(CER, 0.7), align='center')
+    text(c, 'D', cx + R - 6, cy + 15, TF_SB, 9, col(CER, 0.7), align='center')
     for k, o in OPS.items():
-        if o['lvl'] > 0:
-            cx, cy = px + (o['pan'] + 1) / 2 * pw, py + ph * (1 - o['lvl'])
-            c.drawLine(cx, cy + 12, cx, py + ph, P(stroke=1.2, color=col(FMC, 0.35)))
-            c.drawCircle(cx, cy, 14, P(color=col(FMC, 0.16)))
-            c.drawCircle(cx, cy, 9, P(color=col(FMC)))
-            text(c, f'OP{k}', cx + 16, cy + 4, TF_B, 11, col('#FFFFFF'), sp=0.5)
-    # bac des opérateurs silencieux : ils transforment, on ne les entend pas
-    ty = py + ph + 16
-    text(c, 'SILENCIEUX', px, ty + 15, TF_SB, 8.5, col(CER, 0.7), sp=1.0)
-    bx = px + 84
-    for k, o in OPS.items():
-        if o['lvl'] == 0:
-            off = k in USELESS
-            c.drawRRect(rr(bx, ty, 56, 22, 11), P(color=col('#2F434D', 0.9)))
-            if off:
-                p = P(stroke=1.0, color=col(CER, 0.5)); p.setPathEffect(skia.DashPathEffect.Make([3, 2.5], 0))
-                c.drawRRect(rr(bx, ty, 56, 22, 11), p)
-            else:
-                c.drawRRect(rr(bx, ty, 56, 22, 11), P(stroke=1.0, color=col(FMC, 0.7)))
-            text(c, f'OP{k}', bx + 28, ty + 15, TF_SB, 9.5, col('#FFFFFF', 0.55 if off else 0.9), align='center', sp=0.5)
-            bx += 64
+        if o['lvl'] > 0:                                 # distance à l'auditeur : niveau ; angle : panoramique
+            d = R * (1 - 0.85 * o['lvl'])
+            th = math.radians(90 - 80 * o['pan'])
+            ox, oy = cx + d * math.cos(th), cy - d * math.sin(th)
+            for m in (1, 2, 3):
+                a = skia.Path()
+                ang = math.degrees(math.atan2(cy - oy, cx - ox))
+                a.addArc(skia.Rect.MakeXYWH(ox - 10 - 8 * m, oy - 10 - 8 * m, 20 + 16 * m, 20 + 16 * m), ang - 26, 52)
+                c.drawPath(a, P(stroke=1.4, color=col(FMC, 0.6 - 0.16 * m)))
+            mix.orb(c, ox, oy, 9 + 8 * o['lvl'], k)
+    c.drawCircle(cx, cy + 8, 11, P(color=col('#C9D3DA')))
+    for sgn in (-1, 1):
+        a = skia.Path(); a.addArc(skia.Rect.MakeXYWH(cx + sgn * 11 - 5, cy + 1, 10, 14), 90 - sgn * 90 - 60, 120)
+        c.drawPath(a, P(stroke=1.6, color=col('#C9D3DA')))
+    text(c, 'VOUS', cx, cy + 34, TF_SB, 8, col(CER, 0.7), align='center', sp=1)
+    text(c, 'COULISSES', x + 14, y + h - 34, TF_SB, 7.6, col(CER, 0.6), sp=0.8)
+    silent = [k for k, o in OPS.items() if o['lvl'] == 0]
+    for i, k in enumerate(silent[:2]):
+        mix.chip(c, x + 14 + i * 46, y + h - 28, k)
+    for i, k in enumerate(silent[2:]):
+        mix.chip(c, x + w - 54 - i * 46, y + h - 28, k)
+    c.restore()
 
 
 # ------------------------------------------------------------------------------------------------ carte d'un opérateur
@@ -118,15 +123,15 @@ def operator(c, k, x, y, w, h):
 def main(out):
     surf, c = o1.page_base(2, ['RÉSEAU', 'ACCORD & SOURCE', 'JEU & MIX'], '1440x900-sound-design-1.png')
     o1.plate(c, 10, 158, 700, 358, 'MIX', 'qui s’entend, où, avec quel grain')
-    mix_map(c, 46, 210, 466, 284)
+    stage_map(c, 46, 210, 466, 284)
     o1.subcard(c, 524, 210, 170, 284, 'CARACTÈRE')
     o1.moog(c, 609, 300, 'GRAIN GLOBAL', '1.00', 1.0)
     text(c, 'Dose les CHAR des opérateurs.', 609, 418, TF_M, 9.2, col(GRA, 0.7), align='center')
     text(c, 'Tous à 0 : aucun grain ajouté.', 609, 432, TF_M, 9.2, col(GRA, 0.7), align='center')
-    text(c, 'Glisser un point : niveau et panoramique ; glisser un opérateur silencieux vers le haut : il s’entend.  Pointillé : sans effet ici.', 46, 508, TF_M, 9.2, col(GRA, 0.62))
+    text(c, 'Glisser un opérateur : plus près de vous, plus fort ; à gauche ou à droite, panoramique ; des coulisses, il entre.  Pointillé : sans effet ici.', 46, 508, TF_M, 9.2, col(GRA, 0.62))
     o1.plate(c, 716, 158, 714, 358, 'ONDE', 'ce que le réseau fait au son')
     fm1.result(c, 734, 210, 678, 284)
-    text(c, 'Maquette U1 · FM, onglet 3 (nom provisoire) · 1440 × 900 · valeurs d’exemple', 734, 508, TF_R, 9, col(GRA, 0.45))
+    text(c, 'Maquette U1 · FM, onglet 3 (nom provisoire) · V2, cadran « scène » · valeurs d’exemple', 734, 508, TF_R, 9, col(GRA, 0.45))
     for i in range(4):
         operator(c, i + 1, 10 + i * 356, 522, 352, 370)
     surf.makeImageSnapshot().save(out, skia.kPNG)

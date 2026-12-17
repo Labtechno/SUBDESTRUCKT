@@ -148,16 +148,21 @@ def bubbles(c, x, y, w, h):
     c.restore()
 
 
-surf = skia.Surface(int(W * S), int(H * S))
-c = surf.getCanvas(); c.scale(S, S)
-c.drawRect(skia.Rect.MakeWH(W, H), P(color=col('#D7DDE1')))
-for i, (title, sub, fn) in enumerate((
-        ('1 — SCÈNE', 'Plus près de vous : plus fort ; gauche, droite : panoramique.', stage),
-        ('2 — CONSOLE', 'Un fader par opérateur ; LED au rythme du son.', console),
-        ('3 — BULLES', 'Glisser vers le haut gonfle la bulle ; sur les côtés, la déplace.', bubbles))):
-    px = 20 + i * 338
-    plate(c, px, 16, 322, 322, title, sub)
-    fn(c, px + 40, 62, 242, 236)
-text(c, 'Mêmes réglages qu’aujourd’hui (LVL et PAN de chaque opérateur) ; les silencieux restent à part, prêts à entrer.  Exemple : OP1 et OP2 entendus.',
-     W / 2, 354, TF_M, 9, col(GRA, 0.6), align='center')
-surf.makeImageSnapshot().save(sys.argv[1], skia.kPNG)
+def main(out):
+    surf = skia.Surface(int(W * S), int(H * S))
+    c = surf.getCanvas(); c.scale(S, S)
+    c.drawRect(skia.Rect.MakeWH(W, H), P(color=col('#D7DDE1')))
+    for i, (title, sub, fn) in enumerate((
+            ('1 — SCÈNE', 'Plus près de vous : plus fort ; gauche, droite : panoramique.', stage),
+            ('2 — CONSOLE', 'Un fader par opérateur ; LED au rythme du son.', console),
+            ('3 — BULLES', 'Glisser vers le haut gonfle la bulle ; sur les côtés, la déplace.', bubbles))):
+        px = 20 + i * 338
+        plate(c, px, 16, 322, 322, title, sub)
+        fn(c, px + 40, 62, 242, 236)
+    text(c, 'Mêmes réglages qu’aujourd’hui (LVL et PAN de chaque opérateur) ; les silencieux restent à part, prêts à entrer.  Exemple : OP1 et OP2 entendus.',
+         W / 2, 354, TF_M, 9, col(GRA, 0.6), align='center')
+    surf.makeImageSnapshot().save(out, skia.kPNG)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])

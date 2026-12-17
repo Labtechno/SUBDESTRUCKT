@@ -1463,3 +1463,7 @@ Explication donnée en image (hauteur du point : LVL ; gauche-droite : PAN ; bac
 0 h 06, retouche précisée par le propriétaire : « cadran niveau et panoramique : propose moi un cadran plus ludique moin
 ennuyeux ». Trois propositions présentées
 (U1-FM-MIX-PROPOSITIONS.png : 1 — SCÈNE, 2 — CONSOLE, 3 — BULLES), choix à recevoir.
+
+Question à cocher : « Quel cadran voulez-vous pour le niveau et le panoramique des opérateurs (page FM, onglet JEU &
+MIX) ? » (options « 1 — Scène », « 2 — Console », « 3 — Bulles ») ; réponse : « 1 — Scène ». Maquette V2 de l'onglet JEU & MIX (U1-FM-ONGLET3-V2.png) avec le cadran
+« scène », à valider.
