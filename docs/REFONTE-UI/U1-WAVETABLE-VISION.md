@@ -34,4 +34,8 @@
   montrer leur onde (tables très grandes), elles passent en LED ; l'onde jouée reste lisible.
 - Cases adaptatives : elles se partagent toujours toute la surface du cadran (2 ondes sur 1 ligne : deux grandes
   moitiés ; 1 onde : tout le cadran).
+- Écran WAVE › HARMONICS de PERFORMANCE ajouté dans l'onglet, en version **C, une vue à la fois** : trois boutons ONDE,
+  HARMONIQUES, 3D ; chaque vue prend tout l'écran, passage animé
+  ([propositions](maquettes/U1-PRISME-PROPOSITIONS.png)). Hypothèse du chef de projet : la vue 3D reprend la version
+  épurée (B) ; contenu inchangé (onde à la position jouée, 16 harmoniques, sans les transformations Z).
 - Suite : à recevoir du propriétaire.

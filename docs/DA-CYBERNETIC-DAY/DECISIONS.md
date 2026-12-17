@@ -1376,3 +1376,11 @@ Claude :
 | Question posée | Option cochée | Portée |
 |---|---|---|
 | « Carte des ondes de WAVETABLE : les cases s'adaptent-elles pour remplir tout le cadran, quel que soit le nombre d'ondes ? » (options « Oui, tout le cadran (Recommandé) », « Non, cases carrées centrées ») | « Oui, tout le cadran (Recommandé) » (« 2 ondes sur 1 ligne = deux grandes moitiés ; 1 onde = tout le cadran. ») | Cases adaptatives qui remplissent toujours le cadran. |
+
+Vers 23 h 04, avec une capture de l'écran WAVE › HARMONICS de PERFORMANCE : « ajoute aussi celui ci , mais améliore le
+niveau de lecture . Je ne suis pas satisfait de l'actuel . que proposes tu ? » ; planche
+`REFONTE-UI/maquettes/U1-PRISME-PROPOSITIONS.png` présentée, puis question à cocher posée par Claude :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Écran WAVE › HARMONICS de l'onglet 1 de WAVETABLE : quelle version voulez-vous (image U1-PRISME-PROPOSITIONS) ? » (options « A — Deux vues à plat », « B — 3D épurée », « C — Une vue à la fois », « Aucune ») | « C — Une vue à la fois » (« ONDE, HARMONIQUES ou 3D, au choix. ») | Écran ajouté dans l'onglet 1 avec trois vues au choix ; contenu inchangé. Hypothèse du chef de projet, signalée au propriétaire : la vue 3D reprend la version épurée. |
