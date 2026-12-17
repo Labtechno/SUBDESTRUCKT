@@ -1396,3 +1396,7 @@ idées proposées, puis question à cocher posée par Claude :
 23 h 16 : retour du propriétaire sur la maquette V1 de l'onglet 1 : « pas mal , juste un details je veux que les rotatifs X
 et Y soit un peu plus gros et qu'il ressemble a des rotatif de moog ». Maquette V2 : boutons X et Y agrandis, façon Moog
 (jupe noire, corps cannelé, capuchon aluminium, trait blanc, graduation 0 à 10) ; le reste inchangé.
+
+23 h 19 : choix « Autre retouche » à la question de validation de la maquette V2, puis, avec une capture du réticule de la
+carte des ondes : « J'aime pas la cible , j'aimerais le remplacer par un symbole poulpe ». Trois styles de poulpe
+présentés au propriétaire (planche U1-POULPE-STYLES.png), choix à recevoir.
