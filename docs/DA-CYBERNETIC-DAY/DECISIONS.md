@@ -1351,3 +1351,11 @@ qui se bloque, saute ou rebondit au bord. Voulez-vous qu'on en parle, ou vous co
 puis proposition d'un repère fixe au bout de la flèche : mur pour CLAMP, boucle pour WRAP, rebond pour MIRROR) ; réponse
 vers 22 h 47 : « oui c'est une bonne idée ». Portée : le plan suit la position réelle, modulation comprise, et porte au
 bout des flèches X et Y un repère du réglage BOUND ; affichage seul.
+
+Vers 22 h 50 : « je veux un selecteur multiple pour X et Y bound, X et Y Morph , INTERP et RENDER . Montre moi un exemple
+en image de selecteur multiple avec libellés » ; planche `REFONTE-UI/maquettes/U1-SELECTEURS-EXEMPLES.png` présentée,
+puis question à cocher posée par Claude :
+
+| Question posée | Option cochée | Portée |
+|---|---|---|
+| « Sélecteurs rotatifs de WAVETABLE (X et Y BOUND, X et Y MORPH, INTERP, RENDER) : quelle disposition des libellés préférez-vous sur l'image U1-SELECTEURS-EXEMPLES ? » (options « A — en arc », « B — en colonne », « Ni l'un ni l'autre ») | « B — en colonne » (« Libellés alignés à droite du bouton. ») | Ces six choix deviennent des sélecteurs rotatifs, libellés en colonne à droite du bouton ; INTERP et RENDER en sélecteurs à deux crans, à la demande du propriétaire. |

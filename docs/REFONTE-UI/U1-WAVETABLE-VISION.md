@@ -23,4 +23,7 @@
     bout (WRAP) ou rebondit (MIRROR), selon X BOUND et Y BOUND.
   - Au bout de chaque flèche, un petit repère fixe rappelle le réglage : mur (CLAMP), boucle (WRAP), rebond (MIRROR).
   - Affichage seul : aucune fonction nouvelle.
+- Sélecteurs rotatifs à libellés pour X BOUND, Y BOUND, X MORPH, Y MORPH, INTERP et RENDER (deux choix pour ces deux
+  derniers) ; disposition **B, libellés en colonne** à droite du bouton, chacun face à son cran ; cran choisi en cyan,
+  libellé en gras ([planche](maquettes/U1-SELECTEURS-EXEMPLES.png)).
 - Suite : à recevoir du propriétaire.
