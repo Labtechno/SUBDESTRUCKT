@@ -1400,3 +1400,7 @@ et Y soit un peu plus gros et qu'il ressemble a des rotatif de moog ». Maquette
 23 h 19 : choix « Autre retouche » à la question de validation de la maquette V2, puis, avec une capture du réticule de la
 carte des ondes : « J'aime pas la cible , j'aimerais le remplacer par un symbole poulpe ». Trois styles de poulpe
 présentés au propriétaire (planche U1-POULPE-STYLES.png), choix à recevoir.
+
+Question à cocher : « Quel poulpe voulez-vous à la place de la cible sur la carte des ondes ? » (options « A — Trait »,
+« B — Plein », « C — Épuré ») ; réponse : « A — Trait ». Maquette V3 de l'onglet 1 : la position réglée est montrée par
+le poulpe A (position exacte entre ses yeux).

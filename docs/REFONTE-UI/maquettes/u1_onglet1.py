@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parents[3]
 DA = ROOT / 'docs/DA-CYBERNETIC-DAY'
 spec = importlib.util.spec_from_file_location('da02', str(DA / 'da02-composants.py'))
 d2 = importlib.util.module_from_spec(spec); spec.loader.exec_module(d2)
+sp2 = importlib.util.spec_from_file_location('poulpe', str(Path(__file__).with_name('u1_poulpe.py')))
+pl = importlib.util.module_from_spec(sp2); sp2.loader.exec_module(pl)
+octopus = pl.octopus
 col, P, text, bevel, shadow, lin, rad, rr = d2.col, d2.P, d2.text, d2.bevel, d2.shadow, d2.lin, d2.rad, d2.rr
 CER, TIT, GRA, CYA, VIO = d2.CER, d2.TIT, d2.GRA, d2.CYA, d2.VIO
 TF_R, TF_M, TF_SB, TF_B = d2.TF_R, d2.TF_M, d2.TF_SB, d2.TF_B
@@ -187,10 +190,7 @@ def wave_map(c, x, y, w, h):
         a, b = TRAIL[k - 1], TRAIL[k]
         c.drawLine(ox + a[0] * gw, oy + a[1] * gh, ox + b[0] * gw, oy + b[1] * gh, P(stroke=2.0, color=col(CYA, 0.05 + 0.55 * k / len(TRAIL))))
     sx, sy = ox + SET[0] * gw, oy + SET[1] * gh
-    p = P(stroke=1.5, color=col(CER, 0.95))
-    c.drawCircle(sx, sy, 11, p)
-    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        c.drawLine(sx + dx * 14, sy + dy * 14, sx + dx * 20, sy + dy * 20, p)
+    octopus(c, sx, sy, 58, 'ligne')
     px, py = ox + PLAY[0] * gw, oy + PLAY[1] * gh
     c.drawCircle(px, py, 11, P(color=col(CYA, 0.16)))
     c.drawCircle(px, py, 7, P(color=col(CYA, 0.35)))
