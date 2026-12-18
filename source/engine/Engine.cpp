@@ -168,6 +168,8 @@ int Engine::chainLatencyFor(const ParamValues& p, double engineRate, int K, Qual
 }
 
 bool Engine::prepare(double hostRate, int maxBlockHost, Quality q, bool preserveTensor) {
+  telemetry_.observation.reserve();
+  observationDate_ = 0;
   const bool keepClock = preserveTensor && setup_.supported && setup_.hostRate == hostRate;
   const int oldFactor = setup_.oversampling;
   setup_ = EngineSetup{};
@@ -373,6 +375,7 @@ bool Engine::fetchCapture(int slot, CaptureAsset& out) {
 }
 
 void Engine::setSeed(std::uint64_t seed) {
+  invalidateObservation();
   seed_ = seed;
   for (int k = 0; k < 4; ++k) lfos_[static_cast<size_t>(k)].init(seed, static_cast<StreamId>(static_cast<int>(StreamId::Lfo1) + k));
   rndHold_.init(seed, StreamId::RandomHold);
@@ -410,6 +413,7 @@ void Engine::setModMatrixImmediate(const CompiledMod& mod) {
 }
 
 void Engine::setBankImmediate(std::shared_ptr<const WtBank> bank) {
+  invalidateObservation();
   delete activeBankRef_;
   activeBankRef_ = new BankRef{std::move(bank)};
   bank_ = activeBankRef_->bank.get();
@@ -748,6 +752,25 @@ void Engine::acceptTensorBlock() noexcept {
   }
 }
 
+void Engine::openObservation() noexcept {
+  const auto token = telemetry_.observation.command();
+  if (token == observationCommand_) return;
+  observationCommand_ = token;
+  observedChain_ = static_cast<int>(token & 255) - 1;
+  invalidateObservation();
+}
+
+void Engine::invalidateObservation() noexcept {
+  telemetry_.observation.beginGeneration();
+}
+
+void Engine::closeObservation(int samples) noexcept {
+  if (observedChain_ >= 0)
+    telemetry_.observation.finish();
+  else
+    observationDate_ += static_cast<std::uint64_t>(samples) * static_cast<unsigned>(setup_.oversampling);
+}
+
 void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* events, int numEvents,
                      double* preDcTap) noexcept SBD_NONBLOCKING {
   if (numSamples <= 0) return;
@@ -781,6 +804,8 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     }
     return;
   }
+  openObservation();
+  if (auth_.returnedToRealtime() && auth_.authorized()) invalidateObservation();
   acceptTensorBlock();
   // Comme en T5, un projet vierge sur ON ne produit aucune trame
   // tant qu’aucune image, commande ou liaison ne réclame un lot.
@@ -796,6 +821,7 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
   }
   if (numSamples <= setup_.maxBlock) {
     processChunk(outL, outR, numSamples, events, numEvents, preDcTap);
+    closeObservation(numSamples);
     return;
   }
   // bloc hôte plus grand que prévu : découpage, sans allocation
@@ -821,6 +847,7 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     processChunk(outL + start, outR + start, len, chunkEvents_.data(), cnt, preDcTap ? preDcTap + start : nullptr);
     transport_ = saved;
   }
+  closeObservation(numSamples);
 }
 
 void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* events, int numEvents,
@@ -1039,6 +1066,7 @@ void Engine::renderSegment(int a, int b, float* outL, float* outR, double* tap) 
   const bool outputFade = transition.running && mod_->fadesOutput && initial < fadeSamples_;
   for (int i = 0; i < ne; ++i) {
     tick(engineL_[static_cast<size_t>(i)], engineR_[static_cast<size_t>(i)]);
+    if (observedChain_ >= 0) ++observationDate_;
     ppqAtSample_ += transport_.bpm / 60.0 / setup_.engineRate;
   }
   decL_.process(engineL_.data(), hostL_.data(), nh);
@@ -1939,6 +1967,7 @@ void Engine::tick(double& L, double& R) noexcept {
       activeBankRef_ = pendingBank_;
       pendingBank_ = nullptr;
       bank_ = activeBankRef_->bank.get();
+      invalidateObservation();
       if (old) bankExchange_.retire(old);
       bankFade_ = bankFadeLength_;
       bankFadingOut_ = false;
@@ -1975,7 +2004,12 @@ void Engine::tick(double& L, double& R) noexcept {
     fL *= 1.0 + bal;
     fR *= 1.0 + bal;
   }
+  ChainFrame observation;
   ChainContext cc;
+  if (observedChain_ >= 0) {
+    cc.observation = &observation;
+    cc.observedChain = observedChain_;
+  }
   cc.fs = setup_.engineRate;
   cc.noteHz = f0_;
   cc.gate = gate_;
@@ -2031,6 +2065,8 @@ void Engine::tick(double& L, double& R) noexcept {
       break;
   }
   chainGl_.process(oL, oR, eff_.data(), cc);
+  if (cc.observation)
+    telemetry_.observation.deposit(observation, observationDate_, observationCommand_, setup_.engineRate, setup_.oversampling);
   const int le = lmax + chainGl_.latency(), K = setup_.oversampling;
   const int pad = (K - le % K) % K;  // latence totale entière en échantillons hôte
   if (pad > 0 || padActive_) {
@@ -2343,6 +2379,7 @@ void Engine::resetAfterRender() noexcept {
 }
 
 void Engine::purgeStates() noexcept {
+  invalidateObservation();
   out_.fill(0.0);
   modOut_.fill(0.0);
   delayed_.fill(0.0);

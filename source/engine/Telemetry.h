@@ -6,6 +6,9 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <memory>
+
+#include "Chain.h"
 
 #include "../core/ModMatrix.h"
 #include "../core/Topology.h"
@@ -176,7 +179,101 @@ class TensorPublication {
   }
 };
 
+// Canal indépendant, un seul lecteur (qui fait aussi les demandes) et un
+// seul écrivain. Le numéro de commande distingue deux ouvertures identiques.
+struct ObservationHeader {
+  std::uint64_t date, sequence, generation, command, lost;
+  double rate;
+  ChainLayout layout;
+  std::uint8_t factor, profile, count, flags;
+};
+struct ObservationPacket {
+  ObservationHeader header;
+  std::array<std::array<double, 8>, 64> data;
+};
+static_assert(sizeof(ObservationHeader) <= 64 && sizeof(ObservationPacket) <= 4160);
+static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+
+class ObservationChannel {
+ public:
+  // Hors traitement, une fois pour toute la durée de vie du lecteur.
+  void reserve() {
+    if (!packets_) packets_ = std::make_unique<ObservationPacket[]>(capacity);
+  }
+
+  // Lecteur. 0 ferme, 1..3 choisissent respectivement WT, FM et GLOBAL.
+  // Une demande invalide ferme également la lecture. Rendre tout emprunt
+  // avant la demande suivante. Les paquets obsolètes sont rendus à la lecture.
+  bool request(int profile) noexcept {
+    const bool valid = profile >= 0 && profile <= 3;
+    const auto token = (command_.load(std::memory_order_relaxed) & ~std::uint64_t{255}) + 256;
+    command_.store(token | static_cast<unsigned>(valid ? profile : 0), std::memory_order_release);
+    return valid;
+  }
+  std::uint64_t command() const noexcept { return command_.load(std::memory_order_acquire); }
+  std::uint64_t losses() const noexcept { return lost_.load(std::memory_order_acquire); }
+  const ObservationPacket* front() noexcept {
+    const auto end = head_.load(std::memory_order_acquire);
+    const auto wanted = command();
+    auto i = tail_.load(std::memory_order_relaxed);
+    while (i != end) {
+      const auto* packet = &packets_[i % capacity];
+      if (packet->header.command == wanted) return packet;
+      tail_.store(++i, std::memory_order_release);
+    }
+    return nullptr;
+  }
+  void pop() noexcept {
+    tail_.store(tail_.load(std::memory_order_relaxed) + 1, std::memory_order_release);
+  }
+
+  // Écrivain. Même en cas de perte, la séquence avance d'un paquet entier.
+  void finish() noexcept {
+    if (!count_) return;
+    if (writing_) {
+      writing_->header.count = count_;
+      head_.store(++published_, std::memory_order_release);
+      writing_ = nullptr;
+    } else {
+      lost_.store(++dropped_, std::memory_order_release);
+    }
+    count_ = 0;
+    ++sequence_;
+  }
+  void beginGeneration() noexcept {
+    finish();
+    ++generation_;
+    configured_ = false;
+  }
+  void deposit(const ChainFrame& frame, std::uint64_t date, std::uint64_t token, double rate, int factor) noexcept {
+    const auto& layout = frame.layout;
+    if (!configured_ || last_.post != layout.post || last_.type != layout.type || last_.delay != layout.delay) {
+      if (configured_) beginGeneration();
+      last_ = layout;
+      configured_ = true;
+    }
+    if (!count_ && published_ - tail_.load(std::memory_order_acquire) < capacity) {
+      writing_ = &packets_[published_ % capacity];
+      writing_->header = {date, sequence_, generation_, token, dropped_, rate, layout,
+                          static_cast<std::uint8_t>(factor), static_cast<std::uint8_t>(token), 0, 0};
+    }
+    if (writing_) writing_->data[count_] = frame.values;
+    if (++count_ == 64) finish();
+  }
+
+ private:
+  static constexpr std::uint64_t capacity = 256;
+  std::unique_ptr<ObservationPacket[]> packets_;
+  std::atomic<std::uint64_t> head_{0}, tail_{0}, command_{0}, lost_{0};
+  std::uint64_t published_ = 0, sequence_ = 0, generation_ = 0, dropped_ = 0;
+  ObservationPacket* writing_ = nullptr;
+  ChainLayout last_{};
+  std::uint8_t count_ = 0;
+  bool configured_ = false;
+};
+
 struct Telemetry {
+  ObservationChannel observation;
   TensorPublication tensor;
   // configuration active (écrite par prepare(), hors RT)
   std::atomic<double> hostRate{0.0};

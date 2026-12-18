@@ -33,10 +33,39 @@ void ProcessingChain::process(double& L, double& R, const double* E, const Chain
   dc.fs = c.fs;
   dc.voiceIdle = c.voiceIdle;
   dc.quality = c.quality;
+  auto* frame = c.observedChain == location_ ? c.observation : nullptr;
+  if (frame) {
+    frame->values[0] = L;
+    frame->values[1] = R;
+  }
   if (!post) filter_.process(L, R, E, fb, fc);
+  if (frame && !post) {
+    frame->values[2] = L;
+    frame->values[3] = R;
+  }
   dst_[0].process(L, R, E, idx(pDstBase_[0]), dc);
+  if (frame) {
+    frame->values[post ? 2 : 4] = L;
+    frame->values[post ? 3 : 5] = R;
+  }
   dst_[1].process(L, R, E, idx(pDstBase_[1]), dc);
+  if (frame && post) {
+    frame->values[4] = L;
+    frame->values[5] = R;
+  }
   if (post) filter_.process(L, R, E, fb, fc);
+  if (frame) {
+    frame->values[6] = L;
+    frame->values[7] = R;
+    auto& layout = frame->layout;
+    layout.post = post;
+    layout.type = {static_cast<std::uint8_t>(filter_.activeType()), static_cast<std::uint8_t>(dst_[0].activeType()),
+                   static_cast<std::uint8_t>(dst_[1].activeType())};
+    const auto first = static_cast<std::uint16_t>(dst_[0].latency());
+    const auto total = static_cast<std::uint16_t>(first + dst_[1].latency());
+    layout.delay = post ? std::array<std::uint16_t, 4>{0, first, total, total}
+                        : std::array<std::uint16_t, 4>{0, 0, first, total};
+  }
 }
 
 int ProcessingChain::latency() const noexcept { return dst_[0].latency() + dst_[1].latency(); }

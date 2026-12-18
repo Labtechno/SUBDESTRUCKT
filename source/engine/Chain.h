@@ -13,6 +13,18 @@
 
 namespace sbd {
 
+// Une ligne par date moteur. Les types sont indexés par emplacement
+// physique (filtre, destruction 1 et 2), les retards par ordre de passage.
+struct ChainLayout {
+  std::array<std::uint16_t, 4> delay;
+  std::array<std::uint8_t, 3> type;
+  std::uint8_t post;
+};
+struct ChainFrame {
+  std::array<double, 8> values;
+  ChainLayout layout;
+};
+
 struct ChainContext {
   double fs = 48000.0;     // rythme moteur
   double noteHz = 261.63;  // fréquence de la note courante (keytracking)
@@ -22,6 +34,8 @@ struct ChainContext {
   bool voiceIdle = false;      // enveloppe Amp au repos (Tail)
   double bpm = 120.0;
   Quality quality = Quality::Normal;
+  ChainFrame* observation = nullptr;
+  int observedChain = -1;
 };
 
 class ProcessingChain {

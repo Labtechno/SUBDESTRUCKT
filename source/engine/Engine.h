@@ -261,6 +261,11 @@ class Engine {
   std::shared_ptr<const WtBank> opWaves_;
   EngineSetup setup_;
   Telemetry telemetry_;
+  std::uint64_t observationCommand_ = 0, observationDate_ = 0;
+  int observedChain_ = -1;
+  void openObservation() noexcept;
+  void invalidateObservation() noexcept;
+  void closeObservation(int samples) noexcept;
   TopologyExchange exchange_;
   SpscExchange<CompiledMod> modExchange_;
   SpscExchange<BankRef> bankExchange_;
