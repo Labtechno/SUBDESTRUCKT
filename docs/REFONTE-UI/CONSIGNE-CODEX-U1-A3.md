@@ -84,3 +84,13 @@ Réponse du propriétaire : « Oui, valider (Recommandé) ».
   `git pull --rebase` et vérifie que la branche distante contient c336e1a2, dd25c61d et f5678455.
 - Temps 2 : code de la page FM selon la consigne ci-dessus, jusqu'au passage Mac conforme, rapport, commande d'essai
   (try_workflow_macos.sh) et demande de publication.
+
+## Complément du 18 décembre 2026, 23 h 35 · casque YOU et extension du recalage
+
+Réponses du propriétaire : « Oui, descendre YOU (Recommandé) » et « Oui, sans s'arrêter (Recommandé) ».
+
+- Scène : descendre le casque et YOU de 18 px ; boules, prises, LVL et PAN inchangés ; refaire les 3 444 configurations.
+- Règle 2 étendue : un petit élément de décor (icône, étiquette) se décale **sans arrêt** pour qu'un réglage reste
+  visible ; réglages et prises intouchés ; mesure avant et après ; déclaré et listé au rapport.
+- Publication A2 : le propriétaire envoie lui-même (`git push`). Ne la republie pas ; vérifie-la ensuite.
+- Poursuis le temps 2 jusqu'au passage Mac conforme.

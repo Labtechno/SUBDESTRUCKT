@@ -2292,3 +2292,11 @@ Commande proposée au propriétaire pour publier A2 lui-même : cd ~/DEV/SUBDEST
 Question : « Les 109 bulles d'aide de la page FM (français et anglais), relues par Claude : on les valide pour que Codex code la page ? »
 Réponse du propriétaire : « Oui, valider (Recommandé) ».
 Décision : bulles de U1-A3-BULLES.md validées telles que proposées ; temps 2 de A3 autorisé.
+
+### 18 décembre 2026, 23 h 35 · A3 FM, casque YOU et extension du recalage
+Rapport de Codex (23 h 34) : contrôle préalable de la scène FM, 3 444 configurations, 126 recouvrements entre les boules et le casque YOU (ex. OP1 et OP2 au niveau maximal, panoramique à droite : 13,41 px), 8 200 prises simulées correctes ; proposition : descendre le casque et YOU de 18 px sans déplacer les boules ni leurs prises. Publication A2 non faite : la branche distante reste à 5ea2873e (constat de Claude : la commande git pull --rebase transmise au propriétaire échoue quand Codex a des modifications locales ; un simple git push suffit, la base distante étant inchangée).
+Question 1 : « Page FM, scène : quand deux opérateurs sont au niveau maximum, leurs boules touchent le casque « YOU » (votre place). Codex descend le casque et YOU de 18 pixels, sans bouger les boules ? »
+Réponse du propriétaire : « Oui, descendre YOU (Recommandé) ».
+Question 2 : « Règle de recalage : l'étendre aux petits éléments de décor (icône, étiquette) qu'il faut décaler pour qu'un réglage reste visible, sans toucher aux réglages ni à leurs prises ? »
+Réponse du propriétaire : « Oui, sans s'arrêter (Recommandé) ».
+Décisions : casque et YOU descendus de 18 px, boules, prises, LVL et PAN inchangés. Règle de recalage (19 h 12) étendue : un petit élément de décor (icône, étiquette) peut être décalé sans arrêt pour qu'un réglage reste visible, réglages et prises intouchés, mesure avant et après, déclaré et signalé.
