@@ -115,3 +115,13 @@ Réponse du propriétaire : « Toujours 100 px (Recommandé) ».
 - Si Z (TRANSFORM) présente le même débordement : arrêt et rapport (non décidé).
 - CROSS_LEVER : garder le premier échec au bilan et le signaler au passage Mac complet.
 - Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
+
+## Complément du 18 décembre 2026, 20 h 01 · contrôles stricts page par page
+
+Réponse du propriétaire : « Corrigés page par page (Recommandé) ».
+
+- **Pas de FAIL accepté au bilan.** Les exigences élargies de RM-LAY-01, RM-LAY-02, RM-TAB-01 et RM-COST-01 (annexe CONTROLES) s'appliquent aux **pages migrées seulement** : WAVETABLE pour A2, puis chaque page à son envoi (dénominateurs transitoires du plan, § 101).
+- Pages non migrées (FM, CROSS, PROCESS, MODULATION, MATRIX) : ancien parcours de contrôle conservé, qui doit rester PASS comme au passage 65164c73-1. Les 56 mesures communes A1/A2 deviennent une **référence de non-régression** : aucune ne doit empirer. Ce n'est pas un verdict.
+- Résolution complète exigée à la migration : PROCESS en A5, MODULATION en A6, MATRIX en A7. Les ajouter aux critères avant mesure de ces envois.
+- Seuils, assertions et `tests/known_failures.txt` inchangés. Déclarer ce découpage dans REMISE-EN-ORDRE-CI.md avant mesure.
+- Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
