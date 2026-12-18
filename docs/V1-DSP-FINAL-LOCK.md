@@ -264,8 +264,35 @@ de `source/` exige toujours un rapport distinct et une autorisation préalable d
 décision explicite. Contrôle de non-modification pour les missions suivantes : `git diff 537aa8b4 -- source/ plugin/`
 vide, hors changements autorisés du lot en cours (remplace la référence `d1f7f359` du § 12).
 
-## 14. Proposition du 18 décembre 2026 · U1 A1 · non validée
+## 14. Amendement validé le 18 décembre 2026 (refonte de l'interface, U1 A1)
 
-La référence active demeure le § 13 (`537aa8b4`). Le commit local `65164c73a3551dbe7f33f124b2e693e9ad08c98e` est proposé pour la seule modification des noms affichés de 52 paramètres dans `source/core/ParamTable.inc` et de quatre sources dans `source/core/ModMatrix.cpp`. ENV WT, ENV FM, ENV AUX1 et ENV AUX2 deviennent ENV 1, ENV 2, ENV 3 et ENV 4. AMP reste inchangé. Aucun changement de clé stable, d’ordre, de format d’état, de paramètre VST3 hors nom ni de son.
+**La référence protégée du moteur est désormais [`1676f801`](https://github.com/Labtechno/SUBDESTRUCKT/commit/1676f8011df72f8d7a2f7e3cc743ee0472fc7cc6).** Elle remplace la référence `537aa8b4` du § 13.
 
-Arbre candidat `source/` = `33870d8b92718abfaa776f80e85f50178d0959ec`. Arbre `plugin/` inchangé = `c2086c9fe2556532861b8a1a475095006c0ab23c`. [Rapport distinct et liste des noms](REFONTE-UI/U1-A1-RAPPORT.md), [passage Mac conforme](TENSOR/PASSAGES-MAC/65164c73-1/resultats.txt). Aucun déplacement du verrou avant validation explicite du propriétaire.
+Le 18 décembre vers 16 h 57, le propriétaire a autorisé l’envoi d’A1, y compris le renommage dans la bulle d’aide des délais
+d’ENGINEERING, en répondant « Oui, il l'envoie (Recommandé) ». À la question « La version avec les enveloppes renommées
+ENV 1 à 4 (son identique au bit près) devient-elle la nouvelle référence protégée du moteur ? », il a répondu
+« Oui, valider (Recommandé) ». Les deux réponses figurent dans le [journal des décisions](DA-CYBERNETIC-DAY/DECISIONS.md).
+
+| Élément | Référence validée |
+|---|---|
+| Commit A1 publié | `1676f8011df72f8d7a2f7e3cc743ee0472fc7cc6` |
+| `source/` | `33870d8b92718abfaa776f80e85f50178d0959ec` |
+| `plugin/` | `c2086c9fe2556532861b8a1a475095006c0ab23c`, inchangé depuis le § 13 |
+| Rapport et relevés publiés | [`1dee8ae8`](https://github.com/Labtechno/SUBDESTRUCKT/commit/1dee8ae80ac223d7b2d8329dd97dbb521b4c6051) |
+
+Les arbres `source/`, `plugin/`, `ui/`, `tests/` et `tools/` du commit publié sont identiques à ceux du commit mesuré
+`65164c73a3551dbe7f33f124b2e693e9ad08c98e`. Le rebasage a intégré uniquement les mises à jour du journal et d’`AGENTS.md`.
+
+Dans le périmètre du verrou, seuls les noms affichés de 52 paramètres dans `source/core/ParamTable.inc` et de quatre sources
+dans `source/core/ModMatrix.cpp` changent. ENV WT, ENV FM, ENV AUX1 et ENV AUX2 deviennent respectivement ENV 1, ENV 2,
+ENV 3 et ENV 4. AMP reste inchangé. Les 782 identifiants, les indices, les plages, les valeurs par défaut, les crans,
+l’automatisation et le format d’état sont conservés. Les 24 comparaisons stéréo et de latence sont identiques au bit près.
+
+Le [rapport A1](REFONTE-UI/U1-A1-RAPPORT.md) détaille les 56 noms. Le [premier refus](TENSOR/PASSAGES-MAC/ebd23023-1/resultats.txt)
+reste consigné. Après adaptation de LBL-TABLE et T5-BIND-01, le [passage Mac 65164c73-1](TENSOR/PASSAGES-MAC/65164c73-1/resultats.txt)
+est conforme en 1 117 s, avec 653 succès et les mêmes 28 échecs historiques sur 681 résultats. Aucun changement de produit
+entre les deux passages. Les réserves antérieures restent en vigueur.
+
+Pour les missions suivantes, `git diff 1676f801 -- source/ plugin/` doit être vide hors changements autorisés du lot en cours.
+Toute modification de `source/` exige toujours une autorisation préalable et un rapport distinct. Toute modification de
+`plugin/` exige une décision explicite du propriétaire.

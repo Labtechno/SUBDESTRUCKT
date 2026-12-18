@@ -119,6 +119,17 @@ Liste fermée, critères et preuves : [REFONTE-UI/U1-MOTEUR1-DOSSIER.md](REFONTE
 dans `DA-CYBERNETIC-DAY/DECISIONS.md`) ; `plugin/` et `ui/` inchangés. Validé par le propriétaire le 18 décembre 2026 vers
 14 h 40 : « Oui, valider (Recommandé) ». `V1-DSP-FINAL-LOCK.md` est mis à jour : § 13, nouvelle référence du verrou.
 
-## Proposition du 18 décembre 2026 · U1 A1 · en attente de validation
+## Amendement validé le 18 décembre 2026 — refonte de l'interface, U1 A1
 
-Le § 13 reste en vigueur. La proposition de § 14 porte sur le commit local `65164c73a3551dbe7f33f124b2e693e9ad08c98e`. Les [56 noms et preuves](REFONTE-UI/U1-A1-RAPPORT.md) sont limités aux noms affichés des paramètres et des sources des quatre enveloppes. Les clés, indices, domaines, valeurs par défaut, crans, automatisations, états et calculs restent identiques. Premier passage ebd23023-1 refusé, puis 65164c73-1 conforme après les adaptations de LBL-TABLE et T5-BIND-01 autorisées à 16 h 29. Aucun changement de produit entre les deux passages.
+Le [journal des décisions](DA-CYBERNETIC-DAY/DECISIONS.md) consigne les deux réponses du propriétaire vers 16 h 57.
+Il a autorisé l’envoi d’A1, y compris la ligne d’aide des délais d’ENGINEERING, par « Oui, il l'envoie (Recommandé) ».
+Il a approuvé la nouvelle référence protégée du moteur par « Oui, valider (Recommandé) ».
+
+Le [§ 14 du verrou](V1-DSP-FINAL-LOCK.md) remplace `537aa8b4` par le commit publié
+`1676f8011df72f8d7a2f7e3cc743ee0472fc7cc6`. Ses arbres `source/` et `plugin/` sont identiques à ceux du commit mesuré
+`65164c73`. Le [rapport A1](REFONTE-UI/U1-A1-RAPPORT.md) et les relevés du commit local `34436c0c` sont publiés
+sous `1dee8ae80ac223d7b2d8329dd97dbb521b4c6051`.
+
+Les seuls écarts du cœur sont les 52 noms de paramètres et quatre libellés de sources des enveloppes ENV 1 à 4.
+Les identifiants et le son sont conservés. Aucun changement dans `plugin/`. Le [registre Mac](TENSOR/PASSAGES-MAC/REGISTRE.md)
+conserve le refus initial `ebd23023-1` et le passage conforme `65164c73-1` après les deux adaptations de tests autorisées.
