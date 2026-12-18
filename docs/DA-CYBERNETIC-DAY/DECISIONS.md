@@ -2310,3 +2310,9 @@ Avis de Claude : calcul refait (hauteur libre = 35,5 − (d/2 + 10) − 1,30, ba
 Question : « Page FM : pour que les noms des 9 petits boutons de chaque opérateur ne soient pas touchés par les anneaux, quelle taille fixe (aujourd'hui 35 px) ? »
 Réponse du propriétaire : « 32 px, le minimum utile (Recommandé) ».
 Décision : petits cadrans FM à diamètre utile fixe de 32 px (de 0 à 3 anneaux) ; si 32 px ne passe pas sur le Mac, la plus grande taille qui passe, signalée au rapport ; cadres, valeurs, espacement des anneaux et gestes inchangés ; dessin et prises suivent le même rayon.
+
+### 19 décembre 2026, 0 h 26 · A3 FM, U1-VIE-01 aligné sur la décision F8
+Rapport de Codex (0 h 25) : petits cadrans PASS à 32 px fixes sur les 36 cadrans (bande de 8 px pour des noms de 7,186 px au plus au corps 9,6 ; 432 configurations et 648 prises avec annulation ; centres, cadres, valeurs et espacement inchangés) ; FM-INTERACTIONS 40 PASS ; trois onglets raccordés ; quatre dépassements de texte MOD à recaler (règle 2). Arrêt sur U1-VIE-01 : l'ancien contrôle exige que PERFORMANCE soit seule à demander la captation ; le Mac relève 1 600 écritures par anneau sur chacune des trois vues FM visibles et zéro après masquage, sauf demande indépendante de PERFORMANCE.
+Question : « Hier à 15 h 47, vous avez autorisé les écrans d'onde de SOUND DESIGN à capter le son quand ils sont visibles. Un ancien test exige encore que seule PERFORMANCE le fasse. Codex met ce test à jour selon votre décision (FM visible : captation ; FM cachée : rien) ? »
+Réponse du propriétaire : « Oui, appliquer ma décision (Recommandé) ».
+Décision : U1-VIE-01 attend la demande de captation quand une vue FM est visible et zéro dès qu'elle est masquée, hors demande indépendante de PERFORMANCE ; toutes les autres attentes et seuils inchangés ; déclaré avant mesure.

@@ -105,3 +105,13 @@ Réponse du propriétaire : « 32 px, le minimum utile (Recommandé) ».
 - Cadres, valeurs, espacement des anneaux et gestes inchangés ; dessin et prises suivent le même rayon. Vérifier de zéro
   à trois anneaux, extrêmes, points à midi, prise de chacun, valeur inchangée et annulation.
 - Poursuis le temps 2 jusqu'au passage Mac conforme.
+
+## Complément du 19 décembre 2026, 0 h 26 · U1-VIE-01 et décision F8
+
+Réponse du propriétaire : « Oui, appliquer ma décision (Recommandé) ».
+
+- U1-VIE-01 : attendre la demande de captation quand une vue FM est visible, zéro dès qu'elle est masquée (hors demande
+  indépendante de PERFORMANCE), conformément à la décision F8 du 18 décembre vers 15 h 47. Autres attentes et seuils
+  inchangés. Déclarer avant mesure.
+- Les quatre dépassements de texte MOD relèvent de la règle 2 (recalage sans arrêt).
+- Poursuis jusqu'au passage Mac conforme.
