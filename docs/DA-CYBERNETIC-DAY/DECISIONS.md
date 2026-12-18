@@ -1842,3 +1842,12 @@ le dossier de l'envoi moteur (liste des fichiers touchés, preuves exigées, auc
 calendrier. » (options « Oui, il prépare (Recommandé) » : « Gagne quelques jours. Vous validerez le dossier avant tout
 code. », « Non, il attend » : « Comme décidé tout à l'heure : dessins d'abord. ») ; réponse : « Non, il attend ».
 Décision maintenue : Codex attend la fin des dessins complémentaires.
+
+Dessins complémentaires, MATRIX dense (Q11 du plan de Codex : au-delà d'environ 20 destinations distinctes, la colonne
+des réglages du réseau dépasse son cadre). Question à cocher, posée vers 10 h 55 avec le croquis matrix-choix : « MATRIX,
+quand il y a plus de 20 réglages modulés : quelle solution pour la colonne de droite du réseau ? Voir l'image
+matrix-choix. » (options « A · « + N autres » » : « Les 4 premiers par famille, le reste se déplie au clic. », « B · La
+colonne défile » : « Tout est dessiné, on fait défiler. », « C · Une prise par famille » : « Au-delà de 20, la colonne se
+resserre ; le détail est dans la liste. », « Je ne vois pas l'image ») ; réponse : « A · « + N autres » ». Décision :
+chaque famille de la colonne des réglages montre ses premiers réglages, le reste derrière « + N autres », dépliable au
+clic ; maquette à l'échelle réelle à dessiner par Claude et à valider.

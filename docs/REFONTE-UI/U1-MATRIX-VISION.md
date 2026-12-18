@@ -64,3 +64,16 @@ VELOCITY → FLT WT CUTOFF et MACRO 1 → ENV 1 ATTACK en Audio (inactive) ; lia
 - Dans chaque famille de réglages, les réglages reliés sont rangés en colonne, pour tenir même nombreux.
 - La partie droite (EFFET) ne change pas.
 
+## Réseau avec beaucoup de réglages modulés : planche V3, à valider
+
+- Problème relevé par Codex (plan U1, Q11) : au-delà d'environ 20 réglages distincts, la colonne des réglages du réseau
+  dépasse son cadre (628 × 430). Choix du propriétaire (18 décembre, vers 10 h 55) : « A · « + N autres » ».
+- Planche à l'échelle réelle : [U1-MATRIX-V3-DENSE.png](maquettes/U1-MATRIX-V3-DENSE.png), script
+  `maquettes/u1_matrix3.py`, 64 liaisons vers 40 réglages (exemple fictif).
+- Règle dessinée : chaque famille montre ses premiers réglages, autant que la hauteur le permet ; **à pleine charge, 2 par
+  famille** (le croquis du choix en montrait 4, qui ne tiennent pas) ; le reste derrière « + N autres », dépliable au clic ;
+  famille dépliée : les autres se replient sur leur en-tête et leur « + N autres » ; « replier » la referme ; famille
+  dépliée trop longue : elle défile dans son encadré. Le réglage de la liaison choisie reste toujours visible. Un câble vers
+  un réglage replié aboutit à la prise de « + N autres ». En-tête de famille : nombre de réglages et de liaisons.
+- Correction sans effet visible, relevée par Codex : colonnes de la liste 618 px pour 616 ; VIA passe de 90 à 88 px.
+- La liste du bas (V2 validée) ne change pas.
