@@ -142,3 +142,12 @@ Réponses du propriétaire : « Oui, adapter (Recommandé) » et « Oui, sans s'
 - **Règle pour toute la suite de U1** : un ancien contrôle qui échoue **uniquement** parce qu'un texte a été renommé selon une maquette validée (correspondance inscrite à l'inventaire du plan) cherche le nouveau texte, **sans arrêt**, déclaré avant mesure et listé au rapport. Effectifs, seuils et autres vérifications inchangés. Tout autre cas : arrêt.
 - Règles en vigueur : bulles (18 h 48), recalage (19 h 12), comportements validés (19 h 32), préparation des bancs (20 h 21), textes renommés (ci-dessus).
 - Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
+
+## Complément du 18 décembre 2026, 21 h 22 · anneaux et noms (MO-RING-GAP-01)
+
+Réponse du propriétaire : « Oui, aux deux (Recommandé) ».
+
+- **Produit** (`ui/`) : réserver une bande haute au nom et à son fond pour que les trois anneaux et leurs points restent visibles sur les 12 commandes WAVETABLE. Cadrans, prises, cadres, valeurs et X/Y à 100 px inchangés. Arrêt si le dégagement exige de modifier le dessin ou les prises.
+- **Contrôle** : pour ces 12 commandes seulement, (c) et (d) suivent la position réellement peinte du nom au-dessus ; relevé historique conservé à part. Exiger zéro collision, zéro point masqué à midi, aucune troncature. 206 boutons, témoins non migrés, DEC, espacements et seuils conservés. Déclarer avant mesure.
+- Refaire MO-RING-GAP-01, MO-POL-01, DAY_MOD_RINGS, les prises, puis le passage Mac complet. Signaler le premier échec de CROSS_LEVER.
+- Pour A3 à A7 : signaler dès le plan de chaque page si ses noms sont au-dessus des cadrans, pour appliquer la même solution sans arrêt.
