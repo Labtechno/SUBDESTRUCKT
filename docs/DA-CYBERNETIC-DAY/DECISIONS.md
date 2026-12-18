@@ -1560,3 +1560,7 @@ Comment voulez-vous continuer ? » ; réponse écrite : « encore une question s
 dans le cadran de l'onde de la chaine selectionner .ce qui permet de voir l'onde appliqué et l'effet sur l'onde selectionné
 . Mais voit on l'effet applique sur la vue harminiques et 3D ? ». Proposition de Claude : oui, même logique de couleurs dans les vues
 HARMONIQUES et 3D (U1-PROCESS-VUES.png), à valider.
+
+Question à cocher : « Vues HARMONIQUES et 3D de PROCESS avec les couleurs des modules (une ligne ou une onde par module) :
+on garde ? » ; réponse : « Je ne vois pas l'image ». Image renvoyée, puis même question ; réponse : « Oui, valider ». Vues
+HARMONIQUES et 3D en couleurs validées (U1-PROCESS-VUES.png), dans les trois chaînes.

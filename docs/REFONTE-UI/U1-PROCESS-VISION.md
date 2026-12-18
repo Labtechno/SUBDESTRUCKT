@@ -47,7 +47,8 @@ Notes de travail de la page PROCESS, décisions du propriétaire recopiées mot 
 ## Vues HARMONIQUES et 3D de l'écran
 
 - Question du propriétaire (18 décembre, vers 1 h 00) : « Mais voit on l'effet applique sur la vue harminiques et 3D ? ».
-- Proposition, à valider : [U1-PROCESS-VUES.png](maquettes/U1-PROCESS-VUES.png) — mêmes couleurs dans les trois vues.
+- Proposition **validée** le 18 décembre vers 1 h 03 : [U1-PROCESS-VUES.png](maquettes/U1-PROCESS-VUES.png) — mêmes
+  couleurs dans les trois vues.
   HARMONIQUES : barres grises = harmoniques de l'entrée, puis une ligne par module (après FILTER, après DESTRUCT 1, après
   DESTRUCT 2) à sa couleur. 3D : l'onde à chaque étape, de l'entrée au fond jusqu'à la sortie devant, chaque étape à la
   couleur de son module. Valable pour les trois chaînes.
