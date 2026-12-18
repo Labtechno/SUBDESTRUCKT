@@ -1991,14 +1991,14 @@ rapport ; aucune page U1 (A0 à A7) n'est autorisée par cette réponse.
 son 84/84 identique au bit près (36 avec TENSOR actif), état 336/336, paramètres 782/782, charge 128/128 ; première
 tentative en échec technique conservée ; aucun envoi. Réserve de Codex : ses bancs lisent l'activité de TENSOR par
 l'accès de test existant TensorTestAccess::bridge (tests/support/TensorTestAccess.h), alors que le dossier limitait le
-lecteur du banc à la télémétrie ; arrêt avant X4. Vérification de Claude vers 12 h 28, sur le Mac, en lecture seule :
+lecteur du banc à la télémétrie ; arrêt avant X4. Vérification de Claude vers 12 h 26, sur le Mac, en lecture seule :
 depuis 3a9f157d, seuls cinq fichiers de la liste fermée de source/ (Engine.h, Engine.cpp, Telemetry.h, Chain.h,
 Chain.cpp) et six fichiers de tests/u1-moteur1/ ont changé ; plugin/ et ui/ inchangés face à d1f7f359 ;
 known_failures.txt, expected_results.txt, outils, workflow et registre des critères retirés inchangés ; l'accès utilisé
 est un accès de test existant, lu sans modification, hors du produit. Le rapport de Codex cite une réponse du
 propriétaire donnée dans sa conversation : « Oui, corriger les deux bancs et refaire P3 (Recommandé) ».
 
-Deux questions à cocher, posées vers 12 h 28. « Pour vérifier que TENSOR joue pendant les essais, le banc de test de
+Deux questions à cocher, posées vers 12 h 27. « Pour vérifier que TENSOR joue pendant les essais, le banc de test de
 Codex lit une information interne du moteur (déjà utilisée par les anciens tests TENSOR, en lecture seule, hors plugin).
 On l'autorise ? » (options « Oui, l'autoriser (Recommandé) » : « Tests seulement, lecture seule ; Codex continue avec
 X4. », « Non » : « Codex revoit sa vérification avec moi avant de continuer. ») ; réponse : « Oui, l'autoriser
