@@ -1721,3 +1721,14 @@ donné cette nuit vers 2 h 30) : où en êtes-vous ? » (options « Pas encore c
 répondu ») ; réponse lue vers 8 h 40 : « Codex a répondu ». Constat de Claude à 8 h 40, après relevé de la branche : aucun
 envoi de Codex, pas de fichier docs/REFONTE-UI/U1-PLAN.md ; le rapport de Codex n'a pas encore été transmis à Claude. Aucune
 décision nouvelle.
+
+8 h 41, message du propriétaire : relais du rapport de Codex daté de 7 h 39 (« Le plan U1 est prêt sur votre Mac. […] La
+publication GitHub attend votre accord explicite. Le contrôle automatique l'a refusée en raison du caractère public du
+dépôt. »). Le rapport annonce : plan rédigé, aucun code ; commit local 63055a6c ; 679 éléments placés, 199 introuvables
+dont 4 retraits déjà décidés, 69 nouveautés ; affichages vivants : 13 accessibles, 20 calculables, 13 impossibles sans
+toucher au moteur ; source/ 2 fichiers (renommage seul), plugin/ 0 ; découpages A (8 envois, 109 à 153 heures) et B (5
+envois, 102 à 143 heures). Vérification de Claude vers 9 h, sur le Mac, en lecture seule : le commit 63055a6c contient
+huit documents sous docs/REFONTE-UI/, aucun code ; source/ et plugin/ inchangés face à d1f7f359. Relecture versée dans
+docs/REFONTE-UI/U1-PLAN-RELECTURE.md : plan conforme à la consigne ; désaccord de Claude sur un conseil de Codex
+(abandonner la courbe après chaque module de PROCESS, demandée par le propriétaire le 18 décembre à 0 h 46). Aucune décision
+du propriétaire à ce stade : ni sur l'envoi du plan, ni sur les affichages, ni sur le découpage.
