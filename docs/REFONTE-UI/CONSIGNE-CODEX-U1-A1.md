@@ -49,3 +49,18 @@ Donne le bon compte et corrige le document fautif avec l'envoi A1.
 
 Bloc « RAPPORT POUR CLAUDE » : SHA, fichiers touchés, liste des 56 noms changés, preuve des identifiants et du son,
 adaptations déclarées, passage Mac, proposition de § 14, compte 84 / 85.
+
+## Complément du 18 décembre vers 15 h 53 : deux tests historiques
+
+Décision du propriétaire : « Oui, adapter (Recommandé) ». `tests/t5b/Editor.cpp` s'ajoute à la liste fermée de A1,
+**pour ces deux seules adaptations**, déclarées dans `docs/REMISE-EN-ORDRE-CI.md` :
+
+1. **T5B-HELP-01** (`helpTest`) : vérifier l'ancienne empreinte sur l'ancien contenu et la nouvelle sur le nouveau, plus
+   la preuve que la différence entre les deux fichiers d'aide (CSV et table) se limite aux occurrences renommées
+   (60 titres et l'aide ENGINEERING), tout le reste identique à l'octet près ; le contrôle de `tensor.enabled` inchangé.
+2. **T5B-HOST-01** (`hosted`, `host`) : vérifier séparément les 52 noms anciens et nouveaux, puis l'identité de toutes
+   les autres données des deux VST3 (indices, identifiants, valeurs par défaut, crans, automatisation, ordre).
+
+Les aides et la table sont modifiées **en place, nom par nom** ; ne pas relancer le générateur historique (il omet 16
+entrées et change deux textes FM). Aucun autre test historique modifié ; s'il en faut un autre, arrête-toi et rapporte.
+Corrige aussi le compte du plan : 85 sélections SOUND DESIGN, 103 contextes.

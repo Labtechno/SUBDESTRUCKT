@@ -2076,3 +2076,17 @@ l'autoriser (Recommandé) ». Décisions : envoi A1 autorisé (noms affichés se
 docs/REFONTE-UI/CONSIGNE-CODEX-U1-A1.md) ; pas de vérification dédiée aux anciens morceaux ; les écrans d'onde de SOUND
 DESIGN peuvent allumer la captation existante quand ils sont visibles (pages A2 à A4) ; le propriétaire envisage de
 retirer plus tard les cadrans de PERFORMANCE (affichage clignotant) : pas de demande à ce stade.
+
+15 h 51, message du propriétaire : relais du rapport de Codex, A1 suspendu. Deux adaptations hors de la liste fermée
+nécessaires dans tests/t5b/Editor.cpp : T5B-HELP-01 (helpTest, empreintes figées du fichier des aides et de la table
+générée) et T5B-HOST-01 (hosted et host, mêmes noms exigés dans les deux versions du VST3) ; le générateur historique
+des aides omet 16 entrées du catalogue actuel et diffère sur deux textes FM ; décompte confirmé : 85 sélections SOUND
+DESIGN, 103 contextes ; décision du propriétaire rapportée par Codex : « Attendre la relecture de Claude ». Relecture de
+Claude : adaptation nécessaire (ces contrôles interdisent par construction tout changement de nom), même sévérité si
+elle vérifie anciens noms avant, nouveaux noms après et identité de tout le reste. Question à cocher, posée vers
+15 h 52 : « Les deux anciens tests TENSOR qui interdisent tout changement de nom : Codex les adapte pour vérifier
+« anciens noms avant, nouveaux noms après, tout le reste identique » ? » (options « Oui, adapter (Recommandé) » :
+« Même sévérité ; seuls les 52 noms décidés peuvent changer. Codex reprend A1. », « Non » : « A1 reste suspendu ; on
+cherche une autre méthode. ») ; réponse : « Oui, adapter (Recommandé) ». Décision : tests/t5b/Editor.cpp s'ajoute à la
+liste fermée de A1 pour ces deux seules adaptations, déclarées dans REMISE-EN-ORDRE-CI.md ; aides et table modifiées en
+place, nom par nom, sans relancer le générateur historique ; tout autre contenu identique à l'octet près.
