@@ -133,3 +133,12 @@ Réponses du propriétaire : « Oui, corriger (Recommandé) » et « Oui, sans s
 - **TEL-CD** : correction proposée au rapport autorisée. Dans `testB206Telemetry` seulement, héberger l'éditeur pendant CD-08 dans le `TestHost` de TEL-AVAIL, puis le détacher. Exigences de visibilité, comparaisons, produit et seuils inchangés. Déclarer avant mesure, refaire B2-06 en entier.
 - **Règle pour toute la suite de U1** : une correction limitée à la **préparation** d'un banc (hébergement, parcours, mise en état) se fait **sans arrêt**, déclarée dans REMISE-EN-ORDRE-CI.md avant mesure et listée au rapport. Assertions, comparaisons, seuils, produit, `source/`, `plugin/` et `tests/known_failures.txt` : intouchés. Tout autre cas : arrêt.
 - Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
+
+## Complément du 18 décembre 2026, 21 h 01 · W022 et règle des textes renommés
+
+Réponses du propriétaire : « Oui, adapter (Recommandé) » et « Oui, sans s'arrêter (Recommandé) ».
+
+- **P1-APPLY** : correction proposée au rapport autorisée. Correspondance limitée à W022 dans `testB204Application` : pour la seule occurrence `sound.wtz.order`, exiger ensemble Z CHAIN et ACTUAL ENGINE ORDER, relevés au dessin de TRANSFORM. Catalogue A1, 424 occurrences, 240 retraits, zéro absence, zéro non-application maintenus. Refaire B204 en entier et revérifier TEL-CD.
+- **Règle pour toute la suite de U1** : un ancien contrôle qui échoue **uniquement** parce qu'un texte a été renommé selon une maquette validée (correspondance inscrite à l'inventaire du plan) cherche le nouveau texte, **sans arrêt**, déclaré avant mesure et listé au rapport. Effectifs, seuils et autres vérifications inchangés. Tout autre cas : arrêt.
+- Règles en vigueur : bulles (18 h 48), recalage (19 h 12), comportements validés (19 h 32), préparation des bancs (20 h 21), textes renommés (ci-dessus).
+- Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
