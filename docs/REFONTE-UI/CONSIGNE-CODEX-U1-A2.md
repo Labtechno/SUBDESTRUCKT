@@ -79,3 +79,11 @@ Réponse du propriétaire : « Oui, corriger (Recommandé) ».
 - **TRANSFORM** : KEEP F0 et GAIN CMP affichent leurs deux crans OFF et ON, dans la seule variante WAVETABLE. Éprouver les deux valeurs, le clavier et l'annulation. `source/` reste intact.
 - **TUNE & LEVEL** : réserver séparément le cartouche ILLUSTRATION, le bouton EFF et leur intervalle ; aucun chevauchement.
 - Ces corrections restent dans `ui/`. Tout autre écart : arrêt. Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
+
+## Complément du 18 décembre 2026, 19 h 12 · quatrième défaut et règle de recalage
+
+Réponses du propriétaire : « Oui, corriger (Recommandé) » et « Oui, sans s'arrêter (Recommandé) ».
+
+- **TRANSFORM, ORDER AND PRESERVATION** : correction proposée au rapport autorisée. Réserver la largeur mesurée du titre en gras et un intervalle, puis répartir ORDER, KEEP F0 et GAIN CMP dans l'espace restant. Vérifier la séparation, pointillés visibles ou non, de 75 à 150 %.
+- **Règle pour toute la suite de U1** : un texte ou un cadre qui dépasse ou en chevauche un autre se recale **sans arrêt** pour retrouver la maquette validée, dans `ui/` seulement, déclaré et listé au rapport avec sa mesure avant et après. Tout changement de dessin, de son, de geste, de `source/` ou de `plugin/` : arrêt.
+- Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.

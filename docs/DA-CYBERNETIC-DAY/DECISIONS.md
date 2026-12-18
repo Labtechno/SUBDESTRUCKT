@@ -2201,3 +2201,11 @@ Relecture de Claude : captures vérifiées ; les trois corrections proposées re
 Question : « Codex corrige les 3 petits défauts (place des mots BOUND et MORPH, OFF et ON de KEEP F0 et GAIN CMP, pastille qui touche EFF) pour coller aux maquettes, puis finit la page ? »
 Réponse du propriétaire : « Oui, corriger (Recommandé) ».
 Décision : les trois corrections proposées au rapport U1-A2-RAPPORT.md sont autorisées, dans `ui/` seulement ; reprise du temps 2 jusqu'au passage Mac conforme.
+
+### 18 décembre 2026, 19 h 12 · A2 WAVETABLE, quatrième défaut et règle de recalage
+Rapport de Codex (19 h 11) : les trois corrections autorisées à 19 h 05 sont conformes aux contrôles ciblés (BOUND et MORPH : 72 configurations sans erreur de largeur ; KEEP F0 et GAIN CMP : 4/4 essais, clavier, valeurs et annulation exacte ; ILLUSTRATION et EFF : séparation de 8 pixels). Quatrième défaut : à 150 %, le titre ORDER AND PRESERVATION empiète de 19 pixels sur la zone pointillée d'ORDER. Réponse du propriétaire chez Codex : « Attendre la relecture de Claude (Recommandé) ».
+Question 1 : « Codex corrige le titre ORDER AND PRESERVATION qui touche le cadre d'ORDER au zoom 150 % ? »
+Réponse du propriétaire : « Oui, corriger (Recommandé) ».
+Question 2 : « Règle pour la suite de SOUND DESIGN : si un mot ou un cadre dépasse ou se chevauche, Codex recale tout seul pour coller à la maquette, sans s'arrêter, et le signale ? »
+Réponse du propriétaire : « Oui, sans s'arrêter (Recommandé) ».
+Décisions : correction proposée au rapport U1-A2-RAPPORT.md autorisée (largeur mesurée du titre réservée avec un intervalle, trois sélecteurs répartis dans l'espace restant, cibles, texte, police et position de référence à 100 % conservés). Règle permanente pour U1 : un texte ou un cadre qui dépasse ou en chevauche un autre est recalé sans arrêt pour retrouver la maquette validée, dans ui/ seulement, déclaré et signalé au rapport ; tout changement de dessin, de son, de geste ou de `source/` arrête le travail.
