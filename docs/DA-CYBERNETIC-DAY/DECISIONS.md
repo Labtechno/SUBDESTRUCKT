@@ -1592,3 +1592,17 @@ noms visibles (interface, liste d'automatisation de Reason, sources de la matric
 paramètres générée par tools/gen_params.py, table des sources de modulation) ; presets et identifiants VST3 reposent sur
 les identifiants stables, que le renommage ne touche pas. Nouveaux noms et portée soumis au propriétaire.
 
+Question à cocher : « Les enveloppes WT, FM, AUX1 et AUX2 ne pilotent rien tant qu'on ne les relie pas. Quels nouveaux
+noms ? » (options « ENV 1 · 2 · 3 · 4 », « ENV A · B · C · D », « WT et FM seulement ») ; réponse (vers 1 h 16) :
+« ENV 1 · 2 · 3 · 4 ». Question à cocher : « Où les nouveaux noms doivent-ils apparaître ? Aujourd'hui, Reason affiche
+« ENV WT Attack » dans sa liste d'automatisation. » (options « Partout (Recommandé) » : « Interface, matrice et Reason :
+vous autorisez Codex à changer ces seuls noms dans source/ », et « Interface seulement » : « source/ reste intact, mais
+Reason garde « ENV WT Attack » ») ; réponse : « Partout (Recommandé) ». Avant la décision, Claude avait signalé l'effet sur
+le calendrier : renommer dans Reason demande l'accord du propriétaire pour source/ ; Codex le fera pendant le codage de
+l'interface, vérifié sur le Mac en même temps que l'interface, sans séance de plus. Décision : ENV WT, ENV FM, ENV AUX1 et
+ENV AUX2 deviennent ENV 1, ENV 2, ENV 3 et ENV 4 dans l'interface, la matrice et la liste d'automatisation de Reason ; AMP
+garde son nom. Autorisation du propriétaire : Codex peut changer ces seuls noms dans source/, pendant le lot de codage de
+l'interface ; identifiants stables, son et presets inchangés. Rien n'est modifié dans source/ à ce stade. Maquette V2 de
+l'onglet ENVELOPPES (U1-MOD-ONGLET1-V2.png), avec les nouveaux noms et le pointillé des enveloppes reliées à rien,
+proposée par Claude, à valider.
+

@@ -3,7 +3,10 @@
 # provisoire), 1440 x 900, dans la logique des pages validées (« MODULATION : proposez », 18 décembre 2026). Découpage
 # proposé : ENVELOPPES · LFO · HASARD & SUIVEURS. Accent de la modulation (tok::mod). Exemple : AMP choisie (DLY 0,
 # ATK 5 ms, HOLD 0, DEC 250 ms, SUS 0.80, REL 300 ms, VEL 1.00, CURVE Linear, TRIG Voice, SYNC Off ; LOOP absent pour AMP) ;
-# autres enveloppes à des valeurs d'exemple variées. Usage : u1_mod1.py <sortie.png>
+# autres enveloppes à des valeurs d'exemple variées. V2 (18 décembre 2026) : enveloppes renommées ENV 1 à 4 (décision du
+# propriétaire : « ENV 1 · 2 · 3 · 4 », « Partout ») ; chaque vignette dit où va l'enveloppe ; reliée à rien = pointillé et
+# « AUCUNE LIAISON » (« Oui, partout »). Exemple : ENV 1 reliée à FM OP2>OP1, ENV 2 à 4 reliées à rien.
+# Usage : u1_mod1.py <sortie.png>
 import importlib.util, math, sys
 from pathlib import Path
 import skia
@@ -27,11 +30,13 @@ TF_R, TF_M, TF_SB, TF_B = o1.TF_R, o1.TF_M, o1.TF_SB, o1.TF_B
 
 ENVS = {   # nom : (DLY, ATK, HOLD, DEC, SUS, REL, LOOP)
     'AMP': (0.0, 0.005, 0.0, 0.25, 0.80, 0.30, False),
-    'WT': (0.0, 0.40, 0.0, 0.30, 0.50, 0.60, False),
-    'FM': (0.0, 0.01, 0.0, 0.80, 0.20, 0.30, False),
-    'AUX1': (0.0, 0.10, 0.05, 0.20, 0.30, 0.20, True),
-    'AUX2': (0.0, 0.01, 0.0, 0.30, 0.50, 0.30, False),
+    'ENV 1': (0.0, 0.40, 0.0, 0.30, 0.50, 0.60, False),
+    'ENV 2': (0.0, 0.01, 0.0, 0.80, 0.20, 0.30, False),
+    'ENV 3': (0.0, 0.10, 0.05, 0.20, 0.30, 0.20, True),
+    'ENV 4': (0.0, 0.01, 0.0, 0.30, 0.50, 0.30, False),
 }
+LINKED = {'AMP': 'VOLUME · EN DUR', 'ENV 1': 'FM OP2>OP1'}   # les autres : reliées à rien (état initial)
+TH = 80
 SEL = 'AMP'
 NOTE_OFF = 1.0
 
@@ -76,14 +81,20 @@ def thumbs(c, x, y, w):
     for i, (name, e) in enumerate(ENVS.items()):
         cx = x + i * (cw + 10)
         on = name == SEL
-        g = skia.Path(); g.addRRect(rr(cx, y, cw, 70, 6))
-        d2.smoke(c, g, (cx, y, cw, 70))
-        c.drawRRect(rr(cx, y, cw, 70, 6), P(stroke=1.6 if on else 0.8, color=col(MODC if on else CER, 1 if on else 0.35)))
-        text(c, name, cx + 10, y + 17, TF_B, 10.5, col('#FFFFFF' if on else CER, 1 if on else 0.8), sp=0.6)
+        linked = name in LINKED
+        g = skia.Path(); g.addRRect(rr(cx, y, cw, TH, 6))
+        d2.smoke(c, g, (cx, y, cw, TH))
+        if linked or on:
+            c.drawRRect(rr(cx, y, cw, TH, 6), P(stroke=1.6 if on else 0.8, color=col(MODC if on else CER, 1 if on else 0.35)))
+        if not linked:
+            o2.dotted_box(c, cx, y, cw, TH)
+        text(c, name, cx + 10, y + 17, TF_B, 10.5, col('#FFFFFF' if on else CER, 1 if on else (0.8 if linked else 0.55)), sp=0.6)
         if e[6]:
-            text(c, 'LOOP', cx + cw - 8, y + 16, TF_SB, 7, col(MODC, 0.9), align='right', sp=0.8)
-        p = env_path(e, cx + 8, y + 24, cw - 16, 38)
-        c.drawPath(p, P(stroke=1.8 if on else 1.2, color=col(MODC if on else '#9FB3C2', 1 if on else 0.6)))
+            text(c, 'LOOP', cx + cw - 8, y + 16, TF_SB, 7, col(MODC, 0.9 if linked else 0.5), align='right', sp=0.8)
+        p = env_path(e, cx + 8, y + 24, cw - 16, 34)
+        c.drawPath(p, P(stroke=1.8 if on else 1.2, color=col(MODC if on else '#9FB3C2', 1 if on else (0.6 if linked else 0.35))))
+        text(c, ('→ ' + LINKED[name]) if linked else 'AUCUNE LIAISON', cx + 10, y + TH - 8, TF_SB, 7.2,
+             col(MODC if linked else CER, 0.95 if linked else 0.55), sp=0.4)
 
 
 def editor(c, x, y, w, h):
@@ -176,7 +187,7 @@ def main(out):
     surf, c = o1.page_base(0, ['ENVELOPPES', 'LFO', 'HASARD & SUIVEURS'], '1440x900-sound-design-4.png')
     o1.plate(c, 10, 158, 700, 734, 'ENVELOPPES', 'comment un réglage évolue pendant une note')
     thumbs(c, 46, 206, 628)
-    editor(c, 46, 290, 628, 584)
+    editor(c, 46, 296, 628, 578)
     o1.plate(c, 716, 158, 714, 734, 'ONDE', 'ce que l’enveloppe fait au son')
     result(c, 734, 210, 678, 296)
     o1.subcard(c, 730, 518, 686, 212, f'RÉGLAGES · {SEL}')
@@ -195,12 +206,12 @@ def main(out):
         c.drawRRect(rr(940, 772, 150, 24, 12), P(stroke=1.1, color=col(colr)))
         text(c, t, 1015, 788, TF_SB, 8.8, col('#FFFFFF'), align='center', sp=0.6)
     text(c, 'AMP règle toujours le volume.', 1106, 782, TF_M, 9, col(GRA, 0.62))
-    text(c, 'Les autres vont où vous les reliez (page MATRIX).', 1106, 797, TF_M, 9, col(GRA, 0.62))
+    text(c, 'ENV 1 à 4 vont où vous les reliez (page MATRIX).', 1106, 797, TF_M, 9, col(GRA, 0.62))
     note = lambda t, yy: text(c, t, 730, yy, TF_M, 10, col(GRA, 0.62))
-    note('Vignettes : chaque enveloppe montre sa forme ; clic pour la choisir.  Éditeur : glisser les points et les losanges.', 842)
+    note('Vignettes : la forme de chaque enveloppe et où elle va ; clic pour la choisir.  Éditeur : glisser points et losanges.', 842)
     note('Point lumineux : où en est l’enveloppe en ce moment.  − / + / TOUT VOIR : zoom de l’éditeur.', 856)
-    note('Pointillé : sans effet ici (LOOP pour AMP).  Onglets proposés : ENVELOPPES · LFO · HASARD & SUIVEURS.', 870)
-    text(c, 'Maquette U1 · MODULATION, onglet 1 (nom provisoire) · 1440 × 900 · valeurs d’exemple', 730, 884, TF_R, 9, col(GRA, 0.45))
+    note('Pointillé : sans effet ici (LOOP pour AMP ; enveloppe reliée à rien).  ENV 1 à 4 : ex-ENV WT, FM, AUX1, AUX2.', 870)
+    text(c, 'Maquette U1 · MODULATION, onglet 1 (nom provisoire) · V2 · 1440 × 900 · valeurs d’exemple', 730, 884, TF_R, 9, col(GRA, 0.45))
     surf.makeImageSnapshot().save(out, skia.kPNG)
 
 

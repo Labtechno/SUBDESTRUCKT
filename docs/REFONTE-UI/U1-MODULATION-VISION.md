@@ -28,6 +28,18 @@ Notes de travail de la page MODULATION, décisions du propriétaire recopiées m
   avec « AUCUNE LIAISON » (enveloppes et LFO). Les vignettes WT, FM, AUX1 et AUX2 seront redessinées (V2).
 - Demande du propriétaire, même heure : renommer les enveloppes WT et FM, car leur nom « prete a confusion » (on pourrait
   les croire reliées en dur aux moteurs WT et FM). Nouveaux noms et portée à choisir.
+- Noms décidés vers 1 h 16 (« ENV 1 · 2 · 3 · 4 », « Partout (Recommandé) ») : ENV WT, ENV FM, ENV AUX1 et ENV AUX2
+  deviennent ENV 1, ENV 2, ENV 3 et ENV 4 partout (interface, matrice, liste d'automatisation de Reason) ; AMP garde son nom.
+  - Pour Codex, pendant le codage de l'interface (autorisation du propriétaire limitée à ces noms dans source/) : changer
+    les noms dans tools/gen_params.py (tuple ENVELOPES) puis régénérer source/core/ParamTable.inc ; changer les libellés
+    de source/core/ModMatrix.cpp ; ne toucher à aucun identifiant stable (paramètres env.wt.*, env.fm.*, env.aux1.*,
+    env.aux2.* et noms de sources env.wt, env.fm, env.aux1, env.aux2), donc ni au son, ni aux presets, ni aux identifiants
+    VST3 ; mettre à jour les documents en cours qui citent ces noms, pas les rapports historiques. Vérification sur le Mac
+    du propriétaire, avec l'interface : liste d'automatisation de Reason, et automatisation d'un morceau existant toujours
+    en place.
+- Proposition V2, à valider : [U1-MOD-ONGLET1-V2.png](maquettes/U1-MOD-ONGLET1-V2.png). Vignettes avec les nouveaux noms ;
+  en bas de chaque vignette, où va l'enveloppe (« → VOLUME · EN DUR » pour AMP, « → destination » si elle est reliée) ou
+  « AUCUNE LIAISON » en pointillé. Exemple : ENV 1 reliée à FM OP2>OP1, ENV 2 à 4 reliées à rien.
 
 ## Onglet 2 — LFO
 
