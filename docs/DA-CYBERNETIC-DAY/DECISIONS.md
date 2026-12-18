@@ -1884,3 +1884,7 @@ source, puis le réglage, comme aujourd'hui) est gardé ; la vue CARTES et son b
 EDITER / REPLIER propre aux cartes ; la liste est en TABLE seule, la carte RÉGLAGES de droite garde tous les réglages de
 la liaison choisie. Le clic droit d'assignation et la création par câble restent. Les contrôles touchés par ces retraits
 suivent la convention des critères retirés, en citant ces réponses.
+
+11 h 10, message du propriétaire : « Ok continue ». Planche des compléments de PROCESS dessinée par Claude
+(U1-PROCESS-COMPLEMENTS-V1.png) : poignée de la source Y2 dans la ligne du titre du module (accès existant, absent des
+maquettes) et légende corrigée de CAPTURE (« garde une copie de D2 / S2 · sauvée avec le preset ») ; à valider.

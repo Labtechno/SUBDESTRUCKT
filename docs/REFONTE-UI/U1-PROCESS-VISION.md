@@ -100,3 +100,13 @@ Notes de travail de la page PROCESS, décisions du propriétaire recopiées mot 
   l'onglet › » au-dessus de chaque chaîne.
 - **Validé par le propriétaire vers 10 h 48** : « Oui, valider » ; nom : « FULL CHAIN » (onglet et titre du panneau ; le
   titre « SIGNAL FLOW » dessiné devient FULL CHAIN) ; geste « ouvrir l'onglet › » : « Oui, le garder ».
+
+## Compléments : poignée Y2 et légende de CAPTURE, proposition du 18 décembre, à valider
+
+- Relevés par Codex (plan U1, Q2c et Q7c). Planche : [U1-PROCESS-COMPLEMENTS-V1.png](maquettes/U1-PROCESS-COMPLEMENTS-V1.png),
+  script `maquettes/u1_process_complements.py`.
+- **Poignée de la source Y2** (existe aujourd'hui, absente des maquettes) : quand un emplacement DESTRUCT est sur Y2
+  Envelope Shaper, une poignée « Y2 {emplacement} » se place dans la ligne du titre du module, entre le type et
+  « CHOISI » ; on la glisse sur un bouton pour créer une liaison depuis cette source, comme aujourd'hui.
+- **Légende de CAPTURE** : « gèle D2 / S2 actifs » (maquette de GLOBAL CHAIN) est faux ; proposé : « garde une copie de
+  D2 / S2 · sauvée avec le preset » ; en anglais « keeps a copy of D2 / S2 · saved with the preset ».
