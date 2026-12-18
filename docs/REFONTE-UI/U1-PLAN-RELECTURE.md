@@ -106,3 +106,5 @@ Dessins à compléter par Claude, ajoutés par les décisions de 10 h 28 : lége
 - MODULATION, compteur de liaisons de l'onglet LFO (Q6c) : **clos** vers 11 h 18, retiré.
 - WAVETABLE, ordre et avertissement de Z (Q3) : **clos** vers 11 h 21 ; ligne dans la case SPECTRAL.
 - FM, opérateurs au même endroit sur la scène (Q5b) : **clos** vers 11 h 29 ; les boules s'écartent (règle écrite dans les notes de FM).
+- Légendes ILLUSTRATION et DÉMO : **closes** vers 11 h 33, planche `U1-LEGENDES-V1` validée.
+- Reste : fenêtres réduites (Q12).

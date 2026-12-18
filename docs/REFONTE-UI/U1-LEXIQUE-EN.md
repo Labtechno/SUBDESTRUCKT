@@ -42,6 +42,10 @@ Mode d'emploi :
 | vide | empty |
 | DANS LE TEMPS | OVER TIME |
 | maintenant (fin de l'axe du temps) | now |
+| ILLUSTRATION (pastille) | ILLUSTRATION |
+| DÉMO (pastille) | DEMO |
+| l’effet des réglages sur une onde type, pas le son du moment (bulle) | effect of the settings on a reference wave, not the current sound |
+| calculée à part sur une note type (bulle) | computed separately on a reference note |
 
 ## 3. WAVETABLE
 

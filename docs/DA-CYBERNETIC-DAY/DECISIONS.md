@@ -1934,3 +1934,14 @@ se glisse séparément.
 Planche des légendes dessinée par Claude (U1-LEGENDES-V1.png), à valider : pastille en pointillé « ILLUSTRATION » (Z5,
 T2, E4) ou « DÉMO » (X2, M4) dans l'en-tête de l'écran concerné, à côté de BASE et EFF ; l'explication dans la bulle
 d'aide ; aucune pastille sur les huit affichages en son réel.
+
+Question à cocher, posée vers 11 h 31 avec U1-LEGENDES-V1 : « Image U1-LEGENDES-V1 : la pastille jaune ILLUSTRATION ou DÉMO
+dans l'en-tête des 5 écrans concernés. On valide ? » (options « Oui, valider », « Retouche à faire », « Je ne vois pas
+l'image ») ; réponse : « Je ne comprends pas la problématique de fond ». Claude réexplique avec l'exemple de l'écran
+ENVELOPES (son d'une note type, pas le son du patch ; risque de régler en se fiant à un dessin). Question : « Sur les 5
+écrans qui montrent une illustration au lieu de votre vrai son : on les signale ? » (options « Oui, avec la pastille
+(Recommandé) » : « Petite pastille jaune ILLUSTRATION ou DÉMO, comme sur l'image. », « Non, pas de pastille » : « Les
+écrans restent comme dessinés ; l'explication seulement dans la bulle d'aide. ») ; réponse : « Oui, avec la pastille
+(Recommandé) ». Décision : planche U1-LEGENDES-V1 validée (23 images de référence) : pastille ILLUSTRATION (Z5, T2, E4) ou
+DÉMO (X2, M4) dans l'en-tête de l'écran ; explication dans la bulle d'aide ; aucune pastille sur les huit affichages en
+son réel.
