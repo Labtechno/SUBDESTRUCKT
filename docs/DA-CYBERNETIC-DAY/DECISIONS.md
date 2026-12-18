@@ -1625,3 +1625,18 @@ est remplacé par FOLLOWER FM → FLT GLOBAL CUTOFF, le reste de la maquette val
 informé. Maquette V1 de la page MATRIX (U1-MATRIX-V1.png) proposée par Claude, à valider, avec des gestes nouveaux dans
 le réseau (tirer un câble pour créer une liaison, pastille pour l'AMOUNT) soumis à la décision du propriétaire.
 
+Question à cocher : « Maquette V1 de la page MATRIX (réseau à câbles et liste à gauche ; à droite, écran BASE / EFFET et
+réglages de la liaison) : qu'en pensez-vous ? » ; réponse écrite (vers 1 h 44) : « Sur le principe je valide mais si ma
+liste de liaisons dépasse largement ce que tu me montre en exemple . Image 25 liasons . Comment accède au liasons en bas
+de la liste ? Je pourrais scroll ? ». Question à cocher : « Dans le réseau de MATRIX, je propose deux gestes nouveaux :
+tirer un câble d'une source vers un réglage crée la liaison, et glisser sa pastille règle la dose. Ils existent déjà dans
+les réseaux FM et CROSS. On les ajoute ? » ; réponse : « Oui, les ajouter (Recommandé) ». Page MATRIX validée sur le
+principe ; gestes nouveaux du réseau décidés (tirer un câble pour créer une liaison, pastille pour l'AMOUNT) ; question
+du propriétaire sur une longue liste de liaisons, réponse et proposition de Claude à suivre.
+
+Réponse de Claude : la liste défile (molette ou barre) ; raccourcis : recherche, filtres, clic sur un câble ou une prise.
+Question à cocher : « Avec 25 liaisons ou plus dans MATRIX, comment voulez-vous parcourir la liste ? » (options « Défiler +
+séparation (Recommandé) », « Défiler seulement », « Bouton liste en grand ») ; réponse (vers 1 h 56) : « Défiler +
+séparation (Recommandé) ». Planche V2 de la partie gauche de MATRIX avec 25 liaisons (U1-MATRIX-V2-LISTE.png) proposée
+par Claude, à valider.
+

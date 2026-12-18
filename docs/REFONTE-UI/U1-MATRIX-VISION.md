@@ -42,3 +42,25 @@ VELOCITY → FLT WT CUTOFF et MACRO 1 → ENV 1 ATTACK en Audio (inactive) ; lia
 - À vérifier par Codex avant le code : l'écran EFFET (valeur du réglage, avec et sans la liaison, dans le temps) à
   partir de ce que le moteur publie déjà, sans toucher au moteur. Si le moteur devait être touché : rapport distinct et
   autorisation préalable du propriétaire.
+
+## Réponses du propriétaire à la V1 (18 décembre, vers 1 h 44)
+
+- Maquette : « Sur le principe je valide mais si ma liste de liaisons dépasse largement ce que tu me montre en exemple .
+  Image 25 liasons . Comment accède au liasons en bas de la liste ? Je pourrais scroll ? ».
+- Gestes du réseau : « Oui, les ajouter (Recommandé) » — tirer un câble pour créer une liaison, glisser la pastille pour
+  l'AMOUNT.
+- Longue liste, vers 1 h 56 : « Défiler + séparation (Recommandé) ».
+
+## Proposition V2, partie gauche — à valider
+
+[U1-MATRIX-V2-LISTE.png](maquettes/U1-MATRIX-V2-LISTE.png), avec 25 liaisons d'exemple, toutes permises par le moteur.
+
+- La liste défile (molette ou barre de défilement) ; raccourcis : recherche, filtres, clic sur un câble ou une prise
+  (la liste se place sur la liaison).
+- Une séparation à tirer entre le réseau et la liste : en bas, le réseau en grand et 6 liaisons visibles ; tirée vers le
+  haut, 22 liaisons visibles et le réseau réduit à la liaison choisie ; entre les deux, le réseau rapetisse.
+- Avec beaucoup de câbles : celui de la liaison choisie reste vif, les autres s'estompent ; seule la liaison choisie
+  garde sa pastille (les autres au survol).
+- Dans chaque famille de réglages, les réglages reliés sont rangés en colonne, pour tenir même nombreux.
+- La partie droite (EFFET) ne change pas.
+
