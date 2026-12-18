@@ -1,0 +1,44 @@
+# Lot U1 — page MATRIX : vision et maquettes
+
+- Choix du propriétaire (18 décembre 2026, vers 1 h 28) : « MATRIX : proposez ». Dernière page de SOUND DESIGN.
+
+## Ce que la page doit garder (lecture seule du moteur et de l'interface actuelle)
+
+- **Moteur** (source/core/ModMatrix.h et .cpp) : 64 liaisons au plus. Une liaison : SOURCE (37 sources), DESTINATION
+  (réglages continus), AMOUNT (−100 à +100 %), CURVE (Linear, Exponential, Logarithmic, S-Curve, Stepped, Fold, Custom
+  de 2 à 8 points), MODE (Unipolar / Bipolar, c'est-à-dire polarité et décalage), VIA (une seconde source) et sa part,
+  SMOOTH (0 à 1000 ms), RATE (Control / Audio ; 16 liaisons Audio au plus), ON, LOCK (protégée de Randomize / Mutate).
+- **Règles à montrer** : une liaison Audio vers un réglage qui ne l'accepte pas reste inactive, avec sa raison ; au-delà
+  de 16 liaisons Audio, inactive (budget) ; suiveurs et Y2 : la destination doit être en aval du son écouté, sinon la
+  liaison est refusée ; une boucle entre macros est refusée ; pas plus de 64 liaisons.
+- **Interface actuelle** (ui/MatrixPage.cpp) : filtres ALL, ACTIVE, INACTIVE, MODULATED ; recherche « Filter source /
+  dest... » ; CARTES ou TABLE ; + Add link ; colonnes ON, SOURCE, AMOUNT, DESTINATION, MODE, CURVE, VIA ; réseau des
+  sources et des familles de réglages (WT, FM, CROSS, DST, FLT, ENV/LFO, OUT) ; édition avancée (courbe, SMOOTH, RATE,
+  LOCK, REMOVE). Couleurs des familles de sources : celles du produit (ui/Components.cpp).
+
+## Proposition V1 — à valider
+
+[U1-MATRIX-V1.png](maquettes/U1-MATRIX-V1.png). Exemple : les liaisons dessinées dans les onglets de MODULATION, plus
+VELOCITY → FLT WT CUTOFF et MACRO 1 → ENV 1 ATTACK en Audio (inactive) ; liaison 4, CHAOS → FLT WT CUTOFF, choisie.
+
+- **Barre du haut**, à la place des onglets : ALL · ACTIVE · INACTIVE · MODULATED, recherche, LINKS 6 / 64, + ADD LINK.
+- **À gauche, LIAISONS** :
+  - **RÉSEAU**, façon panneau à prises : les sources par familles (MIDI, ENV, LFO, HASARD, MACRO, SUIVEURS, Y2,
+    TENSOR) à gauche, les familles de réglages à droite, avec une prise par réglage relié et une prise « + » ; une
+    liaison est un câble à la couleur de la famille de sa source ; sa pastille donne l'AMOUNT ; câble en pointillé et
+    pastille « ! » : liaison inactive ; clic sur un câble : la liaison est choisie.
+  - **LISTE** : les mêmes liaisons (CARTES ou TABLE ; ON, SOURCE, AMOUNT, DESTINATION, MODE, CURVE, VIA), la liaison
+    choisie en surbrillance, l'inactive en pointillé, sa raison écrite sous la liste.
+- **À droite, EFFET** :
+  - l'écran à la même place : le réglage sans la liaison (BASE, en pointillé) et avec (EFFET), sur les 4 dernières
+    secondes ; vue COURBE : la courbe de transfert, points CUSTOM à glisser ;
+  - carte **RÉGLAGES** : SOURCE → DESTINATION, ON, LOCK, REMOVE, AMOUNT en bouton façon Moog, MODE, VIA et VIA AMT,
+    SMOOTH, RATE ;
+  - carte **COURBE** : les 7 courbes en cases, chacune avec son dessin ; clic pour choisir.
+- Pointillé gris quand un réglage est sans effet : liaison inactive (avec sa raison) ; VIA AMT quand VIA est sur None.
+- **Gestes proposés, nouveaux dans MATRIX** (ils existent dans les réseaux FM et CROSS) : tirer un câble d'une source
+  vers une famille de réglages crée la liaison (la liste de ses réglages s'ouvre ; ceux qu'une source ne peut pas
+  atteindre sont grisés, avec la raison) ; glisser la pastille règle l'AMOUNT. Décision du propriétaire demandée.
+- À vérifier par Codex avant le code : l'écran EFFET (valeur du réglage, avec et sans la liaison, dans le temps) à
+  partir de ce que le moteur publie déjà, sans toucher au moteur. Si le moteur devait être touché : rapport distinct et
+  autorisation préalable du propriétaire.

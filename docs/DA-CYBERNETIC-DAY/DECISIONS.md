@@ -1611,3 +1611,17 @@ reliée à rien) : qu'en pensez-vous ? » ; réponse (vers 1 h 20) : « Oui, val
 validée (U1-MOD-ONGLET1-V2.png). Maquette V1 de l'onglet HASARD & SUIVEURS (U1-MOD-ONGLET3-V1.png) proposée par Claude,
 à valider.
 
+Question à cocher : « Maquette V1 de l'onglet HASARD & SUIVEURS (6 sources en vignettes, papillon du CHAOS en grand, tous
+les réglages à droite) : qu'en pensez-vous ? » ; réponse (vers 1 h 27) : « Oui, valider ». Maquette de l'onglet HASARD &
+SUIVEURS validée (U1-MOD-ONGLET3-V1.png). Les trois onglets de la page MODULATION sont dessinés et validés.
+
+Question à cocher : « MODULATION est terminée : ses 3 onglets sont validés. Il reste MATRIX, la dernière page de SOUND
+DESIGN, celle des 64 liaisons entre les sources et les réglages. Comment voulez-vous continuer ? » (options « MATRIX :
+proposez », « MATRIX : ma vision », « On s'arrête pour ce soir ») ; réponse (vers 1 h 28) : « MATRIX : proposez ».
+
+Correction de Claude, exemple seulement : dans U1-MOD-ONGLET3-V1.png, l'exemple d'abord dessiné, FOLLOWER FM → WT X, est
+refusé par le moteur (source/core/ModMatrix.cpp, followerAllowed : un suiveur n'agit qu'en aval du son qu'il écoute) ; il
+est remplacé par FOLLOWER FM → FLT GLOBAL CUTOFF, le reste de la maquette validée étant inchangé. Le propriétaire en est
+informé. Maquette V1 de la page MATRIX (U1-MATRIX-V1.png) proposée par Claude, à valider, avec des gestes nouveaux dans
+le réseau (tirer un câble pour créer une liaison, pastille pour l'AMOUNT) soumis à la décision du propriétaire.
+

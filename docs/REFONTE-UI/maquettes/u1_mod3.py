@@ -9,7 +9,9 @@
 #   FOLLOWER WT / FM / GLOBAL : suiveurs d'enveloppe (ATK 0,5 ms à 1 s, REL 5 ms à 5 s) qui écoutent le son WT après sa
 #           chaîne, le son FM après sa chaîne, la sortie après la chaîne globale.
 # Règle validée « Oui, partout » : une source reliée à rien est en pointillé, « AUCUNE LIAISON ». Exemple : CHAOS choisi
-# (RATE 1.50 Hz) et relié à FLT WT CUTOFF ; FOLLOWER FM relié à WT X ; les quatre autres reliés à rien.
+# (RATE 1.50 Hz) et relié à FLT WT CUTOFF ; FOLLOWER FM relié à FLT GLOBAL CUTOFF ; les quatre autres reliés à rien.
+# Correction du 18 décembre (Claude) : l'exemple d'abord dessiné, FOLLOWER FM → WT X, est refusé par le moteur (un suiveur
+# n'agit qu'en aval du son qu'il écoute : source/core/ModMatrix.cpp, followerAllowed).
 # Usage : u1_mod3.py <sortie.png>
 import importlib.util, math, random, sys
 from pathlib import Path
@@ -32,7 +34,7 @@ TF_R, TF_M, TF_SB, TF_B = o1.TF_R, o1.TF_M, o1.TF_SB, o1.TF_B
 
 HASARD = ['RANDOM HOLD', 'RANDOM SMOOTH', 'CHAOS']
 SUIVEURS = ['FOLLOWER WT', 'FOLLOWER FM', 'FOLLOWER GLOBAL']
-LINKED = {'CHAOS': 'FLT WT CUTOFF', 'FOLLOWER FM': 'WT X'}   # exemple ; les autres : reliées à rien
+LINKED = {'CHAOS': 'FLT WT CUTOFF', 'FOLLOWER FM': 'FLT GLOBAL CUTOFF'}   # exemple ; les autres : reliées à rien
 SEL = 'CHAOS'
 RATE = {'RANDOM HOLD': 2.0, 'RANDOM SMOOTH': 1.0, 'CHAOS': 1.5}
 FOL = {'FOLLOWER WT': (0.010, 0.200), 'FOLLOWER FM': (0.005, 0.120), 'FOLLOWER GLOBAL': (0.010, 0.200)}

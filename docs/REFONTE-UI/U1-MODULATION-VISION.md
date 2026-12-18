@@ -56,7 +56,10 @@ Notes de travail de la page MODULATION, décisions du propriétaire recopiées m
 
 ## Onglet 3 — HASARD & SUIVEURS
 
-- Proposition V1 du chef de projet, à valider : [U1-MOD-ONGLET3-V1.png](maquettes/U1-MOD-ONGLET3-V1.png).
+- Proposition V1 du chef de projet, **validée** le 18 décembre vers 1 h 27 : [U1-MOD-ONGLET3-V1.png](maquettes/U1-MOD-ONGLET3-V1.png).
+  Les trois onglets de MODULATION sont validés.
+  Correction de Claude le 18 décembre, exemple seulement : FOLLOWER FM → WT X est refusé par le moteur (un suiveur n'agit
+  qu'en aval du son qu'il écoute) ; l'image montre désormais FOLLOWER FM → FLT GLOBAL CUTOFF.
   - **À gauche** : six sources en vignettes, sur deux rangées. HASARD : RANDOM HOLD (un tirage par période, en paliers),
     RANDOM SMOOTH (les mêmes tirages reliés en douceur), CHAOS (attracteur de Lorenz). SUIVEURS : FOLLOWER WT, FM et
     GLOBAL, qui suivent le volume du son WT après sa chaîne, du son FM après sa chaîne, de la sortie après la chaîne
