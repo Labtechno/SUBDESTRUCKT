@@ -597,7 +597,7 @@ MainEditor::MainEditor(SubdestrucktProcessor& p)
     });
   });
   setResizable(true, true);
-  setResizeLimits(960, 640, 2560, 1600);  // minimum candidat 960 x 640 (ARCH-UI-03), vérifié par UI04-SIZE
+  setResizeLimits(1440, 900, 2560, 1600);  // U1 A2, minimum validé le 18 décembre
   setSize(1440, 900);
   showSpace(0);
   refreshControlAvailability();

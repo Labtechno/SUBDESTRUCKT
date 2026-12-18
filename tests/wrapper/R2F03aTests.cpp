@@ -1813,11 +1813,23 @@ void testR2F03d() {
         }
       };
       const char* fn[] = {"ALL", "ACTIVE", "INACTIVE", "D (T2)"};
+      // En disposition large le filtre est une colonne de boutons, pas la rangée masquée.
+      const auto selectFilter = [&](int f) {
+        auto& tabs = t->stateTabs();
+        if (tabs.isShowing()) return click(tabs, tabs.tabBox(f).getCentre());
+        constexpr const char* names[] = {"ALL", "CONNECTED", "FREE", "LOOPS"};
+        for (auto* child : t->getChildren()) {
+          auto* button = dynamic_cast<ActionCell*>(child);
+          if (button && button->isShowing() && button->getButtonText() == names[f])
+            return click(*button, button->getLocalBounds().toFloat().getCentre());
+        }
+        bad.add(juce::String(name) + " filtre introuvable " + names[f]);
+      };
       for (int f = 0; f < 4; ++f) {
-        click(t->stateTabs(), t->stateTabs().tabBox(f).getCentre());
+        selectFilter(f);
         compare(fn[f], expected(f, {}));
       }
-      click(t->stateTabs(), t->stateTabs().tabBox(0).getCentre());
+      selectFilter(0);
       if (!typeFilter(*t, t->filterField(), "op2")) bad.add(juce::String(name) + " saisie non traitee");
       compare("texte op2", expected(0, "op2"));
       if (!typeFilter(*t, t->filterField(), {})) bad.add(juce::String(name) + " saisie vide non traitee");

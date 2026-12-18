@@ -697,3 +697,17 @@ wrapper U1-RT-01
 wrapper U1-SON-01
 wrapper U1-ETAT-01
 wrapper U1-NOM-01
+wrapper U1-GEO-01
+wrapper U1-INV-01
+wrapper U1-LIS-01
+wrapper U1-EN-01
+wrapper U1-HIT-01
+wrapper U1-KEY-01
+wrapper U1-HELP-01
+wrapper U1-AUTO-01
+wrapper U1-UNDO-01
+wrapper U1-DOT-01
+wrapper U1-VIE-03
+wrapper U1-VIE-04
+wrapper U1-VIE-05
+wrapper U1-COUT-01

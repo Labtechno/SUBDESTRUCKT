@@ -80,6 +80,17 @@ Mode d'emploi :
 | | CARACTÈRE ET NIVEAU | CHARACTER AND LEVEL |
 | TRANSFORM | modulation très rapide adoucie (case SPECTRAL, seulement si A ou B y est) | very fast modulation smoothed |
 
+Complément du 18 décembre, 18 h 41 · [aides validées de WAVETABLE](U1-A2-BULLES.md). Pour un effet incertain, afficher la valeur seule.
+
+| Onglet | Français | Produit |
+|---|---|---|
+| TRANSFORM | A et B agissent à des étapes différentes. L’ordre est fixe. ORDER reste sans effet. | A and B act at different stages: the order is fixed, ORDER has no effect. |
+| TRANSFORM | Dans cette étape, A passe avant B. | In this stage, A comes before B. |
+| TRANSFORM | Dans cette étape, B passe avant A. | In this stage, B comes before A. |
+| TRANSFORM | Une seule transformation est choisie. ORDER reste sans effet. | Only one transform is selected: ORDER has no effect. |
+| TUNE & LEVEL | **Aucune source** — SYNC est réglée. Aucune source ne la déclenche. | **NO SOURCE** — SYNC is set. No source is triggering it. |
+| TRANSFORM | **A et B sur OFF** — Les deux transformations sont coupées. ORDER reste sans effet. | **A AND B OFF** — Both transforms are off. ORDER has no effect. |
+
 ## 4. FM
 
 | Onglet | Maquette | Produit |

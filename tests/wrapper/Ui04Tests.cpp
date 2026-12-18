@@ -364,8 +364,8 @@ void testUi04Coverage(const std::string& mapPath) {
   }
   const bool exactUi = missing.empty() && found.size() == kNumParams && tensorInventory;
   const int host = tensor_host_access::verify(p);
-  const bool cov = exactUi && soundContexts == 36 && soundStates == 1788 && tensorContexts == 4 && tensorStates == 300 &&
-                   ctxs.size() == 40 && states == 2088 && host == 47;
+  const bool cov = exactUi && soundContexts == 38 && soundStates == 1790 && tensorContexts == 4 && tensorStates == 300 &&
+                   ctxs.size() == 42 && states == 2090 && host == 47;
   tk::info("UI04-COV : son %d contextes / %d etats, TENSOR %d contextes / %d etats, inventaire 29 commandes par piste %d",
            soundContexts, soundStates, tensorContexts, tensorStates, tensorInventory);
   TK_CHECK(cov);
@@ -561,7 +561,7 @@ void testUi04Layout() {
     int views = 0, tensorViews = 0;
     for (int z : {75, 100, 125, 150})
       for (bool insp : {true, false})
-        for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}}) {
+        for (auto sz : {std::pair<int, int>{1440, 900}, {2560, 1600}, {1920, 1200}}) {
           m.setSize(sz.first, sz.second);
           m.setZoomPercent(z);
           m.setInspectorOpen(insp);
@@ -593,7 +593,7 @@ void testUi04Layout() {
     juce::MemoryBlock b;
     fx.p.getStateInformation(b);
     for (int i = 0; i < kNumParams; ++i) fx.p.parameters().param(i)->removeListener(&cnt);
-    const bool ok = views == 24 * 40 && tensorViews == 24 * 4 && (kNumParams + 2) / 3 == 261 && a == b && cnt.changes == 0 && cnt.gestures == 0 && fx.p.canUndo() == undo0 && destroyed == 0;
+    const bool ok = views == 24 * 42 && tensorViews == 24 * 4 && (kNumParams + 2) / 3 == 261 && a == b && cnt.changes == 0 && cnt.gestures == 0 && fx.p.canUndo() == undo0 && destroyed == 0;
     TK_CHECK(ok);
     tk::result("UI04-NAV", ok, "%d vues (contextes x 3 tailles x 4 zooms x Inspector ouvert/ferme) + %d selections Inspector : ecritures %d, gestes %d, etat identique %d, pile Undo inchangee %d ; composants detruits par la navigation %d / %zu",
                views, (kNumParams + 2) / 3, cnt.changes, cnt.gestures, a == b, fx.p.canUndo() == undo0, destroyed, guards.size());
@@ -606,11 +606,11 @@ void testUi04Layout() {
     int checked = 0, textBad = 0, outside = 0, overlap = 0, tabsBad = 0, configs = 0, panicBad = 0;
     int contextsChecked = 0, tensorClip = 0, tensorBad = 0, tensorPanic = 0, tensorChecked = 0, enabledChecked = 0;
     std::string firstText, firstOut, firstOver;
-    for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
+    for (auto sz : {std::pair<int, int>{1440, 900}, {2560, 1600}, {1920, 1200}})
       for (int z : {75, 100, 125, 150}) {
         m.setSize(sz.first, sz.second);
         m.setZoomPercent(z);
-        m.setInspectorOpen(sz.first >= 1200);
+        m.setInspectorOpen(sz.first != 2560);  // J2 : état fermé de la deuxième configuration
         ++configs;
         auto& pb = m.panicButton();
         const bool panicOk = m.isVisibleInEditor(&pb) && m.getLocalBounds().contains(pb.getBoundsInParent() + m.barComponent().getPosition()) && pb.getWidth() >= 60;
@@ -662,11 +662,11 @@ void testUi04Layout() {
       }
     tk::info("UI04-CLIP : %d contextes historiques (%d commandes), %d TENSOR (%d commandes dont %d On/Off, ecarts TENSOR %d)",
              contextsChecked - tensorClip, checked - tensorChecked, tensorClip, tensorChecked, enabledChecked, tensorBad);
-    const bool coverage = checked - tensorChecked == 20484 && tensorClip == 48 && tensorChecked == 1424 && enabledChecked == 48;
+    const bool coverage = checked - tensorChecked == 20484 + 2 * 8 && tensorClip == 48 && tensorChecked == 1424 && enabledChecked == 48;
     TK_CHECK(coverage && tensorBad == 0);
-    const bool ok = contextsChecked == 12 * 40 && coverage && textBad == 0 && outside == 0 && overlap == 0 && tabsBad == 0;
+    const bool ok = contextsChecked == 12 * 42 && coverage && textBad == 0 && outside == 0 && overlap == 0 && tabsBad == 0;
     TK_CHECK(ok);
-    tk::result("UI04-CLIP", ok, "%d configurations (1440x900, 960x640, 1920x1200 ; zoom 75-150 %%), %d commandes visibles verifiees : troncatures %d%s%s, hors parent %d%s%s, chevauchements %d%s%s, onglets tronques %d",
+    tk::result("UI04-CLIP", ok, "%d configurations (1440x900, 2560x1600, 1920x1200 ; zoom 75-150 %%), %d commandes visibles verifiees : troncatures %d%s%s, hors parent %d%s%s, chevauchements %d%s%s, onglets tronques %d",
                configs, checked, textBad, firstText.empty() ? "" : " (", firstText.empty() ? "" : (firstText + ")").c_str(), outside, firstOut.empty() ? "" : " (",
                firstOut.empty() ? "" : (firstOut + ")").c_str(), overlap, firstOver.empty() ? "" : " (", firstOver.empty() ? "" : (firstOver + ")").c_str(), tabsBad);
     // clic Panic : révocation et comptage

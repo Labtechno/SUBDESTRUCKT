@@ -1469,8 +1469,42 @@ void tooltip(const juce::String& tip, const juce::String& expected, SymbioticLoo
 void helpTest() {
   const Str fr = "Active les notes et les quatre courbes de TENSOR. Sur OFF, le clavier reste actif et les mémoires restent modifiables.";
   const Str en = "Turns on TENSOR notes and all four curves. When off, you can still play the keyboard and edit the patterns.";
-  const auto csv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
-  const auto table = readBytes(repo / "ui/r2/HelpTexts.inc");
+  // U1 A2 : isoler le supplément, vérifier W019 et restituer les octets A1
+  // avant tous les contrôles historiques, y compris tensor.enabled à sa position.
+  const auto fullCsv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
+  const auto fullTable = readBytes(repo / "ui/r2/HelpTexts.inc");
+  frozen(fullCsv, 1110, "b0e11d2846da2b2fbed0245afa27ecbf66eee075d1b9b36bc8c9697d00c6ab0d");
+  frozen(fullTable, 1111, "d84bc17beebfe328912bb968b9b90cab491c8a2cfec7a3642da85a6b8dc3bea7");
+  REQUIRE(prefix(fullCsv, 1110) == fullCsv && prefix(fullTable, 1111) == fullTable);
+  const char* added[] = {
+      "map", "cell", "size", "position", "blend", "edges",
+      "views", "wave", "harmonics", "prism", "chain", "start",
+      "spectral", "phase", "read", "shape", "slots", "meter",
+      "order", "dose", "compare", "illustration", "warning", "stages",
+      "tuning", "restart", "sync", "character", "level", "conditions",
+      "values", "result", "source", "off",
+  };
+  std::istringstream more(fullCsv.substr(prefix(fullCsv, 1076).size()));
+  Str record;
+  for (auto key : added) {
+    const Str ref = Str("ui.u1.wt.") + key;
+    REQUIRE(std::getline(more, record) && record.rfind(ref + ";", 0) == 0);
+    const auto* entry = help::find(juce::String(ref));
+    REQUIRE(entry && *entry->nameFr && *entry->phraseFr && *entry->nameEn && *entry->phraseEn);
+  }
+  REQUIRE(!std::getline(more, record));
+  const auto* order = help::find("wt.z_order");
+  REQUIRE(order && Str(order->phraseFr) == "A>B applique A puis B. B>A fait l’inverse. Les deux transformations doivent agir à la même étape. La chaîne de Z montre leur ordre.");
+  REQUIRE(Str(order->phraseEn) == "A>B applies A first, then B. B>A reverses the order. Both transforms must act at the same stage. Z CHAIN shows their order.");
+  const auto restoreOrder = [](Str data, int number, const Str& a1) {
+    const auto first = prefix(data, number - 1).size();
+    data.replace(first, prefix(data, number).size() - first - 1, a1);
+    return data;
+  };
+  const auto csv = restoreOrder(prefix(fullCsv, 1076), 103,
+      R"WT(wt.z_order;SOUND DESIGN / ENGINES;WAVETABLE › Character and Z;ORDER;MICRO CHOICE;ordre des transformations Z;"A>B applique ZA puis ZB, B>A l'inverse, mais seulement quand les deux agissent au même stade (harmoniques, lecture ou repli) ; sinon l'ordre est fixe, comme le montre l'écran EFFECTIVE Z ORDER sous les opérateurs.";Z transform order;"A>B applies ZA then ZB, B>A the reverse, but only when both act at the same stage (harmonics, reading or folding); otherwise the order is fixed, as the EFFECTIVE Z ORDER display under the operators shows.";validé par le propriétaire le 2026-12-05 à 00 h 04 (R2-P, page SOUND DESIGN › ENGINES : « Oui, tout valider (Recommandé) »))WT");
+  const auto table = restoreOrder(prefix(fullTable, 1077), 104,
+      R"WT(SBD_HELP_TEXT("wt.z_order", "MICRO CHOICE", "ordre des transformations Z", "A>B applique ZA puis ZB, B>A l'inverse, mais seulement quand les deux agissent au m\303\252me stade (harmoniques, lecture ou repli) ; sinon l'ordre est fixe, comme le montre l'\303\251cran EFFECTIVE Z ORDER sous les op\303\251rateurs.", "Z transform order", "A>B applies ZA then ZB, B>A the reverse, but only when both act at the same stage (harmonics, reading or folding); otherwise the order is fixed, as the EFFECTIVE Z ORDER display under the operators shows."))WT");
   // Les deux originaux sont reconstruits en mémoire, sans régénérer les aides.
   const auto original = [](const Str& data, bool compiled) {
     std::istringstream input(data);

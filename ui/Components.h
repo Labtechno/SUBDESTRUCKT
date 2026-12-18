@@ -290,6 +290,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   Density density() const { return density_; }
   Form form() const { return form_; }
   bool inGesture() const { return dragging_ || wheelGesture_ || link_.pending(); }
+  void finishWavetableGesture();
   void cancelGesture();  // aperçu local TENSOR, y compris pendant une saisie
   // Valeur conservée mais sans effet : un potard rotatif OFF est verrouillé jusqu'à sa réactivation.
   // Le paramètre reste disponible pour l'hôte ; l'inactivité ne verrouille pas les contrôles linéaires.
@@ -355,6 +356,7 @@ class ContinuousControl : public juce::Component, public juce::SettableTooltipCl
   NexusLayout nexus_;
   void layoutNexus();
   juce::Rectangle<int> rotaryContentBounds() const;
+  juce::Rectangle<int> dialContentBounds() const;
   void layoutRouteLever();
   void refreshRouteDepths();      // décalages des routes globales vers ce paramètre (configuration publiée)
   void showMenu();
@@ -440,6 +442,12 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
  public:
   SynapticTrack(UiContext& ctx, ParamId id);
   ~SynapticTrack() override;
+  void wavetableStyle(const juce::String& name, bool list);
+  bool isDetent() const { return detent_; }
+  void finishTurn();
+  void mouseDrag(const juce::MouseEvent&) override;
+  void mouseUp(const juce::MouseEvent&) override { finishTurn(); }
+  void visibilityChanged() override { if (!isShowing()) finishTurn(); }
   ParamId boundId() const override { return id_; }
   juce::Component& asComponent() override { return *this; }
   void userSet(float base) override { link_.complete(static_cast<float>(juce::jlimit(0, count_ - 1, static_cast<int>(base + 0.5f)))); }
@@ -458,7 +466,9 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
     }
     repaint();
   }
-  const char* labelFamily() const override { return "SYNAPTIC"; }  // options : famille « SYNAPTIC TRACK »
+  const char* labelFamily() const override {
+    return wtList_ ? "WAVETABLE LIST" : detent_ ? "WAVETABLE DETENT" : "SYNAPTIC";
+  }
   juce::String labelShown() const override { return caption_; }
   juce::StringArray optionsShown() const override { return labels_; }
   bool segmented() const;
@@ -487,6 +497,8 @@ class SynapticTrack : public juce::Component, public juce::SettableTooltipClient
   sbd::r2::TrackView r1View() const;
   int hover_ = -1;
   juce::Rectangle<float> bodyArea() const;
+  bool detent_ = false, wtList_ = false, armed_ = false, turning_ = false;
+  int startIndex_ = 0, lastIndex_ = 0;
   int listsOpened_ = 0;
   ParamId id_;
   ParamLink link_;
@@ -610,7 +622,7 @@ class TabStrip : public juce::Component, public help::Provider {
 
  private:
   sbd::r2::TrackView r1View() const;
-  juce::Rectangle<float> tabRect(int k) const;
+  virtual juce::Rectangle<float> tabRect(int k) const;
   juce::StringArray names_, helpRefs_;
   bool spaceBar_ = false;
   int current_ = 0, hover_ = -1;

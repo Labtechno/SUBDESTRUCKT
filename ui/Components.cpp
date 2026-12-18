@@ -383,6 +383,20 @@ ContinuousControl::~ContinuousControl() {
   if (heldRing_ >= 0) ctx_.proc.modGestureEnd();  // R2-O (O-1g) : geste de la matrice interrompu, fermé (une transaction)
 }
 
+void ContinuousControl::finishWavetableGesture() {
+  closeWheelGesture();
+  if (heldRing_ >= 0) {
+    heldRing_ = -1;
+    ctx_.proc.modGestureEnd();
+    matrixChanged();
+  }
+  if (dragging_) {
+    dragging_ = false;
+    link_.end();
+  }
+  if (entry_) finishNumericEntry(false);
+}
+
 void ContinuousControl::cancelGesture() {
   ++tensorMenu_;
   if (!link_.isTensor() || (!dragging_ && !link_.pending() && !entry_)) return;
@@ -456,6 +470,17 @@ bool ContinuousControl::userSetRouteEnabled(bool enabled) {
   if (!enabled) setInactive(true, "Connection OFF. Use the adjacent lever to enable it.");
   if (ctx_.relayout) ctx_.relayout();
   return true;
+}
+
+juce::Rectangle<int> ContinuousControl::dialContentBounds() const {
+  auto b = rotaryContentBounds();
+  if ((id_ == ParamId::WtX || id_ == ParamId::WtY) && bool(getProperties()["u1Moog"])) {
+    // Réserver 100 px au cadran entre le nom et la valeur, indépendamment des anneaux.
+    const auto areas = day::workflowNexusAreas(b, nexusSize(density_));
+    const int trim = juce::roundToInt((areas.value.getY() - areas.label.getBottom() - 100.f) * .5f);
+    if (trim > 0) b = b.reduced(0, trim);
+  }
+  return b;
 }
 
 juce::Rectangle<int> ContinuousControl::rotaryContentBounds() const {
@@ -591,7 +616,7 @@ void ContinuousControl::layoutNexus() {
     }
   sbd::r2::nexusLabelLayout(content, size, caption_, nexus_.px, nexus_.lines, nexus_.split);
   if (day::workflow(*this)) { nexus_.lines = 1; nexus_.split = -1; }
-  nexus_.knob = day::workflow(*this) ? day::workflowNexusAreas(content, size, ctx_.modRings ? int(routeRaw_.size()) : 0).knob : sbd::r2::nexusKnobAreaLines(content, size, nexus_.lines == 2, nexus_.px, size == sbd::r2::NexusSize::Micro);  // Q-8
+  nexus_.knob = day::workflow(*this) ? day::workflowNexusAreas(dialContentBounds(), size, ctx_.modRings ? int(routeRaw_.size()) : 0).knob : sbd::r2::nexusKnobAreaLines(content, size, nexus_.lines == 2, nexus_.px, size == sbd::r2::NexusSize::Micro);  // Q-8
   layoutRouteLever();
 }
 
@@ -693,7 +718,20 @@ juce::Rectangle<float> ContinuousControl::labelArea() const {
   if (link_.isTensor()) return {0.f, 40.f, float(getWidth()), 16.f};
   if (routeLever_ && day::workflow(*this))
     return getLocalBounds().toFloat().reduced(3.f).withHeight(getHeight() < 86 ? 15.f : 19.f);
-  if (form_ == Form::Rotary && day::workflow(*this)) return day::workflowNexusAreas(rotaryContentBounds(), nexusSize(density_), ctx_.modRings ? int(routeRaw_.size()) : 0).label;
+  if (form_ == Form::Rotary && day::workflow(*this)) {
+    const auto size = nexusSize(density_);
+    auto label = day::workflowNexusAreas(rotaryContentBounds(), size, ctx_.modRings ? int(routeRaw_.size()) : 0).label;
+    if (getProperties().contains("u1Moog") && ctx_.modRings && !routeRaw_.empty() && isEnabled()) {
+      // WAVETABLE : réserver dès le premier anneau le dégagement du troisième,
+      // y compris pendant la prise. La géométrie des cadrans reste indépendante.
+      const auto outer = sbd::r2::nexusRingGeo(knobArea(), size, sbd::r2::kNexusRingsShown - 1);
+      const auto top = outer.centre.y - outer.radius - std::max(outer.dot, (outer.thickness + 1.f) * .5f);
+      label = label.withTop(0.f).withBottom(std::floor(top));
+      if (routeRaw_.size() > size_t(sbd::r2::kNexusRingsShown))
+        label.setRight(sbd::r2::nexusPlusArea(label).getX());
+    }
+    return label;
+  }
   if (form_ == Form::Rotary) return getLocalBounds().toFloat().withBottom(knobArea().getY());
   if (plasma_.r1) {  // sérigraphie du gabarit R1 (peintre : 30 px en vertical, 30 % de la largeur en horizontal)
     const auto t = plasma_.tpl.toFloat();
@@ -865,8 +903,101 @@ void ContinuousControl::paint(juce::Graphics& g) {
       // PERFORMANCE porte un champ de nom éditable distinct, aux mêmes coordonnées.
       // Il dessine seul le nom des quatre macros.
       if (id_ >= ParamId::Macro1 && id_ <= ParamId::Macro4) v.label.clear();
-      if (routeLever_ && day::workflow(*this)) v.label.clear();
-      day::nexus(g, rotaryContentBounds(), v, day::componentAccent(*this, v.domain), day::workflow(*this));
+      const bool moog = bool(getProperties()["u1Moog"]);
+      if (moog || (routeLever_ && day::workflow(*this))) v.label.clear();
+      const auto accent = day::componentAccent(*this, v.domain);
+      const auto dial = dialContentBounds();
+      decltype(v.rings) waveRings;
+      if (getProperties().contains("u1Moog") && !v.rings.empty() && !v.disabled) {
+        // Peindre le nom dans sa bande et les anneaux au-dessus des graduations.
+        waveRings.swap(v.rings);
+        v.label.clear();
+      }
+      if (dial != rotaryContentBounds()) {
+        // X/Y : seul le cadran change de diamètre. Conserver la valeur et le focus
+        // dans leurs zones historiques, qui sont aussi celles de la saisie.
+        const bool focused = v.focus;
+        v.focus = false;
+        {
+          juce::Graphics::ScopedSaveState saved(g);
+          const auto field = day::workflowNexusAreas(dial, v.size).value;
+          g.excludeClipRegion(field.expanded(1.f).getSmallestIntegerContainer());
+          day::nexus(g, dial, v, accent, true);
+        }
+        day::painter().value(g, valueArea(), v.disabled ? juce::String::fromUTF8("—") :
+                            sbd::r2::nexusShownValue(v, v.pressed), v.disabled);
+        if (focused) {
+          g.setColour(day::graphite);
+          g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1),4,1.4f);
+        }
+      } else {
+        day::nexus(g, dial, v, accent, day::workflow(*this));
+      }
+      if (moog) {
+        const auto geo = sbd::r2::nexusKnobGeo(knobArea(), v.size, v.vividArc);
+        const auto c = geo.centre;
+        const float radius = geo.faceR;
+        const auto circle = [c](float r) { return juce::Rectangle<float>(2*r,2*r).withCentre(c); };
+        const auto ray = [c](float r, float a) { return c.getPointOnCircumference(r,a); };
+        g.setColour(juce::Colour(0xff14191c));
+        g.fillEllipse(circle(radius));
+        for (int i=0;i<36;++i) {
+          const float angle = juce::MathConstants<float>::twoPi*i/36.f;
+          g.setColour(juce::Colour(0xff41494e));
+          g.drawLine({ray(radius*.69f,angle),ray(radius*.97f,angle)},1.6f);
+        }
+        // Même gris OFF que Paint::dialShell, sur le centre des seuls axes WAVETABLE.
+        const bool axisOff = v.inactive && (id_==ParamId::WtX || id_==ParamId::WtY || id_==ParamId::WtZ);
+        if (axisOff)
+          g.setGradientFill(juce::ColourGradient(juce::Colour(0xff6a7b89),c.x,c.y-radius*.58f,
+                                                  juce::Colour(0xff55656f),c.x,c.y+radius*.58f,false));
+        else
+          g.setGradientFill(juce::ColourGradient(day::titanium,c.x-radius*.5f,c.y-radius*.5f,
+                                                  juce::Colours::white,c.x+radius*.4f,c.y+radius*.4f,false));
+        g.fillEllipse(circle(radius*.58f));
+        if (axisOff) {
+          // Rétablir l’index OFF de Paint::dial recouvert par le capuchon.
+          const float inner = std::max(1.f, radius - 1.5f);
+          const auto angle = sbd::r2::nexusAngle(0.f);
+          g.setColour(day::ceramic);
+          g.drawLine({ray(inner*.36f,angle),ray(inner*.85f,angle)},1.8f);
+        } else {
+          const auto angle=sbd::r2::nexusAngle(v.norm);
+          g.setColour(day::graphite);
+          g.drawLine({ray(radius*.18f,angle),ray(radius*.57f,angle)},2.f);
+          g.setColour(juce::Colours::white);
+          g.drawLine({ray(radius*.61f,angle),ray(radius*.96f,angle)},2.f);
+        }
+        const int steps = id_ == ParamId::WtCoarse || id_ == ParamId::WtFine ? 8 : 10;
+        g.setColour(day::smoke);
+        for (int j=0;j<=steps;++j) {
+          const float theta=sbd::r2::nexusAngle(float(j)/steps);
+          g.drawLine({ray(geo.arcR+3,theta),ray(geo.arcR+6,theta)},1.f);
+        }
+      }
+      if (!waveRings.empty()) {
+        using namespace sbd::r2;
+        const auto label = labelArea();
+        if (int(waveRings.size()) > kNexusRingsShown) {
+          const auto plus = label.withX(label.getRight()).withWidth(19.f);
+          day::painter().text(g,plus,"+"+juce::String(int(waveRings.size())-kNexusRingsShown),9.5f,day::modulation);
+        }
+        g.setColour(day::ceramic);
+        g.fillRoundedRectangle(label.reduced(2,0),2);
+        if (!v.inactive) {
+          for (int i=0; i<std::min(kNexusRingsShown,int(waveRings.size())); ++i) {
+            const auto& ring = waveRings[size_t(i)];
+            const auto r = nexusRingGeo(knobArea(),v.size,i);
+            draw::arc(g,r.centre,r.radius,nexusAngle(ring.loNorm),nexusAngle(ring.hiNorm),
+                      r.thickness+(v.heldRing==i ? 1.f : 0.f),day::modulation);
+            const auto end = r.centre.getPointOnCircumference(r.radius,nexusAngle(ring.toNorm));
+            g.setColour(day::modulation);
+            g.fillEllipse(end.x-r.dot,end.y-r.dot,2*r.dot,2*r.dot);
+          }
+        }
+      }
+      if (moog || !waveRings.empty())
+        day::painter().text(g, labelArea(), caption_, nexusLabelPx(), day::graphite, moog ? day::Face::bold : day::Face::label);
       if (routeLever_ && day::workflow(*this))
         day::painter().text(g, labelArea(), caption_, nexusLabelPx(), day::graphite.withMultipliedAlpha(isEnabled() ? 1.f : .48f));
     } else
@@ -1752,9 +1883,43 @@ SynapticTrack::SynapticTrack(UiContext& ctx, ParamId id) : BoundControl(ctx), id
   setWantsKeyboardFocus(true);
   setTooltip(juce::String(s.name) + "\n" + s.stableId + (s.automatable ? "" : "  |  structural: not automatable"));
 }
-SynapticTrack::~SynapticTrack() = default;
+SynapticTrack::~SynapticTrack() { finishTurn(); }
+
+void SynapticTrack::wavetableStyle(const juce::String& name, bool list) {
+  wtList_ = list;
+  detent_ = !list;
+  caption_ = name;
+  // KEEP F0 et GAIN CMP ont deux positions sans liste dans le registre.
+  if (detent_ && (id_ == ParamId::WtZFund || id_ == ParamId::WtZGain)) {
+    labels_ = juce::StringArray{"OFF", "ON"};
+    count_ = labels_.size();
+    return;
+  }
+  for (int i = 0; i < count_; ++i) {
+    const juce::String value(choiceLabel(id_, i));
+    labels_.set(i, list ? value : value.toUpperCase());
+  }
+}
+
+void SynapticTrack::mouseDrag(const juce::MouseEvent& e) {
+  if (!armed_) return;
+  const auto next = juce::jlimit(0, count_ - 1, startIndex_ - juce::roundToInt(e.getDistanceFromDragStartY() / 18.f));
+  if (next == lastIndex_) return;
+  if (!turning_) { link_.begin(); turning_ = true; }
+  link_.during(float(next));
+  lastIndex_ = next;
+}
+
+void SynapticTrack::finishTurn() {
+  armed_ = false;
+  if (!turning_) return;
+  turning_ = false;
+  link_.end();
+  repaint();
+}
 
 bool SynapticTrack::segmented() const {
+  if (detent_ || wtList_) return false;
   if (count_ > 5) return false;
   const auto f = uiFont(tok::fontLabel);
   const float w = bodyArea().getWidth() / static_cast<float>(count_);
@@ -1838,6 +2003,15 @@ void SynapticTrack::mouseExit(const juce::MouseEvent&) {
 }
 
 bool SynapticTrack::textFits() const {
+  if (detent_ || wtList_) {
+    const auto& paint = day::painter();
+    if (detent_ && (getHeight() < 22 + 15 * count_ ||
+        juce::GlyphArrangement::getStringWidth(paint.font(12.f, day::Face::bold), caption_) > getWidth())) return false;
+    for (const auto& option : labels_)
+      if (juce::GlyphArrangement::getStringWidth(paint.font(wtList_ ? 14.f : 11.5f, day::Face::bold), option)
+          > getWidth() - (wtList_ ? 146 : 52)) return false;
+    return true;
+  }
   if (r1()) return true;  // vérifié au choix du rendu (aucune troncature dans le gabarit R1)
   juce::StringArray lines;
   float sz = 0.0f;
@@ -1850,6 +2024,47 @@ bool SynapticTrack::textFits() const {
 }
 
 void SynapticTrack::paint(juce::Graphics& g) {
+  if (wtList_ || detent_) {
+    const auto& paint = day::painter();
+    const auto r = getLocalBounds().toFloat();
+    const bool dotted = bool(getProperties()["u1Dotted"]);
+    if (wtList_) {
+      const auto domain = index_ == 0 ? "" : index_ == 1 ? "SHAPE" : index_ < 4 ? "PHASE" : "SPECTRAL";
+      paint.field(g, r.reduced(1), caption_ + "   " + shownLabel(), domain, day::cyan,
+                  day::state(false, false, isMouseOver(), focusShown(*this, false)));
+    } else {
+      auto body = r.withTrimmedTop(19);
+      const auto ink = dotted ? day::smoke : day::graphite;
+      paint.text(g, r.withHeight(18), caption_, 12.f, ink, day::Face::bold);
+      const float cy = body.getCentreY(), step = 15.f;
+      const juce::Point<float> c(20.f, cy);
+      g.setColour(day::titanium);
+      g.fillEllipse(3, cy-16, 34, 34);
+      g.setGradientFill(juce::ColourGradient(juce::Colours::white, 8, cy-12, day::titanium, 32, cy+15, false));
+      g.fillEllipse(4, cy-16, 32, 32);
+      g.setColour(day::smoke);
+      g.drawEllipse(4, cy-16, 32, 32, 1.f);
+      for (int i = 0; i < count_; ++i) {
+        const bool selected = i == index_;
+        const float y = cy + step * (float(i) - .5f * (count_-1));
+        const auto d = juce::Point<float>(48.f,y)-c;
+        const auto u = d / d.getDistanceFromOrigin();
+        if (selected) {
+          g.setColour(ink);
+          g.drawLine({c + u * 4.f, c + u * 15.f}, 2.5f);
+        }
+        g.setColour(selected && !dotted ? day::cyan : day::titanium);
+        g.drawLine({c + u * 19.f, c + u * 25.f}, selected ? 2.f : 1.f);
+        paint.text(g, {50.f,y-7.5f,r.getWidth()-51.f,15.f}, labels_[i],11.5f,selected ? ink : day::smoke,
+                   selected ? day::Face::bold : day::Face::label,juce::Justification::centredLeft,0.f);
+      }
+    }
+    if (focusShown(*this, false)) {
+      g.setColour(day::graphite);
+      g.drawRoundedRectangle(r.reduced(1.f),4.f,1.5f);
+    }
+    return;
+  }
   if (day::active(*this) && getHeight() < 32) {
     day::painter().field(g, getLocalBounds().toFloat().reduced(1), labels_[juce::jlimit(0, count_ - 1, index_)], {}, day::accent(r2Domain(domainOf(id_))),
                          day::state(!isEnabled(), false, isMouseOver(), focusShown(*this, false)));
@@ -1904,6 +2119,15 @@ void SynapticTrack::paint(juce::Graphics& g) {
 }
 
 void SynapticTrack::mouseDown(const juce::MouseEvent& e) {
+  finishTurn();
+  if (detent_ && !e.mods.isPopupMenu()) {
+    if (e.x >= 46 || e.y < 19 || !e.mods.isLeftButtonDown()) return;
+    if (ctx_.select) ctx_.select(id_);
+    grabKeyboardFocus();
+    lastIndex_ = startIndex_ = index_;
+    armed_ = true;
+    return;
+  }
   if (ctx_.select) ctx_.select(id_);
   grabKeyboardFocus();
   if (e.mods.isPopupMenu() || !segmented()) {

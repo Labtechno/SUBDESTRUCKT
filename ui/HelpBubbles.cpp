@@ -301,7 +301,7 @@ bool spotOne(UiContext& ctx, juce::Component& k, juce::Point<int> local, Lang l,
     } else if (dynamic_cast<MicroChoice*>(&k) != nullptr) {
       t.gest = Gest::Choice;
     } else if (auto* st = dynamic_cast<SynapticTrack*>(&k)) {
-      t.gest = st->segmented() ? Gest::Segments : Gest::Choice;
+      t.gest = st->isDetent() ? Gest::Detent : st->segmented() ? Gest::Segments : Gest::Choice;
     } else if (dynamic_cast<NeuralCell*>(&k) != nullptr) {
       t.gest = Gest::Switch;
     } else if (dynamic_cast<CurveHandle*>(&k) != nullptr) {
@@ -445,6 +445,9 @@ juce::String line(const char* key, Lang l, const juce::String& part) { return li
 juce::String gestures(Gest g, Lang l) {
   switch (g) {
     case Gest::Knob: return line("gest.knob", l);
+    case Gest::Detent: return line("gest.u1_detent", l);
+    case Gest::WaveMap: return line("gest.u1_map", l);
+    case Gest::WaveView: return line("gest.u1_view", l);
     case Gest::Choice: return line("gest.choice", l);
     case Gest::Segments: return line("gest.segments", l);
     case Gest::List: return line("gest.list", l);
@@ -528,6 +531,8 @@ bool tagged(const juce::Component& c) { return c.getProperties().contains(kRef);
 juce::String textCaption() { return kCaptionFromText; }
 
 juce::String compose(const Spot& s, Lang l) {
+  if (s.ref == "ui.u1.wt.views" && s.gest == Gest::Tabs)
+    return juce::String::charToString(kMark) + "N" + s.caption + "\nG" + gestures(s.gest,l);
   const auto* t = find(s.ref);
   if (t == nullptr) return {};
   const bool fr = l == Lang::Fr;

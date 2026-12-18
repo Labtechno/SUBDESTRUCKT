@@ -1014,56 +1014,72 @@ void runSoundFocusV2(Rig& r, const char* id) {
 // R2-M (M-6) : SD-RESIZE sur la nouvelle vue : le seuil est la largeur des maquettes (pleine largeur -> pile)
 void runSoundResizeV2(Rig& r, const char* id) {
   r.hostSet(ParamId::FltWtType, 1.0f);  // un filtre WT en service (processeur neuf : modules à OFF), posé par l'hôte (sans Undo)
-  // PROCESS : chaînes côte à côte à 1440, empilées sous le seuil (phase 3 : page retrouvée par son nom, six pages depuis la
-  // décision du propriétaire du 2026-12-07)
-  r.m->showSubTab(1, sbd::testsupport::soundTab(*r.m, "PROCESS"));
-  r.m->refreshLayout();
-  for (int i = 0; i < 4; ++i) r.m->refreshNow();
-  ContinuousControl* knob = nullptr;
-  Plate* chain[2] = {nullptr, nullptr};
-  {
-    std::vector<juce::Component*> all;
-    collect(*r.m->currentView(), all);
-    for (auto* c : all) {
-      if (auto* pl = dynamic_cast<Plate*>(c); pl != nullptr && pl->isShowing()) {
-        if (pl->title() == "WT CHAIN") chain[0] = pl;
-        if (pl->title() == "FM CHAIN") chain[1] = pl;
+  const auto drag = [&](bool isolated) {
+    r.host->setSize(isolated ? 1440 : 1920, isolated ? 900 : 1200);
+    r.m->setSize(r.host->getWidth(), r.host->getHeight());
+    r.m->showSubTab(1, sbd::testsupport::soundTab(*r.m, "PROCESS"));
+    r.m->refreshLayout();
+    for (int i = 0; i < 4; ++i) r.m->refreshNow();
+    ContinuousControl* knob = nullptr;
+    Plate* chain[2] = {nullptr, nullptr};
+    {
+      std::vector<juce::Component*> all;
+      collect(*r.m->currentView(), all);
+      for (auto* c : all) {
+        if (auto* pl = dynamic_cast<Plate*>(c); pl != nullptr && pl->isShowing()) {
+          if (pl->title() == "WT CHAIN") chain[0] = pl;
+          if (pl->title() == "FM CHAIN") chain[1] = pl;
+        }
+      }
+      if (chain[0] != nullptr) {
+        std::vector<juce::Component*> in;
+        collect(*chain[0], in);
+        for (auto* c : in)
+          if (auto* cc = dynamic_cast<ContinuousControl*>(c); knob == nullptr && cc != nullptr && cc->isShowing() && cc->form() == Form::Rotary) knob = cc;
       }
     }
-    if (chain[0] != nullptr) {
-      std::vector<juce::Component*> in;
-      collect(*chain[0], in);
-      for (auto* c : in)
-        if (auto* cc = dynamic_cast<ContinuousControl*>(c); knob == nullptr && cc != nullptr && cc->isShowing() && cc->form() == Form::Rotary) knob = cc;
+    if (knob == nullptr || chain[1] == nullptr) return false;
+    const bool sideBySide = chain[1]->getX() > chain[0]->getX();
+    juce::Component::SafePointer<ContinuousControl> original(knob);
+    auto* parent = knob->getParentComponent();
+    Probe pb(*r.p);
+    const auto pc = centre(*knob);
+    const float v0 = r.base(knob->boundId());
+    r.move(*knob, pc);
+    r.down(*knob, pc);
+    r.drag(*knob, pc + juce::Point<float>(0.0f, -12.0f));
+    const auto peerPos = r.toPeer(*knob, pc + juce::Point<float>(0.0f, -30.0f));
+    r.host->setSize(isolated ? 1000 : 1440, isolated ? 700 : 900);
+    r.m->setSize(r.host->getWidth(), r.host->getHeight());
+    r.m->refreshLayout();
+    const bool stackedNow = chain[1]->getY() > chain[0]->getY() && chain[1]->getX() == chain[0]->getX();
+    r.at(peerPos, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier));
+    const auto same = [&] { return original && original->getParentComponent() == parent && original->isShowing(); };
+    const bool atMinimum = same() && chain[1]->getX() > chain[0]->getX();
+    if (!isolated) {
+      r.host->setSize(1920, 1200);
+      r.m->setSize(1920, 1200);
+      r.m->refreshLayout();
     }
-  }
-  if (knob == nullptr || chain[1] == nullptr) return blocked(id, "commande rotative de WT CHAIN introuvable");
-  const bool sideBySide = chain[1]->getX() > chain[0]->getX();
-  Probe pb(*r.p);
-  const auto pc = centre(*knob);
-  const float v0 = r.base(knob->boundId());
-  r.move(*knob, pc);
-  r.down(*knob, pc);
-  r.drag(*knob, pc + juce::Point<float>(0.0f, -12.0f));
-  const auto peerPos = r.toPeer(*knob, pc + juce::Point<float>(0.0f, -30.0f));
-  r.host->setSize(1000, 700);  // franchit le seuil : plaques empilées
-  r.m->setSize(1000, 700);
-  r.m->refreshLayout();
-  const bool stackedNow = chain[1]->getY() > chain[0]->getY() && chain[1]->getX() == chain[0]->getX();
-  r.at(peerPos, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier));
-  r.at(peerPos, juce::ModifierKeys());
-  const int begins = Probe::total(pb.begins), ends = Probe::total(pb.ends), open = pb.open();
-  const bool moved = r.base(knob->boundId()) != v0;
-  pb.userPhase = false;
-  const int undo = r.countUndo();
-  r.host->setSize(1440, 900);
-  r.m->setSize(1440, 900);
-  const bool pass = sideBySide && stackedNow && begins == 1 && ends == 1 && open == 0 && moved && undo == 1;
+    r.at(peerPos, juce::ModifierKeys());
+    if (!same()) return false;
+    const bool layout = isolated ? stackedNow : atMinimum;
+    const int begins = Probe::total(pb.begins), ends = Probe::total(pb.ends), open = pb.open();
+    const bool moved = r.base(knob->boundId()) != v0;
+    pb.userPhase = false;
+    const int undo = r.countUndo();
+    r.host->setSize(1440, 900);
+    r.m->setSize(1440, 900);
+    tk::info("SD-RESIZE %s disposition %d/%d, debuts %d, fins %d, ouverts %d, valeur modifiee %d, Undo %d",
+             isolated ? "isole" : "production", sideBySide, layout, begins, ends, open, moved, undo);
+    return sideBySide && layout && begins == 1 && ends == 1 && open == 0 && moved && undo == 1;
+  };
+  const bool isolated = drag(true);
+  r.pause();
+  const bool production = drag(false);
+  const bool pass = isolated && production;
   TK_CHECK(pass);
-  tk::result(id, pass,
-             "nouvelle vue : redimensionnement 1440 x 900 -> 1000 x 700 pendant un glisser dans PROCESS (chaines cote a cote %d -> empilees %d) : debuts %d, fins %d, ouverts %d, "
-             "valeur modifiee %d, transactions Undo %d (1 attendue)",
-             sideBySide, stackedNow, begins, ends, open, moved, undo);
+  tk::result(id, pass, "PROCESS, pile isolee 1440 -> 1000 : %d, fenetre 1920 -> 1440 -> 1920 : %d", isolated, production);
 }
 
 void runSoundFocus() {
@@ -1513,11 +1529,11 @@ void runTrackContract() {
     p->prepareToPlay(48000.0, 256);
     std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
     auto& m = *dynamic_cast<MainEditor*>(ed.get());
-    for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
+    for (auto sz : {std::pair<int, int>{1440, 900}, {2560, 1600}, {1920, 1200}})
       for (int z : {75, 100, 125, 150}) {
         m.setSize(sz.first, sz.second);
         m.setZoomPercent(z);
-        m.setInspectorOpen(sz.first >= 1200);
+        m.setInspectorOpen(sz.first != 2560);  // J2 : état fermé de la deuxième configuration
         for (int s2 = 0; s2 < 4; ++s2)
           for (int t = 0; t < m.numTabs(s2); ++t)
             for (int k = 0; k < m.numSubContexts(s2, t); ++k) {
@@ -1587,7 +1603,7 @@ void runTrackContract() {
   int shown = 0;
   for (const auto& [why, n] : blockedWhy)
     if (shown++ < 10) detail << juce::String::fromUTF8(why.c_str()) << " x" << n << " ; ";
-  const bool geometry = legacy == 432 && t5Layouts == 48 && t5Bars == 48 && t5LayoutBad == 0;
+  const bool geometry = legacy == 456 && t5Layouts == 48 && t5Bars == 48 && t5LayoutBad == 0;
   tk::info("TRK-G T5 : %d contextes, %d barres, %d ecarts", t5Layouts, t5Bars, t5LayoutBad);
   const bool okG = geometry && seenTracks > 0 && r1Tracks > 0 && seenTabs > 0 && noReason == 0 && clipped == 0;
   tk::result("TRK-G", okG, "SYNAPTIC : %d pistes visibles (12 configurations, tous contextes), R1 %d ; %d barres d'onglets, R1 %d ; sans raison %d, "

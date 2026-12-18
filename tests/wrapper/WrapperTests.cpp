@@ -412,7 +412,16 @@ void testUiCoherence() {
       main->showSubTab(space, tab);
       main->refreshNow();
     }
-  for (auto sz : {std::pair<int, int>{1000, 700}, {1920, 1200}, {1440, 900}}) {
+  constexpr int selections[] = {3,16,1,1,2,1};
+  for (int tab = 0; tab < 6; ++tab) {
+    layoutOk &= main->numSubContexts(1,tab) == selections[tab];
+    for (int sub = 0; sub < selections[tab]; ++sub) {
+      main->showSubContext(1,tab,sub);
+      main->refreshNow();
+      layoutOk &= main->space()==1 && main->contextName(1,tab,sub).isNotEmpty();
+    }
+  }
+  for (auto sz : {std::pair<int, int>{2560, 1600}, {1920, 1200}, {1440, 900}}) {
     main->setSize(sz.first, sz.second);
     main->refreshNow();
     layoutOk = layoutOk && main->getWidth() == sz.first && main->getHeight() == sz.second;

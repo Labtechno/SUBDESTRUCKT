@@ -315,6 +315,26 @@ def envelope_labels(text):
 
 lab_txt = envelope_labels(lab_txt)
 assert hashlib.sha256(lab_txt.encode('utf-8')).hexdigest() == '1c91f94571028a6b51dab78e441fd356184157dd69b91a709b3c556ebc2270a2'
+# U1 : les variantes sont ajoutées après la vérification intégrale du catalogue A1.
+with (ROOT / 'docs/REFONTE-UI/U1-LABEL-ADDITIONS.csv').open(encoding='utf-8', newline='') as stream:
+    u1 = list(csv.reader(stream, delimiter=';'))[1:]
+assert len(u1) == 100
+assert hashlib.sha256(b''.join((s + '\0').encode() for row in u1 for s in row)).hexdigest() == \
+       'e908b21f85913a0f5e18a4522a7112c1feb9b15c06290bca2390bd5e4e8596f3'
+u1_keys = set()
+for ref, rank, opt, loc, label, full, priority, valid, family, current in u1:
+    key = ref, family, int(opt), current
+    assert valid == '1' and label and key not in u1_keys and int(rank) >= 1
+    u1_keys.add(key)
+    if family == 'Titre':
+        ident = nav_id(ref)
+        assert pat.match(ident) and ident not in ids
+        ids.append(ident)
+        ids_txt += f'SBD_UI_COMPONENT_ID({c_str(ident)})\n'
+    lab_txt += 'SBD_UI_LABEL({}, {}, {}, {}, {}, {}, {}, {}, {}, {})\n'.format(
+        c_str(ref), int(rank), int(opt), c_str(loc), c_str(label), c_str(full),
+        c_str(priority), int(valid), c_str(family), c_str(current))
+assert len(ids) == 151 and sum(int(row[2]) >= 0 for row in u1) == 63
 if CHECK:
     ok = True
     for p, txt in [(IDS, ids_txt), (LAB, lab_txt)]:
@@ -332,7 +352,7 @@ if CHECK:
 IDS.write_bytes(ids_txt.encode('utf-8'))
 LAB.write_bytes(lab_txt.encode('utf-8'))
 print(f'{len(ids)} identifiants ({sum(i.startswith("action:") for i in ids)} action, {sum(i.startswith("state:") for i in ids)} state, '
-      f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows)} libelles dont {len(adds)} ajouts R2-C, {len(kadds)} ajouts R2-K et {len(madds)} ajouts R2-M ({n_valid} valides, '
+      f'{sum(i.startswith("nav:") for i in ids)} nav) ; {len(rows) + len(u1)} libelles dont {len(adds)} ajouts R2-C, {len(kadds)} ajouts R2-K et {len(madds)} ajouts R2-M ({n_valid + len(u1)} valides, '
       f'{len(amend)} amendements, {len(holds)} arrets cibles) ; R2-M en attente de validation : {m_pending} ajouts, {m_amend_pending} amendements ; '
       f'ajouts MM-4 : {len(mm4adds)} (en attente {mm4_pending}) ; ajouts R2-T : {len(tadds)} (en attente {t_pending}) ; '
-      f'R2-S en attente de mise en service : {s_amend_pending} amendements. T5 : {len(t5)} ajouts, T5b : 1 ajout')
+      f'R2-S en attente de mise en service : {s_amend_pending} amendements. T5 : {len(t5)} ajouts, T5b : 1 ajout, U1 : {len(u1)} ajouts')

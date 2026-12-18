@@ -1,10 +1,10 @@
 famille;avant;apres;justification;reference;note
-NEXUS;4816;12336;Remise en ordre, phase 3 : intégration CYBERNETIC DAY des maquettes validées le 2026-12-07 (`c7d06a0`, `658ad30`) : SOUND DESIGN en six pages (« Dans sound design , je veux un onglet pour la wavetable et un onglet pour la fm »), page FM et ses 16 contextes de liaison (interactions FM, « ok je valide »), MATRIX en cartes, ENGINEERING en cinq pages, 432 contextes balayés au lieu de 240 dans les 12 configurations, chacun avec les commandes rotatives de sa page;T-COVERAGE-DENOMINATORS.csv (R2-T);mesure identique sur macOS (ARCH-G4 n° 415) et Linux, R1 12336 / 12336
-PLASMA;0;0;famille retirée du produit depuis R2-K, non exigée (inchangé);T-COVERAGE-DENOMINATORS.csv (R2-T);
-NEURAL CELL;324;516;Remise en ordre, phase 3 : même intégration (six pages de SOUND DESIGN, 16 contextes de liaison de la page FM, MATRIX en cartes, ENGINEERING en cinq pages), 432 contextes au lieu de 240;T-COVERAGE-DENOMINATORS.csv (R2-T);R1 516 / 516
-ActionCell;4464;7072;Remise en ordre, phase 3 : même intégration, 432 contextes au lieu de 240, boutons des nouvelles pages (FM, MATRIX en cartes, TOOLS avec le Random des liaisons du 2026-12-07 et le Random contextuel du 2026-12-08, bibliothèque de presets);T-COVERAGE-DENOMINATORS.csv (R2-T);R1 4891 / 7072 sur macOS, 5179 / 7072 sur Linux (les occurrences qui gardent le rendu 0.4.1 ont toutes un motif et un lot)
-PANIC;240;432;Remise en ordre, phase 3 : un PANIC par contexte, 432 contextes au lieu de 240 (16 contextes de liaison de la page FM par configuration, 12 configurations : + 192);T-COVERAGE-DENOMINATORS.csv (R2-T);R1 432 / 432
-SYNAPTIC TRACK;300;300;inchangé;T-COVERAGE-DENOMINATORS.csv (R2-T);
-Onglets;612;920;Remise en ordre, phase 3 : même intégration, rangées d'onglets des six pages de SOUND DESIGN et des cinq pages d'ENGINEERING, vues dans 432 contextes au lieu de 240;T-COVERAGE-DENOMINATORS.csv (R2-T);R1 920 / 920
-Cybernetic HUD;744;1303;Remise en ordre, phase 3 : même intégration, afficheurs et montures des nouvelles pages (FM, MATRIX et son réseau, SIGNAL FLOW de PROCESS aux maquettes, enveloppes de MODULATION à zoom manuel), vus dans 432 contextes au lieu de 240;T-COVERAGE-DENOMINATORS.csv (R2-T);R1 900 / 1303
-VALUE FIELD;0;0;famille retirée du produit depuis R2-K, non exigée (inchangé);T-COVERAGE-DENOMINATORS.csv (R2-T);
+NEXUS;12336;12352;Deux sélections supplémentaires avec une commande Inspector ouverte dans huit configurations;65164c73-1 et U1 A2 J2;456 contextes historiques et 48 TENSOR à part
+PLASMA;0;0;Famille retirée depuis R2-K;65164c73-1 et U1 A2 J2;456 contextes historiques et 48 TENSOR à part
+NEURAL CELL;516;540;Un interrupteur commun de barre sur les 24 visites ajoutées;65164c73-1 et U1 A2 J2;456 contextes historiques et 48 TENSOR à part
+ActionCell;7072;7384;168 commandes de barre et 96 de l’Inspector en plus sur WAVETABLE, 48 de plus sur ENGINEERING à 2560 au lieu de 960;65164c73-1 et U1 A2 J2;456 contextes historiques et 48 TENSOR à part
+PANIC;432;456;Une touche par visite ajoutée;65164c73-1 et U1 A2 J2;456 contextes historiques et 48 TENSOR à part
+SYNAPTIC TRACK;300;504;17 sélecteurs WAVETABLE par configuration, auparavant MicroChoice hors périmètre de la famille;65164c73-1 et U1 A2 J2;456 contextes historiques et 48 TENSOR à part
+Onglets;920;1028;24 barres globales et 96 rangées SOUND DESIGN en plus, 12 rangées ENGINEERING en moins à 2560 au lieu de 960;65164c73-1 et U1 A2 J2;456 contextes historiques et 48 TENSOR à part
+Cybernetic HUD;1303;1375;48 afficheurs de barre et 24 montures de page en plus;65164c73-1 et U1 A2 J2;456 contextes historiques et 48 TENSOR à part
+VALUE FIELD;0;0;Aucun champ de cette famille, inchangé;65164c73-1 et U1 A2 J2;456 contextes historiques et 48 TENSOR à part

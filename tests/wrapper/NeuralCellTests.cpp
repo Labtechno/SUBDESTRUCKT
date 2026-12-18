@@ -164,11 +164,11 @@ void testNeuralCellIntegration() {
     std::map<std::string, int> blocked;
     int historical = 0, t5 = 0, t5Keys = 0, t5Buttons = 0, t5Cells = 0, t5Bad = 0, enabledKeys = 0;
     std::set<std::string> idsSeen;
-    for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
+    for (auto sz : {std::pair<int, int>{1440, 900}, {2560, 1600}, {1920, 1200}})
       for (int z : {75, 100, 125, 150}) {
         m.setSize(sz.first, sz.second);
         m.setZoomPercent(z);
-        m.setInspectorOpen(sz.first >= 1200);
+        m.setInspectorOpen(sz.first != 2560);  // J2 : état fermé de la deuxième configuration
         for (int s = 0; s < 4; ++s)
           for (int t = 0; t < m.numTabs(s); ++t)
             for (int k = 0; k < m.numSubContexts(s, t); ++k) {
@@ -268,7 +268,7 @@ void testNeuralCellIntegration() {
       if (shown++ < 12) detail << juce::String::fromUTF8(why.c_str()) << " x" << n << " ; ";
     tk::info("NC-G T5 : %d contextes, %d bascules dont %d TENSOR On/Off, %d touches, %d touches COMPOSE, %d identifiants, %d ecarts",
              t5, t5Keys, enabledKeys, t5Buttons, t5Cells, int(idsSeen.size()), t5Bad);
-    const bool tensorOk = historical == 432 && t5 == 48 && t5Bad == 0 && enabledKeys == 48 && idsSeen.size() == 15 + 12 + 17;
+    const bool tensorOk = historical == 456 && t5 == 48 && t5Bad == 0 && enabledKeys == 48 && idsSeen.size() == 15 + 12 + 17;
     const bool ok = tensorOk && seenCells > 0 && seenActions > 0 && r1Cells + r1Actions > 0 && noReason == 0 && clipped == 0;
     TK_CHECK(ok);
     const auto dir = juce::SystemStats::getEnvironmentVariable("SBD_B2_OUT", {});

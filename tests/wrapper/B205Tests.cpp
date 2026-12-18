@@ -493,7 +493,7 @@ void testB205Accessibility() {
       if (id < kNumSoundParams) ++sound;
       else ++tensor;
     const bool ok = reasons.empty() && seen.size() == kNumParams && seen == passed &&
-                    sound == 735 && tensor == 47 && host == 47 && states == 2088;
+                    sound == 735 && tensor == 47 && host == 47 && states == 2090;
     TK_CHECK(ok);
     tk::result("AX-01", ok, "%zu/%d StableID exposes (titre = nom du registre, role, valeur affichee), %d/47 via l'hote ; %d etats explores, %d verifications ; ecarts %d%s%s%s%s",
                passed.size(), kNumParams, host, states, checks, kNumParams - static_cast<int>(passed.size()), first.empty() ? "" : " premier ", first.c_str(),
@@ -508,11 +508,11 @@ void testB205Accessibility() {
     int tensorViews = 0, tensorErrors = 0;
     int seenOcc = 0, disabled = 0, notFocusable = 0;
     std::string firstNf;
-    for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
+    for (auto sz : {std::pair<int, int>{1440, 900}, {2560, 1600}, {1920, 1200}})
       for (int z : {75, 100, 125, 150}) {
         m.setSize(sz.first, sz.second);
         m.setZoomPercent(z);
-        m.setInspectorOpen(sz.first >= 1200);
+        m.setInspectorOpen(sz.first != 2560);  // J2 : état fermé de la deuxième configuration
         for (int s = 0; s < 4; ++s)
           for (int t = 0; t < m.numTabs(s); ++t)
             for (int k = 0; k < m.numSubContexts(s, t); ++k) {
@@ -769,7 +769,13 @@ void testB205Accessibility() {
       m.refreshLayout();
       // R2-D (D-04) : en SOLO (vue étroite), la colonne FM porte une liste et une cellule ; navigation explicite
       if (auto* sp = dynamic_cast<SoundProbe*>(m.currentView()); sp != nullptr && sp->soundSolo()) sp->setSoundFocus(2);
-      // R2-M : première page du SOUND DESIGN qui montre une SYNAPTIC TRACK (PROCESS dans la nouvelle vue)
+      // NX-08 : garder les deux témoins de PROCESS, même si WAVETABLE propose aussi des pistes.
+      for (int t = 0; t < m.numTabs(1); ++t)
+        if (m.contextName(1, t, 0).contains("PROCESS")) {
+          m.showSubContext(1, t, 0);
+          m.refreshLayout();
+          break;
+        }
       SynapticTrack* trk = firstVisible<SynapticTrack>(m);
       for (int t = 0; t < m.numTabs(1) && trk == nullptr; ++t) {
         m.showSubTab(1, t);

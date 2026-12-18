@@ -210,13 +210,18 @@ static const std::string kInv = "docs/ARCH-UI-04-R2/B2-PRODUCTION-INTEGRATION/B2
 static bool telemetryInventory(bool publish) {
   // ================================================================ TEL-INV
   {
-    const auto fields = telemetryFields();
+    auto fields = telemetryFields();
+    const auto header = stripComments(repoText("source/engine/Telemetry.h"));
+    if (header.find("ObservationChannel observation;") != std::string::npos) fields.insert("observation");
     std::set<std::pair<std::string, std::string>> scanned;
     int filesWithReads = 0, forbidden = 0;
     std::string firstForbidden;
     const std::regex aliasRe("auto&\\s+(\\w+)\\s*=\\s*[\\w.>()-]*telemetry\\(\\)\\s*;"), paramRe("const Telemetry&\\s+(\\w+)"), directRe("telemetry\\(\\)\\.(\\w+)");
     const std::regex bad("testEnvStage|testEffectiveDepth|autonomousActive|\\bfrozen\\(|\\.phase\\(\\)|\\.stage\\(\\)|\\bengine\\s*\\(\\s*\\)");
-    for (const auto& f : uiFiles()) {
+    auto files = uiFiles();
+    for (const auto& file : juce::File::getCurrentWorkingDirectory().getChildFile("ui/u1").findChildFiles(juce::File::findFiles, true, "*.inc"))
+      files.push_back(file);
+    for (const auto& f : files) {
       const std::string name = f.getFileName().toStdString();
       std::string s = stripComments(fileText(f));
       // Seul accès antérieur au matériel dans EngineeringView. Aucun accès direct pour TENSOR.
@@ -253,6 +258,11 @@ static bool telemetryInventory(bool publish) {
       prefix += line + '\n';
     }
     const bool legacy = sha256Hex(prefix.data(), prefix.size()) == "82583a22cd8636f8b3154934c8e41b9246b96ba9c7eec279afb710bfe7620b81";
+    for (int i = 0; i < 2 && std::getline(input, line); ++i) {
+      if (!line.empty() && line.back() == '\r') line.pop_back();
+      prefix += line + '\n';
+    }
+    const bool a1 = sha256Hex(prefix.data(), prefix.size()) == "01845dc9f9420ac5baddf94738c7ce4cc841645ddbb39b9e1d6d1f6b3ca02638";
     const auto csv = readSemi(kInv);
     std::set<std::pair<std::string, std::string>> inv;
     int badClass = 0, cdRows = 0, emptySrc = 0, measNoTap = 0;
@@ -301,8 +311,9 @@ static bool telemetryInventory(bool publish) {
         if (firstOrphan.empty()) firstOrphan = "inventaire sans lecture " + x.first + ":" + x.second;
       }
     const bool tensor = maskRows == 1 && scanned.count({"MainEditor.cpp", "tensorBipolarMask"}) == 1;
-    const bool ok = legacy && tensor && tensorFrame && inspectorPlay && fields.size() == 55 && scanned.size() == 91 && filesWithReads == 13 &&
-                    csv.size() == 92 && inv.size() == 91 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
+    const bool ok = legacy && a1 && tensor && tensorFrame && inspectorPlay && fields.size() == 56 && scanned.size() == 93 && filesWithReads == 15 &&
+                    scanned.count({"Wavetable.inc", "observation"}) && scanned.count({"Displays.inc", "observation"}) &&
+                    csv.size() == 94 && inv.size() == 93 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
                     emptySrc == 0 && measNoTap == 0 && forbidden == 0;
     if (!publish) return ok;
     TK_CHECK(ok);
@@ -754,41 +765,56 @@ void testB206Telemetry() {
     // enregistrée en G-02 avant mesure et validée par le propriétaire ; aucune étape n'y est montrée. Toute autre lecture de
     // l'enveloppe dans ui/ reste comptée, et envLevel (niveau de l'afficheur d'enveloppe) ne doit jamais être renseigné.
     int envUse = 0;
-    for (const auto& f : uiFiles()) {
+    auto files = uiFiles();
+    for (const auto& file : juce::File::getCurrentWorkingDirectory().getChildFile("ui/u1").findChildFiles(juce::File::findFiles, true, "*.inc"))
+      files.push_back(file);
+    for (const auto& f : files) {
       const auto name = f.getFileName().toStdString();
       if (name.rfind("DiagnosticEditor", 0) == 0 || name.rfind("R2Hud", 0) == 0) continue;
       const std::string s = stripComments(fileText(f));
       const bool flowReader = name == "FlowReader.cpp";
       envUse += (s.find("envLevel") != std::string::npos || (!flowReader && std::regex_search(s, std::regex("\\b(t|tel)\\.envelope\\b")))) ? 1 : 0;
     }
-    // CD-08 : ordre Z, A et B de domaines différents (Fold = forme d'onde, Warp = phase) : restriction non arbitrée signalée
-    auto setP = [&](ParamId id, float v) {
+    // CD-08 : provenance et distinction des domaines sur la chaîne réellement visible.
+    sbd::testsupport::TestHost host;
+    host.setBounds(m.getBounds());
+    host.setVisible(true);
+    host.addToDesktop(0);
+    host.addAndMakeVisible(m);
+    const auto setP = [&](ParamId id, float v) {
       auto* q = fx->p.parameters().param(idx(id));
       q->setValueNotifyingHost(q->convertTo0to1(v));
     };
-    setP(ParamId::WtZAType, 1.0f);
-    setP(ParamId::WtZBType, 2.0f);
-    m.showSubContext(1, 0, 3);
-    m.refreshLayout();
-    for (int k = 0; k < 2; ++k) m.refreshNow();
-    bool cross = false, same = false, srcZ = false;
+    const auto readOrder = [&](int a, int b, int order) {
+      setP(ParamId::WtZAType, float(a));
+      setP(ParamId::WtZBType, float(b));
+      setP(ParamId::WtZOrder, float(order));
+      m.showSubContext(1, 0, 1);
+      m.refreshLayout();
+      for (int k = 0; k < 2; ++k) m.refreshNow();
+      for (auto* od : findAll<OpticalDisplay>(m))
+        if (od->isShowing() && od->getComponentID() == "u1.wavetable") return od->getDescription();
+      return juce::String();
+    };
+    const juce::String stages = "START / SPECTRAL / PHASE / READ / SHAPE. ";
+    const auto fixed = stages + "A and B act at different stages: the order is fixed, ORDER has no effect.";
+    const bool cross = readOrder(1, 2, 0) == fixed && readOrder(1, 2, 1) == fixed;
+    const bool same = readOrder(2, 3, 0) == stages + "In this stage, A comes before B." &&
+                      readOrder(2, 3, 1) == stages + "In this stage, B comes before A.";
+    const auto warning = juce::String::fromUTF8("  Spectral: resynthesis ≤ 1/128 engine samples (audio-rate modulation attenuated).");
+    const bool spectral = readOrder(4, 2, 0) == fixed + warning && readOrder(2, 4, 0) == fixed + warning &&
+                          readOrder(1, 2, 0) == fixed;
+    bool srcZ = false;
     for (auto* od : findAll<OpticalDisplay>(m))
-      if (od->getDescription().contains("spectral [")) {
-        cross = od->getDescription().contains("NOT arbitrated");
+      if (od->isShowing() && od->getComponentID() == "u1.wavetable")
         srcZ = od->tap().contains("computed from parameters") && !od->tap().contains("0.3.3");
-      }
-    setP(ParamId::WtZBType, 3.0f);
-    setP(ParamId::WtZAType, 2.0f);
-    m.showSubContext(1, 0, 3);  // l'ordre Z est relu par refreshState (changement de contexte ou cadence lente)
-    m.refreshLayout();
-    for (int k = 0; k < 2; ++k) m.refreshNow();
-    for (auto* od : findAll<OpticalDisplay>(m))
-      if (od->getDescription().contains("spectral [")) same = od->getDescription().contains("Same domain") && !od->getDescription().contains("NOT arbitrated");
-    const bool ok = crt == 0 && coreStatic && coreTip && estimateRows == 0 && cd06 && envUse == 0 && cross && same && srcZ;
+    host.removeChildComponent(&m);
+    host.removeFromDesktop();
+    const bool ok = crt == 0 && coreStatic && coreTip && estimateRows == 0 && cd06 && envUse == 0 && cross && same && srcZ && spectral;
     TK_CHECK(ok);
     tk::result("TEL-CD", ok,
                "CD-03 primitives CRT dans les peintres %d ; CD-04 Core STATIC PREVIEW %d (infobulle illustrative %d), donnees ESTIMATE %d ; CD-06 INDICATIVE et bande %d ; "
-               "CD-07 lectures d'etape ou de niveau d'enveloppe %d ; CD-08 restriction non arbitree signalee %d, meme domaine sans signalement %d, source de l'ordre Z (parametres) %d",
-               crt, coreStatic, coreTip, estimateRows, cd06, envUse, cross, same, srcZ);
+               "CD-07 lectures d'etape ou de niveau d'enveloppe %d ; CD-08 ordre fixe %d, meme domaine dans les deux sens %d, source de l'ordre Z (parametres) %d, SPECTRAL %d",
+               crt, coreStatic, coreTip, estimateRows, cd06, envUse, cross, same, srcZ, spectral);
   }
 }

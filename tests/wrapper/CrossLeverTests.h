@@ -48,14 +48,14 @@ static int testCrossLevers(const char* directory) {
     return result;
   };
   const auto choice = [&](ParamId id) {
-    MicroChoice* result=nullptr;
-    walk([&](juce::Component& c) { if (auto* q=dynamic_cast<MicroChoice*>(&c); q&&q->boundId()==id&&q->isShowing()) result=q; });
+    SynapticTrack* result=nullptr;
+    walk([&](juce::Component& c) { if (auto* q=dynamic_cast<SynapticTrack*>(&c); q&&q->boundId()==id&&q->isShowing()) result=q; });
     return result;
   };
-  const auto mouse = [](juce::Component& c,juce::Point<float> pos,juce::Point<float> down,bool dragged) {
+  const auto mouse = [](juce::Component& c,juce::Point<float> pos,juce::Point<float> down,bool dragged,bool right=false) {
     const auto now=juce::Time::getCurrentTime();
     return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),pos,
-        juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),0,0,0,0,0,&c,&c,now,down,now,1,dragged);
+        juce::ModifierKeys(right?juce::ModifierKeys::rightButtonModifier:juce::ModifierKeys::leftButtonModifier),0,0,0,0,0,&c,&c,now,down,now,1,dragged);
   };
   const auto click = [&](juce::Component& c,juce::Point<float> pos) {
     c.mouseDown(mouse(c,pos,pos,false)); c.mouseUp(mouse(c,pos,pos,false)); TK_CHECK(pump()); refresh();
@@ -83,8 +83,8 @@ static int testCrossLevers(const char* directory) {
   refresh(); TK_CHECK(m->getWidth()==1440&&m->getHeight()==900&&m->zoomPercent()==100);
   const auto initial=p.snapshotState();
   int choices=0;
-  for(int tab=0;tab<6;++tab) {
-    m->showSubTab(1,tab); refresh();
+  for(int tab=0;tab<6;++tab) for(int sub=0;sub<(tab==0?3:1);++sub) {
+    m->showSubContext(1,tab,sub); refresh();
     bool contained=true;
     walk([&](juce::Component& c) {
       if(!c.isShowing()||!m->currentView()->isParentOf(&c)) return;
@@ -95,27 +95,35 @@ static int testCrossLevers(const char* directory) {
       }
       if(auto* q=dynamic_cast<SynapticTrack*>(&c)) {
         ++choices; TK_CHECK(!paramModulatable(q->boundId()));
-        TK_CHECK(q->optionsShown().size()==choiceCount(q->boundId()));
+        if (q->boundId()==ParamId::WtZFund || q->boundId()==ParamId::WtZGain) {
+          const juce::StringArray expected{"OFF","ON"};
+          TK_CHECK(q->optionsShown()==expected);
+        } else TK_CHECK(q->optionsShown().size()==choiceCount(q->boundId()));
       }
       if(dynamic_cast<BoundControl*>(&c)&&!dynamic_cast<CurveHandle*>(&c))
         contained&=c.getParentComponent()->getLocalBounds().contains(c.getBounds());
     });
     TK_CHECK(contained); TK_CHECK(p.snapshotState()==initial);
-    save(*m,"1440x900-sound-design-"+juce::String(tab));
+    save(*m,"1440x900-sound-design-"+juce::String(tab)+(sub?"-"+juce::String(sub):juce::String()));
   }
   TK_CHECK(choices>30);
 
   // The original dropdown opens without writing a parameter. Keyboard selection
   // remains an ordinary discrete edit with one Undo, including lists >7 choices.
-  m->showSubTab(1,0); refresh();
+  m->showSubContext(1,0,0); refresh();
   juce::ComboBox* bank=nullptr;
   walk([&](juce::Component& c) { if(c.isShowing()&&c.getTitle()=="Wavetable bank") bank=dynamic_cast<juce::ComboBox*>(&c); });
   TK_CHECK(bank&&bank->getNumItems()>=30);
   for(auto id:{ParamId::WtXBound,ParamId::WtZAType}) {
+    m->showSubContext(1,0,id==ParamId::WtXBound?0:1); refresh();
     auto* dropdown=choice(id); TK_CHECK(dropdown!=nullptr);
     if(!dropdown)continue;
     const auto before=p.snapshotState();
-    click(*dropdown,dropdown->box().getCentre());
+    const auto middle=dropdown->getLocalBounds().toFloat().getCentre();
+    if(id==ParamId::WtXBound) {
+      auto event=mouse(*dropdown,middle,middle,false,true);
+      dropdown->mouseDown(event);dropdown->mouseUp(event);TK_CHECK(pump());refresh();
+    } else click(*dropdown,middle);
     TK_CHECK(juce::PopupMenu::dismissAllActiveMenus());TK_CHECK(pump());
     TK_CHECK(p.snapshotState()==before);
     dropdown->keyPressed(juce::KeyPress(juce::KeyPress::endKey)); refresh();
@@ -213,10 +221,10 @@ static int testCrossLevers(const char* directory) {
   }
   save(*m,"1440x900-cross-levers");
 
-  m->setSize(960,760); host.setSize(960,760); m->showSubTab(1,2); refresh();
-  save(*m,"960x760-cross-levers");
+  m->setSize(1920,1200); host.setSize(1920,1200); m->showSubTab(1,2); refresh();
+  save(*m,"1920x1200-cross-levers");
   const auto small=p.snapshotState();
-  for(int tab=0;tab<6;++tab) {m->showSubTab(1,tab);refresh();}
+  for(int tab=0;tab<6;++tab) for(int sub=0;sub<(tab==0?3:1);++sub) {m->showSubContext(1,tab,sub);refresh();}
   TK_CHECK(p.snapshotState()==small);
   m->setSize(1440,900); host.setSize(1440,900); m->showSubTab(1,0); refresh();
   p.editorBeingDeleted(editor.get()); editor.reset(); host.removeFromDesktop();

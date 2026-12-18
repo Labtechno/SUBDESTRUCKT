@@ -52,6 +52,7 @@ const Text* find(const juce::String& ref);
 // Rotate, CrossPad, Modes et ModesList validées le 2026-12-05 à 1 h 40 (cahier des charges §14)
 enum class Gest {
   None,
+  Detent, WaveMap, WaveView,
   Knob,          // bouton rotatif (NEXUS)
   Choice,        // sélecteur compact (MICRO CHOICE) et sélecteur en liste
   Segments,      // sélecteur à segments (SYNAPTIC TRACK, ENGINEERING › VOICE / TUNING)

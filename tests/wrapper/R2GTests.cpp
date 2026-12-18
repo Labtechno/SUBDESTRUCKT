@@ -1453,7 +1453,7 @@ void testR2GProdB() {
     bool insp;
     int expect;  // largeur mesurée en G-02 (runs 91, Linux)
   };
-  const Size sizes[] = {{"1440 x 900, Inspector ouvert", 1440, 900, true, 856}, {"1440 x 900, Inspector ferme", 1440, 900, false, 1156}, {"960 x 640", 960, 640, false, 676}};
+  const Size sizes[] = {{"1440 x 900, Inspector ouvert", 1440, 900, true, 856}, {"1440 x 900, Inspector ferme", 1440, 900, false, 1156}, {"1920 x 1200", 1920, 1200, false, 1636}};
   std::vector<std::string> bad;
   juce::String cost = "largeur_px;echelle;rafraichissement_median_ms;rafraichissement_max_ms;aire_mediane_px;n;dessin_complet_ms\n";
   std::vector<double> scale2Medians;

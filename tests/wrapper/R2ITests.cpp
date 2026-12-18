@@ -188,7 +188,7 @@ void testTooltips() {
   int contexts = 0, tensorContexts = 0;
   std::set<juce::String> legacyTexts;
   std::set<juce::String> tensorTexts;
-  for (const auto sz : kSizes)
+  for (const auto sz : {juce::Point<int>{2560,1600},{1440,900},{1920,1200}})
     for (bool insp : {false, true}) {
       rig.size(sz.x, sz.y);
       rig.m->setInspectorOpen(insp);
@@ -258,7 +258,7 @@ void testTooltips() {
       if (d.getNumLines() > a.getNumLines()) ++oldCut;  // une ligne de plus que la hauteur calculée : dernière ligne coupée
     }
   }
-  const bool ok1 = contexts == 6 * 40 && tensorContexts == 6 * 4 && legacyTexts.size() > 20 && tensorTexts.size() > 20 &&
+  const bool ok1 = contexts == 6 * 42 && tensorContexts == 6 * 4 && legacyTexts.size() > 20 && tensorTexts.size() > 20 &&
                    cut == 0 && boundsBad == 0 && wide == 0;
   TK_CHECK(ok1);
   tk::result("RI-TIP-01", ok1, "%d bulles distinctes relevees dans %d contextes (3 tailles x Inspector ferme et ouvert, dont %d contextes TENSOR) : texte rendu hors de la bulle %d, bornes differentes de la mise en page %d, TENSOR au-dela de 360 px %d%s",
@@ -295,7 +295,7 @@ void testEnvelopeV2(Rig& rig) {
   std::set<int> widths;
   std::string firstBad;
   static const ParamId kSync[5] = {ParamId::AmpSync, ParamId::EnvWtSync, ParamId::EnvFmSync, ParamId::EnvAux1Sync, ParamId::EnvAux2Sync};
-  for (const auto sz : kSizes) {
+  for (const auto sz : {juce::Point<int>{2560,1600},{1440,900},{1920,1200}}) {
     rig.size(sz.x, sz.y);
     rig.go(1, 2);  // MODULATION (ancien numérotage, traduit par nom)
     const auto eds = showing<TimeEnvelopeEditor>(*rig.m);

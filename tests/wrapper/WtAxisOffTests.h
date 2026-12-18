@@ -58,6 +58,7 @@ static int testWtAxisOff(const char* directory) {
       m->showSubTab(space, 0); refresh();
       bool flags = true, editable = true, colours = true, explanations = true;
       for (int i = 0; i < 3; ++i) {
+        if (space==1) { m->showSubContext(1,0,i==2 ? 1 : 0); refresh(); }
         auto* k = find(axes[i]);
         if (!k) { flags = editable = colours = explanations = false; continue; }
         flags &= k->inactive() != active[i];
@@ -72,6 +73,10 @@ static int testWtAxisOff(const char* directory) {
       }
       std::printf("WT-AXIS-OFF %s page=%d flags=%d editable=%d appearance=%d explanations=%d\n", stage, space, flags, editable, colours, explanations);
       TK_CHECK(flags); TK_CHECK(editable); TK_CHECK(colours); TK_CHECK(explanations);
+      if (space==1) {
+        if (capture) save(juce::String(stage) + "-transform-1440x900");
+        m->showSubContext(1,0,0); refresh();
+      }
       if (capture) save(juce::String(stage) + (space == 0 ? "-performance-1440x900" : "-wavetable-1440x900"));
     }
     TK_CHECK(p.snapshotState() == before);

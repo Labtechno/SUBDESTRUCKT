@@ -34,6 +34,12 @@
 #include "ui/r2/Labels.h"
 #include "ui/r2/R2Style.h"
 #include "ui/ZOrderDisplay.h"
+#include "ui/DisplayPrefs.h"
+#include "ui/PerfScreens.h"
+#include "ui/FocusVisible.h"
+#include "dsp/ZSpectral.h"
+#include "dsp/Fft.h"
+#include <cstring>
 
 namespace sbd::ui {
 
@@ -214,12 +220,15 @@ class LocatorFlash : public juce::Component, private juce::Timer {
   juce::uint32 start_ = 0;
 };
 
+#include "ui/u1/Displays.inc"
+#include "ui/u1/Components.inc"
+#include "ui/u1/Wavetable.inc"
+
 class SoundDesignView2 : public SpaceView {
  public:
   explicit SoundDesignView2(UiContext& c)
       : SpaceView(c),
         nav_(tok::cross),
-        wtPlate_("WAVETABLE", tok::wt),
         fmPlate_("FM / PM", tok::fm),
         crossLeft_(juce::String::fromUTF8("WT → FM · DOSER LES DESTINATIONS"), tok::cross),
         crossGrid_(juce::String::fromUTF8("FM → WT · CHOISIR LA CIBLE"), tok::cross),
@@ -227,7 +236,6 @@ class SoundDesignView2 : public SpaceView {
         lfoPlate_("MOUVEMENTS CYCLIQUES", tok::mod),
         rndPlate_(nomenclatureText("sound.mod.rnd", nomen::kTitle, juce::String::fromUTF8("RANDOM \xc2\xb7 CHAOS \xc2\xb7 FOLLOW")), tok::mod),
         fmInteractions_(c),
-        zDisp_(c),
         crossReset_(nomenclatureText("sound.cross.reset", nomen::kOut, "Cross Reset"), tok::cross),
         excite_(nomenclatureText("sound.chain.excite", nomen::kOut, "Excitation"), tok::text),
         capture_(nomenclatureText("sound.chain.capture", nomen::kOut, "Capturer gels"), tok::warn) {
@@ -253,12 +261,14 @@ class SoundDesignView2 : public SpaceView {
 
   int numTabs() const override { return ctx_.matrixPage ? 6 : 5; }
   // MM-4 : MODULATION a un second contexte, options des LFO montrées (exploration des commandes, UI04-COV / AX-01)
-  int numSubContexts(int tab) const override { return tab == 1 ? 16 : tab == 4 ? 2 : 1; }
+  int numSubContexts(int tab) const override { return tab == 0 ? 3 : tab == 1 ? 16 : tab == 4 ? 2 : 1; }
   juce::String subContextName(int tab, int sub) const override {
+    if (tab == 0) return wavetable_.title(sub);
     if (tab == 1) return "OP" + juce::String(sub / 4 + 1) + juce::String::fromUTF8(" → OP") + juce::String(sub % 4 + 1);
     return tab == 4 && sub == 1 ? juce::String("OPTIONS") : juce::String();
   }
   void showSubContext(int tab, int sub) override {
+    if (tab == 0) return wavetable_.select(sub);
     if (tab == 1) {
       const int s = juce::jlimit(0, 15, sub);
       fmInteractions_.selectSlot(routeSlot(s / 4 + 1, s % 4 + 1));
@@ -270,9 +280,9 @@ class SoundDesignView2 : public SpaceView {
   juce::String tabName(int k) const override {
     switch (juce::jlimit(0, numTabs() - 1, k)) {
       case 0:
-        return "WAVETABLE";
+        return nomenclatureText("sound.tab.wavetable", nomen::kTitle, "WAVETABLE");
       case 1:
-        return "FM";
+        return nomenclatureText("sound.tab.fm", nomen::kTitle, "FM");
       case 2:
         return "CROSS";
       case 3:
@@ -286,6 +296,7 @@ class SoundDesignView2 : public SpaceView {
     syncTabs();
     const int t = juce::jlimit(0, numTabs() - 1, k);
     if (t != tab_) cancelGestures();  // ENV-11 : page masquée = geste refermé
+    if (t != 0) wavetable_.close();
     tab_ = t;
     nav_.setCurrent(tab_);
     for (int i = 0; i < 5; ++i) pages_[static_cast<size_t>(i)].setVisible(pageTab(i) == tab_);
@@ -312,6 +323,7 @@ class SoundDesignView2 : public SpaceView {
   // R2-O (O-2) : commande visible d'une destination dans les quatre pages (page k), nullptr si aucune ; une commande
   // cachée (module d'un autre type, par exemple) ne compte pas (O-2d)
   juce::Component* findControl(ParamId id, int& page) const {
+    if (auto* c = wavetable_.control(id)) { page = 0; return c; }
     for (int k = 0; k < 5; ++k) {
       juce::Component* hit = nullptr;
       std::function<void(juce::Component&)> walk = [&](juce::Component& c) {
@@ -347,6 +359,7 @@ class SoundDesignView2 : public SpaceView {
     if (findControl(id, k) == nullptr) return false;
     if (ctx_.navigate) ctx_.navigate(1, k);
     else showTab(k);
+    if (k == 0) wavetable_.select(wavetable_.pageFor(id));
     auto* hit = findControl(id, k);  // après la navigation : mise en page à jour
     if (hit == nullptr) return false;
     if (auto* vp = findParentComponentOfClass<juce::Viewport>(); vp != nullptr && vp->getViewedComponent() != nullptr) {
@@ -392,6 +405,7 @@ class SoundDesignView2 : public SpaceView {
   static constexpr int kFullPageW = 1180;  // viewport width after outer margins and scrollbar
   static bool full(int pageW) { return pageW >= kFullPageW; }
   void cancelGestures() override {
+    wavetable_.finish();
     for (auto& e : envEd_) e->closeGesture();
     if(matrixPage_)matrixPage_->closeGestures();
     fmInteractions_.cancelGestures();
@@ -399,15 +413,7 @@ class SoundDesignView2 : public SpaceView {
 
   void refreshState() override {
     const auto pv = ctx_.proc.parameters().values();
-    // banque active (les banques de l'utilisateur apparaissent à leur création)
-    const auto cur = ctx_.proc.currentBank();
-    for (const auto& u : UserBanks::ids())
-      if (std::find(bankIds_.begin(), bankIds_.end(), u) == bankIds_.end()) {
-        bankIds_.push_back(u);
-        bank_.addItem(juce::String(resolveBank(u)->name()) + " [user]", static_cast<int>(bankIds_.size()));
-      }
-    for (size_t k = 0; k < bankIds_.size(); ++k)
-      if (bankIds_[k] == cur) bank_.setSelectedId(static_cast<int>(k) + 1, juce::dontSendNotification);
+    wavetable_.syncBank();
     // modules de PROCESS : réglages du type actif, dans l'ordre réel de chaque chaîne (filtre avant ou après les
     // destructions) ; rien ne change dans une chaîne pendant un geste sur une de ses commandes (WS-S02) : différé au tick
     bool rebuilt = false;
@@ -428,7 +434,7 @@ class SoundDesignView2 : public SpaceView {
       lfoEd_[static_cast<size_t>(k)]->setCurve(cv);
     }
     fmInteractions_.refresh();
-    zDisp_.refresh();
+    if (tab_ == 0) wavetable_.refresh();
     // texte du SIGNAL FLOW conservé pour l'accessibilité (même texte que le SOUND DESIGN en service)
     const juce::String text = juce::String::fromUTF8("( WT \xe2\x80\xba balance \xe2\x80\xba [WT chain] )  +  ( FM \xe2\x80\xba balance \xe2\x80\xba [FM chain] )  \xe2\x80\xba  Cross Audio (") +
                               juce::String(choiceLabel(ParamId::CrossAudioMode, pv.choice(ParamId::CrossAudioMode))) +
@@ -448,6 +454,7 @@ class SoundDesignView2 : public SpaceView {
   }
   // G-03a (TEL-04) : collecte des captures demandées, éditeur affiché ou masqué
   void background() override {
+    wavetable_.background();
     if (capturePending_ > 0) {
       --capturePending_;
       ctx_.proc.collectCaptures(0x3Fu);
@@ -469,7 +476,7 @@ class SoundDesignView2 : public SpaceView {
     if (++ticks_ % 6 == 0) refreshState();  // cadence lente : état changé hors de l'hôte (préréglage, Undo, automation)
     if (tab_ == 0 || tab_ == 1) {           // réseau (profondeurs effectives, mode OFF) et ordre Z : repeints seulement s'ils changent
       fmInteractions_.refresh();
-      zDisp_.refresh();
+      if (tab_ == 0) wavetable_.refresh();
     }
     if (tab_ == 3) flow_.tick();
     if (tab_ == 4) {
@@ -493,6 +500,7 @@ class SoundDesignView2 : public SpaceView {
     nav_.setBounds(r.removeFromTop(kNavH));
     r.removeFromTop(kNavGap);
     for (auto& p : pages_) p.setBounds(r);
+    pages_[0].setBounds(r.withTrimmedTop(0).withY(r.getY()-1).withHeight(r.getHeight()+1));
     if (matrixPage_ != nullptr) matrixPage_->setBounds(full(r.getWidth()) ? r : r.withHeight(matrixPage_->stackedHeight(r.getWidth())));
     if (full(r.getWidth())) {
       layoutWavetable(pages_[0].getLocalBounds(), true);
@@ -554,64 +562,9 @@ class SoundDesignView2 : public SpaceView {
     std::vector<ModGrip*> grips;  // R2-O (O-1c) : poignées des sources de la section (aléatoires, chaos, suiveurs)
   };
   void buildEngines() {
-    auto& pg = pages_[0];
-    pg.addAndMakeVisible(wtPlate_);
-    pages_[4].addAndMakeVisible(fmPlate_);
-    const char* wtTitles[] = {"CHOISIR & PARCOURIR", "TRANSFORMER", "ACCORDER & DOSER"};
-    for (int k = 0; k < 3; ++k) {
-      wtColumns_[k] = std::make_unique<Plate>(wtTitles[k], tok::wt);
-      wtPlate_.addAndMakeVisible(*wtColumns_[k]);
-    }
-    wtLinks_[0] = &own<WorkflowLinks>(*wtColumns_[0], [this](juce::Graphics& g) {
-      if (wtSecs_.empty()) return;
-      g.setColour(day::graphite.withAlpha(0.5f));
-      for (int k = 0; k < 2; ++k) {
-        const auto control = wtSecs_[0].items[k]->getBounds();
-        g.drawLine(float(control.getCentreX()), float(control.getBottom()), float(control.getCentreX()), float(wtCards_[k]->getY()), 1.5f);
-      }
-    });
-    wtLinks_[1] = &own<WorkflowLinks>(*wtColumns_[1], [this](juce::Graphics& g) {
-      if (wtSecs_.size() < 4) return;
-      const auto z = wtSecs_[3].items[0]->getBounds();
-      const float y = float(wtCards_[3]->getY() - 6), x = float(z.getCentreX());
-      g.setColour(day::cyan.darker(0.2f));
-      g.drawLine(x, float(z.getBottom()), x, y, 2.0f);
-      for (int k = 3; k < 5; ++k) {
-        const float target = float(wtCards_[k]->getBounds().getCentreX());
-        g.drawLine(x, y, target, y, 2.0f);
-        g.drawLine(target, y, target, float(wtCards_[k]->getY()), 2.0f);
-      }
-    });
-    const char* cardNames[] = {"AXE X", "AXE Y", "LECTURE", "ZA", "ZB", "ACCORD & DEPART", "CARACTERE", "NIVEAU DANS LE MIX"};
-    for (int k = 0; k < 8; ++k) wtCards_[k] = &own<WorkflowCard>(*wtColumns_[k < 3 ? 0 : k < 5 ? 1 : 2], cardNames[k]);
     using P = ParamId;
-    const auto sec = [this](int col, const char* t, std::initializer_list<Item> items) {
-      Section s;
-      s.column = col;
-      s.label = &own<SectionLabel>(*wtColumns_[col], juce::String::fromUTF8(t));
-      fill(*wtColumns_[col], s.items, tok::wt, items);
-      wtSecs_.push_back(std::move(s));
-    };
-    sec(0, "Position", {{P::WtX, "X"}, {P::WtY, "Y"}});
-    sec(0, "Bounds and morphing", {{P::WtXBound, "X BOUND"}, {P::WtYBound, "Y BOUND"}, {P::WtXMorph, "X MORPH"}, {P::WtYMorph, "Y MORPH"}});
-    sec(0, "Playback", {{P::WtInterp, "INTERP"}, {P::WtRender, "RENDER"}});
-    sec(1, "Z shared", {{P::WtZ, "Z"}});
-    sec(1, "ZA transform", {{P::WtZAType, "TYPE"}, {P::WtZADepth, "DEPTH"}, {P::WtZACurve, "CURVE"}, {P::WtZAShape, "SHAPE"}});
-    sec(1, "ZB transform", {{P::WtZBType, "TYPE"}, {P::WtZBDepth, "DEPTH"}, {P::WtZBCurve, "CURVE"}, {P::WtZBShape, "SHAPE"}});
-    sec(1, "Preservation / order", {{P::WtZOrder, "ORDER"}, {P::WtZFund, "KEEP F0"}, {P::WtZGain, "GAIN CMP"}});
-    sec(2, "Pitch", {{P::WtCoarse, "COARSE"}, {P::WtFine, "FINE"}});
-    sec(2, "Phase and sync", {{P::WtPhaseMode, "PH MODE"}, {P::WtPhase, "PHASE"}, {P::WtSync, "SYNC"}, {P::WtSyncSrc, "SRC"}});
-    sec(2, "Character", {{P::WtChar, "CHAR"}, {P::WtCharMode, "PROFILE"}});
-    sec(2, "Output", {{P::WtLevel, "LVL"}});
-    for (const auto& id : FactoryBanks::ids()) bankIds_.push_back(id), bank_.addItem(FactoryBanks::displayName(id), static_cast<int>(bankIds_.size()));
-    bank_.setTitle("Wavetable bank");
-    bank_.setTooltip(juce::String::fromUTF8("Active bank (immutable; editing: Engineering \xe2\x80\xba Bank Laboratory)"));
-    help::tag(bank_, "ui.sd.bank", help::Gest::BankList);  // R2-P : nom de la banque affiché, la bulle dit ce que c'est
-    bank_.onChange = [this] {
-      const int k = bank_.getSelectedId() - 1;
-      if (k >= 0 && k < static_cast<int>(bankIds_.size()) && bankIds_[static_cast<size_t>(k)] != ctx_.proc.currentBank()) ctx_.proc.setBank(bankIds_[static_cast<size_t>(k)]);
-    };
-    wtColumns_[0]->addAndMakeVisible(bank_);
+    pages_[0].addAndMakeVisible(wavetable_);
+    pages_[4].addAndMakeVisible(fmPlate_);
     // FM : quatre opérateurs (18 réglages chacun), matrice source -> destination, réglages communs, réseau (lecture)
     // LEVEL et RATIO de chaque opérateur sont en tête de table ; les 16 autres suivent TUNE, bloc par opérateur
     const auto opParam = [](int op, ParamId p1) {
@@ -642,89 +595,12 @@ class SoundDesignView2 : public SpaceView {
     grainNote_->setJustificationType(juce::Justification::centred);
     grainNote_->setInterceptsMouseClicks(false, false);
     grainNote_->setComponentID("fm.grain.note");
-    wtColumns_[1]->addAndMakeVisible(zDisp_);
     fmPlate_.addAndMakeVisible(fmInteractions_);
   }
   int layoutWavetable(juce::Rectangle<int> r, bool apply) {
-    const bool wide = r.getWidth() >= 1050;
-    const int total = wide ? 770 : 3 * 790 + 16;
-    if (!apply) return total;
-    const int h = wide && r.getHeight() < 2000 ? std::max(total, std::min(r.getHeight(), 1000)) : 790;
-    wtPlate_.setBounds(r.withHeight(wide ? h : total));
-    const int side = (r.getWidth() - 16) * 30 / 100;
-    const int middle = r.getWidth() - 16 - 2 * side;
-    for (auto& sec : wtSecs_) sec.label->setVisible(false);
-    auto place = [](juce::Component& c, juce::Rectangle<int> cell, int w, int hh) {
-      c.setBounds(cell.withSizeKeepingCentre(std::min(w, cell.getWidth()), hh));
-    };
-    for (int c = 0; c < 3; ++c) {
-      auto& panel = *wtColumns_[c];
-      const int x = c == 0 ? 0 : c == 1 ? side + 8 : side + middle + 16;
-      panel.setBounds(wide ? x : 0, wide ? 0 : c * 798, wide ? (c == 1 ? middle : side) : r.getWidth(), h);
-      if (c < 2) wtLinks_[c]->setBounds(panel.getLocalBounds());
-      auto a = inner(panel);
-      if (c == 0) {
-        bank_.setBounds(a.removeFromTop(42).reduced(6, 0));
-        a.removeFromTop(12);
-        auto positions = a.removeFromTop(226);
-        const int half = positions.getWidth() / 2;
-        place(*wtSecs_[0].items[0], positions.removeFromLeft(half), 158, 204);
-        place(*wtSecs_[0].items[1], positions, 158, 204);
-        const int axisW = (a.getWidth() - 12) / 2;
-        auto axes = a.removeFromTop(192);
-        for (int axis = 0; axis < 2; ++axis) {
-          auto card = axes.withX(axes.getX() + axis * (axisW + 12)).withWidth(axisW);
-          wtCards_[axis]->setBounds(card);
-          card = card.reduced(12, 0).withTrimmedTop(44);
-          wtSecs_[1].items[axis]->setBounds(card.removeFromTop(66));
-          card.removeFromTop(8);
-          wtSecs_[1].items[axis + 2]->setBounds(card.removeFromTop(66));
-        }
-        a.removeFromTop(16);
-        wtCards_[2]->setBounds(a);
-        auto playback = a.reduced(14, 0).withTrimmedTop(42);
-        for (auto& control : wtSecs_[2].items) control->setBounds(playback.removeFromTop(64));
-      } else if (c == 1) {
-        place(*wtSecs_[3].items[0], a.removeFromTop(176), 152, 150);
-        a.removeFromTop(6);
-        auto transforms = a.removeFromTop(284);
-        const int tw = (transforms.getWidth() - 12) / 2;
-        for (int t = 0; t < 2; ++t) {
-          auto card = transforms.withX(transforms.getX() + t * (tw + 12)).withWidth(tw);
-          wtCards_[3 + t]->setBounds(card);
-          card = card.reduced(12, 0).withTrimmedTop(38);
-          for (auto& control : wtSecs_[4 + t].items) control->setBounds(card.removeFromTop(60));
-        }
-        a.removeFromTop(10);
-        auto order = a.removeFromTop(66);
-        const int ow = order.getWidth() / 3;
-        for (auto& control : wtSecs_[6].items) control->setBounds(order.removeFromLeft(ow).reduced(5, 0));
-        a.removeFromTop(10);
-        zDisp_.setBounds(a);
-      } else {
-        auto pitch = a.removeFromTop(350);
-        wtCards_[5]->setBounds(pitch);
-        pitch = pitch.reduced(14, 0).withTrimmedTop(44);
-        auto tune = pitch.removeFromTop(136);
-        const int half = tune.getWidth() / 2;
-        place(*wtSecs_[7].items[0], tune.removeFromLeft(half), 130, 130);
-        place(*wtSecs_[7].items[1], tune, 130, 130);
-        pitch.removeFromTop(8);
-        const int pw = (pitch.getWidth() - 12) / 2;
-        for (int i = 0; i < 4; ++i) wtSecs_[8].items[i]->setBounds(pitch.getX() + (i % 2) * (pw + 12), pitch.getY() + (i / 2) * 72, pw, 66);
-        a.removeFromTop(14);
-        auto character = a.removeFromTop(150);
-        wtCards_[6]->setBounds(character);
-        character = character.reduced(14, 0).withTrimmedTop(42);
-        auto profile = character.removeFromLeft(character.getWidth() / 2);
-        wtSecs_[9].items[1]->setBounds(profile.withHeight(66));
-        place(*wtSecs_[9].items[0], character, 116, 100);
-        a.removeFromTop(14);
-        wtCards_[7]->setBounds(a);
-        place(*wtSecs_[10].items[0], a.withTrimmedTop(36), 136, 150);
-      }
-    }
-    return total;
+    const int minimum = wtpage::Page::required(r.getWidth());
+    if (apply) wavetable_.setBounds(0, 0, r.getWidth(), std::max(minimum, pages_[0].getHeight()));
+    return minimum-1;
   }
   int layoutFm(juce::Rectangle<int> r, bool apply) {
     const int n = r.getWidth() >= 1050 ? 4 : 2;
@@ -1432,9 +1308,7 @@ class SoundDesignView2 : public SpaceView {
   // ------------------------------------------------------------------ état
   TabStrip nav_;
   std::array<juce::Component, 5> pages_;
-  std::array<std::unique_ptr<Plate>, 3> wtColumns_;
-  std::array<WorkflowCard*, 8> wtCards_{};
-  std::array<WorkflowLinks*, 2> wtLinks_{};
+  wtpage::Page wavetable_{ctx_};
   std::array<ModuleBox*, 4> opCards_{};
   int tab_ = 0;
   int navTabs_ = 5;                          // R2-O (O-2) : onglets montrés (cinq avec l'interrupteur de la page MATRIX)
@@ -1444,12 +1318,10 @@ class SoundDesignView2 : public SpaceView {
   Plate crossMaster_{"MODULATION CROISEE", tok::cross}, crossAudio_{juce::String::fromUTF8("CROSS AUDIO · APRES LES CHAINES WT ET FM"), tok::cross};
   WorkflowCard* crossBusCard_ = nullptr;
   Caption *crossDirections_ = nullptr, *crossAudioIn_ = nullptr, *crossAudioOut_ = nullptr;
-  Plate wtPlate_, fmPlate_, crossLeft_, crossGrid_, envPlate_, lfoPlate_, rndPlate_;
-  std::vector<Section> wtSecs_, crossSecs_, rndSecs_;
+  Plate fmPlate_, crossLeft_, crossGrid_, envPlate_, lfoPlate_, rndPlate_;
+  std::vector<Section> crossSecs_, rndSecs_;
   std::vector<ModGrip*> grips_;  // R2-O (O-1c) : toutes les poignées de la vue (visibles avec l'interrupteur du lot)
   std::unique_ptr<ModLinksCounter> links_;  // R2-O (O-1e) : « Links n / 64 », en-tête de la plaque LFO
-  juce::ComboBox bank_;
-  std::vector<std::string> bankIds_;
   std::array<RowTag*, 4> opTag_{};
   std::array<Group, 4> ops_;
   std::array<std::array<SectionLabel*, 5>, 4> opSections_{};
@@ -1461,7 +1333,6 @@ class SoundDesignView2 : public SpaceView {
   std::array<Rule*, 4> rowRule_{};
   Caption* freqNote_ = nullptr;
   FmInteractionPanel fmInteractions_;
-  ZOrderDisplay zDisp_;
   ActionCell crossReset_, excite_, capture_;
   FlowPanel flow_{ctx_, nomenclatureText("sound.flow", nomen::kTitle, "FLUX DU SIGNAL"), juce::String::fromUTF8("actual engine order")};
   juce::String flowText_;

@@ -32,6 +32,7 @@
 #include <vector>
 
 #include "TestKit.h"
+#include "support/HeadlessPeer.h"
 #include "S7Compat.h"
 #include "core/Parameters.h"
 #include "plugin/PluginProcessor.h"
@@ -132,6 +133,7 @@ void runBlocks(SubdestrucktProcessor& p, int n) {
 void testB204Application() {
   std::fprintf(stderr, "[ARCH-UI-04-R2-B2-04 : application de la nomenclature R1]\n");
   std::set<std::string> trace;
+  int transformDraws = 0, missingW022 = 0;
   nomenclatureTrace(&trace);  // avant la construction : textes posés par les constructeurs compris
   auto pHeap = std::make_unique<SubdestrucktProcessor>();  // processeur complet : sur le tas
   auto& p = *pHeap;
@@ -153,6 +155,11 @@ void testB204Application() {
   auto* m = dynamic_cast<MainEditor*>(ed.get());
   std::map<std::string, std::set<std::string>> shown;     // (référence, famille) -> libellés peints
   std::map<std::string, std::set<std::string>> optShown;  // (référence, option) -> libellés d'option peints
+  // A2. Les variantes de WAVETABLE sont relevées uniquement sur la page montée.
+  // Les témoins MICRO CHOICE restent séparés de ces lectures de production.
+  std::map<std::string, std::set<std::string>> wtShown, wtOptions;
+  std::set<std::string> wtLists, wtZ;
+  int wtBad = 0;
   int controls = 0, contexts = 0, optionCountBad = 0, renders = 0, buttonsChecked = 0, buttonsBad = 0;
   std::string firstButtonBad;
   // boutons hors registre renommés en P1 (identifiants OD-01) : libellé tenu dans la géométrie de production
@@ -201,6 +208,25 @@ void testB204Application() {
     } else soundIds.insert(idx(b->boundId()));
     shown[k2(ref, b->labelFamily())].insert(b->labelShown().toStdString());
     const auto opts = b->optionsShown();
+    auto* parent = b->asComponent().getParentComponent();
+    if (parent && parent->getComponentID() == "u1.wavetable") {
+      const auto id = b->boundId();
+      const auto label = b->labelShown().toStdString();
+      wtShown[k2(ref, b->labelFamily())].insert(label);
+      const bool list = id == ParamId::WtZAType || id == ParamId::WtZBType;
+      const bool toggle = id == ParamId::WtZFund || id == ParamId::WtZGain;
+      const int count = choiceCount(id);
+      if (opts.size() != (toggle ? 2 : count) || (toggle && count != 0)) ++optionCountBad;
+      if (list) wtZ.insert(ref);
+      for (int i = 0; i < opts.size(); ++i) {
+        const auto key = k2(ref, std::to_string(i));
+        const juce::String value(toggle ? (i ? "ON" : "OFF") : choiceLabel(id, i));
+        if (opts[i] != (list ? value : value.toUpperCase())) ++wtBad;
+        wtOptions[key].insert(opts[i].toStdString());
+      }
+      if (count > 0) wtLists.insert(ref);
+      return;
+    }
     if (!opts.isEmpty()) {
       optionCountBad += opts.size() != choiceCount(b->boundId()) ? 1 : 0;
       for (int o = 0; o < opts.size(); ++o) optShown[k2(ref, std::to_string(o))].insert(opts[o].toStdString());
@@ -255,6 +281,14 @@ void testB204Application() {
           const auto name = m->contextName(s, t, k);
           if (perfOnly && !name.startsWith("PERFORMANCE")) continue;
           if (!all && !(name.startsWith("PERFORMANCE") || (s == 1 && t == 1) || name.contains("DIAGNOSTICS"))) continue;  // Performance, Traitements, Diagnostics
+          const bool transform = s == 1 && t == 0 && k == 1;
+          sbd::testsupport::TestHost host;
+          if (transform) {
+            host.setBounds(m->getBounds());
+            host.setVisible(true);
+            host.addToDesktop(0);
+            host.addAndMakeVisible(*m);
+          }
           m->showSubContext(s, t, k);
           m->refreshLayout();
           for (int r = 0; r < 6; ++r) m->refreshNow();  // cadences des vues (disposition, diagnostics, états)
@@ -283,7 +317,19 @@ void testB204Application() {
                 }
               }
           }
+          // W022 : les deux parties du titre doivent apparaître dans le même dessin.
+          std::set<std::string> frame;
+          if (transform) nomenclatureTrace(&frame);
           (void)m->createComponentSnapshot(m->getLocalBounds(), true, 1.0f);  // rendu réel : titres, HUD, en-têtes, états
+          if (transform) {
+            nomenclatureTrace(&trace);
+            host.removeChildComponent(m);
+            host.removeFromDesktop();
+            trace.insert(frame.begin(), frame.end());
+            ++transformDraws;
+            if (!frame.count(k2("sound.wtz.order.chain", "Z CHAIN")) ||
+                !frame.count(k2("sound.wtz.order.engine", "ACTUAL ENGINE ORDER"))) ++missingW022;
+          }
           ++renders;
         }
   };
@@ -297,8 +343,22 @@ void testB204Application() {
     // STANDARD : NEXUS S ; COMPACT : BALANCE et OUT GAIN en NEXUS S). Chacune est explorée.
     m->setInspectorOpen(false);
     visit(true, true, true);  // WIDE
+    m->setSize(2560, 1600);
+    visit(true, true, true);  // limite haute de production
     m->setSize(960, 640);
-    visit(true, true, true);  // COMPACT
+    visit(true, true, true);  // COMPACT isolé
+    // Les anciens noms d'option sont toujours vérifiés à l'identique sur
+    // le sélecteur d'origine. Ne jamais le compter comme une vue visitée.
+    for (int i = 0; i < kNumSoundParams; ++i) {
+      const auto id = static_cast<ParamId>(i);
+      const std::string ref(paramSpec(id).stableId);
+      if (!wtLists.count(ref)) continue;
+      MicroChoice legacy(m->context(), id, "TYPE", juce::Colours::white);
+      const auto options = legacy.optionsShown();
+      if (options.size() != choiceCount(id)) ++optionCountBad;
+      for (int n = 0; n < options.size(); ++n)
+        optShown[k2(ref, std::to_string(n))].insert(options[n].toStdString());
+    }
     m->setSize(1440, 900);
     m->setInspectorOpen(true);
     // L'Inspector peut ajouter une seconde famille (pattern et cinq
@@ -399,6 +459,26 @@ void testB204Application() {
     } else {  // arrêt ciblé : le libellé de production reste celui de la table (libellé actuel)
       validatedOfRef[e.option >= 0 ? k2(e.ref, std::to_string(e.option)) : k2(e.ref, e.family)].insert(e.current);
     }
+  std::map<std::string, std::string> wtCaptions;
+  int wtApplied = 0;
+  for (const auto& e : labels::table()) {
+    if (std::string(e.location).find("(U1 A2)") == std::string::npos) continue;
+    const std::string ref(e.ref);
+    if (outOfRegistry(e.family)) {
+      if (trace.count(k2(ref, e.shortLabel))) ++wtApplied;
+    } else {
+      const auto key = k2(ref, e.option < 0 ? std::string(e.family) : std::to_string(e.option));
+      const auto& actual = e.option < 0 ? wtShown : wtOptions;
+      if (actual.count(key) && actual.at(key) == std::set<std::string>{e.shortLabel}) {
+        ++wtApplied;
+        if (e.option < 0) wtCaptions.emplace(ref, e.shortLabel);
+      }
+    }
+  }
+  const bool wtExact = wtApplied == 100 && wtCaptions.size() == 29 && wtOptions.size() == 63 &&
+                       wtLists.size() == 15 && wtZ.size() == 2 && wtBad == 0;
+  tk::info("WAVETABLE : %d / 100, %d commandes, %d options, %d listes, %d types Z, %d ecarts",
+           wtApplied, int(wtCaptions.size()), int(wtOptions.size()), int(wtLists.size()), int(wtZ.size()), wtBad);
   struct Eval {
     int total = 0, appliedCtl = 0, appliedVariant = 0, appliedOpt = 0, appliedOut = 0, deferred = 0, missing = 0, notApplied = 0, retired = 0, retiredStill = 0;
     std::string firstMissing, firstNotApplied, firstRetiredStill;
@@ -427,6 +507,21 @@ void testB204Application() {
         }
         continue;
       }
+      if (ref == "sound.wtz.order" && fam == nomen::kOut && lab == "EFFECTIVE Z ORDER") {
+        if (transformDraws > 0 && missingW022 == 0) ++ev.appliedOut;
+        else {
+          ++ev.missing;
+          if (ev.firstMissing.empty()) ev.firstMissing = ref;
+          report("titre W022 incomplet", ref);
+        }
+        continue;
+      }
+      // L'ancien onglet ENGINES a deux successeurs, tous deux nécessaires.
+      if (ref == "sound.tab.engines" && lab == "ENGINES" &&
+          trace.count(k2("sound.tab.wavetable", "WAVETABLE")) && trace.count(k2("sound.tab.fm", "FM"))) {
+        ++ev.appliedOut;
+        continue;
+      }
       if (outOfRegistry(fam)) {
         if (deferredSet.count(ref) > 0) {
           ++ev.deferred;
@@ -446,16 +541,28 @@ void testB204Application() {
         continue;
       }
       if (e.option >= 0) {
-        auto it = optShown.find(k2(ref, std::to_string(e.option)));
-        if (it != optShown.end() && it->second.count(lab) > 0) {
+        const auto& pool = fam == "SYNAPTIC TRACK (U1)" ? wtOptions : optShown;
+        auto it = pool.find(k2(ref, std::to_string(e.option)));
+        if (it != pool.end() && it->second.count(lab) > 0) {
           ++ev.appliedOpt;
           continue;
         }
-        ++(it == optShown.end() ? ev.missing : ev.notApplied);
-        auto& first = it == optShown.end() ? ev.firstMissing : ev.firstNotApplied;
+        ++(it == pool.end() ? ev.missing : ev.notApplied);
+        auto& first = it == pool.end() ? ev.firstMissing : ev.firstNotApplied;
         if (first.empty()) first = ref + "#" + std::to_string(e.option) + " (" + lab + ")";
-        report(it == optShown.end() ? "absente" : "non appliquee", ref + "#" + std::to_string(e.option) + " (" + lab + ")");
+        report(it == pool.end() ? "absente" : "non appliquee", ref + "#" + std::to_string(e.option) + " (" + lab + ")");
         continue;
+      }
+      // R2-M vers WAVETABLE. Toutes les correspondances restent nominatives.
+      if (fam == "MICRO CHOICE" && std::string(e.location) == "SOUND DESIGN / ENGINES (R2-M)" && wtCaptions.count(ref)) {
+        const std::map<std::string, std::string> changed{{"X BOUND","BOUND"},{"Y BOUND","BOUND"},
+          {"X MORPH","MORPH"},{"Y MORPH","MORPH"}};
+        const auto expected = lab == "TYPE" ? (ref == "wt.za.type" ? "A" : "B") :
+                              changed.count(lab) ? changed.at(lab) : lab;
+        if (wtCaptions.at(ref) == expected) {
+          ++ev.appliedVariant;
+          continue;
+        }
       }
       auto it = shown.find(k2(ref, fam));
       if (it != shown.end() && it->second.count(lab) > 0) {
@@ -481,6 +588,7 @@ void testB204Application() {
     }
     return ev;
   };
+  tk::info("W022 : %d dessins TRANSFORM, %d titres incomplets", transformDraws, missingW022);
   const auto p1 = evaluate(true, deferredP1(), "P1-APPLY");
   const auto all = evaluate(false, deferredAll(), "B204-APPLY");
   // bijection (NAM-03) : tout libellé peint d'une commande liée ou d'une option provient de la table (libellé validé de sa
@@ -492,7 +600,7 @@ void testB204Application() {
   int outsideTable = 0;
   std::string firstOutside;
   const auto macroNames = p.macroNames();
-  for (const auto* pool : {&shown, &optShown})
+  for (const auto* pool : {&shown, &optShown, &wtOptions})
     for (const auto& [key, labs] : *pool)
       for (const auto& l : labs) {
         auto v = validatedOfRef.find(key);
@@ -541,11 +649,11 @@ void testB204Application() {
   tk::info("P1-APPLY / B204-APPLY : son %d, T5 %d commandes, %d alias, %d legendes, %d options, %d hors registre montes, %d contextes, %d etats, %d ecarts",
            int(soundIds.size()), int(tensorIds.size()), int(aliases.size()), int(tensorLabels.size()),
            int(tensorOptions.size()), int(mounted.size()), t5Contexts, t5States, t5Bad);
-  const bool invariants = t5Exact && soundIds.size() == 735 && m != nullptr && hostBad == 0 && params.size() == kNumParams && optionCountBad == 0 && buttonsBad == 0 && buttonsChecked > 0;
+  const bool invariants = wtExact && t5Exact && soundIds.size() == 735 && m != nullptr && hostBad == 0 && params.size() == kNumParams && optionCountBad == 0 && buttonsBad == 0 && buttonsChecked > 0;
   {
     const int applied = p1.appliedCtl + p1.appliedVariant + p1.appliedOpt + p1.appliedOut;
     const bool closed = p1.deferredSeen == deferredP1();
-    const bool ok = invariants && p1.total == 324 + 2 + 9 /* R2-K : K-LABEL-ADDITIONS.csv, 9 P1 */ + 89 /* R2-M : M-LABEL-ADDITIONS.csv, 89 P1 */ && applied + p1.deferred + p1.retired == p1.total && p1.missing == 0 && p1.notApplied == 0 && closed && p1.retiredStill == 0;
+    const bool ok = invariants && p1.total == 324 + 2 + 9 /* R2-K : K-LABEL-ADDITIONS.csv, 9 P1 */ + 89 /* R2-M : M-LABEL-ADDITIONS.csv, 89 P1 */ && applied + p1.deferred + p1.retired == p1.total && p1.retired == 240 && p1.missing == 0 && p1.notApplied == 0 && closed && p1.retiredStill == 0;
     TK_CHECK(ok);
     tk::result("P1-APPLY", ok,
                "%d occurrences P1 : appliquees %d (commandes %d dont %d par leur variante d'emplacement, options %d, textes hors registre %d), sans element de production %d "
@@ -561,7 +669,7 @@ void testB204Application() {
     const bool closed = all.deferredSeen == deferredAll();
     const bool retiredClosed = all.retiredSeen == retiredR2J() && all.retiredStill == 0;  // liste R2-J fermée : chaque ligne retrouvée, absente
     const bool ok = invariants && all.total == 2214 + 2 + 66 /* R2-K : K-LABEL-ADDITIONS.csv */ + 630 /* R2-M : M-LABEL-ADDITIONS.csv */ +
-                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 230 /* T5 */ + 1 /* T5b */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
+                                         20 /* MM-4 : MM4-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 25 /* R2-T : T-LABEL-ADDITIONS.csv (adaptation déclarée) */ + 230 /* T5 */ + 1 /* T5b */ + 100 /* U1 A2 */ && applied + all.deferred + all.retired == all.total && all.missing == 0 && all.notApplied == 0 && closed && outsideTable == 0 &&
                     held == 0 && retiredClosed;
     TK_CHECK(ok);
     tk::result("B204-APPLY", ok,
@@ -572,11 +680,11 @@ void testB204Application() {
                all.firstNotApplied.c_str(), outsideTable, firstOutside.empty() ? "" : " premier ", firstOutside.c_str(), held);
   }
   {
-    const bool ok = zOptions == 18 && zNameBad == 0 && zSeen > 0 && zR1 == zSeen && zFitsBad == 0;
+    const bool ok = wtExact && zOptions == 18 && zNameBad == 0 && zSeen > 0 && zR1 == zSeen && zFitsBad == 0;
     TK_CHECK(ok);
     for (const auto& [why, n] : zBlock) tk::info("Z-NAMES : liste de type Z en rendu 0.4.1 (%d releves) : %s", n, why.c_str());
     tk::result("Z-NAMES", ok,
-               "DB2-13 = A (listes de type Z a 180 px ; nouveau SOUND DESIGN : selecteur compact, decision R2-M) : %d options de type Z (16 noms complets et OFF x 2), "
+               "DB2-13 = A (temoin MICRO CHOICE et listes de TRANSFORM) : %d options de type Z (16 noms complets et OFF x 2), "
                "nom valide peint %d, ecarts %d%s%s ; selecteurs Z releves %d, gabarit R1 ou MICRO CHOICE %d, troncatures %d",
                zOptions, zOptions - zNameBad, zNameBad, firstZBad.empty() ? "" : " premier ", firstZBad.c_str(), zSeen, zR1, zFitsBad);
   }

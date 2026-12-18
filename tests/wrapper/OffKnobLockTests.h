@@ -156,6 +156,7 @@ static int testOffKnobLock(const char* directory) {
   retainedValue(ParamId::WtX,"wavetable-x",[&]{ TK_CHECK(p.setBank("factory:basic")); });
   retainedValue(ParamId::WtY,"wavetable-y",[&]{ TK_CHECK(p.setBank("factory:metal")); });
   hostSet(ParamId::WtZAType,0); hostSet(ParamId::WtZBType,0); hostSet(ParamId::WtZADepth,1);
+  m->showSubContext(1,0,1); refresh();
   retainedValue(ParamId::WtZ,"wavetable-z",[&]{ hostSet(ParamId::WtZAType,1); });
   m->showSubTab(1,2); refresh(); hostSet(ParamId::CrossDir,0); hostSet(ParamId::CrossFwd,1); hostSet(ParamId::CrossMaster,0);
   bool routePresent = false; for (const auto& r : p.currentRoutes()) routePresent |= r.src == kNodeWT && r.dst == kNodeOP1;

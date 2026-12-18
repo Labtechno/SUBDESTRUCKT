@@ -284,12 +284,12 @@ void testCoverageR1() {
   int t5Contexts = 0, t5Bad = 0, menus = 0, targets = 0, switches = 0;
   std::set<std::string> parameterSet;
   std::map<std::string, int> lots;
-  for (auto sz : {std::pair<int, int>{1440, 900}, {960, 640}, {1920, 1200}})
+  for (auto sz : {std::pair<int, int>{1440, 900}, {2560, 1600}, {1920, 1200}})
     for (int z : {75, 100, 125, 150}) {
       ++configs;
       m.setSize(sz.first, sz.second);
       m.setZoomPercent(z);
-      m.setInspectorOpen(sz.first >= 1200);
+      m.setInspectorOpen(sz.first != 2560);  // J2 : état fermé de la deuxième configuration
       const std::string cfg = std::to_string(sz.first) + "x" + std::to_string(sz.second);
       for (int s = 0; s < 4; ++s)
         for (int t = 0; t < m.numTabs(s); ++t)
@@ -412,7 +412,7 @@ void testCoverageR1() {
     return false;
   };
   for (int f = 0; f < nf; ++f) allSeen = allSeen && (seen[f] > 0 || publishedZero(f));
-  const bool tensorOk = configs == 12 && contexts == 432 && t5Contexts == 48 &&
+  const bool tensorOk = configs == 12 && contexts == 456 && t5Contexts == 48 &&
                         menus == 6 * 48 && parameterSet.size() == 47 && parameterSet.count("tensor.enabled") && switches == 48 && t5Bad == 0 &&
                         t5Seen[static_cast<int>(Fam::Panic)] == 48;
   juce::String extra;

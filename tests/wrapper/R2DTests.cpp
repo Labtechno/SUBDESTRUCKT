@@ -100,14 +100,15 @@ void wsLayoutV2(SdRig& rig) {
   {
     int configs = 0, cases = 0, hOver = 0, hOverNominal = 0, innerH = 0, belowMin = 0;
     std::string first;
-    const juce::Point<int> sizes[] = {{1920, 1200}, {1440, 900}, {1180, 760}, {960, 640}};
+    const juce::Point<int> sizes[] = {{1920, 1200}, {1440, 900}, {1600, 1000}, {2560, 1600}};
     for (const auto sz : sizes)
       for (bool insp : {false, true})
         for (int z : {75, 100, 150}) {
           rig.configure(sz.x, sz.y, insp, z);
           ++configs;
-          for (int tab = 0; tab < rig.m->numTabs(1); ++tab) {
-            rig.m->showSubTab(1, tab);
+          for (int tab = 0; tab < rig.m->numTabs(1); ++tab)
+          for (int sub = 0; sub < (tab == 0 ? 3 : 1); ++sub) {
+            rig.m->showSubContext(1, tab, sub);
             rig.m->refreshLayout();
             auto* view = rig.m->currentView();
             if (view == nullptr) continue;
@@ -135,16 +136,16 @@ void wsLayoutV2(SdRig& rig) {
     const bool ok7 = cases > 0 && hOverNominal == 0 && innerH == 0;
     TK_CHECK(ok7);
     tk::result("WS-S07", ok7,
-               "nouvelle vue (4 pages) : nominal 1440x900, Inspector ancre, zoom 100 : vue plus large que sa fenetre %d cas ; zones internes a defilement horizontal (toutes configurations) %d",
+               "nouvelle vue (6 pages dont 3 selections WAVETABLE) : nominal 1440x900, Inspector ancre, zoom 100 : vue plus large que sa fenetre %d cas ; zones internes a defilement horizontal (toutes configurations) %d",
                hOverNominal, innerH);
     const bool ok8 = cases > 0 && hOver == 0 && innerH == 0;
     TK_CHECK(ok8);
     tk::result("WS-S08", ok8,
-               "nouvelle vue : %d configurations (4 fenetres x Inspector x zooms 75, 100, 150), %d cas de largeur logique >= 640 px (4 pages) : vue plus large que sa fenetre ou "
+               "nouvelle vue : %d configurations (4 fenetres x Inspector x zooms 75, 100, 150), %d cas de largeur logique >= 640 px (6 pages dont 3 selections WAVETABLE) : vue plus large que sa fenetre ou "
                "defilement horizontal %d ; zones internes a defilement horizontal %d ; sous 640 px (hors critere) %d%s%s",
                configs, cases, hOver, innerH, belowMin, first.empty() ? "" : " ; premier : ", first.c_str());
   }
-  // WS-S05 : aucune commande recréée ni reparentée par un changement de page ou le passage pleine largeur -> pile -> pleine largeur
+  // WS-S05 : aucune commande recréée ni reparentée par un changement de page ou le passage minimum -> agrandissement -> minimum
   const auto snapshot = [&] {
     std::vector<std::pair<juce::Component*, juce::Component*>> v;
     if (auto* view = rig.m->currentView())
@@ -155,8 +156,8 @@ void wsLayoutV2(SdRig& rig) {
     return v;
   };
   const auto pages = [&] {
-    for (int t = 0; t < 4; ++t) {
-      rig.m->showSubTab(1, t);
+    for (int t = 0; t < kSdPages; ++t) for (int sub = 0; sub < (t == 0 ? 3 : 1); ++sub) {
+      rig.m->showSubContext(1, t, sub);
       rig.m->refreshLayout();
     }
   };
@@ -165,9 +166,9 @@ void wsLayoutV2(SdRig& rig) {
   rig.m->refreshLayout();
   const auto before = snapshot();
   pages();
-  rig.configure(960, 640, false);
+  rig.configure(1600, 1000, false);
   pages();
-  rig.configure(1180, 760, true);
+  rig.configure(2560, 1600, true);
   pages();
   rig.configure(1440, 900, false);
   rig.m->showSubTab(1, 0);
@@ -176,12 +177,12 @@ void wsLayoutV2(SdRig& rig) {
   const bool ok5 = !before.empty() && before == after;
   TK_CHECK(ok5);
   tk::result("WS-S05", ok5,
-             "nouvelle vue : quatre pages, puis pleine largeur -> pile (960x640, 1180x760 Inspector) -> pleine largeur : commandes avant %d, apres %d, memes composants et memes parents %d",
+             "nouvelle vue : six pages, minimum -> 1600x1000 puis 2560x1600 Inspector -> minimum : commandes avant %d, apres %d, memes composants et memes parents %d",
              static_cast<int>(before.size()), static_cast<int>(after.size()), before == after ? 1 : 0);
 }
 
 // SD-SOLO-NAV (WS-S09) sur la nouvelle vue : WT et FM ensemble sur ENGINES, CROSS sur sa propre page (décision du
-// propriétaire du 2026-12-02) ; chaque page atteinte par la rangée des pages au clic et au clavier (960 x 640 et
+// propriétaire du 2026-12-02) ; chaque page atteinte par la rangée des pages au clic et au clavier (1920 x 1200 et
 // 1440 x 900) ; aller-retour sans perte (mêmes composants, zoom choisi d'un éditeur d'enveloppe gardé) ; nom accessible
 void soloNavV2(SdRig& rig) {
   int bad = 0, clicks = 0, keys = 0;
@@ -194,7 +195,7 @@ void soloNavV2(SdRig& rig) {
     auto* sv = dynamic_cast<SpaceView*>(rig.m->currentView());
     return sv != nullptr ? sv->currentTab() : -1;
   };
-  for (const juce::Point<int> sz : {juce::Point<int>{960, 640}, {1440, 900}}) {
+  for (const juce::Point<int> sz : {juce::Point<int>{1920, 1200}, {1440, 900}}) {
     const std::string at = " a " + std::to_string(sz.x) + "x" + std::to_string(sz.y);
     rig.configure(sz.x, sz.y, false);
     rig.m->showSubTab(1, 0);
@@ -279,7 +280,7 @@ void soloNavV2(SdRig& rig) {
   TK_CHECK(ok);
   tk::result("SD-SOLO-NAV", ok,
              "nouvelle vue (WS-S09) : WT sur WAVETABLE, FM sur FM, CROSS sur sa page (decision du proprietaire du 2026-12-07) ; six pages (MATRIX en service) atteintes par la rangee des pages "
-             "au clic (%d) et au clavier (%d) a 960x640 et 1440x900 ; aller-retour sans perte (memes composants, zoom choisi garde) ; nom accessible : ecarts %d%s%s",
+             "au clic (%d) et au clavier (%d) a 1920x1200 et 1440x900 ; aller-retour sans perte (memes composants, zoom choisi garde) ; nom accessible : ecarts %d%s%s",
              clicks, keys, bad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
 
@@ -301,25 +302,30 @@ void wsContextOrderV2(SdRig& rig) {
       c.push_back(sv != nullptr ? sv->currentTab() : -1);
       auto* strip = view != nullptr ? pageStrip(*view) : nullptr;
       c.push_back(strip != nullptr ? strip->current() : -1);
+      if (view && sv && sv->currentTab() == 0)
+        walk(*view, [&](juce::Component& ch) {
+          if (auto* t = dynamic_cast<TabStrip*>(&ch); t && t->isShowing() && t->getComponentID() == "u1.wt.tabs")
+            c.push_back(t->current());
+        });
       c.push_back(rig.m->viewport().getViewPositionX());
       return c;
     };
     int steps = 0, bad = 0, automated = 0, scrolled = 0, clamped = 0;
     std::string first;
     struct Case {
-      int w, h, tab;
+      int w, h, tab, sub = 0;
     };
-    // pleine largeur : les quatre pages ; en pile : PROCESS (hauteur qui dépend des types) et MODULATION, défilées à
+    // pleine largeur : les six pages ; au zoom 150 % : PROCESS (hauteur qui dépend des types) et MODULATION, défilées à
     // mi-course
     // R2-O (O-2, déclaré) : la page MATRIX (4) est relevée aussi depuis sa mise en service
     // Adaptation declaree (decision du proprietaire du 2026-12-07, onglets WAVETABLE et FM separes) : six pages pleine
-    // largeur ; PROCESS et MODULATION en pile, retrouvees par leur nom.
+    // largeur ; PROCESS et MODULATION au zoom 150, retrouvees par leur nom.
     const int proc = sbd::testsupport::soundTab(*rig.m, "PROCESS"), modu = sbd::testsupport::soundTab(*rig.m, "MODULATION");
-    const Case cases[] = {{1440, 900, 0}, {1440, 900, 1}, {1440, 900, 2}, {1440, 900, 3}, {1440, 900, 4}, {1440, 900, 5},
-                          {1180, 760, proc}, {960, 640, proc}, {960, 640, modu}};
+    const Case cases[] = {{1440, 900, 0}, {1440, 900, 0, 1}, {1440, 900, 0, 2}, {1440, 900, 1}, {1440, 900, 2}, {1440, 900, 3}, {1440, 900, 4}, {1440, 900, 5},
+                          {1600, 1000, proc}, {1920, 1200, proc}, {1920, 1200, modu}};
     for (const auto& cs : cases) {
-      rig.configure(cs.w, cs.h, false);
-      rig.m->showSubTab(1, cs.tab);
+      rig.configure(cs.w, cs.h, false, cs.w == 1440 ? 100 : 150);
+      rig.m->showSubContext(1, cs.tab, cs.sub);
       rig.m->refreshLayout();
       settle();
       auto& vp = rig.m->viewport();
@@ -410,7 +416,7 @@ void wsContextOrderV2(SdRig& rig) {
     const bool ok = steps > 0 && bad == 0 && counter && scrolled > 0;
     TK_CHECK(ok);
     tk::result("WS-S01", ok,
-               "nouvelle vue : contexte (espace, page, rangee des pages, position de defilement) releve dans %d cas (6 pages pleine largeur ; PROCESS et MODULATION en pile, %d "
+               "nouvelle vue : contexte (espace, page, rangee des pages, position de defilement) releve dans %d cas (6 pages pleine largeur ; PROCESS et MODULATION au zoom 150, %d "
                "defiles a mi-course) : %d verifications apres 200 rafraichissements, %d automations de choix ou d'interrupteur par l'hote, Undo et Redo ; changements de contexte "
                "sans action %d%s%s (recalages du defilement sur un contenu devenu plus court, admis : %d) ; contre-epreuve (clic sur la rangee des pages) %d",
                static_cast<int>(std::size(cases)), scrolled, steps, automated, bad, first.empty() ? "" : " ; premier : ", first.c_str(), clamped, counter ? 1 : 0);
@@ -435,7 +441,7 @@ void wsContextOrderV2(SdRig& rig) {
     static constexpr ParamId kD2[3] = {ParamId::DstWt2Type, ParamId::DstFm2Type, ParamId::DstGl2Type};
     const char* want[3] = {"WT CHAIN", "FM CHAIN", "GLOBAL CHAIN"};
     const char* note[3] = {"before Cross Audio", "before Cross Audio", "after Cross Audio"};
-    for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {960, 640}}) {
+    for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}}) {
       const std::string at = " a " + std::to_string(sz.x) + "x" + std::to_string(sz.y);
       rig.configure(sz.x, sz.y, false);
       rig.m->showSubTab(1, sbd::testsupport::soundTab(*rig.m, "PROCESS"));  // adaptation declaree (2026-12-07)
@@ -506,22 +512,23 @@ void wsContextOrderV2(SdRig& rig) {
       const int a = text.indexOf("[WT chain]"), b = text.indexOf("[FM chain]"), c = text.indexOf("Cross Audio"), d = text.indexOf("[global chain]"), e = text.indexOf("output");
       if (!(a >= 0 && a < b && b < c && c < d && d < e)) fail("texte du flux" + at);
     }
-    // (e) ordre Z effectif affiché (page ENGINES)
+    // (e) Lire l'ordre effectif sur la véritable chaîne Z de TRANSFORM.
     rig.configure(1440, 900, false);
-    rig.m->showSubTab(1, 0);
+    rig.m->showSubContext(1, 0, 1);
     rig.m->refreshLayout();
     settle();
-    ZOrderDisplay* z = nullptr;
+    juce::String pipeline;
     if (auto* view = rig.m->currentView())
-      walk(*view, [&](juce::Component& c) {
-        if (auto* d = dynamic_cast<ZOrderDisplay*>(&c); z == nullptr && d != nullptr && d->isShowing()) z = d;
+      walk(*view, [&](juce::Component& ch) {
+        if (ch.getComponentID() == "u1.wavetable" && ch.isShowing()) pipeline = ch.getDescription();
       });
     ++checks;
-    if (z == nullptr || z->pipeline().isEmpty()) fail("ordre Z absent de ENGINES");
+    if (!pipeline.startsWith("START / SPECTRAL / PHASE / READ / SHAPE. ") ||
+        pipeline.fromFirstOccurrenceOf("SHAPE. ", false, false).trim().isEmpty()) fail("ordre Z absent de TRANSFORM");
     const bool ok = checks > 0 && bad == 0;
     TK_CHECK(ok);
     tk::result("WS-S03", ok,
-               "nouvelle vue (PROCESS a 1440x900 et 960x640, ENGINES) : plaques WT, FM, GLOBAL et mentions before / after Cross Audio, puis OUTPUT SAFETY ; modules de chaque "
+               "nouvelle vue (PROCESS a 1440x900 et 1920x1200, TRANSFORM) : plaques WT, FM, GLOBAL et mentions before / after Cross Audio, puis OUTPUT SAFETY ; modules de chaque "
                "chaine en Pre et en Post ; texte du flux ; ordre Z affiche : %d verifications, ecarts %d%s%s",
                checks, bad, first.empty() ? "" : " ; premier : ", first.c_str());
   }

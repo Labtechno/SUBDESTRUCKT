@@ -2833,7 +2833,7 @@ static bool matrixNavigation(bool tensor) {
   const auto fail = [&](const std::string& t) {
     if (first.empty()) first = t;
   };
-  for (const auto sz : {juce::Point<int>(1440, 900), juce::Point<int>(960, 640)}) {
+  for (const auto sz : {juce::Point<int>(1440, 900), juce::Point<int>(1920, 1200)}) {
     RigO o;
     if (!o.open()) {
       if (!tensor) tk::result("MX-NAV-01", false, "editeur indisponible");
@@ -2950,7 +2950,7 @@ static bool matrixNavigation(bool tensor) {
   const bool all = ok && tensorNavigation();
   TK_CHECK(all);
   tk::result("MX-NAV-01", all,
-             "1440 x 900 et 960 x 640 : destinations de WAVETABLE, MODULATION et PROCESS (%d pages trouvees) : %d clics, mauvais onglet %d, commande hors de "
+             "1440 x 900 et 1920 x 1200 : destinations de WAVETABLE, MODULATION et PROCESS (%d pages trouvees) : %d clics, mauvais onglet %d, commande hors de "
              "la fenetre %d, cadre de reperage absent %d ; destination sans commande visible : %d clics, onglet change ou rangee muette %d%s%s",
              pagesSeen, cases, tabBad, visBad, flashBad, noneN, noneBad, first.empty() ? "" : " ; premier : ", first.c_str());
   return all;
@@ -3484,8 +3484,16 @@ void testPresetNotDirtyAfterLoad() {
   // WT X peut etre OFF donc verrouille ; le controle tourne le premier bouton du produit qui reste manipulable.
   for (int i = 0; i < 4; ++i) o.refreshNow();  // etat OFF des commandes mis a jour pour la table du preset
   ContinuousControl* editable = nullptr;
-  for (ParamId id : {ParamId::WtX, ParamId::WtLevel, ParamId::Op1Ratio})
-    if (auto* x = o.product(id); x != nullptr && editable == nullptr && x->isValueEditable()) editable = x;
+  for (ParamId id : {ParamId::WtX, ParamId::WtLevel, ParamId::Op1Ratio}) {
+    // A2 : voir le candidat avant de le chercher, sans déverrouiller un axe OFF.
+    const auto tab = sbd::testsupport::soundTab(*o.m, id == ParamId::Op1Ratio ? "FM" : "WAVETABLE");
+    o.m->showSubContext(1, tab, id == ParamId::WtLevel ? 2 : 0);
+    o.refreshNow();
+    if (auto* x = o.product(id); x != nullptr && x->isValueEditable()) {
+      editable = x;
+      break;
+    }
+  }
   if (auto* k = editable) {
     o.refresh(k);
     const auto c = k->knobBox().getCentre();
@@ -3838,7 +3846,7 @@ void testR2OMatrixLayout() {
   struct Sz {
     int w, h;
   };
-  const Sz sizes[] = {{1920, 1200}, {1440, 900}, {1180, 760}, {960, 640}};
+  const Sz sizes[] = {{1920, 1200}, {1440, 900}, {1600, 1000}, {2560, 1600}};
   const int zooms[] = {75, 100, 150};
   int cases = 0, cutCells = 0, cutHead = 0, cutOther = 0, overlaps = 0, outOfPlate = 0, hScroll = 0, unreachable = 0, netSmall = 0;
   std::string first;
@@ -3924,7 +3932,7 @@ void testR2OMatrixLayout() {
             if (!page->rowVisible(row)) ++unreachable, fail("rangee " + std::to_string(row) + " inatteignable, " + where);
           }
         }
-        if (const char* out = std::getenv("SBD_B2_OUT"); out != nullptr && *out != 0 && n == 64 && ((sz.w == 1440 && z == 100) || (sz.w == 960 && z == 150))) {
+        if (const char* out = std::getenv("SBD_B2_OUT"); out != nullptr && *out != 0 && n == 64 && ((sz.w == 1440 && z == 100) || (sz.w == 2560 && z == 150))) {
           page->selectLink(page->rowId(0));  // preuve visuelle (jugement du propriétaire) : haut du tableau
           for (int i = 0; i < 2; ++i) o.m->refreshNow();
           juce::PNGImageFormat png;
@@ -3946,7 +3954,7 @@ void testR2OMatrixLayout() {
   const bool ok = tensorMatrixChecks().layout && cases == 24 && cutCells == 0 && cutHead == 0 && cutOther == 0 && overlaps == 0 && outOfPlate == 0 && hScroll == 0 && unreachable == 0 && netSmall == 0;
   TK_CHECK(ok);
   tk::result("MX-LAY-01", ok,
-             "%d cas (1920 x 1200, 1440 x 900, 1180 x 760, 960 x 640 ; zooms 75, 100, 150 %% ; 64 liaisons aux textes les plus longs et 1) : cellules coupees %d, "
+             "%d cas (1920 x 1200, 1440 x 900, 1600 x 1000, 2560 x 1600 ; zooms 75, 100, 150 %% ; 64 liaisons aux textes les plus longs et 1) : cellules coupees %d, "
              "en-tetes coupes %d, compteur ou + Add link coupes %d, chevauchements %d, hors plaque %d, defilement horizontal %d, inatteignable %d, "
              "reseau sous 240 x 180 %d%s%s",
              cases, cutCells, cutHead, cutOther, overlaps, outOfPlate, hScroll, unreachable, netSmall, first.empty() ? "" : " ; premier : ", first.c_str());
@@ -4086,7 +4094,7 @@ void testR2OMatrixNetWords() {
   const auto fail = [&](const std::string& t) {
     if (first.empty()) first = t;
   };
-  for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {960, 640}}) {
+  for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}}) {
     o.host.setBounds(0, 0, sz.x, sz.y);
     o.m->setBounds(0, 0, sz.x, sz.y);
     o.m->showSubTab(1, sbd::testsupport::soundTab(*o.m, "MATRIX"));
@@ -4154,7 +4162,7 @@ void testR2OMatrixNetWords() {
   const bool ok = tensorMatrixChecks().network && checked == 128 && missing == 0 && wordsBad == 0 && placeBad == 0 && engBad == 0;
   TK_CHECK(ok);
   tk::result("MX-NET-01", ok,
-             "64 liaisons, 1440 x 900 et 960 x 640, chacune choisie : %d libelles ; absents du reseau %d ; (a) mots d'ENGINEERING ou format faux %d ; (b) sur un noeud, un "
+             "64 liaisons, 1440 x 900 et 1920 x 1200, chacune choisie : %d libelles ; absents du reseau %d ; (a) mots d'ENGINEERING ou format faux %d ; (b) sur un noeud, un "
              "en-tete ou hors de la vue %d ; (c) ENGINEERING, libelles changes %d%s%s",
              checked, missing, wordsBad, placeBad, engBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }
@@ -4732,6 +4740,8 @@ void testRingGap() {
     tk::result("MO-RING-GAP-01", false, "editeur indisponible");
     return;
   }
+  std::set<ParamId> waveIds;
+  int legacyLabel = 0, legacyCrossed = 0;
   int knobs = 0, gapBad = 0, outBad = 0, labelBad = 0, crossed = 0;
   float worstGap = 1e9f;
   std::string first;
@@ -4740,9 +4750,11 @@ void testRingGap() {
   };
   std::set<const juce::Component*> seen;
   for (int sp = 0; sp < 3; ++sp)
-    for (int st = 0; st < 6; ++st) {
+    for (int st = 0; st < 6; ++st)
+      for (int page = 0; page < (sp == 1 && st == 0 ? 3 : 1); ++page) {
       o.m->showSpace(sp);
-      o.m->showSubTab(sp, st);
+      if (sp == 1 && st == 0) o.m->showSubContext(sp, st, page);
+      else o.m->showSubTab(sp, st);
       o.m->refreshLayout();
       for (int i = 0; i < 2; ++i) o.m->refreshNow();
       std::vector<ContinuousControl*> v;
@@ -4774,14 +4786,18 @@ void testRingGap() {
         if (c.y - Rs < -0.01f || c.y - R < -rg[2].dot - 0.01f || c.x - R < -0.01f || c.x + R > static_cast<float>(k->getWidth()) + 0.01f ||
             tail > static_cast<float>(k->getHeight()) + 0.01f)
           ++outBad, fail(nm + " : anneaux hors de la commande");
+        const bool wave = sp == 1 && st == 0 && k->getParentComponent()->getComponentID() == "u1.wavetable";
+        if (wave) waveIds.insert(k->boundId());
         // (c) nom sous le disque, au-dessus de la valeur, texte entier
         const float px = k->labelPxUsed();
         int lines = 1, split = -1;
         sbd::r2::nexusLabelLayout(k->getLocalBounds(), sbd::r2::NexusSize::Micro, k->labelShown(), px, lines, split);
         const auto la = sbd::r2::nexusLabelArea(k->getLocalBounds(), sbd::r2::NexusSize::Micro, lines == 2, px, true);
         const bool fits = sbd::r2::draw::fitsText(sbd::r2::labelFont(px, false), k->labelShown(), la.getWidth() - 4.0f, lines == 2);
-        if (la.getY() < c.y + kg.faceR - 0.01f || la.getBottom() > k->valueBox().getY() + 0.01f || !fits)
-          ++labelBad, fail(nm + " : nom sur le disque, sur la valeur ou coupe");
+        if (la.getY() < c.y + kg.faceR - 0.01f || la.getBottom() > k->valueBox().getY() + 0.01f || !fits) {
+          ++legacyLabel;
+          if (!wave) ++labelBad, fail(nm + " : nom sur le disque, sur la valeur ou coupe");
+        }
         // (d) bouts des anneaux (course la plus grande) sur le texte du nom (largeur réelle, centrée) : relevé, rapporté
         const float tw = std::min(la.getWidth(), juce::GlyphArrangement::getStringWidth(sbd::r2::labelFont(px, false), k->labelShown()) + 2.0f);
         const auto textBox = la.withSizeKeepingCentre(lines == 2 ? la.getWidth() : tw, la.getHeight());
@@ -4791,7 +4807,8 @@ void testRingGap() {
           const float d = rg[static_cast<size_t>(r)].dot;
           const juce::Rectangle<float> left(c.x - dy - d, c.y + dy - d, 2.0f * d, 2.0f * d), right(c.x + dy - d, c.y + dy - d, 2.0f * d, 2.0f * d);
           if (textBox.expanded(1.0f).intersects(left) || textBox.expanded(1.0f).intersects(right)) {
-            ++crossed;
+            ++legacyCrossed;
+            if (!wave) ++crossed;
             break;
           }
         }
@@ -4837,9 +4854,89 @@ void testRingGap() {
     }
     for (const auto& r0 : o.p->currentMod().routes) o.p->modRemove(r0.id);
   }
+  // A2 : les anciens rectangles sous le cadran restent relevés ci-dessus. Vérifier
+  // séparément les 12 noms réellement peints en haut, sans altérer la fixture DEC.
+  int points = 0, hidden = 0, clips = 0, contacts = 0, moved = 0, grips = 0;
+  const std::set<ParamId> expected{ParamId::WtX, ParamId::WtY, ParamId::WtZ, ParamId::WtZADepth, ParamId::WtZAShape,
+      ParamId::WtZBDepth, ParamId::WtZBShape, ParamId::WtCoarse, ParamId::WtFine, ParamId::WtPhase, ParamId::WtChar, ParamId::WtLevel};
+  RigO w;
+  if (w.open()) {
+    w.param(ParamId::WtZAType)->setValue(.5f);
+    w.param(ParamId::WtZADepth)->setValue(1.f);
+    for (int page = 0; page < 3; ++page) {
+      w.m->showSubContext(1, 0, page);
+      w.m->refreshLayout();
+      for (const auto id : expected) {
+        auto* k = w.product(id);
+        if (!k || k->getParentComponent()->getComponentID() != "u1.wavetable") continue;
+        const auto previous = w.p->currentMod().routes;
+        for (const auto& route : previous) w.p->modRemove(route.id);
+        w.param(id)->setValue(.25f);
+        const auto update = [&] { for (int j=0; j<4; ++j) w.m->refreshNow(); k->tick(); };
+        update();
+        const auto box = k->getBounds();
+        const auto knob = k->knobBox(), value = k->valueBox();
+        if ((id == ParamId::WtX || id == ParamId::WtY) && (knob.getWidth()!=100 || knob.getHeight()!=100)) ++moved;
+        for (int j=0; j<3; ++j) {
+          ModRoute route;
+          route.source = static_cast<ModSource>(int(ModSource::Macro1)+j);
+          route.dest = id;
+          route.depth = .25f;
+          TK_CHECK(w.p->modAdd(route).ok);
+          update();
+          if (box != k->getBounds() || knob != k->knobBox() || value != k->valueBox()) ++moved;
+        }
+        const auto label = k->labelBox();
+        const bool bold = id==ParamId::WtX || id==ParamId::WtY || id==ParamId::WtZ || id==ParamId::WtCoarse ||
+                          id==ParamId::WtFine || id==ParamId::WtLevel;
+        const auto font = day::painter().font(k->labelPxUsed(), bold ? day::Face::bold : day::Face::label);
+        juce::GlyphArrangement glyphs;
+        glyphs.addLineOfText(font,k->labelShown(),0,0);
+        juce::Path ink;
+        glyphs.createPath(ink);
+        const auto name = std::string(paramSpec(id).stableId);
+        if (ink.isEmpty() || ink.getBounds().getHeight() > label.getHeight() ||
+            juce::GlyphArrangement::getStringWidth(font,k->labelShown()) > label.getWidth() ||
+            !k->getLocalBounds().toFloat().contains(label) || !k->textFits()) {
+          ++clips;
+          fail(name+" : nom tronque");
+        }
+        const auto img = k->createComponentSnapshot(k->getLocalBounds(),true,4.f);
+        for (int j=0; j<3; ++j) {
+          const auto ring = sbd::r2::nexusRingGeo(knob,sbd::r2::NexusSize::Micro,j);
+          const auto noon = ring.centre.translated(0,-ring.radius);
+          if (label.getBottom() > noon.y-std::max(ring.dot,(ring.thickness+1.f)*.5f) ||
+              label.intersects(value) || label.intersects(knob)) ++contacts;
+          ++points;
+          if (!nearCol(img.getPixelAt(int(noon.x*4),int(noon.y*4)),day::modulation,19)) {
+            ++hidden;
+            fail(name+" : point masque a midi");
+          }
+          const auto prior = w.p->currentMod();
+          const auto base = k->shownBase();
+          const auto to = noon.translated(0,-8);
+          k->mouseDown(mouseMods(*k,noon,noon,false,0));
+          const bool held = k->heldRing()==j;
+          k->mouseDrag(mouseMods(*k,to,noon,true,0));
+          k->mouseUp(mouseMods(*k,to,noon,true,0));
+          const auto after = w.p->currentMod();
+          const bool restored = !(after==prior) && w.p->undo() && w.p->currentMod()==prior;
+          if (held && k->heldRing()==-1 && k->shownBase()==base && restored) ++grips;
+          else fail(name+" : prise ou annulation");
+          update();
+        }
+      }
+    }
+  }
+  tk::info("MO-RING-GAP-01 historique : %d boutons, noms %d, traversees %d. WAVETABLE : %d boutons, %d points, %d masques, "
+           "%d contacts, %d noms tronques, %d deplacements, %d prises et annulations",
+           knobs, legacyLabel, legacyCrossed, int(waveIds.size()), points, hidden, contacts, clips, moved, grips);
+  labelBad += clips + contacts;
+  crossed += contacts;
+  const bool waveOk = knobs==206 && waveIds==expected && points==36 && !hidden && !contacts && !clips && !moved && grips==36;
   const bool tensorOk = noTensorRings(*o.m);
   TK_CHECK(tensorOk);
-  const bool ok = tensorOk && knobs >= 100 && gapBad == 0 && outBad == 0 && labelBad == 0 && textPx > 20 && haloBad == 0;
+  const bool ok = waveOk && tensorOk && knobs >= 100 && gapBad == 0 && outBad == 0 && labelBad == 0 && textPx > 20 && haloBad == 0;
   TK_CHECK(ok);
   tk::result("MO-RING-GAP-01", ok,
              "%d boutons du produit (toutes les pages, 1440 x 900, trois liaisons) : (a) espace < 1,5 px %d (plus petit %.2f px) ; (b) anneaux hors de la commande %d ; "
@@ -4914,7 +5011,7 @@ void testMM4Options() {
   }
   // (c) disposition, options montrées : aucune page qui défile (1440 et 1920), aucun chevauchement, rien de coupé
   int cases = 0, scrollBad = 0, overBad = 0, cutBad = 0;
-  for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}, {1180, 760}, {960, 640}}) {
+  for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}, {1600, 1000}, {2560, 1600}}) {
     go(sz.x, sz.y);
     o.m->showSubContext(1, 3, 1);  // contexte « options montrées »
     for (int i = 0; i < 2; ++i) o.m->refreshNow();
@@ -4962,7 +5059,7 @@ void testMM4Options() {
   TK_CHECK(ok);
   tk::result("MM4-05", ok,
              "(b) %d boutons OPTIONS : bascule fausse %d, autre LFO change %d, parametre ecrit %d ; (d) role, titre ou etat coche faux %d ; (c) options montrees a "
-             "1440 x 900, 1920 x 1200, 1180 x 760, 960 x 640 : defilement interdit %d, chevauchements %d, commandes coupees %d ; (a) couverture : UI04-COV, UI04-BIND, "
+             "1440 x 900, 1920 x 1200, 1600 x 1000, 2560 x 1600 : defilement interdit %d, chevauchements %d, commandes coupees %d ; (a) couverture : UI04-COV, UI04-BIND, "
              "AX-01%s%s",
              toggles, toggleBad, otherBad, writeBad, axBad, scrollBad, overBad, cutBad, first.empty() ? "" : " ; premier : ", first.c_str());
 }

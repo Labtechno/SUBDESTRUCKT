@@ -2,6 +2,9 @@
 // La partie commune peut aussi être compilée contre le moteur antérieur au § 13.
 #pragma once
 #include "TestKit.h"
+#include "core/WtLibrary.h"
+#include "support/HeadlessPeer.h"
+#include "ui/FocusVisible.h"
 #include "core/PresetOps.h"
 #include "core/TensorComposition.h"
 #include "core/WtAssets.h"
@@ -275,7 +278,7 @@ inline void visit(MainEditor& m, int tab, int sub) {
 }
 
 // Un sélecteur par page. Les effectifs ne sont pas dérivés de numSubContexts.
-constexpr int pages[] = {1,16,1,1,2,1};
+constexpr int pages[] = {3,16,1,1,2,1};
 inline void itinerary(MainEditor& m) {
   constexpr int tabs[] = {1,6,10,1};
   int total = 0;
@@ -290,7 +293,7 @@ inline void itinerary(MainEditor& m) {
       }
     }
   }
-  U1_REQUIRE(total == 40);
+  U1_REQUIRE(total == 42);
 }
 
 struct History {
@@ -422,9 +425,14 @@ inline void visibility() {
     U1_REQUIRE(m.isShowing() && m.currentView()->isShowing());
     window.fm = t.fmScope.write.load();
     window.wt = t.wtScope.write.load();
-    const auto token = t.observation.command();
     for (int tab = 0; tab < 6; ++tab) for (int k = 0; k < pages[tab]; ++k) {
+      const auto previous = t.observation.command();
       visit(m, tab, k);
+      m.refreshNow();
+      const auto token = t.observation.command();
+      const unsigned expected = tab==0 && k<2 ? 6u+unsigned(k) : 0u;
+      U1_REQUIRE((token & 255u) == expected);
+      if ((previous & 255u)==expected) U1_REQUIRE(token==previous);
       for (int tick = 0; tick < 3; ++tick) {
         audio.play(*p, external);
         m.refreshNow();
@@ -763,6 +771,624 @@ inline void parameterNames() {
   U1_REQUIRE(digest(sources) == "f5f1d2f25fecdae39b03f157201e1cd4c4042280f7c94b49f3ef62396082a8d6");
 }
 
+namespace wavetable {
+inline void check(bool pass, const char* why) {
+  ++tk::state().checks;
+  if (!pass) throw std::runtime_error(why);
+}
+struct Fixture {
+  Preference prefs;
+  juce::Component host;
+  std::unique_ptr<Processor> p = std::make_unique<Processor>();
+  Editor editor;
+  MainEditor& m;
+  MainEditor& open() {
+    ui::DisplayPrefs::setReactive(false);
+    host.setBounds(-4000,-4000,1440,900);
+    host.setAlpha(0.f);
+    host.setVisible(true);
+    host.addToDesktop(0);
+    auto state=song();
+    state.params[Id::WtZAType]=4;
+    state.params[Id::WtZBType]=1;
+    state.params[Id::WtZADepth]=state.params[Id::WtZBDepth]=.6f;
+    state.params[Id::WtPhaseMode]=2;
+    state.params[Id::WtCharMode]=1;
+    state.params[Id::WtChar]=.3f;
+    state.params[Id::WtCoarse]=7.f;
+    state.params[Id::WtZ]=.55f;
+    U1_REQUIRE(p->applyState(state));
+    p->prepareToPlay(48000,256);
+    return editor.open(*p);
+  }
+  Fixture() : m(open()) {
+    host.addAndMakeVisible(m);
+    m.setInspectorOpen(false);
+    m.setZoomPercent(100);
+    visit(m,0,0);
+    m.refreshNow();
+  }
+};
+inline juce::Component& surface(MainEditor& m) {
+  for (auto* q : m.visibleControls()) {
+    auto* a=q->asComponent().getParentComponent();
+    if (a && a->getComponentID()=="u1.wavetable") return *a;
+  }
+  throw std::runtime_error("page WAVETABLE absente");
+}
+inline void bounds() {
+  Fixture f;
+  auto& m=f.m;
+  int boundsCases=0;
+  check(m.getWidth()==1440 && m.getHeight()==900, "opening");
+  auto* limit=m.getConstrainer();
+  check(limit && limit->getMinimumWidth()==1440 && limit->getMinimumHeight()==900 &&
+        limit->getMaximumWidth()==2560 && limit->getMaximumHeight()==1600,"limits");
+  for(int space=0;space<4;++space) for(bool inspector:{false,true}) for(int zoom:{75,100,125,150}) {
+    m.showSubContext(space,0,0);
+    m.setInspectorOpen(inspector);
+    m.setZoomPercent(zoom);
+    for(auto size:{std::pair{960,640}, {1180,760},{1439,1000},{1600,899},{1440,900},{1441,901},
+                   {1920,1200},{2560,1600},{2561,1200},{1920,1601},{3000,2000}}) {
+      auto [w,h]=size;
+      m.setBoundsConstrained({0,0,w,h});
+      check(m.getWidth()==std::clamp(w,1440,2560)&&m.getHeight()==std::clamp(h,900,1600),"constrained");
+      ++boundsCases;
+    }
+  }
+  check(boundsCases==352,"count");
+
+}
+inline void navigation() {
+  Fixture f;
+  auto& m=f.m;
+  auto& p=f.p;
+ History history{*p};
+ int rows=0,clicks=0,helps=0,focus=0;
+ for(int zoom:{100,75,125,150})for(bool inspector:{false,true}){
+  m.setInspectorOpen(inspector);m.setZoomPercent(zoom);
+  for(int page=-1;page<3;++page){
+   const bool modes=page>=0;
+   visit(m,0,std::max(0,page));m.refreshNow();
+   auto* area=&surface(m);
+   auto* bar=dynamic_cast<ui::TabStrip*>(area->findChildWithID(modes?"u1.wt.views":"u1.wt.tabs"));
+   check(bar&&bar->isShowing()&&bar->count()==3,"tabs");
+   const int w=bar->getWidth(), h=bar->getHeight();
+   ++rows;
+   using Pt=juce::Point<float>;
+   auto click=[&](Pt from){
+     auto now=juce::Time::getCurrentTime();
+     auto e=juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),from,juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),0,0,0,0,0,bar,bar,now,from,now,1,false);
+     bar->mouseDown(e);bar->mouseUp(e);m.refreshNow();
+   };
+   for(int i=0;i<3;++i) {
+     auto r=bar->tabBox(i);
+     check(std::abs(r.getX()-w*i/3.f)<.001f&&std::abs(r.getWidth()-w/3.f)<.001f&&r.getHeight()==h,"third");
+     for(Pt from:{Pt(w*(i+.5f)/3,h*.5f),Pt(w*i/3.f,0.f),Pt(w*(i+1)/3.f-.1f,h-.1f)}) {
+       click(bar->tabBox((i+1)%3).getCentre());
+       check(bar->current()==(i+1)%3,"start");
+       if(from.y==h*.5f)check(m.getComponentAt(m.getLocalPoint(bar,from).roundToInt())==bar,"center hit");
+       click(from);++clicks;
+       check(bar->current()==i,"click");
+     }
+     for(int x:{(w*i+2)/3,int(w*(i+.5f)/3),(w*(i+1)+2)/3-1})for(auto lang:{ui::help::Lang::En,ui::help::Lang::Fr}){
+        ui::help::Spot spot;
+        check(bar->helpAt({x,h/2},lang,spot)&&spot.ref=="ui.u1.wt.views","help");
+        check(spot.gest==(modes?ui::help::Gest::WaveView:ui::help::Gest::Tabs) && (modes||spot.caption==bar->name(i)),"caption");
+        check(ui::help::compose(spot,lang).isNotEmpty(),"text");++helps;
+     }
+     for(int dir:{1,-1}) {
+        check(bar->keyPressed(juce::KeyPress(dir==1?juce::KeyPress::rightKey:juce::KeyPress::leftKey)),"key");
+        check(bar->current()==(dir==1?(i+1)%3:i),"arrow");
+     }
+     juce::Component::unfocusAllComponents();ui::focusNoteMouse();
+     auto a=bar->createComponentSnapshot(bar->getLocalBounds());
+     ui::focusNoteKeyboard();bar->grabKeyboardFocus();
+     check(bar->hasKeyboardFocus(false),"keyboard focus");
+     auto b=bar->createComponentSnapshot(bar->getLocalBounds());
+     int pixels=0;
+     for(int x=0;x<w;++x)for(int y=0;y<h;++y)if(a.getPixelAt(x,y)!=b.getPixelAt(x,y)){
+        check(r.toNearestInt().contains(x,y),"focus outside");++pixels;
+     }
+     check(pixels>0,"focus invisible");++focus;
+     juce::Component::unfocusAllComponents();ui::focusNoteMouse();
+   }
+   for(auto at:{juce::Point<int>{-1,h/2},{w,h/2},{w/2,-1},{w/2,h}}){
+     ui::help::Spot spot;check(!bar->helpAt(at,ui::help::Lang::En,spot),"outside help");
+     click(at.toFloat());check(bar->current()==2,"outside click");
+   }
+   click(bar->tabBox(0).getCentre());
+   history.check();
+  }
+ }
+ check(rows==32&&clicks==288&&helps==576&&focus==96,"totals");
+
+}
+
+inline void layout() {
+  struct Entry { const char *id, *name, *options; };
+  static constexpr Entry expected[] = {
+    {"wt.x", "X", ""},
+    {"wt.y", "Y", ""},
+    {"wt.x_bound", "BOUND", "CLAMP|WRAP|MIRROR"},
+    {"wt.x_morph", "MORPH", "LINEAR|STEPPED|SPECTRAL"},
+    {"wt.y_bound", "BOUND", "CLAMP|WRAP|MIRROR"},
+    {"wt.y_morph", "MORPH", "LINEAR|STEPPED|SPECTRAL"},
+    {"wt.interp", "INTERP", "LINEAR|CUBIC"},
+    {"wt.render", "RENDER", "CLEAN|RAW"},
+    {"wt.za.type", "A", "Off|Harmonic Fold|Phase Warp|Spectral Mutation|Harmonic Tilt|Harmonic Mask|Harmonic Focus|Harmonic Shift|Phase Scatter"},
+    {"wt.zb.type", "B", "Off|Harmonic Fold|Phase Warp|Spectral Mutation|Harmonic Tilt|Harmonic Mask|Harmonic Focus|Harmonic Shift|Phase Scatter"},
+    {"wt.z", "Z", ""},
+    {"wt.za.depth", "DEPTH", ""},
+    {"wt.za.curve", "CURVE", "LINEAR|EXPONENTIAL|LOGARITHMIC|S-CURVE"},
+    {"wt.za.shape", "SHAPE", ""},
+    {"wt.zb.depth", "DEPTH", ""},
+    {"wt.zb.curve", "CURVE", "LINEAR|EXPONENTIAL|LOGARITHMIC|S-CURVE"},
+    {"wt.zb.shape", "SHAPE", ""},
+    {"wt.z_order", "ORDER", "A>B|B>A"},
+    {"wt.z_fund", "KEEP F0", "OFF|ON"},
+    {"wt.z_gain", "GAIN CMP", "OFF|ON"},
+    {"wt.coarse", "COARSE", ""},
+    {"wt.fine", "FINE", ""},
+    {"wt.phase_mode", "PH MODE", "FREE|RETRIGGER|FIXED|RANDOM"},
+    {"wt.phase", "PHASE", ""},
+    {"wt.sync", "SYNC", "OFF|HARD|SOFT"},
+    {"wt.sync_src", "SRC", "INTERNAL|OP1|OP2|OP3|OP4"},
+    {"wt.char", "CHAR", ""},
+    {"wt.char_mode", "PROFILE", "PHASE QUANTIZE|BIT REDUCE|SAMPLE HOLD"},
+    {"wt.level", "LVL", ""}
+  };
+  Fixture f;
+  auto& m=f.m;
+  History history{*f.p};
+  int cases=0, items=0, choices=0;
+  for(auto size:{std::pair{1440,900},std::pair{1920,1200},std::pair{2560,1600}})
+    for(bool inspector:{false,true}) for(int zoom:{100,150,75,125}) for(int page=0;page<3;++page) {
+      m.setSize(size.first,size.second);
+      m.setInspectorOpen(inspector);
+      m.setZoomPercent(zoom);
+      visit(m,0,page);
+      m.refreshNow();
+      auto& a=surface(m);
+      auto* tabs=dynamic_cast<ui::TabStrip*>(a.findChildWithID("u1.wt.tabs"));
+      auto* views=dynamic_cast<ui::TabStrip*>(a.findChildWithID("u1.wt.views"));
+      auto* bank=a.findChildWithID("ui.sd.bank");
+      U1_REQUIRE(tabs && views && bank && bank->isShowing()==(page==0));
+      U1_REQUIRE(tabs->current()==page && tabs->count()==3 && views->count()==3);
+      U1_REQUIRE(tabs->name(0)=="TABLE & POSITION" && tabs->name(1)=="TRANSFORM" && tabs->name(2)=="TUNE & LEVEL");
+      U1_REQUIRE(views->name(0)=="WAVE" && views->name(1)=="HARMONICS" && views->name(2)=="3D");
+      if(size.first==1440 && zoom==100 && !inspector) {
+        const auto bar=m.getLocalArea(tabs,tabs->getLocalBounds());
+        tk::info("W%d : barre %s",page+1,bar.toString().toRawUTF8());
+        U1_REQUIRE(bar==juce::Rectangle<int>(10,121,1420,30));
+        U1_REQUIRE(!m.viewport().getVerticalScrollBar().isVisible() && !m.viewport().getHorizontalScrollBar().isVisible());
+        U1_REQUIRE(!m.viewport().canScrollVertically() && !m.viewport().canScrollHorizontally());
+        const auto img=m.createComponentSnapshot(m.getLocalBounds());
+        U1_REQUIRE(img.isValid() && img.getWidth()==1440 && img.getHeight()==900);
+      }
+      if(page>0) {
+        // Relever les deux traits AVANT / APRÈS sur l’image finale avec enfants.
+        const int right=a.getWidth()-74;
+        const int y=views->getY()+12;
+        auto img=a.createComponentSnapshot({0,y-10,a.getWidth(),48},true);
+        bool paired=false;
+        for(int row:{10,34}) for(int step:{57,76,86}) {
+          const int end=right-(page==2 && step==57?122:0);
+          const int start=end-2*step;
+          if(views->getBounds().intersects(juce::Rectangle<int>{start,y+row-19,2*step,18})) continue;
+          paired |= img.getPixelAt(start+6,row)==juce::Colour(0xffb6c1ca) &&
+                    img.getPixelAt(start+step+6,row)==day::cyan;
+        }
+        U1_REQUIRE(paired);
+      }
+      std::vector<juce::Rectangle<int>> boxes;
+      std::set<int> ids;
+      for(auto* c:a.getChildren()) if(c->isVisible()) {
+        const auto r=c->getBounds();
+        U1_REQUIRE(!r.isEmpty() && a.getLocalBounds().contains(r));
+        for(auto other:boxes) U1_REQUIRE(!other.intersects(r));
+        boxes.push_back(r);
+        auto* b=dynamic_cast<ui::BoundControl*>(c);
+        if(!b) continue;
+        const auto id=b->boundId();
+        U1_REQUIRE(ids.insert(idx(id)).second && b->textFits());
+        U1_REQUIRE(c->getComponentID()==paramSpec(id).stableId);
+        const int lo=page==0?0:page==1?8:20, hi=page==0?8:page==1?20:29;
+        const auto* entry=std::find_if(expected+lo,expected+hi,[&](auto& e){return c->getComponentID()==e.id;});
+        U1_REQUIRE(entry!=expected+hi && b->labelShown()==entry->name);
+        const auto opts=b->optionsShown();
+        U1_REQUIRE(opts.joinIntoString("|")==entry->options);
+        U1_REQUIRE(c->getTitle()==paramSpec(id).name && c->getWantsKeyboardFocus());
+        U1_REQUIRE(a.getComponentAt(r.getCentre())==c);
+        for(auto lang:{ui::help::Lang::En,ui::help::Lang::Fr}) {
+          ui::help::Spot spot;
+          U1_REQUIRE(ui::help::spotFor(m.context(),*c,c->getLocalBounds().getCentre(),lang,spot));
+          U1_REQUIRE(spot.ref==entry->id && ui::help::compose(spot,lang).isNotEmpty());
+        }
+        ++items;
+        choices+=opts.size();
+      }
+      U1_REQUIRE(int(ids.size())==(page==0?8:page==1?12:9));
+      ++cases;
+    }
+  U1_REQUIRE(cases==72 && items==24*29 && choices==24*63);
+  history.check();
+}
+
+inline void gestures() {
+ Fixture f;
+ auto& m=f.m;
+ auto& p=f.p;
+ const auto initialState=p->snapshotState();
+ struct Trace final : juce::AudioProcessorListener {
+  std::vector<int> starts,ends,changes;
+  void audioProcessorParameterChanged(juce::AudioProcessor*, int i, float) override {changes.push_back(i);}
+  void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails&) override {}
+  void audioProcessorParameterChangeGestureBegin(juce::AudioProcessor*,int i) override {starts.push_back(i);}
+  void audioProcessorParameterChangeGestureEnd(juce::AudioProcessor*,int i) override {ends.push_back(i);}
+  void reset(){starts.clear();ends.clear();changes.clear();}
+ } trace;
+ struct Guard {
+   Processor& p; Trace& t;
+   Guard(Processor& x,Trace& y):p(x),t(y){p.addListener(&t);}
+   ~Guard(){p.removeListener(&t);}
+ } guard{*p,trace};
+ auto refresh=[&]{m.refreshLayout();for(int k=0;k<3;++k)m.refreshNow();};
+ int values=0, knobs=0;
+ for(int page=0;page<3;++page){
+   visit(m,0,page);refresh();
+   int tracks=0;
+   for(auto* q:m.visibleControls()) if(auto* t=dynamic_cast<ui::SynapticTrack*>(&q->asComponent())){
+     const auto id=t->boundId();
+     ++tracks;
+     const int n=paramSpec(id).type==ParamType::Bool?2:choiceCount(id);
+     check(t->count()==n && n>=2,"count");
+     check(t->isDetent()==(id!=Id::WtZAType && id!=Id::WtZBType),"kind");
+     for(int k=0;k<n;++k){
+       int initial=k?k-1:1;
+       t->userSet(float(initial));refresh();
+       auto prior=p->snapshotState(); check(prior.params[id]==initial,"start");
+       trace.reset();
+       check(t->keyPressed(juce::KeyPress(k?juce::KeyPress::rightKey:juce::KeyPress::leftKey)),"key");
+       refresh();
+       auto after=p->snapshotState();
+       auto expect=prior;expect.params[id]=float(k);U1_REQUIRE(after==expect && !paramModulatable(id));
+       check(trace.starts==std::vector<int>{int(idx(id))} && trace.ends==trace.starts && trace.changes==trace.starts,"host");
+       check(after.params[id]==k && t->shownBase()==k && p->parameters().base(idx(id))==k,"value");
+       check(p->undo(),"undo"); refresh();check(p->snapshotState()==prior && t->shownBase()==initial,"restore");
+       check(p->redo(),"redo"); refresh();check(p->snapshotState()==after && t->shownBase()==k,"redo state");
+       check(p->undo(),"undo final");refresh();
+       ++values;
+     }
+   }
+   // L'essai précédent a pu couper les branches de Z.
+   U1_REQUIRE(p->applyState(initialState));refresh();
+   for(auto* q:m.visibleControls()) if(auto* k=dynamic_cast<ui::ContinuousControl*>(&q->asComponent())) {
+     if(k->getParentComponent()!=&surface(m)) continue;
+     const auto id=k->boundId();
+     auto before=p->snapshotState();
+     trace.reset();
+     U1_REQUIRE(k->keyPressed(juce::KeyPress(before.params[id]==paramSpec(id).minValue ? juce::KeyPress::endKey : juce::KeyPress::homeKey)));
+     refresh();
+     auto after=p->snapshotState();
+     U1_REQUIRE(trace.starts==std::vector<int>{int(idx(id))} && trace.ends==trace.starts && trace.changes==trace.starts);
+     U1_REQUIRE(after.params[id]!=before.params[id] && after.params[id]==k->shownBase());
+     U1_REQUIRE(p->undo() && p->snapshotState()==before);
+     U1_REQUIRE(p->redo() && p->snapshotState()==after);
+     U1_REQUIRE(p->undo()); refresh();
+     ++knobs;
+   }
+   check(tracks==(page==0?6:page==1?7:4),"tracks");
+ }
+ m.setSize(1440,900);m.setZoomPercent(100);m.setInspectorOpen(false);
+ visit(m,0,0);
+ auto base=song();base.params[Id::WtXBound]=0;base.params[Id::WtYBound]=0;
+ base.params[Id::WtX]=.2f;base.params[Id::WtY]=.4f;
+ check(p->applyState(base),"setup");refresh();
+ auto* area=&surface(m);
+ using Pt=juce::Point<float>;
+ auto mouse=[&](Pt at,Pt from,bool drag){
+  auto now=juce::Time::getCurrentTime();
+  return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),at,juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),0,0,0,0,0,area,area,now,from,now,1,drag);
+ };
+ U1_REQUIRE(values==63 && knobs==12);
+ for(int mode=0;mode<4;++mode){
+   if(mode==3){check(p->applyState(base),"reset");refresh();}
+   if(mode==2){check(p->setBank("factory:basic"),"bank");refresh();}
+   auto prior=p->snapshotState();trace.reset();
+   auto pt=[&](float x,float y){return area->getLocalPoint(m.currentView(),Pt(72.f+614*x,220.f+494*y));};
+   auto from=mode==0?pt(10.5f/16.f,2.5f/4.f):pt(3.5f/16.f,1.7f/4.f);
+   auto to=mode==0?from:pt(12.5f/16.f,3.5f/4.f);
+   check(area->getComponentAt(from.roundToInt())==area,"hit");
+   area->mouseDown(mouse(from,from,false));
+   check(p->snapshotState()==prior && trace.starts.empty(),"wait click");
+   if(mode)area->mouseDrag(mouse(to,from,true));
+   if(mode==3) visit(m,0,1); else area->mouseUp(mouse(to,from,mode!=0));
+   refresh();
+   auto after=p->snapshotState();
+   std::vector<int> ids{int(idx(Id::WtX))};if(mode!=2)ids.push_back(int(idx(Id::WtY)));
+   check(trace.starts==ids && trace.changes==ids,"map write"); std::reverse(ids.begin(),ids.end());
+   check(trace.ends==ids,"map end");
+   if(mode!=2)check(std::abs(after.params[Id::WtX]-(mode?.8f:10.f/15))<1e-5 && std::abs(after.params[Id::WtY]-(mode?1.f:2.f/3))<1e-5,"map position");
+   else check(after.params[Id::WtY]==prior.params[Id::WtY],"locked Y");
+   check(p->undo(),"map undo");refresh();check(p->snapshotState()==prior,"map undo value");
+   check(p->redo(),"map redo");refresh();check(p->snapshotState()==after,"map redo value");
+   check(p->undo(),"map undo again");refresh();
+ }
+
+}
+
+inline void dotted() {
+  Fixture f;
+  auto& m=f.m;
+  auto& p=*f.p;
+  for (int n : {0,1,2,0}) {
+    auto state=song();
+    state.bank=n?"factory:metal":"factory:saw";
+    auto& v=state.params;
+    v[Id::WtXMorph]=n?2:0;
+    v[Id::WtYMorph]=0;
+    v[Id::WtZAType]=n?4:0;
+    v[Id::WtZBType]=n?5:0;
+    v[Id::WtZADepth]=v[Id::WtZBDepth]=1;
+    v[Id::WtPhaseMode]=n?2:0;
+    v[Id::WtSync]=n?1:0;
+    v[Id::WtSyncSrc]=1;
+    v[Id::Op1Enable]=0;
+    v[Id::WtChar]=v[Id::WtZ]=n==1?.5f:0;
+    if(n==2) for(auto id:{Id::WtChar,Id::WtZ}) {
+      ModRoute route;
+      route.source=ModSource::Macro1;
+      route.dest=id;
+      route.depth=.5f;
+      U1_REQUIRE(modAdd(state.mod,route).ok);
+    }
+    U1_REQUIRE(p.applyState(state));
+    History stable{p};
+    const auto marked=[&](Id id,bool want) {
+      auto* c=surface(m).findChildWithID(paramSpec(id).stableId);
+      check(c && c->isShowing() && bool(c->getProperties()["u1Dotted"])==want,paramSpec(id).stableId);
+      if(id==Id::WtX || id==Id::WtY)
+        U1_REQUIRE(dynamic_cast<ui::ContinuousControl&>(*c).isValueEditable()!=want);
+    };
+    for(int page : {0,1,2,1,0}) {
+      visit(m,0,page);
+      for(int i=0;i<4;++i)m.refreshNow();
+      if(page==0) {
+        marked(Id::WtX,!n);marked(Id::WtY,!n);marked(Id::WtInterp,n);
+      } else if(page==1) {
+        for(auto id:{Id::WtZADepth,Id::WtZBDepth,Id::WtZAShape,Id::WtZBShape,Id::WtZACurve,Id::WtZBCurve,
+                     Id::WtZOrder,Id::WtZFund,Id::WtZGain}) marked(id,!n);
+        U1_REQUIRE(surface(m).getDescription().contains("Spectral:")==bool(n));
+      } else {
+        marked(Id::WtPhase,!n);marked(Id::WtSyncSrc,!n);marked(Id::WtCharMode,!n);
+        U1_REQUIRE(surface(m).getDescription().contains("NO SOURCE")==bool(n));
+      }
+      stable.check();
+    }
+  }
+}
+
+inline void bubbles() {
+  Fixture f;
+  auto& m=f.m;
+  using namespace ui::help;
+  std::set<std::string> seen;
+  for(int variant=0;variant<2;++variant) {
+    auto state=song();
+    auto& v=state.params;
+    v[Id::WtX]=.5f; v[Id::WtY]=.5f;
+    v[Id::WtXMorph]=0; v[Id::WtYMorph]=0;
+    v[Id::WtZAType]=variant?4:0;v[Id::WtZBType]=0;
+    v[Id::WtSync]=variant;v[Id::WtSyncSrc]=1;v[Id::Op1Enable]=0;
+    U1_REQUIRE(f.p->applyState(state));
+    for(int page=0;page<3;++page) {
+      visit(m,0,page);
+      m.refreshNow();
+      auto& a=surface(m);
+      auto& reader=dynamic_cast<Provider&>(a);
+      auto& bar=dynamic_cast<ui::TabStrip&>(*a.findChildWithID("u1.wt.views"));
+      for(int mode=0;mode<(page?1:3);++mode) {
+        if(mode) U1_REQUIRE(bar.keyPressed(juce::KeyPress(juce::KeyPress::rightKey)));
+        for(int y=2;y<a.getHeight();y+=7)for(int x=2;x<a.getWidth();x+=7) {
+          if(a.getComponentAt(x,y)!=&a) continue;
+          Spot en,fr;
+          if(!reader.helpAt({x,y},Lang::En,en) || !seen.insert(en.ref.toStdString()).second) continue;
+          U1_REQUIRE(reader.helpAt({x,y},Lang::Fr,fr) && en.ref==fr.ref);
+          const auto* t=find(en.ref);
+          U1_REQUIRE(t && lines(compose(en,Lang::En)).phrase==juce::String::fromUTF8(t->phraseEn));
+          U1_REQUIRE(lines(compose(fr,Lang::Fr)).phrase==juce::String::fromUTF8(t->phraseFr));
+        }
+      }
+    }
+  }
+  std::string missing;
+  for(auto& text:texts()) if(juce::String(text.ref).startsWith("ui.u1.wt.") && !seen.count(text.ref))
+    missing+=" "+std::string(text.ref);
+  if(!missing.empty()) throw std::runtime_error("aides non atteintes"+missing);
+  U1_REQUIRE(seen.size()==34);
+}
+
+inline void sequence() {
+  Fixture f;
+  auto& m=f.m;
+  auto& p=*f.p;
+  ui::DisplayPrefs::setReactive(true);
+  auto& channel=p.telemetry().observation;
+  Audio audio;
+  p.prepareToPlay(48000,1600);
+  for(int page : {0,1,2,0}) {
+    visit(m,0,page);
+    m.refreshNow();
+    const auto request=channel.command();
+    U1_REQUIRE((request&255u)==(page<2?6u+page:0u));
+    for(int tick=0;tick<36;++tick) {
+      audio.play(p);
+      m.refreshNow();
+      U1_REQUIRE(m.context().watch.live() && channel.command()==request && !channel.front());
+    }
+    for(int tick=0;tick<ui::TelemetryWatch::kStalePolls;++tick)m.refreshNow();
+    U1_REQUIRE(!m.context().watch.live() && !channel.front());
+    audio.play(p);m.refreshNow();
+    U1_REQUIRE(m.context().watch.live() && channel.command()==request && !channel.front());
+    m.setVisible(false);
+    m.refreshNow();
+    U1_REQUIRE((channel.command()&255u)==0);
+    audio.play(p);
+    U1_REQUIRE(!channel.front());
+    m.setVisible(true);m.refreshNow();
+    if(page<2) U1_REQUIRE(channel.command()!=request);
+  }
+}
+
+inline void projections() {
+  Fixture f;
+  auto& m=f.m;
+  auto& p=*f.p;
+  bankTests(p);
+  for(int order : {0,1}) for(auto pair : {std::pair{0,0},{1,2},{2,3},{4,5}}) {
+    auto state=song();
+    state.params[Id::WtZAType]=float(pair.first);
+    state.params[Id::WtZBType]=float(pair.second);
+    state.params[Id::WtZOrder]=float(order);
+    U1_REQUIRE(p.applyState(state));
+    visit(m,0,1);m.refreshNow();
+    const auto desc=surface(m).getDescription();
+    U1_REQUIRE(desc.startsWith("START / SPECTRAL / PHASE / READ / SHAPE. "));
+    U1_REQUIRE(desc.contains(pair.first==0?"Both transforms are off. ORDER has no effect.":
+      pair.first==1?"the order is fixed":order?"B comes before A.":"A comes before B."));
+    U1_REQUIRE(desc.contains("Spectral:")== (pair.first==4));
+    History stable{p};
+    auto* bar=dynamic_cast<ui::TabStrip*>(surface(m).findChildWithID("u1.wt.views"));
+    U1_REQUIRE(bar);
+    for(int mode=0;mode<3;++mode) {
+      U1_REQUIRE(bar->keyPressed(juce::KeyPress(juce::KeyPress::rightKey)));
+      m.refreshNow();
+      U1_REQUIRE(surface(m).getDescription()==desc);
+      stable.check();
+    }
+  }
+}
+
+inline void cost() {
+  Preference restore;
+  ui::DisplayPrefs::setReactive(true);
+  std::vector<float> raw(64*16*WtBank::kLength);
+  for(int n=0;n<1024;++n)for(int i=0;i<WtBank::kLength;++i) {
+    const double a=juce::MathConstants<double>::twoPi*i/WtBank::kLength;
+    raw[n*WtBank::kLength+i]=float(.5*std::sin(a)+.32*std::sin((2+n%64)*a)+.15*std::cos((70+n/64)*a));
+  }
+  std::string err;
+  const auto id=userBankId(64,16,raw);
+  struct Cleanup { std::string id; ~Cleanup(){ UserBanks::release({id}); } } cleanup{id};
+  auto bank=WtBank::build(id,"U1 dense",64,16,raw,WtBank::Options{},err);
+  U1_REQUIRE(bank);
+  UserBanks::add(bank);
+  sbd::testsupport::TestHost host;
+  host.setBounds(0,0,1440,900);
+  host.setVisible(true);
+  host.addToDesktop(0);
+  auto* peer=dynamic_cast<sbd::testsupport::TestPeer*>(host.getPeer());
+  U1_REQUIRE(peer);
+  auto p=std::make_unique<Processor>();
+  p->prepareToPlay(48000,256);
+  U1_REQUIRE(p->setBank(id));
+  Editor editor;
+  auto& m=editor.open(*p);
+  host.addAndMakeVisible(m);
+  m.setInspectorOpen(false);m.setZoomPercent(100);m.setSize(1440,900);
+  auto& q=p->telemetry().observation;
+  const auto set=[&](Id key,float norm) {p->getParameters()[idx(key)]->setValue(norm);};
+  set(Id::WtZAType,.5f);set(Id::WtZADepth,.6f);
+  set(Id::WtZ,.5f);
+  int series=0, invalid=0, slow=0;
+  juce::AudioBuffer<float> buffer(2,256);
+  juce::MidiBuffer midi;
+  bool first=true;
+  for(int count:{1,64}) {
+    for(int i=0;i<kNumParams && int(p->currentMod().routes.size())<count;++i) {
+      const auto dest=static_cast<Id>(i);
+      if(!paramModulatable(dest)) continue;
+      ModRoute route; route.source=ModSource::Lfo1;route.dest=dest;route.depth=.2f;
+      U1_REQUIRE(p->modAdd(route).ok);
+    }
+    U1_REQUIRE(int(p->currentMod().routes.size())==count);
+    for(int page=0;page<3;++page) {
+      visit(m,0,page);
+      auto& a=surface(m);
+      const auto area=host.getLocalArea(&a,a.getLocalBounds());
+      for(int i=0;i<40;++i)m.refreshNow();
+      const auto token=q.command();
+      U1_REQUIRE((token&255u)==(page==2?0u:6u+page));
+      peer->calls.clear();
+      peer->recordCalls=true;
+      for(int i=0;i<60;++i)m.refreshNow();
+      peer->recordCalls=false;
+      for(auto r:peer->calls)if(r.intersects(area))++invalid;
+      for(int scale:{1,2})for(bool animated:{false,true}) {
+        juce::Image image(juce::Image::ARGB,a.getWidth()*scale,a.getHeight()*scale,true);
+        const auto bytes=image.getWidth()*image.getHeight()*4;
+        std::array<double,30> times{};
+        for(int i=-3;i<30;++i) {
+          if(animated) {
+            midi.clear();buffer.clear();
+            if(first)midi.addEvent(juce::MidiMessage::noteOn(1,60,juce::uint8(99)),0);
+            first=false;
+            set(page==0?Id::WtX:page==1?Id::WtZ:Id::WtChar,(i+4)/34.f);
+            p->processBlock(buffer,midi);
+          }
+          const auto start=juce::Time::getMillisecondCounterHiRes();
+          m.refreshNow();
+          {
+            juce::Graphics g(image);
+            g.addTransform(juce::AffineTransform::scale(float(scale)));
+            a.paintEntireComponent(g,true);
+          }
+          const auto ms=juce::Time::getMillisecondCounterHiRes()-start;
+          if(i>=0) times[size_t(i)]=ms;
+          U1_REQUIRE(q.command()==token && !q.front() && p->currentBank()==id);
+        }
+        std::sort(times.begin(),times.end());
+        const auto median=(times[14]+times[15])*.5;
+        tk::info("U1 W%d %d liens x%d anime=%d n=30 tampon=%d octets mediane=%.3f p95=%.3f max=%.3f ms capacite=%.1f Hz",
+                 page+1,count,scale,int(animated),bytes,median,times[28],times[29],1000./median);
+        if(animated && !(times[28]<33.33))++slow;
+        ++series;
+      }
+    }
+  }
+  tk::info("U1 W 60 rafraichissements x6 : invalidations=%d series lentes=%d",invalid,slow);
+  U1_REQUIRE(series==24 && invalid==0 && slow==0);
+}
+
+inline void verify() {
+  const auto exercise=[](void (*fn)()) {
+    try { fn(); return std::string{}; }
+    catch (const std::exception& e) { return std::string(e.what()); }
+  };
+  const auto report=[](const char* id,const std::string& err,const char* description) {
+    tk::result(id,err.empty(),"%s",err.empty()?description:err.c_str());
+  };
+  const auto geometry=exercise(bounds), shape=exercise(layout), nav=exercise(navigation);
+  const auto edits=exercise(gestures), tips=exercise(bubbles), dots=exercise(dotted);
+  const auto timing=exercise(cost), model=exercise(projections), flow=exercise(sequence);
+  report("U1-GEO-01",geometry+shape,"352 bornages, 72 vues, barre 1420 x 30 a (10,121), cadres et trois captures");
+  report("U1-INV-01",shape+model,"W001-W032 : banque, 29 commandes, ordre, alerte, 63 options");
+  report("U1-LIS-01",shape,"696 commandes, 1512 choix, 48 paires de legendes");
+  report("U1-EN-01",shape+model,"29 noms, 63 options et six titres, ordre et avertissement");
+  report("U1-HIT-01",nav+edits,"288 clics, 128 exterieurs et quatre gestes carte");
+  report("U1-KEY-01",nav+edits,"96 focus, deux directions, 63 valeurs et 12 boutons");
+  report("U1-HELP-01",nav+tips+shape,"34 aides locales, 576 points FR/EN, toutes les commandes");
+  report("U1-AUTO-01",edits,"63 valeurs, 12 rotatifs, quatre gestes carte, ordre et ID exacts");
+  report("U1-UNDO-01",edits+nav,"Undo et Redo, changement de page, axe verrouille et navigation neutre");
+  report("U1-DOT-01",dots,"X Y INTERP, A B ORDER F0 GAIN, PHASE SRC PROFILE, modulation et retour");
+  report("U1-VIE-03",timing+flow,"banque 64 x 16, 1 et 64 liaisons, 24 series, profils 6/7 et arret");
+  report("U1-VIE-04",model,"90 projections, 8 combinaisons de domaines et ordre, trois vues");
+  report("U1-VIE-05",flow,"debut, 36 blocs, arret, reprise, masquage et reouverture par profil");
+  report("U1-COUT-01",timing,"24 series de 30, x1/x2, p95 anime < 33.33 ms, 6 x 60 refresh stables");
+}
+}  // namespace wavetable
+
 inline void run() {
   const auto attempt = [](auto&& f, std::string& diagnostic) {
     try { f(); return true; }
@@ -822,6 +1448,7 @@ inline void run() {
              full ? "" : " ",audioError.c_str());
   tk::result("U1-RT-01", full && quiet && !calls, "%d blocs, allocations et liberations=%lld, reseau_inchange=%d%s%s",
              blocks,calls,int(quiet),full ? "" : " ",audioError.c_str());
+  wavetable::verify();
 }
 #undef U1_REQUIRE
 }  // namespace u1a0

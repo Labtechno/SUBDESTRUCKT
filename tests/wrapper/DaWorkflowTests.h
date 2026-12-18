@@ -91,7 +91,7 @@ static int testDayWorkflow(const char* directory) {
         "Bank Lab catalogue and selected bank agree with Sound Design");
   save(*m, "1440x900-banklab-catalogue30");
   check(p.undo() && p.snapshotState() == beforeBank, "one Undo restores the previous bank and complete patch");
-  for (auto size : {juce::Point<int>{1536, 1024}, juce::Point<int>{1440, 1000}, juce::Point<int>{1440, 900}, juce::Point<int>{960, 760}}) {
+  for (auto size : {juce::Point<int>{1536, 1024}, juce::Point<int>{1440, 1000}, juce::Point<int>{1440, 900}, juce::Point<int>{2560, 1600}}) {
     m->setSize(size.x, size.y);
     host.setSize(size.x, size.y);
     if (size.x >= 1440) {
@@ -105,12 +105,14 @@ static int testDayWorkflow(const char* directory) {
       }
       check(fits, "compact header keeps every visible control separate and PEAK at full height");
     }
-    for (auto st : std::vector<std::pair<int, int>>{{1, 0}, {1, 1}, {1, 2}, {1, 3}, {1, 4}, {1, 5}, {2, 0}, {2, 1}, {2, 3}, {2, 4}, {2, 6}}) {
-      m->showSubTab(st.first, st.second);
+    for (auto st : std::vector<std::pair<int, int>>{{1, 0}, {1, 1}, {1, 2}, {1, 3}, {1, 4}, {1, 5}, {2, 0}, {2, 1}, {2, 3}, {2, 4}, {2, 6}})
+    for (int sub=0; sub<(st.first==1 && st.second==0 ? 3 : 1); ++sub) {
+      if (st.first==1 && st.second==0) m->showSubContext(1,0,sub);
+      else m->showSubTab(st.first, st.second);
       for (int tick = 0; tick < 3; ++tick) m->refreshNow();
       m->refreshLayout();
       m->viewport().setViewPosition(0, 0);
-      const auto name = juce::String(size.x) + "x" + juce::String(size.y) + "-" + juce::String(st.first) + "-" + juce::String(st.second);
+      const auto name = juce::String(size.x) + "x" + juce::String(size.y) + "-" + juce::String(st.first) + "-" + juce::String(st.second) + (sub ? "-" + juce::String(sub) : juce::String());
       std::set<int> ids;
       bool contained = true, withinViewport = true;
       int viewportControls = 0;
@@ -204,7 +206,8 @@ static int testDayWorkflow(const char* directory) {
   // se verifie sur une table dont l'axe X est disponible, comme DAY-RINGS et MO-ALT-02. Criteres inchanges.
   check(p.setBank("factory:basic"), "workflow WT knob uses a bank whose X axis is available");
   for (const auto& target : {std::pair<int, ParamId>{0, ParamId::WtX}, {1, ParamId::Op1Ratio}}) {
-    m->showSubTab(1, target.first);
+    if (!target.first) m->showSubContext(1,0,0);
+    else m->showSubTab(1, target.first);
     m->refreshLayout();
     ContinuousControl* knob = nullptr;
     visit([&](juce::Component& c) {
@@ -281,11 +284,13 @@ static int testDayWorkflow(const char* directory) {
   m->refreshLayout();
   save(*m, "process-active");
   // Every page remains reachable with a 150% editor zoom and the Inspector open.
-  m->setSize(960, 760);
+  m->setSize(1440, 900);
   m->setZoomPercent(150);
   m->setInspectorOpen(true);
-  for (auto st : std::vector<std::pair<int, int>>{{1, 0}, {1, 1}, {1, 2}, {1, 3}, {1, 4}, {1, 5}, {2, 0}, {2, 1}, {2, 3}, {2, 4}, {2, 6}}) {
-    m->showSubTab(st.first, st.second);
+  for (auto st : std::vector<std::pair<int, int>>{{1, 0}, {1, 1}, {1, 2}, {1, 3}, {1, 4}, {1, 5}, {2, 0}, {2, 1}, {2, 3}, {2, 4}, {2, 6}})
+  for (int sub=0; sub<(st.first==1 && st.second==0 ? 3 : 1); ++sub) {
+    if (st.first==1 && st.second==0) m->showSubContext(1,0,sub);
+    else m->showSubTab(st.first, st.second);
     for (int tick = 0; tick < 3; ++tick) m->refreshNow();
     m->refreshLayout();
     check(m->logicalCanvas().x >= 620, "zoom / Inspector retains usable canvas");
