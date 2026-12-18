@@ -70,3 +70,12 @@ Réponses du propriétaire : « Oui, adapter (Recommandé) » et « Oui, sans s'
 - **Règle pour toute la suite de U1** : un ancien contrôle qui échoue **uniquement** à cause de l'ajout de bulles validées
   par le propriétaire s'adapte de la même façon, sans arrêt, déclaré et listé au rapport. Tout autre écart : arrêt.
 - Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
+
+## Complément du 18 décembre 2026, 19 h 05 · trois défauts d'affichage
+
+Réponse du propriétaire : « Oui, corriger (Recommandé) ».
+
+- **TABLE & POSITION** : redonner la largeur nécessaire aux sélecteurs BOUND et MORPH (X et Y) pour que chaque intitulé tienne en entier, sans changer le dessin validé.
+- **TRANSFORM** : KEEP F0 et GAIN CMP affichent leurs deux crans OFF et ON, dans la seule variante WAVETABLE. Éprouver les deux valeurs, le clavier et l'annulation. `source/` reste intact.
+- **TUNE & LEVEL** : réserver séparément le cartouche ILLUSTRATION, le bouton EFF et leur intervalle ; aucun chevauchement.
+- Ces corrections restent dans `ui/`. Tout autre écart : arrêt. Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.

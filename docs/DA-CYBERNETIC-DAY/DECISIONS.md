@@ -2194,3 +2194,10 @@ historique, fiche TENSOR et empreintes A1 vérifiées à l'octet près, ajouts v
 permanente pour U1 : un ancien contrôle qui échoue uniquement à cause de l'ajout de bulles validées par le propriétaire
 est adapté de la même façon sans arrêt, déclaré dans REMISE-EN-ORDRE-CI.md et signalé au rapport ; tout autre écart
 arrête le travail.
+
+### 18 décembre 2026, 19 h 05 · A2 WAVETABLE, trois défauts d'affichage
+Rapport de Codex (19 h 03) : T5B-HELP-01 PASS en exécution ciblée ; trois défauts constatés sur le Mac à 1 440 × 900 avant le passage complet (BOUND et MORPH manquent de largeur ; KEEP F0 et GAIN CMP n'affichent pas leurs deux choix ; ILLUSTRATION chevauche EFF de 4 pixels). Aucun commit, aucun envoi, aucune installation. Réponse du propriétaire chez Codex : « Attendre la relecture de Claude (Recommandé) ».
+Relecture de Claude : captures vérifiées ; les trois corrections proposées remettent la page en conformité avec les maquettes validées, sans élément nouveau.
+Question : « Codex corrige les 3 petits défauts (place des mots BOUND et MORPH, OFF et ON de KEEP F0 et GAIN CMP, pastille qui touche EFF) pour coller aux maquettes, puis finit la page ? »
+Réponse du propriétaire : « Oui, corriger (Recommandé) ».
+Décision : les trois corrections proposées au rapport U1-A2-RAPPORT.md sont autorisées, dans `ui/` seulement ; reprise du temps 2 jusqu'au passage Mac conforme.
