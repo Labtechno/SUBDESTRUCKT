@@ -24,10 +24,14 @@ Notes de travail de la page MODULATION, décisions du propriétaire recopiées m
   que AMP est sur le global ». Réponse vérifiée dans le moteur : par défaut, ENV WT et ENV FM ne sont reliées à rien
   (l'état initial n'a aucune liaison de modulation, 0 sur 64) ; AMP est câblée en dur sur le volume des deux moteurs,
   avant leurs chaînes. Proposition : une source reliée à rien passe en pointillé dans les vignettes (enveloppes et LFO).
+- Validé le 18 décembre vers 1 h 14 (« Oui, partout ») : une source reliée à rien passe en pointillé dans les vignettes,
+  avec « AUCUNE LIAISON » (enveloppes et LFO). Les vignettes WT, FM, AUX1 et AUX2 seront redessinées (V2).
+- Demande du propriétaire, même heure : renommer les enveloppes WT et FM, car leur nom « prete a confusion » (on pourrait
+  les croire reliées en dur aux moteurs WT et FM). Nouveaux noms et portée à choisir.
 
 ## Onglet 2 — LFO
 
-- Proposition V1 du chef de projet, à valider : [U1-MOD-ONGLET2-V1.png](maquettes/U1-MOD-ONGLET2-V1.png).
+- Validé par le propriétaire le 18 décembre vers 1 h 14 : [U1-MOD-ONGLET2-V1.png](maquettes/U1-MOD-ONGLET2-V1.png).
   - **À gauche** : les quatre LFO en vignettes (forme, et « → destination » ou « aucune liaison » en pointillé) ; dessous,
     l'éditeur de la forme du LFO choisi (un cycle, point lumineux de la position jouée ; dessiner crée la forme Custom) et
     la carte des huit formes, chacune montrant sa forme ; clic pour choisir (remplace la liste SHAPE).

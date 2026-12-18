@@ -1580,3 +1580,15 @@ question). Qu'en pensez-vous ? » ; réponse : « Oui, valider ». Maquette de l
 global ». Réponse de Claude, vérifiée dans le moteur : reliées à rien par défaut (aucune liaison de modulation dans l'état
 initial) ; AMP câblée en dur sur le volume. Proposition : source reliée à rien en pointillé dans les vignettes. Maquette V1
 de l'onglet LFO de la page MODULATION (U1-MOD-ONGLET2-V1.png) proposée par Claude, à valider.
+
+Question à cocher : « Maquette V1 de l'onglet LFO de la page MODULATION : qu'en pensez-vous ? » ; réponse écrite (1 h 14) :
+« Oui je valide , mais si WT et FM sont relié a rien , je veux qu'il change de nom ça prete a confusion . On pourrais
+penser que c'est relié en dur a WT et FM ». Question à cocher : « Une source reliée à rien (enveloppe ou LFO) passe en
+pointillé dans les vignettes, avec « AUCUNE LIAISON ». On applique aussi aux enveloppes WT, FM, AUX ? » ; réponse :
+« Oui, partout ». Maquette de l'onglet LFO validée (U1-MOD-ONGLET2-V1.png) ; règle « source reliée à rien = pointillé,
+AUCUNE LIAISON » validée pour les enveloppes et les LFO. Renommage des enveloppes WT et FM demandé. Vérification de
+Claude, en lecture seule : les quatre enveloppes WT, FM, AUX1 et AUX2 fonctionnent de la même façon dans le moteur ; leurs
+noms visibles (interface, liste d'automatisation de Reason, sources de la matrice) viennent de source/ (table des
+paramètres générée par tools/gen_params.py, table des sources de modulation) ; presets et identifiants VST3 reposent sur
+les identifiants stables, que le renommage ne touche pas. Nouveaux noms et portée soumis au propriétaire.
+
