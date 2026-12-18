@@ -1813,7 +1813,7 @@ lot moteur 1 ne sera préparé qu'ensuite. Aucun feu vert pour coder.
 lignes d'état du plan, identité de commit identique à 586b6184), aucun code, arrêt conformément à la décision « Dessins
 d'abord ». Vérification de Claude : documents seulement, source/ et plugin/ inchangés.
 
-Dessins complémentaires, SIGNAL FLOW. Question à cocher, posée vers 10 h 45 avec une capture du SIGNAL FLOW actuel : « La
+Dessins complémentaires, SIGNAL FLOW. Question à cocher, posée vers 10 h 39 avec une capture du SIGNAL FLOW actuel : « La
 vue d'ensemble SIGNAL FLOW (tout le trajet du son sur une ligne, niveau de sortie, clic pour choisir un type) : où la
 voulez-vous dans le nouveau SOUND DESIGN ? » ; réponse : « Je comprends pas la question, soit plus précis dans tes
 explications ». Claude reformule avec un croquis des trois emplacements (en jaune). Question : « Où mettre la vue du
