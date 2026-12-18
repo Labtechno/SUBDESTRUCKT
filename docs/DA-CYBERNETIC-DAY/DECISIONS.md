@@ -2055,3 +2055,24 @@ historiques, deux effectifs comptés à part, tout absent ou échec U1 bloque), 
 déclarées dans REMISE-EN-ORDRE-CI.md ; registre Mac f3276631-1 CONFORME, 1119 s ; aucun chemin personnel publié. Points
 signalés par Codex : F8 (écrans d'onde réels FM et WT) disponible seulement quand PERFORMANCE capte déjà ; écart de
 compte 84 / 85 sélections SOUND DESIGN entre le plan et son annexe, à rapprocher avant les pages.
+
+Trois questions à cocher, posées vers 15 h 42. « Feu vert pour l'envoi A1 (renommer les enveloppes WT, FM, AUX 1, AUX 2
+en ENV 1 à 4, sans changer le son ni l'automation de vos anciens morceaux) ? » (options « Oui, feu vert A1
+(Recommandé) » : « Environ 1 à 2 jours d'après le devis. Un essai rapide sur une copie d'un ancien morceau ensuite. »,
+« Pas maintenant ») ; réponse : « Oui, feu vert A1 (Recommandé) ». « Pour être sûr que vos anciens morceaux suivent le
+renommage, Codex vérifie la liste des anciens noms ET la liste des nouveaux. On fait comme ça ? » (options « Oui, les
+deux listes (Recommandé) », « Autre méthode ») ; réponse : « On se moque des anciens morceaux ». « Les écrans d'onde de
+SOUND DESIGN (FM, WAVETABLE) peuvent-ils demander eux-mêmes la captation du son, comme PERFORMANCE ? Son inchangé, petit
+coût processeur mesuré et dans les limites. » (options « Oui, l'autoriser (Recommandé) », « Non ») ; réponse : « Je veux
+plus de détails , car je n ai pas encore demandé mais les cadran dans performances vont disparaître peut être car je ne
+suis pas satisfait de l affichage qui est en mode clignotant ». Claude explique la différence entre la captation (dans le
+moteur, existante, son inchangé) et le dessin (l'écran de PERFORMANCE fait naître, basculer et s'effacer des traces, d'où
+le clignotement ; SOUND DESIGN dessine une onde fixe calée) ; il précise que les identifiants restent inchangés au
+renommage, sans coût. Question : « Les écrans d'onde de SOUND DESIGN (une onde fixe, calée, sans clignotement)
+peuvent-ils allumer eux-mêmes la captation du son, indépendamment de PERFORMANCE ? » (options « Oui, l'autoriser
+(Recommandé) » : « L'onde réelle s'affiche toujours, que les écrans de PERFORMANCE restent ou disparaissent. », « Non » :
+« Sans PERFORMANCE, les écrans d'onde FM affichent « signal indisponible ». ») ; réponse vers 15 h 47 : « Oui,
+l'autoriser (Recommandé) ». Décisions : envoi A1 autorisé (noms affichés seulement, identifiants inchangés, consigne
+docs/REFONTE-UI/CONSIGNE-CODEX-U1-A1.md) ; pas de vérification dédiée aux anciens morceaux ; les écrans d'onde de SOUND
+DESIGN peuvent allumer la captation existante quand ils sont visibles (pages A2 à A4) ; le propriétaire envisage de
+retirer plus tard les cadrans de PERFORMANCE (affichage clignotant) : pas de demande à ce stade.
