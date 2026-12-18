@@ -105,3 +105,13 @@ Réponses du propriétaire : « Oui, griser (Recommandé) » et « Oui, sans s'a
 - **Règle pour toute la suite de U1** : un comportement déjà validé et vérifié par un ancien contrôle (grisé, verrou, aide, etc.), perdu sur une page migrée, se rétablit **à l'identique, sans arrêt**, dans `ui/` seulement. Le contrôle et ses seuils ne changent pas. Déclarer et lister au rapport. Toute nouveauté, ou tout écart qui demanderait de modifier un contrôle ou un seuil : arrêt.
 - Les règles des bulles (18 h 48) et du recalage (19 h 12) restent valables.
 - Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
+
+## Complément du 18 décembre 2026, 19 h 44 · X et Y à 100 px fixes
+
+Réponse du propriétaire : « Toujours 100 px (Recommandé) ».
+
+- WAVETABLE, TABLE & POSITION : diamètre utile de X et Y **fixe à 100 px**, avec 0, 1, 2 ou 3 anneaux (pas de taille variable). Centre et cadre extérieur inchangés. Tracé, point et prise des anneaux suivent la même géométrie.
+- Aucun changement de geste, d'espacement des anneaux, de valeur, de son, de seuil ou de test. Refaire DAY_MOD_RINGS en entier et vérifier les prises sur les anneaux.
+- Si Z (TRANSFORM) présente le même débordement : arrêt et rapport (non décidé).
+- CROSS_LEVER : garder le premier échec au bilan et le signaler au passage Mac complet.
+- Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
