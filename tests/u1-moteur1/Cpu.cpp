@@ -111,7 +111,7 @@ int main(int argc, char** argv) try {
       dates += packet->header.count;
       channel.pop();
     }
-    require(!channel.losses() && dates == (wanted ? n * p->engine().setup().oversampling : 0), "dates");
+    require(!channel.losses() && dates == (wanted == 6 || wanted == 7 ? 1 : wanted ? n * p->engine().setup().oversampling : 0), "dates");
 #endif
     for (int c = 0; c < 2; ++c) {
       const auto* data = audio.getReadPointer(c);

@@ -111,7 +111,7 @@ def render(work):
     register(work)
     for side in ("ref", "candidate"):
         subprocess.run([work/(side+"-build")/"u1m_render", work/side, work/(side+"-audio")], check=True)
-    ids = ["-".join(map(str, row)) for row in itertools.product((44100,48000,96000),(64,256),(1,2),range(9))]
+    ids = ["-".join(map(str, row)) for row in itertools.product((44100,48000,96000),(64,256),(1,2),range(11))]
     files = ["REG.tsv"] + [s+ext for s in ids for ext in (".raw", ".state")]
     with (work/"empreintes.tsv").open("x") as output:
         for name in files:
@@ -123,7 +123,7 @@ def render(work):
                 judge.identical(name, a, b)
             else:
                 check(a == b, name+" différence d'état ou de registre")
-    print("U1M-SON 108/108, U1M-ETAT 432/432, U1M-REG 782/782", flush=True)
+    print("U1M-SON 132/132, U1M-ETAT 528/528, U1M-REG 782/782", flush=True)
 
 
 def cpu(work, head):
@@ -135,12 +135,13 @@ def cpu(work, head):
     cases = {}
     profiles = {1:"WT",2:"FM",3:"GLOBAL",0:"fermé",-1:"ouvert",101:"après-WT",102:"après-FM",103:"après-GLOBAL"}
     profiles.update({4:"X4",5:"R6",104:"après-X4",105:"après-R6"})
+    profiles.update({6:"W6",7:"Z3",106:"après-W6",107:"après-Z3"})
     for view, label in profiles.items():
         for rate, block, preset, kind in itertools.product((48000,96000),(64,512),(0,1),("vide","charge")):
             mode = ("A" if kind == "charge" else "V") + str(view)
             pair = ((args.ref/"u1m_cpu",mode),(args.candidate/"u1m_cpu",mode))
             cases[f"{label}-{rate}-{block}-{preset}-{kind}"] = (rate,block,preset,kind,pair)
-    check(len(cases) == 192, "inventaire CPU")
+    check(len(cases) == 256, "inventaire CPU")
     pending = list(cases)
     budget.begin()
     accepted = set()
@@ -175,7 +176,7 @@ def cpu(work, head):
         print(budget.report(), flush=True)
     check(accepted == set(cases) and budget.control <= 30 and budget.retries <= 570 and
           budget.negative <= 120 and budget.control+budget.negative+budget.retries <= 720, "budget ou inventaire")
-    print("U1M-CPU 192/192, U1M-FERME 112/112", flush=True)
+    print("U1M-CPU 256/256, U1M-FERME 144/144", flush=True)
 
 
 def main():
@@ -194,7 +195,7 @@ def main():
     render(work)
     cpu(work,head)
     check(preflight() == head, "changement de révision")
-    print("Jalon X4 et R6 seulement, sans validation du lot complet")
+    print("Jalon W6 et Z3 seulement, sans validation du lot complet")
 
 
 if __name__ == "__main__":

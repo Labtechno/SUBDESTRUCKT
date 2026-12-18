@@ -365,6 +365,150 @@ void mixAndLevels() {
   std::puts("U1M-R6 PASS 192000/192000 valeurs=1152000");
 }
 
+// Une seule publication et la dernière date du bloc hôte, même découpé.
+// La mémoire de transport est partagée avec les séries.
+ObservationSnapshot snapshot(Engine& e, int profile, int n, uint64_t date, const MidiEvent* key = nullptr) {
+  float l[512],r[512];
+  CHECK(n <= 512);
+  e.process(l,r,n,key,key ? 1 : 0);
+  auto& channel = e.telemetry().observation;
+  const auto* packet = channel.front();
+  CHECK(packet && packet->header.profile == profile && packet->header.count == 1);
+  CHECK(packet->header.date == date && !channel.losses());
+  ObservationSnapshot result{};
+  if (profile == 7) result.z = ZPoint{};
+  std::memcpy(&result,packet->data.data(),sizeof result);
+  channel.pop();
+  CHECK(!channel.front());
+  return result;
+}
+
+void ports(Engine& e, ParamValues p, int profile) {
+  p[ParamId::Op1Tune] = 1;
+  p[ParamId::Op1Ac] = 0;
+  e.setParameters(p);
+  CHECK(e.prepare(48000,64));
+  RouteTable routes;
+  using Op = RouteTable::Op;
+  CHECK(routes.apply({Op::add(kNodeOP1,kPortWtX),Op::add(kNodeOP1,kPortWtY),Op::add(kNodeOP1,kPortWtZ)}).ok);
+  e.setTopologyImmediate(routes.compile());
+  CHECK(e.telemetry().observation.request(profile));
+}
+
+void tableTests() {
+  const auto saw = FactoryBanks::get("factory:saw");
+  const auto grid = FactoryBanks::get("factory:pwm");
+  CHECK(saw && grid && grid->numWaves() == 16);
+  // 4 x 4, les deux axes passent les bords. Même matériau que la banque PWM.
+  std::string err;
+  const auto square = WtBank::build("u1:4x4","4x4",4,4,grid->raw(),WtBank::Options{},err);
+  CHECK(square);
+  const auto event = MidiEvent::controller(257,1,55);
+  for (const auto& bank : {saw,square}) for (int edge = 0; edge < 3; ++edge)
+    for (double v : {-.25,0.,.5,1.,1.25}) for (int stepped : {0,1}) {
+      auto e = std::make_unique<Engine>(bank);
+      auto p = ParamValues::defaults();
+      p[ParamId::WtX] = p[ParamId::WtY] = .5f;
+      p[ParamId::WtXBound] = p[ParamId::WtYBound] = float(edge);
+      p[ParamId::WtXMorph] = p[ParamId::WtYMorph] = float(stepped);
+      p[ParamId::Op1Fixed] = 12000;  // 257 tours de quart de cycle, sinus = +1
+      p[ParamId::DepthOp1WtX] = float(v-.5);
+      p[ParamId::DepthOp1WtY] = float(.5-v);
+      ports(*e,p,6);
+      auto s = snapshot(*e,6,258,257,&event);
+      CHECK(s.bank.known && bank->id() == s.bank.id.data() && s.bank.nx == bank->nx() && s.bank.ny == bank->ny());
+      CHECK(!s.spectral && s.wt.a.known && !s.wt.b.known);
+      identical(v,s.wt.x); identical(1.-v,s.wt.y);
+      const auto x = witness::axis(v,bank->nx(),edge,stepped);
+      const auto y = witness::axis(1.-v,bank->ny(),edge,stepped);
+      const auto& a = s.wt.a;
+      CHECK(a.x0 == x.a && a.x1 == x.b && a.y0 == y.a && a.y1 == y.b);
+      identical(x.fraction,a.fx); identical(y.fraction,a.fy);
+    }
+  // Lecture principale en synchro dure, l'ancienne trajectoire ne doit
+  // pas l'écraser. À chaque 4e date le maître OP1 revient exactement à 0.
+  auto e = std::make_unique<Engine>(saw);
+  auto p = ParamValues::defaults();
+  p[ParamId::Op1Fixed] = 12000;
+  p[ParamId::WtSync] = p[ParamId::WtSyncSrc] = 1;
+  ports(*e,p,6);
+  const auto note = MidiEvent::noteOn(0,69,100);
+  double phase = 0.;
+  for (int i = 0; i < 128; ++i) {
+    if (i%4 == 0) phase = 0.;
+    const auto s = snapshot(*e,6,1,i,i ? nullptr : &note);
+    identical(phase,s.wt.phase);
+    identical(saw->read(0,phase,440./48000.,false,false),s.wt.sample);
+    phase += 440./48000.;
+  }
+  e = std::make_unique<Engine>(square);
+  p = ParamValues::defaults();
+  p[ParamId::WtXMorph] = 2;
+  p[ParamId::WtX] = .25f;
+  p[ParamId::DepthOp1WtX] = .5f;
+  p[ParamId::Op1Fixed] = 93.75f;  // sinus = 0 puis +1 à la date 128
+  ports(*e,p,6);
+  auto first = snapshot(*e,6,128,127);
+  for (int i = 0; i < 128; ++i) {
+    auto s = snapshot(*e,6,1,128+i);
+    CHECK(s.spectral && s.wt.a.known && s.wt.b.known);
+    identical(.25,s.wt.a.x); identical(.75,s.wt.b.x);
+    identical(witness::weight(127-i),s.wt.weight);
+  }
+  e->bankExchange().publish(std::make_unique<BankRef>(BankRef{saw}));
+  auto down = snapshot(*e,6,64,319);
+  CHECK(down.bank.generation == first.bank.generation && down.fade == -1);
+  identical(81./144.,down.wt.gain);
+  auto up = snapshot(*e,6,128,447);
+  CHECK(up.bank.generation > first.bank.generation && up.bank.known && up.bank.id.data() == saw->id());
+  CHECK(up.fade == 1 && !up.spectral && up.wt.a.known && !up.wt.b.known);
+  identical(1.-97./144.,up.wt.gain);
+  CHECK(e->telemetry().observation.request(0));
+  e->process(nullptr,nullptr,0,nullptr,0);
+  auto& channel = e->telemetry().observation;
+  for (int view : {6,7}) {
+    CHECK(channel.request(view));
+    float l[129],r[129];
+    const auto loss = channel.losses();
+    for (int i = 0; i < 66; ++i) e->process(l,r,129,nullptr,0);
+    CHECK(channel.losses() == loss+2);
+    for (int i = 0; i < 64; ++i) {
+      auto packet = channel.front();
+      CHECK(packet && packet->header.profile == view && packet->header.count == 1);
+      channel.pop();
+    }
+    CHECK(!channel.front());
+  }
+  std::puts("U1M-W6 PASS 60/60 synchro=128/128 poids=128/128 banque=2/2");
+}
+
+void zTests() {
+  auto e = std::make_unique<Engine>();
+  const auto event = MidiEvent::controller(257,1,55);
+  for (double z : {-.25,0.,.5,1.,1.25}) for (int curve = 0; curve < 4; ++curve)
+    for (int order : {0,1}) for (float depth : {0.f,.5f}) {
+      auto p = ParamValues::defaults();
+      p[ParamId::WtZ] = .5f;
+      p[ParamId::Op1Fixed] = 12000;
+      p[ParamId::DepthOp1WtZ] = float(z-.5);
+      p[ParamId::WtZOrder] = float(order);
+      p[ParamId::WtZAType] = 2;
+      p[ParamId::WtZBType] = 0;
+      p[ParamId::WtZADepth] = depth;
+      p[ParamId::WtZBDepth] = .75f;
+      p[ParamId::WtZACurve] = float(curve);
+      p[ParamId::WtZBCurve] = float(3-curve);
+      ports(*e,p,7);
+      const auto s = snapshot(*e,7,258,257,&event);
+      identical(std::clamp(z,0.,1.),s.z.value);
+      CHECK(s.z.reverse == order && s.z.type[0] == 2 && s.z.type[1] == 0);
+      identical(witness::dose(z,depth,curve),s.z.dose[0]);
+      identical(witness::dose(z,.75,3-curve),s.z.dose[1]);
+      CHECK(s.z.active[0] == (depth > 0 && z > 0) && !s.z.active[1]);
+    }
+  std::puts("U1M-Z3 PASS 80/80 doses=160/160");
+}
+
 void queues() {
   float l[6400],r[6400];
   auto a = std::make_unique<Engine>(), b = std::make_unique<Engine>();
@@ -418,5 +562,5 @@ void queues() {
               sizeof(ObservationPacket)*256,sizeof u);
 }
 }
-int main() try { observations(); queues(); mixAndLevels(); return 0; }
+int main() try { observations(); queues(); mixAndLevels(); tableTests(); zTests(); return 0; }
 catch (const std::exception& e) { std::fprintf(stderr, "%s\n", e.what()); return 1; }

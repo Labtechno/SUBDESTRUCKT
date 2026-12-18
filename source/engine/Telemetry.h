@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <cstring>
 
 #include "Chain.h"
 
@@ -187,6 +188,35 @@ struct ObservationHeader {
   ChainLayout layout;
   std::uint8_t factor, profile, count, flags;
 };
+// Une photographie occupe le début du même tampon qu'une série. L'identité
+// bornée de la banque voyage avec elle, sans référence au stockage du moteur.
+struct TableOrigin {
+  double x, y, fx, fy;
+  std::uint8_t x0, x1, y0, y1;
+  bool known;
+};
+struct WtPoint {
+  TableOrigin a, b;
+  double x, y, weight, gain, phase, sample;
+};
+struct ZPoint {
+  double value, dose[2];
+  int type[2];
+  bool reverse, active[2];
+};
+static_assert(sizeof(WtPoint) <= 128 && sizeof(ZPoint) <= 128);
+struct ObservationBank {
+  std::uint64_t generation;
+  std::array<char, 80> id;
+  int nx, ny;
+  bool known;
+};
+struct ObservationSnapshot {
+  union { WtPoint wt; ZPoint z; };
+  ObservationBank bank;
+  int fade;
+  bool spectral;
+};
 struct ObservationPacket {
   ObservationHeader header;
   std::array<std::array<double, 8>, 64> data;
@@ -202,10 +232,11 @@ class ObservationChannel {
   }
 
   // Lecteur. 0 ferme, 1..3 choisissent respectivement WT, FM et GLOBAL.
-  // 4 = CROSS, 5 = suiveurs. Une demande invalide ferme également la lecture. Rendre tout emprunt
+  // 4 = CROSS, 5 = suiveurs, 6 = table, 7 = Z.
+  // Une demande invalide ferme également la lecture. Rendre tout emprunt
   // avant la demande suivante. Les paquets obsolètes sont rendus à la lecture.
   bool request(int profile) noexcept {
-    const bool valid = profile >= 0 && profile <= 5;
+    const bool valid = profile >= 0 && profile <= 7;
     const auto token = (command_.load(std::memory_order_relaxed) & ~std::uint64_t{255}) + 256;
     command_.store(token | static_cast<unsigned>(valid ? profile : 0), std::memory_order_release);
     return valid;
@@ -244,6 +275,18 @@ class ObservationChannel {
     finish();
     ++generation_;
     configured_ = false;
+  }
+  void deposit(const ObservationSnapshot& point, std::uint64_t date, std::uint64_t token,
+               double rate, int factor) noexcept {
+    static_assert(sizeof(point) <= sizeof(ObservationPacket::data));
+    if (published_ - tail_.load(std::memory_order_acquire) < 64) {
+      writing_ = &packets_[published_ % capacity];
+      writing_->header = {date, sequence_, generation_, token, dropped_, rate, {},
+                          static_cast<std::uint8_t>(factor), static_cast<std::uint8_t>(token), 0, 0};
+      std::memcpy(writing_->data.data(), &point, sizeof point);
+    }
+    count_ = 1;
+    finish();
   }
   void deposit(const ChainFrame& frame, std::uint64_t date, std::uint64_t token, double rate, int factor,
                std::uint8_t flags = 0) noexcept {

@@ -170,6 +170,8 @@ int Engine::chainLatencyFor(const ParamValues& p, double engineRate, int K, Qual
 bool Engine::prepare(double hostRate, int maxBlockHost, Quality q, bool preserveTensor) {
   telemetry_.observation.reserve();
   observationDate_ = 0;
+  ++bankGeneration_;
+  bankChanged_ = false;
   const bool keepClock = preserveTensor && setup_.supported && setup_.hostRate == hostRate;
   const int oldFactor = setup_.oversampling;
   setup_ = EngineSetup{};
@@ -337,6 +339,7 @@ bool Engine::prepare(double hostRate, int maxBlockHost, Quality q, bool preserve
     activeBankRef_ = pendingBank_;
     pendingBank_ = nullptr;
     bank_ = activeBankRef_->bank.get();
+    bankChanged_ = true;
   }
   bankFade_ = 0;
   bankFadingOut_ = false;
@@ -413,7 +416,8 @@ void Engine::setModMatrixImmediate(const CompiledMod& mod) {
 }
 
 void Engine::setBankImmediate(std::shared_ptr<const WtBank> bank) {
-  invalidateObservation();
+  ++bankGeneration_;
+  bankChanged_ = true;
   delete activeBankRef_;
   activeBankRef_ = new BankRef{std::move(bank)};
   bank_ = activeBankRef_->bank.get();
@@ -752,20 +756,38 @@ void Engine::acceptTensorBlock() noexcept {
   }
 }
 
-void Engine::openObservation() noexcept {
+void Engine::openObservation(int samples) noexcept {
+  observationLast_ = observationDate_ + static_cast<std::uint64_t>(samples) * static_cast<unsigned>(setup_.oversampling) - 1;
+  pointValid_ = false;
   const auto token = telemetry_.observation.command();
   if (token == observationCommand_) return;
   observationCommand_ = token;
   observationProfile_ = static_cast<int>(token & 255);
+  if (observationProfile_ == 6 || observationProfile_ == 7) observedPoint_ = ObservationSnapshot{};
   invalidateObservation();
 }
 
 void Engine::invalidateObservation() noexcept {
   telemetry_.observation.beginGeneration();
+  spectralA_ = spectralB_ = TableOrigin{};
+  pointValid_ = false;
+  if (observationProfile_ == 6) {
+    auto& bank = observedPoint_.bank;
+    bank.generation = bankGeneration_;
+    bank.nx = bank_->nx();
+    bank.ny = bank_->ny();
+    const auto& id = bank_->id();
+    bank.id.fill(0);
+    bank.known = !id.empty() && id.size() < bank.id.size();
+    if (bank.known) std::memcpy(bank.id.data(), id.data(), id.size());
+  }
 }
 
 void Engine::closeObservation(int samples) noexcept {
-  if (observationProfile_)
+  if (pointValid_)
+    telemetry_.observation.deposit(observedPoint_, observationLast_, observationCommand_, setup_.engineRate,
+                                   setup_.oversampling);
+  else if (observationProfile_)
     telemetry_.observation.finish();
   else
     observationDate_ += static_cast<std::uint64_t>(samples) * static_cast<unsigned>(setup_.oversampling);
@@ -804,7 +826,7 @@ void Engine::process(float* outL, float* outR, int numSamples, const MidiEvent* 
     }
     return;
   }
-  openObservation();
+  openObservation(numSamples);
   if (auth_.returnedToRealtime() && auth_.authorized()) invalidateObservation();
   acceptTensorBlock();
   // Comme en T5, un projet vierge sur ON ne produit aucune trame
@@ -1481,6 +1503,7 @@ void Engine::spectralUpdate(double x, double y, double absInc, const int* zt, co
   if (smValid_ && key == smKey_) {
     if (!smSettled_) {
       std::copy(smB_.begin(), smB_.end(), smA_.begin());  // fondu terminé : départ = arrivée
+      if (observationProfile_ == 6) spectralA_ = spectralB_;
       smSettled_ = true;
     }
     smCounter_ = kSpectralPeriod - 1;
@@ -1560,6 +1583,12 @@ void Engine::spectralUpdate(double x, double y, double absInc, const int* zt, co
   }
   ++smResynth_;
   smFft_.transform(smWork_.data(), true);
+  if (observationProfile_ == 6) {
+    spectralA_ = spectralB_;
+    spectralB_ = {x, y, fx, fy, static_cast<std::uint8_t>(x0), static_cast<std::uint8_t>(x1),
+                  static_cast<std::uint8_t>(y0), static_cast<std::uint8_t>(y1), true};
+    if (!smValid_) spectralA_ = spectralB_;
+  }
   std::swap(smA_, smB_);  // la table cible précédente devient la table de départ
   for (int i = 0; i < N; ++i) smB_[static_cast<size_t>(i)] = smWork_[static_cast<size_t>(i)].real() / N;
   smB_[static_cast<size_t>(N)] = smB_[0];
@@ -1570,12 +1599,17 @@ void Engine::spectralUpdate(double x, double y, double absInc, const int* zt, co
   smCounter_ = kSpectralPeriod - 1;
 }
 
-double Engine::readWt(double phase, double inc, double slope, double x, double y) const noexcept {
+double Engine::readWt(double phase, double inc, double slope, double x, double y, WtPoint* point) const noexcept {
   const WtBank& B = *bank_;
   const bool raw = ch(ParamId::WtRender) == 1, cubic = ch(ParamId::WtInterp) == 1;
   const int nx = B.nx(), ny = B.ny();
   if (smValid_ && (spectralActive() || zSpecActive_)) {
     const double t = 1.0 - static_cast<double>(smCounter_) / kSpectralPeriod;
+    if (point) {
+      point->a = spectralA_;
+      point->b = spectralB_;
+      point->weight = t;
+    }
     const double xx = phase * WtBank::kLength;
     int i = std::min(static_cast<int>(xx), WtBank::kLength - 1);
     const double f = xx - i;
@@ -1584,7 +1618,10 @@ double Engine::readWt(double phase, double inc, double slope, double x, double y
     return a + t * (b - a);
   }
   const double absInc = std::fabs(inc) * slope;
-  if (nx == 1 && ny == 1) return B.read(0, phase, absInc, raw, cubic);
+  if (nx == 1 && ny == 1) {
+    if (point) point->a = {x, y, 0., 0., 0, 0, 0, 0, true};
+    return B.read(0, phase, absInc, raw, cubic);
+  }
   auto axis = [](double v, int n, int bound, int morph, int& i0, int& i1, double& f) {
     if (n == 1) {
       i0 = i1 = 0;
@@ -1617,6 +1654,9 @@ double Engine::readWt(double phase, double inc, double slope, double x, double y
   double fx, fy;
   axis(x, nx, ch(ParamId::WtXBound), ch(ParamId::WtXMorph), x0, x1, fx);
   axis(y, ny, ch(ParamId::WtYBound), ch(ParamId::WtYMorph), y0, y1, fy);
+  if (point)
+    point->a = {x, y, fx, fy, static_cast<std::uint8_t>(x0), static_cast<std::uint8_t>(x1),
+                static_cast<std::uint8_t>(y0), static_cast<std::uint8_t>(y1), true};
   auto rd = [&](int yy, int xx) { return B.read(yy * nx + xx, phase, absInc, raw, cubic); };
   double a = rd(y0, x0);
   if (fx > 0.0) a += fx * (rd(y0, x1) - a);
@@ -1785,6 +1825,20 @@ void Engine::evaluateNetwork(double& wtAudio, double& fmL, double& fmR) noexcept
             }
           }
         }
+        if (observationProfile_ == 7 && observationDate_ == observationLast_) {
+          // Les doses sont en ordre de traitement, les cases publiées en ordre A/B.
+          observedPoint_.z = ZPoint{};
+          auto& z = observedPoint_.z;
+          z.value = zm;
+          z.reverse = ch(ParamId::WtZOrder) == 1;
+          for (int i = 0; i < 2; ++i) {
+            const int slot = z.reverse ? 1 - i : i;
+            z.type[slot] = zm > 0. ? zt[i] : ch(slot ? ParamId::WtZBType : ParamId::WtZAType);
+            z.dose[slot] = zv[i];
+            z.active[slot] = z.type[slot] != 0 && zv[i] > 0.;
+          }
+          pointValid_ = true;
+        }
         // Character : quantification de phase
         const double chr = clampd(e(ParamId::WtChar) + acc[kPortWtChar], 0.0, 1.0);
         const int cmode = ch(ParamId::WtCharMode);
@@ -1797,7 +1851,20 @@ void Engine::evaluateNetwork(double& wtAudio, double& fmL, double& fmR) noexcept
         zSpecActive_ = (zSpectral(zt[0]) && zv[0] > 0.0) || (zSpectral(zt[1]) && zv[1] > 0.0);
         if (spectralActive() || zSpecActive_) spectralUpdate(xpos, ypos, std::fabs(inc) * slope, zt, zv, zs);
         else smValid_ = false;
-        y = readWt(ph, inst, slope, xpos, ypos);
+        WtPoint* point = nullptr;
+        if (observationProfile_ == 6 && observationDate_ == observationLast_) {
+          observedPoint_.wt = WtPoint{};
+          point = &observedPoint_.wt;
+          point->x = xpos;
+          point->y = ypos;
+          point->phase = ph;
+          observedPoint_.spectral = smValid_ && (spectralActive() || zSpecActive_);
+        }
+        y = readWt(ph, inst, slope, xpos, ypos, point);
+        if (point) {
+          point->sample = y;
+          pointValid_ = true;
+        }
         if (syncFade_ > 0) {  // fondu court depuis la trajectoire d'avant la sync (anti-repliement de la discontinuité)
           double gp = syncGhostPhase_ + pm / kTwoPi;
           gp -= std::floor(gp);
@@ -1861,6 +1928,10 @@ void Engine::evaluateNetwork(double& wtAudio, double& fmL, double& fmR) noexcept
       double bankGain = 1.0;
       if (pendingBank_) bankGain = static_cast<double>(bankFade_) / bankFadeLength_;
       else if (bankFade_ > 0) bankGain = 1.0 - static_cast<double>(bankFade_) / bankFadeLength_;
+      if (observationProfile_ == 6 && pointValid_) {
+        observedPoint_.wt.gain = bankGain;
+        observedPoint_.fade = pendingBank_ ? -1 : bankFade_ > 0 ? 1 : 0;
+      }
       wtAudio = lvl * y * bankGain;
     } else if (node == kNodeBUS) {
       double sum = 0.0, norm = 0.0;
@@ -1952,6 +2023,12 @@ void Engine::evaluateNetwork(double& wtAudio, double& fmL, double& fmR) noexcept
 }
 
 void Engine::tick(double& L, double& R) noexcept {
+  // La bascule suit la lecture WT. La génération suivante commence à
+  // la première date qui utilise réellement la nouvelle banque.
+  if (bankChanged_) {
+    invalidateObservation();
+    bankChanged_ = false;
+  }
   updateSmoothing();
   updateSources();
   evaluateModulation();
@@ -1967,7 +2044,8 @@ void Engine::tick(double& L, double& R) noexcept {
       activeBankRef_ = pendingBank_;
       pendingBank_ = nullptr;
       bank_ = activeBankRef_->bank.get();
-      invalidateObservation();
+      ++bankGeneration_;
+      bankChanged_ = true;
       if (old) bankExchange_.retire(old);
       bankFade_ = bankFadeLength_;
       bankFadingOut_ = false;

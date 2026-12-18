@@ -223,7 +223,8 @@ class Engine {
   void evaluateModulation() noexcept;
   double finalize(int dest, double acc) const noexcept;
   void evaluateNetwork(double& wtAudio, double& fmL, double& fmR) noexcept;
-  double readWt(double phase, double inc, double slope, double x, double y) const noexcept;
+  double readWt(double phase, double inc, double slope, double x, double y,
+                WtPoint* point = nullptr) const noexcept;
   bool spectralActive() const noexcept;
   void spectralUpdate(double x, double y, double absInc, const int* zt, const double* zv, const double* zs) noexcept;
   double readOpWave(int op, int wave, double phase, double inc) const noexcept;
@@ -263,7 +264,11 @@ class Engine {
   Telemetry telemetry_;
   std::uint64_t observationCommand_ = 0, observationDate_ = 0;
   int observationProfile_ = 0;
-  void openObservation() noexcept;
+  std::uint64_t observationLast_ = 0, bankGeneration_ = 0;
+  ObservationSnapshot observedPoint_{};
+  TableOrigin spectralA_{}, spectralB_{};
+  bool pointValid_ = false, bankChanged_ = false;
+  void openObservation(int samples) noexcept;
   void invalidateObservation() noexcept;
   void closeObservation(int samples) noexcept;
   TopologyExchange exchange_;

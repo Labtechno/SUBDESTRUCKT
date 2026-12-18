@@ -191,7 +191,7 @@ void render(const fs::path& dir, int rate, int block, Quality quality, int scene
         dates += packet->header.count;
         channel.pop();
       }
-      REQUIRE(dates == (wanted ? n*p->engine().setup().oversampling : 0));
+      REQUIRE(dates == (wanted == 6 || wanted == 7 ? 1 : wanted ? n*p->engine().setup().oversampling : 0));
     }
 #endif
     for (int i = 0; i < n; ++i) for (int c = 0; c < 2; ++c) {
@@ -222,7 +222,7 @@ int main(int argc, char** argv) try {
   ui::DisplayPrefs::setPathOverride((dir / "display").string());
   ui::help::Prefs::setPathOverride((dir / "help").string());
   registry(argv[1], dir);
-  for (int scene = 0; scene < 9; ++scene)
+  for (int scene = 0; scene < 11; ++scene)
     for (int rate : {44100,48000,96000}) for (int n : {64,256})
       for (auto q : {Quality::Normal,Quality::High}) render(dir, rate, n, q, scene);
   return 0;
