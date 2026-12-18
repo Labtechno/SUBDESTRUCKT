@@ -1,0 +1,46 @@
+# Refonte de l'interface — lot U1, envoi A2 : page WAVETABLE, consigne pour Codex
+
+Rédigée par Claude, chef de projet, le 18 décembre 2026 vers 18 h 33. Décisions du propriétaire recopiées mot pour mot
+dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+## Décisions du propriétaire (vers 18 h 32)
+
+| Question | Réponse | Conséquence |
+|---|---|---|
+| Feu vert A2 | « Oui, feu vert A2 (Recommandé) » | Envoi A2 seulement : plan § 11 A (ligne A2 · W), page WAVETABLE et composants partagés nécessaires |
+| Q10, sélecteurs à crans | « Tourner, ou liste au clic droit (Recommandé) » | Rotation, liste au clic droit et clavier ; pas de clic direct sur chaque nom |
+| Q10b, réglage fin de la position | « Sur les boutons X et Y (Recommandé) » | Réglage fin et retour à la valeur de départ sur les boutons X et Y ; sur la carte : clic et glissement validés, rien de plus |
+| Q7, réglage aux rôles incertains | « Ce qui est sûr + petite légende (Recommandé) » | Montrer seulement ce qui est certain ; légende courte (ex. « aucune source ») ; si une légende manque aux maquettes, demande-la à Claude, qui la dessine |
+
+Décisions antérieures qui s'appliquent ici : écrans d'onde autorisés à allumer la captation existante quand ils sont
+visibles (F8, 15 h 47) ; taille minimale du plugin portée à 1440 × 900 (11 h 36) ; bulles relues avec chaque page (Q8) ;
+pastille ILLUSTRATION pour Z5 et T2 (`U1-LEGENDES-V1`) ; avertissement SPECTRAL ; tout en anglais (lexique).
+
+## Deux temps
+
+### Temps 1 — bulles d'aide de WAVETABLE, puis arrêt
+
+Document `docs/REFONTE-UI/U1-A2-BULLES.md` : pour chaque élément de la page, la bulle FR et la bulle EN, en partant des
+textes validés de `R2P-TEXTES.csv` et de l'annexe [TEXTES](U1-PLAN/TEXTES.md) ; marquer **nouveau** ou **modifié** tout
+texte qui n'est pas repris tel quel (lignes grises des maquettes passées en bulles, pastilles, avertissement SPECTRAL,
+légendes de Q7). Phrases courtes, sans jargon. **Arrête-toi** : le propriétaire relit, puis donne son accord.
+
+### Temps 2 — code de la page, après l'accord sur les bulles
+
+- Page WAVETABLE selon les images de référence (`U1-WAVETABLE-ONGLET1-V3`, `-ONGLET2-V1`, `-ONGLET3-V1`) et les
+  [notes de WAVETABLE](U1-WAVETABLE-VISION.md) ; navigation locale TABLE & POSITION · TRANSFORM · TUNE & LEVEL.
+- Contrôles dont la forme change (ex. X BOUND en sélecteur à crans) : adaptation **déclarée** des contrôles existants ;
+  toutes les valeurs, le clavier et l'annulation testés sur la nouvelle commande ; aucun critère abaissé.
+- Passage Mac conforme, rapport `U1-A2-RAPPORT.md` avec une phrase simple en tête, puis essai du propriétaire dans
+  Reason (30 à 60 min) : prépare-lui la commande de Terminal prête à coller pour installer la version.
+
+## Limites
+
+`source/` : rien (`git diff 1676f801 -- source/ plugin/` vide). `plugin/` : rien. S'il fallait y toucher, arrête-toi.
+Règles d'[AGENTS.md](../../AGENTS.md), sans les assouplir ; `tests/known_failures.txt` intouché ; envoi sur la branche
+après passage Mac conforme, identité de `586b6184` ; si le contrôle automatique bloque l'envoi, rapporte-le.
+
+## Rapport attendu
+
+Après le temps 1 : bloc « RAPPORT POUR CLAUDE » avec le lien du document des bulles. Après le temps 2 : SHA, fichiers,
+contrôles (anciens et U1 comptés à part), passage Mac, commande d'installation, questions.

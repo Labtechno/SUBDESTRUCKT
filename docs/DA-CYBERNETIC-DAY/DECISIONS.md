@@ -2137,3 +2137,22 @@ restera soumise à votre accord. », « Pas encore » : « La référence de ce 
 valider (Recommandé) ». Décisions : envoi de A1 autorisé (commits 65164c73 et 34436c0c, y compris la ligne de
 EngineeringView.cpp) ; nouvelle référence du verrou, § 14, sur le commit publié de A1 dont les arbres sont identiques à
 65164c73 ; Codex inscrit le § 14 et l'entrée des amendements après publication, Claude vérifie ; A2 à A7 non autorisés.
+
+18 h 28, message du propriétaire : relais du rapport de Codex, A1 publié (1676f801, 1dee8ae8) et § 14 inscrit
+(08f58655). Vérification de Claude vers 18 h 30 : arbres source, plugin, ui, tests et tools de 1676f801 identiques à ceux
+du commit mesuré 65164c73 (vérifiés sur le Mac) ; aucun changement de source/, plugin/ ou ui/ après 1676f801 ; § 14 et
+amendement cohérents avec les réponses du propriétaire ; ARCH-G4 n° 621 en cours, pour information.
+
+Quatre questions à cocher, posées vers 18 h 30. « Feu vert pour l'envoi A2, la page WAVETABLE (d'abord les bulles d'aide
+à relire, puis le code) ? » (options « Oui, feu vert A2 (Recommandé) » : « Environ 2 à 4 jours d'après le devis, sans doute
+moins. », « Pas maintenant ») ; réponse : « Oui, feu vert A2 (Recommandé) ». « Un sélecteur rotatif à crans, par exemple
+X BOUND (CLAMP, WRAP, MIRROR) : comment choisir une position ? » (options « Tourner, ou liste au clic droit
+(Recommandé) » : « Comme sur vos maquettes ; le clavier marche aussi. », « Aussi cliquer sur chaque nom ») ; réponse :
+« Tourner, ou liste au clic droit (Recommandé) ». « Après avoir déplacé le poulpe sur la carte des ondes, où faire un
+réglage fin, par exemple ajuster seulement X ? » (options « Sur les boutons X et Y (Recommandé) » : « Comme partout :
+glisser pour la précision, double-clic pour la valeur de départ. », « Aussi sur la carte ») ; réponse : « Sur les boutons
+X et Y (Recommandé) ». « Exemple : la synchro de la wavetable est réglée, mais aucune source ne la déclenche. Que montre
+l'écran ? » (options « Ce qui est sûr + petite légende (Recommandé) » : « Par exemple « aucune source » ; je dessine ces
+légendes si besoin. », « Voir tous les cas d'abord ») ; réponse : « Ce qui est sûr + petite légende (Recommandé) ».
+Décisions : envoi A2 autorisé en deux temps (bulles de WAVETABLE à relire, puis code après accord ; consigne
+docs/REFONTE-UI/CONSIGNE-CODEX-U1-A2.md) ; Q10, Q10b et Q7 closes comme ci-dessus ; A3 à A7 non autorisés.
