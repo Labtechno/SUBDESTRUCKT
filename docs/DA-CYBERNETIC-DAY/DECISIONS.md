@@ -2031,3 +2031,17 @@ valider (Recommandé) ». Décision : nouvelle référence du verrou, § 13 de d
 (arbres identiques au commit mesuré ef325900) ; contrôle de non-modification des missions suivantes :
 git diff 537aa8b4 -- source/ plugin/ vide, hors changements autorisés du lot en cours. Le lot moteur 1 est clos ; aucune
 page U1 (A0 à A7) n'est autorisée par cette réponse.
+
+Trois questions à cocher, posées vers 14 h 41 après présentation des envois A0 à A7. « Feu vert pour l'envoi A0 ? Codex
+prépare les tests des nouvelles pages et vérifie que rien ne casse, sans rien changer de visible dans le plugin.
+Environ 1 à 2 jours. » (options « Oui, feu vert A0 (Recommandé) » : « Les pages suivent ensuite, chacune avec votre
+accord. », « Pas maintenant » : « On fait une pause ; rien ne bouge. ») ; réponse : « Oui, feu vert A0 (Recommandé) ».
+« Les bulles d'aide (français et anglais) : quand voulez-vous les relire ? Exemple : la bulle qui explique comment
+déplacer le poulpe sur la carte des ondes. » (options « Avec chaque page (Recommandé) » : « Juste avant que Codex code la
+page ; quelques bulles à la fois. », « Toutes d'un coup » : « Une seule relecture longue, avant la première page. ») ;
+réponse : « Avec chaque page (Recommandé) ». « Les nouveaux tests des pages : dans quel bilan Codex les range-t-il ?
+Exemple : si un ancien test manque, le bilan doit le dire, même si tous les nouveaux réussissent. » (options « Même
+bilan, comptés à part (Recommandé) » : « Un seul bilan, anciens et nouveaux tests séparés. », « Bilan séparé » : « Un
+deuxième bilan pour la refonte, lui aussi obligatoire. ») ; réponse : « Même bilan, comptés à part (Recommandé) ».
+Décisions : envoi A0 autorisé (préparer les vérifications, rien de visible, source/ et plugin/ intacts ; consigne
+docs/REFONTE-UI/CONSIGNE-CODEX-U1-A0.md) ; Q8 et Q9c du plan closes ; A1 à A7 non autorisés.
