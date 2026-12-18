@@ -1732,3 +1732,21 @@ huit documents sous docs/REFONTE-UI/, aucun code ; source/ et plugin/ inchangés
 docs/REFONTE-UI/U1-PLAN-RELECTURE.md : plan conforme à la consigne ; désaccord de Claude sur un conseil de Codex
 (abandonner la courbe après chaque module de PROCESS, demandée par le propriétaire le 18 décembre à 0 h 46). Aucune décision
 du propriétaire à ce stade : ni sur l'envoi du plan, ni sur les affichages, ni sur le découpage.
+
+Trois questions à cocher, posées vers 9 h 10, réponses lues vers 9 h 20. « 13 affichages dessinés montrent un son que
+l'écran ne reçoit pas du moteur (exemple : la courbe après chaque module de PROCESS). Que fait-on ? Ce choix joue sur le
+calendrier. » (options « Aperçu calculé (Recommandé) » : « Moteur intact, son inchangé. L'écran montre l'effet des réglages
+sur une onde type, pas le son exact du moment. Codex confirmera cas par cas. », « Étudier le moteur » : « Son réel à
+l'écran, mais chantier à part sur le moteur : Codex chiffre d'abord, c'est plus long. », « Voir les 13 cas » : « Je vous
+les montre en images avant de choisir. ») ; réponse : « Étudier le moteur ». « Pour coder SOUND DESIGN, Codex propose deux
+rythmes, de durée proche. Lequel ? » (options « Page par page (Recommandé) » : « 8 envois. Vous essayez chaque page dans
+Reason, 30 à 60 min. Un défaut se repère plus vite. », « Par groupes de pages » : « 5 envois. Essais plus longs, jusqu'à
+90 min. Environ 7 à 10 heures de travail en moins. ») ; réponse : « Page par page (Recommandé) ». « Le plan de Codex (8
+documents, aucun code) est resté sur votre Mac : son envoi sur GitHub est bloqué tant que vous ne dites pas oui. Vous
+l'autorisez à l'envoyer sur la branche de travail ? » (options « Oui, il l'envoie (Recommandé) » : « Documents seulement,
+sur la branche habituelle. Je l'ai relu : rien de privé dedans. », « Non, il reste sur le Mac ») ; réponse : « Oui, il
+l'envoie (Recommandé) ». Décisions : Codex chiffre d'abord ce qu'il faudrait changer dans le moteur pour montrer le son
+réel (étude, sans code ; source/ reste sous le verrou, aucune modification autorisée à ce stade) ; découpage A, page par
+page, huit envois (ce choix ne vaut pas feu vert pour coder) ; Codex est autorisé à envoyer son plan et ses sept annexes
+sur la branche feature/arch-g4-full-development, documents seulement. Consigne de suite pour Codex :
+docs/REFONTE-UI/CONSIGNE-CODEX-U1-SUITE.md.
