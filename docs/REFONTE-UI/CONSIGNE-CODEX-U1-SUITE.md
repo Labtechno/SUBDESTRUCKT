@@ -1,6 +1,6 @@
 # Refonte de l'interface — lot U1 : suite du plan, consigne pour Codex
 
-Rédigée par Claude, chef de projet, le 18 décembre 2026 vers 9 h 25, après [relecture du plan](U1-PLAN-RELECTURE.md).
+Rédigée par Claude, chef de projet, le 18 décembre 2026 vers 8 h 50, après [relecture du plan](U1-PLAN-RELECTURE.md).
 Décisions du propriétaire recopiées mot pour mot dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
 
 ## Décisions du propriétaire du 18 décembre
@@ -8,9 +8,9 @@ Décisions du propriétaire recopiées mot pour mot dans [DECISIONS.md](../DA-CY
 | Sujet | Réponse du propriétaire | Conséquence |
 |---|---|---|
 | Planches des modules les plus fournis de PROCESS | « Oui, valider » (vers 8 h 23) | 20 images de référence, règle SUITE pour les trois chaînes, « MORE · {type} » à l'écran ; Q2b close |
-| Envoi du plan sur la branche | « Oui, il l'envoie (Recommandé) » (vers 9 h 20) | Envoi autorisé pour le plan et ses sept annexes, documents seulement |
-| 13 affichages sans donnée exacte | « Étudier le moteur » (vers 9 h 20) | Étude chiffrée, sans code ; aucune autorisation de modifier `source/` à ce stade |
-| Rythme des envois | « Page par page (Recommandé) » (vers 9 h 20) | Découpage A du plan, huit envois ; ce choix ne vaut pas feu vert pour coder |
+| Envoi du plan sur la branche | « Oui, il l'envoie (Recommandé) » (vers 8 h 49) | Envoi autorisé pour le plan et ses sept annexes, documents seulement |
+| 13 affichages sans donnée exacte | « Étudier le moteur » (vers 8 h 49) | Étude chiffrée, sans code ; aucune autorisation de modifier `source/` à ce stade |
+| Rythme des envois | « Page par page (Recommandé) » (vers 8 h 49) | Découpage A du plan, huit envois ; ce choix ne vaut pas feu vert pour coder |
 
 L'option choisie pour les affichages était décrite ainsi au propriétaire : « Son réel à l'écran, mais chantier à part
 sur le moteur : Codex chiffre d'abord, c'est plus long. »

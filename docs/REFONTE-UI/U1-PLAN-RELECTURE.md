@@ -1,6 +1,6 @@
 # Refonte de l'interface — lot U1 : relecture du plan de Codex
 
-Par Claude, chef de projet, le 18 décembre 2026 vers 9 h. Rapport de Codex relayé par le propriétaire à 8 h 41.
+Par Claude, chef de projet, le 18 décembre 2026 vers 8 h 45. Rapport de Codex relayé par le propriétaire à 8 h 41.
 
 ## Ce qui a été relu
 

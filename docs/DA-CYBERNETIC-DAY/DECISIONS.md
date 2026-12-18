@@ -1727,13 +1727,13 @@ publication GitHub attend votre accord explicite. Le contrôle automatique l'a r
 dépôt. »). Le rapport annonce : plan rédigé, aucun code ; commit local 63055a6c ; 679 éléments placés, 199 introuvables
 dont 4 retraits déjà décidés, 69 nouveautés ; affichages vivants : 13 accessibles, 20 calculables, 13 impossibles sans
 toucher au moteur ; source/ 2 fichiers (renommage seul), plugin/ 0 ; découpages A (8 envois, 109 à 153 heures) et B (5
-envois, 102 à 143 heures). Vérification de Claude vers 9 h, sur le Mac, en lecture seule : le commit 63055a6c contient
+envois, 102 à 143 heures). Vérification de Claude vers 8 h 45, sur le Mac, en lecture seule : le commit 63055a6c contient
 huit documents sous docs/REFONTE-UI/, aucun code ; source/ et plugin/ inchangés face à d1f7f359. Relecture versée dans
 docs/REFONTE-UI/U1-PLAN-RELECTURE.md : plan conforme à la consigne ; désaccord de Claude sur un conseil de Codex
 (abandonner la courbe après chaque module de PROCESS, demandée par le propriétaire le 18 décembre à 0 h 46). Aucune décision
 du propriétaire à ce stade : ni sur l'envoi du plan, ni sur les affichages, ni sur le découpage.
 
-Trois questions à cocher, posées vers 9 h 10, réponses lues vers 9 h 20. « 13 affichages dessinés montrent un son que
+Trois questions à cocher, posées vers 8 h 47, réponses lues vers 8 h 49. « 13 affichages dessinés montrent un son que
 l'écran ne reçoit pas du moteur (exemple : la courbe après chaque module de PROCESS). Que fait-on ? Ce choix joue sur le
 calendrier. » (options « Aperçu calculé (Recommandé) » : « Moteur intact, son inchangé. L'écran montre l'effet des réglages
 sur une onde type, pas le son exact du moment. Codex confirmera cas par cas. », « Étudier le moteur » : « Son réel à
@@ -1750,3 +1750,13 @@ réel (étude, sans code ; source/ reste sous le verrou, aucune modification aut
 page, huit envois (ce choix ne vaut pas feu vert pour coder) ; Codex est autorisé à envoyer son plan et ses sept annexes
 sur la branche feature/arch-g4-full-development, documents seulement. Consigne de suite pour Codex :
 docs/REFONTE-UI/CONSIGNE-CODEX-U1-SUITE.md.
+
+Rectification d'heures, 8 h 53 : dans la première version de ce journal, de la relecture, de la consigne de suite et
+d'AGENTS.md (commits 4f5df88 et 7e9e5b9), Claude avait daté ces échanges « vers 9 h », « 9 h 10 », « 9 h 20 » et
+« 9 h 25 » sans lire l'horloge. Heures réelles, d'après les commits : relecture versée à 8 h 45, réponses lues vers 8 h 49,
+décisions versées à 8 h 50. Les quatre documents sont corrigés ; les réponses du propriétaire, elles, sont inchangées.
+
+8 h 52, message du propriétaire : « Conseil moi le modèle codex et l'effort pour une bonne fiabilité de codage sans abusé
+sur l'effort qui consomme temps et token ». Réponse de Claude, après lecture de la documentation d'OpenAI du jour :
+conseil de réglage remis au propriétaire (modèle et effort selon le type de travail). Le choix du modèle et de l'effort de
+Codex appartient au propriétaire ; aucune décision enregistrée.
