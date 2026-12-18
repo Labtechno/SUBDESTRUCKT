@@ -1930,3 +1930,7 @@ PAN). Question : « Scène FM, deux opérateurs au même endroit : que fait-on ?
 réponse vers 11 h 29 : « Les boules s'écartent (Recommandé) ». Décision : les boules qui se recouvrent se placent côte à
 côte autour de leur position commune, dans l'ordre des numéros ; l'écart est seulement visuel ; chaque boule s'attrape et
 se glisse séparément.
+
+Planche des légendes dessinée par Claude (U1-LEGENDES-V1.png), à valider : pastille en pointillé « ILLUSTRATION » (Z5,
+T2, E4) ou « DÉMO » (X2, M4) dans l'en-tête de l'écran concerné, à côté de BASE et EFF ; l'explication dans la bulle
+d'aide ; aucune pastille sur les huit affichages en son réel.
