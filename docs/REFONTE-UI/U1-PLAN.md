@@ -1,4 +1,7 @@
 # U1 — Plan de codage de SOUND DESIGN
+> 18 décembre 2026, 8 h 23 — Planches PROCESS validées, 20 références, « MORE · {type} », 868 éléments placés sur 878.<br>
+> 8 h 49 — Découpage A retenu, page par page en huit envois.<br>
+> 8 h 49 — [Étude chiffrée du moteur](U1-ETUDE-MOTEUR.md) demandée. Aucun feu vert pour coder.
 
 18 décembre 2026 · Branche `feature/arch-g4-full-development` · Base documentaire `62238a5f` (complément de `28bd2f09`) · **Plan soumis à relecture, aucun code autorisé à ce stade.**
 
