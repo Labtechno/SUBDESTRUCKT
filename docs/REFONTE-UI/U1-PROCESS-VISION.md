@@ -88,3 +88,14 @@ Notes de travail de la page PROCESS, décisions du propriétaire recopiées mot 
   titre). Même disposition pour tous les types de filtre, pour que les réglages ne changent pas de place.
 - Les valeurs longues (« 0.000 cyc », « 0.0 dB/oct ») demandent une cellule un peu plus large que les 64 px du bouton.
 
+## Onglet 4 — SIGNAL FLOW (vue d'ensemble), proposition du 18 décembre, à valider
+
+- Choix du propriétaire, vers 10 h 50 : « B » (4e onglet dans PROCESS ; les trois onglets validés ne changent pas).
+- Proposition V1 : [U1-PROCESS-ONGLET4-V1.png](maquettes/U1-PROCESS-ONGLET4-V1.png), script `maquettes/u1_process4.py`.
+  Tout le contenu du SIGNAL FLOW actuel, sur toute la largeur : 1 · de la note à CROSS AUDIO (VOIX et AMP, WAVETABLE et
+  FM, BALANCE après AMP, chaînes WT et FM avec PRE ou POST, CROSS AUDIO et son mode) ; 2 · de CROSS AUDIO à la sortie
+  (chaîne GLOBALE, GAIN, LIMITER, SORTIE : crête mesurée, HOLD, LIM, ELP, CLIP) ; ÉTAT (transport, autonomie, sortie,
+  latence annoncée à l'hôte). Couleurs des modules validées. Barre sous un module : réglage effectif, comme aujourd'hui.
+- Gestes : clic sur un module, liste de son type (raccourci actuel, inchangé) ; **nouveau, proposé** : « ouvrir
+  l'onglet › » au-dessus de chaque chaîne.
+- Nom de l'onglet à décider.

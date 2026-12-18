@@ -1808,3 +1808,20 @@ propriétaire sur ce lot précis), illustrations signalées pour Z5, T2 et E4, d
 tentative de second calcul du son en jeu ; Codex envoie l'étude et les trois lignes d'état du plan sur la branche,
 documents seulement, puis s'arrête ; Claude dessine d'abord les compléments, validés par le propriétaire ; le dossier du
 lot moteur 1 ne sera préparé qu'ensuite. Aucun feu vert pour coder.
+
+10 h 38, message du propriétaire : relais du rapport de Codex. Étude envoyée sur la branche (f10e6cd1 : l'étude et trois
+lignes d'état du plan, identité de commit identique à 586b6184), aucun code, arrêt conformément à la décision « Dessins
+d'abord ». Vérification de Claude : documents seulement, source/ et plugin/ inchangés.
+
+Dessins complémentaires, SIGNAL FLOW. Question à cocher, posée vers 10 h 45 avec une capture du SIGNAL FLOW actuel : « La
+vue d'ensemble SIGNAL FLOW (tout le trajet du son sur une ligne, niveau de sortie, clic pour choisir un type) : où la
+voulez-vous dans le nouveau SOUND DESIGN ? » ; réponse : « Je comprends pas la question, soit plus précis dans tes
+explications ». Claude reformule avec un croquis des trois emplacements (en jaune). Question : « Où mettre la vue du
+chemin complet du son (SIGNAL FLOW) ? Voir l'image signal-flow-choix. » (options « A · Bandeau dans PROCESS » : « Toujours
+visible au-dessus de la chaîne ; pages PROCESS un peu moins hautes. », « B · 4e onglet dans PROCESS » : « En grand, mais
+il faut cliquer dessus ; pages validées inchangées. », « C · Bandeau partout » : « Visible sur les 6 pages ; toutes un peu
+moins hautes. », « Je ne vois pas l'image ») ; réponse : « B ». Décision : la vue d'ensemble devient un 4e onglet de
+PROCESS ; les trois onglets validés ne changent pas. Maquette V1 dessinée par Claude (U1-PROCESS-ONGLET4-V1.png), à
+valider : tout le contenu du SIGNAL FLOW actuel (voix et AMP, WT et FM, BALANCE, trois chaînes, CROSS AUDIO, gain, limiteur,
+crête de sortie avec HOLD, indicateurs, transport, autonomie, latence), clic sur un module pour son type comme
+aujourd'hui ; un geste nouveau proposé : « ouvrir l'onglet › » au-dessus de chaque chaîne ; nom de l'onglet à décider.
