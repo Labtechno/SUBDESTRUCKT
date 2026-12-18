@@ -1575,3 +1575,8 @@ réglages à droite ; onglets ENVELOPPES · LFO · HASARD & SUIVEURS) : qu'en pe
 l'image ». Image renvoyée, puis question à cocher : « Je vous ai renvoyé la maquette ENVELOPPES (juste avant cette
 question). Qu'en pensez-vous ? » ; réponse : « Oui, valider ». Maquette de l'onglet ENVELOPPES validée
 (U1-MOD-ONGLET1-V1.png), avec le découpage ENVELOPPES · LFO · HASARD & SUIVEURS.
+
+1 h 06, question du propriétaire : « les envollopes WT et FM sont relié a quoi par defaut ? Je sais que AMP est sur le
+global ». Réponse de Claude, vérifiée dans le moteur : reliées à rien par défaut (aucune liaison de modulation dans l'état
+initial) ; AMP câblée en dur sur le volume. Proposition : source reliée à rien en pointillé dans les vignettes. Maquette V1
+de l'onglet LFO de la page MODULATION (U1-MOD-ONGLET2-V1.png) proposée par Claude, à valider.

@@ -20,3 +20,20 @@ Notes de travail de la page MODULATION, décisions du propriétaire recopiées m
     l'enveloppe) ; carte **RÉGLAGES** de l'enveloppe choisie : DLY, ATK, HOLD, DEC, SUS, REL (VEL pour AMP), CURVE,
     TRIG, LOOP, SYNC en sélecteurs rotatifs ; carte **OÙ VA CETTE ENVELOPPE** (destinations, réglées dans MATRIX).
   - Pointillé gris quand un réglage est sans effet : LOOP pour AMP.
+- Question du propriétaire (18 décembre, vers 1 h 06) : « les envollopes WT et FM sont relié a quoi par defaut ? Je sais
+  que AMP est sur le global ». Réponse vérifiée dans le moteur : par défaut, ENV WT et ENV FM ne sont reliées à rien
+  (l'état initial n'a aucune liaison de modulation, 0 sur 64) ; AMP est câblée en dur sur le volume des deux moteurs,
+  avant leurs chaînes. Proposition : une source reliée à rien passe en pointillé dans les vignettes (enveloppes et LFO).
+
+## Onglet 2 — LFO
+
+- Proposition V1 du chef de projet, à valider : [U1-MOD-ONGLET2-V1.png](maquettes/U1-MOD-ONGLET2-V1.png).
+  - **À gauche** : les quatre LFO en vignettes (forme, et « → destination » ou « aucune liaison » en pointillé) ; dessous,
+    l'éditeur de la forme du LFO choisi (un cycle, point lumineux de la position jouée ; dessiner crée la forme Custom) et
+    la carte des huit formes, chacune montrant sa forme ; clic pour choisir (remplace la liste SHAPE).
+  - **À droite, MOUVEMENT** : l'écran à la même place, sortie du LFO dans le temps après DELAY et RISE ; carte
+    **RÉGLAGES** : RATE en bouton façon Moog, SYNC, DIV (liste, 15 choix), PHASE, RETRIG ; carte **OPTIONS** : DELAY,
+    RISE, SMOOTH, ONE SHOT. Les six réglages et les quatre options sont visibles ensemble : le bouton OPTIONS, qui ne
+    faisait que basculer l'affichage, disparaît (aucune fonction perdue).
+  - Pointillé gris quand un réglage est sans effet : DIV quand SYNC est sur OFF, RATE quand SYNC est sur ON, LFO relié
+    à rien.
