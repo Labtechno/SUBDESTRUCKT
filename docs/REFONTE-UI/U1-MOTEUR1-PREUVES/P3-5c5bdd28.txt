@@ -1,0 +1,71 @@
+18 décembre 2026 · P3 · essai 1 · sortie du lanceur 1
+Extrait avant la trace Python. Chemins temporaires retirés.
+Les lignes SON et ETAT comptent des comparaisons. Les scènes 1, 3 et 5 n'ont pas activé TENSOR. Voir le rapport.
+U1M-PERIM arbres 2/2 5c5bdd28ff2296813c6fb58874bce610d40812db 4368ab63766fe6b64b59892587a7d3acc0a01531 ['source/engine/Chain.cpp', 'source/engine/Chain.h', 'source/engine/Engine.cpp', 'source/engine/Engine.h', 'source/engine/Telemetry.h', 'tests/u1-moteur1/Cpu.cpp', 'tests/u1-moteur1/Observations.cpp', 'tests/u1-moteur1/Realtime.cpp', 'tests/u1-moteur1/Render.cpp', 'tests/u1-moteur1/drivers.cmake', 'tests/u1-moteur1/run.py']
+U1M-P3 PASS 168/168 dates=3440640 fenêtres=2985168 moteur=92340
+U1M-FILE PASS 90/90 saturations=4/4 dates=576000 réserve=1064960 index_et_état=96
+U1M-RT PASS 896/896 témoins=5/5
+U1M-FERME blocs=256/256 en attente CPU
+782 parametres generes
+782 parametres generes
+U1M-SON P3 84/84, U1M-ETAT P3 336/336, U1M-REG 782/782
+CPU CPU-NEG-01 48000-64-CrossMetal-vide essai=1 début 124.633069166
+CPU CPU-NEG-01 48000-64-CrossMetal-vide essai=1 médiane points réf=[1.8030750000,1.7937000000,1.7812500000,1.7937000000,1.7968500000,1.8000000000,1.8030750000] écarts=[7.4937750000,7.4969250000,7.5125250000,7.5063000000,7.4937750000,7.4812500000,7.5032250000] R=0.0093750000 D=0.0125250000 L=0.5 delta=7.4969250000 précision=True
+CPU CPU-NEG-01 48000-64-CrossMetal-vide essai=1 p95 points réf=[2.0187000000,2.0125500000,1.9906500000,1.9999500000,2.0093250000,1.8562500000,2.1219000000] écarts=[7.3344000000,7.3374000000,7.3624500000,7.3626000000,7.3437750000,7.4937750000,7.3093500000] R=0.0280500000 D=0.0282000000 L=1 delta=7.3437750000 précision=True
+CPU CPU-NEG-01 48000-64-CrossMetal-vide essai=1 us et points 23.958000	26.791000	45.500000	123.917000	124.708000	150.542000	7.496925	7.343775	1.796850	2.009325	3.412500	9.293775	9.353100	11.290650 prises=0
+CPU CPU-NEG-01 48000-64-CrossMetal-vide essai=1 décision=FAIL valide (refus attendu) durée_s=3.327
+CPU CPU-NEG-01 48000-64-CrossMetal-charge essai=1 début 127.960373291
+CPU CPU-NEG-01 48000-64-CrossMetal-charge essai=1 médiane points réf=[1.8531000000,1.8624750000,1.8500250000,1.8719250000,1.8656250000,1.8625500000,1.8594000000] écarts=[7.5187500000,7.5000750000,7.5156000000,7.4906250000,7.4937000000,7.4937000000,7.5031125000] R=0.0125250000 D=0.0219000000 L=2 delta=7.5000750000 précision=True
+CPU CPU-NEG-01 48000-64-CrossMetal-charge essai=1 p95 points réf=[2.1031500000,2.0687250000,1.9781250000,2.0937750000,2.0937750000,2.0874750000,2.0874750000] écarts=[7.3656000000,7.4124750000,7.5187500000,7.3500000000,7.3593750000,7.3563000000,7.3625250000] R=0.0250500000 D=0.0561750000 L=5 delta=7.3625250000 précision=True
+CPU CPU-NEG-01 48000-64-CrossMetal-charge essai=1 us et points 24.833000	27.833000	51.333000	124.834000	126.042000	175.000000	7.500075	7.362525	1.862475	2.087475	3.849975	9.362550	9.453150	13.125000 prises=0
+CPU CPU-NEG-01 48000-64-CrossMetal-charge essai=1 décision=FAIL valide (refus attendu) durée_s=3.047
+CPU us et points 48000-64-CrossMetal-vide	23.958000	26.791000	45.500000	123.917000	124.708000	150.542000	7.496925	7.343775	1.796850	2.009325	3.412500	9.293775	9.353100	11.290650
+CPU us et points 48000-64-CrossMetal-charge	24.833000	27.833000	51.333000	124.834000	126.042000	175.000000	7.500075	7.362525	1.862475	2.087475	3.849975	9.362550	9.453150	13.125000
+CPU bilan CPU-NEG-01 invalides=0 reprises=0 non_concluants=0 cumul reprises_s=0.000 témoin_s=6.374 contrôle_s=0.022 ajout_s=6.397
+CPU détails CPU-NEG-01 invalides=[] non_concluants=[] échecs=[]
+deux refus valides, médiane et p95 dépassés à vide et en charge, retard ≥ 100 µs par bloc
+CPU U1M-CPU WT-48000-64-0-vide essai=1 début 131.008032416
+CPU U1M-CPU WT-48000-64-0-vide essai=1 médiane points réf=[1.0749750000,1.0469250000,1.0656750000,1.0500000000,1.0624500000,1.0656750000,1.0749750000] écarts=[0.0156750000,0.0343500000,0.0281250000,0.0359625000,0.0063000000,0.0156000000,0.0000000000] R=0.0249750000 D=0.0280500000 L=0.5 delta=0.0156750000 précision=True
+CPU U1M-CPU WT-48000-64-0-vide essai=1 p95 points réf=[1.4656500000,1.1718750000,1.1937000000,1.1687250000,1.1906250000,1.1968500000,1.2031500000] écarts=[-0.1313250000,0.0406500000,0.0312750000,0.0468750000,0.0093750000,0.0156750000,0.0030750000] R=0.0312750000 D=0.0375750000 L=1 delta=0.0156750000 précision=True
+CPU U1M-CPU WT-48000-64-0-vide essai=1 us et points 14.209000	15.916000	30.000000	14.417000	16.167000	24.667000	0.015675	0.015675	1.065675	1.193700	2.250000	1.081275	1.212525	1.850025 prises=0
+CPU U1M-CPU WT-48000-64-0-vide essai=1 décision=PASS durée_s=1.633
+CPU U1M-CPU WT-48000-64-0-charge essai=1 début 132.640974875
+préparation
+CPU U1M-CPU WT-48000-64-0-charge essai=1 FAIL technique Command '[PosixPath('ref-build/u1m_cpu'), 'A1', '0', '48000', '64', 'preuve', PosixPath('witness.raw')]' returned non-zero exit status 1. durée_s=0.032
+reprises_s=0.000 témoin_s=6.374 contrôle_s=0.052 ajout_s=6.427
+
+ref scène=0 états=12 ON_prévu=0 fichiers_avec_tensor_begin=0
+ref scène=1 états=12 ON_prévu=1 fichiers_avec_tensor_begin=0
+ref scène=2 états=12 ON_prévu=0 fichiers_avec_tensor_begin=0
+ref scène=3 états=12 ON_prévu=1 fichiers_avec_tensor_begin=0
+ref scène=4 états=12 ON_prévu=0 fichiers_avec_tensor_begin=0
+ref scène=5 états=12 ON_prévu=1 fichiers_avec_tensor_begin=0
+ref scène=6 états=12 ON_prévu=0 fichiers_avec_tensor_begin=0
+candidate scène=0 états=12 ON_prévu=0 fichiers_avec_tensor_begin=0
+candidate scène=1 états=12 ON_prévu=1 fichiers_avec_tensor_begin=0
+candidate scène=2 états=12 ON_prévu=0 fichiers_avec_tensor_begin=0
+candidate scène=3 états=12 ON_prévu=1 fichiers_avec_tensor_begin=0
+candidate scène=4 états=12 ON_prévu=0 fichiers_avec_tensor_begin=0
+candidate scène=5 états=12 ON_prévu=1 fichiers_avec_tensor_begin=0
+candidate scène=6 états=12 ON_prévu=0 fichiers_avec_tensor_begin=0
+WT-48000-64-0-vide
+ref-build/u1m_cpu V1 42bb9897d416bb3eedb4a3d7c957bb7a2a01fedd1025305564bd3907f05749bd
+candidate-build/u1m_cpu V1 d61e3e537731cd3cda78880ae6517082315cdec5702528bcb2da6860562ed013
+audio SHA-256 7e8cc52f4e4ddfad40f6c52b2af14ab420854f97cab4837e0f1ab322fa3135bb 7e8cc52f4e4ddfad40f6c52b2af14ab420854f97cab4837e0f1ab322fa3135bb
+1-0.ns demi-ns 28666 39084 60000
+1-1.ns demi-ns 29084 35582 45916
+2-1.ns demi-ns 28834 32334 44834
+2-0.ns demi-ns 27918 31250 47832
+3-0.ns demi-ns 28418 31832 46416
+3-1.ns demi-ns 29168 32666 49000
+4-1.ns demi-ns 28959 32416 46584
+4-0.ns demi-ns 28000 31166 54500
+5-0.ns demi-ns 28332 31750 47084
+5-1.ns demi-ns 28500 32000 44832
+6-1.ns demi-ns 28834 32334 49334
+6-0.ns demi-ns 28418 31916 50166
+7-0.ns demi-ns 28666 32084 47332
+7-1.ns demi-ns 28666 32166 47832
+WT-48000-64-0-charge
+ref-build/u1m_cpu A1 42bb9897d416bb3eedb4a3d7c957bb7a2a01fedd1025305564bd3907f05749bd
+candidate-build/u1m_cpu A1 d61e3e537731cd3cda78880ae6517082315cdec5702528bcb2da6860562ed013
