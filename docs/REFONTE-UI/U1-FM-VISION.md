@@ -65,3 +65,12 @@ Notes de travail de la page FM, décisions du propriétaire recopiées mot pour 
 - Choix du propriétaire : **« 1 — Scène »**. Maquette V2 : [U1-FM-ONGLET3-V2.png](maquettes/U1-FM-ONGLET3-V2.png),
   **validée** le 18 décembre vers 0 h 14 (les trois onglets de FM sont validés) : glisser un opérateur sur la scène (plus près de vous, plus fort ; à gauche ou à droite, panoramique) ; les
   silencieux attendent en coulisses et entrent en scène quand on les glisse ; le reste de l'onglet est inchangé.
+
+## Scène : opérateurs au même endroit, décidé le 18 décembre
+
+- Relevé par Codex (plan U1, Q5b). Décision du propriétaire vers 11 h 29 : « Les boules s'écartent (Recommandé) ».
+- Règle : quand deux boules ou plus se recouvrent (centres plus proches que le diamètre d'une boule), elles se placent
+  côte à côte, à l'horizontale, centrées sur leur position commune, dans l'ordre des numéros (OP1 à gauche), écartées du
+  diamètre d'une boule plus 4 px ; chacune garde son nom. L'écart est seulement visuel : LVL et PAN ne changent pas.
+  Chaque boule s'attrape séparément ; pendant le glissement, la boule tenue suit le pointeur et les autres reprennent
+  leur place. Les coulisses (opérateurs à LVL nul) ne changent pas.

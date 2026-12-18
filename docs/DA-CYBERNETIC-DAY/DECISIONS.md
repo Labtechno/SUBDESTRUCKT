@@ -1918,3 +1918,15 @@ petite ligne dans la case SPECTRAL de la chaîne de Z, visible seulement quand A
 une ligne dans la case SPECTRAL de la chaîne de Z, seulement quand A ou B est dans cette étape ; texte « modulation très
 rapide adoucie » (anglais : « very fast modulation smoothed ») ; la phrase complète du produit reste dans la bulle d'aide
 et la description accessible.
+
+Dessins complémentaires, FM (Q5b du plan de Codex : deux opérateurs au même endroit sur la scène). Question à cocher,
+posée vers 11 h 22 : « Sur la scène FM, OP1 et OP3 sont exactement au même endroit. Que voit-on, et comment attraper
+chacun ? » (options « Les boules s'écartent » : « Elles se décalent un peu, côte à côte : on voit OP1 et OP3, on attrape
+celle qu'on veut. », « Une seule devant » : « La dernière touchée passe devant ; l'autre se règle par ses boutons LVL et
+PAN, en dessous. ») ; réponse : « Ton avis ? ». Avis de Claude : les boules s'écartent (aucun opérateur caché, prise
+directe, écart seulement visuel ; défaut : quelques pixels à côté de la position exacte, le chiffre reste sous LVL et
+PAN). Question : « Scène FM, deux opérateurs au même endroit : que fait-on ? » (options « Les boules s'écartent
+(Recommandé) » : « Côte à côte, on attrape celle qu'on veut ; les réglages ne bougent pas. », « Une seule devant ») ;
+réponse vers 11 h 29 : « Les boules s'écartent (Recommandé) ». Décision : les boules qui se recouvrent se placent côte à
+côte autour de leur position commune, dans l'ordre des numéros ; l'écart est seulement visuel ; chaque boule s'attrape et
+se glisse séparément.
