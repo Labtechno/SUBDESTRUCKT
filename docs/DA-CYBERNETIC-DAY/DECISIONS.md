@@ -2045,3 +2045,13 @@ bilan, comptés à part (Recommandé) » : « Un seul bilan, anciens et nouveaux
 deuxième bilan pour la refonte, lui aussi obligatoire. ») ; réponse : « Même bilan, comptés à part (Recommandé) ».
 Décisions : envoi A0 autorisé (préparer les vérifications, rien de visible, source/ et plugin/ intacts ; consigne
 docs/REFONTE-UI/CONSIGNE-CODEX-U1-A0.md) ; Q8 et Q9c du plan closes ; A1 à A7 non autorisés.
+
+15 h 41, message du propriétaire : relais du rapport de Codex, envoi A0 (e133656d, ff727c1f, passage Mac f3276631-1
+CONFORME). Vérification de Claude vers 15 h 41, sur la branche, en lecture seule : source/, plugin/ et ui/ identiques à
+537aa8b4 ; known_failures.txt inchangé ; expected_results.txt : cinq lignes U1 ajoutées en fin de fichier, aucune ligne
+retirée ou modifiée (décision Q9c) ; WrapperTests.cpp : inclusion de U1Tests.h et appel dans la suite complète, sans
+option de lancement (pas de point d'entrée local) ; passage-mac.sh : contrôles ajoutés (empreinte des 692 lignes
+historiques, deux effectifs comptés à part, tout absent ou échec U1 bloque), aucune vérification retirée ; adaptations
+déclarées dans REMISE-EN-ORDRE-CI.md ; registre Mac f3276631-1 CONFORME, 1119 s ; aucun chemin personnel publié. Points
+signalés par Codex : F8 (écrans d'onde réels FM et WT) disponible seulement quand PERFORMANCE capte déjà ; écart de
+compte 84 / 85 sélections SOUND DESIGN entre le plan et son annexe, à rapprocher avant les pages.
