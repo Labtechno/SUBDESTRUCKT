@@ -125,3 +125,11 @@ Réponse du propriétaire : « Corrigés page par page (Recommandé) ».
 - Résolution complète exigée à la migration : PROCESS en A5, MODULATION en A6, MATRIX en A7. Les ajouter aux critères avant mesure de ces envois.
 - Seuils, assertions et `tests/known_failures.txt` inchangés. Déclarer ce découpage dans REMISE-EN-ORDRE-CI.md avant mesure.
 - Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
+
+## Complément du 18 décembre 2026, 20 h 21 · TEL-CD et règle des bancs
+
+Réponses du propriétaire : « Oui, corriger (Recommandé) » et « Oui, sans s'arrêter (Recommandé) ».
+
+- **TEL-CD** : correction proposée au rapport autorisée. Dans `testB206Telemetry` seulement, héberger l'éditeur pendant CD-08 dans le `TestHost` de TEL-AVAIL, puis le détacher. Exigences de visibilité, comparaisons, produit et seuils inchangés. Déclarer avant mesure, refaire B2-06 en entier.
+- **Règle pour toute la suite de U1** : une correction limitée à la **préparation** d'un banc (hébergement, parcours, mise en état) se fait **sans arrêt**, déclarée dans REMISE-EN-ORDRE-CI.md avant mesure et listée au rapport. Assertions, comparaisons, seuils, produit, `source/`, `plugin/` et `tests/known_failures.txt` : intouchés. Tout autre cas : arrêt.
+- Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
