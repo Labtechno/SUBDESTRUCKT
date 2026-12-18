@@ -2274,3 +2274,13 @@ Le propriétaire a lancé build_local_macos.sh sur 59f7a9c7 (commande fournie pa
 Essai privé de 59f7a9c7 (try_workflow_macos.sh), installé par le propriétaire.
 Message du propriétaire : « Tout fonctionne bien »
 Décision : page WAVETABLE (envoi A2) validée à l'essai par le propriétaire. Publication des commits 28ab0c57, 59f7a9c7 et 41e93439 autorisée à 22 h 35, encore à faire par Codex. A3 non autorisé à ce stade.
+
+### 18 décembre 2026, 23 h 16 · feu vert A3 (page FM)
+Question : « WAVETABLE est validée. Pour la page suivante, FM (A3), que fait-on ? »
+Réponse du propriétaire : « Feu vert A3 ce soir (Recommandé) ».
+Question Q5 : « Page FM : OP2 est coupé (MUTE ou ENABLE sur OFF). Vous le sortez des coulisses, le posez à droite de la scène et montez son niveau. Que se passe-t-il ? »
+Réponse du propriétaire : « verifie toi meme ».
+Vérification de Claude : LVL, PAN, MUTE et ENABLE sont des paramètres indépendants (ParamTable.inc) ; la scène validée ne règle que LVL et PAN. Conséquence retenue, sans invention : réponse A du plan (position et niveau mémorisés, l'opérateur reste coupé jusqu'à réactivation, indication de coupure déjà validée), pas de dessin séparé.
+Question : « Page FM : faut-il, comme pour WAVETABLE, étaler ses sous-onglets et ses boutons de vue sur toute la largeur (chacun sa part, cliquable partout), et dégager les noms au-dessus des boutons pour que les anneaux de modulation restent visibles ? »
+Réponse du propriétaire : « Oui, comme WAVETABLE (Recommandé) ».
+Décision : envoi A3 autorisé (consigne CONSIGNE-CODEX-U1-A3.md), bulles relues d'abord ; A4 à A7 non autorisés.

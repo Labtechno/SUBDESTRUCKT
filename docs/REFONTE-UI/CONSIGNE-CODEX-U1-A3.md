@@ -1,0 +1,76 @@
+# Refonte de l'interface — lot U1, envoi A3 : page FM, consigne pour Codex
+
+Rédigée par Claude, chef de projet, le 18 décembre 2026 à 23 h 16. Décisions du propriétaire recopiées mot pour mot dans
+[DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+## Avant tout : publier A2
+
+Publication autorisée à 22 h 35 (« Oui, publier (Recommandé) ») : commits `28ab0c57`, `59f7a9c7` et `41e93439` sur
+`feature/arch-g4-full-development` seulement, sans binaire, main intouchée. Vérifier que les arbres publiés sont
+identiques au commit mesuré `59f7a9c7`. Essai du propriétaire dans Reason : « Tout fonctionne bien ».
+
+## Décisions du propriétaire
+
+| Question | Réponse | Conséquence |
+|---|---|---|
+| Feu vert A3 | « Feu vert A3 ce soir (Recommandé) » | Envoi A3 seulement : plan § 11 A (ligne A3 · F), page FM |
+| Q5, opérateur coupé déplacé depuis les coulisses | « verifie toi meme » | Vérifié par Claude (ci-dessous) : réponse A du plan |
+| Mêmes solutions que WAVETABLE | « Oui, comme WAVETABLE (Recommandé) » | Appliquées d'emblée, sans arrêt (ci-dessous) |
+
+**Q5, vérification de Claude.** Dans `source/core/ParamTable.inc`, LVL, PAN, MUTE et ENABLE de chaque opérateur sont des
+paramètres indépendants. La scène validée (`U1-FM-ONGLET3-V2`, notes de FM) ne règle que LVL et PAN ; les coulisses
+sont les opérateurs à LVL nul. Donc, sans rien inventer : un opérateur coupé (MUTE ou ENABLE) déplacé sur la scène voit
+sa position et son niveau mémorisés (LVL, PAN) et **reste coupé** jusqu'à sa réactivation ; MUTE et ENABLE ne changent
+pas. Sur la scène, il porte l'indication de coupure déjà validée ailleurs (règle des comportements validés). Pas de
+dessin séparé des opérateurs coupés.
+
+**Comme WAVETABLE, sans arrêt.** Sous-onglets et boutons de vue de FM étalés comme sur les maquettes (parts égales,
+mêmes rectangles pour dessin, focus, clics et bulles). Noms placés au-dessus des cadrans : bande haute réservée pour que
+les trois anneaux de modulation et leurs points restent visibles, cadrans, prises, cadres et valeurs inchangés ; si le
+dégagement exige de modifier le dessin ou les prises : arrêt. MO-RING-GAP-01 (c) et (d) suivent le nom réellement peint
+pour les commandes migrées, relevé historique conservé à part. Tout déclaré avant mesure.
+
+## Deux temps
+
+### Temps 1 — bulles d'aide de FM, puis arrêt
+
+Document `docs/REFONTE-UI/U1-A3-BULLES.md` : pour chaque élément de la page, bulle FR et bulle EN, à partir des textes
+validés (`R2P-TEXTES.csv`, annexe [TEXTES](U1-PLAN/TEXTES.md), lexique) ; marquer **nouveau** ou **modifié** tout texte
+non repris tel quel (scène, coulisses, boules écartées, légendes). Phrases courtes, sans jargon. **Arrête-toi** : le
+propriétaire relit, puis donne son accord.
+
+### Temps 2 — code de la page, après l'accord sur les bulles
+
+- Page FM selon les images de référence `U1-FM-ONGLET1-V1`, `U1-FM-ONGLET2-V1`, `U1-FM-ONGLET3-V2` et les
+  [notes de FM](U1-FM-VISION.md) (scène, coulisses, boules écartées de 11 h 29).
+- Contrôles R2-M élargis (RM-LAY-01, RM-LAY-02, RM-TAB-01, RM-COST-01) appliqués à FM en plus de WAVETABLE (décision de
+  20 h 01) ; pages non migrées : ancien parcours et 56 mesures de référence, aucune ne doit empirer.
+- Passage Mac conforme, rapport `U1-A3-RAPPORT.md` avec une phrase simple en tête.
+- **Commande d'essai pour le propriétaire** : `cd ~/DEV/SUBDESTRUCKT && bash tools/local-build/try_workflow_macos.sh
+  --juce-licence=starter --commit=<sha complet mesuré>` (pas build_local_macos.sh, qui applique la barrière de livraison).
+- Publication : demander l'autorisation dans le rapport final.
+
+## Règles en vigueur pour toute la suite de U1 (sans arrêt, déclaré avant mesure, listé au rapport)
+
+1. Bulles validées ajoutées (18 h 48) : adapter l'ancien contrôle qui échoue uniquement pour cette raison.
+2. Recalage (19 h 12) : un texte ou un cadre qui dépasse ou en chevauche un autre se recale pour retrouver la maquette,
+   dans `ui/`, mesure avant et après.
+3. Comportements validés (19 h 32) : un comportement déjà vérifié par un ancien contrôle, perdu sur la page migrée, se
+   rétablit à l'identique, contrôle et seuils inchangés.
+4. Préparation des bancs (20 h 21) : hébergement, parcours, mise en état ; assertions, comparaisons et seuils intouchés.
+5. Textes renommés (21 h 01) : un ancien contrôle cherche le nouveau texte d'un renommage inscrit à l'inventaire.
+
+Tout le reste arrête le travail : changement de dessin, de son, de geste ou de zone de clic hors des cas ci-dessus,
+modification d'une assertion ou d'un seuil, `source/` ou `plugin/`.
+
+## Limites
+
+`git diff 1676f801 -- source/ plugin/` vide ; s'il fallait y toucher, arrête-toi. Règles d'[AGENTS.md](../../AGENTS.md),
+sans les assouplir ; `tests/known_failures.txt` intouché ; aucun FAIL nouveau accepté ; premier échec de CROSS_LEVER
+toujours signalé s'il réapparaît.
+
+## Rapport attendu
+
+Après le temps 1 : bloc « RAPPORT POUR CLAUDE » avec le lien du document des bulles. Après le temps 2 : SHA, fichiers,
+contrôles (anciens et U1 comptés à part), passage Mac, adaptations sans arrêt listées, commande d'essai, demande de
+publication.
