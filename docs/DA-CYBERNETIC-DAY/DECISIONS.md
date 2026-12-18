@@ -1564,3 +1564,8 @@ HARMONIQUES et 3D (U1-PROCESS-VUES.png), à valider.
 Question à cocher : « Vues HARMONIQUES et 3D de PROCESS avec les couleurs des modules (une ligne ou une onde par module) :
 on garde ? » ; réponse : « Je ne vois pas l'image ». Image renvoyée, puis même question ; réponse : « Oui, valider ». Vues
 HARMONIQUES et 3D en couleurs validées (U1-PROCESS-VUES.png), dans les trois chaînes.
+
+Question à cocher : « PROCESS est terminé. Restent MODULATION (enveloppes et LFO) puis MATRIX. Comment voulez-vous
+continuer ? » (options « MODULATION : proposez », « MODULATION : ma vision », « On s'arrête pour ce soir ») ; réponse :
+« MODULATION : proposez ». Maquette V1 de l'onglet ENVELOPPES de la page MODULATION, avec le
+découpage proposé ENVELOPPES · LFO · HASARD & SUIVEURS (U1-MOD-ONGLET1-V1.png), à valider.
