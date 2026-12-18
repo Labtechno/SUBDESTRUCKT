@@ -1296,6 +1296,7 @@ void captureR2O3(const char* dir);  // R2-O (O-3) : réseaux actuels et maquette
 #include "OffKnobLockTests.h"
 #include "PresetBrowserTests.h"
 #include "CrossLeverTests.h"
+#include "U1Tests.h"
 
 int testDa05Opacity();
 int main(int argc, char** argv) {
@@ -1740,5 +1741,6 @@ int main(int argc, char** argv) {
     if (prefix.size() > 4 && prefix.compare(prefix.size() - 4, 4, ".png") == 0) prefix.resize(prefix.size() - 4);
     snapshotUi04(prefix + "_ui04");
   }
+  u1a0::run();
   return tk::finish("wrapper_tests");
 }

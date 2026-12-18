@@ -292,10 +292,20 @@ def listed(filename):
             if s.strip() and not s.startswith("#")]
 
 known = {row[0] for row in listed("known_failures.txt")}
-inventory = {scope + ":" + key for scope, key in listed("expected_results.txt")}
+# Q9c. Le préfixe figé inclut tous les anciens identifiants, dans leur ordre.
+from hashlib import sha256
+rows = listed("expected_results.txt")
+inventory = {scope + ":" + key for scope, key in rows}
+prefix = b"".join(Path("tests/expected_results.txt").read_bytes().splitlines(keepends=True)[:692])
+if sha256(prefix).hexdigest() != "7f1e2a3a78de7732f17ea759202271c124f812eef8ea261eb2b82e7e09e97bb9":
+    errors.append("inventaire historique modifié")
+u1 = {"wrapper:U1-" + key for key in ("VIE-01","VIE-02","RT-01","SON-01","ETAT-01")}
+historical = {key for key in inventory if key.startswith("wrapper:") and not key.startswith("wrapper:U1-")}
+if len(rows) != len(inventory) or {k for k in inventory if k.startswith("wrapper:U1-")} != u1:
+    errors.append("doublon ou inventaire U1 inattendu")
 scopes = {s.split(":")[0] for s in inventory}
 counts = {scope: sum(k.startswith(scope + ":") for k in inventory) for scope in scopes}
-if counts != {"core": 246, "wrapper": 340, "tensor": 36, "t2": 8, "t5": 28, "t5b": 17}:
+if counts != {"core": 246, "wrapper": 340 + len(u1), "tensor": 36, "t2": 8, "t5": 28, "t5b": 17}:
     errors.append(f"effectifs de l’inventaire inattendus {counts}")
 ui = {"wrapper:" + key for key in """
     RG-FLOW UI04-CLIP TRK-G HUD-CTX B204-APPLY M1-APPLY MICRO-COLON ENG-TEXT BAR-R1
@@ -337,6 +347,18 @@ gate = read(out / "gate.log")
 print("\nBarrière intégrale")
 print(gate, end="\n" if not gate.endswith("\n") else "")
 print("\nBilan Mac")
+for group, names, expected in (("Interface historique", historical, 340), ("Interface U1", u1, 5)):
+    passed = {k for k in names if status.get(k) == "PASS"}
+    present = names & status.keys()
+    print(group, len(present), "/", expected, "présents,", len(passed), "succès,",
+          len(present - passed), "échecs, absents", sorted(names - present))
+    if len(names) != expected or present != names:
+        errors.append(f"{group} incomplet")
+if {k for k in status if k.startswith("wrapper:")} != historical | u1:
+    errors.append("ensemble des contrôles d’interface incorrect")
+for key in sorted(u1):
+    if status.get(key) != "PASS" or not detail.get(key):
+        errors.append(f"échec, absence ou résultat vide {key}")
 host_ids = {"G-20a", "G-20", "G-22", "G-21", "G-19h"}
 if read(out / "host_exit.txt").strip() != "0":
     errors.append("sortie anormale du banc hôte")

@@ -690,3 +690,9 @@ t5b T5B-DEFAULT-01
 t5b T5B-OFF-01
 t5b T5B-ON-01
 t5b T5B-CPU-01
+# U1 A0, decision Q9c du 18 decembre. Groupe distinct dans le meme bilan wrapper.
+wrapper U1-VIE-01
+wrapper U1-VIE-02
+wrapper U1-RT-01
+wrapper U1-SON-01
+wrapper U1-ETAT-01
