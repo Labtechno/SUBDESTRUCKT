@@ -1859,3 +1859,28 @@ derrière « + N autres ») : on valide ? » (options « Oui, valider » : « La
 Codex. », « Retouche à faire », « Je ne vois pas l'image ») ; réponse : « Oui, valider ». Décision : planche validée
 (22 images de référence) ; règle « + N autres » de la notes de MATRIX ; colonne VIA de la liste à 88 px. Q11 du plan de
 Codex close.
+
+Dessins complémentaires, MATRIX (I1 et I2 du plan de Codex : vue CARTES et ajout de liaison non dessinés). Vers 10 h 58,
+image addlink-choix et deux questions : « MATRIX, bouton « + ADD LINK » : comment crée-t-on une liaison ? Voir l'image
+addlink-choix. » (options « A · Ligne + carte RÉGLAGES », « B · Petite fenêtre », « Je ne vois pas l'image ») ; réponse :
+« Je ne comprends pas ta question » ; la question sur CARTES est laissée sans réponse. Claude reformule avec un exemple
+(relier LFO 1 au CUTOFF). Question : « Vous cliquez sur « + ADD LINK » pour relier LFO 1 au CUTOFF. Vous préférez : »
+(options « A · Deux cases à droite », « B · Petite fenêtre ») ; réponse : « Pourquoi faire ça ici ? Il y d autre
+possibilité pour mapper non ? ». Réponse de Claude : oui, le clic droit sur un bouton et le câble tiré sur le réseau
+restent ; « + ADD LINK » est un accès de plus. Question : « Le bouton « + ADD LINK » de MATRIX : que fait-il après le
+clic ? » (options « Comme aujourd'hui (Recommandé) » : « On choisit la source, puis le réglage, et la liaison est créée.
+Rien de nouveau à dessiner. », « Retirer le bouton » : « Le clic droit et les câbles suffisent. Le bouton disparaît de la
+maquette. ») ; réponse : « Retirer le bouton ». Deux questions : « Aujourd'hui, la dernière ligne de la liste de MATRIX
+permet aussi d'ajouter une liaison (« + Add link » en bas de la liste). On la retire aussi ? » (options « Oui, la retirer
+aussi », « Non, la garder ») ; réponse : « Non, la garder ». « La liste de MATRIX a deux affichages : TABLE (une ligne par
+liaison, celle de votre maquette) et CARTES (une grande carte par liaison). La carte RÉGLAGES de droite montre déjà tout.
+On garde CARTES ? » (options « Retirer CARTES » : « TABLE seule ; le bouton CARTES disparaît. », « Garder CARTES ») ;
+réponse : « Ton avis ? ». Avis de Claude : retirer CARTES (double emploi avec la carte RÉGLAGES, moins de code et de
+tests ; perte : le détail de plusieurs liaisons à la fois). Question : « La vue CARTES de la liste MATRIX : on la
+retire ? » (options « Retirer CARTES (Recommandé) » : « TABLE seule + carte RÉGLAGES à droite. Le bouton CARTES
+disparaît. », « Garder CARTES ») ; réponse vers 11 h 07 : « Retirer CARTES (Recommandé) ». Décisions : le bouton
+« + ADD LINK » de la barre du haut de MATRIX est retiré ; l'ajout par la dernière ligne de la liste (« + Add link » : la
+source, puis le réglage, comme aujourd'hui) est gardé ; la vue CARTES et son bouton sont retirés, avec la bascule
+EDITER / REPLIER propre aux cartes ; la liste est en TABLE seule, la carte RÉGLAGES de droite garde tous les réglages de
+la liaison choisie. Le clic droit d'assignation et la création par câble restent. Les contrôles touchés par ces retraits
+suivent la convention des critères retirés, en citant ces réponses.

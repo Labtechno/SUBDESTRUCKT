@@ -100,3 +100,5 @@ Dessins à compléter par Claude, ajoutés par les décisions de 10 h 28 : lége
   18 décembre vers 10 h 48 ; geste « open tab › » validé.
 - MATRIX dense et largeur de la liste (Q11, C3 en partie) : **clos**. Planche `U1-MATRIX-V3-DENSE` validée vers 10 h 56 ;
   VIA à 88 px.
+- MATRIX, accès avancés et ajout de liaison (I1, I2, C5) : **clos** vers 11 h 07. Bouton « + ADD LINK » du haut et vue
+  CARTES retirés ; dernière ligne « + Add link » gardée, comme aujourd'hui ; carte RÉGLAGES de V1 inchangée.

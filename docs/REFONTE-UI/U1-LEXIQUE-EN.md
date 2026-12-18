@@ -241,7 +241,7 @@ Mode d'emploi :
 | | HASARD · SUIVEURS (familles de sources) | RANDOM · FOLLOWERS |
 | | {1} LIAISON · {2} LIAISONS (par famille de réglages) | {1} LINK · {2} LINKS |
 | | LISTE · {25} LIAISONS | LIST · {25} LINKS |
-| | CARTES · TABLE | CARDS · TABLE |
+| | CARTES · TABLE (retirées le 18 décembre : TABLE seule, sans bascule) | — |
 | | RÉSEAU · RÉDUIT | NETWORK · REDUCED |
 | | {25} câbles : la liaison choisie reste vive, les autres s’estompent | {25} cables: the selected link stays bright, the others fade |
 | | Liaisons {1} à {6} sur {25} : la suite en faisant défiler. | Links {1} to {6} of {25}: scroll for the rest. |

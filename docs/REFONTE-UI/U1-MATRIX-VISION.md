@@ -78,3 +78,15 @@ VELOCITY → FLT WT CUTOFF et MACRO 1 → ENV 1 ATTACK en Audio (inactive) ; lia
 - Correction sans effet visible, relevée par Codex : colonnes de la liste 618 px pour 616 ; VIA passe de 90 à 88 px.
 - La liste du bas (V2 validée) ne change pas.
 - **Validée par le propriétaire vers 10 h 56 : « Oui, valider ».**
+
+## Ajout de liaison et vue CARTES : décisions du 18 décembre (vers 11 h 07)
+
+- **Bouton « + ADD LINK » de la barre du haut : retiré** (« Retirer le bouton ») ; la barre garde ALL · ACTIVE ·
+  INACTIVE · MODULATED, la recherche et LINKS {n} / 64.
+- **Dernière ligne de la liste, « + Add link » : gardée** (« Non, la garder ») : la source, puis le réglage, comme
+  aujourd'hui ; elle suit la liste en TABLE (dernière ligne, au bout du défilement).
+- **Vue CARTES : retirée** (« Retirer CARTES (Recommandé) ») : plus de bascule CARTES · TABLE, plus de bascule EDITER /
+  REPLIER des cartes ; la liste est en TABLE seule ; la carte RÉGLAGES de droite (V1) garde tous les réglages de la
+  liaison choisie (SOURCE, DESTINATION, ON, LOCK, REMOVE, AMOUNT, MODE, VIA, VIA AMT, SMOOTH, RATE, COURBE).
+- Restent : clic droit d'assignation sur les commandes, câble tiré sur le réseau.
+- Les maquettes V1 et V2 montrent encore « + ADD LINK » et « CARTES · TABLE » : ces deux éléments sont à ignorer.

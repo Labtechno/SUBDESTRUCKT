@@ -3,7 +3,8 @@
 Rédigée par Claude, chef de projet, le 18 décembre 2026 vers 2 h 30. Décisions du propriétaire recopiées mot pour mot dans
 [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md), du 17 décembre vers 21 h 52 au 18 décembre vers 2 h 22. Mise à jour du
 18 décembre vers 8 h 30 : planches des modules les plus fournis de PROCESS validées (« Oui, valider », vers 8 h 23) ;
-vers 10 h 48 : 4e onglet de PROCESS, FULL CHAIN (ancien SIGNAL FLOW), validé ; vers 10 h 56 : réseau MATRIX dense validé.
+vers 10 h 48 : 4e onglet de PROCESS, FULL CHAIN (ancien SIGNAL FLOW), validé ; vers 10 h 56 : réseau MATRIX dense validé ; vers 11 h 07 : bouton « + ADD LINK » du haut et vue CARTES de MATRIX
+retirés, ajout par la dernière ligne de la liste gardé ([notes de MATRIX](U1-MATRIX-VISION.md)).
 
 ## Situation
 
