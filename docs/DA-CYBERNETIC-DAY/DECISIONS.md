@@ -1606,3 +1606,8 @@ l'interface ; identifiants stables, son et presets inchangés. Rien n'est modifi
 l'onglet ENVELOPPES (U1-MOD-ONGLET1-V2.png), avec les nouveaux noms et le pointillé des enveloppes reliées à rien,
 proposée par Claude, à valider.
 
+Question à cocher : « Maquette V2 de l'onglet ENVELOPPES (noms ENV 1 à 4, destination en bas des vignettes, pointillé si
+reliée à rien) : qu'en pensez-vous ? » ; réponse (vers 1 h 20) : « Oui, valider ». Maquette V2 de l'onglet ENVELOPPES
+validée (U1-MOD-ONGLET1-V2.png). Maquette V1 de l'onglet HASARD & SUIVEURS (U1-MOD-ONGLET3-V1.png) proposée par Claude,
+à valider.
+

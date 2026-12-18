@@ -36,8 +36,8 @@ Notes de travail de la page MODULATION, décisions du propriétaire recopiées m
     env.aux2.* et noms de sources env.wt, env.fm, env.aux1, env.aux2), donc ni au son, ni aux presets, ni aux identifiants
     VST3 ; mettre à jour les documents en cours qui citent ces noms, pas les rapports historiques. Vérification sur le Mac
     du propriétaire, avec l'interface : liste d'automatisation de Reason, et automatisation d'un morceau existant toujours
-    en place.
-- Proposition V2, à valider : [U1-MOD-ONGLET1-V2.png](maquettes/U1-MOD-ONGLET1-V2.png). Vignettes avec les nouveaux noms ;
+    en place. Comme toute modification de source/ : rapport distinct et amendement du verrou (docs/V1-DSP-FINAL-LOCK.md).
+- Proposition V2, **validée** vers 1 h 20 (« Oui, valider ») : [U1-MOD-ONGLET1-V2.png](maquettes/U1-MOD-ONGLET1-V2.png). Vignettes avec les nouveaux noms ;
   en bas de chaque vignette, où va l'enveloppe (« → VOLUME · EN DUR » pour AMP, « → destination » si elle est reliée) ou
   « AUCUNE LIAISON » en pointillé. Exemple : ENV 1 reliée à FM OP2>OP1, ENV 2 à 4 reliées à rien.
 
@@ -53,3 +53,22 @@ Notes de travail de la page MODULATION, décisions du propriétaire recopiées m
     faisait que basculer l'affichage, disparaît (aucune fonction perdue).
   - Pointillé gris quand un réglage est sans effet : DIV quand SYNC est sur OFF, RATE quand SYNC est sur ON, LFO relié
     à rien.
+
+## Onglet 3 — HASARD & SUIVEURS
+
+- Proposition V1 du chef de projet, à valider : [U1-MOD-ONGLET3-V1.png](maquettes/U1-MOD-ONGLET3-V1.png).
+  - **À gauche** : six sources en vignettes, sur deux rangées. HASARD : RANDOM HOLD (un tirage par période, en paliers),
+    RANDOM SMOOTH (les mêmes tirages reliés en douceur), CHAOS (attracteur de Lorenz). SUIVEURS : FOLLOWER WT, FM et
+    GLOBAL, qui suivent le volume du son WT après sa chaîne, du son FM après sa chaîne, de la sortie après la chaîne
+    globale. Chaque vignette montre la forme de la source et où elle va ; reliée à rien : pointillé et « AUCUNE
+    LIAISON ». Dessous, la source choisie en grand : CHAOS, son « papillon de Lorenz » (point lumineux, trait vif des
+    4 dernières secondes ; la valeur jouée est la position gauche-droite du point) ; HASARD, ses tirages ; SUIVEUR, le
+    son écouté et sa courbe, ATK et REL à glisser.
+  - **À droite, MOUVEMENT** : l'écran à la même place, sortie de la source choisie pendant les 4 dernières secondes ;
+    carte **RÉGLAGES · HASARD** : les trois RATE en boutons façon Moog ; carte **RÉGLAGES · SUIVEURS** : ATK et REL de
+    chaque suiveur, avec ce qu'il écoute. Les neuf réglages de l'onglet sont visibles ensemble.
+  - Pointillé gris quand un réglage est sans effet : source reliée à rien.
+  - À vérifier par Codex avant le code : afficher, sans toucher au moteur, la position du point sur le papillon (état
+    complet du chaos), le niveau du son écouté par chaque suiveur et l'historique des 4 dernières secondes. Si le moteur
+    devait être touché : rapport distinct et autorisation préalable du propriétaire ; à défaut, n'afficher que ce qui est
+    lisible (la valeur jouée).
