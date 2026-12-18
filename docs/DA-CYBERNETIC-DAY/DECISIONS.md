@@ -1909,3 +1909,12 @@ est déjà en haut de MATRIX) : on le garde dans l'onglet LFO ? » (options « L
 MATRIX. », « Le garder » : « Je l'ajoute dans un coin de l'onglet LFO. ») ; réponse : « Le retirer ». Décision : le compteur
 de liaisons de la plaque LFO est retiré ; le compte reste en haut de MATRIX (LINKS {n} / 64) ; le contrôle qui le vérifie
 suit la convention des critères retirés, en citant cette réponse.
+
+Dessins complémentaires, WAVETABLE (Q3 du plan de Codex : la phrase sur la resynthèse spectrale n'a pas de place ;
+l'ordre de Z est déjà dans la « CHAÎNE DE Z » validée). Question à cocher, posée vers 11 h 20 : « L'avertissement « dans
+SPECTRAL, une modulation très rapide de Z est adoucie » : où le mettre ? » (options « Dans l'étape SPECTRAL » : « Une
+petite ligne dans la case SPECTRAL de la chaîne de Z, visible seulement quand A ou B y est. », « Dans la bulle d'aide » :
+« Rien à l'écran ; la phrase apparaît au survol de l'étape SPECTRAL. ») ; réponse : « Dans l'étape SPECTRAL ». Décision :
+une ligne dans la case SPECTRAL de la chaîne de Z, seulement quand A ou B est dans cette étape ; texte « modulation très
+rapide adoucie » (anglais : « very fast modulation smoothed ») ; la phrase complète du produit reste dans la bulle d'aide
+et la description accessible.

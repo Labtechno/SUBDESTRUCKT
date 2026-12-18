@@ -74,6 +74,7 @@ Mode d'emploi :
 | | ACCORD (carte) | TUNING |
 | | DÉPART ET SYNCHRO | START AND SYNC |
 | | CARACTÈRE ET NIVEAU | CHARACTER AND LEVEL |
+| TRANSFORM | modulation très rapide adoucie (case SPECTRAL, seulement si A ou B y est) | very fast modulation smoothed |
 
 ## 4. FM
 

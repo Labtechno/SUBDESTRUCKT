@@ -93,3 +93,10 @@
   fonction existe un jour ; son chantier moteur reste à part et n'est pas autorisé.
 - Lignes grises du bas des maquettes : « Dans les bulles d'aide ».
 
+## Avertissement de l'étape SPECTRAL : décidé le 18 décembre
+
+- Relevé par Codex (plan U1, Q3). Décision du propriétaire vers 11 h 21 : « Dans l'étape SPECTRAL ». Dans la case SPECTRAL
+  de la « CHAÎNE DE Z » (onglet TRANSFORM), sous « agit sur les harmoniques », une ligne « modulation très rapide adoucie »,
+  seulement quand A ou B est dans cette étape. La phrase complète du produit (« Spectral: resynthesis ≤ 1/128 engine
+  samples (audio-rate modulation attenuated). ») reste dans la bulle d'aide et la description accessible. L'ordre réel
+  de Z est déjà montré par la chaîne validée.
