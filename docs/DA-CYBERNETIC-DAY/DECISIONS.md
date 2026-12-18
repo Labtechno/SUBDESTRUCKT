@@ -2303,3 +2303,10 @@ Décisions : casque et YOU descendus de 18 px, boules, prises, LVL et PAN inchan
 
 ### 18 décembre 2026, 23 h 45 · A2 publié par le propriétaire
 Après connexion de l'outil GitHub par Chrome (gh auth login), le propriétaire a publié lui-même : 5ea2873e..027a95eb sur feature/arch-g4-full-development (commits 64663599, 51ff502e mesuré, 027a95eb). Vérification de Claude : arbres produit et tests de 51ff502e identiques à 59f7a9c7 (passage 59f7a9c7-1 conforme) ; source/ et plugin/ identiques à 1676f801.
+
+### 19 décembre 2026, 23 h 59 · A3 FM, petits cadrans à 32 px fixes
+Rapport de Codex (18 décembre, 23 h 58) : publication A2 vérifiée sur GitHub ; scène PASS (casque et YOU descendus de 18 px, 3 444 configurations, 126 collisions → 0, dégagement minimal 3,493 px, boules, prises, LVL et PAN inchangés). Arrêt : les noms des neuf petits cadrans d'opérateur dépassent la bande disponible avec trois anneaux (6,70 px disponibles, 7,11 px nécessaires au corps minimal) ; proposition de Codex : diamètre utile de 35 à 27 px, centre remonté de 1 px.
+Avis de Claude : calcul refait (hauteur libre = 35,5 − (d/2 + 10) − 1,30, bande arrondie à l'entier inférieur) ; 32 px donne 8,2 px libres et une bande de 8 px, suffisante ; changement minimal conseillé.
+Question : « Page FM : pour que les noms des 9 petits boutons de chaque opérateur ne soient pas touchés par les anneaux, quelle taille fixe (aujourd'hui 35 px) ? »
+Réponse du propriétaire : « 32 px, le minimum utile (Recommandé) ».
+Décision : petits cadrans FM à diamètre utile fixe de 32 px (de 0 à 3 anneaux) ; si 32 px ne passe pas sur le Mac, la plus grande taille qui passe, signalée au rapport ; cadres, valeurs, espacement des anneaux et gestes inchangés ; dessin et prises suivent le même rayon.

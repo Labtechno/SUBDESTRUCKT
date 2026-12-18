@@ -94,3 +94,14 @@ Réponses du propriétaire : « Oui, descendre YOU (Recommandé) » et « Oui, s
   visible ; réglages et prises intouchés ; mesure avant et après ; déclaré et listé au rapport.
 - Publication A2 : le propriétaire envoie lui-même (`git push`). Ne la republie pas ; vérifie-la ensuite.
 - Poursuis le temps 2 jusqu'au passage Mac conforme.
+
+## Complément du 19 décembre 2026, 23 h 59 · petits cadrans à 32 px fixes
+
+Réponse du propriétaire : « 32 px, le minimum utile (Recommandé) ».
+
+- Petits cadrans FM (neuf par opérateur) : diamètre utile **fixe de 32 px**, de 0 à 3 anneaux, centre et corps de nom
+  inchangés sauf nécessité mesurée. Calcul de Claude : hauteur libre 35,5 − (16 + 10) − 1,30 = 8,2 px, bande de 8 px.
+- Si 32 px ne passe pas sur le Mac : la **plus grande** taille qui passe (pas moins de 27), signalée au rapport avec la mesure.
+- Cadres, valeurs, espacement des anneaux et gestes inchangés ; dessin et prises suivent le même rayon. Vérifier de zéro
+  à trois anneaux, extrêmes, points à midi, prise de chacun, valeur inchangée et annulation.
+- Poursuis le temps 2 jusqu'au passage Mac conforme.
