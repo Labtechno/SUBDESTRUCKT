@@ -1836,3 +1836,9 @@ la page de cette chaîne) : on le garde ? » (options « Oui, le garder », « N
 garder ». Décisions : maquette U1-PROCESS-ONGLET4-V1 validée (21 images de référence) ; onglet et titre du panneau nommés
 FULL CHAIN (le titre « SIGNAL FLOW » dessiné sur la maquette devient FULL CHAIN) ; geste « open tab › » validé. La question
 Q2 du plan de Codex (SIGNAL FLOW) est close.
+
+10 h 51, message du propriétaire : « Donc là j attend ? ». Question à cocher : « Pendant que je dessine, Codex prépare-t-il
+le dossier de l'envoi moteur (liste des fichiers touchés, preuves exigées, aucun code) ? Ce choix joue sur le
+calendrier. » (options « Oui, il prépare (Recommandé) » : « Gagne quelques jours. Vous validerez le dossier avant tout
+code. », « Non, il attend » : « Comme décidé tout à l'heure : dessins d'abord. ») ; réponse : « Non, il attend ».
+Décision maintenue : Codex attend la fin des dessins complémentaires.
