@@ -115,3 +115,17 @@ Réponse du propriétaire : « Oui, appliquer ma décision (Recommandé) ».
   inchangés. Déclarer avant mesure.
 - Les quatre dépassements de texte MOD relèvent de la règle 2 (recalage sans arrêt).
 - Poursuis jusqu'au passage Mac conforme.
+
+## Complément du 19 décembre 2026, 0 h 42 · ENABLE et MUTE, règle 6, B204
+
+Réponses du propriétaire : « Oui, adapter (Recommandé) » et « Oui, sans s'arrêter (Recommandé) ».
+
+- **P1-APPLY** : proposition du rapport autorisée (huit ENABLE et MUTE vérifiés à part : une fois chacun, nom exact,
+  Bool, zéro option de liste dans le registre, deux crans OFF puis ON ; comparaison générique ailleurs ; 424
+  occurrences, 240 retraits, zéro absence). Refaire B204 en entier.
+- **Règle 6, pour toute la suite de U1** : un réglage dont la forme change selon une maquette validée (interrupteur →
+  crans, liste → bouton…) voit son ancien contrôle adapté **sans arrêt** ; toutes les positions, le clavier et
+  l'annulation vérifiés ; aucun critère abaissé ; déclaré avant mesure et listé au rapport.
+- **B204-APPLY** : achever les correspondances FM. Le détail ne doit pas être plus dégradé qu'en A2 (absences ≤ 3, non
+  appliquées ≤ 17, textes hors table ≤ 44, sauf écart expliqué au rapport et soumis à Claude).
+- Poursuis jusqu'au passage Mac conforme.
