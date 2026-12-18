@@ -110,3 +110,14 @@ Dessins à compléter par Claude, ajoutés par les décisions de 10 h 28 : lége
 - Fenêtres réduites (Q12) : **clos** vers 11 h 36 ; taille minimale du plugin portée à 1440 × 900.
 
 **Les neuf compléments sont traités (18 décembre, 11 h 36).**
+
+## Relecture du dossier du lot moteur 1 (18 décembre, vers 11 h 58)
+
+Dossier `U1-MOTEUR1-DOSSIER.md` et questions `U1-PLAN/QUESTIONS.md`, commit `6d5b96cc` (documents seulement). Avis du chef
+de projet : **conforme à la consigne**. Liste fermée de six fichiers de `source/`, zéro dans `plugin/` et `ui/` ; seize
+critères écrits avant la mesure, dont son identique au bit près à `d1f7f359` dans tous les états de l'écran, état et 782
+paramètres inchangés, zéro allocation ni verrou sur le fil audio, coût mesuré écran fermé, charge selon la méthode TENSOR
+avec les limites inchangées ; bancs nouveaux isolés sous `tests/u1-moteur1/`, bancs historiques, `expected_results.txt`,
+`known_failures.txt`, outils et workflow intacts ; P3 en premier ; arrêt sur tout écart ; § 13 du verrou en proposition
+seulement. Les 19 questions restantes sont rédigées simplement, avec un exemple, et rangées par envoi. Point à suivre :
+C3 (vue MATRIX à 22 lignes, réseau réduit à 62 px pour un minimum de 180 px), à dessiner avant l'envoi A7.

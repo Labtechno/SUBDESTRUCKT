@@ -1965,3 +1965,11 @@ prépare le dossier du lot moteur 1 et met son plan à jour (consigne docs/REFON
 code ; envoi de ces documents sur la branche feature/arch-g4-full-development autorisé.
 
 Rectification d'heure : la réponse « Oui, il les envoie (Recommandé) » a été lue vers 11 h 38 (le message du commit 09ef088 indique 11 h 41 par erreur).
+
+11 h 53, message du propriétaire : relais du rapport de Codex. Dossier du lot moteur 1 et mise à jour du plan envoyés
+(6d5b96cc, sept documents, identité SUBD) ; dossier : six fichiers de source/ (Telemetry.h, Engine.h, Engine.cpp,
+Chain.h, Chain.cpp, ModSources.h), aucun dans plugin/, seize critères définis avant mesure, 33 à 54 heures, soit 3 à
+7 jours, proposition de § 13 du verrou ; inventaire : 870 placés, 8 retirés sur décision ; 19 questions restantes réparties
+par envoi. Vérification de Claude vers 11 h 58 : 6d5b96cc ne contient que des documents ; source/ et plugin/ inchangés
+face à d1f7f359 ; tests/known_failures.txt et le registre des critères retirés inchangés. Relecture versée dans
+U1-PLAN-RELECTURE.md.
