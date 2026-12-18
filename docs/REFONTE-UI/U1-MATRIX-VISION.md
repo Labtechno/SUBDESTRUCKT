@@ -67,7 +67,7 @@ VELOCITY → FLT WT CUTOFF et MACRO 1 → ENV 1 ATTACK en Audio (inactive) ; lia
 ## Réseau avec beaucoup de réglages modulés : planche V3, à valider
 
 - Problème relevé par Codex (plan U1, Q11) : au-delà d'environ 20 réglages distincts, la colonne des réglages du réseau
-  dépasse son cadre (628 × 430). Choix du propriétaire (18 décembre, vers 10 h 55) : « A · « + N autres » ».
+  dépasse son cadre (628 × 430). Choix du propriétaire (18 décembre, vers 10 h 53) : « A · « + N autres » ».
 - Planche à l'échelle réelle : [U1-MATRIX-V3-DENSE.png](maquettes/U1-MATRIX-V3-DENSE.png), script
   `maquettes/u1_matrix3.py`, 64 liaisons vers 40 réglages (exemple fictif).
 - Règle dessinée : chaque famille montre ses premiers réglages, autant que la hauteur le permet ; **à pleine charge, 2 par

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SUBDESTRUCKT — refonte de l'interface, lot U1 : planche V3 de la page MATRIX, réseau avec beaucoup de réglages modulés,
 # à l'échelle réelle du réseau validé (628 x 430). Problème relevé par Codex (plan U1, Q11) : au-delà d'environ 20 réglages
-# distincts, la colonne des réglages dépasse son cadre. Choix du propriétaire (18 décembre 2026, vers 10 h 55) :
+# distincts, la colonne des réglages dépasse son cadre. Choix du propriétaire (18 décembre 2026, vers 10 h 53) :
 # « A · « + N autres » ». Règle dessinée : chaque famille montre ses premiers réglages, autant que la hauteur en permet
 # (ici 2 par famille avec 64 liaisons vers 40 réglages) ; le reste est derrière « + N autres », dépliable au clic ; le
 # réglage de la liaison choisie reste toujours visible ; les câbles vers des réglages repliés aboutissent à la prise de

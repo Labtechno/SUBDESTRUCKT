@@ -1844,7 +1844,7 @@ code. », « Non, il attend » : « Comme décidé tout à l'heure : dessins d'a
 Décision maintenue : Codex attend la fin des dessins complémentaires.
 
 Dessins complémentaires, MATRIX dense (Q11 du plan de Codex : au-delà d'environ 20 destinations distinctes, la colonne
-des réglages du réseau dépasse son cadre). Question à cocher, posée vers 10 h 55 avec le croquis matrix-choix : « MATRIX,
+des réglages du réseau dépasse son cadre). Question à cocher, posée vers 10 h 52 avec le croquis matrix-choix : « MATRIX,
 quand il y a plus de 20 réglages modulés : quelle solution pour la colonne de droite du réseau ? Voir l'image
 matrix-choix. » (options « A · « + N autres » » : « Les 4 premiers par famille, le reste se déplie au clic. », « B · La
 colonne défile » : « Tout est dessiné, on fait défiler. », « C · Une prise par famille » : « Au-delà de 20, la colonne se
