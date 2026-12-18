@@ -1851,3 +1851,11 @@ colonne défile » : « Tout est dessiné, on fait défiler. », « C · Une pri
 resserre ; le détail est dans la liste. », « Je ne vois pas l'image ») ; réponse : « A · « + N autres » ». Décision :
 chaque famille de la colonne des réglages montre ses premiers réglages, le reste derrière « + N autres », dépliable au
 clic ; maquette à l'échelle réelle à dessiner par Claude et à valider.
+
+Planche MATRIX V3 (U1-MATRIX-V3-DENSE.png) envoyée vers 10 h 55, avec une correction signalée par Claude : à l'échelle
+réelle, 2 réglages par famille tiennent quand les 7 familles sont utilisées, et non 4 comme sur le croquis du choix.
+Question à cocher : « MATRIX avec beaucoup de liaisons, image U1-MATRIX-V3-DENSE (2 réglages par famille, le reste
+derrière « + N autres ») : on valide ? » (options « Oui, valider » : « La planche rejoint les images de référence pour
+Codex. », « Retouche à faire », « Je ne vois pas l'image ») ; réponse : « Oui, valider ». Décision : planche validée
+(22 images de référence) ; règle « + N autres » de la notes de MATRIX ; colonne VIA de la liste à 88 px. Q11 du plan de
+Codex close.

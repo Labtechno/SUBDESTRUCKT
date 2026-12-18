@@ -3,7 +3,7 @@
 Rédigée par Claude, chef de projet, le 18 décembre 2026 vers 2 h 30. Décisions du propriétaire recopiées mot pour mot dans
 [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md), du 17 décembre vers 21 h 52 au 18 décembre vers 2 h 22. Mise à jour du
 18 décembre vers 8 h 30 : planches des modules les plus fournis de PROCESS validées (« Oui, valider », vers 8 h 23) ;
-vers 10 h 48 : 4e onglet de PROCESS, FULL CHAIN (ancien SIGNAL FLOW), validé.
+vers 10 h 48 : 4e onglet de PROCESS, FULL CHAIN (ancien SIGNAL FLOW), validé ; vers 10 h 56 : réseau MATRIX dense validé.
 
 ## Situation
 
@@ -16,7 +16,7 @@ vers 10 h 48 : 4e onglet de PROCESS, FULL CHAIN (ancien SIGNAL FLOW), validé.
 - Ce message demande donc **un plan, sans aucun code**. Le code ne commencera qu'après l'accord du propriétaire sur le
   plan, donné par un nouveau message.
 
-## Ce que le propriétaire a validé : les 21 images de référence
+## Ce que le propriétaire a validé : les 22 images de référence
 
 Les images sont dans [`maquettes/`](maquettes/) ; les scripts `u1_*.py` qui les dessinent donnent les cotes exactes. Les
 notes de chaque page disent ce que montre chaque zone, ce qui est à glisser ou à cliquer, et ce qui passe en pointillé.
@@ -28,7 +28,7 @@ notes de chaque page disent ce que montre chaque zone, ce qui est à glisser ou 
 | CROSS | WT→FM · FM→WT · AUDIO | `U1-CROSS-ONGLET1-V1`, `-ONGLET2-V2`, `-ONGLET3-V1` | [vision](U1-CROSS-VISION.md) |
 | PROCESS | WT CHAIN · FM CHAIN · GLOBAL CHAIN · FULL CHAIN | `U1-PROCESS-ONGLET1-V2`, `-ONGLET2-V1`, `-ONGLET3-V1`, `-ONGLET4-V1`, `U1-PROCESS-VUES`, `U1-PROCESS-FOURNIS-FILTRES-V1`, `U1-PROCESS-FOURNIS-DESTRUCTIONS-V1` | [vision](U1-PROCESS-VISION.md) |
 | MODULATION | ENVELOPES · LFO · RANDOM & FOLLOWERS | `U1-MOD-ONGLET1-V2`, `-ONGLET2-V1`, `-ONGLET3-V1` | [vision](U1-MODULATION-VISION.md) |
-| MATRIX | pas d'onglets : filtres, recherche et + ADD LINK à leur place | `U1-MATRIX-V1`, `U1-MATRIX-V2-LISTE` (partie gauche) | [vision](U1-MATRIX-VISION.md) |
+| MATRIX | pas d'onglets : filtres, recherche et + ADD LINK à leur place | `U1-MATRIX-V1`, `U1-MATRIX-V2-LISTE` (partie gauche), `U1-MATRIX-V3-DENSE` (réseau dense) | [vision](U1-MATRIX-VISION.md) |
 
 Les autres images du dossier (propositions écartées, versions remplacées, planches de choix) ne sont pas des références.
 Contrat de contenu : [inventaire de SOUND DESIGN](U1-INVENTAIRE-SOUND-DESIGN.md) — chaque élément listé reste accessible.

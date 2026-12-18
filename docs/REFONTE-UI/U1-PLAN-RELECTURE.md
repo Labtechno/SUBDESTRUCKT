@@ -98,3 +98,5 @@ Dessins à compléter par Claude, ajoutés par les décisions de 10 h 28 : lége
 
 - SIGNAL FLOW (Q2 du plan) : **clos**. 4e onglet de PROCESS, FULL CHAIN, maquette `U1-PROCESS-ONGLET4-V1` validée le
   18 décembre vers 10 h 48 ; geste « open tab › » validé.
+- MATRIX dense et largeur de la liste (Q11, C3 en partie) : **clos**. Planche `U1-MATRIX-V3-DENSE` validée vers 10 h 56 ;
+  VIA à 88 px.
