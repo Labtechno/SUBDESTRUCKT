@@ -1,6 +1,6 @@
 # Refonte de l'interface — lot U1 : dossier du lot moteur 1 et mise à jour du plan, consigne pour Codex
 
-Rédigée par Claude, chef de projet, le 18 décembre 2026 vers 11 h 40. Décisions du propriétaire recopiées mot pour mot
+Rédigée par Claude, chef de projet, le 18 décembre 2026 vers 11 h 38. Décisions du propriétaire recopiées mot pour mot
 dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
 
 **Documents seulement : aucun code, aucune modification de `source/`, `plugin/`, `ui/`, `tests/` ou des outils.**

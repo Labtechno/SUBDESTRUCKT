@@ -1957,9 +1957,11 @@ PERFORMANCE et ENGINEERING compris. Décision : la taille minimale de la fenêtr
 1440 × 900, les pages s'agrandissent. Les contrôles qui vérifient l'ancien minimum suivent la convention des critères
 retirés, en citant cette réponse. Les neuf dessins complémentaires demandés par le plan de Codex sont traités.
 
-Question à cocher, posée vers 11 h 40 : « Les 9 dessins sont faits. Codex peut maintenant préparer le dossier de l'envoi
+Question à cocher, posée vers 11 h 37 : « Les 9 dessins sont faits. Codex peut maintenant préparer le dossier de l'envoi
 moteur (liste des fichiers, preuves exigées, aucun code) et mettre son plan à jour. Une fois ces documents écrits, il les
 envoie sur GitHub ? » (options « Oui, il les envoie (Recommandé) » : « Documents seulement, sur la branche de travail ; je
 les relis ensuite. », « Non, ils restent sur le Mac ») ; réponse : « Oui, il les envoie (Recommandé) ». Décision : Codex
 prépare le dossier du lot moteur 1 et met son plan à jour (consigne docs/REFONTE-UI/CONSIGNE-CODEX-U1-MOTEUR1.md), aucun
 code ; envoi de ces documents sur la branche feature/arch-g4-full-development autorisé.
+
+Rectification d'heure : la réponse « Oui, il les envoie (Recommandé) » a été lue vers 11 h 38 (le message du commit 09ef088 indique 11 h 41 par erreur).
