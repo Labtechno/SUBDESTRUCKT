@@ -79,3 +79,19 @@ validation inventée, `tests/known_failures.txt` intouché, pas de marqueur de s
 Termine par le bloc « RAPPORT POUR CLAUDE » : envoi du plan fait ou non (SHA, construction démarrée), fichier de
 l'étude, tableau des treize cas (classe, heures, aperçu possible ou non), total, calendrier en jours, questions fermées
 pour le propriétaire.
+
+## Décisions du propriétaire après l'étude (18 décembre, vers 10 h 28)
+
+Recopiées mot pour mot dans [DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md).
+
+| Sujet | Réponse | Conséquence |
+|---|---|---|
+| W6, Z3, X4, P3, L4, R2, R4, R6 | « Son réel pour les 8 (Recommandé) » | Lot moteur 1 de l'[étude](U1-ETUDE-MOTEUR.md), envoi isolé ; `source/` intact jusqu'au feu vert du propriétaire sur ce lot précis |
+| Z5, T2, E4 | « Illustrations signalées (Recommandé) » | Aperçus de l'étude, avec légende « illustration » dessinée par Claude et validée |
+| X2, M4 | « Démonstration (Recommandé) » | Aperçus de l'étude ; aucun second calcul du son en jeu |
+| Envoi de l'étude | « Oui, il l'envoie (Recommandé) » | Envoi autorisé de `1d062909`, documents seulement |
+| Suite | « Dessins d'abord » | Claude dessine les compléments ; le dossier du lot moteur 1 attend leur validation |
+
+**Travail demandé maintenant, documents seulement :** `git pull --rebase`, puis envoi de l'étude et des trois lignes
+d'état du plan, avec la même identité de commit que `586b6184`. Vérifie qu'une construction démarre pour la tête. Puis
+**arrête-toi** : pas de dossier du lot moteur, pas de code. Rapport court dans le bloc « RAPPORT POUR CLAUDE ».

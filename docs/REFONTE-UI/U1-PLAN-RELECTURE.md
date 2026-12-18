@@ -78,3 +78,18 @@ Le plan pose une quarantaine de questions. Toutes ne vont pas au propriétaire m
 2. Complément de consigne à Codex : évaluer l'aperçu calculé pour les cas « c », convertir les heures en calendrier.
 3. Dessins complémentaires de Claude, validés un par un.
 4. Aucun code avant l'accord du propriétaire sur le plan.
+
+## Relecture de l'étude du moteur (18 décembre, vers 10 h 10)
+
+Étude `docs/REFONTE-UI/U1-ETUDE-MOTEUR.md`, lue sur le Mac en lecture seule (commit local `1d062909` : l'étude et trois
+lignes d'état en tête du plan, aucun code). Sommes recomptées : colonne moteur 93–149 h, aperçus 41–70 h, part déjà
+comptée dans A 12–21 h ; solution recommandée 97 + 33 + 23 = 153 h à 132 + 54 + 38 = 224 h ; jours 153 ÷ 16 → 10 et
+224 ÷ 8 = 28 ; ventilation par page conforme. La somme des lignes en jours dépasse le total parce que le total est
+calculé sur les heures cumulées, comme l'étude l'indique. Avis du chef de projet : recommandation de Codex approuvée
+(huit mesures du son joué, illustrations pour Z5, T2 et E4, démonstrations pour X2 et M4) ; elle respecte la demande du
+propriétaire sur les courbes de PROCESS. Points à tenir pour le futur dossier du lot moteur 1 : liste fermée des fichiers
+de `source/` (Engine, Telemetry, Chain, ModSources), coût résiduel écran fermé mesuré, son identique au bit près,
+identité de commit sans adresse locale.
+
+Dessins à compléter par Claude, ajoutés par les décisions de 10 h 28 : légendes « illustration » (Z5, T2, E4) et
+« démonstration » (X2, M4).

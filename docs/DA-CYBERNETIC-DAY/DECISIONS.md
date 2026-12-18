@@ -1770,3 +1770,41 @@ produit. » (options « Oui, préparez-les (Recommandé) » : « Codex vous mont
 revenir en arrière à tout moment. », et « Non, je change à la main » : « Rien n'est installé. Vous changez le modèle dans
 Codex quand le travail change. ») ; réponse : « Non, je change à la main ». Décision : aucun sous-agent, aucun fichier de
 réglage de Codex dans le dépôt ; le propriétaire choisit lui-même le modèle et l'effort de Codex.
+
+10 h 04, message du propriétaire : relais du rapport de Codex daté de 9 h 13. Plan U1 envoyé sur la branche (586b6184,
+8 documents, aucun code) ; étude du moteur rédigée (docs/REFONTE-UI/U1-ETUDE-MOTEUR.md, commit local 1d062909, envoi en
+attente) ; recommandation de Codex : huit observations du son joué (W6, Z3, X4, P3, L4, R2, R4, R6) et cinq aperçus (Z5,
+T2, X2, E4, M4), 153 à 224 heures, environ 10 à 28 jours. Vérification de Claude vers 10 h 10, sur le Mac, en lecture
+seule : 1d062909 ne contient que des documents (étude et trois lignes d'état du plan) ; sommes et conversions en jours
+recomptées, exactes ; source/ et plugin/ inchangés.
+
+Quatre questions à cocher, posées vers 10 h 10, réponses lues vers 10 h 28. « 8 affichages (dont les courbes PROCESS par
+module) peuvent montrer le vrai son joué, en ajoutant au moteur de quoi le lire. Lequel choisissez-vous ? Ce choix joue
+sur le calendrier. » (options « Son réel pour les 8 (Recommandé) » : « Un envoi moteur à part, 3 à 7 jours. Environ 1 à 2
+jours de plus en tout. Rien ne sera codé avant votre feu vert sur cet envoi. », « Aperçus partout » : « Moteur intact.
+L'écran montre l'effet des réglages sur une onde type, pas le son du moment. », « Au cas par cas » : « Je vous présente
+les 8 un par un. ») ; réponse : « Son réel pour les 8 (Recommandé) ». « Les étapes de Z, l'accord et le son de chaque
+enveloppe n'existent pas séparément dans le moteur. Que montre-t-on à leur place ? » (options « Illustrations signalées
+(Recommandé) » : « Les écrans gardent l'allure des maquettes ; une légende indique que c'est une illustration. »,
+« Seulement ce qui existe » : « Moins de courbes à l'écran ; je redessinerai ces zones. ») ; réponse : « Illustrations
+signalées (Recommandé) ». « Les comparaisons « avec / sans » de CROSS et de MATRIX demandent de calculer le son deux
+fois, au risque de faire ramer le plugin. Que fait-on ? » (options « Démonstration (Recommandé) » : « Calculée à part sur
+une note type. Aucun risque pour le son ni pour la charge. », « Tenter le vrai calcul » : « Environ 4 à 7 jours de plus,
+abandon si la charge dépasse la limite. ») ; réponse : « Démonstration (Recommandé) ». « L'étude de Codex (1 document,
+plus 3 lignes d'état ajoutées au plan, aucun code) est restée sur votre Mac. Vous l'autorisez à l'envoyer sur la branche
+de travail ? » (options « Oui, il l'envoie (Recommandé) » : « Documents seulement. Je l'ai relue : rien de privé
+dedans. », « Non, il reste sur le Mac ») ; réponse : « Oui, il l'envoie (Recommandé) ».
+
+Question à cocher, posée vers 10 h 28 : « Prochaine étape. Je propose que Codex prépare le dossier de l'envoi moteur
+(liste exacte des fichiers touchés, preuves exigées, aucun code), pendant que je dessine les compléments qui manquent
+(SIGNAL FLOW, MATRIX, légendes). On fait les deux en même temps ? Ce choix joue sur le calendrier. » (options « Oui, en
+parallèle (Recommandé) » : « Gagne quelques jours. Vous validerez ensuite le dossier moteur, puis mes dessins, avant tout
+code. », « Dessins d'abord » : « Codex attend que mes dessins soient validés. Plus lent, un sujet à la fois. ») ;
+réponse : « Dessins d'abord ».
+
+Décisions : solution « huit mesures et cinq aperçus » de l'étude, soit le son joué pour W6, Z3, X4, P3, L4, R2, R4 et R6
+(lot moteur 1, envoi isolé, rapport distinct et amendement du verrou ; aucune modification de source/ avant le feu vert du
+propriétaire sur ce lot précis), illustrations signalées pour Z5, T2 et E4, démonstrations pour X2 et M4 ; aucune
+tentative de second calcul du son en jeu ; Codex envoie l'étude et les trois lignes d'état du plan sur la branche,
+documents seulement, puis s'arrête ; Claude dessine d'abord les compléments, validés par le propriétaire ; le dossier du
+lot moteur 1 ne sera préparé qu'ensuite. Aucun feu vert pour coder.
