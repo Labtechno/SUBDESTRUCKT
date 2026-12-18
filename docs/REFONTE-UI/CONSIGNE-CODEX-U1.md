@@ -101,8 +101,10 @@ Un seul commit de documents (aucune empreinte du produit ne change : pas de pass
    - PROCESS, types les plus fournis : les maquettes montrent F1 (F1 MODE et 3 boutons), F2 (5 boutons), N1 (6 boutons),
      D1 (3 boutons et 2 sélecteurs) et S2. D'après `filterParamsFor` et `destructionParamsFor`, F3 porte 7 réglages
      propres, F4 Modal 9, Y1 8, D2 8 avec FB MODE, Y2 7, S2 7 : dire, type par type, si les réglages tiennent dans le
-     module tel qu'il est dessiné. Pour ceux qui ne tiennent pas : ne pas inventer de disposition ; Claude dessinera le
-     cas et le propriétaire validera.
+     module tel qu'il est dessiné. Pour ceux qui ne tiennent pas : ne pas inventer de disposition. Claude a dessiné ces
+     cas le 18 décembre vers 7 h 20 (`U1-PROCESS-FOURNIS-FILTRES-V1`, `U1-PROCESS-FOURNIS-DESTRUCTIONS-V1`, règle
+     « SUITE » décrite dans les [notes de PROCESS](U1-PROCESS-VISION.md)) : proposition soumise au propriétaire, à
+     traiter comme une référence seulement si ces notes la disent validée.
    - PROCESS, exemple incomplet : dans `U1-PROCESS-ONGLET3-V1`, le module S2 Spectral Freeze ne montre que FFT, FREEZE,
      DECAY et BLUR ; ses sept réglages (avec TILT, DRIFT et SHIFT) restent tous accessibles. Erreur de dessin du chef de
      projet, signalée au propriétaire ; aucun réglage n'est retiré.

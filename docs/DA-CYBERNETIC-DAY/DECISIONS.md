@@ -1696,3 +1696,10 @@ retiré) ; les types les plus fournis de PROCESS (F3, F4 Modal, Y1, D2, Y2, S2) 
 lesquels ne tiennent pas dans le module dessiné, Claude dessinera ces cas et le propriétaire les validera. Le message à
 relayer à Codex est remis au propriétaire ; le relais reste son choix.
 
+Question à cocher, posée vers 2 h 30 : « Pendant que Codex prépare son plan : je dessine les modules les plus fournis de
+PROCESS (filtres F3 et F4, destructions Y1, D2, Y2 et S2) pour vérifier qu'ils tiennent dans leur cadre ? » (options « Oui,
+dessinez-les (Recommandé) » : « Gagne du temps : vous validerez l'image à votre retour », et « Attendre le plan de
+Codex ») ; réponse lue le 18 décembre vers 7 h 10 : « Oui, dessinez-les (Recommandé) ». Planches des modules les plus fournis de PROCESS
+dessinées par Claude à l'échelle réelle (U1-PROCESS-FOURNIS-FILTRES-V1.png, U1-PROCESS-FOURNIS-DESTRUCTIONS-V1.png), avec
+une règle proposée (les réglages qui ne tiennent pas dans le module vont à droite, dans un cadre « SUITE » de la carte du
+module choisi ; la carte validée du filtre se resserre à gauche, ARM passe en bas), à valider.

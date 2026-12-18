@@ -63,3 +63,21 @@ Notes de travail de la page PROCESS, décisions du propriétaire recopiées mot 
   et le propriétaire les validera.
 - Le panneau SIGNAL FLOW actuel n'est pas dessiné tel quel : le plan dira ce que les trois chaînes en reprennent.
 
+## Modules les plus fournis : proposition du 18 décembre, à valider
+
+- Demande du propriétaire (réponse lue vers 7 h 10) : « Oui, dessinez-les (Recommandé) ».
+- Planches à l'échelle réelle des maquettes validées (module 668 × 160, carte du module choisi 686 × 212) :
+  [filtres F3 et F4](maquettes/U1-PROCESS-FOURNIS-FILTRES-V1.png),
+  [destructions Y1, D2, Y2, S2, S1 et N2](maquettes/U1-PROCESS-FOURNIS-DESTRUCTIONS-V1.png).
+- **Règle proposée** : les réglages du type se rangent dans le module, dans l'ordre du produit, au pas des maquettes
+  validées ; ceux qui ne tiennent pas vont à droite, dans la carte du module choisi, dans un cadre « SUITE · {type} »,
+  avec les réglages communs. Le module et son petit écran ne changent pas.
+- Résultat, type par type : F3 Nonlinear, 4 dans le module (F3 MODE, CUTOFF, RES, KEY) et 3 dans SUITE (DRIVE, BIAS,
+  CHAR) ; F4 Modal, 4 (CUTOFF, KEY, MODAL, MODES) et 5 (DECAY, DAMP, BRIGHT, INHARM, FREEZE) ; Y1, 7 et 1 (MAKEUP) ; D2,
+  6 et 2 (FREEZE, FB MODE) ; Y2, 6 et 1 (DETECT) ; S2, 6 (FFT, FREEZE, DECAY, BLUR, TILT, DRIFT) et 1 (SHIFT) ; S1 et N2 :
+  tout tient ; F1, F2, N1 et D1 : comme sur les maquettes validées.
+- **Retouche de la carte validée du filtre** : pour faire place à SUITE, ses réglages communs se resserrent à gauche
+  (POS, STEREO, EXC en haut ; SPREAD, MIX, OUT, EXC LVL et ARM en bas ; la phrase sur EXC LVL passe sur la ligne du
+  titre). Même disposition pour tous les types de filtre, pour que les réglages ne changent pas de place.
+- Les valeurs longues (« 0.000 cyc », « 0.0 dB/oct ») demandent une cellule un peu plus large que les 64 px du bouton.
+
