@@ -101,7 +101,7 @@ Notes de travail de la page PROCESS, décisions du propriétaire recopiées mot 
 - **Validé par le propriétaire vers 10 h 48** : « Oui, valider » ; nom : « FULL CHAIN » (onglet et titre du panneau ; le
   titre « SIGNAL FLOW » dessiné devient FULL CHAIN) ; geste « ouvrir l'onglet › » : « Oui, le garder ».
 
-## Compléments : poignée Y2 et légende de CAPTURE, proposition du 18 décembre, à valider
+## Compléments : poignée Y2 et légende de CAPTURE, décidés le 18 décembre
 
 - Relevés par Codex (plan U1, Q2c et Q7c). Planche : [U1-PROCESS-COMPLEMENTS-V1.png](maquettes/U1-PROCESS-COMPLEMENTS-V1.png),
   script `maquettes/u1_process_complements.py`.
@@ -110,3 +110,6 @@ Notes de travail de la page PROCESS, décisions du propriétaire recopiées mot 
   « CHOISI » ; on la glisse sur un bouton pour créer une liaison depuis cette source, comme aujourd'hui.
 - **Légende de CAPTURE** : « gèle D2 / S2 actifs » (maquette de GLOBAL CHAIN) est faux ; proposé : « garde une copie de
   D2 / S2 · sauvée avec le preset » ; en anglais « keeps a copy of D2 / S2 · saved with the preset ».
+- **Décisions du propriétaire vers 11 h 16** : poignée Y2, « La retirer » (les six poignées Y2 disparaissent ; Y2 reste
+  branchable par le clic droit sur un bouton et dans MATRIX) ; CAPTURE, « Oui, corriger (Recommandé) ». Seule la partie 2
+  de la planche fait référence.

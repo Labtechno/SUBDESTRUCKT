@@ -102,3 +102,4 @@ Dessins à compléter par Claude, ajoutés par les décisions de 10 h 28 : lége
   VIA à 88 px.
 - MATRIX, accès avancés et ajout de liaison (I1, I2, C5) : **clos** vers 11 h 07. Bouton « + ADD LINK » du haut et vue
   CARTES retirés ; dernière ligne « + Add link » gardée, comme aujourd'hui ; carte RÉGLAGES de V1 inchangée.
+- PROCESS, poignées Y2 (Q2c) et légende de CAPTURE (Q7c) : **clos** vers 11 h 16. Poignées retirées ; légende corrigée.

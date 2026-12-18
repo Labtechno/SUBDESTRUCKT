@@ -168,7 +168,7 @@ Mode d'emploi :
 | | VERS LA SORTIE | TO THE OUTPUT |
 | | SORTIE & ACTIONS | OUTPUT & ACTIONS |
 | | aucun filtre en MANUAL | no filter in MANUAL |
-| | gèle D2 / S2 actifs | freezes active D2 / S2 |
+| | garde une copie de D2 / S2 · sauvée avec le preset (remplace « gèle D2 / S2 actifs », décision du 18 décembre) | keeps a copy of D2 / S2 · saved with the preset |
 | Les trois | VERS CROSS AUDIO | TO CROSS AUDIO |
 | | OFF : signal traversant | OFF: signal passes through |
 | | MODULE CHOISI · {FILTER} | SELECTED MODULE · {FILTER} |

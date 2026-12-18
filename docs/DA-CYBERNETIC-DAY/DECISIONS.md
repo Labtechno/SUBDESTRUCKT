@@ -1888,3 +1888,17 @@ suivent la convention des critères retirés, en citant ces réponses.
 11 h 10, message du propriétaire : « Ok continue ». Planche des compléments de PROCESS dessinée par Claude
 (U1-PROCESS-COMPLEMENTS-V1.png) : poignée de la source Y2 dans la ligne du titre du module (accès existant, absent des
 maquettes) et légende corrigée de CAPTURE (« garde une copie de D2 / S2 · sauvée avec le preset ») ; à valider.
+
+Question à cocher, posée vers 11 h 13 avec U1-PROCESS-COMPLEMENTS-V1 : « Image U1-PROCESS-COMPLEMENTS-V1 : la poignée Y2 à
+côté du type, et la nouvelle légende de CAPTURE. On valide ? » (options « Oui, valider », « Retouche à faire », « Je ne
+vois pas l'image ») ; réponse : « Je comprends pas l utilité de ceci ». Claude réexplique avec des exemples (Y2 qui ouvre le
+CUTOFF à chaque coup de grosse caisse ; CAPTURE qui garde une texture figée dans le preset) et précise que la poignée Y2
+n'est qu'un raccourci : Y2 reste branchable par le clic droit sur un bouton (menu des sources) et dans MATRIX. Deux
+questions : « La poignée Y2 (raccourci pour brancher Y2 sur un bouton en le glissant) : on la garde dans le module ? »
+(options « La retirer » : « Y2 reste branchable par clic droit sur un bouton et dans MATRIX. », « La garder » : « À côté du
+type, comme sur l'image. ») ; réponse : « La retirer ». « Sous le bouton CAPTURE, on remplace « gèle D2 / S2 actifs »
+(faux) par « garde une copie de D2 / S2 · sauvée avec le preset » ? » (options « Oui, corriger (Recommandé) » : « Le texte
+dit ce que fait vraiment le bouton. », « Non, garder l'ancien ») ; réponse : « Oui, corriger (Recommandé) ». Décisions : les
+six poignées de source Y2 de PROCESS sont retirées (Y2 reste accessible par le clic droit et dans MATRIX ; le contrôle qui
+les vérifie suit la convention des critères retirés, en citant cette réponse) ; légende de CAPTURE corrigée. Partie 2 de
+la planche U1-PROCESS-COMPLEMENTS-V1 validée ; partie 1 (poignée) écartée.
