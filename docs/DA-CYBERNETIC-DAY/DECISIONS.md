@@ -2300,3 +2300,6 @@ Réponse du propriétaire : « Oui, descendre YOU (Recommandé) ».
 Question 2 : « Règle de recalage : l'étendre aux petits éléments de décor (icône, étiquette) qu'il faut décaler pour qu'un réglage reste visible, sans toucher aux réglages ni à leurs prises ? »
 Réponse du propriétaire : « Oui, sans s'arrêter (Recommandé) ».
 Décisions : casque et YOU descendus de 18 px, boules, prises, LVL et PAN inchangés. Règle de recalage (19 h 12) étendue : un petit élément de décor (icône, étiquette) peut être décalé sans arrêt pour qu'un réglage reste visible, réglages et prises intouchés, mesure avant et après, déclaré et signalé.
+
+### 18 décembre 2026, 23 h 45 · A2 publié par le propriétaire
+Après connexion de l'outil GitHub par Chrome (gh auth login), le propriétaire a publié lui-même : 5ea2873e..027a95eb sur feature/arch-g4-full-development (commits 64663599, 51ff502e mesuré, 027a95eb). Vérification de Claude : arbres produit et tests de 51ff502e identiques à 59f7a9c7 (passage 59f7a9c7-1 conforme) ; source/ et plugin/ identiques à 1676f801.
