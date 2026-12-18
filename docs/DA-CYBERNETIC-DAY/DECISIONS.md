@@ -1945,3 +1945,21 @@ ENVELOPES (son d'une note type, pas le son du patch ; risque de régler en se fi
 (Recommandé) ». Décision : planche U1-LEGENDES-V1 validée (23 images de référence) : pastille ILLUSTRATION (Z5, T2, E4) ou
 DÉMO (X2, M4) dans l'en-tête de l'écran ; explication dans la bulle d'aide ; aucune pastille sur les huit affichages en
 son réel.
+
+Dessins complémentaires, fenêtres réduites (Q12 du plan de Codex). Question à cocher, posée vers 11 h 35 avec le croquis
+fenetre-choix : « Fenêtre du plugin plus petite que 1440 × 900 : que fait-on ? Voir l'image fenetre-choix. Ce choix joue
+sur le calendrier. » (options « C · Taille mini 1440 × 900 (Recommandé) » : « Rien à adapter ; il faut un écran assez
+grand. Le plus rapide. », « A · Empiler » : « L'écran passe sous les réglages, on fait défiler. 1 à 2 jours de plus. »,
+« B · Rétrécir » : « Tout côte à côte, en plus petit. 1 à 2 jours de plus. », « Je ne vois pas l'image ») ; réponse :
+« C · Taille mini 1440 × 900 (Recommandé) ». Claude avait signalé que cette taille minimale vaut pour tout le plugin,
+PERFORMANCE et ENGINEERING compris. Décision : la taille minimale de la fenêtre du plugin passe de 960 × 640 à
+1440 × 900 (le maximum 2560 × 1600 ne change pas) ; aucune version réduite des pages de SOUND DESIGN ; au-dessus de
+1440 × 900, les pages s'agrandissent. Les contrôles qui vérifient l'ancien minimum suivent la convention des critères
+retirés, en citant cette réponse. Les neuf dessins complémentaires demandés par le plan de Codex sont traités.
+
+Question à cocher, posée vers 11 h 40 : « Les 9 dessins sont faits. Codex peut maintenant préparer le dossier de l'envoi
+moteur (liste des fichiers, preuves exigées, aucun code) et mettre son plan à jour. Une fois ces documents écrits, il les
+envoie sur GitHub ? » (options « Oui, il les envoie (Recommandé) » : « Documents seulement, sur la branche de travail ; je
+les relis ensuite. », « Non, ils restent sur le Mac ») ; réponse : « Oui, il les envoie (Recommandé) ». Décision : Codex
+prépare le dossier du lot moteur 1 et met son plan à jour (consigne docs/REFONTE-UI/CONSIGNE-CODEX-U1-MOTEUR1.md), aucun
+code ; envoi de ces documents sur la branche feature/arch-g4-full-development autorisé.

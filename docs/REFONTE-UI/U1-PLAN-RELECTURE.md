@@ -107,4 +107,6 @@ Dessins à compléter par Claude, ajoutés par les décisions de 10 h 28 : lége
 - WAVETABLE, ordre et avertissement de Z (Q3) : **clos** vers 11 h 21 ; ligne dans la case SPECTRAL.
 - FM, opérateurs au même endroit sur la scène (Q5b) : **clos** vers 11 h 29 ; les boules s'écartent (règle écrite dans les notes de FM).
 - Légendes ILLUSTRATION et DÉMO : **closes** vers 11 h 33, planche `U1-LEGENDES-V1` validée.
-- Reste : fenêtres réduites (Q12).
+- Fenêtres réduites (Q12) : **clos** vers 11 h 36 ; taille minimale du plugin portée à 1440 × 900.
+
+**Les neuf compléments sont traités (18 décembre, 11 h 36).**
