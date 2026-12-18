@@ -50,7 +50,7 @@ Donne le bon compte et corrige le document fautif avec l'envoi A1.
 Bloc « RAPPORT POUR CLAUDE » : SHA, fichiers touchés, liste des 56 noms changés, preuve des identifiants et du son,
 adaptations déclarées, passage Mac, proposition de § 14, compte 84 / 85.
 
-## Complément du 18 décembre vers 15 h 53 : deux tests historiques
+## Complément du 18 décembre vers 15 h 51 : deux tests historiques
 
 Décision du propriétaire : « Oui, adapter (Recommandé) ». `tests/t5b/Editor.cpp` s'ajoute à la liste fermée de A1,
 **pour ces deux seules adaptations**, déclarées dans `docs/REMISE-EN-ORDRE-CI.md` :

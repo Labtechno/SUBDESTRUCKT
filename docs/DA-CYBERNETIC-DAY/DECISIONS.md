@@ -2084,7 +2084,7 @@ des aides omet 16 entrées du catalogue actuel et diffère sur deux textes FM ; 
 DESIGN, 103 contextes ; décision du propriétaire rapportée par Codex : « Attendre la relecture de Claude ». Relecture de
 Claude : adaptation nécessaire (ces contrôles interdisent par construction tout changement de nom), même sévérité si
 elle vérifie anciens noms avant, nouveaux noms après et identité de tout le reste. Question à cocher, posée vers
-15 h 52 : « Les deux anciens tests TENSOR qui interdisent tout changement de nom : Codex les adapte pour vérifier
+15 h 51 : « Les deux anciens tests TENSOR qui interdisent tout changement de nom : Codex les adapte pour vérifier
 « anciens noms avant, nouveaux noms après, tout le reste identique » ? » (options « Oui, adapter (Recommandé) » :
 « Même sévérité ; seuls les 52 noms décidés peuvent changer. Codex reprend A1. », « Non » : « A1 reste suspendu ; on
 cherche une autre méthode. ») ; réponse : « Oui, adapter (Recommandé) ». Décision : tests/t5b/Editor.cpp s'ajoute à la
