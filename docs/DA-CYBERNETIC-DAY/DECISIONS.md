@@ -1715,3 +1715,9 @@ module choisi du filtre, la planche des filtres remplace la disposition des rég
 trois chaînes ; pour S2, la planche des destructions remplace l'exemple incomplet de U1-PROCESS-ONGLET3-V1. Aucun réglage
 ajouté ni retiré. Libellé à l'écran, en anglais (« Tout en anglais ») : « MORE · {type} », traduction de Claude versée au
 lexique.
+
+Question à cocher, posée vers 8 h 27 : « Le message pour Codex (celui qui lui demande le plan de codage de SOUND DESIGN,
+donné cette nuit vers 2 h 30) : où en êtes-vous ? » (options « Pas encore collé », « Collé, Codex travaille », « Codex a
+répondu ») ; réponse lue vers 8 h 40 : « Codex a répondu ». Constat de Claude à 8 h 40, après relevé de la branche : aucun
+envoi de Codex, pas de fichier docs/REFONTE-UI/U1-PLAN.md ; le rapport de Codex n'a pas encore été transmis à Claude. Aucune
+décision nouvelle.
