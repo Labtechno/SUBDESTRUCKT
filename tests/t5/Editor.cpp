@@ -603,7 +603,28 @@ struct Checks {
         T5_CHECK(utf(t->phraseEn) == utf(a.en).replace("{A3}", part).replace("{A}", part));
       }
     }
-    T5_CHECK(all.size() == 95 && help::texts().size() == 979 + all.size() + 1);
+    // A2 : les fiches WAVETABLE suivent le corpus historique, sans le remplacer.
+    const auto& texts = help::texts();
+    const auto legacy = 979 + all.size() + 1;
+    T5_CHECK(all.size() == 95 && legacy == 1075 && texts.size() == legacy + 34);
+    T5_CHECK(help::find("tensor.enabled") == &texts[legacy - 1]);
+    const char* added[] = {
+        "map", "cell", "size", "position", "blend", "edges",
+        "views", "wave", "harmonics", "prism", "chain", "start",
+        "spectral", "phase", "read", "shape", "slots", "meter",
+        "order", "dose", "compare", "illustration", "warning", "stages",
+        "tuning", "restart", "sync", "character", "level", "conditions",
+        "values", "result", "source", "off",
+    };
+    auto next = legacy;
+    for (auto key : added) {
+      const auto* t = help::find(S("ui.u1.wt.") + key);
+      T5_CHECK(next < texts.size() && t == &texts[next]);
+      T5_CHECK(utf(t->nameFr).isNotEmpty() && utf(t->phraseFr).isNotEmpty());
+      T5_CHECK(utf(t->nameEn).isNotEmpty() && utf(t->phraseEn).isNotEmpty());
+      ++next;
+    }
+    T5_CHECK(next == texts.size());
     for (const auto& a : approvedLines)
       T5_CHECK(help::line(a.ref, Lang::Fr) == utf(a.fr) && help::line(a.ref, Lang::En) == utf(a.en));
     return true;

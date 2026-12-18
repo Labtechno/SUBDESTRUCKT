@@ -763,3 +763,9 @@ Dans `tests/wrapper/U1Tests.h`, `tests/expected_results.txt` et le décompte de 
 Préparation de la mesure de géométrie U1-GEO-01 avant son intégration. Le premier prototype hors dépôt a lu les options d’activation des barres de JUCE (`isVerticalScrollBarShown` renvoie `showVScrollbar`, activé pour l’espace entier). Relever la visibilité effective des deux composants ScrollBar et les deux possibilités de défilement, comme RM-LAY, et exiger les quatre à zéro sur les trois pages à 1 440 × 900, 100 %, Inspector fermé. Aucun changement de contrôle historique, de critère ni de produit.
 
 Recalage de 19 h 12 sur les légendes de comparaison du graphe WAVE. Sur la capture W3 de référence, le cadre des deux légendes commence à x = 1 122 tandis que les choix de vue finissent à 1 182. Utiliser la deuxième ligne déjà prévue en largeur réduite si la place manque aussi en largeur intermédiaire. Contrôler W2 et W3 sur les 24 configurations, sans déplacer un choix ni une zone de clic.
+
+### U1 A2 — T5-HELP-01 après le refus 28ab0c57-1
+
+Déclaration avant nouvelle mesure, règle du propriétaire du 18 décembre à 18 h 48 (« Oui, sans s'arrêter (Recommandé) »). Dans tests/t5/Editor.cpp, corpus() s’est arrêté ligne 606 sur le total de 1 075 fiches. Le tableau ajoute exactement 34 aides WAVETABLE validées après tensor.enabled. W019 remplace un texte en place, sans changer l’effectif.
+
+Conserver les 95 références T5, le sous-total historique 979 + 95 + 1 et la position exacte de tensor.enabled. Exiger séparément les 34 références supplémentaires dans l’ordre prévu, leur résolution et leurs noms et phrases en français et anglais. Total strict de 1 109 fiches. Les empreintes et la restitution à l’octet près de T5B-HELP-01 restent en vigueur. Aucune autre comparaison ne change. Refaire t5_ui puis le passage Mac complet. Conserver le premier refus.
