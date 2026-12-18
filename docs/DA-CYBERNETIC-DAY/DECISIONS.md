@@ -2121,3 +2121,19 @@ autre écart continue de l'arrêter. », « Non, me demander à chaque fois » :
 (T5-BIND-01) s'ajoutent à la liste fermée de A1 pour ces adaptations (ancienne et nouvelle version, tolérance zéro pixel
 gardée) ; pour le reste de A1, tout ancien contrôle qui échoue uniquement à cause des noms ENV 1 à 4 est adapté de la
 même façon sans arrêt, déclaré dans REMISE-EN-ORDRE-CI.md et signalé au rapport ; tout autre écart arrête le travail.
+
+16 h 56, message du propriétaire : relais du rapport de Codex, A1 conforme sur le Mac (commits locaux 65164c73 et
+34436c0c ; passages ebd23023-1 REFUS conservé, 65164c73-1 CONFORME en 1 117 s ; LBL-TABLE et T5-BIND-01 adaptés et
+réussis, aucune autre adaptation ; 681 résultats, 653 succès, mêmes 28 échecs historiques ; U1 6/6 ; proposition de § 14) ;
+publication bloquée par le contrôle automatique sur ui/EngineeringView.cpp. Vérification de Claude sur le Mac, en
+lecture seule : une seule ligne changée dans EngineeringView.cpp (bulle des délais : « AMP, WT, FM, AUX1 et AUX2 »
+devient « AMP, ENV 1, ENV 2, ENV 3 et ENV 4 ») ; source/ : ModMatrix.cpp et ParamTable.inc seulement (noms) ; plugin/
+intact ; registre Mac conforme. Deux questions à cocher, posées vers 16 h 57 : « Codex peut-il envoyer A1 sur GitHub, y
+compris la ligne de la bulle d'aide ENGINEERING qui passe aux noms ENV 1 à 4 ? » (options « Oui, il l'envoie
+(Recommandé) » : « Sur la branche de travail ; vérification Mac conforme. », « Non, pas encore ») ; réponse : « Oui, il
+l'envoie (Recommandé) ». « La version avec les enveloppes renommées ENV 1 à 4 (son identique au bit près) devient-elle la
+nouvelle référence protégée du moteur ? » (options « Oui, valider (Recommandé) » : « Toute modification future du moteur
+restera soumise à votre accord. », « Pas encore » : « La référence de ce midi reste en vigueur. ») ; réponse : « Oui,
+valider (Recommandé) ». Décisions : envoi de A1 autorisé (commits 65164c73 et 34436c0c, y compris la ligne de
+EngineeringView.cpp) ; nouvelle référence du verrou, § 14, sur le commit publié de A1 dont les arbres sont identiques à
+65164c73 ; Codex inscrit le § 14 et l'entrée des amendements après publication, Claude vérifie ; A2 à A7 non autorisés.
