@@ -111,7 +111,7 @@ Dessins à compléter par Claude, ajoutés par les décisions de 10 h 28 : lége
 
 **Les neuf compléments sont traités (18 décembre, 11 h 36).**
 
-## Relecture du dossier du lot moteur 1 (18 décembre, vers 11 h 58)
+## Relecture du dossier du lot moteur 1 (18 décembre, vers 11 h 53)
 
 Dossier `U1-MOTEUR1-DOSSIER.md` et questions `U1-PLAN/QUESTIONS.md`, commit `6d5b96cc` (documents seulement). Avis du chef
 de projet : **conforme à la consigne**. Liste fermée de six fichiers de `source/`, zéro dans `plugin/` et `ui/` ; seize
