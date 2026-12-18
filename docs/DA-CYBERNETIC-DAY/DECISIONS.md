@@ -1640,3 +1640,32 @@ séparation (Recommandé) », « Défiler seulement », « Bouton liste en grand
 séparation (Recommandé) ». Planche V2 de la partie gauche de MATRIX avec 25 liaisons (U1-MATRIX-V2-LISTE.png) proposée
 par Claude, à valider.
 
+Question à cocher : « Planche MATRIX avec 25 liaisons (la liste défile, la séparation se tire, seul le câble choisi reste
+vif) : qu'en pensez-vous ? » ; réponse : « Je ne vois pas l'image ». Image renvoyée, puis question à cocher : « Je vous ai
+renvoyé la planche MATRIX avec 25 liaisons (la liste défile, la séparation se tire, seul le câble choisi reste vif).
+Qu'en pensez-vous ? » ; réponse (vers 2 h 01) : « Oui, valider ». Page MATRIX validée (U1-MATRIX-V1.png et planche
+U1-MATRIX-V2-LISTE.png pour la partie gauche). Les six pages de SOUND DESIGN sont dessinées et validées.
+
+Question à cocher : « SOUND DESIGN est entièrement dessiné : WAVETABLE, FM, CROSS, PROCESS, MODULATION et MATRIX. Quelle
+est la suite ? » (options « Noms, puis consigne (Recommandé) », « Consigne Codex tout de suite », « On s'arrête pour ce
+soir ») ; réponse (vers 2 h 03) : « Noms, puis consigne (Recommandé) ».
+
+Question à cocher : « Le 29 novembre, vous avez décidé que l'interface serait en anglais (décision EC-29). Or les maquettes
+portent des textes en français : noms d'onglets, titres, petites aides (« AUCUNE LIAISON »…). Pour le codage, quelle
+langue ? » (options « Tout en anglais », « Garder le français », « Onglets en anglais seulement ») ; réponse (vers 2 h 05) :
+« Tout en anglais ». Décision : tous les textes de l'interface refondue sont en anglais, traduits fidèlement depuis les
+maquettes, sans rien ajouter (lexique donné à Codex).
+
+Questions à cocher (vers 2 h 08) : « Nom du 1er onglet de WAVETABLE (aujourd'hui « CHOISIR & PARCOURIR » : on choisit la
+table d'ondes, puis on se déplace dans la carte des ondes) ? » (options « TABLE & POSITION », « EXPLORE », « BROWSE »,
+« SELECT & BROWSE ») ; réponse : « TABLE & POSITION ». « Les autres noms d'onglets en anglais (WAVETABLE : TRANSFORM ·
+TUNE & LEVEL ; FM : NETWORK · TUNING & SOURCE · PLAY & MIX ; PROCESS : WT CHAIN · FM CHAIN · GLOBAL CHAIN ; MODULATION :
+ENVELOPES · LFO · RANDOM & FOLLOWERS) : on garde ? » ; réponse : « Oui, on garde ». Noms des onglets de SOUND DESIGN :
+WAVETABLE : TABLE & POSITION · TRANSFORM · TUNE & LEVEL ; FM : NETWORK · TUNING & SOURCE · PLAY & MIX ; CROSS : WT→FM ·
+FM→WT · AUDIO ; PROCESS : WT CHAIN · FM CHAIN · GLOBAL CHAIN ; MODULATION : ENVELOPES · LFO · RANDOM & FOLLOWERS.
+
+2 h 13, message du propriétaire, identique mot pour mot à sa question de 1 h 06 : « les envollopes WT et FM sont relié a
+quoi par defaut ? Je sais que AMP est sur le global ». Même réponse, revérifiée dans le moteur (lecture seule) : ENV 1 et
+ENV 2 (anciens noms : ENV WT et ENV FM) ne sont reliées à rien par défaut, l'état initial n'a aucune liaison de modulation
+(0 sur 64) ; AMP est câblée en dur sur le volume des deux moteurs, avant leurs chaînes. Aucune décision nouvelle.
+

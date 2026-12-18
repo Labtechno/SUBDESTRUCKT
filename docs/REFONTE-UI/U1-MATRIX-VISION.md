@@ -51,7 +51,7 @@ VELOCITY → FLT WT CUTOFF et MACRO 1 → ENV 1 ATTACK en Audio (inactive) ; lia
   l'AMOUNT.
 - Longue liste, vers 1 h 56 : « Défiler + séparation (Recommandé) ».
 
-## Proposition V2, partie gauche — à valider
+## Proposition V2, partie gauche — validée le 18 décembre vers 2 h 01 (« Oui, valider »)
 
 [U1-MATRIX-V2-LISTE.png](maquettes/U1-MATRIX-V2-LISTE.png), avec 25 liaisons d'exemple, toutes permises par le moteur.
 
