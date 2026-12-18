@@ -73,7 +73,7 @@ int main() {
     armed = false;
     for (auto n : calls) VERIFY(!n);
   };
-  for (int k = 0; k < 12; ++k) {
+  for (int k = 0; k < 15; ++k) {
     VERIFY(channel.request(k));
     for (int i = 0; i < 32; ++i) {
       if (i%8 == 0) e->bankExchange().publish(std::make_unique<BankRef>(
@@ -98,10 +98,10 @@ int main() {
   std::thread consumer([&] {
     unsigned index = 0;
     while (!done.load()) {
-      VERIFY(channel.request(index++ % 12));
+      VERIFY(channel.request(index++ % 15));
       while (auto packet = channel.front()) {
         const auto h = packet->header;
-        VERIFY(h.count && h.count <= 64 && h.profile >= 1 && h.profile <= 11);
+        VERIFY(h.count && h.count <= 64 && h.profile >= 1 && h.profile <= 14);
         channel.pop();
       }
       ready.store(true);
@@ -111,5 +111,5 @@ int main() {
   for (int i = 0; i < 512; ++i) block();
   done.store(true);
   consumer.join();
-  std::puts("U1M-RT PASS 1664/1664 témoins=5/5\nU1M-FERME blocs=768/768 en attente CPU");
+  std::puts("U1M-RT PASS 1952/1952 témoins=5/5\nU1M-FERME blocs=960/960 en attente CPU");
 }

@@ -217,11 +217,21 @@ struct ObservationSnapshot {
   int fade;
   bool spectral;
 };
+// Au plus deux états initiaux et un renouvellement par générateur dans
+// 64 dates (100 Hz maximum). Le paquet et ses événements sont indivisibles.
+struct ObservationEvent {
+  std::uint64_t date;
+  std::array<double, 2> pair;
+  std::uint8_t source;  // 0 Hold, 1 Smooth
+  bool initial;
+};
 struct ObservationPacket {
   ObservationHeader header;
   std::array<std::array<double, 8>, 64> data;
+  std::array<ObservationEvent, 4> events;  // effectif dans flags pour 12 et 14
 };
-static_assert(sizeof(ObservationHeader) <= 64 && sizeof(ObservationPacket) <= 4160);
+static_assert(sizeof(ObservationHeader) <= 64 && sizeof(ObservationEvent) <= 32);
+static_assert(sizeof(ObservationPacket) * 256 <= 1080 * 1024);
 static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
 
 class ObservationChannel {
@@ -233,10 +243,11 @@ class ObservationChannel {
 
   // Lecteur. 0 ferme, 1..3 choisissent respectivement WT, FM et GLOBAL.
   // 4 = CROSS, 5 = suiveurs, 6 = table, 7 = Z, 8..11 = LFO 1..4.
+  // 12 = Hold et Smooth. 13 = Lorenz. 14 = les deux avec les trois suiveurs.
   // Une demande invalide ferme également la lecture. Rendre tout emprunt
   // avant la demande suivante. Les paquets obsolètes sont rendus à la lecture.
   bool request(int profile) noexcept {
-    const bool valid = profile >= 0 && profile <= 11;
+    const bool valid = profile >= 0 && profile <= 14;
     const auto token = (command_.load(std::memory_order_relaxed) & ~std::uint64_t{255}) + 256;
     command_.store(token | static_cast<unsigned>(valid ? profile : 0), std::memory_order_release);
     return valid;
@@ -289,7 +300,7 @@ class ObservationChannel {
     finish();
   }
   void deposit(const ChainFrame& frame, std::uint64_t date, std::uint64_t token, double rate, int factor,
-               std::uint8_t flags = 0) noexcept {
+               std::uint8_t flags = 0, const ObservationEvent* events = nullptr, int eventCount = 0) noexcept {
     const auto& layout = frame.layout;
     if (!configured_ || flags_ != flags || last_.post != layout.post || last_.type != layout.type || last_.delay != layout.delay) {
       if (configured_) beginGeneration();
@@ -302,7 +313,14 @@ class ObservationChannel {
       writing_->header = {date, sequence_, generation_, token, dropped_, rate, layout,
                           static_cast<std::uint8_t>(factor), static_cast<std::uint8_t>(token), 0, flags};
     }
-    if (writing_) writing_->data[count_] = frame.values;
+    if (writing_) {
+      writing_->data[count_] = frame.values;
+      if (eventCount) {
+        auto& n = writing_->header.flags;
+        if (n + eventCount > 4) writing_ = nullptr;  // rejet entier, compté par finish
+        else for (int i = 0; i < eventCount; ++i) writing_->events[n++] = events[i];
+      }
+    }
     if (++count_ == 64) finish();
   }
 

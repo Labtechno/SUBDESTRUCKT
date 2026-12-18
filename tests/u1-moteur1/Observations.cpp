@@ -312,7 +312,7 @@ void mixTest(int profile, int mode, int reverse, double amount) {
             identical(g[c],row[5+c]);
           }
         }
-        if (profile == 5) for (int k = 0; k < 3; ++k) {
+        if (profile == 5 || profile == 14) for (int k = 0; k < 3; ++k) {
           const auto prior = levels.follower[k].value();
           const auto ref = levels.next(k,k == 0 ? w : k == 1 ? f : g);
           identical(ref[0],row[2*k]);
@@ -582,6 +582,108 @@ void lfoTests() {
   std::puts("U1M-L4 PASS 12/12 dates=2304000 réouvertures=12/12");
 }
 
+// R2, R4, puis page commune. Les deux flux PCG du témoin sont privés.
+// À 100 Hz, 480 additions binaires de 100/48000 restent juste sous 1.
+// La date 0 fournit les couples initiaux, la fenêtre va de 1 à 192000.
+void randomTest(int profile) {
+  const bool random = profile != 13, chaos = profile != 12;
+  auto p = ParamValues::defaults();
+  p[ParamId::RndHoldRate] = p[ParamId::RndSmoothRate] = 100;
+  p[ParamId::ChaosRate] = 1;
+  auto e = std::make_unique<Engine>();
+  e->setParameters(p);
+  CHECK(e->prepare(48000,64));
+  auto& channel = e->telemetry().observation;
+  CHECK(channel.request(profile));
+  uint64_t date = 0, generation = 0;
+  float l[480],r[480];
+  for (int pass = 0; pass < 2; ++pass) {
+    const uint64_t seed = pass ? 1031 : 20261218;
+    e->setSeed(seed);
+    witness::Random hold(seed,StreamId::RandomHold), smooth(seed,StreamId::RandomSmooth);
+    witness::Lorenz model(seed);
+    int edges[2]{}, initial = 0;
+    double rates[] = {100.,100.,1.};
+    const double targets[] = {13.,47.,17.};
+    int cursor = 0;
+    const int limit = pass ? 48000 : 192001;
+    while (cursor < limit) {
+      // Même rampe de 20 ms, horloge du témoin indépendante.
+      if ((pass && !cursor) || (!pass && cursor == 96001)) {
+        if (pass) {
+          p[ParamId::RndHoldRate] = 13;
+          p[ParamId::RndSmoothRate] = 47;
+        }
+        p[ParamId::ChaosRate] = 17;
+        e->setParameters(p);
+      }
+      const int n = !pass && !cursor ? 1 : 480;
+      const int end = cursor+n;
+      e->process(l,r,n,nullptr,0);
+      while (const auto* packet = channel.front()) {
+        const auto& h = packet->header;
+        CHECK(h.date == date && h.profile == profile && h.count && h.count <= 64 && h.flags <= 4);
+        if (!cursor) { CHECK(h.generation > generation); generation = h.generation; }
+        CHECK(h.generation == generation);
+        int index = 0;
+        const auto event = [&](int source, bool first, Pair expected) {
+          CHECK(index < h.flags);
+          const auto& v = packet->events[index++];
+          CHECK(v.date == date && v.source == source && v.initial == first);
+          identical(expected[0],v.pair[0]);
+          identical(expected[1],v.pair[1]);
+          if (first) ++initial;
+          else ++edges[source];
+        };
+        for (int i = 0; i < h.count; ++i,++date,++cursor) {
+          const auto& data = packet->data[i];
+          if (random && !cursor) {
+            event(0,true,hold.state);
+            event(1,true,smooth.state);
+          }
+          for (int k = 0; k < 3; ++k) {
+            const int pos = pass ? cursor : cursor-96001;
+            if (k == 2 && pass) rates[k] = 17.;
+            else if ((pass || k == 2) && pos >= 0 && pos < 960) {
+              rates[k] += (targets[k]-(k == 2 ? 1. : 100.))/960.;
+              if (pos == 959) rates[k] = targets[k];
+            }
+          }
+          if (random) {
+            if (profile == 12) identical(hold.state[0],data[0]);
+            if (hold.advance(rates[0])) event(0,false,hold.state);
+            if (smooth.advance(rates[1])) event(1,false,smooth.state);
+          }
+          if (chaos) {
+            const auto pair = model.next(rates[2]);
+            const int col = profile == 14 ? 6 : 0;
+            identical(pair[0],data[col]);
+            identical(pair[1],data[col+1]);
+          }
+          if (profile == 14) for (int k = 0; k < 6; ++k) CHECK(data[k] == 0.);
+        }
+        CHECK(index == h.flags);
+        channel.pop();
+      }
+      CHECK(cursor == end && !channel.losses());
+    }
+    if (random) {
+      CHECK(initial == 2);
+      if (!pass) CHECK(edges[0] == 400 && edges[1] == 400);
+      else CHECK(edges[0] > 0 && edges[1] > edges[0]);
+    }
+  }
+}
+
+void randomAndChaos() {
+  randomTest(12);
+  std::puts("U1M-R2 PASS 800/800 initiaux=2/2 changement_de_graine=1/1 vitesses_variables=2/2");
+  randomTest(13);
+  randomTest(14);
+  mixTest(14,0,0,.5);
+  std::puts("U1M-R4 PASS 192000/192000 changement_de_graine=1/1 simultané=240001/240001 suiveurs_actifs=192000/192000");
+}
+
 void queues() {
   float l[6400],r[6400];
   auto a = std::make_unique<Engine>(), b = std::make_unique<Engine>();
@@ -635,5 +737,5 @@ void queues() {
               sizeof(ObservationPacket)*256,sizeof u);
 }
 }
-int main() try { observations(); queues(); mixAndLevels(); tableTests(); zTests(); lfoTests(); return 0; }
+int main() try { observations(); queues(); mixAndLevels(); tableTests(); zTests(); lfoTests(); randomAndChaos(); return 0; }
 catch (const std::exception& e) { std::fprintf(stderr, "%s\n", e.what()); return 1; }

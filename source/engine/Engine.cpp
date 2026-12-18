@@ -772,6 +772,7 @@ void Engine::invalidateObservation() noexcept {
   spectralA_ = spectralB_ = TableOrigin{};
   pointValid_ = false;
   observedTrigger_ = 0;
+  observeInitial_ = true;
   if (observationProfile_ == 6) {
     auto& bank = observedPoint_.bank;
     bank.generation = bankGeneration_;
@@ -1276,9 +1277,35 @@ void Engine::updateSources() noexcept {
       output = sh.bypass() ? y : sh.process(y, inc);
     }
   }
-  S(ModSource::RandomHold) = rndHold_.next(e(ParamId::RndHoldRate) / fsE, false);
-  S(ModSource::RandomSmooth) = rndSmooth_.next(e(ParamId::RndSmoothRate) / fsE, true);
+  const bool randomView = observationProfile_ == 12 || observationProfile_ == 14;
+  if (randomView) {
+    observedEventCount_ = 0;
+    if (observeInitial_) {
+      observedEvents_[observedEventCount_++] = {observationDate_, rndHold_.pair(), 0, true};
+      observedEvents_[observedEventCount_++] = {observationDate_, rndSmooth_.pair(), 1, true};
+      observeInitial_ = false;
+    }
+  }
+  bool hold = false, smooth = false;
+  S(ModSource::RandomHold) = rndHold_.next(e(ParamId::RndHoldRate) / fsE, false, randomView ? &hold : nullptr);
+  S(ModSource::RandomSmooth) = rndSmooth_.next(e(ParamId::RndSmoothRate) / fsE, true, randomView ? &smooth : nullptr);
+  if (randomView) {
+    if (hold) observedEvents_[observedEventCount_++] = {observationDate_, rndHold_.pair(), 0, false};
+    if (smooth) observedEvents_[observedEventCount_++] = {observationDate_, rndSmooth_.pair(), 1, false};
+    if (observationProfile_ == 12) {
+      const ChainFrame point{{S(ModSource::RandomHold), S(ModSource::RandomSmooth)}, {}};
+      telemetry_.observation.deposit(point, observationDate_, observationCommand_, fsE, setup_.oversampling,
+                                     0, observedEvents_.data(), observedEventCount_);
+    }
+  }
   S(ModSource::Chaos) = chaos_.next(e(ParamId::ChaosRate), fsE);
+  if (observationProfile_ == 13 || observationProfile_ == 14) {
+    observedChaos_ = {chaos_.x(), chaos_.z()};
+    if (observationProfile_ == 13) {
+      const ChainFrame point{{observedChaos_[0], observedChaos_[1]}, {}};
+      telemetry_.observation.deposit(point, observationDate_, observationCommand_, fsE, setup_.oversampling);
+    }
+  }
   for (int k = 0; k < 4; ++k)
     S(static_cast<ModSource>(static_cast<int>(ModSource::Macro1) + k)) = eff_[static_cast<size_t>(idx(ParamId::Macro1) + k)];
   for (int k = 0; k < 3; ++k) S(static_cast<ModSource>(static_cast<int>(ModSource::Follower1) + k)) = followers_[static_cast<size_t>(k)].value();
@@ -2180,14 +2207,19 @@ void Engine::tick(double& L, double& R) noexcept {
   }
   const double globalInput = 0.5 * (oL + oR);
   followers_[2].process(globalInput);
-  if (observationProfile_ == 5) {
+  if (observationProfile_ == 5 || observationProfile_ == 14) {
     // Ces niveaux deviennent sources au tour suivant seulement.
     observation.values = {wtInput, followers_[0].value(), fmInput, followers_[1].value(),
                           globalInput, followers_[2].value(), 0., 0.};
     observation.layout = {{static_cast<std::uint16_t>(lw), static_cast<std::uint16_t>(lf),
                            static_cast<std::uint16_t>(le - lmax), static_cast<std::uint16_t>(pad)}, {}, 0};
+    const bool combined = observationProfile_ == 14;
+    if (combined) {
+      observation.values[6] = observedChaos_[0];
+      observation.values[7] = observedChaos_[1];
+    }
     telemetry_.observation.deposit(observation, observationDate_, observationCommand_, setup_.engineRate,
-                                   setup_.oversampling);
+                                   setup_.oversampling, 0, observedEvents_.data(), combined ? observedEventCount_ : 0);
   }
   L = oL;
   R = oR;

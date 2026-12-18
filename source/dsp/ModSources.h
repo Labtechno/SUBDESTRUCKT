@@ -427,9 +427,11 @@ class RandomSource {
     b_ = rng_.bipolar();
     phase_ = 0.0;
   }
-  double next(double inc, bool smooth) noexcept {
+  std::array<double, 2> pair() const noexcept { return {a_, b_}; }
+  double next(double inc, bool smooth, bool* renewed = nullptr) noexcept {
     const double y = smooth ? a_ + (0.5 - 0.5 * std::cos(kPi * phase_)) * (b_ - a_) : a_;
     phase_ += inc;
+    if (renewed) *renewed = phase_ >= 1.0;
     if (phase_ >= 1.0) {
       phase_ -= std::floor(phase_);
       a_ = b_;
@@ -448,6 +450,8 @@ class RandomSource {
 enum class ChaosModel : std::uint8_t { Lorenz = 0, Rossler = 1, Logistic = 2 };
 class Chaos {
  public:
+  double x() const noexcept { return x_; }
+  double z() const noexcept { return z_; }
   void reset(ChaosModel m, double seedJitter = 0.0) noexcept {
     model_ = m;
     x_ = 0.1 + seedJitter;

@@ -1,9 +1,13 @@
-"""U1 moteur 1. Un répertoire neuf par campagne. Aucun verdict global au jalon P3."""
+"""U1 moteur 1. Sur un clone local propre de la branche, à la racine :
+python3 -B tests/u1-moteur1/run.py /chemin/neuf --juce /chemin/JUCE-9.0.6
+La campagne autonome précède le passage Mac sur le même commit.
+"""
 import argparse
 import hashlib
 import itertools
 from pathlib import Path
 import platform
+import re
 import subprocess
 import sys
 from time import monotonic
@@ -68,9 +72,9 @@ def preflight():
     for path, digest in TREES.items():
         check(git("rev-parse", REF + ":" + path) == digest == git("rev-parse", BASE + ":" + path), path)
     files = set(git("diff", "--name-only", BASE, head).splitlines())
-    check(TESTS <= files <= TESTS | PRODUCT, "périmètre " + repr(files - PRODUCT - TESTS))
+    check(files == TESTS | PRODUCT, "périmètre " + repr(files - PRODUCT - TESTS))
     check(not git("diff", "--name-only", REF, head, "--", "plugin", "ui"), "plugin ou ui")
-    print("U1M-PERIM arbres 2/2", head, git("rev-parse", "HEAD:source"), sorted(files), flush=True)
+    print("Arbres 2/2", head, git("rev-parse", "HEAD:source"), sorted(files), flush=True)
     return head
 
 
@@ -111,7 +115,7 @@ def render(work):
     register(work)
     for side in ("ref", "candidate"):
         subprocess.run([work/(side+"-build")/"u1m_render", work/side, work/(side+"-audio")], check=True)
-    ids = ["-".join(map(str, row)) for row in itertools.product((44100,48000,96000),(64,256),(1,2),range(15))]
+    ids = ["-".join(map(str, row)) for row in itertools.product((44100,48000,96000),(64,256),(1,2),range(18))]
     files = ["REG.tsv"] + [s+ext for s in ids for ext in (".raw", ".state")]
     with (work/"empreintes.tsv").open("x") as output:
         for name in files:
@@ -123,7 +127,8 @@ def render(work):
                 judge.identical(name, a, b)
             else:
                 check(a == b, name+" différence d'état ou de registre")
-    print("U1M-SON 180/180, U1M-ETAT 720/720, U1M-REG 782/782", flush=True)
+    check(len(ids) == 216 and len(files) == 433, "inventaire des rendus")
+    return {"SON":"216/216", "ETAT":"864/864", "REG":"782/782"}
 
 
 def cpu(work, head):
@@ -139,12 +144,15 @@ def cpu(work, head):
     for k in range(4):
         profiles[8+k] = f"LFO{k+1}"
         profiles[108+k] = f"après-LFO{k+1}"
+    for k, name in enumerate(("R2","R4","R2-R4-R6")):
+        profiles[12+k] = name
+        profiles[112+k] = "après-"+name
     for view, label in profiles.items():
         for rate, block, preset, kind in itertools.product((48000,96000),(64,512),(0,1),("vide","charge")):
             mode = ("A" if kind == "charge" else "V") + str(view)
             pair = ((args.ref/"u1m_cpu",mode),(args.candidate/"u1m_cpu",mode))
             cases[f"{label}-{rate}-{block}-{preset}-{kind}"] = (rate,block,preset,kind,pair)
-    check(len(cases) == 384, "inventaire CPU")
+    check(len(cases) == 480, "inventaire CPU")
     pending = list(cases)
     budget.begin()
     accepted = set()
@@ -179,7 +187,32 @@ def cpu(work, head):
         print(budget.report(), flush=True)
     check(accepted == set(cases) and budget.control <= 30 and budget.retries <= 570 and
           budget.negative <= 120 and budget.control+budget.negative+budget.retries <= 720, "budget ou inventaire")
-    print("U1M-CPU 384/384, U1M-FERME 208/208", flush=True)
+    return {"CPU":"480/480", "FERME":"256/256 blocs=960/960"}
+
+
+def instruments(work):
+    # Le résultat FERME n'est acquis qu'après le juge CPU.
+    expected = {"P3":168,"X4":24,"R6":192000,"W6":60,"Z3":80,"L4":12,"R2":800,
+                "R4":192000,"FILE":90,"RT":1952}
+    results = {}
+    closed = False
+    for test in ("u1m_observe","u1m_rt"):
+        result = subprocess.run([work/"candidate-build"/test], text=True, stdout=subprocess.PIPE)
+        (work/(test+".txt")).write_text(result.stdout)
+        print(result.stdout.replace("U1M-", "banc "), end="", flush=True)
+        result.check_returncode()
+        for line in result.stdout.splitlines():
+            if line == "U1M-FERME blocs=960/960 en attente CPU":
+                check(test == "u1m_rt" and not closed, "fermetures en double")
+                closed = True
+                continue
+            match = re.fullmatch(r"U1M-(\w+) PASS ((\d+)/(\d+)(?: .*)?)", line)
+            check(match, "résultat inconnu "+line)
+            key, detail, got, count = match.groups()
+            check(key not in results and int(got) == int(count) == expected.get(key), line)
+            results[key] = detail
+    check(closed and results.keys() == expected.keys(), "inventaire incomplet")
+    return results
 
 
 def main():
@@ -193,12 +226,16 @@ def main():
     head = preflight()
     build(work,"ref",REF,args.juce)
     build(work,"candidate",head,args.juce)
-    for test in ("u1m_observe","u1m_rt"):
-        subprocess.run([work/"candidate-build"/test], check=True)
-    render(work)
-    cpu(work,head)
+    results = instruments(work)
+    results.update(render(work))
+    print("Rendus et états identiques", results["SON"], results["ETAT"], flush=True)
+    results.update(cpu(work,head))
     check(preflight() == head, "changement de révision")
-    print("Jalon L4 seulement, sans validation du lot complet")
+    results["PERIM"] = "12/12 arbres=2/2"
+    check(results.keys() == CRITERIA.keys(), "inventaire global incorrect")
+    summary = "".join(f"U1M-{key} PASS {results[key]}\n" for key in CRITERIA)
+    (work/"verdicts.txt").write_text(summary)
+    print(summary,end="")
 
 
 if __name__ == "__main__":
