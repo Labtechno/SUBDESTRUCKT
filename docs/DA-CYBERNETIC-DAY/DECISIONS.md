@@ -1569,3 +1569,9 @@ Question à cocher : « PROCESS est terminé. Restent MODULATION (enveloppes et 
 continuer ? » (options « MODULATION : proposez », « MODULATION : ma vision », « On s'arrête pour ce soir ») ; réponse :
 « MODULATION : proposez ». Maquette V1 de l'onglet ENVELOPPES de la page MODULATION, avec le
 découpage proposé ENVELOPPES · LFO · HASARD & SUIVEURS (U1-MOD-ONGLET1-V1.png), à valider.
+
+Question à cocher : « Maquette V1 de l'onglet ENVELOPPES de la page MODULATION (vignettes et grand éditeur à gauche,
+réglages à droite ; onglets ENVELOPPES · LFO · HASARD & SUIVEURS) : qu'en pensez-vous ? » ; réponse : « Je ne vois pas
+l'image ». Image renvoyée, puis question à cocher : « Je vous ai renvoyé la maquette ENVELOPPES (juste avant cette
+question). Qu'en pensez-vous ? » ; réponse : « Oui, valider ». Maquette de l'onglet ENVELOPPES validée
+(U1-MOD-ONGLET1-V1.png), avec le découpage ENVELOPPES · LFO · HASARD & SUIVEURS.

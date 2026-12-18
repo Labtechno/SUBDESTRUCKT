@@ -6,12 +6,13 @@ Notes de travail de la page MODULATION, décisions du propriétaire recopiées m
 ## Démarche et structure
 
 - 18 décembre 2026 : « MODULATION : proposez ».
-- Découpage proposé avec la première maquette (à valider) : ENVELOPPES · LFO · HASARD & SUIVEURS. Accent de la
+- Découpage proposé avec la première maquette et **validé** avec elle : ENVELOPPES · LFO · HASARD & SUIVEURS. Accent de la
   modulation (bleu de la direction artistique).
 
 ## Onglet 1 — ENVELOPPES
 
-- Proposition V1 du chef de projet, à valider : [U1-MOD-ONGLET1-V1.png](maquettes/U1-MOD-ONGLET1-V1.png).
+- Proposition V1 du chef de projet : [U1-MOD-ONGLET1-V1.png](maquettes/U1-MOD-ONGLET1-V1.png), **validée** le
+  18 décembre vers 1 h 07.
   - **À gauche** : les cinq enveloppes en vignettes (AMP, WT, FM, AUX1, AUX2), chacune montrant sa forme ; clic pour la
     choisir (logique de la carte des ondes) ; dessous, le grand éditeur de l'enveloppe choisie : points et losanges de
     courbe à glisser, NOTE ON et NOTE OFF, point lumineux de la position jouée, zoom − / + / TOUT VOIR.
