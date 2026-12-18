@@ -3,7 +3,7 @@
 # validées (module 668 × 160, carte du module choisi 686 × 212). Demande du propriétaire du 18 décembre 2026 (« Oui,
 # dessinez-les (Recommandé) »). Réglages, ordre, plages et valeurs par défaut : source/core/ParamTable.inc et
 # ui/SoundDesignView.cpp (filterParamsFor, destructionParamsFor), lecture seule.
-# Règle proposée, à valider : les réglages du type se rangent dans le module, dans l'ordre du produit, au pas des
+# Règle validée par le propriétaire le 18 décembre 2026 vers 8 h 23 (« Oui, valider ») : les réglages du type se rangent dans le module, dans l'ordre du produit, au pas des
 # maquettes validées ; ceux qui ne tiennent pas vont à droite, dans la carte du module choisi, dans un cadre « SUITE ».
 # Pour faire place à ce cadre, les réglages communs du filtre se resserrent à gauche de la carte (ARM passe en bas).
 # Usage : u1_process_fournis.py <sortie-filtres.png> <sortie-destructions.png>

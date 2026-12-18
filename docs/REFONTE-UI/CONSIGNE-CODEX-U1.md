@@ -1,7 +1,8 @@
 # Refonte de l'interface — lot U1, SOUND DESIGN : consigne pour Codex
 
 Rédigée par Claude, chef de projet, le 18 décembre 2026 vers 2 h 30. Décisions du propriétaire recopiées mot pour mot dans
-[DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md), du 17 décembre vers 21 h 52 au 18 décembre vers 2 h 22.
+[DECISIONS.md](../DA-CYBERNETIC-DAY/DECISIONS.md), du 17 décembre vers 21 h 52 au 18 décembre vers 2 h 22. Mise à jour du
+18 décembre vers 8 h 30 : planches des modules les plus fournis de PROCESS validées (« Oui, valider », vers 8 h 23).
 
 ## Situation
 
@@ -14,7 +15,7 @@ Rédigée par Claude, chef de projet, le 18 décembre 2026 vers 2 h 30. Décisio
 - Ce message demande donc **un plan, sans aucun code**. Le code ne commencera qu'après l'accord du propriétaire sur le
   plan, donné par un nouveau message.
 
-## Ce que le propriétaire a validé : les 18 images de référence
+## Ce que le propriétaire a validé : les 20 images de référence
 
 Les images sont dans [`maquettes/`](maquettes/) ; les scripts `u1_*.py` qui les dessinent donnent les cotes exactes. Les
 notes de chaque page disent ce que montre chaque zone, ce qui est à glisser ou à cliquer, et ce qui passe en pointillé.
@@ -24,7 +25,7 @@ notes de chaque page disent ce que montre chaque zone, ce qui est à glisser ou 
 | WAVETABLE | TABLE & POSITION · TRANSFORM · TUNE & LEVEL | `U1-WAVETABLE-ONGLET1-V3`, `-ONGLET2-V1`, `-ONGLET3-V1` | [vision](U1-WAVETABLE-VISION.md) |
 | FM | NETWORK · TUNING & SOURCE · PLAY & MIX | `U1-FM-ONGLET1-V1`, `-ONGLET2-V1`, `-ONGLET3-V2` | [vision](U1-FM-VISION.md) |
 | CROSS | WT→FM · FM→WT · AUDIO | `U1-CROSS-ONGLET1-V1`, `-ONGLET2-V2`, `-ONGLET3-V1` | [vision](U1-CROSS-VISION.md) |
-| PROCESS | WT CHAIN · FM CHAIN · GLOBAL CHAIN | `U1-PROCESS-ONGLET1-V2`, `-ONGLET2-V1`, `-ONGLET3-V1`, `U1-PROCESS-VUES` | [vision](U1-PROCESS-VISION.md) |
+| PROCESS | WT CHAIN · FM CHAIN · GLOBAL CHAIN | `U1-PROCESS-ONGLET1-V2`, `-ONGLET2-V1`, `-ONGLET3-V1`, `U1-PROCESS-VUES`, `U1-PROCESS-FOURNIS-FILTRES-V1`, `U1-PROCESS-FOURNIS-DESTRUCTIONS-V1` | [vision](U1-PROCESS-VISION.md) |
 | MODULATION | ENVELOPES · LFO · RANDOM & FOLLOWERS | `U1-MOD-ONGLET1-V2`, `-ONGLET2-V1`, `-ONGLET3-V1` | [vision](U1-MODULATION-VISION.md) |
 | MATRIX | pas d'onglets : filtres, recherche et + ADD LINK à leur place | `U1-MATRIX-V1`, `U1-MATRIX-V2-LISTE` (partie gauche) | [vision](U1-MATRIX-VISION.md) |
 
@@ -102,12 +103,16 @@ Un seul commit de documents (aucune empreinte du produit ne change : pas de pass
      D1 (3 boutons et 2 sélecteurs) et S2. D'après `filterParamsFor` et `destructionParamsFor`, F3 porte 7 réglages
      propres, F4 Modal 9, Y1 8, D2 8 avec FB MODE, Y2 7, S2 7 : dire, type par type, si les réglages tiennent dans le
      module tel qu'il est dessiné. Pour ceux qui ne tiennent pas : ne pas inventer de disposition. Claude a dessiné ces
-     cas le 18 décembre vers 7 h 20 (`U1-PROCESS-FOURNIS-FILTRES-V1`, `U1-PROCESS-FOURNIS-DESTRUCTIONS-V1`, règle
-     « SUITE » décrite dans les [notes de PROCESS](U1-PROCESS-VISION.md)) : proposition soumise au propriétaire, à
-     traiter comme une référence seulement si ces notes la disent validée.
+     cas à l'échelle réelle (`U1-PROCESS-FOURNIS-FILTRES-V1`, `U1-PROCESS-FOURNIS-DESTRUCTIONS-V1`) et **le propriétaire
+     les a validés le 18 décembre vers 8 h 23 (« Oui, valider »)** : règle « SUITE » des
+     [notes de PROCESS](U1-PROCESS-VISION.md), valable pour les trois chaînes, affichée « MORE · {type} ». Ces deux
+     planches sont des références ; pour la carte du module choisi du filtre, elles remplacent la disposition des
+     réglages communs dessinée sur les maquettes des trois chaînes. Le plan confirme, type par type, que le compte des
+     planches est exact ; un écart est signalé, sans disposition inventée.
    - PROCESS, exemple incomplet : dans `U1-PROCESS-ONGLET3-V1`, le module S2 Spectral Freeze ne montre que FFT, FREEZE,
      DECAY et BLUR ; ses sept réglages (avec TILT, DRIFT et SHIFT) restent tous accessibles. Erreur de dessin du chef de
-     projet, signalée au propriétaire ; aucun réglage n'est retiré.
+     projet, signalée au propriétaire ; aucun réglage n'est retiré. La planche validée des destructions fait foi pour
+     S2 : six réglages dans le module, SHIFT dans le cadre.
    - PROCESS, SIGNAL FLOW : le panneau actuel (vue d'ensemble, clic sur FLT ou DST pour choisir le type) n'est pas
      dessiné tel quel ; dire ce que les trois chaînes et la carte « PLACE DANS LE SIGNAL » de CROSS AUDIO en reprennent,
      et ce qui ne serait plus accessible.

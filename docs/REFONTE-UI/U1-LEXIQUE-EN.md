@@ -172,6 +172,7 @@ Mode d'emploi :
 | Les trois | VERS CROSS AUDIO | TO CROSS AUDIO |
 | | OFF : signal traversant | OFF: signal passes through |
 | | MODULE CHOISI · {FILTER} | SELECTED MODULE · {FILTER} |
+| | SUITE · {F3 NONLINEAR} (cadre des réglages qui ne tiennent pas dans le module) | MORE · {F3 NONLINEAR} |
 | | EXC LVL : seulement si EXC n’est pas sur OFF | EXC LVL: only if EXC is not OFF |
 | | ARM : états autonomes possibles pour ce type. | ARM: autonomous states possible for this type. |
 | | ORDRE DANS LA CHAÎNE | ORDER IN THE CHAIN |

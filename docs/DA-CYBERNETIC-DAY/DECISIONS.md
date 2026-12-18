@@ -1703,3 +1703,15 @@ Codex ») ; réponse lue le 18 décembre vers 7 h 10 : « Oui, dessinez-les (Rec
 dessinées par Claude à l'échelle réelle (U1-PROCESS-FOURNIS-FILTRES-V1.png, U1-PROCESS-FOURNIS-DESTRUCTIONS-V1.png), avec
 une règle proposée (les réglages qui ne tiennent pas dans le module vont à droite, dans un cadre « SUITE » de la carte du
 module choisi ; la carte validée du filtre se resserre à gauche, ARM passe en bas), à valider.
+
+Question à cocher, posée le 18 décembre vers 7 h 18 avec les deux planches (U1-PROCESS-FOURNIS-FILTRES-V1,
+U1-PROCESS-FOURNIS-DESTRUCTIONS-V1) : « Modules les plus fournis de PROCESS : les réglages qui ne tiennent pas dans le
+module vont à droite, dans un cadre SUITE (et la carte du filtre se resserre à gauche, ARM en bas). On valide ? » (options
+« Oui, valider » : « Codex appliquera cette règle aux trois chaînes », « Retouche à faire » : « Vous me dites laquelle »,
+« Proposez autre chose » : « Je dessine une autre solution à comparer », « Je ne vois pas les images » : « Je vous les
+renvoie ») ; réponse lue vers 8 h 23 : « Oui, valider ». Décision : les deux planches sont validées et s'ajoutent aux
+images de référence du lot U1 (20 au total) ; la règle « SUITE » vaut pour les trois chaînes de PROCESS ; pour la carte du
+module choisi du filtre, la planche des filtres remplace la disposition des réglages communs dessinée sur les maquettes des
+trois chaînes ; pour S2, la planche des destructions remplace l'exemple incomplet de U1-PROCESS-ONGLET3-V1. Aucun réglage
+ajouté ni retiré. Libellé à l'écran, en anglais (« Tout en anglais ») : « MORE · {type} », traduction de Claude versée au
+lexique.

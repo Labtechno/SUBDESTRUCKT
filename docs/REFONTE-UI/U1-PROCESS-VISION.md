@@ -58,25 +58,32 @@ Notes de travail de la page PROCESS, décisions du propriétaire recopiées mot 
 - Exemple incomplet dans [U1-PROCESS-ONGLET3-V1.png](maquettes/U1-PROCESS-ONGLET3-V1.png) : le module S2 Spectral Freeze
   ne montre que FFT, FREEZE, DECAY et BLUR ; il porte sept réglages (avec TILT, DRIFT et SHIFT), qui restent tous
   accessibles. Erreur de dessin, signalée au propriétaire.
-- Types les plus fournis, non dessinés : F3 (7 réglages propres), F4 Modal (9), Y1 (8), D2 (8 avec FB MODE), Y2 (7),
-  S2 (7). Le plan de Codex dira lesquels ne tiennent pas dans le module tel qu'il est dessiné ; Claude dessinera ces cas
-  et le propriétaire les validera.
+- Types les plus fournis, non dessinés sur les trois maquettes des chaînes : F3 (7 réglages propres), F4 Modal (9), Y1
+  (8), D2 (8 avec FB MODE), Y2 (7), S2 (7). Dessinés et validés depuis : section suivante.
 - Le panneau SIGNAL FLOW actuel n'est pas dessiné tel quel : le plan dira ce que les trois chaînes en reprennent.
 
-## Modules les plus fournis : proposition du 18 décembre, à valider
+## Modules les plus fournis : planches validées le 18 décembre
 
 - Demande du propriétaire (réponse lue vers 7 h 10) : « Oui, dessinez-les (Recommandé) ».
+- **Validées par le propriétaire le 18 décembre, réponse lue vers 8 h 23 : « Oui, valider ».** Les deux planches sont des
+  images de référence, pour les trois chaînes.
 - Planches à l'échelle réelle des maquettes validées (module 668 × 160, carte du module choisi 686 × 212) :
   [filtres F3 et F4](maquettes/U1-PROCESS-FOURNIS-FILTRES-V1.png),
   [destructions Y1, D2, Y2, S2, S1 et N2](maquettes/U1-PROCESS-FOURNIS-DESTRUCTIONS-V1.png).
-- **Règle proposée** : les réglages du type se rangent dans le module, dans l'ordre du produit, au pas des maquettes
+- **Règle validée** : les réglages du type se rangent dans le module, dans l'ordre du produit, au pas des maquettes
   validées ; ceux qui ne tiennent pas vont à droite, dans la carte du module choisi, dans un cadre « SUITE · {type} »,
-  avec les réglages communs. Le module et son petit écran ne changent pas.
+  avec les réglages communs. Le module et son petit écran ne changent pas. À l'écran, en anglais : « MORE · {type} »
+  ([lexique](U1-LEXIQUE-EN.md), § 6).
+- **Ce que les planches remplacent** : pour la carte du module choisi du filtre, la disposition des réglages communs
+  dessinée sur les maquettes des trois chaînes ; pour S2, l'exemple incomplet de
+  [U1-PROCESS-ONGLET3-V1.png](maquettes/U1-PROCESS-ONGLET3-V1.png). Tout le reste de ces maquettes fait toujours foi.
+- Sur les planches, les titres gris au-dessus de chaque exemple (« F3 NONLINEAR · 7 réglages : … ») et les deux lignes
+  du haut sont des mentions de maquette, hors produit.
 - Résultat, type par type : F3 Nonlinear, 4 dans le module (F3 MODE, CUTOFF, RES, KEY) et 3 dans SUITE (DRIVE, BIAS,
   CHAR) ; F4 Modal, 4 (CUTOFF, KEY, MODAL, MODES) et 5 (DECAY, DAMP, BRIGHT, INHARM, FREEZE) ; Y1, 7 et 1 (MAKEUP) ; D2,
   6 et 2 (FREEZE, FB MODE) ; Y2, 6 et 1 (DETECT) ; S2, 6 (FFT, FREEZE, DECAY, BLUR, TILT, DRIFT) et 1 (SHIFT) ; S1 et N2 :
   tout tient ; F1, F2, N1 et D1 : comme sur les maquettes validées.
-- **Retouche de la carte validée du filtre** : pour faire place à SUITE, ses réglages communs se resserrent à gauche
+- **Retouche de la carte du filtre, validée avec les planches** : pour faire place à SUITE, ses réglages communs se resserrent à gauche
   (POS, STEREO, EXC en haut ; SPREAD, MIX, OUT, EXC LVL et ARM en bas ; la phrase sur EXC LVL passe sur la ligne du
   titre). Même disposition pour tous les types de filtre, pour que les réglages ne changent pas de place.
 - Les valeurs longues (« 0.000 cyc », « 0.0 dB/oct ») demandent une cellule un peu plus large que les 64 px du bouton.
