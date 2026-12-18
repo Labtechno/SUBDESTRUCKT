@@ -1902,3 +1902,10 @@ dit ce que fait vraiment le bouton. », « Non, garder l'ancien ») ; réponse :
 six poignées de source Y2 de PROCESS sont retirées (Y2 reste accessible par le clic droit et dans MATRIX ; le contrôle qui
 les vérifie suit la convention des critères retirés, en citant cette réponse) ; légende de CAPTURE corrigée. Partie 2 de
 la planche U1-PROCESS-COMPLEMENTS-V1 validée ; partie 1 (poignée) écartée.
+
+Dessins complémentaires, MODULATION (Q6c du plan de Codex : le compteur de liaisons de la plaque LFO n'est pas sur la
+maquette). Question à cocher, posée vers 11 h 17 : « Le compteur « liaisons : 12 / 64 » de l'onglet LFO (le même chiffre
+est déjà en haut de MATRIX) : on le garde dans l'onglet LFO ? » (options « Le retirer » : « On le lit en haut de
+MATRIX. », « Le garder » : « Je l'ajoute dans un coin de l'onglet LFO. ») ; réponse : « Le retirer ». Décision : le compteur
+de liaisons de la plaque LFO est retiré ; le compte reste en haut de MATRIX (LINKS {n} / 64) ; le contrôle qui le vérifie
+suit la convention des critères retirés, en citant cette réponse.

@@ -75,3 +75,8 @@ Notes de travail de la page MODULATION, décisions du propriétaire recopiées m
     complet du chaos), le niveau du son écouté par chaque suiveur et l'historique des 4 dernières secondes. Si le moteur
     devait être touché : rapport distinct et autorisation préalable du propriétaire ; à défaut, n'afficher que ce qui est
     lisible (la valeur jouée).
+
+## Compteur de liaisons de l'onglet LFO : retiré le 18 décembre
+
+- Relevé par Codex (plan U1, Q6c). Décision du propriétaire vers 11 h 18 : « Le retirer » ; le compte des liaisons se lit
+  en haut de MATRIX (LINKS {n} / 64).
