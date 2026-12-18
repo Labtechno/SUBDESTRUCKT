@@ -93,3 +93,8 @@ identité de commit sans adresse locale.
 
 Dessins à compléter par Claude, ajoutés par les décisions de 10 h 28 : légendes « illustration » (Z5, T2, E4) et
 « démonstration » (X2, M4).
+
+## Dessins complémentaires
+
+- SIGNAL FLOW (Q2 du plan) : **clos**. 4e onglet de PROCESS, FULL CHAIN, maquette `U1-PROCESS-ONGLET4-V1` validée le
+  18 décembre vers 10 h 48 ; geste « open tab › » validé.

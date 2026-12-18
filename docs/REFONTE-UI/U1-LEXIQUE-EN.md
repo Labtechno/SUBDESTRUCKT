@@ -22,7 +22,7 @@ Mode d'emploi :
 | WAVETABLE | CHOISIR & PARCOURIR · TRANSFORMER · ACCORDER & DOSER | TABLE & POSITION · TRANSFORM · TUNE & LEVEL |
 | FM | RÉSEAU · ACCORD & SOURCE · JEU & MIX | NETWORK · TUNING & SOURCE · PLAY & MIX |
 | CROSS | WT → FM · FM → WT · AUDIO | WT→FM · FM→WT · AUDIO |
-| PROCESS | CHAÎNE WT · CHAÎNE FM · CHAÎNE GLOBALE | WT CHAIN · FM CHAIN · GLOBAL CHAIN |
+| PROCESS | CHAÎNE WT · CHAÎNE FM · CHAÎNE GLOBALE · SIGNAL FLOW | WT CHAIN · FM CHAIN · GLOBAL CHAIN · FULL CHAIN |
 | MODULATION | ENVELOPPES · LFO · HASARD & SUIVEURS | ENVELOPES · LFO · RANDOM & FOLLOWERS |
 
 ## 2. Mots communs à toutes les pages
@@ -177,6 +177,20 @@ Mode d'emploi :
 | | ARM : états autonomes possibles pour ce type. | ARM: autonomous states possible for this type. |
 | | ORDRE DANS LA CHAÎNE | ORDER IN THE CHAIN |
 | | POS du filtre : PRE, avant D1 et D2 ; POST, après. | Filter POS: PRE, before D1 and D2; POST, after. |
+| FULL CHAIN | SIGNAL FLOW — le chemin complet du son, de la note à la sortie, dans l’ordre réel | FULL CHAIN — the complete path of the sound, from the note to the output, in the real order |
+| | 1 · DE LA NOTE À CROSS AUDIO | 1 · FROM THE NOTE TO CROSS AUDIO |
+| | 2 · DE CROSS AUDIO À LA SORTIE | 2 · FROM CROSS AUDIO TO THE OUTPUT |
+| | VOIX · note {C2} | VOICE · note {C2} |
+| | AMP : volume des deux moteurs | AMP: volume of both engines |
+| | réseau 4 OP | 4-OP network |
+| | BALANCE · après AMP | BALANCE · after AMP |
+| | ouvrir l’onglet › | open tab › |
+| | OFF · le son le traverse | OFF · the sound passes through |
+| | GAIN · gain de sortie | GAIN · output gain |
+| | LIMITER · plafond de sortie | LIMITER · output ceiling |
+| | SORTIE · crête de sortie, mesurée | OUTPUT · output peak, measured |
+| | ÉTAT · TRANSPORT · AUTONOMIE · SORTIE | STATUS · TRANSPORT · AUTONOMY · OUTPUT |
+| | LATENCE ANNONCÉE À L’HÔTE · {0} échantillon | LATENCY REPORTED TO THE HOST · {0} samples |
 
 ## 7. MODULATION
 

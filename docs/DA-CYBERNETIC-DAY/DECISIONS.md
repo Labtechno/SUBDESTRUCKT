@@ -1825,3 +1825,14 @@ PROCESS ; les trois onglets validés ne changent pas. Maquette V1 dessinée par 
 valider : tout le contenu du SIGNAL FLOW actuel (voix et AMP, WT et FM, BALANCE, trois chaînes, CROSS AUDIO, gain, limiteur,
 crête de sortie avec HOLD, indicateurs, transport, autonomie, latence), clic sur un module pour son type comme
 aujourd'hui ; un geste nouveau proposé : « ouvrir l'onglet › » au-dessus de chaque chaîne ; nom de l'onglet à décider.
+
+Trois questions à cocher, posées vers 10 h 46 avec l'image U1-PROCESS-ONGLET4-V1. « Le 4e onglet de PROCESS, image
+U1-PROCESS-ONGLET4-V1 : on valide ? » (options « Oui, valider » : « Il rejoint les images de référence pour Codex. »,
+« Retouche à faire », « Je ne vois pas l'image ») ; réponse : « Oui, valider ». « Quel nom pour ce 4e onglet ? (Les trois
+autres s'appellent WT CHAIN, FM CHAIN, GLOBAL CHAIN.) » (options « SIGNAL FLOW » : « Le nom actuel, que vous connaissez
+déjà. », « OVERVIEW » : « « Vue d'ensemble » en anglais. », « FULL CHAIN » : « « Chaîne complète », dans l'esprit des trois
+autres. ») ; réponse : « FULL CHAIN ». « Le geste nouveau « ouvrir l'onglet › » au-dessus de chaque chaîne (pour sauter à
+la page de cette chaîne) : on le garde ? » (options « Oui, le garder », « Non, le retirer ») ; réponse : « Oui, le
+garder ». Décisions : maquette U1-PROCESS-ONGLET4-V1 validée (21 images de référence) ; onglet et titre du panneau nommés
+FULL CHAIN (le titre « SIGNAL FLOW » dessiné sur la maquette devient FULL CHAIN) ; geste « open tab › » validé. La question
+Q2 du plan de Codex (SIGNAL FLOW) est close.
