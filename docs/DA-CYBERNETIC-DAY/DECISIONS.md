@@ -2266,3 +2266,6 @@ Vérification de Claude sur le Mac : source/ et plugin/ identiques à 1676f801 ;
 Question : « J'ai vérifié le travail de Codex : tout est conforme. Codex publie-t-il ses 3 commits A2 sur la branche de travail GitHub (pas sur main) ? »
 Réponse du propriétaire : « Oui, publier (Recommandé) ».
 Décision : publication des commits 28ab0c57, 59f7a9c7 et 41e93439 sur feature/arch-g4-full-development autorisée ; aucun binaire publié ; main intouchée. Essai du propriétaire dans Reason à suivre (commit 59f7a9c7).
+
+### 18 décembre 2026, 22 h 57 · A2 WAVETABLE, commande d'essai rectifiée
+Le propriétaire a lancé build_local_macos.sh sur 59f7a9c7 (commande fournie par Codex et relayée par Claude) : arrêt code 5, barrière des tests refusée (mêmes 28 échecs historiques que le passage conforme), aucune livraison produite, rien installé. Erreur de Claude : cette commande produit une livraison qualifiée et applique la barrière complète ; l'essai privé du propriétaire se fait avec tools/local-build/try_workflow_macos.sh (déjà utilisé les 13 et 16 décembre), qui compile, vérifie avec pluginval, sauvegarde l'installation et ouvre l'installateur. Commande rectifiée transmise : bash tools/local-build/try_workflow_macos.sh --juce-licence=starter --commit=59f7a9c73c6a594323f631d50c170adbd2a4da0f.
