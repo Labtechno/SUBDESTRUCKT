@@ -2178,3 +2178,19 @@ validées, nouvelle phrase d'ORDER (W019) ; les quatre notes anglaises de l'ordr
 des phrases françaises ; légendes « NO SOURCE » (SYNC sans source établie) et « A AND B OFF » (chaîne de Z) en petit texte
 gris ; effet incertain : valeur seule, sans légende (la ligne « Setting — effect unknown » est écartée) ; questions 1 et 2
 de Codex closes ; temps 2 de A2 autorisé.
+
+18 h 47, message du propriétaire : relais du rapport d'étape de Codex, A2 temps 2 suspendu : T5B-HELP-01
+(tests/t5b/Editor.cpp, helpTest) exige que le catalogue des aides et sa table s'arrêtent exactement à la fiche
+tensor.enabled ; l'ajout des bulles validées le contredit ; travaux locaux sur ui/ seulement, source/ et plugin/ intacts.
+Relecture de Claude : adaptation nécessaire, même sévérité si les anciennes lignes restent vérifiées à l'octet près.
+Deux questions à cocher, posées vers 18 h 48 : « Le test des bulles d'aide : Codex l'adapte pour vérifier « anciennes bulles
+intactes + nouvelles bulles validées ajoutées » ? » (options « Oui, adapter (Recommandé) » : « Les anciennes bulles
+restent contrôlées à l'octet près. », « Non » : « A2 reste suspendu. ») ; réponse : « Oui, adapter (Recommandé) ». « Pour
+les pages suivantes : un ancien test qui échoue UNIQUEMENT parce qu'on ajoute des bulles que vous avez validées, Codex
+peut-il l'adapter de la même façon sans s'arrêter (et le signaler) ? » (options « Oui, sans s'arrêter (Recommandé) » :
+« Moins d'allers-retours. Tout autre écart continue de l'arrêter. », « Non, me demander à chaque fois ») ; réponse :
+« Oui, sans s'arrêter (Recommandé) ». Décisions : adaptation de T5B-HELP-01 autorisée (helpTest seulement : partie
+historique, fiche TENSOR et empreintes A1 vérifiées à l'octet près, ajouts validés et W019 vérifiés à part) ; règle
+permanente pour U1 : un ancien contrôle qui échoue uniquement à cause de l'ajout de bulles validées par le propriétaire
+est adapté de la même façon sans arrêt, déclaré dans REMISE-EN-ORDRE-CI.md et signalé au rapport ; tout autre écart
+arrête le travail.

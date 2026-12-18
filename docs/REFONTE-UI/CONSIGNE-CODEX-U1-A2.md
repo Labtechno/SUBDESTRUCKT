@@ -59,3 +59,14 @@ Réponses du propriétaire : « Oui, valider » ; « Nouvelle phrase (Recommand�
   « A AND B OFF » (chaîne de Z, A et B sur OFF ; bulle « Both transforms are off. ORDER has no effect. »). Effet
   incertain : la valeur seule, sans légende ; la ligne « Setting — effect unknown » est écartée.
 - **Temps 2 autorisé** : code de la page selon la consigne. Verse aussi `U1-A2-BULLES.md` avec l'envoi.
+
+## Complément du 18 décembre vers 18 h 48 : T5B-HELP-01 et règle des bulles
+
+Réponses du propriétaire : « Oui, adapter (Recommandé) » et « Oui, sans s'arrêter (Recommandé) ».
+
+- `tests/t5b/Editor.cpp`, `helpTest` seulement : adaptation proposée dans ton rapport d'étape (fiche TENSOR à sa
+  position exacte, fichiers A1 retrouvés octet pour octet après séparation des ajouts validés et de W019, empreintes
+  historiques et assertions bilingues conservées, nouvelles références vérifiées à part).
+- **Règle pour toute la suite de U1** : un ancien contrôle qui échoue **uniquement** à cause de l'ajout de bulles validées
+  par le propriétaire s'adapte de la même façon, sans arrêt, déclaré et listé au rapport. Tout autre écart : arrêt.
+- Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
