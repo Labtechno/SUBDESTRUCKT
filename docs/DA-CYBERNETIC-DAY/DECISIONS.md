@@ -2014,10 +2014,20 @@ les huit observations restent lues par la télémétrie seule ; Codex reprend av
 publié 537aa8b4 avec ses étapes, rapport et preuves e0b284cb ; huit observations conformes ; banc autonome 16/16 ; son
 identique au bit près 216/216 ; états 864/864 ; paramètres 782/782 ; charge 480/480 dès le premier essai (écarts maximaux
 +0,131250 et +0,150150 point à vide, +0,116016 et +0,124800 en charge) ; mémoire 1 072 Kio ; passage Mac ef325900-1
-CONFORME ; publication par le connecteur GitHub ; proposition de § 13 du verrou. Vérification de Claude vers 14 h 26, sur
+CONFORME ; publication par le connecteur GitHub ; proposition de § 13 du verrou. Vérification de Claude vers 14 h 25, sur
 le Mac et sur la branche, en lecture seule : arbres source, plugin, ui, tests et tools de 537aa8b4 identiques à ceux de
 ef325900 ; seuls six fichiers de la liste fermée de source/ changés face à d1f7f359 (dsp/ModSources.h, engine/Chain.h,
 Chain.cpp, Engine.h, Engine.cpp, Telemetry.h) ; plugin/ et ui/ inchangés ; known_failures.txt, expected_results.txt,
 outils, workflow, registre des critères retirés et verrou inchangés ; registre des passages Mac : ef325900-1 CONFORME,
 1110 s ; aucun chemin personnel dans les documents publiés ; ModSources.h : sorties d'observation facultatives et
 accesseurs constants seulement. ARCH-G4 n° 607 en cours, pour information.
+
+Question à cocher, posée vers 14 h 26, après explication du verrou (version officielle à laquelle chaque modification
+future est comparée ; son identique, rien ne change à l'oreille) : « Le moteur avec les 8 points d'écoute (son identique
+au bit près, vérifié sur votre Mac) devient-il la nouvelle référence protégée du plugin, à la place de celle du 16
+décembre ? » (options « Oui, valider (Recommandé) » : « Toute modification future du moteur restera soumise à votre
+accord. », « Pas encore » : « La référence du 16 décembre reste en vigueur. ») ; réponse lue vers 14 h 40 : « Oui,
+valider (Recommandé) ». Décision : nouvelle référence du verrou, § 13 de docs/V1-DSP-FINAL-LOCK.md : commit 537aa8b4
+(arbres identiques au commit mesuré ef325900) ; contrôle de non-modification des missions suivantes :
+git diff 537aa8b4 -- source/ plugin/ vide, hors changements autorisés du lot en cours. Le lot moteur 1 est clos ; aucune
+page U1 (A0 à A7) n'est autorisée par cette réponse.

@@ -233,3 +233,33 @@ Complément du 16 décembre 2026 vers 17 h 15 : le contrôle RTSan de GitHub a t
 et n° 514, job RealtimeSanitizer réussi). Journal du n° 514 relu par le chef de projet : T5B-RT-01, T5-RT-01 et G-18rt
 PASS (0 violation dans `Engine::process`), témoin G-18rt-neg PASS (code 134). Lecture pour information ; le Mac reste
 seul juge.
+
+## 13. Amendement validé le 18 décembre 2026 (refonte de l'interface, lot U1 moteur 1)
+
+Le propriétaire a validé le 18 décembre 2026 vers 14 h 40 la nouvelle référence proposée dans
+[REFONTE-UI/U1-MOTEUR1-RAPPORT.md](REFONTE-UI/U1-MOTEUR1-RAPPORT.md), § « Décision restante » : question « Le moteur avec
+les 8 points d'écoute (son identique au bit près, vérifié sur votre Mac) devient-il la nouvelle référence protégée du
+plugin, à la place de celle du 16 décembre ? », option cochée « Oui, valider (Recommandé) » (« Toute modification future
+du moteur restera soumise à votre accord. ») ; décision recopiée dans `DA-CYBERNETIC-DAY/DECISIONS.md`. Lot autorisé au
+préalable : « Oui, feu vert (Recommandé) », 18 décembre vers 11 h 54, dans la liste fermée de
+[REFONTE-UI/U1-MOTEUR1-DOSSIER.md](REFONTE-UI/U1-MOTEUR1-DOSSIER.md).
+
+| Élément | Nouvelle référence |
+|---|---|
+| Commit | `537aa8b40918cdbbb1369358ad3020108c65432a`, arbres identiques au commit mesuré `ef325900cc67f7accfad042161933c95ca3c2e65` (source, plugin, ui, tests, tools) |
+| `source/` | arbre `54b55c093025aecf7c56c5eb17682e9c9fcbb6f7` : référence du § 12 (`d1f7f359`, arbre `6ccf720cbe47854663e5d57e7118642a1a1862bf`) plus un canal d'observation en lecture seule dans six fichiers : `source/engine/Telemetry.h`, `Engine.h`, `Engine.cpp`, `Chain.h`, `Chain.cpp` et `source/dsp/ModSources.h` (sorties d'observation facultatives et accesseurs constants) ; huit observations W6, Z3, X4, P3, L4, R2, R4, R6 |
+| `plugin/` | inchangé : arbre `c2086c9fe2556532861b8a1a475095006c0ab23c` |
+| `ui/` | inchangé : arbre `6ee716cd63085e2dd2a9a09c955a4a46dc0de125` |
+| Son, paramètres, format d'état, sources | inchangés : 782 paramètres, 37 sources de modulation, format du § 12 ; son identique au bit près à `d1f7f359` |
+| Tests de la référence | banc autonome `tests/u1-moteur1/` 16/16 (U1M-SON 216/216 rendus identiques au bit près, U1M-ETAT 864/864, U1M-REG 782/782, U1M-PERIM 12/12, U1M-RT 1 952/1 952, U1M-FILE 90/90, U1M-FERME 256/256, U1M-CPU 480/480 au premier essai) ; passage Mac `ef325900-1` CONFORME (1110 s), 675 critères présents, mêmes 28 échecs qu'au passage `3399766d-1` (9 documentés, 19 refus historiques de l'interface), aucun nouvel échec ni absence |
+| Charge | écarts maximaux appariés : +0,131250 point (médiane) et +0,150150 (95e centile) à vide ; +0,116016 et +0,124800 en charge ; limites +0,5 et +1, +2 et +5 inchangées ; réserve de 1 072 Kio par instance |
+| Lieu du contrôle | passage sur le Mac du propriétaire, seul juge (`AGENTS.md`) |
+
+Réserves : les bancs du lot lisent l'activité de TENSOR par les lectures existantes de `tests/support/TensorTestAccess.h`
+(autorisation du propriétaire du 18 décembre vers 12 h 27, « Oui, l'autoriser (Recommandé) ») ; la première tentative P3
+en échec technique reste consignée dans le rapport ; à la validation, ARCH-G4 n° 607 (RTSan compris) tournait encore
+(lecture pour information) ; aucun affichage n'utilise encore ces observations : les pages viennent avec les envois A0 à
+A7, sur autorisation séparée. Les réserves des § 2, § 3 et § 9 à § 12 restent inchangées. Toute modification ultérieure
+de `source/` exige toujours un rapport distinct et une autorisation préalable du propriétaire ; celle de `plugin/`, sa
+décision explicite. Contrôle de non-modification pour les missions suivantes : `git diff 537aa8b4 -- source/ plugin/`
+vide, hors changements autorisés du lot en cours (remplace la référence `d1f7f359` du § 12).

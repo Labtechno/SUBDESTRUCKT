@@ -110,3 +110,11 @@ autorisé au préalable par le plan T5b approuvé, le feu vert du 16 décembre v
 12 h 26 et 14 h 04 (citées dans `DA-CYBERNETIC-DAY/DECISIONS.md`). Validé par le propriétaire le 16 décembre 2026 vers
 16 h 41 : « Oui, valider T5b (Recommandé) ». `V1-DSP-FINAL-LOCK.md` est mis à jour : § 12, nouvelle référence du
 verrou.
+
+## Amendement du 18 décembre 2026 — refonte de l'interface, lot U1 moteur 1
+
+Liste fermée, critères et preuves : [REFONTE-UI/U1-MOTEUR1-DOSSIER.md](REFONTE-UI/U1-MOTEUR1-DOSSIER.md) et
+[REFONTE-UI/U1-MOTEUR1-RAPPORT.md](REFONTE-UI/U1-MOTEUR1-RAPPORT.md). Sept commits modifient `source/` et les bancs depuis
+`d1f7f359` (`0b113ff8` à `537aa8b4`), autorisés au préalable par le feu vert du 18 décembre vers 11 h 54 (décisions citées
+dans `DA-CYBERNETIC-DAY/DECISIONS.md`) ; `plugin/` et `ui/` inchangés. Validé par le propriétaire le 18 décembre 2026 vers
+14 h 40 : « Oui, valider (Recommandé) ». `V1-DSP-FINAL-LOCK.md` est mis à jour : § 13, nouvelle référence du verrou.
