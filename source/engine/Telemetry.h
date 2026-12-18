@@ -232,11 +232,11 @@ class ObservationChannel {
   }
 
   // Lecteur. 0 ferme, 1..3 choisissent respectivement WT, FM et GLOBAL.
-  // 4 = CROSS, 5 = suiveurs, 6 = table, 7 = Z.
+  // 4 = CROSS, 5 = suiveurs, 6 = table, 7 = Z, 8..11 = LFO 1..4.
   // Une demande invalide ferme également la lecture. Rendre tout emprunt
   // avant la demande suivante. Les paquets obsolètes sont rendus à la lecture.
   bool request(int profile) noexcept {
-    const bool valid = profile >= 0 && profile <= 7;
+    const bool valid = profile >= 0 && profile <= 11;
     const auto token = (command_.load(std::memory_order_relaxed) & ~std::uint64_t{255}) + 256;
     command_.store(token | static_cast<unsigned>(valid ? profile : 0), std::memory_order_release);
     return valid;

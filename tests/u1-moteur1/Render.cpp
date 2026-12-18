@@ -222,7 +222,7 @@ int main(int argc, char** argv) try {
   ui::DisplayPrefs::setPathOverride((dir / "display").string());
   ui::help::Prefs::setPathOverride((dir / "help").string());
   registry(argv[1], dir);
-  for (int scene = 0; scene < 11; ++scene)
+  for (int scene = 0; scene < 15; ++scene)
     for (int rate : {44100,48000,96000}) for (int n : {64,256})
       for (auto q : {Quality::Normal,Quality::High}) render(dir, rate, n, q, scene);
   return 0;

@@ -509,6 +509,79 @@ void zTests() {
   std::puts("U1M-Z3 PASS 80/80 doses=160/160");
 }
 
+void lfoTests() {
+  // 4 secondes par forme et par mode, au départ réel. Deux notes dans le
+  // premier bloc, le legato de la troisième variante ne doit pas relancer.
+  for (int k = 0; k < 4; ++k) for (int variant = 0; variant < 3; ++variant) {
+    const bool free = variant == 1, bypass = variant == 2;
+    const int view = 8+k;
+    auto p = ParamValues::defaults();
+    const int b = idx(ParamId::Lfo1Shape)+6*k, d = idx(ParamId::Lfo1Delay)+4*k;
+    p.v[b] = 2;
+    p.v[b+1] = 3;
+    p.v[b+2] = free;
+    p.v[b+3] = 5;
+    p.v[b+4] = 0;
+    p.v[b+5] = !free;
+    p[ParamId::VoiceMode] = bypass;
+    p.v[d] = bypass ? 0.f : .001f;
+    p.v[d+1] = bypass ? 0.f : .008f;
+    p.v[d+2] = bypass ? 0.f : .002f;
+    p.v[d+3] = !bypass && !free;
+    auto e = std::make_unique<Engine>();
+    e->setParameters(p);
+    CHECK(e->prepare(48000,128));
+    auto& q = e->telemetry().observation;
+    CHECK(q.request(view));
+    witness::Shape model;
+    double phase = 0;
+    float l[128],r[128];
+    MidiEvent notes[] = {MidiEvent::noteOn(0,60,106),MidiEvent::noteOn(91,67,103)};
+    int tick = 0;
+    while (tick < 192000) {
+      TransportInfo transport;
+      transport.valid = transport.hasPpq = transport.hasBpm = transport.playing = true;
+      transport.bpm = 120;
+      transport.looping = transport.hasLoop = true;
+      transport.loopStart = 0;
+      transport.loopEnd = 4;
+      transport.ppq = double(tick%96000)/24000.;
+      e->setTransport(transport);
+      e->process(l,r,128,notes,tick ? 0 : 2);
+      const int end = tick+128;
+      double ppq = transport.ppq;
+      while (const auto* packet = q.front()) {
+        const auto& h = packet->header;
+        CHECK(h.date == uint64_t(tick) && h.profile == view && h.count && h.count <= 64);
+        for (int j = 0; j < h.count; ++j,++tick) {
+          const bool start = !tick || (variant == 0 && tick == 91);
+          if (start) { model.trigger(); phase = 0.; }
+          if (free) phase = ppq-std::floor(ppq);
+          const double inc = (free ? 2. : 3.)/48000.;
+          const auto ref = model.next(2.*phase-1.,inc,bypass ? 0 : 48,bypass ? 0 : 384,p.v[d+2],variant == 0);
+          const int flags = (start ? free ? 4 : 2 : 0) | (model.held ? 1 : 0);
+          CHECK(h.flags == flags);
+          identical(ref[0],packet->data[j][0]);
+          identical(ref[1],packet->data[j][1]);
+          phase += inc;
+          phase -= std::floor(phase);
+          ppq += 2./48000.;
+        }
+        q.pop();
+      }
+      CHECK(tick == end && !q.losses());
+    }
+    // Une réouverture ne crée aucune origine de phase fictive.
+    CHECK(q.request(0));
+    e->process(l,r,1,nullptr,0);
+    CHECK(q.request(view));
+    e->process(l,r,1,nullptr,0);
+    CHECK(q.front() && !(q.front()->header.flags & 6));
+    q.pop();
+  }
+  std::puts("U1M-L4 PASS 12/12 dates=2304000 réouvertures=12/12");
+}
+
 void queues() {
   float l[6400],r[6400];
   auto a = std::make_unique<Engine>(), b = std::make_unique<Engine>();
@@ -562,5 +635,5 @@ void queues() {
               sizeof(ObservationPacket)*256,sizeof u);
 }
 }
-int main() try { observations(); queues(); mixAndLevels(); tableTests(); zTests(); return 0; }
+int main() try { observations(); queues(); mixAndLevels(); tableTests(); zTests(); lfoTests(); return 0; }
 catch (const std::exception& e) { std::fprintf(stderr, "%s\n", e.what()); return 1; }

@@ -771,6 +771,7 @@ void Engine::invalidateObservation() noexcept {
   telemetry_.observation.beginGeneration();
   spectralA_ = spectralB_ = TableOrigin{};
   pointValid_ = false;
+  observedTrigger_ = 0;
   if (observationProfile_ == 6) {
     auto& bank = observedPoint_.bank;
     bank.generation = bankGeneration_;
@@ -902,7 +903,10 @@ void Engine::processChunk(float* outL, float* outR, int n, const MidiEvent* even
   if (lfoPlayStart_) {  // MM-4 : Play relance délai, montée et cycle unique des LFO en RETRIG FREE (la note ne le fait pas)
     lfoPlayStart_ = false;
     for (int k = 0; k < 4; ++k)
-      if (eff_[static_cast<size_t>(idx(ParamId::Lfo1Shape) + 6 * k + 5)] < 0.5) lfoShapers_[static_cast<size_t>(k)].trigger();
+      if (eff_[static_cast<size_t>(idx(ParamId::Lfo1Shape) + 6 * k + 5)] < 0.5) {
+        lfoShapers_[static_cast<size_t>(k)].trigger();
+        if (observationProfile_ == 8 + k) observedTrigger_ = 4;
+      }
   }
   if (purgeRequested_) {
     purgeStates();
@@ -1258,7 +1262,19 @@ void Engine::updateSources() noexcept {
     auto& sh = lfoShapers_[static_cast<size_t>(k)];
     const int q = idx(ParamId::Lfo1Delay) + 4 * k;
     sh.setParameters(eff_[static_cast<size_t>(q)], eff_[static_cast<size_t>(q + 1)], eff_[static_cast<size_t>(q + 2)], eff_[static_cast<size_t>(q + 3)] >= 0.5);
-    S(static_cast<ModSource>(static_cast<int>(ModSource::Lfo1) + k)) = sh.bypass() ? y : sh.process(y, inc);
+    auto& output = S(static_cast<ModSource>(static_cast<int>(ModSource::Lfo1) + k));
+    if (observationProfile_ == 8 + k) {
+      double factor = 1.;
+      bool held = false;
+      output = sh.bypass() ? y : sh.process(y, inc, &factor, &held);
+      // Un front n'occupe qu'une date. Sans front, le lecteur ignore l'origine.
+      const ChainFrame point{{output, factor}, {}};
+      telemetry_.observation.deposit(point, observationDate_, observationCommand_, fsE, setup_.oversampling,
+                                     static_cast<std::uint8_t>(observedTrigger_ | (held ? 1 : 0)));
+      observedTrigger_ = 0;
+    } else {
+      output = sh.bypass() ? y : sh.process(y, inc);
+    }
   }
   S(ModSource::RandomHold) = rndHold_.next(e(ParamId::RndHoldRate) / fsE, false);
   S(ModSource::RandomSmooth) = rndSmooth_.next(e(ParamId::RndSmoothRate) / fsE, true);
@@ -2303,6 +2319,7 @@ void Engine::triggerVoice(bool retrigger, bool gateOpened, bool newNote) noexcep
     if (eff_[static_cast<size_t>(o + 5)] >= 0.5) {
       lfos_[static_cast<size_t>(k)].resetPhase(0.0);
       lfoShapers_[static_cast<size_t>(k)].trigger();
+      if (observationProfile_ == 8 + k) observedTrigger_ = 2;
     }
   }
   switch (ch(ParamId::WtPhaseMode)) {

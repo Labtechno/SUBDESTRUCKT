@@ -310,7 +310,7 @@ class LfoShaper {
     primed_ = false;
   }
   // y : sortie de la forme ; inc : avance de phase de cet échantillon (cycles)
-  double process(double y, double inc) noexcept {
+  double process(double y, double inc, double* factor = nullptr, bool* held = nullptr) noexcept {
     if (!active_) return y;
     double v = y;
     if (oneShot_) {
@@ -325,10 +325,16 @@ class LfoShaper {
       }
       v = held_;
     }
+    if (held) *held = oneShot_ && done_;
     if (elapsed_ < delaySamples_) {
+      if (factor) *factor = 0.;
       v = 0.0;
     } else if (riseSamples_ > 0 && elapsed_ - delaySamples_ < riseSamples_) {
-      v *= static_cast<double>(elapsed_ - delaySamples_) / static_cast<double>(riseSamples_);
+      const double scale = static_cast<double>(elapsed_ - delaySamples_) / static_cast<double>(riseSamples_);
+      v *= scale;
+      if (factor) *factor = scale;
+    } else if (factor) {
+      *factor = 1.;
     }
     if (elapsed_ < std::numeric_limits<long long>::max() / 2) ++elapsed_;
     if (smoothS_ > 0.0) {

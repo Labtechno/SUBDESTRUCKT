@@ -264,6 +264,7 @@ class Engine {
   Telemetry telemetry_;
   std::uint64_t observationCommand_ = 0, observationDate_ = 0;
   int observationProfile_ = 0;
+  std::uint8_t observedTrigger_ = 0;
   std::uint64_t observationLast_ = 0, bankGeneration_ = 0;
   ObservationSnapshot observedPoint_{};
   TableOrigin spectralA_{}, spectralB_{};
