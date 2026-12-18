@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "tests/tensor-integration"))
 import compare as judge
 
 REF = "d1f7f359bf415ade71debae4099a4f5a0cb0eb84"
-BASE = "3a9f157d95fb887b978080b6bcf623e9f0465f74"
+BASE = "af33a8a97a1c912fa0b4b259ac7bd844f95f37f4"
 TREES = {"source": "6ccf720cbe47854663e5d57e7118642a1a1862bf",
          "plugin": "c2086c9fe2556532861b8a1a475095006c0ab23c"}
 PRODUCT = {"source/engine/" + s for s in ("Chain.h", "Chain.cpp", "Engine.h", "Engine.cpp", "Telemetry.h")}
@@ -111,7 +111,7 @@ def render(work):
     register(work)
     for side in ("ref", "candidate"):
         subprocess.run([work/(side+"-build")/"u1m_render", work/side, work/(side+"-audio")], check=True)
-    ids = ["-".join(map(str, row)) for row in itertools.product((44100,48000,96000),(64,256),(1,2),range(7))]
+    ids = ["-".join(map(str, row)) for row in itertools.product((44100,48000,96000),(64,256),(1,2),range(9))]
     files = ["REG.tsv"] + [s+ext for s in ids for ext in (".raw", ".state")]
     with (work/"empreintes.tsv").open("x") as output:
         for name in files:
@@ -123,7 +123,7 @@ def render(work):
                 judge.identical(name, a, b)
             else:
                 check(a == b, name+" différence d'état ou de registre")
-    print("U1M-SON P3 84/84, U1M-ETAT P3 336/336, U1M-REG 782/782", flush=True)
+    print("U1M-SON 108/108, U1M-ETAT 432/432, U1M-REG 782/782", flush=True)
 
 
 def cpu(work, head):
@@ -134,12 +134,13 @@ def cpu(work, head):
     print(judge.cpu_negative(args,work), flush=True)
     cases = {}
     profiles = {1:"WT",2:"FM",3:"GLOBAL",0:"fermé",-1:"ouvert",101:"après-WT",102:"après-FM",103:"après-GLOBAL"}
+    profiles.update({4:"X4",5:"R6",104:"après-X4",105:"après-R6"})
     for view, label in profiles.items():
         for rate, block, preset, kind in itertools.product((48000,96000),(64,512),(0,1),("vide","charge")):
             mode = ("A" if kind == "charge" else "V") + str(view)
             pair = ((args.ref/"u1m_cpu",mode),(args.candidate/"u1m_cpu",mode))
             cases[f"{label}-{rate}-{block}-{preset}-{kind}"] = (rate,block,preset,kind,pair)
-    check(len(cases) == 128, "inventaire CPU")
+    check(len(cases) == 192, "inventaire CPU")
     pending = list(cases)
     budget.begin()
     accepted = set()
@@ -174,7 +175,7 @@ def cpu(work, head):
         print(budget.report(), flush=True)
     check(accepted == set(cases) and budget.control <= 30 and budget.retries <= 570 and
           budget.negative <= 120 and budget.control+budget.negative+budget.retries <= 720, "budget ou inventaire")
-    print("U1M-CPU P3 128/128, U1M-FERME P3 80/80", flush=True)
+    print("U1M-CPU 192/192, U1M-FERME 112/112", flush=True)
 
 
 def main():
@@ -193,7 +194,7 @@ def main():
     render(work)
     cpu(work,head)
     check(preflight() == head, "changement de révision")
-    print("Jalon P3 seulement, sans validation du lot complet")
+    print("Jalon X4 et R6 seulement, sans validation du lot complet")
 
 
 if __name__ == "__main__":

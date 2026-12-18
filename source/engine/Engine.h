@@ -262,7 +262,7 @@ class Engine {
   EngineSetup setup_;
   Telemetry telemetry_;
   std::uint64_t observationCommand_ = 0, observationDate_ = 0;
-  int observedChain_ = -1;
+  int observationProfile_ = 0;
   void openObservation() noexcept;
   void invalidateObservation() noexcept;
   void closeObservation(int samples) noexcept;

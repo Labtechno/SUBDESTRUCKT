@@ -176,7 +176,7 @@ void render(const fs::path& dir, int rate, int block, Quality quality, int scene
       if (off >= pos && off < pos+n) midi.addEvent(juce::MidiMessage::noteOff(1, 60), off-pos);
     }
 #ifdef U1M_CANDIDATE
-    const int next = scene < 2 ? 0 : scene == 5 ? (editor ? 1 + (step/9)%3 : 0) : scene == 6 ? 3 : scene-1;
+    const int next = scene < 2 ? 0 : scene == 5 ? (editor ? 1 + (step/9)%3 : 0) : scene == 6 ? 3 : scene >= 7 ? scene-3 : scene-1;
     if (next != wanted) { REQUIRE(channel.request(next)); wanted = next; }
 #endif
     p->processBlock(audio, midi);
@@ -222,7 +222,7 @@ int main(int argc, char** argv) try {
   ui::DisplayPrefs::setPathOverride((dir / "display").string());
   ui::help::Prefs::setPathOverride((dir / "help").string());
   registry(argv[1], dir);
-  for (int scene = 0; scene < 7; ++scene)
+  for (int scene = 0; scene < 9; ++scene)
     for (int rate : {44100,48000,96000}) for (int n : {64,256})
       for (auto q : {Quality::Normal,Quality::High}) render(dir, rate, n, q, scene);
   return 0;

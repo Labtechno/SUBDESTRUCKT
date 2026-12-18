@@ -239,6 +239,132 @@ void observations() {
   std::printf("U1M-P3 PASS %d/168 dates=%d fenêtres=%lld moteur=%zu\n",trials,trials*length,windows,3*g.size());
 }
 
+// Stimulus privé, indépendant de P3. Les D2 gelés relisent les valeurs
+// binaires exactes des deux captures. Le chemin sec de S2 retarde WT de
+// 512 dates. L'alignement doit donc retarder FM d'autant.
+Pair capture(int source, int i) {
+  if (i < 0) return {};
+  i %= 4096;
+  if (i == 32) return source ? Pair{.5,.5} : Pair{.25,.25};
+  if (i >= 256 && i < 512) return source ? Pair{.25,-.25} : Pair{.75,-.75};
+  if (i >= 1024 && i < 2048) return source ? Pair{-.5,.25} : Pair{.25,.5};
+  return {};
+}
+
+void mixTest(int profile, int mode, int reverse, double amount) {
+  auto p = ParamValues::defaults();
+  p[ParamId::CrossAudioMode] = float(mode);
+  p[ParamId::CrossAmDir] = float(reverse);
+  p[ParamId::CrossAudioAmount] = float(amount);
+  auto captures = std::make_unique<CaptureSet>();
+  for (int k : {0,1}) {
+    const auto base = k ? ParamId::DstFm1Type : ParamId::DstWt1Type;
+    const auto set = [&](DstOff d, float value) { p.v[idx(base)+int(d)] = value; };
+    set(DstOff::Type,6);
+    set(DstOff::Arm,1);
+    set(DstOff::D2Freeze,1);
+    set(DstOff::D2Xfade,0);
+    set(DstOff::D2Speed,1);
+    CaptureAsset asset{2*k,0,48000,4096,{}};
+    for (int i = 0; i < 4096; ++i)
+      for (double v : capture(k,i)) asset.data.push_back(float(v));
+    captures->items.push_back(std::move(asset));
+  }
+  p[ParamId::DstWt2Type] = 8;
+  p[ParamId::DstWt2Mix] = 0;
+  p[ParamId::DstWt2S2Fft] = 0;
+  auto engine = std::make_unique<Engine>();
+  engine->setParameters(p);
+  CHECK(engine->prepare(48000,256));
+  TransportInfo transport;
+  transport.valid = transport.playing = true;
+  engine->setTransport(transport);
+  float l[256],r[256];
+  for (int i = 0; i < 8; ++i) engine->process(l,r,256,nullptr,0);
+  auto& tele = engine->telemetry();
+  CHECK(tele.autonomyAuthorized.load());
+  engine->captureExchange().publish(std::move(captures));
+  auto& q = tele.observation;
+  CHECK(q.request(profile));
+  witness::Levels levels;
+  for (int k = 0; k < 3; ++k)
+    levels.follower[k].setup(48000,p.v[idx(ParamId::Fol1Attack)+2*k],p.v[idx(ParamId::Fol1Release)+2*k]);
+  const int total = profile == 4 ? 8192 : 192000;
+  int i = 0;
+  while (i < total) {
+    engine->process(l,r,256,nullptr,0);
+    int end = i+256;
+    while (const auto* packet = q.front()) {
+      const auto& h = packet->header;
+      CHECK(h.profile == profile && h.date == uint64_t(i+2048) && h.count == 64);
+      CHECK(h.layout.delay[0] == 512 && h.layout.delay[1] == 0);
+      if (profile == 4) CHECK(h.flags == (mode | (reverse << 2)));
+      for (int j = 0; j < h.count; ++j,++i) {
+        const auto w = capture(0,i-512), f = capture(1,i-512);
+        const auto& row = packet->data[j];
+        Pair g{};
+        for (int c = 0; c < 2; ++c) {
+          g[c] = witness::cross(mode,reverse,f[c],w[c],amount);
+          if (profile == 4) {
+            identical(w[c],row[c]);
+            identical(f[c],row[2+c]);
+            identical(amount,row[4]);
+            identical(g[c],row[5+c]);
+          }
+        }
+        if (profile == 5) for (int k = 0; k < 3; ++k) {
+          const auto prior = levels.follower[k].value();
+          const auto ref = levels.next(k,k == 0 ? w : k == 1 ? f : g);
+          identical(ref[0],row[2*k]);
+          identical(ref[1],row[2*k+1]);
+          if (i == end-1) {
+            const auto mod = int(ModSource::Follower1)+k;
+            identical(float(prior),tele.sources[mod].load());
+          }
+        }
+      }
+      q.pop();
+    }
+    CHECK(i == end && !q.losses());
+  }
+}
+
+void mixAndLevels() {
+  for (int mode = 0; mode < 4; ++mode) for (int dir : {0,1})
+    for (double a : {0.,.5,1.}) mixTest(4,mode,dir,a);
+  // Vérifier aussi les deux extrêmes de balance sur une vraie note.
+  for (int side : {-1,1}) {
+    auto p = ParamValues::defaults();
+    p[ParamId::PerfBalance] = float(side);
+    auto e = std::make_unique<Engine>();
+    e->setParameters(p);
+    CHECK(e->prepare(48000,256));
+    auto& q = e->telemetry().observation;
+    CHECK(q.request(4));
+    float l[2048],r[2048];
+    const auto key = MidiEvent::noteOn(0,60,104);
+    e->process(l,r,2048,&key,1);
+    int dates = 0;
+    bool heard = false;
+    while (const auto* packet = q.front()) {
+      for (int j = 0; j < packet->header.count; ++j) {
+        const auto& v = packet->data[j];
+        for (int c = 0; c < 2; ++c) {
+          CHECK(v[(side > 0 ? 0 : 2)+c] == 0.);
+          identical(v[c]+v[2+c],v[5+c]);
+          heard |= v[5+c] != 0;
+        }
+        ++dates;
+      }
+      q.pop();
+    }
+    CHECK(heard && dates == 2048);
+  }
+  std::puts("U1M-X4 PASS 24/24 dates=196608 balances=2/2");
+  mixTest(5,0,0,.5);
+  std::puts("U1M-R6 PASS 192000/192000 valeurs=1152000");
+}
+
 void queues() {
   float l[6400],r[6400];
   auto a = std::make_unique<Engine>(), b = std::make_unique<Engine>();
@@ -292,5 +418,5 @@ void queues() {
               sizeof(ObservationPacket)*256,sizeof u);
 }
 }
-int main() try { observations(); queues(); return 0; }
+int main() try { observations(); queues(); mixAndLevels(); return 0; }
 catch (const std::exception& e) { std::fprintf(stderr, "%s\n", e.what()); return 1; }

@@ -756,7 +756,7 @@ void Engine::openObservation() noexcept {
   const auto token = telemetry_.observation.command();
   if (token == observationCommand_) return;
   observationCommand_ = token;
-  observedChain_ = static_cast<int>(token & 255) - 1;
+  observationProfile_ = static_cast<int>(token & 255);
   invalidateObservation();
 }
 
@@ -765,7 +765,7 @@ void Engine::invalidateObservation() noexcept {
 }
 
 void Engine::closeObservation(int samples) noexcept {
-  if (observedChain_ >= 0)
+  if (observationProfile_)
     telemetry_.observation.finish();
   else
     observationDate_ += static_cast<std::uint64_t>(samples) * static_cast<unsigned>(setup_.oversampling);
@@ -1066,7 +1066,7 @@ void Engine::renderSegment(int a, int b, float* outL, float* outR, double* tap) 
   const bool outputFade = transition.running && mod_->fadesOutput && initial < fadeSamples_;
   for (int i = 0; i < ne; ++i) {
     tick(engineL_[static_cast<size_t>(i)], engineR_[static_cast<size_t>(i)]);
-    if (observedChain_ >= 0) ++observationDate_;
+    if (observationProfile_) ++observationDate_;
     ppqAtSample_ += transport_.bpm / 60.0 / setup_.engineRate;
   }
   decL_.process(engineL_.data(), hostL_.data(), nh);
@@ -2006,9 +2006,9 @@ void Engine::tick(double& L, double& R) noexcept {
   }
   ChainFrame observation;
   ChainContext cc;
-  if (observedChain_ >= 0) {
+  if (observationProfile_ >= 1 && observationProfile_ <= 3) {
     cc.observation = &observation;
-    cc.observedChain = observedChain_;
+    cc.observedChain = observationProfile_ - 1;
   }
   cc.fs = setup_.engineRate;
   cc.noteHz = f0_;
@@ -2030,8 +2030,10 @@ void Engine::tick(double& L, double& R) noexcept {
     alignFmL_.process(fL, lmax - lf);
     alignFmR_.process(fR, lmax - lf);
   }
-  followers_[0].process(0.5 * (wL + wR));
-  followers_[1].process(0.5 * (fL + fR));
+  const double wtInput = 0.5 * (wL + wR);
+  const double fmInput = 0.5 * (fL + fR);
+  followers_[0].process(wtInput);
+  followers_[1].process(fmInput);
   // Cross Audio (après chaînes locales alignées, avant global)
   const int am = ch(ParamId::CrossAudioMode);
   const double amt = e(ParamId::CrossAudioAmount);
@@ -2064,6 +2066,14 @@ void Engine::tick(double& L, double& R) noexcept {
       oR = wR + fR;
       break;
   }
+  if (observationProfile_ == 4) {
+    // Avant GLOBAL, sur les entrées alignées. Bits 0..1 = loi, bit 2 = sens AM.
+    observation.values = {wL, wR, fL, fR, amt, oL, oR, 0.};
+    observation.layout = {{static_cast<std::uint16_t>(lw), static_cast<std::uint16_t>(lf), 0, 0}, {}, 0};
+    const auto flags = static_cast<std::uint8_t>(am | (ch(ParamId::CrossAmDir) << 2));
+    telemetry_.observation.deposit(observation, observationDate_, observationCommand_, setup_.engineRate,
+                                   setup_.oversampling, flags);
+  }
   chainGl_.process(oL, oR, eff_.data(), cc);
   if (cc.observation)
     telemetry_.observation.deposit(observation, observationDate_, observationCommand_, setup_.engineRate, setup_.oversampling);
@@ -2074,7 +2084,17 @@ void Engine::tick(double& L, double& R) noexcept {
     alignOutL_.process(oL, pad);
     alignOutR_.process(oR, pad);
   }
-  followers_[2].process(0.5 * (oL + oR));
+  const double globalInput = 0.5 * (oL + oR);
+  followers_[2].process(globalInput);
+  if (observationProfile_ == 5) {
+    // Ces niveaux deviennent sources au tour suivant seulement.
+    observation.values = {wtInput, followers_[0].value(), fmInput, followers_[1].value(),
+                          globalInput, followers_[2].value(), 0., 0.};
+    observation.layout = {{static_cast<std::uint16_t>(lw), static_cast<std::uint16_t>(lf),
+                           static_cast<std::uint16_t>(le - lmax), static_cast<std::uint16_t>(pad)}, {}, 0};
+    telemetry_.observation.deposit(observation, observationDate_, observationCommand_, setup_.engineRate,
+                                   setup_.oversampling);
+  }
   L = oL;
   R = oR;
 }

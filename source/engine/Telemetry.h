@@ -202,10 +202,10 @@ class ObservationChannel {
   }
 
   // Lecteur. 0 ferme, 1..3 choisissent respectivement WT, FM et GLOBAL.
-  // Une demande invalide ferme également la lecture. Rendre tout emprunt
+  // 4 = CROSS, 5 = suiveurs. Une demande invalide ferme également la lecture. Rendre tout emprunt
   // avant la demande suivante. Les paquets obsolètes sont rendus à la lecture.
   bool request(int profile) noexcept {
-    const bool valid = profile >= 0 && profile <= 3;
+    const bool valid = profile >= 0 && profile <= 5;
     const auto token = (command_.load(std::memory_order_relaxed) & ~std::uint64_t{255}) + 256;
     command_.store(token | static_cast<unsigned>(valid ? profile : 0), std::memory_order_release);
     return valid;
@@ -245,17 +245,19 @@ class ObservationChannel {
     ++generation_;
     configured_ = false;
   }
-  void deposit(const ChainFrame& frame, std::uint64_t date, std::uint64_t token, double rate, int factor) noexcept {
+  void deposit(const ChainFrame& frame, std::uint64_t date, std::uint64_t token, double rate, int factor,
+               std::uint8_t flags = 0) noexcept {
     const auto& layout = frame.layout;
-    if (!configured_ || last_.post != layout.post || last_.type != layout.type || last_.delay != layout.delay) {
+    if (!configured_ || flags_ != flags || last_.post != layout.post || last_.type != layout.type || last_.delay != layout.delay) {
       if (configured_) beginGeneration();
+      flags_ = flags;
       last_ = layout;
       configured_ = true;
     }
     if (!count_ && published_ - tail_.load(std::memory_order_acquire) < capacity) {
       writing_ = &packets_[published_ % capacity];
       writing_->header = {date, sequence_, generation_, token, dropped_, rate, layout,
-                          static_cast<std::uint8_t>(factor), static_cast<std::uint8_t>(token), 0, 0};
+                          static_cast<std::uint8_t>(factor), static_cast<std::uint8_t>(token), 0, flags};
     }
     if (writing_) writing_->data[count_] = frame.values;
     if (++count_ == 64) finish();
@@ -268,7 +270,7 @@ class ObservationChannel {
   std::uint64_t published_ = 0, sequence_ = 0, generation_ = 0, dropped_ = 0;
   ObservationPacket* writing_ = nullptr;
   ChainLayout last_{};
-  std::uint8_t count_ = 0;
+  std::uint8_t count_ = 0, flags_ = 0;
   bool configured_ = false;
 };
 
