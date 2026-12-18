@@ -2009,3 +2009,15 @@ bancs et refaire P3 (Recommandé) » (date et heure données dans la conversatio
 bancs du lot moteur 1 peuvent utiliser les lectures existantes de TensorTestAccess (sans ses fonctions qui modifient
 l'état : activate, replay, supply), seulement pour vérifier la préparation et l'activité de TENSOR, hors chronométrage ;
 les huit observations restent lues par la télémétrie seule ; Codex reprend avec X4.
+
+14 h 24, message du propriétaire : relais du rapport final de Codex, lot moteur 1. Commit mesuré ef325900 (local),
+publié 537aa8b4 avec ses étapes, rapport et preuves e0b284cb ; huit observations conformes ; banc autonome 16/16 ; son
+identique au bit près 216/216 ; états 864/864 ; paramètres 782/782 ; charge 480/480 dès le premier essai (écarts maximaux
++0,131250 et +0,150150 point à vide, +0,116016 et +0,124800 en charge) ; mémoire 1 072 Kio ; passage Mac ef325900-1
+CONFORME ; publication par le connecteur GitHub ; proposition de § 13 du verrou. Vérification de Claude vers 14 h 26, sur
+le Mac et sur la branche, en lecture seule : arbres source, plugin, ui, tests et tools de 537aa8b4 identiques à ceux de
+ef325900 ; seuls six fichiers de la liste fermée de source/ changés face à d1f7f359 (dsp/ModSources.h, engine/Chain.h,
+Chain.cpp, Engine.h, Engine.cpp, Telemetry.h) ; plugin/ et ui/ inchangés ; known_failures.txt, expected_results.txt,
+outils, workflow, registre des critères retirés et verrou inchangés ; registre des passages Mac : ef325900-1 CONFORME,
+1110 s ; aucun chemin personnel dans les documents publiés ; ModSources.h : sorties d'observation facultatives et
+accesseurs constants seulement. ARCH-G4 n° 607 en cours, pour information.
