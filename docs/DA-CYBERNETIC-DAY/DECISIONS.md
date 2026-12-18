@@ -2269,3 +2269,8 @@ Décision : publication des commits 28ab0c57, 59f7a9c7 et 41e93439 sur feature/a
 
 ### 18 décembre 2026, 22 h 57 · A2 WAVETABLE, commande d'essai rectifiée
 Le propriétaire a lancé build_local_macos.sh sur 59f7a9c7 (commande fournie par Codex et relayée par Claude) : arrêt code 5, barrière des tests refusée (mêmes 28 échecs historiques que le passage conforme), aucune livraison produite, rien installé. Erreur de Claude : cette commande produit une livraison qualifiée et applique la barrière complète ; l'essai privé du propriétaire se fait avec tools/local-build/try_workflow_macos.sh (déjà utilisé les 13 et 16 décembre), qui compile, vérifie avec pluginval, sauvegarde l'installation et ouvre l'installateur. Commande rectifiée transmise : bash tools/local-build/try_workflow_macos.sh --juce-licence=starter --commit=59f7a9c73c6a594323f631d50c170adbd2a4da0f.
+
+### 18 décembre 2026, 23 h 14 · A2 WAVETABLE, essai du propriétaire dans Reason
+Essai privé de 59f7a9c7 (try_workflow_macos.sh), installé par le propriétaire.
+Message du propriétaire : « Tout fonctionne bien »
+Décision : page WAVETABLE (envoi A2) validée à l'essai par le propriétaire. Publication des commits 28ab0c57, 59f7a9c7 et 41e93439 autorisée à 22 h 35, encore à faire par Codex. A3 non autorisé à ce stade.
