@@ -1,7 +1,11 @@
 # U1 — Plan de codage de SOUND DESIGN
 > 18 décembre 2026, 8 h 23 — Planches PROCESS validées, 20 références, « MORE · {type} », 868 éléments placés sur 878.<br>
 > 8 h 49 — Découpage A retenu, page par page en huit envois.<br>
-> 8 h 49 — [Étude chiffrée du moteur](U1-ETUDE-MOTEUR.md) demandée. Aucun feu vert pour coder.
+> 8 h 49 — [Étude chiffrée du moteur](U1-ETUDE-MOTEUR.md) demandée. Aucun feu vert pour coder.<br>
+> 10 h 28 — Huit prises réelles dans le [lot moteur 1](U1-MOTEUR1-DOSSIER.md) avant A0, trois illustrations Z5/T2/E4 et deux démonstrations X2/M4. Les données de l’étude remplacent les replis proposés au § 2.<br>
+> 11 h 36 — Neuf compléments décidés, [23 références, 870 unités placées et 8 touches ou bascules retirées](U1-PLAN/INVENTAIRE.md) sur 878. Aucun accès sans décision. Sept raccourcis supplémentaires retirés hors décompte. U1-INV-01 suit les 75 familles à jour.<br>
+> 11 h 38 — [Périmètre révisé](U1-PLAN/FICHIERS.md), [contrôles](U1-PLAN/CONTROLES.md) et [textes](U1-PLAN/TEXTES.md) applicables aux pages. FULL CHAIN porte SOUND DESIGN à 85 contextes et le total à 103. Minimum de fenêtre 1 440 × 900 pour tout le plugin, maximum inchangé. Les anciennes propositions de fenêtre réduite sont caduques.<br>
+> Ces lignes et les annexes actualisées priment sur le plan initial conservé ci-dessous, y compris les décomptes, les réserves sur les dessins et les questions. Seules les [19 questions par envoi](U1-PLAN/QUESTIONS.md) restent à présenter. Autorisation documentaire uniquement. Le code du lot moteur attend l’accord du propriétaire.
 
 18 décembre 2026 · Branche `feature/arch-g4-full-development` · Base documentaire `62238a5f` (complément de `28bd2f09`) · **Plan soumis à relecture, aucun code autorisé à ce stade.**
 

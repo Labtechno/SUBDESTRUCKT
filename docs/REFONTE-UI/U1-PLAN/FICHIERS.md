@@ -11,7 +11,7 @@
 | ENV AUX1 | ENV 3 | `env.aux1` |
 | ENV AUX2 | ENV 4 | `env.aux2` |
 
-AMP reste AMP. Pour chaque famille, les treize suffixes sont `delay`, `attack`, `hold`, `decay`, `sustain`, `release`, `curve`, `loop`, `trigger`, `sync`, `attack.curve`, `decay.curve` et `release.curve`. **52 noms de paramètres et quatre noms de sources.** Aucun remplacement global de WT, FM, de leur banque, de leur moteur ni des identifiants. Le propriétaire a autorisé cette portée nominale. L’application reste subordonnée à son prochain feu vert et aux questions Q8 et Q9.
+AMP reste AMP. Pour chaque famille, les treize suffixes sont `delay`, `attack`, `hold`, `decay`, `sustain`, `release`, `curve`, `loop`, `trigger`, `sync`, `attack.curve`, `decay.curve` et `release.curve`. **52 noms de paramètres et quatre noms de sources.** Aucun remplacement global de WT, FM, de leur banque, de leur moteur ni des identifiants. Le propriétaire a autorisé cette portée nominale. L’application reste subordonnée au feu vert sur A1 et à la vérification proposée en Q9b. Q8 porte sur le calendrier des aides.
 
 1. Partir d’un arbre [§ 12 du verrou](../../V1-DSP-FINAL-LOCK.md) identique à `d1f7f359`. Vérification documentaire effectuée sur `28bd2f09`, arbre `source/` = `6ccf720cbe47854663e5d57e7118642a1a1862bf`, arbre `plugin/` = `c2086c9fe2556532861b8a1a475095006c0ab23c`, identiques à cette référence. Archiver le différentiel de N séparément du travail graphique.
 2. Préparer les contrôles de noms et les doubles empreintes ci-dessous. Modifier uniquement les quatre chaînes d’`ENVELOPES` dans `tools/gen_params.py` pour la partie générée et les quatre champs d’affichage de `kSources`. Double génération indépendante, comparaison octet par octet. Pas de modification manuelle des fichiers produits. Reporter les noms dans le catalogue actif, les aides et les titres accessibles. Rechercher d’anciennes occurrences visibles, y compris au clavier et dans les menus d’assignation. Ne pas réécrire les maquettes, décisions, rapports datés, générateurs de manuels archivés ou documents historiques.
@@ -32,6 +32,9 @@ Vérifier **à la fois** le nouveau préfixe brut et l’ancien après inversion
 
 ## 8 · Produit futur
 
+**Version du 18 décembre après les neuf compléments.** Le [lot moteur 1](../U1-MOTEUR1-DOSSIER.md) vient séparément avant A0. Ses six chemins sous `source/` et ses six fichiers de banc ont leur propre liste fermée. Ils ne sont jamais modifiés dans A0–A7. Pour A, les deux fichiers ci-dessous restent réservés au renommage A1. Les huit lectures réelles remplacent les replis correspondants du plan initial seulement après validation du lot moteur. Les autres pages n’ajoutent aucun prélèvement. Le calendrier de l’étude ne constitue pas un feu vert.
+
+
 **Deux fichiers dans source/ et aucun dans plugin/.**
 
 | Fichier | Modification permise dans N seulement |
@@ -39,7 +42,7 @@ Vérifier **à la fois** le nouveau préfixe brut et l’ancien après inversion
 | `source/core/ParamTable.inc` | Troisième champ des 52 entrées `SBD_PARAM` nommées ci-dessus, généré par `gen_params.py`. |
 | `source/core/ModMatrix.cpp` | Deuxième champ des quatre lignes de `kSources` lu par `modSourceName`. Algorithmes, motifs et clés intacts. |
 
-**26 chemins dans ui/**, dont 7 inclusions nouvelles et 1 fichier conditionnel pour le seul texte hors SOUND DESIGN. Les chemins ci-dessous sont relatifs à `ui/`. Les fonctions de raccord sont limitées aux responsabilités indiquées. Pour chaque fonction neuve, la liste des opérations et liaisons est fermée par [COMPOSANTS](COMPOSANTS.md) et [INVENTAIRE](INVENTAIRE.md).
+**29 chemins dans ui/**, dont 7 inclusions nouvelles. Trois ajouts au périmètre initial, lignes 27 à 29. Les chemins ci-dessous sont relatifs à `ui/`. Les fonctions de raccord sont limitées aux responsabilités indiquées. Pour chaque fonction neuve, la liste des opérations et liaisons est fermée par [COMPOSANTS](COMPOSANTS.md) et [INVENTAIRE](INVENTAIRE.md).
 
 | Nº | Fichier | Fonctions ou blocs visés |
 |---|---|---|
@@ -51,32 +54,44 @@ Vérifier **à la fois** le nouveau préfixe brut et l’ancien après inversion
 | 6 | `NeuralViews.h` | `NeuralView`, déclaration de rendu et de zones locales réservées aux deux réseaux U1. |
 | 7 | `NeuralViews.cpp` | `NeuralView::setScene/resized/paint/mouseMove/mouseDown/mouseDrag/mouseUp/mouseDoubleClick/keyPressed` pour les seuls hôtes U1. Ne pas déplacer les tracés ni les cibles d’ENGINEERING. |
 | 8 | `MatrixPage.h` | Déclarations de vue, séparation, taille et accès de sélection, `stackedHeight` et observation des zones de liste. Pas de changement de la structure d’une liaison. |
-| 9 | `MatrixPage.cpp` | `Impl`, ligne et formulaire, `accepts/rebuildRows/rebuildScene/rowsHeight/relayoutTable/paintRows`. `refresh/resized/stackedHeight/paintOverChildren/selectLink/revealRow/rowVisible/closeGestures/helpAt`. Faces des menus, `cellMenu/cellMenuChosen`, fonctions `host…` des câbles et de la pastille, carte et courbe. Conserver filtres, édition, transactions et messages de refus. |
+| 9 | `MatrixPage.cpp` | `Impl`, ligne, suppression du formulaire supérieur et des bascules, `syncAdvanced` pour la carte toujours disponible, `accepts/rebuildRows/rebuildScene/rowsHeight/relayoutTable/paintRows`. `refresh/resized/stackedHeight/paintOverChildren/selectLink/revealRow/rowVisible/closeGestures/helpAt`. Faces des menus, `cellMenu/cellMenuChosen`, fonctions `host…` des câbles et de la pastille, carte et courbe. Conserver filtres, édition, transactions et messages de refus. |
 | 10 | `ModEditors.cpp` | N, `kEnvNames` et titre de `TimeEnvelopeEditor::setEnvelope`. M, habillage de `TimeEnvelopeEditor::paint`, zones de `CurveHandle` et de `LfoScreen` aux dimensions du cadre, `shapeChanged/setCurve`. Garder lois, conversion et zoom. |
 | 11 | `CurveEditors.cpp` | N, `EnvelopeEditor::paint`, noms seuls. M et X, adaptation locale du tracé de `PointCurveEditor::paint` à son cadre, sans changer l’édition ni ses autres utilisateurs. |
 | 12 | `SoundDesignView.cpp` | N, initialisation du sélecteur d’enveloppe du constructeur historique `SoundDesignView`. Conserver `ZOrderDisplay::refresh` et sa note accessible comme source de référence, sans refaire cette vue. |
-| 13 | `EngineeringView.cpp` | N sous réserve de Q9, **seulement** la chaîne d’aide locale de `envelopeDelays_.setTooltip` du constructeur `EngineeringView`. La page est hors lot. Sans exception explicite, ne pas y toucher. |
+| 13 | `EngineeringView.cpp` | N, décision « Partout (Recommandé) », **seulement** la chaîne d’aide locale de `envelopeDelays_.setTooltip` du constructeur `EngineeringView`. La page est hors lot. Aucun autre texte ni geste dans cet espace. |
 | 14 | `HelpBubbles.h` | `Gest`, les quatre lignes de geste de [TEXTES](TEXTES.md), interface de fournisseur existante. |
 | 15 | `HelpBubbles.cpp` | `gestures/spotFor/compose`, branchement des références et des états U1, pas de réécriture du choix de langue ou de l’aide globale. |
 | 16 | `r2/HelpTexts.inc` | Génération des noms et phrases approuvés uniquement. |
 | 17 | `r2/HelpLines.inc` | Génération des lignes de geste approuvées uniquement. |
 | 18 | `r2/Labels.inc` | Génération des noms complets et occurrences visuelles validées, contrôles et choix distincts. |
 | 19 | `r2/ComponentIds.inc` | Génération des nouveaux identifiants de navigation, d’action et d’état, en ajout seul, sans réaffecter un ID historique. |
-| 20 | `u1/Displays.inc` | Nouveau. Fonctions de lecture, horodatage, invalidation, préparation par lots et libération des seuls profils autorisés au [§ 2](AFFICHAGES.md). Ne jamais déclencher une capture audio supplémentaire. |
+| 20 | `u1/Displays.inc` | Nouveau. Fonctions de lecture, horodatage, invalidation, préparation par lots et libération des seuls profils autorisés au [§ 2](AFFICHAGES.md). Lire le canal validé du lot moteur 1 à la visibilité, fermer à la sortie, jamais de commande CAPTURE. Préparer hors audio les cinq aperçus sur copies privées. |
 | 21 | `u1/Components.inc` | Nouveau. Tracé des écrans et étapes, vignettes, cartes, sous-onglets, mesure et focus. Porte les seules conditions de [PERTINENCE](PERTINENCE.md) nécessaires au dessin. Rendu des éléments communs, sans changement des composants hors U1. |
 | 22 | `u1/Wavetable.inc` | Nouveau. Construction et `layoutWavetable`, banque, carte, repères, choix de l’onde, branchement X/Y et chaîne Z, étapes de jeu. |
 | 23 | `u1/Fm.inc` | Nouveau. Construction et `layoutFm`, liaison au panneau F1, règle F2, scène et paires PAN/LVL F3, rôle de chaque OP. |
 | 24 | `u1/Cross.inc` | Nouveau. `layoutCross/layoutCrossGrid`, sélection par slot, leviers et poussoirs, BUS et choix des quatre modes. |
-| 25 | `u1/Process.inc` | Nouveau. `layoutProcess/layoutChain/layoutSafety`, cartes par type, ordre, module sélectionné, sortie et actions existantes. Aucune variante dense improvisée. |
+| 25 | `u1/Process.inc` | Nouveau. `layoutProcess/layoutChain/layoutSafety`, cartes par type, ordre, module sélectionné, sortie et actions existantes. MORE dans les trois chaînes, quatrième onglet FULL CHAIN et les trois accès directs. |
 | 26 | `u1/Modulation.inc` | Nouveau. `layoutModulation/layoutEnvPlate/layoutLfoPlate/layoutRndPlate`, états de vignette, destinations, éditeurs uniques et ATK/REL. Retrait de `showOpts/lfoOptionsShown` après accord sur les contrôles. |
+| 27 | `MainEditor.cpp` | A2, dans le constructeur de `MainEditor`, uniquement la limite minimale de `setResizeLimits`, de 960 × 640 à 1 440 × 900. Initialisation déjà à 1 440 × 900 et plafond 2 560 × 1 600 conservés. Toutes les pages, aucun changement de la barre ni de `layoutContent`. |
+| 28 | `FlowPanel.h` | A5, dans `FlowPanel`, déclaration de la présentation FULL CHAIN, des neuf zones de choix et des trois accès d’onglet. Conserver les accès aux données et les preuves de cache. |
+| 29 | `FlowPanel.cpp` | A5, `workflowScene/paintWorkflow`, `FlowPanel::rebuild/resized/paint/stageAt/stageBox/mouseMove/mouseDown`. Répartir les deux parties et les états selon P4, sans changer `FlowReader::read`, l’ordre du son ou les autres utilisateurs. Conserver les invalidations locales, le repos et le mode OFF. |
 
-Les inclusions des pages sont rattachées à `SoundDesignV2.cpp`, les utilitaires communs ne sont inclus dans d’autres unités U1 que selon leurs besoins, avec définitions internes sans doublons. Les accès de télémétrie de ces inclusions doivent être recensés dans TEL-INV. Le balayage actuel de `B206Tests.cpp::uiFiles` ne lit que les extensions cpp et h. L’étendre explicitement aux sept fichiers nommés, vérifier que le même appel n’est pas compté deux fois. Sans preuve d’exhaustivité, arrêt. Les composants partagés optent pour U1 seulement sous SOUND DESIGN actif. `MainEditor`, sa barre, la navigation générale, `Views.h`, PERFORMANCE et TENSOR restent intacts.
+### Limites supplémentaires des lignes 1 à 26
+
+- **A0–A2** · A0 établit les accès sur copie, sans modifier la taille. A1 remplace également les seuls noms dans l’aide de secours d’ENGINEERING. En A2, lignes 1, 14 à 22 et 27, adapter navigation et géométrie des pages refondues au minimum général. Aucune variante compacte nouvelle, ni pile approuvée implicitement. Aux zooms et avec l’Inspector, vérifier le rectangle réellement disponible avant validation. Lignes 20–22, W6, Z3, pastilles de Z5 et T2 et ligne conditionnelle de SPECTRAL.
+- **A3 et A4** · Lignes 4 à 7 et 23 pour les cibles des opérateurs. S’il y a recouvrement, centres espacés horizontalement d’un diamètre plus 4 px autour du centre commun, par numéro. Ne changer ni PAN ni LVL par cet écart. Au glissement, seule la boule tenue suit le pointeur, les autres reprennent leur place. Coulisses inchangées. Lignes 20, 21 et 24 pour la prise X4 et la démonstration X2.
+- **A5** · Lignes 1, 20, 21, 25, 28 et 29. Dans `SoundDesignV2.cpp`, `buildProcess/buildModule/moduleHeadHeight/processHeight/layoutProcess/stackProcess`, membres `Module::grip` et six créations de poignées Y2 à retirer. Pas de suppression de source. `refreshState/background`, raccord du flux, libellé et description accessible, raccourcis vers type ou onglet. Dans `u1/Process.inc`, conserver les 54 réglages MORE, partager une seule prise P3 entre écrans et placer la légende de CAPTURE corrigée.
+- **A6** · Lignes 1, 10, 11, 20, 21, 26. Dans la construction, la mise à jour et le placement de la plaque LFO, retirer uniquement le compteur local `links_`. Ne pas supprimer la classe de compteur de MATRIX. Gérer L4, R2, R4, R6, l’illustration E4 et les dix réglages simultanés du LFO.
+- **A7** · Lignes 6 à 9, 11, 20 et 21. `MatrixPage::Impl` et les fonctions de la ligne 9 retirent la création supérieure, CARTES et EDITER / REPLIER. Maintenir le choix source puis destination en dernière ligne, SETTINGS, compteur et édition Custom. VIA à 88 px, liste de 616 px. Dans la scène et les zones de `NeuralView` réservées à MATRIX, groupes « + {N} more », câble vers le groupe, défilement dans la famille, maintien de la sélection, démonstration M4 à droite. Aucun changement de réseau dans ENGINEERING.
+- **Transversal** · Lignes 14 à 19 seulement au fil des pages pour les aides, libellés, identifiants et gestes de [TEXTES](TEXTES.md). Pour chaque page migrée, utiliser les seuls composants et raccords de page 1 à 3 et 20 à 21 nécessaires. Aucun autre fichier de production prévu.
+
+Les inclusions des pages sont rattachées à `SoundDesignV2.cpp`, les utilitaires communs ne sont inclus dans d’autres unités U1 que selon leurs besoins, avec définitions internes sans doublons. Les accès de télémétrie de ces inclusions doivent être recensés dans TEL-INV. Le balayage actuel de `B206Tests.cpp::uiFiles` ne lit que les extensions cpp et h. L’étendre explicitement aux sept fichiers nommés, vérifier que le même appel n’est pas compté deux fois. Sans preuve d’exhaustivité, arrêt. Les composants partagés optent pour U1 seulement sous SOUND DESIGN actif. Hors minimum du constructeur, la barre, la navigation générale, `Views.h`, PERFORMANCE et TENSOR restent intacts.
 
 ### Tests, outils et dossiers de preuve après feu vert
 
 | Cibles fermées | Modification envisagée |
 |---|---|
-| `tests/wrapper/`, les 26 fichiers du [§ I](CONTROLES.md#i--liste-fermée-des-bancs-à-adapter-après-accord) | Noms et fonctions détaillés dans le tableau lié. Repérage et géométrie uniquement, plus raccord des nouveaux contrôles dans la suite normale de `WrapperTests.cpp`. Aucun point d’entrée local de circonstance versé. |
+| `tests/wrapper/`, les 26 fichiers du [§ I](CONTROLES.md#i--liste-fermée-des-bancs-à-adapter-après-accord) | Noms et fonctions détaillés dans le tableau lié. Repérage, inventaire, géométrie et seules clauses documentées en [J](CONTROLES.md#j--décisions-du-18-décembre), plus raccord des nouveaux contrôles dans la suite normale de `WrapperTests.cpp`. Aucun point d’entrée local de circonstance versé. |
 | `tests/t5b/Editor.cpp` | `registry`, double contrôle de préfixes T5B-REG-01 décrit au § 7. |
 | `tests/wrapper/U1Tests.h` | Nouveau, fonctions de vérification des 22 critères du § 10, dont les six du § 2. Données de contrôle construites indépendamment de la vue. |
 | `tests/expected_results.txt` | Ajouter uniquement les identifiants U1 effectivement exercés, portée wrapper. 340 + 22 = 362 à terme. Avant chaque envoi, annoncer le nombre et les intitulés du nouveau sous-ensemble. Aucun succès d’attente. |
