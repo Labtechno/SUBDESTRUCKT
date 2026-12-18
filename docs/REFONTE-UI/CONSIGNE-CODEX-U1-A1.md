@@ -64,3 +64,14 @@ Décision du propriétaire : « Oui, adapter (Recommandé) ». `tests/t5b/Editor
 Les aides et la table sont modifiées **en place, nom par nom** ; ne pas relancer le générateur historique (il omet 16
 entrées et change deux textes FM). Aucun autre test historique modifié ; s'il en faut un autre, arrête-toi et rapporte.
 Corrige aussi le compte du plan : 85 sélections SOUND DESIGN, 103 contextes.
+
+## Complément du 18 décembre vers 16 h 29 : LBL-TABLE, T5-BIND-01 et règle pour la suite
+
+Décisions du propriétaire : « Oui, adapter (Recommandé) » et « Oui, sans s'arrêter (Recommandé) ».
+
+- `tests/wrapper/R2B2Tests.cpp` (LBL-TABLE) et `tests/t5/Main.cpp` (T5-BIND-01) s'ajoutent à la liste fermée : ancienne
+  empreinte sur l'ancien contenu, nouvelle sur le nouveau, preuve que seuls les noms d'enveloppes diffèrent ; pour les
+  images, dessins à légendes identiques avant puis après, **tolérance zéro pixel gardée**.
+- **Règle pour la suite de A1** : un ancien contrôle qui échoue **uniquement** à cause des noms ENV 1 à 4 est adapté de la
+  même façon sans t'arrêter, déclaré dans `docs/REMISE-EN-ORDRE-CI.md` et listé dans le rapport. Tout autre écart (son,
+  identifiant, seuil, autre texte, autre fichier) : arrêt et rapport, comme avant.

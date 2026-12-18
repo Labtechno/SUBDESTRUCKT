@@ -2102,3 +2102,22 @@ l'autorise ? » (options « Oui, l'autoriser (Recommandé) » : « Sans ça, 32 
 A1. », « Non » : « A1 reste suspendu. ») ; réponse : « Oui, l'autoriser (Recommandé) ». Décision : dans
 tools/gen_params.py, la seconde liste (ligne 103) est ajoutée à la liste fermée de A1, pour ces quatre libellés seulement ;
 clés et logique inchangées.
+
+16 h 28, message du propriétaire : relais du rapport de Codex, A1 suspendu. Commit local ebd23023 (renommage réalisé :
+52 paramètres et 4 sources, AMP intact ; 782 identifiants inchangés ; 24 rendus identiques au bit près ; 23 états
+conservés ; T5B-REG-01, T5B-HELP-01, T5B-HOST-01 et six contrôles U1 réussis) ; passage Mac ebd23023-1 en REFUS sur deux
+contrôles historiques nouveaux : LBL-TABLE (tests/wrapper/R2B2Tests.cpp, empreinte historique incluant les noms renommés)
+et T5-BIND-01 (tests/t5/Main.cpp, écart de pixels dû à la légende « ENV WT Curve » devenue « ENV 1 Curve »). Vérification
+de Claude sur le Mac, en lecture seule : plugin/ intact ; fichiers modifiés conformes à la liste fermée du plan (annexe
+FICHIERS, y compris les deux contrôles de préfixe du workflow arch-g4.yml et tools/gen_ui_labels.py) et aux autorisations
+de 15 h 51 et 15 h 55 ; known_failures.txt intact. Deux questions à cocher, posées vers 16 h 29 : « Les deux anciens tests qui
+échouent à cause des nouveaux noms (liste figee et comparaison d'images) : Codex les adapte (ancien avant, nouveau après,
+même sévérité) ? » (options « Oui, adapter (Recommandé) » : « Tolérance zéro pixel gardée ; seuls les noms ENV
+changent. », « Non » : « A1 reste suspendu. ») ; réponse : « Oui, adapter (Recommandé) ». « Pour la suite de A1 : un
+ancien test qui échoue UNIQUEMENT à cause des noms ENV 1 à 4, Codex peut-il l'adapter de la même façon sans s'arrêter
+(et le signaler dans son rapport) ? » (options « Oui, sans s'arrêter (Recommandé) » : « Moins d'allers-retours. Tout
+autre écart continue de l'arrêter. », « Non, me demander à chaque fois » : « Un arrêt par test concerné. ») ; réponse :
+« Oui, sans s'arrêter (Recommandé) ». Décisions : tests/wrapper/R2B2Tests.cpp (LBL-TABLE) et tests/t5/Main.cpp
+(T5-BIND-01) s'ajoutent à la liste fermée de A1 pour ces adaptations (ancienne et nouvelle version, tolérance zéro pixel
+gardée) ; pour le reste de A1, tout ancien contrôle qui échoue uniquement à cause des noms ENV 1 à 4 est adapté de la
+même façon sans arrêt, déclaré dans REMISE-EN-ORDRE-CI.md et signalé au rapport ; tout autre écart arrête le travail.
