@@ -2156,3 +2156,25 @@ l'écran ? » (options « Ce qui est sûr + petite légende (Recommandé) » : �
 légendes si besoin. », « Voir tous les cas d'abord ») ; réponse : « Ce qui est sûr + petite légende (Recommandé) ».
 Décisions : envoi A2 autorisé en deux temps (bulles de WAVETABLE à relire, puis code après accord ; consigne
 docs/REFONTE-UI/CONSIGNE-CODEX-U1-A2.md) ; Q10, Q10b et Q7 closes comme ci-dessus ; A3 à A7 non autorisés.
+
+18 h 39, message du propriétaire : relais du rapport de Codex, A2 temps 1 (bulles de WAVETABLE, document local
+docs/REFONTE-UI/U1-A2-BULLES.md : 32 éléments FR et EN, 30 aides reprises mot pour mot, nouveautés signalées ; deux
+questions pour Claude : légendes de TUNE & LEVEL et cas A et B sur OFF). Lecture du document par Claude sur le Mac ;
+présentation au propriétaire des nouvelles bulles en français. Quatre questions à cocher, posées vers 18 h 41. « Les nouvelles
+bulles de WAVETABLE (carte des ondes, chaîne de Z, du jeu au mix, pastilles), avec leur traduction anglaise : on
+valide ? » (options « Oui, valider » : « Codex peut coder la page. », « Retouche à faire ») ; réponse : « Oui, valider ».
+« La bulle d'ORDER disait : « … comme le montre l'écran EFFECTIVE Z ORDER sous les opérateurs », un écran qui n'existe
+plus. Nouvelle phrase : « A>B applique A puis B. B>A fait l'inverse. Les deux doivent agir à la même étape. La chaîne de Z
+montre leur ordre. » On la prend ? » (options « Nouvelle phrase (Recommandé) », « Garder l'ancienne ») ; réponse :
+« Nouvelle phrase (Recommandé) ». « Sous la chaîne de Z, quelques phrases anglaises sont techniques, par exemple
+« Restriction NOT arbitrated (Z-CONTRACT §3 ter) ». On les remplace par l'équivalent simple de la version française, comme
+« A and B act at different stages: the order is fixed, ORDER has no effect » ? » (options « Oui, simplifier
+(Recommandé) », « Garder telles quelles ») ; réponse : « Oui, simplifier (Recommandé) ». « Cas flous : quand la synchro n'a
+aucune source, ou quand A et B sont tous deux sur OFF, une petite légende grise « NO SOURCE » ou « A AND B OFF »
+s'affiche. Quand l'effet d'un réglage est incertain, on montre juste sa valeur, sans légende. D'accord ? » (options
+« Oui, comme ça (Recommandé) » : « Petit texte gris, dans le style des pointillés déjà validés ; pas de nouveau
+dessin. », « Je veux voir un dessin ») ; réponse : « Oui, comme ça (Recommandé) ». Décisions : bulles de WAVETABLE
+validées, nouvelle phrase d'ORDER (W019) ; les quatre notes anglaises de l'ordre de Z remplacées par l'équivalent simple
+des phrases françaises ; légendes « NO SOURCE » (SYNC sans source établie) et « A AND B OFF » (chaîne de Z) en petit texte
+gris ; effet incertain : valeur seule, sans légende (la ligne « Setting — effect unknown » est écartée) ; questions 1 et 2
+de Codex closes ; temps 2 de A2 autorisé.

@@ -44,3 +44,18 @@ après passage Mac conforme, identité de `586b6184` ; si le contrôle automatiq
 
 Après le temps 1 : bloc « RAPPORT POUR CLAUDE » avec le lien du document des bulles. Après le temps 2 : SHA, fichiers,
 contrôles (anciens et U1 comptés à part), passage Mac, commande d'installation, questions.
+
+## Complément du 18 décembre vers 18 h 41 : bulles validées, temps 2 autorisé
+
+Réponses du propriétaire : « Oui, valider » ; « Nouvelle phrase (Recommandé) » ; « Oui, simplifier (Recommandé) » ;
+« Oui, comme ça (Recommandé) ».
+
+- Bulles de `U1-A2-BULLES.md` validées telles que proposées, avec la nouvelle phrase de W019.
+- Les quatre notes anglaises de l'ordre de Z (« A and B in different domains… Restriction NOT arbitrated… », « Same
+  domain: … », « Only one active slot… ») sont remplacées par l'équivalent simple des phrases françaises, par exemple
+  « A and B act at different stages: the order is fixed, ORDER has no effect. » ; « In this stage, A comes before B. » ;
+  « Only one transform is selected: ORDER has no effect. ». À verser au lexique.
+- Légendes en petit texte gris, style des pointillés : « NO SOURCE » (SYNC réglée, absence de source établie) et
+  « A AND B OFF » (chaîne de Z, A et B sur OFF ; bulle « Both transforms are off. ORDER has no effect. »). Effet
+  incertain : la valeur seule, sans légende ; la ligne « Setting — effect unknown » est écartée.
+- **Temps 2 autorisé** : code de la page selon la consigne. Verse aussi `U1-A2-BULLES.md` avec l'envoi.
