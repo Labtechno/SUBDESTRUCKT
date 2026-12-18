@@ -1175,7 +1175,7 @@ class SoundDesignView2 : public SpaceView {
     links_ = std::make_unique<ModLinksCounter>(ctx_);
     lfoPlate_.addChildComponent(*links_);
     using P = ParamId;
-    static const char* envNames[5] = {"AMP", "WT", "FM", "AUX1", "AUX2"};
+    static const char* envNames[5] = {"AMP", "ENV 1", "ENV 2", "ENV 3", "ENV 4"};
     for (int e = 0; e < 5; ++e) {
       auto& row = env_[static_cast<size_t>(e)];
       row.box = &own<ModuleBox>(envPlate_);

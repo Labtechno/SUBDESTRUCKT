@@ -298,6 +298,23 @@ for text, count, signature in (
     (lab_txt, 6 + legacy_rows + len(t5), 'cb83d42812f743627457b76553345220782a84d7785e7508721715fc922bad8c')):
     prefix = ''.join(text.splitlines(keepends=True)[:count])
     assert hashlib.sha256(prefix.encode('utf-8')).hexdigest() == signature, 'préfixe historique modifié'
+# U1 A1. Les préfixes ci-dessus sont ceux du catalogue historique intact.
+# Seuls l'emplacement et le nom complet peuvent contenir ces libellés.
+def envelope_labels(text):
+    renamed = {'WT': '1', 'FM': '2', 'AUX1': '3', 'AUX2': '4'}
+    result = []
+    for line in text.splitlines(keepends=True):
+        if line.startswith('SBD_UI_LABEL('):
+            fields = line.split('"')
+            for i in (3, 7):
+                fields[i] = re.sub(r'\bENV (WT|FM|AUX1|AUX2)\b', lambda m: 'ENV ' + renamed[m[1]], fields[i])
+            line = '"'.join(fields)
+        result.append(line)
+    return ''.join(result)
+
+
+lab_txt = envelope_labels(lab_txt)
+assert hashlib.sha256(lab_txt.encode('utf-8')).hexdigest() == '1c91f94571028a6b51dab78e441fd356184157dd69b91a709b3c556ebc2270a2'
 if CHECK:
     ok = True
     for p, txt in [(IDS, ids_txt), (LAB, lab_txt)]:

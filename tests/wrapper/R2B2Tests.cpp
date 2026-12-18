@@ -80,7 +80,8 @@ void testR2B2Foundation() {
     // propriétaire le 2026-12-05 (T-PERFORMANCE-3/T-LABEL-ADDITIONS.csv : réglages du type choisi, FLT MIX, MOD TYPE, OP1 à
     // OP4 WAVE, CHAR MODE, FM VOLUME)
     constexpr int kAddsT = 25;
-    std::string prefix, suffix;
+    std::string prefix, previous, suffix;
+    int renamedLocations = 0, renamedNames = 0, renamedRows = 0;
     int beforeOptions = 0, t5Options = 0, t5Commands = 0, variants = 0, other = 0, invalid = 0;
     std::set<std::string> keys;
     for (const auto& e : ui::labels::table()) {
@@ -93,6 +94,23 @@ void testR2B2Foundation() {
       if (n <= 3187) {
         auto& bytes = n <= 2957 ? prefix : suffix;
         for (const auto& field : fields) bytes.append(field).push_back(0);
+        if (n <= 2957) {
+          // A1. Reconstituer le préfixe antérieur sans modifier les clés ni les alias courts.
+          auto original = fields;
+          constexpr const char* old[]{"ENV WT", "ENV FM", "ENV AUX1", "ENV AUX2"};
+          for (size_t column : {3u, 5u}) {
+            auto& text = original[column];
+            for (int j = 0; j < 4; ++j) {
+              const auto label = "ENV " + std::to_string(j + 1);
+              const auto at = text.find(label);
+              if (at != std::string::npos) text.replace(at, label.size(), old[j]);
+            }
+          }
+          renamedLocations += original[3] != fields[3];
+          renamedNames += original[5] != fields[5];
+          renamedRows += original != fields;
+          for (const auto& field : original) previous.append(field).push_back(0);
+        }
       } else {
         const std::array<std::string, 10> expected{"tensor.enabled", "1", "-1", "TENSOR / TRANSPORT (T5b)",
                 "TENSOR", "TENSOR On/Off", "P2", "1", "NEURAL CELL", "TENSOR"};
@@ -149,7 +167,9 @@ void testR2B2Foundation() {
                     validatedP2P3 == 1890 + kAddsKOther + kAddsMOther + kAddsMM4 + kAddsT + 230 + 1 && held == 0 && heldOther == 0 && empty == 0 &&
                     emptyUnits == 3 && paramRefs > 0 && beforeOptions == 537 && options == 641 &&
                     t5Commands == 47 && variants == 6 && t5Options == 104 && other == 74 && invalid == 0 &&
-                    sha256Hex(prefix.data(), prefix.size()) == "ad4a1c55b6cdc0ac9aa98aa5488828ceaa4a911a5e31276eaf6a2abf7edbadfd" &&
+                    renamedRows == 313 && renamedLocations == 265 && renamedNames == 131 &&
+                    sha256Hex(prefix.data(), prefix.size()) == "aef60266b8784c69af4847d60c397da766ac19fc8b2808ba82f8a0b35e47e37f" &&
+                    sha256Hex(previous.data(), previous.size()) == "ad4a1c55b6cdc0ac9aa98aa5488828ceaa4a911a5e31276eaf6a2abf7edbadfd" &&
                     sha256Hex(suffix.data(), suffix.size()) == "ef6476bc6e25890f6cc10d81c0bbd75a7b54a44b55bc7864eb3ae8aa264597d4";
     TK_CHECK(ok);
     tk::result("LBL-TABLE", ok, "table des libelles : %d occurrences (R1 2214 + ajouts R2-C %d + ajouts R2-K %d + ajouts R2-M %d + ajouts MM-4 %d + ajouts R2-T %d + T5 %d commandes, %d variantes, %d options, %d autres, %d invalides) dont %d options de liste, %d validees (P1 %d, P2/P3 %d, validation groupee B2-04), en arret cible %d "

@@ -16,7 +16,9 @@ import os
 parser = argparse.ArgumentParser(description="Générer le registre et son catalogue.")
 parser.add_argument("--output-root", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                     help="racine des fichiers générés (par défaut : dépôt)")
-ROOT = parser.parse_args().output_root
+parser.add_argument("--check-table", metavar="FICHIER", help="contrôler les deux versions sans écrire")
+args = parser.parse_args()
+ROOT = args.output_root
 P = []  # dicts
 
 
@@ -100,7 +102,7 @@ F("AmpDelay", "amp.delay", "Amp Delay", "s", 0.0, 5.0, 0.0, smooth=0.0, group="e
 F("AmpHold", "amp.hold", "Amp Hold", "s", 0.0, 5.0, 0.0, smooth=0.0, group="env.amp")
 C("AmpCurve", "amp.curve", "Amp Curve", ["Linear", "Exponential"], group="env.amp")
 # Quatre enveloppes de modulation (WT, FM, AUX1, AUX2)
-for key, label in (("wt", "WT"), ("fm", "FM"), ("aux1", "AUX1"), ("aux2", "AUX2")):
+for key, label in (("wt", "1"), ("fm", "2"), ("aux1", "3"), ("aux2", "4")):
     E = key.capitalize()
     g = f"env.{key}"
     F(f"Env{E}Delay", f"env.{key}.delay", f"ENV {label} Delay", "s", 0.0, 10.0, 0.0, smooth=0.0, group=g)
@@ -339,7 +341,7 @@ F("OutCeiling", "out.ceiling", "Limiter Ceiling", "dB", -24.0, 0.0, -0.3, dom="D
 # ------------------------------------------------------------------ v3 (ARCH-G4.1) — ajout en fin de liste uniquement
 V3 = dict(ver=3)
 F("PerfBalance", "perf.balance", "WT/FM Balance", "bip", -1.0, 1.0, 0.0, rates="CA", rnd=False, group="perf", stage=1, **V3)
-ENVELOPES = (("amp", "Amp"), ("env.wt", "ENV WT"), ("env.fm", "ENV FM"), ("env.aux1", "ENV AUX1"), ("env.aux2", "ENV AUX2"))
+ENVELOPES = (("amp", "Amp"), ("env.wt", "ENV 1"), ("env.fm", "ENV 2"), ("env.aux1", "ENV 3"), ("env.aux2", "ENV 4"))
 for key, label in ENVELOPES:
     E = "".join(w.capitalize() for w in key.replace(".", " ").split())
     g = "env.amp" if key == "amp" else key
@@ -451,16 +453,55 @@ for p in P:
             mn=num(p["mn"]), mx=num(p["mx"]), df=num(p["df"]), sm=num(p["smooth"]), auto="true" if p["auto"] else "false",
             ver=p["ver"], dom=p["dom"], rates=rates, rnd="true" if p["rnd"] else "false", scale=num(p["scale"]),
             hmn=num(p["hmn"]), hmx=num(p["hmx"]), ch=cstr(p["choices"]), grp=cstr(p["group"]), stage=p["stage"]))
-# Verrou b1042494 : vérifier avant toute écriture les 735 entrées et les sept lignes de commentaires.
-prefix = ("\n".join(lines[:742]) + "\n").encode("utf-8")
-blob = hashlib.sha1(f"blob {len(prefix)}\0".encode("ascii") + prefix).hexdigest()
-if blob != "b24d3152ef31fea2cdf6d863f1c1399fdf973361":
-    raise SystemExit(f"Préfixe de ParamTable.inc différent du verrou b1042494 (objet Git {blob})")
+# U1 A1. Les anciens objets Git restent exigés sur une copie de la table
+# où seul le troisième champ de chacun des 52 couples autorisés est inversé.
+def check_table(data):
+    suffixes = {
+        "delay": "Delay", "attack": "Attack", "hold": "Hold", "decay": "Decay",
+        "sustain": "Sustain", "release": "Release", "curve": "Curve", "loop": "Loop",
+        "trigger": "Trigger", "sync": "Tempo Sync", "attack.curve": "Attack Curve",
+        "decay.curve": "Decay Curve", "release.curve": "Release Curve",
+    }
+    names = {f'"env.{key}.{sid}"': (f'"ENV {n} {title}"', f'"ENV {key.upper()} {title}"')
+             for n, key in enumerate(("wt", "fm", "aux1", "aux2"), 1)
+             for sid, title in suffixes.items()}
+    raw = data.splitlines(keepends=True)
+    if len(raw) != 789:
+        raise SystemExit("Effectif de ParamTable.inc incorrect")
+    old = raw.copy()
+    for i, row in enumerate(raw):
+        if not row.startswith(b"SBD_PARAM("):
+            continue
+        fields = row.decode("utf-8").split(", ", 3)
+        pair = names.pop(fields[1], None)
+        if pair:
+            if fields[2] != pair[0]:
+                raise SystemExit(f"Nom inattendu à la ligne {i+1}")
+            fields[2] = pair[1]
+            old[i] = ", ".join(fields).encode("utf-8")
+    if names:
+        raise SystemExit(f"Noms manquants : {sorted(names)}")
 
-prefix = ("\n".join(lines[:788]) + "\n").encode("utf-8")
-blob = hashlib.sha1(f"blob {len(prefix)}\0".encode("ascii") + prefix).hexdigest()
-if blob != "e80f06d83827ddc97ebd3ce30f9593264900d8a6" or len(lines) != 789:
-    raise SystemExit(f"Préfixe de ParamTable.inc différent de c76bf80 ou effectif incorrect ({blob}, {len(lines)})")
+    def blob(rows, n):
+        body = b"".join(rows[:n])
+        return hashlib.sha1(f"blob {len(body)}\0".encode("ascii") + body).hexdigest()
+
+    for n, previous, current in (
+        (742, "b24d3152ef31fea2cdf6d863f1c1399fdf973361", "0015d8e0b6504c6b59c3128998e64f93029f5d3b"),
+        (788, "e80f06d83827ddc97ebd3ce30f9593264900d8a6", "9cdc13c737a3cfaf7129272e847acefaae07655e"),
+    ):
+        if blob(old, n) != previous or blob(raw, n) != current:
+            raise SystemExit(f"Double contrôle du préfixe de {n} lignes en échec")
+    if hashlib.sha256(data).hexdigest() != "505741d015e3f0dc384ee52b9a8326f0ccc1880d049296fdb82f615991b72633":
+        raise SystemExit("Table complète différente de la prévision A1")
+
+
+if args.check_table:
+    with open(args.check_table, "rb") as table:
+        check_table(table.read())
+    raise SystemExit(0)
+
+check_table(("\n".join(lines) + "\n").encode("utf-8"))
 
 os.makedirs(os.path.join(ROOT, "source", "core"), exist_ok=True)
 with open(os.path.join(ROOT, "source", "core", "ParamTable.inc"), "w", encoding="utf-8", newline="\n") as f:

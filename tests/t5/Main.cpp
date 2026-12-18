@@ -5,6 +5,7 @@
 #include "ui/HelpBubbles.h"
 #include "ui/MicroChoice.h"
 #include <fstream>
+#include <map>
 
 namespace t5 {
 static std::string pixelFile;
@@ -63,18 +64,53 @@ bool legacyControls() {
     }
     return true;
   };
+  // A1. Les deux moteurs graphiques reçoivent successivement les mêmes
+  // légendes. Les noms propres à chaque registre sont contrôlés séparément.
+  struct Names { std::string before, after; };
+  std::map<std::string, Names> envelopes;
+  const char* keys[]{"wt", "fm", "aux1", "aux2"};
+  const char* old[]{"WT", "FM", "AUX1", "AUX2"};
+  const struct { const char *id, *title; } fields[]{
+      {"curve", "Curve"}, {"loop", "Loop"}, {"trigger", "Trigger"}, {"sync", "Tempo Sync"}};
+  for (int j = 0; j < 4; ++j) for (const auto& field : fields) {
+    envelopes.emplace(std::string("env.") + keys[j] + "." + field.id,
+                      Names{std::string("ENV ") + old[j] + " " + field.title,
+                            "ENV " + std::to_string(j + 1) + " " + field.title});
+  }
+  std::map<int, std::string> secondPass;
   for (int i = 0; i < kNumSoundParams; ++i) {
     const auto id = static_cast<ParamId>(i);
     const auto type = paramSpec(id).type;
     auto c = makeControl(ctx, id);
     T5_CHECK(compare(*c, i, 160, 96, false));
     if (type == ParamType::Bool || type == ParamType::Choice) {
-      MicroChoice compact(ctx, id, paramSpec(id).name, day::graphite);
+      std::string caption = paramSpec(id).name;
+      const auto entry = envelopes.find(paramSpec(id).stableId);
+      const bool renamed = entry != envelopes.end();
+      if (renamed) {
+        const auto& names = entry->second;
+#if defined(T5_PAINT_REFERENCE)
+        T5_CHECK(caption == names.before);
+#else
+        T5_CHECK(caption == names.after);
+#endif
+        caption = names.before;
+        secondPass.emplace(i, names.after);
+        envelopes.erase(entry);
+      }
+      MicroChoice compact(ctx, id, juce::String(caption), day::graphite);
+      if (renamed) T5_CHECK(compact.labelShown().toStdString() == caption);
       T5_CHECK(compare(compact, i, 64, 74, true));
     } else {
       auto compact = makeControl(ctx, id, Density::Micro);
       T5_CHECK(compare(*compact, i, 64, 74, true));
     }
+  }
+  T5_CHECK(count == 735 * 8 && envelopes.empty() && secondPass.size() == 16);
+  for (const auto& [i, caption] : secondPass) {
+    MicroChoice compact(ctx, static_cast<ParamId>(i), juce::String(caption), day::graphite);
+    T5_CHECK(compact.labelShown().toStdString() == caption);
+    T5_CHECK(compare(compact, i, 64, 74, true));
   }
 #if defined(T5_PAINT_REFERENCE)
   pixels.flush();
@@ -84,7 +120,7 @@ bool legacyControls() {
 #endif
   std::printf("Comparaison historique : %d paramètres, %d dessins, %llu pixels\n",
               kNumSoundParams, count, static_cast<unsigned long long>(total));
-  return count == 735 * 8;
+  return count == 735 * 8 + 16 * 4;
 }
 }  // namespace t5
 #else

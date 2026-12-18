@@ -47,38 +47,38 @@ Généré par `tools/gen_params.py` depuis la table compilée. 782 paramètres. 
 | 40 | `amp.delay` | Amp Delay | Float | s | 0.0 | 5.0 | 0.0 | oui | C | Lin | 2 |
 | 41 | `amp.hold` | Amp Hold | Float | s | 0.0 | 5.0 | 0.0 | oui | C | Lin | 2 |
 | 42 | `amp.curve` | Amp Curve | Choice (Linear / Exponential) | — | 0 | 1 | 0 | non | E | Disc | 2 |
-| 43 | `env.wt.delay` | ENV WT Delay | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
-| 44 | `env.wt.attack` | ENV WT Attack | Float | s | 0.0 | 20.0 | 0.01 | oui | C | Time | 2 |
-| 45 | `env.wt.hold` | ENV WT Hold | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
-| 46 | `env.wt.decay` | ENV WT Decay | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
-| 47 | `env.wt.sustain` | ENV WT Sustain | Float | lin | 0.0 | 1.0 | 0.5 | oui | C | Lin | 2 |
-| 48 | `env.wt.release` | ENV WT Release | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
-| 49 | `env.wt.curve` | ENV WT Curve | Choice (Linear / Exponential) | — | 0 | 1 | 0 | non | E | Disc | 2 |
-| 50 | `env.wt.loop` | ENV WT Loop | Choice (Off / Loop) | — | 0 | 1 | 0 | non | E | Disc | 2 |
-| 51 | `env.fm.delay` | ENV FM Delay | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
-| 52 | `env.fm.attack` | ENV FM Attack | Float | s | 0.0 | 20.0 | 0.01 | oui | C | Time | 2 |
-| 53 | `env.fm.hold` | ENV FM Hold | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
-| 54 | `env.fm.decay` | ENV FM Decay | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
-| 55 | `env.fm.sustain` | ENV FM Sustain | Float | lin | 0.0 | 1.0 | 0.5 | oui | C | Lin | 2 |
-| 56 | `env.fm.release` | ENV FM Release | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
-| 57 | `env.fm.curve` | ENV FM Curve | Choice (Linear / Exponential) | — | 0 | 1 | 0 | non | E | Disc | 2 |
-| 58 | `env.fm.loop` | ENV FM Loop | Choice (Off / Loop) | — | 0 | 1 | 0 | non | E | Disc | 2 |
-| 59 | `env.aux1.delay` | ENV AUX1 Delay | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
-| 60 | `env.aux1.attack` | ENV AUX1 Attack | Float | s | 0.0 | 20.0 | 0.01 | oui | C | Time | 2 |
-| 61 | `env.aux1.hold` | ENV AUX1 Hold | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
-| 62 | `env.aux1.decay` | ENV AUX1 Decay | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
-| 63 | `env.aux1.sustain` | ENV AUX1 Sustain | Float | lin | 0.0 | 1.0 | 0.5 | oui | C | Lin | 2 |
-| 64 | `env.aux1.release` | ENV AUX1 Release | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
-| 65 | `env.aux1.curve` | ENV AUX1 Curve | Choice (Linear / Exponential) | — | 0 | 1 | 0 | non | E | Disc | 2 |
-| 66 | `env.aux1.loop` | ENV AUX1 Loop | Choice (Off / Loop) | — | 0 | 1 | 0 | non | E | Disc | 2 |
-| 67 | `env.aux2.delay` | ENV AUX2 Delay | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
-| 68 | `env.aux2.attack` | ENV AUX2 Attack | Float | s | 0.0 | 20.0 | 0.01 | oui | C | Time | 2 |
-| 69 | `env.aux2.hold` | ENV AUX2 Hold | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
-| 70 | `env.aux2.decay` | ENV AUX2 Decay | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
-| 71 | `env.aux2.sustain` | ENV AUX2 Sustain | Float | lin | 0.0 | 1.0 | 0.5 | oui | C | Lin | 2 |
-| 72 | `env.aux2.release` | ENV AUX2 Release | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
-| 73 | `env.aux2.curve` | ENV AUX2 Curve | Choice (Linear / Exponential) | — | 0 | 1 | 0 | non | E | Disc | 2 |
-| 74 | `env.aux2.loop` | ENV AUX2 Loop | Choice (Off / Loop) | — | 0 | 1 | 0 | non | E | Disc | 2 |
+| 43 | `env.wt.delay` | ENV 1 Delay | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
+| 44 | `env.wt.attack` | ENV 1 Attack | Float | s | 0.0 | 20.0 | 0.01 | oui | C | Time | 2 |
+| 45 | `env.wt.hold` | ENV 1 Hold | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
+| 46 | `env.wt.decay` | ENV 1 Decay | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
+| 47 | `env.wt.sustain` | ENV 1 Sustain | Float | lin | 0.0 | 1.0 | 0.5 | oui | C | Lin | 2 |
+| 48 | `env.wt.release` | ENV 1 Release | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
+| 49 | `env.wt.curve` | ENV 1 Curve | Choice (Linear / Exponential) | — | 0 | 1 | 0 | non | E | Disc | 2 |
+| 50 | `env.wt.loop` | ENV 1 Loop | Choice (Off / Loop) | — | 0 | 1 | 0 | non | E | Disc | 2 |
+| 51 | `env.fm.delay` | ENV 2 Delay | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
+| 52 | `env.fm.attack` | ENV 2 Attack | Float | s | 0.0 | 20.0 | 0.01 | oui | C | Time | 2 |
+| 53 | `env.fm.hold` | ENV 2 Hold | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
+| 54 | `env.fm.decay` | ENV 2 Decay | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
+| 55 | `env.fm.sustain` | ENV 2 Sustain | Float | lin | 0.0 | 1.0 | 0.5 | oui | C | Lin | 2 |
+| 56 | `env.fm.release` | ENV 2 Release | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
+| 57 | `env.fm.curve` | ENV 2 Curve | Choice (Linear / Exponential) | — | 0 | 1 | 0 | non | E | Disc | 2 |
+| 58 | `env.fm.loop` | ENV 2 Loop | Choice (Off / Loop) | — | 0 | 1 | 0 | non | E | Disc | 2 |
+| 59 | `env.aux1.delay` | ENV 3 Delay | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
+| 60 | `env.aux1.attack` | ENV 3 Attack | Float | s | 0.0 | 20.0 | 0.01 | oui | C | Time | 2 |
+| 61 | `env.aux1.hold` | ENV 3 Hold | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
+| 62 | `env.aux1.decay` | ENV 3 Decay | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
+| 63 | `env.aux1.sustain` | ENV 3 Sustain | Float | lin | 0.0 | 1.0 | 0.5 | oui | C | Lin | 2 |
+| 64 | `env.aux1.release` | ENV 3 Release | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
+| 65 | `env.aux1.curve` | ENV 3 Curve | Choice (Linear / Exponential) | — | 0 | 1 | 0 | non | E | Disc | 2 |
+| 66 | `env.aux1.loop` | ENV 3 Loop | Choice (Off / Loop) | — | 0 | 1 | 0 | non | E | Disc | 2 |
+| 67 | `env.aux2.delay` | ENV 4 Delay | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
+| 68 | `env.aux2.attack` | ENV 4 Attack | Float | s | 0.0 | 20.0 | 0.01 | oui | C | Time | 2 |
+| 69 | `env.aux2.hold` | ENV 4 Hold | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Lin | 2 |
+| 70 | `env.aux2.decay` | ENV 4 Decay | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
+| 71 | `env.aux2.sustain` | ENV 4 Sustain | Float | lin | 0.0 | 1.0 | 0.5 | oui | C | Lin | 2 |
+| 72 | `env.aux2.release` | ENV 4 Release | Float | s | 0.001 | 20.0 | 0.3 | oui | C | Time | 2 |
+| 73 | `env.aux2.curve` | ENV 4 Curve | Choice (Linear / Exponential) | — | 0 | 1 | 0 | non | E | Disc | 2 |
+| 74 | `env.aux2.loop` | ENV 4 Loop | Choice (Off / Loop) | — | 0 | 1 | 0 | non | E | Disc | 2 |
 | 75 | `lfo1.shape` | LFO1 Shape | Choice (Sine / Triangle / Saw Up / Saw Down / Square / Random Hold / Random Smooth / Custom) | — | 0 | 7 | 0 | oui | E | Disc | 2 |
 | 76 | `lfo1.rate` | LFO1 Rate | Float | Hz | 0.01 | 1000.0 | 1.0 | oui | C | Oct | 2 |
 | 77 | `lfo1.sync` | LFO1 Tempo Sync | Bool | — | 0 | 1 | 0 | non | E | Disc | 2 |
@@ -691,14 +691,14 @@ Généré par `tools/gen_params.py` depuis la table compilée. 782 paramètres. 
 | 684 | `perf.balance` | WT/FM Balance | Float | bip | -1.0 | 1.0 | 0.0 | oui | CA | Lin | 3 |
 | 685 | `amp.trigger` | Amp Trigger | Choice (Voice / Note / Gate) | — | 0 | 2 | 0 | non | E | Disc | 3 |
 | 686 | `amp.sync` | Amp Tempo Sync | Bool | — | 0 | 1 | 0 | non | E | Disc | 3 |
-| 687 | `env.wt.trigger` | ENV WT Trigger | Choice (Voice / Note / Gate) | — | 0 | 2 | 0 | non | E | Disc | 3 |
-| 688 | `env.wt.sync` | ENV WT Tempo Sync | Bool | — | 0 | 1 | 0 | non | E | Disc | 3 |
-| 689 | `env.fm.trigger` | ENV FM Trigger | Choice (Voice / Note / Gate) | — | 0 | 2 | 0 | non | E | Disc | 3 |
-| 690 | `env.fm.sync` | ENV FM Tempo Sync | Bool | — | 0 | 1 | 0 | non | E | Disc | 3 |
-| 691 | `env.aux1.trigger` | ENV AUX1 Trigger | Choice (Voice / Note / Gate) | — | 0 | 2 | 0 | non | E | Disc | 3 |
-| 692 | `env.aux1.sync` | ENV AUX1 Tempo Sync | Bool | — | 0 | 1 | 0 | non | E | Disc | 3 |
-| 693 | `env.aux2.trigger` | ENV AUX2 Trigger | Choice (Voice / Note / Gate) | — | 0 | 2 | 0 | non | E | Disc | 3 |
-| 694 | `env.aux2.sync` | ENV AUX2 Tempo Sync | Bool | — | 0 | 1 | 0 | non | E | Disc | 3 |
+| 687 | `env.wt.trigger` | ENV 1 Trigger | Choice (Voice / Note / Gate) | — | 0 | 2 | 0 | non | E | Disc | 3 |
+| 688 | `env.wt.sync` | ENV 1 Tempo Sync | Bool | — | 0 | 1 | 0 | non | E | Disc | 3 |
+| 689 | `env.fm.trigger` | ENV 2 Trigger | Choice (Voice / Note / Gate) | — | 0 | 2 | 0 | non | E | Disc | 3 |
+| 690 | `env.fm.sync` | ENV 2 Tempo Sync | Bool | — | 0 | 1 | 0 | non | E | Disc | 3 |
+| 691 | `env.aux1.trigger` | ENV 3 Trigger | Choice (Voice / Note / Gate) | — | 0 | 2 | 0 | non | E | Disc | 3 |
+| 692 | `env.aux1.sync` | ENV 3 Tempo Sync | Bool | — | 0 | 1 | 0 | non | E | Disc | 3 |
+| 693 | `env.aux2.trigger` | ENV 4 Trigger | Choice (Voice / Note / Gate) | — | 0 | 2 | 0 | non | E | Disc | 3 |
+| 694 | `env.aux2.sync` | ENV 4 Tempo Sync | Bool | — | 0 | 1 | 0 | non | E | Disc | 3 |
 | 695 | `dst.wt1.d2.fb_mode` | DST WT1 D2 Feedback Mode | Choice (Legacy / Regenerative) | — | 0 | 1 | 1 | non | E | Disc | 4 |
 | 696 | `dst.wt2.d2.fb_mode` | DST WT2 D2 Feedback Mode | Choice (Legacy / Regenerative) | — | 0 | 1 | 1 | non | E | Disc | 4 |
 | 697 | `dst.fm1.d2.fb_mode` | DST FM1 D2 Feedback Mode | Choice (Legacy / Regenerative) | — | 0 | 1 | 1 | non | E | Disc | 4 |
@@ -710,18 +710,18 @@ Généré par `tools/gen_params.py` depuis la table compilée. 782 paramètres. 
 | 703 | `amp.attack.curve` | Amp Attack Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
 | 704 | `amp.decay.curve` | Amp Decay Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
 | 705 | `amp.release.curve` | Amp Release Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
-| 706 | `env.wt.attack.curve` | ENV WT Attack Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
-| 707 | `env.wt.decay.curve` | ENV WT Decay Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
-| 708 | `env.wt.release.curve` | ENV WT Release Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
-| 709 | `env.fm.attack.curve` | ENV FM Attack Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
-| 710 | `env.fm.decay.curve` | ENV FM Decay Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
-| 711 | `env.fm.release.curve` | ENV FM Release Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
-| 712 | `env.aux1.attack.curve` | ENV AUX1 Attack Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
-| 713 | `env.aux1.decay.curve` | ENV AUX1 Decay Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
-| 714 | `env.aux1.release.curve` | ENV AUX1 Release Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
-| 715 | `env.aux2.attack.curve` | ENV AUX2 Attack Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
-| 716 | `env.aux2.decay.curve` | ENV AUX2 Decay Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
-| 717 | `env.aux2.release.curve` | ENV AUX2 Release Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
+| 706 | `env.wt.attack.curve` | ENV 1 Attack Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
+| 707 | `env.wt.decay.curve` | ENV 1 Decay Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
+| 708 | `env.wt.release.curve` | ENV 1 Release Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
+| 709 | `env.fm.attack.curve` | ENV 2 Attack Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
+| 710 | `env.fm.decay.curve` | ENV 2 Decay Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
+| 711 | `env.fm.release.curve` | ENV 2 Release Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
+| 712 | `env.aux1.attack.curve` | ENV 3 Attack Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
+| 713 | `env.aux1.decay.curve` | ENV 3 Decay Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
+| 714 | `env.aux1.release.curve` | ENV 3 Release Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
+| 715 | `env.aux2.attack.curve` | ENV 4 Attack Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
+| 716 | `env.aux2.decay.curve` | ENV 4 Decay Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
+| 717 | `env.aux2.release.curve` | ENV 4 Release Curve | Float | bip | -1.0 | 1.0 | 0.0 | oui | C | Lin | 5 |
 | 718 | `lfo1.delay` | LFO1 Delay | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Time | 5 |
 | 719 | `lfo1.rise` | LFO1 Rise | Float | s | 0.0 | 10.0 | 0.0 | oui | C | Time | 5 |
 | 720 | `lfo1.smooth` | LFO1 Smooth | Float | s | 0.0 | 1.0 | 0.0 | oui | C | Time | 5 |

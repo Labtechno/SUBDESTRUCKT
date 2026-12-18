@@ -142,10 +142,11 @@ git archive "$COMMIT" | tar -xf - -C "$src"
 cd "$src"
 stage "Préfixes T3 et T5, double génération"
 check_prefixes() {
-  test "$(head -n 742 source/core/ParamTable.inc | git hash-object --stdin)" = b24d3152ef31fea2cdf6d863f1c1399fdf973361
+  python3 tools/gen_params.py --check-table source/core/ParamTable.inc
+  test "$(head -n 742 source/core/ParamTable.inc | git hash-object --stdin)" = 0015d8e0b6504c6b59c3128998e64f93029f5d3b
   test "$(head -n 739 tests/core/expected_param_ids.txt | git hash-object --stdin)" = 1dfd83fc3fb45d20e78256c32e6e0b99d9a9ec08
   test "$(head -n 740 tests/host/expected_vst3_param_ids.txt | git hash-object --stdin)" = f703af1955f3d732fd41e32da26831d992a02ecb
-  test "$(head -n 788 source/core/ParamTable.inc | git hash-object --stdin)" = e80f06d83827ddc97ebd3ce30f9593264900d8a6
+  test "$(head -n 788 source/core/ParamTable.inc | git hash-object --stdin)" = 9cdc13c737a3cfaf7129272e847acefaae07655e
   test "$(head -n 785 tests/core/expected_param_ids.txt | git hash-object --stdin)" = ae6081433c70725031fda312ec82f3d8d2a3904f
   test "$(head -n 786 tests/host/expected_vst3_param_ids.txt | git hash-object --stdin)" = 2ec756ff0a6dc67abd0f520d2267e38f66f23dca
 }
@@ -299,7 +300,7 @@ inventory = {scope + ":" + key for scope, key in rows}
 prefix = b"".join(Path("tests/expected_results.txt").read_bytes().splitlines(keepends=True)[:692])
 if sha256(prefix).hexdigest() != "7f1e2a3a78de7732f17ea759202271c124f812eef8ea261eb2b82e7e09e97bb9":
     errors.append("inventaire historique modifié")
-u1 = {"wrapper:U1-" + key for key in ("VIE-01","VIE-02","RT-01","SON-01","ETAT-01")}
+u1 = {"wrapper:U1-" + key for key in ("VIE-01","VIE-02","RT-01","SON-01","ETAT-01","NOM-01")}
 historical = {key for key in inventory if key.startswith("wrapper:") and not key.startswith("wrapper:U1-")}
 if len(rows) != len(inventory) or {k for k in inventory if k.startswith("wrapper:U1-")} != u1:
     errors.append("doublon ou inventaire U1 inattendu")
@@ -347,7 +348,7 @@ gate = read(out / "gate.log")
 print("\nBarrière intégrale")
 print(gate, end="\n" if not gate.endswith("\n") else "")
 print("\nBilan Mac")
-for group, names, expected in (("Interface historique", historical, 340), ("Interface U1", u1, 5)):
+for group, names, expected in (("Interface historique", historical, 340), ("Interface U1", u1, 6)):
     passed = {k for k in names if status.get(k) == "PASS"}
     present = names & status.keys()
     print(group, len(present), "/", expected, "présents,", len(passed), "succès,",

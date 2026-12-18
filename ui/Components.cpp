@@ -51,6 +51,8 @@ std::string shortLabel(ParamId id) {
                                               "OP3", "OP4", "LFO1", "LFO2", "LFO3", "LFO4", "Follower1", "Follower2", "Follower3"};
   juce::StringArray t;
   t.addTokens(paramSpec(id).name, " ", "");
+  if (t.size() > 2 && t[0] == "ENV" && (t[1] == "1" || t[1] == "2" || t[1] == "3" || t[1] == "4"))
+    t.removeRange(0, 2);
   while (t.size() > 1 && prefixes.count(t[0].toStdString()) > 0) t.remove(0);
   return t.joinIntoString(" ").toStdString();
 }

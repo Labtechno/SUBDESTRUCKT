@@ -13,7 +13,7 @@ namespace {
 constexpr int kSimSteps = 2048;       // pas de simulation du moteur sur la fenêtre affichée
 constexpr float kHandleHit = 9.0f;    // rayon de prise d'un point
 constexpr float kCurveDragPx = 10.0f;  // course verticale qui choisit Linear / Exponential
-const char* const kEnvNames[5] = {"AMP", "WT", "FM", "AUX1", "AUX2"};
+const char* const kEnvNames[5] = {"AMP", "ENV 1", "ENV 2", "ENV 3", "ENV 4"};
 
 ParamId curveOf(int e) {
   return e == 0 ? ParamId::AmpCurve : static_cast<ParamId>(idx(ParamId::EnvWtCurve) + (e - 1) * (idx(ParamId::EnvFmDelay) - idx(ParamId::EnvWtDelay)));

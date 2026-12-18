@@ -1215,7 +1215,7 @@ class EngineeringView : public SpaceView {
     envelopeDelays_.setComponentID("eng.random.envelope_delays");
     envelopeDelays_.setToggleState(ctx_.random.includeEnvelopeDelays, juce::dontSendNotification);
     envelopeDelays_.setTooltip(juce::String::fromUTF8(
-        "Coché : RANDOMIZE, MUTATE et EVOLVE peuvent modifier les DELAY des enveloppes AMP, WT, FM, AUX1 et AUX2, "
+        "Coché : RANDOMIZE, MUTATE et EVOLVE peuvent modifier les DELAY des enveloppes AMP, ENV 1, ENV 2, ENV 3 et ENV 4, "
         "si la famille Envelopes est cochée et les paramètres déverrouillés. Décoché par défaut : seuls ces cinq délais "
         "sont exclus, les autres réglages d'enveloppe restent soumis aux familles et au contexte."));
     envelopeDelays_.onClick = [this] { ctx_.random.includeEnvelopeDelays = envelopeDelays_.getToggleState(); };

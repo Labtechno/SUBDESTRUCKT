@@ -110,7 +110,7 @@ void EnvelopeEditor::geometry(std::array<juce::Point<float>, 6>& p) const {
 
 void EnvelopeEditor::paint(juce::Graphics& g) {
   auto r = getLocalBounds().toFloat().reduced(1.0f);
-  static const char* names[5] = {"AMP", "WT", "FM", "AUX1", "AUX2"};
+  static const char* names[5] = {"AMP", "ENV 1", "ENV 2", "ENV 3", "ENV 4"};
   {  // monture Cybernetic HUD R1 à géométrie conservée (DB2-05) : poignées, gestes et zone d'édition inchangés
     sbd::r2::HudMount m;
     m.day = day::active(*this);

@@ -52,6 +52,28 @@ std::uint32_t numericId(const Str& stable) {
 
 bool automatic(int i) { return i >= 735 ? (i <= 741 || i == 781) : paramSpec(i).automatable; }
 
+// U1 A1. Référentiel du banc indépendant des noms publiés par le produit.
+struct EnvelopeName { Str previous, current; };
+const std::map<Str, EnvelopeName>& envelopeNames() {
+  static const auto names = [] {
+    std::map<Str, EnvelopeName> result;
+    const char* keys[]{"wt", "fm", "aux1", "aux2"};
+    const char* old[]{"WT", "FM", "AUX1", "AUX2"};
+    const struct { const char *id, *title; } fields[]{
+      {"delay","Delay"}, {"attack","Attack"}, {"hold","Hold"}, {"decay","Decay"},
+      {"sustain","Sustain"}, {"release","Release"}, {"curve","Curve"}, {"loop","Loop"},
+      {"trigger","Trigger"}, {"sync","Tempo Sync"}, {"attack.curve","Attack Curve"},
+      {"decay.curve","Decay Curve"}, {"release.curve","Release Curve"}};
+    for (int i = 0; i < 4; ++i) for (auto f : fields)
+      result.emplace(Str("env.") + keys[i] + "." + f.id,
+                     EnvelopeName{Str("ENV ") + old[i] + " " + f.title,
+                                  "ENV " + std::to_string(i + 1) + " " + f.title});
+    REQUIRE(result.size() == 52);
+    return result;
+  }();
+  return names;
+}
+
 PluginState playable() {
   auto s = defaultState();
   tensor::Pattern a;
@@ -174,7 +196,7 @@ void hosted(const char* bundle, const fs::path& out, int count) {
   std::map<std::uint32_t, int> names;
   for (int i = 0; i < kNumParams; ++i) REQUIRE(names.emplace(numericId(paramSpec(i).stableId), i).second);
   std::vector<juce::AudioProcessorParameter*> params;
-  int position = 0;
+  int position = 0, envelopes = 0;
   for (auto* q : p->getParameters()) {
     auto* hp = dynamic_cast<juce::HostedAudioProcessorParameter*>(q);
     REQUIRE(hp && q->getParameterIndex() == position);
@@ -187,10 +209,17 @@ void hosted(const char* bundle, const fs::path& out, int count) {
     if (found == names.end()) continue;
     const int i = found->second;
     REQUIRE(i == static_cast<int>(params.size()) && i < count);
-    REQUIRE(q->getName(256) == juce::String(paramSpec(i).name) && q->isAutomatable() == automatic(i));
+    Str expected = paramSpec(i).name;
+    const auto it = envelopeNames().find(paramSpec(i).stableId);
+    if (it != envelopeNames().end()) {
+      REQUIRE(expected == it->second.current);
+      if (count == 781) expected = it->second.previous;
+      ++envelopes;
+    }
+    REQUIRE(q->getName(256) == juce::String(expected) && q->isAutomatable() == automatic(i));
     params.push_back(q);
   }
-  REQUIRE(static_cast<int>(params.size()) == count);
+  REQUIRE(static_cast<int>(params.size()) == count && envelopes == 52);
   REQUIRE(observed(*p).params[power] == 0 && observed(*b).params[power] == 0);
   if (count == 782) {
     auto* key = params[781];
@@ -307,8 +336,20 @@ void registry() {
   for (int pass = 0; pass <= 2; ++pass) {
     if (pass) command({"python3", path(repo / "tools/gen_params.py"), "--output-root", path(fs::absolute("gen"))});
     for (const auto& f : files) {
-      const auto text = readBytes(repo / f.name);
+      auto text = readBytes(repo / f.name);
       REQUIRE(prefix(text, f.n + 1) == text);
+      if (&f == files) {
+        frozen(text, 742, "03b4d64e701c3a56ee5920676d81c42e1b9f2a5a0cfa0a6baad32cf760ca15be");
+        frozen(text, 788, "203d46eb7272503c3c100ef431609a6b69a1be13713ac58d4e04db8bd9ccabe9");
+        frozen(text, 789, "505741d015e3f0dc384ee52b9a8326f0ccc1880d049296fdb82f615991b72633");
+        // Rétablir seulement le troisième champ de chaque ligne attendue.
+        for (const auto& [id, name] : envelopeNames()) {
+          const Str key = ", \"" + id + "\", \"" + name.current + "\", ParamType::";
+          const auto at = text.find(key);
+          REQUIRE(at != Str::npos && text.find(key, at + 1) == Str::npos);
+          text.replace(at, key.size(), ", \"" + id + "\", \"" + name.previous + "\", ParamType::");
+        }
+      }
       frozen(text, f.n - 46, f.old735);
       frozen(text, f.n, f.old781);
     }
@@ -405,7 +446,27 @@ void host() {
   REQUIRE(!fs::equivalent(previousVst, currentVst));
   command({path(hostProgram), path(previousVst), path(old), "781"});
   command({path(hostProgram), path(currentVst), path(now), "782"});
-  REQUIRE(prefix(readBytes(now), 781) == readBytes(old) && prefix(readBytes(now), 782) == readBytes(now));
+  const auto current = readBytes(now);
+  REQUIRE(prefix(current, 782) == current);
+  auto common = prefix(current, 781);
+  for (const auto& [sid, name] : envelopeNames()) {
+    const Str key = "\t" + std::to_string(numericId(sid)) + "\t";
+    const auto at = common.find(key + name.current + "\t");
+    REQUIRE(at != Str::npos);
+    common.replace(at + key.size(), name.current.size(), name.previous);
+  }
+  REQUIRE(common == readBytes(old));
+
+  // L'ajout historique de tensor.enabled décale de 1 les seules positions
+  // des paramètres techniques. Vérifier leurs 2 081 lignes dans l'ordre.
+  std::istringstream previous(readBytes(old.string() + ".juce")), next(readBytes(now.string() + ".juce"));
+  Str a, b;
+  for (int i = 0; i < 2081; ++i) {
+    REQUIRE(std::getline(previous, a) && std::getline(next, b));
+    REQUIRE(a.rfind(std::to_string(i + 781) + "\t", 0) == 0);
+    REQUIRE(b == std::to_string(i + 782) + a.substr(a.find('\t')));
+  }
+  REQUIRE(!std::getline(previous, a) && !std::getline(next, b));
 }
 
 constexpr auto writer = "T2-REF-01";
@@ -1410,8 +1471,59 @@ void helpTest() {
   const Str en = "Turns on TENSOR notes and all four curves. When off, you can still play the keyboard and edit the patterns.";
   const auto csv = readBytes(repo / "docs/ARCH-UI-04-R2/P-BULLES-AIDE/R2P-TEXTES.csv");
   const auto table = readBytes(repo / "ui/r2/HelpTexts.inc");
-  frozen(csv, 1075, "18751b4291755b2bb304aaa7a183ce37f73489b3d042d23cd915c6eb60edf139");
-  frozen(table, 1076, "58727f8454d0e188feabf2e6c57110f10d6c4b0d6d6bfbc4addaee7d02e88d92");
+  // Les deux originaux sont reconstruits en mémoire, sans régénérer les aides.
+  const auto original = [](const Str& data, bool compiled) {
+    std::istringstream input(data);
+    Str line, result;
+    std::map<Str, int> targets;
+    const char* keys[]{"wt", "fm", "aux1", "aux2"};
+    const char* old[]{"WT", "FM", "AUX1", "AUX2"};
+    for (int i = 0; i < 4; ++i) {
+      const Str key = keys[i];
+      for (const auto& entry : envelopeNames())
+        if (entry.first.rfind("env." + key + ".", 0) == 0) targets.emplace(entry.first, i);
+      targets.emplace("ui.sd.env_screen." + key, i);
+      targets.emplace("ui.sd.grip.env_" + key, i);
+    }
+    REQUIRE(targets.size() == 60);
+    int engineering = 0;
+    while (std::getline(input, line)) {
+      const auto replaceOnce = [&](const Str& from, const Str& to) {
+        const auto pos = line.find(from);
+        REQUIRE(pos != Str::npos && line.find(from, pos + 1) == Str::npos);
+        line.replace(pos, from.size(), to);
+      };
+      Str ref;
+      if (!compiled) ref = line.substr(0, line.find(';'));
+      else if (line.rfind("SBD_HELP_TEXT(\"", 0) == 0) {
+        const auto start = line.find('"') + 1;
+        ref = line.substr(start, line.find('"', start) - start);
+      }
+      const auto target = targets.find(ref);
+      if (target != targets.end()) {
+        const int i = target->second;
+        const Str name = "ENV " + std::to_string(i + 1);
+        if (!compiled) replaceOnce("ENVELOPES › " + name + ";", Str("ENVELOPES › ") + old[i] + ";");
+        replaceOnce((compiled ? "d\\342\\200\\231" : "d’") + name, Str("de l'enveloppe ") + old[i]);
+        replaceOnce(name + " ", Str(old[i]) + " envelope ");
+        targets.erase(target);
+      } else if (ref == "ui.eng.random.envelope_delays") {
+        replaceOnce("AMP, ENV 1, ENV 2, ENV 3 et ENV 4", "AMP, WT, FM, AUX1 et AUX2");
+        replaceOnce("AMP, ENV 1, ENV 2, ENV 3 and ENV 4", "AMP, WT, FM, AUX1 and AUX2");
+        ++engineering;
+      }
+      result += line + "\n";
+    }
+    REQUIRE(targets.empty() && engineering == 1);
+    return result;
+  };
+  frozen(csv, 1076, "3ea3a3e6abe052aa1b469600611650a9c7d3e01977dd65a83eb9858fa608b41a");
+  frozen(table, 1077, "1243aaa9008c2c5683abe946b0e8b504919a972f7bb198909be64d10ead708ca");
+  const auto oldCsv = original(csv, false), oldTable = original(table, true);
+  frozen(oldCsv, 1076, "46f8d2df27f68d21af306b109041784e5fde27340633ca0e7429892bc05c2e48");
+  frozen(oldTable, 1077, "181c9e489b2957c7a684410463cb0d7f704a21ab270633c95ae6a2795b0a0317");
+  frozen(oldCsv, 1075, "18751b4291755b2bb304aaa7a183ce37f73489b3d042d23cd915c6eb60edf139");
+  frozen(oldTable, 1076, "58727f8454d0e188feabf2e6c57110f10d6c4b0d6d6bfbc4addaee7d02e88d92");
   REQUIRE(prefix(csv, 1076) == csv && prefix(table, 1077) == table);
   const auto last = csv.substr(prefix(csv, 1075).size());
   const auto fields = juce::StringArray::fromTokens(juce::String(last).trimEnd(), ";", "\"");

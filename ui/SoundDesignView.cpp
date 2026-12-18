@@ -412,7 +412,7 @@ class SoundDesignView : public SpaceView, public SoundProbe {
         wtChain_(c, 0),
         fmChain_(c, 1),
         glChain_(c, 2),
-        env_(c, nomenclatureText("sound.mod.env", nomen::kTitle, "ENVELOPPES"), tok::mod, {"AMP", "WT", "FM", "AUX1", "AUX2"}, envGroups),
+        env_(c, nomenclatureText("sound.mod.env", nomen::kTitle, "ENVELOPPES"), tok::mod, {"AMP", "ENV 1", "ENV 2", "ENV 3", "ENV 4"}, envGroups),
         lfo_(c, "LFO", tok::mod, {"LFO1", "LFO2", "LFO3", "LFO4"}, lfoGroups),
         rnd_(c, nomenclatureText("sound.mod.rnd", nomen::kTitle, juce::String::fromUTF8("ALÉATOIRE · CHAOS · SUIVEURS")), tok::mod, {""}, rndGroups),
         envEd_(c),

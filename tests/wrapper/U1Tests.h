@@ -722,11 +722,55 @@ struct Tour {
   }
 };
 
+// U1 A1. Empreintes ordonnées des couples clé/nom calculées depuis 537aa8b4
+// avec les seules substitutions décidées, y compris les témoins inchangés AMP.
+inline void parameterNames() {
+  auto p = std::make_unique<Processor>();
+  U1_REQUIRE(kNumParams == 782 && kNumSoundParams == 735 && p->getParameters().size() == kNumParams);
+  std::string params, sources;
+  const char* keys[]{"env.wt", "env.fm", "env.aux1", "env.aux2"};
+  std::array<int, 4> counts{};
+  for (int i = 0; i < kNumParams; ++i) {
+    const auto& spec = paramSpec(i);
+    const auto* param = p->parameters().param(i);
+    U1_REQUIRE(param && param == p->getParameters()[i] && param->getParameterIndex() == i);
+    U1_REQUIRE(param->getParameterID() == spec.stableId && param->getName(256) == spec.name);
+    const std::string key = spec.stableId, name = spec.name;
+    params += key + "\t" + name + "\n";
+    for (size_t j = 0; j < counts.size(); ++j) {
+      if (key.rfind(std::string(keys[j]) + ".", 0) != 0) continue;
+      const auto prefix = "ENV " + std::to_string(j + 1) + " ";
+      U1_REQUIRE(name.rfind(prefix, 0) == 0 && ui::shortLabel(static_cast<Id>(i)) == name.substr(prefix.size()));
+      for (int width : {4, 5, 6, 8, 12, 16, 24})
+        U1_REQUIRE(param->getName(width).toStdString() == name.substr(0, size_t(width)));
+      ++counts[j];
+    }
+  }
+  for (int count : counts) U1_REQUIRE(count == 13);
+  U1_REQUIRE(digest(params) == "0d171a6c000ea2a7fbf76d8c836521161d9b14050f5ceec07136591611950c79");
+  for (int i = 0; i < kNumModSources; ++i) {
+    const auto s = static_cast<ModSource>(i);
+    const std::string key = modSourceName(s), label = modSourceLabel(s);
+    ModSource restored{};
+    U1_REQUIRE(modSourceFromName(key, restored) && restored == s);
+    sources += key + "\t" + label + "\n";
+    if (s >= ModSource::EnvWt && s <= ModSource::EnvAux2) {
+      const auto j = i - int(ModSource::EnvWt);
+      U1_REQUIRE(key == keys[j] && label == "ENV " + std::to_string(j + 1));
+      U1_REQUIRE(!modSourceBipolar(s) && modSourceAudioStage(s) == -1);
+    }
+  }
+  U1_REQUIRE(digest(sources) == "f5f1d2f25fecdae39b03f157201e1cd4c4042280f7c94b49f3ef62396082a8d6");
+}
+
 inline void run() {
   const auto attempt = [](auto&& f, std::string& diagnostic) {
     try { f(); return true; }
     catch (const std::exception& e) { diagnostic = e.what(); return false; }
   };
+  std::string nameError;
+  const bool names = attempt(parameterNames, nameError);
+  tk::result("U1-NOM-01", names, "%s", names ? "782 identifiants, 52 noms longs et courts, 4 sources, AMP intact" : nameError.c_str());
   std::string accessError, stateError, audioError;
   const bool access = attempt([] { visibility(); scalarTests(); }, accessError);
   const bool state = attempt(states, stateError);
