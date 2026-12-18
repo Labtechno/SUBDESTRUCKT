@@ -2090,3 +2090,15 @@ elle vérifie anciens noms avant, nouveaux noms après et identité de tout le r
 cherche une autre méthode. ») ; réponse : « Oui, adapter (Recommandé) ». Décision : tests/t5b/Editor.cpp s'ajoute à la
 liste fermée de A1 pour ces deux seules adaptations, déclarées dans REMISE-EN-ORDRE-CI.md ; aides et table modifiées en
 place, nom par nom, sans relancer le générateur historique ; tout autre contenu identique à l'octet près.
+
+15 h 55, message du propriétaire : relais du rapport de Codex, A1 suspendu. Dans tools/gen_params.py, le tableau
+ENVELOPES prévu par le plan ne fournit que 20 des 52 noms ; les 32 autres viennent d'une seconde liste (ligne 103,
+libellés WT, FM, AUX1, AUX2) ; le contrôle de génération a refusé le premier nom inattendu avant toute écriture ;
+proposition : remplacer seulement ces quatre libellés par 1, 2, 3 et 4. Décision rapportée : « Attendre la relecture de
+Claude ». Relecture de Claude : correction nécessaire et minimale, même fichier que celui de la liste fermée. Question à
+cocher, posée vers 15 h 56 : « Codex a trouvé dans l'outil qui fabrique la liste des réglages une 2e liste de noms
+d'enveloppes (WT, FM, AUX1, AUX2) oubliée par le plan. Il remplace seulement ces 4 mots par 1, 2, 3, 4, rien d'autre. On
+l'autorise ? » (options « Oui, l'autoriser (Recommandé) » : « Sans ça, 32 des 52 noms resteraient anciens. Codex reprend
+A1. », « Non » : « A1 reste suspendu. ») ; réponse : « Oui, l'autoriser (Recommandé) ». Décision : dans
+tools/gen_params.py, la seconde liste (ligne 103) est ajoutée à la liste fermée de A1, pour ces quatre libellés seulement ;
+clés et logique inchangées.
