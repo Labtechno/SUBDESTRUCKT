@@ -5,6 +5,7 @@
 #include "ui/HelpBubbles.h"
 #include "core/PresetOps.h"
 #include "core/TensorComposition.h"
+#include "support/TensorTestAccess.h"
 #include "support/TensorPatterns.h"
 #include <chrono>
 #include <filesystem>
@@ -55,9 +56,21 @@ int main(int argc, char** argv) try {
   }
   require(p->applyPresetState(state, bank[preset].first.name), "chargement");
   p->setQuality(Quality::Normal);
+  // Le preset charge le son seul. Installer séparément le projet sans
+  // réarmer les réglages de son neutralisés par le chargement du preset.
+  auto project = p->snapshotState();
+  project.tensor = state.tensor;
+  project.params[ParamId::TensorEnabled] = state.params[ParamId::TensorEnabled];
+  require(p->applyState(project), "projet TENSOR");
   p->setPlayHead(&host);
   p->prepareToPlay(rate, n);
-  require(p->engine().setup().supported && p->snapshotState().params.flag(ParamId::TensorEnabled) == active, "préparation");
+  require(p->engine().setup().supported, "préparation");
+  const auto installed = p->snapshotState();
+  require(installed.params.flag(ParamId::TensorEnabled) == active, "interrupteur TENSOR");
+  require(installed.tensor == state.tensor, "mémoire TENSOR");
+  require(installed.mod == state.mod, "liaisons TENSOR");
+  bool emitted = false;
+  unsigned curves = 0;
   std::unique_ptr<juce::AudioProcessorEditor> editor(view == -1 ? p->createEditor() : nullptr);
   require(view != -1 || editor, "éditeur");
   std::ofstream out(argv[6], std::ios::binary);
@@ -84,6 +97,12 @@ int main(int argc, char** argv) try {
     const auto start = Clock::now();
     p->processBlock(audio, midi);
     const auto end = Clock::now();
+    // Lire le pont après le chronométrage sur les deux arbres.
+    const auto& bridge = TensorTestAccess::bridge(p->engine());
+    emitted |= bridge.emitted() == 48 || bridge.emitted() == 72;
+    for (int c = 0; c < 4; ++c)
+      if (bridge.output().curves[c] != 0) curves |= 1u << c;
+    if (!active) require(!bridge.batches() && bridge.emitted() == -1 && !curves, "activité TENSOR sur OFF");
     if (i >= 256) times[i-256] = std::chrono::duration_cast<std::chrono::nanoseconds>(end-start).count();
 #ifdef U1M_CANDIDATE
     int dates = 0;
@@ -103,6 +122,7 @@ int main(int argc, char** argv) try {
       }
     }
   }
+  if (active) require(emitted && curves == 15, "notes ou courbes TENSOR absentes");
   require(sound, "silence");
   if (!proof) for (auto v : times) out << v << '\n';
   out.close();

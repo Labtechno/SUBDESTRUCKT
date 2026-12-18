@@ -4,6 +4,7 @@
 #include "ui/HelpBubbles.h"
 #include "core/PresetOps.h"
 #include "core/TensorComposition.h"
+#include "tests/support/TensorTestAccess.h"
 #include <filesystem>
 #include <fstream>
 #include <set>
@@ -109,9 +110,20 @@ void render(const fs::path& dir, int rate, int block, Quality quality, int scene
   }
   REQUIRE(p->applyPresetState(state, preset.first.name));
   p->setQuality(quality);
+  // Le preset charge le son seul. Installer séparément le projet sans
+  // réarmer les réglages de son neutralisés par le chargement du preset.
+  auto project = p->snapshotState();
+  project.tensor = state.tensor;
+  project.params[ParamId::TensorEnabled] = state.params[ParamId::TensorEnabled];
+  REQUIRE(p->applyState(project));
   p->setPlayHead(&host);
   p->prepareToPlay(rate, block);
   REQUIRE(p->engine().setup().supported && p->quality() == quality);
+  const auto installed = p->snapshotState();
+  REQUIRE(installed.params.flag(ParamId::TensorEnabled) == tensorOn);
+  REQUIRE(installed.tensor == state.tensor);
+  REQUIRE(installed.mod == state.mod);
+  bool emitted = false;
   const Str id = std::to_string(rate) + "-" + std::to_string(block) + "-" +
                  std::to_string(int(quality)) + "-" + std::to_string(scene);
   std::ofstream raw(dir / (id + ".raw"), std::ios::binary), saved(dir / (id + ".state"));
@@ -126,6 +138,10 @@ void render(const fs::path& dir, int rate, int block, Quality quality, int scene
       PluginState restored;
       Str error;
       REQUIRE(decodeState(bytes, restored, error));
+      if (scope == StateScope::Daw) {
+        REQUIRE(restored.params.flag(ParamId::TensorEnabled) == tensorOn);
+        REQUIRE(restored.tensor == state.tensor);
+      }
       saved << bytes << encodeState(restored, "U1M", scope);
       REQUIRE(!decodeState("invalid\n" + bytes, restored, error));
       saved << error << '\n';
@@ -164,6 +180,9 @@ void render(const fs::path& dir, int rate, int block, Quality quality, int scene
     if (next != wanted) { REQUIRE(channel.request(next)); wanted = next; }
 #endif
     p->processBlock(audio, midi);
+    const auto& bridge = TensorTestAccess::bridge(p->engine());
+    emitted |= bridge.emitted() == 54;
+    if (!tensorOn) REQUIRE(!bridge.batches() && bridge.emitted() == -1 && bridge.output().gate == 0);
 #ifdef U1M_CANDIDATE
     if (scene != 6) {
       int dates = 0;
@@ -183,6 +202,7 @@ void render(const fs::path& dir, int rate, int block, Quality quality, int scene
     }
     pos += n;
   }
+  REQUIRE(emitted == tensorOn);
   REQUIRE(audible);
 #ifdef U1M_CANDIDATE
   REQUIRE((channel.losses() > 0) == (scene == 6));
