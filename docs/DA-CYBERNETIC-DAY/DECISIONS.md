@@ -1760,3 +1760,13 @@ décisions versées à 8 h 50. Les quatre documents sont corrigés ; les répons
 sur l'effort qui consomme temps et token ». Réponse de Claude, après lecture de la documentation d'OpenAI du jour :
 conseil de réglage remis au propriétaire (modèle et effort selon le type de travail). Le choix du modèle et de l'effort de
 Codex appartient au propriétaire ; aucune décision enregistrée.
+
+8 h 57, message du propriétaire : « codex peut-il changer ces modèle tout seul en fonction des tâche qu'il réalise ?
+j'aimerais qu'il le fasse ». Réponse de Claude, d'après la documentation d'OpenAI : Codex ne change pas seul le modèle de
+la conversation principale ; il peut confier des tâches à des sous-agents réglés chacun avec leur modèle et leur effort.
+Question à cocher : « Je fais préparer par Codex ces deux sous-agents (« moteur » en Astra High, « rapide » en Sol), un
+seul à la fois, avec les règles du projet ? Ce sont deux petits fichiers de réglage dans le dépôt, sans toucher au
+produit. » (options « Oui, préparez-les (Recommandé) » : « Codex vous montre les fichiers avant de les envoyer. Vous pouvez
+revenir en arrière à tout moment. », et « Non, je change à la main » : « Rien n'est installé. Vous changez le modèle dans
+Codex quand le travail change. ») ; réponse : « Non, je change à la main ». Décision : aucun sous-agent, aucun fichier de
+réglage de Codex dans le dépôt ; le propriétaire choisit lui-même le modèle et l'effort de Codex.
