@@ -255,14 +255,13 @@ Mode d'emploi :
 | | VIA AMT : seulement avec une source VIA | VIA AMT: only with a VIA source |
 | | COURBE (carte) | CURVE |
 | | CUSTOM : points à glisser dans l’écran (vue COURBE) | CUSTOM: drag the points in the screen (CURVE view) |
+| Réseau dense (V3) | + {N} autres | + {N} more |
+| | replier | collapse |
+| | {n} RÉGLAGES · {m} LIAISONS | {n} SETTINGS · {m} LINKS |
 
 La raison d'une liaison inactive (exemple de la maquette : « Liaison 6 inactive : ENV 1 ATTACK n’accepte pas le rythme
 AUDIO (CONTROL seulement). ») reprend le texte que le produit donne déjà pour cette raison ; s'il n'existe pas en anglais,
 le plan le propose (point 6 de la consigne).
-
-| Réseau dense (V3) | + {N} autres | + {N} more |
-| | replier | collapse |
-| | {n} RÉGLAGES · {m} LIAISONS | {n} SETTINGS · {m} LINKS |
 
 ## 9. Textes d'exemple qui dépendent d'une valeur
 
