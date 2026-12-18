@@ -2284,3 +2284,11 @@ Vérification de Claude : LVL, PAN, MUTE et ENABLE sont des paramètres indépen
 Question : « Page FM : faut-il, comme pour WAVETABLE, étaler ses sous-onglets et ses boutons de vue sur toute la largeur (chacun sa part, cliquable partout), et dégager les noms au-dessus des boutons pour que les anneaux de modulation restent visibles ? »
 Réponse du propriétaire : « Oui, comme WAVETABLE (Recommandé) ».
 Décision : envoi A3 autorisé (consigne CONSIGNE-CODEX-U1-A3.md), bulles relues d'abord ; A4 à A7 non autorisés.
+
+### 18 décembre 2026, 23 h 29 · A2 publication par le propriétaire, A3 bulles FM validées
+Rapport de Codex (23 h 28) : publication A2 interrompue par le contrôle automatique de son outil, aucun commit publié, branche distante à 057d6770 ; après rebase, commits locaux c336e1a2, dd25c61d (mesuré, arbres produit et tests identiques à 59f7a9c7, vérifié par Claude) et f5678455. A3 temps 1 : U1-A3-BULLES.md, 100 éléments, 109 lignes bilingues (37 reprises, 9 modifiées, 63 nouvelles), Q5, coulisses et écartement des boules intégrés ; aucun code A3.
+Relecture de Claude : noms d'onglets conformes au lexique (NETWORK · TUNING & SOURCE · PLAY & MIX) ; gestes du réseau repris de l'existant (« comme aujourd'hui », notes de FM) ; Q5 conforme à la décision de 23 h 16 ; aucun jargon relevé.
+Commande proposée au propriétaire pour publier A2 lui-même : cd ~/DEV/SUBDESTRUCKT && git push.
+Question : « Les 109 bulles d'aide de la page FM (français et anglais), relues par Claude : on les valide pour que Codex code la page ? »
+Réponse du propriétaire : « Oui, valider (Recommandé) ».
+Décision : bulles de U1-A3-BULLES.md validées telles que proposées ; temps 2 de A3 autorisé.

@@ -74,3 +74,13 @@ toujours signalé s'il réapparaît.
 Après le temps 1 : bloc « RAPPORT POUR CLAUDE » avec le lien du document des bulles. Après le temps 2 : SHA, fichiers,
 contrôles (anciens et U1 comptés à part), passage Mac, adaptations sans arrêt listées, commande d'essai, demande de
 publication.
+
+## Complément du 18 décembre 2026, 23 h 29 · bulles validées, temps 2 autorisé
+
+Réponse du propriétaire : « Oui, valider (Recommandé) ».
+
+- Bulles de `U1-A3-BULLES.md` validées telles que proposées ; verse le document au dépôt avec le code.
+- **Publication A2** : le propriétaire envoie lui-même les commits A2 (`git push`). Ne republie pas A2 ; après son envoi,
+  `git pull --rebase` et vérifie que la branche distante contient c336e1a2, dd25c61d et f5678455.
+- Temps 2 : code de la page FM selon la consigne ci-dessus, jusqu'au passage Mac conforme, rapport, commande d'essai
+  (try_workflow_macos.sh) et demande de publication.
