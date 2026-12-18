@@ -118,3 +118,7 @@ Liste fermée, critères et preuves : [REFONTE-UI/U1-MOTEUR1-DOSSIER.md](REFONTE
 `d1f7f359` (`0b113ff8` à `537aa8b4`), autorisés au préalable par le feu vert du 18 décembre vers 11 h 54 (décisions citées
 dans `DA-CYBERNETIC-DAY/DECISIONS.md`) ; `plugin/` et `ui/` inchangés. Validé par le propriétaire le 18 décembre 2026 vers
 14 h 40 : « Oui, valider (Recommandé) ». `V1-DSP-FINAL-LOCK.md` est mis à jour : § 13, nouvelle référence du verrou.
+
+## Proposition du 18 décembre 2026 · U1 A1 · en attente de validation
+
+Le § 13 reste en vigueur. La proposition de § 14 porte sur le commit local `65164c73a3551dbe7f33f124b2e693e9ad08c98e`. Les [56 noms et preuves](REFONTE-UI/U1-A1-RAPPORT.md) sont limités aux noms affichés des paramètres et des sources des quatre enveloppes. Les clés, indices, domaines, valeurs par défaut, crans, automatisations, états et calculs restent identiques. Premier passage ebd23023-1 refusé, puis 65164c73-1 conforme après les adaptations de LBL-TABLE et T5-BIND-01 autorisées à 16 h 29. Aucun changement de produit entre les deux passages.

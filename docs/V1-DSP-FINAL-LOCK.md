@@ -263,3 +263,9 @@ A7, sur autorisation séparée. Les réserves des § 2, § 3 et § 9 à § 12 re
 de `source/` exige toujours un rapport distinct et une autorisation préalable du propriétaire ; celle de `plugin/`, sa
 décision explicite. Contrôle de non-modification pour les missions suivantes : `git diff 537aa8b4 -- source/ plugin/`
 vide, hors changements autorisés du lot en cours (remplace la référence `d1f7f359` du § 12).
+
+## 14. Proposition du 18 décembre 2026 · U1 A1 · non validée
+
+La référence active demeure le § 13 (`537aa8b4`). Le commit local `65164c73a3551dbe7f33f124b2e693e9ad08c98e` est proposé pour la seule modification des noms affichés de 52 paramètres dans `source/core/ParamTable.inc` et de quatre sources dans `source/core/ModMatrix.cpp`. ENV WT, ENV FM, ENV AUX1 et ENV AUX2 deviennent ENV 1, ENV 2, ENV 3 et ENV 4. AMP reste inchangé. Aucun changement de clé stable, d’ordre, de format d’état, de paramètre VST3 hors nom ni de son.
+
+Arbre candidat `source/` = `33870d8b92718abfaa776f80e85f50178d0959ec`. Arbre `plugin/` inchangé = `c2086c9fe2556532861b8a1a475095006c0ab23c`. [Rapport distinct et liste des noms](REFONTE-UI/U1-A1-RAPPORT.md), [passage Mac conforme](TENSOR/PASSAGES-MAC/65164c73-1/resultats.txt). Aucun déplacement du verrou avant validation explicite du propriétaire.
