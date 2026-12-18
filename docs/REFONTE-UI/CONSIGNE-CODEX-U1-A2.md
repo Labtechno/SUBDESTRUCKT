@@ -96,3 +96,12 @@ Réponse du propriétaire : « Oui, comme la maquette (Recommandé) ».
 - Commandes, flèches, actions et navigation générale inchangées. Contrôler centres, bords, intervalles, clavier, bulles, état et historique à chaque zoom, avec et sans Inspector.
 - La règle de recalage de 19 h 12 reste valable. Tout autre changement de zone de clic ou de geste : arrêt.
 - Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.
+
+## Complément du 18 décembre 2026, 19 h 32 · grisé des axes inactifs et règle des comportements validés
+
+Réponses du propriétaire : « Oui, griser (Recommandé) » et « Oui, sans s'arrêter (Recommandé) ».
+
+- **WT-AXIS-OFF** : correction proposée au rapport autorisée. X, Y et Z de WAVETABLE sur OFF seulement : assombrir le dégradé du centre selon la teinte inactive existante. Rendu actif, zones, gestes, valeurs, PERFORMANCE et seuils inchangés. Refaire intégralement WT-AXIS-OFF et comparer les captures actives à l'identique.
+- **Règle pour toute la suite de U1** : un comportement déjà validé et vérifié par un ancien contrôle (grisé, verrou, aide, etc.), perdu sur une page migrée, se rétablit **à l'identique, sans arrêt**, dans `ui/` seulement. Le contrôle et ses seuils ne changent pas. Déclarer et lister au rapport. Toute nouveauté, ou tout écart qui demanderait de modifier un contrôle ou un seuil : arrêt.
+- Les règles des bulles (18 h 48) et du recalage (19 h 12) restent valables.
+- Reprends le temps 2 jusqu'au passage Mac conforme et à la commande d'installation.

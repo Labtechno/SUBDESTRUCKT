@@ -2215,3 +2215,11 @@ Rapport de Codex (19 h 19) : ORDER corrigé (19 pixels de chevauchement avant, 1
 Question : « Codex étale les sous-onglets (TABLE & POSITION, TRANSFORM, TUNE & LEVEL) et les boutons WAVE, HARMONICS, 3D sur toute la largeur, comme sur la maquette, zones de clic comprises ? »
 Réponse du propriétaire : « Oui, comme la maquette (Recommandé) ».
 Décision : correction proposée au rapport U1-A2-RAPPORT.md autorisée, pour WAVETABLE seulement : trois rectangles de largeur égale par rangée, utilisés à la fois pour le dessin, le focus, les clics et les bulles ; commandes, flèches et actions conservées ; navigation générale inchangée.
+
+### 18 décembre 2026, 19 h 32 · A2 WAVETABLE, grisé des axes inactifs et règle des comportements validés
+Rapport de Codex (19 h 31) : navigation WAVETABLE conforme aux contrôles ciblés (centres de référence 1/6 avant, 6/6 après ; 288 clics, 576 contrôles des bulles, 96 contrôles du focus ; état sonore et historique inchangés). Arrêt sur WT-AXIS-OFF : FAIL, 16 échecs sur 163 contrôles ; X, Y et Z sont verrouillés sur OFF mais leur centre reste trop clair (0,807 à 0,881 pour une limite stricte de 0,65) ; PERFORMANCE conforme. Correction de teinte, hors règle de recalage. Réponse du propriétaire chez Codex : « Attendre la relecture de Claude (Recommandé) ».
+Question 1 : « Codex grise le centre des boutons X, Y et Z quand ils sont sur OFF, avec le gris déjà utilisé dans PERFORMANCE ? »
+Réponse du propriétaire : « Oui, griser (Recommandé) ».
+Question 2 : « Règle pour la suite de SOUND DESIGN : quand la nouvelle page oublie un comportement déjà validé (un grisé, un verrou, une aide…), Codex le remet à l'identique sans s'arrêter et le signale ? »
+Réponse du propriétaire : « Oui, sans s'arrêter (Recommandé) ».
+Décisions : correction proposée au rapport U1-A2-RAPPORT.md autorisée (dans ContinuousControl::paint, pour X, Y et Z de WAVETABLE sur OFF seulement, dégradé du centre assombri selon la teinte inactive existante ; rendu actif, zones, gestes, valeurs, PERFORMANCE et seuils inchangés). Règle permanente pour U1 : un comportement déjà validé et vérifié par un ancien contrôle, perdu sur une page migrée, est rétabli à l'identique sans arrêt, dans ui/ seulement, sans modifier le contrôle ni ses seuils, déclaré et signalé au rapport ; toute nouveauté arrête le travail.
