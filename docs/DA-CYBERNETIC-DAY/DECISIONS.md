@@ -1973,3 +1973,15 @@ Chain.h, Chain.cpp, ModSources.h), aucun dans plugin/, seize critères définis 
 par envoi. Vérification de Claude vers 11 h 53 : 6d5b96cc ne contient que des documents ; source/ et plugin/ inchangés
 face à d1f7f359 ; tests/known_failures.txt et le registre des critères retirés inchangés. Relecture versée dans
 U1-PLAN-RELECTURE.md.
+
+Question à cocher, posée vers 11 h 53 après explication du lot (points d'écoute à huit endroits, le moteur regarde sans
+modifier, son identique au bit près, presets, morceaux et automation inchangés, charge aux limites de TENSOR, P3 en
+premier, 3 à 7 jours) : « Feu vert pour l'envoi moteur 1 ? Codex ajoute au moteur les 8 points d'écoute, avec preuve d'un
+son identique au bit près, sans changer les presets ni la charge. Il s'arrête au moindre écart. Les pages viennent après,
+avec un nouvel accord. » (options « Oui, feu vert (Recommandé) » : « Codex commence par les courbes PROCESS. 3 à 7
+jours. », « Pas encore » : « Rien ne bouge ; dites-moi ce qui vous retient. ») ; réponse : « Oui, feu vert
+(Recommandé) ». Décision : **autorisation de modifier source/ pour le seul lot moteur 1**, dans la liste fermée du dossier
+docs/REFONTE-UI/U1-MOTEUR1-DOSSIER.md (six fichiers de source/, zéro dans plugin/ et ui/), avec ses seize critères, ses
+arrêts et son rapport distinct ; envoi du produit sur la branche après les deux preuves du dossier (banc autonome et
+passage Mac conformes) ; l'amendement du verrou (§ 13 proposé) demandera une validation séparée du propriétaire après le
+rapport ; aucune page U1 (A0 à A7) n'est autorisée par cette réponse.
