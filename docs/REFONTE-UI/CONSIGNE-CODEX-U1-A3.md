@@ -95,7 +95,7 @@ Réponses du propriétaire : « Oui, descendre YOU (Recommandé) » et « Oui, s
 - Publication A2 : le propriétaire envoie lui-même (`git push`). Ne la republie pas ; vérifie-la ensuite.
 - Poursuis le temps 2 jusqu'au passage Mac conforme.
 
-## Complément du 19 décembre 2026, 23 h 59 · petits cadrans à 32 px fixes
+## Complément du 18 décembre 2026, 23 h 59 · petits cadrans à 32 px fixes
 
 Réponse du propriétaire : « 32 px, le minimum utile (Recommandé) ».
 
