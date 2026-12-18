@@ -2096,7 +2096,7 @@ ENVELOPES prévu par le plan ne fournit que 20 des 52 noms ; les 32 autres vienn
 libellés WT, FM, AUX1, AUX2) ; le contrôle de génération a refusé le premier nom inattendu avant toute écriture ;
 proposition : remplacer seulement ces quatre libellés par 1, 2, 3 et 4. Décision rapportée : « Attendre la relecture de
 Claude ». Relecture de Claude : correction nécessaire et minimale, même fichier que celui de la liste fermée. Question à
-cocher, posée vers 15 h 56 : « Codex a trouvé dans l'outil qui fabrique la liste des réglages une 2e liste de noms
+cocher, posée vers 15 h 55 : « Codex a trouvé dans l'outil qui fabrique la liste des réglages une 2e liste de noms
 d'enveloppes (WT, FM, AUX1, AUX2) oubliée par le plan. Il remplace seulement ces 4 mots par 1, 2, 3, 4, rien d'autre. On
 l'autorise ? » (options « Oui, l'autoriser (Recommandé) » : « Sans ça, 32 des 52 noms resteraient anciens. Codex reprend
 A1. », « Non » : « A1 reste suspendu. ») ; réponse : « Oui, l'autoriser (Recommandé) ». Décision : dans
