@@ -1669,3 +1669,30 @@ quoi par defaut ? Je sais que AMP est sur le global ». Même réponse, revérif
 ENV 2 (anciens noms : ENV WT et ENV FM) ne sont reliées à rien par défaut, l'état initial n'a aucune liaison de modulation
 (0 sur 64) ; AMP est câblée en dur sur le volume des deux moteurs, avant leurs chaînes. Aucune décision nouvelle.
 
+2 h 16, message du propriétaire : « Oula il y a eu un problème de chronologie des messages tu as toujours tout le travail
+qu on fait ? ». Réponse de Claude, après vérification : oui ; les 18 écrans validés et toutes les décisions jusqu'aux noms
+des onglets (2 h 08) sont enregistrés et envoyés sur la branche ; le fil de conversation de Claude est reparti de 1 h 06,
+il a donc relu le journal et les notes des pages ; un message envoyé après le choix des noms d'onglets ne lui serait pas
+parvenu.
+
+Questions à cocher (réponses vers 2 h 22) : « SOUND DESIGN est dessiné. Pour le coder, par quoi Codex commence-t-il ? (Ce
+choix joue sur le calendrier.) » (options « Un plan d'abord (Recommandé) » : « Il vérifie que tout est faisable sans
+toucher au moteur et chiffre la durée ; aucun code avant votre accord ; une étape de plus », et « Coder tout de suite ») ;
+réponse : « Un plan d'abord (Recommandé) ». « Sur la carte des ondes, le bouton TRACER (dessiner une trajectoire) demande un
+chantier moteur à part, pas encore autorisé. En attendant, dans le plugin, que fait-on de ce bouton ? » (options « Ne pas
+l'afficher (Recommandé) » : « Il apparaîtra quand la fonction existera », et « L'afficher en pointillé ») ; réponse : « Ne
+pas l'afficher (Recommandé) ». « Chaque maquette porte, en bas, quelques lignes grises d'explication (exemple : « Clic sur
+une case : X et Y vont à cette onde »). Dans le plugin, où vont ces explications ? » (options « Dans les bulles d'aide » :
+« L'écran reste épuré ; l'explication apparaît au survol », « À l'écran, en anglais », « Nulle part ») ; réponse : « Dans
+les bulles d'aide ». Décisions : Codex commence par un plan, aucun code avant l'accord du propriétaire ; le bouton TRACER
+n'est pas affiché tant que la fonction n'existe pas (chantier moteur à part, non autorisé) ; les lignes grises
+d'explication du bas des maquettes ne sont pas affichées à l'écran, leur contenu va dans les bulles d'aide.
+
+Vers 2 h 30, consigne de Codex pour le lot U1 rédigée par Claude (docs/REFONTE-UI/CONSIGNE-CODEX-U1.md : plan de codage,
+aucun code) avec le lexique français → anglais (docs/REFONTE-UI/U1-LEXIQUE-EN.md). Constats de Claude à la relecture,
+signalés au propriétaire : dans la maquette validée U1-PROCESS-ONGLET3-V1.png, le module S2 Spectral Freeze ne montre que
+quatre de ses sept réglages (erreur de dessin de Claude ; TILT, DRIFT et SHIFT restent accessibles, aucun réglage
+retiré) ; les types les plus fournis de PROCESS (F3, F4 Modal, Y1, D2, Y2, S2) ne sont pas dessinés : le plan de Codex dira
+lesquels ne tiennent pas dans le module dessiné, Claude dessinera ces cas et le propriétaire les validera. Le message à
+relayer à Codex est remis au propriétaire ; le relais reste son choix.
+

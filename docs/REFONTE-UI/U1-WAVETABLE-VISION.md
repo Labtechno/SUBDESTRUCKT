@@ -84,3 +84,12 @@
     rotatifs à libellés.
   - Pointillé gris quand un réglage est sans effet : PHASE hors du mode FIXED, SRC quand SYNC est sur OFF, PROFILE quand
     CHAR vaut 0 (règles de pertinence du produit).
+
+## Décisions du 18 décembre pour le codage
+
+- Nom de l'onglet 1 : **TABLE & POSITION** ; onglets 2 et 3 : TRANSFORM, TUNE & LEVEL (interface en anglais,
+  [lexique](U1-LEXIQUE-EN.md)).
+- Bouton TRACER (trajectoire dessinée) : « Ne pas l'afficher (Recommandé) », vers 2 h 22. Il n'apparaîtra que si la
+  fonction existe un jour ; son chantier moteur reste à part et n'est pas autorisé.
+- Lignes grises du bas des maquettes : « Dans les bulles d'aide ».
+

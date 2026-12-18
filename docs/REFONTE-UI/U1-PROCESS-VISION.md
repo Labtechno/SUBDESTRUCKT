@@ -52,3 +52,14 @@ Notes de travail de la page PROCESS, décisions du propriétaire recopiées mot 
   HARMONIQUES : barres grises = harmoniques de l'entrée, puis une ligne par module (après FILTER, après DESTRUCT 1, après
   DESTRUCT 2) à sa couleur. 3D : l'onde à chaque étape, de l'entrée au fond jusqu'à la sortie devant, chaque étape à la
   couleur de son module. Valable pour les trois chaînes.
+
+## Points repérés par le chef de projet avant le codage (18 décembre, vers 2 h 30)
+
+- Exemple incomplet dans [U1-PROCESS-ONGLET3-V1.png](maquettes/U1-PROCESS-ONGLET3-V1.png) : le module S2 Spectral Freeze
+  ne montre que FFT, FREEZE, DECAY et BLUR ; il porte sept réglages (avec TILT, DRIFT et SHIFT), qui restent tous
+  accessibles. Erreur de dessin, signalée au propriétaire.
+- Types les plus fournis, non dessinés : F3 (7 réglages propres), F4 Modal (9), Y1 (8), D2 (8 avec FB MODE), Y2 (7),
+  S2 (7). Le plan de Codex dira lesquels ne tiennent pas dans le module tel qu'il est dessiné ; Claude dessinera ces cas
+  et le propriétaire les validera.
+- Le panneau SIGNAL FLOW actuel n'est pas dessiné tel quel : le plan dira ce que les trois chaînes en reprennent.
+
