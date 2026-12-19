@@ -64,3 +64,12 @@ B204-APPLY jamais plus dégradé qu'à la page précédente ; premier échec de 
 Bloc « RAPPORT POUR CLAUDE » : SHA mesuré, passage Mac, contrôles (anciens et U1 à part), adaptations sans arrêt
 listées, lien des bulles. À la fin : la liste des SHA, une commande d'essai `try_workflow_macos.sh` pour le dernier SHA
 mesuré, et la demande de publication.
+
+## Complément du 19 décembre 2026, 8 h 35 · PANIC-SAFE (A4)
+
+- Diagnostic sur copie autorisé (6f522fb2 ne change que ui/HelpBubbles.cpp et U1Tests.h par rapport à d03c955e conforme).
+- Cause dans la préparation du banc : correction sans arrêt (règle 4). Cause dans le produit (bulle ou composant qui
+  altère la sûreté de PANIC : relâcher hors du bouton ne doit rien déclencher) : rétablir le comportement validé sans
+  arrêt (règle 3). Contrôle et seuils inchangés.
+- **Interdit** de relancer le passage jusqu'à un PASS sans cause établie. Cause non établie ou autre cas : arrêt.
+- Bulles A4 relues par Claude : conformes. Après passage conforme, enchaîne A5.
