@@ -2457,3 +2457,10 @@ Réponse de Claude : HARMONICS et 3D partagent aujourd'hui la même captation et
 Question : « FM WAVE : on applique le même comportement (fluide, rémanence 60 ms toujours active, s'abaisse entre les notes, immobile à l'arrêt) aux vues HARMONICS et 3D ? »
 Réponse du propriétaire : « HARMONICS seulement ».
 Décision : la vue HARMONICS de FM WAVE reçoit le comportement validé à 18 h 09 (barres de 30 à 60 images par seconde, rémanence permanente d'environ 60 ms, abaissement doux entre les notes puis immobilité sans repeint, « Play a note » seulement avant la première note) ; la vue 3D garde son comportement actuel.
+
+### 19 décembre 2026, 18 h 13 · problème 1, vue 3D retirée de FM WAVE
+Message du propriétaire : « je veux supprimmer la vue 3D elle apporte rien niveau lecture . Quand penses tu ? »
+Avis de Claude : d'accord pour FM WAVE (redondante avec la rémanence de WAVE, restée saccadée) ; conserver la 3D de WAVETABLE (table entière) et de PROCESS (chaîne étape par étape) ; retrait de critères soumis à accord explicite et déclaré.
+Question : « Suppression de la vue 3D : où ? »
+Réponse du propriétaire : « FM WAVE seulement (Recommandé) ».
+Décision : la vue 3D de FM WAVE est retirée (bouton, rendu, bulle d'aide) dans les trois onglets FM ; FM WAVE garde WAVE et HARMONICS, deux boutons en parts égales ; les vérifications propres à cette vue dans les anciens contrôles et dans U1 sont retirées, ce retrait étant autorisé par cette décision et déclaré avant mesure dans REMISE-EN-ORDRE-CI.md et au registre des retraits ; aucune autre vérification affaiblie ; 3D de WAVETABLE et de PROCESS conservées ; décision de 18 h 12 sur la 3D devenue sans objet.
