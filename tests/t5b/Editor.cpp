@@ -1556,7 +1556,12 @@ void helpTest() {
   for (int i = 0; i < 136; ++i) {
     REQUIRE(std::getline(fmLines, fmLine) && fmLine.rfind("ui.u1.fm.", 0) == 0);
     const auto* t = help::find(juce::String(fmLine.substr(0, fmLine.find(';'))));
-    REQUIRE(t && *t->nameFr && *t->phraseFr && *t->nameEn && *t->phraseEn);
+    if (fmLine.rfind("ui.u1.fm.prism;", 0) == 0) {
+      // Only the reconstructed A3 archive still contains the FM 3D sheet.
+      REQUIRE(t == nullptr);
+    } else {
+      REQUIRE(t && *t->nameFr && *t->phraseFr && *t->nameEn && *t->phraseEn);
+    }
   }
   REQUIRE(!std::getline(fmLines, fmLine));
   frozen(fullCsv, 1110, "b0e11d2846da2b2fbed0245afa27ecbf66eee075d1b9b36bc8c9697d00c6ab0d");
