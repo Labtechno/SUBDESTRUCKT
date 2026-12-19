@@ -282,14 +282,15 @@ void testS7Same01() {
   static const std::pair<const char*, const char*> renamedKeys[] = {
       {"button:RANDOMIZE", "id:eng.random.randomize"}, {"button:MUTATE", "id:eng.random.mutate"},     {"button:EVOLVE", "id:eng.random.evolve"},
       {"button:STOP", "id:eng.random.stop"},           {"list:Profile", "id:eng.random.profile"},     {"slider:Intensity", "id:eng.random.intensity"},
-      {"field:Filter source / dest\xe2\x80\xa6", "field:Filter source / dest..."},                    {"id:action:eng.view.link", "button:+ Add link"}};
+      {"field:Filter source / dest\xe2\x80\xa6", "field:Filter source / dest..."},};
   // (2) commande retirée : la famille Topology du Random, remplacée par le Random des liaisons (même décision du 2026-12-07)
-  static const char* removedKeys[] = {"button:Topology"};
+  static const char* removedKeys[] = {"button:Topology","id:action:eng.view.link"};
   // (3) commandes ajoutées : MATRIX (maquettes validées le 2026-12-07 : cartes, TABLE, recherche et filtres, éditeur
   // avancé) ; filtres ALL / CONNECTED / FREE / LOOPS de FM NETWORK et de CROSS NETWORK (maquettes ENGINEERING validées le
   // 2026-12-07) ; Random des liaisons et protection des délais (2026-12-07), diagnostics repliés (FM-RANDOM-2026-12-07.md),
   // Random contextuel et changement de table d'onde (demande validée du 2026-12-08, RANDOM-CONTEXTUEL.md)
-  static const char* addedKeys[] = {"button:CARTES", "button:TABLE", "button:ALL", "button:ACTIVE", "button:INACTIVE", "button:MODULATED", "button:EDITER",
+  static const char* addedKeys[] = {"button:ALL", "button:ACTIVE", "button:INACTIVE", "button:MODULATED",
+                                    "id:mx.0", "id:mx.1", "id:mx.2", "id:mx.3", "id:mx.4", "id:mx.5", "id:mx.6", "id:mx.7", "id:mx.8", "id:mx.9", "id:mx.10", "id:mx.11", "id:mx.12", "id:mx.13", "id:mx.14", "id:mx.15", "id:mx.16", "id:mx.17", "id:mx.18", "id:mx.19",
                                     "button:ALL", "button:CONNECTED", "button:FREE", "button:LOOPS", "button:ALL", "button:CONNECTED", "button:FREE", "button:LOOPS",
                                     "id:eng.random.links", "id:eng.random.links.fm", "id:eng.random.links.cross", "id:eng.random.links.modulation",
                                     "id:eng.random.links.mode", "id:eng.random.envelope_delays", "id:eng.random.diagnostics_toggle", "id:eng.random.contextual",

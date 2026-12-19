@@ -898,8 +898,8 @@ void testR2MLayout() {
   int cases1 = 0, scroll1 = 0, over1 = 0, cut1 = 0, plates1 = 0, minCtl = 1 << 30;
   std::string first1;
   for (const juce::Point<int> sz : {juce::Point<int>{1440, 900}, {1920, 1200}})
-    for (int tab = 0; tab < 5; ++tab)
-      for (int sub = 0; sub < (tab <= 2 ? 3 : tab==3?10:15); ++sub)
+    for (int tab = 0; tab < 6; ++tab)
+      for (int sub = 0; sub < (tab <= 2 ? 3 : tab==3?10:tab==4?15:2); ++sub)
       for (int worst = 0; worst < (tab >= 2 ? 2 : 1); ++worst) {
         worstProcess(r, worst == 1);
         r.host.setBounds(0, 0, sz.x, sz.y);
@@ -918,25 +918,25 @@ void testR2MLayout() {
         }
         if (view->getWidth() > vp.getMaximumVisibleWidth() || view->getHeight() > vp.getMaximumVisibleHeight()) ++scroll1;
         const auto lc = layoutOf(*page, *page);
-        if ((tab == 0 && lc.controls != wtCounts[sub]) || (tab == 1 && lc.controls != fmCounts[sub]) || (tab == 2 && lc.controls != crossCounts[sub])) ++wrongCounts;
+        if ((tab == 0 && lc.controls != wtCounts[sub]) || (tab == 1 && lc.controls != fmCounts[sub]) || (tab == 2 && lc.controls != crossCounts[sub]) || (tab==5 && lc.controls!=24)) ++wrongCounts;
         over1 += lc.overlaps, cut1 += lc.cut, plates1 += lc.platesOut, minCtl = std::min(minCtl, lc.controls);
         if (first1.empty() && !lc.first.empty()) first1 = std::string(kPages[tab]) + " " + std::to_string(sz.x) + " : " + lc.first;
       }
   worstProcess(r, false);
-  const bool ok1 = cases1 == 124 && wrongCounts == 0 && scroll1 == 0 && over1 == 0 && cut1 == 0 && plates1 == 0 && minCtl > 0;
+  const bool ok1 = cases1 == 132 && wrongCounts == 0 && scroll1 == 0 && over1 == 0 && cut1 == 0 && plates1 == 0 && minCtl > 0;
   TK_CHECK(ok1);
   tk::result("RM-LAY-01", ok1,
-             "%d cas (WAVETABLE x3, FM x3, CROSS x3, PROCESS x10, MODULATION x15 a 1440 x 900 et 1920 x 1200, rang 2 aussi avec F4 + Y1 + D2) : page qui defile %d, chevauchements %d, commandes coupees %d, "
+             "%d cas (WAVETABLE x3, FM x3, CROSS x3, PROCESS x10, MODULATION x15, MATRIX x2 a 1440 x 900 et 1920 x 1200, rang 2 aussi avec F4 + Y1 + D2) : page qui defile %d, chevauchements %d, commandes coupees %d, "
              "plaques hors de la vue %d (au moins %d commandes par page)%s%s",
              cases1, scroll1, over1, cut1, plates1, minCtl, first1.empty() ? "" : " ; premier : ", first1.c_str());
   // RM-LAY-02 : 1600 x 1000 et 1440 x 900 : tout atteignable par défilement, sans chevauchement
   wrongCounts = 0;
   int cases2 = 0, over2 = 0, out2 = 0, noScroll2 = 0, wide2 = 0;
   std::string first2;
-  // En A6 les cinq premières pages ont migré. Les autres pages gardent les cadres injectés de 65164c73-1.
+  // A7 inclut les deux vues MATRIX aux tailles de production.
   for (const juce::Point<int> oldSize : {juce::Point<int>{1180, 760}, {960, 640}})
-    for (int tab = 0; tab < 5; ++tab)
-    for (int sub = 0; sub < (tab <= 2 ? 3 : tab==3?10:15); ++sub) {
+    for (int tab = 0; tab < 6; ++tab)
+    for (int sub = 0; sub < (tab <= 2 ? 3 : tab==3?10:tab==4?15:2); ++sub) {
       const auto sz = oldSize.x == 1180 ? juce::Point<int>{1600, 1000} : juce::Point<int>{1440, 900};
       r.host.setBounds(0, 0, sz.x, sz.y);
       r.m->setBounds(0, 0, sz.x, sz.y);
@@ -965,7 +965,7 @@ void testR2MLayout() {
         tk::info("RM-LAY-02 : %s a %d x %d defile en largeur : vue %d, fenetre %d", kPages[tab], sz.x, sz.y, view->getWidth(), vp.getMaximumVisibleWidth());
       }
       const auto lc = layoutOf(*page, *view);
-      if ((tab == 0 && lc.controls != wtCounts[sub]) || (tab == 1 && lc.controls != fmCounts[sub]) || (tab == 2 && lc.controls != crossCounts[sub])) ++wrongCounts;
+      if ((tab == 0 && lc.controls != wtCounts[sub]) || (tab == 1 && lc.controls != fmCounts[sub]) || (tab == 2 && lc.controls != crossCounts[sub]) || (tab==5 && lc.controls!=24)) ++wrongCounts;
       over2 += lc.overlaps, out2 += lc.cut;
       if (first2.empty() && !lc.first.empty()) first2 = std::string(kPages[tab]) + " " + std::to_string(sz.x) + " : " + lc.first;
     }
@@ -996,10 +996,10 @@ void testR2MLayout() {
     if (first2.empty() && !lc.first.empty()) first2 = "PROCESS " + std::to_string(sz.x) + " apres changement de type : " + lc.first;
     worstProcess(r, false);
   }
-  const bool ok2 = cases2 == 70 && wrongCounts == 0 && over2 == 0 && out2 == 0 && noScroll2 == 0 && wide2 == 0;
+  const bool ok2 = cases2 == 74 && wrongCounts == 0 && over2 == 0 && out2 == 0 && noScroll2 == 0 && wide2 == 0;
   TK_CHECK(ok2);
   tk::result("RM-LAY-02", ok2,
-             "%d cas (WAVETABLE x3, FM x3 et CROSS x3 a 1600 x 1000 et 1440 x 900, MODULATION x15, PROCESS x10 aux deux tailles, PROCESS aussi apres changement de type a l'affichage) : vue plus grande que sa fenetre sans defilement %d, "
+             "%d cas (WAVETABLE x3, FM x3 et CROSS x3 a 1600 x 1000 et 1440 x 900, MODULATION x15, MATRIX x2, PROCESS x10 aux deux tailles, PROCESS aussi apres changement de type a l'affichage) : vue plus grande que sa fenetre sans defilement %d, "
              "defilement en largeur %d (R2-D : vertical seul), "
              "chevauchements %d, commandes hors de la vue %d%s%s",
              cases2, noScroll2, wide2, over2, out2, first2.empty() ? "" : " ; premier : ", first2.c_str());
@@ -1041,7 +1041,7 @@ void testR2MLayout() {
   if (auto* view = r.m->currentView()) walk(*view);
   // R2-O (O-2, déclaré) : page MATRIX en service (décision du propriétaire du 2026-12-04, 15 h 57) : cinq pages
   // Decision du 2026-12-07 (onglets WAVETABLE et FM separes) : six pages
-  const bool ok3 = r.m->numTabs(1) == 6 && modTab==4 && subTabs == 5 && r.m->numSubContexts(1,4)==15 && r.m->numSubContexts(1,3)==10 && r.m->numSubContexts(1,2)==37 && fmTab == 1 && r.m->numSubContexts(1, fmTab) == 18 && r.m->numSubContexts(1, 0) == 3 &&
+  const bool ok3 = r.m->numTabs(1) == 6 && modTab==4 && subTabs == 6 && r.m->numSubContexts(1,5)==2 && r.m->numSubContexts(1,4)==15 && r.m->numSubContexts(1,3)==10 && r.m->numSubContexts(1,2)==37 && fmTab == 1 && r.m->numSubContexts(1, fmTab) == 18 && r.m->numSubContexts(1, 0) == 3 &&
                    strips == 11 && modPages==1 && modViews==1 && processPages==1 && processViews==1 && crossPages==1 && crossViews==1 && fmPages == 1 && fmViews == 1 && general == 1 && pages == 1 && views == 1 && ok1;
   TK_CHECK(ok3);
   tk::result("RM-TAB-01", ok3, "pages %d (6 attendues : WAVETABLE et FM separes, MATRIX en service), pages a sous-contextes %d, rangees d'onglets dans la vue %d (1 generale et 10 locales attendues) ; pages tenues sans defilement : %s",
@@ -1216,17 +1216,18 @@ void testR2MCost() {
       r.m->refreshNow();
     }
   };
-  static const char* kPages[16] = {"TABLE & POSITION", "TRANSFORM", "TUNE & LEVEL", "NETWORK", "TUNING & SOURCE", "PLAY & MIX", "WT→FM","FM→WT","AUDIO","WT CHAIN","FM CHAIN","GLOBAL CHAIN","FULL CHAIN","ENVELOPES","LFO","RANDOM & FOLLOWERS"};
+  static const char* kPages[18] = {"TABLE & POSITION", "TRANSFORM", "TUNE & LEVEL", "NETWORK", "TUNING & SOURCE", "PLAY & MIX", "WT→FM","FM→WT","AUDIO","WT CHAIN","FM CHAIN","GLOBAL CHAIN","FULL CHAIN","ENVELOPES","LFO","RANDOM & FOLLOWERS","OVER TIME","CURVE"};
   juce::StringArray rows{"page;taille;repetitions;mediane_ms;p95_ms;repeints_au_repos_sur_60"};
   int restBad = 0;
-  std::array<int, 16> rest{}, animated{};
-  std::array<Stat2, 16> cost{};
-  for (int tab = 0; tab < 16; ++tab) {
+  std::array<int, 18> rest{}, animated{};
+  std::array<Stat2, 18> cost{};
+  for (int tab = 0; tab < 18; ++tab) {
     r.m->showSpace(1);
     if (tab < 3) r.m->showSubContext(1, 0, tab);
     else if (tab < 6) r.m->showSubContext(1, 1, tab == 3 ? 0 : tab + 12);
     else if(tab<9) r.m->showSubContext(1,2,tab==8?36:tab-6);
     else if(tab<13)r.m->showSubContext(1,3,(tab-9)*3);
+    else if(tab>=16)r.m->showSubContext(1,5,tab-16);
     else r.m->showSubContext(1,4,tab==13?0:tab==14?5:11);
     r.m->refreshLayout();
     blocks(40);  // mise en route : dernière mise à jour de tout ce qui suit l'état
@@ -1273,7 +1274,7 @@ void testR2MCost() {
   const bool ok = peer != nullptr && restBad == 0;
   TK_CHECK(ok);
   tk::result("RM-COST-01", ok,
-             "60 rafraichissements au repos : WAVETABLE %d/%d/%d, FM %d/%d/%d, CROSS %d/%d/%d, PROCESS %d/%d/%d/%d, MODULATION %d/%d/%d (hors %d bandes LFO de 5 px au plus) ; "
+             "60 rafraichissements au repos : WAVETABLE %d/%d/%d, FM %d/%d/%d, CROSS %d/%d/%d, PROCESS %d/%d/%d/%d, MODULATION %d/%d/%d, MATRIX %d/%d (hors %d bandes LFO de 5 px au plus) ; "
              "medianes et p95 des 30 dessins par page a 1440 x 900 dans le journal et m5-page-cost.csv",
-             rest[0], rest[1], rest[2], rest[3], rest[4], rest[5], rest[6], rest[7], rest[8], rest[9], rest[10], rest[11], rest[12], rest[13],rest[14],rest[15],animated[14]);
+             rest[0], rest[1], rest[2], rest[3], rest[4], rest[5], rest[6], rest[7], rest[8], rest[9], rest[10], rest[11], rest[12], rest[13],rest[14],rest[15],rest[16],rest[17],animated[14]);
 }

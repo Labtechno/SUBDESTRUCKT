@@ -105,3 +105,6 @@ Process.inc;observation;P3;A;PROCESS › WT FM GLOBAL;ObservationChannel (last b
 Process.inc;noteHz;P3;A;PROCESS › HARMONICS;hauteur de la note courante (last block);mesure;Fréquences des harmoniques pour les quatre étapes de la chaîne.
 Modulation.inc;observation;L4/R2/R4/R6;A;MODULATION › LFO et RANDOM & FOLLOWERS;ObservationChannel (last block), profils 8 à 12 ou 14;mesure;Sélection exclusive et fenêtre horodatée de quatre secondes.
 Modulation.inc;sources;T-09;A;MODULATION › Vignettes;Valeurs des sources (last block);mesure;Historique court des six vignettes du hasard et des suiveurs.
+Displays.inc;effective;M4;A;MATRIX › DEMO;effective (last block);état;Note témoin privée avec et sans la liaison, par bloc modulé.
+Displays.inc;modulated;M4;A;MATRIX › DEMO;modulated (last block);état;Présence de modulation sur le réglage de la copie privée.
+MatrixPage.cpp;noteHz;M1;A;MATRIX › NETWORK;noteHz (last block);mesure;Condition de présence de note sur les indications REACTIVE.

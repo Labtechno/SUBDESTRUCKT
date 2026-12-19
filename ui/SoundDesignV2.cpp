@@ -256,8 +256,9 @@ class SoundDesignView2 : public SpaceView {
   }
 
   int numTabs() const override { return ctx_.matrixPage ? 6 : 5; }
-  int numSubContexts(int tab) const override { return tab == 0 ? 3 : tab == 1 ? 18 : tab == 2 ? 37 : tab == 3 ? 10 : tab == 4 ? 15 : 1; }
+  int numSubContexts(int tab) const override { return tab == 0 ? 3 : tab == 1 ? 18 : tab == 2 ? 37 : tab == 3 ? 10 : tab == 4 ? 15 : tab == 5 ? 2 : 1; }
   juce::String subContextName(int tab, int sub) const override {
+    if (tab == 5) return sub == 1 ? "CURVE" : "OVER TIME";
     if (tab == 3) return process_.title(sub);
     if (tab == 2) return cross_.title(sub);
     if (tab == 0) return wavetable_.title(sub);
@@ -266,6 +267,7 @@ class SoundDesignView2 : public SpaceView {
     return tab == 4 ? modulation_.title(sub) : juce::String();
   }
   void showSubContext(int tab, int sub) override {
+    if (tab == 5 && matrixPage_) return matrixPage_->showEffect(sub);
     if (tab == 3) return process_.show(sub);
     if (tab == 2) return cross_.show(sub);
     if (tab == 0) return wavetable_.select(sub);

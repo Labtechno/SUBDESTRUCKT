@@ -606,7 +606,7 @@ struct Checks {
     // A2 : les fiches WAVETABLE suivent le corpus historique, sans le remplacer.
     const auto& texts = help::texts();
     const auto legacy = 979 + all.size() + 1;
-    T5_CHECK(all.size() == 95 && legacy == 1075 && texts.size() == legacy + 34 + 136 + 17 + 14 + 12);
+    T5_CHECK(all.size() == 95 && legacy == 1075 && texts.size() == legacy + 34 + 136 + 17 + 14 + 12 + 14);
     T5_CHECK(help::find("tensor.enabled") == &texts[legacy - 1]);
     const char* added[] = {
         "map", "cell", "size", "position", "blend", "edges",
@@ -647,6 +647,13 @@ struct Checks {
     for (auto key : {"env.tiles","env.zoom","lfo.tiles","lfo.shapes","lfo.motion","random.tiles",
                      "random.motion","env.destinations","links","random.output","random.chaos","random.follower"}) {
       const auto* t = help::find(S("ui.u1.mod.") + key);
+      T5_CHECK(next < texts.size() && t == &texts[next]);
+      T5_CHECK(*t->nameFr && *t->phraseFr && *t->nameEn && *t->phraseEn);
+      ++next;
+    }
+    T5_CHECK(next == legacy + 34 + 136 + 17 + 14 + 12);
+    for (auto key : {"mx.network","mx.badge","mx.split","mx.effect","mx.via","mx.smooth","mx.rate","mx.lock","mx.remove","mx.family","mx.range","mx.filter","mx.search","mx.count"}) {
+      const auto* t = help::find(S("ui.u1.") + key);
       T5_CHECK(next < texts.size() && t == &texts[next]);
       T5_CHECK(*t->nameFr && *t->phraseFr && *t->nameEn && *t->phraseEn);
       ++next;

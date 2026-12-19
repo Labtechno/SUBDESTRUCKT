@@ -4131,10 +4131,16 @@ void testR2OMatrixNetWords() {
         ++wordsBad;
         fail("libelle '" + l->text.toStdString() + "' au lieu de '" + want.toStdString() + "'");
       }
-      const auto chip = sbd::r2::net::linkChipRect(sc, *l);
-      bool clear = sc.area.contains(chip);
-      for (const auto& n : sc.nodes) clear = clear && !chip.intersects(n.box);
-      for (const auto& h : sc.headers) clear = clear && !chip.intersects(h.box);
+      const auto chip=page->badgeBounds(r.id).toFloat();
+      const auto field=[&](int k){return dynamic_cast<juce::Button*>(page->findChildWithID("mx."+juce::String(k)));};
+      bool clear=page->badgeClear(r.id)&&chip==l->valueBox&&l->value==pctText(r.depth)&&l->inactive==(st!=ModInactive::Active)
+        &&page->selectedLink()==r.id&&page->rowId(int(ri))==r.id&&page->rowVisible(int(ri))
+        &&page->cell(int(ri),1)==modSourceLabel(r.source)&&page->cell(int(ri),2)==pctText(r.depth)
+        &&page->cell(int(ri),3).contains(paramSpec(r.dest).name)&&page->cell(int(ri),5)==modCurveName(r.curve)
+        &&field(0)&&field(0)->getDescription()==modSourceLabel(r.source)
+        &&field(1)&&field(1)->getDescription()==paramSpec(r.dest).name
+        &&field(2)&&field(2)->getToggleState()==r.enabled&&field(5)&&field(5)->getDescription()==pctText(r.depth)
+        &&field(13+int(r.curve))&&field(13+int(r.curve))->getToggleState();
       if (!clear) {
         ++placeBad;
         fail("libelle sur un noeud ou hors de la vue (" + std::to_string(sz.x) + " px) : " + l->text.toStdString());
@@ -6722,41 +6728,37 @@ bool exactSources(const juce::PopupMenu& menu, int base, bool knob = false) {
 
 bool checkTensorTable(MatrixPage& page) {
   if (page.rowCount() != 4 || !exactSources(page.cellMenu(4, 1), 100)) return false;
-  for (auto view : {"CARTES", "TABLE"}) {
-    if (!matrixButton(page, view)) return false;
-    for (int i = 0; i < 4; ++i) {
-      if (!exactSources(page.cellMenu(i, 1), 100) || !exactSources(page.cellMenu(i, 6), 400)) return false;
-      if (page.cell(i, 1) != tensorNames[i] ||
-          page.cell(i, 6) != juce::String(tensorNames[3 - i]) + juce::String::fromUTF8(" · 100 %")) return false;
-    }
+  auto setting=[&](int index){
+    auto* c=page.findChildWithID("mx."+juce::String(index));
+    return c&&c->isVisible()?c->getDescription():juce::String();
+  };
+  if(matrixButton(page,"CARTES")||matrixButton(page,"TABLE")||matrixButton(page,"EDITER")||matrixButton(page,"+ Add link"))return false;
+  for(int i=0;i<4;i++){
+    if(!exactSources(page.cellMenu(i,1),100)||!exactSources(page.cellMenu(i,6),400))return false;
+    page.selectLink(page.rowId(i));
+    if(page.cell(i,1)!=tensorNames[i]||page.cell(i,6)!=juce::String(tensorNames[3-i])+juce::String::fromUTF8(" · 100 %")||
+       setting(0)!=tensorNames[i]||setting(7)!=tensorNames[3-i]||setting(8)!="+100 %")return false;
   }
-  if (!matrixButton(page, "+ Add link")) return false;
-  juce::ComboBox* list = nullptr;
-  juce::TextEditor* filter = nullptr;
-  for (auto* c : page.getChildren()) {
-    if (c->getTitle() == "New link source") list = dynamic_cast<juce::ComboBox*>(c);
-    if (auto* text = dynamic_cast<juce::TextEditor*>(c)) filter = text;
+  juce::TextEditor* filter=nullptr;
+  for(auto* c:page.getChildren())if(auto* e=dynamic_cast<juce::TextEditor*>(c))filter=e;
+  if(!filter)return false;
+  auto menu=page.cellMenu(page.rowCount(),1);
+  int found=0;
+  for(juce::PopupMenu::MenuItemIterator it(menu,true);it.next();){
+    auto& x=it.getItem();if(!x.itemID)continue;
+    if(!x.isEnabled||x.itemID!=100+(++found)||x.text!=modSourceLabel(ModSource(found)))return false;
   }
-  if (!list || !list->isVisible() || list->getNumItems() != 37 || !filter) return false;
-  for (int i = 0; i < 4; ++i) {
-    const auto id = int(tensorKeys[i]);
-    if (list->getItemId(id - 1) != id || !list->isItemEnabled(id) || list->getItemText(id - 1) != tensorNames[i]) return false;
-  }
-  if (!matrixButton(page, "+ Add link") || !matrixButton(page, "EDITER")) return false;
+  if(found!=37)return false;
   for (int i = 0; i < 4; ++i) {
     filter->setText(tensorNames[i], false);
     filter->onTextChange();
     if (page.rowCount() != 1 || page.cell(0, 1) != tensorNames[i] || page.network().scene().visibleLinks != 1) return false;
     page.selectLink(page.rowId(0));
-    bool label = false;
-    for (auto* c : page.getChildren())
-      if (auto* l = dynamic_cast<juce::Label*>(c); l && l->isVisible() && l->getText().contains(tensorNames[i]))
-        label = l->getText().contains(paramSpec(tensorDests[i]).name);
-    if (!label) return false;
+    if(setting(0)!=tensorNames[i]||setting(1)!=paramSpec(tensorDests[i]).name||setting(7)!=tensorNames[3-i])return false;
   }
   filter->setText("", false);
   filter->onTextChange();
-  return matrixButton(page, "REPLIER") && page.rowCount() == 4;
+  return !matrixButton(page,"REPLIER") && page.rowCount()==4;
 }
 
 bool checkTensorSync(MatrixPage& page) {

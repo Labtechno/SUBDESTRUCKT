@@ -318,14 +318,14 @@ static bool telemetryInventory(bool publish) {
         if (firstOrphan.empty()) firstOrphan = "inventaire sans lecture " + x.first + ":" + x.second;
       }
     const bool tensor = maskRows == 1 && scanned.count({"MainEditor.cpp", "tensorBipolarMask"}) == 1;
-    const bool ok = legacy && a1 && a2 && tensor && tensorFrame && inspectorPlay && fields.size() == 56 && a3 && scanned.size() == 106 && filesWithReads == 19 &&
+    const bool ok = legacy && a1 && a2 && tensor && tensorFrame && inspectorPlay && fields.size() == 56 && a3 && scanned.size() == 109 && scanned.count({"Displays.inc","modulated"}) && scanned.count({"Displays.inc","effective"}) && scanned.count({"MatrixPage.cpp","noteHz"}) && filesWithReads == 19 &&
                     scanned.count({"Wavetable.inc", "observation"}) && scanned.count({"Displays.inc", "observation"}) &&
                     scanned.count({"Fm.inc", "fmScope"}) && scanned.count({"Fm.inc", "wtScope"}) &&
                     scanned.count({"Fm.inc", "engineRate"}) && scanned.count({"Fm.inc", "noteHz"}) &&
                     scanned.count({"Process.inc","observation"}) && scanned.count({"Process.inc","noteHz"}) &&
                     scanned.count({"Cross.inc","observation"}) && scanned.count({"Cross.inc","noteHz"}) &&
                     scanned.count({"Displays.inc","netScopeWanted"}) && scanned.count({"Displays.inc","fmScope"}) &&
-                    scanned.count({"Displays.inc","wtScope"}) && scanned.count({"Modulation.inc","observation"}) && scanned.count({"SoundDesignV2.cpp","lfoPhase"}) && scanned.count({"Modulation.inc","sources"}) && csv.size() == 107 && inv.size() == 106 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
+                    scanned.count({"Displays.inc","wtScope"}) && scanned.count({"Modulation.inc","observation"}) && scanned.count({"SoundDesignV2.cpp","lfoPhase"}) && scanned.count({"Modulation.inc","sources"}) && csv.size() == 110 && inv.size() == 109 && orphanScan == 0 && orphanInv == 0 && badClass == 0 && cdRows == 0 &&
                     emptySrc == 0 && measNoTap == 0 && forbidden == 0;
     if (!publish) return ok;
     TK_CHECK(ok);

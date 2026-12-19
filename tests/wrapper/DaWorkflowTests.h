@@ -332,20 +332,16 @@ static int testDayWorkflow(const char* directory) {
     auto id = p.currentMod().routes.front().id;
     matrix->selectLink(id);
     matrix->cellMenuChosen(0, 5, 613);
-    juce::ComboBox* rate = nullptr;
-    PointCurveEditor* curve = nullptr;
-    visit([&](juce::Component& c) {
-      if (c.isShowing() && c.getTitle() == "Modulation rate") rate = dynamic_cast<juce::ComboBox*>(&c);
-      if (c.isShowing() && dynamic_cast<PointCurveEditor*>(&c)) curve = dynamic_cast<PointCurveEditor*>(&c);
-    });
-    if (rate) {
-      rate->setSelectedId(2, juce::dontSendNotification);
-      rate->onChange();
-    }
+    auto* rate=dynamic_cast<juce::Button*>(matrix->findChildWithID("mx.10"));
+    if(rate&&rate->isShowing())static_cast<juce::Component*>(rate)->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
     check(rate && p.currentMod().routes.front().rate == ModRate::Audio, "advanced RATE edits the existing route");
     p.undo();
     for (int tick = 0; tick < 3; ++tick) m->refreshNow();
     check(p.currentMod().routes.front().rate == ModRate::Control, "RATE change can be undone");
+    auto* custom=dynamic_cast<juce::Button*>(matrix->findChildWithID("mx.19"));
+    if(custom)custom->onClick();
+    PointCurveEditor* curve=nullptr;
+    visit([&](juce::Component& c){if(c.isShowing()&&dynamic_cast<PointCurveEditor*>(&c))curve=dynamic_cast<PointCurveEditor*>(&c);});
     if (curve) {
       float x[3] = {0, 0.5f, 1}, y[3] = {0, 0.8f, 1};
       curve->onCommit(3, x, y);
@@ -354,30 +350,25 @@ static int testDayWorkflow(const char* directory) {
           "custom curve commits to the selected route");
     p.undo();
     for (int tick = 0; tick < 3; ++tick) m->refreshNow();
-    check(p.currentMod().routes.front().curve != ModCurve::Custom, "custom curve change can be undone");
-    auto button = [&](const juce::String& text) {
-      juce::Button* found = nullptr;
-      visit([&](juce::Component& c) {
-        if (auto* b = dynamic_cast<juce::Button*>(&c); b && b->getButtonText() == text) found = b;
-      });
-      return found;
-    };
-    if (auto* b = button("+ Add link")) b->onClick();
-    juce::ComboBox *source = nullptr, *dest = nullptr, *newRate = nullptr;
-    visit([&](juce::Component& c) {
-      auto* box = dynamic_cast<juce::ComboBox*>(&c);
-      if (c.getTitle() == "New link source") source = box;
-      if (c.getTitle() == "New link destination") dest = box;
-      if (c.getTitle() == "New link rate") newRate = box;
-    });
-    m->context().inspected = destinations[63];
-    if (auto* b = button("= Inspector")) b->onClick();
-    check(dest && dest->getSelectedId() == idx(destinations[63]) + 1, "new route destination follows Inspector");
-    if (source) source->setSelectedId(int(ModSource::Lfo4), juce::dontSendNotification);
-    if (newRate) newRate->setSelectedId(2, juce::dontSendNotification);
-    if (auto* b = button("CREATE LINK")) b->onClick();
-    check(p.currentMod().routes.size() == 9 && p.currentMod().routes.back().rate == ModRate::Audio, "new route form creates the configured route");
-    if (p.currentMod().routes.size() == 9) p.modRemove(p.currentMod().routes.back().id);
+    check(p.currentMod().routes.front().curve==ModCurve::Custom,"Undo restores the unedited custom curve");
+    p.undo();
+    for(int tick=0;tick<3;tick++)m->refreshNow();
+    check(p.currentMod().routes.front().curve!=ModCurve::Custom,"custom curve change can be undone");
+    m->context().inspected=destinations[63];
+    auto beforeNew=p.currentMod();
+    const int add=matrix->rowCount();
+    matrix->setVisible(false);
+    matrix->cellMenuChosen(add,1,100+int(ModSource::Lfo4));
+    matrix->cellMenuChosen(add,3,1000+idx(m->context().inspected));
+    matrix->setVisible(true);
+    auto created=p.currentMod();
+    check(created.routes.size()==9 && created.routes.back().source==ModSource::Lfo4 && created.routes.back().dest==destinations[63] &&
+          created.routes.back().depth==.25f && created.routes.back().rate==ModRate::Control && matrix->selectedLink()==created.routes.back().id,
+          "last row creates the configured route to inspected destination");
+    if(rate)rate->onClick();
+    check(p.currentMod().routes.size()==9 && p.currentMod().routes.back().rate==ModRate::Audio,"Audio on new route");
+    check(p.undo()&&p.currentMod()==created,"Undo audio retains exact ninth route");
+    check(p.undo()&&p.currentMod()==beforeNew,"Undo addition restores eight routes");
     for (int tick = 0; tick < 3; ++tick) m->refreshNow();
     for (int k = 8; k < 64; ++k) {
       ModRoute r;

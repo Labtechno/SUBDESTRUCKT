@@ -364,8 +364,8 @@ void testUi04Coverage(const std::string& mapPath) {
   }
   const bool exactUi = missing.empty() && found.size() == kNumParams && tensorInventory;
   const int host = tensor_host_access::verify(p);
-  const bool cov = exactUi && soundContexts == 98 && soundStates == 850 - 254 + 571 - 146 + 135 && tensorContexts == 4 && tensorStates == 300 &&
-                   ctxs.size() == 102 && states == 1456 && host == 47;
+  const bool cov = exactUi && soundContexts == 99 && soundStates == 850 - 254 + 571 - 146 + 135 + 1 && tensorContexts == 4 && tensorStates == 300 &&
+                   ctxs.size() == 103 && states == 1457 && host == 47;
   tk::info("UI04-COV : son %d contextes / %d etats, TENSOR %d contextes / %d etats, inventaire 29 commandes par piste %d",
            soundContexts, soundStates, tensorContexts, tensorStates, tensorInventory);
   TK_CHECK(cov);
@@ -593,7 +593,7 @@ void testUi04Layout() {
     juce::MemoryBlock b;
     fx.p.getStateInformation(b);
     for (int i = 0; i < kNumParams; ++i) fx.p.parameters().param(i)->removeListener(&cnt);
-    const bool ok = views == 24 * 102 && tensorViews == 24 * 4 && (kNumParams + 2) / 3 == 261 && a == b && cnt.changes == 0 && cnt.gestures == 0 && fx.p.canUndo() == undo0 && destroyed == 0;
+    const bool ok = views == 24 * 103 && tensorViews == 24 * 4 && (kNumParams + 2) / 3 == 261 && a == b && cnt.changes == 0 && cnt.gestures == 0 && fx.p.canUndo() == undo0 && destroyed == 0;
     TK_CHECK(ok);
     tk::result("UI04-NAV", ok, "%d vues (contextes x 3 tailles x 4 zooms x Inspector ouvert/ferme) + %d selections Inspector : ecritures %d, gestes %d, etat identique %d, pile Undo inchangee %d ; composants detruits par la navigation %d / %zu",
                views, (kNumParams + 2) / 3, cnt.changes, cnt.gestures, a == b, fx.p.canUndo() == undo0, destroyed, guards.size());
@@ -662,9 +662,9 @@ void testUi04Layout() {
       }
     tk::info("UI04-CLIP : %d contextes historiques (%d commandes), %d TENSOR (%d commandes dont %d On/Off, ecarts TENSOR %d)",
              contextsChecked - tensorClip, checked - tensorChecked, tensorClip, tensorChecked, enabledChecked, tensorBad);
-    const bool coverage = checked - tensorChecked == 20500 - 15 * 73 * 12 + 2 * 8 + 12*(7+35*43+3-52) + 36*8 + 12*(9*3+3*2-11) + 9*8 + 12*(4*9-65) + 13*8 && tensorClip == 48 && tensorChecked == 1424 && enabledChecked == 48;
+    const bool coverage = checked - tensorChecked == 20500 - 15 * 73 * 12 + 2 * 8 + 12*(7+35*43+3-52) + 36*8 + 12*(9*3+3*2-11) + 9*8 + 12*(4*9-65) + 13*8 + 8 && tensorClip == 48 && tensorChecked == 1424 && enabledChecked == 48;
     TK_CHECK(coverage && tensorBad == 0);
-    const bool ok = contextsChecked == 12 * 102 && coverage && textBad == 0 && outside == 0 && overlap == 0 && tabsBad == 0;
+    const bool ok = contextsChecked == 12 * 103 && coverage && textBad == 0 && outside == 0 && overlap == 0 && tabsBad == 0;
     TK_CHECK(ok);
     tk::result("UI04-CLIP", ok, "%d configurations (1440x900, 2560x1600, 1920x1200 ; zoom 75-150 %%), %d commandes visibles verifiees : troncatures %d%s%s, hors parent %d%s%s, chevauchements %d%s%s, onglets tronques %d",
                configs, checked, textBad, firstText.empty() ? "" : " (", firstText.empty() ? "" : (firstText + ")").c_str(), outside, firstOut.empty() ? "" : " (",
@@ -966,7 +966,7 @@ void testUi04Runtime() {
         // Preserve the exact A2 audio itinerary, including all 28 TENSOR visits.
         // UI04-NAV and U1 exercise both additional FM presentations separately.
         for (auto c : contexts(*m))
-          if (!(c.s == 1 && ((c.t == 1 && c.sub >= 16) || ((c.t==2 || c.t==3) && c.sub>0) ||
+          if (!(c.s == 1 && ((c.t == 1 && c.sub >= 16) || ((c.t==2 || c.t==3 || c.t==5) && c.sub>0) ||
                           (c.t==4 && c.sub!=0 && c.sub!=5)))) ctxs.push_back(c);
       }
       std::vector<float> out;

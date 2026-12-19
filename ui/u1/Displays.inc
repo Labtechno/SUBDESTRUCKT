@@ -1,3 +1,90 @@
+#ifdef SBD_U1_MATRIX_PREVIEW
+// A7 M4. Both renders start at sample zero. No references to the processor
+// leave the message thread. A newer selection invalidates the entire pair.
+struct MatrixPreview {
+  static constexpr int blocks=375, frames=512;
+  using Trace=std::array<float,blocks>;
+  struct Result { Trace base{},effect{}; ParamId dest{}; unsigned id=0; };
+  static bool render(const PluginState& s,unsigned id,Result& result,
+                     const std::atomic<unsigned>& requested,unsigned job) {
+    auto other=s.mod;
+    auto it=std::find_if(other.routes.begin(),other.routes.end(),[&](const auto& r){return r.id==id;});
+    if(it==other.routes.end())return false;
+    it->enabled=false;
+    const auto dest=it->dest;
+    auto bank=resolveBank(s.bank);
+    RouteTable topology;
+    std::string err;
+    if(!bank||!topology.assign(s.routes,s.nextRouteId,err))return false;
+    for(int pass=0;pass<2;++pass){
+      auto compiled=compileModMatrix(pass?s.mod:other);
+      if(!compiled)return false;
+      auto voice=std::make_unique<Engine>(bank);
+      voice->setParameters(s.params);
+      voice->setSeed(s.seed);
+      voice->setLfoCurves(s.lfoCurves);
+      if(!voice->prepare(48000,frames,s.instance.quality))return false;
+      voice->setBankImmediate(bank);
+      voice->setTopologyImmediate(topology.compile());
+      voice->setModMatrixImmediate(*compiled);
+      auto image=std::make_unique<TensorImage>();
+      if(!prepareTensorImage(s.tensor,voice->tensorRevision()+2,*image,err))return false;
+      voice->beginTensorUpdate();
+      voice->finishTensorUpdate(std::move(image));
+      std::array<float,frames> l{},r{};
+      const auto key=MidiEvent::noteOn(0,57,100);
+      TransportInfo t;
+      t.valid=t.playing=t.hasBpm=t.hasSamples=t.hasPpq=true;
+      auto& tel=voice->telemetry();
+      for(int i=0;i<blocks;++i){
+        if(requested.load()!=job)return false;
+        t.samples=i*frames;t.ppq=double(t.samples)/24000.;
+        voice->setTransport(t);
+        voice->process(l.data(),r.data(),frames,&key,i?0:1);
+        auto k=size_t(idx(dest));
+        float value=tel.modulated[k].load()?tel.effective[k].load():s.params[dest];
+        if(!std::isfinite(value))return false;
+        (pass?result.effect:result.base)[i]=value;
+      }
+    }
+    result.id=id;result.dest=dest;
+    return true;
+  }
+  std::atomic<unsigned> requested{0};
+  std::future<Result> pending;
+  unsigned job=0,selection=0;
+  std::uint64_t tensorRevision=0;
+  PluginState state;
+  Result shown;
+  bool dirty=false;
+  ~MatrixPreview(){++requested;if(pending.valid())pending.wait();}
+  void clear(){if(selection){++requested;selection=0;shown={};dirty=false;}}
+  bool update(UiContext& ctx,unsigned id){
+    auto& p=ctx.proc;
+    bool changed=false;
+    if(!id){clear();return false;}
+    const auto revision=p.beginTensorEdit().revision();
+    if(id!=selection || revision!=tensorRevision || !(p.parameters().values()==state.params) || !(state.mod==ctx.mod) ||
+       p.currentRoutes()!=state.routes || p.currentBank()!=state.bank || p.quality()!=state.instance.quality ||
+       p.lfoCurves()!=state.lfoCurves){
+      ++requested;selection=id;tensorRevision=revision;state=p.snapshotState();dirty=true;shown={};changed=true;
+    }
+    if(pending.valid() && pending.wait_for(std::chrono::seconds(0))==std::future_status::ready){
+      const auto result=pending.get();
+      if(job==requested.load()){shown=result;changed=true;}
+    }
+    if(!pending.valid()&&dirty){
+      dirty=false;job=requested.load();
+      pending=std::async(std::launch::async,[this,id,n=job,s=state]{
+        Result result;
+        if(!render(s,id,result,requested,n))return Result{};
+        return result;
+      });
+    }
+    return changed;
+  }
+};
+#else
 // W6 and Z3 share a single reader. Only the visible page owns a request.
 // All snapshots and illustration buffers belong to the message thread.
 #ifndef SBD_U1_CROSS_READERS_ONLY
@@ -325,3 +412,4 @@ struct Stream {
   }
 };
 } // namespace crosspage
+#endif

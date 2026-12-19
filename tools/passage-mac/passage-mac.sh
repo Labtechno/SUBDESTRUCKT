@@ -301,7 +301,7 @@ prefix = b"".join(Path("tests/expected_results.txt").read_bytes().splitlines(kee
 if sha256(prefix).hexdigest() != "7f1e2a3a78de7732f17ea759202271c124f812eef8ea261eb2b82e7e09e97bb9":
     errors.append("inventaire historique modifié")
 u1 = {"wrapper:U1-" + key for key in ("VIE-01","VIE-02","RT-01","SON-01","ETAT-01","NOM-01",
-     "GEO-01","INV-01","LIS-01","EN-01","HIT-01","KEY-01","HELP-01","AUTO-01","UNDO-01","DOT-01","VIE-03","VIE-04","VIE-05","COUT-01")}
+     "GEO-01","INV-01","LIS-01","EN-01","HIT-01","KEY-01","HELP-01","AUTO-01","UNDO-01","DOT-01","VIE-03","VIE-04","VIE-05","VIE-06","MX-01","COUT-01")}
 historical = {key for key in inventory if key.startswith("wrapper:") and not key.startswith("wrapper:U1-")}
 if len(rows) != len(inventory) or {k for k in inventory if k.startswith("wrapper:U1-")} != u1:
     errors.append("doublon ou inventaire U1 inattendu")
@@ -349,7 +349,7 @@ gate = read(out / "gate.log")
 print("\nBarrière intégrale")
 print(gate, end="\n" if not gate.endswith("\n") else "")
 print("\nBilan Mac")
-for group, names, expected in (("Interface historique", historical, 340), ("Interface U1", u1, 20)):
+for group, names, expected in (("Interface historique", historical, 340), ("Interface U1", u1, 22)):
     passed = {k for k in names if status.get(k) == "PASS"}
     present = names & status.keys()
     print(group, len(present), "/", expected, "présents,", len(passed), "succès,",

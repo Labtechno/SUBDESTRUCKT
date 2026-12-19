@@ -1,10 +1,10 @@
 famille;avant;apres;justification;reference;note
-NEXUS;22112;22276;36 visites RANDOM supplémentaires, 31 boutons des enveloppes en moins et 13 visites Inspector supplémentaires;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
-PLASMA;0;0;Inchangé;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
-NEURAL CELL;1104;1260;13 visites supplémentaires par configuration;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
-ActionCell;13636;15256;13 visites de plus par configuration et retrait des huit visites des boutons OPTIONS;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
-PANIC;1020;1176;Une par visite;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
-SYNAPTIC TRACK;2208;2676;39 sélecteurs sur MODULATION et reclassement des anciens MICRO CHOICE;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
-Onglets;3704;4256;Deux rangées communes par visite et 15 rangées locales plus cinq rangées de vue;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
-Cybernetic HUD;3163;3475;Deux afficheurs de barre par visite;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
-VALUE FIELD;0;0;Inchangé;A5 f3c02ce1 et U1 A6;1176 contextes historiques et 48 TENSOR à part
+NEXUS;22276;22284;Une vue de plus et huit visites Inspector;A6 5b2abb09 et U1 A7;1188 contextes historiques et 48 TENSOR à part
+PLASMA;0;0;Inchangé;A6 5b2abb09 et U1 A7;1188 contextes historiques et 48 TENSOR à part
+NEURAL CELL;1260;1272;Une vue de plus à chaque configuration;A6 5b2abb09 et U1 A7;1188 contextes historiques et 48 TENSOR à part
+ActionCell;15256;15388;Filtres de MATRIX et actions de barre sur deux vues sans formulaire supérieur;A6 5b2abb09 et U1 A7;1188 contextes historiques et 48 TENSOR à part
+PANIC;1176;1188;Une par visite;A6 5b2abb09 et U1 A7;1188 contextes historiques et 48 TENSOR à part
+SYNAPTIC TRACK;2676;2676;Inchangé;A6 5b2abb09 et U1 A7;1188 contextes historiques et 48 TENSOR à part
+Onglets;4256;4280;Deux rangées de navigation par visite supplémentaire;A6 5b2abb09 et U1 A7;1188 contextes historiques et 48 TENSOR à part
+Cybernetic HUD;3475;3511;Barre et écran de MATRIX sur une visite de plus;A6 5b2abb09 et U1 A7;1188 contextes historiques et 48 TENSOR à part
+VALUE FIELD;0;0;Inchangé;A6 5b2abb09 et U1 A7;1188 contextes historiques et 48 TENSOR à part

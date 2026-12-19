@@ -810,7 +810,7 @@ static bool checkBubbleFit(bool sourceOnly) {
       }
     return -1;
   };
-  int sourceBubbles = 0, tensorBubbles = 0, enabledBubbles = 0, wtBubbles = 0, fmBubbles = 0, crossBubbles = 0, processBubbles = 0, modBubbles = 0;
+  int sourceBubbles = 0, tensorBubbles = 0, enabledBubbles = 0, wtBubbles = 0, fmBubbles = 0, crossBubbles = 0, processBubbles = 0, modBubbles = 0, mxBubbles = 0;
   for (const auto& t : help::texts()) {
     const bool source = juce::String(t.ref) == "ui.mx.source";
     const bool t5 = juce::String(t.ref).startsWith("ui.t5.") || juce::String(t.ref) == "ui.bar.tab.tensor";
@@ -848,6 +848,7 @@ static bool checkBubbleFit(bool sourceOnly) {
         if (juce::String(t.ref).startsWith("ui.u1.cross.")) ++crossBubbles;
         if (juce::String(t.ref).startsWith("ui.u1.process.")) ++processBubbles;
         if (juce::String(t.ref).startsWith("ui.u1.mod.")) ++modBubbles;
+        if (juce::String(t.ref).startsWith("ui.u1.mx.")) ++mxBubbles;
         if (t5) ++tensorBubbles;
         if (enabled) ++enabledBubbles;
         if (tl.getWidth() > (source || t5 || enabled ? 360.0f : SymbioticLook::kTooltipTextMaxW + 0.5f)) ++wide;
@@ -866,8 +867,8 @@ static bool checkBubbleFit(bool sourceOnly) {
   }
   const bool ok = sourceBubbles == 4 && SymbioticLook::kTooltipTextMaxW == 360.0f &&
                   boundsBad == 0 && cut == 0 && wide == 0 &&
-                  (sourceOnly || (bubbles - tensorBubbles - enabledBubbles - wtBubbles - fmBubbles - crossBubbles - processBubbles - modBubbles == 3916 && tensorBubbles == 95 * 4 &&
-                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 136 * 4 && crossBubbles == 17 * 4 && processBubbles == 14 * 4 && modBubbles == 12 * 4 && bubbles == 4300 + 12 * 4 + 34 * 4 + 136 * 4 + 17 * 4 + 14 * 4));
+                  (sourceOnly || (bubbles - tensorBubbles - enabledBubbles - wtBubbles - fmBubbles - crossBubbles - processBubbles - modBubbles - mxBubbles == 3916 && tensorBubbles == 95 * 4 &&
+                                  enabledBubbles == 4 && wtBubbles == 34 * 4 && fmBubbles == 136 * 4 && crossBubbles == 17 * 4 && processBubbles == 14 * 4 && modBubbles == 12 * 4 && mxBubbles == 14 * 4 && bubbles == 4300 + 14 * 4 + 12 * 4 + 34 * 4 + 136 * 4 + 17 * 4 + 14 * 4));
   if (sourceOnly) return ok;
   TK_CHECK(ok);
   tk::result("RP-FIT-01", ok,
@@ -1407,7 +1408,8 @@ void testR2PGestures() {
   // ---------------------------------------------------------------------------- MATRIX : une ligne par colonne
   {
     ModRoute r1, r2;
-    r1.source = ModSource::Lfo1, r1.dest = P::WtX, r1.depth = 0.3f;
+    // Leave room for both consecutive +30 px drags on the 58 px track.
+    r1.source = ModSource::Lfo1, r1.dest = P::WtX, r1.depth = -0.3f;
     r2.source = ModSource::Lfo2, r2.dest = P::WtY, r2.depth = 0.2f;
     const auto a1 = rig.p->modAdd(r1);
     rig.p->modAdd(r2);

@@ -26,6 +26,19 @@ class MatrixPage : public juce::Component, public NeuralHost, public help::Provi
   ~MatrixPage() override;
 
   void refresh();
+  void showEffect(int index);
+  int effectView() const;
+  bool badgeClear(unsigned id) const;
+  void setNetworkLift(int px);
+  int networkLift() const;
+  juce::Rectangle<int> badgeBounds(unsigned id) const;
+  juce::Rectangle<int> sourceBounds(ModSource source) const;
+  juce::Rectangle<int> targetBounds(ParamId dest) const;
+  juce::Rectangle<int> moreBounds(int group) const;
+  unsigned previewId() const;
+  juce::String inactiveReason() const;
+  void connectCable(ModSource source,int group,ParamId dest);
+  juce::PopupMenu cableChoices(ModSource source,int group) const;
   void closeGestures();                         // cadence de la vue : relit la matrice publiée si elle a changé
   void resized() override;
   void paintOverChildren(juce::Graphics& g) override;  // en-têtes des colonnes, au-dessus de la plaque

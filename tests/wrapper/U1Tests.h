@@ -11,6 +11,9 @@
 #include "ui/FmInteractionPanel.h"
 #include "ui/MainEditor.h"
 #include "ui/PerfScreens.h"
+#include "ui/MatrixPage.h"
+#include "ui/r2/R2Network.h"
+#include <future>
 #include <complex>
 #include <cstring>
 #include <sstream>
@@ -284,7 +287,7 @@ inline void visit(MainEditor& m, int tab, int sub) {
 }
 
 // Un sélecteur par page. Les effectifs ne sont pas dérivés de numSubContexts.
-constexpr int pages[] = {3,18,37,10,15,1};
+constexpr int pages[] = {3,18,37,10,15,2};
 inline void itinerary(MainEditor& m) {
   constexpr int tabs[] = {1,6,10,1};
   int total = 0;
@@ -299,7 +302,7 @@ inline void itinerary(MainEditor& m) {
       }
     }
   }
-  U1_REQUIRE(total == 102);
+  U1_REQUIRE(total == 103);
 }
 
 struct History {
@@ -2252,6 +2255,242 @@ inline void crossCost(){cost(false,true);}
 inline void wtCost(){ cost(); }
 inline void fmCost(){ cost(true); }
 
+using ui::UiContext;
+#define SBD_U1_MATRIX_PREVIEW
+#include "ui/u1/Displays.inc"
+#undef SBD_U1_MATRIX_PREVIEW
+
+inline ui::MatrixPage& matrixOpen(Fixture& f) {
+  visit(f.m,5,1);
+  f.m.refreshNow();
+  ui::MatrixPage* page=nullptr;
+  const auto find=[&](auto&& self,juce::Component& c)->void{
+    if(!c.isShowing())return;
+    if(auto* x=dynamic_cast<ui::MatrixPage*>(&c))page=x;
+    for(auto* child:c.getChildren())self(self,*child);
+  };
+  find(find,*f.m.currentView());
+  U1_REQUIRE(page&&page->effectView()==1);
+  return *page;
+}
+inline void matrixChecks(){
+  using Net=sbd::r2::net::MatrixLayout;
+  using K=juce::KeyPress;
+  Fixture f;
+  auto& p=*f.p;
+  auto& m=f.m;
+  auto& page=matrixOpen(f);
+  auto& net=page.network();
+  auto s=song();
+  s.mod={};
+  auto load=[&]{
+    U1_REQUIRE(p.applyState(s));m.refreshLayout();for(int j=0;j<3;j++)m.refreshNow();
+    U1_REQUIRE(page.context().mod==s.mod);
+    U1_REQUIRE(page.rowCount()==int(s.mod.routes.size()));
+  };
+  auto click=[&](juce::Rectangle<int> r){
+    U1_REQUIRE(!r.isEmpty()&&net.getLocalBounds().contains(r));
+    auto pt=r.getCentre().toFloat();
+    auto stamp=juce::Time::getCurrentTime();
+    auto e=juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),pt,juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),0,0,0,0,0,&net,&net,stamp,pt,stamp,1,false);
+    net.mouseDown(e);net.mouseUp(e);
+  };
+  load();
+  const auto cable=[&](ModSource src,Id dest){page.connectCable(src,Net::domainOf(dest),dest);m.refreshNow();};
+  for(auto src:{ModSource::Follower1,ModSource::Follower2,ModSource::Follower3})cable(src,Id::WtX);
+  cable(ModSource::Macro1,Id::Macro1);
+  page.connectCable(ModSource::Velocity,1,Id::WtX);
+  U1_REQUIRE(p.currentMod().routes.empty());
+  cable(ModSource::Velocity,Id::WtX);
+  auto single=p.currentMod();
+  U1_REQUIRE(single.routes.size()==1&&single.routes[0].depth==.25f);
+  page.selectLink(0);cable(ModSource::Velocity,Id::WtX);
+  U1_REQUIRE(p.currentMod()==single&&page.selectedLink()==single.routes[0].id);
+  U1_REQUIRE(p.undo());m.refreshNow();U1_REQUIRE(p.currentMod().routes.empty());
+  std::array<std::vector<Id>,7> domains;
+  for(int i=0;i<kNumParams;i++)if(paramModulatable(Id(i))&&!(i>=idx(Id::Macro1)&&i<=idx(Id::Macro4)))
+    domains.at(Net::domainOf(Id(i))).push_back(Id(i));
+  for(auto& d:domains)U1_REQUIRE(d.size()>=2);
+  for(int n=1;n<=64;n++){
+    int g=n<=14?(n-1)%7:1;
+    U1_REQUIRE(!domains[g].empty());
+    ModRoute r;r.source=ModSource(1+(n-1)%37);r.depth=.25f;
+    r.dest=domains[g].back();domains[g].pop_back();
+    U1_REQUIRE(modAdd(s.mod,r).ok);load();
+    U1_REQUIRE(int(net.scene().links.size())==n);
+    auto id=page.rowId(n-1);
+    page.selectLink(id);
+    U1_REQUIRE(id==s.mod.routes.back().id&&page.selectedLink()==id&&page.rowVisible(n-1));
+    U1_REQUIRE(page.badgeClear(id)&&!page.targetBounds(r.dest).isEmpty());
+    if(n<=6)for(int j=0;j<n;j++){
+      auto b=page.badgeBounds(page.rowId(j));
+      for(int i=0;i<j;i++)U1_REQUIRE(!b.intersects(page.badgeBounds(page.rowId(i))));
+      click(b);U1_REQUIRE(page.selectedLink()==page.rowId(j));
+    }
+  }
+  cable(ModSource::Pressure,Id::WtX);
+  U1_REQUIRE(p.currentMod()==s.mod);
+  for(int i=1;i<=37;i++)U1_REQUIRE(!page.sourceBounds(ModSource(i)).isEmpty());
+  page.selectLink(page.rowId(37));click(page.sourceBounds(ModSource::Velocity));
+  U1_REQUIRE(page.selectedLink()==page.rowId(37));
+  page.selectLink(page.rowId(1));click(page.sourceBounds(ModSource::Velocity));
+  U1_REQUIRE(page.selectedLink()==page.rowId(0));
+  const auto visible=[&](int domain){
+    int n=0;
+    for(const auto& r:s.mod.routes)if(Net::domainOf(r.dest)==domain&&!page.targetBounds(r.dest).isEmpty())++n;
+    return n;
+  };
+  for(int d=0;d<7;d++)U1_REQUIRE(visible(d)>=2);
+  int folded=visible(1);
+  click(page.moreBounds(1));U1_REQUIRE(visible(1)>folded);
+  for(int keep:{1,63}){
+    page.selectLink(page.rowId(keep));
+    std::set<int> seen;
+    auto scan=[&]{
+      U1_REQUIRE(!page.targetBounds(s.mod.routes[keep].dest).isEmpty());
+      for(const auto& r:s.mod.routes)if(Net::domainOf(r.dest)==1&&!page.targetBounds(r.dest).isEmpty())seen.insert(idx(r.dest));
+    };
+    scan();
+    for(int count=0;count<64;count++){
+      auto pt=page.moreBounds(1).getCentre().toFloat();
+      auto stamp=juce::Time::getCurrentTime();
+      juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(),pt,{},0,0,0,0,0,&net,&net,stamp,pt,stamp,1,false);
+      juce::MouseWheelDetails wheel{};
+      wheel.deltaY=keep==1?-1.f:1.f;
+      net.mouseWheelMove(e,wheel);scan();
+    }
+    check(seen.size()==52,("FM scroll "+std::to_string(seen.size())+"/52, row "+std::to_string(keep+1)).c_str());
+    U1_REQUIRE(page.selectedLink()==page.rowId(keep)&&p.currentMod()==s.mod);
+  }
+  for(int j=0;j<64;j++){
+    page.selectLink(page.rowId(j));
+    click(page.targetBounds(s.mod.routes[j].dest));
+    U1_REQUIRE(page.selectedLink()==page.rowId(j)&&page.rowVisible(j));
+  }
+  click(page.moreBounds(1));U1_REQUIRE(visible(1)==folded);
+  for(auto* c:page.getChildren())if(c->getTitle()=="Network and list"){
+    U1_REQUIRE(c->getWantsKeyboardFocus()&&c->keyPressed(K(K::upKey)));
+    U1_REQUIRE(page.networkLift()==24&&c->keyPressed(K(K::downKey)));
+  }
+  U1_REQUIRE(page.networkLift()==0&&page.rowVisible(58));
+  for(int lift:{0,125,9999}){
+    page.setNetworkLift(lift);
+    U1_REQUIRE(net.getWidth()>=240&&net.getHeight()>=180&&page.rowVisible(63));
+    if(lift==9999)U1_REQUIRE(net.getHeight()==180);
+    U1_REQUIRE(page.badgeClear(page.rowId(63)));
+  }
+  page.setNetworkLift(0);
+  for(int i=40;i<64;i++)s.mod.routes[i].dest=s.mod.routes[i-25].dest;
+  load();
+  std::set<int> unique;
+  for(const auto& link:s.mod.routes)unique.insert(idx(link.dest));
+  U1_REQUIRE(page.rowCount()==64&&unique.size()==40);
+  page.selectLink(page.rowId(40));click(page.targetBounds(s.mod.routes[40].dest));
+  U1_REQUIRE(page.selectedLink()==page.rowId(40));
+  page.selectLink(page.rowId(38));click(page.targetBounds(s.mod.routes[38].dest));
+  U1_REQUIRE(page.selectedLink()==page.rowId(38)&&p.currentMod()==s.mod);
+  page.selectLink(page.rowId(0));click(page.targetBounds(s.mod.routes[1].dest));
+  U1_REQUIRE(page.selectedLink()==page.rowId(1)&&p.currentMod()==s.mod);
+  s.mod={};
+  ModRoute r;r.source=ModSource::Velocity;r.dest=Id::WtX;r.via=ModSource::Macro1;
+  r.depth=.25f;r.smoothMs=17;r.viaAmount=.17f;
+  U1_REQUIRE(modAdd(s.mod,r).ok);load();page.selectLink(page.rowId(0));
+  auto key=[&](int k,int code=K::returnKey){
+    auto* a=page.findChildWithID("mx."+juce::String(k));
+    U1_REQUIRE(a&&a->isShowing()&&a->isEnabled()&&a->keyPressed(K(code)));
+    m.refreshNow();
+  };
+  auto undo=[&](const ModMatrixState& before){
+    U1_REQUIRE(p.undo());for(int j=0;j<3;j++)m.refreshNow();
+    U1_REQUIRE(p.currentMod()==before&&page.context().mod==before);
+    page.selectLink(page.rowId(0));
+  };
+  key(11);U1_REQUIRE(page.effectView()==0);key(12);
+  U1_REQUIRE(page.effectView()==1&&p.currentMod()==s.mod);
+  for(int k:{2,3,6,10}){
+    key(k);auto q=p.currentMod().routes.at(0);
+    U1_REQUIRE(k==2?!q.enabled:k==3?q.locked:k==6?q.invert!=r.invert||q.polarity!=r.polarity||q.offset!=r.offset:q.rate==ModRate::Audio);
+    undo(s.mod);
+  }
+  for(int j=1;j<=7;j++){
+    auto before=p.currentMod();
+    key(13+j%7);U1_REQUIRE(int(p.currentMod().routes.at(0).curve)==j%7);
+    undo(before);
+    key(13+j%7);
+  }
+  for(int k:{8,9}){
+    for(float value:k==8?std::vector<float>{.25f,.5f,.75f,1.f}:std::vector<float>{5,0,5,20,50,200}){
+      auto before=p.currentMod();
+      int code=value>(k==8?before.routes[0].viaAmount:before.routes[0].smoothMs)?K::rightKey:K::leftKey;
+      key(k,code);
+      auto after=before;
+      if(k==8)after.routes[0].viaAmount=value;else after.routes[0].smoothMs=value;
+      U1_REQUIRE(p.currentMod()==after);
+      undo(before);key(k,code);
+    }
+  }
+}
+
+inline void matrixReadings(){
+  Fixture f;
+  auto& page=matrixOpen(f);
+  auto s=song();s.mod={};
+  s.params[Id::WtLevel]=.35f;
+  ModRoute r;r.source=ModSource::Expression;r.depth=.95f;r.via=ModSource::Macro1;
+  r.rate=ModRate::Audio;r.smoothMs=20;r.dest=Id::WtLevel;
+  U1_REQUIRE(modAdd(s.mod,r).ok);
+  r.source=ModSource::Macro2;r.via=ModSource::None;r.depth=.5f;
+  s.params[Id::Macro2]=.6f;
+  U1_REQUIRE(modAdd(s.mod,r).ok);
+  for(int i=0;i<kNumParams&&s.mod.routes.size()<17;i++){
+    if(!paramModulatable(Id(i))||Id(i)==Id::WtLevel||!(paramSpec(i).rates&kRateAudio))continue;
+    r.source=s.mod.routes.size()==16?ModSource::TensorA:ModSource::EnvWt;
+    r.dest=Id(i);r.depth=.1f;
+    U1_REQUIRE(modAdd(s.mod,r).ok);
+  }
+  auto status=modRouteStatus(s.mod);
+  U1_REQUIRE(status.size()==17&&status.back()==ModInactive::AudioRateBudget);
+  U1_REQUIRE(std::count(status.begin(),status.end(),ModInactive::Active)==16);
+  U1_REQUIRE(f.p->applyState(s));for(int j=0;j<3;j++)f.m.refreshNow();
+  U1_REQUIRE(page.context().mod==s.mod);
+  auto before=f.p->snapshotState();
+  U1_REQUIRE(page.rowCount()==17);
+  page.selectLink(page.rowId(16));auto msg=page.inactiveReason();
+  U1_REQUIRE(msg.startsWith("Link 17 inactive")&&msg.contains("16"));
+  juce::TextEditor* search=nullptr;
+  for(auto* c:page.getChildren())if(auto* e=dynamic_cast<juce::TextEditor*>(c))search=e;
+  U1_REQUIRE(search);
+  auto filter=[&](juce::String text){
+    search->setText(text,false);search->onTextChange();f.m.refreshNow();
+  };
+  filter("TENSOR");
+  U1_REQUIRE(page.rowCount()==1&&page.selectedLink()==s.mod.routes[16].id&&page.inactiveReason()==msg);
+  filter("");page.selectLink(page.rowId(0));
+  U1_REQUIRE(page.inactiveReason().isEmpty());
+  page.showEffect(0);page.refresh();
+  page.selectLink(page.rowId(2));page.refresh();
+  U1_REQUIRE(page.previewId()==0);
+  for(int j=0;j<1000&&!page.previewId();j++){
+    juce::Thread::sleep(10);page.refresh();
+  }
+  U1_REQUIRE(page.previewId()==page.rowId(2));
+  page.showEffect(1);U1_REQUIRE(!page.previewId()&&f.p->snapshotState()==before);
+  std::atomic<unsigned> request{1};
+  MatrixPreview::Result a,b;
+  U1_REQUIRE(MatrixPreview::blocks*MatrixPreview::frames==48000*4);
+  U1_REQUIRE(!MatrixPreview::render(s,1,a,request,2));
+  U1_REQUIRE(MatrixPreview::render(s,1,a,request,1));
+  U1_REQUIRE(a.id==1&&a.dest==Id::WtLevel&&a.effect!=a.base);
+  U1_REQUIRE(a.effect.back()>=.999f&&a.effect.back()<=1.f&&a.base.back()>s.params[Id::WtLevel]);
+  auto without=s;without.mod.routes.erase(without.mod.routes.begin());
+  U1_REQUIRE(MatrixPreview::render(without,2,b,request,1));
+  U1_REQUIRE(a.base==b.effect);
+  U1_REQUIRE(MatrixPreview::render(s,17,b,request,1)&&b.effect==b.base);
+  U1_REQUIRE(MatrixPreview::render(without,17,b,request,1));
+  without.params[Id::TensorEnabled]=0;
+  U1_REQUIRE(MatrixPreview::render(without,17,b,request,1)&&b.effect==b.base);
+}
+
 inline void verify() {
   const auto exercise=[](void (*fn)()) {
     try { fn(); return std::string{}; }
@@ -2260,6 +2499,8 @@ inline void verify() {
   const auto report=[](const char* id,const std::string& err,const char* description) {
     tk::result(id,err.empty(),"%s",err.empty()?description:err.c_str());
   };
+  report("U1-MX-01",exercise(matrixChecks),"0 a 64, 37 sources, 7 familles, prise commune, depliage, 7 courbes, VIA AMT et SMOOTH, clavier et annulations");
+  report("U1-VIE-06",exercise(matrixReadings),"MATRIX 4 s avec et sans liaison, Via, macro, borne, TENSOR, filtre, 16/17 Audio et interruption");
   const auto modulation=exercise(modControls), series=exercise(modReadings);
   const auto geometry=exercise(bounds), shape=modulation+exercise(processControls)+exercise(layout)+exercise(fmLayout)+exercise(crossLayout), nav=exercise(processNavigation)+exercise(wtNavigation)+exercise(fmNavigation)+exercise(crossNavigation);
   const auto grid=exercise(crossGestures);
