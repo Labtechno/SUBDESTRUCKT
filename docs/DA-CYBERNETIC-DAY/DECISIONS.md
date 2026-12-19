@@ -2539,3 +2539,5 @@ Avis de Claude : 4 familles et 16 variantes aujourd'hui (Multimode 7, Comb 1, No
 Question : « Quels nouveaux types de filtre voulez-vous ajouter ? (plusieurs choix possibles) » — Réponse : « je veux les 4 , mais nous traiterons 1 a la fois ».
 Question : « Quand faire ce lot « nouveaux filtres » (nouvelle fonction moteur) ? » — Réponse : « Après U1 et ses corrections (Recommandé) ».
 Décision : lot « nouveaux filtres » après U1 et ses corrections : Formant, Ladder, Morph et Diode façon MS-20, un filtre à la fois (plan, accord pour source/, code, mesures, écoute et validation du propriétaire avant le suivant) ; types ajoutés en fin de liste, compatibilité des presets prouvée.
+Question (20 h 03) : « Dans quel ordre traiter les 4 nouveaux filtres ? » — Réponse : « Formant, Ladder, Morph, Diode (Recommandé) ».
+Décision : ordre du lot « nouveaux filtres » : Formant, puis Ladder, puis Morph, puis Diode façon MS-20.
