@@ -2441,3 +2441,7 @@ Réponse de Claude : note de 37 ms (environ 27 notes par seconde), capture de 11
 Question : « FM WAVE en jeu très rapide (ex. 1/32 à 200 BPM) : on ajoute la rémanence de 60 ms ? »
 Réponse du propriétaire : « Oui, avec rémanence ».
 Décision (complète celle de 18 h 01) : FM WAVE fond chaque nouvelle forme dans la précédente avec une constante d'environ 60 ms ; contrôle sur le Mac en 1/32 à 200 BPM (aucune saccade, aucun retour à « Play a note » pendant le jeu) ; immobile et sans repeint une fois l'atténuation terminée.
+
+### 19 décembre 2026, 18 h 07 · problème 1, rémanence permanente
+Message du propriétaire : « Non pas problème 2 . Je veux de la rémanence par défaut peux importe le BPM et peux importe la signature rytmique »
+Décision (précise celle de 18 h 06) : la rémanence d'environ 60 ms de FM WAVE est toujours active, quels que soient le tempo, la division rythmique, la source des notes (TENSOR, clavier MIDI) ou leur durée ; aucun seuil de vitesse, aucun réglage pour la couper.
